@@ -30,6 +30,7 @@
       Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < count &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
       s.players.length === count && s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
+        (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 4)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       Array.isArray(s.missiles) && s.missiles.length <= 20 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < count) &&

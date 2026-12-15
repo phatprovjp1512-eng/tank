@@ -246,7 +246,8 @@ class Arena {
   }
 
   tank(p,i,focus,countdown,t,dt){
-    const c=this.ctx, [light]=paints[i], ink='#080d22';
+    const ci=Number.isInteger(p.color)&&paints[p.color]?p.color:i;
+    const c=this.ctx, [light]=paints[ci], ink='#080d22';
     const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
     c.save(); c.translate(p.x,p.y);
     if(!p.alive){
@@ -256,7 +257,7 @@ class Arena {
     }
     const tr=this.tracks[i];
     tr.dist+=Math.hypot(p.x-tr.x,p.y-tr.y);tr.x=p.x;tr.y=p.y;
-    const shape=this.sprites.tanks[i];
+    const shape=this.sprites.tanks[ci];
     const body=p.body??p.a;
     const bonus=bonuses[p.power];
     if(bonus){
@@ -374,7 +375,9 @@ class Arena {
     }
     s.players.forEach((p,i)=>this.tank(p,i,i===me,s.phase==='countdown',t,dt));
     for(const b of s.bullets){
-      const shot=this.sprites.tanks[b.owner]?.shot;
+      const owner=s.players[b.owner];
+      const ci=Number.isInteger(owner?.color)&&this.sprites.tanks[owner.color]?owner.color:b.owner;
+      const shot=this.sprites.tanks[ci]?.shot;
       if(shot)c.drawImage(shot,b.x-10,b.y-10);
     }
     for(const m of s.missiles||[])this.missile(m,s.players,t);
