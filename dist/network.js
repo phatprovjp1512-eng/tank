@@ -1,0 +1,311 @@
+// The host runs the simulation. Only player controls travel upstream.
+// PeerJS handles WebRTC signaling. Same-browser tabs can also play offline.
+(() => {
+  'use strict';
+  const PREFIX = 'tkr-v2-';
+  const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const randomId = length => Array.from(crypto.getRandomValues(new Uint8Array(length)),
+    n => ALPHABET[n % ALPHABET.length]).join('');
+  const cleanName = value => String(typeof value === 'string' ? value : '')
+    .normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '')
+    .trim().slice(0, 18) || 'Người chơi';
+  const messages = {
+    full: 'Phòng đã đủ 4 người chơi.',
+    busy: 'Trận đấu đã bắt đầu. Hãy thử lại sau.',
+    ended: 'Chủ phòng đã rời trận.',
+    lost: 'Mất kết nối với chủ phòng.',
+    missing: 'Không tìm thấy phòng. Hãy kiểm tra lại mã.',
+    offline: 'Không thể kết nối. Hãy kiểm tra mạng rồi thử lại.',
+    timeout: 'Không thể kết nối với phòng. Hãy kiểm tra mã và mạng.',
+    taken: 'Mã phòng đã được dùng. Hãy tạo phòng mới.'
+  };
+  const roundNumbers = (_, v) => typeof v === 'number' && !Number.isInteger(v)
+    ? Math.round(v * 1000) / 1000 : v;
+
+  // Only accept bounded, finite map data before drawing a remote frame.
+  const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+  function validFrame(s, count) {
+    return s && ['countdown','play','round','end'].includes(s.phase) &&
+      Number.isInteger(s.round) && Number.isFinite(s.time) &&
+      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < count &&
+      [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
+      s.players.length === count && s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
+        ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
+      Array.isArray(s.missiles) && s.missiles.length <= 20 && s.missiles.every(m => point(m) &&
+        Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < count) &&
+      Array.isArray(s.beams) && s.beams.length <= 20 && s.beams.every(b => Number.isFinite(b?.ttl) &&
+        Array.isArray(b.points) && b.points.length >= 2 && b.points.length <= 32 && b.points.every(point)) &&
+      (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 256 && s.walls.every(w =>
+        point(w) && w.w > 0 && w.w <= 960 && w.h > 0 && w.h <= 576)));
+  }
+
+  class Net {
+    constructor(onEvent) {
+      this.emit = onEvent;
+      this.online = false;
+      this.match = 0;
+      this.guests = [];
+      this.closed = false;
+      this.onExit = () => this.close();
+    }
+
+    get count() {
+      return this.isHost ? this.guests.length + 1 : this.names?.length || 0;
+    }
+
+    host(name) {
+      const code = randomId(6);
+      this.open(code, name, true);
+      queueMicrotask(() => {
+        if (this.closed) return;
+        this.roster();
+        this.connect();
+      });
+      return code;
+    }
+
+    join(code, name) {
+      if (!/^[A-Z0-9]{6}$/.test(code)) return this.fail('missing');
+      this.open(code, name, false);
+      this.deadline = setTimeout(() => this.fail('timeout'), 18000);
+      if (this.channel) {
+        this.channel.postMessage({ from: this.id, to: 'host', probe: true });
+        this.dial = setTimeout(() => this.connect(), 220);
+      } else this.connect();
+    }
+
+    open(code, name, isHost) {
+      this.isHost = isHost;
+      this.room = PREFIX + code;
+      this.name = cleanName(name);
+      this.id = isHost ? 'host' : randomId(16);
+      window.addEventListener('pagehide', this.onExit);
+      this.timer = setInterval(() => this.heartbeat(), 2000);
+      try {
+        this.channel = new BroadcastChannel(this.room);
+        this.channel.onmessage = ({ data }) => this.localMessage(data);
+      } catch { /* WebRTC works without local tab support. */ }
+    }
+
+    localMessage({ from, to, probe, found, body }) {
+      if (this.closed || to !== this.id) return;
+      if (this.isHost && probe) {
+        this.channel.postMessage({ from: 'host', to: from, found: true });
+      } else if (!this.isHost && found && !this.server && from === 'host') {
+        clearTimeout(this.dial);
+        this.hello({ local: from });
+      } else if (this.isHost && body) {
+        this.receive(this.guests.find(p => p.local === from) || { local: from }, body);
+      } else if (this.server?.local === from && body) {
+        this.receive(this.server, body);
+      }
+    }
+
+    status(online) {
+      if (this.closed) return;
+      this.online = online;
+      this.emit('online', online);
+    }
+
+    connect() {
+      if (this.closed || this.server) return;
+      let peer;
+      try {
+        peer = this.peer = new window.Peer(this.isHost ? this.room : PREFIX + this.id);
+      } catch {
+        if (this.isHost) this.status(false);
+        else this.fail('offline');
+        return;
+      }
+      const active = () => !this.closed && peer === this.peer;
+      peer.on('open', () => {
+        if (!active()) return;
+        this.status(true);
+        if (!this.isHost && !this.server) {
+          const conn = peer.connect(this.room, { reliable: true, serialization: 'raw' });
+          if (conn) this.wire(conn);
+          else this.fail('offline');
+        }
+      });
+      peer.on('connection', conn => {
+        if (active() && this.isHost && conn.serialization === 'raw') this.wire(conn);
+        else conn.close();
+      });
+      // Losing the signaling service doesn't interrupt an existing data channel.
+      const lost = () => {
+        if (!active()) return;
+        this.status(false);
+        if (!this.isHost) {
+          if (!this.server) this.fail('offline');
+          return;
+        }
+        clearTimeout(this.retry);
+        this.retry = setTimeout(() => {
+          if (!active() || peer.open) return;
+          if (peer.destroyed) this.connect();
+          else if (peer.disconnected) peer.reconnect();
+        }, 5000);
+      };
+      peer.on('disconnected', lost);
+      peer.on('error', err => {
+        if (!active()) return;
+        if (err.type === 'unavailable-id' && !this.match) this.fail('taken');
+        else if (err.type === 'peer-unavailable' && !this.isHost && !this.server) this.fail('missing');
+        else if (['network', 'socket-error', 'socket-closed', 'server-error', 'browser-incompatible'].includes(err.type)) lost();
+      });
+    }
+
+    wire(conn) {
+      const link = { conn };
+      conn.on('open', () => {
+        if (this.closed || this.server) return conn.close();
+        if (!this.isHost) this.hello(link);
+      });
+      conn.on('data', body => this.receive(link, body));
+      conn.on('close', () => this.drop(link));
+      conn.on('error', () => this.drop(link));
+    }
+
+    hello(link) {
+      this.server = link;
+      link.seen = Date.now();
+      this.send(link, { type: 'hello', name: this.name });
+    }
+
+    send(link, message) {
+      const body = typeof message === 'string' ? message : JSON.stringify(message);
+      if (link.local) this.channel.postMessage({ from: this.id, to: link.local, body });
+      else if (link.conn.open) link.conn.send(body);
+    }
+
+    receive(link, body) {
+      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 65535)) return;
+      let packet;
+      try { packet = JSON.parse(body); } catch { return; }
+      if (!packet?.type) return;
+      link.seen = Date.now();
+      if (packet.type === 'bye') return this.drop(link, 'ended');
+      if (this.isHost) {
+        if (packet.type === 'hello' && !this.guests.includes(link)) {
+          if (this.match || this.guests.length === 3) {
+            this.send(link, { type: 'reject', reason: this.match ? 'busy' : 'full' });
+            return;
+          }
+          link.name = cleanName(packet.name);
+          this.guests.push(link);
+          this.roster();
+        } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
+          const input = {};
+          for (const key of ['up', 'down', 'left', 'right', 'fire']) input[key] = packet[key] === true;
+          if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
+          if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
+          if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
+          this.emit('input', { index: link.index, input });
+        }
+        return;
+      }
+      if (link !== this.server) return;
+      if (packet.type === 'reject') return this.fail(packet.reason === 'full' ? 'full' : 'busy');
+      if (packet.type === 'roster' || packet.type === 'start') {
+        if (!Array.isArray(packet.names) || packet.names.length > 4 ||
+            !Number.isInteger(packet.me) || packet.me < 1 || packet.me >= packet.names.length) return;
+        clearTimeout(this.deadline);
+        this.names = packet.names.map(cleanName);
+        const info = { names: this.names, me: packet.me };
+        if (packet.type === 'start') {
+          this.match = packet.match;
+          this.walls = null;
+          info.target = packet.target;
+        }
+        this.emit(packet.type, info);
+      } else if (packet.type === 'state' && this.match && packet.match === this.match) {
+        const s = packet.state;
+        if (!validFrame(s, this.names.length)) return;
+        if (Array.isArray(s.walls)) this.walls = s.walls;
+        if (!this.walls) return;
+        s.walls = this.walls;
+        s.players.forEach((p, i) => { p.name = this.names[i]; });
+        this.emit('state', s);
+      }
+    }
+
+    roster(type = 'roster', target) {
+      this.names = [this.name, ...this.guests.map(p => p.name)];
+      const info = { names: this.names, me: 0 };
+      if (type === 'start') info.target = target;
+      this.guests.forEach((p, i) => {
+        p.index = i + 1;
+        this.send(p, { type, ...info, me: p.index, match: this.match });
+      });
+      this.emit(type, info);
+    }
+
+    start(target = 5) {
+      if (this.closed || !this.isHost || !this.guests.length) return false;
+      this.match++;
+      this.roster('start', target);
+      return true;
+    }
+
+    sendState(state) {
+      if (this.closed || !this.isHost || !this.match) return;
+      // Ordered delivery lets us send the maze once per round. Skip intermediate
+      // frames when the network is congested, but never skip the final result.
+      let full, partial;
+      const encode = value => JSON.stringify({ type: 'state', match: this.match, state: value }, roundNumbers);
+      for (const p of this.guests) {
+        if (state.phase !== 'end' && p.conn?.dataChannel?.bufferedAmount > 8192) continue;
+        if (p.match !== this.match || p.round !== state.round) {
+          this.send(p, full ??= encode(state));
+          p.match = this.match;
+          p.round = state.round;
+        } else this.send(p, partial ??= encode({ ...state, walls: undefined }));
+      }
+    }
+
+    sendInput(input) {
+      if (this.closed || !this.server || !this.match) return;
+      this.send(this.server, { ...input, type: 'input', match: this.match });
+    }
+
+    heartbeat() {
+      const links = this.isHost ? [...this.guests] : this.server ? [this.server] : [];
+      for (const p of links) {
+        if (Date.now() - p.seen > 16000) this.drop(p);
+        else this.send(p, { type: 'ping' });
+      }
+    }
+
+    drop(link, reason = 'lost') {
+      if (this.closed) return;
+      if (link === this.server) return this.fail(reason);
+      const i = this.guests.indexOf(link);
+      if (i === -1) return;
+      this.guests.splice(i, 1);
+      link.conn?.close();
+      if (this.match) this.emit('disconnect', link.index);
+      else this.roster();
+    }
+
+    fail(reason) {
+      if (this.closed) return;
+      this.close();
+      this.emit('error', messages[reason]);
+    }
+
+    close() {
+      if (this.closed) return;
+      this.closed = true;
+      clearTimeout(this.deadline);
+      clearTimeout(this.retry);
+      clearTimeout(this.dial);
+      clearInterval(this.timer);
+      window.removeEventListener('pagehide', this.onExit);
+      for (const p of this.guests) this.send(p, { type: 'bye' });
+      if (this.server) this.send(this.server, { type: 'bye' });
+      this.channel?.close();
+      this.peer?.destroy();
+    }
+  }
+  window.Net = Net;
+})();

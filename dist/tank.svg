@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30" shape-rendering="crispEdges">
+  <!-- Armored hull, turret and muzzle silhouette -->
+  <path fill="#060c20" d="M1 17h2v-2h3V9h3V6h3V3h9v3h4v2h2v2h6V8h7v8h-7v-1h-5v1h2v2h3v2h2v5h-2v2h-3v2H5v-2H3v-2H1z"/>
+  <path fill="#475771" d="M3 21h29v3h-2v2H6v-2H3z"/>
+  <path fill="#93a5b9" d="M4 22h26v2H4z"/>
+  <path fill="#0b1631" d="M5 22h2v-1h3v1h2v3h-2v2H7v-2H5zm8 0h2v-1h3v1h2v3h-2v2h-3v-2h-2zm8 0h2v-1h3v1h2v3h-2v2h-3v-2h-2z"/>
+  <path fill="#7c93a5" d="M7 22h3v3H7zm8 0h3v3h-3zm8 0h3v3h-3z"/>
+  <path fill="#34445b" d="M8 23h1v1H8zm8 0h1v1h-1zm8 0h1v1h-1z"/>
+  <path fill="#b4c4d3" d="M7 22h2v1H7zm8 0h2v1h-2zm8 0h2v1h-2z"/>
+  <path fill="#357223" d="M9 10h2V8h3V5h5v3h5v2h1v2h10v-2h3v4h-4v-1H25v3H8v-6z"/>
+  <path fill="#89db2b" d="M10 10h1V8h12v2h1v4H10zm16 1h9v2h-9zm10-1h2v3h-2z"/>
+  <path fill="#dcff66" d="M13 5h6v1h-6zm-2 3h12v1H11zm-1 1h2v5h-2zm16 2h8v1h-8zm10-1h2v1h-2z"/>
+  <path fill="#fff" d="M16 9h1v1h1v1h2v1h-2v2h-1v-1h-1v1h-1v-2h-2v-1h2v-1h1z"/>
+  <path fill="#458522" d="M5 17h22v1h2v2h3v2h-3v-2H4v1H3v-2h2z"/>
+  <path fill="#8fdb38" d="M6 16h21v2h2v1H6z"/>
+  <path fill="#d7ff53" d="M6 16h20v1H6zm-2 2h3v1H4z"/>
+  <path fill="#1b4a2a" d="M8 17h2v2H8zm3 0h2v2h-2zm3 0h2v2h-2z"/>
+  <path fill="#5e9d26" d="M28 18h2v2h2v2h-2v-1h-2z"/>
+  <path fill="#fff1aa" d="M23 17h3v2h-3zm6 2h2v2h-2z"/>
+</svg>

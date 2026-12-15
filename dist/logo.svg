@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -4 100 61" fill-rule="evenodd">
+<defs>
+ <linearGradient id="ice" x2="0" y2="1">
+  <stop stop-color="#fff"/><stop offset=".48" stop-color="#fff"/><stop offset=".48" stop-color="#e6f2ff"/><stop offset=".83" stop-color="#e6f2ff"/><stop offset=".83" stop-color="#bfd7f4"/>
+ </linearGradient>
+ <linearGradient id="fire" x2="0" y2="1">
+  <stop stop-color="#fffa9d"/><stop offset=".09" stop-color="#fffa9d"/><stop offset=".09" stop-color="#ffe449"/><stop offset=".48" stop-color="#ffd52b"/><stop offset=".48" stop-color="#ffb61b"/><stop offset=".84" stop-color="#ffa817"/><stop offset=".84" stop-color="#ff8615"/>
+ </linearGradient>
+ <path id="tank" d="M0 0H15V5H10V16H5V5H0Z
+ M16 16V2H18V0H29V2H31V16H26V11H21V16ZM21 4V7H26V4Z
+ M33 16V0H38V2H39.5V4H41V6H43V0H48V16H43V14H41.5V12H40V10H38V16Z
+ M50 0H55V6H57V4H59V2H60V0H66V3H64.5V5H63V7H61V9H63V11H64.5V13H66V16H60V14H59V12H57V10H55V16H50Z"/>
+ <path id="rush" d="M0 16V0H13V2H15V9H12V11H14V13H15.5V16H9.5V14H8V12H7V10H5V16ZM5 4V6.5H10V4Z
+ M17 0H22V12H27V0H32V14H30V16H19V14H17Z
+ M34 2H36V0H49V4H39V6H47V7.5H49V14H47V16H34V12H44V10H36V8.5H34Z
+ M51 0H56V6H61V0H66V16H61V10H56V16H51Z"/>
+ <g id="all"><use xlink:href="#tank"/><use y="18.5" xlink:href="#rush"/></g>
+ <path id="star" d="M-.7-4H.7V-2.5H1.5V-1.2H4.6V0H3.6V1H2.5V2.5H3.3V4H1.8V3H.8V2.25H-.8V3H-1.8V4H-3.3V2.5H-2.5V1H-3.6V0H-4.6V-1.2H-1.5V-2.5H-.7Z"/>
+ <g id="wing"><path d="M-20-1H-33V.5H-20ZM-20 1.5H-29V3H-20Z"/><use xlink:href="#star" x="-13" y="1"/></g>
+ <g id="badge"><use xlink:href="#wing"/><use xlink:href="#wing" transform="scale(-1 1)"/><use xlink:href="#star" transform="scale(1.4)"/></g>
+</defs>
+<g transform="translate(51 3)">
+ <use xlink:href="#badge" stroke="#101536" stroke-width="1.6" y=".75"/>
+ <use xlink:href="#badge" fill="#ffad19" y=".75"/>
+ <use xlink:href="#badge" fill="url(#fire)"/>
+</g>
+<g transform="translate(15 14.5) skewX(-8) scale(1.135 1.085)">
+ <g fill="#10132e" stroke="#10132e" stroke-width="3.7">
+  <path d="M10 6H55V30H10Z"/><use xlink:href="#all" y="2.45"/><use xlink:href="#all"/>
+ </g>
+ <use xlink:href="#tank" y="1.9" fill="#5976ad"/>
+ <use xlink:href="#tank" fill="url(#ice)"/>
+ <use xlink:href="#rush" stroke="#10132e" stroke-width="2.4" y="18.5"/>
+ <use xlink:href="#rush" y="20.7" fill="#be4118"/>
+ <use xlink:href="#rush" y="18.5" fill="url(#fire)"/>
+</g>
+</svg>

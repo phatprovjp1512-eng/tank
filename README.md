@@ -1,0 +1,122 @@
+# Tank Rush
+
+Game xe tăng mê cung trên trình duyệt dành cho 1–4 người. Giao diện tiếng Việt, đồ họa pixel, lái và ngắm độc lập. Có thể chơi với máy, chơi hai người trên một bàn phím hoặc tạo phòng trực tuyến.
+
+**Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
+
+- [Bản đã phát hành trên Sites](https://tank-rush-vn.evergreenwhale8.chatgpt.site)
+- [Bàn giao kỹ thuật, quyết định thiết kế và giới hạn đã biết](PROJECT_HANDOFF.md)
+- [Danh mục kiểm tra từng tệp theo SHA-256](SHA256SUMS)
+
+## Cài đặt và chạy
+
+Bản đã kiểm tra dùng Node.js 24.22.3. Cài **Node.js 24** để build và chạy các bài kiểm thử. Trình duyệt chạy trực tiếp mã JavaScript đã đóng gói. Dự án gốc không có `package.json`, lockfile hay bước `npm install`. Không cần tạo `.env` hoặc nhập khóa API.
+
+Mở terminal tại thư mục chứa `build.mjs`. Kiểm tra môi trường bằng `node --version`. Nếu có Python 3, có thể chạy máy chủ tĩnh trên máy cá nhân bằng lệnh sau.
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
+```
+
+Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http://127.0.0.1:3000/> rồi chọn **Chơi ngay**. Nhấn Ctrl+C trong terminal để dừng máy chủ. Python chỉ phục vụ tệp tĩnh và không phải phụ thuộc của game.
+
+| Môi trường | Khả năng |
+| --- | --- |
+| Tệp HTML mở trực tiếp | Chơi khách, đấu máy, hai người chung bàn phím. Nút đăng nhập mở trang Sites đã phát hành. |
+| HTTP cục bộ hoặc trang tĩnh trên HTTPS | Chơi khách, thử giao diện và phòng. Không có tuyến đăng nhập của Sites. |
+| Sites với Worker và cổng xác thực | Chơi khách, đăng nhập bằng ChatGPT, hồ sơ, phòng trực tuyến và liên kết mời. |
+
+Để chơi từ xa, dùng bản HTTPS, chọn **Tạo phòng** rồi gửi mã 6 ký tự hoặc liên kết. Người nhận dùng cùng phiên bản game. Khi có 2–4 người, chủ phòng chọn **Bắt đầu** và giữ thẻ game ở phía trước. Hai thẻ cùng nguồn trong cùng trình duyệt có thể dùng BroadcastChannel, nên phép thử này chưa xác minh kết nối qua Internet.
+
+## Điều khiển
+
+| Chế độ | Di chuyển | Ngắm và bắn |
+| --- | --- | --- |
+| Đấu máy hoặc trực tuyến | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. |
+| Hai người cùng máy, xe xanh | WASD | Chuột trái hoặc Space |
+| Hai người cùng máy, xe đỏ | Phím mũi tên | Ban đầu ngắm theo hướng đi. Dùng dấu phẩy và dấu chấm để xoay nòng riêng. Enter để bắn. |
+| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. Với laser và tên lửa, kéo để ngắm và thả để bắn. |
+
+**P** hoặc **Esc** mở menu trận. Chế độ trực tuyến vẫn tiếp tục khi mở menu. Xe sống sót cuối cùng được 1 điểm. Đạt 5 điểm trước để thắng trận. Đạn và tia phản xạ có thể trúng xe của chính bạn.
+
+## Kiểm thử và build
+
+Chạy từ thư mục gốc. Bộ kiểm thử sử dụng các module tích hợp của Node.js.
+
+```sh
+node tests/physics.cjs
+node tests/rooms.cjs
+node build.mjs
+node tests/worker.mjs
+node bundle.cjs Tank-Rush.html
+```
+
+| Lệnh | Nội dung |
+| --- | --- |
+| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số và 1.000 mê cung ngẫu nhiên. |
+| `node tests/rooms.cjs` | Kiểm tra phòng bốn người, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
+| `node build.mjs` | Đọc `dist/`, `worker/index.mjs` và `.openai/hosting.json`. Ghi `dist/server/index.js` cùng `dist/.openai/hosting.json`. |
+| `node tests/worker.mjs` | Kiểm tra phản hồi tệp, cách tách hồ sơ và quy tắc bộ nhớ đệm bằng yêu cầu giả lập. Chạy sau bước build. |
+| `node bundle.cjs Tank-Rush.html` | Xuất bản chơi dạng khách vào một tệp ở thư mục gốc. Có thể đổi đường dẫn đầu ra. |
+
+**Không xóa toàn bộ `dist/` khi làm sạch bản build.** Thư mục này chứa mã gốc. Chỉ hai thư mục con `dist/server/` và `dist/.openai/` được tạo lại bởi bước build. Bản HTML trong `releases/` là ảnh chụp của lần bàn giao. Để cập nhật tệp đó sau khi sửa mã, chạy `node bundle.cjs releases/Tank-Rush.html`.
+
+Để kiểm tra bản ZIP vừa giải nén trước khi sửa mã, dùng `sha256sum -c SHA256SUMS` trên Linux hoặc `shasum -a 256 -c SHA256SUMS` trên macOS. Danh mục bao gồm cả đầu ra build có trong ZIP. Sau khi clone từ GitHub, chạy build trước nếu thiếu hai thư mục con trong `.gitignore`. Chuyển đổi xuống dòng tự động của Git có thể làm thay đổi mã băm.
+
+## Bố cục dự án
+
+| Đường dẫn | Vai trò |
+| --- | --- |
+| `dist/index.html`, `dist/style.css` | Menu, giao diện trận, hộp thoại, bố cục máy tính và di động |
+| `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
+| `dist/engine.js` | Mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
+| `dist/render.js`, `dist/showcase.js` | Sprite, hoạt ảnh, hiệu ứng trong trận và xe ở màn hình chính |
+| `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng và thư viện WebRTC |
+| `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
+| `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |
+| `tests/` | Ba bộ kiểm thử gốc |
+| `archive/` | README gốc, tài nguyên hình ảnh đời trước và ảnh tham chiếu. Game không tải thư mục này. |
+| `third_party/peerjs-1.5.5/` | Mã PeerJS dễ đọc và source map lấy từ cùng gói phát hành để đối chiếu |
+| `releases/` | Bản chơi độc lập đã tạo từ mã nguồn trong ZIP |
+
+## Đưa lên GitHub
+
+Tạo một kho GitHub trống thuộc tài khoản của bạn. Từ thư mục `Tank-Game` vừa giải nén, thực hiện các lệnh dưới đây sau khi thay `OWNER` và `REPO` bằng tên thật. Dùng trình quản lý thông tin đăng nhập của Git hoặc SSH. Giữ bí mật truy cập ngoài URL và mã nguồn.
+
+```sh
+git init -b main
+git add .
+git status --short
+git commit -m "Import Tank Rush v2"
+git remote add origin https://github.com/OWNER/REPO.git
+git push -u origin main
+```
+
+Kiểm tra danh sách trước khi commit, đặc biệt nếu đã thêm tệp cục bộ. `.gitignore` gốc chỉ loại hai thư mục build lại được. Kho mới bắt đầu bằng commit nhập dự án. Bản ZIP không kèm lịch sử Git hay cấu hình remote của Sites.
+
+## Triển khai
+
+### Sites với đăng nhập ChatGPT
+
+1. Dùng môi trường có quyền chỉnh sửa Site đích. Manifest gốc tại `.openai/hosting.json` trỏ về Tank Rush hiện tại. Nếu triển khai thành Site khác, dùng ID do Sites cấp cho Site mới. Kiểm tra cả `publicOrigin` trong `dist/app.js` nếu muốn đổi đích đăng nhập của bản HTML độc lập.
+2. Chạy các bài kiểm thử, `node build.mjs` rồi `node tests/worker.mjs`.
+3. Đóng gói Worker từ **thư mục gốc** với các đường dẫn sau.
+
+```sh
+tar -cf Tank-Rush-deploy.tar .openai/hosting.json dist/server/index.js
+```
+
+4. Trong Codex có kết nối Sites, đồng bộ mã nguồn với kho của Site đích, lưu phiên bản gắn với commit vừa đồng bộ và gói triển khai, rồi triển khai phiên bản đó. Kiểm tra URL trả về, đăng nhập, đăng xuất và một phòng hai máy. Lệnh tạo TAR chỉ tạo gói cục bộ. Việc đẩy lên GitHub riêng không tự cập nhật Site đang chạy.
+
+### Hosting tĩnh hoặc GitHub Pages
+
+Để có bản chơi dạng khách, chạy `node bundle.cjs index.html` tại **gốc dự án** hoặc trong CI từ gốc dự án. Đưa riêng tệp `index.html` vừa tạo vào thư mục phát hành của nhà cung cấp. Với GitHub Pages, có thể dùng `node bundle.cjs docs/index.html` sau khi tạo thư mục `docs`, commit tệp đó và chọn **Settings → Pages → Deploy from a branch → main → /docs**. Không ghi đè `dist/index.html` bằng tệp đã nhúng tài nguyên.
+
+Trang tĩnh không cung cấp `/signin-with-chatgpt` hay `/signout-with-chatgpt`. Các nút đó có thể dẫn đến trang 404. Muốn giữ đăng nhập như bản đang chạy, dùng Sites. Worker hiện tại dựa vào danh tính do cổng Sites xác minh. Không tin cậy trực tiếp header do trình duyệt gửi nếu chuyển Worker sang hạ tầng khác.
+
+## Phụ thuộc và giấy phép
+
+- PeerJS 1.5.5 đã có tại `dist/peerjs.min.js`, giấy phép MIT trong `dist/peerjs.LICENSE.txt`. PeerJS Cloud hỗ trợ kết nối giữa các mạng. Dịch vụ này cần Internet.
+- Be Vietnam Pro từ `@fontsource/be-vietnam-pro` 5.3.1, trọng số 700 và 900, có các tập con Latin, Latin mở rộng và tiếng Việt. Giấy phép SIL OFL 1.1 trong `dist/font.LICENSE.txt`.
+- Trình duyệt cần Canvas 2D, Web Audio, Pointer Events và WebRTC khi chơi trực tuyến. Bản chạy trên Sites dùng Worker ES module và Web Crypto. Không có cơ sở dữ liệu hay máy chủ Node cần khởi động.
+- Giữ các thông báo giấy phép đi kèm khi phân phối. Dự án gốc chưa quy định giấy phép chung cho mã game và hình ảnh tự tạo.

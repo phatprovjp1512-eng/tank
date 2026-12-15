@@ -1,0 +1,156 @@
+require('../dist/engine.js');
+const assert=require('node:assert/strict');
+function sim(n=2){
+ const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false})),1);
+ const s=e.state;
+ e.itemDelay=Infinity;
+ s.walls=s.walls.slice(0,4);
+ s.items=[];
+ for(let i=0;i<180;i++)e.step(1/60);
+ assert.equal(s.phase,'play');
+ return e;
+}
+function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
+{
+ const e=sim(); const s=e.state;
+ Object.assign(s.players[1],{x:560,y:96});
+ step(e,1,[{fire:true}]); assert.equal(s.bullets.length,1);
+ step(e,100); assert.equal(s.phase,'end'); assert.equal(s.winner,0); assert.equal(s.players[0].score,1);
+}
+{
+ const e=sim(); const s=e.state;
+ Object.assign(s.players[0],{a:Math.PI});
+ step(e,1,[{fire:true}]); step(e,18);
+ assert.equal(s.bullets.length,1); assert(s.bullets[0].vx>0); assert(s.events.some(ev=>ev.type==='bounce'));
+ step(e,22);assert.equal(s.phase,'end'); assert.equal(s.winner,1);
+}
+{
+ const e=sim(); const s=e.state;
+ Object.assign(s.players[0],{a:Math.PI});
+ s.items.push({...s.players[0],type:'shield'});
+ step(e,1,[{fire:true}]); assert.equal(s.players[0].power,'shield');
+ step(e,36);assert.equal(s.phase,'play');assert.equal(s.bullets.length,0);assert.equal(s.players[0].power,'');
+ s.items.push({...s.players[0],type:'triple'});
+ step(e,1,[{fire:true}]);assert.equal(s.bullets.length,3);
+}
+{
+ const e=sim(); const s=e.state;
+ step(e,60,[{right:true}]);assert(Math.abs(s.players[0].x-227)<1e-4);
+ s.items.push({...s.players[0],type:'speed'});
+ step(e,1); step(e,60,[{right:true}]); assert(Math.abs(s.players[0].x-417)<1e-4);
+ step(e,520,[{right:true}]);assert.equal(s.players[0].power,''); assert.equal(s.players[0].x,931);
+}
+{
+ const e=sim(); const s=e.state;
+ step(e,55*60);assert.equal(s.phase,'round');assert.equal(s.winner,-1);
+ step(e,144);assert.equal(s.phase,'countdown');assert.equal(s.round,2);assert.equal(s.items.length,0);
+}
+{
+ const e=sim(); const s=e.state;
+ Object.assign(s.players[1],{x:560,y:96,a:Math.PI});
+ step(e,1,[{fire:true},{fire:true}]);step(e,105);assert.equal(s.winner,-1);assert.equal(s.phase,'round');
+}
+// Instant normalized 8-way movement, independent aiming, joystick and local rotation.
+{
+ const e=sim(); const p=e.state.players[0];
+ const predicted={...p};
+ const controls={up:true,right:true,a:Math.PI};
+ step(e,12,[controls]);
+ Engine.movePlayer(predicted,controls,0.2,e.state.walls);
+ assert(Math.abs(Math.hypot(p.x-96,p.y-96)-131*0.2)<1e-5);
+ assert(Math.abs(predicted.x-p.x)<1e-6&&Math.abs(predicted.y-p.y)<1e-6);
+ assert.equal(p.a,Math.PI);
+ assert.equal(p.body,-Math.PI/4);
+ step(e,1,[{left:true}]); assert.equal(p.a,Math.PI);
+ step(e,1,[{up:true}]); assert.equal(p.a,-Math.PI/2);
+ step(e,1,[{moveA:Math.PI/2,a:0}]); assert.equal(p.a,0); assert.equal(p.body,Math.PI/2);
+ const prev=p.y;
+ step(e,1,[{down:true,turn:1}]); assert(p.y>prev&&p.a>0&&p.a<0.1);
+ const angle=p.a;
+ step(e,1,[{left:true,turn:0}]); assert(Math.abs(p.a-angle)<1e-6);
+}
+{
+ const e=new Engine([{name:'A'},{name:'B'}]);
+ assert.equal(e.state.items.length,0);
+ step(e,180); assert(e.itemDelay>=3&&e.itemDelay<=6);
+ step(e,179); assert.equal(e.state.items.length,0);
+ step(e,181); assert.equal(e.state.items.length,1);
+ step(e,16*60); assert.equal(e.state.items.length,3);
+ assert.equal(new Set(e.state.items.map(p=>p.type)).size,3);
+ step(e,10*60); assert.equal(e.state.items.length,3);
+}
+// Single-use beam has the same preview reflections as the damaging shot.
+{
+ const e=sim(3); const s=e.state;
+ const [p,q,r]=s.players;
+ Object.assign(p,{x:96,y:96,a:Math.PI});
+ Object.assign(q,{x:300,y:96,power:'shield',powerTime:5});
+ Object.assign(r,{x:500,y:420});
+ s.items.push({x:p.x,y:p.y,type:'laser'});
+ step(e,1); assert.equal(p.power,'laser'); assert.equal(p.powerTime,0);
+ const preview=Engine.preview(p,s.walls);
+ assert(preview[1].x<20&&preview[2].x>96);
+ step(e,1,[{fire:true}]);
+ assert.equal(s.beams.length,1); assert.equal(s.beams[0].owner,0);
+ assert(s.beams[0].points.length>preview.length);
+ assert(Math.abs(preview[1].x-s.beams[0].points[1].x)<1e-5);
+ assert.equal(p.power,''); assert.equal(p.alive,false);
+ assert.equal(q.power,''); assert.equal(q.alive,true);
+ assert(s.events.some(event=>event.type==='laser'));
+ step(e,20); assert.equal(s.beams.length,0);
+}
+// Do not waste an item by auto-firing on pickup.
+{
+ const e=sim(); const s=e.state; const p=s.players[0];
+ step(e,1,[{fire:true}]);
+ s.items.push({x:p.x,y:p.y,type:'seeker'});
+ step(e,40,[{fire:true}]); assert.equal(p.power,'seeker'); assert.equal(s.missiles.length,0);
+ step(e,1); step(e,1,[{fire:true}]);
+ assert.equal(p.power,''); assert.equal(s.missiles.length,1);
+ assert(s.events.some(event=>event.type==='seeker'));
+}
+// A bouncing seeker can acquire its own shooter five seconds later.
+{
+ const e=sim(); const s=e.state; const p=s.players[0];
+ s.items.push({x:p.x,y:p.y,type:'seeker'});
+ step(e,1,[{fire:true,a:Math.PI}]);
+ step(e,45); const m=s.missiles[0];
+ assert(Math.cos(m.a)>0);
+ step(e,251); assert.equal(m.target,-1);
+ Object.assign(m,{x:235,y:96});
+ step(e,5); assert.equal(m.target,0); assert(s.events.some(event=>event.type==='lock'));
+ step(e,75); assert(!p.alive); assert.equal(s.missiles.length,0);
+}
+{
+ const e=sim(); const s=e.state;
+ const m={x:780,y:460,owner:0,a:0,age:4.999,id:112,target:-1};
+ s.missiles.push(m);
+ step(e,1); assert.equal(m.target,1);
+ m.age=14.995; step(e,1); assert.equal(s.missiles.length,0);
+}
+{
+ const e=sim(); const s=e.state; const p=s.players[0];
+ s.items.push({x:p.x,y:p.y,type:'rapid'});
+ step(e,60,[{fire:true}]);
+ assert(s.bullets.length>=7); assert.equal(p.power,'rapid'); assert(p.powerTime<=5.1);
+}
+{
+ const e=sim(); const s=e.state; const p=s.players[0];
+ s.items.push({x:p.x,y:p.y,type:'ghost'});
+ step(e,1,[{fire:true,a:Math.PI}]); step(e,39);
+ assert(p.alive); assert.equal(p.power,'ghost'); assert.equal(s.bullets.length,1);
+ step(e,205); assert(p.alive); assert.equal(p.power,'');
+}
+for(let i=0;i<1000;i++) {
+ const e=new Engine(Array.from({length:2+i%3},(_,i)=>({name:'player'+i,bot:true})));
+ const s=e.state;
+ const reached = new Set([0]); for(const n of reached) for (const next of e.links[n])reached.add(next);
+ assert.equal(reached.size,135);
+ for(const p of [...s.players,...s.items])for(const w of s.walls)assert(p.x+17<w.x||p.x-17>w.x+w.w||p.y+17<w.y||p.y-17>w.y+w.h);
+ for(const p of s.players) {
+  const x=p.x+64*Math.cos(p.a),y=p.y+64*Math.sin(p.a);
+  assert(e.links[Math.floor(p.x/64)+15*Math.floor(p.y/64)].includes(Math.floor(x/64)+15*Math.floor(y/64)));
+ }
+ assert.equal(s.items.length,0);
+}
+console.log('All checks passed, 1000 connected maps tested');
