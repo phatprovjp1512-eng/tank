@@ -31,6 +31,12 @@
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
       s.players.length === count && s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 4)) &&
+        (p.hp === undefined || (Number.isInteger(p.hp) && p.hp >= 0 && p.hp <= 10)) &&
+        (p.maxHp === undefined || (Number.isInteger(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 10)) &&
+        (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
+        (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
+        (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
+        (p.tankId === undefined || ['red','green','blue','boss','cosmic'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       Array.isArray(s.missiles) && s.missiles.length <= 20 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < count) &&
@@ -197,7 +203,7 @@
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
-          for (const key of ['up', 'down', 'left', 'right', 'fire']) input[key] = packet[key] === true;
+          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;

@@ -1,7 +1,7 @@
 require('../dist/engine.js');
 const assert=require('node:assert/strict');
-function sim(n=2){
- const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false})),1);
+function sim(n=2,lives=1){
+ const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false})),1,lives);
  const s=e.state;
  e.itemDelay=Infinity;
  s.walls=s.walls.slice(0,4);
@@ -140,6 +140,58 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  step(e,1,[{fire:true,a:Math.PI}]); step(e,39);
  assert(p.alive); assert.equal(p.power,'ghost'); assert.equal(s.bullets.length,1);
  step(e,205); assert(p.alive); assert.equal(p.power,'');
+}
+// Default 3 lives (3 hearts): survives 2 hits, eliminated on 3rd hit, refills on next round.
+{
+ const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
+ const s=e.state;
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ assert.equal(s.phase,'play');
+ assert.equal(s.players[0].hp,3); assert.equal(s.players[0].maxHp,3);
+ assert.equal(s.players[1].hp,3);
+ Object.assign(s.players[1],{x:220,y:96,a:Math.PI});
+ step(e,1,[{fire:true,a:0}]); step(e,35);
+ assert.equal(s.players[1].hp,2); assert.equal(s.players[1].alive,true);
+ step(e,25); // clear hit invuln & cooldown
+ step(e,1,[{fire:true,a:0}]); step(e,35);
+ assert.equal(s.players[1].hp,1); assert.equal(s.players[1].alive,true);
+ step(e,25);
+ step(e,1,[{fire:true,a:0}]); step(e,35);
+ assert.equal(s.players[1].hp,0); assert.equal(s.players[1].alive,false);
+ step(e,10); assert.equal(s.phase,'round'); assert.equal(s.players[0].score,1);
+ step(e,150); assert.equal(s.phase,'countdown'); assert.equal(s.players[1].hp,3);
+}
+// Blue tank Q skill: activates 5s energy shield, blocks hits while active, disappears after 5s.
+{
+ const e=new Engine([{name:'Blue',bot:false,color:2,tankId:'blue'},{name:'Red',bot:false,color:1,tankId:'red'}],2);
+ const s=e.state;
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ Object.assign(s.players[0],{x:96,y:96,a:0});
+ Object.assign(s.players[1],{x:220,y:96,a:Math.PI});
+ // Red pressing Q does not get Blue's shield.
+ step(e,1,[{},{skill:true}]);
+ assert.equal(s.players[1].skillTime,0);
+ // Blue presses Q -> 5s shield + 12s cooldown.
+ step(e,1,[{skill:true},{fire:true,a:Math.PI}]);
+ assert(s.players[0].skillTime>4.9&&s.players[0].skillTime<=5);
+ assert(s.players[0].skillCd>11.9);
+ assert(s.events.some(ev=>ev.type==='skill'));
+ // Bullet hits Blue while Q shield is active -> blocked, 3 hearts intact!
+ step(e,35);
+ assert.equal(s.players[0].hp,3); assert.equal(s.players[0].alive,true);
+ assert(s.players[0].skillTime>4);
+ // Advance past 5 seconds -> shield disappears automatically!
+ step(e,270);
+ assert.equal(s.players[0].skillTime,0);
+ assert(s.players[0].skillCd>6);
+ // Trying Q again during cooldown does not re-activate.
+ step(e,1,[{skill:true},{}]);
+ assert.equal(s.players[0].skillTime,0);
+ // Now a bullet reduces Blue's hearts 3 -> 2.
+ step(e,1,[{},{fire:true,a:Math.PI}]); step(e,35);
+ assert.equal(s.players[0].hp,2); assert.equal(s.players[0].alive,true);
 }
 for(let i=0;i<1000;i++) {
  const e=new Engine(Array.from({length:2+i%3},(_,i)=>({name:'player'+i,bot:true})));

@@ -276,13 +276,23 @@
     return action;
   }
 
+  const TANK_BY_COLOR = ['green', 'red', 'blue', 'boss'];
+  const Q_SHIELD_DURATION = 5;
+  const Q_SHIELD_COOLDOWN = 12;
+
   class Engine {
-    constructor(roster, target = 5) {
+    constructor(roster, target = 5, maxHp = 3) {
+      const lives = Math.max(1, Number.isInteger(maxHp) ? maxHp : 3);
       this.state = {
-        players: roster.map(({name, bot, color}, i) => ({
-          name, bot: !!bot, score: 0,
-          color: Number.isInteger(color) && color >= 0 && color < 4 ? color : i
-        })),
+        players: roster.map(({name, bot, color, tankId, maxHp: pLives}, i) => {
+          const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : i;
+          const hp = Math.max(1, Number.isInteger(pLives) ? pLives : lives);
+          return {
+            name, bot: !!bot, score: 0, color: ci,
+            tankId: typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green'),
+            hp, maxHp: hp, skillTime: 0, skillCd: 0, invuln: 0
+          };
+        }),
         round: 0, target, events: []
       };
       this.serial = 0;
@@ -317,8 +327,9 @@
         const facing = this.links[index].map(center).sort((p, q) => d2(p, center(67)) - d2(q, center(67)))[0];
         const a = Math.atan2(facing.y - start.y, facing.x - start.x);
         Object.assign(p, start, {
-          a, body: a, alive: true,
-          power: '', powerTime: 0, cooldown: 0
+          a, body: a, alive: true, hp: p.maxHp,
+          power: '', powerTime: 0, cooldown: 0,
+          skillTime: 0, skillCd: 0, invuln: 0
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -381,13 +392,29 @@
     damage(i) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
-      if (p.power === 'shield') this.emit('shield', p, i);
-      else {
-        p.alive = false;
-        this.emit('explode', p, i);
+      // Blue tank Q skill creates a 5-second energy barrier that blocks all hits until expiry.
+      if (p.skillTime > 0) {
+        this.emit('shield', p, i);
+        return true;
       }
+      if (p.invuln > 0) return false;
+      if (p.power === 'shield') {
+        this.emit('shield', p, i);
+        p.power = '';
+        p.powerTime = 0;
+        return true;
+      }
+      p.hp = Math.max(0, (p.hp ?? 1) - 1);
+      if (p.hp > 0) {
+        p.invuln = 0.35;
+        this.emit('hit', p, i);
+        return true;
+      }
+      p.alive = false;
       p.power = '';
       p.powerTime = 0;
+      p.skillTime = 0;
+      this.emit('explode', p, i);
       return true;
     }
 
@@ -515,7 +542,15 @@
       if (this.itemDelay <= 0) { this.placeItem(); this.itemDelay = 5 + Math.random() * 3; }
       const controls = s.players.map((p, i) => p.bot && p.alive ? think(this, i, dt) : (inputs[i] || {}));
       s.players.forEach((p, i) => {
+        if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
+        if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+        if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls);
+        if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
+          p.skillTime = Q_SHIELD_DURATION;
+          p.skillCd = Q_SHIELD_COOLDOWN;
+          this.emit('skill', p, i);
+        }
       });
       for (let i = 0; i < s.players.length; i++) {
         const p = s.players[i];

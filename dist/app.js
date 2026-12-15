@@ -9,17 +9,16 @@ const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
-// 3 starter tanks: Red, Green, Blue (reserved skill slot below each for upcoming skills).
+// 3 starter tanks: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
 const STARTERS=[
-  {id:'red',   name:'Xe Đỏ',         colorIndex:1, accent:'#ff6654', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'},
-  {id:'green', name:'Xe Xanh Lá',    colorIndex:0, accent:'#9ee83b', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'},
-  {id:'blue',  name:'Xe Xanh Dương', colorIndex:2, accent:'#3cc7ff', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'}
+  {id:'red',   name:'Xe Đỏ',         colorIndex:1, accent:'#f87171', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
+  {id:'green', name:'Xe Xanh Lá',    colorIndex:0, accent:'#4ade80', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
+  {id:'blue',  name:'Xe Xanh Dương', colorIndex:2, accent:'#38bdf8', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
 ];
 const RESERVED_NAMES=new Set(['boss','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
-const HUE_BY_COLOR=[0,-79,123,-34];
 
 function starterById(id){
-  return STARTERS.find(s=>s.id===id)||STARTERS[1];
+  return STARTERS.find(s=>s.id===id)||STARTERS[2];
 }
 
 // Local account registry (persists registered Gmail accounts & unique player names on this browser).
@@ -46,7 +45,6 @@ async function hashPassword(email,password){
       return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
     }
   }catch{}
-  // Deterministic fallback when opened over file:// without Web Crypto subtle.
   let h1=0x811c9dc5,h2=0x01000193;
   for(let i=0;i<input.length;i++){
     const ch=input.charCodeAt(i);
@@ -90,7 +88,8 @@ function activeName(){
 }
 function activeStarter(){
   const acc=getAccount();
-  return starterById(acc?.tankId||'green');
+  // Default to Blue tank when trying Offline Boss as a guest so the user can immediately test Q Shield!
+  return starterById(acc?.tankId||'blue');
 }
 
 function syncAccountUI(){
@@ -105,8 +104,7 @@ function syncAccountUI(){
   $('name').textContent=acc.name;
   $('account-sub').textContent=st.name;
   $('account-sub').style.color=st.accent;
-  const img=$('profile').querySelector('img');
-  if(img)img.style.filter='hue-rotate('+HUE_BY_COLOR[st.colorIndex]+'deg)';
+  window.Showcase?.drawTank($('profile-tank'),st.id,0);
 }
 syncAccountUI();
 
@@ -132,6 +130,8 @@ function sound(type){
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
+    case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
+    case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
     case 'pickup':case 'shield':tone(620,1130,.17);tone(1150,1490,.14,.03,.08);break;
     case 'explode':tone(143,25,.57,.11,0,'sawtooth');tone(88,25,.38,.08,.07);break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
@@ -203,23 +203,29 @@ modal.onclick=e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss?.();
 };
 
-function tankIcon(colorIndex){
-  const src=$('profile').querySelector('img').getAttribute('src');
-  const hue=HUE_BY_COLOR[colorIndex]??0;
-  return '<img alt="" src="'+src+'" style="filter:hue-rotate('+hue+'deg)">';
+function tankDot(colorIndex){
+  const col=paints[colorIndex]?.[1]||'#38bdf8';
+  return '<span class="tank-dot" style="background:'+col+'"></span>';
+}
+function heartsMarkup(hp,maxHp=3){
+  let out='<span class="hearts" aria-label="'+hp+' trên '+maxHp+' mạng">';
+  for(let i=0;i<maxHp;i++){
+    out+='<svg class="'+(i<hp?'':'lost')+'"><use href="#heart"/></svg>';
+  }
+  return out+'</span>';
 }
 
 function animateModalTanks(selector){
   let phase=0;
   const drawAll=()=>{
     for(const el of modal.querySelectorAll(selector)){
-      window.Showcase?.drawTank(el,el.dataset.tank,phase,false);
+      window.Showcase?.drawTank(el,el.dataset.tank,phase);
     }
     phase++;
   };
   drawAll();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    modalTimer=setInterval(drawAll,150);
+    modalTimer=setInterval(drawAll,90);
   }
 }
 
@@ -305,16 +311,16 @@ function openAuthModal(){
 }
 
 function openStarterOnboarding(){
-  let selectedId='red';
+  let selectedId='blue';
   const cards=STARTERS.map(st=>
     '<button type="button" class="tank-card'+(st.id===selectedId?' selected':'')+'" data-id="'+st.id+'" style="--accent:'+st.accent+'">'+
-      '<canvas class="tank-preview" width="104" height="80" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="tank-preview" width="120" height="120" data-tank="'+st.id+'"></canvas>'+
       '<span class="tank-name">'+st.name+'</span>'+
-      '<div class="tank-skill-slot"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+      '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</button>'
   ).join('');
   panel('Chọn xe tăng & đặt tên',
-    '<p>Chọn <b>1 trong 3 xe tăng khởi đầu</b> (mỗi xe sẽ có kỹ năng riêng bổ sung bên dưới) và đặt tên không trùng với người chơi khác.</p>'+
+    '<p>Chọn <b>1 trong 3 xe tăng khởi đầu</b> (mỗi xe có 3 mạng và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -397,41 +403,50 @@ $('profile').onclick=()=>{
   };
 };
 
-// Shop modal
+// Shop modal (3 starters + Cosmic sparkling skin preview showing modular 2D tank skin system)
 $('shop').onclick=()=>{
   const acc=getAccount();
   const cards=STARTERS.map(st=>{
     const owned=acc?.tankId===st.id;
     return '<div class="shop-card'+(owned?' owned':' locked')+'">'+
-      '<canvas class="shop-preview" width="104" height="80" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="shop-preview" width="110" height="110" data-tank="'+st.id+'"></canvas>'+
       '<strong style="color:'+st.accent+'">'+st.name+'</strong>'+
-      '<span class="shop-status">'+(owned?'Đang sở hữu':'Xe khởi đầu')+'</span>'+
-      '<div class="tank-skill-slot"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+      '<span class="shop-status">'+(owned?'Đang trang bị':'Xe khởi đầu')+'</span>'+
+      '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</div>';
-  }).join('');
+  }).join('')+
+    '<div class="shop-card cosmic">'+
+      '<canvas class="shop-preview" width="110" height="110" data-tank="cosmic"></canvas>'+
+      '<strong style="color:#c4b5fd">Xe Vũ Trụ Lấp Lánh</strong>'+
+      '<span class="shop-status">Skin đặc biệt · Sắp mở bán</span>'+
+      '<div class="tank-skill-slot"><strong>Hiệu ứng tinh vân</strong><span>Thân xe tinh hà với sao lấp lánh xoay quanh.</span></div>'+
+    '</div>';
   panel('Shop Xe Tăng',
-    '<p>Kho xe tăng & nâng cấp kỹ năng. Các mẫu xe mới và skin sẽ sớm mở bán tại đây.</p>'+
+    '<p>Kho xe tăng 2D & skin đặc biệt. Các skin mới (như Vũ Trụ Lấp Lánh) sẽ sớm mở bán tại đây.</p>'+
     '<div class="shop-grid">'+cards+'</div>'+
     '<button id="shop-close" class="yellow">Đóng Shop</button>',hide,true);
   animateModalTanks('.shop-preview');
   $('shop-close').onclick=hide;
 };
 
-// Offline mode = Boss battle
+// Offline mode = Boss battle (3 hearts each; guest defaults to Blue so Q shield is ready to test!)
 $('offline').onclick=()=>{
   const st=activeStarter();
-  begin('solo',[{name:activeName(),bot:false,color:st.colorIndex},{name:'Boss Thiết Giáp',bot:true,color:3}],0);
+  begin('solo',[
+    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
+    {name:'Boss Thiết Giáp',bot:true,color:3,tankId:'boss',maxHp:3}
+  ],0);
 };
 
 // Multiplayer & Room flow
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,cursor,stickId,fireId,fireOrigin,trigger=false,tap=false,manualRed=false;
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],ack=[],errorX=0,errorY=0;
+let moveA,touchAim,cursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=cursor=stickId=fireId=fireOrigin=undefined;trigger=tap=false;
+  keys.clear();moveA=touchAim=cursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -516,7 +531,7 @@ function onNetwork(event,data){
         const row=document.createElement('div');row.className='slot';
         if(i<data.names.length){
           const ci=i===data.me?activeStarter().colorIndex:i;
-          row.innerHTML=tankIcon(ci)+'<strong></strong><small></small>';
+          row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
           row.querySelector('strong').textContent=data.names[i];
           row.style.color=paints[ci][0];
           row.querySelector('small').textContent=[!i?'Chủ phòng':'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
@@ -531,18 +546,20 @@ function onNetwork(event,data){
     }
     case 'start':{
       const used=new Set();
-      const hostColor=activeStarter().colorIndex;
+      const hostStarter=activeStarter();
+      const byIdx=['green','red','blue','boss'];
       const roster=data.names.map((n,i)=>{
-        let color=i===0&&data.me===0?hostColor:i;
+        let color=i===0&&data.me===0?hostStarter.colorIndex:i;
         while(used.has(color)&&used.size<4)color=(color+1)%4;
         used.add(color);
-        return {name:n,bot:false,color};
+        return {name:n,bot:false,color,tankId:byIdx[color]||'green',maxHp:3};
       });
       begin('online',roster,data.me);
       break;
     }
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
+      if(data.input.skill&&!remoteInputs[data.index]?.skill)remoteSkillTaps[data.index]=true;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
       break;
@@ -563,13 +580,14 @@ function onNetwork(event,data){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
     if(!e.repeat){e.preventDefault();pause()}
   }else if(controls.includes(e.code)){
     e.preventDefault();
+    if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -580,6 +598,9 @@ document.addEventListener('visibilitychange',()=>{
   release();
   if(document.hidden&&playing&&!net&&!modal.open)pause();
 });
+$('skill-btn').onclick=()=>{
+  if(playing&&!paused&&!modal.open){unlock();skillTap=true}
+};
 
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
@@ -650,16 +671,24 @@ function input(i){
     else if(Number.isFinite(touchAim))command.a=touchAim;
     command.moveA=moveA;
     command.fire=command.fire||trigger||tap;
+    command.skill=keys.has('KeyQ')||skillTap;
     tap=false;
+    skillTap=false;
   }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
   return command;
 }
 
 function begin(type,rosterInput,index){
   cancelAnimationFrame(frame);release();hide();
+  const byIdx=['green','red','blue','boss'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
-    {name:entry,bot:type==='solo'&&i>0,color:i}:
-    {name:entry.name,bot:Boolean(entry.bot),color:Number.isInteger(entry.color)?entry.color:i});
+    {name:entry,bot:type==='solo'&&i>0,color:i,tankId:byIdx[i]||'green',maxHp:3}:
+    {
+      name:entry.name,bot:Boolean(entry.bot),
+      color:Number.isInteger(entry.color)?entry.color:i,
+      tankId:entry.tankId||byIdx[Number.isInteger(entry.color)?entry.color:i]||'green',
+      maxHp:Number.isInteger(entry.maxHp)?entry.maxHp:3
+    });
   mode=type;me=index;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
   $('battle').classList.toggle('shared',mode==='shared');
@@ -669,16 +698,17 @@ function begin(type,rosterInput,index){
   $('scores').innerHTML='';
   roster.forEach((entry,i)=>{
     const ci=paints[entry.color]?entry.color:i;
-    const el=document.createElement('div');el.className='score';el.style.color=paints[ci][0];
-    el.innerHTML=tankIcon(ci)+'<b></b><span>0</span>';
-    el.querySelector('b').textContent=i===me&&mode!=='shared'?entry.name:entry.name;
+    const el=document.createElement('div');el.className='score';el.style.borderBottomColor=paints[ci][1];
+    el.innerHTML=tankDot(ci)+'<div class="score-info"><b style="color:'+paints[ci][0]+'"></b>'+heartsMarkup(entry.maxHp,entry.maxHp)+'</div><span class="pts">0</span>';
+    el.querySelector('b').textContent=entry.name;
+    el.dataset.hp=String(entry.maxHp);
     $('scores').append(el);
   });
-  engine=me===0?new Engine(roster):null;
+  engine=me===0?new Engine(roster,5,3):null;
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
-  predicted=null;historyInputs=[];remoteTaps=[];ack=[];
+  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];ack=[];
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
@@ -688,7 +718,7 @@ function pause(){
   release();paused=!net;
   function resume(){hide();paused=false;lastTime=performance.now()}
   panel(net?'Trận trực tuyến':'Tạm dừng',
-    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Đấu với Boss · Ai đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
+    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Đấu với Boss · Mỗi xe có <b>3 trái tim</b>. Đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button><button id="leave">Rời trận</button>',resume);
   $('resume').onclick=resume;$('leave').onclick=quit;
 }
@@ -714,7 +744,7 @@ function result(){
     const ci=Number.isInteger(p.color)&&paints[p.color]?p.color:p.i;
     const row=document.createElement('div');
     row.className='slot';row.style.color=paints[ci][0];
-    row.innerHTML=tankIcon(ci)+'<strong></strong><small></small>';
+    row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
     row.querySelector('strong').textContent=p.name;
     row.querySelector('small').textContent=p.score+' điểm';
     $('list').append(row);
@@ -722,7 +752,7 @@ function result(){
   if($('again')){
     $('again').disabled=!!net&&net.count<2;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(5):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color})),0);
+    $('again').onclick=()=>net?net.start(5):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,maxHp:p.maxHp||3})),0);
   }
   $('leave').onclick=quit;
 }
@@ -742,17 +772,43 @@ function hud(s){
   const scores=$('scores').children;
   s.players.forEach((p,i)=>{
     const el=scores[i];
-    if(el.lastElementChild.textContent!==String(p.score))el.lastElementChild.textContent=p.score;
+    const pts=el.querySelector('.pts');
+    if(pts.textContent!==String(p.score))pts.textContent=p.score;
+    const maxHp=p.maxHp||3;
+    const hp=p.hp??(p.alive?maxHp:0);
+    if(el.dataset.hp!==String(hp)){
+      el.dataset.hp=String(hp);
+      const heartEls=el.querySelectorAll('.hearts svg');
+      heartEls.forEach((svg,idx)=>svg.classList.toggle('lost',idx>=hp));
+    }
     el.style.opacity=p.alive?1:.52;
   });
   put('round','Vòng '+s.round);
   put('time',s.phase==='play'?'0:'+String(secs).padStart(2,'0'):'5 điểm');
+
   const player=s.players[me];
-  let hint=touch.matches?'Trái để lái · Phải để ngắm và bắn':'WASD để lái　·　Rê chuột để ngắm　·　Nhấp trái để bắn';
+  // Q Skill HUD button for Blue tank
+  const skillBtn=$('skill-btn');
+  const isBlue=player&&(player.tankId==='blue'||player.color===2);
+  skillBtn.hidden=!isBlue;
+  if(isBlue){
+    const active=player.skillTime>0;
+    const cd=player.skillCd>0;
+    skillBtn.classList.toggle('active',active);
+    skillBtn.classList.toggle('cooldown',!active&&cd);
+    skillBtn.disabled=!player.alive||s.phase!=='play'||cd;
+    put('skill-label',active?'Giáp '+Math.ceil(player.skillTime)+'s':cd?'Hồi '+Math.ceil(player.skillCd)+'s':'Giáp 5s');
+  }
+
+  let hint=touch.matches?'Trái lái · Phải bắn'+(isBlue?' · Bấm Q bật giáp':''):
+    'WASD lái · Chuột ngắm · Bắn'+(isBlue?' · Q bật giáp 5s':'');
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Chờ vòng tiếp theo…';
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
-    hint='Tên lửa đang đuổi bạn!';color='#ff8c46';
+    hint='Tên lửa đang đuổi bạn!';color='#fb923c';
+  }else if(player.skillTime>0){
+    color='#38bdf8';
+    hint='Giáp Năng Lượng · còn '+Math.ceil(player.skillTime)+'s';
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];
     hint=bonuses[player.power][0]+' · '+(player.powerTime>0?Math.ceil(player.powerTime)+'s':
@@ -762,7 +818,6 @@ function hud(s){
   put('keys',hint);
 }
 
-// Predict the local tank on every animation frame.
 function reconcile(){
   const real=state.players[me];
   if(state.phase!=='play'||!real.alive||previous?.round!==state.round){
@@ -827,8 +882,10 @@ function loop(now){
         if(now-inputAt[i]>600)return {};
         if(state.phase==='play')ack[i].elapsed+=dt;
         const fire=v.fire||remoteTaps[i];
+        const skill=v.skill||remoteSkillTaps[i];
         remoteTaps[i]=false;
-        return {...v,fire};
+        remoteSkillTaps[i]=false;
+        return {...v,fire,skill};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);
