@@ -429,24 +429,37 @@ $('shop').onclick=()=>{
   $('shop-close').onclick=hide;
 };
 
-// Offline mode = Boss battle (3 hearts each; guest defaults to Blue so Q shield is ready to test!)
+// Giant PUBG-style Battle Royale Maze configuration (31x21 = 1984x1344 with shrinking Blue Zone)
+const ROYALE_MAP={cols:31,rows:21,zone:true,maxItems:12,roundTime:120};
+const BOT_SQUAD=[
+  {name:'Boss Hắc Ám',color:3,tankId:'boss'},
+  {name:'Bão Đỏ',color:1,tankId:'red'},
+  {name:'Lục Ảnh',color:0,tankId:'green'},
+  {name:'Băng Giáp',color:2,tankId:'blue'},
+  {name:'Hỏa Tiễn',color:1,tankId:'red'},
+  {name:'Rừng Xanh',color:0,tankId:'green'},
+  {name:'Tinh Vân',color:2,tankId:'blue'}
+];
+
+// Offline mode = Giant Maze Boss Battle Royale (Bạn + Boss Hắc Ám + 4 AI Chiến Binh, 3 hearts each!)
 $('offline').onclick=()=>{
   const st=activeStarter();
-  begin('solo',[
+  const roster=[
     {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
-    {name:'Boss Hắc Ám',bot:true,color:3,tankId:'boss',maxHp:3}
-  ],0);
+    ...BOT_SQUAD.slice(0,5).map(b=>({...b,bot:true,maxHp:3}))
+  ];
+  begin('solo',roster,0,ROYALE_MAP);
 };
 
-// Multiplayer & Room flow
-let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false;
+// Multiplayer & Room flow (up to 12 players per room!)
+let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=ROYALE_MAP;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,cursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=cursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -457,21 +470,22 @@ function quit(){
   state=engine=previous=arena=null;
 }
 function openCreateRoom(){
-  net=new Net(onNetwork);
-  roomCode=net.host(activeName());
+  const st=activeStarter();
+  net=new Net(onNetwork,12);
+  roomCode=net.host(activeName(),st.id);
   lobby(true);
 }
 $('create').onclick=()=>requireAuthFor(openCreateRoom);
 
 function lobby(host){
-  panel('Phòng đấu',
+  panel('Phòng đấu · Tối đa 12 người',
     '<button id="invite" class="small" title="Sao chép mã phòng">'+roomCode+'<svg><use href="#copy"/></svg></button>'+
     '<p id="status" class="note">'+(host?'Đang kết nối Internet…':'Đã vào phòng')+'</p>'+
-    '<div id="list"></div>'+
+    '<div id="list" class="many"></div>'+
     (location.protocol.startsWith('http')?'<button id="link">Sao chép liên kết mời</button>':'')+
-    (host?'<button id="start" class="yellow" disabled>Chờ người chơi</button><button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p>Đợi chủ phòng bắt đầu trận đấu…</p>'),quit);
+    (host?'<button id="start" class="yellow" disabled>Chờ người chơi (2–12)</button><button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p>Đợi chủ phòng bắt đầu trận đấu…</p>'),quit,true);
   if(host){
-    $('start').onclick=()=>net.start(5);
+    $('start').onclick=()=>net.start(3);
     $('switch-join').onclick=()=>{quit();join('')};
     setTimeout(()=>{if(net?.isHost&&!net.online&&$('status'))online(false)},9000);
   }
@@ -488,7 +502,7 @@ async function copy(text){
   }catch{window.prompt('Sao chép để mời bạn bè',text)}
 }
 function online(ok){
-  if($('status')&&net?.isHost)$('status').textContent=ok?'Đã kết nối · Gửi mã này cho bạn bè':'Chưa kết nối Internet · Đang thử lại…';
+  if($('status')&&net?.isHost)$('status').textContent=ok?'Đã kết nối · Gửi mã cho tối đa 11 bạn bè':'Chưa kết nối Internet · Đang thử lại…';
 }
 function join(code=''){
   panel('Vào phòng',
@@ -506,8 +520,9 @@ function join(code=''){
     roomCode=box.value.trim().toUpperCase();
     panel('Đang kết nối','<p>Đang tìm phòng '+roomCode.replace(/[^A-Z0-9]/g,'')+'…</p><button id="abort">Hủy</button>',quit);
     $('abort').onclick=quit;
-    net=new Net(onNetwork);
-    net.join(roomCode,activeName());
+    const st=activeStarter();
+    net=new Net(onNetwork,12);
+    net.join(roomCode,activeName(),st.id);
   };
 }
 function invite(){
@@ -521,40 +536,40 @@ function invite(){
 window.addEventListener('hashchange',invite);
 invite();
 
+function colorOfTankId(id,fallbackIdx){
+  return id==='red'?1:id==='green'?0:id==='blue'?2:id==='boss'?3:(fallbackIdx%4);
+}
 function onNetwork(event,data){
   switch(event){
     case 'online': online(data);break;
     case 'roster':{
       if(!$('list'))lobby(false);
       $('list').innerHTML='';
-      for(let i=0;i<4;i++){
+      const slots=Math.max(6,Math.min(12,data.names.length+2));
+      for(let i=0;i<slots;i++){
         const row=document.createElement('div');row.className='slot';
         if(i<data.names.length){
-          const ci=i===data.me?activeStarter().colorIndex:i;
+          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+          const ci=colorOfTankId(tid,i);
           row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
           row.querySelector('strong').textContent=data.names[i];
           row.style.color=paints[ci][0];
           row.querySelector('small').textContent=[!i?'Chủ phòng':'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
-        }else row.textContent='Vị trí trống';
+        }else row.textContent='Trống ('+(i+1)+'/12)';
         $('list').append(row);
       }
       if($('start')){
         $('start').disabled=data.names.length<2;
-        $('start').textContent=$('start').disabled?'Chờ người chơi':'Bắt đầu · '+data.names.length+'/4';
+        $('start').textContent=$('start').disabled?'Chờ người chơi (2–12)':'Bắt đầu · '+data.names.length+'/12';
       }
       break;
     }
     case 'start':{
-      const used=new Set();
-      const hostStarter=activeStarter();
-      const byIdx=['green','red','blue','boss'];
       const roster=data.names.map((n,i)=>{
-        let color=i===0&&data.me===0?hostStarter.colorIndex:i;
-        while(used.has(color)&&used.size<4)color=(color+1)%4;
-        used.add(color);
-        return {name:n,bot:false,color,tankId:byIdx[color]||'green',maxHp:3};
+        const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,maxHp:3};
       });
-      begin('online',roster,data.me);
+      begin('online',roster,data.me,ROYALE_MAP);
       break;
     }
     case 'input':
@@ -580,11 +595,26 @@ function onNetwork(event,data){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+function toggleMap(){
+  if(!playing||!arena||modal.open)return;
+  if(arena.worldW>960||arena.worldH>576){
+    arena.showMap=!arena.showMap;
+    $('map-btn').classList.toggle('active',arena.showMap);
+    sound('click');
+  }
+}
+
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
-    if(!e.repeat){e.preventDefault();pause()}
+    if(!e.repeat){
+      e.preventDefault();
+      if(arena?.showMap){toggleMap();return}
+      pause();
+    }
+  }else if(e.code==='KeyM'){
+    if(!e.repeat){e.preventDefault();toggleMap()}
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
@@ -601,6 +631,7 @@ document.addEventListener('visibilitychange',()=>{
 $('skill-btn').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();skillTap=true}
 };
+$('map-btn').onclick=toggleMap;
 
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
@@ -620,7 +651,7 @@ stick.onlostpointercapture=e=>{
 const singleUse=()=>['laser','seeker'].includes(state?.players[me]?.power);
 fire.onpointerdown=e=>{
   if(fireId!==undefined)return;
-  cursor=undefined;
+  screenCursor=undefined;
   fireId=e.pointerId;fire.setPointerCapture(fireId);fireOrigin=[e.clientX,e.clientY];
   fire.classList.add('aiming');unlock();
   trigger=!singleUse();
@@ -643,12 +674,19 @@ function aimMouse(e){
   if(!playing||modal.open||e.pointerType==='touch')return;
   const r=canvas.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  cursor={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*576/r.height};
+  screenCursor={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*576/r.height};
 }
 window.addEventListener('pointermove',aimMouse);
 canvas.onpointerdown=e=>{
   if(e.button!==0||e.pointerType==='touch'||!playing||modal.open)return;
-  e.preventDefault();aimMouse(e);unlock();tap=trigger=true;
+  e.preventDefault();aimMouse(e);unlock();
+  // Clicking the corner minimap or full map toggles PUBG tactical map instead of firing!
+  if(arena?.showMap){toggleMap();return}
+  const mr=arena?.minimapRect;
+  if(mr&&screenCursor&&screenCursor.x>=mr.x&&screenCursor.x<=mr.x+mr.w&&screenCursor.y>=mr.y&&screenCursor.y<=mr.y+mr.h){
+    toggleMap();return;
+  }
+  tap=trigger=true;
 };
 window.addEventListener('pointerup',e=>{
   if(e.pointerType!=='touch'&&e.button===0)trigger=false;
@@ -667,10 +705,13 @@ function input(i){
     fire:down('Space','Enter')||down('Space','NumpadEnter')
   };
   if(i===0){
-    if(cursor&&p)command.a=Math.atan2(cursor.y-p.y,cursor.x-p.x);
-    else if(Number.isFinite(touchAim))command.a=touchAim;
+    if(screenCursor&&p){
+      const wx=screenCursor.x+(arena?.camX||0);
+      const wy=screenCursor.y+(arena?.camY||0);
+      command.a=Math.atan2(wy-p.y,wx-p.x);
+    }else if(Number.isFinite(touchAim))command.a=touchAim;
     command.moveA=moveA;
-    command.fire=command.fire||trigger||tap;
+    command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
     tap=false;
     skillTap=false;
@@ -678,33 +719,56 @@ function input(i){
   return command;
 }
 
-function begin(type,rosterInput,index){
+function buildScoreCard(entry,ci,idAttr=''){
+  const el=document.createElement('div');
+  el.className='score';
+  if(idAttr)el.id=idAttr;
+  el.style.borderBottomColor=paints[ci%4][1];
+  el.innerHTML=tankDot(ci%4)+'<div class="score-info"><b style="color:'+paints[ci%4][0]+'"></b>'+heartsMarkup(entry.maxHp,entry.maxHp)+'</div><span class="pts">0</span>';
+  el.querySelector('b').textContent=entry.name;
+  el.dataset.hp=String(entry.maxHp);
+  return el;
+}
+
+function begin(type,rosterInput,index,opts=ROYALE_MAP){
   cancelAnimationFrame(frame);release();hide();
   const byIdx=['green','red','blue','boss'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
-    {name:entry,bot:type==='solo'&&i>0,color:i,tankId:byIdx[i]||'green',maxHp:3}:
+    {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',maxHp:3}:
     {
       name:entry.name,bot:Boolean(entry.bot),
-      color:Number.isInteger(entry.color)?entry.color:i,
-      tankId:entry.tankId||byIdx[Number.isInteger(entry.color)?entry.color:i]||'green',
+      color:Number.isInteger(entry.color)?entry.color%4:i%4,
+      tankId:entry.tankId||byIdx[(Number.isInteger(entry.color)?entry.color:i)%4]||'green',
       maxHp:Number.isInteger(entry.maxHp)?entry.maxHp:3
     });
-  mode=type;me=index;playing=true;paused=false;finished=false;
+  mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
   $('battle').classList.toggle('shared',mode==='shared');
   $('banner').hidden=true;
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
-  $('scores').innerHTML='';
-  roster.forEach((entry,i)=>{
-    const ci=paints[entry.color]?entry.color:i;
-    const el=document.createElement('div');el.className='score';el.style.borderBottomColor=paints[ci][1];
-    el.innerHTML=tankDot(ci)+'<div class="score-info"><b style="color:'+paints[ci][0]+'"></b>'+heartsMarkup(entry.maxHp,entry.maxHp)+'</div><span class="pts">0</span>';
-    el.querySelector('b').textContent=entry.name;
-    el.dataset.hp=String(entry.maxHp);
-    $('scores').append(el);
-  });
-  engine=me===0?new Engine(roster,5,3):null;
+  $('map-btn').classList.remove('active');
+  $('map-btn').hidden=!(opts.cols>15||opts.rows>9);
+
+  // Build smart top HUD: compact all-players for <=4, or PUBG Royale bar (Me + Alive/Kills + Boss) for >4!
+  const scoresEl=$('scores');
+  scoresEl.innerHTML='';
+  if(roster.length<=4){
+    roster.forEach((entry,i)=>scoresEl.append(buildScoreCard(entry,entry.color)));
+  }else{
+    scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
+    const pill=document.createElement('div');
+    pill.className='alive-pill';pill.id='hud-alive';
+    pill.innerHTML='<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
+    scoresEl.append(pill);
+    const bossIdx=roster.findIndex((r,idx)=>idx!==me&&(r.tankId==='boss'||r.color===3));
+    const rivalIdx=bossIdx>=0?bossIdx:(me===0?1:0);
+    const rivalCard=buildScoreCard(roster[rivalIdx],roster[rivalIdx].color,'hud-rival');
+    rivalCard.dataset.idx=String(rivalIdx);
+    scoresEl.append(rivalCard);
+  }
+
+  engine=me===0?new Engine(roster,opts.zone?3:5,3,opts):null;
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
@@ -718,7 +782,8 @@ function pause(){
   release();paused=!net;
   function resume(){hide();paused=false;lastTime=performance.now()}
   panel(net?'Trận trực tuyến':'Tạm dừng',
-    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Đấu với Boss · Mỗi người có <b>3 trái tim</b>. Đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
+    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
+      '<p>Sinh tồn mê cung rộng · Mỗi người có <b>3 trái tim</b>. Tránh <b>Vòng Bo xanh</b> và nhấn <b>M</b> xem bản đồ!</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button><button id="leave">Rời trận</button>',resume);
   $('resume').onclick=resume;$('leave').onclick=quit;
 }
@@ -736,28 +801,40 @@ function result(){
   if(state.winner===me||mode==='shared')sound('win');
   const winner=state.players[state.winner];
   const title=mode!=='shared'&&state.winner===me?'Bạn chiến thắng!':winner.name+' thắng!';
-  panel(title,'<div id="list"></div>'+
+  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
-    '<button id="leave">Về màn hình chính</button>',null);
-  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
+    '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);
+  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0));
   for(const p of ranking){
-    const ci=Number.isInteger(p.color)&&paints[p.color]?p.color:p.i;
+    const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:p.i%4;
     const row=document.createElement('div');
     row.className='slot';row.style.color=paints[ci][0];
     row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
     row.querySelector('strong').textContent=p.name;
-    row.querySelector('small').textContent=p.score+' điểm';
+    row.querySelector('small').textContent=p.score+'đ · '+(p.kills||0)+' hạ';
     $('list').append(row);
   }
   if($('again')){
     $('again').disabled=!!net&&net.count<2;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(5):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,maxHp:p.maxHp||3})),0);
+    $('again').onclick=()=>net?net.start(3):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,maxHp:p.maxHp||3})),0,mapOpts);
   }
   $('leave').onclick=quit;
 }
 
-function put(id,text){if($(id).textContent!==text)$(id).textContent=text}
+function put(id,text){const el=$(id);if(el&&el.textContent!==text)el.textContent=text}
+function syncScoreCard(el,p){
+  if(!el||!p)return;
+  const pts=el.querySelector('.pts');
+  if(pts&&pts.textContent!==String(p.score))pts.textContent=p.score;
+  const maxHp=p.maxHp||3;
+  const hp=p.hp??(p.alive?maxHp:0);
+  if(el.dataset.hp!==String(hp)){
+    el.dataset.hp=String(hp);
+    el.querySelectorAll('.hearts svg').forEach((svg,idx)=>svg.classList.toggle('lost',idx>=hp));
+  }
+  el.style.opacity=p.alive?1:.52;
+}
 function hud(s){
   const secs=Math.ceil(s.time);
   const message=s.phase==='countdown'?secs:s.phase==='round'?(s.winner<0?'Hòa!':s.players[s.winner].name+' +1'):'';
@@ -766,28 +843,28 @@ function hud(s){
   if(clockKey!==s.phase+secs){
     clockKey=s.phase+secs;
     if(s.phase==='countdown')sound('count');
-    if(s.phase==='play'&&secs===55)sound('go');
+    if(s.phase==='play'&&secs===Math.round(mapOpts.roundTime||55))sound('go');
     if(s.phase==='round'&&s.winner===me)sound('pickup');
   }
-  const scores=$('scores').children;
-  s.players.forEach((p,i)=>{
-    const el=scores[i];
-    const pts=el.querySelector('.pts');
-    if(pts.textContent!==String(p.score))pts.textContent=p.score;
-    const maxHp=p.maxHp||3;
-    const hp=p.hp??(p.alive?maxHp:0);
-    if(el.dataset.hp!==String(hp)){
-      el.dataset.hp=String(hp);
-      const heartEls=el.querySelectorAll('.hearts svg');
-      heartEls.forEach((svg,idx)=>svg.classList.toggle('lost',idx>=hp));
+  if(s.players.length<=4){
+    const scores=$('scores').children;
+    s.players.forEach((p,i)=>syncScoreCard(scores[i],p));
+  }else{
+    syncScoreCard($('hud-me'),s.players[me]);
+    const alive=s.players.filter(p=>p.alive).length;
+    put('alive-count',alive+'/'+s.players.length);
+    put('kill-count',String(s.players[me]?.kills||0));
+    const rEl=$('hud-rival');
+    if(rEl){
+      const rIdx=Number(rEl.dataset.idx);
+      syncScoreCard(rEl,s.players[rIdx]);
     }
-    el.style.opacity=p.alive?1:.52;
-  });
+  }
   put('round','Vòng '+s.round);
-  put('time',s.phase==='play'?'0:'+String(secs).padStart(2,'0'):'5 điểm');
+  const mins=Math.floor(secs/60), rem=secs%60;
+  put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target||5)+' điểm');
 
   const player=s.players[me];
-  // Q Skill HUD button for Blue tank
   const skillBtn=$('skill-btn');
   const isBlue=player&&(player.tankId==='blue'||player.color===2);
   skillBtn.hidden=!isBlue;
@@ -800,14 +877,16 @@ function hud(s){
     put('skill-label',active?'Giáp '+Math.ceil(player.skillTime)+'s':cd?'Hồi '+Math.ceil(player.skillCd)+'s':'Giáp 5s');
   }
 
-  let hint=touch.matches?'Trái lái · Phải bắn'+(isBlue?' · Bấm Q bật giáp':''):
-    'WASD lái · Chuột ngắm · Bắn'+(isBlue?' · Q bật giáp 5s':'');
+  const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
+  let hint=touch.matches?'Trái lái · Phải bắn · M xem bản đồ':
+    'WASD lái · Chuột ngắm · M bản đồ'+(isBlue?' · Q giáp 5s':'');
   let color='';
-  if(mode!=='shared'&&!player.alive)hint='Chờ vòng tiếp theo…';
+  if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
+  else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
   }else if(player.skillTime>0){
-    color='#38bdf8';
+    color='#64f4ff';
     hint='Giáp Năng Lượng · còn '+Math.ceil(player.skillTime)+'s';
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];

@@ -10,7 +10,7 @@
     .normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '')
     .trim().slice(0, 18) || 'Người chơi';
   const messages = {
-    full: 'Phòng đã đủ 4 người chơi.',
+    full: 'Phòng đã đủ người chơi.',
     busy: 'Trận đấu đã bắt đầu. Hãy thử lại sau.',
     ended: 'Chủ phòng đã rời trận.',
     lost: 'Mất kết nối với chủ phòng.',
@@ -24,13 +24,19 @@
 
   // Only accept bounded, finite map data before drawing a remote frame.
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+  const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 6000 &&
+    Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 6000);
   function validFrame(s, count) {
     return s && ['countdown','play','round','end'].includes(s.phase) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
       Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < count &&
+      (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 4096)) &&
+      (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 4096)) &&
+      validZone(s.zone) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
       s.players.length === count && s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
-        (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 4)) &&
+        (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
+        (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
         (p.hp === undefined || (Number.isInteger(p.hp) && p.hp >= 0 && p.hp <= 10)) &&
         (p.maxHp === undefined || (Number.isInteger(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 10)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
@@ -38,17 +44,18 @@
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green','blue','boss','cosmic'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
-      Array.isArray(s.missiles) && s.missiles.length <= 20 && s.missiles.every(m => point(m) &&
+      Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < count) &&
-      Array.isArray(s.beams) && s.beams.length <= 20 && s.beams.every(b => Number.isFinite(b?.ttl) &&
+      Array.isArray(s.beams) && s.beams.length <= 24 && s.beams.every(b => Number.isFinite(b?.ttl) &&
         Array.isArray(b.points) && b.points.length >= 2 && b.points.length <= 32 && b.points.every(point)) &&
-      (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 256 && s.walls.every(w =>
-        point(w) && w.w > 0 && w.w <= 960 && w.h > 0 && w.h <= 576)));
+      (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 1024 && s.walls.every(w =>
+        point(w) && w.w > 0 && w.w <= 4096 && w.h > 0 && w.h <= 4096)));
   }
 
   class Net {
-    constructor(onEvent) {
+    constructor(onEvent, maxPlayers = 12) {
       this.emit = onEvent;
+      this.maxPlayers = Math.max(2, Math.min(12, maxPlayers));
       this.online = false;
       this.match = 0;
       this.guests = [];
@@ -60,8 +67,9 @@
       return this.isHost ? this.guests.length + 1 : this.names?.length || 0;
     }
 
-    host(name) {
+    host(name, tankId = 'blue') {
       const code = randomId(6);
+      this.tankId = tankId;
       this.open(code, name, true);
       queueMicrotask(() => {
         if (this.closed) return;
@@ -71,8 +79,9 @@
       return code;
     }
 
-    join(code, name) {
+    join(code, name, tankId = 'blue') {
       if (!/^[A-Z0-9]{6}$/.test(code)) return this.fail('missing');
+      this.tankId = tankId;
       this.open(code, name, false);
       this.deadline = setTimeout(() => this.fail('timeout'), 18000);
       if (this.channel) {
@@ -138,7 +147,6 @@
         if (active() && this.isHost && conn.serialization === 'raw') this.wire(conn);
         else conn.close();
       });
-      // Losing the signaling service doesn't interrupt an existing data channel.
       const lost = () => {
         if (!active()) return;
         this.status(false);
@@ -176,7 +184,7 @@
     hello(link) {
       this.server = link;
       link.seen = Date.now();
-      this.send(link, { type: 'hello', name: this.name });
+      this.send(link, { type: 'hello', name: this.name, tankId: this.tankId });
     }
 
     send(link, message) {
@@ -186,7 +194,7 @@
     }
 
     receive(link, body) {
-      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 65535)) return;
+      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 262144)) return;
       let packet;
       try { packet = JSON.parse(body); } catch { return; }
       if (!packet?.type) return;
@@ -194,11 +202,12 @@
       if (packet.type === 'bye') return this.drop(link, 'ended');
       if (this.isHost) {
         if (packet.type === 'hello' && !this.guests.includes(link)) {
-          if (this.match || this.guests.length === 3) {
+          if (this.match || this.guests.length >= this.maxPlayers - 1) {
             this.send(link, { type: 'reject', reason: this.match ? 'busy' : 'full' });
             return;
           }
           link.name = cleanName(packet.name);
+          link.tankId = ['red', 'green', 'blue'].includes(packet.tankId) ? packet.tankId : 'green';
           this.guests.push(link);
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
@@ -214,11 +223,12 @@
       if (link !== this.server) return;
       if (packet.type === 'reject') return this.fail(packet.reason === 'full' ? 'full' : 'busy');
       if (packet.type === 'roster' || packet.type === 'start') {
-        if (!Array.isArray(packet.names) || packet.names.length > 4 ||
+        if (!Array.isArray(packet.names) || packet.names.length > 12 ||
             !Number.isInteger(packet.me) || packet.me < 1 || packet.me >= packet.names.length) return;
         clearTimeout(this.deadline);
         this.names = packet.names.map(cleanName);
-        const info = { names: this.names, me: packet.me };
+        this.tanks = Array.isArray(packet.tanks) ? packet.tanks : this.names.map(() => 'green');
+        const info = { names: this.names, tanks: this.tanks, me: packet.me };
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
@@ -238,7 +248,8 @@
 
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
-      const info = { names: this.names, me: 0 };
+      this.tanks = [this.tankId || 'blue', ...this.guests.map(p => p.tankId || 'green')];
+      const info = { names: this.names, tanks: this.tanks, me: 0 };
       if (type === 'start') info.target = target;
       this.guests.forEach((p, i) => {
         p.index = i + 1;

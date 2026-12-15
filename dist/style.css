@@ -239,13 +239,23 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #round{white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
 #keys{color:#d8d2ed;text-align:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Soul Knight Q Skill HUD plaque */
-.skill-hud{
+/* Soul Knight Q Skill & M Map HUD plaques */
+.skill-hud,.map-hud{
   min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
   background:#2278c9;color:#fff8eb;font-size:.83rem;gap:6px;
   box-shadow:inset 0 3px 0 #6be6ff,inset 0 -4px 0 #14437a,0 4px 0 var(--ink);
 }
-.skill-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#64f4ff}
+.map-hud{
+  background:#3b345c;
+  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
+}
+.map-hud.active{
+  background:#e39b24;color:#14101d;text-shadow:0 1px 0 #ffe999;
+  box-shadow:inset 0 3px 0 #ffe278,inset 0 -4px 0 #995412,0 4px 0 var(--ink);
+}
+.map-hud.active svg{filter:none}
+.skill-hud kbd,.map-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#64f4ff}
+.map-hud kbd{color:#ffcf40}
 .skill-hud.active{
   background:#27b8e8;color:#14101d;text-shadow:0 1px 0 #c2f3ff;
   box-shadow:inset 0 3px 0 #c2f3ff,inset 0 -4px 0 #146a8f,0 0 0 2px #64f4ff,0 4px 0 var(--ink);
@@ -255,6 +265,16 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   background:#383354;color:#b2aacf;
   box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);
 }
+.alive-pill{
+  display:inline-flex;align-items:center;gap:10px;
+  background:#1c182e;border:3px solid var(--ink);border-radius:4px;
+  box-shadow:inset 0 2px 0 #4a436b,0 4px 0 var(--ink);
+  padding:5px 12px;font-size:clamp(.78rem,1.75dvh,.96rem);white-space:nowrap;
+}
+.alive-pill strong{color:var(--gold)}
+.alive-pill .kills{color:#7be053}
+#list.many{grid-template-columns:repeat(2,minmax(0,1fr));max-height:240px;overflow-y:auto;padding-right:2px}
+#list.many .slot{min-height:36px;padding:4px 8px;font-size:.84rem}
 
 #banner{position:absolute;left:50%;top:50%;translate:-50% -50%;padding:.28em 1em;background:#1d1930f2;border:4px solid var(--ink);box-shadow:inset 0 0 0 2px var(--rim),0 6px 0 #0a0812;border-radius:4px;font-weight:900;font-size:clamp(1.15rem,4dvh,2.4rem);text-align:center;color:var(--gold);text-shadow:0 3px 0 #592e14;width:max-content;max-width:96%;pointer-events:none}
 #touch{display:none}

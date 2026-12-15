@@ -205,4 +205,43 @@ for(let i=0;i<1000;i++) {
  }
  assert.equal(s.items.length,0);
 }
-console.log('All checks passed, 1000 connected maps tested');
+// Giant 31x21 Battle Royale maze (12 players) + PUBG shrinking safe zone.
+{
+ const roster12=Array.from({length:12},(_,i)=>({name:'Hero'+i,bot:false,color:i,tankId:['red','green','blue'][i%3]}));
+ for(let m=0;m<25;m++){
+  const e=new Engine(roster12,1,3,{cols:31,rows:21,zone:true,maxItems:12,roundTime:120});
+  const s=e.state;
+  assert.equal(s.worldW,31*64); assert.equal(s.worldH,21*64);
+  assert(s.zone && s.zone.r>900 && s.zone.stage===1);
+  const reached=new Set([0]); for(const n of reached) for(const next of e.links[n]) reached.add(next);
+  assert.equal(reached.size,31*21);
+  for(const p of s.players) for(const w of s.walls) assert(p.x+17<w.x||p.x-17>w.x+w.w||p.y+17<w.y||p.y-17>w.y+w.h);
+  for(const p of s.players){
+   const x=p.x+64*Math.cos(p.a),y=p.y+64*Math.sin(p.a);
+   assert(e.links[Math.floor(p.x/64)+31*Math.floor(p.y/64)].includes(Math.floor(x/64)+31*Math.floor(y/64)));
+  }
+ }
+ const e=new Engine([
+  {name:'Red',bot:false,color:1,tankId:'red'},
+  {name:'Blue',bot:false,color:2,tankId:'blue'}
+ ],1,3,{cols:31,rows:21,zone:true,maxItems:12,roundTime:120});
+ const s=e.state;
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4);
+ const startR=s.zone.r;
+ step(e,180);
+ assert.equal(s.phase,'play');
+ assert.equal(s.items.length,5); // initial loot scattered in Battle Royale mode
+ step(e,660); // 11s -> wait(10s) expires and zone shrinks
+ assert.equal(s.zone.shrinking,true);
+ assert(s.zone.r<startR);
+ // Place both heroes outside the blue zone; Blue pops Q shield to block storm tick.
+ Object.assign(s.players[0],{x:24,y:24});
+ Object.assign(s.players[1],{x:24,y:80});
+ s.zone.x=s.worldW/2; s.zone.y=s.worldH/2; s.zone.r=260;
+ step(e,1,[{},{skill:true}]);
+ step(e,165); // ~2.75s -> storm tick at 2.6s
+ assert.equal(s.players[0].hp,2);
+ assert.equal(s.players[1].hp,3);
+}
+console.log('All checks passed, 1000 compact + 25 giant 31x21 PUBG maps tested');
+

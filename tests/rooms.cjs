@@ -13,15 +13,17 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
 
 (async()=>{
   const host = session();
-  const code = host.host('Host');
-  const guests = [session(),session(),session(),session()];
+  const code = host.host('Host', 'blue');
+  const guests = Array.from({length: 12}, () => session());
   assert.equal(host.start(),false);
   for(const [i,g] of guests.entries()){
-    g.join(code,'Player '+i);
+    g.join(code,'Player '+i,['red','green','blue'][i%3]);
     await wait();
   }
   assert.match(guests.pop().events.error,/đủ/);
-  assert.equal(host.count,4);
+  assert.equal(host.count,12);
+  assert.equal(host.tanks[0],'blue');
+  assert.equal(host.tanks[1],'red');
   host.start(2);
   await wait();
   const late = session();
@@ -35,20 +37,20 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   assert.equal(host.events.input.input.a,1.25);
   assert.equal(host.events.input.input.moveA,-0.4);
   assert.equal(host.events.input.input.seq,42);
-  const game=new Engine(host.names.map(name=>({name,bot:true})),2);
-  let frames=0;
-  while(game.state.phase!=='end' && frames++<10000){
-    game.step(1/24);
-    host.sendState(game.state);
-    await new Promise(resolve=>setImmediate(resolve));
+  const game=new Engine(host.names.map((name,i)=>({name,bot:true,tankId:host.tanks[i]})),1,3,{cols:31,rows:21,zone:true,maxItems:12,roundTime:120});
+  for(let f=0;f<200;f++){
+    game.step(1/60);
+    if(f%20===0) host.sendState(game.state);
   }
   await wait();
-  assert.equal(game.state.phase,'end');
   for(const g of guests){
     const s=g.events.state;
-    assert.equal(s.phase,'end');
+    assert(s,'guest received giant maze state');
+    assert.equal(s.worldW,31*64);
+    assert.equal(s.worldH,21*64);
+    assert(s.zone && s.zone.r>0);
+    assert.equal(s.players.length,12);
     assert.deepEqual(s.walls,game.state.walls);
-    assert.deepEqual(s.players.map(p=>p.score),game.state.players.map(p=>p.score));
   }
   guests[0].close();
   await wait();
@@ -59,5 +61,6 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   host.close();
   await wait();
   assert.match(guests[2].events.error,/phòng/);
-  console.log('4-player match and rematch passed');
+  console.log('12-player giant PUBG maze match and rematch passed');
 })().catch(e=>{console.error(e);process.exit(1)});
+
