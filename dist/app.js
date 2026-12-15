@@ -225,7 +225,7 @@ function animateModalTanks(selector){
   };
   drawAll();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    modalTimer=setInterval(drawAll,90);
+    modalTimer=setInterval(drawAll,140);
   }
 }
 
@@ -314,7 +314,7 @@ function openStarterOnboarding(){
   let selectedId='blue';
   const cards=STARTERS.map(st=>
     '<button type="button" class="tank-card'+(st.id===selectedId?' selected':'')+'" data-id="'+st.id+'" style="--accent:'+st.accent+'">'+
-      '<canvas class="tank-preview" width="120" height="120" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="tank-preview" width="128" height="104" data-tank="'+st.id+'"></canvas>'+
       '<span class="tank-name">'+st.name+'</span>'+
       '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</button>'
@@ -409,14 +409,14 @@ $('shop').onclick=()=>{
   const cards=STARTERS.map(st=>{
     const owned=acc?.tankId===st.id;
     return '<div class="shop-card'+(owned?' owned':' locked')+'">'+
-      '<canvas class="shop-preview" width="110" height="110" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="shop-preview" width="128" height="104" data-tank="'+st.id+'"></canvas>'+
       '<strong style="color:'+st.accent+'">'+st.name+'</strong>'+
       '<span class="shop-status">'+(owned?'Đang trang bị':'Xe khởi đầu')+'</span>'+
       '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</div>';
   }).join('')+
     '<div class="shop-card cosmic">'+
-      '<canvas class="shop-preview" width="110" height="110" data-tank="cosmic"></canvas>'+
+      '<canvas class="shop-preview" width="128" height="104" data-tank="cosmic"></canvas>'+
       '<strong style="color:#c4b5fd">Xe Vũ Trụ Lấp Lánh</strong>'+
       '<span class="shop-status">Skin đặc biệt · Sắp mở bán</span>'+
       '<div class="tank-skill-slot"><strong>Hiệu ứng tinh vân</strong><span>Thân xe tinh hà với sao lấp lánh xoay quanh.</span></div>'+

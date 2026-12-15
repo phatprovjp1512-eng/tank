@@ -18,7 +18,7 @@ const bonuses = {
 class Arena {
   constructor(canvas,sound){
     this.ctx=canvas.getContext('2d');
-    this.ctx.imageSmoothingEnabled=true;
+    this.ctx.imageSmoothingEnabled=false;
     this.sound=sound;
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.particles=[];
@@ -27,37 +27,41 @@ class Arena {
     this.sprites=Arena.sprites??=Arena.buildSprites();
   }
 
-  static drawHeart(c,x,y,r,filled){
-    c.save();
-    c.translate(x,y);
-    c.beginPath();
-    c.moveTo(0,r*0.95);
-    c.bezierCurveTo(-r*1.35,r*0.15,-r*1.25,-r*0.95,-r*0.45,-r*0.95);
-    c.bezierCurveTo(-r*0.1,-r*0.95,0,-r*0.55,0,-r*0.42);
-    c.bezierCurveTo(0,-r*0.55,r*0.1,-r*0.95,r*0.45,-r*0.95);
-    c.bezierCurveTo(r*1.25,-r*0.95,r*1.35,r*0.15,0,r*0.95);
-    c.closePath();
-    c.fillStyle=filled?'#f43f5e':'#1e293b';
-    c.fill();
-    c.strokeStyle='#0f172a';
-    c.lineWidth=1.6;
-    c.stroke();
-    if(filled){
-      c.fillStyle='#fda4af';
-      c.beginPath();
-      c.arc(-r*0.35,-r*0.35,r*0.2,0,Math.PI*2);
-      c.fill();
+  // Chunky Soul Knight pixel-art heart (9x8 grid drawn at crisp pixel coords)
+  static drawHeart(c,cx,cy,filled){
+    const rows=[
+      '.##...##.',
+      '####.####',
+      '#@#######',
+      '#########',
+      '.#######.',
+      '..#####..',
+      '...###...',
+      '....#....'
+    ];
+    const x0=Math.round(cx-4.5), y0=Math.round(cy-4);
+    // Dark ink border pass
+    c.fillStyle='#14101d';
+    for(let y=0;y<rows.length;y++)for(let x=0;x<9;x++){
+      if(rows[y][x]!=='.')c.fillRect(x0+x-1,y0+y-1,3,3);
     }
-    c.restore();
+    // Fill pass
+    for(let y=0;y<rows.length;y++)for(let x=0;x<9;x++){
+      const ch=rows[y][x];
+      if(ch==='.')continue;
+      c.fillStyle=filled?(ch==='@'?'#ffb8c4':y>4?'#bd1c3a':'#ff3859'):'#3c3657';
+      c.fillRect(x0+x,y0+y,1,1);
+    }
   }
 
-  // Closely spaced details are drawn once at native size.
+  // Build crisp pixel projectiles & power-up pickups once.
   static buildSprites(){
     function sprite(width,height,paint){
       const el=document.createElement('canvas');
       el.width=width;
       el.height=height;
       const c=el.getContext('2d');
+      c.imageSmoothingEnabled=false;
       c.translate(width/2,height/2);
       const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
       const bevel=(color,x,y,w,h,k)=>{
@@ -68,13 +72,12 @@ class Arena {
       return el;
     }
     const tanks=paints.map(([hi,paint])=>{
-      const shot=sprite(22,22,(_b,_v,c)=>{
-        c.fillStyle=hi+'33';
-        c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();
-        c.fillStyle=paint;c.strokeStyle='#0f172a';c.lineWidth=2.2;
-        c.beginPath();c.arc(0,0,5.2,0,Math.PI*2);c.fill();c.stroke();
-        c.fillStyle='#ffffff';
-        c.beginPath();c.arc(-1.4,-1.4,2,0,Math.PI*2);c.fill();
+      const shot=sprite(20,20,(box,bevel)=>{
+        bevel(hi+'38',-9,-9,18,18,5);
+        bevel('#14101d',-6,-6,12,12,3);
+        bevel(paint,-5,-5,10,10,2);
+        bevel(hi,-4,-4,8,8,2);
+        box('#ffffff',-2,-2,4,4);
       });
       return {shot};
     });
@@ -90,11 +93,12 @@ class Arena {
     const pickups={};
     for(const [type,rows] of Object.entries(glyphs)){
       const color=bonuses[type][1];
-      pickups[type]=sprite(46,46,(box,_bevel,c)=>{
-        c.fillStyle=color+'24';
-        c.beginPath();c.arc(0,0,19,0,Math.PI*2);c.fill();
-        c.fillStyle='#0f172a';c.strokeStyle=color;c.lineWidth=2.6;
-        c.beginPath();c.roundRect(-14,-14,28,28,7);c.fill();c.stroke();
+      pickups[type]=sprite(46,46,(box,bevel)=>{
+        bevel(color+'2b',-18,-18,36,36,6);
+        bevel('#14101d',-15,-15,30,30,4);
+        bevel(color,-14,-14,28,28,4);
+        bevel('#1c182e',-12,-12,24,24,3);
+        box('#ffffff',-9,-14,6,2);
         rows.forEach((row,y)=>{
           for(let x=0;x<9;x++){
             if(row[x]!=='.')box(row[x]==='@'?'#fff':color,2*x-9,2*y-9,2,2);
@@ -105,38 +109,65 @@ class Arena {
     return {tanks,pickups};
   }
 
-  // Clean minimalist 2D arena floor and rounded walls baked once per round.
+  // Soul Knight-style pixel dungeon flagstone floor + 3D-depth carved stone walls.
   bake(state){
     this.ground=document.createElement('canvas');
     this.ground.width=960; this.ground.height=576;
     const c=this.ground.getContext('2d');
-    c.fillStyle='#192638';
-    c.fillRect(0,0,960,576);
-    for(let gx=0;gx<15;gx++)for(let gy=0;gy<9;gy++){
-      c.fillStyle=(gx+gy)%2===0?'#1e2d42':'#1b293c';
-      c.fillRect(gx*64,gy*64,64,64);
-    }
-    c.strokeStyle='rgba(148,163,184,0.09)';
-    c.lineWidth=1;
-    c.beginPath();
-    for(let x=64;x<960;x+=64){c.moveTo(x,0);c.lineTo(x,576)}
-    for(let y=64;y<576;y+=64){c.moveTo(0,y);c.lineTo(960,y)}
-    c.stroke();
+    c.imageSmoothingEnabled=false;
+    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+    let seed=state.round*97+13;
+    const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
 
-    // Soft wall drop shadows
-    for(const {x,y,w,h} of state.walls){
-      c.fillStyle='rgba(7,13,26,0.45)';
-      c.beginPath();c.roundRect(x+2,y+4,w,h,4);c.fill();
+    // Flagstone dungeon floor (32x32 pixel stones inside 64x64 grid)
+    box('#1c192c',0,0,960,576);
+    for(let y=0;y<576;y+=32)for(let x=0;x<960;x+=32){
+      const tone=['#2a2640','#2d2945','#27233b','#2b2742'][rand(4)];
+      box(tone,x+1,y+1,30,30);
+      box('#383354',x+2,y+1,28,2);
+      box('#221e33',x+1,y+29,30,2);
+      if(!rand(6)){
+        // Subtle pixel stone crack
+        const cx=x+6+rand(14), cy=y+8+rand(12);
+        box('#1c192c',cx,cy,6,2); box('#1c192c',cx+4,cy+2,4,2);
+      }else if(!rand(9)){
+        // Tiny floor pebble or dungeon moss pixel
+        box(rand(3)?'#3f3a5e':'#2f5946',x+6+rand(18),y+6+rand(18),3,3);
+      }
     }
-    // Crisp flat-shaded 2D wall blocks
+
+    // Grounded cast shadows under every stone wall
     for(const {x,y,w,h} of state.walls){
-      c.fillStyle='#334866';
-      c.strokeStyle='#0f172a';
-      c.lineWidth=2.5;
-      c.beginPath();c.roundRect(x,y,w,h,4);c.fill();c.stroke();
-      c.fillStyle='#4a648a';
-      if(w>=h)c.fillRect(x+3,y+2,Math.max(0,w-6),Math.min(4,h-4));
-      else c.fillRect(x+2,y+3,Math.min(4,w-4),Math.max(0,h-6));
+      box('rgba(11, 8, 20, 0.56)',x+2,y+4,w+2,h+5);
+    }
+
+    // 3D-depth pixel stone walls (Soul Knight top cap + brick front face)
+    for(const {x,y,w,h} of state.walls){
+      box('#14101d',x-1,y-1,w+2,h+2);
+      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58)));
+      // Front brick wall face (lower band)
+      box('#383354',x,y+capH,w,h-capH);
+      box('#28243d',x,y+h-3,w,3);
+      for(let bx=x+12;bx<x+w-4;bx+=16)box('#1c192c',bx,y+capH,2,h-capH);
+      // Lit stone top cap (upper band)
+      box('#625b85',x,y,w,capH);
+      box('#857dad',x+1,y+1,Math.max(0,w-2),2);
+      box('#4c466b',x,y+capH-2,w,2);
+      // Subtle stone block seams along top cap
+      if(w>h){
+        for(let sx=x+24;sx<x+w-8;sx+=28)box('#494366',sx,y+1,2,capH-2);
+      }else{
+        for(let sy=y+24;sy<y+h-8;sy+=28)box('#494366',x+1,sy,w-2,2);
+      }
+    }
+
+    // Warm torchlight corner sconces on perimeter border
+    for(const [tx,ty] of [[42,4],[478,4],[914,4],[42,568],[478,568],[914,568]]){
+      c.fillStyle='rgba(255, 174, 66, 0.14)';
+      c.beginPath();c.arc(tx,ty,28,0,Math.PI*2);c.fill();
+      box('#14101d',tx-5,ty-3,10,6);
+      box('#ff9633',tx-3,ty-2,6,4);
+      box('#ffe875',tx-2,ty-1,4,2);
     }
   }
 
@@ -145,17 +176,17 @@ class Arena {
     this.lastId=id;
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', flash=['shoot','laser','seeker'].includes(type);
-    if(boom&&!this.reduced)this.shake=.18;
-    else if(hit&&!this.reduced)this.shake=.09;
-    if(flash&&this.tracks[player])this.tracks[player].kick=.11;
-    const colors=boom||flash?['#fff','#ffe562','#ff9229','#ff532e']:
-      hit?['#fff','#fb7185','#f43f5e','#fde047']:
-      skill?['#fff','#7dd3fc','#38bdf8','#bae6fd']:
-      ['#fff',paints[player]?.[0]||'#58def0'];
-    const count=boom?32:skill?18:hit?14:flash?6:4;
+    if(boom&&!this.reduced)this.shake=.2;
+    else if(hit&&!this.reduced)this.shake=.1;
+    if(flash&&this.tracks[player])this.tracks[player].kick=.12;
+    const colors=boom||flash?['#fff','#ffe562','#ff9229','#ff4747']:
+      hit?['#fff','#ff8095','#ff3859','#ffe562']:
+      skill?['#fff','#c2f3ff','#64f4ff','#2b82d9']:
+      ['#fff',paints[player]?.[0]||'#64f4ff'];
+    const count=boom?34:skill?20:hit?14:flash?6:4;
     for(let i=0;i<count;i++){
-      const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?165:skill?120:hit?115:78);
-      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom ? .55 : .25)+.06,
+      const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?170:skill?125:hit?115:78);
+      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom ? .55 : .26)+.06,
         color:colors[i%colors.length],size:boom?8:hit||skill?5:4});
     }
   }
@@ -167,19 +198,19 @@ class Arena {
       const points=Engine.preview(p,walls);
       c.beginPath();
       for(const q of points)c.lineTo(q.x,q.y);
-      c.lineWidth=2.2;c.strokeStyle='#ff77b0';
+      c.lineWidth=2;c.strokeStyle='#ff77b0';
       c.setLineDash([6,4]);c.stroke();
       for(let i=1;i<points.length-1;i++){
         const q=points[i];
-        c.fillStyle='#fff';c.beginPath();c.arc(q.x,q.y,2.5,0,Math.PI*2);c.fill();
+        c.fillStyle='#fff';c.fillRect(Math.round(q.x)-2,Math.round(q.y)-2,4,4);
       }
     }else{
       const dx=Math.cos(p.a),dy=Math.sin(p.a);
-      c.fillStyle='#ffffff99';
+      c.fillStyle='#ffffffa8';
       for(let d=26;d<68;d+=10){
-        const x=p.x+dx*d,y=p.y+dy*d;
+        const x=Math.round(p.x+dx*d),y=Math.round(p.y+dy*d);
         if(walls.some(w=>x>=w.x&&x<=w.x+w.w&&y>=w.y&&y<=w.y+w.h))break;
-        c.beginPath();c.arc(x,y,1.8,0,Math.PI*2);c.fill();
+        c.fillRect(x-1,y-1,3,3);
       }
     }
     c.restore();
@@ -187,13 +218,12 @@ class Arena {
 
   tank(p,i,focus,countdown,t,dt){
     const ci=Number.isInteger(p.color)&&paints[p.color]?p.color:i;
-    const c=this.ctx, [light]=paints[ci], ink='#0f172a';
-    c.save(); c.translate(p.x,p.y);
+    const c=this.ctx, [light]=paints[ci], ink='#14101d';
+    c.save(); c.translate(Math.round(p.x),Math.round(p.y));
     if(!p.alive){
-      c.fillStyle='#0f172a';
-      c.beginPath();c.roundRect(-15,-11,30,22,6);c.fill();
-      c.fillStyle='#475569';
-      c.beginPath();c.arc(-4,-2,4,0,Math.PI*2);c.arc(5,3,3,0,Math.PI*2);c.fill();
+      c.fillStyle='#14101d';c.fillRect(-15,-8,30,16);c.fillRect(-10,-12,20,24);
+      c.fillStyle='#4a3b4f';c.fillRect(-8,-4,5,5);c.fillRect(4,2,5,4);
+      c.fillStyle='#ff7043';c.fillRect(-5,-2,2,2);
       c.restore();return;
     }
     const tr=this.tracks[i];
@@ -209,8 +239,8 @@ class Arena {
       c.stroke();
       if(p.power==='speed'&&!this.reduced){
         c.save();c.rotate(body);
-        c.fillStyle='#fde047aa';
-        c.fillRect(-30,-12,10,2.5);c.fillRect(-30,9.5,10,2.5);
+        c.fillStyle='#ffe159aa';
+        c.fillRect(-30,-12,10,3);c.fillRect(-30,9,10,3);
         c.restore();
       }
       if(p.power==='shield'){
@@ -221,37 +251,36 @@ class Arena {
     }
     c.save();
     if(p.power==='ghost')c.globalAlpha=.54+.12*Math.sin(t*5);
-    else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.48;
-    window.TankArt.drawTank2D(c, p.tankId||ci, {
-      scale:0.94, bodyAngle:body, turretAngle:p.a,
-      tread:tr.dist*0.45, recoil:tr.kick/0.11, time:t,
-      shield:p.skillTime>0?p.skillTime/5:0, shadow:true
+    else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
+    window.TankArt.drawBattleTank(c, p.tankId||ci, {
+      bodyAngle:body, turretAngle:p.a,
+      tread:tr.dist*0.45, recoil:tr.kick/0.12, time:t,
+      shield:p.skillTime>0?p.skillTime/5:0
     });
     c.restore();
 
-    // Floating 3-heart bar above each tank
+    // Chunky Soul Knight pixel hearts above each tank
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
-    const heartsY=p.y<46?33:-30;
+    const heartsY=p.y<46?32:-30;
     if(maxHp>1){
       const spacing=12;
       const startX=-((maxHp-1)*spacing)/2;
       for(let h=0;h<maxHp;h++){
-        Arena.drawHeart(c,startX+h*spacing,heartsY,4.8,h<hp);
+        Arena.drawHeart(c,startX+h*spacing,heartsY,h<hp);
       }
     }
 
-    const labelY=p.y<46?50:(maxHp>1?-44:-34);
+    const labelY=p.y<46?48:(maxHp>1?-43:-34);
     if(countdown){
       c.font='900 13px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle=ink;
       const label=focus?'BẠN':p.name;
       c.strokeText(label,0,labelY,118);c.fillStyle=light;c.fillText(label,0,labelY,118);
     }
     if(focus&&!countdown){
-      const ay=(maxHp>1?-41:-31)+Math.sin(t*5)*1.5;
-      c.fillStyle='#ffffff';c.strokeStyle=ink;c.lineWidth=2;
-      c.beginPath();c.moveTo(0,ay+6);c.lineTo(-5,ay);c.lineTo(5,ay);c.closePath();
-      c.fill();c.stroke();
+      const ay=Math.round((maxHp>1?-42:-32)+Math.sin(t*5)*1.5);
+      c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
+      c.fillStyle='#ffe159';c.fillRect(-4,ay,8,2);c.fillRect(-2,ay+2,4,2);
     }
     c.restore();
   }
