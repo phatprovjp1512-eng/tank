@@ -5,25 +5,110 @@ const all=selector=>Array.from(document.querySelectorAll(selector));
 const touch=matchMedia('(pointer:coarse),(max-width:700px)');
 const read=key=>{try{return localStorage.getItem('rush-'+key)}catch{return null}};
 const save=(key,value)=>{try{localStorage.setItem('rush-'+key,value)}catch{}};
-const clean=value=>value.normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
-const profileKey=document.body.dataset.player;
-const keyOf=field=>profileKey?field+'-'+profileKey:field;
-const offline=location.protocol==='file:';
-const publicOrigin='https://tank-rush-vn.evergreenwhale8.chatgpt.site';
-let name=clean(read(keyOf('name'))||'')||(profileKey?'Tay lái '+profileKey.slice(0,4).toUpperCase():'Tân binh');
-if(offline)$('login').href=publicOrigin+'/?login=1';
-if(profileKey){
-  $('login').textContent='Đã đăng nhập';
-  $('login').className='member';
-  $('login').href='#';
-  $('login').onclick=e=>{e.preventDefault();$('profile').click()};
+const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
+const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
+const profileKey=document.body.dataset.player||'';
+
+// 3 starter tanks: Red, Green, Blue (reserved skill slot below each for upcoming skills).
+const STARTERS=[
+  {id:'red',   name:'Xe Đỏ',         colorIndex:1, accent:'#ff6654', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'},
+  {id:'green', name:'Xe Xanh Lá',    colorIndex:0, accent:'#9ee83b', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'},
+  {id:'blue',  name:'Xe Xanh Dương', colorIndex:2, accent:'#3cc7ff', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'}
+];
+const RESERVED_NAMES=new Set(['boss','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
+const HUE_BY_COLOR=[0,-79,123,-34];
+
+function starterById(id){
+  return STARTERS.find(s=>s.id===id)||STARTERS[1];
 }
-$('name').textContent=name;
-for(let i=0;i<48;i++){
-  const star=document.createElement('i');
-  star.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*39+'%;animation-delay:-'+Math.random()*4+'s';
-  $('sky').append(star);
+
+// Local account registry (persists registered Gmail accounts & unique player names on this browser).
+function loadAccounts(){
+  try{
+    const parsed=JSON.parse(read('accounts')||'{}');
+    return parsed&&typeof parsed==='object'?parsed:{};
+  }catch{return {}}
 }
+function saveAccounts(accounts){
+  save('accounts',JSON.stringify(accounts));
+}
+function normalizeEmail(raw){
+  return String(raw||'').trim().toLowerCase();
+}
+function isValidGmail(email){
+  return /^[a-z0-9._%+-]+@gmail\.com$/.test(email);
+}
+async function hashPassword(email,password){
+  const input='tank-rush-v2:'+email+':'+password;
+  try{
+    if(crypto?.subtle){
+      const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
+      return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+    }
+  }catch{}
+  // Deterministic fallback when opened over file:// without Web Crypto subtle.
+  let h1=0x811c9dc5,h2=0x01000193;
+  for(let i=0;i<input.length;i++){
+    const ch=input.charCodeAt(i);
+    h1=Math.imul(h1^ch,16777619)>>>0;
+    h2=Math.imul(h2^(ch+i),2246822519)>>>0;
+  }
+  return h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0');
+}
+function isNameTaken(candidate,excludeEmail=''){
+  const norm=clean(candidate).toLowerCase();
+  if(!norm||RESERVED_NAMES.has(norm))return true;
+  const accounts=loadAccounts();
+  for(const [mail,acc] of Object.entries(accounts)){
+    if(mail===excludeEmail)continue;
+    if(acc?.name&&clean(acc.name).toLowerCase()===norm)return true;
+  }
+  return false;
+}
+
+let currentEmail=normalizeEmail(read('session')||'');
+function getAccount(){
+  if(!currentEmail)return null;
+  const accounts=loadAccounts();
+  return accounts[currentEmail]||null;
+}
+function updateAccount(patch){
+  if(!currentEmail)return null;
+  const accounts=loadAccounts();
+  if(!accounts[currentEmail])return null;
+  accounts[currentEmail]={...accounts[currentEmail],...patch};
+  saveAccounts(accounts);
+  return accounts[currentEmail];
+}
+function isOnboarded(acc=getAccount()){
+  return Boolean(acc&&acc.name&&acc.tankId);
+}
+function activeName(){
+  const acc=getAccount();
+  if(acc?.name)return acc.name;
+  return profileKey?'Tay lái '+profileKey.slice(0,4).toUpperCase():'Tân binh';
+}
+function activeStarter(){
+  const acc=getAccount();
+  return starterById(acc?.tankId||'green');
+}
+
+function syncAccountUI(){
+  const acc=getAccount();
+  const box=$('account');
+  if(!acc||!isOnboarded(acc)){
+    box.hidden=true;
+    return;
+  }
+  const st=starterById(acc.tankId);
+  box.hidden=false;
+  $('name').textContent=acc.name;
+  $('account-sub').textContent=st.name;
+  $('account-sub').style.color=st.accent;
+  const img=$('profile').querySelector('img');
+  if(img)img.style.filter='hue-rotate('+HUE_BY_COLOR[st.colorIndex]+'deg)';
+}
+syncAccountUI();
 
 // Synthesized arcade sounds. Only create an audio context after a gesture.
 let audio, audible=read('sound')!=='off';
@@ -82,6 +167,7 @@ document.addEventListener('fullscreenchange',()=>{
     b.title=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình';
   }
 });
+
 let toastTimer;
 function notice(message){
   clearTimeout(toastTimer);
@@ -90,13 +176,20 @@ function notice(message){
 }
 
 const modal=$('modal');
-let dismiss;
+let dismiss, modalTimer=0;
+function stopModalAnim(){
+  if(modalTimer){clearInterval(modalTimer);modalTimer=0}
+}
 function hide(){
+  stopModalAnim();
+  modal.classList.remove('wide');
   if(modal.open)modal.close();
   dismiss=null;
 }
-function panel(title,content,onClose=hide){
+function panel(title,content,onClose=hide,wide=false){
+  stopModalAnim();
   dismiss=onClose;
+  modal.classList.toggle('wide',wide);
   $('heading').textContent=title;
   $('body').innerHTML=content;modal.scrollTop=0;
   $('back').hidden=!onClose;
@@ -109,72 +202,234 @@ modal.onclick=e=>{
   const r=modal.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss?.();
 };
-function nameField(){
-  const input=$('nickname');
-  input.value=name;
-  input.oninput=()=>input.setCustomValidity('');
-  return input;
+
+function tankIcon(colorIndex){
+  const src=$('profile').querySelector('img').getAttribute('src');
+  const hue=HUE_BY_COLOR[colorIndex]??0;
+  return '<img alt="" src="'+src+'" style="filter:hue-rotate('+hue+'deg)">';
 }
-function setName(input){
-  const n=clean(input.value);
-  if(!n){input.setCustomValidity('Nhập tên người chơi');input.reportValidity();return false}
-  name=n; $('name').textContent=name;save(keyOf('name'),name);return true;
+
+function animateModalTanks(selector){
+  let phase=0;
+  const drawAll=()=>{
+    for(const el of modal.querySelectorAll(selector)){
+      window.Showcase?.drawTank(el,el.dataset.tank,phase,false);
+    }
+    phase++;
+  };
+  drawAll();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    modalTimer=setInterval(drawAll,150);
+  }
 }
-const field='<input id="nickname" maxlength="14" required placeholder="Tên người chơi" autocomplete="nickname" aria-label="Tên người chơi">';
+
+// Auth gate -> Gmail + Password -> Starter Tank (Red/Green/Blue) + Unique Name
+let pendingAfterAuth=null;
+function requireAuthFor(action){
+  const acc=getAccount();
+  if(acc&&isOnboarded(acc)){
+    action();
+    return;
+  }
+  pendingAfterAuth=action;
+  if(acc&&!isOnboarded(acc)){
+    openStarterOnboarding();
+    return;
+  }
+  panel('Yêu cầu đăng nhập',
+    '<div class="auth-hero"><svg><use href="#lock"/></svg>'+
+    '<p>Bạn cần <b>đăng nhập tài khoản</b> để tạo phòng đấu trực tuyến cùng bạn bè.</p></div>'+
+    '<div class="modal-actions"><button id="go-login" class="yellow">Đăng nhập</button></div>');
+  $('go-login').onclick=()=>openAuthModal();
+}
+
+function openAuthModal(){
+  panel('Đăng nhập',
+    '<p>Nhập <b>Gmail</b> và <b>tạo mật khẩu</b> để bắt đầu (hoặc đăng nhập tài khoản đã tạo trước đó).</p>'+
+    '<form id="auth-form" novalidate>'+
+      '<div class="form-field"><label class="field-label" for="auth-email">Địa chỉ Gmail</label>'+
+        '<input id="auth-email" type="email" required placeholder="tenban@gmail.com" autocomplete="email"></div>'+
+      '<div class="form-field"><label class="field-label" for="auth-pass">Mật khẩu</label>'+
+        '<div class="pw-wrap"><input id="auth-pass" type="password" required minlength="6" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password">'+
+        '<button type="button" class="pw-toggle" id="toggle-pass" aria-label="Hiện hoặc ẩn mật khẩu"><svg><use href="#eye"/></svg></button></div></div>'+
+      '<div id="auth-err" class="form-error" hidden></div>'+
+      '<button type="submit" class="yellow">Tiếp tục</button>'+
+    '</form>'+
+    '<p class="note">Tài khoản mới sẽ chuyển sang bước chọn xe tăng khởi đầu và đặt tên người chơi.</p>');
+  const emailEl=$('auth-email'), passEl=$('auth-pass'), errEl=$('auth-err');
+  emailEl.focus();
+  const clearErr=()=>{errEl.hidden=true;errEl.textContent=''};
+  emailEl.oninput=clearErr; passEl.oninput=clearErr;
+  $('toggle-pass').onclick=()=>{
+    passEl.type=passEl.type==='password'?'text':'password';
+  };
+  $('auth-form').onsubmit=async e=>{
+    e.preventDefault();
+    const email=normalizeEmail(emailEl.value);
+    const pass=passEl.value;
+    if(!isValidGmail(email)){
+      errEl.textContent='Vui lòng nhập đúng địa chỉ Gmail (ví dụ: tenban@gmail.com).';
+      errEl.hidden=false;emailEl.focus();return;
+    }
+    if(pass.length<6){
+      errEl.textContent='Mật khẩu phải có ít nhất 6 ký tự.';
+      errEl.hidden=false;passEl.focus();return;
+    }
+    const passHash=await hashPassword(email,pass);
+    const accounts=loadAccounts();
+    const existing=accounts[email];
+    if(existing){
+      if(existing.passHash!==passHash){
+        errEl.textContent='Mật khẩu không đúng cho tài khoản Gmail này.';
+        errEl.hidden=false;passEl.focus();return;
+      }
+      currentEmail=email;
+      save('session',email);
+      sound('pickup');
+      syncAccountUI();
+      if(!isOnboarded(existing)){
+        openStarterOnboarding();
+      }else{
+        const next=pendingAfterAuth;pendingAfterAuth=null;
+        if(next)next();else hide();
+      }
+      return;
+    }
+    accounts[email]={email,passHash,name:'',tankId:'',matches:0,wins:0,createdAt:Date.now()};
+    saveAccounts(accounts);
+    currentEmail=email;
+    save('session',email);
+    sound('pickup');
+    openStarterOnboarding();
+  };
+}
+
+function openStarterOnboarding(){
+  let selectedId='red';
+  const cards=STARTERS.map(st=>
+    '<button type="button" class="tank-card'+(st.id===selectedId?' selected':'')+'" data-id="'+st.id+'" style="--accent:'+st.accent+'">'+
+      '<canvas class="tank-preview" width="104" height="80" data-tank="'+st.id+'"></canvas>'+
+      '<span class="tank-name">'+st.name+'</span>'+
+      '<div class="tank-skill-slot"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+    '</button>'
+  ).join('');
+  panel('Chọn xe tăng & đặt tên',
+    '<p>Chọn <b>1 trong 3 xe tăng khởi đầu</b> (mỗi xe sẽ có kỹ năng riêng bổ sung bên dưới) và đặt tên không trùng với người chơi khác.</p>'+
+    '<form id="onboard-form" novalidate>'+
+      '<div class="tank-grid">'+cards+'</div>'+
+      '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
+        '<input id="starter-name" class="center-input" maxlength="14" required placeholder="Nhập tên (2–14 ký tự)" autocomplete="nickname"></div>'+
+      '<div id="onboard-err" class="form-error" hidden></div>'+
+      '<button type="submit" class="yellow">Hoàn tất & Tạo phòng</button>'+
+    '</form>',hide,true);
+
+  animateModalTanks('.tank-preview');
+  const errEl=$('onboard-err'), nameEl=$('starter-name');
+  for(const card of modal.querySelectorAll('.tank-card')){
+    card.onclick=()=>{
+      selectedId=card.dataset.id;
+      for(const other of modal.querySelectorAll('.tank-card')){
+        other.classList.toggle('selected',other===card);
+      }
+    };
+  }
+  nameEl.oninput=()=>{errEl.hidden=true;errEl.textContent=''};
+  nameEl.focus();
+  $('onboard-form').onsubmit=e=>{
+    e.preventDefault();
+    const chosen=clean(nameEl.value);
+    if(chosen.length<2){
+      errEl.textContent='Tên người chơi phải có từ 2 đến 14 ký tự.';
+      errEl.hidden=false;nameEl.focus();return;
+    }
+    if(isNameTaken(chosen,currentEmail)){
+      errEl.textContent='Tên "'+chosen+'" đã có người chơi trước sử dụng. Hãy chọn tên khác!';
+      errEl.hidden=false;nameEl.focus();return;
+    }
+    updateAccount({name:chosen,tankId:selectedId});
+    syncAccountUI();
+    sound('win');
+    notice('Chào mừng '+chosen+' ('+starterById(selectedId).name+')!');
+    const next=pendingAfterAuth;pendingAfterAuth=null;
+    if(next)next();else hide();
+  };
+}
+
+// Profile modal (accessible when logged in via top-left badge)
 $('profile').onclick=()=>{
-  const played=Number(read(keyOf('matches')))||0,wins=Number(read(keyOf('wins')))||0;
-  const auth=profileKey?
-    '<a class="account-action" target="_top" href="/signout-with-chatgpt?return_to=%2F">Đăng xuất</a>':
-    '<a class="account-action" target="_top" href="'+$('login').getAttribute('href')+'">Đăng nhập bằng ChatGPT</a>';
-  panel(profileKey?'Hồ sơ của bạn':'Người chơi khách',
-    '<form>'+field+'<button class="yellow">Lưu biệt danh</button></form>'+
-    '<div class="row stats"><span><strong>'+played+'</strong>Số trận</span><span><strong>'+wins+'</strong>Trận thắng</span></div>'+
-    '<p class="note">Biệt danh và thành tích được lưu trên thiết bị này.</p>'+auth);
-  const input=nameField();input.select();
-  input.form.onsubmit=e=>{e.preventDefault();if(setName(input))hide()};
-};
-if(!profileKey&&new URLSearchParams(location.search).has('login'))$('profile').click();
-
-const guide='<div class="row"><span>Di chuyển 8 hướng</span><kbd>W A S D</kbd></div>'+
- '<div class="row"><span>Ngắm độc lập</span><kbd>Rê chuột</kbd></div>'+
- '<div class="row"><span>Bắn</span><kbd>Chuột trái</kbd><kbd>Space</kbd></div>';
-const skillNotes={
-  laser:'Ngắm theo vạch ngắn rồi bắn một tia dài. Tia có thể dội qua nhiều bức tường và trúng cả xe bạn.',
-  seeker:'Bay tự do 5 giây, rồi đuổi theo xe gần nhất trong tối đa 10 giây, kể cả xe đã phóng nó.',
-  ghost:'Né đạn trong 4 giây.',
-  rapid:'Tăng tốc độ bắn trong 6 giây.',
-  shield:'Chặn một lần trúng đạn trong 10 giây.',
-  speed:'Di chuyển nhanh hơn trong 8 giây.',
-  triple:'Bắn tỏa ba hướng trong 8 giây.'
-};
-$('help').onclick=()=>{
-  panel('Cách chơi',
-    '<p>Xe cuối cùng còn lại được <b>1 điểm</b>. Đạt <b>5 điểm</b> trước để thắng trận. Cẩn thận với đạn nảy của chính bạn!</p>'+
-    (touch.matches?'<p>Kéo cần trái để lái. Kéo nút phải để ngắm và bắn. Xoay ngang để nhìn rõ hơn.</p>':guide)+
-    '<p>Chọn <b>Tạo phòng</b> để mời bạn bè. <b>Chơi ngay</b> để đấu với máy.</p>'+
-    '<p>Vật phẩm xuất hiện ngẫu nhiên sau vài giây. Lái qua để nhặt. Với laser và tên lửa, nhả nút rồi bắn một lần để dùng.</p>'+
-    '<div class="skills">'+Object.entries(skillNotes).map(([type,text])=>
-      '<div class="skill" style="--accent:'+bonuses[type][1]+'"><b>'+bonuses[type][0]+'</b><p>'+text+'</p></div>'
-    ).join('')+'</div><button id="gotit" class="yellow">Đã hiểu</button>');
-  $('gotit').onclick=hide;
-};
-function tank(i){
-  return '<img alt="" src="'+$('profile').querySelector('img').getAttribute('src')+'" style="filter:hue-rotate('+[0,-79,123,-34][i]+'deg)">';
-}
-$('quick').onclick=()=>begin('solo',[name,'Sấm','Chớp'],0);
-$('local').onclick=()=>{
-  panel('2 người cùng máy','<p>Xe xanh ngắm bằng chuột và bắn bằng chuột trái hoặc Space. Xe đỏ ngắm theo hướng đi, bấm phím dấu phẩy và dấu chấm để xoay tháp pháo độc lập.</p>'+
-    '<div class="row">'+tank(0)+'<span>Xe xanh</span><kbd>WASD</kbd><kbd>Space</kbd></div>'+
-    '<div class="row">'+tank(1)+'<span>Xe đỏ</span><kbd>↑←↓→</kbd><kbd>, .</kbd><kbd>Enter</kbd></div>'+
-    '<button class="yellow" id="ready">Bắt đầu</button>');
-  $('ready').onclick=()=>begin('shared',['Xe xanh','Xe đỏ'],0);
+  const acc=getAccount();
+  if(!acc)return;
+  const st=starterById(acc.tankId);
+  panel('Hồ sơ người chơi',
+    '<p class="note">'+acc.email+' · <b style="color:'+st.accent+'">'+st.name+'</b></p>'+
+    '<form id="profile-form" novalidate>'+
+      '<div class="form-field"><label class="field-label" for="nickname">Đổi tên người chơi</label>'+
+        '<input id="nickname" class="center-input" maxlength="14" required value="'+acc.name.replace(/"/g,'&quot;')+'" autocomplete="nickname"></div>'+
+      '<div id="profile-err" class="form-error" hidden></div>'+
+      '<button class="yellow">Lưu tên mới</button>'+
+    '</form>'+
+    '<div class="row stats"><span><strong>'+(acc.matches||0)+'</strong>Số trận</span><span><strong>'+(acc.wins||0)+'</strong>Trận thắng</span></div>'+
+    '<button type="button" id="logout" class="account-action">Đăng xuất tài khoản</button>');
+  const input=$('nickname'), errEl=$('profile-err');
+  input.oninput=()=>{errEl.hidden=true;errEl.textContent=''};
+  $('profile-form').onsubmit=e=>{
+    e.preventDefault();
+    const next=clean(input.value);
+    if(next.length<2){
+      errEl.textContent='Tên người chơi phải có từ 2 đến 14 ký tự.';
+      errEl.hidden=false;return;
+    }
+    if(isNameTaken(next,currentEmail)){
+      errEl.textContent='Tên "'+next+'" đã có người chơi khác sử dụng.';
+      errEl.hidden=false;return;
+    }
+    updateAccount({name:next});
+    syncAccountUI();
+    hide();
+    notice('Đã cập nhật tên thành '+next+'.');
+  };
+  $('logout').onclick=()=>{
+    currentEmail='';
+    remove('session');
+    syncAccountUI();
+    hide();
+    notice('Đã đăng xuất tài khoản.');
+  };
 };
 
+// Shop modal
+$('shop').onclick=()=>{
+  const acc=getAccount();
+  const cards=STARTERS.map(st=>{
+    const owned=acc?.tankId===st.id;
+    return '<div class="shop-card'+(owned?' owned':' locked')+'">'+
+      '<canvas class="shop-preview" width="104" height="80" data-tank="'+st.id+'"></canvas>'+
+      '<strong style="color:'+st.accent+'">'+st.name+'</strong>'+
+      '<span class="shop-status">'+(owned?'Đang sở hữu':'Xe khởi đầu')+'</span>'+
+      '<div class="tank-skill-slot"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+    '</div>';
+  }).join('');
+  panel('Shop Xe Tăng',
+    '<p>Kho xe tăng & nâng cấp kỹ năng. Các mẫu xe mới và skin sẽ sớm mở bán tại đây.</p>'+
+    '<div class="shop-grid">'+cards+'</div>'+
+    '<button id="shop-close" class="yellow">Đóng Shop</button>',hide,true);
+  animateModalTanks('.shop-preview');
+  $('shop-close').onclick=hide;
+};
+
+// Offline mode = Boss battle
+$('offline').onclick=()=>{
+  const st=activeStarter();
+  begin('solo',[{name:activeName(),bot:false,color:st.colorIndex},{name:'Boss Thiết Giáp',bot:true,color:3}],0);
+};
+
+// Multiplayer & Room flow
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
 let moveA,touchAim,cursor,stickId,fireId,fireOrigin,trigger=false,tap=false,manualRed=false;
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],ack=[],errorX=0,errorY=0;
+
 function release(){
   keys.clear();moveA=touchAim=cursor=stickId=fireId=fireOrigin=undefined;trigger=tap=false;
   $('stick').firstElementChild.style.transform='';
@@ -186,19 +441,23 @@ function quit(){
   $('home').hidden=false;$('battle').hidden=true;
   state=engine=previous=arena=null;
 }
-$('create').onclick=()=>{
+function openCreateRoom(){
   net=new Net(onNetwork);
-  roomCode=net.host(name);
+  roomCode=net.host(activeName());
   lobby(true);
-};
+}
+$('create').onclick=()=>requireAuthFor(openCreateRoom);
+
 function lobby(host){
-  panel('Phòng đấu','<button id="invite" class="small" title="Sao chép mã phòng">'+roomCode+'<svg><use href="#copy"/></svg></button>'+
+  panel('Phòng đấu',
+    '<button id="invite" class="small" title="Sao chép mã phòng">'+roomCode+'<svg><use href="#copy"/></svg></button>'+
     '<p id="status" class="note">'+(host?'Đang kết nối Internet…':'Đã vào phòng')+'</p>'+
     '<div id="list"></div>'+
     (location.protocol.startsWith('http')?'<button id="link">Sao chép liên kết mời</button>':'')+
-    (host?'<button id="start" class="yellow" disabled>Chờ người chơi</button>':'<p>Đợi chủ phòng bắt đầu trận đấu…</p>'),quit);
+    (host?'<button id="start" class="yellow" disabled>Chờ người chơi</button><button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p>Đợi chủ phòng bắt đầu trận đấu…</p>'),quit);
   if(host){
     $('start').onclick=()=>net.start(5);
+    $('switch-join').onclick=()=>{quit();join('')};
     setTimeout(()=>{if(net?.isHost&&!net.online&&$('status'))online(false)},9000);
   }
   $('invite').onclick=()=>copy(roomCode);
@@ -217,31 +476,36 @@ function online(ok){
   if($('status')&&net?.isHost)$('status').textContent=ok?'Đã kết nối · Gửi mã này cho bạn bè':'Chưa kết nối Internet · Đang thử lại…';
 }
 function join(code=''){
-  panel('Vào phòng','<form>'+field+'<input id="code" required maxlength="6" minlength="6" placeholder="MÃ PHÒNG" aria-label="Mã phòng" spellcheck="false" autocapitalize="characters" autocomplete="off"><button class="yellow">Vào phòng</button></form>');
-  const input=nameField(),box=$('code');
+  panel('Vào phòng',
+    '<form id="join-form">'+
+      '<div class="form-field"><label class="field-label" for="code">Nhập mã phòng 6 ký tự</label>'+
+        '<input id="code" required maxlength="6" minlength="6" placeholder="MÃ PHÒNG" aria-label="Mã phòng" spellcheck="false" autocapitalize="characters" autocomplete="off"></div>'+
+      '<button class="yellow">Vào phòng</button>'+
+    '</form>');
+  const box=$('code');
   box.value=code;
   box.oninput=()=>{box.value=box.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};
   if(!code)box.focus();
-  input.form.onsubmit=e=>{
+  $('join-form').onsubmit=e=>{
     e.preventDefault();
-    if(!setName(input))return;
     roomCode=box.value.trim().toUpperCase();
     panel('Đang kết nối','<p>Đang tìm phòng '+roomCode.replace(/[^A-Z0-9]/g,'')+'…</p><button id="abort">Hủy</button>',quit);
     $('abort').onclick=quit;
     net=new Net(onNetwork);
-    net.join(roomCode,name);
+    net.join(roomCode,activeName());
   };
 }
-$('enter').onclick=()=>join();
 function invite(){
   const code=location.hash.slice(1).toUpperCase();
   if(/^[A-Z0-9]{6}$/.test(code)&&!playing){
     try{history.replaceState(null,'',location.pathname)}catch{}
-    quit();join(code);
+    quit();
+    requireAuthFor(()=>join(code));
   }
 }
 window.addEventListener('hashchange',invite);
 invite();
+
 function onNetwork(event,data){
   switch(event){
     case 'online': online(data);break;
@@ -251,9 +515,10 @@ function onNetwork(event,data){
       for(let i=0;i<4;i++){
         const row=document.createElement('div');row.className='slot';
         if(i<data.names.length){
-          row.innerHTML=tank(i)+'<strong></strong><small></small>';
+          const ci=i===data.me?activeStarter().colorIndex:i;
+          row.innerHTML=tankIcon(ci)+'<strong></strong><small></small>';
           row.querySelector('strong').textContent=data.names[i];
-          row.style.color=paints[i][0];
+          row.style.color=paints[ci][0];
           row.querySelector('small').textContent=[!i?'Chủ phòng':'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
         }else row.textContent='Vị trí trống';
         $('list').append(row);
@@ -264,7 +529,18 @@ function onNetwork(event,data){
       }
       break;
     }
-    case 'start':begin('online',data.names,data.me);break;
+    case 'start':{
+      const used=new Set();
+      const hostColor=activeStarter().colorIndex;
+      const roster=data.names.map((n,i)=>{
+        let color=i===0&&data.me===0?hostColor:i;
+        while(used.has(color)&&used.size<4)color=(color+1)%4;
+        used.add(color);
+        return {name:n,bot:false,color};
+      });
+      begin('online',roster,data.me);
+      break;
+    }
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
@@ -304,6 +580,7 @@ document.addEventListener('visibilitychange',()=>{
   release();
   if(document.hidden&&playing&&!net&&!modal.open)pause();
 });
+
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
   if(stickId!==e.pointerId)return;
@@ -378,8 +655,11 @@ function input(i){
   return command;
 }
 
-function begin(type,names,index){
+function begin(type,rosterInput,index){
   cancelAnimationFrame(frame);release();hide();
+  const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
+    {name:entry,bot:type==='solo'&&i>0,color:i}:
+    {name:entry.name,bot:Boolean(entry.bot),color:Number.isInteger(entry.color)?entry.color:i});
   mode=type;me=index;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
   $('battle').classList.toggle('shared',mode==='shared');
@@ -387,13 +667,14 @@ function begin(type,names,index){
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
   $('scores').innerHTML='';
-  names.forEach((n,i)=>{
-    const el=document.createElement('div');el.className='score';el.style.color=paints[i][0];
-    el.innerHTML=tank(i)+'<b></b><span>0</span>';
-    el.querySelector('b').textContent=i===me&&mode!=='shared'?'Bạn':n;
+  roster.forEach((entry,i)=>{
+    const ci=paints[entry.color]?entry.color:i;
+    const el=document.createElement('div');el.className='score';el.style.color=paints[ci][0];
+    el.innerHTML=tankIcon(ci)+'<b></b><span>0</span>';
+    el.querySelector('b').textContent=i===me&&mode!=='shared'?entry.name:entry.name;
     $('scores').append(el);
   });
-  engine=me===0?new Engine(names.map((n,i)=>({name:n,bot:mode==='solo'&&i>0}))):null;
+  engine=me===0?new Engine(roster):null;
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
@@ -401,12 +682,13 @@ function begin(type,names,index){
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
+
 function pause(){
   if(!playing||finished||modal.open)return;
   release();paused=!net;
   function resume(){hide();paused=false;lastTime=performance.now()}
   panel(net?'Trận trực tuyến':'Tạm dừng',
-    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Ai đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
+    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Đấu với Boss · Ai đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button><button id="leave">Rời trận</button>',resume);
   $('resume').onclick=resume;$('leave').onclick=quit;
 }
@@ -414,10 +696,12 @@ $('menu').onclick=pause;
 
 function result(){
   finished=true;release();
-  if(mode!=='shared'){
-    const increment=key=>save(keyOf(key),(Number(read(keyOf(key)))||0)+1);
-    increment('matches');
-    if(state.winner===me)increment('wins');
+  const acc=getAccount();
+  if(mode!=='shared'&&acc){
+    updateAccount({
+      matches:(acc.matches||0)+1,
+      wins:(acc.wins||0)+(state.winner===me?1:0)
+    });
   }
   if(state.winner===me||mode==='shared')sound('win');
   const winner=state.players[state.winner];
@@ -427,9 +711,10 @@ function result(){
     '<button id="leave">Về màn hình chính</button>',null);
   const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
   for(const p of ranking){
+    const ci=Number.isInteger(p.color)&&paints[p.color]?p.color:p.i;
     const row=document.createElement('div');
-    row.className='slot';row.style.color=paints[p.i][0];
-    row.innerHTML=tank(p.i)+'<strong></strong><small></small>';
+    row.className='slot';row.style.color=paints[ci][0];
+    row.innerHTML=tankIcon(ci)+'<strong></strong><small></small>';
     row.querySelector('strong').textContent=p.name;
     row.querySelector('small').textContent=p.score+' điểm';
     $('list').append(row);
@@ -437,10 +722,11 @@ function result(){
   if($('again')){
     $('again').disabled=!!net&&net.count<2;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(5):begin(mode,state.players.map(p=>p.name),0);
+    $('again').onclick=()=>net?net.start(5):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color})),0);
   }
   $('leave').onclick=quit;
 }
+
 function put(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function hud(s){
   const secs=Math.ceil(s.time);
@@ -462,8 +748,7 @@ function hud(s){
   put('round','Vòng '+s.round);
   put('time',s.phase==='play'?'0:'+String(secs).padStart(2,'0'):'5 điểm');
   const player=s.players[me];
-  let hint=mode==='shared'?'WASD + chuột   /   ↑←↓→ + , . + Enter':
-    touch.matches?'Trái để lái · Phải để ngắm và bắn':'WASD để lái　·　Rê chuột để ngắm　·　Nhấp trái để bắn';
+  let hint=touch.matches?'Trái để lái · Phải để ngắm và bắn':'WASD để lái　·　Rê chuột để ngắm　·　Nhấp trái để bắn';
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Chờ vòng tiếp theo…';
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
@@ -477,8 +762,7 @@ function hud(s){
   put('keys',hint);
 }
 
-// Predict the local tank on every animation frame. Rebuild its position from
-// the host's last acknowledged control and replay only the unprocessed time.
+// Predict the local tank on every animation frame.
 function reconcile(){
   const real=state.players[me];
   if(state.phase!=='play'||!real.alive||previous?.round!==state.round){
@@ -516,8 +800,6 @@ function guestStep(mine,now,dt){
   const factor=Math.exp(-dt*22);
   errorX*=factor;errorY*=factor;
 }
-
-// Interpolate the other tanks and moving projectiles between snapshots.
 function interpolate(t){
   if(!previous||previous.round!==state.round||state.phase!=='play')return state;
   const ratio=Math.max(0,Math.min(1,(t-lastFrame)/40));
@@ -532,6 +814,7 @@ function interpolate(t){
     missiles:state.missiles.map(p=>smooth(p,previous.missiles.find(q=>q.id===p.id))),
     bullets:state.bullets.map(p=>smooth(p,previous.bullets.find(q=>q.id===p.id)))};
 }
+
 let lastTime=0;
 function loop(now){
   if(!playing||finished)return;

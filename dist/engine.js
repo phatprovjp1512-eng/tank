@@ -279,7 +279,10 @@
   class Engine {
     constructor(roster, target = 5) {
       this.state = {
-        players: roster.map(({name, bot}) => ({name, bot: !!bot, score: 0})),
+        players: roster.map(({name, bot, color}, i) => ({
+          name, bot: !!bot, score: 0,
+          color: Number.isInteger(color) && color >= 0 && color < 4 ? color : i
+        })),
         round: 0, target, events: []
       };
       this.serial = 0;
