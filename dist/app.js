@@ -9,13 +9,13 @@ const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
-// 3 starter tanks: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
+// 3 starter gun heroes: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
 const STARTERS=[
-  {id:'red',   name:'Xe Đỏ',         colorIndex:1, accent:'#f87171', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
-  {id:'green', name:'Xe Xanh Lá',    colorIndex:0, accent:'#4ade80', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
-  {id:'blue',  name:'Xe Xanh Dương', colorIndex:2, accent:'#38bdf8', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
+  {id:'red',   name:'Xạ Thủ Đỏ',        colorIndex:1, accent:'#ff6e5e', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
+  {id:'green', name:'Xạ Thủ Xanh Lá',   colorIndex:0, accent:'#7be053', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
+  {id:'blue',  name:'Kỵ Sĩ Xanh Dương', colorIndex:2, accent:'#4cc9ff', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
 ];
-const RESERVED_NAMES=new Set(['boss','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
+const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
   return STARTERS.find(s=>s.id===id)||STARTERS[2];
@@ -261,7 +261,7 @@ function openAuthModal(){
       '<div id="auth-err" class="form-error" hidden></div>'+
       '<button type="submit" class="yellow">Tiếp tục</button>'+
     '</form>'+
-    '<p class="note">Tài khoản mới sẽ chuyển sang bước chọn xe tăng khởi đầu và đặt tên người chơi.</p>');
+    '<p class="note">Tài khoản mới sẽ chuyển sang bước chọn nhân vật khởi đầu và đặt tên người chơi.</p>');
   const emailEl=$('auth-email'), passEl=$('auth-pass'), errEl=$('auth-err');
   emailEl.focus();
   const clearErr=()=>{errEl.hidden=true;errEl.textContent=''};
@@ -314,13 +314,13 @@ function openStarterOnboarding(){
   let selectedId='blue';
   const cards=STARTERS.map(st=>
     '<button type="button" class="tank-card'+(st.id===selectedId?' selected':'')+'" data-id="'+st.id+'" style="--accent:'+st.accent+'">'+
-      '<canvas class="tank-preview" width="128" height="104" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="tank-preview" width="112" height="112" data-tank="'+st.id+'"></canvas>'+
       '<span class="tank-name">'+st.name+'</span>'+
       '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</button>'
   ).join('');
-  panel('Chọn xe tăng & đặt tên',
-    '<p>Chọn <b>1 trong 3 xe tăng khởi đầu</b> (mỗi xe có 3 mạng và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
+  panel('Chọn nhân vật & đặt tên',
+    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có 3 trái tim và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -403,26 +403,26 @@ $('profile').onclick=()=>{
   };
 };
 
-// Shop modal (3 starters + Cosmic sparkling skin preview showing modular 2D tank skin system)
+// Shop modal (3 gun hero starters + Cosmic Starwalker sparkling skin preview)
 $('shop').onclick=()=>{
   const acc=getAccount();
   const cards=STARTERS.map(st=>{
     const owned=acc?.tankId===st.id;
     return '<div class="shop-card'+(owned?' owned':' locked')+'">'+
-      '<canvas class="shop-preview" width="128" height="104" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="shop-preview" width="112" height="112" data-tank="'+st.id+'"></canvas>'+
       '<strong style="color:'+st.accent+'">'+st.name+'</strong>'+
-      '<span class="shop-status">'+(owned?'Đang trang bị':'Xe khởi đầu')+'</span>'+
+      '<span class="shop-status">'+(owned?'Đang trang bị':'Nhân vật khởi đầu')+'</span>'+
       '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</div>';
   }).join('')+
     '<div class="shop-card cosmic">'+
-      '<canvas class="shop-preview" width="128" height="104" data-tank="cosmic"></canvas>'+
-      '<strong style="color:#c4b5fd">Xe Vũ Trụ Lấp Lánh</strong>'+
+      '<canvas class="shop-preview" width="112" height="112" data-tank="cosmic"></canvas>'+
+      '<strong style="color:#e4b8ff">Chiến Binh Vũ Trụ</strong>'+
       '<span class="shop-status">Skin đặc biệt · Sắp mở bán</span>'+
-      '<div class="tank-skill-slot"><strong>Hiệu ứng tinh vân</strong><span>Thân xe tinh hà với sao lấp lánh xoay quanh.</span></div>'+
+      '<div class="tank-skill-slot"><strong>Áo choàng tinh vân</strong><span>Hào quang vàng, sao lấp lánh & súng tinh tú.</span></div>'+
     '</div>';
-  panel('Shop Xe Tăng',
-    '<p>Kho xe tăng 2D & skin đặc biệt. Các skin mới (như Vũ Trụ Lấp Lánh) sẽ sớm mở bán tại đây.</p>'+
+  panel('Shop Nhân Vật',
+    '<p>Kho nhân vật cầm súng & trang phục đặc biệt. Các skin mới sẽ sớm mở bán tại đây.</p>'+
     '<div class="shop-grid">'+cards+'</div>'+
     '<button id="shop-close" class="yellow">Đóng Shop</button>',hide,true);
   animateModalTanks('.shop-preview');
@@ -434,7 +434,7 @@ $('offline').onclick=()=>{
   const st=activeStarter();
   begin('solo',[
     {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
-    {name:'Boss Thiết Giáp',bot:true,color:3,tankId:'boss',maxHp:3}
+    {name:'Boss Hắc Ám',bot:true,color:3,tankId:'boss',maxHp:3}
   ],0);
 };
 
@@ -718,7 +718,7 @@ function pause(){
   release();paused=!net;
   function resume(){hide();paused=false;lastTime=performance.now()}
   panel(net?'Trận trực tuyến':'Tạm dừng',
-    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Đấu với Boss · Mỗi xe có <b>3 trái tim</b>. Đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
+    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Đấu với Boss · Mỗi người có <b>3 trái tim</b>. Đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button><button id="leave">Rời trận</button>',resume);
   $('resume').onclick=resume;$('leave').onclick=quit;
 }

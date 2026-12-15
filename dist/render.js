@@ -221,13 +221,15 @@ class Arena {
     const c=this.ctx, [light]=paints[ci], ink='#14101d';
     c.save(); c.translate(Math.round(p.x),Math.round(p.y));
     if(!p.alive){
-      c.fillStyle='#14101d';c.fillRect(-15,-8,30,16);c.fillRect(-10,-12,20,24);
-      c.fillStyle='#4a3b4f';c.fillRect(-8,-4,5,5);c.fillRect(4,2,5,4);
-      c.fillStyle='#ff7043';c.fillRect(-5,-2,2,2);
+      // Cute Soul Knight KO marker (dark stone cross/skull)
+      c.fillStyle=ink;c.fillRect(-9,-6,18,12);c.fillRect(-6,-9,12,18);
+      c.fillStyle='#5c557a';c.fillRect(-7,-4,14,8);c.fillRect(-4,-7,8,14);
+      c.fillStyle=ink;c.fillRect(-4,-2,3,3);c.fillRect(1,-2,3,3);c.fillRect(-2,3,4,2);
       c.restore();return;
     }
     const tr=this.tracks[i];
-    tr.dist+=Math.hypot(p.x-tr.x,p.y-tr.y);tr.x=p.x;tr.y=p.y;
+    const moved=Math.hypot(p.x-tr.x,p.y-tr.y);
+    tr.dist+=moved;tr.x=p.x;tr.y=p.y;
     tr.kick=Math.max(0,tr.kick-dt);
     const body=p.body??p.a;
     const bonus=bonuses[p.power];
@@ -240,7 +242,7 @@ class Arena {
       if(p.power==='speed'&&!this.reduced){
         c.save();c.rotate(body);
         c.fillStyle='#ffe159aa';
-        c.fillRect(-30,-12,10,3);c.fillRect(-30,9,10,3);
+        c.fillRect(-26,-9,9,3);c.fillRect(-26,6,9,3);
         c.restore();
       }
       if(p.power==='shield'){
@@ -252,17 +254,19 @@ class Arena {
     c.save();
     if(p.power==='ghost')c.globalAlpha=.54+.12*Math.sin(t*5);
     else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
-    window.TankArt.drawBattleTank(c, p.tankId||ci, {
-      bodyAngle:body, turretAngle:p.a,
-      tread:tr.dist*0.45, recoil:tr.kick/0.12, time:t,
-      shield:p.skillTime>0?p.skillTime/5:0
+    const heroScale=(p.tankId==='boss'||ci===3)?1.45:1.3;
+    c.scale(heroScale,heroScale);
+    window.HeroArt.drawHeroSprite(c, p.tankId||ci, {
+      aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
+      frame:Math.floor(t*7), recoil:tr.kick/0.12, time:t,
+      shield:p.skillTime>0?p.skillTime/5:0, showShadow:true
     });
     c.restore();
 
-    // Chunky Soul Knight pixel hearts above each tank
+    // Chunky Soul Knight pixel hearts above each hero
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
-    const heartsY=p.y<46?32:-30;
+    const heartsY=p.y<50?32:-33;
     if(maxHp>1){
       const spacing=12;
       const startX=-((maxHp-1)*spacing)/2;
@@ -271,14 +275,14 @@ class Arena {
       }
     }
 
-    const labelY=p.y<46?48:(maxHp>1?-43:-34);
+    const labelY=p.y<50?48:(maxHp>1?-46:-36);
     if(countdown){
       c.font='900 13px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle=ink;
       const label=focus?'BẠN':p.name;
       c.strokeText(label,0,labelY,118);c.fillStyle=light;c.fillText(label,0,labelY,118);
     }
     if(focus&&!countdown){
-      const ay=Math.round((maxHp>1?-42:-32)+Math.sin(t*5)*1.5);
+      const ay=Math.round((maxHp>1?-45:-34)+Math.sin(t*5)*1.5);
       c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
       c.fillStyle='#ffe159';c.fillRect(-4,ay,8,2);c.fillRect(-2,ay+2,4,2);
     }
