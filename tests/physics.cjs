@@ -235,6 +235,7 @@ for(let i=0;i<1000;i++) {
  assert.equal(s.zone.shrinking,true);
  assert(s.zone.r<startR);
  // Place both heroes outside the blue zone; Blue pops Q shield to block storm tick.
+ s.items=[];
  Object.assign(s.players[0],{x:24,y:24});
  Object.assign(s.players[1],{x:24,y:80});
  s.zone.x=s.worldW/2; s.zone.y=s.worldH/2; s.zone.r=260;

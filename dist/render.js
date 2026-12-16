@@ -291,7 +291,7 @@ class Arena {
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
-    if(flash&&this.tracks[player])this.tracks[player].kick=.12;
+    if(flash&&this.tracks[player])this.tracks[player].kick=.22;
     const colors=boom||flash?['#fff','#ffe562','#ff9229','#ff4747']:
       chest?['#fff','#fff2a6','#ffcf40','#7be053']:
       hit?['#fff','#ff8095','#ff3859','#ffe562']:
@@ -365,15 +365,28 @@ class Arena {
       }
     }
     c.save();
+    c.imageSmoothingEnabled=false;
     if(p.power==='ghost')c.globalAlpha=.54+.12*Math.sin(t*5);
     else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
-    const heroScale=(p.tankId==='boss'||ci===3)?1.45:1.3;
-    c.scale(heroScale,heroScale);
-    window.HeroArt.drawHeroSprite(c, p.tankId||ci, {
-      aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
-      frame:Math.floor(t*7), recoil:tr.kick/0.12, time:t,
-      shield:p.skillTime>0?p.skillTime/5:0, showShadow:true
-    });
+    const skinKey=p.tankId||ci;
+    const isSheet=window.HeroArt.isSheetHero?.(skinKey);
+    if(isSheet){
+      // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16)
+      window.HeroArt.drawHeroSprite(c, skinKey, {
+        aimAngle:p.a, moveAngle:body, walk:tr.dist*0.16, moving:moved>0.08,
+        frame:Math.floor(t*7), recoil:tr.kick/0.22, time:t,
+        shield:p.skillTime>0?p.skillTime/5:0, showShadow:true,
+        scale:1, footX:0, footY:16
+      });
+    }else{
+      const heroScale=(p.tankId==='boss'||ci===3)?1.45:1.3;
+      c.scale(heroScale,heroScale);
+      window.HeroArt.drawHeroSprite(c, skinKey, {
+        aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
+        frame:Math.floor(t*7), recoil:tr.kick/0.22, time:t,
+        shield:p.skillTime>0?p.skillTime/5:0, showShadow:true
+      });
+    }
     c.restore();
 
     const maxHp=p.maxHp||1;

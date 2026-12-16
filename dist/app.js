@@ -11,8 +11,8 @@ const profileKey=document.body.dataset.player||'';
 
 // 3 starter gun heroes: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
 const STARTERS=[
-  {id:'red',   name:'Xạ Thủ Khởi Đầu',  colorIndex:1, accent:'#ff6e5e', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
-  {id:'green', name:'Xạ Thủ Xanh Lá',   colorIndex:0, accent:'#7be053', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
+  {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
+  {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
   {id:'blue',  name:'Kỵ Sĩ Xanh Dương', colorIndex:2, accent:'#4cc9ff', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
 ];
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
@@ -311,10 +311,10 @@ function openAuthModal(){
 }
 
 function openStarterOnboarding(){
-  let selectedId='blue';
+  let selectedId='red';
   const cards=STARTERS.map(st=>
     '<button type="button" class="tank-card'+(st.id===selectedId?' selected':'')+'" data-id="'+st.id+'" style="--accent:'+st.accent+'">'+
-      '<canvas class="tank-preview" width="112" height="112" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="tank-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
       '<span class="tank-name">'+st.name+'</span>'+
       '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</button>'
@@ -409,14 +409,14 @@ function openShop(){
   const cards=STARTERS.map(st=>{
     const owned=curId===st.id;
     return '<div class="shop-card'+(owned?' owned':'')+'" data-equip="'+st.id+'" style="cursor:pointer">'+
-      '<canvas class="shop-preview" width="112" height="112" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="shop-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
       '<strong style="color:'+st.accent+'">'+st.name+'</strong>'+
       '<span class="shop-status">'+(owned?'Đang trang bị':'Nhấn để chọn')+'</span>'+
       '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</div>';
   }).join('')+
     '<div class="shop-card cosmic">'+
-      '<canvas class="shop-preview" width="112" height="112" data-tank="cosmic"></canvas>'+
+      '<canvas class="shop-preview" width="128" height="128" data-tank="cosmic"></canvas>'+
       '<strong style="color:#e4b8ff">Chiến Binh Vũ Trụ</strong>'+
       '<span class="shop-status">Skin đặc biệt · Sắp mở bán</span>'+
       '<div class="tank-skill-slot"><strong>Áo choàng tinh vân</strong><span>Hào quang vàng, sao lấp lánh & súng tinh tú.</span></div>'+
