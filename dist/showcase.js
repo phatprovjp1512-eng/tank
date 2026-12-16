@@ -22,6 +22,7 @@
   // - exact integer scale (1x/2x/3x/4x)
   // - foot anchor pinned cleanly to (footX, footY)
   // - angle convention: 0=E, 45=SE, 90=S, 135=SW, 180=W, 225=NW, 270=N, 315=NE
+  // - seamless split-torso RUN-AND-GUN (vừa đi vừa bắn): 8-dir running legs + directional shooting upper body!
   function drawSheetHero(c, charKey, opts = {}) {
     const ss = window.SpriteSheets;
     const cfg = ss?.manifest?.characters?.[charKey];
@@ -32,7 +33,6 @@
       moveAngle,
       walk = 0,
       moving = false,
-      frame = 0,
       recoil = 0,
       shootFrame,
       time = 0,
@@ -50,67 +50,153 @@
     const moveDeg = Number.isFinite(moveAngle) ? normDeg(moveAngle) : aimDeg;
     const aimOct = Math.round(aimDeg / 45) & 7;   // 0=E,1=SE,2=S,3=SW,4=W,5=NW,6=N,7=NE
     const moveOct = Math.round(moveDeg / 45) & 7;
-    const shooting = recoil > 0.08 || Number.isInteger(shootFrame);
+    const moveRow = (moveOct + 2) & 7;            // N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7
+    const walkCol = ((Math.floor(walk) % 6) + 6) % 6;
+    const shooting = recoil > 0.06 || Number.isInteger(shootFrame);
 
+    const drawShadowAndShield = (phase) => {
+      if (phase === 'pre' && showShadow) {
+        c.fillStyle = 'rgba(11, 8, 20, 0.5)';
+        c.fillRect(fx - 10 * s, fy - 2 * s, 20 * s, 4 * s);
+        c.fillStyle = 'rgba(11, 8, 20, 0.28)';
+        c.fillRect(fx - 12 * s, fy - 1 * s, 24 * s, 2 * s);
+      }
+      if (phase === 'post' && shield > 0) {
+        const cy = fy - 21 * s;
+        const r = 24 * s + Math.round(Math.sin(time * 10)) * s;
+        c.fillStyle = 'rgba(76, 201, 255, 0.22)';
+        c.beginPath(); c.arc(fx, cy, r, 0, Math.PI * 2); c.fill();
+        for (let i = 0; i < 16; i++) {
+          const ang = time * 2.0 + (i / 16) * Math.PI * 2;
+          c.fillStyle = i % 2 === 0 ? '#ffffff' : '#64f4ff';
+          c.fillRect(fx + Math.round(Math.cos(ang) * r) - s, cy + Math.round(Math.sin(ang) * r) - s, 2 * s, 2 * s);
+        }
+        c.strokeStyle = '#c7f4ff'; c.lineWidth = Math.max(2, s);
+        c.beginPath();
+        c.arc(fx, cy, r + 2 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, shield)));
+        c.stroke();
+      }
+    };
+
+    // === RUN-AND-GUN (VỪA ĐI VỪA BẮN): Lower 8-dir running legs + Upper directional shooting torso ===
+    if (moving && shooting && ss.ready(cfg.move8dir.file)) {
+      const mSpec = cfg.move8dir;
+      const mImg = ss.images[mSpec.file];
+      const legH = 9; // Clean waist cut below jacket/skirt hem (zero stray pistol/seam pixels!)
+      const bob = (walkCol === 1 || walkCol === 4) ? -s : 0;
+      const kickX = -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.5) * s;
+      const kickY = -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.5) * s;
+
+      let uSpec = mSpec, uRow = (aimOct + 2) & 7, uCol = walkCol, uFlip = false;
+      if (charKey === 'nu-tieu-lien' && ss.ready(cfg.shoot4dir.file)) {
+        uSpec = cfg.shoot4dir;
+        const quad = Math.round(aimDeg / 90) & 3; // 0=E,1=S,2=W,3=N
+        uRow = [1, 0, 2, 3][quad];
+        if (Number.isInteger(shootFrame)) {
+          uCol = ((shootFrame % 6) + 6) % 6;
+        } else {
+          const prog = Math.max(0, Math.min(0.999, 1 - recoil));
+          uCol = Math.min(5, 1 + Math.floor(prog * 5));
+        }
+      } else if (charKey === 'nam-sung-luc' && ss.ready(cfg.poses.file)) {
+        if (aimDeg < 55 || aimDeg > 305) {
+          uSpec = cfg.poses; uRow = 0; uCol = recoil > 0.35 ? 5 : 4; uFlip = false;
+        } else if (aimDeg > 125 && aimDeg < 235) {
+          uSpec = cfg.poses; uRow = 0; uCol = recoil > 0.35 ? 5 : 4; uFlip = true;
+        }
+      }
+
+      if (ss.ready(uSpec.file)) {
+        const uImg = ss.images[uSpec.file];
+        const [max, may] = mSpec.anchor;
+        const [uax, uay] = uSpec.anchor;
+        const legSrcY = may - legH;
+        const legSrcH = mSpec.cellH - legSrcY;
+        const upperSrcH = uay - legH + 1;
+
+        c.save();
+        c.imageSmoothingEnabled = false;
+        drawShadowAndShield('pre');
+
+        // 1) Draw lower running legs in movement direction
+        c.drawImage(
+          mImg,
+          walkCol * mSpec.cellW, moveRow * mSpec.cellH + legSrcY, mSpec.cellW, legSrcH,
+          fx - max * s, fy - legH * s, mSpec.cellW * s, legSrcH * s
+        );
+
+        // 2) Draw upper shooting torso aimed toward target, bobbing in sync with stride
+        c.save();
+        c.translate(fx + kickX, fy + bob + kickY);
+        if (uFlip) c.scale(-1, 1);
+        c.drawImage(
+          uImg,
+          uCol * uSpec.cellW, uRow * uSpec.cellH, uSpec.cellW, upperSrcH,
+          -uax * s, -uay * s, uSpec.cellW * s, upperSrcH * s
+        );
+        c.restore();
+
+        drawShadowAndShield('post');
+        c.restore();
+        return true;
+      }
+    }
+
+    // === STANDARD POSE (Standing Idle / Standing Shoot / Pure 8-Dir Run) ===
     let spec = cfg.poses;
-    let col = 0, row = 0, flipX = false, extraFlash = false;
+    let col = 0, row = 0, flipX = false;
 
     if (charKey === 'nu-tieu-lien') {
-      // Nữ Tiểu Liên: 4-dir 24-frame SMG shoot sheet (rows: S, E, W, N; flash cols 1 & 3),
-      // 8-dir 48-frame move sheet (rows: N..NW), and 6-pose idle/run/fire sheet.
       if (shooting && ss.ready(cfg.shoot4dir.file)) {
         spec = cfg.shoot4dir;
-        const quad = Math.round(aimDeg / 90) & 3; // 0=E,1=S,2=W,3=N
+        const quad = Math.round(aimDeg / 90) & 3;
         row = [1, 0, 2, 3][quad];
         if (Number.isInteger(shootFrame)) {
           col = ((shootFrame % 6) + 6) % 6;
         } else {
-          // Map recoil decay 1.0 -> 0.08 across flash/smoke/recover frames (1 -> 2 -> 3 -> 4 -> 5)
           const prog = Math.max(0, Math.min(0.999, 1 - recoil));
           col = Math.min(5, 1 + Math.floor(prog * 5));
         }
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir;
-        row = (moveOct + 2) & 7; // N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7
-        col = ((Math.floor(walk) % 6) + 6) % 6;
+        row = moveRow;
+        col = walkCol;
       } else if (aimOct === 2 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 0; row = 0; // idle_S
+        spec = cfg.poses; col = 0; row = 0;
       } else if (aimOct === 1 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 1; row = 0; // idle_SE
+        spec = cfg.poses; col = 1; row = 0;
       } else if (aimOct === 3 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 2; row = 0; // idle_SW
+        spec = cfg.poses; col = 2; row = 0;
       } else if (aimOct === 6 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 3; row = 0; // idle_N
+        spec = cfg.poses; col = 3; row = 0;
       } else if ((aimOct === 0 || aimOct === 4) && ss.ready(cfg.shoot4dir.file)) {
-        spec = cfg.shoot4dir; row = aimOct === 0 ? 1 : 2; col = 0; // ready SMG aim E / W
+        spec = cfg.shoot4dir; row = aimOct === 0 ? 1 : 2; col = 0;
       } else if (ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = (aimOct + 2) & 7; col = 0;
       }
     } else {
-      // Nam Súng Lục: 8-dir 48-frame move sheet (rows: N..NW) + 6 poses (idle_S, SE, SW, N, aim_E, fire_E)
-      if (shooting && (aimDeg < 45 || aimDeg > 315) && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 5; row = 0; flipX = false; // native fire_E
-      } else if (shooting && aimDeg > 135 && aimDeg < 225 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 5; row = 0; flipX = true;  // native fire_W (mirrored)
+      if (shooting && (aimDeg < 55 || aimDeg > 305) && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = recoil > 0.35 ? 5 : 4; row = 0; flipX = false;
+      } else if (shooting && aimDeg > 125 && aimDeg < 235 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = recoil > 0.35 ? 5 : 4; row = 0; flipX = true;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir;
-        row = (moveOct + 2) & 7;
-        col = ((Math.floor(walk) % 6) + 6) % 6;
-        extraFlash = shooting;
+        row = moveRow;
+        col = walkCol;
       } else if (aimOct === 2 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 0; row = 0; extraFlash = shooting; // idle_S
+        spec = cfg.poses; col = 0; row = 0;
       } else if (aimOct === 1 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 1; row = 0; extraFlash = shooting; // idle_SE
+        spec = cfg.poses; col = 1; row = 0;
       } else if (aimOct === 3 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 2; row = 0; extraFlash = shooting; // idle_SW
+        spec = cfg.poses; col = 2; row = 0;
       } else if (aimOct === 6 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 3; row = 0; extraFlash = shooting; // idle_N
+        spec = cfg.poses; col = 3; row = 0;
       } else if (aimOct === 0 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 4; row = 0; flipX = false; // aim_E
+        spec = cfg.poses; col = 4; row = 0; flipX = false;
       } else if (aimOct === 4 && ss.ready(cfg.poses.file)) {
-        spec = cfg.poses; col = 4; row = 0; flipX = true;  // aim_W
+        spec = cfg.poses; col = 4; row = 0; flipX = true;
       } else if (ss.ready(cfg.move8dir.file)) {
-        spec = cfg.move8dir; row = (aimOct + 2) & 7; col = 0; extraFlash = shooting;
+        spec = cfg.move8dir; row = (aimOct + 2) & 7; col = 0;
       }
     }
 
@@ -119,18 +205,12 @@
     const [ax, ay] = spec.anchor;
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;
-    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 2) * s : 0;
-    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 2) * s : 0;
+    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.5) * s : 0;
+    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.5) * s : 0;
 
     c.save();
     c.imageSmoothingEnabled = false;
-
-    if (showShadow) {
-      c.fillStyle = 'rgba(11, 8, 20, 0.5)';
-      c.fillRect(fx - 10 * s, fy - 2 * s, 20 * s, 4 * s);
-      c.fillStyle = 'rgba(11, 8, 20, 0.28)';
-      c.fillRect(fx - 12 * s, fy - 1 * s, 24 * s, 2 * s);
-    }
+    drawShadowAndShield('pre');
 
     c.save();
     c.translate(fx + kickX, fy + kickY);
@@ -142,22 +222,7 @@
     );
     c.restore();
 
-    if (shield > 0) {
-      const cy = fy - 21 * s;
-      const r = 24 * s + Math.round(Math.sin(time * 10)) * s;
-      c.fillStyle = 'rgba(76, 201, 255, 0.22)';
-      c.beginPath(); c.arc(fx, cy, r, 0, Math.PI * 2); c.fill();
-      for (let i = 0; i < 16; i++) {
-        const ang = time * 2.0 + (i / 16) * Math.PI * 2;
-        c.fillStyle = i % 2 === 0 ? '#ffffff' : '#64f4ff';
-        c.fillRect(fx + Math.round(Math.cos(ang) * r) - s, cy + Math.round(Math.sin(ang) * r) - s, 2 * s, 2 * s);
-      }
-      c.strokeStyle = '#c7f4ff'; c.lineWidth = Math.max(2, s);
-      c.beginPath();
-      c.arc(fx, cy, r + 2 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, shield)));
-      c.stroke();
-    }
-
+    drawShadowAndShield('post');
     c.restore();
     return true;
   }
@@ -577,12 +642,12 @@
       const footX = Math.round(canvas.width / 2);
       const footY = canvas.height - (s >= 2 ? 10 : 6);
       const t = frame * 0.14;
-      // Cycle smoothly through all 8 directions (E, SE, S, SW, W, NW, N, NE) + firing burst!
+      // Cycle smoothly through 8-dir walk + run-and-gun (vừa đi vừa bắn)!
       const seq = [
         { deg: 90, move: true }, { deg: 45, move: true }, { deg: 0, move: true },
-        { deg: 0, shoot: true },
+        { deg: 0, move: true, shoot: true },
         { deg: 315, move: true }, { deg: 270, move: true }, { deg: 225, move: true },
-        { deg: 180, move: true }, { deg: 180, shoot: true }, { deg: 135, move: true }
+        { deg: 180, move: true }, { deg: 180, move: true, shoot: true }, { deg: 135, move: true }
       ];
       const slot = Math.floor(frame / 6) % seq.length;
       const sub = frame % 6;
@@ -641,30 +706,28 @@
     x: (i * 37 + 19) % 384, y: 90 + ((i * 29) % 120), speed: 6 + (i % 5) * 2.5, phase: i * 0.9
   }));
 
+  // Clean moonlit stone crystal lantern (zero orange/yellow glare behind the heroes!)
   function drawBrazier(c, x, y, frame) {
     const { px, box } = pxHelper(c);
-    const flicker = frame % 4 < 2 ? 0 : 1;
+    const pulse = frame % 4 < 2 ? 0 : 1;
     box('#46425e', x + 1, y + 4, 8, 9);
     px('#686387', x + 2, y + 5, 6, 2);
     box('#2d293e', x, y, 10, 6);
     px('#524c6e', x + 1, y + 1, 8, 1);
-    const sway = (frame % 4) - 1;
-    px('#d94126', x + 2, y - 5, 6, 5);
-    px('#ff852b', x + 3, y - 7 - flicker, 4, 6 + flicker);
-    px('#ffe159', x + 4, y - 5, 2, 4);
-    px('#ffffff', x + 4, y - 3, 2, 2);
-    px('#ff9e3b', x + 4 + (sway > 0 ? 1 : -1), y - 9 - flicker, 1, 2);
+    px('#1e488a', x + 2, y - 5, 6, 5);
+    px('#38bdf8', x + 3, y - 6 - pulse, 4, 5 + pulse);
+    px('#c7f4ff', x + 4, y - 4, 2, 3);
   }
 
   function drawBanner(c, x, y, color, hi, frame) {
     const { px } = pxHelper(c);
     px(INK, x - 1, y, 11, 22);
-    px('#6b5239', x - 2, y - 1, 13, 3);
-    px('#c99742', x - 1, y, 11, 1);
+    px('#4a4566', x - 2, y - 1, 13, 3);
+    px('#857dad', x - 1, y, 11, 1);
     const wave = frame % 4 < 2 ? 0 : 1;
     px(color, x, y + 2, 9, 17);
     px(hi, x + 1, y + 3, 2, 14);
-    px('#ffe07d', x + 3, y + 7, 3, 4);
+    px('#e0d9ff', x + 3, y + 7, 3, 4);
     px(INK, x + 3, y + 19 + wave, 3, 3);
     px(color, x, y + 19, 3, 2 + wave);
     px(color, x + 6, y + 19, 3, 2 + (1 - wave));
@@ -692,14 +755,14 @@
       const sx = st.x % vw;
       if (st.y >= wallTop - 12) continue;
       const bright = Math.sin(timeSec * 2.2 + st.phase) > 0.2;
-      px(bright ? '#fff2c2' : '#7c70a8', sx, st.y, 1, 1);
+      px(bright ? '#e2e8f0' : '#7c70a8', sx, st.y, 1, 1);
       if (st.big && bright) { px('#b7a8e0', sx - 1, st.y, 3, 1); px('#b7a8e0', sx, st.y - 1, 1, 3); }
     }
     const mx = Math.round(vw * 0.80), my = Math.round(wallTop * 0.34);
     const moon = ['...####..', '.######..', '#####....', '####.....', '####.....', '#####....', '.######..', '...####..'];
     for (let r = 0; r < moon.length; r++) {
       for (let col = 0; col < moon[r].length; col++) {
-        if (moon[r][col] === '#') px(col < 3 && r < 5 ? '#fff8db' : '#ffe28a', mx - 4 + col, my - 4 + r, 1, 1);
+        if (moon[r][col] === '#') px(col < 3 && r < 5 ? '#f8fafc' : '#cbd5e1', mx - 4 + col, my - 4 + r, 1, 1);
       }
     }
 
@@ -730,7 +793,7 @@
       drawBanner(c, 34, bannerYs, '#3ea64b', '#7be053', frame);
       drawBanner(c, 106, bannerYs, '#cc2d35', '#ff5947', frame + 1);
       drawBanner(c, vw - 115, bannerYs, '#2b82d9', '#4cc9ff', frame + 2);
-      drawBanner(c, vw - 43, bannerYs, '#d98f21', '#ffe15c', frame + 3);
+      drawBanner(c, vw - 43, bannerYs, '#6b46c1', '#a78bfa', frame + 3);
     }
 
     px('#232036', 0, floorTop, vw, vh - floorTop);
@@ -793,39 +856,39 @@
     ctx.drawImage(sceneCanvas, 0, 0, vw, vh, 0, 0, winW, winH);
 
     // Draw BOTH Pro 42px Starter Heroes directly on backdrop at EXACT INTEGER SCALE (3x desktop, 2x compact)
-    // anchored cleanly by their foot coordinates!
+    // showcasing smooth 8-direction walk + RUN-AND-GUN (vừa đi vừa bắn)!
     const heroScale = portrait ? 2 : (winW >= 1000 && winH >= 600 ? 3 : 2);
     const dirs8 = [0, 45, 90, 135, 180, 225, 270, 315];
 
-    // 1) Nam Súng Lục (left-foreground): 8-dir walk + East aim/fire showcase
+    // 1) Nam Súng Lục (left-foreground): 8-dir walk + run-and-gun East fire
     const namStep = (timeSec * 0.7) % 10;
     const namSlot = Math.floor(namStep);
-    const namShoot = namSlot === 8;
-    const namDeg = namShoot ? 0 : (namSlot === 9 ? 0 : dirs8[namSlot % 8]);
+    const namRunGun = namSlot >= 8;
+    const namDeg = namRunGun ? 0 : dirs8[namSlot % 8];
     const namRad = (namDeg * Math.PI) / 180;
     const namFootX = Math.round(winW * (portrait ? 0.21 : 0.18) + Math.sin(timeSec * 0.8) * (portrait ? 12 : 22));
     const namFootY = Math.round(winH * (portrait ? 0.87 : 0.84));
     drawSheetHero(ctx, 'nam-sung-luc', {
       aimAngle: namRad, moveAngle: namRad,
-      walk: timeSec * 9, moving: namSlot < 8,
-      frame, recoil: namShoot ? 0.85 : 0,
+      walk: timeSec * 9, moving: true,
+      frame, recoil: namRunGun ? (Math.floor(timeSec * 8) % 2 === 0 ? 0.85 : 0.25) : 0,
       time: timeSec, showShadow: true,
       scale: heroScale, footX: namFootX, footY: namFootY
     });
 
-    // 2) Nữ Tiểu Liên (right-foreground): 8-dir walk + 4-dir SMG 6-frame firing showcase (flashes on cols 1 & 3!)
+    // 2) Nữ Tiểu Liên (right-foreground): 8-dir walk + run-and-gun 4-dir SMG fire!
     const nuStep = (timeSec * 0.7 + 4.5) % 10;
     const nuSlot = Math.floor(nuStep);
-    const nuShoot = nuSlot >= 8;
-    const nuDeg = nuShoot ? (nuSlot === 8 ? 180 : 90) : dirs8[nuSlot % 8];
+    const nuRunGun = nuSlot >= 8;
+    const nuDeg = nuRunGun ? (nuSlot === 8 ? 180 : 90) : dirs8[nuSlot % 8];
     const nuRad = (nuDeg * Math.PI) / 180;
     const nuFootX = Math.round(winW * (portrait ? 0.79 : 0.82) - Math.sin(timeSec * 0.8) * (portrait ? 12 : 22));
     const nuFootY = Math.round(winH * (portrait ? 0.87 : 0.84));
     drawSheetHero(ctx, 'nu-tieu-lien', {
       aimAngle: nuRad, moveAngle: nuRad,
-      walk: timeSec * 10, moving: !nuShoot,
-      frame, recoil: nuShoot ? 0.8 : 0,
-      shootFrame: nuShoot ? (Math.floor(timeSec * 12) % 6) : undefined,
+      walk: timeSec * 10, moving: true,
+      frame, recoil: nuRunGun ? 0.8 : 0,
+      shootFrame: nuRunGun ? (Math.floor(timeSec * 12) % 6) : undefined,
       time: timeSec, showShadow: true,
       scale: heroScale, footX: nuFootX, footY: nuFootY
     });

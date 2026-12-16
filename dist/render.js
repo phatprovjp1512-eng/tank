@@ -280,35 +280,33 @@ class Arena {
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
-    if(flash&&this.tracks[player])this.tracks[player].kick=.22;
+    if(flash&&this.tracks[player])this.tracks[player].kick=.26;
     if(shoot){
-      // Realistic subtle gunsmoke wisps + 1 tiny ejected brass shell casing (no cartoon yellow firework blobs!)
+      // Clean subtle grey gunsmoke wisps (zero stray yellow squares around the hero!)
       for(let i=0;i<2;i++){
-        const a=Math.random()*6.28, sp=16+Math.random()*28;
-        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.13+Math.random()*.07,color:i?'#c8c4d8':'#918ca6',size:2});
+        const a=Math.random()*6.28, sp=14+Math.random()*22;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.11+Math.random()*.06,color:i?'#d4d0e6':'#928ca8',size:2});
       }
-      const sa=Math.random()*6.28;
-      this.particles.push({x,y,vx:Math.cos(sa)*42,vy:Math.sin(sa)*42+24,ttl:.22,color:'#d9a441',size:2});
       return;
     }
     if(bounce){
-      // Crisp tiny metallic wall-ricochet sparks
+      // Crisp tiny white-silver steel ricochet sparks
       for(let i=0;i<3;i++){
-        const a=Math.random()*6.28, sp=45+Math.random()*65;
-        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.09+Math.random()*.06,color:i?'#ffe7a8':'#ffffff',size:2});
+        const a=Math.random()*6.28, sp=45+Math.random()*60;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.08+Math.random()*.05,color:i?'#cbd5e1':'#ffffff',size:2});
       }
       return;
     }
-    const colors=boom||flash?['#fff','#ffe562','#ff9229','#ff4747']:
+    const colors=boom?['#fff','#ff8052','#ff4747','#7a7394']:
       chest?['#fff','#fff2a6','#ffcf40','#7be053']:
-      hit?['#fff','#ff8095','#ff3859','#ffe562']:
+      hit?['#fff','#ff8095','#ff3859']:
       skill?['#fff','#c2f3ff','#64f4ff','#2b82d9']:
       ['#fff',paints[player%4]?.[0]||'#64f4ff'];
-    const count=boom?34:chest?26:skill?20:hit?14:flash?4:4;
+    const count=boom?30:chest?24:skill?18:hit?12:4;
     for(let i=0;i<count;i++){
-      const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?170:chest?140:skill?125:hit?115:78);
-      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom||chest ? .55 : .24)+.06,
-        color:colors[i%colors.length],size:boom?8:chest||hit||skill?5:3});
+      const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?165:chest?140:skill?125:hit?110:70);
+      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom||chest ? .5 : .22)+.06,
+        color:colors[i%colors.length],size:boom?7:chest||hit||skill?4:3});
     }
   }
 
@@ -361,8 +359,8 @@ class Arena {
       c.stroke();
       if(p.power==='speed'&&!this.reduced){
         c.save();c.rotate(body);
-        c.fillStyle='#ffe159aa';
-        c.fillRect(-26,-9,9,3);c.fillRect(-26,6,9,3);
+        c.fillStyle='rgba(200, 240, 255, 0.55)';
+        c.fillRect(-26,-9,9,2);c.fillRect(-26,7,9,2);
         c.restore();
       }
       if(p.power==='shield'){
@@ -378,10 +376,10 @@ class Arena {
     const skinKey=p.tankId||ci;
     const isSheet=window.HeroArt.isSheetHero?.(skinKey);
     if(isSheet){
-      // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16)
+      // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
       window.HeroArt.drawHeroSprite(c, skinKey, {
         aimAngle:p.a, moveAngle:body, walk:tr.dist*0.16, moving:moved>0.08,
-        frame:Math.floor(t*7), recoil:tr.kick/0.22, time:t,
+        frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
         shield:p.skillTime>0?p.skillTime/5:0, showShadow:true,
         scale:1, footX:0, footY:16
       });
@@ -390,7 +388,7 @@ class Arena {
       c.scale(heroScale,heroScale);
       window.HeroArt.drawHeroSprite(c, skinKey, {
         aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
-        frame:Math.floor(t*7), recoil:tr.kick/0.22, time:t,
+        frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
         shield:p.skillTime>0?p.skillTime/5:0, showShadow:true
       });
     }
@@ -416,7 +414,7 @@ class Arena {
     if(focus&&!countdown){
       const ay=Math.round((maxHp>1?-47:-36)+Math.sin(t*5)*1.5);
       c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
-      c.fillStyle='#ffe159';c.fillRect(-4,ay,8,2);c.fillRect(-2,ay+2,4,2);
+      c.fillStyle='#e8f4ff';c.fillRect(-4,ay,8,2);c.fillRect(-2,ay+2,4,2);
     }
     c.restore();
   }
