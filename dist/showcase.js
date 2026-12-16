@@ -11,6 +11,93 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
+  const STARTER_SRC = 'data:image/png;base64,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';
+  const starterImg = new Image();
+  let starterReady = false;
+  starterImg.onload = () => { starterReady = true; };
+  starterImg.src = STARTER_SRC;
+
+  // 8-directional rotation + 4-frame walk cycle + combat aim & shoot muzzle-flash renderer
+  // for the starter pixel hero sheet (264x153 = 6 poses x 3 walk rows, 44x51 per cell).
+  function drawStarterSprite(c, opts = {}) {
+    const {
+      aimAngle = 0, walk = 0, moving = false,
+      frame = 0, recoil = 0, time = 0,
+      shield = 0, showShadow = true
+    } = opts;
+    const { px } = pxHelper(c);
+    const deg = (((aimAngle * 180) / Math.PI) % 360 + 360) % 360;
+    const shooting = recoil > 0.28;
+
+    let col = 0, flip = false, drawExtraFlash = false;
+    if (shooting && (deg < 55 || deg > 305)) {
+      col = 5; flip = false;
+    } else if (shooting && deg > 125 && deg < 235) {
+      col = 5; flip = true;
+    } else if (deg < 22.5 || deg >= 337.5) {
+      col = 4; flip = false; // East (combat aim right)
+    } else if (deg < 67.5) {
+      col = 1; flip = false; // South-East (3/4 front right)
+      drawExtraFlash = shooting;
+    } else if (deg < 112.5) {
+      col = 0; flip = false; // South (front view)
+      drawExtraFlash = shooting;
+    } else if (deg < 157.5) {
+      col = 2; flip = false; // South-West (3/4 front left)
+      drawExtraFlash = shooting;
+    } else if (deg < 202.5) {
+      col = 4; flip = true;  // West (combat aim left)
+    } else if (deg < 247.5) {
+      col = 3; flip = false; // North-West (back-left)
+      drawExtraFlash = shooting;
+    } else if (deg < 292.5) {
+      col = 3; flip = false; // North (back view)
+      drawExtraFlash = shooting;
+    } else {
+      col = 3; flip = true;  // North-East (back-right)
+      drawExtraFlash = shooting;
+    }
+
+    const row = moving ? [0, 1, 0, 2][Math.floor(walk) & 3] : 0;
+    const idleBob = !moving && (frame % 6 >= 3) ? 1 : 0;
+    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * recoil * 2) : 0;
+    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * recoil * 2) : 0;
+
+    c.save();
+    c.imageSmoothingEnabled = false;
+
+    if (showShadow) {
+      px('rgba(11, 8, 20, 0.5)', -9, 10, 18, 4);
+      px('rgba(11, 8, 20, 0.28)', -11, 11, 22, 2);
+    }
+
+    c.save();
+    c.translate(kickX, kickY + idleBob);
+    if (flip) c.scale(-1, 1);
+    c.drawImage(starterImg, col * 44, row * 51, 44, 51, -20, -33, 40, 46);
+    c.restore();
+
+    if (drawExtraFlash) {
+      const fx = Math.round(Math.cos(aimAngle) * 14);
+      const fy = Math.round(Math.sin(aimAngle) * 14) + 2;
+      px('#ff9e3b', fx - 3, fy - 3, 6, 6);
+      px('#ffe875', fx - 2, fy - 2, 4, 4);
+      px('#ffffff', fx - 1, fy - 1, 2, 2);
+    }
+
+    if (shield > 0) {
+      const r = 22 + Math.round(Math.sin(time * 10));
+      c.fillStyle = 'rgba(76, 201, 255, 0.22)';
+      c.beginPath(); c.arc(0, -4, r, 0, Math.PI * 2); c.fill();
+      for (let i = 0; i < 16; i++) {
+        const ang = time * 2.0 + (i / 16) * Math.PI * 2;
+        px(i % 2 === 0 ? '#ffffff' : '#64f4ff', Math.round(Math.cos(ang) * r) - 1, Math.round(Math.sin(ang) * r) - 5, 2, 2);
+      }
+      c.strokeStyle = '#c7f4ff'; c.lineWidth = 2;
+      c.beginPath(); c.arc(0, -4, r + 2.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, shield))); c.stroke();
+    }
+    c.restore();
+  }
 
   const SKINS = {
     green: {
@@ -153,6 +240,10 @@
   // Draw a distinct, charismatic Soul Knight chibi pixel hero centered at (0,0).
   function drawHeroSprite(c, skinKey, opts = {}) {
     const skin = typeof skinKey === 'number' ? (BY_INDEX[skinKey] || SKINS.green) : (SKINS[skinKey] || SKINS.green);
+    if (skin.style === 'outlaw' && (starterReady || (starterImg.complete && starterImg.naturalWidth > 0))) {
+      drawStarterSprite(c, opts);
+      return;
+    }
     const [a0, a1, a2, a3, a4] = skin.armor;
     const [cp0, cp1, cp2] = skin.cape;
     const [t0, t1, t2] = skin.trim;
@@ -419,14 +510,26 @@
     pctx.imageSmoothingEnabled = false;
     pctx.clearRect(0, 0, 64, 64);
     pctx.save();
-    pctx.translate(32, 41);
+    pctx.translate(32, skinKey === 'red' ? 46 : 41);
     const t = frame * 0.14;
-    const aim = flip ? Math.PI - Math.sin(t * 0.9) * 0.14 : Math.sin(t * 0.9) * 0.14;
     const showShield = skinKey === 'blue' && (frame % 26 < 13);
-    drawHeroSprite(pctx, skinKey, {
-      aimAngle: aim, walk: frame, moving: false,
-      frame, time: t, shield: showShield ? 0.8 : 0, showShadow: true
-    });
+    if (skinKey === 'red') {
+      // Showcase full 8-direction rotation + walking steps + combat shoot flash!
+      const dirs = [Math.PI / 2, Math.PI / 4, 0, 0, -Math.PI / 4, -Math.PI / 2, Math.PI, Math.PI * 3 / 4];
+      const slot = Math.floor(frame / 4) % dirs.length;
+      const aim = dirs[slot];
+      const isShoot = slot === 3 && (frame % 4 < 2);
+      drawHeroSprite(pctx, skinKey, {
+        aimAngle: aim, walk: frame, moving: slot !== 3,
+        frame, recoil: isShoot ? 0.85 : 0, time: t, shield: 0, showShadow: true
+      });
+    } else {
+      const aim = flip ? Math.PI - Math.sin(t * 0.9) * 0.14 : Math.sin(t * 0.9) * 0.14;
+      drawHeroSprite(pctx, skinKey, {
+        aimAngle: aim, walk: frame, moving: false,
+        frame, time: t, shield: showShield ? 0.8 : 0, showShadow: true
+      });
+    }
     pctx.restore();
 
     const c = canvas.getContext('2d');
@@ -569,7 +672,7 @@
 
     const rcx = Math.round(vw * 0.5), rcy = Math.round(vh * (portrait ? 0.87 : 0.86));
     const runePulse = 0.24 + 0.14 * Math.sin(timeSec * 3);
-    c.strokeStyle = `rgba(76, 201, 255, ${runePulse.toFixed(2)})`;
+    c.strokeStyle = `rgba(255, 198, 92, ${runePulse.toFixed(2)})`;
     c.lineWidth = 1;
     c.beginPath(); c.ellipse(rcx, rcy, portrait ? 30 : 46, portrait ? 9 : 12, 0, 0, Math.PI * 2); c.stroke();
     c.beginPath(); c.ellipse(rcx, rcy, portrait ? 20 : 32, portrait ? 6 : 8, 0, 0, Math.PI * 2); c.stroke();
@@ -587,29 +690,33 @@
     const qCycle = timeSec % 8;
     const blueShield = qCycle < 4.5 ? (4.5 - qCycle) / 4.5 : 0;
 
-    // Green Ranger (feathered hood + scoped rifle)
+    // Green Ranger (left)
     c.save();
     c.translate(portrait ? 44 : 62, Math.round(vh * (portrait ? 0.78 : 0.72)));
     c.scale(1.25, 1.25);
     drawHeroSprite(c, 'green', { aimAngle: Math.sin(timeSec * 1.1) * 0.18, frame, time: timeSec, moving: false });
     c.restore();
 
-    // Red Outlaw Gunslinger (wide cowboy hat + fluttering scarf + brass shotgun)
+    // Blue Aegis Paladin (right, showcasing Q shield!)
     c.save();
     c.translate(portrait ? vw - 44 : vw - 62, Math.round(vh * (portrait ? 0.78 : 0.72)));
     c.scale(1.25, 1.25);
-    drawHeroSprite(c, 'red', { aimAngle: Math.PI + Math.cos(timeSec * 1.2) * 0.18, frame: frame + 2, time: timeSec, moving: false });
+    drawHeroSprite(c, 'blue', { aimAngle: Math.PI + Math.cos(timeSec * 1.2) * 0.18, frame: frame + 2, time: timeSec, moving: false, shield: blueShield });
     c.restore();
 
-    // Blue Aegis Paladin (plumed knight helm + floating shield drone + Q shield)
-    const blueDx = Math.cos(timeSec * 0.75);
+    // Flagship Starter Hero (CENTER STAGE — smoothly rotates through all 8 directions + walk & combat fire!)
+    const rotCycle = (timeSec * 0.75) % 8;
+    const showcaseDirs = [Math.PI / 2, Math.PI / 4, 0, 0, -Math.PI / 4, -Math.PI / 2, Math.PI, Math.PI * 3 / 4];
+    const dirIdx = Math.floor(rotCycle) % showcaseDirs.length;
+    const starterAim = showcaseDirs[dirIdx];
+    const starterShoot = dirIdx === 3 && (rotCycle - Math.floor(rotCycle)) < 0.35;
     c.save();
-    c.translate(Math.round(vw * 0.5 + Math.sin(timeSec * 0.75) * (portrait ? 12 : 24)), Math.round(vh * (portrait ? 0.86 : 0.85)));
-    c.scale(1.25, 1.25);
-    drawHeroSprite(c, 'blue', {
-      aimAngle: blueDx >= 0 ? 0.08 : Math.PI - 0.08,
-      walk: timeSec * 8, moving: true, frame: frame + 4,
-      time: timeSec, shield: blueShield
+    c.translate(Math.round(vw * 0.5 + Math.sin(timeSec * 0.65) * (portrait ? 10 : 20)), Math.round(vh * (portrait ? 0.87 : 0.86)));
+    c.scale(1.2, 1.2);
+    drawHeroSprite(c, 'red', {
+      aimAngle: starterAim,
+      walk: timeSec * 8, moving: dirIdx !== 3,
+      frame: frame + 4, recoil: starterShoot ? 0.85 : 0, time: timeSec
     });
     c.restore();
 
@@ -624,6 +731,11 @@
     ctx.clearRect(0, 0, winW, winH);
     ctx.drawImage(sceneCanvas, 0, 0, vw, vh, 0, 0, winW, winH);
   }
+
+  starterImg.onload = () => {
+    starterReady = true;
+    if (!lobby.hidden) renderPixelCourtyard(performance.now() / 1000);
+  };
 
   function tick(now) {
     if (!lobby.hidden && !document.hidden) renderPixelCourtyard(now / 1000);

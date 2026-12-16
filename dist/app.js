@@ -11,14 +11,14 @@ const profileKey=document.body.dataset.player||'';
 
 // 3 starter gun heroes: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
 const STARTERS=[
-  {id:'red',   name:'Xạ Thủ Đỏ',        colorIndex:1, accent:'#ff6e5e', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
+  {id:'red',   name:'Xạ Thủ Khởi Đầu',  colorIndex:1, accent:'#ff6e5e', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
   {id:'green', name:'Xạ Thủ Xanh Lá',   colorIndex:0, accent:'#7be053', skillTitle:'Chiêu [Q]', skillDesc:'Sắp cập nhật', hasSkill:false},
   {id:'blue',  name:'Kỵ Sĩ Xanh Dương', colorIndex:2, accent:'#4cc9ff', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
 ];
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
-  return STARTERS.find(s=>s.id===id)||STARTERS[2];
+  return STARTERS.find(s=>s.id===id)||STARTERS[0];
 }
 
 // Local account registry (persists registered Gmail accounts & unique player names on this browser).
@@ -88,8 +88,7 @@ function activeName(){
 }
 function activeStarter(){
   const acc=getAccount();
-  // Default to Blue tank when trying Offline Boss as a guest so the user can immediately test Q Shield!
-  return starterById(acc?.tankId||'blue');
+  return starterById(acc?.tankId||read('guest-hero')||'red');
 }
 
 function syncAccountUI(){
@@ -405,14 +404,14 @@ $('profile').onclick=()=>{
 };
 
 // Shop modal (3 gun hero starters + Cosmic Starwalker sparkling skin preview)
-$('shop').onclick=()=>{
-  const acc=getAccount();
+function openShop(){
+  const curId=activeStarter().id;
   const cards=STARTERS.map(st=>{
-    const owned=acc?.tankId===st.id;
-    return '<div class="shop-card'+(owned?' owned':' locked')+'">'+
+    const owned=curId===st.id;
+    return '<div class="shop-card'+(owned?' owned':'')+'" data-equip="'+st.id+'" style="cursor:pointer">'+
       '<canvas class="shop-preview" width="112" height="112" data-tank="'+st.id+'"></canvas>'+
       '<strong style="color:'+st.accent+'">'+st.name+'</strong>'+
-      '<span class="shop-status">'+(owned?'Đang trang bị':'Nhân vật khởi đầu')+'</span>'+
+      '<span class="shop-status">'+(owned?'Đang trang bị':'Nhấn để chọn')+'</span>'+
       '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</div>';
   }).join('')+
@@ -423,12 +422,22 @@ $('shop').onclick=()=>{
       '<div class="tank-skill-slot"><strong>Áo choàng tinh vân</strong><span>Hào quang vàng, sao lấp lánh & súng tinh tú.</span></div>'+
     '</div>';
   panel('Shop Nhân Vật',
-    '<p>Kho nhân vật cầm súng & trang phục đặc biệt. Các skin mới sẽ sớm mở bán tại đây.</p>'+
+    '<p>Nhấn vào nhân vật khởi đầu để trang bị ngay. Các trang phục đặc biệt sẽ sớm mở bán tại đây.</p>'+
     '<div class="shop-grid">'+cards+'</div>'+
     '<button id="shop-close" class="yellow">Đóng Shop</button>',hide,true);
   animateModalTanks('.shop-preview');
+  for(const card of modal.querySelectorAll('[data-equip]')){
+    card.onclick=()=>{
+      const id=card.dataset.equip;
+      if(getAccount()){updateAccount({tankId:id});syncAccountUI()}
+      else save('guest-hero',id);
+      sound('pickup');
+      openShop();
+    };
+  }
   $('shop-close').onclick=hide;
-};
+}
+$('shop').onclick=openShop;
 
 // 3 Distinct Game Modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (27x19), 3) Bắn Nhau Nhanh Tank AZ (15x9)
 const GAME_MODES={
