@@ -24,8 +24,15 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   assert.equal(host.count,12);
   assert.equal(host.tanks[0],'blue');
   assert.equal(host.tanks[1],'red');
-  host.start(2);
+  host.setMode('explore');
   await wait();
+  assert.equal(guests[0].events.roster.gameMode,'explore');
+  host.setMode('royale');
+  await wait();
+  assert.equal(guests[0].events.roster.gameMode,'royale');
+  host.start(1);
+  await wait();
+  assert.equal(guests[0].events.start.gameMode,'royale');
   const late = session();
   late.join(code,'Late');
   await wait();
@@ -37,18 +44,19 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   assert.equal(host.events.input.input.a,1.25);
   assert.equal(host.events.input.input.moveA,-0.4);
   assert.equal(host.events.input.input.seq,42);
-  const game=new Engine(host.names.map((name,i)=>({name,bot:true,tankId:host.tanks[i]})),1,3,{cols:31,rows:21,zone:true,maxItems:12,roundTime:120});
-  for(let f=0;f<200;f++){
+  const game=new Engine(host.names.map((name,i)=>({name,bot:true,tankId:host.tanks[i]})),1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+  for(let f=0;f<120;f++){
     game.step(1/60);
     if(f%20===0) host.sendState(game.state);
   }
   await wait();
   for(const g of guests){
     const s=g.events.state;
-    assert(s,'guest received giant maze state');
-    assert.equal(s.worldW,31*64);
-    assert.equal(s.worldH,21*64);
-    assert(s.zone && s.zone.r>0);
+    assert(s,'guest received mega 65x45 maze state');
+    assert.equal(s.mode,'royale');
+    assert.equal(s.worldW,65*64);
+    assert.equal(s.worldH,45*64);
+    assert(s.zone && s.zone.r>2000);
     assert.equal(s.players.length,12);
     assert.deepEqual(s.walls,game.state.walls);
   }
@@ -61,6 +69,6 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   host.close();
   await wait();
   assert.match(guests[2].events.error,/phòng/);
-  console.log('12-player giant PUBG maze match and rematch passed');
+  console.log('12-player 65x45 mega PUBG maze + 3-mode sync passed');
 })().catch(e=>{console.error(e);process.exit(1)});
 

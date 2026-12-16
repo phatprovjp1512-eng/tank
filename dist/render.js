@@ -111,10 +111,13 @@ class Arena {
     return {tanks,pickups};
   }
 
-  // Bake entire Soul Knight pixel dungeon maze (compact or giant 31x21!) + fast minimap wall cache.
+  // Bake entire Soul Knight pixel dungeon maze (compact, explore, or 65x45 mega map!) + minimap & fog cache.
   bake(state){
     const W=this.worldW=state.worldW||960;
     const H=this.worldH=state.worldH||576;
+    this.mode=state.mode||'quick';
+    this.gridCols=W>=3200?8:6;
+    this.gridRows=H>=2000?6:4;
     this.ground=document.createElement('canvas');
     this.ground.width=W; this.ground.height=H;
     const c=this.ground.getContext('2d');
@@ -123,12 +126,13 @@ class Arena {
     let seed=state.round*97+13;
     const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
 
-    // Flagstone dungeon floor
+    // Flagstone dungeon floor (slightly warmer emerald-slate tint for Explore, classic stone for Royale/Quick)
+    const explore=this.mode==='explore';
     box('#1c192c',0,0,W,H);
+    const tones=explore?['#24283e','#272d44','#212539','#262b42']:['#2a2640','#2d2945','#27233b','#2b2742'];
     for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){
-      const tone=['#2a2640','#2d2945','#27233b','#2b2742'][rand(4)];
-      box(tone,x+1,y+1,30,30);
-      box('#383354',x+2,y+1,28,2);
+      box(tones[rand(4)],x+1,y+1,30,30);
+      box(explore?'#333a59':'#383354',x+2,y+1,28,2);
       box('#221e33',x+1,y+29,30,2);
       if(!rand(7)){
         const cx=x+6+rand(14), cy=y+8+rand(12);
@@ -171,49 +175,133 @@ class Arena {
       }
     }
 
-    // Pre-render crisp minimap maze cache (for both corner PUBG minimap & M full tactical map!)
-    const mw=360, mh=Math.round(360*H/W);
+    // Pre-render crisp minimap maze cache (higher resolution for 65x45 mega-map!)
+    const mw=W>=3200?480:360, mh=Math.round(mw*H/W);
     this.miniWalls=document.createElement('canvas');
     this.miniWalls.width=mw; this.miniWalls.height=mh;
     const mc=this.miniWalls.getContext('2d');
     mc.fillStyle='#191629';
     mc.fillRect(0,0,mw,mh);
     const sx=mw/W, sy=mh/H;
-    // Subtle sector grid lines
     mc.strokeStyle='rgba(178, 170, 207, 0.14)';
     mc.lineWidth=1;
-    for(let gx=1;gx<6;gx++){
-      const x=Math.round(gx*mw/6)+0.5;
+    for(let gx=1;gx<this.gridCols;gx++){
+      const x=Math.round(gx*mw/this.gridCols)+0.5;
       mc.beginPath();mc.moveTo(x,0);mc.lineTo(x,mh);mc.stroke();
     }
-    for(let gy=1;gy<4;gy++){
-      const y=Math.round(gy*mh/4)+0.5;
+    for(let gy=1;gy<this.gridRows;gy++){
+      const y=Math.round(gy*mh/this.gridRows)+0.5;
       mc.beginPath();mc.moveTo(0,y);mc.lineTo(mw,y);mc.stroke();
     }
-    // Crisp maze walls
     mc.fillStyle='#6c6591';
     for(const w of state.walls){
-      mc.fillRect(Math.floor(w.x*sx),Math.floor(w.y*sy),Math.max(2,Math.ceil(w.w*sx)),Math.max(2,Math.ceil(w.h*sy)));
+      mc.fillRect(Math.floor(w.x*sx),Math.floor(w.y*sy),Math.max(1.5,Math.ceil(w.w*sx)),Math.max(1.5,Math.ceil(w.h*sy)));
     }
+
+    // Fog of War mask for Explore mode (uncovered permanently as heroes explore the dungeon)
+    if(explore){
+      this.fog=document.createElement('canvas');
+      this.fog.width=mw; this.fog.height=mh;
+      const fc=this.fog.getContext('2d');
+      fc.fillStyle='#0c0a16';
+      fc.fillRect(0,0,mw,mh);
+      this.exploredCells=new Uint8Array((state.cols||27)*(state.rows||19));
+    }else{
+      this.fog=null;
+      this.exploredCells=null;
+    }
+  }
+
+  revealFog(s){
+    if(!this.fog)return;
+    const mw=this.fog.width, mh=this.fog.height;
+    const sx=mw/this.worldW, sy=mh/this.worldH;
+    const fc=this.fog.getContext('2d');
+    const cols=s.cols||27, rows=s.rows||19;
+    fc.save();
+    fc.globalCompositeOperation='destination-out';
+    for(const p of s.players){
+      if(!p.alive||p.team==='mob')continue;
+      const px=p.x*sx, py=p.y*sy, r=285*sx;
+      const g=fc.createRadialGradient(px,py,r*0.55,px,py,r);
+      g.addColorStop(0,'rgba(0,0,0,1)');
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      fc.fillStyle=g;
+      fc.beginPath();fc.arc(px,py,r,0,Math.PI*2);fc.fill();
+      if(this.exploredCells){
+        const cx=Math.floor(p.x/64), cy=Math.floor(p.y/64);
+        for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+          if(dx*dx+dy*dy>20)continue;
+          const nx=cx+dx, ny=cy+dy;
+          if(nx>=0&&nx<cols&&ny>=0&&ny<rows)this.exploredCells[nx+ny*cols]=1;
+        }
+      }
+    }
+    fc.restore();
+  }
+
+  // Handcrafted Soul Knight pixel-art Golden Treasure Chest for Explore mode
+  drawChest(ch,t){
+    const c=this.ctx;
+    const x=Math.round(ch.x), y=Math.round(ch.y);
+    c.save();
+    c.translate(x,y);
+    if(!ch.opened){
+      const pulse=0.18+0.1*Math.sin(t*5+ch.id);
+      c.fillStyle='rgba(255, 207, 64, '+pulse.toFixed(2)+')';
+      c.beginPath();c.arc(0,0,24,0,Math.PI*2);c.fill();
+    }
+    const box=(col,bx,by,bw,bh)=>{c.fillStyle=col;c.fillRect(bx,by,bw,bh)};
+    box('rgba(10,8,18,0.5)',-14,9,28,6);
+    box('#14101d',-15,-12,30,24);
+    if(ch.opened){
+      box('#5a351c',-13,-10,26,8);
+      box('#3a2010',-11,-8,22,5);
+      box('#7d4924',-13,-2,26,12);
+      box('#ffcf40',-13,-2,26,2);
+      box('#d6961e',-3,0,6,5);
+    }else{
+      const bob=Math.round(Math.sin(t*4+ch.id)*1.5);
+      c.translate(0,bob);
+      box('#9a5b2c',-13,-10,26,20);
+      box('#b87039',-13,-10,26,8);
+      box('#733f1b',-13,4,26,6);
+      // Gold straps & glowing clasp
+      box('#ffcf40',-13,-10,26,3);
+      box('#ffcf40',-13,7,26,3);
+      box('#ffcf40',-10,-10,4,20);
+      box('#ffcf40',6,-10,4,20);
+      box('#14101d',-4,-3,8,8);
+      box('#fff2a6',-3,-2,6,6);
+      box('#ff9633',-1,0,2,2);
+      // Sparkle star above chest
+      const sp=Math.sin(t*6+ch.id);
+      if(sp>0){
+        box('#fff6b8',10,-16,2,6);
+        box('#fff6b8',8,-14,6,2);
+      }
+    }
+    c.restore();
   }
 
   burst({id,x,y,type,player}){
     if(id<=this.lastId)return;
     this.lastId=id;
     this.sound(type);
-    const boom=type==='explode', hit=type==='hit', skill=type==='skill', flash=['shoot','laser','seeker'].includes(type);
+    const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
     if(flash&&this.tracks[player])this.tracks[player].kick=.12;
     const colors=boom||flash?['#fff','#ffe562','#ff9229','#ff4747']:
+      chest?['#fff','#fff2a6','#ffcf40','#7be053']:
       hit?['#fff','#ff8095','#ff3859','#ffe562']:
       skill?['#fff','#c2f3ff','#64f4ff','#2b82d9']:
       ['#fff',paints[player%4]?.[0]||'#64f4ff'];
-    const count=boom?34:skill?20:hit?14:flash?6:4;
+    const count=boom?34:chest?26:skill?20:hit?14:flash?6:4;
     for(let i=0;i<count;i++){
-      const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?170:skill?125:hit?115:78);
-      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom ? .55 : .26)+.06,
-        color:colors[i%colors.length],size:boom?8:hit||skill?5:4});
+      const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?170:chest?140:skill?125:hit?115:78);
+      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom||chest ? .55 : .26)+.06,
+        color:colors[i%colors.length],size:boom?8:chest||hit||skill?5:4});
     }
   }
 
@@ -389,15 +477,23 @@ class Arena {
     c.restore();
   }
 
-  // Reusable PUBG map renderer for both top-right corner radar & M full tactical map!
+  // Reusable PUBG/Dungeon map renderer for both top-right corner radar & M full tactical map!
   drawTacticalMap(s,me,t,rx,ry,rw,rh,full=false){
     const c=this.ctx;
     const sx=rw/this.worldW, sy=rh/this.worldH;
+    const explore=s.mode==='explore';
+    const cols=s.cols||27;
+    const isExplored=(x,y)=>{
+      if(!this.exploredCells)return true;
+      const gx=Math.max(0,Math.min(cols-1,Math.floor(x/64)));
+      const gy=Math.max(0,Math.min((s.rows||19)-1,Math.floor(y/64)));
+      return this.exploredCells[gx+gy*cols]===1;
+    };
     c.save();
     // Outer frame
     c.fillStyle='#14101de6';
     c.fillRect(rx-4,ry-4,rw+8,rh+8);
-    c.strokeStyle='#6b6394';
+    c.strokeStyle=explore?'#d6961e':'#6b6394';
     c.lineWidth=2;
     c.strokeRect(rx-2,ry-2,rw+4,rh+4);
 
@@ -430,25 +526,49 @@ class Arena {
       }
     }
 
+    // Fog of War overlay in Explore mode (before player/chest beacons!)
+    if(this.fog){
+      c.drawImage(this.fog,rx,ry,rw,rh);
+    }
+
     // Current camera viewport box on map
     c.strokeStyle='rgba(255, 248, 235, 0.35)';
     c.lineWidth=1;
     c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,960*sx,576*sy);
 
-    // Loot pickups
+    // Loot pickups (only visible if explored in Explore mode)
     for(const item of s.items){
+      if(explore&&!isExplored(item.x,item.y))continue;
       const col=bonuses[item.type]?.[1]||'#ffcf40';
       c.fillStyle=col;
       const sz=full?5:3;
       c.fillRect(Math.round(rx+item.x*sx-sz/2),Math.round(ry+item.y*sy-sz/2),sz,sz);
     }
 
-    // All living fighters on radar (Boss = gold diamond, Enemies = crimson/color dots, Self = white aim cone)
+    // Explore mode Golden Treasure Chests (pulsing gold beacons so players can hunt relics!)
+    for(const ch of s.chests||[]){
+      if(ch.opened)continue;
+      const cx=rx+ch.x*sx, cy=ry+ch.y*sy;
+      const sz=full?8:5;
+      const pulse=0.55+0.45*Math.sin(t*5+ch.id);
+      c.fillStyle='rgba(255, 207, 64, '+(0.25*pulse).toFixed(2)+')';
+      c.beginPath();c.arc(cx,cy,sz+3,0,Math.PI*2);c.fill();
+      c.fillStyle='#14101d';
+      c.fillRect(Math.round(cx-sz/2-1),Math.round(cy-sz/2-1),sz+2,sz+2);
+      c.fillStyle='#ffcf40';
+      c.fillRect(Math.round(cx-sz/2),Math.round(cy-sz/2),sz,sz);
+      c.fillStyle='#fff6b8';
+      c.fillRect(Math.round(cx-1),Math.round(cy-1),2,2);
+    }
+
+    // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
     s.players.forEach((p,i)=>{
       if(!p.alive)return;
+      const isBoss=p.tankId==='boss'||p.color===3;
+      const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
+      if(explore&&i!==me&&!isAlly&&!isBoss&&!isExplored(p.x,p.y))return;
       const px=rx+p.x*sx, py=ry+p.y*sy;
       if(i===me){
-        // Directional PUBG sight cone for local player
         c.fillStyle='rgba(255, 232, 117, 0.28)';
         c.beginPath();
         c.moveTo(px,py);
@@ -464,38 +584,46 @@ class Arena {
           c.fillText('BẠN',px,py-9);
         }
       }else{
-        const isBoss=p.tankId==='boss'||p.color===3;
         const r=full?(isBoss?6:4.5):(isBoss?4.2:3);
         c.fillStyle='#14101d';
         c.beginPath();c.arc(px,py,r+1.5,0,Math.PI*2);c.fill();
-        c.fillStyle=isBoss?'#ffcf40':'#ff4d6d';
+        c.fillStyle=isBoss?'#ffcf40':isAlly?'#64f4ff':'#ff4d6d';
         c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-        if(full&&isBoss){
-          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
+        if(full&&(isBoss||isAlly)){
+          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle=isBoss?'#ffcf40':'#64f4ff';
           c.fillText(p.name,px,py-9);
         }
       }
     });
     c.restore();
 
-    // PUBG Grid labels (A-F / 1-4) on full map
+    // PUBG Grid labels (A-H / 1-6 on mega-map, A-F / 1-4 on medium map)
     if(full){
       c.font='900 12px VN, sans-serif';
       c.fillStyle='#b2aacf';
       c.textAlign='center';
-      ['A','B','C','D','E','F'].forEach((ch,i)=>c.fillText(ch,rx+(i+0.5)*rw/6,ry-9));
+      const letters='ABCDEFGH'.slice(0,this.gridCols).split('');
+      letters.forEach((ch,i)=>c.fillText(ch,rx+(i+0.5)*rw/this.gridCols,ry-9));
       c.textAlign='right';
-      ['1','2','3','4'].forEach((n,i)=>c.fillText(n,rx-9,ry+(i+0.5)*rh/4+4));
+      for(let i=0;i<this.gridRows;i++)c.fillText(String(i+1),rx-9,ry+(i+0.5)*rh/this.gridRows+4);
     }else{
       // Compact footer strip on corner minimap
-      const alive=s.players.filter(p=>p.alive).length;
-      c.fillStyle='rgba(20, 16, 29, 0.86)';
+      c.fillStyle='rgba(20, 16, 29, 0.88)';
       c.fillRect(rx-2,ry+rh+4,rw+4,20);
-      c.strokeStyle='#554e78';c.lineWidth=1.5;
+      c.strokeStyle=explore?'#d6961e':'#554e78';c.lineWidth=1.5;
       c.strokeRect(rx-2,ry+rh+4,rw+4,20);
       c.font='900 11px VN, sans-serif';
       c.textAlign='left';c.fillStyle='#ffcf40';
-      c.fillText('Còn sống: '+alive+'/'+s.players.length,rx+5,ry+rh+18);
+      if(explore){
+        c.fillText('Rương: '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),rx+5,ry+rh+18);
+      }else if(s.zone){
+        const zTxt=s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU!':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s';
+        c.fillStyle=s.zone.shrinking?'#64f4ff':'#ffcf40';
+        c.fillText(zTxt,rx+5,ry+rh+18);
+      }else{
+        const alive=s.players.filter(p=>p.alive).length;
+        c.fillText('Còn sống: '+alive+'/'+s.players.length,rx+5,ry+rh+18);
+      }
       c.textAlign='right';c.fillStyle='#7dd3fc';
       c.fillText('[M] Map',rx+rw-5,ry+rh+18);
     }
@@ -514,6 +642,7 @@ class Arena {
     }
     const c=this.ctx;
     for(const e of s.events)this.burst(e);
+    if(this.fog)this.revealFog(s);
 
     // Smooth camera following local hero (or surviving hero while spectating)
     const target=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive);
@@ -527,15 +656,28 @@ class Arena {
       this.camX=0; this.camY=0;
     }
 
+    const camX=Math.round(this.camX), camY=Math.round(this.camY);
+    const inView=(x,y,pad=90)=>x>=camX-pad&&x<=camX+960+pad&&y>=camY-pad&&y<=camY+576+pad;
+
     c.save();
     if(this.shake>0){
       const jitter=()=>Math.round((Math.random()-.5)*24*this.shake);
       c.translate(jitter(),jitter());this.shake-=dt;
     }
-    // Apply world camera offset
-    c.translate(-Math.round(this.camX),-Math.round(this.camY));
-    c.drawImage(this.ground,0,0);
+    // Apply world camera offset & draw ONLY the visible 960x576 ground slice (super fast on 65x45!)
+    c.translate(-camX,-camY);
+    const sliceW=Math.min(960,this.worldW), sliceH=Math.min(576,this.worldH);
+    const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
+    const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
+    c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
+
+    // Golden Treasure Chests (Explore mode)
+    for(const ch of s.chests||[]){
+      if(inView(ch.x,ch.y,60))this.drawChest(ch,t);
+    }
+    // Power-up pickups
     for(const item of s.items){
+      if(!inView(item.x,item.y,50))continue;
       const icon=this.sprites.pickups[item.type];
       if(icon)c.drawImage(icon,item.x-23,item.y-23+Math.round(Math.sin(t*3+item.x)*2));
     }
@@ -543,44 +685,70 @@ class Arena {
       const p=s.players[i];
       if(p.alive&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
-    s.players.forEach((p,i)=>this.tank(p,i,i===me,s.phase==='countdown',t,dt));
+    s.players.forEach((p,i)=>{
+      if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+    });
     for(const b of s.bullets){
+      if(!inView(b.x,b.y,30))continue;
       const owner=s.players[b.owner];
       const ci=Number.isInteger(owner?.color)&&this.sprites.tanks[owner.color%4]?owner.color%4:(b.owner%4);
       const shot=this.sprites.tanks[ci]?.shot;
       if(shot)c.drawImage(shot,b.x-10,b.y-10);
     }
-    for(const m of s.missiles||[])this.missile(m,s.players,t);
+    for(const m of s.missiles||[]){
+      if(inView(m.x,m.y,80))this.missile(m,s.players,t);
+    }
     for(const b of s.beams||[])this.beam(b);
     let n=0;
     for(const p of this.particles){
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.ttl-=dt;
       if(p.ttl<=0)continue;
-      const size=Math.ceil(p.size*Math.min(1,p.ttl*6));
-      c.fillStyle=p.color;c.fillRect(Math.round(p.x),Math.round(p.y),size,size);
+      if(inView(p.x,p.y,20)){
+        const size=Math.ceil(p.size*Math.min(1,p.ttl*6));
+        c.fillStyle=p.color;c.fillRect(Math.round(p.x),Math.round(p.y),size,size);
+      }
       this.particles[n++]=p;
     }
     this.particles.length=n;
     this.drawZoneWorld(s.zone,t);
     c.restore();
 
-    // Screen-space PUBG Corner Minimap & Full M Tactical Map (when on giant maze!)
+    // Subtle Soul Knight dungeon torchlight vignette in Explore mode
+    if(s.mode==='explore'&&target){
+      const lx=target.x-camX, ly=target.y-camY;
+      const vig=c.createRadialGradient(lx,ly,170,lx,ly,540);
+      vig.addColorStop(0,'rgba(8, 6, 18, 0)');
+      vig.addColorStop(1,'rgba(8, 6, 18, 0.56)');
+      c.fillStyle=vig;
+      c.fillRect(0,0,960,576);
+    }
+
+    // Screen-space PUBG Corner Minimap & Full M Tactical Map (when larger than single screen!)
     if(this.worldW>960||this.worldH>576){
       const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
       const mx=960-mw-14, my=14;
       this.minimapRect={x:mx,y:my,w:mw,h:mh+24};
       if(this.showMap){
         c.save();
-        c.fillStyle='rgba(10, 8, 18, 0.78)';
+        c.fillStyle='rgba(10, 8, 18, 0.8)';
         c.fillRect(0,0,960,576);
-        const fw=640, fh=Math.round(fw*this.worldH/this.worldW);
-        const fx=Math.round((960-fw)/2), fy=Math.round((576-fh)/2)+14;
+        const fw=Math.min(640,Math.round(410*this.worldW/this.worldH));
+        const fh=Math.round(fw*this.worldH/this.worldW);
+        const fx=Math.round((960-fw)/2), fy=Math.round((576-fh)/2)+12;
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
-        const alive=s.players.filter(p=>p.alive).length;
-        c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length,480,fy-24);
+        if(s.mode==='explore'){
+          c.fillText('BẢN ĐỒ THÁM HIỂM · TẦNG '+s.round+' · RƯƠNG '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),480,fy-24);
+        }else{
+          const alive=s.players.filter(p=>p.alive).length;
+          const bo=s.zone?' · VÒNG BO '+s.zone.stage:'';
+          c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,480,fy-24);
+        }
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
-        c.fillText('Nhấn phím [M] hoặc nhấp vào bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo',480,fy+fh+22);
+        const legend=s.mode==='explore'
+          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm vàng = Boss Hắc Ám'
+          :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
+        c.fillText(legend,480,fy+fh+22);
         c.restore();
       }else{
         this.drawTacticalMap(s,me,t,mx,my,mw,mh,false);

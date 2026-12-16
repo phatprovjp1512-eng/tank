@@ -23,39 +23,46 @@
     ? Math.round(v * 1000) / 1000 : v;
 
   // Only accept bounded, finite map data before drawing a remote frame.
+  const MODES = ['royale', 'explore', 'quick'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
-  const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 6000 &&
-    Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 6000);
+  const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 9000 &&
+    Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 9000);
   function validFrame(s, count) {
+    const pLen = Array.isArray(s?.players) ? s.players.length : 0;
     return s && ['countdown','play','round','end'].includes(s.phase) &&
+      (s.mode === undefined || MODES.includes(s.mode)) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
-      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < count &&
-      (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 4096)) &&
-      (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 4096)) &&
+      pLen >= count && pLen <= 20 &&
+      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < pLen &&
+      (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 6400)) &&
+      (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
       validZone(s.zone) &&
+      (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
-      s.players.length === count && s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
+      s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
-        (p.hp === undefined || (Number.isInteger(p.hp) && p.hp >= 0 && p.hp <= 10)) &&
-        (p.maxHp === undefined || (Number.isInteger(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 10)) &&
+        (p.team === undefined || ['', 'hero', 'mob'].includes(p.team)) &&
+        (p.hp === undefined || (Number.isInteger(p.hp) && p.hp >= 0 && p.hp <= 12)) &&
+        (p.maxHp === undefined || (Number.isInteger(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 12)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green','blue','boss','cosmic'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
-        Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < count) &&
+        Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen) &&
       Array.isArray(s.beams) && s.beams.length <= 24 && s.beams.every(b => Number.isFinite(b?.ttl) &&
         Array.isArray(b.points) && b.points.length >= 2 && b.points.length <= 32 && b.points.every(point)) &&
-      (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 1024 && s.walls.every(w =>
-        point(w) && w.w > 0 && w.w <= 4096 && w.h > 0 && w.h <= 4096)));
+      (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 3000 && s.walls.every(w =>
+        point(w) && w.w > 0 && w.w <= 6400 && w.h > 0 && w.h <= 6400)));
   }
 
   class Net {
     constructor(onEvent, maxPlayers = 12) {
       this.emit = onEvent;
       this.maxPlayers = Math.max(2, Math.min(12, maxPlayers));
+      this.gameMode = 'royale';
       this.online = false;
       this.match = 0;
       this.guests = [];
@@ -194,7 +201,7 @@
     }
 
     receive(link, body) {
-      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 262144)) return;
+      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 524288)) return;
       let packet;
       try { packet = JSON.parse(body); } catch { return; }
       if (!packet?.type) return;
@@ -228,7 +235,8 @@
         clearTimeout(this.deadline);
         this.names = packet.names.map(cleanName);
         this.tanks = Array.isArray(packet.tanks) ? packet.tanks : this.names.map(() => 'green');
-        const info = { names: this.names, tanks: this.tanks, me: packet.me };
+        this.gameMode = MODES.includes(packet.gameMode) ? packet.gameMode : 'royale';
+        const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: packet.me };
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
@@ -241,15 +249,21 @@
         if (Array.isArray(s.walls)) this.walls = s.walls;
         if (!this.walls) return;
         s.walls = this.walls;
-        s.players.forEach((p, i) => { p.name = this.names[i]; });
+        s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : cleanName(p.name); });
         this.emit('state', s);
       }
+    }
+
+    setMode(gameMode) {
+      if (this.closed || !this.isHost || !MODES.includes(gameMode)) return;
+      this.gameMode = gameMode;
+      this.roster();
     }
 
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
       this.tanks = [this.tankId || 'blue', ...this.guests.map(p => p.tankId || 'green')];
-      const info = { names: this.names, tanks: this.tanks, me: 0 };
+      const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: 0 };
       if (type === 'start') info.target = target;
       this.guests.forEach((p, i) => {
         p.index = i + 1;

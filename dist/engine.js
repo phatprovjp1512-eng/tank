@@ -16,10 +16,140 @@
     clamp(Math.floor(p.x / TILE), 0, cols - 1) + clamp(Math.floor(p.y / TILE), 0, rows - 1) * cols;
   const center = (i, cols) => ({x: (i % cols + 0.5) * TILE, y: (Math.floor(i / cols) + 0.5) * TILE});
 
-  // Walls are symmetric under a half-turn. Reject each candidate pair if it
-  // disconnects any floor tile or creates too many narrow dead ends.
-  function maze(cols, rows) {
+  const GRID_BUCKET = 256;
+  function indexWalls(walls, worldW, worldH) {
+    const gw = Math.max(1, Math.ceil(worldW / GRID_BUCKET));
+    const gh = Math.max(1, Math.ceil(worldH / GRID_BUCKET));
+    const buckets = Array.from({length: gw * gh}, () => []);
+    const pad = RADIUS + 8;
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      const x0 = clamp(Math.floor((w.x - pad) / GRID_BUCKET), 0, gw - 1);
+      const x1 = clamp(Math.floor((w.x + w.w + pad) / GRID_BUCKET), 0, gw - 1);
+      const y0 = clamp(Math.floor((w.y - pad) / GRID_BUCKET), 0, gh - 1);
+      const y1 = clamp(Math.floor((w.y + w.h + pad) / GRID_BUCKET), 0, gh - 1);
+      for (let y = y0; y <= y1; y++) {
+        const row = y * gw;
+        for (let x = x0; x <= x1; x++) buckets[row + x].push(i);
+      }
+    }
+    const grid = {gw, gh, buckets, seen: new Uint32Array(walls.length), stamp: 0};
+    Object.defineProperty(walls, '_grid', {value: grid, enumerable: false, configurable: true});
+    return walls;
+  }
+
+  function wallsFromGrid(cols, rows, h, v) {
     const width = cols * TILE, height = rows * TILE;
+    const walls = [
+      {x: 0, y: 0, w: width, h: 12}, {x: 0, y: height - 12, w: width, h: 12},
+      {x: 0, y: 12, w: 12, h: height - 24}, {x: width - 12, y: 12, w: 12, h: height - 24}
+    ];
+    for (const horizontal of [true, false]) {
+      const bits = horizontal ? h : v;
+      const stride = horizontal ? 1 : cols + 1;
+      for (let line = 1; line < (horizontal ? rows : cols); line++) {
+        let i = 0;
+        const base = horizontal ? line * cols : line;
+        while (i < (horizontal ? cols : rows)) {
+          if (!bits[base + i * stride]) { i++; continue; }
+          const from = i++;
+          while (i < (horizontal ? cols : rows) && bits[base + i * stride]) i++;
+          const offset = line * TILE - 8;
+          const a = Math.max(12, from * TILE - 8);
+          const b = Math.min((horizontal ? width : height) - 12, i * TILE + 8);
+          walls.push(horizontal ? {x: a, y: offset, w: b - a, h: 16} : {x: offset, y: a, w: 16, h: b - a});
+        }
+      }
+    }
+    return indexWalls(walls, width, height);
+  }
+
+  function buildLinks(cols, rows, h, v) {
+    const cells = cols * rows;
+    const links = Array.from({length: cells}, () => []);
+    for (let i = 0; i < cells; i++) {
+      const x = i % cols, y = Math.floor(i / cols), adjacent = links[i];
+      if (x && !v[i + y]) adjacent.push(i - 1);
+      if (x < cols - 1 && !v[i + y + 1]) adjacent.push(i + 1);
+      if (y && !h[i]) adjacent.push(i - cols);
+      if (y < rows - 1 && !h[i + cols]) adjacent.push(i + cols);
+    }
+    return links;
+  }
+
+  // O(N) braided mega-maze generator for 10-minute super-wide Battle Royale maps (e.g. 65x45 = 2,925 cells).
+  // Guaranteed 100% connected via randomized spanning tree + open combat plazas + tactical loops.
+  function megaMaze(cols, rows) {
+    const cells = cols * rows;
+    const h = new Uint8Array(cols * (rows + 1)).fill(1);
+    const v = new Uint8Array((cols + 1) * rows).fill(1);
+    const visited = new Uint8Array(cells);
+    const stack = [rand(cells)];
+    visited[stack[0]] = 1;
+
+    while (stack.length) {
+      const cur = stack[stack.length - 1];
+      const cx = cur % cols, cy = Math.floor(cur / cols);
+      const nexts = [];
+      if (cx > 0 && !visited[cur - 1]) nexts.push([cur - 1, 0, cur + cy]);
+      if (cx < cols - 1 && !visited[cur + 1]) nexts.push([cur + 1, 0, cur + cy + 1]);
+      if (cy > 0 && !visited[cur - cols]) nexts.push([cur - cols, 1, cur]);
+      if (cy < rows - 1 && !visited[cur + cols]) nexts.push([cur + cols, 1, cur + cols]);
+      if (!nexts.length) { stack.pop(); continue; }
+      const pick = nexts[rand(nexts.length)];
+      if (pick[1]) h[pick[2]] = 0; else v[pick[2]] = 0;
+      visited[pick[0]] = 1;
+      stack.push(pick[0]);
+    }
+
+    // Carve open fortress courtyards/plazas across the huge map for tense Battle Royale firefights.
+    const plazas = Math.max(8, Math.round(cells / 260));
+    for (let p = 0; p < plazas; p++) {
+      const rw = 3 + rand(3), rh = 3 + rand(3);
+      const rx = 2 + rand(Math.max(1, cols - rw - 4));
+      const ry = 2 + rand(Math.max(1, rows - rh - 4));
+      for (let y = ry; y < ry + rh; y++) {
+        for (let x = rx; x < rx + rw; x++) {
+          const i = x + y * cols;
+          if (x < rx + rw - 1) v[i + y + 1] = 0;
+          if (y < ry + rh - 1) h[i + cols] = 0;
+        }
+      }
+    }
+
+    // Braid the maze: remove ~48% of internal walls so players can flank and outrun the Blue Zone.
+    for (let y = 1; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (h[y * cols + x] && Math.random() < 0.48) h[y * cols + x] = 0;
+      }
+    }
+    for (let y = 0; y < rows; y++) {
+      for (let x = 1; x < cols; x++) {
+        if (v[y * (cols + 1) + x] && Math.random() < 0.48) v[y * (cols + 1) + x] = 0;
+      }
+    }
+
+    // Eliminate almost all dead ends so chasing/running from the storm feels fluid.
+    for (let i = 0; i < cells; i++) {
+      const x = i % cols, y = Math.floor(i / cols);
+      const closed = [];
+      let open = 0;
+      if (x) { if (v[i + y]) closed.push([0, i + y]); else open++; }
+      if (x < cols - 1) { if (v[i + y + 1]) closed.push([0, i + y + 1]); else open++; }
+      if (y) { if (h[i]) closed.push([1, i]); else open++; }
+      if (y < rows - 1) { if (h[i + cols]) closed.push([1, i + cols]); else open++; }
+      if (open < 2 && closed.length && Math.random() < 0.85) {
+        const pick = closed[rand(closed.length)];
+        if (pick[0]) h[pick[1]] = 0; else v[pick[1]] = 0;
+      }
+    }
+
+    return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
+  }
+
+  // Walls are symmetric under a half-turn on compact/medium maps; mega-maps use O(N) braided generator.
+  function maze(cols, rows) {
+    if (cols * rows > 750) return megaMaze(cols, rows);
     const cells = cols * rows;
     const h = new Uint8Array(cols * (rows + 1));
     const v = new Uint8Array((cols + 1) * rows);
@@ -87,50 +217,70 @@
       add(horizontal, line, start, length);
     }
     connected();
-
-    const walls = [
-      {x: 0, y: 0, w: width, h: 12}, {x: 0, y: height - 12, w: width, h: 12},
-      {x: 0, y: 12, w: 12, h: height - 24}, {x: width - 12, y: 12, w: 12, h: height - 24}
-    ];
-    for (const horizontal of [true, false]) {
-      const bits = horizontal ? h : v;
-      const stride = horizontal ? 1 : cols + 1;
-      for (let line = 1; line < (horizontal ? rows : cols); line++) {
-        let i = 0;
-        const base = horizontal ? line * cols : line;
-        while (i < (horizontal ? cols : rows)) {
-          if (!bits[base + i * stride]) { i++; continue; }
-          const from = i++;
-          while (i < (horizontal ? cols : rows) && bits[base + i * stride]) i++;
-          const offset = line * TILE - 8;
-          const a = Math.max(12, from * TILE - 8);
-          const b = Math.min((horizontal ? width : height) - 12, i * TILE + 8);
-          walls.push(horizontal ? {x: a, y: offset, w: b - a, h: 16} : {x: offset, y: a, w: 16, h: b - a});
-        }
-      }
-    }
-    return {walls, links};
+    return {walls: wallsFromGrid(cols, rows, h, v), links};
   }
 
-  // Segment vs. rectangles, expanded for either a hero or projectile.
+  // Segment vs. rectangles, accelerated by spatial wall grid when present.
   function trace(walls, p, dx, dy, radius) {
     let fraction = 1, flipX = false, flipY = false;
     const ix = 1 / (dx || 1e-10), iy = 1 / (dy || 1e-10);
-    for (const w of walls) {
+    const check = w => {
       const x1 = (w.x - radius - p.x) * ix, x2 = (w.x + w.w + radius - p.x) * ix;
       const y1 = (w.y - radius - p.y) * iy, y2 = (w.y + w.h + radius - p.y) * iy;
       const x = Math.min(x1, x2), y = Math.min(y1, y2);
       const entry = Math.max(x, y), exit = Math.min(Math.max(x1, x2), Math.max(y1, y2));
-      if (entry > fraction || entry > exit || exit < 0) continue;
+      if (entry > fraction || entry > exit || exit < 0) return;
       if (entry < fraction) flipX = flipY = false;
       fraction = Math.max(0, entry);
       if (x >= y) flipX = true;
       if (y >= x) flipY = true;
+    };
+    const grid = walls._grid;
+    if (grid && walls.length > 48) {
+      const minX = Math.min(p.x, p.x + dx) - radius, maxX = Math.max(p.x, p.x + dx) + radius;
+      const minY = Math.min(p.y, p.y + dy) - radius, maxY = Math.max(p.y, p.y + dy) + radius;
+      const gx0 = clamp(Math.floor(minX / GRID_BUCKET), 0, grid.gw - 1);
+      const gx1 = clamp(Math.floor(maxX / GRID_BUCKET), 0, grid.gw - 1);
+      const gy0 = clamp(Math.floor(minY / GRID_BUCKET), 0, grid.gh - 1);
+      const gy1 = clamp(Math.floor(maxY / GRID_BUCKET), 0, grid.gh - 1);
+      const stamp = ++grid.stamp;
+      const seen = grid.seen;
+      for (let gy = gy0; gy <= gy1; gy++) {
+        const row = gy * grid.gw;
+        for (let gx = gx0; gx <= gx1; gx++) {
+          const list = grid.buckets[row + gx];
+          for (let k = 0; k < list.length; k++) {
+            const idx = list[k];
+            if (seen[idx] === stamp) continue;
+            seen[idx] = stamp;
+            check(walls[idx]);
+          }
+        }
+      }
+      return {fraction, flipX, flipY};
     }
+    for (let i = 0; i < walls.length; i++) check(walls[i]);
     return {fraction, flipX, flipY};
   }
 
   function separateFromWalls(p, walls) {
+    const grid = walls._grid;
+    if (grid && walls.length > 48) {
+      const gx = clamp(Math.floor(p.x / GRID_BUCKET), 0, grid.gw - 1);
+      const gy = clamp(Math.floor(p.y / GRID_BUCKET), 0, grid.gh - 1);
+      const list = grid.buckets[gy * grid.gw + gx];
+      for (let k = 0; k < list.length; k++) {
+        const wall = walls[list[k]];
+        const dx = p.x - clamp(p.x, wall.x, wall.x + wall.w);
+        const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
+        const dd = dx * dx + dy * dy;
+        if (dd >= RADIUS ** 2 || !dd) continue;
+        const correction = RADIUS / Math.sqrt(dd) - 1;
+        p.x += dx * correction;
+        p.y += dy * correction;
+      }
+      return;
+    }
     for (const wall of walls) {
       const dx = p.x - clamp(p.x, wall.x, wall.x + wall.w);
       const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
@@ -206,6 +356,7 @@
     let foe, distance = Infinity, visible = false;
     for (const q of players) {
       if (!q.alive || q === p) continue;
+      if (p.team && p.team === q.team) continue;
       const range = d2(p, q);
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
@@ -222,7 +373,7 @@
       action.skill = true;
     }
 
-    const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 40);
+    const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 56);
 
     if (foe && visible) {
       brain.route = 0;
@@ -269,7 +420,7 @@
       if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
         brain.waypoint = waypoint(engine, p, destination);
         brain.goal = destination;
-        brain.route = 1.15;
+        brain.route = engine.cols > 35 ? 1.85 : 1.15;
       }
       const q = brain.waypoint;
       action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
@@ -282,6 +433,7 @@
     }
     for (const b of bullets) {
       if ((b.owner === i && !b.bounces) || p.power === 'shield' || p.power === 'ghost' || p.skillTime > 0) continue;
+      if (p.team && players[b.owner]?.team === p.team) continue;
       const x = p.x - b.x, y = p.y - b.y;
       const along = (x * b.vx + y * b.vy) / SHOT_SPEED;
       const side = (x * b.vy - y * b.vx) / SHOT_SPEED;
@@ -295,7 +447,7 @@
     return action;
   }
 
-  // Spread up to 12 players far apart across any giant maze using farthest-point selection.
+  // Spread up to 12 players far apart across any giant or mega maze using farthest-point selection.
   function pickSpawns(cols, rows, count, round) {
     if (cols === 15 && rows === 9 && count <= 4) {
       const starts = [16, 118, 28, 106];
@@ -311,9 +463,10 @@
       }
       return out;
     }
+    const stride = cols * rows > 1000 ? 2 : 1;
     const candidates = [];
-    for (let y = 1; y < rows - 1; y++) {
-      for (let x = 1; x < cols - 1; x++) {
+    for (let y = 1; y < rows - 1; y += stride) {
+      for (let x = 1; x < cols - 1; x += stride) {
         candidates.push(x + y * cols);
       }
     }
@@ -346,19 +499,25 @@
       this.worldW = this.cols * TILE;
       this.worldH = this.rows * TILE;
       this.useZone = Boolean(opts.zone);
+      this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
+      this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
+      this.speedMul = Number.isFinite(opts.speedMul) ? opts.speedMul : 1;
       this.maxItems = Number.isInteger(opts.maxItems) ? opts.maxItems : (this.cols > 15 ? 12 : 3);
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
       const lives = Math.max(1, Number.isInteger(maxHp) ? maxHp : 3);
 
       this.state = {
+        mode: this.gameMode,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
-        players: roster.map(({name, bot, color, tankId, maxHp: pLives}, i) => {
+        chestGoal: this.chestGoal, chestsOpened: 0, chests: [],
+        players: roster.map(({name, bot, color, tankId, maxHp: pLives, team}, i) => {
           const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : (i % 4);
           const hp = Math.max(1, Number.isInteger(pLives) ? pLives : lives);
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci,
             tankId: typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green'),
+            team: typeof team === 'string' ? team : '',
             hp, maxHp: hp, skillTime: 0, skillCd: 0, invuln: 0
           };
         }),
@@ -372,21 +531,24 @@
     initZone() {
       if (!this.useZone) return undefined;
       const cx = this.worldW / 2, cy = this.worldH / 2;
-      const startR = Math.hypot(cx, cy) * 1.06;
-      const nextR = Math.min(this.worldW, this.worldH) * 0.44;
-      const nextX = clamp(cx + (Math.random() - 0.5) * this.worldW * 0.28, nextR * 0.7, this.worldW - nextR * 0.7);
-      const nextY = clamp(cy + (Math.random() - 0.5) * this.worldH * 0.28, nextR * 0.7, this.worldH - nextR * 0.7);
-      return {x: cx, y: cy, r: startR, nextX, nextY, nextR, wait: 10, shrinking: false, stage: 1};
+      const mega = this.roundTime >= 300;
+      const startR = Math.hypot(cx, cy) * (mega ? 1.04 : 1.06);
+      const nextR = Math.min(this.worldW, this.worldH) * (mega ? 0.52 : 0.44);
+      const nextX = clamp(cx + (Math.random() - 0.5) * this.worldW * 0.28, nextR * 0.65, this.worldW - nextR * 0.65);
+      const nextY = clamp(cy + (Math.random() - 0.5) * this.worldH * 0.28, nextR * 0.65, this.worldH - nextR * 0.65);
+      return {x: cx, y: cy, r: startR, nextX, nextY, nextR, wait: mega ? 35 : 10, shrinking: false, stage: 1};
     }
 
     advanceZone(dt) {
       const z = this.state.zone;
       if (!z) return;
+      const mega = this.roundTime >= 300;
       if (!z.shrinking) {
         z.wait -= dt;
         if (z.wait <= 0) z.shrinking = true;
       } else {
-        const shrinkRate = Math.max(26, (z.r - z.nextR) / 14);
+        const shrinkDur = mega ? 42 : 14;
+        const shrinkRate = Math.max(mega ? 16 : 26, (z.r - z.nextR) / shrinkDur);
         const stepR = Math.min(z.r - z.nextR, shrinkRate * dt);
         if (z.r - z.nextR > 1) {
           const t = stepR / Math.max(1, z.r - z.nextR);
@@ -397,9 +559,10 @@
           z.x = z.nextX; z.y = z.nextY; z.r = z.nextR;
           z.shrinking = false;
           z.stage++;
-          z.wait = 10;
-          if (z.r > 150) {
-            const nextR = Math.max(130, z.r * 0.6);
+          z.wait = mega ? Math.max(18, 30 - z.stage * 2) : 10;
+          const minR = mega ? 95 : 130;
+          if (z.r > minR + 15) {
+            const nextR = Math.max(minR, z.r * (mega ? 0.64 : 0.6));
             const drift = Math.max(0, z.r - nextR) * 0.65;
             const ang = Math.random() * Math.PI * 2;
             z.nextX = clamp(z.x + Math.cos(ang) * drift, 140, this.worldW - 140);
@@ -408,12 +571,13 @@
           }
         }
       }
+      const tickInterval = mega ? Math.max(1.8, 3.4 - z.stage * 0.25) : 2.6;
       this.state.players.forEach((p, i) => {
         if (!p.alive) return;
         const outside = Math.hypot(p.x - z.x, p.y - z.y) > z.r;
         if (outside) {
           this.zoneTimers[i] = (this.zoneTimers[i] || 0) + dt;
-          if (this.zoneTimers[i] >= 2.6) {
+          if (this.zoneTimers[i] >= tickInterval) {
             this.zoneTimers[i] = 0;
             this.damage(i, -1);
           }
@@ -423,17 +587,44 @@
       });
     }
 
+    placeChests(avoidCells) {
+      if (!this.chestGoal) return [];
+      const picked = [...avoidCells];
+      const candidates = [];
+      for (let y = 1; y < this.rows - 1; y++) {
+        for (let x = 1; x < this.cols - 1; x++) candidates.push(x + y * this.cols);
+      }
+      const chests = [];
+      for (let k = 0; k < this.chestGoal; k++) {
+        let best = candidates[0], bestDist = -1;
+        for (const cell of candidates) {
+          if (picked.includes(cell)) continue;
+          const p = center(cell, this.cols);
+          let minD = Infinity;
+          for (const chosen of picked) {
+            const dist = d2(p, center(chosen, this.cols));
+            if (dist < minD) minD = dist;
+          }
+          if (minD > bestDist) { bestDist = minD; best = cell; }
+        }
+        picked.push(best);
+        chests.push({id: ++this.serial, ...center(best, this.cols), opened: false});
+      }
+      return chests;
+    }
+
     newRound() {
       const s = this.state;
       const next = maze(this.cols, this.rows);
       this.links = next.links;
       Object.assign(s, {
         walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [],
+        chests: [], chestsOpened: 0,
         phase: 'countdown', time: 3, round: s.round + 1, winner: -1,
         zone: this.initZone()
       });
       this.expiry = [];
-      this.itemDelay = this.useZone ? 1.5 : 3 + Math.random() * 3;
+      this.itemDelay = this.useZone ? 1.5 : (this.gameMode === 'explore' ? 2.5 : 3 + Math.random() * 3);
       this.settle = 0.06;
       this.brains = [];
       this.fireHeld = [];
@@ -457,6 +648,10 @@
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
+      if (this.chestGoal > 0) {
+        const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
+        s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]]);
+      }
       this.lastPower = null;
     }
 
@@ -466,28 +661,43 @@
     }
 
     placeItem() {
-      const {players, items} = this.state;
+      const {players, items, zone} = this.state;
       if (items.length >= this.maxItems) return;
-      const spots = [];
-      for (let i = 0; i < this.cols * this.rows; i++) {
-        const q = center(i, this.cols);
-        if (items.every(item => d2(item, q) > 130 ** 2) &&
-            players.every(p => !p.alive || d2(p, q) > 85 ** 2)) spots.push(q);
+      let chosen = null;
+      const total = this.cols * this.rows;
+      if (total > 750) {
+        for (let tries = 0; tries < 60; tries++) {
+          const q = center(rand(total), this.cols);
+          if (zone && Math.hypot(q.x - zone.x, q.y - zone.y) > zone.r * 0.96) continue;
+          if (items.every(item => d2(item, q) > 160 ** 2) &&
+              players.every(p => !p.alive || d2(p, q) > 95 ** 2)) {
+            chosen = q;
+            break;
+          }
+        }
+      } else {
+        const spots = [];
+        for (let i = 0; i < total; i++) {
+          const q = center(i, this.cols);
+          if (items.every(item => d2(item, q) > 130 ** 2) &&
+              players.every(p => !p.alive || d2(p, q) > 85 ** 2)) spots.push(q);
+        }
+        if (spots.length) chosen = spots[rand(spots.length)];
       }
-      if (!spots.length) return;
+      if (!chosen) return;
       const used = new Set(items.map(item => item.type));
       let pool = POWERS.filter(type => !used.has(type));
       if (!pool.length) pool = POWERS.filter(type => type !== this.lastPower);
       const type = pool[rand(pool.length)];
       this.lastPower = type;
-      items.push({...spots[rand(spots.length)], type});
+      items.push({...chosen, type});
     }
 
     static preview(p, walls) {
       return laserPath(p, walls, 220, 3);
     }
 
-    static movePlayer(p, input, dt, walls) {
+    static movePlayer(p, input, dt, walls, speedMul = 1) {
       if (p.powerTime > 0) {
         p.powerTime = Math.max(0, p.powerTime - dt);
         if (!p.powerTime) p.power = '';
@@ -503,7 +713,7 @@
         const length = Math.hypot(vx, vy);
         if (length) { vx /= length; vy /= length; }
       }
-      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1);
+      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -523,6 +733,10 @@
     damage(i, attacker = -1) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
+      if (attacker >= 0 && attacker !== i) {
+        const atk = this.state.players[attacker];
+        if (atk?.team && p.team && atk.team === p.team) return false;
+      }
       if (p.skillTime > 0) {
         this.emit('shield', p, i);
         return true;
@@ -574,7 +788,7 @@
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
       if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
-      p.cooldown = spread ? 0.58 : rapid ? 0.12 : 0.36;
+      p.cooldown = (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -592,11 +806,13 @@
       m.age += dt;
       if (m.age >= 15 - 1e-8) return false;
       const armed = m.age >= 5 - 1e-8;
+      const ownerTeam = players[m.owner]?.team || '';
       if (armed) {
         if (!players[m.target]?.alive) {
           m.target = -1;
           let nearest = Infinity;
           players.forEach((p, i) => {
+            if (ownerTeam && p.team === ownerTeam) return;
             const distance = d2(m, p);
             if (p.alive && distance < nearest) {
               nearest = distance;
@@ -624,6 +840,7 @@
       }
       if (armed) {
         for (let i = 0; i < players.length; i++) {
+          if (ownerTeam && players[i].team === ownerTeam) continue;
           if (d2(m, players[i]) <= (RADIUS + 6) ** 2 && this.damage(i, m.owner)) return false;
         }
       }
@@ -644,9 +861,11 @@
         if (hit.flipX) { b.vx *= -1; b.x += Math.sign(b.vx) * 0.001; }
         if (hit.flipY) { b.vy *= -1; b.y += Math.sign(b.vy) * 0.001; }
       }
+      const ownerTeam = players[b.owner]?.team || '';
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
         if (!p.alive || (i === b.owner && (!b.bounces || b.age < 0.16))) continue;
+        if (ownerTeam && p.team === ownerTeam && i !== b.owner) continue;
         if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner)) return false;
       }
       return true;
@@ -667,7 +886,10 @@
             s.phase = 'play';
             s.time = this.roundTime;
             if (this.useZone) {
-              for (let k = 0; k < Math.min(5, this.maxItems); k++) this.placeItem();
+              const initialLoot = this.roundTime >= 300 ? Math.min(18, this.maxItems) : Math.min(5, this.maxItems);
+              for (let k = 0; k < initialLoot; k++) this.placeItem();
+            } else if (this.gameMode === 'explore') {
+              for (let k = 0; k < Math.min(6, this.maxItems); k++) this.placeItem();
             }
           } else if (s.phase === 'round') this.newRound();
         }
@@ -678,14 +900,16 @@
       this.itemDelay -= dt;
       if (this.itemDelay <= 0) {
         this.placeItem();
-        this.itemDelay = this.useZone ? 2.5 + Math.random() * 2 : 5 + Math.random() * 3;
+        this.itemDelay = this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
+          this.gameMode === 'explore' ? 5 + Math.random() * 3 :
+          this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
       const controls = s.players.map((p, i) => p.bot && p.alive ? think(this, i, dt) : (inputs[i] || {}));
       s.players.forEach((p, i) => {
         if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
-        if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls);
+        if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
         if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
           p.skillTime = Q_SHIELD_DURATION;
           p.skillCd = Q_SHIELD_COOLDOWN;
@@ -712,6 +936,20 @@
           this.waitRelease[i] = oneShot(p.power) && this.fireHeld[i];
           this.emit('pickup', p, i);
         }
+        // Explore mode: heroes open golden Treasure Chests for heal + weapon + progress!
+        if (s.chests.length && p.team !== 'mob') {
+          for (const chest of s.chests) {
+            if (!chest.opened && d2(chest, p) <= 34 ** 2) {
+              chest.opened = true;
+              s.chestsOpened++;
+              if (p.hp < p.maxHp) p.hp++;
+              const gift = ['triple', 'rapid', 'laser', 'seeker', 'shield', 'speed'][rand(6)];
+              p.power = gift;
+              p.powerTime = DURATION[gift];
+              this.emit('chest', chest, i);
+            }
+          }
+        }
       }
       s.players.forEach((p, i) => {
         this.fireHeld[i] = !!controls[i].fire;
@@ -720,6 +958,32 @@
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
+
+      if (this.gameMode === 'explore') {
+        const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
+        const heroesAlive = heroes.filter(p => p.alive);
+        const boss = s.players.find(p => p.tankId === 'boss');
+        const bossDown = boss ? !boss.alive : s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
+        const allChests = this.chestGoal > 0 && s.chestsOpened >= this.chestGoal;
+        const heroVictory = heroesAlive.length > 0 && (allChests || bossDown);
+        const heroDefeat = heroesAlive.length === 0 || s.time <= 1e-8;
+        if (heroVictory || heroDefeat) this.settle -= dt;
+        if (this.settle <= 0 || heroDefeat) {
+          if (heroVictory) {
+            heroes.forEach(h => h.score++);
+            const lead = heroes[0];
+            s.winner = s.players.indexOf(lead);
+            s.phase = lead.score >= s.target ? 'end' : 'round';
+          } else {
+            const mobIdx = s.players.findIndex(p => p.tankId === 'boss' || p.team === 'mob');
+            if (mobIdx >= 0) { s.players[mobIdx].score++; s.winner = mobIdx; }
+            s.phase = mobIdx >= 0 && s.players[mobIdx].score >= s.target ? 'end' : 'round';
+          }
+          s.time = s.phase === 'end' ? 0 : 2.6;
+        }
+        return;
+      }
+
       const survivors = s.players.filter(p => p.alive);
       if (survivors.length <= 1) this.settle -= dt;
       if (s.time <= 1e-8 || this.settle <= 0 || !survivors.length) {

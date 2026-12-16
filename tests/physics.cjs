@@ -243,5 +243,68 @@ for(let i=0;i<1000;i++) {
  assert.equal(s.players[0].hp,2);
  assert.equal(s.players[1].hp,3);
 }
-console.log('All checks passed, 1000 compact + 25 giant 31x21 PUBG maps tested');
+// Mega 65x45 10-minute Royale maze (2,925 cells, 12 players, 18 initial loot, 35s first zone wait).
+{
+ const roster12=Array.from({length:12},(_,i)=>({name:'Hero'+i,bot:false,color:i,tankId:['red','green','blue'][i%3]}));
+ const t0=Date.now();
+ for(let m=0;m<10;m++){
+  const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+  const s=e.state;
+  assert.equal(s.mode,'royale');
+  assert.equal(s.worldW,65*64); assert.equal(s.worldH,45*64);
+  assert.equal(s.zone.wait,35);
+  const reached=new Set([0]); for(const n of reached) for(const next of e.links[n]) reached.add(next);
+  assert.equal(reached.size,65*45);
+  for(const p of s.players) for(const w of s.walls) assert(p.x+17<w.x||p.x-17>w.x+w.w||p.y+17<w.y||p.y-17>w.y+w.h);
+ }
+ assert(Date.now()-t0<2000,'10 mega 65x45 maps should generate quickly');
+ const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+ step(e,180);
+ assert.equal(e.state.phase,'play');
+ assert.equal(e.state.items.length,18);
+ assert.equal(Math.ceil(e.state.time),600);
+}
+// Explore Dungeon mode: 27x19 maze, 5 Treasure Chests, team friendly-fire immunity, heal on chest, win floor at 5/5 chests.
+{
+ const e=new Engine([
+  {name:'Hero1',bot:false,color:2,tankId:'blue',maxHp:3,team:'hero'},
+  {name:'Hero2',bot:false,color:1,tankId:'red',maxHp:3,team:'hero'},
+  {name:'Boss',bot:false,color:3,tankId:'boss',maxHp:5,team:'mob'}
+ ],3,3,{mode:'explore',cols:27,rows:19,zone:false,chests:5,maxItems:10,roundTime:300});
+ const s=e.state;
+ assert.equal(s.mode,'explore');
+ assert.equal(s.chests.length,5);
+ assert.equal(s.zone,undefined);
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4);
+ step(e,180);
+ // Friendly fire check: Hero1 shoots Hero2 -> Hero2 takes no damage.
+ Object.assign(s.players[0],{x:100,y:100,a:0});
+ Object.assign(s.players[1],{x:200,y:100,a:Math.PI});
+ step(e,1,[{fire:true,a:0},{},{}]);
+ step(e,30);
+ assert.equal(s.players[1].hp,3);
+ // Chest opening heals hurt hero & increments chestsOpened; opening all 5 clears the floor!
+ s.players[0].hp=2;
+ for(const ch of s.chests){
+  Object.assign(s.players[0],{x:ch.x,y:ch.y});
+  step(e,1);
+ }
+ assert.equal(s.chestsOpened,5);
+ assert.equal(s.players[0].hp,3);
+ step(e,10);
+ assert.equal(s.phase,'round');
+ assert.equal(s.players[0].score,1);
+ assert.equal(s.players[1].score,1);
+}
+// Quick Tank AZ mode: faster speedMul movement on 15x9 arena.
+{
+ const e=new Engine([{name:'A',bot:false},{name:'B',bot:false}],5,3,{mode:'quick',cols:15,rows:9,zone:false,speedMul:1.16,roundTime:48});
+ e.itemDelay=Infinity; e.state.walls=e.state.walls.slice(0,4);
+ step(e,180);
+ const x0=e.state.players[0].x;
+ step(e,60,[{right:true}]);
+ assert(e.state.players[0].x-x0>145);
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick Tank AZ');
+
 
