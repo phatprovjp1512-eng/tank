@@ -142,14 +142,6 @@
     );
     c.restore();
 
-    if (extraFlash) {
-      const mx = fx + Math.round(Math.cos(aimAngle) * 14) * s;
-      const my = fy - 16 * s + Math.round(Math.sin(aimAngle) * 14) * s;
-      c.fillStyle = '#ff9e3b'; c.fillRect(mx - 3 * s, my - 3 * s, 6 * s, 6 * s);
-      c.fillStyle = '#ffe875'; c.fillRect(mx - 2 * s, my - 2 * s, 4 * s, 4 * s);
-      c.fillStyle = '#ffffff'; c.fillRect(mx - 1 * s, my - 1 * s, 2 * s, 2 * s);
-    }
-
     if (shield > 0) {
       const cy = fy - 21 * s;
       const r = 24 * s + Math.round(Math.sin(time * 10)) * s;
@@ -652,10 +644,6 @@
   function drawBrazier(c, x, y, frame) {
     const { px, box } = pxHelper(c);
     const flicker = frame % 4 < 2 ? 0 : 1;
-    c.fillStyle = 'rgba(255, 166, 64, 0.12)';
-    c.beginPath(); c.arc(x + 5, y - 2, 26 + flicker * 2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255, 198, 92, 0.15)';
-    c.beginPath(); c.arc(x + 5, y - 2, 14 + flicker, 0, Math.PI * 2); c.fill();
     box('#46425e', x + 1, y + 4, 8, 9);
     px('#686387', x + 2, y + 5, 6, 2);
     box('#2d293e', x, y, 10, 6);
@@ -793,10 +781,10 @@
     c.restore();
 
     for (const em of embers) {
-      const ey = (em.y - timeSec * em.speed) % vh;
-      const py = ey < 0 ? ey + vh : ey;
+      const ey = (em.y - timeSec * em.speed) % wallTop;
+      const py = ey < 0 ? ey + wallTop : ey;
       const pxPos = ((em.x + Math.sin(timeSec * 1.6 + em.phase) * 8) % vw + vw) % vw;
-      px(em.phase % 2 < 1 ? '#ffb84d' : '#7ce8ff', pxPos, py, 1, 1);
+      px('#9ec5ff66', pxPos, py, 1, 1);
     }
 
     // Blit pixel courtyard to full-res backdrop

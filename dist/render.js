@@ -164,17 +164,6 @@ class Arena {
       }
     }
 
-    // Warm perimeter torches spaced around the fortress
-    for(let tx=96;tx<W-64;tx+=320){
-      for(const ty of [4,H-8]){
-        c.fillStyle='rgba(255, 174, 66, 0.14)';
-        c.beginPath();c.arc(tx,ty,28,0,Math.PI*2);c.fill();
-        box('#14101d',tx-5,ty-3,10,6);
-        box('#ff9633',tx-3,ty-2,6,4);
-        box('#ffe875',tx-2,ty-1,4,2);
-      }
-    }
-
     // Pre-render crisp minimap maze cache (higher resolution for 65x45 mega-map!)
     const mw=W>=3200?480:360, mh=Math.round(mw*H/W);
     this.miniWalls=document.createElement('canvas');
@@ -288,20 +277,38 @@ class Arena {
     if(id<=this.lastId)return;
     this.lastId=id;
     this.sound(type);
-    const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', flash=['shoot','laser','seeker'].includes(type);
+    const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
     if(flash&&this.tracks[player])this.tracks[player].kick=.22;
+    if(shoot){
+      // Realistic subtle gunsmoke wisps + 1 tiny ejected brass shell casing (no cartoon yellow firework blobs!)
+      for(let i=0;i<2;i++){
+        const a=Math.random()*6.28, sp=16+Math.random()*28;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.13+Math.random()*.07,color:i?'#c8c4d8':'#918ca6',size:2});
+      }
+      const sa=Math.random()*6.28;
+      this.particles.push({x,y,vx:Math.cos(sa)*42,vy:Math.sin(sa)*42+24,ttl:.22,color:'#d9a441',size:2});
+      return;
+    }
+    if(bounce){
+      // Crisp tiny metallic wall-ricochet sparks
+      for(let i=0;i<3;i++){
+        const a=Math.random()*6.28, sp=45+Math.random()*65;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.09+Math.random()*.06,color:i?'#ffe7a8':'#ffffff',size:2});
+      }
+      return;
+    }
     const colors=boom||flash?['#fff','#ffe562','#ff9229','#ff4747']:
       chest?['#fff','#fff2a6','#ffcf40','#7be053']:
       hit?['#fff','#ff8095','#ff3859','#ffe562']:
       skill?['#fff','#c2f3ff','#64f4ff','#2b82d9']:
       ['#fff',paints[player%4]?.[0]||'#64f4ff'];
-    const count=boom?34:chest?26:skill?20:hit?14:flash?6:4;
+    const count=boom?34:chest?26:skill?20:hit?14:flash?4:4;
     for(let i=0;i<count;i++){
       const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?170:chest?140:skill?125:hit?115:78);
-      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom||chest ? .55 : .26)+.06,
-        color:colors[i%colors.length],size:boom?8:chest||hit||skill?5:4});
+      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom||chest ? .55 : .24)+.06,
+        color:colors[i%colors.length],size:boom?8:chest||hit||skill?5:3});
     }
   }
 
@@ -411,6 +418,47 @@ class Arena {
       c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
       c.fillStyle='#ffe159';c.fillRect(-4,ay,8,2);c.fillRect(-2,ay+2,4,2);
     }
+    c.restore();
+  }
+
+  // Realistic pixel-art metallic gun bullet (pointed brass/copper slug rotated along velocity + subtle speed streak)
+  drawBullet(b){
+    const c=this.ctx;
+    const ang=Math.atan2(b.vy,b.vx);
+    const rapid=Boolean(b.rapid);
+    c.save();
+    c.translate(Math.round(b.x),Math.round(b.y));
+    c.rotate(ang);
+    c.imageSmoothingEnabled=false;
+
+    // Subtle tapered high-velocity air/tracer streak behind the slug (NOT a glowing plasma orb!)
+    const trailLen=rapid?12:16;
+    c.fillStyle='rgba(255, 232, 178, 0.22)';
+    c.fillRect(-trailLen-4,-1,trailLen,2);
+    c.fillStyle='rgba(255, 246, 214, 0.42)';
+    c.fillRect(-9,-1,5,2);
+
+    // Dark 1px pixel ink outline around elongated bullet slug
+    c.fillStyle='#14101d';
+    c.fillRect(-5,-3,9,6);
+    c.fillRect(4,-2,3,4);
+    c.fillRect(7,-1,1,2);
+
+    // Metallic brass casing (rear) + copper-jacketed conical nose (front)
+    c.fillStyle='#8c5d23'; // dark brass underside
+    c.fillRect(-4,0,7,2);
+    c.fillStyle='#d9a441'; // warm brass body
+    c.fillRect(-4,-2,7,2);
+    c.fillStyle='#e88235'; // copper-jacketed ogive nose
+    c.fillRect(3,-1,3,2);
+    c.fillStyle='#ffe89c'; // crisp metallic specular highlight along top edge
+    c.fillRect(-3,-2,5,1);
+    c.fillStyle='#fffaf0'; // bright pointed tip glint
+    c.fillRect(5,-1,2,1);
+
+    // Subtle steel rim groove at bullet rear
+    c.fillStyle='#594c66';
+    c.fillRect(-4,-2,1,4);
     c.restore();
   }
 
@@ -703,10 +751,7 @@ class Arena {
     });
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;
-      const owner=s.players[b.owner];
-      const ci=Number.isInteger(owner?.color)&&this.sprites.tanks[owner.color%4]?owner.color%4:(b.owner%4);
-      const shot=this.sprites.tanks[ci]?.shot;
-      if(shot)c.drawImage(shot,b.x-10,b.y-10);
+      this.drawBullet(b);
     }
     for(const m of s.missiles||[]){
       if(inView(m.x,m.y,80))this.missile(m,s.players,t);
