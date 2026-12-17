@@ -1,7 +1,7 @@
 require('../dist/engine.js');
 const assert=require('node:assert/strict');
-function sim(n=2){
- const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false})),1);
+function sim(n=2,lives=1){
+ const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false})),1,lives);
  const s=e.state;
  e.itemDelay=Infinity;
  s.walls=s.walls.slice(0,4);
@@ -141,6 +141,58 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  assert(p.alive); assert.equal(p.power,'ghost'); assert.equal(s.bullets.length,1);
  step(e,205); assert(p.alive); assert.equal(p.power,'');
 }
+// Default 3 lives (3 hearts): survives 2 hits, eliminated on 3rd hit, refills on next round.
+{
+ const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
+ const s=e.state;
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ assert.equal(s.phase,'play');
+ assert.equal(s.players[0].hp,3); assert.equal(s.players[0].maxHp,3);
+ assert.equal(s.players[1].hp,3);
+ Object.assign(s.players[1],{x:220,y:96,a:Math.PI});
+ step(e,1,[{fire:true,a:0}]); step(e,35);
+ assert.equal(s.players[1].hp,2); assert.equal(s.players[1].alive,true);
+ step(e,25); // clear hit invuln & cooldown
+ step(e,1,[{fire:true,a:0}]); step(e,35);
+ assert.equal(s.players[1].hp,1); assert.equal(s.players[1].alive,true);
+ step(e,25);
+ step(e,1,[{fire:true,a:0}]); step(e,35);
+ assert.equal(s.players[1].hp,0); assert.equal(s.players[1].alive,false);
+ step(e,10); assert.equal(s.phase,'round'); assert.equal(s.players[0].score,1);
+ step(e,150); assert.equal(s.phase,'countdown'); assert.equal(s.players[1].hp,3);
+}
+// Blue tank Q skill: activates 5s energy shield, blocks hits while active, disappears after 5s.
+{
+ const e=new Engine([{name:'Blue',bot:false,color:2,tankId:'blue'},{name:'Red',bot:false,color:1,tankId:'red'}],2);
+ const s=e.state;
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ Object.assign(s.players[0],{x:96,y:96,a:0});
+ Object.assign(s.players[1],{x:220,y:96,a:Math.PI});
+ // Red pressing Q does not get Blue's shield.
+ step(e,1,[{},{skill:true}]);
+ assert.equal(s.players[1].skillTime,0);
+ // Blue presses Q -> 5s shield + 12s cooldown.
+ step(e,1,[{skill:true},{fire:true,a:Math.PI}]);
+ assert(s.players[0].skillTime>4.9&&s.players[0].skillTime<=5);
+ assert(s.players[0].skillCd>11.9);
+ assert(s.events.some(ev=>ev.type==='skill'));
+ // Bullet hits Blue while Q shield is active -> blocked, 3 hearts intact!
+ step(e,35);
+ assert.equal(s.players[0].hp,3); assert.equal(s.players[0].alive,true);
+ assert(s.players[0].skillTime>4);
+ // Advance past 5 seconds -> shield disappears automatically!
+ step(e,270);
+ assert.equal(s.players[0].skillTime,0);
+ assert(s.players[0].skillCd>6);
+ // Trying Q again during cooldown does not re-activate.
+ step(e,1,[{skill:true},{}]);
+ assert.equal(s.players[0].skillTime,0);
+ // Now a bullet reduces Blue's hearts 3 -> 2.
+ step(e,1,[{},{fire:true,a:Math.PI}]); step(e,35);
+ assert.equal(s.players[0].hp,2); assert.equal(s.players[0].alive,true);
+}
 for(let i=0;i<1000;i++) {
  const e=new Engine(Array.from({length:2+i%3},(_,i)=>({name:'player'+i,bot:true})));
  const s=e.state;
@@ -153,4 +205,107 @@ for(let i=0;i<1000;i++) {
  }
  assert.equal(s.items.length,0);
 }
-console.log('All checks passed, 1000 connected maps tested');
+// Giant 31x21 Battle Royale maze (12 players) + PUBG shrinking safe zone.
+{
+ const roster12=Array.from({length:12},(_,i)=>({name:'Hero'+i,bot:false,color:i,tankId:['red','green','blue'][i%3]}));
+ for(let m=0;m<25;m++){
+  const e=new Engine(roster12,1,3,{cols:31,rows:21,zone:true,maxItems:12,roundTime:120});
+  const s=e.state;
+  assert.equal(s.worldW,31*64); assert.equal(s.worldH,21*64);
+  assert(s.zone && s.zone.r>900 && s.zone.stage===1);
+  const reached=new Set([0]); for(const n of reached) for(const next of e.links[n]) reached.add(next);
+  assert.equal(reached.size,31*21);
+  for(const p of s.players) for(const w of s.walls) assert(p.x+17<w.x||p.x-17>w.x+w.w||p.y+17<w.y||p.y-17>w.y+w.h);
+  for(const p of s.players){
+   const x=p.x+64*Math.cos(p.a),y=p.y+64*Math.sin(p.a);
+   assert(e.links[Math.floor(p.x/64)+31*Math.floor(p.y/64)].includes(Math.floor(x/64)+31*Math.floor(y/64)));
+  }
+ }
+ const e=new Engine([
+  {name:'Red',bot:false,color:1,tankId:'red'},
+  {name:'Blue',bot:false,color:2,tankId:'blue'}
+ ],1,3,{cols:31,rows:21,zone:true,maxItems:12,roundTime:120});
+ const s=e.state;
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4);
+ const startR=s.zone.r;
+ step(e,180);
+ assert.equal(s.phase,'play');
+ assert.equal(s.items.length,5); // initial loot scattered in Battle Royale mode
+ step(e,660); // 11s -> wait(10s) expires and zone shrinks
+ assert.equal(s.zone.shrinking,true);
+ assert(s.zone.r<startR);
+ // Place both heroes outside the blue zone; Blue pops Q shield to block storm tick.
+ s.items=[];
+ Object.assign(s.players[0],{x:24,y:24});
+ Object.assign(s.players[1],{x:24,y:80});
+ s.zone.x=s.worldW/2; s.zone.y=s.worldH/2; s.zone.r=260;
+ step(e,1,[{},{skill:true}]);
+ step(e,165); // ~2.75s -> storm tick at 2.6s
+ assert.equal(s.players[0].hp,2);
+ assert.equal(s.players[1].hp,3);
+}
+// Mega 65x45 10-minute Royale maze (2,925 cells, 12 players, 18 initial loot, 35s first zone wait).
+{
+ const roster12=Array.from({length:12},(_,i)=>({name:'Hero'+i,bot:false,color:i,tankId:['red','green','blue'][i%3]}));
+ const t0=Date.now();
+ for(let m=0;m<10;m++){
+  const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+  const s=e.state;
+  assert.equal(s.mode,'royale');
+  assert.equal(s.worldW,65*64); assert.equal(s.worldH,45*64);
+  assert.equal(s.zone.wait,35);
+  const reached=new Set([0]); for(const n of reached) for(const next of e.links[n]) reached.add(next);
+  assert.equal(reached.size,65*45);
+  for(const p of s.players) for(const w of s.walls) assert(p.x+17<w.x||p.x-17>w.x+w.w||p.y+17<w.y||p.y-17>w.y+w.h);
+ }
+ assert(Date.now()-t0<2000,'10 mega 65x45 maps should generate quickly');
+ const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+ step(e,180);
+ assert.equal(e.state.phase,'play');
+ assert.equal(e.state.items.length,18);
+ assert.equal(Math.ceil(e.state.time),600);
+}
+// Explore Dungeon mode: 27x19 maze, 5 Treasure Chests, team friendly-fire immunity, heal on chest, win floor at 5/5 chests.
+{
+ const e=new Engine([
+  {name:'Hero1',bot:false,color:2,tankId:'blue',maxHp:3,team:'hero'},
+  {name:'Hero2',bot:false,color:1,tankId:'red',maxHp:3,team:'hero'},
+  {name:'Boss',bot:false,color:3,tankId:'boss',maxHp:5,team:'mob'}
+ ],3,3,{mode:'explore',cols:27,rows:19,zone:false,chests:5,maxItems:10,roundTime:300});
+ const s=e.state;
+ assert.equal(s.mode,'explore');
+ assert.equal(s.chests.length,5);
+ assert.equal(s.zone,undefined);
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4);
+ step(e,180);
+ // Friendly fire check: Hero1 shoots Hero2 -> Hero2 takes no damage.
+ Object.assign(s.players[0],{x:100,y:100,a:0});
+ Object.assign(s.players[1],{x:200,y:100,a:Math.PI});
+ step(e,1,[{fire:true,a:0},{},{}]);
+ step(e,30);
+ assert.equal(s.players[1].hp,3);
+ // Chest opening heals hurt hero & increments chestsOpened; opening all 5 clears the floor!
+ s.players[0].hp=2;
+ for(const ch of s.chests){
+  Object.assign(s.players[0],{x:ch.x,y:ch.y});
+  step(e,1);
+ }
+ assert.equal(s.chestsOpened,5);
+ assert.equal(s.players[0].hp,3);
+ step(e,10);
+ assert.equal(s.phase,'round');
+ assert.equal(s.players[0].score,1);
+ assert.equal(s.players[1].score,1);
+}
+// Quick Tank AZ mode: faster speedMul movement on 15x9 arena.
+{
+ const e=new Engine([{name:'A',bot:false},{name:'B',bot:false}],5,3,{mode:'quick',cols:15,rows:9,zone:false,speedMul:1.16,roundTime:48});
+ e.itemDelay=Infinity; e.state.walls=e.state.walls.slice(0,4);
+ step(e,180);
+ const x0=e.state.players[0].x;
+ step(e,60,[{right:true}]);
+ assert(e.state.players[0].x-x0>145);
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick Tank AZ');
+
+

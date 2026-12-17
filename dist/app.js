@@ -9,17 +9,16 @@ const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
-// 3 starter tanks: Red, Green, Blue (reserved skill slot below each for upcoming skills).
+// 3 starter gun heroes: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
 const STARTERS=[
-  {id:'red',   name:'Xe Đỏ',         colorIndex:1, accent:'#ff6654', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'},
-  {id:'green', name:'Xe Xanh Lá',    colorIndex:0, accent:'#9ee83b', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'},
-  {id:'blue',  name:'Xe Xanh Dương', colorIndex:2, accent:'#3cc7ff', skillTitle:'Kỹ năng riêng', skillDesc:'Sắp cập nhật'}
+  {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
+  {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
+  {id:'blue',  name:'Kỵ Sĩ Xanh Dương', colorIndex:2, accent:'#4cc9ff', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
 ];
-const RESERVED_NAMES=new Set(['boss','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
-const HUE_BY_COLOR=[0,-79,123,-34];
+const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
-  return STARTERS.find(s=>s.id===id)||STARTERS[1];
+  return STARTERS.find(s=>s.id===id)||STARTERS[0];
 }
 
 // Local account registry (persists registered Gmail accounts & unique player names on this browser).
@@ -46,7 +45,6 @@ async function hashPassword(email,password){
       return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
     }
   }catch{}
-  // Deterministic fallback when opened over file:// without Web Crypto subtle.
   let h1=0x811c9dc5,h2=0x01000193;
   for(let i=0;i<input.length;i++){
     const ch=input.charCodeAt(i);
@@ -90,7 +88,7 @@ function activeName(){
 }
 function activeStarter(){
   const acc=getAccount();
-  return starterById(acc?.tankId||'green');
+  return starterById(acc?.tankId||read('guest-hero')||'red');
 }
 
 function syncAccountUI(){
@@ -105,8 +103,7 @@ function syncAccountUI(){
   $('name').textContent=acc.name;
   $('account-sub').textContent=st.name;
   $('account-sub').style.color=st.accent;
-  const img=$('profile').querySelector('img');
-  if(img)img.style.filter='hue-rotate('+HUE_BY_COLOR[st.colorIndex]+'deg)';
+  window.Showcase?.drawTank($('profile-tank'),st.id,0);
 }
 syncAccountUI();
 
@@ -132,7 +129,10 @@ function sound(type){
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
+    case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
+    case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
     case 'pickup':case 'shield':tone(620,1130,.17);tone(1150,1490,.14,.03,.08);break;
+    case 'chest':[523,659,784,1047].forEach((v,i)=>tone(v,v*1.04,.16,.055,i*.06,'triangle'));break;
     case 'explode':tone(143,25,.57,.11,0,'sawtooth');tone(88,25,.38,.08,.07);break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
     case 'go':tone(900,900,.27);break;
@@ -203,23 +203,29 @@ modal.onclick=e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss?.();
 };
 
-function tankIcon(colorIndex){
-  const src=$('profile').querySelector('img').getAttribute('src');
-  const hue=HUE_BY_COLOR[colorIndex]??0;
-  return '<img alt="" src="'+src+'" style="filter:hue-rotate('+hue+'deg)">';
+function tankDot(colorIndex){
+  const col=paints[colorIndex]?.[1]||'#38bdf8';
+  return '<span class="tank-dot" style="background:'+col+'"></span>';
+}
+function heartsMarkup(hp,maxHp=3){
+  let out='<span class="hearts" aria-label="'+hp+' trên '+maxHp+' mạng">';
+  for(let i=0;i<maxHp;i++){
+    out+='<svg class="'+(i<hp?'':'lost')+'"><use href="#heart"/></svg>';
+  }
+  return out+'</span>';
 }
 
 function animateModalTanks(selector){
   let phase=0;
   const drawAll=()=>{
     for(const el of modal.querySelectorAll(selector)){
-      window.Showcase?.drawTank(el,el.dataset.tank,phase,false);
+      window.Showcase?.drawTank(el,el.dataset.tank,phase);
     }
     phase++;
   };
   drawAll();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    modalTimer=setInterval(drawAll,150);
+    modalTimer=setInterval(drawAll,140);
   }
 }
 
@@ -255,7 +261,7 @@ function openAuthModal(){
       '<div id="auth-err" class="form-error" hidden></div>'+
       '<button type="submit" class="yellow">Tiếp tục</button>'+
     '</form>'+
-    '<p class="note">Tài khoản mới sẽ chuyển sang bước chọn xe tăng khởi đầu và đặt tên người chơi.</p>');
+    '<p class="note">Tài khoản mới sẽ chuyển sang bước chọn nhân vật khởi đầu và đặt tên người chơi.</p>');
   const emailEl=$('auth-email'), passEl=$('auth-pass'), errEl=$('auth-err');
   emailEl.focus();
   const clearErr=()=>{errEl.hidden=true;errEl.textContent=''};
@@ -308,13 +314,13 @@ function openStarterOnboarding(){
   let selectedId='red';
   const cards=STARTERS.map(st=>
     '<button type="button" class="tank-card'+(st.id===selectedId?' selected':'')+'" data-id="'+st.id+'" style="--accent:'+st.accent+'">'+
-      '<canvas class="tank-preview" width="104" height="80" data-tank="'+st.id+'"></canvas>'+
+      '<canvas class="tank-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
       '<span class="tank-name">'+st.name+'</span>'+
-      '<div class="tank-skill-slot"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+      '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</button>'
   ).join('');
-  panel('Chọn xe tăng & đặt tên',
-    '<p>Chọn <b>1 trong 3 xe tăng khởi đầu</b> (mỗi xe sẽ có kỹ năng riêng bổ sung bên dưới) và đặt tên không trùng với người chơi khác.</p>'+
+  panel('Chọn nhân vật & đặt tên',
+    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có 3 trái tim và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -397,41 +403,140 @@ $('profile').onclick=()=>{
   };
 };
 
-// Shop modal
-$('shop').onclick=()=>{
-  const acc=getAccount();
+// Shop modal (3 gun hero starters + Cosmic Starwalker sparkling skin preview)
+function openShop(){
+  const curId=activeStarter().id;
   const cards=STARTERS.map(st=>{
-    const owned=acc?.tankId===st.id;
-    return '<div class="shop-card'+(owned?' owned':' locked')+'">'+
-      '<canvas class="shop-preview" width="104" height="80" data-tank="'+st.id+'"></canvas>'+
+    const owned=curId===st.id;
+    return '<div class="shop-card'+(owned?' owned':'')+'" data-equip="'+st.id+'" style="cursor:pointer">'+
+      '<canvas class="shop-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
       '<strong style="color:'+st.accent+'">'+st.name+'</strong>'+
-      '<span class="shop-status">'+(owned?'Đang sở hữu':'Xe khởi đầu')+'</span>'+
-      '<div class="tank-skill-slot"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+      '<span class="shop-status">'+(owned?'Đang trang bị':'Nhấn để chọn')+'</span>'+
+      '<div class="tank-skill-slot'+(st.hasSkill?' active-skill':'')+'"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
     '</div>';
-  }).join('');
-  panel('Shop Xe Tăng',
-    '<p>Kho xe tăng & nâng cấp kỹ năng. Các mẫu xe mới và skin sẽ sớm mở bán tại đây.</p>'+
+  }).join('')+
+    '<div class="shop-card cosmic">'+
+      '<canvas class="shop-preview" width="128" height="128" data-tank="cosmic"></canvas>'+
+      '<strong style="color:#e4b8ff">Chiến Binh Vũ Trụ</strong>'+
+      '<span class="shop-status">Skin đặc biệt · Sắp mở bán</span>'+
+      '<div class="tank-skill-slot"><strong>Áo choàng tinh vân</strong><span>Hào quang vàng, sao lấp lánh & súng tinh tú.</span></div>'+
+    '</div>';
+  panel('Shop Nhân Vật',
+    '<p>Nhấn vào nhân vật khởi đầu để trang bị ngay. Các trang phục đặc biệt sẽ sớm mở bán tại đây.</p>'+
     '<div class="shop-grid">'+cards+'</div>'+
     '<button id="shop-close" class="yellow">Đóng Shop</button>',hide,true);
   animateModalTanks('.shop-preview');
+  for(const card of modal.querySelectorAll('[data-equip]')){
+    card.onclick=()=>{
+      const id=card.dataset.equip;
+      if(getAccount()){updateAccount({tankId:id});syncAccountUI()}
+      else save('guest-hero',id);
+      sound('pickup');
+      openShop();
+    };
+  }
   $('shop-close').onclick=hide;
-};
+}
+$('shop').onclick=openShop;
 
-// Offline mode = Boss battle
-$('offline').onclick=()=>{
+// 3 Distinct Game Modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (27x19), 3) Bắn Nhau Nhanh Tank AZ (15x9)
+const GAME_MODES={
+  royale:{
+    id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
+    badge:'MAP SIÊU RỘNG 65×45 · 10 PHÚT',accent:'#38bdf8',
+    desc:'Mê cung khổng lồ 65×45, 12 chiến binh, vòng bo PUBG thu hẹp nhiều tầng & bản đồ chiến thuật [M].',
+    opts:{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600,target:1}
+  },
+  explore:{
+    id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
+    badge:'SƯƠNG MÙ · 5 RƯƠNG & BOSS',accent:'#ffcf40',
+    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (5 tim).',
+    opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,maxItems:10,roundTime:300,target:3}
+  },
+  quick:{
+    id:'quick',name:'Bắn Nhau Nhanh (Tank AZ)',shortName:'Tank AZ',
+    badge:'GỌN 15×9 · NẢY TƯỜNG NHANH',accent:'#7be053',
+    desc:'Mê cung gọn kiểu Tank AZ, bắn đạn nảy tường tốc độ cao — chạm 5 điểm thắng ngay!',
+    opts:{mode:'quick',cols:15,rows:9,zone:false,maxItems:4,roundTime:48,speedMul:1.16,target:5}
+  }
+};
+const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
+
+const BOT_SQUAD=[
+  {name:'Boss Hắc Ám',color:3,tankId:'boss'},
+  {name:'Bão Đỏ',color:1,tankId:'red'},
+  {name:'Lục Ảnh',color:0,tankId:'green'},
+  {name:'Băng Giáp',color:2,tankId:'blue'},
+  {name:'Hỏa Tiễn',color:1,tankId:'red'},
+  {name:'Rừng Xanh',color:0,tankId:'green'},
+  {name:'Tinh Vân',color:2,tankId:'blue'},
+  {name:'Hồng Viêm',color:1,tankId:'red'},
+  {name:'Lá Thép',color:0,tankId:'green'},
+  {name:'Băng Phong',color:2,tankId:'blue'},
+  {name:'Xích Hỏa',color:1,tankId:'red'}
+];
+const DUNGEON_MOBS=[
+  {name:'Boss Hắc Ám',color:3,tankId:'boss',bot:true,maxHp:5,team:'mob'},
+  {name:'Lính Gác 1',color:1,tankId:'red',bot:true,maxHp:3,team:'mob'},
+  {name:'Lính Gác 2',color:0,tankId:'green',bot:true,maxHp:3,team:'mob'},
+  {name:'Lính Gác 3',color:2,tankId:'blue',bot:true,maxHp:3,team:'mob'},
+  {name:'Lính Gác 4',color:1,tankId:'red',bot:true,maxHp:3,team:'mob'}
+];
+
+function startOfflineMode(modeId){
+  const cfg=GAME_MODES[modeId]||GAME_MODES.royale;
   const st=activeStarter();
-  begin('solo',[{name:activeName(),bot:false,color:st.colorIndex},{name:'Boss Thiết Giáp',bot:true,color:3}],0);
-};
+  if(modeId==='explore'){
+    const roster=[
+      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3,team:'hero'},
+      ...DUNGEON_MOBS.map(m=>({...m}))
+    ];
+    begin('solo',roster,0,{...cfg.opts});
+    return;
+  }
+  if(modeId==='quick'){
+    const roster=[
+      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
+      ...BOT_SQUAD.slice(1,4).map(b=>({...b,bot:true,maxHp:3}))
+    ];
+    begin('solo',roster,0,{...cfg.opts});
+    return;
+  }
+  // Royale 10-min Mega Map (12 fighters: Bạn + Boss Hắc Ám + 10 AI Chiến Binh)
+  const roster=[
+    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
+    ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true,maxHp:3}))
+  ];
+  begin('solo',roster,0,{...cfg.opts});
+}
 
-// Multiplayer & Room flow
-let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false;
+function openModePicker(){
+  const cards=MODE_LIST.map(m=>
+    '<button type="button" class="mode-card" data-mode="'+m.id+'" style="border-top:4px solid '+m.accent+'">'+
+      '<span class="mode-badge" style="color:'+m.accent+'">'+m.badge+'</span>'+
+      '<strong style="color:'+m.accent+'">'+m.name+'</strong>'+
+      '<p>'+m.desc+'</p>'+
+      '<span class="mode-cta">Chơi ngay →</span>'+
+    '</button>'
+  ).join('');
+  panel('Chọn Chế Độ Chơi',
+    '<p>Chọn 1 trong 3 chế độ để đấu ngay cùng AI và Boss:</p>'+
+    '<div class="mode-grid">'+cards+'</div>',hide,true);
+  for(const btn of modal.querySelectorAll('.mode-card')){
+    btn.onclick=()=>startOfflineMode(btn.dataset.mode);
+  }
+}
+$('offline').onclick=openModePicker;
+
+// Multiplayer & Room flow (up to 12 players per room, host selects mode live!)
+let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,cursor,stickId,fireId,fireOrigin,trigger=false,tap=false,manualRed=false;
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],ack=[],errorX=0,errorY=0;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=cursor=stickId=fireId=fireOrigin=undefined;trigger=tap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -442,21 +547,43 @@ function quit(){
   state=engine=previous=arena=null;
 }
 function openCreateRoom(){
-  net=new Net(onNetwork);
-  roomCode=net.host(activeName());
+  const st=activeStarter();
+  net=new Net(onNetwork,12);
+  roomCode=net.host(activeName(),st.id);
   lobby(true);
 }
 $('create').onclick=()=>requireAuthFor(openCreateRoom);
 
+function renderLobbyMode(gameMode){
+  const cfg=GAME_MODES[gameMode]||GAME_MODES.royale;
+  for(const tab of modal.querySelectorAll('.mode-tab')){
+    tab.classList.toggle('active',tab.dataset.mode===cfg.id);
+  }
+  const sum=$('lobby-mode-info');
+  if(sum)sum.innerHTML='<b>'+cfg.name+'</b> · '+cfg.badge;
+}
+
 function lobby(host){
-  panel('Phòng đấu',
+  const tabs=host
+    ?'<div class="mode-tabs">'+MODE_LIST.map(m=>'<button type="button" class="mode-tab'+(m.id===(net?.gameMode||'royale')?' active':'')+'" data-mode="'+m.id+'">'+m.shortName+'</button>').join('')+'</div>'
+    :'';
+  panel('Phòng đấu · Tối đa 12 người',
     '<button id="invite" class="small" title="Sao chép mã phòng">'+roomCode+'<svg><use href="#copy"/></svg></button>'+
     '<p id="status" class="note">'+(host?'Đang kết nối Internet…':'Đã vào phòng')+'</p>'+
-    '<div id="list"></div>'+
+    tabs+
+    '<div id="lobby-mode-info" class="mode-summary"></div>'+
+    '<div id="list" class="many"></div>'+
     (location.protocol.startsWith('http')?'<button id="link">Sao chép liên kết mời</button>':'')+
-    (host?'<button id="start" class="yellow" disabled>Chờ người chơi</button><button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p>Đợi chủ phòng bắt đầu trận đấu…</p>'),quit);
+    (host?'<button id="start" class="yellow" disabled>Chờ người chơi (2–12)</button><button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p>Đợi chủ phòng chọn chế độ và bắt đầu…</p>'),quit,true);
+  renderLobbyMode(net?.gameMode||'royale');
   if(host){
-    $('start').onclick=()=>net.start(5);
+    for(const tab of modal.querySelectorAll('.mode-tab')){
+      tab.onclick=()=>{net?.setMode(tab.dataset.mode);renderLobbyMode(tab.dataset.mode)};
+    }
+    $('start').onclick=()=>{
+      const cfg=GAME_MODES[net?.gameMode||'royale']||GAME_MODES.royale;
+      net.start(cfg.opts.target||1);
+    };
     $('switch-join').onclick=()=>{quit();join('')};
     setTimeout(()=>{if(net?.isHost&&!net.online&&$('status'))online(false)},9000);
   }
@@ -473,7 +600,7 @@ async function copy(text){
   }catch{window.prompt('Sao chép để mời bạn bè',text)}
 }
 function online(ok){
-  if($('status')&&net?.isHost)$('status').textContent=ok?'Đã kết nối · Gửi mã này cho bạn bè':'Chưa kết nối Internet · Đang thử lại…';
+  if($('status')&&net?.isHost)$('status').textContent=ok?'Đã kết nối · Gửi mã cho tối đa 11 bạn bè':'Chưa kết nối Internet · Đang thử lại…';
 }
 function join(code=''){
   panel('Vào phòng',
@@ -491,8 +618,9 @@ function join(code=''){
     roomCode=box.value.trim().toUpperCase();
     panel('Đang kết nối','<p>Đang tìm phòng '+roomCode.replace(/[^A-Z0-9]/g,'')+'…</p><button id="abort">Hủy</button>',quit);
     $('abort').onclick=quit;
-    net=new Net(onNetwork);
-    net.join(roomCode,activeName());
+    const st=activeStarter();
+    net=new Net(onNetwork,12);
+    net.join(roomCode,activeName(),st.id);
   };
 }
 function invite(){
@@ -506,43 +634,51 @@ function invite(){
 window.addEventListener('hashchange',invite);
 invite();
 
+function colorOfTankId(id,fallbackIdx){
+  return id==='red'?1:id==='green'?0:id==='blue'?2:id==='boss'?3:(fallbackIdx%4);
+}
 function onNetwork(event,data){
   switch(event){
     case 'online': online(data);break;
     case 'roster':{
       if(!$('list'))lobby(false);
+      renderLobbyMode(data.gameMode||'royale');
       $('list').innerHTML='';
-      for(let i=0;i<4;i++){
+      const slots=Math.max(6,Math.min(12,data.names.length+2));
+      for(let i=0;i<slots;i++){
         const row=document.createElement('div');row.className='slot';
         if(i<data.names.length){
-          const ci=i===data.me?activeStarter().colorIndex:i;
-          row.innerHTML=tankIcon(ci)+'<strong></strong><small></small>';
+          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+          const ci=colorOfTankId(tid,i);
+          row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
           row.querySelector('strong').textContent=data.names[i];
           row.style.color=paints[ci][0];
           row.querySelector('small').textContent=[!i?'Chủ phòng':'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
-        }else row.textContent='Vị trí trống';
+        }else row.textContent='Trống ('+(i+1)+'/12)';
         $('list').append(row);
       }
       if($('start')){
         $('start').disabled=data.names.length<2;
-        $('start').textContent=$('start').disabled?'Chờ người chơi':'Bắt đầu · '+data.names.length+'/4';
+        $('start').textContent=$('start').disabled?'Chờ người chơi (2–12)':'Bắt đầu · '+data.names.length+'/12';
       }
       break;
     }
     case 'start':{
-      const used=new Set();
-      const hostColor=activeStarter().colorIndex;
+      const cfg=GAME_MODES[data.gameMode||'royale']||GAME_MODES.royale;
+      const isExplore=cfg.id==='explore';
+      const opts={...cfg.opts};
+      if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13}
       const roster=data.names.map((n,i)=>{
-        let color=i===0&&data.me===0?hostColor:i;
-        while(used.has(color)&&used.size<4)color=(color+1)%4;
-        used.add(color);
-        return {name:n,bot:false,color};
+        const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,maxHp:3,team:isExplore?'hero':''};
       });
-      begin('online',roster,data.me);
+      if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
+      begin('online',roster,data.me,opts);
       break;
     }
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
+      if(data.input.skill&&!remoteInputs[data.index]?.skill)remoteSkillTaps[data.index]=true;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
       break;
@@ -563,13 +699,29 @@ function onNetwork(event,data){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+function toggleMap(){
+  if(!playing||!arena||modal.open)return;
+  if(arena.worldW>960||arena.worldH>576){
+    arena.showMap=!arena.showMap;
+    $('map-btn').classList.toggle('active',arena.showMap);
+    sound('click');
+  }
+}
+
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
-    if(!e.repeat){e.preventDefault();pause()}
+    if(!e.repeat){
+      e.preventDefault();
+      if(arena?.showMap){toggleMap();return}
+      pause();
+    }
+  }else if(e.code==='KeyM'){
+    if(!e.repeat){e.preventDefault();toggleMap()}
   }else if(controls.includes(e.code)){
     e.preventDefault();
+    if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -580,6 +732,10 @@ document.addEventListener('visibilitychange',()=>{
   release();
   if(document.hidden&&playing&&!net&&!modal.open)pause();
 });
+$('skill-btn').onclick=()=>{
+  if(playing&&!paused&&!modal.open){unlock();skillTap=true}
+};
+$('map-btn').onclick=toggleMap;
 
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
@@ -599,7 +755,7 @@ stick.onlostpointercapture=e=>{
 const singleUse=()=>['laser','seeker'].includes(state?.players[me]?.power);
 fire.onpointerdown=e=>{
   if(fireId!==undefined)return;
-  cursor=undefined;
+  screenCursor=undefined;
   fireId=e.pointerId;fire.setPointerCapture(fireId);fireOrigin=[e.clientX,e.clientY];
   fire.classList.add('aiming');unlock();
   trigger=!singleUse();
@@ -622,12 +778,19 @@ function aimMouse(e){
   if(!playing||modal.open||e.pointerType==='touch')return;
   const r=canvas.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  cursor={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*576/r.height};
+  screenCursor={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*576/r.height};
 }
 window.addEventListener('pointermove',aimMouse);
 canvas.onpointerdown=e=>{
   if(e.button!==0||e.pointerType==='touch'||!playing||modal.open)return;
-  e.preventDefault();aimMouse(e);unlock();tap=trigger=true;
+  e.preventDefault();aimMouse(e);unlock();
+  // Clicking the corner minimap or full map toggles PUBG tactical map instead of firing!
+  if(arena?.showMap){toggleMap();return}
+  const mr=arena?.minimapRect;
+  if(mr&&screenCursor&&screenCursor.x>=mr.x&&screenCursor.x<=mr.x+mr.w&&screenCursor.y>=mr.y&&screenCursor.y<=mr.y+mr.h){
+    toggleMap();return;
+  }
+  tap=trigger=true;
 };
 window.addEventListener('pointerup',e=>{
   if(e.pointerType!=='touch'&&e.button===0)trigger=false;
@@ -646,39 +809,81 @@ function input(i){
     fire:down('Space','Enter')||down('Space','NumpadEnter')
   };
   if(i===0){
-    if(cursor&&p)command.a=Math.atan2(cursor.y-p.y,cursor.x-p.x);
-    else if(Number.isFinite(touchAim))command.a=touchAim;
+    if(screenCursor&&p){
+      const wx=screenCursor.x+(arena?.camX||0);
+      const wy=screenCursor.y+(arena?.camY||0);
+      command.a=Math.atan2(wy-p.y,wx-p.x);
+    }else if(Number.isFinite(touchAim))command.a=touchAim;
     command.moveA=moveA;
-    command.fire=command.fire||trigger||tap;
+    command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
+    command.skill=keys.has('KeyQ')||skillTap;
     tap=false;
+    skillTap=false;
   }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
   return command;
 }
 
-function begin(type,rosterInput,index){
+function buildScoreCard(entry,ci,idAttr=''){
+  const el=document.createElement('div');
+  el.className='score';
+  if(idAttr)el.id=idAttr;
+  el.style.borderBottomColor=paints[ci%4][1];
+  el.innerHTML=tankDot(ci%4)+'<div class="score-info"><b style="color:'+paints[ci%4][0]+'"></b>'+heartsMarkup(entry.maxHp,entry.maxHp)+'</div><span class="pts">0</span>';
+  el.querySelector('b').textContent=entry.name;
+  el.dataset.hp=String(entry.maxHp);
+  return el;
+}
+
+function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   cancelAnimationFrame(frame);release();hide();
+  const byIdx=['green','red','blue','boss'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
-    {name:entry,bot:type==='solo'&&i>0,color:i}:
-    {name:entry.name,bot:Boolean(entry.bot),color:Number.isInteger(entry.color)?entry.color:i});
-  mode=type;me=index;playing=true;paused=false;finished=false;
+    {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',maxHp:3,team:''}:
+    {
+      name:entry.name,bot:Boolean(entry.bot),
+      color:Number.isInteger(entry.color)?entry.color%4:i%4,
+      tankId:entry.tankId||byIdx[(Number.isInteger(entry.color)?entry.color:i)%4]||'green',
+      maxHp:Number.isInteger(entry.maxHp)?entry.maxHp:3,
+      team:entry.team||''
+    });
+  mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
   $('battle').classList.toggle('shared',mode==='shared');
   $('banner').hidden=true;
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
-  $('scores').innerHTML='';
-  roster.forEach((entry,i)=>{
-    const ci=paints[entry.color]?entry.color:i;
-    const el=document.createElement('div');el.className='score';el.style.color=paints[ci][0];
-    el.innerHTML=tankIcon(ci)+'<b></b><span>0</span>';
-    el.querySelector('b').textContent=i===me&&mode!=='shared'?entry.name:entry.name;
-    $('scores').append(el);
-  });
-  engine=me===0?new Engine(roster):null;
+  $('map-btn').classList.remove('active');
+  $('map-btn').hidden=!(opts.cols>15||opts.rows>9);
+
+  // Build mode-aware top HUD: Explore (Me + Chests/Floor + Boss), Royale (Me + Alive/Kills + Boss), Quick Tank AZ (all 4 cards)
+  const scoresEl=$('scores');
+  scoresEl.innerHTML='';
+  const isExplore=opts.mode==='explore';
+  if(roster.length<=4&&!isExplore){
+    roster.forEach((entry)=>scoresEl.append(buildScoreCard(entry,entry.color)));
+  }else{
+    scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
+    const pill=document.createElement('div');
+    pill.className='alive-pill';pill.id='hud-alive';
+    if(isExplore){
+      pill.innerHTML='<span>Rương <strong id="chest-count">0/'+(opts.chests||5)+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
+    }else{
+      pill.innerHTML='<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
+    }
+    scoresEl.append(pill);
+    const bossIdx=roster.findIndex((r,idx)=>idx!==me&&(r.tankId==='boss'||r.color===3));
+    const rivalIdx=bossIdx>=0?bossIdx:(me===0?1:0);
+    const rivalCard=buildScoreCard(roster[rivalIdx],roster[rivalIdx].color,'hud-rival');
+    rivalCard.dataset.idx=String(rivalIdx);
+    scoresEl.append(rivalCard);
+  }
+
+  const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
+  engine=me===0?new Engine(roster,targetPts,3,opts):null;
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
-  predicted=null;historyInputs=[];remoteTaps=[];ack=[];
+  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];ack=[];
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
@@ -687,72 +892,134 @@ function pause(){
   if(!playing||finished||modal.open)return;
   release();paused=!net;
   function resume(){hide();paused=false;lastTime=performance.now()}
-  panel(net?'Trận trực tuyến':'Tạm dừng',
-    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':'<p>Đấu với Boss · Ai đạt <b>5 điểm</b> trước sẽ thắng.</p>')+
-    '<button class="yellow" id="resume">Tiếp tục</button><button id="leave">Rời trận</button>',resume);
-  $('resume').onclick=resume;$('leave').onclick=quit;
+  const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
+  panel(net?'Trận trực tuyến':'Tạm dừng · '+cfg.shortName,
+    (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
+      '<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+    '<button class="yellow" id="resume">Tiếp tục</button>'+
+    (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
+    '<button id="leave">Rời trận</button>',resume);
+  $('resume').onclick=resume;
+  if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
+  $('leave').onclick=quit;
 }
 $('menu').onclick=pause;
 
 function result(){
   finished=true;release();
   const acc=getAccount();
+  const won=state.mode==='explore'?(state.players[state.winner]?.team==='hero'||state.winner===me):(state.winner===me);
   if(mode!=='shared'&&acc){
     updateAccount({
       matches:(acc.matches||0)+1,
-      wins:(acc.wins||0)+(state.winner===me?1:0)
+      wins:(acc.wins||0)+(won?1:0)
     });
   }
-  if(state.winner===me||mode==='shared')sound('win');
+  if(won||mode==='shared')sound('win');
   const winner=state.players[state.winner];
-  const title=mode!=='shared'&&state.winner===me?'Bạn chiến thắng!':winner.name+' thắng!';
-  panel(title,'<div id="list"></div>'+
+  const title=state.mode==='explore'
+    ?(won?'Chinh phục Hầm Ngục thành công!':'Hầm Ngục đã đánh bại bạn!')
+    :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
+  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
-    '<button id="leave">Về màn hình chính</button>',null);
-  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
+    (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
+    '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);
+  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0));
   for(const p of ranking){
-    const ci=Number.isInteger(p.color)&&paints[p.color]?p.color:p.i;
+    const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:p.i%4;
     const row=document.createElement('div');
     row.className='slot';row.style.color=paints[ci][0];
-    row.innerHTML=tankIcon(ci)+'<strong></strong><small></small>';
+    row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
     row.querySelector('strong').textContent=p.name;
-    row.querySelector('small').textContent=p.score+' điểm';
+    row.querySelector('small').textContent=p.score+'đ · '+(p.kills||0)+' hạ';
     $('list').append(row);
   }
   if($('again')){
     $('again').disabled=!!net&&net.count<2;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(5):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color})),0);
+    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,maxHp:p.maxHp||3,team:p.team||''})),0,mapOpts);
   }
+  if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
   $('leave').onclick=quit;
 }
 
-function put(id,text){if($(id).textContent!==text)$(id).textContent=text}
+function put(id,text){const el=$(id);if(el&&el.textContent!==text)el.textContent=text}
+function syncScoreCard(el,p){
+  if(!el||!p)return;
+  const pts=el.querySelector('.pts');
+  if(pts&&pts.textContent!==String(p.score))pts.textContent=p.score;
+  const maxHp=p.maxHp||3;
+  const hp=p.hp??(p.alive?maxHp:0);
+  if(el.dataset.hp!==String(hp)){
+    el.dataset.hp=String(hp);
+    el.querySelectorAll('.hearts svg').forEach((svg,idx)=>svg.classList.toggle('lost',idx>=hp));
+  }
+  el.style.opacity=p.alive?1:.52;
+}
 function hud(s){
   const secs=Math.ceil(s.time);
-  const message=s.phase==='countdown'?secs:s.phase==='round'?(s.winner<0?'Hòa!':s.players[s.winner].name+' +1'):'';
+  const isExplore=s.mode==='explore';
+  const roundMsg=s.winner<0?'Hòa!':isExplore?(s.players[s.winner]?.team==='hero'?'Qua Tầng '+s.round+'!':'Thất bại Tầng '+s.round):s.players[s.winner].name+' +1';
+  const message=s.phase==='countdown'?secs:s.phase==='round'?roundMsg:'';
   $('banner').hidden=!message;
   if(message)put('banner',String(message));
   if(clockKey!==s.phase+secs){
     clockKey=s.phase+secs;
     if(s.phase==='countdown')sound('count');
-    if(s.phase==='play'&&secs===55)sound('go');
+    if(s.phase==='play'&&secs===Math.round(mapOpts.roundTime||55))sound('go');
     if(s.phase==='round'&&s.winner===me)sound('pickup');
   }
-  const scores=$('scores').children;
-  s.players.forEach((p,i)=>{
-    const el=scores[i];
-    if(el.lastElementChild.textContent!==String(p.score))el.lastElementChild.textContent=p.score;
-    el.style.opacity=p.alive?1:.52;
-  });
-  put('round','Vòng '+s.round);
-  put('time',s.phase==='play'?'0:'+String(secs).padStart(2,'0'):'5 điểm');
+  if(s.players.length<=4&&!isExplore){
+    const scores=$('scores').children;
+    s.players.forEach((p,i)=>syncScoreCard(scores[i],p));
+  }else{
+    syncScoreCard($('hud-me'),s.players[me]);
+    if(isExplore){
+      put('chest-count',(s.chestsOpened||0)+'/'+(s.chestGoal||5));
+    }else{
+      const alive=s.players.filter(p=>p.alive).length;
+      put('alive-count',alive+'/'+s.players.length);
+    }
+    put('kill-count',String(s.players[me]?.kills||0));
+    const rEl=$('hud-rival');
+    if(rEl){
+      const rIdx=Number(rEl.dataset.idx);
+      syncScoreCard(rEl,s.players[rIdx]);
+    }
+  }
+  if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
+  else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
+  else put('round','Vòng '+s.round);
+
+  const mins=Math.floor(secs/60), rem=secs%60;
+  put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+
   const player=s.players[me];
-  let hint=touch.matches?'Trái để lái · Phải để ngắm và bắn':'WASD để lái　·　Rê chuột để ngắm　·　Nhấp trái để bắn';
+  const skillBtn=$('skill-btn');
+  const isBlue=player&&(player.tankId==='blue'||player.color===2);
+  skillBtn.hidden=!isBlue;
+  if(isBlue){
+    const active=player.skillTime>0;
+    const cd=player.skillCd>0;
+    skillBtn.classList.toggle('active',active);
+    skillBtn.classList.toggle('cooldown',!active&&cd);
+    skillBtn.disabled=!player.alive||s.phase!=='play'||cd;
+    put('skill-label',active?'Giáp '+Math.ceil(player.skillTime)+'s':cd?'Hồi '+Math.ceil(player.skillCd)+'s':'Giáp 5s');
+  }
+
+  const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
+  const hasMap=mapOpts.cols>15||mapOpts.rows>9;
+  let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
+    (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ Boss!':
+      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':'')+(isBlue?' · Q giáp 5s':''));
   let color='';
-  if(mode!=='shared'&&!player.alive)hint='Chờ vòng tiếp theo…';
+  if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
+  else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
-    hint='Tên lửa đang đuổi bạn!';color='#ff8c46';
+    hint='Tên lửa đang đuổi bạn!';color='#fb923c';
+  }else if(player.skillTime>0){
+    color='#64f4ff';
+    hint='Giáp Năng Lượng · còn '+Math.ceil(player.skillTime)+'s';
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];
     hint=bonuses[player.power][0]+' · '+(player.powerTime>0?Math.ceil(player.powerTime)+'s':
@@ -762,7 +1029,6 @@ function hud(s){
   put('keys',hint);
 }
 
-// Predict the local tank on every animation frame.
 function reconcile(){
   const real=state.players[me];
   if(state.phase!=='play'||!real.alive||previous?.round!==state.round){
@@ -778,7 +1044,7 @@ function reconcile(){
   for(const entry of historyInputs){
     const consumed=entry.seq===confirmed?.seq&&Number.isFinite(confirmed.elapsed)?confirmed.elapsed:0;
     const dt=Math.min(budget,Math.max(0,entry.dt-consumed));
-    if(dt>0)Engine.movePlayer(next,entry.command,dt,state.walls);
+    if(dt>0)Engine.movePlayer(next,entry.command,dt,state.walls,mapOpts.speedMul||1);
     budget-=dt;
   }
   if(predicted&&Math.hypot(predicted.x-next.x,predicted.y-next.y)<26){
@@ -796,7 +1062,7 @@ function guestStep(mine,now,dt){
   }
   if(!predicted)return;
   historyInputs.at(-1).dt+=dt;
-  Engine.movePlayer(predicted,mine,dt,state.walls);
+  Engine.movePlayer(predicted,mine,dt,state.walls,mapOpts.speedMul||1);
   const factor=Math.exp(-dt*22);
   errorX*=factor;errorY*=factor;
 }
@@ -827,8 +1093,10 @@ function loop(now){
         if(now-inputAt[i]>600)return {};
         if(state.phase==='play')ack[i].elapsed+=dt;
         const fire=v.fire||remoteTaps[i];
+        const skill=v.skill||remoteSkillTaps[i];
         remoteTaps[i]=false;
-        return {...v,fire};
+        remoteSkillTaps[i]=false;
+        return {...v,fire,skill};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);

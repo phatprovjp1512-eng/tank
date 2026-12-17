@@ -1,0 +1,135 @@
+{
+  "pixelHeight": 42,
+  "binaryAlpha": true,
+  "angleConvention": {
+    "0": "E",
+    "45": "SE",
+    "90": "S",
+    "135": "SW",
+    "180": "W",
+    "225": "NW",
+    "270": "N",
+    "315": "NE"
+  },
+  "characters": {
+    "nam-sung-luc": {
+      "id": "red",
+      "name": "Nam Súng Lục",
+      "move8dir": {
+        "file": "nam-sung-luc-move-8dir.png",
+        "w": 336,
+        "h": 384,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "poses": {
+        "file": "nam-sung-luc-poses.png",
+        "w": 336,
+        "h": 48,
+        "cols": 6,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "idle_S",
+          "idle_SE",
+          "idle_SW",
+          "idle_N",
+          "aim_E",
+          "fire_E"
+        ]
+      }
+    },
+    "nu-tieu-lien": {
+      "id": "green",
+      "name": "Nữ Tiểu Liên",
+      "move8dir": {
+        "file": "nu-tieu-lien-move-8dir.png",
+        "w": 336,
+        "h": 384,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "shoot4dir": {
+        "file": "nu-tieu-lien-shoot-4dir.png",
+        "w": 384,
+        "h": 240,
+        "cols": 6,
+        "rows": 4,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "S",
+          "E",
+          "W",
+          "N"
+        ],
+        "flashCols": [
+          1,
+          3
+        ]
+      },
+      "poses": {
+        "file": "nu-tieu-lien-poses.png",
+        "w": 372,
+        "h": 48,
+        "cols": 6,
+        "rows": 1,
+        "cellW": 62,
+        "cellH": 48,
+        "anchor": [
+          31,
+          46
+        ],
+        "colOrder": [
+          "idle_S",
+          "idle_SE",
+          "idle_SW",
+          "idle_N",
+          "run_E",
+          "fire_E"
+        ]
+      }
+    }
+  }
+}

@@ -12,11 +12,13 @@
 <body data-player="">
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
-<symbol id="play" viewBox="0 0 24 24"><path d="M4 2h4v2h4v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H4z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M5 3h3v2h3v2h3v2h3v2h2v2h-2v2h-3v2h-3v2H8v2H5z"/></symbol>
 <symbol id="plus" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></symbol>
 <symbol id="join" viewBox="0 0 24 24"><path d="M11 2h11v20H11v-3h8V5h-8zM8 6h3v2h2v2h2v4h-2v2h-2v2H8v-3h2v-1H1v-4h9V9H8z"/></symbol>
 <symbol id="icon-shop" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h18v2h2v5h-2v2h-1v9H4v-9H3v-2H1V5h2zm2 4v2h3V7zm5 0v2h4V7zm6 0v2h3V7zM7 13v6h4v-6zm6 0v4h4v-4z"/></symbol>
 <symbol id="boss" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5h3v3h3V4h3v4h2V4h3v4h3V5h3v7h-2v4h-2v2h-2v3h-2v-2h-2v2h-2v-2H8v2H6v-3H4v-2H2zm4 8v3h3v-3zm9 0v3h3v-3z"/></symbol>
+<symbol id="heart" viewBox="0 0 16 16"><path d="M3 2h3v1h1v1h2V3h1V2h3v1h1v1h1v4h-1v2h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V8H1V4h1V3h1z"/></symbol>
+<symbol id="shield-icon" viewBox="0 0 16 16"><path d="M7 1h2v1h3v1h2v5h-1v3h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3V8H2V3h2V2h3z"/></symbol>
 <symbol id="lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 3h10v3h2v4h2v11H3V10h2V6h2zm2 3v4h6V6zm2 7v4h2v-4z"/></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 5h8v2h3v2h2v2h2v2h-2v2h-2v2h-3v2H8v-2H5v-2H3v-2H1v-2h2V9h2V7h3zm2 5v4h4v-4z"/></symbol>
 <symbol id="pen" viewBox="0 0 24 24"><path d="M2 22v-6h2v-2h2v-2h2v-2h2V8h2V6h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2v2H8v2zm14-18V2h4v2h2v4h-2v2h-1V8h-2V6h-2V4z"/></symbol>
@@ -28,13 +30,13 @@
 <symbol id="pause" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
 <symbol id="copy" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h14v3H5v11H2zm6 6h14v14H8zm3 3v8h8v-8z"/></symbol>
 <symbol id="target" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 0h4v3h4v2h2v2h1v3h3v4h-3v3h-1v2h-2v2h-4v3h-4v-3H6v-2H4v-2H3v-3H0v-4h3V7h1V5h2V3h4zM8 6v2H6v8h2v2h8v-2h2V8h-2V6zm2 4h4v4h-4z"/></symbol>
+<symbol id="map-icon" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5l6-2 8 2 6-2v16l-6 2-8-2-6 2zm6 0v12l8 2V7z"/></symbol>
 </defs></svg>
 <main id="home">
   <canvas id="backdrop" aria-hidden="true"></canvas>
   <header>
     <div id="account" hidden>
-      <button id="profile" aria-label="Hồ sơ người chơi"><img src="tank.svg" alt=""><span id="name"></span><svg><use href="#pen"/></svg></button>
-      <span id="account-sub" class="account-sub"></span>
+      <button id="profile" aria-label="Hồ sơ người chơi"><canvas id="profile-tank" width="56" height="56" aria-hidden="true"></canvas><span class="profile-meta"><span id="name"></span><span id="account-sub" class="account-sub"></span></span><svg><use href="#pen"/></svg></button>
     </div>
     <div class="tools">
       <button class="small expand" title="Toàn màn hình" aria-label="Toàn màn hình"><svg><use href="#expand"/></svg></button>
@@ -65,7 +67,13 @@
     <canvas width="960" height="576" id="arena"></canvas>
     <div id="banner" hidden></div>
   </div>
-  <div id="bottom"><span id="round"></span><span id="keys"></span><span id="time"></span></div>
+  <div id="bottom">
+    <span id="round"></span>
+    <button type="button" id="skill-btn" class="skill-hud" hidden><kbd>Q</kbd><svg><use href="#shield-icon"/></svg><span id="skill-label">Giáp</span></button>
+    <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
+    <span id="keys"></span>
+    <span id="time"></span>
+  </div>
   <div id="touch"><div id="stick"><div></div></div><button class="yellow" id="fire" aria-label="Ngắm và bắn"><svg><use href="#target"/></svg></button></div>
 </main>
 <dialog id="modal" aria-labelledby="heading">
@@ -73,6 +81,7 @@
   <h2 id="heading"></h2><div id="body"></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
+<script src="sprites.js"></script>
 <script src="showcase.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="network.js"></script>
