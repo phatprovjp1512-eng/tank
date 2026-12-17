@@ -378,7 +378,7 @@ class Arena {
     if(isSheet){
       // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
       window.HeroArt.drawHeroSprite(c, skinKey, {
-        aimAngle:p.a, moveAngle:body, walk:tr.dist*0.16, moving:moved>0.08,
+        aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
         frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
         shield:p.skillTime>0?p.skillTime/5:0, showShadow:true,
         scale:1, footX:0, footY:16
