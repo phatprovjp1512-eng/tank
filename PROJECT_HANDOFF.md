@@ -1,5 +1,7 @@
 # Bàn giao Tank Rush cho Codex
 
+> **Ghi chú 12/2026.** Tài liệu này mô tả bản xe tăng v2 lúc bàn giao. Từ đó game đã chuyển sang nhân vật chibi cầm súng, có 3 chế độ (Chạy Bo Sinh Tồn, Thám Hiểm Hầm Ngục, Bắn Nhau Nhanh), 3 tim mỗi người, phòng tối đa 12 người và tài khoản Gmail lưu cục bộ. Xem [README.md](README.md) để biết trạng thái hiện tại. Các phần bên dưới giữ lại làm lịch sử.
+
 | Mốc | Giá trị |
 | --- | --- |
 | Bản phát hành đối chiếu | Sites phiên bản 2, đã triển khai công khai |

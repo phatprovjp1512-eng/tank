@@ -1,6 +1,14 @@
 # Tank Rush
 
-Game xe tăng mê cung trên trình duyệt dành cho 1–4 người. Giao diện tiếng Việt, đồ họa pixel, lái và ngắm độc lập. Có thể chơi với máy, chơi hai người trên một bàn phím hoặc tạo phòng trực tuyến.
+Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người. Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có 3 tim. Có thể đấu với máy ở 3 chế độ hoặc tạo phòng trực tuyến.
+
+| Chế độ | Bản đồ | Luật |
+| --- | --- | --- |
+| Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
+| Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ Boss Hắc Ám (5 tim). |
+| Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Đạn nảy tường, tốc độ cao. Đạt 5 điểm trước để thắng. |
+
+Ba nhân vật khởi đầu: **Nam Súng Lục**, **Nữ Tiểu Liên** và **Kỵ Sĩ Xanh Dương**. Kỵ Sĩ có chiêu Q tạo giáp chặn sát thương 5 giây, hồi 12 giây. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
 **Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
 
@@ -22,22 +30,24 @@ Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http:
 
 | Môi trường | Khả năng |
 | --- | --- |
-| Tệp HTML mở trực tiếp | Chơi khách, đấu máy, hai người chung bàn phím. Nút đăng nhập mở trang Sites đã phát hành. |
+| Tệp HTML mở trực tiếp | Chơi khách và đấu máy ở cả 3 chế độ. Nút đăng nhập mở trang Sites đã phát hành. |
 | HTTP cục bộ hoặc trang tĩnh trên HTTPS | Chơi khách, thử giao diện và phòng. Không có tuyến đăng nhập của Sites. |
 | Sites với Worker và cổng xác thực | Chơi khách, đăng nhập bằng ChatGPT, hồ sơ, phòng trực tuyến và liên kết mời. |
 
-Để chơi từ xa, dùng bản HTTPS, chọn **Tạo phòng** rồi gửi mã 6 ký tự hoặc liên kết. Người nhận dùng cùng phiên bản game. Khi có 2–4 người, chủ phòng chọn **Bắt đầu** và giữ thẻ game ở phía trước. Hai thẻ cùng nguồn trong cùng trình duyệt có thể dùng BroadcastChannel, nên phép thử này chưa xác minh kết nối qua Internet.
+Để chơi từ xa, dùng bản HTTPS, chọn **Tạo phòng** rồi gửi mã 6 ký tự hoặc liên kết. Người nhận dùng cùng phiên bản game. Khi có 2–12 người, chủ phòng chọn **Bắt đầu** và giữ thẻ game ở phía trước. Hai thẻ cùng nguồn trong cùng trình duyệt có thể dùng BroadcastChannel, nên phép thử này chưa xác minh kết nối qua Internet.
 
 ## Điều khiển
 
-| Chế độ | Di chuyển | Ngắm và bắn |
-| --- | --- | --- |
-| Đấu máy hoặc trực tuyến | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. |
-| Hai người cùng máy, xe xanh | WASD | Chuột trái hoặc Space |
-| Hai người cùng máy, xe đỏ | Phím mũi tên | Ban đầu ngắm theo hướng đi. Dùng dấu phẩy và dấu chấm để xoay nòng riêng. Enter để bắn. |
-| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. Với laser và tên lửa, kéo để ngắm và thả để bắn. |
+| Thiết bị | Di chuyển | Ngắm và bắn | Khác |
+| --- | --- | --- | --- |
+| Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. | **Q** dùng chiêu (Kỵ Sĩ Xanh Dương). **M** mở bản đồ chiến thuật. |
+| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. Với laser và tên lửa, kéo để ngắm và thả để bắn. | Nút chiêu và nút bản đồ trên màn hình |
 
-**P** hoặc **Esc** mở menu trận. Chế độ trực tuyến vẫn tiếp tục khi mở menu. Xe sống sót cuối cùng được 1 điểm. Đạt 5 điểm trước để thắng trận. Đạn và tia phản xạ có thể trúng xe của chính bạn.
+**P** hoặc **Esc** mở menu trận. Chế độ trực tuyến vẫn tiếp tục khi mở menu. Đạn và tia phản xạ có thể trúng chính bạn.
+
+### Giới hạn của tài khoản
+
+Tài khoản Gmail chỉ là hồ sơ cục bộ: email, mã băm mật khẩu, nhân vật và biệt danh được lưu trong `localStorage` của trình duyệt. Game không gửi email xác minh nên không chứng minh được người dùng sở hữu địa chỉ đó. Tài khoản không dùng được trên thiết bị hoặc trình duyệt khác, và ai dùng chung trình duyệt đều xem được dữ liệu này. Muốn có đăng nhập thật cần một dịch vụ xác thực phía máy chủ, ví dụ Google Sign-In.
 
 ## Kiểm thử và build
 
@@ -53,8 +63,8 @@ node bundle.cjs Tank-Rush.html
 
 | Lệnh | Nội dung |
 | --- | --- |
-| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số và 1.000 mê cung ngẫu nhiên. |
-| `node tests/rooms.cjs` | Kiểm tra phòng bốn người, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
+| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45 và cả 3 chế độ. |
+| `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 3 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
 | `node build.mjs` | Đọc `dist/`, `worker/index.mjs` và `.openai/hosting.json`. Ghi `dist/server/index.js` cùng `dist/.openai/hosting.json`. |
 | `node tests/worker.mjs` | Kiểm tra phản hồi tệp, cách tách hồ sơ và quy tắc bộ nhớ đệm bằng yêu cầu giả lập. Chạy sau bước build. |
 | `node bundle.cjs Tank-Rush.html` | Xuất bản chơi dạng khách vào một tệp ở thư mục gốc. Có thể đổi đường dẫn đầu ra. |
@@ -70,7 +80,8 @@ node bundle.cjs Tank-Rush.html
 | `dist/index.html`, `dist/style.css` | Menu, giao diện trận, hộp thoại, bố cục máy tính và di động |
 | `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
 | `dist/engine.js` | Mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
-| `dist/render.js`, `dist/showcase.js` | Sprite, hoạt ảnh, hiệu ứng trong trận và xe ở màn hình chính |
+| `dist/render.js`, `dist/showcase.js` | Mê cung, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
+| `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục và Nữ Tiểu Liên, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |

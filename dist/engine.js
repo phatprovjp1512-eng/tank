@@ -1,6 +1,6 @@
 // Only the host steps the simulation. Everything needed to draw a frame is in state.
 // Supports both classic compact maps (15x9) and huge Battle Royale mazes (e.g. 31x21)
-// with up to 12 players, 3-heart lives, Blue Q 5s shield, and a shrinking PUBG-style safe zone.
+// with up to 12 players, 3-heart lives, Blue Q 5s shield, and a shrinking battle-royale safe zone.
 (() => {
   'use strict';
   const TILE = 64;

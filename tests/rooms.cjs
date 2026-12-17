@@ -69,6 +69,6 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   host.close();
   await wait();
   assert.match(guests[2].events.error,/phòng/);
-  console.log('12-player 65x45 mega PUBG maze + 3-mode sync passed');
+  console.log('12-player 65x45 mega royale maze + 3-mode sync passed');
 })().catch(e=>{console.error(e);process.exit(1)});
 

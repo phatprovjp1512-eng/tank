@@ -33,7 +33,7 @@ class Arena {
     this.sprites=Arena.sprites??=Arena.buildSprites();
   }
 
-  // Chunky Soul Knight pixel-art heart (9x8 grid)
+  // Chunky pixel-art heart (9x8 grid)
   static drawHeart(c,cx,cy,filled){
     const rows=[
       '.##...##.',
@@ -111,7 +111,7 @@ class Arena {
     return {tanks,pickups};
   }
 
-  // Bake entire Soul Knight pixel dungeon maze (compact, explore, or 65x45 mega map!) + minimap & fog cache.
+  // Bake entire pixel dungeon maze (compact, explore, or 65x45 mega map!) + minimap & fog cache.
   bake(state){
     const W=this.worldW=state.worldW||960;
     const H=this.worldH=state.worldH||576;
@@ -229,7 +229,7 @@ class Arena {
     fc.restore();
   }
 
-  // Handcrafted Soul Knight pixel-art Golden Treasure Chest for Explore mode
+  // Handcrafted pixel-art Golden Treasure Chest for Explore mode
   drawChest(ch,t){
     const c=this.ctx;
     const x=Math.round(ch.x), y=Math.round(ch.y);
@@ -503,7 +503,7 @@ class Arena {
     c.restore();
   }
 
-  // Draw PUBG-style shrinking electric Blue Zone & dashed White Next Safe Zone in world space
+  // Draw battle-royale shrinking electric Blue Zone & dashed White Next Safe Zone in world space
   drawZoneWorld(z,t){
     if(!z)return;
     const c=this.ctx;
@@ -536,7 +536,7 @@ class Arena {
     c.restore();
   }
 
-  // Reusable PUBG/Dungeon map renderer for both top-right corner radar & M full tactical map!
+  // Reusable Royale/Dungeon map renderer for both top-right corner radar & M full tactical map!
   drawTacticalMap(s,me,t,rx,ry,rw,rh,full=false){
     const c=this.ctx;
     const sx=rw/this.worldW, sy=rh/this.worldH;
@@ -563,7 +563,7 @@ class Arena {
     c.save();
     c.beginPath();c.rect(rx,ry,rw,rh);c.clip();
 
-    // Blue & White PUBG Safe Zones on map
+    // Blue & White Safe Zones on map
     if(s.zone){
       const z=s.zone;
       c.fillStyle='rgba(35, 128, 255, 0.25)';
@@ -656,7 +656,7 @@ class Arena {
     });
     c.restore();
 
-    // PUBG Grid labels (A-H / 1-6 on mega-map, A-F / 1-4 on medium map)
+    // Map grid labels (A-H / 1-6 on mega-map, A-F / 1-4 on medium map)
     if(full){
       c.font='900 12px VN, sans-serif';
       c.fillStyle='#b2aacf';
@@ -769,7 +769,7 @@ class Arena {
     this.drawZoneWorld(s.zone,t);
     c.restore();
 
-    // Subtle Soul Knight dungeon torchlight vignette in Explore mode
+    // Subtle dungeon torchlight vignette in Explore mode
     if(s.mode==='explore'&&target){
       const lx=target.x-camX, ly=target.y-camY;
       const vig=c.createRadialGradient(lx,ly,170,lx,ly,540);
@@ -779,7 +779,7 @@ class Arena {
       c.fillRect(0,0,960,576);
     }
 
-    // Screen-space PUBG Corner Minimap & Full M Tactical Map (when larger than single screen!)
+    // Screen-space Corner Minimap & Full M Tactical Map (when larger than single screen!)
     if(this.worldW>960||this.worldH>576){
       const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
       const mx=960-mw-14, my=14;

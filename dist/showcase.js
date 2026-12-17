@@ -1,4 +1,4 @@
-// Soul Knight-inspired handcrafted pixel-art gun heroes with DISTINCT silhouettes & personalities:
+// handcrafted pixel-art gun heroes with DISTINCT silhouettes & personalities:
 // - Red (Outlaw Gunslinger: wide brimmed hat, long fluttering scarf, heavy revolver-shotgun)
 // - Green (Forest Ranger: pointed ranger hood with tall gold feather, asymmetric poncho, scoped rifle)
 // - Blue (Aegis Paladin: broad knight helm with tall cyan plume, floating shield drone, plasma blaster)
@@ -15,6 +15,50 @@
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
+  }
+
+  // Dark-palette heroes get a thin light rim so they stay readable on dark floors.
+  // Rim pixels are kept inside each sprite cell, so frames never bleed into each other.
+  const RIM_BY_CHAR = { 'nu-tieu-lien': [150, 140, 208] };
+  const rimCache = {};
+  function sheetImage(ss, charKey, spec) {
+    const img = ss.images[spec.file];
+    const rgb = RIM_BY_CHAR[charKey];
+    if (!rgb || !img?.naturalWidth) return img;
+    if (rimCache[spec.file]) return rimCache[spec.file];
+    try {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d');
+      cx.drawImage(img, 0, 0);
+      const data = cx.getImageData(0, 0, w, h);
+      const src = new Uint8ClampedArray(data.data);
+      const cw = spec.cellW || w, ch = spec.cellH || h;
+      const solid = (x, y) => src[(y * w + x) * 4 + 3] > 0;
+      for (let y = 0; y < h; y++) {
+        const cy0 = Math.floor(y / ch) * ch;
+        for (let x = 0; x < w; x++) {
+          if (solid(x, y)) continue;
+          const cx0 = Math.floor(x / cw) * cw;
+          let near = false;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < cx0 || ny < cy0 || nx >= cx0 + cw || ny >= cy0 + ch) continue;
+            if (solid(nx, ny)) { near = true; break; }
+          }
+          if (!near) continue;
+          const i = (y * w + x) * 4;
+          data.data[i] = rgb[0]; data.data[i + 1] = rgb[1]; data.data[i + 2] = rgb[2]; data.data[i + 3] = 255;
+        }
+      }
+      cx.putImageData(data, 0, 0);
+      rimCache[spec.file] = cv;
+      return cv;
+    } catch {
+      // Tainted canvas or missing pixel access: fall back to the raw sheet.
+      return img;
+    }
   }
 
   // Draw a 42px binary-alpha sprite-sheet character with:
@@ -81,7 +125,7 @@
     // === RUN-AND-GUN (VỪA ĐI VỪA BẮN): Lower 8-dir running legs + Upper directional shooting torso ===
     if (moving && shooting && ss.ready(cfg.move8dir.file)) {
       const mSpec = cfg.move8dir;
-      const mImg = ss.images[mSpec.file];
+      const mImg = sheetImage(ss, charKey, mSpec);
       const legH = 9; // Clean waist cut below jacket/skirt hem (zero stray pistol/seam pixels!)
       const bob = (walkCol === 1 || walkCol === 4) ? -s : 0;
       const kickX = -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.5) * s;
@@ -107,7 +151,7 @@
       }
 
       if (ss.ready(uSpec.file)) {
-        const uImg = ss.images[uSpec.file];
+        const uImg = sheetImage(ss, charKey, uSpec);
         const [max, may] = mSpec.anchor;
         const [uax, uay] = uSpec.anchor;
         const legSrcY = may - legH;
@@ -201,7 +245,7 @@
     }
 
     if (!spec || !ss.ready(spec.file)) return false;
-    const img = ss.images[spec.file];
+    const img = sheetImage(ss, charKey, spec);
     const [ax, ay] = spec.anchor;
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;
@@ -454,7 +498,7 @@
       px(t0, -6, 6, 12, 2);
       px(t2, -1, 5, 3, 3); // golden belt buckle
 
-      // Warm expressive face + lively Soul Knight eyes + blush!
+      // Warm expressive face + lively eyes + blush!
       box(a2, -8, -14, 16, 14);
       px(a3, -7, -13, 14, 4);
       px(INK, -5, -10, 12, 8);

@@ -21,7 +21,7 @@ svg{width:1.2em;height:1.2em;flex-shrink:0;fill:currentColor;pointer-events:none
 button,input{font:inherit;color:inherit;outline:none}
 canvas{image-rendering:pixelated}
 
-/* Soul Knight-inspired chunky matte pixel-art RPG plaques (warm bevels, dark charcoal ink, zero glossy AI gradients) */
+/* chunky matte pixel-art RPG plaques (warm bevels, dark charcoal ink, zero glossy AI gradients) */
 button{
   display:inline-flex;justify-content:center;align-items:center;gap:.55em;
   position:relative;cursor:pointer;border:3px solid var(--ink);border-radius:4px;
@@ -58,7 +58,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:active{transform:translateY(3px);filter:brightness(.94)}
 button:disabled{cursor:default;opacity:.55;filter:saturate(.5);transform:none}
 
-/* Soul Knight torchlit war-courtyard cover */
+/* torchlit war-courtyard cover */
 #home{background:#141124}
 #backdrop{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1}
 header{
@@ -167,7 +167,7 @@ input::placeholder{color:#797199}
 .auth-hero svg{width:40px;height:40px;color:var(--gold)}
 .modal-actions{display:grid;gap:10px}
 
-/* Starter tank picker & Shop cards (Soul Knight character select plaques!) */
+/* Starter tank picker & Shop cards (character select plaques!) */
 .tank-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tank-card{
   display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -239,7 +239,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #round{white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
 #keys{color:#d8d2ed;text-align:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Soul Knight Q Skill & M Map HUD plaques */
+/* Q Skill & M Map HUD plaques */
 .skill-hud,.map-hud{
   min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
   background:#2278c9;color:#fff8eb;font-size:.83rem;gap:6px;

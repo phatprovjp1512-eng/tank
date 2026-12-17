@@ -205,7 +205,7 @@ for(let i=0;i<1000;i++) {
  }
  assert.equal(s.items.length,0);
 }
-// Giant 31x21 Battle Royale maze (12 players) + PUBG shrinking safe zone.
+// Giant 31x21 Battle Royale maze (12 players) + shrinking safe zone.
 {
  const roster12=Array.from({length:12},(_,i)=>({name:'Hero'+i,bot:false,color:i,tankId:['red','green','blue'][i%3]}));
  for(let m=0;m<25;m++){
@@ -297,7 +297,7 @@ for(let i=0;i<1000;i++) {
  assert.equal(s.players[0].score,1);
  assert.equal(s.players[1].score,1);
 }
-// Quick Tank AZ mode: faster speedMul movement on 15x9 arena.
+// Quick mode: faster speedMul movement on 15x9 arena.
 {
  const e=new Engine([{name:'A',bot:false},{name:'B',bot:false}],5,3,{mode:'quick',cols:15,rows:9,zone:false,speedMul:1.16,roundTime:48});
  e.itemDelay=Infinity; e.state.walls=e.state.walls.slice(0,4);
@@ -306,6 +306,6 @@ for(let i=0;i<1000;i++) {
  step(e,60,[{right:true}]);
  assert(e.state.players[0].x-x0>145);
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick Tank AZ');
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
 
 

@@ -439,12 +439,12 @@ function openShop(){
 }
 $('shop').onclick=openShop;
 
-// 3 Distinct Game Modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (27x19), 3) Bắn Nhau Nhanh Tank AZ (15x9)
+// 3 Distinct Game Modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (27x19), 3) Bắn Nhau Nhanh (15x9)
 const GAME_MODES={
   royale:{
     id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
     badge:'MAP SIÊU RỘNG 65×45 · 10 PHÚT',accent:'#38bdf8',
-    desc:'Mê cung khổng lồ 65×45, 12 chiến binh, vòng bo PUBG thu hẹp nhiều tầng & bản đồ chiến thuật [M].',
+    desc:'Mê cung khổng lồ 65×45, 12 chiến binh, vòng bo thu hẹp nhiều tầng & bản đồ chiến thuật [M].',
     opts:{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600,target:1}
   },
   explore:{
@@ -454,9 +454,9 @@ const GAME_MODES={
     opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,maxItems:10,roundTime:300,target:3}
   },
   quick:{
-    id:'quick',name:'Bắn Nhau Nhanh (Tank AZ)',shortName:'Tank AZ',
+    id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
     badge:'GỌN 15×9 · NẢY TƯỜNG NHANH',accent:'#7be053',
-    desc:'Mê cung gọn kiểu Tank AZ, bắn đạn nảy tường tốc độ cao — chạm 5 điểm thắng ngay!',
+    desc:'Mê cung gọn, bắn đạn nảy tường tốc độ cao — chạm 5 điểm thắng ngay!',
     opts:{mode:'quick',cols:15,rows:9,zone:false,maxItems:4,roundTime:48,speedMul:1.16,target:5}
   }
 };
@@ -784,7 +784,7 @@ window.addEventListener('pointermove',aimMouse);
 canvas.onpointerdown=e=>{
   if(e.button!==0||e.pointerType==='touch'||!playing||modal.open)return;
   e.preventDefault();aimMouse(e);unlock();
-  // Clicking the corner minimap or full map toggles PUBG tactical map instead of firing!
+  // Clicking the corner minimap or full map toggles the tactical map instead of firing!
   if(arena?.showMap){toggleMap();return}
   const mr=arena?.minimapRect;
   if(mr&&screenCursor&&screenCursor.x>=mr.x&&screenCursor.x<=mr.x+mr.w&&screenCursor.y>=mr.y&&screenCursor.y<=mr.y+mr.h){
@@ -855,7 +855,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   $('map-btn').classList.remove('active');
   $('map-btn').hidden=!(opts.cols>15||opts.rows>9);
 
-  // Build mode-aware top HUD: Explore (Me + Chests/Floor + Boss), Royale (Me + Alive/Kills + Boss), Quick Tank AZ (all 4 cards)
+  // Build mode-aware top HUD: Explore (Me + Chests/Floor + Boss), Royale (Me + Alive/Kills + Boss), Quick (all 4 cards)
   const scoresEl=$('scores');
   scoresEl.innerHTML='';
   const isExplore=opts.mode==='explore';
