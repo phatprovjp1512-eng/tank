@@ -44,7 +44,7 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   assert.equal(host.events.input.input.a,1.25);
   assert.equal(host.events.input.input.moveA,-0.4);
   assert.equal(host.events.input.input.seq,42);
-  const game=new Engine(host.names.map((name,i)=>({name,bot:true,tankId:host.tanks[i]})),1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+  const game=new Engine(host.names.map((name,i)=>({name,bot:true,tankId:host.tanks[i]})),1,3,{mode:'royale',cols:65,rows:45,zone:true,roundTime:600});
   for(let f=0;f<120;f++){
     game.step(1/60);
     if(f%20===0) host.sendState(game.state);

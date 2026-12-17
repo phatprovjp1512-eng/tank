@@ -502,7 +502,8 @@
       this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
       this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
       this.speedMul = Number.isFinite(opts.speedMul) ? opts.speedMul : 1;
-      this.maxItems = Number.isInteger(opts.maxItems) ? opts.maxItems : (this.cols > 15 ? 12 : 3);
+      // Random map pickups are off by default; pass opts.maxItems > 0 to turn them back on.
+      this.maxItems = Number.isInteger(opts.maxItems) ? Math.max(0, opts.maxItems) : 0;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
       const lives = Math.max(1, Number.isInteger(maxHp) ? maxHp : 3);
 
@@ -898,7 +899,7 @@
 
       this.advanceZone(dt);
       this.itemDelay -= dt;
-      if (this.itemDelay <= 0) {
+      if (this.maxItems > 0 && this.itemDelay <= 0) {
         this.placeItem();
         this.itemDelay = this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
           this.gameMode === 'explore' ? 5 + Math.random() * 3 :

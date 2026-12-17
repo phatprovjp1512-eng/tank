@@ -445,19 +445,19 @@ const GAME_MODES={
     id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
     badge:'MAP SIÊU RỘNG 65×45 · 10 PHÚT',accent:'#38bdf8',
     desc:'Mê cung khổng lồ 65×45, 12 chiến binh, vòng bo thu hẹp nhiều tầng & bản đồ chiến thuật [M].',
-    opts:{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600,target:1}
+    opts:{mode:'royale',cols:65,rows:45,zone:true,roundTime:600,target:1}
   },
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
     badge:'SƯƠNG MÙ · 5 RƯƠNG & BOSS',accent:'#ffcf40',
     desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (5 tim).',
-    opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,maxItems:10,roundTime:300,target:3}
+    opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3}
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
     badge:'GỌN 15×9 · NẢY TƯỜNG NHANH',accent:'#7be053',
     desc:'Mê cung gọn, bắn đạn nảy tường tốc độ cao — chạm 5 điểm thắng ngay!',
-    opts:{mode:'quick',cols:15,rows:9,zone:false,maxItems:4,roundTime:48,speedMul:1.16,target:5}
+    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5}
   }
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];

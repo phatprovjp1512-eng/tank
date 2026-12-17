@@ -69,8 +69,14 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  const angle=p.a;
  step(e,1,[{left:true,turn:0}]); assert(Math.abs(p.a-angle)<1e-6);
 }
+// No random pickups spawn on the map by default.
 {
  const e=new Engine([{name:'A'},{name:'B'}]);
+ step(e,180+60*60); assert.equal(e.state.items.length,0);
+}
+// The pickup spawner still works when a mode opts in with maxItems.
+{
+ const e=new Engine([{name:'A'},{name:'B'}],5,3,{maxItems:3});
  assert.equal(e.state.items.length,0);
  step(e,180); assert(e.itemDelay>=3&&e.itemDelay<=6);
  step(e,179); assert.equal(e.state.items.length,0);
@@ -244,12 +250,12 @@ for(let i=0;i<1000;i++) {
  assert.equal(s.players[0].hp,2);
  assert.equal(s.players[1].hp,3);
 }
-// Mega 65x45 10-minute Royale maze (2,925 cells, 12 players, 18 initial loot, 35s first zone wait).
+// Mega 65x45 10-minute Royale maze (2,925 cells, 12 players, no random loot, 35s first zone wait).
 {
  const roster12=Array.from({length:12},(_,i)=>({name:'Hero'+i,bot:false,color:i,tankId:['red','green','blue'][i%3]}));
  const t0=Date.now();
  for(let m=0;m<10;m++){
-  const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+  const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,roundTime:600});
   const s=e.state;
   assert.equal(s.mode,'royale');
   assert.equal(s.worldW,65*64); assert.equal(s.worldH,45*64);
@@ -259,11 +265,12 @@ for(let i=0;i<1000;i++) {
   for(const p of s.players) for(const w of s.walls) assert(p.x+17<w.x||p.x-17>w.x+w.w||p.y+17<w.y||p.y-17>w.y+w.h);
  }
  assert(Date.now()-t0<2000,'10 mega 65x45 maps should generate quickly');
- const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,maxItems:36,roundTime:600});
+ const e=new Engine(roster12,1,3,{mode:'royale',cols:65,rows:45,zone:true,roundTime:600});
  step(e,180);
  assert.equal(e.state.phase,'play');
- assert.equal(e.state.items.length,18);
+ assert.equal(e.state.items.length,0); // no random loot on the map
  assert.equal(Math.ceil(e.state.time),600);
+ step(e,60*60); assert.equal(e.state.items.length,0);
 }
 // Explore Dungeon mode: 27x19 maze, 5 Treasure Chests, team friendly-fire immunity, heal on chest, win floor at 5/5 chests.
 {
@@ -271,7 +278,7 @@ for(let i=0;i<1000;i++) {
   {name:'Hero1',bot:false,color:2,tankId:'blue',maxHp:3,team:'hero'},
   {name:'Hero2',bot:false,color:1,tankId:'red',maxHp:3,team:'hero'},
   {name:'Boss',bot:false,color:3,tankId:'boss',maxHp:5,team:'mob'}
- ],3,3,{mode:'explore',cols:27,rows:19,zone:false,chests:5,maxItems:10,roundTime:300});
+ ],3,3,{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300});
  const s=e.state;
  assert.equal(s.mode,'explore');
  assert.equal(s.chests.length,5);
