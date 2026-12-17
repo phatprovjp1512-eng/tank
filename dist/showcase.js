@@ -126,10 +126,10 @@
     if (moving && shooting && ss.ready(cfg.move8dir.file)) {
       const mSpec = cfg.move8dir;
       const mImg = sheetImage(ss, charKey, mSpec);
-      const legH = 9; // Clean waist cut below jacket/skirt hem (zero stray pistol/seam pixels!)
-      const bob = (walkCol === 1 || walkCol === 4) ? -s : 0;
-      const kickX = -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.5) * s;
-      const kickY = -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.5) * s;
+      const legH = 10; // Include 1px hip overlap so moving torso never opens a waist gap
+      const bob = (walkCol === 0 || walkCol === 3) ? 0 : -s;
+      const kickX = -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 0.9) * s;
+      const kickY = Math.max(0, -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 0.9)) * s;
 
       let uSpec = mSpec, uRow = (aimOct + 2) & 7, uCol = walkCol, uFlip = false;
       if (charKey === 'nu-tieu-lien' && ss.ready(cfg.shoot4dir.file)) {
@@ -156,7 +156,7 @@
         const [uax, uay] = uSpec.anchor;
         const legSrcY = may - legH;
         const legSrcH = mSpec.cellH - legSrcY;
-        const upperSrcH = uay - legH + 1;
+        const upperSrcH = uay - (legH - 2); // 2px solid torso-over-hips overlap (zero waist seam!)
 
         c.save();
         c.imageSmoothingEnabled = false;
