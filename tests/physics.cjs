@@ -272,7 +272,7 @@ for(let i=0;i<1000;i++) {
  assert.equal(Math.ceil(e.state.time),600);
  step(e,60*60); assert.equal(e.state.items.length,0);
 }
-// Explore Dungeon mode: 27x19 maze, 5 Treasure Chests, team friendly-fire immunity, heal on chest, win floor at 5/5 chests.
+// Explore Dungeon mode: 27x19 maze, 5 Treasure Chests, team friendly-fire immunity, heal on chest (no power gift), win floor at 5/5 chests.
 {
  const e=new Engine([
   {name:'Hero1',bot:false,color:2,tankId:'blue',maxHp:3,team:'hero'},
@@ -299,6 +299,7 @@ for(let i=0;i<1000;i++) {
  }
  assert.equal(s.chestsOpened,5);
  assert.equal(s.players[0].hp,3);
+ assert.equal(s.players[0].power,''); // chests no longer hand out powers
  step(e,10);
  assert.equal(s.phase,'round');
  assert.equal(s.players[0].score,1);

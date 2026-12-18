@@ -937,16 +937,13 @@
           this.waitRelease[i] = oneShot(p.power) && this.fireHeld[i];
           this.emit('pickup', p, i);
         }
-        // Explore mode: heroes open golden Treasure Chests for heal + weapon + progress!
+        // Explore mode: heroes open golden Treasure Chests for a heal + progress (no power gift).
         if (s.chests.length && p.team !== 'mob') {
           for (const chest of s.chests) {
             if (!chest.opened && d2(chest, p) <= 34 ** 2) {
               chest.opened = true;
               s.chestsOpened++;
               if (p.hp < p.maxHp) p.hp++;
-              const gift = ['triple', 'rapid', 'laser', 'seeker', 'shield', 'speed'][rand(6)];
-              p.power = gift;
-              p.powerTime = DURATION[gift];
               this.emit('chest', chest, i);
             }
           }
