@@ -267,14 +267,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 }
 .skill-hud.active svg{filter:none}
 .ammo-hud{
-  min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
-  background:#3b345c;color:#fff8eb;font-size:.83rem;gap:6px;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:center;min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
+  background:#3b345c;color:#fff8eb;font:900 .83rem VN,Arial;gap:6px;font-variant-numeric:tabular-nums;
   box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
 }
-.ammo-hud:disabled{opacity:1;filter:none;cursor:default}
-.ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
-.ammo-hud.low{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
-.ammo-hud.reloading{background:#383354;color:#ffcf40;box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink)}
+.ammo-hud[hidden]{display:none}
+.ammo-hud svg{width:16px;height:16px}
+.ammo-hud.empty{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
 .skill-hud.cooldown{
   background:#383354;color:#b2aacf;
   box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);

@@ -368,10 +368,6 @@
     }
 
     const action = {};
-    // Blue AI bots occasionally use their Q shield when spotted in combat.
-    if (visible && (p.tankId === 'blue' || p.color === 2) && p.skillCd <= 0 && Math.random() < 0.14) {
-      action.skill = true;
-    }
 
     const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 56);
 
@@ -435,17 +431,15 @@
       if ((b.owner === i && !b.bounces) || p.power === 'shield' || p.power === 'ghost' || p.skillTime > 0) continue;
       if (p.team && players[b.owner]?.team === p.team) continue;
       const x = p.x - b.x, y = p.y - b.y;
-      const along = (x * b.vx + y * b.vy) / SHOT_SPEED;
-      const side = (x * b.vy - y * b.vx) / SHOT_SPEED;
+      const speed = Math.hypot(b.vx, b.vy) || SHOT_SPEED;
+      const along = (x * b.vx + y * b.vy) / speed;
+      const side = (x * b.vy - y * b.vx) / speed;
       if (along < 0 || along > 100 || Math.abs(side) > 24 || Math.random() > 0.50) continue;
       delete action.to;
       action.moveA = Math.atan2(b.vy, b.vx) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
       break;
     }
     action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
-    // Top up the magazine while nobody is in sight.
-    const gun = WEAPONS[p.tankId];
-    if (gun && !visible && !p.reload && p.ammo <= gun.mag / 2) action.reload = true;
     brain.action = action;
     return action;
   }
@@ -491,16 +485,17 @@
     return picked;
   }
 
-  const TANK_BY_COLOR = ['green', 'red', 'blue', 'boss'];
-  const Q_SHIELD_DURATION = 5;
-  // Magazine guns per character: `mag` rounds, `delay` seconds between shots,
-  // `reload` seconds to refill. Characters without an entry keep the classic gun.
-  // Add new characters here as they ship.
+  // Default hero for a roster entry without tankId, by its color slot.
+  const TANK_BY_COLOR = ['green', 'red', 'green', 'red'];
+  // Guns per character (design doc, weapons.basic):
+  //   maxInFlight  bullets a hero may have flying at once; a new shot needs an old one gone
+  //   rate         shots per second while the trigger is held
+  //   life         seconds a bullet keeps flying before it fades
+  // Characters without an entry keep the classic gun. Add new characters here as they ship.
   const WEAPONS = {
-    red: {mag: 10, delay: 1, reload: 10},   // Nam Súng Lục
-    green: {mag: 10, delay: 1, reload: 10}  // Nữ Tiểu Liên
+    red: {maxInFlight: 5, rate: 2.5, life: 6},   // Nam Súng Lục
+    green: {maxInFlight: 5, rate: 2.5, life: 6}  // Nữ Tiểu Liên
   };
-  const Q_SHIELD_COOLDOWN = 12;
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
   //   armor   max armor; soaks bullet damage before health does
@@ -510,10 +505,8 @@
   // Add new characters here as they ship; unknown ids fall back to DEFAULT_STATS.
   const DEFAULT_STATS = {hp: 100, armor: 50, damage: 25};
   const CHARACTERS = {
-    red: {hp: 100, armor: 50, damage: 25},    // Nam Súng Lục
-    green: {hp: 100, armor: 50, damage: 25},  // Nữ Tiểu Liên
-    blue: {hp: 100, armor: 50, damage: 25},   // Kỵ Sĩ Xanh Dương
-    boss: {hp: 250, armor: 50, damage: 25}    // Boss Hắc Ám
+    red: {hp: 100, armor: 50, damage: 25},   // Nam Súng Lục
+    green: {hp: 100, armor: 50, damage: 25}  // Nữ Tiểu Liên
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
@@ -675,8 +668,7 @@
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0,
-          ammo: WEAPONS[p.tankId]?.mag || 0, mag: WEAPONS[p.tankId]?.mag || 0, reload: 0
+          skillTime: 0, skillCd: 0, invuln: 0
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -772,10 +764,6 @@
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
       }
-      if (p.skillTime > 0) {
-        this.emit('shield', p, i);
-        return true;
-      }
       if (p.invuln > 0) return false;
       if (p.power === 'shield') {
         this.emit('shield', p, i);
@@ -808,23 +796,9 @@
       return true;
     }
 
-    // Start refilling the magazine. Does nothing for characters without a magazine,
-    // while already reloading, or when the magazine is full.
-    startReload(p, i) {
-      const gun = WEAPONS[p.tankId];
-      if (!gun || p.reload > 0 || p.ammo >= gun.mag) return false;
-      p.reload = gun.reload;
-      this.emit('reload', p, i);
-      return true;
-    }
-
     shoot(p, i) {
       if (p.cooldown > 0) return;
       const gun = WEAPONS[p.tankId];
-      if (gun && !oneShot(p.power)) {
-        if (p.reload > 0) return;
-        if (p.ammo <= 0) { this.startReload(p, i); return; }
-      }
       const {bullets, beams, missiles, walls, players} = this.state;
       const muzzle = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)};
       if (oneShot(p.power)) {
@@ -845,12 +819,8 @@
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
-      p.cooldown = gun ? gun.delay : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
-      if (gun) {
-        p.ammo--;
-        if (p.ammo <= 0) this.startReload(p, i);
-      }
+      if (bullets.filter(b => b.owner === i).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
+      p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -858,6 +828,7 @@
           vx: Math.cos(a) * SHOT_SPEED, vy: Math.sin(a) * SHOT_SPEED
         };
         if (rapid) shot.rapid = true;
+        if (gun) shot.life = gun.life;
         bullets.push(shot);
       }
       this.emit('shoot', muzzle, i);
@@ -912,7 +883,7 @@
     advanceShot(b, dt) {
       const {walls, players} = this.state;
       b.age += dt;
-      if (b.age > (b.rapid ? 1.65 : 3.8)) return false;
+      if (b.age > (b.life || (b.rapid ? 1.65 : 3.8))) return false;
       const dx = b.vx * dt, dy = b.vy * dt;
       const hit = trace(walls, b, dx, dy, SHOT_RADIUS);
       b.x += dx * hit.fraction;
@@ -970,11 +941,6 @@
       s.players.forEach((p, i) => {
         if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
-        if (p.reload > 0) {
-          p.reload = Math.max(0, p.reload - dt);
-          if (!p.reload) p.ammo = p.mag;
-        }
-        if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive && regen && p.armor < p.maxArmor) {
@@ -982,11 +948,6 @@
           if (p.calm >= regen.delay) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         }
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
-        if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
-          p.skillTime = Q_SHIELD_DURATION;
-          p.skillCd = Q_SHIELD_COOLDOWN;
-          this.emit('skill', p, i);
-        }
       });
       for (let i = 0; i < s.players.length; i++) {
         const p = s.players[i];
@@ -1031,10 +992,9 @@
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
         const heroesAlive = heroes.filter(p => p.alive);
-        const boss = s.players.find(p => p.tankId === 'boss');
-        const bossDown = boss ? !boss.alive : s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
+        const mobsDown = s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
         const allChests = this.chestGoal > 0 && s.chestsOpened >= this.chestGoal;
-        const heroVictory = heroesAlive.length > 0 && (allChests || bossDown);
+        const heroVictory = heroesAlive.length > 0 && (allChests || mobsDown);
         const heroDefeat = heroesAlive.length === 0 || s.time <= 1e-8;
         if (heroVictory || heroDefeat) this.settle -= dt;
         if (this.settle <= 0 || heroDefeat) {
@@ -1044,7 +1004,7 @@
             s.winner = s.players.indexOf(lead);
             s.phase = lead.score >= s.target ? 'end' : 'round';
           } else {
-            const mobIdx = s.players.findIndex(p => p.tankId === 'boss' || p.team === 'mob');
+            const mobIdx = s.players.findIndex(p => p.team === 'mob');
             if (mobIdx >= 0) { s.players[mobIdx].score++; s.winner = mobIdx; }
             s.phase = mobIdx >= 0 && s.players[mobIdx].score >= s.target ? 'end' : 'round';
           }

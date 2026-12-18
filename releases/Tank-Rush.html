@@ -276,14 +276,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 }
 .skill-hud.active svg{filter:none}
 .ammo-hud{
-  min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
-  background:#3b345c;color:#fff8eb;font-size:.83rem;gap:6px;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:center;min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
+  background:#3b345c;color:#fff8eb;font:900 .83rem VN,Arial;gap:6px;font-variant-numeric:tabular-nums;
   box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
 }
-.ammo-hud:disabled{opacity:1;filter:none;cursor:default}
-.ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
-.ammo-hud.low{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
-.ammo-hud.reloading{background:#383354;color:#ffcf40;box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink)}
+.ammo-hud[hidden]{display:none}
+.ammo-hud svg{width:16px;height:16px}
+.ammo-hud.empty{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
 .skill-hud.cooldown{
   background:#383354;color:#b2aacf;
   box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);
@@ -440,7 +439,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     <button id="create" class="yellow"><svg><use href="#plus"/></svg>TẠO PHÒNG</button>
     <div class="duo">
       <button id="shop" class="shop-btn"><svg><use href="#icon-shop"/></svg>SHOP</button>
-      <button id="offline" class="boss-btn" title="Đấu với Boss"><svg><use href="#boss"/></svg>ĐẤU OFFLINE</button>
+      <button id="offline" class="boss-btn" title="Đấu với máy"><svg><use href="#boss"/></svg>ĐẤU OFFLINE</button>
     </div>
   </nav>
 </main>
@@ -460,7 +459,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   <div id="bottom">
     <span id="round"></span>
     <button type="button" id="skill-btn" class="skill-hud" hidden><kbd>Q</kbd><svg><use href="#shield-icon"/></svg><span id="skill-label">Giáp</span></button>
-    <button type="button" id="ammo-btn" class="ammo-hud" title="Nạp đạn (R)" hidden><kbd>R</kbd><svg><use href="#target"/></svg><span id="ammo-label">10/10</span></button>
+    <span id="ammo-hud" class="ammo-hud" title="Số đạn còn bắn được" hidden><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></span>
     <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
     <span id="keys"></span>
     <span id="time"></span>
@@ -1388,19 +1387,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       drawBrazier(c, vw - 32, floorTop + 6, frame + 3);
     }
 
-    // Blue Aegis Paladin patrolling the rune circle in center-bottom, showcasing its Q shield!
-    const qCycle = timeSec % 8;
-    const blueShield = qCycle < 4.5 ? (4.5 - qCycle) / 4.5 : 0;
-    const blueDx = Math.cos(timeSec * 0.75);
-    c.save();
-    c.translate(Math.round(vw * 0.5 + Math.sin(timeSec * 0.75) * (portrait ? 10 : 18)), Math.round(vh * (portrait ? 0.88 : 0.86)));
-    c.scale(1.15, 1.15);
-    drawHeroSprite(c, 'blue', {
-      aimAngle: blueDx >= 0 ? 0.08 : Math.PI - 0.08,
-      walk: timeSec * 8, moving: true, frame: frame + 2, time: timeSec, shield: blueShield
-    });
-    c.restore();
-
     for (const em of embers) {
       const ey = (em.y - timeSec * em.speed) % wallTop;
       const py = ey < 0 ? ey + wallTop : ey;
@@ -1529,11 +1515,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.maxArmor === undefined || (Number.isFinite(p.maxArmor) && p.maxArmor >= 0 && p.maxArmor <= 5000)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
-        (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
-        (p.mag === undefined || (Number.isInteger(p.mag) && p.mag >= 0 && p.mag <= 99)) &&
-        (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
-        (p.tankId === undefined || ['red','green','blue','boss','cosmic'].includes(p.tankId)) &&
+        (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen) &&
@@ -1559,7 +1542,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return this.isHost ? this.guests.length + 1 : this.names?.length || 0;
     }
 
-    host(name, tankId = 'blue') {
+    host(name, tankId = 'red') {
       const code = randomId(6);
       this.tankId = tankId;
       this.open(code, name, true);
@@ -1571,7 +1554,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return code;
     }
 
-    join(code, name, tankId = 'blue') {
+    join(code, name, tankId = 'red') {
       if (!/^[A-Z0-9]{6}$/.test(code)) return this.fail('missing');
       this.tankId = tankId;
       this.open(code, name, false);
@@ -1699,12 +1682,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             return;
           }
           link.name = cleanName(packet.name);
-          link.tankId = ['red', 'green', 'blue'].includes(packet.tankId) ? packet.tankId : 'green';
+          link.tankId = ['red', 'green'].includes(packet.tankId) ? packet.tankId : 'green';
           this.guests.push(link);
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
-          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
+          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
@@ -1747,7 +1730,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
-      this.tanks = [this.tankId || 'blue', ...this.guests.map(p => p.tankId || 'green')];
+      this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
       const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: 0 };
       if (type === 'start') info.target = target;
       this.guests.forEach((p, i) => {
@@ -2199,10 +2182,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     const action = {};
-    // Blue AI bots occasionally use their Q shield when spotted in combat.
-    if (visible && (p.tankId === 'blue' || p.color === 2) && p.skillCd <= 0 && Math.random() < 0.14) {
-      action.skill = true;
-    }
 
     const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 56);
 
@@ -2266,17 +2245,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if ((b.owner === i && !b.bounces) || p.power === 'shield' || p.power === 'ghost' || p.skillTime > 0) continue;
       if (p.team && players[b.owner]?.team === p.team) continue;
       const x = p.x - b.x, y = p.y - b.y;
-      const along = (x * b.vx + y * b.vy) / SHOT_SPEED;
-      const side = (x * b.vy - y * b.vx) / SHOT_SPEED;
+      const speed = Math.hypot(b.vx, b.vy) || SHOT_SPEED;
+      const along = (x * b.vx + y * b.vy) / speed;
+      const side = (x * b.vy - y * b.vx) / speed;
       if (along < 0 || along > 100 || Math.abs(side) > 24 || Math.random() > 0.50) continue;
       delete action.to;
       action.moveA = Math.atan2(b.vy, b.vx) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
       break;
     }
     action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
-    // Top up the magazine while nobody is in sight.
-    const gun = WEAPONS[p.tankId];
-    if (gun && !visible && !p.reload && p.ammo <= gun.mag / 2) action.reload = true;
     brain.action = action;
     return action;
   }
@@ -2322,16 +2299,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     return picked;
   }
 
-  const TANK_BY_COLOR = ['green', 'red', 'blue', 'boss'];
-  const Q_SHIELD_DURATION = 5;
-  // Magazine guns per character: `mag` rounds, `delay` seconds between shots,
-  // `reload` seconds to refill. Characters without an entry keep the classic gun.
-  // Add new characters here as they ship.
+  // Default hero for a roster entry without tankId, by its color slot.
+  const TANK_BY_COLOR = ['green', 'red', 'green', 'red'];
+  // Guns per character (design doc, weapons.basic):
+  //   maxInFlight  bullets a hero may have flying at once; a new shot needs an old one gone
+  //   rate         shots per second while the trigger is held
+  //   life         seconds a bullet keeps flying before it fades
+  // Characters without an entry keep the classic gun. Add new characters here as they ship.
   const WEAPONS = {
-    red: {mag: 10, delay: 1, reload: 10},   // Nam Súng Lục
-    green: {mag: 10, delay: 1, reload: 10}  // Nữ Tiểu Liên
+    red: {maxInFlight: 5, rate: 2.5, life: 6},   // Nam Súng Lục
+    green: {maxInFlight: 5, rate: 2.5, life: 6}  // Nữ Tiểu Liên
   };
-  const Q_SHIELD_COOLDOWN = 12;
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
   //   armor   max armor; soaks bullet damage before health does
@@ -2341,10 +2319,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // Add new characters here as they ship; unknown ids fall back to DEFAULT_STATS.
   const DEFAULT_STATS = {hp: 100, armor: 50, damage: 25};
   const CHARACTERS = {
-    red: {hp: 100, armor: 50, damage: 25},    // Nam Súng Lục
-    green: {hp: 100, armor: 50, damage: 25},  // Nữ Tiểu Liên
-    blue: {hp: 100, armor: 50, damage: 25},   // Kỵ Sĩ Xanh Dương
-    boss: {hp: 250, armor: 50, damage: 25}    // Boss Hắc Ám
+    red: {hp: 100, armor: 50, damage: 25},   // Nam Súng Lục
+    green: {hp: 100, armor: 50, damage: 25}  // Nữ Tiểu Liên
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
@@ -2506,8 +2482,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0,
-          ammo: WEAPONS[p.tankId]?.mag || 0, mag: WEAPONS[p.tankId]?.mag || 0, reload: 0
+          skillTime: 0, skillCd: 0, invuln: 0
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -2603,10 +2578,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
       }
-      if (p.skillTime > 0) {
-        this.emit('shield', p, i);
-        return true;
-      }
       if (p.invuln > 0) return false;
       if (p.power === 'shield') {
         this.emit('shield', p, i);
@@ -2639,23 +2610,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return true;
     }
 
-    // Start refilling the magazine. Does nothing for characters without a magazine,
-    // while already reloading, or when the magazine is full.
-    startReload(p, i) {
-      const gun = WEAPONS[p.tankId];
-      if (!gun || p.reload > 0 || p.ammo >= gun.mag) return false;
-      p.reload = gun.reload;
-      this.emit('reload', p, i);
-      return true;
-    }
-
     shoot(p, i) {
       if (p.cooldown > 0) return;
       const gun = WEAPONS[p.tankId];
-      if (gun && !oneShot(p.power)) {
-        if (p.reload > 0) return;
-        if (p.ammo <= 0) { this.startReload(p, i); return; }
-      }
       const {bullets, beams, missiles, walls, players} = this.state;
       const muzzle = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)};
       if (oneShot(p.power)) {
@@ -2676,12 +2633,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
-      p.cooldown = gun ? gun.delay : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
-      if (gun) {
-        p.ammo--;
-        if (p.ammo <= 0) this.startReload(p, i);
-      }
+      if (bullets.filter(b => b.owner === i).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
+      p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -2689,6 +2642,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           vx: Math.cos(a) * SHOT_SPEED, vy: Math.sin(a) * SHOT_SPEED
         };
         if (rapid) shot.rapid = true;
+        if (gun) shot.life = gun.life;
         bullets.push(shot);
       }
       this.emit('shoot', muzzle, i);
@@ -2743,7 +2697,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     advanceShot(b, dt) {
       const {walls, players} = this.state;
       b.age += dt;
-      if (b.age > (b.rapid ? 1.65 : 3.8)) return false;
+      if (b.age > (b.life || (b.rapid ? 1.65 : 3.8))) return false;
       const dx = b.vx * dt, dy = b.vy * dt;
       const hit = trace(walls, b, dx, dy, SHOT_RADIUS);
       b.x += dx * hit.fraction;
@@ -2801,11 +2755,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       s.players.forEach((p, i) => {
         if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
-        if (p.reload > 0) {
-          p.reload = Math.max(0, p.reload - dt);
-          if (!p.reload) p.ammo = p.mag;
-        }
-        if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive && regen && p.armor < p.maxArmor) {
@@ -2813,11 +2762,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           if (p.calm >= regen.delay) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         }
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
-        if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
-          p.skillTime = Q_SHIELD_DURATION;
-          p.skillCd = Q_SHIELD_COOLDOWN;
-          this.emit('skill', p, i);
-        }
       });
       for (let i = 0; i < s.players.length; i++) {
         const p = s.players[i];
@@ -2862,10 +2806,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
         const heroesAlive = heroes.filter(p => p.alive);
-        const boss = s.players.find(p => p.tankId === 'boss');
-        const bossDown = boss ? !boss.alive : s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
+        const mobsDown = s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
         const allChests = this.chestGoal > 0 && s.chestsOpened >= this.chestGoal;
-        const heroVictory = heroesAlive.length > 0 && (allChests || bossDown);
+        const heroVictory = heroesAlive.length > 0 && (allChests || mobsDown);
         const heroDefeat = heroesAlive.length === 0 || s.time <= 1e-8;
         if (heroVictory || heroDefeat) this.settle -= dt;
         if (this.settle <= 0 || heroDefeat) {
@@ -2875,7 +2818,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             s.winner = s.players.indexOf(lead);
             s.phase = lead.score >= s.target ? 'end' : 'round';
           } else {
-            const mobIdx = s.players.findIndex(p => p.tankId === 'boss' || p.team === 'mob');
+            const mobIdx = s.players.findIndex(p => p.team === 'mob');
             if (mobIdx >= 0) { s.players[mobIdx].score++; s.winner = mobIdx; }
             s.phase = mobIdx >= 0 && s.players[mobIdx].score >= s.target ? 'end' : 'round';
           }
@@ -3196,7 +3139,6 @@ class Arena {
     if(id<=this.lastId)return;
     this.lastId=id;
     // Reloads only make noise for the local player, and draw no burst.
-    if(type==='reload'){if(player===this.me)this.sound(type);return}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
@@ -3305,7 +3247,7 @@ class Arena {
         scale:1, footX:0, footY:16
       });
     }else{
-      const heroScale=(p.tankId==='boss'||ci===3)?1.45:1.3;
+      const heroScale=1.3;
       c.scale(heroScale,heroScale);
       window.HeroArt.drawHeroSprite(c, skinKey, {
         aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
@@ -3332,18 +3274,8 @@ class Arena {
       bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
     }
 
-    // Reload progress bar just under the health bar, visible for every reloading hero.
-    const gun=window.Engine?.WEAPONS?.[p.tankId];
-    if(gun&&p.alive&&p.reload>0){
-      const bw=34,bx=-bw/2,by=heartsY+7;
-      const prog=Math.max(0,Math.min(1,1-p.reload/gun.reload));
-      c.fillStyle=ink;c.fillRect(bx-1,by-1,bw+2,5);
-      c.fillStyle='#3a3457';c.fillRect(bx,by,bw,3);
-      c.fillStyle='#e8e2ff';c.fillRect(bx,by,Math.round(bw*prog),3);
-    }
-
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
-    if(countdown||p.tankId==='boss'){
+    if(countdown){
       c.font='900 12px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle=ink;
       const label=focus?'BẠN':p.name;
       c.strokeText(label,0,labelY,118);c.fillStyle=light;c.fillText(label,0,labelY,118);
@@ -3362,6 +3294,8 @@ class Arena {
     const ang=Math.atan2(b.vy,b.vx);
     const rapid=Boolean(b.rapid);
     c.save();
+    // Bullets with a set life fade out over their last half second.
+    if(b.life&&b.life-b.age<.5)c.globalAlpha=Math.max(.15,(b.life-b.age)/.5);
     c.translate(Math.round(b.x),Math.round(b.y));
     c.rotate(ang);
     c.imageSmoothingEnabled=false;
@@ -3560,9 +3494,8 @@ class Arena {
     // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
     s.players.forEach((p,i)=>{
       if(!p.alive)return;
-      const isBoss=p.tankId==='boss'||p.color===3;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
-      if(explore&&i!==me&&!isAlly&&!isBoss&&!isExplored(p.x,p.y))return;
+      if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
       const px=rx+p.x*sx, py=ry+p.y*sy;
       if(i===me){
         c.fillStyle='rgba(255, 232, 117, 0.28)';
@@ -3580,13 +3513,13 @@ class Arena {
           c.fillText('BẠN',px,py-9);
         }
       }else{
-        const r=full?(isBoss?6:4.5):(isBoss?4.2:3);
+        const r=full?4.5:3;
         c.fillStyle='#14101d';
         c.beginPath();c.arc(px,py,r+1.5,0,Math.PI*2);c.fill();
-        c.fillStyle=isBoss?'#ffcf40':isAlly?'#64f4ff':'#ff4d6d';
+        c.fillStyle=isAlly?'#64f4ff':'#ff4d6d';
         c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-        if(full&&(isBoss||isAlly)){
-          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle=isBoss?'#ffcf40':'#64f4ff';
+        if(full&&isAlly){
+          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle='#64f4ff';
           c.fillText(p.name,px,py-9);
         }
       }
@@ -3740,7 +3673,7 @@ class Arena {
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const legend=s.mode==='explore'
-          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm vàng = Boss Hắc Ám'
+          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm đỏ = Lính Gác'
           :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
         c.fillText(legend,480,fy+fh+22);
         c.restore();
@@ -3770,7 +3703,6 @@ const profileKey=document.body.dataset.player||'';
 const STARTERS=[
   {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
   {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
-  {id:'blue',  name:'Kỵ Sĩ Xanh Dương', colorIndex:2, accent:'#4cc9ff', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
 ];
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
@@ -3893,7 +3825,6 @@ function sound(type){
     case 'explode':tone(143,25,.57,.11,0,'sawtooth');tone(88,25,.38,.08,.07);break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
     case 'go':tone(900,900,.27);break;
-    case 'reload':tone(320,180,.07,.035);tone(260,420,.09,.03,.12,'triangle');break;
     case 'count':tone(520,520,.13,.03);break;
     default:tone(390,780,.1,.025);
   }
@@ -4075,7 +4006,7 @@ function openStarterOnboarding(){
     '</button>'
   ).join('');
   panel('Chọn nhân vật & đặt tên',
-    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có thanh máu, giáp và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
+    '<p>Chọn <b>1 trong 2 nhân vật cầm súng</b> (cùng chỉ số máu, giáp và súng, chỉ khác tạo hình) rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -4204,8 +4135,8 @@ const GAME_MODES={
   },
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
-    badge:'SƯƠNG MÙ · 5 RƯƠNG & BOSS',accent:'#ffcf40',
-    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (250 máu).',
+    badge:'SƯƠNG MÙ · 5 RƯƠNG & 4 LÍNH GÁC',accent:'#ffcf40',
+    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ hết 4 Lính Gác.',
     opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3}
   },
   quick:{
@@ -4217,24 +4148,25 @@ const GAME_MODES={
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
 
+// Bots use the two base heroes only (Nam = red, Nữ = green); colors 2 and 3 just tint
+// their score cards so a 4-player match still shows four colors.
 const BOT_SQUAD=[
-  {name:'Boss Hắc Ám',color:3,tankId:'boss'},
   {name:'Bão Đỏ',color:1,tankId:'red'},
   {name:'Lục Ảnh',color:0,tankId:'green'},
-  {name:'Băng Giáp',color:2,tankId:'blue'},
-  {name:'Hỏa Tiễn',color:1,tankId:'red'},
+  {name:'Sương Lam',color:2,tankId:'green'},
+  {name:'Hỏa Tiễn',color:3,tankId:'red'},
   {name:'Rừng Xanh',color:0,tankId:'green'},
-  {name:'Tinh Vân',color:2,tankId:'blue'},
   {name:'Hồng Viêm',color:1,tankId:'red'},
   {name:'Lá Thép',color:0,tankId:'green'},
-  {name:'Băng Phong',color:2,tankId:'blue'},
-  {name:'Xích Hỏa',color:1,tankId:'red'}
+  {name:'Xích Hỏa',color:1,tankId:'red'},
+  {name:'Tinh Vân',color:2,tankId:'green'},
+  {name:'Băng Phong',color:2,tankId:'red'},
+  {name:'Kim Ưng',color:3,tankId:'green'}
 ];
 const DUNGEON_MOBS=[
-  {name:'Boss Hắc Ám',color:3,tankId:'boss',bot:true,team:'mob'},
   {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
   {name:'Lính Gác 2',color:0,tankId:'green',bot:true,team:'mob'},
-  {name:'Lính Gác 3',color:2,tankId:'blue',bot:true,team:'mob'},
+  {name:'Lính Gác 3',color:3,tankId:'green',bot:true,team:'mob'},
   {name:'Lính Gác 4',color:1,tankId:'red',bot:true,team:'mob'}
 ];
 
@@ -4252,12 +4184,12 @@ function startOfflineMode(modeId){
   if(modeId==='quick'){
     const roster=[
       {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
-      ...BOT_SQUAD.slice(1,4).map(b=>({...b,bot:true}))
+      ...BOT_SQUAD.slice(0,3).map(b=>({...b,bot:true}))
     ];
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
-  // Royale 10-min Mega Map (12 fighters: Bạn + Boss Hắc Ám + 10 AI Chiến Binh)
+  // Royale 10-min Mega Map (12 fighters: you + 11 bots)
   const roster=[
     {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
     ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true}))
@@ -4275,7 +4207,7 @@ function openModePicker(){
     '</button>'
   ).join('');
   panel('Chọn Chế Độ Chơi',
-    '<p>Chọn 1 trong 3 chế độ để đấu ngay cùng AI và Boss:</p>'+
+    '<p>Chọn 1 trong 3 chế độ để đấu ngay cùng máy:</p>'+
     '<div class="mode-grid">'+cards+'</div>',hide,true);
   for(const btn of modal.querySelectorAll('.mode-card')){
     btn.onclick=()=>startOfflineMode(btn.dataset.mode);
@@ -4287,11 +4219,11 @@ $('offline').onclick=openModePicker;
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -4390,7 +4322,7 @@ window.addEventListener('hashchange',invite);
 invite();
 
 function colorOfTankId(id,fallbackIdx){
-  return id==='red'?1:id==='green'?0:id==='blue'?2:id==='boss'?3:(fallbackIdx%4);
+  return id==='red'?1:id==='green'?0:(fallbackIdx%4);
 }
 function onNetwork(event,data){
   switch(event){
@@ -4403,7 +4335,7 @@ function onNetwork(event,data){
       for(let i=0;i<slots;i++){
         const row=document.createElement('div');row.className='slot';
         if(i<data.names.length){
-          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
           const ci=colorOfTankId(tid,i);
           row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
           row.querySelector('strong').textContent=data.names[i];
@@ -4424,7 +4356,7 @@ function onNetwork(event,data){
       const opts={...cfg.opts};
       if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13}
       const roster=data.names.map((n,i)=>{
-        const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+        const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
         return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
       });
       if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
@@ -4463,7 +4395,7 @@ function toggleMap(){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyR','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
@@ -4477,7 +4409,6 @@ window.addEventListener('keydown',e=>{
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
-    if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -4492,9 +4423,6 @@ $('skill-btn').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();skillTap=true}
 };
 $('map-btn').onclick=toggleMap;
-$('ammo-btn').onclick=()=>{
-  if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
-};
 
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
@@ -4576,10 +4504,8 @@ function input(i){
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
-    command.reload=keys.has('KeyR')||reloadTap;
     tap=false;
     skillTap=false;
-    reloadTap=false;
   }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
   return command;
 }
@@ -4596,7 +4522,7 @@ function buildScoreCard(entry,ci,idAttr=''){
 
 function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   cancelAnimationFrame(frame);release();hide();
-  const byIdx=['green','red','blue','boss'];
+  const byIdx=['green','red','green','red'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
     {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',team:''}:
     {
@@ -4614,7 +4540,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   $('map-btn').classList.remove('active');
   $('map-btn').hidden=!(opts.cols>15||opts.rows>9);
 
-  // Build mode-aware top HUD: Explore (Me + Chests/Floor + Boss), Royale (Me + Alive/Kills + Boss), Quick (all 4 cards)
+  // Build mode-aware top HUD: Explore (Me + Chests + first guard), Royale (Me + Alive/Kills + a rival), Quick (all 4 cards)
   const scoresEl=$('scores');
   scoresEl.innerHTML='';
   const isExplore=opts.mode==='explore';
@@ -4630,8 +4556,8 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
       pill.innerHTML='<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
     }
     scoresEl.append(pill);
-    const bossIdx=roster.findIndex((r,idx)=>idx!==me&&(r.tankId==='boss'||r.color===3));
-    const rivalIdx=bossIdx>=0?bossIdx:(me===0?1:0);
+    const guardIdx=roster.findIndex((r,idx)=>idx!==me&&r.team==='mob');
+    const rivalIdx=guardIdx>=0?guardIdx:(me===0?1:0);
     const rivalCard=buildScoreCard(roster[rivalIdx],roster[rivalIdx].color,'hud-rival');
     rivalCard.dataset.idx=String(rivalIdx);
     scoresEl.append(rivalCard);
@@ -4762,36 +4688,25 @@ function hud(s){
   put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
 
   const player=s.players[me];
-  const skillBtn=$('skill-btn');
-  const isBlue=player&&(player.tankId==='blue'||player.color===2);
-  skillBtn.hidden=!isBlue;
-  if(isBlue){
-    const active=player.skillTime>0;
-    const cd=player.skillCd>0;
-    skillBtn.classList.toggle('active',active);
-    skillBtn.classList.toggle('cooldown',!active&&cd);
-    skillBtn.disabled=!player.alive||s.phase!=='play'||cd;
-    put('skill-label',active?'Giáp '+Math.ceil(player.skillTime)+'s':cd?'Hồi '+Math.ceil(player.skillCd)+'s':'Giáp 5s');
-  }
+  // No hero has a Q skill right now; the button stays hidden until one ships.
+  $('skill-btn').hidden=true;
 
-  // Magazine HUD for characters with a magazine gun (click or R to reload early).
-  const ammoBtn=$('ammo-btn');
+  // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
+  const ammoHud=$('ammo-hud');
   const gun=player&&Engine.WEAPONS[player.tankId];
-  ammoBtn.hidden=!gun;
+  ammoHud.hidden=!gun;
   if(gun){
-    const reloading=player.reload>0;
-    const ammo=player.ammo??gun.mag;
-    ammoBtn.classList.toggle('reloading',reloading);
-    ammoBtn.classList.toggle('low',!reloading&&ammo<=3);
-    ammoBtn.disabled=!player.alive||s.phase!=='play'||reloading||ammo>=gun.mag;
-    put('ammo-label',reloading?'Nạp '+Math.ceil(player.reload)+'s':ammo+'/'+gun.mag);
+    const flying=(s.bullets||[]).filter(b=>b.owner===me).length;
+    const left=Math.max(0,gun.maxInFlight-flying);
+    ammoHud.classList.toggle('empty',left===0);
+    put('ammo-label',left+'/'+gun.maxInFlight);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ Boss!':
-      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':'')+(isBlue?' · Q giáp 5s':'')+(gun?' · R nạp đạn':''));
+    (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}

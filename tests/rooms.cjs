@@ -13,16 +13,16 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
 
 (async()=>{
   const host = session();
-  const code = host.host('Host', 'blue');
+  const code = host.host('Host', 'red');
   const guests = Array.from({length: 12}, () => session());
   assert.equal(host.start(),false);
   for(const [i,g] of guests.entries()){
-    g.join(code,'Player '+i,['red','green','blue'][i%3]);
+    g.join(code,'Player '+i,['red','green'][i%2]);
     await wait();
   }
   assert.match(guests.pop().events.error,/đủ/);
   assert.equal(host.count,12);
-  assert.equal(host.tanks[0],'blue');
+  assert.equal(host.tanks[0],'red');
   assert.equal(host.tanks[1],'red');
   host.setMode('explore');
   await wait();
@@ -37,11 +37,10 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   late.join(code,'Late');
   await wait();
   assert.match(late.events.error,/bắt đầu/);
-  guests[2].sendInput({up:true,fire:true,skill:true,reload:true,a:1.25,moveA:-0.4,seq:42});
+  guests[2].sendInput({up:true,fire:true,skill:true,a:1.25,moveA:-0.4,seq:42});
   await wait();
   assert.equal(host.events.input.index,3);
   assert.equal(host.events.input.input.skill,true);
-  assert.equal(host.events.input.input.reload,true);
   assert.equal(host.events.input.input.a,1.25);
   assert.equal(host.events.input.input.moveA,-0.4);
   assert.equal(host.events.input.input.seq,42);
@@ -59,7 +58,6 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert.equal(s.worldH,45*64);
     assert(s.zone && s.zone.r>2000);
     assert.equal(s.players.length,12);
-    assert(s.players.every(p=>Number.isInteger(p.ammo)&&Number.isInteger(p.mag)&&Number.isFinite(p.reload)),'guests receive magazine state');
     assert(s.players.every(p=>p.maxHp===100&&p.hp<=100&&p.maxArmor===50&&p.armor<=50),'guests receive health and armor');
     assert.deepEqual(s.walls,game.state.walls);
   }

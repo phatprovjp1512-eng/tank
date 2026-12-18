@@ -874,19 +874,6 @@
       drawBrazier(c, vw - 32, floorTop + 6, frame + 3);
     }
 
-    // Blue Aegis Paladin patrolling the rune circle in center-bottom, showcasing its Q shield!
-    const qCycle = timeSec % 8;
-    const blueShield = qCycle < 4.5 ? (4.5 - qCycle) / 4.5 : 0;
-    const blueDx = Math.cos(timeSec * 0.75);
-    c.save();
-    c.translate(Math.round(vw * 0.5 + Math.sin(timeSec * 0.75) * (portrait ? 10 : 18)), Math.round(vh * (portrait ? 0.88 : 0.86)));
-    c.scale(1.15, 1.15);
-    drawHeroSprite(c, 'blue', {
-      aimAngle: blueDx >= 0 ? 0.08 : Math.PI - 0.08,
-      walk: timeSec * 8, moving: true, frame: frame + 2, time: timeSec, shield: blueShield
-    });
-    c.restore();
-
     for (const em of embers) {
       const ey = (em.y - timeSec * em.speed) % wallTop;
       const py = ey < 0 ? ey + wallTop : ey;

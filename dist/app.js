@@ -13,7 +13,6 @@ const profileKey=document.body.dataset.player||'';
 const STARTERS=[
   {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
   {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
-  {id:'blue',  name:'Kỵ Sĩ Xanh Dương', colorIndex:2, accent:'#4cc9ff', skillTitle:'Chiêu [Q]: Giáp Năng Lượng', skillDesc:'Tạo lớp giáp chặn sát thương trong 5 giây (hồi 12s).', hasSkill:true}
 ];
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
@@ -136,7 +135,6 @@ function sound(type){
     case 'explode':tone(143,25,.57,.11,0,'sawtooth');tone(88,25,.38,.08,.07);break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
     case 'go':tone(900,900,.27);break;
-    case 'reload':tone(320,180,.07,.035);tone(260,420,.09,.03,.12,'triangle');break;
     case 'count':tone(520,520,.13,.03);break;
     default:tone(390,780,.1,.025);
   }
@@ -318,7 +316,7 @@ function openStarterOnboarding(){
     '</button>'
   ).join('');
   panel('Chọn nhân vật & đặt tên',
-    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có thanh máu, giáp và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
+    '<p>Chọn <b>1 trong 2 nhân vật cầm súng</b> (cùng chỉ số máu, giáp và súng, chỉ khác tạo hình) rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -447,8 +445,8 @@ const GAME_MODES={
   },
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
-    badge:'SƯƠNG MÙ · 5 RƯƠNG & BOSS',accent:'#ffcf40',
-    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (250 máu).',
+    badge:'SƯƠNG MÙ · 5 RƯƠNG & 4 LÍNH GÁC',accent:'#ffcf40',
+    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ hết 4 Lính Gác.',
     opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3}
   },
   quick:{
@@ -460,24 +458,25 @@ const GAME_MODES={
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
 
+// Bots use the two base heroes only (Nam = red, Nữ = green); colors 2 and 3 just tint
+// their score cards so a 4-player match still shows four colors.
 const BOT_SQUAD=[
-  {name:'Boss Hắc Ám',color:3,tankId:'boss'},
   {name:'Bão Đỏ',color:1,tankId:'red'},
   {name:'Lục Ảnh',color:0,tankId:'green'},
-  {name:'Băng Giáp',color:2,tankId:'blue'},
-  {name:'Hỏa Tiễn',color:1,tankId:'red'},
+  {name:'Sương Lam',color:2,tankId:'green'},
+  {name:'Hỏa Tiễn',color:3,tankId:'red'},
   {name:'Rừng Xanh',color:0,tankId:'green'},
-  {name:'Tinh Vân',color:2,tankId:'blue'},
   {name:'Hồng Viêm',color:1,tankId:'red'},
   {name:'Lá Thép',color:0,tankId:'green'},
-  {name:'Băng Phong',color:2,tankId:'blue'},
-  {name:'Xích Hỏa',color:1,tankId:'red'}
+  {name:'Xích Hỏa',color:1,tankId:'red'},
+  {name:'Tinh Vân',color:2,tankId:'green'},
+  {name:'Băng Phong',color:2,tankId:'red'},
+  {name:'Kim Ưng',color:3,tankId:'green'}
 ];
 const DUNGEON_MOBS=[
-  {name:'Boss Hắc Ám',color:3,tankId:'boss',bot:true,team:'mob'},
   {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
   {name:'Lính Gác 2',color:0,tankId:'green',bot:true,team:'mob'},
-  {name:'Lính Gác 3',color:2,tankId:'blue',bot:true,team:'mob'},
+  {name:'Lính Gác 3',color:3,tankId:'green',bot:true,team:'mob'},
   {name:'Lính Gác 4',color:1,tankId:'red',bot:true,team:'mob'}
 ];
 
@@ -495,12 +494,12 @@ function startOfflineMode(modeId){
   if(modeId==='quick'){
     const roster=[
       {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
-      ...BOT_SQUAD.slice(1,4).map(b=>({...b,bot:true}))
+      ...BOT_SQUAD.slice(0,3).map(b=>({...b,bot:true}))
     ];
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
-  // Royale 10-min Mega Map (12 fighters: Bạn + Boss Hắc Ám + 10 AI Chiến Binh)
+  // Royale 10-min Mega Map (12 fighters: you + 11 bots)
   const roster=[
     {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
     ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true}))
@@ -518,7 +517,7 @@ function openModePicker(){
     '</button>'
   ).join('');
   panel('Chọn Chế Độ Chơi',
-    '<p>Chọn 1 trong 3 chế độ để đấu ngay cùng AI và Boss:</p>'+
+    '<p>Chọn 1 trong 3 chế độ để đấu ngay cùng máy:</p>'+
     '<div class="mode-grid">'+cards+'</div>',hide,true);
   for(const btn of modal.querySelectorAll('.mode-card')){
     btn.onclick=()=>startOfflineMode(btn.dataset.mode);
@@ -530,11 +529,11 @@ $('offline').onclick=openModePicker;
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -633,7 +632,7 @@ window.addEventListener('hashchange',invite);
 invite();
 
 function colorOfTankId(id,fallbackIdx){
-  return id==='red'?1:id==='green'?0:id==='blue'?2:id==='boss'?3:(fallbackIdx%4);
+  return id==='red'?1:id==='green'?0:(fallbackIdx%4);
 }
 function onNetwork(event,data){
   switch(event){
@@ -646,7 +645,7 @@ function onNetwork(event,data){
       for(let i=0;i<slots;i++){
         const row=document.createElement('div');row.className='slot';
         if(i<data.names.length){
-          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
           const ci=colorOfTankId(tid,i);
           row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
           row.querySelector('strong').textContent=data.names[i];
@@ -667,7 +666,7 @@ function onNetwork(event,data){
       const opts={...cfg.opts};
       if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13}
       const roster=data.names.map((n,i)=>{
-        const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
+        const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
         return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
       });
       if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
@@ -706,7 +705,7 @@ function toggleMap(){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyR','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
@@ -720,7 +719,6 @@ window.addEventListener('keydown',e=>{
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
-    if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -735,9 +733,6 @@ $('skill-btn').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();skillTap=true}
 };
 $('map-btn').onclick=toggleMap;
-$('ammo-btn').onclick=()=>{
-  if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
-};
 
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
@@ -819,10 +814,8 @@ function input(i){
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
-    command.reload=keys.has('KeyR')||reloadTap;
     tap=false;
     skillTap=false;
-    reloadTap=false;
   }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
   return command;
 }
@@ -839,7 +832,7 @@ function buildScoreCard(entry,ci,idAttr=''){
 
 function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   cancelAnimationFrame(frame);release();hide();
-  const byIdx=['green','red','blue','boss'];
+  const byIdx=['green','red','green','red'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
     {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',team:''}:
     {
@@ -857,7 +850,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   $('map-btn').classList.remove('active');
   $('map-btn').hidden=!(opts.cols>15||opts.rows>9);
 
-  // Build mode-aware top HUD: Explore (Me + Chests/Floor + Boss), Royale (Me + Alive/Kills + Boss), Quick (all 4 cards)
+  // Build mode-aware top HUD: Explore (Me + Chests + first guard), Royale (Me + Alive/Kills + a rival), Quick (all 4 cards)
   const scoresEl=$('scores');
   scoresEl.innerHTML='';
   const isExplore=opts.mode==='explore';
@@ -873,8 +866,8 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
       pill.innerHTML='<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
     }
     scoresEl.append(pill);
-    const bossIdx=roster.findIndex((r,idx)=>idx!==me&&(r.tankId==='boss'||r.color===3));
-    const rivalIdx=bossIdx>=0?bossIdx:(me===0?1:0);
+    const guardIdx=roster.findIndex((r,idx)=>idx!==me&&r.team==='mob');
+    const rivalIdx=guardIdx>=0?guardIdx:(me===0?1:0);
     const rivalCard=buildScoreCard(roster[rivalIdx],roster[rivalIdx].color,'hud-rival');
     rivalCard.dataset.idx=String(rivalIdx);
     scoresEl.append(rivalCard);
@@ -1005,36 +998,25 @@ function hud(s){
   put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
 
   const player=s.players[me];
-  const skillBtn=$('skill-btn');
-  const isBlue=player&&(player.tankId==='blue'||player.color===2);
-  skillBtn.hidden=!isBlue;
-  if(isBlue){
-    const active=player.skillTime>0;
-    const cd=player.skillCd>0;
-    skillBtn.classList.toggle('active',active);
-    skillBtn.classList.toggle('cooldown',!active&&cd);
-    skillBtn.disabled=!player.alive||s.phase!=='play'||cd;
-    put('skill-label',active?'Giáp '+Math.ceil(player.skillTime)+'s':cd?'Hồi '+Math.ceil(player.skillCd)+'s':'Giáp 5s');
-  }
+  // No hero has a Q skill right now; the button stays hidden until one ships.
+  $('skill-btn').hidden=true;
 
-  // Magazine HUD for characters with a magazine gun (click or R to reload early).
-  const ammoBtn=$('ammo-btn');
+  // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
+  const ammoHud=$('ammo-hud');
   const gun=player&&Engine.WEAPONS[player.tankId];
-  ammoBtn.hidden=!gun;
+  ammoHud.hidden=!gun;
   if(gun){
-    const reloading=player.reload>0;
-    const ammo=player.ammo??gun.mag;
-    ammoBtn.classList.toggle('reloading',reloading);
-    ammoBtn.classList.toggle('low',!reloading&&ammo<=3);
-    ammoBtn.disabled=!player.alive||s.phase!=='play'||reloading||ammo>=gun.mag;
-    put('ammo-label',reloading?'Nạp '+Math.ceil(player.reload)+'s':ammo+'/'+gun.mag);
+    const flying=(s.bullets||[]).filter(b=>b.owner===me).length;
+    const left=Math.max(0,gun.maxInFlight-flying);
+    ammoHud.classList.toggle('empty',left===0);
+    put('ammo-label',left+'/'+gun.maxInFlight);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ Boss!':
-      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':'')+(isBlue?' · Q giáp 5s':'')+(gun?' · R nạp đạn':''));
+    (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}

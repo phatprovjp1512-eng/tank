@@ -5,12 +5,12 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 | Chế độ | Bản đồ | Luật |
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
-| Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ Boss Hắc Ám (250 máu). |
+| Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
 | Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Đạn nảy tường, tốc độ cao. Đạt 5 điểm trước để thắng. |
 
-Bản đồ không còn sinh vật phẩm ngẫu nhiên: mọi người chỉ dùng súng của nhân vật và chiêu riêng. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
+Bản đồ không còn sinh vật phẩm ngẫu nhiên: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
 
-Ba nhân vật khởi đầu: **Nam Súng Lục**, **Nữ Tiểu Liên** và **Kỵ Sĩ Xanh Dương**. Nam và Nữ dùng băng đạn 10 viên, mỗi viên cách nhau 1 giây. Hết đạn thì tự nạp trong 10 giây; còn đạn thì bấm **R** để nạp sớm. Trong lúc nạp không bắn được, và một thanh trắng dưới thanh máu cho biết tiến độ nạp. Thông số súng của từng nhân vật nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng. Kỵ Sĩ có chiêu Q tạo giáp chặn sát thương 5 giây, hồi 12 giây.
+Hai nhân vật khởi đầu: **Nam Súng Lục** và **Nữ Tiểu Liên**, cùng chỉ số, chỉ khác tạo hình. Súng theo tài liệu thiết kế: bắn 2,5 viên mỗi giây, mỗi người có tối đa 5 viên đạn đang bay cùng lúc, mỗi viên sống 6 giây rồi mờ dần và biến mất. Đủ 5 viên trên bản đồ thì phải chờ một viên biến mất (hết giờ hoặc trúng người) mới bắn tiếp. Ô đạn ở thanh dưới cho biết còn bắn được mấy viên. Thông số súng nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng. Chiêu riêng (như Lăn Né trong tài liệu) chưa có.
 
 **Máu và giáp.** Mỗi nhân vật có thanh giáp (xanh nhạt) nằm trên thanh máu (xanh lá, chuyển vàng rồi đỏ khi yếu). Đạn trừ giáp trước, hết giáp mới trừ máu; hết máu là bị hạ. Vòng bo trừ thẳng vào máu, bỏ qua giáp. Sang vòng mới thì cả hai thanh đầy lại.
 
@@ -18,8 +18,6 @@ Ba nhân vật khởi đầu: **Nam Súng Lục**, **Nữ Tiểu Liên** và **K
 | --- | --- | --- | --- |
 | Nam Súng Lục | 100 | 50 | 25 |
 | Nữ Tiểu Liên | 100 | 50 | 25 |
-| Kỵ Sĩ Xanh Dương | 100 | 50 | 25 |
-| Boss Hắc Ám | 250 | 50 | 25 |
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Mỗi nhân vật có thể thêm `armorRegen: {delay, rate}` để giáp tự hồi sau `delay` giây không trúng đạn, `rate` điểm mỗi giây; hiện chưa bật cho ai. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
@@ -53,8 +51,8 @@ Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http:
 
 | Thiết bị | Di chuyển | Ngắm và bắn | Khác |
 | --- | --- | --- | --- |
-| Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. | **R** nạp đạn (Nam, Nữ). **Q** dùng chiêu (Kỵ Sĩ Xanh Dương). **M** mở bản đồ chiến thuật. |
-| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. | Nút đạn (chạm để nạp), nút chiêu và nút bản đồ trên màn hình |
+| Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. | **M** mở bản đồ chiến thuật. |
+| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. | Ô đạn và nút bản đồ trên màn hình |
 
 **P** hoặc **Esc** mở menu trận. Chế độ trực tuyến vẫn tiếp tục khi mở menu. Đạn và tia phản xạ có thể trúng chính bạn.
 

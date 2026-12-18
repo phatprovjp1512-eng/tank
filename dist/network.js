@@ -49,11 +49,8 @@
         (p.maxArmor === undefined || (Number.isFinite(p.maxArmor) && p.maxArmor >= 0 && p.maxArmor <= 5000)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
-        (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
-        (p.mag === undefined || (Number.isInteger(p.mag) && p.mag >= 0 && p.mag <= 99)) &&
-        (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
-        (p.tankId === undefined || ['red','green','blue','boss','cosmic'].includes(p.tankId)) &&
+        (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen) &&
@@ -79,7 +76,7 @@
       return this.isHost ? this.guests.length + 1 : this.names?.length || 0;
     }
 
-    host(name, tankId = 'blue') {
+    host(name, tankId = 'red') {
       const code = randomId(6);
       this.tankId = tankId;
       this.open(code, name, true);
@@ -91,7 +88,7 @@
       return code;
     }
 
-    join(code, name, tankId = 'blue') {
+    join(code, name, tankId = 'red') {
       if (!/^[A-Z0-9]{6}$/.test(code)) return this.fail('missing');
       this.tankId = tankId;
       this.open(code, name, false);
@@ -219,12 +216,12 @@
             return;
           }
           link.name = cleanName(packet.name);
-          link.tankId = ['red', 'green', 'blue'].includes(packet.tankId) ? packet.tankId : 'green';
+          link.tankId = ['red', 'green'].includes(packet.tankId) ? packet.tankId : 'green';
           this.guests.push(link);
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
-          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
+          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
@@ -267,7 +264,7 @@
 
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
-      this.tanks = [this.tankId || 'blue', ...this.guests.map(p => p.tankId || 'green')];
+      this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
       const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: 0 };
       if (type === 'start') info.target = target;
       this.guests.forEach((p, i) => {

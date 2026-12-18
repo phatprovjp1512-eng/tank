@@ -277,7 +277,6 @@ class Arena {
     if(id<=this.lastId)return;
     this.lastId=id;
     // Reloads only make noise for the local player, and draw no burst.
-    if(type==='reload'){if(player===this.me)this.sound(type);return}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
@@ -386,7 +385,7 @@ class Arena {
         scale:1, footX:0, footY:16
       });
     }else{
-      const heroScale=(p.tankId==='boss'||ci===3)?1.45:1.3;
+      const heroScale=1.3;
       c.scale(heroScale,heroScale);
       window.HeroArt.drawHeroSprite(c, skinKey, {
         aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
@@ -413,18 +412,8 @@ class Arena {
       bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
     }
 
-    // Reload progress bar just under the health bar, visible for every reloading hero.
-    const gun=window.Engine?.WEAPONS?.[p.tankId];
-    if(gun&&p.alive&&p.reload>0){
-      const bw=34,bx=-bw/2,by=heartsY+7;
-      const prog=Math.max(0,Math.min(1,1-p.reload/gun.reload));
-      c.fillStyle=ink;c.fillRect(bx-1,by-1,bw+2,5);
-      c.fillStyle='#3a3457';c.fillRect(bx,by,bw,3);
-      c.fillStyle='#e8e2ff';c.fillRect(bx,by,Math.round(bw*prog),3);
-    }
-
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
-    if(countdown||p.tankId==='boss'){
+    if(countdown){
       c.font='900 12px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle=ink;
       const label=focus?'BẠN':p.name;
       c.strokeText(label,0,labelY,118);c.fillStyle=light;c.fillText(label,0,labelY,118);
@@ -443,6 +432,8 @@ class Arena {
     const ang=Math.atan2(b.vy,b.vx);
     const rapid=Boolean(b.rapid);
     c.save();
+    // Bullets with a set life fade out over their last half second.
+    if(b.life&&b.life-b.age<.5)c.globalAlpha=Math.max(.15,(b.life-b.age)/.5);
     c.translate(Math.round(b.x),Math.round(b.y));
     c.rotate(ang);
     c.imageSmoothingEnabled=false;
@@ -641,9 +632,8 @@ class Arena {
     // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
     s.players.forEach((p,i)=>{
       if(!p.alive)return;
-      const isBoss=p.tankId==='boss'||p.color===3;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
-      if(explore&&i!==me&&!isAlly&&!isBoss&&!isExplored(p.x,p.y))return;
+      if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
       const px=rx+p.x*sx, py=ry+p.y*sy;
       if(i===me){
         c.fillStyle='rgba(255, 232, 117, 0.28)';
@@ -661,13 +651,13 @@ class Arena {
           c.fillText('BẠN',px,py-9);
         }
       }else{
-        const r=full?(isBoss?6:4.5):(isBoss?4.2:3);
+        const r=full?4.5:3;
         c.fillStyle='#14101d';
         c.beginPath();c.arc(px,py,r+1.5,0,Math.PI*2);c.fill();
-        c.fillStyle=isBoss?'#ffcf40':isAlly?'#64f4ff':'#ff4d6d';
+        c.fillStyle=isAlly?'#64f4ff':'#ff4d6d';
         c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-        if(full&&(isBoss||isAlly)){
-          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle=isBoss?'#ffcf40':'#64f4ff';
+        if(full&&isAlly){
+          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle='#64f4ff';
           c.fillText(p.name,px,py-9);
         }
       }
@@ -821,7 +811,7 @@ class Arena {
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const legend=s.mode==='explore'
-          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm vàng = Boss Hắc Ám'
+          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm đỏ = Lính Gác'
           :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
         c.fillText(legend,480,fy+fh+22);
         c.restore();
