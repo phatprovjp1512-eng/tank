@@ -149,65 +149,48 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  step(e,205); assert(p.alive); assert.equal(p.power,'');
 }
 // Default 3 lives (3 hearts): survives 2 hits, eliminated on 3rd hit, refills on next round.
+// Health and armor: every hero starts at 100 health and 50 armor, bullets deal 25,
+// armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
+ const C=Engine.CHARACTERS;
+ for(const id of ['red','green','blue']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25});
+ assert.equal(C.boss.hp,250);
+ assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
  const s=e.state;
  e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
  step(e,180);
  assert.equal(s.phase,'play');
- assert.equal(s.players[0].hp,3); assert.equal(s.players[0].maxHp,3);
- assert.equal(s.players[1].hp,3);
- Object.assign(s.players[1],{x:220,y:96,a:Math.PI});
+ const [a,b]=s.players;
+ assert.equal(a.hp,100); assert.equal(a.maxHp,100); assert.equal(a.armor,50); assert.equal(a.maxArmor,50);
+ Object.assign(b,{x:220,y:96,a:Math.PI});
+ const expected=[[100,25],[100,0],[75,0],[50,0],[25,0]];
+ for(const [hp,armor] of expected){
+  step(e,1,[{fire:true,a:0}]); step(e,35);
+  assert.equal(b.hp,hp); assert.equal(b.armor,armor); assert.equal(b.alive,true);
+  step(e,25); // clear hit invuln and the 1s shot delay
+ }
  step(e,1,[{fire:true,a:0}]); step(e,35);
- assert.equal(s.players[1].hp,2); assert.equal(s.players[1].alive,true);
- step(e,25); // clear hit invuln & cooldown
- step(e,1,[{fire:true,a:0}]); step(e,35);
- assert.equal(s.players[1].hp,1); assert.equal(s.players[1].alive,true);
- step(e,25);
- step(e,1,[{fire:true,a:0}]); step(e,35);
- assert.equal(s.players[1].hp,0); assert.equal(s.players[1].alive,false);
- step(e,10); assert.equal(s.phase,'round'); assert.equal(s.players[0].score,1);
- step(e,150); assert.equal(s.phase,'countdown'); assert.equal(s.players[1].hp,3);
+ assert.equal(b.hp,0); assert.equal(b.alive,false);
+ step(e,10); assert.equal(s.phase,'round'); assert.equal(a.score,1);
+ step(e,150); assert.equal(s.phase,'countdown'); assert.equal(b.hp,100); assert.equal(b.armor,50);
 }
-// Magazine guns (Nam Súng Lục = red, Nữ Tiểu Liên = green): 10 rounds, 1 shot per second,
-// 10s reload, auto-reload when empty, R reloads early, no firing while reloading.
+// damage(): custom amounts, armor-piercing hits, one-hit-kill rule and optional armor regen.
 {
- const W=Engine.WEAPONS;
- assert.deepEqual(W.red,{mag:10,delay:1,reload:10});
- assert.deepEqual(W.green,{mag:10,delay:1,reload:10});
- assert.equal(W.blue,undefined);
- const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'},{name:'Kn',bot:false,tankId:'blue'}],5);
- const s=e.state;
- e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
- step(e,180);
- const [nam,nu,kn]=s.players;
- assert.equal(nam.ammo,10); assert.equal(nam.mag,10); assert.equal(nam.reload,0);
- assert.equal(nu.ammo,10); assert.equal(kn.mag,0);
- const reloads=[];
- const hold=n=>{let fired=0;for(let f=0;f<n;f++){s.bullets=[];const before=e.serial;e.step(1/60,[{fire:true,a:0}]);
-  nam.invuln=nu.invuln=kn.invuln=99;const fresh=s.events.filter(ev=>ev.player===0&&ev.id>before);
-  fired+=fresh.filter(ev=>ev.type==='shoot').length;reloads.push(...fresh.filter(ev=>ev.type==='reload'))}return fired};
- // Park everyone far apart and invulnerable so stray rounds never end the round.
- Object.assign(nam,{x:96,y:96}); Object.assign(nu,{x:860,y:480}); Object.assign(kn,{x:860,y:96});
- // Holding fire for 1.5s gives exactly 2 shots (t=0 and t=1s).
- assert.equal(hold(90),2); assert.equal(nam.ammo,8);
- // Keep holding: the 10th shot empties the magazine and reloading starts by itself.
- assert.equal(hold(9*60),8); assert.equal(nam.ammo,0); assert(nam.reload>0);
- assert.equal(reloads.length,1);
- // No shots during the 10s reload, then the magazine is full again.
- // Reload began at t=9s and 1.5s already passed, so 8s of holding fires nothing.
- assert.equal(hold(8*60),0); assert.equal(nam.ammo,0); assert(nam.reload>0.4);
- step(e,40); assert.equal(nam.reload,0); assert.equal(nam.ammo,10);
- // R with rounds left starts an early reload; R on a full magazine does nothing.
- step(e,1,[{reload:true}]); assert.equal(nam.reload,0);
- assert.equal(hold(61),2); assert.equal(nam.ammo,8);
- step(e,1,[{reload:true}]); assert(nam.reload>9.9&&nam.reload<=10);
- assert.equal(hold(60),0); assert.equal(nam.ammo,8);
- step(e,9*60+5); assert.equal(nam.ammo,10); assert.equal(nam.reload,0);
- // Blue keeps the classic gun: no magazine, reload input ignored.
- step(e,1,[{},{},{reload:true}]); assert.equal(kn.reload,0); assert.equal(kn.ammo,0);
- // A new round refills the magazine.
- nam.ammo=3; e.newRound(); assert.equal(s.players[0].ammo,10); assert.equal(s.players[0].reload,0);
+ const e=new Engine([{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; step(e,180);
+ const p=s.players[0];
+ e.damage(0,-1,60); assert.equal(p.armor,0); assert.equal(p.hp,90); // 50 soaked, 10 through
+ p.invuln=0; e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,75);
+ const k=new Engine([{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5,0,{oneHitKill:true});
+ step(k,180); k.damage(1,0); assert.equal(k.state.players[1].alive,false);
+ const saved=Engine.CHARACTERS.red.armorRegen;
+ Engine.CHARACTERS.red.armorRegen={delay:2,rate:25};
+ p.invuln=0; p.armor=0; p.calm=0;
+ step(e,60); assert.equal(p.armor,0);            // still inside the 2s delay
+ step(e,90); assert(p.armor>10&&p.armor<15);      // 0.5s past the delay: about 12.5 armor back
+ step(e,120); assert.equal(p.armor,50);           // capped at max armor
+ if(saved===undefined) delete Engine.CHARACTERS.red.armorRegen; else Engine.CHARACTERS.red.armorRegen=saved;
 }
 // Blue tank Q skill: activates 5s energy shield, blocks hits while active, disappears after 5s.
 {
@@ -225,9 +208,9 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  assert(s.players[0].skillTime>4.9&&s.players[0].skillTime<=5);
  assert(s.players[0].skillCd>11.9);
  assert(s.events.some(ev=>ev.type==='skill'));
- // Bullet hits Blue while Q shield is active -> blocked, 3 hearts intact!
+ // Bullet hits Blue while Q shield is active -> blocked, health and armor intact.
  step(e,35);
- assert.equal(s.players[0].hp,3); assert.equal(s.players[0].alive,true);
+ assert.equal(s.players[0].hp,100); assert.equal(s.players[0].armor,50); assert.equal(s.players[0].alive,true);
  assert(s.players[0].skillTime>4);
  // Advance past 5 seconds -> shield disappears automatically!
  step(e,270);
@@ -236,9 +219,9 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  // Trying Q again during cooldown does not re-activate.
  step(e,1,[{skill:true},{}]);
  assert.equal(s.players[0].skillTime,0);
- // Now a bullet reduces Blue's hearts 3 -> 2.
+ // Now a bullet hits Blue: armor soaks it.
  step(e,1,[{},{fire:true,a:Math.PI}]); step(e,35);
- assert.equal(s.players[0].hp,2); assert.equal(s.players[0].alive,true);
+ assert.equal(s.players[0].hp,100); assert.equal(s.players[0].armor,25); assert.equal(s.players[0].alive,true);
 }
 for(let i=0;i<1000;i++) {
  const e=new Engine(Array.from({length:2+i%3},(_,i)=>({name:'player'+i,bot:true})));
@@ -288,8 +271,8 @@ for(let i=0;i<1000;i++) {
  s.zone.x=s.worldW/2; s.zone.y=s.worldH/2; s.zone.r=260;
  step(e,1,[{},{skill:true}]);
  step(e,165); // ~2.75s -> storm tick at 2.6s
- assert.equal(s.players[0].hp,2);
- assert.equal(s.players[1].hp,3);
+ assert.equal(s.players[0].hp,85); assert.equal(s.players[0].armor,50); // storm ignores armor
+ assert.equal(s.players[1].hp,100);
 }
 // Mega 65x45 10-minute Royale maze (2,925 cells, 12 players, no random loot, 35s first zone wait).
 {
@@ -316,9 +299,9 @@ for(let i=0;i<1000;i++) {
 // Explore Dungeon mode: 27x19 maze, 5 Treasure Chests, team friendly-fire immunity, heal on chest (no power gift), win floor at 5/5 chests.
 {
  const e=new Engine([
-  {name:'Hero1',bot:false,color:2,tankId:'blue',maxHp:3,team:'hero'},
-  {name:'Hero2',bot:false,color:1,tankId:'red',maxHp:3,team:'hero'},
-  {name:'Boss',bot:false,color:3,tankId:'boss',maxHp:5,team:'mob'}
+  {name:'Hero1',bot:false,color:2,tankId:'blue',team:'hero'},
+  {name:'Hero2',bot:false,color:1,tankId:'red',team:'hero'},
+  {name:'Boss',bot:false,color:3,tankId:'boss',team:'mob'}
  ],3,3,{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300});
  const s=e.state;
  assert.equal(s.mode,'explore');
@@ -331,15 +314,16 @@ for(let i=0;i<1000;i++) {
  Object.assign(s.players[1],{x:200,y:100,a:Math.PI});
  step(e,1,[{fire:true,a:0},{},{}]);
  step(e,30);
- assert.equal(s.players[1].hp,3);
+ assert.equal(s.players[1].hp,100); assert.equal(s.players[1].armor,50);
+ assert.equal(s.players[2].hp,250);
  // Chest opening heals hurt hero & increments chestsOpened; opening all 5 clears the floor!
- s.players[0].hp=2;
+ s.players[0].hp=50;
  for(const ch of s.chests){
   Object.assign(s.players[0],{x:ch.x,y:ch.y});
   step(e,1);
  }
  assert.equal(s.chestsOpened,5);
- assert.equal(s.players[0].hp,3);
+ assert.equal(s.players[0].hp,100); // +30 per chest, capped at max health
  assert.equal(s.players[0].power,''); // chests no longer hand out powers
  step(e,10);
  assert.equal(s.phase,'round');

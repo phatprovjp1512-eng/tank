@@ -208,12 +208,9 @@ function tankDot(colorIndex){
   const col=paints[colorIndex]?.[1]||'#38bdf8';
   return '<span class="tank-dot" style="background:'+col+'"></span>';
 }
-function heartsMarkup(hp,maxHp=3){
-  let out='<span class="hearts" aria-label="'+hp+' trên '+maxHp+' mạng">';
-  for(let i=0;i<maxHp;i++){
-    out+='<svg class="'+(i<hp?'':'lost')+'"><use href="#heart"/></svg>';
-  }
-  return out+'</span>';
+// Health and armor bars for a score card; syncScoreCard keeps them current.
+function vitalsMarkup(){
+  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span></span>';
 }
 
 function animateModalTanks(selector){
@@ -321,7 +318,7 @@ function openStarterOnboarding(){
     '</button>'
   ).join('');
   panel('Chọn nhân vật & đặt tên',
-    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có 3 trái tim và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
+    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có thanh máu, giáp và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -451,7 +448,7 @@ const GAME_MODES={
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
     badge:'SƯƠNG MÙ · 5 RƯƠNG & BOSS',accent:'#ffcf40',
-    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (5 tim).',
+    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (250 máu).',
     opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3}
   },
   quick:{
@@ -477,11 +474,11 @@ const BOT_SQUAD=[
   {name:'Xích Hỏa',color:1,tankId:'red'}
 ];
 const DUNGEON_MOBS=[
-  {name:'Boss Hắc Ám',color:3,tankId:'boss',bot:true,maxHp:5,team:'mob'},
-  {name:'Lính Gác 1',color:1,tankId:'red',bot:true,maxHp:3,team:'mob'},
-  {name:'Lính Gác 2',color:0,tankId:'green',bot:true,maxHp:3,team:'mob'},
-  {name:'Lính Gác 3',color:2,tankId:'blue',bot:true,maxHp:3,team:'mob'},
-  {name:'Lính Gác 4',color:1,tankId:'red',bot:true,maxHp:3,team:'mob'}
+  {name:'Boss Hắc Ám',color:3,tankId:'boss',bot:true,team:'mob'},
+  {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
+  {name:'Lính Gác 2',color:0,tankId:'green',bot:true,team:'mob'},
+  {name:'Lính Gác 3',color:2,tankId:'blue',bot:true,team:'mob'},
+  {name:'Lính Gác 4',color:1,tankId:'red',bot:true,team:'mob'}
 ];
 
 function startOfflineMode(modeId){
@@ -489,7 +486,7 @@ function startOfflineMode(modeId){
   const st=activeStarter();
   if(modeId==='explore'){
     const roster=[
-      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3,team:'hero'},
+      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
       ...DUNGEON_MOBS.map(m=>({...m}))
     ];
     begin('solo',roster,0,{...cfg.opts});
@@ -497,16 +494,16 @@ function startOfflineMode(modeId){
   }
   if(modeId==='quick'){
     const roster=[
-      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
-      ...BOT_SQUAD.slice(1,4).map(b=>({...b,bot:true,maxHp:3}))
+      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
+      ...BOT_SQUAD.slice(1,4).map(b=>({...b,bot:true}))
     ];
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
   // Royale 10-min Mega Map (12 fighters: Bạn + Boss Hắc Ám + 10 AI Chiến Binh)
   const roster=[
-    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
-    ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true,maxHp:3}))
+    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
+    ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true}))
   ];
   begin('solo',roster,0,{...cfg.opts});
 }
@@ -671,7 +668,7 @@ function onNetwork(event,data){
       if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13}
       const roster=data.names.map((n,i)=>{
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
-        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,maxHp:3,team:isExplore?'hero':''};
+        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
       });
       if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
       begin('online',roster,data.me,opts);
@@ -835,9 +832,8 @@ function buildScoreCard(entry,ci,idAttr=''){
   el.className='score';
   if(idAttr)el.id=idAttr;
   el.style.borderBottomColor=paints[ci%4][1];
-  el.innerHTML=tankDot(ci%4)+'<div class="score-info"><b style="color:'+paints[ci%4][0]+'"></b>'+heartsMarkup(entry.maxHp,entry.maxHp)+'</div><span class="pts">0</span>';
+  el.innerHTML=tankDot(ci%4)+'<div class="score-info"><b style="color:'+paints[ci%4][0]+'"></b>'+vitalsMarkup()+'</div><span class="pts">0</span>';
   el.querySelector('b').textContent=entry.name;
-  el.dataset.hp=String(entry.maxHp);
   return el;
 }
 
@@ -845,12 +841,11 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   cancelAnimationFrame(frame);release();hide();
   const byIdx=['green','red','blue','boss'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
-    {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',maxHp:3,team:''}:
+    {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',team:''}:
     {
       name:entry.name,bot:Boolean(entry.bot),
       color:Number.isInteger(entry.color)?entry.color%4:i%4,
       tankId:entry.tankId||byIdx[(Number.isInteger(entry.color)?entry.color:i)%4]||'green',
-      maxHp:Number.isInteger(entry.maxHp)?entry.maxHp:3,
       team:entry.team||''
     });
   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
@@ -886,7 +881,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   }
 
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
-  engine=me===0?new Engine(roster,targetPts,3,opts):null;
+  engine=me===0?new Engine(roster,targetPts,0,opts):null;
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
@@ -944,7 +939,7 @@ function result(){
   if($('again')){
     $('again').disabled=!!net&&net.count<2;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,maxHp:p.maxHp||3,team:p.team||''})),0,mapOpts);
+    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
   }
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
   $('leave').onclick=quit;
@@ -955,11 +950,19 @@ function syncScoreCard(el,p){
   if(!el||!p)return;
   const pts=el.querySelector('.pts');
   if(pts&&pts.textContent!==String(p.score))pts.textContent=p.score;
-  const maxHp=p.maxHp||3;
-  const hp=p.hp??(p.alive?maxHp:0);
-  if(el.dataset.hp!==String(hp)){
-    el.dataset.hp=String(hp);
-    el.querySelectorAll('.hearts svg').forEach((svg,idx)=>svg.classList.toggle('lost',idx>=hp));
+  const maxHp=p.maxHp||1;
+  const hp=Math.max(0,Math.round(p.hp??(p.alive?maxHp:0)));
+  const armor=Math.max(0,Math.round(p.armor||0)), maxArmor=p.maxArmor||0;
+  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor;
+  if(el.dataset.vitals!==key){
+    el.dataset.vitals=key;
+    const f=hp/maxHp;
+    const hpBar=el.querySelector('.vbar.hp i'), armorBar=el.querySelector('.vbar.armor i');
+    hpBar.style.width=(f*100)+'%';
+    hpBar.parentElement.dataset.level=f>.5?'ok':f>.25?'mid':'low';
+    armorBar.parentElement.hidden=!maxArmor;
+    if(maxArmor)armorBar.style.width=(armor/maxArmor*100)+'%';
+    el.title='Máu '+hp+'/'+maxHp+(maxArmor?' · Giáp '+armor+'/'+maxArmor:'');
   }
   el.style.opacity=p.alive?1:.52;
 }

@@ -59,6 +59,8 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert.equal(s.worldH,45*64);
     assert(s.zone && s.zone.r>2000);
     assert.equal(s.players.length,12);
+    assert(s.players.every(p=>Number.isInteger(p.ammo)&&Number.isInteger(p.mag)&&Number.isFinite(p.reload)),'guests receive magazine state');
+    assert(s.players.every(p=>p.maxHp===100&&p.hp<=100&&p.maxArmor===50&&p.armor<=50),'guests receive health and armor');
     assert.deepEqual(s.walls,game.state.walls);
   }
   guests[0].close();

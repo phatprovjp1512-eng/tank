@@ -501,9 +501,29 @@
     green: {mag: 10, delay: 1, reload: 10}  // Nữ Tiểu Liên
   };
   const Q_SHIELD_COOLDOWN = 12;
+  // Survival stats per character, the single place to balance heroes.
+  //   hp      max health; the hero dies at 0
+  //   armor   max armor; soaks bullet damage before health does
+  //   damage  health/armor removed by each of this hero's bullets
+  //   armorRegen  optional {delay, rate}: after `delay` seconds without being hit,
+  //               armor refills at `rate` points per second (off when omitted)
+  // Add new characters here as they ship; unknown ids fall back to DEFAULT_STATS.
+  const DEFAULT_STATS = {hp: 100, armor: 50, damage: 25};
+  const CHARACTERS = {
+    red: {hp: 100, armor: 50, damage: 25},    // Nam Súng Lục
+    green: {hp: 100, armor: 50, damage: 25},  // Nữ Tiểu Liên
+    blue: {hp: 100, armor: 50, damage: 25},   // Kỵ Sĩ Xanh Dương
+    boss: {hp: 250, armor: 50, damage: 25}    // Boss Hắc Ám
+  };
+  const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
+  const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
+  const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
   class Engine {
-    constructor(roster, target = 5, maxHp = 3, opts = {}) {
+    // `lives` is kept for old callers: passing 1 turns on one-hit kills, like opts.oneHitKill.
+    // Any other value is ignored; health and armor come from CHARACTERS.
+    constructor(roster, target = 5, lives = 0, opts = {}) {
+      this.oneHitKill = opts.oneHitKill === true || lives === 1;
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
       this.worldW = this.cols * TILE;
@@ -515,21 +535,21 @@
       // Random map pickups are off by default; pass opts.maxItems > 0 to turn them back on.
       this.maxItems = Number.isInteger(opts.maxItems) ? Math.max(0, opts.maxItems) : 0;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
-      const lives = Math.max(1, Number.isInteger(maxHp) ? maxHp : 3);
 
       this.state = {
         mode: this.gameMode,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
         chestGoal: this.chestGoal, chestsOpened: 0, chests: [],
-        players: roster.map(({name, bot, color, tankId, maxHp: pLives, team}, i) => {
+        players: roster.map(({name, bot, color, tankId, team}, i) => {
           const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : (i % 4);
-          const hp = Math.max(1, Number.isInteger(pLives) ? pLives : lives);
+          const id = typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green');
+          const stats = statsOf(id);
           return {
-            name, bot: !!bot, score: 0, kills: 0, color: ci,
-            tankId: typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green'),
+            name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
-            hp, maxHp: hp, skillTime: 0, skillCd: 0, invuln: 0
+            hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
+            skillTime: 0, skillCd: 0, invuln: 0
           };
         }),
         round: 0, target, events: []
@@ -590,7 +610,7 @@
           this.zoneTimers[i] = (this.zoneTimers[i] || 0) + dt;
           if (this.zoneTimers[i] >= tickInterval) {
             this.zoneTimers[i] = 0;
-            this.damage(i, -1);
+            this.damage(i, -1, ZONE_DAMAGE, {pierceArmor: true});
           }
         } else {
           this.zoneTimers[i] = 0;
@@ -653,7 +673,7 @@
           .sort((a, b) => d2(a, midPt) - d2(b, midPt))[0];
         const a = Math.atan2(facing.y - start.y, facing.x - start.x);
         Object.assign(p, start, {
-          a, body: a, alive: true, hp: p.maxHp,
+          a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0,
           power: '', powerTime: 0, cooldown: 0,
           skillTime: 0, skillCd: 0, invuln: 0,
           ammo: WEAPONS[p.tankId]?.mag || 0, mag: WEAPONS[p.tankId]?.mag || 0, reload: 0
@@ -742,7 +762,10 @@
       else if (vx || vy) p.a = p.body;
     }
 
-    damage(i, attacker = -1) {
+    // Every hit goes through here so skills can hook one place later.
+    // amount defaults to the attacker's bullet damage (DEFAULT_STATS without an attacker).
+    // opts.pierceArmor skips armor (storm damage).
+    damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
       if (attacker >= 0 && attacker !== i) {
@@ -760,7 +783,15 @@
         p.powerTime = 0;
         return true;
       }
-      p.hp = Math.max(0, (p.hp ?? 1) - 1);
+      if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
+      if (this.oneHitKill) amount = Infinity;
+      p.calm = 0;
+      if (!opts.pierceArmor && p.armor > 0 && Number.isFinite(amount)) {
+        const soaked = Math.min(p.armor, amount);
+        p.armor -= soaked;
+        amount -= soaked;
+      }
+      p.hp = Math.max(0, Number.isFinite(amount) ? Math.round(p.hp - amount) : 0);
       if (p.hp > 0) {
         p.invuln = 0.35;
         this.emit('hit', p, i);
@@ -945,6 +976,11 @@
         }
         if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+        const regen = statsOf(p.tankId).armorRegen;
+        if (p.alive && regen && p.armor < p.maxArmor) {
+          p.calm += dt;
+          if (p.calm >= regen.delay) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
+        }
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
         if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
           p.skillTime = Q_SHIELD_DURATION;
@@ -978,7 +1014,7 @@
             if (!chest.opened && d2(chest, p) <= 34 ** 2) {
               chest.opened = true;
               s.chestsOpened++;
-              if (p.hp < p.maxHp) p.hp++;
+              p.hp = Math.min(p.maxHp, p.hp + CHEST_HEAL);
               this.emit('chest', chest, i);
             }
           }
@@ -1042,6 +1078,8 @@
   }
 
   Engine.WEAPONS = WEAPONS;
+  Engine.CHARACTERS = CHARACTERS;
+  Engine.statsOf = statsOf;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();

@@ -236,9 +236,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .score .tank-dot{width:14px;height:14px;border-radius:2px;border:2px solid var(--ink);flex-shrink:0}
 .score-info{display:flex;flex-direction:column;min-width:0;gap:2px}
 .score b{max-width:15vw;line-height:1.1;text-shadow:0 2px 0 var(--ink)}
-.hearts{display:inline-flex;align-items:center;gap:3px}
-.hearts svg{width:16px;height:16px;color:var(--heart);filter:drop-shadow(0 2px 0 var(--ink))}
-.hearts svg.lost{color:#3c3657;opacity:.75}
+.vitals{display:flex;flex-direction:column;gap:2px;width:clamp(56px,7vw,84px);margin-top:3px}
+.vbar{display:block;position:relative;height:10px;background:#3a3457;border:2px solid var(--ink);border-radius:2px;overflow:hidden}
+.vbar.armor{height:8px}
+.vbar[hidden]{display:none}
+.vbar i{position:absolute;inset:0 auto 0 0;width:100%;background:#5fd35a;transition:width .15s steps(4)}
+.vbar.armor i{background:#8fd3ff}
+.vbar.hp[data-level=mid] i{background:#ffcf40}
+.vbar.hp[data-level=low] i{background:#ff5a4f}
 .score .pts{color:var(--gold);font-weight:900;font-size:1.18em;margin-left:4px;text-shadow:0 2px 0 var(--ink)}
 
 #stage{position:relative;width:var(--gameW);aspect-ratio:5/3;border:4px solid var(--ink);box-shadow:0 0 0 3px #4b446e,0 8px 0 #0a0812}
@@ -353,7 +358,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   #scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   #battle .expand{display:none}
   .score{padding:4px 6px;gap:5px;font-size:.75rem}
-  .hearts svg{width:14px;height:14px}
+  .vitals{width:48px}
   #top{gap:6px}
   #bottom{font-size:.75rem;flex-wrap:wrap;justify-content:center}
   #keys{flex-basis:100%;order:3}
@@ -1518,8 +1523,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
         (p.team === undefined || ['', 'hero', 'mob'].includes(p.team)) &&
-        (p.hp === undefined || (Number.isInteger(p.hp) && p.hp >= 0 && p.hp <= 12)) &&
-        (p.maxHp === undefined || (Number.isInteger(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 12)) &&
+        (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 5000)) &&
+        (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 5000)) &&
+        (p.armor === undefined || (Number.isFinite(p.armor) && p.armor >= 0 && p.armor <= 5000)) &&
+        (p.maxArmor === undefined || (Number.isFinite(p.maxArmor) && p.maxArmor >= 0 && p.maxArmor <= 5000)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
@@ -2325,9 +2332,29 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     green: {mag: 10, delay: 1, reload: 10}  // Nữ Tiểu Liên
   };
   const Q_SHIELD_COOLDOWN = 12;
+  // Survival stats per character, the single place to balance heroes.
+  //   hp      max health; the hero dies at 0
+  //   armor   max armor; soaks bullet damage before health does
+  //   damage  health/armor removed by each of this hero's bullets
+  //   armorRegen  optional {delay, rate}: after `delay` seconds without being hit,
+  //               armor refills at `rate` points per second (off when omitted)
+  // Add new characters here as they ship; unknown ids fall back to DEFAULT_STATS.
+  const DEFAULT_STATS = {hp: 100, armor: 50, damage: 25};
+  const CHARACTERS = {
+    red: {hp: 100, armor: 50, damage: 25},    // Nam Súng Lục
+    green: {hp: 100, armor: 50, damage: 25},  // Nữ Tiểu Liên
+    blue: {hp: 100, armor: 50, damage: 25},   // Kỵ Sĩ Xanh Dương
+    boss: {hp: 250, armor: 50, damage: 25}    // Boss Hắc Ám
+  };
+  const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
+  const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
+  const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
   class Engine {
-    constructor(roster, target = 5, maxHp = 3, opts = {}) {
+    // `lives` is kept for old callers: passing 1 turns on one-hit kills, like opts.oneHitKill.
+    // Any other value is ignored; health and armor come from CHARACTERS.
+    constructor(roster, target = 5, lives = 0, opts = {}) {
+      this.oneHitKill = opts.oneHitKill === true || lives === 1;
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
       this.worldW = this.cols * TILE;
@@ -2339,21 +2366,21 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       // Random map pickups are off by default; pass opts.maxItems > 0 to turn them back on.
       this.maxItems = Number.isInteger(opts.maxItems) ? Math.max(0, opts.maxItems) : 0;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
-      const lives = Math.max(1, Number.isInteger(maxHp) ? maxHp : 3);
 
       this.state = {
         mode: this.gameMode,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
         chestGoal: this.chestGoal, chestsOpened: 0, chests: [],
-        players: roster.map(({name, bot, color, tankId, maxHp: pLives, team}, i) => {
+        players: roster.map(({name, bot, color, tankId, team}, i) => {
           const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : (i % 4);
-          const hp = Math.max(1, Number.isInteger(pLives) ? pLives : lives);
+          const id = typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green');
+          const stats = statsOf(id);
           return {
-            name, bot: !!bot, score: 0, kills: 0, color: ci,
-            tankId: typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green'),
+            name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
-            hp, maxHp: hp, skillTime: 0, skillCd: 0, invuln: 0
+            hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
+            skillTime: 0, skillCd: 0, invuln: 0
           };
         }),
         round: 0, target, events: []
@@ -2414,7 +2441,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           this.zoneTimers[i] = (this.zoneTimers[i] || 0) + dt;
           if (this.zoneTimers[i] >= tickInterval) {
             this.zoneTimers[i] = 0;
-            this.damage(i, -1);
+            this.damage(i, -1, ZONE_DAMAGE, {pierceArmor: true});
           }
         } else {
           this.zoneTimers[i] = 0;
@@ -2477,7 +2504,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           .sort((a, b) => d2(a, midPt) - d2(b, midPt))[0];
         const a = Math.atan2(facing.y - start.y, facing.x - start.x);
         Object.assign(p, start, {
-          a, body: a, alive: true, hp: p.maxHp,
+          a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0,
           power: '', powerTime: 0, cooldown: 0,
           skillTime: 0, skillCd: 0, invuln: 0,
           ammo: WEAPONS[p.tankId]?.mag || 0, mag: WEAPONS[p.tankId]?.mag || 0, reload: 0
@@ -2566,7 +2593,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       else if (vx || vy) p.a = p.body;
     }
 
-    damage(i, attacker = -1) {
+    // Every hit goes through here so skills can hook one place later.
+    // amount defaults to the attacker's bullet damage (DEFAULT_STATS without an attacker).
+    // opts.pierceArmor skips armor (storm damage).
+    damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
       if (attacker >= 0 && attacker !== i) {
@@ -2584,7 +2614,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         p.powerTime = 0;
         return true;
       }
-      p.hp = Math.max(0, (p.hp ?? 1) - 1);
+      if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
+      if (this.oneHitKill) amount = Infinity;
+      p.calm = 0;
+      if (!opts.pierceArmor && p.armor > 0 && Number.isFinite(amount)) {
+        const soaked = Math.min(p.armor, amount);
+        p.armor -= soaked;
+        amount -= soaked;
+      }
+      p.hp = Math.max(0, Number.isFinite(amount) ? Math.round(p.hp - amount) : 0);
       if (p.hp > 0) {
         p.invuln = 0.35;
         this.emit('hit', p, i);
@@ -2769,6 +2807,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         }
         if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+        const regen = statsOf(p.tankId).armorRegen;
+        if (p.alive && regen && p.armor < p.maxArmor) {
+          p.calm += dt;
+          if (p.calm >= regen.delay) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
+        }
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
         if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
           p.skillTime = Q_SHIELD_DURATION;
@@ -2802,7 +2845,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             if (!chest.opened && d2(chest, p) <= 34 ** 2) {
               chest.opened = true;
               s.chestsOpened++;
-              if (p.hp < p.maxHp) p.hp++;
+              p.hp = Math.min(p.maxHp, p.hp + CHEST_HEAL);
               this.emit('chest', chest, i);
             }
           }
@@ -2866,6 +2909,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   }
 
   Engine.WEAPONS = WEAPONS;
+  Engine.CHARACTERS = CHARACTERS;
+  Engine.statsOf = statsOf;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();
@@ -3273,22 +3318,28 @@ class Arena {
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=p.y<54?32:-35;
-    if(maxHp>1){
-      const spacing=12;
-      const startX=-((maxHp-1)*spacing)/2;
-      for(let h=0;h<maxHp;h++){
-        Arena.drawHeart(c,startX+h*spacing,heartsY,h<hp);
-      }
+    // Armor bar (steel blue) stacked on the health bar (green, then yellow, then red).
+    if(p.alive){
+      const bw=34,bx=-bw/2,maxArmor=p.maxArmor||0;
+      const bar=(y,h,frac,color)=>{
+        c.fillStyle=ink;c.fillRect(bx-1,y-1,bw+2,h+2);
+        c.fillStyle='#3a3457';c.fillRect(bx,y,bw,h);
+        const w=Math.round(bw*Math.max(0,Math.min(1,frac)));
+        if(w>0){c.fillStyle=color;c.fillRect(bx,y,w,h)}
+      };
+      if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,'#8fd3ff');
+      const f=hp/maxHp;
+      bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
     }
 
-    // Reload progress bar just under the hearts, visible for every reloading hero.
+    // Reload progress bar just under the health bar, visible for every reloading hero.
     const gun=window.Engine?.WEAPONS?.[p.tankId];
     if(gun&&p.alive&&p.reload>0){
-      const bw=34,bx=-bw/2,by=heartsY+(p.y<54?-12:6);
+      const bw=34,bx=-bw/2,by=heartsY+7;
       const prog=Math.max(0,Math.min(1,1-p.reload/gun.reload));
       c.fillStyle=ink;c.fillRect(bx-1,by-1,bw+2,5);
       c.fillStyle='#3a3457';c.fillRect(bx,by,bw,3);
-      c.fillStyle='#ffcf40';c.fillRect(bx,by,Math.round(bw*prog),3);
+      c.fillStyle='#e8e2ff';c.fillRect(bx,by,Math.round(bw*prog),3);
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
@@ -3914,12 +3965,9 @@ function tankDot(colorIndex){
   const col=paints[colorIndex]?.[1]||'#38bdf8';
   return '<span class="tank-dot" style="background:'+col+'"></span>';
 }
-function heartsMarkup(hp,maxHp=3){
-  let out='<span class="hearts" aria-label="'+hp+' trên '+maxHp+' mạng">';
-  for(let i=0;i<maxHp;i++){
-    out+='<svg class="'+(i<hp?'':'lost')+'"><use href="#heart"/></svg>';
-  }
-  return out+'</span>';
+// Health and armor bars for a score card; syncScoreCard keeps them current.
+function vitalsMarkup(){
+  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span></span>';
 }
 
 function animateModalTanks(selector){
@@ -4027,7 +4075,7 @@ function openStarterOnboarding(){
     '</button>'
   ).join('');
   panel('Chọn nhân vật & đặt tên',
-    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có 3 trái tim và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
+    '<p>Chọn <b>1 trong 3 nhân vật cầm súng</b> (mỗi người có thanh máu, giáp và chiêu đặc biệt phím <b>Q</b>) rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -4157,7 +4205,7 @@ const GAME_MODES={
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
     badge:'SƯƠNG MÙ · 5 RƯƠNG & BOSS',accent:'#ffcf40',
-    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (5 tim).',
+    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ Boss Hắc Ám (250 máu).',
     opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3}
   },
   quick:{
@@ -4183,11 +4231,11 @@ const BOT_SQUAD=[
   {name:'Xích Hỏa',color:1,tankId:'red'}
 ];
 const DUNGEON_MOBS=[
-  {name:'Boss Hắc Ám',color:3,tankId:'boss',bot:true,maxHp:5,team:'mob'},
-  {name:'Lính Gác 1',color:1,tankId:'red',bot:true,maxHp:3,team:'mob'},
-  {name:'Lính Gác 2',color:0,tankId:'green',bot:true,maxHp:3,team:'mob'},
-  {name:'Lính Gác 3',color:2,tankId:'blue',bot:true,maxHp:3,team:'mob'},
-  {name:'Lính Gác 4',color:1,tankId:'red',bot:true,maxHp:3,team:'mob'}
+  {name:'Boss Hắc Ám',color:3,tankId:'boss',bot:true,team:'mob'},
+  {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
+  {name:'Lính Gác 2',color:0,tankId:'green',bot:true,team:'mob'},
+  {name:'Lính Gác 3',color:2,tankId:'blue',bot:true,team:'mob'},
+  {name:'Lính Gác 4',color:1,tankId:'red',bot:true,team:'mob'}
 ];
 
 function startOfflineMode(modeId){
@@ -4195,7 +4243,7 @@ function startOfflineMode(modeId){
   const st=activeStarter();
   if(modeId==='explore'){
     const roster=[
-      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3,team:'hero'},
+      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
       ...DUNGEON_MOBS.map(m=>({...m}))
     ];
     begin('solo',roster,0,{...cfg.opts});
@@ -4203,16 +4251,16 @@ function startOfflineMode(modeId){
   }
   if(modeId==='quick'){
     const roster=[
-      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
-      ...BOT_SQUAD.slice(1,4).map(b=>({...b,bot:true,maxHp:3}))
+      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
+      ...BOT_SQUAD.slice(1,4).map(b=>({...b,bot:true}))
     ];
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
   // Royale 10-min Mega Map (12 fighters: Bạn + Boss Hắc Ám + 10 AI Chiến Binh)
   const roster=[
-    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,maxHp:3},
-    ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true,maxHp:3}))
+    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
+    ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true}))
   ];
   begin('solo',roster,0,{...cfg.opts});
 }
@@ -4377,7 +4425,7 @@ function onNetwork(event,data){
       if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13}
       const roster=data.names.map((n,i)=>{
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['blue','red','green'][i%3]);
-        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,maxHp:3,team:isExplore?'hero':''};
+        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
       });
       if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
       begin('online',roster,data.me,opts);
@@ -4541,9 +4589,8 @@ function buildScoreCard(entry,ci,idAttr=''){
   el.className='score';
   if(idAttr)el.id=idAttr;
   el.style.borderBottomColor=paints[ci%4][1];
-  el.innerHTML=tankDot(ci%4)+'<div class="score-info"><b style="color:'+paints[ci%4][0]+'"></b>'+heartsMarkup(entry.maxHp,entry.maxHp)+'</div><span class="pts">0</span>';
+  el.innerHTML=tankDot(ci%4)+'<div class="score-info"><b style="color:'+paints[ci%4][0]+'"></b>'+vitalsMarkup()+'</div><span class="pts">0</span>';
   el.querySelector('b').textContent=entry.name;
-  el.dataset.hp=String(entry.maxHp);
   return el;
 }
 
@@ -4551,12 +4598,11 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   cancelAnimationFrame(frame);release();hide();
   const byIdx=['green','red','blue','boss'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
-    {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',maxHp:3,team:''}:
+    {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',team:''}:
     {
       name:entry.name,bot:Boolean(entry.bot),
       color:Number.isInteger(entry.color)?entry.color%4:i%4,
       tankId:entry.tankId||byIdx[(Number.isInteger(entry.color)?entry.color:i)%4]||'green',
-      maxHp:Number.isInteger(entry.maxHp)?entry.maxHp:3,
       team:entry.team||''
     });
   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
@@ -4592,7 +4638,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   }
 
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
-  engine=me===0?new Engine(roster,targetPts,3,opts):null;
+  engine=me===0?new Engine(roster,targetPts,0,opts):null;
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
@@ -4650,7 +4696,7 @@ function result(){
   if($('again')){
     $('again').disabled=!!net&&net.count<2;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,maxHp:p.maxHp||3,team:p.team||''})),0,mapOpts);
+    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
   }
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
   $('leave').onclick=quit;
@@ -4661,11 +4707,19 @@ function syncScoreCard(el,p){
   if(!el||!p)return;
   const pts=el.querySelector('.pts');
   if(pts&&pts.textContent!==String(p.score))pts.textContent=p.score;
-  const maxHp=p.maxHp||3;
-  const hp=p.hp??(p.alive?maxHp:0);
-  if(el.dataset.hp!==String(hp)){
-    el.dataset.hp=String(hp);
-    el.querySelectorAll('.hearts svg').forEach((svg,idx)=>svg.classList.toggle('lost',idx>=hp));
+  const maxHp=p.maxHp||1;
+  const hp=Math.max(0,Math.round(p.hp??(p.alive?maxHp:0)));
+  const armor=Math.max(0,Math.round(p.armor||0)), maxArmor=p.maxArmor||0;
+  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor;
+  if(el.dataset.vitals!==key){
+    el.dataset.vitals=key;
+    const f=hp/maxHp;
+    const hpBar=el.querySelector('.vbar.hp i'), armorBar=el.querySelector('.vbar.armor i');
+    hpBar.style.width=(f*100)+'%';
+    hpBar.parentElement.dataset.level=f>.5?'ok':f>.25?'mid':'low';
+    armorBar.parentElement.hidden=!maxArmor;
+    if(maxArmor)armorBar.style.width=(armor/maxArmor*100)+'%';
+    el.title='Máu '+hp+'/'+maxHp+(maxArmor?' · Giáp '+armor+'/'+maxArmor:'');
   }
   el.style.opacity=p.alive?1:.52;
 }

@@ -1,16 +1,27 @@
 # Tank Rush
 
-Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người. Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có 3 tim. Có thể đấu với máy ở 3 chế độ hoặc tạo phòng trực tuyến.
+Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người. Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có thanh máu và thanh giáp. Có thể đấu với máy ở 3 chế độ hoặc tạo phòng trực tuyến.
 
 | Chế độ | Bản đồ | Luật |
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
-| Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ Boss Hắc Ám (5 tim). |
+| Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ Boss Hắc Ám (250 máu). |
 | Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Đạn nảy tường, tốc độ cao. Đạt 5 điểm trước để thắng. |
 
-Bản đồ không còn sinh vật phẩm ngẫu nhiên: mọi người chỉ dùng súng của nhân vật và chiêu riêng. Rương trong chế độ Thám Hiểm chỉ hồi 1 tim và tính tiến độ, không tặng sức mạnh.
+Bản đồ không còn sinh vật phẩm ngẫu nhiên: mọi người chỉ dùng súng của nhân vật và chiêu riêng. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
 
-Ba nhân vật khởi đầu: **Nam Súng Lục**, **Nữ Tiểu Liên** và **Kỵ Sĩ Xanh Dương**. Nam và Nữ dùng băng đạn 10 viên, mỗi viên cách nhau 1 giây. Hết đạn thì tự nạp trong 10 giây; còn đạn thì bấm **R** để nạp sớm. Trong lúc nạp không bắn được, và một thanh vàng dưới hàng tim cho biết tiến độ nạp. Thông số súng của từng nhân vật nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng. Kỵ Sĩ có chiêu Q tạo giáp chặn sát thương 5 giây, hồi 12 giây. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
+Ba nhân vật khởi đầu: **Nam Súng Lục**, **Nữ Tiểu Liên** và **Kỵ Sĩ Xanh Dương**. Nam và Nữ dùng băng đạn 10 viên, mỗi viên cách nhau 1 giây. Hết đạn thì tự nạp trong 10 giây; còn đạn thì bấm **R** để nạp sớm. Trong lúc nạp không bắn được, và một thanh trắng dưới thanh máu cho biết tiến độ nạp. Thông số súng của từng nhân vật nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng. Kỵ Sĩ có chiêu Q tạo giáp chặn sát thương 5 giây, hồi 12 giây.
+
+**Máu và giáp.** Mỗi nhân vật có thanh giáp (xanh nhạt) nằm trên thanh máu (xanh lá, chuyển vàng rồi đỏ khi yếu). Đạn trừ giáp trước, hết giáp mới trừ máu; hết máu là bị hạ. Vòng bo trừ thẳng vào máu, bỏ qua giáp. Sang vòng mới thì cả hai thanh đầy lại.
+
+| Nhân vật | Máu | Giáp | Sát thương mỗi viên |
+| --- | --- | --- | --- |
+| Nam Súng Lục | 100 | 50 | 25 |
+| Nữ Tiểu Liên | 100 | 50 | 25 |
+| Kỵ Sĩ Xanh Dương | 100 | 50 | 25 |
+| Boss Hắc Ám | 250 | 50 | 25 |
+
+Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Mỗi nhân vật có thể thêm `armorRegen: {delay, rate}` để giáp tự hồi sau `delay` giây không trúng đạn, `rate` điểm mỗi giây; hiện chưa bật cho ai. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
 **Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
 

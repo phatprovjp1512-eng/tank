@@ -227,9 +227,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .score .tank-dot{width:14px;height:14px;border-radius:2px;border:2px solid var(--ink);flex-shrink:0}
 .score-info{display:flex;flex-direction:column;min-width:0;gap:2px}
 .score b{max-width:15vw;line-height:1.1;text-shadow:0 2px 0 var(--ink)}
-.hearts{display:inline-flex;align-items:center;gap:3px}
-.hearts svg{width:16px;height:16px;color:var(--heart);filter:drop-shadow(0 2px 0 var(--ink))}
-.hearts svg.lost{color:#3c3657;opacity:.75}
+.vitals{display:flex;flex-direction:column;gap:2px;width:clamp(56px,7vw,84px);margin-top:3px}
+.vbar{display:block;position:relative;height:10px;background:#3a3457;border:2px solid var(--ink);border-radius:2px;overflow:hidden}
+.vbar.armor{height:8px}
+.vbar[hidden]{display:none}
+.vbar i{position:absolute;inset:0 auto 0 0;width:100%;background:#5fd35a;transition:width .15s steps(4)}
+.vbar.armor i{background:#8fd3ff}
+.vbar.hp[data-level=mid] i{background:#ffcf40}
+.vbar.hp[data-level=low] i{background:#ff5a4f}
 .score .pts{color:var(--gold);font-weight:900;font-size:1.18em;margin-left:4px;text-shadow:0 2px 0 var(--ink)}
 
 #stage{position:relative;width:var(--gameW);aspect-ratio:5/3;border:4px solid var(--ink);box-shadow:0 0 0 3px #4b446e,0 8px 0 #0a0812}
@@ -344,7 +349,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   #scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   #battle .expand{display:none}
   .score{padding:4px 6px;gap:5px;font-size:.75rem}
-  .hearts svg{width:14px;height:14px}
+  .vitals{width:48px}
   #top{gap:6px}
   #bottom{font-size:.75rem;flex-wrap:wrap;justify-content:center}
   #keys{flex-basis:100%;order:3}

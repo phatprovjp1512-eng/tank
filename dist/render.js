@@ -399,22 +399,28 @@ class Arena {
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=p.y<54?32:-35;
-    if(maxHp>1){
-      const spacing=12;
-      const startX=-((maxHp-1)*spacing)/2;
-      for(let h=0;h<maxHp;h++){
-        Arena.drawHeart(c,startX+h*spacing,heartsY,h<hp);
-      }
+    // Armor bar (steel blue) stacked on the health bar (green, then yellow, then red).
+    if(p.alive){
+      const bw=34,bx=-bw/2,maxArmor=p.maxArmor||0;
+      const bar=(y,h,frac,color)=>{
+        c.fillStyle=ink;c.fillRect(bx-1,y-1,bw+2,h+2);
+        c.fillStyle='#3a3457';c.fillRect(bx,y,bw,h);
+        const w=Math.round(bw*Math.max(0,Math.min(1,frac)));
+        if(w>0){c.fillStyle=color;c.fillRect(bx,y,w,h)}
+      };
+      if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,'#8fd3ff');
+      const f=hp/maxHp;
+      bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
     }
 
-    // Reload progress bar just under the hearts, visible for every reloading hero.
+    // Reload progress bar just under the health bar, visible for every reloading hero.
     const gun=window.Engine?.WEAPONS?.[p.tankId];
     if(gun&&p.alive&&p.reload>0){
-      const bw=34,bx=-bw/2,by=heartsY+(p.y<54?-12:6);
+      const bw=34,bx=-bw/2,by=heartsY+7;
       const prog=Math.max(0,Math.min(1,1-p.reload/gun.reload));
       c.fillStyle=ink;c.fillRect(bx-1,by-1,bw+2,5);
       c.fillStyle='#3a3457';c.fillRect(bx,by,bw,3);
-      c.fillStyle='#ffcf40';c.fillRect(bx,by,Math.round(bw*prog),3);
+      c.fillStyle='#e8e2ff';c.fillRect(bx,by,Math.round(bw*prog),3);
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
