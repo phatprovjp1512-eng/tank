@@ -47,6 +47,9 @@
         (p.maxHp === undefined || (Number.isInteger(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 12)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
+        (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
+        (p.mag === undefined || (Number.isInteger(p.mag) && p.mag >= 0 && p.mag <= 99)) &&
+        (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green','blue','boss','cosmic'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
@@ -219,7 +222,7 @@
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
-          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill']) input[key] = packet[key] === true;
+          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;

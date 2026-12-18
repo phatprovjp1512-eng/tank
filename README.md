@@ -10,7 +10,7 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 
 Bản đồ không còn sinh vật phẩm ngẫu nhiên: mọi người chỉ dùng súng của nhân vật và chiêu riêng. Rương trong chế độ Thám Hiểm chỉ hồi 1 tim và tính tiến độ, không tặng sức mạnh.
 
-Ba nhân vật khởi đầu: **Nam Súng Lục**, **Nữ Tiểu Liên** và **Kỵ Sĩ Xanh Dương**. Kỵ Sĩ có chiêu Q tạo giáp chặn sát thương 5 giây, hồi 12 giây. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
+Ba nhân vật khởi đầu: **Nam Súng Lục**, **Nữ Tiểu Liên** và **Kỵ Sĩ Xanh Dương**. Nam và Nữ dùng băng đạn 10 viên, mỗi viên cách nhau 1 giây. Hết đạn thì tự nạp trong 10 giây; còn đạn thì bấm **R** để nạp sớm. Trong lúc nạp không bắn được, và một thanh vàng dưới hàng tim cho biết tiến độ nạp. Thông số súng của từng nhân vật nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng. Kỵ Sĩ có chiêu Q tạo giáp chặn sát thương 5 giây, hồi 12 giây. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
 **Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
 
@@ -42,8 +42,8 @@ Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http:
 
 | Thiết bị | Di chuyển | Ngắm và bắn | Khác |
 | --- | --- | --- | --- |
-| Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. | **Q** dùng chiêu (Kỵ Sĩ Xanh Dương). **M** mở bản đồ chiến thuật. |
-| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. | Nút chiêu và nút bản đồ trên màn hình |
+| Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. | **R** nạp đạn (Nam, Nữ). **Q** dùng chiêu (Kỵ Sĩ Xanh Dương). **M** mở bản đồ chiến thuật. |
+| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. | Nút đạn (chạm để nạp), nút chiêu và nút bản đồ trên màn hình |
 
 **P** hoặc **Esc** mở menu trận. Chế độ trực tuyến vẫn tiếp tục khi mở menu. Đạn và tia phản xạ có thể trúng chính bạn.
 

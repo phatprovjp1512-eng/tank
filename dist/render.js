@@ -276,6 +276,8 @@ class Arena {
   burst({id,x,y,type,player}){
     if(id<=this.lastId)return;
     this.lastId=id;
+    // Reloads only make noise for the local player, and draw no burst.
+    if(type==='reload'){if(player===this.me)this.sound(type);return}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
@@ -403,6 +405,16 @@ class Arena {
       for(let h=0;h<maxHp;h++){
         Arena.drawHeart(c,startX+h*spacing,heartsY,h<hp);
       }
+    }
+
+    // Reload progress bar just under the hearts, visible for every reloading hero.
+    const gun=window.Engine?.WEAPONS?.[p.tankId];
+    if(gun&&p.alive&&p.reload>0){
+      const bw=34,bx=-bw/2,by=heartsY+(p.y<54?-12:6);
+      const prog=Math.max(0,Math.min(1,1-p.reload/gun.reload));
+      c.fillStyle=ink;c.fillRect(bx-1,by-1,bw+2,5);
+      c.fillStyle='#3a3457';c.fillRect(bx,by,bw,3);
+      c.fillStyle='#ffcf40';c.fillRect(bx,by,Math.round(bw*prog),3);
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
@@ -690,6 +702,7 @@ class Arena {
   }
 
   draw(s,me,dt,t){
+    this.me=me;
     if(this.round!==s.round){
       this.bake(s);this.round=s.round;this.particles.length=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));

@@ -136,6 +136,7 @@ function sound(type){
     case 'explode':tone(143,25,.57,.11,0,'sawtooth');tone(88,25,.38,.08,.07);break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
     case 'go':tone(900,900,.27);break;
+    case 'reload':tone(320,180,.07,.035);tone(260,420,.09,.03,.12,'triangle');break;
     case 'count':tone(520,520,.13,.03);break;
     default:tone(390,780,.1,.025);
   }
@@ -532,11 +533,11 @@ $('offline').onclick=openModePicker;
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -708,7 +709,7 @@ function toggleMap(){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyR','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
@@ -722,6 +723,7 @@ window.addEventListener('keydown',e=>{
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
+    if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -736,6 +738,9 @@ $('skill-btn').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();skillTap=true}
 };
 $('map-btn').onclick=toggleMap;
+$('ammo-btn').onclick=()=>{
+  if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
+};
 
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
@@ -817,8 +822,10 @@ function input(i){
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
+    command.reload=keys.has('KeyR')||reloadTap;
     tap=false;
     skillTap=false;
+    reloadTap=false;
   }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
   return command;
 }
@@ -1007,11 +1014,24 @@ function hud(s){
     put('skill-label',active?'Giáp '+Math.ceil(player.skillTime)+'s':cd?'Hồi '+Math.ceil(player.skillCd)+'s':'Giáp 5s');
   }
 
+  // Magazine HUD for characters with a magazine gun (click or R to reload early).
+  const ammoBtn=$('ammo-btn');
+  const gun=player&&Engine.WEAPONS[player.tankId];
+  ammoBtn.hidden=!gun;
+  if(gun){
+    const reloading=player.reload>0;
+    const ammo=player.ammo??gun.mag;
+    ammoBtn.classList.toggle('reloading',reloading);
+    ammoBtn.classList.toggle('low',!reloading&&ammo<=3);
+    ammoBtn.disabled=!player.alive||s.phase!=='play'||reloading||ammo>=gun.mag;
+    put('ammo-label',reloading?'Nạp '+Math.ceil(player.reload)+'s':ammo+'/'+gun.mag);
+  }
+
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ Boss!':
-      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':'')+(isBlue?' · Q giáp 5s':''));
+      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':'')+(isBlue?' · Q giáp 5s':'')+(gun?' · R nạp đạn':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}

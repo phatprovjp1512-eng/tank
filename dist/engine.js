@@ -443,6 +443,9 @@
       break;
     }
     action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
+    // Top up the magazine while nobody is in sight.
+    const gun = WEAPONS[p.tankId];
+    if (gun && !visible && !p.reload && p.ammo <= gun.mag / 2) action.reload = true;
     brain.action = action;
     return action;
   }
@@ -490,6 +493,13 @@
 
   const TANK_BY_COLOR = ['green', 'red', 'blue', 'boss'];
   const Q_SHIELD_DURATION = 5;
+  // Magazine guns per character: `mag` rounds, `delay` seconds between shots,
+  // `reload` seconds to refill. Characters without an entry keep the classic gun.
+  // Add new characters here as they ship.
+  const WEAPONS = {
+    red: {mag: 10, delay: 1, reload: 10},   // Nam Súng Lục
+    green: {mag: 10, delay: 1, reload: 10}  // Nữ Tiểu Liên
+  };
   const Q_SHIELD_COOLDOWN = 12;
 
   class Engine {
@@ -645,7 +655,8 @@
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0
+          skillTime: 0, skillCd: 0, invuln: 0,
+          ammo: WEAPONS[p.tankId]?.mag || 0, mag: WEAPONS[p.tankId]?.mag || 0, reload: 0
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -766,8 +777,23 @@
       return true;
     }
 
+    // Start refilling the magazine. Does nothing for characters without a magazine,
+    // while already reloading, or when the magazine is full.
+    startReload(p, i) {
+      const gun = WEAPONS[p.tankId];
+      if (!gun || p.reload > 0 || p.ammo >= gun.mag) return false;
+      p.reload = gun.reload;
+      this.emit('reload', p, i);
+      return true;
+    }
+
     shoot(p, i) {
       if (p.cooldown > 0) return;
+      const gun = WEAPONS[p.tankId];
+      if (gun && !oneShot(p.power)) {
+        if (p.reload > 0) return;
+        if (p.ammo <= 0) { this.startReload(p, i); return; }
+      }
       const {bullets, beams, missiles, walls, players} = this.state;
       const muzzle = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)};
       if (oneShot(p.power)) {
@@ -789,7 +815,11 @@
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
       if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
-      p.cooldown = (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      p.cooldown = gun ? gun.delay : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      if (gun) {
+        p.ammo--;
+        if (p.ammo <= 0) this.startReload(p, i);
+      }
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -909,6 +939,11 @@
       s.players.forEach((p, i) => {
         if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+        if (p.reload > 0) {
+          p.reload = Math.max(0, p.reload - dt);
+          if (!p.reload) p.ammo = p.mag;
+        }
+        if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
         if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
@@ -1006,6 +1041,7 @@
     }
   }
 
+  Engine.WEAPONS = WEAPONS;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();

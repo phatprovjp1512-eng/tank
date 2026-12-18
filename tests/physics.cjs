@@ -1,7 +1,8 @@
 require('../dist/engine.js');
 const assert=require('node:assert/strict');
+// Classic-gun sims use Blue (no magazine) so power-up timings stay independent of the magazine rules.
 function sim(n=2,lives=1){
- const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false})),1,lives);
+ const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false,tankId:'blue'})),1,lives);
  const s=e.state;
  e.itemDelay=Infinity;
  s.walls=s.walls.slice(0,4);
@@ -167,6 +168,46 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  assert.equal(s.players[1].hp,0); assert.equal(s.players[1].alive,false);
  step(e,10); assert.equal(s.phase,'round'); assert.equal(s.players[0].score,1);
  step(e,150); assert.equal(s.phase,'countdown'); assert.equal(s.players[1].hp,3);
+}
+// Magazine guns (Nam Súng Lục = red, Nữ Tiểu Liên = green): 10 rounds, 1 shot per second,
+// 10s reload, auto-reload when empty, R reloads early, no firing while reloading.
+{
+ const W=Engine.WEAPONS;
+ assert.deepEqual(W.red,{mag:10,delay:1,reload:10});
+ assert.deepEqual(W.green,{mag:10,delay:1,reload:10});
+ assert.equal(W.blue,undefined);
+ const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'},{name:'Kn',bot:false,tankId:'blue'}],5);
+ const s=e.state;
+ e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ const [nam,nu,kn]=s.players;
+ assert.equal(nam.ammo,10); assert.equal(nam.mag,10); assert.equal(nam.reload,0);
+ assert.equal(nu.ammo,10); assert.equal(kn.mag,0);
+ const reloads=[];
+ const hold=n=>{let fired=0;for(let f=0;f<n;f++){s.bullets=[];const before=e.serial;e.step(1/60,[{fire:true,a:0}]);
+  nam.invuln=nu.invuln=kn.invuln=99;const fresh=s.events.filter(ev=>ev.player===0&&ev.id>before);
+  fired+=fresh.filter(ev=>ev.type==='shoot').length;reloads.push(...fresh.filter(ev=>ev.type==='reload'))}return fired};
+ // Park everyone far apart and invulnerable so stray rounds never end the round.
+ Object.assign(nam,{x:96,y:96}); Object.assign(nu,{x:860,y:480}); Object.assign(kn,{x:860,y:96});
+ // Holding fire for 1.5s gives exactly 2 shots (t=0 and t=1s).
+ assert.equal(hold(90),2); assert.equal(nam.ammo,8);
+ // Keep holding: the 10th shot empties the magazine and reloading starts by itself.
+ assert.equal(hold(9*60),8); assert.equal(nam.ammo,0); assert(nam.reload>0);
+ assert.equal(reloads.length,1);
+ // No shots during the 10s reload, then the magazine is full again.
+ // Reload began at t=9s and 1.5s already passed, so 8s of holding fires nothing.
+ assert.equal(hold(8*60),0); assert.equal(nam.ammo,0); assert(nam.reload>0.4);
+ step(e,40); assert.equal(nam.reload,0); assert.equal(nam.ammo,10);
+ // R with rounds left starts an early reload; R on a full magazine does nothing.
+ step(e,1,[{reload:true}]); assert.equal(nam.reload,0);
+ assert.equal(hold(61),2); assert.equal(nam.ammo,8);
+ step(e,1,[{reload:true}]); assert(nam.reload>9.9&&nam.reload<=10);
+ assert.equal(hold(60),0); assert.equal(nam.ammo,8);
+ step(e,9*60+5); assert.equal(nam.ammo,10); assert.equal(nam.reload,0);
+ // Blue keeps the classic gun: no magazine, reload input ignored.
+ step(e,1,[{},{},{reload:true}]); assert.equal(kn.reload,0); assert.equal(kn.ammo,0);
+ // A new round refills the magazine.
+ nam.ammo=3; e.newRound(); assert.equal(s.players[0].ammo,10); assert.equal(s.players[0].reload,0);
 }
 // Blue tank Q skill: activates 5s energy shield, blocks hits while active, disappears after 5s.
 {

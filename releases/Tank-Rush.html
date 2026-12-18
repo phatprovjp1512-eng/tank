@@ -270,6 +270,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   box-shadow:inset 0 3px 0 #c2f3ff,inset 0 -4px 0 #146a8f,0 0 0 2px #64f4ff,0 4px 0 var(--ink);
 }
 .skill-hud.active svg{filter:none}
+.ammo-hud{
+  min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
+  background:#3b345c;color:#fff8eb;font-size:.83rem;gap:6px;font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
+}
+.ammo-hud:disabled{opacity:1;filter:none;cursor:default}
+.ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
+.ammo-hud.low{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
+.ammo-hud.reloading{background:#383354;color:#ffcf40;box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink)}
 .skill-hud.cooldown{
   background:#383354;color:#b2aacf;
   box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);
@@ -446,6 +455,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   <div id="bottom">
     <span id="round"></span>
     <button type="button" id="skill-btn" class="skill-hud" hidden><kbd>Q</kbd><svg><use href="#shield-icon"/></svg><span id="skill-label">Giáp</span></button>
+    <button type="button" id="ammo-btn" class="ammo-hud" title="Nạp đạn (R)" hidden><kbd>R</kbd><svg><use href="#target"/></svg><span id="ammo-label">10/10</span></button>
     <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
     <span id="keys"></span>
     <span id="time"></span>
@@ -1512,6 +1522,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.maxHp === undefined || (Number.isInteger(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 12)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
+        (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
+        (p.mag === undefined || (Number.isInteger(p.mag) && p.mag >= 0 && p.mag <= 99)) &&
+        (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green','blue','boss','cosmic'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
@@ -1684,7 +1697,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
-          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill']) input[key] = packet[key] === true;
+          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
@@ -2254,6 +2267,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       break;
     }
     action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
+    // Top up the magazine while nobody is in sight.
+    const gun = WEAPONS[p.tankId];
+    if (gun && !visible && !p.reload && p.ammo <= gun.mag / 2) action.reload = true;
     brain.action = action;
     return action;
   }
@@ -2301,6 +2317,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
   const TANK_BY_COLOR = ['green', 'red', 'blue', 'boss'];
   const Q_SHIELD_DURATION = 5;
+  // Magazine guns per character: `mag` rounds, `delay` seconds between shots,
+  // `reload` seconds to refill. Characters without an entry keep the classic gun.
+  // Add new characters here as they ship.
+  const WEAPONS = {
+    red: {mag: 10, delay: 1, reload: 10},   // Nam Súng Lục
+    green: {mag: 10, delay: 1, reload: 10}  // Nữ Tiểu Liên
+  };
   const Q_SHIELD_COOLDOWN = 12;
 
   class Engine {
@@ -2456,7 +2479,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0
+          skillTime: 0, skillCd: 0, invuln: 0,
+          ammo: WEAPONS[p.tankId]?.mag || 0, mag: WEAPONS[p.tankId]?.mag || 0, reload: 0
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -2577,8 +2601,23 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return true;
     }
 
+    // Start refilling the magazine. Does nothing for characters without a magazine,
+    // while already reloading, or when the magazine is full.
+    startReload(p, i) {
+      const gun = WEAPONS[p.tankId];
+      if (!gun || p.reload > 0 || p.ammo >= gun.mag) return false;
+      p.reload = gun.reload;
+      this.emit('reload', p, i);
+      return true;
+    }
+
     shoot(p, i) {
       if (p.cooldown > 0) return;
+      const gun = WEAPONS[p.tankId];
+      if (gun && !oneShot(p.power)) {
+        if (p.reload > 0) return;
+        if (p.ammo <= 0) { this.startReload(p, i); return; }
+      }
       const {bullets, beams, missiles, walls, players} = this.state;
       const muzzle = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)};
       if (oneShot(p.power)) {
@@ -2600,7 +2639,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
       if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
-      p.cooldown = (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      p.cooldown = gun ? gun.delay : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      if (gun) {
+        p.ammo--;
+        if (p.ammo <= 0) this.startReload(p, i);
+      }
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -2720,6 +2763,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       s.players.forEach((p, i) => {
         if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+        if (p.reload > 0) {
+          p.reload = Math.max(0, p.reload - dt);
+          if (!p.reload) p.ammo = p.mag;
+        }
+        if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
         if (p.alive && controls[i].skill && p.skillCd <= 0 && (p.tankId === 'blue' || p.color === 2)) {
@@ -2817,6 +2865,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
   }
 
+  Engine.WEAPONS = WEAPONS;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();
@@ -3101,6 +3150,8 @@ class Arena {
   burst({id,x,y,type,player}){
     if(id<=this.lastId)return;
     this.lastId=id;
+    // Reloads only make noise for the local player, and draw no burst.
+    if(type==='reload'){if(player===this.me)this.sound(type);return}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
@@ -3228,6 +3279,16 @@ class Arena {
       for(let h=0;h<maxHp;h++){
         Arena.drawHeart(c,startX+h*spacing,heartsY,h<hp);
       }
+    }
+
+    // Reload progress bar just under the hearts, visible for every reloading hero.
+    const gun=window.Engine?.WEAPONS?.[p.tankId];
+    if(gun&&p.alive&&p.reload>0){
+      const bw=34,bx=-bw/2,by=heartsY+(p.y<54?-12:6);
+      const prog=Math.max(0,Math.min(1,1-p.reload/gun.reload));
+      c.fillStyle=ink;c.fillRect(bx-1,by-1,bw+2,5);
+      c.fillStyle='#3a3457';c.fillRect(bx,by,bw,3);
+      c.fillStyle='#ffcf40';c.fillRect(bx,by,Math.round(bw*prog),3);
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
@@ -3515,6 +3576,7 @@ class Arena {
   }
 
   draw(s,me,dt,t){
+    this.me=me;
     if(this.round!==s.round){
       this.bake(s);this.round=s.round;this.particles.length=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
@@ -3780,6 +3842,7 @@ function sound(type){
     case 'explode':tone(143,25,.57,.11,0,'sawtooth');tone(88,25,.38,.08,.07);break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
     case 'go':tone(900,900,.27);break;
+    case 'reload':tone(320,180,.07,.035);tone(260,420,.09,.03,.12,'triangle');break;
     case 'count':tone(520,520,.13,.03);break;
     default:tone(390,780,.1,.025);
   }
@@ -4176,11 +4239,11 @@ $('offline').onclick=openModePicker;
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -4352,7 +4415,7 @@ function toggleMap(){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyR','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
@@ -4366,6 +4429,7 @@ window.addEventListener('keydown',e=>{
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
+    if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -4380,6 +4444,9 @@ $('skill-btn').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();skillTap=true}
 };
 $('map-btn').onclick=toggleMap;
+$('ammo-btn').onclick=()=>{
+  if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
+};
 
 const stick=$('stick'),fire=$('fire'),canvas=$('arena');
 function steer(e){
@@ -4461,8 +4528,10 @@ function input(i){
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
+    command.reload=keys.has('KeyR')||reloadTap;
     tap=false;
     skillTap=false;
+    reloadTap=false;
   }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
   return command;
 }
@@ -4651,11 +4720,24 @@ function hud(s){
     put('skill-label',active?'Giáp '+Math.ceil(player.skillTime)+'s':cd?'Hồi '+Math.ceil(player.skillCd)+'s':'Giáp 5s');
   }
 
+  // Magazine HUD for characters with a magazine gun (click or R to reload early).
+  const ammoBtn=$('ammo-btn');
+  const gun=player&&Engine.WEAPONS[player.tankId];
+  ammoBtn.hidden=!gun;
+  if(gun){
+    const reloading=player.reload>0;
+    const ammo=player.ammo??gun.mag;
+    ammoBtn.classList.toggle('reloading',reloading);
+    ammoBtn.classList.toggle('low',!reloading&&ammo<=3);
+    ammoBtn.disabled=!player.alive||s.phase!=='play'||reloading||ammo>=gun.mag;
+    put('ammo-label',reloading?'Nạp '+Math.ceil(player.reload)+'s':ammo+'/'+gun.mag);
+  }
+
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ Boss!':
-      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':'')+(isBlue?' · Q giáp 5s':''));
+      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':'')+(isBlue?' · Q giáp 5s':'')+(gun?' · R nạp đạn':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
