@@ -154,7 +154,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 {
  const C=Engine.CHARACTERS;
  assert.deepEqual(Object.keys(C).sort(),['green','red']); // Kỵ Sĩ and Boss are gone
- for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25});
+ for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
  const s=e.state;
@@ -184,13 +184,32 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  p.invuln=0; e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,75);
  const k=new Engine([{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5,0,{oneHitKill:true});
  step(k,180); k.damage(1,0); assert.equal(k.state.players[1].alive,false);
- const saved=Engine.CHARACTERS.red.armorRegen;
- Engine.CHARACTERS.red.armorRegen={delay:2,rate:25};
- p.invuln=0; p.armor=0; p.calm=0;
- step(e,60); assert.equal(p.armor,0);            // still inside the 2s delay
- step(e,90); assert(p.armor>10&&p.armor<15);      // 0.5s past the delay: about 12.5 armor back
- step(e,120); assert.equal(p.armor,50);           // capped at max armor
- if(saved===undefined) delete Engine.CHARACTERS.red.armorRegen; else Engine.CHARACTERS.red.armorRegen=saved;
+ // Storm damage (no attacker) is not combat: it does not reset the out-of-combat timer.
+ p.calm=1; p.invuln=0; e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.calm,1);
+ // A hit from a player resets it for both victim and shooter.
+ const q=s.players[1]; q.calm=3; p.calm=3; p.invuln=0;
+ e.damage(0,1); assert.equal(p.calm,0); assert.equal(q.calm,0);
+}
+// Armor regen out of combat (Nam and Nữ: 4s calm, then 10 armor per second up to max).
+// Firing a shot, taking a hit or landing one stops the regen and restarts the 4s wait.
+{
+ const e=new Engine([{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ const [p,q]=s.players;
+ Object.assign(p,{x:96,y:96}); Object.assign(q,{x:900,y:500});
+ p.armor=0; e.engage(p);
+ step(e,3*60); assert.equal(p.armor,0); assert.equal(p.regen,false); // still inside the 4s wait
+ step(e,60+30); assert(p.regen); assert(p.armor>4&&p.armor<6);      // 0.5s past the wait: ~5 armor
+ step(e,1,[{fire:true,a:0}]); const after=p.armor;                    // firing re-enters combat
+ assert.equal(p.regen,false); assert.equal(p.calm>0&&p.calm<0.1,true);
+ step(e,2*60); assert.equal(p.armor,after);                            // no regen during the new wait
+ s.bullets=[]; q.invuln=0; e.damage(1,0); assert.equal(p.calm,0);      // landing a hit resets it too
+ step(e,4*60+5*60+30); assert.equal(p.armor,50); assert.equal(p.regen,false); // capped at max armor
+ // A character without armorRegen never refills.
+ const saved=Engine.CHARACTERS.red.armorRegen; delete Engine.CHARACTERS.red.armorRegen;
+ p.armor=10; e.engage(p); step(e,10*60); assert.equal(p.armor,10);
+ Engine.CHARACTERS.red.armorRegen=saved;
 }
 // Hero guns (design doc): Nam and Nữ fire 2.5 shots per second, keep at most 5 bullets
 // in flight, each bullet lives 6 seconds, and a new shot is allowed once an old one is gone.

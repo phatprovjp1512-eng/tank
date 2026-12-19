@@ -407,7 +407,9 @@ class Arena {
         const w=Math.round(bw*Math.max(0,Math.min(1,frac)));
         if(w>0){c.fillStyle=color;c.fillRect(bx,y,w,h)}
       };
-      if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,'#8fd3ff');
+      // Out of combat the armor bar blinks brighter while it refills.
+      const regenBlink=p.regen&&Math.floor(performance.now()/400)%2===0;
+      if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,regenBlink?'#e4f6ff':'#8fd3ff');
       const f=hp/maxHp;
       bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
     }

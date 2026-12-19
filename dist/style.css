@@ -233,6 +233,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .vbar[hidden]{display:none}
 .vbar i{position:absolute;inset:0 auto 0 0;width:100%;background:#5fd35a;transition:width .15s steps(4)}
 .vbar.armor i{background:#8fd3ff}
+.vbar.armor.regen i{animation:armor-regen .8s steps(2) infinite}
+@keyframes armor-regen{50%{background:#e4f6ff}}
+@media (prefers-reduced-motion:reduce){.vbar.armor.regen i{animation:none;background:#c4ecff}}
 .vbar.hp[data-level=mid] i{background:#ffcf40}
 .vbar.hp[data-level=low] i{background:#ff5a4f}
 .score .pts{color:var(--gold);font-weight:900;font-size:1.18em;margin-left:4px;text-shadow:0 2px 0 var(--ink)}

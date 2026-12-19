@@ -14,12 +14,14 @@ Hai nhân vật khởi đầu: **Nam Súng Lục** và **Nữ Tiểu Liên**, c�
 
 **Máu và giáp.** Mỗi nhân vật có thanh giáp (xanh nhạt) nằm trên thanh máu (xanh lá, chuyển vàng rồi đỏ khi yếu). Đạn trừ giáp trước, hết giáp mới trừ máu; hết máu là bị hạ. Vòng bo trừ thẳng vào máu, bỏ qua giáp. Sang vòng mới thì cả hai thanh đầy lại.
 
+**Hồi giáp ngoài giao tranh.** Nếu 4 giây không bắn, không trúng đạn của ai và không bắn trúng ai, giáp tự hồi 10 điểm mỗi giây cho tới khi đầy (từ 0 lên 50 mất 5 giây). Lúc đang hồi, thanh giáp nhấp nháy sáng. Chỉ cần bắn một phát hoặc dính đạn là ngừng hồi và phải chờ lại 4 giây. Máu không tự hồi, và sát thương của vòng bo không tính là giao tranh.
+
 | Nhân vật | Máu | Giáp | Sát thương mỗi viên |
 | --- | --- | --- | --- |
 | Nam Súng Lục | 100 | 50 | 25 |
 | Nữ Tiểu Liên | 100 | 50 | 25 |
 
-Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Mỗi nhân vật có thể thêm `armorRegen: {delay, rate}` để giáp tự hồi sau `delay` giây không trúng đạn, `rate` điểm mỗi giây; hiện chưa bật cho ai. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
+Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
 **Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
 

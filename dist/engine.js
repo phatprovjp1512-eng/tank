@@ -500,13 +500,14 @@
   //   hp      max health; the hero dies at 0
   //   armor   max armor; soaks bullet damage before health does
   //   damage  health/armor removed by each of this hero's bullets
-  //   armorRegen  optional {delay, rate}: after `delay` seconds without being hit,
-  //               armor refills at `rate` points per second (off when omitted)
+  //   armorRegen  optional {delay, rate}: after `delay` seconds out of combat (no shot
+  //               fired, no hit taken from or dealt to a player), armor refills at
+  //               `rate` points per second; any fight stops it again (off when omitted)
   // Add new characters here as they ship; unknown ids fall back to DEFAULT_STATS.
   const DEFAULT_STATS = {hp: 100, armor: 50, damage: 25};
   const CHARACTERS = {
-    red: {hp: 100, armor: 50, damage: 25},   // Nam Súng Lục
-    green: {hp: 100, armor: 50, damage: 25}  // Nữ Tiểu Liên
+    red: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},   // Nam Súng Lục
+    green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}  // Nữ Tiểu Liên
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
@@ -542,7 +543,7 @@
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
             hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
-            skillTime: 0, skillCd: 0, invuln: 0
+            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false
           };
         }),
         round: 0, target, events: []
@@ -666,7 +667,7 @@
           .sort((a, b) => d2(a, midPt) - d2(b, midPt))[0];
         const a = Math.atan2(facing.y - start.y, facing.x - start.x);
         Object.assign(p, start, {
-          a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0,
+          a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
           skillTime: 0, skillCd: 0, invuln: 0
         });
@@ -763,7 +764,9 @@
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
+        if (atk) this.engage(atk);  // landing a hit keeps the shooter in combat
       }
+      if (attacker >= 0) this.engage(p);  // so does being hit by a player (storm ticks do not count)
       if (p.invuln > 0) return false;
       if (p.power === 'shield') {
         this.emit('shield', p, i);
@@ -773,7 +776,6 @@
       }
       if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
       if (this.oneHitKill) amount = Infinity;
-      p.calm = 0;
       if (!opts.pierceArmor && p.armor > 0 && Number.isFinite(amount)) {
         const soaked = Math.min(p.armor, amount);
         p.armor -= soaked;
@@ -796,8 +798,15 @@
       return true;
     }
 
+    // Out-of-combat timer: armor regen waits until calm reaches the character's delay.
+    engage(p) {
+      p.calm = 0;
+      p.regen = false;
+    }
+
     shoot(p, i) {
       if (p.cooldown > 0) return;
+      this.engage(p);
       const gun = WEAPONS[p.tankId];
       const {bullets, beams, missiles, walls, players} = this.state;
       const muzzle = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)};
@@ -943,10 +952,9 @@
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         const regen = statsOf(p.tankId).armorRegen;
-        if (p.alive && regen && p.armor < p.maxArmor) {
-          p.calm += dt;
-          if (p.calm >= regen.delay) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
-        }
+        if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
+        p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
+        if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
       });
       for (let i = 0; i < s.players.length; i++) {

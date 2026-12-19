@@ -946,7 +946,8 @@ function syncScoreCard(el,p){
   const maxHp=p.maxHp||1;
   const hp=Math.max(0,Math.round(p.hp??(p.alive?maxHp:0)));
   const armor=Math.max(0,Math.round(p.armor||0)), maxArmor=p.maxArmor||0;
-  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor;
+  const regen=!!(p.alive&&p.regen);
+  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor+(regen?'+':'');
   if(el.dataset.vitals!==key){
     el.dataset.vitals=key;
     const f=hp/maxHp;
@@ -954,8 +955,9 @@ function syncScoreCard(el,p){
     hpBar.style.width=(f*100)+'%';
     hpBar.parentElement.dataset.level=f>.5?'ok':f>.25?'mid':'low';
     armorBar.parentElement.hidden=!maxArmor;
+    armorBar.parentElement.classList.toggle('regen',regen);
     if(maxArmor)armorBar.style.width=(armor/maxArmor*100)+'%';
-    el.title='Máu '+hp+'/'+maxHp+(maxArmor?' · Giáp '+armor+'/'+maxArmor:'');
+    el.title='Máu '+hp+'/'+maxHp+(maxArmor?' · Giáp '+armor+'/'+maxArmor+(regen?' (đang hồi)':''):'');
   }
   el.style.opacity=p.alive?1:.52;
 }
