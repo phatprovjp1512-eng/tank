@@ -545,15 +545,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
   }
 
-  // Dark-palette heroes get a thin light rim so they stay readable on dark floors.
+  // The hero you control gets a thin light rim (opts.rim) so you can always spot yourself;
+  // opponents, bots and menu art are drawn without it.
   // Rim pixels are kept inside each sprite cell, so frames never bleed into each other.
-  const RIM_BY_CHAR = { 'nu-tieu-lien': [150, 140, 208] };
+  const RIM_BY_CHAR = { 'nu-tieu-lien': [150, 140, 208], 'nam-sung-luc': [255, 196, 132] };
   const rimCache = {};
-  function sheetImage(ss, charKey, spec) {
+  function sheetImage(ss, charKey, spec, rim = false) {
     const img = ss.images[spec.file];
-    const rgb = RIM_BY_CHAR[charKey];
+    const rgb = rim && RIM_BY_CHAR[charKey];
     if (!rgb || !img?.naturalWidth) return img;
-    if (rimCache[spec.file]) return rimCache[spec.file];
+    const key = charKey + '|' + spec.file;
+    if (rimCache[key]) return rimCache[key];
     try {
       const w = img.naturalWidth, h = img.naturalHeight;
       const cv = document.createElement('canvas');
@@ -581,7 +583,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         }
       }
       cx.putImageData(data, 0, 0);
-      rimCache[spec.file] = cv;
+      rimCache[key] = cv;
       return cv;
     } catch {
       // Tainted canvas or missing pixel access: fall back to the raw sheet.
@@ -648,7 +650,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       showShadow = true,
       scale = 1,
       footX = 0,
-      footY = 16
+      footY = 16,
+      rim = false
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -771,7 +774,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     if (!spec || !ss.ready(spec.file)) return false;
-    const img = sheetImage(ss, charKey, spec);
+    const img = sheetImage(ss, charKey, spec, rim);
     const [ax, ay] = spec.anchor;
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;
@@ -3335,13 +3338,15 @@ class Arena {
     else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
     const skinKey=p.tankId||ci;
     const isSheet=window.HeroArt.isSheetHero?.(skinKey);
+    // Only the hero you control wears the light rim (both local players on a shared keyboard).
+    const rim=focus||(this.me===-1&&!p.bot);
     const drawHero=()=>{
       if(isSheet){
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
         window.HeroArt.drawHeroSprite(c, skinKey, {
           aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-          shield:0, showShadow:true,
+          shield:0, showShadow:true, rim,
           scale:1, footX:0, footY:16
         });
       }else{

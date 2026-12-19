@@ -17,15 +17,17 @@
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
   }
 
-  // Dark-palette heroes get a thin light rim so they stay readable on dark floors.
+  // The hero you control gets a thin light rim (opts.rim) so you can always spot yourself;
+  // opponents, bots and menu art are drawn without it.
   // Rim pixels are kept inside each sprite cell, so frames never bleed into each other.
-  const RIM_BY_CHAR = { 'nu-tieu-lien': [150, 140, 208] };
+  const RIM_BY_CHAR = { 'nu-tieu-lien': [150, 140, 208], 'nam-sung-luc': [255, 196, 132] };
   const rimCache = {};
-  function sheetImage(ss, charKey, spec) {
+  function sheetImage(ss, charKey, spec, rim = false) {
     const img = ss.images[spec.file];
-    const rgb = RIM_BY_CHAR[charKey];
+    const rgb = rim && RIM_BY_CHAR[charKey];
     if (!rgb || !img?.naturalWidth) return img;
-    if (rimCache[spec.file]) return rimCache[spec.file];
+    const key = charKey + '|' + spec.file;
+    if (rimCache[key]) return rimCache[key];
     try {
       const w = img.naturalWidth, h = img.naturalHeight;
       const cv = document.createElement('canvas');
@@ -53,7 +55,7 @@
         }
       }
       cx.putImageData(data, 0, 0);
-      rimCache[spec.file] = cv;
+      rimCache[key] = cv;
       return cv;
     } catch {
       // Tainted canvas or missing pixel access: fall back to the raw sheet.
@@ -120,7 +122,8 @@
       showShadow = true,
       scale = 1,
       footX = 0,
-      footY = 16
+      footY = 16,
+      rim = false
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -243,7 +246,7 @@
     }
 
     if (!spec || !ss.ready(spec.file)) return false;
-    const img = sheetImage(ss, charKey, spec);
+    const img = sheetImage(ss, charKey, spec, rim);
     const [ax, ay] = spec.anchor;
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;

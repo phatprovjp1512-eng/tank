@@ -376,13 +376,15 @@ class Arena {
     else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
     const skinKey=p.tankId||ci;
     const isSheet=window.HeroArt.isSheetHero?.(skinKey);
+    // Only the hero you control wears the light rim (both local players on a shared keyboard).
+    const rim=focus||(this.me===-1&&!p.bot);
     const drawHero=()=>{
       if(isSheet){
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
         window.HeroArt.drawHeroSprite(c, skinKey, {
           aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-          shield:0, showShadow:true,
+          shield:0, showShadow:true, rim,
           scale:1, footX:0, footY:16
         });
       }else{
