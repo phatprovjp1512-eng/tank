@@ -701,7 +701,8 @@ function onNetwork(event,data){
 
 function toggleMap(){
   if(!playing||!arena||modal.open)return;
-  if(arena.worldW>960||arena.worldH>576){
+  const z=arena.zoom||1;
+  if(arena.worldW>960/z+1||arena.worldH>576/z+1){
     arena.showMap=!arena.showMap;
     $('map-btn').classList.toggle('active',arena.showMap);
     sound('click');
@@ -814,8 +815,9 @@ function input(i){
   };
   if(i===0){
     if(screenCursor&&p){
-      const wx=screenCursor.x+(arena?.camX||0);
-      const wy=screenCursor.y+(arena?.camY||0);
+      const z=arena?.zoom||1;  // screen pixels -> world pixels under the camera zoom
+      const wx=screenCursor.x/z+(arena?.camX||0);
+      const wy=screenCursor.y/z+(arena?.camY||0);
       command.a=Math.atan2(wy-p.y,wx-p.x);
     }else if(Number.isFinite(touchAim))command.a=touchAim;
     command.moveA=moveA;
@@ -860,7 +862,8 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
   $('map-btn').classList.remove('active');
-  $('map-btn').hidden=!(opts.cols>15||opts.rows>9);
+  // Zoomed camera: every solo/online map is bigger than the view, so the map button is always there.
+  $('map-btn').hidden=!(type!=='shared'||opts.cols>15||opts.rows>9);
 
   // Build mode-aware top HUD: Explore (Me + Chests + first guard), Royale (Me + Alive/Kills + a rival), Quick (all 4 cards)
   const scoresEl=$('scores');
@@ -1037,7 +1040,7 @@ function hud(s){
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
-  const hasMap=mapOpts.cols>15||mapOpts.rows>9;
+  const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?'WASD lái · Chuột ngắm · R nạp · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
       'WASD lái · Chuột ngắm · R nạp · Q lăn né'+(hasMap?' · M bản đồ':''));

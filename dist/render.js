@@ -1,3 +1,5 @@
+// Camera zoom while playing (not on a shared screen): >1 shows less of the map, bigger heroes.
+const CAMERA_ZOOM = 1.5;
 // Light, paint, shadow, deep shadow. The HUD uses the light swatch.
 const paints = [
   ['#cdff52', '#85d92c', '#48941f', '#205023'],
@@ -26,6 +28,8 @@ class Arena {
     this.shake=0;
     this.camX=0;
     this.camY=0;
+    // Camera zoom: the view shows 960/zoom x 576/zoom world pixels around your hero.
+    this.zoom=1;
     this.worldW=960;
     this.worldH=576;
     this.showMap=false;
@@ -622,7 +626,7 @@ class Arena {
     // Current camera viewport box on map
     c.strokeStyle='rgba(255, 248, 235, 0.35)';
     c.lineWidth=1;
-    c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,960*sx,576*sy);
+    c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,960/(this.zoom||1)*sx,576/(this.zoom||1)*sy);
 
     // Loot pickups (only visible if explored in Explore mode)
     for(const item of s.items){
@@ -719,14 +723,15 @@ class Arena {
 
   draw(s,me,dt,t){
     this.me=me;
+    // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
+    const Z=this.zoom=me===-1?1:CAMERA_ZOOM;
+    const VW=960/Z, VH=576/Z;
+    const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
       this.bake(s);this.round=s.round;this.particles.length=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
-      if(focus){
-        this.camX=Math.max(0,Math.min(this.worldW-960,focus.x-480));
-        this.camY=Math.max(0,Math.min(this.worldH-576,focus.y-288));
-      }
+      if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
     }
     const c=this.ctx;
     for(const e of s.events)this.burst(e);
@@ -734,27 +739,31 @@ class Arena {
 
     // Smooth camera following local hero (or surviving hero while spectating)
     const target=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive);
-    if(target&&(this.worldW>960||this.worldH>576)){
-      const goalX=Math.max(0,Math.min(this.worldW-960,target.x-480));
-      const goalY=Math.max(0,Math.min(this.worldH-576,target.y-288));
+    if(target&&(this.worldW>VW||this.worldH>VH)){
+      const g=camGoal(target);
       const smooth=1-Math.exp(-dt*10);
-      this.camX+=(goalX-this.camX)*smooth;
-      this.camY+=(goalY-this.camY)*smooth;
-    }else{
+      this.camX+=(g.x-this.camX)*smooth;
+      this.camY+=(g.y-this.camY)*smooth;
+    }else if(!target||Z===1){
       this.camX=0; this.camY=0;
     }
+    this.camX=Math.max(0,Math.min(Math.max(0,this.worldW-VW),this.camX));
+    this.camY=Math.max(0,Math.min(Math.max(0,this.worldH-VH),this.camY));
 
-    const camX=Math.round(this.camX), camY=Math.round(this.camY);
-    const inView=(x,y,pad=90)=>x>=camX-pad&&x<=camX+960+pad&&y>=camY-pad&&y<=camY+576+pad;
+    // Snap the camera to whole screen pixels so the pixel art stays crisp while scrolling.
+    const camX=Math.round(this.camX*Z)/Z, camY=Math.round(this.camY*Z)/Z;
+    const inView=(x,y,pad=90)=>x>=camX-pad&&x<=camX+VW+pad&&y>=camY-pad&&y<=camY+VH+pad;
 
     c.save();
     if(this.shake>0){
       const jitter=()=>Math.round((Math.random()-.5)*24*this.shake);
       c.translate(jitter(),jitter());this.shake-=dt;
     }
-    // Apply world camera offset & draw ONLY the visible 960x576 ground slice (super fast on 65x45!)
+    // Apply camera zoom + offset & draw ONLY the visible ground slice (super fast on 65x45!)
+    c.imageSmoothingEnabled=false;
+    c.scale(Z,Z);
     c.translate(-camX,-camY);
-    const sliceW=Math.min(960,this.worldW), sliceH=Math.min(576,this.worldH);
+    const sliceW=Math.min(Math.ceil(VW)+2,this.worldW), sliceH=Math.min(Math.ceil(VH)+2,this.worldH);
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
     c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
@@ -800,16 +809,16 @@ class Arena {
 
     // Subtle dungeon torchlight vignette in Explore mode
     if(s.mode==='explore'&&target){
-      const lx=target.x-camX, ly=target.y-camY;
-      const vig=c.createRadialGradient(lx,ly,170,lx,ly,540);
+      const lx=(target.x-camX)*Z, ly=(target.y-camY)*Z;
+      const vig=c.createRadialGradient(lx,ly,170*Z,lx,ly,540*Z);
       vig.addColorStop(0,'rgba(8, 6, 18, 0)');
       vig.addColorStop(1,'rgba(8, 6, 18, 0.56)');
       c.fillStyle=vig;
       c.fillRect(0,0,960,576);
     }
 
-    // Screen-space Corner Minimap & Full M Tactical Map (when larger than single screen!)
-    if(this.worldW>960||this.worldH>576){
+    // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
+    if(this.worldW>VW+1||this.worldH>VH+1){
       const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
       const mx=960-mw-14, my=14;
       this.minimapRect={x:mx,y:my,w:mw,h:mh+24};
