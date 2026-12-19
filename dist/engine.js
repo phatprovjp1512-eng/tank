@@ -448,7 +448,10 @@
       delete action.to;
       action.moveA = Math.atan2(b.vy, b.vx) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
       // A bullet about to land: Lăn Né sideways when it is ready (not every time, bots miss too).
-      if (SKILLS[p.tankId] && !p.skillCd && along < 70 && Math.random() < 0.6) action.skill = true;
+      if (SKILLS[p.tankId] && !p.skillCd && along < 70 && Math.random() < 0.6) {
+        const reach = ROLL.speed * ROLL.time * 0.7;  // a roll into a nearby wall would stop short
+        if (trace(walls, p, Math.cos(action.moveA) * reach, Math.sin(action.moveA) * reach, RADIUS).fraction === 1) action.skill = true;
+      }
       break;
     }
     action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
@@ -525,8 +528,8 @@
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a short 0.3s roll
   // in the move direction (aim direction when standing still). Bullets fly through the
   // roller, the gun comes back full (bullets already flying stop counting toward the
-  // in-flight limit), the roll slides along walls instead of passing them, the direction
-  // is locked once started, and the gun is blocked for 0.2s after the roll ends.
+  // in-flight limit), the direction is locked once started, running into a wall stops the
+  // roll on the spot, and the gun is blocked for 0.2s after the roll ends.
   const ROLL = {time: 0.3, speed: 320, cooldown: 10, fireDelay: 0.2};
   const SKILLS = {red: 'roll', green: 'roll'};
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
@@ -748,13 +751,20 @@
       }
       p.cooldown = Math.max(0, p.cooldown - dt);
       if (p.skillTime > 0 && Number.isFinite(p.rollA)) {
-        // Lăn Né: locked direction, ignores move input, still aims; walls make it slide.
+        // Lăn Né: locked direction, ignores move input, still aims; a wall stops it dead.
         const step = Math.min(dt, p.skillTime);
         p.skillTime = Math.max(0, p.skillTime - dt);
         p.body = p.rollA;
-        p.x += Math.cos(p.rollA) * ROLL.speed * speedMul * step;
-        p.y += Math.sin(p.rollA) * ROLL.speed * speedMul * step;
+        const x = p.x + Math.cos(p.rollA) * ROLL.speed * speedMul * step;
+        const y = p.y + Math.sin(p.rollA) * ROLL.speed * speedMul * step;
+        p.x = x; p.y = y;
         separateFromWalls(p, walls);
+        if (Math.abs(p.x - x) + Math.abs(p.y - y) > 1e-6) {
+          // Hit a wall: stay pressed against it, end the roll, start the 0.2s gun delay now.
+          p.skillTime = 0;
+          p.rollHit = true;
+          p.cooldown = Math.min(p.cooldown, ROLL.fireDelay);
+        }
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         return;
       }
@@ -1006,6 +1016,7 @@
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
+        if (p.rollHit) { delete p.rollHit; this.emit('bounce', p, i); }
       });
       for (let i = 0; i < s.players.length; i++) {
         const p = s.players[i];
