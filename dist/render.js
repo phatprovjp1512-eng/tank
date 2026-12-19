@@ -383,13 +383,17 @@ class Arena {
     const isSheet=window.HeroArt.isSheetHero?.(skinKey);
     // Only the hero you control wears the light rim (both local players on a shared keyboard).
     const rim=focus||(this.me===-1&&!p.bot);
-    const drawHero=()=>{
+    const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
+    const rollDur=window.Engine?.ROLL?.time||0.3;
+    const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
+    const drawHero=(progOverride,showShadow=true)=>{
       if(isSheet){
-        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
+        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll!
         window.HeroArt.drawHeroSprite(c, skinKey, {
           aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-          shield:0, showShadow:true, rim,
+          shield:0, showShadow, rim,
+          rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           scale:1, footX:0, footY:16
         });
       }else{
@@ -398,19 +402,22 @@ class Arena {
         window.HeroArt.drawHeroSprite(c, skinKey, {
           aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-          shield:0, showShadow:true
+          shield:0, showShadow
         });
       }
     };
-    // Lăn Né: two fading afterimages trail the roll and the hero dips low and see-through.
-    const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
+    // Lăn Né: crisp curled-up somersault roll with two progressive trailing afterimages!
     if(rolling&&!this.reduced){
       const alpha=c.globalAlpha;
-      for(const [k,a] of [[22,.18],[11,.32]]){
-        c.save();c.translate(-Math.cos(p.rollA)*k,-Math.sin(p.rollA)*k);c.globalAlpha=alpha*a;drawHero();c.restore();
+      for(const [k,a,dp] of [[20,.22,-0.18],[10,.40,-0.09]]){
+        c.save();
+        c.translate(Math.round(-Math.cos(p.rollA)*k),Math.round(-Math.sin(p.rollA)*k));
+        c.globalAlpha=alpha*a;
+        drawHero(Math.max(0,rollProg+dp),false);
+        c.restore();
       }
     }
-    if(rolling){c.globalAlpha*=.7;c.translate(0,3);c.scale(1.08,.86);}
+    if(rolling)c.globalAlpha*=.92;
     drawHero();
     c.restore();
 

@@ -58,6 +58,26 @@
           "aim_E",
           "fire_E"
         ]
+      },
+      "roll4dir": {
+        "file": "nam-sung-luc-roll-4dir.png",
+        "width": 336,
+        "height": 192,
+        "cols": 6,
+        "rows": 4,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "E",
+          "S",
+          "W",
+          "N"
+        ],
+        "frames": 24
       }
     },
     "nu-tieu-lien": {
@@ -129,6 +149,26 @@
           "run_E",
           "fire_E"
         ]
+      },
+      "roll4dir": {
+        "file": "nu-tieu-lien-roll-4dir.png",
+        "width": 336,
+        "height": 192,
+        "cols": 6,
+        "rows": 4,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "E",
+          "S",
+          "W",
+          "N"
+        ],
+        "frames": 24
       }
     }
   }

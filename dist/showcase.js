@@ -123,7 +123,10 @@
       scale = 1,
       footX = 0,
       footY = 16,
-      rim = false
+      rim = false,
+      rolling = false,
+      rollAngle,
+      rollProgress = 0
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -136,7 +139,7 @@
     const aimRow = (aimOct + 2) & 7;              // N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7
     const moveRow = (moveOct + 2) & 7;
     const walkCol = ((Math.floor(walk) % 6) + 6) % 6;
-    const shooting = recoil > 0.06 || Number.isInteger(shootFrame);
+    const shooting = !rolling && (recoil > 0.06 || Number.isInteger(shootFrame));
     const flashActive = Number.isInteger(shootFrame)
       ? (shootFrame === 1 || shootFrame === 3)
       : (recoil > 0.55);
@@ -165,16 +168,19 @@
       }
     };
 
-    // === WHOLE-BODY RUN-AND-GUN (VỪA ĐI VỪA BẮN) ===
-    // Always draws ONE unbroken cohesive body from move8dir facing the aim direction (with reverse stride on backpedal)
-    // + crisp directional pixel-art muzzle flash at the exact barrel tip -> ZERO torso splitting ever!
+    // === CURLED-UP SOMERSAULT ROLL (LĂN NÉ Q) & WHOLE-BODY RUN-AND-GUN (VỪA ĐI VỪA BẮN) ===
     let spec = cfg.poses;
     let col = 0, row = 0, flipX = false;
     let centerDx = 0;
     let addOverlayFlash = false;
     let flashRow = aimRow;
 
-    if (moving && shooting && ss.ready(cfg.move8dir.file)) {
+    if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
+      spec = cfg.roll4dir;
+      const rollDeg = Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg;
+      row = Math.round(rollDeg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
+      col = Math.max(0, Math.min(5, Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6)));
+    } else if (moving && shooting && ss.ready(cfg.move8dir.file)) {
       spec = cfg.move8dir;
       row = aimRow;
       const backpedal = Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
@@ -901,11 +907,12 @@
     const heroScale = portrait ? 2 : (winW >= 1000 && winH >= 600 ? 3 : 2);
     const dirs8 = [0, 45, 90, 135, 180, 225, 270, 315];
 
-    // 1) Nam Súng Lục (left-foreground): 8-dir walk + run-and-gun East fire
-    const namStep = (timeSec * 0.7) % 10;
+    // 1) Nam Súng Lục (left-foreground): 8-dir walk + run-and-gun East fire + curled-up Lăn Né roll!
+    const namStep = (timeSec * 0.7) % 11;
     const namSlot = Math.floor(namStep);
-    const namRunGun = namSlot >= 8;
-    const namDeg = namRunGun ? 0 : dirs8[namSlot % 8];
+    const namRolling = namSlot === 10;
+    const namRunGun = namSlot === 8 || namSlot === 9;
+    const namDeg = (namRunGun || namRolling) ? 0 : dirs8[namSlot % 8];
     const namRad = (namDeg * Math.PI) / 180;
     const namFootX = Math.round(winW * (portrait ? 0.21 : 0.18) + Math.sin(timeSec * 0.8) * (portrait ? 12 : 22));
     const namFootY = Math.round(winH * (portrait ? 0.87 : 0.84));
@@ -913,15 +920,17 @@
       aimAngle: namRad, moveAngle: namRad,
       walk: timeSec * 9, moving: true,
       frame, recoil: namRunGun ? (Math.floor(timeSec * 8) % 2 === 0 ? 0.85 : 0.25) : 0,
+      rolling: namRolling, rollAngle: 0, rollProgress: namRolling ? ((namStep - 10) * 2) % 1 : 0,
       time: timeSec, showShadow: true,
       scale: heroScale, footX: namFootX, footY: namFootY
     });
 
-    // 2) Nữ Tiểu Liên (right-foreground): 8-dir walk + run-and-gun 4-dir SMG fire!
-    const nuStep = (timeSec * 0.7 + 4.5) % 10;
+    // 2) Nữ Tiểu Liên (right-foreground): 8-dir walk + run-and-gun SMG fire + curled-up Lăn Né roll!
+    const nuStep = (timeSec * 0.7 + 4.5) % 11;
     const nuSlot = Math.floor(nuStep);
-    const nuRunGun = nuSlot >= 8;
-    const nuDeg = nuRunGun ? (nuSlot === 8 ? 180 : 90) : dirs8[nuSlot % 8];
+    const nuRolling = nuSlot === 10;
+    const nuRunGun = nuSlot === 8 || nuSlot === 9;
+    const nuDeg = nuRolling ? 180 : (nuRunGun ? (nuSlot === 8 ? 180 : 90) : dirs8[nuSlot % 8]);
     const nuRad = (nuDeg * Math.PI) / 180;
     const nuFootX = Math.round(winW * (portrait ? 0.79 : 0.82) - Math.sin(timeSec * 0.8) * (portrait ? 12 : 22));
     const nuFootY = Math.round(winH * (portrait ? 0.87 : 0.84));
@@ -930,6 +939,7 @@
       walk: timeSec * 10, moving: true,
       frame, recoil: nuRunGun ? 0.8 : 0,
       shootFrame: nuRunGun ? (Math.floor(timeSec * 12) % 6) : undefined,
+      rolling: nuRolling, rollAngle: Math.PI, rollProgress: nuRolling ? ((nuStep - 10) * 2) % 1 : 0,
       time: timeSec, showShadow: true,
       scale: heroScale, footX: nuFootX, footY: nuFootY
     });
