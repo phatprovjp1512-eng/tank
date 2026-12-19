@@ -10,7 +10,11 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 
 Bản đồ không còn sinh vật phẩm ngẫu nhiên: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
 
-Hai nhân vật khởi đầu: **Nam Súng Lục** và **Nữ Tiểu Liên**, cùng chỉ số, chỉ khác tạo hình. Súng theo tài liệu thiết kế: bắn 2,5 viên mỗi giây, mỗi người có tối đa 5 viên đạn đang bay cùng lúc, mỗi viên sống 6 giây rồi mờ dần và biến mất. Đủ 5 viên trên bản đồ thì phải chờ một viên biến mất (hết giờ hoặc trúng người) mới bắn tiếp. Ô đạn ở thanh dưới cho biết còn bắn được mấy viên. Thông số súng nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng. Chiêu riêng (như Lăn Né trong tài liệu) chưa có.
+Hai nhân vật khởi đầu: **Nam Súng Lục** và **Nữ Tiểu Liên**, cùng chỉ số, chỉ khác tạo hình. Súng theo tài liệu thiết kế: bắn 2,5 viên mỗi giây, mỗi người có tối đa 5 viên đạn đang bay cùng lúc, mỗi viên sống 6 giây rồi mờ dần và biến mất. Đủ 5 viên trên bản đồ thì phải chờ một viên biến mất (hết giờ hoặc trúng người) mới bắn tiếp. Ô đạn ở thanh dưới cho biết còn bắn được mấy viên. Thông số súng nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng.
+
+**Lăn Né (phím Q).** Cả Nam và Nữ dùng chung chiêu này theo tài liệu thiết kế: lăn nhanh khoảng 1,5 ô trong 0,3 giây theo hướng đang chạy (đứng yên thì lăn theo hướng ngắm). Trong lúc lăn, đạn và tên lửa bay xuyên qua người; lăn xong súng đầy đạn, tức các viên đang bay không còn tính vào giới hạn 5 viên. Điểm yếu: không đổi hướng được giữa chừng, đụng tường thì trượt dọc theo tường chứ không xuyên qua, và phải chờ 0,2 giây sau khi lăn mới bắn được. Hồi chiêu 10 giây, sang vòng mới thì hồi ngay. Vòng bo vẫn gây sát thương khi đang lăn. Thông số nằm ở `ROLL` và `SKILLS` trong `dist/engine.js`.
+
+**Bot.** Bot biết lăn né khi có viên đạn sắp trúng và chiêu đang sẵn sàng (không phải lần nào cũng né được). Khi giáp còn dưới 30% và không thấy ai, bot đứng chờ tối đa 6 giây cho giáp hồi; hễ thấy địch là đánh tiếp.
 
 **Máu và giáp.** Mỗi nhân vật có thanh giáp (xanh nhạt) nằm trên thanh máu (xanh lá, chuyển vàng rồi đỏ khi yếu). Đạn trừ giáp trước, hết giáp mới trừ máu; hết máu là bị hạ. Vòng bo trừ thẳng vào máu, bỏ qua giáp. Sang vòng mới thì cả hai thanh đầy lại.
 
@@ -53,8 +57,8 @@ Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http:
 
 | Thiết bị | Di chuyển | Ngắm và bắn | Khác |
 | --- | --- | --- | --- |
-| Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. | **M** mở bản đồ chiến thuật. |
-| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. | Ô đạn và nút bản đồ trên màn hình |
+| Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. | **Q** Lăn Né. **M** mở bản đồ chiến thuật. |
+| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. | Nút Lăn Né (hiện số giây hồi chiêu), ô đạn và nút bản đồ trên màn hình |
 
 **P** hoặc **Esc** mở menu trận. Chế độ trực tuyến vẫn tiếp tục khi mở menu. Đạn và tia phản xạ có thể trúng chính bạn.
 

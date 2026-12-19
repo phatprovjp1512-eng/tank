@@ -370,6 +370,13 @@
     const action = {};
 
     const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 56);
+    // Low armor and nobody in sight: hold still for a moment so armor regen can refill it,
+    // instead of walking straight into the next fight. Seen foes are still fought.
+    const canRegen = !!statsOf(p.tankId).armorRegen && p.maxArmor > 0;
+    if (canRegen && !visible && p.armor < p.maxArmor * 0.3 && !brain.resting && engine.clock - (brain.restClock || -99) > 12) {
+      brain.resting = true; brain.restClock = engine.clock;
+    }
+    if (brain.resting && (visible || p.armor >= p.maxArmor * 0.8 || engine.clock - brain.restClock > 6)) brain.resting = false;
 
     if (foe && visible) {
       brain.route = 0;
@@ -401,6 +408,9 @@
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       else if (distance > 290 ** 2) action.moveA = direction;
       else if (brain.load > 0.75) action.moveA = direction + brain.side * Math.PI / 2;
+    } else if (brain.resting && !outOfZone) {
+      // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
+      brain.waypoint = null;
     } else if (foe || outOfZone) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
       let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe;
@@ -437,6 +447,8 @@
       if (along < 0 || along > 100 || Math.abs(side) > 24 || Math.random() > 0.50) continue;
       delete action.to;
       action.moveA = Math.atan2(b.vy, b.vx) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+      // A bullet about to land: Lăn Né sideways when it is ready (not every time, bots miss too).
+      if (SKILLS[p.tankId] && !p.skillCd && along < 70 && Math.random() < 0.6) action.skill = true;
       break;
     }
     action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
@@ -510,6 +522,13 @@
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}  // Nữ Tiểu Liên
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
+  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a short 0.3s roll
+  // in the move direction (aim direction when standing still). Bullets fly through the
+  // roller, the gun comes back full (bullets already flying stop counting toward the
+  // in-flight limit), the roll slides along walls instead of passing them, the direction
+  // is locked once started, and the gun is blocked for 0.2s after the roll ends.
+  const ROLL = {time: 0.3, speed: 320, cooldown: 10, fireDelay: 0.2};
+  const SKILLS = {red: 'roll', green: 'roll'};
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
@@ -728,6 +747,17 @@
         if (!p.powerTime) p.power = '';
       }
       p.cooldown = Math.max(0, p.cooldown - dt);
+      if (p.skillTime > 0 && Number.isFinite(p.rollA)) {
+        // Lăn Né: locked direction, ignores move input, still aims; walls make it slide.
+        const step = Math.min(dt, p.skillTime);
+        p.skillTime = Math.max(0, p.skillTime - dt);
+        p.body = p.rollA;
+        p.x += Math.cos(p.rollA) * ROLL.speed * speedMul * step;
+        p.y += Math.sin(p.rollA) * ROLL.speed * speedMul * step;
+        separateFromWalls(p, walls);
+        if (Number.isFinite(input.a)) p.a = heading(input.a);
+        return;
+      }
       let vx = 0, vy = 0;
       if (Number.isFinite(input.moveA)) {
         vx = Math.cos(input.moveA);
@@ -761,6 +791,7 @@
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
+      if (p.skillTime > 0 && attacker >= 0) return false;  // Lăn Né: shots fly through the roller
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
@@ -804,6 +835,25 @@
       p.regen = false;
     }
 
+    // Q skill entry point: every character skill starts here.
+    useSkill(p, i, input = {}) {
+      if (SKILLS[p.tankId] !== 'roll' || p.skillCd > 0 || p.skillTime > 0) return false;
+      let a = p.a;
+      if (Number.isFinite(input.moveA)) a = input.moveA;
+      else {
+        const vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
+        const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
+        if (vx || vy) a = Math.atan2(vy, vx);
+      }
+      p.rollA = heading(a);
+      p.skillTime = ROLL.time;
+      p.skillCd = ROLL.cooldown;
+      p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
+      for (const b of this.state.bullets) if (b.owner === i) b.free = true;  // gun comes back full
+      this.emit('skill', p, i);
+      return true;
+    }
+
     shoot(p, i) {
       if (p.cooldown > 0) return;
       this.engage(p);
@@ -828,7 +878,7 @@
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (bullets.filter(b => b.owner === i).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
+      if (bullets.filter(b => b.owner === i && !b.free).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
       p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
@@ -948,8 +998,8 @@
       }
       const controls = s.players.map((p, i) => p.bot && p.alive ? think(this, i, dt) : (inputs[i] || {}));
       s.players.forEach((p, i) => {
-        if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+        if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -1048,6 +1098,8 @@
   Engine.WEAPONS = WEAPONS;
   Engine.CHARACTERS = CHARACTERS;
   Engine.statsOf = statsOf;
+  Engine.SKILLS = SKILLS;
+  Engine.ROLL = ROLL;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();

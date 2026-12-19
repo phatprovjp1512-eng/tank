@@ -211,6 +211,90 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  p.armor=10; e.engage(p); step(e,10*60); assert.equal(p.armor,10);
  Engine.CHARACTERS.red.armorRegen=saved;
 }
+// Lăn Né (design doc): Q rolls 0.3s in the move direction (aim when standing still),
+// bullets fly through the roller, the gun comes back full, no turning mid-roll,
+// walls make it slide, 0.2s before the next shot, 10s cooldown.
+{
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll'});
+ assert.deepEqual(Engine.ROLL,{time:0.3,speed:320,cooldown:10,fireDelay:0.2});
+ const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ const [p,q]=s.players;
+ // Standing still: rolls toward the aim, about 96px in 0.3s, then the 10s cooldown runs.
+ Object.assign(p,{x:300,y:300,a:0}); Object.assign(q,{x:700,y:500});
+ step(e,1,[{skill:true,a:0}]);
+ assert(p.skillTime>0.27&&p.skillTime<=0.3); assert.equal(p.rollA,0); assert(p.skillCd>9.9);
+ assert(s.events.some(ev=>ev.type==='skill'));
+ step(e,17,[{up:true,a:Math.PI/2}]); step(e,8);      // move input cannot steer the roll
+ assert.equal(p.skillTime,0);
+ assert(Math.abs(p.x-396)<2,'rolled ~96px: '+p.x); assert(Math.abs(p.y-300)<1e-6);
+ step(e,1,[{skill:true,a:0}]); assert.equal(p.skillTime,0); // still on cooldown
+ // Moving: rolls the way you walk, not the way you aim.
+ p.skillCd=0; Object.assign(p,{x:300,y:300});
+ step(e,1,[{skill:true,down:true,a:0}]);
+ assert(Math.abs(p.rollA-Math.PI/2)<1e-9);
+ step(e,25);
+ assert(Math.abs(p.y-396)<2); assert(Math.abs(p.x-300)<1e-6);
+ // No shooting during the roll and for 0.2s after it.
+ p.skillCd=0; s.bullets=[];
+ step(e,1,[{skill:true,a:Math.PI}]);
+ const fired=()=>s.bullets.filter(b=>b.owner===0).length;
+ for(let f=0;f<29;f++) step(e,1,[{fire:true,a:-Math.PI/2}]); // 0.3s roll + 0.18s
+ assert.equal(fired(),0,'gun blocked during the roll and the 0.2s after');
+ step(e,2,[{fire:true,a:-Math.PI/2}]); assert.equal(fired(),1);
+ // Bullets fly through a rolling hero, and storm damage still lands.
+ s.bullets=[]; p.skillCd=0; p.invuln=0; Object.assign(p,{x:300,y:300}); Object.assign(q,{x:300,y:200});
+ step(e,1,[{skill:true,a:0}]);
+ assert.equal(e.damage(0,1),false); assert.equal(p.hp,100); assert.equal(p.armor,50);
+ e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,85);
+ step(e,30);
+ // Gun comes back full: 5 bullets flying, roll, and 5 more can go out.
+ s.bullets=[]; p.skillCd=0; p.cooldown=0; p.invuln=q.invuln=99; Object.assign(p,{x:480,y:96}); Object.assign(q,{x:900,y:500});
+ for(let f=0;f<130;f++){p.invuln=q.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
+ assert.equal(fired(),5);
+ step(e,1,[{skill:true,a:0}]);
+ assert(s.bullets.filter(b=>b.owner===0).every(b=>b.free));
+ for(let f=0;f<150;f++){p.invuln=q.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
+ assert.equal(s.bullets.filter(b=>b.owner===0&&!b.free).length,5);
+ // Walls: rolling into a wall slides along it instead of passing through.
+ s.bullets=[]; p.skillCd=0; p.cooldown=0;
+ const wall=s.walls[0]; // top border
+ Object.assign(p,{x:480,y:wall.y+wall.h+20});
+ step(e,1,[{skill:true,moveA:-Math.PI/4}]); step(e,25);
+ assert(p.y-17>=wall.y+wall.h-1e-6,'stays below the wall'); assert(p.x>520,'slid along the wall');
+ // A new round resets the cooldown.
+ p.skillCd=7; e.state.phase='round'; e.state.time=0.01; step(e,200);
+ assert.equal(s.players[0].skillCd,0);
+ // Characters without a skill ignore Q.
+ const k=new Engine([{name:'X',bot:false,tankId:'test-classic'},{name:'Y',bot:false}],5);
+ step(k,180); step(k,1,[{skill:true}]); assert.equal(k.state.players[0].skillTime,0);
+}
+// Bots: roll sideways out of an incoming bullet when Lăn Né is ready, and when armor runs
+// low with nobody in sight, hold still a moment so it refills (a foe in sight is still fought).
+{
+ let rolled=0;
+ for(let t=0;t<30&&!rolled;t++){
+  const e=new Engine([{name:'Bot',bot:true,tankId:'red'},{name:'P',bot:false,tankId:'green'}],5);
+  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); step(e,180);
+  const [b,p]=s.players; Object.assign(b,{x:480,y:300}); Object.assign(p,{x:480,y:520});
+  for(let f=0;f<60&&!rolled;f++){
+   if(f%20===0) s.bullets.push({id:++e.serial,x:480,y:240,vx:0,vy:295,owner:1,age:0,bounces:0,life:6});
+   b.invuln=99; step(e,1);
+   if(b.skillTime>0) rolled++;
+  }
+ }
+ assert(rolled>0,'bot used Lăn Né to dodge');
+ const e=new Engine([{name:'Bot',bot:true,tankId:'red'},{name:'P',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); step(e,180);
+ const [b,p]=s.players;
+ Object.assign(b,{x:60,y:60}); Object.assign(p,{x:900,y:520}); // out of sight (beyond 540px)
+ b.armor=5; step(e,30);
+ assert.equal(e.brains[0].resting,true,'bot with low armor and no foe in sight rests');
+ const x0=b.x,y0=b.y; step(e,60); assert(Math.hypot(b.x-x0,b.y-y0)<1,'resting bot holds still');
+ Object.assign(p,{x:200,y:60}); step(e,30);
+ assert.equal(e.brains[0].resting,false,'a foe in sight ends the rest: bots still fight');
+}
 // Hero guns (design doc): Nam and Nữ fire 2.5 shots per second, keep at most 5 bullets
 // in flight, each bullet lives 6 seconds, and a new shot is allowed once an old one is gone.
 {

@@ -376,23 +376,35 @@ class Arena {
     else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
     const skinKey=p.tankId||ci;
     const isSheet=window.HeroArt.isSheetHero?.(skinKey);
-    if(isSheet){
-      // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
-      window.HeroArt.drawHeroSprite(c, skinKey, {
-        aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
-        frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-        shield:p.skillTime>0?p.skillTime/5:0, showShadow:true,
-        scale:1, footX:0, footY:16
-      });
-    }else{
-      const heroScale=1.3;
-      c.scale(heroScale,heroScale);
-      window.HeroArt.drawHeroSprite(c, skinKey, {
-        aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
-        frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-        shield:p.skillTime>0?p.skillTime/5:0, showShadow:true
-      });
+    const drawHero=()=>{
+      if(isSheet){
+        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
+        window.HeroArt.drawHeroSprite(c, skinKey, {
+          aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
+          frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
+          shield:0, showShadow:true,
+          scale:1, footX:0, footY:16
+        });
+      }else{
+        const heroScale=1.3;
+        c.scale(heroScale,heroScale);
+        window.HeroArt.drawHeroSprite(c, skinKey, {
+          aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
+          frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
+          shield:0, showShadow:true
+        });
+      }
+    };
+    // Lăn Né: two fading afterimages trail the roll and the hero dips low and see-through.
+    const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
+    if(rolling&&!this.reduced){
+      const alpha=c.globalAlpha;
+      for(const [k,a] of [[22,.18],[11,.32]]){
+        c.save();c.translate(-Math.cos(p.rollA)*k,-Math.sin(p.rollA)*k);c.globalAlpha=alpha*a;drawHero();c.restore();
+      }
     }
+    if(rolling){c.globalAlpha*=.7;c.translate(0,3);c.scale(1.08,.86);}
+    drawHero();
     c.restore();
 
     const maxHp=p.maxHp||1;

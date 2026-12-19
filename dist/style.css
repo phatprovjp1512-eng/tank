@@ -226,7 +226,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 }
 .score .tank-dot{width:14px;height:14px;border-radius:2px;border:2px solid var(--ink);flex-shrink:0}
 .score-info{display:flex;flex-direction:column;min-width:0;gap:2px}
-.score b{max-width:15vw;line-height:1.1;text-shadow:0 2px 0 var(--ink)}
+.score b{max-width:15vw;line-height:1.1;text-shadow:0 2px 0 var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vitals{display:flex;flex-direction:column;gap:2px;width:clamp(56px,7vw,84px);margin-top:3px}
 .vbar{display:block;position:relative;height:10px;background:#3a3457;border:2px solid var(--ink);border-radius:2px;overflow:hidden}
 .vbar.armor{height:8px}
@@ -375,6 +375,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   .duo button{min-height:10dvh;font-size:clamp(.8rem,3dvh,.98rem)}
   #battle{--gameW:min(96vw,126dvh);--unit:30px}
   #top,#bottom{font-size:.74rem}
+  /* Short phone screens: keep score cards (name + health/armor bars) inside the top bar. */
+  /* Name and points share the first row, the bars span the full card width below. */
+  #scores{gap:5px}
+  .score{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4px;row-gap:1px;padding:2px 6px;flex:1 1 0;max-width:150px}
+  .score .tank-dot{display:none}
+  .score-info{display:contents}
+  .score b{max-width:none;grid-row:1;grid-column:1;font-size:.92em}
+  .score .pts{grid-row:1;grid-column:2;margin-left:0;font-size:1.05em}
+  .vitals{grid-row:2;grid-column:1/-1;gap:1px;margin-top:0;width:100%}
+  .vbar{height:6px;border-width:1px}
+  .vbar.armor{height:5px}
 }
 @media (pointer:coarse),(max-width:700px){
   #battle:not(.shared) #touch{display:flex;width:100%;justify-content:space-between;align-items:center;padding:3dvh 8vw 0;pointer-events:none}

@@ -9,7 +9,7 @@ const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
-// 3 starter gun heroes: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
+// 2 starter gun heroes: Red (Nam Súng Lục) and Green (Nữ Tiểu Liên), both with the Q skill Lăn Né.
 const STARTERS=[
   {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
   {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
@@ -816,7 +816,10 @@ function input(i){
     command.skill=keys.has('KeyQ')||skillTap;
     tap=false;
     skillTap=false;
-  }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
+  }else{
+    command.skill=keys.has('KeyN');  // shared keyboard: player 2 rolls with N
+    if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
+  }
   return command;
 }
 
@@ -1000,15 +1003,23 @@ function hud(s){
   put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
 
   const player=s.players[me];
-  // No hero has a Q skill right now; the button stays hidden until one ships.
-  $('skill-btn').hidden=true;
+  // Q skill button: Lăn Né, with its cooldown counting down.
+  const skillBtn=$('skill-btn');
+  const hasSkill=!!(player&&Engine.SKILLS?.[player.tankId]);
+  skillBtn.hidden=!hasSkill||mode==='shared';
+  if(hasSkill){
+    const rolling=player.skillTime>0, cd=player.skillCd||0;
+    skillBtn.classList.toggle('active',rolling);
+    skillBtn.classList.toggle('cooldown',!rolling&&cd>0);
+    put('skill-label',rolling?'Lăn!':cd>0?Math.ceil(cd)+'s':'Lăn Né');
+  }
 
   // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
   const ammoHud=$('ammo-hud');
   const gun=player&&Engine.WEAPONS[player.tankId];
   ammoHud.hidden=!gun;
   if(gun){
-    const flying=(s.bullets||[]).filter(b=>b.owner===me).length;
+    const flying=(s.bullets||[]).filter(b=>b.owner===me&&!b.free).length;
     const left=Math.max(0,gun.maxInFlight-flying);
     ammoHud.classList.toggle('empty',left===0);
     put('ammo-label',left+'/'+gun.maxInFlight);
@@ -1017,8 +1028,8 @@ function hud(s){
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
-      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':''));
+    (isExplore?'WASD lái · Chuột ngắm · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+      'WASD lái · Chuột ngắm · Q lăn né'+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
@@ -1026,7 +1037,7 @@ function hud(s){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
   }else if(player.skillTime>0){
     color='#64f4ff';
-    hint='Giáp Năng Lượng · còn '+Math.ceil(player.skillTime)+'s';
+    hint='Lăn Né · đạn bay xuyên qua người!';
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];
     hint=bonuses[player.power][0]+' · '+(player.powerTime>0?Math.ceil(player.powerTime)+'s':

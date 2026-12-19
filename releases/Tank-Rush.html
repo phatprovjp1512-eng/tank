@@ -235,7 +235,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 }
 .score .tank-dot{width:14px;height:14px;border-radius:2px;border:2px solid var(--ink);flex-shrink:0}
 .score-info{display:flex;flex-direction:column;min-width:0;gap:2px}
-.score b{max-width:15vw;line-height:1.1;text-shadow:0 2px 0 var(--ink)}
+.score b{max-width:15vw;line-height:1.1;text-shadow:0 2px 0 var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vitals{display:flex;flex-direction:column;gap:2px;width:clamp(56px,7vw,84px);margin-top:3px}
 .vbar{display:block;position:relative;height:10px;background:#3a3457;border:2px solid var(--ink);border-radius:2px;overflow:hidden}
 .vbar.armor{height:8px}
@@ -384,6 +384,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   .duo button{min-height:10dvh;font-size:clamp(.8rem,3dvh,.98rem)}
   #battle{--gameW:min(96vw,126dvh);--unit:30px}
   #top,#bottom{font-size:.74rem}
+  /* Short phone screens: keep score cards (name + health/armor bars) inside the top bar. */
+  /* Name and points share the first row, the bars span the full card width below. */
+  #scores{gap:5px}
+  .score{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4px;row-gap:1px;padding:2px 6px;flex:1 1 0;max-width:150px}
+  .score .tank-dot{display:none}
+  .score-info{display:contents}
+  .score b{max-width:none;grid-row:1;grid-column:1;font-size:.92em}
+  .score .pts{grid-row:1;grid-column:2;margin-left:0;font-size:1.05em}
+  .vitals{grid-row:2;grid-column:1/-1;gap:1px;margin-top:0;width:100%}
+  .vbar{height:6px;border-width:1px}
+  .vbar.armor{height:5px}
 }
 @media (pointer:coarse),(max-width:700px){
   #battle:not(.shared) #touch{display:flex;width:100%;justify-content:space-between;align-items:center;padding:3dvh 8vw 0;pointer-events:none}
@@ -410,6 +421,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 <symbol id="icon-shop" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 3h18v2h2v5h-2v2h-1v9H4v-9H3v-2H1V5h2zm2 4v2h3V7zm5 0v2h4V7zm6 0v2h3V7zM7 13v6h4v-6zm6 0v4h4v-4z"/></symbol>
 <symbol id="boss" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5h3v3h3V4h3v4h2V4h3v4h3V5h3v7h-2v4h-2v2h-2v3h-2v-2h-2v2h-2v-2H8v2H6v-3H4v-2H2zm4 8v3h3v-3zm9 0v3h3v-3z"/></symbol>
 <symbol id="heart" viewBox="0 0 16 16"><path d="M3 2h3v1h1v1h2V3h1V2h3v1h1v1h1v4h-1v2h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V8H1V4h1V3h1z"/></symbol>
+<symbol id="roll-icon" viewBox="0 0 16 16"><path d="M0 4h5v2H0zm1 4h5v2H1zm1 4h4v2H2zM8 2h4v1h2v2h1v6h-1v2h-2v1H8v-3h3v-1h1V6h-1V5H8z"/></symbol>
 <symbol id="shield-icon" viewBox="0 0 16 16"><path d="M7 1h2v1h3v1h2v5h-1v3h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3V8H2V3h2V2h3z"/></symbol>
 <symbol id="lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 3h10v3h2v4h2v11H3V10h2V6h2zm2 3v4h6V6zm2 7v4h2v-4z"/></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 5h8v2h3v2h2v2h2v2h-2v2h-2v2h-3v2H8v-2H5v-2H3v-2H1v-2h2V9h2V7h3zm2 5v4h4v-4z"/></symbol>
@@ -461,7 +473,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   </div>
   <div id="bottom">
     <span id="round"></span>
-    <button type="button" id="skill-btn" class="skill-hud" hidden><kbd>Q</kbd><svg><use href="#shield-icon"/></svg><span id="skill-label">Giáp</span></button>
+    <button type="button" id="skill-btn" class="skill-hud" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><kbd>Q</kbd><svg><use href="#roll-icon"/></svg><span id="skill-label">Lăn Né</span></button>
     <span id="ammo-hud" class="ammo-hud" title="Số đạn còn bắn được" hidden><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></span>
     <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
     <span id="keys"></span>
@@ -1508,6 +1520,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       validZone(s.zone) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
+      s.bullets.every(b => b.free === undefined || typeof b.free === 'boolean') &&
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
@@ -1519,6 +1532,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.regen === undefined || typeof p.regen === 'boolean') &&
+        (p.rollA === undefined || Number.isFinite(p.rollA)) &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
@@ -2189,6 +2203,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const action = {};
 
     const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 56);
+    // Low armor and nobody in sight: hold still for a moment so armor regen can refill it,
+    // instead of walking straight into the next fight. Seen foes are still fought.
+    const canRegen = !!statsOf(p.tankId).armorRegen && p.maxArmor > 0;
+    if (canRegen && !visible && p.armor < p.maxArmor * 0.3 && !brain.resting && engine.clock - (brain.restClock || -99) > 12) {
+      brain.resting = true; brain.restClock = engine.clock;
+    }
+    if (brain.resting && (visible || p.armor >= p.maxArmor * 0.8 || engine.clock - brain.restClock > 6)) brain.resting = false;
 
     if (foe && visible) {
       brain.route = 0;
@@ -2220,6 +2241,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       else if (distance > 290 ** 2) action.moveA = direction;
       else if (brain.load > 0.75) action.moveA = direction + brain.side * Math.PI / 2;
+    } else if (brain.resting && !outOfZone) {
+      // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
+      brain.waypoint = null;
     } else if (foe || outOfZone) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
       let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe;
@@ -2256,6 +2280,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (along < 0 || along > 100 || Math.abs(side) > 24 || Math.random() > 0.50) continue;
       delete action.to;
       action.moveA = Math.atan2(b.vy, b.vx) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+      // A bullet about to land: Lăn Né sideways when it is ready (not every time, bots miss too).
+      if (SKILLS[p.tankId] && !p.skillCd && along < 70 && Math.random() < 0.6) action.skill = true;
       break;
     }
     action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
@@ -2329,6 +2355,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}  // Nữ Tiểu Liên
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
+  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a short 0.3s roll
+  // in the move direction (aim direction when standing still). Bullets fly through the
+  // roller, the gun comes back full (bullets already flying stop counting toward the
+  // in-flight limit), the roll slides along walls instead of passing them, the direction
+  // is locked once started, and the gun is blocked for 0.2s after the roll ends.
+  const ROLL = {time: 0.3, speed: 320, cooldown: 10, fireDelay: 0.2};
+  const SKILLS = {red: 'roll', green: 'roll'};
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
@@ -2547,6 +2580,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (!p.powerTime) p.power = '';
       }
       p.cooldown = Math.max(0, p.cooldown - dt);
+      if (p.skillTime > 0 && Number.isFinite(p.rollA)) {
+        // Lăn Né: locked direction, ignores move input, still aims; walls make it slide.
+        const step = Math.min(dt, p.skillTime);
+        p.skillTime = Math.max(0, p.skillTime - dt);
+        p.body = p.rollA;
+        p.x += Math.cos(p.rollA) * ROLL.speed * speedMul * step;
+        p.y += Math.sin(p.rollA) * ROLL.speed * speedMul * step;
+        separateFromWalls(p, walls);
+        if (Number.isFinite(input.a)) p.a = heading(input.a);
+        return;
+      }
       let vx = 0, vy = 0;
       if (Number.isFinite(input.moveA)) {
         vx = Math.cos(input.moveA);
@@ -2580,6 +2624,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
+      if (p.skillTime > 0 && attacker >= 0) return false;  // Lăn Né: shots fly through the roller
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
@@ -2623,6 +2668,25 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.regen = false;
     }
 
+    // Q skill entry point: every character skill starts here.
+    useSkill(p, i, input = {}) {
+      if (SKILLS[p.tankId] !== 'roll' || p.skillCd > 0 || p.skillTime > 0) return false;
+      let a = p.a;
+      if (Number.isFinite(input.moveA)) a = input.moveA;
+      else {
+        const vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
+        const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
+        if (vx || vy) a = Math.atan2(vy, vx);
+      }
+      p.rollA = heading(a);
+      p.skillTime = ROLL.time;
+      p.skillCd = ROLL.cooldown;
+      p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
+      for (const b of this.state.bullets) if (b.owner === i) b.free = true;  // gun comes back full
+      this.emit('skill', p, i);
+      return true;
+    }
+
     shoot(p, i) {
       if (p.cooldown > 0) return;
       this.engage(p);
@@ -2647,7 +2711,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (bullets.filter(b => b.owner === i).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
+      if (bullets.filter(b => b.owner === i && !b.free).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
       p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
@@ -2767,8 +2831,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       const controls = s.players.map((p, i) => p.bot && p.alive ? think(this, i, dt) : (inputs[i] || {}));
       s.players.forEach((p, i) => {
-        if (p.skillTime > 0) p.skillTime = Math.max(0, p.skillTime - dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+        if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -2867,6 +2931,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   Engine.WEAPONS = WEAPONS;
   Engine.CHARACTERS = CHARACTERS;
   Engine.statsOf = statsOf;
+  Engine.SKILLS = SKILLS;
+  Engine.ROLL = ROLL;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();
@@ -3251,23 +3317,35 @@ class Arena {
     else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
     const skinKey=p.tankId||ci;
     const isSheet=window.HeroArt.isSheetHero?.(skinKey);
-    if(isSheet){
-      // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
-      window.HeroArt.drawHeroSprite(c, skinKey, {
-        aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
-        frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-        shield:p.skillTime>0?p.skillTime/5:0, showShadow:true,
-        scale:1, footX:0, footY:16
-      });
-    }else{
-      const heroScale=1.3;
-      c.scale(heroScale,heroScale);
-      window.HeroArt.drawHeroSprite(c, skinKey, {
-        aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
-        frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
-        shield:p.skillTime>0?p.skillTime/5:0, showShadow:true
-      });
+    const drawHero=()=>{
+      if(isSheet){
+        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun support!
+        window.HeroArt.drawHeroSprite(c, skinKey, {
+          aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
+          frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
+          shield:0, showShadow:true,
+          scale:1, footX:0, footY:16
+        });
+      }else{
+        const heroScale=1.3;
+        c.scale(heroScale,heroScale);
+        window.HeroArt.drawHeroSprite(c, skinKey, {
+          aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
+          frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
+          shield:0, showShadow:true
+        });
+      }
+    };
+    // Lăn Né: two fading afterimages trail the roll and the hero dips low and see-through.
+    const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
+    if(rolling&&!this.reduced){
+      const alpha=c.globalAlpha;
+      for(const [k,a] of [[22,.18],[11,.32]]){
+        c.save();c.translate(-Math.cos(p.rollA)*k,-Math.sin(p.rollA)*k);c.globalAlpha=alpha*a;drawHero();c.restore();
+      }
     }
+    if(rolling){c.globalAlpha*=.7;c.translate(0,3);c.scale(1.08,.86);}
+    drawHero();
     c.restore();
 
     const maxHp=p.maxHp||1;
@@ -3714,7 +3792,7 @@ const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
-// 3 starter gun heroes: Red, Green, Blue (Blue has active Q Shield 5s; Red & Green ready for upcoming skills).
+// 2 starter gun heroes: Red (Nam Súng Lục) and Green (Nữ Tiểu Liên), both with the Q skill Lăn Né.
 const STARTERS=[
   {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
   {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
@@ -4521,7 +4599,10 @@ function input(i){
     command.skill=keys.has('KeyQ')||skillTap;
     tap=false;
     skillTap=false;
-  }else if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
+  }else{
+    command.skill=keys.has('KeyN');  // shared keyboard: player 2 rolls with N
+    if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
+  }
   return command;
 }
 
@@ -4705,15 +4786,23 @@ function hud(s){
   put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
 
   const player=s.players[me];
-  // No hero has a Q skill right now; the button stays hidden until one ships.
-  $('skill-btn').hidden=true;
+  // Q skill button: Lăn Né, with its cooldown counting down.
+  const skillBtn=$('skill-btn');
+  const hasSkill=!!(player&&Engine.SKILLS?.[player.tankId]);
+  skillBtn.hidden=!hasSkill||mode==='shared';
+  if(hasSkill){
+    const rolling=player.skillTime>0, cd=player.skillCd||0;
+    skillBtn.classList.toggle('active',rolling);
+    skillBtn.classList.toggle('cooldown',!rolling&&cd>0);
+    put('skill-label',rolling?'Lăn!':cd>0?Math.ceil(cd)+'s':'Lăn Né');
+  }
 
   // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
   const ammoHud=$('ammo-hud');
   const gun=player&&Engine.WEAPONS[player.tankId];
   ammoHud.hidden=!gun;
   if(gun){
-    const flying=(s.bullets||[]).filter(b=>b.owner===me).length;
+    const flying=(s.bullets||[]).filter(b=>b.owner===me&&!b.free).length;
     const left=Math.max(0,gun.maxInFlight-flying);
     ammoHud.classList.toggle('empty',left===0);
     put('ammo-label',left+'/'+gun.maxInFlight);
@@ -4722,8 +4811,8 @@ function hud(s){
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
-      'WASD lái · Chuột ngắm'+(hasMap?' · M bản đồ':''));
+    (isExplore?'WASD lái · Chuột ngắm · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+      'WASD lái · Chuột ngắm · Q lăn né'+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
@@ -4731,7 +4820,7 @@ function hud(s){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
   }else if(player.skillTime>0){
     color='#64f4ff';
-    hint='Giáp Năng Lượng · còn '+Math.ceil(player.skillTime)+'s';
+    hint='Lăn Né · đạn bay xuyên qua người!';
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];
     hint=bonuses[player.power][0]+' · '+(player.powerTime>0?Math.ceil(player.powerTime)+'s':
