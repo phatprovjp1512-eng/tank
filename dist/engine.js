@@ -528,9 +528,9 @@
   // characters get their own way to attack (a javelin, a spell book...): give each its own
   // row, plus any new field it needs. Characters without an entry keep the classic gun.
   const WEAPONS = {
-    // One bounce, 2.5 s: a single bank shot around a corner, no bullets ricocheting round the room.
-    red: {mag: 5, delay: 1, reload: 4, life: 2.5, bounces: 1, speed: SHOT_SPEED},   // Nam Súng Lục
-    green: {mag: 5, delay: 1, reload: 4, life: 2.5, bounces: 1, speed: SHOT_SPEED}  // Nữ Tiểu Liên
+    // Two bounces, 3 s: bank shots around corners, but no bullets ricocheting round the room.
+    red: {mag: 5, delay: 1, reload: 4, life: 3, bounces: 2, speed: SHOT_SPEED},   // Nam Súng Lục
+    green: {mag: 5, delay: 1, reload: 4, life: 3, bounces: 2, speed: SHOT_SPEED}  // Nữ Tiểu Liên
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0

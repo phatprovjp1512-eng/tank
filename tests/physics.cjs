@@ -311,8 +311,8 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // No shooting while reloading.
 {
  const W=Engine.WEAPONS;
- assert.deepEqual(W.red,{mag:5,delay:1,reload:4,life:2.5,bounces:1,speed:295});
- assert.deepEqual(W.green,{mag:5,delay:1,reload:4,life:2.5,bounces:1,speed:295});
+ assert.deepEqual(W.red,{mag:5,delay:1,reload:4,life:3,bounces:2,speed:295});
+ assert.deepEqual(W.green,{mag:5,delay:1,reload:4,life:3,bounces:2,speed:295});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state;
  e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -328,7 +328,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  hold(5*60);
  assert.equal(shots.length,5,'5 rounds in the magazine');
  for(let k=1;k<5;k++) assert(Math.abs(shots[k]-shots[k-1]-1)<0.02,'1s between shots');
- assert(s.bullets.filter(b=>b.owner===0).every(b=>b.life===2.5));
+ assert(s.bullets.filter(b=>b.owner===0).every(b=>b.life===3));
  assert.equal(nam.ammo,0); assert(nam.reload>0);
  const emptyAt=shots[4];
  assert(seen.includes('reload'));
@@ -599,18 +599,20 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  const r=new Engine([{name:'A',tankId:'red'},{name:'B',tankId:'green'}],1,0,{mode:'royale',zone:true,cols:21,rows:15});
  assert.equal(r.state.hearts,0); assert.equal(r.state.players[0].hp,100); assert.equal(r.state.players[0].armor,50);
 }
-// Hero bullets bounce once: the second wall breaks them (before their 2.5 s run out).
+// Hero bullets bounce twice: the third wall breaks them (before their 3 s run out).
 {
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
- const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ const s=e.state; e.itemDelay=Infinity; s.items=[];
  step(e,180);
- const [a,b]=s.players; Object.assign(a,{x:200,y:100}); Object.assign(b,{x:800,y:400});
+ // A 184 px tall corridor so three wall hits come well within the bullet's life.
+ s.walls=[{x:0,y:0,w:960,h:16},{x:0,y:200,w:960,h:16},{x:0,y:0,w:16,h:216},{x:944,y:0,w:16,h:216}];
+ const [a,b]=s.players; Object.assign(a,{x:200,y:108}); Object.assign(b,{x:800,y:108});
  step(e,1,[{fire:true,a:-Math.PI/2}]);
- const shot=s.bullets.find(x=>x.owner===0); assert.equal(shot.maxBounces,1);
- let bounced=false;
- for(let f=0;f<150&&s.bullets.includes(shot);f++){a.invuln=b.invuln=99;e.step(1/60,[{},{}]);if(shot.bounces===1)bounced=true;}
- assert(bounced,'bounced off the top wall'); assert(!s.bullets.includes(shot),'broke on the bottom wall');
- assert(shot.age<2.5);
+ const shot=s.bullets.find(x=>x.owner===0); assert.equal(shot.maxBounces,2);
+ let most=0;
+ for(let f=0;f<180&&s.bullets.includes(shot);f++){a.invuln=b.invuln=99;e.step(1/60,[{},{}]);most=Math.max(most,shot.bounces);}
+ assert(!s.bullets.includes(shot),'broke on the third wall'); assert.equal(most,3,'two bounces, then the third hit breaks it');
+ assert(shot.age<3);
 }
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
 
