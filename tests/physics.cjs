@@ -311,8 +311,8 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // No shooting while reloading.
 {
  const W=Engine.WEAPONS;
- assert.deepEqual(W.red,{mag:5,delay:1,reload:4,life:6});
- assert.deepEqual(W.green,{mag:5,delay:1,reload:4,life:6});
+ assert.deepEqual(W.red,{mag:5,delay:1,reload:4,life:6,bounces:6,speed:295});
+ assert.deepEqual(W.green,{mag:5,delay:1,reload:4,life:6,bounces:6,speed:295});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state;
  e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -537,6 +537,23 @@ for(let i=0;i<1000;i++) {
  b.hp=40; s.items.push({x:180,y:300,type:'medkit'});
  for(let f=0;f<120&&s.items.length;f++){ b.invuln=p.invuln=99; e.step(1/60,[{},{}]); }
  assert.equal(s.items.length,0,'hurt bot grabbed the medkit'); assert.equal(b.hp,80);
+}
+// Nam and Nữ are one hero in two looks: same gun, same stats, same skill.
+assert.deepEqual(Engine.WEAPONS.red,Engine.WEAPONS.green);
+assert.deepEqual(Engine.CHARACTERS.red,Engine.CHARACTERS.green);
+assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
+// A weapon row sets bounce count and bullet speed (for later heroes): bounces 0 breaks on the wall.
+{
+ Engine.WEAPONS['test-straight']={mag:5,delay:1,reload:4,life:6,bounces:0,speed:400};
+ const e=new Engine([{name:'A',bot:false,tankId:'test-straight'},{name:'B',bot:false,tankId:'red'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ const [a,b]=s.players; Object.assign(a,{x:480,y:300,a:Math.PI}); Object.assign(b,{x:860,y:520});
+ step(e,1,[{fire:true,a:Math.PI}]);
+ const shot=s.bullets.find(x=>x.owner===0); assert(shot); assert(Math.abs(Math.hypot(shot.vx,shot.vy)-400)<1e-6);
+ for(let f=0;f<120&&s.bullets.some(x=>x.owner===0);f++){a.invuln=b.invuln=99;e.step(1/60,[{},{}]);}
+ assert(!s.bullets.some(x=>x.owner===0),'the straight shot broke on the wall');
+ delete Engine.WEAPONS['test-straight'];
 }
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
 

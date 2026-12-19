@@ -520,10 +520,14 @@
   //           starts by itself when the magazine runs dry, or early with the reload input
   //           (R) while rounds remain; no shooting until it is done
   //   life    seconds a bullet keeps flying before it fades
-  // Characters without an entry keep the classic gun. Add new characters here as they ship.
+  //   bounces how many times a bullet bounces off walls; 0 = it breaks on the first wall
+  //   speed   bullet speed in px/s
+  // Nam and Nữ are the same hero in two looks, so their rows must stay identical. Later
+  // characters get their own way to attack (a javelin, a spell book...): give each its own
+  // row, plus any new field it needs. Characters without an entry keep the classic gun.
   const WEAPONS = {
-    red: {mag: 5, delay: 1, reload: 4, life: 6},   // Nam Súng Lục
-    green: {mag: 5, delay: 1, reload: 4, life: 6}  // Nữ Tiểu Liên
+    red: {mag: 5, delay: 1, reload: 4, life: 6, bounces: 6, speed: SHOT_SPEED},   // Nam Súng Lục
+    green: {mag: 5, delay: 1, reload: 4, life: 6, bounces: 6, speed: SHOT_SPEED}  // Nữ Tiểu Liên
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -956,12 +960,14 @@
       } else if (!gun && bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
       p.cooldown = gun ? (rapid ? RAPID_GUN.delay : gun.delay) :
         (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      const speed = gun ? gun.speed : SHOT_SPEED;
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
           id: ++this.serial, x: p.x, y: p.y, owner: i, age: 0, bounces: 0,
-          vx: Math.cos(a) * SHOT_SPEED, vy: Math.sin(a) * SHOT_SPEED
+          vx: Math.cos(a) * speed, vy: Math.sin(a) * speed
         };
+        if (gun) shot.maxBounces = gun.bounces;
         if (rapid) shot.rapid = true;
         if (gun) shot.life = rapid ? RAPID_GUN.life : gun.life;
         bullets.push(shot);
@@ -1026,7 +1032,7 @@
       b.y += dy * hit.fraction;
       if (hit.flipX || hit.flipY) {
         this.emit('bounce', b, b.owner);
-        if (++b.bounces > 6) return false;
+        if (++b.bounces > (b.maxBounces ?? 6)) return false;  // a straight shot breaks on the wall
         if (hit.flipX) { b.vx *= -1; b.x += Math.sign(b.vx) * 0.001; }
         if (hit.flipY) { b.vy *= -1; b.y += Math.sign(b.vy) * 0.001; }
       }
