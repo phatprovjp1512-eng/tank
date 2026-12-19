@@ -52,6 +52,7 @@
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.regen === undefined || typeof p.regen === 'boolean') &&
         (p.rollA === undefined || Number.isFinite(p.rollA)) &&
+        (p.reloading === undefined || typeof p.reloading === 'boolean') &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&

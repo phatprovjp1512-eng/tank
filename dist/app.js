@@ -128,6 +128,7 @@ function sound(type){
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
+    case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
     case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
     case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
     case 'pickup':case 'shield':tone(620,1130,.17);tone(1150,1490,.14,.03,.08);break;
@@ -1021,8 +1022,11 @@ function hud(s){
   if(gun){
     const flying=(s.bullets||[]).filter(b=>b.owner===me&&!b.free).length;
     const left=Math.max(0,gun.maxInFlight-flying);
-    ammoHud.classList.toggle('empty',left===0);
-    put('ammo-label',left+'/'+gun.maxInFlight);
+    // Out of bullets: the gun reloads until every bullet is back (5/5).
+    const reloading=!!player.reloading;
+    ammoHud.classList.toggle('empty',reloading||left===0);
+    ammoHud.title=reloading?'Đang nạp đạn: chờ đủ '+gun.maxInFlight+' viên mới bắn được':'Số đạn còn bắn được';
+    put('ammo-label',(reloading?'Nạp ':'')+left+'/'+gun.maxInFlight);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
@@ -1035,6 +1039,9 @@ function hud(s){
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
+  }else if(player.reloading&&player.alive){
+    color='#fb923c';
+    hint='Hết đạn · đang nạp'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint='Lăn Né · đạn bay xuyên qua người!';

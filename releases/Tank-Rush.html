@@ -1543,6 +1543,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.regen === undefined || typeof p.regen === 'boolean') &&
         (p.rollA === undefined || Number.isFinite(p.rollA)) &&
+        (p.reloading === undefined || typeof p.reloading === 'boolean') &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
@@ -2349,10 +2350,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   //   maxInFlight  bullets a hero may have flying at once; a new shot needs an old one gone
   //   rate         shots per second while the trigger is held
   //   life         seconds a bullet keeps flying before it fades
+  //   reloadFull   once every bullet is out, the gun reloads: no shot until all of them
+  //                are gone again (expired or hit someone) and the gun is full
   // Characters without an entry keep the classic gun. Add new characters here as they ship.
   const WEAPONS = {
-    red: {maxInFlight: 5, rate: 2.5, life: 6},   // Nam Súng Lục
-    green: {maxInFlight: 5, rate: 2.5, life: 6}  // Nữ Tiểu Liên
+    red: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true},   // Nam Súng Lục
+    green: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true}  // Nữ Tiểu Liên
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -2408,7 +2411,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
             hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
-            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false
+            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false, reloading: false
           };
         }),
         round: 0, target, events: []
@@ -2534,7 +2537,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0
+          skillTime: 0, skillCd: 0, invuln: 0, reloading: false
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -2703,6 +2706,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.skillCd = ROLL.cooldown;
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
       for (const b of this.state.bullets) if (b.owner === i) b.free = true;  // gun comes back full
+      p.reloading = false;
       this.emit('skill', p, i);
       return true;
     }
@@ -2731,7 +2735,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (bullets.filter(b => b.owner === i && !b.free).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
+      const flying = bullets.filter(b => b.owner === i && !b.free).length;
+      if (p.reloading) {
+        if (flying > 0) return;  // still reloading: wait for the gun to be full again
+        p.reloading = false;
+      }
+      if (flying >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
       p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
@@ -2743,6 +2752,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (gun) shot.life = gun.life;
         bullets.push(shot);
       }
+      if (gun?.reloadFull && flying + 1 >= gun.maxInFlight) p.reloading = true;  // last bullet out
       this.emit('shoot', muzzle, i);
     }
 
@@ -2900,6 +2910,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
+      // Reload done once all of a hero's bullets are gone (faded or hit someone).
+      if (s.players.some(p => p.reloading)) {
+        const live = new Set(s.bullets.filter(b => !b.free).map(b => b.owner));
+        s.players.forEach((p, i) => {
+          if (p.reloading && !live.has(i)) { p.reloading = false; this.emit('reloaded', p, i); }
+        });
+      }
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
@@ -3238,7 +3255,8 @@ class Arena {
   burst({id,x,y,type,player}){
     if(id<=this.lastId)return;
     this.lastId=id;
-    // Reloads only make noise for the local player, and draw no burst.
+    // "Reloaded" only makes noise for the local player, and draws no burst.
+    if(type==='reloaded'){if(player===this.me)this.sound(type);return;}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
@@ -3934,6 +3952,7 @@ function sound(type){
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
+    case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
     case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
     case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
     case 'pickup':case 'shield':tone(620,1130,.17);tone(1150,1490,.14,.03,.08);break;
@@ -4827,8 +4846,11 @@ function hud(s){
   if(gun){
     const flying=(s.bullets||[]).filter(b=>b.owner===me&&!b.free).length;
     const left=Math.max(0,gun.maxInFlight-flying);
-    ammoHud.classList.toggle('empty',left===0);
-    put('ammo-label',left+'/'+gun.maxInFlight);
+    // Out of bullets: the gun reloads until every bullet is back (5/5).
+    const reloading=!!player.reloading;
+    ammoHud.classList.toggle('empty',reloading||left===0);
+    ammoHud.title=reloading?'Đang nạp đạn: chờ đủ '+gun.maxInFlight+' viên mới bắn được':'Số đạn còn bắn được';
+    put('ammo-label',(reloading?'Nạp ':'')+left+'/'+gun.maxInFlight);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
@@ -4841,6 +4863,9 @@ function hud(s){
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
+  }else if(player.reloading&&player.alive){
+    color='#fb923c';
+    hint='Hết đạn · đang nạp'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint='Lăn Né · đạn bay xuyên qua người!';

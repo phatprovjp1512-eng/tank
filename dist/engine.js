@@ -506,10 +506,12 @@
   //   maxInFlight  bullets a hero may have flying at once; a new shot needs an old one gone
   //   rate         shots per second while the trigger is held
   //   life         seconds a bullet keeps flying before it fades
+  //   reloadFull   once every bullet is out, the gun reloads: no shot until all of them
+  //                are gone again (expired or hit someone) and the gun is full
   // Characters without an entry keep the classic gun. Add new characters here as they ship.
   const WEAPONS = {
-    red: {maxInFlight: 5, rate: 2.5, life: 6},   // Nam Súng Lục
-    green: {maxInFlight: 5, rate: 2.5, life: 6}  // Nữ Tiểu Liên
+    red: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true},   // Nam Súng Lục
+    green: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true}  // Nữ Tiểu Liên
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -565,7 +567,7 @@
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
             hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
-            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false
+            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false, reloading: false
           };
         }),
         round: 0, target, events: []
@@ -691,7 +693,7 @@
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0
+          skillTime: 0, skillCd: 0, invuln: 0, reloading: false
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -860,6 +862,7 @@
       p.skillCd = ROLL.cooldown;
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
       for (const b of this.state.bullets) if (b.owner === i) b.free = true;  // gun comes back full
+      p.reloading = false;
       this.emit('skill', p, i);
       return true;
     }
@@ -888,7 +891,12 @@
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (bullets.filter(b => b.owner === i && !b.free).length >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
+      const flying = bullets.filter(b => b.owner === i && !b.free).length;
+      if (p.reloading) {
+        if (flying > 0) return;  // still reloading: wait for the gun to be full again
+        p.reloading = false;
+      }
+      if (flying >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
       p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
@@ -900,6 +908,7 @@
         if (gun) shot.life = gun.life;
         bullets.push(shot);
       }
+      if (gun?.reloadFull && flying + 1 >= gun.maxInFlight) p.reloading = true;  // last bullet out
       this.emit('shoot', muzzle, i);
     }
 
@@ -1057,6 +1066,13 @@
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
+      // Reload done once all of a hero's bullets are gone (faded or hit someone).
+      if (s.players.some(p => p.reloading)) {
+        const live = new Set(s.bullets.filter(b => !b.free).map(b => b.owner));
+        s.players.forEach((p, i) => {
+          if (p.reloading && !live.has(i)) { p.reloading = false; this.emit('reloaded', p, i); }
+        });
+      }
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));

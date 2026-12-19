@@ -276,7 +276,8 @@ class Arena {
   burst({id,x,y,type,player}){
     if(id<=this.lastId)return;
     this.lastId=id;
-    // Reloads only make noise for the local player, and draw no burst.
+    // "Reloaded" only makes noise for the local player, and draws no burst.
+    if(type==='reloaded'){if(player===this.me)this.sound(type);return;}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
