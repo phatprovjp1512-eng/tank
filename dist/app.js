@@ -9,11 +9,15 @@ const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
-// 2 starter gun heroes: Red (Nam Súng Lục) and Green (Nữ Tiểu Liên), both with the Q skill Lăn Né.
+// Starter heroes: Red (Nam Súng Lục) and Green (Nữ Tiểu Liên) are one gun hero in two looks
+// (Q Lăn Né); Hunter (Lao Thủ) throws charged javelins and jumps with Q Thiên Thương Giáng.
 const STARTERS=[
   {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
   {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
+  {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Giữ để gồng lao xuyên người. Q nhảy lên đâm xuống.', hasSkill:true},
 ];
+// Q skill names shown on the skill button and in hints.
+const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương'};
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
@@ -127,6 +131,10 @@ function sound(type){
     case 'seeker':tone(80,490,.55,.07,0,'sawtooth');break;
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
+    case 'throw':tone(520,160,.14,.04,0,'triangle');tone(1200,700,.08,.02,0,'sine');break;
+    case 'charged':tone(1320,1320,.06,.035,0,'square');tone(1760,1760,.08,.03,.06,'square');break;
+    case 'leap':tone(300,900,.22,.05,0,'triangle');break;
+    case 'slam':tone(160,40,.32,.1,0,'sawtooth');tone(900,300,.12,.04,0,'square');break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
     case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
     case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
@@ -319,7 +327,7 @@ function openStarterOnboarding(){
     '</button>'
   ).join('');
   panel('Chọn nhân vật & đặt tên',
-    '<p>Chọn <b>1 trong 2 nhân vật cầm súng</b> (cùng chỉ số máu, giáp và súng, chỉ khác tạo hình) rồi đặt tên không trùng với người chơi khác.</p>'+
+    '<p>Chọn nhân vật: <b>Nam hoặc Nữ cầm súng</b> (giống nhau, chỉ khác tạo hình) hay <b>Lao Thủ</b> ném lao, rồi đặt tên không trùng với người chơi khác.</p>'+
     '<form id="onboard-form" novalidate>'+
       '<div class="tank-grid">'+cards+'</div>'+
       '<div class="form-field"><label class="field-label" for="starter-name">Tên người chơi</label>'+
@@ -469,15 +477,15 @@ const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
 const BOT_SQUAD=[
   {name:'Bão Đỏ',color:1,tankId:'red'},
   {name:'Lục Ảnh',color:0,tankId:'green'},
-  {name:'Sương Lam',color:2,tankId:'green'},
+  {name:'Sương Lam',color:2,tankId:'hunter'},
   {name:'Hỏa Tiễn',color:3,tankId:'red'},
   {name:'Rừng Xanh',color:0,tankId:'green'},
   {name:'Hồng Viêm',color:1,tankId:'red'},
   {name:'Lá Thép',color:0,tankId:'green'},
   {name:'Xích Hỏa',color:1,tankId:'red'},
   {name:'Tinh Vân',color:2,tankId:'green'},
-  {name:'Băng Phong',color:2,tankId:'red'},
-  {name:'Kim Ưng',color:3,tankId:'green'}
+  {name:'Băng Phong',color:2,tankId:'hunter'},
+  {name:'Kim Ưng',color:3,tankId:'hunter'}
 ];
 const DUNGEON_MOBS=[
   {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
@@ -536,10 +544,13 @@ let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
 let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
+// Lao Thủ's jump from the Q button: dragging it picks direction and distance (skillAimA, skillReach).
+let skillOrigin,skillDrag,skillAimA,skillReach;
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
   keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
+  skillOrigin=skillDrag=skillAimA=skillReach=undefined;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -638,7 +649,7 @@ window.addEventListener('hashchange',invite);
 invite();
 
 function colorOfTankId(id,fallbackIdx){
-  return id==='red'?1:id==='green'?0:(fallbackIdx%4);
+  return id==='red'?1:id==='green'?0:id==='hunter'?3:(fallbackIdx%4);
 }
 function onNetwork(event,data){
   switch(event){
@@ -738,8 +749,23 @@ document.addEventListener('visibilitychange',()=>{
   release();
   if(document.hidden&&playing&&!net&&!modal.open)pause();
 });
+$('skill-btn').onpointerdown=e=>{
+  skillOrigin=[e.clientX,e.clientY];skillDrag=undefined;
+  try{$('skill-btn').setPointerCapture(e.pointerId)}catch{}
+};
+$('skill-btn').onpointermove=e=>{
+  if(skillOrigin)skillDrag=[e.clientX-skillOrigin[0],e.clientY-skillOrigin[1]];
+};
 $('skill-btn').onclick=()=>{
-  if(playing&&!paused&&!modal.open){unlock();skillTap=true}
+  if(playing&&!paused&&!modal.open){
+    unlock();skillTap=true;
+    // From the button: a drag aims the jump (about 1.6 button widths = full range), a plain tap jumps full range.
+    const range=Engine.LEAP?.range||256, len=skillDrag?Math.hypot(skillDrag[0],skillDrag[1]):0;
+    const width=$('skill-btn').getBoundingClientRect().width||80;
+    if(len>12){skillAimA=Math.atan2(skillDrag[1],skillDrag[0]);skillReach=Math.min(1,len/(width*1.6))*range}
+    else skillReach=range;
+  }
+  skillOrigin=skillDrag=undefined;
 };
 $('ammo-hud').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
@@ -818,12 +844,22 @@ function input(i){
     fire:down('Space','Enter')||down('Space','NumpadEnter')
   };
   if(i===0){
+    let cursorReach;
     if(screenCursor&&p){
       const z=arena?.zoom||1;  // screen pixels -> world pixels under the camera zoom
       const wx=screenCursor.x/z+(arena?.camX||0);
       const wy=screenCursor.y/z+(arena?.camY||0);
       command.a=Math.atan2(wy-p.y,wx-p.x);
+      cursorReach=Math.hypot(wx-p.x,wy-p.y);
     }else if(Number.isFinite(touchAim))command.a=touchAim;
+    if(p&&Engine.SKILLS?.[p.tankId]==='leap'){
+      // Thiên Thương Giáng lands where the mouse is (capped at the range), or as the Q button drag says.
+      const range=Engine.LEAP.range;
+      const reach=Number.isFinite(skillReach)?skillReach:Number.isFinite(cursorReach)?cursorReach:range;
+      command.reach=Math.min(range,reach);
+      if(Number.isFinite(skillAimA))command.a=skillAimA;
+      if(arena)arena.aimReach=Number.isFinite(cursorReach)?Math.min(range,cursorReach):range;
+    }
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
@@ -831,6 +867,7 @@ function input(i){
     tap=false;
     skillTap=false;
     reloadTap=false;
+    skillAimA=skillReach=undefined;
   }else{
     command.skill=keys.has('KeyN');  // shared keyboard: player 2 rolls with N
     if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
@@ -1031,15 +1068,21 @@ function hud(s){
   $('time').title=infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
-  // Q skill button: Lăn Né, with its cooldown counting down.
+  // Q skill button: the hero's skill (Lăn Né or Thiên Thương Giáng), with its cooldown counting down.
   const skillBtn=$('skill-btn');
-  const hasSkill=!!(player&&Engine.SKILLS?.[player.tankId]);
-  skillBtn.hidden=!hasSkill||mode==='shared';
-  if(hasSkill){
-    const rolling=player.skillTime>0, cd=player.skillCd||0;
-    skillBtn.classList.toggle('active',rolling);
-    skillBtn.classList.toggle('cooldown',!rolling&&cd>0);
-    put('skill-label',rolling?'Lăn!':cd>0?Math.ceil(cd)+'s':'Lăn Né');
+  const skill=player&&Engine.SKILLS?.[player.tankId];
+  skillBtn.hidden=!skill||mode==='shared';
+  if(skill){
+    const busy=player.skillTime>0, cd=player.skillCd||0, leap=skill==='leap';
+    skillBtn.classList.toggle('active',busy);
+    skillBtn.classList.toggle('cooldown',!busy&&cd>0);
+    put('skill-label',busy?(leap?'Giáng!':'Lăn!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    const icon=leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
+    if(use.getAttribute('href')!==icon){
+      use.setAttribute('href',icon);
+      skillBtn.title=leap?'Thiên Thương Giáng: nhảy tới chỗ con trỏ (tối đa 4 ô, qua được tường), đạn bay xuyên qua khi trên không, đâm xuống trúng ai trong vòng. Điện thoại: kéo nút để chọn hướng và khoảng cách.':
+        'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
+    }
   }
 
   // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
@@ -1051,15 +1094,20 @@ function hud(s){
     const reloading=player.reload>0, ammo=player.ammo??gun.mag;
     ammoHud.classList.toggle('empty',reloading||ammo===0);
     ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
-    ammoHud.title=reloading?'Đang thay băng đạn':'Đạn trong băng · bấm R hoặc chạm để nạp sớm';
-    put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':player.power==='rapid'?'∞':ammo+'/'+gun.mag);
+    const javelin=!!gun.charge, charging=javelin&&player.charge>0;
+    ammoHud.title=reloading?(javelin?'Lao đang bay về tay':'Đang thay băng đạn'):(javelin?'Lao trong tay':'Đạn trong băng')+' · bấm R hoặc chạm để nạp sớm';
+    put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':
+      charging?(player.charge>=gun.charge.time-1e-6?'Đầy!':'Gồng '+Math.floor(player.charge/gun.charge.time*100)+'%'):
+      player.power==='rapid'?'∞':ammo+'/'+gun.mag);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
-  let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · R nạp · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
-      'WASD lái · Chuột ngắm · R nạp · Q lăn né'+(hasMap?' · M bản đồ':''));
+  const hunter=Engine.SKILLS?.[player?.tankId]==='leap', charger=gun?.charge;
+  const keysHint=hunter?'WASD lái · Giữ chuột gồng lao, thả để ném · R nạp · Q nhảy đâm':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
+  let hint=touch.matches?(hunter?'Trái lái · Giữ nút phải gồng, thả ném · Kéo Q để nhảy':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
+    (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+      keysHint+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
@@ -1070,10 +1118,14 @@ function hud(s){
     hint='Mất 1 tim · bất tử '+Math.ceil(player.invuln)+'s, đạn bay xuyên qua';
   }else if(player.reload>0&&player.alive){
     color='#fb923c';
-    hint='Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
+    hint=hunter?'Lao đang bay về tay':'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
-    hint='Lăn Né · đạn bay xuyên qua người!';
+    hint=hunter?'Thiên Thương Giáng · đạn bay xuyên qua khi trên không!':'Lăn Né · đạn bay xuyên qua người!';
+  }else if(charger&&player.charge>0&&player.alive){
+    const full=player.charge>=charger.time-1e-6;
+    color=full?'#fff2a6':'#8ee2be';
+    hint=full?'Gồng đầy: lao nhanh gấp 1,8 lần, xuyên 2 người · thả để ném':'Đang gồng · giữ lâu ném càng mạnh, thả để ném';
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];
     hint=bonuses[player.power][0]+' · '+(player.powerTime>0?Math.ceil(player.powerTime)+'s':

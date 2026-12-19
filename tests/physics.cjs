@@ -153,7 +153,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
- assert.deepEqual(Object.keys(C).sort(),['green','red']); // Kỵ Sĩ and Boss are gone
+ assert.deepEqual(Object.keys(C).sort(),['green','hunter','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ added
  for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
@@ -216,7 +216,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // bullets fly through the roller, the gun comes back full, no turning mid-roll,
 // a wall stops the roll on the spot, 0.2s before the next shot, 10s cooldown.
 {
- assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll'});
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap'});
  assert.deepEqual(Engine.ROLL,{time:0.55,speed:320,cooldown:10,fireDelay:0.2});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -613,6 +613,139 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  for(let f=0;f<180&&s.bullets.includes(shot);f++){a.invuln=b.invuln=99;e.step(1/60,[{},{}]);most=Math.max(most,shot.bounces);}
  assert(!s.bullets.includes(shot),'broke on the third wall'); assert.equal(most,3,'two bounces, then the third hit breaks it');
  assert(shot.age<3);
+}
+// Lao Thủ (hunter): hold to charge, release to throw; javelins never bounce and stick in walls.
+{
+ const W=Engine.WEAPONS.hunter, C=W.charge, L=Engine.LEAP;
+ assert.equal(W.mag,3); assert.equal(W.bounces,0); assert.equal(C.time,1.2);
+ assert.equal(Engine.CHARACTERS.hunter.hp,90); assert.equal(Engine.SKILLS.hunter,'leap');
+ assert.equal(L.range,256); assert.equal(L.cooldown,14); assert.equal(L.time,0.55); assert.equal(L.radius,48); assert.equal(L.recover,0.4);
+ const mk=(opts={})=>{
+  const e=new Engine([{name:'Lao',bot:false,tankId:'hunter'},{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5,0,opts);
+  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+  step(e,180); return e;
+ };
+ const hold=(e,n,input)=>{for(let f=0;f<n;f++){e.step(1/60,[input,{},{}]);}};
+ // Tap: a plain throw (25 damage, base speed), only on release.
+ {
+  const e=mk(), s=e.state, [h,a,b]=s.players;
+  Object.assign(h,{x:200,y:300}); Object.assign(a,{x:600,y:300}); Object.assign(b,{x:800,y:500});
+  hold(e,6,{fire:true,a:0});
+  assert.equal(s.bullets.length,0,'nothing flies while the button is held'); assert(h.charge>0.09);
+  hold(e,1,{a:0});
+  const j=s.bullets[0]; assert(j); assert.equal(h.charge,0); assert.equal(h.ammo,2);
+  assert.equal(j.dmg,25); assert.equal(j.left,1); assert(!j.charged);
+  assert(Math.abs(Math.hypot(j.vx,j.vy)-W.speed)<1e-6);
+  for(let f=0;f<120&&a.hp===100;f++)e.step(1/60,[{},{},{}]);
+  assert.equal(a.armor,25,'armor soaks the 25');
+ }
+ // Full charge: 1.8x speed, 60 damage, pierces 2 players, slows the thrower while charging.
+ {
+  const e=mk(), s=e.state, [h,a,b]=s.players;
+  Object.assign(h,{x:150,y:300}); Object.assign(a,{x:450,y:300}); Object.assign(b,{x:650,y:300});
+  const x0=h.x; hold(e,30,{fire:true,a:0,right:true});
+  const slowed=h.x-x0; assert(slowed>0);
+  hold(e,60,{fire:true,a:0}); assert(Math.abs(h.charge-C.time)<1e-9,'charge caps at full');
+  hold(e,1,{a:0});
+  const j=s.bullets.find(x=>x.owner===0);
+  assert(j.charged); assert.equal(j.dmg,60); assert.equal(j.left,2);
+  assert(Math.abs(Math.hypot(j.vx,j.vy)-W.speed*C.speed)<1e-6);
+  for(let f=0;f<120&&s.bullets.includes(j);f++){e.step(1/60,[{},{},{}]);}
+  assert.equal(a.armor,0); assert.equal(a.hp,90,'60 = 50 armor + 10 hp');
+  assert.equal(b.armor,0); assert.equal(b.hp,90,'went through the first and hit the second');
+  // Speed while charging was 70%: compare with walking normally for the same time.
+  const e2=mk(), h2=e2.state.players[0]; Object.assign(h2,{x:150,y:300});
+  hold(e2,30,{a:0,right:true});
+  assert(Math.abs(slowed/(h2.x-150)-C.slow)<0.02,'charging walks at 70%');
+ }
+ // A javelin sticks in the wall it hits, for 4 s.
+ {
+  const e=mk(), s=e.state, [h,a,b]=s.players;
+  Object.assign(h,{x:200,y:300}); Object.assign(a,{x:600,y:520}); Object.assign(b,{x:800,y:520});
+  hold(e,2,{fire:true,a:-Math.PI/2}); hold(e,1,{a:-Math.PI/2});
+  for(let f=0;f<120&&s.bullets.length;f++)e.step(1/60,[{},{},{}]);
+  assert.equal(s.bullets.length,0); assert.equal(s.spears.length,1); assert(s.spears[0].y<40);
+  hold(e,4*60+5,{}); assert.equal(s.spears.length,0);
+ }
+ // Magazine of 3, 0.8 s apart; empty means a 3 s reload; holding with no javelin starts it.
+ {
+  const e=mk(), s=e.state, h=s.players[0]; Object.assign(h,{x:480,y:300});
+  for(let k=0;k<3;k++){hold(e,2,{fire:true,a:Math.PI/2});hold(e,47,{a:Math.PI/2});}
+  assert.equal(h.ammo,0); assert(h.reload>2);
+  hold(e,30,{fire:true,a:Math.PI/2}); assert.equal(h.charge,0,'no charging while reloading');
+  hold(e,3*60,{a:Math.PI/2}); assert.equal(h.ammo,3);
+ }
+ // Heart mode: a plain javelin costs 1 heart, a full charge 2.
+ {
+  const e=mk({mode:'quick',hearts:3}), s=e.state, [h,a,b]=s.players;
+  Object.assign(h,{x:150,y:300}); Object.assign(a,{x:450,y:300}); Object.assign(b,{x:800,y:520});
+  hold(e,2,{fire:true,a:0}); hold(e,1,{a:0});
+  for(let f=0;f<120&&a.hp===3;f++)e.step(1/60,[{},{},{}]);
+  assert.equal(a.hp,2);
+  a.invuln=0; s.bullets=[]; h.cooldown=0;
+  hold(e,80,{fire:true,a:0}); hold(e,1,{a:0});
+  for(let f=0;f<120&&a.hp===2;f++)e.step(1/60,[{},{},{}]);
+  assert.equal(a.hp,0); assert(!a.alive,'full charge took the last 2 hearts');
+ }
+ // Thiên Thương Giáng: jump to the aimed point (over walls), shots fly through in the air,
+ // the stab hits everyone in the circle, then 0.4 s stuck; 14 s cooldown.
+ {
+  const e=mk(), s=e.state, [h,a,b]=s.players;
+  Object.assign(h,{x:200,y:300}); Object.assign(a,{x:400,y:300}); Object.assign(b,{x:415,y:330});
+  s.walls.push({x:300,y:200,w:16,h:200});  // a wall right in the way
+  hold(e,1,{skill:true,a:0,reach:200});
+  assert(Math.abs(h.leapX-400)<1e-6&&Math.abs(h.leapY-300)<1e-6); assert(h.skillTime>0); assert(Math.abs(h.skillCd-L.cooldown)<0.02);
+  assert(s.events.some(ev=>ev.type==='leap'));
+  assert.equal(e.damage(0,1),false,'shots fly through in the air');
+  hold(e,Math.ceil(L.time*60)+1,{});
+  assert(Math.abs(h.x-400)<20,'landed over the wall'); assert(h.recover>0); assert(h.leapX===undefined);
+  assert(s.events.some(ev=>ev.type==='slam'));
+  assert.equal(a.armor,10); assert.equal(b.armor,10,'both in the circle took 40');
+  assert(Math.hypot(a.x-h.x,a.y-h.y)>30,'pushed out');
+  const x=h.x; hold(e,6,{right:true}); assert.equal(h.x,x,'stuck just after landing');
+  hold(e,20,{right:true}); assert(h.x>x);
+  hold(e,1,{skill:true,a:0}); assert.equal(h.leapX,undefined,'on cooldown');
+ }
+ // Range is capped at 4 tiles; a landing inside a wall block is moved to the open cell.
+ {
+  const e=mk(), s=e.state, h=s.players[0]; Object.assign(h,{x:160,y:288});
+  hold(e,1,{skill:true,a:0,reach:9999}); assert(Math.abs(h.leapX-h.x-256)<20);
+  const e2=mk(), s2=e2.state, h2=s2.players[0]; Object.assign(h2,{x:96,y:96});
+  s2.walls.push({x:200,y:60,w:80,h:80});
+  hold(e2,1,{skill:true,a:0,reach:144});
+  assert(!s2.walls.some(w=>h2.leapX>w.x&&h2.leapX<w.x+w.w&&h2.leapY>w.y&&h2.leapY<w.y+w.h));
+ }
+}
+// Bot Lao Thủ: charges from afar, throws, and leaps onto foes in range.
+{
+ let charged=false, thrown=0, leaps=0;
+ for(let r=0;r<6&&!(charged&&thrown&&leaps);r++){
+  const e=new Engine([{name:'Bot',bot:true,tankId:'hunter'},{name:'P',bot:false,tankId:'red'}],5);
+  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+  step(e,180);
+  const [b,p]=s.players; Object.assign(b,{x:150,y:300}); Object.assign(p,{x:600,y:300});
+  let last=e.serial;
+  for(let f=0;f<12*60;f++){b.invuln=99; Object.assign(p,{hp:100,armor:50,alive:true,invuln:0}); e.step(1/60,[{},{}]);
+   if(b.charge>=Engine.WEAPONS.hunter.charge.time*0.5)charged=true;
+   for(const ev of s.events)if(ev.id>last&&ev.player===0){if(ev.type==='shoot')thrown++;if(ev.type==='leap')leaps++;}
+   last=e.serial;}
+ }
+ assert(charged,'bot charges'); assert(thrown>0,'bot throws'); assert(leaps>0,'bot leaps');
+}
+// Bots run out of a Lao Thủ's red landing circle.
+{
+ let escaped=0;
+ for(let r=0;r<5;r++){
+  const e=new Engine([{name:'Lao',bot:false,tankId:'hunter'},{name:'Bot',bot:true,tankId:'red'}],5);
+  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+  step(e,180);
+  const [h,b]=s.players; Object.assign(h,{x:200,y:300}); Object.assign(b,{x:420,y:300});
+  e.step(1/60,[{skill:true,a:0,reach:220},{}]);
+  const lx=h.leapX, ly=h.leapY;
+  for(let f=0;f<40;f++)e.step(1/60,[{},{}]);
+  if(Math.hypot(b.x-lx,b.y-ly)>Engine.LEAP.radius+17*0.5||b.armor===50)escaped++;
+ }
+ assert(escaped>=3,'bots usually get out of the circle: '+escaped+'/5');
 }
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
 

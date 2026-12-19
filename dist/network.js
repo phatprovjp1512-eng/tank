@@ -24,6 +24,8 @@
 
   // Only accept bounded, finite map data before drawing a remote frame.
   const MODES = ['royale', 'explore', 'quick'];
+  // Playable heroes: Nam (red), Nữ (green), Lao Thủ (hunter).
+  const HEROES = ['red', 'green', 'hunter'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 9000 &&
     Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 9000);
@@ -58,8 +60,13 @@
         (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
-        (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
+        (p.tankId === undefined || HEROES.includes(p.tankId)) &&
+        (p.charge === undefined || (Number.isFinite(p.charge) && p.charge >= 0 && p.charge <= 10)) &&
+        (p.recover === undefined || (Number.isFinite(p.recover) && p.recover >= 0 && p.recover <= 10)) &&
+        (p.leapX === undefined || (Number.isFinite(p.leapX) && Number.isFinite(p.leapY))) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
+      (s.spears === undefined || (Array.isArray(s.spears) && s.spears.length <= 64 &&
+        s.spears.every(sp => point(sp) && Number.isFinite(sp.a) && Number.isFinite(sp.ttl)))) &&
       Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen) &&
       Array.isArray(s.beams) && s.beams.length <= 24 && s.beams.every(b => Number.isFinite(b?.ttl) &&
@@ -224,7 +231,7 @@
             return;
           }
           link.name = cleanName(packet.name);
-          link.tankId = ['red', 'green'].includes(packet.tankId) ? packet.tankId : 'green';
+          link.tankId = HEROES.includes(packet.tankId) ? packet.tankId : 'green';
           this.guests.push(link);
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
@@ -232,6 +239,7 @@
           for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
+          if (Number.isFinite(packet.reach)) input.reach = Math.max(0, Math.min(1000, packet.reach));  // Lao Thủ jump distance
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });
         }

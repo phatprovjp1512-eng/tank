@@ -11,7 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -130,7 +130,12 @@
       rim = false,
       rolling = false,
       rollAngle,
-      rollProgress = 0
+      rollProgress = 0,
+      charge = 0,          // Lao Thủ: 0 = not charging, else charge fraction (0..1]
+      leaping = false,     // Lao Thủ: in the air (Thiên Thương Giáng)
+      leapAngle,
+      leapProgress = 0,    // 0..1 through the jump
+      recover = 0          // Lao Thủ: seconds of the landing stab left (counts down from 0.4)
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -179,13 +184,40 @@
     let addOverlayFlash = false;
     let flashRow = aimRow;
 
-    if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
+    if (charKey === 'lao-thu' && (leaping || recover > 0) && cfg.leap4dir && ss.ready(cfg.leap4dir.file)) {
+      // Thiên Thương Giáng: crouch, jump, apex, dive while in the air; stab, then stand up on landing.
+      spec = cfg.leap4dir;
+      const deg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
+      row = Math.round(deg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
+      col = leaping ? Math.min(3, Math.floor(Math.max(0, leapProgress) * 4)) : (recover > 0.2 ? 4 : 5);
+    } else if (charKey === 'lao-thu' && (charge > 0 || recoil > 0.06) && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
+      // Charging pulls the javelin further back (cols 0-3); a throw shows release then follow-through.
+      spec = cfg.throw4dir;
+      const quad = Math.round(aimDeg / 90) & 3;
+      row = [1, 0, 2, 3][quad]; // rows S, E, W, N
+      // col 0 ready, 1 first half of the charge, 2 second half, 3 full (tip flash)
+      col = charge > 0 ? (charge >= 1 ? 3 : charge < 0.12 ? 0 : 1 + Math.min(1, Math.floor(charge * 2))) : (recoil > 0.5 ? 4 : 5);
+    } else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
       spec = cfg.roll4dir;
       const rollDeg = Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg;
       row = Math.round(rollDeg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
       const rollSeq = [0, 1, 2, 3, 1, 2, 3, 4, 5]; // Snappy double-spin across 0.55s (~61ms/frame)
       const stepIdx = Math.max(0, Math.min(rollSeq.length - 1, Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * rollSeq.length)));
       col = rollSeq[stepIdx];
+    } else if (charKey === 'lao-thu') {
+      if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (aimOct === 2 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 0; row = 0;
+      } else if (aimOct === 1 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 1; row = 0;
+      } else if (aimOct === 3 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 2; row = 0;
+      } else if (aimOct === 6 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 3; row = 0;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+      }
     } else if (moving && shooting && ss.ready(cfg.move8dir.file)) {
       spec = cfg.move8dir;
       row = aimRow;
@@ -263,8 +295,8 @@
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;
     // Subtle whole-body recoil nudge (<= 1px at 1x) applied to the ENTIRE solid character!
-    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
-    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
+    const kickX = shooting && charKey !== 'lao-thu' ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
+    const kickY = shooting && charKey !== 'lao-thu' ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
 
     c.save();
     c.imageSmoothingEnabled = false;
@@ -343,6 +375,17 @@
       trim: ['#633f18', '#dba135', '#fff29e'],
       gun: ['#1d163b', '#493880', '#9680db', '#6cf5ff'],
       style: 'cosmic'
+    },
+    // Lao Thủ: drawn from its sprite sheets; these colors are only a fallback.
+    hunter: {
+      id: 'hunter', colorIndex: 3,
+      armor: ['#3d2a17', '#8a6a3f', '#c9a26b', '#e6c48f', '#fff0c8'],
+      cape: ['#5e1c1c', '#8e2a2a', '#d2463c'],
+      face: '#f2c9a0', faceShade: '#c98f6a',
+      eye: '#14101d', glow: '#8ee2be',
+      trim: ['#6b4423', '#c7883a', '#f0c070'],
+      gun: ['#3d2a17', '#8a5a34', '#cfd8e3', '#ffffff'],
+      style: 'hunter'
     }
   };
   const BY_INDEX = [SKINS.green, SKINS.red, SKINS.blue, SKINS.boss];
@@ -719,13 +762,16 @@
       const sub = frame % 6;
       const step = seq[slot];
       const rad = (step.deg * Math.PI) / 180;
+      // Lao Thủ previews charge up and throw where the gun heroes fire.
+      const throwPreview = charKey === 'lao-thu' && step.shoot;
       const ok = drawSheetHero(c, charKey, {
         aimAngle: rad,
         moveAngle: rad,
         walk: frame,
-        moving: Boolean(step.move),
+        moving: Boolean(step.move) && !throwPreview,
+        charge: throwPreview && sub < 4 ? (sub + 1) / 4 : 0,
         frame,
-        recoil: step.shoot ? (sub === 1 || sub === 3 ? 0.9 : 0.45) : 0,
+        recoil: throwPreview ? (sub === 4 ? 0.9 : sub === 5 ? 0.45 : 0) : step.shoot ? (sub === 1 || sub === 3 ? 0.9 : 0.45) : 0,
         shootFrame: step.shoot && charKey === 'nu-tieu-lien' ? sub : undefined,
         time: t,
         shield: 0,

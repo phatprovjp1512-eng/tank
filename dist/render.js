@@ -297,7 +297,21 @@ class Arena {
     }
     // Reload sounds only play for the local player, and draw no burst.
     if(type==='reload'||type==='reloaded'){if(player===this.me)this.sound(type);return;}
+    // Lao Thủ throws a javelin: a whoosh, no gunsmoke.
+    const thrower=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.charge;
+    if(type==='shoot'&&thrower){this.sound('throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
     this.sound(type);
+    if(type==='leap'||type==='slam'){
+      // Dust kicked up by the jump; a ring of dust and stone chips where the spear comes down.
+      const slam=type==='slam', count=slam?28:10;
+      if(slam&&!this.reduced)this.shake=.14;
+      for(let k=0;k<count;k++){
+        const a=k/count*6.28+Math.random()*.3, sp=(slam?120:60)*(.5+Math.random()*.7);
+        this.particles.push({x,y:y+12,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.6,ttl:.18+Math.random()*(slam?.3:.15),
+          color:['#e6c48f','#a5875f','#fff','#8ee2be'][k%(slam?4:2)],size:slam&&k%3===0?4:3});
+      }
+      return;
+    }
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
@@ -399,6 +413,19 @@ class Arena {
     // Only the hero you control wears the light rim (both local players on a shared keyboard).
     const rim=focus||(this.me===-1&&!p.bot);
     const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
+    // Lao Thủ: charge fraction, and the jump (lifted off the ground along a little arc).
+    const javelinGun=window.Engine?.WEAPONS?.[p.tankId]?.charge;
+    const chargeFrac=javelinGun&&p.charge>0?Math.min(1,p.charge/javelinGun.time):0;
+    const leaping=p.skillTime>0&&Number.isFinite(p.leapX);
+    const leapDur=window.Engine?.LEAP?.time||0.45;
+    const leapProg=leaping?Math.max(0,Math.min(0.999,1-p.skillTime/leapDur)):0;
+    const lift=leaping?Math.round(Math.sin(leapProg*Math.PI)*34):0;
+    if(leaping){tr.leapA=Math.hypot(p.leapX-p.x,p.leapY-p.y)>1?Math.atan2(p.leapY-p.y,p.leapX-p.x):tr.leapA;}
+    if(focus&&javelinGun){
+      // A short ping the moment a charge is full (only you hear it).
+      if(chargeFrac>=1&&!tr.fullPing){tr.fullPing=true;this.sound('charged');}
+      if(chargeFrac<1)tr.fullPing=false;
+    }
     const rollDur=window.Engine?.ROLL?.time||0.55;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
     const drawHero=(progOverride,showShadow=true)=>{
@@ -409,7 +436,8 @@ class Arena {
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
-          scale:1, footX:0, footY:16
+          charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
+          scale:1, footX:0, footY:16-lift
         });
       }else{
         const heroScale=1.3;
@@ -433,24 +461,32 @@ class Arena {
       }
     }
     if(rolling)c.globalAlpha*=.92;
-    drawHero();
+    if(leaping){
+      // Ground shadow stays put and shrinks while the hero is up in the air.
+      const k=1-lift/60;
+      c.fillStyle='rgba(11, 8, 20, 0.45)';
+      c.fillRect(Math.round(-10*k),14,Math.round(20*k),4);
+      drawHero(undefined,false);
+    }else drawHero();
     c.restore();
 
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
-    const heartsY=p.y<54?32:-35;
+    const heartsY=(p.y<54?32:-35)-lift;  // health rides up with a jumping Lao Thủ
     // Armor bar (steel blue) stacked on the health bar (green, then yellow, then red).
     if(p.alive&&this.hearts){
       // Heart mode: one pixel heart per life, empty ones dark.
       const n=Math.max(1,Math.min(9,maxHp)),gap=9,x0=-Math.round((n*gap-2)/2);
       for(let k=0;k<n;k++)this.drawHeart(x0+k*gap,heartsY-2,k<hp);
       const gun=window.Engine?.WEAPONS?.[p.tankId];
-      if(p.reload>0&&gun){
-        const w=n*gap-2,fill=Math.round(w*(1-p.reload/gun.reload));
+      const strip=(frac,color)=>{
+        const w=n*gap-2,fill=Math.round(w*Math.max(0,Math.min(1,frac)));
         c.fillStyle=ink;c.fillRect(x0-1,heartsY+6,w+2,4);
         c.fillStyle='#3a3457';c.fillRect(x0,heartsY+7,w,2);
-        c.fillStyle='#f4f1ff';c.fillRect(x0,heartsY+7,fill,2);
-      }
+        c.fillStyle=color;c.fillRect(x0,heartsY+7,fill,2);
+      };
+      if(p.reload>0&&gun)strip(1-p.reload/gun.reload,'#f4f1ff');
+      else if(chargeFrac>0)strip(chargeFrac,chargeFrac>=1&&Math.floor(t*12)%2?'#ffffff':'#ffcf40');
     }else if(p.alive){
       const bw=34,bx=-bw/2,maxArmor=p.maxArmor||0;
       const bar=(y,h,frac,color)=>{
@@ -467,6 +503,8 @@ class Arena {
       // Magazine swap in progress: a thin white bar fills up under the health bar.
       const gun=window.Engine?.WEAPONS?.[p.tankId];
       if(p.reload>0&&gun)bar(heartsY+7,2,1-p.reload/gun.reload,'#f4f1ff');
+      // Lao Thủ charging: a gold bar fills, blinking white once the charge is full.
+      else if(chargeFrac>0)bar(heartsY+7,2,chargeFrac,chargeFrac>=1&&Math.floor(t*12)%2?'#ffffff':'#ffcf40');
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
@@ -493,7 +531,33 @@ class Arena {
     }});
   }
 
+  // Lao Thủ's javelin sprite (pointing east in the sheet): col 0 plain, 1 full charge, 2 stuck in a wall.
+  drawJavelin(x,y,a,col,alpha=1){
+    const ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['lao-thu']?.javelin;
+    const c=this.ctx;
+    c.save();c.translate(Math.round(x),Math.round(y));c.rotate(a);c.globalAlpha*=alpha;c.imageSmoothingEnabled=false;
+    if(spec&&ss.ready(spec.file)){
+      // A stuck javelin has its tip in the wall: the sprite's front end sits on the hit point.
+      const dx=col===2?-spec.cellW+2:-spec.cellW/2;
+      c.drawImage(ss.images[spec.file],col*spec.cellW,0,spec.cellW,spec.cellH,dx,-spec.cellH/2,spec.cellW,spec.cellH);
+    }else{
+      c.fillStyle='#14101d';c.fillRect(-13,-2,24,4);
+      c.fillStyle='#8a5a34';c.fillRect(-12,-1,16,2);c.fillStyle='#cfd8e3';c.fillRect(4,-1,6,2);
+    }
+    c.restore();
+  }
+
   drawBullet(b){
+    if(b.stick){
+      // Javelin: a full-charge one leaves a short white wind streak behind it.
+      const a=Math.atan2(b.vy,b.vx);
+      if(b.charged&&!this.reduced){
+        const c=this.ctx;c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(a);
+        c.fillStyle='rgba(255,255,255,.35)';c.fillRect(-30,-1,14,2);c.fillRect(-24,-3,8,1);c.fillRect(-24,2,8,1);c.restore();
+      }
+      this.drawJavelin(b.x,b.y,a,b.charged?1:0,b.life&&b.life-b.age<.5?Math.max(.15,(b.life-b.age)/.5):1);
+      return;
+    }
     const c=this.ctx;
     const ang=Math.atan2(b.vy,b.vx);
     const rapid=Boolean(b.rapid);
@@ -765,6 +829,7 @@ class Arena {
 
   draw(s,me,dt,t){
     this.me=me;
+    this.s=s;
     this.hearts=s.hearts||0;
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
     const Z=this.zoom=me===-1?1:CAMERA_ZOOM;
@@ -821,9 +886,32 @@ class Arena {
       const icon=this.sprites.pickups[item.type];
       if(icon)c.drawImage(icon,item.x-23,item.y-23+Math.round(Math.sin(t*3+item.x)*2));
     }
+    // Javelins stuck in walls (Lao Thủ), fading out over their last half second.
+    for(const sp of s.spears||[]){
+      if(inView(sp.x,sp.y,30))this.drawJavelin(sp.x,sp.y,sp.a,2,Math.min(1,sp.ttl/.5));
+    }
+    // Thiên Thương Giáng: everyone sees where the spear will come down.
+    const leap=window.Engine?.LEAP;
+    for(const p of s.players){
+      if(!leap||!p.alive||!(p.skillTime>0)||!Number.isFinite(p.leapX))continue;
+      const prog=1-p.skillTime/leap.time;
+      c.save();
+      c.fillStyle='rgba(255, 70, 90, '+(.12+.18*prog).toFixed(3)+')';
+      c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.fill();
+      c.strokeStyle='#ff5a6e';c.lineWidth=2;c.setLineDash([6,4]);c.stroke();
+      c.setLineDash([]);c.beginPath();c.arc(p.leapX,p.leapY,leap.radius*Math.max(.1,prog),0,Math.PI*2);c.stroke();
+      c.restore();
+    }
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
       if(p.alive&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
+      // Your Lao Thủ with the jump ready: a faint ring where Q would land you.
+      if(leap&&p.alive&&i===me&&s.phase==='play'&&window.Engine.SKILLS[p.tankId]==='leap'&&!(p.skillCd>0)&&!(p.skillTime>0)){
+        const reach=Math.min(leap.range,Number.isFinite(this.aimReach)?this.aimReach:leap.range);
+        const lx=p.x+Math.cos(p.a)*reach, ly=p.y+Math.sin(p.a)*reach;
+        c.save();c.globalAlpha=.35;c.strokeStyle='#8ee2be';c.lineWidth=1.5;c.setLineDash([3,5]);
+        c.beginPath();c.arc(lx,ly,leap.radius,0,Math.PI*2);c.stroke();c.restore();
+      }
     }
     s.players.forEach((p,i)=>{
       if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
