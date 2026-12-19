@@ -136,7 +136,8 @@ node bundle.cjs Tank-Rush.html
 | `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
 | `dist/engine.js` | Mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
 | `dist/render.js`, `dist/showcase.js` | Mê cung, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
-| `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục và Nữ Tiểu Liên, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/` |
+| `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
+| `.claude/skills/` | Skill cho Claude Code: vẽ pixel (pixel-art-studio, PixelForge, codixel), hiệu ứng (pixelfx, spritefx), thiết kế tướng, chiêu và quái. Bắt đầu từ `tank-rush-character-art/SKILL.md`. Nguồn và giấy phép ở `.claude/skills/THIRD_PARTY.md` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |
