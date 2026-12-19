@@ -170,6 +170,120 @@
         ],
         "frames": 24
       }
+    },
+    "lao-thu": {
+      "id": "hunter",
+      "name": "Lao Thủ",
+      "rim": [
+        140,
+        226,
+        190
+      ],
+      "move8dir": {
+        "file": "lao-thu-move-8dir.png",
+        "w": 336,
+        "h": 384,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "poses": {
+        "file": "lao-thu-poses.png",
+        "w": 336,
+        "h": 48,
+        "cols": 6,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "idle_S",
+          "idle_SE",
+          "idle_SW",
+          "idle_N",
+          "charge_E",
+          "throw_E"
+        ]
+      },
+      "throw4dir": {
+        "file": "lao-thu-throw-4dir.png",
+        "w": 384,
+        "h": 240,
+        "cols": 6,
+        "rows": 4,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "S",
+          "E",
+          "W",
+          "N"
+        ],
+        "chargeCols": [
+          1,
+          2,
+          3
+        ],
+        "releaseCol": 4,
+        "followCol": 5,
+        "frames": 24
+      },
+      "leap4dir": {
+        "file": "lao-thu-leap-4dir.png",
+        "w": 384,
+        "h": 240,
+        "cols": 6,
+        "rows": 4,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "E",
+          "S",
+          "W",
+          "N"
+        ],
+        "frames": 24
+      },
+      "javelin": {
+        "file": "lao-thu-javelin.png",
+        "w": 72,
+        "h": 8,
+        "cols": 3,
+        "rows": 1,
+        "cellW": 24,
+        "cellH": 8,
+        "colOrder": [
+          "normal",
+          "charged",
+          "stuck"
+        ]
+      }
     }
   }
 }

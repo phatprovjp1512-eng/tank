@@ -20,7 +20,11 @@
   // The hero you control gets a thin light rim (opts.rim) so you can always spot yourself;
   // opponents, bots and menu art are drawn without it.
   // Rim pixels are kept inside each sprite cell, so frames never bleed into each other.
-  const RIM_BY_CHAR = { 'nu-tieu-lien': [150, 140, 208], 'nam-sung-luc': [255, 196, 132] };
+  const RIM_BY_CHAR = {
+    'nu-tieu-lien': [150, 140, 208],
+    'nam-sung-luc': [255, 196, 132],
+    'lao-thu': [140, 226, 190]
+  };
   const rimCache = {};
   function sheetImage(ss, charKey, spec, rim = false) {
     const img = ss.images[spec.file];
