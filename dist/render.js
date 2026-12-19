@@ -17,8 +17,11 @@ const bonuses = {
   ghost: ['Bóng ma','#80ffe2',4],
   // Instant pickups (never held as a power).
   medkit: ['+40 Máu','#ff5d73',0],
-  armor: ['Đầy Giáp','#8fd3ff',0]
+  armor: ['Đầy Giáp','#8fd3ff',0],
+  heart: ['+1 Tim','#ff4d6a',0]
 };
+// 7x6 pixel heart for heart mode, drawn over the hero's head.
+const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 
 class Arena {
   constructor(canvas,sound){
@@ -100,7 +103,8 @@ class Arena {
       rapid:['.....@...','....@@#..','..@.@##..','.@@#@##..','.@##@##..','.@##@##..','.@##.....','.###.##..','.........'],
       ghost:['...###...','..#@@@#..','.#@@@@@#.','.@@.@@.@.','.@@.@@.@.','.@@@@@@@.','.#######.','.##.#.##.','.#.....#.'],
       medkit:['.........','...###...','...#@#...','.###@###.','.#@@@@@#.','.###@###.','...#@#...','...###...','.........'],
-      armor:['.##...##.','.#@#.#@#.','.#@@#@@#.','.#@@@@@#.','.#@@#@@#.','.#@@#@@#.','.#@@@@@#.','..#@@@#..','...###...']
+      armor:['.##...##.','.#@#.#@#.','.#@@#@@#.','.#@@@@@#.','.#@@#@@#.','.#@@#@@#.','.#@@@@@#.','..#@@@#..','...###...'],
+      heart:['.........','.##...##.','#@@#.#@@#','#@@@#@@@#','#@@@@@@@#','.#@@@@@#.','..#@@@#..','...#@#...','....#....']
     };
     const pickups={};
     for(const [type,rows] of Object.entries(glyphs)){
@@ -436,7 +440,18 @@ class Arena {
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=p.y<54?32:-35;
     // Armor bar (steel blue) stacked on the health bar (green, then yellow, then red).
-    if(p.alive){
+    if(p.alive&&this.hearts){
+      // Heart mode: one pixel heart per life, empty ones dark.
+      const n=Math.max(1,Math.min(9,maxHp)),gap=9,x0=-Math.round((n*gap-2)/2);
+      for(let k=0;k<n;k++)this.drawHeart(x0+k*gap,heartsY-2,k<hp);
+      const gun=window.Engine?.WEAPONS?.[p.tankId];
+      if(p.reload>0&&gun){
+        const w=n*gap-2,fill=Math.round(w*(1-p.reload/gun.reload));
+        c.fillStyle=ink;c.fillRect(x0-1,heartsY+6,w+2,4);
+        c.fillStyle='#3a3457';c.fillRect(x0,heartsY+7,w,2);
+        c.fillStyle='#f4f1ff';c.fillRect(x0,heartsY+7,fill,2);
+      }
+    }else if(p.alive){
       const bw=34,bx=-bw/2,maxArmor=p.maxArmor||0;
       const bar=(y,h,frac,color)=>{
         c.fillStyle=ink;c.fillRect(bx-1,y-1,bw+2,h+2);
@@ -469,6 +484,15 @@ class Arena {
   }
 
   // Realistic pixel-art metallic gun bullet (pointed brass/copper slug rotated along velocity + subtle speed streak)
+  drawHeart(x,y,full){
+    const c=this.ctx;
+    c.fillStyle='#14101d';
+    HEART_PX.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='#')c.fillRect(x+i-1,y+j-1,3,3);});
+    HEART_PX.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='#'){
+      c.fillStyle=full?(j===1&&(i===1||i===2)?'#ffc2cc':'#ff4d6a'):'#3a3457';c.fillRect(x+i,y+j,1,1);
+    }});
+  }
+
   drawBullet(b){
     const c=this.ctx;
     const ang=Math.atan2(b.vy,b.vx);
@@ -741,6 +765,7 @@ class Arena {
 
   draw(s,me,dt,t){
     this.me=me;
+    this.hearts=s.hearts||0;
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
     const Z=this.zoom=me===-1?1:CAMERA_ZOOM;
     const VW=960/Z, VH=576/Z;

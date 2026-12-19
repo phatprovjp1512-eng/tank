@@ -209,8 +209,9 @@ function tankDot(colorIndex){
   return '<span class="tank-dot" style="background:'+col+'"></span>';
 }
 // Health and armor bars for a score card; syncScoreCard keeps them current.
+// Heart mode (Quick) shows a row of hearts instead of the bars.
 function vitalsMarkup(){
-  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span></span>';
+  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span><span class="hearts" hidden></span></span>';
 }
 
 function animateModalTanks(selector){
@@ -453,11 +454,12 @@ const GAME_MODES={
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
-    badge:'GỌN 15×9 · NẢY TƯỜNG · NHẶT SKILL',accent:'#7be053',
-    desc:'Mê cung gọn, bắn đạn nảy tường tốc độ cao, lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
-    // Every 6-10 s a pickup drops (at most 2 on the map): 5 timed/one-shot powers + 2 instant refills.
-    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,
-      maxItems:2,itemEvery:[6,10],items:['shield','speed','triple','rapid','laser','medkit','armor']}
+    badge:'GỌN 15×9 · 3 TIM · NHẶT SKILL',accent:'#7be053',
+    desc:'Mỗi người 3 tim, trúng đạn mất 1 tim và bất tử 2,5 giây. Lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
+    // 3 hearts instead of health/armor: a hit costs one heart, then 2.5 s of blinking invulnerability.
+    // Every 6-10 s a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
+    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,hearts:3,
+      maxItems:2,itemEvery:[6,10],items:['shield','speed','triple','rapid','laser','heart']}
   }
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
@@ -956,7 +958,7 @@ function result(){
 }
 
 function put(id,text){const el=$(id);if(el&&el.textContent!==text)el.textContent=text}
-function syncScoreCard(el,p){
+function syncScoreCard(el,p,hearts=0){
   if(!el||!p)return;
   const pts=el.querySelector('.pts');
   if(pts&&pts.textContent!==String(p.score))pts.textContent=p.score;
@@ -964,9 +966,18 @@ function syncScoreCard(el,p){
   const hp=Math.max(0,Math.round(p.hp??(p.alive?maxHp:0)));
   const armor=Math.max(0,Math.round(p.armor||0)), maxArmor=p.maxArmor||0;
   const regen=!!(p.alive&&p.regen);
-  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor+(regen?'+':'');
-  if(el.dataset.vitals!==key){
+  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor+(regen?'+':'')+(hearts?'h':'');
+  if(el.dataset.vitals!==key&&hearts){
     el.dataset.vitals=key;
+    const row=el.querySelector('.hearts');
+    el.querySelectorAll('.vbar').forEach(b=>b.hidden=true);
+    row.hidden=false;
+    row.innerHTML=Array.from({length:maxHp},(_,k)=>'<svg class="'+(k<hp?'full':'empty')+'"><use href="#heart"/></svg>').join('');
+    el.title='Tim '+hp+'/'+maxHp;
+  }else if(el.dataset.vitals!==key){
+    el.dataset.vitals=key;
+    el.querySelector('.hearts').hidden=true;
+    el.querySelector('.vbar.hp').hidden=false;
     const f=hp/maxHp;
     const hpBar=el.querySelector('.vbar.hp i'), armorBar=el.querySelector('.vbar.armor i');
     hpBar.style.width=(f*100)+'%';
@@ -993,9 +1004,9 @@ function hud(s){
   }
   if(s.players.length<=4&&!isExplore){
     const scores=$('scores').children;
-    s.players.forEach((p,i)=>syncScoreCard(scores[i],p));
+    s.players.forEach((p,i)=>syncScoreCard(scores[i],p,s.hearts));
   }else{
-    syncScoreCard($('hud-me'),s.players[me]);
+    syncScoreCard($('hud-me'),s.players[me],s.hearts);
     if(isExplore){
       put('chest-count',(s.chestsOpened||0)+'/'+(s.chestGoal||5));
     }else{
@@ -1006,7 +1017,7 @@ function hud(s){
     const rEl=$('hud-rival');
     if(rEl){
       const rIdx=Number(rEl.dataset.idx);
-      syncScoreCard(rEl,s.players[rIdx]);
+      syncScoreCard(rEl,s.players[rIdx],s.hearts);
     }
   }
   if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
@@ -1051,6 +1062,9 @@ function hud(s){
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
+  }else if(s.hearts&&player.alive&&player.invuln>0.3){
+    color='#ff4d6a';
+    hint='Mất 1 tim · bất tử '+Math.ceil(player.invuln)+'s, đạn bay xuyên qua';
   }else if(player.reload>0&&player.alive){
     color='#fb923c';
     hint='Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');

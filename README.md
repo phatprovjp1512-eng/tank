@@ -6,11 +6,15 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
 | Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
-| Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
+| Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Mỗi người 3 tim. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
 
 **Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở cả 3 chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
 
 Chạy Bo Sinh Tồn và Thám Hiểm không sinh vật phẩm: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
+
+### 3 tim trong Bắn Nhau Nhanh
+
+Chế độ này không dùng thanh máu và giáp mà cho mỗi người **3 tim** (`opts.hearts` trong `dist/app.js`). Trúng bất kỳ phát nào, kể cả đạn của chính mình, mất đúng 1 tim. Mất tim mà chưa chết thì nhân vật nhấp nháy và **bất tử 2,5 giây** (`HEART_GRACE` trong `dist/engine.js`): đạn và laser bay xuyên qua. Hết 3 tim là bị hạ; sang vòng mới thì đầy tim lại. Tim hiện trên đầu nhân vật và trên thẻ điểm, dòng gợi ý báo số giây bất tử còn lại. Bot không phí đạn vào người đang nhấp nháy. Chạy Bo Sinh Tồn và Thám Hiểm vẫn dùng máu và giáp như cũ.
 
 ### Skill nhặt trong Bắn Nhau Nhanh
 
@@ -23,10 +27,9 @@ Cứ 6–10 giây một skill rơi ở ô trống xa người chơi; tối đa 2
 | Đạn ba hướng | 8 giây, mỗi phát bắn 3 viên tỏa ra nhưng chỉ tốn 1 viên trong băng |
 | Liên thanh | 6 giây, nạp đầy băng ngay, bắn 0,3 giây một phát và không tốn đạn (ô đạn hiện ∞); đạn bay 2 giây |
 | Laser | Một phát tia nảy tường, đường đi giống vạch ngắm |
-| +40 Máu | Hồi 40 máu ngay, không chiếm ô skill đang giữ |
-| Đầy Giáp | Hồi đầy giáp ngay, không chiếm ô skill đang giữ |
+| +1 Tim | Hồi 1 tim ngay, không chiếm ô skill đang giữ |
 
-Mỗi lúc chỉ giữ một skill có thời hạn: nhặt skill mới thì thay skill cũ. Hộp máu và giáp nằm yên khi máu hoặc giáp đang đầy, để không ai lỡ chân làm mất. Bot nhặt skill khi chưa giữ skill nào, nhặt máu khi còn dưới 70% và giáp khi dưới 50%. Bóng ma và tên lửa tự dò không rơi trong chế độ này: một cái miễn nhiễm hoàn toàn, một cái bay khó đoán.
+Mỗi lúc chỉ giữ một skill có thời hạn: nhặt skill mới thì thay skill cũ. Tim nằm yên khi bạn đang đầy tim, để không ai lỡ chân làm mất. Bot nhặt skill khi chưa giữ skill nào và nhặt tim khi đã mất tim. Engine còn có sẵn hộp `medkit` (+40 máu) và `armor` (đầy giáp) cho chế độ dùng thanh máu, hiện chưa chế độ nào bật. Bóng ma và tên lửa tự dò không rơi trong chế độ này: một cái miễn nhiễm hoàn toàn, một cái bay khó đoán.
 
 Bảng skill nằm trong `opts.items` của chế độ (danh sách loại), `opts.itemEvery` (khoảng giây giữa hai lần rơi) và `opts.maxItems` trong `dist/app.js`; thời hạn và lượng hồi ở `DURATION`, `INSTANT` và `RAPID_GUN` trong `dist/engine.js`.
 

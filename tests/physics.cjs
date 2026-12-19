@@ -555,6 +555,45 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(!s.bullets.some(x=>x.owner===0),'the straight shot broke on the wall');
  delete Engine.WEAPONS['test-straight'];
 }
+// Heart mode (Quick): 3 hearts, any hit costs one, then 2.5 s of invulnerability with shots flying through.
+{
+ const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5,0,{mode:'quick',hearts:3});
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ assert.equal(s.hearts,3);
+ step(e,180);
+ const [a,b]=s.players;
+ for(const p of s.players){assert.equal(p.hp,3);assert.equal(p.maxHp,3);assert.equal(p.armor,0);assert.equal(p.maxArmor,0);}
+ Object.assign(a,{x:200,y:300}); Object.assign(b,{x:600,y:300});
+ step(e,1,[{fire:true,a:0}]);
+ for(let f=0;f<120&&b.hp===3;f++)e.step(1/60,[{},{}]);
+ assert.equal(b.hp,2,'one hit = one heart'); assert(b.alive);
+ assert(Math.abs(b.invuln-Engine.HEART_GRACE)<0.05); assert.equal(Engine.HEART_GRACE,2.5);
+ // A shot during the grace flies straight through.
+ a.cooldown=0; a.reload=0; a.ammo=5;
+ step(e,1,[{fire:true,a:0}]);
+ const shot=s.bullets.find(x=>x.owner===0&&x.vx>0);
+ for(let f=0;f<120&&shot.x<b.x+40;f++)e.step(1/60,[{},{}]);
+ assert(s.bullets.includes(shot),'bullet passed through'); assert.equal(b.hp,2);
+ // Grace over (bouncing shots cleared first so none comes back): next hits cost the rest, the third kills.
+ s.bullets=[];
+ for(let f=0;f<200;f++)e.step(1/60,[{},{}]);
+ assert.equal(b.invuln,0); assert.equal(b.hp,2);
+ assert(e.damage(1,0)); assert.equal(b.hp,1);
+ assert(!e.damage(1,0),'still blinking'); assert.equal(b.hp,1);
+ b.invuln=0; assert(e.damage(1,0)); assert.equal(b.alive,false);
+ // Self-hits and big damage also cost exactly one heart; the shield still blocks one.
+ a.invuln=0; e.damage(0,0,999); assert.equal(a.hp,2);
+ a.invuln=0; a.power='shield'; a.powerTime=5; e.damage(0,1); assert.equal(a.hp,2); assert.equal(a.power,'');
+ // +1 Tim pickup: only when a heart is missing, capped at the max.
+ s.items.push({x:a.x,y:a.y,type:'heart'}); step(e,1); assert.equal(a.hp,3); assert.equal(s.items.length,0);
+ s.items.push({x:a.x,y:a.y,type:'heart'}); step(e,1); assert.equal(a.hp,3); assert.equal(s.items.length,1,'full: it stays');
+ // A new round brings all hearts back.
+}
+// Other modes keep health and armor.
+{
+ const r=new Engine([{name:'A',tankId:'red'},{name:'B',tankId:'green'}],1,0,{mode:'royale',zone:true,cols:21,rows:15});
+ assert.equal(r.state.hearts,0); assert.equal(r.state.players[0].hp,100); assert.equal(r.state.players[0].armor,50);
+}
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
 
 

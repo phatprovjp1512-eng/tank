@@ -247,6 +247,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (prefers-reduced-motion:reduce){.vbar.armor.regen i{animation:none;background:#c4ecff}}
 .vbar.hp[data-level=mid] i{background:#ffcf40}
 .vbar.hp[data-level=low] i{background:#ff5a4f}
+.hearts{display:flex;gap:3px}
+.hearts[hidden]{display:none}
+.hearts svg{width:14px;height:14px;fill:#ff4d6a;filter:drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink))}
+.hearts svg.empty{fill:#3a3457}
 .score .pts{color:var(--gold);font-weight:900;font-size:1.18em;margin-left:4px;text-shadow:0 2px 0 var(--ink)}
 
 #stage{position:relative;width:var(--gameW);aspect-ratio:5/3;border:4px solid var(--ink);box-shadow:0 0 0 3px #4b446e,0 8px 0 #0a0812}
@@ -1537,6 +1541,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const pLen = Array.isArray(s?.players) ? s.players.length : 0;
     return s && ['countdown','play','round','end'].includes(s.phase) &&
       (s.mode === undefined || MODES.includes(s.mode)) &&
+      (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
       pLen >= count && pLen <= 20 &&
       Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < pLen &&
@@ -1869,10 +1874,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   const POWERS = Object.keys(DURATION);
   // Instant pickups work on contact and never take the power slot. They stay on the
   // map when they would do nothing (full health / full armor), so nobody wastes one.
-  const INSTANT = {medkit: 40, armor: Infinity};
+  const INSTANT = {medkit: 40, armor: Infinity, heart: 1};
   const ITEM_TYPES = [...POWERS, ...Object.keys(INSTANT)];
   // With a magazine gun, Liên Thanh fires this fast and uses no ammo while it lasts.
   const RAPID_GUN = {delay: 0.3, life: 2};
+  const HEART_GRACE = 2.5;  // seconds of invulnerability after losing a heart (heart mode)
   const oneShot = power => power === 'laser' || power === 'seeker';
   const rand = n => Math.floor(Math.random() * n);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -2256,7 +2262,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
       action.a = direction + brain.error;
-      if (brain.load <= 0 && !p.cooldown && !(p.reload > 0)) {
+      // A blinking foe (just lost a heart) cannot be hit yet: wait instead of wasting rounds.
+      if (brain.load <= 0 && !p.cooldown && !(p.reload > 0) && !(foe.invuln > 0.6)) {
         action.fire = true;
         if (p.power === 'laser') {
           action.fire = false;
@@ -2287,7 +2294,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         for (const item of items) {
           // Health and armor when hurt; a power only when the slot is empty.
           const wanted = item.type in INSTANT ? engine.canTake(p, item.type) &&
-            (item.type === 'medkit' ? p.hp < p.maxHp * 0.7 : p.armor < p.maxArmor * 0.5) : !p.power;
+            (item.type === 'armor' ? p.armor < p.maxArmor * 0.5 : p.hp < p.maxHp * 0.7) : !p.power;
           if (!wanted || d2(p, item) >= best) continue;
           if (trace(walls, p, item.x - p.x, item.y - p.y, RADIUS).fraction < 1) continue;
           destination = item;
@@ -2434,10 +2441,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const every = opts.itemEvery;
       this.itemEvery = Array.isArray(every) && every.length === 2 && every.every(Number.isFinite) &&
         every[0] > 0 && every[1] >= every[0] ? [every[0], every[1]] : null;
+      // opts.hearts > 0 (Quick mode): every hero has that many hearts instead of health and
+      // armor, any hit costs one heart, and losing one gives HEART_GRACE seconds of blinking
+      // invulnerability during which shots fly through.
+      this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
 
       this.state = {
         mode: this.gameMode,
+        hearts: this.hearts,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
         chestGoal: this.chestGoal, chestsOpened: 0, chests: [],
@@ -2449,7 +2461,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
-            hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
+            hp: this.hearts || stats.hp, maxHp: this.hearts || stats.hp,
+            armor: this.hearts ? 0 : stats.armor, maxArmor: this.hearts ? 0 : stats.armor,
             skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
             ammo: gun ? gun.mag : 0, mag: gun ? gun.mag : 0, reload: 0
           };
@@ -2603,14 +2616,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
     // Whether walking over this item does anything for p right now.
     canTake(p, type) {
-      if (type === 'medkit') return p.hp < p.maxHp;
+      if (type === 'medkit' || type === 'heart') return p.hp < p.maxHp;
       if (type === 'armor') return p.armor < p.maxArmor;
       return true;
     }
 
     takeItem(p, i, type) {
       if (type in INSTANT) {
-        if (type === 'medkit') p.hp = Math.min(p.maxHp, p.hp + INSTANT.medkit);
+        if (type === 'medkit' || type === 'heart') p.hp = Math.min(p.maxHp, p.hp + INSTANT[type]);
         else p.armor = Math.min(p.maxArmor, p.armor + INSTANT.armor);
         this.emit('pickup', p, i, type);
         return;
@@ -2733,6 +2746,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return true;
       }
       if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
+      if (this.hearts) amount = 1;  // heart mode: any hit costs exactly one heart
       if (this.oneHitKill) amount = Infinity;
       if (!opts.pierceArmor && p.armor > 0 && Number.isFinite(amount)) {
         const soaked = Math.min(p.armor, amount);
@@ -2741,7 +2755,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       p.hp = Math.max(0, Number.isFinite(amount) ? Math.round(p.hp - amount) : 0);
       if (p.hp > 0) {
-        p.invuln = 0.35;
+        p.invuln = this.hearts ? HEART_GRACE : 0.35;
         this.emit('hit', p, i);
         return true;
       }
@@ -3045,6 +3059,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   Engine.SKILLS = SKILLS;
   Engine.ROLL = ROLL;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
+  Engine.HEART_GRACE = HEART_GRACE;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();
@@ -3070,8 +3085,11 @@ const bonuses = {
   ghost: ['Bóng ma','#80ffe2',4],
   // Instant pickups (never held as a power).
   medkit: ['+40 Máu','#ff5d73',0],
-  armor: ['Đầy Giáp','#8fd3ff',0]
+  armor: ['Đầy Giáp','#8fd3ff',0],
+  heart: ['+1 Tim','#ff4d6a',0]
 };
+// 7x6 pixel heart for heart mode, drawn over the hero's head.
+const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 
 class Arena {
   constructor(canvas,sound){
@@ -3153,7 +3171,8 @@ class Arena {
       rapid:['.....@...','....@@#..','..@.@##..','.@@#@##..','.@##@##..','.@##@##..','.@##.....','.###.##..','.........'],
       ghost:['...###...','..#@@@#..','.#@@@@@#.','.@@.@@.@.','.@@.@@.@.','.@@@@@@@.','.#######.','.##.#.##.','.#.....#.'],
       medkit:['.........','...###...','...#@#...','.###@###.','.#@@@@@#.','.###@###.','...#@#...','...###...','.........'],
-      armor:['.##...##.','.#@#.#@#.','.#@@#@@#.','.#@@@@@#.','.#@@#@@#.','.#@@#@@#.','.#@@@@@#.','..#@@@#..','...###...']
+      armor:['.##...##.','.#@#.#@#.','.#@@#@@#.','.#@@@@@#.','.#@@#@@#.','.#@@#@@#.','.#@@@@@#.','..#@@@#..','...###...'],
+      heart:['.........','.##...##.','#@@#.#@@#','#@@@#@@@#','#@@@@@@@#','.#@@@@@#.','..#@@@#..','...#@#...','....#....']
     };
     const pickups={};
     for(const [type,rows] of Object.entries(glyphs)){
@@ -3489,7 +3508,18 @@ class Arena {
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=p.y<54?32:-35;
     // Armor bar (steel blue) stacked on the health bar (green, then yellow, then red).
-    if(p.alive){
+    if(p.alive&&this.hearts){
+      // Heart mode: one pixel heart per life, empty ones dark.
+      const n=Math.max(1,Math.min(9,maxHp)),gap=9,x0=-Math.round((n*gap-2)/2);
+      for(let k=0;k<n;k++)this.drawHeart(x0+k*gap,heartsY-2,k<hp);
+      const gun=window.Engine?.WEAPONS?.[p.tankId];
+      if(p.reload>0&&gun){
+        const w=n*gap-2,fill=Math.round(w*(1-p.reload/gun.reload));
+        c.fillStyle=ink;c.fillRect(x0-1,heartsY+6,w+2,4);
+        c.fillStyle='#3a3457';c.fillRect(x0,heartsY+7,w,2);
+        c.fillStyle='#f4f1ff';c.fillRect(x0,heartsY+7,fill,2);
+      }
+    }else if(p.alive){
       const bw=34,bx=-bw/2,maxArmor=p.maxArmor||0;
       const bar=(y,h,frac,color)=>{
         c.fillStyle=ink;c.fillRect(bx-1,y-1,bw+2,h+2);
@@ -3522,6 +3552,15 @@ class Arena {
   }
 
   // Realistic pixel-art metallic gun bullet (pointed brass/copper slug rotated along velocity + subtle speed streak)
+  drawHeart(x,y,full){
+    const c=this.ctx;
+    c.fillStyle='#14101d';
+    HEART_PX.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='#')c.fillRect(x+i-1,y+j-1,3,3);});
+    HEART_PX.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='#'){
+      c.fillStyle=full?(j===1&&(i===1||i===2)?'#ffc2cc':'#ff4d6a'):'#3a3457';c.fillRect(x+i,y+j,1,1);
+    }});
+  }
+
   drawBullet(b){
     const c=this.ctx;
     const ang=Math.atan2(b.vy,b.vx);
@@ -3794,6 +3833,7 @@ class Arena {
 
   draw(s,me,dt,t){
     this.me=me;
+    this.hearts=s.hearts||0;
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
     const Z=this.zoom=me===-1?1:CAMERA_ZOOM;
     const VW=960/Z, VH=576/Z;
@@ -4148,8 +4188,9 @@ function tankDot(colorIndex){
   return '<span class="tank-dot" style="background:'+col+'"></span>';
 }
 // Health and armor bars for a score card; syncScoreCard keeps them current.
+// Heart mode (Quick) shows a row of hearts instead of the bars.
 function vitalsMarkup(){
-  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span></span>';
+  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span><span class="hearts" hidden></span></span>';
 }
 
 function animateModalTanks(selector){
@@ -4392,11 +4433,12 @@ const GAME_MODES={
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
-    badge:'GỌN 15×9 · NẢY TƯỜNG · NHẶT SKILL',accent:'#7be053',
-    desc:'Mê cung gọn, bắn đạn nảy tường tốc độ cao, lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
-    // Every 6-10 s a pickup drops (at most 2 on the map): 5 timed/one-shot powers + 2 instant refills.
-    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,
-      maxItems:2,itemEvery:[6,10],items:['shield','speed','triple','rapid','laser','medkit','armor']}
+    badge:'GỌN 15×9 · 3 TIM · NHẶT SKILL',accent:'#7be053',
+    desc:'Mỗi người 3 tim, trúng đạn mất 1 tim và bất tử 2,5 giây. Lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
+    // 3 hearts instead of health/armor: a hit costs one heart, then 2.5 s of blinking invulnerability.
+    // Every 6-10 s a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
+    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,hearts:3,
+      maxItems:2,itemEvery:[6,10],items:['shield','speed','triple','rapid','laser','heart']}
   }
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
@@ -4895,7 +4937,7 @@ function result(){
 }
 
 function put(id,text){const el=$(id);if(el&&el.textContent!==text)el.textContent=text}
-function syncScoreCard(el,p){
+function syncScoreCard(el,p,hearts=0){
   if(!el||!p)return;
   const pts=el.querySelector('.pts');
   if(pts&&pts.textContent!==String(p.score))pts.textContent=p.score;
@@ -4903,9 +4945,18 @@ function syncScoreCard(el,p){
   const hp=Math.max(0,Math.round(p.hp??(p.alive?maxHp:0)));
   const armor=Math.max(0,Math.round(p.armor||0)), maxArmor=p.maxArmor||0;
   const regen=!!(p.alive&&p.regen);
-  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor+(regen?'+':'');
-  if(el.dataset.vitals!==key){
+  const key=hp+'/'+maxHp+'|'+armor+'/'+maxArmor+(regen?'+':'')+(hearts?'h':'');
+  if(el.dataset.vitals!==key&&hearts){
     el.dataset.vitals=key;
+    const row=el.querySelector('.hearts');
+    el.querySelectorAll('.vbar').forEach(b=>b.hidden=true);
+    row.hidden=false;
+    row.innerHTML=Array.from({length:maxHp},(_,k)=>'<svg class="'+(k<hp?'full':'empty')+'"><use href="#heart"/></svg>').join('');
+    el.title='Tim '+hp+'/'+maxHp;
+  }else if(el.dataset.vitals!==key){
+    el.dataset.vitals=key;
+    el.querySelector('.hearts').hidden=true;
+    el.querySelector('.vbar.hp').hidden=false;
     const f=hp/maxHp;
     const hpBar=el.querySelector('.vbar.hp i'), armorBar=el.querySelector('.vbar.armor i');
     hpBar.style.width=(f*100)+'%';
@@ -4932,9 +4983,9 @@ function hud(s){
   }
   if(s.players.length<=4&&!isExplore){
     const scores=$('scores').children;
-    s.players.forEach((p,i)=>syncScoreCard(scores[i],p));
+    s.players.forEach((p,i)=>syncScoreCard(scores[i],p,s.hearts));
   }else{
-    syncScoreCard($('hud-me'),s.players[me]);
+    syncScoreCard($('hud-me'),s.players[me],s.hearts);
     if(isExplore){
       put('chest-count',(s.chestsOpened||0)+'/'+(s.chestGoal||5));
     }else{
@@ -4945,7 +4996,7 @@ function hud(s){
     const rEl=$('hud-rival');
     if(rEl){
       const rIdx=Number(rEl.dataset.idx);
-      syncScoreCard(rEl,s.players[rIdx]);
+      syncScoreCard(rEl,s.players[rIdx],s.hearts);
     }
   }
   if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
@@ -4990,6 +5041,9 @@ function hud(s){
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
+  }else if(s.hearts&&player.alive&&player.invuln>0.3){
+    color='#ff4d6a';
+    hint='Mất 1 tim · bất tử '+Math.ceil(player.invuln)+'s, đạn bay xuyên qua';
   }else if(player.reload>0&&player.alive){
     color='#fb923c';
     hint='Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');

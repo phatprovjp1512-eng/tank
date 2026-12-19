@@ -31,6 +31,7 @@
     const pLen = Array.isArray(s?.players) ? s.players.length : 0;
     return s && ['countdown','play','round','end'].includes(s.phase) &&
       (s.mode === undefined || MODES.includes(s.mode)) &&
+      (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
       pLen >= count && pLen <= 20 &&
       Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < pLen &&

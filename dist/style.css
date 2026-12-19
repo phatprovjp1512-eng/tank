@@ -238,6 +238,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (prefers-reduced-motion:reduce){.vbar.armor.regen i{animation:none;background:#c4ecff}}
 .vbar.hp[data-level=mid] i{background:#ffcf40}
 .vbar.hp[data-level=low] i{background:#ff5a4f}
+.hearts{display:flex;gap:3px}
+.hearts[hidden]{display:none}
+.hearts svg{width:14px;height:14px;fill:#ff4d6a;filter:drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink))}
+.hearts svg.empty{fill:#3a3457}
 .score .pts{color:var(--gold);font-weight:900;font-size:1.18em;margin-left:4px;text-shadow:0 2px 0 var(--ink)}
 
 #stage{position:relative;width:var(--gameW);aspect-ratio:5/3;border:4px solid var(--ink);box-shadow:0 0 0 3px #4b446e,0 8px 0 #0a0812}

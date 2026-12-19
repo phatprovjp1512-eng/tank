@@ -9,10 +9,11 @@
   const POWERS = Object.keys(DURATION);
   // Instant pickups work on contact and never take the power slot. They stay on the
   // map when they would do nothing (full health / full armor), so nobody wastes one.
-  const INSTANT = {medkit: 40, armor: Infinity};
+  const INSTANT = {medkit: 40, armor: Infinity, heart: 1};
   const ITEM_TYPES = [...POWERS, ...Object.keys(INSTANT)];
   // With a magazine gun, Liên Thanh fires this fast and uses no ammo while it lasts.
   const RAPID_GUN = {delay: 0.3, life: 2};
+  const HEART_GRACE = 2.5;  // seconds of invulnerability after losing a heart (heart mode)
   const oneShot = power => power === 'laser' || power === 'seeker';
   const rand = n => Math.floor(Math.random() * n);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -396,7 +397,8 @@
       }
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
       action.a = direction + brain.error;
-      if (brain.load <= 0 && !p.cooldown && !(p.reload > 0)) {
+      // A blinking foe (just lost a heart) cannot be hit yet: wait instead of wasting rounds.
+      if (brain.load <= 0 && !p.cooldown && !(p.reload > 0) && !(foe.invuln > 0.6)) {
         action.fire = true;
         if (p.power === 'laser') {
           action.fire = false;
@@ -427,7 +429,7 @@
         for (const item of items) {
           // Health and armor when hurt; a power only when the slot is empty.
           const wanted = item.type in INSTANT ? engine.canTake(p, item.type) &&
-            (item.type === 'medkit' ? p.hp < p.maxHp * 0.7 : p.armor < p.maxArmor * 0.5) : !p.power;
+            (item.type === 'armor' ? p.armor < p.maxArmor * 0.5 : p.hp < p.maxHp * 0.7) : !p.power;
           if (!wanted || d2(p, item) >= best) continue;
           if (trace(walls, p, item.x - p.x, item.y - p.y, RADIUS).fraction < 1) continue;
           destination = item;
@@ -574,10 +576,15 @@
       const every = opts.itemEvery;
       this.itemEvery = Array.isArray(every) && every.length === 2 && every.every(Number.isFinite) &&
         every[0] > 0 && every[1] >= every[0] ? [every[0], every[1]] : null;
+      // opts.hearts > 0 (Quick mode): every hero has that many hearts instead of health and
+      // armor, any hit costs one heart, and losing one gives HEART_GRACE seconds of blinking
+      // invulnerability during which shots fly through.
+      this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
 
       this.state = {
         mode: this.gameMode,
+        hearts: this.hearts,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
         chestGoal: this.chestGoal, chestsOpened: 0, chests: [],
@@ -589,7 +596,8 @@
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
-            hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
+            hp: this.hearts || stats.hp, maxHp: this.hearts || stats.hp,
+            armor: this.hearts ? 0 : stats.armor, maxArmor: this.hearts ? 0 : stats.armor,
             skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
             ammo: gun ? gun.mag : 0, mag: gun ? gun.mag : 0, reload: 0
           };
@@ -743,14 +751,14 @@
 
     // Whether walking over this item does anything for p right now.
     canTake(p, type) {
-      if (type === 'medkit') return p.hp < p.maxHp;
+      if (type === 'medkit' || type === 'heart') return p.hp < p.maxHp;
       if (type === 'armor') return p.armor < p.maxArmor;
       return true;
     }
 
     takeItem(p, i, type) {
       if (type in INSTANT) {
-        if (type === 'medkit') p.hp = Math.min(p.maxHp, p.hp + INSTANT.medkit);
+        if (type === 'medkit' || type === 'heart') p.hp = Math.min(p.maxHp, p.hp + INSTANT[type]);
         else p.armor = Math.min(p.maxArmor, p.armor + INSTANT.armor);
         this.emit('pickup', p, i, type);
         return;
@@ -873,6 +881,7 @@
         return true;
       }
       if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
+      if (this.hearts) amount = 1;  // heart mode: any hit costs exactly one heart
       if (this.oneHitKill) amount = Infinity;
       if (!opts.pierceArmor && p.armor > 0 && Number.isFinite(amount)) {
         const soaked = Math.min(p.armor, amount);
@@ -881,7 +890,7 @@
       }
       p.hp = Math.max(0, Number.isFinite(amount) ? Math.round(p.hp - amount) : 0);
       if (p.hp > 0) {
-        p.invuln = 0.35;
+        p.invuln = this.hearts ? HEART_GRACE : 0.35;
         this.emit('hit', p, i);
         return true;
       }
@@ -1185,6 +1194,7 @@
   Engine.SKILLS = SKILLS;
   Engine.ROLL = ROLL;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
+  Engine.HEART_GRACE = HEART_GRACE;
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();
