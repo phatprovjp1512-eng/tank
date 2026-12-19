@@ -37,6 +37,10 @@ Ba nhân vật chọn được: **Nam Súng Lục** và **Nữ Tiểu Liên** (c
 
 **Lăn Né (phím Q).** Cả Nam và Nữ dùng chung chiêu này theo tài liệu thiết kế: lăn nhanh khoảng 2,75 ô trong 0,55 giây theo hướng đang chạy (đứng yên thì lăn theo hướng ngắm). Trong lúc lăn, đạn và tên lửa bay xuyên qua người; lăn xong súng đầy đạn: băng được nạp đầy ngay và việc thay băng đang dở (nếu có) kết thúc luôn. Điểm yếu: không đổi hướng được giữa chừng, đụng tường là dừng lại ngay tại chỗ (không trượt, không xuyên qua), và phải chờ 0,2 giây sau khi lăn xong hoặc dừng ở tường mới bắn được. Lăn song song sát tường thì không tính là đụng. Hồi chiêu 10 giây, sang vòng mới thì hồi ngay. Vòng bo vẫn gây sát thương khi đang lăn. Thông số nằm ở `ROLL` và `SKILLS` trong `dist/engine.js`.
 
+### Test Nhân Vật
+
+Nút **TEST NHÂN VẬT** ở màn hình chính mở sân tập: chọn nhân vật (Lao Thủ đứng đầu, có nhãn MỚI) là vào chơi ngay, không đếm ngược, không tính vòng. Sân rộng thoáng, có 4 đoạn tường ngắn để thử lao cắm tường và đạn nảy. Có 2 Bia Tập (một đứng yên, một đi qua lại): bia không bắn, ngã thì 2,2 giây sau hồi sinh tại chỗ cũ. Hồi chiêu Q trong sân chỉ 2,4 giây. Các nút ở thanh dưới đổi nhân vật ngay trong sân. Mã ở chế độ `test` trong `dist/engine.js` (`testArena`, `switchHero`) và `GAME_MODES.test` trong `dist/app.js`.
+
 ### Lao Thủ
 
 Nhân vật ném lao, mã `hunter` (bộ hình `lao-thu-*` trong `assets/sprites/`). Máu 90, giáp 50, viền xanh ngọc khi bạn cầm. Thông số ở dòng `hunter` của `WEAPONS`, `CHARACTERS` và ở `LEAP` trong `dist/engine.js`.
@@ -57,6 +61,7 @@ Thông số được chỉnh bằng các trận toàn bot (bot biết chạy kh�
 | --- | --- | --- | --- |
 | Nam Súng Lục | 100 | 50 | 25 |
 | Nữ Tiểu Liên | 100 | 50 | 25 |
+| Lao Thủ | 90 | 50 | 25 khi chém, 20–80 khi ném lao |
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 

@@ -94,21 +94,45 @@ header .tools{margin-left:auto}
 .hero-brand h1 img{display:block;width:100%;image-rendering:pixelated}
 
 nav{
-  position:absolute;top:45%;left:50%;transform:translateX(-50%);
+  position:absolute;top:43%;left:50%;transform:translateX(-50%);
   width:clamp(300px,min(34vw,52dvh),440px);
-  display:grid;gap:12px;z-index:2;
+  display:grid;gap:11px;z-index:2;
 }
 #create{
-  min-height:clamp(66px,10.2dvh,88px);
-  font-size:clamp(1.38rem,min(2.25vw,3.5dvh),2.05rem);
+  min-height:clamp(62px,9.6dvh,84px);
+  font-size:clamp(1.34rem,min(2.2vw,3.4dvh),2rem);
   gap:.45em;
 }
 #create svg{width:1.05em;height:1.05em}
-.duo{gap:12px}
+.duo{gap:11px}
 .duo button{
-  flex:1;min-height:clamp(48px,7.2dvh,62px);
-  font-size:clamp(.92rem,min(1.32vw,2dvh),1.1rem);
+  flex:1;min-height:clamp(46px,6.8dvh,58px);
+  font-size:clamp(.9rem,min(1.3vw,1.95dvh),1.08rem);
   gap:.45em;padding-inline:.65em;
+}
+.test-btn{
+  min-height:clamp(44px,6.4dvh,54px);
+  font-size:clamp(.92rem,min(1.32vw,1.95dvh),1.08rem);
+  gap:.48em;
+  background:#2c6b66;color:#eafff6;
+  box-shadow:inset 0 4px 0 #5db8a6,inset 0 -5px 0 #1b4242,0 5px 0 var(--ink);
+}
+.test-btn:hover{filter:brightness(1.09)}
+.hero-new-badge{
+  display:inline-block;padding:2px 7px;border-radius:3px;
+  background:#1f4f4c;border:2px solid #8ce2be;color:#d6ffef;
+  font-size:.7rem;font-weight:900;letter-spacing:.06em;
+}
+.test-bar{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.test-bar[hidden]{display:none}
+.test-swap{
+  min-height:0;padding:4px 9px;border:2px solid var(--ink);border-radius:4px;
+  background:#231f38;color:#d4cde8;font-size:.74rem;font-weight:900;
+  box-shadow:inset 0 2px 0 #453e66,0 2px 0 var(--ink);text-shadow:none;
+}
+.test-swap.active{
+  background:#2c6b66;color:#eafff6;border-color:#8ce2be;
+  box-shadow:inset 0 2px 0 #6ad1bc,0 2px 0 var(--ink);
 }
 
 /* Dungeon stone/iron RPG modals */

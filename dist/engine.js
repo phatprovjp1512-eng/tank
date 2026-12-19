@@ -165,6 +165,24 @@
   }
 
   // Walls are symmetric under a half-turn on compact/medium maps; mega-maps use O(N) braided generator.
+  // Open courtyard training room for Test Nhân Vật: wide central space for 8-dir running & leaps,
+  // plus 4 short cover walls so players can also test wall-stuck javelins and ricochets.
+  function testArena(cols, rows) {
+    const h = new Uint8Array(cols * (rows + 1));
+    const v = new Uint8Array((cols + 1) * rows);
+    for (let x = 0; x < cols; x++) { h[x] = 1; h[rows * cols + x] = 1; }
+    for (let y = 0; y < rows; y++) { v[y * (cols + 1)] = 1; v[y * (cols + 1) + cols] = 1; }
+    // Four symmetrical short cover pillars leaving the center completely wide open
+    const midY = Math.floor(rows / 2);
+    if (cols >= 11 && rows >= 7) {
+      h[2 * cols + 3] = 1; h[2 * cols + 4] = 1;
+      h[(rows - 2) * cols + (cols - 4)] = 1; h[(rows - 2) * cols + (cols - 5)] = 1;
+      v[midY * (cols + 1) + 4] = 1;
+      v[midY * (cols + 1) + (cols - 4)] = 1;
+    }
+    return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
+  }
+
   function maze(cols, rows) {
     if (cols * rows > 750) return megaMaze(cols, rows);
     const cells = cols * rows;
@@ -685,7 +703,7 @@
       // armor, any hit costs one heart, and losing one gives HEART_GRACE seconds of blinking
       // invulnerability during which shots fly through.
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
-      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' ? 0 : (this.cols > 15 ? 120 : 55));
+      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' || opts.mode === 'test' ? 0 : (this.cols > 15 ? 120 : 55));
       this.unlimited = this.roundTime <= 0;
 
       this.state = {
@@ -803,12 +821,14 @@
 
     newRound() {
       const s = this.state;
-      const next = maze(this.cols, this.rows);
+      // Test Nhân Vật: an open training yard, no countdown.
+      const isTest = this.gameMode === 'test';
+      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows);
       this.links = next.links;
       Object.assign(s, {
         walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [], spears: [],
         chests: [], chestsOpened: 0,
-        phase: 'countdown', time: 3, round: s.round + 1, winner: -1,
+        phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
         zone: this.initZone()
       });
       this.expiry = [];
@@ -823,8 +843,15 @@
       this.diveAsk = [];    // dive pressed while still rising: dive as soon as hovering
       this.zoneTimers = s.players.map(() => 0);
 
-      const spawns = pickSpawns(this.cols, this.rows, s.players.length, s.round);
-      const midCell = Math.floor(this.cols / 2) + Math.floor(this.rows / 2) * this.cols;
+      const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
+      const testCells = [
+        midX - 2 + midY * this.cols,
+        midX + 3 + (midY - 1) * this.cols,
+        midX + 3 + (midY + 1) * this.cols,
+        midX - 3 + (midY - 2) * this.cols
+      ];
+      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) : pickSpawns(this.cols, this.rows, s.players.length, s.round);
+      const midCell = midX + midY * this.cols;
       const midPt = center(midCell, this.cols);
       s.players.forEach((p, i) => {
         const index = spawns[i];
@@ -832,12 +859,13 @@
         const facing = this.links[index]
           .map(c => center(c, this.cols))
           .sort((a, b) => d2(a, midPt) - d2(b, midPt))[0];
-        const a = Math.atan2(facing.y - start.y, facing.x - start.x);
+        const a = isTest ? (i === 0 ? 0 : Math.PI) : Math.atan2(facing.y - start.y, facing.x - start.x);
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: ''
         });
+        if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
         delete p.rollA; delete p.leapX; delete p.leapY; delete p.landed;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -1054,7 +1082,28 @@
       if (attacker >= 0 && attacker !== i && this.state.players[attacker]) {
         this.state.players[attacker].kills = (this.state.players[attacker].kills || 0) + 1;
       }
+      if (this.gameMode === 'test') p.respawnAt = this.clock + 2.2;  // training yard: back in 2.2 s
       this.emit('explode', p, i);
+      return true;
+    }
+
+    // Live hero swap inside Test Nhân Vật mode without restarting the arena.
+    switchHero(i, tankId) {
+      const p = this.state.players[i];
+      if (!p || !CHARACTERS[tankId]) return false;
+      const stats = statsOf(tankId);
+      const gun = WEAPONS[tankId];
+      p.tankId = tankId;
+      p.maxHp = this.hearts || stats.hp;
+      p.hp = p.maxHp;
+      p.maxArmor = this.hearts ? 0 : stats.armor;
+      p.armor = p.maxArmor;
+      p.mag = gun ? gun.mag : 0;
+      Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: ''});
+      delete p.rollA; delete p.leapX; delete p.leapY; delete p.landed;
+      this.holdTime[i] = 0;
+      this.diveAsk[i] = false;
+      this.emit('pickup', p, i);
       return true;
     }
 
@@ -1088,7 +1137,7 @@
       p.rollA = heading(a);
       delete p.leapX; delete p.leapY;
       p.skillTime = ROLL.time;
-      p.skillCd = ROLL.cooldown;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : ROLL.cooldown;  // training yard: short cooldowns
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
       if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
@@ -1102,7 +1151,7 @@
       p.leapX = p.x; p.leapY = p.y;
       Engine.aimLeap(p, input, 0);
       p.skillTime = LEAP.rise;
-      p.skillCd = LEAP.cooldown;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : LEAP.cooldown;
       p.charge = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
@@ -1362,8 +1411,25 @@
           this.gameMode === 'explore' ? 5 + Math.random() * 3 :
           this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
-      const controls = s.players.map((p, i) => p.bot && p.alive ? think(this, i, dt) : (inputs[i] || {}));
+      const isTest = this.gameMode === 'test';
+      const controls = s.players.map((p, i) => {
+        if (!p.bot || !p.alive) return inputs[i] || {};
+        if (isTest) {
+          // Training dummies pace gently and face the player without firing lethal shots
+          const hero = s.players[0];
+          const a = hero ? Math.atan2(hero.y - p.y, hero.x - p.x) : p.a;
+          const sway = Math.sin(this.clock * 1.4 + i * 2.1);
+          return i === 2 ? {a, moveA: sway >= 0 ? Math.PI / 2 : -Math.PI / 2, pace: 0.42} : {a};
+        }
+        return think(this, i, dt);
+      });
       s.players.forEach((p, i) => {
+        if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
+          // Training yard: the fallen come back where they started.
+          Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: p.spawnX ?? p.x, y: p.spawnY ?? p.y,
+            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0});
+          this.emit('pickup', p, i);
+        }
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive needs a new press.
         const pressed = !!controls[i].skill && !this.skillHeld[i];
@@ -1436,6 +1502,7 @@
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
+      if (isTest) return;  // training yard: no rounds
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));

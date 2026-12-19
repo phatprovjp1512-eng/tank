@@ -800,6 +800,31 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  }
  assert(escaped>=2,'bots often get out of the circle: '+escaped+'/5');
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
+// Test Nhân Vật sandbox: starts at once, open yard, no rounds, dummies come back, live hero swap.
+{
+ const e=new Engine([
+  {name:'Lao Thủ',bot:false,color:3,tankId:'hunter',team:'hero'},
+  {name:'Bia Tập Đứng',bot:true,color:1,tankId:'red',team:'dummy'},
+  {name:'Bia Tập Di Chuyển',bot:true,color:0,tankId:'green',team:'dummy'}
+ ],99,0,{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99});
+ const s=e.state, [p,d1]=s.players;
+ assert.equal(s.phase,'play','test mode starts immediately'); assert.equal(s.walls.length>4,true);
+ // Hold-to-charge javelin, full charge.
+ for(let k=0;k<110;k++) e.step(1/60,[{fire:true,a:0}]);
+ assert(Math.abs(p.charge-Engine.WEAPONS.hunter.charge.time)<1e-9,'holding fire builds full charge');
+ e.step(1/60,[{fire:false,a:0}]);
+ assert.equal(s.bullets.length,1); assert.equal(s.bullets[0].charged,true);
+ // Dummies never shoot; a dummy that falls comes back where it stood.
+ Object.assign(d1,{hp:1,armor:0,invuln:0}); e.damage(1,0,10);
+ assert(!d1.alive); const sx=d1.spawnX;
+ for(let k=0;k<150;k++) e.step(1/60,[{}]);
+ assert(d1.alive,'dummy respawns'); assert.equal(d1.x,sx); assert.equal(s.phase,'play','no round end');
+ // Q: short cooldown in the yard.
+ e.step(1/60,[{skill:true}]); assert.equal(p.air,'up'); assert(Math.abs(p.skillCd-2.4)<0.02);
+ assert(e.switchHero(0,'red')&&p.tankId==='red'&&p.mag===5&&p.air==='');
+ assert(e.switchHero(0,'hunter')&&p.tankId==='hunter'&&p.mag===3);
+ assert.equal(e.switchHero(0,'boss'),false);
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật');
 
 

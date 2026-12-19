@@ -12,9 +12,9 @@ const profileKey=document.body.dataset.player||'';
 // Starter heroes: Red (Nam Súng Lục) and Green (Nữ Tiểu Liên) are one gun hero in two looks
 // (Q Lăn Né); Hunter (Lao Thủ) slashes, throws charged javelins and dives from the sky with Q Thiên Thương Giáng.
 const STARTERS=[
-  {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
-  {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
-  {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Nhấp chém, giữ gồng ném lao (3 cây). Q bay lên trời, Q nữa đâm xuống.', hasSkill:true},
+  {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Q: Lăn Né · Súng Lục', skillDesc:'Xoay 8 hướng mượt, áo khoác da, khăn đỏ & lăn né đạn.', hasSkill:true},
+  {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Q: Lăn Né · Tiểu Liên', skillDesc:'Tóc hai bím, mũ nồi, xả tiểu liên 4 hướng & lăn né.', hasSkill:true},
+  {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Nhấp chém, giữ gồng ném lao (3 cây). Q bay lên trời, Q nữa đâm xuống.', hasSkill:true, isNew:true},
 ];
 // Q skill names shown on the skill button and in hints.
 const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương'};
@@ -471,6 +471,13 @@ const GAME_MODES={
     // Every 15-20 s (the first one each round a bit sooner) a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
     opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,
       maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']}
+  },
+  test:{
+    id:'test',name:'Phòng Test Nhân Vật',shortName:'Test Nhân Vật',
+    badge:'TỰ DO · BIA TẬP TỰ HỒI SINH',accent:'#8ce2be',
+    desc:'Sân tập rộng thoáng có 2 Bia Tập tự hồi sinh. Test chạy 8 hướng, chém, gồng ném lao, lao cắm tường & chiêu Q thoải mái!',
+    // Training yard: no countdown or rounds, dummies come back 2.2 s after falling, Q cooldown 2.4 s.
+    opts:{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99}
   }
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
@@ -523,6 +530,38 @@ function startOfflineMode(modeId){
   ];
   begin('solo',roster,0,{...cfg.opts});
 }
+
+function startHeroTest(heroId='hunter'){
+  const st=starterById(heroId);
+  const roster=[
+    {name:st.name,bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
+    {name:'Bia Tập Đứng',bot:true,color:1,tankId:'red',team:'dummy'},
+    {name:'Bia Tập Di Chuyển',bot:true,color:0,tankId:'green',team:'dummy'}
+  ];
+  begin('solo',roster,0,{...GAME_MODES.test.opts});
+}
+
+function openHeroTestPicker(){
+  // Put Lao Thủ (new!) first so the player can test him in 1 click!
+  const ordered=[starterById('hunter'),...STARTERS.filter(s=>s.id!=='hunter')];
+  const cards=ordered.map(st=>
+    '<button type="button" class="tank-card'+(st.id==='hunter'?' selected':'')+'" data-test-hero="'+st.id+'" style="--accent:'+st.accent+'">'+
+      (st.isNew?'<span class="hero-new-badge">MỚI</span>':'')+
+      '<canvas class="tank-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
+      '<span class="tank-name">'+st.name+'</span>'+
+      '<div class="tank-skill-slot active-skill"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+      '<span class="mode-cta" style="margin-top:4px;color:'+st.accent+'">Test ngay →</span>'+
+    '</button>'
+  ).join('');
+  panel('Test Nhân Vật',
+    '<p>Chọn nhân vật để vào <b>Sân Tập Tự Do</b> (không đếm ngược, Bia Tập tự hồi sinh, đổi nhân vật ngay trong sân):</p>'+
+    '<div class="tank-grid">'+cards+'</div>',hide,true);
+  animateModalTanks('.tank-preview');
+  for(const btn of modal.querySelectorAll('[data-test-hero]')){
+    btn.onclick=()=>startHeroTest(btn.dataset.testHero);
+  }
+}
+$('test-hero').onclick=openHeroTestPicker;
 
 function openModePicker(){
   const cards=MODE_LIST.map(m=>
@@ -935,6 +974,37 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
   engine=me===0?new Engine(roster,targetPts,0,opts):null;
   state=engine?.state;previous=null;
+  // Test Nhân Vật: buttons to swap hero live inside the training yard.
+  const testBar=$('test-bar');
+  if(testBar){
+    const isTest=opts.mode==='test'&&engine;
+    testBar.hidden=!isTest;
+    testBar.innerHTML='';
+    if(isTest){
+      const ordered=[starterById('hunter'),...STARTERS.filter(s=>s.id!=='hunter')];
+      for(const st of ordered){
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='test-swap'+(roster[0].tankId===st.id?' active':'');
+        btn.dataset.swap=st.id;
+        btn.textContent=st.name;
+        btn.onclick=()=>{
+          if(!engine)return;
+          engine.switchHero(0,st.id);
+          state.players[0].name=st.name;
+          const card=$('scores').children[0];
+          if(card){
+            const b=card.querySelector('b');
+            if(b)b.textContent=st.name;
+          }
+          for(const b of testBar.querySelectorAll('.test-swap'))b.classList.toggle('active',b.dataset.swap===st.id);
+          sound('pickup');
+          document.activeElement?.blur();
+        };
+        testBar.append(btn);
+      }
+    }
+  }
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
   predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];ack=[];
@@ -1061,12 +1131,14 @@ function hud(s){
       syncScoreCard(rEl,s.players[rIdx],s.hearts);
     }
   }
-  if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
+  const isTest=s.mode==='test';
+  if(isTest)put('round','Sân Tập');
+  else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
   else put('round','Vòng '+s.round);
 
   const mins=Math.floor(secs/60), rem=secs%60;
-  const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime));
+  const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime)||isTest);
   put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
   $('time').title=infinite?'Vô hạn thời gian':'';
 
