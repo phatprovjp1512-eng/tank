@@ -18,7 +18,7 @@ Chế độ này không dùng thanh máu và giáp mà cho mỗi người **3 ti
 
 ### Skill nhặt trong Bắn Nhau Nhanh
 
-Cứ 6–10 giây một skill rơi ở ô trống xa người chơi; tối đa 2 cái trên bản đồ (3 khi phòng online đông hơn 4 người, bản đồ 21 × 13). Skill đầu tiên mỗi vòng rơi sớm hơn một chút. Hai skill trên bản đồ không bao giờ trùng loại. Nhặt là hiện tên skill trên đầu nhân vật.
+Cứ 15–20 giây một skill rơi ở ô trống xa người chơi; tối đa 2 cái trên bản đồ (3 khi phòng online đông hơn 4 người, bản đồ 21 × 13). Skill đầu tiên mỗi vòng rơi sớm hơn một chút (khoảng 10–14 giây), nên một vòng thường có một skill để tranh nhau. Hai skill trên bản đồ không bao giờ trùng loại. Nhặt là hiện tên skill trên đầu nhân vật.
 
 | Skill | Tác dụng |
 | --- | --- |

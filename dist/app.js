@@ -457,9 +457,9 @@ const GAME_MODES={
     badge:'GỌN 15×9 · 3 TIM · NHẶT SKILL',accent:'#7be053',
     desc:'Mỗi người 3 tim, trúng đạn mất 1 tim và bất tử 2,5 giây. Lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
     // 3 hearts instead of health/armor: a hit costs one heart, then 2.5 s of blinking invulnerability.
-    // Every 6-10 s a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
+    // Every 15-20 s (the first one each round a bit sooner) a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
     opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,hearts:3,
-      maxItems:2,itemEvery:[6,10],items:['shield','speed','triple','rapid','laser','heart']}
+      maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']}
   }
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
