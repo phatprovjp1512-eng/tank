@@ -32,6 +32,7 @@ class Arena {
     this.sound=sound;
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.particles=[];
+    this.blasts=[];  // Kỹ Sư Drone orb explosions: {x, y, ttl}
     this.labels=[];
     this.lastId=0;
     this.shake=0;
@@ -302,6 +303,31 @@ class Arena {
     // Lao Thủ throws a javelin: a whoosh, no gunsmoke.
     const thrower=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.charge;
     if(type==='shoot'&&thrower){this.sound('throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
+    // Kỹ Sư Drone launches an orb: a zap and a few cyan sparks off the gauntlet.
+    const orbGun=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.blast;
+    if(type==='shoot'&&orbGun){
+      this.sound('orb');if(this.tracks[player])this.tracks[player].kick=.26;
+      for(let i=0;i<4;i++){const a=Math.random()*6.28,sp=30+Math.random()*40;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.08+Math.random()*.08,color:i%2?'#5fd2ff':'#c9f7ff',size:2});}
+      return;
+    }
+    if(type==='blast'){
+      // The orb goes off: white flash, a cyan shock ring, sparks and a little grey smoke.
+      this.sound('blast');
+      if(!this.reduced)this.shake=Math.max(this.shake||0,.08);
+      this.blasts.push({x,y,ttl:.42});
+      for(let i=0;i<16;i++){
+        const a=i/16*6.28+Math.random()*.3, sp=(70+Math.random()*90);
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.12+Math.random()*.16,
+          color:['#ffffff','#c9f7ff','#5fd2ff','#2a7fe0'][i%4],size:i%5===0?3:2});
+      }
+      for(let i=0;i<6;i++){
+        const a=Math.random()*6.28, sp=10+Math.random()*18;
+        this.particles.push({x:x+Math.cos(a)*10,y:y+Math.sin(a)*8,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-14,ttl:.35+Math.random()*.25,
+          color:i%2?'#6d7590':'#474b66',size:4});
+      }
+      return;
+    }
     this.sound(type);
     // Lao Thủ's slash: a short white swoosh in front (drawn with the hero) and the follow-through pose.
     if(type==='slash'){if(this.tracks[player]){this.tracks[player].slash=.2;this.tracks[player].kick=.26;}return;}
@@ -363,6 +389,20 @@ class Arena {
         const q=points[i];
         c.fillStyle='#fff';c.fillRect(Math.round(q.x)-2,Math.round(q.y)-2,4,4);
       }
+    }else if(Engine.WEAPONS[p.tankId]?.blast&&!(p.reload>0)){
+      // Kỹ Sư Drone: dots out to where the orb pops on its own, with the blast circle there
+      // (or on the first wall in the way).
+      const g=Engine.WEAPONS[p.tankId], dx=Math.cos(p.a),dy=Math.sin(p.a), end=g.speed*g.life;
+      let d=24, stop=end;
+      c.fillStyle='rgba(201, 247, 255, .55)';
+      for(;d<end;d+=12){
+        const x=Math.round(p.x+dx*d),y=Math.round(p.y+dy*d);
+        if(walls.some(w=>x>=w.x&&x<=w.x+w.w&&y>=w.y&&y<=w.y+w.h)){stop=d-6;break;}
+        if((d/12|0)%2===0)c.fillRect(x-1,y-1,2,2);
+      }
+      const ex=p.x+dx*stop, ey=p.y+dy*stop;
+      c.strokeStyle='rgba(95, 210, 255, .55)';c.lineWidth=1;c.setLineDash([4,4]);
+      c.beginPath();c.arc(ex,ey,g.blast.radius,0,Math.PI*2);c.stroke();
     }else if(Engine.WEAPONS[p.tankId]?.charge&&p.charge>=Engine.WEAPONS[p.tankId].charge.tap){
       // Lao Thủ charging a throw: dots out to where the javelin will drop (a full charge: to the wall).
       const ch=Engine.WEAPONS[p.tankId].charge, full=p.charge>=ch.time-1e-6;
@@ -499,6 +539,12 @@ class Arena {
       }
       drawHero(undefined,false);
     }else drawHero();
+    if(p.tankId==='engineer'&&window.HeroArt.drawCompanion){
+      // Her drone drifts to the side away from the aim instead of jumping across.
+      const want=Math.cos(p.a)>=0?-1:1;
+      tr.droneSide=tr.droneSide===undefined?want:tr.droneSide+(want-tr.droneSide)*Math.min(1,dt*7);
+      window.HeroArt.drawCompanion(c,0,16-lift,{aimAngle:p.a,time:t,side:tr.droneSide});
+    }
     if(tr.slash>0){
       // Slash: a white crescent sweeping across the front, fading fast.
       const k=tr.slash/.2, cut=window.Engine?.WEAPONS?.[p.tankId]?.slash, r=17+(cut?.reach||44)*.8;
@@ -590,7 +636,50 @@ class Arena {
     c.restore();
   }
 
+  // Kỹ Sư Drone's orb: a pulsing energy ball with a short cyan trail.
+  drawOrb(b){
+    const c=this.ctx, ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['ky-su-drone']?.orb;
+    const x=Math.round(b.x), y=Math.round(b.y), a=Math.atan2(b.vy,b.vx);
+    c.save();c.imageSmoothingEnabled=false;
+    if(!this.reduced){
+      c.fillStyle='rgba(95, 210, 255, .25)';
+      for(let k=1;k<=3;k++)c.fillRect(Math.round(x-Math.cos(a)*k*5)-2+ (k>2?1:0),Math.round(y-Math.sin(a)*k*5)-2+(k>2?1:0),k>2?2:4,k>2?2:4);
+    }
+    if(spec&&ss.ready(spec.file)){
+      const col=Math.floor(b.age*14)%spec.cols;
+      c.drawImage(ss.images[spec.file],col*spec.cellW,0,spec.cellW,spec.cellH,x-spec.anchor[0],y-spec.anchor[1],spec.cellW,spec.cellH);
+    }else{
+      c.fillStyle='#173a74';c.fillRect(x-4,y-4,8,8);c.fillStyle='#5fd2ff';c.fillRect(x-3,y-3,6,6);c.fillStyle='#fff';c.fillRect(x-1,y-1,2,2);
+    }
+    c.restore();
+  }
+
+  drawBlasts(dt){
+    const c=this.ctx, R=window.Engine?.WEAPONS?.engineer?.blast?.radius||40;
+    let n=0;
+    for(const b of this.blasts){
+      b.ttl-=dt;
+      if(b.ttl<=0)continue;
+      const k=1-b.ttl/.42, ease=1-(1-k)**3;
+      c.save();
+      if(k<.17){
+        // 1-2 frame white flash at the core.
+        c.fillStyle='#ffffff';c.beginPath();c.arc(b.x,b.y,12+k*50,0,Math.PI*2);c.fill();
+      }
+      c.globalAlpha=Math.max(0,1-k);
+      c.fillStyle='rgba(95, 210, 255, .18)';
+      c.beginPath();c.arc(b.x,b.y,R*(.5+.5*ease),0,Math.PI*2);c.fill();
+      c.strokeStyle=k<.35?'#c9f7ff':k<.7?'#5fd2ff':'#2a7fe0';
+      c.lineWidth=Math.max(1,Math.round(4*(1-k)));
+      c.beginPath();c.arc(b.x,b.y,R*(.4+.6*ease),0,Math.PI*2);c.stroke();
+      c.restore();
+      this.blasts[n++]=b;
+    }
+    this.blasts.length=n;
+  }
+
   drawBullet(b){
+    if(b.blast){this.drawOrb(b);return;}
     if(b.stick){
       // Javelin: a full-charge one leaves a short white wind streak behind it.
       const a=Math.atan2(b.vy,b.vx);
@@ -982,6 +1071,7 @@ class Arena {
       if(inView(m.x,m.y,80))this.missile(m,s.players,t);
     }
     for(const b of s.beams||[])this.beam(b);
+    this.drawBlasts(dt);
     let n=0;
     for(const p of this.particles){
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.ttl-=dt;

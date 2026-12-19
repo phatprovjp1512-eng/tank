@@ -153,7 +153,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
- assert.deepEqual(Object.keys(C).sort(),['green','hunter','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ added
+ assert.deepEqual(Object.keys(C).sort(),['engineer','green','hunter','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ and Kỹ Sư Drone (preview) added
  for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
@@ -825,6 +825,79 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(e.switchHero(0,'hunter')&&p.tankId==='hunter'&&p.mag===3);
  assert.equal(e.switchHero(0,'boss'),false);
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật');
+// Kỹ Sư Drone (preview): the orb always blows up, on a player, on a wall or when its life runs out,
+// and hurts every enemy in the blast once, never its owner.
+{
+ const W=Engine.WEAPONS.engineer, B=W.blast;
+ assert(W&&B&&W.mag===4&&W.bounces===0,'engineer weapon row');
+ const mk=()=>{
+  const e=new Engine([
+   {name:'Kỹ Sư',bot:false,color:2,tankId:'engineer',team:''},
+   {name:'A',bot:false,color:1,tankId:'red',team:''},
+   {name:'B',bot:false,color:0,tankId:'green',team:''}
+  ],99,0,{cols:15,rows:9,zone:false,target:99});
+  const s=e.state; s.phase='play'; s.walls=[];
+  for(const q of s.players)Object.assign(q,{invuln:0,cooldown:0,reload:0});
+  return e;
+ };
+ // Direct hit: the touched player and a neighbour inside the radius both take blast damage.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:380,y:300}); Object.assign(b,{x:380,y:300+B.radius-6});
+  const hp0=[a.hp+a.armor,b.hp+b.armor];
+  e.shoot(p,0); assert.equal(s.bullets.length,1); assert.equal(s.bullets[0].blast,true);
+  assert.equal(p.ammo,3,'an orb costs one round');
+  const evs=[];
+  for(let k=0;k<60&&s.bullets.length;k++){e.step(1/60,[{},{},{}]);evs.push(...s.events.map(v=>v.type));}
+  assert.equal(s.bullets.length,0,'orb popped on contact');
+  assert(evs.includes('blast'),'blast event for every client');
+  assert.equal(hp0[0]-(a.hp+a.armor),B.damage,'touched player takes blast damage once');
+  assert.equal(hp0[1]-(b.hp+b.armor),B.damage,'neighbour in the radius takes it too');
+  assert.equal(p.hp,p.maxHp,'owner is never hurt by her own blast');
+ }
+ // Nobody in the way: it pops by itself after its life, around speed*life px out.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:100,a:0}); Object.assign(a,{x:100,y:600}); Object.assign(b,{x:100+W.speed*W.life,y:100+B.radius-8});
+  const hp=b.hp+b.armor;
+  e.shoot(p,0);
+  let pop=null;
+  for(let k=0;k<120&&s.bullets.length;k++){const x=s.bullets[0].x;e.step(1/60,[{},{},{}]);if(!s.bullets.length)pop=x;}
+  assert(pop!==null&&Math.abs(pop-100-W.speed*W.life)<12,'pops at the end of its life: '+pop);
+  assert.equal(hp-(b.hp+b.armor),B.damage,'blast at the end of its life still hurts nearby enemies');
+ }
+ // A wall in the way: it blows up there instead of bouncing.
+ {
+  const e=mk(), s=e.state, [p]=s.players;
+  Object.assign(p,{x:100,y:100,a:0}); s.walls=[{x:180,y:0,w:20,h:400}];
+  e.shoot(p,0);
+  for(let k=0;k<60&&s.bullets.length;k++)e.step(1/60,[{},{},{}]);
+  assert.equal(s.bullets.length,0,'orb pops on the wall');
+  assert(s.spears.length===0,'no javelin left behind');
+ }
+ // Heart mode: one heart per blast.
+ {
+  const e=new Engine([
+   {name:'Kỹ Sư',bot:false,color:2,tankId:'engineer',team:''},
+   {name:'A',bot:false,color:1,tankId:'red',team:''}
+  ],99,0,{mode:'quick',cols:15,rows:9,zone:false,target:99,hearts:3});
+  const s=e.state, [p,a]=s.players; s.phase='play'; s.walls=[];
+  if(e.hearts){
+   Object.assign(p,{x:300,y:300,a:0,cooldown:0,reload:0}); Object.assign(a,{x:360,y:300,invuln:0});
+   const h=a.hp; e.shoot(p,0);
+   for(let k=0;k<60&&s.bullets.length;k++)e.step(1/60,[{},{}]);
+   assert.equal(h-a.hp,1,'a blast costs one heart');
+  }
+ }
+ // Test yard swap to her.
+ {
+  const e=new Engine([
+   {name:'Lao Thủ',bot:false,color:3,tankId:'hunter',team:'hero'},
+   {name:'Bia',bot:true,color:1,tankId:'red',team:'dummy'}
+  ],99,0,{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99});
+  assert(e.switchHero(0,'engineer')&&e.state.players[0].mag===4&&e.state.players[0].maxHp===90);
+ }
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone');
 
 

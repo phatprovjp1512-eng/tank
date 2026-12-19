@@ -634,7 +634,14 @@
     //                  hearts, cooldown (seconds before the next slash or charge), knock (px)
     hunter: {mag: 3, delay: 0.8, reload: 3, life: 3, bounces: 0, speed: SHOT_SPEED * 1.1, stick: 4,
       charge: {tap: 0.2, time: 1.8, speed: 1.8, min: 20, damage: 80, near: 150, far: 520, hearts: 2, pierce: 2, slow: 0.7},
-      slash: {reach: 44, arc: 1.1, damage: 25, hearts: 1, cooldown: 0.45, knock: 14}}
+      slash: {reach: 44, arc: 1.1, damage: 25, hearts: 1, cooldown: 0.45, knock: 14}},
+    // Kỹ Sư Drone (preview, Test Nhân Vật only): an energy orb that flies straight and always
+    // blows up: on a wall, on the first player it touches, or when its life runs out.
+    //   blast.radius  px from the blast centre to a player's centre that still gets hit
+    //   blast.damage  damage to every enemy in the blast (the one it touched included, once)
+    //   blast.hearts  hearts it costs in heart mode
+    engineer: {mag: 4, delay: 0.45, reload: 3, life: 1.1, bounces: 0, speed: SHOT_SPEED * 0.9,
+      blast: {radius: 40, damage: 22, hearts: 1}}
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -648,7 +655,8 @@
   const CHARACTERS = {
     red: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},   // Nam Súng Lục
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
-    hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}  // Lao Thủ
+    hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
+    engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}}  // Kỹ Sư Drone (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.55s roll (~176px)
@@ -1278,6 +1286,7 @@
         };
         if (gun) shot.maxBounces = gun.bounces;
         if (gun?.stick) shot.stick = gun.stick;
+        if (gun?.blast) shot.blast = true;
         if (javelin) Object.assign(shot, javelin, {hit: []});
         if (rapid) shot.rapid = true;
         if (gun) shot.life = rapid ? RAPID_GUN.life : gun.life;
@@ -1333,14 +1342,38 @@
       return true;
     }
 
+    // Kỹ Sư Drone's orb goes off: every enemy whose centre is within blast.radius takes the hit.
+    blast(b) {
+      const {players} = this.state;
+      const cfg = WEAPONS[players[b.owner]?.tankId]?.blast || WEAPONS.engineer.blast;
+      const ownerTeam = players[b.owner]?.team || '';
+      this.emit('blast', b, b.owner);
+      players.forEach((p, i) => {
+        if (!p.alive || i === b.owner || p.air) return;
+        if (ownerTeam && p.team === ownerTeam) return;
+        if (d2(b, p) <= cfg.radius ** 2) this.damage(i, b.owner, cfg.damage, {hearts: cfg.hearts});
+      });
+      return false;
+    }
+
     advanceShot(b, dt) {
       const {walls, players} = this.state;
       b.age += dt;
-      if (b.age > (b.life || (b.rapid ? 1.65 : 3.8))) return false;
+      if (b.age > (b.life || (b.rapid ? 1.65 : 3.8))) return b.blast ? this.blast(b) : false;
       const dx = b.vx * dt, dy = b.vy * dt;
       const hit = trace(walls, b, dx, dy, SHOT_RADIUS);
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
+      if (b.blast) {
+        if (hit.flipX || hit.flipY) return this.blast(b);
+        const team = players[b.owner]?.team || '';
+        for (let i = 0; i < players.length; i++) {
+          const p = players[i];
+          if (!p.alive || i === b.owner || p.air || (team && p.team === team)) continue;
+          if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2) return this.blast(b);
+        }
+        return true;
+      }
       if (hit.flipX || hit.flipY) {
         this.emit('bounce', b, b.owner);
         if (++b.bounces > (b.maxBounces ?? 6)) {  // out of bounces: it breaks on the wall

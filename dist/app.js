@@ -14,8 +14,13 @@ const profileKey=document.body.dataset.player||'';
 const STARTERS=[
   {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Q: Lăn Né · Súng Lục', skillDesc:'Xoay 8 hướng mượt, áo khoác da, khăn đỏ & lăn né đạn.', hasSkill:true},
   {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Q: Lăn Né · Tiểu Liên', skillDesc:'Tóc hai bím, mũ nồi, xả tiểu liên 4 hướng & lăn né.', hasSkill:true},
-  {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Nhấp chém, giữ gồng ném lao (3 cây). Q bay lên trời, Q nữa đâm xuống.', hasSkill:true, isNew:true},
+  {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Nhấp chém, giữ gồng ném lao (3 cây). Q bay lên trời, Q nữa đâm xuống.', hasSkill:true},
+  // Kỹ Sư Drone: look preview, only in Test Nhân Vật until her kit is signed off (preview:true
+  // keeps her out of the starter picker, the shop and online rooms).
+  {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Drone', skillDesc:'Bắn cầu năng lượng, nổ khi chạm tường, trúng người hoặc sau 1,1 giây (4 quả). Chiêu Q đang làm.', hasSkill:false, isNew:true, preview:true},
 ];
+// Heroes anyone can pick outside the training yard.
+const PLAYABLE=STARTERS.filter(s=>!s.preview);
 // Q skill names shown on the skill button and in hints.
 const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương'};
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
@@ -138,6 +143,8 @@ function sound(type){
     case 'dive':tone(1100,260,.3,.05,0,'triangle');break;
     case 'slash':tone(900,200,.1,.05,0,'sawtooth');tone(2400,900,.06,.02,0,'sine');break;
     case 'drop':tone(240,120,.08,.03,0,'square');break;
+    case 'orb':tone(980,520,.1,.035,0,'triangle');tone(1900,1400,.05,.015,0,'sine');break;
+    case 'blast':tone(320,60,.24,.07,0,'square');tone(1400,500,.1,.03,0,'triangle');break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
     case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
     case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
@@ -322,7 +329,7 @@ function openAuthModal(){
 
 function openStarterOnboarding(){
   let selectedId='red';
-  const cards=STARTERS.map(st=>
+  const cards=PLAYABLE.map(st=>
     '<button type="button" class="tank-card'+(st.id===selectedId?' selected':'')+'" data-id="'+st.id+'" style="--accent:'+st.accent+'">'+
       '<canvas class="tank-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
       '<span class="tank-name">'+st.name+'</span>'+
@@ -416,7 +423,7 @@ $('profile').onclick=()=>{
 // Shop modal (3 gun hero starters + Cosmic Starwalker sparkling skin preview)
 function openShop(){
   const curId=activeStarter().id;
-  const cards=STARTERS.map(st=>{
+  const cards=PLAYABLE.map(st=>{
     const owned=curId===st.id;
     return '<div class="shop-card'+(owned?' owned':'')+'" data-equip="'+st.id+'" style="cursor:pointer">'+
       '<canvas class="shop-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
@@ -542,11 +549,11 @@ function startHeroTest(heroId='hunter'){
 }
 
 function openHeroTestPicker(){
-  // Put Lao Thủ (new!) first so the player can test him in 1 click!
-  const ordered=[starterById('hunter'),...STARTERS.filter(s=>s.id!=='hunter')];
+  // Put the newest hero first so it is one click away.
+  const ordered=[...STARTERS.filter(s=>s.isNew),...STARTERS.filter(s=>!s.isNew)];
   const cards=ordered.map(st=>
-    '<button type="button" class="tank-card'+(st.id==='hunter'?' selected':'')+'" data-test-hero="'+st.id+'" style="--accent:'+st.accent+'">'+
-      (st.isNew?'<span class="hero-new-badge">MỚI</span>':'')+
+    '<button type="button" class="tank-card'+(st===ordered[0]?' selected':'')+'" data-test-hero="'+st.id+'" style="--accent:'+st.accent+'">'+
+      (st.isNew?'<span class="hero-new-badge">'+(st.preview?'XEM TRƯỚC':'MỚI')+'</span>':'')+
       '<canvas class="tank-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
       '<span class="tank-name">'+st.name+'</span>'+
       '<div class="tank-skill-slot active-skill"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
@@ -691,7 +698,7 @@ window.addEventListener('hashchange',invite);
 invite();
 
 function colorOfTankId(id,fallbackIdx){
-  return id==='red'?1:id==='green'?0:id==='hunter'?3:(fallbackIdx%4);
+  return id==='red'?1:id==='green'?0:id==='hunter'?3:id==='engineer'?2:(fallbackIdx%4);
 }
 function onNetwork(event,data){
   switch(event){
@@ -981,7 +988,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     testBar.hidden=!isTest;
     testBar.innerHTML='';
     if(isTest){
-      const ordered=[starterById('hunter'),...STARTERS.filter(s=>s.id!=='hunter')];
+      const ordered=[...STARTERS.filter(s=>s.isNew),...STARTERS.filter(s=>!s.isNew)];
       for(const st of ordered){
         const btn=document.createElement('button');
         btn.type='button';

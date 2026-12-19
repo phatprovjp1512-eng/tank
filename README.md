@@ -41,6 +41,14 @@ Ba nhân vật chọn được: **Nam Súng Lục** và **Nữ Tiểu Liên** (c
 
 Nút **TEST NHÂN VẬT** ở màn hình chính mở sân tập: chọn nhân vật (Lao Thủ đứng đầu, có nhãn MỚI) là vào chơi ngay, không đếm ngược, không tính vòng. Sân rộng thoáng, có 4 đoạn tường ngắn để thử lao cắm tường và đạn nảy. Có 2 Bia Tập (một đứng yên, một đi qua lại): bia không bắn, ngã thì 2,2 giây sau hồi sinh tại chỗ cũ. Hồi chiêu Q trong sân chỉ 2,4 giây. Các nút ở thanh dưới đổi nhân vật ngay trong sân. Mã ở chế độ `test` trong `dist/engine.js` (`testArena`, `switchHero`) và `GAME_MODES.test` trong `dist/app.js`.
 
+### Kỹ Sư Drone (xem trước)
+
+Nhân vật nữ mới, mã `engineer` (bộ hình `ky-su-drone-*` trong `assets/sprites/`). Hiện chỉ chơi được trong **Test Nhân Vật** (nhãn XEM TRƯỚC), chưa có ở màn chọn nhân vật, cửa hàng hay phòng trực tuyến. Tóc đuôi ngựa màu đồng, kính bảo hộ trên trán, áo khoác cam, quần xanh mòng két, găng tay phát sáng xanh, có một drone nhỏ bay cạnh vai (luôn bay về phía ngược hướng ngắm). Máu 90, giáp 50.
+
+**Cầu Năng Lượng (đánh thường).** Bắn một quả cầu xanh bay chậm hơn đạn thường một chút. Cầu **nổ** khi chạm tường (không nảy), khi chạm người, hoặc sau 1,1 giây bay. Vụ nổ có bán kính 40 px, gây 22 sát thương (Bắn Nhanh: 1 tim) cho mọi đối thủ trong vòng, không trúng chính mình và đồng đội. Có 4 quả, mỗi quả cách nhau 0,45 giây, hết thì nạp 3 giây (luật nạp đầy mới bắn như các nhân vật khác). Khi ngắm, hàng chấm chỉ đường bay (dừng ở tường) và một vòng nét đứt chỉ chỗ sẽ nổ. Thông số ở dòng `engineer` của `WEAPONS` và `CHARACTERS` trong `dist/engine.js`.
+
+Chưa làm: chiêu Q (drone lớn đuổi theo đối thủ) và cân bằng bằng trận bot. Bộ hình được vẽ bằng mã, chạy `python3 assets/art-src/ky-su-drone/build.py` để tạo lại các tệp PNG, rồi `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` để nhúng vào `dist/sprites.js`.
+
 ### Lao Thủ
 
 Nhân vật ném lao, mã `hunter` (bộ hình `lao-thu-*` trong `assets/sprites/`). Máu 90, giáp 50, viền xanh ngọc khi bạn cầm. Thông số ở dòng `hunter` của `WEAPONS`, `CHARACTERS` và ở `LEAP` trong `dist/engine.js`.
@@ -62,6 +70,7 @@ Thông số được chỉnh bằng các trận toàn bot (bot biết chạy kh�
 | Nam Súng Lục | 100 | 50 | 25 |
 | Nữ Tiểu Liên | 100 | 50 | 25 |
 | Lao Thủ | 90 | 50 | 25 khi chém, 20–80 khi ném lao |
+| Kỹ Sư Drone (xem trước) | 90 | 50 | 22 mỗi vụ nổ |
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 

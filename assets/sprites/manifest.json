@@ -339,6 +339,140 @@
           "stuck"
         ]
       }
+    },
+    "ky-su-drone": {
+      "id": "engineer",
+      "name": "Kỹ Sư Drone",
+      "rim": [
+        255,
+        170,
+        96
+      ],
+      "move8dir": {
+        "file": "ky-su-drone-move-8dir.png",
+        "w": 336,
+        "h": 384,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "idle8dir": {
+        "file": "ky-su-drone-idle-8dir.png",
+        "w": 448,
+        "h": 48,
+        "cols": 8,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "poses": {
+        "file": "ky-su-drone-poses.png",
+        "w": 336,
+        "h": 48,
+        "cols": 6,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "idle_S",
+          "idle_SE",
+          "idle_SW",
+          "idle_N",
+          "cast_E",
+          "throw_E"
+        ]
+      },
+      "cast8dir": {
+        "file": "ky-su-drone-cast-8dir.png",
+        "w": 384,
+        "h": 480,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "windCols": [
+          1,
+          2
+        ],
+        "releaseCol": 3,
+        "followCol": 4,
+        "frames": 48
+      },
+      "drone": {
+        "file": "ky-su-drone-drone.png",
+        "w": 72,
+        "h": 14,
+        "cols": 4,
+        "rows": 1,
+        "cellW": 18,
+        "cellH": 14,
+        "anchor": [
+          9,
+          13
+        ],
+        "frames": 4
+      },
+      "orb": {
+        "file": "ky-su-drone-orb.png",
+        "w": 36,
+        "h": 12,
+        "cols": 3,
+        "rows": 1,
+        "cellW": 12,
+        "cellH": 12,
+        "anchor": [
+          6,
+          6
+        ],
+        "frames": 3
+      }
     }
   }
 }

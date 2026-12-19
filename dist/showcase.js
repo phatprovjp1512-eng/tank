@@ -11,7 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -23,7 +23,8 @@
   const RIM_BY_CHAR = {
     'nu-tieu-lien': [150, 140, 208],
     'nam-sung-luc': [255, 196, 132],
-    'lao-thu': [140, 226, 190]
+    'lao-thu': [140, 226, 190],
+    'ky-su-drone': [255, 170, 96]
   };
   const rimCache = {};
   function sheetImage(ss, charKey, spec, rim = false) {
@@ -234,6 +235,18 @@
       } else if (ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
+    } else if (charKey === 'ky-su-drone') {
+      // Kỹ Sư Drone: a throw plays release, follow-through, recover from the cast sheet (8 dirs).
+      if (shooting && cfg.cast8dir && ss.ready(cfg.cast8dir.file)) {
+        spec = cfg.cast8dir; row = aimRow;
+        col = recoil > 0.7 ? cfg.cast8dir.releaseCol : recoil > 0.35 ? cfg.cast8dir.followCol : 5;
+      } else if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
+        spec = cfg.idle8dir; row = 0; col = aimRow;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+      }
     } else if (moving && shooting && ss.ready(cfg.move8dir.file)) {
       spec = cfg.move8dir;
       row = aimRow;
@@ -410,6 +423,17 @@
       trim: ['#6b4423', '#c7883a', '#f0c070'],
       gun: ['#3d2a17', '#8a5a34', '#cfd8e3', '#ffffff'],
       style: 'hunter'
+    },
+    // Kỹ Sư Drone: drawn from its sprite sheets; these colors are only a fallback.
+    engineer: {
+      id: 'engineer', colorIndex: 2,
+      armor: ['#40192a', '#83301f', '#c35422', '#e97b2e', '#ffd98f'],
+      cape: ['#17404a', '#1f6366', '#2f8f86'],
+      face: '#fde7d2', faceShade: '#d49a8c',
+      eye: '#1c1830', glow: '#5fd2ff',
+      trim: ['#2d2c42', '#6d7590', '#a7b1c6'],
+      gun: ['#1b1828', '#474b66', '#5fd2ff', '#ffffff'],
+      style: 'engineer'
     }
   };
   const BY_INDEX = [SKINS.green, SKINS.red, SKINS.blue, SKINS.boss];
@@ -755,6 +779,30 @@
     c.restore();
   }
 
+  // Kỹ Sư Drone's little companion drone, hovering beside her shoulder on the side away from
+  // her aim. (x, y) is her foot point; returns false until the sheet has loaded.
+  function drawCompanion(c, x, y, opts = {}) {
+    const ss = window.SpriteSheets;
+    const spec = ss?.manifest?.characters?.['ky-su-drone']?.drone;
+    if (!spec || !ss.ready(spec.file)) return false;
+    const { aimAngle = Math.PI / 2, time = 0, scale = 1, side } = opts;
+    const s = Math.max(1, Math.round(scale));
+    const away = side ?? (Math.cos(aimAngle) >= 0 ? -1 : 1);
+    const col = Math.floor(time * 14) & 3;
+    const bob = Math.round(Math.sin(time * 4) * 2);
+    const dx = Math.round(x + away * 19 * s), dy = Math.round(y - (40 + bob) * s);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = 'rgba(11, 8, 20, 0.3)';
+    c.fillRect(dx - 5 * s, Math.round(y - 1 * s), 10 * s, 2 * s);
+    c.translate(dx, dy);
+    if (away > 0) c.scale(-1, 1);
+    c.drawImage(ss.images[spec.file], col * spec.cellW, 0, spec.cellW, spec.cellH,
+      -spec.anchor[0] * s, -spec.anchor[1] * s, spec.cellW * s, spec.cellH * s);
+    c.restore();
+    return true;
+  }
+
   // Reusable portrait buffer (64x64 to comfortably fit tall hats, feathers, crowns & halos!)
   const portraitBuf = document.createElement('canvas');
   portraitBuf.width = 64;
@@ -804,6 +852,7 @@
         footX,
         footY
       });
+      if (ok && charKey === 'ky-su-drone') drawCompanion(c, footX, footY, { aimAngle: rad, time: t * 4, scale: s });
       if (ok) return;
     }
 
@@ -825,7 +874,7 @@
     c.drawImage(portraitBuf, Math.round((canvas.width - dw) / 2), Math.round((canvas.height - dh) / 2), dw, dh);
   }
 
-  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels };
+  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels, drawCompanion };
   window.HeroArt = api;
   window.TankArt = api;
   window.Showcase = { skins: SKINS, drawHero: drawHeroToCanvas, drawTank: drawHeroToCanvas };
