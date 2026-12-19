@@ -308,8 +308,9 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  assert.equal(e.brains[0].resting,false,'a foe in sight ends the rest: bots still fight');
 }
 // Hero guns (design doc): Nam and Nữ fire 2.5 shots per second, keep at most 5 bullets
-// in flight, each bullet lives 6 seconds. Firing the 5th bullet starts a reload: no shot
-// until every bullet is gone and the gun is full again (5/5).
+// in flight, each bullet lives 6 seconds. The gun reloads once the 5th bullet is out, or
+// as soon as any bullet disappears while others still fly: no shot, however many were
+// fired, until every bullet is gone and the gun is full again (5/5).
 {
  const W=Engine.WEAPONS;
  assert.deepEqual(W.red,{maxInFlight:5,rate:2.5,life:6,reloadFull:true});
@@ -344,12 +345,25 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  assert(s.events.some(ev=>ev.type==='reloaded'&&ev.player===0&&ev.id>tick));
  nam.invuln=nu.invuln=99; step(e,1,[{fire:true,a:Math.PI/2}]);
  assert.equal(mine().length,1,'gun full again');
- // Not empty: firing 3, letting them expire, firing again needs no full reload.
+ // Fewer than 5 fired: more shots are fine until one disappears, then the gun reloads too.
  s.bullets=[]; nam.cooldown=0; nam.reloading=false;
  for(let f=0;f<60;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:f<50,a:Math.PI/2}]);}
- assert.equal(mine().length,3); assert.equal(nam.reloading,false);
- s.bullets.splice(s.bullets.indexOf(mine()[0]),1); nam.invuln=nu.invuln=99; step(e,20);
- step(e,1,[{fire:true,a:Math.PI/2}]); assert.equal(mine().length,3,'refills freely before running dry');
+ assert.equal(mine().length,3); assert.equal(nam.reloading,false,'no reload while all 3 still fly');
+ for(let f=0;f<20;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
+ assert.equal(mine().length,4,'can add a 4th before any bullet is gone');
+ for(let f=0;f<500&&mine().length===4;f++){nam.invuln=nu.invuln=99;step(e,1);}
+ assert.equal(mine().length,3); assert.equal(nam.reloading,true,'first bullet gone starts the reload');
+ for(let f=0;f<10;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
+ assert.equal(mine().length<=3,true,'no shot while reloading, even with 2 slots free');
+ for(let f=0;f<300&&mine().length;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
+ assert.equal(nam.reloading,false);
+ nam.invuln=nu.invuln=99; step(e,1,[{fire:true,a:Math.PI/2}]);
+ assert(mine().length>=1,'fires again once the gun is full');
+ // A single bullet: when it is gone the gun is already full, so there is nothing to wait for.
+ s.bullets=[]; nam.cooldown=0; nam.reloading=false;
+ nam.invuln=nu.invuln=99; step(e,1,[{fire:true,a:Math.PI/2}]);
+ for(let f=0;f<500&&mine().length;f++){nam.invuln=nu.invuln=99;step(e,1);}
+ assert.equal(nam.reloading,false);
  // Lăn Né ends a reload at once: the gun comes back full.
  s.bullets=[]; nam.cooldown=0; nam.skillCd=0;
  for(let f=0;f<130;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}

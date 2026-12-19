@@ -506,8 +506,9 @@
   //   maxInFlight  bullets a hero may have flying at once; a new shot needs an old one gone
   //   rate         shots per second while the trigger is held
   //   life         seconds a bullet keeps flying before it fades
-  //   reloadFull   once every bullet is out, the gun reloads: no shot until all of them
-  //                are gone again (expired or hit someone) and the gun is full
+  //   reloadFull   the gun reloads as soon as one of the hero's bullets disappears (or the
+  //                last one is fired) while others still fly: no shot, however many were
+  //                fired, until all of them are gone again and the gun is full
   // Characters without an entry keep the classic gun. Add new characters here as they ship.
   const WEAPONS = {
     red: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true},   // Nam Súng Lục
@@ -1065,10 +1066,20 @@
         if (p.alive && this.fireHeld[i] && !this.waitRelease[i]) this.shoot(p, i);
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
-      s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
-      // Reload done once all of a hero's bullets are gone (faded or hit someone).
-      if (s.players.some(p => p.reloading)) {
+      const gone = new Set();
+      s.bullets = s.bullets.filter(b => {
+        const keep = this.advanceShot(b, dt);
+        if (!keep && !b.free) gone.add(b.owner);
+        return keep;
+      });
+      // A bullet just disappeared while others still fly: the gun starts reloading.
+      // Reload is done once all of the hero's bullets are gone (faded or hit someone).
+      if (gone.size || s.players.some(p => p.reloading)) {
         const live = new Set(s.bullets.filter(b => !b.free).map(b => b.owner));
+        for (const i of gone) {
+          const p = s.players[i];
+          if (p && WEAPONS[p.tankId]?.reloadFull && live.has(i)) p.reloading = true;
+        }
         s.players.forEach((p, i) => {
           if (p.reloading && !live.has(i)) { p.reloading = false; this.emit('reloaded', p, i); }
         });
