@@ -202,6 +202,30 @@
           "NW"
         ]
       },
+      "idle8dir": {
+        "file": "lao-thu-idle-8dir.png",
+        "w": 448,
+        "h": 48,
+        "cols": 8,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "frames": 8
+      },
       "poses": {
         "file": "lao-thu-poses.png",
         "w": 336,
@@ -222,6 +246,37 @@
           "charge_E",
           "throw_E"
         ]
+      },
+      "throw8dir": {
+        "file": "lao-thu-throw-8dir.png",
+        "w": 384,
+        "h": 480,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "chargeCols": [
+          1,
+          2,
+          3
+        ],
+        "releaseCol": 4,
+        "followCol": 5,
+        "frames": 48
       },
       "throw4dir": {
         "file": "lao-thu-throw-4dir.png",

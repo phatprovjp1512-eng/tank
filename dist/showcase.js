@@ -182,6 +182,7 @@
     let col = 0, row = 0, flipX = false;
     let centerDx = 0;
     let addOverlayFlash = false;
+    let addChargeGleam = false;
     let flashRow = aimRow;
 
     if (charKey === 'lao-thu' && (leaping || recover > 0) && cfg.leap4dir && ss.ready(cfg.leap4dir.file)) {
@@ -190,11 +191,23 @@
       const deg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
       row = Math.round(deg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
       col = leaping ? Math.min(3, Math.floor(Math.max(0, leapProgress) * 4)) : (recover > 0.2 ? 4 : 5);
-    } else if (charKey === 'lao-thu' && (charge > 0 || recoil > 0.06) && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
-      // Charging pulls the javelin further back (cols 0-3); a throw shows release then follow-through.
-      spec = cfg.throw4dir;
-      const quad = Math.round(aimDeg / 90) & 3;
-      row = [1, 0, 2, 3][quad]; // rows S, E, W, N
+    } else if (charKey === 'lao-thu' && charge > 0 && moving && ss.ready(cfg.move8dir.file)) {
+      // Moving while charging: the legs keep striding, facing the aim (a gleam on the tip once full).
+      spec = cfg.move8dir;
+      row = aimRow;
+      const backpedal = Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
+      col = backpedal ? (5 - walkCol) : walkCol;
+      addChargeGleam = charge >= 1;
+    } else if (charKey === 'lao-thu' && (charge > 0 || recoil > 0.06) &&
+        ((cfg.throw8dir && ss.ready(cfg.throw8dir.file)) || (cfg.throw4dir && ss.ready(cfg.throw4dir.file)))) {
+      // Charging pulls the javelin further back (cols 0-3); a throw or slash shows release then follow-through.
+      if (cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+        spec = cfg.throw8dir; row = aimRow; // all 8 directions, rows N..NW
+      } else {
+        spec = cfg.throw4dir;
+        const quad = Math.round(aimDeg / 90) & 3;
+        row = [1, 0, 2, 3][quad]; // rows S, E, W, N
+      }
       // col 0 ready, 1 first half of the charge, 2 second half, 3 full (tip flash)
       col = charge > 0 ? (charge >= 1 ? 3 : charge < 0.12 ? 0 : 1 + Math.min(1, Math.floor(charge * 2))) : (recoil > 0.5 ? 4 : 5);
     } else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
@@ -207,6 +220,9 @@
     } else if (charKey === 'lao-thu') {
       if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
+        // Standing still: one whole-body idle pose per aim direction (cols N..NW).
+        spec = cfg.idle8dir; row = 0; col = aimRow;
       } else if (aimOct === 2 && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = 0; row = 0;
       } else if (aimOct === 1 && ss.ready(cfg.poses.file)) {
@@ -318,6 +334,14 @@
         const bobY = (moving && col !== 0 && col !== 3) ? -s : 0;
         drawPixelMuzzleFlash(c, fx + kickX + tip[0] * s, fy + kickY + bobY + tip[1] * s, ROW_FLASH_DEG[flashRow], s);
       }
+    }
+
+    if (addChargeGleam) {
+      const gx = fx + Math.round(Math.cos(aimAngle) * 14) * s;
+      const gy = fy - 17 * s + Math.round(Math.sin(aimAngle) * 11) * s;
+      c.fillStyle = '#ffffff';
+      c.fillRect(gx - s, gy, 3 * s, s);
+      c.fillRect(gx, gy - s, s, 3 * s);
     }
 
     drawShadowAndShield('post');

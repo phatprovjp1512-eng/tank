@@ -23,7 +23,7 @@
     ? Math.round(v * 1000) / 1000 : v;
 
   // Only accept bounded, finite map data before drawing a remote frame.
-  const MODES = ['royale', 'explore', 'quick'];
+  const MODES = ['royale', 'explore', 'quick', 'test'];
   // Playable heroes: Nam (red), Nữ (green), Lao Thủ (hunter).
   const HEROES = ['red', 'green', 'hunter'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
