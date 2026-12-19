@@ -66,7 +66,7 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert(s.players.some(p=>p.tankId==='hunter'),'Lao Thủ players reach the guests');
     assert.deepEqual(s.walls,game.state.walls);
   }
-  // A frame mid-jump with javelins flying and one stuck in a wall still passes the guests' checks.
+  // A frame mid-flight with a javelin dropped or stuck still passes the guests' checks.
   {
     const q=new Engine(host.names.map((name,i)=>({name,bot:false,tankId:host.tanks[i]})),5,0,{mode:'quick',cols:21,rows:13,hearts:3});
     for(let f=0;f<180;f++)q.step(1/60);
@@ -83,7 +83,8 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     const s=guests[0].events.state;
     assert.equal(s.mode,'quick'); assert.equal(s.hearts,3);
     assert(s.spears.length>=1,'guests see stuck javelins');
-    assert(Number.isFinite(s.players[h].leapX),'guests see the landing point');
+    assert(Number.isFinite(s.players[h].leapX),'guests see the landing mark');
+    assert.equal(s.players[h].air,'up','guests see Lao Thủ flying up');
   }
   guests[0].close();
   await wait();

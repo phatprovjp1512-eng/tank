@@ -1,5 +1,7 @@
 // Camera zoom while playing (not on a shared screen): >1 shows less of the map, bigger heroes.
 const CAMERA_ZOOM = 1.5;
+// How high (px) Lao Thủ flies up for Thiên Thương Giáng.
+const SKY = 120;
 // Light, paint, shadow, deep shadow. The HUD uses the light swatch.
 const paints = [
   ['#cdff52', '#85d92c', '#48941f', '#205023'],
@@ -301,6 +303,9 @@ class Arena {
     const thrower=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.charge;
     if(type==='shoot'&&thrower){this.sound('throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
     this.sound(type);
+    // Lao Thủ's slash: a short white swoosh in front (drawn with the hero) and the follow-through pose.
+    if(type==='slash'){if(this.tracks[player]){this.tracks[player].slash=.2;this.tracks[player].kick=.26;}return;}
+    if(type==='drop'||type==='dive')return;
     if(type==='leap'||type==='slam'){
       // Dust kicked up by the jump; a ring of dust and stone chips where the spear comes down.
       const slam=type==='slam', count=slam?28:10;
@@ -358,6 +363,22 @@ class Arena {
         const q=points[i];
         c.fillStyle='#fff';c.fillRect(Math.round(q.x)-2,Math.round(q.y)-2,4,4);
       }
+    }else if(Engine.WEAPONS[p.tankId]?.charge&&p.charge>=Engine.WEAPONS[p.tankId].charge.tap){
+      // Lao Thủ charging a throw: dots out to where the javelin will drop (a full charge: to the wall).
+      const ch=Engine.WEAPONS[p.tankId].charge, full=p.charge>=ch.time-1e-6;
+      const k=Math.max(0,Math.min(1,(p.charge-ch.tap)/(ch.time-ch.tap)));
+      const end=full?640:ch.near+(ch.far-ch.near)*k, dx=Math.cos(p.a),dy=Math.sin(p.a);
+      c.fillStyle=full?'#fff2a6':'#ffffffa8';
+      let d=26, open=true;
+      for(;d<end;d+=14){
+        const x=Math.round(p.x+dx*d),y=Math.round(p.y+dy*d);
+        if(walls.some(w=>x>=w.x&&x<=w.x+w.w&&y>=w.y&&y<=w.y+w.h)){open=false;break;}
+        c.fillRect(x-1,y-1,3,3);
+      }
+      if(open&&!full){
+        const x=Math.round(p.x+dx*end),y=Math.round(p.y+dy*end);
+        c.fillStyle='#ffcf40';c.fillRect(x-4,y-1,9,3);c.fillRect(x-1,y-4,3,9);
+      }
     }else{
       const dx=Math.cos(p.a),dy=Math.sin(p.a);
       c.fillStyle='#ffffffa8';
@@ -413,14 +434,19 @@ class Arena {
     // Only the hero you control wears the light rim (both local players on a shared keyboard).
     const rim=focus||(this.me===-1&&!p.bot);
     const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
-    // Lao Thủ: charge fraction, and the jump (lifted off the ground along a little arc).
+    // Lao Thủ: charge fraction, and Thiên Thương Giáng (flies up high, hangs there, dives down).
     const javelinGun=window.Engine?.WEAPONS?.[p.tankId]?.charge;
     const chargeFrac=javelinGun&&p.charge>0?Math.min(1,p.charge/javelinGun.time):0;
-    const leaping=p.skillTime>0&&Number.isFinite(p.leapX);
-    const leapDur=window.Engine?.LEAP?.time||0.45;
-    const leapProg=leaping?Math.max(0,Math.min(0.999,1-p.skillTime/leapDur)):0;
-    const lift=leaping?Math.round(Math.sin(leapProg*Math.PI)*34):0;
-    if(leaping){tr.leapA=Math.hypot(p.leapX-p.x,p.leapY-p.y)>1?Math.atan2(p.leapY-p.y,p.leapX-p.x):tr.leapA;}
+    const L=window.Engine?.LEAP, air=L&&p.air?p.air:'';
+    const leaping=!!air;
+    const phase=air==='up'?Math.max(0,Math.min(1,1-p.skillTime/L.rise)):air==='down'?Math.max(0,Math.min(1,1-p.skillTime/L.dive)):0;
+    // Sprite frames: take-off and climb (cols 0-2), hanging at the top (2), spear first on the way down (3).
+    const leapProg=air==='up'?phase*0.74:air==='hover'?0.6:air==='down'?0.8:0;
+    // Near the top of the map the hero flies less high, so it stays on screen.
+    const sky=Math.max(0,Math.min(SKY,Math.round(p.y-36)));
+    const lift=air==='up'?Math.round(sky*(1-(1-phase)**2)):air==='hover'?Math.round(sky+Math.sin(t*4)*3):
+      air==='down'?Math.min(Math.round(SKY*(1-phase)**1.5),Math.max(0,Math.round(p.y-36))):0;
+    if(leaping){tr.leapA=Math.hypot(p.leapX-p.x,p.leapY-p.y)>4?Math.atan2(p.leapY-p.y,p.leapX-p.x):p.a;}
     if(focus&&javelinGun){
       // A short ping the moment a charge is full (only you hear it).
       if(chargeFrac>=1&&!tr.fullPing){tr.fullPing=true;this.sound('charged');}
@@ -462,12 +488,29 @@ class Arena {
     }
     if(rolling)c.globalAlpha*=.92;
     if(leaping){
-      // Ground shadow stays put and shrinks while the hero is up in the air.
-      const k=1-lift/60;
+      // Ground shadow stays on the ground and shrinks while the hero is high up.
+      const k=Math.max(.35,1-lift/(SKY*1.5));
       c.fillStyle='rgba(11, 8, 20, 0.45)';
       c.fillRect(Math.round(-10*k),14,Math.round(20*k),4);
+      if(air==='down'&&!this.reduced){
+        // Speed lines above the diving hero.
+        c.fillStyle='rgba(255,255,255,.4)';
+        for(const dx of [-8,0,8])c.fillRect(dx,16-lift-60-Math.abs(dx)*2,1,26);
+      }
       drawHero(undefined,false);
     }else drawHero();
+    if(tr.slash>0){
+      // Slash: a white crescent sweeping across the front, fading fast.
+      const k=tr.slash/.2, cut=window.Engine?.WEAPONS?.[p.tankId]?.slash, r=17+(cut?.reach||44)*.8;
+      const sweep=(1-k)*2.2-1.1;
+      c.save();c.globalAlpha*=Math.min(1,k*1.6);
+      c.strokeStyle='#ffffff';c.lineWidth=4;c.lineCap='round';
+      c.beginPath();c.arc(0,4,r,p.a-1.1,p.a+sweep);c.stroke();
+      c.strokeStyle='#8ee2be';c.lineWidth=2;
+      c.beginPath();c.arc(0,4,r-5,p.a-1.0,p.a+sweep);c.stroke();
+      c.restore();
+      tr.slash=Math.max(0,tr.slash-dt);
+    }
     c.restore();
 
     const maxHp=p.maxHp||1;
@@ -514,7 +557,7 @@ class Arena {
       c.strokeText(label,0,labelY,118);c.fillStyle=light;c.fillText(label,0,labelY,118);
     }
     if(focus&&!countdown){
-      const ay=Math.round((maxHp>1?-47:-36)+Math.sin(t*5)*1.5);
+      const ay=Math.round((maxHp>1?-47:-36)+Math.sin(t*5)*1.5)-lift;
       c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
       c.fillStyle='#e8f4ff';c.fillRect(-4,ay,8,2);c.fillRect(-2,ay+2,4,2);
     }
@@ -886,32 +929,47 @@ class Arena {
       const icon=this.sprites.pickups[item.type];
       if(icon)c.drawImage(icon,item.x-23,item.y-23+Math.round(Math.sin(t*3+item.x)*2));
     }
-    // Javelins stuck in walls (Lao Thủ), fading out over their last half second.
+    // Javelins stuck in walls or dropped on the ground (Lao Thủ), fading out over their last half second.
     for(const sp of s.spears||[]){
-      if(inView(sp.x,sp.y,30))this.drawJavelin(sp.x,sp.y,sp.a,2,Math.min(1,sp.ttl/.5));
+      if(!inView(sp.x,sp.y,30))continue;
+      if(sp.ground){
+        // Lying flat: a thin shadow under it.
+        c.save();c.globalAlpha=Math.min(1,sp.ttl/.5)*.45;c.translate(Math.round(sp.x),Math.round(sp.y+3));c.rotate(sp.a);
+        c.fillStyle='#0b0814';c.fillRect(-11,-1,22,2);c.restore();
+        this.drawJavelin(sp.x,sp.y,sp.a,0,Math.min(1,sp.ttl/.5)*.85);
+      }else this.drawJavelin(sp.x,sp.y,sp.a,2,Math.min(1,sp.ttl/.5));
     }
-    // Thiên Thương Giáng: everyone sees where the spear will come down.
+    // Thiên Thương Giáng: while a Lao Thủ is up, everyone sees the range circle around the
+    // take-off spot; on the dive, the red circle where the spear comes down.
     const leap=window.Engine?.LEAP;
-    for(const p of s.players){
-      if(!leap||!p.alive||!(p.skillTime>0)||!Number.isFinite(p.leapX))continue;
-      const prog=1-p.skillTime/leap.time;
+    for(let i=0;i<s.players.length;i++){
+      const p=s.players[i];
+      if(!leap||!p.alive||!p.air||!Number.isFinite(p.leapX))continue;
       c.save();
-      c.fillStyle='rgba(255, 70, 90, '+(.12+.18*prog).toFixed(3)+')';
-      c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.fill();
-      c.strokeStyle='#ff5a6e';c.lineWidth=2;c.setLineDash([6,4]);c.stroke();
-      c.setLineDash([]);c.beginPath();c.arc(p.leapX,p.leapY,leap.radius*Math.max(.1,prog),0,Math.PI*2);c.stroke();
+      if(p.air==='down'){
+        const prog=1-p.skillTime/leap.dive;
+        c.fillStyle='rgba(255, 70, 90, '+(.14+.2*prog).toFixed(3)+')';
+        c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.fill();
+        c.strokeStyle='#ff5a6e';c.lineWidth=2;c.setLineDash([6,4]);c.stroke();
+        c.setLineDash([]);c.beginPath();c.arc(p.leapX,p.leapY,leap.radius*Math.max(.1,prog),0,Math.PI*2);c.stroke();
+      }else{
+        const grow=p.air==='up'?Math.min(1,.4+.6*(1-p.skillTime/leap.rise)):1;
+        c.fillStyle='rgba(142, 226, 190, .07)';
+        c.beginPath();c.arc(p.x,p.y,leap.range*grow,0,Math.PI*2);c.fill();
+        c.strokeStyle='rgba(142, 226, 190, .65)';c.lineWidth=2;c.setLineDash([8,6]);c.lineDashOffset=-t*20;c.stroke();
+        // The landing mark only for the one aiming it.
+        if(i===me||(me===-1&&!p.bot)){
+          c.setLineDash([]);c.strokeStyle='#ffcf40';c.lineWidth=2;
+          c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.stroke();
+          c.beginPath();c.moveTo(p.leapX-8,p.leapY);c.lineTo(p.leapX+8,p.leapY);c.moveTo(p.leapX,p.leapY-8);c.lineTo(p.leapX,p.leapY+8);c.stroke();
+          c.globalAlpha=.5;c.setLineDash([3,5]);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.leapX,p.leapY);c.stroke();
+        }
+      }
       c.restore();
     }
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
-      if(p.alive&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
-      // Your Lao Thủ with the jump ready: a faint ring where Q would land you.
-      if(leap&&p.alive&&i===me&&s.phase==='play'&&window.Engine.SKILLS[p.tankId]==='leap'&&!(p.skillCd>0)&&!(p.skillTime>0)){
-        const reach=Math.min(leap.range,Number.isFinite(this.aimReach)?this.aimReach:leap.range);
-        const lx=p.x+Math.cos(p.a)*reach, ly=p.y+Math.sin(p.a)*reach;
-        c.save();c.globalAlpha=.35;c.strokeStyle='#8ee2be';c.lineWidth=1.5;c.setLineDash([3,5]);
-        c.beginPath();c.arc(lx,ly,leap.radius,0,Math.PI*2);c.stroke();c.restore();
-      }
+      if(p.alive&&!p.air&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
     s.players.forEach((p,i)=>{
       if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);

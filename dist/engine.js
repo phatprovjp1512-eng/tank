@@ -17,6 +17,16 @@
   const oneShot = power => power === 'laser' || power === 'seeker';
   const rand = n => Math.floor(Math.random() * n);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // Unit move direction from an input: moveA (touch stick, bots) or the WASD/arrow keys.
+  function moveVector(input) {
+    if (Number.isFinite(input.moveA)) return [Math.cos(input.moveA), Math.sin(input.moveA)];
+    let vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
+    let vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
+    const length = Math.hypot(vx, vy);
+    if (length) { vx /= length; vy /= length; }
+    return [vx, vy];
+  }
   const heading = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
   const d2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
   const cellAt = (p, cols, rows) =>
@@ -375,6 +385,22 @@
     }
 
     const action = {};
+    if (p.air) {
+      // Lao Thủ in the sky: keep the landing mark on the foe, then dive after a short hover.
+      let target = foe;
+      for (const q of players) {
+        if (q === p || !q.alive || (p.team && p.team === q.team) || q.air) continue;
+        if (!target || target.air || d2(p, q) < d2(p, target)) target = q;
+      }
+      if (target && !target.air) {
+        action.a = Math.atan2(target.y - p.y, target.x - p.x);
+        action.reach = Math.sqrt(d2(p, target));
+      }
+      if (p.air === 'up') brain.hoverWait = 0.15 + Math.random() * 0.6;
+      else if (p.air === 'hover' && (brain.hoverWait -= brain.delay) <= 0) action.skill = true;
+      brain.action = action;
+      return action;
+    }
     // Nobody in sight and the magazine is running low: swap in a fresh one now.
     if (!visible && p.mag && p.ammo <= Math.floor(p.mag * 0.4) && !p.reload) action.reload = true;
     const charger = WEAPONS[p.tankId]?.charge;
@@ -398,14 +424,29 @@
       }
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
       action.a = direction + brain.error;
-      // A blinking foe (just lost a heart) cannot be hit yet: wait instead of wasting rounds.
-      if (charger && p.charge > 0 && p.power !== 'laser') {
-        // Lao Thủ: keep holding until the planned charge is reached, then let go to throw.
-        action.fire = p.charge < brain.chargeGoal && !(foe.invuln > 0.6);
-      } else if (brain.load <= 0 && !p.cooldown && !(p.reload > 0) && !(foe.invuln > 0.6)) {
+      // A blinking foe (just lost a heart) or one up in the sky cannot be hit: wait instead of wasting rounds.
+      const untouchable = foe.invuln > 0.6 || !!foe.air;
+      const cut = WEAPONS[p.tankId]?.slash;
+      if (cut && brain.slashing) {
+        // Lao Thủ slash: let go of the short press now.
+        action.fire = false;
+        brain.slashing = false;
+      } else if (cut && p.power !== 'laser' && distance < (RADIUS + cut.reach - 6) ** 2 && !p.cooldown && !untouchable &&
+          !(p.charge >= charger.tap) && !p.air && !(p.recover > 0)) {
+        action.a = direction;
         action.fire = true;
-        // Far foe: charge a full throw; mid range: half; close: throw at once.
-        if (charger) brain.chargeGoal = distance > 300 ** 2 ? charger.time : distance > 170 ** 2 ? charger.time * 0.55 : 0;
+        brain.slashing = true;
+      } else if (charger && p.charge > 0 && p.power !== 'laser') {
+        // Lao Thủ: keep holding until the planned charge is reached, then let go to throw.
+        action.fire = p.charge < brain.chargeGoal && !untouchable;
+      } else if (brain.load <= 0 && !p.cooldown && !(p.reload > 0) && !untouchable) {
+        action.fire = true;
+        // Lao Thủ: charge just enough for the javelin to reach the foe before it drops (far: full).
+        if (charger) {
+          const need = (Math.sqrt(distance) - charger.near) / (charger.far - charger.near) + 0.12;
+          const k = clamp(need, 0.04, 1);
+          brain.chargeGoal = k > 0.85 ? charger.time : charger.tap + (charger.time - charger.tap) * k;
+        }
         if (p.power === 'laser') {
           action.fire = false;
           for (const offset of [0, 0.04, -0.04, 0.09, -0.09, 0.15, -0.15]) {
@@ -421,11 +462,9 @@
         brain.error = Math.random() * 0.30 - 0.15;
       }
       // Thiên Thương Giáng onto a foe in range (not every time, and not onto a blinking one).
-      if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && distance > 90 ** 2 &&
-          distance < (LEAP.range * 0.95) ** 2 && !(foe.invuln > 0.3) && Math.random() < 0.25) {
+      if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance > 90 ** 2 &&
+          distance < (LEAP.range * 0.9) ** 2 && !(foe.invuln > 0.3) && !foe.air && Math.random() < 0.25) {
         action.skill = true;
-        action.a = direction;
-        action.reach = Math.sqrt(distance);
         action.fire = false;
       }
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
@@ -467,9 +506,9 @@
       action.fire = true;
       brain.load = 3.2;
     }
-    // A Lao Thủ is coming down nearby: run out of the red landing circle.
+    // A Lao Thủ is diving down nearby: run out of the red landing circle.
     for (const q of players) {
-      if (q === p || !q.alive || !(q.skillTime > 0) || !Number.isFinite(q.leapX)) continue;
+      if (q === p || !q.alive || q.air !== 'down' || !Number.isFinite(q.leapX)) continue;
       if (p.team && p.team === q.team) continue;
       const gap = Math.hypot(p.x - q.leapX, p.y - q.leapY);
       if (gap > LEAP.radius + RADIUS + 12 || Math.random() > 0.8) continue;
@@ -490,11 +529,9 @@
       if (SKILLS[p.tankId] === 'roll' && !p.skillCd && along < 70 && Math.random() < 0.6) {
         const reach = ROLL.speed * ROLL.time * 0.7;  // a roll into a nearby wall would stop short
         if (trace(walls, p, Math.cos(action.moveA) * reach, Math.sin(action.moveA) * reach, RADIUS).fraction === 1) action.skill = true;
-      } else if (SKILLS[p.tankId] === 'leap' && !p.skillCd && along < 60 && Math.random() < 0.35) {
-        // Lao Thủ jumps out of the way (shots fly through in the air).
+      } else if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.recover > 0) && along < 60 && Math.random() < 0.35) {
+        // Lao Thủ jumps out of the way (shots fly through in the sky), then dives onto a foe.
         action.skill = true;
-        action.a = action.moveA;
-        action.reach = LEAP.range * 0.6;
         action.fire = false;
       }
       break;
@@ -563,17 +600,23 @@
     // Two bounces, 3 s: bank shots around corners, but no bullets ricocheting round the room.
     red: {mag: 5, delay: 1, reload: 4, life: 3, bounces: 2, speed: SHOT_SPEED},   // Nam Súng Lục
     green: {mag: 5, delay: 1, reload: 4, life: 3, bounces: 2, speed: SHOT_SPEED},  // Nữ Tiểu Liên
-    // Lao Thủ throws javelins: hold fire to charge, release to throw. A javelin never bounces;
-    // it sticks in the wall it hits (stick = seconds it stays there, just for show).
-    //   charge.tap     a release sooner than this is a plain throw
+    // Lao Thủ: a quick tap of fire is a sideways slash (melee, costs no javelin, works while
+    // reloading); holding fire charges a throw, letting go throws one of the 3 javelins.
+    // A javelin never bounces: it sticks in the wall it hits (stick = seconds it stays, for show).
+    //   charge.tap     a release sooner than this slashes instead of throwing
     //   charge.time    seconds to a full charge
     //   charge.speed   javelin speed multiplier at full charge
-    //   charge.damage  damage at full charge (a plain throw does the hero's damage)
-    //   charge.hearts  hearts a full-charge javelin costs in heart mode (a plain one costs 1)
+    //   charge.min     damage of the weakest throw   charge.damage  damage at full charge
+    //   charge.near    a weak throw drops to the ground after this many px...
+    //   charge.far     ...growing to this with the charge; a full charge flies on to the wall
+    //   charge.hearts  hearts a full-charge javelin costs in heart mode (any other hit costs 1)
     //   charge.pierce  players a full-charge javelin can go through and hit
     //   charge.slow    move speed multiplier while charging
+    //   slash          reach (px past the body), arc (radians each side of the aim), damage,
+    //                  hearts, cooldown (seconds before the next slash or charge), knock (px)
     hunter: {mag: 3, delay: 0.8, reload: 3, life: 3, bounces: 0, speed: SHOT_SPEED * 1.1, stick: 4,
-      charge: {tap: 0.2, time: 1.2, speed: 1.8, damage: 60, hearts: 2, pierce: 2, slow: 0.7}}
+      charge: {tap: 0.2, time: 1.8, speed: 1.8, min: 20, damage: 80, near: 150, far: 520, hearts: 2, pierce: 2, slow: 0.7},
+      slash: {reach: 44, arc: 1.1, damage: 25, hearts: 1, cooldown: 0.45, knock: 14}}
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -597,14 +640,23 @@
   // roll on the spot, and the gun is blocked for 0.2s after the roll ends.
   const ROLL = {time: 0.55, speed: 320, cooldown: 10, fireDelay: 0.2};
   const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap'};
-  // Lao Thủ's Q, Thiên Thương Giáng: jump to a point within range (over walls too), stab down.
-  // Shots fly through while in the air; everyone sees the landing circle from the start.
-  //   range     max jump distance (4 tiles)      time      seconds in the air
+  // Lao Thủ's Q, Thiên Thương Giáng, two presses: the first flies straight up (rise), the hero
+  // then hangs in the sky (hover) over the take-off spot with the range circle around it; the
+  // second press dives down spear first onto the mouse, or onto the circle's edge toward the
+  // mouse when it is outside (over walls too). No second press: the dive starts by itself when
+  // hover runs out. Shots fly through for the whole flight; the red landing circle shows on the dive.
+  //   range     circle radius (4 tiles)          rise / hover / dive   seconds of each part
   //   radius    stab area around the landing     damage    health/armor damage (hearts: in heart mode)
   //   recover   seconds stuck after landing (no move, no shot, can be hit)
   //   knock     px the stab pushes those it hits away
-  // Tuned with bot matches (bots dodge the circle): about as strong as Nam/Nữ in both health modes.
-  const LEAP = {range: 4 * TILE, time: 0.55, radius: 48, damage: 40, hearts: 1, recover: 0.4, cooldown: 14, knock: 36};
+  //   aimSpeed  px/s the landing mark moves with the move keys/stick (phones, no mouse)
+  //   cooldown  counts from take-off
+  // Tuned with bot matches (bots run out of the red circle): about as strong as Nam/Nữ in both
+  // health modes (the slam does 25 in health mode; with hearts any hit costs one heart).
+  const LEAP = {range: 4 * TILE, rise: 0.35, hover: 3, dive: 0.4, radius: 48, damage: 25, hearts: 1,
+    recover: 0.4, cooldown: 14, knock: 36, aimSpeed: 420};
+  // Seconds a weak throw's javelin lies on the ground after it drops (for show).
+  const GROUND_SPEAR = 2.5;
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
@@ -766,6 +818,9 @@
       this.brains = [];
       this.fireHeld = [];
       this.waitRelease = [];
+      this.holdTime = [];   // seconds fire has been held (Lao Thủ: a short press slashes)
+      this.skillHeld = [];  // Q held last tick: the dive needs a fresh press
+      this.diveAsk = [];    // dive pressed while still rising: dive as soon as hovering
       this.zoneTimers = s.players.map(() => 0);
 
       const spawns = pickSpawns(this.cols, this.rows, s.players.length, s.round);
@@ -781,7 +836,7 @@
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0
+          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: ''
         });
         delete p.rollA; delete p.leapX; delete p.leapY; delete p.landed;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
@@ -865,6 +920,24 @@
       return laserPath(p, walls, 220, 3);
     }
 
+    // Lao Thủ in the sky: the landing mark goes where the mouse is (input.a + input.reach from
+    // the hero, capped at the circle's edge); without a reach (phones) the move keys/stick push it.
+    static aimLeap(p, input, dt) {
+      let x = Number.isFinite(p.leapX) ? p.leapX : p.x, y = Number.isFinite(p.leapY) ? p.leapY : p.y;
+      if (Number.isFinite(input.reach) && Number.isFinite(input.a)) {
+        const r = clamp(input.reach, 0, LEAP.range);
+        x = p.x + Math.cos(input.a) * r;
+        y = p.y + Math.sin(input.a) * r;
+      } else {
+        const [vx, vy] = moveVector(input);
+        x += vx * LEAP.aimSpeed * dt;
+        y += vy * LEAP.aimSpeed * dt;
+        const r = Math.hypot(x - p.x, y - p.y);
+        if (r > LEAP.range) { x = p.x + (x - p.x) * LEAP.range / r; y = p.y + (y - p.y) * LEAP.range / r; }
+      }
+      p.leapX = x; p.leapY = y;
+    }
+
     static movePlayer(p, input, dt, walls, speedMul = 1) {
       if (p.powerTime > 0) {
         p.powerTime = Math.max(0, p.powerTime - dt);
@@ -889,20 +962,28 @@
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         return;
       }
-      if (p.skillTime > 0 && Number.isFinite(p.leapX)) {
-        // Thiên Thương Giáng: fly straight to the landing point (over walls), still aims.
-        const k = Math.min(1, dt / p.skillTime);
-        p.x += (p.leapX - p.x) * k;
-        p.y += (p.leapY - p.y) * k;
-        p.skillTime = Math.max(0, p.skillTime - dt);
-        if (!p.skillTime) {
-          p.x = p.leapX; p.y = p.leapY;
-          separateFromWalls(p, walls);
-          p.recover = LEAP.recover;
-          p.landed = true;  // the engine applies the stab on its next tick
-        }
+      if (p.air) {
+        // Thiên Thương Giáng: rising and hovering stay over the take-off spot (the landing mark
+        // follows the aim); the dive flies straight to the landing point (over walls).
         if (Number.isFinite(input.a)) p.a = heading(input.a);
-        return;
+        if (p.air === 'down') {
+          const k = p.skillTime > dt ? dt / p.skillTime : 1;
+          p.x += (p.leapX - p.x) * k;
+          p.y += (p.leapY - p.y) * k;
+          p.skillTime = Math.max(0, p.skillTime - dt);
+          if (!p.skillTime) {
+            p.x = p.leapX; p.y = p.leapY;
+            separateFromWalls(p, walls);
+            p.air = '';
+            p.recover = LEAP.recover;
+            p.landed = true;  // the engine applies the stab on its next tick
+          }
+          return;
+        }
+        Engine.aimLeap(p, input, dt);
+        p.skillTime = Math.max(0, p.skillTime - dt);
+        if (p.air === 'up' && !p.skillTime) { p.air = 'hover'; p.skillTime = LEAP.hover; }
+        return;  // hover running out: the engine starts the dive
       }
       if (p.recover > 0) {
         // Just landed: stuck for a moment.
@@ -910,16 +991,7 @@
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         return;
       }
-      let vx = 0, vy = 0;
-      if (Number.isFinite(input.moveA)) {
-        vx = Math.cos(input.moveA);
-        vy = Math.sin(input.moveA);
-      } else {
-        vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
-        vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
-        const length = Math.hypot(vx, vy);
-        if (length) { vx /= length; vy /= length; }
-      }
+      const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
       const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging;
       if (vx || vy) {
@@ -944,7 +1016,7 @@
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
-      if (p.skillTime > 0 && attacker >= 0) return false;  // Lăn Né: shots fly through the roller
+      if ((p.skillTime > 0 || p.air) && attacker >= 0) return false;  // rolling or in the sky: shots fly through
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
@@ -977,6 +1049,8 @@
       p.power = '';
       p.powerTime = 0;
       p.skillTime = 0;
+      p.air = '';
+      delete p.leapX; delete p.leapY;
       if (attacker >= 0 && attacker !== i && this.state.players[attacker]) {
         this.state.players[attacker].kills = (this.state.players[attacker].kills || 0) + 1;
       }
@@ -1002,7 +1076,7 @@
     // Q skill entry point: every character skill starts here.
     useSkill(p, i, input = {}) {
       const skill = SKILLS[p.tankId];
-      if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.recover > 0) return false;
+      if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0) return false;
       if (skill === 'leap') return this.leap(p, i, input);
       let a = p.a;
       if (Number.isFinite(input.moveA)) a = input.moveA;
@@ -1021,28 +1095,42 @@
       return true;
     }
 
-    // Thiên Thương Giáng: aim direction, input.reach px away (max LEAP.range), pushed off walls.
+    // Thiên Thương Giáng, first press: fly up over the spot; the landing mark starts there.
     leap(p, i, input) {
-      const a = Number.isFinite(input.a) ? input.a : p.a;
-      const reach = clamp(Number.isFinite(input.reach) ? input.reach : LEAP.range, 0, LEAP.range);
+      delete p.rollA;
+      p.air = 'up';
+      p.leapX = p.x; p.leapY = p.y;
+      Engine.aimLeap(p, input, 0);
+      p.skillTime = LEAP.rise;
+      p.skillCd = LEAP.cooldown;
+      p.charge = 0;
+      this.holdTime[i] = 0;
+      this.diveAsk[i] = false;
+      this.emit('leap', p, i);
+      return true;
+    }
+
+    // Second press (or hover ran out): dive onto the landing mark, pushed out of walls.
+    dive(p, i, input = {}) {
+      Engine.aimLeap(p, input, 0);
+      const a = Math.atan2(p.leapY - p.y, p.leapX - p.x);
       const spot = {
-        x: clamp(p.x + Math.cos(a) * reach, RADIUS, this.worldW - RADIUS),
-        y: clamp(p.y + Math.sin(a) * reach, RADIUS, this.worldH - RADIUS)
+        x: clamp(p.leapX, RADIUS, this.worldW - RADIUS),
+        y: clamp(p.leapY, RADIUS, this.worldH - RADIUS)
       };
-      // Landing inside a wall: come back along the jump line until the spot is open.
+      // Landing inside a wall: come back toward the take-off spot until the spot is open.
       const inside = q => this.state.walls.some(w => q.x >= w.x && q.x <= w.x + w.w && q.y >= w.y && q.y <= w.y + w.h);
-      for (let k = 0; k < 40 && inside(spot); k++) {
+      for (let k = 0; k < 40 && inside(spot) && Math.hypot(spot.x - p.x, spot.y - p.y) > 8; k++) {
         spot.x -= Math.cos(a) * 8;
         spot.y -= Math.sin(a) * 8;
       }
+      if (inside(spot)) { spot.x = p.x; spot.y = p.y; }
       separateFromWalls(spot, this.state.walls);
-      delete p.rollA;
       p.leapX = spot.x; p.leapY = spot.y;
-      p.skillTime = LEAP.time;
-      p.skillCd = LEAP.cooldown;
-      p.charge = 0;
-      p.cooldown = Math.max(p.cooldown, LEAP.time + LEAP.recover);
-      this.emit('leap', p, i);
+      p.air = 'down';
+      p.skillTime = LEAP.dive;
+      this.diveAsk[i] = false;
+      this.emit('dive', p, i);
       return true;
     }
 
@@ -1063,7 +1151,32 @@
 
     // Charge weapons only: may p keep charging / throw right now?
     canThrow(p) {
-      return p.alive && !(p.reload > 0) && p.ammo > 0 && !(p.skillTime > 0) && !(p.recover > 0);
+      return p.alive && !(p.reload > 0) && p.ammo > 0 && !(p.skillTime > 0) && !p.air && !(p.recover > 0);
+    }
+
+    // Lao Thủ's quick tap: a short sideways slash in front (needs no javelin, works while
+    // reloading). Hits everyone in the arc it can reach without a wall in between.
+    slash(p, i) {
+      const cut = WEAPONS[p.tankId]?.slash;
+      if (!cut || !p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      const {players, walls} = this.state;
+      p.cooldown = cut.cooldown;
+      this.engage(p);
+      this.emit('slash', p, i);
+      players.forEach((q, j) => {
+        if (j === i || !q.alive) return;
+        const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
+        if (gap > RADIUS + cut.reach) return;
+        const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
+        if (gap > RADIUS && Math.abs(off) > cut.arc) return;
+        if (trace(walls, p, dx, dy, 2).fraction < 1) return;
+        if (!this.damage(j, i, cut.damage, {hearts: cut.hearts}) || !q.alive) return;
+        const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
+        q.x += Math.cos(a) * cut.knock;
+        q.y += Math.sin(a) * cut.knock;
+        separateFromWalls(q, walls);
+      });
+      return true;
     }
 
     shoot(p, i, charge = 0) {
@@ -1099,12 +1212,14 @@
       let speed = gun ? gun.speed : SHOT_SPEED, javelin = null;
       if (gun?.charge) {
         // Charged throw: speed and damage grow from a plain throw to a full charge.
+        // A weaker throw also drops to the ground sooner (fall = px before it lands).
         const c = gun.charge, full = charge >= c.time - 1e-6;
         const k = clamp((charge - c.tap) / (c.time - c.tap), 0, 1);
         speed *= 1 + (c.speed - 1) * k;
-        const base = statsOf(p.tankId).damage;
+        const base = c.min ?? statsOf(p.tankId).damage;
         javelin = {dmg: Math.round(base + (c.damage - base) * k), hearts: full ? c.hearts : 1,
           left: full ? c.pierce : 1, charged: full};
+        if (!full && c.near) Object.assign(javelin, {fall: Math.round(c.near + (c.far - c.near) * k), dist: 0});
       }
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
@@ -1197,6 +1312,15 @@
           return false;
         }
       }
+      if (b.fall) {
+        // A weak throw runs out of strength and drops to the ground (no more hits).
+        b.dist += Math.hypot(dx, dy) * hit.fraction;
+        if (b.dist >= b.fall) {
+          this.state.spears.push({x: b.x, y: b.y, a: Math.atan2(b.vy, b.vx), ttl: GROUND_SPEAR, ground: true});
+          this.emit('drop', b, b.owner);
+          return false;
+        }
+      }
       return true;
     }
 
@@ -1241,7 +1365,13 @@
       const controls = s.players.map((p, i) => p.bot && p.alive ? think(this, i, dt) : (inputs[i] || {}));
       s.players.forEach((p, i) => {
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
-        if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
+        // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive needs a new press.
+        const pressed = !!controls[i].skill && !this.skillHeld[i];
+        this.skillHeld[i] = !!controls[i].skill;
+        if (p.alive && p.air) {
+          if (pressed && p.air === 'hover') this.dive(p, i, controls[i]);
+          else if (pressed && p.air === 'up') this.diveAsk[i] = true;
+        } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.reload > 0) {
           p.reload = Math.max(0, p.reload - dt);
@@ -1253,15 +1383,16 @@
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
+        if (p.alive && p.air === 'hover' && (this.diveAsk[i] || !(p.skillTime > 0))) this.dive(p, i, controls[i]);
         if (p.rollHit) { delete p.rollHit; this.emit('bounce', p, i); }
         if (p.landed) { delete p.landed; this.slam(p, i); }
       });
       for (let i = 0; i < s.players.length; i++) {
         const p = s.players[i];
-        if (!p.alive) continue;
+        if (!p.alive || p.air) continue;  // in the sky: no bumping, no pickups
         for (let j = i + 1; j < s.players.length; j++) {
           const q = s.players[j];
-          if (!q.alive || d2(p, q) >= (2 * RADIUS) ** 2) continue;
+          if (!q.alive || q.air || d2(p, q) >= (2 * RADIUS) ** 2) continue;
           const dx = q.x - p.x, dy = q.y - p.y;
           const correction = RADIUS / (Math.hypot(dx, dy) || 1) - 0.5;
           p.x -= dx * correction; p.y -= dy * correction;
@@ -1289,13 +1420,17 @@
         const held = p.alive && this.fireHeld[i] && !this.waitRelease[i];
         const charger = WEAPONS[p.tankId]?.charge;
         if (charger && !oneShot(p.power)) {
-          // Lao Thủ: holding fire charges (up to charge.time), letting go throws.
+          // Lao Thủ: holding fire charges (up to charge.time), letting go throws; letting go
+          // sooner than charge.tap slashes instead (no javelin used).
+          if (held) this.holdTime[i] = (this.holdTime[i] || 0) + dt;
           if (held && p.ammo <= 0 && !(p.reload > 0)) this.startReload(p, i);
           else if (held && this.canThrow(p) && !(p.cooldown > 0)) p.charge = Math.min(charger.time, (p.charge || 0) + dt);
-          else if (!held && p.charge > 0) {
-            const charge = p.charge;
+          else if (!held && (this.holdTime[i] > 0 || p.charge > 0)) {
+            const charge = p.charge, hold = this.holdTime[i] || 0;
             p.charge = 0;
-            if (this.canThrow(p)) this.shoot(p, i, charge);
+            this.holdTime[i] = 0;
+            if (hold > 0 && hold < charger.tap) this.slash(p, i);
+            else if (charge > 0 && this.canThrow(p)) this.shoot(p, i, charge);
           }
         } else if (held) this.shoot(p, i);
       });
