@@ -61,12 +61,48 @@
     }
   }
 
+  // Exact gun barrel tips (dx, dy) relative to foot anchor [28, 46] for rows 0..7 (N, NE, E, SE, S, SW, W, NW)
+  const MUZZLE_TIPS = {
+    'nam-sung-luc': [
+      [10, -13], [14, -10], [16, -18], [13, -12],
+      [-9,  -7], [-13, -12], [-16, -18], [-14, -10]
+    ],
+    'nu-tieu-lien': [
+      [0, -43], [15, -18], [15, -13], [15, -13],
+      [10, -11], [-15, -13], [-15, -13], [-15, -18]
+    ]
+  };
+  const ROW_FLASH_DEG = [270, 315, 0, 45, 90, 135, 180, 225];
+  // Horizontal head-center compensation so standing shoot frames never hop sideways off the foot anchor
+  const NAM_POSE_DX = [0, 0, 0, 0, 3, 4];
+  const NU_SHOOT_DX = [
+    [0, 0, 0, 0, 0, 0],
+    [2, 5, 2, 6, 2, 2],
+    [-2, -4, -1, -6, -1, -1],
+    [0, 0, 0, 0, 0, 0]
+  ];
+
+  function drawPixelMuzzleFlash(c, cx, cy, deg, s) {
+    const rad = (deg * Math.PI) / 180;
+    const ux = Math.cos(rad), uy = Math.sin(rad);
+    const vx = -uy, vy = ux;
+    const put = (lx, ly, col) => {
+      const px = cx + Math.round(ux * lx + vx * ly) * s;
+      const py = cy + Math.round(uy * lx + vy * ly) * s;
+      c.fillStyle = col;
+      c.fillRect(px, py, s, s);
+    };
+    for (const [lx, ly] of [[0, -2], [0, 2], [5, 0], [6, 0], [2, -2], [2, 2], [-1, 0]]) put(lx, ly, '#ee8848');
+    for (const [lx, ly] of [[0, -1], [0, 1], [1, -1], [1, 1], [2, -1], [2, 1], [3, 0], [4, 0]]) put(lx, ly, '#ffe098');
+    for (const [lx, ly] of [[0, 0], [1, 0], [2, 0]]) put(lx, ly, '#fffcf2');
+  }
+
   // Draw a 42px binary-alpha sprite-sheet character with:
   // - ctx.imageSmoothingEnabled = false
   // - exact integer scale (1x/2x/3x/4x)
   // - foot anchor pinned cleanly to (footX, footY)
   // - angle convention: 0=E, 45=SE, 90=S, 135=SW, 180=W, 225=NW, 270=N, 315=NE
-  // - seamless split-torso RUN-AND-GUN (vừa đi vừa bắn): 8-dir running legs + directional shooting upper body!
+  // - cohesive whole-body RUN-AND-GUN (vừa đi vừa bắn): unbroken 8-dir running body facing aim + exact barrel flash!
   function drawSheetHero(c, charKey, opts = {}) {
     const ss = window.SpriteSheets;
     const cfg = ss?.manifest?.characters?.[charKey];
@@ -94,9 +130,13 @@
     const moveDeg = Number.isFinite(moveAngle) ? normDeg(moveAngle) : aimDeg;
     const aimOct = Math.round(aimDeg / 45) & 7;   // 0=E,1=SE,2=S,3=SW,4=W,5=NW,6=N,7=NE
     const moveOct = Math.round(moveDeg / 45) & 7;
-    const moveRow = (moveOct + 2) & 7;            // N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7
+    const aimRow = (aimOct + 2) & 7;              // N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7
+    const moveRow = (moveOct + 2) & 7;
     const walkCol = ((Math.floor(walk) % 6) + 6) % 6;
     const shooting = recoil > 0.06 || Number.isInteger(shootFrame);
+    const flashActive = Number.isInteger(shootFrame)
+      ? (shootFrame === 1 || shootFrame === 3)
+      : (recoil > 0.55);
 
     const drawShadowAndShield = (phase) => {
       if (phase === 'pre' && showShadow) {
@@ -122,75 +162,23 @@
       }
     };
 
-    // === RUN-AND-GUN (VỪA ĐI VỪA BẮN): Lower 8-dir running legs + Upper directional shooting torso ===
-    if (moving && shooting && ss.ready(cfg.move8dir.file)) {
-      const mSpec = cfg.move8dir;
-      const mImg = sheetImage(ss, charKey, mSpec);
-      const legH = 10; // Include 1px hip overlap so moving torso never opens a waist gap
-      const bob = (walkCol === 0 || walkCol === 3) ? 0 : -s;
-      const kickX = -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 0.9) * s;
-      const kickY = Math.max(0, -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 0.9)) * s;
-
-      let uSpec = mSpec, uRow = (aimOct + 2) & 7, uCol = walkCol, uFlip = false;
-      if (charKey === 'nu-tieu-lien' && ss.ready(cfg.shoot4dir.file)) {
-        uSpec = cfg.shoot4dir;
-        const quad = Math.round(aimDeg / 90) & 3; // 0=E,1=S,2=W,3=N
-        uRow = [1, 0, 2, 3][quad];
-        if (Number.isInteger(shootFrame)) {
-          uCol = ((shootFrame % 6) + 6) % 6;
-        } else {
-          const prog = Math.max(0, Math.min(0.999, 1 - recoil));
-          uCol = Math.min(5, 1 + Math.floor(prog * 5));
-        }
-      } else if (charKey === 'nam-sung-luc' && ss.ready(cfg.poses.file)) {
-        if (aimDeg < 55 || aimDeg > 305) {
-          uSpec = cfg.poses; uRow = 0; uCol = recoil > 0.35 ? 5 : 4; uFlip = false;
-        } else if (aimDeg > 125 && aimDeg < 235) {
-          uSpec = cfg.poses; uRow = 0; uCol = recoil > 0.35 ? 5 : 4; uFlip = true;
-        }
-      }
-
-      if (ss.ready(uSpec.file)) {
-        const uImg = sheetImage(ss, charKey, uSpec);
-        const [max, may] = mSpec.anchor;
-        const [uax, uay] = uSpec.anchor;
-        const legSrcY = may - legH;
-        const legSrcH = mSpec.cellH - legSrcY;
-        const upperSrcH = uay - (legH - 2); // 2px solid torso-over-hips overlap (zero waist seam!)
-
-        c.save();
-        c.imageSmoothingEnabled = false;
-        drawShadowAndShield('pre');
-
-        // 1) Draw lower running legs in movement direction
-        c.drawImage(
-          mImg,
-          walkCol * mSpec.cellW, moveRow * mSpec.cellH + legSrcY, mSpec.cellW, legSrcH,
-          fx - max * s, fy - legH * s, mSpec.cellW * s, legSrcH * s
-        );
-
-        // 2) Draw upper shooting torso aimed toward target, bobbing in sync with stride
-        c.save();
-        c.translate(fx + kickX, fy + bob + kickY);
-        if (uFlip) c.scale(-1, 1);
-        c.drawImage(
-          uImg,
-          uCol * uSpec.cellW, uRow * uSpec.cellH, uSpec.cellW, upperSrcH,
-          -uax * s, -uay * s, uSpec.cellW * s, upperSrcH * s
-        );
-        c.restore();
-
-        drawShadowAndShield('post');
-        c.restore();
-        return true;
-      }
-    }
-
-    // === STANDARD POSE (Standing Idle / Standing Shoot / Pure 8-Dir Run) ===
+    // === WHOLE-BODY RUN-AND-GUN (VỪA ĐI VỪA BẮN) ===
+    // Always draws ONE unbroken cohesive body from move8dir facing the aim direction (with reverse stride on backpedal)
+    // + crisp directional pixel-art muzzle flash at the exact barrel tip -> ZERO torso splitting ever!
     let spec = cfg.poses;
     let col = 0, row = 0, flipX = false;
+    let centerDx = 0;
+    let addOverlayFlash = false;
+    let flashRow = aimRow;
 
-    if (charKey === 'nu-tieu-lien') {
+    if (moving && shooting && ss.ready(cfg.move8dir.file)) {
+      spec = cfg.move8dir;
+      row = aimRow;
+      const backpedal = Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
+      col = backpedal ? (5 - walkCol) : walkCol;
+      addOverlayFlash = flashActive;
+      flashRow = aimRow;
+    } else if (charKey === 'nu-tieu-lien') {
       if (shooting && ss.ready(cfg.shoot4dir.file)) {
         spec = cfg.shoot4dir;
         const quad = Math.round(aimDeg / 90) & 3;
@@ -201,6 +189,7 @@
           const prog = Math.max(0, Math.min(0.999, 1 - recoil));
           col = Math.min(5, 1 + Math.floor(prog * 5));
         }
+        centerDx = NU_SHOOT_DX[row]?.[col] || 0;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir;
         row = moveRow;
@@ -215,14 +204,21 @@
         spec = cfg.poses; col = 3; row = 0;
       } else if ((aimOct === 0 || aimOct === 4) && ss.ready(cfg.shoot4dir.file)) {
         spec = cfg.shoot4dir; row = aimOct === 0 ? 1 : 2; col = 0;
+        centerDx = NU_SHOOT_DX[row]?.[col] || 0;
       } else if (ss.ready(cfg.move8dir.file)) {
-        spec = cfg.move8dir; row = (aimOct + 2) & 7; col = 0;
+        spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else {
       if (shooting && (aimDeg < 55 || aimDeg > 305) && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = recoil > 0.35 ? 5 : 4; row = 0; flipX = false;
+        centerDx = NAM_POSE_DX[col] || 0;
       } else if (shooting && aimDeg > 125 && aimDeg < 235 && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = recoil > 0.35 ? 5 : 4; row = 0; flipX = true;
+        centerDx = NAM_POSE_DX[col] || 0;
+      } else if (shooting && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+        addOverlayFlash = flashActive;
+        flashRow = aimRow;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir;
         row = moveRow;
@@ -237,10 +233,12 @@
         spec = cfg.poses; col = 3; row = 0;
       } else if (aimOct === 0 && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = 4; row = 0; flipX = false;
+        centerDx = NAM_POSE_DX[col] || 0;
       } else if (aimOct === 4 && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = 4; row = 0; flipX = true;
+        centerDx = NAM_POSE_DX[col] || 0;
       } else if (ss.ready(cfg.move8dir.file)) {
-        spec = cfg.move8dir; row = (aimOct + 2) & 7; col = 0;
+        spec = cfg.move8dir; row = aimRow; col = 0;
       }
     }
 
@@ -249,8 +247,9 @@
     const [ax, ay] = spec.anchor;
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;
-    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.5) * s : 0;
-    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.5) * s : 0;
+    // Subtle whole-body recoil nudge (<= 1px at 1x) applied to the ENTIRE solid character!
+    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
+    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
 
     c.save();
     c.imageSmoothingEnabled = false;
@@ -262,9 +261,17 @@
     c.drawImage(
       img,
       col * spec.cellW, row * spec.cellH, spec.cellW, spec.cellH,
-      -ax * s, -ay * s, dw, dh
+      (-ax + centerDx) * s, -ay * s, dw, dh
     );
     c.restore();
+
+    if (addOverlayFlash) {
+      const tip = MUZZLE_TIPS[charKey]?.[flashRow];
+      if (tip) {
+        const bobY = (moving && col !== 0 && col !== 3) ? -s : 0;
+        drawPixelMuzzleFlash(c, fx + kickX + tip[0] * s, fy + kickY + bobY + tip[1] * s, ROW_FLASH_DEG[flashRow], s);
+      }
+    }
 
     drawShadowAndShield('post');
     c.restore();
