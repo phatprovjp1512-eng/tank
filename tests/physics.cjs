@@ -466,14 +466,19 @@ for(let i=0;i<1000;i++) {
  assert.equal(s.players[0].score,1);
  assert.equal(s.players[1].score,1);
 }
-// Quick mode: faster speedMul movement on 15x9 arena.
+// Quick mode: faster speedMul movement and infinite round time (never times out while >=2 alive).
 {
- const e=new Engine([{name:'A',bot:false},{name:'B',bot:false}],5,3,{mode:'quick',cols:15,rows:9,zone:false,speedMul:1.16,roundTime:48});
+ const e=new Engine([{name:'A',bot:false},{name:'B',bot:false}],5,3,{mode:'quick',cols:15,rows:9,zone:false,speedMul:1.16,roundTime:0});
+ assert.equal(e.state.unlimited,true);
  e.itemDelay=Infinity; e.state.walls=e.state.walls.slice(0,4);
  step(e,180);
+ assert.equal(e.state.phase,'play');
  const x0=e.state.players[0].x;
  step(e,60,[{right:true}]);
  assert(e.state.players[0].x-x0>145);
+ step(e,200*60);
+ assert.equal(e.state.phase,'play','Quick mode should never time out');
+ assert(Number.isFinite(e.state.time)&&e.state.time>190,'elapsed time stays finite: '+e.state.time);
 }
 // Quick mode pickups: a curated pool drops every itemEvery seconds, at most maxItems on the map.
 {

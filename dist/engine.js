@@ -467,7 +467,7 @@
       }
       break;
     }
-    action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
+    action.pace = !engine.unlimited && time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
     brain.action = action;
     return action;
   }
@@ -580,10 +580,12 @@
       // armor, any hit costs one heart, and losing one gives HEART_GRACE seconds of blinking
       // invulnerability during which shots fly through.
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
-      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
+      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' ? 0 : (this.cols > 15 ? 120 : 55));
+      this.unlimited = this.roundTime <= 0;
 
       this.state = {
         mode: this.gameMode,
+        unlimited: this.unlimited,
         hearts: this.hearts,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
@@ -1063,12 +1065,16 @@
         this.expiry.shift();
       }
       s.beams = s.beams.filter(b => (b.ttl -= dt) > 0);
-      s.time = Math.max(0, s.time - dt);
+      if (s.phase === 'play' && this.unlimited) {
+        s.time += dt;
+      } else {
+        s.time = Math.max(0, s.time - dt);
+      }
       if (s.phase !== 'play') {
         if (s.time <= 1e-8) {
           if (s.phase === 'countdown') {
             s.phase = 'play';
-            s.time = this.roundTime;
+            s.time = this.unlimited ? 0 : this.roundTime;
             if (this.useZone) {
               const initialLoot = this.roundTime >= 300 ? Math.min(18, this.maxItems) : Math.min(5, this.maxItems);
               for (let k = 0; k < initialLoot; k++) this.placeItem();
@@ -1146,7 +1152,7 @@
         const mobsDown = s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
         const allChests = this.chestGoal > 0 && s.chestsOpened >= this.chestGoal;
         const heroVictory = heroesAlive.length > 0 && (allChests || mobsDown);
-        const heroDefeat = heroesAlive.length === 0 || s.time <= 1e-8;
+        const heroDefeat = heroesAlive.length === 0 || (!this.unlimited && s.time <= 1e-8);
         if (heroVictory || heroDefeat) this.settle -= dt;
         if (this.settle <= 0 || heroDefeat) {
           if (heroVictory) {
@@ -1166,7 +1172,7 @@
 
       const survivors = s.players.filter(p => p.alive);
       if (survivors.length <= 1) this.settle -= dt;
-      if (s.time <= 1e-8 || this.settle <= 0 || !survivors.length) {
+      if ((!this.unlimited && s.time <= 1e-8) || this.settle <= 0 || !survivors.length) {
         const winner = survivors.length === 1 && survivors[0];
         if (winner) {
           winner.score++;

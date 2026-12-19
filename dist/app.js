@@ -454,11 +454,11 @@ const GAME_MODES={
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
-    badge:'GỌN 15×9 · 3 TIM · NHẶT SKILL',accent:'#7be053',
-    desc:'Mỗi người 3 tim, trúng đạn mất 1 tim và bất tử 2,5 giây. Lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
+    badge:'GỌN 15×9 · 3 TIM · VÔ HẠN THỜI GIAN',accent:'#7be053',
+    desc:'Mỗi người 3 tim, vô hạn thời gian, trúng đạn bất tử 2,5 giây & rơi skill để nhặt — chạm 5 điểm thắng ngay!',
     // 3 hearts instead of health/armor: a hit costs one heart, then 2.5 s of blinking invulnerability.
     // Every 15-20 s (the first one each round a bit sooner) a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
-    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,hearts:3,
+    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,
       maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']}
   }
 };
@@ -997,9 +997,10 @@ function hud(s){
   $('banner').hidden=!message;
   if(message)put('banner',String(message));
   if(clockKey!==s.phase+secs){
+    const prevKey=clockKey;
     clockKey=s.phase+secs;
     if(s.phase==='countdown')sound('count');
-    if(s.phase==='play'&&secs===Math.round(mapOpts.roundTime||55))sound('go');
+    if(s.phase==='play'&&prevKey.startsWith('countdown'))sound('go');
     if(s.phase==='round'&&s.winner===me)sound('pickup');
   }
   if(s.players.length<=4&&!isExplore){
@@ -1025,7 +1026,9 @@ function hud(s){
   else put('round','Vòng '+s.round);
 
   const mins=Math.floor(secs/60), rem=secs%60;
-  put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime));
+  put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  $('time').title=infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
   // Q skill button: Lăn Né, with its cooldown counting down.

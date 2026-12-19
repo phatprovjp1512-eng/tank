@@ -6,7 +6,7 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
 | Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
-| Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Mỗi người 3 tim. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
+| Bắn Nhau Nhanh | 15 × 9 ô, 4 người, vô hạn thời gian | Mỗi người 3 tim, không giới hạn thời gian. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
 
 **Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở cả 3 chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
 

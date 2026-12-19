@@ -1541,6 +1541,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const pLen = Array.isArray(s?.players) ? s.players.length : 0;
     return s && ['countdown','play','round','end'].includes(s.phase) &&
       (s.mode === undefined || MODES.includes(s.mode)) &&
+      (s.unlimited === undefined || typeof s.unlimited === 'boolean') &&
       (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
       pLen >= count && pLen <= 20 &&
@@ -2332,7 +2333,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       break;
     }
-    action.pace = time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
+    action.pace = !engine.unlimited && time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
     brain.action = action;
     return action;
   }
@@ -2445,10 +2446,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       // armor, any hit costs one heart, and losing one gives HEART_GRACE seconds of blinking
       // invulnerability during which shots fly through.
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
-      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
+      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' ? 0 : (this.cols > 15 ? 120 : 55));
+      this.unlimited = this.roundTime <= 0;
 
       this.state = {
         mode: this.gameMode,
+        unlimited: this.unlimited,
         hearts: this.hearts,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
@@ -2928,12 +2931,16 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         this.expiry.shift();
       }
       s.beams = s.beams.filter(b => (b.ttl -= dt) > 0);
-      s.time = Math.max(0, s.time - dt);
+      if (s.phase === 'play' && this.unlimited) {
+        s.time += dt;
+      } else {
+        s.time = Math.max(0, s.time - dt);
+      }
       if (s.phase !== 'play') {
         if (s.time <= 1e-8) {
           if (s.phase === 'countdown') {
             s.phase = 'play';
-            s.time = this.roundTime;
+            s.time = this.unlimited ? 0 : this.roundTime;
             if (this.useZone) {
               const initialLoot = this.roundTime >= 300 ? Math.min(18, this.maxItems) : Math.min(5, this.maxItems);
               for (let k = 0; k < initialLoot; k++) this.placeItem();
@@ -3011,7 +3018,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const mobsDown = s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
         const allChests = this.chestGoal > 0 && s.chestsOpened >= this.chestGoal;
         const heroVictory = heroesAlive.length > 0 && (allChests || mobsDown);
-        const heroDefeat = heroesAlive.length === 0 || s.time <= 1e-8;
+        const heroDefeat = heroesAlive.length === 0 || (!this.unlimited && s.time <= 1e-8);
         if (heroVictory || heroDefeat) this.settle -= dt;
         if (this.settle <= 0 || heroDefeat) {
           if (heroVictory) {
@@ -3031,7 +3038,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
       const survivors = s.players.filter(p => p.alive);
       if (survivors.length <= 1) this.settle -= dt;
-      if (s.time <= 1e-8 || this.settle <= 0 || !survivors.length) {
+      if ((!this.unlimited && s.time <= 1e-8) || this.settle <= 0 || !survivors.length) {
         const winner = survivors.length === 1 && survivors[0];
         if (winner) {
           winner.score++;
@@ -4433,11 +4440,11 @@ const GAME_MODES={
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
-    badge:'GỌN 15×9 · 3 TIM · NHẶT SKILL',accent:'#7be053',
-    desc:'Mỗi người 3 tim, trúng đạn mất 1 tim và bất tử 2,5 giây. Lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
+    badge:'GỌN 15×9 · 3 TIM · VÔ HẠN THỜI GIAN',accent:'#7be053',
+    desc:'Mỗi người 3 tim, vô hạn thời gian, trúng đạn bất tử 2,5 giây & rơi skill để nhặt — chạm 5 điểm thắng ngay!',
     // 3 hearts instead of health/armor: a hit costs one heart, then 2.5 s of blinking invulnerability.
     // Every 15-20 s (the first one each round a bit sooner) a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
-    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,hearts:3,
+    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,
       maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']}
   }
 };
@@ -4976,9 +4983,10 @@ function hud(s){
   $('banner').hidden=!message;
   if(message)put('banner',String(message));
   if(clockKey!==s.phase+secs){
+    const prevKey=clockKey;
     clockKey=s.phase+secs;
     if(s.phase==='countdown')sound('count');
-    if(s.phase==='play'&&secs===Math.round(mapOpts.roundTime||55))sound('go');
+    if(s.phase==='play'&&prevKey.startsWith('countdown'))sound('go');
     if(s.phase==='round'&&s.winner===me)sound('pickup');
   }
   if(s.players.length<=4&&!isExplore){
@@ -5004,7 +5012,9 @@ function hud(s){
   else put('round','Vòng '+s.round);
 
   const mins=Math.floor(secs/60), rem=secs%60;
-  put('time',s.phase==='play'?mins+':'+String(rem).padStart(2,'0'):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime));
+  put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  $('time').title=infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
   // Q skill button: Lăn Né, with its cooldown counting down.
