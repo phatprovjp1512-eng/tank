@@ -11,7 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -130,12 +130,19 @@
       rim = false,
       rolling = false,
       rollAngle,
-      rollProgress = 0
+      rollProgress = 0,
+      charging = 0,
+      throwTime = 0,
+      leaping = false,
+      leapAngle,
+      leapProgress = 0,
+      leapZ = 0
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
     const fx = Math.round(footX);
     const fy = Math.round(footY);
+    const liftPx = leaping ? Math.max(0, Math.round(leapZ)) * s : 0;
     const aimDeg = normDeg(aimAngle);
     const moveDeg = Number.isFinite(moveAngle) ? normDeg(moveAngle) : aimDeg;
     const aimOct = Math.round(aimDeg / 45) & 7;   // 0=E,1=SE,2=S,3=SW,4=W,5=NW,6=N,7=NE
@@ -143,20 +150,23 @@
     const aimRow = (aimOct + 2) & 7;              // N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7
     const moveRow = (moveOct + 2) & 7;
     const walkCol = ((Math.floor(walk) % 6) + 6) % 6;
-    const shooting = !rolling && (recoil > 0.06 || Number.isInteger(shootFrame));
+    const shooting = !rolling && !leaping && (recoil > 0.06 || Number.isInteger(shootFrame));
     const flashActive = Number.isInteger(shootFrame)
       ? (shootFrame === 1 || shootFrame === 3)
       : (recoil > 0.55);
 
     const drawShadowAndShield = (phase) => {
       if (phase === 'pre' && showShadow) {
+        const shShrink = leaping ? Math.max(0.55, 1 - leapZ / 110) : 1;
+        const sw = Math.round(10 * shShrink) * s;
+        const sw2 = Math.round(12 * shShrink) * s;
         c.fillStyle = 'rgba(11, 8, 20, 0.5)';
-        c.fillRect(fx - 10 * s, fy - 2 * s, 20 * s, 4 * s);
+        c.fillRect(fx - sw, fy - 2 * s, sw * 2, 4 * s);
         c.fillStyle = 'rgba(11, 8, 20, 0.28)';
-        c.fillRect(fx - 12 * s, fy - 1 * s, 24 * s, 2 * s);
+        c.fillRect(fx - sw2, fy - 1 * s, sw2 * 2, 2 * s);
       }
       if (phase === 'post' && shield > 0) {
-        const cy = fy - 21 * s;
+        const cy = fy - liftPx - 21 * s;
         const r = 24 * s + Math.round(Math.sin(time * 10)) * s;
         c.fillStyle = 'rgba(76, 201, 255, 0.22)';
         c.beginPath(); c.arc(fx, cy, r, 0, Math.PI * 2); c.fill();
@@ -172,14 +182,53 @@
       }
     };
 
-    // === CURLED-UP SOMERSAULT ROLL (LĂN NÉ Q) & WHOLE-BODY RUN-AND-GUN (VỪA ĐI VỪA BẮN) ===
+    // === LAO THỦ THROW/LEAP, CURLED-UP SOMERSAULT ROLL (LĂN NÉ Q) & WHOLE-BODY RUN-AND-GUN ===
     let spec = cfg.poses;
     let col = 0, row = 0, flipX = false;
     let centerDx = 0;
     let addOverlayFlash = false;
     let flashRow = aimRow;
 
-    if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
+    if (charKey === 'lao-thu') {
+      if (leaping && cfg.leap4dir && ss.ready(cfg.leap4dir.file)) {
+        spec = cfg.leap4dir;
+        const lDeg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
+        row = Math.round(lDeg / 90) & 3; // E=0, S=1, W=2, N=3
+        const p = Math.max(0, Math.min(0.999, leapProgress));
+        if (p < 0.14) col = 0;       // Crouch windup
+        else if (p < 0.34) col = 1;  // Launch upward, javelin high
+        else if (p < 0.54) col = 2;  // Apex spin, spearhead down
+        else if (p < 0.70) col = 3;  // Plunge down, both hands gripping shaft
+        else if (p < 0.84) col = 4;  // Ground impact slam + dirt splash
+        else col = 5;                // Pull out & stand recovery (0.3s)
+      } else if (throwTime > 0 && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
+        spec = cfg.throw4dir;
+        const quad = Math.round(aimDeg / 90) & 3;
+        row = [1, 0, 2, 3][quad]; // S=0, E=1, W=2, N=3
+        col = throwTime > 0.14 ? 4 : 5; // Release -> empty-hand follow-through
+      } else if (charging > 0 && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
+        spec = cfg.throw4dir;
+        const quad = Math.round(aimDeg / 90) & 3;
+        row = [1, 0, 2, 3][quad]; // S=0, E=1, W=2, N=3
+        col = charging < 0.25 ? 0 : (charging < 0.55 ? 1 : (charging < 0.85 ? 2 : 3));
+      } else if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir;
+        row = moveRow;
+        col = walkCol;
+      } else if (aimOct === 2 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 0; row = 0;
+      } else if (aimOct === 1 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 1; row = 0;
+      } else if (aimOct === 3 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 2; row = 0;
+      } else if (aimOct === 6 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 3; row = 0;
+      } else if ((aimOct === 0 || aimOct === 4) && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
+        spec = cfg.throw4dir; row = aimOct === 0 ? 1 : 2; col = 0;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+      }
+    } else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
       spec = cfg.roll4dir;
       const rollDeg = Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg;
       row = Math.round(rollDeg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
@@ -263,15 +312,15 @@
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;
     // Subtle whole-body recoil nudge (<= 1px at 1x) applied to the ENTIRE solid character!
-    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
-    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
+    const kickX = (shooting && charKey !== 'lao-thu') ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
+    const kickY = (shooting && charKey !== 'lao-thu') ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
 
     c.save();
     c.imageSmoothingEnabled = false;
     drawShadowAndShield('pre');
 
     c.save();
-    c.translate(fx + kickX, fy + kickY);
+    c.translate(fx + kickX, fy - liftPx + kickY);
     if (flipX) c.scale(-1, 1);
     c.drawImage(
       img,
@@ -293,7 +342,36 @@
     return true;
   }
 
+  // Draw Lao Thủ javelin sprite cell (0=normal, 1=full charge, 2=wall stuck) rotated cleanly along flight angle.
+  function drawJavelinSprite(c, cellIdx, x, y, angle, scale = 1) {
+    const ss = window.SpriteSheets;
+    const spec = ss?.manifest?.characters?.['lao-thu']?.javelin;
+    if (!spec || !ss.ready(spec.file)) return false;
+    const img = ss.images[spec.file];
+    const s = Math.max(1, Math.round(scale));
+    const idx = Math.max(0, Math.min((spec.cols || 3) - 1, cellIdx | 0));
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.translate(Math.round(x), Math.round(y));
+    c.rotate(angle);
+    const dw = spec.cellW * s, dh = spec.cellH * s;
+    const ox = idx === 2 ? -dw + 2 * s : -Math.round(dw / 2);
+    c.drawImage(img, idx * spec.cellW, 0, spec.cellW, spec.cellH, ox, -Math.round(dh / 2), dw, dh);
+    c.restore();
+    return true;
+  }
+
   const SKINS = {
+    hunter: {
+      id: 'hunter', colorIndex: 2,
+      armor: ['#1d3b40', '#2f5d62', '#8a6a3f', '#c9a26b', '#f0c070'],
+      cape: ['#8e2a2a', '#d2463c', '#ec6558'],
+      face: '#f2c9a0', faceShade: '#c98f6a',
+      eye: '#181e30', glow: '#8ce2be',
+      trim: ['#865420', '#c7883a', '#f0c070'],
+      gun: ['#59361c', '#8a5a34', '#cfd8e3', '#ffffff'],
+      style: 'hunter'
+    },
     green: {
       id: 'green', colorIndex: 0,
       armor: ['#183b2c', '#23663e', '#3da64c', '#7de053', '#d6ff85'],
@@ -708,7 +786,31 @@
       const footX = Math.round(canvas.width / 2);
       const footY = canvas.height - (s >= 2 ? 10 : 6);
       const t = frame * 0.14;
-      // Cycle smoothly through 8-dir walk + run-and-gun (vừa đi vừa bắn)!
+      // Cycle smoothly through 8-dir walk + signature attack / skill!
+      if (charKey === 'lao-thu') {
+        const seq = [
+          { deg: 90, mode: 'move' }, { deg: 45, mode: 'move' },
+          { deg: 0, mode: 'throw' },
+          { deg: 315, mode: 'move' }, { deg: 270, mode: 'move' },
+          { deg: 0, mode: 'leap' },
+          { deg: 180, mode: 'move' }, { deg: 135, mode: 'move' }
+        ];
+        const slot = Math.floor(frame / 6) % seq.length;
+        const sub = frame % 6;
+        const step = seq[slot];
+        const rad = (step.deg * Math.PI) / 180;
+        const leapZ = step.mode === 'leap' ? [0, 12, 18, 10, 0, 0][sub] : 0;
+        const ok = drawSheetHero(c, charKey, {
+          aimAngle: rad, moveAngle: rad, walk: frame,
+          moving: step.mode === 'move',
+          charging: step.mode === 'throw' && sub < 4 ? (sub + 1) * 0.25 : 0,
+          throwTime: step.mode === 'throw' && sub >= 4 ? (sub === 4 ? 0.24 : 0.08) : 0,
+          leaping: step.mode === 'leap', leapAngle: rad,
+          leapProgress: step.mode === 'leap' ? (sub + 0.5) / 6 : 0, leapZ,
+          frame, time: t, shield: 0, showShadow: true, scale: s, footX, footY
+        });
+        if (ok) return;
+      }
       const seq = [
         { deg: 90, move: true }, { deg: 45, move: true }, { deg: 0, move: true },
         { deg: 0, move: true, shoot: true },
@@ -755,7 +857,7 @@
     c.drawImage(portraitBuf, Math.round((canvas.width - dw) / 2), Math.round((canvas.height - dh) / 2), dw, dh);
   }
 
-  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels };
+  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawJavelinSprite, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels };
   window.HeroArt = api;
   window.TankArt = api;
   window.Showcase = { skins: SKINS, drawHero: drawHeroToCanvas, drawTank: drawHeroToCanvas };

@@ -103,21 +103,45 @@ header .tools{margin-left:auto}
 .hero-brand h1 img{display:block;width:100%;image-rendering:pixelated}
 
 nav{
-  position:absolute;top:45%;left:50%;transform:translateX(-50%);
+  position:absolute;top:43%;left:50%;transform:translateX(-50%);
   width:clamp(300px,min(34vw,52dvh),440px);
-  display:grid;gap:12px;z-index:2;
+  display:grid;gap:11px;z-index:2;
 }
 #create{
-  min-height:clamp(66px,10.2dvh,88px);
-  font-size:clamp(1.38rem,min(2.25vw,3.5dvh),2.05rem);
+  min-height:clamp(62px,9.6dvh,84px);
+  font-size:clamp(1.34rem,min(2.2vw,3.4dvh),2rem);
   gap:.45em;
 }
 #create svg{width:1.05em;height:1.05em}
-.duo{gap:12px}
+.duo{gap:11px}
 .duo button{
-  flex:1;min-height:clamp(48px,7.2dvh,62px);
-  font-size:clamp(.92rem,min(1.32vw,2dvh),1.1rem);
+  flex:1;min-height:clamp(46px,6.8dvh,58px);
+  font-size:clamp(.9rem,min(1.3vw,1.95dvh),1.08rem);
   gap:.45em;padding-inline:.65em;
+}
+.test-btn{
+  min-height:clamp(44px,6.4dvh,54px);
+  font-size:clamp(.92rem,min(1.32vw,1.95dvh),1.08rem);
+  gap:.48em;
+  background:#2c6b66;color:#eafff6;
+  box-shadow:inset 0 4px 0 #5db8a6,inset 0 -5px 0 #1b4242,0 5px 0 var(--ink);
+}
+.test-btn:hover{filter:brightness(1.09)}
+.hero-new-badge{
+  display:inline-block;padding:2px 7px;border-radius:3px;
+  background:#1f4f4c;border:2px solid #8ce2be;color:#d6ffef;
+  font-size:.7rem;font-weight:900;letter-spacing:.06em;
+}
+.test-bar{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.test-bar[hidden]{display:none}
+.test-swap{
+  min-height:0;padding:4px 9px;border:2px solid var(--ink);border-radius:4px;
+  background:#231f38;color:#d4cde8;font-size:.74rem;font-weight:900;
+  box-shadow:inset 0 2px 0 #453e66,0 2px 0 var(--ink);text-shadow:none;
+}
+.test-swap.active{
+  background:#2c6b66;color:#eafff6;border-color:#8ce2be;
+  box-shadow:inset 0 2px 0 #6ad1bc,0 2px 0 var(--ink);
 }
 
 /* Dungeon stone/iron RPG modals */
@@ -463,6 +487,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       <button id="shop" class="shop-btn"><svg><use href="#icon-shop"/></svg>SHOP</button>
       <button id="offline" class="boss-btn" title="Đấu với máy"><svg><use href="#boss"/></svg>ĐẤU OFFLINE</button>
     </div>
+    <button id="test-hero" class="test-btn" title="Thử kỹ năng và hoạt ảnh nhân vật"><svg><use href="#target"/></svg>TEST NHÂN VẬT</button>
   </nav>
 </main>
 <main id="battle" hidden>
@@ -480,6 +505,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   </div>
   <div id="bottom">
     <span id="round"></span>
+    <div id="test-bar" class="test-bar" hidden></div>
     <button type="button" id="skill-btn" class="skill-hud" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><kbd>Q</kbd><svg><use href="#roll-icon"/></svg><span id="skill-label">Lăn Né</span></button>
     <button type="button" id="ammo-hud" class="ammo-hud" title="Đạn trong băng · bấm R hoặc chạm để nạp sớm" hidden><kbd>R</kbd><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></button>
     <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
@@ -546,7 +572,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -665,12 +691,19 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       rim = false,
       rolling = false,
       rollAngle,
-      rollProgress = 0
+      rollProgress = 0,
+      charging = 0,
+      throwTime = 0,
+      leaping = false,
+      leapAngle,
+      leapProgress = 0,
+      leapZ = 0
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
     const fx = Math.round(footX);
     const fy = Math.round(footY);
+    const liftPx = leaping ? Math.max(0, Math.round(leapZ)) * s : 0;
     const aimDeg = normDeg(aimAngle);
     const moveDeg = Number.isFinite(moveAngle) ? normDeg(moveAngle) : aimDeg;
     const aimOct = Math.round(aimDeg / 45) & 7;   // 0=E,1=SE,2=S,3=SW,4=W,5=NW,6=N,7=NE
@@ -678,20 +711,23 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const aimRow = (aimOct + 2) & 7;              // N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7
     const moveRow = (moveOct + 2) & 7;
     const walkCol = ((Math.floor(walk) % 6) + 6) % 6;
-    const shooting = !rolling && (recoil > 0.06 || Number.isInteger(shootFrame));
+    const shooting = !rolling && !leaping && (recoil > 0.06 || Number.isInteger(shootFrame));
     const flashActive = Number.isInteger(shootFrame)
       ? (shootFrame === 1 || shootFrame === 3)
       : (recoil > 0.55);
 
     const drawShadowAndShield = (phase) => {
       if (phase === 'pre' && showShadow) {
+        const shShrink = leaping ? Math.max(0.55, 1 - leapZ / 110) : 1;
+        const sw = Math.round(10 * shShrink) * s;
+        const sw2 = Math.round(12 * shShrink) * s;
         c.fillStyle = 'rgba(11, 8, 20, 0.5)';
-        c.fillRect(fx - 10 * s, fy - 2 * s, 20 * s, 4 * s);
+        c.fillRect(fx - sw, fy - 2 * s, sw * 2, 4 * s);
         c.fillStyle = 'rgba(11, 8, 20, 0.28)';
-        c.fillRect(fx - 12 * s, fy - 1 * s, 24 * s, 2 * s);
+        c.fillRect(fx - sw2, fy - 1 * s, sw2 * 2, 2 * s);
       }
       if (phase === 'post' && shield > 0) {
-        const cy = fy - 21 * s;
+        const cy = fy - liftPx - 21 * s;
         const r = 24 * s + Math.round(Math.sin(time * 10)) * s;
         c.fillStyle = 'rgba(76, 201, 255, 0.22)';
         c.beginPath(); c.arc(fx, cy, r, 0, Math.PI * 2); c.fill();
@@ -707,14 +743,53 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
     };
 
-    // === CURLED-UP SOMERSAULT ROLL (LĂN NÉ Q) & WHOLE-BODY RUN-AND-GUN (VỪA ĐI VỪA BẮN) ===
+    // === LAO THỦ THROW/LEAP, CURLED-UP SOMERSAULT ROLL (LĂN NÉ Q) & WHOLE-BODY RUN-AND-GUN ===
     let spec = cfg.poses;
     let col = 0, row = 0, flipX = false;
     let centerDx = 0;
     let addOverlayFlash = false;
     let flashRow = aimRow;
 
-    if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
+    if (charKey === 'lao-thu') {
+      if (leaping && cfg.leap4dir && ss.ready(cfg.leap4dir.file)) {
+        spec = cfg.leap4dir;
+        const lDeg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
+        row = Math.round(lDeg / 90) & 3; // E=0, S=1, W=2, N=3
+        const p = Math.max(0, Math.min(0.999, leapProgress));
+        if (p < 0.14) col = 0;       // Crouch windup
+        else if (p < 0.34) col = 1;  // Launch upward, javelin high
+        else if (p < 0.54) col = 2;  // Apex spin, spearhead down
+        else if (p < 0.70) col = 3;  // Plunge down, both hands gripping shaft
+        else if (p < 0.84) col = 4;  // Ground impact slam + dirt splash
+        else col = 5;                // Pull out & stand recovery (0.3s)
+      } else if (throwTime > 0 && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
+        spec = cfg.throw4dir;
+        const quad = Math.round(aimDeg / 90) & 3;
+        row = [1, 0, 2, 3][quad]; // S=0, E=1, W=2, N=3
+        col = throwTime > 0.14 ? 4 : 5; // Release -> empty-hand follow-through
+      } else if (charging > 0 && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
+        spec = cfg.throw4dir;
+        const quad = Math.round(aimDeg / 90) & 3;
+        row = [1, 0, 2, 3][quad]; // S=0, E=1, W=2, N=3
+        col = charging < 0.25 ? 0 : (charging < 0.55 ? 1 : (charging < 0.85 ? 2 : 3));
+      } else if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir;
+        row = moveRow;
+        col = walkCol;
+      } else if (aimOct === 2 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 0; row = 0;
+      } else if (aimOct === 1 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 1; row = 0;
+      } else if (aimOct === 3 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 2; row = 0;
+      } else if (aimOct === 6 && ss.ready(cfg.poses.file)) {
+        spec = cfg.poses; col = 3; row = 0;
+      } else if ((aimOct === 0 || aimOct === 4) && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
+        spec = cfg.throw4dir; row = aimOct === 0 ? 1 : 2; col = 0;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+      }
+    } else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
       spec = cfg.roll4dir;
       const rollDeg = Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg;
       row = Math.round(rollDeg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
@@ -798,15 +873,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const dw = spec.cellW * s;
     const dh = spec.cellH * s;
     // Subtle whole-body recoil nudge (<= 1px at 1x) applied to the ENTIRE solid character!
-    const kickX = shooting ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
-    const kickY = shooting ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
+    const kickX = (shooting && charKey !== 'lao-thu') ? -Math.round(Math.cos(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
+    const kickY = (shooting && charKey !== 'lao-thu') ? -Math.round(Math.sin(aimAngle) * Math.min(1, recoil) * 1.0) * s : 0;
 
     c.save();
     c.imageSmoothingEnabled = false;
     drawShadowAndShield('pre');
 
     c.save();
-    c.translate(fx + kickX, fy + kickY);
+    c.translate(fx + kickX, fy - liftPx + kickY);
     if (flipX) c.scale(-1, 1);
     c.drawImage(
       img,
@@ -828,7 +903,36 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     return true;
   }
 
+  // Draw Lao Thủ javelin sprite cell (0=normal, 1=full charge, 2=wall stuck) rotated cleanly along flight angle.
+  function drawJavelinSprite(c, cellIdx, x, y, angle, scale = 1) {
+    const ss = window.SpriteSheets;
+    const spec = ss?.manifest?.characters?.['lao-thu']?.javelin;
+    if (!spec || !ss.ready(spec.file)) return false;
+    const img = ss.images[spec.file];
+    const s = Math.max(1, Math.round(scale));
+    const idx = Math.max(0, Math.min((spec.cols || 3) - 1, cellIdx | 0));
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.translate(Math.round(x), Math.round(y));
+    c.rotate(angle);
+    const dw = spec.cellW * s, dh = spec.cellH * s;
+    const ox = idx === 2 ? -dw + 2 * s : -Math.round(dw / 2);
+    c.drawImage(img, idx * spec.cellW, 0, spec.cellW, spec.cellH, ox, -Math.round(dh / 2), dw, dh);
+    c.restore();
+    return true;
+  }
+
   const SKINS = {
+    hunter: {
+      id: 'hunter', colorIndex: 2,
+      armor: ['#1d3b40', '#2f5d62', '#8a6a3f', '#c9a26b', '#f0c070'],
+      cape: ['#8e2a2a', '#d2463c', '#ec6558'],
+      face: '#f2c9a0', faceShade: '#c98f6a',
+      eye: '#181e30', glow: '#8ce2be',
+      trim: ['#865420', '#c7883a', '#f0c070'],
+      gun: ['#59361c', '#8a5a34', '#cfd8e3', '#ffffff'],
+      style: 'hunter'
+    },
     green: {
       id: 'green', colorIndex: 0,
       armor: ['#183b2c', '#23663e', '#3da64c', '#7de053', '#d6ff85'],
@@ -1243,7 +1347,31 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const footX = Math.round(canvas.width / 2);
       const footY = canvas.height - (s >= 2 ? 10 : 6);
       const t = frame * 0.14;
-      // Cycle smoothly through 8-dir walk + run-and-gun (vừa đi vừa bắn)!
+      // Cycle smoothly through 8-dir walk + signature attack / skill!
+      if (charKey === 'lao-thu') {
+        const seq = [
+          { deg: 90, mode: 'move' }, { deg: 45, mode: 'move' },
+          { deg: 0, mode: 'throw' },
+          { deg: 315, mode: 'move' }, { deg: 270, mode: 'move' },
+          { deg: 0, mode: 'leap' },
+          { deg: 180, mode: 'move' }, { deg: 135, mode: 'move' }
+        ];
+        const slot = Math.floor(frame / 6) % seq.length;
+        const sub = frame % 6;
+        const step = seq[slot];
+        const rad = (step.deg * Math.PI) / 180;
+        const leapZ = step.mode === 'leap' ? [0, 12, 18, 10, 0, 0][sub] : 0;
+        const ok = drawSheetHero(c, charKey, {
+          aimAngle: rad, moveAngle: rad, walk: frame,
+          moving: step.mode === 'move',
+          charging: step.mode === 'throw' && sub < 4 ? (sub + 1) * 0.25 : 0,
+          throwTime: step.mode === 'throw' && sub >= 4 ? (sub === 4 ? 0.24 : 0.08) : 0,
+          leaping: step.mode === 'leap', leapAngle: rad,
+          leapProgress: step.mode === 'leap' ? (sub + 0.5) / 6 : 0, leapZ,
+          frame, time: t, shield: 0, showShadow: true, scale: s, footX, footY
+        });
+        if (ok) return;
+      }
       const seq = [
         { deg: 90, move: true }, { deg: 45, move: true }, { deg: 0, move: true },
         { deg: 0, move: true, shoot: true },
@@ -1290,7 +1418,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     c.drawImage(portraitBuf, Math.round((canvas.width - dw) / 2), Math.round((canvas.height - dh) / 2), dw, dh);
   }
 
-  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels };
+  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawJavelinSprite, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels };
   window.HeroArt = api;
   window.TankArt = api;
   window.Showcase = { skins: SKINS, drawHero: drawHeroToCanvas, drawTank: drawHeroToCanvas };
@@ -2024,6 +2152,24 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
   }
 
+  // Open courtyard training room for Test Nhân Vật: wide central space for 8-dir running & leaps,
+  // plus 4 short cover walls so players can also test wall-stuck javelins and ricochets.
+  function testArena(cols, rows) {
+    const h = new Uint8Array(cols * (rows + 1));
+    const v = new Uint8Array((cols + 1) * rows);
+    for (let x = 0; x < cols; x++) { h[x] = 1; h[rows * cols + x] = 1; }
+    for (let y = 0; y < rows; y++) { v[y * (cols + 1)] = 1; v[y * (cols + 1) + cols] = 1; }
+    // Four symmetrical short cover pillars leaving the center completely wide open
+    const midY = Math.floor(rows / 2);
+    if (cols >= 11 && rows >= 7) {
+      h[2 * cols + 3] = 1; h[2 * cols + 4] = 1;
+      h[(rows - 2) * cols + (cols - 4)] = 1; h[(rows - 2) * cols + (cols - 5)] = 1;
+      v[midY * (cols + 1) + 4] = 1;
+      v[midY * (cols + 1) + (cols - 4)] = 1;
+    }
+    return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
+  }
+
   // Walls are symmetric under a half-turn on compact/medium maps; mega-maps use O(N) braided generator.
   function maze(cols, rows) {
     if (cols * rows > 750) return megaMaze(cols, rows);
@@ -2399,7 +2545,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // row, plus any new field it needs. Characters without an entry keep the classic gun.
   const WEAPONS = {
     red: {mag: 5, delay: 1, reload: 4, life: 6, bounces: 6, speed: SHOT_SPEED},   // Nam Súng Lục
-    green: {mag: 5, delay: 1, reload: 4, life: 6, bounces: 6, speed: SHOT_SPEED}  // Nữ Tiểu Liên
+    green: {mag: 5, delay: 1, reload: 4, life: 6, bounces: 6, speed: SHOT_SPEED}, // Nữ Tiểu Liên
+    hunter: {
+      type: 'javelin', mag: 0, delay: 0.30, reload: 0, life: 1.8, bounces: 0,
+      speed: 350, maxSpeed: 560, chargeTime: 0.72, minDamage: 24, maxDamage: 56
+    }  // Lao Thủ
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -2411,8 +2561,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // Add new characters here as they ship; unknown ids fall back to DEFAULT_STATS.
   const DEFAULT_STATS = {hp: 100, armor: 50, damage: 25};
   const CHARACTERS = {
-    red: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},   // Nam Súng Lục
-    green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}  // Nữ Tiểu Liên
+    red: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},     // Nam Súng Lục
+    green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},   // Nữ Tiểu Liên
+    hunter: {hp: 100, armor: 50, damage: 28, armorRegen: {delay: 4, rate: 10}}   // Lao Thủ
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.55s roll (~176px)
@@ -2420,8 +2571,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // roller, the gun comes back full (bullets already flying stop counting toward the
   // in-flight limit), the direction is locked once started, running into a wall stops the
   // roll on the spot, and the gun is blocked for 0.2s after the roll ends.
+  // Thiên Thương Giáng (Lao Thủ): crouch windup (0.14s) -> airborne leap arc (0.56s) ->
+  // ground slam AoE impact -> 0.32s pull-out recovery.
   const ROLL = {time: 0.55, speed: 320, cooldown: 10, fireDelay: 0.2};
-  const SKILLS = {red: 'roll', green: 'roll'};
+  const LEAP = {time: 1.02, windup: 0.14, airTime: 0.56, speed: 295, maxZ: 54, cooldown: 7, radius: 78, damage: 48};
+  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap'};
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
@@ -2450,7 +2604,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       // armor, any hit costs one heart, and losing one gives HEART_GRACE seconds of blinking
       // invulnerability during which shots fly through.
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
-      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' ? 0 : (this.cols > 15 ? 120 : 55));
+      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' || opts.mode === 'test' ? 0 : (this.cols > 15 ? 120 : 55));
       this.unlimited = this.roundTime <= 0;
 
       this.state = {
@@ -2460,6 +2614,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
         chestGoal: this.chestGoal, chestsOpened: 0, chests: [],
+        stuckJavelins: [],
         players: roster.map(({name, bot, color, tankId, team}, i) => {
           const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : (i % 4);
           const id = typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green');
@@ -2471,7 +2626,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             hp: this.hearts || stats.hp, maxHp: this.hearts || stats.hp,
             armor: this.hearts ? 0 : stats.armor, maxArmor: this.hearts ? 0 : stats.armor,
             skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
-            ammo: gun ? gun.mag : 0, mag: gun ? gun.mag : 0, reload: 0
+            ammo: gun ? gun.mag : 0, mag: gun ? gun.mag : 0, reload: 0,
+            charge: 0, throwTime: 0, leapZ: 0
           };
         }),
         round: 0, target, events: []
@@ -2568,12 +2724,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
     newRound() {
       const s = this.state;
-      const next = maze(this.cols, this.rows);
+      const isTest = this.gameMode === 'test';
+      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows);
       this.links = next.links;
       Object.assign(s, {
         walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [],
+        stuckJavelins: [],
         chests: [], chestsOpened: 0,
-        phase: 'countdown', time: 3, round: s.round + 1, winner: -1,
+        phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3,
+        round: s.round + 1, winner: -1,
         zone: this.initZone()
       });
       this.expiry = [];
@@ -2585,8 +2744,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       this.waitRelease = [];
       this.zoneTimers = s.players.map(() => 0);
 
-      const spawns = pickSpawns(this.cols, this.rows, s.players.length, s.round);
-      const midCell = Math.floor(this.cols / 2) + Math.floor(this.rows / 2) * this.cols;
+      const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
+      const testCells = [
+        midX - 2 + midY * this.cols,
+        midX + 3 + (midY - 1) * this.cols,
+        midX + 3 + (midY + 1) * this.cols,
+        midX - 3 + (midY - 2) * this.cols
+      ];
+      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) : pickSpawns(this.cols, this.rows, s.players.length, s.round);
+      const midCell = midX + midY * this.cols;
       const midPt = center(midCell, this.cols);
       s.players.forEach((p, i) => {
         const index = spawns[i];
@@ -2594,12 +2760,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const facing = this.links[index]
           .map(c => center(c, this.cols))
           .sort((a, b) => d2(a, midPt) - d2(b, midPt))[0];
-        const a = Math.atan2(facing.y - start.y, facing.x - start.x);
+        const a = isTest ? (i === 0 ? 0 : Math.PI) : Math.atan2(facing.y - start.y, facing.x - start.x);
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0
+          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0,
+          charge: 0, throwTime: 0, leapZ: 0, respawnAt: 0,
+          spawnX: start.x, spawnY: start.y
         });
+        delete p.rollA; delete p.leapA; delete p.leapHit;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -2607,6 +2776,31 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]]);
       }
       this.lastPower = null;
+    }
+
+    // Live hero swap inside Test Nhân Vật mode without restarting the arena.
+    switchHero(i, tankId) {
+      const p = this.state.players[i];
+      if (!p) return false;
+      const stats = statsOf(tankId);
+      const gun = WEAPONS[tankId];
+      p.tankId = tankId;
+      p.maxHp = this.hearts || stats.hp;
+      p.hp = p.maxHp;
+      p.maxArmor = this.hearts ? 0 : stats.armor;
+      p.armor = p.maxArmor;
+      p.mag = gun ? gun.mag : 0;
+      p.ammo = p.mag;
+      p.reload = 0;
+      p.cooldown = 0;
+      p.skillTime = 0;
+      p.skillCd = 0;
+      p.charge = 0;
+      p.throwTime = 0;
+      p.leapZ = 0;
+      delete p.rollA; delete p.leapA; delete p.leapHit;
+      this.emit('pickup', p, i);
+      return true;
     }
 
     emit(type, point, player, item) {
@@ -2687,6 +2881,33 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (!p.powerTime) p.power = '';
       }
       p.cooldown = Math.max(0, p.cooldown - dt);
+      if (p.throwTime > 0) p.throwTime = Math.max(0, p.throwTime - dt);
+
+      if (p.skillTime > 0 && Number.isFinite(p.leapA)) {
+        // Thiên Thương Giáng (Lao Thủ): crouch windup -> airborne parabolic leap -> ground slam -> 0.3s recovery.
+        const step = Math.min(dt, p.skillTime);
+        p.skillTime = Math.max(0, p.skillTime - dt);
+        const elapsed = LEAP.time - p.skillTime;
+        p.body = p.leapA;
+        p.a = p.leapA;
+        if (elapsed >= LEAP.windup && elapsed <= LEAP.windup + LEAP.airTime) {
+          const airProg = Math.max(0, Math.min(1, (elapsed - LEAP.windup) / LEAP.airTime));
+          p.leapZ = Math.sin(airProg * Math.PI) * LEAP.maxZ;
+          p.x += Math.cos(p.leapA) * LEAP.speed * speedMul * step;
+          p.y += Math.sin(p.leapA) * LEAP.speed * speedMul * step;
+          separateFromWalls(p, walls);
+        } else {
+          p.leapZ = 0;
+        }
+        if (p.skillTime <= 0) {
+          p.leapZ = 0;
+          delete p.leapA;
+          delete p.leapHit;
+        }
+        return;
+      }
+      p.leapZ = 0;
+
       if (p.skillTime > 0 && Number.isFinite(p.rollA)) {
         // Lăn Né: locked direction, ignores move input, still aims; a wall stops it dead.
         const step = Math.min(dt, p.skillTime);
@@ -2715,7 +2936,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const length = Math.hypot(vx, vy);
         if (length) { vx /= length; vy /= length; }
       }
-      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul;
+      const chargeSlow = p.charge > 0 ? 0.58 : 1;
+      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * chargeSlow;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -2738,7 +2960,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
-      if (p.skillTime > 0 && attacker >= 0) return false;  // Lăn Né: shots fly through the roller
+      if (p.skillTime > 0 && attacker >= 0 && (Number.isFinite(p.rollA) || (p.leapZ || 0) > 4)) return false;  // Lăn Né & airborne Thiên Thương Giáng dodge shots
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
@@ -2770,6 +2992,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.power = '';
       p.powerTime = 0;
       p.skillTime = 0;
+      p.charge = 0;
+      p.leapZ = 0;
+      if (this.gameMode === 'test' && p.bot) p.respawnAt = this.clock + 2.2;
       if (attacker >= 0 && attacker !== i && this.state.players[attacker]) {
         this.state.players[attacker].kills = (this.state.players[attacker].kills || 0) + 1;
       }
@@ -2786,7 +3011,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     // Magazine swap: fixed time whatever is left; only when the magazine is not full.
     startReload(p, i) {
       const gun = WEAPONS[p.tankId];
-      if (!gun || !p.alive || p.reload > 0 || p.ammo >= gun.mag) return false;
+      if (!gun || !gun.mag || !p.alive || p.reload > 0 || p.ammo >= gun.mag) return false;
       p.reload = gun.reload;
       this.emit('reload', p, i);
       return true;
@@ -2794,7 +3019,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
     // Q skill entry point: every character skill starts here.
     useSkill(p, i, input = {}) {
-      if (SKILLS[p.tankId] !== 'roll' || p.skillCd > 0 || p.skillTime > 0) return false;
+      const kind = SKILLS[p.tankId];
+      if (!kind || p.skillCd > 0 || p.skillTime > 0) return false;
       let a = p.a;
       if (Number.isFinite(input.moveA)) a = input.moveA;
       else {
@@ -2802,19 +3028,73 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
         if (vx || vy) a = Math.atan2(vy, vx);
       }
+      const isTest = this.gameMode === 'test';
+      if (kind === 'leap') {
+        p.leapA = heading(a);
+        p.a = p.leapA;
+        p.leapHit = false;
+        p.leapZ = 0;
+        p.charge = 0;
+        p.throwTime = 0;
+        p.skillTime = LEAP.time;
+        p.skillCd = isTest ? 2.4 : LEAP.cooldown;
+        p.cooldown = Math.max(p.cooldown, LEAP.time);
+        this.emit('skill', p, i);
+        return true;
+      }
+      if (kind !== 'roll') return false;
       p.rollA = heading(a);
       p.skillTime = ROLL.time;
-      p.skillCd = ROLL.cooldown;
+      p.skillCd = isTest ? 2.4 : ROLL.cooldown;
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
       if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
       return true;
     }
 
+    // Lao Thủ javelin launch (hold-to-charge -> release to throw; quick tap = normal javelin, full charge = faster/stronger + wind streak)
+    throwJavelin(p, i, charge = 0) {
+      if (p.cooldown > 0 || p.skillTime > 0) return;
+      const gun = WEAPONS.hunter;
+      const power = Math.max(0, Math.min(1, charge));
+      const full = power >= 0.85;
+      this.engage(p);
+      const speed = gun.speed + (gun.maxSpeed - gun.speed) * power;
+      const dmg = Math.round(gun.minDamage + (gun.maxDamage - gun.minDamage) * power);
+      const muzzle = {x: p.x + 20 * Math.cos(p.a), y: p.y + 20 * Math.sin(p.a)};
+      const spread = p.power === 'triple';
+      for (const offset of spread ? [0, -0.18, 0.18] : [0]) {
+        const a = p.a + offset;
+        this.state.bullets.push({
+          id: ++this.serial,
+          x: p.x + 12 * Math.cos(a),
+          y: p.y + 12 * Math.sin(a),
+          owner: i,
+          age: 0,
+          bounces: 0,
+          maxBounces: 0,
+          life: full ? gun.life * 1.25 : gun.life,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          kind: 'javelin',
+          charged: full,
+          damage: dmg
+        });
+      }
+      p.charge = 0;
+      p.throwTime = 0.28;
+      p.cooldown = gun.delay;
+      this.emit('shoot', muzzle, i);
+    }
+
     shoot(p, i) {
       if (p.cooldown > 0) return;
       this.engage(p);
       const gun = WEAPONS[p.tankId];
+      if (gun?.type === 'javelin') {
+        this.throwJavelin(p, i, p.charge || 0);
+        return;
+      }
       const {bullets, beams, missiles, walls, players} = this.state;
       const muzzle = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)};
       if (oneShot(p.power)) {
@@ -2835,7 +3115,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (gun && !rapid) {
+      if (gun && gun.mag && !rapid) {
         if (p.reload > 0) return;  // swapping the magazine: no shot until it is done
         if (p.ammo <= 0) { this.startReload(p, i); return; }
       } else if (!gun && bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
@@ -2854,7 +3134,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         bullets.push(shot);
       }
       this.emit('shoot', muzzle, i);
-      if (gun && !rapid && --p.ammo <= 0) this.startReload(p, i);  // Liên Thanh uses no ammo  // last round out: reload by itself
+      if (gun && gun.mag && !rapid && --p.ammo <= 0) this.startReload(p, i);
     }
 
     advanceMissile(m, dt) {
@@ -2913,6 +3193,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       b.y += dy * hit.fraction;
       if (hit.flipX || hit.flipY) {
         this.emit('bounce', b, b.owner);
+        if (b.kind === 'javelin') {
+          const list = this.state.stuckJavelins || (this.state.stuckJavelins = []);
+          list.push({id: ++this.serial, x: b.x, y: b.y, a: Math.atan2(b.vy, b.vx), ttl: 5.5});
+          if (list.length > 24) list.shift();
+          return false;
+        }
         if (++b.bounces > (b.maxBounces ?? 6)) return false;  // a straight shot breaks on the wall
         if (hit.flipX) { b.vx *= -1; b.x += Math.sign(b.vx) * 0.001; }
         if (hit.flipY) { b.vy *= -1; b.y += Math.sign(b.vy) * 0.001; }
@@ -2922,7 +3208,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const p = players[i];
         if (!p.alive || (i === b.owner && (!b.bounces || b.age < 0.16))) continue;
         if (ownerTeam && p.team === ownerTeam && i !== b.owner) continue;
-        if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner)) return false;
+        if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner, b.damage)) return false;
       }
       return true;
     }
@@ -2935,6 +3221,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         this.expiry.shift();
       }
       s.beams = s.beams.filter(b => (b.ttl -= dt) > 0);
+      if (s.stuckJavelins?.length) {
+        s.stuckJavelins = s.stuckJavelins.filter(j => (j.ttl -= dt) > 0);
+      }
       if (s.phase === 'play' && this.unlimited) {
         s.time += dt;
       } else {
@@ -2964,8 +3253,29 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           this.gameMode === 'explore' ? 5 + Math.random() * 3 :
           this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
-      const controls = s.players.map((p, i) => p.bot && p.alive ? think(this, i, dt) : (inputs[i] || {}));
+      const isTest = this.gameMode === 'test';
+      const controls = s.players.map((p, i) => {
+        if (!p.bot || !p.alive) return inputs[i] || {};
+        if (isTest) {
+          // Training dummies pace gently and face the player without firing lethal shots
+          const hero = s.players[0];
+          const a = hero ? Math.atan2(hero.y - p.y, hero.x - p.x) : p.a;
+          const sway = Math.sin(this.clock * 1.4 + i * 2.1);
+          return i === 2 ? {a, moveA: sway >= 0 ? Math.PI / 2 : -Math.PI / 2, pace: 0.42} : {a};
+        }
+        return think(this, i, dt);
+      });
       s.players.forEach((p, i) => {
+        if (isTest && p.bot && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
+          p.alive = true;
+          p.hp = p.maxHp;
+          p.armor = p.maxArmor;
+          p.x = p.spawnX ?? p.x;
+          p.y = p.spawnY ?? p.y;
+          p.invuln = 0.4;
+          p.respawnAt = 0;
+          this.emit('pickup', p, i);
+        }
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (p.alive && controls[i].reload) this.startReload(p, i);
@@ -2979,6 +3289,16 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
+        // Thiên Thương Giáng (Lao Thủ) ground slam AoE trigger right upon landing!
+        if (p.alive && Number.isFinite(p.leapA) && !p.leapHit && (LEAP.time - p.skillTime) >= LEAP.windup + LEAP.airTime) {
+          p.leapHit = true;
+          this.emit('slam', p, i);
+          s.players.forEach((q, j) => {
+            if (j === i || !q.alive) return;
+            if (p.team && q.team && p.team === q.team) return;
+            if (d2(p, q) <= LEAP.radius * LEAP.radius) this.damage(j, i, LEAP.damage);
+          });
+        }
         if (p.rollHit) { delete p.rollHit; this.emit('bounce', p, i); }
       });
       for (let i = 0; i < s.players.length; i++) {
@@ -3009,12 +3329,25 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         }
       }
       s.players.forEach((p, i) => {
-        this.fireHeld[i] = !!controls[i].fire;
-        if (!this.fireHeld[i]) this.waitRelease[i] = false;
-        if (p.alive && this.fireHeld[i] && !this.waitRelease[i]) this.shoot(p, i);
+        const held = !!controls[i].fire;
+        this.fireHeld[i] = held;
+        if (!held) this.waitRelease[i] = false;
+        const gun = WEAPONS[p.tankId];
+        if (gun?.type === 'javelin') {
+          if (!p.alive || p.skillTime > 0) { p.charge = 0; return; }
+          if (held && !this.waitRelease[i] && p.cooldown <= 0) {
+            p.charge = Math.min(1, (p.charge || 0) + dt / gun.chargeTime);
+          } else if (!held && p.charge > 0) {
+            this.throwJavelin(p, i, p.charge);
+          }
+          return;
+        }
+        if (p.alive && held && !this.waitRelease[i]) this.shoot(p, i);
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
+
+      if (isTest) return;
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
@@ -3069,6 +3402,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   Engine.statsOf = statsOf;
   Engine.SKILLS = SKILLS;
   Engine.ROLL = ROLL;
+  Engine.LEAP = LEAP;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
   Engine.HEART_GRACE = HEART_GRACE;
   if (typeof window !== 'undefined') window.Engine = Engine;
@@ -3377,10 +3711,20 @@ class Arena {
     // Reload sounds only play for the local player, and draw no burst.
     if(type==='reload'||type==='reloaded'){if(player===this.me)this.sound(type);return;}
     this.sound(type);
-    const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
-    if(boom&&!this.reduced)this.shake=.18;
+    const boom=type==='explode', hit=type==='hit', skill=type==='skill', slam=type==='slam', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
+    if((boom||slam)&&!this.reduced)this.shake=boom?.18:.16;
     else if(hit&&!this.reduced)this.shake=.09;
     if(flash&&this.tracks[player])this.tracks[player].kick=.26;
+    if(slam){
+      // Earthy dust & pebble burst for Thiên Thương Giáng ground impact (grounded steppe vibe, no magic sparkles)
+      this.labels.push({x,y:y-34,text:'THIÊN THƯƠNG GIÁNG!',color:'#f0c070',ttl:.85});
+      const dirt=['#e4c99b','#c9a26b','#8a6a3f','#cfd8e3','#d2463c'];
+      for(let i=0;i<22;i++){
+        const a=(i/22)*Math.PI*2+(Math.random()-.5)*.2, sp=60+Math.random()*135;
+        this.particles.push({x,y:y+8,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.75,ttl:.22+Math.random()*.22,color:dirt[i%dirt.length],size:i%3===0?5:3});
+      }
+      return;
+    }
     if(shoot){
       // Clean subtle grey gunsmoke wisps (zero stray yellow squares around the hero!)
       for(let i=0;i<2;i++){
@@ -3478,16 +3822,21 @@ class Arena {
     // Only the hero you control wears the light rim (both local players on a shared keyboard).
     const rim=focus||(this.me===-1&&!p.bot);
     const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
+    const leaping=p.skillTime>0&&Number.isFinite(p.leapA);
     const rollDur=window.Engine?.ROLL?.time||0.55;
+    const leapDur=window.Engine?.LEAP?.time||1.02;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
+    const leapProg=leaping?Math.max(0,Math.min(0.999,1-p.skillTime/leapDur)):0;
     const drawHero=(progOverride,showShadow=true)=>{
       if(isSheet){
-        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll!
+        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + roll + Lao Thu throw/leap!
         window.HeroArt.drawHeroSprite(c, skinKey, {
           aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
+          charging:p.charge||0, throwTime:p.throwTime||0,
+          leaping, leapAngle:p.leapA, leapProgress:leapProg, leapZ:p.leapZ||0,
           scale:1, footX:0, footY:16
         });
       }else{
@@ -3500,6 +3849,25 @@ class Arena {
         });
       }
     };
+    // Thiên Thương Giáng: ground landing AoE ring while airborne & crisp impact ring on slam!
+    if(leaping){
+      const slamR=window.Engine?.LEAP?.radius||78;
+      if((p.leapZ||0)>2){
+        c.save();
+        c.strokeStyle='rgba(140, 226, 190, 0.45)';
+        c.lineWidth=2;
+        c.setLineDash([5,4]);
+        c.beginPath();c.ellipse(0,14,slamR*.55,slamR*.32,0,0,Math.PI*2);c.stroke();
+        c.restore();
+      }else if(leapProg>=0.70&&leapProg<=0.86){
+        const expand=(leapProg-0.70)/0.16;
+        c.save();
+        c.strokeStyle=`rgba(240, 192, 112, ${(0.85*(1-expand)).toFixed(2)})`;
+        c.lineWidth=3;
+        c.beginPath();c.ellipse(0,14,slamR*(0.35+0.65*expand),slamR*(0.2+0.4*expand),0,0,Math.PI*2);c.stroke();
+        c.restore();
+      }
+    }
     // Lăn Né: crisp curled-up somersault roll with two progressive trailing afterimages!
     if(rolling&&!this.reduced){
       const alpha=c.globalAlpha;
@@ -3513,6 +3881,14 @@ class Arena {
     }
     if(rolling)c.globalAlpha*=.92;
     drawHero();
+    // Lao Thủ javelin charge bar right beneath feet while holding attack!
+    if((p.charge||0)>0.04&&p.alive){
+      const cw=30, cx0=-cw/2, cy0=20, chFrac=Math.min(1,p.charge);
+      const full=chFrac>=0.85;
+      c.fillStyle='#14101d';c.fillRect(cx0-1,cy0-1,cw+2,5);
+      c.fillStyle='#2a243d';c.fillRect(cx0,cy0,cw,3);
+      c.fillStyle=full?'#ffffff':'#f0c070';c.fillRect(cx0,cy0,Math.round(cw*chFrac),3);
+    }
     c.restore();
 
     const maxHp=p.maxHp||1;
@@ -3575,6 +3951,15 @@ class Arena {
   drawBullet(b){
     const c=this.ctx;
     const ang=Math.atan2(b.vy,b.vx);
+    if(b.kind==='javelin'){
+      c.save();
+      if(b.life&&b.life-b.age<.35)c.globalAlpha=Math.max(.2,(b.life-b.age)/.35);
+      if(window.HeroArt?.drawJavelinSprite?.(c,b.charged?1:0,b.x,b.y,ang,1)){
+        c.restore();
+        return;
+      }
+      c.restore();
+    }
     const rapid=Boolean(b.rapid);
     c.save();
     // Bullets with a set life fade out over their last half second.
@@ -3904,6 +4289,14 @@ class Arena {
       const p=s.players[i];
       if(p.alive&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
+    // Wall-stuck javelins (Lao Thủ): rear shaft + red streamer protruding from wall face
+    for(const j of s.stuckJavelins||[]){
+      if(!inView(j.x,j.y,40))continue;
+      c.save();
+      if(j.ttl<0.8)c.globalAlpha=Math.max(0,j.ttl/0.8);
+      window.HeroArt?.drawJavelinSprite?.(c,2,j.x,j.y,j.a,1);
+      c.restore();
+    }
     s.players.forEach((p,i)=>{
       if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
     });
@@ -3999,10 +4392,11 @@ const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
-// 2 starter gun heroes: Red (Nam Súng Lục) and Green (Nữ Tiểu Liên), both with the Q skill Lăn Né.
+// 3 playable pixel-art heroes: Nam Súng Lục, Nữ Tiểu Liên, and Lao Thủ (original steppe javelin hunter).
 const STARTERS=[
-  {id:'red',   name:'Nam Súng Lục',     colorIndex:1, accent:'#ff6e5e', skillTitle:'Súng Lục · 8 hướng', skillDesc:'Xoay 8 hướng mượt, áo khoác da & khăn đỏ.', hasSkill:false},
-  {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Tiểu Liên · 4 hướng bắn', skillDesc:'Tóc hai bím, mũ nồi & xả tiểu liên nảy lửa.', hasSkill:false},
+  {id:'red',    name:'Nam Súng Lục',  colorIndex:1, accent:'#ff6e5e', skillTitle:'Q: Lăn Né · Súng Lục',   skillDesc:'Xoay 8 hướng mượt, áo khoác da, khăn đỏ & lăn né đạn.', hasSkill:true},
+  {id:'green',  name:'Nữ Tiểu Liên',  colorIndex:0, accent:'#7be053', skillTitle:'Q: Lăn Né · Tiểu Liên',  skillDesc:'Tóc hai bím, mũ nồi, xả tiểu liên 4 hướng & lăn né.', hasSkill:true},
+  {id:'hunter', name:'Lao Thủ',       colorIndex:2, accent:'#8ce2be', skillTitle:'Q: Thiên Thương Giáng',  skillDesc:'Giữ để gồng ném lao mạnh hơn · Q nhảy cao đâm lao xuống đất!', hasSkill:true, isNew:true},
 ];
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
@@ -4121,6 +4515,7 @@ function sound(type){
     case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
     case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
     case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
+    case 'slam':tone(165,36,.30,.10,0,'sawtooth');tone(92,28,.24,.08,.04,'triangle');break;
     case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
     case 'pickup':case 'shield':tone(620,1130,.17);tone(1150,1490,.14,.03,.08);break;
     case 'chest':[523,659,784,1047].forEach((v,i)=>tone(v,v*1.04,.16,.055,i*.06,'triangle'));break;
@@ -4450,6 +4845,12 @@ const GAME_MODES={
     // Every 15-20 s (the first one each round a bit sooner) a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
     opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,
       maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']}
+  },
+  test:{
+    id:'test',name:'Phòng Test Nhân Vật',shortName:'Test Nhân Vật',
+    badge:'TỰ DO · BIA TẬP TỰ HỒI SINH',accent:'#8ce2be',
+    desc:'Sân tập rộng thoáng có 2 Bia Tập tự hồi sinh. Test chạy 8 hướng, gồng ném lao, lao cắm tường & chiêu Q thoải mái!',
+    opts:{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99}
   }
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
@@ -4502,6 +4903,38 @@ function startOfflineMode(modeId){
   ];
   begin('solo',roster,0,{...cfg.opts});
 }
+
+function startHeroTest(heroId='hunter'){
+  const st=starterById(heroId);
+  const roster=[
+    {name:st.name,bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
+    {name:'Bia Tập Đứng',bot:true,color:1,tankId:'red',team:'dummy'},
+    {name:'Bia Tập Di Chuyển',bot:true,color:0,tankId:'green',team:'dummy'}
+  ];
+  begin('solo',roster,0,{...GAME_MODES.test.opts});
+}
+
+function openHeroTestPicker(){
+  // Put Lao Thủ (new!) first so the player can test him in 1 click!
+  const ordered=[starterById('hunter'),...STARTERS.filter(s=>s.id!=='hunter')];
+  const cards=ordered.map(st=>
+    '<button type="button" class="tank-card'+(st.id==='hunter'?' selected':'')+'" data-test-hero="'+st.id+'" style="--accent:'+st.accent+'">'+
+      (st.isNew?'<span class="hero-new-badge">MỚI</span>':'')+
+      '<canvas class="tank-preview" width="128" height="128" data-tank="'+st.id+'"></canvas>'+
+      '<span class="tank-name">'+st.name+'</span>'+
+      '<div class="tank-skill-slot active-skill"><strong>'+st.skillTitle+'</strong><span>'+st.skillDesc+'</span></div>'+
+      '<span class="mode-cta" style="margin-top:4px;color:'+st.accent+'">Test ngay →</span>'+
+    '</button>'
+  ).join('');
+  panel('Test Nhân Vật',
+    '<p>Chọn nhân vật để vào <b>Sân Tập Tự Do</b> (không đếm ngược, Bia Tập tự hồi sinh, đổi nhân vật ngay trong sân):</p>'+
+    '<div class="tank-grid">'+cards+'</div>',hide,true);
+  animateModalTanks('.tank-preview');
+  for(const btn of modal.querySelectorAll('[data-test-hero]')){
+    btn.onclick=()=>startHeroTest(btn.dataset.testHero);
+  }
+}
+$('test-hero').onclick=openHeroTestPicker;
 
 function openModePicker(){
   const cards=MODE_LIST.map(m=>
@@ -4885,6 +5318,36 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
   engine=me===0?new Engine(roster,targetPts,0,opts):null;
   state=engine?.state;previous=null;
+  const testBar=$('test-bar');
+  if(testBar){
+    const isTest=opts.mode==='test'&&engine;
+    testBar.hidden=!isTest;
+    testBar.innerHTML='';
+    if(isTest){
+      const ordered=[starterById('hunter'),...STARTERS.filter(s=>s.id!=='hunter')];
+      for(const st of ordered){
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='test-swap'+(roster[0].tankId===st.id?' active':'');
+        btn.dataset.swap=st.id;
+        btn.textContent=st.name;
+        btn.onclick=()=>{
+          if(!engine)return;
+          engine.switchHero(0,st.id);
+          state.players[0].name=st.name;
+          const card=$('scores').children[0];
+          if(card){
+            const b=card.querySelector('b');
+            if(b)b.textContent=st.name;
+          }
+          for(const b of testBar.querySelectorAll('.test-swap'))b.classList.toggle('active',b.dataset.swap===st.id);
+          sound('pickup');
+          document.activeElement?.blur();
+        };
+        testBar.append(btn);
+      }
+    }
+  }
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
   predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];ack=[];
@@ -5011,32 +5474,40 @@ function hud(s){
       syncScoreCard(rEl,s.players[rIdx],s.hearts);
     }
   }
-  if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
+  const isTest=s.mode==='test';
+  if(isTest)put('round','Sân Tập');
+  else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
   else put('round','Vòng '+s.round);
 
   const mins=Math.floor(secs/60), rem=secs%60;
-  const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime));
+  const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime)||isTest);
   put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
   $('time').title=infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
-  // Q skill button: Lăn Né, with its cooldown counting down.
+  // Q skill button: Thiên Thương Giáng (Lao Thủ) or Lăn Né (Nam/Nữ), with cooldown countdown.
   const skillBtn=$('skill-btn');
-  const hasSkill=!!(player&&Engine.SKILLS?.[player.tankId]);
+  const skillKind=player&&Engine.SKILLS?.[player.tankId];
+  const hasSkill=!!skillKind;
   skillBtn.hidden=!hasSkill||mode==='shared';
   if(hasSkill){
-    const rolling=player.skillTime>0, cd=player.skillCd||0;
-    skillBtn.classList.toggle('active',rolling);
-    skillBtn.classList.toggle('cooldown',!rolling&&cd>0);
-    put('skill-label',rolling?'Lăn!':cd>0?Math.ceil(cd)+'s':'Lăn Né');
+    const active=player.skillTime>0, cd=player.skillCd||0;
+    const isLeap=skillKind==='leap';
+    skillBtn.classList.toggle('active',active);
+    skillBtn.classList.toggle('cooldown',!active&&cd>0);
+    skillBtn.title=isLeap
+      ?'Thiên Thương Giáng: nhảy lên rồi đâm lao xuống đất gây sát thương diện rộng!'
+      :'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
+    put('skill-label',active?(isLeap?'Giáng!':'Lăn!'):cd>0?Math.ceil(cd)+'s':(isLeap?'Thiên Thương':'Lăn Né'));
   }
 
-  // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
+  // Magazine HUD (hidden for javelin/infinite-ammo weapons without a magazine).
   const ammoHud=$('ammo-hud');
   const gun=player&&Engine.WEAPONS[player.tankId];
-  ammoHud.hidden=!gun;
-  if(gun){
+  const hasMag=Boolean(gun&&gun.mag>0);
+  ammoHud.hidden=!hasMag;
+  if(hasMag){
     // Magazine: rounds left, or the swap countdown while reloading. Tap it (or R) to reload early.
     const reloading=player.reload>0, ammo=player.ammo??gun.mag;
     ammoHud.classList.toggle('empty',reloading||ammo===0);
@@ -5045,10 +5516,12 @@ function hud(s){
     put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':player.power==='rapid'?'∞':ammo+'/'+gun.mag);
   }
 
+  const isJavelin=gun?.type==='javelin';
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
-  let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · R nạp · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+  let hint=touch.matches?(isJavelin?'Trái lái · Giữ nút bắn gồng ném lao · Q Thiên Thương':(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn')):
+    (isJavelin?'WASD chạy 8 hướng · Giữ chuột/Space gồng ném lao · Q Thiên Thương Giáng':
+      isExplore?'WASD lái · Chuột ngắm · R nạp · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
       'WASD lái · Chuột ngắm · R nạp · Q lăn né'+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
@@ -5058,12 +5531,16 @@ function hud(s){
   }else if(s.hearts&&player.alive&&player.invuln>0.3){
     color='#ff4d6a';
     hint='Mất 1 tim · bất tử '+Math.ceil(player.invuln)+'s, đạn bay xuyên qua';
+  }else if(isJavelin&&player.alive&&(player.charge||0)>0.05){
+    const full=player.charge>=0.85;
+    color=full?'#ffffff':'#f0c070';
+    hint=full?'GỒNG ĐẦY! Thả chuột phóng lao cực mạnh!':'Đang gồng lao… thả chuột để ném';
   }else if(player.reload>0&&player.alive){
     color='#fb923c';
     hint='Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
-    color='#64f4ff';
-    hint='Lăn Né · đạn bay xuyên qua người!';
+    color=skillKind==='leap'?'#8ce2be':'#64f4ff';
+    hint=skillKind==='leap'?'Thiên Thương Giáng · nhảy cao đâm lao xuống đất!':'Lăn Né · đạn bay xuyên qua người!';
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];
     hint=bonuses[player.power][0]+' · '+(player.powerTime>0?Math.ceil(player.powerTime)+'s':

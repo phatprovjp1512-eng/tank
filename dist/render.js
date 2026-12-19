@@ -298,10 +298,20 @@ class Arena {
     // Reload sounds only play for the local player, and draw no burst.
     if(type==='reload'||type==='reloaded'){if(player===this.me)this.sound(type);return;}
     this.sound(type);
-    const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
-    if(boom&&!this.reduced)this.shake=.18;
+    const boom=type==='explode', hit=type==='hit', skill=type==='skill', slam=type==='slam', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
+    if((boom||slam)&&!this.reduced)this.shake=boom?.18:.16;
     else if(hit&&!this.reduced)this.shake=.09;
     if(flash&&this.tracks[player])this.tracks[player].kick=.26;
+    if(slam){
+      // Earthy dust & pebble burst for Thiên Thương Giáng ground impact (grounded steppe vibe, no magic sparkles)
+      this.labels.push({x,y:y-34,text:'THIÊN THƯƠNG GIÁNG!',color:'#f0c070',ttl:.85});
+      const dirt=['#e4c99b','#c9a26b','#8a6a3f','#cfd8e3','#d2463c'];
+      for(let i=0;i<22;i++){
+        const a=(i/22)*Math.PI*2+(Math.random()-.5)*.2, sp=60+Math.random()*135;
+        this.particles.push({x,y:y+8,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.75,ttl:.22+Math.random()*.22,color:dirt[i%dirt.length],size:i%3===0?5:3});
+      }
+      return;
+    }
     if(shoot){
       // Clean subtle grey gunsmoke wisps (zero stray yellow squares around the hero!)
       for(let i=0;i<2;i++){
@@ -399,16 +409,21 @@ class Arena {
     // Only the hero you control wears the light rim (both local players on a shared keyboard).
     const rim=focus||(this.me===-1&&!p.bot);
     const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
+    const leaping=p.skillTime>0&&Number.isFinite(p.leapA);
     const rollDur=window.Engine?.ROLL?.time||0.55;
+    const leapDur=window.Engine?.LEAP?.time||1.02;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
+    const leapProg=leaping?Math.max(0,Math.min(0.999,1-p.skillTime/leapDur)):0;
     const drawHero=(progOverride,showShadow=true)=>{
       if(isSheet){
-        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll!
+        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + roll + Lao Thu throw/leap!
         window.HeroArt.drawHeroSprite(c, skinKey, {
           aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
+          charging:p.charge||0, throwTime:p.throwTime||0,
+          leaping, leapAngle:p.leapA, leapProgress:leapProg, leapZ:p.leapZ||0,
           scale:1, footX:0, footY:16
         });
       }else{
@@ -421,6 +436,25 @@ class Arena {
         });
       }
     };
+    // Thiên Thương Giáng: ground landing AoE ring while airborne & crisp impact ring on slam!
+    if(leaping){
+      const slamR=window.Engine?.LEAP?.radius||78;
+      if((p.leapZ||0)>2){
+        c.save();
+        c.strokeStyle='rgba(140, 226, 190, 0.45)';
+        c.lineWidth=2;
+        c.setLineDash([5,4]);
+        c.beginPath();c.ellipse(0,14,slamR*.55,slamR*.32,0,0,Math.PI*2);c.stroke();
+        c.restore();
+      }else if(leapProg>=0.70&&leapProg<=0.86){
+        const expand=(leapProg-0.70)/0.16;
+        c.save();
+        c.strokeStyle=`rgba(240, 192, 112, ${(0.85*(1-expand)).toFixed(2)})`;
+        c.lineWidth=3;
+        c.beginPath();c.ellipse(0,14,slamR*(0.35+0.65*expand),slamR*(0.2+0.4*expand),0,0,Math.PI*2);c.stroke();
+        c.restore();
+      }
+    }
     // Lăn Né: crisp curled-up somersault roll with two progressive trailing afterimages!
     if(rolling&&!this.reduced){
       const alpha=c.globalAlpha;
@@ -434,6 +468,14 @@ class Arena {
     }
     if(rolling)c.globalAlpha*=.92;
     drawHero();
+    // Lao Thủ javelin charge bar right beneath feet while holding attack!
+    if((p.charge||0)>0.04&&p.alive){
+      const cw=30, cx0=-cw/2, cy0=20, chFrac=Math.min(1,p.charge);
+      const full=chFrac>=0.85;
+      c.fillStyle='#14101d';c.fillRect(cx0-1,cy0-1,cw+2,5);
+      c.fillStyle='#2a243d';c.fillRect(cx0,cy0,cw,3);
+      c.fillStyle=full?'#ffffff':'#f0c070';c.fillRect(cx0,cy0,Math.round(cw*chFrac),3);
+    }
     c.restore();
 
     const maxHp=p.maxHp||1;
@@ -496,6 +538,15 @@ class Arena {
   drawBullet(b){
     const c=this.ctx;
     const ang=Math.atan2(b.vy,b.vx);
+    if(b.kind==='javelin'){
+      c.save();
+      if(b.life&&b.life-b.age<.35)c.globalAlpha=Math.max(.2,(b.life-b.age)/.35);
+      if(window.HeroArt?.drawJavelinSprite?.(c,b.charged?1:0,b.x,b.y,ang,1)){
+        c.restore();
+        return;
+      }
+      c.restore();
+    }
     const rapid=Boolean(b.rapid);
     c.save();
     // Bullets with a set life fade out over their last half second.
@@ -824,6 +875,14 @@ class Arena {
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
       if(p.alive&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
+    }
+    // Wall-stuck javelins (Lao Thủ): rear shaft + red streamer protruding from wall face
+    for(const j of s.stuckJavelins||[]){
+      if(!inView(j.x,j.y,40))continue;
+      c.save();
+      if(j.ttl<0.8)c.globalAlpha=Math.max(0,j.ttl/0.8);
+      window.HeroArt?.drawJavelinSprite?.(c,2,j.x,j.y,j.a,1);
+      c.restore();
     }
     s.players.forEach((p,i)=>{
       if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);

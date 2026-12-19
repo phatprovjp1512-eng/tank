@@ -153,7 +153,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
- assert.deepEqual(Object.keys(C).sort(),['green','red']); // Kỵ Sĩ and Boss are gone
+ assert.deepEqual(Object.keys(C).sort(),['green','hunter','red']);
  for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
@@ -216,7 +216,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // bullets fly through the roller, the gun comes back full, no turning mid-roll,
 // a wall stops the roll on the spot, 0.2s before the next shot, 10s cooldown.
 {
- assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll'});
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap'});
  assert.deepEqual(Engine.ROLL,{time:0.55,speed:320,cooldown:10,fireDelay:0.2});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -599,6 +599,38 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  const r=new Engine([{name:'A',tankId:'red'},{name:'B',tankId:'green'}],1,0,{mode:'royale',zone:true,cols:21,rows:15});
  assert.equal(r.state.hearts,0); assert.equal(r.state.players[0].hp,100); assert.equal(r.state.players[0].armor,50);
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
+// Lao Thủ (hunter) & Test Nhân Vật sandbox mode: instant play, hold-to-charge javelin,
+// wall-stuck javelins, Q Thiên Thương Giáng leap arc + ground slam, and live hero swap.
+{
+ const e=new Engine([
+  {name:'Lao Thủ',bot:false,color:2,tankId:'hunter',team:'hero'},
+  {name:'Bia Tập Đứng',bot:true,color:1,tankId:'red',team:'dummy'},
+  {name:'Bia Tập Di Chuyển',bot:true,color:0,tankId:'green',team:'dummy'}
+ ],99,0,{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99});
+ const s=e.state; const p=s.players[0];
+ assert.equal(s.phase,'play','test mode starts immediately');
+ for(let k=0;k<48;k++) e.step(1/60,[{fire:true,a:0}]);
+ assert(p.charge>=0.9,'holding fire builds full charge');
+ e.step(1/60,[{fire:false,a:0}]);
+ assert.equal(s.bullets.length,1); assert.equal(s.bullets[0].kind,'javelin'); assert.equal(s.bullets[0].charged,true);
+ // Fire upward into top wall -> embeds into stuckJavelins
+ p.cooldown=0;
+ e.step(1/60,[{fire:true,a:-Math.PI/2}]); e.step(1/60,[{fire:false,a:-Math.PI/2}]);
+ for(let k=0;k<120;k++) e.step(1/60,[{}]);
+ assert(s.stuckJavelins.length>=1,'javelin sticks into wall');
+ // Q skill Thiên Thương Giáng -> airborne leapZ > 45 and slam event on landing
+ e.step(1/60,[{skill:true,a:0}]);
+ let maxZ=0, sawSlam=false;
+ for(let k=0;k<75;k++){
+  e.step(1/60,[{}]);
+  if(p.leapZ>maxZ) maxZ=p.leapZ;
+  if(s.events.some(ev=>ev.type==='slam')) sawSlam=true;
+ }
+ assert(maxZ>=45,'Thiên Thương Giáng lifts hero smoothly');
+ assert(sawSlam,'Thiên Thương Giáng triggers slam on landing');
+ assert(e.switchHero(0,'red')&&p.tankId==='red'&&p.mag===5);
+ assert(e.switchHero(0,'hunter')&&p.tankId==='hunter'&&p.mag===0);
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Lao Thu Test');
 
 
