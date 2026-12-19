@@ -189,7 +189,12 @@
     let addOverlayFlash = false;
     let flashRow = aimRow;
 
+    let addChargeGleam = false;
+
     if (charKey === 'lao-thu') {
+      const hasThrow8 = cfg.throw8dir && ss.ready(cfg.throw8dir.file);
+      const hasThrow4 = cfg.throw4dir && ss.ready(cfg.throw4dir.file);
+      const hasIdle8  = cfg.idle8dir && ss.ready(cfg.idle8dir.file);
       if (leaping && cfg.leap4dir && ss.ready(cfg.leap4dir.file)) {
         spec = cfg.leap4dir;
         const lDeg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
@@ -201,20 +206,42 @@
         else if (p < 0.70) col = 3;  // Plunge down, both hands gripping shaft
         else if (p < 0.84) col = 4;  // Ground impact slam + dirt splash
         else col = 5;                // Pull out & stand recovery (0.3s)
-      } else if (throwTime > 0 && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
-        spec = cfg.throw4dir;
-        const quad = Math.round(aimDeg / 90) & 3;
-        row = [1, 0, 2, 3][quad]; // S=0, E=1, W=2, N=3
-        col = throwTime > 0.14 ? 4 : 5; // Release -> empty-hand follow-through
-      } else if (charging > 0 && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
-        spec = cfg.throw4dir;
-        const quad = Math.round(aimDeg / 90) & 3;
-        row = [1, 0, 2, 3][quad]; // S=0, E=1, W=2, N=3
+      } else if (throwTime > 0 && (hasThrow8 || hasThrow4)) {
+        if (hasThrow8) {
+          spec = cfg.throw8dir;
+          row = aimRow; // All 8 directions: N, NE, E, SE, S, SW, W, NW!
+        } else {
+          spec = cfg.throw4dir;
+          const quad = Math.round(aimDeg / 90) & 3;
+          row = [1, 0, 2, 3][quad];
+        }
+        col = throwTime > 0.14 ? 4 : 5; // Release lunge -> empty-hand follow-through
+      } else if (charging > 0 && moving && ss.ready(cfg.move8dir.file)) {
+        // Move-while-charging: NEVER freeze legs! Keep full 8-dir stride animated facing exact aim octant!
+        spec = cfg.move8dir;
+        row = aimRow;
+        const backpedal = Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
+        col = backpedal ? (5 - walkCol) : walkCol;
+        addChargeGleam = charging >= 0.82;
+      } else if (charging > 0 && (hasThrow8 || hasThrow4)) {
+        if (hasThrow8) {
+          spec = cfg.throw8dir;
+          row = aimRow; // All 8 directions: N, NE, E, SE, S, SW, W, NW!
+        } else {
+          spec = cfg.throw4dir;
+          const quad = Math.round(aimDeg / 90) & 3;
+          row = [1, 0, 2, 3][quad];
+        }
         col = charging < 0.25 ? 0 : (charging < 0.55 ? 1 : (charging < 0.85 ? 2 : 3));
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir;
         row = moveRow;
         col = walkCol;
+      } else if (hasIdle8) {
+        // Dedicated unbroken standing idle pose for ALL 8 directions (N..NW — zero split torso at 10:30/1:30!)
+        spec = cfg.idle8dir;
+        row = 0;
+        col = aimRow;
       } else if (aimOct === 2 && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = 0; row = 0;
       } else if (aimOct === 1 && ss.ready(cfg.poses.file)) {
@@ -223,8 +250,6 @@
         spec = cfg.poses; col = 2; row = 0;
       } else if (aimOct === 6 && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = 3; row = 0;
-      } else if ((aimOct === 0 || aimOct === 4) && cfg.throw4dir && ss.ready(cfg.throw4dir.file)) {
-        spec = cfg.throw4dir; row = aimOct === 0 ? 1 : 2; col = 0;
       } else if (ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
@@ -335,6 +360,14 @@
         const bobY = (moving && col !== 0 && col !== 3) ? -s : 0;
         drawPixelMuzzleFlash(c, fx + kickX + tip[0] * s, fy + kickY + bobY + tip[1] * s, ROW_FLASH_DEG[flashRow], s);
       }
+    }
+
+    if (addChargeGleam) {
+      const gx = fx + Math.round(Math.cos(aimAngle) * 14) * s;
+      const gy = fy - 17 * s + Math.round(Math.sin(aimAngle) * 11) * s;
+      c.fillStyle = '#ffffff';
+      c.fillRect(gx - s, gy, 3 * s, s);
+      c.fillRect(gx, gy - s, s, 3 * s);
     }
 
     drawShadowAndShield('post');

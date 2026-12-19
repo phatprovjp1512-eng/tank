@@ -938,7 +938,7 @@
         const length = Math.hypot(vx, vy);
         if (length) { vx /= length; vy /= length; }
       }
-      const chargeSlow = p.charge > 0 ? 0.58 : 1;
+      const chargeSlow = p.charge > 0 ? 0.82 : 1;
       const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * chargeSlow;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);

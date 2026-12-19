@@ -609,8 +609,10 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  ],99,0,{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99});
  const s=e.state; const p=s.players[0];
  assert.equal(s.phase,'play','test mode starts immediately');
- for(let k=0;k<48;k++) e.step(1/60,[{fire:true,a:0}]);
+ const startX=p.x;
+ for(let k=0;k<48;k++) e.step(1/60,[{fire:true,right:true,a:0}]);
  assert(p.charge>=0.9,'holding fire builds full charge');
+ assert(p.x-startX>75,'moves smoothly while holding attack (not frozen): '+(p.x-startX));
  e.step(1/60,[{fire:false,a:0}]);
  assert.equal(s.bullets.length,1); assert.equal(s.bullets[0].kind,'javelin'); assert.equal(s.bullets[0].charged,true);
  // Fire upward into top wall -> embeds into stuckJavelins

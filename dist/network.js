@@ -23,7 +23,7 @@
     ? Math.round(v * 1000) / 1000 : v;
 
   // Only accept bounded, finite map data before drawing a remote frame.
-  const MODES = ['royale', 'explore', 'quick'];
+  const MODES = ['royale', 'explore', 'quick', 'test'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 9000 &&
     Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 9000);
@@ -40,6 +40,7 @@
       (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
       validZone(s.zone) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
+      (s.stuckJavelins === undefined || (Array.isArray(s.stuckJavelins) && s.stuckJavelins.length <= 32 && s.stuckJavelins.every(j => point(j) && Number.isFinite(j.a) && Number.isFinite(j.ttl)))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
@@ -53,12 +54,16 @@
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.regen === undefined || typeof p.regen === 'boolean') &&
         (p.rollA === undefined || Number.isFinite(p.rollA)) &&
+        (p.leapA === undefined || Number.isFinite(p.leapA)) &&
+        (p.leapZ === undefined || (Number.isFinite(p.leapZ) && p.leapZ >= 0 && p.leapZ <= 200)) &&
+        (p.charge === undefined || (Number.isFinite(p.charge) && p.charge >= 0 && p.charge <= 2)) &&
+        (p.throwTime === undefined || (Number.isFinite(p.throwTime) && p.throwTime >= 0 && p.throwTime <= 5)) &&
         (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
         (p.mag === undefined || (Number.isInteger(p.mag) && p.mag >= 0 && p.mag <= 99)) &&
         (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
-        (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
+        (p.tankId === undefined || ['red','green','hunter'].includes(p.tankId)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen) &&
