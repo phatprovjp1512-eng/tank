@@ -212,49 +212,49 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  p.armor=10; e.engage(p); step(e,10*60); assert.equal(p.armor,10);
  Engine.CHARACTERS.red.armorRegen=saved;
 }
-// Lăn Né (design doc): Q rolls 0.3s in the move direction (aim when standing still),
+// Lăn Né (design doc): Q rolls 0.55s in the move direction (aim when standing still),
 // bullets fly through the roller, the gun comes back full, no turning mid-roll,
 // a wall stops the roll on the spot, 0.2s before the next shot, 10s cooldown.
 {
  assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll'});
- assert.deepEqual(Engine.ROLL,{time:0.3,speed:320,cooldown:10,fireDelay:0.2});
+ assert.deepEqual(Engine.ROLL,{time:0.55,speed:320,cooldown:10,fireDelay:0.2});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
  step(e,180);
  const [p,q]=s.players;
- // Standing still: rolls toward the aim, about 96px in 0.3s, then the 10s cooldown runs.
+ // Standing still: rolls toward the aim, about 176px in 0.55s, then the 10s cooldown runs.
  Object.assign(p,{x:300,y:300,a:0}); Object.assign(q,{x:700,y:500});
  step(e,1,[{skill:true,a:0}]);
- assert(p.skillTime>0.27&&p.skillTime<=0.3); assert.equal(p.rollA,0); assert(p.skillCd>9.9);
+ assert(p.skillTime>0.52&&p.skillTime<=0.55); assert.equal(p.rollA,0); assert(p.skillCd>9.9);
  assert(s.events.some(ev=>ev.type==='skill'));
- step(e,17,[{up:true,a:Math.PI/2}]); step(e,8);      // move input cannot steer the roll
+ step(e,32,[{up:true,a:Math.PI/2}]); step(e,8);      // move input cannot steer the roll
  assert.equal(p.skillTime,0);
- assert(Math.abs(p.x-396)<2,'rolled ~96px: '+p.x); assert(Math.abs(p.y-300)<1e-6);
+ assert(Math.abs(p.x-476)<2,'rolled ~176px: '+p.x); assert(Math.abs(p.y-300)<1e-6);
  step(e,1,[{skill:true,a:0}]); assert.equal(p.skillTime,0); // still on cooldown
  // Moving: rolls the way you walk, not the way you aim.
  p.skillCd=0; Object.assign(p,{x:300,y:300});
  step(e,1,[{skill:true,down:true,a:0}]);
  assert(Math.abs(p.rollA-Math.PI/2)<1e-9);
- step(e,25);
- assert(Math.abs(p.y-396)<2); assert(Math.abs(p.x-300)<1e-6);
+ step(e,40);
+ assert(Math.abs(p.y-476)<2); assert(Math.abs(p.x-300)<1e-6);
  // No shooting during the roll and for 0.2s after it.
  p.skillCd=0; s.bullets=[];
  step(e,1,[{skill:true,a:Math.PI}]);
  const fired=()=>s.bullets.filter(b=>b.owner===0).length;
- for(let f=0;f<29;f++) step(e,1,[{fire:true,a:-Math.PI/2}]); // 0.3s roll + 0.18s
+ for(let f=0;f<43;f++) step(e,1,[{fire:true,a:-Math.PI/2}]); // 0.55s roll + 0.17s
  assert.equal(fired(),0,'gun blocked during the roll and the 0.2s after');
- step(e,2,[{fire:true,a:-Math.PI/2}]); assert.equal(fired(),1);
+ step(e,3,[{fire:true,a:-Math.PI/2}]); assert.equal(fired(),1);
  // Bullets fly through a rolling hero, and storm damage still lands.
  s.bullets=[]; p.skillCd=0; p.invuln=0; Object.assign(p,{x:300,y:300}); Object.assign(q,{x:300,y:200});
  step(e,1,[{skill:true,a:0}]);
  assert.equal(e.damage(0,1),false); assert.equal(p.hp,100); assert.equal(p.armor,50);
  e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,85);
- step(e,30);
+ step(e,45);
  // Gun comes back full: a roll refills the magazine and cancels a reload in progress.
  s.bullets=[]; p.skillCd=0; p.cooldown=0; p.ammo=0; p.reload=3;
  step(e,1,[{skill:true,a:0}]);
  assert.equal(p.ammo,5); assert.equal(p.reload,0);
- p.ammo=2; p.skillCd=0; step(e,30); step(e,1,[{skill:true,a:0}]); assert.equal(p.ammo,5); step(e,25);
+ p.ammo=2; p.skillCd=0; step(e,45); step(e,1,[{skill:true,a:0}]); assert.equal(p.ammo,5); step(e,40);
  // Walls: rolling into a wall stops the roll right there (no sliding along it),
  // and the 0.2s gun delay starts from the stop.
  s.bullets=[]; p.skillCd=0; p.cooldown=0;
@@ -271,8 +271,8 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  step(e,10,[{}]); assert.equal(p.x,xStop,'stays put after stopping');
  // Rolling parallel along a wall does not count as hitting it.
  p.skillCd=0; p.cooldown=0; Object.assign(p,{x:300,y:wall.y+wall.h+17});
- step(e,1,[{skill:true,moveA:0}]); step(e,25);
- assert(Math.abs(p.x-396)<2,'full roll along the wall: '+p.x);
+ step(e,1,[{skill:true,moveA:0}]); step(e,40);
+ assert(Math.abs(p.x-476)<2,'full roll along the wall: '+p.x);
  // A new round resets the cooldown.
  p.skillCd=7; e.state.phase='round'; e.state.time=0.01; step(e,200);
  assert.equal(s.players[0].skillCd,0);

@@ -179,7 +179,9 @@
       spec = cfg.roll4dir;
       const rollDeg = Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg;
       row = Math.round(rollDeg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
-      col = Math.max(0, Math.min(5, Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6)));
+      const rollSeq = [0, 1, 2, 3, 1, 2, 3, 4, 5]; // Snappy double-spin across 0.55s (~61ms/frame)
+      const stepIdx = Math.max(0, Math.min(rollSeq.length - 1, Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * rollSeq.length)));
+      col = rollSeq[stepIdx];
     } else if (moving && shooting && ss.ready(cfg.move8dir.file)) {
       spec = cfg.move8dir;
       row = aimRow;

@@ -384,7 +384,7 @@ class Arena {
     // Only the hero you control wears the light rim (both local players on a shared keyboard).
     const rim=focus||(this.me===-1&&!p.bot);
     const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
-    const rollDur=window.Engine?.ROLL?.time||0.3;
+    const rollDur=window.Engine?.ROLL?.time||0.55;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
     const drawHero=(progOverride,showShadow=true)=>{
       if(isSheet){

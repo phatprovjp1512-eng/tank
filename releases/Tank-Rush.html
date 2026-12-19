@@ -710,7 +710,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       spec = cfg.roll4dir;
       const rollDeg = Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg;
       row = Math.round(rollDeg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
-      col = Math.max(0, Math.min(5, Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6)));
+      const rollSeq = [0, 1, 2, 3, 1, 2, 3, 4, 5]; // Snappy double-spin across 0.55s (~61ms/frame)
+      const stepIdx = Math.max(0, Math.min(rollSeq.length - 1, Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * rollSeq.length)));
+      col = rollSeq[stepIdx];
     } else if (moving && shooting && ss.ready(cfg.move8dir.file)) {
       spec = cfg.move8dir;
       row = aimRow;
@@ -2388,12 +2390,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}  // Nữ Tiểu Liên
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
-  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a short 0.3s roll
+  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.55s roll (~176px)
   // in the move direction (aim direction when standing still). Bullets fly through the
   // roller, the gun comes back full (bullets already flying stop counting toward the
   // in-flight limit), the direction is locked once started, running into a wall stops the
   // roll on the spot, and the gun is blocked for 0.2s after the roll ends.
-  const ROLL = {time: 0.3, speed: 320, cooldown: 10, fireDelay: 0.2};
+  const ROLL = {time: 0.55, speed: 320, cooldown: 10, fireDelay: 0.2};
   const SKILLS = {red: 'roll', green: 'roll'};
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
@@ -3386,7 +3388,7 @@ class Arena {
     // Only the hero you control wears the light rim (both local players on a shared keyboard).
     const rim=focus||(this.me===-1&&!p.bot);
     const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
-    const rollDur=window.Engine?.ROLL?.time||0.3;
+    const rollDur=window.Engine?.ROLL?.time||0.55;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
     const drawHero=(progOverride,showShadow=true)=>{
       if(isSheet){

@@ -530,12 +530,12 @@
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}  // Nữ Tiểu Liên
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
-  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a short 0.3s roll
+  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.55s roll (~176px)
   // in the move direction (aim direction when standing still). Bullets fly through the
   // roller, the gun comes back full (bullets already flying stop counting toward the
   // in-flight limit), the direction is locked once started, running into a wall stops the
   // roll on the spot, and the gun is blocked for 0.2s after the roll ends.
-  const ROLL = {time: 0.3, speed: 320, cooldown: 10, fireDelay: 0.2};
+  const ROLL = {time: 0.55, speed: 320, cooldown: 10, fireDelay: 0.2};
   const SKILLS = {red: 'roll', green: 'roll'};
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
