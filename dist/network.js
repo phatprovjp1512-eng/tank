@@ -39,7 +39,6 @@
       validZone(s.zone) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
-      s.bullets.every(b => b.free === undefined || typeof b.free === 'boolean') &&
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
@@ -52,7 +51,9 @@
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.regen === undefined || typeof p.regen === 'boolean') &&
         (p.rollA === undefined || Number.isFinite(p.rollA)) &&
-        (p.reloading === undefined || typeof p.reloading === 'boolean') &&
+        (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
+        (p.mag === undefined || (Number.isInteger(p.mag) && p.mag >= 0 && p.mag <= 99)) &&
+        (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
@@ -226,7 +227,7 @@
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
-          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill']) input[key] = packet[key] === true;
+          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;

@@ -128,6 +128,7 @@ function sound(type){
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
+    case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
     case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
     case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
     case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
@@ -530,11 +531,11 @@ $('offline').onclick=openModePicker;
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -677,6 +678,7 @@ function onNetwork(event,data){
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
       if(data.input.skill&&!remoteInputs[data.index]?.skill)remoteSkillTaps[data.index]=true;
+      if(data.input.reload&&!remoteInputs[data.index]?.reload)remoteReloadTaps[data.index]=true;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
       break;
@@ -706,7 +708,7 @@ function toggleMap(){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyR','KeyN','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
@@ -720,6 +722,7 @@ window.addEventListener('keydown',e=>{
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
+    if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -732,6 +735,9 @@ document.addEventListener('visibilitychange',()=>{
 });
 $('skill-btn').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();skillTap=true}
+};
+$('ammo-hud').onclick=()=>{
+  if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
 };
 $('map-btn').onclick=toggleMap;
 
@@ -815,8 +821,10 @@ function input(i){
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
+    command.reload=keys.has('KeyR')||reloadTap;
     tap=false;
     skillTap=false;
+    reloadTap=false;
   }else{
     command.skill=keys.has('KeyN');  // shared keyboard: player 2 rolls with N
     if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
@@ -882,7 +890,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
-  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];ack=[];
+  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];ack=[];
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
@@ -1020,28 +1028,27 @@ function hud(s){
   const gun=player&&Engine.WEAPONS[player.tankId];
   ammoHud.hidden=!gun;
   if(gun){
-    const flying=(s.bullets||[]).filter(b=>b.owner===me&&!b.free).length;
-    const left=Math.max(0,gun.maxInFlight-flying);
-    // Out of bullets: the gun reloads until every bullet is back (5/5).
-    const reloading=!!player.reloading;
-    ammoHud.classList.toggle('empty',reloading||left===0);
-    ammoHud.title=reloading?'Đang nạp đạn: chờ đủ '+gun.maxInFlight+' viên mới bắn được':'Số đạn còn bắn được';
-    put('ammo-label',(reloading?'Nạp ':'')+left+'/'+gun.maxInFlight);
+    // Magazine: rounds left, or the swap countdown while reloading. Tap it (or R) to reload early.
+    const reloading=player.reload>0, ammo=player.ammo??gun.mag;
+    ammoHud.classList.toggle('empty',reloading||ammo===0);
+    ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
+    ammoHud.title=reloading?'Đang thay băng đạn':'Đạn trong băng · bấm R hoặc chạm để nạp sớm';
+    put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':ammo+'/'+gun.mag);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
-      'WASD lái · Chuột ngắm · Q lăn né'+(hasMap?' · M bản đồ':''));
+    (isExplore?'WASD lái · Chuột ngắm · R nạp · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+      'WASD lái · Chuột ngắm · R nạp · Q lăn né'+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
-  }else if(player.reloading&&player.alive){
+  }else if(player.reload>0&&player.alive){
     color='#fb923c';
-    hint='Hết đạn · đang nạp'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
+    hint='Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint='Lăn Né · đạn bay xuyên qua người!';
@@ -1119,9 +1126,11 @@ function loop(now){
         if(state.phase==='play')ack[i].elapsed+=dt;
         const fire=v.fire||remoteTaps[i];
         const skill=v.skill||remoteSkillTaps[i];
+        const reload=v.reload||remoteReloadTaps[i];
         remoteTaps[i]=false;
         remoteSkillTaps[i]=false;
-        return {...v,fire,skill};
+        remoteReloadTaps[i]=false;
+        return {...v,fire,skill,reload};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);

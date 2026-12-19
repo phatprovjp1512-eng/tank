@@ -276,8 +276,8 @@ class Arena {
   burst({id,x,y,type,player}){
     if(id<=this.lastId)return;
     this.lastId=id;
-    // "Reloaded" only makes noise for the local player, and draws no burst.
-    if(type==='reloaded'){if(player===this.me)this.sound(type);return;}
+    // Reload sounds only play for the local player, and draw no burst.
+    if(type==='reload'||type==='reloaded'){if(player===this.me)this.sound(type);return;}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
@@ -427,6 +427,9 @@ class Arena {
       if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,regenBlink?'#e4f6ff':'#8fd3ff');
       const f=hp/maxHp;
       bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
+      // Magazine swap in progress: a thin white bar fills up under the health bar.
+      const gun=window.Engine?.WEAPONS?.[p.tankId];
+      if(p.reload>0&&gun)bar(heartsY+7,2,1-p.reload/gun.reload,'#f4f1ff');
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);

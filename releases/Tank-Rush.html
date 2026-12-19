@@ -286,6 +286,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .ammo-hud[hidden]{display:none}
 .ammo-hud svg{width:16px;height:16px}
 .ammo-hud.empty{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
+.ammo-hud.low{color:#ffcf40}
+.ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
+.ammo-hud{cursor:pointer}
 .skill-hud.cooldown{
   background:#383354;color:#b2aacf;
   box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);
@@ -474,7 +477,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   <div id="bottom">
     <span id="round"></span>
     <button type="button" id="skill-btn" class="skill-hud" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><kbd>Q</kbd><svg><use href="#roll-icon"/></svg><span id="skill-label">Lăn Né</span></button>
-    <span id="ammo-hud" class="ammo-hud" title="Số đạn còn bắn được" hidden><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></span>
+    <button type="button" id="ammo-hud" class="ammo-hud" title="Đạn trong băng · bấm R hoặc chạm để nạp sớm" hidden><kbd>R</kbd><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></button>
     <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
     <span id="keys"></span>
     <span id="time"></span>
@@ -1530,7 +1533,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       validZone(s.zone) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
-      s.bullets.every(b => b.free === undefined || typeof b.free === 'boolean') &&
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
@@ -1543,7 +1545,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.skillCd === undefined || (Number.isFinite(p.skillCd) && p.skillCd >= 0 && p.skillCd <= 60)) &&
         (p.regen === undefined || typeof p.regen === 'boolean') &&
         (p.rollA === undefined || Number.isFinite(p.rollA)) &&
-        (p.reloading === undefined || typeof p.reloading === 'boolean') &&
+        (p.ammo === undefined || (Number.isInteger(p.ammo) && p.ammo >= 0 && p.ammo <= 99)) &&
+        (p.mag === undefined || (Number.isInteger(p.mag) && p.mag >= 0 && p.mag <= 99)) &&
+        (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
         (p.tankId === undefined || ['red','green'].includes(p.tankId)) &&
@@ -1717,7 +1721,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
-          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill']) input[key] = packet[key] === true;
+          for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
@@ -2212,6 +2216,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     const action = {};
+    // Nobody in sight and the magazine is running low: swap in a fresh one now.
+    if (!visible && p.mag && p.ammo <= 2 && !p.reload) action.reload = true;
 
     const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 56);
     // Low armor and nobody in sight: hold still for a moment so armor regen can refill it,
@@ -2232,7 +2238,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
       action.a = direction + brain.error;
-      if (brain.load <= 0 && !p.cooldown) {
+      if (brain.load <= 0 && !p.cooldown && !(p.reload > 0)) {
         action.fire = true;
         if (p.power === 'laser') {
           action.fire = false;
@@ -2346,17 +2352,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
   // Default hero for a roster entry without tankId, by its color slot.
   const TANK_BY_COLOR = ['green', 'red', 'green', 'red'];
-  // Guns per character (design doc, weapons.basic):
-  //   maxInFlight  bullets a hero may have flying at once; a new shot needs an old one gone
-  //   rate         shots per second while the trigger is held
-  //   life         seconds a bullet keeps flying before it fades
-  //   reloadFull   the gun reloads as soon as one of the hero's bullets disappears (or the
-  //                last one is fired) while others still fly: no shot, however many were
-  //                fired, until all of them are gone again and the gun is full
+  // Guns per character: a magazine that is swapped whole.
+  //   mag     rounds in a full magazine
+  //   delay   seconds between two shots
+  //   reload  seconds to swap in a new magazine, the same however many rounds were used;
+  //           starts by itself when the magazine runs dry, or early with the reload input
+  //           (R) while rounds remain; no shooting until it is done
+  //   life    seconds a bullet keeps flying before it fades
   // Characters without an entry keep the classic gun. Add new characters here as they ship.
   const WEAPONS = {
-    red: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true},   // Nam Súng Lục
-    green: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true}  // Nữ Tiểu Liên
+    red: {mag: 5, delay: 1, reload: 4, life: 6},   // Nam Súng Lục
+    green: {mag: 5, delay: 1, reload: 4, life: 6}  // Nữ Tiểu Liên
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -2408,11 +2414,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : (i % 4);
           const id = typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green');
           const stats = statsOf(id);
+          const gun = WEAPONS[id];
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
             hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
-            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false, reloading: false
+            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
+            ammo: gun ? gun.mag : 0, mag: gun ? gun.mag : 0, reload: 0
           };
         }),
         round: 0, target, events: []
@@ -2538,7 +2546,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0, reloading: false
+          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -2692,6 +2700,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.regen = false;
     }
 
+    // Magazine swap: fixed time whatever is left; only when the magazine is not full.
+    startReload(p, i) {
+      const gun = WEAPONS[p.tankId];
+      if (!gun || !p.alive || p.reload > 0 || p.ammo >= gun.mag) return false;
+      p.reload = gun.reload;
+      this.emit('reload', p, i);
+      return true;
+    }
+
     // Q skill entry point: every character skill starts here.
     useSkill(p, i, input = {}) {
       if (SKILLS[p.tankId] !== 'roll' || p.skillCd > 0 || p.skillTime > 0) return false;
@@ -2706,8 +2723,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.skillTime = ROLL.time;
       p.skillCd = ROLL.cooldown;
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
-      for (const b of this.state.bullets) if (b.owner === i) b.free = true;  // gun comes back full
-      p.reloading = false;
+      if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
       return true;
     }
@@ -2736,13 +2752,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      const flying = bullets.filter(b => b.owner === i && !b.free).length;
-      if (p.reloading) {
-        if (flying > 0) return;  // still reloading: wait for the gun to be full again
-        p.reloading = false;
-      }
-      if (flying >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
-      p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      if (gun) {
+        if (p.reload > 0) return;  // swapping the magazine: no shot until it is done
+        if (p.ammo <= 0) { this.startReload(p, i); return; }
+      } else if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
+      p.cooldown = gun ? gun.delay : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -2753,8 +2767,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (gun) shot.life = gun.life;
         bullets.push(shot);
       }
-      if (gun?.reloadFull && flying + 1 >= gun.maxInFlight) p.reloading = true;  // last bullet out
       this.emit('shoot', muzzle, i);
+      if (gun && --p.ammo <= 0) this.startReload(p, i);  // last round out: reload by itself
     }
 
     advanceMissile(m, dt) {
@@ -2864,6 +2878,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       s.players.forEach((p, i) => {
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
+        if (p.alive && controls[i].reload) this.startReload(p, i);
+        if (p.reload > 0) {
+          p.reload = Math.max(0, p.reload - dt);
+          if (!p.reload) { p.ammo = p.mag; this.emit('reloaded', p, i); }
+        }
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -2910,24 +2929,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (p.alive && this.fireHeld[i] && !this.waitRelease[i]) this.shoot(p, i);
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
-      const gone = new Set();
-      s.bullets = s.bullets.filter(b => {
-        const keep = this.advanceShot(b, dt);
-        if (!keep && !b.free) gone.add(b.owner);
-        return keep;
-      });
-      // A bullet just disappeared while others still fly: the gun starts reloading.
-      // Reload is done once all of the hero's bullets are gone (faded or hit someone).
-      if (gone.size || s.players.some(p => p.reloading)) {
-        const live = new Set(s.bullets.filter(b => !b.free).map(b => b.owner));
-        for (const i of gone) {
-          const p = s.players[i];
-          if (p && WEAPONS[p.tankId]?.reloadFull && live.has(i)) p.reloading = true;
-        }
-        s.players.forEach((p, i) => {
-          if (p.reloading && !live.has(i)) { p.reloading = false; this.emit('reloaded', p, i); }
-        });
-      }
+      s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
@@ -3266,8 +3268,8 @@ class Arena {
   burst({id,x,y,type,player}){
     if(id<=this.lastId)return;
     this.lastId=id;
-    // "Reloaded" only makes noise for the local player, and draws no burst.
-    if(type==='reloaded'){if(player===this.me)this.sound(type);return;}
+    // Reload sounds only play for the local player, and draw no burst.
+    if(type==='reload'||type==='reloaded'){if(player===this.me)this.sound(type);return;}
     this.sound(type);
     const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
@@ -3417,6 +3419,9 @@ class Arena {
       if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,regenBlink?'#e4f6ff':'#8fd3ff');
       const f=hp/maxHp;
       bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
+      // Magazine swap in progress: a thin white bar fills up under the health bar.
+      const gun=window.Engine?.WEAPONS?.[p.tankId];
+      if(p.reload>0&&gun)bar(heartsY+7,2,1-p.reload/gun.reload,'#f4f1ff');
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
@@ -3963,6 +3968,7 @@ function sound(type){
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
+    case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
     case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
     case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
     case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
@@ -4365,11 +4371,11 @@ $('offline').onclick=openModePicker;
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,manualRed=false;
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],ack=[],errorX=0,errorY=0;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -4512,6 +4518,7 @@ function onNetwork(event,data){
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
       if(data.input.skill&&!remoteInputs[data.index]?.skill)remoteSkillTaps[data.index]=true;
+      if(data.input.reload&&!remoteInputs[data.index]?.reload)remoteReloadTaps[data.index]=true;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
       break;
@@ -4541,7 +4548,7 @@ function toggleMap(){
   }
 }
 
-const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
+const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyR','KeyN','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
   if(e.code==='Escape'||e.code==='KeyP'){
@@ -4555,6 +4562,7 @@ window.addEventListener('keydown',e=>{
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
+    if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
@@ -4567,6 +4575,9 @@ document.addEventListener('visibilitychange',()=>{
 });
 $('skill-btn').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();skillTap=true}
+};
+$('ammo-hud').onclick=()=>{
+  if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
 };
 $('map-btn').onclick=toggleMap;
 
@@ -4650,8 +4661,10 @@ function input(i){
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
     command.skill=keys.has('KeyQ')||skillTap;
+    command.reload=keys.has('KeyR')||reloadTap;
     tap=false;
     skillTap=false;
+    reloadTap=false;
   }else{
     command.skill=keys.has('KeyN');  // shared keyboard: player 2 rolls with N
     if(manualRed)command.turn=Number(keys.has('Period'))-Number(keys.has('Comma'));
@@ -4717,7 +4730,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   state=engine?.state;previous=null;
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
-  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];ack=[];
+  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];ack=[];
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
@@ -4855,28 +4868,27 @@ function hud(s){
   const gun=player&&Engine.WEAPONS[player.tankId];
   ammoHud.hidden=!gun;
   if(gun){
-    const flying=(s.bullets||[]).filter(b=>b.owner===me&&!b.free).length;
-    const left=Math.max(0,gun.maxInFlight-flying);
-    // Out of bullets: the gun reloads until every bullet is back (5/5).
-    const reloading=!!player.reloading;
-    ammoHud.classList.toggle('empty',reloading||left===0);
-    ammoHud.title=reloading?'Đang nạp đạn: chờ đủ '+gun.maxInFlight+' viên mới bắn được':'Số đạn còn bắn được';
-    put('ammo-label',(reloading?'Nạp ':'')+left+'/'+gun.maxInFlight);
+    // Magazine: rounds left, or the swap countdown while reloading. Tap it (or R) to reload early.
+    const reloading=player.reload>0, ammo=player.ammo??gun.mag;
+    ammoHud.classList.toggle('empty',reloading||ammo===0);
+    ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
+    ammoHud.title=reloading?'Đang thay băng đạn':'Đạn trong băng · bấm R hoặc chạm để nạp sớm';
+    put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':ammo+'/'+gun.mag);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mapOpts.cols>15||mapOpts.rows>9;
   let hint=touch.matches?(hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?'WASD lái · Chuột ngắm · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
-      'WASD lái · Chuột ngắm · Q lăn né'+(hasMap?' · M bản đồ':''));
+    (isExplore?'WASD lái · Chuột ngắm · R nạp · Q lăn né · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
+      'WASD lái · Chuột ngắm · R nạp · Q lăn né'+(hasMap?' · M bản đồ':''));
   let color='';
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
-  }else if(player.reloading&&player.alive){
+  }else if(player.reload>0&&player.alive){
     color='#fb923c';
-    hint='Hết đạn · đang nạp'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
+    hint='Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint='Lăn Né · đạn bay xuyên qua người!';
@@ -4954,9 +4966,11 @@ function loop(now){
         if(state.phase==='play')ack[i].elapsed+=dt;
         const fire=v.fire||remoteTaps[i];
         const skill=v.skill||remoteSkillTaps[i];
+        const reload=v.reload||remoteReloadTaps[i];
         remoteTaps[i]=false;
         remoteSkillTaps[i]=false;
-        return {...v,fire,skill};
+        remoteReloadTaps[i]=false;
+        return {...v,fire,skill,reload};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);

@@ -170,6 +170,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
   assert.equal(b.hp,hp); assert.equal(b.armor,armor); assert.equal(b.alive,true);
   step(e,25); // clear hit invuln
  }
+ Object.assign(a,{ammo:5,reload:0}); // 5-round magazine: skip the swap for this health check
  step(e,1,[{fire:true,a:0}]); step(e,35);
  assert.equal(b.hp,0); assert.equal(b.alive,false);
  step(e,10); assert.equal(s.phase,'round'); assert.equal(a.score,1);
@@ -249,14 +250,11 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  assert.equal(e.damage(0,1),false); assert.equal(p.hp,100); assert.equal(p.armor,50);
  e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,85);
  step(e,30);
- // Gun comes back full: 5 bullets flying, roll, and 5 more can go out.
- s.bullets=[]; p.skillCd=0; p.cooldown=0; p.invuln=q.invuln=99; Object.assign(p,{x:480,y:96}); Object.assign(q,{x:900,y:500});
- for(let f=0;f<130;f++){p.invuln=q.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
- assert.equal(fired(),5);
+ // Gun comes back full: a roll refills the magazine and cancels a reload in progress.
+ s.bullets=[]; p.skillCd=0; p.cooldown=0; p.ammo=0; p.reload=3;
  step(e,1,[{skill:true,a:0}]);
- assert(s.bullets.filter(b=>b.owner===0).every(b=>b.free));
- for(let f=0;f<150;f++){p.invuln=q.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
- assert.equal(s.bullets.filter(b=>b.owner===0&&!b.free).length,5);
+ assert.equal(p.ammo,5); assert.equal(p.reload,0);
+ p.ammo=2; p.skillCd=0; step(e,30); step(e,1,[{skill:true,a:0}]); assert.equal(p.ammo,5); step(e,25);
  // Walls: rolling into a wall stops the roll right there (no sliding along it),
  // and the 0.2s gun delay starts from the stop.
  s.bullets=[]; p.skillCd=0; p.cooldown=0;
@@ -307,70 +305,60 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  Object.assign(p,{x:200,y:60}); step(e,30);
  assert.equal(e.brains[0].resting,false,'a foe in sight ends the rest: bots still fight');
 }
-// Hero guns (design doc): Nam and Nữ fire 2.5 shots per second, keep at most 5 bullets
-// in flight, each bullet lives 6 seconds. The gun reloads once the 5th bullet is out, or
-// as soon as any bullet disappears while others still fly: no shot, however many were
-// fired, until every bullet is gone and the gun is full again (5/5).
+// Hero guns (Nam and Nữ): a 5-round magazine, 1 second between shots, bullets live 6s.
+// The magazine is swapped whole in a fixed 4 seconds, however many rounds were used:
+// it starts by itself when the magazine runs dry, or early with the reload input (R).
+// No shooting while reloading.
 {
  const W=Engine.WEAPONS;
- assert.deepEqual(W.red,{maxInFlight:5,rate:2.5,life:6,reloadFull:true});
- assert.deepEqual(W.green,{maxInFlight:5,rate:2.5,life:6,reloadFull:true});
+ assert.deepEqual(W.red,{mag:5,delay:1,reload:4,life:6});
+ assert.deepEqual(W.green,{mag:5,delay:1,reload:4,life:6});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state;
  e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
  step(e,180);
  const [nam,nu]=s.players;
+ assert.equal(nam.ammo,5); assert.equal(nam.mag,5); assert.equal(nam.reload,0);
  Object.assign(nam,{x:480,y:96}); Object.assign(nu,{x:480,y:440});
- const mine=()=>s.bullets.filter(b=>b.owner===0);
- // Holding fire: first shot at once, then one every 0.4s (24 frames).
- const times=[];
- for(let f=0;f<150;f++){const n=mine().length;nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);if(mine().length>n)times.push(f);}
- assert.equal(times.length,5,'max 5 bullets in flight');
- for(let k=1;k<5;k++) assert(Math.abs(times[k]-times[k-1]-24)<=1,'0.4s between shots');
- assert(mine().every(b=>b.life===6));
- assert.equal(nam.reloading,true,'5th bullet out starts the reload');
- // Bullets fade one by one after ~6s; while any is still flying the gun stays locked.
- const first=mine()[0];
- for(let f=0;f<400&&first.age<5.9;f++){nam.invuln=nu.invuln=99;step(e,1);}
- nam.invuln=nu.invuln=99; step(e,10); assert(!s.bullets.includes(first));
- assert(mine().length>0&&mine().length<5);
- const left=mine().length;
- nam.invuln=nu.invuln=99; step(e,1,[{fire:true,a:Math.PI/2}]);
- assert.equal(mine().length,left,'no shot mid-reload even with free slots');
- assert.equal(nam.reloading,true);
- // Once the last bullet is gone the reload ends (with a "reloaded" event) and firing works.
- const tick=e.serial;
- for(let f=0;f<200&&mine().length;f++){nam.invuln=nu.invuln=99;step(e,1);}
- assert.equal(mine().length,0); assert.equal(nam.reloading,false);
- assert(s.events.some(ev=>ev.type==='reloaded'&&ev.player===0&&ev.id>tick));
- nam.invuln=nu.invuln=99; step(e,1,[{fire:true,a:Math.PI/2}]);
- assert.equal(mine().length,1,'gun full again');
- // Fewer than 5 fired: more shots are fine until one disappears, then the gun reloads too.
- s.bullets=[]; nam.cooldown=0; nam.reloading=false;
- for(let f=0;f<60;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:f<50,a:Math.PI/2}]);}
- assert.equal(mine().length,3); assert.equal(nam.reloading,false,'no reload while all 3 still fly');
- for(let f=0;f<20;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
- assert.equal(mine().length,4,'can add a 4th before any bullet is gone');
- for(let f=0;f<500&&mine().length===4;f++){nam.invuln=nu.invuln=99;step(e,1);}
- assert.equal(mine().length,3); assert.equal(nam.reloading,true,'first bullet gone starts the reload');
- for(let f=0;f<10;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
- assert.equal(mine().length<=3,true,'no shot while reloading, even with 2 slots free');
- for(let f=0;f<300&&mine().length;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
- assert.equal(nam.reloading,false);
- nam.invuln=nu.invuln=99; step(e,1,[{fire:true,a:Math.PI/2}]);
- assert(mine().length>=1,'fires again once the gun is full');
- // A single bullet: when it is gone the gun is already full, so there is nothing to wait for.
- s.bullets=[]; nam.cooldown=0; nam.reloading=false;
- nam.invuln=nu.invuln=99; step(e,1,[{fire:true,a:Math.PI/2}]);
- for(let f=0;f<500&&mine().length;f++){nam.invuln=nu.invuln=99;step(e,1);}
- assert.equal(nam.reloading,false);
- // Lăn Né ends a reload at once: the gun comes back full.
- s.bullets=[]; nam.cooldown=0; nam.skillCd=0;
- for(let f=0;f<130;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
- assert.equal(nam.reloading,true);
- step(e,1,[{skill:true,a:0}]); assert.equal(nam.reloading,false);
- for(let f=0;f<40;f++){nam.invuln=nu.invuln=99;step(e,1,[{fire:true,a:Math.PI/2}]);}
- assert(mine().filter(b=>!b.free).length>=1,'fires right after the roll');
+ const shots=[], seen=[]; let last=e.serial;
+ const hold=(n,input={fire:true,a:Math.PI/2})=>{for(let f=0;f<n;f++){nam.invuln=nu.invuln=99;e.step(1/60,[input]);
+  for(const ev of s.events) if(ev.id>last&&ev.player===0){ if(ev.type==='shoot') shots.push(e.clock); else seen.push(ev.type); }
+  last=e.serial;}};
+ // Holding fire: one shot per second, the 5th empties the magazine and starts the 4s reload.
+ hold(5*60);
+ assert.equal(shots.length,5,'5 rounds in the magazine');
+ for(let k=1;k<5;k++) assert(Math.abs(shots[k]-shots[k-1]-1)<0.02,'1s between shots');
+ assert(s.bullets.filter(b=>b.owner===0).every(b=>b.life===6));
+ assert.equal(nam.ammo,0); assert(nam.reload>0);
+ const emptyAt=shots[4];
+ assert(seen.includes('reload'));
+ // While reloading nothing fires; the 6th shot comes right after the 4s swap
+ // (1s of it already passed during the first hold).
+ hold(3*60+30);
+ assert.equal(shots.length,6);
+ assert(Math.abs(shots[5]-emptyAt-4)<0.05,'reload takes 4s: '+(shots[5]-emptyAt));
+ assert(seen.includes('reloaded'));
+ assert.equal(nam.ammo,4);
+ // R with rounds left: same fixed 4s, no shot meanwhile, then a full magazine.
+ hold(90,{}); // let the delay pass
+ assert.equal(nam.ammo,4);
+ const before=shots.length;
+ hold(1,{reload:true});
+ assert(nam.reload>3.9);
+ hold(3*60+50,{fire:true,a:Math.PI/2});
+ assert.equal(shots.length,before,'no shot while reloading');
+ hold(15,{}); assert.equal(nam.reload,0); assert.equal(nam.ammo,5,'full again after 4s');
+ // R on a full magazine does nothing; reload cannot restart mid-reload.
+ hold(1,{reload:true}); assert.equal(nam.reload,0);
+ nam.ammo=1; hold(1,{reload:true}); const r=nam.reload; hold(30,{reload:true}); assert(nam.reload<r);
+ // A new round refills the magazine and cancels any reload.
+ nam.ammo=2; nam.reload=2; s.phase='round'; s.time=0.01; step(e,200);
+ assert.equal(s.players[0].ammo,5); assert.equal(s.players[0].reload,0);
+ // Bots swap magazines when nobody is in sight.
+ const b=new Engine([{name:'Bot',bot:true,tankId:'red'},{name:'P',bot:false,tankId:'green'}],5);
+ b.itemDelay=Infinity; b.state.walls=b.state.walls.slice(0,4); step(b,180);
+ Object.assign(b.state.players[0],{x:60,y:60,ammo:2}); Object.assign(b.state.players[1],{x:900,y:520});
+ step(b,30); assert(b.state.players[0].reload>0,'bot reloads out of sight');
 }
 for(let i=0;i<1000;i++) {
  const e=new Engine(Array.from({length:2+i%3},(_,i)=>({name:'player'+i,bot:true})));

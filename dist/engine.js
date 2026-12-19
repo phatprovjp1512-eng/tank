@@ -368,6 +368,8 @@
     }
 
     const action = {};
+    // Nobody in sight and the magazine is running low: swap in a fresh one now.
+    if (!visible && p.mag && p.ammo <= 2 && !p.reload) action.reload = true;
 
     const outOfZone = zone && Math.hypot(p.x - zone.x, p.y - zone.y) > Math.max(48, zone.r - 56);
     // Low armor and nobody in sight: hold still for a moment so armor regen can refill it,
@@ -388,7 +390,7 @@
       }
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
       action.a = direction + brain.error;
-      if (brain.load <= 0 && !p.cooldown) {
+      if (brain.load <= 0 && !p.cooldown && !(p.reload > 0)) {
         action.fire = true;
         if (p.power === 'laser') {
           action.fire = false;
@@ -502,17 +504,17 @@
 
   // Default hero for a roster entry without tankId, by its color slot.
   const TANK_BY_COLOR = ['green', 'red', 'green', 'red'];
-  // Guns per character (design doc, weapons.basic):
-  //   maxInFlight  bullets a hero may have flying at once; a new shot needs an old one gone
-  //   rate         shots per second while the trigger is held
-  //   life         seconds a bullet keeps flying before it fades
-  //   reloadFull   the gun reloads as soon as one of the hero's bullets disappears (or the
-  //                last one is fired) while others still fly: no shot, however many were
-  //                fired, until all of them are gone again and the gun is full
+  // Guns per character: a magazine that is swapped whole.
+  //   mag     rounds in a full magazine
+  //   delay   seconds between two shots
+  //   reload  seconds to swap in a new magazine, the same however many rounds were used;
+  //           starts by itself when the magazine runs dry, or early with the reload input
+  //           (R) while rounds remain; no shooting until it is done
+  //   life    seconds a bullet keeps flying before it fades
   // Characters without an entry keep the classic gun. Add new characters here as they ship.
   const WEAPONS = {
-    red: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true},   // Nam Súng Lục
-    green: {maxInFlight: 5, rate: 2.5, life: 6, reloadFull: true}  // Nữ Tiểu Liên
+    red: {mag: 5, delay: 1, reload: 4, life: 6},   // Nam Súng Lục
+    green: {mag: 5, delay: 1, reload: 4, life: 6}  // Nữ Tiểu Liên
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -564,11 +566,13 @@
           const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : (i % 4);
           const id = typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green');
           const stats = statsOf(id);
+          const gun = WEAPONS[id];
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
             hp: stats.hp, maxHp: stats.hp, armor: stats.armor, maxArmor: stats.armor,
-            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false, reloading: false
+            skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
+            ammo: gun ? gun.mag : 0, mag: gun ? gun.mag : 0, reload: 0
           };
         }),
         round: 0, target, events: []
@@ -694,7 +698,7 @@
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0, reloading: false
+          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0
         });
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -848,6 +852,15 @@
       p.regen = false;
     }
 
+    // Magazine swap: fixed time whatever is left; only when the magazine is not full.
+    startReload(p, i) {
+      const gun = WEAPONS[p.tankId];
+      if (!gun || !p.alive || p.reload > 0 || p.ammo >= gun.mag) return false;
+      p.reload = gun.reload;
+      this.emit('reload', p, i);
+      return true;
+    }
+
     // Q skill entry point: every character skill starts here.
     useSkill(p, i, input = {}) {
       if (SKILLS[p.tankId] !== 'roll' || p.skillCd > 0 || p.skillTime > 0) return false;
@@ -862,8 +875,7 @@
       p.skillTime = ROLL.time;
       p.skillCd = ROLL.cooldown;
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
-      for (const b of this.state.bullets) if (b.owner === i) b.free = true;  // gun comes back full
-      p.reloading = false;
+      if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
       return true;
     }
@@ -892,13 +904,11 @@
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      const flying = bullets.filter(b => b.owner === i && !b.free).length;
-      if (p.reloading) {
-        if (flying > 0) return;  // still reloading: wait for the gun to be full again
-        p.reloading = false;
-      }
-      if (flying >= (gun ? gun.maxInFlight : rapid ? 14 : 4)) return;
-      p.cooldown = gun ? 1 / gun.rate : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      if (gun) {
+        if (p.reload > 0) return;  // swapping the magazine: no shot until it is done
+        if (p.ammo <= 0) { this.startReload(p, i); return; }
+      } else if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
+      p.cooldown = gun ? gun.delay : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -909,8 +919,8 @@
         if (gun) shot.life = gun.life;
         bullets.push(shot);
       }
-      if (gun?.reloadFull && flying + 1 >= gun.maxInFlight) p.reloading = true;  // last bullet out
       this.emit('shoot', muzzle, i);
+      if (gun && --p.ammo <= 0) this.startReload(p, i);  // last round out: reload by itself
     }
 
     advanceMissile(m, dt) {
@@ -1020,6 +1030,11 @@
       s.players.forEach((p, i) => {
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
+        if (p.alive && controls[i].reload) this.startReload(p, i);
+        if (p.reload > 0) {
+          p.reload = Math.max(0, p.reload - dt);
+          if (!p.reload) { p.ammo = p.mag; this.emit('reloaded', p, i); }
+        }
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -1066,24 +1081,7 @@
         if (p.alive && this.fireHeld[i] && !this.waitRelease[i]) this.shoot(p, i);
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
-      const gone = new Set();
-      s.bullets = s.bullets.filter(b => {
-        const keep = this.advanceShot(b, dt);
-        if (!keep && !b.free) gone.add(b.owner);
-        return keep;
-      });
-      // A bullet just disappeared while others still fly: the gun starts reloading.
-      // Reload is done once all of the hero's bullets are gone (faded or hit someone).
-      if (gone.size || s.players.some(p => p.reloading)) {
-        const live = new Set(s.bullets.filter(b => !b.free).map(b => b.owner));
-        for (const i of gone) {
-          const p = s.players[i];
-          if (p && WEAPONS[p.tankId]?.reloadFull && live.has(i)) p.reloading = true;
-        }
-        s.players.forEach((p, i) => {
-          if (p.reloading && !live.has(i)) { p.reloading = false; this.emit('reloaded', p, i); }
-        });
-      }
+      s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
