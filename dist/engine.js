@@ -7,6 +7,12 @@
   const RADIUS = 17, SHOT_RADIUS = 4, SHOT_SPEED = 295, TURN = 3.65;
   const DURATION = {shield: 10, speed: 8, triple: 8, rapid: 6, ghost: 4, laser: 0, seeker: 0};
   const POWERS = Object.keys(DURATION);
+  // Instant pickups work on contact and never take the power slot. They stay on the
+  // map when they would do nothing (full health / full armor), so nobody wastes one.
+  const INSTANT = {medkit: 40, armor: Infinity};
+  const ITEM_TYPES = [...POWERS, ...Object.keys(INSTANT)];
+  // With a magazine gun, Liên Thanh fires this fast and uses no ammo while it lasts.
+  const RAPID_GUN = {delay: 0.3, life: 2};
   const oneShot = power => power === 'laser' || power === 'seeker';
   const rand = n => Math.floor(Math.random() * n);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -416,10 +422,13 @@
     } else if (foe || outOfZone) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
       let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe;
-      if (!outOfZone && !p.power) {
+      if (!outOfZone) {
         let best = Math.min(distance, 290 ** 2);
         for (const item of items) {
-          if (d2(p, item) >= best) continue;
+          // Health and armor when hurt; a power only when the slot is empty.
+          const wanted = item.type in INSTANT ? engine.canTake(p, item.type) &&
+            (item.type === 'medkit' ? p.hp < p.maxHp * 0.7 : p.armor < p.maxArmor * 0.5) : !p.power;
+          if (!wanted || d2(p, item) >= best) continue;
           if (trace(walls, p, item.x - p.x, item.y - p.y, RADIUS).fraction < 1) continue;
           destination = item;
           best = d2(p, item);
@@ -555,6 +564,12 @@
       this.speedMul = Number.isFinite(opts.speedMul) ? opts.speedMul : 1;
       // Random map pickups are off by default; pass opts.maxItems > 0 to turn them back on.
       this.maxItems = Number.isInteger(opts.maxItems) ? Math.max(0, opts.maxItems) : 0;
+      // opts.items picks which pickups can spawn; opts.itemEvery = [min, max] seconds between spawns.
+      const pool = Array.isArray(opts.items) ? opts.items.filter(type => ITEM_TYPES.includes(type)) : [];
+      this.itemPool = pool.length ? [...new Set(pool)] : POWERS;
+      const every = opts.itemEvery;
+      this.itemEvery = Array.isArray(every) && every.length === 2 && every.every(Number.isFinite) &&
+        every[0] > 0 && every[1] >= every[0] ? [every[0], every[1]] : null;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (this.cols > 15 ? 120 : 55);
 
       this.state = {
@@ -678,7 +693,8 @@
         zone: this.initZone()
       });
       this.expiry = [];
-      this.itemDelay = this.useZone ? 1.5 : (this.gameMode === 'explore' ? 2.5 : 3 + Math.random() * 3);
+      this.itemDelay = this.itemEvery ? this.nextItemDelay() * 0.7 :
+        this.useZone ? 1.5 : (this.gameMode === 'explore' ? 2.5 : 3 + Math.random() * 3);
       this.settle = 0.06;
       this.brains = [];
       this.fireHeld = [];
@@ -709,9 +725,38 @@
       this.lastPower = null;
     }
 
-    emit(type, point, player) {
-      this.state.events.push({id: ++this.serial, type, x: point.x, y: point.y, player});
+    emit(type, point, player, item) {
+      const event = {id: ++this.serial, type, x: point.x, y: point.y, player};
+      if (item) event.item = item;
+      this.state.events.push(event);
       this.expiry.push(this.clock + 0.28);
+    }
+
+    nextItemDelay() {
+      const [low, high] = this.itemEvery;
+      return low + Math.random() * (high - low);
+    }
+
+    // Whether walking over this item does anything for p right now.
+    canTake(p, type) {
+      if (type === 'medkit') return p.hp < p.maxHp;
+      if (type === 'armor') return p.armor < p.maxArmor;
+      return true;
+    }
+
+    takeItem(p, i, type) {
+      if (type in INSTANT) {
+        if (type === 'medkit') p.hp = Math.min(p.maxHp, p.hp + INSTANT.medkit);
+        else p.armor = Math.min(p.maxArmor, p.armor + INSTANT.armor);
+        this.emit('pickup', p, i, type);
+        return;
+      }
+      p.power = type;
+      p.powerTime = DURATION[type];
+      // A fresh magazine comes with Liên Thanh so it starts firing at once.
+      if (type === 'rapid' && p.mag) { p.ammo = p.mag; p.reload = 0; }
+      this.waitRelease[i] = oneShot(type) && this.fireHeld[i];
+      this.emit('pickup', p, i, type);
     }
 
     placeItem() {
@@ -740,8 +785,9 @@
       }
       if (!chosen) return;
       const used = new Set(items.map(item => item.type));
-      let pool = POWERS.filter(type => !used.has(type));
-      if (!pool.length) pool = POWERS.filter(type => type !== this.lastPower);
+      let pool = this.itemPool.filter(type => !used.has(type));
+      if (!pool.length) pool = this.itemPool.filter(type => type !== this.lastPower);
+      if (!pool.length) pool = this.itemPool;
       const type = pool[rand(pool.length)];
       this.lastPower = type;
       items.push({...chosen, type});
@@ -904,11 +950,12 @@
         return;
       }
       const spread = p.power === 'triple', rapid = p.power === 'rapid';
-      if (gun) {
+      if (gun && !rapid) {
         if (p.reload > 0) return;  // swapping the magazine: no shot until it is done
         if (p.ammo <= 0) { this.startReload(p, i); return; }
-      } else if (bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
-      p.cooldown = gun ? gun.delay : (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
+      } else if (!gun && bullets.filter(b => b.owner === i).length >= (rapid ? 14 : 4)) return;
+      p.cooldown = gun ? (rapid ? RAPID_GUN.delay : gun.delay) :
+        (spread ? 0.58 : rapid ? 0.12 : 0.36) / Math.max(1, this.speedMul * 0.92);
       for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
         const a = p.a + offset;
         const shot = {
@@ -916,11 +963,11 @@
           vx: Math.cos(a) * SHOT_SPEED, vy: Math.sin(a) * SHOT_SPEED
         };
         if (rapid) shot.rapid = true;
-        if (gun) shot.life = gun.life;
+        if (gun) shot.life = rapid ? RAPID_GUN.life : gun.life;
         bullets.push(shot);
       }
       this.emit('shoot', muzzle, i);
-      if (gun && --p.ammo <= 0) this.startReload(p, i);  // last round out: reload by itself
+      if (gun && !rapid && --p.ammo <= 0) this.startReload(p, i);  // Liên Thanh uses no ammo  // last round out: reload by itself
     }
 
     advanceMissile(m, dt) {
@@ -1022,7 +1069,7 @@
       this.itemDelay -= dt;
       if (this.maxItems > 0 && this.itemDelay <= 0) {
         this.placeItem();
-        this.itemDelay = this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
+        this.itemDelay = this.itemEvery ? this.nextItemDelay() : this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
           this.gameMode === 'explore' ? 5 + Math.random() * 3 :
           this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
@@ -1056,13 +1103,8 @@
           separateFromWalls(p, s.walls);
           separateFromWalls(q, s.walls);
         }
-        const pick = s.items.findIndex(item => d2(item, p) <= 30 ** 2);
-        if (pick !== -1) {
-          p.power = s.items.splice(pick, 1)[0].type;
-          p.powerTime = DURATION[p.power];
-          this.waitRelease[i] = oneShot(p.power) && this.fireHeld[i];
-          this.emit('pickup', p, i);
-        }
+        const pick = s.items.findIndex(item => d2(item, p) <= 30 ** 2 && this.canTake(p, item.type));
+        if (pick !== -1) this.takeItem(p, i, s.items.splice(pick, 1)[0].type);
         // Explore mode: heroes open golden Treasure Chests for a heal + progress (no power gift).
         if (s.chests.length && p.team !== 'mob') {
           for (const chest of s.chests) {
@@ -1136,6 +1178,7 @@
   Engine.statsOf = statsOf;
   Engine.SKILLS = SKILLS;
   Engine.ROLL = ROLL;
+  Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();

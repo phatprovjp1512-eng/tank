@@ -14,7 +14,10 @@ const bonuses = {
   laser: ['Laser','#ff528e',0],
   seeker: ['Tên lửa tự dò','#ff8c46',0],
   rapid: ['Liên thanh','#92f353',6],
-  ghost: ['Bóng ma','#80ffe2',4]
+  ghost: ['Bóng ma','#80ffe2',4],
+  // Instant pickups (never held as a power).
+  medkit: ['+40 Máu','#ff5d73',0],
+  armor: ['Đầy Giáp','#8fd3ff',0]
 };
 
 class Arena {
@@ -24,6 +27,7 @@ class Arena {
     this.sound=sound;
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.particles=[];
+    this.labels=[];
     this.lastId=0;
     this.shake=0;
     this.camX=0;
@@ -94,7 +98,9 @@ class Arena {
       laser:['#.....#..','.#....#..','..#...#..','...#.@@@.','..@@@@@@@','...#.@@@.','..#...#..','.#....#..','#.....#..'],
       seeker:['.....####','....#@@@@','...#@##@#','..#@@##@#','.##@@@@#.','##.#@@#..','...###...','.#..#....','#..##....'],
       rapid:['.....@...','....@@#..','..@.@##..','.@@#@##..','.@##@##..','.@##@##..','.@##.....','.###.##..','.........'],
-      ghost:['...###...','..#@@@#..','.#@@@@@#.','.@@.@@.@.','.@@.@@.@.','.@@@@@@@.','.#######.','.##.#.##.','.#.....#.']
+      ghost:['...###...','..#@@@#..','.#@@@@@#.','.@@.@@.@.','.@@.@@.@.','.@@@@@@@.','.#######.','.##.#.##.','.#.....#.'],
+      medkit:['.........','...###...','...#@#...','.###@###.','.#@@@@@#.','.###@###.','...#@#...','...###...','.........'],
+      armor:['.##...##.','.#@#.#@#.','.#@@#@@#.','.#@@@@@#.','.#@@#@@#.','.#@@#@@#.','.#@@@@@#.','..#@@@#..','...###...']
     };
     const pickups={};
     for(const [type,rows] of Object.entries(glyphs)){
@@ -277,9 +283,14 @@ class Arena {
     c.restore();
   }
 
-  burst({id,x,y,type,player}){
+  burst({id,x,y,type,player,item}){
     if(id<=this.lastId)return;
     this.lastId=id;
+    // Name of the picked item rises over the hero (only known types, so a bad packet shows nothing).
+    if(type==='pickup'&&Object.hasOwn(bonuses,item)){
+      const stacked=this.labels.filter(l=>l.ttl>.8&&Math.abs(l.x-x)<40).length;  // two pickups at once: one line each
+      this.labels.push({x,y:y-30-14*stacked,text:bonuses[item][0],color:bonuses[item][1],ttl:1.1});
+    }
     // Reload sounds only play for the local player, and draw no burst.
     if(type==='reload'||type==='reloaded'){if(player===this.me)this.sound(type);return;}
     this.sound(type);
@@ -735,7 +746,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -811,6 +822,17 @@ class Arena {
       this.particles[n++]=p;
     }
     this.particles.length=n;
+    n=0;
+    c.font='900 12px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
+    for(const l of this.labels){
+      l.ttl-=dt;l.y-=24*dt;
+      if(l.ttl<=0)continue;
+      c.globalAlpha=Math.min(1,l.ttl*3);
+      c.strokeText(l.text,l.x,l.y);c.fillStyle=l.color;c.fillText(l.text,l.x,l.y);
+      this.labels[n++]=l;
+    }
+    c.globalAlpha=1;
+    this.labels.length=n;
     this.drawZoneWorld(s.zone,t);
     c.restore();
 

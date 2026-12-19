@@ -6,11 +6,29 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
 | Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
-| Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Đạn nảy tường, tốc độ cao. Đạt 5 điểm trước để thắng. |
+| Bắn Nhau Nhanh | 15 × 9 ô, 4 người | Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
 
 **Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở cả 3 chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
 
-Bản đồ không còn sinh vật phẩm ngẫu nhiên: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
+Chạy Bo Sinh Tồn và Thám Hiểm không sinh vật phẩm: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
+
+### Skill nhặt trong Bắn Nhau Nhanh
+
+Cứ 6–10 giây một skill rơi ở ô trống xa người chơi; tối đa 2 cái trên bản đồ (3 khi phòng online đông hơn 4 người, bản đồ 21 × 13). Skill đầu tiên mỗi vòng rơi sớm hơn một chút. Hai skill trên bản đồ không bao giờ trùng loại. Nhặt là hiện tên skill trên đầu nhân vật.
+
+| Skill | Tác dụng |
+| --- | --- |
+| Khiên | Chặn trọn 1 phát trúng, giữ tối đa 10 giây |
+| Tăng tốc | Chạy nhanh hơn trong 8 giây |
+| Đạn ba hướng | 8 giây, mỗi phát bắn 3 viên tỏa ra nhưng chỉ tốn 1 viên trong băng |
+| Liên thanh | 6 giây, nạp đầy băng ngay, bắn 0,3 giây một phát và không tốn đạn (ô đạn hiện ∞); đạn bay 2 giây |
+| Laser | Một phát tia nảy tường, đường đi giống vạch ngắm |
+| +40 Máu | Hồi 40 máu ngay, không chiếm ô skill đang giữ |
+| Đầy Giáp | Hồi đầy giáp ngay, không chiếm ô skill đang giữ |
+
+Mỗi lúc chỉ giữ một skill có thời hạn: nhặt skill mới thì thay skill cũ. Hộp máu và giáp nằm yên khi máu hoặc giáp đang đầy, để không ai lỡ chân làm mất. Bot nhặt skill khi chưa giữ skill nào, nhặt máu khi còn dưới 70% và giáp khi dưới 50%. Bóng ma và tên lửa tự dò không rơi trong chế độ này: một cái miễn nhiễm hoàn toàn, một cái bay khó đoán.
+
+Bảng skill nằm trong `opts.items` của chế độ (danh sách loại), `opts.itemEvery` (khoảng giây giữa hai lần rơi) và `opts.maxItems` trong `dist/app.js`; thời hạn và lượng hồi ở `DURATION`, `INSTANT` và `RAPID_GUN` trong `dist/engine.js`.
 
 Hai nhân vật khởi đầu: **Nam Súng Lục** và **Nữ Tiểu Liên**, cùng chỉ số, chỉ khác tạo hình. Trong trận, nhân vật bạn đang điều khiển có viền sáng (Nam viền cam nhạt, Nữ viền tím nhạt) để dễ nhận ra mình; đối thủ và bot không có viền. **Súng dùng băng đạn 5 viên**, mỗi phát cách nhau 1 giây, đạn sống 6 giây rồi mờ dần và biến mất. Thay băng mất cố định 4 giây, dù đã bắn 1 hay 5 viên. Bắn hết băng thì tự thay; còn đạn thì bấm **R** (hoặc chạm ô đạn trên điện thoại) để thay sớm. Trong lúc thay băng không bắn được, ô đạn hiện "Nạp" và số giây còn lại, dưới thanh máu trên đầu nhân vật có thanh trắng đầy dần. Có tiếng báo khi bắt đầu và khi thay xong, chỉ bạn nghe thấy. Sang vòng mới thì băng đầy lại. Số viên đang bay trên bản đồ không giới hạn việc bắn nữa. Thông số súng nằm trong bảng `WEAPONS` ở `dist/engine.js`, thêm nhân vật mới chỉ cần thêm một dòng.
 

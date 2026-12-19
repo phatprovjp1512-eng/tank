@@ -475,6 +475,69 @@ for(let i=0;i<1000;i++) {
  step(e,60,[{right:true}]);
  assert(e.state.players[0].x-x0>145);
 }
+// Quick mode pickups: a curated pool drops every itemEvery seconds, at most maxItems on the map.
+{
+ const pool=['shield','speed','triple','rapid','laser','medkit','armor'];
+ const e=new Engine([{name:'A',tankId:'red'},{name:'B',tankId:'green'}],5,0,{mode:'quick',maxItems:2,itemEvery:[6,10],items:[...pool,'nope']});
+ assert.deepEqual(e.itemPool,pool,'unknown types are dropped');
+ const s=e.state; s.players.forEach(p=>{p.bot=false;});
+ step(e,180);
+ assert(e.itemDelay>=6*0.7-1e-9&&e.itemDelay<=10*0.7+1e-9,'first drop comes a bit sooner');
+ let spawned=new Set(), most=0;
+ for(let f=0;f<44*60;f++){ s.players.forEach(p=>{p.invuln=99;}); e.step(1/60,[{},{}]); s.items.forEach(it=>spawned.add(it.type)); most=Math.max(most,s.items.length); }
+ assert.equal(most,2,'never more than 2 on the map');
+ assert([...spawned].every(t=>pool.includes(t)));
+ assert(!spawned.has('ghost')&&!spawned.has('seeker'));
+ const d=e.itemDelay; assert(d<=10+1e-9);
+ // Other modes keep no pickups.
+ const r=new Engine([{name:'A'},{name:'B'}],5,0,{mode:'quick'}); step(r,180+30*60); assert.equal(r.state.items.length,0);
+}
+// Instant pickups heal / refill armor, keep the held power, and stay on the map when useless.
+{
+ const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ const p=s.players[0]; Object.assign(p,{x:480,y:300}); Object.assign(s.players[1],{x:120,y:120});
+ s.items.push({x:p.x,y:p.y,type:'medkit'});
+ step(e,2); assert.equal(s.items.length,1,'full health: the medkit stays'); assert.equal(p.hp,100);
+ p.hp=30; p.power='speed'; p.powerTime=5;
+ step(e,1); assert.equal(s.items.length,0); assert.equal(p.hp,70); assert.equal(p.power,'speed');
+ assert(s.events.some(ev=>ev.type==='pickup'&&ev.item==='medkit'));
+ p.hp=90; s.items.push({x:p.x,y:p.y,type:'medkit'}); step(e,1); assert.equal(p.hp,100,'capped at max');
+ s.items.push({x:p.x,y:p.y,type:'armor'});
+ step(e,2); assert.equal(s.items.length,1,'full armor: it stays');
+ p.armor=5; step(e,1); assert.equal(p.armor,p.maxArmor); assert.equal(s.items.length,0);
+}
+// Liên Thanh with a magazine gun: fresh magazine, fast fire, no ammo used, short-lived bullets.
+{
+ const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ const [nam,nu]=s.players; Object.assign(nam,{x:480,y:96}); Object.assign(nu,{x:120,y:440});
+ nam.ammo=0; nam.reload=3;
+ s.items.push({x:nam.x,y:nam.y,type:'rapid'});
+ step(e,1); assert.equal(nam.power,'rapid'); assert.equal(nam.ammo,5); assert.equal(nam.reload,0);
+ let shots=0, last=e.serial;
+ for(let f=0;f<3*60;f++){ nam.invuln=nu.invuln=99; e.step(1/60,[{fire:true,a:Math.PI/2}]);
+  for(const ev of s.events) if(ev.id>last&&ev.player===0&&ev.type==='shoot') shots++; last=e.serial; }
+ assert(shots>=9&&shots<=11,'about 1 shot per 0.3s: '+shots);
+ assert.equal(nam.ammo,5,'no ammo used'); assert.equal(nam.reload,0);
+ assert(s.bullets.filter(b=>b.owner===0).every(b=>b.life===2));
+ // After it runs out the normal magazine is back, still full.
+ for(let f=0;f<4*60;f++){ nam.invuln=nu.invuln=99; e.step(1/60,[{}]); }
+ assert.equal(nam.power,''); assert.equal(nam.ammo,5);
+ step(e,1,[{fire:true,a:Math.PI/2}]); assert.equal(nam.ammo,4);
+}
+// Bots walk to a medkit when hurt, but ignore it at full health.
+{
+ const e=new Engine([{name:'Bot',bot:true,tankId:'red'},{name:'P',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
+ step(e,180);
+ const [b,p]=s.players; Object.assign(b,{x:300,y:300}); Object.assign(p,{x:860,y:500});
+ b.hp=40; s.items.push({x:180,y:300,type:'medkit'});
+ for(let f=0;f<120&&s.items.length;f++){ b.invuln=p.invuln=99; e.step(1/60,[{},{}]); }
+ assert.equal(s.items.length,0,'hurt bot grabbed the medkit'); assert.equal(b.hp,80);
+}
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick');
 
 

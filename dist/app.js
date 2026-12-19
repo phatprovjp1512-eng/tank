@@ -453,9 +453,11 @@ const GAME_MODES={
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
-    badge:'GỌN 15×9 · NẢY TƯỜNG NHANH',accent:'#7be053',
-    desc:'Mê cung gọn, bắn đạn nảy tường tốc độ cao — chạm 5 điểm thắng ngay!',
-    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5}
+    badge:'GỌN 15×9 · NẢY TƯỜNG · NHẶT SKILL',accent:'#7be053',
+    desc:'Mê cung gọn, bắn đạn nảy tường tốc độ cao, lâu lâu rơi skill để nhặt — chạm 5 điểm thắng ngay!',
+    // Every 6-10 s a pickup drops (at most 2 on the map): 5 timed/one-shot powers + 2 instant refills.
+    opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:48,speedMul:1.16,target:5,
+      maxItems:2,itemEvery:[6,10],items:['shield','speed','triple','rapid','laser','medkit','armor']}
   }
 };
 const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
@@ -666,7 +668,7 @@ function onNetwork(event,data){
       const cfg=GAME_MODES[data.gameMode||'royale']||GAME_MODES.royale;
       const isExplore=cfg.id==='explore';
       const opts={...cfg.opts};
-      if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13}
+      if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13;opts.maxItems=3}
       const roster=data.names.map((n,i)=>{
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
         return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
@@ -1036,7 +1038,7 @@ function hud(s){
     ammoHud.classList.toggle('empty',reloading||ammo===0);
     ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
     ammoHud.title=reloading?'Đang thay băng đạn':'Đạn trong băng · bấm R hoặc chạm để nạp sớm';
-    put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':ammo+'/'+gun.mag);
+    put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':player.power==='rapid'?'∞':ammo+'/'+gun.mag);
   }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
