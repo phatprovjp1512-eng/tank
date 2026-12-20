@@ -33,6 +33,7 @@ class Arena {
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.particles=[];
     this.blasts=[];  // Kỹ Sư Drone orb explosions: {x, y, ttl}
+    this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
     this.labels=[];
     this.lastId=0;
     this.shake=0;
@@ -299,9 +300,12 @@ class Arena {
       this.labels.push({x,y:y-30-14*stacked,text:bonuses[item][0],color:bonuses[item][1],ttl:1.1});
     }
     // Reload sounds only play for the local player, and draw no burst.
-    if(type==='reload'||type==='reloaded'){if(player===this.me)this.sound(type);return;}
-    // Lao Thủ throws a javelin: a whoosh, no gunsmoke.
     const thrower=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.charge;
+    if(type==='reload'||type==='reloaded'){
+      if(player===this.me)this.sound(thrower?(type==='reload'?'craft':'crafted'):type);
+      return;
+    }
+    // Lao Thủ throws a javelin: a whoosh, no gunsmoke.
     if(type==='shoot'&&thrower){this.sound('throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
     // Kỹ Sư Drone launches an orb: a zap and a few cyan sparks off the gauntlet.
     const orbGun=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.blast;
@@ -345,17 +349,43 @@ class Arena {
       return;
     }
     this.sound(type);
-    // Lao Thủ's slash: a short white swoosh in front (drawn with the hero) and the follow-through pose.
-    if(type==='slash'){if(this.tracks[player]){this.tracks[player].slash=.2;this.tracks[player].kick=.26;}return;}
+    // Lao Thủ's slash: bold tapered steel-and-crimson spear cleave + directional steel sparks!
+    if(type==='slash'){
+      const p=this.s?.players?.[player];
+      const ang=p?p.a:0;
+      if(this.tracks[player]){
+        this.tracks[player].slash=.25;
+        this.tracks[player].slashA=ang;
+        this.tracks[player].slashDir=-(this.tracks[player].slashDir||1);
+        this.tracks[player].kick=.26;
+      }
+      if(!this.reduced){
+        for(let i=0;i<9;i++){
+          const da=(i/8-0.5)*2.0, sa=ang+da, r=28+Math.random()*18, sp=65+Math.random()*75;
+          this.particles.push({
+            x:x+Math.cos(sa)*r, y:y+4+Math.sin(sa)*r,
+            vx:Math.cos(sa)*sp, vy:Math.sin(sa)*sp,
+            ttl:.10+Math.random()*.09,
+            color:i%4===0?'#d2463c':i%2===0?'#ffffff':'#cfd8e3',
+            size:i%3===0?3:2
+          });
+        }
+      }
+      return;
+    }
     if(type==='drop'||type==='dive')return;
     if(type==='leap'||type==='slam'){
-      // Dust kicked up by the jump; a ring of dust and stone chips where the spear comes down.
-      const slam=type==='slam', count=slam?28:10;
-      if(slam&&!this.reduced)this.shake=.14;
+      // Take-off dust puff, or full Thiên Thương Giáng crater shockwave + earthen clods & stone chips!
+      const slam=type==='slam', count=slam?34:12;
+      if(slam){
+        if(!this.reduced)this.shake=Math.max(this.shake||0,.20);
+        this.slams.push({x,y:y+12,ttl:.62});
+      }
+      const cols=slam?['#e6c48f','#c9a26b','#8a6a3f','#ffffff','#cfd8e3','#d2463c']:['#e6c48f','#a5875f'];
       for(let k=0;k<count;k++){
-        const a=k/count*6.28+Math.random()*.3, sp=(slam?120:60)*(.5+Math.random()*.7);
-        this.particles.push({x,y:y+12,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.6,ttl:.18+Math.random()*(slam?.3:.15),
-          color:['#e6c48f','#a5875f','#fff','#8ee2be'][k%(slam?4:2)],size:slam&&k%3===0?4:3});
+        const a=k/count*6.28+Math.random()*.28, sp=(slam?145:65)*(.45+Math.random()*.75);
+        this.particles.push({x,y:y+12,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.62-(slam?22:8),ttl:.20+Math.random()*(slam?.34:.14),
+          color:cols[k%cols.length],size:slam&&k%3===0?4:3});
       }
       return;
     }
@@ -491,17 +521,19 @@ class Arena {
     const rim=focus||(this.me===-1&&!p.bot);
     const rolling=p.skillTime>0&&Number.isFinite(p.rollA);
     // Lao Thủ: charge fraction, and Thiên Thương Giáng (flies up high, hangs there, dives down).
-    const javelinGun=window.Engine?.WEAPONS?.[p.tankId]?.charge;
+    const gunSpec=window.Engine?.WEAPONS?.[p.tankId];
+    const javelinGun=gunSpec?.charge;
     const chargeFrac=javelinGun&&p.charge>0?Math.min(1,p.charge/javelinGun.time):0;
+    const reloadProg=(gunSpec?.reload&&p.reload>0)?Math.max(0,Math.min(0.999,1-p.reload/gunSpec.reload)):0;
     const L=window.Engine?.LEAP, air=L&&p.air?p.air:'';
     const leaping=!!air;
     const phase=air==='up'?Math.max(0,Math.min(1,1-p.skillTime/L.rise)):air==='down'?Math.max(0,Math.min(1,1-p.skillTime/L.dive)):0;
-    // Sprite frames: take-off and climb (cols 0-2), hanging at the top (2), spear first on the way down (3).
+    // Sprite frames: take-off and climb (cols 0-2), hanging at the top (2), meteor spear-dive on the way down (3).
     const leapProg=air==='up'?phase*0.74:air==='hover'?0.6:air==='down'?0.8:0;
     // Near the top of the map the hero flies less high, so it stays on screen.
     const sky=Math.max(0,Math.min(SKY,Math.round(p.y-36)));
     const lift=air==='up'?Math.round(sky*(1-(1-phase)**2)):air==='hover'?Math.round(sky+Math.sin(t*4)*3):
-      air==='down'?Math.min(Math.round(SKY*(1-phase)**1.5),Math.max(0,Math.round(p.y-36))):0;
+      air==='down'?Math.min(Math.round(SKY*(1-phase)**1.35),Math.max(0,Math.round(p.y-36))):0;
     if(leaping){tr.leapA=Math.hypot(p.leapX-p.x,p.leapY-p.y)>4?Math.atan2(p.leapY-p.y,p.leapX-p.x):p.a;}
     if(focus&&javelinGun){
       // A short ping the moment a charge is full (only you hear it).
@@ -510,16 +542,17 @@ class Arena {
     }
     const rollDur=window.Engine?.ROLL?.time||0.55;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
-    const drawHero=(progOverride,showShadow=true)=>{
+    const drawHero=(progOverride,showShadow=true,ox=0,oy=0)=>{
       if(isSheet){
-        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll!
+        // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll + craft!
         window.HeroArt.drawHeroSprite(c, skinKey, {
           aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
-          scale:1, footX:0, footY:16-lift
+          reloading:p.reload>0, reloadProgress:reloadProg,
+          scale:1, footX:ox, footY:16-lift+oy
         });
       }else{
         const heroScale=1.3;
@@ -549,12 +582,63 @@ class Arena {
       c.fillStyle='rgba(11, 8, 20, 0.45)';
       c.fillRect(Math.round(-10*k),14,Math.round(20*k),4);
       if(air==='down'&&!this.reduced){
-        // Speed lines above the diving hero.
-        c.fillStyle='rgba(255,255,255,.4)';
-        for(const dx of [-8,0,8])c.fillRect(dx,16-lift-60-Math.abs(dx)*2,1,26);
+        // Meteor Spear Dive: diagonal forward-plunging afterimages + kinetic slipstream wind-cone!
+        const vx=(p.leapX-p.x), vy=(p.leapY-p.y), dHor=Math.hypot(vx,vy);
+        // Back-up trail direction opposite the 3D plunge (horizontal travel + vertical drop)
+        const dirX=dHor>2?(vx/dHor)*0.65:0, dirY=(dHor>2?(vy/dHor)*0.45:0)+0.85;
+        const dLen=Math.hypot(dirX,dirY)||1, ux=dirX/dLen, uy=dirY/dLen, px_=-uy, py_=ux;
+        const alpha=c.globalAlpha;
+        for(const [dist,a] of [[34,.18],[22,.32],[11,.48]]){
+          c.save();
+          c.globalAlpha=alpha*a;
+          drawHero(undefined,false,Math.round(-ux*dist),Math.round(-uy*dist));
+          c.restore();
+        }
+        // Converging diagonal slipstream lines & crimson wind streak behind plunging spearhead
+        c.save();
+        const tipX=Math.round(ux*10), tipY=Math.round(16-lift+uy*4);
+        for(const [side,len,col,w] of [[-12,38,'rgba(255,255,255,0.68)',2],[12,38,'rgba(255,255,255,0.68)',2],[-5,46,'rgba(228,201,155,0.62)',2],[5,46,'rgba(210,70,60,0.65)',2],[0,52,'rgba(255,255,255,0.82)',2]]){
+          c.strokeStyle=col; c.lineWidth=w; c.lineCap='square';
+          c.beginPath();
+          c.moveTo(tipX+px_*side*0.55-ux*6, tipY+py_*side*0.55-uy*6);
+          c.lineTo(tipX+px_*side*1.25-ux*len, tipY+py_*side*1.25-uy*len);
+          c.stroke();
+        }
+        // Bright steel spearhead leading flash
+        c.fillStyle='#ffffff';
+        c.fillRect(tipX-2,tipY-2,4,4);
+        c.restore();
       }
       drawHero(undefined,false);
     }else drawHero();
+    if(javelinGun&&p.reload>0&&!leaping&&!this.reduced){
+      // Grounded javelin-crafting particles while whittling wood -> fitting iron head -> tying crimson ribbon!
+      tr.craftTick=(tr.craftTick||0)-dt;
+      if(tr.craftTick<=0){
+        tr.craftTick=reloadProg<0.40?0.13:reloadProg<0.75?0.16:0.19;
+        const faceSign=Math.cos(p.a)<-0.15?-1:1;
+        const hx=p.x+faceSign*8, hy=p.y-2;
+        if(reloadProg<0.40){
+          // Stage 1: Whittling wood shavings fluttering off the carved shaft
+          for(let k=0;k<2;k++){
+            this.particles.push({x:hx+(Math.random()-.5)*6,y:hy+(Math.random()-.5)*4,
+              vx:faceSign*(18+Math.random()*28)+(Math.random()-.5)*18,vy:-22-Math.random()*22,
+              ttl:.24+Math.random()*.12,color:k?'#e6c48f':'#c9a26b',size:2});
+          }
+        }else if(reloadProg<0.75){
+          // Stage 2: Fitting & tightening the leaf iron spearhead (crisp tiny steel sparks!)
+          for(let k=0;k<2;k++){
+            const a=Math.random()*6.28, sp=32+Math.random()*42;
+            this.particles.push({x:hx+faceSign*4,y:hy-2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-10,
+              ttl:.12+Math.random()*.08,color:k?'#ffffff':'#f0c070',size:2});
+          }
+        }else{
+          // Stage 3: Tying the crimson cloth ribbon tight around the spear neck!
+          this.particles.push({x:hx+faceSign*3,y:hy-1,vx:faceSign*(14+Math.random()*18),vy:-16-Math.random()*14,
+            ttl:.18+Math.random()*.08,color:'#d2463c',size:2});
+        }
+      }
+    }
     if(chargeFrac>0.05&&!leaping&&!this.reduced){
       // Grounded steppe kinetic wind-draw tension while holding attack (standing or running, zero magic glow).
       const full=chargeFrac>=1;
@@ -576,14 +660,50 @@ class Arena {
       window.HeroArt.drawCompanion(c,0,16-lift,{aimAngle:p.a,time:t,side:tr.droneSide});
     }
     if(tr.slash>0){
-      // Slash: a white crescent sweeping across the front, fading fast.
-      const k=tr.slash/.2, cut=window.Engine?.WEAPONS?.[p.tankId]?.slash, r=17+(cut?.reach||44)*.8;
-      const sweep=(1-k)*2.2-1.1;
-      c.save();c.globalAlpha*=Math.min(1,k*1.6);
-      c.strokeStyle='#ffffff';c.lineWidth=4;c.lineCap='round';
-      c.beginPath();c.arc(0,4,r,p.a-1.1,p.a+sweep);c.stroke();
-      c.strokeStyle='#8ee2be';c.lineWidth=2;
-      c.beginPath();c.arc(0,4,r-5,p.a-1.0,p.a+sweep);c.stroke();
+      // Upgraded bold tapered pixel-art spear cleave: crisp steel blade ribbon + crimson cloth trail + tip flash!
+      const dur=.25, k=tr.slash/dur, prog=1-k;
+      const cut=window.Engine?.WEAPONS?.[p.tankId]?.slash;
+      const baseR=15+(cut?.reach||44)*.84;
+      const dir=tr.slashDir||1, centerA=Number.isFinite(tr.slashA)?tr.slashA:p.a;
+      const halfArc=(cut?.arc||1.1)*1.08;
+      // Fast front sweep, smooth trailing tail collapse
+      const headT=Math.min(1,prog*2.15), tailT=Math.max(0,(prog-0.22)/0.78);
+      const a0=centerA+dir*(-halfArc+tailT*halfArc*2);
+      const a1=centerA+dir*(-halfArc+headT*halfArc*2);
+      const segs=12;
+      const drawCrescent=(rOut,maxThick,fillCol,strokeCol)=>{
+        c.beginPath();
+        for(let s=0;s<=segs;s++){
+          const f=s/segs, a=a0+(a1-a0)*f;
+          const r=rOut+Math.sin(f*Math.PI)*2;
+          const px=Math.cos(a)*r, py=4+Math.sin(a)*r;
+          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
+        }
+        for(let s=segs;s>=0;s--){
+          const f=s/segs, a=a0+(a1-a0)*f;
+          const thick=maxThick*Math.sin(f*Math.PI)*(0.45+0.55*f);
+          const r=Math.max(8,rOut-thick);
+          c.lineTo(Math.cos(a)*r, 4+Math.sin(a)*r);
+        }
+        c.closePath();
+        c.fillStyle=fillCol; c.fill();
+        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
+      };
+      c.save();
+      c.globalAlpha*=Math.min(1,k*2.1);
+      // 1) Outer steel crescent with dark ink border
+      drawCrescent(baseR, 14*Math.min(1,k*1.5), '#cfd8e3', '#14101d');
+      // 2) Razor-sharp gleaming white leading edge
+      drawCrescent(baseR+1, 7*Math.min(1,k*1.5), '#ffffff', null);
+      // 3) Trailing crimson spear-ribbon streak inside the cleave
+      drawCrescent(baseR-10, 5*Math.min(1,k*1.4), '#d2463c', null);
+      // 4) Gleaming spearhead cross-flash right at the cutting tip!
+      if(k>0.35){
+        const tx=Math.round(Math.cos(a1)*baseR), ty=Math.round(4+Math.sin(a1)*baseR);
+        c.fillStyle='#ffffff';
+        c.fillRect(tx-4,ty-1,9,2);
+        c.fillRect(tx-1,ty-4,2,9);
+      }
       c.restore();
       tr.slash=Math.max(0,tr.slash-dt);
     }
@@ -604,7 +724,7 @@ class Arena {
         c.fillStyle='#3a3457';c.fillRect(x0,heartsY+7,w,2);
         c.fillStyle=color;c.fillRect(x0,heartsY+7,fill,2);
       };
-      if(p.reload>0&&gun)strip(1-p.reload/gun.reload,'#f4f1ff');
+      if(p.reload>0&&gun)strip(1-p.reload/gun.reload,javelinGun?'#f0c070':'#f4f1ff');
       else if(chargeFrac>0)strip(chargeFrac,chargeFrac>=1&&Math.floor(t*12)%2?'#ffffff':'#ffcf40');
     }else if(p.alive){
       const bw=34,bx=-bw/2,maxArmor=p.maxArmor||0;
@@ -619,9 +739,9 @@ class Arena {
       if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,regenBlink?'#e4f6ff':'#8fd3ff');
       const f=hp/maxHp;
       bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
-      // Magazine swap in progress: a thin white bar fills up under the health bar.
+      // Magazine swap / javelin crafting in progress under the health bar.
       const gun=window.Engine?.WEAPONS?.[p.tankId];
-      if(p.reload>0&&gun)bar(heartsY+7,2,1-p.reload/gun.reload,'#f4f1ff');
+      if(p.reload>0&&gun)bar(heartsY+7,2,1-p.reload/gun.reload,javelinGun?'#f0c070':'#f4f1ff');
       // Lao Thủ charging: a gold bar fills, blinking white once the charge is full.
       else if(chargeFrac>0)bar(heartsY+7,2,chargeFrac,chargeFrac>=1&&Math.floor(t*12)%2?'#ffffff':'#ffcf40');
     }
@@ -706,6 +826,50 @@ class Arena {
       this.blasts[n++]=b;
     }
     this.blasts.length=n;
+  }
+
+  drawSlams(dt){
+    const c=this.ctx, R=window.Engine?.LEAP?.radius||48;
+    let n=0;
+    for(const sl of this.slams){
+      sl.ttl-=dt;
+      if(sl.ttl<=0)continue;
+      const k=1-sl.ttl/.62, ease=1-(1-k)**3;
+      c.save();
+      c.translate(Math.round(sl.x),Math.round(sl.y));
+      // 1) Jagged radial pixel ground-crack fissures fading cleanly into the stone floor
+      const crackA=Math.min(1,(1-k)*1.7);
+      c.globalAlpha=crackA*.9;
+      for(let i=0;i<6;i++){
+        const a=i*(Math.PI/3)+0.28;
+        const len=R*(0.38+0.42*Math.min(1,k*3.2));
+        const mx=Math.cos(a+0.12)*len*0.52, my=Math.sin(a+0.12)*len*0.38;
+        const ex=Math.cos(a)*len, ey=Math.sin(a)*len*0.72;
+        c.strokeStyle='#6b6285'; c.lineWidth=3;
+        c.beginPath(); c.moveTo(0,0); c.lineTo(mx,my); c.lineTo(ex,ey); c.stroke();
+        c.strokeStyle='#14101d'; c.lineWidth=1.5;
+        c.beginPath(); c.moveTo(0,0); c.lineTo(mx,my); c.lineTo(ex,ey); c.stroke();
+      }
+      // 2) Crisp initial impact flash + double expanding earthen shockwave ring
+      if(k<0.18){
+        c.globalAlpha=(1-k/0.18)*0.85;
+        c.fillStyle='#fff6dc';
+        c.beginPath(); c.ellipse(0,0,14+k*70,9+k*45,0,0,Math.PI*2); c.fill();
+      }
+      if(k<0.65){
+        const rk=k/0.65;
+        c.globalAlpha=Math.max(0,(1-rk)*0.9);
+        c.strokeStyle=rk<0.3?'#ffffff':'#f0c070';
+        c.lineWidth=Math.max(1.5,4*(1-rk));
+        c.beginPath(); c.ellipse(0,0,R*(0.28+0.78*ease),R*(0.18+0.54*ease),0,0,Math.PI*2); c.stroke();
+        c.strokeStyle='#c9a26b';
+        c.lineWidth=1.5;
+        c.beginPath(); c.ellipse(0,0,R*(0.16+0.55*ease),R*(0.10+0.38*ease),0,0,Math.PI*2); c.stroke();
+      }
+      c.restore();
+      this.slams[n++]=sl;
+    }
+    this.slams.length=n;
   }
 
   drawBullet(b){
@@ -1045,7 +1209,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -1137,6 +1301,7 @@ class Arena {
       const p=s.players[i];
       if(p.alive&&!p.air&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
+    this.drawSlams(dt);
     s.players.forEach((p,i)=>{
       if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
     });

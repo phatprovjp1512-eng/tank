@@ -136,7 +136,9 @@
       leaping = false,     // Lao Thủ: in the air (Thiên Thương Giáng)
       leapAngle,
       leapProgress = 0,    // 0..1 through the jump
-      recover = 0          // Lao Thủ: seconds of the landing stab left (counts down from 0.4)
+      recover = 0,         // Lao Thủ: seconds of the landing stab left (counts down from 0.4)
+      reloading = false,   // Lao Thủ: crafting/whittling a fresh javelin
+      reloadProgress = 0   // 0..1 through the reload craft cycle
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -187,7 +189,7 @@
     let flashRow = aimRow;
 
     if (charKey === 'lao-thu' && (leaping || recover > 0) && cfg.leap4dir && ss.ready(cfg.leap4dir.file)) {
-      // Thiên Thương Giáng: crouch, jump, apex, dive while in the air; stab, then stand up on landing.
+      // Thiên Thương Giáng: crouch, jump, apex, meteor dive while in the air; stab, then stand up on landing.
       spec = cfg.leap4dir;
       const deg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
       row = Math.round(deg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
@@ -222,6 +224,12 @@
     } else if (charKey === 'lao-thu') {
       if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (reloading && cfg.craft && ss.ready(cfg.craft.file)) {
+        // Crafting a fresh javelin step-by-step: whittle wood -> fit iron spearhead -> tie crimson ribbon -> ready!
+        spec = cfg.craft;
+        row = 0;
+        col = Math.max(0, Math.min(3, Math.floor(Math.max(0, Math.min(0.999, reloadProgress)) * 4)));
+        flipX = Math.cos(aimAngle) < -0.15;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
         // Standing still: one whole-body idle pose per aim direction (cols N..NW).
         spec = cfg.idle8dir; row = 0; col = aimRow;

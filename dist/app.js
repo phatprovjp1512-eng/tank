@@ -151,6 +151,8 @@ function sound(type){
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
     case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
     case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
+    case 'craft':tone(420,280,.05,.03,0,'triangle');tone(680,460,.05,.025,.09,'triangle');tone(940,620,.04,.02,.18,'sine');break;
+    case 'crafted':tone(460,640,.06,.035,0,'triangle');tone(1120,1480,.08,.035,.06,'sine');break;
     case 'skill':tone(420,980,.24,.055,0,'triangle');tone(680,1320,.26,.04,.06,'sine');break;
     case 'hit':tone(190,75,.2,.08,0,'sawtooth');break;
     case 'pickup':case 'shield':tone(620,1130,.17);tone(1150,1490,.14,.03,.08);break;
@@ -1181,8 +1183,8 @@ function hud(s){
     ammoHud.classList.toggle('empty',reloading||ammo===0);
     ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
     const javelin=!!gun.charge, charging=javelin&&player.charge>0;
-    ammoHud.title=reloading?(javelin?'Lao đang bay về tay':'Đang thay băng đạn'):(javelin?'Lao trong tay':'Đạn trong băng')+' · bấm R hoặc chạm để nạp sớm';
-    put('ammo-label',reloading?'Nạp '+player.reload.toFixed(1)+'s':
+    ammoHud.title=reloading?(javelin?'Đang vót & buộc lao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':'nạp sớm');
+    put('ammo-label',reloading?(javelin?'Chế ':'Nạp ')+player.reload.toFixed(1)+'s':
       charging?(player.charge>=gun.charge.time-1e-6?'Đầy!':'Gồng '+Math.floor(player.charge/gun.charge.time*100)+'%'):
       player.power==='rapid'?'∞':ammo+'/'+gun.mag);
   }
@@ -1191,7 +1193,7 @@ function hud(s){
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
   const hunter=Engine.SKILLS?.[player?.tankId]==='leap', charger=gun?.charge;
   const engineer=Engine.SKILLS?.[player?.tankId]==='drone';
-  const keysHint=hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R nạp · Q bay lên, Q nữa đâm xuống':
+  const keysHint=hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp · Q thả drone đuổi địch':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
   let hint=touch.matches?(hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
@@ -1211,7 +1213,7 @@ function hud(s){
       (player.air==='hover'?' · tự đâm sau '+Math.ceil(player.skillTime)+'s':'');
   }else if(player.reload>0&&player.alive){
     color='#fb923c';
-    hint=hunter?'Lao đang bay về tay · nhấp nhanh vẫn chém được':engineer?'Đang nạp cầu năng lượng'+(player.skillCd>0?'':' · Q vẫn thả drone được'):'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
+    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':engineer?'Đang nạp cầu năng lượng'+(player.skillCd>0?'':' · Q vẫn thả drone được'):'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint='Lăn Né · đạn bay xuyên qua người!';
