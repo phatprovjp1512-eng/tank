@@ -790,7 +790,7 @@
     const away = side ?? (Math.cos(aimAngle) >= 0 ? -1 : 1);
     const col = Math.floor(time * 14) & 3;
     const bob = Math.round(Math.sin(time * 4) * 2);
-    const dx = Math.round(x + away * 19 * s), dy = Math.round(y - (40 + bob) * s);
+    const dx = Math.round(x + away * 19 * s), dy = Math.round(y - (36 + bob) * s);
     c.save();
     c.imageSmoothingEnabled = false;
     c.fillStyle = 'rgba(11, 8, 20, 0.3)';
