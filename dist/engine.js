@@ -757,12 +757,12 @@
     //   blast.hearts  hearts it costs in heart mode
     engineer: {mag: 4, delay: 0.45, reload: 3, life: 1.1, bounces: 0, speed: SHOT_SPEED * 0.9,
       blast: {radius: 40, damage: 22, hearts: 1}},
-    // Rối Sư: quick tap = close dagger slash (Chém Dao); hold & release = charge up and throw
-    // a fan of 3 throwing knives forward (Quạt 3 Dao).
-    puppeteer: {mag: 4, delay: 0.55, reload: 1.8, life: 0.78, bounces: 0, speed: SHOT_SPEED * 1.05,
+    // Rối Sư: quick tap = short, snappy close-range curved dagger slash (Chém Dao);
+    // hold & release = charge up and throw 3 knives forward (1-shot mag -> auto-reloads with animation!).
+    puppeteer: {mag: 1, delay: 0.45, reload: 1.65, life: 0.78, bounces: 0, speed: SHOT_SPEED * 1.08,
       fan: {count: 3, spread: 0.16},
-      charge: {tap: 0.16, time: 0.55, speed: 1.28, min: 18, damage: 30, hearts: 1, pierce: 1, slow: 0.85},
-      slash: {reach: 40, arc: 1.05, damage: 18, hearts: 1, cooldown: 0.34, knock: 10}}
+      charge: {tap: 0.16, time: 0.52, speed: 1.30, min: 18, damage: 30, hearts: 1, pierce: 1, slow: 0.85},
+      slash: {reach: 26, arc: 1.05, damage: 17, hearts: 1, cooldown: 0.28, knock: 8}}
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -838,19 +838,22 @@
   const GUARD = {time: 3, arm: 0.3, near: 12, far: 28, width: 24, arc: 1.2, turn: 4.5, slow: 0.6, max: 5,
     range: 96, cone: 0.75, base: 10, per: 6, knock: 22, perKnock: 8, hearts: 1, heartCharge: 3, cooldown: 11, recover: 0.2};
   // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 30s cooldown):
-  //   - Press 1: summons his Gothic Marionette for 20s (30s cooldown).
-  //     * Tap attack: the Marionette vaults forward from behind him to extended range and slashes continuously!
-  //     * Hold & release: the Marionette spits a tight volley of 3-5 venomous poison needles from its mouth (direct + poison DoT)!
-  //   - Press 2 (while transformed): the Marionette possesses Rối Sư's body and dashes rapidly forward, slashing enemies passed through!
+  //   - Summon (Q): raises his Gothic Marionette for 20s (30s cooldown).
+  //     * Tap attack: Marionette steps right beside Rối Sư and extends its articulated arm to slash VERY FAR ahead!
+  //     * Hold & release: Marionette charges and spits 1 HUGE, powerful venomous poison needle forward!
+  //   - While transformed, 3-hit Q Joint Combo:
+  //     * Q Combo 1: Rối Sư + Marionette fly forward together slashing side-by-side!
+  //     * Q Combo 2: Chained 2nd joint forward slash-dash!
+  //     * Q Combo 3: Rối Sư + Marionette leap into the sky together & plunge down with a spinning Marionette Drill slam!
   //   - Enemies can shoot the puppet down (`hp`, `hitbox`) to stun Rối Sư briefly (`stun`).
   const PUPPET = {
-    cast: 0.35, time: 20, cooldown: 30, arm: 0.25, hp: 55, hitbox: 15,
-    follow: 36, speed: 460, stun: 0.5, slow: 0.92,
-    lungeRange: 72, lungeTime: 0.38, slashReach: 52, slashArc: 1.15, slashDmg: 20, slashHearts: 1, slashDelay: 0.30, slashKnock: 12,
-    needleTap: 0.16, needleTime: 0.45, needleMin: 3, needleMax: 5, needleSpread: 0.08,
-    needleSpeed: 420, needleLife: 0.72, needleDmg: 9,
-    poisonTime: 2.6, poisonInterval: 0.65, poisonDmg: 4, poisonSlow: 0.84,
-    dashTime: 0.20, dashSpeed: 660, dashWidth: 24, dashDmg: 26, dashHearts: 1, dashKnock: 18, dashFireDelay: 0.12
+    cast: 0.35, time: 20, cooldown: 30, arm: 0.22, hp: 55, hitbox: 15,
+    follow: 34, speed: 460, stun: 0.5, slow: 0.92,
+    lungeRange: 18, lungeTime: 0.34, slashReach: 92, slashArc: 0.92, slashDmg: 20, slashHearts: 1, slashDelay: 0.30, slashKnock: 11,
+    needleTap: 0.16, needleTime: 0.50, needleSpeed: 480, needleLife: 0.92, needleMin: 28, needleDmg: 46,
+    poisonTime: 3.0, poisonInterval: 0.60, poisonDmg: 6, poisonSlow: 0.80,
+    dashTime: 0.19, dashSpeed: 620, dashWidth: 28, dashDmg: 22, dashHearts: 1, dashKnock: 12, dashFireDelay: 0.08,
+    comboCd: 0.22, drillRange: 135, drillRise: 0.26, drillDive: 0.34, drillRadius: 68, drillDmg: 42, drillHearts: 1, drillKnock: 24, drillRecover: 0.28
   };
   // Kỹ Sư Drone's Q, Drone Chiến Đấu (RC Combat Drone):
   // - First press launches the drone; Kỹ Sư Drone stands completely still holding the RC controller.
@@ -1046,6 +1049,7 @@
       this.diveAsk = [];    // dive pressed while still rising: dive as soon as hovering
       this.dashAsk = [];    // Ảnh Bộ 2nd dash pressed mid-dash: chain immediately when Dash 1 ends
       this.blinkAsk = [];   // Ảnh Bộ 3rd press made mid-dash: blink back once Dash 2 ends
+      this.puppetQAsk = []; // Rối Sư Q 3-hit combo queued mid-dash: chain Q1 -> Q2 -> Q3 cleanly
       this.zoneTimers = s.players.map(() => 0);
 
       const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
@@ -1071,7 +1075,7 @@
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: '', piloting: false
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
-        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
+        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.drillLanded; delete p.drillDiving; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
         p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
@@ -1183,7 +1187,8 @@
         const step = Math.min(dt, p.skillTime);
         p.skillTime = Math.max(0, p.skillTime - dt);
         p.body = p.rollA;
-        const speed = p.dash === 'possess' ? PUPPET.dashSpeed : p.dash ? DASH.speed : ROLL.speed;
+        const puppetDash = p.dash === 'puppet1' || p.dash === 'puppet2';
+        const speed = puppetDash ? PUPPET.dashSpeed : p.dash ? DASH.speed : ROLL.speed;
         const x = p.x + Math.cos(p.rollA) * speed * speedMul * step;
         const y = p.y + Math.sin(p.rollA) * speed * speedMul * step;
         p.x = x; p.y = y;
@@ -1210,9 +1215,38 @@
         return;
       }
       if (p.air) {
+        // Rối Sư Q3 Joint Sky-Leap & Spinning Marionette Drill Dive:
+        // rises smoothly with puppet toward target, then plunges straight down as a spinning drill!
+        if (Number.isFinite(input.a)) p.a = heading(input.a);
+        if (p.air === 'drillUp') {
+          const step = Math.min(dt, p.skillTime);
+          const frac = (step / PUPPET.drillRise) * 0.28;
+          p.x += (p.leapX - p.x) * frac;
+          p.y += (p.leapY - p.y) * frac;
+          p.skillTime = Math.max(0, p.skillTime - dt);
+          if (!p.skillTime) {
+            p.air = 'drillDown';
+            p.skillTime = PUPPET.drillDive;
+            p.drillDiving = true;
+          }
+          return;
+        }
+        if (p.air === 'drillDown') {
+          const k = p.skillTime > dt ? dt / p.skillTime : 1;
+          p.x += (p.leapX - p.x) * k;
+          p.y += (p.leapY - p.y) * k;
+          p.skillTime = Math.max(0, p.skillTime - dt);
+          if (!p.skillTime) {
+            p.x = p.leapX; p.y = p.leapY;
+            separateFromWalls(p, walls);
+            p.air = '';
+            p.recover = PUPPET.drillRecover;
+            p.drillLanded = true;
+          }
+          return;
+        }
         // Thiên Thương Giáng: rising and hovering stay over the take-off spot (the landing mark
         // follows the aim); the dive flies straight to the landing point (over walls).
-        if (Number.isFinite(input.a)) p.a = heading(input.a);
         if (p.air === 'down') {
           const k = p.skillTime > dt ? dt / p.skillTime : 1;
           p.x += (p.leapX - p.x) * k;
@@ -1424,21 +1458,21 @@
       return true;
     }
 
-    // Each tick of Ảnh Bộ or Rối Sư's Possession Dash: cut every foe brushed past (once each).
+    // Each tick of Ảnh Bộ or Rối Sư's Q1/Q2 Joint Slash-Dash: cut every foe brushed past (once each).
     dashSweep(p, i) {
       const {players, walls} = this.state;
-      const possess = p.dash === 'possess';
-      const w = possess ? PUPPET.dashWidth : DASH.width;
-      const dmg = possess ? PUPPET.dashDmg : DASH.damage;
-      const hearts = possess ? PUPPET.dashHearts : DASH.hearts;
+      const puppetDash = p.dash === 'puppet1' || p.dash === 'puppet2';
+      const w = puppetDash ? PUPPET.dashWidth : DASH.width;
+      const dmg = puppetDash ? PUPPET.dashDmg : DASH.damage;
+      const hearts = puppetDash ? PUPPET.dashHearts : DASH.hearts;
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || p.dashHit.includes(j)) return;
         if (d2(p, q) > (RADIUS + w) ** 2) return;
         if (q.team && p.team && q.team === p.team) return;
         p.dashHit.push(j);
         if (this.damage(j, i, dmg, {hearts, from: p})) {
-          this.emit(possess ? 'possessCut' : 'dashCut', q, j);
-          if (possess && q.alive) {
+          this.emit(puppetDash ? 'possessCut' : 'dashCut', q, j);
+          if (puppetDash && q.alive) {
             const a = Math.atan2(q.y - p.y, q.x - p.x);
             q.x += Math.cos(a) * PUPPET.dashKnock;
             q.y += Math.sin(a) * PUPPET.dashKnock;
@@ -1638,18 +1672,19 @@
       return true;
     }
 
-    // Lên Dây (Q Press 1): summon the Gothic Marionette behind Rối Sư for 20s (30s cooldown).
+    // Lên Dây (Q Summon): summon the Gothic Marionette behind Rối Sư for 20s (30s cooldown) with 3 Q-combo strikes ready!
     raisePuppet(p, i) {
       if (p.puppet || p.cooldown > 0.2) return false;
       const a = heading(p.a);
       p.puppet = {x: p.x - Math.cos(a) * PUPPET.follow, y: p.y - Math.sin(a) * PUPPET.follow, a,
         hp: PUPPET.hp, time: PUPPET.cast + PUPPET.time, rise: PUPPET.cast,
-        age: 0, lunge: 0, lx: p.x, ly: p.y, hand: 1, strike: 0, spit: 0};
+        age: 0, lunge: 0, lx: p.x, ly: p.y, hand: 1, strike: 0, spit: 0, combo: 0, comboCd: 0};
       this.clampPuppet(p.puppet);
       p.recover = PUPPET.cast;
       p.cooldown = Math.max(p.cooldown, PUPPET.cast);
       p.charge = 0;
       this.holdTime[i] = 0;
+      this.puppetQAsk[i] = false;
       p.skillCd = this.gameMode === 'test' ? 3.5 : PUPPET.cooldown;
       this.engage(p);
       this.emit('puppet', p.puppet, i);
@@ -1661,13 +1696,29 @@
       m.y = clamp(m.y, PUPPET.hitbox, this.worldH - PUPPET.hitbox);
     }
 
-    // The Marionette hovers behind Rối Sư at rest, leaps forward past him during continuous slashes,
-    // and shifts slightly beside his aim while spitting poison needles.
+    // The Marionette hovers behind Rối Sư at rest, steps right up beside him when extending its long arm slash,
+    // flies alongside him during Q1/Q2 joint slashes, and locks into him during Q3 joint sky-drill!
     advancePuppet(p, i, dt) {
       const m = p.puppet;
       if (!p.alive) { delete p.puppet; return; }
-      m.time -= dt;
       m.age = (m.age || 0) + dt;
+      if (m.comboCd > 0) m.comboCd = Math.max(0, m.comboCd - dt);
+      // During Q3 Joint Sky-Leap / Marionette Drill Dive: pause expiry and lock Marionette onto Rối Sư!
+      if (p.air === 'drillUp' || p.air === 'drillDown') {
+        m.x = p.x; m.y = p.y; m.a = p.a; m.strike = 0.2;
+        return;
+      }
+      // During Q1/Q2 Joint Forward Slash-Dash: Marionette flies side-by-side slightly ahead of Rối Sư slashing together!
+      if (p.dash === 'puppet1' || p.dash === 'puppet2') {
+        const side = p.dash === 'puppet1' ? 1 : -1;
+        const da = Number.isFinite(p.rollA) ? p.rollA : p.a;
+        m.x = p.x + Math.cos(da) * 16 - Math.sin(da) * 14 * side;
+        m.y = p.y + Math.sin(da) * 16 + Math.cos(da) * 14 * side;
+        this.clampPuppet(m);
+        m.a = da; m.strike = 0.24;
+        return;
+      }
+      m.time -= dt;
       if (m.time <= 0) { this.emit('puppetEnd', m, i); delete p.puppet; return; }
       if (m.rise > 0) m.rise = Math.max(0, m.rise - dt);
       if (m.strike > 0) m.strike = Math.max(0, m.strike - dt);
@@ -1675,12 +1726,13 @@
       if (m.lunge > 0) m.lunge = Math.max(0, m.lunge - dt);
       let tx, ty, spd = PUPPET.speed;
       if (m.lunge > 0) {
+        // Step right up beside/just in front of Rối Sư so the Marionette extends its arm far forward from right next to him!
         tx = p.x + Math.cos(p.a) * PUPPET.lungeRange;
         ty = p.y + Math.sin(p.a) * PUPPET.lungeRange;
-        spd = PUPPET.speed * 1.9;
+        spd = PUPPET.speed * 1.65;
       } else if (m.spit > 0 || p.charge >= PUPPET.needleTap * 0.5) {
-        tx = p.x + Math.cos(p.a) * 20 - Math.sin(p.a) * 18;
-        ty = p.y + Math.sin(p.a) * 20 + Math.cos(p.a) * 18;
+        tx = p.x + Math.cos(p.a) * 18 - Math.sin(p.a) * 16;
+        ty = p.y + Math.sin(p.a) * 18 + Math.cos(p.a) * 16;
         spd = PUPPET.speed * 1.35;
       } else {
         tx = p.x - Math.cos(p.a) * PUPPET.follow;
@@ -1692,25 +1744,26 @@
       m.a = p.a;
     }
 
-    // Tap attack while controlling puppet: Marionette leaps forward past Rối Sư and slashes continuously at extended range!
+    // Tap attack while controlling puppet: Marionette steps right up to Rối Sư (+18px)
+    // and extends its articulated arm to slash VERY FAR ahead (92px reach)!
     puppetSlash(p, i) {
       const m = p.puppet;
-      if (!m || m.rise > 0 || !p.alive || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      if (!m || m.rise > 0 || !p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
       const {players, walls} = this.state;
       const a = heading(p.a);
-      const lungeSpot = {x: p.x + Math.cos(a) * PUPPET.lungeRange, y: p.y + Math.sin(a) * PUPPET.lungeRange};
-      const tr = trace(walls, p, lungeSpot.x - p.x, lungeSpot.y - p.y, PUPPET.hitbox);
-      m.lx = p.x + (lungeSpot.x - p.x) * Math.max(0.25, tr.fraction);
-      m.ly = p.y + (lungeSpot.y - p.y) * Math.max(0.25, tr.fraction);
+      const stepSpot = {x: p.x + Math.cos(a) * PUPPET.lungeRange, y: p.y + Math.sin(a) * PUPPET.lungeRange};
+      const tr = trace(walls, p, stepSpot.x - p.x, stepSpot.y - p.y, PUPPET.hitbox);
+      m.lx = p.x + (stepSpot.x - p.x) * Math.max(0.25, tr.fraction);
+      m.ly = p.y + (stepSpot.y - p.y) * Math.max(0.25, tr.fraction);
       m.x = m.lx; m.y = m.ly;
       this.clampPuppet(m);
       m.a = a;
       m.lunge = PUPPET.lungeTime;
-      m.strike = 0.28;
+      m.strike = 0.30;
       m.hand = -(m.hand || 1);
       p.cooldown = PUPPET.slashDelay;
       this.engage(p);
-      this.emit('puppetSlash', {x: m.x, y: m.y, a, hand: m.hand}, i);
+      this.emit('puppetSlash', {x: m.x, y: m.y}, i);
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air) return;
         const dx = q.x - m.x, dy = q.y - m.y, gap = Math.hypot(dx, dy);
@@ -1727,52 +1780,99 @@
       return true;
     }
 
-    // Hold & release while controlling puppet: Marionette spits a tight volley of 3-5 venomous poison needles from its mouth!
+    // Hold & release while controlling puppet: Marionette spits 1 HUGE, powerful venomous needle forward!
     puppetSpitNeedles(p, i, charge = 0) {
       const m = p.puppet;
-      if (!m || m.rise > 0 || !p.alive || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      if (!m || m.rise > 0 || !p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
       const a = heading(p.a);
       const k = clamp((charge - PUPPET.needleTap) / (PUPPET.needleTime - PUPPET.needleTap), 0, 1);
-      const count = Math.round(PUPPET.needleMin + (PUPPET.needleMax - PUPPET.needleMin) * k);
-      const spd = PUPPET.needleSpeed * (1 + 0.18 * k);
-      const mouthX = m.x + Math.cos(a) * 10, mouthY = m.y + Math.sin(a) * 10;
-      for (let n = 0; n < count; n++) {
-        const off = (n - (count - 1) / 2) * PUPPET.needleSpread;
-        this.state.bullets.push({
-          id: ++this.serial, x: mouthX, y: mouthY, owner: i, age: 0, bounces: 0, maxBounces: 0,
-          vx: Math.cos(a + off) * spd, vy: Math.sin(a + off) * spd,
-          life: PUPPET.needleLife, dmg: PUPPET.needleDmg, hearts: 1,
-          needle: true, poison: true, puppet: true
-        });
-      }
+      const full = charge >= PUPPET.needleTime - 1e-6;
+      const spd = PUPPET.needleSpeed * (1 + 0.23 * k);
+      const dmg = Math.round(PUPPET.needleMin + (PUPPET.needleDmg - PUPPET.needleMin) * k);
+      const mouthX = m.x + Math.cos(a) * 12, mouthY = m.y + Math.sin(a) * 12;
+      this.state.bullets.push({
+        id: ++this.serial, x: mouthX, y: mouthY, owner: i, age: 0, bounces: 0, maxBounces: 0,
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        life: PUPPET.needleLife, dmg, hearts: 1,
+        left: full ? 2 : 1, ...(full ? {hit: []} : {}),
+        bigNeedle: true, needle: true, poison: true, puppet: true, charged: full
+      });
       m.a = a;
-      m.spit = 0.30;
-      m.strike = 0.24;
-      p.cooldown = 0.42;
+      m.spit = 0.34;
+      m.strike = 0.26;
+      p.cooldown = 0.48;
       this.engage(p);
-      this.emit('puppetSpit', {x: mouthX, y: mouthY, a}, i);
+      this.emit('puppetSpit', {x: mouthX, y: mouthY}, i);
       return true;
     }
 
-    // Q Press 2 while puppet is active: the Marionette possesses Rối Sư's body and dashes rapidly forward!
-    possessDash(p, i, input = {}) {
+    // While Marionette is active, pressing Q executes a 3-hit Joint Combo:
+    //   Press 1 (m.combo === 0): Rối Sư + Marionette fly forward together slashing side-by-side (puppet1)!
+    //   Press 2 (m.combo === 1): Chained 2nd joint forward slash-dash (puppet2)!
+    //   Press 3 (m.combo >= 2): Rối Sư + Marionette leap into the sky together & plunge with a Spinning Marionette Drill!
+    puppetComboQ(p, i, input = {}) {
       const m = p.puppet;
-      if (!m || m.rise > 0 || (m.age || 0) < PUPPET.arm || !p.alive || p.skillTime > 0 || p.recover > 0) return false;
+      if (!m || m.rise > 0 || (m.age || 0) < PUPPET.arm || m.comboCd > 0 || !p.alive || p.air || p.skillTime > 0 || p.recover > 0) return false;
       const [vx, vy] = moveVector(input);
       const a = vx || vy ? Math.atan2(vy, vx) : heading(p.a);
-      const fromX = m.x, fromY = m.y;
-      delete p.puppet;
       p.charge = 0;
       this.holdTime[i] = 0;
-      p.dash = 'possess';
-      p.dashHit = [];
-      p.rollA = a;
-      p.rollBounced = true;  // stops cleanly at walls
-      p.skillTime = PUPPET.dashTime;
-      p.cooldown = Math.max(p.cooldown, PUPPET.dashTime + PUPPET.dashFireDelay);
+      const step = m.combo || 0;
+      if (step < 2) {
+        m.combo = step + 1;
+        m.comboCd = PUPPET.comboCd;
+        p.dash = step === 0 ? 'puppet1' : 'puppet2';
+        p.dashHit = [];
+        p.rollA = a;
+        p.rollBounced = true;  // stops cleanly at walls
+        p.cutHand = step === 0 ? 'front' : 'back';
+        p.swing = 0.24;
+        p.skillTime = PUPPET.dashTime;
+        p.cooldown = Math.max(p.cooldown, PUPPET.dashTime + PUPPET.dashFireDelay);
+        m.a = a; m.strike = 0.28; m.hand = step === 0 ? 1 : -1;
+        this.engage(p);
+        this.emit(step === 0 ? 'puppetDash1' : 'puppetDash2', p, i);
+        return true;
+      }
+      // Q Press 3: Joint Sky-Leap & Spinning Marionette Drill Dive!
+      m.combo = 3;
+      delete p.rollA; delete p.dash; delete p.dashHit;
+      const spot = {
+        x: clamp(p.x + Math.cos(a) * PUPPET.drillRange, RADIUS, this.worldW - RADIUS),
+        y: clamp(p.y + Math.sin(a) * PUPPET.drillRange, RADIUS, this.worldH - RADIUS)
+      };
+      const inside = q => this.state.walls.some(w => q.x >= w.x && q.x <= w.x + w.w && q.y >= w.y && q.y <= w.y + w.h);
+      for (let k = 0; k < 40 && inside(spot) && Math.hypot(spot.x - p.x, spot.y - p.y) > 8; k++) {
+        spot.x -= Math.cos(a) * 8;
+        spot.y -= Math.sin(a) * 8;
+      }
+      if (inside(spot)) { spot.x = p.x; spot.y = p.y; }
+      separateFromWalls(spot, this.state.walls);
+      p.leapX = spot.x; p.leapY = spot.y;
+      p.air = 'drillUp';
+      p.skillTime = PUPPET.drillRise;
       this.engage(p);
-      this.emit('possessDash', {x: p.x, y: p.y, fromX, fromY, a}, i);
+      this.emit('drillLeap', p, i);
       return true;
+    }
+
+    // Q3 Drill Slam impact on landing: massive AoE drill shockwave + poison, then concludes puppet form!
+    drillSlam(p, i) {
+      const {players, walls} = this.state;
+      this.emit('drillSlam', p, i);
+      players.forEach((q, j) => {
+        if (j === i || !q.alive || q.air || d2(p, q) > (PUPPET.drillRadius + RADIUS * 0.5) ** 2) return;
+        if (!this.damage(j, i, PUPPET.drillDmg, {hearts: PUPPET.drillHearts}) || !q.alive) return;
+        q.poisonTime = PUPPET.poisonTime;
+        q.poisonTick = PUPPET.poisonInterval;
+        q.poisonBy = i;
+        const a = q.x === p.x && q.y === p.y ? Math.random() * Math.PI * 2 : Math.atan2(q.y - p.y, q.x - p.x);
+        q.x += Math.cos(a) * PUPPET.drillKnock;
+        q.y += Math.sin(a) * PUPPET.drillKnock;
+        separateFromWalls(q, walls);
+      });
+      delete p.puppet;
+      delete p.leapX; delete p.leapY;
     }
 
     // A foe's bullet or orb touching a raised puppet damages it. True when it did.
@@ -1781,7 +1881,7 @@
       const team = players[b.owner]?.team || '';
       for (let j = 0; j < players.length; j++) {
         const q = players[j], m = q.puppet;
-        if (!m || m.rise > 0 || j === b.owner || (team && q.team === team)) continue;
+        if (!m || m.rise > 0 || q.air || q.dash || j === b.owner || (team && q.team === team)) continue;
         if (d2(b, m) > (PUPPET.hitbox + SHOT_RADIUS) ** 2) continue;
         m.hp -= Number.isFinite(b.dmg) ? b.dmg : statsOf(players[b.owner]?.tankId).damage;
         this.emit('puppetHit', m, j);
@@ -2009,9 +2109,13 @@
       if (!cut || !p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
       const {players, walls} = this.state;
       p.cooldown = cut.cooldown;
-      if (p.tankId === 'puppeteer') p.swing = 0.22;
+      const isDagger = p.tankId === 'puppeteer';
+      if (isDagger) {
+        p.cutHand = p.cutHand === 'front' ? 'back' : 'front';
+        p.swing = 0.24;
+      }
       this.engage(p);
-      this.emit('slash', p, i);
+      this.emit(isDagger ? 'daggerSlash' : 'slash', p, i);
       players.forEach((q, j) => {
         if (j === i || !q.alive) return;
         const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
@@ -2303,10 +2407,15 @@
         } else if (p.alive && p.piloting) {
           if (pressed) this.detonateDrone(p, i);
         } else if (p.alive && p.puppet) {
-          if (pressed) this.possessDash(p, i, controls[i]);
+          if (pressed) this.puppetQAsk[i] = true;
+          if (this.puppetQAsk[i] && !p.dash && !p.air && !(p.puppet.rise > 0) && (p.puppet.age || 0) >= PUPPET.arm && !(p.puppet.comboCd > 0)) {
+            this.puppetQAsk[i] = false;
+            this.puppetComboQ(p, i, controls[i]);
+          }
         } else if (p.alive && p.guard > 0) {
           if (pressed && p.guardAge >= GUARD.arm) this.releaseGuard(p, i);
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
+        if (!p.puppet) this.puppetQAsk[i] = false;
         if (!(p.shadowTime > 0)) { this.dashAsk[i] = false; this.blinkAsk[i] = false; p.dashLeft = 0; }
         if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.reload > 0) {
@@ -2352,6 +2461,8 @@
         if (p.alive && p.air === 'hover' && (this.diveAsk[i] || !(p.skillTime > 0))) this.dive(p, i, controls[i]);
         if (p.rollHit) { delete p.rollHit; this.emit('bounce', p, i); }
         if (p.landed) { delete p.landed; this.slam(p, i); }
+        if (p.drillDiving) { delete p.drillDiving; this.emit('drillDive', p, i); }
+        if (p.drillLanded) { delete p.drillLanded; this.drillSlam(p, i); }
       });
       for (let i = 0; i < s.players.length; i++) {
         const p = s.players[i];
