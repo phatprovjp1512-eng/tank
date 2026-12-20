@@ -459,6 +459,32 @@
       action.a = direction + brain.error;
       // A blinking foe (just lost a heart) or one up in the sky cannot be hit: wait instead of wasting rounds.
       const untouchable = foe.invuln > 0.6 || !!foe.air;
+      if (p.tankId === 'knight' && !oneShot(p.power)) {
+        // Hiệp Sĩ Khiên: walk in behind the shield through gunfire, slam it when charged, then cut.
+        action.a = direction + brain.error * 0.5;
+        action.moveA = direction;
+        if (p.guard > 0) {
+          action.a = direction;
+          if (p.guardAge >= GUARD.arm && distance < (RADIUS + GUARD.range - 10) ** 2 &&
+              (p.guardCharge >= GUARD.heartCharge || p.guard < 0.7) && Math.random() < 0.6) action.skill = true;
+        } else {
+          action.fire = brain.load <= 0 && distance < (RADIUS + CLEAVE.reach - 4) ** 2 && !untouchable;
+          if (action.fire && !p.cooldown) brain.load = 0.45 + Math.random() * 0.6;
+          let incoming = false;
+          for (const b of bullets) {
+            if (!engine.foeShot(b, p, i)) continue;
+            const x = p.x - b.x, y = p.y - b.y, speed = Math.hypot(b.vx, b.vy) || SHOT_SPEED;
+            const along = (x * b.vx + y * b.vy) / speed, side = (x * b.vy - y * b.vx) / speed;
+            if (along > 0 && along < 160 && Math.abs(side) < 28) { incoming = true; break; }
+          }
+          if (!p.skillCd && !(p.cleave > 0) && !(p.recover > 0) && distance > 80 ** 2 && distance < 320 ** 2 &&
+              Math.random() < (incoming ? 0.55 : 0.12)) action.skill = true;
+        }
+        if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+        else if (untouchable && distance < 130 ** 2 && !(p.guard > 0)) action.moveA = direction + Math.PI * 0.6 * brain.side;
+        brain.action = action;
+        return action;
+      }
       const melee = MELEE[p.tankId];
       if (melee && !oneShot(p.power)) {
         // Song Kiếm: run in and cut; dash in from mid range (Ảnh Bộ cuts on the way through).
@@ -753,7 +779,8 @@
     hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
     engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
     blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Song Kiếm (preview)
-    puppeteer: {hp: 90, armor: 50, damage: 20, armorRegen: {delay: 4, rate: 10}}  // Rối Sư (preview)
+    puppeteer: {hp: 90, armor: 50, damage: 20, armorRegen: {delay: 4, rate: 10}},  // Rối Sư (preview)
+    knight: {hp: 100, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}}      // Hiệp Sĩ Khiên (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
@@ -763,7 +790,7 @@
   // off it once: the roll turns back off the wall and goes on for what was left of it, at
   // least `rebound` seconds (~45px); a second wall stops it. The gun is blocked for 0.2s after.
   const ROLL = {time: 0.4, speed: 320, cooldown: 10, fireDelay: 0.2, rebound: 0.14};
-  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash', puppeteer: 'puppet'};
+  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash', puppeteer: 'puppet', knight: 'guard'};
   // Song Kiếm (preview, Test Nhân Vật only): no gun and no magazine. Holding fire chains cuts,
   // Liên Trảm, one blade then the other, each a short step forward:
   //   reach / arc   px past the body / radians each side of the aim that a cut still hits
@@ -785,6 +812,31 @@
   // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
   // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
   const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
+  // Signed gap from angle b to angle a, in -PI..PI.
+  const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  // Hiệp Sĩ Khiên: no gun and no magazine. Trảm Thép (hold fire): one heavy cut in front of him.
+  //   windup        seconds the sword is cocked back before the cut lands (the tell; he walks at
+  //                 `slow` meanwhile)
+  //   reach / arc   px past the body / radians each side of the aim that the cut still hits
+  //   delay         seconds from the start of one cut to the next    knock  px it pushes a foe
+  //   step          px the cut carries him forward
+  // The cut also knocks enemy shots in its reach and arc out of the air.
+  // Tuned with bot matches like Song Kiếm (bots fire about once every 1.3 s, so close range
+  // favours melee): about as strong as Nam/Nữ in health mode; his staying power is the shield.
+  const CLEAVE = {windup: 0.22, reach: 44, arc: 1.15, damage: 14, hearts: 1, delay: 1.0, knock: 14, slow: 0.55, step: 6};
+  // His Q, Khiên Phản Kích: he raises the tower shield for up to `time` seconds.
+  //   Shots that reach the shield face (a band `near`..`far` px in front of him, `width` px to
+  //   each side) stop there, so it covers him and anyone right behind him. A melee hit from the
+  //   front (within `arc` of the shield) is stopped too. Every stop adds a charge (up to `max`).
+  //   The shield turns toward the aim at `turn` rad/s only, so going round him still works.
+  //   He walks at `slow` and cannot cut while it is up.
+  //   A second Q press (after `arm` s) or the time running out slams it forward: a shockwave
+  //   cone (`range` px past the body, `cone` rad each side) doing `base` + `per` damage per
+  //   charge and pushing `knock` + `perKnock` px per charge. In heart mode it costs `hearts`
+  //   only with `heartCharge` charges or more; with fewer it only pushes. It wipes enemy shots
+  //   in the cone as well. `recover` s planted after the slam; the cooldown counts from it.
+  const GUARD = {time: 3, arm: 0.3, near: 12, far: 28, width: 24, arc: 1.2, turn: 4.5, slow: 0.6, max: 5,
+    range: 96, cone: 0.75, base: 10, per: 6, knock: 22, perKnock: 8, hearts: 1, heartCharge: 3, cooldown: 11, recover: 0.2};
   // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 30s cooldown):
   //   - Press 1: summons his Gothic Marionette for 20s (30s cooldown).
   //     * Tap attack: the Marionette vaults forward from behind him to extended range and slashes continuously!
@@ -1020,6 +1072,7 @@
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
+        p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -1191,7 +1244,8 @@
       }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
-      const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1);
+      const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1) *
+        (p.guard > 0 ? GUARD.slow : 1) * (p.cleave > 0 ? CLEAVE.slow : 1);
       const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging * slowed;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
@@ -1222,6 +1276,12 @@
         if (atk) this.engage(atk);  // landing a hit keeps the shooter in combat
       }
       if (attacker >= 0) this.engage(p);  // so does being hit by a player (storm ticks do not count)
+      if (p.guard > 0 && opts.from && !opts.dot &&
+          Math.abs(angleGap(Math.atan2(opts.from.y - p.y, opts.from.x - p.x), p.guardA)) <= GUARD.arc) {
+        p.guardCharge = Math.min(GUARD.max, (p.guardCharge || 0) + 1);
+        this.emit('block', p, i);
+        return false;
+      }
       if (!opts.dot && p.invuln > 0) return false;
       if (!opts.dot && p.power === 'shield') {
         this.emit('shield', p, i);
@@ -1254,6 +1314,7 @@
       p.dashLeft = 0;
       p.poisonTime = 0;
       p.poisonTick = 0;
+      p.guard = 0; p.guardCharge = 0; p.cleave = 0;
       delete p.dash; delete p.dashHit;
       delete p.leapX; delete p.leapY;
       if (p.puppet) { this.emit('puppetEnd', p.puppet, i); delete p.puppet; }
@@ -1281,6 +1342,7 @@
       this.state.missiles = this.state.missiles.filter(m => !(m.drone && m.owner === i));
       delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0;
       delete p.puppet;
+      p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
       this.dashAsk[i] = false;
@@ -1311,6 +1373,7 @@
       if (skill === 'leap') return this.leap(p, i, input);
       if (skill === 'drone') return this.launchDrone(p, i);
       if (skill === 'puppet') return this.raisePuppet(p, i);
+      if (skill === 'guard') return this.raiseGuard(p, i);
       let a = p.a;
       if (Number.isFinite(input.moveA)) a = input.moveA;
       else {
@@ -1373,7 +1436,7 @@
         if (d2(p, q) > (RADIUS + w) ** 2) return;
         if (q.team && p.team && q.team === p.team) return;
         p.dashHit.push(j);
-        if (this.damage(j, i, dmg, {hearts})) {
+        if (this.damage(j, i, dmg, {hearts, from: p})) {
           this.emit(possess ? 'possessCut' : 'dashCut', q, j);
           if (possess && q.alive) {
             const a = Math.atan2(q.y - p.y, q.x - p.x);
@@ -1430,7 +1493,7 @@
         const from = Math.atan2(-dy, -dx);
         const back = gap > 0.5 && Math.abs(Math.atan2(Math.sin(from - q.a), Math.cos(from - q.a))) > BACKSTAB.angle;
         const dmg = back ? Math.round(hit.damage * BACKSTAB.bonus) : hit.damage;
-        if (!this.damage(j, i, dmg, {hearts: hit.hearts})) return;
+        if (!this.damage(j, i, dmg, {hearts: hit.hearts, from: p})) return;
         if (back) {
           this.emit('backstab', q, j);
           if (this.hearts && q.alive) q.slowTime = BACKSTAB.slowTime;
@@ -1451,6 +1514,127 @@
           return false;
         });
       }
+      return true;
+    }
+
+    // Whether shot b belongs to a foe of player p (index i).
+    foeShot(b, p, i) {
+      const foe = this.state.players[b.owner];
+      return b.owner !== i && !(foe?.team && p.team && foe.team === p.team);
+    }
+
+    // Push q `dist` px along angle a, stopping at the first wall (a hard shove never goes through one).
+    shove(q, a, dist) {
+      const walls = this.state.walls, dx = Math.cos(a) * dist, dy = Math.sin(a) * dist;
+      const hit = trace(walls, q, dx, dy, RADIUS);
+      q.x += dx * hit.fraction;
+      q.y += dy * hit.fraction;
+      separateFromWalls(q, walls);
+    }
+
+    // Trảm Thép: start the heavy cut; the sword goes back first and the hit lands after the windup.
+    cleave(p, i) {
+      if (!p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0 || p.guard > 0 || p.cleave > 0) return false;
+      p.cleave = CLEAVE.windup;
+      p.cooldown = CLEAVE.delay;
+      this.engage(p);
+      this.emit('cleaveWind', p, i);
+      return true;
+    }
+
+    landCleave(p, i) {
+      const {players, walls} = this.state;
+      p.cleave = 0;
+      p.swing = 0.3;
+      p.x += Math.cos(p.a) * CLEAVE.step;
+      p.y += Math.sin(p.a) * CLEAVE.step;
+      separateFromWalls(p, walls);
+      this.emit('cleave', p, i);
+      players.forEach((q, j) => {
+        if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
+        const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
+        if (gap > RADIUS + CLEAVE.reach) return;
+        if (gap > RADIUS && Math.abs(angleGap(Math.atan2(dy, dx), p.a)) > CLEAVE.arc) return;
+        if (trace(walls, p, dx, dy, 2).fraction < 1) return;
+        if (!this.damage(j, i, CLEAVE.damage, {hearts: CLEAVE.hearts, from: p}) || !q.alive) return;
+        this.shove(q, gap > 0.5 ? Math.atan2(dy, dx) : p.a, CLEAVE.knock);
+      });
+      this.state.bullets = this.state.bullets.filter(b => {
+        if (!this.foeShot(b, p, i) || d2(b, p) > (RADIUS + CLEAVE.reach) ** 2) return true;
+        if (Math.abs(angleGap(Math.atan2(b.y - p.y, b.x - p.x), p.a)) > CLEAVE.arc) return true;
+        this.emit('parry', b, i);
+        return false;
+      });
+    }
+
+    // Khiên Phản Kích: raise the tower shield.
+    raiseGuard(p, i) {
+      if (p.cleave > 0) return false;
+      p.guard = GUARD.time;
+      p.guardA = p.a;
+      p.guardCharge = 0;
+      p.guardAge = 0;
+      this.holdTime[i] = 0;
+      this.engage(p);
+      this.emit('guard', p, i);
+      return true;
+    }
+
+    // Whether moving shot b is on the shield face of guarding knight k (coming at it).
+    onShield(k, b) {
+      const c = Math.cos(k.guardA), s = Math.sin(k.guardA);
+      const dx = b.x - k.x, dy = b.y - k.y;
+      const u = dx * c + dy * s, v = dy * c - dx * s;
+      return u >= GUARD.near && u <= GUARD.far && Math.abs(v) <= GUARD.width && b.vx * c + b.vy * s < 0;
+    }
+
+    // A raised shield stops shot b: true when it did (the shot is gone, the knight gains a charge).
+    blockShot(b) {
+      const players = this.state.players;
+      for (let i = 0; i < players.length; i++) {
+        const k = players[i];
+        if (!(k.guard > 0) || !k.alive || !this.foeShot(b, k, i) || !this.onShield(k, b)) continue;
+        k.guardCharge = Math.min(GUARD.max, (k.guardCharge || 0) + 1);
+        this.emit('block', b, i);
+        return true;
+      }
+      return false;
+    }
+
+    // The shield slam that ends Khiên Phản Kích: a shockwave cone, stronger with every charge.
+    releaseGuard(p, i) {
+      const {players, walls} = this.state;
+      const n = p.guardCharge || 0, a = Number.isFinite(p.guardA) ? p.guardA : p.a;
+      p.guard = 0;
+      p.guardAge = 0;
+      p.guardCharge = 0;
+      p.waveA = a;
+      p.waveCharge = n;
+      p.bash = 0.35;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : GUARD.cooldown;
+      p.recover = Math.max(p.recover || 0, GUARD.recover);
+      p.cooldown = Math.max(p.cooldown, GUARD.recover + 0.1);
+      this.engage(p);
+      this.emit('wave', p, i);
+      const dmg = GUARD.base + GUARD.per * n, push = GUARD.knock + GUARD.perKnock * n;
+      players.forEach((q, j) => {
+        if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
+        const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
+        if (gap > RADIUS + GUARD.range) return;
+        if (gap > RADIUS && Math.abs(angleGap(Math.atan2(dy, dx), a)) > GUARD.cone) return;
+        if (trace(walls, p, dx, dy, 2).fraction < 1) return;
+        if (!(this.hearts && n < GUARD.heartCharge)) {
+          if (!this.damage(j, i, dmg, {hearts: GUARD.hearts, from: p})) return;
+          if (!q.alive) return;
+        } else this.emit('knock', q, j);
+        this.shove(q, gap > 0.5 ? Math.atan2(dy, dx) : a, push);
+      });
+      this.state.bullets = this.state.bullets.filter(b => {
+        if (!this.foeShot(b, p, i) || d2(b, p) > (RADIUS + GUARD.range) ** 2) return true;
+        if (Math.abs(angleGap(Math.atan2(b.y - p.y, b.x - p.x), a)) > GUARD.cone) return true;
+        this.emit('parry', b, i);
+        return false;
+      });
       return true;
     }
 
@@ -1534,7 +1718,7 @@
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a));
         if (gap > RADIUS && Math.abs(off) > PUPPET.slashArc) return;
         if (trace(walls, m, dx, dy, 2).fraction < 1) return;
-        if (!this.damage(j, i, PUPPET.slashDmg, {hearts: PUPPET.slashHearts}) || !q.alive) return;
+        if (!this.damage(j, i, PUPPET.slashDmg, {hearts: PUPPET.slashHearts, from: m}) || !q.alive) return;
         const ka = gap > 0.5 ? Math.atan2(dy, dx) : a;
         q.x += Math.cos(ka) * PUPPET.slashKnock;
         q.y += Math.sin(ka) * PUPPET.slashKnock;
@@ -1805,7 +1989,7 @@
       this.emit('slam', p, i);
       players.forEach((q, j) => {
         if (j === i || !q.alive || d2(p, q) > (LEAP.radius + RADIUS * 0.5) ** 2) return;
-        if (!this.damage(j, i, LEAP.damage, {hearts: LEAP.hearts}) || !q.alive) return;
+        if (!this.damage(j, i, LEAP.damage, {hearts: LEAP.hearts, from: p}) || !q.alive) return;
         const a = q.x === p.x && q.y === p.y ? Math.random() * Math.PI * 2 : Math.atan2(q.y - p.y, q.x - p.x);
         q.x += Math.cos(a) * LEAP.knock;
         q.y += Math.sin(a) * LEAP.knock;
@@ -1835,7 +2019,7 @@
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
         if (gap > RADIUS && Math.abs(off) > cut.arc) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
-        if (!this.damage(j, i, cut.damage, {hearts: cut.hearts}) || !q.alive) return;
+        if (!this.damage(j, i, cut.damage, {hearts: cut.hearts, from: p}) || !q.alive) return;
         const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
         q.x += Math.cos(a) * cut.knock;
         q.y += Math.sin(a) * cut.knock;
@@ -1983,6 +2167,7 @@
       const hit = trace(walls, b, dx, dy, SHOT_RADIUS);
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
+      if (this.blockShot(b)) return false;
       if (b.blast) {
         if (hit.flipX || hit.flipY || this.shootDownDrone(b) || this.hitPuppet(b)) return this.blast(b);
         const team = players[b.owner]?.team || '';
@@ -2119,6 +2304,8 @@
           if (pressed) this.detonateDrone(p, i);
         } else if (p.alive && p.puppet) {
           if (pressed) this.possessDash(p, i, controls[i]);
+        } else if (p.alive && p.guard > 0) {
+          if (pressed && p.guardAge >= GUARD.arm) this.releaseGuard(p, i);
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (!(p.shadowTime > 0)) { this.dashAsk[i] = false; this.blinkAsk[i] = false; p.dashLeft = 0; }
         if (p.alive && controls[i].reload) this.startReload(p, i);
@@ -2146,6 +2333,22 @@
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
         if (p.dash) { if (p.alive) this.dashSweep(p, i); else { delete p.dash; delete p.dashHit; } }
         if (p.puppet) this.advancePuppet(p, i, dt);
+        if (p.bash > 0) p.bash = Math.max(0, p.bash - dt);
+        if (p.guard > 0) {
+          if (!p.alive) p.guard = 0;
+          else {
+            // The shield swings round toward the aim, but only so fast.
+            p.guardAge = (p.guardAge || 0) + dt;
+            const turn = GUARD.turn * dt;
+            p.guardA = heading(p.guardA + clamp(angleGap(p.a, p.guardA), -turn, turn));
+            p.guard = Math.max(0, p.guard - dt);
+            if (!p.guard) this.releaseGuard(p, i);
+          }
+        }
+        if (p.cleave > 0) {
+          if (!p.alive || p.air || p.recover > 0) p.cleave = 0;
+          else if ((p.cleave -= dt) <= 0) this.landCleave(p, i);
+        }
         if (p.alive && p.air === 'hover' && (this.diveAsk[i] || !(p.skillTime > 0))) this.dive(p, i, controls[i]);
         if (p.rollHit) { delete p.rollHit; this.emit('bounce', p, i); }
         if (p.landed) { delete p.landed; this.slam(p, i); }
@@ -2185,7 +2388,10 @@
         const held = p.alive && this.fireHeld[i] && !this.waitRelease[i];
         const charger = WEAPONS[p.tankId]?.charge;
         const melee = MELEE[p.tankId];
-        if (melee && !oneShot(p.power)) {
+        if (p.tankId === 'knight' && !oneShot(p.power)) {
+          // Hiệp Sĩ Khiên: holding fire keeps swinging Trảm Thép (no gun, nothing to reload).
+          if (held) this.cleave(p, i);
+        } else if (melee && !oneShot(p.power)) {
           // Song Kiếm: holding fire keeps cutting (no gun, nothing to reload).
           if (held) this.cut(p, i, melee);
         } else if (p.tankId === 'puppeteer' && p.puppet && !oneShot(p.power)) {
@@ -2279,6 +2485,8 @@
   Engine.DASH = DASH;
   Engine.BACKSTAB = BACKSTAB;
   Engine.PUPPET = PUPPET;
+  Engine.CLEAVE = CLEAVE;
+  Engine.GUARD = GUARD;
   Engine.ROLL = ROLL;
   Engine.LEAP = LEAP;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};

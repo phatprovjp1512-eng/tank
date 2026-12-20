@@ -81,6 +81,20 @@ Cân bằng (bot tự chơi, không phải người thật): ở chế độ má
 
 Bộ hình được vẽ bằng mã: `python3 assets/art-src/roi-su/build.py` tạo lại các tệp PNG (người: chạy, đứng, ném, giật dây; con rối: lơ lửng, vồ; con dao) và mục `roi-su` trong `manifest.json`; `--concept <tệp.png>` vẽ bảng xem trước. Cách vẽ giống Song Kiếm: vẽ ở độ phân giải gấp 4 rồi thu nhỏ.
 
+### Hiệp Sĩ Khiên (xem trước)
+
+Hiệp sĩ giáp nặng, nam, mã `knight` (bộ hình `hiep-si-*` trong `assets/sprites/`). Hiện chỉ chơi được trong **Test Nhân Vật** (nhãn XEM TRƯỚC). Mũ thép hở mặt có mào vàng ngắn và miếng che má, lông mày rậm, râu nâu ngắn, giáp vai tròn viền vàng, giáp ngực thép, áo khoác ngoài màu kem có huy hiệu bánh xe mặt trời, áo choàng đỏ rượu vang, khiên tháp viền vàng tay trái, kiếm dài chuôi vàng tay phải. Hướng chung lấy từ kiểu hiệp sĩ cầm khiên quen thuộc, thiết kế tự vẽ. Máu 100, giáp 50: sức trụ của Hiệp Sĩ nằm ở cái khiên chứ không ở thanh máu, vì ở Bắn Nhanh máu không tính. Không có súng, không có băng đạn.
+
+**Trảm Thép (đánh thường).** Giữ chuột là chém liên tục, mỗi nhát cách nhau 1 giây. Kiếm vung ra sau 0,22 giây rồi mới chém (có tia sáng báo trước, trong lúc đó đi chậm còn 55%), nên đối thủ thấy mà né được. Nhát chém trúng trước mặt (44 px tính từ thân, cung rộng khoảng 130°), 14 sát thương (Bắn Nhanh: 1 tim), hất lùi 14 px, nhích người lên 6 px, và **chém rơi đạn địch** trong tầm chém. Không chém xuyên tường.
+
+**Khiên Phản Kích (phím Q, bấm hai lần).** Bấm lần đầu: giơ khiên tối đa 3 giây. Đạn địch bay vào mặt khiên (một dải 12–28 px trước mặt, rộng 24 px mỗi bên) bị chặn lại, nên khiên che cả **đồng đội đứng ngay sau lưng**. Đòn cận chiến từ phía trước (trong khoảng 70° mỗi bên khiên) cũng bị chặn. Khiên chỉ xoay theo hướng ngắm với tốc độ 4,5 rad/giây, nên **đánh vòng ra sau** vẫn trúng. Lúc giơ khiên đi chậm còn 60% và không chém được. Mỗi lần chặn tích 1 nấc, tối đa 5 nấc, hiện bằng chấm vàng dưới chân. Bấm Q **lần nữa** (sau 0,3 giây) hoặc hết 3 giây: **đập khiên** tạo sóng xung kích hình nón trước mặt (96 px tính từ thân, khoảng 43° mỗi bên), gây 10 + 6 sát thương mỗi nấc và đẩy lùi 22 + 8 px mỗi nấc, xóa luôn đạn địch trong vùng. Ở Bắn Nhanh, cú đập chỉ lấy 1 tim khi có từ 3 nấc trở lên; ít hơn thì chỉ đẩy lùi. Sau cú đập đứng khựng 0,2 giây. Hồi chiêu 11 giây, tính từ lúc đập (sân tập 2,4 giây). Cú hất của nhát chém và của sóng dừng lại ở tường, không đẩy ai xuyên tường.
+
+Thông số ở `CLEAVE`, `GUARD` và dòng `knight` của `CHARACTERS` trong `dist/engine.js`. Bot Hiệp Sĩ đi thẳng vào đối thủ, giơ khiên khi có đạn sắp tới hoặc đang tiến vào giữa làn đạn, đập khiên khi đối thủ trong vùng sóng và đã đủ nấc (hoặc khiên sắp hết giờ), rồi chém khi tới tầm.
+
+Cân bằng (bot tự chơi, không phải người thật): ở chế độ máu/giáp trên bản đồ Bắn Nhanh, 1 đấu 1 với Nam (16 trận) Hiệp Sĩ thắng khoảng 0,77 lần Nam; trận 4 người (2 Hiệp Sĩ, Nam, Nữ, 16 trận) thắng khoảng 0,88 lần và sát thương mỗi trận ngang súng; trên bản đồ Khám Phá 1 đấu 1 (10 trận) khoảng 0,68 lần. Kết quả rất nhạy với ngưỡng số nhát chém cần để hạ đối thủ: tăng sát thương lên 15 (10 nhát thay vì 11) là bot Hiệp Sĩ thắng gần 4 lần, vì bot súng chỉ bắn khoảng 1,3 giây một phát nên đánh gần rất có lợi. Ở chế độ tim, bot Hiệp Sĩ thắng áp đảo (1 đấu 1 khoảng 9 lần, 4 người khoảng 4 lần), giống Song Kiếm, vì bot súng cứ bắn thẳng vào mặt khiên chứ không biết vòng ra sau. Người chơi thật bắn nhanh hơn bot và biết đánh vòng, nên sát thương 14 có thể yếu khi chơi thật. Cần thử với người thật rồi chỉnh tiếp.
+
+Bộ hình được vẽ bằng mã: `python3 assets/art-src/hiep-si/build.py` tạo lại các tệp PNG (chạy, đứng, chém, giơ khiên vừa đi vừa đứng và bản khiên đã tích đủ nấc, đập khiên, tư thế cho menu) và mục `hiep-si` trong `manifest.json`; `--concept <tệp.png>` vẽ bảng xem trước. Cách vẽ giống Song Kiếm: vẽ ở độ phân giải gấp 4 rồi thu nhỏ.
+
 ### Lao Thủ
 
 Nhân vật ném lao, mã `hunter` (bộ hình `lao-thu-*` trong `assets/sprites/`). Máu 90, giáp 50, viền xanh ngọc khi bạn cầm. Thông số ở dòng `hunter` của `WEAPONS`, `CHARACTERS` và ở `LEAP` trong `dist/engine.js`.
@@ -105,6 +119,7 @@ Thông số được chỉnh bằng các trận toàn bot (bot biết chạy kh�
 | Kỹ Sư Drone (xem trước) | 90 | 50 | 22 mỗi vụ nổ |
 | Song Kiếm (xem trước) | 90 | 50 | 13 mỗi nhát, 22 khi xoay, 15 khi lướt qua, gấp 1,5 khi đâm lén |
 | Rối Sư (xem trước) | 90 | 50 | 20 mỗi dao (quạt 3 dao), 10 mỗi dao của con rối |
+| Hiệp Sĩ Khiên (xem trước) | 100 | 50 | 14 mỗi nhát chém, sóng đập khiên 10 + 6 mỗi nấc chặn được |
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 

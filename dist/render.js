@@ -27,7 +27,7 @@ const bonuses = {
 const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 
 // Rim colour of your own shots per hero: the hero's rim colour mixed halfway to white.
-const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff',puppeteer:'#ffe6b8'};
+const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff',puppeteer:'#ffe6b8',knight:'#fff0c4'};
 
 class Arena {
   constructor(canvas,sound){
@@ -39,6 +39,7 @@ class Arena {
     this.blasts=[];  // Kỹ Sư Drone orb explosions: {x, y, ttl}
     this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
     this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
+    this.waves=[];   // Hiệp Sĩ Khiên shield-slam shockwave cones: {x, y, a, n, ttl}
     this.dashFx=[];  // Song Kiếm Ảnh Bộ launch sonic-boom rings & blink-back shadow lightning
     this.blinkFrom={};
     this.puppetPos={};
@@ -390,6 +391,52 @@ class Arena {
           }
         }
       }
+      return;
+    }
+    if(type==='cleaveWind'){
+      // Trảm Thép: the sword goes back; a short glint is the tell.
+      this.sound('cleaveWind');
+      const p=this.s?.players?.[player];
+      if(p&&!this.reduced){const a=p.a+Math.PI*.8;
+        this.particles.push({x:x+Math.cos(a)*14,y:y-6+Math.sin(a)*10,vx:0,vy:-8,ttl:.14,color:'#ffffff',size:3});}
+      return;
+    }
+    if(type==='cleave'){
+      // Trảm Thép lands: a wide steel-and-gold crescent and heavy sparks.
+      this.sound('cleave');
+      const p=this.s?.players?.[player], tr=this.tracks[player], a=p?p.a:0;
+      if(tr){tr.kcut=.24;tr.kcutA=a;tr.kcutDir=-(tr.kcutDir||1);}
+      if(!this.reduced){
+        this.shake=Math.max(this.shake||0,.06);
+        for(let i=0;i<8;i++){const sa=a+(Math.random()-.5)*2,sp=60+Math.random()*80;
+          this.particles.push({x:x+Math.cos(sa)*26,y:y+4+Math.sin(sa)*20,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,
+            ttl:.1+Math.random()*.08,color:i%3===0?'#ffffff':i%2?'#e0bb5c':'#b7c0d6',size:i%4===0?3:2});}
+      }
+      return;
+    }
+    if(type==='guard'){
+      // Khiên Phản Kích: the shield comes up with a clang and a gold flash.
+      this.sound('guard');
+      const p=this.s?.players?.[player], a=p?p.a:0;
+      for(let i=0;i<6;i++){const sa=a+(i/5-.5)*1.6,sp=30+Math.random()*25;
+        this.particles.push({x:x+Math.cos(sa)*20,y:y+Math.sin(sa)*16,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,ttl:.16,color:i%2?'#f7e39e':'#ffffff',size:2});}
+      return;
+    }
+    if(type==='block'){
+      // A shot or a cut stopped on the shield: gold sparks fly back off it.
+      this.sound('block');
+      const p=this.s?.players?.[player], a=Number.isFinite(p?.guardA)?p.guardA:0;
+      for(let i=0;i<7;i++){const sa=a+(Math.random()-.5)*2.2,sp=50+Math.random()*70;
+        this.particles.push({x,y,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,ttl:.12+Math.random()*.08,color:i%3===0?'#ffffff':i%2?'#f7e39e':'#e0bb5c',size:2});}
+      return;
+    }
+    if(type==='wave'){
+      // The shield slam: a shockwave cone, bigger and brighter with every charge.
+      const p=this.s?.players?.[player], n=p?.waveCharge||0, a=Number.isFinite(p?.waveA)?p.waveA:(p?.a||0);
+      this.sound(n>=(window.Engine?.GUARD?.heartCharge||3)?'waveBig':'wave');
+      this.waves.push({x,y,a,n,ttl:.42});
+      if(!this.reduced)this.shake=Math.max(this.shake||0,.08+.03*n);
+      if(n>=(window.Engine?.GUARD?.heartCharge||3))this.labels.push({x,y:y-40,text:'Phản Kích!',color:'#f7e39e',ttl:.8});
       return;
     }
     if(type==='parry'){
@@ -788,20 +835,24 @@ class Arena {
       if(chargeFrac>=1&&!tr.fullPing){tr.fullPing=true;this.sound('charged');}
       if(chargeFrac<1)tr.fullPing=false;
     }
+    const knight=p.tankId==='knight', KG=window.Engine?.GUARD;
     const rollDur=window.Engine?.ROLL?.time||0.55;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
     const drawHero=(progOverride,showShadow=true,ox=0,oy=0)=>{
       if(isSheet){
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll + craft!
         window.HeroArt.drawHeroSprite(c, skinKey, {
-          aimAngle:p.a, moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
+          aimAngle:knight&&p.bash>0&&Number.isFinite(p.waveA)?p.waveA:knight&&p.guard>0&&Number.isFinite(p.guardA)?p.guardA:p.a,
+          moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
           reloading:p.reload>0, reloadProgress:reloadProg, piloting:!!p.piloting,
-          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(p.cutHand==='spin'?.4:.24):0,
+          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?.3:p.cutHand==='spin'?.4:.24):0,
           dashing:!!p.dash, dashAngle:p.rollA, controlling:!!p.puppet,
+          guarding:knight&&p.guard>0, guardFull:knight&&(p.guardCharge||0)>=(KG?.heartCharge||3),
+          bashing:knight&&p.bash>0, windup:knight&&p.cleave>0,
           scale:1, footX:ox, footY:16-lift+oy
         });
       }else{
@@ -998,6 +1049,7 @@ class Arena {
       tr.droneSide=tr.droneSide===undefined?want:tr.droneSide+(want-tr.droneSide)*Math.min(1,dt*7);
       window.HeroArt.drawCompanion(c,0,16-lift,{aimAngle:p.a,time:t,side:tr.droneSide});
     }
+    if(knight)this.knightFx(p,tr,t,dt);
     if(tr.slash>0){
       // Bold tapered pixel-art melee cleave (crimson-gold dagger cleave for Rối Sư, steel-crimson spear cleave for Lao Thủ)!
       const dur=.25, k=tr.slash/dur, prog=1-k;
@@ -1403,6 +1455,75 @@ class Arena {
       this.blasts[n++]=b;
     }
     this.blasts.length=n;
+  }
+
+  // Hiệp Sĩ Khiên overlays in the hero's own frame: the gold shield face while it is up (with
+  // one pip per charge under his feet) and the Trảm Thép crescent.
+  knightFx(p,tr,t,dt){
+    const c=this.ctx, G=window.Engine?.GUARD, K=window.Engine?.CLEAVE;
+    if(p.guard>0&&G){
+      const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a, half=Math.atan2(G.width,G.far)*.9;
+      const r=RADIUS_PX+6, full=n>=G.heartCharge;
+      c.save();
+      c.globalAlpha=.35+.1*n+(full?.12*Math.sin(t*14):0);
+      c.strokeStyle='#14101d'; c.lineWidth=5;
+      c.beginPath(); c.ellipse(0,4,r,r*.8,0,a-half,a+half); c.stroke();
+      c.strokeStyle=full?'#fff3b8':'#e0bb5c'; c.lineWidth=3;
+      c.beginPath(); c.ellipse(0,4,r,r*.8,0,a-half,a+half); c.stroke();
+      c.globalAlpha=1;
+      for(let k=0;k<G.max;k++){
+        const x=-((G.max-1)*4)/2+k*4;
+        c.fillStyle='#14101d'; c.fillRect(x-1,21,4,4);
+        c.fillStyle=k<n?(full?'#fff3b8':'#e0bb5c'):'#4a4560'; c.fillRect(x,22,2,2);
+      }
+      c.restore();
+    }
+    if(tr.kcut>0&&K){
+      const dur=.24, k=tr.kcut/dur, prog=1-k, dir=tr.kcutDir||1, mid=Number.isFinite(tr.kcutA)?tr.kcutA:p.a;
+      const half=K.arc*1.05, R=RADIUS_PX+K.reach*.85;
+      const head=Math.min(1,prog*2.4), tail=Math.max(0,(prog-.25)/.75);
+      const a0=mid+dir*(-half+tail*half*2), a1=mid+dir*(-half+head*half*2);
+      const band=(rOut,thick,col)=>{
+        c.beginPath();
+        for(let s=0;s<=12;s++){const f=s/12,a=a0+(a1-a0)*f;c.lineTo(Math.cos(a)*rOut,4+Math.sin(a)*rOut*.85);}
+        for(let s=12;s>=0;s--){const f=s/12,a=a0+(a1-a0)*f,r=Math.max(6,rOut-thick*Math.sin(f*Math.PI)*(.4+.6*f));c.lineTo(Math.cos(a)*r,4+Math.sin(a)*r*.85);}
+        c.closePath(); c.fillStyle=col; c.fill();
+      };
+      c.save();
+      c.globalAlpha*=Math.min(1,k*2);
+      band(R+1,16,'#14101d'); band(R,14,'#b7c0d6'); band(R,7,'#ffffff'); band(R-11,4,'#e0bb5c');
+      c.restore();
+      tr.kcut=Math.max(0,tr.kcut-dt);
+    }
+  }
+
+  drawWaves(dt){
+    const c=this.ctx, G=window.Engine?.GUARD;
+    if(!G){this.waves.length=0;return;}
+    let n=0;
+    for(const w of this.waves){
+      w.ttl-=dt;
+      if(w.ttl<=0)continue;
+      const k=1-w.ttl/.42, ease=1-(1-k)**3, reach=RADIUS_PX+G.range;
+      const full=w.n>=G.heartCharge;
+      c.save();
+      c.translate(Math.round(w.x),Math.round(w.y+4));
+      for(let ring=0;ring<2+(full?1:0);ring++){
+        const rk=Math.max(0,ease-ring*.18);
+        if(rk<=0)continue;
+        c.globalAlpha=Math.max(0,(1-k)*(ring?0.5:0.9));
+        c.strokeStyle=ring===0?(full?'#fff3b8':'#ffffff'):'#e0bb5c';
+        c.lineWidth=Math.max(1.5,(3+w.n*.6)*(1-k));
+        c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.8,0,w.a-G.cone,w.a+G.cone); c.stroke();
+      }
+      if(k<.2){
+        c.globalAlpha=(1-k/.2)*.6; c.fillStyle='#fff6dc';
+        c.beginPath(); c.moveTo(0,0); c.ellipse(0,0,30+k*90,(30+k*90)*.8,0,w.a-G.cone,w.a+G.cone); c.closePath(); c.fill();
+      }
+      c.restore();
+      this.waves[n++]=w;
+    }
+    this.waves.length=n;
   }
 
   drawSlams(dt){
@@ -1985,7 +2106,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.waves.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -2080,6 +2201,7 @@ class Arena {
       if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
     this.drawSlams(dt);
+    this.drawWaves(dt);
     this.drawGhosts(dt);
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});

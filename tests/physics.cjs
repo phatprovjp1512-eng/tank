@@ -154,7 +154,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
- assert.deepEqual(Object.keys(C).sort(),['blade','engineer','green','hunter','puppeteer','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone, Song Kiếm and Rối Sư (previews) added
+ assert.deepEqual(Object.keys(C).sort(),['blade','engineer','green','hunter','knight','puppeteer','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone, Song Kiếm and Rối Sư (previews) added
  for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
@@ -218,7 +218,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // the first wall bounces the roll back off it, a second wall stops it, 0.2s before the
 // next shot, 10s cooldown.
 {
- assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash',puppeteer:'puppet'});
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash',puppeteer:'puppet',knight:'guard'});
  assert.deepEqual(Engine.ROLL,{time:0.4,speed:320,cooldown:10,fireDelay:0.2,rebound:0.14});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -1316,7 +1316,143 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('puppet')&&(evs.includes('puppetSlash')||evs.includes('puppetSpit')),'bot Rối Sư uses puppet attacks');
  }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Quạt 3 Dao, Rối 20s/30s, Kim Độc, Nhập Xác)');
+// Hiệp Sĩ Khiên: hold fire = Trảm Thép (windup, heavy cut, knocks shots out of the air);
+// Q = Khiên Phản Kích (front shield stops shots and melee, charges; Q again or time out = shockwave cone).
+{
+ const K=Engine.CLEAVE, G=Engine.GUARD, RADIUS_=17;
+ assert.equal(Engine.SKILLS.knight,'guard');
+ const mk=(players,hearts=0)=>{
+  const e=new Engine(players,99,0,{cols:15,rows:9,zone:false,target:99,hearts});
+  const s=e.state; s.phase='play'; s.time=999; s.walls=[]; s.items=[]; e.itemDelay=Infinity;
+  for(const q of s.players)Object.assign(q,{invuln:0,cooldown:0,reload:0});
+  return e;
+ };
+ const duo=(hearts=0,foe='red')=>mk([{name:'HS',bot:false,color:2,tankId:'knight',team:''},{name:'A',bot:false,color:1,tankId:foe,team:''}],hearts);
+ const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
+ const life=q=>q.hp+q.armor;
+ // 1) Stats: as sturdy as Nam/Nữ (the shield is his staying power), no gun.
+ {
+  const e=duo(), [p]=e.state.players;
+  assert.equal(p.maxHp,100); assert.equal(p.maxArmor,50); assert.equal(p.mag,0);
+ }
+ // 2) Trảm Thép: the hit lands only after the windup, then pushes the foe away.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:300+RADIUS_+40,y:300});
+  let evs=run(e,1,()=>[{fire:true,a:0},{}]);
+  assert(evs.includes('cleaveWind')&&p.cleave>0,'the sword goes back first');
+  assert.equal(life(a),150,'no damage during the windup');
+  evs=run(e,Math.ceil(K.windup*60)+1,()=>[{a:0},{}]);
+  assert(evs.includes('cleave'),'the cut lands');
+  assert.equal(150-life(a),K.damage,'cut deals CLEAVE.damage');
+  assert(a.x>300+RADIUS_+40+K.knock*0.8,'cut knocks the foe back');
+  assert(p.cooldown>0,'next cut waits');
+ }
+ // 3) The cut knocks an enemy shot in front out of the air; one behind keeps flying.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:700,y:300,a:Math.PI});
+  run(e,1,()=>[{fire:true,a:0},{fire:true,a:Math.PI}]);
+  const shot=s.bullets.find(b=>b.owner===1); assert(shot,'foe fired');
+  Object.assign(shot,{x:400,y:300});
+  const evs=run(e,Math.ceil(K.windup*60)+1,()=>[{a:0},{a:Math.PI}]);
+  assert(evs.includes('parry')&&!s.bullets.includes(shot),'shot cut out of the air');
+  assert.equal(life(p),150,'knight untouched');
+ }
+ // 4) Khiên Phản Kích: shots from the front stop on the shield and charge it; he walks slower.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:600,y:300,a:Math.PI});
+  let evs=run(e,1,()=>[{skill:true,a:0},{}]);
+  assert(evs.includes('guard')&&p.guard>0,'shield raised');
+  const x0=p.x; run(e,30,()=>[{a:0,right:true},{}]);
+  assert(p.x-x0<131*0.5*G.slow+3&&p.x>x0,'walks slower behind the shield');
+  Object.assign(p,{x:300,y:300});
+  evs=run(e,1,()=>[{a:0},{fire:true,a:Math.PI}]);
+  evs.push(...run(e,70,()=>[{a:0},{a:Math.PI}]));
+  assert(evs.includes('block'),'shot stopped by the shield');
+  assert.equal(life(p),150,'no damage through the shield');
+  assert.equal(p.guardCharge,1,'one charge per stopped shot');
+  // the cut is off while the shield is up
+  evs=run(e,5,()=>[{fire:true,a:0},{}]);
+  assert(!evs.includes('cleaveWind'),'no cuts behind the shield');
+ }
+ // 5) The back stays open: a shot from behind still hurts.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:60,y:300,a:0});
+  run(e,1,()=>[{skill:true,a:0},{}]);
+  run(e,1,()=>[{a:0},{fire:true,a:0}]); run(e,70,()=>[{a:0},{a:0}]);
+  assert.equal(150-life(p),25,'hit from behind');
+  assert.equal(p.guardCharge,0);
+ }
+ // 6) The shield covers an ally right behind him (team mode).
+ {
+  const e=mk([{name:'HS',bot:false,color:2,tankId:'knight',team:'hero'},{name:'Ally',bot:false,color:0,tankId:'green',team:'hero'},
+   {name:'Foe',bot:false,color:1,tankId:'red',team:'mob'}]);
+  const s=e.state, [p,b,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(b,{x:262,y:300}); Object.assign(a,{x:620,y:300,a:Math.PI});
+  run(e,1,()=>[{skill:true,a:0},{},{}]);
+  const evs=run(e,1,()=>[{a:0},{},{fire:true,a:Math.PI}]); evs.push(...run(e,80,()=>[{a:0},{},{a:Math.PI}]));
+  assert(evs.includes('block'),'shot stopped in front of the ally');
+  assert.equal(life(b),150,'ally behind the shield untouched');
+ }
+ // 7) The shield turns toward the aim only so fast.
+ {
+  const e=duo(), s=e.state, [p]=s.players;
+  Object.assign(p,{x:300,y:300,a:0});
+  run(e,1,()=>[{skill:true,a:0},{}]);
+  run(e,6,()=>[{a:Math.PI},{}]);
+  assert(Math.abs(p.guardA)<=G.turn*6/60+1e-6,'shield lags behind a flick');
+ }
+ // 8) Melee from the front is stopped too (and charges); Q again slams the charged shockwave.
+ {
+  const e=duo(0,'blade'), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:300+RADIUS_+30,y:300,a:Math.PI});
+  run(e,1,()=>[{skill:true,a:0},{}]);
+  let evs=run(e,1,()=>[{a:0},{fire:true,a:Math.PI}]);
+  assert(evs.includes('block'),'cut from the front stopped');
+  assert.equal(life(p),150); assert.equal(p.guardCharge,1);
+  p.guardCharge=3; a.invuln=0; Object.assign(a,{x:300+60,y:300});
+  run(e,Math.ceil(G.arm*60),()=>[{a:0},{}]);
+  const before=life(a), ax=a.x;
+  evs=run(e,1,()=>[{skill:true,a:0},{}]);
+  assert(evs.includes('wave'),'second Q slams the shield');
+  assert.equal(before-life(a),G.base+G.per*3,'shockwave grows with each charge');
+  assert(a.x>ax+G.knock,'shockwave pushes');
+  assert.equal(p.guard,0); assert(p.skillCd>0&&p.recover>0,'cooldown and a short plant after the slam');
+ }
+ // 9) Time running out slams by itself; a foe outside the cone is spared.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:300,y:380});
+  run(e,1,()=>[{skill:true,a:0},{}]);
+  const evs=run(e,Math.ceil(G.time*60)+2,()=>[{a:0},{}]);
+  assert(evs.includes('wave')&&p.guard===0,'auto slam when time is up');
+  assert.equal(life(a),150,'outside the cone: untouched');
+ }
+ // 10) Heart mode: an uncharged slam only pushes; a charged one costs a heart. The cut costs one.
+ {
+  const e=duo(3), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:360,y:300});
+  run(e,1,()=>[{skill:true,a:0},{}]); run(e,Math.ceil(G.arm*60),()=>[{a:0},{}]);
+  let evs=run(e,1,()=>[{skill:true,a:0},{}]);
+  assert(evs.includes('knock')&&a.hp===3&&a.x>360,'uncharged slam pushes only');
+  p.skillCd=0; p.recover=0; p.cooldown=0; Object.assign(a,{x:360,y:300});
+  run(e,1,()=>[{skill:true,a:0},{}]); p.guardCharge=G.heartCharge; run(e,Math.ceil(G.arm*60),()=>[{a:0},{}]);
+  run(e,1,()=>[{skill:true,a:0},{}]);
+  assert.equal(a.hp,2,'charged slam costs a heart');
+ }
+ // 11) Bots play the knight over a long match: shield up, slams and cuts.
+ {
+  const e=new Engine([{name:'HS',bot:true,color:2,tankId:'knight'},{name:'N',bot:true,color:1,tankId:'red'}],5,0,{cols:15,rows:9,zone:false,target:5});
+  const evs=new Set();
+  for(let k=0;k<60*300&&e.state.phase!=='end'&&!(evs.has('guard')&&evs.has('wave')&&evs.has('cleave'));k++){e.step(1/60);for(const v of e.state.events)evs.add(v.type);}
+  evs.includes=evs.has;
+  assert(evs.includes('guard')&&evs.includes('wave')&&evs.includes('cleave'),'bot knight raises, slams and cuts');
+ }
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Quạt 3 Dao, Rối 20s/30s, Kim Độc, Nhập Xác) + Hiệp Sĩ Khiên (Trảm Thép, Khiên Phản Kích)');
 
 
 

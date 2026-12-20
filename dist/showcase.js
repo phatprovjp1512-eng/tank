@@ -11,7 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone', blade: 'song-kiem', puppeteer: 'roi-su' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone', blade: 'song-kiem', puppeteer: 'roi-su', knight: 'hiep-si' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -26,7 +26,8 @@
     'lao-thu': [140, 226, 190],
     'ky-su-drone': [255, 170, 96],
     'song-kiem': [140, 205, 255],
-    'roi-su': [255, 214, 150]
+    'roi-su': [255, 214, 150],
+    'hiep-si': [255, 228, 150]
   };
   const rimCache = {};
   function sheetImage(ss, charKey, spec, rim = false) {
@@ -146,7 +147,11 @@
       swing = 0,           // Song Kiếm: 0..1 through the current cut (0 = not cutting)
       dashing = false,     // Song Kiếm: in Ảnh Bộ
       dashAngle,
-      controlling = false  // Rối Sư: working the puppet's strings (Lên Dây)
+      controlling = false, // Rối Sư: working the puppet's strings (Lên Dây)
+      guarding = false,    // Hiệp Sĩ Khiên: shield raised (Khiên Phản Kích); aimAngle is the shield's facing
+      guardFull = false,   // Hiệp Sĩ Khiên: shield charged enough for the slam to cost a heart (gold rim)
+      bashing = false,     // Hiệp Sĩ Khiên: the shield slam that ends the guard
+      windup = false       // Hiệp Sĩ Khiên: sword cocked back before Trảm Thép lands
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -264,6 +269,24 @@
       } else if (swing > 0 && cutHand && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
         spec = cfg.slash8dir; row = aimRow;
         col = (cutHand === 'back' ? 3 : 0) + (swing < 0.16 ? 0 : swing < 0.66 ? 1 : 2);
+      } else if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
+        spec = cfg.idle8dir; row = 0; col = aimRow;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+      }
+    } else if (charKey === 'hiep-si') {
+      // Hiệp Sĩ Khiên: shield slam (bash8dir), walking behind the raised shield (guard8dir),
+      // Trảm Thép (slash8dir: windup, cut, follow-through).
+      if (bashing && cfg.bash8dir && ss.ready(cfg.bash8dir.file)) {
+        spec = cfg.bash8dir; row = aimRow; col = 0;
+      } else if (guarding && cfg.guard8dir && ss.ready(cfg.guard8dir.file)) {
+        spec = cfg.guard8dir; row = aimRow;
+        col = moving ? cfg.guard8dir.runCols[walkCol] : guardFull ? cfg.guard8dir.fullCol : cfg.guard8dir.idleCol;
+      } else if ((windup || swing > 0) && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
+        spec = cfg.slash8dir; row = aimRow;
+        col = windup ? cfg.slash8dir.windCol : swing < 0.55 ? cfg.slash8dir.strikeCol : cfg.slash8dir.followCol;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
@@ -523,6 +546,17 @@
       trim: ['#7f5c25', '#b08638', '#dab563'],
       gun: ['#23253a', '#535a73', '#d3d9e7', '#ffffff'],
       style: 'puppeteer'
+    },
+    // Hiệp Sĩ Khiên: drawn from its sprite sheets; these colors are only a fallback.
+    knight: {
+      id: 'knight', colorIndex: 0,
+      armor: ['#25283a', '#3c4259', '#5c6580', '#8590ab', '#b7c0d6'],
+      cape: ['#43172a', '#62203a', '#82304d'],
+      face: '#fde7d2', faceShade: '#d49a8c',
+      eye: '#1c1420', glow: '#e0bb5c',
+      trim: ['#85601f', '#b98d34', '#e0bb5c'],
+      gun: ['#23253a', '#5c6580', '#e8edf7', '#ffffff'],
+      style: 'knight'
     }
   };
   const BY_INDEX = [SKINS.green, SKINS.red, SKINS.blue, SKINS.boss];
@@ -926,16 +960,22 @@
       // Lao Thủ previews charge up and throw where the gun heroes fire.
       const throwPreview = charKey === 'lao-thu' && step.shoot;
       const cutPreview = charKey === 'song-kiem' && step.shoot;
+      // Hiệp Sĩ Khiên previews Trảm Thép facing right and the raised shield facing left.
+      const knightCut = charKey === 'hiep-si' && step.shoot && step.deg === 0;
+      const knightGuard = charKey === 'hiep-si' && step.shoot && step.deg === 180;
       const ok = drawSheetHero(c, charKey, {
+        windup: knightCut && sub < 2,
+        guarding: knightGuard,
+        guardFull: knightGuard && sub >= 3,
         aimAngle: rad,
         moveAngle: rad,
         walk: frame,
-        moving: Boolean(step.move) && !throwPreview && !cutPreview,
+        moving: Boolean(step.move) && !throwPreview && !cutPreview && !knightCut && !knightGuard,
         cutHand: cutPreview ? (step.deg === 0 ? 'front' : 'spin') : '',
-        swing: cutPreview ? (sub + 0.5) / 6 : 0,
+        swing: cutPreview ? (sub + 0.5) / 6 : knightCut && sub >= 2 ? (sub - 1.5) / 4 : 0,
         charge: throwPreview && sub < 4 ? (sub + 1) / 4 : 0,
         frame,
-        recoil: throwPreview ? (sub === 4 ? 0.9 : sub === 5 ? 0.45 : 0) : step.shoot ? (sub === 1 || sub === 3 ? 0.9 : 0.45) : 0,
+        recoil: throwPreview ? (sub === 4 ? 0.9 : sub === 5 ? 0.45 : 0) : step.shoot && charKey !== 'hiep-si' ? (sub === 1 || sub === 3 ? 0.9 : 0.45) : 0,
         shootFrame: step.shoot && charKey === 'nu-tieu-lien' ? sub : undefined,
         time: t,
         shield: 0,

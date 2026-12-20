@@ -470,7 +470,7 @@ SWORD_TIP = {"S": (-5, 12), "SE": (-6, 11), "E": (-4, 12), "NE": (5, 11), "N": (
 SHIELD_AT = {"S": (34.8, 31, 11, 16, "front"), "SE": (35.4, 30.6, 10, 16, "front"), "E": (36.6, 30.4, 6, 17, "edge"),
              "NE": (21.8, 30.6, 10, 16, "back"), "N": (21.2, 31, 11, 16, "back")}
 GUARD_AT = {"S": (28.5, 29, 15, 19, "front"), "SE": (31.6, 29, 14, 19, "front"), "E": (37.6, 29.4, 7, 20, "edge"),
-            "NE": (31, 28, 13, 18, "back"), "N": (28.5, 28, 15, 18, "back")}
+            "NE": (30.4, 29, 21, 18, "back"), "N": (28.5, 29, 24, 18, "back")}
 
 
 def ray(o, a, r, sq=.8):
@@ -509,9 +509,12 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
     tip = SWORD_TIP[view]
     sh = SHIELD_AT[view]
     strike = None
-    guard = act in ("guard", "guard_full")
+    guard = act in ("guard", "guard_full", "bash")
     if guard:
         sh = GUARD_AT[view]
+        if act == "bash":   # shield shoved out toward the aim
+            push = 4.5
+            sh = (sh[0] + math.cos(face) * push, sh[1] + math.sin(face) * push * .8) + sh[2:]
         dh = (sh[0] + (-2 if view in ("S", "SE") else 0), sh[1] + 1)
         flutter = 1
     if act and act[0] == "slash":
@@ -535,8 +538,10 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
     if back_view:
         if strike and view in ("N", "NE"):
             draw_sword_arm()
+        if strike and strike[3]:
+            trail(c, *strike[3])
         if guard:
-            shield(c, sx, sy, sh[2], sh[3], "back" if not guard else "front")  # seen from behind: its face is away
+            shield(c, sx, sy, sh[2], sh[3], "back")  # seen from behind: its face is away
         legs(c, view, walk)
         torso(c, view, bob, flutter)
         if not strike:
@@ -550,7 +555,7 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
             arm(c, *ds, *dh, near=True)
             shield(c, sx, sy, sh[2], sh[3], "back")
         else:
-            arm(c, *ds, (ds[0] + (sx - ds[0]) * .6, ds[1] + 2), near=True)
+            arm(c, *ds, ds[0] + (sx - ds[0]) * .6, ds[1] + 2, near=True)
     else:
         cape(c, view, bob, flutter)
         if view == "E":
@@ -569,7 +574,7 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
             draw_sword_arm()
         if view != "E":
             arm(c, *ds, *dh, near=True)
-        shield(c, sx, sy, sh[2], sh[3], sh[4], glow=act == "guard_full")
+        shield(c, sx, sy, sh[2], sh[3], sh[4], glow=act in ("guard_full", "bash"))
         if strike:
             if strike[3]:
                 trail(c, *strike[3])
@@ -591,7 +596,87 @@ def concept(path):
     board.save(path)
 
 
+VIEW_OF = {"N": ("N", False), "NE": ("NE", False), "E": ("E", False), "SE": ("SE", False),
+           "S": ("S", False), "SW": ("SE", True), "W": ("E", True), "NW": ("NE", True)}
+ROWS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+BIG = (64, 60, 4, 11)          # action cell: anchor (32,57) = body anchor (28,46) + (4,11)
+SLASH_K = (0.0, 0.55, 1.0)     # wind-up (sword cocked back), the cut, follow-through
+
+
+def mirrored(im):
+    im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    out.paste(im, (1, 0))
+    return out
+
+
+def cell_for(direction, **kw):
+    view, mirror = VIEW_OF[direction]
+    im = figure(view, **kw).image()
+    return mirrored(im) if mirror else im
+
+
+def sheet(cells, cols, rows, cw, ch):
+    out = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
+    for (r, col), im in cells.items():
+        out.paste(im, (col * cw, r * ch), im)
+    return out
+
+
+def build(prefix="hiep-si"):
+    files = {}
+    cells = {(r, f): cell_for(d, walk=f / 6 * math.tau) for r, d in enumerate(ROWS8) for f in range(6)}
+    files[f"{prefix}-move-8dir.png"] = sheet(cells, 6, 8, 56, 48)
+    files[f"{prefix}-idle-8dir.png"] = sheet({(0, i): cell_for(d) for i, d in enumerate(ROWS8)}, 8, 1, 56, 48)
+    cells = {(r, f): cell_for(d, act=("slash", k), cell=BIG) for r, d in enumerate(ROWS8) for f, k in enumerate(SLASH_K)}
+    files[f"{prefix}-slash-8dir.png"] = sheet(cells, 3, 8, 64, 60)
+    # shield up: cols 0-5 walking behind it, col 6 standing, col 7 standing with the charged rim
+    cells = {}
+    for r, d in enumerate(ROWS8):
+        for f in range(6):
+            cells[(r, f)] = cell_for(d, walk=f / 6 * math.tau, act="guard")
+        cells[(r, 6)] = cell_for(d, act="guard")
+        cells[(r, 7)] = cell_for(d, act="guard_full")
+    files[f"{prefix}-guard-8dir.png"] = sheet(cells, 8, 8, 56, 48)
+    files[f"{prefix}-bash-8dir.png"] = sheet({(r, 0): cell_for(d, act="bash", cell=BIG) for r, d in enumerate(ROWS8)}, 1, 8, 64, 60)
+    poses = [cell_for("S"), cell_for("SE"), cell_for("SW"), cell_for("N"),
+             figure("E", act=("slash", .55)).image(), cell_for("S", act="guard")]
+    files[f"{prefix}-poses.png"] = sheet({(0, i): im for i, im in enumerate(poses)}, 6, 1, 56, 48)
+    return files
+
+
+def manifest_entry(prefix="hiep-si"):
+    def grid(file, cols, rows, cw, ch, anchor, **extra):
+        d = dict(file=file, w=cols * cw, h=rows * ch, cols=cols, rows=rows, cellW=cw, cellH=ch, anchor=anchor)
+        d.update(extra)
+        return d
+    return {
+        "id": "knight",
+        "name": "Hiệp Sĩ Khiên",
+        "rim": [232, 204, 128],
+        "move8dir": grid(f"{prefix}-move-8dir.png", 6, 8, 56, 48, [28, 46], rowOrder=ROWS8),
+        "idle8dir": grid(f"{prefix}-idle-8dir.png", 8, 1, 56, 48, [28, 46], colOrder=ROWS8),
+        "poses": grid(f"{prefix}-poses.png", 6, 1, 56, 48, [28, 46],
+                      colOrder=["idle_S", "idle_SE", "idle_SW", "idle_N", "slash_E", "guard_S"]),
+        "slash8dir": grid(f"{prefix}-slash-8dir.png", 3, 8, 64, 60, [32, 57], rowOrder=ROWS8,
+                          windCol=0, strikeCol=1, followCol=2),
+        "guard8dir": grid(f"{prefix}-guard-8dir.png", 8, 8, 56, 48, [28, 46], rowOrder=ROWS8,
+                          runCols=[0, 1, 2, 3, 4, 5], idleCol=6, fullCol=7),
+        "bash8dir": grid(f"{prefix}-bash-8dir.png", 1, 8, 64, 60, [32, 57], rowOrder=ROWS8),
+    }
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--concept":
         concept(sys.argv[2])
         print("wrote", sys.argv[2])
+    else:
+        import json
+        for name, im in build().items():
+            im.save(SPRITES / name)
+            print("wrote", name)
+        mp = SPRITES / "manifest.json"
+        m = json.loads(mp.read_text())
+        m["characters"]["hiep-si"] = manifest_entry()
+        mp.write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n")
+        print("manifest: hiep-si")
