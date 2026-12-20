@@ -460,25 +460,27 @@
       // A blinking foe (just lost a heart) or one up in the sky cannot be hit: wait instead of wasting rounds.
       const untouchable = foe.invuln > 0.6 || !!foe.air;
       if (p.tankId === 'knight' && !oneShot(p.power)) {
-        // Hiệp Sĩ Khiên: walk in behind the shield through gunfire, slam it when charged, then cut.
-        action.a = direction + brain.error * 0.5;
+        // Hiệp Sĩ Khiên: launch 3-hit sword-wave + Excalibur combos at mid/close range;
+        // raise giant 4s reflect shield against incoming fire and slam shockwave when enemy is in range.
+        action.a = direction + brain.error * 0.45;
         action.moveA = direction;
         if (p.guard > 0) {
           action.a = direction;
-          if (p.guardAge >= GUARD.arm && distance < (RADIUS + GUARD.range - 10) ** 2 &&
-              (p.guardCharge >= GUARD.heartCharge || p.guard < 0.7) && Math.random() < 0.6) action.skill = true;
+          if (p.guardAge >= GUARD.arm && distance < (RADIUS + GUARD.range - 12) ** 2 &&
+              (p.guardCharge >= GUARD.heartCharge || p.guard < 0.7) && Math.random() < 0.65) action.skill = true;
         } else {
-          action.fire = brain.load <= 0 && distance < (RADIUS + CLEAVE.reach - 4) ** 2 && !untouchable;
-          if (action.fire && !p.cooldown) brain.load = 0.45 + Math.random() * 0.6;
+          const comboRange = p.combo === 2 ? CLEAVE.exRange - 18 : 210;
+          action.fire = brain.load <= 0 && distance < comboRange ** 2 && !untouchable;
+          if (action.fire && !p.cooldown && p.combo === 2) brain.load = 0.35 + Math.random() * 0.45;
           let incoming = false;
           for (const b of bullets) {
             if (!engine.foeShot(b, p, i)) continue;
             const x = p.x - b.x, y = p.y - b.y, speed = Math.hypot(b.vx, b.vy) || SHOT_SPEED;
             const along = (x * b.vx + y * b.vy) / speed, side = (x * b.vy - y * b.vx) / speed;
-            if (along > 0 && along < 160 && Math.abs(side) < 28) { incoming = true; break; }
+            if (along > 0 && along < 190 && Math.abs(side) < 34) { incoming = true; break; }
           }
-          if (!p.skillCd && !(p.cleave > 0) && !(p.recover > 0) && distance > 80 ** 2 && distance < 320 ** 2 &&
-              Math.random() < (incoming ? 0.55 : 0.12)) action.skill = true;
+          if (!p.skillCd && !(p.cleave > 0) && !(p.recover > 0) && distance < 340 ** 2 &&
+              Math.random() < (incoming ? 0.6 : 0.1)) action.skill = true;
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
         else if (untouchable && distance < 130 ** 2 && !(p.guard > 0)) action.moveA = direction + Math.PI * 0.6 * brain.side;
@@ -814,29 +816,33 @@
   const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
   // Signed gap from angle b to angle a, in -PI..PI.
   const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-  // Hiệp Sĩ Khiên: no gun and no magazine. Trảm Thép (hold fire): one heavy cut in front of him.
-  //   windup        seconds the sword is cocked back before the cut lands (the tell; he walks at
-  //                 `slow` meanwhile)
-  //   reach / arc   px past the body / radians each side of the aim that the cut still hits
-  //   delay         seconds from the start of one cut to the next    knock  px it pushes a foe
-  //   step          px the cut carries him forward
-  // The cut also knocks enemy shots in its reach and arc out of the air.
-  // Tuned with bot matches like Song Kiếm (bots fire about once every 1.3 s, so close range
-  // favours melee): about as strong as Nam/Nữ in health mode; his staying power is the shield.
-  const CLEAVE = {windup: 0.22, reach: 44, arc: 1.15, damage: 14, hearts: 1, delay: 1.0, knock: 14, slow: 0.55, step: 6};
-  // His Q, Khiên Phản Kích: he raises the tower shield for up to `time` seconds.
-  //   Shots that reach the shield face (a band `near`..`far` px in front of him, `width` px to
-  //   each side) stop there, so it covers him and anyone right behind him. A melee hit from the
-  //   front (within `arc` of the shield) is stopped too. Every stop adds a charge (up to `max`).
-  //   The shield turns toward the aim at `turn` rad/s only, so going round him still works.
-  //   He walks at `slow` and cannot cut while it is up.
-  //   A second Q press (after `arm` s) or the time running out slams it forward: a shockwave
-  //   cone (`range` px past the body, `cone` rad each side) doing `base` + `per` damage per
-  //   charge and pushing `knock` + `perKnock` px per charge. In heart mode it costs `hearts`
-  //   only with `heartCharge` charges or more; with fewer it only pushes. It wipes enemy shots
-  //   in the cone as well. `recover` s planted after the slam; the cooldown counts from it.
-  const GUARD = {time: 3, arm: 0.3, near: 12, far: 28, width: 24, arc: 1.2, turn: 4.5, slow: 0.6, max: 5,
-    range: 96, cone: 0.75, base: 10, per: 6, knock: 22, perKnock: 8, hearts: 1, heartCharge: 3, cooldown: 11, recover: 0.2};
+  // Hiệp Sĩ Khiên: 3-hit Sword-Wave combo then rest; Hit 3 cleaves from overhead like Excalibur!
+  //   Hits 1-2: alternating sword slashes that cut nearby foes/shots AND launch a crescent
+  //             sword-energy wave (`waveSpeed` px/s, `waveLife` s, `damage`) straight forward.
+  //   Hit 3:    overhead sky-to-ground Excalibur cleave (`exWindup` tell) firing a blazing
+  //             straight golden sword-energy beam (`exRange` px, `exWidth` px half-width,
+  //             `exDamage`) that slices through enemies and vaporizes enemy shots, followed
+  //             by a mandatory rest pause (`rest` s) before the next 3-hit cycle.
+  const CLEAVE = {
+    windup: 0.12, exWindup: 0.24, reach: 42, arc: 1.05, damage: 16, hearts: 1,
+    delay: 0.34, chain: 1.25, rest: 0.80, knock: 10, slow: 0.65, step: 5,
+    waveSpeed: 430, waveLife: 0.48,
+    exRange: 260, exWidth: 18, exDamage: 34, exKnock: 20
+  };
+  // His Q, Khiên Thánh Phản Đạn: raises an enlarged radiant shield in front and stands COMPLETELY
+  // STILL (`slow: 0`) for up to `time` = 4 seconds while smoothly rotating aim (`turn` rad/s).
+  //   ALL incoming enemy projectiles (bullets, javelins, knives, poison needles, energy orbs,
+  //   drone shots, sword waves, seeker missiles) hitting the front shield face BOUNCE BACK
+  //   at the enemy (`reflectMul` speed, ownership flipped!) and add a charge (up to `max`).
+  //   Front melee attacks are blocked and shoved back too.
+  //   Pressing Q again (after `arm` s) or letting the 4s expire slams the shield forward into a
+  //   powerful golden shockwave cone (`range`, `cone`, `base` + `per` * charges).
+  const GUARD = {
+    time: 4, arm: 0.25, near: 8, far: 36, width: 34, arc: 1.4, turn: 5.5, slow: 0, max: 6,
+    reflectMul: 1.18,
+    range: 136, cone: 0.82, base: 18, per: 7, knock: 28, perKnock: 9, hearts: 1, heartCharge: 2,
+    cooldown: 11, recover: 0.2
+  };
   // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 30s cooldown):
   //   - Summon (Q): raises his Gothic Marionette for 20s (30s cooldown).
   //     * Tap attack: Marionette steps right beside Rối Sư and extends its articulated arm to slash VERY FAR ahead!
@@ -1276,6 +1282,12 @@
         // Piloting RC Combat Drone: stands completely still holding the controller.
         return;
       }
+      if (p.guard > 0) {
+        // Giant Reflect Shield (4s): stands completely still while rotating shield aim smoothly.
+        if (Number.isFinite(input.a)) p.a = heading(input.a);
+        else if (Number.isFinite(input.turn)) p.a = heading(p.a + input.turn * TURN * dt);
+        return;
+      }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
       const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1) *
@@ -1313,6 +1325,9 @@
       if (p.guard > 0 && opts.from && !opts.dot &&
           Math.abs(angleGap(Math.atan2(opts.from.y - p.y, opts.from.x - p.x), p.guardA)) <= GUARD.arc) {
         p.guardCharge = Math.min(GUARD.max, (p.guardCharge || 0) + 1);
+        if (attacker >= 0 && attacker !== i && this.state.players[attacker]?.alive) {
+          this.shove(this.state.players[attacker], p.guardA, 22);
+        }
         this.emit('block', p, i);
         return false;
       }
@@ -1569,44 +1584,105 @@
       separateFromWalls(q, walls);
     }
 
-    // Trảm Thép: start the heavy cut; the sword goes back first and the hit lands after the windup.
+    // Kiếm Khí 3 Nhịp + Excalibur: Hits 1 & 2 launch crescent sword-energy waves forward;
+    // Hit 3 cleaves from overhead into a giant straight Excalibur beam, then rests briefly.
     cleave(p, i) {
       if (!p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0 || p.guard > 0 || p.cleave > 0) return false;
-      p.cleave = CLEAVE.windup;
-      p.cooldown = CLEAVE.delay;
+      const step = p.comboTime > 0 ? ((p.combo || 0) % 3) + 1 : 1;
+      p.combo = step;
+      p.comboTime = step === 3 ? 0 : CLEAVE.chain;
+      p.cutHand = step === 3 ? 'excalibur' : step === 2 ? 'back' : 'fore';
+      p.cleave = step === 3 ? CLEAVE.exWindup : CLEAVE.windup;
+      p.cooldown = step === 3 ? CLEAVE.exWindup + CLEAVE.rest : CLEAVE.delay;
       this.engage(p);
       this.emit('cleaveWind', p, i);
       return true;
     }
 
     landCleave(p, i) {
-      const {players, walls} = this.state;
+      const {players, walls, bullets} = this.state;
+      const isEx = p.cutHand === 'excalibur';
       p.cleave = 0;
-      p.swing = 0.3;
-      p.x += Math.cos(p.a) * CLEAVE.step;
-      p.y += Math.sin(p.a) * CLEAVE.step;
+      p.swing = isEx ? 0.42 : 0.28;
+      if (isEx) { p.combo = 0; p.comboTime = 0; }
+      const stepDist = isEx ? CLEAVE.step + 2 : CLEAVE.step;
+      p.x += Math.cos(p.a) * stepDist;
+      p.y += Math.sin(p.a) * stepDist;
       separateFromWalls(p, walls);
+
+      if (isEx) {
+        // Hit 3 — EXCALIBUR: overhead sky-to-ground heavy cleave firing a giant straight golden beam!
+        const c = Math.cos(p.a), s = Math.sin(p.a);
+        const wallHit = trace(walls, p, c * CLEAVE.exRange, s * CLEAVE.exRange, 4);
+        const len = Math.max(24, CLEAVE.exRange * wallHit.fraction);
+        p.exA = p.a;
+        p.exLen = Math.round(len);
+        this.emit('excalibur', p, i);
+        players.forEach((q, j) => {
+          if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
+          const dx = q.x - p.x, dy = q.y - p.y;
+          const u = dx * c + dy * s, v = dy * c - dx * s;
+          if (u < -6 || u > len + RADIUS || Math.abs(v) > RADIUS + CLEAVE.exWidth) return;
+          const cl = clamp(u, 0, len);
+          const bp = {x: p.x + c * cl, y: p.y + s * cl};
+          if (trace(walls, bp, q.x - bp.x, q.y - bp.y, 2).fraction < 1) return;
+          if (!this.damage(j, i, CLEAVE.exDamage, {hearts: CLEAVE.hearts, from: p}) || !q.alive) return;
+          this.shove(q, p.a, CLEAVE.exKnock);
+        });
+        // Also vaporize enemy projectiles along the Excalibur beam!
+        this.state.bullets = bullets.filter(b => {
+          if (!this.foeShot(b, p, i)) return true;
+          const dx = b.x - p.x, dy = b.y - p.y;
+          const u = dx * c + dy * s, v = dy * c - dx * s;
+          if (u >= 0 && u <= len + 6 && Math.abs(v) <= CLEAVE.exWidth + SHOT_RADIUS + 4) {
+            this.emit('parry', b, i);
+            return false;
+          }
+          return true;
+        });
+        return;
+      }
+
+      // Hits 1 & 2: close steel slash + launch flying crescent sword-energy wave forward!
       this.emit('cleave', p, i);
+      const hitIds = [];
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
         const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
         if (gap > RADIUS + CLEAVE.reach) return;
         if (gap > RADIUS && Math.abs(angleGap(Math.atan2(dy, dx), p.a)) > CLEAVE.arc) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
-        if (!this.damage(j, i, CLEAVE.damage, {hearts: CLEAVE.hearts, from: p}) || !q.alive) return;
-        this.shove(q, gap > 0.5 ? Math.atan2(dy, dx) : p.a, CLEAVE.knock);
+        if (!this.damage(j, i, CLEAVE.damage, {hearts: CLEAVE.hearts, from: p})) return;
+        hitIds.push(j);
+        if (q.alive) this.shove(q, gap > 0.5 ? Math.atan2(dy, dx) : p.a, CLEAVE.knock);
       });
-      this.state.bullets = this.state.bullets.filter(b => {
+      this.state.bullets = bullets.filter(b => {
         if (!this.foeShot(b, p, i) || d2(b, p) > (RADIUS + CLEAVE.reach) ** 2) return true;
         if (Math.abs(angleGap(Math.atan2(b.y - p.y, b.x - p.x), p.a)) > CLEAVE.arc) return true;
         this.emit('parry', b, i);
         return false;
       });
+      // Launch flying golden-steel crescent sword wave forward (shares hitIds so point-blank foes aren't double-hit).
+      const wx = p.x + Math.cos(p.a) * 18, wy = p.y + Math.sin(p.a) * 18;
+      if (trace(walls, p, wx - p.x, wy - p.y, SHOT_RADIUS).fraction >= 1) {
+        this.state.bullets.push({
+          id: ++this.serial,
+          x: wx, y: wy,
+          vx: Math.cos(p.a) * CLEAVE.waveSpeed,
+          vy: Math.sin(p.a) * CLEAVE.waveSpeed,
+          owner: i, age: 0, bounces: 0, maxBounces: 0,
+          life: CLEAVE.waveLife, dmg: CLEAVE.damage, hearts: CLEAVE.hearts,
+          swordWave: true, waveDir: p.cutHand === 'back' ? -1 : 1,
+          hit: hitIds, left: 2
+        });
+      }
     }
 
-    // Khiên Phản Kích: raise the tower shield.
+    // Khiên Thánh Phản Đạn: raise the enlarged shield and stand completely still for 4s.
     raiseGuard(p, i, input = {}) {
       if (p.cleave > 0) return false;
+      p.combo = 0;
+      p.comboTime = 0;
       p.guard = GUARD.time;
       p.guardA = Number.isFinite(input.skillA) ? heading(input.skillA) : p.a;
       p.guardCharge = 0;
@@ -1617,7 +1693,7 @@
       return true;
     }
 
-    // Whether moving shot b is on the shield face of guarding knight k (coming at it).
+    // Whether moving shot b is on the enlarged shield face of guarding knight k (coming at it).
     onShield(k, b) {
       const c = Math.cos(k.guardA), s = Math.sin(k.guardA);
       const dx = b.x - k.x, dy = b.y - k.y;
@@ -1625,12 +1701,38 @@
       return u >= GUARD.near && u <= GUARD.far && Math.abs(v) <= GUARD.width && b.vx * c + b.vy * s < 0;
     }
 
-    // A raised shield stops shot b: true when it did (the shot is gone, the knight gains a charge).
+    // A raised shield REFLECTS enemy shot b straight back! Flips ownership, mirrors & boosts velocity,
+    // pushes shot outside the shield face, refreshes life/pierce, and charges the shield.
     blockShot(b) {
       const players = this.state.players;
       for (let i = 0; i < players.length; i++) {
         const k = players[i];
         if (!(k.guard > 0) || !k.alive || !this.foeShot(b, k, i) || !this.onShield(k, b)) continue;
+        const c = Math.cos(k.guardA), s = Math.sin(k.guardA);
+        const v = (b.y - k.y) * c - (b.x - k.x) * s;
+        const vn = b.vx * c + b.vy * s;
+        let rx = b.vx - 2 * vn * c, ry = b.vy - 2 * vn * s;
+        let rLen = Math.hypot(rx, ry) || 1;
+        // Bias glancing deflections outward along the shield face so reflected shots always fire cleanly forward.
+        if ((rx * c + ry * s) / rLen < 0.5) {
+          rx = rx / rLen * 0.55 + c * 0.85;
+          ry = ry / rLen * 0.55 + s * 0.85;
+          rLen = Math.hypot(rx, ry) || 1;
+        }
+        const sp = Math.min(680, (Math.hypot(b.vx, b.vy) || SHOT_SPEED) * (GUARD.reflectMul || 1.18));
+        b.vx = rx / rLen * sp;
+        b.vy = ry / rLen * sp;
+        const ox = c * (GUARD.far + 3) - s * v, oy = s * (GUARD.far + 3) + c * v;
+        const frac = trace(this.state.walls, k, ox, oy, SHOT_RADIUS).fraction;
+        b.x = k.x + ox * frac;
+        b.y = k.y + oy * frac;
+        b.owner = i;
+        b.age = 0;
+        b.bounces = 0;
+        b.reflected = true;
+        b.life = Math.max(b.life || 2.0, 1.4);
+        if (b.hit) b.hit = [];
+        if (b.fall) { b.dist = 0; b.fall = Math.max(b.fall, 260); }
         k.guardCharge = Math.min(GUARD.max, (k.guardCharge || 0) + 1);
         this.emit('block', b, i);
         return true;
@@ -2153,7 +2255,7 @@
           const points = laserPath(p, walls);
           beams.push({points, owner: i, ttl: 0.32});
           players.forEach((q, j) => {
-            if (intersectsBeam(points, q, i === j)) this.damage(j, i);
+            if (intersectsBeam(points, q, i === j)) this.damage(j, i, undefined, {from: p});
           });
         }
         return;
@@ -2232,6 +2334,18 @@
       const hit = trace(walls, m, dx, dy, 6);
       m.x += dx * hit.fraction;
       m.y += dy * hit.fraction;
+      // Enlarged reflect shield bounces seeker missiles right back at enemies!
+      for (let i = 0; i < players.length; i++) {
+        const k = players[i];
+        if (!(k.guard > 0) || !k.alive || i === m.owner || (ownerTeam && k.team === ownerTeam)) continue;
+        if (!this.onShield(k, {x: m.x, y: m.y, vx: Math.cos(m.a), vy: Math.sin(m.a)})) continue;
+        const c = Math.cos(k.guardA), s = Math.sin(k.guardA);
+        m.owner = i; m.target = -1; m.a = k.guardA;
+        m.x = k.x + c * (GUARD.far + 6); m.y = k.y + s * (GUARD.far + 6);
+        k.guardCharge = Math.min(GUARD.max, (k.guardCharge || 0) + 1);
+        this.emit('block', m, i);
+        return true;
+      }
       if (hit.flipX || hit.flipY) {
         if (hit.flipX) m.x -= Math.sign(dx) * 0.001;
         if (hit.flipY) m.y -= Math.sign(dy) * 0.001;
@@ -2274,7 +2388,7 @@
       const hit = trace(walls, b, dx, dy, SHOT_RADIUS);
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
-      if (this.blockShot(b)) return false;
+      if (this.blockShot(b)) return true;  // reflected off enlarged shield — stays alive and flies back!
       if (b.blast) {
         if (hit.flipX || hit.flipY || this.shootDownDrone(b) || this.hitPuppet(b)) return this.blast(b);
         const team = players[b.owner]?.team || '';
@@ -2297,22 +2411,23 @@
       }
       if (this.shootDownDrone(b) || this.hitPuppet(b)) return false;
       const ownerTeam = players[b.owner]?.team || '';
+      const hitRad = b.swordWave ? RADIUS + 11 : RADIUS + SHOT_RADIUS;
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
         if (!p.alive || i === b.owner) continue;  // a bullet never hurts its own shooter
         if (ownerTeam && p.team === ownerTeam && i !== b.owner) continue;
-        if (b.hit?.includes(i)) continue;  // a piercing javelin hits each player once
+        if (b.hit?.includes(i)) continue;  // a piercing javelin/swordWave hits each player once
         if (b.noHeart && this.hearts) {  // heart mode: the puppet's knives only push
-          if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.knockOnly(i, b)) return false;
+          if (d2(b, p) <= hitRad ** 2 && this.knockOnly(i, b)) return false;
           continue;
         }
-        if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts})) {
+        if (d2(b, p) <= hitRad ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts})) {
           if (b.poison && p.alive) {
             p.poisonTime = PUPPET.poisonTime;
             p.poisonTick = PUPPET.poisonInterval;
             p.poisonBy = b.owner;
           }
-          if (b.hit && --b.left > 0) { b.hit.push(i); continue; }  // full charge: keeps flying through
+          if (b.hit && --b.left > 0) { b.hit.push(i); continue; }  // full charge / swordWave: keeps flying through
           return false;
         }
       }

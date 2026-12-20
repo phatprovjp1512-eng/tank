@@ -277,16 +277,17 @@
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else if (charKey === 'hiep-si') {
-      // Hiệp Sĩ Khiên: shield slam (bash8dir), walking behind the raised shield (guard8dir),
-      // Trảm Thép (slash8dir: windup, cut, follow-through).
+      // Hiệp Sĩ Khiên: shield slam (bash8dir), stationary enlarged reflect shield (guard8dir),
+      // 3-hit Sword-Wave + overhead Excalibur cleave (slash8dir: windup, strike, follow-through).
       if (bashing && cfg.bash8dir && ss.ready(cfg.bash8dir.file)) {
         spec = cfg.bash8dir; row = aimRow; col = 0;
       } else if (guarding && cfg.guard8dir && ss.ready(cfg.guard8dir.file)) {
         spec = cfg.guard8dir; row = aimRow;
-        col = moving ? cfg.guard8dir.runCols[walkCol] : guardFull ? cfg.guard8dir.fullCol : cfg.guard8dir.idleCol;
+        col = guardFull ? cfg.guard8dir.fullCol : cfg.guard8dir.idleCol;
       } else if ((windup || swing > 0) && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
         spec = cfg.slash8dir; row = aimRow;
-        col = windup ? cfg.slash8dir.windCol : swing < 0.55 ? cfg.slash8dir.strikeCol : cfg.slash8dir.followCol;
+        const strikeCut = cutHand === 'excalibur' ? 0.68 : 0.55;
+        col = windup ? cfg.slash8dir.windCol : swing < strikeCut ? cfg.slash8dir.strikeCol : cfg.slash8dir.followCol;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {

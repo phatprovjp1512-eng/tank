@@ -40,6 +40,7 @@ class Arena {
     this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
     this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
     this.waves=[];   // Hiệp Sĩ Khiên shield-slam shockwave cones: {x, y, a, n, ttl}
+    this.excaliburs=[]; // Hiệp Sĩ Khiên Hit-3 straight golden Excalibur beams: {x, y, a, len, ttl, life}
     this.dashFx=[];  // Song Kiếm Ảnh Bộ launch sonic-boom rings & blink-back shadow lightning
     this.blinkFrom={};
     this.puppetPos={};
@@ -394,49 +395,90 @@ class Arena {
       return;
     }
     if(type==='cleaveWind'){
-      // Trảm Thép: the sword goes back; a short glint is the tell.
-      this.sound('cleaveWind');
-      const p=this.s?.players?.[player];
-      if(p&&!this.reduced){const a=p.a+Math.PI*.8;
-        this.particles.push({x:x+Math.cos(a)*14,y:y-6+Math.sin(a)*10,vx:0,vy:-8,ttl:.14,color:'#ffffff',size:3});}
+      // Kiếm Khí 3 Nhịp: sword pulls back (Hit 3 Excalibur raises overhead with golden sky light!).
+      const p=this.s?.players?.[player], isEx=p?.cutHand==='excalibur';
+      this.sound(isEx?'excaliburWind':'cleaveWind');
+      if(p&&!this.reduced){
+        if(isEx){
+          for(let i=0;i<8;i++){
+            const a=i/8*6.28, r=18+Math.random()*10;
+            this.particles.push({x:x+Math.cos(a)*r,y:y-24+Math.sin(a)*r*.6,vx:-Math.cos(a)*45,vy:-Math.sin(a)*28-14,
+              ttl:.20+Math.random()*.06,color:i%2?'#fff3b8':'#ffffff',size:i%3===0?3:2});
+          }
+        }else{
+          const a=p.a+Math.PI*.8;
+          this.particles.push({x:x+Math.cos(a)*14,y:y-6+Math.sin(a)*10,vx:0,vy:-8,ttl:.14,color:'#fff3b8',size:3});
+        }
+      }
       return;
     }
     if(type==='cleave'){
-      // Trảm Thép lands: a wide steel-and-gold crescent and heavy sparks.
+      // Hits 1 & 2: crisp golden-steel slash launching a crescent sword-energy wave forward.
       this.sound('cleave');
       const p=this.s?.players?.[player], tr=this.tracks[player], a=p?p.a:0;
-      if(tr){tr.kcut=.24;tr.kcutA=a;tr.kcutDir=-(tr.kcutDir||1);}
+      if(tr){tr.kcut=.24;tr.kcutA=a;tr.kcutDir=p?.cutHand==='back'?-1:1;tr.kcutEx=false;}
       if(!this.reduced){
-        this.shake=Math.max(this.shake||0,.06);
-        for(let i=0;i<8;i++){const sa=a+(Math.random()-.5)*2,sp=60+Math.random()*80;
-          this.particles.push({x:x+Math.cos(sa)*26,y:y+4+Math.sin(sa)*20,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,
-            ttl:.1+Math.random()*.08,color:i%3===0?'#ffffff':i%2?'#e0bb5c':'#b7c0d6',size:i%4===0?3:2});}
+        this.shake=Math.max(this.shake||0,.05);
+        for(let i=0;i<9;i++){const sa=a+(Math.random()-.5)*1.8,sp=70+Math.random()*90;
+          this.particles.push({x:x+Math.cos(sa)*24,y:y+2+Math.sin(sa)*18,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,
+            ttl:.11+Math.random()*.08,color:i%3===0?'#ffffff':i%2?'#f7e39e':'#e0bb5c',size:i%4===0?3:2});}
+      }
+      return;
+    }
+    if(type==='excalibur'){
+      // Hit 3 — EXCALIBUR: overhead sky-to-ground cleave unleashing a giant straight golden beam!
+      this.sound('excalibur');
+      const p=this.s?.players?.[player], tr=this.tracks[player];
+      const a=Number.isFinite(p?.exA)?p.exA:(p?p.a:0);
+      const len=p?.exLen||window.Engine?.CLEAVE?.exRange||260;
+      if(tr){tr.kcut=.34;tr.kcutA=a;tr.kcutDir=1;tr.kcutEx=true;}
+      this.excaliburs.push({x,y,a,len,ttl:.48,life:.48});
+      if(!this.reduced){
+        this.shake=Math.max(this.shake||0,.18);
+        const c_=Math.cos(a), s_=Math.sin(a);
+        for(let i=0;i<22;i++){
+          const dist=14+Math.random()*len, side=(Math.random()-.5)*22;
+          const px=x+c_*dist-s_*side, py=y+s_*dist+c_*side;
+          this.particles.push({x:px,y:py,vx:c_*(40+Math.random()*80)-s_*side*2,vy:s_*(40+Math.random()*80)-28-Math.random()*36,
+            ttl:.18+Math.random()*.18,color:i%3===0?'#ffffff':i%2?'#fff3b8':'#e0bb5c',size:i%4===0?3:2});
+        }
       }
       return;
     }
     if(type==='guard'){
-      // Khiên Phản Kích: the shield comes up with a clang and a gold flash.
+      // Khiên Thánh Phản Đạn: enlarged shield expands in front with golden clang and ring flash.
       this.sound('guard');
-      const p=this.s?.players?.[player], a=p?p.a:0;
-      for(let i=0;i<6;i++){const sa=a+(i/5-.5)*1.6,sp=30+Math.random()*25;
-        this.particles.push({x:x+Math.cos(sa)*20,y:y+Math.sin(sa)*16,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,ttl:.16,color:i%2?'#f7e39e':'#ffffff',size:2});}
+      const p=this.s?.players?.[player], tr=this.tracks[player], a=p?p.a:0;
+      if(tr)tr.shieldFlash=.16;
+      for(let i=0;i<10;i++){const sa=a+(i/9-.5)*2.0,sp=40+Math.random()*35;
+        this.particles.push({x:x+Math.cos(sa)*24,y:y+Math.sin(sa)*20,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,ttl:.18,color:i%3===0?'#ffffff':i%2?'#fff3b8':'#e0bb5c',size:i%3===0?3:2});}
       return;
     }
     if(type==='block'){
-      // A shot or a cut stopped on the shield: gold sparks fly back off it.
+      // Incoming projectile or melee bounced off the enlarged reflect shield!
       this.sound('block');
-      const p=this.s?.players?.[player], a=Number.isFinite(p?.guardA)?p.guardA:0;
-      for(let i=0;i<7;i++){const sa=a+(Math.random()-.5)*2.2,sp=50+Math.random()*70;
-        this.particles.push({x,y,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,ttl:.12+Math.random()*.08,color:i%3===0?'#ffffff':i%2?'#f7e39e':'#e0bb5c',size:2});}
+      const p=this.s?.players?.[player], tr=this.tracks[player], a=Number.isFinite(p?.guardA)?p.guardA:0;
+      if(tr)tr.shieldFlash=.18;
+      if(!this.reduced){
+        this.shake=Math.max(this.shake||0,.045);
+        this.dashFx.push({kind:'reflect',x,y,a,ttl:.20,life:.20});
+        for(let i=0;i<10;i++){const sa=a+(Math.random()-.5)*2.1,sp=75+Math.random()*95;
+          this.particles.push({x,y,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,ttl:.14+Math.random()*.09,color:i%3===0?'#ffffff':i%2?'#fff3b8':'#e0bb5c',size:i%4===0?3:2});}
+      }
       return;
     }
     if(type==='wave'){
-      // The shield slam: a shockwave cone, bigger and brighter with every charge.
+      // The shield slam: massive golden forward shockwave cone!
       const p=this.s?.players?.[player], n=p?.waveCharge||0, a=Number.isFinite(p?.waveA)?p.waveA:(p?.a||0);
-      this.sound(n>=(window.Engine?.GUARD?.heartCharge||3)?'waveBig':'wave');
-      this.waves.push({x,y,a,n,ttl:.42});
-      if(!this.reduced)this.shake=Math.max(this.shake||0,.08+.03*n);
-      if(n>=(window.Engine?.GUARD?.heartCharge||3))this.labels.push({x,y:y-40,text:'Phản Kích!',color:'#f7e39e',ttl:.8});
+      this.sound(n>=(window.Engine?.GUARD?.heartCharge||2)?'waveBig':'wave');
+      this.waves.push({x,y,a,n,ttl:.46,life:.46});
+      if(!this.reduced){
+        this.shake=Math.max(this.shake||0,.10+.03*n);
+        for(let i=0;i<14;i++){const sa=a+(Math.random()-.5)*1.5,sp=110+Math.random()*130;
+          this.particles.push({x:x+Math.cos(sa)*24,y:y+Math.sin(sa)*20,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,
+            ttl:.16+Math.random()*.12,color:i%3===0?'#ffffff':i%2?'#fff3b8':'#e0bb5c',size:i%3===0?3:2});}
+      }
+      if(n>=(window.Engine?.GUARD?.heartCharge||2))this.labels.push({x,y:y-40,text:'Xung Kích x'+n+'!',color:'#fff3b8',ttl:.85});
       return;
     }
     if(type==='parry'){
@@ -981,7 +1023,7 @@ class Arena {
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
           reloading:p.reload>0, reloadProgress:reloadProg, piloting:!!p.piloting,
-          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?.3:p.cutHand==='spin'?.4:.24):0,
+          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?(p.cutHand==='excalibur'?.42:.28):p.cutHand==='spin'?.4:.24):0,
           dashing:!!p.dash, dashAngle:p.rollA, controlling:!!p.puppet,
           guarding:knight&&p.guard>0, guardFull:knight&&(p.guardCharge||0)>=(KG?.heartCharge||3),
           bashing:knight&&p.bash>0, windup:knight&&p.cleave>0,
@@ -1702,44 +1744,231 @@ class Arena {
     this.blasts.length=n;
   }
 
-  // Hiệp Sĩ Khiên overlays in the hero's own frame: the gold shield face while it is up (with
-  // one pip per charge under his feet) and the Trảm Thép crescent.
+  // Hiệp Sĩ Khiên overlays: enlarged 4s stationary radiant reflect shield, overhead Excalibur windup
+  // light pillar, and Hits 1-2 / Hit-3 overhead slash arcs.
   knightFx(p,tr,t,dt){
     const c=this.ctx, G=window.Engine?.GUARD, K=window.Engine?.CLEAVE;
-    if(p.guard>0&&G){
-      const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a, half=Math.atan2(G.width,G.far)*.9;
-      const r=RADIUS_PX+6, full=n>=G.heartCharge;
+    if(tr.shieldFlash>0)tr.shieldFlash=Math.max(0,tr.shieldFlash-dt);
+    // Hit 3 EXCALIBUR overhead windup tell: golden sword-pillar charging skyward above the knight!
+    if(p.cleave>0&&p.cutHand==='excalibur'&&K){
+      const prog=Math.max(0,Math.min(1,1-p.cleave/(K.exWindup||.24)));
       c.save();
-      c.globalAlpha=.35+.1*n+(full?.12*Math.sin(t*14):0);
-      c.strokeStyle='#14101d'; c.lineWidth=5;
-      c.beginPath(); c.ellipse(0,4,r,r*.8,0,a-half,a+half); c.stroke();
-      c.strokeStyle=full?'#fff3b8':'#e0bb5c'; c.lineWidth=3;
-      c.beginPath(); c.ellipse(0,4,r,r*.8,0,a-half,a+half); c.stroke();
+      // Rising vertical Excalibur golden blade silhouette overhead
+      c.globalAlpha=.35+.55*prog;
+      c.fillStyle='#e0bb5c';
+      c.fillRect(-5,-48-Math.round(prog*8),10,34+Math.round(prog*8));
+      c.fillStyle='#fff3b8';
+      c.fillRect(-3,-50-Math.round(prog*8),6,36+Math.round(prog*8));
+      c.fillStyle='#ffffff';
+      c.fillRect(-1,-52-Math.round(prog*8),2,38+Math.round(prog*8));
+      // Starburst flare at overhead sword tip
+      const sy=-46-Math.round(prog*8), sp=4+Math.round(prog*7);
+      c.fillStyle='#ffffff';
+      c.fillRect(-sp,sy-1,sp*2+1,2);
+      c.fillRect(-1,sy-sp,2,sp*2+1);
+      // Faint aiming corridor preview on the ground along p.a
+      c.globalAlpha=.16+.18*prog;
+      c.translate(0,4); c.rotate(p.a);
+      c.fillStyle='#fff3b8';
+      c.fillRect(14,-10,Math.min(140,80+prog*90),20);
+      c.restore();
+    }
+    // Enlarged 4s Stationary Reflect Shield (Khiên Thánh Phản Đạn)
+    if(p.guard>0&&G){
+      const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
+      const grow=Math.min(1,0.35+(p.guardAge||0)/0.14*0.65);
+      const remFrac=Math.max(0,Math.min(1,p.guard/(G.time||4)));
+      const half=Math.atan2(G.width,G.far)*1.02*grow;
+      const r=(RADIUS_PX+15)*grow, full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
+      const pulse=0.5+0.5*Math.sin(t*12);
+      c.save();
+      // 1) Planted defensive stance rune ring + 4s golden countdown arc around feet
+      c.globalAlpha=0.72;
+      c.strokeStyle='#14101d'; c.lineWidth=4;
+      c.beginPath(); c.ellipse(0,15,21,10,0,0,Math.PI*2); c.stroke();
+      c.strokeStyle='rgba(224,187,92,0.45)'; c.lineWidth=2;
+      c.beginPath(); c.ellipse(0,15,21,10,0,0,Math.PI*2); c.stroke();
+      c.strokeStyle=remFrac<0.25?'#ff8095':full?'#ffffff':'#fff3b8'; c.lineWidth=2.4;
+      c.beginPath(); c.ellipse(0,15,21,10,0,-Math.PI/2,-Math.PI/2+Math.PI*2*remFrac); c.stroke();
+
+      // 2) Luminous translucent golden reflection wedge projected in front of him
+      c.globalAlpha=(flash?0.42:0.17+0.04*n+0.04*pulse);
+      c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#e0bb5c';
+      c.beginPath();
+      c.moveTo(0,2);
+      c.ellipse(0,2,r,r*.84,0,a-half,a+half);
+      c.closePath(); c.fill();
+
+      // 3) HUGE curved golden-steel Energy Tower Shield barrier wall (multi-layered pixel crispness!)
+      c.lineCap='round';
+      c.globalAlpha=0.95;
+      // Outer dark ink frame
+      c.strokeStyle='#14101d'; c.lineWidth=11*grow;
+      c.beginPath(); c.ellipse(0,2,r,r*.84,0,a-half,a+half); c.stroke();
+      // Deep royal-gold/bronze outer plate
+      c.strokeStyle=flash?'#ffffff':'#c7883a'; c.lineWidth=8*grow;
+      c.beginPath(); c.ellipse(0,2,r,r*.84,0,a-half,a+half); c.stroke();
+      // Radiant golden-steel main shield barrier
+      c.strokeStyle=flash?'#ffffff':full?'#fff3b8':'#e8c468'; c.lineWidth=5*grow;
+      c.beginPath(); c.ellipse(0,2,r,r*.84,0,a-half,a+half); c.stroke();
+      // Blinding mirror-white specular reflect face along the outer rim!
+      c.strokeStyle='#ffffff'; c.lineWidth=2*grow;
+      c.beginPath(); c.ellipse(0,2,r+2.2,r*.84+1.8,0,a-half*.82,a+half*.82); c.stroke();
+
+      // 4) Ornate golden cross / sun crest centered on the enlarged barrier face
+      const cx=Math.round(Math.cos(a)*r), cy=Math.round(2+Math.sin(a)*r*.84);
+      c.fillStyle='#14101d';
+      c.fillRect(cx-5,cy-5,10,10);
+      c.fillStyle=flash||full?'#ffffff':'#fff3b8';
+      c.fillRect(cx-4,cy-1,8,2);
+      c.fillRect(cx-1,cy-4,2,8);
+      c.fillStyle='#e0bb5c';
+      c.fillRect(cx-2,cy-2,4,4);
+
+      // 5) Charge pips beneath feet (each reflected shot lights up a golden pip)
       c.globalAlpha=1;
       for(let k=0;k<G.max;k++){
-        const x=-((G.max-1)*4)/2+k*4;
-        c.fillStyle='#14101d'; c.fillRect(x-1,21,4,4);
-        c.fillStyle=k<n?(full?'#fff3b8':'#e0bb5c'):'#4a4560'; c.fillRect(x,22,2,2);
+        const x=-((G.max-1)*4.5)/2+k*4.5;
+        c.fillStyle='#14101d'; c.fillRect(Math.round(x-1.5),23,4,4);
+        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(x-0.5),24,2,2);
       }
       c.restore();
     }
     if(tr.kcut>0&&K){
-      const dur=.24, k=tr.kcut/dur, prog=1-k, dir=tr.kcutDir||1, mid=Number.isFinite(tr.kcutA)?tr.kcutA:p.a;
-      const half=K.arc*1.05, R=RADIUS_PX+K.reach*.85;
-      const head=Math.min(1,prog*2.4), tail=Math.max(0,(prog-.25)/.75);
-      const a0=mid+dir*(-half+tail*half*2), a1=mid+dir*(-half+head*half*2);
-      const band=(rOut,thick,col)=>{
-        c.beginPath();
-        for(let s=0;s<=12;s++){const f=s/12,a=a0+(a1-a0)*f;c.lineTo(Math.cos(a)*rOut,4+Math.sin(a)*rOut*.85);}
-        for(let s=12;s>=0;s--){const f=s/12,a=a0+(a1-a0)*f,r=Math.max(6,rOut-thick*Math.sin(f*Math.PI)*(.4+.6*f));c.lineTo(Math.cos(a)*r,4+Math.sin(a)*r*.85);}
-        c.closePath(); c.fillStyle=col; c.fill();
-      };
+      const isEx=!!tr.kcutEx;
+      const dur=isEx?.34:.24, k=tr.kcut/dur, prog=1-k, dir=tr.kcutDir||1, mid=Number.isFinite(tr.kcutA)?tr.kcutA:p.a;
       c.save();
       c.globalAlpha*=Math.min(1,k*2);
-      band(R+1,16,'#14101d'); band(R,14,'#b7c0d6'); band(R,7,'#ffffff'); band(R-11,4,'#e0bb5c');
+      if(isEx){
+        // Dramatic vertical sky-to-ground Excalibur downward slash arc!
+        const sx=Math.cos(mid)*26, sy=Math.sin(mid)*20;
+        c.strokeStyle='#14101d'; c.lineWidth=11*(1-prog*.5); c.lineCap='round';
+        c.beginPath(); c.moveTo(sx*.4,-56+prog*16); c.quadraticCurveTo(sx*1.15,-18,sx,6+sy); c.stroke();
+        c.strokeStyle='#e0bb5c'; c.lineWidth=7*(1-prog*.5);
+        c.beginPath(); c.moveTo(sx*.4,-56+prog*16); c.quadraticCurveTo(sx*1.15,-18,sx,6+sy); c.stroke();
+        c.strokeStyle='#ffffff'; c.lineWidth=3*(1-prog*.5);
+        c.beginPath(); c.moveTo(sx*.4,-56+prog*16); c.quadraticCurveTo(sx*1.15,-18,sx,6+sy); c.stroke();
+      }else{
+        const half=K.arc*1.05, R=RADIUS_PX+K.reach*.85;
+        const head=Math.min(1,prog*2.4), tail=Math.max(0,(prog-.25)/.75);
+        const a0=mid+dir*(-half+tail*half*2), a1=mid+dir*(-half+head*half*2);
+        const band=(rOut,thick,col)=>{
+          c.beginPath();
+          for(let s=0;s<=12;s++){const f=s/12,a=a0+(a1-a0)*f;c.lineTo(Math.cos(a)*rOut,4+Math.sin(a)*rOut*.85);}
+          for(let s=12;s>=0;s--){const f=s/12,a=a0+(a1-a0)*f,r=Math.max(6,rOut-thick*Math.sin(f*Math.PI)*(.4+.6*f));c.lineTo(Math.cos(a)*r,4+Math.sin(a)*r*.85);}
+          c.closePath(); c.fillStyle=col; c.fill();
+        };
+        band(R+1,15,'#14101d'); band(R,13,'#e0bb5c'); band(R,7,'#fff3b8'); band(R+1,3,'#ffffff');
+      }
       c.restore();
       tr.kcut=Math.max(0,tr.kcut-dt);
     }
+  }
+
+  // Hit 3 EXCALIBUR: blazing straight golden sword-energy beam + overhead vertical light-fall!
+  drawExcaliburs(dt){
+    if(!this.excaliburs.length)return;
+    const c=this.ctx;
+    let n=0;
+    for(const ex of this.excaliburs){
+      ex.ttl-=dt;
+      if(ex.ttl<=0)continue;
+      const life=ex.life||.48, k=1-ex.ttl/life;
+      const extend=Math.min(1,k*5.5), fade=Math.max(0,1-Math.max(0,(k-.22)/.78));
+      const len=Math.max(24,ex.len*extend);
+      const wScale=0.55+0.45*Math.sin(Math.min(1,k*4)*Math.PI*0.5);
+      const halfW=18*wScale*fade;
+      c.save();
+      c.translate(Math.round(ex.x),Math.round(ex.y+2));
+      // 1) Initial sky-to-ground vertical Excalibur pillar flash!
+      if(k<0.34){
+        const pk=1-k/0.34;
+        c.save();
+        c.globalAlpha=pk*0.85;
+        c.fillStyle='#e0bb5c'; c.fillRect(-10*pk,-96,20*pk,100);
+        c.fillStyle='#fff3b8'; c.fillRect(-6*pk,-96,12*pk,100);
+        c.fillStyle='#ffffff'; c.fillRect(-2*pk,-96,4*pk,100);
+        // Golden impact shock-ring at knight's feet
+        c.strokeStyle='#fff3b8'; c.lineWidth=2.5*pk;
+        c.beginPath(); c.ellipse(0,6,14+(1-pk)*28,7+(1-pk)*14,0,0,Math.PI*2); c.stroke();
+        c.restore();
+      }
+      // 2) Straight forward EXCALIBUR golden lance beam!
+      c.rotate(ex.a);
+      const x0=12, tip=Math.max(x0+18,len);
+      // Outer golden halo glow
+      c.globalAlpha=fade*0.36;
+      c.fillStyle='#e0bb5c';
+      c.beginPath();
+      c.moveTo(x0,-halfW*1.35);
+      c.lineTo(tip-18,-halfW*1.25);
+      c.lineTo(tip+12,0);
+      c.lineTo(tip-18,halfW*1.25);
+      c.lineTo(x0,halfW*1.35);
+      c.closePath(); c.fill();
+
+      // Bold ink-outlined golden Excalibur beam blade
+      c.globalAlpha=Math.min(1,fade*1.25);
+      c.fillStyle='#14101d';
+      c.beginPath();
+      c.moveTo(x0-2,-halfW-2);
+      c.lineTo(tip-14,-halfW-1.5);
+      c.lineTo(tip+10,0);
+      c.lineTo(tip-14,halfW+1.5);
+      c.lineTo(x0-2,halfW+2);
+      c.closePath(); c.fill();
+
+      // Royal gold body
+      c.fillStyle='#e0bb5c';
+      c.beginPath();
+      c.moveTo(x0,-halfW);
+      c.lineTo(tip-15,-halfW*.92);
+      c.lineTo(tip+7,0);
+      c.lineTo(tip-15,halfW*.92);
+      c.lineTo(x0,halfW);
+      c.closePath(); c.fill();
+
+      // Bright pale-gold inner beam
+      c.fillStyle='#fff3b8';
+      c.beginPath();
+      c.moveTo(x0,-halfW*.62);
+      c.lineTo(tip-12,-halfW*.55);
+      c.lineTo(tip+4,0);
+      c.lineTo(tip-12,halfW*.55);
+      c.lineTo(x0,halfW*.62);
+      c.closePath(); c.fill();
+
+      // Blinding white central Excalibur spine
+      c.fillStyle='#ffffff';
+      c.beginPath();
+      c.moveTo(x0,-halfW*.28);
+      c.lineTo(tip-10,-halfW*.22);
+      c.lineTo(tip+2,0);
+      c.lineTo(tip-10,halfW*.22);
+      c.lineTo(x0,halfW*.28);
+      c.closePath(); c.fill();
+
+      // 3) Forward-rushing golden energy chevrons down the beam!
+      if(!this.reduced){
+        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1.2,2.4*fade);
+        c.globalAlpha=fade*0.85;
+        for(let s=0;s<4;s++){
+          const cx=x0+((s/4+k*1.6)%1)*(tip-x0-16);
+          const cw=halfW*0.88;
+          c.beginPath(); c.moveTo(cx-7,-cw); c.lineTo(cx+7,0); c.lineTo(cx-7,cw); c.stroke();
+        }
+        // Starburst at origin & far impact tip
+        const star=(sx,r)=>{
+          c.fillStyle='#ffffff';
+          c.fillRect(sx-r,-1.5,r*2,3); c.fillRect(sx-1.5,-r,3,r*2);
+        };
+        star(x0+2,Math.round(10*fade));
+        if(extend>=0.95)star(tip,Math.round(12*fade));
+      }
+      c.restore();
+      this.excaliburs[n++]=ex;
+    }
+    this.excaliburs.length=n;
   }
 
   drawWaves(dt){
@@ -1749,21 +1978,29 @@ class Arena {
     for(const w of this.waves){
       w.ttl-=dt;
       if(w.ttl<=0)continue;
-      const k=1-w.ttl/.42, ease=1-(1-k)**3, reach=RADIUS_PX+G.range;
+      const life=w.life||.46, k=1-w.ttl/life, ease=1-(1-k)**3, reach=RADIUS_PX+G.range;
       const full=w.n>=G.heartCharge;
       c.save();
       c.translate(Math.round(w.x),Math.round(w.y+4));
-      for(let ring=0;ring<2+(full?1:0);ring++){
-        const rk=Math.max(0,ease-ring*.18);
-        if(rk<=0)continue;
-        c.globalAlpha=Math.max(0,(1-k)*(ring?0.5:0.9));
-        c.strokeStyle=ring===0?(full?'#fff3b8':'#ffffff'):'#e0bb5c';
-        c.lineWidth=Math.max(1.5,(3+w.n*.6)*(1-k));
-        c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.8,0,w.a-G.cone,w.a+G.cone); c.stroke();
+      if(k<.28){
+        c.globalAlpha=(1-k/.28)*(full?.58:.45);
+        c.fillStyle=full?'#fff3b8':'#f7e39e';
+        c.beginPath(); c.moveTo(0,0);
+        c.ellipse(0,0,(34+k*110),(34+k*110)*.82,0,w.a-G.cone,w.a+G.cone);
+        c.closePath(); c.fill();
       }
-      if(k<.2){
-        c.globalAlpha=(1-k/.2)*.6; c.fillStyle='#fff6dc';
-        c.beginPath(); c.moveTo(0,0); c.ellipse(0,0,30+k*90,(30+k*90)*.8,0,w.a-G.cone,w.a+G.cone); c.closePath(); c.fill();
+      for(let ring=0;ring<3+(full?1:0);ring++){
+        const rk=Math.max(0,ease-ring*.14);
+        if(rk<=0)continue;
+        c.globalAlpha=Math.max(0,(1-k)*(ring===0?0.96:ring===1?0.72:0.45));
+        if(ring===0){
+          c.strokeStyle='#14101d';
+          c.lineWidth=Math.max(2,(7+w.n*.7)*(1-k));
+          c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.82,0,w.a-G.cone,w.a+G.cone); c.stroke();
+        }
+        c.strokeStyle=ring===0?'#ffffff':ring===1?'#fff3b8':'#e0bb5c';
+        c.lineWidth=Math.max(1.5,(4.5+w.n*.6)*(1-k));
+        c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.82,0,w.a-G.cone,w.a+G.cone); c.stroke();
       }
       c.restore();
       this.waves[n++]=w;
@@ -1900,6 +2137,20 @@ class Arena {
               c.fillRect(-2,-12,3,24);c.fillRect(-10,-1,20,3);
             }
           }
+        }else if(fx.kind==='reflect'){
+          // Crisp golden mirror-deflection impact ring when a projectile bounces off the giant shield!
+          c.translate(Math.round(fx.x),Math.round(fx.y));
+          c.rotate(fx.a);
+          const rx=3+ease*8, ry=8+ease*16;
+          c.globalAlpha=alpha*.95;
+          c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,4.5*(1-k));
+          c.beginPath(); c.ellipse(0,0,rx,ry,0,0,Math.PI*2); c.stroke();
+          c.strokeStyle='#fff3b8'; c.lineWidth=Math.max(1.5,3*(1-k));
+          c.beginPath(); c.ellipse(0,0,rx,ry,0,0,Math.PI*2); c.stroke();
+          if(k<.4){
+            c.fillStyle='#ffffff';
+            c.fillRect(-1,-10,2,20); c.fillRect(-7,-1,14,2);
+          }
         }else if(fx.kind==='blink'||fx.kind==='possessBeam'){
           const gold=fx.kind==='possessBeam';
           c.lineCap='round';
@@ -1992,6 +2243,55 @@ class Arena {
       }
       c.restore();
       return;
+    }
+    if(b.swordWave){
+      // Hiệp Sĩ Khiên Hits 1 & 2: flying golden-steel crescent sword-energy wave!
+      const c=this.ctx, ang=Math.atan2(b.vy,b.vx), rim=this.myShotRim(b);
+      const fade=b.life&&b.life-b.age<.14?Math.max(.18,(b.life-b.age)/.14):1;
+      c.save();
+      c.globalAlpha=fade;
+      c.translate(Math.round(b.x),Math.round(b.y));
+      c.rotate(ang);
+      // Trailing golden energy wake
+      if(!this.reduced){
+        c.fillStyle='rgba(224, 187, 92, 0.36)';
+        c.fillRect(-18,-6,12,2); c.fillRect(-22,-1,16,2); c.fillRect(-18,4,12,2);
+      }
+      const arcBand=(dx,rx,ry,thick,col)=>{
+        c.beginPath();
+        for(let s=0;s<=10;s++){
+          const f=s/10, a=-1.28+f*2.56;
+          c.lineTo(dx+Math.cos(a)*rx,Math.sin(a)*ry);
+        }
+        for(let s=10;s>=0;s--){
+          const f=s/10, a=-1.28+f*2.56, t=thick*Math.sin(f*Math.PI);
+          c.lineTo(dx+Math.cos(a)*rx-t,Math.sin(a)*ry*(1-0.06));
+        }
+        c.closePath(); c.fillStyle=col; c.fill();
+      };
+      if(rim)arcBand(1,10,16.5,8,rim);
+      arcBand(0,9.5,15.5,7.5,'#14101d');
+      arcBand(0,8.5,14.5,6,'#e0bb5c');
+      arcBand(0.5,8.5,13.5,3.5,'#fff3b8');
+      arcBand(1,8.5,12,1.8,'#ffffff');
+      // Crisp tip star glint
+      c.fillStyle='#ffffff';
+      c.fillRect(6,-1,5,2); c.fillRect(8,-3,2,6);
+      c.restore();
+      return;
+    }
+    if(b.reflected&&!this.reduced){
+      // Blazing golden reflection wake on ANY projectile bounced back by Hiệp Sĩ Khiên's shield!
+      const c=this.ctx, ang=Math.atan2(b.vy,b.vx);
+      c.save();
+      c.translate(Math.round(b.x),Math.round(b.y)); c.rotate(ang);
+      c.fillStyle='rgba(255, 243, 184, 0.55)';
+      c.fillRect(-18,-2,14,4);
+      c.fillStyle='rgba(255, 255, 255, 0.85)';
+      c.fillRect(-10,-1,8,2);
+      c.strokeStyle='#fff3b8'; c.lineWidth=1.5;
+      c.beginPath(); c.arc(0,0,7,0,Math.PI*2); c.stroke();
+      c.restore();
     }
     if(b.knife){this.drawKnife(b);return;}
     if(b.droneShot){
@@ -2384,7 +2684,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.waves.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -2499,6 +2799,7 @@ class Arena {
       if(!inView(b.x,b.y,30))continue;
       this.drawBullet(b);
     }
+    this.drawExcaliburs(dt);
     for(const m of s.missiles||[]){
       if(inView(m.x,m.y,80))this.missile(m,s.players,t);
     }
