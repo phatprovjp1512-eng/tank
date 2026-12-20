@@ -6,12 +6,12 @@
 const fs=require('fs'), vm=require('vm'), path=require('path');
 const ROOT=path.join(__dirname,'..');
 require(path.join(ROOT,'dist/engine.js'));
-const src=fs.readFileSync(path.join(ROOT,'dist/network.js'),'utf8').replace('window.Net = Net;','window.Net = Net; window.validFrame = validFrame;');
+const src=fs.readFileSync(path.join(ROOT,'dist/network.js'),'utf8').replace('window.Net = Net;','window.Net = Net; window.validFrame = validFrame; window.HEROES = HEROES;');
 const win={}; vm.runInNewContext(src,{window:win,crypto:require('crypto').webcrypto,queueMicrotask,setTimeout,clearTimeout,console,Date,Math,JSON,Array,Number,String,Uint8Array,Object});
 const validFrame=win.validFrame;
 if(typeof validFrame!=='function')throw new Error('could not reach validFrame in dist/network.js');
 const roundNumbers=(_,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
-const HEROES=['red','green','hunter','engineer','blade','puppeteer','knight','chakram'];
+const HEROES=[...win.HEROES];  // every hero the network accepts
 const MODES={
  royale:{mode:'royale',cols:65,rows:45,zone:true,roundTime:600,target:1},
  explore:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3},

@@ -70,8 +70,8 @@ Mã nối sheet vào game:
 4. **Vẽ sheet** (`pixel-art-studio` hoặc `pixel-art`). Viết script dựng hình tại `assets/art-src/<id>/build.py` để tạo lại được. Xuất thẳng PNG đúng lưới vào `assets/sprites/`. Theo vòng lặp của skill: vẽ, tự xem ảnh phóng to, sửa, ít nhất 2–3 vòng. Giữ các hàng mốc (đỉnh đầu, mắt, vai, thắt lưng, chân) trùng nhau giữa các hướng. Hướng N không có mặt.
 5. **Kiểm tra sheet**: `check_sheets.py <id> --preview <scratchpad>/x.png`, rồi tự xem ảnh preview. Không được có lỗi. Cảnh báo ở ô vũ khí hay ô lăn là bình thường. Cảnh báo chân lệch anchor ở ô chạy hoặc đứng thì phải sửa.
 6. **Manifest và nhúng**: thêm mục vào `manifest.json`, chạy `embed_sprites.mjs`.
-7. **Nối mã**: nhánh trong `drawSheetHero`, vật bay trong `render.js`, luật trong `engine.js`, `STARTERS` trong `app.js`, kiểm tra hợp lệ trong `network.js` nếu có trạng thái mới đồng bộ qua mạng.
-8. **Kiểm thử và cân bằng** (mục 5), cập nhật `README.md` (mục tướng và bảng chỉ số), dựng lại, chụp màn hình thật trong trận và ở chế độ Test Nhân Vật.
+7. **Nối mã** (danh sách đủ từng chỗ ở skill `tank-rush-hero-kit`): nhánh trong `drawSheetHero`, vật bay trong `render.js`, luật trong `engine.js`, `STARTERS` trong `app.js`, kiểm tra hợp lệ trong `network.js` nếu có trạng thái mới đồng bộ qua mạng.
+8. **Kiểm thử và cân bằng** (mục 5, chi tiết ở skill `tank-rush-qa`), cập nhật `README.md` (mục tướng và bảng chỉ số), dựng lại, chụp màn hình thật trong trận và ở chế độ Test Nhân Vật.
 
 ## 4. Lệnh
 

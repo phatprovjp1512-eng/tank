@@ -19,7 +19,7 @@ function run(H,hearts,N,duel){
  const n=duel?1:2;return {h:(wins.h||0)/n,g:(wins.g||0)/n,dmgH:dmgH/n|0,dmgG:dmgG/n|0};
 }
 const N=+process.env.N||12, duel=process.argv[3]!=='4p';
-for(const H of (process.argv[2]||'green,hunter,engineer,blade,puppeteer,knight,chakram').split(',')){
+for(const H of (process.argv[2]||Object.keys(Engine.SKILLS).filter(h=>h!=='red').join(',')).split(',')){
  const a=run(H,false,N,duel), b=run(H,true,N,duel);
  console.log(H.padEnd(10),duel?'1v1':'4p ','máu',(a.h/a.g).toFixed(2),`(${a.h}:${a.g}, dmg ${a.dmgH}/${a.dmgG})`,' tim',(b.h/b.g).toFixed(2),`(${b.h}:${b.g})`);
 }

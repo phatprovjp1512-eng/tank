@@ -189,6 +189,7 @@ Chạy từ thư mục gốc. Bộ kiểm thử sử dụng các module tích h�
 ```sh
 node tests/physics.cjs
 node tests/audit.cjs
+node tests/browser-smoke.cjs
 node tests/rooms.cjs
 node build.mjs
 node tests/worker.mjs
@@ -199,6 +200,7 @@ node bundle.cjs Tank-Rush.html
 | --- | --- |
 | `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45 và cả 3 chế độ. |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận cả 4 chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
+| `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 3 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
 | `node tests/balance.cjs` | Không phải test: mô phỏng bot đấu bot để so từng tướng với Nam (1 đấu 1 trên bản đồ Bắn Nhanh, chế độ máu/giáp và chế độ tim). Ví dụ `N=16 node tests/balance.cjs knight`, hoặc thử số mới mà không sửa mã: `node tests/balance.cjs knight '' "Engine.CLEAVE.damage=12"`. Kết quả là bot chơi bot, dao động khoảng ±0,2. |
 | `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 3 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
 | `node build.mjs` | Đọc `dist/`, `worker/index.mjs` và `.openai/hosting.json`. Ghi `dist/server/index.js` cùng `dist/.openai/hosting.json`. |

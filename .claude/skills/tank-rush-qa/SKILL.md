@@ -1,0 +1,112 @@
+---
+name: tank-rush-qa
+description: Kiểm tra, playtest và cân bằng Tank Rush trước khi đẩy code. Gồm thang kiểm tra đầy đủ (cú pháp, physics, soak test mọi chế độ, phòng mạng, build, bản một tệp, trình duyệt, sprite, SHA256SUMS), cách dựng lại một lỗi bằng engine chạy không giao diện, cách đọc mô phỏng cân bằng bot, quy trình git với Antigravity và các lỗi đã gặp. Dùng khi sửa engine hay giao diện, khi người dùng báo lỗi, khi chỉnh chỉ số tướng, trước mỗi lần commit hoặc đẩy lên main.
+license: MIT
+---
+
+# Tank Rush: kiểm tra, playtest, cân bằng
+
+Game là JS thuần trong `dist/`. Luật trận nằm hết ở `dist/engine.js` (chủ phòng tính), nên hầu hết lỗi dựng lại được bằng Node, không cần trình duyệt.
+
+## 1. Thang kiểm tra (chạy từ gốc repo, theo thứ tự)
+
+```bash
+for f in dist/*.js; do node --check "$f" || echo "BAD $f"; done
+```
+
+```bash
+timeout 450 node tests/physics.cjs
+```
+
+```bash
+node tests/audit.cjs
+```
+
+```bash
+node tests/rooms.cjs
+```
+
+```bash
+node build.mjs && node tests/worker.mjs && node bundle.cjs releases/Tank-Rush.html
+```
+
+```bash
+node tests/browser-smoke.cjs
+```
+
+```bash
+node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs --check
+```
+
+Cuối cùng tạo lại `SHA256SUMS` (phải `git add -A` trước để tệp mới có trong danh sách):
+
+```bash
+git add -A && { git ls-files | grep -v '^SHA256SUMS$'; echo dist/server/index.js; echo dist/.openai/hosting.json; } | LC_ALL=C sort | xargs -d '\n' sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS | grep -vc ": OK$"
+```
+
+Lệnh cuối phải in `0`.
+
+| Lệnh | Bắt được gì |
+| --- | --- |
+| `tests/physics.cjs` | Luật từng tướng, chế độ, va chạm, 1.000 mê cung. Mỗi tướng có một khối test riêng. |
+| `tests/audit.cjs` | Soak test: trọn trận cả 4 chế độ, đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
+| `tests/rooms.cjs` | Phòng 12 người, đồng bộ qua BroadcastChannel. |
+| `tests/worker.mjs` | Máy chủ tĩnh sau bước build. |
+| `tests/browser-smoke.cjs` | Bản một tệp trong Chromium: 3 chế độ, từng tướng ở sân tập, điện thoại cảm ứng. Lỗi console là trượt. Ảnh chụp lưu vào thư mục in ra. |
+
+Không lưu ảnh chụp hay tệp nháp vào gốc repo: Playwright `screenshot({path:'x.png'})` với đường dẫn tương đối sẽ ghi vào thư mục đang đứng. Luôn dùng thư mục nháp tuyệt đối.
+
+## 2. Dựng lại một lỗi không cần giao diện
+
+```js
+require('./dist/engine.js');
+const e = new Engine([
+  {name: 'A', bot: false, color: 0, tankId: 'knight', team: ''},
+  {name: 'B', bot: false, color: 1, tankId: 'red', team: ''}
+], 99, 0, {cols: 15, rows: 9, zone: false, target: 99});   // opts.mode, opts.hearts
+const s = e.state; s.phase = 'play'; s.time = 999; s.walls = []; s.items = []; e.itemDelay = Infinity;
+for (const q of s.players) Object.assign(q, {invuln: 0, cooldown: 0, reload: 0});
+const run = (n, ctl) => { for (let k = 0; k < n; k++) e.step(1 / 60, ctl ? ctl(k) : []); };
+run(1, () => [{fire: true, a: 0}, {}]);          // input: fire, a, skill, skillA, up/down/left/right, reload
+```
+
+- `e.state.events` giữ sự kiện vài khung liền, nên đếm sự kiện theo `id > lastSerial` (`e.serial`), đừng đếm số lần thấy.
+- Bot: đặt `bot: true`, gọi `e.step(1/60)` không truyền input.
+- Hàm `Math.random` không có seed: chạy nhiều lần, hoặc in lịch sử vị trí vài khung trước khi lỗi xảy ra.
+- Muốn xem lỗi trên màn hình: viết script Playwright mở `releases/Tank-Rush.html` (dựng lại bằng `bundle.cjs` trước), chụp `#arena`.
+
+## 3. Cân bằng bằng bot
+
+```bash
+N=16 node tests/balance.cjs knight,chakram
+```
+
+```bash
+N=16 node tests/balance.cjs hunter '' "Engine.WEAPONS.hunter.charge.min=30"
+```
+
+- In số ván thắng của tướng và của Nam, 1 đấu 1 trên bản đồ Bắn Nhanh, chế độ máu/giáp (ván 48 giây) và chế độ tim. Mục tiêu chế độ máu: 0,85–1,2 lần Nam.
+- Ngay cả Nữ đấu Nam (giống hệt nhau) cũng lệch tới ±0,3 ở N=12. Dưới N=16 đừng kết luận.
+- Kết quả rất nhạy với ngưỡng số đòn để hạ người (150 máu + giáp): 13 và 14 sát thương có thể cho kết quả gấp đôi nhau.
+- **Kiểm nhịp bot trước khi đổi chỉ số tướng.** Bot súng chờ `brain.load = 0.85 + rand*0.85` giây giữa hai phát và ngắm lệch `brain.error` (±0,15 rad). Bot tướng mới phải cùng nhịp và cùng độ lệch, nếu không con số đo sai hẳn (từng gặp: bot Hiệp Sĩ chém không chờ thắng 60:0, bot Song Kiếm chém nhanh hơn thắng 5 lần, bot Rối Sư chém mỗi 0,28 giây).
+- Chế độ tim thiên về tướng cận chiến và vũ khí dễ trúng vì bot súng bắn chậm, ngắm lệch. Ghi số đó vào README, đừng cố kéo về 1,0.
+- Luôn ghi rõ "bot tự chơi, không phải người thật", số trận và chế độ khi báo kết quả.
+
+## 4. Các lỗi đã gặp (soát lại khi viết code mới)
+
+- **Đẩy người bằng cách cộng thẳng vào `x`, `y`** rồi `separateFromWalls` có thể đưa tâm qua bức tường 12 px (hoặc ra ngoài viền bản đồ). Luôn dùng `this.shove(q, góc, khoảng)`.
+- `trace()` từng chặn mọi hướng khi vật đang chạm tường, nên cú đẩy ra xa tường mất tác dụng. Giờ chỉ chặn hướng đi sâu vào tường. Đừng viết lại kiểu cũ.
+- **Thêm trường mới vào trạng thái đồng bộ** (người chơi hoặc `state`) thì thêm kiểm tra vào `validFrame` trong `dist/network.js`. Trường có giới hạn (ví dụ `skillCd <= 60`, `rest <= 10`, danh sách `< 256`) mà vượt là máy khách bỏ khung và đứng hình. `tests/audit.cjs` bắt lỗi này.
+- Tướng mới phải thêm vào `HEROES` trong `dist/network.js`, nếu không khung hình có tướng đó bị từ chối.
+- Hằng số dùng trong `WEAPONS` mà khai báo sau `WEAPONS` (TDZ): gán `WEAPONS.x = ...` ngay sau khai báo hằng số.
+- Trạng thái của chiêu phải xoá khi sang vòng, khi chết và trong `switchHero` (sân tập đổi tướng).
+- Thời gian hồi chiêu trong sân tập (`gameMode === 'test'`) ngắn (2,4 giây). Test kiểm tra hồi chiêu nên so gần đúng vì `skillCd` giảm ngay trong khung đầu.
+
+## 5. Git và Antigravity
+
+- Làm trên nhánh phát triển. Chỉ đẩy lên `main` khi người dùng nói rõ.
+- Antigravity (agent khác) đẩy thẳng lên `main`, cả sprite lẫn code. Trước mỗi việc: `git fetch origin main`, xem `git log HEAD..origin/main`, merge nếu có.
+- Xung đột: giữ sprite và code của Antigravity, giữ tính năng của mình, rồi tạo lại các tệp sinh ra: `dist/sprites.js` (embed), `releases/Tank-Rush.html` (build + bundle), `SHA256SUMS`.
+- Không chạy lại `assets/art-src/song-kiem/build.py`, `roi-su/build.py`, `hiep-si/build.py`: Antigravity đã vẽ lại các tướng đó, chạy sẽ ghi đè.
+- Đẩy lên `main`: fetch, merge, chạy lại cả thang kiểm tra, `git merge-base --is-ancestor origin/main HEAD`, rồi `git push origin HEAD:main`.
+- Xoá thư mục `__pycache__` thay vì commit.
