@@ -19,7 +19,7 @@ const STARTERS=[
   // keeps her out of the starter picker, the shop and online rooms).
   {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Drone Truy Kích', skillDesc:'Bắn cầu năng lượng nổ khi chạm tường, người hoặc sau 1,1 giây (4 quả). Q thả drone lớn tự đuổi đối thủ, chạm là nổ.', hasSkill:true, isNew:true, preview:true},
   // Song Kiếm: dual-blade assassin, also a Test Nhân Vật preview for now.
-  {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát thứ 3 xoay tròn chém quanh mình và chém rơi đạn. Q lướt xuyên qua địch, trúng ai là hồi chiêu gần hết.', hasSkill:true, isNew:true, preview:true},
+  {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát 3 xoay tròn chém rơi đạn, chém sau lưng mạnh hơn. Q lướt xuyên địch, Q nữa biến về bóng.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
@@ -149,6 +149,8 @@ function sound(type){
     case 'parry':tone(2400,2400,.05,.03,0,'square');tone(3600,3000,.06,.02,.03,'sine');break;
     case 'dash':tone(1800,300,.16,.04,0,'triangle');tone(500,200,.1,.02,0,'sawtooth');break;
     case 'dashCut':tone(2200,700,.09,.04,0,'sawtooth');break;
+    case 'blink':tone(300,1500,.12,.035,0,'triangle');tone(1800,2400,.06,.02,.05,'sine');break;
+    case 'backstab':tone(1700,400,.12,.05,0,'sawtooth');tone(260,90,.14,.05,.02,'square');break;
     case 'drop':tone(240,120,.08,.03,0,'square');break;
     case 'orb':tone(980,520,.1,.035,0,'triangle');tone(1900,1400,.05,.015,0,'sine');break;
     case 'blast':tone(320,60,.24,.07,0,'square');tone(1400,500,.1,.03,0,'triangle');break;
@@ -1171,11 +1173,11 @@ function hud(s){
     const busy=player.skillTime>0||!!player.air||droneOut, cd=player.skillCd||0, leap=skill==='leap';
     skillBtn.classList.toggle('active',busy);
     skillBtn.classList.toggle('cooldown',!busy&&cd>0);
-    put('skill-label',busy?(droneOut?'Bay!':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    put('skill-label',busy?(droneOut?'Bay!':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):player.shadowTime>0?'Về!':cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=skill==='dash'?'Ảnh Bộ: lướt rất nhanh khoảng 150px theo hướng chạy (đứng yên thì theo hướng ngắm), đạn bay xuyên qua, xuyên qua người và chém mỗi địch lướt qua. Trúng ai thì hồi chiêu chỉ còn 1,5 giây. Đụng tường là dừng.':skill==='drone'?'Drone Truy Kích: thả drone lớn bay theo hướng ngắm, tự khóa và đuổi đối thủ gần nhất, chạm là nổ. Đối thủ bắn 1 phát là rơi.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='dash'?'Ảnh Bộ: lướt rất nhanh khoảng 150px theo hướng chạy (đứng yên thì theo hướng ngắm), đạn bay xuyên qua, xuyên qua người và chém mỗi địch lướt qua. Để lại cái bóng ở chỗ cũ: nhấn Q lần nữa trong 2 giây để biến về bóng. Đụng tường là dừng.':skill==='drone'?'Drone Truy Kích: thả drone lớn bay theo hướng ngắm, tự khóa và đuổi đối thủ gần nhất, chạm là nổ. Đối thủ bắn 1 phát là rơi.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -1201,7 +1203,7 @@ function hud(s){
   const hunter=Engine.SKILLS?.[player?.tankId]==='leap', charger=gun?.charge;
   const engineer=Engine.SKILLS?.[player?.tankId]==='drone';
   const blade=Engine.SKILLS?.[player?.tankId]==='dash';
-  const keysHint=blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn) · Q Ảnh Bộ lướt xuyên địch':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const keysHint=blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt, Q nữa về bóng':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp · Q thả drone đuổi địch':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
   let hint=touch.matches?(hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
@@ -1225,6 +1227,9 @@ function hud(s){
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint=player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
+  }else if(blade&&player.alive&&player.shadowTime>0){
+    color='#8fb7d5';
+    hint=(touch.matches?'Chạm Q':'Nhấn Q')+' lần nữa để biến về bóng · còn '+player.shadowTime.toFixed(1)+'s';
   }else if(blade&&player.alive&&player.combo===2&&player.comboTime>0){
     color='#bfe6ff';
     hint='Chém tiếp: nhát xoay tròn, chém rơi cả đạn quanh mình';

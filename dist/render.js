@@ -370,6 +370,23 @@ class Arena {
         this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.1+Math.random()*.08,color:i%2?'#5cb6ff':'#ffffff',size:2});}
       return;
     }
+    if(type==='blinkOut'||type==='blinkIn'){
+      // Ảnh Bộ back to the shadow: she breaks into dark-blue motes and gathers at the shadow.
+      if(type==='blinkIn')this.sound('blink');
+      const inn=type==='blinkIn';
+      for(let i=0;i<12;i++){const a=i/12*6.28,r=inn?16:3,sp=inn?-60:70;
+        this.particles.push({x:x+Math.cos(a)*r,y:y-8+Math.sin(a)*r,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.8,ttl:.18+Math.random()*.08,
+          color:i%3?'#2d4f72':'#8fb7d5',size:i%4?2:3});}
+      return;
+    }
+    if(type==='backstab'){
+      // Đâm Lén: a red X flash on the foe hit from behind.
+      this.sound('backstab');
+      for(let i=0;i<12;i++){const a=(i%2?.785:-.785)+(i%4<2?0:Math.PI),sp=70+Math.random()*80;
+        this.particles.push({x,y:y-6,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.13+Math.random()*.06,color:i%3?'#ff4d6a':'#ffffff',size:i%3?2:3});}
+      this.labels.push({x,y:y-34,text:'Đâm Lén!',color:'#ff8095',ttl:.7});
+      return;
+    }
     if(type==='dash'||type==='dashCut'){
       // Ảnh Bộ: a dark-blue puff where she leaves; an X of light on each foe she cuts through.
       this.sound(type);
@@ -525,6 +542,19 @@ class Arena {
     tr.dist+=moved;tr.x=p.x;tr.y=p.y;
     tr.kick=Math.max(0,tr.kick-dt);
     const body=p.body??p.a;
+    if(p.shadowTime>0&&Number.isFinite(p.shadowX)&&window.HeroArt?.drawHeroSprite){
+      // Ảnh Bộ: the shadow she left where the dash started (she can blink back onto it).
+      // Everyone sees it, with a ring that runs out with the time left.
+      const D=window.Engine?.DASH, k=Math.max(0,Math.min(1,p.shadowTime/(D?.shadow||2)));
+      c.save();
+      c.translate(Math.round(p.shadowX-p.x),Math.round(p.shadowY-p.y));
+      c.fillStyle='rgba(20,32,60,0.45)';c.fillRect(-11,13,22,5);
+      c.strokeStyle='rgba(92,182,255,0.75)';c.lineWidth=2;
+      c.beginPath();c.ellipse(0,15,15,6,0,-Math.PI/2,-Math.PI/2+Math.PI*2*k);c.stroke();
+      c.globalAlpha*=.32+.1*Math.sin(t*14);
+      window.HeroArt.drawHeroSprite(c,p.tankId,{aimAngle:p.shadowA??p.a,moving:false,time:t,showShadow:false,scale:1,footX:0,footY:16});
+      c.restore();
+    }
     const bonus=bonuses[p.power];
     if(bonus){
       const [,color,duration]=bonus;

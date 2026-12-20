@@ -1005,7 +1005,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   assert.equal(p.mag,0); assert.equal(p.maxHp,90);
-  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:350,y:300}); Object.assign(b,{x:880,y:540});
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:350,y:300,a:Math.PI}); Object.assign(b,{x:880,y:540});
   const h0=life(a);
   let evs=run(e,1,()=>[{fire:true,a:0},{},{}]);
   assert(evs.includes('cut')&&p.cutHand==='front','first cut, front blade');
@@ -1031,7 +1031,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert.equal(p.combo,0,'combo resets after a pause');
   run(e,1,()=>[{fire:true,a:0},{},{}]);
   assert.equal(p.cutHand,'front');
-  Object.assign(p,{x:300,y:300,combo:2,comboTime:0.5,cooldown:0}); Object.assign(a,{x:255,y:300,invuln:0});
+  Object.assign(p,{x:300,y:300,combo:2,comboTime:0.5,cooldown:0}); Object.assign(a,{x:255,y:300,invuln:0,a:0});  // facing her: no backstab
   run(e,1,()=>[{fire:true,a:0},{},{}]);
   assert.equal(h0-life(a),S.damage,'the spin hits all round her');
  }
@@ -1058,7 +1058,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   run(e,30);
   assert.equal(life(p),h0,'she is not hit');
  }
- // Q Ảnh Bộ: ~150 px dash through a foe, 20 damage, cooldown cut to 1.5 s on a hit.
+ // Q Ảnh Bộ: ~150 px dash through a foe, 15 damage, full cooldown, a shadow left at the start.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:180,y:300}); Object.assign(b,{x:880,y:540});
@@ -1070,7 +1070,13 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(Math.abs(p.x-100-D.speed*D.time)<12,'dash length ~150: '+(p.x-100));
   assert(p.x>a.x,'she went through the foe');
   assert.equal(h0-life(a),D.damage,'foe takes 20 once');
-  assert(p.skillCd<=D.refund+1e-9,'cooldown cut to 1.5 s on a hit: '+p.skillCd);
+  assert(Math.abs(p.skillCd-(D.cooldown-D.time))<0.1,'full cooldown, hit or miss: '+p.skillCd);
+  assert(p.shadowTime>0&&p.shadowX===100&&p.shadowY===300,'shadow left where the dash started');
+  // Second press: blink back onto the shadow.
+  evs=run(e,1,()=>[{skill:true},{},{}]);
+  assert(evs.includes('blinkIn')&&p.x===100&&p.y===300&&!(p.shadowTime>0),'Q again blinks back to the shadow');
+  run(e,2);
+  assert.equal(p.x,100,'no second dash right after');
  }
  // A miss keeps the full cooldown; a wall stops the dash; shots fly through her.
  {
@@ -1082,6 +1088,48 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   run(e,Math.ceil(D.time*60)+2);
   assert(p.x<190-16&&p.x>150,'stopped at the wall: '+p.x);
   assert(Math.abs(p.skillCd-(D.cooldown-D.time))<0.1,'full cooldown on a miss: '+p.skillCd);
+ }
+ // Holding Q does not blink back; the shadow fades after its time; a press mid-dash waits for the dash end.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:880,y:120}); Object.assign(b,{x:880,y:540});
+  run(e,Math.ceil(D.time*60)+4,()=>[{skill:true,a:0},{},{}]);
+  assert(p.shadowTime>0&&p.x>200,'held Q: dashed, still away from the shadow');
+  run(e,Math.ceil(D.shadow*60)+2);
+  assert(!(p.shadowTime>0)&&p.x>200,'shadow gone after its time');
+  run(e,1,()=>[{skill:true},{},{}]);
+  assert(p.x>200&&!p.dash,'no blink and no dash while the cooldown runs');
+  const e2=mk(), s2=e2.state, [q]=s2.players;
+  Object.assign(q,{x:100,y:300,a:0}); Object.assign(s2.players[1],{x:880,y:120}); Object.assign(s2.players[2],{x:880,y:540});
+  run(e2,1,()=>[{skill:true,a:0},{},{}]); run(e2,1); run(e2,1,()=>[{skill:true,a:0},{},{}]);
+  assert(q.dash,'still dashing after the early press');
+  run(e2,Math.ceil(D.time*60)+2);
+  assert.equal(q.x,100,'the press made mid-dash blinks back once the dash ends');
+ }
+ // Đâm Lén: a cut from behind the foe (judged by its aim) does 1.5x; from the front it does not.
+ {
+  const B=Engine.BACKSTAB;
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(b,{x:880,y:540});
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:350,y:300,a:0});   // a looks away from her
+  let h0=life(a), evs=run(e,1,()=>[{fire:true,a:0},{},{a:0}]);
+  assert(evs.includes('backstab'),'backstab event');
+  assert.equal(h0-life(a),Math.round(M.damage*B.bonus),'cut from behind does 1.5x');
+  Object.assign(p,{x:300,y:300,a:0,cooldown:0,combo:0}); Object.assign(a,{x:350,y:300,a:Math.PI,invuln:0});   // a faces her
+  h0=life(a); evs=run(e,1,()=>[{fire:true,a:0},{a:Math.PI},{}]);
+  assert.equal(h0-life(a),M.damage,'cut from the front does normal damage');  // (events from the first cut may still be listed)
+ }
+ // Heart mode: a backstab still costs one heart, and slows the foe for a moment.
+ {
+  const e=mk({mode:'quick',hearts:3}), s=e.state, [p,a,b]=s.players;
+  if(e.hearts){
+   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:350,y:300,a:0,invuln:0}); Object.assign(b,{x:880,y:540});
+   const h=a.hp; run(e,1,()=>[{fire:true,a:0},{a:0},{}]);
+   assert.equal(h-a.hp,1,'one heart'); assert(a.slowTime>0,'slowed');
+   const x0=a.x; run(e,20,()=>[{},{right:true,a:0},{}]);
+   const slowGo=a.x-x0; a.slowTime=0; const x1=a.x; run(e,20,()=>[{},{right:true,a:0},{}]);
+   assert(slowGo<(a.x-x1)*0.8,'moves slower while slowed: '+slowGo.toFixed(1)+' vs '+(a.x-x1).toFixed(1));
+  }
  }
  // Heart mode: a cut costs one heart.
  {

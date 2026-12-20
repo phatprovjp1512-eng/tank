@@ -2525,11 +2525,24 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         action.a = direction + brain.error * 0.6;
         action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
         if (action.fire && !p.cooldown) brain.load = 0.6 + Math.random() * 0.6;
+        const life = p.hp + p.armor;
         if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 70 ** 2 &&
-            distance < (DASH.speed * DASH.time * 0.9) ** 2 && Math.random() < 0.3) action.skill = true;
+            distance < (DASH.speed * DASH.time * 0.9) ** 2 && Math.random() < 0.3) {
+          action.skill = true;
+          brain.dashLife = life;
+        }
+        // Ảnh Bộ back to the shadow when the dash in went badly (hurt since) or she is low.
+        if (p.shadowTime > 0 && !p.dash && (life < (brain.dashLife || 0) - 12 || life < (p.maxHp + p.maxArmor) * 0.3) &&
+            Math.random() < 0.6) action.skill = true;
+        // Đâm Lén: a close foe looking elsewhere gets circled toward its back first.
+        else if (distance < 90 ** 2 && !untouchable &&
+            Math.abs(Math.atan2(Math.sin(direction + Math.PI - foe.a), Math.cos(direction + Math.PI - foe.a))) > 1.0) {
+          const bx = foe.x - Math.cos(foe.a) * 38, by = foe.y - Math.sin(foe.a) * 38;
+          action.moveA = Math.atan2(by - p.y, bx - p.x);
+        }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
         else if (untouchable && distance < 130 ** 2) action.moveA = direction + Math.PI * 0.6 * brain.side;
-        else action.moveA = direction;
+        else if (action.moveA === undefined) action.moveA = direction;
         brain.action = action;
         return action;
       }
@@ -2751,7 +2764,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
     hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
     engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
-    blade: {hp: 90, armor: 50, damage: 12, armorRegen: {delay: 4, rate: 10}}      // Song Kiếm (preview)
+    blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}}      // Song Kiếm (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
@@ -2770,14 +2783,19 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   //   spin          every `every`-th cut in a row is a full turn instead: it hits all round
   //                 her and cuts enemy bullets in its reach out of the air
   const MELEE = {
-    blade: {reach: 42, arc: 1.05, damage: 12, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
-      spin: {every: 3, reach: 50, damage: 20, hearts: 1, delay: 0.7, knock: 18}}
+    blade: {reach: 42, arc: 1.05, damage: 13, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
+      spin: {every: 3, reach: 50, damage: 22, hearts: 1, delay: 0.7, knock: 18}}
   };
-  // Song Kiếm's Q, Ảnh Bộ: a very fast dash (~150 px) in the move direction (aim when standing
-  // still). Shots fly through her, she slips through players, and every foe she brushes past
-  // takes `damage` once. Hitting anyone cuts the cooldown down to `refund` seconds, so a good
-  // dash in can be followed by a dash out. A wall stops the dash.
-  const DASH = {time: 0.18, speed: 830, width: 22, damage: 15, hearts: 1, cooldown: 7, refund: 2, fireDelay: 0.08};
+  // Song Kiếm's Q, Ảnh Bộ, two presses: the first is a very fast dash (~150 px) in the move
+  // direction (aim when standing still). Shots fly through her, she slips through players, and
+  // every foe she brushes past takes `damage` once. A wall stops the dash. She leaves a shadow
+  // where she started: pressing Q again within `shadow` seconds blinks her back onto it (foes
+  // can see the shadow and wait for her there). The cooldown counts from the dash.
+  const DASH = {time: 0.18, speed: 830, width: 22, damage: 15, hearts: 1, cooldown: 5, shadow: 2, fireDelay: 0.08};
+  // Song Kiếm's passive, Đâm Lén: a cut that lands from behind a foe (more than `angle` rad from
+  // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
+  // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
+  const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
   // Kỹ Sư Drone's Q, Drone Truy Kích: a big drone shoots off in the aim direction (launch), then
   // locks onto the nearest foe within `seek` px and chases it (round walls, along the map path),
   // turning at most `turn` rad/s so a sidestep can make it overshoot. It blows up when it touches
@@ -2969,6 +2987,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       this.holdTime = [];   // seconds fire has been held (Lao Thủ: a short press slashes)
       this.skillHeld = [];  // Q held last tick: the dive needs a fresh press
       this.diveAsk = [];    // dive pressed while still rising: dive as soon as hovering
+      this.blinkAsk = [];   // Ảnh Bộ second press made mid-dash: blink back once the dash ends
       this.zoneTimers = s.players.map(() => 0);
 
       const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
@@ -2994,7 +3013,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: ''
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
-        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0;
+        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -3162,7 +3181,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
-      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging;
+      const slowed = p.slowTime > 0 ? BACKSTAB.slow : 1;  // Đâm Lén in heart mode
+      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging * slowed;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -3241,7 +3261,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
       Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: ''});
-      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0;
+      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
       this.emit('pickup', p, i);
@@ -3293,6 +3313,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.dash = true;
       p.dashHit = [];
       p.rollBounced = true;
+      p.shadowX = p.x; p.shadowY = p.y; p.shadowA = p.a;
+      p.shadowTime = DASH.shadow;
       p.skillTime = DASH.time;
       p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown;
       p.cooldown = Math.max(p.cooldown, DASH.time + DASH.fireDelay);
@@ -3300,8 +3322,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return true;
     }
 
-    // Each tick of Ảnh Bộ: cut every foe she brushes past (once each); on the last tick,
-    // a dash that hit someone gets most of its cooldown back.
+    // Each tick of Ảnh Bộ: cut every foe she brushes past (once each).
     dashSweep(p, i) {
       const {players} = this.state;
       players.forEach((q, j) => {
@@ -3312,8 +3333,19 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (this.damage(j, i, DASH.damage, {hearts: DASH.hearts})) this.emit('dashCut', q, j);
       });
       if (p.skillTime > 0) return;
-      if (p.dashHit.length) p.skillCd = Math.min(p.skillCd, DASH.refund);
       delete p.dash; delete p.dashHit;
+    }
+
+    // Ảnh Bộ, second press: blink back onto the shadow left at the start of the dash.
+    blinkBack(p, i) {
+      if (!(p.shadowTime > 0) || p.dash) return false;
+      this.emit('blinkOut', p, i);
+      p.x = p.shadowX; p.y = p.shadowY;
+      separateFromWalls(p, this.state.walls);
+      p.shadowTime = 0;
+      p.cooldown = Math.max(p.cooldown, DASH.fireDelay);
+      this.emit('blinkIn', p, i);
+      return true;
     }
 
     // Liên Trảm: one cut of the combo (or the spin on every third cut in a row).
@@ -3342,7 +3374,16 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
         if (!spin && gap > RADIUS && Math.abs(off) > cfg.arc) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
-        if (!this.damage(j, i, hit.damage, {hearts: hit.hearts}) || !q.alive) return;
+        // Đâm Lén: from behind the foe (judged by where the foe is aiming).
+        const from = Math.atan2(-dy, -dx);
+        const back = gap > 0.5 && Math.abs(Math.atan2(Math.sin(from - q.a), Math.cos(from - q.a))) > BACKSTAB.angle;
+        const dmg = back ? Math.round(hit.damage * BACKSTAB.bonus) : hit.damage;
+        if (!this.damage(j, i, dmg, {hearts: hit.hearts})) return;
+        if (back) {
+          this.emit('backstab', q, j);
+          if (this.hearts && q.alive) q.slowTime = BACKSTAB.slowTime;
+        }
+        if (!q.alive) return;
         const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
         q.x += Math.cos(a) * hit.knock;
         q.y += Math.sin(a) * hit.knock;
@@ -3764,7 +3805,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (p.alive && p.air) {
           if (pressed && p.air === 'hover') this.dive(p, i, controls[i]);
           else if (pressed && p.air === 'up') this.diveAsk[i] = true;
+        } else if (p.alive && p.shadowTime > 0) {
+          // Ảnh Bộ: a new press while the shadow lasts blinks back (a press mid-dash waits for its end).
+          if (pressed) this.blinkAsk[i] = true;
+          if (this.blinkAsk[i] && !p.dash) { this.blinkAsk[i] = false; this.blinkBack(p, i); }
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
+        if (!(p.shadowTime > 0)) this.blinkAsk[i] = false;
         if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.reload > 0) {
           p.reload = Math.max(0, p.reload - dt);
@@ -3772,6 +3818,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         }
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.swing > 0) p.swing = Math.max(0, p.swing - dt);
+        if (p.slowTime > 0) p.slowTime = Math.max(0, p.slowTime - dt);
+        if (p.shadowTime > 0) p.shadowTime = Math.max(0, p.shadowTime - dt);
         if (p.comboTime > 0 && (p.comboTime = Math.max(0, p.comboTime - dt)) === 0) p.combo = 0;
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -3894,6 +3942,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;
   Engine.DASH = DASH;
+  Engine.BACKSTAB = BACKSTAB;
   Engine.ROLL = ROLL;
   Engine.LEAP = LEAP;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
@@ -4276,6 +4325,23 @@ class Arena {
         this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.1+Math.random()*.08,color:i%2?'#5cb6ff':'#ffffff',size:2});}
       return;
     }
+    if(type==='blinkOut'||type==='blinkIn'){
+      // Ảnh Bộ back to the shadow: she breaks into dark-blue motes and gathers at the shadow.
+      if(type==='blinkIn')this.sound('blink');
+      const inn=type==='blinkIn';
+      for(let i=0;i<12;i++){const a=i/12*6.28,r=inn?16:3,sp=inn?-60:70;
+        this.particles.push({x:x+Math.cos(a)*r,y:y-8+Math.sin(a)*r,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.8,ttl:.18+Math.random()*.08,
+          color:i%3?'#2d4f72':'#8fb7d5',size:i%4?2:3});}
+      return;
+    }
+    if(type==='backstab'){
+      // Đâm Lén: a red X flash on the foe hit from behind.
+      this.sound('backstab');
+      for(let i=0;i<12;i++){const a=(i%2?.785:-.785)+(i%4<2?0:Math.PI),sp=70+Math.random()*80;
+        this.particles.push({x,y:y-6,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.13+Math.random()*.06,color:i%3?'#ff4d6a':'#ffffff',size:i%3?2:3});}
+      this.labels.push({x,y:y-34,text:'Đâm Lén!',color:'#ff8095',ttl:.7});
+      return;
+    }
     if(type==='dash'||type==='dashCut'){
       // Ảnh Bộ: a dark-blue puff where she leaves; an X of light on each foe she cuts through.
       this.sound(type);
@@ -4431,6 +4497,19 @@ class Arena {
     tr.dist+=moved;tr.x=p.x;tr.y=p.y;
     tr.kick=Math.max(0,tr.kick-dt);
     const body=p.body??p.a;
+    if(p.shadowTime>0&&Number.isFinite(p.shadowX)&&window.HeroArt?.drawHeroSprite){
+      // Ảnh Bộ: the shadow she left where the dash started (she can blink back onto it).
+      // Everyone sees it, with a ring that runs out with the time left.
+      const D=window.Engine?.DASH, k=Math.max(0,Math.min(1,p.shadowTime/(D?.shadow||2)));
+      c.save();
+      c.translate(Math.round(p.shadowX-p.x),Math.round(p.shadowY-p.y));
+      c.fillStyle='rgba(20,32,60,0.45)';c.fillRect(-11,13,22,5);
+      c.strokeStyle='rgba(92,182,255,0.75)';c.lineWidth=2;
+      c.beginPath();c.ellipse(0,15,15,6,0,-Math.PI/2,-Math.PI/2+Math.PI*2*k);c.stroke();
+      c.globalAlpha*=.32+.1*Math.sin(t*14);
+      window.HeroArt.drawHeroSprite(c,p.tankId,{aimAngle:p.shadowA??p.a,moving:false,time:t,showShadow:false,scale:1,footX:0,footY:16});
+      c.restore();
+    }
     const bonus=bonuses[p.power];
     if(bonus){
       const [,color,duration]=bonus;
@@ -5406,7 +5485,7 @@ const STARTERS=[
   // keeps her out of the starter picker, the shop and online rooms).
   {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Drone Truy Kích', skillDesc:'Bắn cầu năng lượng nổ khi chạm tường, người hoặc sau 1,1 giây (4 quả). Q thả drone lớn tự đuổi đối thủ, chạm là nổ.', hasSkill:true, isNew:true, preview:true},
   // Song Kiếm: dual-blade assassin, also a Test Nhân Vật preview for now.
-  {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát thứ 3 xoay tròn chém quanh mình và chém rơi đạn. Q lướt xuyên qua địch, trúng ai là hồi chiêu gần hết.', hasSkill:true, isNew:true, preview:true},
+  {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát 3 xoay tròn chém rơi đạn, chém sau lưng mạnh hơn. Q lướt xuyên địch, Q nữa biến về bóng.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
@@ -5536,6 +5615,8 @@ function sound(type){
     case 'parry':tone(2400,2400,.05,.03,0,'square');tone(3600,3000,.06,.02,.03,'sine');break;
     case 'dash':tone(1800,300,.16,.04,0,'triangle');tone(500,200,.1,.02,0,'sawtooth');break;
     case 'dashCut':tone(2200,700,.09,.04,0,'sawtooth');break;
+    case 'blink':tone(300,1500,.12,.035,0,'triangle');tone(1800,2400,.06,.02,.05,'sine');break;
+    case 'backstab':tone(1700,400,.12,.05,0,'sawtooth');tone(260,90,.14,.05,.02,'square');break;
     case 'drop':tone(240,120,.08,.03,0,'square');break;
     case 'orb':tone(980,520,.1,.035,0,'triangle');tone(1900,1400,.05,.015,0,'sine');break;
     case 'blast':tone(320,60,.24,.07,0,'square');tone(1400,500,.1,.03,0,'triangle');break;
@@ -6558,11 +6639,11 @@ function hud(s){
     const busy=player.skillTime>0||!!player.air||droneOut, cd=player.skillCd||0, leap=skill==='leap';
     skillBtn.classList.toggle('active',busy);
     skillBtn.classList.toggle('cooldown',!busy&&cd>0);
-    put('skill-label',busy?(droneOut?'Bay!':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    put('skill-label',busy?(droneOut?'Bay!':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):player.shadowTime>0?'Về!':cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=skill==='dash'?'Ảnh Bộ: lướt rất nhanh khoảng 150px theo hướng chạy (đứng yên thì theo hướng ngắm), đạn bay xuyên qua, xuyên qua người và chém mỗi địch lướt qua. Trúng ai thì hồi chiêu chỉ còn 1,5 giây. Đụng tường là dừng.':skill==='drone'?'Drone Truy Kích: thả drone lớn bay theo hướng ngắm, tự khóa và đuổi đối thủ gần nhất, chạm là nổ. Đối thủ bắn 1 phát là rơi.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='dash'?'Ảnh Bộ: lướt rất nhanh khoảng 150px theo hướng chạy (đứng yên thì theo hướng ngắm), đạn bay xuyên qua, xuyên qua người và chém mỗi địch lướt qua. Để lại cái bóng ở chỗ cũ: nhấn Q lần nữa trong 2 giây để biến về bóng. Đụng tường là dừng.':skill==='drone'?'Drone Truy Kích: thả drone lớn bay theo hướng ngắm, tự khóa và đuổi đối thủ gần nhất, chạm là nổ. Đối thủ bắn 1 phát là rơi.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -6588,7 +6669,7 @@ function hud(s){
   const hunter=Engine.SKILLS?.[player?.tankId]==='leap', charger=gun?.charge;
   const engineer=Engine.SKILLS?.[player?.tankId]==='drone';
   const blade=Engine.SKILLS?.[player?.tankId]==='dash';
-  const keysHint=blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn) · Q Ảnh Bộ lướt xuyên địch':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const keysHint=blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt, Q nữa về bóng':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp · Q thả drone đuổi địch':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
   let hint=touch.matches?(hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
@@ -6612,6 +6693,9 @@ function hud(s){
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint=player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
+  }else if(blade&&player.alive&&player.shadowTime>0){
+    color='#8fb7d5';
+    hint=(touch.matches?'Chạm Q':'Nhấn Q')+' lần nữa để biến về bóng · còn '+player.shadowTime.toFixed(1)+'s';
   }else if(blade&&player.alive&&player.combo===2&&player.comboTime>0){
     color='#bfe6ff';
     hint='Chém tiếp: nhát xoay tròn, chém rơi cả đạn quanh mình';

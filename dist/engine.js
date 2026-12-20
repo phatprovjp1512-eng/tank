@@ -451,11 +451,24 @@
         action.a = direction + brain.error * 0.6;
         action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
         if (action.fire && !p.cooldown) brain.load = 0.6 + Math.random() * 0.6;
+        const life = p.hp + p.armor;
         if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 70 ** 2 &&
-            distance < (DASH.speed * DASH.time * 0.9) ** 2 && Math.random() < 0.3) action.skill = true;
+            distance < (DASH.speed * DASH.time * 0.9) ** 2 && Math.random() < 0.3) {
+          action.skill = true;
+          brain.dashLife = life;
+        }
+        // Ảnh Bộ back to the shadow when the dash in went badly (hurt since) or she is low.
+        if (p.shadowTime > 0 && !p.dash && (life < (brain.dashLife || 0) - 12 || life < (p.maxHp + p.maxArmor) * 0.3) &&
+            Math.random() < 0.6) action.skill = true;
+        // Đâm Lén: a close foe looking elsewhere gets circled toward its back first.
+        else if (distance < 90 ** 2 && !untouchable &&
+            Math.abs(Math.atan2(Math.sin(direction + Math.PI - foe.a), Math.cos(direction + Math.PI - foe.a))) > 1.0) {
+          const bx = foe.x - Math.cos(foe.a) * 38, by = foe.y - Math.sin(foe.a) * 38;
+          action.moveA = Math.atan2(by - p.y, bx - p.x);
+        }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
         else if (untouchable && distance < 130 ** 2) action.moveA = direction + Math.PI * 0.6 * brain.side;
-        else action.moveA = direction;
+        else if (action.moveA === undefined) action.moveA = direction;
         brain.action = action;
         return action;
       }
@@ -677,7 +690,7 @@
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
     hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
     engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
-    blade: {hp: 90, armor: 50, damage: 12, armorRegen: {delay: 4, rate: 10}}      // Song Kiếm (preview)
+    blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}}      // Song Kiếm (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
@@ -696,14 +709,19 @@
   //   spin          every `every`-th cut in a row is a full turn instead: it hits all round
   //                 her and cuts enemy bullets in its reach out of the air
   const MELEE = {
-    blade: {reach: 42, arc: 1.05, damage: 12, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
-      spin: {every: 3, reach: 50, damage: 20, hearts: 1, delay: 0.7, knock: 18}}
+    blade: {reach: 42, arc: 1.05, damage: 13, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
+      spin: {every: 3, reach: 50, damage: 22, hearts: 1, delay: 0.7, knock: 18}}
   };
-  // Song Kiếm's Q, Ảnh Bộ: a very fast dash (~150 px) in the move direction (aim when standing
-  // still). Shots fly through her, she slips through players, and every foe she brushes past
-  // takes `damage` once. Hitting anyone cuts the cooldown down to `refund` seconds, so a good
-  // dash in can be followed by a dash out. A wall stops the dash.
-  const DASH = {time: 0.18, speed: 830, width: 22, damage: 15, hearts: 1, cooldown: 7, refund: 2, fireDelay: 0.08};
+  // Song Kiếm's Q, Ảnh Bộ, two presses: the first is a very fast dash (~150 px) in the move
+  // direction (aim when standing still). Shots fly through her, she slips through players, and
+  // every foe she brushes past takes `damage` once. A wall stops the dash. She leaves a shadow
+  // where she started: pressing Q again within `shadow` seconds blinks her back onto it (foes
+  // can see the shadow and wait for her there). The cooldown counts from the dash.
+  const DASH = {time: 0.18, speed: 830, width: 22, damage: 15, hearts: 1, cooldown: 5, shadow: 2, fireDelay: 0.08};
+  // Song Kiếm's passive, Đâm Lén: a cut that lands from behind a foe (more than `angle` rad from
+  // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
+  // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
+  const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
   // Kỹ Sư Drone's Q, Drone Truy Kích: a big drone shoots off in the aim direction (launch), then
   // locks onto the nearest foe within `seek` px and chases it (round walls, along the map path),
   // turning at most `turn` rad/s so a sidestep can make it overshoot. It blows up when it touches
@@ -895,6 +913,7 @@
       this.holdTime = [];   // seconds fire has been held (Lao Thủ: a short press slashes)
       this.skillHeld = [];  // Q held last tick: the dive needs a fresh press
       this.diveAsk = [];    // dive pressed while still rising: dive as soon as hovering
+      this.blinkAsk = [];   // Ảnh Bộ second press made mid-dash: blink back once the dash ends
       this.zoneTimers = s.players.map(() => 0);
 
       const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
@@ -920,7 +939,7 @@
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: ''
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
-        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0;
+        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -1088,7 +1107,8 @@
       }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
-      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging;
+      const slowed = p.slowTime > 0 ? BACKSTAB.slow : 1;  // Đâm Lén in heart mode
+      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging * slowed;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -1167,7 +1187,7 @@
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
       Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: ''});
-      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0;
+      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
       this.emit('pickup', p, i);
@@ -1219,6 +1239,8 @@
       p.dash = true;
       p.dashHit = [];
       p.rollBounced = true;
+      p.shadowX = p.x; p.shadowY = p.y; p.shadowA = p.a;
+      p.shadowTime = DASH.shadow;
       p.skillTime = DASH.time;
       p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown;
       p.cooldown = Math.max(p.cooldown, DASH.time + DASH.fireDelay);
@@ -1226,8 +1248,7 @@
       return true;
     }
 
-    // Each tick of Ảnh Bộ: cut every foe she brushes past (once each); on the last tick,
-    // a dash that hit someone gets most of its cooldown back.
+    // Each tick of Ảnh Bộ: cut every foe she brushes past (once each).
     dashSweep(p, i) {
       const {players} = this.state;
       players.forEach((q, j) => {
@@ -1238,8 +1259,19 @@
         if (this.damage(j, i, DASH.damage, {hearts: DASH.hearts})) this.emit('dashCut', q, j);
       });
       if (p.skillTime > 0) return;
-      if (p.dashHit.length) p.skillCd = Math.min(p.skillCd, DASH.refund);
       delete p.dash; delete p.dashHit;
+    }
+
+    // Ảnh Bộ, second press: blink back onto the shadow left at the start of the dash.
+    blinkBack(p, i) {
+      if (!(p.shadowTime > 0) || p.dash) return false;
+      this.emit('blinkOut', p, i);
+      p.x = p.shadowX; p.y = p.shadowY;
+      separateFromWalls(p, this.state.walls);
+      p.shadowTime = 0;
+      p.cooldown = Math.max(p.cooldown, DASH.fireDelay);
+      this.emit('blinkIn', p, i);
+      return true;
     }
 
     // Liên Trảm: one cut of the combo (or the spin on every third cut in a row).
@@ -1268,7 +1300,16 @@
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
         if (!spin && gap > RADIUS && Math.abs(off) > cfg.arc) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
-        if (!this.damage(j, i, hit.damage, {hearts: hit.hearts}) || !q.alive) return;
+        // Đâm Lén: from behind the foe (judged by where the foe is aiming).
+        const from = Math.atan2(-dy, -dx);
+        const back = gap > 0.5 && Math.abs(Math.atan2(Math.sin(from - q.a), Math.cos(from - q.a))) > BACKSTAB.angle;
+        const dmg = back ? Math.round(hit.damage * BACKSTAB.bonus) : hit.damage;
+        if (!this.damage(j, i, dmg, {hearts: hit.hearts})) return;
+        if (back) {
+          this.emit('backstab', q, j);
+          if (this.hearts && q.alive) q.slowTime = BACKSTAB.slowTime;
+        }
+        if (!q.alive) return;
         const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
         q.x += Math.cos(a) * hit.knock;
         q.y += Math.sin(a) * hit.knock;
@@ -1690,7 +1731,12 @@
         if (p.alive && p.air) {
           if (pressed && p.air === 'hover') this.dive(p, i, controls[i]);
           else if (pressed && p.air === 'up') this.diveAsk[i] = true;
+        } else if (p.alive && p.shadowTime > 0) {
+          // Ảnh Bộ: a new press while the shadow lasts blinks back (a press mid-dash waits for its end).
+          if (pressed) this.blinkAsk[i] = true;
+          if (this.blinkAsk[i] && !p.dash) { this.blinkAsk[i] = false; this.blinkBack(p, i); }
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
+        if (!(p.shadowTime > 0)) this.blinkAsk[i] = false;
         if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.reload > 0) {
           p.reload = Math.max(0, p.reload - dt);
@@ -1698,6 +1744,8 @@
         }
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.swing > 0) p.swing = Math.max(0, p.swing - dt);
+        if (p.slowTime > 0) p.slowTime = Math.max(0, p.slowTime - dt);
+        if (p.shadowTime > 0) p.shadowTime = Math.max(0, p.shadowTime - dt);
         if (p.comboTime > 0 && (p.comboTime = Math.max(0, p.comboTime - dt)) === 0) p.combo = 0;
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -1820,6 +1868,7 @@
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;
   Engine.DASH = DASH;
+  Engine.BACKSTAB = BACKSTAB;
   Engine.ROLL = ROLL;
   Engine.LEAP = LEAP;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
