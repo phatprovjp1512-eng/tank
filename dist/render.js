@@ -539,6 +539,19 @@ class Arena {
       }
       drawHero(undefined,false);
     }else drawHero();
+    if(chargeFrac>0.05&&!leaping&&!this.reduced){
+      // Grounded steppe kinetic wind-draw tension while holding attack (standing or running, zero magic glow).
+      const full=chargeFrac>=1;
+      const ux=Math.cos(p.a), uy=Math.sin(p.a), px_=-uy, py_=ux;
+      const cycle=(t*5.5)%1;
+      c.fillStyle=full?'rgba(255,255,255,0.85)':'rgba(228,201,155,0.68)';
+      for(const side of [-1,1]){
+        const dist=22-cycle*11;
+        const sx=Math.round(-ux*dist+px_*side*(6+4*(1-chargeFrac)));
+        const sy=Math.round(-4-uy*dist+py_*side*(5+3*(1-chargeFrac)));
+        c.fillRect(sx,sy,full?3:2,2);
+      }
+    }
     if(p.tankId==='engineer'&&window.HeroArt.drawCompanion){
       // Her drone drifts to the side away from the aim instead of jumping across.
       const want=Math.cos(p.a)>=0?-1:1;
