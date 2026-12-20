@@ -317,8 +317,8 @@ class Arena {
       if(player===this.me)this.sound(thrower?(type==='reload'?'craft':'crafted'):orbGun?(type==='reload'?'elecReload':'elecReloaded'):type);
       return;
     }
-    // Lao Thủ throws a javelin, Rối Sư a fan of knives: a whoosh, no gunsmoke.
-    const knives=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.fan;
+    // Lao Thủ throws a javelin, Rối Sư throws a dagger: a whoosh, no gunsmoke.
+    const knives=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.fan||window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.knife;
     if(type==='shoot'&&(thrower||knives)){this.sound(knives?'puppetThrow':'throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
     // Kỹ Sư Drone launches an orb: a zap and a few cyan sparks off the gauntlet.
     if(type==='shoot'&&orbGun){
@@ -482,31 +482,31 @@ class Arena {
       return;
     }
     if(type==='daggerSlash'){
-      // Rối Sư close-range curved dagger slash: distinct short crimson-gold-silver cleave + sharp sparks!
+      // Rối Sư close-range curved dagger slash: distinct gothic royal-violet & neon-amethyst sparks!
       this.sound('daggerSlash');
       const p=this.s?.players?.[player], tr=this.tracks[player];
       const aim=p?p.a:0;
       if(tr){tr.dSlash=.21;tr.dSlashA=aim;tr.dSlashDir=p?.cutHand==='back'?-1:1;}
       if(!this.reduced){
-        for(let i=0;i<7;i++){
-          const a=aim+(Math.random()-.5)*1.4, sp=60+Math.random()*75;
+        for(let i=0;i<8;i++){
+          const a=aim+(Math.random()-.5)*1.4, sp=62+Math.random()*78;
           this.particles.push({x:x+Math.cos(a)*14,y:y-4+Math.sin(a)*11,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
-            ttl:.10+Math.random()*.07,color:i%3===0?'#ffffff':i%2?'#e2c27a':'#c83254',size:2});
+            ttl:.11+Math.random()*.07,color:i%3===0?'#f5e8ff':i%2?'#c084fc':'#7e22ce',size:2});
         }
       }
       return;
     }
     if(type==='puppetSlash'){
-      // Marionette steps right up beside Rối Sư and extends its articulated arm to slash VERY FAR ahead!
+      // Marionette steps right beside Rối Sư and launches a long-range gothic violet-gold silk-blade wave!
       this.sound('puppetSlash');
       const p=this.s?.players?.[player], tr=this.tracks[player];
       const aim=p?.puppet?.a ?? p?.a ?? 0;
       if(tr){tr.pSlash=.28;tr.pSlashA=aim;tr.pSlashDir=p?.puppet?.hand||1;tr.pSlashX=x;tr.pSlashY=y;}
       if(!this.reduced){
         for(let i=0;i<12;i++){
-          const a=aim+(Math.random()-.5)*1.2, sp=95+Math.random()*135;
-          this.particles.push({x:x+Math.cos(a)*32,y:y-6+Math.sin(a)*26,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
-            ttl:.14+Math.random()*.09,color:i%3===0?'#ffffff':i%2?'#e2c27a':'#c83254',size:i%4===0?3:2});
+          const a=aim+(Math.random()-.5)*1.1, sp=105+Math.random()*140;
+          this.particles.push({x:x+Math.cos(a)*28,y:y-6+Math.sin(a)*22,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+            ttl:.14+Math.random()*.09,color:i%3===0?'#fff0ac':i%2?'#c084fc':'#7e22ce',size:i%4===0?3:2});
         }
       }
       return;
@@ -1192,11 +1192,11 @@ class Arena {
       tr.slash=Math.max(0,tr.slash-dt);
     }
     if(tr.dSlash>0){
-      // Rối Sư: compact, razor-sharp curved assassin's dagger slash (short reach, crimson-gold-silver arc!)
+      // Rối Sư: unmistakable gothic royal-violet / neon-amethyst dagger slash + razor puppet-wire arc (distinct from Lao Thủ!)
       const dur=.21, k=tr.dSlash/dur, prog=1-k;
       const cutSpec=window.Engine?.WEAPONS?.puppeteer?.slash;
       const reach=RADIUS_PX+(cutSpec?.reach||26);
-      const half=(cutSpec?.arc||1.05)*0.96, dir=tr.dSlashDir||1, mid=tr.dSlashA??p.a;
+      const half=(cutSpec?.arc||1.05)*0.94, dir=tr.dSlashDir||1, mid=tr.dSlashA??p.a;
       const headT=Math.min(1,prog*2.6), tailT=Math.max(0,(prog-.16)/.84);
       const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
       const drawDaggerArc=(rOut,maxW,fillCol,strokeCol)=>{
@@ -1218,15 +1218,26 @@ class Arena {
       c.save();
       c.globalAlpha*=Math.min(1,k*2.3);
       const fw=Math.min(1,k*1.6);
-      drawDaggerArc(reach-3,11.5*fw,'#8f1d3e','#14101d');
-      drawDaggerArc(reach-1,6.5*fw,'#e2c27a',null);
-      drawDaggerArc(reach,2.8*fw,'#ffffff',null);
+      // 3-tone gothic violet-amethyst-lavender crescent (0% warm red/tan!)
+      drawDaggerArc(reach-3,12*fw,'#4c1d95','#14101d');
+      drawDaggerArc(reach-1,7*fw,'#c084fc',null);
+      drawDaggerArc(reach,2.8*fw,'#f5e8ff',null);
+      // Signature inner razor puppet-wire thread slicing cleanly inside the curve
+      c.strokeStyle='rgba(255,240,172,0.88)';c.lineWidth=1.2;
+      c.beginPath();
+      for(let s=0;s<=10;s++){
+        const f=s/10, a=a0+(a1-a0)*f, r=reach-9-Math.sin(f*Math.PI)*3;
+        const px=Math.cos(a)*r, py=1+Math.sin(a)*r*.82;
+        if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
+      }
+      c.stroke();
       if(k>0.26){
         const tx=Math.round(Math.cos(a1)*reach), ty=Math.round(1+Math.sin(a1)*reach*.82);
         c.fillStyle='#ffffff';
         c.fillRect(tx-4,ty-1,9,2);c.fillRect(tx-1,ty-4,2,9);
-        c.fillStyle='#e2c27a';
+        c.fillStyle='#e879f9';
         c.fillRect(tx-2,ty-2,1,1);c.fillRect(tx+2,ty+2,1,1);
+        c.fillRect(tx+2,ty-2,1,1);c.fillRect(tx-2,ty+2,1,1);
       }
       c.restore();
       tr.dSlash=Math.max(0,tr.dSlash-dt);
@@ -1492,55 +1503,42 @@ class Arena {
       c.beginPath();c.arc(mx,my,4+pk*5,-t*12,-t*12+Math.PI);c.stroke();
       c.restore();
     }
-    // 5c) Marionette Extended Articulated Arm + Ultra-Long Forward Cleave (nhích sát chủ vươn tay chém thật xa!)
+    // 5c) Marionette Long-Range Gothic Silk-Blade Wave (nhích sát chủ vung sóng chém chỉ rối thật xa, không còn tay gỗ kéo dài kì cục!)
     const tr=this.tracks[i];
     if(tr&&tr.pSlash>0){
       const dur=.28, k=tr.pSlash/dur, prog=1-k;
       const reach=RADIUS_PX+(P.slashReach||92);
-      const half=(P.slashArc||0.92)*1.04, dir=tr.pSlashDir||1, mid=tr.pSlashA??a;
+      const half=(P.slashArc||0.92)*1.02, dir=tr.pSlashDir||1, mid=tr.pSlashA??a;
       const headT=Math.min(1,prog*2.4), tailT=Math.max(0,(prog-.16)/.84);
       const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-      // Draw the stretched wooden-and-brass articulated puppet arm reaching out along the sweeping angle!
-      const armLen=Math.round((reach-22)*Math.min(1,k*2.1));
-      if(armLen>14){
-        const shX=m.x+Math.cos(mid)*4, shY=fy-lift-20+Math.sin(mid)*2;
-        const elbowA=a1-dir*0.18*(1-prog), elX=shX+Math.cos(elbowA)*armLen*0.52, elY=shY+Math.sin(elbowA)*armLen*0.52*.84;
-        const handX=shX+Math.cos(a1)*armLen, handY=shY+Math.sin(a1)*armLen*.84;
-        c.save();
-        c.globalAlpha=Math.min(1,k*2.4);
-        c.lineCap='round';
-        // Dark ink outline around stretched wooden puppet arm
-        c.strokeStyle='#14101d';c.lineWidth=6.5;
-        c.beginPath();c.moveTo(shX,shY);c.lineTo(elX,elY);c.lineTo(handX,handY);c.stroke();
-        // Carved mahogany forearm + golden highlight
-        c.strokeStyle='#8a5838';c.lineWidth=3.8;
-        c.beginPath();c.moveTo(shX,shY);c.lineTo(elX,elY);c.lineTo(handX,handY);c.stroke();
-        c.strokeStyle='#b87c52';c.lineWidth=1.5;
-        c.beginPath();c.moveTo(shX,shY-1);c.lineTo(elX,elY-1);c.lineTo(handX,handY-1);c.stroke();
-        // Brass ball elbow & wrist joints + taut golden control string down from cross-bar!
-        c.fillStyle='#fff0ac';
-        c.beginPath();c.arc(elX,elY,2.5,0,Math.PI*2);c.fill();
-        c.beginPath();c.arc(handX,handY,3,0,Math.PI*2);c.fill();
-        c.strokeStyle='rgba(255,240,172,0.75)';c.lineWidth=1;
-        c.beginPath();c.moveTo(barX,barY);c.lineTo(handX,handY);c.stroke();
-        c.restore();
-      }
+      // Sweeping outward wave radius so the slash surges dramatically from the Marionette's hands out to 92px!
+      const waveR=Math.round(reach*(0.52+0.48*Math.min(1,prog*2.2)));
       const drawArc=(rOut,maxW,fillCol,strokeCol)=>{
         c.beginPath();
-        for(let s=0;s<=16;s++){const f=s/16,ang=a0+(a1-a0)*f,r=rOut+Math.sin(f*Math.PI)*3;const px=m.x+Math.cos(ang)*r,py=m.y-4+Math.sin(ang)*r*.84;if(s===0)c.moveTo(px,py);else c.lineTo(px,py);}
-        for(let s=16;s>=0;s--){const f=s/16,ang=a0+(a1-a0)*f,r=Math.max(18,rOut-maxW*Math.sin(f*Math.PI)*(.35+.65*f));c.lineTo(m.x+Math.cos(ang)*r,m.y-4+Math.sin(ang)*r*.84);}
+        for(let s=0;s<=16;s++){const f=s/16,ang=a0+(a1-a0)*f,r=rOut+Math.sin(f*Math.PI)*4;const px=m.x+Math.cos(ang)*r,py=m.y-4+Math.sin(ang)*r*.84;if(s===0)c.moveTo(px,py);else c.lineTo(px,py);}
+        for(let s=16;s>=0;s--){const f=s/16,ang=a0+(a1-a0)*f,r=Math.max(16,rOut-maxW*Math.sin(f*Math.PI)*(.35+.65*f));c.lineTo(m.x+Math.cos(ang)*r,m.y-4+Math.sin(ang)*r*.84);}
         c.closePath();c.fillStyle=fillCol;c.fill();
         if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.6;c.stroke();}
       };
       c.save();
       c.globalAlpha=Math.min(1,k*2.2);
+      // 3 crisp glowing golden-amethyst razor-silk slash streaks snapping outward from the Marionette's hands!
+      const handX=m.x+Math.cos(mid)*10, handY=fy-lift-19+Math.sin(mid)*5;
+      for(const [off,col,w] of [[-0.22,'rgba(192,132,252,0.72)',1.4],[0,'rgba(255,240,172,0.88)',1.8],[0.22,'rgba(192,132,252,0.72)',1.4]]){
+        const sa=mid+off+dir*(prog-0.45)*0.55;
+        const ex=m.x+Math.cos(sa)*(waveR-4), ey=m.y-4+Math.sin(sa)*(waveR-4)*.84;
+        c.strokeStyle=col;c.lineWidth=w;
+        c.beginPath();c.moveTo(handX,handY);c.lineTo(ex,ey);c.stroke();
+      }
       const fw=Math.min(1,k*1.55);
-      drawArc(reach-3,22*fw,'#7a1f36','#14101d');
-      drawArc(reach-1,13*fw,'#e2c27a',null);
-      drawArc(reach+1,5.5*fw,'#ffffff',null);
+      // Triple-layer gothic royal-violet -> neon-amethyst -> pale-gold razor wave!
+      drawArc(waveR-3,20*fw,'#581c87','#14101d');
+      drawArc(waveR-1,12*fw,'#c084fc',null);
+      drawArc(waveR+1,4.8*fw,'#fff6cc',null);
       if(k>0.26){
-        const tx=Math.round(m.x+Math.cos(a1)*reach), ty=Math.round(m.y-4+Math.sin(a1)*reach*.84);
+        const tx=Math.round(m.x+Math.cos(a1)*waveR), ty=Math.round(m.y-4+Math.sin(a1)*waveR*.84);
         c.fillStyle='#ffffff';c.fillRect(tx-6,ty-1,13,2);c.fillRect(tx-1,ty-6,2,13);
+        c.fillStyle='#c084fc';c.fillRect(tx-3,ty-3,2,2);c.fillRect(tx+2,ty+2,2,2);
       }
       c.restore();
       tr.pSlash=Math.max(0,tr.pSlash-(this.lastDt||1/60));

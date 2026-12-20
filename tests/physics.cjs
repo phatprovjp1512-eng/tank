@@ -1188,9 +1188,9 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
 // Q 3-hit Joint Combo while transformed: Q1 & Q2 = Rối Sư + Marionette fly forward slashing together; Q3 = joint sky-leap & Spinning Drill slam!
 {
  const W=Engine.WEAPONS.puppeteer, P=Engine.PUPPET;
- assert(W&&W.fan&&W.fan.count===3&&W.charge&&W.slash&&P,'Rối Sư has dagger slash, charged 3-knife fan, and puppet');
+ assert(W&&W.knife&&W.charge&&W.slash&&P,'Rối Sư has dagger slash, charged 1-knife throw, and puppet');
  assert.equal(Engine.SKILLS.puppeteer,'puppet');
- assert.equal(W.mag,1,'throwing knives auto-reload after 1 throw');
+ assert.equal(W.mag,1,'throwing knife auto-reloads after 1 throw');
  assert.equal(W.slash.reach,26,'short close-range dagger slash');
  assert.equal(P.time,20,'puppet lasts 20s');
  assert.equal(P.cooldown,30,'puppet cooldown is 30s');
@@ -1224,19 +1224,20 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   run(e,1,()=>[{fire:false,a:0},{},{}]);
   assert.equal(p.cutHand,'back','second slash alternates to backhand');
  }
- // 2) Base form hold & release = 3-knife fan -> immediately auto-reloads (mag=1), and tap slash still works mid-reload!
+ // 2) Base form hold & release = 1 precision throwing knife -> immediately auto-reloads (mag=1), and tap slash still works mid-reload!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:420,y:300}); Object.assign(b,{x:880,y:540});
   run(e,Math.ceil(W.charge.time*60)+2,()=>[{fire:true,a:0},{},{}]);
-  assert(p.charge>=W.charge.time-1e-6,'fully charged 3-knife fan');
+  assert(p.charge>=W.charge.time-1e-6,'fully charged throwing knife');
   const evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
   const knives=s.bullets.filter(k=>k.owner===0);
-  assert.equal(knives.length,3,'releases 3-knife fan');
+  assert.equal(knives.length,1,'releases 1 precision throwing knife');
+  assert(knives[0].knife&&knives[0].charged,'tagged as charged knife');
   assert.equal(p.ammo,0,'ammo empty after 1 throw');
   assert(p.reload>W.reload-0.05&&evs.includes('reload'),'auto-reloads immediately after 1 throw');
   run(e,40);
-  assert.equal(150-life(a),W.charge.damage,'full-charge knife fan deals full charge damage');
+  assert.equal(150-life(a),W.charge.damage,'full-charge knife deals full charge damage');
   // Mid-reload tap daggerSlash still works!
   Object.assign(a,{x:334,invuln:0}); p.cooldown=0;
   run(e,2,()=>[{fire:true,a:0},{},{}]);

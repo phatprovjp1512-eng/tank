@@ -758,10 +758,10 @@
     engineer: {mag: 4, delay: 0.45, reload: 3, life: 1.1, bounces: 0, speed: SHOT_SPEED * 0.9,
       blast: {radius: 40, damage: 22, hearts: 1}},
     // Rối Sư: quick tap = short, snappy close-range curved dagger slash (Chém Dao);
-    // hold & release = charge up and throw 3 knives forward (1-shot mag -> auto-reloads with animation!).
-    puppeteer: {mag: 1, delay: 0.45, reload: 1.65, life: 0.78, bounces: 0, speed: SHOT_SPEED * 1.08,
-      fan: {count: 3, spread: 0.16},
-      charge: {tap: 0.16, time: 0.52, speed: 1.30, min: 18, damage: 30, hearts: 1, pierce: 1, slow: 0.85},
+    // hold & release = charge up and throw 1 precision dagger forward (1-shot mag -> auto-reloads with animation!).
+    puppeteer: {mag: 1, delay: 0.45, reload: 1.45, life: 0.82, bounces: 0, speed: SHOT_SPEED * 1.18,
+      knife: true,
+      charge: {tap: 0.16, time: 0.48, speed: 1.38, min: 22, damage: 42, hearts: 1, pierce: 1, slow: 0.85},
       slash: {reach: 26, arc: 1.05, damage: 17, hearts: 1, cooldown: 0.28, knock: 8}}
   };
   // Survival stats per character, the single place to balance heroes.
@@ -2187,7 +2187,7 @@
         if (gun?.bounceDamage) { shot.dmg = statsOf(p.tankId).damage; shot.bonus = gun.bounceDamage; }
         if (gun?.stick) shot.stick = gun.stick;
         if (gun?.blast) shot.blast = true;
-        if (fan) shot.knife = true;
+        if (fan || gun?.knife) shot.knife = true;
         if (javelin) Object.assign(shot, javelin, javelin.left > 1 ? {hit: []} : {});
         if (rapid) shot.rapid = true;
         if (gun) shot.life = rapid ? RAPID_GUN.life : gun.life;
