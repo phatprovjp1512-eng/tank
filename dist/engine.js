@@ -414,7 +414,7 @@
         action.a = Math.atan2(target.y - p.y, target.x - p.x);
         action.reach = Math.sqrt(d2(p, target));
       }
-      if (p.air === 'up') brain.hoverWait = 0.15 + Math.random() * 0.6;
+      if (p.air === 'up') brain.hoverWait = 0.12 + Math.random() * 0.40;
       else if (p.air === 'hover' && (brain.hoverWait -= brain.delay) <= 0) action.skill = true;
       brain.action = action;
       return action;
@@ -690,7 +690,7 @@
   //   cooldown  counts from take-off
   // Tuned with bot matches (bots run out of the red circle): about as strong as Nam/Nữ in both
   // health modes (the slam does 25 in health mode; with hearts any hit costs one heart).
-  const LEAP = {range: 4 * TILE, rise: 0.35, hover: 3, dive: 0.4, radius: 48, damage: 25, hearts: 1,
+  const LEAP = {range: 4 * TILE, rise: 0.24, hover: 1.3, dive: 0.26, radius: 48, damage: 25, hearts: 1,
     recover: 0.4, cooldown: 14, knock: 36, aimSpeed: 420};
   // Seconds a weak throw's javelin lies on the ground after it drops (for show).
   const GROUND_SPEAR = 2.5;

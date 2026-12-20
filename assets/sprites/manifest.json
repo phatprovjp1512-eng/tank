@@ -349,6 +349,26 @@
         ],
         "frames": 24
       },
+      "craft": {
+        "file": "lao-thu-craft.png",
+        "w": 256,
+        "h": 60,
+        "cols": 4,
+        "rows": 1,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "colOrder": [
+          "whittle",
+          "fit_head",
+          "tie_ribbon",
+          "ready"
+        ],
+        "frames": 4
+      },
       "javelin": {
         "file": "lao-thu-javelin.png",
         "w": 72,
