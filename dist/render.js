@@ -1026,14 +1026,13 @@ class Arena {
     if(b.droneShot){
       const c=this.ctx, ang=Math.atan2(b.vy,b.vx), rim=this.myShotRim(b);
       c.save();
-      if(b.life&&b.life-b.age<.25)c.globalAlpha=Math.max(.2,(b.life-b.age)/.25);
+      if(b.life&&b.life-b.age<.14)c.globalAlpha=Math.max(.2,(b.life-b.age)/.14);
       c.translate(Math.round(b.x),Math.round(b.y));c.rotate(ang);c.imageSmoothingEnabled=false;
-      if(!this.reduced){c.fillStyle='rgba(95,210,255,0.35)';c.fillRect(-13,-1,7,2);}
-      if(rim){c.fillStyle=rim;c.fillRect(-7,-4,14,8);}
-      c.fillStyle='#14101d';c.fillRect(-6,-3,12,6);
-      c.fillStyle='#2a7fe0';c.fillRect(-5,-2,10,4);
-      c.fillStyle='#5fd2ff';c.fillRect(-3,-2,8,4);
-      c.fillStyle='#ffffff';c.fillRect(-1,-1,5,2);
+      if(!this.reduced){c.fillStyle='rgba(95,210,255,0.35)';c.fillRect(-7,-1,4,2);}
+      if(rim){c.fillStyle=rim;c.fillRect(-4,-2.5,8,5);}
+      c.fillStyle='#14101d';c.fillRect(-3.5,-2,7,4);
+      c.fillStyle='#5fd2ff';c.fillRect(-2.5,-1,5,2);
+      c.fillStyle='#ffffff';c.fillRect(-1,-1,3,2);
       c.restore();
       return;
     }
@@ -1146,12 +1145,14 @@ class Arena {
       c.beginPath();c.arc(x,y,D.radius||60,0,Math.PI*2);c.fill();c.stroke();
       c.restore();
     }
-    // Dotted forward aim guide for the pilot so clicking plasma shots is pinpoint accurate
+    // Short-range forward aim guide matching the twin plasma pellets' ~150px reach
     if(isMine){
       c.save();
-      for(let k=1;k<=6;k++){
-        const gx=Math.round(x+Math.cos(m.a)*(16+k*14)), gy=Math.round(y-lift+Math.sin(m.a)*(16+k*14));
-        c.fillStyle=k===1?'#ffffff':'rgba(95, 210, 255, '+(0.82-k*0.1).toFixed(2)+')';
+      const maxR=(D.shotSpeed||360)*(D.shotLife||0.42);
+      for(let k=1;k<=5;k++){
+        const dist=14+(maxR-14)*(k/5);
+        const gx=Math.round(x+Math.cos(m.a)*dist), gy=Math.round(y-lift+Math.sin(m.a)*dist);
+        c.fillStyle=k===1?'#ffffff':'rgba(95, 210, 255, '+(0.82-k*0.12).toFixed(2)+')';
         c.fillRect(gx-1,gy-1,2,2);
       }
       c.restore();

@@ -930,11 +930,11 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  // Q, Drone Chiến Đấu (RC Combat Drone): engineer stands still holding controller, WASD flies drone,
  // fire shoots plasma bolts forward, Q again detonates early at drone position, auto-explodes after 10s.
  const D=Engine.DRONE;
- assert(D&&D.life===10&&Engine.SKILLS.engineer==='drone','engineer Q is the 10s controllable RC drone');
+ assert(D&&D.life===10&&D.speed===157&&D.shotSpeed*D.shotLife<=165&&Engine.SKILLS.engineer==='drone','engineer Q is the 10s +20%-speed short-range RC drone');
  const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[{},{},{}]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:360,y:300}); Object.assign(b,{x:880,y:520});
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:300,y:300}); Object.assign(b,{x:880,y:520});
   const hp0=[a.hp+a.armor,b.hp+b.armor], ammo0=p.ammo;
   let evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
   assert.equal(s.missiles.length,1,'Q sends one RC drone');
@@ -946,13 +946,15 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert.equal(p.x,100,'engineer stands completely still while piloting');
   assert.equal(p.y,300,'engineer y stays fixed while piloting');
   assert(s.missiles[0].x>180,'WASD steers the drone East');
-  // Click/fire shoots plasma bolts forward from the drone without consuming orb ammo
-  evs=run(e,30,()=>[{fire:true,a:0},{},{}]);
+  // One click fires 2 small parallel straight plasma bolts without consuming orb ammo
+  evs=run(e,1,()=>[{fire:true,a:0},{},{}]);
   assert(evs.includes('droneShoot'),'clicking fires drone plasma bolts');
+  assert.equal(s.bullets.filter(bl=>bl.droneShot).length,2,'drone fires 2 small parallel bolts per shot');
   assert.equal(p.ammo,ammo0,'drone shots do not use engineer orb ammo');
   run(e,30,()=>[{a:0},{},{}]);
-  assert(a.hp+a.armor<hp0[0],'drone plasma bolt damaged the foe');
+  assert(a.hp+a.armor<hp0[0],'drone plasma bolts damaged the foe within short range');
   // Fly drone right onto foe and press Q early to detonate at that exact spot!
+  a.invuln=0;
   const hpBeforeBlast=a.hp+a.armor;
   Object.assign(s.missiles[0],{x:a.x-10,y:a.y});
   evs=run(e,1,()=>[{skill:true,a:0},{},{}]);

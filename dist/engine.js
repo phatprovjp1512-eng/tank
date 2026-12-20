@@ -739,12 +739,13 @@
   const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
   // Kỹ Sư Drone's Q, Drone Chiến Đấu (RC Combat Drone):
   // - First press launches the drone; Kỹ Sư Drone stands completely still holding the RC controller.
-  // - WASD / stick steers the drone, mouse aims it, Click / Space fires rapid cyan plasma bolts forward.
+  // - WASD / stick steers the drone (+20% over base speed), mouse aims it, Click / Space fires twin
+  //   short-range straight plasma pellets forward.
   // - After 10 seconds the drone auto-explodes (AoE blast + knockback).
   // - Pressing Q again early (after `arm` debounce) detonates the drone immediately at its current spot!
   // - Enemies can shoot the drone down (no blast) or attack the stationary engineer directly.
-  const DRONE = {speed: 205, life: 10, arm: 0.25, fireDelay: 0.26, shotSpeed: 420, shotLife: 1.0,
-    shotDamage: 12, seek: 6 * TILE, hitbox: 10, radius: 60, damage: 38, hearts: 1, knock: 40, cooldown: 14};
+  const DRONE = {speed: 157, life: 10, arm: 0.25, fireDelay: 0.28, shotSpeed: 360, shotLife: 0.42,
+    shotDamage: 10, shotSpread: 4.5, seek: 6 * TILE, hitbox: 10, radius: 60, damage: 38, hearts: 1, knock: 40, cooldown: 14};
   // Lao Thủ's Q, Thiên Thương Giáng, two presses: the first flies straight up (rise), the hero
   // then hangs in the sky (hover) over the take-off spot with the range circle around it; the
   // second press dives down spear first onto the mouse, or onto the circle's edge toward the
@@ -1433,19 +1434,27 @@
 
       if (m.fireCd > 0) m.fireCd = Math.max(0, m.fireCd - dt);
       if (control.fire && !m.fireCd) {
-        const muzzle = {x: m.x + Math.cos(m.a) * 14, y: m.y + Math.sin(m.a) * 14};
-        if (trace(walls, m, muzzle.x - m.x, muzzle.y - m.y, SHOT_RADIUS).fraction >= 1) {
+        const ca = Math.cos(m.a), sa = Math.sin(m.a);
+        const px = -sa * DRONE.shotSpread, py = ca * DRONE.shotSpread;
+        const centerMuzzle = {x: m.x + ca * 14, y: m.y + sa * 14};
+        let fired = false;
+        for (const side of [-1, 1]) {
+          const mx = centerMuzzle.x + px * side, my = centerMuzzle.y + py * side;
+          if (trace(walls, m, mx - m.x, my - m.y, SHOT_RADIUS).fraction < 1) continue;
           bullets.push({
             id: ++this.serial,
-            x: muzzle.x, y: muzzle.y,
-            vx: Math.cos(m.a) * DRONE.shotSpeed,
-            vy: Math.sin(m.a) * DRONE.shotSpeed,
+            x: mx, y: my,
+            vx: ca * DRONE.shotSpeed,
+            vy: sa * DRONE.shotSpeed,
             owner: m.owner, age: 0, bounces: 0, maxBounces: 0,
             life: DRONE.shotLife, dmg: DRONE.shotDamage, hearts: 1, droneShot: true
           });
+          fired = true;
+        }
+        if (fired) {
           m.fireCd = DRONE.fireDelay;
           this.engage(owner);
-          this.emit('droneShoot', muzzle, m.owner);
+          this.emit('droneShoot', centerMuzzle, m.owner);
         }
       }
       return true;
