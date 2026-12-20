@@ -27,7 +27,7 @@ const bonuses = {
 const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 
 // Rim colour of your own shots per hero: the hero's rim colour mixed halfway to white.
-const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff'};
+const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff',puppeteer:'#ffe6b8'};
 
 class Arena {
   constructor(canvas,sound){
@@ -310,8 +310,9 @@ class Arena {
       if(player===this.me)this.sound(thrower?(type==='reload'?'craft':'crafted'):orbGun?(type==='reload'?'elecReload':'elecReloaded'):type);
       return;
     }
-    // Lao Thủ throws a javelin: a whoosh, no gunsmoke.
-    if(type==='shoot'&&thrower){this.sound('throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
+    // Lao Thủ throws a javelin, Rối Sư a fan of knives: a whoosh, no gunsmoke.
+    const knives=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.fan;
+    if(type==='shoot'&&(thrower||knives)){this.sound(knives?'puppetThrow':'throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
     // Kỹ Sư Drone launches an orb: a zap and a few cyan sparks off the gauntlet.
     if(type==='shoot'&&orbGun){
       this.sound('orb');if(this.tracks[player])this.tracks[player].kick=.26;
@@ -383,6 +384,36 @@ class Arena {
       for(let i=0;i<12;i++){const a=i/12*6.28,r=inn?16:3,sp=inn?-60:70;
         this.particles.push({x:x+Math.cos(a)*r,y:y-8+Math.sin(a)*r,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.8,ttl:.18+Math.random()*.08,
           color:i%3?'#2d4f72':'#8fb7d5',size:i%4?2:3});}
+      return;
+    }
+    if(type==='puppet'||type==='puppetEnd'){
+      // Lên Dây: the puppet rises out of a puff of dust; at the end it sinks back into one.
+      if(type==='puppet')this.sound('puppet');
+      for(let i=0;i<10;i++){const a=i/10*6.28,sp=20+Math.random()*25;
+        this.particles.push({x:x+Math.cos(a)*10,y:y+12+Math.sin(a)*3,vx:sp*Math.cos(a),vy:-10-Math.random()*20,ttl:.3+Math.random()*.2,
+          color:i%3?'#7a5137':'#e2c27a',size:i%4?2:3});}
+      return;
+    }
+    if(type==='puppetThrow'){
+      this.sound('puppetThrow');
+      for(let i=0;i<3;i++)this.particles.push({x:x+(Math.random()-.5)*8,y:y-30+(Math.random()-.5)*6,vx:(Math.random()-.5)*30,vy:-20,ttl:.12,color:'#e2c27a',size:2});
+      return;
+    }
+    if(type==='puppetHit'||type==='puppetBreak'){
+      // Shots on the puppet knock wood chips off it; broken, it bursts into splinters and rags.
+      const big=type==='puppetBreak';
+      this.sound(type);
+      for(let i=0;i<(big?22:6);i++){const a=Math.random()*6.28,sp=(big?60:40)+Math.random()*(big?90:40);
+        this.particles.push({x,y:y-18,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-20,ttl:.18+Math.random()*(big?.3:.12),
+          color:['#a37852','#7a5137','#e6c69e','#4a4e60','#e9dfc7'][i%5],size:i%3?2:3});}
+      if(big)this.labels.push({x,y:y-60,text:'Rối gãy!',color:'#e2c27a',ttl:.8});
+      return;
+    }
+    if(type==='knock'){
+      // Heart mode: the puppet's knife only pushes; a small white puff on the foe.
+      this.sound('knock');
+      for(let i=0;i<5;i++){const a=Math.random()*6.28,sp=30+Math.random()*30;
+        this.particles.push({x,y:y-6,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.12,color:i%2?'#ffffff':'#e2c27a',size:2});}
       return;
     }
     if(type==='backstab'){
@@ -622,7 +653,7 @@ class Arena {
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
           reloading:p.reload>0, reloadProgress:reloadProg, piloting:!!p.piloting,
           cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(p.cutHand==='spin'?.4:.24):0,
-          dashing:!!p.dash, dashAngle:p.rollA,
+          dashing:!!p.dash, dashAngle:p.rollA, controlling:!!p.puppet,
           scale:1, footX:ox, footY:16-lift+oy
         });
       }else{
@@ -924,6 +955,67 @@ class Arena {
     c.restore();
   }
 
+  // Rối Sư's knife: a slim blade with a short glint behind it; the puppet's copies trail brass.
+  drawKnife(b){
+    const ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['roi-su']?.knife;
+    const c=this.ctx, a=Math.atan2(b.vy,b.vx), rim=this.myShotRim(b);
+    c.save();
+    if(b.life&&b.life-b.age<.2)c.globalAlpha=Math.max(.2,(b.life-b.age)/.2);
+    c.translate(Math.round(b.x),Math.round(b.y));c.rotate(a);c.imageSmoothingEnabled=false;
+    if(!this.reduced){
+      c.fillStyle=b.puppet?'rgba(226,194,122,0.45)':'rgba(255,255,255,0.25)';
+      c.fillRect(-15,-1,9,b.puppet?1:2);
+    }
+    if(rim){c.fillStyle=rim;c.fillRect(-6,-2,12,3);}
+    if(b.puppet)c.globalAlpha*=.82;
+    if(spec&&ss.ready(spec.file)){
+      c.drawImage(ss.images[spec.file],0,0,spec.cellW,spec.cellH,-spec.anchor[0],-spec.anchor[1],spec.cellW,spec.cellH);
+    }else{
+      c.fillStyle='#14101d';c.fillRect(-6,-1,12,3);c.fillStyle='#d3d9e7';c.fillRect(-2,0,7,1);
+    }
+    c.restore();
+  }
+
+  // Lên Dây: Rối Sư's puppet hovering behind him, strings from his hands to its wrists and head,
+  // a small health bar once it has been hit. It rises out of the ground during the cast and
+  // fades in its last moments; everyone sees it.
+  drawPuppet(p,i,t){
+    const m=p.puppet, P=window.Engine?.PUPPET;
+    if(!m||!P||!window.HeroArt?.drawPuppet)return;
+    const c=this.ctx;
+    const rise=m.rise>0?Math.max(0,1-m.rise/P.cast):1;
+    const fade=Math.max(0,Math.min(1,m.time/.4));
+    const lift=Math.round((6+Math.sin(t*3+i)*1.5)*rise);
+    const fy=m.y+16;
+    c.save();
+    c.fillStyle='rgba(11,8,20,0.32)';
+    c.beginPath();c.ellipse(m.x,fy-1,13,4,0,0,Math.PI*2);c.fill();
+    c.globalAlpha=(.25+.75*rise)*fade;
+    if(!this.reduced&&m.rise>0){
+      // rising out of the ground: a ring of dust under it
+      c.strokeStyle='rgba(226,194,122,0.5)';c.lineWidth=1.5;
+      c.beginPath();c.ellipse(m.x,fy-1,10+8*rise,3+2*rise,0,0,Math.PI*2);c.stroke();
+    }
+    // strings
+    const a=m.a, side=Math.abs(Math.sin(a)), fwd=Math.cos(a)*6;
+    const head={x:m.x,y:fy-lift-52}, wrists=[{x:m.x+fwd-14*side-(1-side)*2,y:fy-lift-17},{x:m.x+fwd+14*side+(1-side)*4,y:fy-lift-17}];
+    const hands=[{x:p.x-5,y:p.y+1},{x:p.x+5,y:p.y+1}];
+    c.strokeStyle='rgba(226,194,122,0.6)';c.lineWidth=1;
+    c.beginPath();
+    for(const h of hands){c.moveTo(h.x,h.y);c.lineTo(head.x,head.y);}
+    c.moveTo(hands[0].x,hands[0].y);c.lineTo(wrists[0].x,wrists[0].y);
+    c.moveTo(hands[1].x,hands[1].y);c.lineTo(wrists[1].x,wrists[1].y);
+    c.stroke();
+    window.HeroArt.drawPuppet(c,'roi-su',{aimAngle:a,strike:m.strike>0,footX:m.x,footY:fy,lift:lift+Math.round((1-rise)*-10)});
+    c.globalAlpha=1;
+    if(m.hp<P.hp){
+      const w=24,x0=Math.round(m.x-w/2),y0=Math.round(fy-lift-60);
+      c.fillStyle='#14101d';c.fillRect(x0-1,y0-1,w+2,4);
+      c.fillStyle='#e2c27a';c.fillRect(x0,y0,Math.max(0,Math.round(w*m.hp/P.hp)),2);
+    }
+    c.restore();
+  }
+
   // Kỹ Sư Drone's orb: a pulsing energy ball with a short cyan trail.
   // Your own shots wear a light rim in your hero's rim colour (the same colour as the rim around
   // your hero), so they never get mixed up with enemy shots. Both local players on a shared
@@ -1023,6 +1115,7 @@ class Arena {
 
   drawBullet(b){
     if(b.blast){this.drawOrb(b);return;}
+    if(b.knife){this.drawKnife(b);return;}
     if(b.droneShot){
       const c=this.ctx, ang=Math.atan2(b.vy,b.vx), rim=this.myShotRim(b);
       c.save();
@@ -1507,9 +1600,12 @@ class Arena {
       if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
     this.drawSlams(dt);
+    // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
+    s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     s.players.forEach((p,i)=>{
       if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
     });
+    s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;
       this.drawBullet(b);

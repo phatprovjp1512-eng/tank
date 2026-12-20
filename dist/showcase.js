@@ -11,7 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone', blade: 'song-kiem' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone', blade: 'song-kiem', puppeteer: 'roi-su' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -25,7 +25,8 @@
     'nam-sung-luc': [255, 196, 132],
     'lao-thu': [140, 226, 190],
     'ky-su-drone': [255, 170, 96],
-    'song-kiem': [140, 205, 255]
+    'song-kiem': [140, 205, 255],
+    'roi-su': [255, 214, 150]
   };
   const rimCache = {};
   function sheetImage(ss, charKey, spec, rim = false) {
@@ -144,7 +145,8 @@
       cutHand = '',        // Song Kiếm: 'front' / 'back' cut or 'spin', while swing > 0
       swing = 0,           // Song Kiếm: 0..1 through the current cut (0 = not cutting)
       dashing = false,     // Song Kiếm: in Ảnh Bộ
-      dashAngle
+      dashAngle,
+      controlling = false  // Rối Sư: working the puppet's strings (Lên Dây)
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -262,6 +264,23 @@
       } else if (swing > 0 && cutHand && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
         spec = cfg.slash8dir; row = aimRow;
         col = (cutHand === 'back' ? 3 : 0) + (swing < 0.2 ? 0 : swing < 0.6 ? 1 : 2);
+      } else if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
+        spec = cfg.idle8dir; row = 0; col = aimRow;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+      }
+    } else if (charKey === 'roi-su') {
+      // Rối Sư: a throw shows the release then the follow-through; with the puppet up he works
+      // the strings with both hands (running or standing), facing where he aims.
+      if (shooting && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+        spec = cfg.throw8dir; row = aimRow;
+        col = recoil > 0.72 ? cfg.throw8dir.releaseCol : cfg.throw8dir.followCol;
+      } else if (controlling && cfg.control8dir && ss.ready(cfg.control8dir.file)) {
+        spec = cfg.control8dir; row = aimRow;
+        const backpedal = moving && Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
+        col = moving ? cfg.control8dir.runCols[backpedal ? 5 - walkCol : walkCol] : cfg.control8dir.idleCol;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
@@ -488,6 +507,17 @@
       trim: ['#13589c', '#2a8ae0', '#bfe6ff'],
       gun: ['#23253a', '#4b5170', '#cfd6e8', '#ffffff'],
       style: 'blade'
+    },
+    // Rối Sư: drawn from its sprite sheets; these colors are only a fallback.
+    puppeteer: {
+      id: 'puppeteer', colorIndex: 1,
+      armor: ['#22191a', '#352722', '#4c3a2f', '#664e3d', '#866a52'],
+      cape: ['#4c1b2e', '#72273e', '#9a3852'],
+      face: '#fde7d2', faceShade: '#d49a8c',
+      eye: '#1f1218', glow: '#e2c27a',
+      trim: ['#7f5c25', '#b08638', '#dab563'],
+      gun: ['#23253a', '#535a73', '#d3d9e7', '#ffffff'],
+      style: 'puppeteer'
     }
   };
   const BY_INDEX = [SKINS.green, SKINS.red, SKINS.blue, SKINS.boss];
@@ -931,7 +961,24 @@
     c.drawImage(portraitBuf, Math.round((canvas.width - dw) / 2), Math.round((canvas.height - dh) / 2), dw, dh);
   }
 
-  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels, drawCompanion };
+  // Rối Sư's puppet (Lên Dây): one hovering / striking cell per aim direction, foot anchor at
+  // (footX, footY) on the ground under it. Returns false when the sheet is not loaded.
+  function drawPuppet(c, charKey, opts = {}) {
+    const ss = window.SpriteSheets;
+    const spec = ss?.manifest?.characters?.[charKey]?.puppet8dir;
+    if (!spec || !ss.ready(spec.file)) return false;
+    const {aimAngle = Math.PI / 2, strike = false, footX = 0, footY = 0, lift = 0} = opts;
+    const row = ((Math.round(normDeg(aimAngle) / 45) & 7) + 2) & 7;
+    const col = strike ? 1 : 0;
+    const prev = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    c.drawImage(ss.images[spec.file], col * spec.cellW, row * spec.cellH, spec.cellW, spec.cellH,
+      Math.round(footX) - spec.anchor[0], Math.round(footY - lift) - spec.anchor[1], spec.cellW, spec.cellH);
+    c.imageSmoothingEnabled = prev;
+    return true;
+  }
+
+  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels, drawCompanion, drawPuppet };
   window.HeroArt = api;
   window.TankArt = api;
   window.Showcase = { skins: SKINS, drawHero: drawHeroToCanvas, drawTank: drawHeroToCanvas };

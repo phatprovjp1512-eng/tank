@@ -154,7 +154,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
- assert.deepEqual(Object.keys(C).sort(),['blade','engineer','green','hunter','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone and Song Kiếm (previews) added
+ assert.deepEqual(Object.keys(C).sort(),['blade','engineer','green','hunter','puppeteer','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone, Song Kiếm and Rối Sư (previews) added
  for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
@@ -218,7 +218,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // the first wall bounces the roll back off it, a second wall stops it, 0.2s before the
 // next shot, 10s cooldown.
 {
- assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash'});
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash',puppeteer:'puppet'});
  assert.deepEqual(Engine.ROLL,{time:0.4,speed:320,cooldown:10,fireDelay:0.2,rebound:0.14});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -1169,6 +1169,121 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('cut'),'bot Song Kiếm cuts');
  }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ)');
+// Rối Sư (preview): each throw is a fan of 3 knives; Q Lên Dây raises a puppet that copies every
+// throw 0.3 s later at half damage, can be shot down (stunning him) and slows him a little.
+{
+ const W=Engine.WEAPONS.puppeteer, P=Engine.PUPPET, dmg=Engine.CHARACTERS.puppeteer.damage;
+ assert(W&&W.fan&&W.fan.count===3&&P,'Rối Sư has a knife fan and a puppet');
+ assert.equal(Engine.SKILLS.puppeteer,'puppet');
+ assert(P.delay+P.follow/W.speed>0.35,'the copy (delay + the gap behind him) lands after the hit blink');
+ const mk=(opts={})=>{
+  const e=new Engine([
+   {name:'Rối Sư',bot:false,color:3,tankId:'puppeteer',team:''},
+   {name:'A',bot:false,color:1,tankId:'red',team:''},
+   {name:'B',bot:false,color:0,tankId:'green',team:''}
+  ],99,0,{cols:15,rows:9,zone:false,target:99,...opts});
+  const s=e.state; s.phase='play'; s.time=999; s.walls=[];
+  for(const q of s.players)Object.assign(q,{invuln:0,cooldown:0,reload:0});
+  return e;
+ };
+ const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[{},{},{}]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
+ const life=q=>q.hp+q.armor;
+ // One throw: three knives in a fan, the target is hit once (the others fly through the blink).
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  assert.equal(p.mag,4); assert.equal(p.maxHp,90);
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:400,y:300}); Object.assign(b,{x:880,y:540});
+  run(e,1,()=>[{fire:true,a:0},{},{}]);
+  const knives=s.bullets.filter(k=>k.owner===0);
+  assert.equal(knives.length,3); assert(knives.every(k=>k.knife&&!k.puppet));
+  const spread=knives.map(k=>Math.atan2(k.vy,k.vx)).sort((x,y)=>x-y);
+  assert(Math.abs(spread[2]-spread[0]-2*W.fan.spread)<1e-6,'fan spread');
+  assert.equal(p.ammo,3);
+  run(e,40);
+  assert.equal(150-life(a),dmg,'one knife of the fan lands');
+ }
+ // Knives are short range and never bounce.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:100+W.speed*W.life+60,y:300}); Object.assign(b,{x:880,y:540});
+  run(e,1,()=>[{fire:true,a:0},{},{}]); run(e,90);
+  assert.equal(life(a),150,'out of knife range'); assert.equal(s.bullets.length,0);
+ }
+ // Q: he stands still pulling the strings, the puppet rises behind him, then copies a throw.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:450,y:300}); Object.assign(b,{x:880,y:540});
+  let evs=run(e,1,()=>[{skill:true,a:0,right:true},{},{}]);
+  assert(evs.includes('puppet')&&p.puppet,'puppet raised');
+  assert(p.puppet.x<p.x-20,'it hovers behind him'); assert(p.puppet.rise>0);
+  assert(p.skillCd>P.cooldown-0.05,'full cooldown from the cast');
+  const x0=p.x; run(e,10,()=>[{right:true,a:0},{},{}]);
+  assert.equal(p.x,x0,'no moving while casting');
+  // a throw during the cast is not possible, and a throw before it is up is not copied
+  run(e,Math.ceil(P.cast*60));
+  assert.equal(p.puppet.rise,0);
+  for(const q of s.players)q.invuln=0;
+  evs=run(e,1,()=>[{fire:true,a:0},{},{}]);
+  evs.push(...run(e,70));
+  assert(evs.includes('puppetThrow'),'the puppet copies the throw');
+  assert.equal(150-life(a),dmg+Math.round(dmg*P.scale),'knife + the puppet\'s half-damage knife');
+  // it fades when its time runs out
+  evs=run(e,Math.ceil(P.time*60)+5);
+  assert(evs.includes('puppetEnd')&&!p.puppet,'puppet gone after its time');
+ }
+ // A throw before the puppet is up is not copied; he walks a bit slower while it is up.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:880,y:100}); Object.assign(b,{x:880,y:540});
+  run(e,60,()=>[{down:true,a:0},{},{}]); const free=p.y-300;
+  Object.assign(p,{x:300,y:300});
+  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+1);
+  const y0=p.y; run(e,60,()=>[{down:true,a:0},{},{}]);
+  assert(Math.abs((p.y-y0)/free-P.slow)<0.03,'slower with the puppet up');
+ }
+ // Foes can shoot the puppet: broken, it is gone and he is stunned.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:150,y:200}); Object.assign(b,{x:880,y:540});
+  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+20);
+  const m=p.puppet; assert(m&&!m.rise);
+  let evs=[];
+  for(let k=0;k<2;k++){
+   a.cooldown=0; a.invuln=0;
+   const aim=Math.atan2(m.y-a.y,m.x-a.x);
+   evs.push(...run(e,1,()=>[{},{fire:true,a:aim},{}]),...run(e,45,()=>[{},{a:aim},{}]));
+  }
+  assert(evs.includes('puppetHit')&&evs.includes('puppetBreak')&&!p.puppet,'two shots break it');
+  assert.equal(life(p),140,'shots on the puppet do not hurt him');
+  // broken: stunned for P.stun (no move, no throw)
+  run(e,1,()=>[{skill:true,a:0},{},{}]); p.skillCd=0; p.recover=0; p.cooldown=0;
+  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+1);
+  e.breakPuppet(p,0); assert.equal(p.recover,P.stun); assert(!p.puppet);
+  const x1=p.x; run(e,10,()=>[{right:true,fire:true,a:0},{},{}]); assert.equal(p.x,x1,'stunned');
+ }
+ // Heart mode: his knives cost a heart, the puppet's only push.
+ {
+  const e=mk({hearts:3}), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:880,y:100}); Object.assign(b,{x:880,y:540});
+  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+1);
+  Object.assign(a,{x:450,y:300,invuln:0});
+  run(e,1,()=>[{fire:true,a:0},{},{}]);
+  run(e,26); assert.equal(a.hp,2,'his knife costs a heart');
+  s.bullets=s.bullets.filter(k=>k.puppet); a.invuln=0; const x0=a.x;  // drop the rest of his fan, end the blink
+  const evs=run(e,40);
+  assert(evs.includes('knock'),'the puppet\'s knife pushes'); assert.equal(a.hp,2,'and costs no heart');
+  assert(a.x>x0+P.knock-1);
+ }
+ // Bots play him: they throw and raise the puppet, and nothing breaks over a long match.
+ {
+  const e=new Engine([
+   {name:'RS',bot:true,color:3,tankId:'puppeteer'},{name:'N',bot:true,color:1,tankId:'red'}
+  ],3,0,{cols:15,rows:9,zone:false,target:3});
+  const evs=[];
+  for(let k=0;k<60*90&&e.state.phase!=='end';k++){e.step(1/60);evs.push(...e.state.events.map(v=>v.type));}
+  assert(evs.includes('puppet')&&evs.includes('puppetThrow'),'bot Rối Sư uses the puppet');
+ }
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (quạt dao, Lên Dây)');
 
 

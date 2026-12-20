@@ -531,10 +531,13 @@
       // RC Combat Drone: deploy when foe is at mid-range and bot has breathing room.
       if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > 110 ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
           !(foe.invuln > 0.3) && Math.random() < 0.22) action.skill = true;
+      // Lên Dây: raise the puppet when a fight is on at knife range.
+      if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 250 ** 2 &&
+          !foe.air && Math.random() < 0.3) action.skill = true;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       // Lao Thủ with the jump ready closes in to jumping range; everyone else keeps 140-290 px.
-      else if (distance > (SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : 290) ** 2) action.moveA = direction;
+      else if (distance > (SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : SKILLS[p.tankId] === 'puppet' ? 230 : 290) ** 2) action.moveA = direction;
       else if (brain.load > 0.75) action.moveA = direction + brain.side * Math.PI / 2;
     } else if (brain.resting && !outOfZone) {
       // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
@@ -689,7 +692,14 @@
     //   blast.damage  damage to every enemy in the blast (the one it touched included, once)
     //   blast.hearts  hearts it costs in heart mode
     engineer: {mag: 4, delay: 0.45, reload: 3, life: 1.1, bounces: 0, speed: SHOT_SPEED * 0.9,
-      blast: {radius: 40, damage: 22, hearts: 1}}
+      blast: {radius: 40, damage: 22, hearts: 1}},
+    // Rối Sư (preview, Test Nhân Vật only): every throw is a fan of knives that never bounce.
+    //   fan.count  knives per throw     fan.spread  radians between two knives
+    // Each knife does the character's damage, but a foe hit by one blinks for 0.35 s, so the
+    // other knives of the same fan fly through him: the fan makes a hit easier, not bigger.
+    // Tuned with bot matches: about as much damage per match as Nam/Nữ in health mode.
+    puppeteer: {mag: 4, delay: 0.65, reload: 3, life: 0.75, bounces: 0, speed: SHOT_SPEED * 1.05,
+      fan: {count: 3, spread: 0.12}}
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -705,7 +715,8 @@
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
     hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
     engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
-    blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}}      // Song Kiếm (preview)
+    blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Song Kiếm (preview)
+    puppeteer: {hp: 90, armor: 50, damage: 20, armorRegen: {delay: 4, rate: 10}}  // Rối Sư (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
@@ -715,7 +726,7 @@
   // off it once: the roll turns back off the wall and goes on for what was left of it, at
   // least `rebound` seconds (~45px); a second wall stops it. The gun is blocked for 0.2s after.
   const ROLL = {time: 0.4, speed: 320, cooldown: 10, fireDelay: 0.2, rebound: 0.14};
-  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash'};
+  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash', puppeteer: 'puppet'};
   // Song Kiếm (preview, Test Nhân Vật only): no gun and no magazine. Holding fire chains cuts,
   // Liên Trảm, one blade then the other, each a short step forward:
   //   reach / arc   px past the body / radians each side of the aim that a cut still hits
@@ -737,6 +748,15 @@
   // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
   // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
   const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
+  // Rối Sư's Q, Lên Dây: he stands still for `cast` seconds pulling the strings while the puppet
+  // rises behind him (foes see it coming), then it follows `follow` px behind him for `time`
+  // seconds. It never aims by itself: every throw he makes, it makes too, `delay` seconds later,
+  // from where it hovers, the same way, each knife doing `scale` of the damage (in heart mode its
+  // knives cost no heart, they only push the foe back `knock` px). Foes can shoot it (`hp`,
+  // `hitbox` px); broken, it is gone and he is stunned for `stun` seconds. While it is up he
+  // moves at `slow` speed. The cooldown counts from the cast.
+  const PUPPET = {cast: 0.4, time: 5, cooldown: 14, delay: 0.3, scale: 0.5, knock: 14, hp: 40, hitbox: 15,
+    follow: 34, speed: 420, stun: 0.5, slow: 0.9};
   // Kỹ Sư Drone's Q, Drone Chiến Đấu (RC Combat Drone):
   // - First press launches the drone; Kỹ Sư Drone stands completely still holding the RC controller.
   // - WASD / stick steers the drone (+20% over base speed), mouse aims it, Click / Space fires twin
@@ -955,7 +975,7 @@
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: '', piloting: false
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
-        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
+        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0; delete p.puppet;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -1127,7 +1147,7 @@
       }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
-      const slowed = p.slowTime > 0 ? BACKSTAB.slow : 1;  // Đâm Lén in heart mode
+      const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1);  // Đâm Lén in heart mode, Lên Dây
       const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging * slowed;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
@@ -1187,6 +1207,7 @@
       p.air = '';
       p.piloting = false;
       delete p.leapX; delete p.leapY;
+      if (p.puppet) { this.emit('puppetEnd', p.puppet, i); delete p.puppet; }
       if (attacker >= 0 && attacker !== i && this.state.players[attacker]) {
         this.state.players[attacker].kills = (this.state.players[attacker].kills || 0) + 1;
       }
@@ -1210,6 +1231,7 @@
       Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false});
       this.state.missiles = this.state.missiles.filter(m => !(m.drone && m.owner === i));
       delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
+      delete p.puppet;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
       this.emit('pickup', p, i);
@@ -1237,6 +1259,7 @@
       if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0 || p.piloting) return false;
       if (skill === 'leap') return this.leap(p, i, input);
       if (skill === 'drone') return this.launchDrone(p, i);
+      if (skill === 'puppet') return this.raisePuppet(p, i);
       let a = p.a;
       if (Number.isFinite(input.moveA)) a = input.moveA;
       else {
@@ -1347,6 +1370,98 @@
           return false;
         });
       }
+      return true;
+    }
+
+    // Lên Dây: the puppet rises behind Rối Sư while he stands still pulling the strings.
+    raisePuppet(p, i) {
+      if (p.puppet || p.cooldown > 0.2) return false;
+      const a = heading(p.a);
+      p.puppet = {x: p.x - Math.cos(a) * PUPPET.follow, y: p.y - Math.sin(a) * PUPPET.follow, a,
+        hp: PUPPET.hp, time: PUPPET.cast + PUPPET.time, rise: PUPPET.cast, queue: [], strike: 0};
+      this.clampPuppet(p.puppet);
+      p.recover = PUPPET.cast;
+      p.cooldown = Math.max(p.cooldown, PUPPET.cast);
+      p.skillCd = this.gameMode === 'test' ? 2.4 : PUPPET.cooldown;
+      this.engage(p);
+      this.emit('puppet', p.puppet, i);
+      return true;
+    }
+
+    clampPuppet(m) {
+      m.x = clamp(m.x, PUPPET.hitbox, this.worldW - PUPPET.hitbox);
+      m.y = clamp(m.y, PUPPET.hitbox, this.worldH - PUPPET.hitbox);
+    }
+
+    // The puppet hovers `follow` px behind its master (it floats over walls) and replays his throws.
+    advancePuppet(p, i, dt) {
+      const m = p.puppet;
+      if (!p.alive) { delete p.puppet; return; }
+      m.time -= dt;
+      if (m.time <= 0) { this.emit('puppetEnd', m, i); delete p.puppet; return; }
+      if (m.rise > 0) m.rise = Math.max(0, m.rise - dt);
+      if (m.strike > 0) m.strike = Math.max(0, m.strike - dt);
+      const tx = p.x - Math.cos(p.a) * PUPPET.follow, ty = p.y - Math.sin(p.a) * PUPPET.follow;
+      const gap = Math.hypot(tx - m.x, ty - m.y), step = PUPPET.speed * dt;
+      if (gap > step) { m.x += (tx - m.x) * step / gap; m.y += (ty - m.y) * step / gap; } else { m.x = tx; m.y = ty; }
+      this.clampPuppet(m);
+      m.a = p.a;
+      for (const throwAt of m.queue) throwAt.t -= dt;
+      while (m.queue.length && m.queue[0].t <= 0) this.puppetThrow(p, i, m.queue.shift().a);
+    }
+
+    // The puppet's copy of a throw: same fan, same way, from where it hovers.
+    puppetThrow(p, i, a) {
+      const m = p.puppet, gun = WEAPONS[p.tankId];
+      if (!m || !gun) return;
+      const fan = gun.fan || {count: 1, spread: 0};
+      const dmg = Math.round(statsOf(p.tankId).damage * PUPPET.scale);
+      for (let k = 0; k < fan.count; k++) {
+        const off = (k - (fan.count - 1) / 2) * fan.spread;
+        this.state.bullets.push({id: ++this.serial, x: m.x, y: m.y, owner: i, age: 0, bounces: 0, maxBounces: 0,
+          vx: Math.cos(a + off) * gun.speed, vy: Math.sin(a + off) * gun.speed, life: gun.life,
+          dmg, knife: true, puppet: true, noHeart: true});
+      }
+      m.strike = 0.25;
+      this.emit('puppetThrow', m, i);
+    }
+
+    // A foe's bullet or orb touching a raised puppet damages it. True when it did.
+    hitPuppet(b) {
+      const {players} = this.state;
+      const team = players[b.owner]?.team || '';
+      for (let j = 0; j < players.length; j++) {
+        const q = players[j], m = q.puppet;
+        if (!m || m.rise > 0 || j === b.owner || (team && q.team === team)) continue;
+        if (d2(b, m) > (PUPPET.hitbox + SHOT_RADIUS) ** 2) continue;
+        m.hp -= Number.isFinite(b.dmg) ? b.dmg : statsOf(players[b.owner]?.tankId).damage;
+        this.emit('puppetHit', m, j);
+        if (m.hp <= 0) this.breakPuppet(q, j);
+        return true;
+      }
+      return false;
+    }
+
+    breakPuppet(q, j) {
+      this.emit('puppetBreak', q.puppet, j);
+      delete q.puppet;
+      q.recover = Math.max(q.recover || 0, PUPPET.stun);
+      q.cooldown = Math.max(q.cooldown, PUPPET.stun);
+    }
+
+    // Heart mode: the puppet's knives cost no heart, they only push the foe back.
+    knockOnly(j, b) {
+      const q = this.state.players[j];
+      if (!q.alive || q.invuln > 0 || q.skillTime > 0 || q.air || q.power === 'ghost') return false;
+      const atk = this.state.players[b.owner];
+      if (atk?.team && q.team && atk.team === q.team) return false;
+      const a = Math.atan2(b.vy, b.vx);
+      q.x += Math.cos(a) * PUPPET.knock;
+      q.y += Math.sin(a) * PUPPET.knock;
+      separateFromWalls(q, this.state.walls);
+      this.engage(q);
+      if (atk) this.engage(atk);
+      this.emit('knock', q, j);
       return true;
     }
 
@@ -1603,7 +1718,10 @@
           left: full ? c.pierce : 1, charged: full};
         if (!full && c.near) Object.assign(javelin, {fall: Math.round(c.near + (c.far - c.near) * k), dist: 0});
       }
-      for (const offset of spread ? [0, -0.21, 0.21] : [0]) {
+      const fan = gun?.fan;
+      const offsets = spread ? [0, -0.21, 0.21] :
+        fan ? Array.from({length: fan.count}, (_, k) => (k - (fan.count - 1) / 2) * fan.spread) : [0];
+      for (const offset of offsets) {
         const a = p.a + offset;
         const shot = {
           id: ++this.serial, x: p.x, y: p.y, owner: i, age: 0, bounces: 0,
@@ -1613,12 +1731,14 @@
         if (gun?.bounceDamage) { shot.dmg = statsOf(p.tankId).damage; shot.bonus = gun.bounceDamage; }
         if (gun?.stick) shot.stick = gun.stick;
         if (gun?.blast) shot.blast = true;
+        if (fan) shot.knife = true;
         if (javelin) Object.assign(shot, javelin, {hit: []});
         if (rapid) shot.rapid = true;
         if (gun) shot.life = rapid ? RAPID_GUN.life : gun.life;
         bullets.push(shot);
       }
       this.emit('shoot', muzzle, i);
+      if (p.puppet && !(p.puppet.rise > 0)) p.puppet.queue.push({t: PUPPET.delay, a: p.a});  // Lên Dây: it copies the throw
       if (gun && !rapid && --p.ammo <= 0) this.startReload(p, i);  // Liên Thanh uses no ammo  // last round out: reload by itself
     }
 
@@ -1697,7 +1817,7 @@
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
       if (b.blast) {
-        if (hit.flipX || hit.flipY || this.shootDownDrone(b)) return this.blast(b);
+        if (hit.flipX || hit.flipY || this.shootDownDrone(b) || this.hitPuppet(b)) return this.blast(b);
         const team = players[b.owner]?.team || '';
         for (let i = 0; i < players.length; i++) {
           const p = players[i];
@@ -1716,13 +1836,17 @@
         if (hit.flipY) { b.vy *= -1; b.y += Math.sign(b.vy) * 0.001; }
         if (b.bonus) b.dmg += b.bonus;  // bank shot: each bounce hits a little harder
       }
-      if (this.shootDownDrone(b)) return false;
+      if (this.shootDownDrone(b) || this.hitPuppet(b)) return false;
       const ownerTeam = players[b.owner]?.team || '';
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
         if (!p.alive || i === b.owner) continue;  // a bullet never hurts its own shooter
         if (ownerTeam && p.team === ownerTeam && i !== b.owner) continue;
         if (b.hit?.includes(i)) continue;  // a piercing javelin hits each player once
+        if (b.noHeart && this.hearts) {  // heart mode: the puppet's knives only push
+          if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.knockOnly(i, b)) return false;
+          continue;
+        }
         if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts})) {
           if (b.hit && --b.left > 0) { b.hit.push(i); continue; }  // full charge: keeps flying through
           return false;
@@ -1828,6 +1952,7 @@
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
         if (p.dash) { if (p.alive) this.dashSweep(p, i); else { delete p.dash; delete p.dashHit; } }
+        if (p.puppet) this.advancePuppet(p, i, dt);
         if (p.alive && p.air === 'hover' && (this.diveAsk[i] || !(p.skillTime > 0))) this.dive(p, i, controls[i]);
         if (p.rollHit) { delete p.rollHit; this.emit('bounce', p, i); }
         if (p.landed) { delete p.landed; this.slam(p, i); }
@@ -1945,6 +2070,7 @@
   Engine.MELEE = MELEE;
   Engine.DASH = DASH;
   Engine.BACKSTAB = BACKSTAB;
+  Engine.PUPPET = PUPPET;
   Engine.ROLL = ROLL;
   Engine.LEAP = LEAP;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};

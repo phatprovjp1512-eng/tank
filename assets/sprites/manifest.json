@@ -716,6 +716,183 @@
           "NW"
         ]
       }
+    },
+    "roi-su": {
+      "id": "puppeteer",
+      "name": "Rối Sư",
+      "rim": [
+        226,
+        194,
+        122
+      ],
+      "move8dir": {
+        "file": "roi-su-move-8dir.png",
+        "w": 336,
+        "h": 384,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "idle8dir": {
+        "file": "roi-su-idle-8dir.png",
+        "w": 448,
+        "h": 48,
+        "cols": 8,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "poses": {
+        "file": "roi-su-poses.png",
+        "w": 336,
+        "h": 48,
+        "cols": 6,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "idle_S",
+          "idle_SE",
+          "idle_SW",
+          "idle_N",
+          "throw_E",
+          "control_E"
+        ]
+      },
+      "throw8dir": {
+        "file": "roi-su-throw-8dir.png",
+        "w": 192,
+        "h": 480,
+        "cols": 3,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "windCol": 0,
+        "releaseCol": 1,
+        "followCol": 2
+      },
+      "control8dir": {
+        "file": "roi-su-control-8dir.png",
+        "w": 392,
+        "h": 384,
+        "cols": 7,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "runCols": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "idleCol": 6
+      },
+      "puppet8dir": {
+        "file": "roi-su-puppet-8dir.png",
+        "w": 128,
+        "h": 480,
+        "cols": 2,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "colOrder": [
+          "hover",
+          "strike"
+        ]
+      },
+      "knife": {
+        "file": "roi-su-knife.png",
+        "w": 12,
+        "h": 5,
+        "cols": 1,
+        "rows": 1,
+        "cellW": 12,
+        "cellH": 5,
+        "anchor": [
+          6,
+          2
+        ],
+        "colOrder": [
+          "normal"
+        ]
+      }
     }
   }
 }

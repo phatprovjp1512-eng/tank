@@ -312,7 +312,7 @@ def knife(c, x, y, a, near=True, L=5.2):
     c.dpx(round(x + ux * L * .5), round(y + uy * L * .5), STEEL[4] if near else STEEL[3])
 
 
-def spikes(c, cx, cy, rx, ry, angles, y, length=1.5, base=4.4, col=None):
+def spikes(c, cx, cy, rx, ry, angles, y, length=1.3, base=4.4, col=None):
     col = col or HAIR[2]
     for a in angles:
         t = math.radians(a)
@@ -324,7 +324,7 @@ def spikes(c, cx, cy, rx, ry, angles, y, length=1.5, base=4.4, col=None):
         c.path([(bx, by), (mx, my), (tx + nx * bend, ty + ny * bend)], col, base, .7)
 
 
-def hair_mass(c, cx, cy, y, rx=9.8, ry=8.6, lit=-1):
+def hair_mass(c, cx, cy, y, rx=9.8, ry=8.4, lit=-1):
     c.ell(cx, cy + y, rx, ry, HAIR[2])
     c.ell(cx + 2.4 * -lit, cy + 2.2 + y, rx - 2.2, ry - 2.6, HAIR[1], only="opaque")
     c.ell(cx + 1.2 * lit, cy - 1.4 + y, rx - 2.4, ry - 3.2, HAIR[2], only="opaque")
@@ -352,8 +352,8 @@ def lock(c, pts, y, w=2.6):
 def head(c, view, bob):
     y = bob
     if view == "S":
-        hair_mass(c, 28.5, 13.2, y)
-        spikes(c, 28.5, 13.2, 9.8, 8.6, (-158, -128, -100, -72, -44, -16, 168), y)
+        hair_mass(c, 28.5, 13.9, y)
+        spikes(c, 28.5, 13.9, 9.8, 8.4, (-158, -128, -100, -72, -44, -16, 168), y)
         c.ell(28.5, 18.2 + y, 5.8, 5.4, SKIN[2])
         c.poly([(24, 20.4 + y), (33, 20.4 + y), (28.5, 23.8 + y)], SKIN[2])
         c.ell(27.6, 17.6 + y, 4.2, 3.8, SKIN[3], only="opaque")
@@ -362,8 +362,8 @@ def head(c, view, bob):
         lock(c, [(36, 12), (36.6, 17), (35.8, 21.6), (35.2, 23.4)], y)
         eyes(c, view, y)
     elif view == "SE":
-        hair_mass(c, 28.8, 13.2, y)
-        spikes(c, 28.8, 13.2, 9.8, 8.6, (-164, -134, -104, -76, -46, -18, 160), y)
+        hair_mass(c, 28.8, 13.9, y)
+        spikes(c, 28.8, 13.9, 9.8, 8.4, (-164, -134, -104, -76, -46, -18, 160), y)
         c.ell(30.2, 18.2 + y, 5.4, 5.4, SKIN[2])
         c.poly([(25.6, 20.4 + y), (34.8, 20.4 + y), (31, 23.8 + y)], SKIN[2])
         c.ell(30.8, 17.6 + y, 3.8, 3.8, SKIN[3], only="opaque")
@@ -372,8 +372,8 @@ def head(c, view, bob):
         lock(c, [(37.4, 12), (38, 16.6), (37.4, 20.4)], y, 2.2)
         eyes(c, view, y)
     elif view == "E":
-        hair_mass(c, 27.6, 13.2, y, rx=9.6)
-        spikes(c, 27.6, 13.2, 9.6, 8.6, (-150, -118, -86, -56, -26, 172, 140), y)
+        hair_mass(c, 27.6, 13.9, y, rx=9.6)
+        spikes(c, 27.6, 13.9, 9.6, 8.4, (-150, -118, -86, -56, -26, 172, 140), y)
         c.ell(32.6, 18.2 + y, 4.4, 5.4, SKIN[2])
         c.poly([(29, 20.4 + y), (36.8, 19.6 + y), (36.6, 21.6 + y), (32.4, 23.8 + y)], SKIN[2])
         c.ell(33.4, 17.6 + y, 3, 3.8, SKIN[3], only="opaque")
@@ -383,13 +383,13 @@ def head(c, view, bob):
         eyes(c, view, y)
     elif view == "NE":
         c.ell(35.2, 18.4 + y, 2.4, 4.6, SKIN[2])
-        hair_mass(c, 28.4, 13.4, y, lit=1)
-        spikes(c, 28.4, 13.4, 9.8, 8.6, (-156, -124, -92, -60, -30, 158, 14), y)
+        hair_mass(c, 28.4, 13.9, y, lit=1)
+        spikes(c, 28.4, 13.9, 9.8, 8.4, (-156, -124, -92, -60, -30, 158, 14), y)
         lock(c, [(34.6, 13), (35.6, 17.4), (35, 21)], y, 2.2)
         nape(c, 28.4, y)
     elif view == "N":
-        hair_mass(c, 28.5, 13.4, y, lit=1)
-        spikes(c, 28.5, 13.4, 9.8, 8.6, (-160, -128, -96, -64, -32, 166, 14), y)
+        hair_mass(c, 28.5, 13.9, y, lit=1)
+        spikes(c, 28.5, 13.9, 9.8, 8.4, (-160, -128, -96, -64, -32, 166, 14), y)
         lock(c, [(20.4, 13), (19.8, 18), (20.6, 22)], y, 2.6)
         lock(c, [(36.6, 13), (37.2, 18), (36.4, 22)], y, 2.6)
         nape(c, 28.5, y)
@@ -423,6 +423,8 @@ def eyes(c, view, y):
         c.dpx(35, 21 + y, SKIN[1]); c.dpx(36, 21 + y, SKIN[1])
 
 
+THROW_ARC = {"S": (-120, 95, 55), "SE": (-150, 55, 20), "E": (-150, 8, 35),
+             "NE": (150, -60, -25), "N": (30, -100, -60)}
 POSES = {
     "S": dict(back=((33.6, 25.4), (35.4, 31.6)), front=((23.4, 25.4), (21.6, 31.6))),
     "SE": dict(back=((32.6, 25.4), (34.6, 31.2)), front=((24.2, 25.4), (22.4, 31.6))),
@@ -457,23 +459,30 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
     wires = []
     if act and act[0] == "throw":
         k = act[1]
-        # the throwing hand is the one on the facing side in profile, the front (screen-left) one otherwise
+        # the throwing arm swings from over the shoulder (wind) through the release to the follow;
+        # angles in degrees on screen, per view
+        a0, a1, a2 = THROW_ARC[view]
+        if k <= .62:
+            t = k / .62
+            a = a0 + (a1 - a0) * t
+            r = 6.2 + 2.6 * t
+        else:
+            t = (k - .62) / .38
+            a = a1 + (a2 - a1) * t
+            r = 8.8 - 1.6 * t
         sh = fs
-        a = face + math.radians(150 - 170 * min(1, k * 1.25))
-        r = 6.4 + 2.2 * math.sin(min(1, k) * math.pi)
-        hp = ray(sh, a, r)
+        hp = ray(sh, math.radians(a), r, .85)
         throw = (sh, hp)
-        if k < .5:
-            for d in (-.45, 0, .45):
-                held.append((hp[0], hp[1], a + math.pi * .1 + d, True))
+        if k < .4:
+            for d in (-28, 0, 28):
+                held.append((hp[0], hp[1], math.radians(a + d), True))
         flutter = 1
     if act == "control":
         out = {"S": (-2.6, 2.6), "SE": (-2, 3.4), "E": (5.6, 2.4), "NE": (-2, 2), "N": (-2.6, 2.6)}[view]
         fh = (fs[0] + out[0], fs[1] + 3.2)
         bh = (bs[0] + out[1], bs[1] + 3.2) if view != "E" else (bs[0] + 7, bs[1] + 2.8)
         for h in (fh, bh):
-            for d in (-1, 0, 1):
-                wires.append((h[0] + .4 + d, h[1] - .4))
+            wires.append((h[0] + .4, h[1] - .6))
         flutter = 1
     back_view = view in ("N", "NE")
     if view == "E":
@@ -483,20 +492,29 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
     if view not in ("E",) and not back_view:
         arm(c, *bs, *bh, near=view == "S")
     if back_view:
-        arm(c, *bs, *bh, near=True)
-        if not throw:
-            arm(c, *fs, *fh, near=True)
+        if act == "control":
+            wires = [(x, y - 3) for x, y in wires]
+            for sh_, h_ in ((bs, bh), (fs, fh)):
+                c.line(*sh_, sh_[0] + (h_[0] - sh_[0]) * .5, sh_[1] + 2.2, COAT[2], 3.4, 3.2)
+        else:
+            arm(c, *bs, *bh, near=True)
+            if not throw:
+                arm(c, *fs, *fh, near=True)
+        if throw:
+            arm(c, *throw[0], *throw[1], near=True)
+            for k in held:
+                knife(c, *k)
     collar(c, view, bob)
     head(c, view, bob)
     if not back_view and not throw:
         arm(c, *fs, *fh, near=True)
-    if throw:
+    if throw and not back_view:
         arm(c, *throw[0], *throw[1], near=True)
-    for k in held:
-        knife(c, *k)
+        for k in held:
+            knife(c, *k)
     for x, y in wires:
         for t in range(1, 4):
-            c.dpx(round(x), round(y - t), WIRE if t < 3 else WIRE_D)
+            c.dpx(round(x), round(y - t), WIRE_D if t < 3 else WIRE)
     return c
 
 
@@ -571,8 +589,8 @@ def puppet(view, act=None):
         # arms behind the body in the back views
         sl, sr = (cx - 10.5, 24), (cx + 10.5, 24)
         if act == "strike":
-            arms = [(sl, (cx - 14, 30), (cx - 9, 37)), (sr, (cx + 14, 30), (cx + 9, 37))]
-            claws = [math.radians(60), math.radians(120)]
+            arms = [(sl, (cx - 16.4, 21.4), (cx - 15, 30.4)), (sr, (cx + 16.4, 21.4), (cx + 15, 30.4))]
+            claws = [math.radians(75), math.radians(105)]
         else:
             arms = [(sl, (cx - 16, 32.5), (cx - 16.6, 41.5)), (sr, (cx + 16, 32.5), (cx + 16.6, 41.5))]
             claws = [math.radians(100), math.radians(80)]
@@ -681,7 +699,97 @@ def concept(path):
     board.save(path)
 
 
+VIEW_OF = {"N": ("N", False), "NE": ("NE", False), "E": ("E", False), "SE": ("SE", False),
+           "S": ("S", False), "SW": ("SE", True), "W": ("E", True), "NW": ("NE", True)}
+ROWS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+BIG = (64, 60, 4, 11)          # action cell: anchor (32,57) = body anchor (28,46) + (4,11)
+THROW_K = (0.15, 0.62, 1.0)    # wind-up (knives fanned in hand), release, follow-through
+
+
+def mirrored(im):
+    im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    out.paste(im, (1, 0))
+    return out
+
+
+def cell_for(direction, **kw):
+    view, mirror = VIEW_OF[direction]
+    im = figure(view, **kw).image()
+    return mirrored(im) if mirror else im
+
+
+def puppet_for(direction, act=None):
+    view, mirror = VIEW_OF[direction]
+    im = puppet(view, act).image()
+    return mirrored(im) if mirror else im
+
+
+def sheet(cells, cols, rows, cw, ch):
+    out = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
+    for (r, col), im in cells.items():
+        out.paste(im, (col * cw, r * ch), im)
+    return out
+
+
+def build(prefix="roi-su"):
+    files = {}
+    cells = {(r, f): cell_for(d, walk=f / 6 * math.tau) for r, d in enumerate(ROWS8) for f in range(6)}
+    files[f"{prefix}-move-8dir.png"] = sheet(cells, 6, 8, 56, 48)
+    files[f"{prefix}-idle-8dir.png"] = sheet({(0, i): cell_for(d) for i, d in enumerate(ROWS8)}, 8, 1, 56, 48)
+    cells = {(r, f): cell_for(d, act=("throw", k), cell=BIG) for r, d in enumerate(ROWS8) for f, k in enumerate(THROW_K)}
+    files[f"{prefix}-throw-8dir.png"] = sheet(cells, 3, 8, 64, 60)
+    # working the strings: cols 0-5 run, col 6 standing
+    cells = {}
+    for r, d in enumerate(ROWS8):
+        for f in range(6):
+            cells[(r, f)] = cell_for(d, walk=f / 6 * math.tau, act="control")
+        cells[(r, 6)] = cell_for(d, act="control")
+    files[f"{prefix}-control-8dir.png"] = sheet(cells, 7, 8, 56, 48)
+    poses = [cell_for("S"), cell_for("SE"), cell_for("SW"), cell_for("N"),
+             figure("E", act=("throw", .15)).image(), cell_for("E", act="control")]
+    files[f"{prefix}-poses.png"] = sheet({(0, i): im for i, im in enumerate(poses)}, 6, 1, 56, 48)
+    # the puppet: col 0 hovering, col 1 striking (mirrors a throw)
+    cells = {(r, f): puppet_for(d, act) for r, d in enumerate(ROWS8) for f, act in enumerate((None, "strike"))}
+    files[f"{prefix}-puppet-8dir.png"] = sheet(cells, 2, 8, 64, 60)
+    files[f"{prefix}-knife.png"] = knife_sprite().image()
+    return files
+
+
+def manifest_entry(prefix="roi-su"):
+    def grid(file, cols, rows, cw, ch, anchor, **extra):
+        d = dict(file=file, w=cols * cw, h=rows * ch, cols=cols, rows=rows, cellW=cw, cellH=ch, anchor=anchor)
+        d.update(extra)
+        return d
+    return {
+        "id": "puppeteer",
+        "name": "Rối Sư",
+        "rim": [226, 194, 122],
+        "move8dir": grid(f"{prefix}-move-8dir.png", 6, 8, 56, 48, [28, 46], rowOrder=ROWS8),
+        "idle8dir": grid(f"{prefix}-idle-8dir.png", 8, 1, 56, 48, [28, 46], colOrder=ROWS8),
+        "poses": grid(f"{prefix}-poses.png", 6, 1, 56, 48, [28, 46],
+                      colOrder=["idle_S", "idle_SE", "idle_SW", "idle_N", "throw_E", "control_E"]),
+        "throw8dir": grid(f"{prefix}-throw-8dir.png", 3, 8, 64, 60, [32, 57], rowOrder=ROWS8,
+                          windCol=0, releaseCol=1, followCol=2),
+        "control8dir": grid(f"{prefix}-control-8dir.png", 7, 8, 56, 48, [28, 46], rowOrder=ROWS8,
+                            runCols=[0, 1, 2, 3, 4, 5], idleCol=6),
+        "puppet8dir": grid(f"{prefix}-puppet-8dir.png", 2, 8, 64, 60, [32, 57], rowOrder=ROWS8,
+                           colOrder=["hover", "strike"]),
+        "knife": grid(f"{prefix}-knife.png", 1, 1, 12, 5, [6, 2], colOrder=["normal"]),
+    }
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--concept":
         concept(sys.argv[2])
         print("wrote", sys.argv[2])
+    else:
+        import json
+        for name, im in build().items():
+            im.save(SPRITES / name)
+            print("wrote", name)
+        mp = SPRITES / "manifest.json"
+        m = json.loads(mp.read_text())
+        m["characters"]["roi-su"] = manifest_entry()
+        mp.write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n")
+        print("manifest: roi-su")

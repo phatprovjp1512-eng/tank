@@ -20,11 +20,13 @@ const STARTERS=[
   {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Lái Drone Chiến Đấu', skillDesc:'Bắn cầu năng lượng nổ (4 quả). Q đứng yên cầm tay điều khiển lái drone bay, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay.', hasSkill:true, isNew:true, preview:true},
   // Song Kiếm: dual-blade assassin, also a Test Nhân Vật preview for now.
   {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát 3 xoay tròn chém rơi đạn, chém sau lưng mạnh hơn. Q lướt xuyên địch, Q nữa biến về bóng.', hasSkill:true, isNew:true, preview:true},
+  // Rối Sư: puppeteer, also a Test Nhân Vật preview for now.
+  {id:'puppeteer',name:'Rối Sư',       colorIndex:1, accent:'#e2c27a', skillTitle:'Quạt Dao · Lên Dây', skillDesc:'Ném 3 dao hình quạt, tầm ngắn. Q đứng kéo dây dựng con rối sau lưng 5s: nó ném theo mỗi lần bạn ném (nửa sát thương). Địch bắn gãy rối thì bạn bị choáng.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
 // Q skill names shown on the skill button and in hints.
-const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone',dash:'Ảnh Bộ'};
+const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone',dash:'Ảnh Bộ',puppet:'Lên Dây'};
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
@@ -150,6 +152,11 @@ function sound(type){
     case 'dash':tone(1800,300,.16,.04,0,'triangle');tone(500,200,.1,.02,0,'sawtooth');break;
     case 'dashCut':tone(2200,700,.09,.04,0,'sawtooth');break;
     case 'blink':tone(300,1500,.12,.035,0,'triangle');tone(1800,2400,.06,.02,.05,'sine');break;
+    case 'puppet':tone(140,420,.34,.05,0,'sawtooth');tone(900,600,.08,.02,.06,'triangle');tone(700,450,.08,.02,.18,'triangle');break;
+    case 'puppetThrow':tone(760,240,.1,.025,0,'triangle');break;
+    case 'puppetHit':tone(520,300,.05,.035,0,'square');break;
+    case 'puppetBreak':tone(400,90,.3,.07,0,'square');tone(1200,300,.12,.04,0,'sawtooth');break;
+    case 'knock':tone(300,180,.07,.035,0,'triangle');break;
     case 'backstab':tone(1700,400,.12,.05,0,'sawtooth');tone(260,90,.14,.05,.02,'square');break;
     case 'drop':tone(240,120,.08,.03,0,'square');break;
     case 'orb':tone(980,520,.1,.035,0,'triangle');tone(1900,1400,.05,.015,0,'sine');break;
@@ -715,7 +722,7 @@ window.addEventListener('hashchange',invite);
 invite();
 
 function colorOfTankId(id,fallbackIdx){
-  return id==='red'?1:id==='green'?0:id==='hunter'?3:id==='engineer'||id==='blade'?2:(fallbackIdx%4);
+  return id==='red'?1:id==='green'?0:id==='hunter'?3:id==='engineer'||id==='blade'?2:id==='puppeteer'?1:(fallbackIdx%4);
 }
 function onNetwork(event,data){
   switch(event){
@@ -1177,10 +1184,11 @@ function hud(s){
     const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
     const droneOut=!!(myDrone&&player.piloting);
     const droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
-    const busy=player.skillTime>0||!!player.air||droneOut, cd=player.skillCd||0, leap=skill==='leap';
+    const puppetUp=!!player.puppet;
+    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp, cd=player.skillCd||0, leap=skill==='leap';
     skillBtn.classList.toggle('active',busy);
     skillBtn.classList.toggle('cooldown',!busy&&cd>0);
-    put('skill-label',busy?(droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):player.shadowTime>0?'Về!':cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    put('skill-label',busy?(puppetUp?'Rối '+Math.ceil(player.puppet.time)+'s':droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):player.shadowTime>0?'Về!':cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
@@ -1210,7 +1218,8 @@ function hud(s){
   const hunter=Engine.SKILLS?.[player?.tankId]==='leap', charger=gun?.charge;
   const engineer=Engine.SKILLS?.[player?.tankId]==='drone';
   const blade=Engine.SKILLS?.[player?.tankId]==='dash';
-  const keysHint=blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt, Q nữa về bóng':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
+  const keysHint=puppeteer?'WASD lái · Chuột ngắm ném 3 dao · R nạp · Q dựng con rối ném theo':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt, Q nữa về bóng':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
   let hint=touch.matches?(hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
@@ -1239,6 +1248,14 @@ function hud(s){
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint=player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
+  }else if(puppeteer&&player.alive&&player.puppet){
+    const m=player.puppet, P=Engine.PUPPET;
+    color='#e2c27a';
+    hint=m.rise>0?'Đang kéo dây dựng rối… (đứng yên)':
+      'Con rối ném theo mỗi lần bạn ném · còn '+Math.ceil(m.time)+'s · rối '+Math.max(0,Math.ceil(m.hp))+'/'+P.hp+(m.hp<P.hp?' · đừng để gãy!':'');
+  }else if(puppeteer&&player.alive&&player.recover>0){
+    color='#ff8095';
+    hint='Rối gãy · choáng!';
   }else if(blade&&player.alive&&player.shadowTime>0){
     color='#8fb7d5';
     hint=(touch.matches?'Chạm Q':'Nhấn Q')+' lần nữa để biến về bóng · còn '+player.shadowTime.toFixed(1)+'s';

@@ -67,6 +67,20 @@ Cân bằng (bot tự chơi, không phải người thật): ở chế độ má
 
 Bộ hình được vẽ bằng mã: `python3 assets/art-src/song-kiem/build.py` tạo lại các tệp PNG và mục `song-kiem` trong `manifest.json`; `--concept <tệp.png>` vẽ bảng xem trước. Mỗi khung được vẽ ở độ phân giải gấp 4 rồi thu nhỏ (giữ nền trong suốt hẳn), thêm viền tối theo màu của từng mảng và chút lốm đốm, để có nét mềm và màu trầm giống các nhân vật khác.
 
+### Rối Sư (xem trước)
+
+Người điều khiển rối, nam, mã `puppeteer` (bộ hình `roi-su-*` trong `assets/sprites/`). Hiện chỉ chơi được trong **Test Nhân Vật** (nhãn XEM TRƯỚC). Tóc đỏ hồng bù xù che trán, mắt hổ phách lim dim, áo khoác dài màu nâu đất viền đồng cổ dựng cao, nhẫn đồng ở ngón tay. Con rối là rối gỗ cao hơn chủ một chút, mặt nạ sơn trắng có vạch đỏ, trùm khăn xám rách, tay dài nhiều khớp với ba ngón gỗ nhọn, lơ lửng trên dây. Máu 90, giáp 50. Không có phép thuật: phép thuật chỉ dành cho skin sau này (skin quỷ tím thay con rối bằng con quỷ, cùng chỗ đứng và cùng chỉ số).
+
+**Quạt Dao (đánh thường).** Mỗi lần ném là 3 con dao xòe hình quạt, mỗi dao 20 sát thương (Bắn Nhanh: 1 tim). Dao bay nhanh hơn đạn súng một chút nhưng chỉ đi khoảng 230 px rồi rơi, không nảy tường. Đối thủ trúng một dao thì nhấp nháy 0,35 giây nên các dao còn lại của cùng một quạt bay xuyên qua: quạt giúp dễ trúng hơn chứ không nhân sát thương. 4 lần ném rồi nạp 3 giây, cách nhau 0,65 giây.
+
+**Lên Dây (phím Q).** Đứng yên 0,4 giây kéo dây, con rối trồi lên sau lưng (mọi người đều thấy, có vòng bụi). Sau đó nó lơ lửng sau lưng chủ khoảng 34 px trong 5 giây, bay qua tường được. Con rối **không tự ngắm**: mỗi lần chủ ném, 0,3 giây sau nó ném lại đúng hướng đó, từ chỗ nó đứng, mỗi dao **nửa sát thương** (10). Ở Bắn Nhanh, dao của con rối **không lấy tim**, chỉ đẩy lùi đối thủ 14 px. Đối thủ **bắn được con rối** (40 máu, hiện thanh máu nhỏ khi bị trúng); bắn gãy thì con rối biến mất và chủ **bị choáng 0,5 giây**, không chạy, không ném được. Khi con rối đang lên, chủ chạy chậm còn 90%. Hồi chiêu 14 giây tính từ lúc kéo dây (sân tập 2,4 giây, nhưng phải đợi con rối cũ hết mới dựng được con mới).
+
+Thông số ở `WEAPONS.puppeteer` và `PUPPET` trong `dist/engine.js`. Bot Rối Sư giữ khoảng cách gần hơn bot súng (khoảng 230 px, cho vừa tầm dao) và dựng con rối khi đang đánh nhau ở tầm dao.
+
+Cân bằng (bot tự chơi, không phải người thật): ở chế độ máu/giáp, 1 đấu 1 với Nam (24 trận) Rối Sư thắng số ván khoảng 0,96 lần Nam; trận 4 người (2 Rối Sư, Nam, Nữ, 24 trận) thì sát thương mỗi trận ngang súng. Ở chế độ tim, bot Rối Sư thắng khoảng 2 lần, vì quạt dao bù được độ ngắm lệch của bot, mà ở chế độ này trúng là mất tim, không tính sát thương. Với người chơi ngắm chuẩn, quạt dao ít lợi hơn. Cần thử với người thật, và chỉnh lại khi có chỉ số tốc độ chạy.
+
+Bộ hình được vẽ bằng mã: `python3 assets/art-src/roi-su/build.py` tạo lại các tệp PNG (người: chạy, đứng, ném, giật dây; con rối: lơ lửng, vồ; con dao) và mục `roi-su` trong `manifest.json`; `--concept <tệp.png>` vẽ bảng xem trước. Cách vẽ giống Song Kiếm: vẽ ở độ phân giải gấp 4 rồi thu nhỏ.
+
 ### Lao Thủ
 
 Nhân vật ném lao, mã `hunter` (bộ hình `lao-thu-*` trong `assets/sprites/`). Máu 90, giáp 50, viền xanh ngọc khi bạn cầm. Thông số ở dòng `hunter` của `WEAPONS`, `CHARACTERS` và ở `LEAP` trong `dist/engine.js`.
@@ -90,6 +104,7 @@ Thông số được chỉnh bằng các trận toàn bot (bot biết chạy kh�
 | Lao Thủ | 90 | 50 | 25 khi chém, 20–80 khi ném lao |
 | Kỹ Sư Drone (xem trước) | 90 | 50 | 22 mỗi vụ nổ |
 | Song Kiếm (xem trước) | 90 | 50 | 13 mỗi nhát, 22 khi xoay, 15 khi lướt qua, gấp 1,5 khi đâm lén |
+| Rối Sư (xem trước) | 90 | 50 | 20 mỗi dao (quạt 3 dao), 10 mỗi dao của con rối |
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
