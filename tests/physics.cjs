@@ -154,7 +154,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
- assert.deepEqual(Object.keys(C).sort(),['blade','engineer','green','hunter','knight','puppeteer','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone, Song Kiếm and Rối Sư (previews) added
+ assert.deepEqual(Object.keys(C).sort(),['blade','chakram','engineer','green','hunter','knight','puppeteer','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone, Song Kiếm, Rối Sư, Hiệp Sĩ and Vòng Đao (previews) added
  for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
@@ -218,7 +218,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // the first wall bounces the roll back off it, a second wall stops it, 0.2s before the
 // next shot, 10s cooldown.
 {
- assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash',puppeteer:'puppet',knight:'guard'});
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash',puppeteer:'puppet',knight:'guard',chakram:'orbit'});
  assert.deepEqual(Engine.ROLL,{time:0.4,speed:320,cooldown:10,fireDelay:0.2,rebound:0.14});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -1561,7 +1561,140 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.has('guard')&&evs.has('wave')&&evs.has('cleave')&&evs.has('excalibur'),'bot knight guards, slams, sword-waves, and lands Excalibur');
  }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích)');
+// Chiến Binh Vòng Đao: two chakrams thrown out to `range` and homing back (no reload: a caught ring
+// is ready again); Q Hộ Thân = three rings circle her for 3 s (stop shots, cut foes), Q again fans them out.
+{
+ const R=Engine.RING, O=Engine.ORBIT;
+ assert.equal(Engine.SKILLS.chakram,'orbit');
+ assert.deepEqual(Engine.CHARACTERS.chakram,{hp:90,armor:50,damage:14,armorRegen:{delay:4,rate:10}});
+ assert.equal(R.count,2); assert.equal(R.rehit,false);
+ const mk=(players,hearts=0)=>{
+  const e=new Engine(players,99,0,{cols:15,rows:9,zone:false,target:99,hearts});
+  const s=e.state; s.phase='play'; s.time=999; s.walls=[]; s.items=[]; e.itemDelay=Infinity;
+  for(const q of s.players)Object.assign(q,{invuln:0,cooldown:0,reload:0});
+  return e;
+ };
+ const duo=(hearts=0,foe='red')=>mk([{name:'VD',bot:false,color:2,tankId:'chakram',team:''},{name:'A',bot:false,color:1,tankId:foe,team:''}],hearts);
+ const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
+ const life=q=>q.hp+q.armor;
+ // 1) Stats: 90 health, 50 armor, two rings in hand, nothing to reload.
+ {
+  const e=duo(), [p]=e.state.players;
+  assert.equal(p.maxHp,90); assert.equal(p.maxArmor,50); assert.equal(e.ringsHeld(0),2);
+  assert.equal(e.startReload(p,0),false,'rings never reload');
+ }
+ // 2) A throw flies out, cuts the foe once, turns at range, flies back and is caught: ring back in hand.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:330,y:300});
+  let evs=run(e,1,()=>[{fire:true,a:0},{}]);
+  assert(evs.includes('ringThrow')&&s.rings.length===1&&e.ringsHeld(0)===1&&p.ammo===1,'one ring leaves the hand');
+  evs=run(e,40,()=>[{a:0},{}]);
+  assert(evs.includes('ringHit'),'ring cuts the foe on the way out');
+  assert.equal(life(a),150-R.damage,'cut once for RING.damage');
+  assert(a.x>330,'cut pushes the foe back');
+  evs=run(e,120,()=>[{a:0},{}]);
+  assert(evs.includes('ringCatch')&&s.rings.length===0&&e.ringsHeld(0)===2,'ring comes back to her hand');
+  assert.equal(life(a),150-R.damage,'same throw never cuts the same foe twice');
+ }
+ // 3) Two throws in a row (RING.delay apart), then the hand is empty until a ring returns.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:200,y:300,a:Math.PI/2}); Object.assign(a,{x:600,y:100});
+  run(e,1,()=>[{fire:true,a:Math.PI/2},{}]);
+  run(e,Math.ceil(R.delay*60)+1,()=>[{fire:true,a:Math.PI/2},{}]);
+  assert.equal(s.rings.length,2); assert.equal(e.ringsHeld(0),0);
+  run(e,5,()=>[{fire:true,a:Math.PI/2},{}]);
+  assert.equal(s.rings.length,2,'no ring in hand: no throw');
+ }
+ // 4) A wall turns the ring early; on the way back it flies through walls to her.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:200,y:100});
+  s.walls=[{x:260,y:250,w:20,h:100}];
+  let evs=run(e,1,()=>[{fire:true,a:0},{}]);
+  for(let k=0;k<20&&s.rings[0].out;k++)evs.push(...run(e,1,()=>[{a:0},{}]));
+  assert(evs.includes('ringWall')&&!s.rings[0].out,'wall turns it back');
+  assert(s.rings[0].x<262,'never passes the wall going out');
+  Object.assign(p,{x:420,y:300});  // she walks round the wall: it homes to her through the wall
+  evs=run(e,90,()=>[{a:0},{}]);
+  assert(evs.includes('ringCatch')&&e.ringsHeld(0)===2,'returning ring crosses the wall to her');
+ }
+ // 5) A ring that missed going out can still cut on the way back.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:600,y:100});
+  run(e,1,()=>[{fire:true,a:0},{}]);
+  run(e,Math.ceil(R.range/R.speed*60)+2,()=>[{a:0},{}]);
+  assert(!s.rings[0].out,'turned');
+  Object.assign(a,{x:(s.rings[0].x+200)/2,y:300});
+  const evs=run(e,40,()=>[{a:0},{}]);
+  assert(evs.includes('ringHit')&&life(a)===150-R.damage,'cut on the way back');
+ }
+ // 6) Q: three rings circle her, stop enemy shots, cut a foe up close (every ORBIT.tick).
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:500,y:300,a:Math.PI});
+  let evs=run(e,1,()=>[{skill:true,skillA:0},{}]);
+  assert(evs.includes('orbit')&&p.orbit>0&&p.skillCd>O.cooldown-0.1,'Q raises the orbit');
+  run(e,1,()=>[{},{fire:true,a:Math.PI}]);
+  evs=run(e,60,()=>[{},{}]);
+  assert(evs.includes('orbitBlock'),'orbit stops a bullet');
+  assert.equal(life(p),140,'bullet never reached her');
+  Object.assign(a,{x:300+O.radius+17,y:300});
+  const before=life(a);
+  evs=run(e,Math.ceil(O.tick*60)+2,()=>[{},{}]);
+  assert(life(a)<before,'circling rings cut a foe touching them');
+ }
+ // 7) Q again (after ORBIT.arm): the three fly out in a fan toward skillA, then vanish once back.
+ {
+  const e=duo(), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:300,y:480});
+  run(e,1,()=>[{skill:true,skillA:0},{}]);
+  run(e,Math.ceil(O.arm*60)+1,()=>[{},{}]);
+  const evs=run(e,1,()=>[{skill:true,skillA:Math.PI/2},{}]);
+  assert(evs.includes('orbitFan')&&p.orbit===0,'second Q fans the rings out');
+  const fan=s.rings.filter(r=>r.extra);
+  assert.equal(fan.length,O.count);
+  assert(Math.abs(Math.atan2(fan[1].vy,fan[1].vx)-Math.PI/2)<1e-6,'middle ring flies along skillA');
+  assert.equal(e.ringsHeld(0),2,'fan rings do not use her hand');
+  run(e,30,()=>[{},{}]);
+  assert.equal(life(a),150-O.fanDamage,'fan ring hits for ORBIT.fanDamage');
+  run(e,180,()=>[{},{}]);
+  assert.equal(s.rings.length,0,'fan rings are gone once they are back');
+ }
+ // 8) Orbit runs out on its own after ORBIT.time and fans along her aim.
+ {
+  const e=duo(), s=e.state, [p]=s.players;
+  Object.assign(p,{x:300,y:300,a:0});
+  run(e,1,()=>[{skill:true,skillA:0},{}]);
+  const evs=run(e,Math.ceil(O.time*60)+2,()=>[{a:Math.PI},{}]);
+  assert(evs.includes('orbitFan')&&p.orbit===0,'auto fan when time runs out');
+ }
+ // 9) Heart mode: a ring cut costs one heart.
+ {
+  const e=duo(3), s=e.state, [p,a]=s.players;
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:330,y:300});
+  run(e,1,()=>[{fire:true,a:0},{}]); run(e,40,()=>[{a:0},{}]);
+  assert.equal(a.hp,2,'one heart');
+ }
+ // 10) Dying or switching hero clears her rings and orbit.
+ {
+  const e=duo(), s=e.state, [p]=s.players;
+  run(e,1,()=>[{fire:true,a:0},{}]); run(e,1,()=>[{skill:true,skillA:0},{}]);
+  e.damage(0,1,999);
+  run(e,2,()=>[{},{}]);
+  assert.equal(p.orbit,0); assert.equal(s.rings.filter(r=>r.owner===0).length,0);
+ }
+ // 11) Bots play her over a match: throw, catch, raise the orbit and fan it out.
+ {
+  const e=new Engine([{name:'VD',bot:true,color:2,tankId:'chakram'},{name:'N',bot:true,color:1,tankId:'red'}],5,0,{cols:15,rows:9,zone:false,target:5});
+  const evs=new Set();
+  for(let k=0;k<60*300&&e.state.phase!=='end'&&!['ringThrow','ringCatch','ringHit','orbit','orbitFan'].every(t=>evs.has(t));k++){e.step(1/60);for(const v of e.state.events)evs.add(v.type);}
+  assert(['ringThrow','ringCatch','ringHit','orbit','orbitFan'].every(t=>evs.has(t)),'bot Vòng Đao throws, catches, orbits and fans: '+[...evs].join(','));
+ }
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân)');
 
 
 

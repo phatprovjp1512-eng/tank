@@ -11,7 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone', blade: 'song-kiem', puppeteer: 'roi-su', knight: 'hiep-si' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone', blade: 'song-kiem', puppeteer: 'roi-su', knight: 'hiep-si', chakram: 'vong-dao' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -27,7 +27,8 @@
     'ky-su-drone': [255, 170, 96],
     'song-kiem': [140, 205, 255],
     'roi-su': [255, 214, 150],
-    'hiep-si': [255, 228, 150]
+    'hiep-si': [255, 228, 150],
+    'vong-dao': [150, 236, 205]
   };
   const rimCache = {};
   function sheetImage(ss, charKey, spec, rim = false) {
@@ -153,7 +154,11 @@
       bashing = false,     // Hiệp Sĩ Khiên: the shield slam that ends the guard
       windup = false,      // Hiệp Sĩ Khiên: sword cocked back before slash / Excalibur lands
       resting = false,     // Hiệp Sĩ Khiên: post-Excalibur sword-recovery cooldown animation
-      restProgress = 0     // 0..1 through the 4-frame sword-recovery animation
+      restProgress = 0,    // 0..1 through the 4-frame sword-recovery animation
+      ringsHeld = 2,       // Chiến Binh Vòng Đao: chakrams in hand (2, 1 or 0)
+      ringThrow = 0,       // Chiến Binh Vòng Đao: 0..1 through a throw (0 = not throwing)
+      lastRing = false,    // Chiến Binh Vòng Đao: this throw sends her last chakram (no spare in the other hand)
+      casting = false      // Chiến Binh Vòng Đao: flinging the Q fan
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -301,6 +306,22 @@
         spec = cfg.idle8dir; row = 0; col = aimRow;
       } else if (ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = aimRow; col = 0;
+      }
+    } else if (charKey === 'vong-dao') {
+      // Chiến Binh Vòng Đao: Q fan (cast8dir), throw (throw8dir: wind-up, release, follow-through;
+      // cols 3-5 when it is her last chakram), running and standing blocks by chakrams in hand.
+      const block = Math.max(0, Math.min(2, 2 - (ringsHeld | 0)));
+      if (casting && cfg.cast8dir && ss.ready(cfg.cast8dir.file)) {
+        spec = cfg.cast8dir; row = aimRow; col = 0;
+      } else if (ringThrow > 0 && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+        spec = cfg.throw8dir; row = aimRow;
+        col = (lastRing ? cfg.throw8dir.lastOffset : 0) + (ringThrow < 0.22 ? 0 : ringThrow < 0.62 ? 1 : 2);
+      } else if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = moveRow; col = block * 6 + walkCol;
+      } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
+        spec = cfg.idle8dir; row = block; col = aimRow;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = block * 6;
       }
     } else if (charKey === 'roi-su') {
       // Rối Sư: dedicated 8-dir forehand/backhand dagger slash (slash8dir), 4-frame golden-wire knife reload,
@@ -576,6 +597,17 @@
       trim: ['#85601f', '#b98d34', '#e0bb5c'],
       gun: ['#23253a', '#5c6580', '#e8edf7', '#ffffff'],
       style: 'knight'
+    },
+    // Chiến Binh Vòng Đao: drawn from its sprite sheets; these colors are only a fallback.
+    chakram: {
+      id: 'chakram', colorIndex: 2,
+      armor: ['#0f3a33', '#16614f', '#21957a', '#55cfae', '#9cf0d4'],
+      cape: ['#1f2638', '#353f5c', '#56617f'],
+      face: '#fde9da', faceShade: '#d79a8c',
+      eye: '#0f4a3c', glow: '#f0b46e',
+      trim: ['#8a5124', '#c77d3a', '#f0b46e'],
+      gun: ['#4a2a14', '#8a5124', '#f0b46e', '#ffe2b8'],
+      style: 'chakram'
     }
   };
   const BY_INDEX = [SKINS.green, SKINS.red, SKINS.blue, SKINS.boss];
@@ -982,19 +1014,24 @@
       // Hiệp Sĩ Khiên previews Trảm Thép facing right and the raised shield facing left.
       const knightCut = charKey === 'hiep-si' && step.shoot && step.deg === 0;
       const knightGuard = charKey === 'hiep-si' && step.shoot && step.deg === 180;
+      // Chiến Binh Vòng Đao previews a throw facing right and the Q fan facing left.
+      const ringPreview = charKey === 'vong-dao' && step.shoot;
       const ok = drawSheetHero(c, charKey, {
+        ringThrow: ringPreview && step.deg === 0 ? (sub + 0.5) / 6 : 0,
+        casting: ringPreview && step.deg === 180 && sub >= 2,
+        ringsHeld: ringPreview && step.deg === 0 && sub >= 3 ? 1 : 2,
         windup: knightCut && sub < 2,
         guarding: knightGuard,
         guardFull: knightGuard && sub >= 3,
         aimAngle: rad,
         moveAngle: rad,
         walk: frame,
-        moving: Boolean(step.move) && !throwPreview && !cutPreview && !knightCut && !knightGuard,
+        moving: Boolean(step.move) && !throwPreview && !cutPreview && !knightCut && !knightGuard && !ringPreview,
         cutHand: cutPreview ? (step.deg === 0 ? 'front' : 'spin') : '',
         swing: cutPreview ? (sub + 0.5) / 6 : knightCut && sub >= 2 ? (sub - 1.5) / 4 : 0,
         charge: throwPreview && sub < 4 ? (sub + 1) / 4 : 0,
         frame,
-        recoil: throwPreview ? (sub === 4 ? 0.9 : sub === 5 ? 0.45 : 0) : step.shoot && charKey !== 'hiep-si' ? (sub === 1 || sub === 3 ? 0.9 : 0.45) : 0,
+        recoil: throwPreview ? (sub === 4 ? 0.9 : sub === 5 ? 0.45 : 0) : step.shoot && charKey !== 'hiep-si' && charKey !== 'vong-dao' ? (sub === 1 || sub === 3 ? 0.9 : 0.45) : 0,
         shootFrame: step.shoot && charKey === 'nu-tieu-lien' ? sub : undefined,
         time: t,
         shield: 0,

@@ -1140,6 +1140,162 @@
         ],
         "frames": 4
       }
+    },
+    "vong-dao": {
+      "id": "chakram",
+      "name": "Chiến Binh Vòng Đao",
+      "rim": [
+        150,
+        230,
+        205
+      ],
+      "move8dir": {
+        "file": "vong-dao-move-8dir.png",
+        "w": 1008,
+        "h": 384,
+        "cols": 18,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "frames": 6,
+        "heldBlocks": [
+          2,
+          1,
+          0
+        ]
+      },
+      "idle8dir": {
+        "file": "vong-dao-idle-8dir.png",
+        "w": 448,
+        "h": 144,
+        "cols": 8,
+        "rows": 3,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "heldRows": [
+          2,
+          1,
+          0
+        ]
+      },
+      "poses": {
+        "file": "vong-dao-poses.png",
+        "w": 336,
+        "h": 48,
+        "cols": 6,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "idle_S",
+          "idle_SE",
+          "idle_SW",
+          "idle_N",
+          "throw_E",
+          "cast_S"
+        ]
+      },
+      "throw8dir": {
+        "file": "vong-dao-throw-8dir.png",
+        "w": 384,
+        "h": 480,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "windCol": 0,
+        "releaseCol": 1,
+        "followCol": 2,
+        "lastOffset": 3
+      },
+      "cast8dir": {
+        "file": "vong-dao-cast-8dir.png",
+        "w": 64,
+        "h": 480,
+        "cols": 1,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "ring": {
+        "file": "vong-dao-ring.png",
+        "w": 56,
+        "h": 14,
+        "cols": 4,
+        "rows": 1,
+        "cellW": 14,
+        "cellH": 14,
+        "anchor": [
+          7,
+          7
+        ],
+        "colOrder": [
+          "spin0",
+          "spin1",
+          "spin2",
+          "spin3"
+        ]
+      }
     }
   }
 }

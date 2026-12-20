@@ -27,7 +27,7 @@ const bonuses = {
 const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 
 // Rim colour of your own shots per hero: the hero's rim colour mixed halfway to white.
-const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff',puppeteer:'#ffe6b8',knight:'#fff0c4'};
+const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff',puppeteer:'#ffe6b8',knight:'#fff0c4',chakram:'#c8f5e6'};
 
 class Arena {
   constructor(canvas,sound){
@@ -466,6 +466,20 @@ class Arena {
         this.particles.push({x:x+Math.cos(sa)*24,y:y+Math.sin(sa)*20,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,ttl:.18,color:i%3===0?'#ffffff':i%2?'#fff3b8':'#e0bb5c',size:i%3===0?3:2});}
       return;
     }
+    if(type==='ringThrow'){this.sound('ringThrow');return;}
+    if(type==='ringCatch'){this.sound('ringCatch');return;}
+    if(type==='ringWall'||type==='ringHit'||type==='orbitBlock'){
+      if(type==='ringHit')this.sound('ringHit');else if(type==='orbitBlock')this.sound('block');else this.sound('ringWall');
+      if(!this.reduced)for(let i=0;i<6;i++){const a=Math.random()*6.28,sp=50+Math.random()*70;
+        this.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,ttl:.1+Math.random()*.08,color:i%2?'#ffe2b8':'#f0b46e',size:2});}
+      return;
+    }
+    if(type==='orbit'){this.sound('orbit');return;}
+    if(type==='orbitFan'){
+      this.sound('orbitFan');
+      if(!this.reduced){this.shake=Math.max(this.shake||0,.05);}
+      return;
+    }
     if(type==='block'){
       // Incoming projectile or melee bounced off the enlarged reflect shield!
       this.sound('block');
@@ -824,6 +838,11 @@ class Arena {
         c.beginPath();c.moveTo(p.x,p.y);c.lineTo(x,y);stroke([4,5]);
         ring(x,y,P.drillRadius,true);
       }
+    }else if(p.orbit>0&&E.ORBIT){
+      const O=E.ORBIT;
+      ready=(p.orbitAge||0)>=O.arm;
+      for(let k=0;k<O.count;k++)arrow(p.x,p.y,a+(k-(O.count-1)/2)*O.spread,O.range,10);
+      label='Toả';
     }else if(p.guard>0){
       const G=E.GUARD,big=(p.guardCharge||0)>=G.heartCharge;
       ready=(p.guardAge||0)>=G.arm;
@@ -844,6 +863,12 @@ class Arena {
         const P=E.PUPPET,h=Math.atan2(Math.sin(p.a),Math.cos(p.a));
         ring(p.x-Math.cos(h)*P.follow,p.y-Math.sin(h)*P.follow,P.hitbox+5,true,[3,3]);
         ring(p.x,p.y,P.slashReach,false,[4,6]);
+      }else if(skill==='orbit'&&E.ORBIT){
+        ring(p.x,p.y,E.ORBIT.radius,false,[4,4]);
+        for(let k=0;k<E.ORBIT.count;k++){
+          const q=t*E.ORBIT.spin+k*Math.PI*2/E.ORBIT.count;
+          ring(p.x+Math.cos(q)*E.ORBIT.radius,p.y+Math.sin(q)*E.ORBIT.radius,E.ORBIT.hitbox,true);
+        }
       }else if(skill==='guard'){
         const G=E.GUARD;ready=ready&&!(p.cleave>0);
         cone(p.x,p.y,a,RADIUS_PX+G.far+4,G.arc,RADIUS_PX+G.near-4);
@@ -1028,7 +1053,7 @@ class Arena {
       if(isSheet){
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll + craft!
         window.HeroArt.drawHeroSprite(c, skinKey, {
-          aimAngle:knight&&p.bash>0&&Number.isFinite(p.waveA)?p.waveA:knight&&p.guard>0&&Number.isFinite(p.guardA)?p.guardA:p.a,
+          aimAngle:p.tankId==='chakram'&&p.fan>0&&Number.isFinite(p.castA)?p.castA:knight&&p.bash>0&&Number.isFinite(p.waveA)?p.waveA:knight&&p.guard>0&&Number.isFinite(p.guardA)?p.guardA:p.a,
           moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
@@ -1041,6 +1066,8 @@ class Arena {
           bashing:knight&&p.bash>0, windup:knight&&p.cleave>0,
           resting:knight&&p.rest>0&&!(p.swing>0),
           restProgress:knight&&p.rest>0?1-p.rest/(KC?.rest||1.15):0,
+          ringsHeld:p.tankId==='chakram'?(p.ammo??2):2, ringThrow:p.tankId==='chakram'&&p.swing>0?1-p.swing/.24:0,
+          lastRing:p.lastRings===1, casting:p.tankId==='chakram'&&p.fan>0,
           scale:1, footX:ox, footY:16-lift+oy
         });
       }else{
@@ -1522,6 +1549,51 @@ class Arena {
   }
 
   // Lao Thủ's javelin sprite (pointing east in the sheet): col 0 plain, 1 full charge, 2 stuck in a wall.
+  // Chiến Binh Vòng Đao: thrown chakrams (spinning sprite, a faint arc trail, a ground shadow)
+  // and the three circling her during Vòng Đao Hộ Thân.
+  drawRingSprite(x,y,spin,alpha=1,rim=''){
+    const ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['vong-dao']?.ring;
+    const c=this.ctx;
+    c.save();c.globalAlpha*=alpha;c.imageSmoothingEnabled=false;
+    const X=Math.round(x),Y=Math.round(y);
+    c.fillStyle='rgba(11,8,20,.35)';c.fillRect(X-5,Y+6,10,2);
+    if(rim){c.fillStyle=rim;c.globalAlpha*=.55;c.beginPath();c.arc(X,Y,7.5,0,Math.PI*2);c.fill();c.globalAlpha/= .55;}
+    if(spec&&ss.ready(spec.file)){
+      const col=Math.floor(((spin%(Math.PI/2))+Math.PI/2)%(Math.PI/2)/(Math.PI/8))&3;
+      c.drawImage(ss.images[spec.file],col*spec.cellW,0,spec.cellW,spec.cellH,X-spec.anchor[0],Y-spec.anchor[1],spec.cellW,spec.cellH);
+    }else{
+      c.strokeStyle='#c77d3a';c.lineWidth=2;c.beginPath();c.arc(X,Y,4,0,Math.PI*2);c.stroke();
+    }
+    c.restore();
+  }
+  drawRings(s,t,inView){
+    const c=this.ctx, O=window.Engine?.ORBIT;
+    for(const r of s.rings||[]){
+      if(!inView(r.x,r.y,30))continue;
+      const rim=r.owner===this.me?(MY_SHOT_RIM.chakram):'';
+      if(!this.reduced&&Number.isFinite(r.vx)){
+        // a short bronze swoosh behind it
+        const sp=Math.hypot(r.vx,r.vy)||1, ux=r.vx/sp, uy=r.vy/sp;
+        c.save();c.strokeStyle=r.extra?'rgba(255,226,184,.45)':'rgba(240,180,110,.4)';c.lineWidth=3;
+        c.beginPath();c.moveTo(r.x-ux*4,r.y-uy*4);c.lineTo(r.x-ux*16,r.y-uy*16);c.stroke();c.restore();
+      }
+      this.drawRingSprite(r.x,r.y,r.spin||0,1,rim);
+    }
+    if(!O)return;
+    s.players.forEach((p,i)=>{
+      if(!p.alive||!(p.orbit>0)||!inView(p.x,p.y,60))return;
+      const a0=p.orbitA||0;
+      if(!this.reduced){
+        c.save();c.strokeStyle='rgba(240,180,110,.22)';c.lineWidth=2;c.setLineDash([4,6]);
+        c.beginPath();c.arc(p.x,p.y,O.radius,0,Math.PI*2);c.stroke();c.restore();
+      }
+      for(let k=0;k<O.count;k++){
+        const a=a0+k*Math.PI*2/O.count;
+        this.drawRingSprite(p.x+Math.cos(a)*O.radius,p.y+Math.sin(a)*O.radius,a*3,1,i===this.me?MY_SHOT_RIM.chakram:'');
+      }
+    });
+  }
+
   drawJavelin(x,y,a,col,alpha=1,rim=''){
     const ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['lao-thu']?.javelin;
     const c=this.ctx;
@@ -2892,6 +2964,7 @@ class Arena {
       if(!inView(b.x,b.y,30))continue;
       this.drawBullet(b);
     }
+    this.drawRings(s,t,inView);
     for(const m of s.missiles||[]){
       if(inView(m.x,m.y,80))this.missile(m,s.players,t);
     }

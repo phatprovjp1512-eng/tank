@@ -24,11 +24,13 @@ const STARTERS=[
   {id:'puppeteer',name:'Rối Sư',       colorIndex:1, accent:'#c084fc', skillTitle:'Lên Dây · Hợp Kích Khoan', skillDesc:'Nhấp chém dao ngắn, giữ tụ ném 1 dao rồi nạp lại. Q gọi rối 20s (hồi 30s): nhấp rối nhích sát chủ chém sóng khí thật xa, giữ nhả 1 kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất!', hasSkill:true, isNew:true, preview:true},
   // Hiệp Sĩ Khiên: 3-hit sword-wave combo + Hit-3 overhead Excalibur beam + rest; Q 4s stationary giant reflect shield -> forward shockwave!
   {id:'knight',name:'Hiệp Sĩ Khiên',   colorIndex:0, accent:'#e0bb5c', skillTitle:'Kiếm Khí Excalibur · Khiên Phản Đạn', skillDesc:'Đứng yên khi đánh thường, chém 3 phát rồi hồi chiêu: 2 phát đầu bắn kiếm khí lưỡi liềm, phát 3 chém từ trên trời phóng kiếm khí thẳng Excalibur! Q giơ khiên trên tay phóng to đứng yên 4s (khóa 1 hướng, không xoay được) dội ngược mọi đạn; hết 4s hoặc bấm Q lại tung sóng xung kích.', hasSkill:true, isNew:true, preview:true},
+  // Chiến Binh Vòng Đao: two returning chakrams instead of a gun; Q circling rings that stop shots, then a fan throw.
+  {id:'chakram',name:'Chiến Binh Vòng Đao', colorIndex:2, accent:'#4fd1a8', skillTitle:'Vòng Đao · Vòng Đao Hộ Thân', skillDesc:'Ném vòng đao bay thẳng rồi tự quay về tay, cứa địch cả lượt đi lẫn lượt về, xuyên qua nhiều người. Có 2 vòng, không cần nạp đạn. Q: 3 vòng đao xoay quanh người 3s chặn đạn và cứa địch đứng sát; nhấn Q lần nữa bắn 3 vòng toả hình quạt.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
 // Q skill names shown on the skill button and in hints.
-const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone',dash:'Ảnh Bộ',puppet:'Lên Dây',guard:'Khiên 4s'};
+const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone',dash:'Ảnh Bộ',puppet:'Lên Dây',guard:'Khiên 4s',orbit:'Hộ Thân'};
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
@@ -174,6 +176,12 @@ function sound(type){
     case 'knightReady':tone(980,1480,.08,.03,0,'triangle');tone(1960,2240,.09,.02,.05,'sine');break;
     case 'guard':tone(1380,1080,.1,.045,0,'square');tone(360,300,.16,.04,.02,'triangle');break;
     case 'block':tone(2400,3200,.06,.04,0,'square');tone(1500,2600,.08,.03,.02,'triangle');break;
+    case 'ringThrow':tone(700,1300,.12,.035,0,'triangle');tone(1900,1500,.06,.015,.02,'sine');break;
+    case 'ringCatch':tone(1500,1800,.05,.03,0,'square');break;
+    case 'ringHit':tone(1700,900,.07,.04,0,'sawtooth');break;
+    case 'ringWall':tone(1300,700,.05,.03,0,'square');break;
+    case 'orbit':tone(500,1100,.2,.04,0,'triangle');tone(1100,1600,.14,.025,.08,'sine');break;
+    case 'orbitFan':tone(1400,500,.18,.05,0,'sawtooth');tone(2200,1200,.1,.025,.02,'triangle');break;
     case 'wave':tone(260,68,.26,.075,0,'sawtooth');tone(920,320,.14,.03,0,'triangle');break;
     case 'waveBig':tone(260,48,.36,.095,0,'sawtooth');tone(1620,480,.18,.045,0,'square');break;
     case 'backstab':tone(1700,400,.12,.05,0,'sawtooth');tone(260,90,.14,.05,.02,'square');break;
@@ -746,7 +754,7 @@ window.addEventListener('hashchange',invite);
 invite();
 
 function colorOfTankId(id,fallbackIdx){
-  return id==='red'?1:id==='green'?0:id==='hunter'?3:id==='engineer'||id==='blade'?2:id==='puppeteer'?1:id==='knight'?0:(fallbackIdx%4);
+  return id==='red'?1:id==='green'?0:id==='hunter'?3:id==='engineer'||id==='blade'?2:id==='puppeteer'?1:id==='knight'?0:id==='chakram'?2:(fallbackIdx%4);
 }
 function onNetwork(event,data){
   switch(event){
@@ -1273,8 +1281,8 @@ function hud(s){
     const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
     const droneOut=!!(myDrone&&player.piloting);
     const droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
-    const puppetUp=!!player.puppet, guardUp=player.guard>0;
-    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp, cd=player.skillCd||0, leap=skill==='leap';
+    const puppetUp=!!player.puppet, guardUp=player.guard>0, orbitUp=player.orbit>0;
+    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp, cd=player.skillCd||0, leap=skill==='leap';
     const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0;
     skillBtn.classList.toggle('active',busy||shadowReady);
     skillBtn.classList.toggle('cooldown',!busy&&!shadowReady&&cd>0);
@@ -1287,11 +1295,11 @@ function hud(s){
       const step=m.combo||0;
       return (step===0?'Chém 1 ':step===1?'Chém 2 ':'Khoan! ')+Math.ceil(m.time)+'s';
     };
-    put('skill-label',busy?(guardUp?'Xung Kích '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    put('skill-label',busy?(orbitUp?'Toả! '+Math.ceil(player.orbit)+'s':guardUp?'Xung Kích '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=skill==='guard'?'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!':skill==='puppet'?'Lên Dây (20s · hồi 30s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất!':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='orbit'?'Vòng Đao Hộ Thân: Q cho 3 vòng đao xoay quanh người 3s, chặn mọi đạn địch chạm vào và cứa địch đứng sát. Nhấn Q lần nữa (giữ để ngắm) hoặc hết giờ: 3 vòng bay toả hình quạt theo hướng ngắm rồi quay về.':skill==='guard'?'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!':skill==='puppet'?'Lên Dây (20s · hồi 30s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất!':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -1310,7 +1318,8 @@ function hud(s){
     const maxCh=puppetOn?(Engine.PUPPET?.needleTime||.50):(gun.charge?.time||1);
     const minShow=puppetOn?(Engine.PUPPET?.needleTap||.16)*.85:0;
     const charging=(!!gun.charge||puppetOn)&&player.charge>minShow;
-    ammoHud.title=reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút & quấn chỉ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném (ném 1 lần sẽ hồi chiêu)':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
+    const rings=!!gun.rings;
+    ammoHud.title=rings?'Vòng đao trong tay (ném xong tự bay về, không cần nạp)':reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút & quấn chỉ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném (ném 1 lần sẽ hồi chiêu)':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
     put('ammo-label',reloading?(javelin?'Chế ':isPuppet?'Rút ':'Nạp ')+player.reload.toFixed(1)+'s':
       charging?(player.charge>=maxCh-1e-6?(puppetOn?'Kim Đầy!':'Đầy!'):(puppetOn?'Kim ':'Tụ ')+Math.floor(player.charge/maxCh*100)+'%'):
       player.power==='rapid'?'∞':ammo+'/'+gun.mag);
@@ -1323,9 +1332,10 @@ function hud(s){
   const blade=Engine.SKILLS?.[player?.tankId]==='dash';
   const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
-  const keysHint=knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên đứng yên 4s dội đạn, Q nữa tung sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất!)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
+  const keysHint=chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, cứa cả lượt đi lẫn về) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên đứng yên 4s dội đạn, Q nữa tung sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất!)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
-  let hint=touch.matches?(knight?'Trái lái · Phải đứng yên chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
+  let hint=touch.matches?(chakram?'Trái lái · Phải ném vòng đao (tự bay về) · Q vòng hộ thân, Q nữa toả quạt':knight?'Trái lái · Phải đứng yên chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
       keysHint+(hasMap?' · M bản đồ':''));
   let color='';
@@ -1371,6 +1381,9 @@ function hud(s){
       hint=m.rise>0?'Đang kéo dây triệu hồi Con Rối…':
         'Nhấp: rối vươn tay chém xa · Giữ: kim độc lớn · '+qNext+' · còn '+Math.ceil(m.time)+'s · rối '+Math.max(0,Math.ceil(m.hp))+'/'+P.hp;
     }
+  }else if(chakram&&player.alive&&player.orbit>0){
+    color='#f0b46e';
+    hint='Vòng Đao Hộ Thân · chặn đạn & cứa địch đứng sát · '+(touch.matches?'chạm Q':'thả Q')+' để toả 3 vòng theo hướng ngắm · tự toả sau '+player.orbit.toFixed(1)+'s';
   }else if(knight&&player.alive&&player.guard>0){
     const G=Engine.GUARD, n=player.guardCharge||0, full=n>=G.heartCharge;
     color=full?'#fff3b8':'#e0bb5c';

@@ -25,7 +25,7 @@
   // Only accept bounded, finite map data before drawing a remote frame.
   const MODES = ['royale', 'explore', 'quick', 'test'];
   // Heroes: Nam (red), Nữ (green), Lao Thủ (hunter); Kỹ Sư Drone and Song Kiếm are previews.
-  const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight'];
+  const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 9000 &&
     Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 9000);
@@ -73,6 +73,10 @@
       (s.spears === undefined || (Array.isArray(s.spears) && s.spears.length <= 64 &&
         s.spears.every(sp => point(sp) && Number.isFinite(sp.a) && Number.isFinite(sp.ttl) &&
           (sp.ground === undefined || typeof sp.ground === 'boolean')))) &&
+      (s.rings === undefined || (Array.isArray(s.rings) && s.rings.length <= 96 &&
+        s.rings.every(r => point(r) && Number.isFinite(r.spin) && Number.isInteger(r.owner) && r.owner >= 0 && r.owner < pLen))) &&
+      s.players.every(p => (p.orbit === undefined || (Number.isFinite(p.orbit) && p.orbit >= 0 && p.orbit <= 10)) &&
+        (p.orbitA === undefined || Number.isFinite(p.orbitA))) &&
       Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
         Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen) &&
       Array.isArray(s.beams) && s.beams.length <= 24 && s.beams.every(b => Number.isFinite(b?.ttl) &&

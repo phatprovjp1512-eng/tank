@@ -487,6 +487,33 @@
         brain.action = action;
         return action;
       }
+      if (p.tankId === 'chakram' && !oneShot(p.power)) {
+        // Chiến Binh Vòng Đao: keep a throwing distance, throw while a ring is in hand, circle the
+        // foe; Q against incoming fire or a foe up close, fan the rings out once it is in reach.
+        action.a = direction + brain.error;  // full aim error, like the gun bots
+        const near = distance < (RING.range + 10) ** 2;
+        action.fire = brain.load <= 0 && near && !untouchable && engine.ringsHeld(i) > 0;
+        if (action.fire && !p.cooldown) brain.load = 0.85 + Math.random() * 0.85;  // same reaction as the gun bots
+        let incoming = false;
+        for (const b of bullets) {
+          if (!engine.foeShot(b, p, i)) continue;
+          const x = p.x - b.x, y = p.y - b.y, speed = Math.hypot(b.vx, b.vy) || SHOT_SPEED;
+          const along = (x * b.vx + y * b.vy) / speed, side = (x * b.vy - y * b.vx) / speed;
+          if (along > 0 && along < 170 && Math.abs(side) < 30) { incoming = true; break; }
+        }
+        if (p.orbit > 0) {
+          action.a = direction;
+          if (p.orbitAge >= 0.6 && distance < (ORBIT.range * 0.85) ** 2 && !untouchable && Math.random() < 0.3) action.skill = true;
+        } else if (!p.skillCd && !(p.recover > 0) && (incoming || distance < 110 ** 2) && Math.random() < (incoming ? 0.5 : 0.25)) {
+          action.skill = true;
+        }
+        const d = Math.sqrt(distance);
+        action.moveA = d > RING.range * 0.85 ? direction : d < 120 ? direction + Math.PI : direction + Math.PI * 0.5 * brain.side;
+        if (Math.random() < 0.02) brain.side = -brain.side;
+        if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+        brain.action = action;
+        return action;
+      }
       const melee = MELEE[p.tankId];
       if (melee && !oneShot(p.power)) {
         // Song Kiếm: run in and cut; dash in from mid range (Ảnh Bộ cuts on the way through).
@@ -782,7 +809,8 @@
     engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
     blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Song Kiếm (preview)
     puppeteer: {hp: 90, armor: 50, damage: 20, armorRegen: {delay: 4, rate: 10}},  // Rối Sư (preview)
-    knight: {hp: 100, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}}      // Hiệp Sĩ Khiên (preview)
+    knight: {hp: 100, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}},     // Hiệp Sĩ Khiên (preview)
+    chakram: {hp: 90, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}}      // Chiến Binh Vòng Đao (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
@@ -792,7 +820,7 @@
   // off it once: the roll turns back off the wall and goes on for what was left of it, at
   // least `rebound` seconds (~45px); a second wall stops it. The gun is blocked for 0.2s after.
   const ROLL = {time: 0.4, speed: 320, cooldown: 10, fireDelay: 0.2, rebound: 0.14};
-  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash', puppeteer: 'puppet', knight: 'guard'};
+  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash', puppeteer: 'puppet', knight: 'guard', chakram: 'orbit'};
   // Song Kiếm (preview, Test Nhân Vật only): no gun and no magazine. Holding fire chains cuts,
   // Liên Trảm, one blade then the other, each a short step forward:
   //   reach / arc   px past the body / radians each side of the aim that a cut still hits
@@ -884,6 +912,23 @@
   // health modes (the slam does 25 in health mode; with hearts any hit costs one heart).
   const LEAP = {range: 4 * TILE, rise: 0.24, hover: 1.3, dive: 0.45, radius: 48, damage: 25, hearts: 1,
     recover: 0.4, cooldown: 14, knock: 36, aimSpeed: 420};
+  // Chiến Binh Vòng Đao (preview): two bronze chakrams instead of a gun. Fire throws one while any
+  // is in hand: it flies straight `range` px (or to the first wall), turns, and flies back to her
+  // hand at `back` px/s, through walls. It cuts each enemy it passes once per throw (damage; heart
+  // mode: `hearts`), pushing them `knock` px: a foe it missed on the way out can still be cut on the
+  // way back (`rehit` true would let it cut the same foe both ways). Nothing to reload: a
+  // ring is ready again as soon as she catches it (within `catch` px). `delay` s between throws.
+  const RING = {count: 2, speed: 400, back: 470, range: 230, hitbox: 7, damage: 14, hearts: 1, delay: 0.3,
+    catch: 20, knock: 5, life: 4, rehit: false};
+  // Her Q, Vòng Đao Hộ Thân: three more chakrams orbit her for `time` s (`radius` px, `spin` rad/s).
+  // An enemy shot that touches one is stopped; an enemy one touches is cut (damage, at most every
+  // `tick` s per enemy). Q again (after `arm` s), or when the time runs out: the three fly out in a
+  // fan toward the aim (`spread` rad apart, `range` px, fanDamage), come back like a thrown ring
+  // and are gone once caught. Cooldown from the first press.
+  const ORBIT = {time: 3, arm: 0.25, count: 3, radius: 30, spin: 7, hitbox: 8, damage: 8, hearts: 1, tick: 0.5,
+    spread: 0.38, range: 250, fanDamage: 18, cooldown: 12};
+  // Her rings stand in for a magazine (ammo = rings in hand) but are never reloaded.
+  WEAPONS.chakram = {mag: RING.count, delay: RING.delay, reload: 0, life: RING.life, bounces: 0, speed: RING.speed, rings: true};
   // Seconds a weak throw's javelin lies on the ground after it drops (for show).
   const GROUND_SPEAR = 2.5;
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
@@ -1037,7 +1082,7 @@
       const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows);
       this.links = next.links;
       Object.assign(s, {
-        walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [], spears: [],
+        walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
         chests: [], chestsOpened: 0,
         phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
         zone: this.initZone()
@@ -1055,6 +1100,7 @@
       this.dashAsk = [];    // Ảnh Bộ 2nd dash pressed mid-dash: chain immediately when Dash 1 ends
       this.blinkAsk = [];   // Ảnh Bộ 3rd press made mid-dash: blink back once Dash 2 ends
       this.puppetQAsk = []; // Rối Sư Q 3-hit combo queued mid-dash: chain Q1 -> Q2 -> Q3 cleanly
+      this.orbitHit = [];   // Vòng Đao Hộ Thân: when each circling-ring victim can be cut again
       this.zoneTimers = s.players.map(() => 0);
 
       const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
@@ -1081,7 +1127,7 @@
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.drillLanded; delete p.drillDiving; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
-        p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.rest = 0;
+        p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.rest = 0; p.orbit = 0;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -1368,7 +1414,7 @@
       p.dashLeft = 0;
       p.poisonTime = 0;
       p.poisonTick = 0;
-      p.guard = 0; p.guardCharge = 0; p.cleave = 0;
+      p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.orbit = 0;
       delete p.dash; delete p.dashHit;
       delete p.leapX; delete p.leapY;
       if (p.puppet) { this.emit('puppetEnd', p.puppet, i); delete p.puppet; }
@@ -1396,7 +1442,8 @@
       this.state.missiles = this.state.missiles.filter(m => !(m.drone && m.owner === i));
       delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0;
       delete p.puppet;
-      p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0;
+      p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.orbit = 0;
+      this.state.rings = (this.state.rings || []).filter(r => r.owner !== i);
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
       this.dashAsk[i] = false;
@@ -1414,7 +1461,7 @@
     // Magazine swap: fixed time whatever is left; only when the magazine is not full.
     startReload(p, i) {
       const gun = WEAPONS[p.tankId];
-      if (!gun || !p.alive || p.reload > 0 || p.ammo >= gun.mag) return false;
+      if (!gun || gun.rings || !p.alive || p.reload > 0 || p.ammo >= gun.mag) return false;
       p.reload = gun.reload;
       this.emit('reload', p, i);
       return true;
@@ -1428,6 +1475,7 @@
       if (skill === 'drone') return this.launchDrone(p, i, input);
       if (skill === 'puppet') return this.raisePuppet(p, i);
       if (skill === 'guard') return this.raiseGuard(p, i, input);
+      if (skill === 'orbit') return this.raiseOrbit(p, i);
       // Hold-to-aim: skillA is where the player pointed the skill before letting go of Q.
       let a = p.a;
       if (Number.isFinite(input.skillA)) a = input.skillA;
@@ -2216,6 +2264,138 @@
       delete p.leapX; delete p.leapY;
     }
 
+    // ---- Chiến Binh Vòng Đao -------------------------------------------------------------
+    // Rings in her hand: two, less those out flying (the Q fan's rings do not count).
+    ringsHeld(i) {
+      return Math.max(0, RING.count - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
+    }
+
+    // A chakram leaves her hand along angle a (extra: a Q fan or Tam Phát ring, gone once caught).
+    throwRing(p, i, a, extra = false, dmg = RING.damage, range = RING.range) {
+      const r = {id: ++this.serial, owner: i, x: p.x + Math.cos(a) * 10, y: p.y + Math.sin(a) * 10,
+        vx: Math.cos(a) * RING.speed, vy: Math.sin(a) * RING.speed, spin: 0, out: true, dist: 0, age: 0, range, dmg, hit: []};
+      if (extra) r.extra = true;
+      if (!this.state.rings) this.state.rings = [];
+      this.state.rings.push(r);
+      return r;
+    }
+
+    // Fire: throw one chakram toward the aim, if one is in hand.
+    tossRing(p, i) {
+      if (!p.alive || p.cooldown > 0 || p.skillTime > 0 || p.recover > 0 || p.air) return false;
+      if (this.ringsHeld(i) <= 0) return false;
+      this.engage(p);
+      p.cooldown = p.power === 'rapid' ? RING.delay * 0.5 : RING.delay;
+      p.swing = 0.24;
+      p.lastRings = this.ringsHeld(i);   // 2: a spare stays in the other hand while throwing
+      this.throwRing(p, i, p.a);
+      if (p.power === 'triple') for (const o of [-0.26, 0.26]) this.throwRing(p, i, p.a + o, true);
+      p.ammo = this.ringsHeld(i);
+      this.emit('ringThrow', {x: p.x + Math.cos(p.a) * 16, y: p.y + Math.sin(p.a) * 16}, i);
+      return true;
+    }
+
+    // One tick of a flying chakram: out until its range or a wall, then home back through walls.
+    advanceRing(r, dt) {
+      const {players, walls} = this.state;
+      const p = players[r.owner];
+      if (!p || !p.alive) return false;
+      r.age += dt;
+      r.spin = (r.spin + dt * 20) % (Math.PI * 2);
+      if (r.age > RING.life) return false;
+      if (r.out) {
+        const hit = trace(walls, r, r.vx * dt, r.vy * dt, RING.hitbox * 0.5);
+        r.x += r.vx * dt * hit.fraction;
+        r.y += r.vy * dt * hit.fraction;
+        r.dist += RING.speed * dt * hit.fraction;
+        if (hit.fraction < 1 || r.dist >= r.range) {
+          r.out = false;
+          if (RING.rehit) r.hit = [];
+          if (hit.fraction < 1) this.emit('ringWall', r, r.owner);
+        }
+      } else {
+        const dx = p.x - r.x, dy = p.y - r.y, d = Math.hypot(dx, dy);
+        if (d <= RING.catch) {
+          if (!r.extra) this.emit('ringCatch', p, r.owner);
+          return false;
+        }
+        const step = Math.min(d, RING.back * dt);
+        r.vx = dx / d * RING.back;
+        r.vy = dy / d * RING.back;
+        r.x += dx / d * step;
+        r.y += dy / d * step;
+      }
+      const a = Math.atan2(r.vy, r.vx);
+      players.forEach((q, j) => {
+        if (j === r.owner || !q.alive || r.hit.includes(j) || d2(q, r) > (RADIUS + RING.hitbox) ** 2) return;
+        r.hit.push(j);
+        if (this.damage(j, r.owner, r.dmg, {hearts: RING.hearts, from: r})) {
+          this.emit('ringHit', q, j);
+          if (q.alive) this.shove(q, a, RING.knock);
+        }
+      });
+      return true;
+    }
+
+    // Q, first press: three chakrams start circling her.
+    raiseOrbit(p, i) {
+      p.orbit = ORBIT.time;
+      p.orbitAge = 0;
+      p.orbitA = 0;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : ORBIT.cooldown;
+      this.orbitHit[i] = {};
+      this.engage(p);
+      this.emit('orbit', p, i);
+      return true;
+    }
+
+    // Where the circling chakrams are now.
+    orbitPoints(p) {
+      return Array.from({length: ORBIT.count}, (_, k) => {
+        const a = p.orbitA + k * Math.PI * 2 / ORBIT.count;
+        return {x: p.x + Math.cos(a) * ORBIT.radius, y: p.y + Math.sin(a) * ORBIT.radius};
+      });
+    }
+
+    // One tick of the orbit: spin, stop enemy shots, cut enemies, fly out when time is up.
+    advanceOrbit(p, i, dt, input = {}) {
+      p.orbitA = (p.orbitA + ORBIT.spin * dt) % (Math.PI * 2);
+      p.orbitAge += dt;
+      const pts = this.orbitPoints(p);
+      const touch = (q, r) => pts.some(o => d2(o, q) <= r * r);
+      this.state.bullets = this.state.bullets.filter(b => {
+        if (!this.foeShot(b, p, i) || !touch(b, ORBIT.hitbox + 4)) return true;
+        this.emit('orbitBlock', b, i);
+        return false;
+      });
+      const hits = this.orbitHit[i] || (this.orbitHit[i] = {});
+      this.state.players.forEach((q, j) => {
+        if (j === i || !q.alive || (hits[j] || 0) > this.clock || !touch(q, RADIUS + ORBIT.hitbox)) return;
+        hits[j] = this.clock + ORBIT.tick;
+        const a = Math.atan2(q.y - p.y, q.x - p.x);
+        if (this.damage(j, i, ORBIT.damage, {hearts: ORBIT.hearts, from: p})) {
+          this.emit('ringHit', q, j);
+          if (q.alive) this.shove(q, a, RING.knock);
+        }
+      });
+      p.orbit = Math.max(0, p.orbit - dt);
+      if (!p.orbit) this.releaseOrbit(p, i, input);
+    }
+
+    // Q again (or time up): the three circling chakrams fly out in a fan toward the aim.
+    releaseOrbit(p, i, input = {}) {
+      const a = heading(Number.isFinite(input.skillA) ? input.skillA : p.a);
+      p.orbit = 0;
+      p.fan = 0.3;
+      p.castA = a;
+      for (let k = 0; k < ORBIT.count; k++) {
+        this.throwRing(p, i, a + (k - (ORBIT.count - 1) / 2) * ORBIT.spread, true, ORBIT.fanDamage, ORBIT.range);
+      }
+      this.engage(p);
+      this.emit('orbitFan', p, i);
+      return true;
+    }
+
     // Charge weapons only: may p keep charging / throw right now?
     canThrow(p) {
       return p.alive && !(p.reload > 0) && p.ammo > 0 && !(p.skillTime > 0) && !p.air && !(p.recover > 0);
@@ -2545,7 +2725,14 @@
           }
         } else if (p.alive && p.guard > 0) {
           if (pressed && p.guardAge >= GUARD.arm) this.releaseGuard(p, i);
+        } else if (p.alive && p.orbit > 0) {
+          if (pressed && p.orbitAge >= ORBIT.arm) this.releaseOrbit(p, i, controls[i]);
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
+        if (p.orbit > 0) {
+          if (!p.alive) p.orbit = 0;
+          else this.advanceOrbit(p, i, dt, controls[i]);
+        }
+        if (p.tankId === 'chakram') p.ammo = this.ringsHeld(i);
         if (!p.puppet) this.puppetQAsk[i] = false;
         if (!(p.shadowTime > 0)) { this.dashAsk[i] = false; this.blinkAsk[i] = false; p.dashLeft = 0; }
         if (p.alive && controls[i].reload) this.startReload(p, i);
@@ -2562,6 +2749,7 @@
         }
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.swing > 0) p.swing = Math.max(0, p.swing - dt);
+        if (p.fan > 0) p.fan = Math.max(0, p.fan - dt);
         if (p.slowTime > 0) p.slowTime = Math.max(0, p.slowTime - dt);
         if (p.shadowTime > 0) p.shadowTime = Math.max(0, p.shadowTime - dt);
         if (p.alive && p.poisonTime > 0) {
@@ -2670,10 +2858,14 @@
             if (hold > 0 && hold < charger.tap) this.slash(p, i);
             else if (charge > 0 && this.canThrow(p)) this.shoot(p, i, charge);
           }
+        } else if (p.tankId === 'chakram' && !oneShot(p.power)) {
+          // Chiến Binh Vòng Đao: holding fire keeps throwing while a chakram is in hand.
+          if (held) this.tossRing(p, i);
         } else if (held) this.shoot(p, i);
       });
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt, controls[m.owner]));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
+      s.rings = (s.rings || []).filter(r => this.advanceRing(r, dt));
       if (isTest) return;  // training yard: no rounds
 
       if (this.gameMode === 'explore') {
@@ -2737,6 +2929,8 @@
   Engine.GUARD = GUARD;
   Engine.ROLL = ROLL;
   Engine.LEAP = LEAP;
+  Engine.RING = RING;
+  Engine.ORBIT = ORBIT;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
   Engine.HEART_GRACE = HEART_GRACE;
   if (typeof window !== 'undefined') window.Engine = Engine;

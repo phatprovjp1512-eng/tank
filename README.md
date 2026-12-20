@@ -95,6 +95,18 @@ Cân bằng (bot tự chơi, không phải người thật): ở chế độ má
 
 Bộ hình được vẽ bằng mã: `python3 assets/art-src/hiep-si/build.py` tạo lại các tệp PNG (chạy, đứng, chém, giơ khiên vừa đi vừa đứng và bản khiên đã tích đủ nấc, đập khiên, tư thế cho menu) và mục `hiep-si` trong `manifest.json`; `--concept <tệp.png>` vẽ bảng xem trước. Cách vẽ giống Song Kiếm: vẽ ở độ phân giải gấp 4 rồi thu nhỏ.
 
+### Chiến Binh Vòng Đao (xem trước)
+
+Nữ chiến binh đánh tầm xa, mã `chakram` (bộ hình `vong-dao-*` trong `assets/sprites/`). Hiện chỉ chơi được trong **Test Nhân Vật** (nhãn XEM TRƯỚC). Tóc đen buộc đuôi ngựa cao, mắt xanh ngọc, áo quấn màu lục bảo có thắt lưng, váy quấn, xà cạp và vòng tay bằng đồng, hai tay cầm hai vòng đao đồng (vòng tròn có lỗ giữa và bốn mũi nhọn). Thiết kế tự vẽ, script dựng hình ở `assets/art-src/vong-dao/build.py`. Máu 90, giáp 50. Không có súng, không bao giờ phải nạp: vũ khí là hai cái vòng, ném ra rồi bắt lại.
+
+**Ném Vòng (đánh thường).** Bấm chuột là ném một vòng theo hướng ngắm, nếu tay còn vòng. Vòng bay thẳng 400 px/giây tới 230 px (hoặc tới bức tường đầu tiên) rồi **quay đầu bay về tay**, 470 px/giây, **xuyên tường** trên đường về. Mỗi lần ném, vòng cắt mỗi đối thủ **một lần** (14 sát thương, Bắn Nhanh: 1 tim) và hất lùi 5 px: trượt lúc bay ra thì vẫn có thể cắt lúc bay về. Hai lần ném cách nhau 0,3 giây; ném cả hai vòng thì phải chờ vòng bay về (bắt được trong vòng 20 px quanh người) mới ném tiếp. Ô đạn hiện số vòng đang cầm (2/2). Trên người, tay cầm vòng nào thì hình vẽ vòng đó; vòng đã ném thì tay trống. Không chém xuyên tường lúc bay ra. Thông số ở `RING` trong `dist/engine.js`.
+
+**Vòng Đao Hộ Thân (phím Q, bấm hai lần).** Bấm (thả) Q lần đầu: ba vòng đao nữa hiện ra **xoay quanh người** (cách thân 30 px) trong tối đa 3 giây, có vòng nét đứt để mọi người thấy. Đạn địch chạm vòng xoay bị chặn lại; đối thủ chạm vòng xoay bị cắt 8 sát thương (mỗi người tối đa 0,5 giây một lần, Bắn Nhanh: 1 tim). Trong lúc đó vẫn chạy và ném vòng bình thường. Bấm Q **lần nữa** (sau 0,25 giây) hoặc hết 3 giây: ba vòng **toả ra hình quạt** theo hướng ngắm (cách nhau khoảng 22°, bay 250 px), mỗi vòng 18 sát thương, rồi bay về như vòng thường và biến mất khi về tới tay. Giữ Q khi đang xoay thì hiện ba mũi tên chỉ đường toả, thả ra là toả (chuột phải để huỷ). Vòng toả không chiếm tay: hai vòng thường vẫn ném được. Hồi chiêu 12 giây tính từ lúc dựng vòng (sân tập 2,4 giây). Ngã hoặc đổi nhân vật thì mọi vòng đang bay và vòng xoay biến mất. Thông số ở `ORBIT`.
+
+Bot Vòng Đao giữ khoảng cách ném (120–195 px), chạy vòng quanh đối thủ, ném khi còn vòng trong tay, cùng nhịp phản xạ và độ ngắm lệch như bot súng; dựng vòng xoay khi có đạn sắp trúng hoặc bị áp sát, rồi toả khi đối thủ vào tầm.
+
+Cân bằng (bot tự chơi, không phải người thật, bản đồ Bắn Nhanh, chế độ máu/giáp): 1 đấu 1 với Nam (16 trận) Vòng Đao thắng khoảng 1,0 lần Nam; trận 4 người (2 Vòng Đao, Nam, Nữ, 16 trận) thắng khoảng 1,1–1,3 lần, sát thương mỗi trận ngang súng. Kết quả nhạy với ngưỡng số phát cần để hạ đối thủ: 12 sát thương mỗi vòng thì chỉ thắng khoảng 0,5–0,6 lần, 14 thì ngang. Lúc đầu vòng cắt cả lúc bay ra lẫn lúc bay về, bot Vòng Đao thắng hơn 4 lần nên đã đổi thành mỗi lần ném chỉ cắt mỗi người một lần. Ở chế độ tim, bot Vòng Đao thắng khoảng 2–2,7 lần, vì vòng bay nhanh hơn đạn súng và quay về tay nên ít phí, trong khi bot súng bắn chậm. Cần thử với người thật rồi chỉnh tiếp.
+
 ### Lao Thủ
 
 Nhân vật ném lao, mã `hunter` (bộ hình `lao-thu-*` trong `assets/sprites/`). Máu 90, giáp 50, viền xanh ngọc khi bạn cầm. Thông số ở dòng `hunter` của `WEAPONS`, `CHARACTERS` và ở `LEAP` trong `dist/engine.js`.
@@ -120,6 +132,7 @@ Thông số được chỉnh bằng các trận toàn bot (bot biết chạy kh�
 | Song Kiếm (xem trước) | 90 | 50 | 13 mỗi nhát, 22 khi xoay, 15 khi lướt qua, gấp 1,5 khi đâm lén |
 | Rối Sư (xem trước) | 90 | 50 | 20 mỗi dao (quạt 3 dao), 10 mỗi dao của con rối |
 | Hiệp Sĩ Khiên (xem trước) | 100 | 50 | 14 mỗi nhát chém, sóng đập khiên 10 + 6 mỗi nấc chặn được |
+| Chiến Binh Vòng Đao (xem trước) | 90 | 50 | 14 mỗi vòng ném, 8 khi chạm vòng xoay, 18 mỗi vòng toả |
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
