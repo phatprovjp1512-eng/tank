@@ -444,6 +444,21 @@
       action.a = direction + brain.error;
       // A blinking foe (just lost a heart) or one up in the sky cannot be hit: wait instead of wasting rounds.
       const untouchable = foe.invuln > 0.6 || !!foe.air;
+      const melee = MELEE[p.tankId];
+      if (melee && !oneShot(p.power)) {
+        // Song Kiếm: run in and cut; dash in from mid range (Ảnh Bộ cuts on the way through).
+        // Same reaction time and aim error as the gun bots, so matches stay fair.
+        action.a = direction + brain.error * 0.6;
+        action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
+        if (action.fire && !p.cooldown) brain.load = 0.6 + Math.random() * 0.6;
+        if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 70 ** 2 &&
+            distance < (DASH.speed * DASH.time * 0.9) ** 2 && Math.random() < 0.3) action.skill = true;
+        if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+        else if (untouchable && distance < 130 ** 2) action.moveA = direction + Math.PI * 0.6 * brain.side;
+        else action.moveA = direction;
+        brain.action = action;
+        return action;
+      }
       const cut = WEAPONS[p.tankId]?.slash;
       if (cut && brain.slashing) {
         // Lao Thủ slash: let go of the short press now.
@@ -661,7 +676,8 @@
     red: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},   // Nam Súng Lục
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
     hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
-    engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}}  // Kỹ Sư Drone (preview)
+    engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
+    blade: {hp: 90, armor: 50, damage: 12, armorRegen: {delay: 4, rate: 10}}      // Song Kiếm (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
@@ -671,7 +687,23 @@
   // off it once: the roll turns back off the wall and goes on for what was left of it, at
   // least `rebound` seconds (~45px); a second wall stops it. The gun is blocked for 0.2s after.
   const ROLL = {time: 0.4, speed: 320, cooldown: 10, fireDelay: 0.2, rebound: 0.14};
-  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone'};
+  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash'};
+  // Song Kiếm (preview, Test Nhân Vật only): no gun and no magazine. Holding fire chains cuts,
+  // Liên Trảm, one blade then the other, each a short step forward:
+  //   reach / arc   px past the body / radians each side of the aim that a cut still hits
+  //   delay         seconds between two cuts (longer than the 0.35 s blink after a hit)
+  //   step          px each cut moves her forward     chain  seconds before the combo resets
+  //   spin          every `every`-th cut in a row is a full turn instead: it hits all round
+  //                 her and cuts enemy bullets in its reach out of the air
+  const MELEE = {
+    blade: {reach: 42, arc: 1.05, damage: 12, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
+      spin: {every: 3, reach: 50, damage: 20, hearts: 1, delay: 0.7, knock: 18}}
+  };
+  // Song Kiếm's Q, Ảnh Bộ: a very fast dash (~150 px) in the move direction (aim when standing
+  // still). Shots fly through her, she slips through players, and every foe she brushes past
+  // takes `damage` once. Hitting anyone cuts the cooldown down to `refund` seconds, so a good
+  // dash in can be followed by a dash out. A wall stops the dash.
+  const DASH = {time: 0.18, speed: 830, width: 22, damage: 15, hearts: 1, cooldown: 7, refund: 2, fireDelay: 0.08};
   // Kỹ Sư Drone's Q, Drone Truy Kích: a big drone shoots off in the aim direction (launch), then
   // locks onto the nearest foe within `seek` px and chases it (round walls, along the map path),
   // turning at most `turn` rad/s so a sidestep can make it overshoot. It blows up when it touches
@@ -888,7 +920,7 @@
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: ''
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
-        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed;
+        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -999,13 +1031,14 @@
         const step = Math.min(dt, p.skillTime);
         p.skillTime = Math.max(0, p.skillTime - dt);
         p.body = p.rollA;
-        const x = p.x + Math.cos(p.rollA) * ROLL.speed * speedMul * step;
-        const y = p.y + Math.sin(p.rollA) * ROLL.speed * speedMul * step;
+        const speed = p.dash ? DASH.speed : ROLL.speed;
+        const x = p.x + Math.cos(p.rollA) * speed * speedMul * step;
+        const y = p.y + Math.sin(p.rollA) * speed * speedMul * step;
         p.x = x; p.y = y;
         separateFromWalls(p, walls);
         const pushX = p.x - x, pushY = p.y - y;
         if (Math.abs(pushX) + Math.abs(pushY) > 1e-6) {
-          p.rollHit = true;
+          if (!p.dash) p.rollHit = true;
           if (!p.rollBounced) {
             // First wall: turn back off it (mirror across the wall) and keep rolling a bit.
             p.rollBounced = true;
@@ -1134,7 +1167,7 @@
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
       Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: ''});
-      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed;
+      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
       this.emit('pickup', p, i);
@@ -1172,11 +1205,85 @@
       p.rollA = heading(a);
       p.rollBounced = false;
       delete p.leapX; delete p.leapY;
+      if (skill === 'dash') return this.shadowStep(p, i);
       p.skillTime = ROLL.time;
       p.skillCd = this.gameMode === 'test' ? 2.4 : ROLL.cooldown;  // training yard: short cooldowns
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
       if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
+      return true;
+    }
+
+    // Ảnh Bộ: start the dash (direction already in p.rollA). A wall ends it (no bounce).
+    shadowStep(p, i) {
+      p.dash = true;
+      p.dashHit = [];
+      p.rollBounced = true;
+      p.skillTime = DASH.time;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown;
+      p.cooldown = Math.max(p.cooldown, DASH.time + DASH.fireDelay);
+      this.emit('dash', p, i);
+      return true;
+    }
+
+    // Each tick of Ảnh Bộ: cut every foe she brushes past (once each); on the last tick,
+    // a dash that hit someone gets most of its cooldown back.
+    dashSweep(p, i) {
+      const {players} = this.state;
+      players.forEach((q, j) => {
+        if (j === i || !q.alive || q.air || p.dashHit.includes(j)) return;
+        if (d2(p, q) > (RADIUS + DASH.width) ** 2) return;
+        if (q.team && p.team && q.team === p.team) return;
+        p.dashHit.push(j);
+        if (this.damage(j, i, DASH.damage, {hearts: DASH.hearts})) this.emit('dashCut', q, j);
+      });
+      if (p.skillTime > 0) return;
+      if (p.dashHit.length) p.skillCd = Math.min(p.skillCd, DASH.refund);
+      delete p.dash; delete p.dashHit;
+    }
+
+    // Liên Trảm: one cut of the combo (or the spin on every third cut in a row).
+    cut(p, i, cfg) {
+      if (!p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      const {players, walls} = this.state;
+      const n = (p.combo || 0) + 1;
+      const spin = n >= cfg.spin.every;
+      const hit = spin ? cfg.spin : cfg;
+      p.combo = spin ? 0 : n;
+      p.comboTime = cfg.chain;
+      p.cooldown = hit.delay;
+      p.cutHand = spin ? 'spin' : (n % 2 ? 'front' : 'back');
+      p.swing = spin ? 0.4 : 0.24;
+      this.engage(p);
+      if (!spin) {
+        p.x += Math.cos(p.a) * cfg.step;
+        p.y += Math.sin(p.a) * cfg.step;
+        separateFromWalls(p, walls);
+      }
+      this.emit(spin ? 'spin' : 'cut', p, i);
+      players.forEach((q, j) => {
+        if (j === i || !q.alive || q.air) return;
+        const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
+        if (gap > RADIUS + hit.reach) return;
+        const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
+        if (!spin && gap > RADIUS && Math.abs(off) > cfg.arc) return;
+        if (trace(walls, p, dx, dy, 2).fraction < 1) return;
+        if (!this.damage(j, i, hit.damage, {hearts: hit.hearts}) || !q.alive) return;
+        const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
+        q.x += Math.cos(a) * hit.knock;
+        q.y += Math.sin(a) * hit.knock;
+        separateFromWalls(q, walls);
+      });
+      if (spin) {
+        // The spin cuts enemy bullets out of the air.
+        this.state.bullets = this.state.bullets.filter(b => {
+          const foe = players[b.owner];
+          if (b.owner === i || (foe?.team && p.team && foe.team === p.team)) return true;
+          if (d2(b, p) > (RADIUS + hit.reach) ** 2) return true;
+          this.emit('parry', b, i);
+          return false;
+        });
+      }
       return true;
     }
 
@@ -1590,11 +1697,14 @@
           if (!p.reload) { p.ammo = p.mag; this.emit('reloaded', p, i); }
         }
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+        if (p.swing > 0) p.swing = Math.max(0, p.swing - dt);
+        if (p.comboTime > 0 && (p.comboTime = Math.max(0, p.comboTime - dt)) === 0) p.combo = 0;
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
+        if (p.dash) { if (p.alive) this.dashSweep(p, i); else { delete p.dash; delete p.dashHit; } }
         if (p.alive && p.air === 'hover' && (this.diveAsk[i] || !(p.skillTime > 0))) this.dive(p, i, controls[i]);
         if (p.rollHit) { delete p.rollHit; this.emit('bounce', p, i); }
         if (p.landed) { delete p.landed; this.slam(p, i); }
@@ -1605,6 +1715,7 @@
         for (let j = i + 1; j < s.players.length; j++) {
           const q = s.players[j];
           if (!q.alive || q.air || d2(p, q) >= (2 * RADIUS) ** 2) continue;
+          if (p.dash || q.dash) continue;  // Ảnh Bộ slips through players
           const dx = q.x - p.x, dy = q.y - p.y;
           const correction = RADIUS / (Math.hypot(dx, dy) || 1) - 0.5;
           p.x -= dx * correction; p.y -= dy * correction;
@@ -1631,7 +1742,11 @@
         if (!this.fireHeld[i]) this.waitRelease[i] = false;
         const held = p.alive && this.fireHeld[i] && !this.waitRelease[i];
         const charger = WEAPONS[p.tankId]?.charge;
-        if (charger && !oneShot(p.power)) {
+        const melee = MELEE[p.tankId];
+        if (melee && !oneShot(p.power)) {
+          // Song Kiếm: holding fire keeps cutting (no gun, nothing to reload).
+          if (held) this.cut(p, i, melee);
+        } else if (charger && !oneShot(p.power)) {
           // Lao Thủ: holding fire charges (up to charge.time), letting go throws; letting go
           // sooner than charge.tap slashes instead (no javelin used).
           if (held) this.holdTime[i] = (this.holdTime[i] || 0) + dt;
@@ -1703,6 +1818,8 @@
   Engine.statsOf = statsOf;
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
+  Engine.MELEE = MELEE;
+  Engine.DASH = DASH;
   Engine.ROLL = ROLL;
   Engine.LEAP = LEAP;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};

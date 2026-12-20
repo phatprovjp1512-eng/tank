@@ -24,8 +24,8 @@
 
   // Only accept bounded, finite map data before drawing a remote frame.
   const MODES = ['royale', 'explore', 'quick', 'test'];
-  // Playable heroes: Nam (red), Nữ (green), Lao Thủ (hunter).
-  const HEROES = ['red', 'green', 'hunter', 'engineer'];
+  // Heroes: Nam (red), Nữ (green), Lao Thủ (hunter); Kỹ Sư Drone and Song Kiếm are previews.
+  const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 9000 &&
     Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 9000);

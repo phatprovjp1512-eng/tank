@@ -11,7 +11,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const INK = '#14101d';
-  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone' };
+  const CHAR_KEY_BY_STYLE = { outlaw: 'nam-sung-luc', ranger: 'nu-tieu-lien', hunter: 'lao-thu', engineer: 'ky-su-drone', blade: 'song-kiem' };
 
   function normDeg(rad) {
     return (((rad * 180) / Math.PI) % 360 + 360) % 360;
@@ -24,7 +24,8 @@
     'nu-tieu-lien': [150, 140, 208],
     'nam-sung-luc': [255, 196, 132],
     'lao-thu': [140, 226, 190],
-    'ky-su-drone': [255, 170, 96]
+    'ky-su-drone': [255, 170, 96],
+    'song-kiem': [140, 205, 255]
   };
   const rimCache = {};
   function sheetImage(ss, charKey, spec, rim = false) {
@@ -138,7 +139,11 @@
       leapProgress = 0,    // 0..1 through the jump
       recover = 0,         // Lao Thủ: seconds of the landing stab left (counts down from 0.4)
       reloading = false,   // Lao Thủ: crafting/whittling a fresh javelin
-      reloadProgress = 0   // 0..1 through the reload craft cycle
+      reloadProgress = 0,  // 0..1 through the reload craft cycle
+      cutHand = '',        // Song Kiếm: 'front' / 'back' cut or 'spin', while swing > 0
+      swing = 0,           // Song Kiếm: 0..1 through the current cut (0 = not cutting)
+      dashing = false,     // Song Kiếm: in Ảnh Bộ
+      dashAngle
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -241,6 +246,25 @@
         spec = cfg.poses; col = 2; row = 0;
       } else if (aimOct === 6 && ss.ready(cfg.poses.file)) {
         spec = cfg.poses; col = 3; row = 0;
+      } else if (ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = aimRow; col = 0;
+      }
+    } else if (charKey === 'song-kiem') {
+      // Song Kiếm: cuts (wind, strike, follow per hand), the spin turns once round all 8 faces,
+      // Ảnh Bộ leans in with both blades trailing.
+      if (dashing && cfg.dash8dir && ss.ready(cfg.dash8dir.file)) {
+        spec = cfg.dash8dir; row = 0;
+        col = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
+      } else if (swing > 0 && cutHand === 'spin' && cfg.spin8dir && ss.ready(cfg.spin8dir.file)) {
+        spec = cfg.spin8dir; row = 0;
+        col = (aimRow + Math.floor(Math.min(0.999, swing) * 8)) & 7;
+      } else if (swing > 0 && cutHand && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
+        spec = cfg.slash8dir; row = aimRow;
+        col = (cutHand === 'back' ? 3 : 0) + (swing < 0.2 ? 0 : swing < 0.6 ? 1 : 2);
+      } else if (moving && ss.ready(cfg.move8dir.file)) {
+        spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
+        spec = cfg.idle8dir; row = 0; col = aimRow;
       } else if (ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
@@ -443,6 +467,17 @@
       trim: ['#2d2c42', '#6d7590', '#a7b1c6'],
       gun: ['#1b1828', '#474b66', '#5fd2ff', '#ffffff'],
       style: 'engineer'
+    },
+    // Song Kiếm: drawn from its sprite sheets; these colors are only a fallback.
+    blade: {
+      id: 'blade', colorIndex: 2,
+      armor: ['#0a0f22', '#142048', '#1e346e', '#2b4c9c', '#4069c6'],
+      cape: ['#0b2850', '#13589c', '#2a8ae0'],
+      face: '#fde7d2', faceShade: '#d49a8c',
+      eye: '#141a30', glow: '#5cb6ff',
+      trim: ['#13589c', '#2a8ae0', '#bfe6ff'],
+      gun: ['#23253a', '#4b5170', '#cfd6e8', '#ffffff'],
+      style: 'blade'
     }
   };
   const BY_INDEX = [SKINS.green, SKINS.red, SKINS.blue, SKINS.boss];
@@ -845,11 +880,14 @@
       const rad = (step.deg * Math.PI) / 180;
       // Lao Thủ previews charge up and throw where the gun heroes fire.
       const throwPreview = charKey === 'lao-thu' && step.shoot;
+      const cutPreview = charKey === 'song-kiem' && step.shoot;
       const ok = drawSheetHero(c, charKey, {
         aimAngle: rad,
         moveAngle: rad,
         walk: frame,
-        moving: Boolean(step.move) && !throwPreview,
+        moving: Boolean(step.move) && !throwPreview && !cutPreview,
+        cutHand: cutPreview ? (step.deg === 0 ? 'front' : 'spin') : '',
+        swing: cutPreview ? (sub + 0.5) / 6 : 0,
         charge: throwPreview && sub < 4 ? (sub + 1) / 4 : 0,
         frame,
         recoil: throwPreview ? (sub === 4 ? 0.9 : sub === 5 ? 0.45 : 0) : step.shoot ? (sub === 1 || sub === 3 ? 0.9 : 0.45) : 0,

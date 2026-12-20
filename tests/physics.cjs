@@ -154,7 +154,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // armor soaks damage first, the 6th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
- assert.deepEqual(Object.keys(C).sort(),['engineer','green','hunter','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ and Kỹ Sư Drone (preview) added
+ assert.deepEqual(Object.keys(C).sort(),['blade','engineer','green','hunter','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone and Song Kiếm (previews) added
  for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
@@ -218,7 +218,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // the first wall bounces the roll back off it, a second wall stops it, 0.2s before the
 // next shot, 10s cooldown.
 {
- assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone'});
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash'});
  assert.deepEqual(Engine.ROLL,{time:0.4,speed:320,cooldown:10,fireDelay:0.2,rebound:0.14});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -983,6 +983,125 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('droneDown')&&s.missiles.length===0,'drone falls with its engineer');
  }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (Q drone)');
+// Song Kiếm (preview): no gun; holding fire chains cuts (front, back, then a spin that also cuts
+// bullets out of the air). Q Ảnh Bộ dashes through foes, cutting each once.
+{
+ const M=Engine.MELEE.blade, S=M.spin, D=Engine.DASH;
+ assert(M&&D&&!Engine.WEAPONS.blade,'Song Kiếm has a melee row and no gun');
+ assert(M.delay>0.35,'cuts are slower than the hit blink, so every cut can land');
+ const mk=(opts={})=>{
+  const e=new Engine([
+   {name:'Song Kiếm',bot:false,color:2,tankId:'blade',team:''},
+   {name:'A',bot:false,color:1,tankId:'red',team:''},
+   {name:'B',bot:false,color:0,tankId:'green',team:''}
+  ],99,0,{cols:15,rows:9,zone:false,target:99,...opts});
+  const s=e.state; s.phase='play'; s.time=999; s.walls=[];
+  for(const q of s.players)Object.assign(q,{invuln:0,cooldown:0,reload:0});
+  return e;
+ };
+ const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[{},{},{}]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
+ const life=q=>q.hp+q.armor;
+ // Hold fire: cut, cut, spin = 16 + 16 + 26, each cut steps her forward; no ammo, no reload.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  assert.equal(p.mag,0); assert.equal(p.maxHp,90);
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:350,y:300}); Object.assign(b,{x:880,y:540});
+  const h0=life(a);
+  let evs=run(e,1,()=>[{fire:true,a:0},{},{}]);
+  assert(evs.includes('cut')&&p.cutHand==='front','first cut, front blade');
+  assert.equal(h0-life(a),M.damage,'a cut does 16');
+  assert(p.x>300+M.step-2,'the cut steps her forward: '+p.x);
+  evs=run(e,Math.ceil(M.delay*60)+1,()=>[{fire:true,a:0},{},{}]);
+  assert(evs.includes('cut')&&p.cutHand==='back','second cut, other blade');
+  assert.equal(h0-life(a),2*M.damage);
+  evs=run(e,Math.ceil(M.delay*60)+1,()=>[{fire:true,a:0},{},{}]);
+  assert(evs.includes('spin')&&p.cutHand==='spin'&&p.combo===0,'every third cut is the spin');
+  assert.equal(h0-life(a),2*M.damage+S.damage);
+  assert.equal(life(b),b.maxHp+b.maxArmor,'far player untouched');
+  assert(!evs.includes('reload')&&p.ammo===0,'nothing to reload');
+ }
+ // The combo resets after a pause; a cut misses behind her, the spin does not.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:255,y:300}); Object.assign(b,{x:880,y:540});
+  const h0=life(a);
+  run(e,1,()=>[{fire:true,a:0},{},{}]);
+  assert.equal(life(a),h0,'a cut only hits in front');
+  run(e,Math.ceil(M.chain*60)+2);
+  assert.equal(p.combo,0,'combo resets after a pause');
+  run(e,1,()=>[{fire:true,a:0},{},{}]);
+  assert.equal(p.cutHand,'front');
+  Object.assign(p,{x:300,y:300,combo:2,comboTime:0.5,cooldown:0}); Object.assign(a,{x:255,y:300,invuln:0});
+  run(e,1,()=>[{fire:true,a:0},{},{}]);
+  assert.equal(h0-life(a),S.damage,'the spin hits all round her');
+ }
+ // A wall between them stops a cut.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:356,y:300}); Object.assign(b,{x:880,y:540});
+  s.walls=[{x:330,y:200,w:6,h:200}];
+  const h0=life(a);
+  run(e,1,()=>[{fire:true,a:0},{},{}]);
+  assert.equal(life(a),h0,'no cutting through walls');
+ }
+ // The spin cuts enemy bullets out of the air.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0,combo:2,comboTime:0.5}); Object.assign(a,{x:420,y:300,a:Math.PI});
+  Object.assign(b,{x:880,y:540});
+  e.shoot(a,1); s.bullets[0].x=350;  // the bullet is already on its way, 50 px out
+  assert.equal(s.bullets.length,1);
+  const h0=life(p);
+  const evs=run(e,1,()=>[{fire:true,a:0},{},{}]);
+  assert(evs.includes('spin')&&evs.includes('parry'),'spin parries');
+  assert.equal(s.bullets.length,0,'the bullet is gone');
+  run(e,30);
+  assert.equal(life(p),h0,'she is not hit');
+ }
+ // Q Ảnh Bộ: ~150 px dash through a foe, 20 damage, cooldown cut to 1.5 s on a hit.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:180,y:300}); Object.assign(b,{x:880,y:540});
+  const h0=life(a);
+  let evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(evs.includes('dash')&&p.dash,'dash starts');
+  evs=run(e,Math.ceil(D.time*60)+2);
+  assert(!p.dash&&evs.includes('dashCut'),'dash ends, cut the foe on the way');
+  assert(Math.abs(p.x-100-D.speed*D.time)<12,'dash length ~150: '+(p.x-100));
+  assert(p.x>a.x,'she went through the foe');
+  assert.equal(h0-life(a),D.damage,'foe takes 20 once');
+  assert(p.skillCd<=D.refund+1e-9,'cooldown cut to 1.5 s on a hit: '+p.skillCd);
+ }
+ // A miss keeps the full cooldown; a wall stops the dash; shots fly through her.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:500,y:120,a:Math.PI/2}); Object.assign(b,{x:880,y:540});
+  s.walls=[{x:190,y:200,w:20,h:200}];
+  run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(e.damage(0,1)===false,'shots fly through her mid-dash');
+  run(e,Math.ceil(D.time*60)+2);
+  assert(p.x<190-16&&p.x>150,'stopped at the wall: '+p.x);
+  assert(Math.abs(p.skillCd-(D.cooldown-D.time))<0.1,'full cooldown on a miss: '+p.skillCd);
+ }
+ // Heart mode: a cut costs one heart.
+ {
+  const e=mk({mode:'quick',hearts:3}), s=e.state, [p,a,b]=s.players;
+  if(e.hearts){
+   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:350,y:300,invuln:0}); Object.assign(b,{x:880,y:540});
+   const h=a.hp; run(e,1,()=>[{fire:true,a:0},{},{}]);
+   assert.equal(h-a.hp,1,'a cut costs one heart');
+  }
+ }
+ // Bots play her: they close in and cut, and nothing breaks over a long match.
+ {
+  const e=new Engine([
+   {name:'SK',bot:true,color:2,tankId:'blade'},{name:'N',bot:true,color:1,tankId:'red'}
+  ],3,0,{cols:15,rows:9,zone:false,target:3});
+  const evs=[];
+  for(let k=0;k<60*90&&e.state.phase!=='end';k++){e.step(1/60);evs.push(...e.state.events.map(v=>v.type));}
+  assert(evs.includes('cut'),'bot Song Kiếm cuts');
+ }
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ)');
 
 

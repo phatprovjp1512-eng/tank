@@ -2,6 +2,7 @@
 const CAMERA_ZOOM = 1.5;
 // How high (px) Lao Thủ flies up for Thiên Thương Giáng.
 const SKY = 120;
+const RADIUS_PX = 17;  // hero body radius (Engine RADIUS), for drawing melee reach
 // Light, paint, shadow, deep shadow. The HUD uses the light swatch.
 const paints = [
   ['#cdff52', '#85d92c', '#48941f', '#205023'],
@@ -26,7 +27,7 @@ const bonuses = {
 const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 
 // Rim colour of your own shots per hero: the hero's rim colour mixed halfway to white.
-const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af'};
+const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff'};
 
 class Arena {
   constructor(canvas,sound){
@@ -351,6 +352,35 @@ class Arena {
       }
       return;
     }
+    if(type==='cut'||type==='spin'){
+      // Song Kiếm: Liên Trảm cuts alternate direction; the third is a full spin.
+      this.sound(type);
+      const p=this.s?.players?.[player], tr=this.tracks[player];
+      if(tr){
+        if(type==='spin'){tr.spin=.35;tr.cut=0;}
+        else{tr.cut=.2;tr.cutDir=p?.cutHand==='back'?-1:1;}
+        tr.cutA=p?p.a:0;
+      }
+      return;
+    }
+    if(type==='parry'){
+      // A bullet cut out of the air by the spin: a white-blue spark star.
+      this.sound('parry');
+      for(let i=0;i<6;i++){const a=i/6*6.28,sp=60+Math.random()*50;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.1+Math.random()*.08,color:i%2?'#5cb6ff':'#ffffff',size:2});}
+      return;
+    }
+    if(type==='dash'||type==='dashCut'){
+      // Ảnh Bộ: a dark-blue puff where she leaves; an X of light on each foe she cuts through.
+      this.sound(type);
+      const cross=type==='dashCut';
+      for(let i=0;i<(cross?10:8);i++){
+        const a=cross?(i%2?.785:-.785)+(i<5?0:Math.PI):Math.random()*6.28, sp=cross?90+Math.random()*60:30+Math.random()*30;
+        this.particles.push({x,y:y-6,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:cross?.12+Math.random()*.06:.2+Math.random()*.12,
+          color:cross?(i%3?'#bfe6ff':'#ffffff'):(i%2?'#142048':'#2a8ae0'),size:cross?2:3});
+      }
+      return;
+    }
     this.sound(type);
     // Lao Thủ's slash: bold tapered steel-and-crimson spear cleave + directional steel sparks!
     if(type==='slash'){
@@ -555,6 +585,8 @@ class Arena {
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
           reloading:p.reload>0, reloadProgress:reloadProg,
+          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(p.cutHand==='spin'?.4:.24):0,
+          dashing:!!p.dash, dashAngle:p.rollA,
           scale:1, footX:ox, footY:16-lift+oy
         });
       }else{
@@ -570,7 +602,18 @@ class Arena {
     // Lăn Né: crisp curled-up somersault roll with two progressive trailing afterimages!
     if(rolling&&!this.reduced){
       const alpha=c.globalAlpha;
-      for(const [k,a,dp] of [[20,.22,-0.18],[10,.40,-0.09]]){
+      // Ảnh Bộ leaves a longer, fainter line of shadows (it is much faster than a roll).
+      const ghosts=p.dash?[[48,.14,0],[34,.22,0],[20,.34,0]]:[[20,.22,-0.18],[10,.40,-0.09]];
+      if(p.dash){
+        c.save();
+        c.strokeStyle='rgba(92,182,255,0.55)';c.lineWidth=2;
+        const ux=Math.cos(p.rollA),uy=Math.sin(p.rollA);
+        for(const side of [-6,0,6]){
+          c.beginPath();c.moveTo(-ux*8-uy*side,-6+ux*side-uy*8);c.lineTo(-ux*56-uy*side,-6+ux*side-uy*56);c.stroke();
+        }
+        c.restore();
+      }
+      for(const [k,a,dp] of ghosts){
         c.save();
         c.translate(Math.round(-Math.cos(p.rollA)*k),Math.round(-Math.sin(p.rollA)*k));
         c.globalAlpha=alpha*a;
@@ -709,6 +752,31 @@ class Arena {
       }
       c.restore();
       tr.slash=Math.max(0,tr.slash-dt);
+    }
+    if(tr.cut>0||tr.spin>0){
+      // Song Kiếm: a thin azure crescent per cut (sweeping the way the blade goes), a full
+      // ring for the spin. Drawn at the real reach so players can read what it hits.
+      const M=window.Engine?.MELEE?.[p.tankId];
+      const spin=tr.spin>0, dur=spin?.35:.2, k=(spin?tr.spin:tr.cut)/dur, prog=1-k;
+      const reach=RADIUS_PX+(spin?(M?.spin?.reach||54):(M?.reach||46));
+      const half=spin?Math.PI:(M?.arc||1.05);
+      const dir=tr.cutDir||1, mid=Number.isFinite(tr.cutA)?tr.cutA:p.a;
+      const headT=Math.min(1,prog*2.4), tailT=Math.max(0,(prog-.25)/.75);
+      const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
+      const arc=(r,thick,col)=>{
+        const n=spin?28:14;
+        c.beginPath();
+        for(let s=0;s<=n;s++){const a=a0+(a1-a0)*s/n;c.lineTo(Math.cos(a)*r,Math.sin(a)*r*.82);}
+        for(let s=n;s>=0;s--){const f=s/n,a=a0+(a1-a0)*f,w=thick*(.3+.7*f);c.lineTo(Math.cos(a)*(r-w),Math.sin(a)*(r-w)*.82);}
+        c.closePath();c.fillStyle=col;c.fill();
+      };
+      c.save();
+      c.globalAlpha*=Math.min(1,k*2.2);
+      arc(reach-6,9,'rgba(19,88,156,0.85)');
+      arc(reach-5,5,'#5cb6ff');
+      arc(reach-4,2,'#ffffff');
+      c.restore();
+      if(spin)tr.spin=Math.max(0,tr.spin-dt);else tr.cut=Math.max(0,tr.cut-dt);
     }
     c.restore();
 

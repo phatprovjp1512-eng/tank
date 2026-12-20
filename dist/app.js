@@ -18,11 +18,13 @@ const STARTERS=[
   // Kỹ Sư Drone: look preview, only in Test Nhân Vật until her kit is signed off (preview:true
   // keeps her out of the starter picker, the shop and online rooms).
   {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Drone Truy Kích', skillDesc:'Bắn cầu năng lượng nổ khi chạm tường, người hoặc sau 1,1 giây (4 quả). Q thả drone lớn tự đuổi đối thủ, chạm là nổ.', hasSkill:true, isNew:true, preview:true},
+  // Song Kiếm: dual-blade assassin, also a Test Nhân Vật preview for now.
+  {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát thứ 3 xoay tròn chém quanh mình và chém rơi đạn. Q lướt xuyên qua địch, trúng ai là hồi chiêu gần hết.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
 // Q skill names shown on the skill button and in hints.
-const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone'};
+const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone',dash:'Ảnh Bộ'};
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
@@ -142,6 +144,11 @@ function sound(type){
     case 'slam':tone(160,40,.32,.1,0,'sawtooth');tone(900,300,.12,.04,0,'square');break;
     case 'dive':tone(1100,260,.3,.05,0,'triangle');break;
     case 'slash':tone(900,200,.1,.05,0,'sawtooth');tone(2400,900,.06,.02,0,'sine');break;
+    case 'cut':tone(1500,500,.07,.035,0,'sawtooth');tone(3200,1800,.04,.015,0,'sine');break;
+    case 'spin':tone(600,1800,.18,.04,0,'sawtooth');tone(2600,1200,.14,.02,.04,'sine');break;
+    case 'parry':tone(2400,2400,.05,.03,0,'square');tone(3600,3000,.06,.02,.03,'sine');break;
+    case 'dash':tone(1800,300,.16,.04,0,'triangle');tone(500,200,.1,.02,0,'sawtooth');break;
+    case 'dashCut':tone(2200,700,.09,.04,0,'sawtooth');break;
     case 'drop':tone(240,120,.08,.03,0,'square');break;
     case 'orb':tone(980,520,.1,.035,0,'triangle');tone(1900,1400,.05,.015,0,'sine');break;
     case 'blast':tone(320,60,.24,.07,0,'square');tone(1400,500,.1,.03,0,'triangle');break;
@@ -703,7 +710,7 @@ window.addEventListener('hashchange',invite);
 invite();
 
 function colorOfTankId(id,fallbackIdx){
-  return id==='red'?1:id==='green'?0:id==='hunter'?3:id==='engineer'?2:(fallbackIdx%4);
+  return id==='red'?1:id==='green'?0:id==='hunter'?3:id==='engineer'||id==='blade'?2:(fallbackIdx%4);
 }
 function onNetwork(event,data){
   switch(event){
@@ -1164,11 +1171,11 @@ function hud(s){
     const busy=player.skillTime>0||!!player.air||droneOut, cd=player.skillCd||0, leap=skill==='leap';
     skillBtn.classList.toggle('active',busy);
     skillBtn.classList.toggle('cooldown',!busy&&cd>0);
-    put('skill-label',busy?(droneOut?'Bay!':leap?(player.air==='down'?'Giáng!':'Đâm!'):'Lăn!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    put('skill-label',busy?(droneOut?'Bay!':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=skill==='drone'?'Drone Truy Kích: thả drone lớn bay theo hướng ngắm, tự khóa và đuổi đối thủ gần nhất, chạm là nổ. Đối thủ bắn 1 phát là rơi.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='dash'?'Ảnh Bộ: lướt rất nhanh khoảng 150px theo hướng chạy (đứng yên thì theo hướng ngắm), đạn bay xuyên qua, xuyên qua người và chém mỗi địch lướt qua. Trúng ai thì hồi chiêu chỉ còn 1,5 giây. Đụng tường là dừng.':skill==='drone'?'Drone Truy Kích: thả drone lớn bay theo hướng ngắm, tự khóa và đuổi đối thủ gần nhất, chạm là nổ. Đối thủ bắn 1 phát là rơi.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -1193,7 +1200,8 @@ function hud(s){
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
   const hunter=Engine.SKILLS?.[player?.tankId]==='leap', charger=gun?.charge;
   const engineer=Engine.SKILLS?.[player?.tankId]==='drone';
-  const keysHint=hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const blade=Engine.SKILLS?.[player?.tankId]==='dash';
+  const keysHint=blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn) · Q Ảnh Bộ lướt xuyên địch':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp · Q thả drone đuổi địch':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
   let hint=touch.matches?(hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
@@ -1216,7 +1224,10 @@ function hud(s){
     hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':engineer?'Đang nạp cầu năng lượng'+(player.skillCd>0?'':' · Q vẫn thả drone được'):'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
-    hint='Lăn Né · đạn bay xuyên qua người!';
+    hint=player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
+  }else if(blade&&player.alive&&player.combo===2&&player.comboTime>0){
+    color='#bfe6ff';
+    hint='Chém tiếp: nhát xoay tròn, chém rơi cả đạn quanh mình';
   }else if(charger&&player.charge>0&&player.alive){
     const full=player.charge>=charger.time-1e-6;
     color=full?'#fff2a6':'#8ee2be';

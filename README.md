@@ -51,6 +51,20 @@ Nhân vật nữ mới, mã `engineer` (bộ hình `ky-su-drone-*` trong `assets
 
 Chưa làm: cân bằng bằng trận bot. Bộ hình được vẽ bằng mã, chạy `python3 assets/art-src/ky-su-drone/build.py` để tạo lại các tệp PNG, rồi `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` để nhúng vào `dist/sprites.js`.
 
+### Song Kiếm (xem trước)
+
+Nữ sát thủ cầm hai kiếm ngắn, mã `blade` (bộ hình `song-kiem-*` trong `assets/sprites/`). Hiện chỉ chơi được trong **Test Nhân Vật** (nhãn XEM TRƯỚC). Tóc đen buộc đuôi ngựa cao, khăn xanh bịt miệng có hai dải buộc sau gáy bay theo người, áo xanh tím than, viền xanh da trời. Máu 90, giáp 50. Không có súng, không có băng đạn, không phải nạp.
+
+**Liên Trảm (đánh thường).** Giữ chuột là chém liên tục, kiếm tay này rồi kiếm tay kia, mỗi nhát nhích lên phía trước 10 px. Nhát thường chém trước mặt (khoảng 42 px tính từ thân, cung rộng khoảng 120°), 12 sát thương (Bắn Nhanh: 1 tim), cách nhau 0,5 giây. **Nhát thứ 3 liên tiếp là một vòng xoay**: chém quanh mình (50 px), 20 sát thương, hất lùi xa hơn và **chém rơi mọi viên đạn địch** trong tầm. Sau vòng xoay phải chờ 0,7 giây. Ngưng chém quá 1,2 giây thì combo đếm lại từ đầu. Không chém xuyên tường. Vết chém màu xanh được vẽ đúng tầm đánh, để đối thủ đọc được.
+
+**Ảnh Bộ (phím Q).** Lướt cực nhanh khoảng 150 px trong 0,18 giây theo hướng đang chạy (đứng yên thì theo hướng ngắm). Trong lúc lướt, đạn bay xuyên qua, Song Kiếm đi xuyên qua người khác và chém mỗi đối thủ lướt qua một lần (15 sát thương, Bắn Nhanh: 1 tim). **Trúng ai thì hồi chiêu chỉ còn 2 giây**, lướt hụt thì hồi chiêu 7 giây (sân tập 2,4 giây). Đụng tường là dừng. Phía sau để lại ba bóng mờ và vệt gió xanh.
+
+Thông số ở `MELEE` và `DASH` trong `dist/engine.js`. Bot Song Kiếm chạy thẳng vào đối thủ, chém khi tới tầm (có độ trễ và ngắm lệch như bot súng), lướt vào khi đối thủ ở tầm vừa.
+
+Cân bằng (bot tự chơi, không phải người thật): ở chế độ máu/giáp, 1 đấu 1 với Nam là 50 thắng 47 thua sau 20 trận; trận 4 người (2 Song Kiếm, Nam, Nữ, 12 trận) thì sát thương mỗi trận ngang súng. Ở chế độ tim, bot Song Kiếm vẫn thắng áp đảo (khoảng 50 thắng 14 thua) vì nhát chém gần gần như không trượt, còn bot súng bắn chậm (khoảng 1,3 giây một phát), ngắm lệch và không biết vừa lùi vừa bắn. Cần thử với người thật, và chỉnh lại khi có chỉ số tốc độ chạy.
+
+Bộ hình được vẽ bằng mã: `python3 assets/art-src/song-kiem/build.py` tạo lại các tệp PNG và mục `song-kiem` trong `manifest.json`. `--concept <tệp.png>` vẽ bảng xem trước. Trong tệp có sẵn bảng màu `red` (tóc trắng, tông đỏ) để làm skin sau này.
+
 ### Lao Thủ
 
 Nhân vật ném lao, mã `hunter` (bộ hình `lao-thu-*` trong `assets/sprites/`). Máu 90, giáp 50, viền xanh ngọc khi bạn cầm. Thông số ở dòng `hunter` của `WEAPONS`, `CHARACTERS` và ở `LEAP` trong `dist/engine.js`.
@@ -73,6 +87,7 @@ Thông số được chỉnh bằng các trận toàn bot (bot biết chạy kh�
 | Nữ Tiểu Liên | 100 | 50 | 25 |
 | Lao Thủ | 90 | 50 | 25 khi chém, 20–80 khi ném lao |
 | Kỹ Sư Drone (xem trước) | 90 | 50 | 22 mỗi vụ nổ |
+| Song Kiếm (xem trước) | 90 | 50 | 12 mỗi nhát, 20 khi xoay, 15 khi lướt qua |
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
