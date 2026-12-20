@@ -445,6 +445,18 @@ class Arena {
       }
       return;
     }
+    if(type==='knightReady'){
+      // Sword-recovery cooldown complete: bright white-gold glint on the broadsword!
+      this.sound('knightReady');
+      if(!this.reduced){
+        for(let i=0;i<6;i++){
+          const a=i/6*6.28, sp=28+Math.random()*28;
+          this.particles.push({x:x+Math.cos(a)*6,y:y-4+Math.sin(a)*6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-10,
+            ttl:.16+Math.random()*.06,color:i%2?'#ffffff':'#fff3b8',size:i%3===0?3:2});
+        }
+      }
+      return;
+    }
     if(type==='guard'){
       // Khiên Thánh Phản Đạn: enlarged shield expands in front with golden clang and ring flash.
       this.sound('guard');
@@ -1009,7 +1021,7 @@ class Arena {
       if(chargeFrac>=1&&!tr.fullPing){tr.fullPing=true;this.sound('charged');}
       if(chargeFrac<1)tr.fullPing=false;
     }
-    const knight=p.tankId==='knight', KG=window.Engine?.GUARD;
+    const knight=p.tankId==='knight', KG=window.Engine?.GUARD, KC=window.Engine?.CLEAVE;
     const rollDur=window.Engine?.ROLL?.time||0.55;
     const rollProg=rolling?Math.max(0,Math.min(0.999,1-p.skillTime/rollDur)):0;
     const drawHero=(progOverride,showShadow=true,ox=0,oy=0)=>{
@@ -1023,10 +1035,12 @@ class Arena {
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
           reloading:p.reload>0, reloadProgress:reloadProg, piloting:!!p.piloting,
-          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?(p.cutHand==='excalibur'?.42:.28):p.cutHand==='spin'?.4:.24):0,
+          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?(p.cutHand==='excalibur'?.28:.24):p.cutHand==='spin'?.4:.24):0,
           dashing:!!p.dash, dashAngle:p.rollA, controlling:!!p.puppet,
-          guarding:knight&&p.guard>0, guardFull:knight&&(p.guardCharge||0)>=(KG?.heartCharge||3),
+          guarding:knight&&p.guard>0, guardFull:knight&&(p.guardCharge||0)>=(KG?.heartCharge||2),
           bashing:knight&&p.bash>0, windup:knight&&p.cleave>0,
+          resting:knight&&p.rest>0&&!(p.swing>0),
+          restProgress:knight&&p.rest>0?1-p.rest/(KC?.rest||1.15):0,
           scale:1, footX:ox, footY:16-lift+oy
         });
       }else{
@@ -1744,112 +1758,180 @@ class Arena {
     this.blasts.length=n;
   }
 
-  // Hiệp Sĩ Khiên overlays: enlarged 4s stationary radiant reflect shield, overhead Excalibur windup
-  // light pillar, and Hits 1-2 / Hit-3 overhead slash arcs.
+  // Hiệp Sĩ Khiên overlays: enlarged heraldic Tower Greatshield (zero ugly circles!),
+  // sleek sword-cooldown recharge bar, overhead Excalibur glint, and front slash arcs.
   knightFx(p,tr,t,dt){
     const c=this.ctx, G=window.Engine?.GUARD, K=window.Engine?.CLEAVE;
     if(tr.shieldFlash>0)tr.shieldFlash=Math.max(0,tr.shieldFlash-dt);
-    // Hit 3 EXCALIBUR overhead windup tell: golden sword-pillar charging skyward above the knight!
+    // 1) Hit 3 EXCALIBUR overhead windup tell: crisp rising golden star glint on the raised blade (no blocky ground box!)
     if(p.cleave>0&&p.cutHand==='excalibur'&&K){
-      const prog=Math.max(0,Math.min(1,1-p.cleave/(K.exWindup||.24)));
+      const prog=Math.max(0,Math.min(1,1-p.cleave/(K.exWindup||.16)));
+      const ox=Math.round(Math.cos(p.a)*12), oy=-34-Math.round(prog*8);
+      const sp=4+Math.round(prog*7);
       c.save();
-      // Rising vertical Excalibur golden blade silhouette overhead
-      c.globalAlpha=.35+.55*prog;
-      c.fillStyle='#e0bb5c';
-      c.fillRect(-5,-48-Math.round(prog*8),10,34+Math.round(prog*8));
-      c.fillStyle='#fff3b8';
-      c.fillRect(-3,-50-Math.round(prog*8),6,36+Math.round(prog*8));
+      c.globalAlpha=.45+.55*prog;
+      // Sleek tapered vertical light-glint above the sword hand
+      c.fillStyle='#e0bb5c'; c.fillRect(ox-2,oy-sp,4,sp*2+12);
+      c.fillStyle='#fff3b8'; c.fillRect(ox-1,oy-sp-2,2,sp*2+14);
+      // 4-point white Excalibur charge star
       c.fillStyle='#ffffff';
-      c.fillRect(-1,-52-Math.round(prog*8),2,38+Math.round(prog*8));
-      // Starburst flare at overhead sword tip
-      const sy=-46-Math.round(prog*8), sp=4+Math.round(prog*7);
-      c.fillStyle='#ffffff';
-      c.fillRect(-sp,sy-1,sp*2+1,2);
-      c.fillRect(-1,sy-sp,2,sp*2+1);
-      // Faint aiming corridor preview on the ground along p.a
-      c.globalAlpha=.16+.18*prog;
-      c.translate(0,4); c.rotate(p.a);
-      c.fillStyle='#fff3b8';
-      c.fillRect(14,-10,Math.min(140,80+prog*90),20);
+      c.fillRect(ox-sp,oy-1,sp*2+1,2);
+      c.fillRect(ox-1,oy-sp,2,sp*2+1);
       c.restore();
     }
-    // Enlarged 4s Stationary Reflect Shield (Khiên Thánh Phản Đạn)
+    // 2) Post-3rd-hit Sword Cooldown bar & gentle golden blade-recharge sparks
+    if(p.rest>0&&!(p.guard>0)&&K){
+      const frac=Math.max(0,Math.min(1,1-p.rest/(K.rest||1.15)));
+      c.save();
+      const bw=24, bx=-12, by=21;
+      c.fillStyle='#14101d'; c.fillRect(bx-1,by-1,bw+2,5);
+      c.fillStyle='#2a243d'; c.fillRect(bx,by,bw,3);
+      c.fillStyle=frac>0.8?'#ffffff':frac>0.45?'#fff3b8':'#e0bb5c';
+      c.fillRect(bx,by,Math.max(1,Math.round(bw*frac)),3);
+      c.restore();
+      if(!this.reduced){
+        tr.restTick=(tr.restTick||0)-dt;
+        if(tr.restTick<=0){
+          tr.restTick=0.16;
+          const sx=Math.cos(p.a)<-0.15?-10:10;
+          this.particles.push({x:p.x+sx+(Math.random()-.5)*6,y:p.y-2+(Math.random()-.5)*6,
+            vx:(Math.random()-.5)*14,vy:-18-Math.random()*14,ttl:.18+Math.random()*.08,
+            color:frac>0.65?'#ffffff':'#fff3b8',size:2});
+        }
+      }
+    }
+    // 3) Enlarged 4s Stationary Reflect Shield: authentic big heraldic Crusader Tower Greatshield!
     if(p.guard>0&&G){
       const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
-      const grow=Math.min(1,0.35+(p.guardAge||0)/0.14*0.65);
+      const grow=Math.min(1,0.45+(p.guardAge||0)/0.14*0.55);
       const remFrac=Math.max(0,Math.min(1,p.guard/(G.time||4)));
-      const half=Math.atan2(G.width,G.far)*1.02*grow;
-      const r=(RADIUS_PX+15)*grow, full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
-      const pulse=0.5+0.5*Math.sin(t*12);
+      const full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
+      const kick=flash?Math.round((tr.shieldFlash/.18)*3):0;
+      const ca=Math.cos(a), sa=Math.sin(a);
+      // Position the enlarged tower greatshield cleanly in front of the knight
+      const sx=Math.round(ca*(25-kick)), sy=Math.round(sa*(20-kick))-2;
+      // Foreshortened width: wide heroic shield face when facing N/S, sturdy thick armored tower wall when facing E/W!
+      const faceBroad=Math.abs(sa); // 1 when N/S, 0 when E/W
+      const hw=Math.round((8+faceBroad*10)*grow);
+      const hh=Math.round(19*grow);
+      const topY=-hh, midY=Math.round(hh*0.18), botY=hh;
+      const thickX=Math.round((1-faceBroad)*5*grow)*(ca>=0?-1:1);
+
+      const traceShieldPath=(ox,oy,w,ty,my,by)=>{
+        c.beginPath();
+        c.moveTo(ox-w+2,oy+ty);
+        c.lineTo(ox+w-2,oy+ty);
+        c.lineTo(ox+w,oy+ty+3);
+        c.lineTo(ox+w,oy+my);
+        c.lineTo(ox,oy+by);
+        c.lineTo(ox-w,oy+my);
+        c.lineTo(ox-w,oy+ty+3);
+        c.closePath();
+      };
+
       c.save();
-      // 1) Planted defensive stance rune ring + 4s golden countdown arc around feet
-      c.globalAlpha=0.72;
-      c.strokeStyle='#14101d'; c.lineWidth=4;
-      c.beginPath(); c.ellipse(0,15,21,10,0,0,Math.PI*2); c.stroke();
-      c.strokeStyle='rgba(224,187,92,0.45)'; c.lineWidth=2;
-      c.beginPath(); c.ellipse(0,15,21,10,0,0,Math.PI*2); c.stroke();
-      c.strokeStyle=remFrac<0.25?'#ff8095':full?'#ffffff':'#fff3b8'; c.lineWidth=2.4;
-      c.beginPath(); c.ellipse(0,15,21,10,0,-Math.PI/2,-Math.PI/2+Math.PI*2*remFrac); c.stroke();
+      // Subtle grounded shadow directly under the heavy planted greatshield
+      c.fillStyle='rgba(11, 8, 20, 0.45)';
+      c.fillRect(sx-hw,sy+botY-2,hw*2,4);
 
-      // 2) Luminous translucent golden reflection wedge projected in front of him
-      c.globalAlpha=(flash?0.42:0.17+0.04*n+0.04*pulse);
+      // Soft warm golden radiance behind the enlarged shield when charged/flashing (NO ugly geometric circle!)
+      if(flash||full){
+        c.globalAlpha=flash?0.55:0.25+0.12*Math.sin(t*10);
+        traceShieldPath(sx,sy,hw+4,topY-3,midY+1,botY+3);
+        c.fillStyle=flash?'#ffffff':'#fff3b8';
+        c.fill();
+        c.globalAlpha=1;
+      }
+
+      // 3D armored side-edge depth when viewed from E/W profile
+      if(Math.abs(thickX)>=2){
+        traceShieldPath(sx+thickX,sy,hw,topY,midY,botY);
+        c.fillStyle='#14101d'; c.fill();
+        c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
+        traceShieldPath(sx+Math.round(thickX*0.65),sy,Math.max(3,hw-1),topY+1,midY,botY-1);
+        c.fillStyle='#3b4259'; c.fill();
+      }
+
+      // Main Enlarged Crusader Greatshield silhouette (crisp pixel ink outline!)
+      traceShieldPath(sx,sy,hw,topY,midY,botY);
+      c.fillStyle='#14101d'; c.fill();
+      c.lineJoin='miter'; c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
+
+      // Ornate beveled royal-gold outer rim
+      traceShieldPath(sx,sy,Math.max(3,hw-1.5),topY+1.5,midY,botY-2);
       c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#e0bb5c';
-      c.beginPath();
-      c.moveTo(0,2);
-      c.ellipse(0,2,r,r*.84,0,a-half,a+half);
-      c.closePath(); c.fill();
+      c.fill();
 
-      // 3) HUGE curved golden-steel Energy Tower Shield barrier wall (multi-layered pixel crispness!)
-      c.lineCap='round';
-      c.globalAlpha=0.95;
-      // Outer dark ink frame
-      c.strokeStyle='#14101d'; c.lineWidth=11*grow;
-      c.beginPath(); c.ellipse(0,2,r,r*.84,0,a-half,a+half); c.stroke();
-      // Deep royal-gold/bronze outer plate
-      c.strokeStyle=flash?'#ffffff':'#c7883a'; c.lineWidth=8*grow;
-      c.beginPath(); c.ellipse(0,2,r,r*.84,0,a-half,a+half); c.stroke();
-      // Radiant golden-steel main shield barrier
-      c.strokeStyle=flash?'#ffffff':full?'#fff3b8':'#e8c468'; c.lineWidth=5*grow;
-      c.beginPath(); c.ellipse(0,2,r,r*.84,0,a-half,a+half); c.stroke();
-      // Blinding mirror-white specular reflect face along the outer rim!
-      c.strokeStyle='#ffffff'; c.lineWidth=2*grow;
-      c.beginPath(); c.ellipse(0,2,r+2.2,r*.84+1.8,0,a-half*.82,a+half*.82); c.stroke();
+      // Steel armored face plate inside the gold rim
+      const iw=Math.max(2,hw-4);
+      traceShieldPath(sx,sy,iw,topY+4,midY-1,botY-5);
+      c.fillStyle=flash?'#fff3b8':full?'#d6b25e':'#7b879e';
+      c.fill();
 
-      // 4) Ornate golden cross / sun crest centered on the enlarged barrier face
-      const cx=Math.round(Math.cos(a)*r), cy=Math.round(2+Math.sin(a)*r*.84);
-      c.fillStyle='#14101d';
-      c.fillRect(cx-5,cy-5,10,10);
-      c.fillStyle=flash||full?'#ffffff':'#fff3b8';
-      c.fillRect(cx-4,cy-1,8,2);
-      c.fillRect(cx-1,cy-4,2,8);
-      c.fillStyle='#e0bb5c';
-      c.fillRect(cx-2,cy-2,4,4);
+      // Upper-left bright steel specular bevel
+      if(iw>=4){
+        c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#c5cfdf';
+        c.fillRect(sx-iw+1,sy+topY+5,Math.max(2,iw-1),Math.max(3,Math.round(hh*0.55)));
+        c.fillStyle='#4a5568';
+        c.fillRect(sx+1,sy+topY+5,Math.max(2,iw-1),Math.max(3,Math.round(hh*0.55)));
+      }
 
-      // 5) Charge pips beneath feet (each reflected shot lights up a golden pip)
-      c.globalAlpha=1;
+      // Bold Crimson & Gold Crusader Cross emblem on the front face!
+      const cw=Math.max(2,Math.round(iw*0.72)), ch=Math.max(4,Math.round(hh*0.62));
+      c.fillStyle=flash?'#ffffff':'#a82834';
+      c.fillRect(sx-cw,sy-3,cw*2,4);
+      c.fillRect(sx-2,sy-Math.round(ch*0.75),4,Math.round(ch*1.55));
+      c.fillStyle=flash?'#ffffff':'#fff3b8';
+      c.fillRect(sx-cw+1,sy-2,Math.max(2,cw*2-2),2);
+      c.fillRect(sx-1,sy-Math.round(ch*0.65),2,Math.round(ch*1.3));
+      // Rivet corners on gold crown
+      c.fillStyle='#fff3b8';
+      c.fillRect(sx-hw+3,sy+topY+3,2,2);
+      c.fillRect(sx+hw-5,sy+topY+3,2,2);
+
+      // Subtle animated diagonal crystal reflection sheen sweeping vertically across the face
+      const sheen=((t*1.6)%1.4)-0.2;
+      if(sheen>=0&&sheen<=1){
+        const ly=sy+topY+4+Math.round(sheen*(hh*1.4));
+        c.globalAlpha=0.55;
+        c.fillStyle='#ffffff';
+        c.fillRect(sx-iw,ly,iw*2,2);
+        c.globalAlpha=1;
+      }
+
+      // Clean straight horizontal 4s timer bar + charge pips neatly beneath knight's feet (NO circles!)
+      const bw=26, bx=-13, by=20;
+      c.fillStyle='#14101d'; c.fillRect(bx-1,by-1,bw+2,5);
+      c.fillStyle='#2a243d'; c.fillRect(bx,by,bw,3);
+      c.fillStyle=remFrac<0.25?'#ff6b81':full?'#ffffff':'#e0bb5c';
+      c.fillRect(bx,by,Math.max(1,Math.round(bw*remFrac)),3);
       for(let k=0;k<G.max;k++){
-        const x=-((G.max-1)*4.5)/2+k*4.5;
-        c.fillStyle='#14101d'; c.fillRect(Math.round(x-1.5),23,4,4);
-        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(x-0.5),24,2,2);
+        const px=-((G.max-1)*4.5)/2+k*4.5;
+        c.fillStyle='#14101d'; c.fillRect(Math.round(px-1.5),26,4,4);
+        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(px-0.5),27,2,2);
       }
       c.restore();
     }
+    // 4) Sword slash arcs (Hits 1-2 crescent + Hit 3 overhead descending cleave cleanly IN FRONT of the knight!)
     if(tr.kcut>0&&K){
       const isEx=!!tr.kcutEx;
-      const dur=isEx?.34:.24, k=tr.kcut/dur, prog=1-k, dir=tr.kcutDir||1, mid=Number.isFinite(tr.kcutA)?tr.kcutA:p.a;
+      const dur=isEx?.28:.22, k=tr.kcut/dur, prog=1-k, dir=tr.kcutDir||1, mid=Number.isFinite(tr.kcutA)?tr.kcutA:p.a;
       c.save();
-      c.globalAlpha*=Math.min(1,k*2);
+      c.globalAlpha*=Math.min(1,k*2.1);
       if(isEx){
-        // Dramatic vertical sky-to-ground Excalibur downward slash arc!
-        const sx=Math.cos(mid)*26, sy=Math.sin(mid)*20;
-        c.strokeStyle='#14101d'; c.lineWidth=11*(1-prog*.5); c.lineCap='round';
-        c.beginPath(); c.moveTo(sx*.4,-56+prog*16); c.quadraticCurveTo(sx*1.15,-18,sx,6+sy); c.stroke();
-        c.strokeStyle='#e0bb5c'; c.lineWidth=7*(1-prog*.5);
-        c.beginPath(); c.moveTo(sx*.4,-56+prog*16); c.quadraticCurveTo(sx*1.15,-18,sx,6+sy); c.stroke();
-        c.strokeStyle='#ffffff'; c.lineWidth=3*(1-prog*.5);
-        c.beginPath(); c.moveTo(sx*.4,-56+prog*16); c.quadraticCurveTo(sx*1.15,-18,sx,6+sy); c.stroke();
+        // Sleek sky-to-ground descending crescent cleanly IN FRONT of the knight's sword (never overlaps his head/torso!)
+        const fx=Math.cos(mid)*26, fy=Math.sin(mid)*20;
+        const topX=fx*0.85, topY=fy-46+prog*14, botX=fx*1.15, botY=fy+8;
+        const ctrlX=fx*1.45, ctrlY=fy-16;
+        c.lineCap='round';
+        c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,7*(1-prog*.6));
+        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
+        c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,4.5*(1-prog*.6));
+        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
+        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1,2*(1-prog*.6));
+        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
       }else{
-        const half=K.arc*1.05, R=RADIUS_PX+K.reach*.85;
+        const half=K.arc*1.02, R=RADIUS_PX+K.reach*.82;
         const head=Math.min(1,prog*2.4), tail=Math.max(0,(prog-.25)/.75);
         const a0=mid+dir*(-half+tail*half*2), a1=mid+dir*(-half+head*half*2);
         const band=(rOut,thick,col)=>{
@@ -1858,14 +1940,16 @@ class Arena {
           for(let s=12;s>=0;s--){const f=s/12,a=a0+(a1-a0)*f,r=Math.max(6,rOut-thick*Math.sin(f*Math.PI)*(.4+.6*f));c.lineTo(Math.cos(a)*r,4+Math.sin(a)*r*.85);}
           c.closePath(); c.fillStyle=col; c.fill();
         };
-        band(R+1,15,'#14101d'); band(R,13,'#e0bb5c'); band(R,7,'#fff3b8'); band(R+1,3,'#ffffff');
+        band(R+1,13,'#14101d'); band(R,11,'#e0bb5c'); band(R,6,'#fff3b8'); band(R+1,2.5,'#ffffff');
       }
       c.restore();
       tr.kcut=Math.max(0,tr.kcut-dt);
     }
   }
 
-  // Hit 3 EXCALIBUR: blazing straight golden sword-energy beam + overhead vertical light-fall!
+  // Hit 3 EXCALIBUR: sleek tapered anime golden sword-slash shockwave starting cleanly IN FRONT
+  // of the knight (x0 = 30px) — organic curved lance aura + ground fissure + moving crescent tip,
+  // ZERO rectangular plank and ZERO overlap on the hero!
   drawExcaliburs(dt){
     if(!this.excaliburs.length)return;
     const c=this.ctx;
@@ -1873,97 +1957,87 @@ class Arena {
     for(const ex of this.excaliburs){
       ex.ttl-=dt;
       if(ex.ttl<=0)continue;
-      const life=ex.life||.48, k=1-ex.ttl/life;
-      const extend=Math.min(1,k*5.5), fade=Math.max(0,1-Math.max(0,(k-.22)/.78));
-      const len=Math.max(24,ex.len*extend);
-      const wScale=0.55+0.45*Math.sin(Math.min(1,k*4)*Math.PI*0.5);
-      const halfW=18*wScale*fade;
+      const life=ex.life||.46, k=1-ex.ttl/life;
+      const extend=Math.min(1,k*4.2);
+      const tailGrow=Math.max(0,(k-0.24)/0.76);
+      const fade=Math.max(0,1-Math.max(0,(k-0.28)/0.72));
+      const xStart=30+tailGrow*(ex.len*0.32);
+      const xTip=Math.max(xStart+22,30+(ex.len-26)*extend);
+      const span=Math.max(16,xTip-xStart);
+      const maxHW=13*fade*(0.75+0.25*Math.sin(Math.min(1,k*3.5)*Math.PI*0.5));
+
       c.save();
-      c.translate(Math.round(ex.x),Math.round(ex.y+2));
-      // 1) Initial sky-to-ground vertical Excalibur pillar flash!
-      if(k<0.34){
-        const pk=1-k/0.34;
-        c.save();
-        c.globalAlpha=pk*0.85;
-        c.fillStyle='#e0bb5c'; c.fillRect(-10*pk,-96,20*pk,100);
-        c.fillStyle='#fff3b8'; c.fillRect(-6*pk,-96,12*pk,100);
-        c.fillStyle='#ffffff'; c.fillRect(-2*pk,-96,4*pk,100);
-        // Golden impact shock-ring at knight's feet
-        c.strokeStyle='#fff3b8'; c.lineWidth=2.5*pk;
-        c.beginPath(); c.ellipse(0,6,14+(1-pk)*28,7+(1-pk)*14,0,0,Math.PI*2); c.stroke();
-        c.restore();
-      }
-      // 2) Straight forward EXCALIBUR golden lance beam!
+      c.translate(Math.round(ex.x),Math.round(ex.y+3));
       c.rotate(ex.a);
-      const x0=12, tip=Math.max(x0+18,len);
-      // Outer golden halo glow
-      c.globalAlpha=fade*0.36;
-      c.fillStyle='#e0bb5c';
-      c.beginPath();
-      c.moveTo(x0,-halfW*1.35);
-      c.lineTo(tip-18,-halfW*1.25);
-      c.lineTo(tip+12,0);
-      c.lineTo(tip-18,halfW*1.25);
-      c.lineTo(x0,halfW*1.35);
-      c.closePath(); c.fill();
 
-      // Bold ink-outlined golden Excalibur beam blade
-      c.globalAlpha=Math.min(1,fade*1.25);
-      c.fillStyle='#14101d';
-      c.beginPath();
-      c.moveTo(x0-2,-halfW-2);
-      c.lineTo(tip-14,-halfW-1.5);
-      c.lineTo(tip+10,0);
-      c.lineTo(tip-14,halfW+1.5);
-      c.lineTo(x0-2,halfW+2);
-      c.closePath(); c.fill();
+      // 1) Crisp scorched golden ground light-fissure racing straight from sword-impact point (x=30) to tip!
+      c.globalAlpha=fade*0.72;
+      c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,5*fade); c.lineCap='round';
+      c.beginPath(); c.moveTo(28,0); c.lineTo(xTip,0); c.stroke();
+      c.strokeStyle='#c7883a'; c.lineWidth=Math.max(1.5,3.2*fade);
+      c.beginPath(); c.moveTo(28,0); c.lineTo(xTip,0); c.stroke();
 
-      // Royal gold body
-      c.fillStyle='#e0bb5c';
-      c.beginPath();
-      c.moveTo(x0,-halfW);
-      c.lineTo(tip-15,-halfW*.92);
-      c.lineTo(tip+7,0);
-      c.lineTo(tip-15,halfW*.92);
-      c.lineTo(x0,halfW);
-      c.closePath(); c.fill();
-
-      // Bright pale-gold inner beam
-      c.fillStyle='#fff3b8';
-      c.beginPath();
-      c.moveTo(x0,-halfW*.62);
-      c.lineTo(tip-12,-halfW*.55);
-      c.lineTo(tip+4,0);
-      c.lineTo(tip-12,halfW*.55);
-      c.lineTo(x0,halfW*.62);
-      c.closePath(); c.fill();
-
-      // Blinding white central Excalibur spine
-      c.fillStyle='#ffffff';
-      c.beginPath();
-      c.moveTo(x0,-halfW*.28);
-      c.lineTo(tip-10,-halfW*.22);
-      c.lineTo(tip+2,0);
-      c.lineTo(tip-10,halfW*.22);
-      c.lineTo(x0,halfW*.28);
-      c.closePath(); c.fill();
-
-      // 3) Forward-rushing golden energy chevrons down the beam!
-      if(!this.reduced){
-        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1.2,2.4*fade);
-        c.globalAlpha=fade*0.85;
-        for(let s=0;s<4;s++){
-          const cx=x0+((s/4+k*1.6)%1)*(tip-x0-16);
-          const cw=halfW*0.88;
-          c.beginPath(); c.moveTo(cx-7,-cw); c.lineTo(cx+7,0); c.lineTo(cx-7,cw); c.stroke();
+      // 2) Organic tapered sword-qi lance ribbon (needle-thin tail -> curved golden blade -> razor tip, NEVER a rectangle!)
+      const segs=16;
+      const traceFlameRibbon=(scaleW,rippleAmp)=>{
+        c.beginPath();
+        c.moveTo(xStart,0);
+        for(let s=1;s<=segs;s++){
+          const f=s/segs;
+          const px=xStart+span*f;
+          // Smooth teardrop/spearhead envelope peaking around f=0.72, tapering to 0 at both ends!
+          const env=Math.sin(Math.pow(f,0.72)*Math.PI);
+          const wave=rippleAmp?Math.sin(f*14-k*28)*rippleAmp*env:0;
+          c.lineTo(px,-(maxHW*scaleW*env+wave));
         }
-        // Starburst at origin & far impact tip
-        const star=(sx,r)=>{
-          c.fillStyle='#ffffff';
-          c.fillRect(sx-r,-1.5,r*2,3); c.fillRect(sx-1.5,-r,3,r*2);
-        };
-        star(x0+2,Math.round(10*fade));
-        if(extend>=0.95)star(tip,Math.round(12*fade));
+        c.lineTo(xTip+10*fade,0);
+        for(let s=segs;s>=1;s--){
+          const f=s/segs;
+          const px=xStart+span*f;
+          const env=Math.sin(Math.pow(f,0.72)*Math.PI);
+          const wave=rippleAmp?Math.sin(f*14-k*28+1.6)*rippleAmp*env:0;
+          c.lineTo(px,(maxHW*scaleW*env+wave));
+        }
+        c.closePath();
+      };
+
+      // Soft billowing outer golden aura
+      c.globalAlpha=fade*0.36;
+      traceFlameRibbon(1.38,2.6);
+      c.fillStyle='#e0bb5c'; c.fill();
+
+      // Main tapered golden sword-qi body (organic rippled edge)
+      c.globalAlpha=Math.min(1,fade*0.95);
+      traceFlameRibbon(0.96,1.6);
+      c.fillStyle='#e8c468'; c.fill();
+      c.strokeStyle='#14101d'; c.lineWidth=1.4; c.stroke();
+
+      // Inner radiant pale-gold blade core
+      traceFlameRibbon(0.58,0.8);
+      c.fillStyle='#fff3b8'; c.fill();
+
+      // Razor-sharp pure-white central Excalibur slash line
+      c.globalAlpha=Math.min(1,fade*1.15);
+      traceFlameRibbon(0.24,0);
+      c.fillStyle='#ffffff'; c.fill();
+
+      // 3) Leading curved Excalibur crescent shock-arc slicing forward at xTip!
+      if(fade>0.12){
+        const arcR=Math.max(8,16*fade);
+        c.globalAlpha=fade*0.95;
+        c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,4*fade); c.lineCap='round';
+        c.beginPath(); c.arc(xTip-arcR*0.65,0,arcR,-1.05,1.05); c.stroke();
+        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1,2*fade);
+        c.beginPath(); c.arc(xTip-arcR*0.65+1.5,0,arcR,-0.92,0.92); c.stroke();
+      }
+
+      // 4) Crisp initial sword-impact cross-star right at x=28 (in front of knight's sword!)
+      if(k<0.38){
+        const ik=1-k/0.38, r=Math.round(11*ik);
+        c.globalAlpha=ik*0.95;
+        c.fillStyle='#ffffff';
+        c.fillRect(28-r,-1,r*2+1,2);
+        c.fillRect(27,-r,2,r*2+1);
       }
       c.restore();
       this.excaliburs[n++]=ex;
@@ -2138,19 +2212,15 @@ class Arena {
             }
           }
         }else if(fx.kind==='reflect'){
-          // Crisp golden mirror-deflection impact ring when a projectile bounces off the giant shield!
+          // Crisp 4-point golden ricochet star + V-deflection sparks (zero oval rings!)
           c.translate(Math.round(fx.x),Math.round(fx.y));
           c.rotate(fx.a);
-          const rx=3+ease*8, ry=8+ease*16;
-          c.globalAlpha=alpha*.95;
-          c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,4.5*(1-k));
-          c.beginPath(); c.ellipse(0,0,rx,ry,0,0,Math.PI*2); c.stroke();
-          c.strokeStyle='#fff3b8'; c.lineWidth=Math.max(1.5,3*(1-k));
-          c.beginPath(); c.ellipse(0,0,rx,ry,0,0,Math.PI*2); c.stroke();
-          if(k<.4){
-            c.fillStyle='#ffffff';
-            c.fillRect(-1,-10,2,20); c.fillRect(-7,-1,14,2);
-          }
+          const sp=Math.round((1-k)*12+3);
+          c.globalAlpha=alpha;
+          c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,3*(1-k)); c.lineCap='round';
+          c.beginPath(); c.moveTo(sp*1.2,-sp*.7); c.lineTo(0,0); c.lineTo(sp*1.2,sp*.7); c.stroke();
+          c.fillStyle='#ffffff';
+          c.fillRect(-sp,-1,sp*2+1,2); c.fillRect(-1,-sp,2,sp*2+1);
         }else if(fx.kind==='blink'||fx.kind==='possessBeam'){
           const gold=fx.kind==='possessBeam';
           c.lineCap='round';
@@ -2788,6 +2858,7 @@ class Arena {
     if(this.skillAim&&me>=0&&s.phase==='play')this.drawSkillAim(s.players[me],this.skillAim,t);
     this.drawSlams(dt);
     this.drawWaves(dt);
+    this.drawExcaliburs(dt);
     this.drawGhosts(dt);
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
@@ -2799,7 +2870,6 @@ class Arena {
       if(!inView(b.x,b.y,30))continue;
       this.drawBullet(b);
     }
-    this.drawExcaliburs(dt);
     for(const m of s.missiles||[]){
       if(inView(m.x,m.y,80))this.missile(m,s.players,t);
     }

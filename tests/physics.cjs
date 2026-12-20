@@ -1416,10 +1416,15 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert.equal(150-life(a),K.exDamage,'Excalibur beam deals heavy damage at 210px range');
   assert(a.x>410+K.exKnock*0.8,'Excalibur knocks foe back');
   assert.equal(p.combo,0,'combo resets after Hit 3');
-  assert(p.cooldown>K.rest*0.75,'mandatory rest pause after 3rd hit');
-  // Trying to attack immediately during rest pause is ignored
-  evs=run(e,10,()=>[{fire:true,a:0},{}]);
-  assert(!evs.includes('cleaveWind'),'cannot swing during post-Excalibur rest');
+  assert(p.rest>K.rest*0.75&&p.cooldown>K.rest*0.75,'mandatory sword cooldown p.rest starts after 3rd hit');
+  // Trying to attack immediately during cooldown is ignored
+  run(e,10,()=>[{fire:true,a:0},{}]);
+  assert(p.cleave===0&&p.combo===0,'cannot swing during post-Excalibur sword cooldown');
+  // After cooldown finishes, knightReady fires and a fresh 3-hit combo can start!
+  evs=run(e,Math.ceil(K.rest*60)+4,()=>[{a:0},{}]);
+  assert(evs.includes('knightReady')&&p.rest===0,'knightReady emitted once sword cooldown finishes');
+  evs=run(e,1,()=>[{fire:true,a:0},{}]);
+  assert(evs.includes('cleaveWind')&&p.combo===1,'new 3-hit cycle begins cleanly after cooldown');
  }
  // 3) Point-blank foe is NOT double-hit by both close slash and its launched swordWave.
  {

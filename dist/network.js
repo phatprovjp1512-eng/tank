@@ -68,6 +68,7 @@
         (p.piloting === undefined || typeof p.piloting === 'boolean') &&
         (p.dashLeft === undefined || (Number.isInteger(p.dashLeft) && p.dashLeft >= 0 && p.dashLeft <= 4)) &&
         (p.poisonTime === undefined || (Number.isFinite(p.poisonTime) && p.poisonTime >= 0 && p.poisonTime <= 20)) &&
+        (p.rest === undefined || (Number.isFinite(p.rest) && p.rest >= 0 && p.rest <= 10)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       (s.spears === undefined || (Array.isArray(s.spears) && s.spears.length <= 64 &&
         s.spears.every(sp => point(sp) && Number.isFinite(sp.a) && Number.isFinite(sp.ttl) &&

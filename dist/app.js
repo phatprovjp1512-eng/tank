@@ -171,6 +171,7 @@ function sound(type){
     case 'excaliburWind':tone(520,1380,.22,.04,0,'triangle');tone(1040,2080,.18,.025,.04,'sine');break;
     case 'cleave':tone(820,210,.13,.055,0,'sawtooth');tone(2100,900,.07,.025,0,'sine');break;
     case 'excalibur':tone(180,55,.38,.1,0,'sawtooth');tone(660,1320,.26,.06,0,'triangle');tone(1760,880,.30,.04,.04,'sine');break;
+    case 'knightReady':tone(980,1480,.08,.03,0,'triangle');tone(1960,2240,.09,.02,.05,'sine');break;
     case 'guard':tone(1380,1080,.1,.045,0,'square');tone(360,300,.16,.04,.02,'triangle');break;
     case 'block':tone(2400,3200,.06,.04,0,'square');tone(1500,2600,.08,.03,.02,'triangle');break;
     case 'wave':tone(260,68,.26,.075,0,'sawtooth');tone(920,320,.14,.03,0,'triangle');break;
@@ -1374,6 +1375,9 @@ function hud(s){
     const G=Engine.GUARD, n=player.guardCharge||0, full=n>=G.heartCharge;
     color=full?'#fff3b8':'#e0bb5c';
     hint='Khiên Phản Đạn (đứng yên · còn '+player.guard.toFixed(1)+'s) · đã dội '+n+'/'+G.max+' · '+(touch.matches?'chạm Q':'nhấn Q')+' để phóng sóng xung kích ngay!';
+  }else if(knight&&player.alive&&player.rest>0){
+    color='#e0bb5c';
+    hint='Đang hồi kiếm khí · sẵn sàng sau '+player.rest.toFixed(1)+'s (Q vẫn dựng khiên được)';
   }else if(knight&&player.alive&&player.combo===2&&player.comboTime>0){
     color='#fff3b8';
     hint='Nhát thứ 3 sẵn sàng · EXCALIBUR chém từ trên trời xuống!';

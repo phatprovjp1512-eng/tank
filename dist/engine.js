@@ -824,10 +824,10 @@
   //             `exDamage`) that slices through enemies and vaporizes enemy shots, followed
   //             by a mandatory rest pause (`rest` s) before the next 3-hit cycle.
   const CLEAVE = {
-    windup: 0.12, exWindup: 0.24, reach: 42, arc: 1.05, damage: 16, hearts: 1,
-    delay: 0.34, chain: 1.25, rest: 0.80, knock: 10, slow: 0.65, step: 5,
-    waveSpeed: 430, waveLife: 0.48,
-    exRange: 260, exWidth: 18, exDamage: 34, exKnock: 20
+    windup: 0.08, exWindup: 0.16, reach: 42, arc: 1.05, damage: 16, hearts: 1,
+    delay: 0.42, chain: 1.45, rest: 1.15, knock: 10, slow: 0.68, step: 5,
+    waveSpeed: 440, waveLife: 0.48,
+    exRange: 255, exWidth: 18, exDamage: 34, exKnock: 20
   };
   // His Q, Khiên Thánh Phản Đạn: raises an enlarged radiant shield in front and stands COMPLETELY
   // STILL (`slow: 0`) for up to `time` = 4 seconds while smoothly rotating aim (`turn` rad/s).
@@ -1082,7 +1082,7 @@
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.drillLanded; delete p.drillDiving; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
-        p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0;
+        p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.rest = 0;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -1587,7 +1587,7 @@
     // Kiếm Khí 3 Nhịp + Excalibur: Hits 1 & 2 launch crescent sword-energy waves forward;
     // Hit 3 cleaves from overhead into a giant straight Excalibur beam, then rests briefly.
     cleave(p, i) {
-      if (!p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0 || p.guard > 0 || p.cleave > 0) return false;
+      if (!p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0 || p.guard > 0 || p.cleave > 0 || p.rest > 0) return false;
       const step = p.comboTime > 0 ? ((p.combo || 0) % 3) + 1 : 1;
       p.combo = step;
       p.comboTime = step === 3 ? 0 : CLEAVE.chain;
@@ -1603,8 +1603,13 @@
       const {players, walls, bullets} = this.state;
       const isEx = p.cutHand === 'excalibur';
       p.cleave = 0;
-      p.swing = isEx ? 0.42 : 0.28;
-      if (isEx) { p.combo = 0; p.comboTime = 0; }
+      p.swing = isEx ? 0.28 : 0.24;
+      if (isEx) {
+        p.combo = 0;
+        p.comboTime = 0;
+        p.rest = CLEAVE.rest;
+        p.cooldown = Math.max(p.cooldown, CLEAVE.rest);
+      }
       const stepDist = isEx ? CLEAVE.step + 2 : CLEAVE.step;
       p.x += Math.cos(p.a) * stepDist;
       p.y += Math.sin(p.a) * stepDist;
@@ -2497,7 +2502,7 @@
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
           Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: p.spawnX ?? p.x, y: p.spawnY ?? p.y,
-            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, piloting: false, poisonTime: 0, poisonTick: 0});
+            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, rest: 0, piloting: false, poisonTime: 0, poisonTick: 0});
           this.emit('pickup', p, i);
         }
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
@@ -2539,6 +2544,13 @@
         if (p.reload > 0) {
           p.reload = Math.max(0, p.reload - dt);
           if (!p.reload) { p.ammo = p.mag; this.emit('reloaded', p, i); }
+        }
+        if (p.rest > 0) {
+          if (!p.alive) p.rest = 0;
+          else {
+            p.rest = Math.max(0, p.rest - dt);
+            if (!p.rest) this.emit('knightReady', p, i);
+          }
         }
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
         if (p.swing > 0) p.swing = Math.max(0, p.swing - dt);

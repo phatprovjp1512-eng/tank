@@ -151,7 +151,9 @@
       guarding = false,    // Hiệp Sĩ Khiên: shield raised (Khiên Phản Kích); aimAngle is the shield's facing
       guardFull = false,   // Hiệp Sĩ Khiên: shield charged enough for the slam to cost a heart (gold rim)
       bashing = false,     // Hiệp Sĩ Khiên: the shield slam that ends the guard
-      windup = false       // Hiệp Sĩ Khiên: sword cocked back before Trảm Thép lands
+      windup = false,      // Hiệp Sĩ Khiên: sword cocked back before slash / Excalibur lands
+      resting = false,     // Hiệp Sĩ Khiên: post-Excalibur sword-recovery cooldown animation
+      restProgress = 0     // 0..1 through the 4-frame sword-recovery animation
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -288,6 +290,11 @@
         spec = cfg.slash8dir; row = aimRow;
         const strikeCut = cutHand === 'excalibur' ? 0.68 : 0.55;
         col = windup ? cfg.slash8dir.windCol : swing < strikeCut ? cfg.slash8dir.strikeCol : cfg.slash8dir.followCol;
+      } else if (resting && !moving && cfg.rest && ss.ready(cfg.rest.file)) {
+        // Post-Excalibur sword-recovery cooldown: lower blade -> channel golden qi -> lift -> ready glint!
+        spec = cfg.rest; row = 0;
+        col = Math.max(0, Math.min(cfg.rest.cols - 1, Math.floor(Math.max(0, Math.min(0.999, restProgress)) * cfg.rest.cols)));
+        flipX = Math.cos(aimAngle) < -0.15;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {

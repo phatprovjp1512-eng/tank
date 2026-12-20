@@ -1119,6 +1119,26 @@
           "W",
           "NW"
         ]
+      },
+      "rest": {
+        "file": "hiep-si-rest.png",
+        "w": 224,
+        "h": 48,
+        "cols": 4,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "exhale_drop",
+          "channel_blade",
+          "lift_blade",
+          "ready_glint"
+        ],
+        "frames": 4
       }
     }
   }
