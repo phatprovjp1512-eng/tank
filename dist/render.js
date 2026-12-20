@@ -305,22 +305,28 @@ class Arena {
     }
     // Reload sounds only play for the local player, and draw no burst.
     const thrower=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.charge;
+    const orbGun=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.blast;
     if(type==='reload'||type==='reloaded'){
-      if(player===this.me)this.sound(thrower?(type==='reload'?'craft':'crafted'):type);
+      if(player===this.me)this.sound(thrower?(type==='reload'?'craft':'crafted'):orbGun?(type==='reload'?'elecReload':'elecReloaded'):type);
       return;
     }
     // Lao Thủ throws a javelin: a whoosh, no gunsmoke.
     if(type==='shoot'&&thrower){this.sound('throw');if(this.tracks[player])this.tracks[player].kick=.26;return;}
     // Kỹ Sư Drone launches an orb: a zap and a few cyan sparks off the gauntlet.
-    const orbGun=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.blast;
     if(type==='shoot'&&orbGun){
       this.sound('orb');if(this.tracks[player])this.tracks[player].kick=.26;
       for(let i=0;i<4;i++){const a=Math.random()*6.28,sp=30+Math.random()*40;
         this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.08+Math.random()*.08,color:i%2?'#5fd2ff':'#c9f7ff',size:2});}
       return;
     }
+    if(type==='droneShoot'){
+      this.sound('droneShoot');
+      for(let i=0;i<4;i++){const a=Math.random()*6.28,sp=35+Math.random()*45;
+        this.particles.push({x,y:y-12,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.07+Math.random()*.06,color:i%2?'#ffffff':'#5fd2ff',size:2});}
+      return;
+    }
     if(type==='drone'){
-      // Drone Truy Kích takes off from her shoulder: rising whirr and a puff of rotor wash.
+      // RC Combat Drone deploys: rising whirr and a puff of rotor wash.
       this.sound('drone');
       for(let i=0;i<8;i++){const a=i/8*6.28,sp=40+Math.random()*30;
         this.particles.push({x,y:y-22,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.6,ttl:.18+Math.random()*.1,color:i%2?'#a7b1c6':'#5fd2ff',size:2});}
@@ -614,7 +620,7 @@ class Arena {
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
-          reloading:p.reload>0, reloadProgress:reloadProg,
+          reloading:p.reload>0, reloadProgress:reloadProg, piloting:!!p.piloting,
           cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(p.cutHand==='spin'?.4:.24):0,
           dashing:!!p.dash, dashAngle:p.rollA,
           scale:1, footX:ox, footY:16-lift+oy
@@ -712,6 +718,33 @@ class Arena {
           // Stage 3: Tying the crimson cloth ribbon tight around the spear neck!
           this.particles.push({x:hx+faceSign*3,y:hy-1,vx:faceSign*(14+Math.random()*18),vy:-16-Math.random()*14,
             ttl:.18+Math.random()*.08,color:'#d2463c',size:2});
+        }
+      }
+    }
+    if(p.tankId==='engineer'&&p.piloting&&!this.reduced){
+      // Pulsing cyan telemetry signal arcs above Kỹ Sư Drone while piloting her RC drone!
+      c.save();
+      for(let k=0;k<2;k++){
+        const ph=(t*2.6+k*0.5)%1;
+        c.strokeStyle=k?'#c9f7ff':'#5fd2ff';
+        c.globalAlpha=(1-ph)*0.85;
+        c.lineWidth=1.5;
+        c.beginPath();
+        c.arc(0,-27-ph*7,4+ph*7,-Math.PI*0.78,-Math.PI*0.22);
+        c.stroke();
+      }
+      c.restore();
+    }else if(p.tankId==='engineer'&&p.reload>0&&!this.reduced){
+      // Crisp cyan electric plasma-core reload sparks around her gauntlet!
+      tr.elecTick=(tr.elecTick||0)-dt;
+      if(tr.elecTick<=0){
+        tr.elecTick=0.14;
+        const faceSign=Math.cos(p.a)<-0.15?-1:1;
+        for(let k=0;k<2;k++){
+          const a=Math.random()*6.28, sp=24+Math.random()*36;
+          this.particles.push({x:p.x+faceSign*5+(Math.random()-.5)*4,y:p.y-2+(Math.random()-.5)*4,
+            vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-8,ttl:.13+Math.random()*.08,
+            color:k?'#ffffff':'#5fd2ff',size:2});
         }
       }
     }
@@ -825,7 +858,7 @@ class Arena {
         c.fillStyle='#3a3457';c.fillRect(x0,heartsY+7,w,2);
         c.fillStyle=color;c.fillRect(x0,heartsY+7,fill,2);
       };
-      if(p.reload>0&&gun)strip(1-p.reload/gun.reload,javelinGun?'#f0c070':'#f4f1ff');
+      if(p.reload>0&&gun)strip(1-p.reload/gun.reload,javelinGun?'#f0c070':p.tankId==='engineer'?'#5fd2ff':'#f4f1ff');
       else if(chargeFrac>0)strip(chargeFrac,chargeFrac>=1&&Math.floor(t*12)%2?'#ffffff':'#ffcf40');
     }else if(p.alive){
       const bw=34,bx=-bw/2,maxArmor=p.maxArmor||0;
@@ -840,9 +873,9 @@ class Arena {
       if(maxArmor>0)bar(heartsY-5,3,(p.armor||0)/maxArmor,regenBlink?'#e4f6ff':'#8fd3ff');
       const f=hp/maxHp;
       bar(heartsY,4,f,f>.5?'#5fd35a':f>.25?'#ffcf40':'#ff5a4f');
-      // Magazine swap / javelin crafting in progress under the health bar.
+      // Magazine swap / javelin crafting / plasma core reload in progress under the health bar.
       const gun=window.Engine?.WEAPONS?.[p.tankId];
-      if(p.reload>0&&gun)bar(heartsY+7,2,1-p.reload/gun.reload,javelinGun?'#f0c070':'#f4f1ff');
+      if(p.reload>0&&gun)bar(heartsY+7,2,1-p.reload/gun.reload,javelinGun?'#f0c070':p.tankId==='engineer'?'#5fd2ff':'#f4f1ff');
       // Lao Thủ charging: a gold bar fills, blinking white once the charge is full.
       else if(chargeFrac>0)bar(heartsY+7,2,chargeFrac,chargeFrac>=1&&Math.floor(t*12)%2?'#ffffff':'#ffcf40');
     }
@@ -990,6 +1023,20 @@ class Arena {
 
   drawBullet(b){
     if(b.blast){this.drawOrb(b);return;}
+    if(b.droneShot){
+      const c=this.ctx, ang=Math.atan2(b.vy,b.vx), rim=this.myShotRim(b);
+      c.save();
+      if(b.life&&b.life-b.age<.25)c.globalAlpha=Math.max(.2,(b.life-b.age)/.25);
+      c.translate(Math.round(b.x),Math.round(b.y));c.rotate(ang);c.imageSmoothingEnabled=false;
+      if(!this.reduced){c.fillStyle='rgba(95,210,255,0.35)';c.fillRect(-13,-1,7,2);}
+      if(rim){c.fillStyle=rim;c.fillRect(-7,-4,14,8);}
+      c.fillStyle='#14101d';c.fillRect(-6,-3,12,6);
+      c.fillStyle='#2a7fe0';c.fillRect(-5,-2,10,4);
+      c.fillStyle='#5fd2ff';c.fillRect(-3,-2,8,4);
+      c.fillStyle='#ffffff';c.fillRect(-1,-1,5,2);
+      c.restore();
+      return;
+    }
     if(b.stick){
       // Javelin: a full-charge one leaves a short white wind streak behind it.
       const a=Math.atan2(b.vy,b.vx);
@@ -1070,30 +1117,56 @@ class Arena {
     c.restore();
   }
 
-  // Drone Truy Kích: the big drone hovering over its shadow, rotor wash, and a cyan lock-on
-  // bracket on the foe it chases (everyone sees it, so the target knows to run or shoot it).
+  // RC Combat Drone (Drone Chiến Đấu): hovering combat drone piloted by Kỹ Sư Drone,
+  // with blast-radius preview ring, dotted aim guide for the pilot, signal tether, and 10s timer bar!
   drone(m,players,t){
     const c=this.ctx, ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['ky-su-drone']?.bigdrone;
-    const x=Math.round(m.x), y=Math.round(m.y), lift=16+Math.round(Math.sin(t*6+m.id)*2);
+    const D=window.Engine?.DRONE||{life:10,radius:60};
+    const rem=Math.max(0,(D.life||10)-(m.age||0)), frac=Math.max(0,Math.min(1,rem/(D.life||10)));
+    const urgent=rem<=2.2;
+    const x=Math.round(m.x), y=Math.round(m.y), lift=16+Math.round(Math.sin(t*7+m.id)*2);
+    const owner=players[m.owner];
+    const isMine=m.owner===this.me||(this.me===-1&&owner&&!owner.bot);
     c.save();c.imageSmoothingEnabled=false;
-    const target=m.target>=0&&players[m.target]?.alive?players[m.target]:null;
-    if(target){
-      c.save();c.translate(Math.round(target.x),Math.round(target.y));
-      const r=22+Math.round(2*Math.sin(t*12));
-      for(let j=0;j<4;j++){
-        c.fillStyle='#173a74';c.fillRect(r-1,r-8,3,10);c.fillRect(r-8,r-1,10,3);
-        c.fillStyle='#5fd2ff';c.fillRect(r,r-7,1,8);c.fillRect(r-7,r,8,1);
-        c.rotate(Math.PI/2);
+    // Subtle cyan telemetry tether linking the stationary pilot to her drone
+    if(isMine&&owner?.alive&&!this.reduced){
+      c.save();
+      c.strokeStyle='rgba(95, 210, 255, 0.22)';
+      c.lineWidth=1.5;c.setLineDash([4,6]);c.lineDashOffset=-t*28;
+      c.beginPath();c.moveTo(Math.round(owner.x),Math.round(owner.y-10));c.lineTo(x,y-lift);c.stroke();
+      c.restore();
+    }
+    // Blast-radius preview circle (cyan dashed for pilot; warning red pulse for everyone in final 2.2s!)
+    if(isMine||urgent){
+      c.save();
+      const pulse=urgent?(0.55+0.45*Math.sin(t*18)):0.5;
+      c.strokeStyle=urgent?'rgba(255, 92, 108, '+pulse.toFixed(2)+')':'rgba(95, 210, 255, 0.36)';
+      c.fillStyle=urgent?'rgba(255, 70, 90, 0.11)':'rgba(95, 210, 255, 0.05)';
+      c.lineWidth=urgent?2:1.5;c.setLineDash([6,5]);c.lineDashOffset=-t*18;
+      c.beginPath();c.arc(x,y,D.radius||60,0,Math.PI*2);c.fill();c.stroke();
+      c.restore();
+    }
+    // Dotted forward aim guide for the pilot so clicking plasma shots is pinpoint accurate
+    if(isMine){
+      c.save();
+      for(let k=1;k<=6;k++){
+        const gx=Math.round(x+Math.cos(m.a)*(16+k*14)), gy=Math.round(y-lift+Math.sin(m.a)*(16+k*14));
+        c.fillStyle=k===1?'#ffffff':'rgba(95, 210, 255, '+(0.82-k*0.1).toFixed(2)+')';
+        c.fillRect(gx-1,gy-1,2,2);
       }
       c.restore();
     }
-    c.fillStyle='rgba(11, 8, 20, 0.35)';c.fillRect(x-9,y-1,18,3);c.fillRect(x-6,y-2,12,5);
-    if(!this.reduced&&m.age>.05){  // short cyan exhaust behind it
-      c.fillStyle='rgba(95, 210, 255, .3)';
+    // Ground shadow
+    c.fillStyle='rgba(11, 8, 20, 0.38)';c.fillRect(x-10,y-1,20,3);c.fillRect(x-7,y-2,14,5);
+    // Crisp cyan hover exhaust trail behind movement/heading
+    if(!this.reduced&&m.age>.05){
+      c.fillStyle='rgba(95, 210, 255, .32)';
       for(let k=1;k<=3;k++)c.fillRect(Math.round(x-Math.cos(m.a)*k*6)-1,Math.round(y-lift+4-Math.sin(m.a)*k*6)-1,k>2?2:3,k>2?2:3);
     }
+    // Redesigned combat drone sprite
+    c.save();
     if(spec&&ss.ready(spec.file)){
-      const col=Math.floor(t*16)%spec.cols, flip=Math.cos(m.a)<0;
+      const col=Math.floor(t*18)%spec.cols, flip=Math.cos(m.a)<0;
       c.translate(x,y-lift+spec.anchor[1]);
       if(flip)c.scale(-1,1);
       c.drawImage(ss.images[spec.file],col*spec.cellW,0,spec.cellW,spec.cellH,-spec.anchor[0],-spec.anchor[1],spec.cellW,spec.cellH);
@@ -1101,6 +1174,13 @@ class Arena {
       c.fillStyle='#2d2c42';c.fillRect(x-8,y-lift-5,16,10);c.fillStyle='#e97b2e';c.fillRect(x-7,y-lift+1,14,2);
       c.fillStyle='#5fd2ff';c.fillRect(x-2,y-lift-3,4,3);
     }
+    c.restore();
+    // Crisp 10-second detonation countdown bar right above the drone
+    const bw=26, bx=x-bw/2, by=y-lift-14;
+    c.fillStyle='#14101d';c.fillRect(bx-1,by-1,bw+2,5);
+    c.fillStyle='#2b2640';c.fillRect(bx,by,bw,3);
+    const barCol=rem<=1.5?(Math.floor(t*12)%2?'#ffffff':'#ff5268'):rem<=3?'#ffcf40':'#5fd2ff';
+    c.fillStyle=barCol;c.fillRect(bx,by,Math.max(1,Math.round(bw*frac)),3);
     c.restore();
   }
 
@@ -1340,8 +1420,10 @@ class Arena {
     for(const e of s.events)this.burst(e);
     if(this.fog)this.revealFog(s);
 
-    // Smooth camera following local hero (or surviving hero while spectating)
-    const target=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive);
+    // Smooth camera following local player's piloted RC drone (or local hero / survivor while spectating)
+    const meP=s.players[me];
+    const myDrone=meP?.alive&&meP.piloting?(s.missiles||[]).find(m=>m.drone&&m.owner===me):null;
+    const target=myDrone||(meP?.alive?meP:s.players.find(p=>p.alive));
     if(target&&(this.worldW>VW||this.worldH>VH)){
       const g=camGoal(target);
       const smooth=1-Math.exp(-dt*10);
@@ -1421,7 +1503,7 @@ class Arena {
     }
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
-      if(p.alive&&!p.air&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
+      if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
     this.drawSlams(dt);
     s.players.forEach((p,i)=>{

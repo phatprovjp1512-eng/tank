@@ -530,6 +530,34 @@
           6
         ],
         "frames": 3
+      },
+      "control": {
+        "file": "ky-su-drone-control.png",
+        "w": 224,
+        "h": 48,
+        "cols": 4,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "frames": 4
+      },
+      "reload": {
+        "file": "ky-su-drone-reload.png",
+        "w": 224,
+        "h": 48,
+        "cols": 4,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "frames": 4
       }
     },
     "song-kiem": {

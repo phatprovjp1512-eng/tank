@@ -138,8 +138,9 @@
       leapAngle,
       leapProgress = 0,    // 0..1 through the jump
       recover = 0,         // Lao Thủ: seconds of the landing stab left (counts down from 0.4)
-      reloading = false,   // Lao Thủ: crafting/whittling a fresh javelin
-      reloadProgress = 0,  // 0..1 through the reload craft cycle
+      reloading = false,   // Lao Thủ / Kỹ Sư Drone: weapon reload animation
+      reloadProgress = 0,  // 0..1 through the reload cycle
+      piloting = false,    // Kỹ Sư Drone: standing still holding the RC drone controller
       cutHand = '',        // Song Kiếm: 'front' / 'back' cut or 'spin', while swing > 0
       swing = 0,           // Song Kiếm: 0..1 through the current cut (0 = not cutting)
       dashing = false,     // Song Kiếm: in Ảnh Bộ
@@ -269,12 +270,21 @@
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else if (charKey === 'ky-su-drone') {
-      // Kỹ Sư Drone: a throw plays release, follow-through, recover from the cast sheet (8 dirs).
-      if (shooting && cfg.cast8dir && ss.ready(cfg.cast8dir.file)) {
+      // Kỹ Sư Drone: piloting RC drone -> standing with controller; throw -> cast8dir; move -> move8dir; reload -> 4-frame plasma core swap.
+      if (piloting && cfg.control && ss.ready(cfg.control.file)) {
+        spec = cfg.control;
+        row = 0;
+        col = ((Math.floor(time * 7) % cfg.control.cols) + cfg.control.cols) % cfg.control.cols;
+      } else if (shooting && cfg.cast8dir && ss.ready(cfg.cast8dir.file)) {
         spec = cfg.cast8dir; row = aimRow;
         col = recoil > 0.7 ? cfg.cast8dir.releaseCol : recoil > 0.35 ? cfg.cast8dir.followCol : 5;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
+      } else if (reloading && cfg.reload && ss.ready(cfg.reload.file)) {
+        spec = cfg.reload;
+        row = 0;
+        col = Math.max(0, Math.min(cfg.reload.cols - 1, Math.floor(Math.max(0, Math.min(0.999, reloadProgress)) * cfg.reload.cols)));
+        flipX = Math.cos(aimAngle) < -0.15;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
         spec = cfg.idle8dir; row = 0; col = aimRow;
       } else if (ss.ready(cfg.move8dir.file)) {

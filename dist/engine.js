@@ -298,7 +298,7 @@
     return {fraction, flipX, flipY};
   }
 
-  function separateFromWalls(p, walls) {
+  function separateFromWalls(p, walls, rad = RADIUS) {
     const grid = walls._grid;
     if (grid && walls.length > 48) {
       const gx = clamp(Math.floor(p.x / GRID_BUCKET), 0, grid.gw - 1);
@@ -309,8 +309,8 @@
         const dx = p.x - clamp(p.x, wall.x, wall.x + wall.w);
         const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
         const dd = dx * dx + dy * dy;
-        if (dd >= RADIUS ** 2 || !dd) continue;
-        const correction = RADIUS / Math.sqrt(dd) - 1;
+        if (dd >= rad ** 2 || !dd) continue;
+        const correction = rad / Math.sqrt(dd) - 1;
         p.x += dx * correction;
         p.y += dy * correction;
       }
@@ -320,8 +320,8 @@
       const dx = p.x - clamp(p.x, wall.x, wall.x + wall.w);
       const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
       const dd = dx * dx + dy * dy;
-      if (dd >= RADIUS ** 2 || !dd) continue;
-      const correction = RADIUS / Math.sqrt(dd) - 1;
+      if (dd >= rad ** 2 || !dd) continue;
+      const correction = rad / Math.sqrt(dd) - 1;
       p.x += dx * correction;
       p.y += dy * correction;
     }
@@ -419,6 +419,21 @@
       brain.action = action;
       return action;
     }
+    if (p.piloting) {
+      // Bot piloting RC Combat Drone: fly toward nearest foe, fire plasma bolts, detonate early when close!
+      const myDrone = engine.state.missiles.find(m => m.drone && m.owner === i);
+      if (myDrone && foe && !foe.air) {
+        const clear = trace(walls, myDrone, foe.x - myDrone.x, foe.y - myDrone.y, DRONE.hitbox).fraction === 1;
+        const nav = clear ? foe : waypoint(engine, myDrone, foe, DRONE.hitbox + 2);
+        action.moveA = Math.atan2(nav.y - myDrone.y, nav.x - myDrone.x);
+        action.a = Math.atan2(foe.y - myDrone.y, foe.x - myDrone.x);
+        const dist2 = d2(myDrone, foe);
+        if (clear && dist2 < (DRONE.shotSpeed * DRONE.shotLife * 0.85) ** 2) action.fire = true;
+        if (myDrone.age >= DRONE.arm && dist2 <= (DRONE.radius * 0.78) ** 2 && !(foe.invuln > 0.3)) action.skill = true;
+      }
+      brain.action = action;
+      return action;
+    }
     // Nobody in sight and the magazine is running low: swap in a fresh one now.
     if (!visible && p.mag && p.ammo <= Math.floor(p.mag * 0.4) && !p.reload) action.reload = true;
     const charger = WEAPONS[p.tankId]?.charge;
@@ -513,9 +528,9 @@
         action.skill = true;
         action.fire = false;
       }
-      // Drone Truy Kích at a foe in seek range (the drone finds its own way round walls).
-      if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance < (DRONE.seek * 0.8) ** 2 && !foe.air &&
-          !(foe.invuln > 0.3) && Math.random() < 0.3) action.skill = true;
+      // RC Combat Drone: deploy when foe is at mid-range and bot has breathing room.
+      if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > 110 ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
+          !(foe.invuln > 0.3) && Math.random() < 0.22) action.skill = true;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       // Lao Thủ with the jump ready closes in to jumping range; everyone else keeps 140-290 px.
@@ -722,14 +737,14 @@
   // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
   // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
   const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
-  // Kỹ Sư Drone's Q, Drone Truy Kích: a big drone shoots off in the aim direction (launch), then
-  // locks onto the nearest foe within `seek` px and chases it (round walls, along the map path),
-  // turning at most `turn` rad/s so a sidestep can make it overshoot. It blows up when it touches
-  // a foe or when `life` runs out (blast like the orb, bigger). One bullet or orb from a foe
-  // shoots it down with no blast. One drone out at a time; it falls if its engineer falls.
-  // The companion drone at her shoulder is the one that flies off (hidden while it is out).
-  const DRONE = {launch: 0.3, launchSpeed: 230, speed: 150, turn: 3.2, life: 4.5, seek: 6 * TILE,
-    hitbox: 10, radius: 52, damage: 35, hearts: 1, cooldown: 12};
+  // Kỹ Sư Drone's Q, Drone Chiến Đấu (RC Combat Drone):
+  // - First press launches the drone; Kỹ Sư Drone stands completely still holding the RC controller.
+  // - WASD / stick steers the drone, mouse aims it, Click / Space fires rapid cyan plasma bolts forward.
+  // - After 10 seconds the drone auto-explodes (AoE blast + knockback).
+  // - Pressing Q again early (after `arm` debounce) detonates the drone immediately at its current spot!
+  // - Enemies can shoot the drone down (no blast) or attack the stationary engineer directly.
+  const DRONE = {speed: 205, life: 10, arm: 0.25, fireDelay: 0.26, shotSpeed: 420, shotLife: 1.0,
+    shotDamage: 12, seek: 6 * TILE, hitbox: 10, radius: 60, damage: 38, hearts: 1, knock: 40, cooldown: 14};
   // Lao Thủ's Q, Thiên Thương Giáng, two presses: the first flies straight up (rise), the hero
   // then hangs in the sky (hover) over the take-off spot with the range circle around it; the
   // second press dives down spear first onto the mouse, or onto the circle's edge toward the
@@ -936,7 +951,7 @@
         Object.assign(p, start, {
           a, body: a, alive: true, hp: p.maxHp, armor: p.maxArmor, calm: 0, regen: false,
           power: '', powerTime: 0, cooldown: 0,
-          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: ''
+          skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: '', piloting: false
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
@@ -1105,6 +1120,10 @@
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         return;
       }
+      if (p.piloting) {
+        // Piloting RC Combat Drone: stands completely still holding the controller.
+        return;
+      }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
       const slowed = p.slowTime > 0 ? BACKSTAB.slow : 1;  // Đâm Lén in heart mode
@@ -1165,6 +1184,7 @@
       p.powerTime = 0;
       p.skillTime = 0;
       p.air = '';
+      p.piloting = false;
       delete p.leapX; delete p.leapY;
       if (attacker >= 0 && attacker !== i && this.state.players[attacker]) {
         this.state.players[attacker].kills = (this.state.players[attacker].kills || 0) + 1;
@@ -1186,7 +1206,8 @@
       p.maxArmor = this.hearts ? 0 : stats.armor;
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
-      Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: ''});
+      Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false});
+      this.state.missiles = this.state.missiles.filter(m => !(m.drone && m.owner === i));
       delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
@@ -1212,7 +1233,7 @@
     // Q skill entry point: every character skill starts here.
     useSkill(p, i, input = {}) {
       const skill = SKILLS[p.tankId];
-      if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0) return false;
+      if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0 || p.piloting) return false;
       if (skill === 'leap') return this.leap(p, i, input);
       if (skill === 'drone') return this.launchDrone(p, i);
       let a = p.a;
@@ -1328,61 +1349,103 @@
       return true;
     }
 
-    // Drone Truy Kích: send the big drone off in the aim direction.
+    // RC Combat Drone: launch in front of Kỹ Sư Drone; she stands still holding the controller.
     launchDrone(p, i) {
-      const {missiles} = this.state;
+      const {missiles, walls} = this.state;
       if (missiles.some(m => m.drone && m.owner === i)) return false;
-      missiles.push({id: ++this.serial, x: p.x, y: p.y, a: heading(p.a), owner: i, age: 0, target: -1, drone: true});
+      const a = heading(p.a);
+      const m = {
+        id: ++this.serial,
+        x: p.x + Math.cos(a) * 16,
+        y: p.y + Math.sin(a) * 16,
+        a, owner: i, age: 0, target: -1, drone: true, fireCd: 0.12
+      };
+      separateFromWalls(m, walls, DRONE.hitbox);
+      missiles.push(m);
+      p.piloting = true;
       p.skillCd = this.gameMode === 'test' ? 2.4 : DRONE.cooldown;
       this.engage(p);
-      this.emit('drone', p, i);
+      this.emit('drone', m, i);
       return true;
     }
 
-    // Can the drone of player `owner` chase / hit q (index j)?
+    // Detonate an active RC drone (either on early Q press or when the 10s timer expires).
+    explodeDrone(m) {
+      const {players, walls} = this.state;
+      const owner = players[m.owner];
+      if (owner) owner.piloting = false;
+      this.explode(m, m.owner, DRONE, 'droneBlast');
+      // Push enemies away from the blast center cleanly
+      const ownerTeam = owner?.team || '';
+      players.forEach((q, j) => {
+        if (!q.alive || j === m.owner || q.air || (ownerTeam && q.team === ownerTeam)) return;
+        const dx = q.x - m.x, dy = q.y - m.y, dist = Math.hypot(dx, dy);
+        if (dist > DRONE.radius) return;
+        const ux = dist > 1 ? dx / dist : Math.cos(m.a), uy = dist > 1 ? dy / dist : Math.sin(m.a);
+        q.x += ux * DRONE.knock;
+        q.y += uy * DRONE.knock;
+        separateFromWalls(q, walls);
+      });
+      return false;
+    }
+
+    // Pressing Q again early detonates the drone immediately at its current location.
+    detonateDrone(p, i) {
+      const {missiles} = this.state;
+      const idx = missiles.findIndex(m => m.drone && m.owner === i);
+      if (idx < 0) { p.piloting = false; return false; }
+      const m = missiles[idx];
+      if (m.age < DRONE.arm) return false;  // brief debounce after launch
+      missiles.splice(idx, 1);
+      this.explodeDrone(m);
+      return true;
+    }
+
+    // Can the drone of player `owner` hit q (index j)?
     droneFoe(owner, q, j) {
       const team = this.state.players[owner]?.team || '';
       return !!q && q.alive && !q.air && j !== owner && !(team && q.team === team);
     }
 
-    advanceDrone(m, dt) {
-      const {players, walls} = this.state;
-      if (!players[m.owner]?.alive) { this.emit('droneDown', m, m.owner); return false; }
+    advanceDrone(m, dt, control = {}) {
+      const {players, walls, bullets} = this.state;
+      const owner = players[m.owner];
+      if (!owner?.alive || !owner.piloting) {
+        if (owner) owner.piloting = false;
+        this.emit('droneDown', m, m.owner);
+        return false;
+      }
       m.age += dt;
-      if (m.age >= DRONE.life - 1e-8) return this.explode(m, m.owner, DRONE, 'droneBlast');
-      if (m.age >= DRONE.launch) {
-        if (!this.droneFoe(m.owner, players[m.target], m.target)) {
-          m.target = -1;
-          let best = DRONE.seek ** 2;
-          players.forEach((q, j) => {
-            if (!this.droneFoe(m.owner, q, j)) return;
-            const d = d2(m, q);
-            if (d < best) { best = d; m.target = j; }
+      if (m.age >= DRONE.life - 1e-8) return this.explodeDrone(m);
+
+      // WASD / stick steers the RC drone; mouse aims it; click/Space shoots forward plasma bolts.
+      const [vx, vy] = moveVector(control);
+      if (vx || vy) {
+        const speed = DRONE.speed * this.speedMul * (control.pace || 1);
+        m.x += vx * speed * dt;
+        m.y += vy * speed * dt;
+        separateFromWalls(m, walls, DRONE.hitbox);
+        m.x = clamp(m.x, DRONE.hitbox + 4, this.worldW - DRONE.hitbox - 4);
+        m.y = clamp(m.y, DRONE.hitbox + 4, this.worldH - DRONE.hitbox - 4);
+      }
+      if (Number.isFinite(control.a)) m.a = heading(control.a);
+      else if (vx || vy) m.a = Math.atan2(vy, vx);
+
+      if (m.fireCd > 0) m.fireCd = Math.max(0, m.fireCd - dt);
+      if (control.fire && !m.fireCd) {
+        const muzzle = {x: m.x + Math.cos(m.a) * 14, y: m.y + Math.sin(m.a) * 14};
+        if (trace(walls, m, muzzle.x - m.x, muzzle.y - m.y, SHOT_RADIUS).fraction >= 1) {
+          bullets.push({
+            id: ++this.serial,
+            x: muzzle.x, y: muzzle.y,
+            vx: Math.cos(m.a) * DRONE.shotSpeed,
+            vy: Math.sin(m.a) * DRONE.shotSpeed,
+            owner: m.owner, age: 0, bounces: 0, maxBounces: 0,
+            life: DRONE.shotLife, dmg: DRONE.shotDamage, hearts: 1, droneShot: true
           });
-          if (m.target >= 0) this.emit('lock', m, m.target);
-        }
-        const target = players[m.target];
-        if (target) {
-          const clear = trace(walls, m, target.x - m.x, target.y - m.y, 6).fraction === 1;
-          const q = clear ? target : waypoint(this, m, target, 8);
-          const turn = heading(Math.atan2(q.y - m.y, q.x - m.x) - m.a);
-          const most = DRONE.turn * dt * (clear ? 1 : 2.5);  // round corners: follow the path more tightly
-          m.a = heading(m.a + clamp(turn, -most, most));
-        }
-      }
-      const speed = m.age < DRONE.launch ? DRONE.launchSpeed : DRONE.speed;
-      const dx = speed * dt * Math.cos(m.a), dy = speed * dt * Math.sin(m.a);
-      const hit = trace(walls, m, dx, dy, 6);
-      m.x += dx * hit.fraction;
-      m.y += dy * hit.fraction;
-      if (hit.flipX || hit.flipY) {  // glances off the wall
-        if (hit.flipX) m.x -= Math.sign(dx) * 0.001;
-        if (hit.flipY) m.y -= Math.sign(dy) * 0.001;
-        m.a = Math.atan2(hit.flipY ? -dy : dy, hit.flipX ? -dx : dx);
-      }
-      for (let j = 0; j < players.length; j++) {
-        if (this.droneFoe(m.owner, players[j], j) && d2(m, players[j]) <= (RADIUS + DRONE.hitbox) ** 2) {
-          return this.explode(m, m.owner, DRONE, 'droneBlast');
+          m.fireCd = DRONE.fireDelay;
+          this.engage(owner);
+          this.emit('droneShoot', muzzle, m.owner);
         }
       }
       return true;
@@ -1397,6 +1460,7 @@
         if (!m.drone || m.owner === b.owner || (team && players[m.owner]?.team === team)) continue;
         if (d2(b, m) <= (DRONE.hitbox + SHOT_RADIUS) ** 2) {
           missiles.splice(k, 1);
+          if (players[m.owner]) players[m.owner].piloting = false;
           this.emit('droneDown', m, m.owner);
           return true;
         }
@@ -1549,8 +1613,8 @@
       if (gun && !rapid && --p.ammo <= 0) this.startReload(p, i);  // Liên Thanh uses no ammo  // last round out: reload by itself
     }
 
-    advanceMissile(m, dt) {
-      if (m.drone) return this.advanceDrone(m, dt);
+    advanceMissile(m, dt, control) {
+      if (m.drone) return this.advanceDrone(m, dt, control);
       const {players, walls} = this.state;
       m.age += dt;
       if (m.age >= 15 - 1e-8) return false;
@@ -1721,11 +1785,11 @@
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
           Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: p.spawnX ?? p.x, y: p.spawnY ?? p.y,
-            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0});
+            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, piloting: false});
           this.emit('pickup', p, i);
         }
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
-        // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive needs a new press.
+        // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive and RC drone detonation need a new press.
         const pressed = !!controls[i].skill && !this.skillHeld[i];
         this.skillHeld[i] = !!controls[i].skill;
         if (p.alive && p.air) {
@@ -1735,6 +1799,8 @@
           // Ảnh Bộ: a new press while the shadow lasts blinks back (a press mid-dash waits for its end).
           if (pressed) this.blinkAsk[i] = true;
           if (this.blinkAsk[i] && !p.dash) { this.blinkAsk[i] = false; this.blinkBack(p, i); }
+        } else if (p.alive && p.piloting) {
+          if (pressed) this.detonateDrone(p, i);
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (!(p.shadowTime > 0)) this.blinkAsk[i] = false;
         if (p.alive && controls[i].reload) this.startReload(p, i);
@@ -1788,6 +1854,7 @@
       s.players.forEach((p, i) => {
         this.fireHeld[i] = !!controls[i].fire;
         if (!this.fireHeld[i]) this.waitRelease[i] = false;
+        if (p.piloting) return;  // click/fire shoots from the piloted RC drone instead!
         const held = p.alive && this.fireHeld[i] && !this.waitRelease[i];
         const charger = WEAPONS[p.tankId]?.charge;
         const melee = MELEE[p.tankId];
@@ -1809,7 +1876,7 @@
           }
         } else if (held) this.shoot(p, i);
       });
-      s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt));
+      s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt, controls[m.owner]));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
       if (isTest) return;  // training yard: no rounds
 

@@ -927,53 +927,70 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   ],99,0,{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99});
   assert(e.switchHero(0,'engineer')&&e.state.players[0].mag===4&&e.state.players[0].maxHp===90);
  }
- // Q, Drone Truy Kích: one homing drone that chases the nearest foe and blows up on it.
+ // Q, Drone Chiến Đấu (RC Combat Drone): engineer stands still holding controller, WASD flies drone,
+ // fire shoots plasma bolts forward, Q again detonates early at drone position, auto-explodes after 10s.
  const D=Engine.DRONE;
- assert(D&&Engine.SKILLS.engineer==='drone','engineer Q is the drone');
+ assert(D&&D.life===10&&Engine.SKILLS.engineer==='drone','engineer Q is the 10s controllable RC drone');
  const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[{},{},{}]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:100,y:300,a:-Math.PI/2}); Object.assign(a,{x:400,y:300}); Object.assign(b,{x:880,y:520});
-  const hp0=[a.hp+a.armor,b.hp+b.armor];
-  let evs=run(e,1,()=>[{skill:true},{},{}]);
-  assert.equal(s.missiles.length,1,'Q sends one drone');
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:360,y:300}); Object.assign(b,{x:880,y:520});
+  const hp0=[a.hp+a.armor,b.hp+b.armor], ammo0=p.ammo;
+  let evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert.equal(s.missiles.length,1,'Q sends one RC drone');
   assert(s.missiles[0].drone&&evs.includes('drone'),'drone launch event');
+  assert.equal(p.piloting,true,'engineer enters piloting stance');
   assert(Math.abs(p.skillCd-D.cooldown)<0.05,'drone cooldown');
-  p.skillCd=0; run(e,1,()=>[{skill:true},{},{}]);
-  assert.equal(s.missiles.length,1,'only one drone out at a time');
-  evs=run(e,Math.ceil(D.life*60)+5);
-  assert(evs.includes('lock'),'drone locks on');
-  assert(evs.includes('droneBlast'),'drone blows up on the foe');
-  assert.equal(s.missiles.length,0);
-  assert.equal(hp0[0]-(a.hp+a.armor),D.damage,'chased foe takes the drone blast');
+  // Fly drone East with WASD while engineer stays completely stationary!
+  evs=run(e,30,()=>[{right:true,a:0},{},{}]);
+  assert.equal(p.x,100,'engineer stands completely still while piloting');
+  assert.equal(p.y,300,'engineer y stays fixed while piloting');
+  assert(s.missiles[0].x>180,'WASD steers the drone East');
+  // Click/fire shoots plasma bolts forward from the drone without consuming orb ammo
+  evs=run(e,30,()=>[{fire:true,a:0},{},{}]);
+  assert(evs.includes('droneShoot'),'clicking fires drone plasma bolts');
+  assert.equal(p.ammo,ammo0,'drone shots do not use engineer orb ammo');
+  run(e,30,()=>[{a:0},{},{}]);
+  assert(a.hp+a.armor<hp0[0],'drone plasma bolt damaged the foe');
+  // Fly drone right onto foe and press Q early to detonate at that exact spot!
+  const hpBeforeBlast=a.hp+a.armor;
+  Object.assign(s.missiles[0],{x:a.x-10,y:a.y});
+  evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(evs.includes('droneBlast'),'early Q press detonates drone immediately');
+  assert.equal(s.missiles.length,0,'drone removed on early detonation');
+  assert.equal(p.piloting,false,'control returns to engineer after detonation');
+  assert.equal(hpBeforeBlast-(a.hp+a.armor),D.damage,'foe in radius takes full drone blast');
   assert.equal(hp0[1],b.hp+b.armor,'far player untouched');
   assert.equal(p.hp,p.maxHp,'engineer never hurt by her drone');
  }
- // A foe's bullet shoots it down: no blast, nobody hurt.
+ // A foe's bullet shoots it down: no blast, nobody hurt, control returns.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:500,y:300,a:Math.PI}); Object.assign(b,{x:900,y:540});
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:360,y:300,a:Math.PI}); Object.assign(b,{x:900,y:540});
   const hp=[a.hp+a.armor,p.hp+p.armor];
-  run(e,1,()=>[{skill:true},{},{}]);
+  run(e,1,()=>[{skill:true,a:0},{},{}]);
   e.shoot(a,1);
   const evs=run(e,60);
   assert(evs.includes('droneDown')&&!evs.includes('droneBlast'),'shot down, no blast');
   assert.equal(s.missiles.length,0);
+  assert.equal(p.piloting,false,'piloting ends when drone is shot down');
   assert.equal(hp[0],a.hp+a.armor,'shooter unhurt');
   assert.equal(hp[1],p.hp+p.armor,'the bullet was used up on the drone');
  }
- // Nobody in range: it blows up by itself when its life runs out.
+ // Auto-explodes after 10 seconds if Q is not pressed early.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:100,y:100,a:Math.PI/2}); Object.assign(a,{x:880,y:520}); Object.assign(b,{x:900,y:540});
-  s.time=999;  // keep the round going past the drone's life
+  s.time=999;  // keep the round going past the 10s drone life
   s.walls=[{x:0,y:-20,w:2000,h:20},{x:0,y:1000,w:2000,h:20},{x:-20,y:0,w:20,h:2000},{x:960,y:0,w:20,h:2000}];
   run(e,1,()=>[{skill:true},{},{}]);
   assert.equal(s.missiles.length,1);
-  const evs=run(e,Math.ceil(D.life*60)+3);
-  assert(evs.includes('droneBlast')&&s.missiles.length===0,'drone pops at the end of its life');
+  run(e,Math.floor((D.life-0.5)*60));
+  assert.equal(s.missiles.length,1,'still flying before 10s');
+  const evs=run(e,40);
+  assert(evs.includes('droneBlast')&&s.missiles.length===0&&!p.piloting,'drone auto-explodes at 10s');
  }
- // Its engineer falls: the drone falls too.
+ // Its engineer falls while piloting: the drone falls too.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:100,y:100,a:0}); Object.assign(a,{x:880,y:520}); Object.assign(b,{x:900,y:540});
@@ -1150,6 +1167,6 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('cut'),'bot Song Kiếm cuts');
  }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ)');
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ)');
 
 
