@@ -1367,6 +1367,8 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
 {
  const K=Engine.CLEAVE, G=Engine.GUARD, RADIUS_=17;
  assert.equal(Engine.SKILLS.knight,'guard');
+ assert.equal(K.slow,0,'knight stands completely still while basic attacking');
+ assert.equal(K.step,0,'basic attack does not slide/step forward');
  assert.equal(G.time,4,'shield lasts 4 seconds');
  assert.equal(G.slow,0,'knight stands completely still while guarding');
  const mk=(players,hearts=0)=>{
@@ -1388,15 +1390,21 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  {
   const e=duo(), s=e.state, [p,a]=s.players;
   Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:360,y:300});
-  // Hit 1
-  let evs=run(e,1,()=>[{fire:true,a:0},{}]);
+  // Hit 1: trying to walk during windup & swing keeps knight completely planted!
+  let evs=run(e,1,()=>[{fire:true,a:0,right:true,down:true},{}]);
   assert(evs.includes('cleaveWind')&&p.cleave>0&&p.combo===1,'Hit 1 starts windup');
-  evs=run(e,Math.ceil(K.windup*60)+1,()=>[{a:0},{}]);
+  assert.equal(p.x,200,'rooted during windup X'); assert.equal(p.y,300,'rooted during windup Y');
+  evs=run(e,Math.ceil(K.windup*60)+1,()=>[{a:0,right:true,down:true},{}]);
   assert(evs.includes('cleave'),'Hit 1 lands');
+  assert.equal(p.x,200,'rooted when slash lands X'); assert.equal(p.y,300,'rooted when slash lands Y');
   const wave1=s.bullets.find(b=>b.swordWave&&b.owner===0);
   assert(wave1,'Hit 1 spawns a flying swordWave projectile');
-  // Let swordWave fly 160px and hit target A
-  run(e,30,()=>[{a:0},{}]);
+  // Still rooted during active swing follow-through
+  run(e,10,()=>[{a:0,right:true,down:true},{}]);
+  assert.equal(p.x,200,'rooted during active swing X'); assert.equal(p.y,300,'rooted during active swing Y');
+  // Let swordWave fly 160px and hit target A; once swing ends, knight can move again
+  run(e,20,()=>[{a:0,right:true},{}]);
+  assert(p.x>200,'can walk again once swing finishes');
   assert.equal(150-life(a),K.damage,'Hit 1 swordWave damages mid-range foe');
   // Hit 2
   Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:360,y:300,hp:100,armor:50});

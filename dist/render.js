@@ -1035,7 +1035,7 @@ class Arena {
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
           reloading:p.reload>0, reloadProgress:reloadProg, piloting:!!p.piloting,
-          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?(p.cutHand==='excalibur'?.28:.24):p.cutHand==='spin'?.4:.24):0,
+          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?(p.cutHand==='excalibur'?.32:.30):p.cutHand==='spin'?.4:.24):0,
           dashing:!!p.dash, dashAngle:p.rollA, controlling:!!p.puppet,
           guarding:knight&&p.guard>0, guardFull:knight&&(p.guardCharge||0)>=(KG?.heartCharge||2),
           bashing:knight&&p.bash>0, windup:knight&&p.cleave>0,

@@ -825,7 +825,7 @@
   //             by a mandatory rest pause (`rest` s) before the next 3-hit cycle.
   const CLEAVE = {
     windup: 0.08, exWindup: 0.16, reach: 42, arc: 1.05, damage: 16, hearts: 1,
-    delay: 0.42, chain: 1.45, rest: 1.15, knock: 10, slow: 0.68, step: 5,
+    delay: 0.42, chain: 1.45, rest: 1.15, knock: 10, slow: 0, step: 0,
     waveSpeed: 440, waveLife: 0.48,
     exRange: 255, exWidth: 18, exDamage: 34, exKnock: 20
   };
@@ -1282,8 +1282,10 @@
         // Piloting RC Combat Drone: stands completely still holding the controller.
         return;
       }
-      if (p.guard > 0) {
-        // Giant Reflect Shield (4s): stands completely still while rotating shield aim smoothly.
+      const knightSlashing = p.tankId === 'knight' && (p.cleave > 0 || p.swing > 0 ||
+        (input.fire && !(p.cooldown > 0) && !(p.rest > 0) && !oneShot(p.power)));
+      if (p.guard > 0 || knightSlashing) {
+        // Hiệp Sĩ Khiên weakness: stands completely still while guarding OR performing basic sword slashes (can still aim).
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         else if (Number.isFinite(input.turn)) p.a = heading(p.a + input.turn * TURN * dt);
         return;
@@ -1603,17 +1605,18 @@
       const {players, walls, bullets} = this.state;
       const isEx = p.cutHand === 'excalibur';
       p.cleave = 0;
-      p.swing = isEx ? 0.28 : 0.24;
+      p.swing = isEx ? 0.32 : 0.30;
       if (isEx) {
         p.combo = 0;
         p.comboTime = 0;
         p.rest = CLEAVE.rest;
         p.cooldown = Math.max(p.cooldown, CLEAVE.rest);
       }
-      const stepDist = isEx ? CLEAVE.step + 2 : CLEAVE.step;
-      p.x += Math.cos(p.a) * stepDist;
-      p.y += Math.sin(p.a) * stepDist;
-      separateFromWalls(p, walls);
+      if (CLEAVE.step > 0) {
+        p.x += Math.cos(p.a) * CLEAVE.step;
+        p.y += Math.sin(p.a) * CLEAVE.step;
+        separateFromWalls(p, walls);
+      }
 
       if (isEx) {
         // Hit 3 — EXCALIBUR: overhead sky-to-ground heavy cleave firing a giant straight golden beam!

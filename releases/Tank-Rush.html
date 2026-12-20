@@ -3050,7 +3050,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   //             by a mandatory rest pause (`rest` s) before the next 3-hit cycle.
   const CLEAVE = {
     windup: 0.08, exWindup: 0.16, reach: 42, arc: 1.05, damage: 16, hearts: 1,
-    delay: 0.42, chain: 1.45, rest: 1.15, knock: 10, slow: 0.68, step: 5,
+    delay: 0.42, chain: 1.45, rest: 1.15, knock: 10, slow: 0, step: 0,
     waveSpeed: 440, waveLife: 0.48,
     exRange: 255, exWidth: 18, exDamage: 34, exKnock: 20
   };
@@ -3507,8 +3507,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         // Piloting RC Combat Drone: stands completely still holding the controller.
         return;
       }
-      if (p.guard > 0) {
-        // Giant Reflect Shield (4s): stands completely still while rotating shield aim smoothly.
+      const knightSlashing = p.tankId === 'knight' && (p.cleave > 0 || p.swing > 0 ||
+        (input.fire && !(p.cooldown > 0) && !(p.rest > 0) && !oneShot(p.power)));
+      if (p.guard > 0 || knightSlashing) {
+        // Hiệp Sĩ Khiên weakness: stands completely still while guarding OR performing basic sword slashes (can still aim).
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         else if (Number.isFinite(input.turn)) p.a = heading(p.a + input.turn * TURN * dt);
         return;
@@ -3828,17 +3830,18 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const {players, walls, bullets} = this.state;
       const isEx = p.cutHand === 'excalibur';
       p.cleave = 0;
-      p.swing = isEx ? 0.28 : 0.24;
+      p.swing = isEx ? 0.32 : 0.30;
       if (isEx) {
         p.combo = 0;
         p.comboTime = 0;
         p.rest = CLEAVE.rest;
         p.cooldown = Math.max(p.cooldown, CLEAVE.rest);
       }
-      const stepDist = isEx ? CLEAVE.step + 2 : CLEAVE.step;
-      p.x += Math.cos(p.a) * stepDist;
-      p.y += Math.sin(p.a) * stepDist;
-      separateFromWalls(p, walls);
+      if (CLEAVE.step > 0) {
+        p.x += Math.cos(p.a) * CLEAVE.step;
+        p.y += Math.sin(p.a) * CLEAVE.step;
+        separateFromWalls(p, walls);
+      }
 
       if (isEx) {
         // Hit 3 — EXCALIBUR: overhead sky-to-ground heavy cleave firing a giant straight golden beam!
@@ -6000,7 +6003,7 @@ class Arena {
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
           charge:chargeFrac, leaping, leapAngle:tr.leapA, leapProgress:leapProg, recover:p.recover||0,
           reloading:p.reload>0, reloadProgress:reloadProg, piloting:!!p.piloting,
-          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?(p.cutHand==='excalibur'?.28:.24):p.cutHand==='spin'?.4:.24):0,
+          cutHand:p.cutHand||'', swing:p.swing>0?1-p.swing/(knight?(p.cutHand==='excalibur'?.32:.30):p.cutHand==='spin'?.4:.24):0,
           dashing:!!p.dash, dashAngle:p.rollA, controlling:!!p.puppet,
           guarding:knight&&p.guard>0, guardFull:knight&&(p.guardCharge||0)>=(KG?.heartCharge||2),
           bashing:knight&&p.bash>0, windup:knight&&p.cleave>0,
@@ -7938,7 +7941,7 @@ const STARTERS=[
   // Rối Sư: dagger tap-slash, 1-throw charged dagger (auto-reloads), 20s Marionette form (long-range slash wave + giant poison needle) & Q 3-hit joint drill combo!
   {id:'puppeteer',name:'Rối Sư',       colorIndex:1, accent:'#c084fc', skillTitle:'Lên Dây · Hợp Kích Khoan', skillDesc:'Nhấp chém dao ngắn, giữ tụ ném 1 dao rồi nạp lại. Q gọi rối 20s (hồi 30s): nhấp rối nhích sát chủ chém sóng khí thật xa, giữ nhả 1 kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất!', hasSkill:true, isNew:true, preview:true},
   // Hiệp Sĩ Khiên: 3-hit sword-wave combo + Hit-3 overhead Excalibur beam + rest; Q 4s stationary giant reflect shield -> forward shockwave!
-  {id:'knight',name:'Hiệp Sĩ Khiên',   colorIndex:0, accent:'#e0bb5c', skillTitle:'Kiếm Khí Excalibur · Khiên Phản Đạn', skillDesc:'Chém liên tục 3 phát rồi nghỉ: 2 phát đầu bắn kiếm khí lưỡi liềm về trước, phát thứ 3 chém từ trên trời xuống phóng kiếm khí thẳng Excalibur! Q dựng khiên to đứng yên 4s dội ngược mọi đạn bay tới; hết 4s hoặc bấm Q lại tung sóng xung kích về trước.', hasSkill:true, isNew:true, preview:true},
+  {id:'knight',name:'Hiệp Sĩ Khiên',   colorIndex:0, accent:'#e0bb5c', skillTitle:'Kiếm Khí Excalibur · Khiên Phản Đạn', skillDesc:'Đứng yên khi đánh thường, chém 3 phát rồi hồi chiêu: 2 phát đầu bắn kiếm khí lưỡi liềm, phát 3 chém từ trên trời phóng kiếm khí thẳng Excalibur! Q dựng đại khiên đứng yên 4s dội ngược mọi đạn; hết 4s hoặc bấm Q lại tung sóng xung kích.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
@@ -9238,9 +9241,9 @@ function hud(s){
   const blade=Engine.SKILLS?.[player?.tankId]==='dash';
   const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
-  const keysHint=knight?'WASD lái · Giữ chuột chém 3 phát kiếm khí (phát 3: Excalibur!) rồi nghỉ · Q dựng khiên đứng yên 4s dội đạn, Q nữa tung sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất!)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const keysHint=knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên đứng yên 4s dội đạn, Q nữa tung sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất!)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
-  let hint=touch.matches?(knight?'Trái lái · Phải chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
+  let hint=touch.matches?(knight?'Trái lái · Phải đứng yên chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
       keysHint+(hasMap?' · M bản đồ':''));
   let color='';
