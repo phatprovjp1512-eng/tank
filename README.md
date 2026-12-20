@@ -53,7 +53,7 @@ Chưa làm: cân bằng bằng trận bot. Bộ hình được vẽ bằng mã, 
 
 ### Song Kiếm (xem trước)
 
-Nữ sát thủ cầm hai kiếm ngắn, mã `blade` (bộ hình `song-kiem-*` trong `assets/sprites/`). Hiện chỉ chơi được trong **Test Nhân Vật** (nhãn XEM TRƯỚC). Tóc đen buộc đuôi ngựa cao, khăn xanh bịt miệng có hai dải buộc sau gáy bay theo người, áo xanh tím than, viền xanh da trời. Máu 90, giáp 50. Không có súng, không có băng đạn, không phải nạp.
+Nữ sát thủ cầm hai kiếm ngắn, mã `blade` (bộ hình `song-kiem-*` trong `assets/sprites/`). Hiện chỉ chơi được trong **Test Nhân Vật** (nhãn XEM TRƯỚC). Tóc đen bù xù buộc đuôi ngựa cao, khăn xanh thép bịt miệng có hai dải buộc sau gáy bay theo người, áo quấn và váy xẻ màu xanh tím than, cẳng tay quấn băng. Máu 90, giáp 50. Không có súng, không có băng đạn, không phải nạp.
 
 **Liên Trảm (đánh thường).** Giữ chuột là chém liên tục, kiếm tay này rồi kiếm tay kia, mỗi nhát nhích lên phía trước 10 px. Nhát thường chém trước mặt (khoảng 42 px tính từ thân, cung rộng khoảng 120°), 12 sát thương (Bắn Nhanh: 1 tim), cách nhau 0,5 giây. **Nhát thứ 3 liên tiếp là một vòng xoay**: chém quanh mình (50 px), 20 sát thương, hất lùi xa hơn và **chém rơi mọi viên đạn địch** trong tầm. Sau vòng xoay phải chờ 0,7 giây. Ngưng chém quá 1,2 giây thì combo đếm lại từ đầu. Không chém xuyên tường. Vết chém màu xanh được vẽ đúng tầm đánh, để đối thủ đọc được.
 
@@ -63,7 +63,7 @@ Thông số ở `MELEE` và `DASH` trong `dist/engine.js`. Bot Song Kiếm chạ
 
 Cân bằng (bot tự chơi, không phải người thật): ở chế độ máu/giáp, 1 đấu 1 với Nam là 50 thắng 47 thua sau 20 trận; trận 4 người (2 Song Kiếm, Nam, Nữ, 12 trận) thì sát thương mỗi trận ngang súng. Ở chế độ tim, bot Song Kiếm vẫn thắng áp đảo (khoảng 50 thắng 14 thua) vì nhát chém gần gần như không trượt, còn bot súng bắn chậm (khoảng 1,3 giây một phát), ngắm lệch và không biết vừa lùi vừa bắn. Cần thử với người thật, và chỉnh lại khi có chỉ số tốc độ chạy.
 
-Bộ hình được vẽ bằng mã: `python3 assets/art-src/song-kiem/build.py` tạo lại các tệp PNG và mục `song-kiem` trong `manifest.json`. `--concept <tệp.png>` vẽ bảng xem trước. Trong tệp có sẵn bảng màu `red` (tóc trắng, tông đỏ) để làm skin sau này.
+Bộ hình được vẽ bằng mã: `python3 assets/art-src/song-kiem/build.py` tạo lại các tệp PNG và mục `song-kiem` trong `manifest.json`; `--concept <tệp.png>` vẽ bảng xem trước. Mỗi khung được vẽ ở độ phân giải gấp 4 rồi thu nhỏ (giữ nền trong suốt hẳn), thêm viền tối theo màu của từng mảng và chút lốm đốm, để có nét mềm và màu trầm giống các nhân vật khác.
 
 ### Lao Thủ
 
