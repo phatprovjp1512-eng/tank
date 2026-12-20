@@ -1,8 +1,8 @@
 """Song Kiếm (female dual-blade assassin) sprite builder for Tank Rush.
 
 Deterministic, pure Pillow. Proportions follow Nam/Nu/Lao Thu (hair top y~5, head ~19x17,
-chin y~23, torso y 24..35, legs y 35..46). Base palette: black hair, azure blindfold whose tails
-stream behind her, navy outfit, steel blades. The "red" palette (white hair, crimson) is kept
+chin y~23, torso y 24..35, legs y 35..46). Base palette: black hair, azure cloth mask over the mouth
+whose tails stream behind her, navy outfit, steel blades. The "red" palette (white hair, crimson) is kept
 for a later skin.
 
     python3 assets/art-src/song-kiem/build.py --concept /path/concept.png
@@ -23,7 +23,7 @@ def hx(s):
 
 
 PALETTES = {
-    # base hero: black hair with a blue sheen, navy outfit, azure blindfold and trims
+    # base hero: black hair with a blue sheen, navy outfit, azure mouth mask and trims
     "base": dict(
         HAIR=("#0b0b14", "#171a2a", "#232840", "#323c60", "#48598a", "#7a91c2"),
         SKIN=("#7a4652", "#d49a8c", "#f0c6ad", "#fde7d2"),
@@ -31,9 +31,9 @@ PALETTES = {
         ACC=("#0b2850", "#13589c", "#2a8ae0", "#5cb6ff", "#bfe6ff"),
         STEEL=("#23253a", "#4b5170", "#8a93b0", "#cfd6e8", "#ffffff"),
         BOOT=("#0a0c16", "#171c30", "#283050"),
-        MOUTH="#a85a62",
+        EYE_D="#141a30",
     ),
-    # future skin: white hair, crimson blindfold and trims, black outfit
+    # future skin: white hair, crimson mask and trims, black outfit
     "red": dict(
         HAIR=("#2b2840", "#55536e", "#85849e", "#b6b6cc", "#e4e5f2", "#ffffff"),
         SKIN=("#7a4652", "#d49a8c", "#f0c6ad", "#fde7d2"),
@@ -41,7 +41,7 @@ PALETTES = {
         ACC=("#3d0a10", "#7a1422", "#c02838", "#f0505a", "#ffaaa8"),
         STEEL=("#23253a", "#4b5170", "#8a93b0", "#cfd6e8", "#ffffff"),
         BOOT=("#140c10", "#281a20", "#42303a"),
-        MOUTH="#a04a52",
+        EYE_D="#1c1424",
     ),
 }
 
@@ -52,6 +52,7 @@ def use_palette(name):
     g = globals()
     for k, v in pal.items():
         g[k] = [hx(x) for x in v] if isinstance(v, tuple) else hx(v)
+    g["EYE_I"] = g["ACC"][3]
 
 
 use_palette("base")
@@ -187,7 +188,7 @@ def torso(c, view, bob):
 
 
 def collar(c, view, bob):
-    """High navy collar with an azure trim (the blindfold tails are her flowing element)."""
+    """High navy collar with an azure trim (the mask tails are her flowing element)."""
     y = bob
     if view in ("S", "N"):
         x0, x1 = 24, 32
@@ -204,7 +205,7 @@ def collar(c, view, bob):
 
 
 def tail(c, pts, y):
-    """One blindfold tail: a 2 px ribbon along pts, lit along its top edge."""
+    """One mask tail: a 2 px ribbon along pts, lit along its top edge."""
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
         c.line(x0, y0 + y, x1, y1 + y, ACC[0], w=2.4)
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -214,55 +215,72 @@ def tail(c, pts, y):
 
 
 def band(c, x0, x1, y):
-    """The blindfold across the eyes, rows 16..18."""
-    c.rect(x0, 16 + y, x1, 18 + y, ACC[1])
-    c.rect(x0 + 1, 16 + y, x1 - 1, 17 + y, ACC[2])
-    c.rect(x0 + 1, 16 + y, x1 - 1, 16 + y, ACC[3])
-    c.px(x0 + 2, 16 + y, ACC[4]); c.px(x0 + 3, 16 + y, ACC[4])
-    c.px(x0, 16 + y, ACC[0]); c.px(x1, 16 + y, ACC[0])
+    """Cloth mask over the lower face (nose down), rows 20..22."""
+    c.rect(x0, 20 + y, x1, 22 + y, ACC[1])
+    c.rect(x0 + 1, 20 + y, x1 - 1, 21 + y, ACC[2])
+    c.rect(x0 + 1, 20 + y, x1 - 1, 20 + y, ACC[3])
+    c.px(x0 + 2, 20 + y, ACC[4]); c.px(x0 + 3, 20 + y, ACC[4])
+    c.px(x0, 22 + y, ACC[0]); c.px(x1, 22 + y, ACC[0])
+
+
+def strap(c, x0, x1, y):
+    """The mask's tie seen from behind: one row across the back of the head."""
+    c.rect(x0, 20 + y, x1, 20 + y, ACC[1])
+    c.rect(x0 + 1, 20 + y, x1 - 1, 20 + y, ACC[2])
 
 
 def knot(c, x, y):
-    c.rect(x - 1, 16 + y, x + 1, 18 + y, ACC[0])
-    c.px(x, 16 + y, ACC[3]); c.px(x, 17 + y, ACC[2])
+    c.rect(x - 1, 19 + y, x + 1, 21 + y, ACC[0])
+    c.px(x, 19 + y, ACC[3]); c.px(x, 20 + y, ACC[2])
 
 
-def blindfold_back(c, view, bob, f):
-    """Tails seen behind the body: drawn before everything else."""
+def eye(c, x, y, iris_left=True):
+    c.rect(x, y, x + 1, y, EYE_D)
+    c.px(x, y + 1, EYE_I if iris_left else EYE_D)
+    c.px(x + 1, y + 1, EYE_D if iris_left else EYE_I)
+
+
+def mask_back(c, view, bob, f):
+    """Mask tails seen behind the body: drawn before everything else."""
     y = bob
     if view == "S":
-        tail(c, [(36, 17), (39, 19 + f), (42, 23 + f), (43, 27 + 2 * f)], y)
-        tail(c, [(36, 18), (38, 22), (39, 27 + f), (38, 31 + f)], y)
+        tail(c, [(36, 21), (39, 23 + f), (42, 27 + f), (43, 31 + 2 * f)], y)
+        tail(c, [(36, 22), (38, 26), (39, 31 + f), (38, 34 + f)], y)
     elif view == "SE":
-        tail(c, [(22, 17), (18, 19 - f), (14, 21 - f), (11, 24)], y)
-        tail(c, [(22, 18), (19, 22), (17, 27 + f), (17, 31 + f)], y)
+        tail(c, [(22, 21), (18, 22 - f), (14, 24 - f), (11, 27)], y)
+        tail(c, [(22, 22), (19, 26), (17, 30 + f), (17, 34 + f)], y)
 
 
-def blindfold(c, view, bob, f):
-    """Band, knot and front-visible tails, drawn over the head."""
+def facemask(c, view, bob, f):
+    """Eyes, brows, the mask, its knot and the tails seen in front of the head."""
     y = bob
+    H = HAIR
     if view == "S":
-        band(c, 20, 36, y)
-        c.px(28, 21 + y, MOUTH); c.px(29, 21 + y, MOUTH)
+        eye(c, 24, 17 + y, True); eye(c, 31, 17 + y, False)
+        c.rect(24, 16 + y, 25, 16 + y, H[1]); c.rect(31, 16 + y, 32, 16 + y, H[1])
+        band(c, 22, 34, y)
     elif view == "SE":
-        band(c, 21, 37, y)
-        c.px(30, 21 + y, MOUTH); c.px(31, 21 + y, MOUTH)
+        eye(c, 26, 17 + y, True); eye(c, 32, 17 + y, False)
+        c.rect(26, 16 + y, 27, 16 + y, H[1]); c.rect(32, 16 + y, 33, 16 + y, H[1])
+        band(c, 24, 36, y)
     elif view == "E":
-        band(c, 26, 36, y); c.px(37, 17 + y, ACC[1])
-        knot(c, 26, y)
-        tail(c, [(25, 17), (21, 16 - f), (16, 17 - f), (12, 15 - 2 * f)], y)
-        tail(c, [(25, 18), (21, 20), (17, 22 + f), (13, 22 + 2 * f)], y)
-        c.px(35, 21 + y, MOUTH)
+        eye(c, 33, 17 + y, False)
+        c.rect(33, 16 + y, 35, 16 + y, H[1])
+        band(c, 29, 36, y); c.px(37, 21 + y, ACC[1])
+        knot(c, 27, y)
+        tail(c, [(26, 20), (22, 19 - f), (17, 20 - f), (13, 18 - 2 * f)], y)
+        tail(c, [(26, 21), (22, 23), (18, 25 + f), (14, 25 + 2 * f)], y)
     elif view == "NE":
-        band(c, 19, 34, y)
+        strap(c, 20, 35, y)
+        c.rect(34, 20 + y, 36, 22 + y, ACC[1]); c.px(35, 20 + y, ACC[2])
         knot(c, 25, y)
-        tail(c, [(25, 18), (23, 22), (20, 26 + f), (18, 29 + f)], y)
-        tail(c, [(26, 18), (27, 23), (27, 27 + f), (29, 31 + f)], y)
+        tail(c, [(25, 21), (23, 25), (20, 29 + f), (18, 32 + f)], y)
+        tail(c, [(26, 21), (27, 26), (27, 30 + f), (29, 33 + f)], y)
     elif view == "N":
-        band(c, 20, 36, y)
+        strap(c, 20, 36, y)
         knot(c, 28, y)
-        tail(c, [(27, 18), (25, 22), (23, 26 + f), (22, 30 + f)], y)
-        tail(c, [(29, 18), (31, 22), (33, 26 - f), (34, 30 - f)], y)
+        tail(c, [(27, 21), (25, 25), (23, 29 + f), (22, 33 + f)], y)
+        tail(c, [(29, 21), (31, 25), (33, 29 - f), (34, 33 - f)], y)
 
 
 def blade(c, hx_, hy, tx, ty, near=True):
@@ -485,7 +503,7 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
     striking_back = strike and act[1] == "back"
     if behind:
         draw_strike()
-    blindfold_back(c, view, bob, flutter)
+    mask_back(c, view, bob, flutter)
     if view in ("N", "NE"):
         legs(c, view, walk)
         if not striking_front:
@@ -496,7 +514,7 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
             arm(c, *bs, *bh, near=True); blade(c, *bh, bh[0] + bt[0], bh[1] + bt[1], near=True)
         head(c, view, bob)
         texture(c, bob)
-        blindfold(c, view, bob, flutter)
+        facemask(c, view, bob, flutter)
         if not striking_front:
             arm(c, *fs, *fh, near=True)
     else:
@@ -511,7 +529,7 @@ def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
         collar(c, view, bob)
         head(c, view, bob)
         texture(c, bob)
-        blindfold(c, view, bob, flutter)
+        facemask(c, view, bob, flutter)
         if not striking_front:
             arm(c, *fs, *fh, near=True)
             blade(c, *fh, fh[0] + ft[0], fh[1] + ft[1], near=True)
