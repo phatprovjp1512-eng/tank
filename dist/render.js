@@ -25,6 +25,9 @@ const bonuses = {
 // 7x6 pixel heart for heart mode, drawn over the hero's head.
 const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 
+// Rim colour of your own shots per hero: the hero's rim colour mixed halfway to white.
+const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af'};
+
 class Arena {
   constructor(canvas,sound){
     this.ctx=canvas.getContext('2d');
@@ -771,10 +774,14 @@ class Arena {
   }
 
   // Lao Thủ's javelin sprite (pointing east in the sheet): col 0 plain, 1 full charge, 2 stuck in a wall.
-  drawJavelin(x,y,a,col,alpha=1){
+  drawJavelin(x,y,a,col,alpha=1,rim=''){
     const ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['lao-thu']?.javelin;
     const c=this.ctx;
     c.save();c.translate(Math.round(x),Math.round(y));c.rotate(a);c.globalAlpha*=alpha;c.imageSmoothingEnabled=false;
+    if(rim){  // your own javelin in flight: a light band behind the shaft reads as a rim
+      const w=spec?.cellW||24;
+      c.fillStyle=rim;c.fillRect(-w/2,-2,w,4);c.fillRect(-w/2+1,-3,w-2,6);
+    }
     if(spec&&ss.ready(spec.file)){
       // A stuck javelin has its tip in the wall: the sprite's front end sits on the hit point.
       const dx=col===2?-spec.cellW+2:-spec.cellW/2;
@@ -787,10 +794,21 @@ class Arena {
   }
 
   // Kỹ Sư Drone's orb: a pulsing energy ball with a short cyan trail.
+  // Your own shots wear a light rim in your hero's rim colour (the same colour as the rim around
+  // your hero), so they never get mixed up with enemy shots. Both local players on a shared
+  // keyboard get it, like the hero rim. Returns '' for everyone else's shots.
+  myShotRim(b){
+    const owner=this.s?.players?.[b.owner];
+    if(!owner||!(b.owner===this.me||(this.me===-1&&!owner.bot)))return '';
+    return MY_SHOT_RIM[owner.tankId]||'#f4f1ff';
+  }
+
   drawOrb(b){
     const c=this.ctx, ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['ky-su-drone']?.orb;
     const x=Math.round(b.x), y=Math.round(b.y), a=Math.atan2(b.vy,b.vx);
     c.save();c.imageSmoothingEnabled=false;
+    const rim=this.myShotRim(b);
+    if(rim){c.fillStyle=rim;c.beginPath();c.arc(x+.5,y+.5,6.5,0,Math.PI*2);c.fill();}
     if(!this.reduced){
       c.fillStyle='rgba(95, 210, 255, .25)';
       for(let k=1;k<=3;k++)c.fillRect(Math.round(x-Math.cos(a)*k*5)-2+ (k>2?1:0),Math.round(y-Math.sin(a)*k*5)-2+(k>2?1:0),k>2?2:4,k>2?2:4);
@@ -881,7 +899,7 @@ class Arena {
         const c=this.ctx;c.save();c.translate(Math.round(b.x),Math.round(b.y));c.rotate(a);
         c.fillStyle='rgba(255,255,255,.35)';c.fillRect(-30,-1,14,2);c.fillRect(-24,-3,8,1);c.fillRect(-24,2,8,1);c.restore();
       }
-      this.drawJavelin(b.x,b.y,a,b.charged?1:0,b.life&&b.life-b.age<.5?Math.max(.15,(b.life-b.age)/.5):1);
+      this.drawJavelin(b.x,b.y,a,b.charged?1:0,b.life&&b.life-b.age<.5?Math.max(.15,(b.life-b.age)/.5):1,this.myShotRim(b));
       return;
     }
     const c=this.ctx;
@@ -893,6 +911,7 @@ class Arena {
     c.translate(Math.round(b.x),Math.round(b.y));
     c.rotate(ang);
     c.imageSmoothingEnabled=false;
+    const rim=this.myShotRim(b);
 
     // Bank shot: every bounce makes the bullet hit harder, so its trail grows longer and hotter
     // (orange, then red) with a spark ring, and players can read the danger at a glance.
@@ -913,6 +932,11 @@ class Arena {
     c.fillStyle='rgba(255, 246, 214, 0.42)';
     c.fillRect(-9,-1,5,2);
 
+    // Your own bullet: a 1px light rim just outside the ink outline.
+    if(rim){
+      c.fillStyle=rim;
+      c.fillRect(-6,-3,1,6);c.fillRect(-5,-4,9,8);c.fillRect(4,-3,3,6);c.fillRect(7,-2,1,4);c.fillRect(8,-1,1,2);
+    }
     // Dark 1px pixel ink outline around elongated bullet slug
     c.fillStyle='#14101d';
     c.fillRect(-5,-3,9,6);
