@@ -38,6 +38,9 @@ class Arena {
     this.particles=[];
     this.blasts=[];  // Kỹ Sư Drone orb explosions: {x, y, ttl}
     this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
+    this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
+    this.ghostBuf=null;
+    this.ghostSeq=0;
     this.labels=[];
     this.lastId=0;
     this.shake=0;
@@ -359,13 +362,29 @@ class Arena {
       return;
     }
     if(type==='cut'||type==='spin'){
-      // Song Kiếm: Liên Trảm cuts alternate direction; the third is a full spin.
+      // Song Kiếm: bold directional steel sparks on Liên Trảm cuts; swirling cyclone sparks on 3rd-hit spin.
       this.sound(type);
       const p=this.s?.players?.[player], tr=this.tracks[player];
+      const aim=p?p.a:0;
       if(tr){
-        if(type==='spin'){tr.spin=.35;tr.cut=0;}
-        else{tr.cut=.2;tr.cutDir=p?.cutHand==='back'?-1:1;}
-        tr.cutA=p?p.a:0;
+        if(type==='spin'){tr.spin=.38;tr.cut=0;}
+        else{tr.cut=.25;tr.cutDir=p?.cutHand==='back'?-1:1;}
+        tr.cutA=aim;
+      }
+      if(!this.reduced){
+        if(type==='spin'){
+          for(let i=0;i<12;i++){
+            const a=aim+i/12*Math.PI*2, sp=65+Math.random()*70;
+            this.particles.push({x:x+Math.cos(a)*16,y:y+Math.sin(a)*13,vx:Math.cos(a+0.45)*sp,vy:Math.sin(a+0.45)*sp,
+              ttl:.14+Math.random()*.1,color:i%3===0?'#ffffff':i%2?'#5cb6ff':'#bfe6ff',size:i%3===0?3:2});
+          }
+        }else{
+          for(let i=0;i<7;i++){
+            const a=aim+(Math.random()-.5)*1.5, sp=70+Math.random()*95;
+            this.particles.push({x:x+Math.cos(a)*20,y:y+Math.sin(a)*16,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+              ttl:.11+Math.random()*.08,color:i%3===0?'#ffffff':i%2?'#5cb6ff':'#bfe6ff',size:i%4===0?3:2});
+          }
+        }
       }
       return;
     }
@@ -380,9 +399,9 @@ class Arena {
       // Ảnh Bộ back to the shadow: she breaks into dark-blue motes and gathers at the shadow.
       if(type==='blinkIn')this.sound('blink');
       const inn=type==='blinkIn';
-      for(let i=0;i<12;i++){const a=i/12*6.28,r=inn?16:3,sp=inn?-60:70;
-        this.particles.push({x:x+Math.cos(a)*r,y:y-8+Math.sin(a)*r,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.8,ttl:.18+Math.random()*.08,
-          color:i%3?'#2d4f72':'#8fb7d5',size:i%4?2:3});}
+      for(let i=0;i<14;i++){const a=i/14*6.28,r=inn?18:3,sp=inn?-65:75;
+        this.particles.push({x:x+Math.cos(a)*r,y:y-8+Math.sin(a)*r,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.8,ttl:.2+Math.random()*.08,
+          color:i%3===0?'#bfe6ff':i%2?'#5cb6ff':'#1f3f7a',size:i%4?2:3});}
       return;
     }
     if(type==='backstab'){
@@ -394,13 +413,20 @@ class Arena {
       return;
     }
     if(type==='dash'||type==='dashCut'){
-      // Ảnh Bộ: a dark-blue puff where she leaves; an X of light on each foe she cuts through.
+      // Ảnh Bộ: launch shadow phantom + indigo/azure mist; crisp X flash on each foe cut through.
       this.sound(type);
       const cross=type==='dashCut';
-      for(let i=0;i<(cross?10:8);i++){
-        const a=cross?(i%2?.785:-.785)+(i<5?0:Math.PI):Math.random()*6.28, sp=cross?90+Math.random()*60:30+Math.random()*30;
-        this.particles.push({x,y:y-6,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:cross?.12+Math.random()*.06:.2+Math.random()*.12,
-          color:cross?(i%3?'#bfe6ff':'#ffffff'):(i%2?'#142048':'#2a8ae0'),size:cross?2:3});
+      if(!cross){
+        const p=this.s?.players?.[player], tr=this.tracks[player];
+        if(tr){tr.dashSeq=++this.ghostSeq;tr.ghostTick=0.018;}
+        if(p&&!this.reduced){
+          this.ghosts.push({x,y,a:Number.isFinite(p.rollA)?p.rollA:p.a,skin:p.tankId,ttl:.36,life:.36,seq:this.ghostSeq});
+        }
+      }
+      for(let i=0;i<(cross?12:10);i++){
+        const a=cross?(i%2?.785:-.785)+(i<6?0:Math.PI):Math.random()*6.28, sp=cross?95+Math.random()*65:28+Math.random()*38;
+        this.particles.push({x,y:y-6,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:cross?.13+Math.random()*.06:.24+Math.random()*.12,
+          color:cross?(i%3?'#bfe6ff':'#ffffff'):(i%3===0?'#5cb6ff':i%2?'#1d3d78':'#141e42'),size:cross?2:3});
       }
       return;
     }
@@ -549,16 +575,42 @@ class Arena {
     tr.kick=Math.max(0,tr.kick-dt);
     const body=p.body??p.a;
     if(p.shadowTime>0&&Number.isFinite(p.shadowX)&&window.HeroArt?.drawHeroSprite){
-      // Ảnh Bộ: the shadow she left where the dash started (she can blink back onto it).
-      // Everyone sees it, with a ring that runs out with the time left.
-      const D=window.Engine?.DASH, k=Math.max(0,Math.min(1,p.shadowTime/(D?.shadow||2)));
+      // Ảnh Bộ: persistent origin shadow where Dash #1 started (Press 3 blinks back here!).
+      const D=window.Engine?.DASH, k=Math.max(0,Math.min(1,p.shadowTime/(D?.shadow||2.6)));
+      const dx=Math.round(p.shadowX-p.x), dy=Math.round(p.shadowY-p.y);
+      const blinkReady=!(p.dashLeft>0);
       c.save();
-      c.translate(Math.round(p.shadowX-p.x),Math.round(p.shadowY-p.y));
-      c.fillStyle='rgba(20,32,60,0.45)';c.fillRect(-11,13,22,5);
-      c.strokeStyle='rgba(92,182,255,0.75)';c.lineWidth=2;
+      // Subtle animated dashed tether connecting Song Kiếm back to her origin shadow
+      if(Math.hypot(dx,dy)>22){
+        c.save();
+        c.strokeStyle=blinkReady?'rgba(128,255,226,0.42)':'rgba(92,182,255,0.28)';
+        c.lineWidth=1.5;
+        c.setLineDash([5,5]);
+        c.lineDashOffset=t*38;
+        c.beginPath();c.moveTo(0,6);c.lineTo(dx,dy+6);c.stroke();
+        c.restore();
+      }
+      c.translate(dx,dy);
+      // Ground shadow pool + pulsing rune halo + countdown ring
+      c.fillStyle='rgba(12,20,46,0.62)';
+      c.beginPath();c.ellipse(0,15,15,6,0,0,Math.PI*2);c.fill();
+      c.strokeStyle=blinkReady?'rgba(128,255,226,0.32)':'rgba(92,182,255,0.24)';
+      c.lineWidth=1.5;
+      c.beginPath();c.ellipse(0,15,18+Math.sin(t*10)*1.5,7.5,0,0,Math.PI*2);c.stroke();
+      c.strokeStyle=blinkReady?'#80ffe2':'#5cb6ff';
+      c.lineWidth=2;
       c.beginPath();c.ellipse(0,15,15,6,0,-Math.PI/2,-Math.PI/2+Math.PI*2*k);c.stroke();
-      c.globalAlpha*=.32+.1*Math.sin(t*14);
-      window.HeroArt.drawHeroSprite(c,p.tankId,{aimAngle:p.shadowA??p.a,moving:false,time:t,showShadow:false,scale:1,footX:0,footY:16});
+      // Tinted indigo-azure shadow phantom of Song Kiếm
+      this.drawShadowSprite(c,p.tankId,p.shadowA??p.a,0,16,.58+.14*Math.sin(t*12),false,blinkReady);
+      // Rising shadow embers around origin clone
+      if(!this.reduced){
+        c.fillStyle=blinkReady?'#c8fff4':'#bfe6ff';
+        for(let e=0;e<3;e++){
+          const ph=(t*2.4+e*.33)%1;
+          c.globalAlpha=(1-ph)*.75;
+          c.fillRect(Math.round(Math.sin(t*5+e*2.1)*9),Math.round(12-ph*28),2,2);
+        }
+      }
       c.restore();
     }
     const bonus=bonuses[p.power];
@@ -635,26 +687,38 @@ class Arena {
         });
       }
     };
-    // Lăn Né: crisp curled-up somersault roll with two progressive trailing afterimages!
+    // Lăn Né: crisp curled-up somersault roll with two progressive trailing afterimages;
+    // Ảnh Bộ: spawns world-space fading indigo-azure ninja phantoms + razor wind slipstream!
     if(rolling&&!this.reduced){
       const alpha=c.globalAlpha;
-      // Ảnh Bộ leaves a longer, fainter line of shadows (it is much faster than a roll).
-      const ghosts=p.dash?[[48,.14,0],[34,.22,0],[20,.34,0]]:[[20,.22,-0.18],[10,.40,-0.09]];
       if(p.dash){
+        tr.ghostTick=(tr.ghostTick||0)-dt;
+        if(tr.ghostTick<=0){
+          tr.ghostTick=0.021;
+          this.ghosts.push({x:p.x,y:p.y,a:p.rollA,skin:p.tankId,ttl:.34,life:.34,seq:tr.dashSeq||0});
+          this.particles.push({x:p.x+(Math.random()-.5)*8,y:p.y-4+(Math.random()-.5)*6,
+            vx:-Math.cos(p.rollA)*25+(Math.random()-.5)*18,vy:-Math.sin(p.rollA)*25-12,
+            ttl:.18+Math.random()*.08,color:Math.random()<.45?'#5cb6ff':'#1b356b',size:2});
+        }
+        // Crisp razor wind-blade streaks trailing close behind her dashing silhouette
         c.save();
-        c.strokeStyle='rgba(92,182,255,0.55)';c.lineWidth=2;
-        const ux=Math.cos(p.rollA),uy=Math.sin(p.rollA);
-        for(const side of [-6,0,6]){
-          c.beginPath();c.moveTo(-ux*8-uy*side,-6+ux*side-uy*8);c.lineTo(-ux*56-uy*side,-6+ux*side-uy*56);c.stroke();
+        const ux=Math.cos(p.rollA), uy=Math.sin(p.rollA);
+        for(const [side,len,col,w] of [[-9,36,'rgba(92,182,255,0.55)',1.5],[0,46,'rgba(255,255,255,0.78)',2],[9,36,'rgba(92,182,255,0.55)',1.5]]){
+          c.strokeStyle=col; c.lineWidth=w; c.lineCap='round';
+          c.beginPath();
+          c.moveTo(-ux*4-uy*side,-4+ux*side-uy*4);
+          c.lineTo(-ux*len-uy*side,-4+ux*side-uy*len);
+          c.stroke();
         }
         c.restore();
-      }
-      for(const [k,a,dp] of ghosts){
-        c.save();
-        c.translate(Math.round(-Math.cos(p.rollA)*k),Math.round(-Math.sin(p.rollA)*k));
-        c.globalAlpha=alpha*a;
-        drawHero(Math.max(0,rollProg+dp),false);
-        c.restore();
+      }else{
+        for(const [k,a,dp] of [[20,.22,-0.18],[10,.40,-0.09]]){
+          c.save();
+          c.translate(Math.round(-Math.cos(p.rollA)*k),Math.round(-Math.sin(p.rollA)*k));
+          c.globalAlpha=alpha*a;
+          drawHero(Math.max(0,rollProg+dp),false);
+          c.restore();
+        }
       }
     }
     if(rolling)c.globalAlpha*=.92;
@@ -817,27 +881,76 @@ class Arena {
       tr.slash=Math.max(0,tr.slash-dt);
     }
     if(tr.cut>0||tr.spin>0){
-      // Song Kiếm: a thin azure crescent per cut (sweeping the way the blade goes), a full
-      // ring for the spin. Drawn at the real reach so players can read what it hits.
+      // Song Kiếm: bold ink-rimmed azure/white sword cleave for Liên Trảm hits 1-2;
+      // cinematic double-helix twin-blade cyclone (2 opposing crescent ribbons synced with outstretched blades) for hit 3!
       const M=window.Engine?.MELEE?.[p.tankId];
-      const spin=tr.spin>0, dur=spin?.35:.2, k=(spin?tr.spin:tr.cut)/dur, prog=1-k;
+      const spin=tr.spin>0, dur=spin?.38:.25, k=(spin?tr.spin:tr.cut)/dur, prog=1-k;
       const reach=RADIUS_PX+(spin?(M?.spin?.reach||54):(M?.reach||46));
-      const half=spin?Math.PI:(M?.arc||1.05);
       const dir=tr.cutDir||1, mid=Number.isFinite(tr.cutA)?tr.cutA:p.a;
-      const headT=Math.min(1,prog*2.4), tailT=Math.max(0,(prog-.25)/.75);
-      const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-      const arc=(r,thick,col)=>{
-        const n=spin?28:14;
+      const drawBladeRibbon=(aStart,aEnd,rOut,maxThick,fillCol,strokeCol,segs=14)=>{
         c.beginPath();
-        for(let s=0;s<=n;s++){const a=a0+(a1-a0)*s/n;c.lineTo(Math.cos(a)*r,Math.sin(a)*r*.82);}
-        for(let s=n;s>=0;s--){const f=s/n,a=a0+(a1-a0)*f,w=thick*(.3+.7*f);c.lineTo(Math.cos(a)*(r-w),Math.sin(a)*(r-w)*.82);}
-        c.closePath();c.fillStyle=col;c.fill();
+        for(let s=0;s<=segs;s++){
+          const f=s/segs, a=aStart+(aEnd-aStart)*f;
+          const r=rOut+Math.sin(f*Math.PI)*2;
+          const px=Math.cos(a)*r, py=2+Math.sin(a)*r*.84;
+          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
+        }
+        for(let s=segs;s>=0;s--){
+          const f=s/segs, a=aStart+(aEnd-aStart)*f;
+          const taper=Math.sin(f*Math.PI)*(0.35+0.65*f);
+          const r=Math.max(10,rOut-maxThick*taper);
+          c.lineTo(Math.cos(a)*r,2+Math.sin(a)*r*.84);
+        }
+        c.closePath();
+        c.fillStyle=fillCol;c.fill();
+        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
       };
       c.save();
-      c.globalAlpha*=Math.min(1,k*2.2);
-      arc(reach-6,9,'rgba(19,88,156,0.85)');
-      arc(reach-5,5,'#5cb6ff');
-      arc(reach-4,2,'#ffffff');
+      c.globalAlpha*=Math.min(1,k*2.15);
+      if(spin){
+        // Subtle inner wind-vortex ring showing 360° parry radius cleanly
+        c.save();
+        c.strokeStyle='rgba(92,182,255,0.28)';
+        c.lineWidth=2;
+        c.beginPath();c.ellipse(0,2,reach-18,(reach-18)*.84,0,0,Math.PI*2);c.stroke();
+        c.restore();
+        // TWO opposing tapered crescent blade ribbons 180° apart sweeping clockwise with her two outstretched blades!
+        const sweepA=mid+prog*Math.PI*2.1;
+        const arcLen=Math.PI*(0.74+0.26*Math.sin(prog*Math.PI))*Math.min(1,k*1.85);
+        const fadeW=Math.min(1,k*1.55);
+        for(const off of [0,Math.PI]){
+          const headA=sweepA+off, tailA=headA-arcLen;
+          drawBladeRibbon(tailA,headA,reach-1,14*fadeW,'#164785','#14101d',16);
+          drawBladeRibbon(tailA,headA,reach,8.5*fadeW,'#5cb6ff',null,16);
+          drawBladeRibbon(tailA,headA,reach+1,3.5*fadeW,'#ffffff',null,16);
+          if(k>0.2){
+            const tx=Math.round(Math.cos(headA)*reach), ty=Math.round(2+Math.sin(headA)*reach*.84);
+            c.fillStyle='#ffffff';
+            c.fillRect(tx-4,ty-1,9,2);
+            c.fillRect(tx-1,ty-4,2,9);
+          }
+        }
+      }else{
+        const half=(M?.arc||1.05)*1.12;
+        const headT=Math.min(1,prog*2.35), tailT=Math.max(0,(prog-.18)/.82);
+        const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
+        const fadeW=Math.min(1,k*1.55);
+        // 1) Bold ink-outlined deep cobalt cleave
+        drawBladeRibbon(a0,a1,reach-1,17*fadeW,'#164785','#14101d',14);
+        // 2) Vibrant azure blade core
+        drawBladeRibbon(a0,a1,reach,11*fadeW,'#5cb6ff',null,14);
+        // 3) Razor-sharp white leading edge
+        drawBladeRibbon(a0,a1,reach+1,5*fadeW,'#ffffff',null,14);
+        // 4) Companion inner twin-blade streak
+        drawBladeRibbon(a0,a1,reach-13,3.5*fadeW,'#bfe6ff',null,12);
+        // 5) Crisp 4-point star glint at the leading blade tip!
+        if(k>0.28){
+          const tx=Math.round(Math.cos(a1)*reach), ty=Math.round(2+Math.sin(a1)*reach*.84);
+          c.fillStyle='#ffffff';
+          c.fillRect(tx-5,ty-1,11,2);
+          c.fillRect(tx-1,ty-5,2,11);
+        }
+      }
       c.restore();
       if(spin)tr.spin=Math.max(0,tr.spin-dt);else tr.cut=Math.max(0,tr.cut-dt);
     }
@@ -1019,6 +1132,77 @@ class Arena {
       this.slams[n++]=sl;
     }
     this.slams.length=n;
+  }
+
+  // Renders a crisp silhouette-tinted indigo/azure ninja phantom onto c at (footX, footY)
+  drawShadowSprite(c,skin,angle,footX,footY,alpha,dashing=true,cyanEdge=false){
+    if(!window.HeroArt?.drawHeroSprite)return;
+    if(!this.ghostBuf){
+      this.ghostBuf=document.createElement('canvas');
+      this.ghostBuf.width=64;this.ghostBuf.height=64;
+    }
+    const gb=this.ghostBuf, gc=gb.getContext('2d');
+    gc.save();
+    gc.clearRect(0,0,64,64);
+    gc.imageSmoothingEnabled=false;
+    window.HeroArt.drawHeroSprite(gc,skin,{
+      aimAngle:angle,moving:false,dashing,dashAngle:angle,
+      showShadow:false,rim:false,scale:1,footX:32,footY:54
+    });
+    // Tint only opaque hero pixels into a sleek anime ninja shadow-indigo/azure phantom!
+    gc.globalCompositeOperation='source-atop';
+    const grad=gc.createLinearGradient(0,12,0,54);
+    if(cyanEdge){
+      grad.addColorStop(0,'rgba(128,255,226,0.72)');
+      grad.addColorStop(0.45,'rgba(44,126,214,0.82)');
+      grad.addColorStop(1,'rgba(12,24,58,0.92)');
+    }else{
+      grad.addColorStop(0,'rgba(92,182,255,0.72)');
+      grad.addColorStop(0.5,'rgba(26,76,162,0.82)');
+      grad.addColorStop(1,'rgba(12,20,52,0.92)');
+    }
+    gc.fillStyle=grad;
+    gc.fillRect(0,0,64,64);
+    gc.restore();
+    c.save();
+    c.globalAlpha*=alpha;
+    c.imageSmoothingEnabled=false;
+    c.drawImage(gb,Math.round(footX-32),Math.round(footY-54));
+    c.restore();
+  }
+
+  // Draws persistent world-space fading ninja shadow ghosts + azure wind ribbons for Ảnh Bộ
+  drawGhosts(dt){
+    if(!this.ghosts.length)return;
+    const c=this.ctx;
+    let n=0;
+    for(const g of this.ghosts){
+      g.ttl-=dt;
+      if(g.ttl<=0)continue;
+      this.ghosts[n++]=g;
+    }
+    this.ghosts.length=n;
+    if(!n)return;
+    // 1) Sleek azure wind-slipstream ribbon connecting consecutive ghosts of the same dash
+    c.save();
+    c.lineCap='round';
+    for(let i=1;i<n;i++){
+      const prev=this.ghosts[i-1], cur=this.ghosts[i];
+      if(cur.seq!==prev.seq)continue;
+      const f=Math.max(0,Math.min(1,cur.ttl/(cur.life||.34)));
+      c.strokeStyle=`rgba(36,112,214,${(f*.42).toFixed(3)})`;
+      c.lineWidth=10*f;
+      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
+      c.strokeStyle=`rgba(191,230,255,${(f*.68).toFixed(3)})`;
+      c.lineWidth=2.5*f;
+      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
+    }
+    c.restore();
+    // 2) Fading indigo-azure shadow phantoms (oldest first so newest reads crisply on top)
+    for(const g of this.ghosts){
+      const f=Math.max(0,Math.min(1,g.ttl/(g.life||.34)));
+      this.drawShadowSprite(c,g.skin,g.a,g.x,g.y+16,f*f*0.72,true,false);
+    }
   }
 
   drawBullet(b){
@@ -1412,7 +1596,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.ghosts.length=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -1507,6 +1691,7 @@ class Arena {
       if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
     this.drawSlams(dt);
+    this.drawGhosts(dt);
     s.players.forEach((p,i)=>{
       if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
     });

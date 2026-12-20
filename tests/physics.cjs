@@ -1077,53 +1077,66 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   run(e,30);
   assert.equal(life(p),h0,'she is not hit');
  }
- // Q Ảnh Bộ: ~150 px dash through a foe, 15 damage, full cooldown, a shadow left at the start.
+ // Q Ảnh Bộ: 2 shorter (~95 px) dashes, leaving origin shadow at start; 3rd press blinks back to origin!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:180,y:300}); Object.assign(b,{x:880,y:540});
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:150,y:300}); Object.assign(b,{x:880,y:540});
   const h0=life(a);
+  assert.equal(D.dashes,2,'2 dashes before blink back');
+  // Press 1: short dash East through foe
   let evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
-  assert(evs.includes('dash')&&p.dash,'dash starts');
+  assert(evs.includes('dash')&&p.dash,'dash 1 starts');
   evs=run(e,Math.ceil(D.time*60)+2);
-  assert(!p.dash&&evs.includes('dashCut'),'dash ends, cut the foe on the way');
-  assert(Math.abs(p.x-100-D.speed*D.time)<12,'dash length ~150: '+(p.x-100));
+  assert(!p.dash&&evs.includes('dashCut'),'dash 1 ends, cut the foe on the way');
+  assert(Math.abs(p.x-100-D.speed*D.time)<12,'shorter dash length ~95: '+(p.x-100));
   assert(p.x>a.x,'she went through the foe');
-  assert.equal(h0-life(a),D.damage,'foe takes 20 once');
+  assert.equal(h0-life(a),D.damage,'foe takes dash damage once');
   assert(Math.abs(p.skillCd-(D.cooldown-D.time))<0.1,'full cooldown, hit or miss: '+p.skillCd);
-  assert(p.shadowTime>0&&p.shadowX===100&&p.shadowY===300,'shadow left where the dash started');
-  // Second press: blink back onto the shadow.
+  assert(p.shadowTime>0&&p.shadowX===100&&p.shadowY===300&&p.dashLeft===1,'origin shadow kept, 1 dash left');
+  // Press 2: chains Dash #2 South (orthogonal zig-zag), origin shadow stays at (100, 300)
+  const xAfter1=p.x;
+  evs=run(e,1,()=>[{skill:true,moveA:Math.PI/2,a:Math.PI/2},{},{}]);
+  assert(evs.includes('dash')&&p.dash&&p.dashLeft===0,'dash 2 starts, 0 dashes left');
+  run(e,Math.ceil(D.time*60)+2);
+  assert(!p.dash&&p.y>370&&Math.abs(p.x-xAfter1)<4,'dash 2 went South ~95px: y='+p.y);
+  assert(p.shadowTime>0&&p.shadowX===100&&p.shadowY===300,'origin shadow unchanged at start');
+  // Press 3: blink back onto the original starting shadow (100, 300)
   evs=run(e,1,()=>[{skill:true},{},{}]);
-  assert(evs.includes('blinkIn')&&p.x===100&&p.y===300&&!(p.shadowTime>0),'Q again blinks back to the shadow');
+  assert(evs.includes('blinkIn')&&p.x===100&&p.y===300&&!(p.shadowTime>0)&&!p.dashLeft,'Q 3rd press blinks back to origin');
   run(e,2);
-  assert.equal(p.x,100,'no second dash right after');
+  assert.equal(p.x,100,'no extra dash right after');
  }
  // A miss keeps the full cooldown; a wall stops the dash; shots fly through her.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:500,y:120,a:Math.PI/2}); Object.assign(b,{x:880,y:540});
-  s.walls=[{x:190,y:200,w:20,h:200}];
+  s.walls=[{x:165,y:200,w:20,h:200}];
   run(e,1,()=>[{skill:true,a:0},{},{}]);
   assert(e.damage(0,1)===false,'shots fly through her mid-dash');
   run(e,Math.ceil(D.time*60)+2);
-  assert(p.x<190-16&&p.x>150,'stopped at the wall: '+p.x);
+  assert(p.x<165-16&&p.x>130,'stopped at the wall: '+p.x);
   assert(Math.abs(p.skillCd-(D.cooldown-D.time))<0.1,'full cooldown on a miss: '+p.skillCd);
  }
- // Holding Q does not blink back; the shadow fades after its time; a press mid-dash waits for the dash end.
+ // Holding Q does not trigger dash 2 or blink back; shadow fades; queued mid-dash presses chain cleanly.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:880,y:120}); Object.assign(b,{x:880,y:540});
   run(e,Math.ceil(D.time*60)+4,()=>[{skill:true,a:0},{},{}]);
-  assert(p.shadowTime>0&&p.x>200,'held Q: dashed, still away from the shadow');
+  assert(p.shadowTime>0&&p.dashLeft===1&&p.x>175,'held Q: dashed once, still away from origin');
   run(e,Math.ceil(D.shadow*60)+2);
-  assert(!(p.shadowTime>0)&&p.x>200,'shadow gone after its time');
+  assert(!(p.shadowTime>0)&&p.dashLeft===0&&p.x>175,'shadow and dashLeft gone after shadow time');
   run(e,1,()=>[{skill:true},{},{}]);
-  assert(p.x>200&&!p.dash,'no blink and no dash while the cooldown runs');
+  assert(p.x>175&&!p.dash,'no blink and no dash while the cooldown runs');
+  // Queued press mid-Dash 1 chains Dash 2; queued press mid-Dash 2 blinks back to (100, 300).
   const e2=mk(), s2=e2.state, [q]=s2.players;
   Object.assign(q,{x:100,y:300,a:0}); Object.assign(s2.players[1],{x:880,y:120}); Object.assign(s2.players[2],{x:880,y:540});
   run(e2,1,()=>[{skill:true,a:0},{},{}]); run(e2,1); run(e2,1,()=>[{skill:true,a:0},{},{}]);
-  assert(q.dash,'still dashing after the early press');
+  assert(q.dash&&q.dashLeft===1,'still in dash 1 after early press 2');
+  run(e2,Math.ceil(D.time*60)+1);
+  assert(q.dash&&q.dashLeft===0,'queued press 2 started dash 2 right after dash 1');
+  run(e2,1,()=>[{skill:true,a:0},{},{}]);
   run(e2,Math.ceil(D.time*60)+2);
-  assert.equal(q.x,100,'the press made mid-dash blinks back once the dash ends');
+  assert.equal(q.x,100,'queued press 3 mid-dash 2 blinks back to origin once dash 2 ends');
  }
  // Đâm Lén: a cut from behind the foe (judged by its aim) does 1.5x; from the front it does not.
  {
