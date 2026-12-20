@@ -419,26 +419,28 @@ class Arena {
       return;
     }
     if(type==='puppet'||type==='puppetEnd'){
-      // Lên Dây: the puppet rises out of a puff of dust; at the end it sinks back into one.
+      // Lên Dây: golden-plum arcane mist & glowing thread motes as the marionette rises or fades.
       if(type==='puppet')this.sound('puppet');
-      for(let i=0;i<10;i++){const a=i/10*6.28,sp=20+Math.random()*25;
-        this.particles.push({x:x+Math.cos(a)*10,y:y+12+Math.sin(a)*3,vx:sp*Math.cos(a),vy:-10-Math.random()*20,ttl:.3+Math.random()*.2,
-          color:i%3?'#7a5137':'#e2c27a',size:i%4?2:3});}
+      for(let i=0;i<14;i++){const a=i/14*6.28,sp=22+Math.random()*28;
+        this.particles.push({x:x+Math.cos(a)*12,y:y+12+Math.sin(a)*4,vx:sp*Math.cos(a),vy:-14-Math.random()*26,ttl:.32+Math.random()*.22,
+          color:i%3===0?'#fff0ac':i%2?'#e2c27a':'#6e4d82',size:i%4?2:3});}
       return;
     }
     if(type==='puppetThrow'){
       this.sound('puppetThrow');
-      for(let i=0;i<3;i++)this.particles.push({x:x+(Math.random()-.5)*8,y:y-30+(Math.random()-.5)*6,vx:(Math.random()-.5)*30,vy:-20,ttl:.12,color:'#e2c27a',size:2});
+      for(let i=0;i<6;i++){const a=Math.random()*6.28,sp=30+Math.random()*45;
+        this.particles.push({x:x+(Math.random()-.5)*10,y:y-24+(Math.random()-.5)*8,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-12,ttl:.14+Math.random()*.06,
+          color:i%2?'#fff0ac':'#e2c27a',size:2});}
       return;
     }
     if(type==='puppetHit'||type==='puppetBreak'){
-      // Shots on the puppet knock wood chips off it; broken, it bursts into splinters and rags.
+      // Shots on the puppet knock porcelain/mahogany chips off it; broken, it bursts into splinters & violet rags.
       const big=type==='puppetBreak';
       this.sound(type);
-      for(let i=0;i<(big?22:6);i++){const a=Math.random()*6.28,sp=(big?60:40)+Math.random()*(big?90:40);
-        this.particles.push({x,y:y-18,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-20,ttl:.18+Math.random()*(big?.3:.12),
-          color:['#a37852','#7a5137','#e6c69e','#4a4e60','#e9dfc7'][i%5],size:i%3?2:3});}
-      if(big)this.labels.push({x,y:y-60,text:'Rối gãy!',color:'#e2c27a',ttl:.8});
+      for(let i=0;i<(big?24:7);i++){const a=Math.random()*6.28,sp=(big?65:40)+Math.random()*(big?95:42);
+        this.particles.push({x,y:y-18,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-20,ttl:.18+Math.random()*(big?.32:.12),
+          color:['#8a5838','#e2c27a','#f0ece6','#5a4470','#fff0ac'][i%5],size:i%3?2:3});}
+      if(big)this.labels.push({x,y:y-64,text:'Rối gãy!',color:'#ffe39e',ttl:.85});
       return;
     }
     if(type==='knock'){
@@ -1134,40 +1136,101 @@ class Arena {
     c.restore();
   }
 
-  // Lên Dây: Rối Sư's puppet hovering behind him, strings from his hands to its wrists and head,
-  // a small health bar once it has been hit. It rises out of the ground during the cast and
-  // fades in its last moments; everyone sees it.
+  // Lên Dây: Rối Sư's gothic marionette controlled via curved golden mystic threads from his
+  // raised controller hands -> floating wooden-gold cross-bar -> crown ring & articulated wrists!
   drawPuppet(p,i,t){
     const m=p.puppet, P=window.Engine?.PUPPET;
     if(!m||!P||!window.HeroArt?.drawPuppet)return;
     const c=this.ctx;
     const rise=m.rise>0?Math.max(0,1-m.rise/P.cast):1;
     const fade=Math.max(0,Math.min(1,m.time/.4));
-    const lift=Math.round((6+Math.sin(t*3+i)*1.5)*rise);
+    const lift=Math.round((7+Math.sin(t*3.6+i)*2)*rise);
     const fy=m.y+16;
+    const activePull=m.strike>0||(m.queue&&m.queue.length>0);
     c.save();
-    c.fillStyle='rgba(11,8,20,0.32)';
-    c.beginPath();c.ellipse(m.x,fy-1,13,4,0,0,Math.PI*2);c.fill();
+    // 1) Floor shadow & golden summoning rune ring
+    c.fillStyle='rgba(11,8,20,0.42)';
+    c.beginPath();c.ellipse(m.x,fy-1,13,4.5,0,0,Math.PI*2);c.fill();
     c.globalAlpha=(.25+.75*rise)*fade;
-    if(!this.reduced&&m.rise>0){
-      // rising out of the ground: a ring of dust under it
-      c.strokeStyle='rgba(226,194,122,0.5)';c.lineWidth=1.5;
-      c.beginPath();c.ellipse(m.x,fy-1,10+8*rise,3+2*rise,0,0,Math.PI*2);c.stroke();
+    if(!this.reduced){
+      if(m.rise>0){
+        // Expanding arcane golden rune ring as the marionette rises
+        const rr=12+10*rise;
+        c.strokeStyle='rgba(255,240,172,0.85)';c.lineWidth=1.5;
+        c.beginPath();c.ellipse(m.x,fy-1,rr,rr*.38,0,0,Math.PI*2);c.stroke();
+        c.strokeStyle='rgba(226,194,122,0.5)';c.setLineDash([4,4]);c.lineDashOffset=-t*26;
+        c.beginPath();c.ellipse(m.x,fy-1,rr+4,(rr+4)*.38,0,0,Math.PI*2);c.stroke();
+        c.setLineDash([]);
+      }else{
+        c.strokeStyle=activePull?'rgba(255,240,172,0.42)':'rgba(226,194,122,0.22)';c.lineWidth=1.2;
+        c.beginPath();c.ellipse(m.x,fy-1,15,5.2,0,0,Math.PI*2);c.stroke();
+      }
     }
-    // strings
-    const a=m.a, side=Math.abs(Math.sin(a)), fwd=Math.cos(a)*6;
-    const head={x:m.x,y:fy-lift-52}, wrists=[{x:m.x+fwd-14*side-(1-side)*2,y:fy-lift-17},{x:m.x+fwd+14*side+(1-side)*4,y:fy-lift-17}];
-    const hands=[{x:p.x-5,y:p.y+1},{x:p.x+5,y:p.y+1}];
-    c.strokeStyle='rgba(226,194,122,0.6)';c.lineWidth=1;
+    // 2) Compute direction-accurate raised controller hands on Rối Sư + floating cross-bar above puppet
+    const a=m.a, fX=Math.cos(p.a), fY=Math.sin(p.a), rX=-fY, rY=fX;
+    const ctrlX=p.x+fX*10, ctrlY=p.y-6+fY*3;
+    const hands=[{x:ctrlX-rX*5,y:ctrlY-rY*2.5},{x:ctrlX+rX*5,y:ctrlY+rY*2.5}];
+    const tilt=Math.sin(t*4.2+i)*0.12+(m.strike>0?0.24:0);
+    const barX=Math.round(m.x), barY=Math.round(fy-lift-53+(1-rise)*10);
+    const barCos=Math.cos(tilt), barSin=Math.sin(tilt);
+    const barL={x:barX-barCos*11,y:barY-barSin*11}, barR={x:barX+barCos*11,y:barY+barSin*11};
+    const barF={x:barX-barSin*4,y:barY+barCos*4}, barB={x:barX+barSin*4,y:barY-barCos*4};
+    const side=Math.abs(Math.sin(a)), fwd=Math.cos(a)*5;
+    const crown={x:m.x,y:fy-lift-41+(1-rise)*10};
+    const wrists=[
+      {x:m.x+fwd-10*side-(1-side)*2,y:fy-lift-17+(1-rise)*10},
+      {x:m.x+fwd+10*side+(1-side)*3,y:fy-lift-17+(1-rise)*10}
+    ];
+    // 3) Graceful curved golden mystic threads from Rối Sư's raised hands -> floating marionette cross-bar!
+    const sag=activePull?3:9+Math.sin(t*5+i)*2;
+    const drawCurve=(p0,p1,col,w)=>{
+      const mx=(p0.x+p1.x)*.5, my=(p0.y+p1.y)*.5+sag;
+      c.strokeStyle=col;c.lineWidth=w;
+      c.beginPath();c.moveTo(p0.x,p0.y);c.quadraticCurveTo(mx,my,p1.x,p1.y);c.stroke();
+      return {mx,my};
+    };
+    const c0=drawCurve(hands[0],barL,activePull?'rgba(255,240,172,0.88)':'rgba(226,194,122,0.58)',activePull?1.4:1);
+    const c1=drawCurve(hands[1],barR,activePull?'rgba(255,240,172,0.88)':'rgba(226,194,122,0.58)',activePull?1.4:1);
+    // Live golden command-pulse bead shooting down the curved threads right before the puppet echoes a throw!
+    if(!this.reduced&&m.queue&&m.queue.length){
+      for(const q of m.queue){
+        const u=Math.max(0,Math.min(1,1-q.t/(P.delay||.3)));
+        const iu=1-u;
+        for(const [p0,cp,p1] of [[hands[0],c0,barL],[hands[1],c1,barR]]){
+          const sx=iu*iu*p0.x+2*iu*u*cp.mx+u*u*p1.x;
+          const sy=iu*iu*p0.y+2*iu*u*cp.my+u*u*p1.y;
+          c.fillStyle='#ffffff';c.fillRect(Math.round(sx)-1.5,Math.round(sy)-1.5,3,3);
+          c.fillStyle='rgba(255,240,172,0.55)';c.fillRect(Math.round(sx)-2.5,Math.round(sy)-2.5,5,5);
+        }
+      }
+    }
+    // 4) Taut vertical golden suspension threads from cross-bar -> crown ring & wrists
+    c.strokeStyle=activePull?'rgba(255,244,196,0.92)':'rgba(226,194,122,0.72)';c.lineWidth=1;
     c.beginPath();
-    for(const h of hands){c.moveTo(h.x,h.y);c.lineTo(head.x,head.y);}
-    c.moveTo(hands[0].x,hands[0].y);c.lineTo(wrists[0].x,wrists[0].y);
-    c.moveTo(hands[1].x,hands[1].y);c.lineTo(wrists[1].x,wrists[1].y);
+    c.moveTo(barX,barY);c.lineTo(crown.x,crown.y);
+    c.moveTo(barL.x,barL.y);c.lineTo(wrists[0].x,wrists[0].y);
+    c.moveTo(barR.x,barR.y);c.lineTo(wrists[1].x,wrists[1].y);
     c.stroke();
+    // 5) Draw the redesigned gothic porcelain-and-mahogany marionette sprite
     window.HeroArt.drawPuppet(c,'roi-su',{aimAngle:a,strike:m.strike>0,footX:m.x,footY:fy,lift:lift+Math.round((1-rise)*-10)});
+    // 6) Crisp pixel-art floating mahogany-and-gold marionette cross-bar hovering above its crown!
+    c.save();
+    c.lineCap='square';
+    // Dark 1px ink outline behind both beams
+    c.strokeStyle='#14101d';c.lineWidth=4;
+    c.beginPath();c.moveTo(barL.x,barL.y);c.lineTo(barR.x,barR.y);c.moveTo(barB.x,barB.y);c.lineTo(barF.x,barF.y);c.stroke();
+    // Warm mahogany wooden cross-bar
+    c.strokeStyle='#8a5838';c.lineWidth=2;
+    c.beginPath();c.moveTo(barL.x,barL.y);c.lineTo(barR.x,barR.y);c.moveTo(barB.x,barB.y);c.lineTo(barF.x,barF.y);c.stroke();
+    // Antique gold brass caps at all 4 cross-bar tips + bright center stud
+    c.fillStyle=activePull?'#fff6c8':'#e2c27a';
+    for(const pt of [barL,barR,barF,barB,{x:barX,y:barY}]){
+      c.fillRect(Math.round(pt.x)-1,Math.round(pt.y)-1,2,2);
+    }
+    c.restore();
     c.globalAlpha=1;
     if(m.hp<P.hp){
-      const w=24,x0=Math.round(m.x-w/2),y0=Math.round(fy-lift-60);
+      const w=24,x0=Math.round(m.x-w/2),y0=Math.round(barY-10);
       c.fillStyle='#14101d';c.fillRect(x0-1,y0-1,w+2,4);
       c.fillStyle='#e2c27a';c.fillRect(x0,y0,Math.max(0,Math.round(w*m.hp/P.hp)),2);
     }
