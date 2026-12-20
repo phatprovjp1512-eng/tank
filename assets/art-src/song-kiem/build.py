@@ -1,8 +1,9 @@
 """Song Kiếm (female dual-blade assassin) sprite builder for Tank Rush.
 
 Deterministic, pure Pillow. Proportions follow Nam/Nu/Lao Thu (hair top y~5, head ~19x17,
-chin y~23, torso y 24..35, legs y 35..46, 2x2 eyes). Palette: silver-lilac hair, magenta scarf
-and accents, plum-black outfit, steel blades.
+chin y~23, torso y 24..35, legs y 35..46). Base palette: black hair, azure blindfold whose tails
+stream behind her, navy outfit, steel blades. The "red" palette (white hair, crimson) is kept
+for a later skin.
 
     python3 assets/art-src/song-kiem/build.py --concept /path/concept.png
 """
@@ -13,7 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / "assets" / "sprites"
+SPRITES = ROOT / "assets" / "sprites"
 
 
 def hx(s):
@@ -21,27 +22,56 @@ def hx(s):
     return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), 255)
 
 
-HAIR = [hx(c) for c in ("#2b2840", "#4f4d6e", "#7d7c9e", "#aeb0cc", "#dfe2f2", "#ffffff")]
-SKIN = [hx(c) for c in ("#7a4652", "#d49a8c", "#f0c6ad", "#fde7d2")]
-PLUM = [hx(c) for c in ("#140c1c", "#24142e", "#3a2047", "#563063", "#74457f")]
-MAG = [hx(c) for c in ("#3d0b2a", "#7a1748", "#c02a6e", "#f0509a", "#ffa6cf")]
-STEEL = [hx(c) for c in ("#23253a", "#4b5170", "#8a93b0", "#cfd6e8", "#ffffff")]
-BOOT = [hx(c) for c in ("#160f1a", "#2b1e2e", "#47323f")]
-EYE_D = hx("#1c1830")
-EYE_I = MAG[3]
+PALETTES = {
+    # base hero: black hair with a blue sheen, navy outfit, azure blindfold and trims
+    "base": dict(
+        HAIR=("#0b0b14", "#171a2a", "#232840", "#323c60", "#48598a", "#7a91c2"),
+        SKIN=("#7a4652", "#d49a8c", "#f0c6ad", "#fde7d2"),
+        OUT=("#0a0f22", "#142048", "#1e346e", "#2b4c9c", "#4069c6"),
+        ACC=("#0b2850", "#13589c", "#2a8ae0", "#5cb6ff", "#bfe6ff"),
+        STEEL=("#23253a", "#4b5170", "#8a93b0", "#cfd6e8", "#ffffff"),
+        BOOT=("#0a0c16", "#171c30", "#283050"),
+        MOUTH="#a85a62",
+    ),
+    # future skin: white hair, crimson blindfold and trims, black outfit
+    "red": dict(
+        HAIR=("#2b2840", "#55536e", "#85849e", "#b6b6cc", "#e4e5f2", "#ffffff"),
+        SKIN=("#7a4652", "#d49a8c", "#f0c6ad", "#fde7d2"),
+        OUT=("#100a10", "#20141c", "#33202c", "#4a2e3c", "#64404f"),
+        ACC=("#3d0a10", "#7a1422", "#c02838", "#f0505a", "#ffaaa8"),
+        STEEL=("#23253a", "#4b5170", "#8a93b0", "#cfd6e8", "#ffffff"),
+        BOOT=("#140c10", "#281a20", "#42303a"),
+        MOUTH="#a04a52",
+    ),
+}
+
+
+def use_palette(name):
+    """Rebind the module-level ramps the drawing code reads."""
+    pal = PALETTES[name]
+    g = globals()
+    for k, v in pal.items():
+        g[k] = [hx(x) for x in v] if isinstance(v, tuple) else hx(v)
+
+
+use_palette("base")
 
 
 class Cel:
-    def __init__(self, w, h):
-        self.w, self.h = w, h
+    """Pixel grid. Drawing coordinates are body coordinates (56x48 cell, feet at 28,46);
+    (ox, oy) shifts them into a bigger action cell."""
+
+    def __init__(self, w, h, ox=0, oy=0):
+        self.w, self.h, self.ox, self.oy = w, h, ox, oy
         self.p = [[None] * w for _ in range(h)]
 
     def px(self, x, y, c):
-        x, y = int(x), int(y)
+        x, y = int(x) + self.ox, int(y) + self.oy
         if 0 <= x < self.w and 0 <= y < self.h:
             self.p[y][x] = c
 
     def get(self, x, y):
+        x, y = int(x) + self.ox, int(y) + self.oy
         if 0 <= x < self.w and 0 <= y < self.h:
             return self.p[y][x]
         return None
@@ -102,9 +132,9 @@ def legs(c, view, walk):
         lifts = (max(0, round(s * 2)), max(0, round(-s * 2)))
         for i, (x0, lift) in enumerate(((24, lifts[0]), (30, lifts[1]))):
             foot = 46 - lift
-            c.rect(x0, top, x0 + 2, foot - 3, PLUM[0])
-            c.rect(x0 + (1 if i == 0 else 0), top, x0 + (1 if i == 0 else 1), foot - 4, PLUM[2])
-            c.px(x0 + 1, top + 3, PLUM[3]); c.px(x0 + 1, top + 5, PLUM[1])          # leg wraps
+            c.rect(x0, top, x0 + 2, foot - 3, OUT[0])
+            c.rect(x0 + (1 if i == 0 else 0), top, x0 + (1 if i == 0 else 1), foot - 4, OUT[2])
+            c.px(x0 + 1, top + 3, OUT[3]); c.px(x0 + 1, top + 5, OUT[1])          # leg wraps
             c.rect(x0, foot - 3, x0 + 2, foot, BOOT[1]); c.rect(x0, foot - 3, x0 + 2, foot - 3, BOOT[2])
             c.rect(x0, foot, x0 + 2, foot, BOOT[0])
         return
@@ -116,9 +146,9 @@ def legs(c, view, walk):
         if view == "NE":
             x0 = 26 + sx + (1 if far else -1)
         foot = 46 - lift
-        c.rect(x0, top, x0 + 2, foot - 3, PLUM[0])
-        c.rect(x0 + 1, top, x0 + 1, foot - 4, PLUM[1] if far else PLUM[2])
-        c.px(x0 + 1, top + 3, PLUM[2] if far else PLUM[3])
+        c.rect(x0, top, x0 + 2, foot - 3, OUT[0])
+        c.rect(x0 + 1, top, x0 + 1, foot - 4, OUT[1] if far else OUT[2])
+        c.px(x0 + 1, top + 3, OUT[2] if far else OUT[3])
         toe = 1 if view in ("E", "SE") else 0
         c.rect(x0, foot - 3, x0 + 2 + toe, foot, BOOT[0] if far else BOOT[1])
         c.rect(x0, foot - 3, x0 + 2, foot - 3, BOOT[1] if far else BOOT[2])
@@ -134,49 +164,105 @@ def torso(c, view, bob):
     else:
         x0, x1 = 23, 32
     # fitted top, narrower at the waist
-    c.rect(x0, 24 + y, x1, 31 + y, PLUM[0])
+    c.rect(x0, 24 + y, x1, 31 + y, OUT[0])
     c.px(x0, 24 + y, None); c.px(x1, 24 + y, None)
-    c.rect(x0 + 1, 25 + y, x1 - 1, 30 + y, PLUM[2])
-    c.rect(x0 + 1, 25 + y, x0 + 2, 28 + y, PLUM[3]); c.px(x0 + 1, 25 + y, PLUM[4])
-    c.rect(x1 - 1, 25 + y, x1 - 1, 30 + y, PLUM[1])
+    c.rect(x0 + 1, 25 + y, x1 - 1, 30 + y, OUT[2])
+    c.rect(x0 + 1, 25 + y, x0 + 2, 28 + y, OUT[3]); c.px(x0 + 1, 25 + y, OUT[4])
+    c.rect(x1 - 1, 25 + y, x1 - 1, 30 + y, OUT[1])
     # magenta sash at the waist, knot on the side
-    c.rect(x0 + 1, 31 + y, x1 - 1, 32 + y, MAG[2]); c.rect(x0 + 1, 31 + y, x1 - 1, 31 + y, MAG[3])
-    c.px(x0, 31 + y, MAG[1]); c.px(x1, 31 + y, MAG[1])
+    c.rect(x0 + 1, 31 + y, x1 - 1, 32 + y, ACC[2]); c.rect(x0 + 1, 31 + y, x1 - 1, 31 + y, ACC[3])
+    c.px(x0, 31 + y, ACC[1]); c.px(x1, 31 + y, ACC[1])
     # short split skirt / tabard over the legs
-    c.rect(x0, 33 + y, x1, 36 + y, PLUM[0])
-    c.rect(x0 + 1, 33 + y, x1 - 1, 35 + y, PLUM[1])
+    c.rect(x0, 33 + y, x1, 36 + y, OUT[0])
+    c.rect(x0 + 1, 33 + y, x1 - 1, 35 + y, OUT[1])
     if view in ("S", "N"):
-        c.rect(28, 33 + y, 28, 36 + y, PLUM[0])            # split
-        c.px(25, 33 + y, PLUM[2]); c.px(31, 33 + y, PLUM[2])
+        c.rect(28, 33 + y, 28, 36 + y, OUT[0])            # split
+        c.px(25, 33 + y, OUT[2]); c.px(31, 33 + y, OUT[2])
     else:
-        c.px(x0 + 2, 33 + y, PLUM[2])
+        c.px(x0 + 2, 33 + y, OUT[2])
     if view == "S":
-        c.line(28, 25 + y, 28, 30 + y, PLUM[1])            # wrap seam
-        c.px(27, 26 + y, PLUM[3])
+        c.line(28, 25 + y, 28, 30 + y, OUT[1])            # wrap seam
+        c.px(27, 26 + y, OUT[3])
     c.rect(26, 23 + y, 30, 23 + y, SKIN[1]) if view in ("S", "N") else c.rect(x0 + 3, 23 + y, x0 + 5, 23 + y, SKIN[1])
 
 
-def scarf(c, view, bob, flutter=0):
-    """Magenta scarf round the neck; its two long tails stream behind her."""
+def collar(c, view, bob):
+    """High navy collar with an azure trim (the blindfold tails are her flowing element)."""
     y = bob
-    f = flutter
+    if view in ("S", "N"):
+        x0, x1 = 24, 32
+    else:
+        x0 = 25 if view == "E" else 24
+        x1 = x0 + 7
+    c.rect(x0, 22 + y, x1, 24 + y, OUT[0])
+    c.rect(x0 + 1, 22 + y, x1 - 1, 23 + y, OUT[2]); c.rect(x0 + 1, 22 + y, x1 - 3, 22 + y, OUT[3])
+    c.rect(x0 + 1, 24 + y, x1 - 1, 24 + y, ACC[1])
     if view == "S":
-        c.rect(24, 22 + y, 32, 24 + y, MAG[1]); c.rect(25, 22 + y, 31, 23 + y, MAG[2]); c.rect(25, 22 + y, 28, 22 + y, MAG[3])
-        c.poly([(31, 23 + y), (35, 24 + y), (37, 30 + y + f), (35, 31 + y + f), (33, 26 + y)], MAG[1])
-        c.line(33, 25 + y, 35, 29 + y + f, MAG[2])
+        c.px(28, 23 + y, ACC[2]); c.px(28, 24 + y, ACC[3])
+    elif view in ("SE", "E"):
+        c.px(x1 - 2, 23 + y, ACC[2]); c.px(x1 - 2, 24 + y, ACC[3])
+
+
+def tail(c, pts, y):
+    """One blindfold tail: a 2 px ribbon along pts, lit along its top edge."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        c.line(x0, y0 + y, x1, y1 + y, ACC[0], w=2.4)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        c.line(x0, y0 + y, x1, y1 + y, ACC[2])
+    x0, y0 = pts[0]
+    c.px(x0, y0 + y, ACC[3])
+
+
+def band(c, x0, x1, y):
+    """The blindfold across the eyes, rows 16..18."""
+    c.rect(x0, 16 + y, x1, 18 + y, ACC[1])
+    c.rect(x0 + 1, 16 + y, x1 - 1, 17 + y, ACC[2])
+    c.rect(x0 + 1, 16 + y, x1 - 1, 16 + y, ACC[3])
+    c.px(x0 + 2, 16 + y, ACC[4]); c.px(x0 + 3, 16 + y, ACC[4])
+    c.px(x0, 16 + y, ACC[0]); c.px(x1, 16 + y, ACC[0])
+
+
+def knot(c, x, y):
+    c.rect(x - 1, 16 + y, x + 1, 18 + y, ACC[0])
+    c.px(x, 16 + y, ACC[3]); c.px(x, 17 + y, ACC[2])
+
+
+def blindfold_back(c, view, bob, f):
+    """Tails seen behind the body: drawn before everything else."""
+    y = bob
+    if view == "S":
+        tail(c, [(36, 17), (39, 19 + f), (42, 23 + f), (43, 27 + 2 * f)], y)
+        tail(c, [(36, 18), (38, 22), (39, 27 + f), (38, 31 + f)], y)
+    elif view == "SE":
+        tail(c, [(22, 17), (18, 19 - f), (14, 21 - f), (11, 24)], y)
+        tail(c, [(22, 18), (19, 22), (17, 27 + f), (17, 31 + f)], y)
+
+
+def blindfold(c, view, bob, f):
+    """Band, knot and front-visible tails, drawn over the head."""
+    y = bob
+    if view == "S":
+        band(c, 20, 36, y)
+        c.px(28, 21 + y, MOUTH); c.px(29, 21 + y, MOUTH)
+    elif view == "SE":
+        band(c, 21, 37, y)
+        c.px(30, 21 + y, MOUTH); c.px(31, 21 + y, MOUTH)
+    elif view == "E":
+        band(c, 26, 36, y); c.px(37, 17 + y, ACC[1])
+        knot(c, 26, y)
+        tail(c, [(25, 17), (21, 16 - f), (16, 17 - f), (12, 15 - 2 * f)], y)
+        tail(c, [(25, 18), (21, 20), (17, 22 + f), (13, 22 + 2 * f)], y)
+        c.px(35, 21 + y, MOUTH)
+    elif view == "NE":
+        band(c, 19, 34, y)
+        knot(c, 25, y)
+        tail(c, [(25, 18), (23, 22), (20, 26 + f), (18, 29 + f)], y)
+        tail(c, [(26, 18), (27, 23), (27, 27 + f), (29, 31 + f)], y)
     elif view == "N":
-        c.rect(24, 22 + y, 32, 24 + y, MAG[1]); c.rect(25, 22 + y, 31, 23 + y, MAG[2])
-        c.poly([(26, 24 + y), (30, 24 + y), (31, 31 + y + f), (29, 33 + y + f), (27, 32 + y + f), (25, 29 + y)], MAG[1])
-        c.line(28, 25 + y, 28, 31 + y + f, MAG[2]); c.px(27, 26 + y, MAG[3])
-    else:  # side views: tails fly out behind (to the left)
-        x = 25 if view == "E" else 24
-        c.rect(x, 22 + y, x + 7, 24 + y, MAG[1]); c.rect(x + 1, 22 + y, x + 6, 23 + y, MAG[2]); c.rect(x + 2, 22 + y, x + 4, 22 + y, MAG[3])
-        if view != "NE":
-            c.poly([(x, 22 + y), (x - 5, 22 + y - f), (x - 10, 24 + y - f), (x - 9, 26 + y), (x - 5, 25 + y), (x, 25 + y)], MAG[1])
-            c.line(x - 1, 23 + y, x - 8, 24 + y - f, MAG[2]); c.px(x - 3, 23 + y - (f > 0), MAG[3])
-        else:
-            c.poly([(x, 23 + y), (x - 3, 24 + y), (x - 6, 29 + y + f), (x - 4, 30 + y + f), (x, 26 + y)], MAG[1])
-            c.line(x - 1, 24 + y, x - 4, 28 + y + f, MAG[2])
+        band(c, 20, 36, y)
+        knot(c, 28, y)
+        tail(c, [(27, 18), (25, 22), (23, 26 + f), (22, 30 + f)], y)
+        tail(c, [(29, 18), (31, 22), (33, 26 - f), (34, 30 - f)], y)
 
 
 def blade(c, hx_, hy, tx, ty, near=True):
@@ -188,22 +274,16 @@ def blade(c, hx_, hy, tx, ty, near=True):
     c.line(hx_ + (tx - hx_) * .2, hy + (ty - hy) * .2, ex, ey, STEEL[4] if near else STEEL[3])
     c.px(round(tx), round(ty), STEEL[2])
     gx, gy = hx_ + (tx - hx_) * .12, hy + (ty - hy) * .12
-    c.ell(gx + .5, gy + .5, 1.6, 1.6, MAG[1]); c.px(round(gx), round(gy), MAG[3])
+    c.ell(gx + .5, gy + .5, 1.6, 1.6, ACC[1]); c.px(round(gx), round(gy), ACC[3])
 
 
 def arm(c, sx, sy, hx_, hy, near=True):
-    c.line(sx, sy, hx_, hy, PLUM[0], w=3.0)
-    c.line(sx, sy, hx_, hy, PLUM[3] if near else PLUM[1], w=1.2)
+    c.line(sx, sy, hx_, hy, OUT[0], w=3.0)
+    c.line(sx, sy, hx_, hy, OUT[3] if near else OUT[1], w=1.2)
     gx, gy = sx + (hx_ - sx) * .65, sy + (hy - sy) * .65            # silver bracer
     c.px(round(gx), round(gy), STEEL[3] if near else STEEL[2])
-    c.ell(hx_ + .5, hy + .5, 1.4, 1.4, PLUM[0])
+    c.ell(hx_ + .5, hy + .5, 1.4, 1.4, OUT[0])
     c.px(hx_, hy, SKIN[2] if near else SKIN[1])
-
-
-def eye(c, x, y, iris_left=True):
-    c.rect(x, y, x + 1, y, EYE_D)
-    c.px(x, y + 1, EYE_I if iris_left else EYE_D)
-    c.px(x + 1, y + 1, EYE_D if iris_left else EYE_I)
 
 
 def hair_cap(c, cx, cy, y, rx=9.4, ry=8.6):
@@ -227,13 +307,6 @@ def ponytail(c, pts, y, light=None):
         c.line(light[0] + 1, light[1] + y + 1, light[2] + (1 if light[2] > light[0] else -1), light[3] + y - 2, HAIR[4])
 
 
-def mask(c, x0, x1, y):
-    """Cloth mask over the lower face (nose down), a fold line in a lighter plum."""
-    c.rect(x0, 20 + y, x1, 22 + y, PLUM[1])
-    c.rect(x0, 20 + y, x1, 20 + y, PLUM[2])
-    c.px((x0 + x1) // 2, 21 + y, PLUM[2])
-
-
 def head(c, view, bob):
     y = bob
     H = HAIR
@@ -241,7 +314,7 @@ def head(c, view, bob):
         # high ponytail: tied at the crown, the long tail falls behind the left shoulder
         ponytail(c, [(18, 7), (21, 5), (22, 12), (21, 20), (19, 28), (16, 31), (14, 27), (15, 18), (16, 11)], y, (17, 12, 16, 24))
         hair_cap(c, 28.5, 13.5, y)
-        c.rect(27, 4 + y, 30, 5 + y, H[0]); c.px(28, 4 + y, H[3]); c.px(29, 5 + y, MAG[3]); c.px(28, 5 + y, MAG[2])  # knot + tie
+        c.rect(27, 4 + y, 30, 5 + y, H[0]); c.px(28, 4 + y, H[3]); c.px(29, 5 + y, ACC[3]); c.px(28, 5 + y, ACC[2])  # knot + tie
         tufts(c, [(19, 10, -1, -1), (37, 10, 1, -1)], y)
         c.ell(28.5, 18.4 + y, 6, 5, SKIN[2])
         c.ell(27.9, 18 + y, 5, 4.2, SKIN[3], only="opaque")
@@ -253,13 +326,10 @@ def head(c, view, bob):
         for x in (24, 27, 30):
             c.px(x, 11 + y, H[4]); c.px(x + 1, 12 + y, H[3])
         c.line(20, 14 + y, 20, 21 + y, H[0]); c.line(36, 14 + y, 36, 21 + y, H[0])
-        eye(c, 24, 17 + y, True); eye(c, 31, 17 + y, False)
-        c.rect(24, 16 + y, 25, 16 + y, H[1]); c.rect(31, 16 + y, 32, 16 + y, H[1])  # sharp brows
-        mask(c, 23, 34, y)
     elif view == "SE":
         ponytail(c, [(20, 6), (17, 7), (14, 12), (13, 20), (14, 28), (17, 30), (18, 24), (18, 15), (21, 9)], y, (16, 10, 15, 22))
         hair_cap(c, 28.5, 13.5, y)
-        c.rect(25, 4 + y, 28, 5 + y, H[0]); c.px(26, 4 + y, H[3]); c.px(25, 5 + y, MAG[2]); c.px(26, 5 + y, MAG[3])
+        c.rect(25, 4 + y, 28, 5 + y, H[0]); c.px(26, 4 + y, H[3]); c.px(25, 5 + y, ACC[2]); c.px(26, 5 + y, ACC[3])
         tufts(c, [(37, 10, 1, -1)], y)
         c.ell(30, 18.4 + y, 5.6, 5, SKIN[2])
         c.ell(29.4, 18 + y, 4.6, 4.2, SKIN[3], only="opaque")
@@ -271,13 +341,10 @@ def head(c, view, bob):
         for x in (26, 29, 32):
             c.px(x, 11 + y, H[4]); c.px(x + 1, 12 + y, H[3])
         c.line(21, 13 + y, 21, 22 + y, H[0])
-        eye(c, 26, 17 + y, True); eye(c, 32, 17 + y, False)
-        c.rect(26, 16 + y, 27, 16 + y, H[1]); c.rect(32, 16 + y, 33, 16 + y, H[1])
-        mask(c, 25, 35, y)
     elif view == "E":
         ponytail(c, [(22, 5), (17, 6), (12, 9), (9, 15), (9, 22), (12, 25), (13, 19), (16, 13), (21, 10)], y, (16, 8, 11, 18))
         hair_cap(c, 27.5, 13.5, y, rx=9.2)
-        c.rect(21, 5 + y, 23, 6 + y, H[0]); c.px(22, 5 + y, H[3]); c.px(21, 7 + y, MAG[2]); c.px(22, 7 + y, MAG[3])
+        c.rect(21, 5 + y, 23, 6 + y, H[0]); c.px(22, 5 + y, H[3]); c.px(21, 7 + y, ACC[2]); c.px(22, 7 + y, ACC[3])
         tufts(c, [(36, 9, 1, -1)], y)
         c.ell(32, 18.4 + y, 4.4, 5, SKIN[2])
         c.ell(31.6, 18 + y, 3.5, 4.2, SKIN[3], only="opaque")
@@ -289,29 +356,25 @@ def head(c, view, bob):
             c.px(x, b + y, H[1])
         c.px(31, 11 + y, H[4]); c.px(34, 11 + y, H[4])
         c.line(27, 14 + y, 27, 22 + y, H[0])
-        eye(c, 33, 17 + y, False)
-        c.rect(33, 16 + y, 35, 16 + y, H[1])
-        mask(c, 30, 36, y); c.px(37, 21 + y, PLUM[1])
     elif view == "NE":
         hair_cap(c, 28.5, 13.5, y)
         c.ell(35.4, 18.4 + y, 1.6, 3, SKIN[2])
-        c.rect(34, 20 + y, 36, 22 + y, PLUM[1])
         c.line(34, 14 + y, 34, 19 + y, H[1])
         tufts(c, [(19, 10, -1, -1), (37, 10, 1, -1)], y)
         ponytail(c, [(24, 5), (30, 5), (31, 10), (30, 18), (28, 27), (26, 31), (24, 27), (23, 18), (23, 10)], y, (26, 8, 25, 24))
-        c.rect(25, 5 + y, 29, 6 + y, MAG[2]); c.rect(25, 6 + y, 29, 6 + y, MAG[1])
+        c.rect(25, 5 + y, 29, 6 + y, ACC[2]); c.rect(25, 6 + y, 29, 6 + y, ACC[1])
     elif view == "N":
         hair_cap(c, 28.5, 13.5, y)
         c.line(20, 15 + y, 20, 21 + y, H[1]); c.line(36, 15 + y, 36, 21 + y, H[0])
         tufts(c, [(19, 10, -1, -1), (37, 10, 1, -1)], y)
         ponytail(c, [(25, 5), (32, 5), (33, 10), (32, 19), (30, 28), (28, 32), (26, 28), (24, 19), (24, 10)], y, (27, 8, 27, 26))
-        c.rect(26, 5 + y, 31, 6 + y, MAG[2]); c.rect(26, 6 + y, 31, 6 + y, MAG[1]); c.px(28, 5 + y, MAG[3])
+        c.rect(26, 5 + y, 31, 6 + y, ACC[2]); c.rect(26, 6 + y, 31, 6 + y, ACC[1]); c.px(28, 5 + y, ACC[3])
 
 
 def texture(c, bob):
     """Painterly speckle like the other heroes: some mid-tone pixels step one shade."""
     swaps = {}
-    for ramp in (HAIR, PLUM):
+    for ramp in (HAIR, OUT):
         for i in range(2, len(ramp) - 1):
             swaps[ramp[i]] = (ramp[i - 1], ramp[i + 1])
     for yy in range(c.h):
@@ -319,7 +382,7 @@ def texture(c, bob):
             col = c.p[yy][xx]
             if col not in swaps:
                 continue
-            h = ((xx * 73856093) ^ ((yy - bob) * 19349663)) & 1023
+            h = (((xx - c.ox) * 73856093) ^ ((yy - c.oy - bob) * 19349663)) & 1023
             if h < 80:
                 c.p[yy][xx] = swaps[col][0]
             elif h > 985:
@@ -342,9 +405,31 @@ POSES = {
 }
 
 
-def figure(view, walk=None, act=None):
-    """act: None (idle/run), ('slash', k) with k in 0..1, or 'dash'."""
-    c = Cel(56, 48)
+FACING = {"E": 0, "SE": 45, "S": 90, "NE": -45, "N": -90}
+
+
+def ray(o, a, r, sq=.8):
+    """Point at distance r from o along screen angle a (radians), y squashed for the top-down view."""
+    return (o[0] + r * math.cos(a), o[1] + r * sq * math.sin(a))
+
+
+def trail(c, o, r, a0, a1, sq=.8):
+    """Slash arc: bright leading edge, thinner tail end."""
+    n = max(8, int(abs(a1 - a0) * r))
+    for i in range(n + 1):
+        t = i / n
+        a = a0 + (a1 - a0) * t
+        for rr, col in ((r + 1, ACC[4]), (r, ACC[3]), (r - 1, ACC[2])):
+            if t < .4 and rr != r:
+                continue
+            x, y = ray(o, a, rr, sq)
+            c.px(round(x), round(y), col)
+
+
+def figure(view, walk=None, act=None, cell=(56, 48, 0, 0)):
+    """act: None (idle/run), ('slash', hand, k) with hand 'front'/'back' and k in 0..1,
+    'spin' (both blades out), or 'dash' (blades trailing)."""
+    c = Cel(*cell)
     bob = 0
     if walk is not None:
         bob = 1 if round(abs(math.sin(walk)) * 2) == 0 else 0
@@ -356,71 +441,181 @@ def figure(view, walk=None, act=None):
     bs = (bs[0], bs[1] + bob); fs = (fs[0], fs[1] + bob)
     bt, ft = P["bt"], P["ft"]
     flutter = 0 if walk is None else (1 if s > 0 else -1)
-    slash_arc = None
-    if act and act[0] == "slash" and view == "E":
-        k = act[1]
-        # front arm sweeps from raised-back to thrust-forward; the blade tip draws an arc
-        a0, a1 = math.radians(-120), math.radians(30)
+    face = math.radians(FACING[view])
+    strike = None      # (shoulder, hand, tip, arc) drawn apart from the body
+    if act and act[0] == "slash":
+        _, hand, k = act
+        sh = fs if hand == "front" else bs
+        # front hand sweeps one way across the facing direction, back hand the other way
+        sign = 1 if hand == "front" else -1
+        if view in ("N", "NE"):
+            sign = -sign
+        a0, a1 = face - sign * math.radians(95), face + sign * math.radians(65)
         a = a0 + (a1 - a0) * k
-        fh = (round(fs[0] + 5 * math.cos(a) + 2), round(fs[1] + 5 * math.sin(a) + 2))
-        ft = (round(13 * math.cos(a)), round(13 * math.sin(a)))
-        bh = (bh[0] - 1, bh[1] - 1); bt = (-6, 3)
-        if k > .3:
-            slash_arc = (fs[0] + 2, fs[1] + 2, 14, a0 + .3, a)
+        hp = ray(sh, a, 6); tp = ray(hp, a, 12)
+        arc = (sh, 16, a0 + sign * .35, a) if k > .3 else None
+        strike = (sh, (round(hp[0]), round(hp[1])), (round(tp[0]), round(tp[1])), arc)
         flutter = 2
-    if act == "dash" and view == "E":
-        bh = (22, 30); bt = (-9, 2)
-        fh = (31, 30); ft = (-8, 3)
+    if act == "spin":
+        # arms thrown out to both sides, blades level
+        out = {"S": (1, 0), "N": (1, 0), "SE": (1, -.2), "NE": (1, .2), "E": (.35, .5)}[view]
+        fh = (fs[0] + (-5 if fs[0] < 28 else 5), fs[1] + 2); bh = (bs[0] + (-5 if bs[0] < 28 else 5), bs[1] + 2)
+        ft = ((-10 if fs[0] < 28 else 10) * out[0], 10 * out[1]); bt = ((-10 if bs[0] < 28 else 10) * out[0], -10 * out[1])
         flutter = 2
+    if act == "dash":
+        trailing = face + math.pi
+        lo = {"S": 30, "SE": 30, "E": 18, "NE": 30, "N": 30}[view]
+        fh = (fh[0], fh[1] - 1); bh = (bh[0], bh[1] - 1)
+        ft = tuple(round(v) for v in ray((0, 0), trailing - math.radians(lo), 9, 1))
+        bt = tuple(round(v) for v in ray((0, 0), trailing + math.radians(lo), 9, 1))
+        if view == "E":
+            bh = (22, 30); bt = (-9, 2); fh = (31, 30); ft = (-8, 3)
+        flutter = 2
+
+    def draw_strike():
+        sh, hp, tp, arc = strike
+        if arc:
+            trail(c, *arc)
+        arm(c, *sh, *hp, near=True)
+        blade(c, *hp, *tp, near=True)
+
+    behind = strike and view in ("N", "NE")
+    in_front = strike and not behind
+    striking_front = strike and act[1] == "front"
+    striking_back = strike and act[1] == "back"
+    if behind:
+        draw_strike()
+    blindfold_back(c, view, bob, flutter)
     if view in ("N", "NE"):
         legs(c, view, walk)
-        blade(c, *fh, fh[0] + ft[0], fh[1] + ft[1], near=False)
+        if not striking_front:
+            blade(c, *fh, fh[0] + ft[0], fh[1] + ft[1], near=False)
         torso(c, view, bob)
-        scarf(c, view, bob, flutter)
-        arm(c, *bs, *bh, near=True); blade(c, *bh, bh[0] + bt[0], bh[1] + bt[1], near=True)
+        collar(c, view, bob)
+        if not striking_back:
+            arm(c, *bs, *bh, near=True); blade(c, *bh, bh[0] + bt[0], bh[1] + bt[1], near=True)
         head(c, view, bob)
         texture(c, bob)
-        arm(c, *fs, *fh, near=True)
+        blindfold(c, view, bob, flutter)
+        if not striking_front:
+            arm(c, *fs, *fh, near=True)
     else:
-        if view == "E":
+        if view == "E" and not striking_back:
             blade(c, *bh, bh[0] + bt[0], bh[1] + bt[1], near=False)
             arm(c, *bs, *bh, near=False)
         legs(c, view, walk)
         torso(c, view, bob)
-        if view != "E":
+        if view != "E" and not striking_back:
             arm(c, *bs, *bh, near=view == "S")
             blade(c, *bh, bh[0] + bt[0], bh[1] + bt[1], near=view == "S")
+        collar(c, view, bob)
         head(c, view, bob)
         texture(c, bob)
-        scarf(c, view, bob, flutter)
-        arm(c, *fs, *fh, near=True)
-        blade(c, *fh, fh[0] + ft[0], fh[1] + ft[1], near=True)
-    if slash_arc:
-        cx, cy, r, a0, a1 = slash_arc
-        n = 18
-        for i in range(n + 1):
-            a = a0 + (a1 - a0) * i / n
-            for rr, col in ((r + 1, MAG[4]), (r, MAG[3]), (r - 1, MAG[2])):
-                if i < n * .35 and rr != r:
-                    continue
-                c.px(round(cx + rr * math.cos(a)), round(cy + rr * math.sin(a)), col)
+        blindfold(c, view, bob, flutter)
+        if not striking_front:
+            arm(c, *fs, *fh, near=True)
+            blade(c, *fh, fh[0] + ft[0], fh[1] + ft[1], near=True)
+    if in_front:
+        draw_strike()
     return c
 
 
-def concept(path):
-    """Concept board: S, SE, E, NE, N idle, then E slash and E dash, at 1x and 6x."""
-    cells = [figure(v).image() for v in ("S", "SE", "E", "NE", "N")]
-    cells.append(figure("E", act=("slash", .85)).image())
-    cells.append(figure("E", walk=1.2, act="dash").image())
+def concept(path, palettes=("base", "red")):
+    """Concept board: S, SE, E, NE, N idle, then E slash and E dash at 6x, one row per palette."""
     k = 6
-    W = 56 * k * len(cells)
-    board = Image.new("RGBA", (W, 48 * k), (70, 74, 84, 255))
-    for i, im in enumerate(cells):
-        board.alpha_composite(im.resize((56 * k, 48 * k), Image.NEAREST), (i * 56 * k, 0))
+    rows = []
+    for name in palettes:
+        use_palette(name)
+        cells = [figure(v).image() for v in ("S", "SE", "E", "NE", "N")]
+        cells.append(figure("E", act=("slash", "front", .85)).image())
+        cells.append(figure("E", walk=1.2, act="dash").image())
+        rows.append(cells)
+    use_palette("base")
+    board = Image.new("RGBA", (56 * k * 7, 48 * k * len(rows)), (70, 74, 84, 255))
+    for r, cells in enumerate(rows):
+        for i, im in enumerate(cells):
+            board.alpha_composite(im.resize((56 * k, 48 * k), Image.NEAREST), (i * 56 * k, r * 48 * k))
     board.save(path)
+
+
+VIEW_OF = {"N": ("N", False), "NE": ("NE", False), "E": ("E", False), "SE": ("SE", False),
+           "S": ("S", False), "SW": ("SE", True), "W": ("E", True), "NW": ("NE", True)}
+ROWS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+BIG = (64, 60, 4, 11)          # action cell: anchor (32,57) = body anchor (28,46) + (4,11)
+SLASH_K = (0.0, 0.6, 1.0)      # wind, strike, follow-through
+
+
+def cell_for(direction, **kw):
+    view, mirror = VIEW_OF[direction]
+    im = figure(view, **kw).image()
+    if mirror:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        shifted = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        shifted.paste(im, (1, 0))
+        im = shifted
+    return im
+
+
+def sheet(cells, cols, rows, cw, ch):
+    out = Image.new("RGBA", (cols * cw, rows * ch), (0, 0, 0, 0))
+    for (r, col), im in cells.items():
+        out.paste(im, (col * cw, r * ch), im)
+    return out
+
+
+def build(prefix="song-kiem"):
+    files = {}
+    cells = {(r, f): cell_for(d, walk=f / 6 * math.tau) for r, d in enumerate(ROWS8) for f in range(6)}
+    files[f"{prefix}-move-8dir.png"] = sheet(cells, 6, 8, 56, 48)
+    files[f"{prefix}-idle-8dir.png"] = sheet({(0, i): cell_for(d) for i, d in enumerate(ROWS8)}, 8, 1, 56, 48)
+    # slash: cols 0-2 front hand (wind, strike, follow), cols 3-5 back hand
+    cells = {}
+    for r, d in enumerate(ROWS8):
+        for h, hand in enumerate(("front", "back")):
+            for f, k in enumerate(SLASH_K):
+                cells[(r, h * 3 + f)] = cell_for(d, act=("slash", hand, k), cell=BIG)
+    files[f"{prefix}-slash-8dir.png"] = sheet(cells, 6, 8, 64, 60)
+    # spin: one cell per direction, blades thrown out; the game cycles them for the 360 cut
+    files[f"{prefix}-spin-8dir.png"] = sheet({(0, i): cell_for(d, act="spin", cell=BIG) for i, d in enumerate(ROWS8)}, 8, 1, 64, 60)
+    # dash: one cell per direction, blades trailing; afterimages reuse it
+    files[f"{prefix}-dash-8dir.png"] = sheet({(0, i): cell_for(d, act="dash", walk=1.2) for i, d in enumerate(ROWS8)}, 8, 1, 56, 48)
+    poses = [cell_for("S"), cell_for("SE"), cell_for("SW"), cell_for("N"),
+             cell_for("E", act=("slash", "front", .6)), cell_for("E", act="dash", walk=1.2)]
+    files[f"{prefix}-poses.png"] = sheet({(0, i): im for i, im in enumerate(poses)}, 6, 1, 56, 48)
+    return files
+
+
+def manifest_entry(prefix="song-kiem"):
+    def grid(file, cols, rows, cw, ch, anchor, **extra):
+        d = dict(file=file, w=cols * cw, h=rows * ch, cols=cols, rows=rows, cellW=cw, cellH=ch, anchor=anchor)
+        d.update(extra)
+        return d
+    return {
+        "id": "blade",
+        "name": "Song Kiếm",
+        "rim": [92, 182, 255],
+        "move8dir": grid(f"{prefix}-move-8dir.png", 6, 8, 56, 48, [28, 46], rowOrder=ROWS8),
+        "idle8dir": grid(f"{prefix}-idle-8dir.png", 8, 1, 56, 48, [28, 46], colOrder=ROWS8),
+        "poses": grid(f"{prefix}-poses.png", 6, 1, 56, 48, [28, 46],
+                      colOrder=["idle_S", "idle_SE", "idle_SW", "idle_N", "slash_E", "dash_E"]),
+        "slash8dir": grid(f"{prefix}-slash-8dir.png", 6, 8, 64, 60, [32, 57], rowOrder=ROWS8,
+                          frontCols=[0, 1, 2], backCols=[3, 4, 5], strikeCol=1, frames=48),
+        "spin8dir": grid(f"{prefix}-spin-8dir.png", 8, 1, 64, 60, [32, 57], colOrder=ROWS8),
+        "dash8dir": grid(f"{prefix}-dash-8dir.png", 8, 1, 56, 48, [28, 46], colOrder=ROWS8),
+    }
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--concept":
         concept(sys.argv[2])
         print("wrote", sys.argv[2])
+    else:
+        import json
+        for name, im in build().items():
+            im.save(SPRITES / name)
+            print("wrote", name)
+        mp = SPRITES / "manifest.json"
+        m = json.loads(mp.read_text())
+        m["characters"]["song-kiem"] = manifest_entry()
+        mp.write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n")
+        print("manifest: song-kiem")

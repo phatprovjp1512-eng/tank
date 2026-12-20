@@ -531,6 +531,163 @@
         ],
         "frames": 3
       }
+    },
+    "song-kiem": {
+      "id": "blade",
+      "name": "Song Kiếm",
+      "rim": [
+        92,
+        182,
+        255
+      ],
+      "move8dir": {
+        "file": "song-kiem-move-8dir.png",
+        "w": 336,
+        "h": 384,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "idle8dir": {
+        "file": "song-kiem-idle-8dir.png",
+        "w": 448,
+        "h": 48,
+        "cols": 8,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "poses": {
+        "file": "song-kiem-poses.png",
+        "w": 336,
+        "h": 48,
+        "cols": 6,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "idle_S",
+          "idle_SE",
+          "idle_SW",
+          "idle_N",
+          "slash_E",
+          "dash_E"
+        ]
+      },
+      "slash8dir": {
+        "file": "song-kiem-slash-8dir.png",
+        "w": 384,
+        "h": 480,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "frontCols": [
+          0,
+          1,
+          2
+        ],
+        "backCols": [
+          3,
+          4,
+          5
+        ],
+        "strikeCol": 1,
+        "frames": 48
+      },
+      "spin8dir": {
+        "file": "song-kiem-spin-8dir.png",
+        "w": 512,
+        "h": 60,
+        "cols": 8,
+        "rows": 1,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "colOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      },
+      "dash8dir": {
+        "file": "song-kiem-dash-8dir.png",
+        "w": 448,
+        "h": 48,
+        "cols": 8,
+        "rows": 1,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "colOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ]
+      }
     }
   }
 }
