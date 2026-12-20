@@ -467,14 +467,21 @@
         action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
         if (action.fire && !p.cooldown) brain.load = 0.6 + Math.random() * 0.6;
         const life = p.hp + p.armor;
-        if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 70 ** 2 &&
-            distance < (DASH.speed * DASH.time * 0.9) ** 2 && Math.random() < 0.3) {
+        if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 55 ** 2 &&
+            distance < (DASH.speed * DASH.time * 1.1) ** 2 && Math.random() < 0.35) {
           action.skill = true;
           brain.dashLife = life;
         }
-        // Ảnh Bộ back to the shadow when the dash in went badly (hurt since) or she is low.
-        if (p.shadowTime > 0 && !p.dash && (life < (brain.dashLife || 0) - 12 || life < (p.maxHp + p.maxArmor) * 0.3) &&
-            Math.random() < 0.6) action.skill = true;
+        // Ảnh Bộ: chain 2nd short dash to chase, or blink back on 3rd press when hurt/low.
+        if (p.shadowTime > 0 && !p.dash) {
+          if (p.dashLeft > 0 && !untouchable && distance > 42 ** 2 &&
+              distance < (DASH.speed * DASH.time * 1.15) ** 2 && Math.random() < 0.45) {
+            action.skill = true;
+          } else if (!p.dashLeft && (life < (brain.dashLife || 0) - 12 || life < (p.maxHp + p.maxArmor) * 0.3) &&
+              Math.random() < 0.6) {
+            action.skill = true;
+          }
+        }
         // Đâm Lén: a close foe looking elsewhere gets circled toward its back first.
         else if (distance < 90 ** 2 && !untouchable &&
             Math.abs(Math.atan2(Math.sin(direction + Math.PI - foe.a), Math.cos(direction + Math.PI - foe.a))) > 1.0) {
@@ -738,12 +745,12 @@
     blade: {reach: 42, arc: 1.05, damage: 13, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
       spin: {every: 3, reach: 50, damage: 22, hearts: 1, delay: 0.7, knock: 18}}
   };
-  // Song Kiếm's Q, Ảnh Bộ, two presses: the first is a very fast dash (~150 px) in the move
-  // direction (aim when standing still). Shots fly through her, she slips through players, and
-  // every foe she brushes past takes `damage` once. A wall stops the dash. She leaves a shadow
-  // where she started: pressing Q again within `shadow` seconds blinks her back onto it (foes
-  // can see the shadow and wait for her there). The cooldown counts from the dash.
-  const DASH = {time: 0.18, speed: 830, width: 22, damage: 15, hearts: 1, cooldown: 5, shadow: 2, fireDelay: 0.08};
+  // Song Kiếm's Q, Ảnh Bộ, three presses:
+  //   Press 1: short, snappy dash (~95 px) leaving a shadow at the starting position.
+  //   Press 2: second short dash (~95 px) in the current move/aim direction (keeping the original shadow).
+  //   Press 3: blink back onto the original shadow left at the start of Dash 1!
+  // Shots fly through her mid-dash, she slips through players, and cuts every foe brushed past.
+  const DASH = {time: 0.14, speed: 680, width: 22, damage: 14, hearts: 1, cooldown: 6.5, shadow: 2.6, dashes: 2, fireDelay: 0.08};
   // Song Kiếm's passive, Đâm Lén: a cut that lands from behind a foe (more than `angle` rad from
   // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
   // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
@@ -949,7 +956,8 @@
       this.holdTime = [];   // seconds fire has been held (Lao Thủ: a short press slashes)
       this.skillHeld = [];  // Q held last tick: the dive needs a fresh press
       this.diveAsk = [];    // dive pressed while still rising: dive as soon as hovering
-      this.blinkAsk = [];   // Ảnh Bộ second press made mid-dash: blink back once the dash ends
+      this.dashAsk = [];    // Ảnh Bộ 2nd dash pressed mid-dash: chain immediately when Dash 1 ends
+      this.blinkAsk = [];   // Ảnh Bộ 3rd press made mid-dash: blink back once Dash 2 ends
       this.zoneTimers = s.players.map(() => 0);
 
       const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
@@ -975,7 +983,7 @@
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: '', piloting: false
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
-        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0; delete p.puppet;
+        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -1206,6 +1214,9 @@
       p.skillTime = 0;
       p.air = '';
       p.piloting = false;
+      p.shadowTime = 0;
+      p.dashLeft = 0;
+      delete p.dash; delete p.dashHit;
       delete p.leapX; delete p.leapY;
       if (p.puppet) { this.emit('puppetEnd', p.puppet, i); delete p.puppet; }
       if (attacker >= 0 && attacker !== i && this.state.players[attacker]) {
@@ -1230,10 +1241,12 @@
       p.mag = gun ? gun.mag : 0;
       Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false});
       this.state.missiles = this.state.missiles.filter(m => !(m.drone && m.owner === i));
-      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.slowTime = 0;
+      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0;
       delete p.puppet;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
+      this.dashAsk[i] = false;
+      this.blinkAsk[i] = false;
       this.emit('pickup', p, i);
       return true;
     }
@@ -1270,7 +1283,7 @@
       p.rollA = heading(a);
       p.rollBounced = false;
       delete p.leapX; delete p.leapY;
-      if (skill === 'dash') return this.shadowStep(p, i);
+      if (skill === 'dash') return this.shadowStep(p, i, true);
       p.skillTime = ROLL.time;
       p.skillCd = this.gameMode === 'test' ? 2.4 : ROLL.cooldown;  // training yard: short cooldowns
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
@@ -1279,15 +1292,32 @@
       return true;
     }
 
-    // Ảnh Bộ: start the dash (direction already in p.rollA). A wall ends it (no bounce).
-    shadowStep(p, i) {
+    // Ảnh Bộ: start a short dash (first=true records starting shadow & sets dashLeft=1;
+    // first=false executes Dash #2 in current move/aim direction while keeping the original shadow!).
+    shadowStep(p, i, first = true, input = null) {
+      if (!first && input) {
+        let a = Number.isFinite(input.a) ? input.a : p.a;
+        if (Number.isFinite(input.moveA)) a = input.moveA;
+        else {
+          const vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
+          const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
+          if (vx || vy) a = Math.atan2(vy, vx);
+        }
+        p.rollA = heading(a);
+      }
       p.dash = true;
       p.dashHit = [];
       p.rollBounced = true;
-      p.shadowX = p.x; p.shadowY = p.y; p.shadowA = p.a;
-      p.shadowTime = DASH.shadow;
+      if (first) {
+        p.shadowX = p.x; p.shadowY = p.y; p.shadowA = p.a;
+        p.shadowTime = DASH.shadow;
+        p.dashLeft = Math.max(0, (DASH.dashes || 2) - 1);
+        p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown;
+      } else {
+        p.dashLeft = Math.max(0, (p.dashLeft || 0) - 1);
+        p.shadowTime = Math.max(p.shadowTime || 0, DASH.shadow * 0.85);
+      }
       p.skillTime = DASH.time;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown;
       p.cooldown = Math.max(p.cooldown, DASH.time + DASH.fireDelay);
       this.emit('dash', p, i);
       return true;
@@ -1307,13 +1337,14 @@
       delete p.dash; delete p.dashHit;
     }
 
-    // Ảnh Bộ, second press: blink back onto the shadow left at the start of the dash.
+    // Ảnh Bộ, third press (after both dashes): blink back onto the original shadow left at Dash 1.
     blinkBack(p, i) {
       if (!(p.shadowTime > 0) || p.dash) return false;
       this.emit('blinkOut', p, i);
       p.x = p.shadowX; p.y = p.shadowY;
       separateFromWalls(p, this.state.walls);
       p.shadowTime = 0;
+      p.dashLeft = 0;
       p.cooldown = Math.max(p.cooldown, DASH.fireDelay);
       this.emit('blinkIn', p, i);
       return true;
@@ -1929,13 +1960,24 @@
           if (pressed && p.air === 'hover') this.dive(p, i, controls[i]);
           else if (pressed && p.air === 'up') this.diveAsk[i] = true;
         } else if (p.alive && p.shadowTime > 0) {
-          // Ảnh Bộ: a new press while the shadow lasts blinks back (a press mid-dash waits for its end).
-          if (pressed) this.blinkAsk[i] = true;
-          if (this.blinkAsk[i] && !p.dash) { this.blinkAsk[i] = false; this.blinkBack(p, i); }
+          // Ảnh Bộ 3-press sequence:
+          //   Press 2 (while dashLeft > 0): chain second short dash (queues if pressed mid-Dash 1)
+          //   Press 3 (after Dash 2): blink back onto the original starting shadow!
+          if (pressed) {
+            if (p.dashLeft > 0) this.dashAsk[i] = true;
+            else this.blinkAsk[i] = true;
+          }
+          if (this.dashAsk[i] && !p.dash && p.dashLeft > 0) {
+            this.dashAsk[i] = false;
+            this.shadowStep(p, i, false, controls[i]);
+          } else if (this.blinkAsk[i] && !p.dash) {
+            this.blinkAsk[i] = false;
+            this.blinkBack(p, i);
+          }
         } else if (p.alive && p.piloting) {
           if (pressed) this.detonateDrone(p, i);
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
-        if (!(p.shadowTime > 0)) this.blinkAsk[i] = false;
+        if (!(p.shadowTime > 0)) { this.dashAsk[i] = false; this.blinkAsk[i] = false; p.dashLeft = 0; }
         if (p.alive && controls[i].reload) this.startReload(p, i);
         if (p.reload > 0) {
           p.reload = Math.max(0, p.reload - dt);

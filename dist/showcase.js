@@ -263,7 +263,7 @@
         col = (aimRow + Math.floor(Math.min(0.999, swing) * 8)) & 7;
       } else if (swing > 0 && cutHand && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
         spec = cfg.slash8dir; row = aimRow;
-        col = (cutHand === 'back' ? 3 : 0) + (swing < 0.2 ? 0 : swing < 0.6 ? 1 : 2);
+        col = (cutHand === 'back' ? 3 : 0) + (swing < 0.16 ? 0 : swing < 0.66 ? 1 : 2);
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
