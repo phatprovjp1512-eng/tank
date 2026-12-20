@@ -192,9 +192,10 @@
       const deg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
       row = Math.round(deg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
       col = leaping ? Math.min(3, Math.floor(Math.max(0, leapProgress) * 4)) : (recover > 0.2 ? 4 : 5);
-    } else if (charKey === 'lao-thu' && charge > 0 && moving && ss.ready(cfg.move8dir.file)) {
-      // Moving while charging: the legs keep striding, facing the aim (a gleam on the tip once full).
-      spec = cfg.move8dir;
+    } else if (charKey === 'lao-thu' && charge > 0 && moving &&
+        ((cfg.runCharge8dir && ss.ready(cfg.runCharge8dir.file)) || ss.ready(cfg.move8dir.file))) {
+      // Moving while charging: raised-spear attack posture with animated 6-frame running legs across all 8 angles!
+      spec = (cfg.runCharge8dir && ss.ready(cfg.runCharge8dir.file)) ? cfg.runCharge8dir : cfg.move8dir;
       row = aimRow;
       const backpedal = Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
       col = backpedal ? (5 - walkCol) : walkCol;

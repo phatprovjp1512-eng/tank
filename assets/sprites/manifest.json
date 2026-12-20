@@ -278,6 +278,30 @@
         "followCol": 5,
         "frames": 48
       },
+      "runCharge8dir": {
+        "file": "lao-thu-run-charge-8dir.png",
+        "w": 384,
+        "h": 480,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "frames": 48
+      },
       "throw4dir": {
         "file": "lao-thu-throw-4dir.png",
         "w": 384,
