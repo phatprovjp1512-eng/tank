@@ -730,6 +730,18 @@ class Arena {
     c.rotate(ang);
     c.imageSmoothingEnabled=false;
 
+    // Bank shot: every bounce makes the bullet hit harder, so its trail grows longer and hotter
+    // (orange, then red) with a spark ring, and players can read the danger at a glance.
+    const heat=b.bonus?Math.min(4,b.bounces||0):0;
+    if(heat>0&&!this.reduced){
+      const hot=['#ffb347','#ff8a3d','#ff5a3c','#ff3b5c'][heat-1];
+      const th=heat>=3?3:2;
+      c.fillStyle=hot;c.globalAlpha*=.85;
+      c.fillRect(-16-heat*5,-th>>1,12+heat*4,th);
+      c.fillStyle='#fff3c4';c.fillRect(-10,-1,4,1);
+      c.fillStyle=hot;c.fillRect(-7,-3-Math.min(2,heat>>1),3,1);c.fillRect(-7,2+Math.min(2,heat>>1),3,1);
+      c.globalAlpha/=.85;
+    }
     // Subtle tapered high-velocity air/tracer streak behind the slug (NOT a glowing plasma orb!)
     const trailLen=rapid?12:16;
     c.fillStyle='rgba(255, 232, 178, 0.22)';

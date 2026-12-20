@@ -23,14 +23,15 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  Object.assign(s.players[0],{a:Math.PI});
  step(e,1,[{fire:true}]); step(e,18);
  assert.equal(s.bullets.length,1); assert(s.bullets[0].vx>0); assert(s.events.some(ev=>ev.type==='bounce'));
- step(e,22);assert.equal(s.phase,'end'); assert.equal(s.winner,1);
+ step(e,22);assert.equal(s.phase,'play'); assert(s.players[0].alive,'a bullet coming back flies through its own shooter');
 }
 {
  const e=sim(); const s=e.state;
  Object.assign(s.players[0],{a:Math.PI});
  s.items.push({...s.players[0],type:'shield'});
  step(e,1,[{fire:true}]); assert.equal(s.players[0].power,'shield');
- step(e,36);assert.equal(s.phase,'play');assert.equal(s.bullets.length,0);assert.equal(s.players[0].power,'');
+ step(e,36);assert.equal(s.phase,'play');assert.equal(s.players[0].power,'shield','own bullet flies through, the shield is not used up');
+ s.bullets.length=0;
  s.items.push({...s.players[0],type:'triple'});
  step(e,1,[{fire:true}]);assert.equal(s.bullets.length,3);
 }
@@ -212,36 +213,37 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  p.armor=10; e.engage(p); step(e,10*60); assert.equal(p.armor,10);
  Engine.CHARACTERS.red.armorRegen=saved;
 }
-// Lăn Né (design doc): Q rolls 0.55s in the move direction (aim when standing still),
+// Lăn Né (design doc): Q rolls 0.4s in the move direction (aim when standing still),
 // bullets fly through the roller, the gun comes back full, no turning mid-roll,
-// a wall stops the roll on the spot, 0.2s before the next shot, 10s cooldown.
+// the first wall bounces the roll back off it, a second wall stops it, 0.2s before the
+// next shot, 10s cooldown.
 {
  assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone'});
- assert.deepEqual(Engine.ROLL,{time:0.55,speed:320,cooldown:10,fireDelay:0.2});
+ assert.deepEqual(Engine.ROLL,{time:0.4,speed:320,cooldown:10,fireDelay:0.2,rebound:0.14});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
  step(e,180);
  const [p,q]=s.players;
- // Standing still: rolls toward the aim, about 176px in 0.55s, then the 10s cooldown runs.
+ // Standing still: rolls toward the aim, about 128px in 0.4s, then the 10s cooldown runs.
  Object.assign(p,{x:300,y:300,a:0}); Object.assign(q,{x:700,y:500});
  step(e,1,[{skill:true,a:0}]);
- assert(p.skillTime>0.52&&p.skillTime<=0.55); assert.equal(p.rollA,0); assert(p.skillCd>9.9);
+ assert(p.skillTime>0.37&&p.skillTime<=0.4); assert.equal(p.rollA,0); assert(p.skillCd>9.9);
  assert(s.events.some(ev=>ev.type==='skill'));
- step(e,32,[{up:true,a:Math.PI/2}]); step(e,8);      // move input cannot steer the roll
+ step(e,23,[{up:true,a:Math.PI/2}]); step(e,8);      // move input cannot steer the roll
  assert.equal(p.skillTime,0);
- assert(Math.abs(p.x-476)<2,'rolled ~176px: '+p.x); assert(Math.abs(p.y-300)<1e-6);
+ assert(Math.abs(p.x-428)<2,'rolled ~128px: '+p.x); assert(Math.abs(p.y-300)<1e-6);
  step(e,1,[{skill:true,a:0}]); assert.equal(p.skillTime,0); // still on cooldown
  // Moving: rolls the way you walk, not the way you aim.
  p.skillCd=0; Object.assign(p,{x:300,y:300});
  step(e,1,[{skill:true,down:true,a:0}]);
  assert(Math.abs(p.rollA-Math.PI/2)<1e-9);
  step(e,40);
- assert(Math.abs(p.y-476)<2); assert(Math.abs(p.x-300)<1e-6);
+ assert(Math.abs(p.y-428)<2); assert(Math.abs(p.x-300)<1e-6);
  // No shooting during the roll and for 0.2s after it.
  p.skillCd=0; s.bullets=[];
  step(e,1,[{skill:true,a:Math.PI}]);
  const fired=()=>s.bullets.filter(b=>b.owner===0).length;
- for(let f=0;f<43;f++) step(e,1,[{fire:true,a:-Math.PI/2}]); // 0.55s roll + 0.17s
+ for(let f=0;f<34;f++) step(e,1,[{fire:true,a:-Math.PI/2}]); // 0.4s roll + 0.17s
  assert.equal(fired(),0,'gun blocked during the roll and the 0.2s after');
  step(e,3,[{fire:true,a:-Math.PI/2}]); assert.equal(fired(),1);
  // Bullets fly through a rolling hero, and storm damage still lands.
@@ -255,24 +257,33 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  step(e,1,[{skill:true,a:0}]);
  assert.equal(p.ammo,5); assert.equal(p.reload,0);
  p.ammo=2; p.skillCd=0; step(e,45); step(e,1,[{skill:true,a:0}]); assert.equal(p.ammo,5); step(e,40);
- // Walls: rolling into a wall stops the roll right there (no sliding along it),
- // and the 0.2s gun delay starts from the stop.
+ // Walls: the first wall bounces the roll back off it (mirrored), and it goes on rolling
+ // for what was left, at least ROLL.rebound seconds; the gun delay follows the new end.
  s.bullets=[]; p.skillCd=0; p.cooldown=0;
  const wall=s.walls[0]; // top border
  Object.assign(p,{x:480,y:wall.y+wall.h+40});
  const before=e.serial;
  step(e,1,[{skill:true,moveA:-Math.PI/4}]);
- let f=0; while(p.skillTime>0&&f<30){step(e,1);f++;}
- assert(f<12,'roll ended early at the wall ('+f+' frames)');
- assert(Math.abs(p.y-(wall.y+wall.h+17))<1e-6,'pressed against the wall');
- const xStop=p.x; assert(xStop<480+30,'no slide along the wall: '+xStop);
+ let f=0; while(!p.rollBounced&&f<30){step(e,1);f++;}
+ assert(p.rollBounced&&f<12,'reached the wall ('+f+' frames)');
+ assert(Math.abs(p.rollA-Math.PI/4)<1e-9,'bounced off the wall: now rolling away from it');
+ assert(p.skillTime>=Engine.ROLL.rebound-1e-9,'keeps rolling after the bounce');
  assert(s.events.some(ev=>ev.type==='bounce'&&ev.player===0&&ev.id>before),'thud at the wall');
- assert(p.cooldown<=0.2+1e-9&&p.cooldown>0.15);
- step(e,10,[{}]); assert.equal(p.x,xStop,'stays put after stopping');
+ const yHit=p.y; while(p.skillTime>0&&f<60){step(e,1);f++;}
+ assert(p.y>yHit+40,'rebounded ~45px or more off the wall: '+(p.y-yHit));
+ assert(p.cooldown<=0.2+1e-9&&p.cooldown>0.15,'gun delay counts from the end of the rebound');
+ // A second wall in the same roll stops it dead, pressed against it.
+ p.skillCd=0; p.cooldown=0; Object.assign(p,{x:480,y:wall.y+wall.h+30});
+ step(e,1,[{skill:true,moveA:-Math.PI/2}]);
+ f=0; while(!p.rollBounced&&f<30){step(e,1);f++;}
+ p.rollA=-Math.PI/2;  // turned back toward a wall again
+ f=0; while(p.skillTime>0&&f<30){step(e,1);f++;}
+ assert(Math.abs(p.y-(wall.y+wall.h+17))<1e-6,'second wall: pressed against it');
+ const yStop=p.y; step(e,10,[{}]); assert.equal(p.y,yStop,'stays put after stopping');
  // Rolling parallel along a wall does not count as hitting it.
  p.skillCd=0; p.cooldown=0; Object.assign(p,{x:300,y:wall.y+wall.h+17});
  step(e,1,[{skill:true,moveA:0}]); step(e,40);
- assert(Math.abs(p.x-476)<2,'full roll along the wall: '+p.x);
+ assert(Math.abs(p.x-428)<2,'full roll along the wall: '+p.x);
  // A new round resets the cooldown.
  p.skillCd=7; e.state.phase='round'; e.state.time=0.01; step(e,200);
  assert.equal(s.players[0].skillCd,0);
@@ -305,14 +316,15 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  Object.assign(p,{x:200,y:60}); step(e,30);
  assert.equal(e.brains[0].resting,false,'a foe in sight ends the rest: bots still fight');
 }
-// Hero guns (Nam and Nữ): a 5-round magazine, 1 second between shots, bullets live 6s.
+// Hero guns (Nam and Nữ): a 5-round magazine, 0.7 seconds between shots, bullets live 3s,
+// bounce 4 times and gain 4 damage per bounce.
 // The magazine is swapped whole in a fixed 4 seconds, however many rounds were used:
 // it starts by itself when the magazine runs dry, or early with the reload input (R).
 // No shooting while reloading.
 {
  const W=Engine.WEAPONS;
- assert.deepEqual(W.red,{mag:5,delay:1,reload:4,life:3,bounces:2,speed:295});
- assert.deepEqual(W.green,{mag:5,delay:1,reload:4,life:3,bounces:2,speed:295});
+ assert.deepEqual(W.red,{mag:5,delay:0.7,reload:4,life:3,bounces:4,bounceDamage:4,speed:295});
+ assert.deepEqual(W.green,W.red,'Nam and Nữ stay identical');
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state;
  e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -324,17 +336,17 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  const hold=(n,input={fire:true,a:Math.PI/2})=>{for(let f=0;f<n;f++){nam.invuln=nu.invuln=99;e.step(1/60,[input]);
   for(const ev of s.events) if(ev.id>last&&ev.player===0){ if(ev.type==='shoot') shots.push(e.clock); else seen.push(ev.type); }
   last=e.serial;}};
- // Holding fire: one shot per second, the 5th empties the magazine and starts the 4s reload.
+ // Holding fire: one shot every 0.7s, the 5th empties the magazine and starts the 4s reload.
  hold(5*60);
  assert.equal(shots.length,5,'5 rounds in the magazine');
- for(let k=1;k<5;k++) assert(Math.abs(shots[k]-shots[k-1]-1)<0.02,'1s between shots');
+ for(let k=1;k<5;k++) assert(Math.abs(shots[k]-shots[k-1]-0.7)<0.02,'0.7s between shots');
  assert(s.bullets.filter(b=>b.owner===0).every(b=>b.life===3));
  assert.equal(nam.ammo,0); assert(nam.reload>0);
  const emptyAt=shots[4];
  assert(seen.includes('reload'));
  // While reloading nothing fires; the 6th shot comes right after the 4s swap
- // (1s of it already passed during the first hold).
- hold(3*60+30);
+ // (2.2s of it already passed during the first hold).
+ hold(2*60-6);
  assert.equal(shots.length,6);
  assert(Math.abs(shots[5]-emptyAt-4)<0.05,'reload takes 4s: '+(shots[5]-emptyAt));
  assert(seen.includes('reloaded'));
@@ -599,20 +611,38 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  const r=new Engine([{name:'A',tankId:'red'},{name:'B',tankId:'green'}],1,0,{mode:'royale',zone:true,cols:21,rows:15});
  assert.equal(r.state.hearts,0); assert.equal(r.state.players[0].hp,100); assert.equal(r.state.players[0].armor,50);
 }
-// Hero bullets bounce twice: the third wall breaks them (before their 3 s run out).
+// Hero bullets bounce 4 times: the fifth wall breaks them (before their 3 s run out).
+// Each bounce adds 4 damage (25, 29, 33, 37, 41), and a bullet never hurts its own shooter.
 {
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.items=[];
  step(e,180);
- // A 184 px tall corridor so three wall hits come well within the bullet's life.
- s.walls=[{x:0,y:0,w:960,h:16},{x:0,y:200,w:960,h:16},{x:0,y:0,w:16,h:216},{x:944,y:0,w:16,h:216}];
- const [a,b]=s.players; Object.assign(a,{x:200,y:108}); Object.assign(b,{x:800,y:108});
+ // A 104 px tall corridor so five wall hits come well within the bullet's life.
+ s.walls=[{x:0,y:0,w:960,h:16},{x:0,y:120,w:960,h:16},{x:0,y:0,w:16,h:136},{x:944,y:0,w:16,h:136}];
+ const [a,b]=s.players; Object.assign(a,{x:200,y:68}); Object.assign(b,{x:800,y:68});
  step(e,1,[{fire:true,a:-Math.PI/2}]);
- const shot=s.bullets.find(x=>x.owner===0); assert.equal(shot.maxBounces,2);
- let most=0;
- for(let f=0;f<180&&s.bullets.includes(shot);f++){a.invuln=b.invuln=99;e.step(1/60,[{},{}]);most=Math.max(most,shot.bounces);}
- assert(!s.bullets.includes(shot),'broke on the third wall'); assert.equal(most,3,'two bounces, then the third hit breaks it');
+ const shot=s.bullets.find(x=>x.owner===0); assert.equal(shot.maxBounces,4); assert.equal(shot.dmg,25);
+ let most=0; const dmgs=[];
+ for(let f=0;f<180&&s.bullets.includes(shot);f++){
+  a.invuln=b.invuln=99;e.step(1/60,[{},{}]);
+  if(shot.bounces>most){most=shot.bounces;dmgs.push(shot.dmg);}
+ }
+ assert(!s.bullets.includes(shot),'broke on the fifth wall'); assert.equal(most,5,'four bounces, then the fifth hit breaks it');
+ assert.deepEqual(dmgs.slice(0,4),[29,33,37,41],'each bounce hits 4 harder');
  assert(shot.age<3);
+ assert.equal(a.hp+a.armor,150,'shooter stood in the path of her own bouncing bullet and took nothing');
+}
+// A bank shot lands its extra damage: one bounce off a wall into a foe does 29.
+{
+ const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
+ const s=e.state; e.itemDelay=Infinity; s.items=[];
+ step(e,180);
+ s.walls=[{x:0,y:0,w:960,h:16}];
+ const [a,b]=s.players; Object.assign(a,{x:200,y:200,a:-Math.PI/4,invuln:0}); Object.assign(b,{x:556,y:200,invuln:0});
+ const hp=b.hp+b.armor;
+ step(e,1,[{fire:true,a:-Math.PI/4}]);
+ for(let f=0;f<120&&s.bullets.some(x=>x.owner===0);f++)e.step(1/60,[{},{}]);
+ assert.equal(hp-(b.hp+b.armor),29,'bank shot: 25 + 4');
 }
 // Lao Thủ (hunter): tap = slash, hold = charge a throw; javelins never bounce and stick in walls.
 {

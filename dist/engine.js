@@ -618,9 +618,11 @@
   // characters get their own way to attack (a javelin, a spell book...): give each its own
   // row, plus any new field it needs. Characters without an entry keep the classic gun.
   const WEAPONS = {
-    // Two bounces, 3 s: bank shots around corners, but no bullets ricocheting round the room.
-    red: {mag: 5, delay: 1, reload: 4, life: 3, bounces: 2, speed: SHOT_SPEED},   // Nam Súng Lục
-    green: {mag: 5, delay: 1, reload: 4, life: 3, bounces: 2, speed: SHOT_SPEED},  // Nữ Tiểu Liên
+    // Bank shots: four bounces in 3 s, and each bounce adds bounceDamage to the bullet
+    // (25, 29, 33, 37, 41), so a clever ricochet hits harder. A bullet coming back never hurts
+    // its own shooter (it flies through).
+    red: {mag: 5, delay: 0.7, reload: 4, life: 3, bounces: 4, bounceDamage: 4, speed: SHOT_SPEED},   // Nam Súng Lục
+    green: {mag: 5, delay: 0.7, reload: 4, life: 3, bounces: 4, bounceDamage: 4, speed: SHOT_SPEED},  // Nữ Tiểu Liên
     // Lao Thủ: a quick tap of fire is a sideways slash (melee, costs no javelin, works while
     // reloading); holding fire charges a throw, letting go throws one of the 3 javelins.
     // A javelin never bounces: it sticks in the wall it hits (stick = seconds it stays, for show).
@@ -662,12 +664,13 @@
     engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}}  // Kỹ Sư Drone (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
-  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.55s roll (~176px)
+  // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
   // in the move direction (aim direction when standing still). Bullets fly through the
   // roller, the gun comes back full (bullets already flying stop counting toward the
-  // in-flight limit), the direction is locked once started, running into a wall stops the
-  // roll on the spot, and the gun is blocked for 0.2s after the roll ends.
-  const ROLL = {time: 0.55, speed: 320, cooldown: 10, fireDelay: 0.2};
+  // in-flight limit) and the direction is locked once started. Rolling into a wall bounces
+  // off it once: the roll turns back off the wall and goes on for what was left of it, at
+  // least `rebound` seconds (~45px); a second wall stops it. The gun is blocked for 0.2s after.
+  const ROLL = {time: 0.4, speed: 320, cooldown: 10, fireDelay: 0.2, rebound: 0.14};
   const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone'};
   // Kỹ Sư Drone's Q, Drone Truy Kích: a big drone shoots off in the aim direction (launch), then
   // locks onto the nearest foe within `seek` px and chases it (round walls, along the map path),
@@ -885,7 +888,7 @@
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: ''
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
-        delete p.rollA; delete p.leapX; delete p.leapY; delete p.landed;
+        delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed;
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
       });
       if (this.chestGoal > 0) {
@@ -992,7 +995,7 @@
       }
       p.cooldown = Math.max(0, p.cooldown - dt);
       if (p.skillTime > 0 && Number.isFinite(p.rollA)) {
-        // Lăn Né: locked direction, ignores move input, still aims; a wall stops it dead.
+        // Lăn Né: locked direction, ignores move input, still aims; the first wall bounces it back.
         const step = Math.min(dt, p.skillTime);
         p.skillTime = Math.max(0, p.skillTime - dt);
         p.body = p.rollA;
@@ -1000,11 +1003,23 @@
         const y = p.y + Math.sin(p.rollA) * ROLL.speed * speedMul * step;
         p.x = x; p.y = y;
         separateFromWalls(p, walls);
-        if (Math.abs(p.x - x) + Math.abs(p.y - y) > 1e-6) {
-          // Hit a wall: stay pressed against it, end the roll, start the 0.2s gun delay now.
-          p.skillTime = 0;
+        const pushX = p.x - x, pushY = p.y - y;
+        if (Math.abs(pushX) + Math.abs(pushY) > 1e-6) {
           p.rollHit = true;
-          p.cooldown = Math.min(p.cooldown, ROLL.fireDelay);
+          if (!p.rollBounced) {
+            // First wall: turn back off it (mirror across the wall) and keep rolling a bit.
+            p.rollBounced = true;
+            let vx = Math.cos(p.rollA), vy = Math.sin(p.rollA);
+            if (Math.abs(pushX) >= Math.abs(pushY)) vx = Math.abs(vx) * Math.sign(pushX || -vx);
+            if (Math.abs(pushY) >= Math.abs(pushX)) vy = Math.abs(vy) * Math.sign(pushY || -vy);
+            p.rollA = Math.atan2(vy, vx);
+            p.skillTime = Math.max(p.skillTime, ROLL.rebound);
+            p.cooldown = Math.max(p.cooldown, p.skillTime + ROLL.fireDelay);
+          } else {
+            // Second wall: stay pressed against it, end the roll, start the 0.2s gun delay now.
+            p.skillTime = 0;
+            p.cooldown = Math.min(p.cooldown, ROLL.fireDelay);
+          }
         }
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         return;
@@ -1119,7 +1134,7 @@
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
       Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: ''});
-      delete p.rollA; delete p.leapX; delete p.leapY; delete p.landed;
+      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
       this.emit('pickup', p, i);
@@ -1155,6 +1170,7 @@
         if (vx || vy) a = Math.atan2(vy, vx);
       }
       p.rollA = heading(a);
+      p.rollBounced = false;
       delete p.leapX; delete p.leapY;
       p.skillTime = ROLL.time;
       p.skillCd = this.gameMode === 'test' ? 2.4 : ROLL.cooldown;  // training yard: short cooldowns
@@ -1373,6 +1389,7 @@
           vx: Math.cos(a) * speed, vy: Math.sin(a) * speed
         };
         if (gun) shot.maxBounces = gun.bounces;
+        if (gun?.bounceDamage) { shot.dmg = statsOf(p.tankId).damage; shot.bonus = gun.bounceDamage; }
         if (gun?.stick) shot.stick = gun.stick;
         if (gun?.blast) shot.blast = true;
         if (javelin) Object.assign(shot, javelin, {hit: []});
@@ -1476,12 +1493,13 @@
         }
         if (hit.flipX) { b.vx *= -1; b.x += Math.sign(b.vx) * 0.001; }
         if (hit.flipY) { b.vy *= -1; b.y += Math.sign(b.vy) * 0.001; }
+        if (b.bonus) b.dmg += b.bonus;  // bank shot: each bounce hits a little harder
       }
       if (this.shootDownDrone(b)) return false;
       const ownerTeam = players[b.owner]?.team || '';
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
-        if (!p.alive || (i === b.owner && (!b.bounces || b.age < 0.16))) continue;
+        if (!p.alive || i === b.owner) continue;  // a bullet never hurts its own shooter
         if (ownerTeam && p.team === ownerTeam && i !== b.owner) continue;
         if (b.hit?.includes(i)) continue;  // a piercing javelin hits each player once
         if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts})) {
