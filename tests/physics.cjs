@@ -1182,13 +1182,16 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('cut'),'bot Song Kiếm cuts');
  }
 }
-// Rối Sư: base tap = dagger slash; hold & release = charged 3-knife fan; Q = 20s Marionette (30s CD):
-// tap = Marionette vaults forward past him for extended continuous slashes; hold = spits 3-5 poison needles + DoT;
-// Q again while transformed = Marionette possesses his body & dashes forward!
+// Rối Sư: base tap = short curved daggerSlash (reach 26, alternates front/back); hold & release = 1-shot 3-knife fan -> auto-reload;
+// Q = 20s Marionette (30s CD): tap = steps right beside Rối Sư (+18px) & extends arm to slash VERY FAR (92px);
+// hold = spits 1 HUGE venomous needle (pierces at full charge + strong poison DoT);
+// Q 3-hit Joint Combo while transformed: Q1 & Q2 = Rối Sư + Marionette fly forward slashing together; Q3 = joint sky-leap & Spinning Drill slam!
 {
  const W=Engine.WEAPONS.puppeteer, P=Engine.PUPPET;
  assert(W&&W.fan&&W.fan.count===3&&W.charge&&W.slash&&P,'Rối Sư has dagger slash, charged 3-knife fan, and puppet');
  assert.equal(Engine.SKILLS.puppeteer,'puppet');
+ assert.equal(W.mag,1,'throwing knives auto-reload after 1 throw');
+ assert.equal(W.slash.reach,26,'short close-range dagger slash');
  assert.equal(P.time,20,'puppet lasts 20s');
  assert.equal(P.cooldown,30,'puppet cooldown is 30s');
  const mk=(opts={})=>{
@@ -1203,92 +1206,119 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  };
  const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[{},{},{}]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
  const life=q=>q.hp+q.armor;
- // 1) Base form tap = dagger melee slash (uses 0 ammo, hits close foe).
+ // 1) Base form tap = short curved daggerSlash (reach 26, alternates front/back, 0 ammo, works while reloading).
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  assert.equal(p.mag,4); assert.equal(p.maxHp,90);
-  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:344,y:300}); Object.assign(b,{x:880,y:540});
+  assert.equal(p.mag,1); assert.equal(p.maxHp,90);
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:336,y:300}); Object.assign(b,{x:368,y:300});
   run(e,2,()=>[{fire:true,a:0},{},{}]);
   const evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
-  assert(evs.includes('slash'),'quick tap performs close dagger slash');
-  assert.equal(p.ammo,4,'dagger slash uses no ammo');
-  assert.equal(150-life(a),W.slash.damage,'dagger slash deals W.slash.damage');
-  assert(a.x>344,'dagger slash knocks target back');
+  assert(evs.includes('daggerSlash'),'quick tap performs distinct daggerSlash');
+  assert.equal(p.cutHand,'front','first slash uses forehand');
+  assert.equal(p.ammo,1,'dagger slash uses no ammo');
+  assert.equal(150-life(a),W.slash.damage,'hits close foe within short dagger reach');
+  assert.equal(life(b),150,'does NOT hit distant foe (short reach 26)');
+  a.invuln=0; a.x=336;
+  run(e,Math.ceil(W.slash.cooldown*60)+1);
+  run(e,2,()=>[{fire:true,a:0},{},{}]);
+  run(e,1,()=>[{fire:false,a:0},{},{}]);
+  assert.equal(p.cutHand,'back','second slash alternates to backhand');
  }
- // 2) Base form hold & release = charged 3-knife fan (scales damage, consumes 1 ammo, never bounces).
+ // 2) Base form hold & release = 3-knife fan -> immediately auto-reloads (mag=1), and tap slash still works mid-reload!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:420,y:300}); Object.assign(b,{x:880,y:540});
   run(e,Math.ceil(W.charge.time*60)+2,()=>[{fire:true,a:0},{},{}]);
   assert(p.charge>=W.charge.time-1e-6,'fully charged 3-knife fan');
-  run(e,1,()=>[{fire:false,a:0},{},{}]);
+  const evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
   const knives=s.bullets.filter(k=>k.owner===0);
   assert.equal(knives.length,3,'releases 3-knife fan');
-  assert(knives.every(k=>k.knife&&!k.puppet&&k.charged),'all 3 knives tagged charged');
-  const spread=knives.map(k=>Math.atan2(k.vy,k.vx)).sort((x,y)=>x-y);
-  assert(Math.abs(spread[2]-spread[0]-2*W.fan.spread)<1e-6,'fan spread');
-  assert.equal(p.ammo,3,'consumed 1 ammo');
+  assert.equal(p.ammo,0,'ammo empty after 1 throw');
+  assert(p.reload>W.reload-0.05&&evs.includes('reload'),'auto-reloads immediately after 1 throw');
   run(e,40);
   assert.equal(150-life(a),W.charge.damage,'full-charge knife fan deals full charge damage');
+  // Mid-reload tap daggerSlash still works!
+  Object.assign(a,{x:334,invuln:0}); p.cooldown=0;
+  run(e,2,()=>[{fire:true,a:0},{},{}]);
+  const evs2=run(e,1,()=>[{fire:false,a:0},{},{}]);
+  assert(evs2.includes('daggerSlash')&&p.reload>0,'dagger slash still works during knife reload');
+  // Reload completes cleanly back to ammo=1
+  run(e,Math.ceil(W.reload*60)+5);
+  assert.equal(p.reload,0); assert.equal(p.ammo,1,'reloaded back to 1 throw');
  }
- // 3) Q Press 1: summons Marionette for 20s (30s CD); tap = Marionette leaps forward & slashes farther!
+ // 3) Q Summon (20s/30s CD) + Tap: Marionette steps right beside Rối Sư (+18px) & extends arm to slash VERY FAR (92px)!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:260,y:300,a:0}); Object.assign(a,{x:375,y:300}); Object.assign(b,{x:880,y:540});
   let evs=run(e,1,()=>[{skill:true,a:0,right:true},{},{}]);
   assert(evs.includes('puppet')&&p.puppet,'puppet summoned');
-  assert(p.puppet.x<p.x-20,'starts behind him'); assert(p.puppet.rise>0);
+  assert(p.puppet.x<p.x-20,'starts behind him');
   assert(p.skillCd>P.cooldown-0.05,'30s cooldown from cast');
   assert(p.puppet.time>P.time-0.05,'20s duration');
-  const x0=p.x; run(e,8,()=>[{right:true,a:0},{},{}]);
-  assert.equal(p.x,x0,'no moving during brief cast');
-  run(e,Math.ceil(P.cast*60));
+  run(e,Math.ceil(P.cast*60)+2);
   assert.equal(p.puppet.rise,0);
-  // Tap attack: Marionette vaults from behind Rối Sư past him to ~x=332 and slashes foe at x=375!
   run(e,2,()=>[{fire:true,a:0},{},{}]);
   evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
-  assert(evs.includes('puppetSlash'),'tap triggers Marionette forward leap-slash');
-  assert(p.puppet.x>p.x+40,'Marionette leapt forward ahead of Rối Sư: '+(p.puppet.x-p.x));
-  assert.equal(150-life(a),P.slashDmg,'Marionette extended slash hit distant foe');
-  // Continuous tap chains right away once slashDelay passes!
-  a.invuln=0; a.x=375;
-  run(e,Math.ceil(P.slashDelay*60)+1);
-  run(e,2,()=>[{fire:true,a:0},{},{}]);
-  evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
-  assert(evs.includes('puppetSlash'),'continuous tap chains puppet slashes');
+  assert(evs.includes('puppetSlash'),'tap triggers puppet extended-arm slash');
+  assert(p.puppet.x>p.x&&p.puppet.x<=p.x+P.lungeRange+2,'Marionette stays right next to Rối Sư: '+(p.puppet.x-p.x));
+  assert.equal(150-life(a),P.slashDmg,'extended arm slash hits distant foe 115px from Rối Sư');
  }
- // 4) Hold & release while puppet active: Marionette spits 3-5 venomous poison needles + poison DoT!
+ // 4) Hold & release while puppet active: Marionette spits 1 HUGE, powerful venomous needle (pierces + strong DoT)!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:260,y:300,a:0}); Object.assign(a,{x:390,y:300}); Object.assign(b,{x:880,y:540});
+  Object.assign(p,{x:260,y:300,a:0}); Object.assign(a,{x:380,y:300}); Object.assign(b,{x:440,y:300});
   run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+2);
   run(e,Math.ceil(P.needleTime*60)+2,()=>[{fire:true,a:0},{},{}]);
   let evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
-  assert(evs.includes('puppetSpit'),'hold & release spits poison needles from mouth');
-  const needles=s.bullets.filter(k=>k.needle&&k.poison&&k.owner===0);
-  assert.equal(needles.length,P.needleMax,'full charge spits 5 poison needles');
+  assert(evs.includes('puppetSpit'),'hold & release spits giant poison needle');
+  const needles=s.bullets.filter(k=>k.bigNeedle&&k.needle&&k.poison&&k.owner===0);
+  assert.equal(needles.length,1,'fires exactly 1 HUGE venomous needle');
+  assert.equal(needles[0].dmg,P.needleDmg,'full charge giant needle deals max damage');
+  assert.equal(needles[0].left,2,'full charge giant needle pierces 1 foe');
   run(e,30);
-  assert(a.poisonTime>0,'target is poisoned');
+  assert(a.poisonTime>0&&b.poisonTime>0,'giant needle pierced and poisoned both targets');
   const hpAfterDirect=life(a);
-  assert(hpAfterDirect<150,'direct needle hit damaged target');
+  assert.equal(150-hpAfterDirect,P.needleDmg,'giant needle dealt full direct damage');
   evs=run(e,Math.ceil(P.poisonInterval*60)+4);
-  assert(evs.includes('poison')&&life(a)<hpAfterDirect,'poison DoT ticks damage over time');
+  assert(evs.includes('poison')&&life(a)<hpAfterDirect,'strong poison DoT ticks over time');
  }
- // 5) Q Press 2 while puppet active: Marionette possesses Rối Sư & dashes forward through enemies!
+ // 5) Q 3-Hit Joint Combo while puppet active:
+ //    Q1 -> joint forward slash 1 (puppet stays!); Q2 -> joint forward slash 2 (puppet stays!);
+ //    Q3 -> joint sky-leap (drillUp) -> spinning drill plunge (drillDown) -> drillSlam AoE + poison!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:270,y:300}); Object.assign(b,{x:880,y:540});
+  Object.assign(p,{x:160,y:300,a:0}); Object.assign(a,{x:230,y:300}); Object.assign(b,{x:480,y:300});
   run(e,1,()=>[{skill:true,a:0},{},{}]);
   run(e,Math.ceil((P.cast+P.arm)*60)+4);
-  assert(p.puppet&&!p.puppet.rise,'puppet armed for possession');
-  const h0=life(a);
+  // Q Combo 1: joint dash 1
+  const ha0=life(a);
   let evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
-  assert(evs.includes('possessDash')&&!p.puppet&&p.dash==='possess','Q2 fuses puppet & starts possession dash');
-  assert(e.damage(0,1)===false,'shots fly through Rối Sư mid-possession dash');
-  evs=run(e,Math.ceil(P.dashTime*60)+2);
-  assert(!p.dash&&evs.includes('possessCut'),'possession dash ends and cuts foe passed through');
-  assert(p.x>a.x-25&&p.x>295,'dashed forward ~132px: '+p.x);
-  assert.equal(h0-life(a),P.dashDmg,'possession dash deals dashDmg');
+  assert(evs.includes('puppetDash1')&&p.dash==='puppet1'&&p.puppet&&p.puppet.combo===1,'Q1 launches joint forward slash 1 and keeps puppet');
+  assert(e.damage(0,1)===false,'invuln during Q1 joint dash');
+  evs=run(e,Math.ceil(P.dashTime*60)+4);
+  assert(!p.dash&&evs.includes('possessCut')&&ha0-life(a)===P.dashDmg,'Q1 cuts foe in path');
+  assert(p.puppet&&p.puppet.combo===1,'puppet remains alive for Q2');
+  // Q Combo 2: joint dash 2
+  run(e,Math.ceil(P.comboCd*60)+2);
+  const xBeforeQ2=p.x;
+  evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(evs.includes('puppetDash2')&&p.dash==='puppet2'&&p.puppet&&p.puppet.combo===2,'Q2 chains joint forward slash 2');
+  run(e,Math.ceil(P.dashTime*60)+4);
+  assert(p.x>xBeforeQ2+80&&p.puppet&&p.puppet.combo===2,'Q2 flew forward and puppet stays ready for Q3 drill');
+  // Q Combo 3: joint sky-leap & spinning Marionette Drill slam onto foe B!
+  run(e,Math.ceil(P.comboCd*60)+2);
+  Object.assign(b,{x:p.x+P.drillRange,y:300,invuln:0});
+  const hb0=life(b);
+  evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(evs.includes('drillLeap')&&p.air==='drillUp'&&p.puppet,'Q3 launches joint sky-leap');
+  assert(e.damage(0,1)===false,'airborne invuln during Q3 drillUp');
+  evs=run(e,Math.ceil(P.drillRise*60)+2);
+  assert(evs.includes('drillDive')&&p.air==='drillDown','transitions into spinning Marionette Drill dive');
+  assert(e.damage(0,1)===false,'airborne invuln during Q3 drillDown');
+  evs=run(e,Math.ceil(P.drillDive*60)+3);
+  assert(evs.includes('drillSlam')&&p.air===''&&!p.puppet,'Q3 drillSlam impacts and finishes puppet form');
+  assert.equal(hb0-life(b),P.drillDmg,'Q3 drill slam deals heavy AoE damage');
+  assert(b.poisonTime>0,'Q3 drill slam poisons impacted foes');
  }
  // 6) Foes can shoot the puppet down: broken, it is gone and he is stunned.
  {
@@ -1316,7 +1346,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('puppet')&&(evs.includes('puppetSlash')||evs.includes('puppetSpit')),'bot Rối Sư uses puppet attacks');
  }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Quạt 3 Dao, Rối 20s/30s, Kim Độc, Nhập Xác)');
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan)');
 
 
 

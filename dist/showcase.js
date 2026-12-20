@@ -272,18 +272,29 @@
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else if (charKey === 'roi-su') {
-      // Rối Sư: during Q2 Possession Dash the Marionette fuses into his body; tap slash & throw use throw8dir;
-      // while controlling the puppet he holds the mahogany-gold cross-bar (control8dir).
-      if (dashing && cfg.puppet8dir && ss.ready(cfg.puppet8dir.file)) {
-        spec = cfg.puppet8dir; row = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
-        col = 1;  // possessed Marionette forward-lunge strike form!
-      } else if ((shooting || swing > 0) && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+      // Rối Sư: dedicated 8-dir forehand/backhand dagger slash (slash8dir), 4-frame golden-wire knife reload,
+      // 3-knife fan throw (throw8dir), puppet cross-bar control (control8dir), Q1/Q2 joint slash-dash, and Q3 joint drill dive!
+      if (dashing && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
+        spec = cfg.slash8dir;
+        row = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
+        col = cutHand === 'back' ? 4 : 1;  // dynamic forward dagger slash lunge alongside his puppet!
+      } else if (leaping && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
+        spec = cfg.slash8dir;
+        row = leapProgress >= 0.7 ? 4 : aimRow;  // face downward plunging with the drill on dive!
+        col = leapProgress >= 0.7 ? 1 : 0;
+      } else if (swing > 0 && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
+        spec = cfg.slash8dir; row = aimRow;
+        col = (cutHand === 'back' ? 3 : 0) + (swing < 0.18 ? 0 : swing < 0.68 ? 1 : 2);
+      } else if (shooting && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
         spec = cfg.throw8dir; row = aimRow;
-        col = (recoil > 0.72 || (swing > 0 && swing < 0.6)) ? cfg.throw8dir.releaseCol : cfg.throw8dir.followCol;
+        col = recoil > 0.72 ? cfg.throw8dir.releaseCol : cfg.throw8dir.followCol;
       } else if (controlling && cfg.control8dir && ss.ready(cfg.control8dir.file)) {
         spec = cfg.control8dir; row = aimRow;
         const backpedal = moving && Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
         col = moving ? cfg.control8dir.runCols[backpedal ? 5 - walkCol : walkCol] : cfg.control8dir.idleCol;
+      } else if (reloading && !moving && cfg.reload && ss.ready(cfg.reload.file)) {
+        spec = cfg.reload; row = 0;
+        col = Math.max(0, Math.min(cfg.reload.cols - 1, Math.floor(Math.max(0, Math.min(0.999, reloadProgress)) * cfg.reload.cols)));
       } else if (charge > 0.08 && !moving && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
         spec = cfg.throw8dir; row = aimRow; col = cfg.throw8dir.windCol;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
@@ -983,7 +994,22 @@
     return true;
   }
 
-  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels, drawCompanion, drawPuppet };
+  // Q3 Joint Sky-Dive: Gothic Marionette plunging headfirst with both arms fused into a spinning corkscrew drill!
+  function drawPuppetDrill(c, charKey, opts = {}) {
+    const ss = window.SpriteSheets;
+    const spec = ss?.manifest?.characters?.[charKey]?.drill;
+    if (!spec || !ss.ready(spec.file)) return false;
+    const {time = 0, footX = 0, footY = 0, lift = 0} = opts;
+    const col = ((Math.floor(time * 22) % spec.cols) + spec.cols) % spec.cols;
+    const prev = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    c.drawImage(ss.images[spec.file], col * spec.cellW, 0, spec.cellW, spec.cellH,
+      Math.round(footX) - spec.anchor[0], Math.round(footY - lift) - spec.anchor[1], spec.cellW, spec.cellH);
+    c.imageSmoothingEnabled = prev;
+    return true;
+  }
+
+  const api = { SKINS, BY_INDEX, isSheetHero, drawSheetHero, drawHeroSprite, drawBattleHero: drawHeroSprite, drawGunPixels, drawCompanion, drawPuppet, drawPuppetDrill };
   window.HeroArt = api;
   window.TankArt = api;
   window.Showcase = { skins: SKINS, drawHero: drawHeroToCanvas, drawTank: drawHeroToCanvas };
