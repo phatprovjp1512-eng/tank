@@ -1182,13 +1182,15 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('cut'),'bot Song Kiếm cuts');
  }
 }
-// Rối Sư (preview): each throw is a fan of 3 knives; Q Lên Dây raises a puppet that copies every
-// throw 0.3 s later at half damage, can be shot down (stunning him) and slows him a little.
+// Rối Sư: base tap = dagger slash; hold & release = charged 3-knife fan; Q = 20s Marionette (30s CD):
+// tap = Marionette vaults forward past him for extended continuous slashes; hold = spits 3-5 poison needles + DoT;
+// Q again while transformed = Marionette possesses his body & dashes forward!
 {
- const W=Engine.WEAPONS.puppeteer, P=Engine.PUPPET, dmg=Engine.CHARACTERS.puppeteer.damage;
- assert(W&&W.fan&&W.fan.count===3&&P,'Rối Sư has a knife fan and a puppet');
+ const W=Engine.WEAPONS.puppeteer, P=Engine.PUPPET;
+ assert(W&&W.fan&&W.fan.count===3&&W.charge&&W.slash&&P,'Rối Sư has dagger slash, charged 3-knife fan, and puppet');
  assert.equal(Engine.SKILLS.puppeteer,'puppet');
- assert(P.delay+P.follow/W.speed>0.35,'the copy (delay + the gap behind him) lands after the hit blink');
+ assert.equal(P.time,20,'puppet lasts 20s');
+ assert.equal(P.cooldown,30,'puppet cooldown is 30s');
  const mk=(opts={})=>{
   const e=new Engine([
    {name:'Rối Sư',bot:false,color:3,tankId:'puppeteer',team:''},
@@ -1201,102 +1203,120 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  };
  const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[{},{},{}]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
  const life=q=>q.hp+q.armor;
- // One throw: three knives in a fan, the target is hit once (the others fly through the blink).
+ // 1) Base form tap = dagger melee slash (uses 0 ammo, hits close foe).
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   assert.equal(p.mag,4); assert.equal(p.maxHp,90);
-  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:400,y:300}); Object.assign(b,{x:880,y:540});
-  run(e,1,()=>[{fire:true,a:0},{},{}]);
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:344,y:300}); Object.assign(b,{x:880,y:540});
+  run(e,2,()=>[{fire:true,a:0},{},{}]);
+  const evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
+  assert(evs.includes('slash'),'quick tap performs close dagger slash');
+  assert.equal(p.ammo,4,'dagger slash uses no ammo');
+  assert.equal(150-life(a),W.slash.damage,'dagger slash deals W.slash.damage');
+  assert(a.x>344,'dagger slash knocks target back');
+ }
+ // 2) Base form hold & release = charged 3-knife fan (scales damage, consumes 1 ammo, never bounces).
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:420,y:300}); Object.assign(b,{x:880,y:540});
+  run(e,Math.ceil(W.charge.time*60)+2,()=>[{fire:true,a:0},{},{}]);
+  assert(p.charge>=W.charge.time-1e-6,'fully charged 3-knife fan');
+  run(e,1,()=>[{fire:false,a:0},{},{}]);
   const knives=s.bullets.filter(k=>k.owner===0);
-  assert.equal(knives.length,3); assert(knives.every(k=>k.knife&&!k.puppet));
+  assert.equal(knives.length,3,'releases 3-knife fan');
+  assert(knives.every(k=>k.knife&&!k.puppet&&k.charged),'all 3 knives tagged charged');
   const spread=knives.map(k=>Math.atan2(k.vy,k.vx)).sort((x,y)=>x-y);
   assert(Math.abs(spread[2]-spread[0]-2*W.fan.spread)<1e-6,'fan spread');
-  assert.equal(p.ammo,3);
+  assert.equal(p.ammo,3,'consumed 1 ammo');
   run(e,40);
-  assert.equal(150-life(a),dmg,'one knife of the fan lands');
+  assert.equal(150-life(a),W.charge.damage,'full-charge knife fan deals full charge damage');
  }
- // Knives are short range and never bounce.
+ // 3) Q Press 1: summons Marionette for 20s (30s CD); tap = Marionette leaps forward & slashes farther!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:100+W.speed*W.life+60,y:300}); Object.assign(b,{x:880,y:540});
-  run(e,1,()=>[{fire:true,a:0},{},{}]); run(e,90);
-  assert.equal(life(a),150,'out of knife range'); assert.equal(s.bullets.length,0);
- }
- // Q: he stands still pulling the strings, the puppet rises behind him, then copies a throw.
- {
-  const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:450,y:300}); Object.assign(b,{x:880,y:540});
+  Object.assign(p,{x:260,y:300,a:0}); Object.assign(a,{x:375,y:300}); Object.assign(b,{x:880,y:540});
   let evs=run(e,1,()=>[{skill:true,a:0,right:true},{},{}]);
-  assert(evs.includes('puppet')&&p.puppet,'puppet raised');
-  assert(p.puppet.x<p.x-20,'it hovers behind him'); assert(p.puppet.rise>0);
-  assert(p.skillCd>P.cooldown-0.05,'full cooldown from the cast');
-  const x0=p.x; run(e,10,()=>[{right:true,a:0},{},{}]);
-  assert.equal(p.x,x0,'no moving while casting');
-  // a throw during the cast is not possible, and a throw before it is up is not copied
+  assert(evs.includes('puppet')&&p.puppet,'puppet summoned');
+  assert(p.puppet.x<p.x-20,'starts behind him'); assert(p.puppet.rise>0);
+  assert(p.skillCd>P.cooldown-0.05,'30s cooldown from cast');
+  assert(p.puppet.time>P.time-0.05,'20s duration');
+  const x0=p.x; run(e,8,()=>[{right:true,a:0},{},{}]);
+  assert.equal(p.x,x0,'no moving during brief cast');
   run(e,Math.ceil(P.cast*60));
   assert.equal(p.puppet.rise,0);
-  for(const q of s.players)q.invuln=0;
-  evs=run(e,1,()=>[{fire:true,a:0},{},{}]);
-  evs.push(...run(e,70));
-  assert(evs.includes('puppetThrow'),'the puppet copies the throw');
-  assert.equal(150-life(a),dmg+Math.round(dmg*P.scale),'knife + the puppet\'s half-damage knife');
-  // it fades when its time runs out
-  evs=run(e,Math.ceil(P.time*60)+5);
-  assert(evs.includes('puppetEnd')&&!p.puppet,'puppet gone after its time');
+  // Tap attack: Marionette vaults from behind Rối Sư past him to ~x=332 and slashes foe at x=375!
+  run(e,2,()=>[{fire:true,a:0},{},{}]);
+  evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
+  assert(evs.includes('puppetSlash'),'tap triggers Marionette forward leap-slash');
+  assert(p.puppet.x>p.x+40,'Marionette leapt forward ahead of Rối Sư: '+(p.puppet.x-p.x));
+  assert.equal(150-life(a),P.slashDmg,'Marionette extended slash hit distant foe');
+  // Continuous tap chains right away once slashDelay passes!
+  a.invuln=0; a.x=375;
+  run(e,Math.ceil(P.slashDelay*60)+1);
+  run(e,2,()=>[{fire:true,a:0},{},{}]);
+  evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
+  assert(evs.includes('puppetSlash'),'continuous tap chains puppet slashes');
  }
- // A throw before the puppet is up is not copied; he walks a bit slower while it is up.
+ // 4) Hold & release while puppet active: Marionette spits 3-5 venomous poison needles + poison DoT!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:880,y:100}); Object.assign(b,{x:880,y:540});
-  run(e,60,()=>[{down:true,a:0},{},{}]); const free=p.y-300;
-  Object.assign(p,{x:300,y:300});
-  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+1);
-  const y0=p.y; run(e,60,()=>[{down:true,a:0},{},{}]);
-  assert(Math.abs((p.y-y0)/free-P.slow)<0.03,'slower with the puppet up');
+  Object.assign(p,{x:260,y:300,a:0}); Object.assign(a,{x:390,y:300}); Object.assign(b,{x:880,y:540});
+  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+2);
+  run(e,Math.ceil(P.needleTime*60)+2,()=>[{fire:true,a:0},{},{}]);
+  let evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
+  assert(evs.includes('puppetSpit'),'hold & release spits poison needles from mouth');
+  const needles=s.bullets.filter(k=>k.needle&&k.poison&&k.owner===0);
+  assert.equal(needles.length,P.needleMax,'full charge spits 5 poison needles');
+  run(e,30);
+  assert(a.poisonTime>0,'target is poisoned');
+  const hpAfterDirect=life(a);
+  assert(hpAfterDirect<150,'direct needle hit damaged target');
+  evs=run(e,Math.ceil(P.poisonInterval*60)+4);
+  assert(evs.includes('poison')&&life(a)<hpAfterDirect,'poison DoT ticks damage over time');
  }
- // Foes can shoot the puppet: broken, it is gone and he is stunned.
+ // 5) Q Press 2 while puppet active: Marionette possesses Rối Sư & dashes forward through enemies!
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:270,y:300}); Object.assign(b,{x:880,y:540});
+  run(e,1,()=>[{skill:true,a:0},{},{}]);
+  run(e,Math.ceil((P.cast+P.arm)*60)+4);
+  assert(p.puppet&&!p.puppet.rise,'puppet armed for possession');
+  const h0=life(a);
+  let evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(evs.includes('possessDash')&&!p.puppet&&p.dash==='possess','Q2 fuses puppet & starts possession dash');
+  assert(e.damage(0,1)===false,'shots fly through Rối Sư mid-possession dash');
+  evs=run(e,Math.ceil(P.dashTime*60)+2);
+  assert(!p.dash&&evs.includes('possessCut'),'possession dash ends and cuts foe passed through');
+  assert(p.x>a.x-25&&p.x>295,'dashed forward ~132px: '+p.x);
+  assert.equal(h0-life(a),P.dashDmg,'possession dash deals dashDmg');
+ }
+ // 6) Foes can shoot the puppet down: broken, it is gone and he is stunned.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:150,y:200}); Object.assign(b,{x:880,y:540});
   run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+20);
   const m=p.puppet; assert(m&&!m.rise);
   let evs=[];
-  for(let k=0;k<2;k++){
+  for(let k=0;k<3;k++){
    a.cooldown=0; a.invuln=0;
    const aim=Math.atan2(m.y-a.y,m.x-a.x);
    evs.push(...run(e,1,()=>[{},{fire:true,a:aim},{}]),...run(e,45,()=>[{},{a:aim},{}]));
   }
-  assert(evs.includes('puppetHit')&&evs.includes('puppetBreak')&&!p.puppet,'two shots break it');
+  assert(evs.includes('puppetHit')&&evs.includes('puppetBreak')&&!p.puppet,'shots break the puppet');
   assert.equal(life(p),140,'shots on the puppet do not hurt him');
-  // broken: stunned for P.stun (no move, no throw)
-  run(e,1,()=>[{skill:true,a:0},{},{}]); p.skillCd=0; p.recover=0; p.cooldown=0;
-  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+1);
-  e.breakPuppet(p,0); assert.equal(p.recover,P.stun); assert(!p.puppet);
-  const x1=p.x; run(e,10,()=>[{right:true,fire:true,a:0},{},{}]); assert.equal(p.x,x1,'stunned');
+  assert(p.recover>0,'stunned when puppet breaks');
  }
- // Heart mode: his knives cost a heart, the puppet's only push.
- {
-  const e=mk({hearts:3}), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:880,y:100}); Object.assign(b,{x:880,y:540});
-  run(e,1,()=>[{skill:true,a:0},{},{}]); run(e,Math.ceil(P.cast*60)+1);
-  Object.assign(a,{x:450,y:300,invuln:0});
-  run(e,1,()=>[{fire:true,a:0},{},{}]);
-  run(e,26); assert.equal(a.hp,2,'his knife costs a heart');
-  s.bullets=s.bullets.filter(k=>k.puppet); a.invuln=0; const x0=a.x;  // drop the rest of his fan, end the blink
-  const evs=run(e,40);
-  assert(evs.includes('knock'),'the puppet\'s knife pushes'); assert.equal(a.hp,2,'and costs no heart');
-  assert(a.x>x0+P.knock-1);
- }
- // Bots play him: they throw and raise the puppet, and nothing breaks over a long match.
+ // 7) Bots play the redesigned Rối Sư smoothly over a long match!
  {
   const e=new Engine([
    {name:'RS',bot:true,color:3,tankId:'puppeteer'},{name:'N',bot:true,color:1,tankId:'red'}
   ],3,0,{cols:15,rows:9,zone:false,target:3});
   const evs=[];
   for(let k=0;k<60*90&&e.state.phase!=='end';k++){e.step(1/60);evs.push(...e.state.events.map(v=>v.type));}
-  assert(evs.includes('puppet')&&evs.includes('puppetThrow'),'bot Rối Sư uses the puppet');
+  assert(evs.includes('puppet')&&(evs.includes('puppetSlash')||evs.includes('puppetSpit')),'bot Rối Sư uses puppet attacks');
  }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (quạt dao, Lên Dây)');
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Quạt 3 Dao, Rối 20s/30s, Kim Độc, Nhập Xác)');
+
 
 

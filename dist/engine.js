@@ -529,6 +529,37 @@
         brain.load = p.power === 'rapid' ? 0.18 : 0.85 + Math.random() * 0.85;
         brain.error = Math.random() * 0.30 - 0.15;
       }
+      // Rối Sư while controlling his puppet: tap to leap-slash at mid-close range, hold to spit poison needles, or press Q to possess-dash!
+      if (p.tankId === 'puppeteer' && p.puppet && !oneShot(p.power)) {
+        if (brain.slashing) {
+          action.fire = false;
+          brain.slashing = false;
+        } else if (p.charge > 0) {
+          action.fire = p.charge < (brain.chargeGoal || PUPPET.needleTime) && !untouchable;
+        } else if (!p.puppet.rise && !p.cooldown && !untouchable) {
+          if (distance < (PUPPET.lungeRange + PUPPET.slashReach) ** 2 && Math.random() < 0.72) {
+            action.a = direction;
+            action.fire = true;
+            brain.slashing = true;
+          } else if (brain.load <= 0 && distance < 300 ** 2) {
+            action.fire = true;
+            brain.chargeGoal = PUPPET.needleTap + (PUPPET.needleTime - PUPPET.needleTap) * (0.4 + Math.random() * 0.6);
+            brain.load = 0.75 + Math.random() * 0.6;
+          }
+        }
+        // Possess-dash forward to finish or engage when puppet has been up a while
+        if (!p.puppet.rise && (p.puppet.age || 0) >= PUPPET.arm + 1.2 && !untouchable &&
+            distance > 55 ** 2 && distance < 140 ** 2 && Math.random() < 0.08) {
+          action.skill = true;
+          action.fire = false;
+        }
+        if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+        else if (distance < 95 ** 2) action.moveA = direction + Math.PI;
+        else if (distance > 180 ** 2) action.moveA = direction;
+        else action.moveA = direction + brain.side * Math.PI / 2;
+        brain.action = action;
+        return action;
+      }
       // Thiên Thương Giáng onto a foe in range (not every time, and not onto a blinking one).
       if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance > 90 ** 2 &&
           distance < (LEAP.range * 0.9) ** 2 && !(foe.invuln > 0.3) && !foe.air && Math.random() < 0.25) {
@@ -538,9 +569,9 @@
       // RC Combat Drone: deploy when foe is at mid-range and bot has breathing room.
       if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > 110 ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
           !(foe.invuln > 0.3) && Math.random() < 0.22) action.skill = true;
-      // Lên Dây: raise the puppet when a fight is on at knife range.
-      if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 250 ** 2 &&
-          !foe.air && Math.random() < 0.3) action.skill = true;
+      // Lên Dây: raise the puppet when a fight is on.
+      if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 260 ** 2 &&
+          !foe.air && Math.random() < 0.35) action.skill = true;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       // Lao Thủ with the jump ready closes in to jumping range; everyone else keeps 140-290 px.
@@ -700,13 +731,12 @@
     //   blast.hearts  hearts it costs in heart mode
     engineer: {mag: 4, delay: 0.45, reload: 3, life: 1.1, bounces: 0, speed: SHOT_SPEED * 0.9,
       blast: {radius: 40, damage: 22, hearts: 1}},
-    // Rối Sư (preview, Test Nhân Vật only): every throw is a fan of knives that never bounce.
-    //   fan.count  knives per throw     fan.spread  radians between two knives
-    // Each knife does the character's damage, but a foe hit by one blinks for 0.35 s, so the
-    // other knives of the same fan fly through him: the fan makes a hit easier, not bigger.
-    // Tuned with bot matches: about as much damage per match as Nam/Nữ in health mode.
-    puppeteer: {mag: 4, delay: 0.65, reload: 3, life: 0.75, bounces: 0, speed: SHOT_SPEED * 1.05,
-      fan: {count: 3, spread: 0.12}}
+    // Rối Sư: quick tap = close dagger slash (Chém Dao); hold & release = charge up and throw
+    // a fan of 3 throwing knives forward (Quạt 3 Dao).
+    puppeteer: {mag: 4, delay: 0.55, reload: 1.8, life: 0.78, bounces: 0, speed: SHOT_SPEED * 1.05,
+      fan: {count: 3, spread: 0.16},
+      charge: {tap: 0.16, time: 0.55, speed: 1.28, min: 18, damage: 30, hearts: 1, pierce: 1, slow: 0.85},
+      slash: {reach: 40, arc: 1.05, damage: 18, hearts: 1, cooldown: 0.34, knock: 10}}
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -755,15 +785,21 @@
   // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
   // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
   const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
-  // Rối Sư's Q, Lên Dây: he stands still for `cast` seconds pulling the strings while the puppet
-  // rises behind him (foes see it coming), then it follows `follow` px behind him for `time`
-  // seconds. It never aims by itself: every throw he makes, it makes too, `delay` seconds later,
-  // from where it hovers, the same way, each knife doing `scale` of the damage (in heart mode its
-  // knives cost no heart, they only push the foe back `knock` px). Foes can shoot it (`hp`,
-  // `hitbox` px); broken, it is gone and he is stunned for `stun` seconds. While it is up he
-  // moves at `slow` speed. The cooldown counts from the cast.
-  const PUPPET = {cast: 0.4, time: 5, cooldown: 14, delay: 0.3, scale: 0.5, knock: 14, hp: 40, hitbox: 15,
-    follow: 34, speed: 420, stun: 0.5, slow: 0.9};
+  // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 30s cooldown):
+  //   - Press 1: summons his Gothic Marionette for 20s (30s cooldown).
+  //     * Tap attack: the Marionette vaults forward from behind him to extended range and slashes continuously!
+  //     * Hold & release: the Marionette spits a tight volley of 3-5 venomous poison needles from its mouth (direct + poison DoT)!
+  //   - Press 2 (while transformed): the Marionette possesses Rối Sư's body and dashes rapidly forward, slashing enemies passed through!
+  //   - Enemies can shoot the puppet down (`hp`, `hitbox`) to stun Rối Sư briefly (`stun`).
+  const PUPPET = {
+    cast: 0.35, time: 20, cooldown: 30, arm: 0.25, hp: 55, hitbox: 15,
+    follow: 36, speed: 460, stun: 0.5, slow: 0.92,
+    lungeRange: 72, lungeTime: 0.38, slashReach: 52, slashArc: 1.15, slashDmg: 20, slashHearts: 1, slashDelay: 0.30, slashKnock: 12,
+    needleTap: 0.16, needleTime: 0.45, needleMin: 3, needleMax: 5, needleSpread: 0.08,
+    needleSpeed: 420, needleLife: 0.72, needleDmg: 9,
+    poisonTime: 2.6, poisonInterval: 0.65, poisonDmg: 4, poisonSlow: 0.84,
+    dashTime: 0.20, dashSpeed: 660, dashWidth: 24, dashDmg: 26, dashHearts: 1, dashKnock: 18, dashFireDelay: 0.12
+  };
   // Kỹ Sư Drone's Q, Drone Chiến Đấu (RC Combat Drone):
   // - First press launches the drone; Kỹ Sư Drone stands completely still holding the RC controller.
   // - WASD / stick steers the drone (+20% over base speed), mouse aims it, Click / Space fires twin
@@ -1094,7 +1130,7 @@
         const step = Math.min(dt, p.skillTime);
         p.skillTime = Math.max(0, p.skillTime - dt);
         p.body = p.rollA;
-        const speed = p.dash ? DASH.speed : ROLL.speed;
+        const speed = p.dash === 'possess' ? PUPPET.dashSpeed : p.dash ? DASH.speed : ROLL.speed;
         const x = p.x + Math.cos(p.rollA) * speed * speedMul * step;
         const y = p.y + Math.sin(p.rollA) * speed * speedMul * step;
         p.x = x; p.y = y;
@@ -1155,7 +1191,7 @@
       }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
-      const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1);  // Đâm Lén in heart mode, Lên Dây
+      const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1);
       const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging * slowed;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
@@ -1175,19 +1211,19 @@
 
     // Every hit goes through here so skills can hook one place later.
     // amount defaults to the attacker's bullet damage (DEFAULT_STATS without an attacker).
-    // opts.pierceArmor skips armor (storm damage).
+    // opts.pierceArmor skips armor (storm damage); opts.dot skips invuln blink (poison ticks).
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
-      if ((p.skillTime > 0 || p.air) && attacker >= 0) return false;  // rolling or in the sky: shots fly through
+      if (!opts.dot && (p.skillTime > 0 || p.air) && attacker >= 0) return false;  // rolling or in the sky: shots fly through
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
         if (atk) this.engage(atk);  // landing a hit keeps the shooter in combat
       }
       if (attacker >= 0) this.engage(p);  // so does being hit by a player (storm ticks do not count)
-      if (p.invuln > 0) return false;
-      if (p.power === 'shield') {
+      if (!opts.dot && p.invuln > 0) return false;
+      if (!opts.dot && p.power === 'shield') {
         this.emit('shield', p, i);
         p.power = '';
         p.powerTime = 0;
@@ -1203,8 +1239,8 @@
       }
       p.hp = Math.max(0, Number.isFinite(amount) ? Math.round(p.hp - amount) : 0);
       if (p.hp > 0) {
-        p.invuln = this.hearts ? HEART_GRACE : 0.35;
-        this.emit('hit', p, i);
+        if (!opts.dot) p.invuln = this.hearts ? HEART_GRACE : 0.35;
+        this.emit(opts.dot ? 'poison' : 'hit', p, i);
         return true;
       }
       p.alive = false;
@@ -1216,6 +1252,8 @@
       p.piloting = false;
       p.shadowTime = 0;
       p.dashLeft = 0;
+      p.poisonTime = 0;
+      p.poisonTick = 0;
       delete p.dash; delete p.dashHit;
       delete p.leapX; delete p.leapY;
       if (p.puppet) { this.emit('puppetEnd', p.puppet, i); delete p.puppet; }
@@ -1239,7 +1277,7 @@
       p.maxArmor = this.hearts ? 0 : stats.armor;
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
-      Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false});
+      Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false, poisonTime: 0, poisonTick: 0});
       this.state.missiles = this.state.missiles.filter(m => !(m.drone && m.owner === i));
       delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0;
       delete p.puppet;
@@ -1323,15 +1361,27 @@
       return true;
     }
 
-    // Each tick of Ảnh Bộ: cut every foe she brushes past (once each).
+    // Each tick of Ảnh Bộ or Rối Sư's Possession Dash: cut every foe brushed past (once each).
     dashSweep(p, i) {
-      const {players} = this.state;
+      const {players, walls} = this.state;
+      const possess = p.dash === 'possess';
+      const w = possess ? PUPPET.dashWidth : DASH.width;
+      const dmg = possess ? PUPPET.dashDmg : DASH.damage;
+      const hearts = possess ? PUPPET.dashHearts : DASH.hearts;
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || p.dashHit.includes(j)) return;
-        if (d2(p, q) > (RADIUS + DASH.width) ** 2) return;
+        if (d2(p, q) > (RADIUS + w) ** 2) return;
         if (q.team && p.team && q.team === p.team) return;
         p.dashHit.push(j);
-        if (this.damage(j, i, DASH.damage, {hearts: DASH.hearts})) this.emit('dashCut', q, j);
+        if (this.damage(j, i, dmg, {hearts})) {
+          this.emit(possess ? 'possessCut' : 'dashCut', q, j);
+          if (possess && q.alive) {
+            const a = Math.atan2(q.y - p.y, q.x - p.x);
+            q.x += Math.cos(a) * PUPPET.dashKnock;
+            q.y += Math.sin(a) * PUPPET.dashKnock;
+            separateFromWalls(q, walls);
+          }
+        }
       });
       if (p.skillTime > 0) return;
       delete p.dash; delete p.dashHit;
@@ -1404,16 +1454,19 @@
       return true;
     }
 
-    // Lên Dây: the puppet rises behind Rối Sư while he stands still pulling the strings.
+    // Lên Dây (Q Press 1): summon the Gothic Marionette behind Rối Sư for 20s (30s cooldown).
     raisePuppet(p, i) {
       if (p.puppet || p.cooldown > 0.2) return false;
       const a = heading(p.a);
       p.puppet = {x: p.x - Math.cos(a) * PUPPET.follow, y: p.y - Math.sin(a) * PUPPET.follow, a,
-        hp: PUPPET.hp, time: PUPPET.cast + PUPPET.time, rise: PUPPET.cast, queue: [], strike: 0};
+        hp: PUPPET.hp, time: PUPPET.cast + PUPPET.time, rise: PUPPET.cast,
+        age: 0, lunge: 0, lx: p.x, ly: p.y, hand: 1, strike: 0, spit: 0};
       this.clampPuppet(p.puppet);
       p.recover = PUPPET.cast;
       p.cooldown = Math.max(p.cooldown, PUPPET.cast);
-      p.skillCd = this.gameMode === 'test' ? 2.4 : PUPPET.cooldown;
+      p.charge = 0;
+      this.holdTime[i] = 0;
+      p.skillCd = this.gameMode === 'test' ? 3.5 : PUPPET.cooldown;
       this.engage(p);
       this.emit('puppet', p.puppet, i);
       return true;
@@ -1424,37 +1477,118 @@
       m.y = clamp(m.y, PUPPET.hitbox, this.worldH - PUPPET.hitbox);
     }
 
-    // The puppet hovers `follow` px behind its master (it floats over walls) and replays his throws.
+    // The Marionette hovers behind Rối Sư at rest, leaps forward past him during continuous slashes,
+    // and shifts slightly beside his aim while spitting poison needles.
     advancePuppet(p, i, dt) {
       const m = p.puppet;
       if (!p.alive) { delete p.puppet; return; }
       m.time -= dt;
+      m.age = (m.age || 0) + dt;
       if (m.time <= 0) { this.emit('puppetEnd', m, i); delete p.puppet; return; }
       if (m.rise > 0) m.rise = Math.max(0, m.rise - dt);
       if (m.strike > 0) m.strike = Math.max(0, m.strike - dt);
-      const tx = p.x - Math.cos(p.a) * PUPPET.follow, ty = p.y - Math.sin(p.a) * PUPPET.follow;
-      const gap = Math.hypot(tx - m.x, ty - m.y), step = PUPPET.speed * dt;
+      if (m.spit > 0) m.spit = Math.max(0, m.spit - dt);
+      if (m.lunge > 0) m.lunge = Math.max(0, m.lunge - dt);
+      let tx, ty, spd = PUPPET.speed;
+      if (m.lunge > 0) {
+        tx = p.x + Math.cos(p.a) * PUPPET.lungeRange;
+        ty = p.y + Math.sin(p.a) * PUPPET.lungeRange;
+        spd = PUPPET.speed * 1.9;
+      } else if (m.spit > 0 || p.charge >= PUPPET.needleTap * 0.5) {
+        tx = p.x + Math.cos(p.a) * 20 - Math.sin(p.a) * 18;
+        ty = p.y + Math.sin(p.a) * 20 + Math.cos(p.a) * 18;
+        spd = PUPPET.speed * 1.35;
+      } else {
+        tx = p.x - Math.cos(p.a) * PUPPET.follow;
+        ty = p.y - Math.sin(p.a) * PUPPET.follow;
+      }
+      const gap = Math.hypot(tx - m.x, ty - m.y), step = spd * dt;
       if (gap > step) { m.x += (tx - m.x) * step / gap; m.y += (ty - m.y) * step / gap; } else { m.x = tx; m.y = ty; }
       this.clampPuppet(m);
       m.a = p.a;
-      for (const throwAt of m.queue) throwAt.t -= dt;
-      while (m.queue.length && m.queue[0].t <= 0) this.puppetThrow(p, i, m.queue.shift().a);
     }
 
-    // The puppet's copy of a throw: same fan, same way, from where it hovers.
-    puppetThrow(p, i, a) {
-      const m = p.puppet, gun = WEAPONS[p.tankId];
-      if (!m || !gun) return;
-      const fan = gun.fan || {count: 1, spread: 0};
-      const dmg = Math.round(statsOf(p.tankId).damage * PUPPET.scale);
-      for (let k = 0; k < fan.count; k++) {
-        const off = (k - (fan.count - 1) / 2) * fan.spread;
-        this.state.bullets.push({id: ++this.serial, x: m.x, y: m.y, owner: i, age: 0, bounces: 0, maxBounces: 0,
-          vx: Math.cos(a + off) * gun.speed, vy: Math.sin(a + off) * gun.speed, life: gun.life,
-          dmg, knife: true, puppet: true, noHeart: true});
+    // Tap attack while controlling puppet: Marionette leaps forward past Rối Sư and slashes continuously at extended range!
+    puppetSlash(p, i) {
+      const m = p.puppet;
+      if (!m || m.rise > 0 || !p.alive || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      const {players, walls} = this.state;
+      const a = heading(p.a);
+      const lungeSpot = {x: p.x + Math.cos(a) * PUPPET.lungeRange, y: p.y + Math.sin(a) * PUPPET.lungeRange};
+      const tr = trace(walls, p, lungeSpot.x - p.x, lungeSpot.y - p.y, PUPPET.hitbox);
+      m.lx = p.x + (lungeSpot.x - p.x) * Math.max(0.25, tr.fraction);
+      m.ly = p.y + (lungeSpot.y - p.y) * Math.max(0.25, tr.fraction);
+      m.x = m.lx; m.y = m.ly;
+      this.clampPuppet(m);
+      m.a = a;
+      m.lunge = PUPPET.lungeTime;
+      m.strike = 0.28;
+      m.hand = -(m.hand || 1);
+      p.cooldown = PUPPET.slashDelay;
+      this.engage(p);
+      this.emit('puppetSlash', {x: m.x, y: m.y, a, hand: m.hand}, i);
+      players.forEach((q, j) => {
+        if (j === i || !q.alive || q.air) return;
+        const dx = q.x - m.x, dy = q.y - m.y, gap = Math.hypot(dx, dy);
+        if (gap > RADIUS + PUPPET.slashReach) return;
+        const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a));
+        if (gap > RADIUS && Math.abs(off) > PUPPET.slashArc) return;
+        if (trace(walls, m, dx, dy, 2).fraction < 1) return;
+        if (!this.damage(j, i, PUPPET.slashDmg, {hearts: PUPPET.slashHearts}) || !q.alive) return;
+        const ka = gap > 0.5 ? Math.atan2(dy, dx) : a;
+        q.x += Math.cos(ka) * PUPPET.slashKnock;
+        q.y += Math.sin(ka) * PUPPET.slashKnock;
+        separateFromWalls(q, walls);
+      });
+      return true;
+    }
+
+    // Hold & release while controlling puppet: Marionette spits a tight volley of 3-5 venomous poison needles from its mouth!
+    puppetSpitNeedles(p, i, charge = 0) {
+      const m = p.puppet;
+      if (!m || m.rise > 0 || !p.alive || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      const a = heading(p.a);
+      const k = clamp((charge - PUPPET.needleTap) / (PUPPET.needleTime - PUPPET.needleTap), 0, 1);
+      const count = Math.round(PUPPET.needleMin + (PUPPET.needleMax - PUPPET.needleMin) * k);
+      const spd = PUPPET.needleSpeed * (1 + 0.18 * k);
+      const mouthX = m.x + Math.cos(a) * 10, mouthY = m.y + Math.sin(a) * 10;
+      for (let n = 0; n < count; n++) {
+        const off = (n - (count - 1) / 2) * PUPPET.needleSpread;
+        this.state.bullets.push({
+          id: ++this.serial, x: mouthX, y: mouthY, owner: i, age: 0, bounces: 0, maxBounces: 0,
+          vx: Math.cos(a + off) * spd, vy: Math.sin(a + off) * spd,
+          life: PUPPET.needleLife, dmg: PUPPET.needleDmg, hearts: 1,
+          needle: true, poison: true, puppet: true
+        });
       }
-      m.strike = 0.25;
-      this.emit('puppetThrow', m, i);
+      m.a = a;
+      m.spit = 0.30;
+      m.strike = 0.24;
+      p.cooldown = 0.42;
+      this.engage(p);
+      this.emit('puppetSpit', {x: mouthX, y: mouthY, a}, i);
+      return true;
+    }
+
+    // Q Press 2 while puppet is active: the Marionette possesses Rối Sư's body and dashes rapidly forward!
+    possessDash(p, i, input = {}) {
+      const m = p.puppet;
+      if (!m || m.rise > 0 || (m.age || 0) < PUPPET.arm || !p.alive || p.skillTime > 0 || p.recover > 0) return false;
+      const [vx, vy] = moveVector(input);
+      const a = vx || vy ? Math.atan2(vy, vx) : heading(p.a);
+      const fromX = m.x, fromY = m.y;
+      delete p.puppet;
+      p.charge = 0;
+      this.holdTime[i] = 0;
+      p.dash = 'possess';
+      p.dashHit = [];
+      p.rollA = a;
+      p.rollBounced = true;  // stops cleanly at walls
+      p.skillTime = PUPPET.dashTime;
+      p.cooldown = Math.max(p.cooldown, PUPPET.dashTime + PUPPET.dashFireDelay);
+      this.engage(p);
+      this.emit('possessDash', {x: p.x, y: p.y, fromX, fromY, a}, i);
+      return true;
     }
 
     // A foe's bullet or orb touching a raised puppet damages it. True when it did.
@@ -1474,8 +1608,11 @@
     }
 
     breakPuppet(q, j) {
+      if (!q.puppet) return;
       this.emit('puppetBreak', q.puppet, j);
       delete q.puppet;
+      q.charge = 0;
+      this.holdTime[j] = 0;
       q.recover = Math.max(q.recover || 0, PUPPET.stun);
       q.cooldown = Math.max(q.cooldown, PUPPET.stun);
     }
@@ -1682,13 +1819,13 @@
       return p.alive && !(p.reload > 0) && p.ammo > 0 && !(p.skillTime > 0) && !p.air && !(p.recover > 0);
     }
 
-    // Lao Thủ's quick tap: a short sideways slash in front (needs no javelin, works while
-    // reloading). Hits everyone in the arc it can reach without a wall in between.
+    // Quick tap melee slash (Lao Thủ spear slash & Rối Sư dagger slash — needs no ammo, works while reloading).
     slash(p, i) {
       const cut = WEAPONS[p.tankId]?.slash;
       if (!cut || !p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
       const {players, walls} = this.state;
       p.cooldown = cut.cooldown;
+      if (p.tankId === 'puppeteer') p.swing = 0.22;
       this.engage(p);
       this.emit('slash', p, i);
       players.forEach((q, j) => {
@@ -1746,7 +1883,7 @@
         speed *= 1 + (c.speed - 1) * k;
         const base = c.min ?? statsOf(p.tankId).damage;
         javelin = {dmg: Math.round(base + (c.damage - base) * k), hearts: full ? c.hearts : 1,
-          left: full ? c.pierce : 1, charged: full};
+          left: full ? (c.pierce || 1) : 1, charged: full};
         if (!full && c.near) Object.assign(javelin, {fall: Math.round(c.near + (c.far - c.near) * k), dist: 0});
       }
       const fan = gun?.fan;
@@ -1763,13 +1900,12 @@
         if (gun?.stick) shot.stick = gun.stick;
         if (gun?.blast) shot.blast = true;
         if (fan) shot.knife = true;
-        if (javelin) Object.assign(shot, javelin, {hit: []});
+        if (javelin) Object.assign(shot, javelin, javelin.left > 1 ? {hit: []} : {});
         if (rapid) shot.rapid = true;
         if (gun) shot.life = rapid ? RAPID_GUN.life : gun.life;
         bullets.push(shot);
       }
       this.emit('shoot', muzzle, i);
-      if (p.puppet && !(p.puppet.rise > 0)) p.puppet.queue.push({t: PUPPET.delay, a: p.a});  // Lên Dây: it copies the throw
       if (gun && !rapid && --p.ammo <= 0) this.startReload(p, i);  // Liên Thanh uses no ammo  // last round out: reload by itself
     }
 
@@ -1879,6 +2015,11 @@
           continue;
         }
         if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts})) {
+          if (b.poison && p.alive) {
+            p.poisonTime = PUPPET.poisonTime;
+            p.poisonTick = PUPPET.poisonInterval;
+            p.poisonBy = b.owner;
+          }
           if (b.hit && --b.left > 0) { b.hit.push(i); continue; }  // full charge: keeps flying through
           return false;
         }
@@ -1949,11 +2090,11 @@
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
           Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: p.spawnX ?? p.x, y: p.spawnY ?? p.y,
-            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, piloting: false});
+            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, piloting: false, poisonTime: 0, poisonTick: 0});
           this.emit('pickup', p, i);
         }
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
-        // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive and RC drone detonation need a new press.
+        // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive, RC drone detonate & Rối Sư's possess-dash need a new press.
         const pressed = !!controls[i].skill && !this.skillHeld[i];
         this.skillHeld[i] = !!controls[i].skill;
         if (p.alive && p.air) {
@@ -1976,6 +2117,8 @@
           }
         } else if (p.alive && p.piloting) {
           if (pressed) this.detonateDrone(p, i);
+        } else if (p.alive && p.puppet) {
+          if (pressed) this.possessDash(p, i, controls[i]);
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (!(p.shadowTime > 0)) { this.dashAsk[i] = false; this.blinkAsk[i] = false; p.dashLeft = 0; }
         if (p.alive && controls[i].reload) this.startReload(p, i);
@@ -1987,6 +2130,14 @@
         if (p.swing > 0) p.swing = Math.max(0, p.swing - dt);
         if (p.slowTime > 0) p.slowTime = Math.max(0, p.slowTime - dt);
         if (p.shadowTime > 0) p.shadowTime = Math.max(0, p.shadowTime - dt);
+        if (p.alive && p.poisonTime > 0) {
+          p.poisonTime = Math.max(0, p.poisonTime - dt);
+          p.poisonTick = (p.poisonTick ?? PUPPET.poisonInterval) - dt;
+          if (p.poisonTick <= 0) {
+            p.poisonTick += PUPPET.poisonInterval;
+            if (!this.hearts) this.damage(i, p.poisonBy ?? -1, PUPPET.poisonDmg, {dot: true});
+          }
+        }
         if (p.comboTime > 0 && (p.comboTime = Math.max(0, p.comboTime - dt)) === 0) p.combo = 0;
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -2005,7 +2156,7 @@
         for (let j = i + 1; j < s.players.length; j++) {
           const q = s.players[j];
           if (!q.alive || q.air || d2(p, q) >= (2 * RADIUS) ** 2) continue;
-          if (p.dash || q.dash) continue;  // Ảnh Bộ slips through players
+          if (p.dash || q.dash) continue;  // Ảnh Bộ & Nhập Xác slip through players
           const dx = q.x - p.x, dy = q.y - p.y;
           const correction = RADIUS / (Math.hypot(dx, dy) || 1) - 0.5;
           p.x -= dx * correction; p.y -= dy * correction;
@@ -2037,9 +2188,24 @@
         if (melee && !oneShot(p.power)) {
           // Song Kiếm: holding fire keeps cutting (no gun, nothing to reload).
           if (held) this.cut(p, i, melee);
+        } else if (p.tankId === 'puppeteer' && p.puppet && !oneShot(p.power)) {
+          // Rối Sư controlling his Marionette: tap = Marionette leaps forward & slashes continuously;
+          // hold & release = Marionette spits venomous poison needles from its mouth!
+          const m = p.puppet;
+          if (held) this.holdTime[i] = (this.holdTime[i] || 0) + dt;
+          if (held && !(m.rise > 0) && !(p.skillTime > 0) && !(p.recover > 0) && !(p.cooldown > 0)) {
+            p.charge = Math.min(PUPPET.needleTime, (p.charge || 0) + dt);
+          } else if (!held && (this.holdTime[i] > 0 || p.charge > 0)) {
+            const charge = p.charge, hold = this.holdTime[i] || 0;
+            p.charge = 0;
+            this.holdTime[i] = 0;
+            if (!(m.rise > 0)) {
+              if (hold > 0 && hold < PUPPET.needleTap) this.puppetSlash(p, i);
+              else if (charge > 0) this.puppetSpitNeedles(p, i, charge);
+            }
+          }
         } else if (charger && !oneShot(p.power)) {
-          // Lao Thủ: holding fire charges (up to charge.time), letting go throws; letting go
-          // sooner than charge.tap slashes instead (no javelin used).
+          // Lao Thủ & Rối Sư (base): holding fire charges & throws; quick tap (< tap) slashes instead!
           if (held) this.holdTime[i] = (this.holdTime[i] || 0) + dt;
           if (held && p.ammo <= 0 && !(p.reload > 0)) this.startReload(p, i);
           else if (held && this.canThrow(p) && !(p.cooldown > 0)) p.charge = Math.min(charger.time, (p.charge || 0) + dt);

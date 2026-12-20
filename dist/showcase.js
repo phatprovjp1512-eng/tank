@@ -272,15 +272,20 @@
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else if (charKey === 'roi-su') {
-      // Rối Sư: a throw shows the release then the follow-through; with the puppet up he works
-      // the strings with both hands (running or standing), facing where he aims.
-      if (shooting && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+      // Rối Sư: during Q2 Possession Dash the Marionette fuses into his body; tap slash & throw use throw8dir;
+      // while controlling the puppet he holds the mahogany-gold cross-bar (control8dir).
+      if (dashing && cfg.puppet8dir && ss.ready(cfg.puppet8dir.file)) {
+        spec = cfg.puppet8dir; row = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
+        col = 1;  // possessed Marionette forward-lunge strike form!
+      } else if ((shooting || swing > 0) && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
         spec = cfg.throw8dir; row = aimRow;
-        col = recoil > 0.72 ? cfg.throw8dir.releaseCol : cfg.throw8dir.followCol;
+        col = (recoil > 0.72 || (swing > 0 && swing < 0.6)) ? cfg.throw8dir.releaseCol : cfg.throw8dir.followCol;
       } else if (controlling && cfg.control8dir && ss.ready(cfg.control8dir.file)) {
         spec = cfg.control8dir; row = aimRow;
         const backpedal = moving && Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
         col = moving ? cfg.control8dir.runCols[backpedal ? 5 - walkCol : walkCol] : cfg.control8dir.idleCol;
+      } else if (charge > 0.08 && !moving && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+        spec = cfg.throw8dir; row = aimRow; col = cfg.throw8dir.windCol;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
