@@ -25,7 +25,7 @@ const STARTERS=[
   // Hiệp Sĩ Khiên: 3-hit sword-wave combo + Hit-3 overhead Excalibur beam + rest; Q 4s stationary giant reflect shield -> forward shockwave!
   {id:'knight',name:'Hiệp Sĩ Khiên',   colorIndex:0, accent:'#e0bb5c', skillTitle:'Kiếm Khí Excalibur · Khiên Phản Đạn', skillDesc:'Đứng yên khi đánh thường, chém 3 phát rồi hồi chiêu: 2 phát đầu bắn kiếm khí lưỡi liềm, phát 3 chém từ trên trời phóng kiếm khí thẳng Excalibur! Q giơ khiên trên tay phóng to đứng yên 4s (khóa 1 hướng, không xoay được) dội ngược mọi đạn; hết 4s hoặc bấm Q lại tung sóng xung kích.', hasSkill:true, isNew:true, preview:true},
   // Chiến Binh Vòng Đao: two returning chakrams instead of a gun; Q circling rings that stop shots, then a fan throw.
-  {id:'chakram',name:'Chiến Binh Vòng Đao', colorIndex:2, accent:'#4fd1a8', skillTitle:'Vòng Đao · Vòng Đao Hộ Thân', skillDesc:'Ném vòng đao bay thẳng rồi tự quay về tay, cứa địch cả lượt đi lẫn lượt về, xuyên qua nhiều người. Có 2 vòng, không cần nạp đạn. Q: 3 vòng đao xoay quanh người 3s chặn đạn và cứa địch đứng sát; nhấn Q lần nữa bắn 3 vòng toả hình quạt.', hasSkill:true, isNew:true, preview:true},
+  {id:'chakram',name:'Chiến Binh Vòng Đao', colorIndex:2, accent:'#4fd1a8', skillTitle:'Vòng Đao · Vòng Đao Hộ Thân', skillDesc:'Ném vòng đao bay thẳng rồi tự quay về tay (xuyên tường lúc về), mỗi lần ném cứa mỗi địch một lần, trượt lượt đi vẫn cứa được lượt về. Có 2 vòng, không cần nạp đạn. Q: 3 vòng đao xoay quanh người 3s chặn đạn và cứa địch đứng sát; nhấn Q lần nữa bắn 3 vòng toả hình quạt.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);

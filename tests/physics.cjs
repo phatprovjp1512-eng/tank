@@ -663,7 +663,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
 {
  const W=Engine.WEAPONS.hunter, C=W.charge, K=W.slash, L=Engine.LEAP;
  assert.equal(W.mag,3); assert.equal(W.reload,3); assert.equal(W.bounces,0); assert.equal(C.time,1.8);
- assert.equal(C.min,20); assert.equal(C.damage,80); assert(K.reach<=50,'the slash is short');
+ assert.equal(C.min,30); assert.equal(C.damage,80); assert(K.reach<=50,'the slash is short');
  assert.equal(Engine.CHARACTERS.hunter.hp,90); assert.equal(Engine.SKILLS.hunter,'leap');
  assert.equal(L.range,256); assert.equal(L.cooldown,14); assert.equal(L.radius,48); assert.equal(L.recover,0.4);
  const mk=(opts={})=>{
@@ -701,7 +701,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   Object.assign(h,{x:150,y:300}); Object.assign(a,{x:800,y:300}); Object.assign(b,{x:800,y:500});
   hold(e,18,{fire:true,a:0}); hold(e,1,{a:0});
   const j=s.bullets[0]; assert(j); assert.equal(h.ammo,2); assert(!j.charged); assert.equal(j.left,1);
-  assert(j.dmg>=20&&j.dmg<30,'weak throw damage '+j.dmg); assert(j.fall>=150&&j.fall<200,'drops early: '+j.fall);
+  assert(j.dmg>=30&&j.dmg<40,'weak throw damage '+j.dmg); assert(j.fall>=150&&j.fall<200,'drops early: '+j.fall);
   fly(e);
   const g=s.spears.find(sp=>sp.ground); assert(g,'lies on the ground');
   assert(Math.abs(g.x-150-j.fall)<12,'dropped after its distance'); assert.equal(a.armor,50);
@@ -1693,6 +1693,29 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   for(let k=0;k<60*300&&e.state.phase!=='end'&&!['ringThrow','ringCatch','ringHit','orbit','orbitFan'].every(t=>evs.has(t));k++){e.step(1/60);for(const v of e.state.events)evs.add(v.type);}
   assert(['ringThrow','ringCatch','ringHit','orbit','orbitFan'].every(t=>evs.has(t)),'bot Vòng Đao throws, catches, orbits and fans: '+[...evs].join(','));
  }
+}
+// Knockbacks and bumps respect walls: a shove away from a wall a player touches still moves them,
+// a big shove never carries a centre across a thin wall or out of the map, and two players
+// overlapping against a wall separate without one going through it.
+{
+ const e=new Engine([{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5,0,{cols:15,rows:9,zone:false});
+ const s=e.state; s.phase='play'; s.items=[]; e.itemDelay=Infinity;
+ s.walls=[{x:0,y:0,w:960,h:12},{x:0,y:12,w:12,h:552},{x:300,y:100,w:12,h:300}];
+ const q={x:312+17,y:200}; e.shove(q,0,20); assert.equal(q.x,349,'shove away from a touching wall moves the full distance');
+ const r={x:300-17,y:200}; e.shove(r,0,40); assert(r.x<=300-17+1e-6,'shove into a wall stops at it');
+ const t={x:312+17,y:200}; e.shove(t,Math.PI/2,20); assert(Math.abs(t.y-220)<1e-6&&t.x===329,'shove along a wall slides');
+ const u={x:12+17,y:300}; e.shove(u,Math.PI,40); assert(u.x>=12+17-1e-6,'never pushed out through the border wall');
+ // Drone blast right next to the border: the victim stays inside the map.
+ const [a,b]=s.players; Object.assign(a,{x:600,y:300}); Object.assign(b,{x:12+18,y:300,invuln:0});
+ e.explodeDrone({x:12+30,y:300,a:Math.PI,owner:0});
+ assert(b.x>=12+17-1e-6,'drone blast never pushes through the border');
+ // Two players overlapping against a wall separate on the open side.
+ Object.assign(a,{x:312+17,y:300,alive:true}); Object.assign(b,{x:312+19,y:300,alive:true});
+ for(let k=0;k<10;k++)e.step(1/60,[{},{}]);
+ assert(a.x>=312+17-1e-6&&b.x>=312+17-1e-6,'nobody bumped into the wall');
+ assert(Math.hypot(a.x-b.x,a.y-b.y)>=30,'they separated');
+ // A centre that somehow ends up inside a wall leaves by the nearest face.
+ const v={x:304,y:200}; e.shove(v,0,0); assert(v.x<=300-17+1e-6||v.x>=312+17-1e-6,'popped out of the wall');
 }
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân)');
 

@@ -265,6 +265,13 @@
       const x = Math.min(x1, x2), y = Math.min(y1, y2);
       const entry = Math.max(x, y), exit = Math.min(Math.max(x1, x2), Math.max(y1, y2));
       if (entry > fraction || entry > exit || exit < 0) return;
+      if (entry < 0) {
+        // Starts overlapping this wall (touching it): only a move deeper into it is blocked, so a
+        // push away from the wall or a slide along it still goes through.
+        const cx = w.x + w.w / 2, cy = w.y + w.h / 2;
+        const px = w.w / 2 + radius - Math.abs(p.x - cx), py = w.h / 2 + radius - Math.abs(p.y - cy);
+        if (px <= py ? dx * (p.x - cx) >= 0 : dy * (p.y - cy) >= 0) return;
+      }
       if (entry < fraction) flipX = flipY = false;
       fraction = Math.max(0, entry);
       if (x >= y) flipX = true;
@@ -309,7 +316,8 @@
         const dx = p.x - clamp(p.x, wall.x, wall.x + wall.w);
         const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
         const dd = dx * dx + dy * dy;
-        if (dd >= rad ** 2 || !dd) continue;
+        if (dd >= rad ** 2) continue;
+        if (!dd) { popOut(p, wall, rad); continue; }
         const correction = rad / Math.sqrt(dd) - 1;
         p.x += dx * correction;
         p.y += dy * correction;
@@ -320,11 +328,22 @@
       const dx = p.x - clamp(p.x, wall.x, wall.x + wall.w);
       const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
       const dd = dx * dx + dy * dy;
-      if (dd >= rad ** 2 || !dd) continue;
+      if (dd >= rad ** 2) continue;
+      if (!dd) { popOut(p, wall, rad); continue; }
       const correction = rad / Math.sqrt(dd) - 1;
       p.x += dx * correction;
       p.y += dy * correction;
     }
+  }
+
+  // A centre that ended up inside a wall leaves by the nearest face.
+  function popOut(p, wall, rad) {
+    const left = p.x - wall.x, right = wall.x + wall.w - p.x, top = p.y - wall.y, bottom = wall.y + wall.h - p.y;
+    const m = Math.min(left, right, top, bottom);
+    if (m === left) p.x = wall.x - rad;
+    else if (m === right) p.x = wall.x + wall.w + rad;
+    else if (m === top) p.y = wall.y - rad;
+    else p.y = wall.y + wall.h + rad;
   }
 
   // Breadth-first route, smoothed to the furthest waypoint reachable in a straight line.
@@ -458,11 +477,13 @@
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
       action.a = direction + brain.error;
       // A blinking foe (just lost a heart) or one up in the sky cannot be hit: wait instead of wasting rounds.
-      const untouchable = foe.invuln > 0.6 || !!foe.air;
+      // A knight's raised shield facing us reflects shots and blocks cuts: walk round it instead.
+      const shielded = foe.guard > 0 && Math.abs(angleGap(direction + Math.PI, foe.guardA)) <= GUARD.arc + 0.2;
+      const untouchable = foe.invuln > 0.6 || !!foe.air || shielded;
       if (p.tankId === 'knight' && !oneShot(p.power)) {
         // Hiệp Sĩ Khiên: launch 3-hit sword-wave + Excalibur combos at mid/close range;
         // raise giant 4s reflect shield against incoming fire and slam shockwave when enemy is in range.
-        action.a = direction + brain.error * 0.45;
+        action.a = direction + brain.error;  // same aim error as the gun bots
         action.moveA = direction;
         if (p.guard > 0) {
           action.a = direction;
@@ -471,7 +492,8 @@
         } else {
           const comboRange = p.combo === 2 ? CLEAVE.exRange - 18 : 210;
           action.fire = brain.load <= 0 && distance < comboRange ** 2 && !untouchable;
-          if (action.fire && !p.cooldown && p.combo === 2) brain.load = 0.35 + Math.random() * 0.45;
+          // Sword waves fly like shots, so each swing waits the gun bots' reaction time.
+          if (action.fire && !p.cooldown) brain.load = 0.85 + Math.random() * 0.85;
           let incoming = false;
           for (const b of bullets) {
             if (!engine.foeShot(b, p, i)) continue;
@@ -520,7 +542,7 @@
         // Same reaction time and aim error as the gun bots, so matches stay fair.
         action.a = direction + brain.error * 0.6;
         action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
-        if (action.fire && !p.cooldown) brain.load = 0.6 + Math.random() * 0.6;
+        if (action.fire && !p.cooldown) brain.load = 0.85 + Math.random() * 0.85;
         const life = p.hp + p.armor;
         if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 55 ** 2 &&
             distance < (DASH.speed * DASH.time * 1.1) ** 2 && Math.random() < 0.35) {
@@ -555,10 +577,11 @@
         action.fire = false;
         brain.slashing = false;
       } else if (cut && p.power !== 'laser' && distance < (RADIUS + cut.reach - 6) ** 2 && !p.cooldown && !untouchable &&
-          !(p.charge >= charger.tap) && !p.air && !(p.recover > 0)) {
+          brain.load <= 0 && !(p.charge >= charger.tap) && !p.air && !(p.recover > 0)) {
         action.a = direction;
         action.fire = true;
         brain.slashing = true;
+        brain.load = 0.6 + Math.random() * 0.6;  // a reaction between slashes too, not every cooldown
       } else if (charger && p.charge > 0 && p.power !== 'laser') {
         // Lao Thủ: keep holding until the planned charge is reached, then let go to throw.
         action.fire = p.charge < brain.chargeGoal && !untouchable;
@@ -592,10 +615,11 @@
         } else if (p.charge > 0) {
           action.fire = p.charge < (brain.chargeGoal || PUPPET.needleTime) && !untouchable;
         } else if (!p.puppet.rise && !p.cooldown && !untouchable) {
-          if (distance < (PUPPET.lungeRange + PUPPET.slashReach) ** 2 && Math.random() < 0.72) {
+          if (brain.load <= 0 && distance < (PUPPET.lungeRange + PUPPET.slashReach) ** 2 && Math.random() < 0.72) {
             action.a = direction;
             action.fire = true;
             brain.slashing = true;
+            brain.load = 0.6 + Math.random() * 0.6;  // same pause between slashes as the other slashers
           } else if (brain.load <= 0 && distance < 300 ** 2) {
             action.fire = true;
             brain.chargeGoal = PUPPET.needleTap + (PUPPET.needleTime - PUPPET.needleTap) * (0.4 + Math.random() * 0.6);
@@ -628,6 +652,7 @@
       if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 260 ** 2 &&
           !foe.air && Math.random() < 0.35) action.skill = true;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+      else if (shielded) action.moveA = direction + brain.side * Math.PI * 0.55;  // flank the shield
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       // Lao Thủ with the jump ready closes in to jumping range; everyone else keeps 140-290 px.
       else if (distance > (SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : SKILLS[p.tankId] === 'puppet' ? 230 : 290) ** 2) action.moveA = direction;
@@ -777,7 +802,7 @@
     //   slash          reach (px past the body), arc (radians each side of the aim), damage,
     //                  hearts, cooldown (seconds before the next slash or charge), knock (px)
     hunter: {mag: 3, delay: 0.8, reload: 3, life: 3, bounces: 0, speed: SHOT_SPEED * 1.1, stick: 4,
-      charge: {tap: 0.2, time: 1.8, speed: 1.8, min: 20, damage: 80, near: 150, far: 520, hearts: 2, pierce: 2, slow: 0.7},
+      charge: {tap: 0.2, time: 1.8, speed: 1.8, min: 30, damage: 80, near: 150, far: 520, hearts: 2, pierce: 2, slow: 0.7},
       slash: {reach: 44, arc: 1.1, damage: 25, hearts: 1, cooldown: 0.45, knock: 14}},
     // Kỹ Sư Drone (preview, Test Nhân Vật only): an energy orb that flies straight and always
     // blows up: on a wall, on the first player it touches, or when its life runs out.
@@ -785,7 +810,7 @@
     //   blast.damage  damage to every enemy in the blast (the one it touched included, once)
     //   blast.hearts  hearts it costs in heart mode
     engineer: {mag: 4, delay: 0.45, reload: 3, life: 1.1, bounces: 0, speed: SHOT_SPEED * 0.9,
-      blast: {radius: 40, damage: 22, hearts: 1}},
+      blast: {radius: 40, damage: 25, hearts: 1}},
     // Rối Sư: quick tap = short, snappy close-range curved dagger slash (Chém Dao);
     // hold & release = charge up and throw 1 precision dagger forward (1-shot mag -> auto-reloads with animation!).
     puppeteer: {mag: 1, delay: 0.45, reload: 1.45, life: 0.82, bounces: 0, speed: SHOT_SPEED * 1.18,
@@ -806,10 +831,10 @@
     red: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},   // Nam Súng Lục
     green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
     hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
-    engineer: {hp: 90, armor: 50, damage: 22, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
+    engineer: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
     blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Song Kiếm (preview)
     puppeteer: {hp: 90, armor: 50, damage: 20, armorRegen: {delay: 4, rate: 10}},  // Rối Sư (preview)
-    knight: {hp: 100, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}},     // Hiệp Sĩ Khiên (preview)
+    knight: {hp: 100, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Hiệp Sĩ Khiên (preview)
     chakram: {hp: 90, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}}      // Chiến Binh Vòng Đao (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
@@ -852,7 +877,7 @@
   //             `exDamage`) that slices through enemies and vaporizes enemy shots, followed
   //             by a mandatory rest pause (`rest` s) before the next 3-hit cycle.
   const CLEAVE = {
-    windup: 0.08, exWindup: 0.16, reach: 42, arc: 1.05, damage: 16, hearts: 1,
+    windup: 0.08, exWindup: 0.16, reach: 42, arc: 1.05, damage: 13, hearts: 1,  // 16 won ~2.5x in bot matches
     delay: 0.42, chain: 1.45, rest: 1.15, knock: 10, slow: 0, step: 0,
     waveSpeed: 440, waveLife: 0.48,
     exRange: 255, exWidth: 18, exDamage: 34, exKnock: 20
@@ -1545,9 +1570,7 @@
           this.emit(puppetDash ? 'possessCut' : 'dashCut', q, j);
           if (puppetDash && q.alive) {
             const a = Math.atan2(q.y - p.y, q.x - p.x);
-            q.x += Math.cos(a) * PUPPET.dashKnock;
-            q.y += Math.sin(a) * PUPPET.dashKnock;
-            separateFromWalls(q, walls);
+            this.shove(q, a, PUPPET.dashKnock);
           }
         }
       });
@@ -1582,9 +1605,7 @@
       p.swing = spin ? 0.4 : 0.24;
       this.engage(p);
       if (!spin) {
-        p.x += Math.cos(p.a) * cfg.step;
-        p.y += Math.sin(p.a) * cfg.step;
-        separateFromWalls(p, walls);
+        this.shove(p, p.a, cfg.step);
       }
       this.emit(spin ? 'spin' : 'cut', p, i);
       players.forEach((q, j) => {
@@ -1605,9 +1626,7 @@
         }
         if (!q.alive) return;
         const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
-        q.x += Math.cos(a) * hit.knock;
-        q.y += Math.sin(a) * hit.knock;
-        separateFromWalls(q, walls);
+        this.shove(q, a, hit.knock);
       });
       if (spin) {
         // The spin cuts enemy bullets out of the air.
@@ -1664,9 +1683,7 @@
         p.cooldown = Math.max(p.cooldown, CLEAVE.rest);
       }
       if (CLEAVE.step > 0) {
-        p.x += Math.cos(p.a) * CLEAVE.step;
-        p.y += Math.sin(p.a) * CLEAVE.step;
-        separateFromWalls(p, walls);
+        this.shove(p, p.a, CLEAVE.step);
       }
 
       if (isEx) {
@@ -1939,9 +1956,7 @@
         if (trace(walls, m, dx, dy, 2).fraction < 1) return;
         if (!this.damage(j, i, PUPPET.slashDmg, {hearts: PUPPET.slashHearts, from: m}) || !q.alive) return;
         const ka = gap > 0.5 ? Math.atan2(dy, dx) : a;
-        q.x += Math.cos(ka) * PUPPET.slashKnock;
-        q.y += Math.sin(ka) * PUPPET.slashKnock;
-        separateFromWalls(q, walls);
+        this.shove(q, ka, PUPPET.slashKnock);
       });
       return true;
     }
@@ -2033,9 +2048,7 @@
         q.poisonTick = PUPPET.poisonInterval;
         q.poisonBy = i;
         const a = q.x === p.x && q.y === p.y ? Math.random() * Math.PI * 2 : Math.atan2(q.y - p.y, q.x - p.x);
-        q.x += Math.cos(a) * PUPPET.drillKnock;
-        q.y += Math.sin(a) * PUPPET.drillKnock;
-        separateFromWalls(q, walls);
+        this.shove(q, a, PUPPET.drillKnock);
       });
       delete p.puppet;
       delete p.leapX; delete p.leapY;
@@ -2074,9 +2087,7 @@
       const atk = this.state.players[b.owner];
       if (atk?.team && q.team && atk.team === q.team) return false;
       const a = Math.atan2(b.vy, b.vx);
-      q.x += Math.cos(a) * PUPPET.knock;
-      q.y += Math.sin(a) * PUPPET.knock;
-      separateFromWalls(q, this.state.walls);
+      this.shove(q, a, PUPPET.knock);
       this.engage(q);
       if (atk) this.engage(atk);
       this.emit('knock', q, j);
@@ -2116,9 +2127,7 @@
         const dx = q.x - m.x, dy = q.y - m.y, dist = Math.hypot(dx, dy);
         if (dist > DRONE.radius) return;
         const ux = dist > 1 ? dx / dist : Math.cos(m.a), uy = dist > 1 ? dy / dist : Math.sin(m.a);
-        q.x += ux * DRONE.knock;
-        q.y += uy * DRONE.knock;
-        separateFromWalls(q, walls);
+        this.shove(q, Math.atan2(uy, ux), DRONE.knock);
       });
       return false;
     }
@@ -2257,9 +2266,7 @@
         if (j === i || !q.alive || d2(p, q) > (LEAP.radius + RADIUS * 0.5) ** 2) return;
         if (!this.damage(j, i, LEAP.damage, {hearts: LEAP.hearts, from: p}) || !q.alive) return;
         const a = q.x === p.x && q.y === p.y ? Math.random() * Math.PI * 2 : Math.atan2(q.y - p.y, q.x - p.x);
-        q.x += Math.cos(a) * LEAP.knock;
-        q.y += Math.sin(a) * LEAP.knock;
-        separateFromWalls(q, walls);
+        this.shove(q, a, LEAP.knock);
       });
       delete p.leapX; delete p.leapY;
     }
@@ -2423,9 +2430,7 @@
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
         if (!this.damage(j, i, cut.damage, {hearts: cut.hearts, from: p}) || !q.alive) return;
         const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
-        q.x += Math.cos(a) * cut.knock;
-        q.y += Math.sin(a) * cut.knock;
-        separateFromWalls(q, walls);
+        this.shove(q, a, cut.knock);
       });
       return true;
     }
@@ -2798,10 +2803,14 @@
           if (p.dash || q.dash) continue;  // Ảnh Bộ & Nhập Xác slip through players
           const dx = q.x - p.x, dy = q.y - p.y;
           const correction = RADIUS / (Math.hypot(dx, dy) || 1) - 0.5;
-          p.x -= dx * correction; p.y -= dy * correction;
-          q.x += dx * correction; q.y += dy * correction;
-          separateFromWalls(p, s.walls);
-          separateFromWalls(q, s.walls);
+          // Wall-aware nudge: a big overlap must never push a centre across a thin wall.
+          const nudge = (o, mx, my) => {
+            const hit = trace(s.walls, o, mx, my, RADIUS);
+            o.x += mx * hit.fraction; o.y += my * hit.fraction;
+            separateFromWalls(o, s.walls);
+          };
+          nudge(p, -dx * correction, -dy * correction);
+          nudge(q, dx * correction, dy * correction);
         }
         const pick = s.items.findIndex(item => d2(item, p) <= 30 ** 2 && this.canTake(p, item.type));
         if (pick !== -1) this.takeItem(p, i, s.items.splice(pick, 1)[0].type);
