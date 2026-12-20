@@ -1498,13 +1498,16 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('block'),'shot reflected in front of the ally');
   assert.equal(life(b),150,'ally behind the shield untouched');
  }
- // 8) The shield rotates toward aim smoothly even while standing still.
+ // 8) The shield is strictly LOCKED to 1 direction while up — cannot rotate with mouse or turn keys!
  {
   const e=duo(), s=e.state, [p]=s.players;
   Object.assign(p,{x:300,y:300,a:0});
   run(e,1,()=>[{skill:true,a:0},{}]);
-  run(e,6,()=>[{a:Math.PI},{}]);
-  assert(Math.abs(p.guardA)<=G.turn*6/60+1e-6&&Math.abs(p.guardA)>0.1,'shield turns smoothly while planted');
+  run(e,30,()=>[{a:Math.PI,turn:1,right:true},{}]);
+  assert.equal(G.turn,0,'shield turn speed is 0');
+  assert.equal(p.guardA,0,'shield angle remains strictly locked to cast direction');
+  assert.equal(p.a,0,'knight facing remains strictly locked while guarding');
+  assert.equal(p.x,300,'knight remains completely planted while guarding');
  }
  // 9) Front melee is blocked & shoved back; pressing Q again slams the forward shockwave cone.
  {

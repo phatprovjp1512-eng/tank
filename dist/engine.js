@@ -829,16 +829,15 @@
     waveSpeed: 440, waveLife: 0.48,
     exRange: 255, exWidth: 18, exDamage: 34, exKnock: 20
   };
-  // His Q, Khiên Thánh Phản Đạn: raises an enlarged radiant shield in front and stands COMPLETELY
-  // STILL (`slow: 0`) for up to `time` = 4 seconds while smoothly rotating aim (`turn` rad/s).
-  //   ALL incoming enemy projectiles (bullets, javelins, knives, poison needles, energy orbs,
-  //   drone shots, sword waves, seeker missiles) hitting the front shield face BOUNCE BACK
-  //   at the enemy (`reflectMul` speed, ownership flipped!) and add a charge (up to `max`).
-  //   Front melee attacks are blocked and shoved back too.
+  // His Q, Khiên Thánh Phản Đạn: raises his hand-held shield, ENLARGES it huge in front, and stands
+  // COMPLETELY STILL (`slow: 0`) LOCKED TO ONE DIRECTION (`turn: 0`) for up to `time` = 4 seconds!
+  //   ALL incoming enemy projectiles hitting the front shield face BOUNCE BACK at the enemy
+  //   (`reflectMul` speed, ownership flipped!) and add a charge (up to `max`).
+  //   Front melee attacks are blocked and shoved back too; flanking from the side or back bypasses it!
   //   Pressing Q again (after `arm` s) or letting the 4s expire slams the shield forward into a
   //   powerful golden shockwave cone (`range`, `cone`, `base` + `per` * charges).
   const GUARD = {
-    time: 4, arm: 0.25, near: 8, far: 36, width: 34, arc: 1.4, turn: 5.5, slow: 0, max: 6,
+    time: 4, arm: 0.25, near: 6, far: 38, width: 38, arc: 1.05, turn: 0, slow: 0, max: 6,
     reflectMul: 1.18,
     range: 136, cone: 0.82, base: 18, per: 7, knock: 28, perKnock: 9, hearts: 1, heartCharge: 2,
     cooldown: 11, recover: 0.2
@@ -1282,10 +1281,14 @@
         // Piloting RC Combat Drone: stands completely still holding the controller.
         return;
       }
+      if (p.guard > 0) {
+        // Giant Reflect Shield (4s): stands completely still and LOCKED to 1 direction — cannot rotate!
+        return;
+      }
       const knightSlashing = p.tankId === 'knight' && (p.cleave > 0 || p.swing > 0 ||
         (input.fire && !(p.cooldown > 0) && !(p.rest > 0) && !oneShot(p.power)));
-      if (p.guard > 0 || knightSlashing) {
-        // Hiệp Sĩ Khiên weakness: stands completely still while guarding OR performing basic sword slashes (can still aim).
+      if (knightSlashing) {
+        // Hiệp Sĩ Khiên weakness: stands completely still while performing basic sword slashes (can still aim).
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         else if (Number.isFinite(input.turn)) p.a = heading(p.a + input.turn * TURN * dt);
         return;
@@ -1686,13 +1689,15 @@
       }
     }
 
-    // Khiên Thánh Phản Đạn: raise the enlarged shield and stand completely still for 4s.
+    // Khiên Thánh Phản Đạn: raises hand-held shield enlarged in front, locked to 1 direction for 4s.
     raiseGuard(p, i, input = {}) {
       if (p.cleave > 0) return false;
       p.combo = 0;
       p.comboTime = 0;
+      const a = Number.isFinite(input.skillA) ? heading(input.skillA) : p.a;
       p.guard = GUARD.time;
-      p.guardA = Number.isFinite(input.skillA) ? heading(input.skillA) : p.a;
+      p.guardA = a;
+      p.a = a;
       p.guardCharge = 0;
       p.guardAge = 0;
       this.holdTime[i] = 0;
@@ -2579,10 +2584,9 @@
         if (p.guard > 0) {
           if (!p.alive) p.guard = 0;
           else {
-            // The shield swings round toward the aim, but only so fast.
+            // Locked strictly to the 1 direction chosen on cast — cannot rotate while guarding!
             p.guardAge = (p.guardAge || 0) + dt;
-            const turn = GUARD.turn * dt;
-            p.guardA = heading(p.guardA + clamp(angleGap(p.a, p.guardA), -turn, turn));
+            p.a = p.guardA;
             p.guard = Math.max(0, p.guard - dt);
             if (!p.guard) this.releaseGuard(p, i);
           }

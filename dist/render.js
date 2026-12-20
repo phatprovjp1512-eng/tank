@@ -1188,7 +1188,11 @@ class Arena {
         }
         drawHero(undefined,false);
       }
-    }else drawHero();
+    }else{
+      const gA=knight&&p.guard>0?(Number.isFinite(p.guardA)?p.guardA:p.a):0;
+      if(knight&&p.guard>0&&Math.sin(gA)<-0.35)this.drawKnightShield(p,tr,t);
+      drawHero();
+    }
     if(p.poisonTime>0&&!this.reduced){
       // Venomous emerald-violet rising bubbles on poisoned enemies!
       tr.poisonBubble=(tr.poisonBubble||0)-dt;
@@ -1758,22 +1762,132 @@ class Arena {
     this.blasts.length=n;
   }
 
-  // Hiệp Sĩ Khiên overlays: enlarged heraldic Tower Greatshield (zero ugly circles!),
+  // Enlarged hand-held Crusader Greatshield: grows directly out of Hiệp Sĩ Khiên's raised shield hand
+  // from normal hand-shield scale (0.36x) up to a towering 50px-tall greatshield, locked to 1 direction!
+  drawKnightShield(p,tr,t){
+    const c=this.ctx, G=window.Engine?.GUARD;
+    if(!(p.guard>0)||!G)return;
+    const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
+    // Spring overshoot expansion: starts at hand-shield size (0.36) and booms up to huge greatshield!
+    const u=Math.min(1,(p.guardAge||0)/0.18);
+    const overshoot=u<1?1+Math.sin(u*Math.PI)*0.08:1;
+    const grow=(0.36+0.64*(1-(1-u)**3))*overshoot;
+    const full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
+    const kick=flash?Math.round((tr.shieldFlash/.18)*3):0;
+    const ca=Math.cos(a), sa=Math.sin(a);
+    // Anchored directly onto his raised shield hand (not floating detached!)
+    const sx=Math.round(ca*(16-kick)), sy=Math.round(sa*(13-kick))-3;
+    // Broad towering front wall when facing N/S (~46px wide!), thick armored fortress wall when E/W (~24px wide, 50px tall!)
+    const faceBroad=Math.abs(sa);
+    const hw=Math.round((11+faceBroad*12)*grow);
+    const hh=Math.round(25*grow);
+    const topY=-hh, midY=Math.round(hh*0.22), botY=hh;
+    const thickX=Math.round((1-faceBroad)*6*grow)*(ca>=0?-1:1);
+
+    const traceShieldPath=(ox,oy,w,ty,my,by)=>{
+      c.beginPath();
+      c.moveTo(ox-w+3,oy+ty);
+      c.lineTo(ox+w-3,oy+ty);
+      c.lineTo(ox+w,oy+ty+4);
+      c.lineTo(ox+w,oy+my);
+      c.lineTo(ox,oy+by);
+      c.lineTo(ox-w,oy+my);
+      c.lineTo(ox-w,oy+ty+4);
+      c.closePath();
+    };
+
+    c.save();
+    // Grounded contact shadow directly beneath the massive lowered greatshield tip
+    c.fillStyle='rgba(11, 8, 20, 0.48)';
+    c.fillRect(sx-hw,sy+botY-2,hw*2,4);
+
+    // Subtle warm golden expansion glow during grow-in / full charge / bullet reflection
+    if(flash||full||u<0.9){
+      c.globalAlpha=flash?0.6:u<0.9?(1-u)*0.55:0.24+0.12*Math.sin(t*10);
+      traceShieldPath(sx,sy,hw+4,topY-3,midY+1,botY+3);
+      c.fillStyle=flash?'#ffffff':'#fff3b8';
+      c.fill();
+      c.globalAlpha=1;
+    }
+
+    // Heavy 3D armored side-wall depth when viewed from E/W profile
+    if(Math.abs(thickX)>=2){
+      traceShieldPath(sx+thickX,sy,hw,topY,midY,botY);
+      c.fillStyle='#14101d'; c.fill();
+      c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
+      traceShieldPath(sx+Math.round(thickX*0.65),sy,Math.max(4,hw-1),topY+1.5,midY,botY-1.5);
+      c.fillStyle='#3b4259'; c.fill();
+    }
+
+    // Crisp outer ink silhouette of the enlarged Greatshield
+    traceShieldPath(sx,sy,hw,topY,midY,botY);
+    c.fillStyle='#14101d'; c.fill();
+    c.lineJoin='miter'; c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
+
+    // Thick beveled royal-gold outer rim
+    traceShieldPath(sx,sy,Math.max(4,hw-2),topY+2,midY,botY-2.5);
+    c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#e8c468';
+    c.fill();
+    // Darker bronze inner bevel line for pixel-art depth
+    traceShieldPath(sx,sy,Math.max(3,hw-4),topY+4,midY-1,botY-5);
+    c.fillStyle=flash?'#fff3b8':'#b87c32';
+    c.fill();
+
+    // Armored steel tower plate face
+    const iw=Math.max(3,hw-5);
+    traceShieldPath(sx,sy,iw,topY+5,midY-1,botY-6);
+    c.fillStyle=flash?'#fff3b8':full?'#d6b25e':'#7b879e';
+    c.fill();
+
+    // Two-tone directional steel sheen (light left bevel, shaded right plate)
+    if(iw>=5){
+      c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#cfd8e8';
+      c.fillRect(sx-iw+1,sy+topY+6,Math.max(2,iw-1),Math.max(4,Math.round(hh*0.62)));
+      c.fillStyle='#4a5568';
+      c.fillRect(sx+1,sy+topY+6,Math.max(2,iw-1),Math.max(4,Math.round(hh*0.62)));
+    }
+
+    // Iconic Crimson & Gold Crusader Sun-Cross emblem emblazoned on the enlarged face!
+    const cw=Math.max(3,Math.round(iw*0.76)), ch=Math.max(6,Math.round(hh*0.64));
+    c.fillStyle=flash?'#ffffff':'#a82834';
+    c.fillRect(sx-cw,sy-4,cw*2,5);
+    c.fillRect(sx-2.5,sy-Math.round(ch*0.78),5,Math.round(ch*1.6));
+    c.fillStyle=flash?'#ffffff':'#fff3b8';
+    c.fillRect(sx-cw+1,sy-3,Math.max(2,cw*2-2),3);
+    c.fillRect(sx-1,sy-Math.round(ch*0.68),2,Math.round(ch*1.38));
+
+    // Gold rivets along top crown
+    c.fillStyle='#ffffff';
+    c.fillRect(sx-hw+3,sy+topY+3,2,2);
+    c.fillRect(sx+hw-5,sy+topY+3,2,2);
+    c.fillRect(sx-1,sy+topY+2,2,2);
+
+    // Sweeping vertical crystal mirror sheen across the reflecting surface
+    const sheen=((t*1.6)%1.4)-0.2;
+    if(sheen>=0&&sheen<=1){
+      const ly=sy+topY+6+Math.round(sheen*(hh*1.45));
+      c.globalAlpha=0.58;
+      c.fillStyle='#ffffff';
+      c.fillRect(sx-iw,ly,iw*2,2);
+      c.globalAlpha=1;
+    }
+    c.restore();
+  }
+
+  // Hiệp Sĩ Khiên overlays: enlarged hand-held Tower Greatshield (front directions) + 4s bar,
   // sleek sword-cooldown recharge bar, overhead Excalibur glint, and front slash arcs.
   knightFx(p,tr,t,dt){
     const c=this.ctx, G=window.Engine?.GUARD, K=window.Engine?.CLEAVE;
     if(tr.shieldFlash>0)tr.shieldFlash=Math.max(0,tr.shieldFlash-dt);
-    // 1) Hit 3 EXCALIBUR overhead windup tell: crisp rising golden star glint on the raised blade (no blocky ground box!)
+    // 1) Hit 3 EXCALIBUR overhead windup tell: crisp rising golden star glint on the raised blade
     if(p.cleave>0&&p.cutHand==='excalibur'&&K){
       const prog=Math.max(0,Math.min(1,1-p.cleave/(K.exWindup||.16)));
       const ox=Math.round(Math.cos(p.a)*12), oy=-34-Math.round(prog*8);
       const sp=4+Math.round(prog*7);
       c.save();
       c.globalAlpha=.45+.55*prog;
-      // Sleek tapered vertical light-glint above the sword hand
       c.fillStyle='#e0bb5c'; c.fillRect(ox-2,oy-sp,4,sp*2+12);
       c.fillStyle='#fff3b8'; c.fillRect(ox-1,oy-sp-2,2,sp*2+14);
-      // 4-point white Excalibur charge star
       c.fillStyle='#ffffff';
       c.fillRect(ox-sp,oy-1,sp*2+1,2);
       c.fillRect(ox-1,oy-sp,2,sp*2+1);
@@ -1800,115 +1914,23 @@ class Arena {
         }
       }
     }
-    // 3) Enlarged 4s Stationary Reflect Shield: authentic big heraldic Crusader Tower Greatshield!
+    // 3) Enlarged 4s Hand-Held Greatshield (drawn in front for E/W/SE/S/SW; North drawn behind hero earlier) + 4s bar
     if(p.guard>0&&G){
       const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
-      const grow=Math.min(1,0.45+(p.guardAge||0)/0.14*0.55);
       const remFrac=Math.max(0,Math.min(1,p.guard/(G.time||4)));
-      const full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
-      const kick=flash?Math.round((tr.shieldFlash/.18)*3):0;
-      const ca=Math.cos(a), sa=Math.sin(a);
-      // Position the enlarged tower greatshield cleanly in front of the knight
-      const sx=Math.round(ca*(25-kick)), sy=Math.round(sa*(20-kick))-2;
-      // Foreshortened width: wide heroic shield face when facing N/S, sturdy thick armored tower wall when facing E/W!
-      const faceBroad=Math.abs(sa); // 1 when N/S, 0 when E/W
-      const hw=Math.round((8+faceBroad*10)*grow);
-      const hh=Math.round(19*grow);
-      const topY=-hh, midY=Math.round(hh*0.18), botY=hh;
-      const thickX=Math.round((1-faceBroad)*5*grow)*(ca>=0?-1:1);
-
-      const traceShieldPath=(ox,oy,w,ty,my,by)=>{
-        c.beginPath();
-        c.moveTo(ox-w+2,oy+ty);
-        c.lineTo(ox+w-2,oy+ty);
-        c.lineTo(ox+w,oy+ty+3);
-        c.lineTo(ox+w,oy+my);
-        c.lineTo(ox,oy+by);
-        c.lineTo(ox-w,oy+my);
-        c.lineTo(ox-w,oy+ty+3);
-        c.closePath();
-      };
-
+      const full=n>=G.heartCharge;
+      if(Math.sin(a)>=-0.35)this.drawKnightShield(p,tr,t);
+      // Clean straight horizontal 4s timer bar + charge pips neatly beneath knight's feet
       c.save();
-      // Subtle grounded shadow directly under the heavy planted greatshield
-      c.fillStyle='rgba(11, 8, 20, 0.45)';
-      c.fillRect(sx-hw,sy+botY-2,hw*2,4);
-
-      // Soft warm golden radiance behind the enlarged shield when charged/flashing (NO ugly geometric circle!)
-      if(flash||full){
-        c.globalAlpha=flash?0.55:0.25+0.12*Math.sin(t*10);
-        traceShieldPath(sx,sy,hw+4,topY-3,midY+1,botY+3);
-        c.fillStyle=flash?'#ffffff':'#fff3b8';
-        c.fill();
-        c.globalAlpha=1;
-      }
-
-      // 3D armored side-edge depth when viewed from E/W profile
-      if(Math.abs(thickX)>=2){
-        traceShieldPath(sx+thickX,sy,hw,topY,midY,botY);
-        c.fillStyle='#14101d'; c.fill();
-        c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
-        traceShieldPath(sx+Math.round(thickX*0.65),sy,Math.max(3,hw-1),topY+1,midY,botY-1);
-        c.fillStyle='#3b4259'; c.fill();
-      }
-
-      // Main Enlarged Crusader Greatshield silhouette (crisp pixel ink outline!)
-      traceShieldPath(sx,sy,hw,topY,midY,botY);
-      c.fillStyle='#14101d'; c.fill();
-      c.lineJoin='miter'; c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
-
-      // Ornate beveled royal-gold outer rim
-      traceShieldPath(sx,sy,Math.max(3,hw-1.5),topY+1.5,midY,botY-2);
-      c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#e0bb5c';
-      c.fill();
-
-      // Steel armored face plate inside the gold rim
-      const iw=Math.max(2,hw-4);
-      traceShieldPath(sx,sy,iw,topY+4,midY-1,botY-5);
-      c.fillStyle=flash?'#fff3b8':full?'#d6b25e':'#7b879e';
-      c.fill();
-
-      // Upper-left bright steel specular bevel
-      if(iw>=4){
-        c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#c5cfdf';
-        c.fillRect(sx-iw+1,sy+topY+5,Math.max(2,iw-1),Math.max(3,Math.round(hh*0.55)));
-        c.fillStyle='#4a5568';
-        c.fillRect(sx+1,sy+topY+5,Math.max(2,iw-1),Math.max(3,Math.round(hh*0.55)));
-      }
-
-      // Bold Crimson & Gold Crusader Cross emblem on the front face!
-      const cw=Math.max(2,Math.round(iw*0.72)), ch=Math.max(4,Math.round(hh*0.62));
-      c.fillStyle=flash?'#ffffff':'#a82834';
-      c.fillRect(sx-cw,sy-3,cw*2,4);
-      c.fillRect(sx-2,sy-Math.round(ch*0.75),4,Math.round(ch*1.55));
-      c.fillStyle=flash?'#ffffff':'#fff3b8';
-      c.fillRect(sx-cw+1,sy-2,Math.max(2,cw*2-2),2);
-      c.fillRect(sx-1,sy-Math.round(ch*0.65),2,Math.round(ch*1.3));
-      // Rivet corners on gold crown
-      c.fillStyle='#fff3b8';
-      c.fillRect(sx-hw+3,sy+topY+3,2,2);
-      c.fillRect(sx+hw-5,sy+topY+3,2,2);
-
-      // Subtle animated diagonal crystal reflection sheen sweeping vertically across the face
-      const sheen=((t*1.6)%1.4)-0.2;
-      if(sheen>=0&&sheen<=1){
-        const ly=sy+topY+4+Math.round(sheen*(hh*1.4));
-        c.globalAlpha=0.55;
-        c.fillStyle='#ffffff';
-        c.fillRect(sx-iw,ly,iw*2,2);
-        c.globalAlpha=1;
-      }
-
-      // Clean straight horizontal 4s timer bar + charge pips neatly beneath knight's feet (NO circles!)
-      const bw=26, bx=-13, by=20;
+      const bw=26, bx=-13, by=22;
       c.fillStyle='#14101d'; c.fillRect(bx-1,by-1,bw+2,5);
       c.fillStyle='#2a243d'; c.fillRect(bx,by,bw,3);
       c.fillStyle=remFrac<0.25?'#ff6b81':full?'#ffffff':'#e0bb5c';
       c.fillRect(bx,by,Math.max(1,Math.round(bw*remFrac)),3);
       for(let k=0;k<G.max;k++){
         const px=-((G.max-1)*4.5)/2+k*4.5;
-        c.fillStyle='#14101d'; c.fillRect(Math.round(px-1.5),26,4,4);
-        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(px-0.5),27,2,2);
+        c.fillStyle='#14101d'; c.fillRect(Math.round(px-1.5),28,4,4);
+        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(px-0.5),29,2,2);
       }
       c.restore();
     }

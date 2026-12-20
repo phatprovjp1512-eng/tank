@@ -3054,16 +3054,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     waveSpeed: 440, waveLife: 0.48,
     exRange: 255, exWidth: 18, exDamage: 34, exKnock: 20
   };
-  // His Q, Khiên Thánh Phản Đạn: raises an enlarged radiant shield in front and stands COMPLETELY
-  // STILL (`slow: 0`) for up to `time` = 4 seconds while smoothly rotating aim (`turn` rad/s).
-  //   ALL incoming enemy projectiles (bullets, javelins, knives, poison needles, energy orbs,
-  //   drone shots, sword waves, seeker missiles) hitting the front shield face BOUNCE BACK
-  //   at the enemy (`reflectMul` speed, ownership flipped!) and add a charge (up to `max`).
-  //   Front melee attacks are blocked and shoved back too.
+  // His Q, Khiên Thánh Phản Đạn: raises his hand-held shield, ENLARGES it huge in front, and stands
+  // COMPLETELY STILL (`slow: 0`) LOCKED TO ONE DIRECTION (`turn: 0`) for up to `time` = 4 seconds!
+  //   ALL incoming enemy projectiles hitting the front shield face BOUNCE BACK at the enemy
+  //   (`reflectMul` speed, ownership flipped!) and add a charge (up to `max`).
+  //   Front melee attacks are blocked and shoved back too; flanking from the side or back bypasses it!
   //   Pressing Q again (after `arm` s) or letting the 4s expire slams the shield forward into a
   //   powerful golden shockwave cone (`range`, `cone`, `base` + `per` * charges).
   const GUARD = {
-    time: 4, arm: 0.25, near: 8, far: 36, width: 34, arc: 1.4, turn: 5.5, slow: 0, max: 6,
+    time: 4, arm: 0.25, near: 6, far: 38, width: 38, arc: 1.05, turn: 0, slow: 0, max: 6,
     reflectMul: 1.18,
     range: 136, cone: 0.82, base: 18, per: 7, knock: 28, perKnock: 9, hearts: 1, heartCharge: 2,
     cooldown: 11, recover: 0.2
@@ -3507,10 +3506,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         // Piloting RC Combat Drone: stands completely still holding the controller.
         return;
       }
+      if (p.guard > 0) {
+        // Giant Reflect Shield (4s): stands completely still and LOCKED to 1 direction — cannot rotate!
+        return;
+      }
       const knightSlashing = p.tankId === 'knight' && (p.cleave > 0 || p.swing > 0 ||
         (input.fire && !(p.cooldown > 0) && !(p.rest > 0) && !oneShot(p.power)));
-      if (p.guard > 0 || knightSlashing) {
-        // Hiệp Sĩ Khiên weakness: stands completely still while guarding OR performing basic sword slashes (can still aim).
+      if (knightSlashing) {
+        // Hiệp Sĩ Khiên weakness: stands completely still while performing basic sword slashes (can still aim).
         if (Number.isFinite(input.a)) p.a = heading(input.a);
         else if (Number.isFinite(input.turn)) p.a = heading(p.a + input.turn * TURN * dt);
         return;
@@ -3911,13 +3914,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
     }
 
-    // Khiên Thánh Phản Đạn: raise the enlarged shield and stand completely still for 4s.
+    // Khiên Thánh Phản Đạn: raises hand-held shield enlarged in front, locked to 1 direction for 4s.
     raiseGuard(p, i, input = {}) {
       if (p.cleave > 0) return false;
       p.combo = 0;
       p.comboTime = 0;
+      const a = Number.isFinite(input.skillA) ? heading(input.skillA) : p.a;
       p.guard = GUARD.time;
-      p.guardA = Number.isFinite(input.skillA) ? heading(input.skillA) : p.a;
+      p.guardA = a;
+      p.a = a;
       p.guardCharge = 0;
       p.guardAge = 0;
       this.holdTime[i] = 0;
@@ -4804,10 +4809,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (p.guard > 0) {
           if (!p.alive) p.guard = 0;
           else {
-            // The shield swings round toward the aim, but only so fast.
+            // Locked strictly to the 1 direction chosen on cast — cannot rotate while guarding!
             p.guardAge = (p.guardAge || 0) + dt;
-            const turn = GUARD.turn * dt;
-            p.guardA = heading(p.guardA + clamp(angleGap(p.a, p.guardA), -turn, turn));
+            p.a = p.guardA;
             p.guard = Math.max(0, p.guard - dt);
             if (!p.guard) this.releaseGuard(p, i);
           }
@@ -6156,7 +6160,11 @@ class Arena {
         }
         drawHero(undefined,false);
       }
-    }else drawHero();
+    }else{
+      const gA=knight&&p.guard>0?(Number.isFinite(p.guardA)?p.guardA:p.a):0;
+      if(knight&&p.guard>0&&Math.sin(gA)<-0.35)this.drawKnightShield(p,tr,t);
+      drawHero();
+    }
     if(p.poisonTime>0&&!this.reduced){
       // Venomous emerald-violet rising bubbles on poisoned enemies!
       tr.poisonBubble=(tr.poisonBubble||0)-dt;
@@ -6726,22 +6734,132 @@ class Arena {
     this.blasts.length=n;
   }
 
-  // Hiệp Sĩ Khiên overlays: enlarged heraldic Tower Greatshield (zero ugly circles!),
+  // Enlarged hand-held Crusader Greatshield: grows directly out of Hiệp Sĩ Khiên's raised shield hand
+  // from normal hand-shield scale (0.36x) up to a towering 50px-tall greatshield, locked to 1 direction!
+  drawKnightShield(p,tr,t){
+    const c=this.ctx, G=window.Engine?.GUARD;
+    if(!(p.guard>0)||!G)return;
+    const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
+    // Spring overshoot expansion: starts at hand-shield size (0.36) and booms up to huge greatshield!
+    const u=Math.min(1,(p.guardAge||0)/0.18);
+    const overshoot=u<1?1+Math.sin(u*Math.PI)*0.08:1;
+    const grow=(0.36+0.64*(1-(1-u)**3))*overshoot;
+    const full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
+    const kick=flash?Math.round((tr.shieldFlash/.18)*3):0;
+    const ca=Math.cos(a), sa=Math.sin(a);
+    // Anchored directly onto his raised shield hand (not floating detached!)
+    const sx=Math.round(ca*(16-kick)), sy=Math.round(sa*(13-kick))-3;
+    // Broad towering front wall when facing N/S (~46px wide!), thick armored fortress wall when E/W (~24px wide, 50px tall!)
+    const faceBroad=Math.abs(sa);
+    const hw=Math.round((11+faceBroad*12)*grow);
+    const hh=Math.round(25*grow);
+    const topY=-hh, midY=Math.round(hh*0.22), botY=hh;
+    const thickX=Math.round((1-faceBroad)*6*grow)*(ca>=0?-1:1);
+
+    const traceShieldPath=(ox,oy,w,ty,my,by)=>{
+      c.beginPath();
+      c.moveTo(ox-w+3,oy+ty);
+      c.lineTo(ox+w-3,oy+ty);
+      c.lineTo(ox+w,oy+ty+4);
+      c.lineTo(ox+w,oy+my);
+      c.lineTo(ox,oy+by);
+      c.lineTo(ox-w,oy+my);
+      c.lineTo(ox-w,oy+ty+4);
+      c.closePath();
+    };
+
+    c.save();
+    // Grounded contact shadow directly beneath the massive lowered greatshield tip
+    c.fillStyle='rgba(11, 8, 20, 0.48)';
+    c.fillRect(sx-hw,sy+botY-2,hw*2,4);
+
+    // Subtle warm golden expansion glow during grow-in / full charge / bullet reflection
+    if(flash||full||u<0.9){
+      c.globalAlpha=flash?0.6:u<0.9?(1-u)*0.55:0.24+0.12*Math.sin(t*10);
+      traceShieldPath(sx,sy,hw+4,topY-3,midY+1,botY+3);
+      c.fillStyle=flash?'#ffffff':'#fff3b8';
+      c.fill();
+      c.globalAlpha=1;
+    }
+
+    // Heavy 3D armored side-wall depth when viewed from E/W profile
+    if(Math.abs(thickX)>=2){
+      traceShieldPath(sx+thickX,sy,hw,topY,midY,botY);
+      c.fillStyle='#14101d'; c.fill();
+      c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
+      traceShieldPath(sx+Math.round(thickX*0.65),sy,Math.max(4,hw-1),topY+1.5,midY,botY-1.5);
+      c.fillStyle='#3b4259'; c.fill();
+    }
+
+    // Crisp outer ink silhouette of the enlarged Greatshield
+    traceShieldPath(sx,sy,hw,topY,midY,botY);
+    c.fillStyle='#14101d'; c.fill();
+    c.lineJoin='miter'; c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
+
+    // Thick beveled royal-gold outer rim
+    traceShieldPath(sx,sy,Math.max(4,hw-2),topY+2,midY,botY-2.5);
+    c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#e8c468';
+    c.fill();
+    // Darker bronze inner bevel line for pixel-art depth
+    traceShieldPath(sx,sy,Math.max(3,hw-4),topY+4,midY-1,botY-5);
+    c.fillStyle=flash?'#fff3b8':'#b87c32';
+    c.fill();
+
+    // Armored steel tower plate face
+    const iw=Math.max(3,hw-5);
+    traceShieldPath(sx,sy,iw,topY+5,midY-1,botY-6);
+    c.fillStyle=flash?'#fff3b8':full?'#d6b25e':'#7b879e';
+    c.fill();
+
+    // Two-tone directional steel sheen (light left bevel, shaded right plate)
+    if(iw>=5){
+      c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#cfd8e8';
+      c.fillRect(sx-iw+1,sy+topY+6,Math.max(2,iw-1),Math.max(4,Math.round(hh*0.62)));
+      c.fillStyle='#4a5568';
+      c.fillRect(sx+1,sy+topY+6,Math.max(2,iw-1),Math.max(4,Math.round(hh*0.62)));
+    }
+
+    // Iconic Crimson & Gold Crusader Sun-Cross emblem emblazoned on the enlarged face!
+    const cw=Math.max(3,Math.round(iw*0.76)), ch=Math.max(6,Math.round(hh*0.64));
+    c.fillStyle=flash?'#ffffff':'#a82834';
+    c.fillRect(sx-cw,sy-4,cw*2,5);
+    c.fillRect(sx-2.5,sy-Math.round(ch*0.78),5,Math.round(ch*1.6));
+    c.fillStyle=flash?'#ffffff':'#fff3b8';
+    c.fillRect(sx-cw+1,sy-3,Math.max(2,cw*2-2),3);
+    c.fillRect(sx-1,sy-Math.round(ch*0.68),2,Math.round(ch*1.38));
+
+    // Gold rivets along top crown
+    c.fillStyle='#ffffff';
+    c.fillRect(sx-hw+3,sy+topY+3,2,2);
+    c.fillRect(sx+hw-5,sy+topY+3,2,2);
+    c.fillRect(sx-1,sy+topY+2,2,2);
+
+    // Sweeping vertical crystal mirror sheen across the reflecting surface
+    const sheen=((t*1.6)%1.4)-0.2;
+    if(sheen>=0&&sheen<=1){
+      const ly=sy+topY+6+Math.round(sheen*(hh*1.45));
+      c.globalAlpha=0.58;
+      c.fillStyle='#ffffff';
+      c.fillRect(sx-iw,ly,iw*2,2);
+      c.globalAlpha=1;
+    }
+    c.restore();
+  }
+
+  // Hiệp Sĩ Khiên overlays: enlarged hand-held Tower Greatshield (front directions) + 4s bar,
   // sleek sword-cooldown recharge bar, overhead Excalibur glint, and front slash arcs.
   knightFx(p,tr,t,dt){
     const c=this.ctx, G=window.Engine?.GUARD, K=window.Engine?.CLEAVE;
     if(tr.shieldFlash>0)tr.shieldFlash=Math.max(0,tr.shieldFlash-dt);
-    // 1) Hit 3 EXCALIBUR overhead windup tell: crisp rising golden star glint on the raised blade (no blocky ground box!)
+    // 1) Hit 3 EXCALIBUR overhead windup tell: crisp rising golden star glint on the raised blade
     if(p.cleave>0&&p.cutHand==='excalibur'&&K){
       const prog=Math.max(0,Math.min(1,1-p.cleave/(K.exWindup||.16)));
       const ox=Math.round(Math.cos(p.a)*12), oy=-34-Math.round(prog*8);
       const sp=4+Math.round(prog*7);
       c.save();
       c.globalAlpha=.45+.55*prog;
-      // Sleek tapered vertical light-glint above the sword hand
       c.fillStyle='#e0bb5c'; c.fillRect(ox-2,oy-sp,4,sp*2+12);
       c.fillStyle='#fff3b8'; c.fillRect(ox-1,oy-sp-2,2,sp*2+14);
-      // 4-point white Excalibur charge star
       c.fillStyle='#ffffff';
       c.fillRect(ox-sp,oy-1,sp*2+1,2);
       c.fillRect(ox-1,oy-sp,2,sp*2+1);
@@ -6768,115 +6886,23 @@ class Arena {
         }
       }
     }
-    // 3) Enlarged 4s Stationary Reflect Shield: authentic big heraldic Crusader Tower Greatshield!
+    // 3) Enlarged 4s Hand-Held Greatshield (drawn in front for E/W/SE/S/SW; North drawn behind hero earlier) + 4s bar
     if(p.guard>0&&G){
       const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
-      const grow=Math.min(1,0.45+(p.guardAge||0)/0.14*0.55);
       const remFrac=Math.max(0,Math.min(1,p.guard/(G.time||4)));
-      const full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
-      const kick=flash?Math.round((tr.shieldFlash/.18)*3):0;
-      const ca=Math.cos(a), sa=Math.sin(a);
-      // Position the enlarged tower greatshield cleanly in front of the knight
-      const sx=Math.round(ca*(25-kick)), sy=Math.round(sa*(20-kick))-2;
-      // Foreshortened width: wide heroic shield face when facing N/S, sturdy thick armored tower wall when facing E/W!
-      const faceBroad=Math.abs(sa); // 1 when N/S, 0 when E/W
-      const hw=Math.round((8+faceBroad*10)*grow);
-      const hh=Math.round(19*grow);
-      const topY=-hh, midY=Math.round(hh*0.18), botY=hh;
-      const thickX=Math.round((1-faceBroad)*5*grow)*(ca>=0?-1:1);
-
-      const traceShieldPath=(ox,oy,w,ty,my,by)=>{
-        c.beginPath();
-        c.moveTo(ox-w+2,oy+ty);
-        c.lineTo(ox+w-2,oy+ty);
-        c.lineTo(ox+w,oy+ty+3);
-        c.lineTo(ox+w,oy+my);
-        c.lineTo(ox,oy+by);
-        c.lineTo(ox-w,oy+my);
-        c.lineTo(ox-w,oy+ty+3);
-        c.closePath();
-      };
-
+      const full=n>=G.heartCharge;
+      if(Math.sin(a)>=-0.35)this.drawKnightShield(p,tr,t);
+      // Clean straight horizontal 4s timer bar + charge pips neatly beneath knight's feet
       c.save();
-      // Subtle grounded shadow directly under the heavy planted greatshield
-      c.fillStyle='rgba(11, 8, 20, 0.45)';
-      c.fillRect(sx-hw,sy+botY-2,hw*2,4);
-
-      // Soft warm golden radiance behind the enlarged shield when charged/flashing (NO ugly geometric circle!)
-      if(flash||full){
-        c.globalAlpha=flash?0.55:0.25+0.12*Math.sin(t*10);
-        traceShieldPath(sx,sy,hw+4,topY-3,midY+1,botY+3);
-        c.fillStyle=flash?'#ffffff':'#fff3b8';
-        c.fill();
-        c.globalAlpha=1;
-      }
-
-      // 3D armored side-edge depth when viewed from E/W profile
-      if(Math.abs(thickX)>=2){
-        traceShieldPath(sx+thickX,sy,hw,topY,midY,botY);
-        c.fillStyle='#14101d'; c.fill();
-        c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
-        traceShieldPath(sx+Math.round(thickX*0.65),sy,Math.max(3,hw-1),topY+1,midY,botY-1);
-        c.fillStyle='#3b4259'; c.fill();
-      }
-
-      // Main Enlarged Crusader Greatshield silhouette (crisp pixel ink outline!)
-      traceShieldPath(sx,sy,hw,topY,midY,botY);
-      c.fillStyle='#14101d'; c.fill();
-      c.lineJoin='miter'; c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
-
-      // Ornate beveled royal-gold outer rim
-      traceShieldPath(sx,sy,Math.max(3,hw-1.5),topY+1.5,midY,botY-2);
-      c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#e0bb5c';
-      c.fill();
-
-      // Steel armored face plate inside the gold rim
-      const iw=Math.max(2,hw-4);
-      traceShieldPath(sx,sy,iw,topY+4,midY-1,botY-5);
-      c.fillStyle=flash?'#fff3b8':full?'#d6b25e':'#7b879e';
-      c.fill();
-
-      // Upper-left bright steel specular bevel
-      if(iw>=4){
-        c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#c5cfdf';
-        c.fillRect(sx-iw+1,sy+topY+5,Math.max(2,iw-1),Math.max(3,Math.round(hh*0.55)));
-        c.fillStyle='#4a5568';
-        c.fillRect(sx+1,sy+topY+5,Math.max(2,iw-1),Math.max(3,Math.round(hh*0.55)));
-      }
-
-      // Bold Crimson & Gold Crusader Cross emblem on the front face!
-      const cw=Math.max(2,Math.round(iw*0.72)), ch=Math.max(4,Math.round(hh*0.62));
-      c.fillStyle=flash?'#ffffff':'#a82834';
-      c.fillRect(sx-cw,sy-3,cw*2,4);
-      c.fillRect(sx-2,sy-Math.round(ch*0.75),4,Math.round(ch*1.55));
-      c.fillStyle=flash?'#ffffff':'#fff3b8';
-      c.fillRect(sx-cw+1,sy-2,Math.max(2,cw*2-2),2);
-      c.fillRect(sx-1,sy-Math.round(ch*0.65),2,Math.round(ch*1.3));
-      // Rivet corners on gold crown
-      c.fillStyle='#fff3b8';
-      c.fillRect(sx-hw+3,sy+topY+3,2,2);
-      c.fillRect(sx+hw-5,sy+topY+3,2,2);
-
-      // Subtle animated diagonal crystal reflection sheen sweeping vertically across the face
-      const sheen=((t*1.6)%1.4)-0.2;
-      if(sheen>=0&&sheen<=1){
-        const ly=sy+topY+4+Math.round(sheen*(hh*1.4));
-        c.globalAlpha=0.55;
-        c.fillStyle='#ffffff';
-        c.fillRect(sx-iw,ly,iw*2,2);
-        c.globalAlpha=1;
-      }
-
-      // Clean straight horizontal 4s timer bar + charge pips neatly beneath knight's feet (NO circles!)
-      const bw=26, bx=-13, by=20;
+      const bw=26, bx=-13, by=22;
       c.fillStyle='#14101d'; c.fillRect(bx-1,by-1,bw+2,5);
       c.fillStyle='#2a243d'; c.fillRect(bx,by,bw,3);
       c.fillStyle=remFrac<0.25?'#ff6b81':full?'#ffffff':'#e0bb5c';
       c.fillRect(bx,by,Math.max(1,Math.round(bw*remFrac)),3);
       for(let k=0;k<G.max;k++){
         const px=-((G.max-1)*4.5)/2+k*4.5;
-        c.fillStyle='#14101d'; c.fillRect(Math.round(px-1.5),26,4,4);
-        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(px-0.5),27,2,2);
+        c.fillStyle='#14101d'; c.fillRect(Math.round(px-1.5),28,4,4);
+        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(px-0.5),29,2,2);
       }
       c.restore();
     }
@@ -7941,7 +7967,7 @@ const STARTERS=[
   // Rối Sư: dagger tap-slash, 1-throw charged dagger (auto-reloads), 20s Marionette form (long-range slash wave + giant poison needle) & Q 3-hit joint drill combo!
   {id:'puppeteer',name:'Rối Sư',       colorIndex:1, accent:'#c084fc', skillTitle:'Lên Dây · Hợp Kích Khoan', skillDesc:'Nhấp chém dao ngắn, giữ tụ ném 1 dao rồi nạp lại. Q gọi rối 20s (hồi 30s): nhấp rối nhích sát chủ chém sóng khí thật xa, giữ nhả 1 kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất!', hasSkill:true, isNew:true, preview:true},
   // Hiệp Sĩ Khiên: 3-hit sword-wave combo + Hit-3 overhead Excalibur beam + rest; Q 4s stationary giant reflect shield -> forward shockwave!
-  {id:'knight',name:'Hiệp Sĩ Khiên',   colorIndex:0, accent:'#e0bb5c', skillTitle:'Kiếm Khí Excalibur · Khiên Phản Đạn', skillDesc:'Đứng yên khi đánh thường, chém 3 phát rồi hồi chiêu: 2 phát đầu bắn kiếm khí lưỡi liềm, phát 3 chém từ trên trời phóng kiếm khí thẳng Excalibur! Q dựng đại khiên đứng yên 4s dội ngược mọi đạn; hết 4s hoặc bấm Q lại tung sóng xung kích.', hasSkill:true, isNew:true, preview:true},
+  {id:'knight',name:'Hiệp Sĩ Khiên',   colorIndex:0, accent:'#e0bb5c', skillTitle:'Kiếm Khí Excalibur · Khiên Phản Đạn', skillDesc:'Đứng yên khi đánh thường, chém 3 phát rồi hồi chiêu: 2 phát đầu bắn kiếm khí lưỡi liềm, phát 3 chém từ trên trời phóng kiếm khí thẳng Excalibur! Q giơ khiên trên tay phóng to đứng yên 4s (khóa 1 hướng, không xoay được) dội ngược mọi đạn; hết 4s hoặc bấm Q lại tung sóng xung kích.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
@@ -9209,7 +9235,7 @@ function hud(s){
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=skill==='guard'?'Khiên Phản Đạn (4s): Q dựng khiên to đứng yên 4s, mọi đạn bay tới đều bị dội ngược lại về phía địch (tích nấc phản kích). Hết 4s hoặc bấm Q lại để tung làn sóng xung kích về phía trước!':skill==='puppet'?'Lên Dây (20s · hồi 30s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất!':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='guard'?'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!':skill==='puppet'?'Lên Dây (20s · hồi 30s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất!':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -9292,7 +9318,7 @@ function hud(s){
   }else if(knight&&player.alive&&player.guard>0){
     const G=Engine.GUARD, n=player.guardCharge||0, full=n>=G.heartCharge;
     color=full?'#fff3b8':'#e0bb5c';
-    hint='Khiên Phản Đạn (đứng yên · còn '+player.guard.toFixed(1)+'s) · đã dội '+n+'/'+G.max+' · '+(touch.matches?'chạm Q':'nhấn Q')+' để phóng sóng xung kích ngay!';
+    hint='Đại Khiên khóa 1 hướng (còn '+player.guard.toFixed(1)+'s) · đã dội '+n+'/'+G.max+' · '+(touch.matches?'chạm Q':'nhấn Q')+' để phóng sóng xung kích ngay!';
   }else if(knight&&player.alive&&player.rest>0){
     color='#e0bb5c';
     hint='Đang hồi kiếm khí · sẵn sàng sau '+player.rest.toFixed(1)+'s (Q vẫn dựng khiên được)';
