@@ -835,15 +835,20 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else if (charKey === 'roi-su') {
-      // Rối Sư: a throw shows the release then the follow-through; with the puppet up he works
-      // the strings with both hands (running or standing), facing where he aims.
-      if (shooting && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+      // Rối Sư: during Q2 Possession Dash the Marionette fuses into his body; tap slash & throw use throw8dir;
+      // while controlling the puppet he holds the mahogany-gold cross-bar (control8dir).
+      if (dashing && cfg.puppet8dir && ss.ready(cfg.puppet8dir.file)) {
+        spec = cfg.puppet8dir; row = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
+        col = 1;  // possessed Marionette forward-lunge strike form!
+      } else if ((shooting || swing > 0) && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
         spec = cfg.throw8dir; row = aimRow;
-        col = recoil > 0.72 ? cfg.throw8dir.releaseCol : cfg.throw8dir.followCol;
+        col = (recoil > 0.72 || (swing > 0 && swing < 0.6)) ? cfg.throw8dir.releaseCol : cfg.throw8dir.followCol;
       } else if (controlling && cfg.control8dir && ss.ready(cfg.control8dir.file)) {
         spec = cfg.control8dir; row = aimRow;
         const backpedal = moving && Number.isFinite(moveAngle) && Math.cos(moveAngle - aimAngle) < -0.35;
         col = moving ? cfg.control8dir.runCols[backpedal ? 5 - walkCol : walkCol] : cfg.control8dir.idleCol;
+      } else if (charge > 0.08 && !moving && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
+        spec = cfg.throw8dir; row = aimRow; col = cfg.throw8dir.windCol;
       } else if (moving && ss.ready(cfg.move8dir.file)) {
         spec = cfg.move8dir; row = moveRow; col = walkCol;
       } else if (cfg.idle8dir && ss.ready(cfg.idle8dir.file)) {
@@ -1832,6 +1837,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.air === undefined || ['', 'up', 'hover', 'down'].includes(p.air)) &&
         (p.piloting === undefined || typeof p.piloting === 'boolean') &&
         (p.dashLeft === undefined || (Number.isInteger(p.dashLeft) && p.dashLeft >= 0 && p.dashLeft <= 4)) &&
+        (p.poisonTime === undefined || (Number.isFinite(p.poisonTime) && p.poisonTime >= 0 && p.poisonTime <= 20)) &&
         ['','shield','speed','triple','laser','seeker','rapid','ghost'].includes(p.power) && Number.isFinite(p.body)) &&
       (s.spears === undefined || (Array.isArray(s.spears) && s.spears.length <= 64 &&
         s.spears.every(sp => point(sp) && Number.isFinite(sp.a) && Number.isFinite(sp.ttl) &&
@@ -2662,6 +2668,37 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         brain.load = p.power === 'rapid' ? 0.18 : 0.85 + Math.random() * 0.85;
         brain.error = Math.random() * 0.30 - 0.15;
       }
+      // Rối Sư while controlling his puppet: tap to leap-slash at mid-close range, hold to spit poison needles, or press Q to possess-dash!
+      if (p.tankId === 'puppeteer' && p.puppet && !oneShot(p.power)) {
+        if (brain.slashing) {
+          action.fire = false;
+          brain.slashing = false;
+        } else if (p.charge > 0) {
+          action.fire = p.charge < (brain.chargeGoal || PUPPET.needleTime) && !untouchable;
+        } else if (!p.puppet.rise && !p.cooldown && !untouchable) {
+          if (distance < (PUPPET.lungeRange + PUPPET.slashReach) ** 2 && Math.random() < 0.72) {
+            action.a = direction;
+            action.fire = true;
+            brain.slashing = true;
+          } else if (brain.load <= 0 && distance < 300 ** 2) {
+            action.fire = true;
+            brain.chargeGoal = PUPPET.needleTap + (PUPPET.needleTime - PUPPET.needleTap) * (0.4 + Math.random() * 0.6);
+            brain.load = 0.75 + Math.random() * 0.6;
+          }
+        }
+        // Possess-dash forward to finish or engage when puppet has been up a while
+        if (!p.puppet.rise && (p.puppet.age || 0) >= PUPPET.arm + 1.2 && !untouchable &&
+            distance > 55 ** 2 && distance < 140 ** 2 && Math.random() < 0.08) {
+          action.skill = true;
+          action.fire = false;
+        }
+        if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+        else if (distance < 95 ** 2) action.moveA = direction + Math.PI;
+        else if (distance > 180 ** 2) action.moveA = direction;
+        else action.moveA = direction + brain.side * Math.PI / 2;
+        brain.action = action;
+        return action;
+      }
       // Thiên Thương Giáng onto a foe in range (not every time, and not onto a blinking one).
       if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance > 90 ** 2 &&
           distance < (LEAP.range * 0.9) ** 2 && !(foe.invuln > 0.3) && !foe.air && Math.random() < 0.25) {
@@ -2671,9 +2708,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       // RC Combat Drone: deploy when foe is at mid-range and bot has breathing room.
       if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > 110 ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
           !(foe.invuln > 0.3) && Math.random() < 0.22) action.skill = true;
-      // Lên Dây: raise the puppet when a fight is on at knife range.
-      if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 250 ** 2 &&
-          !foe.air && Math.random() < 0.3) action.skill = true;
+      // Lên Dây: raise the puppet when a fight is on.
+      if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 260 ** 2 &&
+          !foe.air && Math.random() < 0.35) action.skill = true;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       // Lao Thủ with the jump ready closes in to jumping range; everyone else keeps 140-290 px.
@@ -2833,13 +2870,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     //   blast.hearts  hearts it costs in heart mode
     engineer: {mag: 4, delay: 0.45, reload: 3, life: 1.1, bounces: 0, speed: SHOT_SPEED * 0.9,
       blast: {radius: 40, damage: 22, hearts: 1}},
-    // Rối Sư (preview, Test Nhân Vật only): every throw is a fan of knives that never bounce.
-    //   fan.count  knives per throw     fan.spread  radians between two knives
-    // Each knife does the character's damage, but a foe hit by one blinks for 0.35 s, so the
-    // other knives of the same fan fly through him: the fan makes a hit easier, not bigger.
-    // Tuned with bot matches: about as much damage per match as Nam/Nữ in health mode.
-    puppeteer: {mag: 4, delay: 0.65, reload: 3, life: 0.75, bounces: 0, speed: SHOT_SPEED * 1.05,
-      fan: {count: 3, spread: 0.12}}
+    // Rối Sư: quick tap = close dagger slash (Chém Dao); hold & release = charge up and throw
+    // a fan of 3 throwing knives forward (Quạt 3 Dao).
+    puppeteer: {mag: 4, delay: 0.55, reload: 1.8, life: 0.78, bounces: 0, speed: SHOT_SPEED * 1.05,
+      fan: {count: 3, spread: 0.16},
+      charge: {tap: 0.16, time: 0.55, speed: 1.28, min: 18, damage: 30, hearts: 1, pierce: 1, slow: 0.85},
+      slash: {reach: 40, arc: 1.05, damage: 18, hearts: 1, cooldown: 0.34, knock: 10}}
   };
   // Survival stats per character, the single place to balance heroes.
   //   hp      max health; the hero dies at 0
@@ -2888,15 +2924,21 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
   // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
   const BACKSTAB = {angle: 2.0, bonus: 1.5, slow: 0.6, slowTime: 0.6};
-  // Rối Sư's Q, Lên Dây: he stands still for `cast` seconds pulling the strings while the puppet
-  // rises behind him (foes see it coming), then it follows `follow` px behind him for `time`
-  // seconds. It never aims by itself: every throw he makes, it makes too, `delay` seconds later,
-  // from where it hovers, the same way, each knife doing `scale` of the damage (in heart mode its
-  // knives cost no heart, they only push the foe back `knock` px). Foes can shoot it (`hp`,
-  // `hitbox` px); broken, it is gone and he is stunned for `stun` seconds. While it is up he
-  // moves at `slow` speed. The cooldown counts from the cast.
-  const PUPPET = {cast: 0.4, time: 5, cooldown: 14, delay: 0.3, scale: 0.5, knock: 14, hp: 40, hitbox: 15,
-    follow: 34, speed: 420, stun: 0.5, slow: 0.9};
+  // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 30s cooldown):
+  //   - Press 1: summons his Gothic Marionette for 20s (30s cooldown).
+  //     * Tap attack: the Marionette vaults forward from behind him to extended range and slashes continuously!
+  //     * Hold & release: the Marionette spits a tight volley of 3-5 venomous poison needles from its mouth (direct + poison DoT)!
+  //   - Press 2 (while transformed): the Marionette possesses Rối Sư's body and dashes rapidly forward, slashing enemies passed through!
+  //   - Enemies can shoot the puppet down (`hp`, `hitbox`) to stun Rối Sư briefly (`stun`).
+  const PUPPET = {
+    cast: 0.35, time: 20, cooldown: 30, arm: 0.25, hp: 55, hitbox: 15,
+    follow: 36, speed: 460, stun: 0.5, slow: 0.92,
+    lungeRange: 72, lungeTime: 0.38, slashReach: 52, slashArc: 1.15, slashDmg: 20, slashHearts: 1, slashDelay: 0.30, slashKnock: 12,
+    needleTap: 0.16, needleTime: 0.45, needleMin: 3, needleMax: 5, needleSpread: 0.08,
+    needleSpeed: 420, needleLife: 0.72, needleDmg: 9,
+    poisonTime: 2.6, poisonInterval: 0.65, poisonDmg: 4, poisonSlow: 0.84,
+    dashTime: 0.20, dashSpeed: 660, dashWidth: 24, dashDmg: 26, dashHearts: 1, dashKnock: 18, dashFireDelay: 0.12
+  };
   // Kỹ Sư Drone's Q, Drone Chiến Đấu (RC Combat Drone):
   // - First press launches the drone; Kỹ Sư Drone stands completely still holding the RC controller.
   // - WASD / stick steers the drone (+20% over base speed), mouse aims it, Click / Space fires twin
@@ -3227,7 +3269,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const step = Math.min(dt, p.skillTime);
         p.skillTime = Math.max(0, p.skillTime - dt);
         p.body = p.rollA;
-        const speed = p.dash ? DASH.speed : ROLL.speed;
+        const speed = p.dash === 'possess' ? PUPPET.dashSpeed : p.dash ? DASH.speed : ROLL.speed;
         const x = p.x + Math.cos(p.rollA) * speed * speedMul * step;
         const y = p.y + Math.sin(p.rollA) * speed * speedMul * step;
         p.x = x; p.y = y;
@@ -3288,7 +3330,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       const [vx, vy] = moveVector(input);
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
-      const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1);  // Đâm Lén in heart mode, Lên Dây
+      const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1);
       const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging * slowed;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
@@ -3308,19 +3350,19 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
     // Every hit goes through here so skills can hook one place later.
     // amount defaults to the attacker's bullet damage (DEFAULT_STATS without an attacker).
-    // opts.pierceArmor skips armor (storm damage).
+    // opts.pierceArmor skips armor (storm damage); opts.dot skips invuln blink (poison ticks).
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
       if (!p.alive || p.power === 'ghost') return false;
-      if ((p.skillTime > 0 || p.air) && attacker >= 0) return false;  // rolling or in the sky: shots fly through
+      if (!opts.dot && (p.skillTime > 0 || p.air) && attacker >= 0) return false;  // rolling or in the sky: shots fly through
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
         if (atk?.team && p.team && atk.team === p.team) return false;
         if (atk) this.engage(atk);  // landing a hit keeps the shooter in combat
       }
       if (attacker >= 0) this.engage(p);  // so does being hit by a player (storm ticks do not count)
-      if (p.invuln > 0) return false;
-      if (p.power === 'shield') {
+      if (!opts.dot && p.invuln > 0) return false;
+      if (!opts.dot && p.power === 'shield') {
         this.emit('shield', p, i);
         p.power = '';
         p.powerTime = 0;
@@ -3336,8 +3378,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       p.hp = Math.max(0, Number.isFinite(amount) ? Math.round(p.hp - amount) : 0);
       if (p.hp > 0) {
-        p.invuln = this.hearts ? HEART_GRACE : 0.35;
-        this.emit('hit', p, i);
+        if (!opts.dot) p.invuln = this.hearts ? HEART_GRACE : 0.35;
+        this.emit(opts.dot ? 'poison' : 'hit', p, i);
         return true;
       }
       p.alive = false;
@@ -3349,6 +3391,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.piloting = false;
       p.shadowTime = 0;
       p.dashLeft = 0;
+      p.poisonTime = 0;
+      p.poisonTick = 0;
       delete p.dash; delete p.dashHit;
       delete p.leapX; delete p.leapY;
       if (p.puppet) { this.emit('puppetEnd', p.puppet, i); delete p.puppet; }
@@ -3372,7 +3416,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.maxArmor = this.hearts ? 0 : stats.armor;
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
-      Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false});
+      Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false, poisonTime: 0, poisonTick: 0});
       this.state.missiles = this.state.missiles.filter(m => !(m.drone && m.owner === i));
       delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0;
       delete p.puppet;
@@ -3456,15 +3500,27 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return true;
     }
 
-    // Each tick of Ảnh Bộ: cut every foe she brushes past (once each).
+    // Each tick of Ảnh Bộ or Rối Sư's Possession Dash: cut every foe brushed past (once each).
     dashSweep(p, i) {
-      const {players} = this.state;
+      const {players, walls} = this.state;
+      const possess = p.dash === 'possess';
+      const w = possess ? PUPPET.dashWidth : DASH.width;
+      const dmg = possess ? PUPPET.dashDmg : DASH.damage;
+      const hearts = possess ? PUPPET.dashHearts : DASH.hearts;
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || p.dashHit.includes(j)) return;
-        if (d2(p, q) > (RADIUS + DASH.width) ** 2) return;
+        if (d2(p, q) > (RADIUS + w) ** 2) return;
         if (q.team && p.team && q.team === p.team) return;
         p.dashHit.push(j);
-        if (this.damage(j, i, DASH.damage, {hearts: DASH.hearts})) this.emit('dashCut', q, j);
+        if (this.damage(j, i, dmg, {hearts})) {
+          this.emit(possess ? 'possessCut' : 'dashCut', q, j);
+          if (possess && q.alive) {
+            const a = Math.atan2(q.y - p.y, q.x - p.x);
+            q.x += Math.cos(a) * PUPPET.dashKnock;
+            q.y += Math.sin(a) * PUPPET.dashKnock;
+            separateFromWalls(q, walls);
+          }
+        }
       });
       if (p.skillTime > 0) return;
       delete p.dash; delete p.dashHit;
@@ -3537,16 +3593,19 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return true;
     }
 
-    // Lên Dây: the puppet rises behind Rối Sư while he stands still pulling the strings.
+    // Lên Dây (Q Press 1): summon the Gothic Marionette behind Rối Sư for 20s (30s cooldown).
     raisePuppet(p, i) {
       if (p.puppet || p.cooldown > 0.2) return false;
       const a = heading(p.a);
       p.puppet = {x: p.x - Math.cos(a) * PUPPET.follow, y: p.y - Math.sin(a) * PUPPET.follow, a,
-        hp: PUPPET.hp, time: PUPPET.cast + PUPPET.time, rise: PUPPET.cast, queue: [], strike: 0};
+        hp: PUPPET.hp, time: PUPPET.cast + PUPPET.time, rise: PUPPET.cast,
+        age: 0, lunge: 0, lx: p.x, ly: p.y, hand: 1, strike: 0, spit: 0};
       this.clampPuppet(p.puppet);
       p.recover = PUPPET.cast;
       p.cooldown = Math.max(p.cooldown, PUPPET.cast);
-      p.skillCd = this.gameMode === 'test' ? 2.4 : PUPPET.cooldown;
+      p.charge = 0;
+      this.holdTime[i] = 0;
+      p.skillCd = this.gameMode === 'test' ? 3.5 : PUPPET.cooldown;
       this.engage(p);
       this.emit('puppet', p.puppet, i);
       return true;
@@ -3557,37 +3616,118 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       m.y = clamp(m.y, PUPPET.hitbox, this.worldH - PUPPET.hitbox);
     }
 
-    // The puppet hovers `follow` px behind its master (it floats over walls) and replays his throws.
+    // The Marionette hovers behind Rối Sư at rest, leaps forward past him during continuous slashes,
+    // and shifts slightly beside his aim while spitting poison needles.
     advancePuppet(p, i, dt) {
       const m = p.puppet;
       if (!p.alive) { delete p.puppet; return; }
       m.time -= dt;
+      m.age = (m.age || 0) + dt;
       if (m.time <= 0) { this.emit('puppetEnd', m, i); delete p.puppet; return; }
       if (m.rise > 0) m.rise = Math.max(0, m.rise - dt);
       if (m.strike > 0) m.strike = Math.max(0, m.strike - dt);
-      const tx = p.x - Math.cos(p.a) * PUPPET.follow, ty = p.y - Math.sin(p.a) * PUPPET.follow;
-      const gap = Math.hypot(tx - m.x, ty - m.y), step = PUPPET.speed * dt;
+      if (m.spit > 0) m.spit = Math.max(0, m.spit - dt);
+      if (m.lunge > 0) m.lunge = Math.max(0, m.lunge - dt);
+      let tx, ty, spd = PUPPET.speed;
+      if (m.lunge > 0) {
+        tx = p.x + Math.cos(p.a) * PUPPET.lungeRange;
+        ty = p.y + Math.sin(p.a) * PUPPET.lungeRange;
+        spd = PUPPET.speed * 1.9;
+      } else if (m.spit > 0 || p.charge >= PUPPET.needleTap * 0.5) {
+        tx = p.x + Math.cos(p.a) * 20 - Math.sin(p.a) * 18;
+        ty = p.y + Math.sin(p.a) * 20 + Math.cos(p.a) * 18;
+        spd = PUPPET.speed * 1.35;
+      } else {
+        tx = p.x - Math.cos(p.a) * PUPPET.follow;
+        ty = p.y - Math.sin(p.a) * PUPPET.follow;
+      }
+      const gap = Math.hypot(tx - m.x, ty - m.y), step = spd * dt;
       if (gap > step) { m.x += (tx - m.x) * step / gap; m.y += (ty - m.y) * step / gap; } else { m.x = tx; m.y = ty; }
       this.clampPuppet(m);
       m.a = p.a;
-      for (const throwAt of m.queue) throwAt.t -= dt;
-      while (m.queue.length && m.queue[0].t <= 0) this.puppetThrow(p, i, m.queue.shift().a);
     }
 
-    // The puppet's copy of a throw: same fan, same way, from where it hovers.
-    puppetThrow(p, i, a) {
-      const m = p.puppet, gun = WEAPONS[p.tankId];
-      if (!m || !gun) return;
-      const fan = gun.fan || {count: 1, spread: 0};
-      const dmg = Math.round(statsOf(p.tankId).damage * PUPPET.scale);
-      for (let k = 0; k < fan.count; k++) {
-        const off = (k - (fan.count - 1) / 2) * fan.spread;
-        this.state.bullets.push({id: ++this.serial, x: m.x, y: m.y, owner: i, age: 0, bounces: 0, maxBounces: 0,
-          vx: Math.cos(a + off) * gun.speed, vy: Math.sin(a + off) * gun.speed, life: gun.life,
-          dmg, knife: true, puppet: true, noHeart: true});
+    // Tap attack while controlling puppet: Marionette leaps forward past Rối Sư and slashes continuously at extended range!
+    puppetSlash(p, i) {
+      const m = p.puppet;
+      if (!m || m.rise > 0 || !p.alive || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      const {players, walls} = this.state;
+      const a = heading(p.a);
+      const lungeSpot = {x: p.x + Math.cos(a) * PUPPET.lungeRange, y: p.y + Math.sin(a) * PUPPET.lungeRange};
+      const tr = trace(walls, p, lungeSpot.x - p.x, lungeSpot.y - p.y, PUPPET.hitbox);
+      m.lx = p.x + (lungeSpot.x - p.x) * Math.max(0.25, tr.fraction);
+      m.ly = p.y + (lungeSpot.y - p.y) * Math.max(0.25, tr.fraction);
+      m.x = m.lx; m.y = m.ly;
+      this.clampPuppet(m);
+      m.a = a;
+      m.lunge = PUPPET.lungeTime;
+      m.strike = 0.28;
+      m.hand = -(m.hand || 1);
+      p.cooldown = PUPPET.slashDelay;
+      this.engage(p);
+      this.emit('puppetSlash', {x: m.x, y: m.y, a, hand: m.hand}, i);
+      players.forEach((q, j) => {
+        if (j === i || !q.alive || q.air) return;
+        const dx = q.x - m.x, dy = q.y - m.y, gap = Math.hypot(dx, dy);
+        if (gap > RADIUS + PUPPET.slashReach) return;
+        const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a));
+        if (gap > RADIUS && Math.abs(off) > PUPPET.slashArc) return;
+        if (trace(walls, m, dx, dy, 2).fraction < 1) return;
+        if (!this.damage(j, i, PUPPET.slashDmg, {hearts: PUPPET.slashHearts}) || !q.alive) return;
+        const ka = gap > 0.5 ? Math.atan2(dy, dx) : a;
+        q.x += Math.cos(ka) * PUPPET.slashKnock;
+        q.y += Math.sin(ka) * PUPPET.slashKnock;
+        separateFromWalls(q, walls);
+      });
+      return true;
+    }
+
+    // Hold & release while controlling puppet: Marionette spits a tight volley of 3-5 venomous poison needles from its mouth!
+    puppetSpitNeedles(p, i, charge = 0) {
+      const m = p.puppet;
+      if (!m || m.rise > 0 || !p.alive || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
+      const a = heading(p.a);
+      const k = clamp((charge - PUPPET.needleTap) / (PUPPET.needleTime - PUPPET.needleTap), 0, 1);
+      const count = Math.round(PUPPET.needleMin + (PUPPET.needleMax - PUPPET.needleMin) * k);
+      const spd = PUPPET.needleSpeed * (1 + 0.18 * k);
+      const mouthX = m.x + Math.cos(a) * 10, mouthY = m.y + Math.sin(a) * 10;
+      for (let n = 0; n < count; n++) {
+        const off = (n - (count - 1) / 2) * PUPPET.needleSpread;
+        this.state.bullets.push({
+          id: ++this.serial, x: mouthX, y: mouthY, owner: i, age: 0, bounces: 0, maxBounces: 0,
+          vx: Math.cos(a + off) * spd, vy: Math.sin(a + off) * spd,
+          life: PUPPET.needleLife, dmg: PUPPET.needleDmg, hearts: 1,
+          needle: true, poison: true, puppet: true
+        });
       }
-      m.strike = 0.25;
-      this.emit('puppetThrow', m, i);
+      m.a = a;
+      m.spit = 0.30;
+      m.strike = 0.24;
+      p.cooldown = 0.42;
+      this.engage(p);
+      this.emit('puppetSpit', {x: mouthX, y: mouthY, a}, i);
+      return true;
+    }
+
+    // Q Press 2 while puppet is active: the Marionette possesses Rối Sư's body and dashes rapidly forward!
+    possessDash(p, i, input = {}) {
+      const m = p.puppet;
+      if (!m || m.rise > 0 || (m.age || 0) < PUPPET.arm || !p.alive || p.skillTime > 0 || p.recover > 0) return false;
+      const [vx, vy] = moveVector(input);
+      const a = vx || vy ? Math.atan2(vy, vx) : heading(p.a);
+      const fromX = m.x, fromY = m.y;
+      delete p.puppet;
+      p.charge = 0;
+      this.holdTime[i] = 0;
+      p.dash = 'possess';
+      p.dashHit = [];
+      p.rollA = a;
+      p.rollBounced = true;  // stops cleanly at walls
+      p.skillTime = PUPPET.dashTime;
+      p.cooldown = Math.max(p.cooldown, PUPPET.dashTime + PUPPET.dashFireDelay);
+      this.engage(p);
+      this.emit('possessDash', {x: p.x, y: p.y, fromX, fromY, a}, i);
+      return true;
     }
 
     // A foe's bullet or orb touching a raised puppet damages it. True when it did.
@@ -3607,8 +3747,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     breakPuppet(q, j) {
+      if (!q.puppet) return;
       this.emit('puppetBreak', q.puppet, j);
       delete q.puppet;
+      q.charge = 0;
+      this.holdTime[j] = 0;
       q.recover = Math.max(q.recover || 0, PUPPET.stun);
       q.cooldown = Math.max(q.cooldown, PUPPET.stun);
     }
@@ -3815,13 +3958,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return p.alive && !(p.reload > 0) && p.ammo > 0 && !(p.skillTime > 0) && !p.air && !(p.recover > 0);
     }
 
-    // Lao Thủ's quick tap: a short sideways slash in front (needs no javelin, works while
-    // reloading). Hits everyone in the arc it can reach without a wall in between.
+    // Quick tap melee slash (Lao Thủ spear slash & Rối Sư dagger slash — needs no ammo, works while reloading).
     slash(p, i) {
       const cut = WEAPONS[p.tankId]?.slash;
       if (!cut || !p.alive || p.air || p.skillTime > 0 || p.recover > 0 || p.cooldown > 0) return false;
       const {players, walls} = this.state;
       p.cooldown = cut.cooldown;
+      if (p.tankId === 'puppeteer') p.swing = 0.22;
       this.engage(p);
       this.emit('slash', p, i);
       players.forEach((q, j) => {
@@ -3879,7 +4022,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         speed *= 1 + (c.speed - 1) * k;
         const base = c.min ?? statsOf(p.tankId).damage;
         javelin = {dmg: Math.round(base + (c.damage - base) * k), hearts: full ? c.hearts : 1,
-          left: full ? c.pierce : 1, charged: full};
+          left: full ? (c.pierce || 1) : 1, charged: full};
         if (!full && c.near) Object.assign(javelin, {fall: Math.round(c.near + (c.far - c.near) * k), dist: 0});
       }
       const fan = gun?.fan;
@@ -3896,13 +4039,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (gun?.stick) shot.stick = gun.stick;
         if (gun?.blast) shot.blast = true;
         if (fan) shot.knife = true;
-        if (javelin) Object.assign(shot, javelin, {hit: []});
+        if (javelin) Object.assign(shot, javelin, javelin.left > 1 ? {hit: []} : {});
         if (rapid) shot.rapid = true;
         if (gun) shot.life = rapid ? RAPID_GUN.life : gun.life;
         bullets.push(shot);
       }
       this.emit('shoot', muzzle, i);
-      if (p.puppet && !(p.puppet.rise > 0)) p.puppet.queue.push({t: PUPPET.delay, a: p.a});  // Lên Dây: it copies the throw
       if (gun && !rapid && --p.ammo <= 0) this.startReload(p, i);  // Liên Thanh uses no ammo  // last round out: reload by itself
     }
 
@@ -4012,6 +4154,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           continue;
         }
         if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts})) {
+          if (b.poison && p.alive) {
+            p.poisonTime = PUPPET.poisonTime;
+            p.poisonTick = PUPPET.poisonInterval;
+            p.poisonBy = b.owner;
+          }
           if (b.hit && --b.left > 0) { b.hit.push(i); continue; }  // full charge: keeps flying through
           return false;
         }
@@ -4082,11 +4229,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
           Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: p.spawnX ?? p.x, y: p.spawnY ?? p.y,
-            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, piloting: false});
+            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, piloting: false, poisonTime: 0, poisonTick: 0});
           this.emit('pickup', p, i);
         }
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
-        // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive and RC drone detonation need a new press.
+        // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive, RC drone detonate & Rối Sư's possess-dash need a new press.
         const pressed = !!controls[i].skill && !this.skillHeld[i];
         this.skillHeld[i] = !!controls[i].skill;
         if (p.alive && p.air) {
@@ -4109,6 +4256,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           }
         } else if (p.alive && p.piloting) {
           if (pressed) this.detonateDrone(p, i);
+        } else if (p.alive && p.puppet) {
+          if (pressed) this.possessDash(p, i, controls[i]);
         } else if (p.alive && controls[i].skill) this.useSkill(p, i, controls[i]);
         if (!(p.shadowTime > 0)) { this.dashAsk[i] = false; this.blinkAsk[i] = false; p.dashLeft = 0; }
         if (p.alive && controls[i].reload) this.startReload(p, i);
@@ -4120,6 +4269,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (p.swing > 0) p.swing = Math.max(0, p.swing - dt);
         if (p.slowTime > 0) p.slowTime = Math.max(0, p.slowTime - dt);
         if (p.shadowTime > 0) p.shadowTime = Math.max(0, p.shadowTime - dt);
+        if (p.alive && p.poisonTime > 0) {
+          p.poisonTime = Math.max(0, p.poisonTime - dt);
+          p.poisonTick = (p.poisonTick ?? PUPPET.poisonInterval) - dt;
+          if (p.poisonTick <= 0) {
+            p.poisonTick += PUPPET.poisonInterval;
+            if (!this.hearts) this.damage(i, p.poisonBy ?? -1, PUPPET.poisonDmg, {dot: true});
+          }
+        }
         if (p.comboTime > 0 && (p.comboTime = Math.max(0, p.comboTime - dt)) === 0) p.combo = 0;
         const regen = statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
@@ -4138,7 +4295,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         for (let j = i + 1; j < s.players.length; j++) {
           const q = s.players[j];
           if (!q.alive || q.air || d2(p, q) >= (2 * RADIUS) ** 2) continue;
-          if (p.dash || q.dash) continue;  // Ảnh Bộ slips through players
+          if (p.dash || q.dash) continue;  // Ảnh Bộ & Nhập Xác slip through players
           const dx = q.x - p.x, dy = q.y - p.y;
           const correction = RADIUS / (Math.hypot(dx, dy) || 1) - 0.5;
           p.x -= dx * correction; p.y -= dy * correction;
@@ -4170,9 +4327,24 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (melee && !oneShot(p.power)) {
           // Song Kiếm: holding fire keeps cutting (no gun, nothing to reload).
           if (held) this.cut(p, i, melee);
+        } else if (p.tankId === 'puppeteer' && p.puppet && !oneShot(p.power)) {
+          // Rối Sư controlling his Marionette: tap = Marionette leaps forward & slashes continuously;
+          // hold & release = Marionette spits venomous poison needles from its mouth!
+          const m = p.puppet;
+          if (held) this.holdTime[i] = (this.holdTime[i] || 0) + dt;
+          if (held && !(m.rise > 0) && !(p.skillTime > 0) && !(p.recover > 0) && !(p.cooldown > 0)) {
+            p.charge = Math.min(PUPPET.needleTime, (p.charge || 0) + dt);
+          } else if (!held && (this.holdTime[i] > 0 || p.charge > 0)) {
+            const charge = p.charge, hold = this.holdTime[i] || 0;
+            p.charge = 0;
+            this.holdTime[i] = 0;
+            if (!(m.rise > 0)) {
+              if (hold > 0 && hold < PUPPET.needleTap) this.puppetSlash(p, i);
+              else if (charge > 0) this.puppetSpitNeedles(p, i, charge);
+            }
+          }
         } else if (charger && !oneShot(p.power)) {
-          // Lao Thủ: holding fire charges (up to charge.time), letting go throws; letting go
-          // sooner than charge.tap slashes instead (no javelin used).
+          // Lao Thủ & Rối Sư (base): holding fire charges & throws; quick tap (< tap) slashes instead!
           if (held) this.holdTime[i] = (this.holdTime[i] || 0) + dt;
           if (held && p.ammo <= 0 && !(p.reload > 0)) this.startReload(p, i);
           else if (held && this.canThrow(p) && !(p.cooldown > 0)) p.charge = Math.min(charger.time, (p.charge || 0) + dt);
@@ -4299,6 +4471,7 @@ class Arena {
     this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
     this.dashFx=[];  // Song Kiếm Ảnh Bộ launch sonic-boom rings & blink-back shadow lightning
     this.blinkFrom={};
+    this.puppetPos={};
     this.ghostBuf=null;
     this.ghostSeq=0;
     this.labels=[];
@@ -4691,6 +4864,77 @@ class Arena {
           color:i%2?'#fff0ac':'#e2c27a',size:2});}
       return;
     }
+    if(type==='puppetSlash'){
+      // Marionette forward-leap slash: record crescent cleave at the puppet & emit crimson-gold blade sparks!
+      this.sound('puppetSlash');
+      const p=this.s?.players?.[player], tr=this.tracks[player];
+      const aim=p?.puppet?.a ?? p?.a ?? 0;
+      if(tr){tr.pSlash=.24;tr.pSlashA=aim;tr.pSlashDir=p?.puppet?.hand||1;tr.pSlashX=x;tr.pSlashY=y;}
+      if(!this.reduced){
+        for(let i=0;i<9;i++){
+          const a=aim+(Math.random()-.5)*1.6, sp=65+Math.random()*95;
+          this.particles.push({x:x+Math.cos(a)*18,y:y-6+Math.sin(a)*14,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+            ttl:.12+Math.random()*.08,color:i%3===0?'#ffffff':i%2?'#e2c27a':'#c83254',size:i%4===0?3:2});
+        }
+      }
+      return;
+    }
+    if(type==='puppetSpit'){
+      // Marionette spits venomous poison needles from its porcelain mouth!
+      this.sound('puppetSpit');
+      const p=this.s?.players?.[player];
+      const aim=p?.puppet?.a ?? p?.a ?? 0;
+      if(!this.reduced){
+        for(let i=0;i<11;i++){
+          const a=aim+(Math.random()-.5)*0.9, sp=55+Math.random()*85;
+          this.particles.push({x,y:y-16,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+            ttl:.15+Math.random()*.1,color:i%3===0?'#ffffff':i%2?'#4ef27a':'#a855f7',size:i%4===0?3:2});
+        }
+      }
+      return;
+    }
+    if(type==='possessDash'||type==='possessCut'){
+      // Q2 Possession Dash: Marionette fuses into Rối Sư's body and dashes forward in a golden-violet burst!
+      this.sound(type);
+      const cross=type==='possessCut';
+      if(!cross){
+        const p=this.s?.players?.[player], tr=this.tracks[player];
+        const da=p&&Number.isFinite(p.rollA)?p.rollA:(p?p.a:0);
+        if(tr){tr.dashSeq=++this.ghostSeq;tr.ghostTick=0.015;}
+        if(p&&!this.reduced){
+          const from=this.puppetPos[player];
+          if(from&&Math.hypot(x-from.x,y-from.y)>8){
+            this.dashFx.push({kind:'possessBeam',x0:from.x,y0:from.y-12,x1:x,y1:y-8,ttl:.30,life:.30});
+          }
+          delete this.puppetPos[player];
+          this.ghosts.push({x,y,a:da,skin:p.tankId,ttl:.40,life:.40,seq:this.ghostSeq,gold:true});
+          this.dashFx.push({kind:'boom',x,y:y-4,a:da,radial:false,ttl:.30,life:.30,gold:true});
+          for(let i=0;i<12;i++){
+            const backA=da+Math.PI+(Math.random()-.5)*1.2, sp=70+Math.random()*95;
+            this.particles.push({x,y:y-6,vx:Math.cos(backA)*sp,vy:Math.sin(backA)*sp,
+              ttl:.16+Math.random()*.1,color:i%3===0?'#fff0ac':i%2?'#a855f7':'#e2c27a',size:i%4===0?3:2});
+          }
+        }
+      }
+      for(let i=0;i<(cross?14:10);i++){
+        const a=cross?(i%2?.785:-.785)+(i<7?0:Math.PI):Math.random()*6.28, sp=cross?100+Math.random()*65:35+Math.random()*45;
+        this.particles.push({x,y:y-6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,ttl:cross?.14+Math.random()*.07:.24+Math.random()*.1,
+          color:cross?(i%3===0?'#ffffff':i%2?'#ffe39e':'#d946ef'):(i%2?'#a855f7':'#e2c27a'),size:cross?3:2});
+      }
+      return;
+    }
+    if(type==='poison'){
+      // Venom DoT tick on poisoned target: subtle green-purple bubble burst
+      this.sound('poison');
+      if(!this.reduced){
+        for(let i=0;i<5;i++){
+          const a=Math.random()*6.28, sp=18+Math.random()*25;
+          this.particles.push({x:x+(Math.random()-.5)*12,y:y-6+(Math.random()-.5)*8,vx:Math.cos(a)*sp,vy:-18-Math.random()*20,
+            ttl:.22+Math.random()*.1,color:i%2?'#4ef27a':'#a855f7',size:2});
+        }
+      }
+      return;
+    }
     if(type==='puppetHit'||type==='puppetBreak'){
       // Shots on the puppet knock porcelain/mahogany chips off it; broken, it bursts into splinters & violet rags.
       const big=type==='puppetBreak';
@@ -4956,7 +5200,8 @@ class Arena {
     // Lao Thủ: charge fraction, and Thiên Thương Giáng (flies up high, hangs there, dives down).
     const gunSpec=window.Engine?.WEAPONS?.[p.tankId];
     const javelinGun=gunSpec?.charge;
-    const chargeFrac=javelinGun&&p.charge>0?Math.min(1,p.charge/javelinGun.time):0;
+    const chargeMax=(p.tankId==='puppeteer'&&p.puppet)?(window.Engine?.PUPPET?.needleTime||.45):(javelinGun?.time||0);
+    const chargeFrac=chargeMax&&p.charge>0?Math.min(1,p.charge/chargeMax):0;
     const reloadProg=(gunSpec?.reload&&p.reload>0)?Math.max(0,Math.min(0.999,1-p.reload/gunSpec.reload)):0;
     const L=window.Engine?.LEAP, air=L&&p.air?p.air:'';
     const leaping=!!air;
@@ -5004,19 +5249,19 @@ class Arena {
     if(rolling&&!this.reduced){
       const alpha=c.globalAlpha;
       if(p.dash){
+        const gold=p.dash==='possess';
         tr.ghostTick=(tr.ghostTick||0)-dt;
         if(tr.ghostTick<=0){
           tr.ghostTick=0.017;
-          this.ghosts.push({x:p.x,y:p.y,a:p.rollA,skin:p.tankId,ttl:.38,life:.38,seq:tr.dashSeq||0});
+          this.ghosts.push({x:p.x,y:p.y,a:p.rollA,skin:p.tankId,ttl:.38,life:.38,seq:tr.dashSeq||0,gold});
           this.particles.push({x:p.x+(Math.random()-.5)*10,y:p.y-5+(Math.random()-.5)*8,
             vx:-Math.cos(p.rollA)*40+(Math.random()-.5)*22,vy:-Math.sin(p.rollA)*40-10,
-            ttl:.18+Math.random()*.09,color:Math.random()<.35?'#ffffff':Math.random()<.7?'#5cb6ff':'#1b356b',size:2});
+            ttl:.18+Math.random()*.09,color:gold?(Math.random()<.35?'#fff0ac':Math.random()<.7?'#a855f7':'#e2c27a'):(Math.random()<.35?'#ffffff':Math.random()<.7?'#5cb6ff':'#1b356b'),size:2});
         }
-        // Anime shinobi aerodynamic wind-sheath cone + razor speed lines slicing through the air!
+        // Anime aerodynamic wind-sheath cone + razor speed lines slicing through the air!
         c.save();
         c.translate(0,-4);
         c.rotate(p.rollA);
-        // 1) Translucent azure-white V wind-cone prow wrapping her leading dash edge
         c.beginPath();
         c.moveTo(22,0);
         c.quadraticCurveTo(6,-18,-26,-16);
@@ -5026,23 +5271,28 @@ class Arena {
         c.lineTo(-26,16);
         c.quadraticCurveTo(6,18,22,0);
         c.closePath();
-        c.fillStyle='rgba(92,182,255,0.34)';c.fill();
-        c.strokeStyle='rgba(191,230,255,0.85)';c.lineWidth=1.5;c.stroke();
-        // 2) Razor-white leading chevron edge right ahead of her raised face-guard blade
+        c.fillStyle=gold?'rgba(168,85,247,0.34)':'rgba(92,182,255,0.34)';c.fill();
+        c.strokeStyle=gold?'rgba(255,240,172,0.88)':'rgba(191,230,255,0.85)';c.lineWidth=1.5;c.stroke();
         c.beginPath();
         c.moveTo(23,0);
         c.quadraticCurveTo(10,-13,-14,-13);
         c.moveTo(23,0);
         c.quadraticCurveTo(10,13,-14,13);
-        c.strokeStyle='#ffffff';c.lineWidth=2;c.lineCap='round';c.stroke();
-        // 3) Staggered kinetic speed-lines streaking past her silhouette
-        for(const [yOff,x0,x1,col,w] of [
+        c.strokeStyle=gold?'#fff6cc':'#ffffff';c.lineWidth=2;c.lineCap='round';c.stroke();
+        const streaks=gold?[
+          [-13,0,-46,'rgba(168,85,247,0.72)',1.5],
+          [-6,6,-54,'rgba(255,240,172,0.85)',2],
+          [0,-4,-62,'rgba(226,194,122,0.78)',2],
+          [6,6,-54,'rgba(255,240,172,0.85)',2],
+          [13,0,-46,'rgba(168,85,247,0.72)',1.5]
+        ]:[
           [-13,0,-46,'rgba(92,182,255,0.65)',1.5],
           [-6,6,-54,'rgba(255,255,255,0.82)',2],
           [0,-4,-62,'rgba(128,255,226,0.72)',2],
           [6,6,-54,'rgba(255,255,255,0.82)',2],
           [13,0,-46,'rgba(92,182,255,0.65)',1.5]
-        ]){
+        ];
+        for(const [yOff,x0,x1,col,w] of streaks){
           c.strokeStyle=col;c.lineWidth=w;
           c.beginPath();c.moveTo(x0,yOff);c.lineTo(x1,yOff);c.stroke();
         }
@@ -5093,7 +5343,17 @@ class Arena {
       }
       drawHero(undefined,false);
     }else drawHero();
-    if(javelinGun&&p.reload>0&&!leaping&&!this.reduced){
+    if(p.poisonTime>0&&!this.reduced){
+      // Venomous emerald-violet rising bubbles on poisoned enemies!
+      tr.poisonBubble=(tr.poisonBubble||0)-dt;
+      if(tr.poisonBubble<=0){
+        tr.poisonBubble=0.14;
+        this.particles.push({x:p.x+(Math.random()-.5)*14,y:p.y-2+(Math.random()-.5)*10,
+          vx:(Math.random()-.5)*14,vy:-22-Math.random()*18,ttl:.24+Math.random()*.1,
+          color:Math.random()<.6?'#4ef27a':'#a855f7',size:2});
+      }
+    }
+    if(p.tankId==='hunter'&&p.reload>0&&!leaping&&!this.reduced){
       // Grounded javelin-crafting particles while whittling wood -> fitting iron head -> tying crimson ribbon!
       tr.craftTick=(tr.craftTick||0)-dt;
       if(tr.craftTick<=0){
@@ -5148,12 +5408,12 @@ class Arena {
         }
       }
     }
-    if(chargeFrac>0.05&&!leaping&&!this.reduced){
-      // Grounded steppe kinetic wind-draw tension while holding attack (standing or running, zero magic glow).
+    if(chargeFrac>0.05&&!leaping&&!p.puppet&&!this.reduced){
+      // Kinetic wind-draw tension while holding attack (gold-white for Rối Sư's 3-knife charge, steppe wind for Lao Thủ).
       const full=chargeFrac>=1;
       const ux=Math.cos(p.a), uy=Math.sin(p.a), px_=-uy, py_=ux;
       const cycle=(t*5.5)%1;
-      c.fillStyle=full?'rgba(255,255,255,0.85)':'rgba(228,201,155,0.68)';
+      c.fillStyle=full?'rgba(255,255,255,0.9)':p.tankId==='puppeteer'?'rgba(226,194,122,0.82)':'rgba(228,201,155,0.68)';
       for(const side of [-1,1]){
         const dist=22-cycle*11;
         const sx=Math.round(-ux*dist+px_*side*(6+4*(1-chargeFrac)));
@@ -5169,13 +5429,12 @@ class Arena {
       window.HeroArt.drawCompanion(c,0,16-lift,{aimAngle:p.a,time:t,side:tr.droneSide});
     }
     if(tr.slash>0){
-      // Upgraded bold tapered pixel-art spear cleave: crisp steel blade ribbon + crimson cloth trail + tip flash!
+      // Bold tapered pixel-art melee cleave (crimson-gold dagger cleave for Rối Sư, steel-crimson spear cleave for Lao Thủ)!
       const dur=.25, k=tr.slash/dur, prog=1-k;
       const cut=window.Engine?.WEAPONS?.[p.tankId]?.slash;
       const baseR=15+(cut?.reach||44)*.84;
       const dir=tr.slashDir||1, centerA=Number.isFinite(tr.slashA)?tr.slashA:p.a;
       const halfArc=(cut?.arc||1.1)*1.08;
-      // Fast front sweep, smooth trailing tail collapse
       const headT=Math.min(1,prog*2.15), tailT=Math.max(0,(prog-0.22)/0.78);
       const a0=centerA+dir*(-halfArc+tailT*halfArc*2);
       const a1=centerA+dir*(-halfArc+headT*halfArc*2);
@@ -5198,15 +5457,12 @@ class Arena {
         c.fillStyle=fillCol; c.fill();
         if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
       };
+      const isPup=p.tankId==='puppeteer';
       c.save();
       c.globalAlpha*=Math.min(1,k*2.1);
-      // 1) Outer steel crescent with dark ink border
-      drawCrescent(baseR, 14*Math.min(1,k*1.5), '#cfd8e3', '#14101d');
-      // 2) Razor-sharp gleaming white leading edge
+      drawCrescent(baseR, 14*Math.min(1,k*1.5), isPup?'#e2c27a':'#cfd8e3', '#14101d');
       drawCrescent(baseR+1, 7*Math.min(1,k*1.5), '#ffffff', null);
-      // 3) Trailing crimson spear-ribbon streak inside the cleave
-      drawCrescent(baseR-10, 5*Math.min(1,k*1.4), '#d2463c', null);
-      // 4) Gleaming spearhead cross-flash right at the cutting tip!
+      drawCrescent(baseR-10, 5*Math.min(1,k*1.4), isPup?'#b82848':'#d2463c', null);
       if(k>0.35){
         const tx=Math.round(Math.cos(a1)*baseR), ty=Math.round(4+Math.sin(a1)*baseR);
         c.fillStyle='#ffffff';
@@ -5399,12 +5655,14 @@ class Arena {
   drawPuppet(p,i,t){
     const m=p.puppet, P=window.Engine?.PUPPET;
     if(!m||!P||!window.HeroArt?.drawPuppet)return;
+    this.puppetPos[i]={x:m.x,y:m.y};
     const c=this.ctx;
     const rise=m.rise>0?Math.max(0,1-m.rise/P.cast):1;
     const fade=Math.max(0,Math.min(1,m.time/.4));
     const lift=Math.round((7+Math.sin(t*3.6+i)*2)*rise);
     const fy=m.y+16;
-    const activePull=m.strike>0||(m.queue&&m.queue.length>0);
+    const poisonCharging=p.charge>=(P.needleTap||.16)*.85&&!(m.rise>0);
+    const activePull=m.strike>0||m.lunge>0||m.spit>0||poisonCharging;
     c.save();
     // 1) Floor shadow & golden summoning rune ring
     c.fillStyle='rgba(11,8,20,0.42)';
@@ -5440,30 +5698,18 @@ class Arena {
       {x:m.x+fwd+10*side+(1-side)*3,y:fy-lift-17+(1-rise)*10}
     ];
     // 3) Graceful curved golden mystic threads from Rối Sư's raised hands -> floating marionette cross-bar!
-    const sag=activePull?3:9+Math.sin(t*5+i)*2;
+    const sag=activePull?2.5:9+Math.sin(t*5+i)*2;
     const drawCurve=(p0,p1,col,w)=>{
       const mx=(p0.x+p1.x)*.5, my=(p0.y+p1.y)*.5+sag;
       c.strokeStyle=col;c.lineWidth=w;
       c.beginPath();c.moveTo(p0.x,p0.y);c.quadraticCurveTo(mx,my,p1.x,p1.y);c.stroke();
       return {mx,my};
     };
-    const c0=drawCurve(hands[0],barL,activePull?'rgba(255,240,172,0.88)':'rgba(226,194,122,0.58)',activePull?1.4:1);
-    const c1=drawCurve(hands[1],barR,activePull?'rgba(255,240,172,0.88)':'rgba(226,194,122,0.58)',activePull?1.4:1);
-    // Live golden command-pulse bead shooting down the curved threads right before the puppet echoes a throw!
-    if(!this.reduced&&m.queue&&m.queue.length){
-      for(const q of m.queue){
-        const u=Math.max(0,Math.min(1,1-q.t/(P.delay||.3)));
-        const iu=1-u;
-        for(const [p0,cp,p1] of [[hands[0],c0,barL],[hands[1],c1,barR]]){
-          const sx=iu*iu*p0.x+2*iu*u*cp.mx+u*u*p1.x;
-          const sy=iu*iu*p0.y+2*iu*u*cp.my+u*u*p1.y;
-          c.fillStyle='#ffffff';c.fillRect(Math.round(sx)-1.5,Math.round(sy)-1.5,3,3);
-          c.fillStyle='rgba(255,240,172,0.55)';c.fillRect(Math.round(sx)-2.5,Math.round(sy)-2.5,5,5);
-        }
-      }
-    }
+    const threadCol=poisonCharging?'rgba(78,242,122,0.82)':activePull?'rgba(255,240,172,0.88)':'rgba(226,194,122,0.58)';
+    drawCurve(hands[0],barL,threadCol,activePull?1.4:1);
+    drawCurve(hands[1],barR,threadCol,activePull?1.4:1);
     // 4) Taut vertical golden suspension threads from cross-bar -> crown ring & wrists
-    c.strokeStyle=activePull?'rgba(255,244,196,0.92)':'rgba(226,194,122,0.72)';c.lineWidth=1;
+    c.strokeStyle=poisonCharging?'rgba(168,255,190,0.9)':activePull?'rgba(255,244,196,0.92)':'rgba(226,194,122,0.72)';c.lineWidth=1;
     c.beginPath();
     c.moveTo(barX,barY);c.lineTo(crown.x,crown.y);
     c.moveTo(barL.x,barL.y);c.lineTo(wrists[0].x,wrists[0].y);
@@ -5471,6 +5717,47 @@ class Arena {
     c.stroke();
     // 5) Draw the redesigned gothic porcelain-and-mahogany marionette sprite
     window.HeroArt.drawPuppet(c,'roi-su',{aimAngle:a,strike:m.strike>0,footX:m.x,footY:fy,lift:lift+Math.round((1-rise)*-10)});
+    // 5b) Mouth Poison Charge Swirl while holding fire in puppet form!
+    if(poisonCharging&&!this.reduced){
+      const pk=Math.min(1,p.charge/(P.needleTime||.45));
+      const mx=Math.round(m.x+Math.cos(a)*8), my=Math.round(fy-lift-24+Math.sin(a)*4);
+      c.save();
+      c.fillStyle='rgba(168,85,247,0.45)';
+      c.beginPath();c.arc(mx,my,4+pk*5,0,Math.PI*2);c.fill();
+      c.fillStyle=pk>=1?'#ffffff':'#4ef27a';
+      c.beginPath();c.arc(mx,my,2+pk*2.5,0,Math.PI*2);c.fill();
+      c.strokeStyle='#4ef27a';c.lineWidth=1.2;
+      c.beginPath();c.arc(mx,my,5+pk*6,t*9,t*9+Math.PI*1.3);c.stroke();
+      c.restore();
+    }
+    // 5c) Marionette Forward-Leap Twin-Dagger Slash Cleave!
+    const tr=this.tracks[i];
+    if(tr&&tr.pSlash>0){
+      const dur=.24, k=tr.pSlash/dur, prog=1-k;
+      const reach=RADIUS_PX+(P.slashReach||52);
+      const half=(P.slashArc||1.15)*1.06, dir=tr.pSlashDir||1, mid=tr.pSlashA??a;
+      const headT=Math.min(1,prog*2.4), tailT=Math.max(0,(prog-.18)/.82);
+      const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
+      const drawArc=(rOut,maxW,fillCol,strokeCol)=>{
+        c.beginPath();
+        for(let s=0;s<=14;s++){const f=s/14,ang=a0+(a1-a0)*f,r=rOut+Math.sin(f*Math.PI)*2;const px=m.x+Math.cos(ang)*r,py=m.y-4+Math.sin(ang)*r*.84;if(s===0)c.moveTo(px,py);else c.lineTo(px,py);}
+        for(let s=14;s>=0;s--){const f=s/14,ang=a0+(a1-a0)*f,r=Math.max(10,rOut-maxW*Math.sin(f*Math.PI)*(.35+.65*f));c.lineTo(m.x+Math.cos(ang)*r,m.y-4+Math.sin(ang)*r*.84);}
+        c.closePath();c.fillStyle=fillCol;c.fill();
+        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
+      };
+      c.save();
+      c.globalAlpha=Math.min(1,k*2.2);
+      const fw=Math.min(1,k*1.55);
+      drawArc(reach-2,17*fw,'#7a1f36','#14101d');
+      drawArc(reach-1,10.5*fw,'#e2c27a',null);
+      drawArc(reach,4.5*fw,'#ffffff',null);
+      if(k>0.28){
+        const tx=Math.round(m.x+Math.cos(a1)*reach), ty=Math.round(m.y-4+Math.sin(a1)*reach*.84);
+        c.fillStyle='#ffffff';c.fillRect(tx-5,ty-1,11,2);c.fillRect(tx-1,ty-5,2,11);
+      }
+      c.restore();
+      tr.pSlash=Math.max(0,tr.pSlash-(this.lastDt||1/60));
+    }
     // 6) Crisp pixel-art floating mahogany-and-gold marionette cross-bar hovering above its crown!
     c.save();
     c.lineCap='square';
@@ -5592,8 +5879,8 @@ class Arena {
     this.slams.length=n;
   }
 
-  // Renders a crisp silhouette-tinted indigo/azure ninja phantom onto c at (footX, footY)
-  drawShadowSprite(c,skin,angle,footX,footY,alpha,dashing=true,cyanEdge=false){
+  // Renders a crisp silhouette-tinted phantom onto c at (footX, footY) (indigo-azure for Song Kiếm, gold-plum for Rối Sư!)
+  drawShadowSprite(c,skin,angle,footX,footY,alpha,dashing=true,cyanEdge=false,gold=false){
     if(!window.HeroArt?.drawHeroSprite)return;
     if(!this.ghostBuf){
       this.ghostBuf=document.createElement('canvas');
@@ -5607,10 +5894,13 @@ class Arena {
       aimAngle:angle,moving:false,dashing,dashAngle:angle,
       showShadow:false,rim:false,scale:1,footX:32,footY:54
     });
-    // Tint only opaque hero pixels into a sleek anime ninja shadow-indigo/azure phantom!
     gc.globalCompositeOperation='source-atop';
     const grad=gc.createLinearGradient(0,12,0,54);
-    if(cyanEdge){
+    if(gold){
+      grad.addColorStop(0,'rgba(255,240,172,0.78)');
+      grad.addColorStop(0.5,'rgba(168,85,247,0.82)');
+      grad.addColorStop(1,'rgba(44,18,64,0.92)');
+    }else if(cyanEdge){
       grad.addColorStop(0,'rgba(128,255,226,0.72)');
       grad.addColorStop(0.45,'rgba(44,126,214,0.82)');
       grad.addColorStop(1,'rgba(12,24,58,0.92)');
@@ -5629,10 +5919,9 @@ class Arena {
     c.restore();
   }
 
-  // Draws persistent world-space fading ninja shadow ghosts, 3-layer anime dash wake, sonic booms & blink lightning
+  // Draws persistent world-space fading shadow ghosts, 3-layer anime dash wake, sonic booms & fusion/blink beams
   drawGhosts(dt){
     const c=this.ctx;
-    // 1) Update & draw sonic-boom takeoff rings and Press-3 blink-back shadow lightning
     if(this.dashFx.length){
       let m=0;
       for(const fx of this.dashFx){
@@ -5652,31 +5941,29 @@ class Arena {
               c.fillStyle='#ffffff';c.beginPath();c.ellipse(0,6,r*.5,r*.28,0,0,Math.PI*2);c.fill();
             }
           }else{
-            // Angled sonic-boom shock ring perpendicular to dash vector (breaking the air barrier!)
             c.rotate(fx.a);
             const rx=4+ease*10, ry=10+ease*22;
             c.globalAlpha=alpha*.9;
             c.strokeStyle='#14101d';c.lineWidth=Math.max(2,5*(1-k));
             c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
-            c.strokeStyle='#5cb6ff';c.lineWidth=Math.max(1.5,3.5*(1-k));
+            c.strokeStyle=fx.gold?'#a855f7':'#5cb6ff';c.lineWidth=Math.max(1.5,3.5*(1-k));
             c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
-            c.strokeStyle='#ffffff';c.lineWidth=Math.max(1,1.6*(1-k));
+            c.strokeStyle=fx.gold?'#fff0ac':'#ffffff';c.lineWidth=Math.max(1,1.6*(1-k));
             c.beginPath();c.ellipse(-2,0,rx*.75,ry*.82,0,0,Math.PI*2);c.stroke();
-            // Sharp launch flash star right at takeoff
             if(k<.32){
               c.globalAlpha=(1-k/.32)*.95;
-              c.fillStyle='#ffffff';
+              c.fillStyle=fx.gold?'#fff0ac':'#ffffff';
               c.fillRect(-2,-12,3,24);c.fillRect(-10,-1,20,3);
             }
           }
-        }else if(fx.kind==='blink'){
-          // Instant shadow-lightning flash connecting blink departure -> origin shadow!
+        }else if(fx.kind==='blink'||fx.kind==='possessBeam'){
+          const gold=fx.kind==='possessBeam';
           c.lineCap='round';
-          c.globalAlpha=alpha*.55;
-          c.strokeStyle='#1c4fa8';c.lineWidth=10*alpha;
+          c.globalAlpha=alpha*.6;
+          c.strokeStyle=gold?'#6b21a8':'#1c4fa8';c.lineWidth=11*alpha;
           c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
-          c.globalAlpha=alpha*.9;
-          c.strokeStyle='#80ffe2';c.lineWidth=3.5*alpha;
+          c.globalAlpha=alpha*.92;
+          c.strokeStyle=gold?'#e2c27a':'#80ffe2';c.lineWidth=4*alpha;
           c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
           c.strokeStyle='#ffffff';c.lineWidth=1.5*alpha;
           c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
@@ -5695,33 +5982,48 @@ class Arena {
     }
     this.ghosts.length=n;
     if(!n)return;
-    // 2) 3-layer anime shadow-blade wake connecting consecutive ghosts of the same dash
     c.save();
     c.lineCap='round';
     for(let i=1;i<n;i++){
       const prev=this.ghosts[i-1], cur=this.ghosts[i];
       if(cur.seq!==prev.seq)continue;
       const f=Math.max(0,Math.min(1,cur.ttl/(cur.life||.38)));
-      c.strokeStyle=`rgba(14,28,72,${(f*.52).toFixed(3)})`;
+      c.strokeStyle=cur.gold?`rgba(56,20,84,${(f*.55).toFixed(3)})`:`rgba(14,28,72,${(f*.52).toFixed(3)})`;
       c.lineWidth=16*f;
       c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-      c.strokeStyle=`rgba(72,168,255,${(f*.62).toFixed(3)})`;
+      c.strokeStyle=cur.gold?`rgba(192,132,252,${(f*.65).toFixed(3)})`:`rgba(72,168,255,${(f*.62).toFixed(3)})`;
       c.lineWidth=7.5*f;
       c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-      c.strokeStyle=`rgba(255,255,255,${(f*.85).toFixed(3)})`;
+      c.strokeStyle=cur.gold?`rgba(255,244,196,${(f*.88).toFixed(3)})`:`rgba(255,255,255,${(f*.85).toFixed(3)})`;
       c.lineWidth=2.2*f;
       c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
     }
     c.restore();
-    // 3) Fading indigo-azure shadow phantoms wearing the face-guard + behind-back-arm dash pose!
     for(const g of this.ghosts){
       const f=Math.max(0,Math.min(1,g.ttl/(g.life||.38)));
-      this.drawShadowSprite(c,g.skin,g.a,g.x,g.y+16,f*f*0.78,true,f>0.65);
+      this.drawShadowSprite(c,g.skin,g.a,g.x,g.y+16,f*f*0.78,true,f>0.65,!!g.gold);
     }
   }
 
   drawBullet(b){
     if(b.blast){this.drawOrb(b);return;}
+    if(b.needle){
+      // Venomous poison needle spit from the Marionette's mouth: glowing emerald-violet razor dart!
+      const c=this.ctx, ang=Math.atan2(b.vy,b.vx);
+      c.save();
+      if(b.life&&b.life-b.age<.16)c.globalAlpha=Math.max(.2,(b.life-b.age)/.16);
+      c.translate(Math.round(b.x),Math.round(b.y));c.rotate(ang);c.imageSmoothingEnabled=false;
+      if(!this.reduced){
+        c.fillStyle='rgba(78,242,122,0.38)';c.fillRect(-13,-1,7,2);
+        c.fillStyle='rgba(168,85,247,0.32)';c.fillRect(-17,0,5,1);
+      }
+      c.fillStyle='#14101d';c.fillRect(-6,-2,13,4);
+      c.fillStyle='#a855f7';c.fillRect(-5,-1,4,2);
+      c.fillStyle='#4ef27a';c.fillRect(-1,-1,5,2);
+      c.fillStyle='#ffffff';c.fillRect(4,-1,2,2);
+      c.restore();
+      return;
+    }
     if(b.knife){this.drawKnife(b);return;}
     if(b.droneShot){
       const c=this.ctx, ang=Math.atan2(b.vy,b.vx), rim=this.myShotRim(b);
@@ -6106,13 +6408,14 @@ class Arena {
   draw(s,me,dt,t){
     this.me=me;
     this.s=s;
+    this.lastDt=dt;
     this.hearts=s.hearts||0;
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
     const Z=this.zoom=me===-1?1:CAMERA_ZOOM;
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -6318,8 +6621,8 @@ const STARTERS=[
   {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Lái Drone Chiến Đấu', skillDesc:'Bắn cầu năng lượng nổ (4 quả). Q đứng yên cầm tay điều khiển lái drone bay, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay.', hasSkill:true, isNew:true, preview:true},
   // Song Kiếm: dual-blade assassin, also a Test Nhân Vật preview for now.
   {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát 3 xoay lốc 360° chém rơi đạn, chém sau lưng mạnh hơn. Q lướt 2 lần tầm ngắn, nhấn Q lần 3 biến về vị trí ban đầu.', hasSkill:true, isNew:true, preview:true},
-  // Rối Sư: puppeteer, also a Test Nhân Vật preview for now.
-  {id:'puppeteer',name:'Rối Sư',       colorIndex:1, accent:'#e2c27a', skillTitle:'Quạt Dao · Lên Dây', skillDesc:'Ném 3 dao hình quạt, tầm ngắn. Q đứng kéo dây dựng con rối sau lưng 5s: nó ném theo mỗi lần bạn ném (nửa sát thương). Địch bắn gãy rối thì bạn bị choáng.', hasSkill:true, isNew:true, preview:true},
+  // Rối Sư: puppeteer with dagger tap-slash, charged 3-knife fan, 20s Marionette form (leap slashes + poison needles) and Q2 Possession Dash!
+  {id:'puppeteer',name:'Rối Sư',       colorIndex:1, accent:'#e2c27a', skillTitle:'Lên Dây · Nhập Xác', skillDesc:'Nhấp chém dao, giữ tụ lực ném 3 dao. Q điều khiển rối 20s (hồi 30s): nhấp để rối nhảy tới chém liên tục tầm xa, giữ để rối nhổ kim độc. Nhấn Q lần nữa rối nhập xác lướt tới!', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
@@ -6452,6 +6755,11 @@ function sound(type){
     case 'blink':tone(300,1500,.12,.035,0,'triangle');tone(1800,2400,.06,.02,.05,'sine');break;
     case 'puppet':tone(140,420,.34,.05,0,'sawtooth');tone(900,600,.08,.02,.06,'triangle');tone(700,450,.08,.02,.18,'triangle');break;
     case 'puppetThrow':tone(760,240,.1,.025,0,'triangle');break;
+    case 'puppetSlash':tone(1100,320,.1,.045,0,'sawtooth');tone(2200,1100,.06,.02,0,'sine');break;
+    case 'puppetSpit':tone(520,1450,.08,.035,0,'triangle');tone(1600,900,.09,.025,.04,'sawtooth');break;
+    case 'possessDash':tone(220,980,.18,.055,0,'sawtooth');tone(1400,420,.16,.04,.04,'triangle');break;
+    case 'possessCut':tone(1900,520,.11,.05,0,'sawtooth');tone(420,160,.12,.04,.02,'square');break;
+    case 'poison':tone(340,220,.07,.02,0,'sine');break;
     case 'puppetHit':tone(520,300,.05,.035,0,'square');break;
     case 'puppetBreak':tone(400,90,.3,.07,0,'square');tone(1200,300,.12,.04,0,'sawtooth');break;
     case 'knock':tone(300,180,.07,.035,0,'triangle');break;
@@ -7487,11 +7795,11 @@ function hud(s){
     const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0;
     skillBtn.classList.toggle('active',busy||shadowReady);
     skillBtn.classList.toggle('cooldown',!busy&&!shadowReady&&cd>0);
-    put('skill-label',busy?(puppetUp?'Rối '+Math.ceil(player.puppet.time)+'s':droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    put('skill-label',busy?(puppetUp?(player.puppet.rise>0?'Dựng…':'Nhập Xác '+Math.ceil(player.puppet.time)+'s'):player.dash==='possess'?'Nhập Xác!':droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='puppet'?'Lên Dây (20s · hồi 30s): triệu hồi Con Rối chiến đấu! Nhấp chuột để rối nhảy từ sau lưng lên chém liên tục tầm xa, giữ chuột để rối nhổ kim độc. Nhấn Q lần nữa để rối nhập xác lướt xuyên địch!':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -7505,10 +7813,14 @@ function hud(s){
     const reloading=player.reload>0, ammo=player.ammo??gun.mag;
     ammoHud.classList.toggle('empty',reloading||ammo===0);
     ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
-    const javelin=!!gun.charge, charging=javelin&&player.charge>0, orb=!!gun.blast;
-    ammoHud.title=reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
+    const isPuppet=player.tankId==='puppeteer', puppetOn=isPuppet&&!!player.puppet;
+    const javelin=player.tankId==='hunter', orb=!!gun.blast;
+    const maxCh=puppetOn?(Engine.PUPPET?.needleTime||.45):(gun.charge?.time||1);
+    const minShow=puppetOn?(Engine.PUPPET?.needleTap||.16)*.85:0;
+    const charging=(!!gun.charge||puppetOn)&&player.charge>minShow;
+    ammoHud.title=reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút bộ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
     put('ammo-label',reloading?(javelin?'Chế ':'Nạp ')+player.reload.toFixed(1)+'s':
-      charging?(player.charge>=gun.charge.time-1e-6?'Đầy!':'Gồng '+Math.floor(player.charge/gun.charge.time*100)+'%'):
+      charging?(player.charge>=maxCh-1e-6?(puppetOn?'Độc Đầy!':'Đầy!'):(puppetOn?'Độc ':'Tụ ')+Math.floor(player.charge/maxCh*100)+'%'):
       player.power==='rapid'?'∞':ammo+'/'+gun.mag);
   }
 
@@ -7518,9 +7830,9 @@ function hud(s){
   const engineer=Engine.SKILLS?.[player?.tankId]==='drone';
   const blade=Engine.SKILLS?.[player?.tankId]==='dash';
   const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
-  const keysHint=puppeteer?'WASD lái · Chuột ngắm ném 3 dao · R nạp · Q dựng con rối ném theo':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const keysHint=puppeteer?'WASD lái · Nhấp chém dao · Giữ tụ lực ném 3 dao · Q điều khiển rối 20s (Q nữa nhập xác lướt)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
-  let hint=touch.matches?(blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
+  let hint=touch.matches?(puppeteer?'Trái lái · Chạm phải chém, giữ tụ ném 3 dao · Q gọi rối, Q nữa nhập xác lướt':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
       keysHint+(hasMap?' · M bản đồ':''));
   let color='';
@@ -7541,17 +7853,23 @@ function hud(s){
     hint=player.air==='down'?'Thiên Thương Giáng!':
       (touch.matches?'Trên trời · cần trái chọn chỗ (hoặc kéo nút Q), chạm Q để đâm xuống':'Trên trời · nhấn Q lần nữa để đâm xuống chỗ chuột')+
       (player.air==='hover'?' · tự đâm sau '+Math.ceil(player.skillTime)+'s':'');
-  }else if(player.reload>0&&player.alive){
+  }else if(player.reload>0&&player.alive&&!(puppeteer&&player.puppet)){
     color=engineer?'#5fd2ff':'#fb923c';
-    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
+    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':puppeteer?'Đang rút dao mới · nhấp nhanh vẫn chém dao được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
-    color='#64f4ff';
-    hint=player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
+    color=player.dash==='possess'?'#ffe39e':'#64f4ff';
+    hint=player.dash==='possess'?'Rối Nhập Xác · lướt xuyên qua địch!':player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
   }else if(puppeteer&&player.alive&&player.puppet){
     const m=player.puppet, P=Engine.PUPPET;
-    color='#e2c27a';
-    hint=m.rise>0?'Đang kéo dây dựng rối… (đứng yên)':
-      'Con rối ném theo mỗi lần bạn ném · còn '+Math.ceil(m.time)+'s · rối '+Math.max(0,Math.ceil(m.hp))+'/'+P.hp+(m.hp<P.hp?' · đừng để gãy!':'');
+    if(player.charge>0){
+      const full=player.charge>=P.needleTime-1e-6;
+      color=full?'#4ef27a':'#c084fc';
+      hint=full?'Kim Độc đầy (5 kim) · thả để rối nhổ độc!':player.charge<P.needleTap?'Thả ngay: rối nhảy chém · giữ tiếp: nhổ kim độc':'Đang tụ kim độc trong miệng rối · thả để bắn!';
+    }else{
+      color='#e2c27a';
+      hint=m.rise>0?'Đang kéo dây triệu hồi Con Rối…':
+        'Nhấp: rối nhảy chém tầm xa · Giữ: rối nhổ kim độc · Q: nhập xác lướt! · còn '+Math.ceil(m.time)+'s · rối '+Math.max(0,Math.ceil(m.hp))+'/'+P.hp;
+    }
   }else if(puppeteer&&player.alive&&player.recover>0){
     color='#ff8095';
     hint='Rối gãy · choáng!';
@@ -7565,9 +7883,11 @@ function hud(s){
     hint='Chém tiếp: nhát xoay tròn, chém rơi cả đạn quanh mình';
   }else if(charger&&player.charge>0&&player.alive){
     const full=player.charge>=charger.time-1e-6;
-    color=full?'#fff2a6':'#8ee2be';
-    hint=full?'Gồng đầy: lao bay thẳng tới tường, '+charger.damage+' sát thương, xuyên 2 người · thả để ném':
-      player.charge<charger.tap?'Thả ngay để chém · giữ tiếp để gồng ném':'Đang gồng · ném nhẹ lao rơi sớm, giữ lâu bay xa và mạnh hơn';
+    color=full?'#fff2a6':puppeteer?'#e2c27a':'#8ee2be';
+    hint=puppeteer
+      ?(full?'Tụ đầy 3 dao mạnh · thả để ném!':player.charge<charger.tap?'Thả ngay để chém dao · giữ tiếp để tụ ném 3 dao':'Đang tụ lực 3 dao · thả để ném về phía trước')
+      :(full?'Gồng đầy: lao bay thẳng tới tường, '+charger.damage+' sát thương, xuyên 2 người · thả để ném':
+        player.charge<charger.tap?'Thả ngay để chém · giữ tiếp để gồng ném':'Đang gồng · ném nhẹ lao rơi sớm, giữ lâu bay xa và mạnh hơn');
   }else if(player.power&&bonuses[player.power]){
     color=bonuses[player.power][1];
     hint=bonuses[player.power][0]+' · '+(player.powerTime>0?Math.ceil(player.powerTime)+'s':
