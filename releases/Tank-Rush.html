@@ -317,6 +317,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .ammo-hud.low{color:#ffcf40}
 .ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
 .ammo-hud{cursor:pointer}
+/* Hold-to-aim Q on touch: drop the finger here to call the skill off. */
+#skill-cancel{
+  position:fixed;z-index:30;padding:8px 14px;border-radius:999px;border:3px solid var(--ink);
+  background:#3b345c;color:#fff8eb;font:900 .9rem VN,Arial;pointer-events:none;
+  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
+}
+#skill-cancel[hidden]{display:none}
+#skill-btn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#skill-cancel.hot{background:#c93b3b;box-shadow:inset 0 3px 0 #ff8a8a,inset 0 -4px 0 #6d1616,0 0 0 3px #ff9a9a,0 4px 0 var(--ink);transform:scale(1.12)}
 .skill-hud.cooldown{
   background:#383354;color:#b2aacf;
   box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);
@@ -514,6 +523,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     <span id="keys"></span>
     <span id="time"></span>
   </div>
+  <div id="skill-cancel" hidden aria-hidden="true">✕ Huỷ</div>
   <div id="touch"><div id="stick"><div></div></div><button class="yellow" id="fire" aria-label="Ngắm và bắn"><svg><use href="#target"/></svg></button></div>
 </main>
 <dialog id="modal" aria-labelledby="heading">
@@ -2080,6 +2090,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
+          if (Number.isFinite(packet.skillA)) input.skillA = packet.skillA % (2 * Math.PI);  // hold-to-aim Q
           if (Number.isFinite(packet.reach)) input.reach = Math.max(0, Math.min(1000, packet.reach));  // Lao Thủ landing distance
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });
@@ -3610,11 +3621,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const skill = SKILLS[p.tankId];
       if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0 || p.piloting) return false;
       if (skill === 'leap') return this.leap(p, i, input);
-      if (skill === 'drone') return this.launchDrone(p, i);
+      if (skill === 'drone') return this.launchDrone(p, i, input);
       if (skill === 'puppet') return this.raisePuppet(p, i);
-      if (skill === 'guard') return this.raiseGuard(p, i);
+      if (skill === 'guard') return this.raiseGuard(p, i, input);
+      // Hold-to-aim: skillA is where the player pointed the skill before letting go of Q.
       let a = p.a;
-      if (Number.isFinite(input.moveA)) a = input.moveA;
+      if (Number.isFinite(input.skillA)) a = input.skillA;
+      else if (Number.isFinite(input.moveA)) a = input.moveA;
       else {
         const vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
         const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
@@ -3637,7 +3650,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     shadowStep(p, i, first = true, input = null) {
       if (!first && input) {
         let a = Number.isFinite(input.a) ? input.a : p.a;
-        if (Number.isFinite(input.moveA)) a = input.moveA;
+        if (Number.isFinite(input.skillA)) a = input.skillA;
+        else if (Number.isFinite(input.moveA)) a = input.moveA;
         else {
           const vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
           const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
@@ -3807,10 +3821,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     // Khiên Phản Kích: raise the tower shield.
-    raiseGuard(p, i) {
+    raiseGuard(p, i, input = {}) {
       if (p.cleave > 0) return false;
       p.guard = GUARD.time;
-      p.guardA = p.a;
+      p.guardA = Number.isFinite(input.skillA) ? heading(input.skillA) : p.a;
       p.guardCharge = 0;
       p.guardAge = 0;
       this.holdTime[i] = 0;
@@ -4019,7 +4033,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const m = p.puppet;
       if (!m || m.rise > 0 || (m.age || 0) < PUPPET.arm || m.comboCd > 0 || !p.alive || p.air || p.skillTime > 0 || p.recover > 0) return false;
       const [vx, vy] = moveVector(input);
-      const a = vx || vy ? Math.atan2(vy, vx) : heading(p.a);
+      const a = Number.isFinite(input.skillA) ? heading(input.skillA) : vx || vy ? Math.atan2(vy, vx) : heading(p.a);
       p.charge = 0;
       this.holdTime[i] = 0;
       const step = m.combo || 0;
@@ -4123,10 +4137,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     // RC Combat Drone: launch in front of Kỹ Sư Drone; she stands still holding the controller.
-    launchDrone(p, i) {
+    launchDrone(p, i, input = {}) {
       const {missiles, walls} = this.state;
       if (missiles.some(m => m.drone && m.owner === i)) return false;
-      const a = heading(p.a);
+      const a = heading(Number.isFinite(input.skillA) ? input.skillA : p.a);
       const m = {
         id: ++this.serial,
         x: p.x + Math.cos(a) * 16,
@@ -5537,6 +5551,88 @@ class Arena {
     }
   }
 
+  // Hold-to-aim Q (set by app.js while Q / the skill button is held): the shape the skill will
+  // take when it is let go. Grey while the skill can't fire yet, red over the cancel spot.
+  drawSkillAim(p,aim,t){
+    const E=window.Engine;if(!E||!p||!p.alive||!aim)return;
+    const c=this.ctx,skill=E.SKILLS?.[p.tankId];
+    const move=Number.isFinite(aim.move)?aim.move:undefined;
+    const busy=p.skillCd>0||p.skillTime>0||p.recover>0;
+    let a=Number.isFinite(aim.a)?aim.a:p.a,ready=true,label='';
+    const col=()=>aim.cancel?'255,96,96':ready?'150,225,255':'170,170,180';
+    const fillA=()=>aim.cancel?.16:ready?.2+Math.sin(t*8)*.04:.12;
+    const stroke=(dash)=>{c.strokeStyle='rgba('+col()+',.9)';c.lineWidth=2;c.setLineDash(dash||[]);c.stroke();};
+    const arrow=(x,y,ang,len,w)=>{
+      c.save();c.translate(x,y);c.rotate(ang);
+      const head=Math.min(16,len*.3);
+      c.beginPath();c.moveTo(0,-w/2);c.lineTo(len-head,-w/2);c.lineTo(len-head,-w/2-5);c.lineTo(len,0);
+      c.lineTo(len-head,w/2+5);c.lineTo(len-head,w/2);c.lineTo(0,w/2);c.closePath();
+      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
+      c.restore();
+    };
+    const ring=(x,y,r,fill,dash)=>{
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+      if(fill){c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();}
+      stroke(dash);
+    };
+    const cone=(x,y,ang,r,half,r0=0)=>{
+      c.beginPath();c.arc(x,y,r,ang-half,ang+half);c.arc(x,y,r0,ang+half,ang-half,true);c.closePath();
+      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
+    };
+    c.save();
+    if(p.air){c.restore();return;}  // Lao Thủ / Rối Sư in the air: their landing mark already shows
+    if(p.piloting){
+      const d=this.s?.missiles?.find(m=>m.drone&&m.owner===this.me);
+      if(d){ready=d.age>=E.DRONE.arm;ring(d.x,d.y,E.DRONE.radius,true,[5,4]);label='Nổ';}
+    }else if(p.shadowTime>0&&p.dashLeft>0){
+      arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
+    }else if(p.shadowTime>0&&Number.isFinite(p.shadowX)){
+      c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.shadowX,p.shadowY);stroke([4,5]);
+      ring(p.shadowX,p.shadowY,RADIUS_PX+3,true);label='Về bóng';
+    }else if(p.puppet){
+      const m=p.puppet,P=E.PUPPET;
+      if(!Number.isFinite(aim.a)&&move!==undefined)a=move;
+      ready=!(m.rise>0)&&(m.age||0)>=P.arm&&!(m.comboCd>0)&&!p.dash;
+      if((m.combo||0)<2)arrow(p.x,p.y,a,P.dashSpeed*P.dashTime,P.dashWidth);
+      else{
+        const x=p.x+Math.cos(a)*P.drillRange,y=p.y+Math.sin(a)*P.drillRange;
+        c.beginPath();c.moveTo(p.x,p.y);c.lineTo(x,y);stroke([4,5]);
+        ring(x,y,P.drillRadius,true);
+      }
+    }else if(p.guard>0){
+      const G=E.GUARD,big=(p.guardCharge||0)>=G.heartCharge;
+      ready=(p.guardAge||0)>=G.arm;
+      cone(p.x,p.y,p.guardA,RADIUS_PX+G.range,G.cone,RADIUS_PX);
+      label=big?'Phản Kích!':'Đập';
+    }else{
+      ready=!busy;
+      if(skill==='roll'||skill==='dash'){
+        if(!Number.isFinite(aim.a)&&move!==undefined)a=move;
+        if(skill==='roll')arrow(p.x,p.y,a,E.ROLL.speed*E.ROLL.time,RADIUS_PX*2);
+        else arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
+      }else if(skill==='leap'){
+        ring(p.x,p.y,E.LEAP.range,false,[6,6]);ring(p.x,p.y,RADIUS_PX+6,true);
+      }else if(skill==='drone'){
+        ready=ready&&!this.s?.missiles?.some(m=>m.drone&&m.owner===this.me);
+        arrow(p.x,p.y,a,56,14);
+      }else if(skill==='puppet'){
+        const P=E.PUPPET,h=Math.atan2(Math.sin(p.a),Math.cos(p.a));
+        ring(p.x-Math.cos(h)*P.follow,p.y-Math.sin(h)*P.follow,P.hitbox+5,true,[3,3]);
+        ring(p.x,p.y,P.slashReach,false,[4,6]);
+      }else if(skill==='guard'){
+        const G=E.GUARD;ready=ready&&!(p.cleave>0);
+        cone(p.x,p.y,a,RADIUS_PX+G.far+4,G.arc,RADIUS_PX+G.near-4);
+      }
+    }
+    if(aim.cancel)label='Huỷ';
+    else if(!ready&&p.skillCd>0)label=Math.ceil(p.skillCd)+'s';
+    if(label){
+      c.setLineDash([]);c.font='900 11px VN, sans-serif';c.textAlign='center';
+      c.lineWidth=3;c.strokeStyle='rgba(10,12,20,.85)';c.strokeText(label,p.x,p.y-RADIUS_PX-30);
+      c.fillStyle='rgba('+col()+',1)';c.fillText(label,p.x,p.y-RADIUS_PX-30);
+    }
+    c.restore();
+  }
   guide(p,walls){
     const c=this.ctx;
     c.save();
@@ -7218,6 +7314,7 @@ class Arena {
       const p=s.players[i];
       if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
+    if(this.skillAim&&me>=0&&s.phase==='play')this.drawSkillAim(s.players[me],this.skillAim,t);
     this.drawSlams(dt);
     this.drawWaves(dt);
     this.drawGhosts(dt);
@@ -7946,11 +8043,16 @@ const keys=new Set();
 let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
 // Lao Thủ's dive from the Q button: dragging it picks direction and distance (skillAimA, skillReach).
 let skillOrigin,skillDrag,skillAimA,skillReach;
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
+// Hold-to-aim Q: holding Q (or the skill button) shows where the skill will go; letting go casts
+// it, right click or dropping the finger on the cancel chip calls it off.
+let skillHold=null,skillCastKey=false;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
   keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
   skillOrigin=skillDrag=skillAimA=skillReach=undefined;
+  skillHold=null;skillCastKey=false;$('skill-cancel').hidden=true;
+  if(arena)arena.skillAim=null;
   $('stick').firstElementChild.style.transform='';
   $('fire').classList.remove('aiming');
 }
@@ -8092,7 +8194,9 @@ function onNetwork(event,data){
     }
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
-      if(data.input.skill&&!remoteInputs[data.index]?.skill)remoteSkillTaps[data.index]=true;
+      if(data.input.skill&&!remoteInputs[data.index]?.skill){
+        remoteSkillTaps[data.index]=true;remoteSkillA[data.index]=data.input.skillA;
+      }
       if(data.input.reload&&!remoteInputs[data.index]?.reload)remoteReloadTaps[data.index]=true;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
@@ -8137,35 +8241,75 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat){e.preventDefault();toggleMap()}
   }else if(controls.includes(e.code)){
     e.preventDefault();
-    if(e.code==='KeyQ'&&!e.repeat)skillTap=true;
+    if(e.code==='KeyQ'&&!e.repeat&&!skillHold)skillHold={key:true};
     if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
   }
 });
-window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('keyup',e=>{
+  keys.delete(e.code);
+  if(e.code==='KeyQ'&&skillHold?.key){
+    if(playing&&!paused&&!modal.open){skillTap=true;skillCastKey=true}
+    skillHold=null;
+  }
+});
+// Right click while aiming the Q skill calls it off.
+window.addEventListener('pointerdown',e=>{
+  if(e.button===2&&skillHold?.key){e.preventDefault();skillHold=null;sound('click')}
+},true);
 window.addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{
   release();
   if(document.hidden&&playing&&!net&&!modal.open)pause();
 });
-$('skill-btn').onpointerdown=e=>{
+const skillBtn=$('skill-btn'),skillCancel=$('skill-cancel');
+// Over the cancel chip (shown above the button while a finger drags the skill)?
+function overCancel(e){
+  if(skillCancel.hidden)return false;
+  const r=skillCancel.getBoundingClientRect(),pad=14;
+  return e.clientX>=r.left-pad&&e.clientX<=r.right+pad&&e.clientY>=r.top-pad&&e.clientY<=r.bottom+pad;
+}
+skillBtn.onpointerdown=e=>{
+  if(!playing||paused||modal.open||e.button>0)return;
+  unlock();
   skillOrigin=[e.clientX,e.clientY];skillDrag=undefined;
-  try{$('skill-btn').setPointerCapture(e.pointerId)}catch{}
-};
-$('skill-btn').onpointermove=e=>{
-  if(skillOrigin)skillDrag=[e.clientX-skillOrigin[0],e.clientY-skillOrigin[1]];
-};
-$('skill-btn').onclick=()=>{
-  if(playing&&!paused&&!modal.open){
-    unlock();skillTap=true;
-    // Lao Thủ in the sky: a drag from the button aims the dive (about 1.6 button widths = the
-    // circle's edge); a plain tap dives onto the mark the move stick placed.
-    const range=Engine.LEAP?.range||256, len=skillDrag?Math.hypot(skillDrag[0],skillDrag[1]):0;
-    const width=$('skill-btn').getBoundingClientRect().width||80;
-    if(len>12){skillAimA=Math.atan2(skillDrag[1],skillDrag[0]);skillReach=Math.min(1,len/(width*1.6))*range}
+  skillHold={touch:true,id:e.pointerId,cancel:false};
+  try{skillBtn.setPointerCapture(e.pointerId)}catch{}
+  if(e.pointerType==='touch'){
+    const r=skillBtn.getBoundingClientRect();
+    skillCancel.hidden=false;skillCancel.classList.remove('hot');
+    const w=skillCancel.offsetWidth||64,h=skillCancel.offsetHeight||40;
+    skillCancel.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';
+    skillCancel.style.top=Math.max(6,r.top-h-Math.max(70,r.height*1.6))+'px';
   }
-  skillOrigin=skillDrag=undefined;
+};
+skillBtn.onpointermove=e=>{
+  if(!skillOrigin||skillHold?.id!==e.pointerId)return;
+  skillDrag=[e.clientX-skillOrigin[0],e.clientY-skillOrigin[1]];
+  skillHold.cancel=overCancel(e);
+  skillCancel.classList.toggle('hot',skillHold.cancel);
+};
+// The drag's direction and length: where the skill goes, and Lao Thủ's dive distance (about 1.6
+// button widths = the circle's edge). A plain tap casts it the default way.
+function skillDragAim(){
+  const len=skillDrag?Math.hypot(skillDrag[0],skillDrag[1]):0;
+  if(len<=12)return null;
+  const width=skillBtn.getBoundingClientRect().width||80,range=Engine.LEAP?.range||256;
+  return {a:Math.atan2(skillDrag[1],skillDrag[0]),reach:Math.min(1,len/(width*1.6))*range};
+}
+skillBtn.onpointerup=e=>{
+  if(skillHold?.id!==e.pointerId)return;
+  if(playing&&!paused&&!modal.open&&!overCancel(e)){
+    skillTap=true;
+    const aim=skillDragAim();
+    if(aim){skillAimA=aim.a;skillReach=aim.reach}
+  }
+  skillHold=null;
+};
+skillBtn.onlostpointercapture=skillBtn.onpointercancel=e=>{
+  if(skillHold?.id===e.pointerId)skillHold=null;
+  skillOrigin=skillDrag=undefined;skillCancel.hidden=true;
 };
 $('ammo-hud').onclick=()=>{
   if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
@@ -8244,7 +8388,7 @@ function input(i){
     fire:down('Space','Enter')||down('Space','NumpadEnter')
   };
   if(i===0){
-    let cursorReach;
+    let cursorReach,mouseA;
     if(screenCursor&&p){
       const z=arena?.zoom||1;  // screen pixels -> world pixels under the camera zoom
       const wx=screenCursor.x/z+(arena?.camX||0);
@@ -8253,18 +8397,41 @@ function input(i){
       const ox=myDrone?myDrone.x:p.x, oy=myDrone?myDrone.y:p.y;
       command.a=Math.atan2(wy-oy,wx-ox);
       cursorReach=Math.hypot(wx-ox,wy-oy);
+      mouseA=myDrone?Math.atan2(wy-p.y,wx-p.x):command.a;
     }else if(Number.isFinite(touchAim))command.a=touchAim;
     if(p&&Engine.SKILLS?.[p.tankId]==='leap'){
       // Thiên Thương Giáng's landing mark: on the mouse (capped at the circle's edge), or as the
       // Q button drag says; with neither (phones) the move stick pushes it.
       const range=Engine.LEAP.range;
-      const reach=Number.isFinite(skillReach)?skillReach:cursorReach;
+      const drag=skillHold?.touch?skillDragAim():null;
+      const reach=drag?drag.reach:Number.isFinite(skillReach)?skillReach:cursorReach;
       if(Number.isFinite(reach))command.reach=Math.min(range,reach);
+      if(drag)command.a=drag.a;
       if(Number.isFinite(skillAimA))command.a=skillAimA;
     }
     command.moveA=moveA;
     command.fire=(!arena?.showMap)&&(command.fire||trigger||tap);
-    command.skill=keys.has('KeyQ')||skillTap;
+    command.skill=skillTap;
+    if(skillTap){
+      // Where the skill was pointed when it was let go: the finger's drag, else the mouse.
+      const castA=Number.isFinite(skillAimA)?skillAimA:skillCastKey?mouseA:undefined;
+      if(Number.isFinite(castA))command.skillA=castA;
+    }
+    if(arena){
+      // The aim indicator: the drag or the mouse; with neither, the renderer falls back to the
+      // move direction / facing, as the engine does.
+      let aimA,move=moveA;
+      if(skillHold){
+        const drag=skillHold.touch?skillDragAim():null;
+        aimA=drag?drag.a:skillHold.key?mouseA:undefined;
+        if(!Number.isFinite(move)){
+          const vx=Number(command.right)-Number(command.left),vy=Number(command.down)-Number(command.up);
+          if(vx||vy)move=Math.atan2(vy,vx);
+        }
+      }
+      arena.skillAim=skillHold?{a:aimA,move,cancel:!!skillHold.cancel}:null;
+    }
+    skillCastKey=false;
     command.reload=keys.has('KeyR')||reloadTap;
     tap=false;
     skillTap=false;
@@ -8562,13 +8729,17 @@ function hud(s){
   const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
   const keysHint=knight?'WASD lái · Giữ chuột chém kiếm nặng (chém rơi cả đạn) · Q giơ khiên chặn đạn, Q nữa đập sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất!)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
-    engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
+    engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
   let hint=touch.matches?(knight?'Trái lái · Phải chém kiếm · Q giơ khiên, Q nữa đập khiên':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
       keysHint+(hasMap?' · M bản đồ':''));
   let color='';
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
+  else if(skillHold&&player.alive){
+    color=skillHold.cancel?'#ff7070':'#9be1ff';
+    hint=skillHold.cancel?'Thả tay để huỷ chiêu':skillHold.touch?'Kéo nút Q để ngắm · thả tay dùng chiêu · kéo vào ✕ để huỷ':'Đang ngắm chiêu · chuột chỉ hướng · thả Q để dùng · chuột phải để huỷ';
+  }
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me&&!m.drone)){
     hint='Tên lửa đang đuổi bạn!';color='#fb923c';
@@ -8702,10 +8873,12 @@ function loop(now){
         const fire=v.fire||remoteTaps[i];
         const skill=v.skill||remoteSkillTaps[i];
         const reload=v.reload||remoteReloadTaps[i];
+        const skillA=Number.isFinite(v.skillA)?v.skillA:skill?remoteSkillA[i]:undefined;
         remoteTaps[i]=false;
         remoteSkillTaps[i]=false;
         remoteReloadTaps[i]=false;
-        return {...v,fire,skill,reload};
+        remoteSkillA[i]=undefined;
+        return {...v,fire,skill,reload,skillA};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);

@@ -244,6 +244,7 @@
           for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
           if (Number.isFinite(packet.a)) input.a = packet.a % (2 * Math.PI);
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
+          if (Number.isFinite(packet.skillA)) input.skillA = packet.skillA % (2 * Math.PI);  // hold-to-aim Q
           if (Number.isFinite(packet.reach)) input.reach = Math.max(0, Math.min(1000, packet.reach));  // Lao Thủ landing distance
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });

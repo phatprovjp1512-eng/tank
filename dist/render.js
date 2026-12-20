@@ -722,6 +722,88 @@ class Arena {
     }
   }
 
+  // Hold-to-aim Q (set by app.js while Q / the skill button is held): the shape the skill will
+  // take when it is let go. Grey while the skill can't fire yet, red over the cancel spot.
+  drawSkillAim(p,aim,t){
+    const E=window.Engine;if(!E||!p||!p.alive||!aim)return;
+    const c=this.ctx,skill=E.SKILLS?.[p.tankId];
+    const move=Number.isFinite(aim.move)?aim.move:undefined;
+    const busy=p.skillCd>0||p.skillTime>0||p.recover>0;
+    let a=Number.isFinite(aim.a)?aim.a:p.a,ready=true,label='';
+    const col=()=>aim.cancel?'255,96,96':ready?'150,225,255':'170,170,180';
+    const fillA=()=>aim.cancel?.16:ready?.2+Math.sin(t*8)*.04:.12;
+    const stroke=(dash)=>{c.strokeStyle='rgba('+col()+',.9)';c.lineWidth=2;c.setLineDash(dash||[]);c.stroke();};
+    const arrow=(x,y,ang,len,w)=>{
+      c.save();c.translate(x,y);c.rotate(ang);
+      const head=Math.min(16,len*.3);
+      c.beginPath();c.moveTo(0,-w/2);c.lineTo(len-head,-w/2);c.lineTo(len-head,-w/2-5);c.lineTo(len,0);
+      c.lineTo(len-head,w/2+5);c.lineTo(len-head,w/2);c.lineTo(0,w/2);c.closePath();
+      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
+      c.restore();
+    };
+    const ring=(x,y,r,fill,dash)=>{
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+      if(fill){c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();}
+      stroke(dash);
+    };
+    const cone=(x,y,ang,r,half,r0=0)=>{
+      c.beginPath();c.arc(x,y,r,ang-half,ang+half);c.arc(x,y,r0,ang+half,ang-half,true);c.closePath();
+      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
+    };
+    c.save();
+    if(p.air){c.restore();return;}  // Lao Thủ / Rối Sư in the air: their landing mark already shows
+    if(p.piloting){
+      const d=this.s?.missiles?.find(m=>m.drone&&m.owner===this.me);
+      if(d){ready=d.age>=E.DRONE.arm;ring(d.x,d.y,E.DRONE.radius,true,[5,4]);label='Nổ';}
+    }else if(p.shadowTime>0&&p.dashLeft>0){
+      arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
+    }else if(p.shadowTime>0&&Number.isFinite(p.shadowX)){
+      c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.shadowX,p.shadowY);stroke([4,5]);
+      ring(p.shadowX,p.shadowY,RADIUS_PX+3,true);label='Về bóng';
+    }else if(p.puppet){
+      const m=p.puppet,P=E.PUPPET;
+      if(!Number.isFinite(aim.a)&&move!==undefined)a=move;
+      ready=!(m.rise>0)&&(m.age||0)>=P.arm&&!(m.comboCd>0)&&!p.dash;
+      if((m.combo||0)<2)arrow(p.x,p.y,a,P.dashSpeed*P.dashTime,P.dashWidth);
+      else{
+        const x=p.x+Math.cos(a)*P.drillRange,y=p.y+Math.sin(a)*P.drillRange;
+        c.beginPath();c.moveTo(p.x,p.y);c.lineTo(x,y);stroke([4,5]);
+        ring(x,y,P.drillRadius,true);
+      }
+    }else if(p.guard>0){
+      const G=E.GUARD,big=(p.guardCharge||0)>=G.heartCharge;
+      ready=(p.guardAge||0)>=G.arm;
+      cone(p.x,p.y,p.guardA,RADIUS_PX+G.range,G.cone,RADIUS_PX);
+      label=big?'Phản Kích!':'Đập';
+    }else{
+      ready=!busy;
+      if(skill==='roll'||skill==='dash'){
+        if(!Number.isFinite(aim.a)&&move!==undefined)a=move;
+        if(skill==='roll')arrow(p.x,p.y,a,E.ROLL.speed*E.ROLL.time,RADIUS_PX*2);
+        else arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
+      }else if(skill==='leap'){
+        ring(p.x,p.y,E.LEAP.range,false,[6,6]);ring(p.x,p.y,RADIUS_PX+6,true);
+      }else if(skill==='drone'){
+        ready=ready&&!this.s?.missiles?.some(m=>m.drone&&m.owner===this.me);
+        arrow(p.x,p.y,a,56,14);
+      }else if(skill==='puppet'){
+        const P=E.PUPPET,h=Math.atan2(Math.sin(p.a),Math.cos(p.a));
+        ring(p.x-Math.cos(h)*P.follow,p.y-Math.sin(h)*P.follow,P.hitbox+5,true,[3,3]);
+        ring(p.x,p.y,P.slashReach,false,[4,6]);
+      }else if(skill==='guard'){
+        const G=E.GUARD;ready=ready&&!(p.cleave>0);
+        cone(p.x,p.y,a,RADIUS_PX+G.far+4,G.arc,RADIUS_PX+G.near-4);
+      }
+    }
+    if(aim.cancel)label='Huỷ';
+    else if(!ready&&p.skillCd>0)label=Math.ceil(p.skillCd)+'s';
+    if(label){
+      c.setLineDash([]);c.font='900 11px VN, sans-serif';c.textAlign='center';
+      c.lineWidth=3;c.strokeStyle='rgba(10,12,20,.85)';c.strokeText(label,p.x,p.y-RADIUS_PX-30);
+      c.fillStyle='rgba('+col()+',1)';c.fillText(label,p.x,p.y-RADIUS_PX-30);
+    }
+    c.restore();
+  }
   guide(p,walls){
     const c=this.ctx;
     c.save();
@@ -2403,6 +2485,7 @@ class Arena {
       const p=s.players[i];
       if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
     }
+    if(this.skillAim&&me>=0&&s.phase==='play')this.drawSkillAim(s.players[me],this.skillAim,t);
     this.drawSlams(dt);
     this.drawWaves(dt);
     this.drawGhosts(dt);

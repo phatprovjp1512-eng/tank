@@ -1405,11 +1405,13 @@
       const skill = SKILLS[p.tankId];
       if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0 || p.piloting) return false;
       if (skill === 'leap') return this.leap(p, i, input);
-      if (skill === 'drone') return this.launchDrone(p, i);
+      if (skill === 'drone') return this.launchDrone(p, i, input);
       if (skill === 'puppet') return this.raisePuppet(p, i);
-      if (skill === 'guard') return this.raiseGuard(p, i);
+      if (skill === 'guard') return this.raiseGuard(p, i, input);
+      // Hold-to-aim: skillA is where the player pointed the skill before letting go of Q.
       let a = p.a;
-      if (Number.isFinite(input.moveA)) a = input.moveA;
+      if (Number.isFinite(input.skillA)) a = input.skillA;
+      else if (Number.isFinite(input.moveA)) a = input.moveA;
       else {
         const vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
         const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
@@ -1432,7 +1434,8 @@
     shadowStep(p, i, first = true, input = null) {
       if (!first && input) {
         let a = Number.isFinite(input.a) ? input.a : p.a;
-        if (Number.isFinite(input.moveA)) a = input.moveA;
+        if (Number.isFinite(input.skillA)) a = input.skillA;
+        else if (Number.isFinite(input.moveA)) a = input.moveA;
         else {
           const vx = Number(Boolean(input.right)) - Number(Boolean(input.left));
           const vy = Number(Boolean(input.down)) - Number(Boolean(input.up));
@@ -1602,10 +1605,10 @@
     }
 
     // Khiên Phản Kích: raise the tower shield.
-    raiseGuard(p, i) {
+    raiseGuard(p, i, input = {}) {
       if (p.cleave > 0) return false;
       p.guard = GUARD.time;
-      p.guardA = p.a;
+      p.guardA = Number.isFinite(input.skillA) ? heading(input.skillA) : p.a;
       p.guardCharge = 0;
       p.guardAge = 0;
       this.holdTime[i] = 0;
@@ -1814,7 +1817,7 @@
       const m = p.puppet;
       if (!m || m.rise > 0 || (m.age || 0) < PUPPET.arm || m.comboCd > 0 || !p.alive || p.air || p.skillTime > 0 || p.recover > 0) return false;
       const [vx, vy] = moveVector(input);
-      const a = vx || vy ? Math.atan2(vy, vx) : heading(p.a);
+      const a = Number.isFinite(input.skillA) ? heading(input.skillA) : vx || vy ? Math.atan2(vy, vx) : heading(p.a);
       p.charge = 0;
       this.holdTime[i] = 0;
       const step = m.combo || 0;
@@ -1918,10 +1921,10 @@
     }
 
     // RC Combat Drone: launch in front of Kỹ Sư Drone; she stands still holding the controller.
-    launchDrone(p, i) {
+    launchDrone(p, i, input = {}) {
       const {missiles, walls} = this.state;
       if (missiles.some(m => m.drone && m.owner === i)) return false;
-      const a = heading(p.a);
+      const a = heading(Number.isFinite(input.skillA) ? input.skillA : p.a);
       const m = {
         id: ++this.serial,
         x: p.x + Math.cos(a) * 16,

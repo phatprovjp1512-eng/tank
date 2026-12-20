@@ -308,6 +308,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .ammo-hud.low{color:#ffcf40}
 .ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
 .ammo-hud{cursor:pointer}
+/* Hold-to-aim Q on touch: drop the finger here to call the skill off. */
+#skill-cancel{
+  position:fixed;z-index:30;padding:8px 14px;border-radius:999px;border:3px solid var(--ink);
+  background:#3b345c;color:#fff8eb;font:900 .9rem VN,Arial;pointer-events:none;
+  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
+}
+#skill-cancel[hidden]{display:none}
+#skill-btn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#skill-cancel.hot{background:#c93b3b;box-shadow:inset 0 3px 0 #ff8a8a,inset 0 -4px 0 #6d1616,0 0 0 3px #ff9a9a,0 4px 0 var(--ink);transform:scale(1.12)}
 .skill-hud.cooldown{
   background:#383354;color:#b2aacf;
   box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);

@@ -239,6 +239,21 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  assert(Math.abs(p.rollA-Math.PI/2)<1e-9);
  step(e,40);
  assert(Math.abs(p.y-428)<2); assert(Math.abs(p.x-300)<1e-6);
+ // Hold-to-aim Q: the direction the player pointed before letting go (skillA) beats the move keys.
+ p.skillCd=0; Object.assign(p,{x:300,y:300}); step(e,1);
+ step(e,1,[{skill:true,down:true,a:0,skillA:-Math.PI/2}]);
+ assert(Math.abs(p.rollA+Math.PI/2)<1e-9,'rolls where Q was aimed: '+p.rollA);
+ step(e,40); assert(Math.abs(p.y-172)<2,'rolled up: '+p.y);
+ {
+  // ...and also points the drone launch and the raised shield.
+  const k=new Engine([{name:'Ky',bot:false,tankId:'engineer'},{name:'Hiep',bot:false,tankId:'knight'}],5);
+  k.itemDelay=Infinity; k.state.walls=k.state.walls.slice(0,4); k.state.items=[]; step(k,180);
+  const [d,h]=k.state.players; Object.assign(d,{x:300,y:300,a:0}); Object.assign(h,{x:600,y:400,a:0});
+  step(k,1,[{skill:true,a:0,skillA:Math.PI/2},{skill:true,a:0,skillA:Math.PI}]);
+  const drone=k.state.missiles.find(m=>m.drone&&m.owner===0);
+  assert(drone&&drone.y>d.y+10&&Math.abs(drone.x-d.x)<3,'drone launched where Q was aimed: '+JSON.stringify(drone&&[drone.x,drone.y]));
+  assert(h.guard>0&&Math.abs(Math.abs(h.guardA)-Math.PI)<0.2,'shield raised where Q was aimed: '+h.guardA);
+ }
  // No shooting during the roll and for 0.2s after it.
  p.skillCd=0; s.bullets=[];
  step(e,1,[{skill:true,a:Math.PI}]);
