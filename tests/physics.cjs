@@ -1716,6 +1716,8 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(Math.hypot(a.x-b.x,a.y-b.y)>=30,'they separated');
  // A centre that somehow ends up inside a wall leaves by the nearest face.
  const v={x:304,y:200}; e.shove(v,0,0); assert(v.x<=300-17+1e-6||v.x>=312+17-1e-6,'popped out of the wall');
+ // Inside a border wall: always back into the map, never out through the edge.
+ for(const [x,y] of [[5,300],[300,5]]){const w={x,y}; e.shove(w,0,0); assert(w.x>=12+17-1e-6&&w.y>=12+17-1e-6,'popped back into the map from '+x+','+y);}
 }
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân)');
 

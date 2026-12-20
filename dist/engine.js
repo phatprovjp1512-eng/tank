@@ -317,7 +317,7 @@
         const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
         const dd = dx * dx + dy * dy;
         if (dd >= rad ** 2) continue;
-        if (!dd) { popOut(p, wall, rad); continue; }
+        if (!dd) { popOut(p, wall, rad, walls); continue; }
         const correction = rad / Math.sqrt(dd) - 1;
         p.x += dx * correction;
         p.y += dy * correction;
@@ -329,7 +329,7 @@
       const dy = p.y - clamp(p.y, wall.y, wall.y + wall.h);
       const dd = dx * dx + dy * dy;
       if (dd >= rad ** 2) continue;
-      if (!dd) { popOut(p, wall, rad); continue; }
+      if (!dd) { popOut(p, wall, rad, walls); continue; }
       const correction = rad / Math.sqrt(dd) - 1;
       p.x += dx * correction;
       p.y += dy * correction;
@@ -337,13 +337,19 @@
   }
 
   // A centre that ended up inside a wall leaves by the nearest face.
-  function popOut(p, wall, rad) {
+  function popOut(p, wall, rad, walls) {
     const left = p.x - wall.x, right = wall.x + wall.w - p.x, top = p.y - wall.y, bottom = wall.y + wall.h - p.y;
-    const m = Math.min(left, right, top, bottom);
-    if (m === left) p.x = wall.x - rad;
-    else if (m === right) p.x = wall.x + wall.w + rad;
-    else if (m === top) p.y = wall.y - rad;
-    else p.y = wall.y + wall.h + rad;
+    // A face on the map edge leads off the map: never leave through it. The map ends where the
+    // outermost walls (the border) end.
+    if (!walls._maxX) {
+      walls._maxX = walls.reduce((m, w) => Math.max(m, w.x + w.w), 0);
+      walls._maxY = walls.reduce((m, w) => Math.max(m, w.y + w.h), 0);
+    }
+    const faces = [[left, () => { p.x = wall.x - rad; }, wall.x > 0],
+      [right, () => { p.x = wall.x + wall.w + rad; }, wall.x + wall.w < walls._maxX],
+      [top, () => { p.y = wall.y - rad; }, wall.y > 0],
+      [bottom, () => { p.y = wall.y + wall.h + rad; }, wall.y + wall.h < walls._maxY]];
+    faces.filter(f => f[2]).sort((a, b) => a[0] - b[0])[0][1]();
   }
 
   // Breadth-first route, smoothed to the furthest waypoint reachable in a straight line.
