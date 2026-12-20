@@ -744,7 +744,7 @@
   // - After 10 seconds the drone auto-explodes (AoE blast + knockback).
   // - Pressing Q again early (after `arm` debounce) detonates the drone immediately at its current spot!
   // - Enemies can shoot the drone down (no blast) or attack the stationary engineer directly.
-  const DRONE = {speed: 157, life: 10, arm: 0.25, fireDelay: 0.28, shotSpeed: 360, shotLife: 0.42,
+  const DRONE = {speed: 157, life: 10, arm: 0.25, fireDelay: 0.55, shotSpeed: 360, shotLife: 0.42,
     shotDamage: 10, shotSpread: 4.5, seek: 6 * TILE, hitbox: 10, radius: 60, damage: 38, hearts: 1, knock: 40, cooldown: 14};
   // Lao Thủ's Q, Thiên Thương Giáng, two presses: the first flies straight up (rise), the hero
   // then hangs in the sky (hover) over the take-off spot with the range circle around it; the
