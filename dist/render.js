@@ -39,6 +39,8 @@ class Arena {
     this.blasts=[];  // Kỹ Sư Drone orb explosions: {x, y, ttl}
     this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
     this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
+    this.dashFx=[];  // Song Kiếm Ảnh Bộ launch sonic-boom rings & blink-back shadow lightning
+    this.blinkFrom={};
     this.ghostBuf=null;
     this.ghostSeq=0;
     this.labels=[];
@@ -397,12 +399,23 @@ class Arena {
       return;
     }
     if(type==='blinkOut'||type==='blinkIn'){
-      // Ảnh Bộ back to the shadow: she breaks into dark-blue motes and gathers at the shadow.
+      // Ảnh Bộ back to the shadow: instant shadow-lightning flash beam + converging shadow petals!
       if(type==='blinkIn')this.sound('blink');
       const inn=type==='blinkIn';
-      for(let i=0;i<14;i++){const a=i/14*6.28,r=inn?18:3,sp=inn?-65:75;
-        this.particles.push({x:x+Math.cos(a)*r,y:y-8+Math.sin(a)*r,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.8,ttl:.2+Math.random()*.08,
-          color:i%3===0?'#bfe6ff':i%2?'#5cb6ff':'#1f3f7a',size:i%4?2:3});}
+      if(!inn){
+        this.blinkFrom[player]={x,y};
+        if(!this.reduced)this.dashFx.push({kind:'boom',x,y:y-4,a:0,radial:true,ttl:.22,life:.22,cyan:false});
+      }else if(!this.reduced){
+        const from=this.blinkFrom[player];
+        if(from&&Math.hypot(x-from.x,y-from.y)>12){
+          this.dashFx.push({kind:'blink',x0:from.x,y0:from.y-6,x1:x,y1:y-6,ttl:.28,life:.28});
+        }
+        delete this.blinkFrom[player];
+        this.dashFx.push({kind:'boom',x,y:y-4,a:0,radial:true,ttl:.26,life:.26,cyan:true});
+      }
+      for(let i=0;i<16;i++){const a=i/16*6.28,r=inn?20:3,sp=inn?-72:82;
+        this.particles.push({x:x+Math.cos(a)*r,y:y-8+Math.sin(a)*r,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.8,ttl:.22+Math.random()*.08,
+          color:i%3===0?'#ffffff':i%2?'#80ffe2':'#2864b8',size:i%4?2:3});}
       return;
     }
     if(type==='puppet'||type==='puppetEnd'){
@@ -444,18 +457,26 @@ class Arena {
       return;
     }
     if(type==='dash'||type==='dashCut'){
-      // Ảnh Bộ: launch shadow phantom + indigo/azure mist; crisp X flash on each foe cut through.
+      // Ảnh Bộ: angled sonic-boom takeoff ring + shadow phantom + wind burst; crisp X flash on cut!
       this.sound(type);
       const cross=type==='dashCut';
       if(!cross){
         const p=this.s?.players?.[player], tr=this.tracks[player];
-        if(tr){tr.dashSeq=++this.ghostSeq;tr.ghostTick=0.018;}
+        const da=p&&Number.isFinite(p.rollA)?p.rollA:(p?p.a:0);
+        if(tr){tr.dashSeq=++this.ghostSeq;tr.ghostTick=0.015;}
         if(p&&!this.reduced){
-          this.ghosts.push({x,y,a:Number.isFinite(p.rollA)?p.rollA:p.a,skin:p.tankId,ttl:.36,life:.36,seq:this.ghostSeq});
+          this.ghosts.push({x,y,a:da,skin:p.tankId,ttl:.38,life:.38,seq:this.ghostSeq});
+          this.dashFx.push({kind:'boom',x,y:y-4,a:da,radial:false,ttl:.28,life:.28,cyan:false});
+          // Directional backward sonic-wind spark burst right at takeoff
+          for(let i=0;i<10;i++){
+            const backA=da+Math.PI+(Math.random()-.5)*1.15, sp=75+Math.random()*95;
+            this.particles.push({x:x+Math.cos(da)*4,y:y-6+Math.sin(da)*4,vx:Math.cos(backA)*sp,vy:Math.sin(backA)*sp,
+              ttl:.14+Math.random()*.1,color:i%3===0?'#ffffff':i%2?'#5cb6ff':'#80ffe2',size:i%4===0?3:2});
+          }
         }
       }
       for(let i=0;i<(cross?12:10);i++){
-        const a=cross?(i%2?.785:-.785)+(i<6?0:Math.PI):Math.random()*6.28, sp=cross?95+Math.random()*65:28+Math.random()*38;
+        const a=cross?(i%2?.785:-.785)+(i<6?0:Math.PI):Math.random()*6.28, sp=cross?95+Math.random()*65:28+Math.random()*42;
         this.particles.push({x,y:y-6,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:cross?.13+Math.random()*.06:.24+Math.random()*.12,
           color:cross?(i%3?'#bfe6ff':'#ffffff'):(i%3===0?'#5cb6ff':i%2?'#1d3d78':'#141e42'),size:cross?2:3});
       }
@@ -725,21 +746,45 @@ class Arena {
       if(p.dash){
         tr.ghostTick=(tr.ghostTick||0)-dt;
         if(tr.ghostTick<=0){
-          tr.ghostTick=0.021;
-          this.ghosts.push({x:p.x,y:p.y,a:p.rollA,skin:p.tankId,ttl:.34,life:.34,seq:tr.dashSeq||0});
-          this.particles.push({x:p.x+(Math.random()-.5)*8,y:p.y-4+(Math.random()-.5)*6,
-            vx:-Math.cos(p.rollA)*25+(Math.random()-.5)*18,vy:-Math.sin(p.rollA)*25-12,
-            ttl:.18+Math.random()*.08,color:Math.random()<.45?'#5cb6ff':'#1b356b',size:2});
+          tr.ghostTick=0.017;
+          this.ghosts.push({x:p.x,y:p.y,a:p.rollA,skin:p.tankId,ttl:.38,life:.38,seq:tr.dashSeq||0});
+          this.particles.push({x:p.x+(Math.random()-.5)*10,y:p.y-5+(Math.random()-.5)*8,
+            vx:-Math.cos(p.rollA)*40+(Math.random()-.5)*22,vy:-Math.sin(p.rollA)*40-10,
+            ttl:.18+Math.random()*.09,color:Math.random()<.35?'#ffffff':Math.random()<.7?'#5cb6ff':'#1b356b',size:2});
         }
-        // Crisp razor wind-blade streaks trailing close behind her dashing silhouette
+        // Anime shinobi aerodynamic wind-sheath cone + razor speed lines slicing through the air!
         c.save();
-        const ux=Math.cos(p.rollA), uy=Math.sin(p.rollA);
-        for(const [side,len,col,w] of [[-9,36,'rgba(92,182,255,0.55)',1.5],[0,46,'rgba(255,255,255,0.78)',2],[9,36,'rgba(92,182,255,0.55)',1.5]]){
-          c.strokeStyle=col; c.lineWidth=w; c.lineCap='round';
-          c.beginPath();
-          c.moveTo(-ux*4-uy*side,-4+ux*side-uy*4);
-          c.lineTo(-ux*len-uy*side,-4+ux*side-uy*len);
-          c.stroke();
+        c.translate(0,-4);
+        c.rotate(p.rollA);
+        // 1) Translucent azure-white V wind-cone prow wrapping her leading dash edge
+        c.beginPath();
+        c.moveTo(22,0);
+        c.quadraticCurveTo(6,-18,-26,-16);
+        c.lineTo(-16,-8);
+        c.quadraticCurveTo(4,-10,14,0);
+        c.quadraticCurveTo(4,10,-16,8);
+        c.lineTo(-26,16);
+        c.quadraticCurveTo(6,18,22,0);
+        c.closePath();
+        c.fillStyle='rgba(92,182,255,0.34)';c.fill();
+        c.strokeStyle='rgba(191,230,255,0.85)';c.lineWidth=1.5;c.stroke();
+        // 2) Razor-white leading chevron edge right ahead of her raised face-guard blade
+        c.beginPath();
+        c.moveTo(23,0);
+        c.quadraticCurveTo(10,-13,-14,-13);
+        c.moveTo(23,0);
+        c.quadraticCurveTo(10,13,-14,13);
+        c.strokeStyle='#ffffff';c.lineWidth=2;c.lineCap='round';c.stroke();
+        // 3) Staggered kinetic speed-lines streaking past her silhouette
+        for(const [yOff,x0,x1,col,w] of [
+          [-13,0,-46,'rgba(92,182,255,0.65)',1.5],
+          [-6,6,-54,'rgba(255,255,255,0.82)',2],
+          [0,-4,-62,'rgba(128,255,226,0.72)',2],
+          [6,6,-54,'rgba(255,255,255,0.82)',2],
+          [13,0,-46,'rgba(92,182,255,0.65)',1.5]
+        ]){
+          c.strokeStyle=col;c.lineWidth=w;
+          c.beginPath();c.moveTo(x0,yOff);c.lineTo(x1,yOff);c.stroke();
         }
         c.restore();
       }else{
@@ -1263,10 +1308,64 @@ class Arena {
     c.restore();
   }
 
-  // Draws persistent world-space fading ninja shadow ghosts + azure wind ribbons for Ảnh Bộ
+  // Draws persistent world-space fading ninja shadow ghosts, 3-layer anime dash wake, sonic booms & blink lightning
   drawGhosts(dt){
-    if(!this.ghosts.length)return;
     const c=this.ctx;
+    // 1) Update & draw sonic-boom takeoff rings and Press-3 blink-back shadow lightning
+    if(this.dashFx.length){
+      let m=0;
+      for(const fx of this.dashFx){
+        fx.ttl-=dt;
+        if(fx.ttl<=0)continue;
+        const k=1-fx.ttl/(fx.life||.28), ease=1-(1-k)**3, alpha=Math.max(0,1-k);
+        c.save();
+        if(fx.kind==='boom'){
+          c.translate(Math.round(fx.x),Math.round(fx.y));
+          if(fx.radial){
+            const r=8+ease*26;
+            c.globalAlpha=alpha*.85;
+            c.strokeStyle=fx.cyan?'#80ffe2':'#5cb6ff';c.lineWidth=Math.max(1,3.5*(1-k));
+            c.beginPath();c.ellipse(0,6,r,r*.55,0,0,Math.PI*2);c.stroke();
+            if(k<.35){
+              c.globalAlpha=(1-k/.35)*.7;
+              c.fillStyle='#ffffff';c.beginPath();c.ellipse(0,6,r*.5,r*.28,0,0,Math.PI*2);c.fill();
+            }
+          }else{
+            // Angled sonic-boom shock ring perpendicular to dash vector (breaking the air barrier!)
+            c.rotate(fx.a);
+            const rx=4+ease*10, ry=10+ease*22;
+            c.globalAlpha=alpha*.9;
+            c.strokeStyle='#14101d';c.lineWidth=Math.max(2,5*(1-k));
+            c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
+            c.strokeStyle='#5cb6ff';c.lineWidth=Math.max(1.5,3.5*(1-k));
+            c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
+            c.strokeStyle='#ffffff';c.lineWidth=Math.max(1,1.6*(1-k));
+            c.beginPath();c.ellipse(-2,0,rx*.75,ry*.82,0,0,Math.PI*2);c.stroke();
+            // Sharp launch flash star right at takeoff
+            if(k<.32){
+              c.globalAlpha=(1-k/.32)*.95;
+              c.fillStyle='#ffffff';
+              c.fillRect(-2,-12,3,24);c.fillRect(-10,-1,20,3);
+            }
+          }
+        }else if(fx.kind==='blink'){
+          // Instant shadow-lightning flash connecting blink departure -> origin shadow!
+          c.lineCap='round';
+          c.globalAlpha=alpha*.55;
+          c.strokeStyle='#1c4fa8';c.lineWidth=10*alpha;
+          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
+          c.globalAlpha=alpha*.9;
+          c.strokeStyle='#80ffe2';c.lineWidth=3.5*alpha;
+          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
+          c.strokeStyle='#ffffff';c.lineWidth=1.5*alpha;
+          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
+        }
+        c.restore();
+        this.dashFx[m++]=fx;
+      }
+      this.dashFx.length=m;
+    }
+    if(!this.ghosts.length)return;
     let n=0;
     for(const g of this.ghosts){
       g.ttl-=dt;
@@ -1275,25 +1374,28 @@ class Arena {
     }
     this.ghosts.length=n;
     if(!n)return;
-    // 1) Sleek azure wind-slipstream ribbon connecting consecutive ghosts of the same dash
+    // 2) 3-layer anime shadow-blade wake connecting consecutive ghosts of the same dash
     c.save();
     c.lineCap='round';
     for(let i=1;i<n;i++){
       const prev=this.ghosts[i-1], cur=this.ghosts[i];
       if(cur.seq!==prev.seq)continue;
-      const f=Math.max(0,Math.min(1,cur.ttl/(cur.life||.34)));
-      c.strokeStyle=`rgba(36,112,214,${(f*.42).toFixed(3)})`;
-      c.lineWidth=10*f;
+      const f=Math.max(0,Math.min(1,cur.ttl/(cur.life||.38)));
+      c.strokeStyle=`rgba(14,28,72,${(f*.52).toFixed(3)})`;
+      c.lineWidth=16*f;
       c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-      c.strokeStyle=`rgba(191,230,255,${(f*.68).toFixed(3)})`;
-      c.lineWidth=2.5*f;
+      c.strokeStyle=`rgba(72,168,255,${(f*.62).toFixed(3)})`;
+      c.lineWidth=7.5*f;
+      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
+      c.strokeStyle=`rgba(255,255,255,${(f*.85).toFixed(3)})`;
+      c.lineWidth=2.2*f;
       c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
     }
     c.restore();
-    // 2) Fading indigo-azure shadow phantoms (oldest first so newest reads crisply on top)
+    // 3) Fading indigo-azure shadow phantoms wearing the face-guard + behind-back-arm dash pose!
     for(const g of this.ghosts){
-      const f=Math.max(0,Math.min(1,g.ttl/(g.life||.34)));
-      this.drawShadowSprite(c,g.skin,g.a,g.x,g.y+16,f*f*0.72,true,false);
+      const f=Math.max(0,Math.min(1,g.ttl/(g.life||.38)));
+      this.drawShadowSprite(c,g.skin,g.a,g.x,g.y+16,f*f*0.78,true,f>0.65);
     }
   }
 
@@ -1689,7 +1791,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.ghosts.length=0;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
