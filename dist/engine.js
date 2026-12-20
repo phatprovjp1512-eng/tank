@@ -485,6 +485,9 @@
         action.skill = true;
         action.fire = false;
       }
+      // Drone Truy Kích at a foe in seek range (the drone finds its own way round walls).
+      if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance < (DRONE.seek * 0.8) ** 2 && !foe.air &&
+          !(foe.invuln > 0.3) && Math.random() < 0.3) action.skill = true;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
       else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
       // Lao Thủ with the jump ready closes in to jumping range; everyone else keeps 140-290 px.
@@ -665,7 +668,15 @@
   // in-flight limit), the direction is locked once started, running into a wall stops the
   // roll on the spot, and the gun is blocked for 0.2s after the roll ends.
   const ROLL = {time: 0.55, speed: 320, cooldown: 10, fireDelay: 0.2};
-  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap'};
+  const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone'};
+  // Kỹ Sư Drone's Q, Drone Truy Kích: a big drone shoots off in the aim direction (launch), then
+  // locks onto the nearest foe within `seek` px and chases it (round walls, along the map path),
+  // turning at most `turn` rad/s so a sidestep can make it overshoot. It blows up when it touches
+  // a foe or when `life` runs out (blast like the orb, bigger). One bullet or orb from a foe
+  // shoots it down with no blast. One drone out at a time; it falls if its engineer falls.
+  // The companion drone at her shoulder is the one that flies off (hidden while it is out).
+  const DRONE = {launch: 0.3, launchSpeed: 230, speed: 150, turn: 3.2, life: 4.5, seek: 6 * TILE,
+    hitbox: 10, radius: 52, damage: 35, hearts: 1, cooldown: 12};
   // Lao Thủ's Q, Thiên Thương Giáng, two presses: the first flies straight up (rise), the hero
   // then hangs in the sky (hover) over the take-off spot with the range circle around it; the
   // second press dives down spear first onto the mouse, or onto the circle's edge toward the
@@ -1135,6 +1146,7 @@
       const skill = SKILLS[p.tankId];
       if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0) return false;
       if (skill === 'leap') return this.leap(p, i, input);
+      if (skill === 'drone') return this.launchDrone(p, i);
       let a = p.a;
       if (Number.isFinite(input.moveA)) a = input.moveA;
       else {
@@ -1150,6 +1162,82 @@
       if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
       return true;
+    }
+
+    // Drone Truy Kích: send the big drone off in the aim direction.
+    launchDrone(p, i) {
+      const {missiles} = this.state;
+      if (missiles.some(m => m.drone && m.owner === i)) return false;
+      missiles.push({id: ++this.serial, x: p.x, y: p.y, a: heading(p.a), owner: i, age: 0, target: -1, drone: true});
+      p.skillCd = this.gameMode === 'test' ? 2.4 : DRONE.cooldown;
+      this.engage(p);
+      this.emit('drone', p, i);
+      return true;
+    }
+
+    // Can the drone of player `owner` chase / hit q (index j)?
+    droneFoe(owner, q, j) {
+      const team = this.state.players[owner]?.team || '';
+      return !!q && q.alive && !q.air && j !== owner && !(team && q.team === team);
+    }
+
+    advanceDrone(m, dt) {
+      const {players, walls} = this.state;
+      if (!players[m.owner]?.alive) { this.emit('droneDown', m, m.owner); return false; }
+      m.age += dt;
+      if (m.age >= DRONE.life - 1e-8) return this.explode(m, m.owner, DRONE, 'droneBlast');
+      if (m.age >= DRONE.launch) {
+        if (!this.droneFoe(m.owner, players[m.target], m.target)) {
+          m.target = -1;
+          let best = DRONE.seek ** 2;
+          players.forEach((q, j) => {
+            if (!this.droneFoe(m.owner, q, j)) return;
+            const d = d2(m, q);
+            if (d < best) { best = d; m.target = j; }
+          });
+          if (m.target >= 0) this.emit('lock', m, m.target);
+        }
+        const target = players[m.target];
+        if (target) {
+          const clear = trace(walls, m, target.x - m.x, target.y - m.y, 6).fraction === 1;
+          const q = clear ? target : waypoint(this, m, target, 8);
+          const turn = heading(Math.atan2(q.y - m.y, q.x - m.x) - m.a);
+          const most = DRONE.turn * dt * (clear ? 1 : 2.5);  // round corners: follow the path more tightly
+          m.a = heading(m.a + clamp(turn, -most, most));
+        }
+      }
+      const speed = m.age < DRONE.launch ? DRONE.launchSpeed : DRONE.speed;
+      const dx = speed * dt * Math.cos(m.a), dy = speed * dt * Math.sin(m.a);
+      const hit = trace(walls, m, dx, dy, 6);
+      m.x += dx * hit.fraction;
+      m.y += dy * hit.fraction;
+      if (hit.flipX || hit.flipY) {  // glances off the wall
+        if (hit.flipX) m.x -= Math.sign(dx) * 0.001;
+        if (hit.flipY) m.y -= Math.sign(dy) * 0.001;
+        m.a = Math.atan2(hit.flipY ? -dy : dy, hit.flipX ? -dx : dx);
+      }
+      for (let j = 0; j < players.length; j++) {
+        if (this.droneFoe(m.owner, players[j], j) && d2(m, players[j]) <= (RADIUS + DRONE.hitbox) ** 2) {
+          return this.explode(m, m.owner, DRONE, 'droneBlast');
+        }
+      }
+      return true;
+    }
+
+    // A foe's bullet or orb touching a drone shoots it down (no blast). True when it did.
+    shootDownDrone(b) {
+      const {missiles, players} = this.state;
+      const team = players[b.owner]?.team || '';
+      for (let k = 0; k < missiles.length; k++) {
+        const m = missiles[k];
+        if (!m.drone || m.owner === b.owner || (team && players[m.owner]?.team === team)) continue;
+        if (d2(b, m) <= (DRONE.hitbox + SHOT_RADIUS) ** 2) {
+          missiles.splice(k, 1);
+          this.emit('droneDown', m, m.owner);
+          return true;
+        }
+      }
+      return false;
     }
 
     // Thiên Thương Giáng, first press: fly up over the spot; the landing mark starts there.
@@ -1297,6 +1385,7 @@
     }
 
     advanceMissile(m, dt) {
+      if (m.drone) return this.advanceDrone(m, dt);
       const {players, walls} = this.state;
       m.age += dt;
       if (m.age >= 15 - 1e-8) return false;
@@ -1344,14 +1433,19 @@
 
     // Kỹ Sư Drone's orb goes off: every enemy whose centre is within blast.radius takes the hit.
     blast(b) {
+      const cfg = WEAPONS[this.state.players[b.owner]?.tankId]?.blast || WEAPONS.engineer.blast;
+      return this.explode(b, b.owner, cfg, 'blast');
+    }
+
+    // A blast at `at` (orb or drone): every foe of `owner` within cfg.radius takes cfg.damage.
+    explode(at, owner, cfg, type) {
       const {players} = this.state;
-      const cfg = WEAPONS[players[b.owner]?.tankId]?.blast || WEAPONS.engineer.blast;
-      const ownerTeam = players[b.owner]?.team || '';
-      this.emit('blast', b, b.owner);
+      const ownerTeam = players[owner]?.team || '';
+      this.emit(type, at, owner);
       players.forEach((p, i) => {
-        if (!p.alive || i === b.owner || p.air) return;
+        if (!p.alive || i === owner || p.air) return;
         if (ownerTeam && p.team === ownerTeam) return;
-        if (d2(b, p) <= cfg.radius ** 2) this.damage(i, b.owner, cfg.damage, {hearts: cfg.hearts});
+        if (d2(at, p) <= cfg.radius ** 2) this.damage(i, owner, cfg.damage, {hearts: cfg.hearts});
       });
       return false;
     }
@@ -1365,7 +1459,7 @@
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
       if (b.blast) {
-        if (hit.flipX || hit.flipY) return this.blast(b);
+        if (hit.flipX || hit.flipY || this.shootDownDrone(b)) return this.blast(b);
         const team = players[b.owner]?.team || '';
         for (let i = 0; i < players.length; i++) {
           const p = players[i];
@@ -1383,6 +1477,7 @@
         if (hit.flipX) { b.vx *= -1; b.x += Math.sign(b.vx) * 0.001; }
         if (hit.flipY) { b.vy *= -1; b.y += Math.sign(b.vy) * 0.001; }
       }
+      if (this.shootDownDrone(b)) return false;
       const ownerTeam = players[b.owner]?.team || '';
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
@@ -1589,6 +1684,7 @@
   Engine.CHARACTERS = CHARACTERS;
   Engine.statsOf = statsOf;
   Engine.SKILLS = SKILLS;
+  Engine.DRONE = DRONE;
   Engine.ROLL = ROLL;
   Engine.LEAP = LEAP;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};

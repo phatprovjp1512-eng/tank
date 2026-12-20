@@ -483,6 +483,20 @@
         ],
         "frames": 4
       },
+      "bigdrone": {
+        "file": "ky-su-drone-bigdrone.png",
+        "w": 104,
+        "h": 20,
+        "cols": 4,
+        "rows": 1,
+        "cellW": 26,
+        "cellH": 20,
+        "anchor": [
+          13,
+          17
+        ],
+        "frames": 4
+      },
       "orb": {
         "file": "ky-su-drone-orb.png",
         "w": 36,

@@ -311,12 +311,28 @@ class Arena {
         this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.08+Math.random()*.08,color:i%2?'#5fd2ff':'#c9f7ff',size:2});}
       return;
     }
-    if(type==='blast'){
-      // The orb goes off: white flash, a cyan shock ring, sparks and a little grey smoke.
-      this.sound('blast');
-      if(!this.reduced)this.shake=Math.max(this.shake||0,.08);
-      this.blasts.push({x,y,ttl:.42});
-      for(let i=0;i<16;i++){
+    if(type==='drone'){
+      // Drone Truy Kích takes off from her shoulder: rising whirr and a puff of rotor wash.
+      this.sound('drone');
+      for(let i=0;i<8;i++){const a=i/8*6.28,sp=40+Math.random()*30;
+        this.particles.push({x,y:y-22,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.6,ttl:.18+Math.random()*.1,color:i%2?'#a7b1c6':'#5fd2ff',size:2});}
+      return;
+    }
+    if(type==='droneDown'){
+      // Shot down (or its engineer fell): sparks, grey smoke, a few falling bits, no blast.
+      this.sound('droneDown');
+      for(let i=0;i<10;i++){const a=Math.random()*6.28,sp=30+Math.random()*60;
+        this.particles.push({x,y:y-14,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-20,ttl:.25+Math.random()*.3,
+          color:['#474b66','#6d7590','#e97b2e','#5fd2ff'][i%4],size:i%3?2:3});}
+      return;
+    }
+    if(type==='blast'||type==='droneBlast'){
+      // The orb (or the Q drone, bigger) goes off: white flash, a cyan shock ring, sparks, grey smoke.
+      const big=type==='droneBlast';
+      this.sound(big?'droneBlast':'blast');
+      if(!this.reduced)this.shake=Math.max(this.shake||0,big?.16:.08);
+      this.blasts.push({x,y,ttl:big?.55:.42,life:big?.55:.42,r:big?(window.Engine?.DRONE?.radius||52):undefined});
+      for(let i=0;i<(big?24:16);i++){
         const a=i/16*6.28+Math.random()*.3, sp=(70+Math.random()*90);
         this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.12+Math.random()*.16,
           color:['#ffffff','#c9f7ff','#5fd2ff','#2a7fe0'][i%4],size:i%5===0?3:2});
@@ -552,7 +568,8 @@ class Arena {
         c.fillRect(sx,sy,full?3:2,2);
       }
     }
-    if(p.tankId==='engineer'&&window.HeroArt.drawCompanion){
+    // While her Q drone is out, the shoulder drone is the one flying, so it is not drawn here.
+    if(p.tankId==='engineer'&&window.HeroArt.drawCompanion&&!this.s?.missiles?.some(m=>m.drone&&m.owner===i)){
       // Her drone drifts to the side away from the aim instead of jumping across.
       const want=Math.cos(p.a)>=0?-1:1;
       tr.droneSide=tr.droneSide===undefined?want:tr.droneSide+(want-tr.droneSide)*Math.min(1,dt*7);
@@ -668,12 +685,12 @@ class Arena {
   }
 
   drawBlasts(dt){
-    const c=this.ctx, R=window.Engine?.WEAPONS?.engineer?.blast?.radius||40;
+    const c=this.ctx, R0=window.Engine?.WEAPONS?.engineer?.blast?.radius||40;
     let n=0;
     for(const b of this.blasts){
       b.ttl-=dt;
       if(b.ttl<=0)continue;
-      const k=1-b.ttl/.42, ease=1-(1-k)**3;
+      const k=1-b.ttl/(b.life||.42), ease=1-(1-k)**3, R=b.r||R0;
       c.save();
       if(k<.17){
         // 1-2 frame white flash at the core.
@@ -755,7 +772,42 @@ class Arena {
     c.restore();
   }
 
+  // Drone Truy Kích: the big drone hovering over its shadow, rotor wash, and a cyan lock-on
+  // bracket on the foe it chases (everyone sees it, so the target knows to run or shoot it).
+  drone(m,players,t){
+    const c=this.ctx, ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['ky-su-drone']?.bigdrone;
+    const x=Math.round(m.x), y=Math.round(m.y), lift=16+Math.round(Math.sin(t*6+m.id)*2);
+    c.save();c.imageSmoothingEnabled=false;
+    const target=m.target>=0&&players[m.target]?.alive?players[m.target]:null;
+    if(target){
+      c.save();c.translate(Math.round(target.x),Math.round(target.y));
+      const r=22+Math.round(2*Math.sin(t*12));
+      for(let j=0;j<4;j++){
+        c.fillStyle='#173a74';c.fillRect(r-1,r-8,3,10);c.fillRect(r-8,r-1,10,3);
+        c.fillStyle='#5fd2ff';c.fillRect(r,r-7,1,8);c.fillRect(r-7,r,8,1);
+        c.rotate(Math.PI/2);
+      }
+      c.restore();
+    }
+    c.fillStyle='rgba(11, 8, 20, 0.35)';c.fillRect(x-9,y-1,18,3);c.fillRect(x-6,y-2,12,5);
+    if(!this.reduced&&m.age>.05){  // short cyan exhaust behind it
+      c.fillStyle='rgba(95, 210, 255, .3)';
+      for(let k=1;k<=3;k++)c.fillRect(Math.round(x-Math.cos(m.a)*k*6)-1,Math.round(y-lift+4-Math.sin(m.a)*k*6)-1,k>2?2:3,k>2?2:3);
+    }
+    if(spec&&ss.ready(spec.file)){
+      const col=Math.floor(t*16)%spec.cols, flip=Math.cos(m.a)<0;
+      c.translate(x,y-lift+spec.anchor[1]);
+      if(flip)c.scale(-1,1);
+      c.drawImage(ss.images[spec.file],col*spec.cellW,0,spec.cellW,spec.cellH,-spec.anchor[0],-spec.anchor[1],spec.cellW,spec.cellH);
+    }else{
+      c.fillStyle='#2d2c42';c.fillRect(x-8,y-lift-5,16,10);c.fillStyle='#e97b2e';c.fillRect(x-7,y-lift+1,14,2);
+      c.fillStyle='#5fd2ff';c.fillRect(x-2,y-lift-3,4,3);
+    }
+    c.restore();
+  }
+
   missile(m,players,t){
+    if(m.drone){this.drone(m,players,t);return;}
     const c=this.ctx;
     const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
     c.save();

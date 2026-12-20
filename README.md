@@ -47,7 +47,9 @@ Nhân vật nữ mới, mã `engineer` (bộ hình `ky-su-drone-*` trong `assets
 
 **Cầu Năng Lượng (đánh thường).** Bắn một quả cầu xanh bay chậm hơn đạn thường một chút. Cầu **nổ** khi chạm tường (không nảy), khi chạm người, hoặc sau 1,1 giây bay. Vụ nổ có bán kính 40 px, gây 22 sát thương (Bắn Nhanh: 1 tim) cho mọi đối thủ trong vòng, không trúng chính mình và đồng đội. Có 4 quả, mỗi quả cách nhau 0,45 giây, hết thì nạp 3 giây (luật nạp đầy mới bắn như các nhân vật khác). Khi ngắm, hàng chấm chỉ đường bay (dừng ở tường) và một vòng nét đứt chỉ chỗ sẽ nổ. Thông số ở dòng `engineer` của `WEAPONS` và `CHARACTERS` trong `dist/engine.js`.
 
-Chưa làm: chiêu Q (drone lớn đuổi theo đối thủ) và cân bằng bằng trận bot. Bộ hình được vẽ bằng mã, chạy `python3 assets/art-src/ky-su-drone/build.py` để tạo lại các tệp PNG, rồi `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` để nhúng vào `dist/sprites.js`.
+**Drone Truy Kích (phím Q).** Drone nhỏ trên vai lớn lên và bay vút theo hướng ngắm (0,3 giây), rồi tự **khóa vào đối thủ gần nhất** trong 6 ô và đuổi theo (vòng qua tường theo đường đi trên bản đồ). Mọi người đều thấy **khung khóa xanh** trên người bị đuổi, và người đó thấy dòng "Drone đang đuổi bạn!". Drone bay 150 px/giây, nhanh hơn người chạy (131) nhưng chỉ rẽ được khoảng 3,2 radian mỗi giây, nên chạy vòng hoặc né ngang sát lúc có thể làm nó trượt qua. Chạm đối thủ là **nổ** (bán kính 52 px, 35 sát thương, Bắn Nhanh: 1 tim). Không chạm ai thì sau 4,5 giây tự nổ tại chỗ. Đối thủ **bắn trúng 1 phát** (đạn hay cầu đều được) là drone rơi, không nổ. Mỗi lần chỉ có 1 drone; Kỹ Sư ngã thì drone rơi theo. Trong lúc drone bay, Kỹ Sư vẫn bắn cầu bình thường và drone trên vai biến mất cho tới khi drone lớn nổ hoặc rơi. Hồi chiêu 12 giây (sân tập 2,4 giây). Bot Kỹ Sư thả drone khi có đối thủ trong tầm. Thông số ở `DRONE` trong `dist/engine.js`, hình ở `ky-su-drone-bigdrone.png`.
+
+Chưa làm: cân bằng bằng trận bot. Bộ hình được vẽ bằng mã, chạy `python3 assets/art-src/ky-su-drone/build.py` để tạo lại các tệp PNG, rồi `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` để nhúng vào `dist/sprites.js`.
 
 ### Lao Thủ
 

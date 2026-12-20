@@ -17,12 +17,12 @@ const STARTERS=[
   {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Nhấp chém, giữ gồng ném lao (3 cây). Q bay lên trời, Q nữa đâm xuống.', hasSkill:true},
   // Kỹ Sư Drone: look preview, only in Test Nhân Vật until her kit is signed off (preview:true
   // keeps her out of the starter picker, the shop and online rooms).
-  {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Drone', skillDesc:'Bắn cầu năng lượng, nổ khi chạm tường, trúng người hoặc sau 1,1 giây (4 quả). Chiêu Q đang làm.', hasSkill:false, isNew:true, preview:true},
+  {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Drone Truy Kích', skillDesc:'Bắn cầu năng lượng nổ khi chạm tường, người hoặc sau 1,1 giây (4 quả). Q thả drone lớn tự đuổi đối thủ, chạm là nổ.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
 const PLAYABLE=STARTERS.filter(s=>!s.preview);
 // Q skill names shown on the skill button and in hints.
-const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương'};
+const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone'};
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
 
 function starterById(id){
@@ -145,6 +145,9 @@ function sound(type){
     case 'drop':tone(240,120,.08,.03,0,'square');break;
     case 'orb':tone(980,520,.1,.035,0,'triangle');tone(1900,1400,.05,.015,0,'sine');break;
     case 'blast':tone(320,60,.24,.07,0,'square');tone(1400,500,.1,.03,0,'triangle');break;
+    case 'drone':tone(180,620,.3,.04,0,'sawtooth');tone(900,1300,.18,.02,.05,'triangle');break;
+    case 'droneBlast':tone(260,40,.4,.09,0,'square');tone(120,50,.35,.06,0,'sawtooth');tone(1600,400,.14,.03,0,'triangle');break;
+    case 'droneDown':tone(700,140,.22,.04,0,'square');tone(300,120,.12,.03,.1,'triangle');break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
     case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
     case 'reloaded':tone(300,300,.05,.04,0,'square');tone(760,760,.07,.04,.07,'square');break;
@@ -1155,14 +1158,15 @@ function hud(s){
   const skill=player&&Engine.SKILLS?.[player.tankId];
   skillBtn.hidden=!skill||mode==='shared';
   if(skill){
-    const busy=player.skillTime>0||!!player.air, cd=player.skillCd||0, leap=skill==='leap';
+    const droneOut=skill==='drone'&&s.missiles.some(m=>m.drone&&m.owner===me);
+    const busy=player.skillTime>0||!!player.air||droneOut, cd=player.skillCd||0, leap=skill==='leap';
     skillBtn.classList.toggle('active',busy);
     skillBtn.classList.toggle('cooldown',!busy&&cd>0);
-    put('skill-label',busy?(leap?(player.air==='down'?'Giáng!':'Đâm!'):'Lăn!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
-    const icon=leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
+    put('skill-label',busy?(droneOut?'Bay!':leap?(player.air==='down'?'Giáng!':'Đâm!'):'Lăn!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
+    const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='drone'?'Drone Truy Kích: thả drone lớn bay theo hướng ngắm, tự khóa và đuổi đối thủ gần nhất, chạm là nổ. Đối thủ bắn 1 phát là rơi.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -1186,7 +1190,9 @@ function hud(s){
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
   const hunter=Engine.SKILLS?.[player?.tankId]==='leap', charger=gun?.charge;
-  const keysHint=hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R nạp · Q bay lên, Q nữa đâm xuống':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
+  const engineer=Engine.SKILLS?.[player?.tankId]==='drone';
+  const keysHint=hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R nạp · Q bay lên, Q nữa đâm xuống':
+    engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp · Q thả drone đuổi địch':'WASD lái · Chuột ngắm · R nạp · Q lăn né';
   let hint=touch.matches?(hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
       keysHint+(hasMap?' · M bản đồ':''));
@@ -1194,7 +1200,7 @@ function hud(s){
   if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
   else if(outOfZone){hint='NGOÀI VÒNG BO! Hãy chạy vào vùng an toàn!';color='#64f4ff';}
   else if(mode!=='shared'&&s.missiles.some(m=>m.target===me)){
-    hint='Tên lửa đang đuổi bạn!';color='#fb923c';
+    hint=s.missiles.some(m=>m.target===me&&m.drone)?'Drone đang đuổi bạn! Chạy vòng hoặc bắn rơi nó':'Tên lửa đang đuổi bạn!';color='#fb923c';
   }else if(s.hearts&&player.alive&&player.invuln>0.3){
     color='#ff4d6a';
     hint='Mất 1 tim · bất tử '+Math.ceil(player.invuln)+'s, đạn bay xuyên qua';
@@ -1205,7 +1211,7 @@ function hud(s){
       (player.air==='hover'?' · tự đâm sau '+Math.ceil(player.skillTime)+'s':'');
   }else if(player.reload>0&&player.alive){
     color='#fb923c';
-    hint=hunter?'Lao đang bay về tay · nhấp nhanh vẫn chém được':'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
+    hint=hunter?'Lao đang bay về tay · nhấp nhanh vẫn chém được':engineer?'Đang nạp cầu năng lượng'+(player.skillCd>0?'':' · Q vẫn thả drone được'):'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     color='#64f4ff';
     hint='Lăn Né · đạn bay xuyên qua người!';

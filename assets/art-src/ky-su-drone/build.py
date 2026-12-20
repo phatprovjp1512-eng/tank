@@ -520,6 +520,7 @@ def build():
     files["ky-su-drone-poses.png"] = sheet({(0, i): im for i, im in enumerate(poses)}, 6, 1, 56, 48)
     files["ky-su-drone-drone.png"] = drone_sheet()
     files["ky-su-drone-orb.png"] = orb_sheet()
+    files["ky-su-drone-bigdrone.png"] = bigdrone_sheet()
     return files
 
 
@@ -547,6 +548,41 @@ def drone_sheet():
         c.px(9, 8, ZAP[3] if f != 3 else ZAP[2]); c.px(8, 8, ZAP[2])
         c.rect(8, 12, 9, 12, GREY[1])
         out.paste(c.image(), (f * 18, 0))
+    return out
+
+
+def bigdrone_sheet():
+    """Q drone (Drone Truy Kich): 4 hover frames of 26x20, the companion drone grown up:
+    four rotors, armoured shell, orange stripe, big cyan eye and a charge core underneath."""
+    out = Image.new("RGBA", (26 * 4, 20), (0, 0, 0, 0))
+    for f in range(4):
+        c = Cel(26, 20)
+        # arms out to the rotors
+        c.line(4, 5, 21, 5, GREY[0], w=2.4); c.line(5, 5, 20, 5, GREY[2])
+        c.line(5, 9, 20, 9, GREY[0], w=2); c.line(6, 9, 19, 9, GREY[1])
+        for rx, ry in ((3, 3), (22, 3)):
+            if f % 2 == 0:
+                c.rect(rx - 3, ry, rx + 3, ry, GREY[3]); c.px(rx - 3, ry, GREY[2]); c.px(rx + 3, ry, GREY[4])
+            else:
+                c.rect(rx - 1, ry, rx + 1, ry, GREY[2]); c.px(rx - 3, ry + 1, GREY[3]); c.px(rx + 3, ry - 1, GREY[3])
+            c.rect(rx - 1, ry + 1, rx + 1, ry + 2, GREY[0]); c.px(rx, ry + 1, JACK[3])
+        # shell
+        c.ell(13, 10, 7.6, 6.4, GREY[0])
+        c.ell(13, 10, 6.6, 5.4, GREY[2])
+        c.ell(12, 8.6, 4.8, 3.4, GREY[3], only="opaque")
+        c.px(10, 6, GREY[4]); c.px(11, 6, GREY[4]); c.px(9, 7, GREY[4])
+        # orange armour stripe and side lights
+        c.rect(7, 11, 19, 11, JACK[3]); c.rect(7, 12, 19, 12, JACK[2]); c.rect(8, 13, 18, 13, JACK[1])
+        c.px(7, 11, JACK[4]); c.px(19, 12, JACK[1])
+        # eye
+        c.ell(13, 9, 2.8, 2.4, GREY[0])
+        c.ell(13, 9, 2, 1.7, ZAP[1])
+        c.px(13, 9, ZAP[3]); c.px(12, 8, ZAP[4] if f != 2 else ZAP[3]); c.px(14, 9, ZAP[2])
+        # charge core under the belly, pulsing
+        glow = (ZAP[2], ZAP[3], ZAP[2], ZAP[1])[f]
+        c.rect(11, 15, 15, 16, GREY[0]); c.rect(12, 15, 14, 15, glow); c.px(13, 16, ZAP[4] if f == 1 else glow)
+        c.px(12, 17, GREY[1]); c.px(14, 17, GREY[1])
+        out.paste(c.image(), (f * 26, 0))
     return out
 
 

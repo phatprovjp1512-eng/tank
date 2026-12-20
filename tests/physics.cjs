@@ -216,7 +216,7 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // bullets fly through the roller, the gun comes back full, no turning mid-roll,
 // a wall stops the roll on the spot, 0.2s before the next shot, 10s cooldown.
 {
- assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap'});
+ assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone'});
  assert.deepEqual(Engine.ROLL,{time:0.55,speed:320,cooldown:10,fireDelay:0.2});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -897,7 +897,62 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   ],99,0,{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99});
   assert(e.switchHero(0,'engineer')&&e.state.players[0].mag===4&&e.state.players[0].maxHp===90);
  }
+ // Q, Drone Truy Kích: one homing drone that chases the nearest foe and blows up on it.
+ const D=Engine.DRONE;
+ assert(D&&Engine.SKILLS.engineer==='drone','engineer Q is the drone');
+ const run=(e,n,ctl)=>{const evs=[];for(let k=0;k<n;k++){e.step(1/60,ctl?ctl(k):[{},{},{}]);evs.push(...e.state.events.map(v=>v.type));}return evs;};
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:300,a:-Math.PI/2}); Object.assign(a,{x:400,y:300}); Object.assign(b,{x:880,y:520});
+  const hp0=[a.hp+a.armor,b.hp+b.armor];
+  let evs=run(e,1,()=>[{skill:true},{},{}]);
+  assert.equal(s.missiles.length,1,'Q sends one drone');
+  assert(s.missiles[0].drone&&evs.includes('drone'),'drone launch event');
+  assert(Math.abs(p.skillCd-D.cooldown)<0.05,'drone cooldown');
+  p.skillCd=0; run(e,1,()=>[{skill:true},{},{}]);
+  assert.equal(s.missiles.length,1,'only one drone out at a time');
+  evs=run(e,Math.ceil(D.life*60)+5);
+  assert(evs.includes('lock'),'drone locks on');
+  assert(evs.includes('droneBlast'),'drone blows up on the foe');
+  assert.equal(s.missiles.length,0);
+  assert.equal(hp0[0]-(a.hp+a.armor),D.damage,'chased foe takes the drone blast');
+  assert.equal(hp0[1],b.hp+b.armor,'far player untouched');
+  assert.equal(p.hp,p.maxHp,'engineer never hurt by her drone');
+ }
+ // A foe's bullet shoots it down: no blast, nobody hurt.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:500,y:300,a:Math.PI}); Object.assign(b,{x:900,y:540});
+  const hp=[a.hp+a.armor,p.hp+p.armor];
+  run(e,1,()=>[{skill:true},{},{}]);
+  e.shoot(a,1);
+  const evs=run(e,60);
+  assert(evs.includes('droneDown')&&!evs.includes('droneBlast'),'shot down, no blast');
+  assert.equal(s.missiles.length,0);
+  assert.equal(hp[0],a.hp+a.armor,'shooter unhurt');
+  assert.equal(hp[1],p.hp+p.armor,'the bullet was used up on the drone');
+ }
+ // Nobody in range: it blows up by itself when its life runs out.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:100,a:Math.PI/2}); Object.assign(a,{x:880,y:520}); Object.assign(b,{x:900,y:540});
+  s.time=999;  // keep the round going past the drone's life
+  s.walls=[{x:0,y:-20,w:2000,h:20},{x:0,y:1000,w:2000,h:20},{x:-20,y:0,w:20,h:2000},{x:960,y:0,w:20,h:2000}];
+  run(e,1,()=>[{skill:true},{},{}]);
+  assert.equal(s.missiles.length,1);
+  const evs=run(e,Math.ceil(D.life*60)+3);
+  assert(evs.includes('droneBlast')&&s.missiles.length===0,'drone pops at the end of its life');
+ }
+ // Its engineer falls: the drone falls too.
+ {
+  const e=mk(), s=e.state, [p,a,b]=s.players;
+  Object.assign(p,{x:100,y:100,a:0}); Object.assign(a,{x:880,y:520}); Object.assign(b,{x:900,y:540});
+  run(e,1,()=>[{skill:true},{},{}]);
+  p.alive=false;
+  const evs=run(e,2);
+  assert(evs.includes('droneDown')&&s.missiles.length===0,'drone falls with its engineer');
+ }
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone');
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (Q drone)');
 
 
