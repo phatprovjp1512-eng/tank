@@ -190,21 +190,42 @@ Lần cân bằng này đổi: Nam/Nữ máu 100 → 110, chạy ×1,08, Lăn N�
 
 ### Hỗn Chiến 7 Tướng
 
-`node tests/brawl.cjs [số ván]` cho 7 bot, mỗi tướng một bot (trừ Vòng Đao), hỗn chiến trên bản đồ Hỗn Chiến 25×15. Mỗi ván là một vòng, người cuối cùng còn sống thắng. Nếu mạnh ngang nhau thì mỗi tướng thắng 1 trên 7 ván (14%). Đây là bot đấu bot, không phải người thật. Kết quả 2000 ván (sai số khoảng ±1,5%; mỗi vòng trung bình khoảng 1 phút, chưa tới 0,5% số vòng hoà vì hết giờ):
+`node tests/brawl.cjs [số ván]` cho 7 bot, mỗi tướng một bot (trừ Vòng Đao), hỗn chiến trên bản đồ Hỗn Chiến 25×15. Mỗi ván là một vòng, người cuối cùng còn sống thắng. Nếu mạnh ngang nhau thì mỗi tướng thắng 1 trên 7 ván (14%). Đây là bot đấu bot, không phải người thật. Mỗi vòng trung bình khoảng 1 phút, chưa tới 0,5% số vòng hoà vì hết giờ.
 
-| Tướng | Thắng (bot đã học trận đông người) | Vào top 3 | Hạng trung bình (1–7) | Hạ mỗi vòng | Thắng (bot chưa học) |
+Hỗn chiến ngược hẳn với đấu tay đôi. Ở đấu tay đôi, Song Kiếm và Hiệp Sĩ thắng khoảng một nửa, còn Nam/Nữ yếu nhất. Trong hỗn chiến, tướng bắn xa thắng: tướng cận chiến phải chạy qua tầm bắn của nhiều người mới chém được ai, nên thường bị hạ sớm. Vì vậy Hỗn Chiến có bảng chỉnh chỉ số riêng (`MODE_TUNE.brawl` trong `dist/engine.js`), không đụng tới đấu tay đôi và các chế độ khác:
+
+| Tướng | Thay đổi trong Hỗn Chiến |
+| --- | --- |
+| Nam Súng Lục, Nữ Tiểu Liên | Giảm: máu 110 → 95, sát thương ×0,88 (25 → 22 mỗi viên) |
+| Kỹ Sư Drone | Giảm: máu 100 → 88, sát thương ×0,88 (cả cầu năng lượng và drone) |
+| Lao Thủ | Giảm nhẹ: sát thương ×0,9 (chém 25 → 22,5, lao 30–80 → 27–72) |
+| Song Kiếm | Tăng: máu 120 → 155, sát thương ×1,3 (nhát chém 17 → 22) |
+| Hiệp Sĩ Khiên | Tăng: máu 85 → 125, sát thương ×1,5 (nhát chém và kiếm khí 13 → 19,5) |
+| Rối Sư | Tăng: máu 60 → 72, sát thương ×1,2 (cả đòn của rối) |
+
+`damage` nhân mọi đòn tướng đó gây ra (không áp dụng ở chế độ tim), `hp` và `armor` thay giá trị trong `CHARACTERS`, `cooldown` nhân thời gian hồi Q.
+
+Cách làm:
+
+1. Cho bot học kỹ trận đông người với chỉ số cũ: 36.000 vòng mỗi tướng.
+2. Đo 5000 ván (cột "Trước").
+3. Dò mức tăng/giảm: mỗi bước đánh 2000 ván, tướng thắng nhiều bị giảm máu và sát thương, tướng thắng ít được tăng.
+4. Cho bot học lại với chỉ số mới, thêm 36.000 vòng mỗi tướng, vì bot đổi cách đánh khi chỉ số đổi.
+5. Chỉnh nhẹ lần cuối và đo 8000 ván (cột "Sau").
+
+Tổng cộng mỗi tướng học 72.000 vòng Hỗn Chiến. Trong cùng một ván, bot đã học thắng khoảng 17%, bot dùng thói quen mặc định khoảng 12%.
+
+| Tướng | Thắng: Trước | Thắng: Sau | Vào top 3: Trước → Sau | Hạng trung bình (1–7): Trước → Sau | Hạ mỗi vòng: Trước → Sau |
 | --- | --- | --- | --- | --- | --- |
-| Nữ Tiểu Liên | 25,7% | 64,7% | 3,01 | 0,91 | 24,3% |
-| Nam Súng Lục | 24,1% | 60,5% | 3,18 | 0,86 | 20,3% |
-| Kỹ Sư Drone | 20,9% | 57,1% | 3,33 | 0,96 | 18,6% |
-| Lao Thủ | 16,3% | 53,3% | 3,54 | 1,06 | 14,4% |
-| Rối Sư | 8,6% | 29,5% | 4,71 | 0,91 | 15,3% |
-| Song Kiếm | 2,4% | 20,1% | 4,97 | 0,66 | 3,4% |
-| Hiệp Sĩ Khiên | 1,6% | 14,8% | 5,26 | 0,43 | 3,4% |
+| Nữ Tiểu Liên | 25,9% | 12,6% | 64% → 45% | 3,04 → 3,93 | 0,97 → 0,50 |
+| Nam Súng Lục | 23,9% | 12,2% | 62% → 43% | 3,14 → 3,99 | 0,91 → 0,48 |
+| Kỹ Sư Drone | 22,7% | 15,5% | 61% → 46% | 3,15 → 3,83 | 0,99 → 0,57 |
+| Lao Thủ | 12,7% | 16,0% | 46% → 44% | 3,85 → 4,00 | 0,96 → 0,76 |
+| Rối Sư | 8,4% | 11,9% | 27% → 36% | 4,78 → 4,35 | 0,88 → 1,05 |
+| Song Kiếm | 3,1% | 14,9% | 23% → 43% | 4,87 → 3,95 | 0,62 → 1,23 |
+| Hiệp Sĩ Khiên | 2,5% | 16,6% | 18% → 43% | 5,17 → 3,95 | 0,45 → 1,22 |
 
-Ngược hẳn với đấu tay đôi: ở đó Song Kiếm và Hiệp Sĩ thắng khoảng một nửa, còn Nam/Nữ yếu nhất. Trong hỗn chiến, tướng bắn xa thắng. Tướng cận chiến phải chạy qua tầm bắn của nhiều người mới chém được ai, nên thường bị hạ sớm. Rối Sư tụt từ 15% xuống 9% khi mọi bot cùng học: các tướng bắn xa khá lên nhiều hơn nó.
-
-Huấn luyện trận đông người: 12.000 ván (`node tests/train.cjs 30 400 --brawl --write`). Trong cùng một ván, bot đã học thắng 18%, bot dùng thói quen mặc định thắng 11% (đo trên 1400 ván). Song Kiếm và Hiệp Sĩ gần như không khá lên. Biết lui vào chỗ khuất giúp Song Kiếm vào top 3 nhiều hơn một chút (20% thay vì 18%), nhưng hai tướng này vẫn rất khó về nhất.
+Sai số khoảng ±1% (5000 và 8000 ván). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 30 800 --brawl --write`) rồi đo lại (`node tests/brawl.cjs 8000`). Bot đổi cách đánh theo chỉ số, nên con số đo trước khi học lại sẽ lệch. Chạy Bo Sinh Tồn không dùng bảng chỉnh này.
 
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 

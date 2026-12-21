@@ -500,11 +500,11 @@
   // {n: rounds learned, base: average reward, x: {key: 0..1 between min and max}}. It starts from
   // TRAINED (made by tests/train.cjs) and keeps learning in every round a bot plays.
   // BEGIN TRAINED
-  const TRAINED_VERSION = 5;
+  const TRAINED_VERSION = 8;
   const TRAINED = {
     // red: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, roll, crowd]
     red: {
-      'all/f': [24000, 0.477, 0.885, 0.645, 0.902, 0.255, 0.878, 0.654, 0.742, 0.633, 0.5, 0.953, 0.139],
+      'all/f': [144000, 0.351, 0.7, 0.704, 0.768, 0.522, 0.63, 0.367, 0.237, 0.566, 0.884, 0.699, 0.927],
       'blade/m': [2976, 0.582, 0.72, 0.536, 0.251, 0.194, 0.89, 0.966, 0.595, 0.58, 0.172, 0.912],
       'blade/t': [3024, 0.526, 0.844, 0.762, 0.174, 0.609, 0.275, 0.888, 0.738, 0.387, 0.877, 0.933],
       'chakram/m': [2976, 0.558, 0.978, 0.074, 0.302, 0.684, 0.595, 0.006, 0.524, 0.16, 0.909, 0.664],
@@ -522,7 +522,7 @@
     },
     // hunter: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, escape, charge, crowd]
     hunter: {
-      'all/f': [12000, 0.43, 0.881, 0.818, 0.479, 0.053, 0.945, 0.736, 0.398, 0, 0.906, 0.77, 0.86, 0.489],
+      'all/f': [72000, 0.372, 0.657, 0.768, 0.729, 0.519, 0.858, 0.622, 0.23, 0.004, 0.122, 0.544, 0.784, 0.341],
       'blade/m': [2976, 0.679, 0.432, 0.923, 0.337, 0.743, 0.394, 0.345, 0.816, 0.03, 0.918, 0.35, 0.376],
       'blade/t': [3024, 0.445, 0.241, 0.85, 0.104, 0.517, 0.54, 0.824, 0.021, 0.725, 0.036, 0.412, 0.038],
       'chakram/m': [2974, 0.632, 0.049, 0.021, 0.398, 0.393, 0.695, 0.131, 0.662, 0.53, 0.091, 0.851, 0.975],
@@ -540,7 +540,7 @@
     },
     // engineer: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, droneMin, crowd]
     engineer: {
-      'all/f': [12000, 0.411, 0.157, 0.74, 0.94, 0.724, 0.993, 0.181, 0.553, 0.444, 0.365, 0.012, 0.21],
+      'all/f': [72000, 0.436, 0.347, 0.775, 0.08, 0.638, 0.773, 0.602, 0.052, 0.221, 0.722, 0.429, 0.226],
       'blade/m': [2976, 0.528, 0.408, 0.899, 0.832, 0.023, 0.937, 0.096, 0.598, 0.539, 0.9, 0.846],
       'blade/t': [3024, 0.383, 0.451, 0.855, 0.011, 0.552, 0.409, 0.904, 0.759, 0.101, 0.403, 0.681],
       'chakram/m': [2976, 0.607, 0.504, 0.022, 0.139, 0.409, 0.659, 0.496, 0.946, 0.607, 0.867, 0.098],
@@ -558,7 +558,7 @@
     },
     // blade: [rounds, average score, dodge, retreat, skill, zig, leave, crowd]
     blade: {
-      'all/f': [12000, 0.307, 0.454, 0.898, 0.475, 0.524, 0.055, 0.734],
+      'all/f': [72000, 0.378, 0.692, 0.043, 0.867, 0.151, 0.307, 0.25],
       'blade/m': [5945, 0.5, 0.572, 0.035, 0.856, 0.731, 0.952],
       'blade/t': [6044, 0.498, 0.658, 0.567, 0.787, 0.424, 0.299],
       'chakram/m': [2976, 0.669, 0.546, 0.677, 0.461, 0.38, 0.94],
@@ -576,7 +576,7 @@
     },
     // puppeteer: [rounds, average score, range, keep, press, strafe, dodge, retreat, skill, waitQ, drill, crowd]
     puppeteer: {
-      'all/f': [12000, 0.344, 0.366, 0.622, 0.854, 0.86, 0.802, 0.528, 0.911, 0.193, 0.091, 0.12],
+      'all/f': [72000, 0.352, 0.179, 0.174, 0.752, 0.63, 0.616, 0.544, 0.182, 0.902, 0.192, 0.141],
       'blade/m': [2976, 0.249, 0.362, 1, 0.527, 0.494, 0.54, 0.119, 0.783, 0.898, 0.534],
       'blade/t': [3024, 0.482, 0.271, 0.296, 0.297, 0.745, 0.065, 0.316, 0.562, 0.513, 0.457],
       'chakram/m': [2971, 0.798, 0.04, 0.224, 0.314, 0.178, 0.519, 0.593, 0.772, 0.066, 0.579],
@@ -594,7 +594,7 @@
     },
     // knight: [rounds, average score, dodge, retreat, skill, guard, crowd]
     knight: {
-      'all/f': [12000, 0.261, 0.786, 0.86, 0.607, 0.137, 0.693],
+      'all/f': [72000, 0.411, 0.215, 0.49, 0.659, 0.348, 0.666],
       'blade/m': [2976, 0.554, 0.185, 0.321, 0.864, 0.934],
       'blade/t': [3024, 0.387, 0.56, 0.291, 0.543, 0.892],
       'chakram/m': [2974, 0.615, 0.519, 0.277, 0.106, 0.541],
@@ -1213,6 +1213,23 @@
     chakram: {hp: 90, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}}      // Chiến Binh Vòng Đao (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
+  // Changes that apply in one game mode only, so a hero can be tuned for the 7-hero free-for-all
+  // (Hỗn Chiến) without moving the 1v1 balance above. hp and armor replace the CHARACTERS values;
+  // damage multiplies every hit the hero lands (health mode only), cooldown multiplies its Q cooldown.
+  // Hỗn Chiến tuned with tests/brawl.cjs after the bots learned crowd fights (72000 rounds): before
+  // it the gunners won about a quarter of the 7-hero rounds each and the melee heroes 2-3%; with it
+  // every hero wins 12-17% over 8000 rounds (1 in 7 is 14%). Retrain with --brawl after a change.
+  const MODE_TUNE = {
+    brawl: {
+      red: {hp: 95, damage: 0.88}, green: {hp: 95, damage: 0.88},  // Nam/Nữ: 110 hp, 25 a shot -> 22
+      engineer: {hp: 88, damage: 0.88},  // Kỹ Sư: 100 hp
+      hunter: {damage: 0.9},             // Lao Thủ: 25 a slash -> 22.5, javelins 30-80 -> 27-72
+      blade: {hp: 155, damage: 1.3},     // Song Kiếm: 120 hp, 17 a cut -> 22
+      knight: {hp: 125, damage: 1.5},    // Hiệp Sĩ: 85 hp, 13 a swing -> 19.5
+      puppeteer: {hp: 72, damage: 1.2}   // Rối Sư: 60 hp
+    }
+  };
+  const NO_TUNE = {};
   // Q skills per character (design doc). Lăn Né, shared by Nam and Nữ: a 0.4s roll (~128px)
   // in the move direction (aim direction when standing still). Bullets fly through the
   // roller, the gun comes back full (bullets already flying stop counting toward the
@@ -1385,8 +1402,8 @@
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
             team: typeof team === 'string' ? team : '',
-            hp: this.hearts || stats.hp, maxHp: this.hearts || stats.hp,
-            armor: this.hearts ? 0 : stats.armor, maxArmor: this.hearts ? 0 : stats.armor,
+            hp: this.hearts || this.tuneOf(id).hp || stats.hp, maxHp: this.hearts || this.tuneOf(id).hp || stats.hp,
+            armor: this.hearts ? 0 : this.tuneOf(id).armor ?? stats.armor, maxArmor: this.hearts ? 0 : this.tuneOf(id).armor ?? stats.armor,
             skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
             ammo: gun ? gun.mag : 0, mag: gun ? gun.mag : 0, reload: 0
           };
@@ -1396,6 +1413,11 @@
       this.serial = 0;
       this.clock = 0;
       this.newRound();
+    }
+
+    // This mode's changes for a hero (MODE_TUNE), or none.
+    tuneOf(tankId) {
+      return MODE_TUNE[this.gameMode]?.[tankId] || NO_TUNE;
     }
 
     initZone() {
@@ -1841,6 +1863,8 @@
         return true;
       }
       if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
+      const tuned = attacker >= 0 && !this.hearts ? this.tuneOf(this.state.players[attacker]?.tankId).damage : 0;
+      if (tuned && Number.isFinite(amount)) amount *= tuned;
       if (this.hearts) amount = opts.hearts || 1;  // heart mode: a hit costs one heart (a full-charge javelin two)
       if (this.oneHitKill) amount = Infinity;
       const before = p.hp + p.armor;
@@ -1888,9 +1912,9 @@
       const stats = statsOf(tankId);
       const gun = WEAPONS[tankId];
       p.tankId = tankId;
-      p.maxHp = this.hearts || stats.hp;
+      p.maxHp = this.hearts || this.tuneOf(tankId).hp || stats.hp;
       p.hp = p.maxHp;
-      p.maxArmor = this.hearts ? 0 : stats.armor;
+      p.maxArmor = this.hearts ? 0 : this.tuneOf(tankId).armor ?? stats.armor;
       p.armor = p.maxArmor;
       p.mag = gun ? gun.mag : 0;
       Object.assign(p, {ammo: p.mag, reload: 0, cooldown: 0, skillTime: 0, skillCd: 0, charge: 0, recover: 0, air: '', piloting: false, poisonTime: 0, poisonTick: 0});
@@ -1945,7 +1969,7 @@
       delete p.leapX; delete p.leapY;
       if (skill === 'dash') return this.shadowStep(p, i, true);
       p.skillTime = ROLL.time;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : ROLL.cooldown;  // training yard: short cooldowns
+      p.skillCd = this.gameMode === 'test' ? 2.4 : ROLL.cooldown * (this.tuneOf(p.tankId).cooldown || 1);  // training yard: short cooldowns
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
       if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
@@ -1973,7 +1997,7 @@
         p.shadowX = p.x; p.shadowY = p.y; p.shadowA = p.a;
         p.shadowTime = DASH.shadow;
         p.dashLeft = Math.max(0, (DASH.dashes || 2) - 1);
-        p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown;
+        p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
       } else {
         p.dashLeft = Math.max(0, (p.dashLeft || 0) - 1);
         p.shadowTime = Math.max(p.shadowTime || 0, DASH.shadow * 0.85);
@@ -2258,7 +2282,7 @@
       p.waveA = a;
       p.waveCharge = n;
       p.bash = 0.35;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : GUARD.cooldown;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : GUARD.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
       p.recover = Math.max(p.recover || 0, GUARD.recover);
       p.cooldown = Math.max(p.cooldown, GUARD.recover + 0.1);
       this.engage(p);
@@ -2298,7 +2322,7 @@
       p.charge = 0;
       this.holdTime[i] = 0;
       this.puppetQAsk[i] = false;
-      p.skillCd = this.gameMode === 'test' ? 3.5 : PUPPET.cooldown;
+      p.skillCd = this.gameMode === 'test' ? 3.5 : PUPPET.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
       this.engage(p);
       this.emit('puppet', p.puppet, i);
       return true;
@@ -2542,7 +2566,7 @@
       separateFromWalls(m, walls, DRONE.hitbox);
       missiles.push(m);
       p.piloting = true;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : DRONE.cooldown;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : DRONE.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
       this.engage(p);
       this.emit('drone', m, i);
       return true;
@@ -2660,7 +2684,7 @@
       p.leapX = p.x; p.leapY = p.y;
       Engine.aimLeap(p, input, 0);
       p.skillTime = LEAP.rise;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : LEAP.cooldown;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : LEAP.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
       p.charge = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
@@ -2783,7 +2807,7 @@
       p.orbit = ORBIT.time;
       p.orbitAge = 0;
       p.orbitA = 0;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : ORBIT.cooldown;
+      p.skillCd = this.gameMode === 'test' ? 2.4 : ORBIT.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
       this.orbitHit[i] = {};
       this.engage(p);
       this.emit('orbit', p, i);
@@ -3366,6 +3390,7 @@
   Engine.WEAPONS = WEAPONS;
   Engine.CHARACTERS = CHARACTERS;
   Engine.statsOf = statsOf;
+  Engine.MODE_TUNE = MODE_TUNE;
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;

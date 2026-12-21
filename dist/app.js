@@ -537,7 +537,7 @@ const GAME_MODES={
   brawl:{
     id:'brawl',name:'Hỗn Chiến 7 Tướng',shortName:'Hỗn Chiến',
     badge:'MAP 25×15 · 7 TƯỚNG · AI CŨNG LÀ ĐỊCH',accent:'#f472b6',
-    desc:'Bạn và 6 bot, mỗi người một tướng khác nhau (trừ Vòng Đao), ai cũng là địch. Vòng bo thu hẹp dần. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận.',
+    desc:'Bạn và 6 bot, mỗi người một tướng khác nhau (trừ Vòng Đao), ai cũng là địch. Vòng bo thu hẹp dần. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Máu và sát thương được chỉnh riêng cho chế độ này để tướng nào cũng có cửa.',
     // Small-map storm (first shrink after 10 s), rounds last about a minute; time out = draw.
     opts:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3}
   },

@@ -15,7 +15,8 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const {Worker, isMainThread, parentPort, workerData} = require('worker_threads');
-const ENGINE = path.join(__dirname, '..', 'dist/engine.js');
+// ENGINE=path trains (and with --write writes into) another copy of the engine.
+const ENGINE = process.env.ENGINE ? path.resolve(process.env.ENGINE) : path.join(__dirname, '..', 'dist/engine.js');
 
 // One round of a against b; returns 0 when a wins, 1 when b wins, -1 for a draw. With `yardstick`,
 // b plays the default tactics. `swap` puts b in the first spawn.

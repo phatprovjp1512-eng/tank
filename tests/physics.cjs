@@ -1812,6 +1812,27 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(!hides(0,[[800,200],[100,100]]),'one foe in sight (the other behind the wall): fights it');
  Engine.loadBotMemory({version:saved.version,memory:keep});
 }
+// Mode tuning (MODE_TUNE): a hero's Hỗn Chiến changes apply in that mode only. hp and armor are
+// replaced, damage multiplies the hits it lands (not hearts), cooldown multiplies its Q cooldown.
+{
+ const keep=JSON.stringify(Engine.MODE_TUNE.brawl);
+ for(const k of Object.keys(Engine.MODE_TUNE.brawl)) delete Engine.MODE_TUNE.brawl[k];
+ Engine.MODE_TUNE.brawl.red={hp:200,armor:70,damage:2,cooldown:0.5};
+ const roster=()=>['red','green','hunter'].map((t,i)=>({name:'T'+i,bot:false,tankId:t}));
+ const b=new Engine(roster(),1,0,{mode:'brawl',cols:15,rows:9}), q=new Engine(roster(),1,0,{mode:'quick',cols:15,rows:9});
+ assert.deepEqual([b.state.players[0].maxHp,b.state.players[0].maxArmor],[200,70],'tuned in Hỗn Chiến');
+ assert.deepEqual([b.state.players[1].maxHp,q.state.players[0].maxHp],[Engine.CHARACTERS.green.hp,Engine.CHARACTERS.red.hp],'untouched elsewhere');
+ step(b,200,[{},{},{}]);
+ const [r,g]=b.state.players, life=q=>q.hp+q.armor;
+ let was=life(g); b.damage(1,0,10); assert.equal(was-life(g),20,'tuned damage doubles');
+ was=life(r); b.damage(0,1,10); assert.equal(was-life(r),10,'hits taken stay the same');
+ r.invuln=0; step(b,1,[{skill:true},{},{}]);
+ assert(Math.abs(r.skillCd-Engine.ROLL.cooldown*0.5)<0.05,'tuned Q cooldown '+r.skillCd);
+ const h=new Engine(roster(),1,0,{mode:'brawl',cols:15,rows:9,hearts:3});
+ assert.equal(h.state.players[0].maxHp,3,'hearts mode keeps hearts');
+ for(const k of Object.keys(Engine.MODE_TUNE.brawl)) delete Engine.MODE_TUNE.brawl[k];
+ Object.assign(Engine.MODE_TUNE.brawl,JSON.parse(keep));
+}
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân)');
 
 
