@@ -1,6 +1,6 @@
 # Tank Rush
 
-Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người. Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có thanh máu và thanh giáp. Có thể đấu với máy ở 4 chế độ hoặc tạo phòng trực tuyến.
+Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người. Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có thanh máu và thanh giáp. Có thể đấu với máy ở 5 chế độ hoặc tạo phòng trực tuyến.
 
 | Chế độ | Bản đồ | Luật |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 | Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
 | Bắn Nhau Nhanh | 15 × 9 ô, 4 người, vô hạn thời gian | Mỗi người 3 tim, không giới hạn thời gian. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
 | Hỗn Chiến 7 Tướng | 25 × 15 ô, 7 người, mỗi vòng tối đa 3 phút | Mỗi người một tướng khác nhau (trừ Vòng Đao đang chờ chỉnh), ai cũng là địch. Máu và giáp, vòng bo nhỏ bắt đầu thu sau 10 giây nên mỗi vòng thường khoảng 1 phút. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Chơi một mình thì bot lấy 6 tướng còn lại; trong phòng, bot lấp chỗ trống bằng những tướng chưa ai chọn (từ 8 người trở lên thì bản đồ thành 29 × 17). |
+| Đấu Đội 4v4 | 21 × 11 ô, 2 đội 4 người, tối đa 4 phút | Đội Xanh đấu đội Đỏ, mỗi đội có căn cứ ở một mép bản đồ. Chết thì hồi sinh ở căn cứ sau vài giây. Mỗi lần hạ một địch được 1 điểm, đội nào chạm 15 điểm trước thắng. Hết giờ thì đội nhiều điểm hơn thắng; hoà thì vào hiệp phụ. Chơi một mình thì 7 bot lấp chỗ; trong phòng tối đa 8 người chia 2 đội, chỗ trống do bot lấp. Nút **Ghép Trận 4v4** tìm một nhóm khác để đấu. |
 
 **Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở mọi chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
 
@@ -227,6 +228,31 @@ Tổng cộng mỗi tướng học 72.000 vòng Hỗn Chiến. Trong cùng một
 
 Sai số khoảng ±1% (5000 và 8000 ván). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 30 800 --brawl --write`) rồi đo lại (`node tests/brawl.cjs 8000`). Bot đổi cách đánh theo chỉ số, nên con số đo trước khi học lại sẽ lệch. Chạy Bo Sinh Tồn không dùng bảng chỉnh này.
 
+### Đấu Đội 4v4
+
+Hai đội 4 người, **Xanh** và **Đỏ**, trên bản đồ 21 × 11 ô. Màu đội giữ nguyên trên mọi màn hình: đội Xanh luôn xanh, đội Đỏ luôn đỏ, kể cả khi bạn ở đội Đỏ. Dưới chân mỗi tướng có vòng màu đội (vòng đôi là bạn), tên cũng mang màu đội, và đạn không làm hại đồng đội.
+
+- **Căn cứ.** Mỗi đội có một căn cứ 2 × 5 ô ở mép bản đồ của mình (trái là Xanh, phải là Đỏ), bên trong không có tường. Mê cung đối xứng qua tâm nên hai bên công bằng. Đứng trong căn cứ nhà thì hồi 40 máu mỗi giây (máu trước, giáp sau). Bước vào căn cứ địch thì bị đốt 60 máu mỗi giây, xuyên giáp và xuyên khiên, nên không thể chặn cửa căn cứ.
+- **Hồi sinh.** Chết thì chờ rồi hồi sinh ở căn cứ nhà với khiên 2,5 giây. Thời gian chờ là 3 giây, cộng 1 giây cho mỗi phút đã đánh, tối đa 7 giây. Trong lúc chờ, màn hình theo một đồng đội và hiện "HỒI SINH SAU N".
+- **Điểm và thắng thua.** Mỗi lần một người chết (kể cả tự chết), đội kia được 1 điểm. Đội chạm 15 điểm trước thắng. Hết 4 phút thì đội nhiều điểm hơn thắng. Nếu hoà thì vào **hiệp phụ** tối đa 1 phút: điểm tiếp theo quyết định. Hết hiệp phụ vẫn hoà thì trận hoà.
+- **Bảng kết quả** chia hai cột theo đội, ghi số mạng hạ và số lần ngã của từng người, bot ghi "(bot)".
+
+**Chơi một mình**: chọn thẻ Đấu Đội rồi **Chơi ngay**. Bạn ở đội Xanh với 3 bot, đội Đỏ là 4 bot. Bot lấy các tướng khác nhau trong 7 tướng (trừ Vòng Đao), không trùng tướng trong cùng đội.
+
+**Phòng bạn bè (tối đa 8 người)**: **Tạo phòng**, chọn thẻ Đấu Đội, gửi mã cho bạn. Phòng hiện hai cột Đội Xanh và Đội Đỏ, mỗi đội tối đa 4 người. Người mới vào được xếp vào đội ít người hơn; mỗi người tự bấm **Sang Đội Xanh/Đỏ** để đổi (nút khoá khi đội kia đã đủ 4). Chỗ trống hiện chữ "Bot" và được bot lấp khi bắt đầu, nên 1 đấu 1 hay 3 đấu 5 đều thành 4 đấu 4. Phòng có hơn 8 người thì không chọn được Đấu Đội.
+
+**Ghép Trận 4v4**: nút ở màn hình chính (cần tài khoản như Tạo phòng) tạo một phòng riêng ở chế độ Đấu Đội và bắt đầu tìm trận ngay. Muốn ghép cùng bạn bè: tạo phòng, mời tối đa 3 bạn (nhóm tối đa 4 người), rồi chủ phòng bấm **Ghép trận** trong phòng. Game tìm một nhóm khác đang tìm trận; khi gặp, cả hai nhóm cùng vào phòng của nhóm đang chờ: nhóm chờ là đội Xanh, nhóm vừa tới là đội Đỏ, chỗ trống của mỗi đội do bot lấp. Sau 30 giây chưa có ai, nút **Bắt đầu** đổi thành "Chưa có đội · Đánh với bot". Bấm **Huỷ tìm trận** để dừng. Trong lúc tìm, không đổi được chế độ.
+
+Ghép trận không cần máy chủ riêng. Nó dùng cùng dịch vụ PeerJS công cộng với phòng trực tuyến: có 3 "chỗ chờ" với tên cố định. Nhóm đi tìm hỏi lần lượt từng chỗ; chỗ nào có nhóm đang chờ thì nhóm chờ trả về mã phòng và một vé. Không chỗ nào có người thì nhóm đó giữ chỗ trống đầu tiên và chờ. Vé đảm bảo chỉ đúng nhóm đã ghép được vào phòng, và nhóm chờ bắt đầu khi mọi người có vé đã vào (hoặc sau 15 giây). Vì dùng chung một dịch vụ công cộng, chỉ người chơi cùng phiên bản game mới gặp nhau, và lúc ít người thì phải chờ lâu hoặc đánh với bot. Môi trường phát triển chặn dịch vụ PeerJS, nên phần ghép trận mới được kiểm tra bằng mạng giả lập (`node tests/match.cjs`), chưa thử qua Internet thật.
+
+**Bot trong Đấu Đội** dùng chung cách đánh với các chế độ khác, cộng thêm vài luật cho trận đội:
+
+- Khi máu xuống thấp (theo thói quen rút lui đã học), bot chạy về căn cứ nhà để hồi, trừ khi địch trước mặt còn yếu hơn. Nó ở lại tới khi gần đầy máu.
+- Bot không bao giờ bước vào căn cứ địch và không đuổi theo địch đã về căn cứ, trừ khi bắn thẳng được ở gần.
+- Khi địch đông hơn phe mình ở gần đó, bot lui vào chỗ khuất thay vì lao vào.
+- Không thấy địch thì bot đi về một điểm gần giữa bản đồ, mỗi bot một điểm khác nhau.
+- Bot học riêng cho Đấu Đội (khoá `all/g`). Điểm mỗi trận: thắng 0,6, hoà 0,3, thua 0; cộng 0,4 × tỉ lệ hạ trên ngã (đạt tối đa khi hạ gấp đôi số lần ngã).
+
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
 **Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
@@ -249,7 +275,7 @@ Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http:
 
 | Môi trường | Khả năng |
 | --- | --- |
-| Tệp HTML mở trực tiếp | Chơi khách và đấu máy ở cả 4 chế độ. Nút đăng nhập mở trang Sites đã phát hành. |
+| Tệp HTML mở trực tiếp | Chơi khách và đấu máy ở cả 5 chế độ. Nút đăng nhập mở trang Sites đã phát hành. |
 | HTTP cục bộ hoặc trang tĩnh trên HTTPS | Chơi khách, thử giao diện và phòng. Không có tuyến đăng nhập của Sites. |
 | Sites với Worker và cổng xác thực | Chơi khách, đăng nhập bằng ChatGPT, hồ sơ, phòng trực tuyến và liên kết mời. |
 
@@ -279,6 +305,7 @@ node tests/physics.cjs
 node tests/audit.cjs
 node tests/browser-smoke.cjs
 node tests/rooms.cjs
+node tests/match.cjs
 node build.mjs
 node tests/worker.mjs
 node bundle.cjs Tank-Rush.html
@@ -288,12 +315,14 @@ node bundle.cjs Tank-Rush.html
 | --- | --- |
 | `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45, các chế độ và bot học (cả trận đông người). |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận mọi chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
-| `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 4 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
-| `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. |
+| `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
+| `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. Thêm `--team` để huấn luyện Đấu Đội 4v4: số thứ hai là số trận mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của đội bot đã học khi gặp đội bot mặc định. Ví dụ `node tests/train.cjs 24 160 --team --write`. |
 | `node tests/brawl.cjs [số ván]` | Không phải test: hỗn chiến 7 bot (mỗi tướng một bot, trừ Vòng Đao) trên bản đồ Hỗn Chiến, mỗi ván một vòng. In tỉ lệ thắng (về nhất), tỉ lệ vào top 3, hạng trung bình và số mạng hạ mỗi vòng của từng tướng. 1000 ván khoảng 20 giây. `HEROES=red,hunter,chakram` chọn tướng khác, `DEFAULT=1` cho mọi bot dùng thói quen mặc định. Xem mục **Hỗn Chiến 7 Tướng**. |
+| `node tests/team.cjs [số ván]` | Không phải test: Đấu Đội 4v4 giữa bot trên bản đồ Đấu Đội. Mỗi đội 4 tướng khác nhau rút ngẫu nhiên từ 7 tướng (trừ Vòng Đao). In tỉ lệ thắng của đội có từng tướng (50% là cân), số mạng hạ và số lần ngã mỗi trận của tướng đó, độ dài trận, tổng điểm, cách biệt, số trận vào hiệp phụ và số trận hoà. 1000 trận khoảng 1 phút. `DEFAULT=1` cho mọi bot dùng thói quen mặc định; `COLS=19 ROWS=11 GOAL=15 TIME=240` thử bản đồ, mốc điểm hay thời gian khác. Xem mục **Đấu Đội 4v4**. |
 | `node tests/tournament.cjs` | Không phải test: giải đấu bot, mọi cặp tướng 1 đấu 1, nửa chế độ tim nửa chế độ máu (mặc định 1000 ván, chạy nhiều luồng). In tỉ lệ thắng từng tướng và bảng thắng thua từng cặp. Xem mục **Giải đấu bot**. |
 | `node tests/balance.cjs` | Không phải test: mô phỏng bot đấu bot để so từng tướng với Nam (1 đấu 1 trên bản đồ Bắn Nhanh, chế độ máu/giáp và chế độ tim). Ví dụ `N=16 node tests/balance.cjs knight`, hoặc thử số mới mà không sửa mã: `node tests/balance.cjs knight '' "Engine.CLEAVE.damage=12"`. Kết quả là bot chơi bot, dao động khoảng ±0,2. |
-| `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 4 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
+| `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 5 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
+| `node tests/match.cjs` | Kiểm tra phòng Đấu Đội và ghép trận bằng mạng PeerJS giả lập (không cần Internet): chia đội đều, đổi đội, mỗi đội tối đa 4, người thứ 9 bị từ chối, nhóm quá 4 người không được ghép, khung hình Đấu Đội hợp lệ, hai nhóm 2 và 3 người ghép thành một trận 2 đội, một người tìm trận rồi huỷ hoặc tự đánh với bot, và chỗ chờ bị chiếm bởi phiên cũ. |
 | `node build.mjs` | Đọc `dist/`, `worker/index.mjs` và `.openai/hosting.json`. Ghi `dist/server/index.js` cùng `dist/.openai/hosting.json`. |
 | `node tests/worker.mjs` | Kiểm tra phản hồi tệp, cách tách hồ sơ và quy tắc bộ nhớ đệm bằng yêu cầu giả lập. Chạy sau bước build. |
 | `node bundle.cjs Tank-Rush.html` | Xuất bản chơi dạng khách vào một tệp ở thư mục gốc. Có thể đổi đường dẫn đầu ra. |
@@ -312,10 +341,10 @@ node bundle.cjs Tank-Rush.html
 | `dist/render.js`, `dist/showcase.js` | Mê cung, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
 | `.claude/skills/` | Skill cho Claude Code: vẽ pixel (pixel-art-studio, PixelForge, codixel), hiệu ứng (pixelfx, spritefx), thiết kế tướng, chiêu và quái. Bắt đầu từ `tank-rush-character-art/SKILL.md`. Nguồn và giấy phép ở `.claude/skills/THIRD_PARTY.md` |
-| `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng và thư viện WebRTC |
+| `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng, chia đội, ghép trận 4v4 và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |
-| `tests/` | Ba bộ kiểm thử gốc |
+| `tests/` | Bộ kiểm thử (physics, audit, rooms, match, worker, trình duyệt) và các công cụ đo, huấn luyện bot (train, tournament, balance, brawl, team) |
 | `archive/` | README gốc, tài nguyên hình ảnh đời trước và ảnh tham chiếu. Game không tải thư mục này. |
 | `third_party/peerjs-1.5.5/` | Mã PeerJS dễ đọc và source map lấy từ cùng gói phát hành để đối chiếu |
 | `releases/` | Bản chơi độc lập đã tạo từ mã nguồn trong ZIP |

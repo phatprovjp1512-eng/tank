@@ -34,6 +34,8 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   host.setMode('nope');
   await wait();
   assert.equal(host.gameMode,'brawl','an unknown mode is ignored');
+  assert.equal(host.setMode('team'),false,'Đấu Đội takes 8 players: refused with 12 in the room');
+  assert.equal(host.gameMode,'brawl');
   host.setMode('royale');
   await wait();
   assert.equal(guests[0].events.roster.gameMode,'royale');
@@ -101,6 +103,6 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   host.close();
   await wait();
   assert.match(guests[2].events.error,/phòng/);
-  console.log('12-player 65x45 mega royale maze + 4-mode sync passed');
+  console.log('12-player 65x45 mega royale maze + 5-mode sync passed');
 })().catch(e=>{console.error(e);process.exit(1)});
 

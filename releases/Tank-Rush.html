@@ -127,6 +127,27 @@ nav{
   box-shadow:inset 0 4px 0 #5db8a6,inset 0 -5px 0 #1b4242,0 5px 0 var(--ink);
 }
 .test-btn:hover{filter:brightness(1.09)}
+.match-btn{
+  background:#2a5c9e;color:#eaf4ff;
+  box-shadow:inset 0 4px 0 #5f9ae0,inset 0 -5px 0 #183a68,0 5px 0 var(--ink);
+}
+.match-btn:hover{filter:brightness(1.09)}
+#body .match-btn{width:100%}
+/* Đấu Đội: room and result lists in two team columns. */
+#list.team-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.team-col{display:grid;gap:5px;border-top:3px solid var(--team);padding-top:5px;min-width:0}
+.team-col h4{margin:0;display:flex;justify-content:space-between;align-items:baseline;color:var(--team);font-size:.92rem;font-weight:900}
+.team-col h4 small{color:#b2aacf;font-size:.74rem}
+.team-col .slot{min-height:34px;padding:3px 8px;font-size:.82rem;gap:6px}
+.team-col .slot strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.bot-slot{justify-content:center;color:#6d6690;font-style:italic;border-style:dashed}
+.slot.me{border-color:var(--gold)}
+.team-actions{display:flex;justify-content:center;width:100%}
+.team-actions button{border-color:var(--team);color:var(--team)}
+.team-pill .team-score{display:inline-flex;align-items:center;gap:6px;font-weight:900}
+.team-pill .team-score strong{color:inherit;font-size:1.1em}
+.team-pill i{font-style:normal;color:#b2aacf}
+.team-final{margin:0;text-align:center;font-size:1.25rem;font-weight:900}
 .hero-new-badge{
   display:inline-block;padding:2px 7px;border-radius:3px;
   background:#1f4f4c;border:2px solid #8ce2be;color:#d6ffef;
@@ -362,7 +383,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .mode-cta{
   margin-top:auto;padding-top:4px;font-size:.82rem;font-weight:900;color:var(--gold);
 }
-.mode-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.mode-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
 .mode-tab{
   min-height:36px;padding:6px 4px;font-size:.78rem;font-weight:900;border-width:3px;
   white-space:normal;line-height:1.15;min-width:0;
@@ -499,7 +520,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       <button id="shop" class="shop-btn"><svg><use href="#icon-shop"/></svg>SHOP</button>
       <button id="offline" class="boss-btn" title="Đấu với máy"><svg><use href="#boss"/></svg>ĐẤU OFFLINE</button>
     </div>
-    <button id="test-hero" class="test-btn" title="Thử kỹ năng và hoạt ảnh nhân vật"><svg><use href="#target"/></svg>TEST NHÂN VẬT</button>
+    <div class="duo">
+      <button id="quick-match" class="match-btn" title="Đấu Đội 4 đấu 4: tự tìm đội đối thủ trên mạng"><svg><use href="#join"/></svg>GHÉP TRẬN 4V4</button>
+      <button id="test-hero" class="test-btn" title="Thử kỹ năng và hoạt ảnh nhân vật"><svg><use href="#target"/></svg>TEST NHÂN VẬT</button>
+    </div>
   </nav>
 </main>
 <main id="battle" hidden>
@@ -1909,13 +1933,19 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     missing: 'Không tìm thấy phòng. Hãy kiểm tra lại mã.',
     offline: 'Không thể kết nối. Hãy kiểm tra mạng rồi thử lại.',
     timeout: 'Không thể kết nối với phòng. Hãy kiểm tra mã và mạng.',
-    taken: 'Mã phòng đã được dùng. Hãy tạo phòng mới.'
+    taken: 'Mã phòng đã được dùng. Hãy tạo phòng mới.',
+    search: 'Không tìm được trận. Hãy kiểm tra mạng rồi thử lại.'
   };
   const roundNumbers = (_, v) => typeof v === 'number' && !Number.isInteger(v)
     ? Math.round(v * 1000) / 1000 : v;
 
   // Only accept bounded, finite map data before drawing a remote frame.
-  const MODES = ['royale', 'explore', 'quick', 'brawl', 'test'];
+  const MODES = ['royale', 'explore', 'quick', 'brawl', 'team', 'test'];
+  // Đấu Đội: two teams of at most TEAM_SIZE (empty places go to bots).
+  const TEAMS = ['A', 'B'], TEAM_SIZE = 4;
+  // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
+  // (MATCH + slot); a party looking for a match tries them in turn and joins the one waiting.
+  const MATCH = PREFIX + 'match-team-', SLOTS = 3;
   // Heroes: Nam (red), Nữ (green), Lao Thủ (hunter); Kỹ Sư Drone and Song Kiếm are previews.
   const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -1929,7 +1959,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
       pLen >= count && pLen <= 20 &&
-      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < pLen &&
+      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' && s.mode !== 'team' ? 0 : -1) && s.winner < pLen &&
+      (s.teamScore === undefined || (s.teamScore && TEAMS.every(t => Number.isInteger(s.teamScore[t]) && s.teamScore[t] >= 0 && s.teamScore[t] < 1000))) &&
+      (s.goal === undefined || (Number.isInteger(s.goal) && s.goal >= 0 && s.goal <= 200)) &&
+      (s.overtime === undefined || typeof s.overtime === 'boolean') &&
+      (s.bases === undefined || (Array.isArray(s.bases) && s.bases.length <= 2 && s.bases.every(b => point(b) &&
+        TEAMS.includes(b.team) && Number.isFinite(b.w) && b.w > 0 && b.w <= 6400 && Number.isFinite(b.h) && b.h > 0 && b.h <= 6400))) &&
       (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 6400)) &&
       (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
       validZone(s.zone) &&
@@ -1938,7 +1973,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
-        (p.team === undefined || ['', 'hero', 'mob'].includes(p.team)) &&
+        (p.team === undefined || ['', 'hero', 'mob', ...TEAMS].includes(p.team)) &&
+        (p.deaths === undefined || (Number.isInteger(p.deaths) && p.deaths >= 0 && p.deaths < 1000)) &&
+        (p.wait === undefined || (Number.isFinite(p.wait) && p.wait >= 0 && p.wait <= 30)) &&
         (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 5000)) &&
         (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 5000)) &&
         (p.armor === undefined || (Number.isFinite(p.armor) && p.armor >= 0 && p.armor <= 5000)) &&
@@ -1977,11 +2014,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         point(w) && w.w > 0 && w.w <= 6400 && w.h > 0 && w.h <= 6400)));
   }
 
+  const NET_ERRORS = ['network', 'socket-error', 'socket-closed', 'server-error', 'browser-incompatible'];
+  const parse = body => { try { return typeof body === 'string' && body.length < 512 ? JSON.parse(body) : null; } catch { return null; } };
+
   class Net {
     constructor(onEvent, maxPlayers = 12) {
       this.emit = onEvent;
       this.maxPlayers = Math.max(2, Math.min(12, maxPlayers));
       this.gameMode = 'royale';
+      this.team = 'A';      // host: own team in Đấu Đội
+      this.teams = [];      // everyone's team, in roster order
+      this.search = '';     // matchmaking: '', 'searching', 'waiting' or 'found'
       this.online = false;
       this.match = 0;
       this.guests = [];
@@ -2005,9 +2048,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return code;
     }
 
-    join(code, name, tankId = 'red') {
+    // opts.team asks for a team; opts.ticket is the pass matchmaking gave this party.
+    join(code, name, tankId = 'red', opts = {}) {
       if (!/^[A-Z0-9]{6}$/.test(code)) return this.fail('missing');
       this.tankId = tankId;
+      this.wantTeam = TEAMS.includes(opts.team) ? opts.team : '';
+      this.ticket = typeof opts.ticket === 'string' ? opts.ticket.slice(0, 24) : '';
       this.open(code, name, false);
       this.deadline = setTimeout(() => this.fail('timeout'), 18000);
       if (this.channel) {
@@ -2092,7 +2138,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (!active()) return;
         if (err.type === 'unavailable-id' && !this.match) this.fail('taken');
         else if (err.type === 'peer-unavailable' && !this.isHost && !this.server) this.fail('missing');
-        else if (['network', 'socket-error', 'socket-closed', 'server-error', 'browser-incompatible'].includes(err.type)) lost();
+        else if (NET_ERRORS.includes(err.type)) lost();
       });
     }
 
@@ -2110,7 +2156,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     hello(link) {
       this.server = link;
       link.seen = Date.now();
-      this.send(link, { type: 'hello', name: this.name, tankId: this.tankId });
+      this.send(link, { type: 'hello', name: this.name, tankId: this.tankId, team: this.wantTeam || undefined, ticket: this.ticket || undefined });
     }
 
     send(link, message) {
@@ -2128,13 +2174,23 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (packet.type === 'bye') return this.drop(link, 'ended');
       if (this.isHost) {
         if (packet.type === 'hello' && !this.guests.includes(link)) {
-          if (this.match || this.guests.length >= this.maxPlayers - 1) {
-            this.send(link, { type: 'reject', reason: this.match ? 'busy' : 'full' });
+          // A party matchmaking sent here has a ticket; while searching or waiting for that party,
+          // nobody else gets in.
+          const ticket = !!this.expect && typeof packet.ticket === 'string' && packet.ticket === this.expect.ticket;
+          const busy = this.match || ((this.search || this.expect) && !ticket);
+          if (busy || this.guests.length >= this.capacity() - 1) {
+            this.send(link, { type: 'reject', reason: busy ? 'busy' : 'full' });
             return;
           }
           link.name = cleanName(packet.name);
           link.tankId = HEROES.includes(packet.tankId) ? packet.tankId : 'green';
+          link.team = ticket ? 'B' : TEAMS.includes(packet.team) && this.teamCount(packet.team) < TEAM_SIZE ? packet.team : this.smallerTeam();
           this.guests.push(link);
+          this.roster();
+          if (ticket && ++this.expect.arrived >= this.expect.size) this.ready();
+        } else if (packet.type === 'team' && !this.match && !this.search && !this.expect && this.guests.includes(link) &&
+            TEAMS.includes(packet.team) && link.team !== packet.team && this.teamCount(packet.team) < TEAM_SIZE) {
+          link.team = packet.team;
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
@@ -2150,6 +2206,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       if (link !== this.server) return;
       if (packet.type === 'reject') return this.fail(packet.reason === 'full' ? 'full' : 'busy');
+      if (packet.type === 'move' && /^[A-Z0-9]{6}$/.test(packet.code) && typeof packet.ticket === 'string') {
+        // Matchmaking found a match: the whole party moves to the other party's room.
+        return this.emit('move', { code: packet.code, ticket: packet.ticket.slice(0, 24) });
+      }
       if (packet.type === 'roster' || packet.type === 'start') {
         if (!Array.isArray(packet.names) || packet.names.length > 12 ||
             !Number.isInteger(packet.me) || packet.me < 1 || packet.me >= packet.names.length) return;
@@ -2157,11 +2217,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         this.names = packet.names.map(cleanName);
         this.tanks = Array.isArray(packet.tanks) ? packet.tanks : this.names.map(() => 'green');
         this.gameMode = MODES.includes(packet.gameMode) ? packet.gameMode : 'royale';
-        const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: packet.me };
+        this.teams = Array.isArray(packet.teams) && packet.teams.length === this.names.length && packet.teams.every(t => TEAMS.includes(t))
+          ? packet.teams : this.names.map((_, i) => TEAMS[i % 2]);
+        this.search = ['searching', 'waiting', 'found'].includes(packet.search) ? packet.search : '';
+        const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: this.search, gameMode: this.gameMode, me: packet.me };
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
           info.target = packet.target;
+          info.match = Number.isSafeInteger(packet.match) ? packet.match : 1;
         }
         this.emit(packet.type, info);
       } else if (packet.type === 'state' && this.match && packet.match === this.match) {
@@ -2176,16 +2240,219 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     setMode(gameMode) {
-      if (this.closed || !this.isHost || !MODES.includes(gameMode)) return;
+      if (this.closed || !this.isHost || !MODES.includes(gameMode) || this.search || this.expect) return false;
+      if (gameMode === 'team' && this.count > TEAM_SIZE * 2) return false;
       this.gameMode = gameMode;
+      if (gameMode === 'team') {
+        // Too many on one side: deal everyone out again, A, B, A...
+        if (TEAMS.some(t => this.teamCount(t) > TEAM_SIZE)) [this, ...this.guests].forEach((p, i) => { p.team = TEAMS[i % 2]; });
+      }
       this.roster();
+      return true;
+    }
+
+    // Most players this room takes in its mode.
+    capacity() {
+      return this.gameMode === 'team' ? TEAM_SIZE * 2 : this.maxPlayers;
+    }
+
+    teamCount(team) {
+      return [this, ...this.guests].filter(p => p.team === team).length;
+    }
+
+    smallerTeam() {
+      return this.teamCount('B') < this.teamCount('A') ? 'B' : 'A';
+    }
+
+    // Đấu Đội: put player `index` (0 = host) on `team`, if it has room. Host only.
+    setTeam(index, team) {
+      const p = index === 0 ? this : this.guests[index - 1];
+      if (this.closed || !this.isHost || this.match || this.search || this.expect || !p || !TEAMS.includes(team) ||
+          p.team === team || this.teamCount(team) >= TEAM_SIZE) return false;
+      p.team = team;
+      this.roster();
+      return true;
+    }
+
+    // Đấu Đội: ask to play on `team` (the host's answer comes back in the roster).
+    chooseTeam(team) {
+      if (this.closed || !TEAMS.includes(team)) return false;
+      if (this.isHost) return this.setTeam(0, team);
+      if (!this.server || this.match) return false;
+      this.send(this.server, { type: 'team', team });
+      return true;
+    }
+
+    // Matchmaking for Đấu Đội: this room (one party of at most TEAM_SIZE, all on team A) looks for
+    // another party. Each MATCH slot is tried in turn; a party waiting there sends back its room
+    // code and a ticket, and this whole party moves there as team B ('move'). Nobody waiting: this
+    // party waits on the first free slot itself ('ready' once the other party is in). Progress
+    // comes as 'search' events: searching, waiting, found, failed, idle.
+    findMatch() {
+      if (this.closed || !this.isHost || this.match || this.search || this.expect || this.gameMode !== 'team' ||
+          this.count > TEAM_SIZE) return false;
+      const search = this.searching = { token: randomId(8) };
+      [this, ...this.guests].forEach(p => { p.team = 'A'; });
+      this.searchState('searching');
+      try {
+        search.scanner = new window.Peer();
+      } catch {
+        this.searchFailed(search);
+        return true;
+      }
+      search.scanner.on('open', () => this.looking(search) && this.scan(search, 0));
+      search.scanner.on('error', err => {
+        if (!this.looking(search)) return;
+        if (err.type === 'peer-unavailable') search.next?.();  // nobody waits on that slot
+        else if (NET_ERRORS.includes(err.type)) this.searchFailed(search);
+      });
+      return true;
+    }
+
+    looking(search) {
+      return !this.closed && this.searching === search;
+    }
+
+    searchState(state) {
+      this.search = state === 'failed' || state === 'idle' ? '' : state;
+      this.roster();
+      this.emit('search', { state });
+    }
+
+    scan(search, k) {
+      if (!this.looking(search)) return;
+      if (k >= SLOTS) return this.claim(search, 0);
+      let done = false, conn = null;
+      const next = () => {
+        if (done || !this.looking(search)) return;
+        done = true;
+        clearTimeout(timer);
+        conn?.close();
+        this.scan(search, k + 1);
+      };
+      search.next = next;
+      const timer = setTimeout(next, 4000);
+      try {
+        conn = search.scanner.connect(MATCH + k, { reliable: true, serialization: 'raw' });
+      } catch { conn = null; }
+      if (!conn) return next();
+      conn.on('open', () => conn.send(JSON.stringify({ type: 'mm-hello', mode: 'team', size: this.count })));
+      conn.on('data', body => {
+        const packet = parse(body);
+        if (done || !this.looking(search) || !packet) return;
+        if (packet.type === 'mm-match' && /^[A-Z0-9]{6}$/.test(packet.code) && typeof packet.ticket === 'string') {
+          done = true;
+          clearTimeout(timer);
+          this.matched(search, packet.code, packet.ticket.slice(0, 24));
+        } else if (packet.type === 'mm-busy') next();
+      });
+      conn.on('close', next);
+      conn.on('error', next);
+    }
+
+    // Nobody found: wait on slot k (or the next free one) for a party to come.
+    claim(search, k) {
+      if (!this.looking(search)) return;
+      if (k >= SLOTS) {
+        search.retry = setTimeout(() => this.scan(search, 0), 1000);
+        return;
+      }
+      let peer;
+      try {
+        peer = search.waiter = new window.Peer(MATCH + k);
+      } catch {
+        this.searchFailed(search);
+        return;
+      }
+      const mine = () => this.looking(search) && search.waiter === peer;
+      peer.on('open', () => {
+        if (!mine()) return peer.destroy();
+        this.searchState('waiting');
+        // On a later slot, look again now and then, so waiting parties end up meeting.
+        if (k > 0) search.hop = setTimeout(() => {
+          if (!mine()) return;
+          peer.destroy();
+          search.waiter = null;
+          this.scan(search, 0);
+        }, 8000);
+      });
+      peer.on('connection', conn => {
+        if (conn.serialization !== 'raw') return conn.close();
+        conn.on('data', body => this.offer(search, conn, parse(body)));
+      });
+      peer.on('error', err => {
+        if (!mine()) return;
+        if (err.type === 'unavailable-id') {
+          peer.destroy();
+          search.waiter = null;
+          this.claim(search, k + 1);
+        } else if (NET_ERRORS.includes(err.type)) this.searchFailed(search);
+      });
+    }
+
+    // A party found this waiting one: send it here with a ticket, then wait for it ('ready').
+    offer(search, conn, packet) {
+      if (packet?.type !== 'mm-hello') return;
+      const size = packet.size;
+      if (!this.looking(search) || this.match || this.expect || packet.mode !== 'team' || !Number.isInteger(size) ||
+          size < 1 || size > TEAM_SIZE || this.count > TEAM_SIZE) {
+        conn.send(JSON.stringify({ type: 'mm-busy' }));
+        return;
+      }
+      const ticket = randomId(12);
+      this.expect = { ticket, size, arrived: 0 };
+      this.expect.timer = setTimeout(() => this.ready(), 15000);  // late or lost players: bots fill in
+      conn.send(JSON.stringify({ type: 'mm-match', code: this.room.slice(PREFIX.length), ticket }));
+      this.endSearch(search, 1500);
+      this.searchState('found');
+    }
+
+    // This party found one waiting: everyone moves to its room as team B. The host goes last, so
+    // the 'move' messages are out before its room closes.
+    matched(search, code, ticket) {
+      this.endSearch(search, 300);
+      this.searchState('found');
+      for (const p of this.guests) this.send(p, { type: 'move', code, ticket });
+      setTimeout(() => { if (!this.closed) this.emit('move', { code, ticket }); }, this.guests.length ? 400 : 0);
+    }
+
+    // The other party is in (or the wait is over): time to start.
+    ready() {
+      if (!this.expect || this.expect.fired || this.closed) return;
+      this.expect.fired = true;
+      clearTimeout(this.expect.timer);
+      this.emit('ready', { size: this.count });
+    }
+
+    endSearch(search, delay = 0) {
+      if (!search) return;
+      clearTimeout(search.retry);
+      clearTimeout(search.hop);
+      search.next = null;
+      const peers = [search.scanner, search.waiter];
+      setTimeout(() => peers.forEach(p => p?.destroy()), delay);
+      if (this.searching === search) this.searching = null;
+    }
+
+    searchFailed(search) {
+      if (!this.looking(search)) return;
+      this.endSearch(search);
+      this.searchState('failed');
+    }
+
+    cancelSearch() {
+      if (!this.searching) return false;
+      this.endSearch(this.searching);
+      this.searchState('idle');
+      return true;
     }
 
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
-      const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: 0 };
-      if (type === 'start') info.target = target;
+      this.teams = [this.team, ...this.guests.map(p => p.team || 'A')];
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: this.search, gameMode: this.gameMode, me: 0 };
+      if (type === 'start') Object.assign(info, { target, match: this.match });
       this.guests.forEach((p, i) => {
         p.index = i + 1;
         this.send(p, { type, ...info, me: p.index, match: this.match });
@@ -2193,8 +2460,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       this.emit(type, info);
     }
 
+    // Đấu Đội can start with nobody else in the room: bots take the empty places.
     start(target = 5) {
-      if (this.closed || !this.isHost || !this.guests.length) return false;
+      if (this.closed || !this.isHost || (!this.guests.length && this.gameMode !== 'team')) return false;
+      if (this.searching) this.endSearch(this.searching);
+      if (this.expect) clearTimeout(this.expect.timer);
+      this.expect = null;
+      this.search = '';
       this.match++;
       this.roster('start', target);
       return true;
@@ -2249,6 +2521,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     close() {
       if (this.closed) return;
       this.closed = true;
+      this.endSearch(this.searching);
+      if (this.expect) clearTimeout(this.expect.timer);
       clearTimeout(this.deadline);
       clearTimeout(this.retry);
       clearTimeout(this.dial);
@@ -2450,7 +2724,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
   }
 
-  function maze(cols, rows) {
+  // `open`: cell rectangles {x0, y0, x1, y1} (inclusive) left without inner walls, like the
+  // Đấu Đội bases. Give both of a mirrored pair: the maze stays point-symmetric.
+  function maze(cols, rows, open = []) {
     if (cols * rows > 750) return megaMaze(cols, rows);
     const cells = cols * rows;
     const h = new Uint8Array(cols * (rows + 1));
@@ -2517,6 +2793,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             ((start <= 1 && start + length > 1) || (start <= 13 && start + length > 13))) continue;
       }
       add(horizontal, line, start, length);
+    }
+    for (const r of open) {
+      for (let y = r.y0; y <= r.y1; y++) {
+        for (let x = r.x0; x <= r.x1; x++) {
+          if (x < r.x1) v[y * (cols + 1) + x + 1] = 0;
+          if (y < r.y1) h[(y + 1) * cols + x] = 0;
+        }
+      }
     }
     connected();
     return {walls: wallsFromGrid(cols, rows, h, v), links};
@@ -2693,6 +2977,44 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     return found;
   }
 
+  // More foes in sight than a bot can take on: 2+ in a crowd fight; in Đấu Đội, more than the bot
+  // and its allies close by.
+  function outnumbered(engine, sight, allies) {
+    return engine.crowd ? sight.length >= 2 : engine.squad ? sight.length >= 2 && sight.length > allies + 1 : false;
+  }
+
+  // Đấu Đội moves on top of a bot's plan: hurt, it walks back to its base to heal (fighting on
+  // against a weaker foe); it never walks into the foes' base.
+  function squadMove(engine, p, i, brain, action, T, foe) {
+    const share = lifeShare(p), home = engine.state.bases.find(b => b.team === p.team);
+    const inHome = engine.baseAt(p) === p.team;
+    if (!brain.homing && share < T.retreat + 0.1 && !(foe && lifeShare(foe) < share - 0.1)) brain.homing = true;
+    if (brain.homing && (share >= 0.95 || (foe && lifeShare(foe) < 0.2 && !inHome))) brain.homing = false;
+    if (brain.homing && !p.piloting && !p.air) {
+      const spot = {x: home.x + home.w / 2, y: home.y + home.h / 2};
+      if (!inHome || d2(p, spot) > 30 ** 2) {
+        if (!brain.homeWay || brain.route <= 0 || d2(p, brain.homeWay) < 6 ** 2) {
+          brain.homeWay = waypoint(engine, p, spot);
+          brain.route = 0.8;
+        }
+        action.moveA = Math.atan2(brain.homeWay.y - p.y, brain.homeWay.x - p.x);
+        action.to = brain.homeWay;
+      } else {
+        delete action.moveA;
+        delete action.to;
+      }
+    }
+    if (action.moveA === undefined) return;
+    const step = {x: p.x + Math.cos(action.moveA) * 30, y: p.y + Math.sin(action.moveA) * 30};
+    const there = engine.baseAt(p), next = engine.baseAt(step);
+    if ((there && there !== p.team) || (next && next !== p.team)) {
+      // Out of (or away from) the foes' base, toward the middle.
+      const q = waypoint(engine, p, {x: engine.worldW / 2, y: engine.worldH / 2});
+      action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
+      delete action.to;
+    }
+  }
+
   // Walk toward the hiding spot picked by hideSpot.
   function hideMove(engine, p, brain, action) {
     const q = waypoint(engine, p, brain.hideAt);
@@ -2758,7 +3080,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // Every hero also learns 'crowd', last in its list (TRAINED rows follow this order), and only in
   // crowd fights: a duel has one foe, so it would teach nothing there.
   for (const hero in TACTIC_KEYS) TACTIC_KEYS[hero].push('crowd');
-  const tacticKeys = (engine, hero) => (TACTIC_KEYS[hero] || []).filter(k => k !== 'crowd' || engine.crowd);
+  const tacticKeys = (engine, hero) => (TACTIC_KEYS[hero] || []).filter(k => k !== 'crowd' || engine.crowd || engine.squad);
   // Defaults that differ by hero (the plain default is in TACTICS).
   const TACTIC_DEFAULTS = {chakram: {range: 196, keep: 120}, puppeteer: {range: 230}};
   const tacticDefault = (hero, key) => TACTIC_DEFAULTS[hero]?.[key] ?? TACTICS[key][0];
@@ -2915,8 +3237,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   const learnerId = id => id === 'green' ? 'red' : id;
   // A duel is learned per foe hero and mode (hearts '/t', health '/m'). A crowd fight (3+ heroes
   // each on their own, health mode: Hỗn Chiến, Chạy Bo) is one 'all/f' memory per hero: there
-  // everyone fights everyone, so what matters is how to play among many.
-  const matchKey = (engine, foeId) => engine.hearts ? learnerId(foeId) + '/t' : engine.crowd ? 'all/f' : learnerId(foeId) + '/m';
+  // everyone fights everyone, so what matters is how to play among many. Đấu Đội (teams) is one
+  // 'all/g' memory per hero.
+  const matchKey = (engine, foeId) => engine.hearts ? learnerId(foeId) + '/t' : engine.squad ? 'all/g' :
+    engine.crowd ? 'all/f' : learnerId(foeId) + '/m';
   // Exploration shrinks as a matchup is learned: wide at first, small once it is well known.
   const spread = n => Math.max(LEARN.floor, LEARN.sigma / Math.sqrt(1 + n / LEARN.half));
   function gaussian() {
@@ -2928,7 +3252,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const p = engine.state.players[i], brain = engine.brains[i], hero = p.tankId, out = {};
     for (const key in TACTICS) out[key] = tacticDefault(hero, key);
     const keys = tacticKeys(engine, hero);
-    if (!keys.length || engine.untrained[i] || (!foeId && !engine.crowd)) return out;
+    if (!keys.length || engine.untrained[i] || (!foeId && !engine.crowd && !engine.squad)) return out;
     const entry = MEMORY[learnerId(hero)]?.[matchKey(engine, foeId)];
     const sigma = brain.noise ? spread(entry?.n || 0) : 0;
     for (const key of keys) {
@@ -2948,14 +3272,19 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     if (brain.delay > 0) return brain.action;
     brain.delay = 0.10 + Math.random() * 0.075;
 
-    let foe, distance = Infinity, visible = false;
+    let foe, distance = Infinity, visible = false, allies = 0;
     const sight = [];  // every foe in sight
     for (const q of players) {
       if (!q.alive || q === p) continue;
-      if (p.team && p.team === q.team) continue;
+      if (p.team && p.team === q.team) {
+        if (engine.squad && d2(p, q) < 320 ** 2) allies++;
+        continue;
+      }
       const range = d2(p, q);
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
+      // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
+      if (engine.squad && engine.baseAt(q) === q.team && !(clear && range < 300 ** 2)) continue;
       if (clear) sight.push(q);
       if ((clear && !visible) || (clear === visible && range < distance)) {
         foe = q;
@@ -3043,12 +3372,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       else if (gunner && p.reload > 0.6 && visible && distance < T.reload ** 2) hide = true;
       else if (canRegen && share < T.retreat && foeShare > share + 0.25) hide = true;
       // Crowd fight with two or more foes in sight: step out of view and let them fight it out,
-      // unless the nearest foe is already worn down enough to finish off.
-      else if (engine.crowd && sight.length >= 2 && foeShare > T.crowd) hide = true;
+      // unless the nearest foe is already worn down enough to finish off. Đấu Đội: the same when
+      // more foes are in sight than this bot and its allies close by.
+      else if (outnumbered(engine, sight, allies) && foeShare > T.crowd) hide = true;
     }
     if (!hide) brain.hideAt = null;
     else if (visible && (!brain.hideAt || engine.clock - brain.hideClock > 0.6)) {
-      brain.hideAt = hideSpot(engine, p, engine.crowd && sight.length >= 2 ? sight : [foe]);
+      brain.hideAt = hideSpot(engine, p, outnumbered(engine, sight, allies) ? sight : [foe]);
       brain.hideClock = engine.clock;
     }
 
@@ -3092,7 +3422,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
               Math.random() < (incoming ? T.guard : 0.1 * T.skill)) action.skill = true;
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
-        else if (engine.crowd && hide && brain.hideAt && !(p.guard > 0)) hideMove(engine, p, brain, action);
+        else if ((engine.crowd || engine.squad) && hide && brain.hideAt && !(p.guard > 0)) hideMove(engine, p, brain, action);
         else if (untouchable && distance < 130 ** 2 && !(p.guard > 0)) action.moveA = direction + Math.PI * 0.6 * brain.side;
         brain.action = action;
         return action;
@@ -3132,7 +3462,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
         if (action.fire && !p.cooldown) brain.load = 0.85 + Math.random() * 0.85;
         const life = p.hp + p.armor;
-        const lurking = engine.crowd && hide && brain.hideAt;
+        const lurking = (engine.crowd || engine.squad) && hide && brain.hideAt;
         if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && !lurking && distance > 55 ** 2 &&
             distance < (DASH.speed * DASH.time * 1.1) ** 2 && Math.random() < 0.35 * T.skill) {
           action.skill = true;
@@ -3299,9 +3629,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
       // A medkit or armor close by is still worth the short walk.
       brain.waypoint = null;
-    } else if (foe || outOfZone) {
+    } else if (foe || outOfZone || engine.squad) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
-      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe;
+      // Đấu Đội with no foe to chase: head for the middle of the map, each bot to its own spot.
+      if (!foe && !brain.post) brain.post = {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
+      if (foe) brain.post = null;
+      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe || brain.post;
       if (!outOfZone) destination = wantedItem(engine, p, Math.min(Math.sqrt(distance), 290)) || destination;
       if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
         brain.waypoint = waypoint(engine, p, destination);
@@ -3312,6 +3645,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
       action.to = q;
     }
+    if (engine.squad) squadMove(engine, p, i, brain, action, T, visible ? foe : null);
     // Lost sight while charging: hold a little longer for the foe to reappear, then let go.
     if (charger && p.charge > 0 && !visible) action.fire = engine.clock - (brain.lastSeen || 0) < 1.2;
     if (foe && p.power === 'seeker' && !p.cooldown) {
@@ -3618,6 +3952,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // Seconds a weak throw's javelin lies on the ground after it drops (for show).
   const GROUND_SPEAR = 2.5;
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
+  // Đấu Đội (team fight): team A starts on the left, team B on the right, each in a base at its
+  // edge (`baseCols` x `baseRows` cells, on the middle rows, with no inner walls). The fallen come
+  // back in their base after `respawn` s (+`growth` s per minute played, at most `maxWait`),
+  // shielded for `shield` s. In its own base a hero heals `heal` life a second (health, then
+  // armor); a foe in there loses `hurt` health a second (ignores armor), so bases cannot be camped.
+  // Every fallen hero is a point for the other team: first to `goal` wins, or the team ahead when
+  // time runs out; a tie plays on and the next point wins (`overtime` s at most, then a draw).
+  const SQUAD = {teams: ['A', 'B'], baseCols: 2, baseRows: 5, respawn: 3, growth: 1, maxWait: 7, shield: 2.5,
+    heal: 40, hurt: 60, tick: 0.5, goal: 15, overtime: 60};
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
   class Engine {
@@ -3636,6 +3979,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       this.useZone = Boolean(opts.zone);
       this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
       this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
+      // Đấu Đội: every hero is on team A or B (a roster entry without one alternates A, B, A...).
+      this.squad = this.gameMode === 'team';
+      this.goal = this.squad ? (Number.isInteger(opts.goal) && opts.goal > 0 ? Math.min(200, opts.goal) : SQUAD.goal) : 0;
       this.speedMul = Number.isFinite(opts.speedMul) ? opts.speedMul : 1;
       // Random map pickups are off by default; pass opts.maxItems > 0 to turn them back on.
       this.maxItems = Number.isInteger(opts.maxItems) ? Math.max(0, opts.maxItems) : 0;
@@ -3650,7 +3996,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       // invulnerability during which shots fly through.
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
       // Crowd fight: 3+ heroes each on their own (no teams), health mode. Bots learn it apart from duels.
-      this.crowd = !this.hearts && roster.filter(r => r && !r.team).length >= 3;
+      this.crowd = !this.hearts && !this.squad && roster.filter(r => r && !r.team).length >= 3;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' || opts.mode === 'test' ? 0 : (this.cols > 15 ? 120 : 55));
       this.unlimited = this.roundTime <= 0;
 
@@ -3668,7 +4014,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           const gun = WEAPONS[id];
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
-            team: typeof team === 'string' ? team : '',
+            team: this.squad ? (SQUAD.teams.includes(team) ? team : SQUAD.teams[i % 2]) : typeof team === 'string' ? team : '',
+            deaths: 0,
             hp: this.hearts || this.tuneOf(id).hp || stats.hp, maxHp: this.hearts || this.tuneOf(id).hp || stats.hp,
             armor: this.hearts ? 0 : this.tuneOf(id).armor ?? stats.armor, maxArmor: this.hearts ? 0 : this.tuneOf(id).armor ?? stats.armor,
             skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
@@ -3677,9 +4024,87 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         }),
         round: 0, target, events: []
       };
+      if (this.squad) {
+        Object.assign(this.state, {teamScore: {A: 0, B: 0}, goal: this.goal, overtime: false, bases: this.squadBases()});
+      }
       this.serial = 0;
       this.clock = 0;
       this.newRound();
+    }
+
+    // Đấu Đội bases: cell rectangles and their rectangles in px, A at the left edge, B mirrored.
+    squadBases() {
+      const y0 = Math.floor(this.rows / 2) - Math.floor(SQUAD.baseRows / 2), y1 = y0 + SQUAD.baseRows - 1;
+      return SQUAD.teams.map((team, k) => {
+        const x0 = k ? this.cols - SQUAD.baseCols : 0, x1 = x0 + SQUAD.baseCols - 1;
+        const ys = k ? [this.rows - 1 - y1, this.rows - 1 - y0] : [y0, y1];
+        return {team, x0, x1, y0: ys[0], y1: ys[1],
+          x: x0 * TILE, y: ys[0] * TILE, w: SQUAD.baseCols * TILE, h: SQUAD.baseRows * TILE};
+      });
+    }
+
+    // Whose base a point is in: 'A', 'B' or ''.
+    baseAt(q) {
+      for (const b of this.state.bases || []) {
+        if (q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) return b.team;
+      }
+      return '';
+    }
+
+    // Seconds a fallen Đấu Đội hero waits: longer as the match goes on.
+    respawnWait() {
+      const played = Math.max(0, this.roundTime - this.state.time);
+      return Math.min(SQUAD.maxWait, SQUAD.respawn + SQUAD.growth * Math.floor(played / 60));
+    }
+
+    // A free cell of the hero's base, as far as can be from the foes in sight of it.
+    basePoint(p, i) {
+      const base = this.state.bases.find(b => b.team === p.team);
+      const players = this.state.players;
+      let best = null, bestScore = -Infinity;
+      for (let y = base.y0; y <= base.y1; y++) {
+        for (let x = base.x0; x <= base.x1; x++) {
+          const c = center(x + y * this.cols, this.cols);
+          let score = Math.random() * 10;
+          for (let j = 0; j < players.length; j++) {
+            const q = players[j];
+            if (j === i || !q.alive) continue;
+            const gap = Math.sqrt(d2(c, q));
+            if (gap < RADIUS * 2.2) score -= 1000;
+            else if (q.team !== p.team) score += Math.min(gap, 600) / 20;
+          }
+          if (score > bestScore) { bestScore = score; best = c; }
+        }
+      }
+      return best;
+    }
+
+    // Back on its feet where `at` says: full life and magazine, `shield` s untouchable.
+    revive(p, i, at, shield) {
+      const mid = {x: this.worldW / 2, y: this.worldH / 2};
+      Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: at.x, y: at.y,
+        invuln: shield, respawnAt: 0, ammo: p.mag, reload: 0, rest: 0, piloting: false, poisonTime: 0, poisonTick: 0,
+        calm: 0, regen: false, power: '', powerTime: 0, cooldown: 0, skillTime: 0, charge: 0, recover: 0, air: '',
+        combo: 0, shadowTime: 0, dashLeft: 0, slowTime: 0, guard: 0, guardCharge: 0, cleave: 0, bash: 0, orbit: 0});
+      if (this.squad) { p.a = p.body = Math.atan2(mid.y - p.y, mid.x - p.x); p.wait = 0; }
+      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit;
+      this.holdTime[i] = 0;
+      this.emit('pickup', p, i);
+    }
+
+    // Đấu Đội base: heals its own team, hurts a foe standing in it (every SQUAD.tick s).
+    baseEffect(p, i, dt) {
+      const team = this.baseAt(p);
+      if (!team) { this.baseTimers[i] = 0; return; }
+      if ((this.baseTimers[i] = (this.baseTimers[i] || 0) + dt) < SQUAD.tick) return;
+      this.baseTimers[i] = 0;
+      if (team === p.team) {
+        let gain = SQUAD.heal * SQUAD.tick;
+        const toHp = Math.min(gain, p.maxHp - p.hp);
+        p.hp += toHp;
+        gain -= toHp;
+        if (gain > 0 && p.maxArmor) p.armor = Math.min(p.maxArmor, p.armor + gain);
+      } else this.damage(i, -1, SQUAD.hurt * SQUAD.tick, {pierceArmor: true, base: true});
     }
 
     // This mode's changes for a hero (MODE_TUNE), or none.
@@ -3786,7 +4211,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         // A lost duel scores the damage dealt; a lost crowd fight also scores how many it outlived.
         const lost = this.crowd ? 0.25 * Math.min(1, brain.dealt) + 0.3 * brain.outlived / Math.max(1, s.players.length - 1)
           : 0.4 * Math.min(1, brain.dealt);
-        const reward = won ? 0.6 + 0.4 * (p.alive ? lifeShare(p) : 0) : top ? lost : 0.5;
+        let reward = won ? 0.6 + 0.4 * (p.alive ? lifeShare(p) : 0) : top ? lost : 0.5;
+        if (this.squad) {
+          // Đấu Đội: the team's result, plus this bot's share: life bars taken per life lost.
+          const share = Math.min(1, brain.dealt / (brain.deaths + 1) / 2);
+          reward = (won ? 0.6 : top ? 0 : 0.3) + 0.4 * share;
+        }
         const total = Object.values(brain.fought).reduce((a, b) => a + b, 0);
         if (!total) return;
         const weights = {};
@@ -3814,7 +4244,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const s = this.state;
       // Test Nhân Vật: an open training yard, no countdown.
       const isTest = this.gameMode === 'test';
-      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows);
+      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows, s.bases || []);
       this.links = next.links;
       Object.assign(s, {
         walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
@@ -3837,6 +4267,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       this.puppetQAsk = []; // Rối Sư Q 3-hit combo queued mid-dash: chain Q1 -> Q2 -> Q3 cleanly
       this.orbitHit = [];   // Vòng Đao Hộ Thân: when each circling-ring victim can be cut again
       this.zoneTimers = s.players.map(() => 0);
+      this.baseTimers = s.players.map(() => 0);
 
       const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
       const testCells = [
@@ -3845,7 +4276,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         midX + 3 + (midY + 1) * this.cols,
         midX - 3 + (midY - 2) * this.cols
       ];
-      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) : pickSpawns(this.cols, this.rows, s.players.length, s.round);
+      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
+        this.squad ? this.squadSpawns() : pickSpawns(this.cols, this.rows, s.players.length, s.round);
       const midCell = midX + midY * this.cols;
       const midPt = center(midCell, this.cols);
       s.players.forEach((p, i) => {
@@ -3861,6 +4293,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: '', piloting: false
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
+        if (this.squad) Object.assign(p, {respawnAt: 0, wait: 0, a: Math.atan2(midPt.y - start.y, midPt.x - start.x), body: Math.atan2(midPt.y - start.y, midPt.x - start.x)});
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.drillLanded; delete p.drillDiving; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
         p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.rest = 0; p.orbit = 0;
         // noise: this round's try-out on each learned tactic; fought: thinks spent facing each
@@ -3868,13 +4301,30 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         // that fell while this one was still standing.
         const noise = this.learn && p.bot && !this.untrained[i] ? {} : null;
         if (noise) for (const key of tacticKeys(this, p.tankId)) noise[key] = gaussian();
-        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0, outlived: 0});
+        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0, outlived: 0, deaths: 0});
       });
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
         s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]]);
       }
       this.lastPower = null;
+    }
+
+    // Đấu Đội start: each team spread over its own base cells, front column first.
+    squadSpawns() {
+      const s = this.state, taken = {A: 0, B: 0};
+      return s.players.map(p => {
+        const base = s.bases.find(b => b.team === p.team);
+        const cells = [];
+        const front = p.team === 'A' ? [base.x1, base.x0] : [base.x0, base.x1];
+        const mid = Math.floor((base.y0 + base.y1) / 2);
+        const order = [0, -2, 2, -1, 1].filter(d => mid + d >= base.y0 && mid + d <= base.y1);
+        for (const x of front) for (const d of order) cells.push(x + (mid + d) * this.cols);
+        for (let y = base.y0; y <= base.y1; y++) for (let x = base.x0; x <= base.x1; x++) {
+          if (!cells.includes(x + y * this.cols)) cells.push(x + y * this.cols);
+        }
+        return cells[taken[p.team]++ % cells.length];
+      });
     }
 
     emit(type, point, player, item) {
@@ -4122,7 +4572,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         this.emit('block', p, i);
         return false;
       }
-      if (!opts.dot && p.invuln > 0) return false;
+      if (!opts.dot && !opts.base && p.invuln > 0) return false;
       if (!opts.dot && p.power === 'shield') {
         this.emit('shield', p, i);
         p.power = '';
@@ -4144,7 +4594,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const brain = attacker >= 0 && attacker !== i ? this.brains?.[attacker] : null;
       if (brain) brain.dealt += (before - p.hp - p.armor) / ((p.maxHp + p.maxArmor) || 1);
       if (p.hp > 0) {
-        if (!opts.dot) p.invuln = this.hearts ? HEART_GRACE : 0.35;
+        if (!opts.dot && !opts.base) p.invuln = this.hearts ? HEART_GRACE : 0.35;
         this.emit(opts.dot ? 'poison' : 'hit', p, i);
         return true;
       }
@@ -4168,6 +4618,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       this.brains?.forEach((brain, k) => { if (k !== i && this.state.players[k]?.alive) brain.outlived++; });
       if (this.gameMode === 'test') p.respawnAt = this.clock + 2.2;  // training yard: back in 2.2 s
+      if (this.squad) {
+        // Đấu Đội: a point for the other team, back in the base after the wait.
+        const s = this.state, other = p.team === 'A' ? 'B' : 'A';
+        p.deaths = (p.deaths || 0) + 1;
+        if (this.brains?.[i]) this.brains[i].deaths++;
+        if (s.phase === 'play') s.teamScore[other]++;
+        p.wait = this.respawnWait();
+        p.respawnAt = this.clock + p.wait;
+      }
       this.emit('explode', p, i);
       return true;
     }
@@ -5419,10 +5878,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       s.players.forEach((p, i) => {
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
-          Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: p.spawnX ?? p.x, y: p.spawnY ?? p.y,
-            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, rest: 0, piloting: false, poisonTime: 0, poisonTick: 0});
-          this.emit('pickup', p, i);
+          this.revive(p, i, {x: p.spawnX ?? p.x, y: p.spawnY ?? p.y}, 0.4);
         }
+        if (this.squad && !p.alive && p.respawnAt > 0) {
+          // Đấu Đội: back in the team's base once the wait is over.
+          p.wait = Math.max(0, p.respawnAt - this.clock);
+          if (!p.wait) this.revive(p, i, this.basePoint(p, i), SQUAD.shield);
+        }
+        if (this.squad && p.alive) this.baseEffect(p, i, dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive, RC drone detonate & Rối Sư's possess-dash need a new press.
         const pressed = !!controls[i].skill && !this.skillHeld[i];
@@ -5629,6 +6092,25 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return;
       }
 
+      if (this.squad) {
+        // Đấu Đội: first team to the goal, or the team ahead when time is up; a tie plays on
+        // (overtime: the next point wins), then it is a draw.
+        const {A, B} = s.teamScore, lead = A > B ? 'A' : B > A ? 'B' : '';
+        const timeUp = !this.unlimited && s.time <= 1e-8;
+        if (timeUp && !lead && !s.overtime) {
+          s.overtime = true;
+          s.time = SQUAD.overtime;
+        } else if (timeUp || (lead && (Math.max(A, B) >= this.goal || s.overtime))) {
+          const winners = s.players.filter(p => p.team === lead);
+          winners.forEach(p => p.score++);
+          s.winner = winners.length ? s.players.indexOf(winners[0]) : -1;
+          s.phase = !winners.length || winners[0].score >= s.target ? 'end' : 'round';
+          this.learnRound();
+          s.time = s.phase === 'end' ? 0 : 3;
+        }
+        return;
+      }
+
       const survivors = s.players.filter(p => p.alive);
       if (survivors.length <= 1) this.settle -= dt;
       if ((!this.unlimited && s.time <= 1e-8) || this.settle <= 0 || !survivors.length) {
@@ -5687,7 +6169,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (!keys) continue;
       for (const key in saved.memory[hero]) {
         const e = saved.memory[hero][key];
-        if (!/^[a-z-]+\/[tmf]$/.test(key) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.base)) continue;
+        if (!/^[a-z-]+\/[tmfg]$/.test(key) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.base)) continue;
         const x = {};
         for (const k of keys) if (Number.isFinite(e.x?.[k])) x[k] = clamp(e.x[k], 0, 1);
         (MEMORY[hero] ||= {})[key] = {n: Math.max(0, e.n), base: clamp(e.base, 0, 1), x};
@@ -5716,6 +6198,9 @@ const paints = [
   ['#7afaff', '#27bffa', '#2874d2', '#243c8d'],
   ['#fff285', '#ffbd1f', '#ed7713', '#9e401a']
 ];
+// Đấu Đội: team A is blue (Đội Xanh), team B red (Đội Đỏ), the same on every screen.
+const TEAM_COLORS = {A: '#4fb4ff', B: '#ff5a6a'};
+const TEAM_NAMES = {A: 'XANH', B: 'ĐỎ'};
 const bonuses = {
   shield: ['Khiên','#4ee6ff',10],
   speed: ['Tăng tốc','#ffdc44',8],
@@ -6698,6 +7183,15 @@ class Arena {
       }
       c.restore();
     }
+    // Đấu Đội: a ring in the team's color under every hero (a brighter double ring under yours).
+    const teamColor=this.s?.mode==='team'&&TEAM_COLORS[p.team];
+    if(teamColor){
+      c.save();
+      c.strokeStyle=teamColor;c.lineWidth=2;c.globalAlpha=.9;
+      c.beginPath();c.ellipse(0,15,17,6.5,0,0,Math.PI*2);c.stroke();
+      if(focus){c.globalAlpha=.45;c.beginPath();c.ellipse(0,15,21,8.5,0,0,Math.PI*2);c.stroke();}
+      c.restore();
+    }
     const bonus=bonuses[p.power];
     if(bonus){
       const [,color,duration]=bonus;
@@ -7231,10 +7725,14 @@ class Arena {
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
+    if(teamColor&&!focus&&!countdown){
+      c.font='900 10px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle=ink;
+      c.strokeText(p.name,0,labelY+2,96);c.fillStyle=teamColor;c.fillText(p.name,0,labelY+2,96);
+    }
     if(countdown){
       c.font='900 12px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle=ink;
       const label=focus?'BẠN':p.name;
-      c.strokeText(label,0,labelY,118);c.fillStyle=light;c.fillText(label,0,labelY,118);
+      c.strokeText(label,0,labelY,118);c.fillStyle=teamColor||light;c.fillText(label,0,labelY,118);
     }
     if(focus&&!countdown){
       const ay=Math.round((maxHp>1?-47:-36)+Math.sin(t*5)*1.5)-lift;
@@ -8392,6 +8890,27 @@ class Arena {
     c.restore();
   }
 
+  // Đấu Đội bases: a tinted pad in the team's color with a moving dashed edge and a heal cross.
+  drawBases(s,t){
+    const c=this.ctx;
+    for(const b of s.bases){
+      const color=TEAM_COLORS[b.team]||'#ffffff';
+      c.save();
+      c.globalAlpha=.16;c.fillStyle=color;c.fillRect(b.x+12,b.y,b.w-12,b.h);
+      c.globalAlpha=.85;c.strokeStyle=color;c.lineWidth=2;c.setLineDash([8,6]);c.lineDashOffset=-t*18;
+      c.strokeRect(b.x+13,b.y+2,b.w-15,b.h-4);
+      c.setLineDash([]);
+      const cx=Math.round(b.x+b.w/2+(b.team==='A'?4:-4)), cy=Math.round(b.y+b.h/2);
+      const pulse=.35+.25*Math.sin(t*3);
+      c.globalAlpha=pulse;c.fillStyle=color;
+      c.fillRect(cx-4,cy-14,8,28);c.fillRect(cx-14,cy-4,28,8);
+      c.globalAlpha=.9;c.font='900 11px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
+      const label='CĂN CỨ '+(TEAM_NAMES[b.team]||'');
+      c.strokeText(label,cx,b.y+18);c.fillText(label,cx,b.y+18);
+      c.restore();
+    }
+  }
+
   // Reusable Royale/Dungeon map renderer for both top-right corner radar & M full tactical map!
   drawTacticalMap(s,me,t,rx,ry,rw,rh,full=false){
     const c=this.ctx;
@@ -8441,6 +8960,12 @@ class Arena {
       }
     }
 
+    // Đấu Đội bases on the map.
+    for(const b of s.bases||[]){
+      c.fillStyle=TEAM_COLORS[b.team]+'55';
+      c.fillRect(rx+b.x*sx,ry+b.y*sy,b.w*sx,b.h*sy);
+    }
+
     // Fog of War overlay in Explore mode (before player/chest beacons!)
     if(this.fog){
       c.drawImage(this.fog,rx,ry,rw,rh);
@@ -8480,6 +9005,7 @@ class Arena {
     s.players.forEach((p,i)=>{
       if(!p.alive)return;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
+      const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
       if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
       const px=rx+p.x*sx, py=ry+p.y*sy;
       if(i===me){
@@ -8501,10 +9027,10 @@ class Arena {
         const r=full?4.5:3;
         c.fillStyle='#14101d';
         c.beginPath();c.arc(px,py,r+1.5,0,Math.PI*2);c.fill();
-        c.fillStyle=isAlly?'#64f4ff':'#ff4d6d';
+        c.fillStyle=teamColor||(isAlly?'#64f4ff':'#ff4d6d');
         c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-        if(full&&isAlly){
-          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle='#64f4ff';
+        if(full&&(isAlly||teamColor)){
+          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle=teamColor||'#64f4ff';
           c.fillText(p.name,px,py-9);
         }
       }
@@ -8530,6 +9056,12 @@ class Arena {
       c.textAlign='left';c.fillStyle='#ffcf40';
       if(explore){
         c.fillText('Rương: '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),rx+5,ry+rh+18);
+      }else if(s.teamScore){
+        const left='Xanh '+s.teamScore.A+' ', dash='– ';
+        c.fillStyle=TEAM_COLORS.A;c.fillText(left,rx+5,ry+rh+18);
+        const w=c.measureText(left).width;
+        c.fillStyle='#b2aacf';c.fillText(dash,rx+5+w,ry+rh+18);
+        c.fillStyle=TEAM_COLORS.B;c.fillText(s.teamScore.B+' Đỏ',rx+5+w+c.measureText(dash).width,ry+rh+18);
       }else if(s.zone){
         const zTxt=s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU!':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s';
         c.fillStyle=s.zone.shrinking?'#64f4ff':'#ffcf40';
@@ -8566,7 +9098,7 @@ class Arena {
     // Smooth camera following local player's piloted RC drone (or local hero / survivor while spectating)
     const meP=s.players[me];
     const myDrone=meP?.alive&&meP.piloting?(s.missiles||[]).find(m=>m.drone&&m.owner===me):null;
-    const target=myDrone||(meP?.alive?meP:s.players.find(p=>p.alive));
+    const target=myDrone||(meP?.alive?meP:(meP?.team&&s.players.find(p=>p.alive&&p.team===meP.team))||s.players.find(p=>p.alive));
     if(target&&(this.worldW>VW||this.worldH>VH)){
       const g=camGoal(target);
       const smooth=1-Math.exp(-dt*10);
@@ -8595,6 +9127,7 @@ class Arena {
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
     c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
+    if(s.bases)this.drawBases(s,t);
 
     // Golden Treasure Chests (Explore mode)
     for(const ch of s.chests||[]){
@@ -8711,6 +9244,18 @@ class Arena {
       c.fillRect(0,0,960,576);
     }
 
+    // Đấu Đội: fallen, counting down to the respawn.
+    if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
+      c.save();
+      c.fillStyle='rgba(10, 8, 18, 0.55)';c.fillRect(0,232,960,86);
+      c.font='900 30px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
+      const txt='HỒI SINH SAU '+Math.ceil(meP.wait);
+      c.strokeText(txt,480,276);c.fillStyle=TEAM_COLORS[meP.team]||'#ffcf40';c.fillText(txt,480,276);
+      c.font='700 13px VN, sans-serif';c.fillStyle='#d8d2f0';
+      c.fillText('Bạn sẽ quay lại ở căn cứ đội mình, bất tử 2,5 giây',480,302);
+      c.restore();
+    }
+
     // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
     if(this.worldW>VW+1||this.worldH>VH+1){
       const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
@@ -8726,6 +9271,8 @@ class Arena {
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.mode==='explore'){
           c.fillText('BẢN ĐỒ THÁM HIỂM · TẦNG '+s.round+' · RƯƠNG '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),480,fy-24);
+        }else if(s.teamScore){
+          c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',480,fy-24);
         }else{
           const alive=s.players.filter(p=>p.alive).length;
           const bo=s.zone?' · VÒNG BO '+s.zone.stage:'';
@@ -8735,6 +9282,7 @@ class Arena {
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const legend=s.mode==='explore'
           ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm đỏ = Lính Gác'
+          :s.teamScore?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
           :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
         c.fillText(legend,480,fy+fh+22);
         c.restore();
@@ -9292,6 +9840,13 @@ const GAME_MODES={
     // Small-map storm (first shrink after 10 s), rounds last about a minute; time out = draw.
     opts:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3}
   },
+  team:{
+    id:'team',name:'Đấu Đội 4v4',shortName:'Đấu Đội 4v4',
+    badge:'4 ĐẤU 4 · HỒI SINH · CHẠM 15 MẠNG',accent:'#4fb4ff',
+    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định.',
+    // Team fight with respawns (see SQUAD in dist/engine.js); one match, no rounds.
+    opts:{mode:'team',cols:21,rows:11,zone:false,roundTime:240,goal:15,target:1}
+  },
   test:{
     id:'test',name:'Phòng Test Nhân Vật',shortName:'Test Nhân Vật',
     badge:'TỰ DO · BIA TẬP TỰ HỒI SINH',accent:'#8ce2be',
@@ -9300,7 +9855,7 @@ const GAME_MODES={
     opts:{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99}
   }
 };
-const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick,GAME_MODES.brawl];
+const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick,GAME_MODES.brawl,GAME_MODES.team];
 // Hỗn Chiến: one bot per hero nobody has picked, up to 7 heroes in all. Vòng Đao sits out (still
 // being tuned). Same order on every machine, so host and guests build the same roster.
 const BRAWL_HEROES=['red','green','hunter','engineer','blade','puppeteer','knight'];
@@ -9309,6 +9864,26 @@ function brawlBots(taken,count){
     const st=starterById(id);
     return {name:st.name,bot:true,color:st.colorIndex,tankId:id};
   });
+}
+
+// Đấu Đội: bots take every empty place up to 4 a team, each a hero its team does not have yet.
+// The order of heroes comes from `seed`, so host and guests (same seed: the match number) build
+// the same roster.
+const TEAM_SIZE=4;
+function teamBots(roster,seed=Math.floor(Math.random()*1e6)){
+  let r=seed>>>0||1;
+  const next=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296;
+  const bots=[];
+  for(const team of ['A','B']){
+    const taken=roster.filter(p=>p.team===team).map(p=>p.tankId);
+    const pool=BRAWL_HEROES.filter(id=>!taken.includes(id));
+    for(let k=pool.length-1;k>0;k--){const j=Math.floor(next()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
+    for(let k=taken.length;k<TEAM_SIZE;k++){
+      const id=pool[(k-taken.length)%pool.length],st=starterById(id);
+      bots.push({name:st.name,bot:true,color:st.colorIndex,tankId:id,team});
+    }
+  }
+  return bots;
 }
 
 // Bots use the two base heroes only (Nam = red, Nữ = green); colors 2 and 3 just tint
@@ -9347,6 +9922,12 @@ function startOfflineMode(modeId){
   if(modeId==='brawl'){
     const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id}];
     roster.push(...brawlBots([st.id],7-roster.length));
+    begin('solo',roster,0,{...cfg.opts});
+    return;
+  }
+  if(modeId==='team'){
+    const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'A'}];
+    roster.push(...teamBots(roster));
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
@@ -9449,6 +10030,16 @@ function openCreateRoom(){
   lobby(true);
 }
 $('create').onclick=()=>requireAuthFor(openCreateRoom);
+// Ghép Trận 4v4: a room of your own in Đấu Đội that starts looking for a match once online
+// (friends can still join it first by code, then the host looks again for the whole party).
+let autoSearch=false;
+function quickMatch(){
+  openCreateRoom();
+  net.setMode('team');
+  renderLobbyMode('team');
+  autoSearch=true;
+}
+if($('quick-match'))$('quick-match').onclick=()=>requireAuthFor(quickMatch);
 
 function renderLobbyMode(gameMode){
   const cfg=GAME_MODES[gameMode]||GAME_MODES.royale;
@@ -9463,22 +10054,37 @@ function lobby(host){
   const tabs=host
     ?'<div class="mode-tabs">'+MODE_LIST.map(m=>'<button type="button" class="mode-tab'+(m.id===(net?.gameMode||'royale')?' active':'')+'" data-mode="'+m.id+'">'+m.shortName+'</button>').join('')+'</div>'
     :'';
-  panel('Phòng đấu · Tối đa 12 người',
+  panel('Phòng đấu',
     '<button id="invite" class="small" title="Sao chép mã phòng">'+roomCode+'<svg><use href="#copy"/></svg></button>'+
     '<p id="status" class="note">'+(host?'Đang kết nối Internet…':'Đã vào phòng')+'</p>'+
     tabs+
     '<div id="lobby-mode-info" class="mode-summary"></div>'+
     '<div id="list" class="many"></div>'+
+    '<div id="team-actions" class="team-actions" hidden></div>'+
     (location.protocol.startsWith('http')?'<button id="link">Sao chép liên kết mời</button>':'')+
-    (host?'<button id="start" class="yellow" disabled>Chờ người chơi (2–12)</button><button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p>Đợi chủ phòng chọn chế độ và bắt đầu…</p>'),quit,true);
+    (host?'<button id="start" class="yellow" disabled>Chờ người chơi (2–12)</button>'+
+      '<button id="find-match" class="match-btn" hidden>Ghép trận</button>'+
+      '<button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p id="guest-wait">Đợi chủ phòng chọn chế độ và bắt đầu…</p>'),quit,true);
   renderLobbyMode(net?.gameMode||'royale');
   if(host){
     for(const tab of modal.querySelectorAll('.mode-tab')){
-      tab.onclick=()=>{net?.setMode(tab.dataset.mode);renderLobbyMode(tab.dataset.mode)};
+      tab.onclick=()=>{
+        if(net?.setMode(tab.dataset.mode)===false){
+          if(tab.dataset.mode==='team'&&net.count>8)notice('Đấu Đội tối đa 8 người (4 đấu 4).');
+          return;
+        }
+        renderLobbyMode(tab.dataset.mode);
+      };
     }
     $('start').onclick=()=>{
       const cfg=GAME_MODES[net?.gameMode||'royale']||GAME_MODES.royale;
       net.start(cfg.opts.target||1);
+    };
+    $('find-match').onclick=()=>{
+      if(!net)return;
+      if(net.search)net.cancelSearch();
+      else if(!net.online)setStatus('Chưa kết nối Internet, chưa ghép trận được.');
+      else net.findMatch();
     };
     $('switch-join').onclick=()=>{quit();join('')};
     setTimeout(()=>{if(net?.isHost&&!net.online&&$('status'))online(false)},9000);
@@ -9486,6 +10092,92 @@ function lobby(host){
   $('invite').onclick=()=>copy(roomCode);
   if($('link'))$('link').onclick=()=>copy(location.origin+location.pathname+'#'+roomCode);
 }
+function setStatus(text){if($('status'))$('status').textContent=text}
+
+// Room list: everyone in join order, or in Đấu Đội two team columns (empty places go to bots).
+let searchSince=0,searchTick=0;
+function slotRow(data,i){
+  const row=document.createElement('div');row.className='slot';
+  const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
+  const ci=colorOfTankId(tid,i);
+  row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
+  row.querySelector('strong').textContent=data.names[i];
+  row.style.color=paints[ci][0];
+  const short=data.gameMode==='team';  // two narrow columns: short tags
+  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
+  if(i===data.me)row.classList.add('me');
+  return row;
+}
+function renderRoster(data){
+  const team=data.gameMode==='team', list=$('list');
+  list.innerHTML='';
+  list.className=team?'team-cols':'many';
+  if(team){
+    for(const t of ['A','B']){
+      const col=document.createElement('div');
+      col.className='team-col';col.style.setProperty('--team',TEAM_COLORS[t]);
+      const members=data.names.map((_,i)=>i).filter(i=>(data.teams?.[i]||'A')===t);
+      col.innerHTML='<h4>Đội '+(t==='A'?'Xanh':'Đỏ')+'<small>'+members.length+'/'+TEAM_SIZE+'</small></h4>';
+      members.forEach(i=>col.append(slotRow(data,i)));
+      for(let k=members.length;k<TEAM_SIZE;k++){
+        const r=document.createElement('div');r.className='slot bot-slot';r.textContent='Bot';col.append(r);
+      }
+      list.append(col);
+    }
+  }else{
+    const slots=Math.max(6,Math.min(12,data.names.length+2));
+    for(let i=0;i<slots;i++){
+      if(i<data.names.length){list.append(slotRow(data,i));continue}
+      const row=document.createElement('div');row.className='slot';
+      row.textContent='Trống ('+(i+1)+'/12)';list.append(row);
+    }
+  }
+  // Switch team (Đấu Đội, not while looking for a match).
+  const actions=$('team-actions');
+  if(actions){
+    const mine=data.teams?.[data.me]||'A', other=mine==='A'?'B':'A';
+    const full=data.names.filter((_,i)=>(data.teams?.[i]||'A')===other).length>=TEAM_SIZE;
+    actions.hidden=!team||!!data.search;
+    actions.innerHTML='<button type="button" id="swap-team" class="small"'+(full?' disabled':'')+' style="--team:'+TEAM_COLORS[other]+'">'+
+      (full?'Đội '+(other==='A'?'Xanh':'Đỏ')+' đã đủ 4':'Sang Đội '+(other==='A'?'Xanh':'Đỏ'))+'</button>';
+    $('swap-team').onclick=()=>net?.chooseTeam(other);
+  }
+  if($('start')){
+    const n=data.names.length;
+    $('start').disabled=team?!!data.search:n<2;
+    $('start').textContent=team?(n>=8?'Bắt đầu · 4 đấu 4':'Bắt đầu · '+n+' người + '+(8-n)+' bot'):
+      n<2?'Chờ người chơi (2–12)':'Bắt đầu · '+n+'/12';
+  }
+  for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8);
+  if($('guest-wait'))$('guest-wait').textContent=data.search?'Chủ phòng đang tìm đội đối thủ…':'Đợi chủ phòng chọn chế độ và bắt đầu…';
+  searchUi(data);
+}
+// Matchmaking progress in the room: status line, the Ghép trận / Huỷ button, and after 30 s
+// without a match an offer to play the bots instead.
+function searchUi(data){
+  const team=data.gameMode==='team', state=data.search||'';
+  if(state&&!searchSince)searchSince=performance.now();
+  if(!state)searchSince=0;
+  clearTimeout(searchTick);
+  const btn=$('find-match');
+  if(btn){
+    btn.hidden=!team;
+    btn.disabled=!state&&data.names.length>TEAM_SIZE;
+    btn.textContent=state==='found'?'Đã tìm thấy trận!':state?'Huỷ tìm trận':data.names.length>TEAM_SIZE?'Ghép trận: tối đa 4 người':'Ghép trận (tìm đội khác)';
+    if(state==='found')btn.disabled=true;
+  }
+  if(!state||!$('status'))return;
+  const secs=Math.floor((performance.now()-searchSince)/1000);
+  const clock=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+  setStatus(state==='found'?'Đã tìm thấy trận! Đang vào trận…':state==='waiting'?'Đang chờ đội khác ghép vào… '+clock:'Đang tìm đội đối thủ… '+clock);
+  if(net?.isHost&&state!=='found'&&secs>=30&&$('start')){
+    $('start').disabled=false;
+    $('start').textContent='Chưa có đội · Đánh với bot';
+    $('start').onclick=()=>{net.cancelSearch();net.start(GAME_MODES.team.opts.target)};
+  }
+  if(state!=='found')searchTick=setTimeout(()=>{if(net&&$('status')&&lastRoster)searchUi(lastRoster)},1000);
+}
+let lastRoster=null;
 async function copy(text){
   try{
     await navigator.clipboard.writeText(text);
@@ -9496,7 +10188,18 @@ async function copy(text){
   }catch{window.prompt('Sao chép để mời bạn bè',text)}
 }
 function online(ok){
-  if($('status')&&net?.isHost)$('status').textContent=ok?'Đã kết nối · Gửi mã cho tối đa 11 bạn bè':'Chưa kết nối Internet · Đang thử lại…';
+  if($('status')&&net?.isHost&&!net.search)$('status').textContent=ok?(net.gameMode==='team'?'Đã kết nối · Mời bạn vào đội hoặc bấm Ghép trận':'Đã kết nối · Gửi mã cho tối đa 11 bạn bè'):'Chưa kết nối Internet · Đang thử lại…';
+  if(ok&&autoSearch&&net?.isHost){autoSearch=false;net.findMatch()}
+}
+// Matchmaking found a match: leave this room and join the other party's as team B.
+function moveRoom(data){
+  const st=activeStarter();
+  net?.close();
+  roomCode=data.code;lastRoster=null;
+  panel('Đã tìm thấy trận!','<p>Đang vào phòng của đội đối thủ…</p><button id="abort">Hủy</button>',quit);
+  $('abort').onclick=quit;
+  net=new Net(onNetwork,12);
+  net.join(roomCode,activeName(),st.id,{team:'B',ticket:data.ticket});
 }
 function join(code=''){
   panel('Vào phòng',
@@ -9537,37 +10240,33 @@ function onNetwork(event,data){
   switch(event){
     case 'online': online(data);break;
     case 'roster':{
-      if(!$('list'))lobby(false);
+      if(playing&&!finished)break;
+      if(!$('list'))lobby(net?.isHost);
+      lastRoster=data;
       renderLobbyMode(data.gameMode||'royale');
-      $('list').innerHTML='';
-      const slots=Math.max(6,Math.min(12,data.names.length+2));
-      for(let i=0;i<slots;i++){
-        const row=document.createElement('div');row.className='slot';
-        if(i<data.names.length){
-          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
-          const ci=colorOfTankId(tid,i);
-          row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
-          row.querySelector('strong').textContent=data.names[i];
-          row.style.color=paints[ci][0];
-          row.querySelector('small').textContent=[!i?'Chủ phòng':'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
-        }else row.textContent='Trống ('+(i+1)+'/12)';
-        $('list').append(row);
-      }
-      if($('start')){
-        $('start').disabled=data.names.length<2;
-        $('start').textContent=$('start').disabled?'Chờ người chơi (2–12)':'Bắt đầu · '+data.names.length+'/12';
-      }
+      renderRoster(data);
       break;
     }
+    case 'search':
+      if(data.state==='failed'){setStatus('Không tìm được trận. Kiểm tra mạng rồi bấm Ghép trận lại.');searchSince=0}
+      else if(data.state==='idle'&&net)online(net.online);
+      break;
+    case 'move':moveRoom(data);break;
+    case 'ready':
+      // Both parties are in this room (or the wait ran out): start, bots fill the empty places.
+      if(net?.isHost)net.start(GAME_MODES.team.opts.target);
+      break;
     case 'start':{
       const cfg=GAME_MODES[data.gameMode||'royale']||GAME_MODES.royale;
       const isExplore=cfg.id==='explore';
       const opts={...cfg.opts};
       if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13;opts.maxItems=3}
+      const isTeam=cfg.id==='team';
       const roster=data.names.map((n,i)=>{
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
-        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
+        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':isTeam?(data.teams?.[i]||'A'):''};
       });
+      if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
       if(cfg.id==='brawl'){
         roster.push(...brawlBots(roster.map(r=>r.tankId),7-roster.length));
@@ -9595,7 +10294,7 @@ function onNetwork(event,data){
       if(engine?.state.players[data]){
         const p=engine.state.players[data];p.bot=true;
         if(!finished)notice(p.name+' đã rời trận. Máy sẽ chơi thay.');
-        else if(net.count<2&&$('again')){$('again').disabled=true;$('again').textContent='Bạn chơi đã rời trận'}
+        else if(net.count<2&&state?.mode!=='team'&&$('again')){$('again').disabled=true;$('again').textContent='Bạn chơi đã rời trận'}
       }
       break;
     case 'error':quit();notice(data);break;
@@ -9863,7 +10562,16 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   const scoresEl=$('scores');
   scoresEl.innerHTML='';
   const isExplore=opts.mode==='explore';
-  if(roster.length<=4&&!isExplore){
+  if(opts.mode==='team'){
+    // Đấu Đội: your card, then the team score and your kills / deaths.
+    scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
+    const pill=document.createElement('div');
+    pill.className='alive-pill team-pill';pill.id='hud-alive';
+    pill.innerHTML='<span class="team-score"><b style="color:'+TEAM_COLORS.A+'">XANH <strong id="score-a">0</strong></b>'+
+      '<i>–</i><b style="color:'+TEAM_COLORS.B+'"><strong id="score-b">0</strong> ĐỎ</b></span>'+
+      '<span class="kills">Hạ <b id="kill-count">0</b> · Ngã <b id="death-count">0</b></span>';
+    scoresEl.append(pill);
+  }else if(roster.length<=4&&!isExplore){
     roster.forEach((entry)=>scoresEl.append(buildScoreCard(entry,entry.color)));
   }else{
     scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
@@ -9943,7 +10651,9 @@ $('menu').onclick=pause;
 function result(){
   finished=true;release();
   const acc=getAccount();
-  const won=state.mode==='explore'?(state.players[state.winner]?.team==='hero'||state.winner===me):(state.winner===me);
+  const teamMode=state.mode==='team', myTeam=state.players[me]?.team;
+  const won=state.mode==='explore'?(state.players[state.winner]?.team==='hero'||state.winner===me):
+    teamMode?(state.winner>=0&&state.players[state.winner]?.team===myTeam):(state.winner===me);
   if(mode!=='shared'&&acc){
     updateAccount({
       matches:(acc.matches||0)+1,
@@ -9952,26 +10662,38 @@ function result(){
   }
   if(won||mode==='shared')sound('win');
   const winner=state.players[state.winner];
+  const teamName=t=>t==='A'?'Đội Xanh':'Đội Đỏ';
   const title=state.mode==='explore'
     ?(won?'Chinh phục Hầm Ngục thành công!':'Hầm Ngục đã đánh bại bạn!')
+    :teamMode?(!winner?'Hòa!':won?'Đội bạn thắng!':teamName(winner.team)+' thắng!')
     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
+  const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
   const learned=engine&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
-  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+learned+
+  panel(title,scoreLine+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
     (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
     '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);
-  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0));
-  for(const p of ranking){
+  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0)||(a.deaths||0)-(b.deaths||0));
+  const resultRow=p=>{
     const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:p.i%4;
     const row=document.createElement('div');
-    row.className='slot';row.style.color=paints[ci][0];
+    row.className='slot'+(p.i===me?' me':'');row.style.color=paints[ci][0];
     row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
-    row.querySelector('strong').textContent=p.name;
-    row.querySelector('small').textContent=p.score+'đ · '+(p.kills||0)+' hạ';
-    $('list').append(row);
-  }
+    row.querySelector('strong').textContent=p.name+(teamMode&&p.bot?' (bot)':'');
+    row.querySelector('small').textContent=teamMode?(p.kills||0)+' hạ · '+(p.deaths||0)+' ngã':p.score+'đ · '+(p.kills||0)+' hạ';
+    return row;
+  };
+  if(teamMode){
+    for(const t of ['A','B']){
+      const col=document.createElement('div');
+      col.className='team-col';col.style.setProperty('--team',TEAM_COLORS[t]);
+      col.innerHTML='<h4>'+teamName(t)+'<small>'+(state.teamScore?.[t]||0)+' mạng</small></h4>';
+      ranking.filter(p=>p.team===t).forEach(p=>col.append(resultRow(p)));
+      $('list').append(col);
+    }
+  }else for(const p of ranking)$('list').append(resultRow(p));
   if($('again')){
-    $('again').disabled=!!net&&net.count<2;
+    $('again').disabled=!!net&&net.count<2&&!teamMode;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
     $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
   }
@@ -10025,7 +10747,13 @@ function hud(s){
     if(s.phase==='play'&&prevKey.startsWith('countdown'))sound('go');
     if(s.phase==='round'&&s.winner===me)sound('pickup');
   }
-  if(s.players.length<=4&&!isExplore){
+  if(s.mode==='team'){
+    syncScoreCard($('hud-me'),s.players[me],s.hearts);
+    put('score-a',String(s.teamScore?.A||0));
+    put('score-b',String(s.teamScore?.B||0));
+    put('kill-count',String(s.players[me]?.kills||0));
+    put('death-count',String(s.players[me]?.deaths||0));
+  }else if(s.players.length<=4&&!isExplore){
     const scores=$('scores').children;
     s.players.forEach((p,i)=>syncScoreCard(scores[i],p,s.hearts));
   }else{
@@ -10045,13 +10773,14 @@ function hud(s){
   }
   const isTest=s.mode==='test';
   if(isTest)put('round','Sân Tập');
+  else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
   else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
   else put('round','Vòng '+s.round);
 
   const mins=Math.floor(secs/60), rem=secs%60;
   const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime)||isTest);
-  put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):s.mode==='team'?'Đấu Đội':(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
   $('time').title=infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
@@ -10123,7 +10852,8 @@ function hud(s){
       keysHint+(hasMap?' · M bản đồ':''));
   let color='';
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
-  if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
+  if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
+  else if(s.mode==='team'&&s.overtime&&s.phase==='play'){hint='HIỆP PHỤ · mạng kế tiếp quyết định trận đấu!';color='#ffcf40';}
   else if(skillHold&&player.alive){
     color=skillHold.cancel?'#ff7070':'#9be1ff';
     hint=skillHold.cancel?'Thả tay để huỷ chiêu':skillHold.touch?'Kéo nút Q để ngắm · thả tay dùng chiêu · kéo vào ✕ để huỷ':'Đang ngắm chiêu · chuột chỉ hướng · thả Q để dùng · chuột phải để huỷ';

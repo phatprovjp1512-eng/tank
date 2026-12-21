@@ -1833,7 +1833,93 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  for(const k of Object.keys(Engine.MODE_TUNE.brawl)) delete Engine.MODE_TUNE.brawl[k];
  Object.assign(Engine.MODE_TUNE.brawl,JSON.parse(keep));
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân)');
+// Đấu Đội (team fight): bases, respawns, team points, goal, overtime, draw, team learning.
+{
+ const OPTS={mode:'team',cols:21,rows:11,roundTime:240,goal:3,learn:false};
+ const roster=(n=4,bot=false)=>Array.from({length:n*2},(_,i)=>({name:'P'+i,bot,tankId:['red','hunter','knight','blade'][i%4],team:i<n?'A':'B'}));
+ const e=new Engine(roster(),1,0,OPTS), s=e.state;
+ assert(e.squad&&!e.crowd,'teams: no crowd fight');
+ assert.deepEqual(s.bases.map(b=>b.team),['A','B'],'one base a team');
+ const [A,B]=s.bases;
+ assert(A.x===0&&B.x+B.w===s.worldW&&A.y===B.y&&A.h===B.h,'bases at the left and right edges, level with each other');
+ // No inner walls in a base, and the maze is the same turned half a turn (fair for both teams).
+ const inner=w=>s.bases.some(b=>w.x>b.x+8&&w.x+w.w<b.x+b.w-8&&w.y>b.y+8&&w.y+w.h<b.y+b.h-8);
+ assert(!s.walls.some(inner),'nothing to bump into inside a base');
+ const key=w=>[w.x,w.y,w.w,w.h].join(',');
+ const turned=new Set(s.walls.map(w=>[s.worldW-w.x-w.w,s.worldH-w.y-w.h,w.w,w.h].join(',')));
+ assert(s.walls.every(w=>turned.has(key(w))),'point-symmetric maze');
+ // Everyone starts in its own base.
+ s.players.forEach(p=>assert.equal(e.baseAt(p),p.team,p.name+' starts in base '+p.team));
+ step(e,200,[]);
+ assert.equal(s.phase,'play');
+ // No friendly fire.
+ const [a0,a1]=s.players, b0=s.players[4];
+ Object.assign(a0,{x:600,y:350,invuln:0}); Object.assign(a1,{x:650,y:350,invuln:0}); Object.assign(b0,{x:700,y:350,invuln:0});
+ assert.equal(e.damage(1,0,30),false,'teammates cannot hurt each other');
+ // A kill: a point for the other team, a respawn in the base after the wait, shielded.
+ const wait=e.respawnWait();
+ assert(wait>=3&&wait<=7,'respawn wait '+wait);
+ e.damage(4,0,9999,{pierceArmor:true});
+ assert(!b0.alive&&s.teamScore.A===1&&s.teamScore.B===0,'a kill is a point for the killer\'s team');
+ assert(b0.deaths===1&&a0.kills===1,'kills and deaths are counted');
+ step(e,Math.round(wait*60)-6,[]);
+ assert(!b0.alive&&b0.wait>0,'still waiting');
+ step(e,12,[]);
+ assert(b0.alive&&e.baseAt(b0)==='B','back in its own base');
+ assert(b0.invuln>2&&b0.hp===b0.maxHp,'full life and a spawn shield');
+ // Bases heal their own team and burn intruders.
+ Object.assign(a0,{x:A.x+A.w/2,y:A.y+A.h/2,hp:20,armor:0,invuln:0});
+ Object.assign(a1,{x:B.x+B.w/2,y:B.y+B.h/2,invuln:0});
+ const hp1=a1.hp, armor1=a1.armor;
+ step(e,62,[]);
+ assert(a0.hp>=60,'own base heals: '+a0.hp);
+ assert(hp1-a1.hp>=55&&a1.armor===armor1,'the foes\' base burns an intruder\'s health, past armor: '+hp1+' -> '+a1.hp);
+ // Reaching the goal ends the match for the team.
+ for(const p of s.players)p.invuln=0;
+ s.teamScore.A=2;
+ const victim=s.players.findIndex(p=>p.team==='B'&&p.alive);
+ e.damage(victim,0,9999,{pierceArmor:true});
+ step(e,1,[]);
+ assert.equal(s.phase,'end');
+ assert.equal(s.players[s.winner].team,'A');
+ assert(s.players.filter(p=>p.team==='A').every(p=>p.score===1)&&s.players.filter(p=>p.team==='B').every(p=>!p.score),'the whole team wins');
+}
+{
+ // Tied when time runs out: overtime, the next point wins; nobody scores: a draw.
+ const OPTS={mode:'team',cols:21,rows:11,roundTime:5,goal:15,learn:false};
+ const roster=()=>['red','hunter','red','hunter'].map((t,i)=>({name:'Q'+i,bot:false,tankId:t,team:i<2?'A':'B'}));
+ let e=new Engine(roster(),1,0,OPTS), s=e.state;
+ step(e,60*9,[]);
+ assert(s.overtime&&s.phase==='play','a tie at the end goes to overtime');
+ s.players.forEach(p=>p.invuln=0);
+ e.damage(0,2,9999,{pierceArmor:true});
+ step(e,1,[]);
+ assert(s.phase==='end'&&s.players[s.winner].team==='B','the next point wins in overtime');
+ e=new Engine(roster(),1,0,OPTS); s=e.state;
+ step(e,60*(3+5+61),[]);
+ assert(s.phase==='end'&&s.winner===-1,'nobody scores in overtime: a draw');
+ // A roster without teams is dealt out A, B, A, B.
+ const loose=new Engine(['red','red','red','red'].map((t,i)=>({name:'L'+i,bot:true,tankId:t})),1,0,OPTS);
+ assert.deepEqual(loose.state.players.map(p=>p.team),['A','B','A','B']);
+}
+{
+ // Bots in Đấu Đội learn one 'all/g' memory, and stay out of the foes' base.
+ const keep=JSON.parse(JSON.stringify(Engine.botMemory()));
+ const e=new Engine(['red','hunter','knight','blade','red','hunter','knight','blade'].map((t,i)=>({name:'T'+i,bot:true,tankId:t,team:i<4?'A':'B'})),1,0,{mode:'team',cols:21,rows:11,roundTime:240,goal:4});
+ assert(Number.isFinite(e.brains[0].noise.crowd),'team fights try out the outnumbered tactic');
+ let inside=0, f=0;
+ for(;f<60*240&&e.state.phase!=='end';f++){
+  e.step(1/60);
+  for(const p of e.state.players)if(p.alive&&e.baseAt(p)&&e.baseAt(p)!==p.team&&!(p.invuln>0))inside++;
+ }
+ assert.equal(e.state.phase,'end','bots finish a team match');
+ assert(inside<60*8,'bots hardly ever walk into the foes\' base ('+(inside/60).toFixed(1)+' s)');
+ const m=Engine.botMemory().memory;
+ assert(m.red['all/g']?.n>0&&m.knight['all/g']?.n>0,'the match is learned as a team fight');
+ assert(Engine.loadBotMemory(JSON.parse(JSON.stringify(Engine.botMemory()))),'team memory saves and loads');
+ Engine.loadBotMemory(keep);
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân) + Đấu Đội 4v4 (căn cứ, hồi sinh, hiệp phụ)');
 
 
 

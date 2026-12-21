@@ -183,7 +183,9 @@
     return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
   }
 
-  function maze(cols, rows) {
+  // `open`: cell rectangles {x0, y0, x1, y1} (inclusive) left without inner walls, like the
+  // Đấu Đội bases. Give both of a mirrored pair: the maze stays point-symmetric.
+  function maze(cols, rows, open = []) {
     if (cols * rows > 750) return megaMaze(cols, rows);
     const cells = cols * rows;
     const h = new Uint8Array(cols * (rows + 1));
@@ -250,6 +252,14 @@
             ((start <= 1 && start + length > 1) || (start <= 13 && start + length > 13))) continue;
       }
       add(horizontal, line, start, length);
+    }
+    for (const r of open) {
+      for (let y = r.y0; y <= r.y1; y++) {
+        for (let x = r.x0; x <= r.x1; x++) {
+          if (x < r.x1) v[y * (cols + 1) + x + 1] = 0;
+          if (y < r.y1) h[(y + 1) * cols + x] = 0;
+        }
+      }
     }
     connected();
     return {walls: wallsFromGrid(cols, rows, h, v), links};
@@ -426,6 +436,44 @@
     return found;
   }
 
+  // More foes in sight than a bot can take on: 2+ in a crowd fight; in Đấu Đội, more than the bot
+  // and its allies close by.
+  function outnumbered(engine, sight, allies) {
+    return engine.crowd ? sight.length >= 2 : engine.squad ? sight.length >= 2 && sight.length > allies + 1 : false;
+  }
+
+  // Đấu Đội moves on top of a bot's plan: hurt, it walks back to its base to heal (fighting on
+  // against a weaker foe); it never walks into the foes' base.
+  function squadMove(engine, p, i, brain, action, T, foe) {
+    const share = lifeShare(p), home = engine.state.bases.find(b => b.team === p.team);
+    const inHome = engine.baseAt(p) === p.team;
+    if (!brain.homing && share < T.retreat + 0.1 && !(foe && lifeShare(foe) < share - 0.1)) brain.homing = true;
+    if (brain.homing && (share >= 0.95 || (foe && lifeShare(foe) < 0.2 && !inHome))) brain.homing = false;
+    if (brain.homing && !p.piloting && !p.air) {
+      const spot = {x: home.x + home.w / 2, y: home.y + home.h / 2};
+      if (!inHome || d2(p, spot) > 30 ** 2) {
+        if (!brain.homeWay || brain.route <= 0 || d2(p, brain.homeWay) < 6 ** 2) {
+          brain.homeWay = waypoint(engine, p, spot);
+          brain.route = 0.8;
+        }
+        action.moveA = Math.atan2(brain.homeWay.y - p.y, brain.homeWay.x - p.x);
+        action.to = brain.homeWay;
+      } else {
+        delete action.moveA;
+        delete action.to;
+      }
+    }
+    if (action.moveA === undefined) return;
+    const step = {x: p.x + Math.cos(action.moveA) * 30, y: p.y + Math.sin(action.moveA) * 30};
+    const there = engine.baseAt(p), next = engine.baseAt(step);
+    if ((there && there !== p.team) || (next && next !== p.team)) {
+      // Out of (or away from) the foes' base, toward the middle.
+      const q = waypoint(engine, p, {x: engine.worldW / 2, y: engine.worldH / 2});
+      action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
+      delete action.to;
+    }
+  }
+
   // Walk toward the hiding spot picked by hideSpot.
   function hideMove(engine, p, brain, action) {
     const q = waypoint(engine, p, brain.hideAt);
@@ -491,7 +539,7 @@
   // Every hero also learns 'crowd', last in its list (TRAINED rows follow this order), and only in
   // crowd fights: a duel has one foe, so it would teach nothing there.
   for (const hero in TACTIC_KEYS) TACTIC_KEYS[hero].push('crowd');
-  const tacticKeys = (engine, hero) => (TACTIC_KEYS[hero] || []).filter(k => k !== 'crowd' || engine.crowd);
+  const tacticKeys = (engine, hero) => (TACTIC_KEYS[hero] || []).filter(k => k !== 'crowd' || engine.crowd || engine.squad);
   // Defaults that differ by hero (the plain default is in TACTICS).
   const TACTIC_DEFAULTS = {chakram: {range: 196, keep: 120}, puppeteer: {range: 230}};
   const tacticDefault = (hero, key) => TACTIC_DEFAULTS[hero]?.[key] ?? TACTICS[key][0];
@@ -648,8 +696,10 @@
   const learnerId = id => id === 'green' ? 'red' : id;
   // A duel is learned per foe hero and mode (hearts '/t', health '/m'). A crowd fight (3+ heroes
   // each on their own, health mode: Hỗn Chiến, Chạy Bo) is one 'all/f' memory per hero: there
-  // everyone fights everyone, so what matters is how to play among many.
-  const matchKey = (engine, foeId) => engine.hearts ? learnerId(foeId) + '/t' : engine.crowd ? 'all/f' : learnerId(foeId) + '/m';
+  // everyone fights everyone, so what matters is how to play among many. Đấu Đội (teams) is one
+  // 'all/g' memory per hero.
+  const matchKey = (engine, foeId) => engine.hearts ? learnerId(foeId) + '/t' : engine.squad ? 'all/g' :
+    engine.crowd ? 'all/f' : learnerId(foeId) + '/m';
   // Exploration shrinks as a matchup is learned: wide at first, small once it is well known.
   const spread = n => Math.max(LEARN.floor, LEARN.sigma / Math.sqrt(1 + n / LEARN.half));
   function gaussian() {
@@ -661,7 +711,7 @@
     const p = engine.state.players[i], brain = engine.brains[i], hero = p.tankId, out = {};
     for (const key in TACTICS) out[key] = tacticDefault(hero, key);
     const keys = tacticKeys(engine, hero);
-    if (!keys.length || engine.untrained[i] || (!foeId && !engine.crowd)) return out;
+    if (!keys.length || engine.untrained[i] || (!foeId && !engine.crowd && !engine.squad)) return out;
     const entry = MEMORY[learnerId(hero)]?.[matchKey(engine, foeId)];
     const sigma = brain.noise ? spread(entry?.n || 0) : 0;
     for (const key of keys) {
@@ -681,14 +731,19 @@
     if (brain.delay > 0) return brain.action;
     brain.delay = 0.10 + Math.random() * 0.075;
 
-    let foe, distance = Infinity, visible = false;
+    let foe, distance = Infinity, visible = false, allies = 0;
     const sight = [];  // every foe in sight
     for (const q of players) {
       if (!q.alive || q === p) continue;
-      if (p.team && p.team === q.team) continue;
+      if (p.team && p.team === q.team) {
+        if (engine.squad && d2(p, q) < 320 ** 2) allies++;
+        continue;
+      }
       const range = d2(p, q);
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
+      // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
+      if (engine.squad && engine.baseAt(q) === q.team && !(clear && range < 300 ** 2)) continue;
       if (clear) sight.push(q);
       if ((clear && !visible) || (clear === visible && range < distance)) {
         foe = q;
@@ -776,12 +831,13 @@
       else if (gunner && p.reload > 0.6 && visible && distance < T.reload ** 2) hide = true;
       else if (canRegen && share < T.retreat && foeShare > share + 0.25) hide = true;
       // Crowd fight with two or more foes in sight: step out of view and let them fight it out,
-      // unless the nearest foe is already worn down enough to finish off.
-      else if (engine.crowd && sight.length >= 2 && foeShare > T.crowd) hide = true;
+      // unless the nearest foe is already worn down enough to finish off. Đấu Đội: the same when
+      // more foes are in sight than this bot and its allies close by.
+      else if (outnumbered(engine, sight, allies) && foeShare > T.crowd) hide = true;
     }
     if (!hide) brain.hideAt = null;
     else if (visible && (!brain.hideAt || engine.clock - brain.hideClock > 0.6)) {
-      brain.hideAt = hideSpot(engine, p, engine.crowd && sight.length >= 2 ? sight : [foe]);
+      brain.hideAt = hideSpot(engine, p, outnumbered(engine, sight, allies) ? sight : [foe]);
       brain.hideClock = engine.clock;
     }
 
@@ -825,7 +881,7 @@
               Math.random() < (incoming ? T.guard : 0.1 * T.skill)) action.skill = true;
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
-        else if (engine.crowd && hide && brain.hideAt && !(p.guard > 0)) hideMove(engine, p, brain, action);
+        else if ((engine.crowd || engine.squad) && hide && brain.hideAt && !(p.guard > 0)) hideMove(engine, p, brain, action);
         else if (untouchable && distance < 130 ** 2 && !(p.guard > 0)) action.moveA = direction + Math.PI * 0.6 * brain.side;
         brain.action = action;
         return action;
@@ -865,7 +921,7 @@
         action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
         if (action.fire && !p.cooldown) brain.load = 0.85 + Math.random() * 0.85;
         const life = p.hp + p.armor;
-        const lurking = engine.crowd && hide && brain.hideAt;
+        const lurking = (engine.crowd || engine.squad) && hide && brain.hideAt;
         if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && !lurking && distance > 55 ** 2 &&
             distance < (DASH.speed * DASH.time * 1.1) ** 2 && Math.random() < 0.35 * T.skill) {
           action.skill = true;
@@ -1032,9 +1088,12 @@
       // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
       // A medkit or armor close by is still worth the short walk.
       brain.waypoint = null;
-    } else if (foe || outOfZone) {
+    } else if (foe || outOfZone || engine.squad) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
-      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe;
+      // Đấu Đội with no foe to chase: head for the middle of the map, each bot to its own spot.
+      if (!foe && !brain.post) brain.post = {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
+      if (foe) brain.post = null;
+      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe || brain.post;
       if (!outOfZone) destination = wantedItem(engine, p, Math.min(Math.sqrt(distance), 290)) || destination;
       if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
         brain.waypoint = waypoint(engine, p, destination);
@@ -1045,6 +1104,7 @@
       action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
       action.to = q;
     }
+    if (engine.squad) squadMove(engine, p, i, brain, action, T, visible ? foe : null);
     // Lost sight while charging: hold a little longer for the foe to reappear, then let go.
     if (charger && p.charge > 0 && !visible) action.fire = engine.clock - (brain.lastSeen || 0) < 1.2;
     if (foe && p.power === 'seeker' && !p.cooldown) {
@@ -1351,6 +1411,15 @@
   // Seconds a weak throw's javelin lies on the ground after it drops (for show).
   const GROUND_SPEAR = 2.5;
   const ZONE_DAMAGE = 15;  // per storm tick, ignores armor
+  // Đấu Đội (team fight): team A starts on the left, team B on the right, each in a base at its
+  // edge (`baseCols` x `baseRows` cells, on the middle rows, with no inner walls). The fallen come
+  // back in their base after `respawn` s (+`growth` s per minute played, at most `maxWait`),
+  // shielded for `shield` s. In its own base a hero heals `heal` life a second (health, then
+  // armor); a foe in there loses `hurt` health a second (ignores armor), so bases cannot be camped.
+  // Every fallen hero is a point for the other team: first to `goal` wins, or the team ahead when
+  // time runs out; a tie plays on and the next point wins (`overtime` s at most, then a draw).
+  const SQUAD = {teams: ['A', 'B'], baseCols: 2, baseRows: 5, respawn: 3, growth: 1, maxWait: 7, shield: 2.5,
+    heal: 40, hurt: 60, tick: 0.5, goal: 15, overtime: 60};
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
 
   class Engine {
@@ -1369,6 +1438,9 @@
       this.useZone = Boolean(opts.zone);
       this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
       this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
+      // Đấu Đội: every hero is on team A or B (a roster entry without one alternates A, B, A...).
+      this.squad = this.gameMode === 'team';
+      this.goal = this.squad ? (Number.isInteger(opts.goal) && opts.goal > 0 ? Math.min(200, opts.goal) : SQUAD.goal) : 0;
       this.speedMul = Number.isFinite(opts.speedMul) ? opts.speedMul : 1;
       // Random map pickups are off by default; pass opts.maxItems > 0 to turn them back on.
       this.maxItems = Number.isInteger(opts.maxItems) ? Math.max(0, opts.maxItems) : 0;
@@ -1383,7 +1455,7 @@
       // invulnerability during which shots fly through.
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
       // Crowd fight: 3+ heroes each on their own (no teams), health mode. Bots learn it apart from duels.
-      this.crowd = !this.hearts && roster.filter(r => r && !r.team).length >= 3;
+      this.crowd = !this.hearts && !this.squad && roster.filter(r => r && !r.team).length >= 3;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' || opts.mode === 'test' ? 0 : (this.cols > 15 ? 120 : 55));
       this.unlimited = this.roundTime <= 0;
 
@@ -1401,7 +1473,8 @@
           const gun = WEAPONS[id];
           return {
             name, bot: !!bot, score: 0, kills: 0, color: ci, tankId: id,
-            team: typeof team === 'string' ? team : '',
+            team: this.squad ? (SQUAD.teams.includes(team) ? team : SQUAD.teams[i % 2]) : typeof team === 'string' ? team : '',
+            deaths: 0,
             hp: this.hearts || this.tuneOf(id).hp || stats.hp, maxHp: this.hearts || this.tuneOf(id).hp || stats.hp,
             armor: this.hearts ? 0 : this.tuneOf(id).armor ?? stats.armor, maxArmor: this.hearts ? 0 : this.tuneOf(id).armor ?? stats.armor,
             skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false,
@@ -1410,9 +1483,87 @@
         }),
         round: 0, target, events: []
       };
+      if (this.squad) {
+        Object.assign(this.state, {teamScore: {A: 0, B: 0}, goal: this.goal, overtime: false, bases: this.squadBases()});
+      }
       this.serial = 0;
       this.clock = 0;
       this.newRound();
+    }
+
+    // Đấu Đội bases: cell rectangles and their rectangles in px, A at the left edge, B mirrored.
+    squadBases() {
+      const y0 = Math.floor(this.rows / 2) - Math.floor(SQUAD.baseRows / 2), y1 = y0 + SQUAD.baseRows - 1;
+      return SQUAD.teams.map((team, k) => {
+        const x0 = k ? this.cols - SQUAD.baseCols : 0, x1 = x0 + SQUAD.baseCols - 1;
+        const ys = k ? [this.rows - 1 - y1, this.rows - 1 - y0] : [y0, y1];
+        return {team, x0, x1, y0: ys[0], y1: ys[1],
+          x: x0 * TILE, y: ys[0] * TILE, w: SQUAD.baseCols * TILE, h: SQUAD.baseRows * TILE};
+      });
+    }
+
+    // Whose base a point is in: 'A', 'B' or ''.
+    baseAt(q) {
+      for (const b of this.state.bases || []) {
+        if (q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) return b.team;
+      }
+      return '';
+    }
+
+    // Seconds a fallen Đấu Đội hero waits: longer as the match goes on.
+    respawnWait() {
+      const played = Math.max(0, this.roundTime - this.state.time);
+      return Math.min(SQUAD.maxWait, SQUAD.respawn + SQUAD.growth * Math.floor(played / 60));
+    }
+
+    // A free cell of the hero's base, as far as can be from the foes in sight of it.
+    basePoint(p, i) {
+      const base = this.state.bases.find(b => b.team === p.team);
+      const players = this.state.players;
+      let best = null, bestScore = -Infinity;
+      for (let y = base.y0; y <= base.y1; y++) {
+        for (let x = base.x0; x <= base.x1; x++) {
+          const c = center(x + y * this.cols, this.cols);
+          let score = Math.random() * 10;
+          for (let j = 0; j < players.length; j++) {
+            const q = players[j];
+            if (j === i || !q.alive) continue;
+            const gap = Math.sqrt(d2(c, q));
+            if (gap < RADIUS * 2.2) score -= 1000;
+            else if (q.team !== p.team) score += Math.min(gap, 600) / 20;
+          }
+          if (score > bestScore) { bestScore = score; best = c; }
+        }
+      }
+      return best;
+    }
+
+    // Back on its feet where `at` says: full life and magazine, `shield` s untouchable.
+    revive(p, i, at, shield) {
+      const mid = {x: this.worldW / 2, y: this.worldH / 2};
+      Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: at.x, y: at.y,
+        invuln: shield, respawnAt: 0, ammo: p.mag, reload: 0, rest: 0, piloting: false, poisonTime: 0, poisonTick: 0,
+        calm: 0, regen: false, power: '', powerTime: 0, cooldown: 0, skillTime: 0, charge: 0, recover: 0, air: '',
+        combo: 0, shadowTime: 0, dashLeft: 0, slowTime: 0, guard: 0, guardCharge: 0, cleave: 0, bash: 0, orbit: 0});
+      if (this.squad) { p.a = p.body = Math.atan2(mid.y - p.y, mid.x - p.x); p.wait = 0; }
+      delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.dash; delete p.dashHit;
+      this.holdTime[i] = 0;
+      this.emit('pickup', p, i);
+    }
+
+    // Đấu Đội base: heals its own team, hurts a foe standing in it (every SQUAD.tick s).
+    baseEffect(p, i, dt) {
+      const team = this.baseAt(p);
+      if (!team) { this.baseTimers[i] = 0; return; }
+      if ((this.baseTimers[i] = (this.baseTimers[i] || 0) + dt) < SQUAD.tick) return;
+      this.baseTimers[i] = 0;
+      if (team === p.team) {
+        let gain = SQUAD.heal * SQUAD.tick;
+        const toHp = Math.min(gain, p.maxHp - p.hp);
+        p.hp += toHp;
+        gain -= toHp;
+        if (gain > 0 && p.maxArmor) p.armor = Math.min(p.maxArmor, p.armor + gain);
+      } else this.damage(i, -1, SQUAD.hurt * SQUAD.tick, {pierceArmor: true, base: true});
     }
 
     // This mode's changes for a hero (MODE_TUNE), or none.
@@ -1519,7 +1670,12 @@
         // A lost duel scores the damage dealt; a lost crowd fight also scores how many it outlived.
         const lost = this.crowd ? 0.25 * Math.min(1, brain.dealt) + 0.3 * brain.outlived / Math.max(1, s.players.length - 1)
           : 0.4 * Math.min(1, brain.dealt);
-        const reward = won ? 0.6 + 0.4 * (p.alive ? lifeShare(p) : 0) : top ? lost : 0.5;
+        let reward = won ? 0.6 + 0.4 * (p.alive ? lifeShare(p) : 0) : top ? lost : 0.5;
+        if (this.squad) {
+          // Đấu Đội: the team's result, plus this bot's share: life bars taken per life lost.
+          const share = Math.min(1, brain.dealt / (brain.deaths + 1) / 2);
+          reward = (won ? 0.6 : top ? 0 : 0.3) + 0.4 * share;
+        }
         const total = Object.values(brain.fought).reduce((a, b) => a + b, 0);
         if (!total) return;
         const weights = {};
@@ -1547,7 +1703,7 @@
       const s = this.state;
       // Test Nhân Vật: an open training yard, no countdown.
       const isTest = this.gameMode === 'test';
-      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows);
+      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows, s.bases || []);
       this.links = next.links;
       Object.assign(s, {
         walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
@@ -1570,6 +1726,7 @@
       this.puppetQAsk = []; // Rối Sư Q 3-hit combo queued mid-dash: chain Q1 -> Q2 -> Q3 cleanly
       this.orbitHit = [];   // Vòng Đao Hộ Thân: when each circling-ring victim can be cut again
       this.zoneTimers = s.players.map(() => 0);
+      this.baseTimers = s.players.map(() => 0);
 
       const midX = Math.floor(this.cols / 2), midY = Math.floor(this.rows / 2);
       const testCells = [
@@ -1578,7 +1735,8 @@
         midX + 3 + (midY + 1) * this.cols,
         midX - 3 + (midY - 2) * this.cols
       ];
-      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) : pickSpawns(this.cols, this.rows, s.players.length, s.round);
+      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
+        this.squad ? this.squadSpawns() : pickSpawns(this.cols, this.rows, s.players.length, s.round);
       const midCell = midX + midY * this.cols;
       const midPt = center(midCell, this.cols);
       s.players.forEach((p, i) => {
@@ -1594,6 +1752,7 @@
           skillTime: 0, skillCd: 0, invuln: 0, ammo: p.mag, reload: 0, charge: 0, recover: 0, air: '', piloting: false
         });
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
+        if (this.squad) Object.assign(p, {respawnAt: 0, wait: 0, a: Math.atan2(midPt.y - start.y, midPt.x - start.x), body: Math.atan2(midPt.y - start.y, midPt.x - start.x)});
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.drillLanded; delete p.drillDiving; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
         p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.rest = 0; p.orbit = 0;
         // noise: this round's try-out on each learned tactic; fought: thinks spent facing each
@@ -1601,13 +1760,30 @@
         // that fell while this one was still standing.
         const noise = this.learn && p.bot && !this.untrained[i] ? {} : null;
         if (noise) for (const key of tacticKeys(this, p.tankId)) noise[key] = gaussian();
-        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0, outlived: 0});
+        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0, outlived: 0, deaths: 0});
       });
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
         s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]]);
       }
       this.lastPower = null;
+    }
+
+    // Đấu Đội start: each team spread over its own base cells, front column first.
+    squadSpawns() {
+      const s = this.state, taken = {A: 0, B: 0};
+      return s.players.map(p => {
+        const base = s.bases.find(b => b.team === p.team);
+        const cells = [];
+        const front = p.team === 'A' ? [base.x1, base.x0] : [base.x0, base.x1];
+        const mid = Math.floor((base.y0 + base.y1) / 2);
+        const order = [0, -2, 2, -1, 1].filter(d => mid + d >= base.y0 && mid + d <= base.y1);
+        for (const x of front) for (const d of order) cells.push(x + (mid + d) * this.cols);
+        for (let y = base.y0; y <= base.y1; y++) for (let x = base.x0; x <= base.x1; x++) {
+          if (!cells.includes(x + y * this.cols)) cells.push(x + y * this.cols);
+        }
+        return cells[taken[p.team]++ % cells.length];
+      });
     }
 
     emit(type, point, player, item) {
@@ -1855,7 +2031,7 @@
         this.emit('block', p, i);
         return false;
       }
-      if (!opts.dot && p.invuln > 0) return false;
+      if (!opts.dot && !opts.base && p.invuln > 0) return false;
       if (!opts.dot && p.power === 'shield') {
         this.emit('shield', p, i);
         p.power = '';
@@ -1877,7 +2053,7 @@
       const brain = attacker >= 0 && attacker !== i ? this.brains?.[attacker] : null;
       if (brain) brain.dealt += (before - p.hp - p.armor) / ((p.maxHp + p.maxArmor) || 1);
       if (p.hp > 0) {
-        if (!opts.dot) p.invuln = this.hearts ? HEART_GRACE : 0.35;
+        if (!opts.dot && !opts.base) p.invuln = this.hearts ? HEART_GRACE : 0.35;
         this.emit(opts.dot ? 'poison' : 'hit', p, i);
         return true;
       }
@@ -1901,6 +2077,15 @@
       }
       this.brains?.forEach((brain, k) => { if (k !== i && this.state.players[k]?.alive) brain.outlived++; });
       if (this.gameMode === 'test') p.respawnAt = this.clock + 2.2;  // training yard: back in 2.2 s
+      if (this.squad) {
+        // Đấu Đội: a point for the other team, back in the base after the wait.
+        const s = this.state, other = p.team === 'A' ? 'B' : 'A';
+        p.deaths = (p.deaths || 0) + 1;
+        if (this.brains?.[i]) this.brains[i].deaths++;
+        if (s.phase === 'play') s.teamScore[other]++;
+        p.wait = this.respawnWait();
+        p.respawnAt = this.clock + p.wait;
+      }
       this.emit('explode', p, i);
       return true;
     }
@@ -3152,10 +3337,14 @@
       s.players.forEach((p, i) => {
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
-          Object.assign(p, {alive: true, hp: p.maxHp, armor: p.maxArmor, x: p.spawnX ?? p.x, y: p.spawnY ?? p.y,
-            invuln: 0.4, respawnAt: 0, ammo: p.mag, reload: 0, rest: 0, piloting: false, poisonTime: 0, poisonTick: 0});
-          this.emit('pickup', p, i);
+          this.revive(p, i, {x: p.spawnX ?? p.x, y: p.spawnY ?? p.y}, 0.4);
         }
+        if (this.squad && !p.alive && p.respawnAt > 0) {
+          // Đấu Đội: back in the team's base once the wait is over.
+          p.wait = Math.max(0, p.respawnAt - this.clock);
+          if (!p.wait) this.revive(p, i, this.basePoint(p, i), SQUAD.shield);
+        }
+        if (this.squad && p.alive) this.baseEffect(p, i, dt);
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         // Q: a held key starts a skill as soon as it is ready; Lao Thủ's dive, RC drone detonate & Rối Sư's possess-dash need a new press.
         const pressed = !!controls[i].skill && !this.skillHeld[i];
@@ -3362,6 +3551,25 @@
         return;
       }
 
+      if (this.squad) {
+        // Đấu Đội: first team to the goal, or the team ahead when time is up; a tie plays on
+        // (overtime: the next point wins), then it is a draw.
+        const {A, B} = s.teamScore, lead = A > B ? 'A' : B > A ? 'B' : '';
+        const timeUp = !this.unlimited && s.time <= 1e-8;
+        if (timeUp && !lead && !s.overtime) {
+          s.overtime = true;
+          s.time = SQUAD.overtime;
+        } else if (timeUp || (lead && (Math.max(A, B) >= this.goal || s.overtime))) {
+          const winners = s.players.filter(p => p.team === lead);
+          winners.forEach(p => p.score++);
+          s.winner = winners.length ? s.players.indexOf(winners[0]) : -1;
+          s.phase = !winners.length || winners[0].score >= s.target ? 'end' : 'round';
+          this.learnRound();
+          s.time = s.phase === 'end' ? 0 : 3;
+        }
+        return;
+      }
+
       const survivors = s.players.filter(p => p.alive);
       if (survivors.length <= 1) this.settle -= dt;
       if ((!this.unlimited && s.time <= 1e-8) || this.settle <= 0 || !survivors.length) {
@@ -3420,7 +3628,7 @@
       if (!keys) continue;
       for (const key in saved.memory[hero]) {
         const e = saved.memory[hero][key];
-        if (!/^[a-z-]+\/[tmf]$/.test(key) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.base)) continue;
+        if (!/^[a-z-]+\/[tmfg]$/.test(key) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.base)) continue;
         const x = {};
         for (const k of keys) if (Number.isFinite(e.x?.[k])) x[k] = clamp(e.x[k], 0, 1);
         (MEMORY[hero] ||= {})[key] = {n: Math.max(0, e.n), base: clamp(e.base, 0, 1), x};

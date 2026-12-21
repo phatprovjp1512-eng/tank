@@ -541,6 +541,13 @@ const GAME_MODES={
     // Small-map storm (first shrink after 10 s), rounds last about a minute; time out = draw.
     opts:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3}
   },
+  team:{
+    id:'team',name:'Đấu Đội 4v4',shortName:'Đấu Đội 4v4',
+    badge:'4 ĐẤU 4 · HỒI SINH · CHẠM 15 MẠNG',accent:'#4fb4ff',
+    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định.',
+    // Team fight with respawns (see SQUAD in dist/engine.js); one match, no rounds.
+    opts:{mode:'team',cols:21,rows:11,zone:false,roundTime:240,goal:15,target:1}
+  },
   test:{
     id:'test',name:'Phòng Test Nhân Vật',shortName:'Test Nhân Vật',
     badge:'TỰ DO · BIA TẬP TỰ HỒI SINH',accent:'#8ce2be',
@@ -549,7 +556,7 @@ const GAME_MODES={
     opts:{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99}
   }
 };
-const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick,GAME_MODES.brawl];
+const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick,GAME_MODES.brawl,GAME_MODES.team];
 // Hỗn Chiến: one bot per hero nobody has picked, up to 7 heroes in all. Vòng Đao sits out (still
 // being tuned). Same order on every machine, so host and guests build the same roster.
 const BRAWL_HEROES=['red','green','hunter','engineer','blade','puppeteer','knight'];
@@ -558,6 +565,26 @@ function brawlBots(taken,count){
     const st=starterById(id);
     return {name:st.name,bot:true,color:st.colorIndex,tankId:id};
   });
+}
+
+// Đấu Đội: bots take every empty place up to 4 a team, each a hero its team does not have yet.
+// The order of heroes comes from `seed`, so host and guests (same seed: the match number) build
+// the same roster.
+const TEAM_SIZE=4;
+function teamBots(roster,seed=Math.floor(Math.random()*1e6)){
+  let r=seed>>>0||1;
+  const next=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296;
+  const bots=[];
+  for(const team of ['A','B']){
+    const taken=roster.filter(p=>p.team===team).map(p=>p.tankId);
+    const pool=BRAWL_HEROES.filter(id=>!taken.includes(id));
+    for(let k=pool.length-1;k>0;k--){const j=Math.floor(next()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
+    for(let k=taken.length;k<TEAM_SIZE;k++){
+      const id=pool[(k-taken.length)%pool.length],st=starterById(id);
+      bots.push({name:st.name,bot:true,color:st.colorIndex,tankId:id,team});
+    }
+  }
+  return bots;
 }
 
 // Bots use the two base heroes only (Nam = red, Nữ = green); colors 2 and 3 just tint
@@ -596,6 +623,12 @@ function startOfflineMode(modeId){
   if(modeId==='brawl'){
     const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id}];
     roster.push(...brawlBots([st.id],7-roster.length));
+    begin('solo',roster,0,{...cfg.opts});
+    return;
+  }
+  if(modeId==='team'){
+    const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'A'}];
+    roster.push(...teamBots(roster));
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
@@ -698,6 +731,16 @@ function openCreateRoom(){
   lobby(true);
 }
 $('create').onclick=()=>requireAuthFor(openCreateRoom);
+// Ghép Trận 4v4: a room of your own in Đấu Đội that starts looking for a match once online
+// (friends can still join it first by code, then the host looks again for the whole party).
+let autoSearch=false;
+function quickMatch(){
+  openCreateRoom();
+  net.setMode('team');
+  renderLobbyMode('team');
+  autoSearch=true;
+}
+if($('quick-match'))$('quick-match').onclick=()=>requireAuthFor(quickMatch);
 
 function renderLobbyMode(gameMode){
   const cfg=GAME_MODES[gameMode]||GAME_MODES.royale;
@@ -712,22 +755,37 @@ function lobby(host){
   const tabs=host
     ?'<div class="mode-tabs">'+MODE_LIST.map(m=>'<button type="button" class="mode-tab'+(m.id===(net?.gameMode||'royale')?' active':'')+'" data-mode="'+m.id+'">'+m.shortName+'</button>').join('')+'</div>'
     :'';
-  panel('Phòng đấu · Tối đa 12 người',
+  panel('Phòng đấu',
     '<button id="invite" class="small" title="Sao chép mã phòng">'+roomCode+'<svg><use href="#copy"/></svg></button>'+
     '<p id="status" class="note">'+(host?'Đang kết nối Internet…':'Đã vào phòng')+'</p>'+
     tabs+
     '<div id="lobby-mode-info" class="mode-summary"></div>'+
     '<div id="list" class="many"></div>'+
+    '<div id="team-actions" class="team-actions" hidden></div>'+
     (location.protocol.startsWith('http')?'<button id="link">Sao chép liên kết mời</button>':'')+
-    (host?'<button id="start" class="yellow" disabled>Chờ người chơi (2–12)</button><button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p>Đợi chủ phòng chọn chế độ và bắt đầu…</p>'),quit,true);
+    (host?'<button id="start" class="yellow" disabled>Chờ người chơi (2–12)</button>'+
+      '<button id="find-match" class="match-btn" hidden>Ghép trận</button>'+
+      '<button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p id="guest-wait">Đợi chủ phòng chọn chế độ và bắt đầu…</p>'),quit,true);
   renderLobbyMode(net?.gameMode||'royale');
   if(host){
     for(const tab of modal.querySelectorAll('.mode-tab')){
-      tab.onclick=()=>{net?.setMode(tab.dataset.mode);renderLobbyMode(tab.dataset.mode)};
+      tab.onclick=()=>{
+        if(net?.setMode(tab.dataset.mode)===false){
+          if(tab.dataset.mode==='team'&&net.count>8)notice('Đấu Đội tối đa 8 người (4 đấu 4).');
+          return;
+        }
+        renderLobbyMode(tab.dataset.mode);
+      };
     }
     $('start').onclick=()=>{
       const cfg=GAME_MODES[net?.gameMode||'royale']||GAME_MODES.royale;
       net.start(cfg.opts.target||1);
+    };
+    $('find-match').onclick=()=>{
+      if(!net)return;
+      if(net.search)net.cancelSearch();
+      else if(!net.online)setStatus('Chưa kết nối Internet, chưa ghép trận được.');
+      else net.findMatch();
     };
     $('switch-join').onclick=()=>{quit();join('')};
     setTimeout(()=>{if(net?.isHost&&!net.online&&$('status'))online(false)},9000);
@@ -735,6 +793,92 @@ function lobby(host){
   $('invite').onclick=()=>copy(roomCode);
   if($('link'))$('link').onclick=()=>copy(location.origin+location.pathname+'#'+roomCode);
 }
+function setStatus(text){if($('status'))$('status').textContent=text}
+
+// Room list: everyone in join order, or in Đấu Đội two team columns (empty places go to bots).
+let searchSince=0,searchTick=0;
+function slotRow(data,i){
+  const row=document.createElement('div');row.className='slot';
+  const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
+  const ci=colorOfTankId(tid,i);
+  row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
+  row.querySelector('strong').textContent=data.names[i];
+  row.style.color=paints[ci][0];
+  const short=data.gameMode==='team';  // two narrow columns: short tags
+  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
+  if(i===data.me)row.classList.add('me');
+  return row;
+}
+function renderRoster(data){
+  const team=data.gameMode==='team', list=$('list');
+  list.innerHTML='';
+  list.className=team?'team-cols':'many';
+  if(team){
+    for(const t of ['A','B']){
+      const col=document.createElement('div');
+      col.className='team-col';col.style.setProperty('--team',TEAM_COLORS[t]);
+      const members=data.names.map((_,i)=>i).filter(i=>(data.teams?.[i]||'A')===t);
+      col.innerHTML='<h4>Đội '+(t==='A'?'Xanh':'Đỏ')+'<small>'+members.length+'/'+TEAM_SIZE+'</small></h4>';
+      members.forEach(i=>col.append(slotRow(data,i)));
+      for(let k=members.length;k<TEAM_SIZE;k++){
+        const r=document.createElement('div');r.className='slot bot-slot';r.textContent='Bot';col.append(r);
+      }
+      list.append(col);
+    }
+  }else{
+    const slots=Math.max(6,Math.min(12,data.names.length+2));
+    for(let i=0;i<slots;i++){
+      if(i<data.names.length){list.append(slotRow(data,i));continue}
+      const row=document.createElement('div');row.className='slot';
+      row.textContent='Trống ('+(i+1)+'/12)';list.append(row);
+    }
+  }
+  // Switch team (Đấu Đội, not while looking for a match).
+  const actions=$('team-actions');
+  if(actions){
+    const mine=data.teams?.[data.me]||'A', other=mine==='A'?'B':'A';
+    const full=data.names.filter((_,i)=>(data.teams?.[i]||'A')===other).length>=TEAM_SIZE;
+    actions.hidden=!team||!!data.search;
+    actions.innerHTML='<button type="button" id="swap-team" class="small"'+(full?' disabled':'')+' style="--team:'+TEAM_COLORS[other]+'">'+
+      (full?'Đội '+(other==='A'?'Xanh':'Đỏ')+' đã đủ 4':'Sang Đội '+(other==='A'?'Xanh':'Đỏ'))+'</button>';
+    $('swap-team').onclick=()=>net?.chooseTeam(other);
+  }
+  if($('start')){
+    const n=data.names.length;
+    $('start').disabled=team?!!data.search:n<2;
+    $('start').textContent=team?(n>=8?'Bắt đầu · 4 đấu 4':'Bắt đầu · '+n+' người + '+(8-n)+' bot'):
+      n<2?'Chờ người chơi (2–12)':'Bắt đầu · '+n+'/12';
+  }
+  for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8);
+  if($('guest-wait'))$('guest-wait').textContent=data.search?'Chủ phòng đang tìm đội đối thủ…':'Đợi chủ phòng chọn chế độ và bắt đầu…';
+  searchUi(data);
+}
+// Matchmaking progress in the room: status line, the Ghép trận / Huỷ button, and after 30 s
+// without a match an offer to play the bots instead.
+function searchUi(data){
+  const team=data.gameMode==='team', state=data.search||'';
+  if(state&&!searchSince)searchSince=performance.now();
+  if(!state)searchSince=0;
+  clearTimeout(searchTick);
+  const btn=$('find-match');
+  if(btn){
+    btn.hidden=!team;
+    btn.disabled=!state&&data.names.length>TEAM_SIZE;
+    btn.textContent=state==='found'?'Đã tìm thấy trận!':state?'Huỷ tìm trận':data.names.length>TEAM_SIZE?'Ghép trận: tối đa 4 người':'Ghép trận (tìm đội khác)';
+    if(state==='found')btn.disabled=true;
+  }
+  if(!state||!$('status'))return;
+  const secs=Math.floor((performance.now()-searchSince)/1000);
+  const clock=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+  setStatus(state==='found'?'Đã tìm thấy trận! Đang vào trận…':state==='waiting'?'Đang chờ đội khác ghép vào… '+clock:'Đang tìm đội đối thủ… '+clock);
+  if(net?.isHost&&state!=='found'&&secs>=30&&$('start')){
+    $('start').disabled=false;
+    $('start').textContent='Chưa có đội · Đánh với bot';
+    $('start').onclick=()=>{net.cancelSearch();net.start(GAME_MODES.team.opts.target)};
+  }
+  if(state!=='found')searchTick=setTimeout(()=>{if(net&&$('status')&&lastRoster)searchUi(lastRoster)},1000);
+}
+let lastRoster=null;
 async function copy(text){
   try{
     await navigator.clipboard.writeText(text);
@@ -745,7 +889,18 @@ async function copy(text){
   }catch{window.prompt('Sao chép để mời bạn bè',text)}
 }
 function online(ok){
-  if($('status')&&net?.isHost)$('status').textContent=ok?'Đã kết nối · Gửi mã cho tối đa 11 bạn bè':'Chưa kết nối Internet · Đang thử lại…';
+  if($('status')&&net?.isHost&&!net.search)$('status').textContent=ok?(net.gameMode==='team'?'Đã kết nối · Mời bạn vào đội hoặc bấm Ghép trận':'Đã kết nối · Gửi mã cho tối đa 11 bạn bè'):'Chưa kết nối Internet · Đang thử lại…';
+  if(ok&&autoSearch&&net?.isHost){autoSearch=false;net.findMatch()}
+}
+// Matchmaking found a match: leave this room and join the other party's as team B.
+function moveRoom(data){
+  const st=activeStarter();
+  net?.close();
+  roomCode=data.code;lastRoster=null;
+  panel('Đã tìm thấy trận!','<p>Đang vào phòng của đội đối thủ…</p><button id="abort">Hủy</button>',quit);
+  $('abort').onclick=quit;
+  net=new Net(onNetwork,12);
+  net.join(roomCode,activeName(),st.id,{team:'B',ticket:data.ticket});
 }
 function join(code=''){
   panel('Vào phòng',
@@ -786,37 +941,33 @@ function onNetwork(event,data){
   switch(event){
     case 'online': online(data);break;
     case 'roster':{
-      if(!$('list'))lobby(false);
+      if(playing&&!finished)break;
+      if(!$('list'))lobby(net?.isHost);
+      lastRoster=data;
       renderLobbyMode(data.gameMode||'royale');
-      $('list').innerHTML='';
-      const slots=Math.max(6,Math.min(12,data.names.length+2));
-      for(let i=0;i<slots;i++){
-        const row=document.createElement('div');row.className='slot';
-        if(i<data.names.length){
-          const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
-          const ci=colorOfTankId(tid,i);
-          row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
-          row.querySelector('strong').textContent=data.names[i];
-          row.style.color=paints[ci][0];
-          row.querySelector('small').textContent=[!i?'Chủ phòng':'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
-        }else row.textContent='Trống ('+(i+1)+'/12)';
-        $('list').append(row);
-      }
-      if($('start')){
-        $('start').disabled=data.names.length<2;
-        $('start').textContent=$('start').disabled?'Chờ người chơi (2–12)':'Bắt đầu · '+data.names.length+'/12';
-      }
+      renderRoster(data);
       break;
     }
+    case 'search':
+      if(data.state==='failed'){setStatus('Không tìm được trận. Kiểm tra mạng rồi bấm Ghép trận lại.');searchSince=0}
+      else if(data.state==='idle'&&net)online(net.online);
+      break;
+    case 'move':moveRoom(data);break;
+    case 'ready':
+      // Both parties are in this room (or the wait ran out): start, bots fill the empty places.
+      if(net?.isHost)net.start(GAME_MODES.team.opts.target);
+      break;
     case 'start':{
       const cfg=GAME_MODES[data.gameMode||'royale']||GAME_MODES.royale;
       const isExplore=cfg.id==='explore';
       const opts={...cfg.opts};
       if(cfg.id==='quick'&&data.names.length>4){opts.cols=21;opts.rows=13;opts.maxItems=3}
+      const isTeam=cfg.id==='team';
       const roster=data.names.map((n,i)=>{
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
-        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
+        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':isTeam?(data.teams?.[i]||'A'):''};
       });
+      if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
       if(cfg.id==='brawl'){
         roster.push(...brawlBots(roster.map(r=>r.tankId),7-roster.length));
@@ -844,7 +995,7 @@ function onNetwork(event,data){
       if(engine?.state.players[data]){
         const p=engine.state.players[data];p.bot=true;
         if(!finished)notice(p.name+' đã rời trận. Máy sẽ chơi thay.');
-        else if(net.count<2&&$('again')){$('again').disabled=true;$('again').textContent='Bạn chơi đã rời trận'}
+        else if(net.count<2&&state?.mode!=='team'&&$('again')){$('again').disabled=true;$('again').textContent='Bạn chơi đã rời trận'}
       }
       break;
     case 'error':quit();notice(data);break;
@@ -1112,7 +1263,16 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   const scoresEl=$('scores');
   scoresEl.innerHTML='';
   const isExplore=opts.mode==='explore';
-  if(roster.length<=4&&!isExplore){
+  if(opts.mode==='team'){
+    // Đấu Đội: your card, then the team score and your kills / deaths.
+    scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
+    const pill=document.createElement('div');
+    pill.className='alive-pill team-pill';pill.id='hud-alive';
+    pill.innerHTML='<span class="team-score"><b style="color:'+TEAM_COLORS.A+'">XANH <strong id="score-a">0</strong></b>'+
+      '<i>–</i><b style="color:'+TEAM_COLORS.B+'"><strong id="score-b">0</strong> ĐỎ</b></span>'+
+      '<span class="kills">Hạ <b id="kill-count">0</b> · Ngã <b id="death-count">0</b></span>';
+    scoresEl.append(pill);
+  }else if(roster.length<=4&&!isExplore){
     roster.forEach((entry)=>scoresEl.append(buildScoreCard(entry,entry.color)));
   }else{
     scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
@@ -1192,7 +1352,9 @@ $('menu').onclick=pause;
 function result(){
   finished=true;release();
   const acc=getAccount();
-  const won=state.mode==='explore'?(state.players[state.winner]?.team==='hero'||state.winner===me):(state.winner===me);
+  const teamMode=state.mode==='team', myTeam=state.players[me]?.team;
+  const won=state.mode==='explore'?(state.players[state.winner]?.team==='hero'||state.winner===me):
+    teamMode?(state.winner>=0&&state.players[state.winner]?.team===myTeam):(state.winner===me);
   if(mode!=='shared'&&acc){
     updateAccount({
       matches:(acc.matches||0)+1,
@@ -1201,26 +1363,38 @@ function result(){
   }
   if(won||mode==='shared')sound('win');
   const winner=state.players[state.winner];
+  const teamName=t=>t==='A'?'Đội Xanh':'Đội Đỏ';
   const title=state.mode==='explore'
     ?(won?'Chinh phục Hầm Ngục thành công!':'Hầm Ngục đã đánh bại bạn!')
+    :teamMode?(!winner?'Hòa!':won?'Đội bạn thắng!':teamName(winner.team)+' thắng!')
     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
+  const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
   const learned=engine&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
-  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+learned+
+  panel(title,scoreLine+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
     (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
     '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);
-  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0));
-  for(const p of ranking){
+  const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0)||(a.deaths||0)-(b.deaths||0));
+  const resultRow=p=>{
     const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:p.i%4;
     const row=document.createElement('div');
-    row.className='slot';row.style.color=paints[ci][0];
+    row.className='slot'+(p.i===me?' me':'');row.style.color=paints[ci][0];
     row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
-    row.querySelector('strong').textContent=p.name;
-    row.querySelector('small').textContent=p.score+'đ · '+(p.kills||0)+' hạ';
-    $('list').append(row);
-  }
+    row.querySelector('strong').textContent=p.name+(teamMode&&p.bot?' (bot)':'');
+    row.querySelector('small').textContent=teamMode?(p.kills||0)+' hạ · '+(p.deaths||0)+' ngã':p.score+'đ · '+(p.kills||0)+' hạ';
+    return row;
+  };
+  if(teamMode){
+    for(const t of ['A','B']){
+      const col=document.createElement('div');
+      col.className='team-col';col.style.setProperty('--team',TEAM_COLORS[t]);
+      col.innerHTML='<h4>'+teamName(t)+'<small>'+(state.teamScore?.[t]||0)+' mạng</small></h4>';
+      ranking.filter(p=>p.team===t).forEach(p=>col.append(resultRow(p)));
+      $('list').append(col);
+    }
+  }else for(const p of ranking)$('list').append(resultRow(p));
   if($('again')){
-    $('again').disabled=!!net&&net.count<2;
+    $('again').disabled=!!net&&net.count<2&&!teamMode;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
     $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
   }
@@ -1274,7 +1448,13 @@ function hud(s){
     if(s.phase==='play'&&prevKey.startsWith('countdown'))sound('go');
     if(s.phase==='round'&&s.winner===me)sound('pickup');
   }
-  if(s.players.length<=4&&!isExplore){
+  if(s.mode==='team'){
+    syncScoreCard($('hud-me'),s.players[me],s.hearts);
+    put('score-a',String(s.teamScore?.A||0));
+    put('score-b',String(s.teamScore?.B||0));
+    put('kill-count',String(s.players[me]?.kills||0));
+    put('death-count',String(s.players[me]?.deaths||0));
+  }else if(s.players.length<=4&&!isExplore){
     const scores=$('scores').children;
     s.players.forEach((p,i)=>syncScoreCard(scores[i],p,s.hearts));
   }else{
@@ -1294,13 +1474,14 @@ function hud(s){
   }
   const isTest=s.mode==='test';
   if(isTest)put('round','Sân Tập');
+  else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
   else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
   else put('round','Vòng '+s.round);
 
   const mins=Math.floor(secs/60), rem=secs%60;
   const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime)||isTest);
-  put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):s.mode==='team'?'Đấu Đội':(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
   $('time').title=infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
@@ -1372,7 +1553,8 @@ function hud(s){
       keysHint+(hasMap?' · M bản đồ':''));
   let color='';
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
-  if(mode!=='shared'&&!player.alive)hint='Đang theo dõi trận đấu…';
+  if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
+  else if(s.mode==='team'&&s.overtime&&s.phase==='play'){hint='HIỆP PHỤ · mạng kế tiếp quyết định trận đấu!';color='#ffcf40';}
   else if(skillHold&&player.alive){
     color=skillHold.cancel?'#ff7070':'#9be1ff';
     hint=skillHold.cancel?'Thả tay để huỷ chiêu':skillHold.touch?'Kéo nút Q để ngắm · thả tay dùng chiêu · kéo vào ✕ để huỷ':'Đang ngắm chiêu · chuột chỉ hướng · thả Q để dùng · chuột phải để huỷ';

@@ -1,7 +1,7 @@
 // Soak test: whole matches of every mode with every hero played by bots (rosters like the app's).
 // Fails when a frame the host would send is refused by the guest's validFrame (the guest would
 // freeze), when a value goes NaN, or when a player ends up inside a wall or outside the map.
-//   node tests/audit.cjs [quick|explore|royale|brawl|test]   env N (matches per small mode), NR (royale)
+//   node tests/audit.cjs [quick|explore|royale|brawl|team|test]   env N (matches per small mode), NR (royale)
 'use strict';
 const fs=require('fs'), vm=require('vm'), path=require('path');
 const ROOT=path.join(__dirname,'..');
@@ -17,6 +17,7 @@ const MODES={
  explore:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3},
  quick:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']},
  brawl:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3},
+ team:{mode:'team',cols:21,rows:11,zone:false,roundTime:240,goal:15,target:1},
  test:{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99},
 };
 function blame(s,count){
@@ -33,7 +34,7 @@ const MOBS=[['red','mob'],['green','mob'],['green','mob'],['red','mob']];
 function runMatch(modeId,roster,seconds,label){
  const opts={...MODES[modeId]};
  if(modeId==='quick'&&roster.length>4){opts.cols=21;opts.rows=13;opts.maxItems=3;}
- let players=roster.map((t,i)=>({name:'B'+i,bot:modeId!=='test'||i>0,color:i%12,tankId:t,team:modeId==='explore'?'hero':''}));
+ let players=roster.map((t,i)=>({name:'B'+i,bot:modeId!=='test'||i>0,color:i%12,tankId:t,team:modeId==='explore'?'hero':modeId==='team'?(i<4?'A':'B'):''}));
  if(modeId==='explore')players.push(...MOBS.map(([t,team],k)=>({name:'M'+k,bot:true,color:k,tankId:t,team})));
  if(modeId==='test')players.push({name:'D1',bot:true,color:1,tankId:'red',team:'dummy'},{name:'D2',bot:true,color:0,tankId:'green',team:'dummy'});
  roster=players.map(p=>p.tankId);
@@ -65,6 +66,8 @@ if(!only||only==='quick')for(let k=0;k<2;k++)plan.push(['quick',shuffle([...HERO
 if(!only||only==='explore')for(let k=0;k<+(process.env.N||3);k++)plan.push(['explore',shuffle(HEROES).slice(0,1+k%3),300]);
 // Hỗn Chiến: one of each hero but Vòng Đao, as in the app.
 if(!only||only==='brawl')for(let k=0;k<+(process.env.N||3);k++)plan.push(['brawl',shuffle(HEROES.filter(h=>h!=='chakram')).slice(0,7),400]);
+// Đấu Đội: two teams of 4, any hero (Vòng Đao too: a player may pick it).
+if(!only||only==='team')for(let k=0;k<+(process.env.N||3);k++)plan.push(['team',[...shuffle(HEROES).slice(0,4),...shuffle(HEROES).slice(0,4)],420]);
 if(!only||only==='royale')for(let k=0;k<+(process.env.NR||1);k++)plan.push(['royale',shuffle([...HEROES,...HEROES]).slice(0,12),600]);
 if(!only||only==='test')for(const h of HEROES)plan.push(['test',[h],60]);
 for(const [m,r,sec] of plan){const label=m+':'+r.join('/');const res=runMatch(m,r,sec,label);if(process.env.VERBOSE)console.log(label.padEnd(70),JSON.stringify(res));}

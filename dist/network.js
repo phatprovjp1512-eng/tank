@@ -17,13 +17,19 @@
     missing: 'Không tìm thấy phòng. Hãy kiểm tra lại mã.',
     offline: 'Không thể kết nối. Hãy kiểm tra mạng rồi thử lại.',
     timeout: 'Không thể kết nối với phòng. Hãy kiểm tra mã và mạng.',
-    taken: 'Mã phòng đã được dùng. Hãy tạo phòng mới.'
+    taken: 'Mã phòng đã được dùng. Hãy tạo phòng mới.',
+    search: 'Không tìm được trận. Hãy kiểm tra mạng rồi thử lại.'
   };
   const roundNumbers = (_, v) => typeof v === 'number' && !Number.isInteger(v)
     ? Math.round(v * 1000) / 1000 : v;
 
   // Only accept bounded, finite map data before drawing a remote frame.
-  const MODES = ['royale', 'explore', 'quick', 'brawl', 'test'];
+  const MODES = ['royale', 'explore', 'quick', 'brawl', 'team', 'test'];
+  // Đấu Đội: two teams of at most TEAM_SIZE (empty places go to bots).
+  const TEAMS = ['A', 'B'], TEAM_SIZE = 4;
+  // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
+  // (MATCH + slot); a party looking for a match tries them in turn and joins the one waiting.
+  const MATCH = PREFIX + 'match-team-', SLOTS = 3;
   // Heroes: Nam (red), Nữ (green), Lao Thủ (hunter); Kỹ Sư Drone and Song Kiếm are previews.
   const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -37,7 +43,12 @@
       (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
       pLen >= count && pLen <= 20 &&
-      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' ? 0 : -1) && s.winner < pLen &&
+      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' && s.mode !== 'team' ? 0 : -1) && s.winner < pLen &&
+      (s.teamScore === undefined || (s.teamScore && TEAMS.every(t => Number.isInteger(s.teamScore[t]) && s.teamScore[t] >= 0 && s.teamScore[t] < 1000))) &&
+      (s.goal === undefined || (Number.isInteger(s.goal) && s.goal >= 0 && s.goal <= 200)) &&
+      (s.overtime === undefined || typeof s.overtime === 'boolean') &&
+      (s.bases === undefined || (Array.isArray(s.bases) && s.bases.length <= 2 && s.bases.every(b => point(b) &&
+        TEAMS.includes(b.team) && Number.isFinite(b.w) && b.w > 0 && b.w <= 6400 && Number.isFinite(b.h) && b.h > 0 && b.h <= 6400))) &&
       (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 6400)) &&
       (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
       validZone(s.zone) &&
@@ -46,7 +57,9 @@
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
-        (p.team === undefined || ['', 'hero', 'mob'].includes(p.team)) &&
+        (p.team === undefined || ['', 'hero', 'mob', ...TEAMS].includes(p.team)) &&
+        (p.deaths === undefined || (Number.isInteger(p.deaths) && p.deaths >= 0 && p.deaths < 1000)) &&
+        (p.wait === undefined || (Number.isFinite(p.wait) && p.wait >= 0 && p.wait <= 30)) &&
         (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 5000)) &&
         (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 5000)) &&
         (p.armor === undefined || (Number.isFinite(p.armor) && p.armor >= 0 && p.armor <= 5000)) &&
@@ -85,11 +98,17 @@
         point(w) && w.w > 0 && w.w <= 6400 && w.h > 0 && w.h <= 6400)));
   }
 
+  const NET_ERRORS = ['network', 'socket-error', 'socket-closed', 'server-error', 'browser-incompatible'];
+  const parse = body => { try { return typeof body === 'string' && body.length < 512 ? JSON.parse(body) : null; } catch { return null; } };
+
   class Net {
     constructor(onEvent, maxPlayers = 12) {
       this.emit = onEvent;
       this.maxPlayers = Math.max(2, Math.min(12, maxPlayers));
       this.gameMode = 'royale';
+      this.team = 'A';      // host: own team in Đấu Đội
+      this.teams = [];      // everyone's team, in roster order
+      this.search = '';     // matchmaking: '', 'searching', 'waiting' or 'found'
       this.online = false;
       this.match = 0;
       this.guests = [];
@@ -113,9 +132,12 @@
       return code;
     }
 
-    join(code, name, tankId = 'red') {
+    // opts.team asks for a team; opts.ticket is the pass matchmaking gave this party.
+    join(code, name, tankId = 'red', opts = {}) {
       if (!/^[A-Z0-9]{6}$/.test(code)) return this.fail('missing');
       this.tankId = tankId;
+      this.wantTeam = TEAMS.includes(opts.team) ? opts.team : '';
+      this.ticket = typeof opts.ticket === 'string' ? opts.ticket.slice(0, 24) : '';
       this.open(code, name, false);
       this.deadline = setTimeout(() => this.fail('timeout'), 18000);
       if (this.channel) {
@@ -200,7 +222,7 @@
         if (!active()) return;
         if (err.type === 'unavailable-id' && !this.match) this.fail('taken');
         else if (err.type === 'peer-unavailable' && !this.isHost && !this.server) this.fail('missing');
-        else if (['network', 'socket-error', 'socket-closed', 'server-error', 'browser-incompatible'].includes(err.type)) lost();
+        else if (NET_ERRORS.includes(err.type)) lost();
       });
     }
 
@@ -218,7 +240,7 @@
     hello(link) {
       this.server = link;
       link.seen = Date.now();
-      this.send(link, { type: 'hello', name: this.name, tankId: this.tankId });
+      this.send(link, { type: 'hello', name: this.name, tankId: this.tankId, team: this.wantTeam || undefined, ticket: this.ticket || undefined });
     }
 
     send(link, message) {
@@ -236,13 +258,23 @@
       if (packet.type === 'bye') return this.drop(link, 'ended');
       if (this.isHost) {
         if (packet.type === 'hello' && !this.guests.includes(link)) {
-          if (this.match || this.guests.length >= this.maxPlayers - 1) {
-            this.send(link, { type: 'reject', reason: this.match ? 'busy' : 'full' });
+          // A party matchmaking sent here has a ticket; while searching or waiting for that party,
+          // nobody else gets in.
+          const ticket = !!this.expect && typeof packet.ticket === 'string' && packet.ticket === this.expect.ticket;
+          const busy = this.match || ((this.search || this.expect) && !ticket);
+          if (busy || this.guests.length >= this.capacity() - 1) {
+            this.send(link, { type: 'reject', reason: busy ? 'busy' : 'full' });
             return;
           }
           link.name = cleanName(packet.name);
           link.tankId = HEROES.includes(packet.tankId) ? packet.tankId : 'green';
+          link.team = ticket ? 'B' : TEAMS.includes(packet.team) && this.teamCount(packet.team) < TEAM_SIZE ? packet.team : this.smallerTeam();
           this.guests.push(link);
+          this.roster();
+          if (ticket && ++this.expect.arrived >= this.expect.size) this.ready();
+        } else if (packet.type === 'team' && !this.match && !this.search && !this.expect && this.guests.includes(link) &&
+            TEAMS.includes(packet.team) && link.team !== packet.team && this.teamCount(packet.team) < TEAM_SIZE) {
+          link.team = packet.team;
           this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
@@ -258,6 +290,10 @@
       }
       if (link !== this.server) return;
       if (packet.type === 'reject') return this.fail(packet.reason === 'full' ? 'full' : 'busy');
+      if (packet.type === 'move' && /^[A-Z0-9]{6}$/.test(packet.code) && typeof packet.ticket === 'string') {
+        // Matchmaking found a match: the whole party moves to the other party's room.
+        return this.emit('move', { code: packet.code, ticket: packet.ticket.slice(0, 24) });
+      }
       if (packet.type === 'roster' || packet.type === 'start') {
         if (!Array.isArray(packet.names) || packet.names.length > 12 ||
             !Number.isInteger(packet.me) || packet.me < 1 || packet.me >= packet.names.length) return;
@@ -265,11 +301,15 @@
         this.names = packet.names.map(cleanName);
         this.tanks = Array.isArray(packet.tanks) ? packet.tanks : this.names.map(() => 'green');
         this.gameMode = MODES.includes(packet.gameMode) ? packet.gameMode : 'royale';
-        const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: packet.me };
+        this.teams = Array.isArray(packet.teams) && packet.teams.length === this.names.length && packet.teams.every(t => TEAMS.includes(t))
+          ? packet.teams : this.names.map((_, i) => TEAMS[i % 2]);
+        this.search = ['searching', 'waiting', 'found'].includes(packet.search) ? packet.search : '';
+        const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: this.search, gameMode: this.gameMode, me: packet.me };
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
           info.target = packet.target;
+          info.match = Number.isSafeInteger(packet.match) ? packet.match : 1;
         }
         this.emit(packet.type, info);
       } else if (packet.type === 'state' && this.match && packet.match === this.match) {
@@ -284,16 +324,219 @@
     }
 
     setMode(gameMode) {
-      if (this.closed || !this.isHost || !MODES.includes(gameMode)) return;
+      if (this.closed || !this.isHost || !MODES.includes(gameMode) || this.search || this.expect) return false;
+      if (gameMode === 'team' && this.count > TEAM_SIZE * 2) return false;
       this.gameMode = gameMode;
+      if (gameMode === 'team') {
+        // Too many on one side: deal everyone out again, A, B, A...
+        if (TEAMS.some(t => this.teamCount(t) > TEAM_SIZE)) [this, ...this.guests].forEach((p, i) => { p.team = TEAMS[i % 2]; });
+      }
       this.roster();
+      return true;
+    }
+
+    // Most players this room takes in its mode.
+    capacity() {
+      return this.gameMode === 'team' ? TEAM_SIZE * 2 : this.maxPlayers;
+    }
+
+    teamCount(team) {
+      return [this, ...this.guests].filter(p => p.team === team).length;
+    }
+
+    smallerTeam() {
+      return this.teamCount('B') < this.teamCount('A') ? 'B' : 'A';
+    }
+
+    // Đấu Đội: put player `index` (0 = host) on `team`, if it has room. Host only.
+    setTeam(index, team) {
+      const p = index === 0 ? this : this.guests[index - 1];
+      if (this.closed || !this.isHost || this.match || this.search || this.expect || !p || !TEAMS.includes(team) ||
+          p.team === team || this.teamCount(team) >= TEAM_SIZE) return false;
+      p.team = team;
+      this.roster();
+      return true;
+    }
+
+    // Đấu Đội: ask to play on `team` (the host's answer comes back in the roster).
+    chooseTeam(team) {
+      if (this.closed || !TEAMS.includes(team)) return false;
+      if (this.isHost) return this.setTeam(0, team);
+      if (!this.server || this.match) return false;
+      this.send(this.server, { type: 'team', team });
+      return true;
+    }
+
+    // Matchmaking for Đấu Đội: this room (one party of at most TEAM_SIZE, all on team A) looks for
+    // another party. Each MATCH slot is tried in turn; a party waiting there sends back its room
+    // code and a ticket, and this whole party moves there as team B ('move'). Nobody waiting: this
+    // party waits on the first free slot itself ('ready' once the other party is in). Progress
+    // comes as 'search' events: searching, waiting, found, failed, idle.
+    findMatch() {
+      if (this.closed || !this.isHost || this.match || this.search || this.expect || this.gameMode !== 'team' ||
+          this.count > TEAM_SIZE) return false;
+      const search = this.searching = { token: randomId(8) };
+      [this, ...this.guests].forEach(p => { p.team = 'A'; });
+      this.searchState('searching');
+      try {
+        search.scanner = new window.Peer();
+      } catch {
+        this.searchFailed(search);
+        return true;
+      }
+      search.scanner.on('open', () => this.looking(search) && this.scan(search, 0));
+      search.scanner.on('error', err => {
+        if (!this.looking(search)) return;
+        if (err.type === 'peer-unavailable') search.next?.();  // nobody waits on that slot
+        else if (NET_ERRORS.includes(err.type)) this.searchFailed(search);
+      });
+      return true;
+    }
+
+    looking(search) {
+      return !this.closed && this.searching === search;
+    }
+
+    searchState(state) {
+      this.search = state === 'failed' || state === 'idle' ? '' : state;
+      this.roster();
+      this.emit('search', { state });
+    }
+
+    scan(search, k) {
+      if (!this.looking(search)) return;
+      if (k >= SLOTS) return this.claim(search, 0);
+      let done = false, conn = null;
+      const next = () => {
+        if (done || !this.looking(search)) return;
+        done = true;
+        clearTimeout(timer);
+        conn?.close();
+        this.scan(search, k + 1);
+      };
+      search.next = next;
+      const timer = setTimeout(next, 4000);
+      try {
+        conn = search.scanner.connect(MATCH + k, { reliable: true, serialization: 'raw' });
+      } catch { conn = null; }
+      if (!conn) return next();
+      conn.on('open', () => conn.send(JSON.stringify({ type: 'mm-hello', mode: 'team', size: this.count })));
+      conn.on('data', body => {
+        const packet = parse(body);
+        if (done || !this.looking(search) || !packet) return;
+        if (packet.type === 'mm-match' && /^[A-Z0-9]{6}$/.test(packet.code) && typeof packet.ticket === 'string') {
+          done = true;
+          clearTimeout(timer);
+          this.matched(search, packet.code, packet.ticket.slice(0, 24));
+        } else if (packet.type === 'mm-busy') next();
+      });
+      conn.on('close', next);
+      conn.on('error', next);
+    }
+
+    // Nobody found: wait on slot k (or the next free one) for a party to come.
+    claim(search, k) {
+      if (!this.looking(search)) return;
+      if (k >= SLOTS) {
+        search.retry = setTimeout(() => this.scan(search, 0), 1000);
+        return;
+      }
+      let peer;
+      try {
+        peer = search.waiter = new window.Peer(MATCH + k);
+      } catch {
+        this.searchFailed(search);
+        return;
+      }
+      const mine = () => this.looking(search) && search.waiter === peer;
+      peer.on('open', () => {
+        if (!mine()) return peer.destroy();
+        this.searchState('waiting');
+        // On a later slot, look again now and then, so waiting parties end up meeting.
+        if (k > 0) search.hop = setTimeout(() => {
+          if (!mine()) return;
+          peer.destroy();
+          search.waiter = null;
+          this.scan(search, 0);
+        }, 8000);
+      });
+      peer.on('connection', conn => {
+        if (conn.serialization !== 'raw') return conn.close();
+        conn.on('data', body => this.offer(search, conn, parse(body)));
+      });
+      peer.on('error', err => {
+        if (!mine()) return;
+        if (err.type === 'unavailable-id') {
+          peer.destroy();
+          search.waiter = null;
+          this.claim(search, k + 1);
+        } else if (NET_ERRORS.includes(err.type)) this.searchFailed(search);
+      });
+    }
+
+    // A party found this waiting one: send it here with a ticket, then wait for it ('ready').
+    offer(search, conn, packet) {
+      if (packet?.type !== 'mm-hello') return;
+      const size = packet.size;
+      if (!this.looking(search) || this.match || this.expect || packet.mode !== 'team' || !Number.isInteger(size) ||
+          size < 1 || size > TEAM_SIZE || this.count > TEAM_SIZE) {
+        conn.send(JSON.stringify({ type: 'mm-busy' }));
+        return;
+      }
+      const ticket = randomId(12);
+      this.expect = { ticket, size, arrived: 0 };
+      this.expect.timer = setTimeout(() => this.ready(), 15000);  // late or lost players: bots fill in
+      conn.send(JSON.stringify({ type: 'mm-match', code: this.room.slice(PREFIX.length), ticket }));
+      this.endSearch(search, 1500);
+      this.searchState('found');
+    }
+
+    // This party found one waiting: everyone moves to its room as team B. The host goes last, so
+    // the 'move' messages are out before its room closes.
+    matched(search, code, ticket) {
+      this.endSearch(search, 300);
+      this.searchState('found');
+      for (const p of this.guests) this.send(p, { type: 'move', code, ticket });
+      setTimeout(() => { if (!this.closed) this.emit('move', { code, ticket }); }, this.guests.length ? 400 : 0);
+    }
+
+    // The other party is in (or the wait is over): time to start.
+    ready() {
+      if (!this.expect || this.expect.fired || this.closed) return;
+      this.expect.fired = true;
+      clearTimeout(this.expect.timer);
+      this.emit('ready', { size: this.count });
+    }
+
+    endSearch(search, delay = 0) {
+      if (!search) return;
+      clearTimeout(search.retry);
+      clearTimeout(search.hop);
+      search.next = null;
+      const peers = [search.scanner, search.waiter];
+      setTimeout(() => peers.forEach(p => p?.destroy()), delay);
+      if (this.searching === search) this.searching = null;
+    }
+
+    searchFailed(search) {
+      if (!this.looking(search)) return;
+      this.endSearch(search);
+      this.searchState('failed');
+    }
+
+    cancelSearch() {
+      if (!this.searching) return false;
+      this.endSearch(this.searching);
+      this.searchState('idle');
+      return true;
     }
 
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
-      const info = { names: this.names, tanks: this.tanks, gameMode: this.gameMode, me: 0 };
-      if (type === 'start') info.target = target;
+      this.teams = [this.team, ...this.guests.map(p => p.team || 'A')];
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: this.search, gameMode: this.gameMode, me: 0 };
+      if (type === 'start') Object.assign(info, { target, match: this.match });
       this.guests.forEach((p, i) => {
         p.index = i + 1;
         this.send(p, { type, ...info, me: p.index, match: this.match });
@@ -301,8 +544,13 @@
       this.emit(type, info);
     }
 
+    // Đấu Đội can start with nobody else in the room: bots take the empty places.
     start(target = 5) {
-      if (this.closed || !this.isHost || !this.guests.length) return false;
+      if (this.closed || !this.isHost || (!this.guests.length && this.gameMode !== 'team')) return false;
+      if (this.searching) this.endSearch(this.searching);
+      if (this.expect) clearTimeout(this.expect.timer);
+      this.expect = null;
+      this.search = '';
       this.match++;
       this.roster('start', target);
       return true;
@@ -357,6 +605,8 @@
     close() {
       if (this.closed) return;
       this.closed = true;
+      this.endSearch(this.searching);
+      if (this.expect) clearTimeout(this.expect.timer);
       clearTimeout(this.deadline);
       clearTimeout(this.retry);
       clearTimeout(this.dial);

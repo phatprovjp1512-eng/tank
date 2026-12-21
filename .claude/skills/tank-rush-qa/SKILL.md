@@ -27,6 +27,10 @@ node tests/rooms.cjs
 ```
 
 ```bash
+node tests/match.cjs
+```
+
+```bash
 node build.mjs && node tests/worker.mjs && node bundle.cjs releases/Tank-Rush.html
 ```
 
@@ -51,6 +55,7 @@ Lệnh cuối phải in `0`.
 | `tests/physics.cjs` | Luật từng tướng, chế độ, va chạm, 1.000 mê cung. Mỗi tướng có một khối test riêng. |
 | `tests/audit.cjs` | Soak test: trọn trận mọi chế độ (cả Hỗn Chiến), đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
 | `tests/rooms.cjs` | Phòng 12 người, đồng bộ qua BroadcastChannel. |
+| `tests/match.cjs` | Phòng Đấu Đội (chia đội, đổi đội, tối đa 4 mỗi đội, 8 người) và ghép trận 4v4 qua PeerJS giả lập: hai nhóm gặp nhau, vé, huỷ tìm, chỗ chờ bị chiếm. Dịch vụ PeerJS thật bị chặn trong môi trường phát triển, nên đây là phép thử duy nhất cho ghép trận. |
 | `tests/worker.mjs` | Máy chủ tĩnh sau bước build. |
 | `tests/browser-smoke.cjs` | Bản một tệp trong Chromium: 3 chế độ, từng tướng ở sân tập, điện thoại cảm ứng. Lỗi console là trượt. Ảnh chụp lưu vào thư mục in ra. |
 
@@ -94,6 +99,7 @@ node tests/tournament.cjs 8000 "const C=Engine.CHARACTERS;C.blade.hp=110;Engine.
 - Giải đấu dùng thói quen bot đã học (khối `TRAINED` trong `dist/engine.js`) và tắt học (`learn: false`), nên kết quả không trôi giữa các ván. Sau khi đổi chỉ số hay sửa `think()`, huấn luyện lại rồi mới đo: `node tests/train.cjs 8 250 --write` (thêm `--fresh` nếu thay đổi lớn), xem dòng "learned vs default" sau mỗi đợt (50% là chưa học được gì), rồi chạy giải đấu.
 - Muốn đo chỉ sức tướng, không tính phần bot học (mọi bot về thói quen mặc định), cho `tournament.cjs` đối số thứ hai `"Engine.loadBotMemory({version:Engine.botMemory().version,memory:{}})"`. `Engine.resetBotMemory()` thì ngược lại: quên điều đã học trong trình duyệt và quay về khối `TRAINED`.
 - Hỗn chiến 7 tướng (mỗi tướng một bot, trừ Vòng Đao, bản đồ Hỗn Chiến 25×15): `node tests/brawl.cjs 2000` (khoảng 40 giây). Mốc ngẫu nhiên là 1 trên 7 = 14%; với 2000 ván sai số khoảng ±1,5%. Bot trận đông người dùng trí nhớ riêng (`all/f`), nên sau khi đổi chỉ số hay `think()` thì huấn luyện lại riêng: `node tests/train.cjs 30 800 --brawl --write`. Chỉ số riêng của Hỗn Chiến nằm ở `MODE_TUNE.brawl` (máu, giáp, hệ số sát thương, hệ số hồi Q), không đụng đấu tay đôi. Thử mức mới mà không sửa mã: `node tests/brawl.cjs 4000 "Engine.MODE_TUNE.brawl.knight.hp=130"`. Bot đổi cách đánh theo chỉ số, nên chốt mức rồi học lại, rồi đo lại: con số trước khi học lại có thể lệch 3–5%. Muốn chạy huấn luyện mà vẫn sửa được engine: chép engine ra chỗ khác và chạy với `ENGINE=<bản sao>`, rồi chép khối `TRAINED` về.
+- Đấu Đội 4v4 (bản đồ 21×11, mỗi đội 4 tướng khác nhau rút từ 7 tướng): `node tests/team.cjs 1000` (khoảng 1 phút). Cột chính là tỉ lệ thắng của đội có tướng đó, mốc cân là 50%; với 1000 trận sai số khoảng ±3%. Bot Đấu Đội có trí nhớ riêng (`all/g`): huấn luyện bằng `node tests/train.cjs 24 160 --team --write`, dòng in sau mỗi đợt là tỉ lệ thắng của đội đã học khi gặp đội mặc định. Chỉ số riêng của Đấu Đội nằm ở `MODE_TUNE.team`. Luật căn cứ, hồi sinh và điểm nằm ở hằng `SQUAD` trong `dist/engine.js`; bot Đấu Đội dùng `squadMove` (về căn cứ khi yếu, không vào căn cứ địch).
 
 So một tướng với Nam (cách cũ):
 

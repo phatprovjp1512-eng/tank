@@ -10,6 +10,9 @@ const paints = [
   ['#7afaff', '#27bffa', '#2874d2', '#243c8d'],
   ['#fff285', '#ffbd1f', '#ed7713', '#9e401a']
 ];
+// Đấu Đội: team A is blue (Đội Xanh), team B red (Đội Đỏ), the same on every screen.
+const TEAM_COLORS = {A: '#4fb4ff', B: '#ff5a6a'};
+const TEAM_NAMES = {A: 'XANH', B: 'ĐỎ'};
 const bonuses = {
   shield: ['Khiên','#4ee6ff',10],
   speed: ['Tăng tốc','#ffdc44',8],
@@ -992,6 +995,15 @@ class Arena {
       }
       c.restore();
     }
+    // Đấu Đội: a ring in the team's color under every hero (a brighter double ring under yours).
+    const teamColor=this.s?.mode==='team'&&TEAM_COLORS[p.team];
+    if(teamColor){
+      c.save();
+      c.strokeStyle=teamColor;c.lineWidth=2;c.globalAlpha=.9;
+      c.beginPath();c.ellipse(0,15,17,6.5,0,0,Math.PI*2);c.stroke();
+      if(focus){c.globalAlpha=.45;c.beginPath();c.ellipse(0,15,21,8.5,0,0,Math.PI*2);c.stroke();}
+      c.restore();
+    }
     const bonus=bonuses[p.power];
     if(bonus){
       const [,color,duration]=bonus;
@@ -1525,10 +1537,14 @@ class Arena {
     }
 
     const labelY=p.y<54?48:(maxHp>1?-48:-38);
+    if(teamColor&&!focus&&!countdown){
+      c.font='900 10px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle=ink;
+      c.strokeText(p.name,0,labelY+2,96);c.fillStyle=teamColor;c.fillText(p.name,0,labelY+2,96);
+    }
     if(countdown){
       c.font='900 12px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle=ink;
       const label=focus?'BẠN':p.name;
-      c.strokeText(label,0,labelY,118);c.fillStyle=light;c.fillText(label,0,labelY,118);
+      c.strokeText(label,0,labelY,118);c.fillStyle=teamColor||light;c.fillText(label,0,labelY,118);
     }
     if(focus&&!countdown){
       const ay=Math.round((maxHp>1?-47:-36)+Math.sin(t*5)*1.5)-lift;
@@ -2686,6 +2702,27 @@ class Arena {
     c.restore();
   }
 
+  // Đấu Đội bases: a tinted pad in the team's color with a moving dashed edge and a heal cross.
+  drawBases(s,t){
+    const c=this.ctx;
+    for(const b of s.bases){
+      const color=TEAM_COLORS[b.team]||'#ffffff';
+      c.save();
+      c.globalAlpha=.16;c.fillStyle=color;c.fillRect(b.x+12,b.y,b.w-12,b.h);
+      c.globalAlpha=.85;c.strokeStyle=color;c.lineWidth=2;c.setLineDash([8,6]);c.lineDashOffset=-t*18;
+      c.strokeRect(b.x+13,b.y+2,b.w-15,b.h-4);
+      c.setLineDash([]);
+      const cx=Math.round(b.x+b.w/2+(b.team==='A'?4:-4)), cy=Math.round(b.y+b.h/2);
+      const pulse=.35+.25*Math.sin(t*3);
+      c.globalAlpha=pulse;c.fillStyle=color;
+      c.fillRect(cx-4,cy-14,8,28);c.fillRect(cx-14,cy-4,28,8);
+      c.globalAlpha=.9;c.font='900 11px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
+      const label='CĂN CỨ '+(TEAM_NAMES[b.team]||'');
+      c.strokeText(label,cx,b.y+18);c.fillText(label,cx,b.y+18);
+      c.restore();
+    }
+  }
+
   // Reusable Royale/Dungeon map renderer for both top-right corner radar & M full tactical map!
   drawTacticalMap(s,me,t,rx,ry,rw,rh,full=false){
     const c=this.ctx;
@@ -2735,6 +2772,12 @@ class Arena {
       }
     }
 
+    // Đấu Đội bases on the map.
+    for(const b of s.bases||[]){
+      c.fillStyle=TEAM_COLORS[b.team]+'55';
+      c.fillRect(rx+b.x*sx,ry+b.y*sy,b.w*sx,b.h*sy);
+    }
+
     // Fog of War overlay in Explore mode (before player/chest beacons!)
     if(this.fog){
       c.drawImage(this.fog,rx,ry,rw,rh);
@@ -2774,6 +2817,7 @@ class Arena {
     s.players.forEach((p,i)=>{
       if(!p.alive)return;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
+      const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
       if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
       const px=rx+p.x*sx, py=ry+p.y*sy;
       if(i===me){
@@ -2795,10 +2839,10 @@ class Arena {
         const r=full?4.5:3;
         c.fillStyle='#14101d';
         c.beginPath();c.arc(px,py,r+1.5,0,Math.PI*2);c.fill();
-        c.fillStyle=isAlly?'#64f4ff':'#ff4d6d';
+        c.fillStyle=teamColor||(isAlly?'#64f4ff':'#ff4d6d');
         c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-        if(full&&isAlly){
-          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle='#64f4ff';
+        if(full&&(isAlly||teamColor)){
+          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle=teamColor||'#64f4ff';
           c.fillText(p.name,px,py-9);
         }
       }
@@ -2824,6 +2868,12 @@ class Arena {
       c.textAlign='left';c.fillStyle='#ffcf40';
       if(explore){
         c.fillText('Rương: '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),rx+5,ry+rh+18);
+      }else if(s.teamScore){
+        const left='Xanh '+s.teamScore.A+' ', dash='– ';
+        c.fillStyle=TEAM_COLORS.A;c.fillText(left,rx+5,ry+rh+18);
+        const w=c.measureText(left).width;
+        c.fillStyle='#b2aacf';c.fillText(dash,rx+5+w,ry+rh+18);
+        c.fillStyle=TEAM_COLORS.B;c.fillText(s.teamScore.B+' Đỏ',rx+5+w+c.measureText(dash).width,ry+rh+18);
       }else if(s.zone){
         const zTxt=s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU!':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s';
         c.fillStyle=s.zone.shrinking?'#64f4ff':'#ffcf40';
@@ -2860,7 +2910,7 @@ class Arena {
     // Smooth camera following local player's piloted RC drone (or local hero / survivor while spectating)
     const meP=s.players[me];
     const myDrone=meP?.alive&&meP.piloting?(s.missiles||[]).find(m=>m.drone&&m.owner===me):null;
-    const target=myDrone||(meP?.alive?meP:s.players.find(p=>p.alive));
+    const target=myDrone||(meP?.alive?meP:(meP?.team&&s.players.find(p=>p.alive&&p.team===meP.team))||s.players.find(p=>p.alive));
     if(target&&(this.worldW>VW||this.worldH>VH)){
       const g=camGoal(target);
       const smooth=1-Math.exp(-dt*10);
@@ -2889,6 +2939,7 @@ class Arena {
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
     c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
+    if(s.bases)this.drawBases(s,t);
 
     // Golden Treasure Chests (Explore mode)
     for(const ch of s.chests||[]){
@@ -3005,6 +3056,18 @@ class Arena {
       c.fillRect(0,0,960,576);
     }
 
+    // Đấu Đội: fallen, counting down to the respawn.
+    if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
+      c.save();
+      c.fillStyle='rgba(10, 8, 18, 0.55)';c.fillRect(0,232,960,86);
+      c.font='900 30px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
+      const txt='HỒI SINH SAU '+Math.ceil(meP.wait);
+      c.strokeText(txt,480,276);c.fillStyle=TEAM_COLORS[meP.team]||'#ffcf40';c.fillText(txt,480,276);
+      c.font='700 13px VN, sans-serif';c.fillStyle='#d8d2f0';
+      c.fillText('Bạn sẽ quay lại ở căn cứ đội mình, bất tử 2,5 giây',480,302);
+      c.restore();
+    }
+
     // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
     if(this.worldW>VW+1||this.worldH>VH+1){
       const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
@@ -3020,6 +3083,8 @@ class Arena {
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.mode==='explore'){
           c.fillText('BẢN ĐỒ THÁM HIỂM · TẦNG '+s.round+' · RƯƠNG '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),480,fy-24);
+        }else if(s.teamScore){
+          c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',480,fy-24);
         }else{
           const alive=s.players.filter(p=>p.alive).length;
           const bo=s.zone?' · VÒNG BO '+s.zone.stage:'';
@@ -3029,6 +3094,7 @@ class Arena {
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const legend=s.mode==='explore'
           ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm đỏ = Lính Gác'
+          :s.teamScore?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
           :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
         c.fillText(legend,480,fy+fh+22);
         c.restore();
