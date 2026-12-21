@@ -404,6 +404,34 @@
     return false;
   }
 
+  // Life left as a share of the full bar: health + armor, or hearts in heart mode.
+  const lifeShare = q => (q.hp + (q.armor || 0)) / ((q.maxHp + (q.maxArmor || 0)) || 1);
+  // Foes that win up close: bots with a gun keep further away from these.
+  const closeFighter = q => q.tankId === 'blade' || !!q.puppet;
+  // Nearest maze cell (within `depth` steps) that none of `threats` can see, reached without
+  // walking up to one of them: bots break line of sight there to reload, wait out a cooldown or
+  // let armor grow back. Cells further from the threats win ties. Null when none is close enough.
+  function hideSpot(engine, p, threats, depth = 6) {
+    const {cols, rows} = engine, walls = engine.state.walls;
+    const start = cellAt(p, cols, rows);
+    const steps = new Map([[start, 0]]), queue = [start];
+    let best = null, bestScore = Infinity;
+    for (let k = 0; k < queue.length; k++) {
+      const cell = queue[k], n = steps.get(cell), c = center(cell, cols);
+      if (cell !== start && threats.some(t => d2(t, c) < 100 ** 2)) continue;
+      if (n > 0 && threats.every(t => trace(walls, t, c.x - t.x, c.y - t.y, SHOT_RADIUS + 2).fraction < 1)) {
+        const far = Math.min(...threats.map(t => Math.sqrt(d2(t, c))));
+        const score = n * TILE - Math.min(far, 360) * 0.6;
+        if (score < bestScore) { bestScore = score; best = c; }
+      }
+      if (n >= depth) continue;
+      for (const next of engine.links[cell]) {
+        if (!steps.has(next)) { steps.set(next, n + 1); queue.push(next); }
+      }
+    }
+    return best;
+  }
+
   function think(engine, i, dt) {
     const {players, bullets, items, walls, time, zone} = engine.state;
     const p = players[i], brain = engine.brains[i];
@@ -428,6 +456,7 @@
     }
 
     const action = {};
+    if (!p.air) brain.escape = false;
     if (p.air) {
       // Lao Thủ in the sky: keep the landing mark on the foe, then dive after a short hover.
       let target = foe;
@@ -435,15 +464,30 @@
         if (q === p || !q.alive || (p.team && p.team === q.team) || q.air) continue;
         if (!target || target.air || d2(p, q) < d2(p, target)) target = q;
       }
-      if (target && !target.air) {
+      if (target && !target.air && brain.escape) {
+        // Jumped to get away: land on the open spot in range furthest from the foe.
+        const inside = q => walls.some(w => q.x >= w.x - RADIUS && q.x <= w.x + w.w + RADIUS && q.y >= w.y - RADIUS && q.y <= w.y + w.h + RADIUS);
+        let best = -1;
+        for (let k = 0; k < 16; k++) {
+          const a = k / 16 * Math.PI * 2;
+          for (const r of [LEAP.range, LEAP.range * 0.7]) {
+            const q = {x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r};
+            if (q.x < RADIUS || q.y < RADIUS || q.x > engine.worldW - RADIUS || q.y > engine.worldH - RADIUS || inside(q)) continue;
+            const far = d2(q, target);
+            if (far > best) { best = far; action.a = a; action.reach = r; }
+            break;
+          }
+        }
+      } else if (target && !target.air) {
         action.a = Math.atan2(target.y - p.y, target.x - p.x);
         action.reach = Math.sqrt(d2(p, target));
       }
-      if (p.air === 'up') brain.hoverWait = 0.12 + Math.random() * 0.40;
+      if (p.air === 'up') brain.hoverWait = brain.escape ? 0.05 : 0.12 + Math.random() * 0.40;
       else if (p.air === 'hover' && (brain.hoverWait -= brain.delay) <= 0) action.skill = true;
       brain.action = action;
       return action;
     }
+    if (!p.piloting) brain.pilotLife = p.hp + p.armor;
     if (p.piloting) {
       // Bot piloting RC Combat Drone: fly toward nearest foe, fire plasma bolts, detonate early when close!
       const myDrone = engine.state.missiles.find(m => m.drone && m.owner === i);
@@ -456,6 +500,8 @@
         if (clear && dist2 < (DRONE.shotSpeed * DRONE.shotLife * 0.85) ** 2) action.fire = true;
         if (myDrone.age >= DRONE.arm && dist2 <= (DRONE.radius * 0.78) ** 2 && !(foe.invuln > 0.3)) action.skill = true;
       }
+      // She stands still while flying it: blow it up early once her own body takes a hit.
+      if (myDrone && myDrone.age >= DRONE.arm && p.hp + p.armor < (brain.pilotLife ?? Infinity)) action.skill = true;
       brain.action = action;
       return action;
     }
@@ -472,12 +518,30 @@
     }
     if (brain.resting && (visible || p.armor >= p.maxArmor * 0.8 || engine.clock - brain.restClock > 6)) brain.resting = false;
 
+    // Tactics: `hide` breaks line of sight instead of trading hits, when the gun is reloading,
+    // when life is low against a healthier foe (armor grows back out of combat), or, for Rối Sư,
+    // while the puppet (his real strength) is on cooldown. A foe right on top is fought instead.
+    const share = lifeShare(p), foeShare = foe ? lifeShare(foe) : 1;
+    const gunner = p.tankId === 'red' || p.tankId === 'green' || p.tankId === 'hunter' || p.tankId === 'engineer';
+    let hide = false;
+    if (foe && !outOfZone && distance > 85 ** 2) {
+      if (p.tankId === 'puppeteer' && !p.puppet && p.skillCd > 1.5 && !(foeShare < 0.34 && share > 0.5)) hide = true;
+      else if (gunner && p.reload > 0.6 && visible && distance < 330 ** 2) hide = true;
+      else if (canRegen && share < 0.3 && foeShare > share + 0.25) hide = true;
+    }
+    if (!hide) brain.hideAt = null;
+    else if (visible && (!brain.hideAt || engine.clock - brain.hideClock > 0.6)) {
+      brain.hideAt = hideSpot(engine, p, [foe]);
+      brain.hideClock = engine.clock;
+    }
+
     if (foe && visible) {
       brain.route = 0;
       brain.lastSeen = engine.clock;
       if (brain.foe !== foe) {
         brain.load = Math.max(brain.load, 0.7 + Math.random() * 0.9);
         brain.foe = foe;
+        brain.puppetShots = Math.random() < 0.6;
         brain.error = Math.random() * 0.36 - 0.18;
       }
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
@@ -555,14 +619,21 @@
           action.skill = true;
           brain.dashLife = life;
         }
-        // Ảnh Bộ: chain 2nd short dash to chase, or blink back on 3rd press when hurt/low.
+        // Ảnh Bộ: a 2nd short dash chases a foe that got away. The 3rd press is the way out:
+        // she goes back to her shadow when nobody is left in reach to cut, when she got hurt
+        // since dashing in, or just before the shadow fades.
         if (p.shadowTime > 0 && !p.dash) {
-          if (p.dashLeft > 0 && !untouchable && distance > 42 ** 2 &&
+          const inReach = distance < (RADIUS + melee.reach + 12) ** 2 && !untouchable;
+          const hurt = life < (brain.dashLife || 0) - 12 || share < 0.3;
+          const leave = (hurt || (!inReach && distance > (DASH.speed * DASH.time * 1.15) ** 2) || p.shadowTime < 0.35) &&
+            d2(foe, {x: p.shadowX, y: p.shadowY}) > distance;
+          if (p.dashLeft > 0 && !inReach && !untouchable && !hurt && distance > 42 ** 2 &&
               distance < (DASH.speed * DASH.time * 1.15) ** 2 && Math.random() < 0.45) {
             action.skill = true;
-          } else if (!p.dashLeft && (life < (brain.dashLife || 0) - 12 || life < (p.maxHp + p.maxArmor) * 0.3) &&
-              Math.random() < 0.6) {
+          } else if (leave && Math.random() < 0.6) {
+            // With a dash left, the 2nd dash goes toward the shadow first; the next press blinks home.
             action.skill = true;
+            if (p.dashLeft > 0) action.skillA = Math.atan2(p.shadowY - p.y, p.shadowX - p.x);
           }
         }
         // Đâm Lén: a close foe looking elsewhere gets circled toward its back first.
@@ -573,7 +644,12 @@
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
         else if (untouchable && distance < 130 ** 2) action.moveA = direction + Math.PI * 0.6 * brain.side;
-        else if (action.moveA === undefined) action.moveA = direction;
+        else if (action.moveA === undefined) {
+          // Walking up to a loaded gun: zigzag so the shots miss. A reloading foe gets a straight rush.
+          const loaded = WEAPONS[foe.tankId] && !(foe.reload > 0) && foe.ammo > 0;
+          const zig = loaded && distance > 110 ** 2 ? (Math.floor(engine.clock * 2.2 + i) % 2 ? 0.6 : -0.6) : 0;
+          action.moveA = direction + zig;
+        }
         brain.action = action;
         return action;
       }
@@ -593,6 +669,13 @@
         action.fire = p.charge < brain.chargeGoal && !untouchable;
       } else if (brain.load <= 0 && !p.cooldown && !(p.reload > 0) && !untouchable) {
         action.fire = true;
+        // A raised puppet is Rối Sư's strength and breaks after a few hits (stunning him):
+        // shoot it down when it is in clear sight.
+        const m = foe.puppet;
+        if (m && !(m.rise > 0) && !p.puppet && brain.puppetShots !== false && d2(p, m) < 330 ** 2 &&
+            trace(walls, p, m.x - p.x, m.y - p.y, SHOT_RADIUS + 2).fraction === 1) {
+          action.a = Math.atan2(m.y - p.y, m.x - p.x) + brain.error * 0.5;
+        }
         // Lao Thủ: charge just enough for the javelin to reach the foe before it drops (far: full).
         if (charger) {
           const need = (Math.sqrt(distance) - charger.near) / (charger.far - charger.near) + 0.12;
@@ -632,11 +715,19 @@
             brain.load = 0.75 + Math.random() * 0.6;
           }
         }
-        // Possess-dash forward to finish or engage when puppet has been up a while
-        if (!p.puppet.rise && (p.puppet.age || 0) >= PUPPET.arm + 1.2 && !untouchable &&
-            distance > 55 ** 2 && distance < 140 ** 2 && Math.random() < 0.08) {
-          action.skill = true;
-          action.fire = false;
+        // Q combo: Q1 and Q2 fly him in slashing (about 118 px each), Q3 jumps and drills down
+        // `drillRange` px ahead, so it waits for the foe to stand near that spot.
+        const m = p.puppet;
+        if (!m.rise && (m.age || 0) >= PUPPET.arm && !(m.comboCd > 0) && !untouchable && !p.dash) {
+          const d = Math.sqrt(distance);
+          if ((m.combo || 0) < 2 && d > 45 && d < PUPPET.dashSpeed * PUPPET.dashTime + 20 && Math.random() < 0.3) {
+            action.skill = true;
+            action.skillA = direction;
+          } else if (m.combo === 2 && Math.abs(d - PUPPET.drillRange) < PUPPET.drillRadius * 0.7 && Math.random() < 0.5) {
+            action.skill = true;
+            action.skillA = direction;
+          }
+          if (action.skill) action.fire = false;
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
         else if (distance < 95 ** 2) action.moveA = direction + Math.PI;
@@ -645,25 +736,49 @@
         brain.action = action;
         return action;
       }
+      // Thiên Thương Giáng as a way out: hurt and pressed up close, jump (shots fly through in
+      // the sky) and come down far from the foe (see the p.air branch above).
+      if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance < 150 ** 2 &&
+          (share < 0.4 || (closeFighter(foe) && share < 0.7)) && foeShare >= share && Math.random() < 0.5) {
+        action.skill = true;
+        action.fire = false;
+        brain.escape = true;
+      }
       // Thiên Thương Giáng onto a foe in range (not every time, and not onto a blinking one).
-      if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance > 90 ** 2 &&
+      if (!action.skill && SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance > 90 ** 2 &&
           distance < (LEAP.range * 0.9) ** 2 && !(foe.invuln > 0.3) && !foe.air && Math.random() < 0.25) {
         action.skill = true;
         action.fire = false;
       }
       // RC Combat Drone: deploy when foe is at mid-range and bot has breathing room.
-      if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > 110 ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
+      // She stands still while flying it, so only from a safe distance.
+      if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > 180 ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
           !(foe.invuln > 0.3) && Math.random() < 0.22) action.skill = true;
       // Lên Dây: raise the puppet when a fight is on.
       if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 260 ** 2 &&
           !foe.air && Math.random() < 0.35) action.skill = true;
+      // Keep 140-290 px; further from close fighters (Song Kiếm, a raised puppet). Close in when
+      // the foe is reloading or Rối Sư has no puppet: that is the time to press.
+      const keep = closeFighter(foe) && p.tankId !== 'puppeteer' ? 190 : 140;
+      const press = foe.reload > 0.5 || (foe.tankId === 'puppeteer' && !foe.puppet);
+      const reach = SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : SKILLS[p.tankId] === 'puppet' ? 230 : press ? 200 : 290;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
-      else if (shielded) action.moveA = direction + brain.side * Math.PI * 0.55;  // flank the shield
-      else if (distance < 140 ** 2) action.moveA = direction + Math.PI;
-      // Lao Thủ with the jump ready closes in to jumping range; everyone else keeps 140-290 px.
-      else if (distance > (SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : SKILLS[p.tankId] === 'puppet' ? 230 : 290) ** 2) action.moveA = direction;
+      else if (hide && brain.hideAt) {
+        const q = waypoint(engine, p, brain.hideAt);
+        action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
+        action.to = q;
+      } else if (shielded) action.moveA = direction + brain.side * Math.PI * 0.55;  // flank the shield
+      else if (distance < keep ** 2) {
+        action.moveA = direction + Math.PI;
+        // Song Kiếm right on top of a gunner: Lăn Né away.
+        if (SKILLS[p.tankId] === 'roll' && !p.skillCd && foe.tankId === 'blade' && distance < 75 ** 2 && Math.random() < 0.4) {
+          const far = ROLL.speed * ROLL.time * 0.7;
+          if (trace(walls, p, Math.cos(action.moveA) * far, Math.sin(action.moveA) * far, RADIUS).fraction === 1) action.skill = true;
+        }
+      }
+      else if (distance > reach ** 2) action.moveA = direction;
       else if (brain.load > 0.75) action.moveA = direction + brain.side * Math.PI / 2;
-    } else if (brain.resting && !outOfZone) {
+    } else if ((brain.resting || hide) && !outOfZone) {
       // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
       brain.waypoint = null;
     } else if (foe || outOfZone) {
@@ -697,14 +812,25 @@
       action.fire = true;
       brain.load = 3.2;
     }
-    // A Lao Thủ is diving down nearby: run out of the red landing circle.
+    // Song Kiếm whose dash ended out of sight of everyone: nobody to cut here, back to the shadow.
+    if (p.shadowTime > 0 && !p.dash && !p.dashLeft && !visible && Math.random() < 0.5) action.skill = true;
+    // A Lao Thủ diving down or Rối Sư drilling down nearby: run out of the landing circle.
     for (const q of players) {
-      if (q === p || !q.alive || q.air !== 'down' || !Number.isFinite(q.leapX)) continue;
+      const drill = q.air === 'drillUp' || q.air === 'drillDown';
+      if (q === p || !q.alive || (q.air !== 'down' && !drill) || !Number.isFinite(q.leapX)) continue;
       if (p.team && p.team === q.team) continue;
       const gap = Math.hypot(p.x - q.leapX, p.y - q.leapY);
-      if (gap > LEAP.radius + RADIUS + 12 || Math.random() > 0.8) continue;
+      if (gap > (drill ? PUPPET.drillRadius : LEAP.radius) + RADIUS + 12 || Math.random() > 0.8) continue;
       delete action.to;
       action.moveA = gap > 1 ? Math.atan2(p.y - q.leapY, p.x - q.leapX) : Math.random() * Math.PI * 2;
+    }
+    // An enemy drone close by can blow up any moment: get out of its blast.
+    for (const m of engine.state.missiles) {
+      if (!m.drone || m.owner === i || (p.team && players[m.owner]?.team === p.team)) continue;
+      const gap = Math.sqrt(d2(p, m));
+      if (gap > DRONE.radius + RADIUS + 10 || Math.random() > 0.7) continue;
+      delete action.to;
+      action.moveA = gap > 1 ? Math.atan2(p.y - m.y, p.x - m.x) : Math.random() * Math.PI * 2;
     }
     for (const b of bullets) {
       if ((b.owner === i && !b.bounces) || p.power === 'shield' || p.power === 'ghost' || p.skillTime > 0) continue;
@@ -828,19 +954,22 @@
   //   hp      max health; the hero dies at 0
   //   armor   max armor; soaks bullet damage before health does
   //   damage  health/armor removed by each of this hero's bullets
+  //   move    run speed multiplier (1 = 131 px/s before the map's speedMul)
   //   armorRegen  optional {delay, rate}: after `delay` seconds out of combat (no shot
   //               fired, no hit taken from or dealt to a player), armor refills at
   //               `rate` points per second; any fight stops it again (off when omitted)
   // Add new characters here as they ship; unknown ids fall back to DEFAULT_STATS.
   const DEFAULT_STATS = {hp: 100, armor: 50, damage: 25};
   const CHARACTERS = {
-    red: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},   // Nam Súng Lục
-    green: {hp: 100, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
-    hunter: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
-    engineer: {hp: 90, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
-    blade: {hp: 90, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Song Kiếm (preview)
-    puppeteer: {hp: 90, armor: 50, damage: 20, armorRegen: {delay: 4, rate: 10}},  // Rối Sư (preview)
-    knight: {hp: 100, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Hiệp Sĩ Khiên (preview)
+    // Tuned with tests/tournament.cjs (8000 bot duels, half with hearts): every hero but
+    // Vòng Đao (not tuned yet) wins 49-52% of its games.
+    red: {hp: 110, armor: 50, damage: 25, move: 1.08, armorRegen: {delay: 4, rate: 10}},   // Nam Súng Lục
+    green: {hp: 110, armor: 50, damage: 25, move: 1.08, armorRegen: {delay: 4, rate: 10}}, // Nữ Tiểu Liên
+    hunter: {hp: 75, armor: 50, damage: 25, armorRegen: {delay: 4, rate: 10}},  // Lao Thủ
+    engineer: {hp: 100, armor: 50, damage: 25, move: 1.1, armorRegen: {delay: 4, rate: 10}},  // Kỹ Sư Drone (preview)
+    blade: {hp: 120, armor: 50, damage: 17, move: 0.9, armorRegen: {delay: 4, rate: 10}},     // Song Kiếm (preview)
+    puppeteer: {hp: 60, armor: 50, damage: 20, armorRegen: {delay: 4, rate: 10}},  // Rối Sư (preview)
+    knight: {hp: 85, armor: 50, damage: 13, armorRegen: {delay: 4, rate: 10}},     // Hiệp Sĩ Khiên (preview)
     chakram: {hp: 90, armor: 50, damage: 14, armorRegen: {delay: 4, rate: 10}}      // Chiến Binh Vòng Đao (preview)
   };
   const statsOf = tankId => CHARACTERS[tankId] || DEFAULT_STATS;
@@ -850,7 +979,7 @@
   // in-flight limit) and the direction is locked once started. Rolling into a wall bounces
   // off it once: the roll turns back off the wall and goes on for what was left of it, at
   // least `rebound` seconds (~45px); a second wall stops it. The gun is blocked for 0.2s after.
-  const ROLL = {time: 0.4, speed: 320, cooldown: 10, fireDelay: 0.2, rebound: 0.14};
+  const ROLL = {time: 0.4, speed: 320, cooldown: 6, fireDelay: 0.2, rebound: 0.14};
   const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash', puppeteer: 'puppet', knight: 'guard', chakram: 'orbit'};
   // Song Kiếm (preview, Test Nhân Vật only): no gun and no magazine. Holding fire chains cuts,
   // Liên Trảm, one blade then the other, each a short step forward:
@@ -860,15 +989,15 @@
   //   spin          every `every`-th cut in a row is a full turn instead: it hits all round
   //                 her and cuts enemy bullets in its reach out of the air
   const MELEE = {
-    blade: {reach: 42, arc: 1.05, damage: 13, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
-      spin: {every: 3, reach: 50, damage: 22, hearts: 1, delay: 0.7, knock: 18}}
+    blade: {reach: 42, arc: 1.05, damage: 17, hearts: 1, delay: 0.5, step: 10, chain: 1.2, knock: 6,
+      spin: {every: 3, reach: 50, damage: 28, hearts: 1, delay: 0.7, knock: 18}}
   };
   // Song Kiếm's Q, Ảnh Bộ, three presses:
   //   Press 1: short, snappy dash (~95 px) leaving a shadow at the starting position.
   //   Press 2: second short dash (~95 px) in the current move/aim direction (keeping the original shadow).
   //   Press 3: blink back onto the original shadow left at the start of Dash 1!
   // Shots fly through her mid-dash, she slips through players, and cuts every foe brushed past.
-  const DASH = {time: 0.14, speed: 680, width: 22, damage: 14, hearts: 1, cooldown: 6.5, shadow: 2.6, dashes: 2, fireDelay: 0.08};
+  const DASH = {time: 0.14, speed: 680, width: 22, damage: 17, hearts: 1, cooldown: 9, shadow: 2.6, dashes: 2, fireDelay: 0.08};
   // Song Kiếm's passive, Đâm Lén: a cut that lands from behind a foe (more than `angle` rad from
   // where the foe is aiming) does `bonus` times the damage; in heart mode, where damage does not
   // count, it slows the foe to `slow` speed for `slowTime` seconds instead.
@@ -899,25 +1028,27 @@
     time: 4, arm: 0.25, near: 6, far: 38, width: 38, arc: 1.05, turn: 0, slow: 0, max: 6,
     reflectMul: 1.18,
     range: 136, cone: 0.82, base: 18, per: 7, knock: 28, perKnock: 9, hearts: 1, heartCharge: 2,
-    cooldown: 11, recover: 0.2
+    cooldown: 10, recover: 0.2
   };
-  // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 30s cooldown):
-  //   - Summon (Q): raises his Gothic Marionette for 20s (30s cooldown).
+  // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 35s cooldown):
+  //   - Summon (Q): raises his Gothic Marionette for 20s (35s cooldown).
   //     * Tap attack: Marionette steps right beside Rối Sư and extends its articulated arm to slash VERY FAR ahead!
   //     * Hold & release: Marionette charges and spits 1 HUGE, powerful venomous poison needle forward!
   //   - While transformed, 3-hit Q Joint Combo:
   //     * Q Combo 1: Rối Sư + Marionette fly forward together slashing side-by-side!
   //     * Q Combo 2: Chained 2nd joint forward slash-dash!
   //     * Q Combo 3: Rối Sư + Marionette leap into the sky together & plunge down with a spinning Marionette Drill slam!
+  //   - After Q3 the puppet stays up: the Q combo waits `comboRest` s, then starts again at Q1.
+  //     Puppet form only ends when its 20s run out (or the puppet is shot down).
   //   - Enemies can shoot the puppet down (`hp`, `hitbox`) to stun Rối Sư briefly (`stun`).
   const PUPPET = {
-    cast: 0.35, time: 20, cooldown: 30, arm: 0.22, hp: 55, hitbox: 15,
+    cast: 0.35, time: 20, cooldown: 35, arm: 0.22, hp: 55, hitbox: 15,
     follow: 34, speed: 460, stun: 0.5, slow: 0.92,
-    lungeRange: 18, lungeTime: 0.34, slashReach: 92, slashArc: 0.92, slashDmg: 20, slashHearts: 1, slashDelay: 0.30, slashKnock: 11,
-    needleTap: 0.16, needleTime: 0.50, needleSpeed: 480, needleLife: 0.92, needleMin: 28, needleDmg: 46,
+    lungeRange: 18, lungeTime: 0.34, slashReach: 92, slashArc: 0.92, slashDmg: 16, slashHearts: 1, slashDelay: 0.30, slashKnock: 11,
+    needleTap: 0.16, needleTime: 0.50, needleSpeed: 480, needleLife: 0.92, needleMin: 24, needleDmg: 36,
     poisonTime: 3.0, poisonInterval: 0.60, poisonDmg: 6, poisonSlow: 0.80,
     dashTime: 0.19, dashSpeed: 620, dashWidth: 28, dashDmg: 22, dashHearts: 1, dashKnock: 12, dashFireDelay: 0.08,
-    comboCd: 0.22, drillRange: 135, drillRise: 0.26, drillDive: 0.34, drillRadius: 68, drillDmg: 42, drillHearts: 1, drillKnock: 24, drillRecover: 0.28
+    comboCd: 0.22, comboRest: 6, drillRange: 135, drillRise: 0.26, drillDive: 0.34, drillRadius: 68, drillDmg: 34, drillHearts: 1, drillKnock: 24, drillRecover: 0.28
   };
   // Kỹ Sư Drone's Q, Drone Chiến Đấu (RC Combat Drone):
   // - First press launches the drone; Kỹ Sư Drone stands completely still holding the RC controller.
@@ -927,7 +1058,7 @@
   // - Pressing Q again early (after `arm` debounce) detonates the drone immediately at its current spot!
   // - Enemies can shoot the drone down (no blast) or attack the stationary engineer directly.
   const DRONE = {speed: 157, life: 10, arm: 0.25, fireDelay: 0.55, shotSpeed: 360, shotLife: 0.42,
-    shotDamage: 10, shotSpread: 4.5, seek: 6 * TILE, hitbox: 10, radius: 60, damage: 38, hearts: 1, knock: 40, cooldown: 14};
+    shotDamage: 10, shotSpread: 4.5, seek: 6 * TILE, hitbox: 10, radius: 60, damage: 38, hearts: 1, knock: 40, cooldown: 11};
   // Lao Thủ's Q, Thiên Thương Giáng, two presses: the first flies straight up (rise), the hero
   // then hangs in the sky (hover) over the take-off spot with the range circle around it; the
   // second press dives down spear first onto the mouse, or onto the circle's edge toward the
@@ -942,7 +1073,7 @@
   // Tuned with bot matches (bots run out of the red circle): about as strong as Nam/Nữ in both
   // health modes (the slam does 25 in health mode; with hearts any hit costs one heart).
   const LEAP = {range: 4 * TILE, rise: 0.24, hover: 1.3, dive: 0.45, radius: 48, damage: 25, hearts: 1,
-    recover: 0.4, cooldown: 14, knock: 36, aimSpeed: 420};
+    recover: 0.4, cooldown: 11, knock: 36, aimSpeed: 420};
   // Chiến Binh Vòng Đao (preview): two bronze chakrams instead of a gun. Fire throws one while any
   // is in hand: it flies straight `range` px (or to the first wall), turns, and flies back to her
   // hand at `back` px/s, through walls. It cuts each enemy it passes once per throw (damage; heart
@@ -1374,7 +1505,7 @@
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
       const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1) *
         (p.guard > 0 ? GUARD.slow : 1) * (p.cleave > 0 ? CLEAVE.slow : 1);
-      const speed = (p.power === 'speed' ? 190 : 131) * (input.pace || 1) * speedMul * charging * slowed;
+      const speed = (p.power === 'speed' ? 190 : 131) * (statsOf(p.tankId).move || 1) * (input.pace || 1) * speedMul * charging * slowed;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -1861,7 +1992,7 @@
       return true;
     }
 
-    // Lên Dây (Q Summon): summon the Gothic Marionette behind Rối Sư for 20s (30s cooldown) with 3 Q-combo strikes ready!
+    // Lên Dây (Q Summon): summon the Gothic Marionette behind Rối Sư for 20s (35s cooldown) with 3 Q-combo strikes ready!
     raisePuppet(p, i) {
       if (p.puppet || p.cooldown > 0.2) return false;
       const a = heading(p.a);
@@ -2043,7 +2174,8 @@
       return true;
     }
 
-    // Q3 Drill Slam impact on landing: massive AoE drill shockwave + poison, then concludes puppet form!
+    // Q3 Drill Slam impact on landing: massive AoE drill shockwave + poison. The puppet stays up:
+    // the Q combo restarts at Q1 once `comboRest` has passed.
     drillSlam(p, i) {
       const {players, walls} = this.state;
       this.emit('drillSlam', p, i);
@@ -2056,7 +2188,10 @@
         const a = q.x === p.x && q.y === p.y ? Math.random() * Math.PI * 2 : Math.atan2(q.y - p.y, q.x - p.x);
         this.shove(q, a, PUPPET.drillKnock);
       });
-      delete p.puppet;
+      if (p.puppet) {
+        p.puppet.combo = 0;
+        p.puppet.comboCd = this.gameMode === 'test' ? 1.5 : PUPPET.comboRest;
+      }
       delete p.leapX; delete p.leapY;
     }
 
@@ -2729,7 +2864,8 @@
         } else if (p.alive && p.piloting) {
           if (pressed) this.detonateDrone(p, i);
         } else if (p.alive && p.puppet) {
-          if (pressed) this.puppetQAsk[i] = true;
+          // A press is kept for the short gap between combo steps, not through the long rest after Q3.
+          if (pressed) this.puppetQAsk[i] = !(p.puppet.comboCd > PUPPET.comboCd + 0.1);
           if (this.puppetQAsk[i] && !p.dash && !p.air && !(p.puppet.rise > 0) && (p.puppet.age || 0) >= PUPPET.arm && !(p.puppet.comboCd > 0)) {
             this.puppetQAsk[i] = false;
             this.puppetComboQ(p, i, controls[i]);

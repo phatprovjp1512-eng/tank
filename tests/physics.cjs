@@ -1,5 +1,7 @@
 require('../dist/engine.js');
 const assert=require('node:assert/strict');
+// Full health + armor of a player, whatever the hero's stats are.
+const fullLife=q=>q.maxHp+q.maxArmor;
 // Classic-gun sims use an unlisted character id so power-up timings stay independent of the hero gun rules.
 function sim(n=2,lives=1){
  const e=new Engine(Array.from({length:n},(_,i)=>({name:'Tank'+i,bot:false,tankId:'test-classic'})),1,lives);
@@ -150,12 +152,12 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  step(e,205); assert(p.alive); assert.equal(p.power,'');
 }
 // Default 3 lives (3 hearts): survives 2 hits, eliminated on 3rd hit, refills on next round.
-// Health and armor: every hero starts at 100 health and 50 armor, bullets deal 25,
-// armor soaks damage first, the 6th hit kills, and a new round refills both bars.
+// Health and armor: Nam/Nữ start at 110 health and 50 armor, bullets deal 25,
+// armor soaks damage first, the 7th hit kills, and a new round refills both bars.
 {
  const C=Engine.CHARACTERS;
  assert.deepEqual(Object.keys(C).sort(),['blade','chakram','engineer','green','hunter','knight','puppeteer','red']); // Kỵ Sĩ and Boss are gone; Lao Thủ, Kỹ Sư Drone, Song Kiếm, Rối Sư, Hiệp Sĩ and Vòng Đao (previews) added
- for(const id of ['red','green']) assert.deepEqual(C[id],{hp:100,armor:50,damage:25,armorRegen:{delay:4,rate:10}});
+ for(const id of ['red','green']) assert.deepEqual(C[id],{hp:110,armor:50,damage:25,move:1.08,armorRegen:{delay:4,rate:10}});
  assert.deepEqual(Engine.statsOf('someone-new'),{hp:100,armor:50,damage:25});
  const e=new Engine([{name:'P1',bot:false,color:1,tankId:'red'},{name:'P2',bot:false,color:0,tankId:'green'}],2);
  const s=e.state;
@@ -163,27 +165,27 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  step(e,180);
  assert.equal(s.phase,'play');
  const [a,b]=s.players;
- assert.equal(a.hp,100); assert.equal(a.maxHp,100); assert.equal(a.armor,50); assert.equal(a.maxArmor,50);
+ assert.equal(a.hp,110); assert.equal(a.maxHp,110); assert.equal(a.armor,50); assert.equal(a.maxArmor,50);
  Object.assign(b,{x:220,y:96,a:Math.PI});
- const expected=[[100,25],[100,0],[75,0],[50,0],[25,0]];
+ const expected=[[110,25],[110,0],[85,0],[60,0],[35,0],[10,0]];
  for(const [hp,armor] of expected){
+  if(!a.ammo) Object.assign(a,{ammo:5,reload:0}); // 5-round magazine: skip the swap for this health check
   step(e,1,[{fire:true,a:0}]); step(e,35);
   assert.equal(b.hp,hp); assert.equal(b.armor,armor); assert.equal(b.alive,true);
   step(e,25); // clear hit invuln
  }
- Object.assign(a,{ammo:5,reload:0}); // 5-round magazine: skip the swap for this health check
  step(e,1,[{fire:true,a:0}]); step(e,35);
  assert.equal(b.hp,0); assert.equal(b.alive,false);
  step(e,10); assert.equal(s.phase,'round'); assert.equal(a.score,1);
- step(e,150); assert.equal(s.phase,'countdown'); assert.equal(b.hp,100); assert.equal(b.armor,50);
+ step(e,150); assert.equal(s.phase,'countdown'); assert.equal(b.hp,110); assert.equal(b.armor,50);
 }
 // damage(): custom amounts, armor-piercing hits, one-hit-kill rule and optional armor regen.
 {
  const e=new Engine([{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; step(e,180);
  const p=s.players[0];
- e.damage(0,-1,60); assert.equal(p.armor,0); assert.equal(p.hp,90); // 50 soaked, 10 through
- p.invuln=0; e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,75);
+ e.damage(0,-1,60); assert.equal(p.armor,0); assert.equal(p.hp,100); // 50 soaked, 10 through
+ p.invuln=0; e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,85);
  const k=new Engine([{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5,0,{oneHitKill:true});
  step(k,180); k.damage(1,0); assert.equal(k.state.players[1].alive,false);
  // Storm damage (no attacker) is not combat: it does not reset the out-of-combat timer.
@@ -219,15 +221,15 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
 // next shot, 10s cooldown.
 {
  assert.deepEqual(Engine.SKILLS,{red:'roll',green:'roll',hunter:'leap',engineer:'drone',blade:'dash',puppeteer:'puppet',knight:'guard',chakram:'orbit'});
- assert.deepEqual(Engine.ROLL,{time:0.4,speed:320,cooldown:10,fireDelay:0.2,rebound:0.14});
+ assert.deepEqual(Engine.ROLL,{time:0.4,speed:320,cooldown:6,fireDelay:0.2,rebound:0.14});
  const e=new Engine([{name:'Nam',bot:false,tankId:'red'},{name:'Nu',bot:false,tankId:'green'}],5);
  const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
  step(e,180);
  const [p,q]=s.players;
- // Standing still: rolls toward the aim, about 128px in 0.4s, then the 10s cooldown runs.
+ // Standing still: rolls toward the aim, about 128px in 0.4s, then the 6s cooldown runs.
  Object.assign(p,{x:300,y:300,a:0}); Object.assign(q,{x:700,y:500});
  step(e,1,[{skill:true,a:0}]);
- assert(p.skillTime>0.37&&p.skillTime<=0.4); assert.equal(p.rollA,0); assert(p.skillCd>9.9);
+ assert(p.skillTime>0.37&&p.skillTime<=0.4); assert.equal(p.rollA,0); assert(p.skillCd>Engine.ROLL.cooldown-0.1);
  assert(s.events.some(ev=>ev.type==='skill'));
  step(e,23,[{up:true,a:Math.PI/2}]); step(e,8);      // move input cannot steer the roll
  assert.equal(p.skillTime,0);
@@ -264,8 +266,8 @@ function step(e,n,controls=[]){for(let i=0;i<n;i++)e.step(1/60,controls);}
  // Bullets fly through a rolling hero, and storm damage still lands.
  s.bullets=[]; p.skillCd=0; p.invuln=0; Object.assign(p,{x:300,y:300}); Object.assign(q,{x:300,y:200});
  step(e,1,[{skill:true,a:0}]);
- assert.equal(e.damage(0,1),false); assert.equal(p.hp,100); assert.equal(p.armor,50);
- e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,85);
+ assert.equal(e.damage(0,1),false); assert.equal(p.hp,110); assert.equal(p.armor,50);
+ e.damage(0,-1,15,{pierceArmor:true}); assert.equal(p.hp,95);
  step(e,45);
  // Gun comes back full: a roll refills the magazine and cancels a reload in progress.
  s.bullets=[]; p.skillCd=0; p.cooldown=0; p.ammo=0; p.reload=3;
@@ -434,8 +436,8 @@ for(let i=0;i<1000;i++) {
  s.zone.x=s.worldW/2; s.zone.y=s.worldH/2; s.zone.r=260;
  Object.assign(s.players[1],{x:s.zone.x,y:s.zone.y});
  step(e,166); // ~2.75s -> storm tick at 2.6s
- assert.equal(s.players[0].hp,85); assert.equal(s.players[0].armor,50); // storm ignores armor
- assert.equal(s.players[1].hp,100);
+ assert.equal(s.players[0].hp,95); assert.equal(s.players[0].armor,50); // storm ignores armor
+ assert.equal(s.players[1].hp,110);
 }
 // Mega 65x45 10-minute Royale maze (2,925 cells, 12 players, no random loot, 35s first zone wait).
 {
@@ -477,8 +479,8 @@ for(let i=0;i<1000;i++) {
  Object.assign(s.players[1],{x:200,y:100,a:Math.PI});
  step(e,1,[{fire:true,a:0},{},{}]);
  step(e,30);
- assert.equal(s.players[1].hp,100); assert.equal(s.players[1].armor,50);
- assert.equal(s.players[2].hp,100);
+ assert.equal(s.players[1].hp,110); assert.equal(s.players[1].armor,50);
+ assert.equal(s.players[2].hp,110);
  // Chest opening heals hurt hero & increments chestsOpened; opening all 5 clears the floor!
  s.players[0].hp=50;
  for(const ch of s.chests){
@@ -486,7 +488,7 @@ for(let i=0;i<1000;i++) {
   step(e,1);
  }
  assert.equal(s.chestsOpened,5);
- assert.equal(s.players[0].hp,100); // +30 per chest, capped at max health
+ assert.equal(s.players[0].hp,110); // +30 per chest, capped at max health
  assert.equal(s.players[0].power,''); // chests no longer hand out powers
  step(e,10);
  assert.equal(s.phase,'round');
@@ -531,11 +533,11 @@ for(let i=0;i<1000;i++) {
  step(e,180);
  const p=s.players[0]; Object.assign(p,{x:480,y:300}); Object.assign(s.players[1],{x:120,y:120});
  s.items.push({x:p.x,y:p.y,type:'medkit'});
- step(e,2); assert.equal(s.items.length,1,'full health: the medkit stays'); assert.equal(p.hp,100);
+ step(e,2); assert.equal(s.items.length,1,'full health: the medkit stays'); assert.equal(p.hp,110);
  p.hp=30; p.power='speed'; p.powerTime=5;
  step(e,1); assert.equal(s.items.length,0); assert.equal(p.hp,70); assert.equal(p.power,'speed');
  assert(s.events.some(ev=>ev.type==='pickup'&&ev.item==='medkit'));
- p.hp=90; s.items.push({x:p.x,y:p.y,type:'medkit'}); step(e,1); assert.equal(p.hp,100,'capped at max');
+ p.hp=100; s.items.push({x:p.x,y:p.y,type:'medkit'}); step(e,1); assert.equal(p.hp,110,'capped at max');
  s.items.push({x:p.x,y:p.y,type:'armor'});
  step(e,2); assert.equal(s.items.length,1,'full armor: it stays');
  p.armor=5; step(e,1); assert.equal(p.armor,p.maxArmor); assert.equal(s.items.length,0);
@@ -624,7 +626,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
 // Other modes keep health and armor.
 {
  const r=new Engine([{name:'A',tankId:'red'},{name:'B',tankId:'green'}],1,0,{mode:'royale',zone:true,cols:21,rows:15});
- assert.equal(r.state.hearts,0); assert.equal(r.state.players[0].hp,100); assert.equal(r.state.players[0].armor,50);
+ assert.equal(r.state.hearts,0); assert.equal(r.state.players[0].hp,110); assert.equal(r.state.players[0].armor,50);
 }
 // Hero bullets bounce 4 times: the fifth wall breaks them (before their 3 s run out).
 // Each bounce adds 4 damage (25, 29, 33, 37, 41), and a bullet never hurts its own shooter.
@@ -645,7 +647,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(!s.bullets.includes(shot),'broke on the fifth wall'); assert.equal(most,5,'four bounces, then the fifth hit breaks it');
  assert.deepEqual(dmgs.slice(0,4),[29,33,37,41],'each bounce hits 4 harder');
  assert(shot.age<3);
- assert.equal(a.hp+a.armor,150,'shooter stood in the path of her own bouncing bullet and took nothing');
+ assert.equal(a.hp+a.armor,a.maxHp+a.maxArmor,'shooter stood in the path of her own bouncing bullet and took nothing');
 }
 // A bank shot lands its extra damage: one bounce off a wall into a foe does 29.
 {
@@ -664,8 +666,8 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  const W=Engine.WEAPONS.hunter, C=W.charge, K=W.slash, L=Engine.LEAP;
  assert.equal(W.mag,3); assert.equal(W.reload,3); assert.equal(W.bounces,0); assert.equal(C.time,1.8);
  assert.equal(C.min,30); assert.equal(C.damage,80); assert(K.reach<=50,'the slash is short');
- assert.equal(Engine.CHARACTERS.hunter.hp,90); assert.equal(Engine.SKILLS.hunter,'leap');
- assert.equal(L.range,256); assert.equal(L.cooldown,14); assert.equal(L.radius,48); assert.equal(L.recover,0.4);
+ assert.equal(Engine.CHARACTERS.hunter.hp,75); assert.equal(Engine.SKILLS.hunter,'leap');
+ assert.equal(L.range,256); assert.equal(L.cooldown,11); assert.equal(L.radius,48); assert.equal(L.recover,0.4);
  const mk=(opts={})=>{
   const e=new Engine([{name:'Lao',bot:false,tankId:'hunter'},{name:'A',bot:false,tankId:'red'},{name:'B',bot:false,tankId:'green'}],5,0,opts);
   const s=e.state; e.itemDelay=Infinity; s.walls=s.walls.slice(0,4); s.items=[];
@@ -721,8 +723,8 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(j.charged); assert.equal(j.dmg,80); assert.equal(j.left,2); assert(!j.fall,'a full charge never drops');
   assert(Math.abs(Math.hypot(j.vx,j.vy)-W.speed*C.speed)<1e-6);
   fly(e);
-  assert.equal(a.armor,0); assert.equal(a.hp,70,'80 = 50 armor + 30 hp');
-  assert.equal(b.armor,0); assert.equal(b.hp,70,'went through the first and hit the second');
+  assert.equal(a.armor,0); assert.equal(a.hp,a.maxHp-30,'80 = 50 armor + 30 hp');
+  assert.equal(b.armor,0); assert.equal(b.hp,b.maxHp-30,'went through the first and hit the second');
   const e2=mk(), h2=e2.state.players[0]; Object.assign(h2,{x:150,y:300});
   hold(e2,30,{a:0,right:true});
   assert(Math.abs(slowed/(h2.x-150)-C.slow)<0.02,'charging walks at 70%');
@@ -940,7 +942,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
    {name:'Lao Thủ',bot:false,color:3,tankId:'hunter',team:'hero'},
    {name:'Bia',bot:true,color:1,tankId:'red',team:'dummy'}
   ],99,0,{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99});
-  assert(e.switchHero(0,'engineer')&&e.state.players[0].mag===4&&e.state.players[0].maxHp===90);
+  assert(e.switchHero(0,'engineer')&&e.state.players[0].mag===4&&e.state.players[0].maxHp===Engine.CHARACTERS.engineer.hp);
  }
  // Q, Drone Chiến Đấu (RC Combat Drone): engineer stands still holding controller, WASD flies drone,
  // fire shoots plasma bolts forward, Q again detonates early at drone position, auto-explodes after 10s.
@@ -1038,7 +1040,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  // Hold fire: cut, cut, spin = 16 + 16 + 26, each cut steps her forward; no ammo, no reload.
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  assert.equal(p.mag,0); assert.equal(p.maxHp,90);
+  assert.equal(p.mag,0); assert.equal(p.maxHp,Engine.CHARACTERS.blade.hp);
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:350,y:300,a:Math.PI}); Object.assign(b,{x:880,y:540});
   const h0=life(a);
   let evs=run(e,1,()=>[{fire:true,a:0},{},{}]);
@@ -1208,7 +1210,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert.equal(W.mag,1,'throwing knife auto-reloads after 1 throw');
  assert.equal(W.slash.reach,26,'short close-range dagger slash');
  assert.equal(P.time,20,'puppet lasts 20s');
- assert.equal(P.cooldown,30,'puppet cooldown is 30s');
+ assert.equal(P.cooldown,35,'puppet cooldown is 35s');
  const mk=(opts={})=>{
   const e=new Engine([
    {name:'Rối Sư',bot:false,color:3,tankId:'puppeteer',team:''},
@@ -1224,15 +1226,15 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  // 1) Base form tap = short curved daggerSlash (reach 26, alternates front/back, 0 ammo, works while reloading).
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  assert.equal(p.mag,1); assert.equal(p.maxHp,90);
+  assert.equal(p.mag,1); assert.equal(p.maxHp,Engine.CHARACTERS.puppeteer.hp);
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:336,y:300}); Object.assign(b,{x:368,y:300});
   run(e,2,()=>[{fire:true,a:0},{},{}]);
   const evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
   assert(evs.includes('daggerSlash'),'quick tap performs distinct daggerSlash');
   assert.equal(p.cutHand,'front','first slash uses forehand');
   assert.equal(p.ammo,1,'dagger slash uses no ammo');
-  assert.equal(150-life(a),W.slash.damage,'hits close foe within short dagger reach');
-  assert.equal(life(b),150,'does NOT hit distant foe (short reach 26)');
+  assert.equal(fullLife(a)-life(a),W.slash.damage,'hits close foe within short dagger reach');
+  assert.equal(life(b),fullLife(b),'does NOT hit distant foe (short reach 26)');
   a.invuln=0; a.x=336;
   run(e,Math.ceil(W.slash.cooldown*60)+1);
   run(e,2,()=>[{fire:true,a:0},{},{}]);
@@ -1252,7 +1254,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert.equal(p.ammo,0,'ammo empty after 1 throw');
   assert(p.reload>W.reload-0.05&&evs.includes('reload'),'auto-reloads immediately after 1 throw');
   run(e,40);
-  assert.equal(150-life(a),W.charge.damage,'full-charge knife deals full charge damage');
+  assert.equal(fullLife(a)-life(a),W.charge.damage,'full-charge knife deals full charge damage');
   // Mid-reload tap daggerSlash still works!
   Object.assign(a,{x:334,invuln:0}); p.cooldown=0;
   run(e,2,()=>[{fire:true,a:0},{},{}]);
@@ -1277,7 +1279,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   evs=run(e,1,()=>[{fire:false,a:0},{},{}]);
   assert(evs.includes('puppetSlash'),'tap triggers puppet extended-arm slash');
   assert(p.puppet.x>p.x&&p.puppet.x<=p.x+P.lungeRange+2,'Marionette stays right next to Rối Sư: '+(p.puppet.x-p.x));
-  assert.equal(150-life(a),P.slashDmg,'extended arm slash hits distant foe 115px from Rối Sư');
+  assert.equal(fullLife(a)-life(a),P.slashDmg,'extended arm slash hits distant foe 115px from Rối Sư');
  }
  // 4) Hold & release while puppet active: Marionette spits 1 HUGE, powerful venomous needle (pierces + strong DoT)!
  {
@@ -1294,7 +1296,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   run(e,30);
   assert(a.poisonTime>0&&b.poisonTime>0,'giant needle pierced and poisoned both targets');
   const hpAfterDirect=life(a);
-  assert.equal(150-hpAfterDirect,P.needleDmg,'giant needle dealt full direct damage');
+  assert.equal(fullLife(a)-hpAfterDirect,P.needleDmg,'giant needle dealt full direct damage');
   evs=run(e,Math.ceil(P.poisonInterval*60)+4);
   assert(evs.includes('poison')&&life(a)<hpAfterDirect,'strong poison DoT ticks over time');
  }
@@ -1332,9 +1334,19 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('drillDive')&&p.air==='drillDown','transitions into spinning Marionette Drill dive');
   assert(e.damage(0,1)===false,'airborne invuln during Q3 drillDown');
   evs=run(e,Math.ceil(P.drillDive*60)+3);
-  assert(evs.includes('drillSlam')&&p.air===''&&!p.puppet,'Q3 drillSlam impacts and finishes puppet form');
+  assert(evs.includes('drillSlam')&&p.air===''&&p.puppet&&p.puppet.combo===0&&p.puppet.comboCd>0,'Q3 drillSlam impacts, puppet stays with the Q combo on cooldown');
   assert.equal(hb0-life(b),P.drillDmg,'Q3 drill slam deals heavy AoE damage');
   assert(b.poisonTime>0,'Q3 drill slam poisons impacted foes');
+  // Q during the combo rest does nothing; once it is over, Q starts again at Q1.
+  evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(!evs.includes('puppetDash1')&&!p.dash,'Q waits out the combo rest');
+  run(e,Math.ceil(p.puppet.comboCd*60)+20);
+  assert(p.puppet&&!(p.puppet.comboCd>0),'puppet still up after the combo rest');
+  evs=run(e,1,()=>[{skill:true,a:0},{},{}]);
+  assert(evs.includes('puppetDash1')&&p.puppet.combo===1,'Q1 again after the combo rest');
+  // The puppet form only ends when its time runs out.
+  evs=run(e,Math.ceil((p.puppet.time+0.3)*60));
+  assert(evs.includes('puppetEnd')&&!p.puppet,'puppet form ends when its 20s run out');
  }
  // 6) Foes can shoot the puppet down: broken, it is gone and he is stunned.
  {
@@ -1349,7 +1361,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
    evs.push(...run(e,1,()=>[{},{fire:true,a:aim},{}]),...run(e,45,()=>[{},{a:aim},{}]));
   }
   assert(evs.includes('puppetHit')&&evs.includes('puppetBreak')&&!p.puppet,'shots break the puppet');
-  assert.equal(life(p),140,'shots on the puppet do not hurt him');
+  assert.equal(life(p),fullLife(p),'shots on the puppet do not hurt him');
   assert(p.recover>0,'stunned when puppet breaks');
  }
  // 7) Bots play the redesigned Rối Sư smoothly over a long match!
@@ -1383,13 +1395,13 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  // 1) Stats: as sturdy as Nam/Nữ, no gun.
  {
   const e=duo(), [p]=e.state.players;
-  assert.equal(p.maxHp,100); assert.equal(p.maxArmor,50); assert.equal(p.mag,0);
+  assert.equal(p.maxHp,Engine.CHARACTERS.knight.hp); assert.equal(p.maxArmor,50); assert.equal(p.mag,0);
  }
  // 2) Hit 1 & Hit 2 launch flying crescent swordWave projectiles that hit mid-range foes cleanly,
  //    then Hit 3 fires an overhead Excalibur straight golden beam, followed by a rest pause!
  {
   const e=duo(), s=e.state, [p,a]=s.players;
-  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:360,y:300});
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:360,y:300,hp:a.maxHp,armor:a.maxArmor});
   // Hit 1: trying to walk during windup & swing keeps knight completely planted!
   let evs=run(e,1,()=>[{fire:true,a:0,right:true,down:true},{}]);
   assert(evs.includes('cleaveWind')&&p.cleave>0&&p.combo===1,'Hit 1 starts windup');
@@ -1405,23 +1417,23 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   // Let swordWave fly 160px and hit target A; once swing ends, knight can move again
   run(e,20,()=>[{a:0,right:true},{}]);
   assert(p.x>200,'can walk again once swing finishes');
-  assert.equal(150-life(a),K.damage,'Hit 1 swordWave damages mid-range foe');
+  assert.equal(fullLife(a)-life(a),K.damage,'Hit 1 swordWave damages mid-range foe');
   // Hit 2
-  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:360,y:300,hp:100,armor:50});
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:360,y:300,hp:a.maxHp,armor:a.maxArmor});
   evs=run(e,1,()=>[{fire:true,a:0},{}]);
   assert.equal(p.combo,2,'Hit 2 chains from Hit 1');
   evs.push(...run(e,Math.ceil(K.windup*60)+1,()=>[{a:0},{}]));
   assert(s.bullets.some(b=>b.swordWave&&b.waveDir===-1),'Hit 2 launches opposite crescent swordWave');
   // Wait delay, then Hit 3 EXCALIBUR!
   run(e,Math.ceil(K.delay*60)+1,()=>[{a:0},{}]);
-  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:410,y:300,hp:100,armor:50});
+  Object.assign(p,{x:200,y:300,a:0}); Object.assign(a,{x:410,y:300,hp:a.maxHp,armor:a.maxArmor});
   evs=run(e,1,()=>[{fire:true,a:0},{}]);
   assert.equal(p.combo,3,'Hit 3 begins Excalibur overhead windup');
   assert.equal(p.cutHand,'excalibur');
-  assert.equal(life(a),150,'no damage during Excalibur windup');
+  assert.equal(life(a),fullLife(a),'no damage during Excalibur windup');
   evs=run(e,Math.ceil(K.exWindup*60)+1,()=>[{a:0},{}]);
   assert(evs.includes('excalibur'),'Hit 3 fires straight Excalibur beam!');
-  assert.equal(150-life(a),K.exDamage,'Excalibur beam deals heavy damage at 210px range');
+  assert.equal(fullLife(a)-life(a),K.exDamage,'Excalibur beam deals heavy damage at 210px range');
   assert(a.x>410+K.exKnock*0.8,'Excalibur knocks foe back');
   assert.equal(p.combo,0,'combo resets after Hit 3');
   assert(p.rest>K.rest*0.75&&p.cooldown>K.rest*0.75,'mandatory sword cooldown p.rest starts after 3rd hit');
@@ -1440,7 +1452,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:300+RADIUS_+25,y:300});
   run(e,1,()=>[{fire:true,a:0},{}]);
   run(e,Math.ceil(K.windup*60)+12,()=>[{a:0},{}]);
-  assert.equal(150-life(a),K.damage,'point-blank target takes single CLEAVE.damage (no double hit)');
+  assert.equal(fullLife(a)-life(a),K.damage,'point-blank target takes single CLEAVE.damage (no double hit)');
  }
  // 4) Close cut parries enemy shot in front; Excalibur also vaporizes enemy shots along its beam.
  {
@@ -1451,7 +1463,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   Object.assign(shot,{x:375,y:300});
   const evs=run(e,Math.ceil(K.windup*60)+1,()=>[{a:0},{a:Math.PI}]);
   assert(evs.includes('parry')&&!s.bullets.includes(shot),'shot cut out of the air');
-  assert.equal(life(p),150,'knight untouched');
+  assert.equal(life(p),fullLife(p),'knight untouched');
  }
  // 5) Khiên Phản Đạn (Q): stands COMPLETELY STILL for 4s, REFLECTS enemy shots BACK to damage shooter!
  {
@@ -1468,12 +1480,12 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   const shot=s.bullets.find(b=>b.owner===1); assert(shot,'foe fired');
   evs.push(...run(e,55,()=>[{a:0},{a:Math.PI}]));
   assert(evs.includes('block'),'shot deflected off enlarged shield');
-  assert.equal(life(p),150,'knight took zero damage');
+  assert.equal(life(p),fullLife(p),'knight took zero damage');
   assert.equal(p.guardCharge,1,'one charge per reflected shot');
   assert(shot.owner===0&&shot.reflected&&shot.vx>0,'bullet ownership flipped and reversed forward!');
   // Let reflected bullet travel back and hit original shooter A!
   run(e,55,()=>[{a:0},{a:Math.PI}]);
-  assert(life(a)<150,'reflected bullet flew back and damaged the original shooter!');
+  assert(life(a)<fullLife(a),'reflected bullet flew back and damaged the original shooter!');
   // Attacking is disabled while shield is up
   evs=run(e,5,()=>[{fire:true,a:0},{}]);
   assert(!evs.includes('cleaveWind'),'no sword slashes behind the shield');
@@ -1484,7 +1496,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:60,y:300,a:0});
   run(e,1,()=>[{skill:true,a:0},{}]);
   run(e,1,()=>[{a:0},{fire:true,a:0}]); run(e,70,()=>[{a:0},{a:0}]);
-  assert.equal(150-life(p),25,'hit from behind');
+  assert.equal(fullLife(p)-life(p),25,'hit from behind');
   assert.equal(p.guardCharge,0);
  }
  // 7) The enlarged shield covers an ally standing behind him (team mode).
@@ -1496,7 +1508,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   run(e,1,()=>[{skill:true,a:0},{},{}]);
   const evs=run(e,1,()=>[{a:0},{},{fire:true,a:Math.PI}]); evs.push(...run(e,80,()=>[{a:0},{},{a:Math.PI}]));
   assert(evs.includes('block'),'shot reflected in front of the ally');
-  assert.equal(life(b),150,'ally behind the shield untouched');
+  assert.equal(life(b),fullLife(b),'ally behind the shield untouched');
  }
  // 8) The shield is strictly LOCKED to 1 direction while up — cannot rotate with mouse or turn keys!
  {
@@ -1517,7 +1529,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   run(e,1,()=>[{skill:true,a:0},{}]);
   let evs=run(e,1,()=>[{a:0},{fire:true,a:Math.PI}]);
   assert(evs.includes('block'),'melee cut from front blocked');
-  assert.equal(life(p),150); assert.equal(p.guardCharge,1);
+  assert.equal(life(p),fullLife(p)); assert.equal(p.guardCharge,1);
   assert(a.x>ax0+10,'front melee attacker shoved back off shield');
   p.guardCharge=3; a.invuln=0; Object.assign(a,{x:300+80,y:300});
   run(e,Math.ceil(G.arm*60),()=>[{a:0},{}]);
@@ -1539,7 +1551,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   // Auto slams at 4s!
   const evs=run(e,40,()=>[{a:0},{}]);
   assert(evs.includes('wave')&&p.guard===0,'auto shockwave when 4s expires');
-  assert.equal(life(a),150,'outside cone: untouched');
+  assert.equal(life(a),fullLife(a),'outside cone: untouched');
  }
  // 11) Heart mode: uncharged slam pushes only; charged slam (>= heartCharge) costs a heart.
  {
@@ -1591,11 +1603,11 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('ringThrow')&&s.rings.length===1&&e.ringsHeld(0)===1&&p.ammo===1,'one ring leaves the hand');
   evs=run(e,40,()=>[{a:0},{}]);
   assert(evs.includes('ringHit'),'ring cuts the foe on the way out');
-  assert.equal(life(a),150-R.damage,'cut once for RING.damage');
+  assert.equal(life(a),fullLife(a)-R.damage,'cut once for RING.damage');
   assert(a.x>330,'cut pushes the foe back');
   evs=run(e,120,()=>[{a:0},{}]);
   assert(evs.includes('ringCatch')&&s.rings.length===0&&e.ringsHeld(0)===2,'ring comes back to her hand');
-  assert.equal(life(a),150-R.damage,'same throw never cuts the same foe twice');
+  assert.equal(life(a),fullLife(a)-R.damage,'same throw never cuts the same foe twice');
  }
  // 3) Two throws in a row (RING.delay apart), then the hand is empty until a ring returns.
  {
@@ -1629,7 +1641,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(!s.rings[0].out,'turned');
   Object.assign(a,{x:(s.rings[0].x+200)/2,y:300});
   const evs=run(e,40,()=>[{a:0},{}]);
-  assert(evs.includes('ringHit')&&life(a)===150-R.damage,'cut on the way back');
+  assert(evs.includes('ringHit')&&life(a)===fullLife(a)-R.damage,'cut on the way back');
  }
  // 6) Q: three rings circle her, stop enemy shots, cut a foe up close (every ORBIT.tick).
  {
@@ -1659,7 +1671,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(Math.abs(Math.atan2(fan[1].vy,fan[1].vx)-Math.PI/2)<1e-6,'middle ring flies along skillA');
   assert.equal(e.ringsHeld(0),2,'fan rings do not use her hand');
   run(e,30,()=>[{},{}]);
-  assert.equal(life(a),150-O.fanDamage,'fan ring hits for ORBIT.fanDamage');
+  assert.equal(life(a),fullLife(a)-O.fanDamage,'fan ring hits for ORBIT.fanDamage');
   run(e,180,()=>[{},{}]);
   assert.equal(s.rings.length,0,'fan rings are gone once they are back');
  }

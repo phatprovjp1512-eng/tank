@@ -77,6 +77,23 @@ run(1, () => [{fire: true, a: 0}, {}]);          // input: fire, a, skill, skill
 
 ## 3. Cân bằng bằng bot
 
+Cách chính: giải đấu mọi cặp tướng (nhiều luồng, 1000 ván khoảng 5 giây). Dùng 6000–8000 ván khi chỉnh số, vì 1000 ván vẫn lệch khoảng ±4% mỗi tướng.
+
+```bash
+node tests/tournament.cjs 8000
+```
+
+```bash
+node tests/tournament.cjs 8000 "const C=Engine.CHARACTERS;C.blade.hp=110;Engine.DASH.cooldown=10;"
+```
+
+- Mục tiêu: mọi tướng 48–53% tổng. Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người là độ nhiễu.
+- Chế độ tim không dùng máu và sát thương: ở đó chỉ `move` (tốc độ chạy), hồi chiêu và cách bot chơi có tác dụng. Máu và sát thương chỉ đổi chế độ máu/giáp. Tướng lệch giữa hai chế độ thì chỉnh hai nhóm núm này ngược chiều nhau.
+- Máu là núm yếu (giáp 50 và hồi giáp che bớt). Sát thương là núm mạnh nhất ở chế độ máu.
+- Bot có chiến thuật (nấp sau tường, Rối Sư trốn khi Q hồi, Song Kiếm lui về bóng, Lao Thủ nhảy thoát thân): đổi AI là kết quả đổi theo, nên chạy lại giải đấu sau mỗi lần sửa `think()`.
+
+So một tướng với Nam (cách cũ):
+
 ```bash
 N=16 node tests/balance.cjs knight,chakram
 ```
