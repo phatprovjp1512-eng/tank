@@ -34,13 +34,13 @@ const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html')
       await p.keyboard.up(d);
     }
   };
-  for (const mode of ['quick', 'explore', 'royale']) {
+  for (const mode of ['quick', 'explore', 'royale', 'brawl']) {
     const p = await page(mode, {viewport: {width: 1280, height: 760}});
     await p.goto(URL); await p.waitForTimeout(800);
     await p.click('#offline'); await p.waitForTimeout(300);
     await p.click('.mode-card[data-mode="' + mode + '"]'); await p.waitForTimeout(3500);
     await play(p, 6000);
-    if (mode === 'royale') { await p.keyboard.press('KeyM'); await p.waitForTimeout(300); await p.keyboard.press('KeyM'); }
+    if (mode === 'royale' || mode === 'brawl') { await p.keyboard.press('KeyM'); await p.waitForTimeout(300); await p.keyboard.press('KeyM'); }
     await p.screenshot({path: path.join(OUT, mode + '.png')});
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await p.close();
@@ -76,5 +76,5 @@ const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html')
     console.log('Browser errors:\n  ' + [...new Set(errors)].join('\n  '));
     process.exit(1);
   }
-  console.log('Browser smoke test passed (3 modes, every hero in the training yard, phone). Screenshots: ' + OUT);
+  console.log('Browser smoke test passed (4 modes, every hero in the training yard, phone). Screenshots: ' + OUT);
 })();

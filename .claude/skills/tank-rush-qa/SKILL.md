@@ -49,7 +49,7 @@ Lệnh cuối phải in `0`.
 | Lệnh | Bắt được gì |
 | --- | --- |
 | `tests/physics.cjs` | Luật từng tướng, chế độ, va chạm, 1.000 mê cung. Mỗi tướng có một khối test riêng. |
-| `tests/audit.cjs` | Soak test: trọn trận cả 4 chế độ, đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
+| `tests/audit.cjs` | Soak test: trọn trận mọi chế độ (cả Hỗn Chiến), đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
 | `tests/rooms.cjs` | Phòng 12 người, đồng bộ qua BroadcastChannel. |
 | `tests/worker.mjs` | Máy chủ tĩnh sau bước build. |
 | `tests/browser-smoke.cjs` | Bản một tệp trong Chromium: 3 chế độ, từng tướng ở sân tập, điện thoại cảm ứng. Lỗi console là trượt. Ảnh chụp lưu vào thư mục in ra. |
@@ -93,6 +93,7 @@ node tests/tournament.cjs 8000 "const C=Engine.CHARACTERS;C.blade.hp=110;Engine.
 - Bot có chiến thuật (nấp sau tường, Rối Sư trốn khi Q hồi, Song Kiếm lui về bóng, Lao Thủ nhảy thoát thân): đổi AI là kết quả đổi theo, nên chạy lại giải đấu sau mỗi lần sửa `think()`.
 - Giải đấu dùng thói quen bot đã học (khối `TRAINED` trong `dist/engine.js`) và tắt học (`learn: false`), nên kết quả không trôi giữa các ván. Sau khi đổi chỉ số hay sửa `think()`, huấn luyện lại rồi mới đo: `node tests/train.cjs 8 250 --write` (thêm `--fresh` nếu thay đổi lớn), xem dòng "learned vs default" sau mỗi đợt (50% là chưa học được gì), rồi chạy giải đấu.
 - Muốn đo chỉ sức tướng, không tính phần bot học (mọi bot về thói quen mặc định), cho `tournament.cjs` đối số thứ hai `"Engine.loadBotMemory({version:Engine.botMemory().version,memory:{}})"`. `Engine.resetBotMemory()` thì ngược lại: quên điều đã học trong trình duyệt và quay về khối `TRAINED`.
+- Hỗn chiến 7 tướng (mỗi tướng một bot, trừ Vòng Đao, bản đồ Hỗn Chiến 25×15): `node tests/brawl.cjs 2000` (khoảng 40 giây). Mốc ngẫu nhiên là 1 trên 7 = 14%; với 2000 ván sai số khoảng ±1,5%. Bot trận đông người dùng trí nhớ riêng (`all/f`), nên sau khi đổi chỉ số hay `think()` thì huấn luyện lại riêng: `node tests/train.cjs 30 400 --brawl --write`.
 
 So một tướng với Nam (cách cũ):
 

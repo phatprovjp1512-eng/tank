@@ -1745,7 +1745,8 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  Engine.loadBotMemory({version:saved.version,memory:{}});
  // A won round with every try-out pushed up: the tactics go up.
  let e=mk({}); const s=e.state;
- assert(e.brains[0].noise&&Engine.TACTIC_KEYS.red.every(k=>Number.isFinite(e.brains[0].noise[k])),'each learning bot tries out every tactic of its hero');
+ assert(e.brains[0].noise&&Engine.TACTIC_KEYS.red.filter(k=>k!=='crowd').every(k=>Number.isFinite(e.brains[0].noise[k])),'each learning bot tries out every tactic of its hero');
+ assert(!('crowd' in e.brains[0].noise),'a duel teaches nothing about crowd fights');
  for(const k of Engine.TACTIC_KEYS.red) e.brains[0].noise[k]=1;
  e.brains[0].fought={hunter:10}; e.brains[1].fought={};
  s.winner=0; s.players[1].alive=false; e.learnRound();
@@ -1778,6 +1779,37 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  const m=new Engine([{name:'A',bot:true,tankId:'red'},{name:'B',bot:true,tankId:'blade'}],2,0,{mode:'quick',cols:15,rows:9,hearts:3});
  for(let f=0;f<60*240&&m.state.phase!=='end';f++) m.step(1/60);
  assert(Engine.botExperience()>0,'bots learned from their rounds');
+ // Crowd fight (3+ heroes each on their own, health mode): one 'all/f' memory per hero, the
+ // duel memory is left alone, and a loser scores how many heroes it outlived.
+ Engine.loadBotMemory({version:saved.version,memory:{}});
+ const c=new Engine(['red','hunter','blade'].map((t,i)=>({name:'C'+i,bot:true,tankId:t})),1,0,{mode:'brawl',cols:25,rows:15});
+ assert(c.crowd&&!e.crowd&&!new Engine(['red','hunter','blade'].map(t=>({name:t,bot:true,tankId:t})),1,0,{mode:'quick',hearts:3}).crowd,'crowd only with 3+ heroes in health mode');
+ assert(Number.isFinite(c.brains[0].noise.crowd),'crowd fights try out the crowd tactic');
+ c.brains.forEach(b=>{b.fought={red:5,hunter:5,blade:5}});
+ c.brains[1].outlived=1; c.brains[2].outlived=0;
+ c.state.winner=0; c.state.players[1].alive=c.state.players[2].alive=false; c.learnRound();
+ const cm=Engine.botMemory().memory;
+ assert.deepEqual(Object.keys(cm.red),['all/f'],'one crowd memory per hero, no duel keys');
+ assert(cm.red['all/f'].n===1&&cm.red['all/f'].base>0.5,'the winner of a crowd round scores high');
+ assert(cm.hunter['all/f'].base>cm.blade['all/f'].base,'outliving someone scores better than falling first');
+ assert(Engine.loadBotMemory(JSON.parse(JSON.stringify(Engine.botMemory()))),'crowd memory saves and loads');
+ // Hiding in a crowd: with crowd learned at 0, a bot that sees two foes walks behind a wall out of
+ // both views; with the default (1) it keeps fighting, and one foe in sight is just fought.
+ const hides=(crowd,foes)=>{
+  Engine.loadBotMemory({version:saved.version,memory:{red:{'all/f':{n:1000,base:0.5,x:{crowd}}}}});
+  const h=new Engine([{name:'H',bot:true,tankId:'red'},...foes.map((_,k)=>({name:'F'+k,bot:false,tankId:'green'}))],1,0,{mode:'brawl',cols:15,rows:9,learn:false});
+  const st=h.state; step(h,200,[{},{},{}]);
+  st.walls=[...st.walls.slice(0,4),{x:378,y:150,w:12,h:280}];  // on a cell edge, like maze walls
+  h.links=Array.from({length:15*9},(_,cell)=>{const x=cell%15,y=Math.floor(cell/15);return [[1,0],[-1,0],[0,1],[0,-1]].filter(([u,v])=>x+u>=0&&x+u<15&&y+v>=0&&y+v<9).map(([u,v])=>cell+u+v*15)});
+  Object.assign(st.players[0],{x:480,y:288});
+  foes.forEach(([x,y],k)=>Object.assign(st.players[k+1],{x,y}));
+  for(let f=0;f<30;f++){st.players.forEach(q=>q.invuln=9); h.step(1/60,[{},{},{}]);}
+  return h.brains[0].hideAt;
+ };
+ const spot=hides(0,[[800,200],[800,380]]);
+ assert(spot&&spot.x<378,'two foes in sight: hides behind the wall '+JSON.stringify(spot));
+ assert(!hides(1,[[800,200],[800,380]]),'default crowd tactic: keeps fighting');
+ assert(!hides(0,[[800,200],[100,100]]),'one foe in sight (the other behind the wall): fights it');
  Engine.loadBotMemory({version:saved.version,memory:keep});
 }
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân)');

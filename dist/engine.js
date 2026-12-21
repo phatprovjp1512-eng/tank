@@ -426,6 +426,13 @@
     return found;
   }
 
+  // Walk toward the hiding spot picked by hideSpot.
+  function hideMove(engine, p, brain, action) {
+    const q = waypoint(engine, p, brain.hideAt);
+    action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
+    action.to = q;
+  }
+
   function hideSpot(engine, p, threats, depth = 6) {
     const {cols, rows} = engine, walls = engine.state.walls;
     const start = cellAt(p, cols, rows);
@@ -468,7 +475,9 @@
     leave: [0.6, 0.1, 1],      // Song Kiếm: chance to go back to the shadow with no one to cut
     waitQ: [1.5, 0, 18],       // Rối Sư: hides while the puppet needs more seconds than this
     drill: [0.7, 0.3, 1.2],    // Rối Sư: how far (x drill radius) from the drill spot the foe may be
-    guard: [0.6, 0, 1]         // Hiệp Sĩ: chance to raise the shield against a shot on its way
+    guard: [0.6, 0, 1],        // Hiệp Sĩ: chance to raise the shield against a shot on its way
+    crowd: [1, 0, 1]           // crowd fights: with 2+ foes in sight, hides from a foe whose life
+                               // share is above this, to let the others fight (1 = never hides)
   };
   const SHOOTER = ['range', 'keep', 'press', 'strafe', 'dodge', 'retreat', 'reload', 'skill', 'puppet'];
   const TACTIC_KEYS = {
@@ -479,6 +488,10 @@
     knight: ['dodge', 'retreat', 'skill', 'guard'],
     chakram: ['range', 'keep', 'dodge', 'retreat', 'skill']
   };
+  // Every hero also learns 'crowd', last in its list (TRAINED rows follow this order), and only in
+  // crowd fights: a duel has one foe, so it would teach nothing there.
+  for (const hero in TACTIC_KEYS) TACTIC_KEYS[hero].push('crowd');
+  const tacticKeys = (engine, hero) => (TACTIC_KEYS[hero] || []).filter(k => k !== 'crowd' || engine.crowd);
   // Defaults that differ by hero (the plain default is in TACTICS).
   const TACTIC_DEFAULTS = {chakram: {range: 196, keep: 120}, puppeteer: {range: 230}};
   const tacticDefault = (hero, key) => TACTIC_DEFAULTS[hero]?.[key] ?? TACTICS[key][0];
@@ -487,10 +500,11 @@
   // {n: rounds learned, base: average reward, x: {key: 0..1 between min and max}}. It starts from
   // TRAINED (made by tests/train.cjs) and keeps learning in every round a bot plays.
   // BEGIN TRAINED
-  const TRAINED_VERSION = 3;
+  const TRAINED_VERSION = 5;
   const TRAINED = {
-    // red: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, roll]
+    // red: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, roll, crowd]
     red: {
+      'all/f': [24000, 0.477, 0.885, 0.645, 0.902, 0.255, 0.878, 0.654, 0.742, 0.633, 0.5, 0.953, 0.139],
       'blade/m': [2976, 0.582, 0.72, 0.536, 0.251, 0.194, 0.89, 0.966, 0.595, 0.58, 0.172, 0.912],
       'blade/t': [3024, 0.526, 0.844, 0.762, 0.174, 0.609, 0.275, 0.888, 0.738, 0.387, 0.877, 0.933],
       'chakram/m': [2976, 0.558, 0.978, 0.074, 0.302, 0.684, 0.595, 0.006, 0.524, 0.16, 0.909, 0.664],
@@ -506,8 +520,9 @@
       'red/m': [5948, 0.519, 0.954, 0.242, 0.099, 0.944, 0.959, 0.838, 0.091, 0.687, 0.626, 0.907],
       'red/t': [6046, 0.498, 0.724, 0.297, 0.887, 0.554, 0.958, 0.531, 0.727, 0.695, 0.164, 0.418]
     },
-    // hunter: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, escape, charge]
+    // hunter: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, escape, charge, crowd]
     hunter: {
+      'all/f': [12000, 0.43, 0.881, 0.818, 0.479, 0.053, 0.945, 0.736, 0.398, 0, 0.906, 0.77, 0.86, 0.489],
       'blade/m': [2976, 0.679, 0.432, 0.923, 0.337, 0.743, 0.394, 0.345, 0.816, 0.03, 0.918, 0.35, 0.376],
       'blade/t': [3024, 0.445, 0.241, 0.85, 0.104, 0.517, 0.54, 0.824, 0.021, 0.725, 0.036, 0.412, 0.038],
       'chakram/m': [2974, 0.632, 0.049, 0.021, 0.398, 0.393, 0.695, 0.131, 0.662, 0.53, 0.091, 0.851, 0.975],
@@ -523,8 +538,9 @@
       'red/m': [2976, 0.561, 0.253, 1, 0.647, 0.518, 0.993, 1, 0.534, 0.32, 0.79, 0.802, 0.988],
       'red/t': [3024, 0.45, 0.688, 0.273, 0.845, 0.511, 0.904, 0.474, 0.565, 0.302, 0.201, 0.161, 0.348]
     },
-    // engineer: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, droneMin]
+    // engineer: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, droneMin, crowd]
     engineer: {
+      'all/f': [12000, 0.411, 0.157, 0.74, 0.94, 0.724, 0.993, 0.181, 0.553, 0.444, 0.365, 0.012, 0.21],
       'blade/m': [2976, 0.528, 0.408, 0.899, 0.832, 0.023, 0.937, 0.096, 0.598, 0.539, 0.9, 0.846],
       'blade/t': [3024, 0.383, 0.451, 0.855, 0.011, 0.552, 0.409, 0.904, 0.759, 0.101, 0.403, 0.681],
       'chakram/m': [2976, 0.607, 0.504, 0.022, 0.139, 0.409, 0.659, 0.496, 0.946, 0.607, 0.867, 0.098],
@@ -540,8 +556,9 @@
       'red/m': [2976, 0.478, 0.525, 0.258, 0.085, 0.629, 0.96, 0.499, 0.831, 0.297, 0.06, 0.008],
       'red/t': [3024, 0.728, 0.131, 0.094, 0.069, 0.623, 0.867, 0.957, 0.73, 0.997, 0.674, 0.081]
     },
-    // blade: [rounds, average score, dodge, retreat, skill, zig, leave]
+    // blade: [rounds, average score, dodge, retreat, skill, zig, leave, crowd]
     blade: {
+      'all/f': [12000, 0.307, 0.454, 0.898, 0.475, 0.524, 0.055, 0.734],
       'blade/m': [5945, 0.5, 0.572, 0.035, 0.856, 0.731, 0.952],
       'blade/t': [6044, 0.498, 0.658, 0.567, 0.787, 0.424, 0.299],
       'chakram/m': [2976, 0.669, 0.546, 0.677, 0.461, 0.38, 0.94],
@@ -557,8 +574,9 @@
       'red/m': [2976, 0.424, 0.075, 0.437, 0.583, 0.421, 0.016],
       'red/t': [3024, 0.474, 0.847, 0.87, 0.495, 0.2, 0.682]
     },
-    // puppeteer: [rounds, average score, range, keep, press, strafe, dodge, retreat, skill, waitQ, drill]
+    // puppeteer: [rounds, average score, range, keep, press, strafe, dodge, retreat, skill, waitQ, drill, crowd]
     puppeteer: {
+      'all/f': [12000, 0.344, 0.366, 0.622, 0.854, 0.86, 0.802, 0.528, 0.911, 0.193, 0.091, 0.12],
       'blade/m': [2976, 0.249, 0.362, 1, 0.527, 0.494, 0.54, 0.119, 0.783, 0.898, 0.534],
       'blade/t': [3024, 0.482, 0.271, 0.296, 0.297, 0.745, 0.065, 0.316, 0.562, 0.513, 0.457],
       'chakram/m': [2971, 0.798, 0.04, 0.224, 0.314, 0.178, 0.519, 0.593, 0.772, 0.066, 0.579],
@@ -574,8 +592,9 @@
       'red/m': [2976, 0.657, 0.198, 0.537, 0.819, 0.412, 0.753, 0.27, 0.721, 0.188, 0.612],
       'red/t': [3024, 0.531, 0.34, 0.502, 0.49, 0.327, 0.827, 0.619, 0.845, 0.741, 0.33]
     },
-    // knight: [rounds, average score, dodge, retreat, skill, guard]
+    // knight: [rounds, average score, dodge, retreat, skill, guard, crowd]
     knight: {
+      'all/f': [12000, 0.261, 0.786, 0.86, 0.607, 0.137, 0.693],
       'blade/m': [2976, 0.554, 0.185, 0.321, 0.864, 0.934],
       'blade/t': [3024, 0.387, 0.56, 0.291, 0.543, 0.892],
       'chakram/m': [2974, 0.615, 0.519, 0.277, 0.106, 0.541],
@@ -591,7 +610,7 @@
       'red/m': [2976, 0.509, 0.731, 0.773, 0.516, 0.84],
       'red/t': [3024, 0.638, 0.762, 0.884, 0.026, 0.838]
     },
-    // chakram: [rounds, average score, range, keep, dodge, retreat, skill]
+    // chakram: [rounds, average score, range, keep, dodge, retreat, skill, crowd]
     chakram: {
       'blade/m': [2976, 0.333, 0.066, 0.695, 0.674, 0.444, 0.005],
       'blade/t': [3024, 0.574, 0.016, 0.711, 0.352, 0.574, 0.005],
@@ -627,7 +646,10 @@
   const LEARN = {rate: 0.4, sigma: 0.22, half: 200, floor: 0.06};
   // Nam and Nữ are one hero in two looks, so they learn and remember as one ('red').
   const learnerId = id => id === 'green' ? 'red' : id;
-  const matchKey = (engine, foeId) => learnerId(foeId) + (engine.hearts ? '/t' : '/m');
+  // A duel is learned per foe hero and mode (hearts '/t', health '/m'). A crowd fight (3+ heroes
+  // each on their own, health mode: Hỗn Chiến, Chạy Bo) is one 'all/f' memory per hero: there
+  // everyone fights everyone, so what matters is how to play among many.
+  const matchKey = (engine, foeId) => engine.hearts ? learnerId(foeId) + '/t' : engine.crowd ? 'all/f' : learnerId(foeId) + '/m';
   // Exploration shrinks as a matchup is learned: wide at first, small once it is well known.
   const spread = n => Math.max(LEARN.floor, LEARN.sigma / Math.sqrt(1 + n / LEARN.half));
   function gaussian() {
@@ -638,8 +660,8 @@
   function tacticsFor(engine, i, foeId) {
     const p = engine.state.players[i], brain = engine.brains[i], hero = p.tankId, out = {};
     for (const key in TACTICS) out[key] = tacticDefault(hero, key);
-    const keys = TACTIC_KEYS[hero];
-    if (!keys || engine.untrained[i] || !foeId) return out;
+    const keys = tacticKeys(engine, hero);
+    if (!keys.length || engine.untrained[i] || (!foeId && !engine.crowd)) return out;
     const entry = MEMORY[learnerId(hero)]?.[matchKey(engine, foeId)];
     const sigma = brain.noise ? spread(entry?.n || 0) : 0;
     for (const key of keys) {
@@ -660,12 +682,14 @@
     brain.delay = 0.10 + Math.random() * 0.075;
 
     let foe, distance = Infinity, visible = false;
+    const sight = [];  // every foe in sight
     for (const q of players) {
       if (!q.alive || q === p) continue;
       if (p.team && p.team === q.team) continue;
       const range = d2(p, q);
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
+      if (clear) sight.push(q);
       if ((clear && !visible) || (clear === visible && range < distance)) {
         foe = q;
         distance = range;
@@ -751,10 +775,13 @@
       if (p.tankId === 'puppeteer' && !p.puppet && p.skillCd > T.waitQ && !(foeShare < 0.34 && share > 0.5)) hide = true;
       else if (gunner && p.reload > 0.6 && visible && distance < T.reload ** 2) hide = true;
       else if (canRegen && share < T.retreat && foeShare > share + 0.25) hide = true;
+      // Crowd fight with two or more foes in sight: step out of view and let them fight it out,
+      // unless the nearest foe is already worn down enough to finish off.
+      else if (engine.crowd && sight.length >= 2 && foeShare > T.crowd) hide = true;
     }
     if (!hide) brain.hideAt = null;
     else if (visible && (!brain.hideAt || engine.clock - brain.hideClock > 0.6)) {
-      brain.hideAt = hideSpot(engine, p, [foe]);
+      brain.hideAt = hideSpot(engine, p, engine.crowd && sight.length >= 2 ? sight : [foe]);
       brain.hideClock = engine.clock;
     }
 
@@ -798,6 +825,7 @@
               Math.random() < (incoming ? T.guard : 0.1 * T.skill)) action.skill = true;
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+        else if (engine.crowd && hide && brain.hideAt && !(p.guard > 0)) hideMove(engine, p, brain, action);
         else if (untouchable && distance < 130 ** 2 && !(p.guard > 0)) action.moveA = direction + Math.PI * 0.6 * brain.side;
         brain.action = action;
         return action;
@@ -837,7 +865,8 @@
         action.fire = brain.load <= 0 && distance < (RADIUS + melee.reach - 4) ** 2 && !untouchable;
         if (action.fire && !p.cooldown) brain.load = 0.85 + Math.random() * 0.85;
         const life = p.hp + p.armor;
-        if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 55 ** 2 &&
+        const lurking = engine.crowd && hide && brain.hideAt;
+        if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && !lurking && distance > 55 ** 2 &&
             distance < (DASH.speed * DASH.time * 1.1) ** 2 && Math.random() < 0.35 * T.skill) {
           action.skill = true;
           brain.dashLife = life;
@@ -866,6 +895,7 @@
           action.moveA = Math.atan2(by - p.y, bx - p.x);
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
+        else if (lurking && !(p.shadowTime > 0)) hideMove(engine, p, brain, action);
         else if (untouchable && distance < 130 ** 2) action.moveA = direction + Math.PI * 0.6 * brain.side;
         else if (action.moveA === undefined) {
           // Walking up to a loaded gun: zigzag so the shots miss. A reloading foe gets a straight rush.
@@ -986,11 +1016,8 @@
       const press = foe.reload > 0.5 || (foe.tankId === 'puppeteer' && !foe.puppet);
       const reach = SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : press ? Math.min(T.press, T.range) : T.range;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
-      else if (hide && brain.hideAt) {
-        const q = waypoint(engine, p, brain.hideAt);
-        action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
-        action.to = q;
-      } else if (shielded) action.moveA = direction + brain.side * Math.PI * 0.55;  // flank the shield
+      else if (hide && brain.hideAt) hideMove(engine, p, brain, action);
+      else if (shielded) action.moveA = direction + brain.side * Math.PI * 0.55;  // flank the shield
       else if (distance < keep ** 2) {
         action.moveA = direction + Math.PI;
         // Song Kiếm right on top of a gunner: Lăn Né away.
@@ -1338,6 +1365,8 @@
       // armor, any hit costs one heart, and losing one gives HEART_GRACE seconds of blinking
       // invulnerability during which shots fly through.
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
+      // Crowd fight: 3+ heroes each on their own (no teams), health mode. Bots learn it apart from duels.
+      this.crowd = !this.hearts && roster.filter(r => r && !r.team).length >= 3;
       this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' || opts.mode === 'test' ? 0 : (this.cols > 15 ? 120 : 55));
       this.unlimited = this.roundTime <= 0;
 
@@ -1462,14 +1491,22 @@
       if (!this.learn || s.mode === 'test' || !this.brains) return;
       const top = s.winner >= 0 ? s.players[s.winner] : null;
       s.players.forEach((p, i) => {
-        const brain = this.brains[i], keys = TACTIC_KEYS[p.tankId];
-        if (!p.bot || !brain?.noise || !keys) return;
+        const brain = this.brains[i], keys = tacticKeys(this, p.tankId);
+        if (!p.bot || !brain?.noise || !keys.length) return;
         const won = top && (top === p || (p.team && top.team === p.team));
-        const reward = won ? 0.6 + 0.4 * (p.alive ? lifeShare(p) : 0) : top ? 0.4 * Math.min(1, brain.dealt) : 0.5;
+        // A lost duel scores the damage dealt; a lost crowd fight also scores how many it outlived.
+        const lost = this.crowd ? 0.25 * Math.min(1, brain.dealt) + 0.3 * brain.outlived / Math.max(1, s.players.length - 1)
+          : 0.4 * Math.min(1, brain.dealt);
+        const reward = won ? 0.6 + 0.4 * (p.alive ? lifeShare(p) : 0) : top ? lost : 0.5;
         const total = Object.values(brain.fought).reduce((a, b) => a + b, 0);
         if (!total) return;
+        const weights = {};
         for (const foeId in brain.fought) {
-          const weight = brain.fought[foeId] / total, key = matchKey(this, foeId);
+          const key = matchKey(this, foeId);
+          weights[key] = (weights[key] || 0) + brain.fought[foeId] / total;
+        }
+        for (const key in weights) {
+          const weight = weights[key];
           const memory = MEMORY[learnerId(p.tankId)] ||= {};
           const entry = memory[key] ||= {n: 0, base: 0.5, x: {}};
           const sigma = spread(entry.n), lead = (reward - entry.base) * weight;
@@ -1538,10 +1575,11 @@
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.drillLanded; delete p.drillDiving; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
         p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.rest = 0; p.orbit = 0;
         // noise: this round's try-out on each learned tactic; fought: thinks spent facing each
-        // foe hero; dealt: share of a full life bar this bot took off its foes.
+        // foe hero; dealt: share of a full life bar this bot took off its foes; outlived: heroes
+        // that fell while this one was still standing.
         const noise = this.learn && p.bot && !this.untrained[i] ? {} : null;
-        if (noise) for (const key of TACTIC_KEYS[p.tankId] || []) noise[key] = gaussian();
-        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0});
+        if (noise) for (const key of tacticKeys(this, p.tankId)) noise[key] = gaussian();
+        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0, outlived: 0});
       });
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
@@ -1837,6 +1875,7 @@
       if (attacker >= 0 && attacker !== i && this.state.players[attacker]) {
         this.state.players[attacker].kills = (this.state.players[attacker].kills || 0) + 1;
       }
+      this.brains?.forEach((brain, k) => { if (k !== i && this.state.players[k]?.alive) brain.outlived++; });
       if (this.gameMode === 'test') p.respawnAt = this.clock + 2.2;  // training yard: back in 2.2 s
       this.emit('explode', p, i);
       return true;
@@ -3356,7 +3395,7 @@
       if (!keys) continue;
       for (const key in saved.memory[hero]) {
         const e = saved.memory[hero][key];
-        if (!/^[a-z-]+\/[tm]$/.test(key) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.base)) continue;
+        if (!/^[a-z-]+\/[tmf]$/.test(key) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.base)) continue;
         const x = {};
         for (const k of keys) if (Number.isFinite(e.x?.[k])) x[k] = clamp(e.x[k], 0, 1);
         (MEMORY[hero] ||= {})[key] = {n: Math.max(0, e.n), base: clamp(e.base, 0, 1), x};

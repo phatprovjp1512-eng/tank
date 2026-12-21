@@ -6,6 +6,10 @@
 //   node tests/train.cjs [batches] [games per pair per batch] [--fresh] [--write]
 //   --fresh  start from the default tactics instead of what dist/engine.js already ships
 //   --write  save what was learned into the TRAINED block of dist/engine.js
+// With --brawl it trains crowd fights instead (the 'all/f' memory): 7-hero Hỗn Chiến rounds, every
+// bot learning; the second number is then games per batch. The check plays Hỗn Chiến rounds where
+// each bot is randomly learned or default and prints both win rates (1 in 7 = 14%).
+//   node tests/train.cjs [batches] [games per batch] --brawl [--fresh] [--write]
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -26,12 +30,34 @@ function duel(a, b, hearts, opts, swap = false) {
   return w < 0 ? -1 : swap ? 1 - w : w;
 }
 
+// Hỗn Chiến (same map as GAME_MODES.brawl in dist/app.js), one round. `yardstick[i]`: hero i plays
+// the default tactics. Returns the winner's index in `heroes`, or -1.
+const BRAWL = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight'];
+function brawl(heroes, opts, yardstick = []) {
+  const o = {mode: 'brawl', cols: 25, rows: 15, zone: true, roundTime: 180, ...opts};
+  const e = new Engine(heroes.map((tankId, i) => ({name: 'B' + i, bot: true, tankId, untrained: !!yardstick[i]})), 1, 0, o);
+  for (let f = 0; f < 60 * 240 && e.state.phase !== 'end' && e.state.phase !== 'round'; f++) e.step(1 / 60);
+  return e.state.winner;
+}
+const shuffled = list => [...list].sort(() => Math.random() - 0.5);
+
 if (!isMainThread) {
   require(ENGINE);
   if (process.env.TWEAK) eval(process.env.TWEAK);  // e.g. TWEAK="Engine.LEARN.rate=0.5"
-  const {memory, version, jobs, check} = workerData;
+  const {memory, version, jobs, check, crowd} = workerData;
   Engine.loadBotMemory({version, memory});
   const out = [];
+  if (crowd) {
+    for (let g = 0; g < jobs; g++) {
+      const heroes = shuffled(BRAWL);
+      if (!check) { brawl(heroes, {}); continue; }
+      // Check: about half the bots play the defaults; nobody learns.
+      const yardstick = heroes.map(() => Math.random() < 0.5), w = brawl(heroes, {learn: false}, yardstick);
+      heroes.forEach((h, i) => out.push([h, !yardstick[i], w === i]));
+    }
+    parentPort.postMessage({out, memory: check ? null : Engine.botMemory().memory});
+    return;
+  }
   for (const [a, b, hearts, swap] of jobs) {
     // Training: both bots learn. Check: a plays what it learned, b the defaults, nobody learns.
     out.push([a, b, hearts, check ? duel(a, b, hearts, {learn: false, yardstick: true}, swap) : duel(a, b, hearts, {}, swap)]);
@@ -42,13 +68,17 @@ if (!isMainThread) {
   const args = process.argv.slice(2), flags = args.filter(a => a.startsWith('--')), nums = args.filter(a => !a.startsWith('--')).map(Number);
   const batches = Number.isFinite(nums[0]) ? nums[0] : 10, perPair = nums[1] || 60;
   let {version, memory} = Engine.botMemory();
-  if (flags.includes('--fresh')) memory = {};
+  const crowd = flags.includes('--brawl');
+  if (flags.includes('--fresh')) {
+    if (!crowd) memory = {};
+    else for (const hero in memory) delete memory[hero]['all/f'];  // forget crowd fights only
+  }
   // Nam and Nữ share one memory ('red'), so only one of them trains.
   const heroes = [...new Set(Object.keys(Engine.SKILLS).map(Engine.learnerId))], threads = Math.max(1, Math.min(os.cpus().length, 8));
   const pairs = [];
   for (let i = 0; i < heroes.length; i++) for (let j = i; j < heroes.length; j++) pairs.push([heroes[i], heroes[j]]);
   const run = (slices, check) => Promise.all(slices.map(jobs => new Promise((done, fail) => {
-    const w = new Worker(__filename, {workerData: {memory, version, jobs, check}});
+    const w = new Worker(__filename, {workerData: {memory, version, jobs, check, crowd}});
     w.on('message', done);
     w.on('error', fail);
   })));
@@ -70,6 +100,76 @@ if (!isMainThread) {
     return {all: won / games.length, per};
   };
   const pct = x => (100 * x).toFixed(0).padStart(3) + '%';
+  const write = () => {
+    if (!flags.includes('--write')) return;
+    const r = v => Math.round(v * 1000) / 1000;
+    const body = heroes.map(hero => {
+      const keys = Engine.TACTIC_KEYS[hero];
+      const own = key => Engine.learnerId(key.split('/')[0]) === key.split('/')[0];  // no 'green/...' keys
+      const entries = Object.keys(memory[hero] || {}).filter(own).sort().map(key => {
+        const e = memory[hero][key];
+        const xs = keys.map(k => r(e.x[k] ?? NaN));
+        while (xs.length && Number.isNaN(xs[xs.length - 1])) xs.pop();  // a duel never learns 'crowd'
+        return `      '${key}': [${[Math.round(e.n), r(e.base), ...xs].join(', ')}]`;
+      });
+      return `    // ${hero}: [rounds, average score, ${keys.join(', ')}]\n    ${hero}: {\n${entries.join(',\n')}\n    }`;
+    }).join(',\n');
+    const src = fs.readFileSync(ENGINE, 'utf8');
+    const begin = '  // BEGIN TRAINED\n', end = '  // END TRAINED\n';
+    const from = src.indexOf(begin), to = src.indexOf(end);
+    if (from < 0 || to < from) throw new Error('TRAINED markers not found');
+    const old = /TRAINED_VERSION = (\d+)/.exec(src.slice(from, to));
+    const block = `${begin}  const TRAINED_VERSION = ${(old ? +old[1] : 0) + 1};\n  const TRAINED = {\n${body}\n  };\n${end}`;
+    fs.writeFileSync(ENGINE, src.slice(0, from) + block + src.slice(to + end.length));
+    console.log('wrote the TRAINED block into dist/engine.js');
+  };
+  if (crowd) {
+    // Crowd fights: every worker plays whole Hỗn Chiến rounds, so all of them change every hero's
+    // 'all/f' entry. Each starts from the same memory; their changes are added together.
+    const perBatch = nums[1] || 400, perCheck = +process.env.CHECK || 400;
+    const split = count => Array.from({length: threads}, (_, k) => Math.floor(count / threads) + (k < count % threads ? 1 : 0));
+    const checkCrowd = async () => {
+      const rows = (await run(split(perCheck), true)).flatMap(p => p.out), per = {};
+      for (const [h, learned, won] of rows) {
+        const st = per[h] ||= {learned: [0, 0], plain: [0, 0]};
+        const side = learned ? st.learned : st.plain;
+        side[0] += won; side[1]++;
+      }
+      const sum = side => BRAWL.reduce((t, h) => [t[0] + per[h][side][0], t[1] + per[h][side][1]], [0, 0]);
+      return {per, learned: sum('learned'), plain: sum('plain')};
+    };
+    (async () => {
+      const started = Date.now();
+      const rate = ([w, n]) => pct(n ? w / n : 0);
+      console.log(`Hỗn Chiến: win rate of learned / default bots (${perCheck} rounds each check, 1 in 7 = 14%)`);
+      console.log('rounds learned     all      ' + BRAWL.map(h => h.slice(0, 7).padStart(11)).join(''));
+      const line = async learned => {
+        const c = await checkCrowd();
+        console.log(String(learned).padStart(14), ' ', rate(c.learned) + '/' + rate(c.plain).trim(), ' ' +
+          BRAWL.map(h => (rate(c.per[h].learned) + '/' + rate(c.per[h].plain).trim()).padStart(11)).join(''));
+      };
+      await line(Math.round(memory.red?.['all/f']?.n || 0));
+      for (let b = 1; b <= batches; b++) {
+        const before = JSON.parse(JSON.stringify(memory)), parts = await run(split(perBatch), false);
+        for (const hero of heroes) {
+          const old = before[hero]?.['all/f'] || {n: 0, base: 0.5, x: {}};
+          const news = parts.map(p => p.memory[hero]?.['all/f']).filter(Boolean);
+          if (!news.length) continue;
+          const entry = {n: old.n, base: old.base, x: {...old.x}};
+          for (const e of news) {
+            entry.n += e.n - old.n;
+            entry.base += (e.base - old.base) / news.length;
+            for (const k in e.x) entry.x[k] = Math.min(1, Math.max(0, (entry.x[k] ?? e.x[k]) + e.x[k] - (old.x[k] ?? e.x[k])));
+          }
+          (memory[hero] ||= {})['all/f'] = entry;
+        }
+        await line(Math.round(memory.red?.['all/f']?.n || 0));
+      }
+      console.log(`done in ${((Date.now() - started) / 1000).toFixed(0)} s`);
+      write();
+    })();
+    return;
+  }
   (async () => {
     const started = Date.now();
     let c = await check();
@@ -94,25 +194,6 @@ if (!isMainThread) {
       line(b * perPair / 2);  // rounds each (hero, foe hero, mode) entry learned from
     }
     console.log(`done in ${((Date.now() - started) / 1000).toFixed(0)} s`);
-    if (flags.includes('--write')) {
-      const r = v => Math.round(v * 1000) / 1000;
-      const body = heroes.map(hero => {
-        const keys = Engine.TACTIC_KEYS[hero];
-        const own = key => Engine.learnerId(key.split('/')[0]) === key.split('/')[0];  // no 'green/...' keys
-        const entries = Object.keys(memory[hero] || {}).filter(own).sort().map(key => {
-          const e = memory[hero][key];
-          return `      '${key}': [${[Math.round(e.n), r(e.base), ...keys.map(k => r(e.x[k] ?? NaN))].join(', ')}]`;
-        });
-        return `    // ${hero}: [rounds, average score, ${keys.join(', ')}]\n    ${hero}: {\n${entries.join(',\n')}\n    }`;
-      }).join(',\n');
-      const src = fs.readFileSync(ENGINE, 'utf8');
-      const begin = '  // BEGIN TRAINED\n', end = '  // END TRAINED\n';
-      const from = src.indexOf(begin), to = src.indexOf(end);
-      if (from < 0 || to < from) throw new Error('TRAINED markers not found');
-      const old = /TRAINED_VERSION = (\d+)/.exec(src.slice(from, to));
-      const block = `${begin}  const TRAINED_VERSION = ${(old ? +old[1] : 0) + 1};\n  const TRAINED = {\n${body}\n  };\n${end}`;
-      fs.writeFileSync(ENGINE, src.slice(0, from) + block + src.slice(to + end.length));
-      console.log('wrote the TRAINED block into dist/engine.js');
-    }
+    write();
   })();
 }

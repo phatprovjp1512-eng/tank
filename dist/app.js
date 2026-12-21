@@ -510,7 +510,8 @@ function openShop(){
 }
 $('shop').onclick=openShop;
 
-// 3 Distinct Game Modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (27x19), 3) Bắn Nhau Nhanh (15x9)
+// Game modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (27x19), 3) Bắn Nhau Nhanh (15x9),
+// 4) Hỗn Chiến 7 Tướng (25x15, one of each hero but Vòng Đao, everyone for themselves)
 const GAME_MODES={
   royale:{
     id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
@@ -533,6 +534,13 @@ const GAME_MODES={
     opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,
       maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']}
   },
+  brawl:{
+    id:'brawl',name:'Hỗn Chiến 7 Tướng',shortName:'Hỗn Chiến',
+    badge:'MAP 25×15 · 7 TƯỚNG · AI CŨNG LÀ ĐỊCH',accent:'#f472b6',
+    desc:'Bạn và 6 bot, mỗi người một tướng khác nhau (trừ Vòng Đao), ai cũng là địch. Vòng bo thu hẹp dần. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận.',
+    // Small-map storm (first shrink after 10 s), rounds last about a minute; time out = draw.
+    opts:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3}
+  },
   test:{
     id:'test',name:'Phòng Test Nhân Vật',shortName:'Test Nhân Vật',
     badge:'TỰ DO · BIA TẬP TỰ HỒI SINH',accent:'#8ce2be',
@@ -541,7 +549,16 @@ const GAME_MODES={
     opts:{mode:'test',cols:15,rows:9,zone:false,roundTime:0,target:99}
   }
 };
-const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick];
+const MODE_LIST=[GAME_MODES.royale,GAME_MODES.explore,GAME_MODES.quick,GAME_MODES.brawl];
+// Hỗn Chiến: one bot per hero nobody has picked, up to 7 heroes in all. Vòng Đao sits out (still
+// being tuned). Same order on every machine, so host and guests build the same roster.
+const BRAWL_HEROES=['red','green','hunter','engineer','blade','puppeteer','knight'];
+function brawlBots(taken,count){
+  return BRAWL_HEROES.filter(id=>!taken.includes(id)).slice(0,Math.max(0,count)).map(id=>{
+    const st=starterById(id);
+    return {name:st.name,bot:true,color:st.colorIndex,tankId:id};
+  });
+}
 
 // Bots use the two base heroes only (Nam = red, Nữ = green); colors 2 and 3 just tint
 // their score cards so a 4-player match still shows four colors.
@@ -573,6 +590,12 @@ function startOfflineMode(modeId){
       {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
       ...DUNGEON_MOBS.map(m=>({...m}))
     ];
+    begin('solo',roster,0,{...cfg.opts});
+    return;
+  }
+  if(modeId==='brawl'){
+    const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id}];
+    roster.push(...brawlBots([st.id],7-roster.length));
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
@@ -634,7 +657,7 @@ function openModePicker(){
     '</button>'
   ).join('');
   panel('Chọn Chế Độ Chơi',
-    '<p>Chọn 1 trong 3 chế độ để đấu ngay cùng máy:</p>'+
+    '<p>Chọn 1 chế độ để đấu ngay cùng máy:</p>'+
     '<div class="mode-grid">'+cards+'</div>',hide,true);
   for(const btn of modal.querySelectorAll('.mode-card')){
     btn.onclick=()=>startOfflineMode(btn.dataset.mode);
@@ -795,6 +818,10 @@ function onNetwork(event,data){
         return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':''};
       });
       if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
+      if(cfg.id==='brawl'){
+        roster.push(...brawlBots(roster.map(r=>r.tankId),7-roster.length));
+        if(roster.length>7){opts.cols=29;opts.rows=17}
+      }
       begin('online',roster,data.me,opts);
       break;
     }

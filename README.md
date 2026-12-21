@@ -1,16 +1,17 @@
 # Tank Rush
 
-Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người. Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có thanh máu và thanh giáp. Có thể đấu với máy ở 3 chế độ hoặc tạo phòng trực tuyến.
+Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người. Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có thanh máu và thanh giáp. Có thể đấu với máy ở 4 chế độ hoặc tạo phòng trực tuyến.
 
 | Chế độ | Bản đồ | Luật |
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
 | Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
 | Bắn Nhau Nhanh | 15 × 9 ô, 4 người, vô hạn thời gian | Mỗi người 3 tim, không giới hạn thời gian. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
+| Hỗn Chiến 7 Tướng | 25 × 15 ô, 7 người, mỗi vòng tối đa 3 phút | Mỗi người một tướng khác nhau (trừ Vòng Đao đang chờ chỉnh), ai cũng là địch. Máu và giáp, vòng bo nhỏ bắt đầu thu sau 10 giây nên mỗi vòng thường khoảng 1 phút. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Chơi một mình thì bot lấy 6 tướng còn lại; trong phòng, bot lấp chỗ trống bằng những tướng chưa ai chọn (từ 8 người trở lên thì bản đồ thành 29 × 17). |
 
-**Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở cả 3 chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
+**Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở mọi chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
 
-Chạy Bo Sinh Tồn và Thám Hiểm không sinh vật phẩm: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
+Chạy Bo Sinh Tồn, Thám Hiểm và Hỗn Chiến không sinh vật phẩm: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
 
 ### 3 tim trong Bắn Nhau Nhanh
 
@@ -141,6 +142,8 @@ Bot nào cũng có cùng độ trễ phản xạ (0,85–1,7 giây giữa hai đ
 2. Cuối vòng, bot chấm điểm vòng đó: thắng được 0,6 cộng 0,4 × phần máu còn lại; thua được 0,4 × phần thanh máu đã lấy của đối thủ; hoà 0,5.
 3. Điểm cao hơn mức thường đạt với tướng đối thủ đó thì thói quen dịch về phía lần thử; thấp hơn thì dịch ra xa. Tướng đối thủ được tính theo thời gian đã đối mặt, nên trận nhiều người cũng học được.
 
+**Trận đông người học riêng.** Trận có từ 3 tướng trở lên, mỗi người một phe, chế độ máu/giáp (Hỗn Chiến, Chạy Bo) không dùng trí nhớ đấu tay đôi. Mỗi tướng có một trí nhớ riêng cho trận đông người (khoá `all/f`), vì ở đó ai cũng đánh với tất cả. Khi thua, bot được thêm điểm theo số người nó sống lâu hơn: về nhì tốt hơn chết đầu tiên. Thói quen `crowd` chỉ được học và chỉ có tác dụng trong trận đông người. Khi thấy từ 2 địch trở lên, bot lui vào chỗ khuất cả hai tầm nhìn để chúng đánh nhau trước. Nó chỉ lao vào khi địch gần nhất đã đủ yếu. Cả tướng cận chiến (Song Kiếm, Hiệp Sĩ) cũng biết lui như vậy.
+
 Chỉ thói quen chiến thuật được học. Độ trễ phản xạ, độ ngắm lệch và tốc độ đi của bot không bao giờ đổi, nên bot học lâu sẽ chơi khôn hơn chứ không nhanh tay hơn.
 
 Bot mang sẵn kinh nghiệm từ khối `TRAINED` trong `dist/engine.js`, do `node tests/train.cjs` tạo ra (khoảng 3000 vòng cho mỗi cặp tướng ở mỗi chế độ). Trong game, bot vẫn học tiếp sau mỗi vòng có bot, kể cả khi đấu với người. Bộ nhớ lưu trong trình duyệt của chủ phòng (`localStorage`, khoá `rush-bot-memory`, khoảng 15 KB), và màn hình kết thúc trận ghi "Bot đã rút kinh nghiệm từ trận này". Khi khối `TRAINED` đổi phiên bản (`TRAINED_VERSION`), bộ nhớ cũ trong trình duyệt bị bỏ để dùng bản mới.
@@ -185,6 +188,24 @@ Chỉ số tướng được chỉnh khi bot chưa biết học (mọi tướng 
 
 Lần cân bằng này đổi: Nam/Nữ máu 100 → 110, chạy ×1,08, Lăn Né hồi 10 → 6 giây; Lao Thủ máu 90 → 75, Thiên Thương Giáng hồi 14 → 11 giây; Kỹ Sư máu 90 → 100, chạy ×1,1, drone hồi 14 → 11 giây; Song Kiếm máu 90 → 120, chạy ×0,9, Ảnh Bộ hồi 6,5 → 9 giây, sát thương nhát chém 13 → 17 (xoay 22 → 28, lướt 14 → 17); Rối Sư máu 90 → 60, gọi rối hồi 30 → 35 giây, đòn rối nhẹ đi (chém 20 → 16, kim 28–46 → 24–36, khoan 42 → 34); Hiệp Sĩ máu 100 → 85, khiên hồi 11 → 10 giây. Chế độ tim không dùng máu và sát thương, nên ở đó chỉ tốc độ và hồi chiêu có tác dụng.
 
+### Hỗn Chiến 7 Tướng
+
+`node tests/brawl.cjs [số ván]` cho 7 bot, mỗi tướng một bot (trừ Vòng Đao), hỗn chiến trên bản đồ Hỗn Chiến 25×15. Mỗi ván là một vòng, người cuối cùng còn sống thắng. Nếu mạnh ngang nhau thì mỗi tướng thắng 1 trên 7 ván (14%). Đây là bot đấu bot, không phải người thật. Kết quả 2000 ván (sai số khoảng ±1,5%; mỗi vòng trung bình khoảng 1 phút, chưa tới 0,5% số vòng hoà vì hết giờ):
+
+| Tướng | Thắng (bot đã học trận đông người) | Vào top 3 | Hạng trung bình (1–7) | Hạ mỗi vòng | Thắng (bot chưa học) |
+| --- | --- | --- | --- | --- | --- |
+| Nữ Tiểu Liên | 25,7% | 64,7% | 3,01 | 0,91 | 24,3% |
+| Nam Súng Lục | 24,1% | 60,5% | 3,18 | 0,86 | 20,3% |
+| Kỹ Sư Drone | 20,9% | 57,1% | 3,33 | 0,96 | 18,6% |
+| Lao Thủ | 16,3% | 53,3% | 3,54 | 1,06 | 14,4% |
+| Rối Sư | 8,6% | 29,5% | 4,71 | 0,91 | 15,3% |
+| Song Kiếm | 2,4% | 20,1% | 4,97 | 0,66 | 3,4% |
+| Hiệp Sĩ Khiên | 1,6% | 14,8% | 5,26 | 0,43 | 3,4% |
+
+Ngược hẳn với đấu tay đôi: ở đó Song Kiếm và Hiệp Sĩ thắng khoảng một nửa, còn Nam/Nữ yếu nhất. Trong hỗn chiến, tướng bắn xa thắng. Tướng cận chiến phải chạy qua tầm bắn của nhiều người mới chém được ai, nên thường bị hạ sớm. Rối Sư tụt từ 15% xuống 9% khi mọi bot cùng học: các tướng bắn xa khá lên nhiều hơn nó.
+
+Huấn luyện trận đông người: 12.000 ván (`node tests/train.cjs 30 400 --brawl --write`). Trong cùng một ván, bot đã học thắng 18%, bot dùng thói quen mặc định thắng 11% (đo trên 1400 ván). Song Kiếm và Hiệp Sĩ gần như không khá lên. Biết lui vào chỗ khuất giúp Song Kiếm vào top 3 nhiều hơn một chút (20% thay vì 18%), nhưng hai tướng này vẫn rất khó về nhất.
+
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
 **Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
@@ -207,7 +228,7 @@ Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http:
 
 | Môi trường | Khả năng |
 | --- | --- |
-| Tệp HTML mở trực tiếp | Chơi khách và đấu máy ở cả 3 chế độ. Nút đăng nhập mở trang Sites đã phát hành. |
+| Tệp HTML mở trực tiếp | Chơi khách và đấu máy ở cả 4 chế độ. Nút đăng nhập mở trang Sites đã phát hành. |
 | HTTP cục bộ hoặc trang tĩnh trên HTTPS | Chơi khách, thử giao diện và phòng. Không có tuyến đăng nhập của Sites. |
 | Sites với Worker và cổng xác thực | Chơi khách, đăng nhập bằng ChatGPT, hồ sơ, phòng trực tuyến và liên kết mời. |
 
@@ -244,13 +265,14 @@ node bundle.cjs Tank-Rush.html
 
 | Lệnh | Nội dung |
 | --- | --- |
-| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45 và cả 3 chế độ. |
-| `node tests/audit.cjs` | Soak test: chạy trọn trận cả 4 chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
-| `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 3 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
-| `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. |
+| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45, các chế độ và bot học (cả trận đông người). |
+| `node tests/audit.cjs` | Soak test: chạy trọn trận mọi chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
+| `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 4 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
+| `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. |
+| `node tests/brawl.cjs [số ván]` | Không phải test: hỗn chiến 7 bot (mỗi tướng một bot, trừ Vòng Đao) trên bản đồ Hỗn Chiến, mỗi ván một vòng. In tỉ lệ thắng (về nhất), tỉ lệ vào top 3, hạng trung bình và số mạng hạ mỗi vòng của từng tướng. 1000 ván khoảng 20 giây. `HEROES=red,hunter,chakram` chọn tướng khác, `DEFAULT=1` cho mọi bot dùng thói quen mặc định. Xem mục **Hỗn Chiến 7 Tướng**. |
 | `node tests/tournament.cjs` | Không phải test: giải đấu bot, mọi cặp tướng 1 đấu 1, nửa chế độ tim nửa chế độ máu (mặc định 1000 ván, chạy nhiều luồng). In tỉ lệ thắng từng tướng và bảng thắng thua từng cặp. Xem mục **Giải đấu bot**. |
 | `node tests/balance.cjs` | Không phải test: mô phỏng bot đấu bot để so từng tướng với Nam (1 đấu 1 trên bản đồ Bắn Nhanh, chế độ máu/giáp và chế độ tim). Ví dụ `N=16 node tests/balance.cjs knight`, hoặc thử số mới mà không sửa mã: `node tests/balance.cjs knight '' "Engine.CLEAVE.damage=12"`. Kết quả là bot chơi bot, dao động khoảng ±0,2. |
-| `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 3 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
+| `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 4 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |
 | `node build.mjs` | Đọc `dist/`, `worker/index.mjs` và `.openai/hosting.json`. Ghi `dist/server/index.js` cùng `dist/.openai/hosting.json`. |
 | `node tests/worker.mjs` | Kiểm tra phản hồi tệp, cách tách hồ sơ và quy tắc bộ nhớ đệm bằng yêu cầu giả lập. Chạy sau bước build. |
 | `node bundle.cjs Tank-Rush.html` | Xuất bản chơi dạng khách vào một tệp ở thư mục gốc. Có thể đổi đường dẫn đầu ra. |
