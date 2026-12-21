@@ -195,7 +195,8 @@ function follow(n) {
   assert.equal(p1.count, 5);
   assert.deepEqual(p1.teams, ['A', 'A', 'B', 'B', 'B'], 'the waiting party is team A, the one that came is team B');
   assert.ok(p2.closed && p2g.every(g => g.closed), 'the party that found the match left its own room');
-  assert.ok(p2g.every(g => g.movedTo.events.roster?.teams.length === 5), 'everyone who moved sees the new room');
+  // the room list reaches the guests who moved a moment after the host has counted them in
+  await until(() => p2g.every(g => g.movedTo?.events.roster?.teams.length === 5), 2000);
   assert.equal(p1.events.search.state, 'found');
   await until(() => ![...peers.keys()].some(id => id.includes('match-team')));  // the waiting slot is freed once matched
   p1.start(1);

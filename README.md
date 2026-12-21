@@ -253,6 +253,33 @@ Ghép trận không cần máy chủ riêng. Nó dùng cùng dịch vụ PeerJS 
 - Không thấy địch thì bot đi về một điểm gần giữa bản đồ, mỗi bot một điểm khác nhau.
 - Bot học riêng cho Đấu Đội (khoá `all/g`). Điểm mỗi trận: thắng 0,6, hoà 0,3, thua 0; cộng 0,4 × tỉ lệ hạ trên ngã (đạt tối đa khi hạ gấp đôi số lần ngã).
 
+**Cân bằng Đấu Đội.** `node tests/team.cjs` cho bot đấu bot 4 đấu 4, mỗi đội 4 tướng khác nhau rút ngẫu nhiên từ 7 tướng. Cột chính là tỉ lệ thắng của đội có tướng đó; tướng mạnh ngang nhau thì 50%. Đây là bot đấu bot, không phải người thật.
+
+Khi chưa chỉnh, tướng cận chiến yếu hẳn: phải chạy qua làn đạn của cả đội địch mới chém được, còn tướng bắn xa bị thương thì về căn cứ hồi máu rồi quay lại. Vì vậy Đấu Đội có bảng chỉnh riêng `MODE_TUNE.team` trong `dist/engine.js`, không đụng các chế độ khác:
+
+| Tướng | Thay đổi trong Đấu Đội |
+| --- | --- |
+| Nam Súng Lục, Nữ Tiểu Liên | Giảm: sát thương ×0,9 (25 → 22,5 mỗi viên) |
+| Kỹ Sư Drone | Giảm nhẹ: sát thương ×0,95 (cả cầu năng lượng và drone) |
+| Lao Thủ | Tăng: máu 75 → 88 |
+| Rối Sư | Tăng: máu 60 → 72, sát thương ×1,15 (cả đòn của rối) |
+| Song Kiếm | Tăng: máu 120 → 185, sát thương ×1,5 (nhát chém 17 → 25,5) |
+| Hiệp Sĩ Khiên | Tăng: máu 85 → 150, sát thương ×1,7 (nhát chém và kiếm khí 13 → 22,1) |
+
+Cách làm: cho bot học Đấu Đội khoảng 9.800 trận mỗi tướng với chỉ số cũ, đo 1000 trận (cột "Trước"), dò mức chỉnh (mỗi bước 800 trận), cho bot học lại với chỉ số mới (thêm khoảng 6.500 trận mỗi tướng), rồi chỉnh nhẹ và đo 1000 trận (cột "Sau"). Bước chỉnh cuối (Lao Thủ thêm máu, Nam/Nữ giảm sát thương từ ×0,92 xuống ×0,9) được đo mà không học lại. Lần học cuối, đội bot đã học thắng đội bot dùng thói quen mặc định khoảng 73–84% số trận.
+
+| Tướng | Đội thắng: Trước | Đội thắng: Sau | Hạ mỗi trận: Trước → Sau | Ngã mỗi trận: Trước → Sau |
+| --- | --- | --- | --- | --- |
+| Lao Thủ | 57,6% | 49,6% | 3,50 → 2,16 | 2,07 → 2,89 |
+| Nữ Tiểu Liên | 54,5% | 51,5% | 2,49 → 1,30 | 1,79 → 0,83 |
+| Kỹ Sư Drone | 54,2% | 50,0% | 2,17 → 1,41 | 0,76 → 1,35 |
+| Nam Súng Lục | 53,3% | 52,6% | 2,55 → 1,26 | 1,74 → 0,77 |
+| Rối Sư | 52,1% | 47,7% | 4,01 → 3,65 | 3,60 → 4,02 |
+| Hiệp Sĩ Khiên | 37,9% | 47,4% | 2,90 → 4,62 | 6,09 → 5,28 |
+| Song Kiếm | 35,7% | 50,2% | 3,32 → 4,93 | 6,57 → 5,24 |
+
+Sai số khoảng ±3% (1000 trận). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi học lại, bot bắn xa đánh thận trọng hơn: ít ngã hơn hẳn, nhưng cũng hạ ít hơn. Vì vậy trận bot trung bình 233 giây, mỗi trận khoảng 21 điểm cả hai đội, phần lớn kết thúc khi hết 4 phút chứ không phải khi chạm 15; khoảng 9% vào hiệp phụ và gần như không có trận hoà. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 10 160 --team --write`) rồi đo lại (`node tests/team.cjs 1000`).
+
 Các chỉ số nằm trong bảng `CHARACTERS` ở `dist/engine.js`. Trường `armorRegen: {delay, rate}` của mỗi nhân vật quy định hồi giáp: chờ `delay` giây ngoài giao tranh rồi hồi `rate` điểm mỗi giây. Nam và Nữ đang dùng `{delay: 4, rate: 10}`; bỏ trường này thì nhân vật không hồi giáp. Mọi sát thương đi qua hàm `damage()` trong engine, nên skill sau này chỉ cần gắn vào một chỗ. Engine cũng hỗ trợ luật trúng một viên là chết qua `oneHitKill`. Tạo phòng trực tuyến cần tài khoản: nhập Gmail và mật khẩu rồi chọn nhân vật và biệt danh. Tài khoản này chỉ lưu trong trình duyệt hiện tại, xem [giới hạn](#giới-hạn-của-tài-khoản).
 
 **Chạy ngay** bằng cách mở [dist/index.html](dist/index.html) trong trình duyệt hiện đại. Nếu chỉ muốn chơi bằng một tệp, mở [releases/Tank-Rush.html](releases/Tank-Rush.html). Để tiếp tục lập trình, mở **cả thư mục Tank-Game** trong Codex. Mã nguồn chính của giao diện và trò chơi nằm trong `dist/`.
@@ -318,7 +345,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
 | `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. Thêm `--team` để huấn luyện Đấu Đội 4v4: số thứ hai là số trận mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của đội bot đã học khi gặp đội bot mặc định. Ví dụ `node tests/train.cjs 24 160 --team --write`. |
 | `node tests/brawl.cjs [số ván]` | Không phải test: hỗn chiến 7 bot (mỗi tướng một bot, trừ Vòng Đao) trên bản đồ Hỗn Chiến, mỗi ván một vòng. In tỉ lệ thắng (về nhất), tỉ lệ vào top 3, hạng trung bình và số mạng hạ mỗi vòng của từng tướng. 1000 ván khoảng 20 giây. `HEROES=red,hunter,chakram` chọn tướng khác, `DEFAULT=1` cho mọi bot dùng thói quen mặc định. Xem mục **Hỗn Chiến 7 Tướng**. |
-| `node tests/team.cjs [số ván]` | Không phải test: Đấu Đội 4v4 giữa bot trên bản đồ Đấu Đội. Mỗi đội 4 tướng khác nhau rút ngẫu nhiên từ 7 tướng (trừ Vòng Đao). In tỉ lệ thắng của đội có từng tướng (50% là cân), số mạng hạ và số lần ngã mỗi trận của tướng đó, độ dài trận, tổng điểm, cách biệt, số trận vào hiệp phụ và số trận hoà. 1000 trận khoảng 1 phút. `DEFAULT=1` cho mọi bot dùng thói quen mặc định; `COLS=19 ROWS=11 GOAL=15 TIME=240` thử bản đồ, mốc điểm hay thời gian khác. Xem mục **Đấu Đội 4v4**. |
+| `node tests/team.cjs [số ván]` | Không phải test: Đấu Đội 4v4 giữa bot trên bản đồ Đấu Đội. Mỗi đội 4 tướng khác nhau rút ngẫu nhiên từ 7 tướng (trừ Vòng Đao). In tỉ lệ thắng của đội có từng tướng (50% là cân), số mạng hạ và số lần ngã mỗi trận của tướng đó, độ dài trận, tổng điểm, cách biệt, số trận vào hiệp phụ và số trận hoà. 1000 trận khoảng 3 phút (4 luồng). `DEFAULT=1` cho mọi bot dùng thói quen mặc định; `COLS=19 ROWS=11 GOAL=15 TIME=240` thử bản đồ, mốc điểm hay thời gian khác. Xem mục **Đấu Đội 4v4**. |
 | `node tests/tournament.cjs` | Không phải test: giải đấu bot, mọi cặp tướng 1 đấu 1, nửa chế độ tim nửa chế độ máu (mặc định 1000 ván, chạy nhiều luồng). In tỉ lệ thắng từng tướng và bảng thắng thua từng cặp. Xem mục **Giải đấu bot**. |
 | `node tests/balance.cjs` | Không phải test: mô phỏng bot đấu bot để so từng tướng với Nam (1 đấu 1 trên bản đồ Bắn Nhanh, chế độ máu/giáp và chế độ tim). Ví dụ `N=16 node tests/balance.cjs knight`, hoặc thử số mới mà không sửa mã: `node tests/balance.cjs knight '' "Engine.CLEAVE.damage=12"`. Kết quả là bot chơi bot, dao động khoảng ±0,2. |
 | `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 5 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |

@@ -548,11 +548,12 @@
   // {n: rounds learned, base: average reward, x: {key: 0..1 between min and max}}. It starts from
   // TRAINED (made by tests/train.cjs) and keeps learning in every round a bot plays.
   // BEGIN TRAINED
-  const TRAINED_VERSION = 8;
+  const TRAINED_VERSION = 11;
   const TRAINED = {
     // red: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, roll, crowd]
     red: {
       'all/f': [144000, 0.351, 0.7, 0.704, 0.768, 0.522, 0.63, 0.367, 0.237, 0.566, 0.884, 0.699, 0.927],
+      'all/g': [16303, 0.693, 0.787, 0.627, 0.492, 0.776, 0.839, 0.818, 0.267, 0.11, 0.205, 0.306, 0.458],
       'blade/m': [2976, 0.582, 0.72, 0.536, 0.251, 0.194, 0.89, 0.966, 0.595, 0.58, 0.172, 0.912],
       'blade/t': [3024, 0.526, 0.844, 0.762, 0.174, 0.609, 0.275, 0.888, 0.738, 0.387, 0.877, 0.933],
       'chakram/m': [2976, 0.558, 0.978, 0.074, 0.302, 0.684, 0.595, 0.006, 0.524, 0.16, 0.909, 0.664],
@@ -571,6 +572,7 @@
     // hunter: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, escape, charge, crowd]
     hunter: {
       'all/f': [72000, 0.372, 0.657, 0.768, 0.729, 0.519, 0.858, 0.622, 0.23, 0.004, 0.122, 0.544, 0.784, 0.341],
+      'all/g': [7151, 0.533, 0.361, 0.673, 0.383, 0.669, 0.707, 0.734, 0.535, 0.255, 0.902, 0.12, 0.608, 0.348],
       'blade/m': [2976, 0.679, 0.432, 0.923, 0.337, 0.743, 0.394, 0.345, 0.816, 0.03, 0.918, 0.35, 0.376],
       'blade/t': [3024, 0.445, 0.241, 0.85, 0.104, 0.517, 0.54, 0.824, 0.021, 0.725, 0.036, 0.412, 0.038],
       'chakram/m': [2974, 0.632, 0.049, 0.021, 0.398, 0.393, 0.695, 0.131, 0.662, 0.53, 0.091, 0.851, 0.975],
@@ -589,6 +591,7 @@
     // engineer: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, droneMin, crowd]
     engineer: {
       'all/f': [72000, 0.436, 0.347, 0.775, 0.08, 0.638, 0.773, 0.602, 0.052, 0.221, 0.722, 0.429, 0.226],
+      'all/g': [7807, 0.663, 0.345, 0.346, 0.6, 0.07, 0.815, 0.805, 0.646, 0.937, 0.549, 0.12, 0.234],
       'blade/m': [2976, 0.528, 0.408, 0.899, 0.832, 0.023, 0.937, 0.096, 0.598, 0.539, 0.9, 0.846],
       'blade/t': [3024, 0.383, 0.451, 0.855, 0.011, 0.552, 0.409, 0.904, 0.759, 0.101, 0.403, 0.681],
       'chakram/m': [2976, 0.607, 0.504, 0.022, 0.139, 0.409, 0.659, 0.496, 0.946, 0.607, 0.867, 0.098],
@@ -607,6 +610,7 @@
     // blade: [rounds, average score, dodge, retreat, skill, zig, leave, crowd]
     blade: {
       'all/f': [72000, 0.378, 0.692, 0.043, 0.867, 0.151, 0.307, 0.25],
+      'all/g': [6243, 0.506, 0.452, 0.8, 0.701, 0.327, 0.331, 0.371],
       'blade/m': [5945, 0.5, 0.572, 0.035, 0.856, 0.731, 0.952],
       'blade/t': [6044, 0.498, 0.658, 0.567, 0.787, 0.424, 0.299],
       'chakram/m': [2976, 0.669, 0.546, 0.677, 0.461, 0.38, 0.94],
@@ -625,6 +629,7 @@
     // puppeteer: [rounds, average score, range, keep, press, strafe, dodge, retreat, skill, waitQ, drill, crowd]
     puppeteer: {
       'all/f': [72000, 0.352, 0.179, 0.174, 0.752, 0.63, 0.616, 0.544, 0.182, 0.902, 0.192, 0.141],
+      'all/g': [7180, 0.554, 0.225, 0.765, 0.592, 0.915, 0.092, 0.634, 1, 0.068, 0.488, 0.449],
       'blade/m': [2976, 0.249, 0.362, 1, 0.527, 0.494, 0.54, 0.119, 0.783, 0.898, 0.534],
       'blade/t': [3024, 0.482, 0.271, 0.296, 0.297, 0.745, 0.065, 0.316, 0.562, 0.513, 0.457],
       'chakram/m': [2971, 0.798, 0.04, 0.224, 0.314, 0.178, 0.519, 0.593, 0.772, 0.066, 0.579],
@@ -643,6 +648,7 @@
     // knight: [rounds, average score, dodge, retreat, skill, guard, crowd]
     knight: {
       'all/f': [72000, 0.411, 0.215, 0.49, 0.659, 0.348, 0.666],
+      'all/g': [6489, 0.565, 0.33, 0.672, 0.28, 0.25, 0],
       'blade/m': [2976, 0.554, 0.185, 0.321, 0.864, 0.934],
       'blade/t': [3024, 0.387, 0.56, 0.291, 0.543, 0.892],
       'chakram/m': [2974, 0.615, 0.519, 0.277, 0.106, 0.541],
@@ -1287,6 +1293,16 @@
       blade: {hp: 155, damage: 1.3},     // Song Kiếm: 120 hp, 17 a cut -> 22
       knight: {hp: 125, damage: 1.5},    // Hiệp Sĩ: 85 hp, 13 a swing -> 19.5
       puppeteer: {hp: 72, damage: 1.2}   // Rối Sư: 60 hp
+    },
+    // Đấu Đội 4v4: melee heroes cross a lane of four guns and the shooters heal at their base,
+    // so the blades get the most help (tests/team.cjs, learned bots).
+    team: {
+      red: {damage: 0.9}, green: {damage: 0.9},  // Nam/Nữ: 25 a shot -> 22.5
+      hunter: {hp: 88},                  // Lao Thủ: 75 hp
+      engineer: {damage: 0.95},          // Kỹ Sư: orbs and drone
+      puppeteer: {hp: 72, damage: 1.15}, // Rối Sư: 60 hp
+      blade: {hp: 185, damage: 1.5},     // Song Kiếm: 120 hp, 17 a cut -> 25.5
+      knight: {hp: 150, damage: 1.7}     // Hiệp Sĩ: 85 hp, 13 a swing -> 22.1
     }
   };
   const NO_TUNE = {};

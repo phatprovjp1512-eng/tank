@@ -1830,6 +1830,10 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(Math.abs(r.skillCd-Engine.ROLL.cooldown*0.5)<0.05,'tuned Q cooldown '+r.skillCd);
  const h=new Engine(roster(),1,0,{mode:'brawl',cols:15,rows:9,hearts:3});
  assert.equal(h.state.players[0].maxHp,3,'hearts mode keeps hearts');
+ const duo=[{name:'A',bot:false,tankId:'blade',team:'A'},{name:'B',bot:false,tankId:'blade',team:'B'}];
+ const t=new Engine(duo,1,0,{mode:'team',cols:21,rows:11});
+ assert.deepEqual([t.state.players[0].maxHp,new Engine(duo,1,0,{mode:'brawl',cols:15,rows:9}).state.players[0].maxHp],
+  [Engine.MODE_TUNE.team.blade.hp,Engine.MODE_TUNE.brawl.blade?.hp||Engine.CHARACTERS.blade.hp],'Đấu Đội has its own tuning');
  for(const k of Object.keys(Engine.MODE_TUNE.brawl)) delete Engine.MODE_TUNE.brawl[k];
  Object.assign(Engine.MODE_TUNE.brawl,JSON.parse(keep));
 }
