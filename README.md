@@ -135,6 +135,18 @@ Cân bằng: xem mục **Giải đấu bot** bên dưới (bảng thắng thua m
 
 Bot nào cũng có cùng độ trễ phản xạ (0,85–1,7 giây giữa hai đòn) và cùng độ ngắm lệch, nên kết quả giải đấu so sức tướng chứ không so độ giỏi của bot.
 
+**Bot tự học (rút kinh nghiệm).** Mỗi tướng có một bộ thói quen chiến thuật (`TACTICS` và `TACTIC_KEYS` trong `dist/engine.js`), mỗi thói quen có giá trị mặc định, nhỏ nhất và lớn nhất: giữ khoảng cách bao xa, áp sát bao gần khi đối thủ nạp đạn, né đạn hay không, máu còn bao nhiêu thì trốn, dùng Q nhiều hay ít, và các thói quen riêng (Nam/Nữ lăn né, Lao Thủ khi nào nhảy thoát và gồng thêm bao nhiêu, Kỹ Sư thả drone từ bao xa, Song Kiếm zíc zắc rộng bao nhiêu và có hay lui về bóng, Rối Sư trốn tới khi Q còn mấy giây và khoan khi đối thủ đứng cách bao xa, Hiệp Sĩ giơ khiên đỡ đạn hay không). Bot nhớ riêng cho **từng tướng đối thủ** và **từng chế độ** (tim, máu/giáp); Nam và Nữ dùng chung một bộ nhớ vì là một tướng. Cách học (`learnRound`):
+
+1. Đầu mỗi vòng, bot thử lệch mỗi thói quen một chút so với điều đã biết (lệch ngẫu nhiên, lúc đầu rộng, càng học nhiều càng hẹp).
+2. Cuối vòng, bot chấm điểm vòng đó: thắng được 0,6 cộng 0,4 × phần máu còn lại; thua được 0,4 × phần thanh máu đã lấy của đối thủ; hoà 0,5.
+3. Điểm cao hơn mức thường đạt với tướng đối thủ đó thì thói quen dịch về phía lần thử; thấp hơn thì dịch ra xa. Tướng đối thủ được tính theo thời gian đã đối mặt, nên trận nhiều người cũng học được.
+
+Chỉ thói quen chiến thuật được học. Độ trễ phản xạ, độ ngắm lệch và tốc độ đi của bot không bao giờ đổi, nên bot học lâu sẽ chơi khôn hơn chứ không nhanh tay hơn.
+
+Bot mang sẵn kinh nghiệm từ khối `TRAINED` trong `dist/engine.js`, do `node tests/train.cjs` tạo ra (khoảng 3000 vòng cho mỗi cặp tướng ở mỗi chế độ). Trong game, bot vẫn học tiếp sau mỗi vòng có bot, kể cả khi đấu với người. Bộ nhớ lưu trong trình duyệt của chủ phòng (`localStorage`, khoá `rush-bot-memory`, khoảng 15 KB), và màn hình kết thúc trận ghi "Bot đã rút kinh nghiệm từ trận này". Khi khối `TRAINED` đổi phiên bản (`TRAINED_VERSION`), bộ nhớ cũ trong trình duyệt bị bỏ để dùng bản mới.
+
+Đo bằng bot: bot đã học thắng bot dùng thói quen mặc định (cùng cặp tướng, không ai học trong lúc đo) **56% trên 3920 ván**. Theo tướng: Kỹ Sư 63%, Lao Thủ 60%, Rối Sư 60%, Nam/Nữ 54%, Song Kiếm 54%, Vòng Đao 50%, Hiệp Sĩ 49%. Vòng Đao và Hiệp Sĩ gần như không khá lên: các thói quen đang cho học chưa phải thứ quyết định thắng thua của hai tướng này.
+
 **Máu và giáp.** Mỗi nhân vật có thanh giáp (xanh nhạt) nằm trên thanh máu (xanh lá, chuyển vàng rồi đỏ khi yếu). Đạn trừ giáp trước, hết giáp mới trừ máu; hết máu là bị hạ. Vòng bo trừ thẳng vào máu, bỏ qua giáp. Sang vòng mới thì cả hai thanh đầy lại.
 
 **Hồi giáp ngoài giao tranh.** Nếu 4 giây không bắn, không trúng đạn của ai và không bắn trúng ai, giáp tự hồi 10 điểm mỗi giây cho tới khi đầy (từ 0 lên 50 mất 5 giây). Lúc đang hồi, thanh giáp nhấp nháy sáng. Chỉ cần bắn một phát hoặc dính đạn là ngừng hồi và phải chờ lại 4 giây. Máu không tự hồi, và sát thương của vòng bo không tính là giao tranh.
@@ -154,22 +166,22 @@ Tốc độ chạy: Kỹ Sư nhanh nhất (×1,1), rồi Nam và Nữ (×1,08), 
 
 ### Giải đấu bot
 
-`node tests/tournament.cjs [số ván]` cho mọi cặp tướng đấu 1 đấu 1 trên mê cung 15×9 ngẫu nhiên (giống Bắn Nhanh), một nửa số ván ở chế độ 3 tim, một nửa ở chế độ máu/giáp (60 giây mỗi ván). Mỗi ván là một vòng: ai hạ được người kia thì thắng, hết giờ là hoà (tính nửa ván). Đây là bot đấu bot, không phải người thật. Chạy trên nhiều luồng nên 1000 ván mất khoảng 5 giây. Thêm đối số thứ hai để thử chỉ số mà không sửa mã, ví dụ `node tests/tournament.cjs 4000 "Engine.CHARACTERS.blade.hp=100"`.
+`node tests/tournament.cjs [số ván]` cho mọi cặp tướng (bot đã học, không học thêm trong lúc đấu) đấu 1 đấu 1 trên mê cung 15×9 ngẫu nhiên (giống Bắn Nhanh), một nửa số ván ở chế độ 3 tim, một nửa ở chế độ máu/giáp (60 giây mỗi ván). Mỗi ván là một vòng: ai hạ được người kia thì thắng, hết giờ là hoà (tính nửa ván). Đây là bot đấu bot, không phải người thật. Chạy trên nhiều luồng nên 1000 ván mất khoảng 5 giây. Thêm đối số thứ hai để thử chỉ số mà không sửa mã, ví dụ `node tests/tournament.cjs 4000 "Engine.CHARACTERS.blade.hp=100"`.
 
-Kết quả 1000 ván sau lần cân bằng này (tỉ lệ thắng, sai số khoảng ±4%; chạy 8000 ván thì mọi tướng trừ Vòng Đao nằm trong 48–53%):
+Tỉ lệ thắng (sai số khoảng ±4% với 1000 ván, ±1,5% với 8000 ván):
 
-| Tướng | Tổng | Chế độ tim | Chế độ máu |
+| Tướng | Trước khi bot biết học (1000 ván) | Bot đã học (1000 ván) | Bot đã học (8000 ván): tổng · tim · máu |
 | --- | --- | --- | --- |
-| Rối Sư | 53% | 43% | 62% |
-| Song Kiếm | 52% | 64% | 41% |
-| Kỹ Sư Drone | 51% | 50% | 53% |
-| Lao Thủ | 49% | 47% | 52% |
-| Chiến Binh Vòng Đao (chưa chỉnh) | 49% | 70% | 28% |
-| Hiệp Sĩ Khiên | 49% | 45% | 53% |
-| Nam Súng Lục | 48% | 42% | 54% |
-| Nữ Tiểu Liên | 48% | 38% | 58% |
+| Rối Sư | 54% | 56% | 58% · 52% · 63% |
+| Kỹ Sư Drone | 47% | 55% | 57% · 56% · 59% |
+| Song Kiếm | 50% | 54% | 52% · 55% · 49% |
+| Lao Thủ | 46% | 51% | 51% · 44% · 58% |
+| Hiệp Sĩ Khiên | 50% | 56% | 50% · 48% · 53% |
+| Chiến Binh Vòng Đao (chưa chỉnh) | 51% | 42% | 46% · 67% · 25% |
+| Nam Súng Lục | 53% | 44% | 43% · 39% · 46% |
+| Nữ Tiểu Liên | 49% | 42% | 43% · 39% · 47% |
 
-Nam và Nữ giống hệt nhau, nên chênh lệch giữa hai người cho thấy độ nhiễu. Các cặp khắc chế rõ nhất trong 1000 ván đó (mỗi cặp khoảng 36 ván nên sai số lớn, khoảng ±8%): Lao Thủ thắng Hiệp Sĩ 75%, Hiệp Sĩ thắng Nam/Nữ 58–67%, Rối Sư thắng Nam/Nữ và Vòng Đao 56–69%, Song Kiếm thắng Rối Sư 64%.
+Chỉ số tướng được chỉnh khi bot chưa biết học (mọi tướng trừ Vòng Đao thắng 48–53% trên 8000 ván). Bot học không đều nhau: Kỹ Sư và Rối Sư khá lên nhiều nhất, Nam/Nữ ít hơn, nên cán cân lệch lại. Nam và Nữ giống hệt nhau (và nay dùng chung bộ nhớ), nên chênh lệch giữa hai người cho thấy độ nhiễu. Các cặp khắc chế rõ nhất khi bot đã học (1000 ván, mỗi cặp khoảng 36 ván nên sai số khoảng ±8%): Lao Thủ thắng Song Kiếm 78% và Hiệp Sĩ 75%, Song Kiếm thắng Rối Sư 77%, Rối Sư thắng Vòng Đao 77%, Hiệp Sĩ thắng Nam/Nữ 72–76%.
 
 Lần cân bằng này đổi: Nam/Nữ máu 100 → 110, chạy ×1,08, Lăn Né hồi 10 → 6 giây; Lao Thủ máu 90 → 75, Thiên Thương Giáng hồi 14 → 11 giây; Kỹ Sư máu 90 → 100, chạy ×1,1, drone hồi 14 → 11 giây; Song Kiếm máu 90 → 120, chạy ×0,9, Ảnh Bộ hồi 6,5 → 9 giây, sát thương nhát chém 13 → 17 (xoay 22 → 28, lướt 14 → 17); Rối Sư máu 90 → 60, gọi rối hồi 30 → 35 giây, đòn rối nhẹ đi (chém 20 → 16, kim 28–46 → 24–36, khoan 42 → 34); Hiệp Sĩ máu 100 → 85, khiên hồi 11 → 10 giây. Chế độ tim không dùng máu và sát thương, nên ở đó chỉ tốc độ và hồi chiêu có tác dụng.
 
@@ -235,6 +247,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45 và cả 3 chế độ. |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận cả 4 chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
 | `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 3 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
+| `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. |
 | `node tests/tournament.cjs` | Không phải test: giải đấu bot, mọi cặp tướng 1 đấu 1, nửa chế độ tim nửa chế độ máu (mặc định 1000 ván, chạy nhiều luồng). In tỉ lệ thắng từng tướng và bảng thắng thua từng cặp. Xem mục **Giải đấu bot**. |
 | `node tests/balance.cjs` | Không phải test: mô phỏng bot đấu bot để so từng tướng với Nam (1 đấu 1 trên bản đồ Bắn Nhanh, chế độ máu/giáp và chế độ tim). Ví dụ `N=16 node tests/balance.cjs knight`, hoặc thử số mới mà không sửa mã: `node tests/balance.cjs knight '' "Engine.CLEAVE.damage=12"`. Kết quả là bot chơi bot, dao động khoảng ±0,2. |
 | `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 3 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel. |

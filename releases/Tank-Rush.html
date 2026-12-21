@@ -2677,6 +2677,21 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // Nearest maze cell (within `depth` steps) that none of `threats` can see, reached without
   // walking up to one of them: bots break line of sight there to reload, wait out a cooldown or
   // let armor grow back. Cells further from the threats win ties. Null when none is close enough.
+  // The closest pickup in a straight line, nearer than `range` px, that this bot wants now: health
+  // and armor when hurt, a power only when the slot is empty.
+  function wantedItem(engine, p, range) {
+    let best = range ** 2, found = null;
+    for (const item of engine.state.items) {
+      const wanted = item.type in INSTANT ? engine.canTake(p, item.type) &&
+        (item.type === 'armor' ? p.armor < p.maxArmor * 0.5 : p.hp < p.maxHp * 0.7) : !p.power;
+      if (!wanted || d2(p, item) >= best) continue;
+      if (trace(engine.state.walls, p, item.x - p.x, item.y - p.y, RADIUS).fraction < 1) continue;
+      found = item;
+      best = d2(p, item);
+    }
+    return found;
+  }
+
   function hideSpot(engine, p, threats, depth = 6) {
     const {cols, rows} = engine, walls = engine.state.walls;
     const start = cellAt(p, cols, rows);
@@ -2698,8 +2713,211 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     return best;
   }
 
+  // Tactics bots learn from their own rounds. Each is [default, min, max]. Learning only moves
+  // these choices: reaction time (0.85-1.7 s between attacks), aim error and walking pace stay
+  // fixed, so a bot that learned more plays smarter, not faster or sharper.
+  const TACTICS = {
+    range: [290, 160, 400],    // px: walks closer until the foe is this near
+    keep: [140, 70, 230],      // px: backs off from a nearer foe (+50 against close fighters)
+    press: [200, 110, 320],    // px: walks this close while the foe reloads or has no puppet
+    strafe: [0.75, 0.2, 1.6],  // s: sidesteps while the next attack is further off than this
+    dodge: [0.5, 0, 0.8],      // chance to sidestep a shot about to land
+    retreat: [0.3, 0, 0.6],    // life share under which it hides so armor grows back
+    reload: [330, 0, 520],     // px: hides to reload from a foe nearer than this
+    skill: [1, 0.3, 2.5],      // how readily it uses Q (multiplies each Q chance)
+    puppet: [0.6, 0, 1],       // chance to shoot a raised puppet before its master
+    roll: [0.6, 0, 1],         // Nam/Nữ: chance to roll away from a shot about to land
+    escape: [0.4, 0, 0.8],     // Lao Thủ: life share under which Q jumps away
+    charge: [0, -0.35, 0.35],  // Lao Thủ: share of a full charge added to the planned throw
+    droneMin: [180, 80, 320],  // Kỹ Sư: flies the drone only when the foe is this far
+    zig: [0.6, 0, 1.2],        // Song Kiếm: zigzag angle walking up to a loaded gun
+    leave: [0.6, 0.1, 1],      // Song Kiếm: chance to go back to the shadow with no one to cut
+    waitQ: [1.5, 0, 18],       // Rối Sư: hides while the puppet needs more seconds than this
+    drill: [0.7, 0.3, 1.2],    // Rối Sư: how far (x drill radius) from the drill spot the foe may be
+    guard: [0.6, 0, 1]         // Hiệp Sĩ: chance to raise the shield against a shot on its way
+  };
+  const SHOOTER = ['range', 'keep', 'press', 'strafe', 'dodge', 'retreat', 'reload', 'skill', 'puppet'];
+  const TACTIC_KEYS = {
+    red: [...SHOOTER, 'roll'], green: [...SHOOTER, 'roll'],
+    hunter: [...SHOOTER, 'escape', 'charge'], engineer: [...SHOOTER, 'droneMin'],
+    blade: ['dodge', 'retreat', 'skill', 'zig', 'leave'],
+    puppeteer: ['range', 'keep', 'press', 'strafe', 'dodge', 'retreat', 'skill', 'waitQ', 'drill'],
+    knight: ['dodge', 'retreat', 'skill', 'guard'],
+    chakram: ['range', 'keep', 'dodge', 'retreat', 'skill']
+  };
+  // Defaults that differ by hero (the plain default is in TACTICS).
+  const TACTIC_DEFAULTS = {chakram: {range: 196, keep: 120}, puppeteer: {range: 230}};
+  const tacticDefault = (hero, key) => TACTIC_DEFAULTS[hero]?.[key] ?? TACTICS[key][0];
+  const toUnit = (key, v) => clamp((v - TACTICS[key][1]) / (TACTICS[key][2] - TACTICS[key][1]), 0, 1);
+  // What bots learned so far, per hero, per foe hero and mode ('/t' hearts, '/m' health + armor):
+  // {n: rounds learned, base: average reward, x: {key: 0..1 between min and max}}. It starts from
+  // TRAINED (made by tests/train.cjs) and keeps learning in every round a bot plays.
+  // BEGIN TRAINED
+  const TRAINED_VERSION = 3;
+  const TRAINED = {
+    // red: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, roll]
+    red: {
+      'blade/m': [2976, 0.582, 0.72, 0.536, 0.251, 0.194, 0.89, 0.966, 0.595, 0.58, 0.172, 0.912],
+      'blade/t': [3024, 0.526, 0.844, 0.762, 0.174, 0.609, 0.275, 0.888, 0.738, 0.387, 0.877, 0.933],
+      'chakram/m': [2976, 0.558, 0.978, 0.074, 0.302, 0.684, 0.595, 0.006, 0.524, 0.16, 0.909, 0.664],
+      'chakram/t': [3024, 0.36, 0.669, 0.509, 0.571, 0.93, 0.995, 0.876, 0.644, 0.77, 0.327, 0.978],
+      'engineer/m': [2976, 0.553, 0.075, 0.033, 0.686, 0.72, 0.967, 0.647, 0.448, 0.068, 0.218, 1],
+      'engineer/t': [3024, 0.272, 0.529, 0.063, 0.004, 0.233, 0.58, 0.873, 0.645, 0.151, 0.945, 0.154],
+      'hunter/m': [2976, 0.5, 0.892, 0.46, 0.296, 0.066, 0.954, 0.679, 0.397, 0.388, 0.066, 0.592],
+      'hunter/t': [3024, 0.55, 0.137, 0.971, 0.861, 0.709, 0.572, 0.566, 0.763, 0.142, 0.694, 0.691],
+      'knight/m': [2976, 0.519, 0.582, 0.639, 0.682, 0.628, 0.906, 0.51, 0.56, 0.8, 0.887, 0.678],
+      'knight/t': [3024, 0.362, 0.9, 0.917, 0.58, 0.516, 0.749, 0.373, 0.68, 0.288, 0.265, 0.995],
+      'puppeteer/m': [2976, 0.386, 0.612, 0.989, 0.695, 0.86, 0.472, 0.329, 0.835, 0.886, 0.813, 0.182],
+      'puppeteer/t': [3024, 0.469, 0.331, 0.805, 0.324, 0.973, 0.747, 0.427, 0.771, 0.774, 0.287, 0.85],
+      'red/m': [5948, 0.519, 0.954, 0.242, 0.099, 0.944, 0.959, 0.838, 0.091, 0.687, 0.626, 0.907],
+      'red/t': [6046, 0.498, 0.724, 0.297, 0.887, 0.554, 0.958, 0.531, 0.727, 0.695, 0.164, 0.418]
+    },
+    // hunter: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, escape, charge]
+    hunter: {
+      'blade/m': [2976, 0.679, 0.432, 0.923, 0.337, 0.743, 0.394, 0.345, 0.816, 0.03, 0.918, 0.35, 0.376],
+      'blade/t': [3024, 0.445, 0.241, 0.85, 0.104, 0.517, 0.54, 0.824, 0.021, 0.725, 0.036, 0.412, 0.038],
+      'chakram/m': [2974, 0.632, 0.049, 0.021, 0.398, 0.393, 0.695, 0.131, 0.662, 0.53, 0.091, 0.851, 0.975],
+      'chakram/t': [3024, 0.356, 0.029, 0.027, 0.278, 0.311, 0.146, 0.124, 0.245, 0.97, 0.466, 0.645, 0.669],
+      'engineer/m': [2976, 0.444, 0.817, 0.603, 0.044, 0.185, 0.917, 0.684, 0.737, 0.063, 0.876, 0.749, 0.893],
+      'engineer/t': [3024, 0.294, 0.669, 0.108, 0.439, 0.703, 0.724, 0.386, 0, 0.585, 0.604, 0.282, 0.313],
+      'hunter/m': [5946, 0.533, 0.862, 0.041, 0.292, 0.436, 0.857, 0.659, 0.686, 0.241, 0.844, 0.706, 0.889],
+      'hunter/t': [6046, 0.5, 0.587, 0.22, 0.783, 0.616, 0.976, 0.116, 0.87, 0.851, 0.111, 0.195, 0.326],
+      'knight/m': [2972, 0.661, 0.635, 0.499, 0.973, 0.147, 0.927, 0.905, 0.964, 0.532, 0.762, 0.709, 0.454],
+      'knight/t': [3024, 0.527, 0.224, 0.262, 0.246, 0.862, 0.875, 0.774, 0.181, 0.293, 0.979, 0.076, 0.189],
+      'puppeteer/m': [2970, 0.34, 0.022, 0.891, 0.973, 0.832, 0.787, 0.358, 0.278, 0.009, 0.361, 0.001, 0.184],
+      'puppeteer/t': [3024, 0.481, 0.322, 0.811, 0.95, 0.034, 0.812, 0.815, 0.497, 0.653, 0.887, 0.27, 0.281],
+      'red/m': [2976, 0.561, 0.253, 1, 0.647, 0.518, 0.993, 1, 0.534, 0.32, 0.79, 0.802, 0.988],
+      'red/t': [3024, 0.45, 0.688, 0.273, 0.845, 0.511, 0.904, 0.474, 0.565, 0.302, 0.201, 0.161, 0.348]
+    },
+    // engineer: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, droneMin]
+    engineer: {
+      'blade/m': [2976, 0.528, 0.408, 0.899, 0.832, 0.023, 0.937, 0.096, 0.598, 0.539, 0.9, 0.846],
+      'blade/t': [3024, 0.383, 0.451, 0.855, 0.011, 0.552, 0.409, 0.904, 0.759, 0.101, 0.403, 0.681],
+      'chakram/m': [2976, 0.607, 0.504, 0.022, 0.139, 0.409, 0.659, 0.496, 0.946, 0.607, 0.867, 0.098],
+      'chakram/t': [3024, 0.443, 0.174, 0.202, 0.127, 0.061, 0.367, 0.692, 0.347, 1, 0.222, 0.072],
+      'engineer/m': [5952, 0.524, 0.382, 0.047, 0.071, 0.763, 0.96, 0.799, 1, 0.222, 0.253, 0.112],
+      'engineer/t': [6048, 0.498, 0.391, 0.664, 0.42, 0.033, 0.78, 0.829, 0.746, 0.994, 0.503, 0.107],
+      'hunter/m': [2976, 0.596, 0.002, 0.16, 0.292, 0.48, 0.942, 0.695, 0.616, 0.012, 0.956, 0.229],
+      'hunter/t': [3024, 0.706, 0.617, 0.993, 0.013, 0.218, 0.974, 0.036, 0.861, 0.117, 0.48, 0.074],
+      'knight/m': [2976, 0.457, 0.931, 0.907, 0.478, 0.503, 0.938, 0.742, 0.399, 0.23, 0.001, 0.774],
+      'knight/t': [3024, 0.307, 0.914, 0.66, 0.278, 0.401, 0.901, 0.54, 0.476, 0.33, 0.946, 0.279],
+      'puppeteer/m': [2976, 0.556, 0.381, 0.612, 0.305, 0.261, 0.795, 0.152, 0.239, 0.204, 0.574, 0.15],
+      'puppeteer/t': [3024, 0.576, 0.876, 0.355, 0.941, 0.976, 0.98, 0.68, 0.871, 0.158, 0.643, 0.158],
+      'red/m': [2976, 0.478, 0.525, 0.258, 0.085, 0.629, 0.96, 0.499, 0.831, 0.297, 0.06, 0.008],
+      'red/t': [3024, 0.728, 0.131, 0.094, 0.069, 0.623, 0.867, 0.957, 0.73, 0.997, 0.674, 0.081]
+    },
+    // blade: [rounds, average score, dodge, retreat, skill, zig, leave]
+    blade: {
+      'blade/m': [5945, 0.5, 0.572, 0.035, 0.856, 0.731, 0.952],
+      'blade/t': [6044, 0.498, 0.658, 0.567, 0.787, 0.424, 0.299],
+      'chakram/m': [2976, 0.669, 0.546, 0.677, 0.461, 0.38, 0.94],
+      'chakram/t': [3024, 0.426, 0.679, 0.864, 0.487, 0.181, 0.923],
+      'engineer/m': [2976, 0.481, 0.632, 0.6, 0.687, 0.528, 0.078],
+      'engineer/t': [3024, 0.617, 0.921, 0.84, 0, 0.132, 0.843],
+      'hunter/m': [2976, 0.341, 0.968, 0.492, 0.724, 0.354, 0.774],
+      'hunter/t': [3024, 0.555, 0.722, 0.099, 0.216, 0.919, 0.143],
+      'knight/m': [2976, 0.446, 0.241, 0.924, 0.923, 0.634, 0.9],
+      'knight/t': [3024, 0.613, 0.708, 0.995, 0.652, 0.005, 0.27],
+      'puppeteer/m': [2976, 0.752, 0.086, 0.727, 0.244, 0.223, 0.021],
+      'puppeteer/t': [3024, 0.518, 0.196, 0.904, 0.187, 0.732, 0.009],
+      'red/m': [2976, 0.424, 0.075, 0.437, 0.583, 0.421, 0.016],
+      'red/t': [3024, 0.474, 0.847, 0.87, 0.495, 0.2, 0.682]
+    },
+    // puppeteer: [rounds, average score, range, keep, press, strafe, dodge, retreat, skill, waitQ, drill]
+    puppeteer: {
+      'blade/m': [2976, 0.249, 0.362, 1, 0.527, 0.494, 0.54, 0.119, 0.783, 0.898, 0.534],
+      'blade/t': [3024, 0.482, 0.271, 0.296, 0.297, 0.745, 0.065, 0.316, 0.562, 0.513, 0.457],
+      'chakram/m': [2971, 0.798, 0.04, 0.224, 0.314, 0.178, 0.519, 0.593, 0.772, 0.066, 0.579],
+      'chakram/t': [3024, 0.44, 0.328, 0.261, 0.069, 0.783, 0.589, 0.208, 0.593, 0.303, 0.555],
+      'engineer/m': [2976, 0.462, 0.05, 0.123, 0.666, 0.148, 0.566, 0.65, 0.444, 0.766, 0.256],
+      'engineer/t': [3024, 0.424, 0.5, 0.576, 0.938, 0.888, 0.9, 0.671, 0.879, 0.238, 0.315],
+      'hunter/m': [2970, 0.682, 0.387, 0.248, 0.793, 0.545, 0.923, 0.707, 0.688, 0.124, 0.304],
+      'hunter/t': [3024, 0.519, 0.074, 0.051, 0.358, 0.744, 0.436, 0.007, 0.977, 0.042, 0.185],
+      'knight/m': [2973, 0.581, 0.675, 0.1, 0.746, 0.491, 0.827, 0.453, 0.929, 0.309, 0.62],
+      'knight/t': [3024, 0.57, 0.013, 0.117, 0.526, 0.237, 0.115, 0.704, 0.597, 0.324, 0.155],
+      'puppeteer/m': [5948, 0.504, 0.789, 0.472, 0.42, 0.542, 0.6, 0.761, 0.924, 0.315, 0.94],
+      'puppeteer/t': [6048, 0.498, 0.508, 0.332, 0.342, 0.61, 1, 0.308, 0.999, 0.82, 0.621],
+      'red/m': [2976, 0.657, 0.198, 0.537, 0.819, 0.412, 0.753, 0.27, 0.721, 0.188, 0.612],
+      'red/t': [3024, 0.531, 0.34, 0.502, 0.49, 0.327, 0.827, 0.619, 0.845, 0.741, 0.33]
+    },
+    // knight: [rounds, average score, dodge, retreat, skill, guard]
+    knight: {
+      'blade/m': [2976, 0.554, 0.185, 0.321, 0.864, 0.934],
+      'blade/t': [3024, 0.387, 0.56, 0.291, 0.543, 0.892],
+      'chakram/m': [2974, 0.615, 0.519, 0.277, 0.106, 0.541],
+      'chakram/t': [3024, 0.353, 0.481, 0.74, 0.936, 0.694],
+      'engineer/m': [2976, 0.571, 0.609, 0.118, 0.165, 0.702],
+      'engineer/t': [3024, 0.693, 0.73, 0.05, 0.027, 0.77],
+      'hunter/m': [2972, 0.37, 0.82, 0.767, 0.241, 0.898],
+      'hunter/t': [3024, 0.473, 0.335, 0.417, 0.049, 0.791],
+      'knight/m': [5944, 0.499, 0.381, 0.213, 0.097, 0.027],
+      'knight/t': [6048, 0.501, 1, 0.357, 0.746, 0.86],
+      'puppeteer/m': [2973, 0.423, 0.771, 0.137, 0.287, 0.144],
+      'puppeteer/t': [3024, 0.43, 0.643, 0.887, 0.347, 0.729],
+      'red/m': [2976, 0.509, 0.731, 0.773, 0.516, 0.84],
+      'red/t': [3024, 0.638, 0.762, 0.884, 0.026, 0.838]
+    },
+    // chakram: [rounds, average score, range, keep, dodge, retreat, skill]
+    chakram: {
+      'blade/m': [2976, 0.333, 0.066, 0.695, 0.674, 0.444, 0.005],
+      'blade/t': [3024, 0.574, 0.016, 0.711, 0.352, 0.574, 0.005],
+      'chakram/m': [5946, 0.514, 0.203, 0.069, 0.614, 0.774, 0.548],
+      'chakram/t': [6048, 0.503, 0.573, 0.084, 0.663, 0.294, 0.363],
+      'engineer/m': [2976, 0.441, 0.468, 0.24, 0.911, 0.583, 0.116],
+      'engineer/t': [3024, 0.557, 0.134, 0.069, 0.804, 0.504, 0.379],
+      'hunter/m': [2974, 0.417, 0.234, 0.023, 0.713, 0.819, 0.065],
+      'hunter/t': [3024, 0.644, 0.085, 0.688, 0.144, 0.905, 0.061],
+      'knight/m': [2974, 0.394, 0.557, 0.671, 0.955, 0.304, 0.981],
+      'knight/t': [3024, 0.647, 0.597, 0.065, 0.409, 0.139, 0.591],
+      'puppeteer/m': [2972, 0.21, 0.278, 0.014, 0.244, 0.793, 0.262],
+      'puppeteer/t': [3024, 0.56, 0.291, 0.624, 0.643, 0.032, 0.217],
+      'red/m': [2976, 0.468, 0.489, 0.047, 0.704, 0.221, 0.279],
+      'red/t': [3024, 0.64, 0.652, 0.464, 0.837, 0.891, 0.532]
+    }
+  };
+  // END TRAINED
+  let MEMORY = {};
+  function resetMemory() {
+    MEMORY = {};
+    for (const hero in TRAINED) {
+      MEMORY[hero] = {};
+      for (const key in TRAINED[hero]) {
+        const [n, base, ...xs] = TRAINED[hero][key], x = {};
+        (TACTIC_KEYS[hero] || []).forEach((k, j) => { if (Number.isFinite(xs[j])) x[k] = xs[j]; });
+        MEMORY[hero][key] = {n, base, x};
+      }
+    }
+  }
+  resetMemory();
+  // How fast bots learn: step size, and try-out spread (sigma, shrinking by half-life rounds to floor).
+  const LEARN = {rate: 0.4, sigma: 0.22, half: 200, floor: 0.06};
+  // Nam and Nữ are one hero in two looks, so they learn and remember as one ('red').
+  const learnerId = id => id === 'green' ? 'red' : id;
+  const matchKey = (engine, foeId) => learnerId(foeId) + (engine.hearts ? '/t' : '/m');
+  // Exploration shrinks as a matchup is learned: wide at first, small once it is well known.
+  const spread = n => Math.max(LEARN.floor, LEARN.sigma / Math.sqrt(1 + n / LEARN.half));
+  function gaussian() {
+    const u = 1 - Math.random(), v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  // This bot's tactics against `foeId` right now: the learned value plus its own try-out this round.
+  function tacticsFor(engine, i, foeId) {
+    const p = engine.state.players[i], brain = engine.brains[i], hero = p.tankId, out = {};
+    for (const key in TACTICS) out[key] = tacticDefault(hero, key);
+    const keys = TACTIC_KEYS[hero];
+    if (!keys || engine.untrained[i] || !foeId) return out;
+    const entry = MEMORY[learnerId(hero)]?.[matchKey(engine, foeId)];
+    const sigma = brain.noise ? spread(entry?.n || 0) : 0;
+    for (const key of keys) {
+      const [, lo, hi] = TACTICS[key];
+      const u = clamp((entry?.x[key] ?? toUnit(key, out[key])) + sigma * (brain.noise?.[key] || 0), 0, 1);
+      out[key] = lo + u * (hi - lo);
+    }
+    return out;
+  }
+
   function think(engine, i, dt) {
-    const {players, bullets, items, walls, time, zone} = engine.state;
+    const {players, bullets, walls, time, zone} = engine.state;
     const p = players[i], brain = engine.brains[i];
     brain.delay -= dt;
     brain.route -= dt;
@@ -2720,6 +2938,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         visible = clear;
       }
     }
+
+    // Learned tactics against this foe; time spent facing each foe hero decides what the round teaches.
+    if (foe) brain.lastFoeId = foe.tankId;
+    const T = tacticsFor(engine, i, brain.lastFoeId);
+    if (foe && visible) brain.fought[foe.tankId] = (brain.fought[foe.tankId] || 0) + 1;
 
     const action = {};
     if (!p.air) brain.escape = false;
@@ -2791,9 +3014,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const gunner = p.tankId === 'red' || p.tankId === 'green' || p.tankId === 'hunter' || p.tankId === 'engineer';
     let hide = false;
     if (foe && !outOfZone && distance > 85 ** 2) {
-      if (p.tankId === 'puppeteer' && !p.puppet && p.skillCd > 1.5 && !(foeShare < 0.34 && share > 0.5)) hide = true;
-      else if (gunner && p.reload > 0.6 && visible && distance < 330 ** 2) hide = true;
-      else if (canRegen && share < 0.3 && foeShare > share + 0.25) hide = true;
+      if (p.tankId === 'puppeteer' && !p.puppet && p.skillCd > T.waitQ && !(foeShare < 0.34 && share > 0.5)) hide = true;
+      else if (gunner && p.reload > 0.6 && visible && distance < T.reload ** 2) hide = true;
+      else if (canRegen && share < T.retreat && foeShare > share + 0.25) hide = true;
     }
     if (!hide) brain.hideAt = null;
     else if (visible && (!brain.hideAt || engine.clock - brain.hideClock > 0.6)) {
@@ -2807,7 +3030,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (brain.foe !== foe) {
         brain.load = Math.max(brain.load, 0.7 + Math.random() * 0.9);
         brain.foe = foe;
-        brain.puppetShots = Math.random() < 0.6;
+        brain.puppetShots = Math.random() < T.puppet;
         brain.error = Math.random() * 0.36 - 0.18;
       }
       const direction = Math.atan2(foe.y - p.y, foe.x - p.x);
@@ -2824,7 +3047,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (p.guard > 0) {
           action.a = direction;
           if (p.guardAge >= GUARD.arm && distance < (RADIUS + GUARD.range - 12) ** 2 &&
-              (p.guardCharge >= GUARD.heartCharge || p.guard < 0.7) && Math.random() < 0.65) action.skill = true;
+              (p.guardCharge >= GUARD.heartCharge || p.guard < 0.7) && Math.random() < 0.65 * T.skill) action.skill = true;
         } else {
           const comboRange = p.combo === 2 ? CLEAVE.exRange - 18 : 210;
           action.fire = brain.load <= 0 && distance < comboRange ** 2 && !untouchable;
@@ -2838,7 +3061,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             if (along > 0 && along < 190 && Math.abs(side) < 34) { incoming = true; break; }
           }
           if (!p.skillCd && !(p.cleave > 0) && !(p.recover > 0) && distance < 340 ** 2 &&
-              Math.random() < (incoming ? 0.6 : 0.1)) action.skill = true;
+              Math.random() < (incoming ? T.guard : 0.1 * T.skill)) action.skill = true;
         }
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
         else if (untouchable && distance < 130 ** 2 && !(p.guard > 0)) action.moveA = direction + Math.PI * 0.6 * brain.side;
@@ -2861,12 +3084,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         }
         if (p.orbit > 0) {
           action.a = direction;
-          if (p.orbitAge >= 0.6 && distance < (ORBIT.range * 0.85) ** 2 && !untouchable && Math.random() < 0.3) action.skill = true;
-        } else if (!p.skillCd && !(p.recover > 0) && (incoming || distance < 110 ** 2) && Math.random() < (incoming ? 0.5 : 0.25)) {
+          if (p.orbitAge >= 0.6 && distance < (ORBIT.range * 0.85) ** 2 && !untouchable && Math.random() < 0.3 * T.skill) action.skill = true;
+        } else if (!p.skillCd && !(p.recover > 0) && (incoming || distance < 110 ** 2) && Math.random() < (incoming ? 0.5 : 0.25) * T.skill) {
           action.skill = true;
         }
         const d = Math.sqrt(distance);
-        action.moveA = d > RING.range * 0.85 ? direction : d < 120 ? direction + Math.PI : direction + Math.PI * 0.5 * brain.side;
+        action.moveA = d > T.range ? direction : d < T.keep ? direction + Math.PI : direction + Math.PI * 0.5 * brain.side;
         if (Math.random() < 0.02) brain.side = -brain.side;
         if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
         brain.action = action;
@@ -2881,7 +3104,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (action.fire && !p.cooldown) brain.load = 0.85 + Math.random() * 0.85;
         const life = p.hp + p.armor;
         if (SKILLS[p.tankId] === 'dash' && !p.skillCd && !untouchable && distance > 55 ** 2 &&
-            distance < (DASH.speed * DASH.time * 1.1) ** 2 && Math.random() < 0.35) {
+            distance < (DASH.speed * DASH.time * 1.1) ** 2 && Math.random() < 0.35 * T.skill) {
           action.skill = true;
           brain.dashLife = life;
         }
@@ -2890,13 +3113,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         // since dashing in, or just before the shadow fades.
         if (p.shadowTime > 0 && !p.dash) {
           const inReach = distance < (RADIUS + melee.reach + 12) ** 2 && !untouchable;
-          const hurt = life < (brain.dashLife || 0) - 12 || share < 0.3;
+          const hurt = life < (brain.dashLife || 0) - 12 || share < T.retreat;
           const leave = (hurt || (!inReach && distance > (DASH.speed * DASH.time * 1.15) ** 2) || p.shadowTime < 0.35) &&
             d2(foe, {x: p.shadowX, y: p.shadowY}) > distance;
           if (p.dashLeft > 0 && !inReach && !untouchable && !hurt && distance > 42 ** 2 &&
-              distance < (DASH.speed * DASH.time * 1.15) ** 2 && Math.random() < 0.45) {
+              distance < (DASH.speed * DASH.time * 1.15) ** 2 && Math.random() < 0.45 * T.skill) {
             action.skill = true;
-          } else if (leave && Math.random() < 0.6) {
+          } else if (leave && Math.random() < T.leave) {
             // With a dash left, the 2nd dash goes toward the shadow first; the next press blinks home.
             action.skill = true;
             if (p.dashLeft > 0) action.skillA = Math.atan2(p.shadowY - p.y, p.shadowX - p.x);
@@ -2913,7 +3136,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         else if (action.moveA === undefined) {
           // Walking up to a loaded gun: zigzag so the shots miss. A reloading foe gets a straight rush.
           const loaded = WEAPONS[foe.tankId] && !(foe.reload > 0) && foe.ammo > 0;
-          const zig = loaded && distance > 110 ** 2 ? (Math.floor(engine.clock * 2.2 + i) % 2 ? 0.6 : -0.6) : 0;
+          const zig = loaded && distance > 110 ** 2 ? (Math.floor(engine.clock * 2.2 + i) % 2 ? T.zig : -T.zig) : 0;
           action.moveA = direction + zig;
         }
         brain.action = action;
@@ -2944,7 +3167,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         }
         // Lao Thủ: charge just enough for the javelin to reach the foe before it drops (far: full).
         if (charger) {
-          const need = (Math.sqrt(distance) - charger.near) / (charger.far - charger.near) + 0.12;
+          const need = (Math.sqrt(distance) - charger.near) / (charger.far - charger.near) + 0.12 + T.charge;
           const k = clamp(need, 0.04, 1);
           brain.chargeGoal = k > 0.85 ? charger.time : charger.tap + (charger.time - charger.tap) * k;
         }
@@ -2986,10 +3209,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         const m = p.puppet;
         if (!m.rise && (m.age || 0) >= PUPPET.arm && !(m.comboCd > 0) && !untouchable && !p.dash) {
           const d = Math.sqrt(distance);
-          if ((m.combo || 0) < 2 && d > 45 && d < PUPPET.dashSpeed * PUPPET.dashTime + 20 && Math.random() < 0.3) {
+          if ((m.combo || 0) < 2 && d > 45 && d < PUPPET.dashSpeed * PUPPET.dashTime + 20 && Math.random() < 0.3 * T.skill) {
             action.skill = true;
             action.skillA = direction;
-          } else if (m.combo === 2 && Math.abs(d - PUPPET.drillRange) < PUPPET.drillRadius * 0.7 && Math.random() < 0.5) {
+          } else if (m.combo === 2 && Math.abs(d - PUPPET.drillRange) < PUPPET.drillRadius * T.drill && Math.random() < 0.5 * T.skill) {
             action.skill = true;
             action.skillA = direction;
           }
@@ -3005,29 +3228,29 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       // Thiên Thương Giáng as a way out: hurt and pressed up close, jump (shots fly through in
       // the sky) and come down far from the foe (see the p.air branch above).
       if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance < 150 ** 2 &&
-          (share < 0.4 || (closeFighter(foe) && share < 0.7)) && foeShare >= share && Math.random() < 0.5) {
+          (share < T.escape || (closeFighter(foe) && share < T.escape + 0.3)) && foeShare >= share && Math.random() < 0.5) {
         action.skill = true;
         action.fire = false;
         brain.escape = true;
       }
       // Thiên Thương Giáng onto a foe in range (not every time, and not onto a blinking one).
       if (!action.skill && SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.skillTime > 0) && !(p.recover > 0) && distance > 90 ** 2 &&
-          distance < (LEAP.range * 0.9) ** 2 && !(foe.invuln > 0.3) && !foe.air && Math.random() < 0.25) {
+          distance < (LEAP.range * 0.9) ** 2 && !(foe.invuln > 0.3) && !foe.air && Math.random() < 0.25 * T.skill) {
         action.skill = true;
         action.fire = false;
       }
       // RC Combat Drone: deploy when foe is at mid-range and bot has breathing room.
       // She stands still while flying it, so only from a safe distance.
-      if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > 180 ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
-          !(foe.invuln > 0.3) && Math.random() < 0.22) action.skill = true;
+      if (SKILLS[p.tankId] === 'drone' && !p.skillCd && distance > T.droneMin ** 2 && distance < (DRONE.seek * 0.85) ** 2 && !foe.air &&
+          !(foe.invuln > 0.3) && Math.random() < 0.22 * T.skill) action.skill = true;
       // Lên Dây: raise the puppet when a fight is on.
       if (SKILLS[p.tankId] === 'puppet' && !p.skillCd && !p.puppet && !(p.recover > 0) && distance < 260 ** 2 &&
-          !foe.air && Math.random() < 0.35) action.skill = true;
+          !foe.air && Math.random() < 0.35 * T.skill) action.skill = true;
       // Keep 140-290 px; further from close fighters (Song Kiếm, a raised puppet). Close in when
       // the foe is reloading or Rối Sư has no puppet: that is the time to press.
-      const keep = closeFighter(foe) && p.tankId !== 'puppeteer' ? 190 : 140;
+      const keep = T.keep + (closeFighter(foe) && p.tankId !== 'puppeteer' ? 50 : 0);
       const press = foe.reload > 0.5 || (foe.tankId === 'puppeteer' && !foe.puppet);
-      const reach = SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : SKILLS[p.tankId] === 'puppet' ? 230 : press ? 200 : 290;
+      const reach = SKILLS[p.tankId] === 'leap' && !p.skillCd ? 210 : press ? Math.min(T.press, T.range) : T.range;
       if (outOfZone) action.moveA = Math.atan2(zone.nextY - p.y, zone.nextX - p.x);
       else if (hide && brain.hideAt) {
         const q = waypoint(engine, p, brain.hideAt);
@@ -3037,31 +3260,21 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       else if (distance < keep ** 2) {
         action.moveA = direction + Math.PI;
         // Song Kiếm right on top of a gunner: Lăn Né away.
-        if (SKILLS[p.tankId] === 'roll' && !p.skillCd && foe.tankId === 'blade' && distance < 75 ** 2 && Math.random() < 0.4) {
+        if (SKILLS[p.tankId] === 'roll' && !p.skillCd && foe.tankId === 'blade' && distance < 75 ** 2 && Math.random() < 0.4 * T.skill) {
           const far = ROLL.speed * ROLL.time * 0.7;
           if (trace(walls, p, Math.cos(action.moveA) * far, Math.sin(action.moveA) * far, RADIUS).fraction === 1) action.skill = true;
         }
       }
       else if (distance > reach ** 2) action.moveA = direction;
-      else if (brain.load > 0.75) action.moveA = direction + brain.side * Math.PI / 2;
-    } else if ((brain.resting || hide) && !outOfZone) {
+      else if (brain.load > T.strafe) action.moveA = direction + brain.side * Math.PI / 2;
+    } else if ((brain.resting || hide) && !outOfZone && !wantedItem(engine, p, Math.min(200, Math.sqrt(distance)))) {
       // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
+      // A medkit or armor close by is still worth the short walk.
       brain.waypoint = null;
     } else if (foe || outOfZone) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
       let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe;
-      if (!outOfZone) {
-        let best = Math.min(distance, 290 ** 2);
-        for (const item of items) {
-          // Health and armor when hurt; a power only when the slot is empty.
-          const wanted = item.type in INSTANT ? engine.canTake(p, item.type) &&
-            (item.type === 'armor' ? p.armor < p.maxArmor * 0.5 : p.hp < p.maxHp * 0.7) : !p.power;
-          if (!wanted || d2(p, item) >= best) continue;
-          if (trace(walls, p, item.x - p.x, item.y - p.y, RADIUS).fraction < 1) continue;
-          destination = item;
-          best = d2(p, item);
-        }
-      }
+      if (!outOfZone) destination = wantedItem(engine, p, Math.min(Math.sqrt(distance), 290)) || destination;
       if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
         brain.waypoint = waypoint(engine, p, destination);
         brain.goal = destination;
@@ -3105,14 +3318,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const speed = Math.hypot(b.vx, b.vy) || SHOT_SPEED;
       const along = (x * b.vx + y * b.vy) / speed;
       const side = (x * b.vy - y * b.vx) / speed;
-      if (along < 0 || along > 100 || Math.abs(side) > 24 || Math.random() > 0.50) continue;
+      if (along < 0 || along > 100 || Math.abs(side) > 24 || Math.random() > T.dodge) continue;
       delete action.to;
       action.moveA = Math.atan2(b.vy, b.vx) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
       // A bullet about to land: Lăn Né sideways when it is ready (not every time, bots miss too).
-      if (SKILLS[p.tankId] === 'roll' && !p.skillCd && along < 70 && Math.random() < 0.6) {
+      if (SKILLS[p.tankId] === 'roll' && !p.skillCd && along < 70 && Math.random() < T.roll) {
         const reach = ROLL.speed * ROLL.time * 0.7;  // a roll into a nearby wall would stop short
         if (trace(walls, p, Math.cos(action.moveA) * reach, Math.sin(action.moveA) * reach, RADIUS).fraction === 1) action.skill = true;
-      } else if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.recover > 0) && along < 60 && Math.random() < 0.35) {
+      } else if (SKILLS[p.tankId] === 'leap' && !p.skillCd && !(p.recover > 0) && along < 60 && Math.random() < 0.35 * T.skill) {
         // Lao Thủ jumps out of the way (shots fly through in the sky), then dives onto a foe.
         action.skill = true;
         action.fire = false;
@@ -3367,6 +3580,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     // Any other value is ignored; health and armor come from CHARACTERS.
     constructor(roster, target = 5, lives = 0, opts = {}) {
       this.oneHitKill = opts.oneHitKill === true || lives === 1;
+      // Bots learn from every round (opts.learn false: play what they know, learn nothing).
+      // A roster entry with untrained: true plays the default tactics, as a yardstick.
+      this.learn = opts.learn !== false;
+      this.untrained = roster.map(r => r?.untrained === true);
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
       this.worldW = this.cols * TILE;
@@ -3503,6 +3720,36 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return chests;
     }
 
+    // Each learning bot scores its round: a win is worth 0.6 plus 0.4 x the life it kept, a loss
+    // 0.4 x the share of a life bar it took off its foes, a draw 0.5. Better than its usual score
+    // against that foe hero: its tactics move toward this round's try-out; worse: away from it.
+    learnRound() {
+      const s = this.state;
+      if (!this.learn || s.mode === 'test' || !this.brains) return;
+      const top = s.winner >= 0 ? s.players[s.winner] : null;
+      s.players.forEach((p, i) => {
+        const brain = this.brains[i], keys = TACTIC_KEYS[p.tankId];
+        if (!p.bot || !brain?.noise || !keys) return;
+        const won = top && (top === p || (p.team && top.team === p.team));
+        const reward = won ? 0.6 + 0.4 * (p.alive ? lifeShare(p) : 0) : top ? 0.4 * Math.min(1, brain.dealt) : 0.5;
+        const total = Object.values(brain.fought).reduce((a, b) => a + b, 0);
+        if (!total) return;
+        for (const foeId in brain.fought) {
+          const weight = brain.fought[foeId] / total, key = matchKey(this, foeId);
+          const memory = MEMORY[learnerId(p.tankId)] ||= {};
+          const entry = memory[key] ||= {n: 0, base: 0.5, x: {}};
+          const sigma = spread(entry.n), lead = (reward - entry.base) * weight;
+          for (const k of keys) {
+            const x = entry.x[k] ?? toUnit(k, tacticDefault(p.tankId, k));
+            entry.x[k] = clamp(x + LEARN.rate * lead * sigma * brain.noise[k], 0, 1);
+          }
+          entry.base += 0.05 * weight * (reward - entry.base);
+          entry.n += weight;
+        }
+      });
+      Engine.onLearn?.();
+    }
+
     newRound() {
       const s = this.state;
       // Test Nhân Vật: an open training yard, no countdown.
@@ -3556,7 +3803,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (isTest) Object.assign(p, {respawnAt: 0, spawnX: start.x, spawnY: start.y});
         delete p.rollA; delete p.rollBounced; delete p.leapX; delete p.leapY; delete p.landed; delete p.drillLanded; delete p.drillDiving; delete p.dash; delete p.dashHit; p.combo = 0; p.shadowTime = 0; p.dashLeft = 0; p.slowTime = 0; delete p.puppet;
         p.guard = 0; p.guardCharge = 0; p.cleave = 0; p.bash = 0; p.rest = 0; p.orbit = 0;
-        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1});
+        // noise: this round's try-out on each learned tactic; fought: thinks spent facing each
+        // foe hero; dealt: share of a full life bar this bot took off its foes.
+        const noise = this.learn && p.bot && !this.untrained[i] ? {} : null;
+        if (noise) for (const key of TACTIC_KEYS[p.tankId] || []) noise[key] = gaussian();
+        this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0});
       });
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
@@ -3820,12 +4071,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
       if (this.hearts) amount = opts.hearts || 1;  // heart mode: a hit costs one heart (a full-charge javelin two)
       if (this.oneHitKill) amount = Infinity;
+      const before = p.hp + p.armor;
       if (!opts.pierceArmor && p.armor > 0 && Number.isFinite(amount)) {
         const soaked = Math.min(p.armor, amount);
         p.armor -= soaked;
         amount -= soaked;
       }
       p.hp = Math.max(0, Number.isFinite(amount) ? Math.round(p.hp - amount) : 0);
+      const brain = attacker >= 0 && attacker !== i ? this.brains?.[attacker] : null;
+      if (brain) brain.dealt += (before - p.hp - p.armor) / ((p.maxHp + p.maxArmor) || 1);
       if (p.hp > 0) {
         if (!opts.dot) p.invuln = this.hearts ? HEART_GRACE : 0.35;
         this.emit(opts.dot ? 'poison' : 'hit', p, i);
@@ -5299,10 +5553,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             const lead = heroes[0];
             s.winner = s.players.indexOf(lead);
             s.phase = lead.score >= s.target ? 'end' : 'round';
+            this.learnRound();
           } else {
             const mobIdx = s.players.findIndex(p => p.team === 'mob');
             if (mobIdx >= 0) { s.players[mobIdx].score++; s.winner = mobIdx; }
             s.phase = mobIdx >= 0 && s.players[mobIdx].score >= s.target ? 'end' : 'round';
+            this.learnRound();
           }
           s.time = s.phase === 'end' ? 0 : 2.6;
         }
@@ -5318,6 +5574,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           s.winner = s.players.indexOf(winner);
         }
         s.phase = winner && winner.score >= s.target ? 'end' : 'round';
+        this.learnRound();
         s.time = s.phase === 'end' ? 0 : 2.4;
       }
     }
@@ -5350,6 +5607,32 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   Engine.ORBIT = ORBIT;
   Engine.ITEMS = {duration: DURATION, instant: INSTANT, rapidGun: RAPID_GUN};
   Engine.HEART_GRACE = HEART_GRACE;
+  Engine.TACTICS = TACTICS;
+  Engine.LEARN = LEARN;
+  Engine.TACTIC_KEYS = TACTIC_KEYS;
+  Engine.learnerId = learnerId;
+  // Bot memory: save it (JSON) after rounds, load it back next time. A memory saved from another
+  // TRAINED_VERSION is ignored (the shipped training changed). resetBotMemory() forgets it all.
+  Engine.botMemory = () => ({version: TRAINED_VERSION, memory: MEMORY});
+  Engine.loadBotMemory = saved => {
+    if (!saved || saved.version !== TRAINED_VERSION || typeof saved.memory !== 'object' || !saved.memory) return false;
+    MEMORY = {};
+    for (const hero in saved.memory) {
+      const keys = TACTIC_KEYS[hero];
+      if (!keys) continue;
+      for (const key in saved.memory[hero]) {
+        const e = saved.memory[hero][key];
+        if (!/^[a-z-]+\/[tm]$/.test(key) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.base)) continue;
+        const x = {};
+        for (const k of keys) if (Number.isFinite(e.x?.[k])) x[k] = clamp(e.x[k], 0, 1);
+        (MEMORY[hero] ||= {})[key] = {n: Math.max(0, e.n), base: clamp(e.base, 0, 1), x};
+      }
+    }
+    return true;
+  };
+  Engine.resetBotMemory = resetMemory;
+  // Rounds learned so far, over every hero and matchup.
+  Engine.botExperience = () => Object.values(MEMORY).reduce((t, m) => t + Object.values(m).reduce((u, e) => u + e.n, 0), 0);
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof global !== 'undefined') global.Engine = Engine;
 })();
@@ -8409,6 +8692,9 @@ const touch=matchMedia('(pointer:coarse),(max-width:700px)');
 const read=key=>{try{return localStorage.getItem('rush-'+key)}catch{return null}};
 const save=(key,value)=>{try{localStorage.setItem('rush-'+key,value)}catch{}};
 const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
+// Bots keep what they learned from each round between visits (learnRound in dist/engine.js).
+try{Engine.loadBotMemory(JSON.parse(read('bot-memory')||'null'))}catch{}
+Engine.onLearn=()=>save('bot-memory',JSON.stringify(Engine.botMemory(),(k,v)=>typeof v==='number'?Math.round(v*1e4)/1e4:v));
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
@@ -9577,7 +9863,8 @@ function result(){
   const title=state.mode==='explore'
     ?(won?'Chinh phục Hầm Ngục thành công!':'Hầm Ngục đã đánh bại bạn!')
     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
-  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+
+  const learned=engine&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
+  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+learned+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
     (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
     '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);

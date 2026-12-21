@@ -1731,6 +1731,55 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  // Inside a border wall: always back into the map, never out through the edge.
  for(const [x,y] of [[5,300],[300,5]]){const w={x,y}; e.shove(w,0,0); assert(w.x>=12+17-1e-6&&w.y>=12+17-1e-6,'popped back into the map from '+x+','+y);}
 }
+// Bot learning: a round scored above the usual moves each learned tactic toward that round's
+// try-out, a round scored below moves it away; opts.learn false and untrained bots learn nothing;
+// a saved memory loads back only from the same training version.
+{
+ const saved=Engine.botMemory();
+ const keep=JSON.parse(JSON.stringify(saved.memory));
+ const mk=opts=>{
+  const e=new Engine([{name:'A',bot:true,tankId:'red'},{name:'B',bot:true,tankId:'hunter'}],1,0,{mode:'quick',cols:15,rows:9,hearts:3,...opts});
+  e.itemDelay=Infinity; return e;
+ };
+ const entry=()=>Engine.botMemory().memory.red?.['hunter/t'];
+ Engine.loadBotMemory({version:saved.version,memory:{}});
+ // A won round with every try-out pushed up: the tactics go up.
+ let e=mk({}); const s=e.state;
+ assert(e.brains[0].noise&&Engine.TACTIC_KEYS.red.every(k=>Number.isFinite(e.brains[0].noise[k])),'each learning bot tries out every tactic of its hero');
+ for(const k of Engine.TACTIC_KEYS.red) e.brains[0].noise[k]=1;
+ e.brains[0].fought={hunter:10}; e.brains[1].fought={};
+ s.winner=0; s.players[1].alive=false; e.learnRound();
+ const won=entry();
+ assert(won&&won.n===1&&won.base>0.5,'the round is counted and raises the usual score');
+ const dodge0=(Engine.TACTICS.dodge[0]-Engine.TACTICS.dodge[1])/(Engine.TACTICS.dodge[2]-Engine.TACTICS.dodge[1]);
+ assert(won.x.dodge>dodge0,'a win moves the tactic toward the try-out');
+ // A lost round with the same try-out: the tactics come back down.
+ e=mk({}); for(const k of Engine.TACTIC_KEYS.red) e.brains[0].noise[k]=1;
+ e.brains[0].fought={hunter:10}; e.state.winner=1; e.state.players[0].alive=false;
+ const before=entry().x.dodge; e.learnRound();
+ assert(entry().x.dodge<before&&entry().n===2,'a loss moves the tactic away from the try-out');
+ // Nothing is learned with learn: false, or by an untrained bot, or without a fight.
+ const frozen=JSON.stringify(Engine.botMemory().memory);
+ e=mk({learn:false}); assert(!e.brains[0].noise,'no try-outs with learn false');
+ e.brains[0].fought={hunter:10}; e.state.winner=0; e.learnRound();
+ const y=new Engine([{name:'A',bot:true,tankId:'red',untrained:true},{name:'B',bot:false,tankId:'green'}],1,0,{mode:'quick',hearts:3});
+ assert(!y.brains[0].noise,'an untrained bot never tries anything out');
+ y.brains[0].fought={green:10}; y.state.winner=0; y.learnRound();
+ assert.equal(JSON.stringify(Engine.botMemory().memory),frozen,'memory unchanged');
+ // Save and load: the same version round-trips, another version or junk is refused.
+ const copy=JSON.parse(JSON.stringify(Engine.botMemory()));
+ assert(Engine.loadBotMemory(copy)); assert.equal(JSON.stringify(Engine.botMemory().memory),frozen);
+ assert.equal(Engine.loadBotMemory({version:copy.version+1,memory:{}}),false);
+ assert.equal(Engine.loadBotMemory(null),false);
+ Engine.loadBotMemory({version:copy.version,memory:{red:{'bad key':{n:1,base:0.5,x:{}}},nobody:{'red/t':{n:1,base:0.5,x:{}}}}});
+ assert.deepEqual(Engine.botMemory().memory,{},'bad keys and unknown heroes are dropped');
+ // Bots learn in a real match too (bot vs bot, a few rounds).
+ Engine.loadBotMemory({version:saved.version,memory:{}});
+ const m=new Engine([{name:'A',bot:true,tankId:'red'},{name:'B',bot:true,tankId:'blade'}],2,0,{mode:'quick',cols:15,rows:9,hearts:3});
+ for(let f=0;f<60*240&&m.state.phase!=='end';f++) m.step(1/60);
+ assert(Engine.botExperience()>0,'bots learned from their rounds');
+ Engine.loadBotMemory({version:saved.version,memory:keep});
+}
 console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân)');
 
 

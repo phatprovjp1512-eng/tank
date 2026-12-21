@@ -6,6 +6,9 @@ const touch=matchMedia('(pointer:coarse),(max-width:700px)');
 const read=key=>{try{return localStorage.getItem('rush-'+key)}catch{return null}};
 const save=(key,value)=>{try{localStorage.setItem('rush-'+key,value)}catch{}};
 const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
+// Bots keep what they learned from each round between visits (learnRound in dist/engine.js).
+try{Engine.loadBotMemory(JSON.parse(read('bot-memory')||'null'))}catch{}
+Engine.onLearn=()=>save('bot-memory',JSON.stringify(Engine.botMemory(),(k,v)=>typeof v==='number'?Math.round(v*1e4)/1e4:v));
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
 
@@ -1174,7 +1177,8 @@ function result(){
   const title=state.mode==='explore'
     ?(won?'Chinh phục Hầm Ngục thành công!':'Hầm Ngục đã đánh bại bạn!')
     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
-  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+
+  const learned=engine&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
+  panel(title,'<div id="list" class="'+(state.players.length>4?'many':'')+'"></div>'+learned+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
     (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
     '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);

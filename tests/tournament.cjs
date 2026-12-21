@@ -1,6 +1,8 @@
 // Round-robin bot tournament: every pair of heroes fights 1v1 duels on random 15x9 mazes,
 // half in heart mode (3 hearts, like Bắn Nhanh) and half in health + armor mode (60 s rounds).
 // One game = one round (first death wins; time out = draw). Bots play bots, not people.
+// Bots play what they have learned so far (the TRAINED block in dist/engine.js) and learn
+// nothing during the tournament, so every game is measured with the same bots.
 //   node tests/tournament.cjs [games]                 default 1000 games, spread over all pairs
 //   node tests/tournament.cjs 300 "Engine.CHARACTERS.blade.hp=100"   try a change without editing
 // Prints each hero's win rate (draws count half) in both modes, and the matchup table.
@@ -14,7 +16,7 @@ function playGames(jobs, tweak) {
   if (tweak) eval(tweak);
   const out = [];
   for (const [a, b, hearts] of jobs) {
-    const opts = {mode: 'quick', cols: 15, rows: 9, zone: false, speedMul: 1.16, roundTime: hearts ? 0 : 60};
+    const opts = {mode: 'quick', cols: 15, rows: 9, zone: false, speedMul: 1.16, roundTime: hearts ? 0 : 60, learn: false};
     if (hearts) opts.hearts = 3;
     const e = new Engine([a, b].map((t, i) => ({name: 'B' + i, bot: true, tankId: t})), 1, 0, opts);
     let f = 0;

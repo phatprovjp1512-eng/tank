@@ -91,6 +91,8 @@ node tests/tournament.cjs 8000 "const C=Engine.CHARACTERS;C.blade.hp=110;Engine.
 - Chế độ tim không dùng máu và sát thương: ở đó chỉ `move` (tốc độ chạy), hồi chiêu và cách bot chơi có tác dụng. Máu và sát thương chỉ đổi chế độ máu/giáp. Tướng lệch giữa hai chế độ thì chỉnh hai nhóm núm này ngược chiều nhau.
 - Máu là núm yếu (giáp 50 và hồi giáp che bớt). Sát thương là núm mạnh nhất ở chế độ máu.
 - Bot có chiến thuật (nấp sau tường, Rối Sư trốn khi Q hồi, Song Kiếm lui về bóng, Lao Thủ nhảy thoát thân): đổi AI là kết quả đổi theo, nên chạy lại giải đấu sau mỗi lần sửa `think()`.
+- Giải đấu dùng thói quen bot đã học (khối `TRAINED` trong `dist/engine.js`) và tắt học (`learn: false`), nên kết quả không trôi giữa các ván. Sau khi đổi chỉ số hay sửa `think()`, huấn luyện lại rồi mới đo: `node tests/train.cjs 8 250 --write` (thêm `--fresh` nếu thay đổi lớn), xem dòng "learned vs default" sau mỗi đợt (50% là chưa học được gì), rồi chạy giải đấu.
+- Muốn đo chỉ sức tướng, không tính phần bot học (mọi bot về thói quen mặc định), cho `tournament.cjs` đối số thứ hai `"Engine.loadBotMemory({version:Engine.botMemory().version,memory:{}})"`. `Engine.resetBotMemory()` thì ngược lại: quên điều đã học trong trình duyệt và quay về khối `TRAINED`.
 
 So một tướng với Nam (cách cũ):
 
