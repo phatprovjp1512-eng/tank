@@ -51,8 +51,9 @@ fs.mkdirSync(OUT, {recursive: true});
     assert(await guest.evaluate(at => Math.hypot(__s.players[1].x - at.x, __s.players[1].y - at.y), at) > 40, 'the guest walks');
     await guest.screenshot({path: path.join(OUT, '2-guest-fight.png')});
     assert.deepEqual(await guest.evaluate(() => __s.dg.shut), await host.evaluate(() => __e.state.dg.shut));
-    // The guest falls; the host stands next to them.
-    await host.evaluate(() => { const e = __e, s = e.state; for (const p of s.players) if (p.tankId === 'mob' && p.alive) p.hp = 1; e.damage(1, -1, 1e5, {base: true, pierceArmor: true}); s.players[0].x = s.players[1].x + 24; s.players[0].y = s.players[1].y; s.players[0].invuln = 9; });
+    // The guest falls; the host stands next to them. Their random talent may be the one that stops
+    // a blow (khien) or gets them up again (lai): take it away first.
+    await host.evaluate(() => { const e = __e, s = e.state; for (const p of s.players) if (p.tankId === 'mob' && p.alive) p.hp = 1; const g = s.players[1]; g.perks = g.perks.filter(q => q !== 'khien' && q !== 'lai'); g.power = ''; e.damage(1, -1, 1e5, {base: true, pierceArmor: true}); s.players[0].x = s.players[1].x + 24; s.players[0].y = s.players[1].y; s.players[0].invuln = 9; });
     await guest.waitForFunction(() => __s.players[1].down);
     await guest.waitForTimeout(500);
     await guest.screenshot({path: path.join(OUT, '3-guest-down.png')});
@@ -64,14 +65,15 @@ fs.mkdirSync(OUT, {recursive: true});
     await guest.waitForTimeout(900);
     await guest.screenshot({path: path.join(OUT, '4-guest-boss.png')});
     await guest.waitForFunction(() => !__s.dg.intro, null, {timeout: 8000});
-    await host.evaluate(() => { const e = __e; e.damage(e.state.dg.boss, 0, 1e6, {base: true, pierceArmor: true}); });
+    // A boss that is in the air or still showing itself cannot be hurt: keep trying until it falls.
+    await host.waitForFunction(() => { const e = __e, b = e.state.dg.boss; if (b >= 0) e.damage(b, 0, 1e6, {base: true, pierceArmor: true}); return e.state.dg.boss < 0; }, null, {timeout: 8000});
     await guest.waitForFunction(() => __s.dg.stairs, null, {timeout: 12000});
     await host.evaluate(() => { const s = __e.state; s.players.slice(0, 2).forEach(p => { p.x = s.dg.stairs.x; p.y = s.dg.stairs.y; }); });
     await guest.waitForFunction(() => __s.round === 2 && __s.phase === 'play' && __s.plan.floor === 2, null, {timeout: 15000});
     assert.deepEqual(await guest.evaluate(() => __s.plan), await host.evaluate(() => JSON.parse(JSON.stringify(__e.state.plan))));
     await guest.screenshot({path: path.join(OUT, '5-guest-floor-2.png')});
     // Everybody down, no flag left: the end on both pages.
-    await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 2)) p.perks = p.perks.filter(q => q !== 'lai'); for (const i of [0, 1]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
+    await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 2)) { p.perks = p.perks.filter(q => q !== 'lai'); p.power = ''; } for (const i of [0, 1]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
     for (const p of [host, guest]) await p.waitForFunction(() => /gục ở tầng 2/.test(document.querySelector('dialog[open]')?.innerText || ''), null, {timeout: 15000});
     await guest.screenshot({path: path.join(OUT, '6-guest-end.png')});
     await host.screenshot({path: path.join(OUT, '7-host-end.png')});
