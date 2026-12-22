@@ -50,15 +50,16 @@
     <h1><img src="logo.svg" alt="Tank Rush"></h1>
   </div>
   <nav aria-label="Menu chính">
-    <button id="create" class="yellow"><svg><use href="#plus"/></svg>TẠO PHÒNG</button>
+    <button id="inn" class="yellow inn-btn" title="Quán trọ trước cửa Hầm Ngục: chọn tướng, ăn, sắm đồ rồi xuống hầm"><svg><use href="#play"/></svg><span>VÀO QUÁN TRỌ<small>Hầm Ngục · chơi một mình hoặc cùng bạn</small></span></button>
     <div class="duo">
-      <button id="shop" class="shop-btn"><svg><use href="#icon-shop"/></svg>SHOP</button>
-      <button id="offline" class="boss-btn" title="Đấu với máy"><svg><use href="#boss"/></svg>ĐẤU OFFLINE</button>
+      <button id="create"><svg><use href="#plus"/></svg>TẠO PHÒNG</button>
+      <button id="quick-match" class="match-btn" title="Tự tìm người chơi trên mạng: Chạy Bo 20 người hoặc Đấu Đội 4 đấu 4"><svg><use href="#join"/></svg>GHÉP TRẬN</button>
     </div>
     <div class="duo">
-      <button id="quick-match" class="match-btn" title="Tự tìm người chơi trên mạng: Chạy Bo 20 người hoặc Đấu Đội 4 đấu 4"><svg><use href="#join"/></svg>GHÉP TRẬN</button>
+      <button id="offline" class="boss-btn" title="Các chế độ khác, đấu với máy"><svg><use href="#boss"/></svg>CHẾ ĐỘ KHÁC</button>
       <button id="test-hero" class="test-btn" title="Thử kỹ năng và hoạt ảnh nhân vật"><svg><use href="#target"/></svg>TEST NHÂN VẬT</button>
     </div>
+    <button id="shop" class="shop-btn"><svg><use href="#icon-shop"/></svg>NHÂN VẬT &amp; TRANG PHỤC</button>
   </nav>
 </main>
 <main id="battle" hidden>
@@ -78,6 +79,7 @@
   <div id="bottom">
     <span id="round"></span>
     <div id="test-bar" class="test-bar" hidden></div>
+    <button type="button" id="use-btn" class="skill-hud use-hud" hidden><kbd>E</kbd><span id="use-label"></span></button>
     <button type="button" id="skill-btn" class="skill-hud" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><kbd>Q</kbd><svg><use href="#roll-icon"/></svg><span id="skill-label">Lăn Né</span></button>
     <button type="button" id="ammo-hud" class="ammo-hud" title="Đạn trong băng · bấm R hoặc chạm để nạp sớm" hidden><kbd>R</kbd><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></button>
     <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
@@ -99,6 +101,8 @@
 <script src="engine.js"></script>
 <script src="bosses.js"></script>
 <script src="talents.js"></script>
+<script src="journey.js"></script>
+<script src="camp.js"></script>
 <script src="dungeon.js"></script>
 <script src="scenery.js"></script>
 <script src="skydive.js"></script>
@@ -106,6 +110,8 @@
 <script src="blast-art.js"></script>
 <script src="dungeon-art.js"></script>
 <script src="boss-art.js"></script>
+<script src="camp-art.js"></script>
+<script src="camp-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

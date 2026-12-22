@@ -98,12 +98,6 @@ nav{
   width:clamp(300px,min(34vw,52dvh),440px);
   display:grid;gap:11px;z-index:2;
 }
-#create{
-  min-height:clamp(62px,9.6dvh,84px);
-  font-size:clamp(1.34rem,min(2.2vw,3.4dvh),2rem);
-  gap:.45em;
-}
-#create svg{width:1.05em;height:1.05em}
 .duo{gap:11px}
 .duo button{
   flex:1;min-height:clamp(46px,6.8dvh,58px);
@@ -452,7 +446,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (orientation:portrait){
   .hero-brand{width:min(84vw,44dvh);top:10%}
   nav{width:min(86vw,420px);top:43%;gap:11px}
-  #create{min-height:clamp(58px,8.2dvh,78px);font-size:clamp(1.25rem,3.1dvh,1.75rem)}
+  .inn-btn{min-height:clamp(58px,8.2dvh,78px);font-size:clamp(1.25rem,3.1dvh,1.75rem)}
   .duo button{font-size:clamp(.88rem,3.6vw,1.08rem);min-height:clamp(46px,6.2dvh,58px)}
   #scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   #battle .expand{display:none}
@@ -477,9 +471,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (max-height:590px) and (orientation:landscape){
   :root{--unit:38px;--edge:12px}
   .hero-brand{width:46dvh;top:5%}
-  nav{top:46%;width:clamp(260px,58dvh,350px);gap:10px}
-  #create{min-height:12.5dvh;font-size:clamp(1.05rem,4.1dvh,1.5rem)}
-  .duo button{min-height:10dvh;font-size:clamp(.8rem,3dvh,.98rem)}
+  nav{top:39%;width:clamp(270px,76dvh,400px);gap:7px}
+  .inn-btn{min-height:14dvh;font-size:clamp(1.05rem,4.6dvh,1.5rem)}
+  nav .shop-btn{min-height:9dvh;font-size:clamp(.78rem,2.9dvh,.95rem)}
+  .duo button{min-height:9.6dvh;font-size:clamp(.8rem,3dvh,.98rem)}
   #battle{--gameW:min(96vw,126dvh);--unit:30px}
   #top,#bottom{font-size:.74rem}
   /* Short phone screens: keep score cards (name + health/armor bars) inside the top bar. */
@@ -561,3 +556,92 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .perk{position:relative;width:24px;height:24px;background:#14101d;border-radius:3px;display:grid;place-items:center}
 .perk img{width:22px;height:22px;image-rendering:pixelated}
 .perk i{position:absolute;right:0;bottom:-3px;font:900 10px VN,Arial;color:#ffe27a;text-shadow:0 0 2px #000,0 1px 0 #000}
+
+/* Quán Trọ Miệng Hầm: the big door on the title screen, the E button, the boards of the inn, the receipt */
+.inn-btn{min-height:clamp(66px,10.4dvh,92px);font-size:clamp(1.3rem,min(2.1vw,3.3dvh),1.95rem);gap:.5em}
+.inn-btn svg{width:1.05em;height:1.05em}
+.inn-btn span{display:grid;line-height:1.05;text-align:left}
+.inn-btn small{font-size:.44em;font-weight:900;opacity:.78;margin-top:.35em;letter-spacing:0}
+nav .shop-btn{min-height:clamp(38px,5.4dvh,46px);font-size:clamp(.84rem,min(1.2vw,1.8dvh),1rem)}
+.use-hud{background:#e39b24;color:#14101d;text-shadow:0 1px 0 #ffe999;box-shadow:inset 0 3px 0 #ffe278,inset 0 -4px 0 #995412,0 4px 0 var(--ink);white-space:nowrap}
+.use-hud kbd{color:#ffcf40}
+.use-hud[hidden]{display:none}
+i.dong{display:inline-block;width:15px;height:15px;border-radius:50%;background:#c98b4a;border:2px solid var(--ink);box-shadow:inset -2px -2px 0 #7a4526,inset 1px 1px 0 #ffd9a0;position:relative;vertical-align:-2px;flex:none}
+i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:4px;background:var(--ink)}
+.purse-line{margin:0;justify-self:end;font-size:1.05rem;display:flex;gap:7px;align-items:center}
+.purse-line b{color:var(--gold);font-size:1.25rem}
+.px{image-rendering:pixelated;max-width:100%;max-height:100%;display:block}
+#body .good{color:#8df2a0}#body .bad{color:#ff9a8a}
+.inn-grid{display:grid;gap:9px;width:100%;text-align:left}
+.inn-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.inn-card{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;background:#242038;border:3px solid var(--ink);border-radius:5px;padding:9px 12px 9px 9px;box-shadow:inset 0 0 0 1px #3f3860}
+.inn-card.on{box-shadow:inset 0 0 0 2px #e0a93a;background:#2d2740}
+.inn-card.dim{opacity:.72}
+.inn-art{width:84px;height:78px;display:grid;place-items:center;background:#171326;border-radius:4px;overflow:hidden}
+.inn-art .px{max-width:80px;max-height:74px}
+.inn-art .px:not(.boss){min-width:48px}
+.inn-card strong{font-size:1rem;color:var(--white)}
+.inn-card strong small,.inn-card p small{color:var(--muted);font-weight:700;font-size:.78rem}
+.inn-card p{margin:3px 0 6px;font-size:.86rem;line-height:1.38;color:var(--muted)}
+.inn-card p.note{margin:2px 0;font-size:.8rem}
+.inn-card button{min-height:36px;padding:4px 14px 7px;font-size:.88rem;width:auto;gap:7px;display:inline-flex;align-items:center}
+.inn-card .done{color:#8df2a0;font-style:normal;font-weight:900;font-size:.86rem}
+#body .inn-card .tip{color:var(--gold)}
+.inn-art .food{width:72px;max-width:none}
+#body .chips .px{width:24px;margin:-2px 1px -2px -4px}
+.medals{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.medals i{font-style:normal;font-weight:900;font-size:.72rem;padding:2px 7px 3px;border-radius:3px;background:#17131f;color:#6d6480}
+.medals i.on{background:#7a5518;color:#ffe9a0;box-shadow:inset 0 1px 0 #d9a441}
+.rug{width:66px;height:40px;border-radius:50%;background:radial-gradient(ellipse at center,#7a2432 0 34%,#d9a441 35% 40%,#23305e 41% 52%,#e7cf9a 53% 57%,#8c2836 58%)}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;width:100%}
+.pairs span{display:flex;align-items:center;gap:5px;background:#1c182b;border-radius:4px;padding:5px 8px;font-size:.8rem;text-align:left}
+.pairs .px{width:24px;height:24px}
+.route{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.route span{display:flex;align-items:center;justify-content:center;gap:2px;background:#171326;border:2px solid var(--ink);border-radius:5px;padding:17px 4px 3px;position:relative;min-height:74px}
+.route small{position:absolute;top:3px;left:8px;color:var(--muted);font-weight:900;font-size:.72rem}
+.route i{font-style:normal;color:#6d6480;font-size:.68rem;font-weight:900}
+.route .px{width:44%;min-width:0}
+.gate{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;text-align:left;align-items:start}
+.gate h3,.receipt h3{margin:0 0 7px;font-size:.98rem;color:var(--gold)}
+.gate .note{margin:4px 0;font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+#body .chips button{width:auto;min-height:36px;min-width:38px;padding:3px 11px 6px;font-size:.88rem;flex:none}
+#body .chips button.on{background:#e39b24;color:#14101d;text-shadow:0 1px 0 #ffe999;box-shadow:inset 0 3px 0 #ffe278,inset 0 -4px 0 #995412,0 4px 0 var(--ink)}
+.rules{margin:9px 0 0;padding:0;list-style:none;font-size:.83rem;line-height:1.5;color:var(--muted)}
+#body .rules b{color:#ffb38a}
+.bar{display:block;position:relative;height:8px;background:#0e0b16;border-radius:2px;overflow:hidden;min-width:60px}
+.bar i,.bar b{position:absolute;left:0;top:0;bottom:0;background:#8df2a0}
+.bar b{background:#3f9a52}
+.jobs{display:grid;gap:7px;width:100%;text-align:left}
+.job{display:grid;grid-template-columns:1fr auto auto;gap:6px 12px;align-items:center;background:#242038;border:2px solid var(--ink);border-radius:5px;padding:8px 12px}
+.job strong{font-size:.95rem}
+.job p{margin:1px 0 6px;font-size:.82rem;color:var(--muted)}
+.job.moved .bar i{animation:grow .9s .5s both cubic-bezier(.2,.8,.3,1)}
+.job.done{background:#2b3a2c;box-shadow:inset 0 0 0 1px #5fb060}
+.job.done .pay{color:#8df2a0}
+.pay{font-weight:900;color:var(--gold);text-align:right;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:92px}
+.pay small{width:100%;color:var(--muted);font-size:.78rem}
+#body .small-text{width:auto;min-height:32px;padding:2px 10px 5px;font-size:.8rem;justify-self:center}
+.stats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.stats span{background:#1c182b;border-radius:4px;padding:6px 13px;font-size:.8rem;color:var(--muted);display:grid;justify-items:center}
+.stats b{font-size:1.2rem;color:var(--white)}
+.inn-jump{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+.receipt{display:grid;grid-template-columns:.95fr 1.05fr;gap:16px;width:100%;text-align:left;align-items:start}
+.receipt ul{margin:0;padding:0;list-style:none;font-size:.88rem}
+.receipt li{display:flex;justify-content:space-between;gap:12px;padding:4px 2px;border-bottom:1px solid #3a3454;animation:line .3s calc(.15s + var(--k,0)*.11s) both}
+.receipt li b{color:var(--gold)}
+.receipt .sum{margin:8px 0 0;display:flex;align-items:center;gap:7px;font-weight:900;font-size:1.3rem;color:var(--gold)}
+.receipt .sum small{color:var(--muted);font-size:.8rem;margin-left:auto}
+.news{display:flex;gap:13px;align-items:center;width:100%;text-align:left;background:#3a2c18;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #e0a93a;border-radius:5px;padding:7px 14px;animation:pop .45s both cubic-bezier(.2,1.5,.4,1)}
+.news .px{height:58px;width:auto}
+.news strong{color:#ffe9a0}
+.news p{margin:2px 0 0;font-size:.86rem;color:#e6d3ac}
+.rank{width:42px;height:42px;display:grid;place-items:center;background:#e39b24;color:#14101d;font-weight:900;font-size:1.3rem;border-radius:4px;flex:none}
+.next{margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:.9rem}
+.next .bar{width:150px}
+@keyframes line{from{opacity:0;transform:translateX(-10px)}}
+@keyframes grow{from{width:0}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){.receipt li,.news,.job.moved .bar i{animation:none}}
+@media (max-width:560px){.route i{display:none}.route span{min-height:66px}.route .px{width:52%}}
+@media (max-width:700px){.inn-grid.two,.gate,.receipt{grid-template-columns:1fr}.inn-card{grid-template-columns:66px 1fr}.inn-art{width:66px;height:62px}}

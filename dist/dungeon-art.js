@@ -350,6 +350,8 @@ Object.assign(Arena.prototype, {
         if (!p.air && this.waterCells.length && this.landAt(Math.floor(p.x / T), Math.floor(p.y / T)) === 'w') this.wade(p, t);
       }]);
     });
+    // The animal you brought from the inn. It sits down next to you when you fall.
+    this.pets?.forEach((id, i) => { const p = s.players[i]; if (id && p && !p.away && p.team === 'hero') this.petFollow(p, id, t, dt, list, i); });
     if (this.dying) { const q = this.dying; q.t += dt; if (q.t > .44) this.dying = null; else list.push([q.y + 26, () => this.dungeonDying(q)]); }
     list.sort((a, b) => a[0] - b[0]);
     for (const [, draw] of list) draw();

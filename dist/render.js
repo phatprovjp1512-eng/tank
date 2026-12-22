@@ -198,10 +198,11 @@ class Arena {
       if(ch==='w')this.waterCells.push(cx+cy*this.cols);
       if(ch==='b')this.bushCells.push(cx+cy*this.cols);
     }
-    this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,helper:true});
-    this.torches=this.scenery.torches;
+    if(this.mode!=='camp')this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,helper:true});
+    this.torches=this.mode==='camp'?[]:this.scenery.torches;
     this.areaName='';this.banner=null;
     if(state.plan){this.dungeonStart(state);return;}  // its map is drawn from the rooms (dungeon-art.js)
+    if(this.mode==='camp'){this.campStart(state);return;}  // the inn (camp-art.js)
 
     // Pre-render crisp minimap maze cache (higher resolution for the big islands)
     const mw=W>=6400?720:W>=3200?480:360, mh=Math.round(mw*H/W);
@@ -1950,6 +1951,7 @@ class Arena {
     }
     c.restore();
 
+    if(this.mode==='camp'&&!this.inYard(p)&&!chargeFrac&&!(p.reload>0)){c.restore();return;}   // at home: nobody needs a health bar
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=(p.y<54?32:-35)-lift;  // health rides up with a jumping Lao Thủ
@@ -3427,13 +3429,14 @@ class Arena {
     if(this.halt>0&&this.round===s.round){this.halt-=dt;for(const e of s.events)this.burst(e);return;}
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
     // Further out on the plane and under the canopy, so you can pick a landing spot.
+    const camp=s.mode==='camp';
     const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
     // It sinks with your hero: the island grows under you, fast in free fall, slowly under the canopy.
-    const goalZ=me===-1?1:Skydive.zoom(s.plan?this.dungeonZoom(s):CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
+    const goalZ=me===-1?1:Skydive.zoom(s.plan?this.dungeonZoom(s):camp?this.campZoom():CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
     this.zoomNow=this.round===s.round&&this.zoomNow?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*(sky?.air==='chute'?14:2.5))):goalZ;
     const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     // The height this zoom stands for: what is in the sky is drawn as seen from there.
-    this.viewH=me===-1||s.plan?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
+    this.viewH=me===-1||s.plan||camp?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
@@ -3480,9 +3483,10 @@ class Arena {
     const sliceW=Math.min(Math.ceil(VW)+2,this.worldW), sliceH=Math.min(Math.ceil(VH)+2,this.worldH);
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
-    this.blitGround(c,sx0,sy0,sliceW,sliceH,t);
+    if(camp)this.campGround(s,t,dt,sx0,sy0,sliceW,sliceH);
+    else this.blitGround(c,sx0,sy0,sliceW,sliceH,t);
     // Cloud shadows on the grass fade out with height, where the haze and the clouds themselves take over.
-    if(this.viewH<.6){c.globalAlpha=1-this.viewH/.6;this.drawClouds(c,sx0,sy0,sliceW,sliceH,t);c.globalAlpha=1;}
+    if(this.viewH<.6&&!camp){c.globalAlpha=1-this.viewH/.6;this.drawClouds(c,sx0,sy0,sliceW,sliceH,t);c.globalAlpha=1;}
     this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
     this.blastGround(dt,inView);
@@ -3540,7 +3544,7 @@ class Arena {
     }
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
-      if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play')this.guide(p,s.walls);
+      if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play'&&!(camp&&!this.inYard(p)))this.guide(p,s.walls);
     }
     if(this.skillAim&&me>=0&&s.phase==='play')this.drawSkillAim(s.players[me],this.skillAim,t);
     this.drawSlams(dt);
@@ -3554,6 +3558,7 @@ class Arena {
     if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
     if(this.cloths.length)this.drawCloths(dt,inView);
     if(s.plan)this.dungeonActors(s,me,t,dt,inView);
+    else if(camp)this.campActors(s,me,t,dt,inView);
     else s.players.forEach((p,i)=>{
       if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
       if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
@@ -3594,6 +3599,7 @@ class Arena {
       if(this.white>0){c.save();c.globalAlpha=Math.min(.45,this.white*3);c.fillStyle='#fff8e6';c.fillRect(0,0,960,576);c.restore();this.white-=dt;}
       this.dungeonHud(s,me,t,dt);
     }
+    else if(camp){this.campLight(s,target,Z,camX,camY,t);this.campHud(s,me,t,dt,Z,camX,camY);}
     else this.drawLight();
 
     this.areaBanner(s,meP,dt);
@@ -3613,7 +3619,8 @@ class Arena {
     }
 
     // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
-    if(this.worldW>VW+1||this.worldH>VH+1){
+    if(camp)this.minimapRect=null;
+    else if(this.worldW>VW+1||this.worldH>VH+1){
       const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
       const mx=960-mw-14, my=14;
       this.minimapRect={x:mx,y:my,w:mw,h:mh+24};

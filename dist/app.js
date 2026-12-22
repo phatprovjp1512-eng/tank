@@ -253,6 +253,12 @@ function sound(type){
     case 'quaiHa':tone(420,110,.12,.035,0,'square');tone(900,260,.06,.014,0,'triangle');break;
     case 'quaiToHa':tone(300,40,.5,.09,0,'sawtooth');hiss(900,160,.5,.09);tone(660,990,.2,.03,.18,'triangle');break;
     case 'guc':tone(440,90,.45,.06,0,'triangle');tone(220,60,.4,.04,.08,'sawtooth');break;
+    // The inn: the door, somebody speaks, the anvil, the drum, a fish.
+    case 'vaoquan':tone(180,140,.18,.03,0,'triangle');hiss(700,300,.2,.04);[392,494,587,784].forEach((v,i)=>tone(v,v,.22,.028,.16+i*.09,'triangle'));break;
+    case 'noi':[330,392,350].forEach((v,i)=>tone(v,v*1.08,.05,.02,i*.07,'triangle'));break;
+    case 'ren':[0,.2,.4].forEach(d=>{tone(2300,1700,.12,.045,d,'square');hiss(3200,1200,.08,.05,d)});[659,880,1319].forEach((v,i)=>tone(v,v,.2,.035,.6+i*.07,'triangle'));break;
+    case 'trong':tone(150,70,.22,.12,0,'sine');hiss(500,160,.08,.07);tone(190,90,.16,.08,.2,'sine');break;
+    case 'ca':tone(420,900,.07,.03,0,'sine');tone(700,1300,.06,.02,.08,'sine');hiss(1800,700,.1,.03);break;
     case 'offer':[660,880,1100].forEach((v,i)=>tone(v,v*1.02,.1,.03,i*.07,'triangle'));break;
     case 'tai':[523,784,1047,1568].forEach((v,i)=>tone(v,v,.14,.035,i*.05,'triangle'));break;
     case 'ne':tone(900,1800,.09,.025,0,'sine');break;
@@ -727,23 +733,130 @@ function dungeonMates(roster,count,seed=Math.floor(Math.random()*1e6)){
   });
 }
 function startDungeon(mates){
-  const st=activeStarter(), roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'}];
+  const st=activeStarter(), roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero',meal:journey.meal,pet:journey.pet}];
   roster.push(...dungeonMates(roster,mates));
-  begin('solo',roster,0,{...GAME_MODES.explore.opts});
+  lastMates=mates;
+  begin('solo',roster,0,{...GAME_MODES.explore.opts,trip:Journey.trip(journey)});
 }
+// The way down, from the inn or from the list of modes.
 function openDungeon(){
-  panel('Thám Hiểm Hầm Ngục',
-    heroBar()+
-    '<div class="dungeon-how"><p><b>Cửa khoá</b> tới khi phòng sạch quái. Vệt đỏ trên đất là chỗ sắp bị đánh: bước ra ngoài.</p>'+
-    '<p><b>Tài Lẻ</b>: dọn tinh anh, thử thách hay mở rương thì được chọn 1 trong 3 (phím 1, 2, 3).</p>'+
-    '<p><b>Bạn gục</b>: đứng cạnh vài giây là bạn dậy. Cả đội gục mới thua.</p></div>'+
-    '<div class="dungeon-go"><button class="yellow" id="dungeon-mates">Đi cùng 2 đồng đội máy</button>'+
-    '<button class="match-btn" id="dungeon-room">Rủ bạn bè (tạo phòng)</button>'+
-    '<button id="dungeon-solo">Đi một mình</button></div>',openModePicker,true);
-  wireHeroBar();
-  $('dungeon-mates').onclick=()=>startDungeon(2);
-  $('dungeon-solo').onclick=()=>startDungeon(0);
-  $('dungeon-room').onclick=()=>requireAuthFor(()=>{openCreateRoom();net.setMode('explore');renderLobbyMode('explore')});
+  const inInn=playing&&mapOpts.mode==='camp';
+  const draw=()=>{
+    const html=(inInn?'':heroBar())+CampUI.gate(journey)+(inInn?'':'<button id="to-inn" class="small-text">Vào quán trọ trước đã</button>');
+    if(inInn)innPanel('Xuống Hầm',html);else{panel('Thám Hiểm Hầm Ngục',html,openModePicker,true);wireHeroBar()}
+    wireInn(draw);
+    $('dungeon-mates').onclick=()=>descend(2);
+    $('dungeon-solo').onclick=()=>descend(0);
+    $('dungeon-room').onclick=()=>requireAuthFor(()=>{leaveInn();openCreateRoom();net.setMode('explore');renderLobbyMode('explore')});
+    if($('to-inn'))$('to-inn').onclick=()=>startInn();
+  };
+  const descend=mates=>{sound('xuong');startDungeon(mates)};
+  draw();
+}
+
+// ---- Quán Trọ Miệng Hầm: the inn before the dungeon (camp.js, camp-art.js, camp-ui.js) ----------
+// What you keep between runs: rules in journey.js, stored in this browser.
+let journey=Journey.load(read('hanhtrinh')), innSpot=null, innTalk=null, innTurn=0, lastMates=2;
+Journey.heroName=id=>starterById(id).name;
+const saveJourney=()=>save('hanhtrinh',Journey.text(journey));
+const CAMP_OPTS={mode:'camp',cols:Camp.COLS,rows:Camp.ROWS,zone:false,roundTime:0,target:99,learn:false};
+// back: what the run that just ended brought home {cheer, fresh: [bosses beaten for the first time]}.
+function startInn(back={}){
+  const st=activeStarter();
+  Camp.decor=journey.decor;
+  innSpot=innTalk=null;
+  begin('solo',[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
+    ...[1,2,3].map(()=>({name:'Bù Nhìn',bot:true,color:0,tankId:'green',team:'dummy'}))],0,{...CAMP_OPTS});
+  arena.inn={j:journey,hero:st.id,spot:null,talk:null,touch:touch.matches,cheer:back.cheer||0,fresh:back.fresh||[]};
+  sound('vaoquan');
+}
+function leaveInn(){if(playing&&mapOpts.mode==='camp')quit()}
+// A panel over the inn: everything waits while it is open.
+function innPanel(title,html,wide=true){
+  release();paused=true;
+  panel(title,html,()=>{hide();paused=false;lastTime=performance.now()},wide);
+}
+// Every button of a board says what it does; `draw` shows the board again afterwards.
+function wireInn(draw){
+  for(const b of modal.querySelectorAll('[data-do]'))b.onclick=()=>{
+    const id=b.dataset.id, top=modal.scrollTop;
+    let ok=true;
+    switch(b.dataset.do){
+      case 'mua':ok=Journey.buy(journey,b.dataset.kind,id);break;
+      case 'an':ok=Journey.mealOpen(journey,id);if(ok)journey.meal=id;break;
+      case 'bac':ok=+id<=journey.tier;if(ok)journey.lvl=+id;break;
+      case 'dat':journey.pet=journey.pets.includes(id)?id:'';break;
+      case 'doi':ok=Journey.swap(journey,id);break;
+    }
+    if(!ok)return;
+    sound(b.dataset.do==='mua'?(b.dataset.kind==='tai'?'ren':'mua'):'pickup');
+    saveJourney();
+    if(b.dataset.do==='mua'&&b.dataset.kind==='do')refitInn();
+    draw();modal.scrollTop=top;
+  };
+}
+// Something new stands in the hall: it is in the way from now on.
+function refitInn(){
+  Camp.decor=journey.decor;
+  if(engine&&mapOpts.mode==='camp')state.walls=Camp.map(Engine.kit).walls;
+}
+function innBoard(title,make){const draw=()=>{innPanel(title,make(journey));wireInn(draw)};draw()}
+function innSay(who,text,at,secs=6){innTalk={who,text,at,until:performance.now()+secs*1000};sound('noi')}
+function talkTo(who,at){
+  const q=Camp.say(journey,who,innTurn++);
+  if(q.id){journey.told.push(q.id);saveJourney()}
+  innSay(who,q.text,at,4+q.text.length*.05);
+  return q;
+}
+function useSpot(spot=innSpot){
+  if(!spot||!playing||mapOpts.mode!=='camp'||modal.open)return;
+  const news=who=>Camp.waiting(journey,who);
+  switch(spot.id){
+    case 'cua':openDungeon();break;
+    case 'bang':case 'be':innBoard('Bảng Truy Nã',CampUI.bosses);break;
+    case 'viec':innBoard('Việc Đang Treo',CampUI.jobs);break;
+    case 'chu':case 'khach':talkTo(spot.id);break;
+    // The first press says hello, the next one opens the counter.
+    case 'bep':if(spot.closed||news('bep'))talkTo('bep',spot.closed?[160,330]:undefined);else innBoard('Bếp Của Bác Mập',CampUI.kitchen);break;
+    case 'tho':if(spot.closed||news('tho'))talkTo('tho',spot.closed?[1300,320]:undefined);else innBoard('Xưởng Rèn',CampUI.forge);break;
+    case 'thu':if(spot.closed||news('thu'))talkTo('thu');else innBoard('Chuồng Thú',CampUI.pets);break;
+    case 'rua':if(news('rua'))talkTo('rua',[1352,770]);else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
+    case 'dau':openModePicker();paused=true;dismiss=()=>{hide();paused=false;lastTime=performance.now()};$('back').hidden=false;break;
+    case 'trong':arena.jolt.trong=.5;sound('trong');break;
+    case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Tủm! Ba con cùng nổi lên, há miệng chờ.',[1106,310],3);break;
+    case 'lan':arena.jolt.lan=4;sound('trong');setTimeout(()=>sound('trong'),420);setTimeout(()=>sound('trong'),840);break;
+    case 'doi':{
+      chooseHero(spot.hero);
+      engine.switchHero(0,spot.hero);
+      arena.inn.hero=spot.hero;innSpot=null;
+      const st=starterById(spot.hero);
+      state.players[0].color=st.colorIndex;
+      innSay('doi',st.name+' · '+Journey.rank(journey,st.id).name+'. '+st.skillTitle+'.',[state.players[0].x,state.players[0].y+8],4);
+      sound('pickup');break;
+    }
+  }
+}
+// Every frame in the inn: what is in reach, who is still talking, the button for a thumb.
+function innStep(now){
+  const p=state.players[0], list=Camp.spots(journey,arena.inn.hero);
+  innSpot=p.alive?Camp.near(list,p.x,p.y):null;
+  if(innTalk&&now>innTalk.until)innTalk=null;
+  Object.assign(arena.inn,{j:journey,spot:innSpot,talk:innTalk,touch:touch.matches});
+  const btn=$('use-btn'), act=innSpot?innSpot.act+(innSpot.hero?' '+starterById(innSpot.hero).name:''):'';
+  btn.hidden=!innSpot;
+  if(act)put('use-label',act);
+}
+$('use-btn').onclick=()=>{unlock();useSpot();$('use-btn').blur()};
+$('inn').onclick=()=>startInn();
+// The run is over (or left halfway): write it down once and give back the receipt.
+function bankRun(){
+  if(!state?.dg||!finished&&!state.dg.cleared)return null;   // left before the first room: not a run
+  const run=Journey.read(state,me,journey.meal), beaten=Object.keys(journey.met).filter(k=>journey.met[k].won);
+  const receipt=Journey.record(journey,run);
+  if(!receipt)return null;
+  saveJourney();
+  receipt.fresh=run.deeds.map(d=>d[0]).filter(k=>!beaten.includes(k));receipt.won=run.won;receipt.cleared=run.cleared;
+  return receipt;
 }
 
 function startOfflineMode(modeId){
@@ -881,9 +994,11 @@ function quit(){
   $('home').hidden=false;$('battle').hidden=true;
   state=engine=previous=arena=null;
 }
+// The room knows what you ate, which animal comes along and, for the host, how deep you have been.
+function openNet(){const n=new Net(onNetwork,12);n.kit={meal:journey.meal,pet:journey.pet,tier:journey.lvl};return n}
 function openCreateRoom(){
   const st=activeStarter();
-  net=new Net(onNetwork,12);
+  net=openNet();
   roomCode=net.host(activeName(),st.id);
   lobby(true);
 }
@@ -978,7 +1093,8 @@ function slotRow(data,i){
   row.querySelector('strong').textContent=data.names[i];
   row.style.color=paints[ci][0];
   const short=data.gameMode==='team'||matchMedia('(max-width:640px)').matches;  // narrow columns: short tags
-  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
+  const kit=data.gameMode==='explore'?data.kits?.[i]:null;
+  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':'',kit&&kit.meal!=='khong'?DungeonTalents.MEALS[kit.meal].name:'',kit?.pet?Journey.PETS[kit.pet].name:''].filter(Boolean).join(' · ');
   if(i===data.me)row.classList.add('me');
   return row;
 }
@@ -1021,7 +1137,7 @@ function renderRoster(data){
     $('start').disabled=team||royale||dungeon?!!data.search:n<2;
     $('start').textContent=team?(n>=8?'Bắt đầu · 4 đấu 4':'Bắt đầu · '+n+' người + '+(8-n)+' bot'):
       royale?'Bắt đầu · '+n+' người + '+(ROYALE_SIZE-n)+' bot':
-      dungeon?(n>1?'Xuống hầm · '+n+' người':'Xuống hầm · bạn + 2 đồng đội máy'):
+      dungeon?(n>1?'Xuống hầm · '+n+' người':'Xuống hầm · bạn + 2 đồng đội máy')+(data.tier?' · Bậc '+data.tier:''):
       n<2?'Chờ người chơi (2–12)':'Bắt đầu · '+n+'/12';
   }
   for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8)||(tab.dataset.mode==='explore'&&data.names.length>4);
@@ -1077,7 +1193,7 @@ function moveRoom(data){
   roomCode=data.code;lastRoster=null;
   panel('Đã tìm thấy trận!','<p>Đang vào phòng của đội đối thủ…</p><button id="abort">Hủy</button>',quit);
   $('abort').onclick=quit;
-  net=new Net(onNetwork,12);
+  net=openNet();
   net.join(roomCode,activeName(),st.id,{team:'B',ticket:data.ticket});
 }
 function join(code=''){
@@ -1099,7 +1215,7 @@ function join(code=''){
     panel('Đang kết nối','<p>Đang tìm phòng '+roomCode.replace(/[^A-Z0-9]/g,'')+'…</p><button id="abort">Hủy</button>',quit);
     $('abort').onclick=quit;
     const st=activeStarter();
-    net=new Net(onNetwork,12);
+    net=openNet();
     net.join(roomCode,activeName(),st.id);
   };
 }
@@ -1145,8 +1261,9 @@ function onNetwork(event,data){
       const isTeam=cfg.id==='team';
       const roster=data.names.map((n,i)=>{
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
-        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':isTeam?(data.teams?.[i]||'A'):''};
+        return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':isTeam?(data.teams?.[i]||'A'):'',...(isExplore?data.kits?.[i]:null)};
       });
+      if(isExplore&&net?.isHost)opts.trip=Journey.trip(journey);   // the host's journey sets the level, the talents, who sits in the cage
       if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(isExplore&&roster.length===1)roster.push(...dungeonMates(roster,2,data.match||1));
       if(cfg.id==='brawl'){
@@ -1213,6 +1330,8 @@ window.addEventListener('keydown',e=>{
     }
   }else if(e.code==='KeyM'){
     if(!e.repeat){e.preventDefault();toggleMap()}
+  }else if(mapOpts.mode==='camp'&&(e.code==='KeyE'||e.code==='KeyF')){
+    e.preventDefault();if(!e.repeat){unlock();useSpot()}
   }else if(/^(Digit|Numpad)[1-4]$/.test(e.code)&&!$('talents').hidden){
     if(!e.repeat){e.preventDefault();pickTap=Number(e.code.at(-1))}
   }else if(controls.includes(e.code)){
@@ -1440,7 +1559,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
       name:entry.name,bot:Boolean(entry.bot),
       color:Number.isInteger(entry.color)?entry.color%4:i%4,
       tankId:entry.tankId||byIdx[(Number.isInteger(entry.color)?entry.color:i)%4]||'green',
-      team:entry.team||''
+      team:entry.team||'',meal:entry.meal,pet:entry.pet
     });
   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
@@ -1449,9 +1568,11 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   $('talents').hidden=true;$('talents').dataset.offer='';
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
+  arena.pets=roster.map(r=>r.pet||'');
+  $('use-btn').hidden=true;
   $('map-btn').classList.remove('active');
   // Zoomed camera: every solo/online map is bigger than the view, so the map button is always there.
-  $('map-btn').hidden=!(type!=='shared'||opts.cols>15||opts.rows>9);
+  $('map-btn').hidden=opts.mode==='camp'||!(type!=='shared'||opts.cols>15||opts.rows>9);
 
   // Build mode-aware top HUD: Hầm Ngục (the party + coins), Royale (Me + Alive/Kills + a rival), Quick (all 4 cards)
   const scoresEl=$('scores');
@@ -1465,6 +1586,12 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     pill.innerHTML='<span class="team-score"><b style="color:'+TEAM_COLORS.A+'">XANH <strong id="score-a">0</strong></b>'+
       '<i>–</i><b style="color:'+TEAM_COLORS.B+'"><strong id="score-b">0</strong> ĐỎ</b></span>'+
       '<span class="kills">Hạ <b id="kill-count">0</b> · Ngã <b id="death-count">0</b></span>';
+    scoresEl.append(pill);
+  }else if(opts.mode==='camp'){
+    scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
+    const pill=document.createElement('div');
+    pill.className='alive-pill purse';pill.id='hud-alive';
+    pill.innerHTML='<span title="Đồng Cổ: mua đồ trong quán"><i class="dong"></i><strong id="dong">0</strong></span>';
     scoresEl.append(pill);
   }else if(isExplore){
     // Hầm Ngục: the party (you first), then the shared purse and flags.
@@ -1585,16 +1712,27 @@ function pause(){
   if(!playing||finished||modal.open)return;
   release();paused=!net;
   function resume(){hide();paused=false;lastTime=performance.now()}
+  if(mapOpts.mode==='camp'){
+    // Every counter of the inn one tap away, for whoever does not feel like walking.
+    const list=Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
+    panel('Quán Trọ Miệng Hầm','<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p><div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
+      '<button id="resume">Tiếp tục</button><button id="leave">Về màn hình chính</button>',resume);
+    for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
+    $('resume').onclick=resume;$('leave').onclick=quit;
+    return;
+  }
+  const run=mapOpts.mode==='explore';
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
   panel(net?'Trận trực tuyến':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
       '<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button>'+
-    (!net?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
+    (!net?run?'<button id="to-inn">Về quán trọ (phần đã đi vẫn được tính)</button>':'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
     '<button id="leave">Rời trận</button>',resume);
+  if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
   $('resume').onclick=resume;
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
-  $('leave').onclick=quit;
+  $('leave').onclick=()=>{const r=run?bankRun():null;quit();if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
 }
 $('menu').onclick=pause;
 
@@ -1619,10 +1757,13 @@ function result(){
     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
   const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
   const learned=engine&&!state.dg&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
+ const receipt=state.dg?bankRun():null;
   $('talents').hidden=true;
-  panel(title,(state.dg?dungeonSummary(won):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
-    (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
-    (!net?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
+  panel(title,(state.dg?dungeonSummary(won)+CampUI.receipt(receipt,journey):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
+    (state.dg&&!net?'<button class="yellow" id="to-inn">Về quán trọ</button><button id="again">Xuống hầm lần nữa</button>':
+      me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
+    (state.dg&&net?'<button id="to-inn">Rời phòng, về quán trọ</button>':'')+
+    (!net&&!state.dg?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
     '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);
   if(state.dg)dungeonRows($('list'));
   const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0)||(a.deaths||0)-(b.deaths||0));
@@ -1647,9 +1788,10 @@ function result(){
   if($('again')){
     $('again').disabled=!!net&&net.count<2&&!teamMode&&!state.dg;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.filter(p=>p.tankId!=='mob').map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
+    $('again').onclick=()=>net?net.start(mapOpts.target||1):state.dg?startDungeon(lastMates):begin(mode,state.players.filter(p=>p.tankId!=='mob').map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
   }
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
+  if($('to-inn'))$('to-inn').onclick=()=>{if(net)quit();startInn({cheer:won||receipt?.news.some(n=>n.k==='nguoi')?7:0,fresh:receipt?.fresh})};
   $('leave').onclick=quit;
 }
 
@@ -1770,6 +1912,9 @@ function hud(s){
     }
     put('coins',String(s.dg.coins));put('flags',String(s.dg.flags));
     talentCards(s);
+  }else if(s.mode==='camp'){
+    syncScoreCard($('hud-me'),s.players[me],0,journey.runs);
+    put('dong',String(journey.dong));
   }else if(s.players.length<=4){
     const scores=$('scores').children;
     s.players.forEach((p,i)=>syncScoreCard(scores[i],p,s.hearts));
@@ -1784,8 +1929,9 @@ function hud(s){
       syncScoreCard(rEl,s.players[rIdx],s.hearts);
     }
   }
-  const isTest=s.mode==='test';
-  if(isTest)put('round',testSpeed<1?'Sân Tập · '+testSpeed+'x':'Sân Tập');
+  const isTest=s.mode==='test', isCamp=s.mode==='camp';
+  if(isCamp)put('round','Quán Trọ');
+  else if(isTest)put('round',testSpeed<1?'Sân Tập · '+testSpeed+'x':'Sân Tập');
   else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
   else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
   else if(s.phase==='lobby')put('round','Sảnh chờ · '+Math.ceil(s.time)+'s');
@@ -1794,7 +1940,7 @@ function hud(s){
 
   const mins=Math.floor(secs/60), rem=secs%60;
   const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime)||isTest);
-  put('time',s.dg?clock(s.dg.total):s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):s.mode==='team'?'Đấu Đội':(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  put('time',isCamp?(journey.lvl?'Bậc '+journey.lvl:''):s.dg?clock(s.dg.total):s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):s.mode==='team'?'Đấu Đội':(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
   $('time').title=s.dg?'Thời gian của cả chuyến đi':infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
@@ -1863,7 +2009,7 @@ function hud(s){
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
   let hint=touch.matches?(chakram?'Trái lái · Phải ném vòng đao (tự bay về) · Q vòng hộ thân, Q nữa toả quạt':knight?'Trái lái · Phải đứng yên chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
     keysHint+(hasMap?' · M bản đồ':'');
-  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):null;
+  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):isCamp&&!skillHold?[innSpot?(touch.matches?'Chạm nút E: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Cần trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(tip)[hint,color]=tip;
   else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
@@ -2058,6 +2204,7 @@ function loop(now){
       guestStep(mine,now,dt);
     }
     if(state){
+      if(mapOpts.mode==='camp')innStep(now);
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).

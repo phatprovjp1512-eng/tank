@@ -9,6 +9,8 @@
   const cleanName = value => String(typeof value === 'string' ? value : '')
     .normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '')
     .trim().slice(0, 18) || 'Người chơi';
+  // What somebody brings from the inn: a meal (rules in talents.js) and an animal (journey.js).
+  const cleanKit = kit => ({ meal: Object.hasOwn(globalThis.DungeonTalents?.MEALS || {}, kit?.meal) ? kit.meal : 'khong', pet: Object.hasOwn(globalThis.Journey?.PETS || {}, kit?.pet) ? kit.pet : '' });
   const messages = {
     full: 'Phòng đã đủ người chơi.',
     busy: 'Trận đấu đã bắt đầu. Hãy thử lại sau.',
@@ -267,7 +269,7 @@
     hello(link) {
       this.server = link;
       link.seen = Date.now();
-      this.send(link, { type: 'hello', name: this.name, tankId: this.tankId, team: this.wantTeam || undefined, ticket: this.ticket || undefined });
+      this.send(link, { type: 'hello', name: this.name, tankId: this.tankId, team: this.wantTeam || undefined, ticket: this.ticket || undefined, ...cleanKit(this.kit) });
     }
 
     send(link, message) {
@@ -302,6 +304,7 @@
           }
           link.name = cleanName(packet.name);
           link.tankId = HEROES.includes(packet.tankId) ? packet.tankId : 'green';
+          link.kit = cleanKit(packet);
           link.team = ticket ? 'B' : TEAMS.includes(packet.team) && this.teamCount(packet.team) < TEAM_SIZE ? packet.team : this.smallerTeam();
           this.guests.push(link);
           this.roster();
@@ -343,7 +346,8 @@
         this.teams = Array.isArray(packet.teams) && packet.teams.length === this.names.length && packet.teams.every(t => TEAMS.includes(t))
           ? packet.teams : this.names.map((_, i) => TEAMS[i % 2]);
         this.search = ['searching', 'waiting', 'found'].includes(packet.search) ? packet.search : '';
-        const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: this.search, gameMode: this.gameMode, me: packet.me };
+        const kits = this.names.map((_, i) => cleanKit(Array.isArray(packet.kits) ? packet.kits[i] : null)), tier = Number.isInteger(packet.tier) ? Math.max(0, Math.min(8, packet.tier)) : 0;
+        const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: packet.me };
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
@@ -718,7 +722,8 @@
       this.names = [this.name, ...this.guests.map(p => p.name)];
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
       this.teams = [this.team, ...this.guests.map(p => p.team || 'A')];
-      const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: this.search, gameMode: this.gameMode, me: 0 };
+      const kits = [this, ...this.guests].map(p => cleanKit(p.kit)), tier = this.kit?.tier || 0;
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0 };
       if (type === 'start') Object.assign(info, { target, match: this.match });
       this.guests.forEach((p, i) => {
         p.index = i + 1;

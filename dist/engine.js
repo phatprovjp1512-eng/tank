@@ -2448,9 +2448,10 @@
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
       // Crowd fight: 3+ heroes each on their own (no teams), health mode. Bots learn it apart from duels.
       this.crowd = !this.hearts && !this.squad && roster.filter(r => r && !r.team).length >= 3;
-      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (['quick', 'test', 'explore'].includes(opts.mode) ? 0 : (this.cols > 15 ? 120 : 55));
+      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (['quick', 'test', 'camp', 'explore'].includes(opts.mode) ? 0 : (this.cols > 15 ? 120 : 55));
       if (dungeon) this.roundTime = 0;  // a run takes as long as it takes
       this.unlimited = this.roundTime <= 0;
+      this.practice = this.gameMode === 'test' || this.gameMode === 'camp';   // no rounds, nobody loses
 
       this.state = {
         mode: this.gameMode,
@@ -2651,7 +2652,7 @@
     // against that foe hero: its tactics move toward this round's try-out; worse: away from it.
     learnRound() {
       const s = this.state;
-      if (!this.learn || s.mode === 'test' || !this.brains) return;
+      if (!this.learn || this.practice || !this.brains) return;
       const top = s.winner >= 0 ? s.players[s.winner] : null;
       s.players.forEach((p, i) => {
         const brain = this.brains[i], keys = tacticKeys(this, p.tankId);
@@ -2691,8 +2692,8 @@
 
     newRound() {
       const s = this.state;
-      // Test Nhân Vật: an open training yard, no countdown.
-      const isTest = this.gameMode === 'test';
+      // Test Nhân Vật and the inn: an open yard, no countdown.
+      const isTest = this.practice;
       const next = this.makeMap();
       this.links = next.links;
       this.spots = next.spots || {};
@@ -2743,14 +2744,15 @@
         midX + 3 + (midY + 1) * this.cols,
         midX - 3 + (midY - 2) * this.cols
       ];
-      const spawns = lobby ? this.yardSpawns(s.players.length) : isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
+      const at = this.spots.at;   // places in px (the inn)
+      const spawns = lobby ? this.yardSpawns(s.players.length) : at ? s.players.map((_, i) => cellAt(at[i % at.length], this.cols, this.rows)) : isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
         this.squad ? this.squadSpawns() : this.spots.hero ? this.campSpawns() :
         pickSpawns(this.cols, this.rows, s.players.length, s.round, this.spots.start || this.dryCells());
       const midCell = midX + midY * this.cols;
       const midPt = center(midCell, this.cols);
       s.players.forEach((p, i) => {
         const index = spawns[i];
-        const start = center(index, this.cols);
+        const start = at ? {...at[i % at.length]} : center(index, this.cols);
         const facing = this.links[index]
           .map(c => center(c, this.cols))
           .sort((a, b) => d2(a, midPt) - d2(b, midPt))[0];
@@ -2791,6 +2793,7 @@
       const {cols, rows} = this, s = this.state;
       const plain = m => ({...m, terrain: '.'.repeat(cols * rows), landmarks: [], name: '', spots: {}});
       if (this.gameMode === 'test') return {...plain(testArena(cols, rows)), name: 'Sân Tập'};
+      if (this.gameMode === 'camp') return globalThis.Camp.map(Engine.kit);
       if (this.squad && cols === 21 && rows === 11) return teamMap(cols, rows, this.layout);
       if (this.gameMode === 'quick') {
         // A different layout every round (the random maze is one of them).
@@ -3143,7 +3146,7 @@
         this.state.players[attacker].kills = (this.state.players[attacker].kills || 0) + 1;
       }
       this.brains?.forEach((brain, k) => { if (k !== i && this.state.players[k]?.alive) brain.outlived++; });
-      if (this.gameMode === 'test') p.respawnAt = this.clock + 2.2;  // training yard: back in 2.2 s
+      if (this.practice) p.respawnAt = this.clock + 2.2;  // training yard: back in 2.2 s
       if (this.squad) {
         // Đấu Đội: a point for the other team, back in the base after the wait.
         const s = this.state, other = p.team === 'A' ? 'B' : 'A';
@@ -4505,7 +4508,7 @@
         this.itemDelay = this.itemEvery ? this.nextItemDelay() : this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
           this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
-      const isTest = this.gameMode === 'test';
+      const isTest = this.practice, camp = this.gameMode === 'camp';
       const before = s.players.map(p => [p.cooldown || 0, p.skillCd || 0]);
       const controls = s.players.map((p, i) => {
         if (!p.bot || !p.alive) return inputs[i] || {};
@@ -4514,6 +4517,8 @@
           const hero = s.players[0];
           const a = hero ? Math.atan2(hero.y - p.y, hero.x - p.x) : p.a;
           const sway = Math.sin(this.clock * 1.4 + i * 2.1);
+          // The straw men of the inn stand on their poles; the middle one runs on a rail.
+          if (camp) { p.y = p.spawnY; if (i !== 2) p.x = p.spawnX; else if (Math.abs(p.x - p.spawnX) > 70) p.x = p.spawnX + 70 * Math.sign(p.x - p.spawnX); return i === 2 ? {a, moveA: sway >= 0 ? 0 : Math.PI, pace: 0.3} : {a}; }
           return i === 2 ? {a, moveA: sway >= 0 ? Math.PI / 2 : -Math.PI / 2, pace: 0.42} : {a};
         }
         if (lobby) return lobbyThink(this, i, dt);

@@ -15,16 +15,24 @@ fs.mkdirSync(OUT, {recursive: true});
     const p = await context.newPage();
     p.on('pageerror', e => errors.push(name + ': ' + e.message));
     await p.goto('http://127.0.0.1:' + server.address().port);
+    await ready(p);
+    return p;
+  };
+  const ready = async p => {
     await p.waitForFunction(() => window.Engine && window.Dungeon && typeof Arena === 'function', null, {timeout: 9000});
     // What each tab draws last, and on the host the engine.
     await p.evaluate(() => {
       const step = Engine.prototype.step, draw = Arena.prototype.draw;
       Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); };
-      Arena.prototype.draw = function (s, me, ...a) { window.__s = s; window.__me = me; return draw.call(this, s, me, ...a); };
+      Arena.prototype.draw = function (s, me, ...a) { window.__s = s; window.__me = me; window.__a = this; return draw.call(this, s, me, ...a); };
     });
     return p;
   };
-  const host = await open('host'), guest = await open('guest');
+  // The host has been here before (level 2, soup and a duck), the guest ate something else. Both tabs
+  // share one storage, so each gets its own journey before it opens.
+  const kit = (p, j) => p.evaluate(j => { localStorage.setItem('rush-hanhtrinh', JSON.stringify({v: 1, dong: 5, runs: 3, tier: 3, folk: ['bep', 'tho', 'thu'], goals: [], told: [], ...j})); location.reload(); }, j).then(() => p.waitForTimeout(700)).then(() => ready(p));
+  const host = await open('host'); await kit(host, {lvl: 2, meal: 'xoi', pets: ['vit'], pet: 'vit'});
+  const guest = await open('guest'); await kit(guest, {lvl: 0, meal: 'ot', pets: ['meo'], pet: 'meo'});
   try {
     await host.click('#create');
     await host.click('.mode-tab[data-mode="explore"]');
@@ -36,6 +44,10 @@ fs.mkdirSync(OUT, {recursive: true});
     await host.click('#start');
     for (const p of [host, guest]) await p.waitForFunction(() => window.__s?.phase === 'play' && window.__s.dg, null, {timeout: 12000});
     assert.equal(await guest.evaluate(() => __me), 1);
+    // Meals of both, the host's level, both animals on both screens.
+    assert.deepEqual(await host.evaluate(() => [__e.dungeon.meals.slice(0, 2), __e.state.dg.tier]), [['xoi', 'ot'], 2]);
+    for (const p of [host, guest]) assert.deepEqual(await p.evaluate(() => __a.pets.slice(0, 2)), ['vit', 'meo']);
+    assert.equal(await guest.evaluate(() => __s.dg.tier), 2);
     // The guest takes the second talent with the key.
     await guest.waitForSelector('#talents:not([hidden]) button');
     const offer = await guest.evaluate(() => __s.players[1].pick.split(','));
@@ -75,6 +87,8 @@ fs.mkdirSync(OUT, {recursive: true});
     // Everybody down, no flag left: the end on both pages.
     await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 2)) { p.perks = p.perks.filter(q => q !== 'lai'); p.power = ''; } for (const i of [0, 1]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
     for (const p of [host, guest]) await p.waitForFunction(() => /gục ở tầng 2/.test(document.querySelector('dialog[open]')?.innerText || ''), null, {timeout: 15000});
+    // Each page writes its own receipt and has its own way back to the inn.
+    for (const p of [host, guest]) { assert.match(await p.textContent('.receipt'), /Đồng Cổ mang về/); assert(await p.isVisible('#to-inn')); }
     await guest.screenshot({path: path.join(OUT, '6-guest-end.png')});
     await host.screenshot({path: path.join(OUT, '7-host-end.png')});
   } catch (e) {
