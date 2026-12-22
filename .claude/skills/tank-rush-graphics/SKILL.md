@@ -16,7 +16,10 @@ Tệp này lo **cảnh**: mọi thứ không phải nhân vật. Nhân vật, sk
 | Đợt sửa hình lớn: chụp, tự chê, sửa, chụp lại, soát các bề mặt cùng họ | `game-art-direction` (bỏ qua đoạn mua lượt tạo ảnh) |
 | Chọn màu, dựng dải màu OKLCH, tương phản, mù màu | `color-expert` |
 | Đồ vật nhỏ, ô nền, hoa văn | `pixel-art-studio`, `pixel-art` |
-| Dễ đọc khi đang đánh nhau | `gamedev-craft-visual-readability` |
+| Dễ đọc khi đang đánh nhau | `gamedev-craft-visual-readability`, `visual-legibility` |
+| Định hướng cả một phong cách, chủ đề bản đồ mới | `directing-game-visuals`, `game-visuals` |
+| Công thức nhiễu, đá nứt, hoa văn để vẽ nền | `shader-2d` |
+| Hiệu ứng nổ, khói, ánh sáng, thời tiết, cảnh sống động | `tank-rush-visual-depth` |
 
 ## 1. Phần của ai
 

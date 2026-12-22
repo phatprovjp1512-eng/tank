@@ -1,19 +1,21 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười hai skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
-| Cảnh: nền, tường, nước, bụi, ánh sáng, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability` |
+| Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
+| Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
+| Chiều sâu lối chơi: Tài Lẻ, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Bản đồ, địa hình, cổng | `tank-rush-map-design` | `level-design`, `procedural-gen`, `roguelike` |
-| Hầm Ngục và thiết kế gameplay nói chung: quái, trùm, đòn đánh, phần thưởng, độ khó | `tank-rush-dungeon` | `combat-design`, `game-design-core`, `game-balance`, `game-balance-sim`, `game-quality-gate`, `systemic-game-design`, `gameplay-mechanism-designer`, `game-design-reality-check`, `game-designer`, `game-detail-bar`, `game-superpowers` |
-| Âm thanh, rung, cảm giác đánh | `tank-rush-feel-audio` | `game-feel`, `gamedev-craft-feedback`, `gamedev-craft-audio`, `game-audio`, `control-feel` |
+| Hầm Ngục và thiết kế gameplay nói chung: quái, trùm, đòn đánh, phần thưởng, độ khó | `tank-rush-dungeon` | `combat-design`, `game-design-core`, `game-balance`, `game-balance-sim`, `game-quality-gate`, `systemic-game-design`, `gameplay-mechanism-designer`, `game-design-reality-check`, `game-designer`, `game-detail-bar`, `game-superpowers`, `game-bosses`, `arena-design`, `environmental-mystery` |
+| Âm thanh, rung, cảm giác đánh | `tank-rush-feel-audio` | `game-feel`, `gamedev-craft-feedback`, `gamedev-craft-audio`, `game-audio`, `control-feel`, `maximizing-game-feel`, `designing-retro-arcade-sound-kits`, `building-era-authentic-game-audio` |
 | Chơi mạng, ghép trận | `tank-rush-netcode` | `game-networking`, `gamedev-craft-coop` |
 | Giật, tụt khung hình | `tank-rush-performance` | `gamedev-craft-frame-pacing`, `gamedev-craft-movement` |
-| Menu, HUD, điều khiển, người mới | `tank-rush-ui` | `gamedev-craft-controls`, `gamedev-craft-visual-readability`, `gamedev-craft-onboarding` |
-| Kiểm thử, cân bằng, đẩy code, soát cả game | `tank-rush-qa` | `gamedev-craft-playtesting`, `gamedev-craft-audit` |
+| Menu, HUD, điều khiển, người mới | `tank-rush-ui` | `gamedev-craft-controls`, `gamedev-craft-visual-readability`, `gamedev-craft-onboarding`, `motion-design`, `auditing-game-screen-readability` |
+| Kiểm thử, cân bằng, đẩy code, soát cả game | `tank-rush-qa` | `gamedev-craft-playtesting`, `gamedev-craft-audit`, `evaluating-gameplay-balance`, `refining-game-prototypes` |
 
 ## Nguồn
 
@@ -130,6 +132,47 @@ Ngày lấy về: 22/12/2026.
 | 6afe `procedural-content-generation`, `playtesting`, `game-feel`; omer-metin `game-design` | Trùng với skill đã có |
 | Các thể loại khác của awesome-gamedev-agent-skills | Viết cho Godot, Unity, Unreal |
 | Plugin GameGene | Cần máy chủ MCP bên ngoài |
+
+## Skill chiều sâu lối chơi và đồ họa
+
+Ngày lấy về: 22/12/2026. 27 skill.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã sửa |
+| --- | --- | --- | --- | --- |
+| `roguelike-game-designer` | github.com/hanjo92/roguelike-game-designer-skill | MIT theo README và phần đầu SKILL.md, repo không có tệp LICENSE (xem `NOTICE.md` trong thư mục) | `360533660b7f` | Bỏ `evals/` |
+| `design-depth`, `arena-design`, `visual-legibility` | github.com/mattstruble/skills (`game-design`, `level-design`, `game-visuals`) | MIT | `1e9f5225a6d3` | Đổi tên vì trùng; viết lại dòng mô tả (bản gốc ra lệnh "You MUST consult"); bỏ một liên kết ra ngoài |
+| `reward-moments` | github.com/ajitta/Game-Engagement-Retention-Skills (`interaction-reward-moments`) | MIT | `bbfc0127c3dc` | SKILL.md viết gọn lại: bỏ định dạng câu trả lời, chuyển hướng skill, phần ví tiền và luật từng nước; bỏ `patterns-nongame.md`; đường dẫn tới phần không chép được thay bằng một câu |
+| `stress-testing-game-concepts`, `exploring-game-design-space`, `implementing-gameplay-invariants`, `evaluating-gameplay-balance`, `refining-game-prototypes`, `auditing-game-screen-readability`, `directing-game-visuals`, `maximizing-game-feel`, `designing-retro-arcade-sound-kits`, `building-era-authentic-game-audio` | github.com/abagames/agentic-gamedev-skills | MIT | `85d072d6237d` | Bỏ hai script kiểm tra và `agents/`, sửa đoạn văn gọi tới chúng |
+| `game-bosses`, `environmental-mystery`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds` | github.com/MengTo/Skills (`agent-skills/game-development`) | MIT | `e822e1e038c9` | Bỏ script, ảnh xem trước, `agents/`. Giữ `assets/starter.html` của `pixel-game` và `animated-pixel-backgrounds` làm ví dụ mã để đọc: không gọi mạng, chưa chạy trong repo này. `environmental-mystery` đổi tên từ `design-an-environmental-mystery` |
+| `rpg-systems`, `save-systems`, `game-visuals` | github.com/gamedev-skills/awesome-gamedev-agent-skills (`genres/rpg`, `disciplines/…`) | Apache 2.0 (kèm `NOTICE`) | `2edd54a2af72` | `rpg-systems` đổi tên từ `rpg`; viết lại dòng mô tả |
+| `vfx-realtime` | github.com/omer-metin/skills-for-antigravity | Apache 2.0 | `e8dcf4e87379` | Viết lại dòng mô tả và mục References như các skill khác của nguồn này |
+| `animation-principles` | github.com/dylantarre/animation-principles | MIT | `83597134ba8f` | Ghép 19 trong 144 skill nhỏ thành một; trang mục lục do Claude viết |
+| `motion-design` | github.com/LottieFiles/motion-design-skill | MIT | `d77a9fc8cb37` | Bỏ mục quảng cáo dịch vụ Creator MCP và tệp `export-and-render.md` |
+| `shader-2d` | github.com/MiniMax-AI/skills (`shader-dev`) | MIT | `02853d885acb` | Chép 10 trong 36 kỹ thuật (phần dùng được cho 2D); trang mục lục do Claude viết |
+
+`tank-rush-depth` và `tank-rush-visual-depth` do Claude viết cho repo này, kèm công cụ đo Tài Lẻ (`talent-report.cjs`) và công cụ chụp hiệu ứng từng khung (`fx-strip.cjs`).
+
+Mỗi tệp SKILL.md có dòng mô tả viết lại cho ngắn và một dòng ghi chú nguồn ngay sau phần đầu tệp.
+
+Đã kiểm tra trước khi chép: đọc SKILL.md, dò mọi tệp tìm lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn, chú thích HTML ẩn, ký tự Unicode ẩn và đường gửi dữ liệu. Các chỗ còn lại sau khi chép là liên kết tới nguồn tham khảo và ví dụ chụp ảnh bằng Playwright trong tài liệu.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| thedivergentai/GD-Agentic-Skills | GPL, viết cho Godot |
+| pluginagentmarketplace/custom-plugin-game-developer | Giấy phép riêng |
+| drawcall-ai/game-skills, b-open-io/prompts, openai/plugins, jarrodmedrano | Không thấy tệp giấy phép ở gốc repo |
+| fagemx/gstack-game, AlterLab GameForge, Donchitos | Quy trình nhiều vai, ghi nhật ký sử dụng ra thư mục người dùng hoặc cần bộ khung riêng |
+| akillness/jeo-skills, popey, ericrisco | Đăng lại của người khác hoặc trùng skill đã có |
+| 0x0funky codeart2d | Cần script đi kèm; trùng `pixel-art-studio` |
+| jame581/GodotPrompter, bộ Three.js của majidmanzarpour, các skill 3D khác của MengTo | Không phải công nghệ của game này |
+| miles990 deckbuilder | Tiếng Trung, trùng `roguelike-game-designer` |
+| emilkowalski | Chuyển động cho trang web, trùng `motion-design` |
+| omer-metin `progression-systems`, `environment-art`, `lighting-design`, `animation-systems`, `narrative-design`, `worldbuilding` | Đọc rồi: viết cho game 3D hoặc game cày cấp, trùng với bộ trên |
+| awesome-gamedev-agent-skills `shader-programming`, `card-game` | Trùng `shader-2d`; game không có bài |
+| GenielabsOpenSource/spine-animation-ai | Giấy phép cấm thương mại (PolyForm NC) |
+| Plugin Design, Canva, animation-studio, audit-suite, Tweenkit | Cần tài khoản hoặc dịch vụ ngoài, không dùng cho game này |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

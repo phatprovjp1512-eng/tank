@@ -15,6 +15,8 @@ description: Cầu nối cho mọi việc làm bản đồ của Tank Rush, gồ
 | Bộ dựng ngẫu nhiên: phòng và hành lang, hang, kiểm tra từng bản dựng, chạy nhiều hạt giống | `procedural-gen` | Ví dụ bằng Python/GDScript. Ở đây viết lại bằng JS trong `dist/engine.js`. Lấy ý: kiểm tra mọi bản dựng, sửa hoặc dựng lại khi hỏng, chạy hàng trăm lần để đo tỉ lệ hỏng. |
 | Tầng hầm ngục, sương mù, điều một tầng phải bảo đảm | `roguelike` | Hợp với Hầm Ngục (`map` trong `dist/dungeon.js`, xem `tank-rush-dungeon`). Bỏ phần lưu game. |
 | Soát lại thiết kế: điều người chơi mong đợi, phản hồi, dễ đọc | `design-principles` | Dùng như danh sách câu hỏi trước khi chốt một sân. |
+| Phòng đánh nhau: chỗ nấp, đường vòng, thứ đẩy người chơi tiến lên | `arena-design` | Viết cho game bắn góc nhìn thứ nhất. Bỏ phần độ cao. |
+| Chỗ bí mật, câu đố ngắn | `environmental-mystery` | Trong trận nhiều người: dưới một phút, không chặn đường chính. |
 
 ## 1. Định dạng bản đồ
 

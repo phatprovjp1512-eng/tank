@@ -15,7 +15,10 @@ license: MIT
 | Điều khiển ì, trôi, giật: đo độ trễ, đường cong tăng giảm tốc | `control-feel` |
 | Mỗi tiếng một việc, chia nhóm tiếng, ưu tiên khi đông | `gamedev-craft-audio` |
 | Mẫu mã Web Audio, bộ phát nhạc nền theo nhịp, bảng âm lượng | `game-audio` |
-| Hình hiệu ứng (nổ, chém, khói) | `pixelfx`, và mục 6 của `tank-rush-character-art` |
+| Hình hiệu ứng (nổ, chém, khói) | `tank-rush-visual-depth`, `pixelfx`, và mục 6 của `tank-rush-character-art` |
+| Chọn vài hiệu ứng đáng thêm nhất cho một chế độ còn nhạt | `maximizing-game-feel` |
+| Thêm nhiều tiếng một lúc, tiếng nào cũng na ná nhau | `designing-retro-arcade-sound-kits` |
+| Soạn nhạc nền kiểu máy cũ, nhạc trùm, nhạc đổi theo độ căng | `building-era-authentic-game-audio` |
 
 ## 1. Game đang làm thế nào
 

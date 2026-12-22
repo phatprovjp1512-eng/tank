@@ -21,6 +21,7 @@ license: MIT
 | Có ảnh tham khảo (ảnh người dùng gửi) cần chuyển thành pixel, gắn xương, làm chuyển động | `codixel` | JS (Node), `core/pixel.js`. Luôn hỏi ảnh tham khảo khi vẽ chủ thể phức tạp. |
 | Hiệu ứng chiêu: nổ, chém, phép, đạn | `pixelfx` | JS không phụ thuộc, 244 hiệu ứng mẫu, vẽ thẳng lên canvas. Hợp với game này nhất. |
 | Hiệu ứng dạng sprite sheet từ đặc tả JSON, có kiểm tra tự động | `spritefx` | Python 3.11+, numpy, Pillow, jsonschema. |
+| Động tác bay bổng, cứng đờ, đòn không có lực | `animation-principles` | Bắt đầu ở bảng triệu chứng. Soi nhịp thật bằng `fx-strip.cjs play:fire --hero <id>` của `tank-rush-visual-depth`. |
 
 Các skill này được chép nguyên từ GitHub (giấy phép MIT, xem `.claude/skills/THIRD_PARTY.md`). Chỉ sửa đường dẫn và bỏ phần quảng cáo. Code của chúng chưa được chạy thử trong repo này. Lần đầu dùng, hãy chạy thử một ví dụ và xem kết quả trước khi tin.
 

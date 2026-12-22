@@ -1,0 +1,105 @@
+---
+name: tank-rush-visual-depth
+description: Cầu nối cho chiều sâu hình ảnh của Tank Rush, gồm hiệu ứng nổ, chém, khói, trúng đòn, ánh sáng, lớp trước sau, thời tiết, nền sống động, nhịp hoạt hình của sprite, và khả năng dùng shader. Có công cụ chụp một hiệu ứng theo từng khung hình để soi. Dùng khi người dùng nói hiệu ứng xấu, giả, phẳng, thiếu lực, cảnh như ảnh chết, hoặc khi thêm hay vẽ lại một hiệu ứng, ánh sáng, thời tiết.
+license: MIT
+---
+
+# Tank Rush: chiều sâu hình ảnh
+
+Nền đất, tường, cây, bảng màu: `tank-rush-graphics`. Nhân vật và sheet: `tank-rush-character-art`. Rung và tiếng: `tank-rush-feel-audio`. Tệp này lo thứ nằm **giữa và trên** chúng: hiệu ứng, ánh sáng, lớp, chuyển động.
+
+## 1. Skill nào cho việc gì
+
+| Việc | Đọc |
+| --- | --- |
+| Thiết kế một hiệu ứng: hình, nhịp, màu theo từng khung | `vfx-realtime` (`references/patterns.md`) |
+| Mẫu hiệu ứng pixel có sẵn mã để chuyển sang | `pixelfx`, `spritefx` |
+| Bảng rung, chớp, số bay, thứ tự lớp của game pixel nhìn đã tay | `pixel-game` (`references/combat.md`, `particles.md`) |
+| Cảnh như ảnh chết: mây, mưa, cỏ lay, nước phản chiếu, bụi trong nắng | `animated-pixel-backgrounds` |
+| "Làm cho nó mưa", "ấm cúng", "như phim" | `game-visuals` (`references/looks.md`) |
+| Động tác bay bổng, cứng, giật | `animation-principles` (bắt đầu ở bảng triệu chứng) |
+| Công thức vẽ khói, nước, đá nứt, hoa văn | `shader-2d` |
+| Sóng xung kích bẻ hình, quầng sáng, sương động | `pixel-game-shaders` (cần WebGL2, xem mục 5) |
+| Nhân vật chìm vào nền, mọi thứ cùng gào lên | `visual-legibility`, `directing-game-visuals` |
+| Soát khung hình lúc đông | `auditing-game-screen-readability` |
+
+## 2. Công cụ: soi từng khung hình
+
+```bash
+node build.mjs && node bundle.cjs releases/Tank-Rush.html
+```
+
+```bash
+node .claude/skills/tank-rush-visual-depth/scripts/fx-strip.cjs /tmp/claude-0/fx.png boom dap haboss --mode explore --grey
+```
+
+Mỗi hiệu ứng một hàng, mười khung từ 0 tới 433 ms, thêm một hàng xám. Khoảng 4 giây. Mở ảnh ra xem ở cỡ thật.
+
+- Tên là `type` của sự kiện: `explode hit shoot slam droneBlast block spin…` trong `burst()` (`dist/render.js`), `boom dap roi gam quaiha haboss…` trong `dungeonBurst()` (`dist/dungeon-art.js`, thêm `--mode explore`).
+- `play:fire`, `play:skill`, `play:hold:50` cho tướng đánh thật: `--hero blade`. Dùng để soi nhịp lấy đà, chạm, thu đòn của sprite.
+- `--frames 0,1,2,3` chọn khung (1/60 giây), `--size 260` ô to hơn, `--zoom 2` phóng to.
+
+Chụp trước khi sửa, sửa, chụp lại cùng lệnh. Số ngẫu nhiên cố định nên hai tấm so được với nhau.
+
+## 3. Hình đang được vẽ thế nào
+
+Thứ tự trong `Arena.draw`: nền → bóng mây → cổng, căn cứ → vệt báo, chông (`dungeonGround`) → đồ rơi → vòng nhắm → `drawSlams`, `drawWaves`, `drawExcaliburs`, `drawGhosts` → đuốc → nhân vật và quái → **bụi cỏ** → đạn → `drawBlasts` → hạt → nhãn → bo → trời. Rồi ánh sáng (`dungeonLight` hoặc `drawLight`), rồi HUD.
+
+- **Hạt**: `this.particles.push({x, y, vx, vy, ttl, color, size})`. Chỉ có ô vuông một màu, bay thẳng đều, nhỏ dần ở cuối. Không trọng lực, không cản gió, không xoay, không đổi màu theo tuổi.
+- **Vòng nổ**: `this.blasts.push({x, y, r, ttl, life})`, vẽ trong `drawBlasts`. Chỉ có **một kiểu**: vòng tròn mịn màu xanh năng lượng của Kỹ Sư.
+- **Ánh sáng Hầm Ngục**: tấm tối 240 × 144 bị khoét lỗ ở phòng đang đứng và quanh anh hùng. Chỉ có sáng và tối, không có màu. Đuốc có quầng cam riêng vẽ thẳng lên cảnh (`drawTorches`); vụ nổ và đạn không rọi sáng gì.
+- Quái trúng đòn chớp trắng 0,09 giây (`tr.flash`).
+
+## 4. Lỗi đã soi ra (22/12/2026, chưa sửa)
+
+Xếp theo mức đáng sửa. Hỏi người dùng trước khi làm cả loạt.
+
+1. **Thùng nổ, dậm chân, gầm và trùm chết đều ra vòng xanh của drone.** `dungeonBurst` ghi `big: true` và `dust: true` nhưng `drawBlasts` không đọc hai cờ đó. Lửa thuốc nổ thành năng lượng, bụi thành năng lượng, trùm chết là ba vòng xanh chồng nhau. Vừa sai chất liệu vừa trông như phép thuật.
+2. **`explode` chỉ là 30 ô vuông tung ra** rồi tắt sau 0,4 giây: không có cầu lửa, không khói, không vết cháy.
+3. **`hit` gần như vô hình**: vài chấm 4 px trong 0,17 giây, ở hàng xám không phân biệt được với nền. Đây là hiệu ứng người chơi thấy nhiều nhất.
+4. Quái chết bật ra mảnh vụn nhưng thân biến mất ngay, không có khung ngã.
+5. Tấm tối của Hầm Ngục chỉ một màu tím than, nên hang nấm, ngục đá và lăng mộ có cùng một không khí; nấm và pha lê không toả sáng.
+6. Bụi cỏ đứng im khi có người chạy qua.
+
+Làm mốc để so: `slam` của Lao Thủ (vòng dẹt theo mặt đất, vết nứt ở lại sau khi bụi tan) và nhát chém của Song Kiếm là hai hiệu ứng tốt nhất hiện có.
+
+## 5. Luật cho hiệu ứng mới
+
+1. **Ba nhịp**: chớp (1–2 khung, sáng nhất, gọn), thân (3–8 khung, hình rõ, to nhanh rồi chậm lại), tàn (lâu gấp 3–5 lần thân: khói, tro, vết nứt). Thiếu tàn thì đòn không có sức nặng.
+2. **Hình trước, hạt sau.** Bỏ hết hạt mà vẫn đọc được là nổ, chém hay dậm. Hạt chỉ để rắc thêm.
+3. **Đúng chất liệu**: lửa vàng → cam → đỏ sẫm → khói xám tím. Bụi đất lấy màu của nền tầng đó. Thép trắng lạnh, tia ngắn. Xanh năng lượng chỉ của Kỹ Sư và cổng. Phép thuật chỉ ở skin.
+4. **Bậc màu, mép cứng.** Vẽ bằng khối điểm ảnh 3 px hoặc nướng ra sheet; tránh `arc` có viền mịn và chuyển màu mượt cạnh nhân vật pixel. Khói mờ dần bằng cách **thủng và co lại**, không bằng `globalAlpha`.
+5. **Vòng trên mặt đất phải dẹt** (cao khoảng 0,6 lần rộng), vì camera nhìn chéo. Vật bay trong không trung mới tròn.
+6. **Vùng nguy hiểm thật luôn rõ hơn hiệu ứng.** Vệt báo đỏ không được bị khói che. Hình nổ rộng bằng đúng bán kính gây sát thương.
+7. **Cỡ theo mức.** Đòn thường nhỏ hơn thân người, chiêu bằng hai thân, trùm mới được lấp nửa màn hình. Trong phòng đông 20 quái, hiệu ứng thường phải tắt trong 0,25 giây.
+8. **Thấy được ở hàng xám.** Độ sáng tách khỏi nền trước, rồi mới tới màu.
+9. `this.reduced`: bớt hạt, bỏ chớp, vẫn còn hình thân để biết chuyện gì xảy ra.
+10. Dùng `dt`, không đếm khung. Hiệu ứng không đổi luật trận.
+
+**Ánh sáng có màu trên Canvas 2D.** Giữ tấm nhỏ 240 × 144. Sau khi khoét tối, vẽ thêm các quầng màu nhỏ bằng `globalCompositeOperation = 'lighter'` vào một tấm thứ hai rồi dán lên cảnh, tối đa khoảng 12 nguồn trong khung hình. Vụ nổ rọi sáng 0,1 giây rồi tắt. Đo trước và sau: lớp phủ toàn màn hình là thứ đắt nhất trong game này (xem `tank-rush-performance`).
+
+**WebGL2.** Game hiện chỉ dùng Canvas 2D và chạy được trong một tệp HTML. Chỉ thêm khi thứ cần làm phải bẻ hoặc nhuộm cả khung hình mỗi khung (sóng xung kích, quầng sáng thật). Khi đó: vẫn vẽ game vào canvas cũ, shader chỉ là lớp cuối; không có WebGL2 thì hiện thẳng canvas cũ; đo riêng tiền tải ảnh lên GPU ở điện thoại. Là thay đổi lớn, hỏi người dùng.
+
+## 6. Làm cho cảnh sống
+
+Viết một bảng trước khi vẽ: mỗi vùng có gì **đáng ra phải động**, nó dính vào đâu, và cái gì làm nó động. Rồi chọn ba thứ.
+
+| Vùng | Có thể động | Dính vào |
+| --- | --- | --- |
+| Ngục đá | lửa đuốc, bụi rơi khi trùm dậm, xích lay | tường, trần |
+| Hang nấm | bào tử bay chậm, nấm phồng khi đi gần, giọt nước | nền, trần |
+| Lăng mộ | cát chảy từ khe, lửa xanh lập loè không đều | tường |
+| Đồng cỏ, làng | cỏ rạp theo người chạy, khói bếp, mây | nền |
+| Đầm, sông | lau sậy, cá quẫy (gợn nước quanh chân và 4 khung sóng đã có) | mép nước |
+
+- Biên độ nhỏ, chu kỳ 2–4 giây, mỗi vật lệch pha nhau bằng `hash(x, y, seed)`.
+- Vật dính ở một đầu thì đầu đó đứng yên tuyệt đối.
+- Đang đánh nhau thì nền phải lùi: không thứ gì trong nền sáng hoặc nhanh hơn đạn.
+- Sảnh chính (`renderPixelCourtyard`) là của Antigravity. Hỏi trước khi chạm.
+
+## 7. Trước khi giao
+
+1. `fx-strip.cjs` trước và sau, có `--grey`.
+2. Cảnh thật lúc đông: `dungeon-shots.cjs … 1fight:6 1boss:8 --auto`, `scene-shots.cjs`.
+3. `perf-report.cjs --slow 4` khi thêm lớp phủ, ánh sáng hoặc hơn 100 hạt.
+4. Gửi người dùng tấm trước và sau. Nói chỗ còn xấu.

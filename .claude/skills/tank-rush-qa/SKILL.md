@@ -57,6 +57,8 @@ Sáu công cụ, chạy khi sửa đúng phần đó (không bắt buộc trư�
 | Nền, tường, bụi, ánh sáng | `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> --sheet`, rồi tự xem ảnh |
 | Số liệu, quái, Tài Lẻ trong hầm | `node tests/dungeon-run.cjs 20 --size 2` (chạy cả bốn cỡ đội cùng lúc) |
 | Hình trong hầm | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> 1fight:4 2boss:6` |
+| Tài Lẻ: cái nào mạnh, cái nào vô dụng, hai cái có ăn khớp không | `node .claude/skills/tank-rush-depth/scripts/talent-report.cjs 12` (45 giây) |
+| Một hiệu ứng, từng khung hình | `node .claude/skills/tank-rush-visual-depth/scripts/fx-strip.cjs <ảnh.png> boom dap --mode explore --grey` |
 | Vòng vẽ, hiệu ứng, bot | `node .claude/skills/tank-rush-performance/scripts/perf-report.cjs` (dựng bản một tệp trước) |
 
 Cuối cùng tạo lại `SHA256SUMS` (phải `git add -A` trước để tệp mới có trong danh sách):

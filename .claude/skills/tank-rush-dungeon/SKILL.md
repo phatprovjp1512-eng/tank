@@ -35,6 +35,11 @@ Luật của chủ dự án: không phép thuật (đồ vật và Tài Lẻ là
 | Chơi mạng cùng bạn | `gamedev-craft-coop`, `tank-rush-netcode` | |
 | Vẽ quái | `tank-rush-character-art`, `pixel-art-studio` | Script vẽ ở `assets/art-src/quai/` |
 | Sửa chung nhiều mặt một lúc | `game-superpowers` | |
+| Tài Lẻ ăn khớp nhau, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | Có `talent-report.cjs` đo giá trị từng Tài Lẻ |
+| Dựng một trùm hoặc một đòn từ đầu | `game-bosses` | Ví dụ 3D; lấy nhịp khoá hướng, chạm, nghỉ |
+| Phòng thấy như hành lang, người chơi đứng ở cửa bắn vào | `arena-design` | |
+| Phòng bí mật, câu đố | `environmental-mystery` | Dưới một phút, không chặn đường chính |
+| Hiệu ứng nổ, dậm, ánh sáng trong hầm | `tank-rush-visual-depth` | Có `fx-strip.cjs` soi từng khung |
 
 ## 3. Mã nằm ở đâu
 
