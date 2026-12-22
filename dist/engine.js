@@ -587,7 +587,17 @@
   // Thám Hiểm: a dungeon of rooms joined by corridors, the rest dug out as narrow catacombs.
   // Heroes start together in the entrance hall; the treasure lies in the rooms furthest from it
   // and the guards wait in the rooms.
-  const ROOM_NAMES = ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cổ', 'Nhà Nguyện', 'Phòng Tra Khảo', 'Hầm Rượu', 'Xưởng Rèn', 'Phòng Ngai'];
+  // Floor 1 a castle dungeon, floor 2 a cave of glowing mushrooms and pools, floor 3 an old
+  // tomb of tiled halls and carpets. hall/treasure/floors: terrain of those rooms; pools: rooms
+  // flooded; fungus: one bush per that many cells in the catacombs.
+  const DUNGEON_FLOORS = [
+    {name: 'Hầm Ngục', hall: 't', treasure: 'c', floors: ['f', 'c'], pools: 1, pool: 'Hồ Ngầm', fungus: 60,
+      rooms: ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cổ', 'Nhà Nguyện', 'Phòng Tra Khảo', 'Hầm Rượu', 'Xưởng Rèn']},
+    {name: 'Hang Nấm', hall: 't', treasure: 'c', floors: ['d'], pools: 3, pool: 'Suối Ngầm', fungus: 24, cave: true,
+      rooms: ['Vườn Nấm', 'Ổ Nhện', 'Hang Dơi', 'Mỏ Pha Lê', 'Hang Gió', 'Trại Thợ Mỏ']},
+    {name: 'Lăng Mộ Cổ', hall: 't', treasure: 'c', floors: ['t'], pools: 0, pool: '', fungus: 120, pillars: true,
+      rooms: ['Phòng Ngai', 'Điện Thờ', 'Hầm Quan Tài', 'Sảnh Tượng', 'Phòng Bích Họa', 'Mộ Tướng Quân']}
+  ];
   function dungeonMap(cols, rows, floor = 1) {
     const g = grid(cols, rows);
     g.h.fill(1); g.v.fill(1);
@@ -676,34 +686,49 @@
     const hall = rooms[byCorner[0]];
     const far = rooms.map((r, k) => k).filter(k => rooms[k] !== hall)
       .sort((a, b) => Math.hypot(rooms[b].cx - hall.cx, rooms[b].cy - hall.cy) - Math.hypot(rooms[a].cx - hall.cx, rooms[a].cy - hall.cy));
-    paint(g, hall.x0, hall.y0, hall.x1, hall.y1, 't');
+    // Each floor of a run looks and plays a little differently (DUNGEON_FLOORS).
+    const look = DUNGEON_FLOORS[(floor - 1) % DUNGEON_FLOORS.length];
+    paint(g, hall.x0, hall.y0, hall.x1, hall.y1, look.hall);
     mark(g, 'Sảnh Vào', hall.cx, hall.cy, Math.max(2, (hall.x1 - hall.x0) / 2 + 1));
-    const names = [...ROOM_NAMES].sort(() => Math.random() - 0.5);
+    const names = [...look.rooms].sort(() => Math.random() - 0.5);
     const treasure = far.slice(0, Math.min(3, far.length));
-    let pool = false;
+    let pools = 0;
     far.forEach((k, n) => {
       const r = rooms[k], radius = Math.max(2, (r.x1 - r.x0) / 2 + 1);
       if (treasure.includes(k)) {
-        paint(g, r.x0, r.y0, r.x1, r.y1, 'c');
+        paint(g, r.x0, r.y0, r.x1, r.y1, look.treasure);
         mark(g, 'Kho Báu', r.cx, r.cy, radius);
-      } else if (!pool && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
-        pool = true;
-        paint(g, r.x0, r.y0, r.x1, r.y1, 't');
-        paint(g, r.x0 + 1, r.y0 + 1, r.x1 - 1, r.y1 - 1, 'w');
-        mark(g, 'Hồ Ngầm', r.cx, r.cy, radius);
+      } else if (pools < look.pools && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
+        pools++;
+        paint(g, r.x0, r.y0, r.x1, r.y1, look.floors[0]);
+        // A pond with a ragged shore, never touching the room's walls.
+        const rx = (r.x1 - r.x0) / 2, ry = (r.y1 - r.y0) / 2, mx = (r.x0 + r.x1) / 2, my = (r.y0 + r.y1) / 2;
+        for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) {
+          if (((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2 < 0.75 + Math.random() * 0.35) g.t[x + y * cols] = 'w';
+        }
+        if (!g.t.slice(0).some((c, i) => c === 'w' && inRoom[i] === k)) g.t[r.cx + r.cy * cols] = 'w';
+        mark(g, look.pool, r.cx, r.cy, radius);
       } else {
-        paint(g, r.x0, r.y0, r.x1, r.y1, n % 2 ? 'f' : 'c');
+        paint(g, r.x0, r.y0, r.x1, r.y1, look.floors[n % look.floors.length]);
+        // A throne room gets a carpet down the middle and pillars either side.
+        if (look.pillars && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
+          paint(g, r.x0, r.cy, r.x1, r.cy, 'c');
+          lineV(g, r.x0 + 1, r.y0, r.y0 + 1); lineV(g, r.x1, r.y0, r.y0 + 1);
+          lineV(g, r.x0 + 1, r.y1, r.y1 + 1); lineV(g, r.x1, r.y1, r.y1 + 1);
+        }
         mark(g, names[n % names.length], r.cx, r.cy, radius);
       }
     });
+    if (look.cave) for (let i = 0; i < cols * rows; i++) if (g.t[i] === '.') g.t[i] = 'd';
     // Glowing fungus in a few catacomb nooks: places to hide.
-    for (let k = 0, tries = 0; k < Math.round(cols * rows / 60) && tries < 200; tries++) {
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / look.fungus) && tries < 400; tries++) {
       const i = rand(cols * rows);
-      if (inRoom[i] >= 0 || g.t[i] !== '.') continue;
+      if (inRoom[i] >= 0 || !'.d'.includes(g.t[i])) continue;
       g.t[i] = 'b';
       k++;
     }
     const cellsOf = r => { const out = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (g.t[x + y * cols] !== 'w') out.push(x + y * cols); return out; };
+    const centres = far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w');
     g.spots = {
       hero: cellsOf(hall),
       // Guards keep away from the entrance at first: only rooms well away from the hall.
@@ -711,10 +736,9 @@
         far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)) : far)
         .flatMap(k => cellsOf(rooms[k])),
       // Treasure in the rooms: their centres when there are enough rooms, else any room cell.
-      chest: far.length >= 6 ? far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w') :
-        far.flatMap(k => cellsOf(rooms[k]))
+      chest: centres.length >= 6 ? centres : far.flatMap(k => cellsOf(rooms[k]))
     };
-    g.name = 'Hầm Ngục · Tầng ' + floor;
+    g.name = look.name + ' · Tầng ' + floor;
     g.start = hall.cx + hall.cy * cols;
     return finish(g);
   }
@@ -1200,14 +1224,16 @@
   }
 
   function hideSpot(engine, p, threats, depth = 6) {
-    const {cols, rows} = engine, walls = engine.state.walls;
+    const {cols, rows} = engine, walls = engine.state.walls, land = engine.state.terrain || '';
     const start = cellAt(p, cols, rows);
     const steps = new Map([[start, 0]]), queue = [start];
     let best = null, bestScore = Infinity;
     for (let k = 0; k < queue.length; k++) {
       const cell = queue[k], n = steps.get(cell), c = center(cell, cols);
       if (cell !== start && threats.some(t => d2(t, c) < 100 ** 2)) continue;
-      if (n > 0 && threats.every(t => trace(walls, t, c.x - t.x, c.y - t.y, SHOT_RADIUS + 2).fraction < 1)) {
+      // A bush hides as well as a wall from foes that are not close (BUSH.sight).
+      const bush = land[cell] === 'b' && threats.every(t => d2(t, c) > (BUSH.sight + 40) ** 2);
+      if ((n > 0 || bush) && (bush || threats.every(t => trace(walls, t, c.x - t.x, c.y - t.y, SHOT_RADIUS + 2).fraction < 1))) {
         const far = Math.min(...threats.map(t => Math.sqrt(d2(t, c))));
         const score = n * TILE - Math.min(far, 360) * 0.6;
         if (score < bestScore) { bestScore = score; best = c; }
@@ -2025,15 +2051,17 @@
   // damage multiplies every hit the hero lands (health mode only), cooldown multiplies its Q cooldown.
   // Hỗn Chiến tuned with tests/brawl.cjs after the bots learned crowd fights (72000 rounds): before
   // it the gunners won about a quarter of the 7-hero rounds each and the melee heroes 2-3%; with it
-  // every hero wins 12-17% over 8000 rounds (1 in 7 is 14%). Retrain with --brawl after a change.
+  // every hero wins 12-17% over 8000 rounds (1 in 7 is 14%). The desert arenas (bushes, open
+  // middle) helped Song Kiếm and hurt Hiệp Sĩ and Rối Sư, so those three and Lao Thủ were moved
+  // again (11-17% over 4000 rounds). Retrain with --brawl after a change.
   const MODE_TUNE = {
     brawl: {
       red: {hp: 95, damage: 0.88}, green: {hp: 95, damage: 0.88},  // Nam/Nữ: 110 hp, 25 a shot -> 22
       engineer: {hp: 88, damage: 0.88},  // Kỹ Sư: 100 hp
-      hunter: {damage: 0.9},             // Lao Thủ: 25 a slash -> 22.5, javelins 30-80 -> 27-72
-      blade: {hp: 155, damage: 1.3},     // Song Kiếm: 120 hp, 17 a cut -> 22
-      knight: {hp: 125, damage: 1.5},    // Hiệp Sĩ: 85 hp, 13 a swing -> 19.5
-      puppeteer: {hp: 72, damage: 1.2}   // Rối Sư: 60 hp
+      hunter: {damage: 0.84},            // Lao Thủ: 25 a slash -> 21, javelins 30-80 -> 25-67
+      blade: {hp: 155, damage: 1.2},     // Song Kiếm: 120 hp, 17 a cut -> 20.4
+      knight: {hp: 138, damage: 1.5},    // Hiệp Sĩ: 85 hp, 13 a swing -> 19.5
+      puppeteer: {hp: 86, damage: 1.2}   // Rối Sư: 60 hp
     },
     // Đấu Đội 4v4: melee heroes cross a lane of four guns and the shooters heal at their base,
     // so the blades get the most help (tests/team.cjs, learned bots).

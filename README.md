@@ -4,8 +4,8 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 
 | Chế độ | Bản đồ | Luật |
 | --- | --- | --- |
-| Chạy Bo Sinh Tồn | 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
-| Thám Hiểm Hầm Ngục | 27 × 19 ô, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
+| Chạy Bo Sinh Tồn | Đảo 65 × 45 ô, 12 người, 10 phút | Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
+| Thám Hiểm Hầm Ngục | Hầm 27 × 19 ô, 3 tầng, sương mù, 5 phút | Mở 5 rương kho báu hoặc hạ hết 4 Lính Gác. |
 | Bắn Nhau Nhanh | 15 × 9 ô, 4 người, vô hạn thời gian | Mỗi người 3 tim, không giới hạn thời gian. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
 | Hỗn Chiến 7 Tướng | 25 × 15 ô, 7 người, mỗi vòng tối đa 3 phút | Mỗi người một tướng khác nhau (trừ Vòng Đao đang chờ chỉnh), ai cũng là địch. Máu và giáp, vòng bo nhỏ bắt đầu thu sau 10 giây nên mỗi vòng thường khoảng 1 phút. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Chơi một mình thì bot lấy 6 tướng còn lại; trong phòng, bot lấp chỗ trống bằng những tướng chưa ai chọn (từ 8 người trở lên thì bản đồ thành 29 × 17). |
 | Đấu Đội 4v4 | 21 × 11 ô, 2 đội 4 người, tối đa 4 phút | Đội Xanh đấu đội Đỏ, mỗi đội có căn cứ ở một mép bản đồ. Chết thì hồi sinh ở căn cứ sau vài giây. Mỗi lần hạ một địch được 1 điểm, đội nào chạm 15 điểm trước thắng. Hết giờ thì đội nhiều điểm hơn thắng; hoà thì vào hiệp phụ. Chơi một mình thì 7 bot lấp chỗ; trong phòng tối đa 8 người chia 2 đội, chỗ trống do bot lấp. Nút **Ghép Trận 4v4** tìm một nhóm khác để đấu. |
@@ -13,6 +13,27 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 **Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở mọi chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
 
 Chạy Bo Sinh Tồn, Thám Hiểm và Hỗn Chiến không sinh vật phẩm: mọi người chỉ dùng súng của nhân vật. Rương trong chế độ Thám Hiểm chỉ hồi 30 máu và tính tiến độ, không tặng sức mạnh.
+
+### Bản đồ
+
+Mỗi chế độ có bản đồ riêng, làm theo lối quen thuộc của thể loại đó (không chép bản đồ của game nào). Tên bản đồ hiện dưới số đếm ngược, kèm mẹo nếu bản đồ có bụi cỏ hay nước. Bản đồ lớn (phím **M**) ghi tên các địa danh; ở Chạy Bo và Thám Hiểm, bước vào một khu có tên thì đầu màn hình hiện tên khu.
+
+**Địa hình.** Ngoài tường, mỗi ô có một loại nền. Phần lớn chỉ để nhìn (cỏ, đất ruộng, đường, cát, sàn gỗ, nền gạch, thảm, cầu gỗ). Hai loại có tác dụng:
+
+- **Bụi cỏ**: đứng trong bụi thì địch ở xa hơn 120 px không thấy bạn (trên màn hình của họ, trên bản đồ nhỏ, và bot cũng không thấy). Bắn, dùng chiêu, trúng đòn hay chém trúng ai thì lộ 1,2 giây. Đồng đội luôn thấy nhau. Bụi của chính bạn hiện mờ để bạn vẫn thấy mình, kèm chữ "ĐANG NẤP". Bot biết chui vào bụi khi cần trốn.
+- **Nước nông**: đi chậm còn 62%. Đạn vẫn bay qua. Không ai xuất phát trong nước.
+
+| Chế độ | Bản đồ |
+| --- | --- |
+| Bắn Nhau Nhanh | 6 sân đối xứng qua tâm (**Pháo Đài**, **Ngã Tư**, **Hai Bờ Sông**, **Ba Hành Lang**, **Lô Cốt**, **Mê Cung Gương**) và mê cung ngẫu nhiên như trước. Mỗi vòng đổi sân, không lặp sân vừa chơi. Mật độ tường gần bằng mê cung cũ để đạn nảy vẫn là chính. Mê Cung Gương đào ngẫu nhiên một phần tư rồi lật ra ba phần còn lại. |
+| Đấu Đội 4v4 | **Thung Lũng Ba Đường**: ba đường từ căn cứ này sang căn cứ kia (Đường Trên, Giữa, Dưới), giữa các đường là rừng có bụi cỏ (Rừng Xanh, Rừng Đỏ), dòng sông chạy dọc giữa bản đồ với ba cây cầu. Đối xứng cả trái phải lẫn trên dưới nên hai đội như nhau. |
+| Hỗn Chiến 7 Tướng | Đấu trường đối xứng bốn phía, mỗi vòng ngẫu nhiên một trong ba kiểu: **Đấu Trường Cát** (sân gạch giữa và phế tích), **Ốc Đảo** (hồ giữa và ao nhỏ) và **Rừng Gai** (nhiều bụi). Một phần tư được dựng ngẫu nhiên rồi lật ra bốn phía, nên không chỗ xuất phát nào lợi hơn. |
+| Thám Hiểm Hầm Ngục | Các phòng nối nhau bằng hành lang, chỗ còn lại là hầm mộ ngoằn ngoèo. Anh hùng xuất phát cùng nhau ở **Sảnh Vào** (một góc), rương nằm trong các phòng xa nhất (**Kho Báu**), Lính Gác chờ ở các phòng cách xa sảnh. Mỗi tầng một kiểu: tầng 1 **Hầm Ngục** (kho vũ khí, thư viện, hồ ngầm), tầng 2 **Hang Nấm** (nền đất, nhiều nấm phát sáng để nấp, suối ngầm), tầng 3 **Lăng Mộ Cổ** (điện gạch, thảm đỏ, cột đá). Đuốc trên tường phòng. |
+| Chạy Bo Sinh Tồn | **Đảo Gió Lộng**: biển nông và bãi cát quanh đảo, một con sông lớn chảy từ bắc xuống nam (có cầu), **Thành Cổ** có tường bao, sân gạch và nhà giữa, 4–5 làng có tên (nhà gỗ có cửa, quảng trường, đường đất), nông trại có ruộng và hàng rào, rừng nhiều bụi, phế tích, và tường thấp rải khắp đồng cỏ. Mỗi trận một hòn đảo mới. |
+
+Tường mang chất liệu của nơi nó đứng: gạch ở nhà, đá xám ở thành, hàng rào gỗ ở ruộng, bờ cây ở đồng cỏ và rừng, đá cát ở đấu trường, thép viền đèn ở Bắn Nhanh, đá hầm hoặc đá hang ở Thám Hiểm. Bản đồ nhỏ tô màu theo địa hình.
+
+Bản đồ được dựng ở `dist/engine.js` (mục *Map layouts*: `teamMap`, `quickMap`, `mirrorMaze`, `arenaMap`, `dungeonMap`, `royaleMap`, mỗi hàm trả về tường, đường đi cho bot, chuỗi địa hình và địa danh). `Engine.maps` mở các hàm này cho kiểm thử. Hình vẽ theo chủ đề nằm ở `MAP_THEMES` và `WALL_MATS` đầu `dist/render.js`. Phòng trực tuyến gửi địa hình một lần mỗi vòng cùng với tường.
 
 ### 3 tim trong Bắn Nhau Nhanh
 
@@ -170,20 +191,22 @@ Tốc độ chạy: Kỹ Sư nhanh nhất (×1,1), rồi Nam và Nữ (×1,08), 
 
 ### Giải đấu bot
 
-`node tests/tournament.cjs [số ván]` cho mọi cặp tướng (bot đã học, không học thêm trong lúc đấu) đấu 1 đấu 1 trên mê cung 15×9 ngẫu nhiên (giống Bắn Nhanh), một nửa số ván ở chế độ 3 tim, một nửa ở chế độ máu/giáp (60 giây mỗi ván). Mỗi ván là một vòng: ai hạ được người kia thì thắng, hết giờ là hoà (tính nửa ván). Đây là bot đấu bot, không phải người thật. Chạy trên nhiều luồng nên 1000 ván mất khoảng 5 giây. Thêm đối số thứ hai để thử chỉ số mà không sửa mã, ví dụ `node tests/tournament.cjs 4000 "Engine.CHARACTERS.blade.hp=100"`.
+`node tests/tournament.cjs [số ván]` cho mọi cặp tướng (bot đã học, không học thêm trong lúc đấu) đấu 1 đấu 1 trên các sân 15×9 của Bắn Nhanh (6 sân đối xứng và mê cung ngẫu nhiên), một nửa số ván ở chế độ 3 tim, một nửa ở chế độ máu/giáp (60 giây mỗi ván). Mỗi ván là một vòng: ai hạ được người kia thì thắng, hết giờ là hoà (tính nửa ván). Đây là bot đấu bot, không phải người thật. Chạy trên nhiều luồng nên 1000 ván mất khoảng 5 giây. Thêm đối số thứ hai để thử chỉ số mà không sửa mã, ví dụ `node tests/tournament.cjs 4000 "Engine.CHARACTERS.blade.hp=100"`.
 
 Tỉ lệ thắng (sai số khoảng ±4% với 1000 ván, ±1,5% với 8000 ván):
 
-| Tướng | Trước khi bot biết học (1000 ván) | Bot đã học (1000 ván) | Bot đã học (8000 ván): tổng · tim · máu |
-| --- | --- | --- | --- |
-| Rối Sư | 54% | 56% | 58% · 52% · 63% |
-| Kỹ Sư Drone | 47% | 55% | 57% · 56% · 59% |
-| Song Kiếm | 50% | 54% | 52% · 55% · 49% |
-| Lao Thủ | 46% | 51% | 51% · 44% · 58% |
-| Hiệp Sĩ Khiên | 50% | 56% | 50% · 48% · 53% |
-| Chiến Binh Vòng Đao (chưa chỉnh) | 51% | 42% | 46% · 67% · 25% |
-| Nam Súng Lục | 53% | 44% | 43% · 39% · 46% |
-| Nữ Tiểu Liên | 49% | 42% | 43% · 39% · 47% |
+| Tướng | Trước khi bot biết học (1000 ván) | Bot đã học (1000 ván) | Bot đã học (8000 ván): tổng · tim · máu | Sân Bắn Nhanh mới (8000 ván): tổng · tim · máu |
+| --- | --- | --- | --- | --- |
+| Rối Sư | 54% | 56% | 58% · 52% · 63% | 53% · 46% · 60% |
+| Kỹ Sư Drone | 47% | 55% | 57% · 56% · 59% | 55% · 58% · 52% |
+| Song Kiếm | 50% | 54% | 52% · 55% · 49% | 54% · 54% · 54% |
+| Lao Thủ | 46% | 51% | 51% · 44% · 58% | 48% · 41% · 56% |
+| Hiệp Sĩ Khiên | 50% | 56% | 50% · 48% · 53% | 48% · 49% · 47% |
+| Chiến Binh Vòng Đao (chưa chỉnh) | 51% | 42% | 46% · 67% · 25% | 51% · 69% · 33% |
+| Nam Súng Lục | 53% | 44% | 43% · 39% · 46% | 45% · 41% · 50% |
+| Nữ Tiểu Liên | 49% | 42% | 43% · 39% · 47% | 45% · 42% · 48% |
+
+Cột cuối đo trên 6 sân đối xứng mới cộng mê cung ngẫu nhiên (xem [Bản đồ](#bản-đồ)), không đổi chỉ số nào: khoảng cách giữa tướng mạnh nhất và yếu nhất hẹp lại (45–55% thay vì 43–58%).
 
 Chỉ số tướng được chỉnh khi bot chưa biết học (mọi tướng trừ Vòng Đao thắng 48–53% trên 8000 ván). Bot học không đều nhau: Kỹ Sư và Rối Sư khá lên nhiều nhất, Nam/Nữ ít hơn, nên cán cân lệch lại. Nam và Nữ giống hệt nhau (và nay dùng chung bộ nhớ), nên chênh lệch giữa hai người cho thấy độ nhiễu. Các cặp khắc chế rõ nhất khi bot đã học (1000 ván, mỗi cặp khoảng 36 ván nên sai số khoảng ±8%): Lao Thủ thắng Song Kiếm 78% và Hiệp Sĩ 75%, Song Kiếm thắng Rối Sư 77%, Rối Sư thắng Vòng Đao 77%, Hiệp Sĩ thắng Nam/Nữ 72–76%.
 
@@ -199,10 +222,10 @@ Hỗn chiến ngược hẳn với đấu tay đôi. Ở đấu tay đôi, Song 
 | --- | --- |
 | Nam Súng Lục, Nữ Tiểu Liên | Giảm: máu 110 → 95, sát thương ×0,88 (25 → 22 mỗi viên) |
 | Kỹ Sư Drone | Giảm: máu 100 → 88, sát thương ×0,88 (cả cầu năng lượng và drone) |
-| Lao Thủ | Giảm nhẹ: sát thương ×0,9 (chém 25 → 22,5, lao 30–80 → 27–72) |
-| Song Kiếm | Tăng: máu 120 → 155, sát thương ×1,3 (nhát chém 17 → 22) |
-| Hiệp Sĩ Khiên | Tăng: máu 85 → 125, sát thương ×1,5 (nhát chém và kiếm khí 13 → 19,5) |
-| Rối Sư | Tăng: máu 60 → 72, sát thương ×1,2 (cả đòn của rối) |
+| Lao Thủ | Giảm nhẹ: sát thương ×0,84 (chém 25 → 21, lao 30–80 → 25–67) |
+| Song Kiếm | Tăng: máu 120 → 155, sát thương ×1,2 (nhát chém 17 → 20,4) |
+| Hiệp Sĩ Khiên | Tăng: máu 85 → 138, sát thương ×1,5 (nhát chém và kiếm khí 13 → 19,5) |
+| Rối Sư | Tăng: máu 60 → 86, sát thương ×1,2 (cả đòn của rối) |
 
 `damage` nhân mọi đòn tướng đó gây ra (không áp dụng ở chế độ tim), `hp` và `armor` thay giá trị trong `CHARACTERS`, `cooldown` nhân thời gian hồi Q.
 
@@ -216,15 +239,17 @@ Cách làm:
 
 Tổng cộng mỗi tướng học 72.000 vòng Hỗn Chiến. Trong cùng một ván, bot đã học thắng khoảng 17%, bot dùng thói quen mặc định khoảng 12%.
 
-| Tướng | Thắng: Trước | Thắng: Sau | Vào top 3: Trước → Sau | Hạng trung bình (1–7): Trước → Sau | Hạ mỗi vòng: Trước → Sau |
-| --- | --- | --- | --- | --- | --- |
-| Nữ Tiểu Liên | 25,9% | 12,6% | 64% → 45% | 3,04 → 3,93 | 0,97 → 0,50 |
-| Nam Súng Lục | 23,9% | 12,2% | 62% → 43% | 3,14 → 3,99 | 0,91 → 0,48 |
-| Kỹ Sư Drone | 22,7% | 15,5% | 61% → 46% | 3,15 → 3,83 | 0,99 → 0,57 |
-| Lao Thủ | 12,7% | 16,0% | 46% → 44% | 3,85 → 4,00 | 0,96 → 0,76 |
-| Rối Sư | 8,4% | 11,9% | 27% → 36% | 4,78 → 4,35 | 0,88 → 1,05 |
-| Song Kiếm | 3,1% | 14,9% | 23% → 43% | 4,87 → 3,95 | 0,62 → 1,23 |
-| Hiệp Sĩ Khiên | 2,5% | 16,6% | 18% → 43% | 5,17 → 3,95 | 0,45 → 1,22 |
+| Tướng | Thắng: Trước | Thắng: Sau | Vào top 3: Trước → Sau | Hạng trung bình (1–7): Trước → Sau | Hạ mỗi vòng: Trước → Sau | Đấu trường mới: thắng · top 3 · hạ |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nữ Tiểu Liên | 25,9% | 12,6% | 64% → 45% | 3,04 → 3,93 | 0,97 → 0,50 | 13,1% · 45% · 0,47 |
+| Nam Súng Lục | 23,9% | 12,2% | 62% → 43% | 3,14 → 3,99 | 0,91 → 0,48 | 13,4% · 45% · 0,47 |
+| Kỹ Sư Drone | 22,7% | 15,5% | 61% → 46% | 3,15 → 3,83 | 0,99 → 0,57 | 16,1% · 49% · 0,58 |
+| Lao Thủ | 12,7% | 16,0% | 46% → 44% | 3,85 → 4,00 | 0,96 → 0,76 | 16,3% · 42% · 0,80 |
+| Rối Sư | 8,4% | 11,9% | 27% → 36% | 4,78 → 4,35 | 0,88 → 1,05 | 11,7% · 34% · 1,22 |
+| Song Kiếm | 3,1% | 14,9% | 23% → 43% | 4,87 → 3,95 | 0,62 → 1,23 | 15,7% · 45% · 1,12 |
+| Hiệp Sĩ Khiên | 2,5% | 16,6% | 18% → 43% | 5,17 → 3,95 | 0,45 → 1,22 | 11,9% · 40% · 1,26 |
+
+Cột cuối đo 8000 ván trên các đấu trường sa mạc mới (xem [Bản đồ](#bản-đồ)), sau khi chỉnh lại bảng ở trên. Đấu trường mới có bụi cỏ và giữa sân trống, nên lúc đầu Song Kiếm thắng 19,6%, còn Hiệp Sĩ và Rối Sư chỉ khoảng 9,4% (4000 ván). Lao Thủ và Song Kiếm được giảm sát thương, Hiệp Sĩ máu 125 → 138, Rối Sư máu 72 → 86. Bot chưa học lại trên bản đồ mới.
 
 Sai số khoảng ±1% (5000 và 8000 ván). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 30 800 --brawl --write`) rồi đo lại (`node tests/brawl.cjs 8000`). Bot đổi cách đánh theo chỉ số, nên con số đo trước khi học lại sẽ lệch. Chạy Bo Sinh Tồn không dùng bảng chỉnh này.
 
@@ -232,7 +257,7 @@ Sai số khoảng ±1% (5000 và 8000 ván). Nam và Nữ giống hệt nhau nê
 
 Hai đội 4 người, **Xanh** và **Đỏ**, trên bản đồ 21 × 11 ô. Màu đội giữ nguyên trên mọi màn hình: đội Xanh luôn xanh, đội Đỏ luôn đỏ, kể cả khi bạn ở đội Đỏ. Dưới chân mỗi tướng có vòng màu đội (vòng đôi là bạn), tên cũng mang màu đội, và đạn không làm hại đồng đội.
 
-- **Căn cứ.** Mỗi đội có một căn cứ 2 × 5 ô ở mép bản đồ của mình (trái là Xanh, phải là Đỏ), bên trong không có tường. Mê cung đối xứng qua tâm nên hai bên công bằng. Đứng trong căn cứ nhà thì hồi 40 máu mỗi giây (máu trước, giáp sau). Bước vào căn cứ địch thì bị đốt 60 máu mỗi giây, xuyên giáp và xuyên khiên, nên không thể chặn cửa căn cứ.
+- **Căn cứ.** Mỗi đội có một căn cứ 2 × 5 ô ở mép bản đồ của mình (trái là Xanh, phải là Đỏ), bên trong không có tường. Bản đồ Thung Lũng Ba Đường đối xứng nên hai bên công bằng (xem [Bản đồ](#bản-đồ)). Đứng trong căn cứ nhà thì hồi 40 máu mỗi giây (máu trước, giáp sau). Bước vào căn cứ địch thì bị đốt 60 máu mỗi giây, xuyên giáp và xuyên khiên, nên không thể chặn cửa căn cứ.
 - **Hồi sinh.** Chết thì chờ rồi hồi sinh ở căn cứ nhà với khiên 2,5 giây. Thời gian chờ là 3 giây, cộng 1 giây cho mỗi phút đã đánh, tối đa 7 giây. Trong lúc chờ, màn hình theo một đồng đội và hiện "HỒI SINH SAU N".
 - **Điểm và thắng thua.** Mỗi lần một người chết (kể cả tự chết), đội kia được 1 điểm. Đội chạm 15 điểm trước thắng. Hết 4 phút thì đội nhiều điểm hơn thắng. Nếu hoà thì vào **hiệp phụ** tối đa 1 phút: điểm tiếp theo quyết định. Hết hiệp phụ vẫn hoà thì trận hoà.
 - **Bảng kết quả** chia hai cột theo đội, ghi số mạng hạ và số lần ngã của từng người, bot ghi "(bot)".
@@ -268,15 +293,17 @@ Khi chưa chỉnh, tướng cận chiến yếu hẳn: phải chạy qua làn đ
 
 Cách làm: cho bot học Đấu Đội khoảng 9.800 trận mỗi tướng với chỉ số cũ, đo 1000 trận (cột "Trước"), dò mức chỉnh (mỗi bước 800 trận), cho bot học lại với chỉ số mới (thêm khoảng 6.500 trận mỗi tướng), rồi chỉnh nhẹ và đo 1000 trận (cột "Sau"). Bước chỉnh cuối (Lao Thủ thêm máu, Nam/Nữ giảm sát thương từ ×0,92 xuống ×0,9) được đo mà không học lại. Lần học cuối, đội bot đã học thắng đội bot dùng thói quen mặc định khoảng 73–84% số trận.
 
-| Tướng | Đội thắng: Trước | Đội thắng: Sau | Hạ mỗi trận: Trước → Sau | Ngã mỗi trận: Trước → Sau |
-| --- | --- | --- | --- | --- |
-| Lao Thủ | 57,6% | 49,6% | 3,50 → 2,16 | 2,07 → 2,89 |
-| Nữ Tiểu Liên | 54,5% | 51,5% | 2,49 → 1,30 | 1,79 → 0,83 |
-| Kỹ Sư Drone | 54,2% | 50,0% | 2,17 → 1,41 | 0,76 → 1,35 |
-| Nam Súng Lục | 53,3% | 52,6% | 2,55 → 1,26 | 1,74 → 0,77 |
-| Rối Sư | 52,1% | 47,7% | 4,01 → 3,65 | 3,60 → 4,02 |
-| Hiệp Sĩ Khiên | 37,9% | 47,4% | 2,90 → 4,62 | 6,09 → 5,28 |
-| Song Kiếm | 35,7% | 50,2% | 3,32 → 4,93 | 6,57 → 5,24 |
+| Tướng | Đội thắng: Trước | Đội thắng: Sau | Hạ mỗi trận: Trước → Sau | Ngã mỗi trận: Trước → Sau | Thung Lũng Ba Đường: đội thắng · hạ · ngã |
+| --- | --- | --- | --- | --- | --- |
+| Lao Thủ | 57,6% | 49,6% | 3,50 → 2,16 | 2,07 → 2,89 | 47,4% · 2,34 · 3,07 |
+| Nữ Tiểu Liên | 54,5% | 51,5% | 2,49 → 1,30 | 1,79 → 0,83 | 51,9% · 1,21 · 0,72 |
+| Kỹ Sư Drone | 54,2% | 50,0% | 2,17 → 1,41 | 0,76 → 1,35 | 50,0% · 1,34 · 1,45 |
+| Nam Súng Lục | 53,3% | 52,6% | 2,55 → 1,26 | 1,74 → 0,77 | 53,9% · 1,19 · 0,69 |
+| Rối Sư | 52,1% | 47,7% | 4,01 → 3,65 | 3,60 → 4,02 | 49,6% · 3,82 · 4,27 |
+| Hiệp Sĩ Khiên | 37,9% | 47,4% | 2,90 → 4,62 | 6,09 → 5,28 | 48,9% · 4,70 · 5,30 |
+| Song Kiếm | 35,7% | 50,2% | 3,32 → 4,93 | 6,57 → 5,24 | 47,0% · 4,81 · 5,48 |
+
+Cột cuối đo 1000 trận trên bản đồ Thung Lũng Ba Đường mới (xem [Bản đồ](#bản-đồ)), không đổi chỉ số và chưa cho bot học lại: mọi tướng vẫn trong khoảng 47–54%, trung bình 229 giây và 22,4 điểm mỗi trận, 6% vào hiệp phụ.
 
 Sai số khoảng ±3% (1000 trận). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi học lại, bot bắn xa đánh thận trọng hơn: ít ngã hơn hẳn, nhưng cũng hạ ít hơn. Vì vậy trận bot trung bình 233 giây, mỗi trận khoảng 21 điểm cả hai đội, phần lớn kết thúc khi hết 4 phút chứ không phải khi chạm 15; khoảng 9% vào hiệp phụ và gần như không có trận hoà. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 10 160 --team --write`) rồi đo lại (`node tests/team.cjs 1000`).
 
@@ -340,7 +367,7 @@ node bundle.cjs Tank-Rush.html
 
 | Lệnh | Nội dung |
 | --- | --- |
-| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45, các chế độ và bot học (cả trận đông người). |
+| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45, các chế độ và bot học (cả trận đông người), bản đồ từng chế độ (đi tới được mọi ô, đối xứng, không xuất phát trong nước, rương trong phòng), bụi cỏ và nước. |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận mọi chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
 | `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
 | `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. Thêm `--team` để huấn luyện Đấu Đội 4v4: số thứ hai là số trận mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của đội bot đã học khi gặp đội bot mặc định. Ví dụ `node tests/train.cjs 24 160 --team --write`. |
@@ -364,8 +391,8 @@ node bundle.cjs Tank-Rush.html
 | --- | --- |
 | `dist/index.html`, `dist/style.css` | Menu, giao diện trận, hộp thoại, bố cục máy tính và di động |
 | `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
-| `dist/engine.js` | Mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
-| `dist/render.js`, `dist/showcase.js` | Mê cung, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
+| `dist/engine.js` | Bản đồ từng chế độ và địa hình, mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
+| `dist/render.js`, `dist/showcase.js` | Mặt đất và tường theo chủ đề, bụi cỏ, nước, đuốc, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
 | `.claude/skills/` | Skill cho Claude Code: vẽ pixel (pixel-art-studio, PixelForge, codixel), hiệu ứng (pixelfx, spritefx), thiết kế tướng, chiêu và quái. Bắt đầu từ `tank-rush-character-art/SKILL.md`. Nguồn và giấy phép ở `.claude/skills/THIRD_PARTY.md` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng, chia đội, ghép trận 4v4 và thư viện WebRTC |

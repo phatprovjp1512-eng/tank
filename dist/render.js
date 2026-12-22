@@ -23,7 +23,8 @@ const MAP_THEMES = {
   team: {ground: 'g', border: 'hedge', bush: 'leaf', road: 'cobble',
     walls: (a, b) => a === 'r' || b === 'r' || a === 't' || b === 't' ? 'mossy' : 'hedge'},
   brawl: {ground: 's', border: 'sandstone', bush: 'shrub', road: 'cobble', walls: () => 'sandstone'},
-  explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble', walls: () => 'dungeon'},
+  explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble',
+    walls: (a, b) => a === 'd' || b === 'd' ? 'cave' : 'dungeon'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'}
 };
@@ -37,11 +38,12 @@ const WALL_MATS = {
   fence: {cap: '#9a6f44', hi: '#c39461', lo: '#775233', face: '#644229', faceLo: '#472f1d', seam: '#2b1c10', mark: '#856039'},
   sandstone: {cap: '#c49a62', hi: '#e2bf86', lo: '#9c784c', face: '#82623c', faceLo: '#62482b', seam: '#40301b', mark: '#ad8754'},
   metal: {cap: '#4a566e', hi: '#7a88a4', lo: '#363f55', face: '#283043', faceLo: '#1b2130', seam: '#121722', mark: '#5a6882'},
+  cave: {cap: '#5b4c55', hi: '#7a6874', lo: '#46393f', face: '#352a31', faceLo: '#251d22', seam: '#171116', mark: '#4f7d6a'},
   mossy: {cap: '#666c80', hi: '#8a90a6', lo: '#4e5366', face: '#3b4050', faceLo: '#2a2d39', seam: '#1b1e27', mark: '#5f8a55'}
 };
 // Corner map colours per terrain letter.
 const MINI_COLORS = {
-  g: '#26402c', d: '#4a3a2a', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
+  g: '#26402c', d: '#3a3040', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
   x: '#7a5a38', b: '#1d5a2a', w: '#1f4f86', m: '#262c3b', k: '#232638', o: '#221e33'
 };
 const bonuses = {
@@ -306,6 +308,13 @@ class Arena {
       }
       if(!rand(7)){const fx=x+6+rand(50),fy=y+6+rand(50),col=['#d9c45a','#d37aa8','#e9e4f5','#8fb6ff'][rand(4)];box(col,fx,fy,2,2);box('#21402a',fx,fy+2,1,2);}
       if(!rand(9)){const rx=x+8+rand(44),ry=y+8+rand(44);box('#14101d',rx-1,ry-1,8,6);box('#5d5a6c',rx,ry,6,4);box('#7c7990',rx+1,ry,3,1);}
+    }else if(ch==='d'&&this.mode==='explore'){
+      // Cave floor: packed earth, pebbles, a glowing crystal here and there.
+      box('#2b2330',x,y,T,T);
+      box(['#30283a','#2e2635','#332a3c'][rand(3)],x+rand(28),y+rand(28),36,36);
+      speck(14,['#3b3245','#241d29','#40374c'],2);
+      if(!rand(6)){const cx2=x+10+rand(40),cy2=y+10+rand(40),col=rand(2)?'#7ff0ff':'#c58bff';
+        box('#14101d',cx2-2,cy2-5,6,9);box(col,cx2-1,cy2-4,4,7);box('#ffffff',cx2,cy2-3,1,2);}
     }else if(ch==='d'){
       // Tilled field: furrows across the cell.
       box('#47362a',x,y,T,T);
@@ -500,6 +509,9 @@ class Arena {
     }else if(name==='castle'){
       if(horiz){for(let px=x;px<x+w;px+=8)box(M.lo,px,y,4,2);}
       else{for(let py=y;py<y+h;py+=8)box(M.lo,x,py,2,4);}
+    }else if(name==='cave'){
+      const n=Math.max(2,Math.round(w*h/40));
+      for(let k=0;k<n;k++){const px=x+rand(Math.max(1,w-2)),py=y+rand(Math.max(1,h-2));box(rand(3)?M.lo:M.mark,px,py,2,2);box(M.hi,px,py,1,1);}
     }else if(name==='sandstone'||name==='stone'||name==='dungeon'||name==='brick'){
       if(horiz){for(let px=x+24;px<x+w-6;px+=28)box(M.mark,px,y+1,2,h-2);}
       else{for(let py=y+24;py<y+h-6;py+=28)box(M.mark,x+1,py,w-2,2);}
@@ -558,6 +570,16 @@ class Arena {
       c.drawImage(art[(cell*7+(cell>>3))%3],x,y);
     }
     c.globalAlpha=1;
+  }
+
+  // A hero wading: water over the feet and rings spreading out.
+  wade(p,t){
+    const c=this.ctx,x=Math.round(p.x),y=Math.round(p.y)+14;
+    c.fillStyle='rgba(27, 58, 94, 0.78)';c.fillRect(x-15,y-3,30,9);
+    c.fillStyle='rgba(127, 180, 221, 0.9)';c.fillRect(x-15,y-4,30,1);
+    const k=(t*1.6)%1,r=14+k*14;
+    c.strokeStyle='rgba(191, 224, 246, '+(0.6*(1-k)).toFixed(2)+')';c.lineWidth=1;
+    c.beginPath();c.ellipse(x,y,r,r*0.38,0,0,Math.PI*2);c.stroke();
   }
 
   // Ripples moving over the water cells in view.
@@ -3432,11 +3454,13 @@ class Arena {
     this.drawGhosts(dt);
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
+    this.drawTorches(t,inView);
     s.players.forEach((p,i)=>{
-      if(inView(p.x,p.y,110)&&this.seen(p,i))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+      if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
+      this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+      if(p.alive&&!p.air&&this.waterCells?.length&&this.landAt(Math.floor(p.x/64),Math.floor(p.y/64))==='w')this.wade(p,t);
     });
     this.drawBushes(s,inView);
-    this.drawTorches(t,inView);
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;

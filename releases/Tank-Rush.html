@@ -3137,7 +3137,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // Thám Hiểm: a dungeon of rooms joined by corridors, the rest dug out as narrow catacombs.
   // Heroes start together in the entrance hall; the treasure lies in the rooms furthest from it
   // and the guards wait in the rooms.
-  const ROOM_NAMES = ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cổ', 'Nhà Nguyện', 'Phòng Tra Khảo', 'Hầm Rượu', 'Xưởng Rèn', 'Phòng Ngai'];
+  // Floor 1 a castle dungeon, floor 2 a cave of glowing mushrooms and pools, floor 3 an old
+  // tomb of tiled halls and carpets. hall/treasure/floors: terrain of those rooms; pools: rooms
+  // flooded; fungus: one bush per that many cells in the catacombs.
+  const DUNGEON_FLOORS = [
+    {name: 'Hầm Ngục', hall: 't', treasure: 'c', floors: ['f', 'c'], pools: 1, pool: 'Hồ Ngầm', fungus: 60,
+      rooms: ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cổ', 'Nhà Nguyện', 'Phòng Tra Khảo', 'Hầm Rượu', 'Xưởng Rèn']},
+    {name: 'Hang Nấm', hall: 't', treasure: 'c', floors: ['d'], pools: 3, pool: 'Suối Ngầm', fungus: 24, cave: true,
+      rooms: ['Vườn Nấm', 'Ổ Nhện', 'Hang Dơi', 'Mỏ Pha Lê', 'Hang Gió', 'Trại Thợ Mỏ']},
+    {name: 'Lăng Mộ Cổ', hall: 't', treasure: 'c', floors: ['t'], pools: 0, pool: '', fungus: 120, pillars: true,
+      rooms: ['Phòng Ngai', 'Điện Thờ', 'Hầm Quan Tài', 'Sảnh Tượng', 'Phòng Bích Họa', 'Mộ Tướng Quân']}
+  ];
   function dungeonMap(cols, rows, floor = 1) {
     const g = grid(cols, rows);
     g.h.fill(1); g.v.fill(1);
@@ -3226,34 +3236,49 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     const hall = rooms[byCorner[0]];
     const far = rooms.map((r, k) => k).filter(k => rooms[k] !== hall)
       .sort((a, b) => Math.hypot(rooms[b].cx - hall.cx, rooms[b].cy - hall.cy) - Math.hypot(rooms[a].cx - hall.cx, rooms[a].cy - hall.cy));
-    paint(g, hall.x0, hall.y0, hall.x1, hall.y1, 't');
+    // Each floor of a run looks and plays a little differently (DUNGEON_FLOORS).
+    const look = DUNGEON_FLOORS[(floor - 1) % DUNGEON_FLOORS.length];
+    paint(g, hall.x0, hall.y0, hall.x1, hall.y1, look.hall);
     mark(g, 'Sảnh Vào', hall.cx, hall.cy, Math.max(2, (hall.x1 - hall.x0) / 2 + 1));
-    const names = [...ROOM_NAMES].sort(() => Math.random() - 0.5);
+    const names = [...look.rooms].sort(() => Math.random() - 0.5);
     const treasure = far.slice(0, Math.min(3, far.length));
-    let pool = false;
+    let pools = 0;
     far.forEach((k, n) => {
       const r = rooms[k], radius = Math.max(2, (r.x1 - r.x0) / 2 + 1);
       if (treasure.includes(k)) {
-        paint(g, r.x0, r.y0, r.x1, r.y1, 'c');
+        paint(g, r.x0, r.y0, r.x1, r.y1, look.treasure);
         mark(g, 'Kho Báu', r.cx, r.cy, radius);
-      } else if (!pool && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
-        pool = true;
-        paint(g, r.x0, r.y0, r.x1, r.y1, 't');
-        paint(g, r.x0 + 1, r.y0 + 1, r.x1 - 1, r.y1 - 1, 'w');
-        mark(g, 'Hồ Ngầm', r.cx, r.cy, radius);
+      } else if (pools < look.pools && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
+        pools++;
+        paint(g, r.x0, r.y0, r.x1, r.y1, look.floors[0]);
+        // A pond with a ragged shore, never touching the room's walls.
+        const rx = (r.x1 - r.x0) / 2, ry = (r.y1 - r.y0) / 2, mx = (r.x0 + r.x1) / 2, my = (r.y0 + r.y1) / 2;
+        for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) {
+          if (((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2 < 0.75 + Math.random() * 0.35) g.t[x + y * cols] = 'w';
+        }
+        if (!g.t.slice(0).some((c, i) => c === 'w' && inRoom[i] === k)) g.t[r.cx + r.cy * cols] = 'w';
+        mark(g, look.pool, r.cx, r.cy, radius);
       } else {
-        paint(g, r.x0, r.y0, r.x1, r.y1, n % 2 ? 'f' : 'c');
+        paint(g, r.x0, r.y0, r.x1, r.y1, look.floors[n % look.floors.length]);
+        // A throne room gets a carpet down the middle and pillars either side.
+        if (look.pillars && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
+          paint(g, r.x0, r.cy, r.x1, r.cy, 'c');
+          lineV(g, r.x0 + 1, r.y0, r.y0 + 1); lineV(g, r.x1, r.y0, r.y0 + 1);
+          lineV(g, r.x0 + 1, r.y1, r.y1 + 1); lineV(g, r.x1, r.y1, r.y1 + 1);
+        }
         mark(g, names[n % names.length], r.cx, r.cy, radius);
       }
     });
+    if (look.cave) for (let i = 0; i < cols * rows; i++) if (g.t[i] === '.') g.t[i] = 'd';
     // Glowing fungus in a few catacomb nooks: places to hide.
-    for (let k = 0, tries = 0; k < Math.round(cols * rows / 60) && tries < 200; tries++) {
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / look.fungus) && tries < 400; tries++) {
       const i = rand(cols * rows);
-      if (inRoom[i] >= 0 || g.t[i] !== '.') continue;
+      if (inRoom[i] >= 0 || !'.d'.includes(g.t[i])) continue;
       g.t[i] = 'b';
       k++;
     }
     const cellsOf = r => { const out = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (g.t[x + y * cols] !== 'w') out.push(x + y * cols); return out; };
+    const centres = far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w');
     g.spots = {
       hero: cellsOf(hall),
       // Guards keep away from the entrance at first: only rooms well away from the hall.
@@ -3261,10 +3286,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)) : far)
         .flatMap(k => cellsOf(rooms[k])),
       // Treasure in the rooms: their centres when there are enough rooms, else any room cell.
-      chest: far.length >= 6 ? far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w') :
-        far.flatMap(k => cellsOf(rooms[k]))
+      chest: centres.length >= 6 ? centres : far.flatMap(k => cellsOf(rooms[k]))
     };
-    g.name = 'Hầm Ngục · Tầng ' + floor;
+    g.name = look.name + ' · Tầng ' + floor;
     g.start = hall.cx + hall.cy * cols;
     return finish(g);
   }
@@ -3750,14 +3774,16 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   }
 
   function hideSpot(engine, p, threats, depth = 6) {
-    const {cols, rows} = engine, walls = engine.state.walls;
+    const {cols, rows} = engine, walls = engine.state.walls, land = engine.state.terrain || '';
     const start = cellAt(p, cols, rows);
     const steps = new Map([[start, 0]]), queue = [start];
     let best = null, bestScore = Infinity;
     for (let k = 0; k < queue.length; k++) {
       const cell = queue[k], n = steps.get(cell), c = center(cell, cols);
       if (cell !== start && threats.some(t => d2(t, c) < 100 ** 2)) continue;
-      if (n > 0 && threats.every(t => trace(walls, t, c.x - t.x, c.y - t.y, SHOT_RADIUS + 2).fraction < 1)) {
+      // A bush hides as well as a wall from foes that are not close (BUSH.sight).
+      const bush = land[cell] === 'b' && threats.every(t => d2(t, c) > (BUSH.sight + 40) ** 2);
+      if ((n > 0 || bush) && (bush || threats.every(t => trace(walls, t, c.x - t.x, c.y - t.y, SHOT_RADIUS + 2).fraction < 1))) {
         const far = Math.min(...threats.map(t => Math.sqrt(d2(t, c))));
         const score = n * TILE - Math.min(far, 360) * 0.6;
         if (score < bestScore) { bestScore = score; best = c; }
@@ -4575,15 +4601,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // damage multiplies every hit the hero lands (health mode only), cooldown multiplies its Q cooldown.
   // Hỗn Chiến tuned with tests/brawl.cjs after the bots learned crowd fights (72000 rounds): before
   // it the gunners won about a quarter of the 7-hero rounds each and the melee heroes 2-3%; with it
-  // every hero wins 12-17% over 8000 rounds (1 in 7 is 14%). Retrain with --brawl after a change.
+  // every hero wins 12-17% over 8000 rounds (1 in 7 is 14%). The desert arenas (bushes, open
+  // middle) helped Song Kiếm and hurt Hiệp Sĩ and Rối Sư, so those three and Lao Thủ were moved
+  // again (11-17% over 4000 rounds). Retrain with --brawl after a change.
   const MODE_TUNE = {
     brawl: {
       red: {hp: 95, damage: 0.88}, green: {hp: 95, damage: 0.88},  // Nam/Nữ: 110 hp, 25 a shot -> 22
       engineer: {hp: 88, damage: 0.88},  // Kỹ Sư: 100 hp
-      hunter: {damage: 0.9},             // Lao Thủ: 25 a slash -> 22.5, javelins 30-80 -> 27-72
-      blade: {hp: 155, damage: 1.3},     // Song Kiếm: 120 hp, 17 a cut -> 22
-      knight: {hp: 125, damage: 1.5},    // Hiệp Sĩ: 85 hp, 13 a swing -> 19.5
-      puppeteer: {hp: 72, damage: 1.2}   // Rối Sư: 60 hp
+      hunter: {damage: 0.84},            // Lao Thủ: 25 a slash -> 21, javelins 30-80 -> 25-67
+      blade: {hp: 155, damage: 1.2},     // Song Kiếm: 120 hp, 17 a cut -> 20.4
+      knight: {hp: 138, damage: 1.5},    // Hiệp Sĩ: 85 hp, 13 a swing -> 19.5
+      puppeteer: {hp: 86, damage: 1.2}   // Rối Sư: 60 hp
     },
     // Đấu Đội 4v4: melee heroes cross a lane of four guns and the shooters heal at their base,
     // so the blades get the most help (tests/team.cjs, learned bots).
@@ -7056,7 +7084,8 @@ const MAP_THEMES = {
   team: {ground: 'g', border: 'hedge', bush: 'leaf', road: 'cobble',
     walls: (a, b) => a === 'r' || b === 'r' || a === 't' || b === 't' ? 'mossy' : 'hedge'},
   brawl: {ground: 's', border: 'sandstone', bush: 'shrub', road: 'cobble', walls: () => 'sandstone'},
-  explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble', walls: () => 'dungeon'},
+  explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble',
+    walls: (a, b) => a === 'd' || b === 'd' ? 'cave' : 'dungeon'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'}
 };
@@ -7070,11 +7099,12 @@ const WALL_MATS = {
   fence: {cap: '#9a6f44', hi: '#c39461', lo: '#775233', face: '#644229', faceLo: '#472f1d', seam: '#2b1c10', mark: '#856039'},
   sandstone: {cap: '#c49a62', hi: '#e2bf86', lo: '#9c784c', face: '#82623c', faceLo: '#62482b', seam: '#40301b', mark: '#ad8754'},
   metal: {cap: '#4a566e', hi: '#7a88a4', lo: '#363f55', face: '#283043', faceLo: '#1b2130', seam: '#121722', mark: '#5a6882'},
+  cave: {cap: '#5b4c55', hi: '#7a6874', lo: '#46393f', face: '#352a31', faceLo: '#251d22', seam: '#171116', mark: '#4f7d6a'},
   mossy: {cap: '#666c80', hi: '#8a90a6', lo: '#4e5366', face: '#3b4050', faceLo: '#2a2d39', seam: '#1b1e27', mark: '#5f8a55'}
 };
 // Corner map colours per terrain letter.
 const MINI_COLORS = {
-  g: '#26402c', d: '#4a3a2a', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
+  g: '#26402c', d: '#3a3040', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
   x: '#7a5a38', b: '#1d5a2a', w: '#1f4f86', m: '#262c3b', k: '#232638', o: '#221e33'
 };
 const bonuses = {
@@ -7339,6 +7369,13 @@ class Arena {
       }
       if(!rand(7)){const fx=x+6+rand(50),fy=y+6+rand(50),col=['#d9c45a','#d37aa8','#e9e4f5','#8fb6ff'][rand(4)];box(col,fx,fy,2,2);box('#21402a',fx,fy+2,1,2);}
       if(!rand(9)){const rx=x+8+rand(44),ry=y+8+rand(44);box('#14101d',rx-1,ry-1,8,6);box('#5d5a6c',rx,ry,6,4);box('#7c7990',rx+1,ry,3,1);}
+    }else if(ch==='d'&&this.mode==='explore'){
+      // Cave floor: packed earth, pebbles, a glowing crystal here and there.
+      box('#2b2330',x,y,T,T);
+      box(['#30283a','#2e2635','#332a3c'][rand(3)],x+rand(28),y+rand(28),36,36);
+      speck(14,['#3b3245','#241d29','#40374c'],2);
+      if(!rand(6)){const cx2=x+10+rand(40),cy2=y+10+rand(40),col=rand(2)?'#7ff0ff':'#c58bff';
+        box('#14101d',cx2-2,cy2-5,6,9);box(col,cx2-1,cy2-4,4,7);box('#ffffff',cx2,cy2-3,1,2);}
     }else if(ch==='d'){
       // Tilled field: furrows across the cell.
       box('#47362a',x,y,T,T);
@@ -7533,6 +7570,9 @@ class Arena {
     }else if(name==='castle'){
       if(horiz){for(let px=x;px<x+w;px+=8)box(M.lo,px,y,4,2);}
       else{for(let py=y;py<y+h;py+=8)box(M.lo,x,py,2,4);}
+    }else if(name==='cave'){
+      const n=Math.max(2,Math.round(w*h/40));
+      for(let k=0;k<n;k++){const px=x+rand(Math.max(1,w-2)),py=y+rand(Math.max(1,h-2));box(rand(3)?M.lo:M.mark,px,py,2,2);box(M.hi,px,py,1,1);}
     }else if(name==='sandstone'||name==='stone'||name==='dungeon'||name==='brick'){
       if(horiz){for(let px=x+24;px<x+w-6;px+=28)box(M.mark,px,y+1,2,h-2);}
       else{for(let py=y+24;py<y+h-6;py+=28)box(M.mark,x+1,py,w-2,2);}
@@ -7591,6 +7631,16 @@ class Arena {
       c.drawImage(art[(cell*7+(cell>>3))%3],x,y);
     }
     c.globalAlpha=1;
+  }
+
+  // A hero wading: water over the feet and rings spreading out.
+  wade(p,t){
+    const c=this.ctx,x=Math.round(p.x),y=Math.round(p.y)+14;
+    c.fillStyle='rgba(27, 58, 94, 0.78)';c.fillRect(x-15,y-3,30,9);
+    c.fillStyle='rgba(127, 180, 221, 0.9)';c.fillRect(x-15,y-4,30,1);
+    const k=(t*1.6)%1,r=14+k*14;
+    c.strokeStyle='rgba(191, 224, 246, '+(0.6*(1-k)).toFixed(2)+')';c.lineWidth=1;
+    c.beginPath();c.ellipse(x,y,r,r*0.38,0,0,Math.PI*2);c.stroke();
   }
 
   // Ripples moving over the water cells in view.
@@ -10465,11 +10515,13 @@ class Arena {
     this.drawGhosts(dt);
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
+    this.drawTorches(t,inView);
     s.players.forEach((p,i)=>{
-      if(inView(p.x,p.y,110)&&this.seen(p,i))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+      if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
+      this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+      if(p.alive&&!p.air&&this.waterCells?.length&&this.landAt(Math.floor(p.x/64),Math.floor(p.y/64))==='w')this.wade(p,t);
     });
     this.drawBushes(s,inView);
-    this.drawTorches(t,inView);
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;
