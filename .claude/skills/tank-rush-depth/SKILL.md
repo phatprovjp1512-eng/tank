@@ -121,7 +121,7 @@ Không bán sức mạnh, không cộng máu hay sát thương vĩnh viễn, kh�
 | Chọn Tài Lẻ | thẻ 3 lựa chọn, tiếng, tia vàng | không nói nó ăn khớp với cái nào đang có |
 | Mở rương | xu, tim, Tài Lẻ | mở là ra ngay, không có nhịp chờ |
 | Dọn sạch phòng | chữ PHÒNG ĐÃ SẠCH, cửa mở | không khoe ai làm gì |
-| Hạ trùm | rung, nổ, xu | vụ nổ dùng vòng xanh của drone (xem `tank-rush-visual-depth`) |
+| Hạ trùm | trùm rung, loé, vỡ tung thành đúng màu của nó, xu | xong là hết, chưa khoe đội đã đánh thế nào |
 | Cứu bạn | thanh cứu, bạn đứng dậy | người cứu chỉ được tính ở bảng cuối lượt (lời khen "Bạn tốt"), lúc cứu không có gì |
 | Thua | vào lại một nút | không cho thấy suýt nữa thì được gì |
 

@@ -1460,7 +1460,7 @@
     }
     // A blast that hurts heroes and monsters alike.
     boom(x, y, r, hero, mob, m = null, by = -1) {
-      this.e.emit('boom', {x, y}, by);
+      this.e.emit('boom', {x, y}, by, r === RULES.barrel.radius ? 'thung' : '');  // the picture is as wide as the blast
       for (const h of this.heroes) if (h.alive && !h.air && Math.hypot(h.x - x, h.y - y) < r + 6) {
         if (m) this.strike(h, m, hero / m.power, {knock: 40, a: Math.atan2(h.y - y, h.x - x)});
         else this.e.damage(this.heroes.indexOf(h), -1, hero);

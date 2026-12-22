@@ -20,6 +20,7 @@ const canvas = (w, h, paint) => {
 const made = new Map();
 const once = (key, make) => { let v = made.get(key); if (!v) made.set(key, v = make()); return v; };
 
+const WOOD = ['#b7874f', '#6b4428', '#dcb277'];
 // Bits that fly off a monster when it is hit or falls.
 const BITS = {
   nhot: ['#7fc75c', '#c0e97c', '#2a7658'], nhotcon: ['#7fc75c', '#c0e97c'], vua: ['#7fc75c', '#c0e97c', '#2a7658'],
@@ -194,7 +195,7 @@ Object.assign(Arena.prototype, {
   dungeonStart(s) {
     this.lit = s.plan.rooms.map((_, n) => n ? 0 : 1);
     this.gate = s.plan.doors.map((_, k) => s.dg.shut[k] === '1' ? 1 : 0);
-    this.dgTime = s.time; this.clearText = 0;
+    this.dgTime = s.time; this.clearText = 0; this.dying = null;
     const wide = this.ctx.canvas.clientWidth || 960; this.near = wide < 620 ? 1.26 : 1;   // closer on a phone
   },
 
@@ -338,6 +339,7 @@ Object.assign(Arena.prototype, {
         if (!p.air && this.waterCells.length && this.landAt(Math.floor(p.x / T), Math.floor(p.y / T)) === 'w') this.wade(p, t);
       }]);
     });
+    if (this.dying) { const q = this.dying; q.t += dt; if (q.t > .44) this.dying = null; else list.push([q.y + 26, () => this.dungeonDying(q)]); }
     list.sort((a, b) => a[0] - b[0]);
     for (const [, draw] of list) draw();
     for (const o of s.loot) if (inView(o.x, o.y, 20)) this.dungeonLoot(o, t);
@@ -406,6 +408,17 @@ Object.assign(Arena.prototype, {
       c.fillStyle = 'rgba(8,6,16,.35)'; c.fillRect(x - 6, y + 10, 12, 4);
       c.fillStyle = INK; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill(); c.fillStyle = '#5e789a'; c.beginPath(); c.arc(x, y, 7.5, 0, TAU); c.fill(); c.fillStyle = '#c6dae6'; c.beginPath(); c.arc(x - 2, y - 2, 3, 0, TAU); c.fill();
     }
+  },
+
+  // A boss that has just lost: it stands there shaking and flashing until it bursts.
+  dungeonDying(q) {
+    const art = sheetOf(q.kind), c = this.ctx;
+    if (!art) return;
+    const {cellW, cellH, anchor} = art.info, beat = Math.floor(q.t * 16);
+    c.save(); c.translate(Math.round(q.x) + (Math.floor(q.t * 30) % 2 ? 2 : -2), Math.round(q.y) + 26);
+    if (q.left) c.scale(-1, 1);
+    c.drawImage(beat % 3 ? art.img : art.white, 0, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
+    c.restore();
   },
 
   // ---- Monsters --------------------------------------------------------------------------------------
@@ -519,6 +532,7 @@ Object.assign(Arena.prototype, {
       d.fillStyle = g; d.fillRect(px - pr, py - pr, pr * 2, pr * 2);
     };
     if (target) lamp(target.x, target.y, 330, 1);
+    this.blastLight(lamp);
     s.players.forEach(p => { if (p.alive && p.team === 'hero' && p !== target) lamp(p.x, p.y, 190, .8); });
     c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, 960, 576); c.imageSmoothingEnabled = false;
   },
@@ -649,10 +663,10 @@ Object.assign(Arena.prototype, {
   mapMark(text, x, y, full) { const c = this.ctx; c.font = '900 ' + (full ? 20 : 10) + 'px VN, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#8d86b4'; c.fillText(text, x, y + (full ? 7 : 4)); },
 
   // ---- Events: sounds, sparks, shakes. Returns whether this file took care of it -----------------------
-  dungeonBurst({x, y, type, player}) {
+  dungeonBurst({x, y, type, player, item}) {
     const p = this.s.players[player], mine = player === this.me, near = this.s.players[this.me], calm = this.reduced;
     const shake = v => { if (!calm && (!near || Math.hypot(near.x - x, near.y - y) < 620)) this.shake = Math.max(this.shake, v); };
-    const spray = (n, colors, speed, size = 4, life = .4, up = 0) => { for (let k = 0; k < (calm ? Math.ceil(n / 3) : n); k++) { const a = Math.random() * TAU, v = speed * (.35 + Math.random() * .8); this.particles.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, ttl: life * (.5 + Math.random() * .7), color: colors[k % colors.length], size}); } };
+    const spray = (n, colors, speed, size = 4, life = .4, up = 0, g = 0) => { for (let k = 0; k < (calm ? Math.ceil(n / 3) : n); k++) { const a = Math.random() * TAU, v = speed * (.35 + Math.random() * .8); this.particles.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, ttl: life * (.5 + Math.random() * .7), color: colors[k % colors.length], size, g}); } };
     // Many of the same at once (ten arrows, a pile of coins) are one sound.
     const play = name => { const now = performance.now(), last = this.played ??= {}; if (now - (last[name] || 0) > 55) { last[name] = now; this.sound(name); } };
     const say = (text, color, ttl = 1) => this.labels.push({x, y: y - 34, text, color, ttl});
@@ -660,7 +674,7 @@ Object.assign(Arena.prototype, {
       case 'quaiha': {
         const big = MOBS[p?.kind]?.big || 0;
         spray(big ? 46 : 14, BITS[p?.kind] || BITS.cung, big ? 260 : 150, big ? 6 : 4, big ? .8 : .4, 40);
-        spray(big ? 20 : 5, ['#f4ecdc', '#c9bfae'], 80, 5, .35, 20);
+        this.blast(big ? 'vo' : 'tan', x, y - 4, big ? 64 : 12 + (MOBS[p?.kind]?.r || 14), {tone: BITS[p?.kind] || BITS.cung});
         play(big ? 'quaiToHa' : 'quaiHa'); if (big) shake(.55);
         return true;
       }
@@ -670,30 +684,39 @@ Object.assign(Arena.prototype, {
       case 'giap': spray(4, ['#ffffff', '#c6dae6'], 130, 3, .16); if (!this.plateAt || performance.now() - this.plateAt > 260) { this.plateAt = performance.now(); say('GIÁP!', '#c6dae6', .5); play('giapKeng'); } return true;
       case 'gai': spray(14, ['#a9f59a', '#ffffff'], 210, 3, .2); return true;
       case 'chi': { const n = this.tracks[player]?.number; if (n) { n.color = '#ffcf40'; n.ttl = .9; } spray(6, ['#ffcf40', '#ffffff'], 170, 3, .2); return true; }
-      case 'boom': this.blasts.push({x, y, r: 84, big: true, ttl: .35, life: .35}); spray(34, ['#ffdf80', '#f6a53c', '#ab3e17', '#fff4dc'], 280, 5, .45, 20); spray(10, ['#4a4458', '#6d667c'], 90, 7, .7, 40); play('no'); shake(.35); return true;
+      case 'boom': this.blast('lua', x, y, item === 'thung' ? Dungeon.RULES.barrel.radius : 84); if (item === 'thung') spray(12, WOOD, 230, 5, .55, 90, 520); play('no'); shake(item === 'thung' ? .45 : .3); return true;
       case 'choang': play('choang'); if (MOBS[p?.kind]?.big) say('CHOÁNG!', '#ffcf40', 1); return true;
       case 'goi': play('goi'); return true;
       case 'phun': play('phun'); return true;
       case 'ban': play('banTen'); return true;
       case 'huc': play('huc'); return true;
-      case 'dap': spray(16, ['#c9bfae', '#8f8579', '#f4ecdc'], 170, 4, .35, 30); this.blasts.push({x, y, r: MOBS[p?.kind]?.big === 2 ? 96 : 60, dust: true, ttl: .3, life: .3}); play('dap'); shake(MOBS[p?.kind]?.big === 2 ? .4 : .2); return true;
+      case 'dap': this.blast('bui', x, y + 6, MOBS[p?.kind]?.big === 2 ? 96 : 60, {heavy: MOBS[p?.kind]?.big === 2}); play('dap'); shake(MOBS[p?.kind]?.big === 2 ? .4 : .2); return true;
       case 'dam': play('dam'); return true;
       case 'vung': play('vung'); return true;
-      case 'roi': spray(12, ['#c9bfae', '#8f8579', '#a1f0f7'], 150, 4, .3, 20); this.blasts.push({x, y, r: 50, dust: true, ttl: .26, life: .26}); play('roi'); shake(.12); return true;
-      case 'gam': play('gam'); shake(.7); this.blasts.push({x, y, r: 170, dust: true, ttl: .5, life: .5}); say('NỔI ĐIÊN!', '#ff8a5a', 1.2); return true;
+      case 'roi': this.blast('bui', x, y, 54); play('roi'); shake(.12); return true;
+      case 'gam': play('gam'); shake(.7); this.blast('gam', x, y, 170); say('NỔI ĐIÊN!', '#ff8a5a', 1.2); return true;
       case 'boss': play('trumRa'); shake(.35); return true;
       case 'dot': play('dot'); return true;
       case 'cong': play('cong'); shake(.18); return true;
       case 'mocong': play('mocong'); return true;
       case 'keo': spray(14, ['#8df2ff', '#ffffff'], 110, 3, .35); return true;
       case 'sach': play('sach'); this.clearText = 1.5; return true;
-      case 'haboss': play('haBoss'); shake(.9); for (let k = 0; k < 3; k++) this.blasts.push({x: x + (Math.random() - .5) * 90, y: y + (Math.random() - .5) * 60, r: 90 + 30 * k, big: true, ttl: .5 + .12 * k, life: .5 + .12 * k}); spray(60, ['#ffcf40', '#ffffff', '#ff8a5a', '#ffe27a'], 330, 6, 1, 60); return true;
+      case 'haboss': play('haBoss'); shake(.9); {
+        // It cracks open in a few small bursts, then all of it goes at once.
+        const tone = BITS[p?.kind] || BITS.cung;
+        if (p && !calm) this.dying = {kind: p.kind, x, y, left: !!this.tracks[player]?.left, t: 0};
+        const mid = y - (sheetOf(p?.kind)?.top || 60) * .4;
+        if (!calm) for (let k = 0; k < 4; k++) this.blast('tan', x + [-34, 30, -12, 24][k], mid + [-18, 6, 30, -30][k], 46, {tone, wait: .1 * k});
+        this.blast('bui', x, y + 18, 170, {wait: calm ? 0 : .44, heavy: true}); this.blast('vo', x, mid, 130, {tone, wait: calm ? 0 : .42});
+        spray(24, ['#ffcf40', '#ffffff', '#ffe27a'], 260, 5, .9, 160, 420);
+        return true;
+      }
       case 'chong': play('chong'); return true;
-      case 'thung': spray(14, this.s.mapTheme === 'langmo' ? ['#d2905e', '#86452f', '#efbf8d'] : ['#b7874f', '#6b4428', '#dcb277'], 170, 5, .35, 40); play('thung'); return true;
+      case 'thung': spray(14, this.s.mapTheme === 'langmo' ? ['#d2905e', '#86452f', '#efbf8d'] : WOOD, 170, 5, .5, 90, 520); this.blast('tan', x, y, 26, {tone: this.s.mapTheme === 'langmo' ? 'langmo' : 'dat'}); play('thung'); return true;
       case 'xu': play('xu'); return true;
       case 'tim': spray(8, ['#ff5d73', '#ffb8c4'], 70, 3, .5, 40); play('tim'); return true;
       case 'mua': play('mua'); spray(20, ['#ffe27a', '#ffffff'], 130, 3, .6, 50); say('Cảm ơn quý khách!', '#a9f59a', 1.5); return true;
-      case 'co': play('co'); shake(.4); for (const h of this.s.players) if (h.team === 'hero') this.blasts.push({x: h.x, y: h.y, r: 120, dust: true, ttl: .5, life: .5}); say('CỜ HỒI SINH!', '#a9f59a', 1.8); return true;
+      case 'co': play('co'); shake(.4); for (const h of this.s.players) if (h.team === 'hero') this.blast('co', h.x, h.y, 90); say('CỜ HỒI SINH!', '#a9f59a', 1.8); return true;
       case 'xuong': play('xuong'); return true;
     }
     return false;

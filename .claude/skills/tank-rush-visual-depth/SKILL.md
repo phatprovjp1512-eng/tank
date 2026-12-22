@@ -36,6 +36,8 @@ node .claude/skills/tank-rush-visual-depth/scripts/fx-strip.cjs /tmp/claude-0/fx
 Mỗi hiệu ứng một hàng, mười khung từ 0 tới 433 ms, thêm một hàng xám. Khoảng 4 giây. Mở ảnh ra xem ở cỡ thật.
 
 - Tên là `type` của sự kiện: `explode hit shoot slam droneBlast block spin…` trong `burst()` (`dist/render.js`), `boom dap roi gam quaiha haboss…` trong `dungeonBurst()` (`dist/dungeon-art.js`, thêm `--mode explore`).
+- `boom/thung`: sự kiện kèm vật phẩm (thùng nổ rộng hơn Thuốc Nổ). `quaiha@nam`, `haboss@cua`: chuyện xảy ra với loại quái đó, để thấy đúng màu của nó.
+- `--page bản-cũ.html`: chụp bằng một bản một tệp khác, để có tấm trước khi sửa.
 - `play:fire`, `play:skill`, `play:hold:50` cho tướng đánh thật: `--hero blade`. Dùng để soi nhịp lấy đà, chạm, thu đòn của sprite.
 - `--frames 0,1,2,3` chọn khung (1/60 giây), `--size 260` ô to hơn, `--zoom 2` phóng to.
 
@@ -45,21 +47,23 @@ Chụp trước khi sửa, sửa, chụp lại cùng lệnh. Số ngẫu nhiên 
 
 Thứ tự trong `Arena.draw`: nền → bóng mây → cổng, căn cứ → vệt báo, chông (`dungeonGround`) → đồ rơi → vòng nhắm → `drawSlams`, `drawWaves`, `drawExcaliburs`, `drawGhosts` → đuốc → nhân vật và quái → **bụi cỏ** → đạn → `drawBlasts` → hạt → nhãn → bo → trời. Rồi ánh sáng (`dungeonLight` hoặc `drawLight`), rồi HUD.
 
-- **Hạt**: `this.particles.push({x, y, vx, vy, ttl, color, size})`. Chỉ có ô vuông một màu, bay thẳng đều, nhỏ dần ở cuối. Không trọng lực, không cản gió, không xoay, không đổi màu theo tuổi.
-- **Vòng nổ**: `this.blasts.push({x, y, r, ttl, life})`, vẽ trong `drawBlasts`. Chỉ có **một kiểu**: vòng tròn mịn màu xanh năng lượng của Kỹ Sư.
-- **Ánh sáng Hầm Ngục**: tấm tối 240 × 144 bị khoét lỗ ở phòng đang đứng và quanh anh hùng. Chỉ có sáng và tối, không có màu. Đuốc có quầng cam riêng vẽ thẳng lên cảnh (`drawTorches`); vụ nổ và đạn không rọi sáng gì.
+- **Nổ, bụi, tia trúng đòn**: `dist/blast-art.js`. Gọi `this.blast(kiểu, x, y, r, {tone, wait, heavy, color})`, `r` là bán kính gây sát thương thật. Kiểu nằm trong `RECIPES`: `lua` (thuốc nổ), `dien` (cầu của Kỹ Sư), `may` (drone), `bui` (dậm, đá rơi), `gam` (trùm gầm), `co` (cờ hồi sinh), `tan` (quái nhỏ chết), `vo` (quái lớn, trùm vỡ), `trung` (trúng đòn). Màu nằm trong `TONES`, hoặc đưa thẳng một danh sách màu.
+  - `blastGround` vẽ thứ nằm trên đất (vết cháy, vết nứt, vòng xung kích, bụi, khói đã nguội) **trước** vệt báo, nên không bao giờ che vệt báo hay quái. `drawBlasts` vẽ thứ trong không trung.
+  - Mỗi cụm khói hay lửa là một ảnh điểm ảnh, nặn hình một lần (`shape`) rồi tô màu theo từng nấc nguội dần. Hình được chuẩn bị sẵn trong khoảng một giây đầu trận; mỗi khung chỉ vẽ mới tối đa khoảng 2,5 ms.
+- **Hạt**: `this.particles.push({x, y, vx, vy, ttl, color, size})`, vẽ trong `drawParticles`. Thêm được `g` (rơi), `drag` (cản gió), `ramp` + `life` (đổi màu theo tuổi), `tail` (vệt dài bao nhiêu giây).
+- **Ánh sáng Hầm Ngục**: tấm tối 240 × 144 bị khoét lỗ ở phòng đang đứng và quanh anh hùng. Chỉ có sáng và tối, không có màu. Đuốc có quầng cam riêng vẽ thẳng lên cảnh (`drawTorches`); vụ nổ rọi sáng chỗ tối (`blastLight`) và hắt một quầng màu lên nền; đạn thì chưa.
 - Quái trúng đòn chớp trắng 0,09 giây (`tr.flash`).
 
-## 4. Lỗi đã soi ra (22/12/2026, chưa sửa)
+## 4. Lỗi đã soi ra (22/12/2026)
+
+Đã sửa trong `dist/blast-art.js`: vụ nổ trong Hầm Ngục ra vòng xanh của drone, `explode` chỉ là 30 ô vuông, `hit` gần như vô hình, trùm chết là biến mất ngay. Còn lại:
 
 Xếp theo mức đáng sửa. Hỏi người dùng trước khi làm cả loạt.
 
-1. **Thùng nổ, dậm chân, gầm và trùm chết đều ra vòng xanh của drone.** `dungeonBurst` ghi `big: true` và `dust: true` nhưng `drawBlasts` không đọc hai cờ đó. Lửa thuốc nổ thành năng lượng, bụi thành năng lượng, trùm chết là ba vòng xanh chồng nhau. Vừa sai chất liệu vừa trông như phép thuật.
-2. **`explode` chỉ là 30 ô vuông tung ra** rồi tắt sau 0,4 giây: không có cầu lửa, không khói, không vết cháy.
-3. **`hit` gần như vô hình**: vài chấm 4 px trong 0,17 giây, ở hàng xám không phân biệt được với nền. Đây là hiệu ứng người chơi thấy nhiều nhất.
-4. Quái chết bật ra mảnh vụn nhưng thân biến mất ngay, không có khung ngã.
-5. Tấm tối của Hầm Ngục chỉ một màu tím than, nên hang nấm, ngục đá và lăng mộ có cùng một không khí; nấm và pha lê không toả sáng.
-6. Bụi cỏ đứng im khi có người chạy qua.
+1. Quái nhỏ chết tan thành cụm khói đúng màu, nhưng chưa có khung ngã.
+2. Tấm tối của Hầm Ngục chỉ một màu tím than, nên hang nấm, ngục đá và lăng mộ có cùng một không khí; nấm và pha lê không toả sáng.
+3. Bụi cỏ đứng im khi có người chạy qua.
+4. `drawSlams`, `drawWaves`, vòng của các chiêu còn dùng nét cong mịn, chưa cùng kiểu với `blast-art.js`.
 
 Làm mốc để so: `slam` của Lao Thủ (vòng dẹt theo mặt đất, vết nứt ở lại sau khi bụi tan) và nhát chém của Song Kiếm là hai hiệu ứng tốt nhất hiện có.
 

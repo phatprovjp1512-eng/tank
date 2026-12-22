@@ -71,7 +71,7 @@ class Arena {
     this.sound=sound;
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.particles=[];
-    this.blasts=[];  // Kỹ Sư Drone orb explosions: {x, y, ttl}
+    this.blasts=[];  // explosions, dust and hit sparks (blast-art.js)
     this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
     this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
     this.waves=[];   // Hiệp Sĩ Khiên shield-slam shockwave cones: {x, y, a, n, ttl}
@@ -729,7 +729,7 @@ class Arena {
   burst({id,x,y,type,player,item}){
     if(id<=this.lastId)return;
     this.lastId=id;
-    if(this.s?.plan&&this.dungeonBurst({x,y,type,player}))return;
+    if(this.s?.plan&&this.dungeonBurst({x,y,type,player,item}))return;
     // Name of the picked item rises over the hero (only known types, so a bad packet shows nothing).
     if(type==='pickup'&&Object.hasOwn(bonuses,item)){
       const stacked=this.labels.filter(l=>l.ttl>.8&&Math.abs(l.x-x)<40).length;  // two pickups at once: one line each
@@ -782,21 +782,12 @@ class Arena {
       return;
     }
     if(type==='blast'||type==='droneBlast'){
-      // The orb (or the Q drone, bigger) goes off: white flash, a cyan shock ring, sparks, grey smoke.
+      // The orb goes off in her own light; the drone is a machine, so it burns and smokes too.
       const big=type==='droneBlast';
       this.sound(big?'droneBlast':'blast');
       if(!this.reduced)this.shake=Math.max(this.shake||0,big?.16:.08);
-      this.blasts.push({x,y,ttl:big?.55:.42,life:big?.55:.42,r:big?(window.Engine?.DRONE?.radius||52):undefined});
-      for(let i=0;i<(big?24:16);i++){
-        const a=i/16*6.28+Math.random()*.3, sp=(70+Math.random()*90);
-        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.12+Math.random()*.16,
-          color:['#ffffff','#c9f7ff','#5fd2ff','#2a7fe0'][i%4],size:i%5===0?3:2});
-      }
-      for(let i=0;i<6;i++){
-        const a=Math.random()*6.28, sp=10+Math.random()*18;
-        this.particles.push({x:x+Math.cos(a)*10,y:y+Math.sin(a)*8,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-14,ttl:.35+Math.random()*.25,
-          color:i%2?'#6d7590':'#474b66',size:4});
-      }
+      if(big)this.blast('may',x,y,window.Engine?.DRONE?.radius||52);
+      else this.blast('dien',x,y,window.Engine?.WEAPONS?.engineer?.blast?.radius||40);
       return;
     }
     if(type==='cut'||type==='spin'){
@@ -1236,16 +1227,17 @@ class Arena {
       }
       return;
     }
-    const colors=boom?['#fff','#ff8052','#ff4747','#7a7394']:
-      chest?['#fff','#fff2a6','#ffcf40','#7be053']:
+    if(boom){this.blast('lua',x,y-4,50);return;}
+    if(hit){this.blast('trung',x+(Math.random()-.5)*10,y-6+(Math.random()-.5)*10,this.s?.plan?15:18,{color:'#ff8095'});}
+    const colors=chest?['#fff','#fff2a6','#ffcf40','#7be053']:
       hit?['#fff','#ff8095','#ff3859']:
       skill?['#fff','#c2f3ff','#64f4ff','#2b82d9']:
       ['#fff',paints[player%4]?.[0]||'#64f4ff'];
-    const count=boom?30:chest?24:skill?18:hit?12:4;
+    const count=chest?24:skill?18:hit?9:4;
     for(let i=0;i<count;i++){
-      const a=Math.random()*6.28, speed=(.25+Math.random())*(boom?165:chest?140:skill?125:hit?110:70);
-      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(boom||chest ? .5 : .22)+.06,
-        color:colors[i%colors.length],size:boom?7:chest||hit||skill?4:3});
+      const a=Math.random()*6.28, speed=(.25+Math.random())*(chest?140:skill?125:hit?190:70);
+      this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(chest?.5:.22)+.06,
+        color:colors[i%colors.length],size:chest||hit||skill?4:3,drag:hit?6:0,tail:hit?.05:0});
     }
   }
 
@@ -2287,30 +2279,6 @@ class Arena {
       c.fillStyle='#173a74';c.fillRect(x-4,y-4,8,8);c.fillStyle='#5fd2ff';c.fillRect(x-3,y-3,6,6);c.fillStyle='#fff';c.fillRect(x-1,y-1,2,2);
     }
     c.restore();
-  }
-
-  drawBlasts(dt){
-    const c=this.ctx, R0=window.Engine?.WEAPONS?.engineer?.blast?.radius||40;
-    let n=0;
-    for(const b of this.blasts){
-      b.ttl-=dt;
-      if(b.ttl<=0)continue;
-      const k=1-b.ttl/(b.life||.42), ease=1-(1-k)**3, R=b.r||R0;
-      c.save();
-      if(k<.17){
-        // 1-2 frame white flash at the core.
-        c.fillStyle='#ffffff';c.beginPath();c.arc(b.x,b.y,12+k*50,0,Math.PI*2);c.fill();
-      }
-      c.globalAlpha=Math.max(0,1-k);
-      c.fillStyle='rgba(95, 210, 255, .18)';
-      c.beginPath();c.arc(b.x,b.y,R*(.5+.5*ease),0,Math.PI*2);c.fill();
-      c.strokeStyle=k<.35?'#c9f7ff':k<.7?'#5fd2ff':'#2a7fe0';
-      c.lineWidth=Math.max(1,Math.round(4*(1-k)));
-      c.beginPath();c.arc(b.x,b.y,R*(.4+.6*ease),0,Math.PI*2);c.stroke();
-      c.restore();
-      this.blasts[n++]=b;
-    }
-    this.blasts.length=n;
   }
 
   // Royal Crusader Aegis Greatshield (Q): expands smoothly in front of Hiệp Sĩ Khiên with clean
@@ -3467,7 +3435,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -3515,6 +3483,7 @@ class Arena {
     if(this.viewH<.6){c.globalAlpha=1-this.viewH/.6;this.drawClouds(c,sx0,sy0,sliceW,sliceH,t);c.globalAlpha=1;}
     this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
+    this.blastGround(dt,inView);
     if(s.plan)this.dungeonGround(s,t,dt,inView);
     // Power-up pickups
     for(const item of s.items){
@@ -3599,19 +3568,9 @@ class Arena {
       if(inView(m.x,m.y,80))this.missile(m,s.players,t);
     }
     for(const b of s.beams||[])this.beam(b);
-    this.drawBlasts(dt);
+    this.drawBlasts(inView);
+    this.drawParticles(dt,inView);
     let n=0;
-    for(const p of this.particles){
-      p.x+=p.vx*dt;p.y+=p.vy*dt;p.ttl-=dt;
-      if(p.ttl<=0)continue;
-      if(inView(p.x,p.y,20)){
-        const size=Math.ceil(p.size*Math.min(1,p.ttl*6));
-        c.fillStyle=p.color;c.fillRect(Math.round(p.x),Math.round(p.y),size,size);
-      }
-      this.particles[n++]=p;
-    }
-    this.particles.length=n;
-    n=0;
     c.font='900 12px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
     for(const l of this.labels){
       l.ttl-=dt;l.y-=24*dt;

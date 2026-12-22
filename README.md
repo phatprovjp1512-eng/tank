@@ -443,6 +443,7 @@ Chạy từ thư mục gốc. Bộ kiểm thử sử dụng các module tích h�
 node tests/physics.cjs
 node tests/audit.cjs
 node tests/scenery.cjs
+node tests/blast.cjs
 node tests/browser-smoke.cjs
 node tests/rooms.cjs
 node tests/match.cjs
@@ -457,6 +458,7 @@ node bundle.cjs Tank-Rush.html
 | --- | --- |
 | `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45, các chế độ và bot học (cả trận đông người), bản đồ từng chế độ (đi tới được mọi ô, đối xứng, không xuất phát trong nước, rương trong phòng), bụi cỏ và nước; đảo lớn 129 × 89 (sân bay, thị trấn, liền một khối), sảnh chờ (không mất máu, không ra khỏi sân, người vào thay bot), máy bay, nhảy dù (có đà, không khựng, tầm bay, ghì dù trước khi chạm đất, máy khách đoán đúng đường bay), bot đáp gần chỗ đã nhắm và khắp đảo. |
 | `node tests/scenery.cjs` | Hoạ sĩ nền chạy không cần trình duyệt, đúng như trong Worker: mọi chủ đề và sân vẽ kín từng điểm ảnh, vẽ theo thứ tự nào cũng ra một hình, bụi che đủ ô của nó. Khoảng 14 giây. |
+| `node tests/blast.cjs` | Vụ nổ, bụi và tia trúng đòn chạy không cần trình duyệt: mọi kiểu và màu đều chạy tới hết, không để lại gì, không văng quá tầm sát thương, khói không che người quá nửa giây. |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận mọi chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu khung đầy đủ (kèm bản đồ) quá 1 MB, nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy Bo chạy đúng như trong game: đảo lớn, 20 người, sảnh chờ và máy bay (khung đầy đủ khoảng 60 KB). Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
 | `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
 | `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. Thêm `--team` để huấn luyện Đấu Đội 4v4: số thứ hai là số trận mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của đội bot đã học khi gặp đội bot mặc định. Ví dụ `node tests/train.cjs 24 160 --team --write`. |
@@ -492,6 +494,7 @@ node bundle.cjs Tank-Rush.html
 | `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
 | `dist/engine.js` | Bản đồ từng chế độ và địa hình, mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
 | `dist/dungeon.js`, `dist/dungeon-art.js` | Hầm Ngục: luật (phòng, quái, trùm, Tài Lẻ, hàng xén, cứu bạn, gói tin) và hình (camera, quái, vệt báo, HUD) |
+| `dist/blast-art.js` | Vụ nổ, bụi, tia trúng đòn, khói và vết cháy, vẽ bằng điểm ảnh; mỗi thứ nổ ra đúng chất liệu của nó (thuốc nổ ra lửa, dậm chân ra bụi, trùm vỡ thành màu của nó) |
 | `dist/skydive.js` | Cú nhảy dù nhìn thấy: độ cao và phối cảnh, dáng rơi sấp và dáng treo dưới dù của 8 tướng (ghép từ khung đứng của từng tướng, không đụng tới sheet) |
 | `dist/scenery.js` | Hoạ sĩ nền: mặt đất, tường, nước, bụi cỏ, đồ trang trí, bóng đổ, máy bay, dù và mây, vẽ từng điểm ảnh theo dải màu. Chạy trong Worker, trang cấm Worker thì chạy trên luồng chính |
 | `dist/render.js`, `dist/showcase.js` | Ghép nền, bụi, ánh sáng, đuốc, bóng mây, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |

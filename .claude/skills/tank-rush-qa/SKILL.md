@@ -27,6 +27,10 @@ node tests/scenery.cjs
 ```
 
 ```bash
+node tests/blast.cjs
+```
+
+```bash
 node tests/rooms.cjs
 ```
 
@@ -73,6 +77,7 @@ Lệnh cuối phải in `0`.
 | --- | --- |
 | `tests/physics.cjs` | Luật từng tướng, chế độ, va chạm, 1.000 mê cung. Mỗi tướng có một khối test riêng. |
 | `tests/scenery.cjs` | Hoạ sĩ nền `dist/scenery.js` không cần trình duyệt: không đụng `document`, vẽ kín, vẽ lại y hệt, bụi che đủ ô |
+| `tests/blast.cjs` | Vụ nổ, bụi, tia trúng đòn (`dist/blast-art.js`) không cần trình duyệt: mọi kiểu, mọi màu, chạy tới hết, không để lại gì, không văng quá tầm, khói không che người quá nửa giây. 5 giây. |
 | `tests/audit.cjs` | Soak test: trọn trận mọi chế độ (cả Hỗn Chiến), đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
 | `tests/rooms.cjs` | Phòng 12 người, đồng bộ qua BroadcastChannel. |
 | `tests/match.cjs` | Phòng Đấu Đội (chia đội, đổi đội, tối đa 4 mỗi đội, 8 người) và ghép trận 4v4 qua PeerJS giả lập: hai nhóm gặp nhau, vé, huỷ tìm, chỗ chờ bị chiếm. Dịch vụ PeerJS thật bị chặn trong môi trường phát triển, nên đây là phép thử duy nhất cho ghép trận. |
