@@ -2264,7 +2264,8 @@
     const p = engine.state.players[i], drop = engine.brains[i]?.drop, plane = engine.state.plane;
     if (!drop) return {jump: p.air === 'plane' && !!plane && plane.t >= plane.open};
     if (p.air === 'plane') return {jump: !!plane && plane.t >= drop.at};
-    if (d2(p, drop) < 14 ** 2) return {};
+    // Let go in time: the jumper still coasts for about its speed times CHUTE.ease.
+    if (d2(p, drop) < (12 + Math.hypot(p.vx || 0, p.vy || 0) * CHUTE.ease) ** 2) return {};
     const a = Math.atan2(drop.y - p.y, drop.x - p.x);
     return {moveA: a, a};
   }
@@ -2557,13 +2558,16 @@
   // (Engine#seat). opts.drop: then everyone boards a plane that flies straight across the island
   // from a random side at PLANE.speed px/s, starting `margin` px off the map. Its door opens over
   // the map; a fresh press of fire or Q jumps (bots pick a place and jump near it) and whoever is
-  // still aboard is dropped `edge` cells before the far side. A jumper glides down for CHUTE.time
-  // s, steering at CHUTE.speed px/s over walls; in the plane or under the canopy nobody shoots, is
-  // shot or loses health to the storm. Landing stops a hero for CHUTE.recover s. The storm waits
-  // until the drop is over.
+  // still aboard is dropped `edge` cells before the far side. A jumper is in the air for CHUTE.time
+  // s: free fall for the first `fall` s, then under a canopy. It flies, it does not walk: it leaves
+  // the door with `carry` of the plane's speed, and its velocity (p.vx, p.vy) eases towards where
+  // you steer (`dive` px/s in free fall, `glide` under the canopy, slowing over the last `flare` s)
+  // or to a stop within about `ease` s. `speed` is the average, for the bots' choice of a landing spot. In the plane or in the air
+  // nobody shoots, is shot or loses health to the storm. Landing stops a hero for CHUTE.recover s.
+  // The storm waits until the drop is over.
   const LOBBY = {arrive: 0.7, pace: 0.55, max: 120};
   const PLANE = {speed: 400, margin: 320, edge: 3};
-  const CHUTE = {time: 6.5, speed: 300, recover: 0.3};
+  const CHUTE = {time: 6.5, fall: 2.2, speed: 300, dive: 340, glide: 290, flare: 0.9, ease: 0.4, carry: 0.6, recover: 0.3};
 
   class Engine {
     // `lives` is kept for old callers: passing 1 turns on one-hit kills, like opts.oneHitKill.
@@ -3110,7 +3114,7 @@
 
     // land, cols: the map's terrain letters and width in cells (shallow water slows walking).
     static movePlayer(p, input, dt, walls, speedMul = 1, land = '', cols = 0) {
-      if (p.air === 'plane' || p.air === 'chute') return;  // the plane and the glide run in Engine#skyStep
+      if (p.air === 'plane' || p.air === 'chute') return;  // the plane and the fall run in Engine#skyStep
       if (p.powerTime > 0) {
         p.powerTime = Math.max(0, p.powerTime - dt);
         if (!p.powerTime) p.power = '';
@@ -5008,7 +5012,7 @@
       if (plane.t >= plane.dur) s.plane = null;
     }
 
-    // In the plane: wait for a press (once the door is open). Under the canopy: steer, come down.
+    // In the plane: wait for a press (once the door is open). In the air: steer, come down.
     skyStep(p, i, input, dt, press) {
       if (p.air === 'plane') {
         const plane = this.state.plane;
@@ -5016,16 +5020,28 @@
         else if (press && plane.t >= plane.open) this.jump(p, i);
         return;
       }
-      const [vx, vy] = moveVector(input);
-      if (vx || vy) {
-        p.body = Math.atan2(vy, vx);
-        p.x = clamp(p.x + vx * CHUTE.speed * dt, RADIUS + 4, this.worldW - RADIUS - 4);
-        p.y = clamp(p.y + vy * CHUTE.speed * dt, RADIUS + 4, this.worldH - RADIUS - 4);
-      }
+      Engine.glide(p, input, dt, this.worldW, this.worldH);
+      if (!p.alt) this.land(p, i);
+    }
+
+    // One step of a jumper's flight (also run by a guest for its own hero). p.alt goes from 1 at the
+    // plane's door to 0 on the ground.
+    static glide(p, input, dt, worldW, worldH) {
+      const [ix, iy] = moveVector(input);
+      const left0 = p.alt * CHUTE.time;  // seconds to touchdown; the canopy is flared over the last of them
+      const top = CHUTE.time - left0 < CHUTE.fall ? CHUTE.dive : CHUTE.glide * Math.min(1, 0.25 + left0 / CHUTE.flare * 0.75);
+      const k = 1 - Math.exp(-dt / CHUTE.ease);
+      p.vx = (p.vx || 0) + (ix * top - (p.vx || 0)) * k;
+      p.vy = (p.vy || 0) + (iy * top - (p.vy || 0)) * k;
+      const x = p.x + p.vx * dt, y = p.y + p.vy * dt;
+      p.x = clamp(x, RADIUS + 4, worldW - RADIUS - 4);
+      p.y = clamp(y, RADIUS + 4, worldH - RADIUS - 4);
+      if (p.x !== x) p.vx = 0;
+      if (p.y !== y) p.vy = 0;
+      if (Math.hypot(p.vx, p.vy) > 30) p.body = Math.atan2(p.vy, p.vx);
       if (Number.isFinite(input.a)) p.a = heading(input.a);
-      p.skyT = Math.max(0, (p.skyT || 0) - dt);
-      p.alt = p.skyT / CHUTE.time;
-      if (!p.skyT) this.land(p, i);
+      const left = left0 - dt;
+      p.alt = left > 1e-6 ? left / CHUTE.time : 0;
     }
 
     jump(p, i) {
@@ -5034,14 +5050,16 @@
       p.x = clamp(p.x, RADIUS + 4, this.worldW - RADIUS - 4);
       p.y = clamp(p.y, RADIUS + 4, this.worldH - RADIUS - 4);
       p.air = 'chute';
-      p.skyT = CHUTE.time;
       p.alt = 1;
+      p.vx = plane ? Math.cos(plane.a) * PLANE.speed * CHUTE.carry : 0;
+      p.vy = plane ? Math.sin(plane.a) * PLANE.speed * CHUTE.carry : 0;
+      if (plane) p.body = plane.a;
       this.emit('jump', p, i);
     }
 
     land(p, i) {
       p.air = '';
-      delete p.alt; delete p.skyT;
+      delete p.alt; delete p.vx; delete p.vy;
       separateFromWalls(p, this.state.walls);
       p.recover = CHUTE.recover;
       this.emit('land', p, i);

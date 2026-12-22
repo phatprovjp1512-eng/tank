@@ -4,7 +4,7 @@
 // and times Engine.step (rules and bots) and Arena.draw (canvas calls) on every frame.
 //
 //   node .claude/skills/tank-rush-performance/scripts/perf-report.cjs [scene] [--slow N] [--save file.json] [--against file.json]
-//     scene      quick, team, brawl, lobby, plane, ground, fight (default: all of them)
+//     scene      quick, team, brawl, lobby, plane, fall, ground, fight (default: all of them)
 //     --slow N   slow the CPU down N times, a rough stand-in for a phone
 //     --save     keep the numbers; --against compares with numbers saved before a change
 //
@@ -18,10 +18,10 @@ const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const URL = 'file://' + path.join(ROOT, 'releases', 'Tank-Rush.html');
 const args = process.argv.slice(2), value = k => { const i = args.indexOf(k); return i < 0 ? '' : args[i + 1]; };
 const slow = +value('--slow') || 1;
-// Scene: the mode card to click, and how many seconds of match to skip.
+// Scene: the mode card to click, how many seconds of match to skip, and whether to jump out then.
 const SCENES = {
   quick: ['quick', 6], team: ['team', 25], brawl: ['brawl', 20],
-  lobby: ['royale', 2], plane: ['royale', 18], ground: ['royale', 45], fight: ['royale', 120],
+  lobby: ['royale', 2], plane: ['royale', 18], fall: ['royale', 19, true], ground: ['royale', 45], fight: ['royale', 120],
 };
 const wanted = args.filter(a => SCENES[a]);
 (async () => {
@@ -29,7 +29,7 @@ const wanted = args.filter(a => SCENES[a]);
   try { ({chromium} = require('playwright')); } catch { console.log('Playwright is not installed: nothing measured.'); process.exit(0); }
   const browser = await chromium.launch(), rows = {}, errors = [];
   for (const id of wanted.length ? wanted : Object.keys(SCENES)) {
-    const [mode, skip] = SCENES[id];
+    const [mode, skip, jump] = SCENES[id];
     const page = await browser.newPage({viewport: {width: 1280, height: 760}});
     page.on('pageerror', e => errors.push(id + ': ' + e.message));
     await page.goto(URL);
@@ -57,6 +57,11 @@ const wanted = args.filter(a => SCENES[a]);
       for (let f = 0; f < seconds * 60 && e.state.phase !== 'end'; f++) window.__step.call(e, 1 / 60, [{}]);
       return e.state.phase;
     }, skip);
+    const leap = () => page.evaluate(() => {
+      const e = window.__engine, me = e.state.players[0];
+      for (let f = 0; f < 600 && me.air === 'plane'; f++) window.__step.call(e, 1 / 60, [{fire: f % 20 < 4}]);
+    });
+    if (jump) await leap();
     if (slow > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: slow});
     await page.waitForTimeout(700);  // ground squares painted, sprites decoded
     rows[id] = await page.evaluate(() => new Promise(done => {

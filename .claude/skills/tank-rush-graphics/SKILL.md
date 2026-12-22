@@ -40,16 +40,23 @@ Mỗi điểm ảnh là một hàm của toạ độ thế giới `(x, y)` và `
 | `walls` | Mặt trên (sáng) và mặt trước (tối) của tường, theo chất liệu |
 | `waves` | 4 khung nước |
 
-Bụi cỏ (`leaves`) vẽ riêng vì phải nằm trên nhân vật. `Scenery.plane()`, `Scenery.canopy(màu)`, `Scenery.clouds()` là sprite vẽ một lần rồi giữ.
+Bụi cỏ (`leaves`) vẽ riêng vì phải nằm trên nhân vật. `Scenery.plane()`, `Scenery.canopy(màu, giai đoạn, nghiêng)`, `Scenery.cloth(màu, bước)` (dù nằm đất), `Scenery.puff(n)` (mây trên trời), `Scenery.clouds()` (bóng mây) là sprite vẽ một lần rồi giữ.
 
 **Chạy ở đâu.** `makeScenery` được chuyển thành chữ và chạy lại trong một Worker (`hire`). Worker chỉ trả về mảng điểm ảnh; luồng chính biến nó thành canvas. Vì thế trong `makeScenery`:
 
 - không dùng biến nào khai báo bên ngoài hàm;
-- không đụng `document` hay `window` trên đường đi của `pixels()` và `leaves()`. Chỉ `toCanvas`, `clouds`, `plane`, `canopy` được dùng.
+- không đụng `document` hay `window` trên đường đi của `pixels()` và `leaves()`. Chỉ `toCanvas`, `clouds`, `plane`, `canopy`, `cloth`, `puff` được dùng.
 
 Trang cấm Worker thì `ahead()` làm cùng việc đó trên luồng chính, từng bước ngắn. Mảnh chưa kịp vẽ hiện bản phác (`sketch`). Thứ đang ở trên màn hình được vẽ trước, kể cả bụi: bóng của bụi nằm sẵn trong nền, nên thiếu bụi thì nhìn như một cái hố. Phải thử cả hai đường (`--no-worker`).
 
 Ánh sáng nằm trong `render.js`: `drawLight` (Thám Hiểm tối, có đèn quanh người, đuốc, rương; chế độ khác chỉ tối nhẹ hai mép) và `drawClouds` (bóng mây, chỉ trên nền cỏ).
+
+**Trên trời.** `render.js#drawSky` vẽ, `dist/skydive.js` giữ luật nhìn:
+
+- **Một luật độ cao cho mọi thứ** (máy bay, người, mây): vật ở độ cao `h` trên điểm đất `(x, y)` thì vẽ cao hơn `Skydive.lift(h)` px, to hơn và trôi nhanh hơn `Skydive.near(độ cao của mình, h)` lần. Bóng nằm dưới đất, lệch xuống dưới bên phải, chụm vào chân khi chạm đất. Đừng đặt vật trên trời bằng số lẻ riêng.
+- **Người đứng yên cỡ, đất mới lớn dần.** Camera hạ cùng nhân vật (`Skydive.zoom`), nên `k*zoom` của mình luôn là 1,5. Đó là thứ tạo cảm giác rơi, cộng với lớp sương mờ tan dần, mây trôi qua và vệt gió.
+- `Skydive.height(alt)` đổi thời gian (`alt` giảm đều) thành độ cao: rơi nhanh dần, dù phanh gấp, xuống chậm, ghì lại trước khi chạm đất.
+- **Dáng trên không** ghép từ khung `poses` của từng tướng: bỏ tay và vũ khí, thêm tay mới, dang hoặc đung đưa chân. Bảng `SPEC` ghi hàng, cột và màu tay áo từng tướng. Không bao giờ gọi `tank()` hay dáng chạy cho người đang ở trên trời: chân sẽ chạy giữa không trung (lỗi đã gặp).
 
 ## 3. Luật hình
 
@@ -81,7 +88,7 @@ node build.mjs && node bundle.cjs releases/Tank-Rush.html
 node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs /tmp/claude-0/before --sheet
 ```
 
-16 cảnh, khoảng 45 giây. Ghi tên cảnh để chụp ít hơn: `quick team brawl explore yard swamp lobby plane chute coast village river field bush wade gate`. Thêm `--phone` cho màn hình 844 × 390, `--no-worker` cho trang cấm Worker. Số ngẫu nhiên cố định nên trước và sau là cùng một chỗ; riêng bot và thời gian thật có thể lệch chút ít.
+17 cảnh, khoảng 45 giây. Ghi tên cảnh để chụp ít hơn: `quick team brawl explore yard swamp lobby plane fall chute coast village river field bush wade gate`. Thêm `--phone` cho màn hình 844 × 390, `--no-worker` cho trang cấm Worker. Số ngẫu nhiên cố định nên trước và sau là cùng một chỗ; riêng bot và thời gian thật có thể lệch chút ít.
 
 1. Chụp `before` **trước khi** sửa.
 2. Sửa một thứ lớn nhất.

@@ -2087,12 +2087,51 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  e.step(1/60,[{}]);e.step(1/60,[{fire:true}]);
  assert.equal(me.air,'chute','fire jumps out');
  assert(me.alt>0.9,'high up at first');
+ // It leaves the door with the plane's speed, and flies: no sudden start, stop or turn.
+ {const v=Math.hypot(me.vx,me.vy);assert(v>200&&v<=400,'carried on by the plane ('+Math.round(v)+' px/s)');}
  const x0=me.x, y0=me.y;
  const toward={right:me.x<e.worldW/2,left:me.x>=e.worldW/2,down:me.y<e.worldH/2,up:me.y>=e.worldH/2};  // inward from the edge
- for(let f=0;f<60;f++)e.step(1/60,[toward]);
- assert(Math.hypot(me.x-x0,me.y-y0)>200,'steer the parachute');
- for(let f=0;f<60*8&&me.air;f++)e.step(1/60,[{}]);
+ let last={x:me.x,y:me.y,vx:me.vx,vy:me.vy,alt:me.alt};
+ const fly=(input,frames)=>{for(let f=0;f<frames&&me.air;f++){
+  e.step(1/60,[input]);
+  if(!me.air)break;
+  assert(Math.hypot(me.vx-last.vx,me.vy-last.vy)<45,'the velocity changes smoothly');
+  assert(Math.hypot(me.x-last.x,me.y-last.y)<=8,'no jumps in the air');
+  assert(me.alt<last.alt,'always coming down');
+  last={x:me.x,y:me.y,vx:me.vx,vy:me.vy,alt:me.alt};
+ }};
+ fly(toward,120);
+ assert(Math.hypot(me.x-x0,me.y-y0)>300,'steer in free fall');
+ const going=Math.hypot(me.vx,me.vy), x1=me.x, y1=me.y;
+ fly({},6);assert(Math.hypot(me.x-x1,me.y-y1)>going*.05,'it coasts when you let go');
+ fly({},84);assert(Math.hypot(me.vx,me.vy)<20,'and has stopped a second and a half later');
+ fly({},60*8);
  assert.equal(me.air,'','touch down');assert(me.alive&&me.hp===me.maxHp,'landing hurts nobody');
+ assert(me.vx===undefined&&me.vy===undefined&&me.alt===undefined,'nothing of the flight is left on the ground');
+ {const x=me.x,y=me.y;for(let f=0;f<30;f++)e.step(1/60,[{}]);assert(Math.hypot(me.x-x,me.y-y)<2,'no sliding after the landing');}
+ // How far a jumper gets: what bots count on when they pick a place (80 % of speed x time).
+ {const C=Engine.CHUTE, q={x:100,y:5000,air:'chute',alt:1,vx:0,vy:0};let n=0;
+  for(;q.alt>0&&n<1000;n++)Engine.glide(q,{right:true},1/60,20000,20000);
+  assert(Math.abs(n/60-C.time)<.05,'the fall lasts '+C.time+' s');
+  assert(q.x-100>C.speed*C.time*.8+100&&q.x-100<C.speed*C.time*1.1,'reach '+Math.round(q.x-100)+' px');
+  assert(q.vx<C.glide*.6,'the canopy is flared before touchdown');}
+ // A guest flies its own hero ahead of the host by the same rule: replaying a third of a second of
+ // steering on an older frame ends where the host does.
+ {const h={x:3000,y:3000,air:'chute',alt:1,vx:200,vy:-90};let old='';
+  for(let n=0;n<330;n++){
+   const input=n%120<70?{right:true,up:n%50<25}:n%120<95?{left:true}:{};
+   if(n%60===0)old=JSON.stringify(h);
+   Engine.glide(h,input,1/90,9000,9000);Engine.glide(h,input,1/60-1/90,9000,9000);
+   if(n%60===20){const g=JSON.parse(old);for(let k=n-20;k<=n;k++)Engine.glide(g,k%120<70?{right:true,up:k%50<25}:k%120<95?{left:true}:{},1/60,9000,9000);
+    assert(Math.hypot(g.x-h.x,g.y-h.y)<3&&Math.abs(g.alt-h.alt)<1e-6,'a guest foresees its own flight ('+Math.hypot(g.x-h.x,g.y-h.y).toFixed(1)+' px off)');}
+  }}
+ const aims=e.brains.map(b=>b&&b.drop?{x:b.drop.x,y:b.drop.y}:null), touch={};
+ for(let f=0;f<60*40&&s.players.some(p=>p.alive&&(p.air==='plane'||p.air==='chute'));f++){
+  const up=s.players.map(p=>p.air==='chute');e.step(1/60);
+  s.players.forEach((p,i)=>{if(up[i]&&!p.air&&i)touch[i]={x:p.x,y:p.y};});
+ }
+ {const off=Object.keys(touch).filter(i=>aims[i]).map(i=>Math.hypot(touch[i].x-aims[i].x,touch[i].y-aims[i].y)).sort((a,b)=>a-b);
+  assert(off.length>=5&&off[Math.floor(off.length/2)]<90,'most bots land where they aim (median '+Math.round(off[Math.floor(off.length/2)])+' px off, '+off.length+' bots)');}
  for(let f=0;f<60*40&&s.players.some(p=>p.alive&&(p.air==='plane'||p.air==='chute'));f++)e.step(1/60);
  assert(s.players.every(p=>!p.alive||(p.air!=='plane'&&p.air!=='chute')),'every bot jumps and lands');
  assert(!s.plane,'the plane flies off');

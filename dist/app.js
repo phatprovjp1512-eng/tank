@@ -141,6 +141,20 @@ function tone(from,to,seconds,vol=.04,delay=0,type='square'){
   gain.gain.setValueAtTime(vol,t);gain.gain.exponentialRampToValueAtTime(.0001,t+seconds);
   osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+seconds);
 }
+// Rushing air or cloth: filtered noise whose pitch slides from one frequency to another.
+let hissBuffer=null;
+function hiss(from,to,seconds,vol=.03,delay=0,q=.8){
+  if(!audio||!audible||audio.state!=='running')return;
+  if(!hissBuffer){
+    hissBuffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+    const d=hissBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain(),t=audio.currentTime+delay;
+  src.buffer=hissBuffer;src.loop=true;filter.type='bandpass';filter.Q.value=q;
+  filter.frequency.setValueAtTime(from,t);filter.frequency.exponentialRampToValueAtTime(to,t+seconds);
+  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(vol,t+Math.min(.08,seconds*.3));gain.gain.linearRampToValueAtTime(.0001,t+seconds);
+  src.connect(filter);filter.connect(gain);gain.connect(audio.destination);src.start(t,Math.random()*.5);src.stop(t+seconds);
+}
 function sound(type){
   switch(type){
     case 'laser':tone(1750,90,.48,.07,0,'sawtooth');tone(830,270,.34,.045);break;
@@ -153,11 +167,15 @@ function sound(type){
     case 'throw':tone(520,160,.14,.04,0,'triangle');tone(1200,700,.08,.02,0,'sine');break;
     case 'charged':tone(1320,1320,.06,.035,0,'square');tone(1760,1760,.08,.03,.06,'square');break;
     case 'leap':tone(300,900,.22,.05,0,'triangle');break;
-    // Chạy Bo opening: engines' drone aboard, the plane taking off, the jump, the canopy, touchdown.
+    // Chạy Bo opening: engines' drone aboard, take-off, out of the door, the rush of the fall (every
+    // .3 s while it lasts), the canopy cracking open, the quiet glide, touchdown and its settling cloth.
     case 'hum':tone(62,58,.55,.018,0,'sawtooth');tone(124,118,.5,.008,0,'square');break;
     case 'takeoff':tone(70,190,1.4,.035,0,'sawtooth');break;
-    case 'jump':tone(900,240,.32,.035,0,'triangle');tone(180,520,.18,.03,.24,'square');break;
-    case 'land':tone(150,48,.2,.06,0,'square');break;
+    case 'jump':hiss(500,1900,.5,.09);tone(420,150,.3,.02,0,'triangle');break;
+    case 'wind':hiss(900,1200,.46,.07);break;
+    case 'canopy':hiss(1500,320,.34,.16,0,.6);tone(130,52,.22,.07,.05,'triangle');break;
+    case 'glide':hiss(420,360,.46,.045);break;
+    case 'land':tone(150,48,.2,.06,0,'square');hiss(700,240,.5,.05,.06);break;
     case 'join':tone(880,1320,.07,.012,0,'triangle');break;
     case 'slam':tone(160,40,.32,.1,0,'sawtooth');tone(900,300,.12,.04,0,'square');break;
     case 'dive':tone(1100,260,.3,.05,0,'triangle');break;
@@ -1612,7 +1630,8 @@ function hud(s){
       touch.matches?'Trên máy bay · chạm nút bắn hoặc Q để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
   }else if(player.air==='chute'&&player.alive){
     color='#9be1ff';
-    hint=(touch.matches?'Đang nhảy dù · cần trái lái dù':'Đang nhảy dù · WASD lái dù')+' · chạm đất sau '+Math.ceil((player.alt??0)*(Engine.CHUTE?.time||6.5))+'s';
+    const falling=(1-(player.alt??0))*Engine.CHUTE.time<Engine.CHUTE.fall;
+    hint=(falling?'Rơi tự do · ':'Đang lượn dù · ')+(touch.matches?'cần trái bẻ lái':'WASD bẻ lái')+' · chạm đất sau '+Math.ceil((player.alt??0)*(Engine.CHUTE?.time||6.5))+'s';
   }
   else if(skillHold&&player.alive){
     color=skillHold.cancel?'#ff7070':'#9be1ff';
@@ -1694,6 +1713,11 @@ function hud(s){
   put('keys',hint);
 }
 
+// A guest moves its own hero at once, by the host's rules: on the ground, or falling and gliding.
+function foretell(p,command,dt){
+  if(p.air==='chute')Engine.glide(p,command,dt,state.worldW,state.worldH);
+  else Engine.movePlayer(p,command,dt,state.walls,mapOpts.speedMul||1,state.terrain,state.cols);
+}
 function reconcile(){
   const real=state.players[me];
   if(state.phase!=='play'||!real.alive||previous?.round!==state.round){
@@ -1709,7 +1733,7 @@ function reconcile(){
   for(const entry of historyInputs){
     const consumed=entry.seq===confirmed?.seq&&Number.isFinite(confirmed.elapsed)?confirmed.elapsed:0;
     const dt=Math.min(budget,Math.max(0,entry.dt-consumed));
-    if(dt>0)Engine.movePlayer(next,entry.command,dt,state.walls,mapOpts.speedMul||1,state.terrain,state.cols);
+    if(dt>0)foretell(next,entry.command,dt);
     budget-=dt;
   }
   if(predicted&&Math.hypot(predicted.x-next.x,predicted.y-next.y)<26){
@@ -1727,7 +1751,7 @@ function guestStep(mine,now,dt){
   }
   if(!predicted)return;
   historyInputs.at(-1).dt+=dt;
-  Engine.movePlayer(predicted,mine,dt,state.walls,mapOpts.speedMul||1,state.terrain,state.cols);
+  foretell(predicted,mine,dt);
   const factor=Math.exp(-dt*22);
   errorX*=factor;errorY*=factor;
 }
@@ -1738,6 +1762,7 @@ function interpolate(t){
     // No slide across the map after a teleport gate (or a respawn): jump straight there.
     if(!q||Math.abs(p.x-q.x)+Math.abs(p.y-q.y)>120)return p;
     const v={...p,x:q.x+(p.x-q.x)*ratio,y:q.y+(p.y-q.y)*ratio};
+    if(p.air==='chute'&&q.air==='chute')v.alt=q.alt+(p.alt-q.alt)*ratio;
     if('a' in p){const delta=p.a-q.a;v.a=q.a+Math.atan2(Math.sin(delta),Math.cos(delta))*ratio}
     return v;
   };

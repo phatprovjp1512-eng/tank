@@ -3,7 +3,7 @@
 //
 //   node scene-shots.cjs <out dir> [scene ...] [--phone] [--no-worker] [--sheet]
 //
-// Scenes: quick team swamp brawl explore yard lobby plane chute coast village river bush wade gate.
+// Scenes: quick team swamp brawl explore yard lobby plane fall chute coast village river bush wade gate.
 // --phone  a 844x390 touch screen.  --no-worker  as on a page that forbids workers.  --sheet  also one contact sheet, sheet.png.
 // Build first: node bundle.cjs releases/Tank-Rush.html
 const path=require('node:path'),fs=require('node:fs');
@@ -16,7 +16,7 @@ fs.mkdirSync(out,{recursive:true});
 const SCENES={
   quick:['quick',6], team:['team',14], brawl:['brawl',9], explore:['explore',7], yard:['test',2],
   swamp:['team',4,{layout:2}],
-  lobby:['royale',9], plane:['royale',0,{air:'plane',more:4}], chute:['royale',0,{air:'chute',more:1.3}],
+  lobby:['royale',9], plane:['royale',0,{air:'plane',more:4}], fall:['royale',0,{air:'chute',more:1.3}], chute:['royale',0,{air:'chute',more:3.6}],
   coast:['royale',0,{air:'down',by:'s',next:'w'}], village:['royale',0,{air:'down',by:'f',next:'r'}],
   river:['royale',0,{air:'down',by:'x',next:'w'}], field:['royale',0,{air:'down',by:'d',next:'d'}],
   bush:['team',3,{by:'b',next:'b'}], wade:['team',3,{by:'w',next:'w',layout:2}], gate:['quick',2,{gate:true}]

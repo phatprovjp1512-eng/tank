@@ -18,7 +18,7 @@ const read = f => fs.readFileSync(path.join(ROOT, 'dist', f), 'utf8');
 const app = read('app.js'), render = read('render.js'), engine = read('engine.js');
 const quiet = process.argv.includes('--quiet');
 
-// The two functions are lifted out of the app's closure by name; if they are renamed, say so.
+// The functions are lifted out of the app's closure by name; if they are renamed, say so.
 function lift(name) {
   const at = app.indexOf('function ' + name + '(');
   if (at < 0) throw new Error('no function ' + name + '() in dist/app.js: update sound-report.cjs');
@@ -29,7 +29,7 @@ function lift(name) {
   }
   throw new Error('unbalanced ' + name + '()');
 }
-const toneSrc = lift('tone'), soundSrc = lift('sound');
+const toneSrc = lift('tone') + '\nlet hissBuffer = null;\n' + lift('hiss'), soundSrc = lift('sound');
 const cues = [...soundSrc.matchAll(/case '([A-Za-z]+)':/g)].map(m => m[1]);
 
 // Everything the code can ask for: literal names, plus engine events that reach this.sound(type).
@@ -58,7 +58,8 @@ const unused = cues.filter(c => !mentioned(c));
       const ctx = new OfflineAudioContext(1, Math.ceil(RATE * seconds), RATE);
       for (const [cue, at] of plan) {
         const audio = {state: 'running', currentTime: at, destination: ctx.destination,
-          createOscillator: () => ctx.createOscillator(), createGain: () => ctx.createGain()};
+          sampleRate: RATE, createOscillator: () => ctx.createOscillator(), createGain: () => ctx.createGain(),
+          createBuffer: (...a) => ctx.createBuffer(...a), createBufferSource: () => ctx.createBufferSource(), createBiquadFilter: () => ctx.createBiquadFilter()};
         new Function('audio', 'audible', toneSrc + '\n' + soundSrc + '\nsound(' + JSON.stringify(cue) + ');')(audio, true);
       }
       return (await ctx.startRendering()).getChannelData(0);

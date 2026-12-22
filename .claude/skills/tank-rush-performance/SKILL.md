@@ -35,6 +35,7 @@ Kết quả 22/12/2026, tính bằng ms. "Luật" gồm cả bot, "vẽ" là l�
 | Hỗn Chiến | 0,2 / 0,6 / 1,2 | 0,5 / 1,7 / 3,6 | 60 |
 | Chạy Bo: sảnh | 0,2 / 0,5 / 1,0 | 0,5 / 2,0 / 3,8 | 60 |
 | Chạy Bo: máy bay | 0,1 / 0,9 / 1,3 | 0,4 / 3,1 / 8,2 | **37–44** |
+| Chạy Bo: rơi và bung dù | 0,1 / 0,3 / 2,1 | 0,8 / 2,9 / 3,7 | 29–45 |
 | Chạy Bo: dưới đất, còn đông | 0,3 / 0,7 / 1,5 | 1,6 / 2,2 / 5,8 | 49 |
 | Chạy Bo: giao tranh cuối | 0,2 / 0,6 / 1,0 | 0,9 / 2,0 / 9,1 | 56 |
 
@@ -43,6 +44,7 @@ Kết quả 22/12/2026, tính bằng ms. "Luật" gồm cả bot, "vẽ" là l�
 - Máy tính thường còn dư rất nhiều. Đừng tối ưu cho máy tính khi chưa đo được chỗ chậm.
 - Máy yếu thì **lúc ngồi máy bay** nặng nhất: cả màn hình trôi, mỗi giây cần khoảng 50 mảnh nền mới. JavaScript chỉ tốn 8 ms, phần còn lại là trình duyệt tô điểm ảnh. Tắt thử từng lớp (mây, viền tối, máy bay, bụi) thì mỗi lớp chỉ trả lại vài khung, không có thủ phạm riêng. Máy thử không có GPU nên phần này bị thổi phồng; điện thoại thật có thể khá hơn. Phải nhờ người dùng thử trên máy của họ mới biết.
 - Trước khi có `dist/scenery.js`, cùng phép đo cho máy bay 55, dưới đất 42–51, sảnh 59, giao tranh 58 khung/giây.
+- Máy bay được xoay sẵn một lần đúng cỡ màn hình (`turnedPlane`), mỗi khung chỉ chép: xoay ảnh lớn mỗi khung tốn khoảng 5 khung/giây ở máy yếu. Bóng mây dưới đất tắt dần khi lên cao vì lớp sương đã thay nó. So hai bản phải dùng cùng số ngẫu nhiên và chạy xen kẽ: cùng một bản, hai lần đo cảnh máy bay có thể lệch 10 khung/giây.
 - Muốn nhẹ nữa thì bắt đầu từ: ít lớp vẽ chồng lên nhau hơn, và bot ở xa người chơi nghĩ thưa hơn.
 
 Khi người dùng báo giật, hỏi máy gì, trình duyệt gì, cảnh nào.

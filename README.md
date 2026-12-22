@@ -18,8 +18,15 @@ Theo lối quen thuộc của thể loại sinh tồn (không chép game nào):
 
 1. **Sảnh chờ.** Trận mở ở sân bay của đảo, trong khung vạch vàng. Người chơi vào ngay; bot vào dần ("Đã vào x/20"). Ở đây chạy thử, bắn thử thoải mái: không ai mất máu, không ai ra khỏi sân. Chơi một mình thì chờ 15 giây; trực tuyến thì 40 giây, hoặc 3 giây nếu cả 20 chỗ đều là người.
 2. **Máy bay.** Hết giờ chờ, mọi người lên một máy bay bay thẳng ngang đảo theo hướng ngẫu nhiên, qua gần giữa đảo. Đường bay là vạch vàng trên bản đồ nhỏ và bản đồ lớn (phím **M**). Camera lùi ra xa. Cửa mở khi máy bay vào tới đảo.
-3. **Nhảy dù.** Bấm chuột, Space, Q (điện thoại: nút bắn hoặc Q) để nhảy. Ai chưa nhảy sẽ tự nhảy ở cuối đường bay. Dù rơi 6,5 giây; lái bằng phím di chuyển hoặc cần trái (300 px/giây, nhanh gấp đôi đi bộ). Trên không thì chưa bắn được và không trúng đạn. Vòng bo đầu chờ cho tới khi mọi người đã đáp.
-4. **Đáp đất.** Tên khu vừa đáp hiện ở đầu màn hình. Bot chọn chỗ đáp khác nhau (phần lớn là địa danh gần đường bay), nên đảo có người khắp nơi.
+3. **Nhảy dù.** Bấm chuột, Space, Q (điện thoại: nút bắn hoặc Q) để nhảy. Ai chưa nhảy sẽ tự nhảy ở cuối đường bay. Cả cú nhảy dài 6,5 giây, lái bằng phím di chuyển hoặc cần trái:
+   - **Ra cửa**: còn đà của máy bay, lộn một vòng.
+   - **Rơi tự do** 2,2 giây: nằm sấp dang tay chân, đầu quay theo hướng bay, tối đa 340 px/giây.
+   - **Bung dù**: dù tuôn ra, căng dần rồi giật người lên.
+   - **Lượn dù**: treo dưới dù, dù nghiêng và người đung đưa theo hướng lái, tối đa 290 px/giây. Vòng vàng dưới đất là chỗ sẽ chạm đất.
+   - **Ghì dù** 0,9 giây cuối: chậm lại rồi chạm đất.
+
+   Bay thì có đà: bẻ lái hay thả phím đều mất khoảng nửa giây mới ăn, nên thả sớm để dừng đúng chỗ. Trên không thì chưa bắn được và không trúng đạn. Vòng bo đầu chờ cho tới khi mọi người đã đáp.
+4. **Đáp đất.** Nhân vật khuỵu gối, dù đổ xuống bên cạnh rồi tan. Tên khu vừa đáp hiện ở đầu màn hình. Bot chọn chỗ đáp khác nhau (phần lớn là địa danh gần đường bay), nên đảo có người khắp nơi.
 
 Trên đảo lớn, bot chỉ biết địch trong khoảng 1500 px (cộng những ai nó nhìn thấy) và đi dạo giữa các địa danh trong vùng an toàn, nên một trận đủ 20 người kéo dài khoảng 5–6 phút. Bản đồ nhỏ cũng chỉ hiện địch trong khoảng đó.
 
@@ -394,7 +401,7 @@ node bundle.cjs Tank-Rush.html
 
 | Lệnh | Nội dung |
 | --- | --- |
-| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45, các chế độ và bot học (cả trận đông người), bản đồ từng chế độ (đi tới được mọi ô, đối xứng, không xuất phát trong nước, rương trong phòng), bụi cỏ và nước; đảo lớn 129 × 89 (sân bay, thị trấn, liền một khối), sảnh chờ (không mất máu, không ra khỏi sân, người vào thay bot), máy bay, nhảy dù, lái dù, đáp đất và bot đáp khắp đảo. |
+| `node tests/physics.cjs` | Kiểm tra điều khiển, va chạm, kỹ năng, điểm số, 1.000 mê cung nhỏ, mê cung lớn 65 × 45, các chế độ và bot học (cả trận đông người), bản đồ từng chế độ (đi tới được mọi ô, đối xứng, không xuất phát trong nước, rương trong phòng), bụi cỏ và nước; đảo lớn 129 × 89 (sân bay, thị trấn, liền một khối), sảnh chờ (không mất máu, không ra khỏi sân, người vào thay bot), máy bay, nhảy dù (có đà, không khựng, tầm bay, ghì dù trước khi chạm đất, máy khách đoán đúng đường bay), bot đáp gần chỗ đã nhắm và khắp đảo. |
 | `node tests/scenery.cjs` | Hoạ sĩ nền chạy không cần trình duyệt, đúng như trong Worker: mọi chủ đề và sân vẽ kín từng điểm ảnh, vẽ theo thứ tự nào cũng ra một hình, bụi che đủ ô của nó. Khoảng 14 giây. |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận mọi chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu khung đầy đủ (kèm bản đồ) quá 1 MB, nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy Bo chạy đúng như trong game: đảo lớn, 20 người, sảnh chờ và máy bay (khung đầy đủ khoảng 60 KB). Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
 | `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
@@ -424,7 +431,8 @@ node bundle.cjs Tank-Rush.html
 | `dist/index.html`, `dist/style.css` | Menu, giao diện trận, hộp thoại, bố cục máy tính và di động |
 | `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
 | `dist/engine.js` | Bản đồ từng chế độ và địa hình, mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
-| `dist/scenery.js` | Hoạ sĩ nền: mặt đất, tường, nước, bụi cỏ, đồ trang trí, bóng đổ, máy bay và dù, vẽ từng điểm ảnh theo dải màu. Chạy trong Worker, trang cấm Worker thì chạy trên luồng chính |
+| `dist/skydive.js` | Cú nhảy dù nhìn thấy: độ cao và phối cảnh, dáng rơi sấp và dáng treo dưới dù của 8 tướng (ghép từ khung đứng của từng tướng, không đụng tới sheet) |
+| `dist/scenery.js` | Hoạ sĩ nền: mặt đất, tường, nước, bụi cỏ, đồ trang trí, bóng đổ, máy bay, dù và mây, vẽ từng điểm ảnh theo dải màu. Chạy trong Worker, trang cấm Worker thì chạy trên luồng chính |
 | `dist/render.js`, `dist/showcase.js` | Ghép nền, bụi, ánh sáng, đuốc, bóng mây, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
 | `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, kiểm thử. Chín skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |

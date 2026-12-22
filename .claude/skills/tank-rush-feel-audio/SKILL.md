@@ -21,7 +21,7 @@ license: MIT
 
 **Đường đi của một phản hồi.** Engine gọi `this.emit(type, point, player, item)`, sự kiện nằm trong `state.events` 0,28 giây. Mỗi khung, `Arena.draw` đưa từng sự kiện qua `burst()` (`dist/render.js`). `lastId` bảo đảm một sự kiện chỉ phát một lần, kể cả ở máy khách nhận lại cùng sự kiện nhiều khung. `burst()` thêm hạt, vòng sóng, nhãn, rung màn hình và gọi `this.sound(tên)`.
 
-**Tiếng.** Tất cả tổng hợp trong `dist/app.js`: `tone(từ, tới, giây, âmLượng, trễ, dạngSóng)` nối thẳng vào `audio.destination`. `sound(tên)` là một `switch` lớn, tên lạ rơi vào tiếng bấm mặc định. `unlock()` tạo `AudioContext` sau lần bấm đầu tiên (trình duyệt bắt buộc). Không có tệp âm thanh nào, và nên giữ vậy vì game phát hành dạng một tệp HTML.
+**Tiếng.** Tất cả tổng hợp trong `dist/app.js`: `tone(từ, tới, giây, âmLượng, trễ, dạngSóng)` nối thẳng vào `audio.destination`. `hiss(từ, tới, giây, âmLượng, trễ, q)` là tiếng ồn lọc dải, cho gió, vải, hơi. `sound(tên)` là một `switch` lớn, tên lạ rơi vào tiếng bấm mặc định. `unlock()` tạo `AudioContext` sau lần bấm đầu tiên (trình duyệt bắt buộc). Không có tệp âm thanh nào, và nên giữ vậy vì game phát hành dạng một tệp HTML.
 
 **Rung.** `this.shake` là số giây còn lại; biên độ là 24 × `shake` px, lệch ngẫu nhiên mỗi khung (`draw`, chỗ `if(this.shake>0)`). Nhiều cú cùng lúc thì lấy số lớn nhất, không cộng.
 

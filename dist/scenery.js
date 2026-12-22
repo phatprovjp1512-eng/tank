@@ -1040,38 +1040,111 @@ function plane(){
   return planeArt={plane:make(pix),shadow:make(pix.map(c=>c?pack(10,16,30):0)),half:h};
 }
 
-// A parachute in a team's or player's colour: seven panels, lit from the upper left. 68 x 50 px,
-// the lines leave it at y = 34.
-const canopies={};
-function canopy(colour){
-  if(canopies[colour])return canopies[colour];
-  const W=68,H=50, cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const c=cv.getContext('2d'),img=c.createImageData(W,H),out=new Uint32Array(img.data.buffer), [r,g,b]=rgb(colour);
-  const tone=(k,base)=>{const [p,q,s]=base;return k>1?pack(p+(255-p)*(k-1)|0,q+(255-q)*(k-1)|0,s+(235-s)*(k-1)|0):pack(p*k|0,q*k|0,Math.min(255,s*(k*.8+.2))|0)};
-  const cloth=[[r,g,b],[246,240,228]], solid=new Uint8Array(W*H);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const u=(x-W/2+.5)/32, v=(y-32)/29;
-    const wide=Math.sqrt(Math.max(0,1-Math.min(0,v)**2));
-    if(wide===0)continue;
-    const a=u/wide;
-    if(Math.abs(a)>=1)continue;
-    const p=(Math.asin(a)/Math.PI+.5)*7, n=Math.floor(p), f=p-n;
-    // Every panel bellies out: its lower edge hangs in a curve.
-    const hem=32+3.4*Math.sin(f*Math.PI)-Math.abs(u)**2*4;
-    if(y>hem+5||y<3)continue;
-    if(y>hem){if(y<hem+4&&Math.abs(u)<.93){out[x+y*W]=tone(.36+f*.08,cloth[n%2]);solid[x+y*W]=1;}continue}
-    let k=1.02-u*.26-(v+.45)*.34+(.5-Math.abs(f-.5))*.22-(f>.86?.16:0);
-    k=Math.round(k*7)/7;
-    out[x+y*W]=tone(Math.max(.45,Math.min(1.35,k)),cloth[n%2]);solid[x+y*W]=1;
-    if(y>hem-1.6)out[x+y*W]=tone(.7,cloth[0]);
+// A round parachute in a player's colour with its lines: {img, x, y}, drawn with (x, y) at the
+// jumper's feet. stage: 0 the bundle streams out, 1 a narrow bulb, 2 half open, 3 blown past its
+// size, 4 and 5 open (it breathes between the two). lean -4..4: tilted towards where it flies, the
+// jumper trailing behind. Seven bellied panels, a vent on top, lit from the upper left.
+const canopies={}, SHAPES=[[4,30,.9],[13,34,.3],[27,37,.72],[47,30,1.08],[42,36,1],[43,35,1.02]];
+const REACH=35;  // hands on the risers, above the feet
+function canopy(colour,stage=4,lean=0){
+  const key=colour+'|'+stage+'|'+lean;
+  if(canopies[key])return canopies[key];
+  const W=136,H=140, ox=W/2, oy=H-2, [hw,hh,mouth]=SHAPES[stage], out=new Uint32Array(W*H), solid=new Uint8Array(W*H);
+  const [r,g,b]=rgb(colour), cloth=[[r,g,b],[248,241,226]], line=pack(38,33,56), knot=pack(214,204,188);
+  const tone=(k,base)=>{const [p,q,s]=base;return k>1?pack(p+(255-p)*(k-1)|0,q+(255-q)*(k-1)|0,s+(240-s)*(k-1)|0):pack(p*k|0,q*(k*.96+.02)|0,Math.min(255,s*(k*.8+.2))|0)};
+  // The hem hangs this high over the hands; the whole canopy turns about the hands.
+  const up=stage===0?16:stage===1?24:27, tilt=lean*.05, cs=Math.cos(tilt), sn=Math.sin(tilt);
+  const hands=oy-REACH, place=(u,v)=>[ox+u*cs-v*sn,hands+u*sn+v*cs];  // u right, v down, from the hands
+  // Lines first: from the hem down to the two risers.
+  const thread=(x0,y0,x1,y1,c)=>{
+    const n=Math.max(1,Math.round(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));
+    for(let k=0;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(x>=0&&y>=0&&x<W&&y<H)out[x+y*W]=c;}
+  };
+  for(let n=0;n<=7;n++){
+    const a=Math.sin((n/7-.5)*Math.PI)*.97, side=n<4?-1:1;
+    const [hx,hy]=place(a*hw*mouth,-up+3-a*a*4);
+    thread(hx,hy,ox+side*11,hands,line);
   }
-  const rim=ink('#1a1626');
-  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=x+y*W;if(!solid[i]&&(solid[i-1]||solid[i+1]||solid[i-W]||solid[i+W]))out[i]=rim;}
-  c.putImageData(img,0,0);
-  return canopies[colour]=cv;
+  if(stage>0)for(const side of [-1,1])for(let k=0;k<2;k++)out[ox+side*11+(k?-side:0)+(hands-1)*W]=knot;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=x+.5-ox, dy=y+.5-hands, u=dx*cs+dy*sn, v=-dx*sn+dy*cs+up;  // v = 0 at the hem, negative above
+    if(stage===0){
+      // The bundle: a fluttering strip.
+      const w=hw-1+2*Math.sin(v*.35)-(v<-hh+8?(-hh+8-v)*.4:0), mid=Math.sin(v*.21+1)*3;
+      if(v>2||v<-hh||Math.abs(u-mid)>w)continue;
+      out[x+y*W]=tone(1.05-(u-mid)/w*.28-(Math.sin(v*.35)<-.4?.2:0),cloth[Math.floor((v+60)/9)%2]);solid[x+y*W]=1;continue;
+    }
+    const h=Math.min(1,-v/hh), full=Math.sqrt(Math.max(0,1-Math.max(0,h)**2.3)), wide=full*(1-(1-mouth)*Math.pow(1-Math.max(0,h),2.2));
+    if(wide<=.02)continue;
+    const a=u/(hw*wide);
+    if(Math.abs(a)>=1)continue;
+    const p=(Math.asin(a)/Math.PI+.5)*7, n=Math.min(6,Math.floor(p)), f=p-n;
+    // Seen a little from above: the front of the hem bows down, and each panel bellies below it.
+    const hem=(1-a*a)*5+2.8*Math.sin(f*Math.PI)*Math.min(1,hw/30)-1;
+    if(v>hem||v<-hh)continue;
+    let k=1.06-a*.24-(1-h)*.2+(.5-Math.abs(f-.5))*.26-(f>.87||f<.05?.2:0);
+    if(a<-.12&&a>-.62&&h>.45&&h<.86)k+=.12;                     // sheen on the lit shoulder
+    if(v>hem-2)k-=.24;                                          // the hem's tape
+    if(h>.93&&Math.abs(a)<.62){out[x+y*W]=pack(44,36,60);solid[x+y*W]=1;continue;}  // vent
+    k=Math.round(k*8)/8;
+    out[x+y*W]=tone(Math.max(.45,Math.min(1.32,k)),cloth[n%2]);solid[x+y*W]=1;
+  }
+  const rim=pack(26,22,38), edge=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=x+y*W;if(!solid[i]&&(solid[i-1]||solid[i+1]||solid[i-W]||solid[i+W]))edge.push(i);}
+  for(const i of edge)out[i]=rim;
+  return canopies[key]={img:toCanvas(out,W,H),x:ox,y:oy};
 }
 
-return {Map:Map2D,CHUNK,FRAMES,clouds,plane,canopy,textures};
+// The same cloth on the ground after a landing, 0 just tipping over .. 2 flat and crumpled.
+const cloths={};
+function cloth(colour,step){
+  const key=colour+'|'+step;
+  if(cloths[key])return cloths[key];
+  const W=104,H=56, out=new Uint32Array(W*H), solid=new Uint8Array(W*H), [r,g,b]=rgb(colour), pair=[[r,g,b],[248,241,226]];
+  const hw=[44,46,45][step], hh=[20,14,11][step], cy=H-6-hh, {n32,n64}=textures();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const u=(x+.5-W/2)/hw, v=(y+.5-cy)/hh, bump=(n32[(x*2&M)+(y*3+step*70&M)*N]-128)/128;
+    const d=Math.hypot(u,v)+bump*(.1+step*.07);
+    if(d>1)continue;
+    // Panels run from the vent, which has slid to one side.
+    const a=Math.atan2(v+.5-step*.2,u-.25)+bump*.25*step, n=Math.floor((a/Math.PI+1)*7);
+    let k=.98-u*.14-v*.2+bump*(.25+step*.12)+((n64[(x*3&M)+(y*5&M)*N]-128)/128)*.18;
+    if(d>.88)k-=.16;
+    k=Math.round(k*7)/7;k=Math.max(.5,Math.min(1.25,k));
+    const [p,q,s]=pair[n&1];
+    out[x+y*W]=k>1?pack(p+(255-p)*(k-1)|0,q+(255-q)*(k-1)|0,s+(240-s)*(k-1)|0):pack(p*k|0,q*k|0,Math.min(255,s*(k*.8+.2))|0);solid[x+y*W]=1;
+  }
+  const rim=pack(26,22,38), edge=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=x+y*W;if(!solid[i]&&(solid[i-1]||solid[i+1]||solid[i-W]||solid[i+W]))edge.push(i);}
+  for(const i of edge)out[i]=rim;
+  return cloths[key]={img:toCanvas(out,W,H),x:W/2,y:H-8};
+}
+
+// A cloud seen from above, between the plane and the island: soft lumps run together, lit from the
+// upper left, in five flat tones. n 0..2.
+const puffs=[];
+function puff(n){
+  if(puffs[n])return puffs[n];
+  const W=200,H=120, out=new Uint32Array(W*H), shade=ramp('9db0d2 bccbe4 d8e3f2 eef4fb ffffff'), {n32,n16}=textures(), lumps=[];
+  for(let k=0;k<11;k++){const a=k/11*6.283+hash(k,n,71)*.5;lumps.push([W/2+Math.cos(a)*(30+hash(k,n,72)*30),H/2+Math.sin(a)*(12+hash(k,n,73)*12),18+hash(k,n,74)*15]);}
+  lumps.push([W/2-8,H/2-5,36],[W/2+18,H/2+3,32]);
+  const high=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let f=0;
+    for(const [cx,cy,R] of lumps){const u=(x-cx)/R,v=(y-cy)/(R*.84),d=u*u+v*v;if(d<1)f+=(1-d)*(1-d);}
+    f+=((n32[(x+n*90&M)+(y&M)*N]-128)/330+(n16[(x&M)+(y+n*50&M)*N]-128)/600)*Math.min(1,f*2.2);
+    high[x+y*W]=f>.17?Math.sqrt(f-.17)*30:0;
+  }
+  for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
+    const i=x+y*W;
+    if(!high[i])continue;
+    const l=(high[i+2]-high[i-2])*.09+(high[i+2*W]-high[i-2*W])*.12+Math.min(1,high[i]/30)*.42;
+    out[i]=shade[l>.6?4:l>.34?3:l>.1?2:l>-.16?1:0];
+  }
+  return puffs[n]=toCanvas(out,W,H);
+}
+
+return {Map:Map2D,CHUNK,FRAMES,clouds,plane,canopy,cloth,puff,textures};
 };
 const Scenery=makeScenery();
 if(typeof window!=='undefined'){

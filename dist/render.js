@@ -77,6 +77,8 @@ class Arena {
     this.dashFx=[];  // Song Kiếm Ảnh Bộ launch sonic-boom rings & blink-back shadow lightning
     this.blinkFrom={};
     this.puppetPos={};
+    this.jumpers={};  // who is in the air (or has just landed): smoothed pose and canopy, see trackSky
+    this.cloths=[];   // canopies lying on the ground after a landing: {x, y, color, dir, t}
     this.ghostBuf=null;
     this.ghostSeq=0;
     this.labels=[];
@@ -479,60 +481,196 @@ class Arena {
     c.restore();
   }
 
-  // In the sky, over everything on the ground: parachutes (with their shadows) and the plane.
-  drawSky(s,me,t,dt,inView){
-    const c=this.ctx, chutes=s.players.map((p,i)=>[p,i]).filter(([p])=>p.alive&&p.air==='chute'&&inView(p.x,p.y,160));
-    for(const [p] of chutes){
-      const k=p.alt??0;
-      c.fillStyle='rgba(8, 6, 16, '+(0.18+0.22*(1-k)).toFixed(2)+')';
-      c.beginPath();c.ellipse(Math.round(p.x),Math.round(p.y+14),10+8*(1-k),4+3*(1-k),0,0,Math.PI*2);c.fill();
-    }
-    const pl=s.plane;
-    if(pl&&inView(pl.x,pl.y,260)){
-      const art=Scenery.plane();
-      c.save();c.globalAlpha=.3;c.translate(Math.round(pl.x+90),Math.round(pl.y+120));c.rotate(pl.a);c.scale(.85,.85);
-      c.drawImage(art.shadow,-art.half,-art.half);c.restore();
-    }
-    // Back to front by height: the highest canopy last.
-    chutes.sort((a,b)=>(a[0].alt??0)-(b[0].alt??0));
-    for(const [p,i] of chutes){
-      const k=p.alt??0, lift=Math.round(16+70*k), scale=1+0.45*k;
-      const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:i%4, light=paints[ci][1];
-      c.save();
-      c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);
-      // Canopy: a striped dome with lines down to the harness.
-      // High enough that the health bar over the head sits under it.
-      const sway=Math.sin(t*2.2+i)*2, top=-86;
-      c.strokeStyle='#241f33';c.lineWidth=1;
-      c.beginPath();for(const [x,y,to] of [[-27,20,-6],[-11,23,-3],[11,23,3],[27,20,6]]){c.moveTo(x+sway,top+y);c.lineTo(to,-10);}c.stroke();
-      c.drawImage(Scenery.canopy(light),Math.round(sway)-34,top-14);
-      c.restore();
-      c.save();
-      c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);c.translate(-Math.round(p.x),-Math.round(p.y));
-      this.tank(p,i,i===me,false,t,dt);
-      c.restore();
-    }
-    if(pl&&inView(pl.x,pl.y,260)){
-      const art=Scenery.plane();
-      c.save();c.translate(Math.round(pl.x),Math.round(pl.y));c.rotate(pl.a);
-      c.drawImage(art.plane,-art.half,-art.half);
-      // Propellers: a flickering blur in front of each engine; lights on the wing tips.
-      for(const y of [-82,-36,36,82]){
-        c.fillStyle='rgba(225, 234, 250, '+(0.3+0.2*Math.sin(t*70+y)).toFixed(2)+')';
-        c.fillRect(38,y-17,3,34);
-        const turn=Math.sin(t*41+y)*16;c.fillStyle='#2b3046';c.fillRect(39,y-Math.abs(turn),1,Math.abs(turn)*2);
+  // Every jumper's motion in the air, smoothed for the picture: which way the head points in free
+  // fall, how far the canopy leans, how the body swings under it. Runs before anything is drawn,
+  // and lays the canopy on the ground where someone has just landed.
+  trackSky(s,me,dt,t){
+    this.jumpers||={};
+    s.players.forEach((p,i)=>{
+      let j=this.jumpers[i];
+      if(p.air!=='chute'||!p.alive){
+        if(p.air==='plane'&&this.tracks[i])Object.assign(this.tracks[i],{x:p.x,y:p.y});
+        if(j&&p.alive&&!p.air&&!j.down){
+          j.down=.34;
+          this.cloths.push({x:p.x,y:p.y,color:j.color,dir:j.lean>0?-1:1,t:0});
+        }
+        if(j?.down&&(j.down-=dt)<=0)delete this.jumpers[i];
+        return;
       }
-      if(Math.floor(t*2)%2===0){c.fillStyle='#ff4d6d';c.fillRect(0,-116,4,4);c.fillStyle='#7be053';c.fillRect(0,112,4,4);}
-      c.restore();
-      // Exhaust: a few grey puffs behind the engines.
-      if(!this.reduced&&Math.random()<dt*30){
-        const back=-22, side=[-82,-36,36,82][Math.floor(Math.random()*4)];
-        const ca=Math.cos(pl.a), sa=Math.sin(pl.a);
-        this.particles.push({x:pl.x+back*ca-side*sa,y:pl.y+back*sa+side*ca,vx:-ca*60,vy:-sa*60,ttl:.35,color:'rgba(220, 226, 240, .6)',size:3});
+      const vx=p.vx||0, vy=p.vy||0, since=Skydive.opening(p.alt??0);
+      if(this.tracks[i])Object.assign(this.tracks[i],{x:p.x,y:p.y});
+      if(!j||j.down){
+        const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:i%4;
+        j=this.jumpers[i]={face:p.body||0,lean:0,swing:0,push:0,view:0,color:paints[ci][1],open:since>=0};
       }
-      // The engines' drone while you are aboard.
-      if(s.players[me]?.air==='plane'&&t-(this.humAt||0)>0.5){this.humAt=t;this.sound('hum');}
+      // Turn towards where it flies, the short way round.
+      if(Math.hypot(vx,vy)>40){const d=Math.atan2(vy,vx)-j.face;j.face+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt*7));}
+      if(since>=0&&!j.open){
+        // The canopy catches: a jolt, a puff of air, the crack of the cloth.
+        j.open=true;j.push=(vx>=0?1:-1)*9;j.jolt=1;
+        if(i===me)this.sound('canopy');
+      }
+      j.jolt=Math.max(0,(j.jolt||0)-dt*2.2);
+      // A pendulum: the canopy pulls ahead, the body follows, overshoots and settles.
+      const goal=Math.max(-3.4,Math.min(3.4,vx/290*3.4));
+      j.lean+=(goal-j.lean)*(1-Math.exp(-dt*4));
+      j.push+=(-(j.swing+j.lean*.55)*13-j.push*1.7)*dt;j.swing+=j.push*dt;
+      // Which side of the hero shows, with some hold so it does not flicker between two.
+      const ax=Math.abs(vx), ay=Math.abs(vy);
+      if(Math.hypot(vx,vy)<60)j.view=0;
+      else if(ax>ay*(j.view===1||j.view===2?.7:1.3))j.view=vx>0?1:2;
+      else j.view=vy<0?3:0;
+    });
+  }
+  // Canopies on the ground after a landing: they tip over behind the hero, go flat and fade away.
+  drawCloths(dt,inView){
+    const c=this.ctx;
+    let n=0;
+    for(const q of this.cloths){
+      q.t+=dt;
+      if(q.t>2.4)continue;
+      this.cloths[n++]=q;
+      if(!inView(q.x,q.y,120))continue;
+      const fall=Math.min(1,q.t/.38), step=q.t<.38?0:q.t<.8?1:2, art=Scenery.cloth(q.color,step);
+      c.save();c.globalAlpha=Math.min(1,(2.4-q.t)/.8);
+      c.translate(Math.round(q.x+q.dir*(14+34*fall)),Math.round(q.y+8-26*(1-fall)));
+      if(q.dir<0)c.scale(-1,1);
+      if(step===0)c.scale(1,1+(1-fall)*.9);
+      c.fillStyle='rgba(8, 6, 16, .22)';c.fillRect(-36,-3,74,7);
+      c.drawImage(art.img,-art.x,-art.y);
+      c.restore();
     }
+    this.cloths.length=n;
+  }
+
+  // In the sky, over everything on the ground: shadows, clouds, jumpers and the plane, the lowest
+  // first. All of it follows one rule (Skydive): a thing at height h over the ground point (x, y) is
+  // drawn above it, larger, and slides faster past the camera, which sinks together with your hero.
+  drawSky(s,me,t,dt,inView,target){
+    const c=this.ctx, pl=s.plane, jumpers=[];
+    s.players.forEach((p,i)=>{if(p.alive&&p.air==='chute'&&this.jumpers[i]&&inView(p.x,p.y,420))jumpers.push({p,i,j:this.jumpers[i],h:Skydive.height(p.alt??0)})});
+    if(!pl&&!jumpers.length&&!(this.viewH>.02))return;
+    const mine=this.viewH||0, eye=target||{x:0,y:0};
+    const at=(x,y,h)=>{const k=Skydive.near(mine,h);return{k,x:eye.x+(x-eye.x)*k,y:eye.y+(y-eye.y)*k-Skydive.lift(h,y)}};
+    c.save();
+    // Shadows, away from the sun: far off while high, sliding in under the feet at touchdown.
+    for(const {p,h} of jumpers){
+      const since=Skydive.opening(p.alt), x=p.x+h*70, y=p.y+15+h*46, dark=.16+.26*(1-h);
+      c.fillStyle='rgba(8, 6, 16, '+dark.toFixed(2)+')';
+      if(since>.2){
+        const w=Math.min(1,(since-.2)/.4);
+        c.beginPath();c.ellipse(Math.round(x+20*Math.min(1,h*8)),Math.round(y+10*Math.min(1,h*8)),12+22*w,5+8*w,0,0,Math.PI*2);c.fill();
+      }
+      c.beginPath();c.ellipse(Math.round(x),Math.round(y),10,4.5,0,0,Math.PI*2);c.fill();
+    }
+    if(pl&&inView(pl.x+70,pl.y+90,260)){
+      const {shadow,size}=this.turnedPlane(pl.a);
+      c.globalAlpha=.28;c.drawImage(shadow,Math.round(pl.x+70-size/2),Math.round(pl.y+90-size/2),size,size);c.globalAlpha=1;
+    }
+    // Haze between you and the island: thick by the plane, gone near the ground.
+    if(mine>.02){
+      c.fillStyle='rgba(176, 208, 236, '+(.3*Math.min(1,mine)).toFixed(3)+')';
+      c.fillRect(this.camX-20,this.camY-20,960/this.zoom+40,576/this.zoom+40);
+    }
+    // Your landing spot: straight below you.
+    const own=jumpers.find(q=>q.i===me);
+    if(own&&own.h>.03){
+      const x=Math.round(own.p.x), y=Math.round(own.p.y+14), r=Math.round(13+own.h*16);
+      c.strokeStyle='rgba(255, 207, 64, .85)';c.lineWidth=2;
+      for(let k=0;k<4;k++){const a=k*Math.PI/2+t*.8;c.beginPath();c.ellipse(x,y,r,r*.56,0,a,a+.9);c.stroke();}
+      c.fillStyle='#ffcf40';c.fillRect(x-1,y-1,3,3);
+    }
+    const layers=jumpers.map(q=>({h:q.h,draw:()=>this.jumper(q,at(q.p.x,q.p.y,q.h),q.i===me,t)}));
+    // Clouds hang between the plane and the island; you drop through them.
+    if(me>=0&&mine>.05){
+      const span=430, cx=Math.floor(eye.x/span), cy=Math.floor(eye.y/span), rnd=(a,b,k)=>{const v=Math.sin(a*127.1+b*311.7+k*74.7)*43758.5453;return v-Math.floor(v)};
+      for(let gy=cy-1;gy<=cy+1;gy++)for(let gx=cx-2;gx<=cx+2;gx++){
+        if(rnd(gx,gy,1)<.3)continue;
+        const h=.34+rnd(gx,gy,2)*.42, a=Math.min(.86,Math.min(1,(mine-h+.1)/.14)*.86);
+        if(a<=.02)continue;
+        const drift=this.reduced?0:t*7, q=at((gx+.2+rnd(gx,gy,3)*.6)*span+drift,(gy+.2+rnd(gx,gy,4)*.6)*span,h), k=q.k*(.62+rnd(gx,gy,5)*.5);
+        if(!inView(q.x,q.y,110*k))continue;
+        const art=Scenery.puff(Math.floor(rnd(gx,gy,6)*3));
+        layers.push({h,draw:()=>{c.globalAlpha=a;c.drawImage(art,Math.round(q.x-art.width*k/2),Math.round(q.y-art.height*k/2),Math.round(art.width*k),Math.round(art.height*k));c.globalAlpha=1;}});
+      }
+    }
+    if(pl)layers.push({h:1.01,draw:()=>this.plane(pl,at(pl.x,pl.y,1),t,dt,inView)});
+    layers.sort((a,b)=>a.h-b.h);
+    for(const q of layers)q.draw();
+    c.restore();
+    // The engines' drone while you are aboard, the rush of air on the way down.
+    const air=s.players[me]?.alive?s.players[me].air:'';
+    if(pl&&air==='plane'&&t-(this.humAt||0)>.5){this.humAt=t;this.sound('hum');}
+    if(own&&t-(this.windAt||0)>.3){this.windAt=t;this.sound(Skydive.opening(own.p.alt)<0?'wind':'glide');}
+  }
+  // One hero in the air, at screen position q: tumbling out of the door, falling face down with arms
+  // and legs spread, jerked upright as the canopy opens, then hanging from the risers. Never walking.
+  jumper({p,j,i},q,own,t){
+    const c=this.ctx, since=Skydive.opening(p.alt), out=Skydive.elapsed(p.alt), hero=p.tankId, calm=this.reduced;
+    c.save();c.translate(q.x,q.y);c.scale(q.k,q.k);
+    if(since<.14){
+      const spin=calm?0:Math.max(0,1-out/.62), turn=spin*spin*Math.PI*2*(i%2?1:-1), beat=calm?0:Math.floor(t*11+i)%2;
+      const body=Skydive.fall(hero,j.face+turn,beat,own);
+      // Air streaming past, outwards from the body.
+      if(!calm&&out>.35&&own){
+        c.fillStyle='#f4f9ff';
+        for(let k=0;k<12;k++){
+          const f=(t*2.8+k*.618+i*.13)%1, a=k*2.4+Math.floor(t*2.8+k*.618)*1.7, r=34+f*f*90, w=Math.round(8+22*f);
+          c.save();c.rotate(a);c.globalAlpha=Math.min(1,(out-.35)*2)*Math.sin(f*Math.PI)*.8;c.fillRect(Math.round(r),-1,w,2);c.restore();
+        }
+      }
+      const shiver=calm?0:Math.round(Math.sin(t*23+i)*.7);
+      if(body)c.drawImage(body.img,-body.x+shiver,-body.y-6);
+      else this.plainHero(p,t);
+      if(since>=0){const a=Scenery.canopy(j.color,0,0);c.drawImage(a.img,-a.x,-a.y+25);}
+    }else{
+      const low=(p.alt??0)*(window.Engine?.CHUTE?.time||6.5), lean=Math.max(-4,Math.min(4,Math.round(j.lean+j.swing*-.25)));
+      const swing=Math.max(-3,Math.min(3,Math.round(j.swing*1.5)));
+      // The jolt of the opening lifts the body; then it sinks back into the harness.
+      const bob=Math.round(-7*(j.jolt||0)*Math.sin((1-(j.jolt||0))*Math.PI));
+      let stage=Skydive.stage(since);
+      if(stage===4&&!calm&&Math.sin(t*2.4+i)>.3)stage=5;
+      const canopy=Scenery.canopy(j.color,stage,stage<2?0:lean), body=Skydive.hang(hero,j.view,swing,low<.5,own);
+      c.drawImage(canopy.img,-canopy.x,-canopy.y+16+bob);
+      if(body)c.drawImage(body.img,-body.x,-body.y+16+bob);
+      else this.plainHero(p,t);
+    }
+    c.restore();
+  }
+  plainHero(p,t){
+    window.HeroArt.drawHeroSprite(this.ctx,p.tankId||0,{aimAngle:Math.PI/2,moving:false,frame:Math.floor(t*7),time:t,shield:0,showShadow:false});
+  }
+  // The plane keeps its course, so it is turned once, at the size it has on this screen, and then
+  // only copied: turning a picture this large on every frame is slow on a phone. size: px on the map.
+  turnedPlane(a){
+    const res=Math.max(.5,Math.min(3,1.17*this.ctx.canvas.width/960)), key=a.toFixed(4)+'|'+res.toFixed(3);
+    if(this.turned?.key===key)return this.turned;
+    const art=Scenery.plane(), size=art.half*2*1.42*.78, px=Math.ceil(size/.78*res);
+    const make=img=>{
+      const cv=document.createElement('canvas');cv.width=cv.height=px;
+      const x=cv.getContext('2d');x.imageSmoothingEnabled=false;x.translate(px/2,px/2);x.rotate(a);x.scale(res,res);x.drawImage(img,-art.half,-art.half);
+      return cv;
+    };
+    return this.turned={key,size,plane:make(art.plane),shadow:make(art.shadow)};
+  }
+  plane(pl,q,t,dt,inView){
+    if(!inView(q.x,q.y,220*q.k))return;
+    const c=this.ctx, k=q.k*.78, {plane,size}=this.turnedPlane(pl.a), full=size*q.k;
+    c.drawImage(plane,Math.round(q.x)-full/2,Math.round(q.y)-full/2,full,full);
+    c.save();c.translate(Math.round(q.x),Math.round(q.y));c.rotate(pl.a);c.scale(k,k);
+    // Propellers: a flickering blur in front of each engine; lights on the wing tips.
+    for(const y of [-82,-36,36,82]){
+      c.fillStyle='rgba(225, 234, 250, '+(0.3+0.2*Math.sin(t*70+y)).toFixed(2)+')';
+      c.fillRect(38,y-17,3,34);
+      const turn=Math.sin(t*41+y)*16;c.fillStyle='#2b3046';c.fillRect(39,y-Math.abs(turn),1,Math.abs(turn)*2);
+    }
+    if(Math.floor(t*2)%2===0){c.fillStyle='#ff4d6d';c.fillRect(0,-116,4,4);c.fillStyle='#7be053';c.fillRect(0,112,4,4);}
+    // Exhaust: short grey streaks behind the engines.
+    if(!this.reduced)for(const y of [-82,-36,36,82]){
+      const f=(t*3+y*.13)%1;c.fillStyle='rgba(220, 226, 240, '+(.4*(1-(f+1)%1)).toFixed(2)+')';
+      c.fillRect(Math.round(-26-34*((f+1)%1)),y-2,8,4);
+    }
+    c.restore();
   }
 
   // Waiting yard, plane and glide: what to do now, at the top of the screen.
@@ -547,8 +685,10 @@ class Arena {
       title=open?'TRÊN MÁY BAY · BẤM BẮN HOẶC Q ĐỂ NHẢY DÙ':'TRÊN MÁY BAY · CỬA MỞ KHI BAY VÀO ĐẢO';
       line='Còn '+(s.plane.aboard??0)+' người trên máy bay · [M] xem bản đồ chọn chỗ đáp · cuối đường bay tự nhảy';
     }else if(meP?.alive&&meP.air==='chute'){
-      title='ĐANG NHẢY DÙ · ĐỘ CAO '+Math.round((meP.alt??0)*100)+'%';
-      line='Lái dù bằng phím di chuyển · chưa bắn được, cũng không trúng đạn';
+      const alt=meP.alt??0, high=Math.round(Skydive.height(alt)*60)*10, since=Skydive.opening(alt);
+      title=(since<0?'RƠI TỰ DO · ĐỘ CAO ':'ĐANG LƯỢN DÙ · ĐỘ CAO ')+high+' m';
+      line=since<0?'Bẻ lái bằng phím di chuyển, bay xa nhất lúc này · dù tự bung sau '+Math.ceil(-since)+' giây':
+        'Vòng vàng là chỗ sẽ chạm đất · thả phím sớm để dừng, dù còn trôi một đoạn';
     }
     if(!title)return;
     const c=this.ctx;
@@ -1109,12 +1249,12 @@ class Arena {
       return;
     }
     if(type==='jump'||type==='land'){
-      // Jumping out of the plane: a gust of air; landing: a ring of dust.
-      const land=type==='land';
-      for(let k=0;k<(land?14:8);k++){
-        const a=k/(land?14:8)*6.28, sp=(land?70:40)*(.5+Math.random()*.6);
-        this.particles.push({x,y:y+(land?12:0),vx:sp*Math.cos(a),vy:sp*Math.sin(a)*(land?.55:1),ttl:.22+Math.random()*.16,
-          color:land?(k%2?'#a89a7a':'#cdbf9b'):'#e8f1ff',size:land?3:2});
+      // Out of the plane's door, up where the plane is drawn: a gust of air. Landing: a ring of dust.
+      const land=type==='land', oy=land?12:-Skydive.lift(1,y);
+      for(let k=0;k<(land?18:8);k++){
+        const a=k/(land?18:8)*6.28, sp=(land?80:46)*(.5+Math.random()*.6);
+        this.particles.push({x,y:y+oy,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*(land?.5:1)-(land?6:0),ttl:(land?.3:.2)+Math.random()*.2,
+          color:land?['#a89a7a','#cdbf9b','#e6dcc0'][k%3]:'#e8f1ff',size:land?(k%3?3:4):2});
       }
       return;
     }
@@ -1399,6 +1539,9 @@ class Arena {
     }
     c.save();
     c.imageSmoothingEnabled=false;
+    // Just landed: knees bend, then straighten.
+    const land=this.jumpers?.[i]?.down;
+    if(land>0){const k=Math.sin(Math.min(1,land/.34)*Math.PI*.5)*(land>.24?1:land/.24);c.translate(0,16);c.scale(1+.14*k,1-.24*k);c.translate(0,-16);}
     if(p.power==='ghost')c.globalAlpha=.54+.12*Math.sin(t*5);
     else if(p.invuln>0&&Math.floor(t*20)%2===0)c.globalAlpha=.45;
     const skinKey=p.tankId||ci;
@@ -3308,18 +3451,22 @@ class Arena {
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
     // Further out on the plane and under the canopy, so you can pick a landing spot.
     const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
-    const goalZ=me===-1?1:sky?.air==='plane'?0.85:sky?1.05+0.45*(1-(sky.alt??1)):CAMERA_ZOOM;
-    this.zoomNow=this.round===s.round&&this.zoomNow?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*2.5)):goalZ;
+    // It sinks with your hero: the island grows under you, fast in free fall, slowly under the canopy.
+    const goalZ=me===-1?1:Skydive.zoom(CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
+    this.zoomNow=this.round===s.round&&this.zoomNow?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*(sky?.air==='chute'?14:2.5))):goalZ;
     const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
+    // The height this zoom stands for: what is in the sky is drawn as seen from there.
+    this.viewH=me===-1?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
     }
     const c=this.ctx;
+    this.trackSky(s,me,dt,t);
     for(const e of s.events)this.burst(e);
     if(this.fog)this.revealFog(s);
 
@@ -3328,8 +3475,10 @@ class Arena {
     const myDrone=meP?.alive&&meP.piloting?(s.missiles||[]).find(m=>m.drone&&m.owner===me):null;
     const target=myDrone||(meP?.alive?meP:(meP?.team&&s.players.find(p=>p.alive&&p.team===meP.team))||s.players.find(p=>p.alive));
     if(target&&(this.worldW>VW||this.worldH>VH)){
-      // Under a canopy the hero is drawn high up: aim the camera a bit above, so all of it shows.
-      const g=camGoal(target.air==='chute'?{x:target.x,y:target.y-24-40*(target.alt??0)}:target.air==='plane'&&s.plane?s.plane:target);
+      // In the sky, look at where the hero is drawn, not at the ground below; under the canopy a bit higher.
+      const up=target.air==='chute'?Skydive.height(target.alt??0):0, open=target.air==='chute'?Math.max(0,Math.min(1,Skydive.opening(target.alt)*2)):0;
+      const g=camGoal(target.air==='chute'?{x:target.x,y:target.y-Skydive.lift(up,target.y)-26*open*Math.min(1,up*12)}:
+        target.air==='plane'&&s.plane?{x:s.plane.x,y:s.plane.y-Skydive.lift(1,s.plane.y)}:target);
       const smooth=1-Math.exp(-dt*10);
       this.camX+=(g.x-this.camX)*smooth;
       this.camY+=(g.y-this.camY)*smooth;
@@ -3356,7 +3505,8 @@ class Arena {
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
     this.blitGround(c,sx0,sy0,sliceW,sliceH,t);
-    this.drawClouds(c,sx0,sy0,sliceW,sliceH,t);
+    // Cloud shadows on the grass fade out with height, where the haze and the clouds themselves take over.
+    if(this.viewH<.6){c.globalAlpha=1-this.viewH/.6;this.drawClouds(c,sx0,sy0,sliceW,sliceH,t);c.globalAlpha=1;}
     this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
 
@@ -3428,6 +3578,7 @@ class Arena {
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);
     if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
+    if(this.cloths.length)this.drawCloths(dt,inView);
     s.players.forEach((p,i)=>{
       if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
       if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
@@ -3469,7 +3620,7 @@ class Arena {
     c.globalAlpha=1;
     this.labels.length=n;
     if(s.phase!=='lobby')this.drawZoneWorld(s.zone,t);
-    this.drawSky(s,me,t,dt,inView);
+    this.drawSky(s,me,t,dt,inView,target);
     c.restore();
 
     this.drawLight(s,target,Z,camX,camY,t);

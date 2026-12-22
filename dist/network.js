@@ -97,6 +97,7 @@
         (p.leapX === undefined || (Number.isFinite(p.leapX) && Number.isFinite(p.leapY))) &&
         (p.air === undefined || ['', 'up', 'hover', 'down', 'drillUp', 'drillDown', 'plane', 'chute'].includes(p.air)) &&
         (p.alt === undefined || (Number.isFinite(p.alt) && p.alt >= 0 && p.alt <= 1)) &&
+        (p.vx === undefined || (Number.isFinite(p.vx) && Math.abs(p.vx) <= 2000 && Number.isFinite(p.vy) && Math.abs(p.vy) <= 2000)) &&
         (p.away === undefined || typeof p.away === 'boolean') &&
         (p.piloting === undefined || typeof p.piloting === 'boolean') &&
         (p.dashLeft === undefined || (Number.isInteger(p.dashLeft) && p.dashLeft >= 0 && p.dashLeft <= 4)) &&
