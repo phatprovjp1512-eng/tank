@@ -54,6 +54,14 @@ LEAF = Ramp('16291f 2a4a30 477443 6c9c55 9ac471 cfe89c')
 BELLY = Ramp('4a3524 7f6240 b0915d d6bd84 f0e0b0')
 MUD = Ramp('1d1217 3c2624 603f31 84593e a87a52 cfa577')
 
+JADE = Ramp('0b2026 143f44 1f6a63 379480 6cbf98 b4e6bb ecfbdc')
+HOT = Ramp('3a0b14 7a1717 bf2f16 ee6a1c ffae34 ffe27a fffbd8')
+COAL = Ramp('120c14 241a26 3b2d38 57444c 7a6365 a58d85')
+SILK = Ramp('4a4460 7d7896 aeaac2 d3d0de eeecf2 ffffff')
+PORC = Ramp('5a3d4a 9a7480 d0b0ac ecdacb faf0e2 ffffff')
+HAIR = Ramp('0d0a16 1a1528 2b2440 43395c 63577e 8a7ea4')
+WINE = Ramp('1d0a1c 3e1233 69204a 97345c c4566a ec8f80')
+
 DARK = '#17121f'
 
 
@@ -597,6 +605,66 @@ def o(a, act, k):
 
 
 # ---- Guard captains (cells of 96) --------------------------------------------------------------------
+def moc(a, act, k):
+    """The peg one of the Lady's threads is tied to: a wound knot of silk with a bone in it."""
+    g = 50
+    s = bob(k, 1.4) if act == 'move' else 0
+    for x, yy in ((-15, 0), (-9, 3), (13, 1), (17, -2), (3, 4)):
+        a.limb([(28, 36, 1.6), (28 + x, g - 2 + yy * 0.4, 1)], SILK, z=2, bias=-0.1)
+    a.ball(28, 42, 11, 8, SILK, z=8, gloss=0.1)
+    a.ball(28 + s * 0.3, 32, 7.5, 8, SILK, z=12)
+    a.limb([(28 + s * 0.4, 27, 4.4), (28 + s, 16, 2.4), (29 + s * 1.6, 2, 1.5)], SILK, z=14, bias=0.05)
+    for yy, w in ((36, 14), (40, 18), (44, 19), (31, 11), (27, 7)):   # windings
+        for i in range(w):
+            a.dot(28 - w / 2 + i, yy + (i * 0.22 - w * 0.11), SILK.c[1] if i % 3 else SILK.c[2])
+    a.limb([(20, 40, 1.8), (36, 33, 1.8)], BONE, z=24)
+    for x, yy in ((19, 39), (19, 42), (37, 31), (38, 34)):
+        a.ball(x, yy, 2, 2, BONE, z=25)
+    a.dot(26 + s * 0.5, 22, '#ffffff', 1, 5)
+
+
+def ruong(a, act, k):
+    """A chest that was hungry."""
+    g = 50
+    y = -abs(bob(k, 3, 2)) if act == 'move' else (3 * k if act == 'wind' else -2)
+    jaw = {'move': 3 + abs(bob(k, 3, 2)), 'wind': 5 + 7 * k, 'strike': 3 if k < 0.5 else 13, 'stun': 2}[act]
+    if act == 'stun':
+        y = 2
+    cx, by = 28, 41 + y
+    s = bob(k, 3) if act == 'move' else 0
+    for x, z, q in ((-9, -4, s), (9, -4, -s), (-5, 5, -s), (12, 5, s)):   # stumpy feet
+        a.limb([(cx + x, by, 3), (cx + x + q, g - 2, 2.4)], HIDE, z=z)
+        a.dot(cx + x + q + 1, g - 2, BONE.c[4], 3, 2)
+    # box
+    a.poly([(cx - 17, by - 11), (cx + 17, by - 11), (cx + 16, by + 3), (cx - 16, by + 3)], WOOD, z=10, lum=0.55, slope=(-0.006, -0.012), bevel=0.12)
+    for x in (-17, -2, 13):
+        a.poly([(cx + x, by - 11), (cx + x + 4, by - 11), (cx + x + 4, by + 3), (cx + x, by + 3)], GOLD, z=12, lum=0.55, slope=(0, -0.02), bevel=0.14)
+    # inside: dark, a tongue, teeth
+    a.poly([(cx - 16, by - 11 - jaw), (cx + 17, by - 11 - jaw * 1.25), (cx + 17, by - 10), (cx - 16, by - 10)], WINE, z=6, lum=0.12)
+    if act != 'stun':
+        a.limb([(cx - 4, by - 11, 3.4), (cx + 8, by - 12 - jaw * 0.2, 3.6), (cx + 17 + (5 if act == 'strike' and k > 0.5 else 0), by - 6 + (3 if act == 'strike' else 0), 2.6)], RED, z=14, bias=0.12)
+    for i in range(6):
+        x = cx - 14 + i * 5.6
+        a.poly([(x, by - 11), (x + 4, by - 11), (x + 2, by - 15 - (jaw > 6))], BONE, z=16, lum=0.86)
+        a.poly([(x + 1, by - 11 - jaw * (1 + i * 0.04)), (x + 5, by - 11 - jaw * (1 + i * 0.04)), (x + 3, by - 7 - jaw * (1 + i * 0.04) + (jaw < 5) * -1)], BONE, z=17, lum=0.76)
+    # lid, eyes on it
+    top = by - 11 - jaw
+    a.poly([(cx - 17, top), (cx + 18, top - jaw * 0.25), (cx + 17, top - 7 - jaw * 0.25), (cx + 11, top - 11 - jaw * 0.2), (cx - 11, top - 10), (cx - 17, top - 6)], WOOD, z=20, lum=0.66, slope=(-0.004, -0.02), bevel=0.12)
+    for x in (-15, 12):
+        a.poly([(cx + x, top - 8), (cx + x + 4, top - 10), (cx + x + 4, top - 0.5), (cx + x, top)], GOLD, z=22, lum=0.62, slope=(0, -0.03), bevel=0.12)
+    if act == 'stun':
+        for i in (0, 9):
+            a.rows(cx + i - 3, top - 7, ['#.#', '.#.', '#.#'], {'#': '#fff2c8'})
+        stars(a, cx, top - 15)
+    else:
+        for i in (0, 9):
+            a.dot(cx + i - 4, top - 8, '#ffcf40', 5, 4)
+            a.dot(cx + i - 2, top - 8, DARK, 2, 4)
+            a.dot(cx + i - 5, top - 9 + (0 if i else 0), DARK, 6, 1)
+    a.ball(cx + 1, by - 9, 3, 3.4, GOLD, z=26, gloss=0.4)
+    a.dot(cx, by - 9, DARK, 2, 3)
+
+
 def cai(a, act, k):
     """The jailer: a big man in an iron mask, keys on his belt, a ball on a chain."""
     g = 90
@@ -760,7 +828,7 @@ def rua(a, act, k):
 
 
 # ---- Bosses (cells of 160 x 144) ---------------------------------------------------------------------
-def vua(a, act, k):
+def vua(a, act, k, wide=False):
     """King slime of the storeroom: everything it ate still floats inside."""
     def inside(cx, cy, rx, ry):
         t = [SLIME.c[1], SLIME.c[2], SLIME.c[5]]
@@ -815,6 +883,22 @@ def vua(a, act, k):
         a.dot(ex + i - 2, ey + 3, SLIME.c[4], 2, 2)
         for j in range(9):   # angry brows
             a.dot(ex + i - 5 + j * 1.3, ey - (11 - j * 0.6 if not i else 6 + j * 0.6), SLIME.c[0], 2, 3)
+    if wide:   # the big breath: a mouth to look down
+        q = 1 if act != 'strike' else 0.9 + 0.14 * k
+        rw, rh = 24 * q, 19 * q
+        mx, my = ex + 15, min(ey + 24, 130 - rh)
+        a.ball(mx, my, rw + 3, rh + 3, SLIME, z=90, depth=2, bias=-0.32)
+        a.ball(mx + 1, my, rw, rh, WINE, z=94, depth=1, flat=0.3, bias=-0.42)
+        a.ball(mx + 2, my + 2, rw * 0.66, rh * 0.66, WINE, z=97, depth=1, flat=0.2, bias=-0.6)
+        a.ball(mx - 2, my + rh * 0.66, rw * 0.6, rh * 0.36, RED, z=100, depth=2, bias=0.16)
+        for i in range(7):
+            u = (i - 3) / 3.4
+            r = (1 - u * u) ** 0.5
+            x0 = mx + u * rw
+            a.poly([(x0 - 3.4, my - rh * r - 1), (x0 + 3.4, my - rh * r - 1), (x0, my - rh * r + 9)], BONE, z=110, lum=0.9)
+            if i % 2:
+                a.poly([(x0 - 3, my + rh * r + 1), (x0 + 3, my + rh * r + 1), (x0, my + rh * r - 6)], BONE, z=111, lum=0.74)
+        return
     m = {'move': 5, 'wind': 4, 'strike': 13}[act]
     a.dot(ex + 1, ey + 13, DARK, 24, m)
     a.dot(ex + 3, ey + 12, DARK, 20, m + 2)
@@ -825,7 +909,19 @@ def vua(a, act, k):
         a.dot(ex + 7, ey + 19, '#c8485a', 12, 5)
 
 
-def cua(a, act, k):
+def vuaha(a, act, k):
+    vua(a, act, k, wide=True)
+
+
+def cuatran(a, act, k):
+    cua(a, act, k, bare=True)
+
+
+def tuongthu(a, act, k):
+    tuongquan(a, act, k, guard=True)
+
+
+def cua(a, act, k, bare=False):
     """A crab that wears a cave's worth of crystals."""
     g = 134
     y = -abs(bob(k, 2.4, 2)) if act == 'move' else (4 * k if act == 'wind' else 0)
@@ -840,14 +936,24 @@ def cua(a, act, k):
     # crystals first: they grow out of the back
     for x, yy, h, w, tilt, z in ((-34, -8, 26, 7, -14, 2), (-20, -18, 42, 9, -8, 4), (-2, -24, 54, 11, 1, 6), (16, -20, 40, 9, 9, 4), (32, -10, 27, 7, 15, 2), (-10, -16, 27, 7, -4, 14), (8, -17, 30, 8, 5, 14)):
         bx, by = cx + x, cy + yy + 8
+        if bare:   # broken off: jagged stumps
+            h, tilt = 7 + h * 0.16, tilt * 0.2
         tx, ty = bx + tilt, by - h
         a.poly([(bx - w, by), (bx - w * 0.9 + tilt * 0.7, by - h * 0.72), (tx, ty), (bx + tilt * 0.75, by - h * 0.6), (bx, by)], CRYS, z=z + 1, lum=0.92, slope=(-0.004, 0.012), line=True)
         a.poly([(bx, by), (bx + tilt * 0.75, by - h * 0.6), (tx, ty), (bx + w * 0.9 + tilt * 0.7, by - h * 0.7), (bx + w, by)], CRYS, z=z, lum=0.5, slope=(-0.004, 0.008), line=True)
-        a.dot(bx - w * 0.5 + tilt * 0.5, by - h * 0.55, '#ffffff', 1, max(3, h // 6))
+        if not bare:
+            a.dot(bx - w * 0.5 + tilt * 0.5, by - h * 0.55, '#ffffff', 1, max(3, h // 6))
     a.ball(cx, cy, 45, 25, CRAB, z=20, depth=30, gloss=0.3)
     a.ball(cx + 2, cy + 13, 34, 11, CRAB, z=44, depth=6, bias=0.2)     # paler belly
     for x, yy, r in ((-28, -8, 3), (-18, -14, 2.4), (20, -13, 2.6), (30, -5, 3), (2, -17, 2), (-36, 2, 2)):
         a.ball(cx + x, cy + yy, r, r * 0.8, CRAB, z=62, depth=1, bias=0.2)
+    if bare:   # cracks, soft flesh in them
+        for pts in (((-30, -6), (-22, -2), (-24, 4), (-14, 2)), ((-2, -20), (2, -12), (-4, -8), (4, -2)), ((22, -14), (18, -7), (25, -3))):
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                for i in range(9):
+                    q = i / 8
+                    a.dot(cx + x0 + (x1 - x0) * q, cy + y0 + (y1 - y0) * q, CRAB.c[0], 3, 2)
+                    a.dot(cx + x0 + (x1 - x0) * q + 1, cy + y0 + (y1 - y0) * q, '#ffb9a0')
     for i in range(-5, 6):
         a.dot(cx + i * 7, cy + 5 + abs(i) * -0.4, CRAB.c[1], 4, 1)
     # claws
@@ -886,7 +992,7 @@ def cua(a, act, k):
         stars(a, cx + 16, cy - 44)
 
 
-def tuongquan(a, act, k):
+def tuongquan(a, act, k, guard=False):
     """The general of the tomb: bones in red lacquer, a long spear, a cape gone to rags."""
     g = 134
     y = -abs(bob(k, 2.4)) if act == 'move' else (3 * k if act == 'wind' else 0)
@@ -925,7 +1031,7 @@ def tuongquan(a, act, k):
     hx, hy = cx + 5 + lean, 49 + y
     a.ball(hx, hy, 12.5, 12, BONE, z=26, gloss=0.15, bias=0.26)
     a.ball(hx + 3, hy + 9, 8, 5, BONE, z=24, bias=0.16)
-    glow = '#8ef6ff' if act != 'stun' else '#4a5a6a'
+    glow = '#ff5a3c' if guard else '#8ef6ff' if act != 'stun' else '#4a5a6a'
     for x, w in ((-2, 6), (7, 5)):
         a.dot(hx + x, hy - 1, DARK, w, 6)
         a.dot(hx + x + 1, hy + 1, glow, 3, 3)
@@ -945,6 +1051,17 @@ def tuongquan(a, act, k):
     a.limb([(hx - 3, hy - 23, 3.4), (hx - 12, hy - 29 + w * 0.4, 5), (hx - 26, hy - 22 + w, 4.4), (hx - 35, hy - 9 + w * 1.6, 1.6)], RED, z=30, bias=0.04)
     if act == 'stun':
         stars(a, hx, hy - 34)
+    if guard:   # the spear slanted across him, both hands on it
+        x0, y0, x1, y1 = cx + 42, 128, cx + 6, 26 + y
+        a.limb([(x0, y0, 2.4), (x1, y1, 2.4)], WOOD, z=80)
+        ux, uy = (x1 - x0) / 108, (y1 - y0) / 108
+        a.poly([(x1 - 5, y1 + 3), (x1 - 8 + ux * 8, y1 - 6), (x1 + ux * 28, y1 + uy * 28), (x1 + 6, y1 - 9), (x1 + 5, y1 + 1)], STEEL, z=88, lum=0.8, slope=(-0.03, 0.002), bevel=0.1)
+        a.ball(x1, y1 + 4, 4, 4, GOLD, z=90, gloss=0.4)
+        a.limb([(x1 + 1, y1 + 6, 3), (x1 - 8, y1 + 13, 2.6), (x1 - 11, y1 + 21, 1)], RED, z=86)
+        for hx1, hy1, sx in ((cx + 18, 60 + y, 16), (cx + 30, 94 + y, -8)):
+            a.limb([(cx + sx, 74 + y, 5), ((cx + sx + hx1) / 2 + 5, (74 + hy1) / 2 + 9 + y * 0.5, 4.4), (hx1, hy1, 4)], BONE, z=84)
+            a.ball(hx1, hy1, 5.4, 5, IRON, z=92, gloss=0.3)
+        return
     # the spear
     if act in ('wind', 'strike'):
         r = -20 * k if act == 'wind' else 20
@@ -972,11 +1089,343 @@ def tuongquan(a, act, k):
     a.ball(hand1[0], hand1[1], 5, 4.6, IRON, z=78, gloss=0.3)
 
 
+def lo(a, act, k, hot=False):
+    """The old smith: a furnace that grew a beard. Hot, his iron glows."""
+    g = 134
+    iron, belly = (HOT, HOT) if hot else (IRON, IRON)
+    y = -abs(bob(k, 2.6)) if act == 'move' else (5 * k if act == 'wind' else 3 if act == 'strike' else 6)
+    s = bob(k, 8) if act == 'move' else 6
+    lean = {'wind': -7 * k, 'strike': 10}.get(act, 0)
+    cx = 72
+    dim = -0.16 if hot else 0
+    # boots and short legs
+    for x, z, q in ((-13, -10, -s), (15, 4, s)):
+        a.limb([(cx + x, 112 + y * 0.6, 9), (cx + x + q * 0.6, 124, 8)], HIDE, z=z, bias=-0.04)
+        a.limb([(cx + x + q * 0.6 - 3, 129, 6), (cx + x + q * 0.6 + 9, 130, 5)], COAL, z=z + 2)
+        a.limb([(cx + x + q * 0.6 - 6, 123, 2.6), (cx + x + q * 0.6 + 7, 123, 2.6)], GOLD, z=z + 12, bias=-0.1)
+    # the chimney on his back, with what comes out of it
+    a.limb([(cx - 26 + lean * 0.4, 84 + y, 9), (cx - 36 + lean * 0.8, 58 + y, 8)], iron, z=-6, bias=-0.1 + dim)
+    a.limb([(cx - 45 + lean * 0.8, 56 + y, 3), (cx - 27 + lean * 0.8, 50 + y, 3)], iron, z=4, bias=0.06 + dim)
+    fx, fy = cx - 37 + lean * 0.8, 50 + y
+    fl = bob(k + 0.2, 3)
+    if hot or act == 'strike':
+        n = 1.35 if hot else 0.8
+        a.poly([(fx - 9, fy + 2), (fx - 12 + fl, fy - 14 * n), (fx - 5, fy - 9 * n), (fx - 1 + fl, fy - 27 * n), (fx + 5, fy - 11 * n), (fx + 10 + fl, fy - 17 * n), (fx + 8, fy + 1)], HOT, z=-8, lum=0.62, slope=(0, 0.012))
+        a.poly([(fx - 4, fy + 2), (fx - 4 + fl, fy - 9 * n), (fx + 1 + fl, fy - 15 * n), (fx + 5, fy - 4), (fx + 4, fy + 1)], HOT, z=-7, lum=0.95, line=False)
+    else:
+        a.ball(fx - 1, fy - 5, 6, 4.6, COAL, z=-9, bias=0.18)
+        a.ball(fx - 6 + fl * 0.6, fy - 13, 4.6, 3.8, COAL, z=-9, bias=0.28)
+    # back arm
+    bx = {'wind': -10 * k, 'strike': 6}.get(act, bob(k, 4) if act == 'move' else 0)
+    a.limb([(cx - 18 + lean, 74 + y, 10), (cx - 35 + bx, 90 + y, 9), (cx - 30 + bx * 1.4, 107 + y, 7.5)], SKIN, z=-2, bias=-0.1)
+    a.ball(cx - 29 + bx * 1.4, 110 + y, 8, 7.4, HIDE, z=2, bias=0.02)
+    # the body: an iron barrel of a belly
+    a.ball(cx + lean * 0.5, 90 + y, 35, 32, belly, z=0, depth=28, gloss=0.4, bias=dim)
+    for j, r in ((-19, 28), (17, 29)):   # hoops
+        a.limb([(cx - r + lean * 0.5, 90 + j + y, 2.6), (cx + lean * 0.5, 93 + j + y, 2.6), (cx + r + lean * 0.5, 90 + j + y, 2.6)], iron, z=25, bias=-0.06 + dim)
+        for i in range(-3, 4):
+            a.dot(cx + i * r / 3.6 + lean * 0.5, 90 + j + y + 2 - abs(i) * 0.7, (HOT.c[6] if hot else IRON.c[5]), 2, 2)
+    # the furnace door
+    dx, dy = cx + 13 + lean * 0.5, 91 + y
+    a.ball(dx, dy, 17, 15, COAL, z=30, depth=3, flat=0.5, bias=0.08)
+    a.ball(dx + 0.5, dy + 0.5, 13, 11.5, HOT, z=36, depth=2, flat=0.35, bias=0.34 if hot else 0.12 if act != 'stun' else -0.22)
+    if act != 'stun':
+        a.ball(dx + 1, dy + 4, 8, 6.5, HOT, z=40, depth=1, flat=0.2, bias=0.5 if hot else 0.32, line=False)
+    for i in range(-2, 3):
+        a.dot(dx + i * 5 - 1, dy - 11 + abs(i) * 2, COAL.c[1], 2, 23 - abs(i) * 4)
+    a.dot(dx - 12, dy + 1, COAL.c[1], 25, 2)
+    a.ball(dx - 17, dy, 3, 5, GOLD, z=44, gloss=0.4)
+    # leather apron strap, belt
+    a.limb([(cx - 20 + lean, 68 + y, 3), (cx - 27 + lean * 0.6, 92 + y, 3)], HIDE, z=30, bias=0.08)
+    a.limb([(cx - 27, 113 + y, 3.6), (cx, 118 + y, 3.6), (cx + 27, 113 + y, 3.6)], HIDE, z=30, bias=0.06)
+    a.ball(cx + 7, 117 + y, 6, 5, GOLD, z=36, gloss=0.4)
+    # head
+    hx, hy = cx + 11 + lean * 1.3, 53 + y
+    a.ball(hx, hy, 16, 14, SKIN, z=34, gloss=0.12, bias=0.04)
+    a.ball(hx - 13, hy + 1, 4, 5, SKIN, z=42, bias=0.02)
+    a.ball(hx + 12, hy + 2, 6, 5, SKIN, z=52, bias=0.1, gloss=0.2)     # nose
+    # cap and goggles
+    a.ball(hx - 2, hy - 5, 17.5, 14, HIDE, z=44, bottom=hy - 4, bias=0.08, gloss=0.1)
+    a.limb([(hx - 18, hy - 5, 3), (hx + 15, hy - 6, 3)], HIDE, z=58, bias=-0.08)
+    for x in (0, 13):
+        a.ball(hx + x, hy - 9, 6.6, 6.4, GOLD, z=62, gloss=0.4)
+        a.ball(hx + x + 0.5, hy - 9, 4.2, 4, HOT if hot else CRYS, z=70, depth=1, gloss=0.6, bias=0.1)
+    # eyes under heavy brows
+    if act == 'stun':
+        for i in (0, 11):
+            a.rows(hx + i - 2, hy, ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], {'#': DARK})
+        stars(a, hx, hy - 27)
+    else:
+        for i in (0, 11):
+            a.dot(hx + i - 1, hy + 1, DARK, 4, 5)
+            a.dot(hx + i, hy + 2, '#fff3a8' if hot else '#ff9a3c', 2, 2)
+            for j in range(7):
+                a.dot(hx + i - 4 + j, hy - 3 + (j * 0.45 if not i else 2.6 - j * 0.3), BONE.c[4], 2, 3)
+    # the beard: a big white one with soot, burning at the tips when he is hot
+    w = bob(k, 1.6)
+    a.poly([(hx - 14, hy + 5), (hx - 6, hy + 8), (hx + 6, hy + 8), (hx + 17, hy + 6), (hx + 20 + w, hy + 18), (hx + 14 + w, hy + 24), (hx + 13 + w, hy + 33), (hx + 6 + w, hy + 28), (hx + 1 + w, hy + 40), (hx - 5 + w, hy + 29), (hx - 11 + w, hy + 32), (hx - 12, hy + 20), (hx - 18, hy + 16)], BONE, z=64, lum=0.86, slope=(-0.006, -0.014))
+    for i in range(6):
+        for j in range(12 - abs(i - 2) * 2):
+            a.dot(hx - 10 + i * 5 + w * j / 12, hy + 15 + j, BONE.c[3])
+    a.limb([(hx - 2, hy + 9, 4), (hx + 9, hy + 7, 5), (hx + 21, hy + 11, 2)], BONE, z=72, bias=0.24)
+    a.dot(hx + 5, hy + 14, DARK, 9, 3 if act != 'strike' else 6)
+    if hot:
+        for x, yy in ((1, 38), (-10, 30), (13, 31), (19, 20)):
+            a.dot(hx + x + w, hy + yy - 3, HOT.c[3], 3, 3)
+            a.dot(hx + x + w, hy + yy, HOT.c[5], 2, 3)
+    # front arm and the hammer
+    sx, sy = cx + 29 + lean, 80 + y
+    az = 84
+    if act == 'wind':
+        az, sx, sy = 12, sx - 4, sy - 6   # raised: behind his head
+        q = k
+        ax, ay = sx + 14 - 4 * q, sy - 2 - 22 * q
+        ex, ey = sx + 16 - 14 * q, sy - 14 - 36 * q
+        tx, ty = ex - 24 * q + 14 * (1 - q), ey - 22 + 6 * (1 - q)
+    elif act == 'strike':
+        ax, ay, ex, ey = sx + 12, sy + 7, sx + 22, sy + 20
+        tx, ty = sx + 36, sy + 36
+    else:
+        q = bob(k, 2) if act == 'move' else 6
+        ax, ay, ex, ey = sx + 10, sy + 11, sx + 15, sy + 22 + q
+        tx, ty = sx + 25, sy - 17 + q
+    vx, vy = tx - ex, ty - ey
+    n = max(1, (vx * vx + vy * vy) ** 0.5)
+    vx, vy = vx / n, vy / n
+    a.limb([(ex - vx * 15, ey - vy * 15, 2.8), (tx, ty, 2.8)], WOOD, z=az)
+    px, py = -vy, vx
+    hw, hl = 11, 20
+    pts = [(tx + px * hl * u + vx * hw * v, ty + py * hl * u + vy * hw * v) for u, v in ((-1, -0.8), (-0.8, -1), (0.8, -1), (1, -0.8), (1, 0.8), (0.8, 1), (-0.8, 1), (-1, 0.8))]
+    a.poly(pts, iron if hot else STEEL, z=az + 8, lum=0.62, slope=(-0.008, -0.012), bevel=0.16)
+    for u in (-0.72, 0.72):
+        q = [(tx + px * hl * (u + e) + vx * hw * v, ty + py * hl * (u + e) + vy * hw * v) for e, v in ((-0.12, -1.06), (0.12, -1.06), (0.12, 1.06), (-0.12, 1.06))]
+        a.poly(q, GOLD if not hot else HOT, z=az + 10, lum=0.66 if not hot else 0.9, slope=(-0.01, -0.02), bevel=0.1)
+    a.limb([(sx, sy, 10), (ax, ay, 9.4), (ex, ey, 7.6)], SKIN, z=az + 4 if act == 'wind' else 40, gloss=0.1, bias=0.02)
+    a.ball(sx + 1, sy - 3, 10.5, 9, iron, z=46, gloss=0.4, bias=dim)     # shoulder plate, under the beard
+    a.ball(ex, ey, 8.6, 7.6, HIDE, z=az + 14, bias=0.06)
+
+
+def lonong(a, act, k):
+    lo(a, act, k, hot=True)
+
+
+def nhenchua(a, act, k, hang=False):
+    """The Lady of the threads: a porcelain mask, pins in her hair, eight legs under a silk collar."""
+    g = 134
+    y = -abs(bob(k, 2.4, 2)) if act == 'move' else (7 * k if act == 'wind' else -7 if act == 'strike' else 9)
+    if hang:
+        y = 3 * bob(k, 1)
+    cx, cy = 74, 90 + y
+    # legs: long, jointed, banded
+    for z, dx, b in ((-22, 5, -0.2), (12, 0, 0.0)):
+        for i in range(4):
+            q = i - 1.5
+            s = bob(k + i * 0.25 + (0.5 if z < 0 else 0), 8) if act == 'move' else (q * 4 if act == 'strike' else 0)
+            if hang:   # pulled in, holding the thread above her
+                knee = (cx + q * 26 + dx, cy - 26 - abs(q) * 5)
+                foot = (cx + q * 7 + dx, cy - 66 + abs(q) * 9 + i * 2)
+            else:
+                far = abs(q) > 1
+                knee = (cx + q * (35 if far else 44) + dx * 1.4 + s * 0.4, cy - (31 if far else 42) - (12 * k if act == 'wind' and i > 1 else 0) - (4 if z < 0 else 0))
+                foot = (cx + q * (47 if far else 66) + dx + s + (8 if act == 'strike' and i > 1 else 0), g - 2 - (5 if z < 0 else 0) - (20 * k if act == 'wind' and i == 3 else 0))
+            a.limb([(cx + q * 8 + dx, cy + 2, 4.4), (*knee, 3.6)], SPID, z=z, bias=b)
+            mid = ((knee[0] + foot[0]) / 2 + q * 4, (knee[1] + foot[1]) / 2 - 3)
+            a.limb([(*knee, 3.8), (*mid, 2.8), (*foot, 1.1)], SPID, z=z + 1, bias=b + 0.03)
+            a.ball(*knee, 4.4, 4.2, GOLD, z=z + 3, bias=b - 0.02, gloss=0.3)
+            a.limb([(mid[0] - 2.4, mid[1], 1.4), (mid[0] + 2.4, mid[1], 1.4)], WINE, z=z + 8, bias=b + 0.1)
+    # the great abdomen: wine red, a gold flower on it
+    if hang:
+        bx, by, rx, ry = cx - 4, cy + 20, 27, 26
+    else:
+        bx, by, rx, ry = cx - 27, cy - 15, 31, 25
+    a.ball(bx, by, rx, ry, WINE, z=4, depth=22, rot=0 if hang else -14, gloss=0.34)
+    for i in range(7):
+        q = i / 7 * 2 * pi + 0.3
+        a.ball(bx - 2 + cos(q) * rx * 0.42, by - 2 + sin(q) * ry * 0.4, 5.4, 4.4, GOLD, z=27, depth=1, rot=math.degrees(q), bias=0.02, gloss=0.2)
+    a.ball(bx - 2, by - 2, 5.4, 4.8, RED, z=32, depth=2, gloss=0.4)
+    for i in range(9):
+        q = i / 9 * 2 * pi
+        a.dot(bx - 2 + cos(q) * rx * 0.72, by - 2 + sin(q) * ry * 0.7, GOLD.c[3], 2, 2)
+    # chest, collar of silk
+    a.ball(cx + 8, cy + 1, 17, 14, SPID, z=24, gloss=0.2)
+    hx, hy = cx + 23, cy - 10 + (3 if act == 'stun' else 0)
+    n = 9
+    pts = []
+    for i in range(n * 2 + 1):
+        q = pi * (0.02 + i / (n * 2) * 0.98)
+        r = 19 if i % 2 == 0 else 14
+        pts.append((hx - 6 + cos(q) * r, hy + 7 + sin(q) * r * 0.72))
+    a.poly(pts, SILK, z=42, lum=0.82, slope=(-0.008, -0.02))
+    for i in range(1, n):
+        q = pi * (0.02 + i / n * 0.98)
+        for j in range(5, 14, 2):
+            a.dot(hx - 6 + cos(q) * j, hy + 7 + sin(q) * j * 0.72, SILK.c[2])
+    # hair, buns, pins
+    a.ball(hx - 3, hy - 5, 17, 16, HAIR, z=40, gloss=0.3)
+    a.ball(hx - 12, hy - 20, 9, 8, HAIR, z=38, gloss=0.4)
+    a.ball(hx + 4, hy - 23, 9.6, 8.4, HAIR, z=39, gloss=0.4)
+    for x0, y0, x1, y1 in ((-24, -26, -3, -17), (-9, -36, 8, -19), (17, -34, 1, -20)):
+        a.limb([(hx + x0, hy + y0, 1.5), (hx + x1, hy + y1, 1.3)], GOLD, z=56, bias=0.06)
+        a.ball(hx + x0, hy + y0, 3.4, 3.4, RED if x0 != -9 else JADE, z=60, gloss=0.6)
+    a.limb([(hx + 17, hy - 32, 0.9), (hx + 19 + bob(k, 1.4), hy - 23, 0.9)], GOLD, z=58)
+    a.ball(hx + 19 + bob(k, 1.4), hy - 21, 2, 2.4, RED, z=60)
+    # the mask
+    a.ball(hx + 4, hy + 1, 13.5, 14, PORC, z=50, depth=8, gloss=0.2, bias=0.2)
+    a.poly([(hx - 10, hy - 6), (hx - 4, hy - 14), (hx + 4, hy - 10), (hx + 12, hy - 14), (hx + 18, hy - 5), (hx + 14, hy - 16), (hx + 4, hy - 20), (hx - 8, hy - 15)], HAIR, z=64, lum=0.4, slope=(-0.01, -0.02))
+    if act == 'stun':
+        for i in (0, 10):
+            a.rows(hx + i - 2, hy - 2, ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], {'#': '#7a1f33'})
+        a.dot(hx + 5, hy + 8, DARK, 4, 3)
+        for i in range(7):
+            a.dot(hx - 3 + i * 0.8, hy - 9 + i * 1.7, PORC.c[0], 1, 2)
+        stars(a, hx, hy - 38)
+    else:
+        for i in (0, 10):
+            for j in range(6):
+                a.dot(hx + i - 2 + j, hy - 1 - (j * 0.35 if i else 2 - j * 0.35), '#7a1f33', 1, 4)
+            a.dot(hx + i, hy, '#ff4a4a', 2, 2)
+        for x, yy in ((1, -7), (7, -9), (13, -6)):
+            a.dot(hx + x, hy + yy, '#d8344a', 2, 2)
+            a.dot(hx + x, hy + yy, '#ff9a90')
+        a.dot(hx - 3, hy + 5, '#f0a0a0', 3, 1)
+        a.dot(hx + 12, hy + 5, '#f0a0a0', 3, 1)
+        if act == 'strike' or hang:
+            a.dot(hx + 3, hy + 7, '#7a1f33', 8, 6)
+            a.dot(hx + 4, hy + 7, '#ffffff', 1, 4)
+            a.dot(hx + 9, hy + 7, '#ffffff', 1, 4)
+        else:
+            a.dot(hx + 4, hy + 8, '#b82a44', 6, 2)
+            a.dot(hx + 6, hy + 7, '#b82a44', 2, 1)
+    if hang:
+        a.limb([(cx + 2, cy - 58, 1.8), (cx + 1, -10, 1.8)], SILK, z=70)
+
+
+def nhentreo(a, act, k):
+    nhenchua(a, act, k, hang=True)
+
+
+def nghe(a, act, k, stone=False):
+    """A stone guardian from a temple gate, awake: jade body, a mane of gold curls."""
+    g = 134
+    body, mane, lip = (STONE, STONE, STONE) if stone else (JADE, GOLD, RED)
+    low = 0
+    if act == 'move':
+        y = -abs(bob(k, 5))
+    elif act == 'wind':
+        y, low = 13 * k, k
+    elif act == 'strike':
+        y = -12
+    else:
+        y = 10
+    if stone:
+        y = 0
+    s = bob(k, 13) if act == 'move' and not stone else 0
+    if act == 'strike' and not stone:
+        s = 20
+    cx, cy = 70, 92 + y
+    tilt = {'wind': 5 * low, 'strike': -7}.get(act, bob(k, 2) if act == 'move' else 0) * (not stone)
+    # tail: a flame of curls
+    w = bob(k, 3) * (not stone)
+    tx, ty = cx - 37, cy - 12
+    a.limb([(tx + 4, ty + 8, 6), (tx - 8, ty - 6, 7), (tx - 7 + w, ty - 24, 8), (tx + 3 + w, ty - 40, 2)], mane, z=-6, gloss=0.2, bias=-0.04)
+    a.limb([(tx - 8, ty - 2, 5), (tx - 20 + w, ty - 14, 5), (tx - 19 + w, ty - 28, 1.6)], mane, z=-8, bias=-0.1)
+    a.limb([(tx, ty - 10, 4.6), (tx + 9 + w, ty - 20, 4.6), (tx + 13 + w, ty - 32, 1.5)], mane, z=-4)
+    # legs: thick, with a curl at the elbow and gold claws
+    def leg(x, z, q, b, front):
+        fx = cx + x + q
+        top = cy + (4 if front else 6)
+        a.limb([(cx + x, top, 12), (cx + x + (4 if front else -5) + q * 0.4, (top + g) / 2 - 2, 9), (fx, g - 9, 8)], body, z=z, bias=b)
+        a.ball(fx + 4, g - 6, 12, 7, body, z=z + 6, bias=b + 0.04, gloss=0.1)
+        for i in range(3):
+            a.ball(fx + 5 + i * 5, g - 3, 2.6, 3, mane if not stone else STONE, z=z + 16, bias=b + 0.12)
+        for r, zz in ((6, 10), (3.4, 14)):
+            a.ball(cx + x + (-7 if front else 2) + q * 0.3, (top + g) / 2 - 6, r, r, mane, z=z + zz, bias=b + (0.1 if r < 5 else -0.06))
+    leg(-20, -14, s * 0.8, -0.18, False)
+    leg(27, -12, -s * 0.8 + (12 if act == 'strike' and not stone else 0), -0.18, True)
+    # trunk
+    a.limb([(cx - 24, cy + 2 + tilt, 21), (cx, cy + 1, 20), (cx + 20, cy - 4 - tilt, 23)], body, z=0, gloss=0.22)
+    for i, x in enumerate((-32, -20, -8)):      # rolling clouds along the back
+        yy = cy - 17 + tilt * (0.8 - i * 0.3)
+        a.ball(cx + x, yy, 7.6, 6.4, mane, z=20, bias=-0.02, gloss=0.2)
+        a.ball(cx + x + 1, yy + 1, 3.6, 3.2, mane, z=27, bias=-0.16)
+        a.dot(cx + x, yy, mane.c[4], 2, 2)
+    for x, yy in ((-25, 6), (-14, 10), (-3, 6), (-20, 15), (-8, 17)):   # scales
+        for i in range(5):
+            a.dot(cx + x + i, cy + yy + (1 if i in (0, 4) else 2), body.c[2])
+    leg(-28, 16, -s, 0.02, False)
+    leg(18, 18, s, 0.02, True)
+    # head: broad, a curl for every thought it had in a thousand years
+    hx, hy = cx + 43 + (5 if act == 'strike' and not stone else 0), cy - 27 - tilt * 1.3 + (8 * low)
+    if act == 'stun':
+        hy += 5
+    for i, (x, yy, r) in enumerate(((-27, 14, 9), (-29, 1, 9.6), (-25, -13, 9.6), (-14, -23, 9), (-1, -26, 8), (-18, 25, 8.4), (-6, 31, 7.4))):
+        a.ball(hx + x, hy + yy, r, r, mane, z=30 + i, gloss=0.25)
+        a.ball(hx + x + 1.4, hy + yy + 1.4, r * 0.52, r * 0.52, mane, z=42 + i, bias=-0.18)
+        a.dot(hx + x + 1, hy + yy + 1, mane.c[4], 2, 2)
+    a.ball(hx - 14, hy - 2, 5, 9, body, z=52, rot=-24, bias=-0.04)      # ear
+    a.ball(hx, hy, 23, 20, body, z=36, gloss=0.24)
+    jaw = 0
+    if act == 'strike' or act == 'wind':
+        jaw = 11 if act == 'strike' else 5 * k
+    if stone:
+        jaw = 2
+    # lower jaw, tongue, teeth
+    a.ball(hx + 10, hy + 13 + jaw, 15, 8, body, z=44, bias=-0.06)
+    a.poly([(hx - 2, hy + 6), (hx + 26, hy + 5), (hx + 24, hy + 12 + jaw), (hx, hy + 12 + jaw)], WINE if not stone else STONE, z=56, lum=0.1)
+    if jaw > 4:
+        a.ball(hx + 12, hy + 10 + jaw, 9, 4, lip, z=60, bias=0.12)
+    for i in range(4):
+        x = hx + 3 + i * 6.4
+        a.poly([(x - 2.4, hy + 12 + jaw), (x + 2.4, hy + 12 + jaw), (x, hy + 7 + jaw)], BONE if not stone else STONE, z=66, lum=0.84)
+    # muzzle, nose, moustache curls
+    a.ball(hx + 14, hy + 3, 15, 8.6, body, z=58, bias=0.08, gloss=0.2)
+    a.ball(hx + 24, hy - 3, 6, 4.6, lip if not stone else STONE, z=76, gloss=0.4)
+    a.dot(hx + 23, hy - 1, DARK, 2, 2)
+    a.dot(hx + 27, hy - 1, DARK, 1, 2)
+    for i in range(3):
+        x = hx + 4 + i * 9
+        a.poly([(x - 3, hy + 8), (x + 3, hy + 8), (x + (1 if i < 2 else 0), hy + (17 if i != 1 else 13))], BONE if not stone else STONE, z=80, lum=0.92)
+    a.ball(hx + 3, hy + 7, 4.6, 4, mane, z=82, gloss=0.3)
+    a.ball(hx + 4, hy + 8, 2, 2, mane, z=88, bias=-0.2)
+    # brow like a flame, eyes
+    a.limb([(hx - 6, hy - 7, 3), (hx + 4, hy - 13, 5), (hx + 15, hy - 11, 4.6), (hx + 22, hy - 17, 1.4)], mane, z=66, gloss=0.3)
+    if stone:
+        for i in (0, 12):
+            a.dot(hx + i, hy - 5, STONE.c[1], 8, 2)
+        for pts in (((-30, -10), (-24, -2), (-27, 6), (-18, 12)), ((-4, -20), (2, -8), (-3, 2), (5, 12)), ((40, -38), (45, -30), (41, -24)), ((20, 2), (26, 10), (22, 18))):
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                for i in range(10):
+                    q = i / 9
+                    a.dot(cx + x0 + (x1 - x0) * q, cy + y0 + (y1 - y0) * q, STONE.c[1], 2, 1)
+        for x, yy, n in ((-34, -20, 5), (-10, -21, 7), (24, -52, 6), (44, -47, 5)):
+            a.dot(cx + x, cy + yy, LEAF.c[3], n, 2)
+            a.dot(cx + x + 1, cy + yy + 2, LEAF.c[2], n - 3, 1)
+    elif act == 'stun':
+        for i in (0, 12):
+            a.rows(hx + i, hy - 7, ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], {'#': DARK})
+        stars(a, hx, hy - 38)
+    else:
+        for i in (0, 13):
+            a.dot(hx + i - 1, hy - 6, DARK, 7, 6)
+            a.dot(hx + i, hy - 5, '#ffe27a', 5, 4)
+            a.dot(hx + i + 2, hy - 5, '#c22a1a', 2, 4)
+    # a bell on a red cord
+    if not stone:
+        a.limb([(hx - 14, hy + 24, 2.6), (hx - 2, hy + 31, 2.6), (hx + 10, hy + 27, 2.4)], RED, z=74)
+        a.ball(hx - 1, hy + 36, 5.4, 5.6, GOLD, z=80, gloss=0.6)
+        a.dot(hx - 3, hy + 37, DARK, 5, 1)
+
+
+def ngheda(a, act, k):
+    nghe(a, act, k, stone=True)
+
+
 # name, cell, where the feet stand in the figure's own numbers, air on the left and above, who
 SHEETS = [
-    ('nho', 72, 64, (28, 50), (8, 8), [nhot, nhotcon, cung, huc, doi, nam, nhen, giap, no, uop, giao, hung, tuong, o]),
+    ('nho', 72, 64, (28, 50), (8, 8), [nhot, nhotcon, cung, huc, doi, nam, nhen, giap, no, uop, giao, hung, tuong, o, moc, ruong]),
     ('lon', 120, 108, (46, 90), (10, 10), [cai, me, truong, rua]),
-    ('trum', 194, 156, (78, 134), (10, 12), [vua, cua, tuongquan]),
+    ('trum', 194, 156, (78, 134), (10, 12), [vua, cua, tuongquan, vuaha, cuatran, tuongthu]),
+    ('trumhai', 194, 156, (78, 134), (10, 12), [lo, nhenchua, nghe, lonong, nhentreo, ngheda]),
 ]
 COLUMNS = [('move', i / 6) for i in range(6)] + [('wind', 0.25), ('wind', 0.65), ('wind', 1.0), ('strike', 0.0), ('strike', 1.0), ('stun', 0.0)]
 

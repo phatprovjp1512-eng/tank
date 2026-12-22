@@ -1303,9 +1303,9 @@
       "nho": {
         "file": "quai-nho.png",
         "w": 864,
-        "h": 896,
+        "h": 1024,
         "cols": 12,
-        "rows": 14,
+        "rows": 16,
         "cellW": 72,
         "cellH": 64,
         "anchor": [
@@ -1326,7 +1326,9 @@
           "giao",
           "hung",
           "tuong",
-          "o"
+          "o",
+          "moc",
+          "ruong"
         ],
         "colOrder": [
           "move0",
@@ -1379,9 +1381,9 @@
       "trum": {
         "file": "quai-trum.png",
         "w": 2328,
-        "h": 468,
+        "h": 936,
         "cols": 12,
-        "rows": 3,
+        "rows": 6,
         "cellW": 194,
         "cellH": 156,
         "anchor": [
@@ -1391,7 +1393,45 @@
         "rowOrder": [
           "vua",
           "cua",
-          "tuongquan"
+          "tuongquan",
+          "vuaha",
+          "cuatran",
+          "tuongthu"
+        ],
+        "colOrder": [
+          "move0",
+          "move1",
+          "move2",
+          "move3",
+          "move4",
+          "move5",
+          "wind0",
+          "wind1",
+          "wind2",
+          "strike0",
+          "strike1",
+          "stun"
+        ]
+      },
+      "trumhai": {
+        "file": "quai-trumhai.png",
+        "w": 2328,
+        "h": 936,
+        "cols": 12,
+        "rows": 6,
+        "cellW": 194,
+        "cellH": 156,
+        "anchor": [
+          88,
+          146
+        ],
+        "rowOrder": [
+          "lo",
+          "nhenchua",
+          "nghe",
+          "lonong",
+          "nhentreo",
+          "ngheda"
         ],
         "colOrder": [
           "move0",

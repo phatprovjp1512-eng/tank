@@ -239,6 +239,8 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     const g=mates[1], before=g.events.state;
     for(const [what,harm] of [['an unknown monster',q=>{q.mobs=[0,99,1,1,0,5,5,0,0,0]}],['a list of the wrong length',q=>{q.mobs=[1,2,3]}],['text in a list',q=>{q.foes=['x',1,1,1,1,1,1]}],
       ['no dungeon state',q=>{delete q.dg}],['a floor that is not there',q=>{q.dg.floor=7}],['a room that is not there',q=>{q.dg.room=15}],['an unknown talent',q=>{q.players[0].perks=['<b>']}],
+      ['a boss that is not there',q=>{q.plan.boss='ma'}],['an unknown event',q=>{q.plan.ev='<i>'}],['a stance above full',q=>{q.dg.poise=900}],['an unknown hint',q=>{q.dg.hint={k:'<img>',t:1}}],['medals of a monster',q=>{q.dg.deeds=[['nhot',1,3]]}],
+      ['a stranger in the cage',q=>{q.dg.saved='<b>'}],['an unknown pact',q=>{q.dg.pact='zz'}],['a level that is not there',q=>{q.dg.tier=40}],['an unknown pack leader',q=>{q.mobs=[0,0,1,1,0,5,5,0,0,90]}],
       ['an unknown room kind',q=>{q.plan.rooms[0].k='nope'}],['a gate to nowhere',q=>{q.plan.doors[0].room=12}],['walls without rooms',q=>{delete q.plan}],['an unknown thing for sale',q=>{q.shop=[{x:1,y:1,id:'zz',price:1,sold:false,p:0}]}]]){
       const q=good();harm(q);
       g.receive?.(g.server,{type:'state',match:g.match,state:q});

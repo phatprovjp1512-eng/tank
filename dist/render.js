@@ -3423,6 +3423,8 @@ class Arena {
     this.s=s;
     this.lastDt=dt;
     this.hearts=s.hearts||0;
+    // A boss's stance has just broken: the picture holds still for a moment. The match runs on.
+    if(this.halt>0&&this.round===s.round){this.halt-=dt;for(const e of s.events)this.burst(e);return;}
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
     // Further out on the plane and under the canopy, so you can pick a landing spot.
     const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
@@ -3435,7 +3437,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -3545,6 +3547,7 @@ class Arena {
     this.drawWaves(dt);
     this.drawExcaliburs(dt);
     this.drawGhosts(dt);
+    if(s.plan)this.drawBombs(dt,t);
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);
@@ -3568,6 +3571,7 @@ class Arena {
       if(inView(m.x,m.y,80))this.missile(m,s.players,t);
     }
     for(const b of s.beams||[])this.beam(b);
+    if(s.plan)this.drawFlashes(dt,inView);
     this.drawBlasts(inView);
     this.drawParticles(dt,inView);
     let n=0;
@@ -3585,7 +3589,11 @@ class Arena {
     this.drawSky(s,me,t,dt,inView,target);
     c.restore();
 
-    if(s.plan){this.dungeonLight(s,target,Z,camX,camY,t,dt);this.dungeonHud(s,me,t,dt);}
+    if(s.plan){
+      this.dungeonLight(s,target,Z,camX,camY,t,dt);
+      if(this.white>0){c.save();c.globalAlpha=Math.min(.45,this.white*3);c.fillStyle='#fff8e6';c.fillRect(0,0,960,576);c.restore();this.white-=dt;}
+      this.dungeonHud(s,me,t,dt);
+    }
     else this.drawLight();
 
     this.areaBanner(s,meP,dt);
@@ -3630,7 +3638,7 @@ class Arena {
         if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const legend=s.plan
-          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách'
+          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
           :s.teamScore?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
           :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
         c.fillText(legend,480,fy+fh+22);

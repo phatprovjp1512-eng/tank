@@ -2413,6 +2413,8 @@
       // Bots learn from every round (opts.learn false: play what they know, learn nothing).
       // A roster entry with untrained: true plays the default tactics, as a yardstick.
       this.learn = opts.learn !== false;
+      this.roster = roster;
+      this.trip = opts.trip || null;   // Hầm Ngục: what the party brings along (see Dungeon)
       this.untrained = roster.map(r => r?.untrained === true);
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
@@ -2799,7 +2801,7 @@
         return quickMap(cols, rows, pick);
       }
       if (this.gameMode === 'brawl' && cols >= 13 && rows >= 9) return arenaMap(cols, rows);
-      if (this.dungeon) return globalThis.Dungeon.map(s.round + 1);
+      if (this.dungeon) return this.dungeon.draw(s.round + 1);
       if (this.gameMode === 'royale' && cols * rows > 750) return royaleMap(cols, rows);
       return plain(maze(cols, rows, s.bases || []));
     }
@@ -4030,7 +4032,7 @@
     // ---- Chiến Binh Vòng Đao -------------------------------------------------------------
     // Rings in her hand: two, less those out flying (the Q fan's rings do not count).
     ringsHeld(i) {
-      return Math.max(0, RING.count - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
+      return Math.max(0, (this.state.players[i].perks?.includes('them') ? RING.count + 1 : RING.count) - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
     }
 
     // A chakram leaves her hand along angle a (extra: a Q fan or Tam Phát ring, gone once caught).

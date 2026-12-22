@@ -5,6 +5,7 @@
 //
 // What tells what: anything that is about to hurt is red and orange and fills up until it lands;
 // shots of monsters have a dark rim and a pale heart; gold is always something to pick up.
+// Bosses' stance, hints, event rooms, pack leaders and what talents look like are in boss-art.js.
 (() => {
 'use strict';
 const T = 64, TAU = Math.PI * 2, INK = '#14101d', {ACT, MOBS} = Dungeon;
@@ -28,20 +29,24 @@ const BITS = {
   nam: ['#ab77d8', '#eddebe', '#7f4eba'], me: ['#ab77d8', '#eddebe', '#7f4eba'], nhen: ['#947680', '#4a3949'], giap: ['#6f7fa6', '#c6dae6'],
   no: ['#f6a53c', '#ffdf80', '#ab3e17'], uop: ['#decda8', '#8c7a69'], giao: ['#d2905e', '#86452f'], truong: ['#d2905e', '#b93636', '#f7d76d'],
   hung: ['#8fca6f', '#f7d76d'], tuong: ['#a7abb2', '#575a6e'], o: ['#a7abb2', '#575a6e'], cai: ['#98a0b2', '#d39069'],
-  cua: ['#a1f0f7', '#ec8d57', '#c5524a'], tuongquan: ['#e5d8bc', '#b93636', '#f7d76d']
+  cua: ['#a1f0f7', '#ec8d57', '#c5524a'], tuongquan: ['#e5d8bc', '#b93636', '#f7d76d'],
+  lo: ['#98a0b2', '#ee6a1c', '#ffae34'], nhenchua: ['#c4566a', '#f7d76d', '#4a3949'], nghe: ['#6cbf98', '#f7d76d', '#d6d9d8'],
+  moc: ['#ffffff', '#d3d0de', '#aeaac2'], ruong: ['#b7874f', '#f7d76d', '#df5e45']
 };
+// The other look of a boss: mouth open, red hot, shell gone, hanging, on guard, turned to stone.
+const OTHER = {vua: 'vuaha', lo: 'lonong', cua: 'cuatran', nhenchua: 'nhentreo', tuongquan: 'tuongthu', nghe: 'ngheda'};
 
 // ---- Sheets of monsters --------------------------------------------------------------------------
 // Each sheet also as an all-white and an all-red copy, for the flash of a hit and of a wind-up.
 function sheetOf(kind) {
-  const def = MOBS[kind], size = kind === 'rua' || def?.big === 1 ? 'lon' : def?.big === 2 ? 'trum' : 'nho';
+  const all = window.SpriteSheets?.manifest.characters.quai, size = all && ['nho', 'lon', 'trum', 'trumhai'].find(k => all[k]?.rowOrder.includes(kind));
   const info = window.SpriteSheets?.manifest.characters.quai?.[size];
   if (!info || !SpriteSheets.ready(info.file)) return null;
   const sheet = once('sheet ' + size, () => {
     const img = SpriteSheets.images[info.file], tint = color => canvas(img.naturalWidth, img.naturalHeight, c => {
       c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, img.naturalWidth, img.naturalHeight);
     });
-    return {img, white: tint('#ffffff'), red: tint('#ff4a3a'), info};
+    return {img, white: tint('#ffffff'), red: tint('#ff4a3a'), tint: color => once('sheet ' + size + color, () => tint(color)), info};
   });
   const row = info.rowOrder.indexOf(kind);
   if (row < 0) return null;
@@ -132,7 +137,7 @@ const foeShot = (style, r) => once(style + r, () => {
       for (let k = -r - 2; k <= r + 4; k++) { const w = k < 0 ? (k + r + 3) * .9 : (r + 5 - k) * .7; box('#52c2e2', x + k, m - w, 1, 2 * w); box('#eeffff', x + k, m - w, 1, w); }
       return;
     }
-    const [rim, body, core] = {nhot: ['#2a7658', '#8fe05c', '#f6ffd0'], bao: ['#573697', '#d08cff', '#fff0ff'], to: ['#4a3949', '#e8dfe8', '#ffffff'], bong: ['#184b7d', '#6fd6ee', '#eeffff']}[style] || ['#841e2d', '#ff8a5a', '#fff2d0'];
+    const [rim, body, core] = {nhot: ['#2a7658', '#8fe05c', '#f6ffd0'], bao: ['#573697', '#d08cff', '#fff0ff'], to: ['#4a3949', '#e8dfe8', '#ffffff'], bong: ['#184b7d', '#6fd6ee', '#eeffff'], lua: ['#a8341f', '#ff8a2a', '#fff2b0']}[style] || ['#841e2d', '#ff8a5a', '#fff2d0'];
     disc(INK, r + 2.5); disc(rim, r + 1.2); disc(body, r);
     if (style === 'bong') { disc(rim, r - 2.4); disc('#2784b7', r - 3.4, 1, 1); disc(core, 2.6, -r * .4, -r * .42); box(core, x + r * .3, m + r * .45, 3, 2); } else { disc(core, r * .55, -r * .12, -r * .16); }
     if (style === 'to') { c.fillStyle = '#947680'; for (let k = -r + 1; k < r; k += 3) { c.fillRect(x + k, m - 1, 1, 2); c.fillRect(x - 1, m + k, 2, 1); } }
@@ -157,6 +162,7 @@ const skull = [' ### ', '#####', '# # #', '#####', ' # # '], crown = ['#  #  #',
 const glyph = (c, rows, x, y, color, k = 1) => { c.fillStyle = color; rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(x + (i - row.length / 2) * k, y + (j - rows.length / 2) * k, k, k); }); };
 const ICON = {
   boss: (c, x, y, k) => glyph(c, crown, x, y, '#ffcf40', k), elite: (c, x, y, k) => glyph(c, skull, x, y, '#ff8a5a', k), trial: (c, x, y, k) => glyph(c, ['##', '##', '##', '  ', '##'], x, y, '#ff6fb6', k),
+  event: (c, x, y, k) => glyph(c, [' ### ', '#   #', '  ## ', '     ', '  #  '], x, y, '#8df2ff', k),
   shop: (c, x, y, k) => glyph(c, [' ### ', '## ##', '# # #', '## ##', ' ### '], x, y, '#ffe27a', k), chest: (c, x, y, k) => glyph(c, ['#####', '# # #', '#####', '#####'], x, y, '#ffcf40', k)
 };
 // Icons of the talents, 11 x 11 (letters: see PAINT); a dark rim is added round them.
@@ -183,11 +189,14 @@ const TALENT_ART = {
   ne: ['...........', '.b...bb....', '.bb...bb...', '..bb...bb..', '...bb...bb.', '....bb...bb', '...bb...bb.', '..bb...bb..', '.bb...bb...', '.b...bb....', '...........'],
   cuu: ['...........', '..tt...tt..', '.tttt.tttt.', '.tttt.tttt.', '..tt...tt..', '.bbbb.nnnn.', 'bbbrrbrrnnn', 'bbrrrrrrrnn', 'bbbrrrrrnnn', 'bbbbrrrnnnn', '.bbb.r.nnn.']
 };
+Arena.TALENT_ART = TALENT_ART;
+Object.assign(PAINT, {p: '#ab77d8', P: '#573697'});
 const talentCanvas = id => once('talent ' + id, () => canvas(13, 13, (c, box) => {
-  const rows = TALENT_ART[id], at = (x, y) => rows[y]?.[x] && rows[y][x] !== '.';
+  const rows = TALENT_ART[id] || TALENT_ART.chi, at = (x, y) => rows[y]?.[x] && rows[y][x] !== '.';
   for (let y = -1; y < 12; y++) for (let x = -1; x < 12; x++) if (at(x, y)) box(PAINT[rows[y][x]], x + 1, y + 1, 1, 1); else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) box(INK, x + 1, y + 1, 1, 1);
 }));
 Arena.talentIcon = id => once('talent url ' + id, () => talentCanvas(id).toDataURL());
+Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, crate, talentCanvas, coin, BITS, OTHER, INK, T, TAU, clamp};
 const COLD = {rim: '#7c1f2e', line: '#ff6a4a', fill: '255, 74, 58'};
 
 Object.assign(Arena.prototype, {
@@ -244,6 +253,7 @@ Object.assign(Arena.prototype, {
   // A warning fills up from its middle (or its start) and is full when the blow lands.
   dungeonMark(m, s, t) {
     const c = this.ctx, k = clamp(m.t / m.d, 0, 1), late = k > .72 && Math.floor(t * 18) % 2;
+    if (this.bossMark(m, s, t, k)) return;
     c.save(); c.translate(Math.round(m.x), Math.round(m.y));
     if (m.k === 'goo') {
       const fade = Math.min(1, (m.d - m.t) * 1.5, m.t * 6);
@@ -325,8 +335,9 @@ Object.assign(Arena.prototype, {
       if (inView(d.x + d.w / 2, d.y + d.h / 2, 160)) this.dungeonGate(d, this.gate[k], list, dg.shut[k] === '1', t);
     });
     for (const ch of s.chests) if (inView(ch.x, ch.y, 60)) list.push([ch.y + 12, () => this.drawChest(ch, t)]);
-    for (const g of s.shop) if (inView(g.x, g.y, 100)) list.push([g.y + 14, () => this.dungeonGood(g, dg, t)]);
-    if (s.shop.length > 2) { const at = {x: (s.shop[1].x + s.shop[2].x) / 2, y: s.shop[1].y}; if (inView(at.x, at.y, 160)) list.push([at.y - 82, () => this.dungeonKeeper(at, s, t)]); }
+    for (const g of s.shop) if (inView(g.x, g.y, 100)) list.push([g.y + 14, () => Dungeon.GOODS[g.id].event ? this.dungeonStand(g, dg, t) : this.dungeonGood(g, dg, t)]);
+    const stalls = s.shop.filter(g => !Dungeon.GOODS[g.id].event);
+    if (stalls.length > 2) { const at = {x: (stalls[1].x + stalls[2].x) / 2, y: stalls[1].y}; if (inView(at.x, at.y, 160)) list.push([at.y - 82, () => this.dungeonKeeper(at, s, t)]); }
     s.players.forEach((p, i) => {
       if (p.away || !inView(p.x, p.y, 150)) return;
       if (p.tankId === 'mob') { if (p.alive) list.push([p.y + Math.min(26, p.r * .9), () => this.dungeonMob(p, i, t, dt)]); return; }
@@ -423,10 +434,11 @@ Object.assign(Arena.prototype, {
 
   // ---- Monsters --------------------------------------------------------------------------------------
   dungeonMob(p, i, t, dt) {
-    const c = this.ctx, def = MOBS[p.kind], art = def && sheetOf(p.kind);
+    const c = this.ctx, def = MOBS[p.kind], art = def && sheetOf(p.mode && OTHER[p.kind] || p.kind);
     if (!art) return;
     // A slot is used again and again: start afresh when somebody new is in it.
     let tr = this.tracks[i];
+    const speed = tr && dt > 0 ? Math.hypot(p.x - tr.x, p.y - tr.y) / dt : 0;
     if (!tr || tr.kind !== p.kind || p.act === ACT.rise && tr.act !== ACT.rise || Math.hypot(p.x - tr.x, p.y - tr.y) > 260 && p.act !== ACT.air) tr = this.tracks[i] = {kind: p.kind, x: p.x, y: p.y, dist: 0, hp: p.hp, flash: 0, left: Math.cos(p.a) < 0};
     const moved = Math.hypot(p.x - tr.x, p.y - tr.y);
     tr.dist += moved; tr.x = p.x; tr.y = p.y; tr.act = p.act;
@@ -444,7 +456,7 @@ Object.assign(Arena.prototype, {
     else if (p.act === ACT.wind) col = 6 + Math.min(2, Math.floor(at * 3));
     else if (p.act === ACT.strike) col = at < .5 ? 9 : 10;
     else if (p.act === ACT.stun) col = 11;
-    else if (p.act === ACT.air) { col = at < .5 ? 9 : 10; lift = Math.sin(at * Math.PI) * (p.kind === 'vua' ? 250 : big ? 130 : hop ? 26 : 84); }
+    else if (p.act === ACT.air) { col = at < .5 ? 9 : 10; lift = Math.sin(at * Math.PI) * (p.kind === 'vua' ? 250 : big ? 130 : hop ? 26 : 84); if (p.kind === 'nhenchua' && p.mode) col = 9; }
     else if (p.act === ACT.rise) { sink = (1 - at) * art.top; }
     const x = Math.round(p.x) + (p.act === ACT.wind && at > .7 && !this.reduced ? Math.round(Math.sin(t * 60)) : 0);
     // Shadow, smaller the higher it flies.
@@ -454,21 +466,27 @@ Object.assign(Arena.prototype, {
     c.save();
     if (sink) { c.beginPath(); c.rect(x - cellW, foot - cellH * 2, cellW * 2, cellH * 2); c.clip(); }
     c.translate(x, foot - Math.round(lift) + Math.round(sink));
-    c.scale((tr.left ? -1 : 1) * sx, sy);
+    // Nghê Đá runs people over as a ball.
+    if (p.kind === 'nghe' && !p.mode && p.act === ACT.strike && speed > 330) { col = 8; tr.spin = (tr.spin || 0) + dt * 15; c.translate(0, -44); c.rotate(tr.spin * (tr.left ? -1 : 1)); c.translate(0, 44); } else tr.spin = 0;
+    const grown = p.lead ? 1.25 : 1;
+    c.scale((tr.left ? -1 : 1) * sx * grown, sy * grown);
+    if (p.lead) this.leaderGlow(p, art, col, t);
     const blit = (img, alpha) => { c.globalAlpha = alpha; c.drawImage(img, col * cellW, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH); };
     blit(art.img, 1);
-    if (tr.flash > 0) blit(art.white, .82);
+    // A boss is hit all the time: a lighter flash, or you would never see its face.
+    if (tr.flash > 0) blit(art.white, big ? .3 : .82);
     else if (p.act === ACT.wind && at > .5) blit(art.red, .16 + .2 * Math.sin(t * 34) ** 2);
     else if (p.poisonTime > 0) { c.globalCompositeOperation = 'source-over'; blit(art.white, .07 + .07 * Math.sin(t * 9)); }
     c.restore();
     c.globalAlpha = 1;
+    this.bossExtra(p, tr, art, x, foot, lift, t, dt);
     if (!this.reduced) {
       if (sink && Math.random() < dt * 40) this.particles.push({x: x + (Math.random() - .5) * r * 2, y: foot, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 50, ttl: .3, color: Math.random() < .5 ? '#a89a90' : '#6d5d69', size: 3});
       if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: x + (Math.random() - .5) * r, y: foot - art.top * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
       if (p.slowTime > 0 && Math.random() < dt * 7) this.particles.push({x: x + (Math.random() - .5) * r * 1.4, y: foot - 6, vx: 0, vy: 14, ttl: .35, color: '#8fd3ff', size: 2});
     }
     if (!def.big && p.hp < p.maxHp && p.act !== ACT.rise) {
-      const w = Math.max(22, Math.round(r * 1.5)), y = foot - art.top - 9 - Math.round(lift);
+      const w = Math.max(22, Math.round(r * 1.5)), y = foot - Math.round(art.top * grown) - 9 - Math.round(lift);
       c.fillStyle = INK; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 5); c.fillStyle = '#3a3457'; c.fillRect(x - w / 2, y, w, 3); c.fillStyle = '#ff6a4a'; c.fillRect(x - w / 2, y, Math.max(1, Math.round(w * p.hp / p.maxHp)), 3); c.fillStyle = '#ffb27a'; c.fillRect(x - w / 2, y, Math.max(1, Math.round(w * p.hp / p.maxHp)), 1);
     }
   },
@@ -555,8 +573,8 @@ Object.assign(Arena.prototype, {
     if (s.phase === 'countdown') {
       const floor = Dungeon.FLOORS[dg.floor - 1];
       c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, 386, 960, 78);
-      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase(), 480, 424, '#ffcf40', 28);
-      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[floor.boss].name, 480, 449, '#d8d2f0', 13);
+      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), 480, 424, '#ffcf40', 28);
+      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, 480, 449, '#d8d2f0', 13);
     }
     if (s.phase === 'play' && !dg.intro) this.dungeonArrows(s, me, t);
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
@@ -565,7 +583,7 @@ Object.assign(Arena.prototype, {
       this.bossLag = this.bossWho === chief.kind ? Math.max(f, this.bossLag - dt * .35) : f; this.bossWho = chief.kind;
       c.fillStyle = INK; c.fillRect(x - 4, y - 4, w + 8, 20); c.fillStyle = boss ? '#d6961e' : '#8d88a6'; c.fillRect(x - 2, y - 2, w + 4, 16);
       c.fillStyle = '#2a1420'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffe0b0'; c.fillRect(x, y, w * this.bossLag, 12); c.fillStyle = '#c5233a'; c.fillRect(x, y, w * f, 12); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, w * f, 4);
-      if (boss) { c.fillStyle = INK; c.fillRect(480 - 1, y, 2, 12); }
+      if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(480 - 1, y, 2, 12); }
       this.outlined(def.name.toUpperCase(), 480, y - 9, '#ffe6c0', 15);
     } else this.bossWho = '';
     if (dg.intro && MOBS[dg.intro.k]) {
@@ -580,6 +598,7 @@ Object.assign(Arena.prototype, {
     } else if (s.plan.rooms[dg.room] && dg.shut.includes('1') && dg.wave[1] > 1) {
       this.outlined('ĐỢT ' + Math.max(1, dg.wave[0]) + '/' + dg.wave[1], 480, chief ? 72 : 34, '#ffcf40', 15);
     }
+    this.dungeonNotes(s, me, t, dt);
     if (this.clearText > 0) {
       this.clearText -= dt;
       c.save(); c.globalAlpha = Math.min(1, this.clearText * 3); this.outlined('PHÒNG ĐÃ SẠCH', 480, 128 - Math.max(0, this.clearText - 1) * 30, '#a9f59a', 26); c.restore();
@@ -639,7 +658,7 @@ Object.assign(Arena.prototype, {
       const x = Math.round(X(r.x0)), y = Math.round(Y(r.y0)), w = Math.round((r.x1 - r.x0 + 1) * k), h = Math.round((r.y1 - r.y0 + 1) * k), here = dg.room === n;
       c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2);
       c.fillStyle = here ? '#ffcf40' : v === 1 ? '#4b4569' : '#a9a2cf'; c.fillRect(x, y, w, h);
-      c.fillStyle = v === 1 ? '#241f36' : v === 2 && here && dg.shut.includes('1') ? '#6a2434' : r.k === 'shop' ? '#5a3f2c' : r.k === 'chest' ? '#5c3a24' : '#544d78';
+      c.fillStyle = v === 1 ? '#241f36' : v === 2 && here && dg.shut.includes('1') ? '#6a2434' : r.k === 'shop' ? '#5a3f2c' : r.k === 'chest' ? '#5c3a24' : r.k === 'event' ? '#24505a' : '#544d78';
       const b = full ? 2 : 1; c.fillRect(x + b, y + b, w - 2 * b, h - 2 * b);
       const chest = s.chests.some(q => !q.opened && q.x > r.x0 * T && q.x < (r.x1 + 1) * T && q.y > r.y0 * T && q.y < (r.y1 + 1) * T);
       const icon = ICON[r.k] && !(r.k === 'chest' && v > 1 && !chest) ? ICON[r.k] : v > 1 && chest ? ICON.chest : null, scale = full ? 4 : 2;
@@ -665,6 +684,7 @@ Object.assign(Arena.prototype, {
   // ---- Events: sounds, sparks, shakes. Returns whether this file took care of it -----------------------
   dungeonBurst({x, y, type, player, item}) {
     const p = this.s.players[player], mine = player === this.me, near = this.s.players[this.me], calm = this.reduced;
+    if (this.bossBurst({x, y, type, player, item}, p, mine)) return true;
     const shake = v => { if (!calm && (!near || Math.hypot(near.x - x, near.y - y) < 620)) this.shake = Math.max(this.shake, v); };
     const spray = (n, colors, speed, size = 4, life = .4, up = 0, g = 0) => { for (let k = 0; k < (calm ? Math.ceil(n / 3) : n); k++) { const a = Math.random() * TAU, v = speed * (.35 + Math.random() * .8); this.particles.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, ttl: life * (.5 + Math.random() * .7), color: colors[k % colors.length], size, g}); } };
     // Many of the same at once (ten arrows, a pile of coins) are one sound.
@@ -694,7 +714,7 @@ Object.assign(Arena.prototype, {
       case 'dam': play('dam'); return true;
       case 'vung': play('vung'); return true;
       case 'roi': this.blast('bui', x, y, 54); play('roi'); shake(.12); return true;
-      case 'gam': play('gam'); shake(.7); this.blast('gam', x, y, 170); say('NỔI ĐIÊN!', '#ff8a5a', 1.2); return true;
+      case 'gam': play('gam'); shake(.7); this.blast('gam', x, y, 170); say(MOBS[p?.kind]?.big === 2 && this.s.dg.stage === 3 ? 'LIỀU MẠNG!' : 'NỔI ĐIÊN!', '#ff8a5a', 1.2); return true;
       case 'boss': play('trumRa'); shake(.35); return true;
       case 'dot': play('dot'); return true;
       case 'cong': play('cong'); shake(.18); return true;

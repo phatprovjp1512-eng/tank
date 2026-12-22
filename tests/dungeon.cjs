@@ -20,7 +20,7 @@ for(let n=0;n<45;n++){
   const floor=1+n%3,m=D.map(floor),plan=m.plan,rooms=plan.rooms,at=(x,y)=>m.terrain[x+y*COLS];
   assert.equal(m.terrain.length,COLS*ROWS);assert(/^[.gdrsftcxbwv]*$/.test(m.terrain));
   assert.equal(rooms[0].k,'start');
-  for(const k of ['boss','elite','shop','chest','trial'])assert.equal(rooms.filter(r=>r.k===k).length,1,'one '+k+' room a floor');
+  for(const k of ['boss','elite','shop','chest','trial','event'])assert.equal(rooms.filter(r=>r.k===k).length,1,'one '+k+' room a floor');
   assert(rooms.filter(r=>r.k==='fight').length>=3);
   const boss=rooms.find(r=>r.k==='boss');
   assert(rooms.every(r=>r===boss||r.depth<=boss.depth),'the boss is the furthest room');
@@ -91,6 +91,7 @@ for(let n=0;n<45;n++){
   take(e);
   assert.equal(s.players[0].perks.length,2);assert.equal(s.players[1].perks.length,2);
   for(const kind of ['trial','elite']){
+    s.shop=[];
     enter(e,room(e,kind));
     if(kind==='elite')assert(run(e,2)===undefined&&e.dungeon.mobs.some(m=>D.MOBS[m.kind].big===1),'an elite is there');
     kill(e);run(e,1);
@@ -111,7 +112,8 @@ for(let n=0;n<45;n++){
 // ---- The shop: stand at a stall, the party's purse pays
 {
   const e=game('red'),s=e.state,p=s.players[0];take(e);
-  assert.equal(s.shop.length,4);assert.equal(new Set(s.shop.map(q=>q.id)).size,4,'four different goods');
+  const goods=s.shop.filter(q=>!D.GOODS[q.id].event);
+  assert.equal(goods.length,4);assert.equal(new Set(goods.map(q=>q.id)).size,4,'four different goods');
   const g=s.shop.find(q=>q.id==='thuoc');
   p.hp=30;s.dg.coins=g.price-1;Object.assign(p,{x:g.x,y:g.y+20});run(e,2);
   const price=g.price;

@@ -1,6 +1,6 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười hai skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười bốn skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
@@ -9,6 +9,8 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
 | Chiều sâu lối chơi: Tài Lẻ, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
+| Trùm: thanh Thế, giai đoạn, điểm yếu, huy chương | `tank-rush-boss` | `boss-paradigms`, `game-bosses`, `enemy-design`, `combat-design` |
+| Sảnh, mở khoá, việc cần làm, lý do chơi tiếp | `tank-rush-camp` | `retention-strategy`, `game-design-patterns`, `save-systems`, `reward-moments`, `environmental-mystery` |
 | Bản đồ, địa hình, cổng | `tank-rush-map-design` | `level-design`, `procedural-gen`, `roguelike` |
 | Hầm Ngục và thiết kế gameplay nói chung: quái, trùm, đòn đánh, phần thưởng, độ khó | `tank-rush-dungeon` | `combat-design`, `game-design-core`, `game-balance`, `game-balance-sim`, `game-quality-gate`, `systemic-game-design`, `gameplay-mechanism-designer`, `game-design-reality-check`, `game-designer`, `game-detail-bar`, `game-superpowers`, `game-bosses`, `arena-design`, `environmental-mystery` |
 | Âm thanh, rung, cảm giác đánh | `tank-rush-feel-audio` | `game-feel`, `gamedev-craft-feedback`, `gamedev-craft-audio`, `game-audio`, `control-feel`, `maximizing-game-feel`, `designing-retro-arcade-sound-kits`, `building-era-authentic-game-audio` |
@@ -149,6 +151,18 @@ Ngày lấy về: 22/12/2026. 27 skill.
 | `animation-principles` | github.com/dylantarre/animation-principles | MIT | `83597134ba8f` | Ghép 19 trong 144 skill nhỏ thành một; trang mục lục do Claude viết |
 | `motion-design` | github.com/LottieFiles/motion-design-skill | MIT | `d77a9fc8cb37` | Bỏ mục quảng cáo dịch vụ Creator MCP và tệp `export-and-render.md` |
 | `shader-2d` | github.com/MiniMax-AI/skills (`shader-dev`) | MIT | `02853d885acb` | Chép 10 trong 36 kỹ thuật (phần dùng được cho 2D); trang mục lục do Claude viết |
+
+### Trùm, sảnh và lý do chơi tiếp
+
+Ngày lấy về: 22/12/2026.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã sửa |
+| --- | --- | --- | --- | --- |
+| `boss-paradigms` | github.com/koisama0411/act-combat-design | MIT | `167f80465fb5` | Chép 5 trong 22 tệp tham khảo (trùm, AI trùm, lỗi thiết kế, cảm giác đánh); SKILL.md do Claude viết |
+| `game-design-patterns` | github.com/saschb2b/skills (`skills/productivity/game-design`) | MIT | `f67cf666bc3d` | Chép 10 tệp tham khảo; SKILL.md do Claude viết; đổi tên vì trùng |
+| `retention-strategy` | github.com/ajitta/Game-Engagement-Retention-Skills (`retention-strategy-designer`) | MIT | `bbfc0127c3dc` | Chép 3 tệp tham khảo, bỏ tiền tố đường dẫn; SKILL.md do Claude viết |
+
+`tank-rush-boss` và `tank-rush-camp` do Claude viết cho repo này. Đã dò mọi tệp tìm lệnh cài đặt, lệnh mạng, chú thích ẩn và ký tự ẩn: không có. Đã xem nhưng không lấy: MengTo `design-game-encounters`, `design-action-combat` (trùng `game-bosses`, `arena-design`), omer-metin `creature-design`, `gamification-loops`, Donchitos Game Studios (quy trình nhiều vai), popey (đăng lại).
 
 `tank-rush-depth` và `tank-rush-visual-depth` do Claude viết cho repo này, kèm công cụ đo Tài Lẻ (`talent-report.cjs`) và công cụ chụp hiệu ứng từng khung (`fx-strip.cjs`).
 

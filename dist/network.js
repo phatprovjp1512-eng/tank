@@ -321,7 +321,7 @@
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isFinite(packet.skillA)) input.skillA = packet.skillA % (2 * Math.PI);  // hold-to-aim Q
           if (Number.isFinite(packet.reach)) input.reach = Math.max(0, Math.min(1000, packet.reach));  // Lao Thủ landing distance
-          if ([1, 2, 3].includes(packet.pick)) input.pick = packet.pick;  // Hầm Ngục: the talent taken
+          if ([1, 2, 3, 4].includes(packet.pick)) input.pick = packet.pick;  // Hầm Ngục: the talent taken
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });
         }

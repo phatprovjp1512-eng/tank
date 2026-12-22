@@ -281,6 +281,28 @@ function sound(type){
     case 'mua':tone(990,990,.06,.035,0,'square');tone(1320,1320,.06,.035,.07,'square');tone(1980,1980,.14,.03,.14,'triangle');break;
     case 'co':[262,392,523,784,1047].forEach((v,i)=>tone(v,v*1.01,.24,.045,i*.08,'triangle'));break;
     case 'xuong':[520,440,370,310].forEach((v,i)=>tone(v,v*.94,.13,.04,i*.11,'triangle'));break;
+    // Bosses with a stance, their weak spots, event rooms, talents that go off.
+    case 'vothe':tone(2600,180,.5,.07,0,'square');tone(90,28,.8,.13,.03,'sawtooth');hiss(2400,160,.6,.15);[784,1047,1568].forEach((v,i)=>tone(v,v,.3,.035,.16+i*.05,'triangle'));break;
+    case 'nutthe':tone(1500,420,.2,.05,0,'square');hiss(2600,500,.2,.07);tone(784,1180,.16,.03,.08,'triangle');break;
+    case 'nesat':tone(700,1700,.12,.035,0,'sine');tone(1400,2300,.12,.02,.05,'triangle');break;
+    case 'qday':tone(880,1320,.09,.03,0,'triangle');tone(1320,1760,.12,.03,.07,'triangle');break;
+    case 'hut':hiss(240,1500,1.3,.09);tone(70,150,1.2,.035,0,'sawtooth');break;
+    case 'nuot':tone(300,70,.2,.07,0,'sine');tone(120,230,.12,.05,.16,'sine');break;
+    case 'xiu':hiss(5200,900,1.1,.15);tone(520,130,.6,.035,0,'triangle');break;
+    case 'thu':tone(420,430,.3,.03,0,'square');tone(640,640,.3,.02,.05,'triangle');break;
+    case 'cheo':[620,740,880].forEach((v,i)=>tone(v,v*1.2,.08,.022,i*.09,'triangle'));break;
+    case 'dut':tone(1900,150,.3,.05,0,'triangle');tone(120,34,.4,.1,.22,'square');hiss(700,120,.35,.1,.22);break;
+    case 'hoada':tone(200,70,.6,.06,0,'square');hiss(420,110,.6,.09);break;
+    case 'da':tone(1100,600,.05,.03,0,'square');hiss(2400,700,.07,.05);break;
+    case 'voda':tone(240,40,.45,.09,0,'square');hiss(3000,240,.5,.15);break;
+    case 'doithe':[523,659].forEach((v,i)=>tone(v,v*1.02,.09,.03,i*.06,'triangle'));break;
+    case 'haulanh':[523,698,880].forEach((v,i)=>tone(v,v,.13,.035,i*.05,'square'));break;
+    case 'chuoi':[880,1175,1568].forEach((v,i)=>tone(v,v,.1,.026,i*.045,'triangle'));break;
+    case 'cuunguoi':[392,523,659,784,1047].forEach((v,i)=>tone(v,v*1.01,.22,.04,i*.09,'triangle'));break;
+    case 'ruongdoi':tone(180,60,.4,.08,0,'sawtooth');tone(900,300,.12,.04,.05,'square');break;
+    case 'tia':tone(2600,900,.08,.025,0,'sawtooth');hiss(4200,1600,.08,.035);break;
+    case 'to':tone(500,900,.1,.02,0,'triangle');hiss(1800,2600,.12,.03);break;
+    case 'thedat':tone(180,90,.5,.06,0,'triangle');[330,392,494].forEach((v,i)=>tone(v,v,.4,.025,.08+i*.07,'sine'));break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
     case 'go':tone(900,900,.27);break;
     case 'count':tone(520,520,.13,.03);break;
@@ -1191,7 +1213,7 @@ window.addEventListener('keydown',e=>{
     }
   }else if(e.code==='KeyM'){
     if(!e.repeat){e.preventDefault();toggleMap()}
-  }else if(/^(Digit|Numpad)[1-3]$/.test(e.code)&&!$('talents').hidden){
+  }else if(/^(Digit|Numpad)[1-4]$/.test(e.code)&&!$('talents').hidden){
     if(!e.repeat){e.preventDefault();pickTap=Number(e.code.at(-1))}
   }else if(controls.includes(e.code)){
     e.preventDefault();
@@ -1656,16 +1678,20 @@ function perkIcons(perks=[]){
   for(const id of perks)count[id]=(count[id]||0)+1;
   return Object.entries(count).map(([id,n])=>'<span class="perk" title="'+Dungeon.TALENTS[id].name+': '+Dungeon.TALENTS[id].text+'"><img alt="'+Dungeon.TALENTS[id].name+'" src="'+Arena.talentIcon(id)+'">'+(n>1?'<i>'+n+'</i>':'')+'</span>').join('');
 }
-// The three talents on offer: cards over the picture; the fight goes on behind them.
+// The three talents on offer: cards over the picture; the fight goes on behind them. A card says
+// whose it is (your hero's own, a boss's relic) and which talent you hold it works with.
 function talentCards(s){
-  const box=$('talents'), p=s.players[me], offer=s.phase==='end'||!p?.pick?'':p.pick;
-  if(box.dataset.offer===offer)return;
-  box.dataset.offer=offer;box.hidden=!offer;
+  const box=$('talents'), p=s.players[me], offer=s.phase==='end'||!p?.pick?'':p.pick, key=offer&&offer+'|'+(p.reroll||0);
+  if((box.dataset.offer||'')===key)return;
+  box.dataset.offer=key;box.hidden=!offer;
   if(!offer)return;
-  box.innerHTML='<h3>Chọn 1 Tài Lẻ</h3>'+offer.split(',').map((id,k)=>{
-    const t=Dungeon.TALENTS[id], n=(p.perks||[]).filter(q=>q===id).length;
-    return '<button type="button" data-pick="'+(k+1)+'"><kbd>'+(k+1)+'</kbd><img alt="" src="'+Arena.talentIcon(id)+'"><strong>'+t.name+(n?' <i>'+(n+1)+'/'+t.max+'</i>':'')+'</strong><span>'+t.text+'</span></button>';
-  }).join('');
+  const ids=offer.split(','), relic=ids.every(id=>Dungeon.TALENTS[id].boss);
+  box.classList.toggle('relic',relic);
+  box.innerHTML='<h3>'+(relic?'Di vật của '+Dungeon.MOBS[Dungeon.TALENTS[ids[0]].boss].name+' · lấy một món':'Chọn 1 Tài Lẻ')+'</h3>'+ids.map((id,k)=>{
+    const t=Dungeon.TALENTS[id], n=(p.perks||[]).filter(q=>q===id).length, pair=Dungeon.partners(id,p.perks||[])[0];
+    return '<button type="button" data-pick="'+(k+1)+'" class="'+(t.boss?'boss':t.kit?'own':'')+(pair?' pair':'')+'"><kbd>'+(k+1)+'</kbd><img alt="" src="'+Arena.talentIcon(id)+'"><strong>'+t.name+(n?' <i>'+(n+1)+'/'+t.max+'</i>':'')+'</strong><span>'+t.text+'</span>'+
+      (pair?'<em>Hợp với '+Dungeon.TALENTS[pair.with].name+': <b>'+pair.name+'</b></em>':t.kit?'<em class="mine">Tài Lẻ riêng</em>':'')+'</button>';
+  }).join('')+(p.reroll>0&&!relic?'<button type="button" class="again" data-pick="4"><kbd>4</kbd>Đổi thẻ khác (còn '+p.reroll+')</button>':'');
   for(const b of box.querySelectorAll('button'))b.onclick=()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()};
   sound('offer');
 }
@@ -1676,7 +1702,9 @@ function dungeonTip(s,p){
   const friend=s.players.find(q=>!q.alive&&q.team==='hero'&&!q.away&&q!==p);
   if(friend)return [near(friend,60)?'Đang cứu '+friend.name+'…':friend.name+' đang gục · đứng cạnh để cứu','#8dffb0'];
   if(d.stairs)return ['Trùm đã gục · nhặt đồ rồi cả đội đứng vào cầu thang để xuống tầng','#8df2ff'];
-  if(s.shop.some(g=>!g.sold&&near(g,300)))return ['Quầy Cụ Rùa · đứng sát món đồ một lúc để mua, xu là của cả đội','#ffe27a'];
+  const lone=s.shop.find(g=>!g.sold&&Dungeon.GOODS[g.id].event&&near(g,340));
+  if(lone)return [Dungeon.EVENTS[Dungeon.GOODS[lone.id].event].name+' · đứng sát một lúc để '+(lone.id==='cui'?'phá khoá, quái sẽ kéo tới':'chọn, chỉ một lần thôi'),'#8df2ff'];
+  if(s.shop.some(g=>!g.sold&&!Dungeon.GOODS[g.id].event&&near(g,300)))return ['Quầy Cụ Rùa · đứng sát món đồ một lúc để mua, xu là của cả đội','#ffe27a'];
   return null;
 }
 
