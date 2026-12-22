@@ -147,6 +147,8 @@ function sound(type){
     case 'seeker':tone(80,490,.55,.07,0,'sawtooth');break;
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
+    case 'bush':tone(2600,900,.08,.016,0,'triangle');tone(1900,700,.07,.012,.05,'triangle');break;
+    case 'splash':tone(700,170,.2,.03,0,'sine');tone(1500,520,.12,.014,.04,'triangle');break;
     case 'throw':tone(520,160,.14,.04,0,'triangle');tone(1200,700,.08,.02,0,'sine');break;
     case 'charged':tone(1320,1320,.06,.035,0,'square');tone(1760,1760,.08,.03,.06,'square');break;
     case 'leap':tone(300,900,.22,.05,0,'triangle');break;
@@ -700,6 +702,7 @@ $('offline').onclick=openModePicker;
 
 // Multiplayer & Room flow (up to 12 players per room, host selects mode live!)
 let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=false,mapOpts=GAME_MODES.royale.opts;
+let lastGround='';
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
 let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
@@ -1721,6 +1724,10 @@ function loop(now){
     if(state){
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,now/1000);
       hud(state);
+      // A rustle stepping into a bush, a splash stepping into water (your own hero only).
+      const meP=mode==='shared'?null:state.players[me];
+      const ground=meP?.alive&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
+      if(ground!==lastGround){if(ground==='b')sound('bush');else if(ground==='w')sound('splash');lastGround=ground;}
       if(state.phase==='end'){result();return}
     }
   }

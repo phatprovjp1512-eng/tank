@@ -23,6 +23,8 @@ Mỗi chế độ có bản đồ riêng, làm theo lối quen thuộc của th�
 - **Bụi cỏ**: đứng trong bụi thì địch ở xa hơn 120 px không thấy bạn (trên màn hình của họ, trên bản đồ nhỏ, và bot cũng không thấy). Bắn, dùng chiêu, trúng đòn hay chém trúng ai thì lộ 1,2 giây. Đồng đội luôn thấy nhau. Bụi của chính bạn hiện mờ để bạn vẫn thấy mình, kèm chữ "ĐANG NẤP". Bot biết chui vào bụi khi cần trốn.
 - **Nước nông**: đi chậm còn 62%. Đạn vẫn bay qua. Không ai xuất phát trong nước.
 
+Bước vào bụi cỏ nghe tiếng sột soạt, xuống nước nghe tiếng lội (chỉ nhân vật của bạn). Bản đồ lớn có chú giải màu bụi cỏ và nước.
+
 | Chế độ | Bản đồ |
 | --- | --- |
 | Bắn Nhau Nhanh | 6 sân đối xứng qua tâm (**Pháo Đài**, **Ngã Tư**, **Hai Bờ Sông**, **Ba Hành Lang**, **Lô Cốt**, **Mê Cung Gương**) và mê cung ngẫu nhiên như trước. Mỗi vòng đổi sân, không lặp sân vừa chơi. Mật độ tường gần bằng mê cung cũ để đạn nảy vẫn là chính. Mê Cung Gương đào ngẫu nhiên một phần tư rồi lật ra ba phần còn lại. |
