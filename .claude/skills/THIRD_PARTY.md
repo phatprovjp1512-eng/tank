@@ -1,10 +1,11 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Tám skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Chín skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
+| Cảnh: nền, tường, nước, bụi, ánh sáng, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Bản đồ, địa hình, cổng | `tank-rush-map-design` | `level-design`, `procedural-gen`, `roguelike` |
 | Âm thanh, rung, cảm giác đánh | `tank-rush-feel-audio` | `game-feel`, `gamedev-craft-feedback`, `gamedev-craft-audio`, `game-audio`, `control-feel` |
@@ -15,7 +16,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 
 ## Nguồn
 
-Ngày lấy về: 19/12/2026. Tất cả đều dùng giấy phép MIT. Tệp `LICENSE` gốc nằm trong thư mục của từng skill.
+Ngày lấy về: 19/12/2026. Tất cả skill trong bảng này đều dùng giấy phép MIT. Tệp `LICENSE` gốc nằm trong thư mục của từng skill.
 
 | Thư mục | Nguồn | Commit | Đã chép | Đã sửa |
 | --- | --- | --- | --- | --- |
@@ -71,6 +72,29 @@ Ngày lấy về: 22/12/2026.
 | jammyfu/open-game-skills, Whaocaii/ai-game-skills, takaoumehara/intuitive-game-design-skill, e-fiuza/game-feel-ui, vudovn/ag-kit | Trùng nội dung, quá rộng hoặc chỉ là bảng tóm tắt |
 | Plugin MakeGames Studio | Cần ứng dụng trên máy Mac |
 | Plugin Unity, Roblox | Không phải công nghệ của game này |
+
+## Skill đồ họa cảnh
+
+Ngày lấy về: 22/12/2026.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép | Đã sửa |
+| --- | --- | --- | --- | --- | --- |
+| `pixelcore` | github.com/xikhar/pixelcore | MIT | `8c77ab403d5a` | Phần phương pháp của SKILL.md, `references/style.md`, `references/surfaces.md` | SKILL.md viết gọn lại: bỏ engine WebGL2 và thư viện mẫu (29 MB), script, quy trình tính giờ, mọi tên hàm của engine |
+| `game-art-direction` | github.com/dethrandir/game-art-direction | MIT | `eb88813ce662` | SKILL.md và references | Thêm ghi chú sau phần đầu tệp |
+| `color-expert` | github.com/meodai/skill.color-expert | CC BY 4.0 (ghi công meodai) | `5bf7c7704d56` | SKILL.md, LICENSE, THIRD_PARTY_NOTICES.md | Thêm ghi chú sau phần đầu tệp. Không chép `references/` vì là tài liệu của nhiều người khác, quyền dùng không rõ |
+
+`tank-rush-graphics` do Claude viết cho repo này, kèm công cụ chụp 16 cảnh (`scene-shots.cjs`).
+
+Đã kiểm tra trước khi chép: đọc SKILL.md, dò lệnh cài đặt, lệnh mạng và đường gửi dữ liệu. Ba skill này chỉ là tài liệu Markdown. Cùng ngày đã quét lại **mọi** tệp chữ trong `.claude/skills` (568 tệp, gồm cả các đợt trước) tìm ký tự Unicode ẩn (chữ không độ rộng, đảo chiều, thẻ ẩn) và chú thích HTML trong Markdown: không có tệp nào.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| Ddrubok/game-vfx | Hiệu ứng không phải pixel, trùng việc với `pixelfx` và `spritefx` |
+| flynn-eye/pixel-art-creator-skill, IntoFlameZ/game-ui-design | Không có giấy phép |
+| with-pebbly/aseprite-ai-artist, aigengame/aseprite-automation | Cần phần mềm Aseprite |
+| SpriteCook/skills, PixelLab, comfyui-text-to-sprite-mcp, lovgame-skill | Cần máy tạo ảnh trả phí hoặc máy chủ bên ngoài |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

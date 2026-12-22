@@ -1,7 +1,5 @@
 // Camera zoom while playing (not on a shared screen): >1 shows less of the map, bigger heroes.
 const CAMERA_ZOOM = 1.5;
-// Big maps: ground painted in CHUNK px squares, at most CHUNK_CACHE kept (see Arena.blitGround).
-const CHUNK = 512, CHUNK_CACHE = 40;
 // How high (px) Lao Thủ flies up for Thiên Thương Giáng.
 const SKY = 120;
 const RADIUS_PX = 17;  // hero body radius (Engine RADIUS), for drawing melee reach
@@ -40,19 +38,6 @@ const MAP_THEMES = {
 const GATE_COLORS = [['#b8f6ff', '#4ee6ff', '#1b6f99'], ['#ffe0b0', '#ff9c3a', '#9a4a17'],
   ['#dcffc0', '#8ef05a', '#3b7f25'], ['#ffd0ea', '#ff6fb6', '#982a66'], ['#fff6b0', '#ffd84a', '#8f7414'],
   ['#e0e6ff', '#8fa2ff', '#36438f'], ['#ffd6d0', '#ff7a6a', '#93362b'], ['#d0fff0', '#4ef0c0', '#1b7a60']];
-// Wall materials: cap (top face), hi/lo (its light and dark edges), face (front), seam, mark.
-const WALL_MATS = {
-  stone: {cap: '#625b85', hi: '#857dad', lo: '#4c466b', face: '#383354', faceLo: '#28243d', seam: '#1c192c', mark: '#494366'},
-  dungeon: {cap: '#4f4a66', hi: '#706a8c', lo: '#3a364e', face: '#2c2939', faceLo: '#1e1b29', seam: '#141120', mark: '#3e3a54'},
-  brick: {cap: '#a8644a', hi: '#cf8a66', lo: '#84493a', face: '#743d30', faceLo: '#552b23', seam: '#3a1c18', mark: '#93533f'},
-  castle: {cap: '#7f7c96', hi: '#a9a6c0', lo: '#625f78', face: '#4b495f', faceLo: '#353446', seam: '#242333', mark: '#6c6a84'},
-  hedge: {cap: '#3a7a3c', hi: '#5aa152', lo: '#2b5e2e', face: '#214a25', faceLo: '#16341a', seam: '#0f2410', mark: '#4a8f45'},
-  fence: {cap: '#9a6f44', hi: '#c39461', lo: '#775233', face: '#644229', faceLo: '#472f1d', seam: '#2b1c10', mark: '#856039'},
-  sandstone: {cap: '#c49a62', hi: '#e2bf86', lo: '#9c784c', face: '#82623c', faceLo: '#62482b', seam: '#40301b', mark: '#ad8754'},
-  metal: {cap: '#4a566e', hi: '#7a88a4', lo: '#363f55', face: '#283043', faceLo: '#1b2130', seam: '#121722', mark: '#5a6882'},
-  cave: {cap: '#5b4c55', hi: '#7a6874', lo: '#46393f', face: '#352a31', faceLo: '#251d22', seam: '#171116', mark: '#4f7d6a'},
-  mossy: {cap: '#666c80', hi: '#8a90a6', lo: '#4e5366', face: '#3b4050', faceLo: '#2a2d39', seam: '#1b1e27', mark: '#5f8a55'}
-};
 // Corner map colours per terrain letter.
 const MINI_COLORS = {
   g: '#26402c', d: '#3a3040', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
@@ -189,10 +174,8 @@ class Arena {
     return {tanks,pickups};
   }
 
-  // Bake the ground (terrain, then walls) + minimap & fog cache. Up to the 65x45 island it is one
-  // canvas; a bigger map (the 129x89 island) would pass the canvas size phones allow (about 16.7M
-  // pixels on iOS), so it is painted in CHUNK px squares the first time they come into view and
-  // kept in a cache of at most CHUNK_CACHE squares (see blitGround).
+  // A new round: the scenery (scenery.js paints the ground in squares as they come into view),
+  // the minimap and the fog cache.
   bake(state){
     const W=this.worldW=state.worldW||960;
     const H=this.worldH=state.worldH||576;
@@ -200,10 +183,7 @@ class Arena {
     this.gridCols=W>=6400?10:W>=3200?8:6;
     this.gridRows=H>=4800?8:H>=2000?6:4;
     this.bakeSeed=state.round*97+13;
-    let seed=this.bakeSeed;
-    const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
-
-    // Ground by terrain letter and the mode's theme, then the walls (see MAP_THEMES).
+    // Ground by terrain letter and the mode's theme (see MAP_THEMES).
     this.cols=state.cols||Math.round(W/64);
     this.rows=state.rows||Math.round(H/64);
     this.theme=MAP_THEMES[state.mapTheme]||MAP_THEMES[this.mode]||MAP_THEMES.quick;
@@ -222,17 +202,8 @@ class Arena {
       const hx=Math.floor(hall.x/64),hy=Math.floor(hall.y/64);
       this.stairs=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,0]].map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>this.landAt(x,y)==='t')||[hx,hy];
     }
-    this.bakeWalls=state.walls;
-    this.torches=[];
-    this.chunks=W*H>13e6?new Map():null;
-    if(this.chunks)this.ground=null;
-    else{
-      this.ground=document.createElement('canvas');
-      this.ground.width=W; this.ground.height=H;
-      const c=this.ground.getContext('2d');
-      c.imageSmoothingEnabled=false;
-      this.paintRegion(c,0,0,this.cols,this.rows,rand);
-    }
+    this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,stairs:this.stairs,helper:true});
+    this.torches=this.scenery.torches;
     this.areaName='';this.banner=null;
 
     // Pre-render crisp minimap maze cache (higher resolution for the big islands)
@@ -278,69 +249,71 @@ class Arena {
     }
   }
 
-  // Paint cells cx0..cx1-1, cy0..cy1-1 (tiles, edges, bush shade, stairs) and the walls over them.
-  // `seq` is one random stream for a whole-map bake; without it every cell and wall gets its own
-  // stream, so a cell looks the same in whichever chunk it is painted.
-  paintRegion(c,cx0,cy0,cx1,cy1,seq){
-    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-    cx0=Math.max(0,cx0);cy0=Math.max(0,cy0);cx1=Math.min(this.cols,cx1);cy1=Math.min(this.rows,cy1);
-    box('#1c192c',cx0*64,cy0*64,(cx1-cx0)*64,(cy1-cy0)*64);
-    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++){
-      const ch=this.landAt(cx,cy);
-      this.paintTile(c,box,ch==='b'?this.theme.ground:ch,cx*64,cy*64,seq||this.cellRand(cx,cy),cx,cy);
+  // Draw the ground under the view (x, y, w, h in world px) and the moving water on it. Squares
+  // come painted in advance (Scenery.Map.ahead); after a jump across the map the ones that do not
+  // fit in this frame's time show a quick sketch for a moment. A new round paints all it needs.
+  blitGround(c,x,y,w,h,t){
+    const Q=Scenery.CHUNK, map=this.scenery, maxX=Math.ceil(this.worldW/Q)-1, maxY=Math.ceil(this.worldH/Q)-1;
+    const kx0=Math.max(0,Math.floor(x/Q)),ky0=Math.max(0,Math.floor(y/Q)),kx1=Math.min(maxX,Math.floor((x+w-1)/Q)),ky1=Math.min(maxY,Math.floor((y+h-1)/Q));
+    const f=this.reduced?0:Math.floor(t*3.2)%Scenery.FRAMES, until=performance.now()+(map.shown?map.helped?0:10:1e4);
+    let waiting=false;
+    for(let ky=ky0;ky<=ky1;ky++)for(let kx=kx0;kx<=kx1;kx++){
+      if(!map.has(kx,ky)&&performance.now()>until){
+        waiting=true;map.sketch(c,kx,ky);continue;
+      }
+      const square=map.chunk(kx,ky);
+      c.drawImage(square.canvas,kx*Q,ky*Q);
+      if(square.water)c.drawImage(square.water[f],kx*Q,ky*Q);
     }
-    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++)this.paintEdges(c,box,this.landAt(cx,cy),cx,cy);
-    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++){
-      if(this.landAt(cx,cy)==='b')box('rgba(6, 14, 8, 0.32)',cx*64+4,cy*64+8,56,54);
-    }
-    if(this.stairs&&this.stairs[0]>=cx0&&this.stairs[0]<cx1&&this.stairs[1]>=cy0&&this.stairs[1]<cy1){
-      const x=this.stairs[0]*64+8,y=this.stairs[1]*64+8;
-      box('#14101d',x-2,y-2,52,52);
-      for(let k=0;k<6;k++){const g=40+k*22;box('rgb('+g+','+(g-4)+','+(g+18)+')',x,y+k*8,48,8);box('#14101d',x,y+k*8+7,48,1);}
-      box('#8a84a8',x,y,2,48);box('#8a84a8',x+46,y,2,48);
-    }
-    const x0=cx0*64-16,y0=cy0*64-16,x1=cx1*64+16,y1=cy1*64+16;
-    const walls=seq?this.bakeWalls:this.bakeWalls.filter(w=>w.x<x1&&w.x+w.w>x0&&w.y<y1&&w.y+w.h>y0);
-    this.paintWalls(c,walls,seq);
+    map.shown=true;
+    if(!waiting||map.helped)map.ahead(x,y,w,h);
   }
 
-  // A random stream of its own for cell (or wall) a, b.
-  cellRand(a,b){
-    let seed=(Math.imul(a+7,73856093)^Math.imul(b+13,19349663)^this.bakeSeed)>>>0;
-    const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
-    rand(2);rand(2);
-    return rand;
-  }
-
-  // One chunk of a big map's ground, painted the first time it is asked for. The cache forgets
-  // the square used longest ago once it holds CHUNK_CACHE.
-  chunk(kx,ky){
-    const key=kx+ky*1000;
-    let canvas=this.chunks.get(key);
-    if(canvas){this.chunks.delete(key);this.chunks.set(key,canvas);return canvas}
-    const x0=kx*CHUNK,y0=ky*CHUNK;
-    canvas=document.createElement('canvas');
-    canvas.width=Math.min(CHUNK,this.worldW-x0);canvas.height=Math.min(CHUNK,this.worldH-y0);
-    const c=canvas.getContext('2d');
-    c.imageSmoothingEnabled=false;
-    c.translate(-x0,-y0);
-    this.paintRegion(c,Math.floor(x0/64),Math.floor(y0/64),Math.ceil((x0+canvas.width)/64),Math.ceil((y0+canvas.height)/64),null);
-    this.chunks.set(key,canvas);
-    while(this.chunks.size>CHUNK_CACHE)this.chunks.delete(this.chunks.keys().next().value);
-    return canvas;
-  }
-
-  // Draw the ground under the view (x, y, w, h in world px). A chunked map also paints one
-  // missing chunk next to the view per frame, so walking on rarely waits for one.
-  blitGround(c,x,y,w,h){
-    if(this.ground){c.drawImage(this.ground,x,y,w,h,x,y,w,h);return}
-    const kx0=Math.max(0,Math.floor(x/CHUNK)),ky0=Math.max(0,Math.floor(y/CHUNK));
-    const kx1=Math.min(Math.ceil(this.worldW/CHUNK)-1,Math.floor((x+w-1)/CHUNK)),ky1=Math.min(Math.ceil(this.worldH/CHUNK)-1,Math.floor((y+h-1)/CHUNK));
-    for(let ky=ky0;ky<=ky1;ky++)for(let kx=kx0;kx<=kx1;kx++)c.drawImage(this.chunk(kx,ky),kx*CHUNK,ky*CHUNK);
-    const maxX=Math.ceil(this.worldW/CHUNK)-1,maxY=Math.ceil(this.worldH/CHUNK)-1;
-    for(let ky=Math.max(0,ky0-1);ky<=Math.min(maxY,ky1+1);ky++)for(let kx=Math.max(0,kx0-1);kx<=Math.min(maxX,kx1+1);kx++){
-      if(!this.chunks.has(kx+ky*1000)){this.chunk(kx,ky);return}
+  // Light over the finished picture. Thám Hiểm: the dungeon is dark but for the torches, the chests
+  // and a lamp around each hero. Everywhere else the corners fall off a little.
+  drawLight(s,target,Z,camX,camY,t){
+    const c=this.ctx, w=240,h=144,k=w/960;
+    if(s.mode!=='explore'||!target){
+      // Made once at the size of the screen and laid over the two sides only: stretching a small
+      // picture over everything each frame cost a slow machine a third of its frames.
+      const scale=c.getTransform().a, W=Math.round(960*scale), H=Math.round(576*scale), side=Math.round(W*.27);
+      if(this.falloff?.width!==side*2||this.falloff.height!==H){
+        const el=this.falloff=document.createElement('canvas');el.width=side*2;el.height=H;
+        const f=el.getContext('2d'), img=f.createImageData(side*2,H), px=new Uint32Array(img.data.buffer);
+        for(let y=0;y<H;y++)for(let x=0;x<side*2;x++){
+          const u=(x<side?side-x:x-side+1)/side, v=Math.abs(y+.5-H/2)/(H/2), d=Math.max(0,u*.72+v*v*u*.5-.28);
+          px[x+y*side*2]=(Math.min(110,d*d*150+d*22|0)<<24|0x220a0c)>>>0;
+        }
+        f.putImageData(img,0,0);
+      }
+      c.save();c.setTransform(1,0,0,1,0,0);
+      c.drawImage(this.falloff,0,0,side,H,0,0,side,H);c.drawImage(this.falloff,side,0,side,H,W-side,0,side,H);
+      c.restore();
+      return;
     }
+    const el=this.dark??=Object.assign(document.createElement('canvas'),{width:w,height:h}), d=el.getContext('2d');
+    d.globalCompositeOperation='copy';d.fillStyle='rgba(9, 7, 26, 0.66)';d.fillRect(0,0,w,h);
+    d.globalCompositeOperation='destination-out';
+    const lamp=(x,y,r,a)=>{
+      const px=(x-camX)*Z*k,py=(y-camY)*Z*k,pr=r*Z*k;
+      if(px<-pr||py<-pr||px>w+pr||py>h+pr)return;
+      const g=d.createRadialGradient(px,py,pr*.12,px,py,pr);
+      g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(.5,'rgba(0,0,0,'+a*.62+')');g.addColorStop(1,'rgba(0,0,0,0)');
+      d.fillStyle=g;d.fillRect(px-pr,py-pr,pr*2,pr*2);
+    };
+    lamp(target.x,target.y,330,1);
+    s.players.forEach((p,i)=>{if(p.alive&&p!==target&&this.seen(p,i))lamp(p.x,p.y,130,.7);});
+    for(const [i,tc] of this.torches.entries())lamp(tc.x,tc.y,150+(this.reduced?0:6*Math.sin(t*11+i*1.7)),.85);
+    for(const ch of s.chests||[])if(!ch.opened)lamp(ch.x,ch.y,90,.6);
+    for(const b of s.bullets)lamp(b.x,b.y,46,.5);
+    c.imageSmoothingEnabled=true;c.drawImage(el,0,0,960,576);c.imageSmoothingEnabled=false;
+  }
+
+  // Cloud shadows drifting over open-air maps.
+  drawClouds(c,x,y,w,h,t){
+    if(this.theme.ground!=='g')return;
+    const tile=Scenery.clouds(), Q=tile.width, dx=this.reduced?0:Math.floor(t*9), dy=this.reduced?0:Math.floor(t*4);
+    for(let ky=Math.floor((y-dy)/Q);ky*Q+dy<y+h;ky++)for(let kx=Math.floor((x-dx)/Q);kx*Q+dx<x+w;kx++)c.drawImage(tile,kx*Q+dx,ky*Q+dy);
   }
 
   // ---- Map themes -------------------------------------------------------------------------------
@@ -361,299 +334,22 @@ class Arena {
     return meP.alive&&Math.hypot(p.x-meP.x,p.y-meP.y)<(window.Engine?.BUSH?.sight||120);
   }
 
-  // One 64 px ground cell.
-  paintTile(c,box,ch,x,y,rand,cx,cy){
-    const T=64;
-    const speck=(n,colors,size=2)=>{for(let k=0;k<n;k++)box(colors[rand(colors.length)],x+2+rand(T-4-size),y+2+rand(T-4-size),size,size)};
-    if(ch==='o'||ch==='k'){
-      // Flagstones: the old stone floor, a cooler tint underground.
-      const dun=ch==='k';
-      const tones=dun?['#24283e','#272d44','#212539','#262b42']:['#2a2640','#2d2945','#27233b','#2b2742'];
-      box('#1c192c',x,y,T,T);
-      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
-        box(tones[rand(4)],x+sx+1,y+sy+1,30,30);
-        box(dun?'#333a59':'#383354',x+sx+2,y+sy+1,28,2);
-        box('#221e33',x+sx+1,y+sy+29,30,2);
-        if(!rand(7)){const px=x+sx+6+rand(14),py=y+sy+8+rand(12);box('#1c192c',px,py,6,2);box('#1c192c',px+4,py+2,4,2);}
-        else if(!rand(10))box(rand(3)?'#3f3a5e':'#2f5946',x+sx+6+rand(18),y+sy+6+rand(18),3,3);
-      }
-      if(dun&&!rand(9)){
-        // A few bones or a skull on the dungeon floor.
-        const bx=x+10+rand(36),by=y+12+rand(36);
-        if(rand(2)){box('#8f8aa0',bx,by,10,2);box('#8f8aa0',bx-1,by-1,2,4);box('#8f8aa0',bx+9,by-1,2,4);}
-        else{box('#14101d',bx-1,by-1,9,8);box('#a9a3bb',bx,by,7,5);box('#a9a3bb',bx+1,by+5,5,2);box('#14101d',bx+1,by+2,2,2);box('#14101d',bx+4,by+2,2,2);}
-      }
-    }else if(ch==='g'){
-      const team=this.mode==='team';
-      const base=team?['#2a452f','#2d4a33','#28422d']:['#2f4b33','#33503a','#2d4731'];
-      box(base[rand(3)],x,y,T,T);
-      box(base[rand(3)],x+rand(32),y+rand(32),32,32);
-      for(let k=0;k<16;k++){
-        const bx=x+2+rand(60),by=y+3+rand(58);
-        box(rand(3)?'#3f6747':'#22392a',bx,by,1,3);box(rand(2)?'#4a7552':'#355a3d',bx+1,by+1,1,2);
-      }
-      if(!rand(7)){const fx=x+6+rand(50),fy=y+6+rand(50),col=['#d9c45a','#d37aa8','#e9e4f5','#8fb6ff'][rand(4)];box(col,fx,fy,2,2);box('#21402a',fx,fy+2,1,2);}
-      if(!rand(9)){const rx=x+8+rand(44),ry=y+8+rand(44);box('#14101d',rx-1,ry-1,8,6);box('#5d5a6c',rx,ry,6,4);box('#7c7990',rx+1,ry,3,1);}
-    }else if(ch==='d'&&this.mode==='explore'){
-      // Cave floor: packed earth, pebbles, a glowing crystal here and there.
-      box('#2b2330',x,y,T,T);
-      box(['#30283a','#2e2635','#332a3c'][rand(3)],x+rand(28),y+rand(28),36,36);
-      speck(14,['#3b3245','#241d29','#40374c'],2);
-      if(!rand(6)){const cx2=x+10+rand(40),cy2=y+10+rand(40),col=rand(2)?'#7ff0ff':'#c58bff';
-        box('#14101d',cx2-2,cy2-5,6,9);box(col,cx2-1,cy2-4,4,7);box('#ffffff',cx2,cy2-3,1,2);}
-    }else if(ch==='d'){
-      // Tilled field: furrows across the cell.
-      box('#47362a',x,y,T,T);
-      for(let fy=4;fy<T;fy+=10){box('#3a2b21',x,y+fy,T,3);box('#584432',x,y+fy-2,T,1);
-        for(let fx=3+rand(6);fx<T;fx+=9+rand(5))box(rand(2)?'#5c7d3c':'#6f9446',x+fx,y+fy-4,2,3);}
-    }else if(ch==='r'){
-      if(this.theme.road==='dirt'){
-        box('#4b4034',x,y,T,T);
-        box('#51463a',x+rand(30),y+rand(30),34,34);
-        speck(10,['#3c332a','#5d5244','#6a5f50']);
-        if(!rand(3)){box('#3a3129',x+8+rand(10),y+30+rand(4),40,2);}
-      }else{
-        // Cobbles in staggered rows.
-        box('#2d2a38',x,y,T,T);
-        for(let ry=0;ry<T;ry+=11){
-          const off=(ry/11)%2?-7:0;
-          for(let rx=off;rx<T;rx+=14){
-            const w=Math.min(12,T-Math.max(rx,0)), sx=Math.max(rx,0);
-            if(w<3)continue;
-            const tone=['#4a4658','#514d60','#45414f','#56526a'][rand(4)];
-            box(tone,x+sx+1,y+ry+1,w-2,9);
-            box('#63607a',x+sx+2,y+ry+1,Math.max(1,w-4),1);
-          }
-        }
-        if(!rand(4))box('#4f7a45',x+4+rand(54),y+4+rand(54),2,2);
-      }
-    }else if(ch==='s'){
-      // Sand: warm tan with wind ripples, a pebble or a shell now and then.
-      const base=['#7d6546','#826a49','#786143'];
-      box(base[rand(3)],x,y,T,T);
-      box(base[rand(3)],x+rand(30),y+rand(30),34,34);
-      for(let k=0;k<4;k++){const ry=y+6+rand(52),rx=x+2+rand(24);box('#937a56',rx,ry,16+rand(22),1);box('#6a5539',rx+2,ry+1,12+rand(18),1);}
-      speck(9,['#8e7654','#6b563b','#9c845f'],1);
-      if(!rand(7)){const bx=x+12+rand(36),by=y+12+rand(36);box('#14101d',bx-1,by-1,7,5);box('#8d877a',bx,by,5,3);box('#a8a294',bx+1,by,2,1);}
-      else if(!rand(9)){const bx=x+10+rand(40),by=y+10+rand(40);box('#e6d7c0',bx,by,3,2);box('#c9a98a',bx+1,by+2,1,1);}
-    }else if(ch==='f'){
-      // Wooden floorboards.
-      box('#3d2a1d',x,y,T,T);
-      for(let py=0;py<T;py+=8){
-        const tone=['#5a3f2c','#5f432f','#553b29','#614631'][rand(4)];
-        box(tone,x,y+py,T,7);
-        box('#6d5038',x,y+py,T,1);
-        const cut=x+8+rand(48);box('#3d2a1d',cut,y+py,1,7);
-        if(!rand(3))box('#3d2a1d',x+2+rand(58),y+py+3,1,1);
-      }
-    }else if(ch==='t'){
-      box('#262435',x,y,T,T);
-      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
-        const tone=['#3e3c55','#423f5a','#3a3850','#45425e'][rand(4)];
-        box(tone,x+sx+1,y+sy+1,30,30);
-        box('#55526f',x+sx+2,y+sy+2,26,2);
-        box('#2f2d42',x+sx+2,y+sy+27,28,2);
-        if(!rand(8))box('#2a283b',x+sx+8+rand(14),y+sy+10+rand(10),7,1);
-      }
-    }else if(ch==='c'){
-      box('#4a1d31',x,y,T,T);
-      for(let py=2;py<T;py+=8)for(let px=(py/8)%2?6:2;px<T;px+=8)box('#5d2740',x+px,y+py,3,3);
-      box('#3c1627',x,y,T,1);
-    }else if(ch==='x'){
-      // Bridge planks, across the river (planks run the other way from the water's flow).
-      const wetLR=this.landAt(cx-1,cy)==='w'||this.landAt(cx+1,cy)==='w';
-      box('#3a2616',x,y,T,T);
-      if(wetLR){
-        for(let px=0;px<T;px+=8){const tone=['#7a5634','#80593a','#73502f'][rand(3)];box(tone,x+px,y+1,7,T-2);box('#9a7148',x+px,y+1,1,T-2);}
-      }else{
-        for(let py=0;py<T;py+=8){const tone=['#7a5634','#80593a','#73502f'][rand(3)];box(tone,x+1,y+py,T-2,7);box('#9a7148',x+1,y+py,T-2,1);}
-      }
-    }else if(ch==='w'){
-      box('#1b3a5e',x,y,T,T);
-      for(let k=0;k<5;k++){const ry=y+4+rand(56);box('#173353',x+rand(30),ry,20+rand(24),2);}
-      for(let k=0;k<4;k++){const ry=y+4+rand(56);box('#2b5683',x+2+rand(40),ry,8+rand(12),1);}
-    }else if(ch==='m'){
-      // Steel deck plates with rivets.
-      box('#1a1f2c',x,y,T,T);
-      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
-        const tone=['#2a3142','#2d3446','#272e3e'][rand(3)];
-        box(tone,x+sx+1,y+sy+1,30,30);
-        box('#38415a',x+sx+1,y+sy+1,30,1);
-        box('#20263a',x+sx+1,y+sy+30,30,1);
-        for(const [rx,ry] of [[3,3],[26,3],[3,26],[26,26]])box('#46506a',x+sx+rx,y+sy+ry,2,2);
-        if(!rand(6)){for(let k=0;k<4;k++)box('#323a50',x+sx+8+k*4,y+sy+12,2,8);}
-      }
-    }else{
-      box('#1c192c',x,y,T,T);
-    }
-  }
-
-  // Edges between different kinds of ground: shores, curbs, carpet borders, bridge rails.
-  paintEdges(c,box,ch,cx,cy){
-    const x=cx*64, y=cy*64, T=64;
-    const nb=[[0,-1,'n'],[0,1,'s'],[-1,0,'w'],[1,0,'e']];
-    const side=(d,color,k)=>{
-      if(d==='n')box(color,x,y,T,k);else if(d==='s')box(color,x,y+T-k,T,k);
-      else if(d==='w')box(color,x,y,k,T);else box(color,x+T-k,y,k,T);
-    };
-    for(const [dx,dy,d] of nb){
-      const other=this.landAt(cx+dx,cy+dy);
-      if(!other||other===ch)continue;
-      if(ch==='w'&&other!=='x'){side(d,'#2f6192',5);side(d,'#7fb4dd',1);}
-      else if(ch==='x'&&other==='w'){side(d,'#2a1a0e',4);side(d,'#a87c4c',2);}
-      else if(ch==='c'){side(d,'#9a7432',4);side(d,'#d2a64a',1);}
-      else if(ch==='t'&&other!=='x'){side(d,'#1f1d2c',2);}
-      else if(ch==='r'&&this.theme.road==='dirt'&&(other==='g'||other==='b')){side(d,'#3e3a2c',2);}
-      else if(ch==='r'&&(other==='g'||other==='b')){side(d,'#232030',2);}
-      else if(ch==='s'&&other==='w'){side(d,'#a08a63',3);side(d,'#d9e6ee',1);}
-      else if(ch==='s'&&(other==='g'||other==='b')){side(d,'#5d6a3a',2);}
-    }
-  }
-
-  // Walls cut into 64 px pieces so each piece takes the material of the ground around it.
-  paintWalls(c,walls,seq){
-    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-    const W=this.worldW,H=this.worldH,T=64;
-    for(const {x,y,w,h} of walls)box('rgba(11, 8, 20, 0.5)',x+2,y+4,w+2,h+5);
-    for(const wall of walls){
-      const {x,y,w,h}=wall;
-      const rand=seq||this.cellRand(x*3+w,y*5+h);
-      const horiz=w>=h;
-      const border=horiz?(y<=0||y+h>=H):(x<=0||x+w>=W);
-      box('#14101d',x-1,y-1,w+2,h+2);
-      const from=horiz?x:y, to=from+(horiz?w:h);
-      const cuts=[from];
-      for(let k=Math.floor(from/T)+1;k*T<to;k++)if(k*T>from+1)cuts.push(k*T);
-      cuts.push(to);
-      const line=horiz?Math.round((y+8)/T):Math.round((x+8)/T);
-      for(let k=0;k<cuts.length-1;k++){
-        const a=cuts[k],b=cuts[k+1],cell=Math.floor((a+b)/2/T);
-        let name=this.theme.border;
-        let near='';
-        if(!border){
-          const p=horiz?this.landAt(cell,line-1):this.landAt(line-1,cell);
-          const q=horiz?this.landAt(cell,line):this.landAt(line,cell);
-          name=this.theme.walls(p,q);
-          near=p==='c'||p==='t'?(horiz?'up':'left'):q==='c'||q==='t'?(horiz?'down':'right'):'';
-        }
-        this.wallPiece(box,wall,horiz,a,b,WALL_MATS[name]||WALL_MATS.stone,name,rand);
-        // Dungeon torches on room walls, one every few pieces.
-        if(this.mode==='explore'&&near&&!rand(4)&&this.torches.length<48){
-          const m=(a+b)/2;
-          if(horiz)this.torches.push({x:m,y:near==='down'?y+h+2:y-2,down:near==='down'});
-          else this.torches.push({x:near==='right'?x+w+2:x-2,y:m,side:true});
-        }
-      }
-    }
-  }
-
-  wallPiece(box,wall,horiz,a,b,M,name,rand){
-    const {x,y,w,h}=wall;
-    if(horiz){
-      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58))), len=b-a;
-      box(M.face,a,y+capH,len,h-capH);
-      box(M.faceLo,a,y+h-3,len,3);
-      if(name==='brick'){
-        for(let r=0;r<2;r++)for(let bx=a+(r?4:0);bx<b;bx+=8)box(M.seam,bx,y+capH+r*3,1,3);
-        box(M.seam,a,y+capH+3,len,1);
-      }else for(let bx=x+12;bx<x+w-4;bx+=16)if(bx>=a&&bx<b)box(M.seam,bx,y+capH,2,h-capH);
-      box(M.cap,a,y,len,capH);
-      box(M.hi,a,y+1,len,2);
-      box(M.lo,a,y+capH-2,len,2);
-      this.wallDetail(box,M,name,a,y,len,capH,true,rand);
-    }else{
-      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58)));
-      const capEnd=y+capH, c0=a, c1=Math.min(b,capEnd);
-      if(c1>c0){
-        box(M.cap,x,c0,w,c1-c0);
-        box(M.hi,x+1,c0,2,c1-c0);
-        box(M.lo,x+w-2,c0,2,c1-c0);
-        this.wallDetail(box,M,name,x,c0,w,c1-c0,false,rand);
-        if(a<=y+1)box(M.hi,x+1,y+1,w-2,2);
-      }
-      if(b>capEnd){
-        const f0=Math.max(a,capEnd);
-        box(M.face,x,f0,w,b-f0);
-        box(M.faceLo,x,y+h-3,w,3);
-        box(M.lo,x,capEnd-2,w,2);
-      }
-    }
-  }
-
-  // Material touches on a wall cap.
-  wallDetail(box,M,name,x,y,w,h,horiz,rand){
-    if(name==='hedge'||name==='mossy'){
-      const n=Math.max(2,Math.round(w*h/(name==='hedge'?18:60)));
-      for(let k=0;k<n;k++)box(rand(2)?M.mark:M.hi,x+rand(Math.max(1,w-1)),y+rand(Math.max(1,h-1)),name==='hedge'?2:1,name==='hedge'?2:1);
-      if(name==='hedge')for(let k=0;k<n/2;k++)box(M.lo,x+rand(Math.max(1,w-1)),y+rand(Math.max(1,h-1)),2,1);
-    }else if(name==='fence'){
-      if(horiz){for(let px=x+2;px<x+w;px+=14){box(M.lo,px,y,3,h);box(M.hi,px,y,1,h);}}
-      else{for(let py=y+2;py<y+h;py+=14){box(M.lo,x,py,w,3);box(M.hi,x,py,w,1);}}
-    }else if(name==='metal'){
-      if(horiz){box('#38e8ff',x,y,w,1);for(let px=x+5;px<x+w-2;px+=16)box(M.hi,px,y+3,2,2);}
-      else{box('#38e8ff',x,y,1,h);for(let py=y+5;py<y+h-2;py+=16)box(M.hi,x+6,py,2,2);}
-    }else if(name==='castle'){
-      if(horiz){for(let px=x;px<x+w;px+=8)box(M.lo,px,y,4,2);}
-      else{for(let py=y;py<y+h;py+=8)box(M.lo,x,py,2,4);}
-    }else if(name==='cave'){
-      const n=Math.max(2,Math.round(w*h/40));
-      for(let k=0;k<n;k++){const px=x+rand(Math.max(1,w-2)),py=y+rand(Math.max(1,h-2));box(rand(3)?M.lo:M.mark,px,py,2,2);box(M.hi,px,py,1,1);}
-    }else if(name==='sandstone'||name==='stone'||name==='dungeon'||name==='brick'){
-      if(horiz){for(let px=x+24;px<x+w-6;px+=28)box(M.mark,px,y+1,2,h-2);}
-      else{for(let py=y+24;py<y+h-6;py+=28)box(M.mark,x+1,py,w-2,2);}
-      if(name==='dungeon'&&!rand(3))box('#3c5a44',x+rand(Math.max(1,w-2)),y+rand(Math.max(1,h-2)),2,1);
-    }
-  }
-
-  // Bushes, one 64 px sprite per look (leaf, shrub, mushroom, holo), three variants each.
-  static bushSprites(kind){
-    const cache=Arena.bushCache??={};
-    if(cache[kind])return cache[kind];
-    const pal={
-      leaf:['#14101d','#1d4d26','#2a6a33','#3f8f44','#78c862'],
-      shrub:['#14101d','#4a5426','#66702f','#87913d','#c9cf86'],
-      mushroom:['#14101d','#1f3a30','#2c5444','#3d6e57','#9cf3e0'],
-      holo:['#14101d','#174a52','#1f6670','#2d8a95','#8ff6ff']
-    }[kind]||['#14101d','#1d4d26','#2a6a33','#3f8f44','#78c862'];
-    const out=[];
-    for(let v=0;v<3;v++){
-      const el=document.createElement('canvas');el.width=64;el.height=64;
-      const c=el.getContext('2d');
-      let seed=v*977+kind.length*131+7;
-      const r=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
-      const blob=(cx,cy,rad,color)=>{c.fillStyle=color;for(let yy=-rad;yy<=rad;yy++){const span=Math.round(Math.sqrt(rad*rad-yy*yy));c.fillRect(cx-span,cy+yy,span*2+1,1);}};
-      const blobs=[];
-      for(let k=0;k<6;k++)blobs.push([14+r(36),14+r(36),12+r(5)]);
-      for(const [bx,by] of [[16,18],[46,18],[16,46],[46,46]])blobs.push([bx+r(5)-2,by+r(5)-2,13+r(3)]);
-      blobs.push([32,32,17]);
-      for(const [bx,by,rad] of blobs)blob(bx,by+1,rad+1,pal[0]);
-      for(const [bx,by,rad] of blobs)blob(bx,by,rad,pal[1]);
-      for(const [bx,by,rad] of blobs)blob(bx-1,by-2,rad-3,pal[2]);
-      for(const [bx,by,rad] of blobs)blob(bx-2,by-4,Math.max(2,rad-7),pal[3]);
-      c.fillStyle=pal[4];
-      for(let k=0;k<14;k++){const [bx,by,rad]=blobs[r(blobs.length)];c.fillRect(bx-rad+3+r(Math.max(1,rad*2-6)),by-rad+2+r(Math.max(1,rad)),kind==='mushroom'?3:2,2);}
-      if(kind==='mushroom'){
-        for(let k=0;k<4;k++){const mx=12+r(40),my=14+r(36),cap=['#b46bff','#5fe8ff','#ff8ad8'][r(3)];
-          c.fillStyle=pal[0];c.fillRect(mx-4,my-3,9,5);c.fillStyle=cap;c.fillRect(mx-3,my-2,7,3);c.fillStyle='#e8e1ff';c.fillRect(mx,my+1,1,4);c.fillRect(mx-2,my-2,1,1);}
-      }
-      if(kind==='shrub'){c.fillStyle='#3a2f1c';for(let k=0;k<5;k++)c.fillRect(8+r(48),20+r(30),1,5+r(4));}
-      out.push(el);
-    }
-    return cache[kind]=out;
-  }
-
   // Bushes go over the heroes standing in them; the viewer's own bush (and a bush with anyone
   // the viewer can see) is see-through.
   drawBushes(s,inView){
     if(!this.bushCells?.length)return;
-    const c=this.ctx, art=Arena.bushSprites(this.theme.bush), cols=this.cols;
+    const c=this.ctx, cols=this.cols;
     const near=s.players.filter((p,i)=>p.alive&&!p.air&&this.seen(p,i));
+    const until=performance.now()+(this.bushRound===this.round?this.scenery.helped?0:8:1e4);
+    this.bushRound=this.round;
     for(const cell of this.bushCells){
       const x=(cell%cols)*64, y=Math.floor(cell/cols)*64;
-      if(!inView(x+32,y+32,70))continue;
+      if(!inView(x+32,y+32,80))continue;
+      if(!this.scenery.hasBush(cell%cols,Math.floor(cell/cols))&&performance.now()>until)continue;
       const see=near.some(p=>p.x>x-14&&p.x<x+78&&p.y>y-14&&p.y<y+78);
       c.globalAlpha=see?.45:1;
-      c.drawImage(art[(cell*7+(cell>>3))%3],x,y);
+      const art=this.scenery.bush(cell%cols,Math.floor(cell/cols));
+      c.drawImage(art.canvas,art.x,art.y);
     }
     c.globalAlpha=1;
   }
@@ -666,22 +362,6 @@ class Arena {
     const k=(t*1.6)%1,r=14+k*14;
     c.strokeStyle='rgba(191, 224, 246, '+(0.6*(1-k)).toFixed(2)+')';c.lineWidth=1;
     c.beginPath();c.ellipse(x,y,r,r*0.38,0,0,Math.PI*2);c.stroke();
-  }
-
-  // Ripples moving over the water cells in view.
-  drawWater(t,inView){
-    if(!this.waterCells?.length||this.reduced)return;
-    const c=this.ctx, cols=this.cols;
-    c.fillStyle='rgba(143, 196, 236, 0.5)';
-    for(const cell of this.waterCells){
-      const x=(cell%cols)*64, y=Math.floor(cell/cols)*64;
-      if(!inView(x+32,y+32,40))continue;
-      for(let k=0;k<3;k++){
-        const phase=(cell*37+k*23)%64;
-        const px=x+Math.floor((phase+t*(10+k*4))%56)+2, py=y+10+k*18+Math.round(Math.sin(t*1.7+cell+k)*2);
-        c.fillRect(px,py,6,1);c.fillRect(px+2,py+1,3,1);
-      }
-    }
   }
 
   // Cổng dịch chuyển: a metal pad with a glowing ring and two spinning arcs, one colour per pair.
@@ -799,37 +479,6 @@ class Arena {
     c.restore();
   }
 
-  // The plane (painted once into a sprite, heading east) and a matching shadow.
-  planeArt(){
-    if(this.planeSprites)return this.planeSprites;
-    const S=200, h=S/2;
-    const make=()=>{const cv=document.createElement('canvas');cv.width=S;cv.height=S;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;return [cv,c]};
-    const [plane,c]=make();
-    const ink='#14101d', body='#d4d9e6', shade='#a3aac2', dark='#69718f', accent='#f0a93a';
-    const parts=[
-      [-84,-5,16,10],[-70,-9,22,18],[-50,-13,100,26],[50,-10,12,20],[62,-6,6,12],  // fuselage
-      [-10,-92,24,184],                                                         // wing
-      [-82,-34,14,68],                                                          // tail plane
-      [6,-67,20,10],[6,-39,20,10],[6,29,20,10],[6,57,20,10]                     // engines
-    ];
-    for(const [x,y,w,hh] of parts){c.fillStyle=ink;c.fillRect(h+x-2,h+y-2,w+4,hh+4);}
-    const box=(color,x,y,w,hh)=>{c.fillStyle=color;c.fillRect(h+x,h+y,w,hh)};
-    box(shade,-10,-92,24,184);box(body,-8,-90,20,180);box(dark,8,-90,4,180);       // wing, trailing edge darker
-    box(accent,-8,-92,20,8);box(accent,-8,84,20,8);                                // wing tips
-    box(shade,-82,-34,14,68);box(body,-80,-32,10,64);
-    box(shade,-84,-5,16,10);box(shade,-70,-9,22,18);box(body,-70,-7,20,14);
-    box(shade,-50,-13,100,26);box(body,-50,-11,100,18);box(dark,-50,5,100,2);
-    box(accent,-48,-3,96,3);                                                       // a stripe down the body
-    box(shade,50,-10,12,20);box(body,50,-8,12,14);box(shade,62,-6,6,12);
-    box('#24305a',50,-7,8,14);box('#6f8fd6',51,-6,3,4);                            // cockpit
-    for(const y of [-67,-39,29,57]){box(dark,6,y,20,10);box(shade,8,y+2,16,6);box('#3a3f58',26,y+3,3,4);}
-    for(let x=-40;x<44;x+=12)box(dark,x,-11,1,16);                                 // panel lines
-    box(dark,-84,-1,26,2);                                                         // the fin seen from above
-    const [shadow,sc]=make();
-    sc.drawImage(plane,0,0);sc.globalCompositeOperation='source-in';sc.fillStyle='#000';sc.fillRect(0,0,S,S);
-    return (this.planeSprites={plane,shadow,half:h});
-  }
-
   // In the sky, over everything on the ground: parachutes (with their shadows) and the plane.
   drawSky(s,me,t,dt,inView){
     const c=this.ctx, chutes=s.players.map((p,i)=>[p,i]).filter(([p])=>p.alive&&p.air==='chute'&&inView(p.x,p.y,160));
@@ -840,28 +489,23 @@ class Arena {
     }
     const pl=s.plane;
     if(pl&&inView(pl.x,pl.y,260)){
-      const art=this.planeArt();
-      c.save();c.globalAlpha=.24;c.translate(Math.round(pl.x+90),Math.round(pl.y+120));c.rotate(pl.a);c.scale(.85,.85);
+      const art=Scenery.plane();
+      c.save();c.globalAlpha=.3;c.translate(Math.round(pl.x+90),Math.round(pl.y+120));c.rotate(pl.a);c.scale(.85,.85);
       c.drawImage(art.shadow,-art.half,-art.half);c.restore();
     }
     // Back to front by height: the highest canopy last.
     chutes.sort((a,b)=>(a[0].alt??0)-(b[0].alt??0));
     for(const [p,i] of chutes){
       const k=p.alt??0, lift=Math.round(16+70*k), scale=1+0.45*k;
-      const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:i%4, [light,deep]=paints[ci];
+      const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:i%4, light=paints[ci][1];
       c.save();
       c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);
       // Canopy: a striped dome with lines down to the harness.
       // High enough that the health bar over the head sits under it.
       const sway=Math.sin(t*2.2+i)*2, top=-86;
-      c.strokeStyle='#14101d';c.lineWidth=1;
-      c.beginPath();c.moveTo(-23+sway,top+18);c.lineTo(-7,-10);c.moveTo(23+sway,top+18);c.lineTo(7,-10);c.stroke();
-      c.fillStyle='#14101d';c.beginPath();c.ellipse(sway,top+18,27,20,0,Math.PI,0);c.fill();
-      for(let k2=0;k2<5;k2++){
-        c.fillStyle=k2%2?'#f4f1ff':light;
-        c.beginPath();c.moveTo(sway,top+18);c.ellipse(sway,top+18,25,18,0,Math.PI+k2*Math.PI/5,Math.PI+(k2+1)*Math.PI/5);c.closePath();c.fill();
-      }
-      c.fillStyle=deep;c.fillRect(-25+sway,top+16,50,3);
+      c.strokeStyle='#241f33';c.lineWidth=1;
+      c.beginPath();for(const [x,y,to] of [[-27,20,-6],[-11,23,-3],[11,23,3],[27,20,6]]){c.moveTo(x+sway,top+y);c.lineTo(to,-10);}c.stroke();
+      c.drawImage(Scenery.canopy(light),Math.round(sway)-34,top-14);
       c.restore();
       c.save();
       c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);c.translate(-Math.round(p.x),-Math.round(p.y));
@@ -869,19 +513,20 @@ class Arena {
       c.restore();
     }
     if(pl&&inView(pl.x,pl.y,260)){
-      const art=this.planeArt();
+      const art=Scenery.plane();
       c.save();c.translate(Math.round(pl.x),Math.round(pl.y));c.rotate(pl.a);
       c.drawImage(art.plane,-art.half,-art.half);
       // Propellers: a flickering blur in front of each engine; lights on the wing tips.
-      for(const y of [-62,-34,34,62]){
-        c.fillStyle='rgba(235, 240, 255, '+(0.35+0.25*Math.sin(t*70+y)).toFixed(2)+')';
-        c.fillRect(29,y-13,2,26);
+      for(const y of [-82,-36,36,82]){
+        c.fillStyle='rgba(225, 234, 250, '+(0.3+0.2*Math.sin(t*70+y)).toFixed(2)+')';
+        c.fillRect(38,y-17,3,34);
+        const turn=Math.sin(t*41+y)*16;c.fillStyle='#2b3046';c.fillRect(39,y-Math.abs(turn),1,Math.abs(turn)*2);
       }
-      if(Math.floor(t*2)%2===0){c.fillStyle='#ff4d6d';c.fillRect(-4,-92,4,4);c.fillStyle='#7be053';c.fillRect(-4,88,4,4);}
+      if(Math.floor(t*2)%2===0){c.fillStyle='#ff4d6d';c.fillRect(0,-116,4,4);c.fillStyle='#7be053';c.fillRect(0,112,4,4);}
       c.restore();
       // Exhaust: a few grey puffs behind the engines.
       if(!this.reduced&&Math.random()<dt*30){
-        const back=-30, side=[-62,-34,34,62][Math.floor(Math.random()*4)];
+        const back=-22, side=[-82,-36,36,82][Math.floor(Math.random()*4)];
         const ca=Math.cos(pl.a), sa=Math.sin(pl.a);
         this.particles.push({x:pl.x+back*ca-side*sa,y:pl.y+back*sa+side*ca,vx:-ca*60,vy:-sa*60,ttl:.35,color:'rgba(220, 226, 240, .6)',size:3});
       }
@@ -3441,14 +3086,19 @@ class Arena {
     for(const b of s.bases){
       const color=TEAM_COLORS[b.team]||'#ffffff';
       c.save();
-      c.globalAlpha=.16;c.fillStyle=color;c.fillRect(b.x+12,b.y,b.w-12,b.h);
+      c.globalAlpha=.1;c.fillStyle=color;c.fillRect(b.x+12,b.y,b.w-12,b.h);
       c.globalAlpha=.85;c.strokeStyle=color;c.lineWidth=2;c.setLineDash([8,6]);c.lineDashOffset=-t*18;
       c.strokeRect(b.x+13,b.y+2,b.w-15,b.h-4);
       c.setLineDash([]);
       const cx=Math.round(b.x+b.w/2+(b.team==='A'?4:-4)), cy=Math.round(b.y+b.h/2);
       const pulse=.35+.25*Math.sin(t*3);
-      c.globalAlpha=pulse;c.fillStyle=color;
-      c.fillRect(cx-4,cy-14,8,28);c.fillRect(cx-14,cy-4,28,8);
+      // The healing pad: a ring in the floor around a cross.
+      c.globalAlpha=.5;c.strokeStyle='#14101d';c.lineWidth=7;c.beginPath();c.arc(cx,cy+1,30,0,Math.PI*2);c.stroke();
+      c.globalAlpha=.75;c.strokeStyle=color;c.lineWidth=3;c.beginPath();c.arc(cx,cy,30,0,Math.PI*2);c.stroke();
+      c.lineWidth=2;for(const a of [0,1,2,3]){const q=a*Math.PI/2+t*.5;c.beginPath();c.arc(cx,cy,24,q,q+.9);c.stroke();}
+      c.globalAlpha=pulse+.2;c.fillStyle=color;
+      c.fillRect(cx-4,cy-13,8,26);c.fillRect(cx-13,cy-4,26,8);
+      c.globalAlpha=pulse+.3;c.fillStyle='#ffffff';c.fillRect(cx-4,cy-13,8,2);c.fillRect(cx-13,cy-4,9,2);c.fillRect(cx+4,cy-4,9,2);
       c.globalAlpha=.9;c.font='900 11px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
       const label='CĂN CỨ '+(TEAM_NAMES[b.team]||'');
       c.strokeText(label,cx,b.y+18);c.fillText(label,cx,b.y+18);
@@ -3705,8 +3355,8 @@ class Arena {
     const sliceW=Math.min(Math.ceil(VW)+2,this.worldW), sliceH=Math.min(Math.ceil(VH)+2,this.worldH);
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
-    this.blitGround(c,sx0,sy0,sliceW,sliceH);
-    this.drawWater(t,inView);
+    this.blitGround(c,sx0,sy0,sliceW,sliceH,t);
+    this.drawClouds(c,sx0,sy0,sliceW,sliceH,t);
     this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
 
@@ -3822,15 +3472,7 @@ class Arena {
     this.drawSky(s,me,t,dt,inView);
     c.restore();
 
-    // Subtle dungeon torchlight vignette in Explore mode
-    if(s.mode==='explore'&&target){
-      const lx=(target.x-camX)*Z, ly=(target.y-camY)*Z;
-      const vig=c.createRadialGradient(lx,ly,170*Z,lx,ly,540*Z);
-      vig.addColorStop(0,'rgba(8, 6, 18, 0)');
-      vig.addColorStop(1,'rgba(8, 6, 18, 0.56)');
-      c.fillStyle=vig;
-      c.fillRect(0,0,960,576);
-    }
+    this.drawLight(s,target,Z,camX,camY,t);
 
     this.areaBanner(s,meP,dt);
     this.mapTitle(s);

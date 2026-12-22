@@ -30,25 +30,27 @@ Kết quả 22/12/2026, tính bằng ms. "Luật" gồm cả bot, "vẽ" là l�
 
 | Cảnh | Máy thường: luật / vẽ / 95% | CPU chậm 4 lần: luật / vẽ / 95% | Khung/giây khi chậm 4 lần |
 | --- | --- | --- | --- |
-| Bắn Nhanh | 0,1 / 0,5 / 0,9 | 0,7 / 2,4 / 5,4 | 58 |
-| Đấu Đội | 0,2 / 0,5 / 1,0 | 1,3 / 3,5 / 8,0 | 51–59 |
-| Hỗn Chiến | 0,2 / 0,5 / 1,1 | 0,8 / 1,5 / 3,4 | 60 |
-| Chạy Bo: sảnh | 0,2 / 0,6 / 1,3 | 0,6 / 2,2 / 5,3 | 59 |
-| Chạy Bo: máy bay | 0,1 / 0,6 / 2,0 | 0,1 / 2,2 / 7,3 | 55 |
-| Chạy Bo: dưới đất, còn đông | 0,3 / 0,6 / 1,3 | 1,6–3,0 / 2,5–3,5 / 8–11 | **42–51** |
-| Chạy Bo: giao tranh cuối | 0,3 / 0,5 / 1,0 | 0,8 / 2,3 / 4,6 | 58 |
+| Bắn Nhanh | 0,1 / 0,5 / 1,0 | 0,5 / 1,9 / 3,9 | 60 |
+| Đấu Đội | 0,2 / 0,5 / 1,1 | 0,9 / 3,2 / 7,1 | 49 |
+| Hỗn Chiến | 0,2 / 0,6 / 1,2 | 0,5 / 1,7 / 3,6 | 60 |
+| Chạy Bo: sảnh | 0,2 / 0,5 / 1,0 | 0,5 / 2,0 / 3,8 | 60 |
+| Chạy Bo: máy bay | 0,1 / 0,9 / 1,3 | 0,4 / 3,1 / 8,2 | **37–44** |
+| Chạy Bo: dưới đất, còn đông | 0,3 / 0,7 / 1,5 | 1,6 / 2,2 / 5,8 | 49 |
+| Chạy Bo: giao tranh cuối | 0,2 / 0,6 / 1,0 | 0,9 / 2,0 / 9,1 | 56 |
 
 Đọc số này thế nào:
 
 - Máy tính thường còn dư rất nhiều. Đừng tối ưu cho máy tính khi chưa đo được chỗ chậm.
-- Máy yếu thì **Chạy Bo lúc mới đáp đất, còn đông người** là cảnh nặng nhất. Mỗi khung chỉ tốn 8–11 ms JavaScript mà vẫn trễ, nên phần còn lại là trình duyệt tô điểm ảnh. Máy thử không có GPU nên phần này bị thổi phồng; điện thoại thật có thể khá hơn. Phải nhờ người dùng thử trên máy của họ mới biết.
-- Thử tối ưu cảnh này thì bắt đầu từ: bot ở xa người chơi nghĩ thưa hơn, và ít vật vẽ chồng lên nhau hơn.
+- Máy yếu thì **lúc ngồi máy bay** nặng nhất: cả màn hình trôi, mỗi giây cần khoảng 50 mảnh nền mới. JavaScript chỉ tốn 8 ms, phần còn lại là trình duyệt tô điểm ảnh. Tắt thử từng lớp (mây, viền tối, máy bay, bụi) thì mỗi lớp chỉ trả lại vài khung, không có thủ phạm riêng. Máy thử không có GPU nên phần này bị thổi phồng; điện thoại thật có thể khá hơn. Phải nhờ người dùng thử trên máy của họ mới biết.
+- Trước khi có `dist/scenery.js`, cùng phép đo cho máy bay 55, dưới đất 42–51, sảnh 59, giao tranh 58 khung/giây.
+- Muốn nhẹ nữa thì bắt đầu từ: ít lớp vẽ chồng lên nhau hơn, và bot ở xa người chơi nghĩ thưa hơn.
 
 Khi người dùng báo giật, hỏi máy gì, trình duyệt gì, cảnh nào.
 
 ## 2. Những bộ đệm đang có, đừng phá
 
-- **Nền** dựng một lần mỗi vòng (`bake`). Bản đồ trên 13 triệu điểm ảnh thì chia mảnh 512 px, vẽ khi mảnh vào tầm nhìn, giữ tối đa 40 mảnh, mỗi khung vẽ trước một mảnh bên cạnh (`chunk`, `blitGround`). Lý do: iOS không cho canvas quá khoảng 16,7 triệu điểm ảnh.
+- **Nền và bụi** do `dist/scenery.js` vẽ theo mảnh 128 px, trong một Worker, trước khi camera tới (`hire`, `ahead`, `blitGround`). Giữ tối đa 260 mảnh và 400 bụi. Trang cấm Worker thì vẽ trên luồng chính, mỗi khung vài ms; mảnh chưa kịp thì hiện bản phác. Không dựng cả bản đồ vào một canvas: iOS không cho quá khoảng 16,7 triệu điểm ảnh.
+- **Viền tối hai mép** (`falloff`) dựng một lần đúng cỡ màn hình. Từng là ảnh nhỏ kéo giãn mỗi khung và lấy mất một phần ba số khung hình ở máy yếu.
 - **Hình nhân vật** cắt từ sheet trong `dist/sprites.js`. Máy bay, dù vẽ một lần rồi giữ lại.
 - **Bản đồ nhỏ và sương mù** có canvas riêng.
 - **Bot** nghĩ mỗi 0,10–0,175 giây (`brain.delay`), tìm đường lại mỗi 1,15–1,85 giây (`brain.route`). Các bot lệch nhịp nhau nhờ số ngẫu nhiên.

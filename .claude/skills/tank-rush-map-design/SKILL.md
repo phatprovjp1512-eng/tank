@@ -68,7 +68,7 @@ Vẽ một phần tư rồi lật hai chiều. Ví dụ Đấu Đội: phần t�
 - **Chạy Bo** (`royaleMap`):
   - Đảo có biển, sông, làng, thành, cổng nối các nơi xa nhau.
   - Đảo lớn (`cols*rows > 6000`, đang dùng 129 × 89): bờ lượn có vịnh và góc bo tròn, **Sân Bay** 16 × 9 (rào, đường băng, nhà chứa, tháp; cũng là sảnh chờ), 2 thị trấn (phố dài, quảng trường 5 × 5, giếng), số làng, nông trại, rừng, phế tích tăng theo diện tích, 3 hồ (Hồ Lớn có đảo và cầu tàu), tới 6 cặp cổng. Dựng khoảng 20 ms, khoảng 900 đoạn tường (tường liền nhau được gộp).
-  - Vẽ: bản đồ trên 13 triệu px² thì `render.js` không vẽ cả nền một lần mà vẽ từng mảnh `CHUNK` 512 px khi camera tới gần (giữ tối đa `CHUNK_CACHE` mảnh), xem `paintRegion`, `chunk`, `blitGround`. Mỗi mảnh dùng số ngẫu nhiên theo toạ độ ô (`cellRand`), nên vẽ lại vẫn y hệt. Đảo nhỏ vẫn bake một lần (khoảng 80 ms).
+  - Vẽ: `dist/scenery.js` vẽ nền theo mảnh 128 px khi camera tới gần, trong một Worker, cho mọi cỡ bản đồ. Mỗi điểm ảnh chỉ phụ thuộc toạ độ và `seed`, nên vẽ lại vẫn y hệt. Xem `tank-rush-graphics`.
   - Giữ dưới 3000 đoạn tường; khung đầy đủ (kèm bản đồ) khoảng 60 KB, `tests/audit.cjs` báo lỗi nếu quá 1 MB.
   - Luật mở trận (sảnh chờ, máy bay, nhảy dù) nằm trong engine, không trong bản đồ: xem `LOBBY`, `PLANE`, `CHUTE` và README mục "Chạy Bo: sảnh chờ, máy bay, nhảy dù". Bản đồ chỉ cần cho `spots.yard` một sân rộng, khô, ít tường.
 
@@ -95,7 +95,8 @@ Vẽ một phần tư rồi lật hai chiều. Ví dụ Đấu Đội: phần t�
   - nền của `.`;
   - viền;
   - kiểu bụi;
-  - `walls(a, b)`, chọn chất liệu tường theo hai ô hai bên (`WALL_MATS`).
+  - `walls(a, b)`, chọn chất liệu tường theo hai ô hai bên (tên trong `WALL` của `dist/scenery.js`).
+- Thêm loại đất, tường, bụi hay đồ trang trí mới: `tank-rush-graphics` mục 4.
 - Có chủ đề theo chế độ (`royale`, `team`, `brawl`, `explore`, `quick`, `test`) và chủ đề một sân có thể chọn (`space`, `ruins`, `desert`).
 - Đặt `g.theme = 'space'` trong hàm dựng. Tên chủ đề mới phải gồm tối đa 12 chữ thường a–z, vì `validFrame` chỉ nhận như vậy.
 
@@ -119,10 +120,10 @@ Lấy quy ước chung của thể loại, không chép bản đồ, tên hay h�
    - bot đi qua cổng.
 
    Thêm sân thì thêm vào vòng lặp tương ứng.
-2. Xem bằng mắt. Trong một trang Playwright nạp `dist/engine.js` và `dist/render.js`, tạo `Engine`, rồi:
-   - `new Arena(canvas)`, `arena.bake(state)`;
-   - vẽ `arena.ground`, `drawWater`, `drawPortals`, `drawBushes`;
-   - chụp và tự xem ảnh, sửa rồi chụp lại.
+2. Xem bằng mắt. Dựng bản một tệp rồi chụp cảnh của chế độ đó:
+   - `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> team swamp --sheet`;
+   - sân cụ thể: gọi `__e.newRound()` tới khi ra sân cần xem, như trong công cụ đó;
+   - tự xem ảnh, sửa rồi chụp lại.
 3. Cân bằng (bot đánh bot, ghi rõ số trận):
    - `node tests/team.cjs 1000`, hoặc `LAYOUT=k node tests/team.cjs 600` cho một sân;
    - `node tests/brawl.cjs 4000`;
