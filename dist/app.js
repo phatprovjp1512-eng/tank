@@ -515,20 +515,20 @@ $('shop').onclick=openShop;
 const GAME_MODES={
   royale:{
     id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
-    badge:'MAP SIÊU RỘNG 65×45 · 10 PHÚT',accent:'#38bdf8',
-    desc:'Mê cung khổng lồ 65×45, 12 chiến binh, vòng bo thu hẹp nhiều tầng & bản đồ chiến thuật [M].',
+    badge:'ĐẢO 65×45 · 12 NGƯỜI · 10 PHÚT',accent:'#38bdf8',
+    desc:'Hòn đảo 65×45 có làng, sông, rừng, nông trại và Thành Cổ. 12 chiến binh, vòng bo thu hẹp nhiều tầng, bụi cỏ để nấp & bản đồ chiến thuật [M].',
     opts:{mode:'royale',cols:65,rows:45,zone:true,roundTime:600,target:1}
   },
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
     badge:'SƯƠNG MÙ · 5 RƯƠNG & 4 LÍNH GÁC',accent:'#ffcf40',
-    desc:'Khám phá mê cung 27×19 trong sương mù, mở 5 Rương Kho Báu hoặc hạ hết 4 Lính Gác.',
+    desc:'Khám phá hầm ngục 27×19 trong sương mù qua 3 tầng: Hầm Ngục, Hang Nấm, Lăng Mộ Cổ. Mở 5 Rương Kho Báu hoặc hạ hết 4 Lính Gác.',
     opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3}
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
     badge:'GỌN 15×9 · 3 TIM · VÔ HẠN THỜI GIAN',accent:'#7be053',
-    desc:'Mỗi người 3 tim, vô hạn thời gian, trúng đạn bất tử 2,5 giây & rơi skill để nhặt — chạm 5 điểm thắng ngay!',
+    desc:'Mỗi người 3 tim, vô hạn thời gian, trúng đạn bất tử 2,5 giây & rơi skill để nhặt. Mỗi vòng một sân đối xứng mới (6 sân + mê cung ngẫu nhiên) — chạm 5 điểm thắng ngay!',
     // 3 hearts instead of health/armor: a hit costs one heart, then 2.5 s of blinking invulnerability.
     // Every 15-20 s (the first one each round a bit sooner) a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
     opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,
@@ -536,7 +536,7 @@ const GAME_MODES={
   },
   brawl:{
     id:'brawl',name:'Hỗn Chiến 7 Tướng',shortName:'Hỗn Chiến',
-    badge:'MAP 25×15 · 7 TƯỚNG · AI CŨNG LÀ ĐỊCH',accent:'#f472b6',
+    badge:'ĐẤU TRƯỜNG 25×15 · 7 TƯỚNG · AI CŨNG LÀ ĐỊCH',accent:'#f472b6',
     desc:'Bạn và 6 bot, mỗi người một tướng khác nhau (trừ Vòng Đao), ai cũng là địch. Vòng bo thu hẹp dần. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Máu và sát thương được chỉnh riêng cho chế độ này để tướng nào cũng có cửa.',
     // Small-map storm (first shrink after 10 s), rounds last about a minute; time out = draw.
     opts:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3}
@@ -544,7 +544,7 @@ const GAME_MODES={
   team:{
     id:'team',name:'Đấu Đội 4v4',shortName:'Đấu Đội 4v4',
     badge:'4 ĐẤU 4 · HỒI SINH · CHẠM 15 MẠNG',accent:'#4fb4ff',
-    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định.',
+    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định. Bản đồ ba đường, rừng bụi cỏ hai bên, sông giữa có cầu.',
     // Team fight with respawns (see SQUAD in dist/engine.js); one match, no rounds.
     opts:{mode:'team',cols:21,rows:11,zone:false,roundTime:240,goal:15,target:1}
   },

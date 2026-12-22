@@ -195,18 +195,18 @@ Tốc độ chạy: Kỹ Sư nhanh nhất (×1,1), rồi Nam và Nữ (×1,08), 
 
 Tỉ lệ thắng (sai số khoảng ±4% với 1000 ván, ±1,5% với 8000 ván):
 
-| Tướng | Trước khi bot biết học (1000 ván) | Bot đã học (1000 ván) | Bot đã học (8000 ván): tổng · tim · máu | Sân Bắn Nhanh mới (8000 ván): tổng · tim · máu |
+| Tướng | Trước khi bot biết học (1000 ván) | Bot đã học (1000 ván) | Bot đã học (8000 ván): tổng · tim · máu | Sân Bắn Nhanh mới, bot học lại (8000 ván): tổng · tim · máu |
 | --- | --- | --- | --- | --- |
-| Rối Sư | 54% | 56% | 58% · 52% · 63% | 53% · 46% · 60% |
-| Kỹ Sư Drone | 47% | 55% | 57% · 56% · 59% | 55% · 58% · 52% |
-| Song Kiếm | 50% | 54% | 52% · 55% · 49% | 54% · 54% · 54% |
-| Lao Thủ | 46% | 51% | 51% · 44% · 58% | 48% · 41% · 56% |
-| Hiệp Sĩ Khiên | 50% | 56% | 50% · 48% · 53% | 48% · 49% · 47% |
-| Chiến Binh Vòng Đao (chưa chỉnh) | 51% | 42% | 46% · 67% · 25% | 51% · 69% · 33% |
-| Nam Súng Lục | 53% | 44% | 43% · 39% · 46% | 45% · 41% · 50% |
-| Nữ Tiểu Liên | 49% | 42% | 43% · 39% · 47% | 45% · 42% · 48% |
+| Rối Sư | 54% | 56% | 58% · 52% · 63% | 53% · 46% · 59% |
+| Kỹ Sư Drone | 47% | 55% | 57% · 56% · 59% | 56% · 58% · 54% |
+| Song Kiếm | 50% | 54% | 52% · 55% · 49% | 50% · 52% · 48% |
+| Lao Thủ | 46% | 51% | 51% · 44% · 58% | 51% · 45% · 57% |
+| Hiệp Sĩ Khiên | 50% | 56% | 50% · 48% · 53% | 48% · 48% · 47% |
+| Chiến Binh Vòng Đao (chưa chỉnh) | 51% | 42% | 46% · 67% · 25% | 53% · 71% · 36% |
+| Nam Súng Lục | 53% | 44% | 43% · 39% · 46% | 45% · 42% · 48% |
+| Nữ Tiểu Liên | 49% | 42% | 43% · 39% · 47% | 44% · 38% · 49% |
 
-Cột cuối đo trên 6 sân đối xứng mới cộng mê cung ngẫu nhiên (xem [Bản đồ](#bản-đồ)), không đổi chỉ số nào: khoảng cách giữa tướng mạnh nhất và yếu nhất hẹp lại (45–55% thay vì 43–58%).
+Cột cuối đo trên 6 sân đối xứng mới cộng mê cung ngẫu nhiên (xem [Bản đồ](#bản-đồ)), sau khi bot học thêm 60 ván mỗi cặp tướng trên các sân này, không đổi chỉ số nào: khoảng cách giữa tướng mạnh nhất và yếu nhất hẹp lại (44–56% thay vì 43–58%).
 
 Chỉ số tướng được chỉnh khi bot chưa biết học (mọi tướng trừ Vòng Đao thắng 48–53% trên 8000 ván). Bot học không đều nhau: Kỹ Sư và Rối Sư khá lên nhiều nhất, Nam/Nữ ít hơn, nên cán cân lệch lại. Nam và Nữ giống hệt nhau (và nay dùng chung bộ nhớ), nên chênh lệch giữa hai người cho thấy độ nhiễu. Các cặp khắc chế rõ nhất khi bot đã học (1000 ván, mỗi cặp khoảng 36 ván nên sai số khoảng ±8%): Lao Thủ thắng Song Kiếm 78% và Hiệp Sĩ 75%, Song Kiếm thắng Rối Sư 77%, Rối Sư thắng Vòng Đao 77%, Hiệp Sĩ thắng Nam/Nữ 72–76%.
 
@@ -222,10 +222,10 @@ Hỗn chiến ngược hẳn với đấu tay đôi. Ở đấu tay đôi, Song 
 | --- | --- |
 | Nam Súng Lục, Nữ Tiểu Liên | Giảm: máu 110 → 95, sát thương ×0,88 (25 → 22 mỗi viên) |
 | Kỹ Sư Drone | Giảm: máu 100 → 88, sát thương ×0,88 (cả cầu năng lượng và drone) |
-| Lao Thủ | Giảm nhẹ: sát thương ×0,84 (chém 25 → 21, lao 30–80 → 25–67) |
+| Lao Thủ | Giảm nhẹ: sát thương ×0,92 (chém 25 → 23, lao 30–80 → 28–74) |
 | Song Kiếm | Tăng: máu 120 → 155, sát thương ×1,2 (nhát chém 17 → 20,4) |
-| Hiệp Sĩ Khiên | Tăng: máu 85 → 138, sát thương ×1,5 (nhát chém và kiếm khí 13 → 19,5) |
-| Rối Sư | Tăng: máu 60 → 86, sát thương ×1,2 (cả đòn của rối) |
+| Hiệp Sĩ Khiên | Tăng: máu 85 → 130, sát thương ×1,5 (nhát chém và kiếm khí 13 → 19,5) |
+| Rối Sư | Tăng: máu 60 → 92, sát thương ×1,2 (cả đòn của rối) |
 
 `damage` nhân mọi đòn tướng đó gây ra (không áp dụng ở chế độ tim), `hp` và `armor` thay giá trị trong `CHARACTERS`, `cooldown` nhân thời gian hồi Q.
 
@@ -237,19 +237,19 @@ Cách làm:
 4. Cho bot học lại với chỉ số mới, thêm 36.000 vòng mỗi tướng, vì bot đổi cách đánh khi chỉ số đổi.
 5. Chỉnh nhẹ lần cuối và đo 8000 ván (cột "Sau").
 
-Tổng cộng mỗi tướng học 72.000 vòng Hỗn Chiến. Trong cùng một ván, bot đã học thắng khoảng 17%, bot dùng thói quen mặc định khoảng 12%.
+Tổng cộng mỗi tướng học 72.000 vòng Hỗn Chiến trên mê cung cũ, rồi thêm 12.800 vòng trên đấu trường mới. Trong cùng một ván, bot đã học thắng khoảng 17–19%, bot dùng thói quen mặc định khoảng 9–12%.
 
 | Tướng | Thắng: Trước | Thắng: Sau | Vào top 3: Trước → Sau | Hạng trung bình (1–7): Trước → Sau | Hạ mỗi vòng: Trước → Sau | Đấu trường mới: thắng · top 3 · hạ |
 | --- | --- | --- | --- | --- | --- | --- |
-| Nữ Tiểu Liên | 25,9% | 12,6% | 64% → 45% | 3,04 → 3,93 | 0,97 → 0,50 | 13,1% · 45% · 0,47 |
-| Nam Súng Lục | 23,9% | 12,2% | 62% → 43% | 3,14 → 3,99 | 0,91 → 0,48 | 13,4% · 45% · 0,47 |
-| Kỹ Sư Drone | 22,7% | 15,5% | 61% → 46% | 3,15 → 3,83 | 0,99 → 0,57 | 16,1% · 49% · 0,58 |
-| Lao Thủ | 12,7% | 16,0% | 46% → 44% | 3,85 → 4,00 | 0,96 → 0,76 | 16,3% · 42% · 0,80 |
-| Rối Sư | 8,4% | 11,9% | 27% → 36% | 4,78 → 4,35 | 0,88 → 1,05 | 11,7% · 34% · 1,22 |
-| Song Kiếm | 3,1% | 14,9% | 23% → 43% | 4,87 → 3,95 | 0,62 → 1,23 | 15,7% · 45% · 1,12 |
-| Hiệp Sĩ Khiên | 2,5% | 16,6% | 18% → 43% | 5,17 → 3,95 | 0,45 → 1,22 | 11,9% · 40% · 1,26 |
+| Nữ Tiểu Liên | 25,9% | 12,6% | 64% → 45% | 3,04 → 3,93 | 0,97 → 0,50 | 14,2% · 48% · 0,49 |
+| Nam Súng Lục | 23,9% | 12,2% | 62% → 43% | 3,14 → 3,99 | 0,91 → 0,48 | 14,6% · 48% · 0,48 |
+| Kỹ Sư Drone | 22,7% | 15,5% | 61% → 46% | 3,15 → 3,83 | 0,99 → 0,57 | 15,4% · 48% · 0,63 |
+| Lao Thủ | 12,7% | 16,0% | 46% → 44% | 3,85 → 4,00 | 0,96 → 0,76 | 12,8% · 36% · 0,81 |
+| Rối Sư | 8,4% | 11,9% | 27% → 36% | 4,78 → 4,35 | 0,88 → 1,05 | 11,7% · 34% · 1,36 |
+| Song Kiếm | 3,1% | 14,9% | 23% → 43% | 4,87 → 3,95 | 0,62 → 1,23 | 14,6% · 45% · 0,99 |
+| Hiệp Sĩ Khiên | 2,5% | 16,6% | 18% → 43% | 5,17 → 3,95 | 0,45 → 1,22 | 13,7% · 42% · 1,15 |
 
-Cột cuối đo 8000 ván trên các đấu trường sa mạc mới (xem [Bản đồ](#bản-đồ)), sau khi chỉnh lại bảng ở trên. Đấu trường mới có bụi cỏ và giữa sân trống, nên lúc đầu Song Kiếm thắng 19,6%, còn Hiệp Sĩ và Rối Sư chỉ khoảng 9,4% (4000 ván). Lao Thủ và Song Kiếm được giảm sát thương, Hiệp Sĩ máu 125 → 138, Rối Sư máu 72 → 86. Bot chưa học lại trên bản đồ mới.
+Cột cuối đo 8000 ván trên các đấu trường sa mạc mới (xem [Bản đồ](#bản-đồ)), sau khi bot học thêm 12.800 vòng trên các đấu trường này và bảng ở trên được chỉnh lại: mọi tướng thắng 11,7–15,4%. Đấu trường mới có bụi cỏ và giữa sân trống, nên trước khi chỉnh Song Kiếm thắng 19,6%, còn Hiệp Sĩ và Rối Sư chỉ khoảng 9,4% (4000 ván, bot chưa học lại). So với bảng cũ: Song Kiếm sát thương ×1,3 → ×1,2, Lao Thủ ×0,9 → ×0,92, Hiệp Sĩ máu 125 → 130, Rối Sư máu 72 → 92.
 
 Sai số khoảng ±1% (5000 và 8000 ván). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 30 800 --brawl --write`) rồi đo lại (`node tests/brawl.cjs 8000`). Bot đổi cách đánh theo chỉ số, nên con số đo trước khi học lại sẽ lệch. Chạy Bo Sinh Tồn không dùng bảng chỉnh này.
 
@@ -289,21 +289,21 @@ Khi chưa chỉnh, tướng cận chiến yếu hẳn: phải chạy qua làn đ
 | Lao Thủ | Tăng: máu 75 → 88 |
 | Rối Sư | Tăng: máu 60 → 72, sát thương ×1,15 (cả đòn của rối) |
 | Song Kiếm | Tăng: máu 120 → 185, sát thương ×1,5 (nhát chém 17 → 25,5) |
-| Hiệp Sĩ Khiên | Tăng: máu 85 → 150, sát thương ×1,7 (nhát chém và kiếm khí 13 → 22,1) |
+| Hiệp Sĩ Khiên | Tăng: máu 85 → 162, sát thương ×1,7 (nhát chém và kiếm khí 13 → 22,1) |
 
 Cách làm: cho bot học Đấu Đội khoảng 9.800 trận mỗi tướng với chỉ số cũ, đo 1000 trận (cột "Trước"), dò mức chỉnh (mỗi bước 800 trận), cho bot học lại với chỉ số mới (thêm khoảng 6.500 trận mỗi tướng), rồi chỉnh nhẹ và đo 1000 trận (cột "Sau"). Bước chỉnh cuối (Lao Thủ thêm máu, Nam/Nữ giảm sát thương từ ×0,92 xuống ×0,9) được đo mà không học lại. Lần học cuối, đội bot đã học thắng đội bot dùng thói quen mặc định khoảng 73–84% số trận.
 
 | Tướng | Đội thắng: Trước | Đội thắng: Sau | Hạ mỗi trận: Trước → Sau | Ngã mỗi trận: Trước → Sau | Thung Lũng Ba Đường: đội thắng · hạ · ngã |
 | --- | --- | --- | --- | --- | --- |
-| Lao Thủ | 57,6% | 49,6% | 3,50 → 2,16 | 2,07 → 2,89 | 47,4% · 2,34 · 3,07 |
-| Nữ Tiểu Liên | 54,5% | 51,5% | 2,49 → 1,30 | 1,79 → 0,83 | 51,9% · 1,21 · 0,72 |
-| Kỹ Sư Drone | 54,2% | 50,0% | 2,17 → 1,41 | 0,76 → 1,35 | 50,0% · 1,34 · 1,45 |
-| Nam Súng Lục | 53,3% | 52,6% | 2,55 → 1,26 | 1,74 → 0,77 | 53,9% · 1,19 · 0,69 |
-| Rối Sư | 52,1% | 47,7% | 4,01 → 3,65 | 3,60 → 4,02 | 49,6% · 3,82 · 4,27 |
-| Hiệp Sĩ Khiên | 37,9% | 47,4% | 2,90 → 4,62 | 6,09 → 5,28 | 48,9% · 4,70 · 5,30 |
-| Song Kiếm | 35,7% | 50,2% | 3,32 → 4,93 | 6,57 → 5,24 | 47,0% · 4,81 · 5,48 |
+| Lao Thủ | 57,6% | 49,6% | 3,50 → 2,16 | 2,07 → 2,89 | 49,6% · 2,22 · 2,95 |
+| Nữ Tiểu Liên | 54,5% | 51,5% | 2,49 → 1,30 | 1,79 → 0,83 | 51,5% · 1,17 · 0,82 |
+| Kỹ Sư Drone | 54,2% | 50,0% | 2,17 → 1,41 | 0,76 → 1,35 | 51,1% · 1,45 · 1,27 |
+| Nam Súng Lục | 53,3% | 52,6% | 2,55 → 1,26 | 1,74 → 0,77 | 51,1% · 1,19 · 0,81 |
+| Rối Sư | 52,1% | 47,7% | 4,01 → 3,65 | 3,60 → 4,02 | 48,1% · 3,84 · 4,51 |
+| Hiệp Sĩ Khiên | 37,9% | 47,4% | 2,90 → 4,62 | 6,09 → 5,28 | 48,2% · 4,73 · 5,18 |
+| Song Kiếm | 35,7% | 50,2% | 3,32 → 4,93 | 6,57 → 5,24 | 49,8% · 4,70 · 5,06 |
 
-Cột cuối đo 1000 trận trên bản đồ Thung Lũng Ba Đường mới (xem [Bản đồ](#bản-đồ)), không đổi chỉ số và chưa cho bot học lại: mọi tướng vẫn trong khoảng 47–54%, trung bình 229 giây và 22,4 điểm mỗi trận, 6% vào hiệp phụ.
+Cột cuối đo 1000 trận trên bản đồ Thung Lũng Ba Đường mới (xem [Bản đồ](#bản-đồ)), sau khi bot học thêm khoảng 2.500 trận mỗi tướng trên bản đồ này và Hiệp Sĩ được thêm máu (150 → 162): mọi tướng trong khoảng 48–52%, trung bình 230 giây và 22,4 điểm mỗi trận, 9% vào hiệp phụ. Trước khi học lại, trên bản đồ mới mọi tướng đã ở 47–54%.
 
 Sai số khoảng ±3% (1000 trận). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi học lại, bot bắn xa đánh thận trọng hơn: ít ngã hơn hẳn, nhưng cũng hạ ít hơn. Vì vậy trận bot trung bình 233 giây, mỗi trận khoảng 21 điểm cả hai đội, phần lớn kết thúc khi hết 4 phút chứ không phải khi chạm 15; khoảng 9% vào hiệp phụ và gần như không có trận hoà. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 10 160 --team --write`) rồi đo lại (`node tests/team.cjs 1000`).
 

@@ -631,14 +631,21 @@ class Arena {
   drawLandmarks(s,rx,ry,sx,sy){
     const marks=s.landmarks||[];
     if(!marks.length)return;
-    const c=this.ctx, done=new Set();
+    const c=this.ctx, done=new Set(), boxes=[];
     c.font='900 11px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
     for(const m of marks){
-      const px=Math.round(rx+m.x*sx), py=Math.round(ry+m.y*sy);
+      const px=Math.round(rx+m.x*sx);
+      let py=Math.round(ry+m.y*sy);
       const key=m.name+Math.round(px/40)+','+Math.round(py/30);
       if(done.has(key))continue;
       done.add(key);
-      const label=m.name.toUpperCase();
+      const label=m.name.toUpperCase(), w=c.measureText(label).width+6;
+      // Nudge a name off one already written (up to three lines down), else leave it out.
+      const hits=y=>boxes.some(b=>Math.abs(b.x-px)<(b.w+w)/2&&Math.abs(b.y-y)<13);
+      let k=0;
+      while(hits(py)&&k<3){py+=13;k++;}
+      if(hits(py))continue;
+      boxes.push({x:px,y:py,w});
       c.strokeText(label,px,py+4);c.fillStyle='#f6eccb';c.fillText(label,px,py+4);
     }
   }
@@ -3562,6 +3569,20 @@ class Arena {
           :s.teamScore?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
           :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
         c.fillText(legend,480,fy+fh+22);
+        // Terrain that changes play, with its map colour.
+        const keys=[['b','Bụi cỏ: nấp',this.bushCells?.length],['w','Nước: đi chậm',this.waterCells?.length]].filter(k=>k[2]);
+        if(keys.length){
+          c.font='700 11px VN, sans-serif';
+          const widths=keys.map(k=>c.measureText(k[1]).width+22);
+          let x=480-widths.reduce((a,b)=>a+b+14,-14)/2;
+          keys.forEach(([ch,label],k)=>{
+            c.fillStyle='#14101d';c.fillRect(x-1,fy+fh+31,14,12);
+            c.fillStyle=MINI_COLORS[ch];c.fillRect(x,fy+fh+32,12,10);
+            c.fillStyle='#b2aacf';c.textAlign='left';c.fillText(label,x+18,fy+fh+41);
+            x+=widths[k]+14;
+          });
+          c.textAlign='center';
+        }
         c.restore();
       }else{
         this.drawTacticalMap(s,me,t,mx,my,mw,mh,false);
