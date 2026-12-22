@@ -1,6 +1,17 @@
-# Skill làm game: vẽ pixel, nhân vật, bản đồ
+# Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Bắt đầu từ `tank-rush-character-art/SKILL.md` khi vẽ hay thiết kế nhân vật, và từ `tank-rush-map-design/SKILL.md` khi làm bản đồ: hai tệp này nói định dạng của Tank Rush và skill nào dùng cho việc gì.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Tám skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+
+| Việc | Bắt đầu từ | Skill ngoài đi kèm |
+| --- | --- | --- |
+| Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
+| Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
+| Bản đồ, địa hình, cổng | `tank-rush-map-design` | `level-design`, `procedural-gen`, `roguelike` |
+| Âm thanh, rung, cảm giác đánh | `tank-rush-feel-audio` | `game-feel`, `gamedev-craft-feedback`, `gamedev-craft-audio`, `game-audio`, `control-feel` |
+| Chơi mạng, ghép trận | `tank-rush-netcode` | `game-networking`, `gamedev-craft-coop` |
+| Giật, tụt khung hình | `tank-rush-performance` | `gamedev-craft-frame-pacing`, `gamedev-craft-movement` |
+| Menu, HUD, điều khiển, người mới | `tank-rush-ui` | `gamedev-craft-controls`, `gamedev-craft-visual-readability`, `gamedev-craft-onboarding` |
+| Kiểm thử, cân bằng, đẩy code, soát cả game | `tank-rush-qa` | `gamedev-craft-playtesting`, `gamedev-craft-audit` |
 
 ## Nguồn
 
@@ -33,7 +44,35 @@ Không tích hợp: `fcsouza/agent-skills` (`level-design`, `procedural-gen`; gi
 
 `pixelfx/NOTICE.md` ghi phần mã chuyển thể từ Sprite Fusion (Hugo Duprez, MIT) và Hollow Crown (rehan-remade, MIT).
 
-## Đã kiểm tra trước khi chép
+## Skill âm thanh, cảm giác đánh, mạng, hiệu năng, giao diện, AI
+
+Ngày lấy về: 22/12/2026.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã sửa |
+| --- | --- | --- | --- | --- |
+| `gamedev-craft-audio`, `-audit`, `-controls`, `-coop`, `-encounters`, `-feedback`, `-frame-pacing`, `-movement`, `-onboarding`, `-playtesting`, `-visual-readability` | github.com/ndragun92/gamedev-craft | MIT | `81f8576c1e7e` | Thêm một dòng ghi chú sau phần đầu tệp |
+| `game-feel`, `game-ai` | github.com/gamedev-skills/awesome-gamedev-agent-skills (`skills/disciplines`) | Apache 2.0 | `2edd54a2af72` | Thêm một dòng ghi chú sau phần đầu tệp |
+| `game-networking` | github.com/omer-metin/skills-for-antigravity | Apache 2.0 | `e8dcf4e87379` | Viết lại dòng mô tả và mục References (bản gốc bắt coi tài liệu đi kèm là nguồn đúng duy nhất); thêm ghi chú |
+| `control-feel` | github.com/ronniebasak/game-feel-skill | MIT | `513da1cc129b` | Đổi tên từ `game-feel` vì trùng; viết lại dòng mô tả; thêm ghi chú |
+| `game-audio` | github.com/OpusGameLabs/game-creator (`skills/game-audio`) | MIT theo README, repo không có tệp LICENSE (xem `game-audio/NOTICE.md`) | `53676bd2a524` | Bỏ phần Strudel (AGPL-3.0) và ba tệp không dùng tới; thêm ghi chú |
+
+`tank-rush-feel-audio`, `tank-rush-netcode`, `tank-rush-performance` và `tank-rush-ui` do Claude viết cho repo này, kèm ba công cụ đo (`sound-report.cjs`, `net-report.cjs`, `perf-report.cjs`).
+
+Đã kiểm tra trước khi chép: đọc SKILL.md, dò mọi tệp tìm lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn và đường gửi dữ liệu. Tất cả chỉ là tài liệu Markdown, không có tệp chạy được. Dòng duy nhất phải bỏ là `npm install @strudel/web` trong `game-audio`.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| Donchitos/Claude-Code-Game-Studios (`balance-check`...) | Quy trình cần bộ khung thư mục và hook riêng của họ; cân bằng của game đã có trong `tank-rush-qa` |
+| miandbits/playtest-lab, jrejaud/claude-game-playtest-skills, `web-game-playtest` | Phải chạy hoặc cài công cụ ngoài; game đã có `tests/browser-smoke.cjs` và `tests/audit.cjs` |
+| latentastronaut/la-sfx-skill | Tạo tệp âm thanh cho video; game này tổng hợp tiếng trực tiếp, không chứa tệp âm thanh |
+| `audio-design`, `game-ui-ux`, `input-systems`, `camera-systems`, `performance-optimization`, `ai-behavior-trees-utility-ai` (awesome-gamedev-agent-skills) | Viết cho Godot, Unity, Unreal; trùng với bộ `gamedev-craft` gọn hơn |
+| jammyfu/open-game-skills, Whaocaii/ai-game-skills, takaoumehara/intuitive-game-design-skill, e-fiuza/game-feel-ui, vudovn/ag-kit | Trùng nội dung, quá rộng hoặc chỉ là bảng tóm tắt |
+| Plugin MakeGames Studio | Cần ứng dụng trên máy Mac |
+| Plugin Unity, Roblox | Không phải công nghệ của game này |
+
+## Đã kiểm tra trước khi chép (đợt đầu)
 
 - Đọc SKILL.md của từng skill, dò các tài liệu tìm lệnh chèn ẩn, lệnh cài đặt và đường gửi dữ liệu ra ngoài.
 - Quét toàn bộ mã tìm lệnh mạng, lệnh chạy chương trình khác, `eval` và lệnh xóa tệp. Kết quả:
@@ -43,7 +82,7 @@ Không tích hợp: `fcsouza/agent-skills` (`level-design`, `procedural-gen`; gi
   - spritefx chỉ xóa thư mục kết quả của chính nó.
 - Chưa chạy thử mã của các skill bên ngoài trong repo này. Lần đầu dùng, hãy chạy một ví dụ rồi xem kết quả.
 
-## Không tích hợp
+## Không tích hợp (đợt đầu)
 
 | Repo | Lý do |
 | --- | --- |

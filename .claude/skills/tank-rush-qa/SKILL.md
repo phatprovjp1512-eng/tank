@@ -42,6 +42,16 @@ node tests/browser-smoke.cjs
 node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs --check
 ```
 
+Các bộ test không phụ thuộc nhau. Dựng xong (`build.mjs`, `worker.mjs`, `bundle.cjs`) thì chạy `physics`, `audit`, `browser-smoke` và `rooms` rồi `match` thành bốn tiến trình song song, mỗi cái ghi ra một tệp riêng: khoảng 1,5 phút trên máy 4 nhân. Riêng `perf-report.cjs` phải chạy một mình, nếu không số đo sai.
+
+Ba công cụ đo, chạy khi sửa đúng phần đó (không bắt buộc trước mỗi lần đẩy):
+
+| Sửa gì | Công cụ |
+| --- | --- |
+| Tiếng, `sound()`, sự kiện mới | `node .claude/skills/tank-rush-feel-audio/scripts/sound-report.cjs` |
+| Trường đồng bộ, số người, cỡ bản đồ | `node .claude/skills/tank-rush-netcode/scripts/net-report.cjs` |
+| Vòng vẽ, hiệu ứng, bot | `node .claude/skills/tank-rush-performance/scripts/perf-report.cjs` (dựng bản một tệp trước) |
+
 Cuối cùng tạo lại `SHA256SUMS` (phải `git add -A` trước để tệp mới có trong danh sách):
 
 ```bash
