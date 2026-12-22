@@ -1954,6 +1954,44 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(m.landmarks.length>=6&&m.landmarks.length<=24,m.name+': landmarks');
  }
  {const names=new Set();for(let n=0;n<30;n++)names.add(maps.teamMap(21,11).name);assert.equal(names.size,maps.TEAM_LAYOUTS.length,'every Đấu Đội map comes up');}
+ // Teleport gates: pairs on dry cells, never on a spawn, the set of gate cells as symmetric as the map.
+ const gatesOk=(m,c,r,how,avoid=[])=>{
+  const cells=m.portals.flat();assert.equal(new Set(cells).size,cells.length,m.name+': one gate per cell');
+  assert(m.portals.length<=Engine.PORTAL.max,m.name+': too many gates');
+  for(const i of cells){assert(i>=0&&i<c*r&&m.terrain[i]!=='w'&&m.terrain[i]!=='b',m.name+': gate on water or in a bush');assert(!avoid.includes(i),m.name+': gate on a spawn');}
+  const flip=(i,k)=>{const x=i%c,y=Math.floor(i/c);return k==='x'?(c-1-x)+y*c:k==='y'?x+(r-1-y)*c:(c-1-x)+(r-1-y)*c;};
+  for(const k of how)for(const i of cells)assert(cells.includes(flip(i,k)),m.name+': gates not mirrored '+k);
+ };
+ for(let k=0;k<Engine.QUICK_LAYOUTS.length-1;k++){const m=maps.quickMap(15,9,k);gatesOk(m,15,9,['x','y'],[16,28,106,118,108,116,22]);}
+ assert(Engine.QUICK_LAYOUTS.filter((_,k)=>k<Engine.QUICK_LAYOUTS.length-1&&maps.quickMap(15,9,k).portals.length).length>=2,'Bắn Nhanh has gate maps');
+ for(let k=0;k<maps.TEAM_LAYOUTS.length;k++){const m=maps.teamMap(21,11,k);gatesOk(m,21,11,['x','y']);}
+ for(const kind of maps.ARENA_KINDS)for(const [c,r] of [[25,15],[29,17]]){const m=maps.arenaMap(c,r,kind);gatesOk(m,c,r,['point']);if(kind.gates)assert.equal(m.portals.length,2,kind.name+' has two gate pairs');}
+ for(let n=0;n<4;n++){const m=maps.royaleMap(65,45);gatesOk(m,65,45,[]);assert(m.portals.length>=1,'the island has gates');}
+ {// A hero walks into a gate and steps out of its partner; standing there does not send them back.
+  const e=new Engine([{name:'a',tankId:'red'},{name:'b',tankId:'green'}],99,0,{mode:'test',cols:15,rows:9}),s=e.state;
+  s.phase='play';s.portals=[{x:96,y:288,tx:864,ty:288}];e.gateOf=new Map([[61,73],[73,61]]);
+  const p=s.players[0];Object.assign(p,{x:70,y:288});Object.assign(s.players[1],{x:480,y:96});
+  for(let k=0;k<12;k++)e.step(1/60,[{right:true},{}]);
+  assert(Math.hypot(p.x-864,p.y-288)<24,'hero comes out of the far gate');
+  for(let k=0;k<40;k++)e.step(1/60,[{},{}]);
+  assert(Math.hypot(p.x-864,p.y-288)<24,'standing on the exit gate does not bounce back');
+  for(let k=0;k<30;k++)e.step(1/60,[{right:true},{}]);
+  for(let k=0;k<50&&p.x>500;k++)e.step(1/60,[{left:true},{}]);
+  assert(p.x<200,'back through the gate the other way');
+  // A bullet keeps its speed and direction through a gate.
+  Object.assign(p,{x:480,y:480});s.bullets=[{id:999,x:70,y:288,vx:600,vy:0,owner:1,age:0,bounces:0,dmg:1}];
+  for(let k=0;k<4;k++)e.step(1/60,[{},{}]);
+  const b=s.bullets.find(b=>b.id===999);assert(b&&b.x>860&&b.vx>0,'bullet comes out of the far gate');
+ }
+ {// Bots find and use the gates on a gate map.
+  const k=Engine.QUICK_LAYOUTS.indexOf('Trạm Dịch Chuyển');assert(k>=0);let warps=0,last=0;
+  for(let n=0;n<4&&!warps;n++){
+   const e=new Engine([{name:'a',tankId:'red',bot:true},{name:'b',tankId:'hunter',bot:true}],5,0,{mode:'quick',cols:15,rows:9,hearts:3,learn:false});
+   e.makeMap=()=>maps.quickMap(15,9,k);e.newRound();
+   for(let f=0;f<60*90&&e.state.phase!=='end';f++){e.step(1/60);for(const v of e.state.events)if(v.id>last){last=v.id;if(v.type==='warp')warps++;}}
+  }
+  assert(warps>0,'bots walked through a gate');
+ }
  for(const kind of maps.ARENA_KINDS)for(const [c,r] of [[25,15],[29,17]])for(let n=0;n<6;n++){
   const m=maps.arenaMap(c,r,kind);legal(m,c,r);assert.equal(reach(m),c*r,kind.name+' is connected');mirrored(m,c,r,kind.name);
  }
@@ -2002,7 +2040,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  const dry=walk('.'.repeat(135)),wet=walk('w'.repeat(135));
  assert(wet>0&&Math.abs(wet/dry-Engine.WATER.slow)<0.02,'shallow water slows walking to '+Engine.WATER.slow+' (got '+(wet/dry).toFixed(2)+')');
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân) + Đấu Đội 4v4 (căn cứ, hồi sinh, hiệp phụ) + bản đồ từng chế độ (bụi cỏ, nước, đối xứng)');
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân) + Đấu Đội 4v4 (căn cứ, hồi sinh, hiệp phụ) + bản đồ từng chế độ (bụi cỏ, nước, đối xứng, cổng dịch chuyển)');
 
 
 

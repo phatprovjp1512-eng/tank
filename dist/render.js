@@ -27,8 +27,17 @@ const MAP_THEMES = {
   explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble',
     walls: (a, b) => a === 'd' || b === 'd' ? 'cave' : 'dungeon'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
-  test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'}
+  test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'},
+  // Themes a map may ask for (state.mapTheme) whatever the mode.
+  space: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
+  ruins: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble',
+    walls: (a, b) => a === 'b' || b === 'b' || a === 'g' || b === 'g' ? 'mossy' : 'stone'},
+  desert: {ground: 's', border: 'sandstone', bush: 'shrub', road: 'cobble', walls: () => 'sandstone'}
 };
+// Teleport gate colours, one per pair: light, mid, dark.
+const GATE_COLORS = [['#b8f6ff', '#4ee6ff', '#1b6f99'], ['#ffe0b0', '#ff9c3a', '#9a4a17'],
+  ['#dcffc0', '#8ef05a', '#3b7f25'], ['#ffd0ea', '#ff6fb6', '#982a66'], ['#fff6b0', '#ffd84a', '#8f7414'],
+  ['#e0e6ff', '#8fa2ff', '#36438f'], ['#ffd6d0', '#ff7a6a', '#93362b'], ['#d0fff0', '#4ef0c0', '#1b7a60']];
 // Wall materials: cap (top face), hi/lo (its light and dark edges), face (front), seam, mark.
 const WALL_MATS = {
   stone: {cap: '#625b85', hi: '#857dad', lo: '#4c466b', face: '#383354', faceLo: '#28243d', seam: '#1c192c', mark: '#494366'},
@@ -196,7 +205,7 @@ class Arena {
     // Ground by terrain letter and the mode's theme, then the walls (see MAP_THEMES).
     this.cols=state.cols||Math.round(W/64);
     this.rows=state.rows||Math.round(H/64);
-    this.theme=MAP_THEMES[this.mode]||MAP_THEMES.quick;
+    this.theme=MAP_THEMES[state.mapTheme]||MAP_THEMES[this.mode]||MAP_THEMES.quick;
     this.land=typeof state.terrain==='string'&&state.terrain.length===this.cols*this.rows?state.terrain:'';
     const explore=this.mode==='explore';
     box('#1c192c',0,0,W,H);
@@ -609,6 +618,39 @@ class Arena {
     }
   }
 
+  // Cổng dịch chuyển: a metal pad with a glowing ring and two spinning arcs, one colour per pair.
+  drawPortals(s,t,inView){
+    if(!s.portals?.length)return;
+    const c=this.ctx;
+    s.portals.forEach((g,k)=>{
+      const [light,mid,dark]=GATE_COLORS[k%GATE_COLORS.length];
+      for(const [side,x,y] of [[0,g.x,g.y],[1,g.tx,g.ty]]){
+        if(!inView(x,y,60))continue;
+        const px=Math.round(x),py=Math.round(y),pulse=this.reduced?1:.8+.2*Math.sin(t*4+k+side*2);
+        const glow=c.createRadialGradient(px,py,4,px,py,34*pulse);
+        glow.addColorStop(0,mid+'88');glow.addColorStop(1,mid+'00');
+        c.fillStyle=glow;c.beginPath();c.arc(px,py,34*pulse,0,Math.PI*2);c.fill();
+        // Pad: dark plate, bevelled corners, rivets.
+        c.fillStyle='#14101d';c.fillRect(px-20,py-18,40,36);c.fillRect(px-18,py-20,36,40);
+        c.fillStyle='#4a566e';c.fillRect(px-18,py-16,36,32);c.fillRect(px-16,py-18,32,36);
+        c.fillStyle='#283043';c.fillRect(px-15,py-15,30,30);
+        c.fillStyle='#7a88a4';for(const [dx,dy] of [[-15,-15],[13,-15],[-15,13],[13,13]])c.fillRect(px+dx,py+dy,2,2);
+        // Ring and core.
+        c.strokeStyle=dark;c.lineWidth=5;c.beginPath();c.arc(px,py,11,0,Math.PI*2);c.stroke();
+        c.strokeStyle=mid;c.lineWidth=3;c.beginPath();c.arc(px,py,11,0,Math.PI*2);c.stroke();
+        c.fillStyle=dark;c.beginPath();c.arc(px,py,8,0,Math.PI*2);c.fill();
+        c.fillStyle=light+'cc';c.beginPath();c.arc(px,py,3+2*pulse,0,Math.PI*2);c.fill();
+        // Two arcs spinning the other way at the partner gate.
+        const spin=(this.reduced?0:t*3.2)*(side?-1:1)+k;
+        c.strokeStyle=light;c.lineWidth=2;
+        for(const a of [spin,spin+Math.PI]){c.beginPath();c.arc(px,py,15,a,a+1.3);c.stroke();}
+        // Chevrons on the four sides.
+        c.fillStyle=mid;
+        c.fillRect(px-2,py-18,4,2);c.fillRect(px-2,py+16,4,2);c.fillRect(px-18,py-2,2,4);c.fillRect(px+16,py-2,2,4);
+      }
+    });
+  }
+
   // Dungeon torches: a bracket and a flickering flame with a warm glow.
   drawTorches(t,inView){
     if(!this.torches?.length)return;
@@ -682,6 +724,7 @@ class Arena {
     const tips=[];
     if(this.bushCells?.length)tips.push('Bụi cỏ: nấp, địch ở xa không thấy');
     if(this.waterCells?.length)tips.push('Nước nông: đi chậm, đạn bay qua');
+    if(s.portals?.length)tips.push('Cổng dịch chuyển: bước vào ra cổng cùng màu, đạn cũng đi qua');
     c.save();
     c.font='900 15px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
     const title='BẢN ĐỒ · '+s.mapName.toUpperCase();
@@ -1217,6 +1260,14 @@ class Arena {
         const a=k/count*6.28+Math.random()*.28, sp=(slam?145:65)*(.45+Math.random()*.75);
         this.particles.push({x,y:y+12,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.62-(slam?22:8),ttl:.20+Math.random()*(slam?.34:.14),
           color:cols[k%cols.length],size:slam&&k%3===0?4:3});
+      }
+      return;
+    }
+    if(type==='warp'){
+      // Teleport gate: a ring of bright sparks where the hero goes in and where they come out.
+      for(let k=0;k<14;k++){
+        const a=k/14*6.28, sp=55+Math.random()*45;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.16+Math.random()*.1,color:k%2?'#ffffff':'#7cecff',size:2});
       }
       return;
     }
@@ -3214,6 +3265,17 @@ class Arena {
     c.save();
     c.beginPath();c.rect(rx,ry,rw,rh);c.clip();
 
+    // Teleport gates: a dot of the pair's colour at each end, joined by a dashed line on the big map.
+    (s.portals||[]).forEach((g,k)=>{
+      const col=GATE_COLORS[k%GATE_COLORS.length][1], ends=[[g.x,g.y],[g.tx,g.ty]].filter(([x,y])=>isExplored(x,y));
+      if(full&&ends.length===2){
+        c.strokeStyle=col+'99';c.lineWidth=1.5;c.setLineDash([3,4]);
+        c.beginPath();c.moveTo(rx+g.x*sx,ry+g.y*sy);c.lineTo(rx+g.tx*sx,ry+g.ty*sy);c.stroke();c.setLineDash([]);
+      }
+      const r=full?4:2.5;
+      for(const [x,y] of ends){c.fillStyle='#14101d';c.fillRect(rx+x*sx-r-1,ry+y*sy-r-1,2*r+2,2*r+2);c.fillStyle=col;c.fillRect(rx+x*sx-r,ry+y*sy-r,2*r,2*r);}
+    });
+
     // Blue & White Safe Zones on map
     if(s.zone){
       const z=s.zone;
@@ -3404,6 +3466,7 @@ class Arena {
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
     c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
     this.drawWater(t,inView);
+    this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
 
     // Golden Treasure Chests (Explore mode)

@@ -25,17 +25,28 @@ Mỗi chế độ có bản đồ riêng, làm theo lối quen thuộc của th�
 
 Bước vào bụi cỏ nghe tiếng sột soạt, xuống nước nghe tiếng lội (chỉ nhân vật của bạn). Bản đồ lớn có chú giải màu bụi cỏ và nước.
 
+**Cổng dịch chuyển.** Một số sân có cổng máy (bệ kim loại, vòng sáng quay), luôn đi theo cặp cùng màu:
+
+- Bước vào một cổng thì ra ở cổng cùng màu, nghe tiếng "vút" và thấy tia sáng ở cả hai đầu.
+- Phải bước ra xa cổng vừa ra (khoảng nửa ô) mới vào lại được, và chờ 0,5 giây giữa hai lần.
+- Đạn cũng đi qua cổng, giữ nguyên tốc độ và hướng, nên có thể bắn xuyên sân.
+- Đang nhảy, lao từ trời xuống hay đang lướt thì bay qua cổng.
+- Bot biết đi đường tắt qua cổng.
+- Bản đồ nhỏ có chấm màu ở mỗi cổng; bản đồ lớn nối hai cổng một cặp bằng đường đứt.
+
+Mỗi sân có thể có chủ đề hình vẽ riêng: **trạm không gian** (sàn thép, tường thép viền đèn), **phế tích** (nền đá cổ, tường đá phủ rêu), **sa mạc**.
+
 | Chế độ | Bản đồ |
 | --- | --- |
-| Bắn Nhau Nhanh | 6 sân đối xứng qua tâm (**Pháo Đài**, **Ngã Tư**, **Hai Bờ Sông**, **Ba Hành Lang**, **Lô Cốt**, **Mê Cung Gương**) và mê cung ngẫu nhiên như trước. Mỗi vòng đổi sân, không lặp sân vừa chơi. Mật độ tường gần bằng mê cung cũ để đạn nảy vẫn là chính. Mê Cung Gương đào ngẫu nhiên một phần tư rồi lật ra ba phần còn lại. |
-| Đấu Đội 4v4 | Mỗi trận một trong ba sân (không trùng sân trận trước), đều đối xứng cả trái phải lẫn trên dưới nên hai đội như nhau. **Thung Lũng Ba Đường**: ba đường từ căn cứ này sang căn cứ kia (Đường Trên, Giữa, Dưới), giữa các đường là rừng có bụi cỏ (Rừng Xanh, Rừng Đỏ), dòng sông chạy dọc giữa bản đồ với ba cây cầu. **Pháo Đài Giữa**: một pháo đài tường đá ở giữa có bốn cổng, giữa pháo đài là một bụi cỏ chỉ vào được từ trên hoặc dưới; hai bên là đồng cỏ có bụi rậm và tường thấp. **Đầm Lầy Sương**: hồ nước lớn ở giữa (đi chậm, đạn bay qua) có cầu gỗ hình chữ thập, đảo nhỏ có bụi cỏ để phục kích và hàng rào gỗ dọc cầu; muốn tránh nước thì đi vòng Đường Trên hoặc Dưới. |
-| Hỗn Chiến 7 Tướng | Đấu trường đối xứng bốn phía, mỗi vòng ngẫu nhiên một trong ba kiểu: **Đấu Trường Cát** (sân gạch giữa và phế tích), **Ốc Đảo** (hồ giữa và ao nhỏ) và **Rừng Gai** (nhiều bụi). Một phần tư được dựng ngẫu nhiên rồi lật ra bốn phía, nên không chỗ xuất phát nào lợi hơn. |
+| Bắn Nhau Nhanh | 8 sân đối xứng qua tâm (**Pháo Đài**, **Ngã Tư**, **Hai Bờ Sông**, **Ba Hành Lang**, **Lô Cốt**, **Trạm Dịch Chuyển**, **Phế Tích Hai Cổng**, **Mê Cung Gương**) và mê cung ngẫu nhiên như trước. **Trạm Dịch Chuyển**: lõi tường giữa sân có bụi, hai cặp cổng nối chéo qua lõi. **Phế Tích Hai Cổng** (chủ đề phế tích): cổng ở mép trái nối mép phải, đi ra mép này vào mép kia. Mỗi vòng đổi sân, không lặp sân vừa chơi. Mật độ tường gần bằng mê cung cũ để đạn nảy vẫn là chính. Mê Cung Gương đào ngẫu nhiên một phần tư rồi lật ra ba phần còn lại. |
+| Đấu Đội 4v4 | Mỗi trận một trong bốn sân (không trùng sân trận trước), đều đối xứng cả trái phải lẫn trên dưới nên hai đội như nhau. **Thung Lũng Ba Đường**: ba đường từ căn cứ này sang căn cứ kia (Đường Trên, Giữa, Dưới), giữa các đường là rừng có bụi cỏ (Rừng Xanh, Rừng Đỏ), dòng sông chạy dọc giữa bản đồ với ba cây cầu. **Pháo Đài Giữa**: một pháo đài tường đá ở giữa có bốn cổng, giữa pháo đài là một bụi cỏ chỉ vào được từ trên hoặc dưới; hai bên là đồng cỏ có bụi rậm và tường thấp. **Đầm Lầy Sương**: hồ nước lớn ở giữa (đi chậm, đạn bay qua) có cầu gỗ hình chữ thập, đảo nhỏ có bụi cỏ để phục kích và hàng rào gỗ dọc cầu; muốn tránh nước thì đi vòng Đường Trên hoặc Dưới. **Trạm Không Gian** (chủ đề trạm không gian): lò phản ứng có tường chắn ngang đường giữa, một cặp cổng đi xuyên lò; mỗi bên có một cặp cổng nối Hành Lang Trên với Hành Lang Dưới để đổi đường nhanh. |
+| Hỗn Chiến 7 Tướng | Đấu trường đối xứng bốn phía, mỗi vòng ngẫu nhiên một trong năm kiểu: **Đấu Trường Cát** (sân gạch giữa và phế tích), **Ốc Đảo** (hồ giữa và ao nhỏ), **Rừng Gai** (nhiều bụi), **Phế Tích Cổng Đá** (chủ đề phế tích, cổng ở bốn góc nối sang góc đối diện) và **Trạm Năng Lượng** (chủ đề trạm không gian, lò phản ứng giữa sân có bốn cửa và bụi ở giữa, cổng nối mép trên với mép dưới, mép trái với mép phải). Một phần tư được dựng ngẫu nhiên rồi lật ra bốn phía, nên không chỗ xuất phát nào lợi hơn. |
 | Thám Hiểm Hầm Ngục | Các phòng nối nhau bằng hành lang, chỗ còn lại là hầm mộ ngoằn ngoèo. Anh hùng xuất phát cùng nhau ở **Sảnh Vào** (một góc), rương nằm trong các phòng xa nhất (**Kho Báu**), Lính Gác chờ ở các phòng cách xa sảnh. Mỗi tầng một kiểu: tầng 1 **Hầm Ngục** (kho vũ khí, thư viện, hồ ngầm), tầng 2 **Hang Nấm** (nền đất, nhiều nấm phát sáng để nấp, suối ngầm), tầng 3 **Lăng Mộ Cổ** (điện gạch, thảm đỏ, cột đá). Đuốc trên tường phòng, cầu thang xuống ở góc Sảnh Vào. Lính Gác xuất phát cách sảnh ít nhất 6 ô. |
-| Chạy Bo Sinh Tồn | **Đảo Gió Lộng**: biển nông và bãi cát quanh đảo, một con sông lớn chảy từ bắc xuống nam (có cầu), **Thành Cổ** có tường bao, sân gạch và nhà giữa, 4–5 làng có tên (nhà gỗ có cửa, quảng trường, đường đất), nông trại có ruộng và hàng rào, rừng nhiều bụi, phế tích, **Hồ Sen** viền lau sậy, **Bến Tàu** gỗ từ làng gần biển nhất, và tường thấp rải khắp đồng cỏ. Mỗi trận một hòn đảo mới. |
+| Chạy Bo Sinh Tồn | **Đảo Gió Lộng**: biển nông và bãi cát quanh đảo, một con sông lớn chảy từ bắc xuống nam (có cầu), **Thành Cổ** có tường bao, sân gạch và nhà giữa, 4–5 làng có tên (nhà gỗ có cửa, quảng trường, đường đất), nông trại có ruộng và hàng rào, rừng nhiều bụi, phế tích, **Hồ Sen** viền lau sậy, **Bến Tàu** gỗ từ làng gần biển nhất, và tường thấp rải khắp đồng cỏ. Ba cặp cổng dịch chuyển nối những nơi xa nhau (đặt trên đường hoặc quảng trường) để chạy bo nhanh. Mỗi trận một hòn đảo mới. |
 
 Tường mang chất liệu của nơi nó đứng: gạch ở nhà, đá xám ở thành, hàng rào gỗ ở ruộng, bờ cây ở đồng cỏ và rừng, đá cát ở đấu trường, thép viền đèn ở Bắn Nhanh, đá hầm hoặc đá hang ở Thám Hiểm. Bản đồ nhỏ tô màu theo địa hình.
 
-Bản đồ được dựng ở `dist/engine.js` (mục *Map layouts*: `teamMap` với các sân trong `TEAM_LAYOUTS`, `quickMap`, `mirrorMaze`, `arenaMap`, `dungeonMap`, `royaleMap`, mỗi hàm trả về tường, đường đi cho bot, chuỗi địa hình và địa danh). `Engine.maps` mở các hàm này cho kiểm thử. Hình vẽ theo chủ đề nằm ở `MAP_THEMES` và `WALL_MATS` đầu `dist/render.js`. Phòng trực tuyến gửi địa hình một lần mỗi vòng cùng với tường.
+Bản đồ được dựng ở `dist/engine.js` (mục *Map layouts*: `teamMap` với các sân trong `TEAM_LAYOUTS`, `quickMap`, `mirrorMaze`, `arenaMap`, `dungeonMap`, `royaleMap`, mỗi hàm trả về tường, đường đi cho bot, chuỗi địa hình, địa danh, cổng và chủ đề). `gate(g, ax, ay, bx, by)` thêm một cặp cổng; luật cổng nằm ở `PORTAL`. `Engine.maps` mở các hàm này cho kiểm thử. Hình vẽ theo chủ đề nằm ở `MAP_THEMES` và `WALL_MATS` đầu `dist/render.js`, màu cổng ở `GATE_COLORS`. Phòng trực tuyến gửi địa hình, địa danh và cổng một lần mỗi vòng cùng với tường. Cách làm sân mới: `.claude/skills/tank-rush-map-design/SKILL.md`.
 
 ### 3 tim trong Bắn Nhau Nhanh
 
@@ -199,16 +210,16 @@ Tỉ lệ thắng (sai số khoảng ±4% với 1000 ván, ±1,5% với 8000 vá
 
 | Tướng | Trước khi bot biết học (1000 ván) | Bot đã học (1000 ván) | Bot đã học (8000 ván): tổng · tim · máu | Sân Bắn Nhanh mới, bot học lại (8000 ván): tổng · tim · máu |
 | --- | --- | --- | --- | --- |
-| Rối Sư | 54% | 56% | 58% · 52% · 63% | 53% · 46% · 59% |
-| Kỹ Sư Drone | 47% | 55% | 57% · 56% · 59% | 56% · 58% · 54% |
-| Song Kiếm | 50% | 54% | 52% · 55% · 49% | 50% · 52% · 48% |
-| Lao Thủ | 46% | 51% | 51% · 44% · 58% | 51% · 45% · 57% |
-| Hiệp Sĩ Khiên | 50% | 56% | 50% · 48% · 53% | 48% · 48% · 47% |
-| Chiến Binh Vòng Đao (chưa chỉnh) | 51% | 42% | 46% · 67% · 25% | 53% · 71% · 36% |
-| Nam Súng Lục | 53% | 44% | 43% · 39% · 46% | 45% · 42% · 48% |
-| Nữ Tiểu Liên | 49% | 42% | 43% · 39% · 47% | 44% · 38% · 49% |
+| Rối Sư | 54% | 56% | 58% · 52% · 63% | 56% · 50% · 62% |
+| Kỹ Sư Drone | 47% | 55% | 57% · 56% · 59% | 54% · 58% · 51% |
+| Song Kiếm | 50% | 54% | 52% · 55% · 49% | 56% · 57% · 55% |
+| Lao Thủ | 46% | 51% | 51% · 44% · 58% | 48% · 41% · 56% |
+| Hiệp Sĩ Khiên | 50% | 56% | 50% · 48% · 53% | 48% · 49% · 48% |
+| Chiến Binh Vòng Đao (chưa chỉnh) | 51% | 42% | 46% · 67% · 25% | 52% · 70% · 33% |
+| Nam Súng Lục | 53% | 44% | 43% · 39% · 46% | 43% · 39% · 48% |
+| Nữ Tiểu Liên | 49% | 42% | 43% · 39% · 47% | 42% · 38% · 46% |
 
-Cột cuối đo trên 6 sân đối xứng mới cộng mê cung ngẫu nhiên (xem [Bản đồ](#bản-đồ)), sau khi bot học thêm 60 ván mỗi cặp tướng trên các sân này, không đổi chỉ số nào: khoảng cách giữa tướng mạnh nhất và yếu nhất hẹp lại (44–56% thay vì 43–58%).
+Cột cuối đo 8000 ván trên 8 sân đối xứng mới (có hai sân cổng dịch chuyển) cộng mê cung ngẫu nhiên (xem [Bản đồ](#bản-đồ)), sau khi bot học thêm 60 ván mỗi cặp tướng hai lần trên các sân này, không đổi chỉ số nào: 42–56%, gần bằng trước khi có sân mới (43–58%). Nam và Nữ thấp nhất (42–43%), Rối Sư và Song Kiếm cao nhất (56%). Chưa chỉnh chỉ số gốc vì chúng dùng chung cho mọi chế độ.
 
 Chỉ số tướng được chỉnh khi bot chưa biết học (mọi tướng trừ Vòng Đao thắng 48–53% trên 8000 ván). Bot học không đều nhau: Kỹ Sư và Rối Sư khá lên nhiều nhất, Nam/Nữ ít hơn, nên cán cân lệch lại. Nam và Nữ giống hệt nhau (và nay dùng chung bộ nhớ), nên chênh lệch giữa hai người cho thấy độ nhiễu. Các cặp khắc chế rõ nhất khi bot đã học (1000 ván, mỗi cặp khoảng 36 ván nên sai số khoảng ±8%): Lao Thủ thắng Song Kiếm 78% và Hiệp Sĩ 75%, Song Kiếm thắng Rối Sư 77%, Rối Sư thắng Vòng Đao 77%, Hiệp Sĩ thắng Nam/Nữ 72–76%.
 
@@ -243,15 +254,15 @@ Tổng cộng mỗi tướng học 72.000 vòng Hỗn Chiến trên mê cung cũ
 
 | Tướng | Thắng: Trước | Thắng: Sau | Vào top 3: Trước → Sau | Hạng trung bình (1–7): Trước → Sau | Hạ mỗi vòng: Trước → Sau | Đấu trường mới: thắng · top 3 · hạ |
 | --- | --- | --- | --- | --- | --- | --- |
-| Nữ Tiểu Liên | 25,9% | 12,6% | 64% → 45% | 3,04 → 3,93 | 0,97 → 0,50 | 14,2% · 48% · 0,49 |
-| Nam Súng Lục | 23,9% | 12,2% | 62% → 43% | 3,14 → 3,99 | 0,91 → 0,48 | 14,6% · 48% · 0,48 |
-| Kỹ Sư Drone | 22,7% | 15,5% | 61% → 46% | 3,15 → 3,83 | 0,99 → 0,57 | 15,4% · 48% · 0,63 |
-| Lao Thủ | 12,7% | 16,0% | 46% → 44% | 3,85 → 4,00 | 0,96 → 0,76 | 12,8% · 36% · 0,81 |
-| Rối Sư | 8,4% | 11,9% | 27% → 36% | 4,78 → 4,35 | 0,88 → 1,05 | 11,7% · 34% · 1,36 |
-| Song Kiếm | 3,1% | 14,9% | 23% → 43% | 4,87 → 3,95 | 0,62 → 1,23 | 14,6% · 45% · 0,99 |
-| Hiệp Sĩ Khiên | 2,5% | 16,6% | 18% → 43% | 5,17 → 3,95 | 0,45 → 1,22 | 13,7% · 42% · 1,15 |
+| Nữ Tiểu Liên | 25,9% | 12,6% | 64% → 45% | 3,04 → 3,93 | 0,97 → 0,50 | 16,0% · 49% · 0,51 |
+| Nam Súng Lục | 23,9% | 12,2% | 62% → 43% | 3,14 → 3,99 | 0,91 → 0,48 | 15,7% · 48% · 0,50 |
+| Kỹ Sư Drone | 22,7% | 15,5% | 61% → 46% | 3,15 → 3,83 | 0,99 → 0,57 | 14,8% · 48% · 0,62 |
+| Lao Thủ | 12,7% | 16,0% | 46% → 44% | 3,85 → 4,00 | 0,96 → 0,76 | 12,4% · 35% · 0,79 |
+| Rối Sư | 8,4% | 11,9% | 27% → 36% | 4,78 → 4,35 | 0,88 → 1,05 | 12,6% · 36% · 1,39 |
+| Song Kiếm | 3,1% | 14,9% | 23% → 43% | 4,87 → 3,95 | 0,62 → 1,23 | 12,9% · 42% · 0,98 |
+| Hiệp Sĩ Khiên | 2,5% | 16,6% | 18% → 43% | 5,17 → 3,95 | 0,45 → 1,22 | 13,9% · 42% · 1,15 |
 
-Cột cuối đo 8000 ván trên các đấu trường sa mạc mới (xem [Bản đồ](#bản-đồ)), sau khi bot học thêm 12.800 vòng trên các đấu trường này và bảng ở trên được chỉnh lại: mọi tướng thắng 11,7–15,4%. Đấu trường mới có bụi cỏ và giữa sân trống, nên trước khi chỉnh Song Kiếm thắng 19,6%, còn Hiệp Sĩ và Rối Sư chỉ khoảng 9,4% (4000 ván, bot chưa học lại). So với bảng cũ: Song Kiếm sát thương ×1,3 → ×1,2, Lao Thủ ×0,9 → ×0,92, Hiệp Sĩ máu 125 → 130, Rối Sư máu 72 → 92.
+Cột cuối đo 4000 ván trên năm đấu trường mới (ba đấu trường sa mạc, Phế Tích Cổng Đá và Trạm Năng Lượng có cổng dịch chuyển, xem [Bản đồ](#bản-đồ)): mọi tướng thắng 12,4–16,0%. Bot học thêm 12.800 vòng trên ba đấu trường sa mạc. Một lần học thêm 3.200 vòng khi có đủ năm đấu trường làm lệch hẳn (Kỹ Sư 6,7%, Nam/Nữ 19%), nên phần Hỗn Chiến của lần học đó bị bỏ, giữ trí nhớ cũ. Đấu trường mới có bụi cỏ và giữa sân trống, nên trước khi chỉnh Song Kiếm thắng 19,6%, còn Hiệp Sĩ và Rối Sư chỉ khoảng 9,4% (4000 ván, bot chưa học lại). So với bảng cũ: Song Kiếm sát thương ×1,3 → ×1,2, Lao Thủ ×0,9 → ×0,92, Hiệp Sĩ máu 125 → 130, Rối Sư máu 72 → 92.
 
 Sai số khoảng ±1% (5000 và 8000 ván). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 30 800 --brawl --write`) rồi đo lại (`node tests/brawl.cjs 8000`). Bot đổi cách đánh theo chỉ số, nên con số đo trước khi học lại sẽ lệch. Chạy Bo Sinh Tồn không dùng bảng chỉnh này.
 
@@ -290,22 +301,22 @@ Khi chưa chỉnh, tướng cận chiến yếu hẳn: phải chạy qua làn đ
 | Kỹ Sư Drone | Giảm nhẹ: sát thương ×0,95 (cả cầu năng lượng và drone) |
 | Lao Thủ | Tăng: máu 75 → 88 |
 | Rối Sư | Tăng: máu 60 → 72, sát thương ×1,15 (cả đòn của rối) |
-| Song Kiếm | Tăng: máu 120 → 185, sát thương ×1,5 (nhát chém 17 → 25,5) |
+| Song Kiếm | Tăng: máu 120 → 205, sát thương ×1,5 (nhát chém 17 → 25,5) |
 | Hiệp Sĩ Khiên | Tăng: máu 85 → 210, sát thương ×1,9 (nhát chém và kiếm khí 13 → 24,7) |
 
 Cách làm: cho bot học Đấu Đội khoảng 9.800 trận mỗi tướng với chỉ số cũ, đo 1000 trận (cột "Trước"), dò mức chỉnh (mỗi bước 800 trận), cho bot học lại với chỉ số mới (thêm khoảng 6.500 trận mỗi tướng), rồi chỉnh nhẹ và đo 1000 trận (cột "Sau"). Bước chỉnh cuối (Lao Thủ thêm máu, Nam/Nữ giảm sát thương từ ×0,92 xuống ×0,9) được đo mà không học lại. Lần học cuối, đội bot đã học thắng đội bot dùng thói quen mặc định khoảng 73–84% số trận.
 
-| Tướng | Đội thắng: Trước | Đội thắng: Sau | Hạ mỗi trận: Trước → Sau | Ngã mỗi trận: Trước → Sau | Ba sân mới: đội thắng · hạ · ngã |
+| Tướng | Đội thắng: Trước | Đội thắng: Sau | Hạ mỗi trận: Trước → Sau | Ngã mỗi trận: Trước → Sau | Bốn sân mới: đội thắng · hạ · ngã |
 | --- | --- | --- | --- | --- | --- |
-| Lao Thủ | 57,6% | 49,6% | 3,50 → 2,16 | 2,07 → 2,89 | 49,3% · 2,31 · 2,95 |
-| Nữ Tiểu Liên | 54,5% | 51,5% | 2,49 → 1,30 | 1,79 → 0,83 | 52,3% · 1,08 · 0,72 |
-| Kỹ Sư Drone | 54,2% | 50,0% | 2,17 → 1,41 | 0,76 → 1,35 | 47,9% · 1,32 · 1,26 |
-| Nam Súng Lục | 53,3% | 52,6% | 2,55 → 1,26 | 1,74 → 0,77 | 53,5% · 1,11 · 0,78 |
-| Rối Sư | 52,1% | 47,7% | 4,01 → 3,65 | 3,60 → 4,02 | 48,3% · 3,47 · 4,27 |
-| Hiệp Sĩ Khiên | 37,9% | 47,4% | 2,90 → 4,62 | 6,09 → 5,28 | 50,4% · 5,68 · 5,61 |
-| Song Kiếm | 35,7% | 50,2% | 3,32 → 4,93 | 6,57 → 5,24 | 47,6% · 4,29 · 4,98 |
+| Lao Thủ | 57,6% | 49,6% | 3,50 → 2,16 | 2,07 → 2,89 | 53,6% · 2,33 · 2,36 |
+| Nữ Tiểu Liên | 54,5% | 51,5% | 2,49 → 1,30 | 1,79 → 0,83 | 50,3% · 0,91 · 1,00 |
+| Kỹ Sư Drone | 54,2% | 50,0% | 2,17 → 1,41 | 0,76 → 1,35 | 48,0% · 1,31 · 1,48 |
+| Nam Súng Lục | 53,3% | 52,6% | 2,55 → 1,26 | 1,74 → 0,77 | 49,3% · 0,93 · 1,01 |
+| Rối Sư | 52,1% | 47,7% | 4,01 → 3,65 | 3,60 → 4,02 | 48,0% · 3,39 · 4,36 |
+| Hiệp Sĩ Khiên | 37,9% | 47,4% | 2,90 → 4,62 | 6,09 → 5,28 | 50,5% · 5,83 · 5,59 |
+| Song Kiếm | 35,7% | 50,2% | 3,32 → 4,93 | 6,57 → 5,24 | 50,7% · 4,61 · 4,88 |
 
-Cột cuối đo 1000 trận trên ba sân mới (Thung Lũng Ba Đường, Pháo Đài Giữa, Đầm Lầy Sương, mỗi trận một sân ngẫu nhiên, xem [Bản đồ](#bản-đồ)): mọi tướng trong khoảng 47,6–53,5%. Bot học thêm khoảng 2.500 trận mỗi tướng trên Thung Lũng Ba Đường, rồi khoảng 2.000 trận nữa khi có đủ ba sân. Sau lần học đó Hiệp Sĩ chỉ còn 40,4%: Pháo Đài Giữa và Đầm Lầy Sương có nhiều chỗ trống để bắn xa (đạn bay qua nước). Hiệp Sĩ được thêm máu (162 → 210) và sát thương (×1,7 → ×1,9), Nam/Nữ giảm sát thương (×0,9 → ×0,85). Đo riêng từng sân (600 trận mỗi sân, trước lần học cuối) mọi tướng ở 45,7–54,2%.
+Cột cuối đo 1000 trận trên bốn sân mới (Thung Lũng Ba Đường, Pháo Đài Giữa, Đầm Lầy Sương, Trạm Không Gian có cổng dịch chuyển; mỗi trận một sân ngẫu nhiên, xem [Bản đồ](#bản-đồ)): mọi tướng trong khoảng 48,0–53,6%. Khi thêm Trạm Không Gian, bot học thêm khoảng 2.000 trận mỗi tướng; Song Kiếm còn 45,7% nên được thêm máu (185 → 205). Bot học thêm khoảng 2.500 trận mỗi tướng trên Thung Lũng Ba Đường, rồi khoảng 2.000 trận nữa khi có đủ ba sân. Sau lần học đó Hiệp Sĩ chỉ còn 40,4%: Pháo Đài Giữa và Đầm Lầy Sương có nhiều chỗ trống để bắn xa (đạn bay qua nước). Hiệp Sĩ được thêm máu (162 → 210) và sát thương (×1,7 → ×1,9), Nam/Nữ giảm sát thương (×0,9 → ×0,85). Đo riêng từng sân (600 trận mỗi sân, trước lần học cuối) mọi tướng ở 45,7–54,2%.
 
 Sai số khoảng ±3% (1000 trận). Nam và Nữ giống hệt nhau nên chênh lệch giữa hai người cho thấy độ nhiễu. Sau khi học lại, bot bắn xa đánh thận trọng hơn: ít ngã hơn hẳn, nhưng cũng hạ ít hơn. Vì vậy trận bot trung bình 233 giây, mỗi trận khoảng 21 điểm cả hai đội, phần lớn kết thúc khi hết 4 phút chứ không phải khi chạm 15; khoảng 9% vào hiệp phụ và gần như không có trận hoà. Sau khi đổi bảng chỉnh hay chỉ số gốc, cho bot học lại (`node tests/train.cjs 10 160 --team --write`) rồi đo lại (`node tests/team.cjs 1000`).
 
@@ -396,7 +407,7 @@ node bundle.cjs Tank-Rush.html
 | `dist/engine.js` | Bản đồ từng chế độ và địa hình, mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
 | `dist/render.js`, `dist/showcase.js` | Mặt đất và tường theo chủ đề, bụi cỏ, nước, đuốc, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
-| `.claude/skills/` | Skill cho Claude Code: vẽ pixel (pixel-art-studio, PixelForge, codixel), hiệu ứng (pixelfx, spritefx), thiết kế tướng, chiêu và quái. Bắt đầu từ `tank-rush-character-art/SKILL.md`. Nguồn và giấy phép ở `.claude/skills/THIRD_PARTY.md` |
+| `.claude/skills/` | Skill cho Claude Code: vẽ pixel (pixel-art-studio, PixelForge, codixel), hiệu ứng (pixelfx, spritefx), thiết kế tướng, chiêu và quái, thiết kế màn chơi và bộ dựng bản đồ (level-design, procedural-gen, roguelike). Bắt đầu từ `tank-rush-character-art/SKILL.md` khi làm nhân vật và `tank-rush-map-design/SKILL.md` khi làm bản đồ. Nguồn và giấy phép ở `.claude/skills/THIRD_PARTY.md` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng, chia đội, ghép trận 4v4 và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |

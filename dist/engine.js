@@ -196,6 +196,12 @@
   // "you are entering" banner.
   const TERRAIN = '.gdrsftcxbw';
   const BUSH = {sight: 120, reveal: 1.2};
+  // Cổng dịch chuyển (teleport gates, always in pairs): a hero whose centre comes within `enter`
+  // px of a gate steps out of its partner; a bullet within `shot` px flies on out of the partner,
+  // same speed and direction. Nobody (no bullet) goes back in before getting `leave` px away from
+  // the gate it came out of, and a hero waits `cooldown` s between two trips. Heroes in the air
+  // (leap, sky dive) or in a dash fly over.
+  const PORTAL = {enter: 16, shot: 12, leave: 40, cooldown: 0.5, max: 8};
   const WATER = {slow: 0.62};
 
   function grid(cols, rows, fill = '.') {
@@ -328,11 +334,18 @@
     return out;
   }
 
+  // A pair of teleport gates between cells (ax, ay) and (bx, by) (see PORTAL).
+  function gate(g, ax, ay, bx, by) {
+    if (cellOk(g, ax, ay) && cellOk(g, bx, by) && (g.portals ||= []).length < PORTAL.max) {
+      g.portals.push([ax + ay * g.cols, bx + by * g.cols]);
+    }
+  }
+
   function finish(g, how = '') {
     connect(g, how);
     return {walls: wallsFromGrid(g.cols, g.rows, g.h, g.v), links: buildLinks(g.cols, g.rows, g.h, g.v),
       terrain: g.t.join(''), landmarks: g.marks.slice(0, 24).map(({name, x, y, r}) => ({name, x, y, r})),
-      name: g.name, spots: g.spots};
+      name: g.name, spots: g.spots, portals: g.portals || [], theme: g.theme || ''};
   }
 
   // Đấu Đội: three lanes like a team battle arena. The top-left quarter is drawn here and copied
@@ -418,6 +431,31 @@
       }
       mark(g, 'Đầm Lầy', mid - 3, 1, 2);
       mark(g, 'Đầm Lầy', mid + 3, rows - 2, 2);
+    }},
+    // A space station: the reactor in the middle shuts the middle lane; a pair of gates goes
+    // through it, and one more pair on each side swaps the top lane for the bottom one.
+    {name: 'Trạm Không Gian', theme: 'space', gates: [[5, 1, 5, 9], [15, 1, 15, 9], [8, 5, 12, 5]], quarter: [
+      '+-+-+-+-+-+-+-+-+-+-+-',
+      '|r r r r r r r r r r r',
+      '+ + + +-+-+ + +-+-+-+ ',
+      '|r r . . . t . .|. . .',
+      '+ + + + + + + + + + + ',
+      '|r r|. b b . . . . . .',
+      '+ + + + + + +-+-+ + + ',
+      '|t t . . . . . .|. . .',
+      '+ + + + + + + + + +-+ ',
+      '|t t . b . . . . .|t t',
+      '+ + + + +-+-+ + + + + ',
+      '|t t r r r r r r t|t b'
+    ], marks: (g, mid, lane, cols, rows) => {
+      mark(g, 'Lò Phản Ứng', mid, lane, 2);
+      for (const x of [mid - 5, mid + 5]) {
+        mark(g, 'Hành Lang Trên', x, 0, 4);
+        mark(g, 'Hành Lang Dưới', x, rows - 1, 4);
+      }
+      for (const x of [5, cols - 6]) mark(g, 'Cổng Đổi Đường', x, lane, 1);
+      mark(g, 'Khoang Xanh', 3, lane, 1.5);
+      mark(g, 'Khoang Đỏ', cols - 4, lane, 1.5);
     }}
   ];
   let lastTeamLayout = -1;
@@ -432,7 +470,9 @@
     mirror(g, 'x');
     mirror(g, 'y');
     g.name = look.name;
+    g.theme = look.theme || '';
     look.marks(g, Math.floor(cols / 2), Math.floor(rows / 2), cols, rows);
+    for (const [ax, ay, bx, by] of look.gates || []) gate(g, ax, ay, bx, by);
     return finish(g, 'xy');
   }
 
@@ -499,6 +539,31 @@
       '+-+ + + + + + +-',
       '|. . . .|. . . t'
     ]},
+    // Gates (see PORTAL), given as [ax, ay, bx, by] over the whole 15x9 map, in mirrored pairs.
+    {name: 'Trạm Dịch Chuyển', gates: [[3, 3, 11, 5], [11, 3, 3, 5]], quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . . .|. .',
+      '+ + +-+-+ + + + ',
+      '|. . . . . . . .',
+      '+ + + + +-+-+ + ',
+      '|. .|. . . . . .',
+      '+ + + + + + +-+ ',
+      '|. .|. t . .|t t',
+      '+ + + + + + + + ',
+      '|. . . . . .|t b'
+    ]},
+    {name: 'Phế Tích Hai Cổng', theme: 'ruins', gates: [[1, 3, 13, 3], [1, 5, 13, 5]], quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . .|. . . .',
+      '+ + + + + +-+ + ',
+      '|. . . . . . b .',
+      '+ +-+ + +-+ + + ',
+      '|. . .|. . . . .',
+      '+ + + + + + +-+-',
+      '|g t|. . b . . .',
+      '+ + + +-+ + + + ',
+      '|g . . . . . . .'
+    ]},
     {name: 'Mê Cung Gương'}
   ];
   // A maze dug in one quarter and copied to the other three: as tight as the random maze, but
@@ -548,6 +613,8 @@
     mirror(g, 'x');
     mirror(g, 'y');
     g.name = layout.name;
+    g.theme = layout.theme || '';
+    for (const [ax, ay, bx, by] of layout.gates || []) gate(g, ax, ay, bx, by);
     return finish(g, 'xy');
   }
 
@@ -558,7 +625,11 @@
   const ARENA_KINDS = [
     {name: 'Đấu Trường Cát', centre: 'plaza', pieces: 5, bushes: 2, ponds: 0},
     {name: 'Ốc Đảo', centre: 'pond', pieces: 4, bushes: 2, ponds: 1},
-    {name: 'Rừng Gai', centre: 'grove', pieces: 3, bushes: 5, ponds: 0}
+    {name: 'Rừng Gai', centre: 'grove', pieces: 3, bushes: 5, ponds: 0},
+    // With teleport gates: old stone ruins whose corner gates lead to the opposite corner, and a
+    // space station whose reactor sits in the middle with gates across from edge to edge.
+    {name: 'Phế Tích Cổng Đá', centre: 'plaza', pieces: 5, bushes: 3, ponds: 0, theme: 'ruins', gates: 'corners'},
+    {name: 'Trạm Năng Lượng', centre: 'core', pieces: 4, bushes: 1, ponds: 0, theme: 'space', gates: 'edges'}
   ];
   function arenaMap(cols, rows, kind = ARENA_KINDS[rand(ARENA_KINDS.length)]) {
     const g = grid(cols, rows), cx = (cols - 1) / 2, cy = (rows - 1) / 2;
@@ -574,7 +645,15 @@
       const d = Math.hypot((x - cx) / 1.25, y - cy);
       if (d < 3.2) { paint(g, x, y, x, y, kind.centre === 'grove' ? 'g' : 't'); take(x, y); }
     }
-    if (kind.centre === 'plaza') {
+    // Gate cells stay clear of cover (they are added after the mirror).
+    const gateCells = kind.gates === 'corners' ? [[2, 2]] : kind.gates === 'edges' ? [[qx, 1], [1, qy]] : [];
+    for (const [x, y] of gateCells) { paint(g, x, y, x, y, 't'); take(x, y); }
+    if (kind.centre === 'core') {
+      // The reactor: walls round the middle 3x3 with a door in each side, a bush at its heart.
+      lineH(g, qy - 1, qx - 1, qx);
+      lineV(g, qx - 1, qy - 1, qy);
+      paint(g, qx, qy, qx, qy, 'b');
+    } else if (kind.centre === 'plaza') {
       // Four broken pillars around the middle.
       lineH(g, qy - 1, qx - 2, qx - 1);
       lineV(g, qx - 2, qy - 1, qy);
@@ -640,7 +719,16 @@
     mirror(g, 'x');
     mirror(g, 'y');
     g.name = kind.name;
-    mark(g, kind.centre === 'pond' ? 'Hồ Giữa' : kind.centre === 'grove' ? 'Lùm Cây' : 'Sân Giữa', qx, qy, 3);
+    g.theme = kind.theme || '';
+    mark(g, kind.centre === 'pond' ? 'Hồ Giữa' : kind.centre === 'grove' ? 'Lùm Cây' : kind.centre === 'core' ? 'Lò Phản Ứng' : 'Sân Giữa', qx, qy, 3);
+    const far = (x, y) => [cols - 1 - x, rows - 1 - y];
+    if (kind.gates === 'corners') {
+      gate(g, 2, 2, ...far(2, 2));
+      gate(g, cols - 3, 2, ...far(cols - 3, 2));
+    } else if (kind.gates === 'edges') {
+      gate(g, qx, 1, ...far(qx, 1));
+      gate(g, 1, qy, ...far(1, qy));
+    }
     return finish(g, 'xy');
   }
 
@@ -1009,6 +1097,26 @@
       }
       k++;
     }
+    // Teleport gates (see PORTAL) between places far apart, on a road or plaza near each.
+    const spot = p => {
+      let best = -1, bestD = 1e9;
+      for (let y = p.y - 5; y <= p.y + 5; y++) for (let x = p.x - 5; x <= p.x + 5; x++) {
+        if (!cellOk(g, x, y) || x < 2 || y < 2 || x > cols - 3 || y > rows - 3 || !'rt'.includes(at(x, y))) continue;
+        const i = x + y * cols, d = Math.hypot(x - p.x, y - p.y);
+        if (d < bestD && !(g.portals || []).some(pair => pair.includes(i))) { best = i; bestD = d; }
+      }
+      return best;
+    };
+    const open = places.filter(p => p.kind !== 'castle').sort(() => Math.random() - 0.5), paired = new Set();
+    for (const p of open) {
+      if (paired.has(p) || (g.portals || []).length >= 3) continue;
+      const q = open.filter(o => o !== p && !paired.has(o)).sort((a, b) => Math.hypot(b.x - p.x, b.y - p.y) - Math.hypot(a.x - p.x, a.y - p.y))[0];
+      if (!q || Math.hypot(q.x - p.x, q.y - p.y) < 24) continue;
+      const a = spot(p), b = spot(q);
+      if (a < 0 || b < 0) continue;
+      gate(g, a % cols, Math.floor(a / cols), b % cols, Math.floor(b / cols));
+      paired.add(p); paired.add(q);
+    }
     g.name = 'Đảo Gió Lộng';
     g.start = cell(places[0].x, places[0].y);
     return finish(g);
@@ -1202,7 +1310,8 @@
     previous[start] = start;
     const queue = [start];
     for (let i = 0; i < queue.length && previous[goal] < 0; i++) {
-      for (const next of engine.links[queue[i]]) {
+      const hop = engine.gateOf?.get(queue[i]);
+      for (const next of hop === undefined ? engine.links[queue[i]] : [...engine.links[queue[i]], hop]) {
         if (previous[next] !== -1) continue;
         previous[next] = queue[i];
         queue.push(next);
@@ -1381,138 +1490,138 @@
   // {n: rounds learned, base: average reward, x: {key: 0..1 between min and max}}. It starts from
   // TRAINED (made by tests/train.cjs) and keeps learning in every round a bot plays.
   // BEGIN TRAINED
-  const TRAINED_VERSION = 15;
+  const TRAINED_VERSION = 18;
   const TRAINED = {
     // red: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, roll, crowd]
     red: {
       'all/f': [156800, 0.425, 0.702, 0.908, 0.987, 0.641, 0.738, 0, 0.07, 0.619, 0.285, 0.671, 0.664],
-      'all/g': [20809, 0.692, 0.442, 0.685, 0.381, 0.82, 0.768, 0.961, 0.344, 0.234, 0.492, 0.674, 0.297],
-      'blade/m': [3032, 0.486, 0.707, 0.559, 0.222, 0.218, 0.868, 0.989, 0.57, 0.601, 0.135, 0.936],
-      'blade/t': [3088, 0.384, 0.833, 0.904, 0.166, 0.633, 0.26, 0.919, 0.626, 0.36, 0.976, 0.879],
-      'chakram/m': [3029, 0.564, 0.95, 0.046, 0.245, 0.728, 0.57, 0.032, 0.568, 0.149, 0.842, 0.606],
-      'chakram/t': [3078, 0.254, 0.677, 0.558, 0.564, 0.895, 0.973, 0.895, 0.642, 0.8, 0.305, 0.984],
-      'engineer/m': [3022, 0.564, 0.05, 0.029, 0.722, 0.747, 0.995, 0.594, 0.395, 0.034, 0.272, 0.976],
-      'engineer/t': [3079, 0.271, 0.496, 0.03, 0.001, 0.204, 0.602, 0.848, 0.582, 0.171, 0.921, 0.183],
-      'hunter/m': [3030, 0.551, 0.854, 0.459, 0.303, 0.083, 1, 0.6, 0.43, 0.412, 0.078, 0.551],
-      'hunter/t': [3083, 0.559, 0.14, 0.948, 0.942, 0.754, 0.55, 0.635, 0.764, 0.152, 0.723, 0.692],
-      'knight/m': [3029, 0.526, 0.578, 0.659, 0.674, 0.666, 0.879, 0.58, 0.488, 0.778, 0.872, 0.692],
-      'knight/t': [3084, 0.356, 0.862, 0.872, 0.582, 0.508, 0.692, 0.334, 0.71, 0.35, 0.206, 0.975],
-      'puppeteer/m': [3031, 0.34, 0.563, 0.968, 0.666, 0.862, 0.457, 0.305, 0.787, 0.927, 0.787, 0.175],
-      'puppeteer/t': [3084, 0.376, 0.278, 0.9, 0.363, 0.996, 0.744, 0.479, 0.821, 0.748, 0.295, 0.907],
-      'red/m': [6032, 0.515, 0.978, 0.249, 0.106, 0.931, 0.964, 0.838, 0.039, 0.681, 0.712, 0.918],
-      'red/t': [6138, 0.5, 0.7, 0.293, 0.946, 0.553, 1, 0.614, 0.742, 0.7, 0.239, 0.422]
+      'all/g': [22885, 0.661, 0.425, 0.899, 0, 0.984, 0.815, 0.737, 0.303, 0.38, 0.99, 0.752, 0.415],
+      'blade/m': [3088, 0.456, 0.707, 0.519, 0.222, 0.215, 0.834, 0.993, 0.534, 0.645, 0.102, 0.928],
+      'blade/t': [3148, 0.465, 0.886, 0.836, 0.158, 0.57, 0.284, 0.794, 0.602, 0.27, 0.965, 0.967],
+      'chakram/m': [3082, 0.575, 0.943, 0.047, 0.293, 0.7, 0.587, 0.017, 0.654, 0.191, 0.842, 0.65],
+      'chakram/t': [3137, 0.295, 0.755, 0.574, 0.611, 0.874, 0.961, 0.802, 0.57, 0.805, 0.267, 0.974],
+      'engineer/m': [3071, 0.535, 0.094, 0.027, 0.732, 0.76, 1, 0.596, 0.439, 0.013, 0.289, 0.958],
+      'engineer/t': [3131, 0.235, 0.463, 0.082, 0.073, 0.225, 0.621, 0.856, 0.569, 0.133, 0.92, 0.237],
+      'hunter/m': [3085, 0.467, 0.876, 0.449, 0.181, 0.079, 0.959, 0.654, 0.503, 0.399, 0.05, 0.624],
+      'hunter/t': [3142, 0.587, 0.078, 0.944, 0.946, 0.707, 0.661, 0.645, 0.709, 0.192, 0.756, 0.669],
+      'knight/m': [3081, 0.469, 0.567, 0.721, 0.65, 0.682, 0.861, 0.624, 0.487, 0.826, 0.827, 0.709],
+      'knight/t': [3135, 0.383, 0.909, 0.854, 0.555, 0.514, 0.667, 0.366, 0.698, 0.405, 0.227, 1],
+      'puppeteer/m': [3086, 0.38, 0.55, 0.916, 0.678, 0.835, 0.502, 0.29, 0.785, 0.924, 0.839, 0.161],
+      'puppeteer/t': [3139, 0.428, 0.317, 0.901, 0.391, 0.993, 0.721, 0.472, 0.761, 0.674, 0.243, 0.918],
+      'red/m': [6128, 0.523, 0.994, 0.251, 0.028, 0.96, 0.995, 0.794, 0.035, 0.676, 0.682, 0.838],
+      'red/t': [6240, 0.501, 0.763, 0.314, 0.94, 0.592, 0.957, 0.761, 0.86, 0.696, 0.317, 0.543]
     },
     // hunter: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, escape, charge, crowd]
     hunter: {
       'all/f': [78400, 0.301, 0.59, 0.698, 0.607, 0.43, 0.847, 0.844, 0.412, 0.21, 0.184, 0.19, 0.771, 0.09],
-      'all/g': [9154, 0.603, 0.158, 0.588, 0.387, 0.647, 0.642, 0.845, 0.726, 0.288, 0.229, 0.645, 0.787, 0.267],
-      'blade/m': [3029, 0.683, 0.387, 0.926, 0.324, 0.709, 0.396, 0.364, 0.839, 0.009, 0.912, 0.311, 0.372],
-      'blade/t': [3086, 0.662, 0.277, 0.819, 0.154, 0.466, 0.564, 0.885, 0.028, 0.712, 0.063, 0.455, 0.109],
-      'chakram/m': [3018, 0.553, 0.082, 0.014, 0.459, 0.447, 0.676, 0.134, 0.648, 0.595, 0.065, 0.854, 1],
-      'chakram/t': [3078, 0.383, 0.02, 0.008, 0.299, 0.197, 0.248, 0.095, 0.312, 0.975, 0.441, 0.648, 0.702],
-      'engineer/m': [3032, 0.49, 0.831, 0.537, 0.103, 0.139, 0.951, 0.694, 0.763, 0.082, 0.798, 0.74, 0.862],
-      'engineer/t': [3078, 0.352, 0.649, 0.073, 0.375, 0.687, 0.699, 0.381, 0.095, 0.501, 0.649, 0.353, 0.279],
-      'hunter/m': [6040, 0.537, 0.807, 0.034, 0.233, 0.407, 0.896, 0.597, 0.653, 0.243, 0.867, 0.651, 0.935],
-      'hunter/t': [6144, 0.5, 0.502, 0.212, 0.851, 0.53, 0.977, 0.097, 0.901, 0.839, 0.165, 0.209, 0.358],
-      'knight/m': [3022, 0.711, 0.63, 0.487, 0.989, 0.205, 0.932, 0.879, 0.967, 0.511, 0.73, 0.71, 0.426],
-      'knight/t': [3078, 0.581, 0.229, 0.254, 0.199, 0.81, 0.842, 0.749, 0.153, 0.341, 0.982, 0.109, 0.201],
-      'puppeteer/m': [3012, 0.38, 0.032, 0.901, 1, 0.79, 0.774, 0.338, 0.301, 0.034, 0.334, 0.077, 0.163],
-      'puppeteer/t': [3075, 0.445, 0.335, 0.802, 0.965, 0.039, 0.794, 0.833, 0.476, 0.587, 0.929, 0.304, 0.205],
-      'red/m': [3030, 0.502, 0.275, 0.993, 0.649, 0.506, 0.938, 1, 0.475, 0.192, 0.8, 0.904, 1],
-      'red/t': [3083, 0.441, 0.763, 0.208, 0.836, 0.613, 0.905, 0.413, 0.59, 0.421, 0.125, 0.183, 0.369]
+      'all/g': [10031, 0.603, 0, 0.934, 0.359, 0.552, 0.917, 0.958, 0.693, 0.308, 0.072, 0.842, 0.938, 0.115],
+      'blade/m': [3085, 0.656, 0.388, 0.937, 0.338, 0.705, 0.411, 0.359, 0.786, 0.008, 0.916, 0.338, 0.387],
+      'blade/t': [3141, 0.518, 0.324, 0.865, 0.184, 0.568, 0.578, 0.887, 0.039, 0.654, 0.043, 0.549, 0.136],
+      'chakram/m': [3064, 0.621, 0.07, 0.02, 0.491, 0.492, 0.606, 0.104, 0.662, 0.566, 0.1, 0.861, 0.974],
+      'chakram/t': [3130, 0.376, 0.014, 0.035, 0.299, 0.179, 0.347, 0.089, 0.338, 0.98, 0.448, 0.601, 0.721],
+      'engineer/m': [3086, 0.506, 0.812, 0.52, 0.109, 0.055, 0.965, 0.653, 0.763, 0.118, 0.833, 0.72, 0.863],
+      'engineer/t': [3137, 0.321, 0.68, 0.086, 0.438, 0.692, 0.674, 0.382, 0, 0.492, 0.566, 0.28, 0.154],
+      'hunter/m': [6132, 0.531, 0.742, 0.003, 0.245, 0.483, 0.945, 0.533, 0.734, 0.29, 0.798, 0.659, 0.917],
+      'hunter/t': [6246, 0.499, 0.584, 0.197, 0.901, 0.541, 0.997, 0.017, 0.928, 0.763, 0.117, 0.139, 0.393],
+      'knight/m': [3070, 0.65, 0.652, 0.514, 0.948, 0.196, 0.876, 0.877, 0.916, 0.479, 0.734, 0.723, 0.468],
+      'knight/t': [3128, 0.617, 0.241, 0.25, 0.241, 0.809, 0.928, 0.701, 0.14, 0.367, 0.944, 0.154, 0.158],
+      'puppeteer/m': [3058, 0.382, 0.008, 0.913, 0.951, 0.759, 0.767, 0.347, 0.344, 0.084, 0.382, 0.068, 0.183],
+      'puppeteer/t': [3128, 0.425, 0.234, 0.842, 0.968, 0.097, 0.869, 0.807, 0.438, 0.579, 0.987, 0.255, 0.185],
+      'red/m': [3085, 0.58, 0.258, 0.979, 0.618, 0.545, 1, 0.976, 0.434, 0.119, 0.857, 0.927, 0.985],
+      'red/t': [3142, 0.413, 0.831, 0.17, 0.939, 0.649, 0.809, 0.447, 0.665, 0.367, 0.079, 0.186, 0.495]
     },
     // engineer: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, droneMin, crowd]
     engineer: {
       'all/f': [78400, 0.396, 0.866, 0.647, 0.264, 0.537, 0.887, 0.593, 0.299, 0.368, 0.131, 0.284, 0.187],
-      'all/g': [9945, 0.681, 0.569, 0.257, 0.38, 0.633, 0.071, 0.91, 0.779, 0.692, 0.487, 0.081, 0.571],
-      'blade/m': [3032, 0.485, 0.412, 0.92, 0.798, 0.014, 0.967, 0.137, 0.658, 0.513, 0.949, 0.832],
-      'blade/t': [3088, 0.378, 0.447, 0.836, 0.057, 0.568, 0.419, 0.858, 0.775, 0.108, 0.41, 0.679],
-      'chakram/m': [3031, 0.586, 0.449, 0.022, 0.143, 0.403, 0.69, 0.446, 0.925, 0.573, 0.81, 0.155],
-      'chakram/t': [3083, 0.45, 0.16, 0.24, 0.102, 0.098, 0.346, 0.697, 0.376, 1, 0.231, 0.008],
-      'engineer/m': [6048, 0.517, 0.411, 0.045, 0.172, 0.812, 0.929, 0.731, 0.924, 0.216, 0.212, 0.125],
-      'engineer/t': [6156, 0.503, 0.34, 0.571, 0.394, 0.176, 0.798, 0.881, 0.724, 0.983, 0.546, 0.135],
-      'hunter/m': [3032, 0.563, 0, 0.152, 0.337, 0.498, 0.958, 0.568, 0.618, 0.01, 0.986, 0.175],
-      'hunter/t': [3078, 0.648, 0.625, 1, 0.005, 0.331, 0.932, 0.038, 0.913, 0.096, 0.495, 0.059],
-      'knight/m': [3029, 0.548, 0.993, 0.933, 0.448, 0.495, 0.989, 0.79, 0.337, 0.252, 0.029, 0.714],
-      'knight/t': [3081, 0.328, 0.834, 0.611, 0.307, 0.355, 0.893, 0.548, 0.454, 0.341, 0.988, 0.299],
-      'puppeteer/m': [3030, 0.609, 0.442, 0.622, 0.361, 0.288, 0.741, 0.18, 0.291, 0.153, 0.619, 0.23],
-      'puppeteer/t': [3086, 0.666, 0.874, 0.404, 0.983, 0.976, 1, 0.699, 0.857, 0.207, 0.594, 0.118],
-      'red/m': [3022, 0.483, 0.522, 0.218, 0.111, 0.616, 0.976, 0.449, 0.778, 0.271, 0.04, 0.019],
-      'red/t': [3079, 0.729, 0.098, 0.127, 0.046, 0.633, 0.828, 0.983, 0.728, 1, 0.676, 0.071]
+      'all/g': [10918, 0.648, 0.292, 0.569, 0.231, 0.68, 0.326, 0.732, 0.915, 0.484, 0.714, 0.087, 0.524],
+      'blade/m': [3088, 0.503, 0.431, 0.942, 0.803, 0, 0.956, 0.09, 0.75, 0.551, 0.997, 0.884],
+      'blade/t': [3150, 0.375, 0.452, 0.902, 0.063, 0.566, 0.427, 0.864, 0.726, 0.166, 0.38, 0.723],
+      'chakram/m': [3086, 0.607, 0.408, 0.078, 0.142, 0.404, 0.64, 0.465, 0.873, 0.552, 0.815, 0.084],
+      'chakram/t': [3144, 0.413, 0.227, 0.316, 0.052, 0.057, 0.336, 0.748, 0.41, 0.928, 0.235, 0.019],
+      'engineer/m': [6144, 0.51, 0.341, 0.127, 0.176, 0.825, 1, 0.735, 0.997, 0.196, 0.244, 0.112],
+      'engineer/t': [6266, 0.5, 0.471, 0.576, 0.346, 0.144, 0.852, 0.825, 0.668, 0.968, 0.515, 0.163],
+      'hunter/m': [3086, 0.543, 0.018, 0.182, 0.388, 0.456, 0.922, 0.583, 0.655, 0.006, 0.969, 0.108],
+      'hunter/t': [3137, 0.679, 0.653, 0.924, 0.032, 0.337, 0.916, 0.061, 0.908, 0.088, 0.378, 0.024],
+      'knight/m': [3084, 0.529, 1, 0.925, 0.422, 0.549, 0.952, 0.786, 0.395, 0.279, 0.025, 0.761],
+      'knight/t': [3136, 0.361, 0.89, 0.663, 0.398, 0.349, 0.93, 0.618, 0.5, 0.424, 0.99, 0.356],
+      'puppeteer/m': [3083, 0.59, 0.436, 0.6, 0.397, 0.33, 0.816, 0.159, 0.276, 0.127, 0.633, 0.274],
+      'puppeteer/t': [3147, 0.591, 0.937, 0.381, 1, 0.984, 0.997, 0.703, 0.993, 0.267, 0.598, 0.192],
+      'red/m': [3071, 0.495, 0.521, 0.228, 0.076, 0.623, 0.992, 0.448, 0.809, 0.25, 0.02, 0.012],
+      'red/t': [3131, 0.765, 0.083, 0.123, 0.06, 0.694, 0.746, 0.995, 0.653, 0.983, 0.724, 0.076]
     },
     // blade: [rounds, average score, dodge, retreat, skill, zig, leave, crowd]
     blade: {
       'all/f': [78400, 0.363, 0.152, 0.568, 0.862, 0.383, 0.351, 0.123],
-      'all/g': [7969, 0.504, 0.826, 0.912, 0.362, 0.889, 0.125, 0.455],
-      'blade/m': [6029, 0.499, 0.621, 0.086, 0.831, 0.736, 0.904],
-      'blade/t': [6152, 0.5, 0.726, 0.634, 0.79, 0.417, 0.283],
-      'chakram/m': [3032, 0.671, 0.476, 0.691, 0.462, 0.428, 0.952],
-      'chakram/t': [3087, 0.349, 0.723, 0.912, 0.544, 0.241, 0.966],
-      'engineer/m': [3032, 0.531, 0.648, 0.568, 0.697, 0.604, 0.002],
-      'engineer/t': [3088, 0.622, 0.895, 0.827, 0.012, 0.124, 0.911],
-      'hunter/m': [3029, 0.335, 0.988, 0.449, 0.751, 0.349, 0.745],
-      'hunter/t': [3086, 0.338, 0.675, 0.184, 0.238, 0.919, 0.133],
-      'knight/m': [3032, 0.588, 0.265, 0.88, 0.881, 0.605, 0.875],
-      'knight/t': [3086, 0.645, 0.712, 0.948, 0.617, 0.013, 0.254],
-      'puppeteer/m': [3030, 0.675, 0.148, 0.682, 0.271, 0.284, 0.023],
-      'puppeteer/t': [3085, 0.502, 0.196, 0.896, 0.212, 0.725, 0.021],
-      'red/m': [3032, 0.526, 0.111, 0.465, 0.596, 0.385, 0.068],
-      'red/t': [3088, 0.616, 0.836, 0.982, 0.45, 0.224, 0.759]
+      'all/g': [8745, 0.556, 0.84, 0.833, 0.246, 0.829, 0.135, 0.356],
+      'blade/m': [6127, 0.499, 0.669, 0.057, 0.805, 0.752, 0.918],
+      'blade/t': [6252, 0.5, 0.765, 0.558, 0.919, 0.424, 0.276],
+      'chakram/m': [3086, 0.641, 0.479, 0.67, 0.468, 0.427, 0.944],
+      'chakram/t': [3143, 0.384, 0.733, 0.933, 0.594, 0.215, 0.991],
+      'engineer/m': [3088, 0.515, 0.612, 0.568, 0.722, 0.539, 0],
+      'engineer/t': [3150, 0.625, 0.892, 0.823, 0.032, 0.127, 0.892],
+      'hunter/m': [3085, 0.354, 0.99, 0.444, 0.739, 0.344, 0.726],
+      'hunter/t': [3141, 0.482, 0.577, 0.152, 0.246, 0.883, 0.117],
+      'knight/m': [3087, 0.579, 0.179, 0.862, 0.89, 0.63, 0.837],
+      'knight/t': [3143, 0.706, 0.804, 0.93, 0.673, 0.011, 0.203],
+      'puppeteer/m': [3086, 0.622, 0.175, 0.663, 0.268, 0.24, 0],
+      'puppeteer/t': [3140, 0.541, 0.139, 0.904, 0.25, 0.733, 0],
+      'red/m': [3088, 0.553, 0.156, 0.468, 0.583, 0.38, 0.036],
+      'red/t': [3148, 0.535, 0.861, 0.943, 0.453, 0.262, 0.714]
     },
     // puppeteer: [rounds, average score, range, keep, press, strafe, dodge, retreat, skill, waitQ, drill, crowd]
     puppeteer: {
       'all/f': [78400, 0.402, 0.333, 0.428, 0.934, 0.824, 0.55, 0.301, 0.327, 0.428, 0.03, 0.111],
-      'all/g': [9106, 0.565, 0.341, 0.938, 0.496, 1, 0.194, 0.889, 0.87, 0.5, 0.588, 0.415],
-      'blade/m': [3030, 0.326, 0.429, 0.923, 0.42, 0.446, 0.493, 0.005, 0.783, 0.892, 0.523],
-      'blade/t': [3085, 0.498, 0.314, 0.223, 0.317, 0.748, 0.033, 0.395, 0.54, 0.468, 0.445],
-      'chakram/m': [3018, 0.75, 0.046, 0.216, 0.285, 0.143, 0.539, 0.564, 0.817, 0.055, 0.496],
-      'chakram/t': [3080, 0.394, 0.236, 0.268, 0.016, 0.834, 0.521, 0.207, 0.586, 0.367, 0.587],
-      'engineer/m': [3030, 0.41, 0.096, 0.13, 0.701, 0.154, 0.555, 0.645, 0.441, 0.791, 0.247],
-      'engineer/t': [3086, 0.334, 0.509, 0.61, 0.951, 0.892, 0.88, 0.653, 0.863, 0.25, 0.303],
-      'hunter/m': [3012, 0.651, 0.373, 0.27, 0.721, 0.447, 0.915, 0.686, 0.73, 0.196, 0.332],
-      'hunter/t': [3075, 0.555, 0.18, 0.047, 0.348, 0.738, 0.52, 0.069, 0.99, 0, 0.232],
-      'knight/m': [3014, 0.507, 0.653, 0.146, 0.779, 0.514, 0.804, 0.409, 0.988, 0.341, 0.589],
-      'knight/t': [3080, 0.581, 0.023, 0.057, 0.452, 0.35, 0.079, 0.67, 0.611, 0.393, 0.189],
-      'puppeteer/m': [6040, 0.506, 0.832, 0.573, 0.431, 0.433, 0.652, 0.726, 0.874, 0.364, 0.882],
-      'puppeteer/t': [6150, 0.502, 0.408, 0.323, 0.223, 0.618, 0.959, 0.283, 0.889, 0.747, 0.673],
-      'red/m': [3031, 0.691, 0.267, 0.624, 0.833, 0.365, 0.777, 0.255, 0.654, 0.15, 0.57],
-      'red/t': [3084, 0.624, 0.416, 0.456, 0.493, 0.238, 0.829, 0.621, 0.837, 0.685, 0.342]
+      'all/g': [10006, 0.509, 0.27, 0.963, 0.821, 0.967, 0.141, 0.761, 0.856, 0.507, 0.348, 0.735],
+      'blade/m': [3086, 0.384, 0.408, 0.974, 0.455, 0.394, 0.412, 0, 0.774, 0.828, 0.509],
+      'blade/t': [3140, 0.459, 0.272, 0.214, 0.253, 0.715, 0.032, 0.461, 0.596, 0.475, 0.504],
+      'chakram/m': [3063, 0.758, 0.032, 0.193, 0.235, 0.134, 0.532, 0.57, 0.82, 0.037, 0.492],
+      'chakram/t': [3136, 0.46, 0.222, 0.203, 0.037, 0.939, 0.598, 0.205, 0.577, 0.345, 0.65],
+      'engineer/m': [3083, 0.453, 0.111, 0.084, 0.717, 0.092, 0.521, 0.636, 0.363, 0.748, 0.241],
+      'engineer/t': [3147, 0.409, 0.547, 0.67, 0.936, 0.882, 0.894, 0.573, 0.927, 0.278, 0.306],
+      'hunter/m': [3058, 0.643, 0.414, 0.321, 0.731, 0.421, 0.899, 0.632, 0.655, 0.123, 0.262],
+      'hunter/t': [3128, 0.575, 0.295, 0.003, 0.31, 0.706, 0.558, 0.07, 0.935, 0.014, 0.225],
+      'knight/m': [3064, 0.58, 0.626, 0.123, 0.72, 0.472, 0.779, 0.379, 0.98, 0.344, 0.622],
+      'knight/t': [3132, 0.485, 0, 0.094, 0.505, 0.407, 0.07, 0.524, 0.527, 0.377, 0.261],
+      'puppeteer/m': [6134, 0.505, 0.786, 0.579, 0.349, 0.547, 0.721, 0.75, 0.872, 0.386, 0.876],
+      'puppeteer/t': [6254, 0.5, 0.493, 0.333, 0.162, 0.58, 0.989, 0.345, 0.809, 0.76, 0.684],
+      'red/m': [3086, 0.663, 0.298, 0.602, 0.815, 0.412, 0.806, 0.258, 0.714, 0.084, 0.529],
+      'red/t': [3139, 0.572, 0.407, 0.438, 0.504, 0.274, 0.853, 0.67, 0.76, 0.714, 0.21]
     },
     // knight: [rounds, average score, dodge, retreat, skill, guard, crowd]
     knight: {
       'all/f': [78400, 0.391, 0.142, 0.842, 0.835, 0.394, 0.262],
-      'all/g': [8270, 0.525, 0.735, 0.269, 0.416, 0.476, 0.674],
-      'blade/m': [3032, 0.412, 0.223, 0.304, 0.815, 0.839],
-      'blade/t': [3086, 0.355, 0.573, 0.237, 0.463, 0.939],
-      'chakram/m': [3019, 0.632, 0.449, 0.252, 0.098, 0.581],
-      'chakram/t': [3076, 0.283, 0.479, 0.684, 0.972, 0.663],
-      'engineer/m': [3029, 0.476, 0.692, 0.122, 0.219, 0.705],
-      'engineer/t': [3081, 0.672, 0.624, 0.056, 0.051, 0.718],
-      'hunter/m': [3022, 0.33, 0.824, 0.797, 0.248, 0.876],
-      'hunter/t': [3078, 0.419, 0.276, 0.467, 0.104, 0.788],
-      'knight/m': [6038, 0.5, 0.358, 0.033, 0.004, 0.066],
-      'knight/t': [6146, 0.497, 0.951, 0.41, 0.696, 0.909],
-      'puppeteer/m': [3014, 0.494, 0.818, 0.228, 0.308, 0.133],
-      'puppeteer/t': [3080, 0.419, 0.633, 0.871, 0.334, 0.714],
-      'red/m': [3029, 0.488, 0.747, 0.749, 0.497, 0.881],
-      'red/t': [3084, 0.644, 0.751, 0.905, 0.021, 0.841]
+      'all/g': [9068, 0.628, 0.897, 0.288, 0.186, 0.543, 0.623],
+      'blade/m': [3087, 0.421, 0.221, 0.292, 0.84, 0.851],
+      'blade/t': [3143, 0.294, 0.559, 0.25, 0.489, 0.904],
+      'chakram/m': [3066, 0.616, 0.441, 0.266, 0.073, 0.582],
+      'chakram/t': [3123, 0.332, 0.497, 0.621, 0.937, 0.687],
+      'engineer/m': [3084, 0.486, 0.707, 0.088, 0.271, 0.746],
+      'engineer/t': [3136, 0.639, 0.619, 0.051, 0.075, 0.716],
+      'hunter/m': [3070, 0.387, 0.794, 0.822, 0.233, 0.9],
+      'hunter/t': [3128, 0.383, 0.295, 0.521, 0.087, 0.832],
+      'knight/m': [6136, 0.503, 0.369, 0.101, 0.047, 0.036],
+      'knight/t': [6250, 0.499, 0.896, 0.39, 0.684, 0.952],
+      'puppeteer/m': [3064, 0.428, 0.804, 0.23, 0.373, 0.117],
+      'puppeteer/t': [3132, 0.515, 0.704, 0.909, 0.31, 0.715],
+      'red/m': [3081, 0.544, 0.773, 0.726, 0.522, 0.906],
+      'red/t': [3135, 0.617, 0.765, 0.931, 0, 0.89]
     },
     // chakram: [rounds, average score, range, keep, dodge, retreat, skill, crowd]
     chakram: {
-      'blade/m': [3032, 0.335, 0.059, 0.681, 0.667, 0.426, 0.002],
-      'blade/t': [3087, 0.651, 0.008, 0.714, 0.34, 0.533, 0.024],
-      'chakram/m': [6042, 0.506, 0.265, 0, 0.645, 0.8, 0.604],
-      'chakram/t': [6144, 0.5, 0.53, 0.12, 0.565, 0.284, 0.441],
-      'engineer/m': [3031, 0.454, 0.477, 0.257, 0.917, 0.583, 0.136],
-      'engineer/t': [3083, 0.55, 0.095, 0.064, 0.757, 0.551, 0.377],
-      'hunter/m': [3018, 0.501, 0.256, 0.014, 0.693, 0.841, 0.022],
-      'hunter/t': [3078, 0.617, 0.064, 0.668, 0.15, 0.777, 0.162],
-      'knight/m': [3019, 0.379, 0.509, 0.68, 0.953, 0.276, 0.995],
-      'knight/t': [3076, 0.717, 0.614, 0.059, 0.411, 0.171, 0.595],
-      'puppeteer/m': [3019, 0.252, 0.296, 0.001, 0.286, 0.791, 0.212],
-      'puppeteer/t': [3080, 0.606, 0.281, 0.524, 0.592, 0.025, 0.21],
-      'red/m': [3029, 0.47, 0.526, 0.032, 0.754, 0.168, 0.291],
-      'red/t': [3078, 0.746, 0.644, 0.406, 0.827, 0.956, 0.473]
+      'blade/m': [3086, 0.368, 0.03, 0.683, 0.664, 0.432, 0.005],
+      'blade/t': [3143, 0.616, 0.033, 0.741, 0.344, 0.447, 0.007],
+      'chakram/m': [6134, 0.51, 0.255, 0.002, 0.669, 0.798, 0.575],
+      'chakram/t': [6240, 0.499, 0.466, 0.181, 0.698, 0.202, 0.476],
+      'engineer/m': [3086, 0.445, 0.476, 0.251, 0.938, 0.567, 0.121],
+      'engineer/t': [3144, 0.587, 0.102, 0.029, 0.777, 0.666, 0.383],
+      'hunter/m': [3064, 0.421, 0.287, 0.043, 0.619, 0.819, 0.035],
+      'hunter/t': [3130, 0.624, 0.039, 0.665, 0.133, 0.798, 0.211],
+      'knight/m': [3066, 0.391, 0.469, 0.661, 0.985, 0.254, 0.982],
+      'knight/t': [3123, 0.668, 0.55, 0.078, 0.362, 0.154, 0.559],
+      'puppeteer/m': [3064, 0.252, 0.283, 0.025, 0.242, 0.797, 0.232],
+      'puppeteer/t': [3136, 0.54, 0.269, 0.538, 0.55, 0.009, 0.292],
+      'red/m': [3082, 0.472, 0.507, 0.048, 0.756, 0.2, 0.302],
+      'red/t': [3137, 0.705, 0.621, 0.347, 0.851, 0.901, 0.52]
     }
   };
   // END TRAINED
@@ -2155,13 +2264,14 @@
     // Đấu Đội 4v4: melee heroes cross a lane of four guns and the shooters heal at their base,
     // so the blades get the most help (tests/team.cjs, learned bots). The keep and swamp maps
     // leave more open ground to shoot across, so Hiệp Sĩ got more again (47.6-53.5% over the
-    // three maps, 1000 matches).
+    // three maps, 1000 matches). With the space station (gates) Song Kiếm fell to 45.7% and got
+    // more health (48.0-53.6% over the four maps, 1000 matches).
     team: {
       red: {damage: 0.85}, green: {damage: 0.85},  // Nam/Nữ: 25 a shot -> 21.3
       hunter: {hp: 88},                  // Lao Thủ: 75 hp
       engineer: {damage: 0.95},          // Kỹ Sư: orbs and drone
       puppeteer: {hp: 72, damage: 1.15}, // Rối Sư: 60 hp
-      blade: {hp: 185, damage: 1.5},     // Song Kiếm: 120 hp, 17 a cut -> 25.5
+      blade: {hp: 205, damage: 1.5},     // Song Kiếm: 120 hp, 17 a cut -> 25.5 (185 hp before the gate maps)
       knight: {hp: 210, damage: 1.9}     // Hiệp Sĩ: 85 hp, 13 a swing -> 24.7 (more since the keep and swamp maps)
     }
   };
@@ -2586,8 +2696,16 @@
       const next = this.makeMap();
       this.links = next.links;
       this.spots = next.spots || {};
+      // Gate pairs: cell -> partner cell for the bots' routes, and the gates in px for everyone.
+      this.gateOf = new Map();
+      for (const [a, b] of next.portals || []) { this.gateOf.set(a, b); this.gateOf.set(b, a); }
+      const portals = (next.portals || []).map(([a, b]) => {
+        const p = center(a, this.cols), q = center(b, this.cols);
+        return {x: p.x, y: p.y, tx: q.x, ty: q.y};
+      });
       Object.assign(s, {
         walls: next.walls, terrain: next.terrain, landmarks: next.landmarks, mapName: next.name,
+        portals, mapTheme: next.theme || '',
         items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
         chests: [], chestsOpened: 0,
         phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
@@ -2682,7 +2800,7 @@
       const t = this.state.terrain || '', out = [];
       for (let y = 1; y < this.rows - 1; y++) for (let x = 1; x < this.cols - 1; x++) {
         const i = x + y * this.cols;
-        if (t[i] !== 'w') out.push(i);
+        if (t[i] !== 'w' && !this.gateOf?.has(i)) out.push(i);
       }
       return out;
     }
@@ -4158,6 +4276,56 @@
       return false;
     }
 
+    // Gate end `id` (1-based: odd ids are the first gate of a pair, even ids its partner).
+    gateEnd(id) {
+      const g = this.state.portals[(id - 1) >> 1];
+      return g && ((id - 1) & 1 ? {x: g.tx, y: g.ty} : {x: g.x, y: g.y});
+    }
+
+    // The gate end a point stands in (within `reach` px), 0 if none.
+    gateAt(q, reach) {
+      const gates = this.state.portals;
+      for (let k = 0; k < gates.length; k++) {
+        if (d2(q, {x: gates[k].x, y: gates[k].y}) <= reach ** 2) return 2 * k + 1;
+        if (d2(q, {x: gates[k].tx, y: gates[k].ty}) <= reach ** 2) return 2 * k + 2;
+      }
+      return 0;
+    }
+
+    // Cổng dịch chuyển for a hero (see PORTAL).
+    warpPlayer(p, i, dt) {
+      if (p.warp > 0) p.warp = Math.max(0, p.warp - dt);
+      if (p.warpOn) {
+        const out = this.gateEnd(p.warpOn);
+        if (!out || d2(p, out) > PORTAL.leave ** 2) p.warpOn = 0;
+      }
+      if (!p.alive || p.warp > 0 || p.warpOn || p.air || p.dash) return;
+      const from = this.gateAt(p, PORTAL.enter);
+      if (!from) return;
+      const to = from & 1 ? from + 1 : from - 1, out = this.gateEnd(to);
+      this.emit('warp', this.gateEnd(from), i);
+      p.x = out.x;
+      p.y = out.y;
+      p.warpOn = to;
+      p.warp = PORTAL.cooldown;
+      this.emit('warp', out, i);
+    }
+
+    // Cổng dịch chuyển for a bullet: out of the partner gate, same speed and direction.
+    warpShot(b) {
+      if (b.warpOn) {
+        const out = this.gateEnd(b.warpOn);
+        if (out && d2(b, out) <= PORTAL.leave ** 2) return;
+        b.warpOn = 0;
+      }
+      const from = this.gateAt(b, PORTAL.shot);
+      if (!from) return;
+      const to = from & 1 ? from + 1 : from - 1, out = this.gateEnd(to);
+      b.x = out.x;
+      b.y = out.y;
+      b.warpOn = to;
+    }
+
     advanceShot(b, dt) {
       const {walls, players} = this.state;
       b.age += dt;
@@ -4166,6 +4334,7 @@
       const hit = trace(walls, b, dx, dy, SHOT_RADIUS);
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
+      if (this.state.portals?.length) this.warpShot(b);
       if (this.blockShot(b)) return true;  // reflected off enlarged shield — stays alive and flies back!
       if (b.blast) {
         if (hit.flipX || hit.flipY || this.shootDownDrone(b) || this.hitPuppet(b)) return this.blast(b);
@@ -4357,6 +4526,7 @@
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
         if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul, s.terrain, this.cols);
+        if (s.portals?.length) this.warpPlayer(p, i, dt);
         if (p.dash) { if (p.alive) this.dashSweep(p, i); else { delete p.dash; delete p.dashHit; } }
         if (p.puppet) this.advancePuppet(p, i, dt);
         if (p.bash > 0) p.bash = Math.max(0, p.bash - dt);
@@ -4553,6 +4723,7 @@
   Engine.TERRAIN = TERRAIN;
   Engine.BUSH = BUSH;
   Engine.WATER = WATER;
+  Engine.PORTAL = PORTAL;
   Engine.QUICK_LAYOUTS = QUICK_LAYOUTS.map(l => l.name);
   // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
   Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};

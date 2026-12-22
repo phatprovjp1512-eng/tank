@@ -147,6 +147,7 @@ function sound(type){
     case 'seeker':tone(80,490,.55,.07,0,'sawtooth');break;
     case 'lock':tone(1050,1050,.12);tone(1050,1050,.12,.04,.15);break;
     case 'shoot':tone(230,49,.16,.055);break;
+    case 'warp':tone(240,1400,.16,.03,0,'sine');tone(1800,600,.12,.016,.05,'triangle');break;
     case 'bush':tone(2600,900,.08,.016,0,'triangle');tone(1900,700,.07,.012,.05,'triangle');break;
     case 'splash':tone(700,170,.2,.03,0,'sine');tone(1500,520,.12,.014,.04,'triangle');break;
     case 'throw':tone(520,160,.14,.04,0,'triangle');tone(1200,700,.08,.02,0,'sine');break;
@@ -518,7 +519,7 @@ const GAME_MODES={
   royale:{
     id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
     badge:'ĐẢO 65×45 · 12 NGƯỜI · 10 PHÚT',accent:'#38bdf8',
-    desc:'Hòn đảo 65×45 có làng, sông, rừng, nông trại và Thành Cổ. 12 chiến binh, vòng bo thu hẹp nhiều tầng, bụi cỏ để nấp & bản đồ chiến thuật [M].',
+    desc:'Hòn đảo 65×45 có làng, sông, rừng, nông trại, Thành Cổ và cổng dịch chuyển nối các nơi xa. 12 chiến binh, vòng bo thu hẹp nhiều tầng, bụi cỏ để nấp & bản đồ chiến thuật [M].',
     opts:{mode:'royale',cols:65,rows:45,zone:true,roundTime:600,target:1}
   },
   explore:{
@@ -530,7 +531,7 @@ const GAME_MODES={
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
     badge:'GỌN 15×9 · 3 TIM · VÔ HẠN THỜI GIAN',accent:'#7be053',
-    desc:'Mỗi người 3 tim, vô hạn thời gian, trúng đạn bất tử 2,5 giây & rơi skill để nhặt. Mỗi vòng một sân đối xứng mới (6 sân + mê cung ngẫu nhiên) — chạm 5 điểm thắng ngay!',
+    desc:'Mỗi người 3 tim, vô hạn thời gian, trúng đạn bất tử 2,5 giây & rơi skill để nhặt. Mỗi vòng một sân đối xứng mới (8 sân, có sân cổng dịch chuyển, + mê cung ngẫu nhiên) — chạm 5 điểm thắng ngay!',
     // 3 hearts instead of health/armor: a hit costs one heart, then 2.5 s of blinking invulnerability.
     // Every 15-20 s (the first one each round a bit sooner) a pickup drops (at most 2 on the map): 5 timed/one-shot powers + an instant +1 heart.
     opts:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,
@@ -539,14 +540,14 @@ const GAME_MODES={
   brawl:{
     id:'brawl',name:'Hỗn Chiến 7 Tướng',shortName:'Hỗn Chiến',
     badge:'ĐẤU TRƯỜNG 25×15 · 7 TƯỚNG · AI CŨNG LÀ ĐỊCH',accent:'#f472b6',
-    desc:'Bạn và 6 bot, mỗi người một tướng khác nhau (trừ Vòng Đao), ai cũng là địch. Vòng bo thu hẹp dần. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Máu và sát thương được chỉnh riêng cho chế độ này để tướng nào cũng có cửa.',
+    desc:'Bạn và 6 bot, mỗi người một tướng khác nhau (trừ Vòng Đao), ai cũng là địch. Vòng bo thu hẹp dần. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Mỗi vòng một trong 5 đấu trường, có sân cổng dịch chuyển. Máu và sát thương được chỉnh riêng cho chế độ này để tướng nào cũng có cửa.',
     // Small-map storm (first shrink after 10 s), rounds last about a minute; time out = draw.
     opts:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3}
   },
   team:{
     id:'team',name:'Đấu Đội 4v4',shortName:'Đấu Đội 4v4',
     badge:'4 ĐẤU 4 · HỒI SINH · CHẠM 15 MẠNG',accent:'#4fb4ff',
-    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định. Mỗi trận một sân: Thung Lũng Ba Đường, Pháo Đài Giữa hoặc Đầm Lầy Sương.',
+    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định. Mỗi trận một trong 4 sân, có Trạm Không Gian với cổng dịch chuyển.',
     // Team fight with respawns (see SQUAD in dist/engine.js); one match, no rounds.
     opts:{mode:'team',cols:21,rows:11,zone:false,roundTime:240,goal:15,target:1}
   },
@@ -1679,7 +1680,8 @@ function interpolate(t){
   if(!previous||previous.round!==state.round||state.phase!=='play')return state;
   const ratio=Math.max(0,Math.min(1,(t-lastFrame)/40));
   const smooth=(p,q)=>{
-    if(!q)return p;
+    // No slide across the map after a teleport gate (or a respawn): jump straight there.
+    if(!q||Math.abs(p.x-q.x)+Math.abs(p.y-q.y)>120)return p;
     const v={...p,x:q.x+(p.x-q.x)*ratio,y:q.y+(p.y-q.y)*ratio};
     if('a' in p){const delta=p.a-q.a;v.a=q.a+Math.atan2(Math.sin(delta),Math.cos(delta))*ratio}
     return v;

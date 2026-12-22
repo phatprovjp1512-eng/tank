@@ -1,6 +1,6 @@
-# Skill vẽ pixel và thiết kế nhân vật
+# Skill làm game: vẽ pixel, nhân vật, bản đồ
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Bắt đầu từ `tank-rush-character-art/SKILL.md`: nó nói định dạng sprite của Tank Rush và skill nào dùng cho việc gì.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Bắt đầu từ `tank-rush-character-art/SKILL.md` khi vẽ hay thiết kế nhân vật, và từ `tank-rush-map-design/SKILL.md` khi làm bản đồ: hai tệp này nói định dạng của Tank Rush và skill nào dùng cho việc gì.
 
 ## Nguồn
 
@@ -16,6 +16,20 @@ Ngày lấy về: 19/12/2026. Tất cả đều dùng giấy phép MIT. Tệp `L
 | `hero-design`, `enemy-design`, `skill-design`, `design-principles` | github.com/twglhk/gamedev-agent-skills | `1a6de03b29c2` | SKILL.md và references (bỏ evals) | Thêm dòng ghi chú đầu tệp |
 
 `tank-rush-character-art` do Claude viết cho repo này (không phải mã bên ngoài).
+
+## Skill bản đồ
+
+Ngày lấy về: 22/12/2026.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép | Đã sửa |
+| --- | --- | --- | --- | --- | --- |
+| `level-design`, `procedural-gen`, `roguelike` | github.com/gamedev-skills/awesome-gamedev-agent-skills (thư mục `skills/disciplines/level-design`, `skills/disciplines/procedural-gen`, `skills/genres/roguelike`) | Apache 2.0 (`LICENSE` và `NOTICE` gốc chép vào thư mục của từng skill) | `2edd54a2af72` | SKILL.md và references | Thêm một dòng ghi chú ngay sau phần đầu tệp, trỏ tới `tank-rush-map-design` |
+
+`tank-rush-map-design`, `tank-rush-hero-kit` và `tank-rush-qa` do Claude viết cho repo này.
+
+Đã kiểm tra trước khi chép: đọc SKILL.md, dò mọi tệp tìm lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn và đường gửi dữ liệu ra ngoài. Chỉ có liên kết tới tài liệu gốc (Godot, Python, .NET). Các skill này chỉ có ví dụ mã trong tài liệu, không có script để chạy.
+
+Không tích hợp: `fcsouza/agent-skills` (`level-design`, `procedural-gen`; giấy phép MIT, nhưng trùng tên với hai skill trên và chủ yếu là mẫu tài liệu), `MengTo/Skills` `author-game-levels` (viết cho màn 3D Three.js), `Donchitos/Claude-Code-Game-Studios` `team-level` (quy trình điều phối nhiều agent, không phải kỹ thuật làm bản đồ).
 
 `pixelfx/NOTICE.md` ghi phần mã chuyển thể từ Sprite Fusion (Hugo Duprez, MIT) và Hollow Crown (rehan-remade, MIT).
 

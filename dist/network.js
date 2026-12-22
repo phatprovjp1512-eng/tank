@@ -56,6 +56,9 @@
       (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 24 && s.landmarks.every(m => point(m) &&
         typeof m.name === 'string' && m.name.length <= 32 && Number.isFinite(m.r) && m.r >= 0 && m.r <= 9000))) &&
       (s.mapName === undefined || (typeof s.mapName === 'string' && s.mapName.length <= 40)) &&
+      (s.mapTheme === undefined || (typeof s.mapTheme === 'string' && /^[a-z]{0,12}$/.test(s.mapTheme))) &&
+      (s.portals === undefined || (Array.isArray(s.portals) && s.portals.length <= 8 &&
+        s.portals.every(g => point(g) && point({x: g.tx, y: g.ty})))) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
@@ -322,11 +325,12 @@
       } else if (packet.type === 'state' && this.match && packet.match === this.match) {
         const s = packet.state;
         if (!validFrame(s, this.names.length)) return;
-        if (Array.isArray(s.walls)) this.walls = s.walls, this.land = {terrain: s.terrain, landmarks: s.landmarks};
+        if (Array.isArray(s.walls)) this.walls = s.walls, this.land = {terrain: s.terrain, landmarks: s.landmarks, portals: s.portals};
         if (!this.walls) return;
         s.walls = this.walls;
         s.terrain = this.land?.terrain;
         s.landmarks = this.land?.landmarks;
+        s.portals = this.land?.portals;
         s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : cleanName(p.name); });
         this.emit('state', s);
       }
@@ -577,7 +581,7 @@
           this.send(p, full ??= encode(state));
           p.match = this.match;
           p.round = state.round;
-        } else this.send(p, partial ??= encode({ ...state, walls: undefined, terrain: undefined, landmarks: undefined }));
+        } else this.send(p, partial ??= encode({ ...state, walls: undefined, terrain: undefined, landmarks: undefined, portals: undefined }));
       }
     }
 
