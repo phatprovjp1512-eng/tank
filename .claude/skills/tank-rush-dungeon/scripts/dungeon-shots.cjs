@@ -50,7 +50,7 @@ const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1sh
       if (!room) return 'no such room';
       const cx = (room.x0 + room.x1 + 1) / 2 * T, cy = (room.y0 + room.y1 + 1) / 2 * T;
       if (want !== 'start') heroes().forEach((p, k) => { p.x = cx + (k - 1) * 60; p.y = Math.min((room.y1) * T, cy + 190); p.vx = p.vy = 0; });
-      if (want === 'shop') { if (s.shop[3] && s.shop.every(g => g.id !== 'hop')) s.shop[3].id = 'hop'; me().x = s.shop[1]?.x ?? cx; me().y = (s.shop[1]?.y ?? cy) + 74; s.dg.coins = 40; run(20); return ''; }
+      if (want === 'shop') { me().x = s.shop[1]?.x ?? cx; me().y = (s.shop[1]?.y ?? cy) + 74; s.dg.coins = 40; run(20); return ''; }
       if (kind === 'intro') { run(30); return ''; }
       run(Math.round(60 * (secs ?? {fight: 5, elite: 6, boss: 7, trial: 5, chest: .5, start: .1}[want] ?? 3)));
       if (kind === 'pick') { me().pick = 'manh,bi,doc'; me().perks = ['chi', 'mau', 'mau', 'gai', 'nhanh']; }
