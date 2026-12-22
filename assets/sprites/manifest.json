@@ -1296,6 +1296,118 @@
           "spin3"
         ]
       }
+    },
+    "quai": {
+      "id": "mob",
+      "name": "Quái Hầm Ngục",
+      "nho": {
+        "file": "quai-nho.png",
+        "w": 864,
+        "h": 896,
+        "cols": 12,
+        "rows": 14,
+        "cellW": 72,
+        "cellH": 64,
+        "anchor": [
+          36,
+          58
+        ],
+        "rowOrder": [
+          "nhot",
+          "nhotcon",
+          "cung",
+          "huc",
+          "doi",
+          "nam",
+          "nhen",
+          "giap",
+          "no",
+          "uop",
+          "giao",
+          "hung",
+          "tuong",
+          "o"
+        ],
+        "colOrder": [
+          "move0",
+          "move1",
+          "move2",
+          "move3",
+          "move4",
+          "move5",
+          "wind0",
+          "wind1",
+          "wind2",
+          "strike0",
+          "strike1",
+          "stun"
+        ]
+      },
+      "lon": {
+        "file": "quai-lon.png",
+        "w": 1440,
+        "h": 432,
+        "cols": 12,
+        "rows": 4,
+        "cellW": 120,
+        "cellH": 108,
+        "anchor": [
+          56,
+          100
+        ],
+        "rowOrder": [
+          "cai",
+          "me",
+          "truong",
+          "rua"
+        ],
+        "colOrder": [
+          "move0",
+          "move1",
+          "move2",
+          "move3",
+          "move4",
+          "move5",
+          "wind0",
+          "wind1",
+          "wind2",
+          "strike0",
+          "strike1",
+          "stun"
+        ]
+      },
+      "trum": {
+        "file": "quai-trum.png",
+        "w": 2328,
+        "h": 468,
+        "cols": 12,
+        "rows": 3,
+        "cellW": 194,
+        "cellH": 156,
+        "anchor": [
+          88,
+          146
+        ],
+        "rowOrder": [
+          "vua",
+          "cua",
+          "tuongquan"
+        ],
+        "colOrder": [
+          "move0",
+          "move1",
+          "move2",
+          "move3",
+          "move4",
+          "move5",
+          "wind0",
+          "wind1",
+          "wind2",
+          "strike0",
+          "strike1",
+          "stun"
+        ]
+      }
     }
   }
 }

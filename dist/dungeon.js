@@ -1,0 +1,1984 @@
+// Hầm Ngục: the co-op dungeon run (mode id "explore"). Three floors of big rooms joined by
+// corridors. Walk into a fight room and the gates shut; clear the waves and they open. Every
+// floor has a guard captain (tinh anh) and ends with a boss. Between fights the party picks
+// talents (Tài Lẻ, one of three), opens chests and spends shared coins in a shop. A fallen hero
+// is helped up by a friend standing next to them.
+//
+// The engine owns the heroes and their weapons. This file owns the floor plan, the rooms, the
+// monsters and everything they do. Monsters live in the last MOB_SLOTS entries of state.players
+// (team "mob", tankId "mob"), so every hero attack hits them with no extra code. Like the
+// engine, only the host runs it; what a guest needs to draw is in the state:
+//   s.plan   the floor, sent once a round: rooms, doors, props, spikes (see Dungeon.map)
+//   s.dg     the run: coins, flags, which doors are shut, which props are gone, boss, intro...
+//   s.marks  warnings on the ground: where a blow will land and when
+//   s.loot   coins and hearts on the floor;  s.shop  the shop's goods
+// See .claude/skills/tank-rush-dungeon/SKILL.md before adding a room, a monster or a talent.
+(() => {
+  'use strict';
+  const T = 64, HERO = 17;
+  const COLS = 96, ROWS = 48, SLOT_W = 24, SLOT_H = 16, SLOTS_X = 4, SLOTS_Y = 3;
+  const MOB_SLOTS = 24, MAX_FOES = 170, PACE = 1.22;   // PACE: heroes walk this much faster than in a duel
+  const TAU = Math.PI * 2;
+  const rand = n => Math.floor(Math.random() * n);
+  const roll = (lo, hi) => lo + Math.random() * (hi - lo);
+  const pick = list => list[rand(list.length)];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const shuffle = list => { for (let i = list.length - 1; i > 0; i--) { const j = rand(i + 1); [list[i], list[j]] = [list[j], list[i]]; } return list; };
+
+  // ---- Numbers -----------------------------------------------------------------------------------
+  // Per floor and per hero in the party. Measured with tests/dungeon-run.cjs (see the skill).
+  const SCALE = {
+    hp: [1, 1.45, 1.95], damage: [1.2, 1.75, 2.35], price: [1, 1.25, 1.5],
+    partyHp: 0.22, partyCount: 0.5, partyBoss: 0.85
+  };
+  const RULES = {
+    grace: 0.6,          // seconds of blinking after a hero is hit
+    calm: 3,             // seconds without being hurt before armour grows back
+    help: 2.4, helpReach: 52, helpHp: 0.4, clearHp: 0.3,   // helping a fallen hero up
+    flags: 1,            // comebacks for a whole fallen party at the start of a run
+    spawn: 0.95,         // warning before a monster stands up
+    heal: 0.12,          // share of max health a cleared room gives back
+    buy: 0.8, buyReach: 40, dearer: 1.5, stairs: 1.0,   // what was bought comes back at a higher price
+    pay: 0.55,           // share of `gold` a monster drops, split over the bigger waves of a bigger party
+    barrel: {radius: 112, mob: 75, hero: 14}, spike: {mob: 34, hero: 14}
+  };
+  // Spikes: down, then a warning, then up. One clock for the whole floor.
+  const SPIKE = {cycle: 2.8, warn: 1.5, up: 1.95};
+  const spikePhase = time => { const t = time % SPIKE.cycle; return t < SPIKE.warn ? 0 : t < SPIKE.up ? 1 : 2; };
+
+  // Monster states, for drawing: resting, walking, winding up, striking, stunned, in the air, rising.
+  const ACT = {idle: 0, move: 1, wind: 2, strike: 3, stun: 4, air: 5, rise: 6};
+  // Shots of monsters: how each looks (render.js) and how big it is.
+  const STYLES = ['nhot', 'ten', 'bao', 'to', 'xuong', 'manh', 'bong', 'giao'];
+
+  // ---- Floors ------------------------------------------------------------------------------------
+  // hall/shop/treasure: terrain letters of those rooms ('.' is the theme's own floor).
+  const FLOORS = [
+    {name: 'Hầm Đá', theme: 'hamda', hall: 't', pools: 1, rug: 0.4,
+      mobs: ['nhot', 'cung', 'huc', 'doi'], nest: 'doi', elite: 'cai', boss: 'vua', old: [],
+      rooms: ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cũ', 'Nhà Nguyện', 'Hầm Rượu', 'Xưởng Rèn', 'Trại Giam']},
+    {name: 'Hang Nấm', theme: 'hangnam', hall: 't', pools: 3, rug: 0,
+      mobs: ['nam', 'nhen', 'no', 'giap'], nest: 'no', elite: 'me', boss: 'cua', old: ['doi', 'huc'],
+      rooms: ['Vườn Nấm', 'Ổ Nhện', 'Mỏ Pha Lê', 'Hang Gió', 'Trại Thợ Mỏ', 'Khe Nước', 'Hang Dơi']},
+    {name: 'Lăng Mộ Cổ', theme: 'langmo', hall: '.', pools: 0, rug: 0.7,
+      mobs: ['uop', 'giao', 'hung', 'tuong'], nest: 'hung', elite: 'truong', boss: 'tuongquan', old: ['cung', 'giap'],
+      rooms: ['Điện Thờ', 'Hầm Quan Tài', 'Sảnh Tượng', 'Phòng Bích Họa', 'Kho Đồ Tế', 'Hành Lang Giáo', 'Phòng Bia Đá']}
+  ];
+
+  // ---- Talents (Tài Lẻ) --------------------------------------------------------------------------
+  // One rule each. max: how many times a hero can take it. party: only with friends around.
+  const TALENTS = {
+    manh: {name: 'Tay To', text: 'Sát thương +25%', max: 3},
+    nhanh: {name: 'Tay Nhanh', text: 'Đánh và nạp đạn nhanh hơn 20%', max: 2},
+    mau: {name: 'Trâu Bò', text: '+40 máu tối đa, hồi ngay 40', max: 3},
+    giap: {name: 'Áo Dày', text: '+30 giáp tối đa', max: 2},
+    chay: {name: 'Giày Êm', text: 'Chạy nhanh hơn 12%', max: 2},
+    chieu: {name: 'Đầu Nảy Số', text: 'Q hồi nhanh hơn 35%', max: 2},
+    hut: {name: 'Đồ Tể', text: 'Hạ một quái hồi 5 máu', max: 2},
+    chi: {name: 'Mắt Tinh', text: '20% cơ hội đánh đau gấp đôi', max: 2},
+    no: {name: 'Thuốc Nổ', text: 'Quái bạn hạ sẽ nổ, trúng quái đứng gần', max: 1},
+    gai: {name: 'Áo Gai', text: 'Bị đánh thì quái quanh bạn cũng đau', max: 1},
+    doc: {name: 'Tẩm Độc', text: 'Đòn trúng làm quái mất máu thêm 3 giây', max: 1},
+    nang: {name: 'Nặng Đòn', text: 'Đòn trúng đẩy lùi và làm chậm quái', max: 1},
+    xu: {name: 'Tay Buôn', text: 'Quái bạn hạ rơi gấp đôi xu', max: 1},
+    phi: {name: 'Phi Dao', text: 'Tự phóng dao vào quái gần nhất', max: 2},
+    lai: {name: 'Lì Đòn', text: 'Gục thì tự đứng dậy, một lần mỗi tầng', max: 1},
+    khien: {name: 'Khiên Gỗ', text: 'Vào phòng đánh có khiên chặn một đòn', max: 1},
+    bi: {name: 'Bi Sắt', text: 'Một viên bi sắt xoay quanh người', max: 3},
+    lieu: {name: 'Liều Mạng', text: 'Dưới 40% máu thì sát thương +50%', max: 1},
+    ne: {name: 'Né Khéo', text: '15% cơ hội né đòn', max: 2},
+    cuu: {name: 'Bạn Tốt', text: 'Cứu bạn nhanh gấp đôi, bạn dậy khỏe hơn', max: 1, party: true}
+  };
+  const TALENT_IDS = Object.keys(TALENTS);
+
+  // ---- Shop --------------------------------------------------------------------------------------
+  const GOODS = {
+    thuoc: {name: 'Nồi Canh', text: 'Cả đội hồi 60% máu', price: 18},
+    ao: {name: 'Bộ Giáp Cũ', text: 'Cả đội +20 giáp tối đa', price: 34},
+    com: {name: 'Cơm Nắm', text: 'Cả đội +25 máu tối đa', price: 34},
+    tai: {name: 'Sách Mẹo', text: 'Mỗi người chọn một Tài Lẻ', price: 48},
+    co: {name: 'Cờ Hồi Sinh', text: 'Cả đội gục vẫn đứng dậy một lần', price: 55, once: true},
+    hop: {name: 'Hộp Hên Xui', text: 'Mở ra xem: xu, tim hay một Tài Lẻ', price: 20}
+  };
+
+  // ---- Rooms -------------------------------------------------------------------------------------
+  // Room kinds: start, fight, elite, boss, trial (harder, better pay), chest (treasure), shop.
+  const ROOM_SIZE = {
+    start: [12, 12, 8, 9], fight: [16, 20, 10, 12], elite: [17, 19, 11, 12], boss: [21, 21, 13, 13],
+    trial: [16, 19, 10, 12], chest: [10, 11, 8, 8], shop: [11, 12, 8, 8]
+  };
+  const FIGHTS = new Set(['fight', 'elite', 'boss', 'trial']);
+  const ROOM_NAMES = {start: 'Lối Xuống', elite: 'Phòng Cai Quản', trial: 'Phòng Thử Thách', chest: 'Kho Báu', shop: 'Hàng Xén'};
+
+  // What stands in a fight room: a function of its size in cells that returns lists of cells.
+  // `block` entries are [x, y, w, h]; `crate`, `barrel`, `spike`, `pool` are [x, y]. Everything is
+  // mirrored both ways unless noted, so no side of the room is better. Lanes in front of the
+  // doors and the middle are cleared afterwards, and a room that got cut in two loses blocks.
+  const four = (w, h, list) => list.flatMap(([x, y, a = 1, b = 1]) => [[x, y, a, b], [w - x - a, y, a, b], [x, h - y - b, a, b], [w - x - a, h - y - b, a, b]]);
+  const LAYOUTS = [
+    {name: 'bốn trụ', make: (w, h) => ({block: four(w, h, [[3, 2, 2, 2]]), crate: four(w, h, [[1, 1], [5, 2]])})},
+    {name: 'hàng cột', make: (w, h) => ({block: four(w, h, [[2, 2], [5, 2], ...(w > 17 ? [[8, 2]] : [])]), barrel: four(w, h, [[5, 3]]).slice(0, 2)})},
+    {name: 'góc tường', make: (w, h) => ({block: four(w, h, [[3, 2, 3, 1], [3, 3, 1, 1]]), barrel: four(w, h, [[4, 3]])})},
+    {name: 'hồ giữa', pool: true, make: (w, h) => ({pool: ellipse(w, h, 3.4, 2.1), crate: four(w, h, [[2, 1], [2, 2], [3, 1]]), block: four(w, h, [[5, 2]])})},
+    {name: 'hai dãy', make: (w, h) => ({block: four(w, h, [[3, 3, 4, 1]]), barrel: four(w, h, [[7, 3]]).slice(0, 2), crate: four(w, h, [[3, 2]])})},
+    {name: 'bãi chông', make: (w, h) => ({spike: four(w, h, [[4, 2], [5, 2], [4, 3], [5, 3], [6, 3]]), block: four(w, h, [[2, 3]]), crate: four(w, h, [[1, 1]])})},
+    {name: 'kho thùng', make: (w, h) => ({crate: four(w, h, [[2, 2], [3, 2], [2, 3], [5, 1], [6, 2]]), barrel: four(w, h, [[3, 3], [6, 1]])})},
+    {name: 'so le', make: (w, h) => ({block: [[4, 1, 1, 3], [w - 5, h - 4, 1, 3], [w - 5, 2, 2, 1], [3, h - 3, 2, 1]], barrel: [[w - 6, 2], [5, h - 3]], crate: [[4, 4], [w - 5, h - 5]]})},
+    {name: 'ụ chắn', make: (w, h) => ({block: four(w, h, [[4, 3, 2, 1], [1, 2]]), spike: four(w, h, [[6, 1], [6, 2]]), barrel: four(w, h, [[2, 2]]).slice(1, 3)})},
+    {name: 'khe chông', make: (w, h) => ({spike: Array.from({length: h - 2}, (_, y) => [[3, y + 1], [w - 4, y + 1]]).flat(), block: four(w, h, [[5, 2, 2, 1]]), crate: four(w, h, [[1, 2], [1, 3]])})}
+  ];
+  const BOSS_LAYOUT = {
+    vua: (w, h) => ({block: four(w, h, [[4, 3]]), barrel: four(w, h, [[1, 1]])}),
+    cua: (w, h) => ({block: four(w, h, [[5, 3]]), pool: [...ellipse(w, h, 2.6, 1.6)], crate: four(w, h, [[1, 1]])}),
+    tuongquan: (w, h) => ({block: four(w, h, [[4, 2], [4, 4]].slice(0, 1)), crate: four(w, h, [[1, 1], [2, 1]])})
+  };
+  function ellipse(w, h, rx, ry) {
+    const out = [], mx = (w - 1) / 2, my = (h - 1) / 2;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2 <= 1) out.push([x, y]);
+    return out;
+  }
+
+  // The order of the rooms on a 4 x 3 board: a path from the start to the boss with the shop,
+  // the treasure and the trial hanging off it. Returns [{sx, sy, k, from, depth}].
+  function board() {
+    for (let tries = 0; ; tries++) {
+      const path = [[rand(SLOTS_X), rand(SLOTS_Y)]], used = new Set([path[0].join()]);
+      const free = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b])
+        .filter(([a, b]) => a >= 0 && b >= 0 && a < SLOTS_X && b < SLOTS_Y && !used.has(a + ',' + b));
+      const kinds = ['start', 'fight', 'fight', 'elite', 'fight', 'boss'];
+      while (path.length < kinds.length) {
+        const next = free(path[path.length - 1]);
+        if (!next.length) break;
+        const q = pick(next);
+        path.push(q); used.add(q.join());
+      }
+      if (path.length < kinds.length) continue;
+      const rooms = path.map(([sx, sy], n) => ({sx, sy, k: kinds[n], from: n - 1, depth: n}));
+      // The shop comes after the first fight at the earliest, so there is something to spend.
+      let ok = true;
+      for (const [k, hosts] of [['shop', [3, 4, 2]], ['chest', [1, 2, 4, 3]], ['trial', [2, 3, 1, 4]]]) {
+        const host = hosts.find(n => free(path[n]).length);
+        if (host === undefined) { ok = false; break; }
+        const [sx, sy] = pick(free(path[host]));
+        used.add(sx + ',' + sy);
+        rooms.push({sx, sy, k, from: host, depth: host});
+      }
+      if (ok || tries > 400) return rooms;
+    }
+  }
+
+  // One floor. Everything but rooms and corridors is solid ('v').
+  function map(floor) {
+    const kit = Engine.kit, look = FLOORS[(floor - 1) % FLOORS.length];
+    const g = kit.grid(COLS, ROWS, 'v');
+    const at = (x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS ? 'v' : g.t[x + y * COLS];
+    const names = shuffle([...look.rooms]);
+    const rooms = board().map(({sx, sy, k, from, depth}) => {
+      const [w0, w1, h0, h1] = ROOM_SIZE[k], w = w0 + rand(w1 - w0 + 1), h = h0 + rand(h1 - h0 + 1);
+      const cx = sx * SLOT_W + (SLOT_W >> 1), cy = sy * SLOT_H + (SLOT_H >> 1);
+      // Anywhere in its slot, as long as the middle of the slot stays well inside the room.
+      const place = (mid, size, lo, hi, margin) => {
+        const a = Math.max(lo, mid + 1 + margin - size + 1), b = Math.min(hi - size + 1, mid - 1 - margin);
+        return a > b ? Math.round((lo + hi - size + 1) / 2) : a + rand(b - a + 1);
+      };
+      const x0 = place(cx, w, sx * SLOT_W + 1, sx * SLOT_W + SLOT_W - 2, 2), y0 = place(cy, h, sy * SLOT_H + 1, sy * SLOT_H + SLOT_H - 2, 1);
+      return {x0, y0, x1: x0 + w - 1, y1: y0 + h - 1, cx, cy, sx, sy, k, from, depth, doors: []};
+    });
+    const doors = [], props = [], spikes = [], blocks = [];
+    for (const r of rooms) kit.paint(g, r.x0, r.y0, r.x1, r.y1, r.k === 'start' || r.k === 'boss' ? (r.k === 'boss' ? '.' : look.hall) : r.k === 'shop' ? 'f' : '.');
+    for (const r of rooms) if (r.k === 'chest') kit.paint(g, r.x0 + 3, r.y0 + 2, r.x1 - 3, r.y1 - 2, 'c');
+    // Corridors, three cells wide, with a gate at each end.
+    rooms.forEach((b, n) => {
+      if (b.from < 0) return;
+      const a = rooms[b.from];
+      const [p, q] = a.sx + a.sy * 9 < b.sx + b.sy * 9 ? [a, b] : [b, a];   // left/top one first
+      const pn = rooms.indexOf(p), qn = rooms.indexOf(q);
+      if (p.sy === q.sy) {
+        kit.paint(g, p.x1 + 1, p.cy - 1, q.x0 - 1, p.cy + 1, '.');
+        for (const [x, room, side] of [[p.x1 + 1, pn, 'r'], [q.x0, qn, 'l']]) doors.push({x: x * T - 8, y: (p.cy - 1) * T + 8, w: 16, h: 3 * T - 16, room, side});
+      } else {
+        kit.paint(g, p.cx - 1, p.y1 + 1, p.cx + 1, q.y0 - 1, '.');
+        for (const [y, room, side] of [[p.y1 + 1, pn, 'd'], [q.y0, qn, 'u']]) doors.push({x: (p.cx - 1) * T + 8, y: y * T - 8, w: 3 * T - 16, h: 16, room, side});
+      }
+    });
+    doors.forEach((d, k) => rooms[d.room].doors.push(k));
+
+    // Furnish the rooms.
+    let pools = look.pools, last = -1;
+    rooms.forEach((r, n) => {
+      const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+      const keep = new Set();  // cells that must stay open
+      const hold = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) keep.add(x + ',' + y); };
+      for (const k of r.doors) {
+        const s = doors[k].side;
+        if (s === 'l') hold(r.x0, r.cy - 1, r.x0 + 2, r.cy + 1);
+        if (s === 'r') hold(r.x1 - 2, r.cy - 1, r.x1, r.cy + 1);
+        if (s === 'u') hold(r.cx - 1, r.y0, r.cx + 1, r.y0 + 1);
+        if (s === 'd') hold(r.cx - 1, r.y1 - 1, r.cx + 1, r.y1);
+      }
+      r.mx = (r.x0 + r.x1 + 1) / 2; r.my = (r.y0 + r.y1 + 1) / 2;   // the middle, in cells
+      if (r.k !== 'boss') hold(Math.floor(r.mx) - 1, Math.floor(r.my) - 1, Math.floor(r.mx) + 1, Math.floor(r.my) + 1);
+      let plan = {};
+      if (r.k === 'boss') plan = BOSS_LAYOUT[look.boss](w, h);
+      else if (r.k === 'elite') plan = {block: four(w, h, [[3, 2]]), crate: four(w, h, [[1, 1]]), barrel: four(w, h, [[1, 3]]).slice(0, 2)};
+      else if (r.k === 'fight' || r.k === 'trial') {
+        let choice;
+        do choice = rand(LAYOUTS.length); while (choice === last || (LAYOUTS[choice].pool && pools <= 0) || (r.depth < 2 && LAYOUTS[choice].name === 'khe chông'));
+        last = choice;
+        if (LAYOUTS[choice].pool) pools--;
+        plan = LAYOUTS[choice].make(w, h);
+        if (Math.random() < look.rug && !plan.pool) kit.paint(g, r.x0 + 2, Math.floor(r.my) - 1, r.x1 - 2, Math.floor(r.my) + 1, 'c');
+      } else if (r.k === 'start') plan = {crate: four(w, h, [[0, 0]]).slice(0, 3), block: four(w, h, [[2, 1]])};
+      const taken = new Set();
+      const free = (x, y) => x >= r.x0 && y >= r.y0 && x <= r.x1 && y <= r.y1 && !keep.has(x + ',' + y) && !taken.has(x + ',' + y);
+      for (const [bx, by] of plan.pool || []) if (free(r.x0 + bx, r.y0 + by) || r.k !== 'boss' && !taken.has((r.x0 + bx) + ',' + (r.y0 + by))) g.t[r.x0 + bx + (r.y0 + by) * COLS] = 'w';
+      const mine = [];
+      for (const [bx, by, bw = 1, bh = 1] of plan.block || []) {
+        const cells = [];
+        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) cells.push([r.x0 + bx + x, r.y0 + by + y]);
+        if (!cells.every(([x, y]) => free(x, y) && at(x, y) !== 'w')) continue;
+        cells.forEach(([x, y]) => taken.add(x + ',' + y));
+        mine.push({x: r.x0 + bx, y: r.y0 + by, w: bw, h: bh});
+      }
+      // Every open cell must reach every other one: take blocks away until it does.
+      const whole = () => {
+        const solid = new Set(mine.flatMap(b => { const c = []; for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) c.push((b.x + x) + ',' + (b.y + y)); return c; }));
+        const start = [Math.floor(r.mx), Math.floor(r.my)], seen = new Set([start.join()]), queue = [start];
+        while (queue.length) {
+          const [x, y] = queue.pop();
+          for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+            const key = a + ',' + b;
+            if (a < r.x0 || b < r.y0 || a > r.x1 || b > r.y1 || solid.has(key) || seen.has(key)) continue;
+            seen.add(key); queue.push([a, b]);
+          }
+        }
+        return seen.size === w * h - solid.size;
+      };
+      while (mine.length && !whole()) mine.splice(rand(mine.length), 1);
+      blocks.push(...mine);
+      for (const [kind, size] of [['crate', 44], ['barrel', 36]]) for (const [bx, by] of plan[kind] || []) {
+        const x = r.x0 + bx, y = r.y0 + by;
+        if (!free(x, y) || at(x, y) === 'w') continue;
+        taken.add(x + ',' + y);
+        props.push({x: (x + 0.5) * T - size / 2, y: (y + 0.5) * T - size / 2, w: size, h: size, k: kind, room: n});
+      }
+      for (const [bx, by] of plan.spike || []) {
+        const x = r.x0 + bx, y = r.y0 + by;
+        if (!free(x, y) || at(x, y) === 'w') continue;
+        taken.add(x + ',' + y);
+        spikes.push([x, y]);
+      }
+      r.d = ROOM_NAMES[r.k] || r.k === 'boss' ? -1 : look.rooms.indexOf(names[n % names.length]);
+      const label = r.k === 'boss' ? MOBS[look.boss].room : ROOM_NAMES[r.k] || names[n % names.length];
+      kit.mark(g, label, Math.floor(r.mx), Math.floor(r.my), w / 2);
+    });
+
+    // Walls between the rooms and the rock; the blocks count as walls for the paths only.
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const own = at(x, y) === 'v';
+      if (x && own !== (at(x - 1, y) === 'v')) kit.wallLeft(g, x, y);
+      if (y && own !== (at(x, y - 1) === 'v')) kit.wallTop(g, x, y);
+    }
+    const walls = kit.wallsFromGrid(COLS, ROWS, g.h, g.v);
+    const h = g.h.slice(), v = g.v.slice();
+    const fence = (x, y) => { h[y * COLS + x] = h[(y + 1) * COLS + x] = 1; v[y * (COLS + 1) + x] = v[y * (COLS + 1) + x + 1] = 1; };
+    for (const b of blocks) {
+      walls.push({x: b.x * T + 5, y: b.y * T + 5, w: b.w * T - 10, h: b.h * T - 10, k: 'b'});
+      for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) fence(b.x + x, b.y + y);
+    }
+    for (const p of props) fence(Math.floor((p.x + p.w / 2) / T), Math.floor((p.y + p.h / 2) / T));
+    // Doors and props are the last walls, in the order of the plan (see `sync`).
+    const base = walls.length;
+    for (const d of doors) walls.push({x: d.x, y: d.y, w: d.w, h: d.h, k: 'd'});
+    for (const p of props) walls.push({x: p.x, y: p.y, w: p.w, h: p.h, k: 'p'});
+    kit.indexWalls(walls, COLS * T, ROWS * T);
+    const hall = rooms[0], heroCells = [];
+    for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [0, -1]]) heroCells.push(Math.floor(hall.mx) + dx + (Math.floor(hall.my) + dy) * COLS);
+    return {
+      walls, links: kit.buildLinks(COLS, ROWS, h, v), terrain: g.t.join(''), theme: look.theme, portals: [],
+      landmarks: g.marks.slice(0, 48).map(({name, x, y, r}) => ({name, x, y, r})),
+      name: look.name + ' · Tầng ' + floor, spots: {hero: heroCells},
+      plan: {floor, base, spikes, doors: doors.map(({x, y, w, h, room}) => ({x, y, w, h, room})), props: props.map(({x, y, w, h, k, room}) => ({x, y, w, h, k, room})),
+        rooms: rooms.map(({x0, y0, x1, y1, k, from, depth, doors, d}) => ({x0, y0, x1, y1, k, from, depth, doors, d}))}
+    };
+  }
+
+  // Put the gates and props into the walls as s.dg says: a wall that is not there is parked far
+  // away. Host and guest both call it, so both walk into the same things. `fresh`: the walls just
+  // came off the wire, so put them back in place first and index them there.
+  function sync(s, fresh = false) {
+    const plan = s.plan, dg = s.dg;
+    if (!plan || !dg || !s.walls) return;
+    const set = (list, from, gone) => list.forEach((d, k) => {
+      const w = s.walls[from + k];
+      if (w) w.x = gone(k) ? -9000 : d.x;
+    });
+    if (fresh) {
+      set(plan.doors, plan.base, () => false);
+      set(plan.props, plan.base + plan.doors.length, () => false);
+      Engine.kit.indexWalls(s.walls, s.worldW, s.worldH);
+    }
+    set(plan.doors, plan.base, k => dg.shut[k] !== '1');
+    set(plan.props, plan.base + plan.doors.length, k => dg.gone[k] === '1');
+  }
+
+  // ---- Monsters ----------------------------------------------------------------------------------
+  // hp, r (body radius), speed (px/s), touch (damage of bumping into it), gold, cost (how much of
+  // a wave it takes up), mass (0 cannot be pushed .. 1 light), brain (a generator in Mob below).
+  // plate: share of a blow from the front that gets through. fly: spikes do not hurt it.
+  const MOBS = {
+    // Floor 1
+    nhot: {name: 'Nhớt', hp: 48, r: 17, speed: 0, touch: 9, gold: 1, cost: 1.2, mass: 1},
+    nhotcon: {name: 'Nhớt Con', hp: 18, r: 11, speed: 0, touch: 6, gold: 0, cost: 0.5, mass: 1, brain: 'nhot'},
+    cung: {name: 'Xương Cung', hp: 42, r: 15, speed: 78, touch: 6, gold: 1, cost: 1.3, mass: 0.9},
+    huc: {name: 'Bọ Húc', hp: 76, r: 20, speed: 74, touch: 10, gold: 2, cost: 1.8, mass: 0.4},
+    doi: {name: 'Dơi', hp: 24, r: 12, speed: 118, touch: 8, gold: 1, cost: 0.7, mass: 1, fly: true},
+    // Floor 2
+    nam: {name: 'Nấm Bào Tử', hp: 54, r: 17, speed: 42, touch: 7, gold: 1, cost: 1.3, mass: 0.6},
+    nhen: {name: 'Nhện', hp: 46, r: 17, speed: 104, touch: 8, gold: 1, cost: 1.4, mass: 0.9},
+    giap: {name: 'Bọ Giáp', hp: 78, r: 21, speed: 60, touch: 9, gold: 2, cost: 1.9, mass: 0.25, plate: 0.2, plateArc: 1.05},
+    no: {name: 'Bọ Nổ', hp: 24, r: 14, speed: 148, touch: 0, gold: 1, cost: 1, mass: 1},
+    // Floor 3
+    uop: {name: 'Xác Ướp', hp: 66, r: 17, speed: 62, touch: 8, gold: 1, cost: 1.5, mass: 0.7},
+    giao: {name: 'Lính Giáo', hp: 72, r: 17, speed: 96, touch: 8, gold: 2, cost: 1.6, mass: 0.6},
+    hung: {name: 'Bọ Hung', hp: 16, r: 11, speed: 132, touch: 6, gold: 0, cost: 0.45, mass: 1},
+    tuong: {name: 'Tượng Đá', hp: 128, r: 24, speed: 46, touch: 12, gold: 3, cost: 2.6, mass: 0.05},
+    // A nest sends out small ones until it is broken or empty.
+    o: {name: 'Ổ Quái', hp: 95, r: 24, speed: 0, touch: 0, gold: 4, cost: 2.4, mass: 0},
+    // Guard captains
+    cai: {name: 'Cai Ngục', hp: 430, r: 27, speed: 70, touch: 12, gold: 14, mass: 0.05, big: 1},
+    me: {name: 'Nấm Mẹ', hp: 480, r: 29, speed: 40, touch: 12, gold: 16, mass: 0.05, big: 1},
+    truong: {name: 'Đội Trưởng', hp: 520, r: 25, speed: 88, touch: 12, gold: 18, mass: 0.05, big: 1, plate: 0.35, plateArc: 0.9},
+    // Bosses
+    vua: {name: 'Vua Nhớt', title: 'Kẻ Nuốt Cả Kho Lương', room: 'Kho Lương Ngập Nhớt', hp: 1050, r: 46, speed: 40, touch: 16, gold: 40, mass: 0, big: 2},
+    cua: {name: 'Cua Pha Lê', title: 'Chúa Hang Nước', room: 'Hồ Pha Lê', hp: 1150, r: 48, speed: 64, touch: 16, gold: 50, mass: 0, big: 2, shell: 0.6},
+    tuongquan: {name: 'Tướng Quân Mộ', title: 'Người Canh Giấc Ngàn Năm', room: 'Mộ Tướng Quân', hp: 1300, r: 34, speed: 92, touch: 16, gold: 80, mass: 0, big: 2}
+  };
+  const KINDS = Object.keys(MOBS);
+
+  // One monster. Its brain is a generator: every `yield` waits for the next tick, so an attack
+  // reads from top to bottom: warn, wait, strike, rest.
+  class Mob {
+    constructor(d, slot, kind, x, y) {
+      const def = MOBS[kind], floor = d.floor - 1, n = d.party;
+      const hp = Math.round(def.hp * SCALE.hp[floor] * (1 + (def.big === 2 ? SCALE.partyBoss : def.big ? SCALE.partyBoss * 0.8 : SCALE.partyHp) * (n - 1)));
+      Object.assign(this, {d, slot, kind, def, r: def.r, mass: def.mass, vx: 0, vy: 0, kx: 0, ky: 0, daze: 0, held: false, marks: [],
+        tgt: null, retarget: 0, seen: false, look: 0, side: rand(2) ? 1 : -1, bump: 0, last: '', angry: false, age: 0});
+      const p = this.p = d.s.players[slot];
+      Object.assign(p, {kind, x, y, r: def.r, a: Math.PI / 2, body: Math.PI / 2, alive: true, away: false, hp, maxHp: hp, armor: 0, maxArmor: 0,
+        invuln: 0, power: '', powerTime: 0, skillTime: 0, air: '', recover: 0, slowTime: 0, poisonTime: 0, act: ACT.rise, at: 0, big: def.big || 0});
+      this.gen = this.life();
+    }
+    get dt() { return this.d.dt; }
+    get power() { return SCALE.damage[this.d.floor - 1]; }
+
+    *life() {
+      const p = this.p;
+      if (!this.def.big) { yield* this.pose(ACT.rise, 0.35); yield* this.wait(roll(0, 0.35)); }
+      yield* this[this.def.brain || this.kind]();
+    }
+
+    // ---- What a brain can do
+    *wait(t) { while ((t -= this.dt) > 0) { this.vx = this.vy = 0; yield; } this.vx = this.vy = 0; }
+    // Hold a pose for t seconds; `each(k)` runs every tick with the share done.
+    *pose(act, t, each) {
+      const p = this.p;
+      p.act = act;
+      for (let s = 0; s < t; s += this.dt) { p.at = s / t; this.vx = this.vy = 0; each?.(s / t); yield; }
+      p.at = 1;
+    }
+    rest(t) { this.p.act = ACT.idle; return this.wait(t); }
+    // The nearest hero on its feet, kept for a while so it does not flicker between two.
+    target() {
+      const p = this.p;
+      if (!this.tgt?.alive || this.d.clock >= this.retarget) {
+        let best = null, far = Infinity;
+        for (const h of this.d.heroes) {
+          if (!h.alive) continue;
+          const g = gap(p, h) * (h === this.tgt ? 0.75 : 1);
+          if (g < far) { far = g; best = h; }
+        }
+        this.tgt = best; this.retarget = this.d.clock + 0.6; this.look = 0;
+      }
+      return this.tgt;
+    }
+    toward() { const t = this.target(); return t ? Math.atan2(t.y - this.p.y, t.x - this.p.x) : this.p.a; }
+    far() { const t = this.target(); return t ? gap(this.p, t) : 1e9; }
+    // Whether the target can be seen (checked a few times a second).
+    sees() {
+      if (this.d.clock >= this.look) {
+        this.look = this.d.clock + 0.13;
+        const t = this.target();
+        this.seen = !!t && this.d.clear(this.p, t, 5);
+      }
+      return this.seen;
+    }
+    face(a, rate = 0) {
+      const p = this.p;
+      p.a = p.body = rate ? p.a + clamp(turn(a - p.a), -rate * this.dt, rate * this.dt) : a;
+    }
+    // Which way to walk to reach the target: straight if the way is clear, along the room's
+    // distance field round blocks and crates otherwise.
+    way() {
+      const t = this.target();
+      if (!t) return null;
+      return this.d.way(this, t);
+    }
+    go(a, speed) {
+      const slow = (this.p.slowTime > 0 ? 0.6 : 1) * (this.p.poisonTime > 0 ? 0.85 : 1) * (this.d.wet(this.p) && !this.def.fly ? 0.75 : 1);
+      this.vx = Math.cos(a) * speed * slow; this.vy = Math.sin(a) * speed * slow;
+    }
+    *approach(range, {los = true, max = 6, speed = this.def.speed, turnRate = 0} = {}) {
+      const p = this.p;
+      for (let s = 0; s < max; s += this.dt) {
+        if (this.far() < range && (!los || this.sees())) break;
+        const a = this.way();
+        if (a === null) { this.vx = this.vy = 0; p.act = ACT.idle; } else { p.act = ACT.move; this.go(a, speed); this.face(turnRate ? this.toward() : a, turnRate); }
+        yield;
+      }
+      this.vx = this.vy = 0;
+    }
+    // Keep between `near` and `wide` px from the target for t seconds, circling it.
+    *kite(near, wide, t, speed = this.def.speed) {
+      const p = this.p;
+      for (let s = 0; s < t; s += this.dt) {
+        const g = this.far(), a = this.toward();
+        let go;
+        if (g > wide || !this.sees()) go = this.way();
+        else if (g < near) go = a + Math.PI + this.side * 0.5;
+        else go = a + this.side * Math.PI / 2;
+        if (go !== null) {
+          this.go(go, speed * (g < near ? 1.1 : g > wide ? 1 : 0.65));
+          p.act = ACT.move;
+        }
+        if (this.stuck) this.side = -this.side;
+        if (Math.random() < 0.25 * this.dt) this.side = -this.side;
+        this.face(a);
+        yield;
+      }
+      this.vx = this.vy = 0;
+    }
+    // Only a few monsters attack at once: wait (up to `max` s) for a turn. Give it back with free().
+    *token(max = 1.5) {
+      for (let s = 0; !this.held && s < max; s += this.dt) {
+        if (this.d.tokens > 0) { this.d.tokens--; this.held = true; break; }
+        this.p.act = ACT.idle; this.vx = this.vy = 0; this.face(this.toward());
+        yield;
+      }
+      return this.held;
+    }
+    free() { if (this.held) { this.held = false; this.d.tokens++; } }
+    mark(m) { m = this.d.mark({...m, by: this}); this.marks.push(m); return m; }
+    drop() { for (const m of this.marks) m.t = m.d; this.marks = []; }
+    // Wind up behind a lane on the ground that follows the target for the first 70% and then
+    // stays put: the last moment is the one to step aside in. Returns the angle.
+    *aim(t, length, half, {turnRate = 0, wall = false} = {}) {
+      const p = this.p, m = this.mark({k: 'lane', x: p.x, y: p.y, a: this.toward(), l: length, r: half, d: t});
+      let a = m.a;
+      yield* this.pose(ACT.wind, t, k => {
+        if (k < 0.7) { const to = this.toward(); a = turnRate ? a + clamp(turn(to - a), -turnRate * this.dt, turnRate * this.dt) : to; }
+        this.face(a);
+        m.x = p.x; m.y = p.y; m.a = a;
+        if (wall) m.l = this.d.reach(p, a, length, this.r * 0.8) + this.r;
+      });
+      return a;
+    }
+    // Rush along `a`; stops at the first wall. `hit` runs for every hero it runs into.
+    *dash(a, speed, distance, damage, {knock = 40, width = 6, breaks = false} = {}) {
+      const p = this.p, struck = new Set();
+      p.act = ACT.strike; p.at = 0;
+      this.face(a);
+      for (let gone = 0; gone < distance;) {
+        const x = p.x, y = p.y;
+        this.vx = Math.cos(a) * speed; this.vy = Math.sin(a) * speed;
+        this.charging = true;
+        yield;
+        p.at = gone / distance;
+        for (const h of this.d.heroes) if (h.alive && !struck.has(h) && gap(p, h) < this.r + HERO + width) {
+          struck.add(h);
+          this.d.strike(h, this, damage, {knock, a});
+        }
+        const moved = Math.hypot(p.x - x, p.y - y);
+        gone += Math.max(moved, speed * this.dt * 0.5);
+        if (moved < speed * this.dt * 0.45) {
+          this.charging = false; this.vx = this.vy = 0;
+          if (breaks) this.d.crush(p.x + Math.cos(a) * this.r, p.y + Math.sin(a) * this.r, this.r + 14);
+          return true;  // ran into a wall
+        }
+      }
+      this.charging = false; this.vx = this.vy = 0;
+      return false;
+    }
+    *stun(t) {
+      const p = this.p;
+      this.dazed = true; this.d.e.emit('choang', p, this.slot);
+      yield* this.pose(ACT.stun, t);
+      this.dazed = false; p.act = ACT.idle;
+    }
+    // Leap to a point; nothing touches it in the air. Lands after t seconds.
+    *leap(x, y, t) {
+      const p = this.p, x0 = p.x, y0 = p.y;
+      this.up = true; p.act = ACT.air;
+      for (let s = 0; s < t; s += this.dt) {
+        const k = Math.min(1, s / t);
+        p.at = k; this.vx = this.vy = 0;
+        p.x = x0 + (x - x0) * k; p.y = y0 + (y - y0) * k;
+        yield;
+      }
+      this.up = false; p.x = x; p.y = y; p.at = 1; p.act = ACT.idle;
+    }
+    shot(a, speed, damage, style, {x = this.p.x, y = this.p.y, rad = 6, life = 4, out = this.r * 0.7} = {}) {
+      this.d.shot(this, x + Math.cos(a) * out, y + Math.sin(a) * out, a, speed, damage * this.power, style, rad, life);
+    }
+    fan(a, count, spread, speed, damage, style, opts) { for (let k = 0; k < count; k++) this.shot(a + (count > 1 ? (k / (count - 1) - 0.5) * spread : 0), speed, damage, style, opts); }
+    ring(count, speed, damage, style, opts, from = Math.random() * TAU) { for (let k = 0; k < count; k++) this.shot(from + k / count * TAU, speed, damage, style, opts); this.d.e.emit('phun', this.p, this.slot); }
+    // Call for help: monsters rise around it.
+    call(kind, count) { for (let k = 0; k < count; k++) this.d.raise(kind, this.p, 90, 190); this.d.e.emit('goi', this.p, this.slot); }
+
+    // ---- Floor 1
+    *nhot() {
+      const small = this.kind === 'nhotcon';
+      for (;;) {
+        yield* this.rest(roll(0.25, 0.55));
+        yield* this.pose(ACT.wind, 0.16);
+        const a = this.way() ?? Math.random() * TAU, t = 0.42, v = small ? 215 : 195;
+        const p = this.p;
+        this.face(a); p.act = ACT.air;
+        for (let s = 0; s < t; s += this.dt) { p.at = s / t; this.go(a + 0, v); yield; }
+        this.vx = this.vy = 0; p.at = 1; p.act = ACT.idle;
+      }
+    }
+    *cung() {
+      const three = this.d.floor > 2;
+      for (;;) {
+        yield* this.kite(200, 320, roll(0.9, 1.7));
+        if (!this.sees()) { yield* this.approach(300, {max: 1.6}); continue; }
+        if (!(yield* this.token())) continue;
+        const a = yield* this.aim(0.72, 430, 5);
+        this.fan(a, three ? 3 : 1, 0.5, 320, 13, 'ten', {rad: 4, life: 2.4});
+        this.d.e.emit('ban', this.p, this.slot);
+        yield* this.pose(ACT.strike, 0.22);
+        this.free();
+      }
+    }
+    *huc() {
+      for (;;) {
+        yield* this.approach(290);
+        yield* this.kite(150, 300, roll(0.2, 0.7));
+        if (!this.sees() || !(yield* this.token())) continue;
+        const a = yield* this.aim(0.7, 440, this.r + 2, {wall: true});
+        this.d.e.emit('huc', this.p, this.slot);
+        const wall = yield* this.dash(a, 470, 440, 20, {knock: 60, breaks: true});
+        this.free();
+        if (wall) yield* this.stun(1.4); else yield* this.rest(0.5);
+      }
+    }
+    *doi() {
+      for (;;) {
+        const p = this.p, wide = roll(110, 170);
+        for (let s = 0, t = roll(0.8, 1.8); s < t; s += this.dt) {
+          const a = this.toward(), g = this.far();
+          this.go(a + this.side * (g > wide ? 0.6 : 1.7) + Math.sin(this.age * 7) * 0.5, this.def.speed);
+          p.act = ACT.move; this.face(a);
+          if (this.stuck) this.side = -this.side;
+          yield;
+        }
+        if (this.far() > 230 || !this.sees() || !(yield* this.token(0.8))) continue;
+        const a = this.toward();
+        yield* this.pose(ACT.wind, 0.38, () => this.face(a));
+        yield* this.dash(a, 330, 210, 8, {knock: 10, width: 0});
+        this.free();
+      }
+    }
+
+    // ---- Floor 2
+    *nam() {
+      for (;;) {
+        yield* this.approach(230, {max: roll(1.4, 2.6)});
+        if (this.far() > 360 || !(yield* this.token())) { yield* this.rest(0.2); continue; }
+        this.mark({k: 'puff', x: this.p.x, y: this.p.y, r: 46, d: 0.65});
+        yield* this.pose(ACT.wind, 0.65);
+        this.ring(8, 104, 10, 'bao', {rad: 7, life: 2.3});
+        yield* this.pose(ACT.strike, 0.25);
+        this.free();
+        yield* this.rest(roll(0.8, 1.3));
+      }
+    }
+    *nhen() {
+      for (;;) {
+        yield* this.kite(150, 250, roll(0.7, 1.3));
+        if (!this.sees() || !(yield* this.token())) continue;
+        const a = this.toward();
+        yield* this.pose(ACT.wind, 0.42, k => { if (k < 0.6) this.face(this.toward()); });
+        this.shot(this.p.a, 235, 4, 'to', {rad: 9, life: 1.5});
+        this.d.e.emit('ban', this.p, this.slot);
+        yield* this.pose(ACT.strike, 0.2);
+        // Pounce while the web still sticks.
+        yield* this.wait(0.35);
+        if (this.far() < 300 && this.sees()) {
+          const b = yield* this.aim(0.45, 230, this.r);
+          yield* this.dash(b, 420, 220, 14, {knock: 20});
+        }
+        this.free();
+        yield* this.rest(0.5 + 0 * a);
+      }
+    }
+    *giap() {
+      for (;;) {
+        yield* this.approach(74, {turnRate: 2.1, max: 5});
+        if (this.far() > 86 || !(yield* this.token())) continue;
+        const p = this.p, m = this.mark({k: 'cone', x: p.x, y: p.y, a: p.a, r: 92, w: 0.8, d: 0.55});
+        yield* this.pose(ACT.wind, 0.55, k => { if (k < 0.5) this.face(this.toward(), 1.6); m.a = p.a; m.x = p.x; m.y = p.y; });
+        this.d.cone(this, p.x, p.y, p.a, 92, 0.8, 17, 70);
+        this.d.e.emit('dap', p, this.slot);
+        yield* this.pose(ACT.strike, 0.3);
+        this.free();
+        yield* this.rest(0.75);
+      }
+    }
+    *no() {
+      const p = this.p;
+      yield* this.approach(58, {max: 14});
+      const m = this.mark({k: 'circle', x: p.x, y: p.y, r: 84, d: 0.62});
+      yield* this.pose(ACT.wind, 0.62, () => { m.x = p.x; m.y = p.y; });
+      this.d.boom(p.x, p.y, 84, 24 * this.power, 40, this);
+      this.gold = 0;
+      this.d.e.damage(this.slot, -1, 9999, {pierceArmor: true, base: true});
+      yield;
+    }
+
+    // ---- Floor 3
+    *uop() {
+      for (;;) {
+        yield* this.kite(190, 310, roll(0.8, 1.5));
+        const t = this.target();
+        if (!t || this.far() > 420 || !(yield* this.token())) continue;
+        yield* this.pose(ACT.wind, 0.4, () => this.face(this.toward()));
+        if (!t.alive) { this.free(); continue; }
+        // An urn thrown over the blocks to where the target is heading.
+        const v = this.d.speedOf(t), x = t.x + v.x * 0.45, y = t.y + v.y * 0.45;
+        this.d.lob(this, x, y, 58, 0.95, 18, () => { for (let k = 0; k < 5; k++) this.d.shot(this, x, y, k / 5 * TAU + 0.3, 150, 8 * this.power, 'manh', 5, 0.75); });
+        yield* this.pose(ACT.strike, 0.25);
+        this.free();
+        yield* this.rest(0.5);
+      }
+    }
+    *giao() {
+      for (;;) {
+        yield* this.approach(150);
+        if (!(yield* this.token())) { yield* this.kite(130, 200, 0.5); continue; }
+        const p = this.p, a = yield* this.aim(0.55, 178, 20);
+        this.d.lane(this, p.x, p.y, a, 178, 20, 19, 45);
+        this.d.e.emit('dam', p, this.slot);
+        yield* this.pose(ACT.strike, 0.28);
+        this.free();
+        yield* this.kite(140, 220, roll(0.6, 1.1));
+      }
+    }
+    *hung() {
+      for (;;) {
+        yield* this.approach(26, {los: false, max: roll(1.4, 2.4), speed: this.def.speed * roll(0.9, 1.1)});
+        for (let s = 0, a = this.toward() + Math.PI + roll(-1, 1); s < 0.35; s += this.dt) { this.go(a, 90); this.p.act = ACT.move; yield; }
+      }
+    }
+    *tuong() {
+      const p = this.p;
+      // Stands like a statue until somebody comes close or hits it.
+      for (let s = 0; s < 9 && this.far() > 250 && p.hp >= p.maxHp; s += this.dt) { p.act = ACT.idle; p.at = 0; yield; }
+      for (;;) {
+        yield* this.approach(84);
+        if (!(yield* this.token())) continue;
+        const m = this.mark({k: 'circle', x: p.x, y: p.y, r: 108, d: 0.92});
+        yield* this.pose(ACT.wind, 0.92, () => { m.x = p.x; m.y = p.y; });
+        this.d.circle(this, p.x, p.y, 108, 26, 80);
+        this.d.e.emit('dap', p, this.slot);
+        this.ring(8, 150, 9, 'manh', {rad: 6, life: 1.5});
+        yield* this.pose(ACT.strike, 0.4);
+        this.free();
+        yield* this.rest(0.9);
+      }
+    }
+    *o() {
+      const p = this.p;
+      for (let left = 7; ; ) {
+        yield* this.rest(roll(1.2, 2));
+        if (!left) continue;   // empty, still in the way
+        yield* this.pose(ACT.wind, 0.6);
+        if (this.d.mobs.length < 12) {
+          left--;
+          const kind = FLOORS[this.d.floor - 1].nest, a = this.toward();
+          for (let k = 0; k < (kind === 'hung' ? 2 : 1); k++) this.d.spawn(kind, p.x + Math.cos(a + k) * 34, p.y + Math.sin(a + k) * 34);
+        }
+        yield* this.pose(ACT.strike, 0.25);
+        yield* this.rest(1.6);
+      }
+    }
+
+    // ---- Guard captains
+    // Pick the next move by weight, never the same one twice in a row.
+    choose(moves) {
+      const list = Object.entries(moves).filter(([k, w]) => w > 0 && k !== this.last);
+      let n = Math.random() * list.reduce((t, [, w]) => t + w, 0);
+      this.last = (list.find(([, w]) => (n -= w) <= 0) || list[0])[0];
+      return this.last;
+    }
+    *intro(t) {
+      this.guarded = true;
+      yield* this.pose(ACT.idle, t, () => this.face(this.toward()));
+      this.guarded = false;
+    }
+    // The change halfway: a roar that clears the air and pushes everybody back.
+    *anger(share = 0.5) {
+      const p = this.p;
+      if (this.angry || p.hp > p.maxHp * share) return;
+      this.angry = true; this.drop();
+      this.guarded = true;
+      this.d.e.emit('gam', p, this.slot);
+      this.d.hush();
+      for (const h of this.d.heroes) if (h.alive && gap(h, p) < 170) this.d.push(h, Math.atan2(h.y - p.y, h.x - p.x), 90);
+      yield* this.pose(ACT.stun, 1.0);
+      this.guarded = false;
+    }
+
+    *cai() {
+      yield* this.intro(1.0);
+      for (;;) {
+        const p = this.p;
+        if (!this.angry && p.hp < p.maxHp * 0.5) { yield* this.anger(); this.call('nhot', 2); }
+        const move = this.choose({quang: this.far() < 420 ? 3 : 0, xoay: 2, gap: 2});
+        if (move === 'quang') {
+          // The iron ball, thrown straight. Being hit drags the hero over to him.
+          const a = yield* this.aim(0.8, 400, 24, {wall: true});
+          const l = this.d.reach(p, a, 400, 12) + 12;
+          for (const h of this.d.lane(this, p.x, p.y, a, l, 24, 20, 0)) this.d.push(h, a + Math.PI, Math.max(0, gap(h, p) - 70));
+          this.d.e.emit('dap', {x: p.x + Math.cos(a) * l, y: p.y + Math.sin(a) * l}, this.slot);
+          yield* this.pose(ACT.strike, 0.45);
+        } else if (move === 'xoay') {
+          yield* this.approach(170, {max: 2.5});
+          const m = this.mark({k: 'circle', x: p.x, y: p.y, r: 112, d: 0.75});
+          yield* this.pose(ACT.wind, 0.75, () => { m.x = p.x; m.y = p.y; });
+          p.act = ACT.strike;
+          const ring = this.mark({k: 'spin', x: p.x, y: p.y, r: 112, d: 1.9});
+          for (let s = 0, next = 0; s < 1.9; s += this.dt) {
+            const a = this.way();
+            if (a !== null) this.go(a, 98);
+            p.at = (s * 2.2) % 1; ring.x = p.x; ring.y = p.y;
+            if (s >= next) { next += 0.45; this.d.circle(this, p.x, p.y, 112, 14, 60); this.d.e.emit('vung', p, this.slot); }
+            yield;
+          }
+          this.vx = this.vy = 0;
+          yield* this.stun(0.9);
+        } else {
+          // Stamps after the target: three rings, each where it stands.
+          for (let k = 0; k < (this.angry ? 4 : 3); k++) {
+            const t = this.target(); if (!t) break;
+            this.face(this.toward());
+            this.d.lob(this, t.x, t.y, 66, 0.85, 18, null, 'dap');
+            yield* this.pose(ACT.wind, 0.42);
+          }
+          yield* this.pose(ACT.strike, 0.5);
+        }
+        yield* this.rest(this.angry ? 0.6 : 0.9);
+      }
+    }
+    *me() {
+      yield* this.intro(1.0);
+      for (;;) {
+        const p = this.p;
+        if (!this.angry && p.hp < p.maxHp * 0.5) { yield* this.anger(); this.call('nam', 2); }
+        const move = this.choose({mua: 3, vong: 3, goi: this.d.mobs.length < 5 ? 1.5 : 0});
+        if (move === 'mua') {
+          yield* this.pose(ACT.wind, 0.5);
+          for (let k = 0; k < 5 + this.d.party * 2; k++) {
+            const h = pick(this.d.standing()) || p;
+            this.d.lob(this, h.x + roll(-90, 90), h.y + roll(-90, 90), 50, 0.95 + k * 0.05, 15);
+            if (k % 3 === 2) yield* this.wait(0.16);
+          }
+          yield* this.pose(ACT.strike, 0.4);
+        } else if (move === 'vong') {
+          for (let k = 0, from = Math.random(); k < (this.angry ? 3 : 2); k++) {
+            this.mark({k: 'puff', x: p.x, y: p.y, r: 70, d: 0.6});
+            yield* this.pose(ACT.wind, 0.6);
+            this.ring(this.angry ? 16 : 13, 118, 11, 'bao', {rad: 7, life: 3.4}, from + k * 0.2);
+          }
+          yield* this.pose(ACT.strike, 0.3);
+        } else { yield* this.pose(ACT.wind, 0.7); this.call('no', 1 + Math.ceil(this.d.party / 2)); }
+        yield* this.approach(200, {max: 1.2});
+        yield* this.rest(0.7);
+      }
+    }
+    *truong() {
+      yield* this.intro(1.0);
+      for (;;) {
+        const p = this.p;
+        if (!this.angry && p.hp < p.maxHp * 0.5) { yield* this.anger(); this.call('giao', 1 + (this.d.party > 2)); }
+        const move = this.choose({dam: 3, phong: 2, hat: this.far() < 130 ? 3 : 0.5});
+        if (move === 'dam') {
+          yield* this.approach(210, {max: 3});
+          for (let k = 0; k < (this.angry ? 4 : 3); k++) {
+            const a = yield* this.aim(k ? 0.36 : 0.6, 200, 26);
+            yield* this.dash(a, 520, 170, 19, {knock: 30, width: 8});
+          }
+          yield* this.stun(0.8);
+        } else if (move === 'phong') {
+          for (let k = 0; k < 3; k++) {
+            const a = yield* this.aim(0.5, 560, 8, {wall: true});
+            this.fan(a, this.angry ? 3 : 1, 0.4, 430, 16, 'giao', {rad: 6, life: 2});
+            this.d.e.emit('ban', p, this.slot);
+          }
+          yield* this.pose(ACT.strike, 0.4);
+        } else {
+          const m = this.mark({k: 'cone', x: p.x, y: p.y, a: p.a, r: 128, w: 1.05, d: 0.6});
+          yield* this.pose(ACT.wind, 0.6, k => { if (k < 0.6) this.face(this.toward()); m.a = p.a; });
+          this.d.cone(this, p.x, p.y, p.a, 128, 1.05, 20, 110);
+          this.d.e.emit('dap', p, this.slot);
+          yield* this.pose(ACT.strike, 0.4);
+        }
+        yield* this.kite(150, 260, this.angry ? 0.5 : 0.9);
+      }
+    }
+
+    // ---- Vua Nhớt: a jump you run from, a spray you slip through. Angry, it leaves slime behind.
+    *vua() {
+      const p = this.p;
+      yield* this.intro(2.6);
+      for (;;) {
+        yield* this.anger();
+        const move = this.choose({nhay: 3, phun: 3, goi: this.d.mobs.length < 4 ? 1.6 : 0, xoay: this.angry ? 2.5 : 0});
+        if (move === 'nhay') {
+          for (let k = 0; k < (this.angry ? 4 : 3); k++) {
+            const t = this.target(); if (!t) break;
+            yield* this.pose(ACT.wind, k ? 0.28 : 0.5);
+            const m = this.mark({k: 'circle', x: t.x, y: t.y, r: 96, d: 0.8});
+            const x0 = p.x, y0 = p.y;
+            this.up = true; p.act = ACT.air;
+            for (let s = 0; s < 0.8; s += this.dt) {
+              const q = s / 0.8;
+              if (q < 0.6 && t.alive) { const to = this.d.inside(t.x, t.y, this.r); m.x += (to.x - m.x) * Math.min(1, this.dt * 9); m.y += (to.y - m.y) * Math.min(1, this.dt * 9); }
+              p.at = q; p.x = x0 + (m.x - x0) * q; p.y = y0 + (m.y - y0) * q; this.vx = this.vy = 0;
+              yield;
+            }
+            this.up = false; p.x = m.x; p.y = m.y;
+            this.d.crush(p.x, p.y, 90);
+            this.d.circle(this, p.x, p.y, 96, 24, 90);
+            this.d.e.emit('dap', p, this.slot);
+            this.ring(this.angry ? 12 : 10, 140, 11, 'nhot', {rad: 7, life: 3.2, out: 40});
+            if (this.angry) this.d.mark({k: 'goo', x: p.x, y: p.y, r: 88, d: 7});
+            yield* this.pose(ACT.strike, 0.3);
+          }
+          yield* this.stun(1.1);
+        } else if (move === 'phun') {
+          for (let k = 0; k < (this.angry ? 4 : 3); k++) {
+            yield* this.pose(ACT.wind, k ? 0.38 : 0.62, () => this.face(this.toward()));
+            this.fan(this.toward(), k % 2 ? 8 : 7, 1.35, 178, 11, 'nhot', {rad: 7, life: 4, out: 36});
+            this.d.e.emit('phun', p, this.slot);
+          }
+          yield* this.pose(ACT.strike, 0.4);
+        } else if (move === 'xoay') {
+          yield* this.pose(ACT.wind, 0.8);
+          p.act = ACT.strike;
+          for (let s = 0, next = 0, a = Math.random() * TAU, way = this.side; s < 3; s += this.dt) {
+            p.at = (s * 1.5) % 1;
+            if (s >= next) { next += 0.12; a += 0.27 * way; for (let k = 0; k < 3; k++) this.shot(a + k / 3 * TAU, 152, 10, 'nhot', {rad: 6, life: 4, out: 36}); }
+            if (s > 1.5 && way === this.side) way = -this.side;
+            this.vx = this.vy = 0;
+            yield;
+          }
+        } else { yield* this.pose(ACT.wind, 0.7); this.call('nhotcon', 3 + this.d.party); }
+        yield* this.approach(150, {max: this.angry ? 0.5 : 1});
+        yield* this.rest(this.angry ? 0.55 : 0.85);
+      }
+    }
+
+    // ---- Cua Pha Lê: a shell that only opens when it runs into a wall. Make it miss.
+    *cua() {
+      const p = this.p;
+      yield* this.intro(2.6);
+      for (;;) {
+        yield* this.anger();
+        const move = this.choose({xong: 4, kep: this.far() < 190 ? 3 : 0.4, mua: 2.4, bong: 2});
+        if (move === 'xong') {
+          yield* this.kite(170, 420, 0.5);
+          for (let k = 0; k < (this.angry ? 2 : 1); k++) {
+            const a = yield* this.aim(k ? 0.6 : 0.95, 1400, this.r + 4, {wall: true});
+            this.d.e.emit('huc', p, this.slot);
+            const wall = yield* this.dash(a, 620, 1300, 26, {knock: 120, breaks: true});
+            this.d.e.emit('dap', p, this.slot);
+            if (this.angry) this.ring(10, 160, 11, 'manh', {rad: 7, life: 2.6, out: 40});
+            if (k + 1 < (this.angry ? 2 : 1)) yield* this.rest(0.25);
+            else if (wall) yield* this.stun(2.3);
+          }
+        } else if (move === 'kep') {
+          yield* this.approach(130, {max: 2});
+          for (let k = 0; k < 2; k++) {
+            const m = this.mark({k: 'cone', x: p.x, y: p.y, a: this.toward(), r: 150, w: 0.85, d: k ? 0.42 : 0.65});
+            yield* this.pose(ACT.wind, k ? 0.42 : 0.65, q => { if (q < 0.6) { this.face(this.toward()); m.a = p.a; } m.x = p.x; m.y = p.y; });
+            this.d.cone(this, p.x, p.y, p.a, 150, 0.85, 22, 90);
+            this.d.e.emit('vung', p, this.slot);
+            yield* this.pose(ACT.strike, 0.22);
+          }
+        } else if (move === 'mua') {
+          yield* this.pose(ACT.wind, 0.6);
+          this.d.e.emit('dap', p, this.slot);
+          const n = 7 + this.d.party * 2 + (this.angry ? 4 : 0);
+          for (let k = 0; k < n; k++) {
+            const h = k % 3 ? null : pick(this.d.standing()), q = h ? {x: h.x + roll(-24, 24), y: h.y + roll(-24, 24)} : this.d.somewhere();
+            const burst = this.angry && k % 2 ? () => { for (let j = 0; j < 4; j++) this.d.shot(this, q.x, q.y, j * Math.PI / 2, 130, 9 * this.power, 'manh', 5, 1.1); } : null;
+            this.d.lob(this, q.x, q.y, 54, 1.0, 17, burst, 'roi');
+            yield* this.wait(0.13);
+          }
+          yield* this.pose(ACT.strike, 0.5);
+        } else {
+          yield* this.pose(ACT.wind, 0.6, () => this.face(this.toward()));
+          for (let k = 0; k < (this.angry ? 4 : 3); k++) {
+            this.fan(this.toward() + (k % 2 ? 0.16 : 0), 6, 1.5, 108, 12, 'bong', {rad: 12, life: 5.5, out: 44});
+            this.d.e.emit('phun', p, this.slot);
+            yield* this.pose(ACT.strike, 0.42);
+          }
+        }
+        yield* this.rest(this.angry ? 0.45 : 0.75);
+      }
+    }
+
+    // ---- Tướng Quân Mộ: a duel. Three lunges, then he pants: that is the time to hit him.
+    *tuongquan() {
+      const p = this.p;
+      yield* this.intro(2.8);
+      let called = false;
+      for (;;) {
+        yield* this.anger();
+        if (!called && p.hp < p.maxHp * 0.75) { called = true; this.call('giao', 1 + Math.ceil(this.d.party / 2)); yield* this.rest(0.5); }
+        const move = this.choose({dam: 4, mua: 3, quat: 2.4, xoay: this.angry ? 2.4 : 1.2});
+        if (move === 'dam') {
+          yield* this.approach(260, {max: 2});
+          for (let k = 0; k < (this.angry ? 5 : 3); k++) {
+            const a = yield* this.aim(k ? 0.38 : 0.62, 330, 28, {wall: true});
+            this.d.e.emit('vung', p, this.slot);
+            yield* this.dash(a, 760, 300, 23, {knock: 50, width: 8, breaks: true});
+          }
+          yield* this.stun(1.5);
+        } else if (move === 'mua') {
+          // Spears out of the walls: every other lane, then the ones between.
+          yield* this.pose(ACT.wind, 0.55);
+          const across = rand(2);
+          for (let k = 0; k < (this.angry ? 4 : 2); k++) {
+            this.d.volley(this, this.angry && k > 1 ? !across : !!across, k % 2, 0.95, 21);
+            yield* this.pose(ACT.strike, this.angry ? 0.8 : 1.05);
+          }
+        } else if (move === 'quat') {
+          for (let k = 0; k < (this.angry ? 5 : 4); k++) {
+            yield* this.pose(ACT.wind, k ? 0.3 : 0.55, () => this.face(this.toward()));
+            this.fan(this.toward(), k % 2 ? 6 : 5, 1.15, 205, 12, 'xuong', {rad: 7, life: 4, out: 26});
+            this.d.e.emit('phun', p, this.slot);
+          }
+          yield* this.pose(ACT.strike, 0.35);
+        } else {
+          const mid = this.d.middle();
+          yield* this.pose(ACT.wind, 0.3);
+          yield* this.leap(mid.x, mid.y, 0.5);
+          this.d.e.emit('dap', p, this.slot);
+          yield* this.pose(ACT.wind, 0.6);
+          p.act = ACT.strike;
+          const arms = this.angry ? 5 : 4;
+          for (let s = 0, next = 0, a = Math.random() * TAU; s < 3.6; s += this.dt) {
+            const way = this.angry && s > 1.8 ? -1 : 1;
+            a += way * 0.78 * this.dt; p.at = (s * 2) % 1; this.face(a);
+            if (s >= next) { next += 0.15; for (let k = 0; k < arms; k++) this.shot(a + k / arms * TAU, 190, 11, 'giao', {rad: 5, life: 4, out: 30}); }
+            this.vx = this.vy = 0;
+            yield;
+          }
+          yield* this.stun(1);
+        }
+        yield* this.kite(150, 280, this.angry ? 0.4 : 0.8);
+      }
+    }
+  }
+
+  // ---- The run -----------------------------------------------------------------------------------
+  class Dungeon {
+    constructor(engine) {
+      this.e = engine; this.s = engine.state;
+      const s = this.s;
+      this.heroes = s.players.filter(p => p.team !== 'mob');
+      this.party = this.heroes.length;
+      this.first = s.players.length;   // index of the first monster slot
+      for (let k = 0; k < MOB_SLOTS; k++) s.players.push({name: '', bot: true, score: 0, kills: 0, deaths: 0, color: 0, tankId: 'mob', team: 'mob', kind: 'nhot', r: 17,
+        x: 0, y: 0, a: 0, body: 0, alive: false, away: true, hp: 0, maxHp: 1, armor: 0, maxArmor: 0, skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false, ammo: 0, mag: 0, reload: 0, power: ''});
+      for (const p of this.heroes) {
+        Object.assign(p, {team: 'hero', perks: [], pick: '', baseHp: p.maxHp, baseArmor: p.maxArmor, swift: 1, orbs: 0, down: false, help: 0});
+      }
+      this.stats = this.heroes.map(() => ({kills: 0, dealt: 0, saves: 0, falls: 0}));
+      this.hero = this.heroes.map(() => ({owed: 1, safe: 0, knife: 0, second: true, orb: new Map(), prev: null, vx: 0, vy: 0, extraHp: 0, extraArmor: 0}));
+      s.dg = {floor: 1, coins: 0, flags: RULES.flags, room: -1, wave: [0, 0], seen: '', shut: '', gone: '', boss: -1, stairs: null, intro: null, result: '', total: 0};
+      s.marks = []; s.loot = []; s.shop = []; s.plan = null;
+      this.total = 0; this.clock = 0; this.dt = 0;
+    }
+
+    // A new floor (from Engine#newRound, after the heroes got their places and full health).
+    begin(plan) {
+      const s = this.s, dg = s.dg;
+      this.floor = plan.floor; this.plan = s.plan = plan;
+      this.mobs = []; this.waiting = []; this.later = []; this.tokens = 2; this.fight = null; this.field = new Map(); this.serial = 0;
+      this.rooms = plan.rooms.map((r, n) => ({...r, n, state: FIGHTS.has(r.k) ? 'new' : 'calm', visited: n === 0}));
+      Object.assign(dg, {floor: this.floor, room: 0, wave: [0, 0], boss: -1, stairs: null, intro: null, result: '',
+        shut: '0'.repeat(plan.doors.length), gone: '0'.repeat(plan.props.length)});
+      s.marks = []; s.loot = []; s.chests = [];
+      s.players.forEach((p, i) => { if (i >= this.first) Object.assign(p, {alive: false, away: true, hp: 0}); });
+      this.heroes.forEach((p, i) => { Object.assign(p, {down: false, help: 0}); this.hero[i].second = true; this.refit(p, i); p.hp = p.maxHp; p.armor = p.maxArmor; });
+      for (const r of this.rooms) {
+        const mid = this.middleOf(r);
+        if (r.k === 'chest') s.chests.push({id: ++this.e.serial, x: mid.x, y: mid.y, opened: false, k: 'tai'});
+      }
+      this.stock();
+      this.look();
+      sync(s);
+    }
+    stock() {
+      const r = this.rooms.find(q => q.k === 'shop');
+      this.s.shop = [];
+      if (!r) return;
+      const mid = this.middleOf(r), goods = ['thuoc', 'tai', ...shuffle(['ao', 'com', 'co', 'hop']).slice(0, 2)];
+      goods.forEach((id, k) => this.s.shop.push({x: mid.x + (k - 1.5) * 138, y: mid.y + 26, id, price: Math.round(GOODS[id].price * SCALE.price[this.floor - 1]), sold: false, wait: false, p: 0}));
+    }
+    middleOf(r) { return {x: (r.x0 + r.x1 + 1) / 2 * T, y: (r.y0 + r.y1 + 1) / 2 * T}; }
+    middle() { return this.middleOf(this.fight || this.rooms[0]); }
+    // What the map shows of each room: 0 nothing, 1 the door is known, 2 visited, 3 cleared.
+    look() {
+      this.s.dg.seen = this.rooms.map(r => r.visited ? (r.state === 'new' || r.state === 'fight' ? 2 : 3) :
+        this.rooms.some(q => q.visited && (q.from === r.n || r.from === q.n)) ? 1 : 0).join('');
+    }
+    roomAt(p, inset = 0) {
+      return this.rooms.find(r => p.x > r.x0 * T + inset && p.x < (r.x1 + 1) * T - inset && p.y > r.y0 * T + inset && p.y < (r.y1 + 1) * T - inset);
+    }
+
+    // ---- Every tick of play, after the engine moved heroes and shots
+    step(dt, inputs) {
+      const s = this.s, dg = s.dg, e = this.e;
+      this.dt = dt; this.clock += dt; dg.total = this.total += dt;
+      if (dg.intro && (dg.intro.t -= dt) <= 0) dg.intro = null;
+      this.stepHeroes(dt, inputs);
+      for (let k = 0; k < this.later.length; k++) if ((this.later[k].t -= dt) <= 0) { const [job] = this.later.splice(k--, 1); job.run(); }
+      for (const m of s.marks) { m.t += dt; if (m.k === 'goo') for (const h of this.heroes) if (h.alive && !h.air && gap(h, m) < m.r) h.slowTime = Math.max(h.slowTime || 0, 0.15); }
+      if (s.marks.some(m => m.t >= m.d)) s.marks = s.marks.filter(m => m.t < m.d);
+      this.stepMobs(dt);
+      this.spikes();
+      this.stepRooms(dt);
+      this.stepLoot(dt);
+      this.stepShop(dt);
+      this.stepFall(dt);
+      this.stepStairs(dt);
+    }
+
+    // ---- Heroes
+    count(p, id) { let n = 0; for (const q of p.perks) if (q === id) n++; return n; }
+    // Health, armour and speed after the talents.
+    refit(p, i) {
+      const h = this.hero[i], hp = p.baseHp + 40 * this.count(p, 'mau') + h.extraHp, armor = p.baseArmor + 30 * this.count(p, 'giap') + h.extraArmor;
+      if (hp > p.maxHp && p.alive) p.hp += hp - p.maxHp;
+      if (armor > p.maxArmor && p.alive) p.armor += armor - p.maxArmor;
+      p.maxHp = hp; p.maxArmor = armor;
+      p.swift = 1 + 0.12 * this.count(p, 'chay');
+      p.orbs = this.count(p, 'bi');
+    }
+    offer(p) {
+      const left = TALENT_IDS.filter(id => this.count(p, id) < TALENTS[id].max && !(TALENTS[id].party && this.party < 2));
+      p.pick = shuffle(left).slice(0, 3).join();
+    }
+    take(p, i, id) {
+      p.perks.push(id); p.pick = '';
+      this.hero[i].owed--;
+      this.refit(p, i);
+      this.e.emit('tai', p, i);
+    }
+    owe(n = 1) { for (const h of this.hero) h.owed += n; }
+
+    stepHeroes(dt, inputs) {
+      const s = this.s, e = this.e;
+      this.heroes.forEach((p, i) => {
+        const h = this.hero[i], tune = e.tuneOf(p.tankId);
+        h.vx = h.prev ? (p.x - h.prev.x) / dt : 0; h.vy = h.prev ? (p.y - h.prev.y) / dt : 0;
+        if (Math.hypot(h.vx, h.vy) > 700) h.vx = h.vy = 0;   // moved by a gate or a pull
+        h.prev = {x: p.x, y: p.y};
+        if (h.owed > 0 && !p.pick) this.offer(p);
+        if (p.pick) {
+          h.think = (h.think ?? (p.bot ? roll(0.8, 2) : 0)) - dt;
+          const choice = p.bot ? (h.think <= 0 ? 1 + rand(3) : 0) : inputs[i]?.pick;
+          if (choice >= 1 && choice <= 3) { const id = p.pick.split(',')[choice - 1]; if (id) { this.take(p, i, id); h.think = undefined; } }
+        }
+        if (!p.alive) return;
+        h.safe += dt;
+        p.calm = h.safe > RULES.calm ? 60 : 0;   // armour comes back when nothing hurt you, fighting or not
+        // Faster hands: this mode's pace for the hero, times the talent.
+        const quick = 1 + 0.2 * this.count(p, 'nhanh'), pace = (tune.haste || 1) * quick - 1, load = (tune.load || 1) * quick - 1;
+        if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt * pace);
+        if (p.reload > 0) p.reload = Math.max(1e-4, p.reload - dt * load);
+        if (p.charge > 0) p.charge += dt * pace;
+        if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt * 0.35 * this.count(p, 'chieu'));
+        if (!this.mobs.length) return;
+        // Phi Dao: a knife at the nearest monster in sight.
+        const knives = this.count(p, 'phi');
+        if (knives && !p.air && (h.knife -= dt) <= 0) {
+          const m = this.nearest(p, 330, true);
+          h.knife = m ? 1.5 / knives : 0.2;
+          if (m) {
+            const a = Math.atan2(m.p.y - p.y, m.p.x - p.x);
+            s.bullets.push({id: ++e.serial, x: p.x, y: p.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, owner: i, age: 0, bounces: 0, maxBounces: 0, dmg: 14, life: 0.9, knife: true});
+          }
+        }
+        for (let k = 0; k < p.orbs; k++) {
+          const q = orbAt(p, k, s.time);
+          for (const m of this.mobs) if (!m.up && gap(q, m.p) < m.r + 9 && this.clock >= (h.orb.get(m) || 0)) { h.orb.set(m, this.clock + 0.4); e.damage(m.slot, i, 15); }
+        }
+      });
+    }
+    speedOf(p) { const h = this.hero[this.heroes.indexOf(p)]; return h ? {x: clamp(h.vx, -260, 260), y: clamp(h.vy, -260, 260)} : {x: 0, y: 0}; }
+    standing() { return this.heroes.filter(h => h.alive); }
+    nearest(p, range = Infinity, seen = false) {
+      let best = null, far = range;
+      for (const m of this.mobs) { const g = gap(p, m.p) - m.r; if (!m.up && g < far && (!seen || this.clear(p, m.p, 5))) { far = g; best = m; } }
+      return best;
+    }
+
+    // ---- Hooks from the engine
+    // A blow on its way to player i: returns the damage that is left, or false for none at all.
+    incoming(p, i, attacker, amount, opts) {
+      if (i < this.first) {
+        if (attacker >= this.first && Math.random() < 0.15 * this.count(p, 'ne')) { this.e.emit('ne', p, i); p.invuln = Math.max(p.invuln, 0.3); return false; }
+        return amount;
+      }
+      const m = this.mobs.find(q => q.slot === i);
+      if (!m) return false;
+      if (m.up || m.guarded && attacker >= 0) return false;
+      if (attacker >= 0 && attacker < this.first && !opts.dot) {
+        const h = this.s.players[attacker];
+        amount *= 1 + 0.25 * this.count(h, 'manh');
+        if (h.hp < h.maxHp * 0.4 && this.count(h, 'lieu')) amount *= 1.5;
+        m.crit = Math.random() < 0.2 * this.count(h, 'chi');
+        if (m.crit) amount *= 2;
+      }
+      if (m.dazed) amount *= 1.5;
+      else if (m.def.shell) amount *= m.def.shell;
+      else if (m.def.plate && !opts.dot && p.act !== ACT.stun && !(p.recover > 0)) {
+        // Armour plates in front: come from behind.
+        const from = opts.shot ? Math.atan2(-opts.shot.vy, -opts.shot.vx) : attacker >= 0 ? Math.atan2(this.s.players[attacker].y - p.y, this.s.players[attacker].x - p.x) : null;
+        if (from !== null && Math.abs(turn(from - p.a)) < m.def.plateArc) { amount *= m.def.plate; this.e.emit('giap', p, i); }
+      }
+      return Math.max(1, amount);
+    }
+    // A blow landed. `dealt` is what it really took.
+    landed(p, i, attacker, dealt, opts) {
+      if (i < this.first) {
+        const h = this.hero[i];
+        h.safe = 0;
+        if (!opts.dot) p.invuln = Math.max(p.invuln, RULES.grace);
+        if (this.count(p, 'gai') && attacker >= this.first) {
+          this.e.emit('gai', p, i);
+          for (const m of [...this.mobs]) if (gap(m.p, p) < m.r + 78) this.e.damage(m.slot, i, 22);
+        }
+        return;
+      }
+      p.invuln = 0;
+      if (attacker < 0 || attacker >= this.first) return;
+      this.stats[attacker].dealt += dealt;
+      const h = this.s.players[attacker], m = this.mobs.find(q => q.slot === i);
+      if (!m || opts.dot || !p.alive) return;
+      if (m.crit) { m.crit = false; this.e.emit('chi', p, i); }
+      if (this.count(h, 'doc')) { p.poisonTime = 3; p.poisonTick = Math.min(p.poisonTick || 0.5, 0.5); p.poisonBy = attacker; }
+      if (this.count(h, 'nang')) { p.slowTime = Math.max(p.slowTime || 0, 1.2); this.knock(m, Math.atan2(p.y - h.y, p.x - h.x), 260); }
+      else this.knock(m, opts.shot ? Math.atan2(opts.shot.vy, opts.shot.vx) : Math.atan2(p.y - h.y, p.x - h.x), 90);
+    }
+    knock(m, a, v) { m.kx += Math.cos(a) * v * m.mass; m.ky += Math.sin(a) * v * m.mass; }
+    // Player i is out of health.
+    fell(p, i, attacker) {
+      const s = this.s, e = this.e;
+      if (i < this.first) {
+        this.stats[i].falls++;
+        Object.assign(p, {down: true, help: 0, recover: 0});
+        return;
+      }
+      const k = this.mobs.findIndex(q => q.slot === i);
+      if (k < 0) return;
+      const [m] = this.mobs.splice(k, 1);
+      m.drop(); m.free(); m.gone = true;
+      p.away = true;
+      const killer = attacker >= 0 && attacker < this.first ? s.players[attacker] : null;
+      if (killer) {
+        this.stats[attacker].kills++;
+        if (this.count(killer, 'hut') && killer.alive) killer.hp = Math.min(killer.maxHp, killer.hp + 5 * this.count(killer, 'hut'));
+        if (this.count(killer, 'no') && !m.def.big) this.later.push({t: 0.09, run: () => { e.emit('boom', p, i); for (const q of [...this.mobs]) if (gap(q.p, p) < 84 + q.r) e.damage(q.slot, attacker, 24 * SCALE.hp[this.floor - 1]); }});
+      }
+      this.owing = (this.owing || 0) + (m.gold ?? m.def.gold) * RULES.pay / (1 + SCALE.partyCount * (this.party - 1)) * (killer && this.count(killer, 'xu') ? 2 : 1);
+      const paid = Math.floor(this.owing);
+      this.owing -= paid;
+      this.coins(p, paid);
+      if (!m.def.big && Math.random() < 0.05) this.loot(p, 1);
+      if (m.kind === 'nhot') for (let q = 0; q < 2; q++) this.spawn('nhotcon', p.x + (q ? 16 : -16), p.y + 4);
+      if (m.kind === 'uop' && Math.random() < 0.35) for (let q = 0; q < 2; q++) this.spawn('hung', p.x + (q ? 12 : -12), p.y);
+      if (m.def.big === 2) this.bossDown(m);
+      if (m.def.big === 1) { this.owe(); this.loot(p, 1); this.loot(p, 1); }
+    }
+
+    // ---- Monsters: where they are, how they move, what they do
+    spawn(kind, x, y) {
+      for (let i = this.first; i < this.s.players.length; i++) {
+        if (this.s.players[i].alive || this.waiting.some(w => w.slot === i)) continue;
+        const q = this.inside(x, y, MOBS[kind].r), m = new Mob(this, i, kind, q.x, q.y);
+        this.mobs.push(m);
+        if (MOBS[kind].big === 2) this.s.dg.boss = i;
+        return m;
+      }
+      return null;
+    }
+    // A warning on the ground, then the monster.
+    raise(kind, near = null, lo = 0, hi = 0) {
+      if (this.mobs.length + this.waiting.length >= MOB_SLOTS - 3) return;
+      const q = near ? this.somewhere(near, lo, hi) : this.somewhere(), w = {kind, x: q.x, y: q.y};
+      this.waiting.push(w);
+      this.mark({k: 'spawn', x: q.x, y: q.y, r: MOBS[kind].r + 8, d: RULES.spawn});
+      const room = this.fight;
+      this.later.push({t: RULES.spawn, run: () => { this.waiting = this.waiting.filter(o => o !== w); if (this.fight && this.fight === room) this.spawn(kind, q.x, q.y); }});
+    }
+    solids() {
+      // The blocks and standing props of the fight room, as rectangles.
+      if (this.solidKey !== this.s.dg.gone + this.fight?.n) {
+        this.solidKey = this.s.dg.gone + this.fight?.n;
+        const r = this.fight, s = this.s;
+        this.solidList = r ? s.walls.filter(w => (w.k === 'b' || w.k === 'p') && w.x > r.x0 * T - 1 && w.x < (r.x1 + 1) * T && w.y > r.y0 * T - 1 && w.y < (r.y1 + 1) * T) : [];
+        this.field.clear();
+        this.openCells = null;
+      }
+      return this.solidList;
+    }
+    // The nearest place to (x, y) in the fight room where a body of radius r fits.
+    inside(x, y, r) {
+      const room = this.fight || this.rooms[0], q = {x, y};
+      for (let n = 0; n < 3; n++) {
+        q.x = clamp(q.x, room.x0 * T + 8 + r, (room.x1 + 1) * T - 8 - r);
+        q.y = clamp(q.y, room.y0 * T + 8 + r, (room.y1 + 1) * T - 8 - r);
+        let moved = false;
+        for (const w of this.solids()) {
+          const dx = q.x - clamp(q.x, w.x, w.x + w.w), dy = q.y - clamp(q.y, w.y, w.y + w.h), dd = dx * dx + dy * dy;
+          if (dd >= r * r) continue;
+          moved = true;
+          if (!dd) {
+            const l = q.x - w.x, rr = w.x + w.w - q.x, t = q.y - w.y, b = w.y + w.h - q.y, least = Math.min(l, rr, t, b);
+            if (least === l) q.x = w.x - r; else if (least === rr) q.x = w.x + w.w + r; else if (least === t) q.y = w.y - r; else q.y = w.y + w.h + r;
+          } else { const k = r / Math.sqrt(dd) - 1; q.x += dx * k; q.y += dy * k; }
+        }
+        if (!moved) break;
+      }
+      return q;
+    }
+    // An open spot of the room away from the heroes (or lo..hi px from `near`).
+    somewhere(near = null, lo = 0, hi = 0) {
+      const r = this.fight || this.rooms[0];
+      this.solids();
+      if (!this.openCells) {
+        this.openCells = [];
+        const spiky = new Set(this.plan.spikes.map(([x, y]) => x + ',' + y));
+        for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
+          const c = {x: (x + 0.5) * T, y: (y + 0.5) * T};
+          if (this.s.terrain[x + y * COLS] === 'w' || spiky.has(x + ',' + y)) continue;
+          if (this.solidList.some(w => c.x > w.x - 26 && c.x < w.x + w.w + 26 && c.y > w.y - 26 && c.y < w.y + w.h + 26)) continue;
+          this.openCells.push(c);
+        }
+      }
+      let best = null, score = -Infinity;
+      for (let n = 0; n < 14; n++) {
+        const c = pick(this.openCells.length ? this.openCells : [this.middleOf(r)]), q = {x: c.x + roll(-14, 14), y: c.y + roll(-14, 14)};
+        const g = Math.min(...this.heroes.map(h => h.alive ? gap(h, q) : 999));
+        let v = Math.min(g, 260) + Math.random() * 60 - (g < 150 ? 300 : 0);
+        for (const w of this.waiting) if (gap(w, q) < 60) v -= 80;
+        if (near) { const d = gap(near, q); v = -Math.abs(d - (lo + hi) / 2) - (g < 90 ? 300 : 0) + Math.random() * 30; }
+        if (v > score) { score = v; best = q; }
+      }
+      return best;
+    }
+    wet(p) { return this.s.terrain[Math.floor(p.x / T) + Math.floor(p.y / T) * COLS] === 'w'; }
+    clear(p, q, r) { return Engine.kit.trace(this.s.walls, p, q.x - p.x, q.y - p.y, r).fraction === 1; }
+    reach(p, a, length, r) { return Engine.kit.trace(this.s.walls, p, Math.cos(a) * length, Math.sin(a) * length, r).fraction * length; }
+    // Steps to a hero's cell from every cell of the fight room, walking round blocks and props.
+    fieldTo(hero) {
+      const r = this.fight, w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+      const cx = clamp(Math.floor(hero.x / T) - r.x0, 0, w - 1), cy = clamp(Math.floor(hero.y / T) - r.y0, 0, h - 1), key = cx + cy * w;
+      this.solids();
+      let f = this.field.get(key);
+      if (f) return f;
+      if (this.field.size > 60) this.field.clear();
+      const cost = new Float32Array(w * h).fill(1);
+      for (const b of this.solidList) for (let y = Math.floor(b.y / T); y <= Math.floor((b.y + b.h - 1) / T); y++) for (let x = Math.floor(b.x / T); x <= Math.floor((b.x + b.w - 1) / T); x++) {
+        if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) cost[x - r.x0 + (y - r.y0) * w] = 0;
+      }
+      f = new Int16Array(w * h).fill(999); f[key] = 0;
+      const queue = [key];
+      for (let n = 0; n < queue.length; n++) {
+        const c = queue[n], x = c % w, y = Math.floor(c / w);
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + a, ny = y + b, k = nx + ny * w;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h || !cost[k] || f[k] !== 999) continue;
+          f[k] = f[c] + 1; queue.push(k);
+        }
+      }
+      this.field.set(key, f);
+      return f;
+    }
+    way(m, t) {
+      const p = m.p, r = this.fight;
+      if (!r) return Math.atan2(t.y - p.y, t.x - p.x);
+      if (this.clock >= (m.wayTime || 0)) {
+        m.wayTime = this.clock + 0.12;
+        m.straight = this.clear(p, t, m.r * 0.92);
+      }
+      if (m.straight) return Math.atan2(t.y - p.y, t.x - p.x);
+      const f = this.fieldTo(t), w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+      const cx = clamp(Math.floor(p.x / T) - r.x0, 0, w - 1), cy = clamp(Math.floor(p.y / T) - r.y0, 0, h - 1);
+      const at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 999 : f[x + y * w];
+      let best = null, low = at(cx, cy) === 999 ? 1000 : at(cx, cy) + 0.5;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        if (dx && dy && (at(cx + dx, cy) === 999 || at(cx, cy + dy) === 999)) continue;
+        const v = at(cx + dx, cy + dy) + (dx && dy ? 0.4 : 0);
+        if (v < low) { low = v; best = [cx + dx, cy + dy]; }
+      }
+      if (!best) return Math.atan2(t.y - p.y, t.x - p.x);
+      return Math.atan2((r.y0 + best[1] + 0.5) * T - p.y, (r.x0 + best[0] + 0.5) * T - p.x);
+    }
+
+    stepMobs(dt) {
+      const e = this.e;
+      for (const m of [...this.mobs]) {
+        if (m.gone) continue;
+        const p = m.p;
+        m.age += dt;
+        // Rối Sư and shields can stop a small one for a moment; it goes on where it was.
+        if (p.recover > 0 && !m.def.big) { m.vx = m.vy = 0; p.act = ACT.stun; }
+        else m.gen.next();
+        if (m.gone) continue;
+        if (!m.up) {
+          const x = p.x + (m.vx + m.kx) * dt, y = p.y + (m.vy + m.ky) * dt, q = this.inside(x, y, m.r);
+          m.stuck = Math.hypot(q.x - x, q.y - y) > 0.4;
+          p.x = q.x; p.y = q.y;
+        }
+        const fade = Math.exp(-9 * dt);
+        m.kx *= fade; m.ky *= fade;
+        m.bump -= dt;
+      }
+      // Bodies: monsters slide apart, light ones give way to heroes.
+      for (let a = 0; a < this.mobs.length; a++) {
+        const m = this.mobs[a], p = m.p;
+        if (m.up) continue;
+        for (let b = a + 1; b < this.mobs.length; b++) {
+          const n = this.mobs[b], q = n.p, need = (m.r + n.r) * 0.9, dx = q.x - p.x, dy = q.y - p.y, g = Math.hypot(dx, dy) || 1;
+          if (g >= need || n.up) continue;
+          const push = (need - g) * Math.min(1, dt * 14), share = m.r * m.r / (m.r * m.r + n.r * n.r);
+          p.x -= dx / g * push * (1 - share); p.y -= dy / g * push * (1 - share); q.x += dx / g * push * share; q.y += dy / g * push * share;
+        }
+        for (const h of this.heroes) {
+          if (!h.alive || h.air) continue;
+          const dx = h.x - p.x, dy = h.y - p.y, g = Math.hypot(dx, dy) || 1, need = m.r + HERO - 2;
+          if (g >= need) continue;
+          if (m.def.touch && m.bump <= 0 && p.act !== ACT.rise && !m.dazed && !m.guarded && !(p.recover > 0)) { m.bump = 0.55; this.strike(h, m, m.def.touch, {knock: 26, a: Math.atan2(dy, dx)}); }
+          if (h.dash || h.skillTime > 0) continue;   // rolling and dashing slip through
+          const push = need - g, light = m.def.big ? 0 : 0.6 * m.mass;
+          p.x -= dx / g * push * light; p.y -= dy / g * push * light;
+          this.push(h, Math.atan2(dy, dx), push * (1 - light));
+        }
+      }
+    }
+    push(h, a, d) {
+      if (d <= 0) return;
+      const kit = Engine.kit, dx = Math.cos(a) * d, dy = Math.sin(a) * d, f = kit.trace(this.s.walls, h, dx, dy, HERO).fraction;
+      h.x += dx * f; h.y += dy * f;
+      kit.separateFromWalls(h, this.s.walls);
+      const i = this.heroes.indexOf(h);
+      if (this.hero[i]) this.hero[i].prev = null;
+    }
+
+    // ---- Blows and shots of monsters
+    strike(h, m, amount, {knock = 0, a = 0} = {}) {
+      const i = this.heroes.indexOf(h);
+      if (!this.e.damage(i, m.slot, Math.round(amount * m.power), {from: m.p})) return false;
+      if (knock && h.alive) this.push(h, a, knock);
+      return true;
+    }
+    circle(m, x, y, r, amount, knock) {
+      return this.heroes.filter(h => h.alive && !h.air && Math.hypot(h.x - x, h.y - y) < r + 6 && this.strike(h, m, amount, {knock, a: Math.atan2(h.y - y, h.x - x)}));
+    }
+    lane(m, x, y, a, length, half, amount, knock) {
+      const c = Math.cos(a), s = Math.sin(a);
+      return this.heroes.filter(h => {
+        const u = (h.x - x) * c + (h.y - y) * s, v = (h.y - y) * c - (h.x - x) * s;
+        return h.alive && !h.air && u > -8 && u < length + 8 && Math.abs(v) < half + 9 && this.strike(h, m, amount, {knock, a});
+      });
+    }
+    cone(m, x, y, a, r, arc, amount, knock) {
+      return this.heroes.filter(h => {
+        const to = Math.atan2(h.y - y, h.x - x), g = Math.hypot(h.x - x, h.y - y);
+        return h.alive && !h.air && g < r + 8 && (g < m.r + 6 || Math.abs(turn(to - a)) < arc) && this.strike(h, m, amount, {knock, a: to});
+      });
+    }
+    shot(m, x, y, a, speed, damage, style, rad, life) {
+      const s = this.s;
+      if (s.bullets.length >= MAX_FOES) return;
+      s.bullets.push({id: ++this.e.serial, x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, owner: m.slot, age: 0, bounces: 0, maxBounces: 0,
+        dmg: Math.round(damage), life, foe: STYLES.indexOf(style) + 1, rad});
+    }
+    mark(m) {
+      const s = this.s;
+      m = {id: ++this.serial, a: 0, l: 0, r: 0, w: 0, t: 0, ...m};
+      if (s.marks.length < 60) s.marks.push(m);
+      Object.defineProperty(m, 'by', {value: m.by, enumerable: false});
+      return m;
+    }
+    // Something falls on (x, y) after t seconds: an urn, a stalactite, a stamp.
+    lob(m, x, y, r, t, amount, after = null, sound = 'roi') {
+      this.mark({k: 'circle', x, y, r, d: t, by: m, l: sound === 'dap' ? 0 : 1});
+      const room = this.fight;
+      this.later.push({t, run: () => {
+        if (this.fight !== room || !room) return;
+        this.circle(m, x, y, r, amount, 30);
+        this.crush(x, y, r * 0.7);
+        this.e.emit(sound, {x, y}, m.slot);
+        after?.();
+      }});
+    }
+    // Spears across the whole room, every other lane.
+    volley(m, across, odd, t, amount) {
+      const r = this.fight;
+      if (!r) return;
+      const x0 = r.x0 * T + 8, y0 = r.y0 * T + 8, w = (r.x1 - r.x0 + 1) * T - 16, h = (r.y1 - r.y0 + 1) * T - 16, wide = 96, n = Math.floor((across ? h : w) / wide);
+      const step = (across ? h : w) / n;
+      for (let k = 0; k < n; k++) {
+        if (k % 2 !== (odd ? 1 : 0)) continue;
+        const c = (k + 0.5) * step, lane = across ? {x: x0, y: y0 + c, a: 0, l: w} : {x: x0 + c, y: y0, a: Math.PI / 2, l: h};
+        this.mark({k: 'spear', ...lane, r: step / 2 - 6, d: t, by: m});
+        this.later.push({t, run: () => { if (this.fight === r) this.lane(m, lane.x, lane.y, lane.a, lane.l, step / 2 - 6, amount, 0); }});
+      }
+      this.later.push({t, run: () => this.e.emit('dam', this.middleOf(r), m.slot)});
+    }
+    // A blast that hurts heroes and monsters alike.
+    boom(x, y, r, hero, mob, m = null, by = -1) {
+      this.e.emit('boom', {x, y}, by);
+      for (const h of this.heroes) if (h.alive && !h.air && Math.hypot(h.x - x, h.y - y) < r + 6) {
+        if (m) this.strike(h, m, hero / m.power, {knock: 40, a: Math.atan2(h.y - y, h.x - x)});
+        else this.e.damage(this.heroes.indexOf(h), -1, hero);
+      }
+      for (const q of [...this.mobs]) if (q !== m && Math.hypot(q.p.x - x, q.p.y - y) < r + q.r * 0.6) this.e.damage(q.slot, by, mob);
+      this.crush(x, y, r * 0.85, by);
+    }
+    // No more monster shots in the air.
+    hush() { this.s.bullets = this.s.bullets.filter(b => !b.foe); }
+
+    // ---- Crates, barrels, spikes
+    // Break the props within r px of a point.
+    crush(x, y, r, by = -1) {
+      this.plan.props.forEach((p, k) => {
+        if (this.s.dg.gone[k] === '1') return;
+        const dx = x - clamp(x, p.x, p.x + p.w), dy = y - clamp(y, p.y, p.y + p.h);
+        if (dx * dx + dy * dy <= r * r) this.smash(k, by);
+      });
+    }
+    smash(k, by = -1) {
+      const s = this.s, dg = s.dg, plan = this.plan, p = plan.props[k];
+      if (dg.gone[k] === '1') return;
+      dg.gone = dg.gone.slice(0, k) + '1' + dg.gone.slice(k + 1);
+      sync(s);
+      const mid = {x: p.x + p.w / 2, y: p.y + p.h / 2};
+      // The bots' routes may cross its cell from now on.
+      const links = this.e.links, cell = Math.floor(mid.x / T) + Math.floor(mid.y / T) * COLS, r = plan.rooms[p.room];
+      for (const d of [1, -1, COLS, -COLS]) {
+        const q = cell + d, x = q % COLS, y = Math.floor(q / COLS);
+        if (x < r.x0 || x > r.x1 || y < r.y0 || y > r.y1 || !this.clear(mid, {x: (x + 0.5) * T, y: (y + 0.5) * T}, 4)) continue;
+        if (!links[cell].includes(q)) links[cell].push(q);
+        if (!links[q].includes(cell)) links[q].push(cell);
+      }
+      if (p.k === 'barrel') this.later.push({t: 0.12, run: () => this.boom(mid.x, mid.y, RULES.barrel.radius, RULES.barrel.hero, RULES.barrel.mob * SCALE.hp[this.floor - 1], null, by)});
+      else {
+        this.e.emit('thung', mid, by);
+        const luck = Math.random();
+        if (luck < 0.3) this.coins(mid, 1); else if (luck < 0.35) this.loot(mid, 1);
+      }
+    }
+    // A shot stopped at a wall: was it a prop? Hero shots break it.
+    shotAtWall(b) {
+      if (b.foe) return false;
+      let hit = false;
+      this.plan.props.forEach((p, k) => {
+        if (this.s.dg.gone[k] !== '1' && b.x > p.x - 9 && b.x < p.x + p.w + 9 && b.y > p.y - 9 && b.y < p.y + p.h + 9) { this.smash(k, b.owner); hit = true; }
+      });
+      return hit;
+    }
+    // Swords break props too: which of a hero's moves do, and how far they reach.
+    heard(type, at, i) {
+      const r = {cut: 46, spin: 58, slash: 50, cleave: 64, excalibur: 60, slam: 80, drillSlam: 84, dashCut: 40, blast: 44, droneDown: 80, puppetSlash: 46, wave: 90, orbitFan: 60}[type];
+      if (!r || i < 0 || i >= this.first || !this.plan) return;
+      const p = this.s.players[i], reach = type === 'cut' || type === 'slash' || type === 'cleave' || type === 'puppetSlash';
+      this.crush(at.x + (reach ? Math.cos(p.a) * 26 : 0), at.y + (reach ? Math.sin(p.a) * 26 : 0), r, i);
+    }
+    spikes() {
+      const s = this.s, up = spikePhase(s.time) === 2;
+      if (up && !this.spikeUp) {
+        const cells = new Set(this.plan.spikes.map(([x, y]) => x + y * COLS));
+        const on = p => cells.has(Math.floor(p.x / T) + Math.floor(p.y / T) * COLS);
+        if (this.plan.spikes.length && this.standing().some(h => this.plan.spikes.some(([x, y]) => gap(h, {x: x * T, y: y * T}) < 420))) this.e.emit('chong', this.standing()[0], -1);
+        this.hurtUp = new Set();
+        this.onSpike = on;
+      }
+      this.spikeUp = up;
+      if (!up || !this.onSpike) return;
+      this.heroes.forEach((h, i) => { if (h.alive && !h.air && !(h.skillTime > 0) && !this.hurtUp.has(h) && this.onSpike(h)) { this.hurtUp.add(h); this.e.damage(i, -1, RULES.spike.hero * SCALE.damage[this.floor - 1]); } });
+      for (const m of [...this.mobs]) if (!m.up && !m.def.fly && !m.def.big && !this.hurtUp.has(m) && this.onSpike(m.p)) { this.hurtUp.add(m); this.e.damage(m.slot, -1, RULES.spike.mob * SCALE.hp[this.floor - 1]); }
+    }
+
+    // ---- Rooms: shut, fight, open
+    setDoors(room, shut) {
+      const dg = this.s.dg, list = [...dg.shut];
+      for (const k of room.doors) list[k] = shut ? '1' : '0';
+      dg.shut = list.join('');
+      sync(this.s);
+      if (room.doors.length) this.e.emit(shut ? 'cong' : 'mocong', this.middleOf(room), room.n);
+    }
+    stepRooms(dt) {
+      const s = this.s, dg = s.dg;
+      if (this.fight) return this.stepFight(dt);
+      const lead = this.standing();
+      for (const h of lead) {
+        const r = this.roomAt(h);
+        if (r && !r.visited) { r.visited = true; this.look(); }
+        if (r) dg.room = r.n;
+        // Well inside a room with monsters: the gates fall.
+        if (r?.state === 'new' && this.roomAt(h, 46) === r) return this.startFight(r, h);
+      }
+    }
+    startFight(r, h) {
+      const s = this.s, dg = s.dg;
+      this.fight = r; r.state = 'fight'; r.visited = true; dg.room = r.n;
+      this.solidKey = null;
+      this.look();
+      // Nobody is left outside: friends come in with the one who opened the door.
+      this.heroes.forEach((p, k) => {
+        if (p === h || this.roomAt(p, 24) === r) return;
+        const a = Math.atan2(h.y - (r.y0 + r.y1 + 1) / 2 * T, h.x - (r.x0 + r.x1 + 1) / 2 * T) + Math.PI + (k - this.party / 2) * 0.7;
+        const q = this.inside(h.x + Math.cos(a) * 46, h.y + Math.sin(a) * 46, HERO + 1);
+        this.e.emit('keo', p, k);
+        p.x = q.x; p.y = q.y; this.hero[k].prev = null;
+        if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; }
+      });
+      this.setDoors(r, true);
+      this.heroes.forEach((p, i) => { if (p.alive && this.count(p, 'khien') && !p.power) { p.power = 'shield'; p.powerTime = 60; } });
+      this.tokens = 1 + this.party + (this.floor > 1 ? 1 : 0);
+      const look = FLOORS[this.floor - 1], depth = r.depth;
+      this.waves = [];
+      if (r.k === 'boss') {
+        const mid = this.middleOf(r), def = MOBS[look.boss];
+        this.later.push({t: 0.2, run: () => this.spawn(look.boss, mid.x, mid.y - 60)});
+        dg.intro = {t: 2.8, name: def.name, title: def.title, k: look.boss};
+        dg.wave = [1, 1];
+        this.pause = 0.4;
+        this.e.emit('boss', mid, -1);
+        return;
+      }
+      const many = 1 + SCALE.partyCount * (this.party - 1);
+      const pool = [...look.mobs.slice(0, clamp(1 + depth, 2, 4)), ...(this.floor > 1 ? look.old : [])];
+      const compose = budget => {
+        const list = [], kinds = shuffle([...pool]).slice(0, 2 + rand(2));
+        if (!kinds.some(k => MOBS[k].speed > 90 || k === 'nhot' || k === 'huc')) kinds.push(look.mobs[0]);
+        while (budget > 0.3) { const k = pick(kinds); list.push(k); budget -= MOBS[k].cost; if (k === 'hung') { list.push(k, k); budget -= 2 * MOBS[k].cost; } }
+        return list;
+      };
+      if (r.k === 'elite') {
+        this.waves.push([look.elite, ...compose(1.6 * many)]);
+        dg.intro = {t: 1.6, name: MOBS[look.elite].name, title: 'Tinh anh', k: look.elite};
+        this.e.emit('boss', this.middleOf(r), -1);
+      } else {
+        const trial = r.k === 'trial', waves = trial ? 3 : depth < 2 ? 2 : 3;
+        for (let k = 0; k < waves; k++) this.waves.push(compose((3.2 + 0.4 * depth + 0.4 * k) * many * (trial ? 1.3 : 1)));
+        // Sometimes the room is a nest: the sooner the two nests are broken, the fewer come out.
+        if (!trial && depth >= 2 && Math.random() < 0.4) this.waves[1] = ['o', 'o', ...compose(1.8 * many)];
+      }
+      dg.wave = [0, this.waves.length];
+      this.pause = 0.55;
+    }
+    stepFight(dt) {
+      const s = this.s, dg = s.dg, r = this.fight;
+      // A blink or a leap that ended behind the gates: back into the room.
+      this.heroes.forEach((p, i) => {
+        if (p.air || this.roomAt(p) === r) return;
+        const q = this.inside(p.x, p.y, HERO + 1);
+        this.e.emit('keo', p, i);
+        p.x = q.x; p.y = q.y; p.shadowTime = 0; this.hero[i].prev = null;
+      });
+      if ((this.pause -= dt) > 0) return;
+      const left = this.mobs.length + this.waiting.length;
+      if (this.waves.length) {
+        this.patience = left ? (this.patience ?? 16) - dt : 0;
+        if (left <= (dg.wave[0] ? this.party > 1 ? 2 : 1 : 0) || this.patience <= 0) {
+          for (const kind of this.waves.shift()) this.raise(kind);
+          dg.wave[0]++;
+          this.pause = RULES.spawn + 0.25; this.patience = 16;
+          if (dg.wave[0] > 1) this.e.emit('dot', this.middleOf(r), -1);
+        }
+        return;
+      }
+      if (left || this.later.some(j => j.hold)) return;
+      this.clearRoom();
+    }
+    clearRoom() {
+      const s = this.s, dg = s.dg, r = this.fight, mid = this.middleOf(r);
+      r.state = 'done'; this.fight = null;
+      this.solidKey = null;
+      this.hush(); s.marks = [];
+      this.setDoors(r, false);
+      this.look();
+      this.e.emit('sach', mid, -1);
+      this.heroes.forEach((p, i) => {
+        if (p.power === 'shield') { p.power = ''; p.powerTime = 0; }
+        if (p.alive) p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * RULES.heal));
+        else this.getUp(p, i, RULES.clearHp);
+      });
+      this.sweep = 1;   // coins fly to the heroes
+      // The pay: a chest after a trial, a captain, the boss and most fights.
+      if (r.k === 'trial') { this.owe(); this.chest(mid, 14 + 4 * this.floor); }
+      else if (r.k === 'elite') this.chest(mid, 10 + 4 * this.floor);
+      else if (r.k === 'fight' && Math.random() < 0.7) this.chest(mid, 6 + 3 * this.floor);
+    }
+    chest(at, coins) { this.s.chests.push({id: ++this.e.serial, x: at.x, y: at.y, opened: false, k: 'xu', n: coins}); }
+    bossDown(m) {
+      const s = this.s, dg = s.dg;
+      dg.boss = -1;
+      for (const q of [...this.mobs]) this.e.damage(q.slot, -1, 99999, {base: true, pierceArmor: true});
+      this.waiting = []; this.waves = [];
+      this.hush(); s.marks = [];
+      this.e.emit('haboss', m.p, m.slot);
+      if (this.floor >= s.target) { this.win = 3.2; return; }
+      this.owe();
+      const mid = this.middleOf(this.fight);
+      dg.stairs = {x: mid.x, y: mid.y, p: 0};
+      this.loot(m.p, 1); this.loot(m.p, 1);
+    }
+
+    // ---- Coins, hearts, chests
+    coins(at, n) {
+      const s = this.s;
+      n = Math.round(n);
+      while (n > 0) {
+        const v = Math.min(n, n > 12 ? 5 : n > 5 ? 2 : 1);
+        n -= v;
+        if (s.loot.length > 44) { s.dg.coins += v; continue; }
+        this.loot(at, 0, v);
+      }
+    }
+    loot(at, k, v = 1) {
+      const a = Math.random() * TAU, d = roll(40, 150);
+      const o = {id: ++this.serial, x: at.x, y: at.y, k};
+      Object.defineProperty(o, 'v', {value: v, enumerable: false});
+      Object.defineProperty(o, 'm', {value: {vx: Math.cos(a) * d, vy: Math.sin(a) * d, t: 0}, enumerable: false});
+      this.s.loot.push(o);
+    }
+    stepLoot(dt) {
+      const s = this.s, dg = s.dg;
+      if (this.sweep > 0 && !s.loot.some(o => !o.k)) this.sweep = 0;
+      if (s.loot.length) s.loot = s.loot.filter(o => {
+        const m = o.m;
+        m.t += dt;
+        let best = null, far = this.sweep && !o.k ? 1e9 : 120;
+        for (const h of this.heroes) { const g = gap(h, o); if (h.alive && g < far && !(o.k && h.hp >= h.maxHp)) { far = g; best = h; } }
+        if (best && m.t > 0.35) {
+          const v = 260 + m.t * 160;
+          if (far < 22) {
+            if (o.k) { best.hp = Math.min(best.maxHp, best.hp + Math.round(best.maxHp * 0.2)); this.e.emit('tim', best, this.heroes.indexOf(best)); }
+            else { dg.coins += o.v; this.e.emit('xu', best, this.heroes.indexOf(best)); }
+            return false;
+          }
+          o.x += (best.x - o.x) / far * v * dt; o.y += (best.y - o.y) / far * v * dt;
+          return true;
+        }
+        if (Math.abs(m.vx) + Math.abs(m.vy) < 1) return true;   // lies still
+        const f = Engine.kit.trace(s.walls, o, m.vx * dt, m.vy * dt, 6).fraction, drag = Math.exp(-5 * dt);
+        o.x += m.vx * dt * f; o.y += m.vy * dt * f; m.vx *= drag; m.vy *= drag;
+        return true;
+      });
+      for (const c of s.chests) {
+        if (c.opened) continue;
+        const i = this.heroes.findIndex(h => h.alive && !h.air && gap(h, c) < 40);
+        if (i < 0) continue;
+        c.opened = true;
+        this.e.emit('chest', c, i);
+        if (c.k === 'tai') { this.owe(); this.coins(c, 8 + 4 * this.floor); }
+        else this.coins(c, c.n || 8);
+        if (Math.random() < 0.5) this.loot(c, 1);
+        this.sweep = 1;
+      }
+    }
+
+    // ---- Shop
+    stepShop(dt) {
+      const dg = this.s.dg;
+      for (const g of this.s.shop) {
+        if (g.sold) continue;
+        const by = this.heroes.findIndex(h => h.alive && gap(h, g) < RULES.buyReach);
+        if (by < 0) g.wait = false;
+        // Step away before you buy the same thing again, so nobody empties the purse by standing.
+        if (by < 0 || g.wait || dg.coins < g.price) { g.p = Math.max(0, g.p - dt * 2); continue; }
+        if ((g.p += dt / RULES.buy) < 1) continue;
+        g.p = 0; g.wait = true;
+        dg.coins -= g.price;
+        if (GOODS[g.id].once) g.sold = true; else g.price = Math.round(g.price * RULES.dearer);
+        this.e.emit('mua', g, by);
+        this.heroes.forEach((p, i) => {
+          const h = this.hero[i];
+          if (g.id === 'thuoc' && p.alive) p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * 0.6));
+          if (g.id === 'ao') { h.extraArmor += 20; this.refit(p, i); }
+          if (g.id === 'com') { h.extraHp += 25; this.refit(p, i); }
+        });
+        if (g.id === 'tai') this.owe();
+        if (g.id === 'co') dg.flags++;
+        if (g.id === 'hop') {
+          const luck = Math.random(), out = {x: g.x, y: g.y + 30};
+          if (luck < 0.45) this.coins(out, roll(10, 36) * SCALE.price[this.floor - 1]);
+          else if (luck < 0.7) { this.loot(out, 1); this.loot(out, 1); }
+          else if (luck < 0.92) this.hero[by].owed++;
+          else this.coins(out, 1);
+        }
+      }
+    }
+
+    // ---- Falling and getting up
+    getUp(p, i, share) {
+      const at = {x: p.x, y: p.y};
+      Engine.kit.separateFromWalls(at, this.s.walls);
+      this.e.revive(p, i, at, 1.6);
+      p.hp = Math.max(1, Math.round(p.maxHp * share)); p.armor = Math.round(p.maxArmor * 0.5);
+      p.down = false; p.help = 0;
+      this.hero[i].safe = 0;
+    }
+    stepFall(dt) {
+      const s = this.s, dg = s.dg;
+      let up = 0;
+      this.heroes.forEach((p, i) => {
+        if (p.alive) { up++; return; }
+        const h = this.hero[i];
+        if (!p.down) p.down = true;
+        // Lì Đòn: back on their feet alone, once a floor.
+        if (h.second && this.count(p, 'lai')) { h.wake = (h.wake ?? 1.2) - dt; if (h.wake <= 0) { h.second = false; h.wake = undefined; this.getUp(p, i, 0.4); up++; } return; }
+        const k = this.heroes.findIndex(q => q.alive && !q.air && gap(q, p) < RULES.helpReach);
+        if (k < 0) { p.help = Math.max(0, p.help - dt * 0.3); return; }
+        const good = this.count(this.heroes[k], 'cuu');
+        p.help += dt / RULES.help * (good ? 2 : 1);
+        if (p.help >= 1) { this.stats[k].saves++; this.getUp(p, i, good ? 0.8 : RULES.helpHp); up++; }
+      });
+      if (up || this.heroes.some((p, i) => p.down && this.hero[i].wake > 0)) { this.lost = 0; return; }
+      // Everybody is down: a flag gets the whole party up again, otherwise the run is over.
+      this.lost = (this.lost || 0) + dt;
+      if (this.lost < 1.6) return;
+      this.lost = 0;
+      if (dg.flags > 0) {
+        dg.flags--;
+        this.hush();
+        this.heroes.forEach((p, i) => this.getUp(p, i, 0.6));
+        for (const m of this.mobs) for (const p of this.heroes) if (gap(m.p, p) < 220) this.knock(m, Math.atan2(m.p.y - p.y, m.p.x - p.x), 700);
+        this.e.emit('co', this.heroes[0], 0);
+        return;
+      }
+      this.finish('thua');
+    }
+
+    // ---- The way down, and the end
+    stepStairs(dt) {
+      const s = this.s, dg = s.dg, st = dg.stairs;
+      if (this.win > 0 && (this.win -= dt) <= 0) return this.finish('thang');
+      if (!st || this.fight) return;
+      const near = this.standing().filter(h => gap(h, st) < 74).length;
+      // Everybody on the steps goes at once; one alone waits a little for the others.
+      if (!near) { st.p = Math.max(0, st.p - dt); return; }
+      st.p = Math.min(1, st.p + dt / (near === this.standing().length ? RULES.stairs : 7));
+      if (st.p < 1) return;
+      dg.stairs = null;
+      this.heroes.forEach(p => p.score++);
+      s.winner = 0; s.phase = 'round'; s.time = 2.2;
+      this.e.emit('xuong', this.heroes[0], 0);
+    }
+    finish(result) {
+      const s = this.s;
+      s.dg.result = result;
+      s.dg.stats = this.stats.map(q => [q.kills, Math.round(q.dealt), q.saves, q.falls]);
+      if (result === 'thang') this.heroes.forEach(p => p.score++);
+      s.winner = result === 'thang' ? 0 : this.first;
+      s.phase = 'end'; s.time = 0;
+      this.hush(); s.marks = [];
+    }
+
+    // ---- A friend run by the computer. The engine's own bot aims and uses its Q; this part moves
+    // it: out of shots and warnings, at its weapon's distance, to a fallen friend, after the player.
+    ally(i, dt, think) {
+      const s = this.s, p = s.players[i], h = this.hero[i];
+      this.e.brains[i].load -= dt * 2;   // against monsters it may shoot as fast as its weapon does
+      const act = {...think()};
+      if (p.air || p.piloting || p.guard > 0) return act;
+      h.steer = (h.steer || 0) - dt;
+      if (h.steer > 0 && h.move) return {...act, ...h.move};
+      h.steer = 0.09 + Math.random() * 0.05;
+      delete act.to;
+      h.move = this.fight ? this.dodge(p, i, h) : this.follow(p, i, h);
+      // Caught on a corner: step aside for a moment, then look for the way again.
+      if (this.clock >= (h.look || 0)) {
+        if (h.spot && h.walk && gap(p, h.spot) < 12) {
+          h.aside = this.clock + 0.3 + Math.random() * 0.3; h.turn = -(h.turn || 1); h.route = 0;
+          if ((h.jam = (h.jam || 0) + 1) > 6 && h.wp && !this.fight) { p.x = h.wp.x; p.y = h.wp.y; h.jam = 0; }
+        } else h.jam = 0;
+        h.spot = {x: p.x, y: p.y}; h.look = this.clock + 0.6; h.walk = true;
+      }
+      if (!(h.move.pace > 0.5)) h.walk = false;
+      else if (this.clock < (h.aside || 0)) h.move = {...h.move, moveA: h.move.moveA + 1.9 * h.turn};
+      return {...act, ...h.move};
+    }
+    dodge(p, i, h) {
+      const s = this.s, speed = 131 * (this.e.speedMul || 1) * (Engine.statsOf(p.tankId).move || 1) * (p.swift || 1);
+      const melee = p.tankId === 'blade' || p.tankId === 'knight', want = {blade: 40, knight: 95, puppeteer: 120, chakram: 130, engineer: 190}[p.tankId] || 210;
+      const foe = this.nearest(p, 1e9), fallen = this.heroes.find(q => q.down && q !== p);
+      const goal = fallen && (!foe || gap(foe.p, fallen) > 90 || p.hp > p.maxHp * 0.5) ? fallen : null;
+      const sees = foe && this.clear(p, foe.p, 8);
+      const path = goal ? this.way({p, r: HERO, wayTime: 0}, goal) : foe && !sees ? this.way({p, r: HERO, wayTime: 0}, foe.p) : null;
+      const shots = s.bullets.filter(b => b.foe && Math.abs(b.x - p.x) < 270 && Math.abs(b.y - p.y) < 270);
+      const spikes = this.plan.spikes.filter(([x, y]) => Math.abs((x + 0.5) * T - p.x) < 160 && Math.abs((y + 0.5) * T - p.y) < 160), phase = spikePhase(s.time + 0.35);
+      let best = -Infinity, choice = {pace: 0};
+      for (let k = 0; k <= 16; k++) {
+        const still = k === 16, a = k / 16 * TAU, vx = still ? 0 : Math.cos(a) * speed, vy = still ? 0 : Math.sin(a) * speed;
+        const f = still ? 1 : Engine.kit.trace(s.walls, p, vx * 0.45, vy * 0.45, HERO).fraction;
+        const q = {x: p.x + vx * 0.4 * f, y: p.y + vy * 0.4 * f}, soon = {x: p.x + vx * 0.2 * f, y: p.y + vy * 0.2 * f};
+        let v = still ? 0 : f * 6 - 6;
+        for (const b of shots) {
+          const rx = b.x - p.x, ry = b.y - p.y, wx = b.vx - vx * f, wy = b.vy - vy * f, ww = wx * wx + wy * wy || 1;
+          const t = clamp(-(rx * wx + ry * wy) / ww, 0, 0.9), miss = Math.hypot(rx + wx * t, ry + wy * t) - b.rad - 11;
+          if (miss < 14) v -= (miss < 3 ? 46 : 16) * (1.15 - t);
+        }
+        for (const m of s.marks) {
+          if (m.k === 'spawn' || m.k === 'puff' || m.t < 0.12 && m.d > 0.5) continue;
+          const bad = m.k === 'goo' ? 5 : 58;
+          if (inMark(m, q, 20)) v -= bad * (m.d - m.t < 0.55 || m.k === 'goo' ? 1 : 0.6);
+        }
+        for (const m of this.mobs) {
+          const g = gap(q, m.p) - m.r - HERO;
+          if (g < 26 && !(melee && m === foe && g > 4)) v -= (26 - g) * (m.p.act === ACT.stun ? 0.2 : 0.9);
+        }
+        for (const [x, y] of spikes) if (phase && Math.floor(q.x / T) === x && Math.floor(q.y / T) === y) v -= 34;
+        if (path !== null && !still) v += Math.cos(a - path) * 15;
+        else if (foe) {
+          const g = gap(q, foe.p) - foe.r, off = Math.abs(g - want);
+          v -= off * (g < want ? 0.12 : 0.07);
+          if (!melee && !still) v += 2.5 * Math.abs(Math.sin(a - Math.atan2(foe.p.y - p.y, foe.p.x - p.x)));
+        }
+        if (h.dir !== undefined && !still) v += Math.cos(a - h.dir) * 2.5;
+        if (v > best) { best = v; choice = still ? {moveA: undefined, pace: 0, still: true} : {moveA: a, pace: 1}; }
+      }
+      h.dir = choice.moveA;
+      return choice;
+    }
+    // Out of a fight: help the fallen, then after the leader; alone, on to the next room.
+    follow(p, i, h) {
+      const s = this.s, lead = this.heroes.find(q => q.alive && !q.bot), down = this.heroes.find(q => q.down);
+      let goal = down, near = 30;
+      if (!goal && lead) { goal = lead; near = 92 + 26 * i; }
+      if (!goal) { goal = this.errand(p); near = 8; }
+      if (!goal || gap(p, goal) < near) return {moveA: undefined, pace: 0, fire: false};
+      if (h.goal !== goal || !h.wp || gap(p, h.wp) < 10 || (h.route = (h.route || 0) - 0.1) <= 0) { h.goal = goal; h.wp = Engine.kit.waypoint(this.e, p, goal); h.route = 0.8; }
+      return {moveA: Math.atan2(h.wp.y - p.y, h.wp.x - p.x), pace: 1, fire: false};
+    }
+    // What a party without a player does next (tests): chests, shop, side rooms, then onward.
+    errand(p) {
+      const s = this.s, dg = s.dg;
+      const coin = s.chests.find(c => !c.opened && this.roomAt(c)?.visited);
+      if (coin) return coin;
+      const good = s.shop.find(g => !g.sold && !g.wait && g.price <= dg.coins && this.roomAt(g)?.visited && (g.id !== 'thuoc' || this.heroes.some(h => h.hp < h.maxHp * 0.5)));
+      if (good) return good;
+      const open = this.rooms.filter(r => !r.visited || r.state === 'new');
+      const ready = r => r.from < 0 || this.rooms[r.from].visited;
+      const side = open.find(r => ready(r) && (r.k === 'chest' || r.k === 'trial' && !this.skipTrial || r.k === 'shop' && dg.coins >= 18));
+      const next = side || open.find(r => ready(r) && r.k !== 'shop' && r.k !== 'trial');
+      if (next) return this.middleOf(next);
+      return dg.stairs;
+    }
+  }
+
+  // Whether a point is inside a warning (pad: how much room to leave).
+  function inMark(m, q, pad = 0) {
+    const dx = q.x - m.x, dy = q.y - m.y;
+    if (m.k === 'lane' || m.k === 'spear') {
+      const u = dx * Math.cos(m.a) + dy * Math.sin(m.a), v = dy * Math.cos(m.a) - dx * Math.sin(m.a);
+      return u > -pad && u < m.l + pad && Math.abs(v) < m.r + pad;
+    }
+    const g = Math.hypot(dx, dy);
+    return m.k === 'cone' ? g < m.r + pad && Math.abs(turn(Math.atan2(dy, dx) - m.a)) < m.w + 0.15 : g < m.r + pad;
+  }
+  // Bi Sắt: where ball k of a hero is.
+  function orbAt(p, k, time) {
+    const a = time * 2.9 + k / Math.max(1, p.orbs) * TAU;
+    return {x: p.x + Math.cos(a) * 58, y: p.y + Math.sin(a) * 58};
+  }
+
+  // ---- On the wire -------------------------------------------------------------------------------
+  // Monsters, their shots and the warnings go as flat lists of whole numbers: a full room would
+  // be ten times bigger as objects. `unpack` checks every number and rebuilds the objects.
+  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear'];
+  const n0 = Math.round;
+  function pack(s) {
+    const first = s.players.findIndex(p => p.team === 'mob'), out = {...s};
+    if (first < 0) return out;
+    out.players = s.players.slice(0, first);
+    out.mobs = [];
+    s.players.forEach((p, i) => { if (i >= first && p.alive) out.mobs.push(i - first, KINDS.indexOf(p.kind), n0(p.x), n0(p.y), n0(p.a * 100), n0(p.hp), p.maxHp, p.act, n0((p.at || 0) * 100), (p.slowTime > 0 ? 1 : 0) + (p.poisonTime > 0 ? 2 : 0)); });
+    out.bullets = s.bullets.filter(b => !b.foe);
+    out.foes = [];
+    for (const b of s.bullets) if (b.foe) out.foes.push(b.id, n0(b.x), n0(b.y), n0(b.vx), n0(b.vy), b.foe, b.rad);
+    out.marks = [];
+    for (const m of s.marks) out.marks.push(m.id, MARKS.indexOf(m.k), n0(m.x), n0(m.y), n0(m.a * 100), n0(m.l), n0(m.r), n0(m.w * 100), n0(m.t * 100), n0(m.d * 100));
+    out.loot = [];
+    for (const o of s.loot) out.loot.push(o.id, n0(o.x), n0(o.y), o.k);
+    return out;
+  }
+  function unpack(s) {
+    const whole = (list, width, most) => Array.isArray(list) && list.length % width === 0 && list.length <= width * most && list.every(v => Number.isInteger(v) && Math.abs(v) < 1e9);
+    if (!whole(s.mobs, 10, MOB_SLOTS) || !whole(s.foes, 7, 256) || !whole(s.marks, 10, 64) || !whole(s.loot, 4, 80) || !Array.isArray(s.players) || !Array.isArray(s.bullets)) return false;
+    const rows = (list, width) => Array.from({length: list.length / width}, (_, k) => list.slice(k * width, k * width + width));
+    const first = s.players.length;
+    for (let k = 0; k < MOB_SLOTS; k++) s.players.push({name: '', bot: true, score: 0, kills: 0, color: 0, tankId: 'mob', team: 'mob', kind: 'nhot', r: 17, x: 0, y: 0, a: 0, body: 0, alive: false, away: true, hp: 0, maxHp: 1, armor: 0, maxArmor: 0, power: '', act: 0, at: 0});
+    for (const [k, kind, x, y, a, hp, maxHp, act, at, flags] of rows(s.mobs, 10)) {
+      const def = MOBS[KINDS[kind]];
+      if (k < 0 || k >= MOB_SLOTS || !def || hp < 0 || maxHp < 1 || act < 0 || act > 6) return false;
+      Object.assign(s.players[first + k], {kind: KINDS[kind], r: def.r, big: def.big || 0, x, y, a: a / 100, body: a / 100, hp, maxHp, act, at: at / 100, alive: true, away: false, slowTime: flags & 1 ? 0.2 : 0, poisonTime: flags & 2 ? 0.2 : 0});
+    }
+    for (const [id, x, y, vx, vy, foe, rad] of rows(s.foes, 7)) {
+      if (foe < 1 || foe > STYLES.length || rad < 1 || rad > 40) return false;
+      s.bullets.push({id, x, y, vx, vy, foe, rad, owner: first, age: 0, bounces: 0});
+    }
+    s.marks = rows(s.marks, 10).map(([id, k, x, y, a, l, r, w, t, d]) => ({id, k: MARKS[k], x, y, a: a / 100, l, r, w: w / 100, t: t / 100, d: Math.max(1, d) / 100}));
+    s.loot = rows(s.loot, 4).map(([id, x, y, k]) => ({id, x, y, k}));
+    delete s.mobs; delete s.foes;
+    return s.marks.every(m => m.k);
+  }
+  // The rest of the dungeon's own state, as a guest should see it.
+  function valid(s) {
+    const num = v => Number.isFinite(v), whole = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi, spot = p => p && num(p.x) && num(p.y);
+    const dg = s.dg, plan = s.plan, bits = (v, n) => typeof v === 'string' && v.length <= n && /^[0-3]*$/.test(v);
+    const box = b => spot(b) && num(b.w) && b.w > 0 && b.w < 2000 && num(b.h) && b.h > 0 && b.h < 2000;
+    if (!dg || !whole(dg.floor, FLOORS.length) || dg.floor < 1 || !whole(dg.coins, 1e6) || !whole(dg.flags, 99) || !Number.isInteger(dg.room) || dg.room < -1 || !Array.isArray(dg.wave) || dg.wave.length !== 2 || !dg.wave.every(v => whole(v, 99))) return false;
+    if (!bits(dg.seen, 16) || !bits(dg.shut, 40) || !bits(dg.gone, 200) || !Number.isInteger(dg.boss) || dg.boss < -1 || dg.boss >= s.players.length) return false;
+    if (!['', 'thang', 'thua'].includes(dg.result) || !num(dg.total) || (dg.stairs && !(spot(dg.stairs) && num(dg.stairs.p)))) return false;
+    if (dg.intro && !(num(dg.intro.t) && MOBS[dg.intro.k])) return false;
+    if (dg.stats && !(Array.isArray(dg.stats) && dg.stats.length <= 8 && dg.stats.every(q => Array.isArray(q) && q.length === 4 && q.every(v => whole(v, 1e9))))) return false;
+    if (!Array.isArray(s.shop) || s.shop.length > 6 || !s.shop.every(g => spot(g) && GOODS[g.id] && whole(g.price, 9999) && typeof g.sold === 'boolean' && typeof g.wait === 'boolean' && num(g.p))) return false;
+    if (!s.players.every(p => p.team === 'mob' || (Array.isArray(p.perks) && p.perks.length <= 60 && p.perks.every(id => TALENTS[id]) && typeof p.pick === 'string' && p.pick.length < 40 &&
+      (!p.pick || p.pick.split(',').every(id => TALENTS[id])) && num(p.swift) && p.swift > 0 && p.swift < 4 && whole(p.orbs, 9) && num(p.help)))) return false;
+    if (plan === undefined || plan === null) return true;
+    return whole(plan.floor, FLOORS.length) && plan.floor > 0 && whole(plan.base, 3000) && Array.isArray(plan.rooms) && plan.rooms.length <= 16 && plan.rooms.every(r => [r.x0, r.y0, r.x1, r.y1].every(v => whole(v, 200)) && ROOM_SIZE[r.k] && Number.isInteger(r.from) && r.from >= -1 && r.from < plan.rooms.length && Number.isInteger(r.d) && r.d >= -1 && r.d < 9 && Array.isArray(r.doors) && r.doors.length <= 4 && r.doors.every(v => whole(v, 40))) &&
+      Array.isArray(plan.doors) && plan.doors.length <= 40 && plan.doors.every(d => box(d) && whole(d.room, plan.rooms.length - 1)) &&
+      Array.isArray(plan.props) && plan.props.length <= 200 && plan.props.every(d => box(d) && ['crate', 'barrel'].includes(d.k) && whole(d.room, plan.rooms.length - 1)) &&
+      Array.isArray(plan.spikes) && plan.spikes.length <= 200 && plan.spikes.every(c => Array.isArray(c) && c.length === 2 && c.every(v => whole(v, 200)));
+  }
+
+  Object.assign(Dungeon, {COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, TALENTS, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark, orbAt});
+  if (typeof window !== 'undefined') window.Dungeon = Dungeon;
+  if (typeof global !== 'undefined') global.Dungeon = Dungeon;
+})();

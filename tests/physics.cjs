@@ -461,40 +461,6 @@ for(let i=0;i<1000;i++) {
  assert.equal(Math.ceil(e.state.time),600);
  step(e,60*60); assert.equal(e.state.items.length,0);
 }
-// Explore Dungeon mode: 27x19 maze, 5 Treasure Chests, team friendly-fire immunity, heal on chest (no power gift), win floor at 5/5 chests.
-{
- const e=new Engine([
-  {name:'Hero1',bot:false,color:0,tankId:'green',team:'hero'},
-  {name:'Hero2',bot:false,color:1,tankId:'red',team:'hero'},
-  {name:'Guard',bot:false,color:3,tankId:'red',team:'mob'}
- ],3,3,{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300});
- const s=e.state;
- assert.equal(s.mode,'explore');
- assert.equal(s.chests.length,5);
- assert.equal(s.zone,undefined);
- e.itemDelay=Infinity; s.walls=s.walls.slice(0,4);
- step(e,180);
- // Friendly fire check: Hero1 shoots Hero2 -> Hero2 takes no damage.
- Object.assign(s.players[0],{x:100,y:100,a:0});
- Object.assign(s.players[1],{x:200,y:100,a:Math.PI});
- step(e,1,[{fire:true,a:0},{},{}]);
- step(e,30);
- assert.equal(s.players[1].hp,110); assert.equal(s.players[1].armor,50);
- assert.equal(s.players[2].hp,110);
- // Chest opening heals hurt hero & increments chestsOpened; opening all 5 clears the floor!
- s.players[0].hp=50;
- for(const ch of s.chests){
-  Object.assign(s.players[0],{x:ch.x,y:ch.y});
-  step(e,1);
- }
- assert.equal(s.chestsOpened,5);
- assert.equal(s.players[0].hp,110); // +30 per chest, capped at max health
- assert.equal(s.players[0].power,''); // chests no longer hand out powers
- step(e,10);
- assert.equal(s.phase,'round');
- assert.equal(s.players[0].score,1);
- assert.equal(s.players[1].score,1);
-}
 // Quick mode: faster speedMul movement and infinite round time (never times out while >=2 alive).
 {
  const e=new Engine([{name:'A',bot:false},{name:'B',bot:false}],5,3,{mode:'quick',cols:15,rows:9,zone:false,speedMul:1.16,roundTime:0});
@@ -1998,28 +1964,14 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  for(const kind of maps.ARENA_KINDS)for(const [c,r] of [[25,15],[29,17]])for(let n=0;n<6;n++){
   const m=maps.arenaMap(c,r,kind);legal(m,c,r);assert.equal(reach(m),c*r,kind.name+' is connected');mirrored(m,c,r,kind.name);
  }
- for(let n=0;n<20;n++){
-  const m=maps.dungeonMap(27,19,1+n%3);legal(m,27,19);assert.equal(reach(m),513,'dungeon is connected');
-  assert(m.spots.hero.length>=4&&m.spots.mob.length>=4,'dungeon has a hall and guard rooms');
-  assert(m.spots.chest.length>=6,'chests go in the rooms');
-  for(const c of [...m.spots.hero,...m.spots.mob,...m.spots.chest])assert.notEqual(m.terrain[c],'w','nothing starts in the underground pool');
-  assert(m.landmarks.some(l=>l.name==='Sảnh Vào')&&m.landmarks.some(l=>l.name==='Kho Báu'));
- }
  for(let n=0;n<8;n++){
   const m=maps.royaleMap(65,45);legal(m,65,45);assert.equal(reach(m),2925,'island is connected');
   assert(m.landmarks.some(l=>l.name==='Thành Cổ')&&m.landmarks.length>=8,'named places on the island');
   const count=ch=>[...m.terrain].filter(t=>t===ch).length;
   assert(count('w')>100&&count('x')>=4&&count('f')>40&&count('b')>40,'sea, bridges, houses and woods');
  }
- // Spawns never in water, explore guards start away from the heroes, chests sit in rooms.
+ // Spawns never in water.
  for(let n=0;n<10;n++){
-  const roster=Array.from({length:6},(_,i)=>({name:'p'+i,bot:true,tankId:'red',team:i<2?'hero':'mob'}));
-  const e=new Engine(roster,1,0,{mode:'explore',cols:27,rows:19,chests:5});const s=e.state;
-  const cell=p=>Math.floor(p.x/64)+Math.floor(p.y/64)*27;
-  for(const p of s.players)assert.notEqual(s.terrain[cell(p)],'w');
-  const [h0]=s.players;
-  for(const p of s.players.slice(2))assert(Math.hypot(p.x-h0.x,p.y-h0.y)>64*4,'guards start in rooms away from the entrance');
-  assert(s.chests.every(c=>'tcf'.includes(s.terrain[cell(c)])),'chests in rooms');
   const r=new Engine(Array.from({length:12},(_,i)=>({name:'p'+i,bot:true,tankId:'red'})),1,0,{mode:'royale',cols:65,rows:45,zone:true}).state;
   for(const p of r.players)assert.notEqual(r.terrain[Math.floor(p.x/64)+Math.floor(p.y/64)*65],'w','nobody lands in the sea');
  }

@@ -1,6 +1,6 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Chín skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Cảnh: nền, tường, nước, bụi, ánh sáng, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Bản đồ, địa hình, cổng | `tank-rush-map-design` | `level-design`, `procedural-gen`, `roguelike` |
+| Hầm Ngục và thiết kế gameplay nói chung: quái, trùm, đòn đánh, phần thưởng, độ khó | `tank-rush-dungeon` | `combat-design`, `game-design-core`, `game-balance`, `game-balance-sim`, `game-quality-gate`, `systemic-game-design`, `gameplay-mechanism-designer`, `game-design-reality-check`, `game-designer`, `game-detail-bar`, `game-superpowers` |
 | Âm thanh, rung, cảm giác đánh | `tank-rush-feel-audio` | `game-feel`, `gamedev-craft-feedback`, `gamedev-craft-audio`, `game-audio`, `control-feel` |
 | Chơi mạng, ghép trận | `tank-rush-netcode` | `game-networking`, `gamedev-craft-coop` |
 | Giật, tụt khung hình | `tank-rush-performance` | `gamedev-craft-frame-pacing`, `gamedev-craft-movement` |
@@ -95,6 +96,40 @@ Ngày lấy về: 22/12/2026.
 | flynn-eye/pixel-art-creator-skill, IntoFlameZ/game-ui-design | Không có giấy phép |
 | with-pebbly/aseprite-ai-artist, aigengame/aseprite-automation | Cần phần mềm Aseprite |
 | SpriteCook/skills, PixelLab, comfyui-text-to-sprite-mcp, lovgame-skill | Cần máy tạo ảnh trả phí hoặc máy chủ bên ngoài |
+
+## Skill gameplay
+
+Ngày lấy về: 22/12/2026.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã sửa |
+| --- | --- | --- | --- | --- |
+| `combat-design`, `game-design-core` | github.com/omer-metin/skills-for-antigravity | Apache 2.0 | `e8dcf4e87379` | Viết lại dòng mô tả và mục References (bản gốc bắt coi tài liệu đi kèm là nguồn đúng duy nhất); thêm ghi chú |
+| `game-balance`, `game-quality-gate` | github.com/6afe/claude-code-game-dev | MIT | `88e6d3f` | Bỏ mục "Execution contract" (ra lệnh cho agent), bỏ các ví dụ dài của `game-quality-gate`; viết lại dòng mô tả; thêm ghi chú |
+| `systemic-game-design` | github.com/pauloperrotta/systemic-game-design-skill | MIT | `68567db` | Chỉ chép bản tiếng Anh; thêm ghi chú |
+| `gameplay-mechanism-designer`, `game-design-reality-check` | github.com/qiuaoru-coder/game-design-agent-skills | MIT | `29e8c759ca26` | Bỏ `agents/`; giữ THIRD_PARTY_NOTICES.md; thêm ghi chú |
+| `game-designer` | github.com/setcodes/gamedev-skills | MIT | `096c224` | Bỏ `agents/`; thêm ghi chú |
+| `game-balance-sim` | github.com/Dungeons-Moles/game-balance-sim (thư mục `skill/`) | MIT | `83f6443` | Chỉ chép tài liệu, không chép `template/`; thêm ghi chú trỏ tới `tests/dungeon-run.cjs` |
+| `game-detail-bar` | github.com/Xyloforge/claude-game-skills | MIT | `e5ef9c2` | Bỏ script đo máy điện thoại và các hướng dẫn 3D, voxel, thế giới mở, đi cảnh; thêm ghi chú |
+| `game-superpowers` | github.com/mike007jd/game-superpowers | MIT | `a1796f6fd795` | Thêm ghi chú |
+
+`tank-rush-dungeon` do Claude viết cho repo này, kèm công cụ chụp Hầm Ngục (`dungeon-shots.cjs`).
+
+Đã kiểm tra trước khi chép: đọc SKILL.md, dò mọi tệp tìm lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn, ký tự Unicode ẩn và đường gửi dữ liệu. Mười một skill này chỉ còn tài liệu, không có tệp chạy được.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| Muratovnik/gamedesign-skills | Các skill trỏ chéo tới dự án Assay bên ngoài |
+| Wilson520403/game-design-skills | Bản tóm tắt sách còn bản quyền |
+| kociden/sakurai-skill, bộ của Stanestane | Không có giấy phép rõ ràng |
+| op7418/guizang | AGPL |
+| mirmirkedi/balance-sim | Phải chạy công cụ riêng; đã có `tests/dungeon-run.cjs` |
+| Whaocaii/ai-game-skills, AbsolutelySkilled | Quá ngắn hoặc không còn skill game |
+| lucemia/game-dna | Là các mô-đun mã, không phải tài liệu |
+| 6afe `procedural-content-generation`, `playtesting`, `game-feel`; omer-metin `game-design` | Trùng với skill đã có |
+| Các thể loại khác của awesome-gamedev-agent-skills | Viết cho Godot, Unity, Unreal |
+| Plugin GameGene | Cần máy chủ MCP bên ngoài |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

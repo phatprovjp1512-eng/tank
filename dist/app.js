@@ -248,6 +248,38 @@ function sound(type){
     case 'pickup':case 'shield':tone(620,1130,.17);tone(1150,1490,.14,.03,.08);break;
     case 'chest':[523,659,784,1047].forEach((v,i)=>tone(v,v*1.04,.16,.055,i*.06,'triangle'));break;
     case 'explode':tone(143,25,.57,.11,0,'sawtooth');tone(88,25,.38,.08,.07);break;
+    // Hầm Ngục: monsters, gates, loot, bosses.
+    case 'quaiHa':tone(420,110,.12,.035,0,'square');tone(900,260,.06,.014,0,'triangle');break;
+    case 'quaiToHa':tone(300,40,.5,.09,0,'sawtooth');hiss(900,160,.5,.09);tone(660,990,.2,.03,.18,'triangle');break;
+    case 'guc':tone(440,90,.45,.06,0,'triangle');tone(220,60,.4,.04,.08,'sawtooth');break;
+    case 'offer':[660,880,1100].forEach((v,i)=>tone(v,v*1.02,.1,.03,i*.07,'triangle'));break;
+    case 'tai':[523,784,1047,1568].forEach((v,i)=>tone(v,v,.14,.035,i*.05,'triangle'));break;
+    case 'ne':tone(900,1800,.09,.025,0,'sine');break;
+    case 'giapKeng':tone(2100,1700,.05,.022,0,'square');tone(3200,2600,.04,.012,.01,'sine');break;
+    case 'no':tone(150,28,.45,.1,0,'sawtooth');hiss(1400,120,.4,.13);break;
+    case 'choang':[1200,1500,1200,1500].forEach((v,i)=>tone(v,v,.05,.018,i*.07,'sine'));break;
+    case 'goi':tone(180,520,.3,.035,0,'triangle');tone(360,760,.25,.02,.06,'square');break;
+    case 'phun':tone(520,180,.12,.025,0,'triangle');break;
+    case 'banTen':tone(1100,380,.07,.02,0,'triangle');hiss(2200,900,.09,.025);break;
+    case 'huc':tone(90,190,.35,.05,0,'sawtooth');hiss(300,700,.3,.05);break;
+    case 'dap':tone(130,36,.3,.09,0,'square');hiss(500,120,.25,.08);break;
+    case 'dam':tone(700,240,.09,.03,0,'sawtooth');break;
+    case 'vung':hiss(700,1700,.16,.05);break;
+    case 'roi':tone(260,70,.16,.04,0,'square');hiss(900,300,.12,.04);break;
+    case 'gam':tone(150,62,.9,.1,0,'sawtooth');tone(97,45,.9,.07,.04,'square');hiss(500,180,.8,.07);break;
+    case 'trumRa':tone(65,62,1.1,.07,0,'sawtooth');[196,185,165].forEach((v,i)=>tone(v,v*.98,.34,.04,.1+i*.3,'square'));break;
+    case 'dot':tone(330,330,.09,.03,0,'square');tone(440,440,.12,.03,.1,'square');break;
+    case 'cong':tone(210,60,.18,.06,0,'square');hiss(1800,500,.16,.05,.02);tone(120,60,.12,.05,.14,'square');break;
+    case 'mocong':tone(90,230,.32,.035,0,'sawtooth');hiss(500,1500,.3,.04);break;
+    case 'sach':[659,784,988].forEach((v,i)=>tone(v,v,.13,.04,i*.08,'triangle'));break;
+    case 'haBoss':tone(200,24,1.1,.12,0,'sawtooth');hiss(1500,90,1,.13);[392,523,659,784,1047,1319].forEach((v,i)=>tone(v,v,.28,.045,.45+i*.1));break;
+    case 'chong':tone(1500,700,.05,.016,0,'square');hiss(3000,1500,.07,.03);break;
+    case 'thung':tone(260,90,.1,.045,0,'square');hiss(1200,400,.14,.06);break;
+    case 'xu':tone(1320,1320,.04,.02,0,'square');tone(1760,1760,.08,.02,.04,'square');break;
+    case 'tim':tone(660,990,.12,.03,0,'sine');tone(880,1320,.12,.02,.07,'sine');break;
+    case 'mua':tone(990,990,.06,.035,0,'square');tone(1320,1320,.06,.035,.07,'square');tone(1980,1980,.14,.03,.14,'triangle');break;
+    case 'co':[262,392,523,784,1047].forEach((v,i)=>tone(v,v*1.01,.24,.045,i*.08,'triangle'));break;
+    case 'xuong':[520,440,370,310].forEach((v,i)=>tone(v,v*.94,.13,.04,i*.11,'triangle'));break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
     case 'go':tone(900,900,.27);break;
     case 'count':tone(520,520,.13,.03);break;
@@ -552,7 +584,7 @@ function openShop(){
 }
 $('shop').onclick=openShop;
 
-// Game modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (27x19), 3) Bắn Nhau Nhanh (15x9),
+// Game modes: 1) Chạy Bo 10p (65x45), 2) Thám Hiểm Hầm Ngục (co-op, dungeon.js), 3) Bắn Nhau Nhanh (15x9),
 // 4) Hỗn Chiến 7 Tướng (25x15, one of each hero but Vòng Đao, everyone for themselves)
 const GAME_MODES={
   royale:{
@@ -562,10 +594,11 @@ const GAME_MODES={
     opts:{mode:'royale',cols:129,rows:89,zone:true,roundTime:600,target:1,lobby:15,drop:true}
   },
   explore:{
-    id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
-    badge:'SƯƠNG MÙ · 5 RƯƠNG & 4 LÍNH GÁC',accent:'#ffcf40',
-    desc:'Khám phá hầm ngục 27×19 trong sương mù qua 3 tầng: Hầm Ngục, Hang Nấm, Lăng Mộ Cổ. Mở 5 Rương Kho Báu hoặc hạ hết 4 Lính Gác.',
-    opts:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3}
+    id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Hầm Ngục',
+    badge:'1–4 NGƯỜI CÙNG ĐỘI · 3 TẦNG · 3 TRÙM',accent:'#ffcf40',
+    desc:'Cùng bạn bè đi qua 3 tầng: Hầm Đá, Hang Nấm, Lăng Mộ Cổ. Vào phòng là cửa khoá, dọn sạch quái mới mở. Nhặt xu mua đồ ở quầy Cụ Rùa, chọn 1 trong 3 Tài Lẻ để mạnh dần, đứng cạnh bạn gục để cứu, hạ trùm rồi xuống tầng. Mỗi lần đi, phòng và quái một khác.',
+    // Rooms, monsters, talents, shop and bosses: dist/dungeon.js.
+    opts:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS,zone:false,roundTime:0,speedMul:Dungeon.PACE,target:3}
   },
   quick:{
     id:'quick',name:'Bắn Nhau Nhanh',shortName:'Bắn Nhanh',
@@ -661,24 +694,39 @@ function royaleBots(roster,seed=Math.floor(Math.random()*1e6)){
   }
   return bots;
 }
-const DUNGEON_MOBS=[
-  {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
-  {name:'Lính Gác 2',color:0,tankId:'green',bot:true,team:'mob'},
-  {name:'Lính Gác 3',color:3,tankId:'green',bot:true,team:'mob'},
-  {name:'Lính Gác 4',color:1,tankId:'red',bot:true,team:'mob'}
-];
+// Hầm Ngục: friends played by the machine, each a hero nobody in the party has. The order comes from
+// `seed`, so host and guests build the same roster. The monsters are added by dungeon.js.
+function dungeonMates(roster,count,seed=Math.floor(Math.random()*1e6)){
+  const pool=BRAWL_HEROES.filter(id=>!roster.some(p=>p.tankId===id));
+  return Array.from({length:count},(_,k)=>{
+    const st=starterById(pool.splice((seed*7+k*3)%pool.length,1)[0]);
+    return {name:st.name,bot:true,color:st.colorIndex,tankId:st.id,team:'hero'};
+  });
+}
+function startDungeon(mates){
+  const st=activeStarter(), roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'}];
+  roster.push(...dungeonMates(roster,mates));
+  begin('solo',roster,0,{...GAME_MODES.explore.opts});
+}
+function openDungeon(){
+  panel('Thám Hiểm Hầm Ngục',
+    heroBar()+
+    '<div class="dungeon-how"><p><b>Cửa khoá</b> tới khi phòng sạch quái. Vệt đỏ trên đất là chỗ sắp bị đánh: bước ra ngoài.</p>'+
+    '<p><b>Tài Lẻ</b>: dọn tinh anh, thử thách hay mở rương thì được chọn 1 trong 3 (phím 1, 2, 3).</p>'+
+    '<p><b>Bạn gục</b>: đứng cạnh vài giây là bạn dậy. Cả đội gục mới thua.</p></div>'+
+    '<div class="dungeon-go"><button class="yellow" id="dungeon-mates">Đi cùng 2 đồng đội máy</button>'+
+    '<button class="match-btn" id="dungeon-room">Rủ bạn bè (tạo phòng)</button>'+
+    '<button id="dungeon-solo">Đi một mình</button></div>',openModePicker,true);
+  wireHeroBar();
+  $('dungeon-mates').onclick=()=>startDungeon(2);
+  $('dungeon-solo').onclick=()=>startDungeon(0);
+  $('dungeon-room').onclick=()=>requireAuthFor(()=>{openCreateRoom();net.setMode('explore');renderLobbyMode('explore')});
+}
 
 function startOfflineMode(modeId){
   const cfg=GAME_MODES[modeId]||GAME_MODES.royale;
   const st=activeStarter();
-  if(modeId==='explore'){
-    const roster=[
-      {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
-      ...DUNGEON_MOBS.map(m=>({...m}))
-    ];
-    begin('solo',roster,0,{...cfg.opts});
-    return;
-  }
+  if(modeId==='explore'){openDungeon();return}
   if(modeId==='brawl'){
     const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id}];
     roster.push(...brawlBots([st.id],7-roster.length));
@@ -788,16 +836,16 @@ let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=
 let lastGround='';
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false,pickTap=0;
 // Lao Thủ's dive from the Q button: dragging it picks direction and distance (skillAimA, skillReach).
 let skillOrigin,skillDrag,skillAimA,skillReach;
 // Hold-to-aim Q: holding Q (or the skill button) shows where the skill will go; letting go casts
 // it, right click or dropping the finger on the cancel chip calls it off.
 let skillHold=null,skillCastKey=false;
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],remotePicks=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;pickTap=0;
   skillOrigin=skillDrag=skillAimA=skillReach=undefined;
   skillHold=null;skillCastKey=false;$('skill-cancel').hidden=true;
   if(arena)arena.skillAim=null;
@@ -873,6 +921,7 @@ function lobby(host){
       tab.onclick=()=>{
         if(net?.setMode(tab.dataset.mode)===false){
           if(tab.dataset.mode==='team'&&net.count>8)notice('Đấu Đội tối đa 8 người (4 đấu 4).');
+          if(tab.dataset.mode==='explore'&&net.count>4)notice('Hầm Ngục tối đa 4 người một đội.');
           return;
         }
         renderLobbyMode(tab.dataset.mode);
@@ -927,11 +976,11 @@ function renderRoster(data){
       list.append(col);
     }
   }else{
-    const slots=Math.max(6,Math.min(12,data.names.length+2));
+    const cap=data.gameMode==='explore'?4:12, slots=Math.max(Math.min(6,cap),Math.min(cap,data.names.length+2));
     for(let i=0;i<slots;i++){
       if(i<data.names.length){list.append(slotRow(data,i));continue}
       const row=document.createElement('div');row.className='slot';
-      row.textContent='Trống ('+(i+1)+'/12)';list.append(row);
+      row.textContent='Trống ('+(i+1)+'/'+cap+')';list.append(row);
     }
   }
   // Switch team (Đấu Đội, not while looking for a match).
@@ -945,13 +994,14 @@ function renderRoster(data){
     $('swap-team').onclick=()=>net?.chooseTeam(other);
   }
   if($('start')){
-    const n=data.names.length, royale=data.gameMode==='royale';
-    $('start').disabled=team||royale?!!data.search:n<2;
+    const n=data.names.length, royale=data.gameMode==='royale', dungeon=data.gameMode==='explore';
+    $('start').disabled=team||royale||dungeon?!!data.search:n<2;
     $('start').textContent=team?(n>=8?'Bắt đầu · 4 đấu 4':'Bắt đầu · '+n+' người + '+(8-n)+' bot'):
       royale?'Bắt đầu · '+n+' người + '+(ROYALE_SIZE-n)+' bot':
+      dungeon?(n>1?'Xuống hầm · '+n+' người':'Xuống hầm · bạn + 2 đồng đội máy'):
       n<2?'Chờ người chơi (2–12)':'Bắt đầu · '+n+'/12';
   }
-  for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8);
+  for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8)||(tab.dataset.mode==='explore'&&data.names.length>4);
   if($('guest-wait'))$('guest-wait').textContent=data.search?'Chủ phòng đang tìm đội đối thủ…':'Đợi chủ phòng chọn chế độ và bắt đầu…';
   searchUi(data);
 }
@@ -1075,7 +1125,7 @@ function onNetwork(event,data){
         return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':isTeam?(data.teams?.[i]||'A'):''};
       });
       if(isTeam)roster.push(...teamBots(roster,data.match||1));
-      if(isExplore)roster.push(...DUNGEON_MOBS.map(m=>({...m})));
+      if(isExplore&&roster.length===1)roster.push(...dungeonMates(roster,2,data.match||1));
       if(cfg.id==='brawl'){
         roster.push(...brawlBots(roster.map(r=>r.tankId),7-roster.length));
         if(roster.length>7){opts.cols=29;opts.rows=17}
@@ -1098,6 +1148,7 @@ function onNetwork(event,data){
         remoteSkillTaps[data.index]=true;remoteSkillA[data.index]=data.input.skillA;
       }
       if(data.input.reload&&!remoteInputs[data.index]?.reload)remoteReloadTaps[data.index]=true;
+      if(data.input.pick)remotePicks[data.index]=data.input.pick;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
       break;
@@ -1111,7 +1162,7 @@ function onNetwork(event,data){
       if(engine?.state.players[data]){
         const p=engine.state.players[data];p.bot=true;
         if(!finished)notice(p.name+' đã rời trận. Máy sẽ chơi thay.');
-        else if(net.count<2&&state?.mode!=='team'&&$('again')){$('again').disabled=true;$('again').textContent='Bạn chơi đã rời trận'}
+        else if(net.count<2&&state?.mode!=='team'&&!state?.dg&&$('again')){$('again').disabled=true;$('again').textContent='Bạn chơi đã rời trận'}
       }
       break;
     case 'error':quit();notice(data);break;
@@ -1139,6 +1190,8 @@ window.addEventListener('keydown',e=>{
     }
   }else if(e.code==='KeyM'){
     if(!e.repeat){e.preventDefault();toggleMap()}
+  }else if(/^(Digit|Numpad)[1-3]$/.test(e.code)&&!$('talents').hidden){
+    if(!e.repeat){e.preventDefault();pickTap=Number(e.code.at(-1))}
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat&&!skillHold)skillHold={key:true};
@@ -1333,6 +1386,7 @@ function input(i){
     }
     skillCastKey=false;
     command.reload=keys.has('KeyR')||reloadTap;
+    if(pickTap){command.pick=pickTap;pickTap=0}
     tap=false;
     skillTap=false;
     reloadTap=false;
@@ -1369,13 +1423,14 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   $('home').hidden=true;$('battle').hidden=false;
   $('battle').classList.toggle('shared',mode==='shared');
   $('banner').hidden=true;
+  $('talents').hidden=true;$('talents').dataset.offer='';
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
   $('map-btn').classList.remove('active');
   // Zoomed camera: every solo/online map is bigger than the view, so the map button is always there.
   $('map-btn').hidden=!(type!=='shared'||opts.cols>15||opts.rows>9);
 
-  // Build mode-aware top HUD: Explore (Me + Chests + first guard), Royale (Me + Alive/Kills + a rival), Quick (all 4 cards)
+  // Build mode-aware top HUD: Hầm Ngục (the party + coins), Royale (Me + Alive/Kills + a rival), Quick (all 4 cards)
   const scoresEl=$('scores');
   scoresEl.innerHTML='';
   const isExplore=opts.mode==='explore';
@@ -1388,20 +1443,28 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
       '<i>–</i><b style="color:'+TEAM_COLORS.B+'"><strong id="score-b">0</strong> ĐỎ</b></span>'+
       '<span class="kills">Hạ <b id="kill-count">0</b> · Ngã <b id="death-count">0</b></span>';
     scoresEl.append(pill);
-  }else if(roster.length<=4&&!isExplore){
+  }else if(isExplore){
+    // Hầm Ngục: the party (you first), then the shared purse and flags.
+    scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
+    roster.forEach((entry,i)=>{
+      if(i===me)return;
+      const card=buildScoreCard(entry,entry.color);
+      card.classList.add('mate');card.dataset.idx=String(i);
+      scoresEl.append(card);
+    });
+    const pill=document.createElement('div');
+    pill.className='alive-pill purse';pill.id='hud-alive';
+    pill.innerHTML='<span title="Xu của cả đội"><i class="coin"></i><strong id="coins">0</strong></span><span class="flags" title="Cờ Hồi Sinh: cả đội gục vẫn đứng dậy một lần"><i class="flag"></i><b id="flags">1</b></span>';
+    scoresEl.append(pill);
+  }else if(roster.length<=4){
     roster.forEach((entry)=>scoresEl.append(buildScoreCard(entry,entry.color)));
   }else{
     scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
     const pill=document.createElement('div');
     pill.className='alive-pill';pill.id='hud-alive';
-    if(isExplore){
-      pill.innerHTML='<span>Rương <strong id="chest-count">0/'+(opts.chests||5)+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
-    }else{
-      pill.innerHTML='<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
-    }
+    pill.innerHTML='<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
     scoresEl.append(pill);
-    const guardIdx=roster.findIndex((r,idx)=>idx!==me&&r.team==='mob');
-    const rivalIdx=guardIdx>=0?guardIdx:(me===0?1:0);
+    const rivalIdx=me===0?1:0;
     const rivalCard=buildScoreCard(roster[rivalIdx],roster[rivalIdx].color,'hud-rival');
     rivalCard.dataset.idx=String(rivalIdx);
     scoresEl.append(rivalCard);
@@ -1443,7 +1506,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   }
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
-  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];ack=[];
+  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];remotePicks=[];ack=[];
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
@@ -1469,7 +1532,7 @@ function result(){
   finished=true;release();
   const acc=getAccount();
   const teamMode=state.mode==='team', myTeam=state.players[me]?.team;
-  const won=state.mode==='explore'?(state.players[state.winner]?.team==='hero'||state.winner===me):
+  const won=state.dg?state.dg.result==='thang':
     teamMode?(state.winner>=0&&state.players[state.winner]?.team===myTeam):(state.winner===me);
   if(mode!=='shared'&&acc){
     updateAccount({
@@ -1480,16 +1543,18 @@ function result(){
   if(won||mode==='shared')sound('win');
   const winner=state.players[state.winner];
   const teamName=t=>t==='A'?'Đội Xanh':'Đội Đỏ';
-  const title=state.mode==='explore'
-    ?(won?'Chinh phục Hầm Ngục thành công!':'Hầm Ngục đã đánh bại bạn!')
+  const title=state.dg
+    ?(won?'Cả đội đã phá đảo Hầm Ngục!':'Cả đội gục ở tầng '+state.dg.floor+' · '+Dungeon.FLOORS[state.dg.floor-1].name)
     :teamMode?(!winner?'Hòa!':won?'Đội bạn thắng!':teamName(winner.team)+' thắng!')
     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
   const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
-  const learned=engine&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
-  panel(title,scoreLine+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
+  const learned=engine&&!state.dg&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
+  $('talents').hidden=true;
+  panel(title,(state.dg?dungeonSummary(won):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
     (!net?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
     '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);
+  if(state.dg)dungeonRows($('list'));
   const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0)||(a.deaths||0)-(b.deaths||0));
   const resultRow=p=>{
     const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:p.i%4;
@@ -1508,21 +1573,70 @@ function result(){
       ranking.filter(p=>p.team===t).forEach(p=>col.append(resultRow(p)));
       $('list').append(col);
     }
-  }else for(const p of ranking)$('list').append(resultRow(p));
+  }else if(!state.dg)for(const p of ranking)$('list').append(resultRow(p));
   if($('again')){
-    $('again').disabled=!!net&&net.count<2&&!teamMode;
+    $('again').disabled=!!net&&net.count<2&&!teamMode&&!state.dg;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
+    $('again').onclick=()=>net?net.start(mapOpts.target||1):begin(mode,state.players.filter(p=>p.tankId!=='mob').map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
   }
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
   $('leave').onclick=quit;
 }
 
+// Hầm Ngục, after the run: how far and how long, then what each one did and which talents they took.
+const clock=secs=>Math.floor(secs/60)+':'+String(Math.floor(secs%60)).padStart(2,'0');
+function dungeonSummary(won){
+  const d=state.dg, rooms=[...d.seen].filter(v=>v==='3').length;
+  return '<p class="run-line">'+(won?'Đủ 3 tầng, 3 trùm':'Tầng '+d.floor+'/'+state.target+' · dọn '+rooms+' phòng ở tầng này')+' · <b>'+clock(d.total)+'</b> · còn '+d.coins+' xu</p>';
+}
+function dungeonRows(list){
+  list.className='run-list';
+  const best=k=>Math.max(...(state.dg.stats||[]).map(v=>v[k]));
+  state.players.forEach((p,i)=>{
+    if(p.tankId==='mob')return;
+    const [kills=0,dealt=0,saves=0,falls=0]=state.dg.stats?.[i]||[], row=document.createElement('div');
+    const praise=saves&&saves===best(2)?'Bạn tốt':dealt===best(1)?'Mạnh tay':kills===best(0)?'Dọn quái giỏi':falls===0?'Không gục lần nào':'';
+    row.className='slot run-row'+(i===me?' me':'');row.style.color=paints[p.color%4][0];
+    row.innerHTML=tankDot(p.color%4)+'<div><strong></strong><span class="run-perks">'+perkIcons(p.perks)+'</span></div>'+
+      '<small>Hạ <b>'+kills+'</b> · Đánh <b>'+Math.round(dealt).toLocaleString('vi-VN')+'</b><br>Cứu <b>'+saves+'</b> · Gục <b>'+falls+'</b>'+(praise?'<em>'+praise+'</em>':'')+'</small>';
+    row.querySelector('strong').textContent=p.name+(p.bot?' (máy)':'');
+    list.append(row);
+  });
+}
+function perkIcons(perks=[]){
+  const count={};
+  for(const id of perks)count[id]=(count[id]||0)+1;
+  return Object.entries(count).map(([id,n])=>'<span class="perk" title="'+Dungeon.TALENTS[id].name+': '+Dungeon.TALENTS[id].text+'"><img alt="'+Dungeon.TALENTS[id].name+'" src="'+Arena.talentIcon(id)+'">'+(n>1?'<i>'+n+'</i>':'')+'</span>').join('');
+}
+// The three talents on offer: cards over the picture; the fight goes on behind them.
+function talentCards(s){
+  const box=$('talents'), p=s.players[me], offer=s.phase==='end'||!p?.pick?'':p.pick;
+  if(box.dataset.offer===offer)return;
+  box.dataset.offer=offer;box.hidden=!offer;
+  if(!offer)return;
+  box.innerHTML='<h3>Chọn 1 Tài Lẻ</h3>'+offer.split(',').map((id,k)=>{
+    const t=Dungeon.TALENTS[id], n=(p.perks||[]).filter(q=>q===id).length;
+    return '<button type="button" data-pick="'+(k+1)+'"><kbd>'+(k+1)+'</kbd><img alt="" src="'+Arena.talentIcon(id)+'"><strong>'+t.name+(n?' <i>'+(n+1)+'/'+t.max+'</i>':'')+'</strong><span>'+t.text+'</span></button>';
+  }).join('');
+  for(const b of box.querySelectorAll('button'))b.onclick=()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()};
+  sound('offer');
+}
+// What to do right now, when it is not simply fighting on.
+function dungeonTip(s,p){
+  const d=s.dg, near=(q,r)=>Math.hypot(q.x-p.x,q.y-p.y)<r;
+  if(!p.alive)return ['Bạn gục rồi · đồng đội đứng cạnh vài giây là bạn dậy','#ffb0a0'];
+  const friend=s.players.find(q=>!q.alive&&q.team==='hero'&&!q.away&&q!==p);
+  if(friend)return [near(friend,60)?'Đang cứu '+friend.name+'…':friend.name+' đang gục · đứng cạnh để cứu','#8dffb0'];
+  if(d.stairs)return ['Trùm đã gục · nhặt đồ rồi cả đội đứng vào cầu thang để xuống tầng','#8df2ff'];
+  if(s.shop.some(g=>!g.sold&&near(g,300)))return ['Quầy Cụ Rùa · đứng sát món đồ một lúc để mua, xu là của cả đội','#ffe27a'];
+  return null;
+}
+
 function put(id,text){const el=$(id);if(el&&el.textContent!==text)el.textContent=text}
-function syncScoreCard(el,p,hearts=0){
+function syncScoreCard(el,p,hearts=0,points=p?.score){
   if(!el||!p)return;
   const pts=el.querySelector('.pts');
-  if(pts&&pts.textContent!==String(p.score))pts.textContent=p.score;
+  if(pts&&pts.textContent!==String(points))pts.textContent=points;
   const maxHp=p.maxHp||1;
   const hp=Math.max(0,Math.round(p.hp??(p.alive?maxHp:0)));
   const armor=Math.max(0,Math.round(p.armor||0)), maxArmor=p.maxArmor||0;
@@ -1553,7 +1667,7 @@ function syncScoreCard(el,p,hearts=0){
 function hud(s){
   const secs=Math.ceil(s.time);
   const isExplore=s.mode==='explore';
-  const roundMsg=s.winner<0?'Hòa!':isExplore?(s.players[s.winner]?.team==='hero'?'Qua Tầng '+s.round+'!':'Thất bại Tầng '+s.round):s.players[s.winner].name+' +1';
+  const roundMsg=s.winner<0?'Hòa!':isExplore?'Xuống tầng '+(s.round+1):s.players[s.winner].name+' +1';
   const message=s.phase==='countdown'?secs:s.phase==='round'?roundMsg:'';
   $('banner').hidden=!message;
   if(message)put('banner',String(message));
@@ -1570,17 +1684,23 @@ function hud(s){
     put('score-b',String(s.teamScore?.B||0));
     put('kill-count',String(s.players[me]?.kills||0));
     put('death-count',String(s.players[me]?.deaths||0));
-  }else if(s.players.length<=4&&!isExplore){
+  }else if(isExplore){
+    const mine=s.players[me];
+    syncScoreCard($('hud-me'),mine,0,mine?.kills||0);
+    for(const el of all('#scores .mate')){
+      const p=s.players[Number(el.dataset.idx)];
+      syncScoreCard(el,p,0,p.kills||0);
+      el.classList.toggle('down',!p.alive);
+    }
+    put('coins',String(s.dg.coins));put('flags',String(s.dg.flags));
+    talentCards(s);
+  }else if(s.players.length<=4){
     const scores=$('scores').children;
     s.players.forEach((p,i)=>syncScoreCard(scores[i],p,s.hearts));
   }else{
     syncScoreCard($('hud-me'),s.players[me],s.hearts);
-    if(isExplore){
-      put('chest-count',(s.chestsOpened||0)+'/'+(s.chestGoal||5));
-    }else{
-      const alive=s.players.filter(p=>p.alive).length;
-      put('alive-count',alive+'/'+s.players.length);
-    }
+    const alive=s.players.filter(p=>p.alive).length;
+    put('alive-count',alive+'/'+s.players.length);
     put('kill-count',String(s.players[me]?.kills||0));
     const rEl=$('hud-rival');
     if(rEl){
@@ -1598,8 +1718,8 @@ function hud(s){
 
   const mins=Math.floor(secs/60), rem=secs%60;
   const infinite=Boolean(s.unlimited||(s.mode==='quick'&&!mapOpts.roundTime)||isTest);
-  put('time',s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):s.mode==='team'?'Đấu Đội':(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
-  $('time').title=infinite?'Vô hạn thời gian':'';
+  put('time',s.dg?clock(s.dg.total):s.phase==='play'?(infinite?'∞':mins+':'+String(rem).padStart(2,'0')):s.mode==='team'?'Đấu Đội':(s.target===1?'Sinh tồn':(s.target||5)+' điểm'));
+  $('time').title=s.dg?'Thời gian của cả chuyến đi':infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
   // Q skill button: the hero's skill (Lăn Né or Thiên Thương Giáng), with its cooldown counting down.
@@ -1666,11 +1786,11 @@ function hud(s){
   const keysHint=chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên đứng yên 4s dội đạn, Q nữa tung sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
   let hint=touch.matches?(chakram?'Trái lái · Phải ném vòng đao (tự bay về) · Q vòng hộ thân, Q nữa toả quạt':knight?'Trái lái · Phải đứng yên chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
-    (isExplore?keysHint+' · M bản đồ · Mở 5 Rương hoặc hạ hết Lính Gác!':
-      keysHint+(hasMap?' · M bản đồ':''));
-  let color='';
+    keysHint+(hasMap?' · M bản đồ':'');
+  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):null;
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
-  if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
+  if(tip)[hint,color]=tip;
+  else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
   else if(s.mode==='team'&&s.overtime&&s.phase==='play'){hint='HIỆP PHỤ · mạng kế tiếp quyết định trận đấu!';color='#ffcf40';}
   else if(s.phase==='lobby'){hint='Sảnh chờ · máy bay cất cánh sau '+Math.ceil(s.time)+'s · ở đây không ai mất máu';color='#ffcf40';}
   else if(player.air==='plane'&&player.alive){
@@ -1841,7 +1961,8 @@ function loop(now){
         remoteSkillTaps[i]=false;
         remoteReloadTaps[i]=false;
         remoteSkillA[i]=undefined;
-        return {...v,fire,skill,reload,skillA};
+        const pick=remotePicks[i];remotePicks[i]=0;
+        return {...v,fire,skill,reload,skillA,pick};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);

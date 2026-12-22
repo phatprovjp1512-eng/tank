@@ -1,0 +1,702 @@
+// Drawing for Hầm Ngục (state.plan, see dungeon.js): monsters, gates, crates, spikes, warnings on
+// the ground, shots of monsters, the shop, the stairs, the light and the map of rooms. The ground
+// and the walls come from scenery.js, the heroes from Arena#tank. Everything here is part of
+// Arena (render.js) and only reads the state.
+//
+// What tells what: anything that is about to hurt is red and orange and fills up until it lands;
+// shots of monsters have a dark rim and a pale heart; gold is always something to pick up.
+(() => {
+'use strict';
+const T = 64, TAU = Math.PI * 2, INK = '#14101d', {ACT, MOBS} = Dungeon;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const canvas = (w, h, paint) => {
+  const el = document.createElement('canvas');
+  el.width = w; el.height = h;
+  const c = el.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  paint(c, (color, x, y, bw, bh) => { c.fillStyle = color; c.fillRect(x, y, bw, bh); });
+  return el;
+};
+const made = new Map();
+const once = (key, make) => { let v = made.get(key); if (!v) made.set(key, v = make()); return v; };
+
+// Bits that fly off a monster when it is hit or falls.
+const BITS = {
+  nhot: ['#7fc75c', '#c0e97c', '#2a7658'], nhotcon: ['#7fc75c', '#c0e97c'], vua: ['#7fc75c', '#c0e97c', '#2a7658'],
+  cung: ['#fcf6e0', '#c2b09c', '#e4c176'], huc: ['#d46f39', '#712b24', '#f3a85c'], doi: ['#906fb1', '#483366'],
+  nam: ['#ab77d8', '#eddebe', '#7f4eba'], me: ['#ab77d8', '#eddebe', '#7f4eba'], nhen: ['#947680', '#4a3949'], giap: ['#6f7fa6', '#c6dae6'],
+  no: ['#f6a53c', '#ffdf80', '#ab3e17'], uop: ['#decda8', '#8c7a69'], giao: ['#d2905e', '#86452f'], truong: ['#d2905e', '#b93636', '#f7d76d'],
+  hung: ['#8fca6f', '#f7d76d'], tuong: ['#a7abb2', '#575a6e'], o: ['#a7abb2', '#575a6e'], cai: ['#98a0b2', '#d39069'],
+  cua: ['#a1f0f7', '#ec8d57', '#c5524a'], tuongquan: ['#e5d8bc', '#b93636', '#f7d76d']
+};
+
+// ---- Sheets of monsters --------------------------------------------------------------------------
+// Each sheet also as an all-white and an all-red copy, for the flash of a hit and of a wind-up.
+function sheetOf(kind) {
+  const def = MOBS[kind], size = kind === 'rua' || def?.big === 1 ? 'lon' : def?.big === 2 ? 'trum' : 'nho';
+  const info = window.SpriteSheets?.manifest.characters.quai?.[size];
+  if (!info || !SpriteSheets.ready(info.file)) return null;
+  const sheet = once('sheet ' + size, () => {
+    const img = SpriteSheets.images[info.file], tint = color => canvas(img.naturalWidth, img.naturalHeight, c => {
+      c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, img.naturalWidth, img.naturalHeight);
+    });
+    return {img, white: tint('#ffffff'), red: tint('#ff4a3a'), info};
+  });
+  const row = info.rowOrder.indexOf(kind);
+  if (row < 0) return null;
+  // The highest drawn row of the first picture: where the health bar goes.
+  const top = once('top ' + kind, () => {
+    const el = canvas(info.cellW, info.cellH, c => c.drawImage(sheet.img, 0, -row * info.cellH)), px = el.getContext('2d').getImageData(0, 0, info.cellW, info.cellH).data;
+    for (let i = 3; i < px.length; i += 4) if (px[i]) return {y: info.anchor[1] - Math.floor(i / 4 / info.cellW)};
+    return {y: 40};
+  }).y;
+  return {...sheet, row, top};
+}
+
+// ---- Small pictures drawn once --------------------------------------------------------------------
+const crate = theme => once('crate ' + theme, () => canvas(56, 64, (c, box) => {
+  box('rgba(8,6,16,.42)', 8, 50, 48, 10);
+  if (theme === 'langmo') {
+    // A big clay jar.
+    const rows = [[18, 20], [16, 24], [18, 20], [12, 32], [8, 40], [6, 44], [6, 44], [6, 44], [7, 42], [9, 38], [12, 32], [15, 26]];
+    rows.forEach(([x, w], k) => { box(INK, x - 1, 10 + k * 4, w + 2, 5); });
+    rows.forEach(([x, w], k) => {
+      const y = 11 + k * 4;
+      box('#86452f', x, y, w, 4); box('#d2905e', x + 1, y, Math.round(w * .55), 4); box('#efbf8d', x + 3, y, Math.round(w * .2), 4); box('#582a2c', x + w - 4, y, 4, 4);
+    });
+    box('#582a2c', 19, 12, 18, 3);
+    for (let x = 7; x < 49; x += 6) { box('#3a4d78', x, 32, 3, 3); box('#3a4d78', x + 3, 35, 3, 3); }
+    return;
+  }
+  // A wooden crate: the lid seen from above, the front below it.
+  box(INK, 5, 6, 46, 50);
+  box('#6b4428', 6, 7, 44, 18); box('#916339', 6, 7, 44, 2);
+  for (let k = 0; k < 4; k++) { box('#b7874f', 8 + k * 11, 10, 9, 13); box('#dcb277', 8 + k * 11, 10, 9, 1); box('#7a4e2c', 8 + k * 11, 21, 9, 2); }
+  box('#45291b', 6, 25, 44, 2);
+  box('#6b4428', 6, 27, 44, 28); box('#916339', 11, 31, 34, 19);
+  for (let k = 0; k < 3; k++) box('#7a4e2c', 11, 36 + k * 6, 34, 1);
+  for (let k = 0; k < 19; k++) { box('#b7874f', 11 + Math.round(k * 1.6), 31 + k, 5, 1); box('#45291b', 11 + Math.round(k * 1.6) + 5, 31 + k, 1, 1); }
+  box('#b7874f', 6, 27, 44, 4); box('#dcb277', 6, 27, 44, 1); box('#916339', 6, 51, 44, 4); box('#45291b', 6, 54, 44, 1);
+  box('#b7874f', 6, 27, 5, 28); box('#7a4e2c', 45, 27, 5, 28);
+  for (const [x, y] of [[8, 29], [47, 29], [8, 51], [47, 51]]) { box('#e9d8b0', x, y, 1, 1); box('#45291b', x, y + 1, 1, 1); }
+}));
+const barrel = () => once('barrel', () => canvas(48, 60, (c, box) => {
+  box('rgba(8,6,16,.42)', 8, 47, 40, 9);
+  const wide = [28, 32, 34, 36, 36, 36, 36, 34, 32, 28];
+  wide.forEach((w, k) => box(INK, 23 - w / 2, 10 + k * 4, w + 2, 5));
+  wide.forEach((w, k) => {
+    const x = 24 - w / 2, y = 11 + k * 4;
+    box('#841e2d', x, y, w, 4); box('#b93636', x + 1, y, Math.round(w * .66), 4); box('#df5e45', x + 3, y, Math.round(w * .28), 4); box('#f79f70', x + 5, y, 2, 4);
+  });
+  box('#501325', 10, 11, 28, 6); box('#841e2d', 12, 12, 24, 4); box('#f79f70', 12, 12, 10, 1);
+  for (const y of [21, 41]) { box('#253149', 7, y, 34, 4); box('#88a4bf', 7, y, 20, 1); box('#5e789a', 9, y + 1, 14, 2); }
+  // A flame: this one blows up.
+  box('#ffcf5a', 21, 28, 7, 9); box('#ffcf5a', 23, 25, 3, 4); box('#ffffff', 23, 32, 3, 4); box('#f6a53c', 20, 31, 2, 5); box('#f6a53c', 27, 31, 2, 5);
+}));
+const spikes = phase => once('spikes ' + phase, () => canvas(64, 64, (c, box) => {
+  box('rgba(10,8,18,.5)', 3, 3, 58, 58); box('#2b2d3d', 5, 5, 54, 54); box('#474c5e', 5, 5, 54, 2); box('#474c5e', 5, 5, 2, 54); box('#14141f', 5, 57, 54, 2);
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+    const x = 14 + i * 18, y = 17 + j * 17;
+    box('#0b0a14', x - 5, y - 2, 10, 6); box('#14141f', x - 4, y + 3, 8, 1);
+    const h = phase === 2 ? 17 : phase === 1 ? 5 : 0;
+    for (let k = 0; k < h; k++) {
+      const w = Math.max(1, Math.round((k + 1) / h * 7)), top = y + 2 - h + k;
+      box(INK, x - w / 2 - 1, top, w + 2, 1); box('#6a7184', x - w / 2, top, w, 1); box('#d0d8e2', x - w / 2, top, Math.max(1, w * .4), 1);
+    }
+    if (h) box(phase === 1 ? '#ff8a5a' : '#ffffff', x - 1, y + 1 - h, 1, 2);
+  }
+}));
+// One shot of a monster; drawn pointing right.
+const foeShot = (style, r) => once(style + r, () => {
+  const s = 2 * r + 14, m = s / 2;
+  return canvas(s + 24, s, (c, box) => {
+    const x = m + 12, disc = (color, rad, dx = 0, dy = 0) => {
+      c.fillStyle = color;
+      for (let y = -Math.ceil(rad); y <= rad; y++) { const w = Math.sqrt(Math.max(0, rad * rad - y * y)); if (w > .4) c.fillRect(Math.round(x + dx - w), Math.round(m + dy + y), Math.max(1, Math.round(w * 2)), 1); }
+    };
+    if (style === 'ten' || style === 'giao') {
+      const long = style === 'giao' ? 15 : 11;
+      box(INK, x - long - 1, m - 3, long * 2 + 4, 6); box(style === 'giao' ? '#ff8a5a' : '#ffb27a', x - long, m - 1, long * 2 - 4, 2);
+      box(INK, x + long - 7, m - 5, 8, 10); box('#ffffff', x + long - 6, m - 1, 9, 2); box('#ffe6d0', x + long - 6, m - 3, 5, 6); box('#ffffff', x + long - 6, m - 2, 6, 3);
+      box('#ff5a4a', x - long, m - 2, 5, 4); box('#ffd0c0', x - long, m - 1, 2, 2);
+      return;
+    }
+    if (style === 'xuong') {
+      box(INK, x - 9, m - 3, 18, 6); disc(INK, 4.5, -7, -3); disc(INK, 4.5, -7, 3); disc(INK, 4.5, 7, -3); disc(INK, 4.5, 7, 3);
+      box('#fcf6e0', x - 7, m - 2, 14, 4); disc('#fcf6e0', 3.2, -7, -3); disc('#fcf6e0', 3.2, -7, 3); disc('#fcf6e0', 3.2, 7, -3); disc('#fcf6e0', 3.2, 7, 3); box('#ff9a7a', x - 5, m + 1, 10, 1);
+      return;
+    }
+    if (style === 'manh') {
+      for (let k = -r - 3; k <= r + 5; k++) { const w = k < 0 ? (k + r + 4) * .9 : (r + 6 - k) * .7; box(INK, x + k, m - w - 1, 1, 2 * w + 2); }
+      for (let k = -r - 2; k <= r + 4; k++) { const w = k < 0 ? (k + r + 3) * .9 : (r + 5 - k) * .7; box('#52c2e2', x + k, m - w, 1, 2 * w); box('#eeffff', x + k, m - w, 1, w); }
+      return;
+    }
+    const [rim, body, core] = {nhot: ['#2a7658', '#8fe05c', '#f6ffd0'], bao: ['#573697', '#d08cff', '#fff0ff'], to: ['#4a3949', '#e8dfe8', '#ffffff'], bong: ['#184b7d', '#6fd6ee', '#eeffff']}[style] || ['#841e2d', '#ff8a5a', '#fff2d0'];
+    disc(INK, r + 2.5); disc(rim, r + 1.2); disc(body, r);
+    if (style === 'bong') { disc(rim, r - 2.4); disc('#2784b7', r - 3.4, 1, 1); disc(core, 2.6, -r * .4, -r * .42); box(core, x + r * .3, m + r * .45, 3, 2); } else { disc(core, r * .55, -r * .12, -r * .16); }
+    if (style === 'to') { c.fillStyle = '#947680'; for (let k = -r + 1; k < r; k += 3) { c.fillRect(x + k, m - 1, 1, 2); c.fillRect(x - 1, m + k, 2, 1); } }
+  });
+});
+const coin = frame => once('coin' + frame, () => canvas(14, 14, (c, box) => {
+  const w = [10, 6, 2, 6][frame], x = 7 - w / 2;
+  box(INK, x - 1, 1, w + 2, 12); box(INK, x - 2, 3, w + 4, 8);
+  box('#dda83b', x, 2, w, 10); box('#dda83b', x - 1, 4, w + 2, 6); box('#f7d76d', x, 2, Math.max(1, w - 2), 8); box('#fff4b8', x + 1, 3, Math.max(1, w / 3), 3);
+  if (w > 5) box('#af7625', x + w / 2 - 1, 4, 2, 6);
+}));
+// What the shop sells, 26 px.
+const good = id => once('good ' + id, () => canvas(32, 32, (c, box) => {
+  if (id === 'thuoc') { box(INK, 4, 12, 24, 15); box(INK, 2, 14, 28, 5); box('#474c5e', 5, 13, 22, 13); box('#98a0b2', 6, 14, 8, 9); box('#6a7184', 3, 15, 26, 3); box('#ec8d57', 7, 10, 18, 4); box('#ffcf8f', 9, 10, 6, 2); for (const [x, y] of [[11, 3], [16, 1], [21, 4]]) { box('#e8f4ff', x, y, 2, 3); box('#e8f4ff', x + 1, y + 3, 2, 3); } }
+  if (id === 'ao') { box(INK, 6, 5, 20, 23); box(INK, 3, 6, 26, 9); box('#5e789a', 7, 6, 18, 21); box('#5e789a', 4, 7, 24, 7); box('#c6dae6', 8, 7, 7, 14); box('#3e5172', 19, 8, 6, 19); box(INK, 13, 4, 6, 5); box('#f7d76d', 14, 14, 4, 4); box('#253149', 7, 21, 18, 2); }
+  if (id === 'com') { box(INK, 9, 5, 14, 4); box(INK, 6, 8, 20, 6); box(INK, 4, 13, 24, 14); box('#ffffff', 10, 6, 12, 4); box('#ffffff', 7, 9, 18, 6); box('#f0ead6', 5, 14, 22, 12); box('#d6cdb8', 21, 12, 5, 13); box('#1d3a2a', 11, 17, 10, 9); box('#2f5a3e', 12, 17, 4, 8); }
+  if (id === 'tai') { box(INK, 5, 5, 22, 23); box('#b93636', 6, 6, 20, 20); box('#df5e45', 7, 7, 4, 18); box('#fcf6e0', 8, 25, 18, 2); box('#f7d76d', 14, 11, 8, 8); box('#b93636', 16, 13, 4, 4); box('#fff4b8', 17, 9, 2, 12); box('#fff4b8', 12, 14, 12, 2); }
+  if (id === 'hop') { box(INK, 4, 11, 24, 18); box('#573697', 5, 12, 22, 16); box('#7f4eba', 5, 12, 22, 12); box('#ab77d8', 5, 12, 22, 2); box(INK, 2, 6, 28, 8); box('#7f4eba', 3, 7, 26, 6); box('#ab77d8', 3, 7, 26, 2); box('#dda83b', 14, 7, 4, 21); box('#fff4b8', 14, 7, 1, 21); box(INK, 8, 1, 7, 6); box('#dda83b', 9, 2, 5, 4); box(INK, 17, 1, 7, 6); box('#dda83b', 18, 2, 5, 4); box(INK, 14, 3, 4, 4); box('#f7d76d', 15, 4, 2, 3); box('#fff4b8', 7, 16, 4, 2); box('#fff4b8', 10, 17, 2, 3); box('#fff4b8', 8, 20, 2, 2); box('#fff4b8', 8, 24, 2, 2); }
+  if (id === 'co') { box(INK, 7, 3, 5, 27); box('#b7874f', 8, 4, 3, 25); box(INK, 11, 4, 18, 15); box('#5fd35a', 12, 5, 16, 13); box('#a9f59a', 12, 5, 16, 3); box('#2f8a4a', 12, 15, 16, 3); box('#ffffff', 17, 8, 5, 5); }
+}));
+const skull = [' ### ', '#####', '# # #', '#####', ' # # '], crown = ['#  #  #', '## # ##', '#######', '#######'];
+const glyph = (c, rows, x, y, color, k = 1) => { c.fillStyle = color; rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(x + (i - row.length / 2) * k, y + (j - rows.length / 2) * k, k, k); }); };
+const ICON = {
+  boss: (c, x, y, k) => glyph(c, crown, x, y, '#ffcf40', k), elite: (c, x, y, k) => glyph(c, skull, x, y, '#ff8a5a', k), trial: (c, x, y, k) => glyph(c, ['##', '##', '##', '  ', '##'], x, y, '#ff6fb6', k),
+  shop: (c, x, y, k) => glyph(c, [' ### ', '## ##', '# # #', '## ##', ' ### '], x, y, '#ffe27a', k), chest: (c, x, y, k) => glyph(c, ['#####', '# # #', '#####', '#####'], x, y, '#ffcf40', k)
+};
+// Icons of the talents, 11 x 11 (letters: see PAINT); a dark rim is added round them.
+const PAINT = {k: INK, w: '#ffffff', r: '#df5e45', R: '#93263a', g: '#f7d76d', G: '#af7625', b: '#52c2e2', B: '#2a5f9e', s: '#c6dae6', S: '#5e789a', n: '#7fc75c', N: '#2a7658', t: '#eebc90', T: '#af674b', o: '#f6a53c', h: '#b7874f', H: '#6b4428'};
+const TALENT_ART = {
+  manh: ['...........', '..tt.tt.tt.', '.tttttttttt', '.tTttTttTtt', '.tttttttttt', '.tttTTTTttt', '.tttttttttT', '..tttttttT.', '...ttttTT..', '...rrrrrr..', '...rRRRRr..'],
+  nhanh: ['......ggg..', '.....ggg...', '....ggg....', '...ggg.....', '..gggggg...', '....ggg....', '...ggg.....', '..ggg......', '..gg.......', '.gg........', '.g.........'],
+  mau: ['...........', '..rr...rr..', '.rwrr.rrrr.', '.rwrrrrrrr.', '.rrrrwrrrR.', '.rrrwwwrrR.', '..rrrwrrR..', '...rrrrR...', '....rrR....', '.....R.....', '...........'],
+  giap: ['...........', '.ss.....sS.', '.sss...ssS.', '.sssssssSS.', '..ssgggSS..', '..sssgsSS..', '..ssssSSS..', '..ssssSSS..', '..SSSSSSS..', '..SkSkSkS..', '...........'],
+  chay: ['...hhhh....', '...hhhH....', '...hhhH....', '...hhhH....', '...hhhH....', '.w.hhhhh...', '...hhhhhhh.', 'ww.hhhhhhhH', '...HHHHHHHH', '.w.kkkkkkkk', '...........'],
+  chieu: ['...ggggg...', '..gwwgggg..', '..gwggggg..', '..ggggggG..', '..ggggggG..', '...ggggG...', '....ggG....', '....sss....', '....SSS....', '....sss....', '.....S.....'],
+  hut: ['.ssssssss..', '.sssssssss.', '.sssskssss.', '.sssssssss.', '.wwwwwwwww.', '.......hh..', '.......hH..', '.......hH..', '.......hH..', '.......hH..', '...........'],
+  chi: ['...........', '...wwwww...', '..wwwwwww..', '.wwwbbbwww.', '.wwbbkbbww.', '.wwbkkkbww.', '.wwbbkbbww.', '.wwwbbbwww.', '..wwwwwww..', '...wwwww...', '...........'],
+  no: ['.......o.g.', '......h.o..', '.....h..g..', '....hh.....', '...SSSS....', '..SsSSSS...', '.SsSSSSSB..', '.SSSSSSSB..', '.SSSSSSBB..', '..SSSSBB...', '...BBBB....'],
+  gai: ['.....n.....', '.n...n...n.', '..n.nnn.n..', '...nnnnn...', '..nnwnnnN..', 'nnnwnnnnNNN', '..nnnnnNN..', '...nnnNN...', '..n.nNN.N..', '.n...N...N.', '.....N.....'],
+  doc: ['.....n.....', '.....n.....', '....nnn....', '....nnn....', '...nnnnn...', '..nwnnnnn..', '..nwnnnnN..', '..nnnnnNN..', '..nnnnnNN..', '...nnNNN...', '....NNN....'],
+  nang: ['...........', '.sssssssss.', '.ssssssssS.', '.ssssssssS.', '.SSSSSSSSS.', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '...........'],
+  xu: ['...hhhhh...', '....rrr....', '...hhhhH...', '..hhhghhH..', '.hhhgggHHH.', '.hhhghhhHH.', '.hhhgggHHH.', '.hhhhhgHHH.', '.hhhgggHHH.', '..hhhgHHH..', '...HHHHH...'],
+  phi: ['.........ww', '........wws', '.......wws.', '......wws..', '.....wws...', '.g..wws....', '.gGwws.....', '..gGs......', '..hgGg.....', '.hH.gg.....', 'hH.........'],
+  lai: ['.....n.....', '....nnn....', '...nnnnn...', '..nnnnnnn..', '....nnN....', '....nnN....', '....nnN....', '...........', '.tttttttTT.', '.wwwwrwwww.', '.tttttttTT.'],
+  khien: ['.HHHHHHHHH.', '.HhhghhhhH.', '.HhhghhhhH.', '.HggggggGH.', '.HhhghhhhH.', '.HhhghhhhH.', '.HhhghhhhH.', '..HhghhhH..', '..HhghhH...', '...HghH....', '....HH.....'],
+  bi: ['...bbbb....', '.bb....bb..', 'b........b.', 'b..SSSS..b.', '..SsSSSS...', '..SsSSSB...', '..SSSSSB...', 'b..SSBB..b.', 'b........b.', '.bb....bb..', '...bbbb....'],
+  lieu: ['.....r.....', '....rr.....', '....rrr.r..', '..r.rrrr...', '..rrrorrr..', '.rrrooorrr.', '.rrooooorr.', '.rroggoorr.', '..rogggor..', '...rggor...', '....rrr....'],
+  ne: ['...........', '.b...bb....', '.bb...bb...', '..bb...bb..', '...bb...bb.', '....bb...bb', '...bb...bb.', '..bb...bb..', '.bb...bb...', '.b...bb....', '...........'],
+  cuu: ['...........', '..tt...tt..', '.tttt.tttt.', '.tttt.tttt.', '..tt...tt..', '.bbbb.nnnn.', 'bbbrrbrrnnn', 'bbrrrrrrrnn', 'bbbrrrrrnnn', 'bbbbrrrnnnn', '.bbb.r.nnn.']
+};
+const talentCanvas = id => once('talent ' + id, () => canvas(13, 13, (c, box) => {
+  const rows = TALENT_ART[id], at = (x, y) => rows[y]?.[x] && rows[y][x] !== '.';
+  for (let y = -1; y < 12; y++) for (let x = -1; x < 12; x++) if (at(x, y)) box(PAINT[rows[y][x]], x + 1, y + 1, 1, 1); else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) box(INK, x + 1, y + 1, 1, 1);
+}));
+Arena.talentIcon = id => once('talent url ' + id, () => talentCanvas(id).toDataURL());
+const COLD = {rim: '#7c1f2e', line: '#ff6a4a', fill: '255, 74, 58'};
+
+Object.assign(Arena.prototype, {
+  // A new floor: nothing lit yet, gates as they are.
+  dungeonStart(s) {
+    this.lit = s.plan.rooms.map((_, n) => n ? 0 : 1);
+    this.gate = s.plan.doors.map((_, k) => s.dg.shut[k] === '1' ? 1 : 0);
+    this.dgTime = s.time; this.clearText = 0;
+    const wide = this.ctx.canvas.clientWidth || 960; this.near = wide < 620 ? 1.26 : 1;   // closer on a phone
+  },
+
+  // ---- The camera: further out than in the other modes, more so against a boss, and it leans toward
+  // what you are fighting so the danger is in the picture.
+  dungeonZoom(s) {
+    return (s.dg.boss >= 0 && s.players[s.dg.boss]?.alive ? 1 : 1.12) * (this.near || 1);
+  },
+  dungeonFocus(s, target) {
+    const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
+    let x = 0, y = 0, n = 0;
+    if (s.dg.intro && chief) return {x: chief.x, y: chief.y + 50};
+    if (chief) { x = chief.x - target.x; y = chief.y - target.y; n = 1; } else for (const p of s.players) if (p.alive && p.tankId === 'mob' && Math.hypot(p.x - target.x, p.y - target.y) < 620) { x += p.x - target.x; y += p.y - target.y; n++; }
+    if (!n) return target;
+    const far = chief ? [230, 125] : [150, 85];
+    return {x: target.x + clamp(x / n * .42, -far[0], far[0]), y: target.y + clamp(y / n * .5, -far[1], far[1])};
+  },
+
+  // ---- Flat on the ground: spikes, stairs, puddles, warnings ---------------------------------------
+  dungeonGround(s, t, dt, inView) {
+    const c = this.ctx, dg = s.dg;
+    this.dgTime += dt;
+    if (Math.abs(this.dgTime - s.time) > .12) this.dgTime = s.time;
+    const phase = Dungeon.spikePhase(this.dgTime);
+    for (const [x, y] of s.plan.spikes) if (inView(x * T + 32, y * T + 32, 40)) c.drawImage(spikes(phase), x * T, y * T);
+    if (dg.stairs) this.dungeonStairs(dg.stairs, t);
+    for (const m of s.marks) if (inView(m.x, m.y, 620)) this.dungeonMark(m, s, t);
+  },
+  dungeonStairs(st, t) {
+    const c = this.ctx, x = Math.round(st.x), y = Math.round(st.y);
+    const box = (color, a, b, w, h) => { c.fillStyle = color; c.fillRect(x + a, y + b, w, h); };
+    const g = c.createRadialGradient(x, y, 20, x, y, 120 + 8 * Math.sin(t * 3));
+    g.addColorStop(0, 'rgba(120, 220, 255, .34)'); g.addColorStop(1, 'rgba(120, 220, 255, 0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, 130, 0, TAU); c.fill();
+    box(INK, -50, -40, 100, 80); box('#7d8192', -48, -38, 96, 76); box('#d6d9d8', -48, -38, 96, 2); box('#575a6e', -44, -34, 88, 68);
+    for (let k = 0; k < 6; k++) { const v = 1 - k / 6; box(`rgb(${20 + 96 * v | 0}, ${24 + 104 * v | 0}, ${44 + 112 * v | 0})`, -40, 22 - k * 9, 80, 9); box(`rgba(230, 246, 255, ${.75 * v})`, -40, 22 - k * 9, 80, 1); }
+    box('#0b0a14', -40, -32, 80, 6);
+    if (st.p > 0) { c.strokeStyle = INK; c.lineWidth = 8; c.beginPath(); c.arc(x, y, 66, 0, TAU); c.stroke(); c.strokeStyle = '#8df2ff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 66, -Math.PI / 2, -Math.PI / 2 + TAU * st.p); c.stroke(); }
+    this.outlined('XUỐNG TẦNG', x, y - 52 + Math.sin(t * 4) * 2, '#c9f7ff', 13);
+  },
+  outlined(text, x, y, color, size = 11, align = 'center') {
+    const c = this.ctx;
+    c.font = '900 ' + size + 'px VN, sans-serif'; c.textAlign = align; c.lineWidth = Math.max(3, size / 4); c.strokeStyle = INK; c.lineJoin = 'round';
+    c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y);
+  },
+  // A warning fills up from its middle (or its start) and is full when the blow lands.
+  dungeonMark(m, s, t) {
+    const c = this.ctx, k = clamp(m.t / m.d, 0, 1), late = k > .72 && Math.floor(t * 18) % 2;
+    c.save(); c.translate(Math.round(m.x), Math.round(m.y));
+    if (m.k === 'goo') {
+      const fade = Math.min(1, (m.d - m.t) * 1.5, m.t * 6);
+      c.globalAlpha = .82 * fade; c.scale(1, .8);
+      c.fillStyle = '#1a4f4c'; c.beginPath(); c.arc(0, 4, m.r, 0, TAU); c.fill();
+      c.fillStyle = '#479f5b'; c.beginPath(); c.arc(0, 0, m.r - 3, 0, TAU); c.fill();
+      c.fillStyle = '#7fc75c'; for (let q = 0; q < 6; q++) { const a = q * 2.4 + m.id, d = m.r * (.25 + .1 * q); c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, 5 + 3 * Math.sin(t * 2.4 + q), 0, TAU); c.fill(); }
+      c.restore(); return;
+    }
+    if (m.k === 'puff') {
+      c.globalAlpha = .5 * (1 - k); c.fillStyle = '#c9a4ff';
+      for (let q = 0; q < 9; q++) { const a = q / 9 * TAU + m.id, d = m.r * (.3 + .7 * k); c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, 9 * (1 - k * .5), 0, TAU); c.fill(); }
+      c.restore(); return;
+    }
+    if (m.k === 'spawn') {
+      // Something is coming up here: a ring closes, dust jumps.
+      c.scale(1, .72);
+      c.fillStyle = 'rgba(20, 12, 34, .55)'; c.beginPath(); c.arc(0, 0, m.r, 0, TAU); c.fill();
+      c.strokeStyle = '#c84a6a'; c.lineWidth = 3; c.setLineDash([9, 6]); c.lineDashOffset = -t * 40; c.beginPath(); c.arc(0, 0, m.r, 0, TAU); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#ffb0a0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, m.r * (1.7 - .9 * k), 0, TAU); c.stroke();
+      c.fillStyle = '#ffd0b0'; for (let q = 0; q < 5; q++) { const a = q * 1.7 + m.id, u = (k * 2 + q * .2) % 1; c.globalAlpha = 1 - u; c.fillRect(Math.cos(a) * m.r * .6, Math.sin(a) * m.r * .6 - u * 34, 3, 4); }
+      c.restore(); return;
+    }
+    if (m.k === 'spin') {
+      const a = t * 11;
+      c.strokeStyle = 'rgba(255, 106, 74, .55)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, m.r, 0, TAU); c.stroke();
+      const bx = Math.cos(a) * (m.r - 12), by = Math.sin(a) * (m.r - 12);
+      for (let q = 1; q < 9; q++) { c.fillStyle = q % 2 ? '#98a0b2' : '#474c5e'; c.fillRect(bx * q / 9 - 2, by * q / 9 - 2, 5, 4); }
+      for (let q = 5; q > 0; q--) { c.globalAlpha = .1 * (6 - q) + .05; c.fillStyle = '#ffd9c0'; c.beginPath(); c.arc(Math.cos(a - q * .16) * (m.r - 12), Math.sin(a - q * .16) * (m.r - 12), 13 - q, 0, TAU); c.fill(); }
+      c.globalAlpha = 1; c.fillStyle = INK; c.beginPath(); c.arc(bx, by, 14, 0, TAU); c.fill(); c.fillStyle = '#6a7184'; c.beginPath(); c.arc(bx, by, 12, 0, TAU); c.fill(); c.fillStyle = '#d0d8e2'; c.beginPath(); c.arc(bx - 4, by - 4, 4, 0, TAU); c.fill();
+      c.restore(); return;
+    }
+    const fill = a => 'rgba(' + COLD.fill + ', ' + a + ')';
+    c.lineWidth = 2; c.strokeStyle = late ? '#fff2d0' : COLD.line;
+    if (m.k === 'circle') {
+      c.fillStyle = fill(.16); c.beginPath(); c.arc(0, 0, m.r, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = fill(late ? .42 : .3); c.beginPath(); c.arc(0, 0, m.r * k, 0, TAU); c.fill();
+      if (m.l && k > .35) {   // what falls, and its shadow
+        const u = (k - .35) / .65, y = -260 * (1 - u) * (1 - u * .3);
+        c.fillStyle = 'rgba(10, 8, 18, ' + (.2 + .35 * u) + ')'; c.beginPath(); c.ellipse(0, 0, 8 + 10 * u, 4 + 5 * u, 0, 0, TAU); c.fill();
+        const f = s.dg.floor;
+        c.translate(0, y);
+        if (f === 3) { c.rotate(t * 9); c.drawImage(crate('langmo'), -14, -16, 28, 32); }
+        else if (f === 2) c.drawImage(once('icicle', () => canvas(22, 40, (g, box) => { for (let q = 0; q < 36; q++) { const w = Math.max(1, Math.round((36 - q) * .5)); box(INK, 11 - w / 2 - 1, 2 + q, w + 2, 2); } for (let q = 0; q < 34; q++) { const w = Math.max(1, Math.round((34 - q) * .48)); box('#2784b7', 11 - w / 2, 3 + q, w, 1); box('#a1f0f7', 11 - w / 2, 3 + q, Math.ceil(w * .5), 1); } })), -11, -38);
+        else c.drawImage(crate('hamda'), -14, -20, 28, 32);
+      }
+    } else if (m.k === 'cone') {
+      const sector = r => { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, m.a - m.w, m.a + m.w); c.closePath(); };
+      c.fillStyle = fill(.16); sector(m.r); c.fill(); c.stroke();
+      c.fillStyle = fill(late ? .42 : .3); sector(m.r * k); c.fill();
+    } else {
+      c.rotate(m.a);
+      c.fillStyle = fill(m.r < 8 ? .3 : .15); c.fillRect(0, -m.r, m.l, m.r * 2);
+      c.fillStyle = fill(late ? .45 : .3); c.fillRect(0, -m.r, m.l * k, m.r * 2);
+      if (m.r > 7) {
+        c.strokeRect(0, -m.r, m.l, m.r * 2);
+        c.fillStyle = late ? '#fff2d0' : 'rgba(255, 150, 110, .75)';   // arrows running along it
+        for (let u = (t * 90) % 46; u < m.l - 12; u += 46) for (let q = 0; q < 6; q++) { c.fillRect(u + q, -q - 1, 3, 1); c.fillRect(u + q, q, 3, 1); }
+      }
+      if (m.k === 'spear' && k > .86) {   // the spears come out of the wall
+        const u = m.l * Math.min(1, (k - .86) / .12);
+        for (const v of [-m.r * .5, m.r * .5]) { c.fillStyle = INK; c.fillRect(0, v - 4, u, 8); c.fillStyle = '#b7874f'; c.fillRect(0, v - 2, u - 16, 4); c.fillStyle = '#dcb277'; c.fillRect(0, v - 2, u - 16, 1); c.fillStyle = '#c6dae6'; c.fillRect(u - 20, v - 3, 18, 6); c.fillStyle = '#ffffff'; c.fillRect(u - 14, v - 1, 14, 2); }
+      }
+    }
+    c.restore();
+  },
+
+  // ---- Everything that stands: from the back to the front -------------------------------------------
+  dungeonActors(s, me, t, dt, inView) {
+    const list = [], plan = s.plan, dg = s.dg, theme = s.mapTheme;
+    plan.props.forEach((p, k) => {
+      if (dg.gone[k] === '1' || !inView(p.x + 20, p.y + 20, 60)) return;
+      const art = p.k === 'barrel' ? barrel() : crate(theme);
+      list.push([p.y + p.h, () => this.ctx.drawImage(art, Math.round(p.x + p.w / 2 - art.width / 2), Math.round(p.y + p.h - art.height + 7))]);
+    });
+    plan.doors.forEach((d, k) => {
+      const goal = dg.shut[k] === '1' ? 1 : 0;
+      this.gate[k] += clamp(goal - this.gate[k], -dt * 5, dt * 9);
+      if (inView(d.x + d.w / 2, d.y + d.h / 2, 160)) this.dungeonGate(d, this.gate[k], list, dg.shut[k] === '1', t);
+    });
+    for (const ch of s.chests) if (inView(ch.x, ch.y, 60)) list.push([ch.y + 12, () => this.drawChest(ch, t)]);
+    for (const g of s.shop) if (inView(g.x, g.y, 100)) list.push([g.y + 14, () => this.dungeonGood(g, dg, t)]);
+    if (s.shop.length > 2) { const at = {x: (s.shop[1].x + s.shop[2].x) / 2, y: s.shop[1].y}; if (inView(at.x, at.y, 160)) list.push([at.y - 82, () => this.dungeonKeeper(at, s, t)]); }
+    s.players.forEach((p, i) => {
+      if (p.away || !inView(p.x, p.y, 150)) return;
+      if (p.tankId === 'mob') { if (p.alive) list.push([p.y + Math.min(26, p.r * .9), () => this.dungeonMob(p, i, t, dt)]); return; }
+      if (!p.alive) { list.push([p.y + 10, () => this.dungeonFallen(p, i, me, t)]); return; }
+      list.push([p.y + 17, () => {
+        this.dungeonOrbs(p, s, t, false);
+        this.tank(p, i, i === me, s.phase === 'countdown', t, dt);
+        this.dungeonOrbs(p, s, t, true);
+        if (i !== me && s.phase !== 'countdown') this.outlined(p.name, Math.round(p.x), Math.round(p.y) + 31, '#a9f0ff', 9);
+        if (!p.air && this.waterCells.length && this.landAt(Math.floor(p.x / T), Math.floor(p.y / T)) === 'w') this.wade(p, t);
+      }]);
+    });
+    list.sort((a, b) => a[0] - b[0]);
+    for (const [, draw] of list) draw();
+    for (const o of s.loot) if (inView(o.x, o.y, 20)) this.dungeonLoot(o, t);
+  },
+  dungeonGate(d, k, list, shut, t) {
+    const c = this.ctx, H = 40, box = (color, x, y, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const bar = (x, y, h) => { box(INK, x - 1, y - h - 1, 8, h + 2); box('#6a7184', x, y - h, 6, h); box('#d0d8e2', x, y - h, 2, h); box('#2b2d3d', x + 4, y - h, 2, h); if (h > 12) { box(INK, x, y - h - 5, 6, 5); box('#98a0b2', x + 1, y - h - 4, 4, 4); box('#ffffff', x + 1, y - h - 4, 1, 3); } };
+    if (d.w > d.h) {
+      list.push([d.y + d.h, () => {
+        box('#14141f', d.x - 6, d.y + 3, d.w + 12, 10); box('#2b2d3d', d.x - 6, d.y + 3, d.w + 12, 2);
+        for (let x = d.x + 1; x < d.x + d.w - 6; x += 15) { box('#0b0a14', x - 1, d.y + 6, 8, 5); if (k > .04) bar(x, d.y + 11, H * k); }
+        if (k > .5) for (const y of [14, 28]) { box(INK, d.x - 2, d.y + 11 - H * k + y - 1, d.w + 4, 6); box('#474c5e', d.x - 2, d.y + 11 - H * k + y, d.w + 4, 4); box('#98a0b2', d.x - 2, d.y + 11 - H * k + y, d.w + 4, 1); }
+        if (shut && k > .9) { box(INK, d.x + d.w / 2 - 9, d.y - 17, 18, 18); box('#dda83b', d.x + d.w / 2 - 8, d.y - 16, 16, 16); box('#fff4b8', d.x + d.w / 2 - 8, d.y - 16, 16, 2); box(INK, d.x + d.w / 2 - 2, d.y - 11, 4, 7); }
+      }]);
+      return;
+    }
+    // In a side wall the bars stand one behind the other.
+    list.push([d.y - 6, () => { box('#14141f', d.x + 3, d.y - 6, 10, d.h + 12); box('#2b2d3d', d.x + 3, d.y - 6, 2, d.h + 12); }]);
+    for (let y = d.y + 6; y < d.y + d.h + 6; y += 19) list.push([y, () => {
+      box('#0b0a14', d.x + 4, y - 3, 8, 5);
+      if (k > .04) { bar(d.x + 5, y, H * k); if (k > .5 && y + 19 < d.y + d.h + 6) for (const q of [12, 26]) { box(INK, d.x + 6, y - H * k + q, 5, 20); box('#474c5e', d.x + 7, y - H * k + q, 3, 20); } }
+    }]);
+  },
+  dungeonGood(g, dg, t) {
+    const c = this.ctx, x = Math.round(g.x), y = Math.round(g.y), box = (color, a, b, w, h) => { c.fillStyle = color; c.fillRect(x + a, y + b, w, h); };
+    box('rgba(8,6,16,.4)', -26, 10, 56, 9);
+    box(INK, -27, -9, 54, 25); box('#841e2d', -26, -8, 52, 12); box('#b93636', -26, -8, 52, 9); box('#f7d76d', -26, 0, 52, 2);
+    for (let q = 0; q < 6; q++) box(q % 2 ? '#841e2d' : '#df5e45', -26 + q * 9, 2, 8, 5);
+    box('#6b4428', -24, 7, 48, 8); box('#916339', -24, 7, 48, 2); box('#45291b', -24, 13, 48, 2);
+    const item = Dungeon.GOODS[g.id], rich = dg.coins >= g.price;
+    if (g.sold) { this.outlined('ĐÃ BÁN', x, y - 14, '#8d88a6', 10); return; }
+    if (g.wait) { this.outlined('CẢM ƠN!', x, y - 14, '#a9f59a', 10); return; }
+    const bob = Math.round(Math.sin(t * 3 + g.x) * 2);
+    c.drawImage(good(g.id), x - 16, y - 36 + bob);
+    const me = this.s.players[this.me], close = me?.alive && Math.hypot(me.x - g.x, me.y - g.y) < 86;
+    if (close) this.outlined(rich ? item.text : item.text + ' · thiếu ' + (g.price - dg.coins) + ' xu', x, y - 59, rich ? '#c9f7ff' : '#ff9a8a', 11);
+    this.outlined(item.name, x, y - 44, close ? '#ffe27a' : '#f6eccb', 11);
+    c.drawImage(coin(0), x - 20, y + 17);
+    this.outlined(String(g.price), x - 4, y + 29, rich ? '#ffe27a' : '#ff6a5a', 13, 'left');
+    if (g.p > 0) { box(INK, -25, -20, 50, 7); box('#5fd35a', -24, -19, Math.round(48 * Math.min(1, g.p)), 5); }
+  },
+  dungeonKeeper(at, s, t) {
+    const art = sheetOf('rua'), c = this.ctx, x = Math.round(at.x), y = Math.round(at.y) - 84;
+    if (!art) return;
+    const {cellW, cellH, anchor} = art.info, col = Math.floor(t * 2.2) % 6;
+    c.fillStyle = 'rgba(8,6,16,.38)'; c.beginPath(); c.ellipse(x, y, 40, 11, 0, 0, TAU); c.fill();
+    const near = s.players[this.me], left = near && near.x < x;
+    c.save(); c.translate(x, y); if (left) c.scale(-1, 1);
+    c.drawImage(art.img, col * cellW, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
+    c.restore();
+    this.outlined('CỤ RÙA', x, y - art.top - 8, '#a9f59a', 11);
+  },
+  dungeonLoot(o, t) {
+    const c = this.ctx, x = Math.round(o.x), y = Math.round(o.y), bob = Math.round(Math.abs(Math.sin(t * 5 + o.id)) * -4);
+    c.fillStyle = 'rgba(8,6,16,.4)'; c.fillRect(x - 5, y + 5, 10, 3);
+    if (o.k) Arena.drawHeart(c, x, y + bob, true);
+    else c.drawImage(coin(Math.floor(t * 9 + o.id) % 4), x - 7, y - 7 + bob);
+  },
+  // Bi Sắt: iron balls round the hero, the far half behind.
+  dungeonOrbs(p, s, t, front) {
+    const c = this.ctx;
+    for (let k = 0; k < (p.orbs || 0); k++) {
+      const q = Dungeon.orbAt(p, k, this.dgTime);
+      if (q.y > p.y !== front) continue;
+      const x = Math.round(q.x), y = Math.round(q.y);
+      c.fillStyle = 'rgba(8,6,16,.35)'; c.fillRect(x - 6, y + 10, 12, 4);
+      c.fillStyle = INK; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill(); c.fillStyle = '#5e789a'; c.beginPath(); c.arc(x, y, 7.5, 0, TAU); c.fill(); c.fillStyle = '#c6dae6'; c.beginPath(); c.arc(x - 2, y - 2, 3, 0, TAU); c.fill();
+    }
+  },
+
+  // ---- Monsters --------------------------------------------------------------------------------------
+  dungeonMob(p, i, t, dt) {
+    const c = this.ctx, def = MOBS[p.kind], art = def && sheetOf(p.kind);
+    if (!art) return;
+    // A slot is used again and again: start afresh when somebody new is in it.
+    let tr = this.tracks[i];
+    if (!tr || tr.kind !== p.kind || p.act === ACT.rise && tr.act !== ACT.rise || Math.hypot(p.x - tr.x, p.y - tr.y) > 260 && p.act !== ACT.air) tr = this.tracks[i] = {kind: p.kind, x: p.x, y: p.y, dist: 0, hp: p.hp, flash: 0, left: Math.cos(p.a) < 0};
+    const moved = Math.hypot(p.x - tr.x, p.y - tr.y);
+    tr.dist += moved; tr.x = p.x; tr.y = p.y; tr.act = p.act;
+    const lost = tr.hp - p.hp;
+    tr.hp = p.hp;
+    if (lost > .5) this.dungeonNumber(tr, p, lost, art.top);
+    tr.flash = Math.max(0, tr.flash - dt);
+    const cos = Math.cos(p.a);
+    if (Math.abs(cos) > .18) tr.left = cos < 0;
+    const {cellW, cellH, anchor} = art.info, at = clamp(p.at || 0, 0, 1), big = def.big === 2, r = p.r;
+    const hop = p.kind === 'nhot' || p.kind === 'nhotcon', foot = Math.round(p.y + Math.min(26, r * .9));
+    let col = 0, lift = 0, sx = 1, sy = 1, sink = 0;
+    if (p.act === ACT.idle) { sy = 1 + .02 * Math.sin(t * 4 + i); sx = 2 - sy; if (hop || p.kind === 'vua' || p.kind === 'o' || p.kind === 'doi') col = Math.floor(t * (p.kind === 'doi' ? 12 : 4) + i) % 6; }
+    else if (p.act === ACT.move) col = p.kind === 'doi' ? Math.floor(t * 14 + i) % 6 : Math.floor(tr.dist * (big ? .07 : def.big ? .085 : .12) + i) % 6;
+    else if (p.act === ACT.wind) col = 6 + Math.min(2, Math.floor(at * 3));
+    else if (p.act === ACT.strike) col = at < .5 ? 9 : 10;
+    else if (p.act === ACT.stun) col = 11;
+    else if (p.act === ACT.air) { col = at < .5 ? 9 : 10; lift = Math.sin(at * Math.PI) * (p.kind === 'vua' ? 250 : big ? 130 : hop ? 26 : 84); }
+    else if (p.act === ACT.rise) { sink = (1 - at) * art.top; }
+    const x = Math.round(p.x) + (p.act === ACT.wind && at > .7 && !this.reduced ? Math.round(Math.sin(t * 60)) : 0);
+    // Shadow, smaller the higher it flies.
+    const small = 1 - Math.min(.55, lift / 400);
+    c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(x, foot - 1, r * 1.12 * small, r * .4 * small, 0, 0, TAU); c.fill();
+    if (p.act === ACT.stun && def.big) { c.strokeStyle = 'rgba(255, 207, 64, .8)'; c.lineWidth = 2; c.setLineDash([6, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(x, foot - 1, r * 1.35, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+    c.save();
+    if (sink) { c.beginPath(); c.rect(x - cellW, foot - cellH * 2, cellW * 2, cellH * 2); c.clip(); }
+    c.translate(x, foot - Math.round(lift) + Math.round(sink));
+    c.scale((tr.left ? -1 : 1) * sx, sy);
+    const blit = (img, alpha) => { c.globalAlpha = alpha; c.drawImage(img, col * cellW, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH); };
+    blit(art.img, 1);
+    if (tr.flash > 0) blit(art.white, .82);
+    else if (p.act === ACT.wind && at > .5) blit(art.red, .16 + .2 * Math.sin(t * 34) ** 2);
+    else if (p.poisonTime > 0) { c.globalCompositeOperation = 'source-over'; blit(art.white, .07 + .07 * Math.sin(t * 9)); }
+    c.restore();
+    c.globalAlpha = 1;
+    if (!this.reduced) {
+      if (sink && Math.random() < dt * 40) this.particles.push({x: x + (Math.random() - .5) * r * 2, y: foot, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 50, ttl: .3, color: Math.random() < .5 ? '#a89a90' : '#6d5d69', size: 3});
+      if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: x + (Math.random() - .5) * r, y: foot - art.top * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
+      if (p.slowTime > 0 && Math.random() < dt * 7) this.particles.push({x: x + (Math.random() - .5) * r * 1.4, y: foot - 6, vx: 0, vy: 14, ttl: .35, color: '#8fd3ff', size: 2});
+    }
+    if (!def.big && p.hp < p.maxHp && p.act !== ACT.rise) {
+      const w = Math.max(22, Math.round(r * 1.5)), y = foot - art.top - 9 - Math.round(lift);
+      c.fillStyle = INK; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 5); c.fillStyle = '#3a3457'; c.fillRect(x - w / 2, y, w, 3); c.fillStyle = '#ff6a4a'; c.fillRect(x - w / 2, y, Math.max(1, Math.round(w * p.hp / p.maxHp)), 3); c.fillStyle = '#ffb27a'; c.fillRect(x - w / 2, y, Math.max(1, Math.round(w * p.hp / p.maxHp)), 1);
+    }
+  },
+  // Hits close together add up to one number.
+  dungeonNumber(tr, p, lost, top) {
+    tr.flash = .09;
+    const n = tr.number, y = p.y - top * .8 - 8;
+    if (n && n.ttl > .3 && this.labels.includes(n)) { tr.sum += lost; n.text = String(Math.round(tr.sum)); n.ttl = .7; n.y = Math.max(n.y, y - 8); n.x = p.x + tr.off; }
+    else { tr.sum = lost; tr.off = (Math.random() - .5) * p.r; this.labels.push(tr.number = {x: p.x + tr.off, y, text: String(Math.round(lost)), color: '#fff4dc', ttl: .7}); }
+    if (this.reduced) return;
+    const bits = BITS[p.kind];
+    for (let k = 0; k < 3; k++) { const a = Math.random() * TAU, v = 50 + Math.random() * 90; this.particles.push({x: p.x, y: p.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, ttl: .16 + Math.random() * .16, color: bits[k % bits.length], size: 3}); }
+  },
+  // A hero on the ground, waiting for a friend.
+  dungeonFallen(p, i, me, t) {
+    const c = this.ctx, x = Math.round(p.x), y = Math.round(p.y);
+    c.fillStyle = 'rgba(8, 6, 16, .4)'; c.beginPath(); c.ellipse(x, y + 10, 25, 9, 0, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(255, 106, 90, .75)'; c.lineWidth = 2; c.setLineDash([7, 6]); c.lineDashOffset = -t * 16;
+    c.beginPath(); c.ellipse(x, y + 8, 52, 24, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.save(); c.translate(x, y + 6); c.rotate(Math.PI / 2); c.globalAlpha = .9;
+    window.HeroArt?.drawHeroSprite?.(c, p.tankId, {aimAngle: Math.PI / 2, moveAngle: Math.PI / 2, walk: 0, moving: false, frame: 0, recoil: 0, time: 0, shield: 0, showShadow: false, ringsHeld: 2, reloadProgress: 0, charge: 0, swing: 0, scale: 1, footX: 0, footY: 22});
+    c.restore(); c.globalAlpha = 1;
+    if (p.help > 0) {
+      c.lineWidth = 8; c.strokeStyle = INK; c.beginPath(); c.arc(x, y, 34, 0, TAU); c.stroke();
+      c.lineWidth = 4; c.strokeStyle = '#5fd35a'; c.beginPath(); c.arc(x, y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p.help)); c.stroke();
+    }
+    const up = Math.round(Math.sin(t * 5) * 2);
+    this.outlined(i === me ? 'BẠN GỤC RỒI' : 'CỨU ' + p.name.toUpperCase() + '!', x, y - 30 + up, i === me ? '#ffb0a0' : '#8dffb0', 12);
+  },
+
+  drawFoeShot(b, t) {
+    const style = Dungeon.STYLES[b.foe - 1], art = foeShot(style, Math.round(b.rad)), c = this.ctx, x = Math.round(b.x), y = Math.round(b.y);
+    c.fillStyle = 'rgba(8, 6, 16, .3)'; c.fillRect(x - b.rad, y + 13, b.rad * 2, 4);
+    c.save(); c.translate(x, y);
+    if (style === 'ten' || style === 'giao' || style === 'manh') c.rotate(Math.atan2(b.vy, b.vx)); else if (style === 'xuong') c.rotate(t * 12 + b.id);
+    c.drawImage(art, -art.width / 2, -art.height / 2);
+    c.restore();
+  },
+
+  // ---- Light: the room you are in is bright, rooms you know are dim, the rest is dark -----------------
+  dungeonLight(s, target, Z, camX, camY, t, dt) {
+    const c = this.ctx, w = 240, h = 144, k = w / 960, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d');
+    const seen = s.dg.seen, here = s.plan.rooms.findIndex(r => target && target.x > r.x0 * T - 20 && target.x < (r.x1 + 1) * T + 20 && target.y > r.y0 * T - 20 && target.y < (r.y1 + 1) * T + 20);
+    d.globalCompositeOperation = 'copy'; d.fillStyle = 'rgba(9, 7, 22, .95)'; d.fillRect(0, 0, w, h);
+    d.globalCompositeOperation = 'destination-out';
+    s.plan.rooms.forEach((r, n) => {
+      const goal = n === here ? 1 : seen[n] >= '2' ? .5 : 0;
+      this.lit[n] += clamp(goal - this.lit[n], -dt * 1.4, dt * 2.6);
+      if (this.lit[n] < .01) return;
+      for (const [pad, a] of [[52, .3], [34, .4], [16, .55], [0, .55]]) {
+        const x = (r.x0 * T - pad - camX) * Z * k, y = (r.y0 * T - pad - 14 - camY) * Z * k, rw = ((r.x1 - r.x0 + 1) * T + pad * 2) * Z * k, rh = ((r.y1 - r.y0 + 1) * T + pad * 2 + 14) * Z * k;
+        if (x > w || y > h || x + rw < 0 || y + rh < 0) continue;
+        d.fillStyle = 'rgba(0, 0, 0, ' + a * this.lit[n] + ')'; d.fillRect(x, y, rw, rh);
+      }
+    });
+    const lamp = (x, y, r, a) => {
+      const px = (x - camX) * Z * k, py = (y - camY) * Z * k, pr = r * Z * k;
+      if (px < -pr || py < -pr || px > w + pr || py > h + pr) return;
+      const g = d.createRadialGradient(px, py, pr * .12, px, py, pr);
+      g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(.5, 'rgba(0,0,0,' + a * .62 + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      d.fillStyle = g; d.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+    };
+    if (target) lamp(target.x, target.y, 330, 1);
+    s.players.forEach(p => { if (p.alive && p.team === 'hero' && p !== target) lamp(p.x, p.y, 190, .8); });
+    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, 960, 576); c.imageSmoothingEnabled = false;
+  },
+
+  // ---- On top of the picture: boss bar, titles --------------------------------------------------------
+  dungeonHud(s, me, t, dt) {
+    const c = this.ctx, dg = s.dg, meP = s.players[me];
+    // The talents you have, top left.
+    if (meP?.perks?.length) {
+      const count = new Map();
+      for (const id of meP.perks) count.set(id, (count.get(id) || 0) + 1);
+      let k = 0;
+      for (const [id, n] of count) {
+        const x = 14 + k % 6 * 36, y = 14 + Math.floor(k++ / 6) * 36;
+        c.fillStyle = 'rgba(20, 16, 29, .72)'; c.fillRect(x - 3, y - 3, 32, 32);
+        c.drawImage(talentCanvas(id), x, y, 26, 26);
+        if (n > 1) this.outlined('x' + n, x + 27, y + 27, '#ffe27a', 11, 'right');
+      }
+    }
+    if (s.phase === 'countdown') {
+      const floor = Dungeon.FLOORS[dg.floor - 1];
+      c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, 386, 960, 78);
+      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase(), 480, 424, '#ffcf40', 28);
+      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[floor.boss].name, 480, 449, '#d8d2f0', 13);
+    }
+    if (s.phase === 'play' && !dg.intro) this.dungeonArrows(s, me, t);
+    const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
+    if (chief && s.phase !== 'end') {
+      const def = MOBS[chief.kind], boss = def.big === 2, w = boss ? 420 : 280, x = 480 - w / 2, y = 34, f = clamp(chief.hp / chief.maxHp, 0, 1);
+      this.bossLag = this.bossWho === chief.kind ? Math.max(f, this.bossLag - dt * .35) : f; this.bossWho = chief.kind;
+      c.fillStyle = INK; c.fillRect(x - 4, y - 4, w + 8, 20); c.fillStyle = boss ? '#d6961e' : '#8d88a6'; c.fillRect(x - 2, y - 2, w + 4, 16);
+      c.fillStyle = '#2a1420'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffe0b0'; c.fillRect(x, y, w * this.bossLag, 12); c.fillStyle = '#c5233a'; c.fillRect(x, y, w * f, 12); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, w * f, 4);
+      if (boss) { c.fillStyle = INK; c.fillRect(480 - 1, y, 2, 12); }
+      this.outlined(def.name.toUpperCase(), 480, y - 9, '#ffe6c0', 15);
+    } else this.bossWho = '';
+    if (dg.intro && MOBS[dg.intro.k]) {
+      // The curtain: two bars and a name.
+      const full = MOBS[dg.intro.k].big === 2 ? 2.8 : 1.6, age = full - dg.intro.t, a = Math.min(1, age * 5, dg.intro.t * 4), slide = (1 - Math.min(1, age * 4)) * 260;
+      c.save(); c.globalAlpha = a;
+      if (full > 2) { c.fillStyle = 'rgba(8, 6, 16, .92)'; c.fillRect(0, 0, 960, 54 * a); c.fillRect(0, 576 - 54 * a, 960, 54 * a); }
+      c.fillStyle = 'rgba(12, 8, 22, .72)'; c.fillRect(0, 392, 960, 84); c.fillStyle = '#c5233a'; c.fillRect(0, 392, 960, 3); c.fillRect(0, 473, 960, 3);
+      this.outlined(MOBS[dg.intro.k].name.toUpperCase(), 480 - slide, 440, '#ffe6c0', 38);
+      this.outlined(MOBS[dg.intro.k].title || 'Tinh anh gác tầng này', 480 + slide, 464, '#ff9a7a', 15);
+      c.restore();
+    } else if (s.plan.rooms[dg.room] && dg.shut.includes('1') && dg.wave[1] > 1) {
+      this.outlined('ĐỢT ' + Math.max(1, dg.wave[0]) + '/' + dg.wave[1], 480, chief ? 72 : 34, '#ffcf40', 15);
+    }
+    if (this.clearText > 0) {
+      this.clearText -= dt;
+      c.save(); c.globalAlpha = Math.min(1, this.clearText * 3); this.outlined('PHÒNG ĐÃ SẠCH', 480, 128 - Math.max(0, this.clearText - 1) * 30, '#a9f59a', 26); c.restore();
+    }
+    if (meP && !meP.alive && s.phase === 'play') {
+      const friend = s.players.some(p => p.alive && p.team === 'hero');
+      c.fillStyle = 'rgba(10, 8, 18, .6)'; c.fillRect(0, 392, 960, 62);
+      this.outlined('BẠN GỤC RỒI', 480, 420, '#ff9a8a', 22);
+      this.outlined(friend ? 'Đồng đội đứng cạnh bạn là bạn dậy được' : dg.flags > 0 ? 'Cờ Hồi Sinh sắp dựng cả đội dậy' : 'Cả đội đã gục', 480, 443, '#d8d2f0', 13);
+    }
+  },
+
+  // Arrows at the edge of the picture: a friend who fell, the last monsters, and when the room is
+  // clean the gates that lead somewhere new or the stairs.
+  dungeonArrows(s, me, t) {
+    const meP = s.players[me], dg = s.dg, c = this.ctx, Z = this.zoom, goals = [];
+    if (!meP) return;
+    const foes = s.players.filter(p => p.alive && p.tankId === 'mob');
+    for (const p of s.players) if (p.team === 'hero' && !p.away && p !== meP && !p.alive) goals.push([p.x, p.y, '#5fd35a', '+']);
+    if (foes.length) { if (foes.length <= 4 || foes.some(p => MOBS[p.kind]?.big)) for (const p of foes) if (foes.length <= 4 || MOBS[p.kind]?.big) goals.push([p.x, p.y, '#ff5a4a', '!']); }
+    else if (dg.stairs) goals.push([dg.stairs.x, dg.stairs.y, '#8df2ff', '']);
+    else if (meP.alive && !dg.shut.includes('1')) s.plan.rooms.forEach((r, n) => {
+      // The corridor to a room nobody has been in, from the room we are in.
+      if (r.from !== dg.room || dg.seen[n] !== '1') return;
+      const d = s.plan.doors.filter(q => q.room === dg.room || q.room === n).sort((a, b) => Math.hypot(a.x + a.w / 2 - (r.x0 + r.x1 + 1) * 32, a.y + a.h / 2 - (r.y0 + r.y1 + 1) * 32) - Math.hypot(b.x + b.w / 2 - (r.x0 + r.x1 + 1) * 32, b.y + b.h / 2 - (r.y0 + r.y1 + 1) * 32)).at(0);
+      if (d) goals.push([d.x + d.w / 2, d.y + d.h / 2, '#ffcf40', '']);
+    });
+    for (const [x, y, color, mark] of goals) {
+      const px = (x - this.camX) * Z, py = (y - this.camY) * Z;
+      if (px > 24 && px < 936 && py > 24 && py < 552) continue;
+      const a = Math.atan2(py - 288, px - 480), k = Math.min(440 / Math.abs(Math.cos(a) || 1e-6), 244 / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(480 + Math.cos(a) * k), ay = Math.round(288 + Math.sin(a) * k), push = Math.sin(t * 6) * 3;
+      c.save(); c.translate(ax + Math.cos(a) * push, ay + Math.sin(a) * push); c.rotate(a);
+      c.fillStyle = INK; c.beginPath(); c.moveTo(21, 0); c.lineTo(-10, -16); c.lineTo(-5, 0); c.lineTo(-10, 16); c.closePath(); c.fill();
+      c.fillStyle = color; c.beginPath(); c.moveTo(16, 0); c.lineTo(-6, -11); c.lineTo(-2, 0); c.lineTo(-6, 11); c.closePath(); c.fill();
+      c.restore();
+      if (mark) this.outlined(mark, ax - Math.cos(a) * 18, ay - Math.sin(a) * 18 + 6, color, 16);
+    }
+  },
+
+  // ---- The map: rooms as boxes, only what the party knows ----------------------------------------------
+  dungeonMap(s, me, t, rx, ry, rw, rh, full) {
+    const c = this.ctx, plan = s.plan, dg = s.dg, k = rw / Dungeon.COLS, X = x => rx + x * k, Y = y => ry + y * k;
+    c.save();
+    c.fillStyle = '#14101de6'; c.fillRect(rx - 4, ry - 4, rw + 8, rh + 8); c.strokeStyle = '#d6961e'; c.lineWidth = 2; c.strokeRect(rx - 2, ry - 2, rw + 4, rh + 4);
+    c.fillStyle = '#1a1628'; c.fillRect(rx, ry, rw, rh);
+    const know = n => +dg.seen[n] || 0;
+    plan.rooms.forEach((r, n) => {
+      if (r.from < 0 || !(know(n) >= 2 || know(r.from) >= 2)) return;
+      const q = plan.rooms[r.from], ax = (r.x0 + r.x1 + 1) / 2, ay = (r.y0 + r.y1 + 1) / 2, bx = (q.x0 + q.x1 + 1) / 2, by = (q.y0 + q.y1 + 1) / 2, flat = Math.abs(ax - bx) > Math.abs(ay - by);
+      const mx = (Math.floor(Math.min(r.x0, q.x0) / 24) + .5) * 24, my = (Math.floor(Math.min(r.y0, q.y0) / 16) + .5) * 16;
+      c.fillStyle = know(n) >= 2 && know(r.from) >= 2 ? '#8d86b4' : '#4b4569';
+      if (flat) c.fillRect(X(Math.min(ax, bx)), Y((Math.floor(r.y0 / 16) + .5) * 16) - 1.5 * k, Math.abs(ax - bx) * k, 3 * k); else c.fillRect(X((Math.floor(r.x0 / 24) + .5) * 24) - 1.5 * k, Y(Math.min(ay, by)), 3 * k, Math.abs(ay - by) * k);
+    });
+    plan.rooms.forEach((r, n) => {
+      const v = know(n);
+      if (!v) return;
+      const x = Math.round(X(r.x0)), y = Math.round(Y(r.y0)), w = Math.round((r.x1 - r.x0 + 1) * k), h = Math.round((r.y1 - r.y0 + 1) * k), here = dg.room === n;
+      c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2);
+      c.fillStyle = here ? '#ffcf40' : v === 1 ? '#4b4569' : '#a9a2cf'; c.fillRect(x, y, w, h);
+      c.fillStyle = v === 1 ? '#241f36' : v === 2 && here && dg.shut.includes('1') ? '#6a2434' : r.k === 'shop' ? '#5a3f2c' : r.k === 'chest' ? '#5c3a24' : '#544d78';
+      const b = full ? 2 : 1; c.fillRect(x + b, y + b, w - 2 * b, h - 2 * b);
+      const chest = s.chests.some(q => !q.opened && q.x > r.x0 * T && q.x < (r.x1 + 1) * T && q.y > r.y0 * T && q.y < (r.y1 + 1) * T);
+      const icon = ICON[r.k] && !(r.k === 'chest' && v > 1 && !chest) ? ICON[r.k] : v > 1 && chest ? ICON.chest : null, scale = full ? 4 : 2;
+      if (icon) { c.globalAlpha = v === 3 && r.k !== 'shop' && !chest ? .45 : 1; icon(c, x + w / 2, y + h / 2, scale); c.globalAlpha = 1; }
+      else if (v === 1) this.mapMark('?', x + w / 2, y + h / 2, full);
+    });
+    s.players.forEach((p, i) => {
+      if (p.tankId === 'mob' || p.away) return;
+      const x = X(p.x / T), y = Y(p.y / T), r = full ? 5 : i === me ? 3.2 : 2.6;
+      c.fillStyle = INK; c.beginPath(); c.arc(x, y, r + 1.5, 0, TAU); c.fill(); c.fillStyle = !p.alive ? '#ff5a4f' : i === me ? '#ffffff' : '#64f4ff'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      if (full) this.outlined(i === me ? 'BẠN' : p.name, x, y - 9, i === me ? '#ffe875' : '#64f4ff', 11);
+    });
+    if (dg.stairs) { c.fillStyle = Math.floor(t * 4) % 2 ? '#8df2ff' : '#2796b4'; c.fillRect(X(dg.stairs.x / T) - 3, Y(dg.stairs.y / T) - 3, 6, 6); }
+    if (!full) {
+      c.fillStyle = 'rgba(20, 16, 29, .88)'; c.fillRect(rx - 2, ry + rh + 4, rw + 4, 20); c.strokeStyle = '#d6961e'; c.lineWidth = 1.5; c.strokeRect(rx - 2, ry + rh + 4, rw + 4, 20);
+      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText('Tầng ' + dg.floor + '/' + s.target + ' · ' + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18);
+      c.textAlign = 'right'; c.fillStyle = '#7dd3fc'; c.fillText('[M]', rx + rw - 5, ry + rh + 18);
+    }
+    c.restore();
+  },
+  mapMark(text, x, y, full) { const c = this.ctx; c.font = '900 ' + (full ? 20 : 10) + 'px VN, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#8d86b4'; c.fillText(text, x, y + (full ? 7 : 4)); },
+
+  // ---- Events: sounds, sparks, shakes. Returns whether this file took care of it -----------------------
+  dungeonBurst({x, y, type, player}) {
+    const p = this.s.players[player], mine = player === this.me, near = this.s.players[this.me], calm = this.reduced;
+    const shake = v => { if (!calm && (!near || Math.hypot(near.x - x, near.y - y) < 620)) this.shake = Math.max(this.shake, v); };
+    const spray = (n, colors, speed, size = 4, life = .4, up = 0) => { for (let k = 0; k < (calm ? Math.ceil(n / 3) : n); k++) { const a = Math.random() * TAU, v = speed * (.35 + Math.random() * .8); this.particles.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, ttl: life * (.5 + Math.random() * .7), color: colors[k % colors.length], size}); } };
+    // Many of the same at once (ten arrows, a pile of coins) are one sound.
+    const play = name => { const now = performance.now(), last = this.played ??= {}; if (now - (last[name] || 0) > 55) { last[name] = now; this.sound(name); } };
+    const say = (text, color, ttl = 1) => this.labels.push({x, y: y - 34, text, color, ttl});
+    switch (type) {
+      case 'quaiha': {
+        const big = MOBS[p?.kind]?.big || 0;
+        spray(big ? 46 : 14, BITS[p?.kind] || BITS.cung, big ? 260 : 150, big ? 6 : 4, big ? .8 : .4, 40);
+        spray(big ? 20 : 5, ['#f4ecdc', '#c9bfae'], 80, 5, .35, 20);
+        play(big ? 'quaiToHa' : 'quaiHa'); if (big) shake(.55);
+        return true;
+      }
+      case 'guc': play('guc'); spray(16, ['#ff6a5a', '#ffb0a0', '#ffffff'], 130); if (mine) shake(.4); return true;
+      case 'tai': if (mine) play('tai'); spray(18, ['#ffe27a', '#ffffff', '#ffcf40'], 120, 3, .6, 60); return true;
+      case 'ne': say('NÉ!', '#8df2ff', .7); if (mine) play('ne'); return true;
+      case 'giap': spray(4, ['#ffffff', '#c6dae6'], 130, 3, .16); if (!this.plateAt || performance.now() - this.plateAt > 260) { this.plateAt = performance.now(); say('GIÁP!', '#c6dae6', .5); play('giapKeng'); } return true;
+      case 'gai': spray(14, ['#a9f59a', '#ffffff'], 210, 3, .2); return true;
+      case 'chi': { const n = this.tracks[player]?.number; if (n) { n.color = '#ffcf40'; n.ttl = .9; } spray(6, ['#ffcf40', '#ffffff'], 170, 3, .2); return true; }
+      case 'boom': this.blasts.push({x, y, r: 84, big: true, ttl: .35, life: .35}); spray(34, ['#ffdf80', '#f6a53c', '#ab3e17', '#fff4dc'], 280, 5, .45, 20); spray(10, ['#4a4458', '#6d667c'], 90, 7, .7, 40); play('no'); shake(.35); return true;
+      case 'choang': play('choang'); if (MOBS[p?.kind]?.big) say('CHOÁNG!', '#ffcf40', 1); return true;
+      case 'goi': play('goi'); return true;
+      case 'phun': play('phun'); return true;
+      case 'ban': play('banTen'); return true;
+      case 'huc': play('huc'); return true;
+      case 'dap': spray(16, ['#c9bfae', '#8f8579', '#f4ecdc'], 170, 4, .35, 30); this.blasts.push({x, y, r: MOBS[p?.kind]?.big === 2 ? 96 : 60, dust: true, ttl: .3, life: .3}); play('dap'); shake(MOBS[p?.kind]?.big === 2 ? .4 : .2); return true;
+      case 'dam': play('dam'); return true;
+      case 'vung': play('vung'); return true;
+      case 'roi': spray(12, ['#c9bfae', '#8f8579', '#a1f0f7'], 150, 4, .3, 20); this.blasts.push({x, y, r: 50, dust: true, ttl: .26, life: .26}); play('roi'); shake(.12); return true;
+      case 'gam': play('gam'); shake(.7); this.blasts.push({x, y, r: 170, dust: true, ttl: .5, life: .5}); say('NỔI ĐIÊN!', '#ff8a5a', 1.2); return true;
+      case 'boss': play('trumRa'); shake(.35); return true;
+      case 'dot': play('dot'); return true;
+      case 'cong': play('cong'); shake(.18); return true;
+      case 'mocong': play('mocong'); return true;
+      case 'keo': spray(14, ['#8df2ff', '#ffffff'], 110, 3, .35); return true;
+      case 'sach': play('sach'); this.clearText = 1.5; return true;
+      case 'haboss': play('haBoss'); shake(.9); for (let k = 0; k < 3; k++) this.blasts.push({x: x + (Math.random() - .5) * 90, y: y + (Math.random() - .5) * 60, r: 90 + 30 * k, big: true, ttl: .5 + .12 * k, life: .5 + .12 * k}); spray(60, ['#ffcf40', '#ffffff', '#ff8a5a', '#ffe27a'], 330, 6, 1, 60); return true;
+      case 'chong': play('chong'); return true;
+      case 'thung': spray(14, this.s.mapTheme === 'langmo' ? ['#d2905e', '#86452f', '#efbf8d'] : ['#b7874f', '#6b4428', '#dcb277'], 170, 5, .35, 40); play('thung'); return true;
+      case 'xu': play('xu'); return true;
+      case 'tim': spray(8, ['#ff5d73', '#ffb8c4'], 70, 3, .5, 40); play('tim'); return true;
+      case 'mua': play('mua'); spray(20, ['#ffe27a', '#ffffff'], 130, 3, .6, 50); say('Cảm ơn quý khách!', '#a9f59a', 1.5); return true;
+      case 'co': play('co'); shake(.4); for (const h of this.s.players) if (h.team === 'hero') this.blasts.push({x: h.x, y: h.y, r: 120, dust: true, ttl: .5, life: .5}); say('CỜ HỒI SINH!', '#a9f59a', 1.8); return true;
+      case 'xuong': play('xuong'); return true;
+    }
+    return false;
+  }
+});
+})();

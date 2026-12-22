@@ -24,8 +24,10 @@ const MAP_THEMES = {
     walls: (a, b) => a === 'w' || b === 'w' || a === 'x' || b === 'x' ? 'fence' :
       a === 'r' || b === 'r' || a === 't' || b === 't' ? 'mossy' : 'hedge'},
   brawl: {ground: 's', border: 'sandstone', bush: 'shrub', road: 'cobble', walls: () => 'sandstone'},
-  explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble',
-    walls: (a, b) => a === 'd' || b === 'd' ? 'cave' : 'dungeon'},
+  // Hầm Ngục: one theme a floor.
+  hamda: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble', walls: () => 'dungeon'},
+  hangnam: {ground: 'd', border: 'cave', bush: 'mushroom', road: 'cobble', walls: () => 'cave'},
+  langmo: {ground: 'q', border: 'tomb', bush: 'mushroom', road: 'cobble', walls: () => 'tomb'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'},
   // Themes a map may ask for (state.mapTheme) whatever the mode.
@@ -41,7 +43,7 @@ const GATE_COLORS = [['#b8f6ff', '#4ee6ff', '#1b6f99'], ['#ffe0b0', '#ff9c3a', '
 // Corner map colours per terrain letter.
 const MINI_COLORS = {
   g: '#26402c', d: '#3a3040', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
-  x: '#7a5a38', b: '#1d5a2a', w: '#1f4f86', m: '#262c3b', k: '#232638', o: '#221e33'
+  x: '#7a5a38', b: '#1d5a2a', w: '#1f4f86', m: '#262c3b', k: '#232638', o: '#221e33', v: '#0c0a14', q: '#6b5a48'
 };
 const bonuses = {
   shield: ['Khiên','#4ee6ff',10],
@@ -177,7 +179,7 @@ class Arena {
   }
 
   // A new round: the scenery (scenery.js paints the ground in squares as they come into view),
-  // the minimap and the fog cache.
+  // and the minimap.
   bake(state){
     const W=this.worldW=state.worldW||960;
     const H=this.worldH=state.worldH||576;
@@ -190,23 +192,16 @@ class Arena {
     this.rows=state.rows||Math.round(H/64);
     this.theme=MAP_THEMES[state.mapTheme]||MAP_THEMES[this.mode]||MAP_THEMES.quick;
     this.land=typeof state.terrain==='string'&&state.terrain.length===this.cols*this.rows?state.terrain:'';
-    const explore=this.mode==='explore';
     this.waterCells=[];this.bushCells=[];
     for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
       const ch=this.landAt(cx,cy);
       if(ch==='w')this.waterCells.push(cx+cy*this.cols);
       if(ch==='b')this.bushCells.push(cx+cy*this.cols);
     }
-    // Thám Hiểm: the stairs the heroes came down, in a corner of the entrance hall.
-    const hall=explore&&(state.landmarks||[]).find(m=>m.name==='Sảnh Vào');
-    this.stairs=null;
-    if(hall){
-      const hx=Math.floor(hall.x/64),hy=Math.floor(hall.y/64);
-      this.stairs=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,0]].map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>this.landAt(x,y)==='t')||[hx,hy];
-    }
-    this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,stairs:this.stairs,helper:true});
+    this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,helper:true});
     this.torches=this.scenery.torches;
     this.areaName='';this.banner=null;
+    if(state.plan){this.dungeonStart(state);return;}  // its map is drawn from the rooms (dungeon-art.js)
 
     // Pre-render crisp minimap maze cache (higher resolution for the big islands)
     const mw=W>=6400?720:W>=3200?480:360, mh=Math.round(mw*H/W);
@@ -232,22 +227,9 @@ class Arena {
       const y=Math.round(gy*mh/this.gridRows)+0.5;
       mc.beginPath();mc.moveTo(0,y);mc.lineTo(mw,y);mc.stroke();
     }
-    mc.fillStyle=this.land&&!explore?'#cfc6e8':'#6c6591';
+    mc.fillStyle=this.land?'#cfc6e8':'#6c6591';
     for(const w of state.walls){
       mc.fillRect(Math.floor(w.x*sx),Math.floor(w.y*sy),Math.max(1.5,Math.ceil(w.w*sx)),Math.max(1.5,Math.ceil(w.h*sy)));
-    }
-
-    // Fog of War mask for Explore mode (uncovered permanently as heroes explore the dungeon)
-    if(explore){
-      this.fog=document.createElement('canvas');
-      this.fog.width=mw; this.fog.height=mh;
-      const fc=this.fog.getContext('2d');
-      fc.fillStyle='#0c0a16';
-      fc.fillRect(0,0,mw,mh);
-      this.exploredCells=new Uint8Array((state.cols||27)*(state.rows||19));
-    }else{
-      this.fog=null;
-      this.exploredCells=null;
     }
   }
 
@@ -271,44 +253,23 @@ class Arena {
     if(!waiting||map.helped)map.ahead(x,y,w,h);
   }
 
-  // Light over the finished picture. Thám Hiểm: the dungeon is dark but for the torches, the chests
-  // and a lamp around each hero. Everywhere else the corners fall off a little.
-  drawLight(s,target,Z,camX,camY,t){
-    const c=this.ctx, w=240,h=144,k=w/960;
-    if(s.mode!=='explore'||!target){
-      // Made once at the size of the screen and laid over the two sides only: stretching a small
-      // picture over everything each frame cost a slow machine a third of its frames.
-      const scale=c.getTransform().a, W=Math.round(960*scale), H=Math.round(576*scale), side=Math.round(W*.27);
-      if(this.falloff?.width!==side*2||this.falloff.height!==H){
-        const el=this.falloff=document.createElement('canvas');el.width=side*2;el.height=H;
-        const f=el.getContext('2d'), img=f.createImageData(side*2,H), px=new Uint32Array(img.data.buffer);
-        for(let y=0;y<H;y++)for(let x=0;x<side*2;x++){
-          const u=(x<side?side-x:x-side+1)/side, v=Math.abs(y+.5-H/2)/(H/2), d=Math.max(0,u*.72+v*v*u*.5-.28);
-          px[x+y*side*2]=(Math.min(110,d*d*150+d*22|0)<<24|0x220a0c)>>>0;
-        }
-        f.putImageData(img,0,0);
+  // Light over the finished picture: the corners fall off a little.
+  drawLight(){
+    // Made once at the size of the screen and laid over the two sides only: stretching a small
+    // picture over everything each frame cost a slow machine a third of its frames.
+    const c=this.ctx, scale=c.getTransform().a, W=Math.round(960*scale), H=Math.round(576*scale), side=Math.round(W*.27);
+    if(this.falloff?.width!==side*2||this.falloff.height!==H){
+      const el=this.falloff=document.createElement('canvas');el.width=side*2;el.height=H;
+      const f=el.getContext('2d'), img=f.createImageData(side*2,H), px=new Uint32Array(img.data.buffer);
+      for(let y=0;y<H;y++)for(let x=0;x<side*2;x++){
+        const u=(x<side?side-x:x-side+1)/side, v=Math.abs(y+.5-H/2)/(H/2), d=Math.max(0,u*.72+v*v*u*.5-.28);
+        px[x+y*side*2]=(Math.min(110,d*d*150+d*22|0)<<24|0x220a0c)>>>0;
       }
-      c.save();c.setTransform(1,0,0,1,0,0);
-      c.drawImage(this.falloff,0,0,side,H,0,0,side,H);c.drawImage(this.falloff,side,0,side,H,W-side,0,side,H);
-      c.restore();
-      return;
+      f.putImageData(img,0,0);
     }
-    const el=this.dark??=Object.assign(document.createElement('canvas'),{width:w,height:h}), d=el.getContext('2d');
-    d.globalCompositeOperation='copy';d.fillStyle='rgba(9, 7, 26, 0.66)';d.fillRect(0,0,w,h);
-    d.globalCompositeOperation='destination-out';
-    const lamp=(x,y,r,a)=>{
-      const px=(x-camX)*Z*k,py=(y-camY)*Z*k,pr=r*Z*k;
-      if(px<-pr||py<-pr||px>w+pr||py>h+pr)return;
-      const g=d.createRadialGradient(px,py,pr*.12,px,py,pr);
-      g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(.5,'rgba(0,0,0,'+a*.62+')');g.addColorStop(1,'rgba(0,0,0,0)');
-      d.fillStyle=g;d.fillRect(px-pr,py-pr,pr*2,pr*2);
-    };
-    lamp(target.x,target.y,330,1);
-    s.players.forEach((p,i)=>{if(p.alive&&p!==target&&this.seen(p,i))lamp(p.x,p.y,130,.7);});
-    for(const [i,tc] of this.torches.entries())lamp(tc.x,tc.y,150+(this.reduced?0:6*Math.sin(t*11+i*1.7)),.85);
-    for(const ch of s.chests||[])if(!ch.opened)lamp(ch.x,ch.y,90,.6);
-    for(const b of s.bullets)lamp(b.x,b.y,46,.5);
-    c.imageSmoothingEnabled=true;c.drawImage(el,0,0,960,576);c.imageSmoothingEnabled=false;
+    c.save();c.setTransform(1,0,0,1,0,0);
+    c.drawImage(this.falloff,0,0,side,H,0,0,side,H);c.drawImage(this.falloff,side,0,side,H,W-side,0,side,H);
+    c.restore();
   }
 
   // Cloud shadows drifting over open-air maps.
@@ -441,9 +402,9 @@ class Arena {
     }
   }
 
-  // "You are entering ..." banner (Chạy Bo and Thám Hiểm), from the landmark you stand closest to.
+  // "You are entering ..." banner (Chạy Bo), from the landmark you stand closest to.
   areaBanner(s,meP,dt){
-    if(!meP?.alive||!(s.mode==='royale'||s.mode==='explore')||!s.landmarks?.length)return;
+    if(!meP?.alive||s.mode!=='royale'||!s.landmarks?.length)return;
     // In the plane or under the canopy the top of the screen says what to do; the place's name
     // comes once you touch down.
     if(meP.air==='plane'||meP.air==='chute'||s.phase==='lobby'){this.banner=null;return;}
@@ -703,7 +664,7 @@ class Arena {
 
   // Map name (and what is special on it) during the countdown.
   mapTitle(s){
-    if(s.phase!=='countdown'||!s.mapName)return;
+    if(s.phase!=='countdown'||!s.mapName||s.plan)return;
     const c=this.ctx;
     const tips=[];
     if(this.bushCells?.length)tips.push('Bụi cỏ: nấp, địch ở xa không thấy');
@@ -721,35 +682,7 @@ class Arena {
     c.restore();
   }
 
-  revealFog(s){
-    if(!this.fog)return;
-    const mw=this.fog.width, mh=this.fog.height;
-    const sx=mw/this.worldW, sy=mh/this.worldH;
-    const fc=this.fog.getContext('2d');
-    const cols=s.cols||27, rows=s.rows||19;
-    fc.save();
-    fc.globalCompositeOperation='destination-out';
-    for(const p of s.players){
-      if(!p.alive||p.team==='mob')continue;
-      const px=p.x*sx, py=p.y*sy, r=285*sx;
-      const g=fc.createRadialGradient(px,py,r*0.55,px,py,r);
-      g.addColorStop(0,'rgba(0,0,0,1)');
-      g.addColorStop(1,'rgba(0,0,0,0)');
-      fc.fillStyle=g;
-      fc.beginPath();fc.arc(px,py,r,0,Math.PI*2);fc.fill();
-      if(this.exploredCells){
-        const cx=Math.floor(p.x/64), cy=Math.floor(p.y/64);
-        for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
-          if(dx*dx+dy*dy>20)continue;
-          const nx=cx+dx, ny=cy+dy;
-          if(nx>=0&&nx<cols&&ny>=0&&ny<rows)this.exploredCells[nx+ny*cols]=1;
-        }
-      }
-    }
-    fc.restore();
-  }
-
-  // Handcrafted pixel-art Golden Treasure Chest for Explore mode
+  // Handcrafted pixel-art Golden Treasure Chest for Hầm Ngục
   drawChest(ch,t){
     const c=this.ctx;
     const x=Math.round(ch.x), y=Math.round(ch.y);
@@ -796,6 +729,7 @@ class Arena {
   burst({id,x,y,type,player,item}){
     if(id<=this.lastId)return;
     this.lastId=id;
+    if(this.s?.plan&&this.dungeonBurst({x,y,type,player}))return;
     // Name of the picked item rises over the hero (only known types, so a bad packet shows nothing).
     if(type==='pickup'&&Object.hasOwn(bonuses,item)){
       const stacked=this.labels.filter(l=>l.ttl>.8&&Math.abs(l.x-x)<40).length;  // two pickups at once: one line each
@@ -3251,21 +3185,14 @@ class Arena {
 
   // Reusable Royale/Dungeon map renderer for both top-right corner radar & M full tactical map!
   drawTacticalMap(s,me,t,rx,ry,rw,rh,full=false){
+    if(s.plan){this.dungeonMap(s,me,t,rx,ry,rw,rh,full);return;}
     const c=this.ctx;
     const sx=rw/this.worldW, sy=rh/this.worldH;
-    const explore=s.mode==='explore';
-    const cols=s.cols||27;
-    const isExplored=(x,y)=>{
-      if(!this.exploredCells)return true;
-      const gx=Math.max(0,Math.min(cols-1,Math.floor(x/64)));
-      const gy=Math.max(0,Math.min((s.rows||19)-1,Math.floor(y/64)));
-      return this.exploredCells[gx+gy*cols]===1;
-    };
     c.save();
     // Outer frame
     c.fillStyle='#14101de6';
     c.fillRect(rx-4,ry-4,rw+8,rh+8);
-    c.strokeStyle=explore?'#d6961e':'#6b6394';
+    c.strokeStyle='#6b6394';
     c.lineWidth=2;
     c.strokeRect(rx-2,ry-2,rw+4,rh+4);
 
@@ -3278,8 +3205,8 @@ class Arena {
 
     // Teleport gates: a dot of the pair's colour at each end, joined by a dashed line on the big map.
     (s.portals||[]).forEach((g,k)=>{
-      const col=GATE_COLORS[k%GATE_COLORS.length][1], ends=[[g.x,g.y],[g.tx,g.ty]].filter(([x,y])=>isExplored(x,y));
-      if(full&&ends.length===2){
+      const col=GATE_COLORS[k%GATE_COLORS.length][1], ends=[[g.x,g.y],[g.tx,g.ty]];
+      if(full){
         c.strokeStyle=col+'99';c.lineWidth=1.5;c.setLineDash([3,4]);
         c.beginPath();c.moveTo(rx+g.x*sx,ry+g.y*sy);c.lineTo(rx+g.tx*sx,ry+g.ty*sy);c.stroke();c.setLineDash([]);
       }
@@ -3315,39 +3242,17 @@ class Arena {
       c.fillRect(rx+b.x*sx,ry+b.y*sy,b.w*sx,b.h*sy);
     }
 
-    // Fog of War overlay in Explore mode (before player/chest beacons!)
-    if(this.fog){
-      c.drawImage(this.fog,rx,ry,rw,rh);
-    }
-
     // Current camera viewport box on map
     c.strokeStyle='rgba(255, 248, 235, 0.35)';
     c.lineWidth=1;
     c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,960/(this.zoom||1)*sx,576/(this.zoom||1)*sy);
 
-    // Loot pickups (only visible if explored in Explore mode)
+    // Loot pickups
     for(const item of s.items){
-      if(explore&&!isExplored(item.x,item.y))continue;
       const col=bonuses[item.type]?.[1]||'#ffcf40';
       c.fillStyle=col;
       const sz=full?5:3;
       c.fillRect(Math.round(rx+item.x*sx-sz/2),Math.round(ry+item.y*sy-sz/2),sz,sz);
-    }
-
-    // Explore mode Golden Treasure Chests (pulsing gold beacons so players can hunt relics!)
-    for(const ch of s.chests||[]){
-      if(ch.opened)continue;
-      const cx=rx+ch.x*sx, cy=ry+ch.y*sy;
-      const sz=full?8:5;
-      const pulse=0.55+0.45*Math.sin(t*5+ch.id);
-      c.fillStyle='rgba(255, 207, 64, '+(0.25*pulse).toFixed(2)+')';
-      c.beginPath();c.arc(cx,cy,sz+3,0,Math.PI*2);c.fill();
-      c.fillStyle='#14101d';
-      c.fillRect(Math.round(cx-sz/2-1),Math.round(cy-sz/2-1),sz+2,sz+2);
-      c.fillStyle='#ffcf40';
-      c.fillRect(Math.round(cx-sz/2),Math.round(cy-sz/2),sz,sz);
-      c.fillStyle='#fff6b8';
-      c.fillRect(Math.round(cx-1),Math.round(cy-1),2,2);
     }
 
     // The plane's flight path and the plane.
@@ -3366,14 +3271,12 @@ class Arena {
     }
     // Big island: foes show only when near you (as the bots know only near foes).
     const meNow=s.players[me], near=this.worldW*this.worldH>30e6&&meNow?.alive&&s.mode==='royale'?1500:0;
-    // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
+    // All living fighters on radar
     s.players.forEach((p,i)=>{
       if(!p.alive||!this.seen(p,i)||p.away)return;
       if(p.air==='plane')return;  // aboard: the plane shows them
       if(near&&i!==me&&Math.hypot(p.x-meNow.x,p.y-meNow.y)>near)return;
-      const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
       const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
-      if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
       const px=rx+p.x*sx, py=ry+p.y*sy;
       if(i===me){
         c.fillStyle='rgba(255, 232, 117, 0.28)';
@@ -3394,10 +3297,10 @@ class Arena {
         const r=full?4.5:3;
         c.fillStyle='#14101d';
         c.beginPath();c.arc(px,py,r+1.5,0,Math.PI*2);c.fill();
-        c.fillStyle=teamColor||(isAlly?'#64f4ff':'#ff4d6d');
+        c.fillStyle=teamColor||'#ff4d6d';
         c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();
-        if(full&&(isAlly||teamColor)){
-          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle=teamColor||'#64f4ff';
+        if(full&&teamColor){
+          c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle=teamColor;
           c.fillText(p.name,px,py-9);
         }
       }
@@ -3417,13 +3320,11 @@ class Arena {
       // Compact footer strip on corner minimap
       c.fillStyle='rgba(20, 16, 29, 0.88)';
       c.fillRect(rx-2,ry+rh+4,rw+4,20);
-      c.strokeStyle=explore?'#d6961e':'#554e78';c.lineWidth=1.5;
+      c.strokeStyle='#554e78';c.lineWidth=1.5;
       c.strokeRect(rx-2,ry+rh+4,rw+4,20);
       c.font='900 11px VN, sans-serif';
       c.textAlign='left';c.fillStyle='#ffcf40';
-      if(explore){
-        c.fillText('Rương: '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),rx+5,ry+rh+18);
-      }else if(s.teamScore){
+      if(s.teamScore){
         const left='Xanh '+s.teamScore.A+' ', dash='– ';
         c.fillStyle=TEAM_COLORS.A;c.fillText(left,rx+5,ry+rh+18);
         const w=c.measureText(left).width;
@@ -3452,11 +3353,11 @@ class Arena {
     // Further out on the plane and under the canopy, so you can pick a landing spot.
     const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
     // It sinks with your hero: the island grows under you, fast in free fall, slowly under the canopy.
-    const goalZ=me===-1?1:Skydive.zoom(CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
+    const goalZ=me===-1?1:Skydive.zoom(s.plan?this.dungeonZoom(s):CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
     this.zoomNow=this.round===s.round&&this.zoomNow?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*(sky?.air==='chute'?14:2.5))):goalZ;
     const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     // The height this zoom stands for: what is in the sky is drawn as seen from there.
-    this.viewH=me===-1?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
+    this.viewH=me===-1||s.plan?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
@@ -3468,7 +3369,6 @@ class Arena {
     const c=this.ctx;
     this.trackSky(s,me,dt,t);
     for(const e of s.events)this.burst(e);
-    if(this.fog)this.revealFog(s);
 
     // Smooth camera following local player's piloted RC drone (or local hero / survivor while spectating)
     const meP=s.players[me];
@@ -3478,8 +3378,8 @@ class Arena {
       // In the sky, look at where the hero is drawn, not at the ground below; under the canopy a bit higher.
       const up=target.air==='chute'?Skydive.height(target.alt??0):0, open=target.air==='chute'?Math.max(0,Math.min(1,Skydive.opening(target.alt)*2)):0;
       const g=camGoal(target.air==='chute'?{x:target.x,y:target.y-Skydive.lift(up,target.y)-26*open*Math.min(1,up*12)}:
-        target.air==='plane'&&s.plane?{x:s.plane.x,y:s.plane.y-Skydive.lift(1,s.plane.y)}:target);
-      const smooth=1-Math.exp(-dt*10);
+        target.air==='plane'&&s.plane?{x:s.plane.x,y:s.plane.y-Skydive.lift(1,s.plane.y)}:s.plan?this.dungeonFocus(s,target):target);
+      const smooth=1-Math.exp(-dt*(s.plan?6:10));
       this.camX+=(g.x-this.camX)*smooth;
       this.camY+=(g.y-this.camY)*smooth;
     }else if(!target||Z===1){
@@ -3509,11 +3409,7 @@ class Arena {
     if(this.viewH<.6){c.globalAlpha=1-this.viewH/.6;this.drawClouds(c,sx0,sy0,sliceW,sliceH,t);c.globalAlpha=1;}
     this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
-
-    // Golden Treasure Chests (Explore mode)
-    for(const ch of s.chests||[]){
-      if(inView(ch.x,ch.y,60))this.drawChest(ch,t);
-    }
+    if(s.plan)this.dungeonGround(s,t,dt,inView);
     // Power-up pickups
     for(const item of s.items){
       if(!inView(item.x,item.y,50))continue;
@@ -3579,7 +3475,8 @@ class Arena {
     this.drawTorches(t,inView);
     if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
     if(this.cloths.length)this.drawCloths(dt,inView);
-    s.players.forEach((p,i)=>{
+    if(s.plan)this.dungeonActors(s,me,t,dt,inView);
+    else s.players.forEach((p,i)=>{
       if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
       if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
       this.tank(p,i,i===me,s.phase==='countdown',t,dt);
@@ -3589,7 +3486,7 @@ class Arena {
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;
-      this.drawBullet(b);
+      if(b.foe)this.drawFoeShot(b,t);else this.drawBullet(b);
     }
     this.drawRings(s,t,inView);
     for(const m of s.missiles||[]){
@@ -3623,7 +3520,8 @@ class Arena {
     this.drawSky(s,me,t,dt,inView,target);
     c.restore();
 
-    this.drawLight(s,target,Z,camX,camY,t);
+    if(s.plan){this.dungeonLight(s,target,Z,camX,camY,t,dt);this.dungeonHud(s,me,t,dt);}
+    else this.drawLight();
 
     this.areaBanner(s,meP,dt);
     this.mapTitle(s);
@@ -3654,8 +3552,8 @@ class Arena {
         const fh=Math.round(fw*this.worldH/this.worldW);
         const fx=Math.round((960-fw)/2), fy=Math.round((576-fh)/2)+12;
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
-        if(s.mode==='explore'){
-          c.fillText('BẢN ĐỒ THÁM HIỂM · TẦNG '+s.round+' · RƯƠNG '+(s.chestsOpened||0)+'/'+(s.chestGoal||5),480,fy-24);
+        if(s.plan){
+          c.fillText('TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),480,fy-24);
         }else if(s.teamScore){
           c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',480,fy-24);
         }else{
@@ -3664,15 +3562,15 @@ class Arena {
           c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,480,fy-24);
         }
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
-        this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
+        if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
-        const legend=s.mode==='explore'
-          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm đỏ = Lính Gác'
+        const legend=s.plan
+          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách'
           :s.teamScore?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
           :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
         c.fillText(legend,480,fy+fh+22);
         // Terrain that changes play, with its map colour.
-        const keys=[['b','Bụi cỏ: nấp',this.bushCells?.length],['w','Nước: đi chậm',this.waterCells?.length]].filter(k=>k[2]);
+        const keys=[['b','Bụi cỏ: nấp',this.bushCells?.length],['w','Nước: đi chậm',this.waterCells?.length]].filter(k=>k[2]&&!s.plan);
         if(keys.length){
           c.font='700 11px VN, sans-serif';
           const widths=keys.map(k=>c.measureText(k[1]).width+22);

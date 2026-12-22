@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 global.window = { addEventListener(){}, removeEventListener(){} };
 require('../dist/network.js');
 require('../dist/engine.js');
+require('../dist/dungeon.js');
 
 function session() {
   const events = {};
@@ -37,9 +38,8 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   await wait();
   assert.equal(host.tanks[2],'knight','the host refuses an unknown hero too');
   host.chooseHero('red');guests[1].chooseHero('green');
-  host.setMode('explore');
-  await wait();
-  assert.equal(guests[0].events.roster.gameMode,'explore');
+  assert.equal(host.setMode('explore'),false,'Hầm Ngục takes 4 heroes: refused with 12 in the room');
+  assert.equal(host.gameMode,'quick');
   host.setMode('brawl');
   await wait();
   assert.equal(guests[0].events.roster.gameMode,'brawl','Hỗn Chiến syncs to guests');
@@ -183,6 +183,74 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     await wait();
     assert(solo.events.start&&solo.match===1,'nothing found: this room opens its own waiting yard');
     solo.close();
+  }
+  // Hầm Ngục: four heroes at most; monsters travel as lists of numbers and come out the same.
+  {
+    const h=session(), code3=h.host('Đội Trưởng','red'), mates=[session(),session(),session()], fifth=session();
+    assert.equal(h.setMode('explore'),true);
+    for(const [i,g] of mates.entries()){g.join(code3,'Bạn '+i,['hunter','blade','knight'][i]);await wait();}
+    fifth.join(code3,'Người Thứ Năm');
+    await wait();
+    assert.match(fifth.events.error,/đủ/,'a party is four heroes');
+    assert.equal(h.start(3),true);
+    await wait();
+    assert.equal(mates[0].events.start.gameMode,'explore');
+    mates[1].sendInput({right:true,pick:2,seq:7});
+    await wait();
+    assert.equal(h.events.input.input.pick,2,'the talent a guest takes reaches the host');
+    mates[1].sendInput({pick:9,seq:8});
+    await wait();
+    assert.equal(h.events.input.input.pick,undefined,'only 1 to 3 is a choice');
+    const e=new Engine(h.names.map((name,i)=>({name,bot:true,tankId:h.tanks[i],team:'hero'})),3,0,{mode:'explore',learn:false}), s=e.state;
+    let most=0,frames=0,seen={mobs:0,foes:0,marks:0,loot:0},open=0,bytes=0,round=0;
+    for(let f=0;f<30*60*14&&s.phase!=='end'&&s.round<3;f++){
+      e.step(1/30);
+      if(f%40)continue;
+      // The first frame of a floor carries the rooms, the others only what changes.
+      const first=s.round!==round;round=s.round;
+      const send=h.send;let sent=0;h.send=(p,packet)=>{if(p===h.guests[1])sent=JSON.stringify(packet).length;return send.call(h,p,packet)};
+      h.sendState(s);h.send=send;
+      await new Promise(r=>setImmediate(r));
+      if(first)await wait();else if(frames%25===0)await wait();else await new Promise(r=>setTimeout(r,2));
+      const g=mates[1].events.state;
+      frames++;
+      if(!first){bytes+=sent;most=Math.max(most,sent);}
+      if(!g||g.round!==s.round||Math.abs(g.dg.total-s.dg.total)>.01)continue;
+      open++;
+      assert.equal(g.players.length,s.players.length);
+      for(const [i,p] of s.players.entries()){
+        const q=g.players[i];
+        assert.equal(q.alive,p.alive,'monster '+i+' alive');
+        if(!p.alive||p.team!=='mob')continue;
+        seen.mobs++;
+        assert.equal(q.kind,p.kind);assert.equal(q.act,p.act);assert(Math.hypot(q.x-p.x,q.y-p.y)<1.5&&Math.abs(q.hp-p.hp)<1&&q.r===p.r);
+      }
+      assert.equal(g.bullets.length,s.bullets.length);seen.foes+=g.bullets.filter(b=>b.foe).length;
+      assert.equal(g.marks.length,s.marks.length);seen.marks+=g.marks.length;
+      assert.equal(g.loot.length,s.loot.length);seen.loot+=g.loot.length;
+      assert.deepEqual(g.walls.map(w=>w.x),s.walls.map(w=>w.x),'gates and crates stand in the same places');
+      assert.deepEqual(g.plan,s.plan);
+      assert.deepEqual(g.players[2].perks,s.players[2].perks);
+    }
+    assert(open>60&&seen.mobs>200&&seen.foes>20&&seen.marks>5&&seen.loot>5,'guests followed the run: '+JSON.stringify({open,frames,...seen}));
+    assert(most<16000&&bytes/frames<7000,'frames stay small: mean '+Math.round(bytes/frames)+', largest '+most);
+    // What a broken or hostile host could send is dropped.
+    const good=()=>JSON.parse(JSON.stringify(Dungeon.pack(s)));
+    const g=mates[1], before=g.events.state;
+    for(const [what,harm] of [['an unknown monster',q=>{q.mobs=[0,99,1,1,0,5,5,0,0,0]}],['a list of the wrong length',q=>{q.mobs=[1,2,3]}],['text in a list',q=>{q.foes=['x',1,1,1,1,1,1]}],
+      ['no dungeon state',q=>{delete q.dg}],['a floor that is not there',q=>{q.dg.floor=7}],['a room that is not there',q=>{q.dg.room=15}],['an unknown talent',q=>{q.players[0].perks=['<b>']}],
+      ['an unknown room kind',q=>{q.plan.rooms[0].k='nope'}],['a gate to nowhere',q=>{q.plan.doors[0].room=12}],['walls without rooms',q=>{delete q.plan}],['an unknown thing for sale',q=>{q.shop=[{x:1,y:1,id:'zz',price:1,sold:false,p:0}]}]]){
+      const q=good();harm(q);
+      g.receive?.(g.server,{type:'state',match:g.match,state:q});
+      h.send(h.guests[1],{type:'state',match:h.match,state:q});
+      await wait();
+      assert.equal(g.events.state,before,what+' is refused');
+    }
+    h.send(h.guests[1],{type:'state',match:h.match,state:good()});
+    await wait();
+    assert.notEqual(g.events.state,before,'the unharmed frame is taken');
+    console.log('Hầm Ngục: '+frames+' frames over '+s.round+' floors, mean '+Math.round(bytes/frames)+' bytes, largest '+most);
+    h.close();
   }
   console.log('12-player 65x45 mega royale maze + 5-mode sync + Chạy Bo waiting yard (late seats, plane frame, matchmaking fallback) passed');
 })().catch(e=>{console.error(e);process.exit(1)});
