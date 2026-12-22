@@ -144,16 +144,43 @@ nav{
   background:#1f4f4c;border:2px solid #8ce2be;color:#d6ffef;
   font-size:.7rem;font-weight:900;letter-spacing:.06em;
 }
-.test-bar{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.test-bar{
+  display:flex;align-items:center;justify-content:center;gap:3px 4px;flex-wrap:wrap;
+  order:10;flex:1 0 100%;width:100%;
+}
 .test-bar[hidden]{display:none}
+#bottom:has(#test-bar:not([hidden])){flex-wrap:wrap;row-gap:5px}
 .test-swap{
-  min-height:0;padding:4px 9px;border:2px solid var(--ink);border-radius:4px;
-  background:#231f38;color:#d4cde8;font-size:.74rem;font-weight:900;
+  min-height:0;padding:3px 7px;border:2px solid var(--ink);border-radius:4px;
+  background:#231f38;color:#d4cde8;font-size:.7rem;font-weight:900;line-height:1.15;
   box-shadow:inset 0 2px 0 #453e66,0 2px 0 var(--ink);text-shadow:none;
 }
 .test-swap.active{
   background:#2c6b66;color:#eafff6;border-color:#8ce2be;
   box-shadow:inset 0 2px 0 #6ad1bc,0 2px 0 var(--ink);
+}
+.test-tools{
+  display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;
+  padding-left:6px;margin-left:2px;border-left:2px solid #453e66;
+}
+.test-tool,.test-speed{
+  min-height:0;padding:3px 7px;border:2px solid var(--ink);border-radius:4px;
+  background:#1f1c33;color:#cfc8e8;font-size:.7rem;font-weight:900;line-height:1.15;
+  box-shadow:inset 0 2px 0 #3f385f,0 2px 0 var(--ink);text-shadow:none;
+}
+.test-tool.active{
+  background:#6e4618;color:#fff5c4;border-color:#f7d06b;
+  box-shadow:inset 0 2px 0 #f0b84b,0 2px 0 var(--ink);
+}
+.test-speed-group{display:inline-flex;align-items:center;gap:3px}
+.test-speed-label{font-size:.69rem;font-weight:900;color:#b2aacf;margin-right:1px}
+.test-speed.active{
+  background:#2a4f78;color:#e6f7ff;border-color:#6fd3ff;
+  box-shadow:inset 0 2px 0 #5ab8f0,0 2px 0 var(--ink);
+}
+.test-speed.slow.active{
+  background:#5c2b6e;color:#f7e3ff;border-color:#d896ff;
+  box-shadow:inset 0 2px 0 #b86be0,0 2px 0 var(--ink);
 }
 
 /* Dungeon stone/iron RPG modals */
@@ -278,6 +305,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1dvh;
   background:#141124;touch-action:none;
 }
+#battle:has(#test-bar:not([hidden])){--gameW:min(96vw,125dvh);gap:.8dvh}
 #top,#bottom{justify-content:space-between;width:var(--gameW)}
 #scores{justify-content:center;flex:1;min-width:0;gap:10px;flex-wrap:nowrap}
 .score{

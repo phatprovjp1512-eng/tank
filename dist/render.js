@@ -831,6 +831,14 @@ class Arena {
         this.particles.push({x,y:y-22,vx:sp*Math.cos(a),vy:sp*Math.sin(a)*.6,ttl:.18+Math.random()*.1,color:i%2?'#a7b1c6':'#5fd2ff',size:2});}
       return;
     }
+    if(type==='droneHit'){
+      // Enemy hit chipped 1 HP off the drone (3 hits -> auto-explode): bright metallic sparks!
+      this.sound('droneHit');
+      for(let i=0;i<9;i++){const a=Math.random()*6.28,sp=45+Math.random()*70;
+        this.particles.push({x,y:y-15,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-10,ttl:.14+Math.random()*.12,
+          color:['#ffffff','#ffcf40','#ff7847','#5fd2ff'][i%4],size:i%3?2:3});}
+      return;
+    }
     if(type==='droneDown'){
       // Shot down (or its engineer fell): sparks, grey smoke, a few falling bits, no blast.
       this.sound('droneDown');
@@ -1746,7 +1754,7 @@ class Arena {
       }
     }else{
       const gA=knight&&p.guard>0?(Number.isFinite(p.guardA)?p.guardA:p.a):0;
-      if(knight&&p.guard>0&&Math.sin(gA)<-0.35)this.drawKnightShield(p,tr,t);
+      if(knight&&p.guard>0&&Math.sin(gA)<-0.10)this.drawKnightShield(p,tr,t);
       drawHero();
     }
     if(p.poisonTime>0&&!this.reduced){
@@ -2371,119 +2379,206 @@ class Arena {
     this.blasts.length=n;
   }
 
-  // Enlarged hand-held Crusader Greatshield: grows directly out of Hiệp Sĩ Khiên's raised shield hand
-  // from normal hand-shield scale (0.36x) up to a towering 50px-tall greatshield, locked to 1 direction!
+  // Royal Crusader Aegis Greatshield (Q): expands smoothly in front of Hiệp Sĩ Khiên with clean
+  // clearance from his head/body in every direction (drawn behind him for N/NE/NW, in front for S/SE/SW/E/W).
   drawKnightShield(p,tr,t){
     const c=this.ctx, G=window.Engine?.GUARD;
     if(!(p.guard>0)||!G)return;
     const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
-    // Spring overshoot expansion: starts at hand-shield size (0.36) and booms up to huge greatshield!
     const u=Math.min(1,(p.guardAge||0)/0.18);
-    const overshoot=u<1?1+Math.sin(u*Math.PI)*0.08:1;
-    const grow=(0.36+0.64*(1-(1-u)**3))*overshoot;
+    const overshoot=u<1?1+Math.sin(u*Math.PI)*0.07:1;
+    const grow=(0.38+0.62*(1-(1-u)**3))*overshoot;
     const full=n>=G.heartCharge, flash=(tr.shieldFlash||0)>0;
     const kick=flash?Math.round((tr.shieldFlash/.18)*3):0;
     const ca=Math.cos(a), sa=Math.sin(a);
-    // Anchored directly onto his raised shield hand (not floating detached!)
-    const sx=Math.round(ca*(16-kick)), sy=Math.round(sa*(13-kick))-3;
-    // Broad towering front wall when facing N/S (~46px wide!), thick armored fortress wall when E/W (~24px wide, 50px tall!)
     const faceBroad=Math.abs(sa);
-    const hw=Math.round((11+faceBroad*12)*grow);
-    const hh=Math.round(25*grow);
-    const topY=-hh, midY=Math.round(hh*0.22), botY=hh;
-    const thickX=Math.round((1-faceBroad)*6*grow)*(ca>=0?-1:1);
+    const behind=sa<-0.10;
 
-    const traceShieldPath=(ox,oy,w,ty,my,by)=>{
+    // Position cleanly forward of the knight so it NEVER covers his face/torso:
+    // - E/W: x=±24, hw=8 -> back edge sits at ±16 (hero body ends at ±11!)
+    // - S: y=+14, hh=17 -> top arch sits at y=-3 (hero head/eyes y=-24..-6 stay 100% clear!)
+    // - N/NE/NW: drawn behind hero at y=-16..-21 towering heroically in front of him!
+    const sx=Math.round(ca*(24-kick));
+    const sy=behind
+      ? Math.round(sa*(17-kick)-4)
+      : Math.round(sa*(16-kick*0.6)-2*(1-faceBroad));
+    const hw=Math.round((8+faceBroad*12)*grow);
+    const hh=Math.round((18-faceBroad*1)*grow);
+    const topY=-hh, shoulderY=-Math.round(hh*0.66), midY=Math.round(hh*0.18), botY=hh;
+    // 3D beveled side depth projects OUTWARD along facing (away from the knight's body!)
+    const sideDir=ca>=0?1:-1;
+    const depthX=Math.round((1-faceBroad)*4.5*grow)*sideDir;
+
+    // Sculpted arched Gothic kite-shield contour
+    const traceAegis=(ox,oy,w,ty,sy_,my,by)=>{
+      const arch=Math.max(1.5,Math.round(hh*0.14));
       c.beginPath();
-      c.moveTo(ox-w+3,oy+ty);
-      c.lineTo(ox+w-3,oy+ty);
-      c.lineTo(ox+w,oy+ty+4);
+      c.moveTo(ox,oy+ty-arch);
+      c.quadraticCurveTo(ox+w*0.58,oy+ty-arch*0.35,ox+w,oy+sy_);
       c.lineTo(ox+w,oy+my);
-      c.lineTo(ox,oy+by);
-      c.lineTo(ox-w,oy+my);
-      c.lineTo(ox-w,oy+ty+4);
+      c.quadraticCurveTo(ox+w*0.82,oy+by*0.76,ox,oy+by);
+      c.quadraticCurveTo(ox-w*0.82,oy+by*0.76,ox-w,oy+my);
+      c.lineTo(ox-w,oy+sy_);
+      c.quadraticCurveTo(ox-w*0.58,oy+ty-arch*0.35,ox,oy+ty-arch);
       c.closePath();
     };
 
     c.save();
-    // Grounded contact shadow directly beneath the massive lowered greatshield tip
-    c.fillStyle='rgba(11, 8, 20, 0.48)';
-    c.fillRect(sx-hw,sy+botY-2,hw*2,4);
 
-    // Subtle warm golden expansion glow during grow-in / full charge / bullet reflection
-    if(flash||full||u<0.9){
-      c.globalAlpha=flash?0.6:u<0.9?(1-u)*0.55:0.24+0.12*Math.sin(t*10);
-      traceShieldPath(sx,sy,hw+4,topY-3,midY+1,botY+3);
-      c.fillStyle=flash?'#ffffff':'#fff3b8';
+    // 1. Radiant projectile-reflection barrier arc projecting cleanly in front of the shield face
+    if(!this.reduced){
+      const arcR=Math.round((22+faceBroad*4)*grow);
+      const pulse=0.34+0.18*Math.sin(t*10)+(full?0.2:0)+(flash?0.35:0);
+      c.save();
+      c.strokeStyle=flash?'rgba(255,255,255,0.92)':full?'rgba(255,244,186,'+Math.min(1,pulse+0.15).toFixed(2)+')':'rgba(170,235,255,'+pulse.toFixed(2)+')';
+      c.lineWidth=flash?3.5:full?2.6:2;
+      c.lineCap='round';
+      c.beginPath();
+      c.arc(Math.round(ca*7),Math.round(sa*6)+(behind?-6:2),arcR,a-0.78,a+0.78);
+      c.stroke();
+      c.restore();
+    }
+
+    // 2. Grounded contact shadow beneath the lowered shield point
+    c.fillStyle='rgba(11, 8, 20, 0.42)';
+    c.beginPath();
+    c.ellipse(sx+depthX*0.5,sy+botY+1,Math.max(5,hw*0.9),2.6,0,0,Math.PI*2);
+    c.fill();
+
+    // 3. Soft golden charge / block-flash aura halo
+    if(flash||full||u<0.9||n>0){
+      const alpha=flash?0.62:u<0.9?(1-u)*0.5:full?(0.26+0.12*Math.sin(t*11)):0.10+n*0.04;
+      c.globalAlpha=alpha;
+      traceAegis(sx+depthX*0.5,sy,hw+3,topY-2,shoulderY,midY+1,botY+2.5);
+      c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#f5cf6e';
       c.fill();
       c.globalAlpha=1;
     }
 
-    // Heavy 3D armored side-wall depth when viewed from E/W profile
-    if(Math.abs(thickX)>=2){
-      traceShieldPath(sx+thickX,sy,hw,topY,midY,botY);
+    // 4. 3D armored steel backing slab (sits at sx; front gilded face projects outward to sx+depthX)
+    if(Math.abs(depthX)>=2){
+      traceAegis(sx,sy,hw,topY,shoulderY,midY,botY);
       c.fillStyle='#14101d'; c.fill();
-      c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
-      traceShieldPath(sx+Math.round(thickX*0.65),sy,Math.max(4,hw-1),topY+1.5,midY,botY-1.5);
-      c.fillStyle='#3b4259'; c.fill();
+      c.strokeStyle='#14101d'; c.lineWidth=2.6; c.stroke();
+      traceAegis(sx,sy,Math.max(3,hw-1.5),topY+1.5,shoulderY+1,midY,botY-1.5);
+      c.fillStyle='#3b435c'; c.fill();
     }
 
-    // Crisp outer ink silhouette of the enlarged Greatshield
-    traceShieldPath(sx,sy,hw,topY,midY,botY);
+    const fx=sx+depthX;
+
+    // 5. Crisp #14101d outer ink silhouette of the front Greatshield face
+    traceAegis(fx,sy,hw,topY,shoulderY,midY,botY);
     c.fillStyle='#14101d'; c.fill();
-    c.lineJoin='miter'; c.strokeStyle='#14101d'; c.lineWidth=3; c.stroke();
+    c.lineJoin='round'; c.strokeStyle='#14101d'; c.lineWidth=2.6; c.stroke();
 
-    // Thick beveled royal-gold outer rim
-    traceShieldPath(sx,sy,Math.max(4,hw-2),topY+2,midY,botY-2.5);
-    c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#e8c468';
-    c.fill();
-    // Darker bronze inner bevel line for pixel-art depth
-    traceShieldPath(sx,sy,Math.max(3,hw-4),topY+4,midY-1,botY-5);
-    c.fillStyle=flash?'#fff3b8':'#b87c32';
-    c.fill();
-
-    // Armored steel tower plate face
-    const iw=Math.max(3,hw-5);
-    traceShieldPath(sx,sy,iw,topY+5,midY-1,botY-6);
-    c.fillStyle=flash?'#fff3b8':full?'#d6b25e':'#7b879e';
-    c.fill();
-
-    // Two-tone directional steel sheen (light left bevel, shaded right plate)
-    if(iw>=5){
-      c.fillStyle=flash?'#ffffff':full?'#fff3b8':'#cfd8e8';
-      c.fillRect(sx-iw+1,sy+topY+6,Math.max(2,iw-1),Math.max(4,Math.round(hh*0.62)));
-      c.fillStyle='#4a5568';
-      c.fillRect(sx+1,sy+topY+6,Math.max(2,iw-1),Math.max(4,Math.round(hh*0.62)));
+    // 6. Sculpted Royal Gold outer frame (warm sunlit top-left -> deep antique bronze bottom-right)
+    const rimGrad=c.createLinearGradient(fx-hw,sy+topY,fx+hw,sy+botY);
+    if(flash){
+      rimGrad.addColorStop(0,'#ffffff'); rimGrad.addColorStop(1,'#fff3b8');
+    }else if(full){
+      rimGrad.addColorStop(0,'#ffffff'); rimGrad.addColorStop(0.45,'#ffe894'); rimGrad.addColorStop(1,'#c7882e');
+    }else{
+      rimGrad.addColorStop(0,'#fce49c'); rimGrad.addColorStop(0.48,'#deb04c'); rimGrad.addColorStop(1,'#8c571e');
     }
+    traceAegis(fx,sy,Math.max(3.5,hw-1.6),topY+1.6,shoulderY+1.2,midY,botY-2);
+    c.fillStyle=rimGrad; c.fill();
 
-    // Iconic Crimson & Gold Crusader Sun-Cross emblem emblazoned on the enlarged face!
-    const cw=Math.max(3,Math.round(iw*0.76)), ch=Math.max(6,Math.round(hh*0.64));
-    c.fillStyle=flash?'#ffffff':'#a82834';
-    c.fillRect(sx-cw,sy-4,cw*2,5);
-    c.fillRect(sx-2.5,sy-Math.round(ch*0.78),5,Math.round(ch*1.6));
-    c.fillStyle=flash?'#ffffff':'#fff3b8';
-    c.fillRect(sx-cw+1,sy-3,Math.max(2,cw*2-2),3);
-    c.fillRect(sx-1,sy-Math.round(ch*0.68),2,Math.round(ch*1.38));
+    // Inner recessed bronze channel separating gold trim from armor plate
+    traceAegis(fx,sy,Math.max(2.5,hw-3.4),topY+3.4,shoulderY+2.4,midY-0.8,botY-4.2);
+    c.fillStyle=flash?'#fff3b8':'#6e431a'; c.fill();
 
-    // Gold rivets along top crown
-    c.fillStyle='#ffffff';
-    c.fillRect(sx-hw+3,sy+topY+3,2,2);
-    c.fillRect(sx+hw-5,sy+topY+3,2,2);
-    c.fillRect(sx-1,sy+topY+2,2,2);
+    // 7. Faceted Mirror-Steel inner armor field (clipped cleanly inside inner plate!)
+    const iw=Math.max(2.5,hw-4.4);
+    c.save();
+    traceAegis(fx,sy,iw,topY+4.2,shoulderY+3,midY-1.2,botY-5.2);
+    c.clip();
+    // Base steel / charged sunlit gold fill
+    c.fillStyle=flash?'#ffffff':full?'#cfa248':'#64738f';
+    c.fillRect(fx-iw-2,sy+topY-4,iw*2+4,hh*2+8);
+    // Crisp heraldic left-lit facet & right-shaded facet
+    c.fillStyle=flash?'#ffffff':full?'#f7da82':'#b8c7de';
+    c.beginPath();
+    c.moveTo(fx-iw-2,sy+topY-4); c.lineTo(fx,sy+topY-4);
+    c.lineTo(fx,sy+botY+2); c.lineTo(fx-iw-2,sy+botY+2);
+    c.closePath(); c.fill();
+    // Bright top-left beveled steel specular triangle
+    c.fillStyle=flash?'#ffffff':full?'#fff5c4':'#e3ecf7';
+    c.beginPath();
+    c.moveTo(fx-iw,sy+topY+2); c.lineTo(fx,sy+topY+2);
+    c.lineTo(fx-iw,sy+midY); c.closePath(); c.fill();
+    // Subtle dark lower-right shadow bevel
+    c.fillStyle=flash?'#fff3b8':full?'#9e6e24':'#434f69';
+    c.beginPath();
+    c.moveTo(fx,sy+midY-3); c.lineTo(fx+iw+1,sy+midY-3);
+    c.lineTo(fx+iw+1,sy+botY); c.lineTo(fx,sy+botY);
+    c.closePath(); c.fill();
 
-    // Sweeping vertical crystal mirror sheen across the reflecting surface
-    const sheen=((t*1.6)%1.4)-0.2;
+    // 8. Ornate Flared Crimson & Gold Crusader Cross emblem
+    const cw=Math.max(2.5,Math.round(iw*0.76));
+    const chUp=Math.max(4,Math.round(hh*0.44)), chDn=Math.max(5,Math.round(hh*0.52));
+    const cy_=sy-Math.round(hh*0.06);
+    const drawFlaredCross=(expand,col)=>{
+      const t_=1.5+expand, f_=2.6+expand;
+      c.fillStyle=col;
+      c.beginPath();
+      c.moveTo(fx-f_,cy_-chUp-expand); c.lineTo(fx+f_,cy_-chUp-expand);
+      c.lineTo(fx+t_,cy_-t_); c.lineTo(fx+cw+expand,cy_-f_*0.85);
+      c.lineTo(fx+cw+expand,cy_+f_*0.85); c.lineTo(fx+t_,cy_+t_);
+      c.lineTo(fx+f_*0.85,cy_+chDn+expand); c.lineTo(fx-f_*0.85,cy_+chDn+expand);
+      c.lineTo(fx-t_,cy_+t_); c.lineTo(fx-cw-expand,cy_+f_*0.85);
+      c.lineTo(fx-cw-expand,cy_-f_*0.85); c.lineTo(fx-t_,cy_-t_);
+      c.closePath(); c.fill();
+    };
+    drawFlaredCross(1.0,flash?'#ffffff':'#7d1828');
+    drawFlaredCross(0.2,flash?'#ffffff':'#c42d3d');
+    // Golden filigree spine inside the crimson cross
+    c.fillStyle=flash?'#ffffff':'#fce69d';
+    c.fillRect(fx-1,cy_-chUp+1,2,chUp+chDn-2);
+    c.fillRect(fx-cw+1,cy_-1,cw*2-2,2);
+
+    // 9. Sweeping diagonal crystal mirror glint (clipped cleanly inside shield face!)
+    const sheen=((t*1.45)%1.5)-0.25;
     if(sheen>=0&&sheen<=1){
-      const ly=sy+topY+6+Math.round(sheen*(hh*1.45));
-      c.globalAlpha=0.58;
+      const lx=fx-iw-6+sheen*(iw*2+18);
+      c.globalAlpha=0.52;
       c.fillStyle='#ffffff';
-      c.fillRect(sx-iw,ly,iw*2,2);
+      c.beginPath();
+      c.moveTo(lx,sy+topY-4); c.lineTo(lx+4,sy+topY-4);
+      c.lineTo(lx-6,sy+botY+4); c.lineTo(lx-10,sy+botY+4);
+      c.closePath(); c.fill();
       c.globalAlpha=1;
     }
     c.restore();
+
+    // 10. Gleaming diamond center boss gem (pulses cyan-gold brighter with blocked shots!)
+    const cyBoss=sy-Math.round(hh*0.06);
+    c.fillStyle='#14101d';
+    c.beginPath();
+    c.moveTo(fx,cyBoss-4); c.lineTo(fx+3.5,cyBoss); c.lineTo(fx,cyBoss+4); c.lineTo(fx-3.5,cyBoss);
+    c.closePath(); c.fill();
+    c.fillStyle=flash?'#ffffff':full?'#ffffff':n>0?'#7cf7ff':'#ffe68a';
+    c.beginPath();
+    c.moveTo(fx,cyBoss-2.6); c.lineTo(fx+2.2,cyBoss); c.lineTo(fx,cyBoss+2.6); c.lineTo(fx-2.2,cyBoss);
+    c.closePath(); c.fill();
+
+    // 11. Sculpted Royal Crown Crest & shoulder gold rivets along top arch
+    const archTop=sy+topY-Math.max(1.5,Math.round(hh*0.14));
+    c.fillStyle='#14101d';
+    c.fillRect(fx-3,archTop-3,6,4);
+    c.fillStyle=flash?'#ffffff':'#fce49c';
+    c.fillRect(fx-2,archTop-2,4,2);
+    c.fillStyle='#ffffff';
+    c.fillRect(fx-1,archTop-3,2,2);
+    if(hw>=11){
+      c.fillStyle='#ffffff';
+      c.fillRect(fx-hw+3,sy+shoulderY+1,2,2);
+      c.fillRect(fx+hw-5,sy+shoulderY+1,2,2);
+    }
+
+    c.restore();
   }
 
-  // Hiệp Sĩ Khiên overlays: enlarged hand-held Tower Greatshield (front directions) + 4s bar,
+  // Hiệp Sĩ Khiên overlays: Royal Aegis Greatshield (front directions) + 4s bar,
   // sleek sword-cooldown recharge bar, overhead Excalibur glint, and front slash arcs.
   knightFx(p,tr,t,dt){
     const c=this.ctx, G=window.Engine?.GUARD, K=window.Engine?.CLEAVE;
@@ -2523,23 +2618,23 @@ class Arena {
         }
       }
     }
-    // 3) Enlarged 4s Hand-Held Greatshield (drawn in front for E/W/SE/S/SW; North drawn behind hero earlier) + 4s bar
+    // 3) Royal 4s Greatshield (front for E/W/SE/S/SW; N/NE/NW drawn behind hero earlier) + 4s bar
     if(p.guard>0&&G){
       const n=p.guardCharge||0, a=Number.isFinite(p.guardA)?p.guardA:p.a;
       const remFrac=Math.max(0,Math.min(1,p.guard/(G.time||4)));
       const full=n>=G.heartCharge;
-      if(Math.sin(a)>=-0.35)this.drawKnightShield(p,tr,t);
-      // Clean straight horizontal 4s timer bar + charge pips neatly beneath knight's feet
+      if(Math.sin(a)>=-0.10)this.drawKnightShield(p,tr,t);
+      // Clean straight horizontal 4s timer bar + charge pips neatly below shield/feet
       c.save();
-      const bw=26, bx=-13, by=22;
+      const bw=26, bx=-13, by=Math.sin(a)>0.55?34:22;
       c.fillStyle='#14101d'; c.fillRect(bx-1,by-1,bw+2,5);
       c.fillStyle='#2a243d'; c.fillRect(bx,by,bw,3);
       c.fillStyle=remFrac<0.25?'#ff6b81':full?'#ffffff':'#e0bb5c';
       c.fillRect(bx,by,Math.max(1,Math.round(bw*remFrac)),3);
       for(let k=0;k<G.max;k++){
         const px=-((G.max-1)*4.5)/2+k*4.5;
-        c.fillStyle='#14101d'; c.fillRect(Math.round(px-1.5),28,4,4);
-        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(px-0.5),29,2,2);
+        c.fillStyle='#14101d'; c.fillRect(Math.round(px-1.5),by+6,4,4);
+        c.fillStyle=k<n?(full?'#ffffff':'#f7e39e'):'#3d3854'; c.fillRect(Math.round(px-0.5),by+7,2,2);
       }
       c.restore();
     }
@@ -3092,9 +3187,10 @@ class Arena {
   // with blast-radius preview ring, dotted aim guide for the pilot, signal tether, and 10s timer bar!
   drone(m,players,t){
     const c=this.ctx, ss=window.SpriteSheets, spec=ss?.manifest?.characters?.['ky-su-drone']?.bigdrone;
-    const D=window.Engine?.DRONE||{life:10,radius:60};
+    const D=window.Engine?.DRONE||{life:10,hp:3,radius:60};
     const rem=Math.max(0,(D.life||10)-(m.age||0)), frac=Math.max(0,Math.min(1,rem/(D.life||10)));
-    const urgent=rem<=2.2;
+    const maxHp=Math.max(1,m.maxHp||D.hp||3), hp=Math.max(0,Math.min(maxHp,Number.isFinite(m.hp)?m.hp:maxHp));
+    const urgent=rem<=2.2||hp<=1;
     const x=Math.round(m.x), y=Math.round(m.y), lift=16+Math.round(Math.sin(t*7+m.id)*2);
     const owner=players[m.owner];
     const isMine=m.owner===this.me||(this.me===-1&&owner&&!owner.bot);
@@ -3107,7 +3203,7 @@ class Arena {
       c.beginPath();c.moveTo(Math.round(owner.x),Math.round(owner.y-10));c.lineTo(x,y-lift);c.stroke();
       c.restore();
     }
-    // Blast-radius preview circle (cyan dashed for pilot; warning red pulse for everyone in final 2.2s!)
+    // Blast-radius preview circle (cyan dashed for pilot; warning red pulse for everyone in final 2.2s or at 1 HP!)
     if(isMine||urgent){
       c.save();
       const pulse=urgent?(0.55+0.45*Math.sin(t*18)):0.5;
@@ -3148,8 +3244,18 @@ class Arena {
       c.fillStyle='#5fd2ff';c.fillRect(x-2,y-lift-3,4,3);
     }
     c.restore();
-    // Crisp 10-second detonation countdown bar right above the drone
+    // 3-pip HP bar above countdown bar (green 3/3 -> amber 2/3 -> flashing red 1/3 -> explodes on 3rd hit!)
     const bw=26, bx=x-bw/2, by=y-lift-14;
+    const pipW=8, pipGap=1, hpY=by-6;
+    c.fillStyle='#14101d';c.fillRect(bx-1,hpY-1,bw+2,6);
+    const pipCol=hp<=1?(Math.floor(t*12)%2?'#ffffff':'#ff4d63'):hp===2?'#ffcf40':'#4ef2a1';
+    for(let p=0;p<maxHp;p++){
+      const px=bx+p*(pipW+pipGap);
+      c.fillStyle=p<hp?pipCol:'#231f36';
+      c.fillRect(px,hpY,pipW,4);
+      if(p<hp){c.fillStyle='rgba(255,255,255,0.35)';c.fillRect(px,hpY,pipW,1);}
+    }
+    // Crisp 10-second detonation countdown bar right below the 3-pip HP bar
     c.fillStyle='#14101d';c.fillRect(bx-1,by-1,bw+2,5);
     c.fillStyle='#2b2640';c.fillRect(bx,by,bw,3);
     const barCol=rem<=1.5?(Math.floor(t*12)%2?'#ffffff':'#ff5268'):rem<=3?'#ffcf40':'#5fd2ff';

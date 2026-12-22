@@ -112,7 +112,9 @@
       s.players.every(p => (p.orbit === undefined || (Number.isFinite(p.orbit) && p.orbit >= 0 && p.orbit <= 10)) &&
         (p.orbitA === undefined || Number.isFinite(p.orbitA))) &&
       Array.isArray(s.missiles) && s.missiles.length <= 24 && s.missiles.every(m => point(m) &&
-        Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen) &&
+        Number.isFinite(m.a) && Number.isFinite(m.age) && Number.isInteger(m.target) && m.target >= -1 && m.target < pLen &&
+        (m.hp === undefined || (Number.isFinite(m.hp) && m.hp >= 0 && m.hp <= 20)) &&
+        (m.maxHp === undefined || (Number.isFinite(m.maxHp) && m.maxHp >= 1 && m.maxHp <= 20))) &&
       Array.isArray(s.beams) && s.beams.length <= 24 && s.beams.every(b => Number.isFinite(b?.ttl) &&
         Array.isArray(b.points) && b.points.length >= 2 && b.points.length <= 32 && b.points.every(point)) &&
       (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 3000 && s.walls.every(w =>
