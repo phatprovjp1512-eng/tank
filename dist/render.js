@@ -13,6 +13,37 @@ const paints = [
 // Đấu Đội: team A is blue (Đội Xanh), team B red (Đội Đỏ), the same on every screen.
 const TEAM_COLORS = {A: '#4fb4ff', B: '#ff5a6a'};
 const TEAM_NAMES = {A: 'XANH', B: 'ĐỎ'};
+// Map themes: what each mode's ground and walls look like. ground: the letter the plain '.'
+// cells of state.terrain are drawn as. Render-only letters: m metal plates, k dungeon cobble,
+// o the old flagstone. walls(a, b): the wall material between terrain letters a and b.
+const MAP_THEMES = {
+  royale: {ground: 'g', border: 'hedge', bush: 'leaf', road: 'dirt',
+    walls: (a, b) => a === 'f' || b === 'f' ? 'brick' : a === 't' || b === 't' ? 'castle' :
+      a === 'd' || b === 'd' || a === 'x' || b === 'x' ? 'fence' : a === 'r' || b === 'r' ? 'stone' : 'hedge'},
+  team: {ground: 'g', border: 'hedge', bush: 'leaf', road: 'cobble',
+    walls: (a, b) => a === 'r' || b === 'r' || a === 't' || b === 't' ? 'mossy' : 'hedge'},
+  brawl: {ground: 's', border: 'sandstone', bush: 'shrub', road: 'cobble', walls: () => 'sandstone'},
+  explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble', walls: () => 'dungeon'},
+  quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
+  test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'}
+};
+// Wall materials: cap (top face), hi/lo (its light and dark edges), face (front), seam, mark.
+const WALL_MATS = {
+  stone: {cap: '#625b85', hi: '#857dad', lo: '#4c466b', face: '#383354', faceLo: '#28243d', seam: '#1c192c', mark: '#494366'},
+  dungeon: {cap: '#4f4a66', hi: '#706a8c', lo: '#3a364e', face: '#2c2939', faceLo: '#1e1b29', seam: '#141120', mark: '#3e3a54'},
+  brick: {cap: '#a8644a', hi: '#cf8a66', lo: '#84493a', face: '#743d30', faceLo: '#552b23', seam: '#3a1c18', mark: '#93533f'},
+  castle: {cap: '#7f7c96', hi: '#a9a6c0', lo: '#625f78', face: '#4b495f', faceLo: '#353446', seam: '#242333', mark: '#6c6a84'},
+  hedge: {cap: '#3a7a3c', hi: '#5aa152', lo: '#2b5e2e', face: '#214a25', faceLo: '#16341a', seam: '#0f2410', mark: '#4a8f45'},
+  fence: {cap: '#9a6f44', hi: '#c39461', lo: '#775233', face: '#644229', faceLo: '#472f1d', seam: '#2b1c10', mark: '#856039'},
+  sandstone: {cap: '#c49a62', hi: '#e2bf86', lo: '#9c784c', face: '#82623c', faceLo: '#62482b', seam: '#40301b', mark: '#ad8754'},
+  metal: {cap: '#4a566e', hi: '#7a88a4', lo: '#363f55', face: '#283043', faceLo: '#1b2130', seam: '#121722', mark: '#5a6882'},
+  mossy: {cap: '#666c80', hi: '#8a90a6', lo: '#4e5366', face: '#3b4050', faceLo: '#2a2d39', seam: '#1b1e27', mark: '#5f8a55'}
+};
+// Corner map colours per terrain letter.
+const MINI_COLORS = {
+  g: '#26402c', d: '#4a3a2a', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
+  x: '#7a5a38', b: '#1d5a2a', w: '#1f4f86', m: '#262c3b', k: '#232638', o: '#221e33'
+};
 const bonuses = {
   shield: ['Khiên','#4ee6ff',10],
   speed: ['Tăng tốc','#ffdc44',8],
@@ -159,43 +190,27 @@ class Arena {
     let seed=state.round*97+13;
     const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
 
-    // Flagstone dungeon floor (slightly warmer emerald-slate tint for Explore, classic stone for Royale/Quick)
+    // Ground by terrain letter and the mode's theme, then the walls (see MAP_THEMES).
+    this.cols=state.cols||Math.round(W/64);
+    this.rows=state.rows||Math.round(H/64);
+    this.theme=MAP_THEMES[this.mode]||MAP_THEMES.quick;
+    this.land=typeof state.terrain==='string'&&state.terrain.length===this.cols*this.rows?state.terrain:'';
     const explore=this.mode==='explore';
     box('#1c192c',0,0,W,H);
-    const tones=explore?['#24283e','#272d44','#212539','#262b42']:['#2a2640','#2d2945','#27233b','#2b2742'];
-    for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){
-      box(tones[rand(4)],x+1,y+1,30,30);
-      box(explore?'#333a59':'#383354',x+2,y+1,28,2);
-      box('#221e33',x+1,y+29,30,2);
-      if(!rand(7)){
-        const cx=x+6+rand(14), cy=y+8+rand(12);
-        box('#1c192c',cx,cy,6,2); box('#1c192c',cx+4,cy+2,4,2);
-      }else if(!rand(10)){
-        box(rand(3)?'#3f3a5e':'#2f5946',x+6+rand(18),y+6+rand(18),3,3);
-      }
+    this.waterCells=[];this.bushCells=[];
+    for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
+      const ch=this.landAt(cx,cy);
+      if(ch==='w')this.waterCells.push(cx+cy*this.cols);
+      if(ch==='b')this.bushCells.push(cx+cy*this.cols);
+      this.paintTile(c,box,ch==='b'?this.theme.ground:ch,cx*64,cy*64,rand,cx,cy);
     }
-
-    // Cast shadows under walls
-    for(const {x,y,w,h} of state.walls){
-      box('rgba(11, 8, 20, 0.56)',x+2,y+4,w+2,h+5);
+    for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++)this.paintEdges(c,box,this.landAt(cx,cy),cx,cy);
+    for(const cell of this.bushCells){
+      const x=(cell%this.cols)*64,y=Math.floor(cell/this.cols)*64;
+      box('rgba(6, 14, 8, 0.32)',x+4,y+8,56,54);
     }
-
-    // 3D-depth pixel stone walls
-    for(const {x,y,w,h} of state.walls){
-      box('#14101d',x-1,y-1,w+2,h+2);
-      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58)));
-      box('#383354',x,y+capH,w,h-capH);
-      box('#28243d',x,y+h-3,w,3);
-      for(let bx=x+12;bx<x+w-4;bx+=16)box('#1c192c',bx,y+capH,2,h-capH);
-      box('#625b85',x,y,w,capH);
-      box('#857dad',x+1,y+1,Math.max(0,w-2),2);
-      box('#4c466b',x,y+capH-2,w,2);
-      if(w>h){
-        for(let sx=x+24;sx<x+w-8;sx+=28)box('#494366',sx,y+1,2,capH-2);
-      }else{
-        for(let sy=y+24;sy<y+h-8;sy+=28)box('#494366',x+1,sy,w-2,2);
-      }
-    }
+    this.paintWalls(c,state.walls,rand);
+    this.areaName='';this.banner=null;
 
     // Pre-render crisp minimap maze cache (higher resolution for 65x45 mega-map!)
     const mw=W>=3200?480:360, mh=Math.round(mw*H/W);
@@ -205,6 +220,12 @@ class Arena {
     mc.fillStyle='#191629';
     mc.fillRect(0,0,mw,mh);
     const sx=mw/W, sy=mh/H;
+    if(this.land){
+      for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
+        mc.fillStyle=MINI_COLORS[this.landAt(cx,cy)]||'#191629';
+        mc.fillRect(Math.floor(cx*64*sx),Math.floor(cy*64*sy),Math.ceil(64*sx)+1,Math.ceil(64*sy)+1);
+      }
+    }
     mc.strokeStyle='rgba(178, 170, 207, 0.14)';
     mc.lineWidth=1;
     for(let gx=1;gx<this.gridCols;gx++){
@@ -215,7 +236,7 @@ class Arena {
       const y=Math.round(gy*mh/this.gridRows)+0.5;
       mc.beginPath();mc.moveTo(0,y);mc.lineTo(mw,y);mc.stroke();
     }
-    mc.fillStyle='#6c6591';
+    mc.fillStyle=this.land&&!explore?'#cfc6e8':'#6c6591';
     for(const w of state.walls){
       mc.fillRect(Math.floor(w.x*sx),Math.floor(w.y*sy),Math.max(1.5,Math.ceil(w.w*sx)),Math.max(1.5,Math.ceil(w.h*sy)));
     }
@@ -232,6 +253,405 @@ class Arena {
       this.fog=null;
       this.exploredCells=null;
     }
+  }
+
+  // ---- Map themes -------------------------------------------------------------------------------
+  // Terrain letter at cell (x, y) with '.' drawn as the theme's ground ('' off the map).
+  landAt(x,y){
+    if(x<0||y<0||x>=this.cols||y>=this.rows)return '';
+    const ch=this.land[x+y*this.cols]||'.';
+    return ch==='.'?this.theme.ground:ch;
+  }
+
+  // Whether the viewer sees player i: a hero hidden in a bush shows only to its own side and to
+  // foes close by (Engine.BUSH.sight).
+  seen(p,i){
+    if(!p.hidden||this.me===-1||i===this.me)return true;
+    const meP=this.s?.players[this.me];
+    if(!meP)return false;
+    if(p.team&&p.team===meP.team)return true;
+    return meP.alive&&Math.hypot(p.x-meP.x,p.y-meP.y)<(window.Engine?.BUSH?.sight||120);
+  }
+
+  // One 64 px ground cell.
+  paintTile(c,box,ch,x,y,rand,cx,cy){
+    const T=64;
+    const speck=(n,colors,size=2)=>{for(let k=0;k<n;k++)box(colors[rand(colors.length)],x+2+rand(T-4-size),y+2+rand(T-4-size),size,size)};
+    if(ch==='o'||ch==='k'){
+      // Flagstones: the old stone floor, a cooler tint underground.
+      const dun=ch==='k';
+      const tones=dun?['#24283e','#272d44','#212539','#262b42']:['#2a2640','#2d2945','#27233b','#2b2742'];
+      box('#1c192c',x,y,T,T);
+      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
+        box(tones[rand(4)],x+sx+1,y+sy+1,30,30);
+        box(dun?'#333a59':'#383354',x+sx+2,y+sy+1,28,2);
+        box('#221e33',x+sx+1,y+sy+29,30,2);
+        if(!rand(7)){const px=x+sx+6+rand(14),py=y+sy+8+rand(12);box('#1c192c',px,py,6,2);box('#1c192c',px+4,py+2,4,2);}
+        else if(!rand(10))box(rand(3)?'#3f3a5e':'#2f5946',x+sx+6+rand(18),y+sy+6+rand(18),3,3);
+      }
+      if(dun&&!rand(9)){
+        // A few bones or a skull on the dungeon floor.
+        const bx=x+10+rand(36),by=y+12+rand(36);
+        if(rand(2)){box('#8f8aa0',bx,by,10,2);box('#8f8aa0',bx-1,by-1,2,4);box('#8f8aa0',bx+9,by-1,2,4);}
+        else{box('#14101d',bx-1,by-1,9,8);box('#a9a3bb',bx,by,7,5);box('#a9a3bb',bx+1,by+5,5,2);box('#14101d',bx+1,by+2,2,2);box('#14101d',bx+4,by+2,2,2);}
+      }
+    }else if(ch==='g'){
+      const team=this.mode==='team';
+      const base=team?['#2a452f','#2d4a33','#28422d']:['#2f4b33','#33503a','#2d4731'];
+      box(base[rand(3)],x,y,T,T);
+      box(base[rand(3)],x+rand(32),y+rand(32),32,32);
+      for(let k=0;k<16;k++){
+        const bx=x+2+rand(60),by=y+3+rand(58);
+        box(rand(3)?'#3f6747':'#22392a',bx,by,1,3);box(rand(2)?'#4a7552':'#355a3d',bx+1,by+1,1,2);
+      }
+      if(!rand(7)){const fx=x+6+rand(50),fy=y+6+rand(50),col=['#d9c45a','#d37aa8','#e9e4f5','#8fb6ff'][rand(4)];box(col,fx,fy,2,2);box('#21402a',fx,fy+2,1,2);}
+      if(!rand(9)){const rx=x+8+rand(44),ry=y+8+rand(44);box('#14101d',rx-1,ry-1,8,6);box('#5d5a6c',rx,ry,6,4);box('#7c7990',rx+1,ry,3,1);}
+    }else if(ch==='d'){
+      // Tilled field: furrows across the cell.
+      box('#47362a',x,y,T,T);
+      for(let fy=4;fy<T;fy+=10){box('#3a2b21',x,y+fy,T,3);box('#584432',x,y+fy-2,T,1);
+        for(let fx=3+rand(6);fx<T;fx+=9+rand(5))box(rand(2)?'#5c7d3c':'#6f9446',x+fx,y+fy-4,2,3);}
+    }else if(ch==='r'){
+      if(this.theme.road==='dirt'){
+        box('#4b4034',x,y,T,T);
+        box('#51463a',x+rand(30),y+rand(30),34,34);
+        speck(10,['#3c332a','#5d5244','#6a5f50']);
+        if(!rand(3)){box('#3a3129',x+8+rand(10),y+30+rand(4),40,2);}
+      }else{
+        // Cobbles in staggered rows.
+        box('#2d2a38',x,y,T,T);
+        for(let ry=0;ry<T;ry+=11){
+          const off=(ry/11)%2?-7:0;
+          for(let rx=off;rx<T;rx+=14){
+            const w=Math.min(12,T-Math.max(rx,0)), sx=Math.max(rx,0);
+            if(w<3)continue;
+            const tone=['#4a4658','#514d60','#45414f','#56526a'][rand(4)];
+            box(tone,x+sx+1,y+ry+1,w-2,9);
+            box('#63607a',x+sx+2,y+ry+1,Math.max(1,w-4),1);
+          }
+        }
+        if(!rand(4))box('#4f7a45',x+4+rand(54),y+4+rand(54),2,2);
+      }
+    }else if(ch==='s'){
+      // Sand: warm tan with wind ripples, a pebble or a shell now and then.
+      const base=['#7d6546','#826a49','#786143'];
+      box(base[rand(3)],x,y,T,T);
+      box(base[rand(3)],x+rand(30),y+rand(30),34,34);
+      for(let k=0;k<4;k++){const ry=y+6+rand(52),rx=x+2+rand(24);box('#937a56',rx,ry,16+rand(22),1);box('#6a5539',rx+2,ry+1,12+rand(18),1);}
+      speck(9,['#8e7654','#6b563b','#9c845f'],1);
+      if(!rand(7)){const bx=x+12+rand(36),by=y+12+rand(36);box('#14101d',bx-1,by-1,7,5);box('#8d877a',bx,by,5,3);box('#a8a294',bx+1,by,2,1);}
+      else if(!rand(9)){const bx=x+10+rand(40),by=y+10+rand(40);box('#e6d7c0',bx,by,3,2);box('#c9a98a',bx+1,by+2,1,1);}
+    }else if(ch==='f'){
+      // Wooden floorboards.
+      box('#3d2a1d',x,y,T,T);
+      for(let py=0;py<T;py+=8){
+        const tone=['#5a3f2c','#5f432f','#553b29','#614631'][rand(4)];
+        box(tone,x,y+py,T,7);
+        box('#6d5038',x,y+py,T,1);
+        const cut=x+8+rand(48);box('#3d2a1d',cut,y+py,1,7);
+        if(!rand(3))box('#3d2a1d',x+2+rand(58),y+py+3,1,1);
+      }
+    }else if(ch==='t'){
+      box('#262435',x,y,T,T);
+      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
+        const tone=['#3e3c55','#423f5a','#3a3850','#45425e'][rand(4)];
+        box(tone,x+sx+1,y+sy+1,30,30);
+        box('#55526f',x+sx+2,y+sy+2,26,2);
+        box('#2f2d42',x+sx+2,y+sy+27,28,2);
+        if(!rand(8))box('#2a283b',x+sx+8+rand(14),y+sy+10+rand(10),7,1);
+      }
+    }else if(ch==='c'){
+      box('#4a1d31',x,y,T,T);
+      for(let py=2;py<T;py+=8)for(let px=(py/8)%2?6:2;px<T;px+=8)box('#5d2740',x+px,y+py,3,3);
+      box('#3c1627',x,y,T,1);
+    }else if(ch==='x'){
+      // Bridge planks, across the river (planks run the other way from the water's flow).
+      const wetLR=this.landAt(cx-1,cy)==='w'||this.landAt(cx+1,cy)==='w';
+      box('#3a2616',x,y,T,T);
+      if(wetLR){
+        for(let px=0;px<T;px+=8){const tone=['#7a5634','#80593a','#73502f'][rand(3)];box(tone,x+px,y+1,7,T-2);box('#9a7148',x+px,y+1,1,T-2);}
+      }else{
+        for(let py=0;py<T;py+=8){const tone=['#7a5634','#80593a','#73502f'][rand(3)];box(tone,x+1,y+py,T-2,7);box('#9a7148',x+1,y+py,T-2,1);}
+      }
+    }else if(ch==='w'){
+      box('#1b3a5e',x,y,T,T);
+      for(let k=0;k<5;k++){const ry=y+4+rand(56);box('#173353',x+rand(30),ry,20+rand(24),2);}
+      for(let k=0;k<4;k++){const ry=y+4+rand(56);box('#2b5683',x+2+rand(40),ry,8+rand(12),1);}
+    }else if(ch==='m'){
+      // Steel deck plates with rivets.
+      box('#1a1f2c',x,y,T,T);
+      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
+        const tone=['#2a3142','#2d3446','#272e3e'][rand(3)];
+        box(tone,x+sx+1,y+sy+1,30,30);
+        box('#38415a',x+sx+1,y+sy+1,30,1);
+        box('#20263a',x+sx+1,y+sy+30,30,1);
+        for(const [rx,ry] of [[3,3],[26,3],[3,26],[26,26]])box('#46506a',x+sx+rx,y+sy+ry,2,2);
+        if(!rand(6)){for(let k=0;k<4;k++)box('#323a50',x+sx+8+k*4,y+sy+12,2,8);}
+      }
+    }else{
+      box('#1c192c',x,y,T,T);
+    }
+  }
+
+  // Edges between different kinds of ground: shores, curbs, carpet borders, bridge rails.
+  paintEdges(c,box,ch,cx,cy){
+    const x=cx*64, y=cy*64, T=64;
+    const nb=[[0,-1,'n'],[0,1,'s'],[-1,0,'w'],[1,0,'e']];
+    const side=(d,color,k)=>{
+      if(d==='n')box(color,x,y,T,k);else if(d==='s')box(color,x,y+T-k,T,k);
+      else if(d==='w')box(color,x,y,k,T);else box(color,x+T-k,y,k,T);
+    };
+    for(const [dx,dy,d] of nb){
+      const other=this.landAt(cx+dx,cy+dy);
+      if(!other||other===ch)continue;
+      if(ch==='w'&&other!=='x'){side(d,'#2f6192',5);side(d,'#7fb4dd',1);}
+      else if(ch==='x'&&other==='w'){side(d,'#2a1a0e',4);side(d,'#a87c4c',2);}
+      else if(ch==='c'){side(d,'#9a7432',4);side(d,'#d2a64a',1);}
+      else if(ch==='t'&&other!=='x'){side(d,'#1f1d2c',2);}
+      else if(ch==='r'&&this.theme.road==='dirt'&&(other==='g'||other==='b')){side(d,'#3e3a2c',2);}
+      else if(ch==='r'&&(other==='g'||other==='b')){side(d,'#232030',2);}
+      else if(ch==='s'&&other==='w'){side(d,'#a08a63',3);side(d,'#d9e6ee',1);}
+      else if(ch==='s'&&(other==='g'||other==='b')){side(d,'#5d6a3a',2);}
+    }
+  }
+
+  // Walls cut into 64 px pieces so each piece takes the material of the ground around it.
+  paintWalls(c,walls,rand){
+    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+    const W=this.worldW,H=this.worldH,T=64;
+    for(const {x,y,w,h} of walls)box('rgba(11, 8, 20, 0.5)',x+2,y+4,w+2,h+5);
+    this.torches=[];
+    for(const wall of walls){
+      const {x,y,w,h}=wall;
+      const horiz=w>=h;
+      const border=horiz?(y<=0||y+h>=H):(x<=0||x+w>=W);
+      box('#14101d',x-1,y-1,w+2,h+2);
+      const from=horiz?x:y, to=from+(horiz?w:h);
+      const cuts=[from];
+      for(let k=Math.floor(from/T)+1;k*T<to;k++)if(k*T>from+1)cuts.push(k*T);
+      cuts.push(to);
+      const line=horiz?Math.round((y+8)/T):Math.round((x+8)/T);
+      for(let k=0;k<cuts.length-1;k++){
+        const a=cuts[k],b=cuts[k+1],cell=Math.floor((a+b)/2/T);
+        let name=this.theme.border;
+        let near='';
+        if(!border){
+          const p=horiz?this.landAt(cell,line-1):this.landAt(line-1,cell);
+          const q=horiz?this.landAt(cell,line):this.landAt(line,cell);
+          name=this.theme.walls(p,q);
+          near=p==='c'||p==='t'?(horiz?'up':'left'):q==='c'||q==='t'?(horiz?'down':'right'):'';
+        }
+        this.wallPiece(box,wall,horiz,a,b,WALL_MATS[name]||WALL_MATS.stone,name,rand);
+        // Dungeon torches on room walls, one every few pieces.
+        if(this.mode==='explore'&&near&&!rand(4)&&this.torches.length<48){
+          const m=(a+b)/2;
+          if(horiz)this.torches.push({x:m,y:near==='down'?y+h+2:y-2,down:near==='down'});
+          else this.torches.push({x:near==='right'?x+w+2:x-2,y:m,side:true});
+        }
+      }
+    }
+  }
+
+  wallPiece(box,wall,horiz,a,b,M,name,rand){
+    const {x,y,w,h}=wall;
+    if(horiz){
+      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58))), len=b-a;
+      box(M.face,a,y+capH,len,h-capH);
+      box(M.faceLo,a,y+h-3,len,3);
+      if(name==='brick'){
+        for(let r=0;r<2;r++)for(let bx=a+(r?4:0);bx<b;bx+=8)box(M.seam,bx,y+capH+r*3,1,3);
+        box(M.seam,a,y+capH+3,len,1);
+      }else for(let bx=x+12;bx<x+w-4;bx+=16)if(bx>=a&&bx<b)box(M.seam,bx,y+capH,2,h-capH);
+      box(M.cap,a,y,len,capH);
+      box(M.hi,a,y+1,len,2);
+      box(M.lo,a,y+capH-2,len,2);
+      this.wallDetail(box,M,name,a,y,len,capH,true,rand);
+    }else{
+      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58)));
+      const capEnd=y+capH, c0=a, c1=Math.min(b,capEnd);
+      if(c1>c0){
+        box(M.cap,x,c0,w,c1-c0);
+        box(M.hi,x+1,c0,2,c1-c0);
+        box(M.lo,x+w-2,c0,2,c1-c0);
+        this.wallDetail(box,M,name,x,c0,w,c1-c0,false,rand);
+        if(a<=y+1)box(M.hi,x+1,y+1,w-2,2);
+      }
+      if(b>capEnd){
+        const f0=Math.max(a,capEnd);
+        box(M.face,x,f0,w,b-f0);
+        box(M.faceLo,x,y+h-3,w,3);
+        box(M.lo,x,capEnd-2,w,2);
+      }
+    }
+  }
+
+  // Material touches on a wall cap.
+  wallDetail(box,M,name,x,y,w,h,horiz,rand){
+    if(name==='hedge'||name==='mossy'){
+      const n=Math.max(2,Math.round(w*h/(name==='hedge'?18:60)));
+      for(let k=0;k<n;k++)box(rand(2)?M.mark:M.hi,x+rand(Math.max(1,w-1)),y+rand(Math.max(1,h-1)),name==='hedge'?2:1,name==='hedge'?2:1);
+      if(name==='hedge')for(let k=0;k<n/2;k++)box(M.lo,x+rand(Math.max(1,w-1)),y+rand(Math.max(1,h-1)),2,1);
+    }else if(name==='fence'){
+      if(horiz){for(let px=x+2;px<x+w;px+=14){box(M.lo,px,y,3,h);box(M.hi,px,y,1,h);}}
+      else{for(let py=y+2;py<y+h;py+=14){box(M.lo,x,py,w,3);box(M.hi,x,py,w,1);}}
+    }else if(name==='metal'){
+      if(horiz){box('#38e8ff',x,y,w,1);for(let px=x+5;px<x+w-2;px+=16)box(M.hi,px,y+3,2,2);}
+      else{box('#38e8ff',x,y,1,h);for(let py=y+5;py<y+h-2;py+=16)box(M.hi,x+6,py,2,2);}
+    }else if(name==='castle'){
+      if(horiz){for(let px=x;px<x+w;px+=8)box(M.lo,px,y,4,2);}
+      else{for(let py=y;py<y+h;py+=8)box(M.lo,x,py,2,4);}
+    }else if(name==='sandstone'||name==='stone'||name==='dungeon'||name==='brick'){
+      if(horiz){for(let px=x+24;px<x+w-6;px+=28)box(M.mark,px,y+1,2,h-2);}
+      else{for(let py=y+24;py<y+h-6;py+=28)box(M.mark,x+1,py,w-2,2);}
+      if(name==='dungeon'&&!rand(3))box('#3c5a44',x+rand(Math.max(1,w-2)),y+rand(Math.max(1,h-2)),2,1);
+    }
+  }
+
+  // Bushes, one 64 px sprite per look (leaf, shrub, mushroom, holo), three variants each.
+  static bushSprites(kind){
+    const cache=Arena.bushCache??={};
+    if(cache[kind])return cache[kind];
+    const pal={
+      leaf:['#14101d','#1d4d26','#2a6a33','#3f8f44','#78c862'],
+      shrub:['#14101d','#4a5426','#66702f','#87913d','#c9cf86'],
+      mushroom:['#14101d','#1f3a30','#2c5444','#3d6e57','#9cf3e0'],
+      holo:['#14101d','#174a52','#1f6670','#2d8a95','#8ff6ff']
+    }[kind]||['#14101d','#1d4d26','#2a6a33','#3f8f44','#78c862'];
+    const out=[];
+    for(let v=0;v<3;v++){
+      const el=document.createElement('canvas');el.width=64;el.height=64;
+      const c=el.getContext('2d');
+      let seed=v*977+kind.length*131+7;
+      const r=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
+      const blob=(cx,cy,rad,color)=>{c.fillStyle=color;for(let yy=-rad;yy<=rad;yy++){const span=Math.round(Math.sqrt(rad*rad-yy*yy));c.fillRect(cx-span,cy+yy,span*2+1,1);}};
+      const blobs=[];
+      for(let k=0;k<6;k++)blobs.push([14+r(36),14+r(36),12+r(5)]);
+      for(const [bx,by] of [[16,18],[46,18],[16,46],[46,46]])blobs.push([bx+r(5)-2,by+r(5)-2,13+r(3)]);
+      blobs.push([32,32,17]);
+      for(const [bx,by,rad] of blobs)blob(bx,by+1,rad+1,pal[0]);
+      for(const [bx,by,rad] of blobs)blob(bx,by,rad,pal[1]);
+      for(const [bx,by,rad] of blobs)blob(bx-1,by-2,rad-3,pal[2]);
+      for(const [bx,by,rad] of blobs)blob(bx-2,by-4,Math.max(2,rad-7),pal[3]);
+      c.fillStyle=pal[4];
+      for(let k=0;k<14;k++){const [bx,by,rad]=blobs[r(blobs.length)];c.fillRect(bx-rad+3+r(Math.max(1,rad*2-6)),by-rad+2+r(Math.max(1,rad)),kind==='mushroom'?3:2,2);}
+      if(kind==='mushroom'){
+        for(let k=0;k<4;k++){const mx=12+r(40),my=14+r(36),cap=['#b46bff','#5fe8ff','#ff8ad8'][r(3)];
+          c.fillStyle=pal[0];c.fillRect(mx-4,my-3,9,5);c.fillStyle=cap;c.fillRect(mx-3,my-2,7,3);c.fillStyle='#e8e1ff';c.fillRect(mx,my+1,1,4);c.fillRect(mx-2,my-2,1,1);}
+      }
+      if(kind==='shrub'){c.fillStyle='#3a2f1c';for(let k=0;k<5;k++)c.fillRect(8+r(48),20+r(30),1,5+r(4));}
+      out.push(el);
+    }
+    return cache[kind]=out;
+  }
+
+  // Bushes go over the heroes standing in them; the viewer's own bush (and a bush with anyone
+  // the viewer can see) is see-through.
+  drawBushes(s,inView){
+    if(!this.bushCells?.length)return;
+    const c=this.ctx, art=Arena.bushSprites(this.theme.bush), cols=this.cols;
+    const near=s.players.filter((p,i)=>p.alive&&!p.air&&this.seen(p,i));
+    for(const cell of this.bushCells){
+      const x=(cell%cols)*64, y=Math.floor(cell/cols)*64;
+      if(!inView(x+32,y+32,70))continue;
+      const see=near.some(p=>p.x>x-14&&p.x<x+78&&p.y>y-14&&p.y<y+78);
+      c.globalAlpha=see?.45:1;
+      c.drawImage(art[(cell*7+(cell>>3))%3],x,y);
+    }
+    c.globalAlpha=1;
+  }
+
+  // Ripples moving over the water cells in view.
+  drawWater(t,inView){
+    if(!this.waterCells?.length||this.reduced)return;
+    const c=this.ctx, cols=this.cols;
+    c.fillStyle='rgba(143, 196, 236, 0.5)';
+    for(const cell of this.waterCells){
+      const x=(cell%cols)*64, y=Math.floor(cell/cols)*64;
+      if(!inView(x+32,y+32,40))continue;
+      for(let k=0;k<3;k++){
+        const phase=(cell*37+k*23)%64;
+        const px=x+Math.floor((phase+t*(10+k*4))%56)+2, py=y+10+k*18+Math.round(Math.sin(t*1.7+cell+k)*2);
+        c.fillRect(px,py,6,1);c.fillRect(px+2,py+1,3,1);
+      }
+    }
+  }
+
+  // Dungeon torches: a bracket and a flickering flame with a warm glow.
+  drawTorches(t,inView){
+    if(!this.torches?.length)return;
+    const c=this.ctx;
+    for(const [k,tc] of this.torches.entries()){
+      if(!inView(tc.x,tc.y,80))continue;
+      const flick=.75+.25*Math.sin(t*13+k*1.7)*Math.sin(t*7.3+k);
+      const g=c.createRadialGradient(tc.x,tc.y,2,tc.x,tc.y,70*flick);
+      g.addColorStop(0,'rgba(255, 170, 70, 0.30)');g.addColorStop(1,'rgba(255, 140, 40, 0)');
+      c.fillStyle=g;c.beginPath();c.arc(tc.x,tc.y,70*flick,0,Math.PI*2);c.fill();
+      const fx=Math.round(tc.x),fy=Math.round(tc.y);
+      c.fillStyle='#14101d';c.fillRect(fx-2,fy-1,5,6);
+      c.fillStyle='#6b5232';c.fillRect(fx-1,fy,3,4);
+      c.fillStyle='#ff8a2a';c.fillRect(fx-2,fy-5,5,4);
+      c.fillStyle='#ffd15a';c.fillRect(fx-1,fy-6-Math.round(flick*2),3,4);
+      c.fillStyle='#fff6c8';c.fillRect(fx,fy-4,1,2);
+    }
+  }
+
+  // Landmark names on the big map.
+  drawLandmarks(s,rx,ry,sx,sy){
+    const marks=s.landmarks||[];
+    if(!marks.length)return;
+    const c=this.ctx, done=new Set();
+    c.font='900 11px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
+    for(const m of marks){
+      const px=Math.round(rx+m.x*sx), py=Math.round(ry+m.y*sy);
+      const key=m.name+Math.round(px/40)+','+Math.round(py/30);
+      if(done.has(key))continue;
+      done.add(key);
+      const label=m.name.toUpperCase();
+      c.strokeText(label,px,py+4);c.fillStyle='#f6eccb';c.fillText(label,px,py+4);
+    }
+  }
+
+  // "You are entering ..." banner (Chạy Bo and Thám Hiểm), from the landmark you stand closest to.
+  areaBanner(s,meP,dt){
+    if(!meP?.alive||!(s.mode==='royale'||s.mode==='explore')||!s.landmarks?.length)return;
+    let best=null,bestD=Infinity;
+    for(const m of s.landmarks){
+      const d=Math.hypot(m.x-meP.x,m.y-meP.y);
+      if(d<m.r&&d<bestD){best=m;bestD=d;}
+    }
+    const name=best?.name||'';
+    if(name!==this.areaName){
+      this.areaName=name;
+      if(name&&s.phase==='play')this.banner={text:name.toUpperCase(),ttl:2.6};
+    }
+    if(!this.banner||(this.banner.ttl-=dt)<=0)return;
+    const c=this.ctx, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
+    c.save();c.globalAlpha=a;
+    c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
+    const w=c.measureText(this.banner.text).width;
+    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(480-w/2-46,78,w+92,38);
+    c.fillStyle='#ffcf40';c.fillRect(480-w/2-38,96,24,2);c.fillRect(480+w/2+14,96,24,2);
+    c.strokeText(this.banner.text,480,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,480,105);
+    c.restore();
+  }
+
+  // Map name (and what is special on it) during the countdown.
+  mapTitle(s){
+    if(s.phase!=='countdown'||!s.mapName)return;
+    const c=this.ctx;
+    const tips=[];
+    if(this.bushCells?.length)tips.push('Bụi cỏ: nấp, địch ở xa không thấy');
+    if(this.waterCells?.length)tips.push('Nước nông: đi chậm, đạn bay qua');
+    c.save();
+    c.font='900 15px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
+    const title='BẢN ĐỒ · '+s.mapName.toUpperCase();
+    c.strokeText(title,480,404);c.fillStyle='#ffcf40';c.fillText(title,480,404);
+    if(tips.length){
+      c.font='700 12px VN, sans-serif';c.lineWidth=3;
+      const tip=tips.join(' · ');
+      c.strokeText(tip,480,424);c.fillStyle='#d8d2f0';c.fillText(tip,480,424);
+    }
+    c.restore();
   }
 
   revealFog(s){
@@ -1546,6 +1966,10 @@ class Arena {
       const label=focus?'BẠN':p.name;
       c.strokeText(label,0,labelY,118);c.fillStyle=teamColor||light;c.fillText(label,0,labelY,118);
     }
+    if(p.hidden&&!countdown){
+      c.font='900 9px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle=ink;
+      c.strokeText('ĐANG NẤP',0,30);c.fillStyle='#8fe28a';c.fillText('ĐANG NẤP',0,30);
+    }
     if(focus&&!countdown){
       const ay=Math.round((maxHp>1?-47:-36)+Math.sin(t*5)*1.5)-lift;
       c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
@@ -2815,7 +3239,7 @@ class Arena {
 
     // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
     s.players.forEach((p,i)=>{
-      if(!p.alive)return;
+      if(!p.alive||!this.seen(p,i))return;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
       const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
       if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
@@ -2939,6 +3363,7 @@ class Arena {
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
     c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
+    this.drawWater(t,inView);
     if(s.bases)this.drawBases(s,t);
 
     // Golden Treasure Chests (Explore mode)
@@ -3008,8 +3433,10 @@ class Arena {
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     s.players.forEach((p,i)=>{
-      if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+      if(inView(p.x,p.y,110)&&this.seen(p,i))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
     });
+    this.drawBushes(s,inView);
+    this.drawTorches(t,inView);
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;
@@ -3056,6 +3483,9 @@ class Arena {
       c.fillRect(0,0,960,576);
     }
 
+    this.areaBanner(s,meP,dt);
+    this.mapTitle(s);
+
     // Đấu Đội: fallen, counting down to the respawn.
     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
       c.save();
@@ -3091,6 +3521,7 @@ class Arena {
           c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,480,fy-24);
         }
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
+        this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const legend=s.mode==='explore'
           ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm đỏ = Lính Gác'

@@ -1800,6 +1800,7 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   const h=new Engine([{name:'H',bot:true,tankId:'red'},...foes.map((_,k)=>({name:'F'+k,bot:false,tankId:'green'}))],1,0,{mode:'brawl',cols:15,rows:9,learn:false});
   const st=h.state; step(h,200,[{},{},{}]);
   st.walls=[...st.walls.slice(0,4),{x:378,y:150,w:12,h:280}];  // on a cell edge, like maze walls
+  st.terrain='.'.repeat(15*9);  // no bushes to hide in
   h.links=Array.from({length:15*9},(_,cell)=>{const x=cell%15,y=Math.floor(cell/15);return [[1,0],[-1,0],[0,1],[0,-1]].filter(([u,v])=>x+u>=0&&x+u<15&&y+v>=0&&y+v<9).map(([u,v])=>cell+u+v*15)});
   Object.assign(st.players[0],{x:480,y:288});
   foes.forEach(([x,y],k)=>Object.assign(st.players[k+1],{x,y}));
@@ -1923,7 +1924,75 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(Engine.loadBotMemory(JSON.parse(JSON.stringify(Engine.botMemory()))),'team memory saves and loads');
  Engine.loadBotMemory(keep);
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân) + Đấu Đội 4v4 (căn cứ, hồi sinh, hiệp phụ)');
+// Map layouts of every mode: whole map reachable, fair layouts mirror-symmetric, terrain legal.
+{
+ const {maps}=Engine;
+ const reach=m=>{const seen=new Set([0]),q=[0];while(q.length){for(const b of m.links[q.pop()])if(!seen.has(b)){seen.add(b);q.push(b);}}return seen.size;};
+ const legal=(m,c,r)=>{assert.equal(m.terrain.length,c*r);assert.match(m.terrain,/^[.gdrsftcxbw]*$/);assert(m.walls.length<3000);
+  assert(m.name&&m.name.length<=40,'map has a name');assert(m.landmarks.length<=24);for(const l of m.landmarks)assert(l.name.length<=32&&Number.isFinite(l.x+l.y+l.r));};
+ const mirrored=(m,c,r,label)=>{
+  for(let i=0;i<c*r;i++){
+   const x=i%c,y=Math.floor(i/c),j=(c-1-x)+(r-1-y)*c;
+   assert.equal(m.terrain[i],m.terrain[j],label+': terrain mirrors through the centre');
+   const flip=k=>(c-1-k%c)+(r-1-Math.floor(k/c))*c;
+   assert.deepEqual([...m.links[i]].map(flip).sort((a,b)=>a-b),[...m.links[j]].sort((a,b)=>a-b),label+': walls mirror through the centre');
+  }
+ };
+ for(let k=0;k<Engine.QUICK_LAYOUTS.length;k++)for(let n=0;n<(k===Engine.QUICK_LAYOUTS.length-1?20:1);n++){
+  const m=maps.quickMap(15,9,k);legal(m,15,9);assert.equal(reach(m),135,m.name+' is connected');mirrored(m,15,9,m.name);
+  for(const cell of [16,28,106,118,108,116,22])assert.notEqual(m.terrain[cell],'w',m.name+': no spawn in water');
+  for(const cell of [16,28,106,118])assert(m.links[cell].length>=2,m.name+': spawn corner is not a dead end');
+ }
+ for(let n=0;n<10;n++){const m=maps.teamMap(21,11);legal(m,21,11);assert.equal(reach(m),231);mirrored(m,21,11,'team');}
+ for(const kind of maps.ARENA_KINDS)for(const [c,r] of [[25,15],[29,17]])for(let n=0;n<6;n++){
+  const m=maps.arenaMap(c,r,kind);legal(m,c,r);assert.equal(reach(m),c*r,kind.name+' is connected');mirrored(m,c,r,kind.name);
+ }
+ for(let n=0;n<20;n++){
+  const m=maps.dungeonMap(27,19,1+n%3);legal(m,27,19);assert.equal(reach(m),513,'dungeon is connected');
+  assert(m.spots.hero.length>=4&&m.spots.mob.length>=4,'dungeon has a hall and guard rooms');
+  assert(m.spots.chest.length>=6,'chests go in the rooms');
+  for(const c of [...m.spots.hero,...m.spots.mob,...m.spots.chest])assert.notEqual(m.terrain[c],'w','nothing starts in the underground pool');
+  assert(m.landmarks.some(l=>l.name==='Sảnh Vào')&&m.landmarks.some(l=>l.name==='Kho Báu'));
+ }
+ for(let n=0;n<8;n++){
+  const m=maps.royaleMap(65,45);legal(m,65,45);assert.equal(reach(m),2925,'island is connected');
+  assert(m.landmarks.some(l=>l.name==='Thành Cổ')&&m.landmarks.length>=8,'named places on the island');
+  const count=ch=>[...m.terrain].filter(t=>t===ch).length;
+  assert(count('w')>100&&count('x')>=4&&count('f')>40&&count('b')>40,'sea, bridges, houses and woods');
+ }
+ // Spawns never in water, explore guards start away from the heroes, chests sit in rooms.
+ for(let n=0;n<10;n++){
+  const roster=Array.from({length:6},(_,i)=>({name:'p'+i,bot:true,tankId:'red',team:i<2?'hero':'mob'}));
+  const e=new Engine(roster,1,0,{mode:'explore',cols:27,rows:19,chests:5});const s=e.state;
+  const cell=p=>Math.floor(p.x/64)+Math.floor(p.y/64)*27;
+  for(const p of s.players)assert.notEqual(s.terrain[cell(p)],'w');
+  const [h0]=s.players;
+  for(const p of s.players.slice(2))assert(Math.hypot(p.x-h0.x,p.y-h0.y)>64*4,'guards start in rooms away from the entrance');
+  assert(s.chests.every(c=>'tcf'.includes(s.terrain[cell(c)])),'chests in rooms');
+  const r=new Engine(Array.from({length:12},(_,i)=>({name:'p'+i,bot:true,tankId:'red'})),1,0,{mode:'royale',cols:65,rows:45,zone:true}).state;
+  for(const p of r.players)assert.notEqual(r.terrain[Math.floor(p.x/64)+Math.floor(p.y/64)*65],'w','nobody lands in the sea');
+ }
+}
+// Bushes hide, attacking reveals; water slows walking.
+{
+ const e=new Engine([{name:'a',bot:false,tankId:'red'},{name:'b',bot:false,tankId:'red'}]);
+ const s=e.state;e.itemDelay=Infinity;
+ for(let i=0;i<180;i++)e.step(1/60);
+ assert.equal(s.phase,'play');
+ const t=[...s.terrain];t.fill('.');t[1+1*15]='b';s.terrain=t.join('');
+ Object.assign(s.players[0],{x:96,y:96,a:0});Object.assign(s.players[1],{x:96+64*6,y:96+64*4});
+ e.step(1/60);
+ assert.equal(s.players[0].hidden,true,'standing in a bush hides you');
+ assert(!s.players[1].hidden,'out in the open you are seen');
+ e.step(1/60,[{fire:true}]);e.step(1/60);
+ assert(!s.players[0].hidden&&s.players[0].reveal>0,'shooting from a bush shows you for a moment');
+ for(let i=0;i<120;i++)e.step(1/60);
+ assert.equal(s.players[0].hidden,true,'hidden again after the reveal time');
+ const walk=(land)=>{const p={x:200,y:200,a:0,body:0,alive:true,tankId:'red',cooldown:0};Engine.movePlayer(p,{up:false,down:false,left:false,right:true},0.5,[],1,land,15);return p.x-200;};
+ const dry=walk('.'.repeat(135)),wet=walk('w'.repeat(135));
+ assert(wet>0&&Math.abs(wet/dry-Engine.WATER.slow)<0.02,'shallow water slows walking to '+Engine.WATER.slow+' (got '+(wet/dry).toFixed(2)+')');
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân) + Đấu Đội 4v4 (căn cứ, hồi sinh, hiệp phụ) + bản đồ từng chế độ (bụi cỏ, nước, đối xứng)');
 
 
 

@@ -1968,6 +1968,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 6400)) &&
       (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
       validZone(s.zone) &&
+      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 6000 && /^[.gdrsftcxbw]*$/.test(s.terrain))) &&
+      (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 24 && s.landmarks.every(m => point(m) &&
+        typeof m.name === 'string' && m.name.length <= 32 && Number.isFinite(m.r) && m.r >= 0 && m.r <= 9000))) &&
+      (s.mapName === undefined || (typeof s.mapName === 'string' && s.mapName.length <= 40)) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
@@ -1976,6 +1980,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.team === undefined || ['', 'hero', 'mob', ...TEAMS].includes(p.team)) &&
         (p.deaths === undefined || (Number.isInteger(p.deaths) && p.deaths >= 0 && p.deaths < 1000)) &&
         (p.wait === undefined || (Number.isFinite(p.wait) && p.wait >= 0 && p.wait <= 30)) &&
+        (p.hidden === undefined || typeof p.hidden === 'boolean') &&
+        (p.reveal === undefined || (Number.isFinite(p.reveal) && p.reveal >= 0 && p.reveal <= 10)) &&
         (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 5000)) &&
         (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 5000)) &&
         (p.armor === undefined || (Number.isFinite(p.armor) && p.armor >= 0 && p.armor <= 5000)) &&
@@ -2224,6 +2230,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
+          this.land = null;
           info.target = packet.target;
           info.match = Number.isSafeInteger(packet.match) ? packet.match : 1;
         }
@@ -2231,9 +2238,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       } else if (packet.type === 'state' && this.match && packet.match === this.match) {
         const s = packet.state;
         if (!validFrame(s, this.names.length)) return;
-        if (Array.isArray(s.walls)) this.walls = s.walls;
+        if (Array.isArray(s.walls)) this.walls = s.walls, this.land = {terrain: s.terrain, landmarks: s.landmarks};
         if (!this.walls) return;
         s.walls = this.walls;
+        s.terrain = this.land?.terrain;
+        s.landmarks = this.land?.landmarks;
         s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : cleanName(p.name); });
         this.emit('state', s);
       }
@@ -2484,7 +2493,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           this.send(p, full ??= encode(state));
           p.match = this.match;
           p.round = state.round;
-        } else this.send(p, partial ??= encode({ ...state, walls: undefined }));
+        } else this.send(p, partial ??= encode({ ...state, walls: undefined, terrain: undefined, landmarks: undefined }));
       }
     }
 
@@ -2722,6 +2731,724 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       v[midY * (cols + 1) + (cols - 4)] = 1;
     }
     return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Map layouts, one per mode. A map is still a grid of 64 px cells with thin walls on the cell
+  // edges, so bots path on cells, every cell can be reached and bullets bounce the same way. On
+  // top of that every cell has a terrain letter (state.terrain, one letter per cell, row by row):
+  //   .  the theme's own ground  g grass  d dirt  r road or lane  s sand  f wooden floor (indoors)
+  //   t  stone tiles             c carpet x bridge over water
+  //   b  bush: whoever stands in it is hidden from foes further than BUSH.sight, until they
+  //      shoot, use a skill or get hit (then seen for BUSH.reveal seconds)
+  //   w  shallow water: walking through it is slower (WATER.slow); bullets fly over it
+  // Landmarks name the places of a map ({name, x, y, r} in px) for the big map and for the
+  // "you are entering" banner.
+  const TERRAIN = '.gdrsftcxbw';
+  const BUSH = {sight: 120, reveal: 1.2};
+  const WATER = {slow: 0.62};
+
+  function grid(cols, rows, fill = '.') {
+    return {cols, rows, h: new Uint8Array(cols * (rows + 1)), v: new Uint8Array((cols + 1) * rows),
+      t: new Array(cols * rows).fill(fill), base: fill, marks: [], spots: {}, name: ''};
+  }
+  // Wall on the top edge of cell (x, y) / on its left edge (the border is always a wall).
+  function wallTop(g, x, y, on = 1) { if (x >= 0 && x < g.cols && y > 0 && y < g.rows) g.h[y * g.cols + x] = on; }
+  function wallLeft(g, x, y, on = 1) { if (y >= 0 && y < g.rows && x > 0 && x < g.cols) g.v[y * (g.cols + 1) + x] = on; }
+  // Along grid line y from vertex x0 to vertex x1, or along grid line x from vertex y0 to y1.
+  function lineH(g, y, x0, x1, on = 1) { for (let x = Math.min(x0, x1); x < Math.max(x0, x1); x++) wallTop(g, x, y, on); }
+  function lineV(g, x, y0, y1, on = 1) { for (let y = Math.min(y0, y1); y < Math.max(y0, y1); y++) wallLeft(g, x, y, on); }
+  // Walls all around cells x0..x1, y0..y1 (inclusive), and no walls inside.
+  function walled(g, x0, y0, x1, y1) {
+    open(g, x0, y0, x1, y1);
+    lineH(g, y0, x0, x1 + 1); lineH(g, y1 + 1, x0, x1 + 1);
+    lineV(g, x0, y0, y1 + 1); lineV(g, x1 + 1, y0, y1 + 1);
+  }
+  function open(g, x0, y0, x1, y1) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (x > x0) wallLeft(g, x, y, 0);
+      if (y > y0) wallTop(g, x, y, 0);
+    }
+  }
+  // Opens one side ('n', 's', 'w', 'e') of cell (x, y).
+  function doorway(g, x, y, side) {
+    if (side === 'n') wallTop(g, x, y, 0);
+    else if (side === 's') wallTop(g, x, y + 1, 0);
+    else if (side === 'w') wallLeft(g, x, y, 0);
+    else wallLeft(g, x + 1, y, 0);
+  }
+  const cellOk = (g, x, y) => x >= 0 && y >= 0 && x < g.cols && y < g.rows;
+  function paint(g, x0, y0, x1, y1, ch) {
+    for (let y = Math.max(0, y0); y <= Math.min(g.rows - 1, y1); y++) {
+      for (let x = Math.max(0, x0); x <= Math.min(g.cols - 1, x1); x++) g.t[x + y * g.cols] = ch;
+    }
+  }
+  const ground = (g, x, y) => cellOk(g, x, y) ? g.t[x + y * g.cols] : '';
+  function mark(g, name, x, y, r = 3) {
+    g.marks.push({name, x: Math.round((x + 0.5) * TILE), y: Math.round((y + 0.5) * TILE), r: Math.round(r * TILE)});
+  }
+
+  // A layout drawn as text at double resolution: cells at odd rows and columns, '-' a wall on a
+  // horizontal grid line, '|' on a vertical one, anything at even/even a corner. Cell letters are
+  // terrain letters (space means the theme ground). Placed with its top-left at cell (ox, oy).
+  function stamp(g, lines, ox = 0, oy = 0) {
+    lines.forEach((line, L) => {
+      for (let C = 0; C < line.length; C++) {
+        const ch = line[C];
+        if (L % 2 && C % 2) {
+          const x = ox + (C - 1) / 2, y = oy + (L - 1) / 2;
+          if (cellOk(g, x, y)) g.t[x + y * g.cols] = TERRAIN.includes(ch) && ch !== ' ' ? ch : '.';
+        } else if (L % 2 === 0 && C % 2) {
+          if (ch === '-') wallTop(g, ox + (C - 1) / 2, oy + L / 2);
+        } else if (L % 2 && C % 2 === 0) {
+          if (ch === '|') wallLeft(g, ox + C / 2, oy + (L - 1) / 2);
+        }
+      }
+    });
+  }
+
+  // Mirror copies. 'x': left-right, 'y': top-bottom, 'point': half a turn. Walls are joined
+  // (a wall on either side stays), terrain is copied from the side that differs from the ground.
+  // Landmarks are not copied: name each place after mirroring.
+  function mirror(g, how) {
+    const {cols, rows, base} = g;
+    const cellPair = (x, y) => how === 'x' ? [cols - 1 - x, y] : how === 'y' ? [x, rows - 1 - y] : [cols - 1 - x, rows - 1 - y];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const [mx, my] = cellPair(x, y), a = x + y * cols, b = mx + my * cols;
+      if (a >= b) continue;
+      if (g.t[a] === base && g.t[b] !== base) g.t[a] = g.t[b];
+      else if (g.t[a] !== base) g.t[b] = g.t[a];
+    }
+    // Wall on the top of (x, y) mirrors to the top/bottom of the mirrored cell.
+    for (let y = 1; y < rows; y++) for (let x = 0; x < cols; x++) {
+      if (!g.h[y * cols + x]) continue;
+      const mx = how === 'y' ? x : cols - 1 - x, my = how === 'x' ? y : rows - y;
+      g.h[my * cols + mx] = 1;
+    }
+    for (let y = 0; y < rows; y++) for (let x = 1; x < cols; x++) {
+      if (!g.v[y * (cols + 1) + x]) continue;
+      const mx = how === 'y' ? x : cols - x, my = how === 'x' ? y : rows - 1 - y;
+      g.v[my * (cols + 1) + mx] = 1;
+    }
+  }
+
+  // Knocks down walls until every cell can be reached: each time a random wall between a reached
+  // cell and one that is not, and its mirror images too when the map is symmetric (how: 'x', 'y',
+  // 'point' or 'xy' for both axes).
+  function connect(g, how = '') {
+    const {cols, rows} = g, cells = cols * rows;
+    for (let guard = 0; guard < cells; guard++) {
+      const links = buildLinks(cols, rows, g.h, g.v);
+      const seen = new Uint8Array(cells), queue = [g.start ?? Math.floor(cells / 2)];
+      seen[queue[0]] = 1;
+      for (let n = 0; n < queue.length; n++) for (const k of links[queue[n]]) if (!seen[k]) { seen[k] = 1; queue.push(k); }
+      if (queue.length === cells) return;
+      const options = [];
+      for (let i = 0; i < cells; i++) {
+        if (!seen[i]) continue;
+        const x = i % cols, y = Math.floor(i / cols);
+        if (x > 0 && !seen[i - 1]) options.push(['v', y * (cols + 1) + x]);
+        if (x < cols - 1 && !seen[i + 1]) options.push(['v', y * (cols + 1) + x + 1]);
+        if (y > 0 && !seen[i - cols]) options.push(['h', i]);
+        if (y < rows - 1 && !seen[i + cols]) options.push(['h', i + cols]);
+      }
+      if (!options.length) return;
+      const [kind, index] = options[rand(options.length)];
+      (kind === 'h' ? g.h : g.v)[index] = 0;
+      if (how) {
+        const pair = mirrorEdge(g, kind, index, how);
+        for (const [k, j] of pair) (k === 'h' ? g.h : g.v)[j] = 0;
+      }
+    }
+  }
+  function mirrorEdge(g, kind, index, how) {
+    const {cols, rows} = g, out = [];
+    const ways = how === 'xy' ? ['x', 'y', 'point'] : [how];
+    for (const w of ways) {
+      if (kind === 'h') {
+        const x = index % cols, y = Math.floor(index / cols);
+        const mx = w === 'y' ? x : cols - 1 - x, my = w === 'x' ? y : rows - y;
+        out.push(['h', my * cols + mx]);
+      } else {
+        const x = index % (cols + 1), y = Math.floor(index / (cols + 1));
+        const mx = w === 'y' ? x : cols - x, my = w === 'x' ? y : rows - 1 - y;
+        out.push(['v', my * (cols + 1) + mx]);
+      }
+    }
+    return out;
+  }
+
+  function finish(g, how = '') {
+    connect(g, how);
+    return {walls: wallsFromGrid(g.cols, g.rows, g.h, g.v), links: buildLinks(g.cols, g.rows, g.h, g.v),
+      terrain: g.t.join(''), landmarks: g.marks.slice(0, 24).map(({name, x, y, r}) => ({name, x, y, r})),
+      name: g.name, spots: g.spots};
+  }
+
+  // Đấu Đội: three lanes like a team battle arena. The top-left quarter is drawn here and copied
+  // to the other three, so both teams and both side lanes are the same. Bases at the left and
+  // right edges (x 0-1 and 19-20, rows 3-7), a lane along the top, the middle and the bottom, a
+  // jungle with bushes between them, and a river down the middle column crossed by three bridges.
+  const TEAM_QUARTER = [
+    '+-+-+-+-+-+-+-+-+-+-+-',
+    '|r r r r r r r r r r x',
+    '+ + +-+-+ +-+-+-+ +-+ ',
+    '|r r|. b b . . . b b w',
+    '+ + + + + + + + + + + ',
+    '|r r|. . .|. . . . .|w',
+    '+ + + + + + +-+-+ + + ',
+    '|t t|. . b|. . . . .|w',
+    '+ + + + + + + + + + + ',
+    '|t t . . b b b . . . w',
+    '+ + + +-+-+-+ +-+-+ + ',
+    '|t t r r r r r r r r x'
+  ];
+  function teamMap(cols, rows) {
+    const g = grid(cols, rows);
+    stamp(g, TEAM_QUARTER);
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = 'Thung Lũng Ba Đường';
+    const mid = Math.floor(cols / 2), lane = Math.floor(rows / 2);
+    mark(g, 'Đường Trên', mid - 5, 0, 4);
+    mark(g, 'Đường Trên', mid + 5, 0, 4);
+    mark(g, 'Đường Giữa', mid - 5, lane, 3);
+    mark(g, 'Đường Giữa', mid + 5, lane, 3);
+    mark(g, 'Đường Dưới', mid - 5, rows - 1, 4);
+    mark(g, 'Đường Dưới', mid + 5, rows - 1, 4);
+    mark(g, 'Rừng Xanh', 5, 2, 2.5);
+    mark(g, 'Rừng Xanh', 5, rows - 3, 2.5);
+    mark(g, 'Rừng Đỏ', cols - 6, 2, 2.5);
+    mark(g, 'Rừng Đỏ', cols - 6, rows - 3, 2.5);
+    mark(g, 'Cầu Giữa', mid, lane, 1.2);
+    mark(g, 'Sông', mid, 2, 1.5);
+    mark(g, 'Sông', mid, rows - 3, 1.5);
+    return finish(g, 'xy');
+  }
+
+  // Bắn Nhau Nhanh: small arenas drawn by hand for bouncing bullets, one quarter each (copied to
+  // all four), plus the random maze now and then. Spawns stay at the four corners (pickSpawns).
+  const QUICK_LAYOUTS = [
+    {name: 'Pháo Đài', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . .|. . .',
+      '+ + +-+-+ + + + ',
+      '|. . .|. . .|. .',
+      '+ + + + +-+ + + ',
+      '|. .|. . . . . .',
+      '+-+ + + + + +-+ ',
+      '|. . .|b . .|t t',
+      '+ + +-+ + + + + ',
+      '|. . . . b . t t'
+    ]},
+    {name: 'Ngã Tư', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . . .|. .',
+      '+ + + +-+ +-+ + ',
+      '|. . .|t t t|. .',
+      '+ + + + + + + +-',
+      '|. . .|t b t|. .',
+      '+ +-+ +-+-+-+ + ',
+      '|. . . . . . . c',
+      '+-+ + + + + + + ',
+      '|. . . . . . c c'
+    ]},
+    {name: 'Hai Bờ Sông', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . .|. . s w',
+      '+ + +-+ + + + + ',
+      '|. . . . .|. . x',
+      '+ +-+ + + +-+ + ',
+      '|. .|. . . . b|w',
+      '+ + + +-+-+ + + ',
+      '|. .|. . . .|s w',
+      '+ +-+ + +-+ + + ',
+      '|. . . b . . . x'
+    ]},
+    {name: 'Ba Hành Lang', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . .|. . .',
+      '+ + + + +-+ + + ',
+      '|. . .|. . .|. .',
+      '+ + + + + + + + ',
+      '|. . . .|. . . .',
+      '+ +-+-+ +-+-+-+-',
+      '|. . . .|. . . .',
+      '+ + + + + + + + ',
+      '|. . b . .|. b t'
+    ]},
+    {name: 'Lô Cốt', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . . . .|.',
+      '+ + +-+ + +-+ + ',
+      '|. . .|. .|. . .',
+      '+ + + + + + + + ',
+      '|. . . b . . . .',
+      '+ + +-+ + +-+ + ',
+      '|. . .|. .|. . .',
+      '+-+ + + + + + +-',
+      '|. . . .|. . . t'
+    ]},
+    {name: 'Mê Cung Gương'}
+  ];
+  // A maze dug in one quarter and copied to the other three: as tight as the random maze, but
+  // fair from every corner.
+  function mirrorMaze(cols, rows) {
+    const g = grid(cols, rows), qx = Math.floor((cols - 1) / 2), qy = Math.floor((rows - 1) / 2);
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      if (x) wallLeft(g, x, y, 1);
+      if (y) wallTop(g, x, y, 1);
+    }
+    const seen = new Set([0]), stack = [[0, 0]];
+    while (stack.length) {
+      const [x, y] = stack[stack.length - 1];
+      const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy])
+        .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx <= qx && ny <= qy && !seen.has(nx + ',' + ny));
+      if (!next.length) { stack.pop(); continue; }
+      const [nx, ny] = next[rand(next.length)];
+      if (nx !== x) wallLeft(g, Math.max(x, nx), y, 0); else wallTop(g, x, Math.max(y, ny), 0);
+      seen.add(nx + ',' + ny);
+      stack.push([nx, ny]);
+    }
+    // Thin it out to the random maze's density: loops everywhere, no long dead ends.
+    const edges = [];
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      if (x && g.v[y * (cols + 1) + x]) edges.push(['v', x, y]);
+      if (y && g.h[y * cols + x]) edges.push(['h', x, y]);
+    }
+    edges.sort(() => Math.random() - 0.5);
+    const keep = 13 + rand(3);
+    for (const [kind, x, y] of edges.slice(keep)) (kind === 'v' ? wallLeft : wallTop)(g, x, y, 0);
+    // The corner spawn stays roomy.
+    wallLeft(g, 1, 1, 0); wallLeft(g, 2, 1, 0); wallTop(g, 1, 1, 0); wallTop(g, 1, 2, 0);
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = 'Mê Cung Gương';
+    return finish(g, 'xy');
+  }
+  function quickMap(cols, rows, pick) {
+    if (cols !== 15 || rows !== 9 || pick >= QUICK_LAYOUTS.length) {
+      const m = maze(cols, rows);
+      return {...m, terrain: '.'.repeat(cols * rows), landmarks: [], name: 'Mê Cung Ngẫu Nhiên', spots: {}};
+    }
+    const layout = QUICK_LAYOUTS[pick];
+    if (!layout.quarter) return mirrorMaze(cols, rows);
+    const g = grid(cols, rows);
+    stamp(g, layout.quarter);
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = layout.name;
+    return finish(g, 'xy');
+  }
+
+
+  // Hỗn Chiến: a desert arena for a free-for-all. One quarter is built at random and copied to
+  // the other three, so no spawn is better than another. Three looks: a colosseum with a tiled
+  // centre and ruins, an oasis with ponds, and a thorn field thick with shrubs.
+  const ARENA_KINDS = [
+    {name: 'Đấu Trường Cát', centre: 'plaza', pieces: 5, bushes: 2, ponds: 0},
+    {name: 'Ốc Đảo', centre: 'pond', pieces: 4, bushes: 2, ponds: 1},
+    {name: 'Rừng Gai', centre: 'grove', pieces: 3, bushes: 5, ponds: 0}
+  ];
+  function arenaMap(cols, rows, kind = ARENA_KINDS[rand(ARENA_KINDS.length)]) {
+    const g = grid(cols, rows), cx = (cols - 1) / 2, cy = (rows - 1) / 2;
+    const qx = Math.floor(cx), qy = Math.floor(cy);  // quarter: x 0..qx, y 0..qy (centre lines included)
+    const used = new Set();
+    const take = (x, y) => used.add(x + ',' + y);
+    const free = (x0, y0, x1, y1) => {
+      for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (used.has(x + ',' + y)) return false;
+      return x0 >= 1 && y0 >= 1 && x1 <= qx - 1 && y1 <= qy - 1;
+    };
+    // Centre: tiles in a rough circle, then the centre feature.
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      const d = Math.hypot((x - cx) / 1.25, y - cy);
+      if (d < 3.2) { paint(g, x, y, x, y, kind.centre === 'grove' ? 'g' : 't'); take(x, y); }
+    }
+    if (kind.centre === 'plaza') {
+      // Four broken pillars around the middle.
+      lineH(g, qy - 1, qx - 2, qx - 1);
+      lineV(g, qx - 2, qy - 1, qy);
+    } else if (kind.centre === 'pond') {
+      paint(g, qx - 1, qy - 1, qx, qy, 'w');
+      paint(g, qx, qy, qx, qy, 't');
+    } else {
+      paint(g, qx - 2, qy - 1, qx - 1, qy - 1, 'b');
+      paint(g, qx, qy - 2, qx, qy - 2, 'b');
+    }
+    // Cover pieces in the quarter.
+    const shapes = ['I', 'I', 'L', 'U', 'T'];
+    for (let n = 0, tries = 0; n < kind.pieces + Math.floor(cols / 12) && tries < 80; tries++) {
+      const shape = shapes[rand(shapes.length)];
+      const x = 1 + rand(Math.max(1, qx - 3)), y = 1 + rand(Math.max(1, qy - 2));
+      if (shape === 'I') {
+        const horizontal = rand(2), len = 2 + rand(2);
+        const x1 = horizontal ? x + len - 1 : x, y1 = horizontal ? y : y + len - 1;
+        if (!free(x, y, x1, y1)) continue;
+        if (horizontal) lineH(g, y, x, x + len); else lineV(g, x, y, y + len);
+        for (let k = 0; k < len; k++) take(horizontal ? x + k : x, horizontal ? y : y + k);
+      } else if (shape === 'L') {
+        if (!free(x, y, x + 1, y + 1)) continue;
+        lineH(g, y, x, x + 2); lineV(g, rand(2) ? x : x + 2, y, y + 2);
+        take(x, y); take(x + 1, y); take(x, y + 1); take(x + 1, y + 1);
+      } else if (shape === 'U') {
+        // A small ruin: walls on three sides of a 2x2 block, a pillar of sand inside.
+        if (!free(x, y, x + 1, y + 1)) continue;
+        walled(g, x, y, x + 1, y + 1);
+        doorway(g, x + rand(2), y + 1, 's');
+        doorway(g, rand(2) ? x : x + 1, y, 'n');
+        paint(g, x, y, x + 1, y + 1, 't');
+        for (let k = 0; k < 4; k++) take(x + k % 2, y + (k >> 1));
+      } else {
+        if (!free(x, y, x + 2, y + 1)) continue;
+        lineH(g, y + 1, x, x + 3); lineV(g, x + 1, y + 1, y + 2);
+        for (let k = 0; k < 3; k++) take(x + k, y + 1);
+      }
+      n++;
+    }
+    // Shrub patches and ponds where nothing stands yet.
+    for (let n = 0, tries = 0; n < kind.bushes + 1 && tries < 60; tries++) {
+      const x = 1 + rand(Math.max(1, qx - 2)), y = 1 + rand(Math.max(1, qy - 1));
+      if (used.has(x + ',' + y)) continue;
+      const w = 1 + rand(2), h = 1 + rand(2);
+      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+        if (xx < qx && yy < qy && !used.has(xx + ',' + yy)) { paint(g, xx, yy, xx, yy, 'b'); take(xx, yy); }
+      }
+      n++;
+    }
+    for (let n = 0, tries = 0; n < kind.ponds && tries < 60; tries++) {
+      const x = 1 + rand(Math.max(1, qx - 3)), y = 1 + rand(Math.max(1, qy - 2));
+      if (!free(x, y, x + 1, y)) continue;
+      paint(g, x, y, x + 1, y, 'w');
+      take(x, y); take(x + 1, y);
+      n++;
+    }
+    // A sand road around the centre and dunes of dirt here and there.
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      const d = Math.hypot((x - cx) / 1.25, y - cy);
+      if (d >= 3.2 && d < 4.1 && ground(g, x, y) === '.') paint(g, x, y, x, y, 'r');
+    }
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = kind.name;
+    mark(g, kind.centre === 'pond' ? 'Hồ Giữa' : kind.centre === 'grove' ? 'Lùm Cây' : 'Sân Giữa', qx, qy, 3);
+    return finish(g, 'xy');
+  }
+
+  // Thám Hiểm: a dungeon of rooms joined by corridors, the rest dug out as narrow catacombs.
+  // Heroes start together in the entrance hall; the treasure lies in the rooms furthest from it
+  // and the guards wait in the rooms.
+  const ROOM_NAMES = ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cổ', 'Nhà Nguyện', 'Phòng Tra Khảo', 'Hầm Rượu', 'Xưởng Rèn', 'Phòng Ngai'];
+  function dungeonMap(cols, rows, floor = 1) {
+    const g = grid(cols, rows);
+    g.h.fill(1); g.v.fill(1);
+    const rooms = [], inRoom = new Int16Array(cols * rows).fill(-1);
+    const target = Math.max(6, Math.round(cols * rows / 52));
+    for (let tries = 0; tries < 400 && rooms.length < target; tries++) {
+      const w = 3 + rand(cols > 20 ? 4 : 3), h = 3 + rand(rows > 14 ? 3 : 2);
+      const x0 = 1 + rand(cols - w - 1), y0 = 1 + rand(rows - h - 1);
+      const gap = tries < 200 ? 2 : 1;  // well apart first, then squeeze a few more in
+      if (rooms.some(r => x0 <= r.x1 + gap && x0 + w - 1 >= r.x0 - gap && y0 <= r.y1 + gap && y0 + h - 1 >= r.y0 - gap)) continue;
+      const room = {x0, y0, x1: x0 + w - 1, y1: y0 + h - 1, cx: x0 + Math.floor(w / 2), cy: y0 + Math.floor(h / 2)};
+      rooms.push(room);
+      open(g, room.x0, room.y0, room.x1, room.y1);
+      for (let y = room.y0; y <= room.y1; y++) for (let x = room.x0; x <= room.x1; x++) inRoom[x + y * cols] = rooms.length - 1;
+    }
+    const dug = new Uint8Array(cols * rows);
+    rooms.forEach(r => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) dug[x + y * cols] = 1; });
+    // Knock out the wall between two neighbouring cells.
+    const join = (a, b) => {
+      const ax = a % cols, ay = Math.floor(a / cols), bx = b % cols, by = Math.floor(b / cols);
+      if (ay === by) wallLeft(g, Math.max(ax, bx), ay, 0); else wallTop(g, ax, Math.max(ay, by), 0);
+    };
+    const corridor = (r, s) => {
+      let x = r.cx, y = r.cy;
+      const flip = rand(2);
+      const steps = [];
+      const goX = () => { while (x !== s.cx) { const nx = x + Math.sign(s.cx - x); steps.push([x, y, nx, y]); x = nx; } };
+      const goY = () => { while (y !== s.cy) { const ny = y + Math.sign(s.cy - y); steps.push([x, y, x, ny]); y = ny; } };
+      if (flip) { goX(); goY(); } else { goY(); goX(); }
+      for (const [x0, y0, x1, y1] of steps) {
+        join(x0 + y0 * cols, x1 + y1 * cols);
+        dug[x1 + y1 * cols] = 1;
+      }
+    };
+    // Rooms joined like a tree (closest first), plus a few loops.
+    const linked = [0], left = rooms.map((_, k) => k).slice(1);
+    while (left.length) {
+      let best = null, bestD = Infinity;
+      for (const a of linked) for (const b of left) {
+        const d = Math.abs(rooms[a].cx - rooms[b].cx) + Math.abs(rooms[a].cy - rooms[b].cy);
+        if (d < bestD) { bestD = d; best = [a, b]; }
+      }
+      corridor(rooms[best[0]], rooms[best[1]]);
+      linked.push(best[1]);
+      left.splice(left.indexOf(best[1]), 1);
+    }
+    for (let k = 0; k < 2 + rand(2) && rooms.length > 3; k++) corridor(rooms[rand(rooms.length)], rooms[rand(rooms.length)]);
+    // Catacombs: every cell nobody dug yet becomes part of a winding passage.
+    for (let start = 0; start < cols * rows; start++) {
+      if (dug[start]) continue;
+      const stack = [start];
+      dug[start] = 1;
+      let joined = false;
+      while (stack.length) {
+        const cur = stack[stack.length - 1], x = cur % cols, y = Math.floor(cur / cols);
+        const next = [];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const n = nx + ny * cols;
+          if (!dug[n]) next.push(n);
+          else if (!joined && inRoom[n] < 0 && !rand(3)) { join(cur, n); joined = true; }
+        }
+        if (!next.length) { stack.pop(); continue; }
+        const pick = next[rand(next.length)];
+        join(cur, pick);
+        dug[pick] = 1;
+        stack.push(pick);
+      }
+    }
+    // Fewer dead ends in the catacombs.
+    for (let i = 0; i < cols * rows; i++) {
+      if (inRoom[i] >= 0) continue;
+      const x = i % cols, y = Math.floor(i / cols);
+      const links = buildLinks(cols, rows, g.h, g.v)[i];
+      if (links.length > 1 || rand(3) === 0) continue;
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < cols && y + dy < rows &&
+        !links.includes(x + dx + (y + dy) * cols));
+      if (opts.length) { const [dx, dy] = opts[rand(opts.length)]; join(i, x + dx + (y + dy) * cols); }
+    }
+    // Rooms get their jobs: the entrance hall is the room closest to a corner, the treasure
+    // rooms are the ones furthest from it.
+    const corner = [[0, 0], [cols - 1, 0], [0, rows - 1], [cols - 1, rows - 1]][rand(4)];
+    const byCorner = rooms.map((r, k) => k).sort((a, b) =>
+      Math.hypot(rooms[a].cx - corner[0], rooms[a].cy - corner[1]) - Math.hypot(rooms[b].cx - corner[0], rooms[b].cy - corner[1]));
+    const hall = rooms[byCorner[0]];
+    const far = rooms.map((r, k) => k).filter(k => rooms[k] !== hall)
+      .sort((a, b) => Math.hypot(rooms[b].cx - hall.cx, rooms[b].cy - hall.cy) - Math.hypot(rooms[a].cx - hall.cx, rooms[a].cy - hall.cy));
+    paint(g, hall.x0, hall.y0, hall.x1, hall.y1, 't');
+    mark(g, 'Sảnh Vào', hall.cx, hall.cy, Math.max(2, (hall.x1 - hall.x0) / 2 + 1));
+    const names = [...ROOM_NAMES].sort(() => Math.random() - 0.5);
+    const treasure = far.slice(0, Math.min(3, far.length));
+    let pool = false;
+    far.forEach((k, n) => {
+      const r = rooms[k], radius = Math.max(2, (r.x1 - r.x0) / 2 + 1);
+      if (treasure.includes(k)) {
+        paint(g, r.x0, r.y0, r.x1, r.y1, 'c');
+        mark(g, 'Kho Báu', r.cx, r.cy, radius);
+      } else if (!pool && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
+        pool = true;
+        paint(g, r.x0, r.y0, r.x1, r.y1, 't');
+        paint(g, r.x0 + 1, r.y0 + 1, r.x1 - 1, r.y1 - 1, 'w');
+        mark(g, 'Hồ Ngầm', r.cx, r.cy, radius);
+      } else {
+        paint(g, r.x0, r.y0, r.x1, r.y1, n % 2 ? 'f' : 'c');
+        mark(g, names[n % names.length], r.cx, r.cy, radius);
+      }
+    });
+    // Glowing fungus in a few catacomb nooks: places to hide.
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / 60) && tries < 200; tries++) {
+      const i = rand(cols * rows);
+      if (inRoom[i] >= 0 || g.t[i] !== '.') continue;
+      g.t[i] = 'b';
+      k++;
+    }
+    const cellsOf = r => { const out = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (g.t[x + y * cols] !== 'w') out.push(x + y * cols); return out; };
+    g.spots = {
+      hero: cellsOf(hall),
+      // Guards keep away from the entrance at first: only rooms well away from the hall.
+      mob: (far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)).length >= 2 ?
+        far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)) : far)
+        .flatMap(k => cellsOf(rooms[k])),
+      // Treasure in the rooms: their centres when there are enough rooms, else any room cell.
+      chest: far.length >= 6 ? far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w') :
+        far.flatMap(k => cellsOf(rooms[k]))
+    };
+    g.name = 'Hầm Ngục · Tầng ' + floor;
+    g.start = hall.cx + hall.cy * cols;
+    return finish(g);
+  }
+
+  // Chạy Bo Sinh Tồn: open country like a battle royale island. A river with bridges, named
+  // villages of houses around a square, farms with fences, woods full of bushes, a walled castle
+  // near the middle, dirt roads between them and low walls scattered over the fields.
+  const VILLAGE_NAMES = ['Làng Chài', 'Phố Cổ', 'Chợ Phiên', 'Xóm Núi', 'Bến Đò', 'Trạm Gác', 'Làng Gốm', 'Đồi Gió'];
+  const WOOD_NAMES = ['Rừng Thông', 'Rừng Tre', 'Rừng Sồi'];
+  function royaleMap(cols, rows) {
+    const g = grid(cols, rows);
+    const cell = (x, y) => x + y * cols;
+    const at = (x, y) => ground(g, x, y);
+    const set = (x, y, ch) => { if (cellOk(g, x, y)) g.t[cell(x, y)] = ch; };
+    // The sea around the island: a ragged ring of shallow water, then a sandy beach.
+    const waves = [0, 1, 2].map(() => [Math.random() * 6.3, 3 + rand(7)]);
+    const shore = k => 1.6 + waves.reduce((sum, [phase, f]) => sum + Math.sin(k * f / 18 + phase) * 0.55, 0);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const d = Math.min(x, y, cols - 1 - x, rows - 1 - y);
+      const k = d === y || d === rows - 1 - y ? x + (y ? 300 : 0) : y + (x ? 600 : 900);
+      const edge = shore(k);
+      if (d < edge - 0.6) set(x, y, 'w');
+      else if (d < edge + 1) set(x, y, 's');
+    }
+    // River from the top edge to the bottom one, two cells wide, with sandy banks.
+    let rx = Math.floor(cols * (0.3 + Math.random() * 0.15));
+    if (rand(2)) rx = cols - 3 - rx;
+    const riverAt = [];
+    for (let y = 0; y < rows; y++) {
+      if (y && !rand(3)) rx = clamp(rx + (rand(2) ? 1 : -1), 6, cols - 8);
+      riverAt.push(rx);
+      set(rx - 1, y, 's'); set(rx + 2, y, 's');
+      set(rx, y, 'w'); set(rx + 1, y, 'w');
+      if (y && riverAt[y - 1] !== rx) { set(riverAt[y - 1], y, 'w'); set(riverAt[y - 1] + 1, y, 'w'); }
+    }
+    for (let y = 0; y < rows; y++) for (const x of [riverAt[y] - 1, riverAt[y] + 2]) if (at(x, y) !== 'w') set(x, y, 's');
+    mark(g, 'Sông Lớn', riverAt[Math.floor(rows / 2)], Math.floor(rows / 2), 3);
+    const wet = (x, y) => at(x, y) === 'w';
+    // Places, spread out and away from the river.
+    const places = [];
+    const fits = (x, y, gap) => x > 4 && y > 4 && x < cols - 5 && y < rows - 5 &&
+      Math.abs(x - riverAt[y] - 0.5) > 6 && places.every(p => Math.hypot(p.x - x, p.y - y) > gap);
+    const riverMid = riverAt[Math.floor(rows / 2)];
+    places.push({x: clamp(riverMid + (riverMid > cols / 2 ? -10 : 11), 8, cols - 9), y: Math.floor(rows / 2), kind: 'castle'});
+    const kinds = ['village', 'village', 'village', 'village', 'farm', 'farm', 'wood', 'wood', 'village', 'ruins'];
+    for (let k = 0, tries = 0; k < kinds.length && tries < 800; tries++) {
+      const x = 5 + rand(cols - 10), y = 5 + rand(rows - 10);
+      if (!fits(x, y, kinds[k] === 'wood' ? 11 : 13)) continue;
+      places.push({x, y, kind: kinds[k]});
+      k++;
+    }
+    const villageNames = [...VILLAGE_NAMES].sort(() => Math.random() - 0.5);
+    const woodNames = [...WOOD_NAMES].sort(() => Math.random() - 0.5);
+    let vi = 0, wi = 0;
+    const house = (x0, y0, w, h) => {
+      if (x0 < 1 || y0 < 1 || x0 + w >= cols - 1 || y0 + h >= rows - 1) return false;
+      for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if ('wfx'.includes(at(x, y))) return false;
+      walled(g, x0, y0, x0 + w - 1, y0 + h - 1);
+      paint(g, x0, y0, x0 + w - 1, y0 + h - 1, 'f');
+      // One or two doors, never in a corner wall shared with nothing.
+      const doors = 1 + rand(2);
+      for (let d = 0; d < doors; d++) {
+        const side = ['n', 's', 'w', 'e'][rand(4)];
+        if (side === 'n' || side === 's') doorway(g, x0 + 1 + rand(Math.max(1, w - 2)), side === 'n' ? y0 : y0 + h - 1, side);
+        else doorway(g, side === 'w' ? x0 : x0 + w - 1, y0 + 1 + rand(Math.max(1, h - 2)), side);
+      }
+      if (w >= 4 && h >= 3 && rand(2)) lineV(g, x0 + 2, y0, y0 + h - 1);  // an inner wall: two rooms
+      return true;
+    };
+    for (const p of places) {
+      if (p.kind === 'castle') {
+        // Outer wall 11x9 with a gate on each side, a tiled yard and a keep in the middle.
+        const x0 = p.x - 5, y0 = p.y - 4, x1 = p.x + 5, y1 = p.y + 4;
+        walled(g, x0, y0, x1, y1);
+        paint(g, x0, y0, x1, y1, 't');
+        for (const [x, y, s] of [[p.x, y0, 'n'], [p.x - 1, y0, 'n'], [p.x, y1, 's'], [p.x + 1, y1, 's'], [x0, p.y, 'w'], [x0, p.y + 1, 'w'], [x1, p.y, 'e'], [x1, p.y - 1, 'e']]) doorway(g, x, y, s);
+        walled(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1);
+        doorway(g, p.x, p.y - 1, 'n'); doorway(g, p.x, p.y + 1, 's');
+        paint(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1, 'f');
+        // Corner towers: short walls inside each corner.
+        lineH(g, y0 + 2, x0 + 1, x0 + 3); lineH(g, y0 + 2, x1 - 2, x1);
+        lineH(g, y1 - 1, x0 + 1, x0 + 3); lineH(g, y1 - 1, x1 - 2, x1);
+        paint(g, x0 - 1, y0 - 1, x1 + 1, y0 - 1, 'r'); paint(g, x0 - 1, y1 + 1, x1 + 1, y1 + 1, 'r');
+        paint(g, x0 - 1, y0, x0 - 1, y1, 'r'); paint(g, x1 + 1, y0, x1 + 1, y1, 'r');
+        mark(g, 'Thành Cổ', p.x, p.y, 7);
+      } else if (p.kind === 'village') {
+        paint(g, p.x - 6, p.y, p.x + 6, p.y, 'r'); paint(g, p.x, p.y - 5, p.x, p.y + 5, 'r');
+        paint(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1, 't');
+        const spots = [[-5, -4], [2, -4], [-5, 2], [2, 2], [-6, -1], [4, -1]].sort(() => Math.random() - 0.5);
+        let built = 0;
+        for (const [dx, dy] of spots) {
+          if (built >= 4) break;
+          if (house(p.x + dx, p.y + dy, 3 + rand(2), 2 + rand(2))) built++;
+        }
+        if (rand(2)) set(p.x, p.y, 'w');  // a well in the square
+        mark(g, villageNames[vi++ % villageNames.length], p.x, p.y, 6);
+      } else if (p.kind === 'farm') {
+        for (const [dx, dy] of [[-5, -3], [1, -3], [-5, 1]]) {
+          const x0 = p.x + dx, y0 = p.y + dy;
+          let dry = true;
+          for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 4; x++) if (!cellOk(g, x, y) || wet(x, y)) dry = false;
+          if (!dry) continue;
+          paint(g, x0, y0, x0 + 3, y0 + 2, 'd');
+          lineH(g, y0, x0, x0 + 4); lineH(g, y0 + 3, x0, x0 + 4);  // fences top and bottom, open sides
+          wallTop(g, x0 + 1 + rand(2), y0, 0);
+        }
+        house(p.x + 1, p.y + 1, 4, 3);
+        mark(g, 'Nông Trại', p.x, p.y, 6);
+      } else if (p.kind === 'wood') {
+        for (let k = 0; k < 26; k++) {
+          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+          if (cellOk(g, x, y) && at(x, y) === '.') set(x, y, 'b');
+        }
+        for (let k = 0; k < 6; k++) {
+          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+          if (rand(2)) lineH(g, y, x, x + 1 + rand(2)); else lineV(g, x, y, y + 1 + rand(2));
+        }
+        mark(g, woodNames[wi++ % woodNames.length], p.x, p.y, 6);
+      } else {
+        // Ruins: broken stone walls around a tiled floor.
+        paint(g, p.x - 3, p.y - 2, p.x + 3, p.y + 2, 't');
+        walled(g, p.x - 3, p.y - 2, p.x + 3, p.y + 2);
+        for (let k = 0; k < 7; k++) {
+          const side = rand(4);
+          if (side < 2) wallTop(g, p.x - 3 + rand(7), side ? p.y - 2 : p.y + 3, 0);
+          else wallLeft(g, side === 2 ? p.x - 3 : p.x + 4, p.y - 2 + rand(5), 0);
+        }
+        lineV(g, p.x, p.y - 1, p.y + 1);
+        mark(g, 'Phế Tích', p.x, p.y, 5);
+      }
+    }
+    // Dirt roads between places (closest first); crossing the river makes a bridge.
+    const road = (a, b) => {
+      let x = a.x, y = a.y;
+      const first = rand(2);
+      const lay = () => {
+        if (wet(x, y)) set(x, y, 'x');
+        else if ('.bs'.includes(at(x, y))) set(x, y, 'r');
+      };
+      const goX = () => { while (x !== b.x) { x += Math.sign(b.x - x); lay(); } };
+      const goY = () => { while (y !== b.y) { y += Math.sign(b.y - y); lay(); } };
+      if (first) { goX(); goY(); } else { goY(); goX(); }
+    };
+    const linked = [places[0]], left = places.slice(1);
+    while (left.length) {
+      let best = null, bestD = Infinity;
+      for (const a of linked) for (const b of left) {
+        const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+        if (d < bestD) { bestD = d; best = [a, b]; }
+      }
+      road(best[0], best[1]);
+      linked.push(best[1]);
+      left.splice(left.indexOf(best[1]), 1);
+    }
+    // Extra bridges so the river is never more than ~12 rows from a crossing.
+    for (let y = 4; y < rows - 2; y += 10 + rand(4)) {
+      let near = false;
+      for (let k = -4; k <= 4; k++) if (at(riverAt[clamp(y + k, 0, rows - 1)], clamp(y + k, 0, rows - 1)) === 'x') near = true;
+      if (near) continue;
+      for (let x = riverAt[y] - 1; x <= riverAt[y] + 2; x++) set(x, y, wet(x, y) ? 'x' : 'r');
+    }
+    // Field cover: low walls and bush patches over the open grass.
+    const openField = (x, y) => cellOk(g, x, y) && at(x, y) === '.' &&
+      places.every(p => Math.hypot(p.x - x, p.y - y) > (p.kind === 'castle' ? 8 : 6));
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / 26) && tries < 3000; tries++) {
+      const x = 1 + rand(cols - 2), y = 1 + rand(rows - 2);
+      if (!openField(x, y)) continue;
+      const len = 1 + rand(3);
+      if (rand(2)) { if ([...Array(len)].every((_, j) => openField(x + j, y))) lineH(g, y, x, x + len); }
+      else if ([...Array(len)].every((_, j) => openField(x, y + j))) lineV(g, x, y, y + len);
+      k++;
+    }
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / 70) && tries < 3000; tries++) {
+      const x = 1 + rand(cols - 2), y = 1 + rand(rows - 2);
+      if (!openField(x, y)) continue;
+      for (let j = 0; j < 2 + rand(4); j++) {
+        const bx = x + rand(3) - 1, by = y + rand(3) - 1;
+        if (openField(bx, by)) set(bx, by, 'b');
+      }
+      k++;
+    }
+    g.name = 'Đảo Gió Lộng';
+    g.start = cell(places[0].x, places[0].y);
+    return finish(g);
   }
 
   // `open`: cell rectangles {x0, y0, x1, y1} (inclusive) left without inner walls, like the
@@ -3287,6 +4014,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         continue;
       }
       const range = d2(p, q);
+      if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
       // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
@@ -3706,7 +4434,25 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   }
 
   // Spread up to 12 players far apart across any giant or mega maze using farthest-point selection.
-  function pickSpawns(cols, rows, count, round) {
+  // Farthest-point pick of count cells out of list (the first one at random).
+  function spreadOut(list, count, cols) {
+    if (!list.length || count <= 0) return [];
+    const picked = [list[rand(list.length)]];
+    while (picked.length < Math.min(count, list.length)) {
+      let best = list[0], bestDist = -1;
+      for (const cell of list) {
+        if (picked.includes(cell)) continue;
+        const p = center(cell, cols);
+        let minD = Infinity;
+        for (const chosen of picked) minD = Math.min(minD, d2(p, center(chosen, cols)));
+        if (minD > bestDist) { bestDist = minD; best = cell; }
+      }
+      picked.push(best);
+    }
+    return picked;
+  }
+
+  function pickSpawns(cols, rows, count, round, allowed) {
     if (cols === 15 && rows === 9 && count <= 4) {
       const starts = [16, 118, 28, 106];
       const mirror = (round - 1) % 4;
@@ -3722,11 +4468,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return out;
     }
     const stride = cols * rows > 1000 ? 2 : 1;
-    const candidates = [];
+    let candidates = [];
     for (let y = 1; y < rows - 1; y += stride) {
       for (let x = 1; x < cols - 1; x += stride) {
         candidates.push(x + y * cols);
       }
+    }
+    if (allowed?.length >= count) {
+      const ok = new Set(allowed), some = candidates.filter(c => ok.has(c));
+      candidates = some.length >= count ? some : allowed;
     }
     const picked = [candidates[(round * 37 + rand(candidates.length)) % candidates.length]];
     while (picked.length < count) {
@@ -4187,12 +4937,14 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       });
     }
 
-    placeChests(avoidCells) {
+    placeChests(avoidCells, spots) {
       if (!this.chestGoal) return [];
       const picked = [...avoidCells];
-      const candidates = [];
-      for (let y = 1; y < this.rows - 1; y++) {
-        for (let x = 1; x < this.cols - 1; x++) candidates.push(x + y * this.cols);
+      const candidates = spots?.length >= this.chestGoal ? [...spots] : [];
+      if (!candidates.length) {
+        for (let y = 1; y < this.rows - 1; y++) {
+          for (let x = 1; x < this.cols - 1; x++) candidates.push(x + y * this.cols);
+        }
       }
       const chests = [];
       for (let k = 0; k < this.chestGoal; k++) {
@@ -4260,10 +5012,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const s = this.state;
       // Test Nhân Vật: an open training yard, no countdown.
       const isTest = this.gameMode === 'test';
-      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows, s.bases || []);
+      const next = this.makeMap();
       this.links = next.links;
+      this.spots = next.spots || {};
       Object.assign(s, {
-        walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
+        walls: next.walls, terrain: next.terrain, landmarks: next.landmarks, mapName: next.name,
+        items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
         chests: [], chestsOpened: 0,
         phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
         zone: this.initZone()
@@ -4293,7 +5047,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         midX - 3 + (midY - 2) * this.cols
       ];
       const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
-        this.squad ? this.squadSpawns() : pickSpawns(this.cols, this.rows, s.players.length, s.round);
+        this.squad ? this.squadSpawns() : this.spots.hero ? this.campSpawns() :
+        pickSpawns(this.cols, this.rows, s.players.length, s.round, this.spots.start || this.dryCells());
       const midCell = midX + midY * this.cols;
       const midPt = center(midCell, this.cols);
       s.players.forEach((p, i) => {
@@ -4321,9 +5076,60 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       });
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
-        s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]]);
+        s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]], this.spots.chest);
       }
       this.lastPower = null;
+    }
+
+    // This round's map: the layout of the mode (see Map layouts), the random maze otherwise.
+    makeMap() {
+      const {cols, rows} = this, s = this.state;
+      const plain = m => ({...m, terrain: '.'.repeat(cols * rows), landmarks: [], name: '', spots: {}});
+      if (this.gameMode === 'test') return {...plain(testArena(cols, rows)), name: 'Sân Tập'};
+      if (this.squad && cols === 21 && rows === 11) return teamMap(cols, rows);
+      if (this.gameMode === 'quick') {
+        // A different layout every round (the random maze is one of them).
+        const count = cols === 15 && rows === 9 ? QUICK_LAYOUTS.length + 1 : 1;
+        let pick = rand(count);
+        if (count > 1 && pick === this.lastLayout) pick = (pick + 1 + rand(count - 1)) % count;
+        this.lastLayout = pick;
+        return quickMap(cols, rows, pick);
+      }
+      if (this.gameMode === 'brawl' && cols >= 13 && rows >= 9) return arenaMap(cols, rows);
+      if (this.gameMode === 'explore' && cols >= 15 && rows >= 11) return dungeonMap(cols, rows, s.round + 1);
+      if (this.gameMode === 'royale' && cols * rows > 750) return royaleMap(cols, rows);
+      return plain(maze(cols, rows, s.bases || []));
+    }
+
+    // Terrain letter under a point ('' off the map or without terrain).
+    groundAt(q) {
+      return this.state.terrain?.[cellAt(q, this.cols, this.rows)] || '';
+    }
+
+    // Cells a hero may start on: anything but water, off the border.
+    dryCells() {
+      const t = this.state.terrain || '', out = [];
+      for (let y = 1; y < this.rows - 1; y++) for (let x = 1; x < this.cols - 1; x++) {
+        const i = x + y * this.cols;
+        if (t[i] !== 'w') out.push(i);
+      }
+      return out;
+    }
+
+    // Thám Hiểm on a dungeon map: heroes start together in the entrance hall, guards in their
+    // guard rooms (spread over them), anyone else anywhere far apart.
+    campSpawns() {
+      const s = this.state, used = new Set();
+      const take = (list, k) => {
+        const free = list.filter(c => !used.has(c));
+        const cell = free.length ? free[k % free.length] : list[k % list.length];
+        used.add(cell);
+        return cell;
+      };
+      let heroes = 0, mobs = 0;
+      const mobSpots = spreadOut(this.spots.mob || [], s.players.filter(p => p.team === 'mob').length, this.cols);
+      return s.players.map(p => p.team === 'mob' ? take(mobSpots.length ? mobSpots : this.spots.hero, mobs++) :
+        take(this.spots.hero, heroes++));
     }
 
     // Đấu Đội start: each team spread over its own base cells, front column first.
@@ -4433,7 +5239,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       p.leapX = x; p.leapY = y;
     }
 
-    static movePlayer(p, input, dt, walls, speedMul = 1) {
+    // land, cols: the map's terrain letters and width in cells (shallow water slows walking).
+    static movePlayer(p, input, dt, walls, speedMul = 1, land = '', cols = 0) {
       if (p.powerTime > 0) {
         p.powerTime = Math.max(0, p.powerTime - dt);
         if (!p.powerTime) p.power = '';
@@ -4549,7 +5356,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
       const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1) *
         (p.guard > 0 ? GUARD.slow : 1) * (p.cleave > 0 ? CLEAVE.slow : 1);
-      const speed = (p.power === 'speed' ? 190 : 131) * (statsOf(p.tankId).move || 1) * (input.pace || 1) * speedMul * charging * slowed;
+      const wet = land && cols && land[clamp(Math.floor(p.x / TILE), 0, cols - 1) + Math.max(0, Math.floor(p.y / TILE)) * cols] === 'w' ? WATER.slow : 1;
+      const speed = (p.power === 'speed' ? 190 : 131) * (statsOf(p.tankId).move || 1) * (input.pace || 1) * speedMul * charging * slowed * wet;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -4677,6 +5485,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     engage(p) {
       p.calm = 0;
       p.regen = false;
+      p.reveal = BUSH.reveal;  // a fight shows you in a bush
     }
 
     // Magazine swap: fixed time whatever is left; only when the magazine is not full.
@@ -5880,6 +6689,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
       const isTest = this.gameMode === 'test';
+      const before = s.players.map(p => [p.cooldown || 0, p.skillCd || 0]);
       const controls = s.players.map((p, i) => {
         if (!p.bot || !p.alive) return inputs[i] || {};
         if (isTest) {
@@ -5975,7 +6785,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
-        if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
+        if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul, s.terrain, this.cols);
         if (p.dash) { if (p.alive) this.dashSweep(p, i); else { delete p.dash; delete p.dashHit; } }
         if (p.puppet) this.advancePuppet(p, i, dt);
         if (p.bash > 0) p.bash = Math.max(0, p.bash - dt);
@@ -6080,6 +6890,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt, controls[m.owner]));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
       s.rings = (s.rings || []).filter(r => this.advanceRing(r, dt));
+      this.hideInBushes(before, dt);
       if (isTest) return;  // training yard: no rounds
 
       if (this.gameMode === 'explore') {
@@ -6141,6 +6952,18 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
     }
 
+    // Bushes: standing in one hides you, until you attack or use a skill (a cooldown that went
+    // up this tick) or a fight touches you; then you are seen for BUSH.reveal seconds.
+    hideInBushes(before, dt) {
+      const s = this.state;
+      s.players.forEach((p, i) => {
+        if ((p.cooldown || 0) > before[i][0] + 1e-6 || (p.skillCd || 0) > before[i][1] + 1e-6) p.reveal = BUSH.reveal;
+        if (p.reveal > 0) p.reveal = Math.max(0, p.reveal - dt);
+        if (p.alive && !p.air && !(p.reveal > 0) && this.groundAt(p) === 'b') p.hidden = true;
+        else delete p.hidden;
+      });
+    }
+
     step(dtSeconds, inputs = []) {
       if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return;
       let remaining = Math.min(dtSeconds, 0.25);
@@ -6156,6 +6979,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   Engine.CHARACTERS = CHARACTERS;
   Engine.statsOf = statsOf;
   Engine.MODE_TUNE = MODE_TUNE;
+  Engine.TERRAIN = TERRAIN;
+  Engine.BUSH = BUSH;
+  Engine.WATER = WATER;
+  Engine.QUICK_LAYOUTS = QUICK_LAYOUTS.map(l => l.name);
+  // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
+  Engine.maps = {quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;
@@ -6217,6 +7046,37 @@ const paints = [
 // Đấu Đội: team A is blue (Đội Xanh), team B red (Đội Đỏ), the same on every screen.
 const TEAM_COLORS = {A: '#4fb4ff', B: '#ff5a6a'};
 const TEAM_NAMES = {A: 'XANH', B: 'ĐỎ'};
+// Map themes: what each mode's ground and walls look like. ground: the letter the plain '.'
+// cells of state.terrain are drawn as. Render-only letters: m metal plates, k dungeon cobble,
+// o the old flagstone. walls(a, b): the wall material between terrain letters a and b.
+const MAP_THEMES = {
+  royale: {ground: 'g', border: 'hedge', bush: 'leaf', road: 'dirt',
+    walls: (a, b) => a === 'f' || b === 'f' ? 'brick' : a === 't' || b === 't' ? 'castle' :
+      a === 'd' || b === 'd' || a === 'x' || b === 'x' ? 'fence' : a === 'r' || b === 'r' ? 'stone' : 'hedge'},
+  team: {ground: 'g', border: 'hedge', bush: 'leaf', road: 'cobble',
+    walls: (a, b) => a === 'r' || b === 'r' || a === 't' || b === 't' ? 'mossy' : 'hedge'},
+  brawl: {ground: 's', border: 'sandstone', bush: 'shrub', road: 'cobble', walls: () => 'sandstone'},
+  explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble', walls: () => 'dungeon'},
+  quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
+  test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'}
+};
+// Wall materials: cap (top face), hi/lo (its light and dark edges), face (front), seam, mark.
+const WALL_MATS = {
+  stone: {cap: '#625b85', hi: '#857dad', lo: '#4c466b', face: '#383354', faceLo: '#28243d', seam: '#1c192c', mark: '#494366'},
+  dungeon: {cap: '#4f4a66', hi: '#706a8c', lo: '#3a364e', face: '#2c2939', faceLo: '#1e1b29', seam: '#141120', mark: '#3e3a54'},
+  brick: {cap: '#a8644a', hi: '#cf8a66', lo: '#84493a', face: '#743d30', faceLo: '#552b23', seam: '#3a1c18', mark: '#93533f'},
+  castle: {cap: '#7f7c96', hi: '#a9a6c0', lo: '#625f78', face: '#4b495f', faceLo: '#353446', seam: '#242333', mark: '#6c6a84'},
+  hedge: {cap: '#3a7a3c', hi: '#5aa152', lo: '#2b5e2e', face: '#214a25', faceLo: '#16341a', seam: '#0f2410', mark: '#4a8f45'},
+  fence: {cap: '#9a6f44', hi: '#c39461', lo: '#775233', face: '#644229', faceLo: '#472f1d', seam: '#2b1c10', mark: '#856039'},
+  sandstone: {cap: '#c49a62', hi: '#e2bf86', lo: '#9c784c', face: '#82623c', faceLo: '#62482b', seam: '#40301b', mark: '#ad8754'},
+  metal: {cap: '#4a566e', hi: '#7a88a4', lo: '#363f55', face: '#283043', faceLo: '#1b2130', seam: '#121722', mark: '#5a6882'},
+  mossy: {cap: '#666c80', hi: '#8a90a6', lo: '#4e5366', face: '#3b4050', faceLo: '#2a2d39', seam: '#1b1e27', mark: '#5f8a55'}
+};
+// Corner map colours per terrain letter.
+const MINI_COLORS = {
+  g: '#26402c', d: '#4a3a2a', r: '#5c4f40', s: '#7a6446', f: '#5a3f2c', t: '#3f3d55', c: '#552338',
+  x: '#7a5a38', b: '#1d5a2a', w: '#1f4f86', m: '#262c3b', k: '#232638', o: '#221e33'
+};
 const bonuses = {
   shield: ['Khiên','#4ee6ff',10],
   speed: ['Tăng tốc','#ffdc44',8],
@@ -6363,43 +7223,27 @@ class Arena {
     let seed=state.round*97+13;
     const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
 
-    // Flagstone dungeon floor (slightly warmer emerald-slate tint for Explore, classic stone for Royale/Quick)
+    // Ground by terrain letter and the mode's theme, then the walls (see MAP_THEMES).
+    this.cols=state.cols||Math.round(W/64);
+    this.rows=state.rows||Math.round(H/64);
+    this.theme=MAP_THEMES[this.mode]||MAP_THEMES.quick;
+    this.land=typeof state.terrain==='string'&&state.terrain.length===this.cols*this.rows?state.terrain:'';
     const explore=this.mode==='explore';
     box('#1c192c',0,0,W,H);
-    const tones=explore?['#24283e','#272d44','#212539','#262b42']:['#2a2640','#2d2945','#27233b','#2b2742'];
-    for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){
-      box(tones[rand(4)],x+1,y+1,30,30);
-      box(explore?'#333a59':'#383354',x+2,y+1,28,2);
-      box('#221e33',x+1,y+29,30,2);
-      if(!rand(7)){
-        const cx=x+6+rand(14), cy=y+8+rand(12);
-        box('#1c192c',cx,cy,6,2); box('#1c192c',cx+4,cy+2,4,2);
-      }else if(!rand(10)){
-        box(rand(3)?'#3f3a5e':'#2f5946',x+6+rand(18),y+6+rand(18),3,3);
-      }
+    this.waterCells=[];this.bushCells=[];
+    for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
+      const ch=this.landAt(cx,cy);
+      if(ch==='w')this.waterCells.push(cx+cy*this.cols);
+      if(ch==='b')this.bushCells.push(cx+cy*this.cols);
+      this.paintTile(c,box,ch==='b'?this.theme.ground:ch,cx*64,cy*64,rand,cx,cy);
     }
-
-    // Cast shadows under walls
-    for(const {x,y,w,h} of state.walls){
-      box('rgba(11, 8, 20, 0.56)',x+2,y+4,w+2,h+5);
+    for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++)this.paintEdges(c,box,this.landAt(cx,cy),cx,cy);
+    for(const cell of this.bushCells){
+      const x=(cell%this.cols)*64,y=Math.floor(cell/this.cols)*64;
+      box('rgba(6, 14, 8, 0.32)',x+4,y+8,56,54);
     }
-
-    // 3D-depth pixel stone walls
-    for(const {x,y,w,h} of state.walls){
-      box('#14101d',x-1,y-1,w+2,h+2);
-      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58)));
-      box('#383354',x,y+capH,w,h-capH);
-      box('#28243d',x,y+h-3,w,3);
-      for(let bx=x+12;bx<x+w-4;bx+=16)box('#1c192c',bx,y+capH,2,h-capH);
-      box('#625b85',x,y,w,capH);
-      box('#857dad',x+1,y+1,Math.max(0,w-2),2);
-      box('#4c466b',x,y+capH-2,w,2);
-      if(w>h){
-        for(let sx=x+24;sx<x+w-8;sx+=28)box('#494366',sx,y+1,2,capH-2);
-      }else{
-        for(let sy=y+24;sy<y+h-8;sy+=28)box('#494366',x+1,sy,w-2,2);
-      }
-    }
+    this.paintWalls(c,state.walls,rand);
+    this.areaName='';this.banner=null;
 
     // Pre-render crisp minimap maze cache (higher resolution for 65x45 mega-map!)
     const mw=W>=3200?480:360, mh=Math.round(mw*H/W);
@@ -6409,6 +7253,12 @@ class Arena {
     mc.fillStyle='#191629';
     mc.fillRect(0,0,mw,mh);
     const sx=mw/W, sy=mh/H;
+    if(this.land){
+      for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
+        mc.fillStyle=MINI_COLORS[this.landAt(cx,cy)]||'#191629';
+        mc.fillRect(Math.floor(cx*64*sx),Math.floor(cy*64*sy),Math.ceil(64*sx)+1,Math.ceil(64*sy)+1);
+      }
+    }
     mc.strokeStyle='rgba(178, 170, 207, 0.14)';
     mc.lineWidth=1;
     for(let gx=1;gx<this.gridCols;gx++){
@@ -6419,7 +7269,7 @@ class Arena {
       const y=Math.round(gy*mh/this.gridRows)+0.5;
       mc.beginPath();mc.moveTo(0,y);mc.lineTo(mw,y);mc.stroke();
     }
-    mc.fillStyle='#6c6591';
+    mc.fillStyle=this.land&&!explore?'#cfc6e8':'#6c6591';
     for(const w of state.walls){
       mc.fillRect(Math.floor(w.x*sx),Math.floor(w.y*sy),Math.max(1.5,Math.ceil(w.w*sx)),Math.max(1.5,Math.ceil(w.h*sy)));
     }
@@ -6436,6 +7286,405 @@ class Arena {
       this.fog=null;
       this.exploredCells=null;
     }
+  }
+
+  // ---- Map themes -------------------------------------------------------------------------------
+  // Terrain letter at cell (x, y) with '.' drawn as the theme's ground ('' off the map).
+  landAt(x,y){
+    if(x<0||y<0||x>=this.cols||y>=this.rows)return '';
+    const ch=this.land[x+y*this.cols]||'.';
+    return ch==='.'?this.theme.ground:ch;
+  }
+
+  // Whether the viewer sees player i: a hero hidden in a bush shows only to its own side and to
+  // foes close by (Engine.BUSH.sight).
+  seen(p,i){
+    if(!p.hidden||this.me===-1||i===this.me)return true;
+    const meP=this.s?.players[this.me];
+    if(!meP)return false;
+    if(p.team&&p.team===meP.team)return true;
+    return meP.alive&&Math.hypot(p.x-meP.x,p.y-meP.y)<(window.Engine?.BUSH?.sight||120);
+  }
+
+  // One 64 px ground cell.
+  paintTile(c,box,ch,x,y,rand,cx,cy){
+    const T=64;
+    const speck=(n,colors,size=2)=>{for(let k=0;k<n;k++)box(colors[rand(colors.length)],x+2+rand(T-4-size),y+2+rand(T-4-size),size,size)};
+    if(ch==='o'||ch==='k'){
+      // Flagstones: the old stone floor, a cooler tint underground.
+      const dun=ch==='k';
+      const tones=dun?['#24283e','#272d44','#212539','#262b42']:['#2a2640','#2d2945','#27233b','#2b2742'];
+      box('#1c192c',x,y,T,T);
+      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
+        box(tones[rand(4)],x+sx+1,y+sy+1,30,30);
+        box(dun?'#333a59':'#383354',x+sx+2,y+sy+1,28,2);
+        box('#221e33',x+sx+1,y+sy+29,30,2);
+        if(!rand(7)){const px=x+sx+6+rand(14),py=y+sy+8+rand(12);box('#1c192c',px,py,6,2);box('#1c192c',px+4,py+2,4,2);}
+        else if(!rand(10))box(rand(3)?'#3f3a5e':'#2f5946',x+sx+6+rand(18),y+sy+6+rand(18),3,3);
+      }
+      if(dun&&!rand(9)){
+        // A few bones or a skull on the dungeon floor.
+        const bx=x+10+rand(36),by=y+12+rand(36);
+        if(rand(2)){box('#8f8aa0',bx,by,10,2);box('#8f8aa0',bx-1,by-1,2,4);box('#8f8aa0',bx+9,by-1,2,4);}
+        else{box('#14101d',bx-1,by-1,9,8);box('#a9a3bb',bx,by,7,5);box('#a9a3bb',bx+1,by+5,5,2);box('#14101d',bx+1,by+2,2,2);box('#14101d',bx+4,by+2,2,2);}
+      }
+    }else if(ch==='g'){
+      const team=this.mode==='team';
+      const base=team?['#2a452f','#2d4a33','#28422d']:['#2f4b33','#33503a','#2d4731'];
+      box(base[rand(3)],x,y,T,T);
+      box(base[rand(3)],x+rand(32),y+rand(32),32,32);
+      for(let k=0;k<16;k++){
+        const bx=x+2+rand(60),by=y+3+rand(58);
+        box(rand(3)?'#3f6747':'#22392a',bx,by,1,3);box(rand(2)?'#4a7552':'#355a3d',bx+1,by+1,1,2);
+      }
+      if(!rand(7)){const fx=x+6+rand(50),fy=y+6+rand(50),col=['#d9c45a','#d37aa8','#e9e4f5','#8fb6ff'][rand(4)];box(col,fx,fy,2,2);box('#21402a',fx,fy+2,1,2);}
+      if(!rand(9)){const rx=x+8+rand(44),ry=y+8+rand(44);box('#14101d',rx-1,ry-1,8,6);box('#5d5a6c',rx,ry,6,4);box('#7c7990',rx+1,ry,3,1);}
+    }else if(ch==='d'){
+      // Tilled field: furrows across the cell.
+      box('#47362a',x,y,T,T);
+      for(let fy=4;fy<T;fy+=10){box('#3a2b21',x,y+fy,T,3);box('#584432',x,y+fy-2,T,1);
+        for(let fx=3+rand(6);fx<T;fx+=9+rand(5))box(rand(2)?'#5c7d3c':'#6f9446',x+fx,y+fy-4,2,3);}
+    }else if(ch==='r'){
+      if(this.theme.road==='dirt'){
+        box('#4b4034',x,y,T,T);
+        box('#51463a',x+rand(30),y+rand(30),34,34);
+        speck(10,['#3c332a','#5d5244','#6a5f50']);
+        if(!rand(3)){box('#3a3129',x+8+rand(10),y+30+rand(4),40,2);}
+      }else{
+        // Cobbles in staggered rows.
+        box('#2d2a38',x,y,T,T);
+        for(let ry=0;ry<T;ry+=11){
+          const off=(ry/11)%2?-7:0;
+          for(let rx=off;rx<T;rx+=14){
+            const w=Math.min(12,T-Math.max(rx,0)), sx=Math.max(rx,0);
+            if(w<3)continue;
+            const tone=['#4a4658','#514d60','#45414f','#56526a'][rand(4)];
+            box(tone,x+sx+1,y+ry+1,w-2,9);
+            box('#63607a',x+sx+2,y+ry+1,Math.max(1,w-4),1);
+          }
+        }
+        if(!rand(4))box('#4f7a45',x+4+rand(54),y+4+rand(54),2,2);
+      }
+    }else if(ch==='s'){
+      // Sand: warm tan with wind ripples, a pebble or a shell now and then.
+      const base=['#7d6546','#826a49','#786143'];
+      box(base[rand(3)],x,y,T,T);
+      box(base[rand(3)],x+rand(30),y+rand(30),34,34);
+      for(let k=0;k<4;k++){const ry=y+6+rand(52),rx=x+2+rand(24);box('#937a56',rx,ry,16+rand(22),1);box('#6a5539',rx+2,ry+1,12+rand(18),1);}
+      speck(9,['#8e7654','#6b563b','#9c845f'],1);
+      if(!rand(7)){const bx=x+12+rand(36),by=y+12+rand(36);box('#14101d',bx-1,by-1,7,5);box('#8d877a',bx,by,5,3);box('#a8a294',bx+1,by,2,1);}
+      else if(!rand(9)){const bx=x+10+rand(40),by=y+10+rand(40);box('#e6d7c0',bx,by,3,2);box('#c9a98a',bx+1,by+2,1,1);}
+    }else if(ch==='f'){
+      // Wooden floorboards.
+      box('#3d2a1d',x,y,T,T);
+      for(let py=0;py<T;py+=8){
+        const tone=['#5a3f2c','#5f432f','#553b29','#614631'][rand(4)];
+        box(tone,x,y+py,T,7);
+        box('#6d5038',x,y+py,T,1);
+        const cut=x+8+rand(48);box('#3d2a1d',cut,y+py,1,7);
+        if(!rand(3))box('#3d2a1d',x+2+rand(58),y+py+3,1,1);
+      }
+    }else if(ch==='t'){
+      box('#262435',x,y,T,T);
+      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
+        const tone=['#3e3c55','#423f5a','#3a3850','#45425e'][rand(4)];
+        box(tone,x+sx+1,y+sy+1,30,30);
+        box('#55526f',x+sx+2,y+sy+2,26,2);
+        box('#2f2d42',x+sx+2,y+sy+27,28,2);
+        if(!rand(8))box('#2a283b',x+sx+8+rand(14),y+sy+10+rand(10),7,1);
+      }
+    }else if(ch==='c'){
+      box('#4a1d31',x,y,T,T);
+      for(let py=2;py<T;py+=8)for(let px=(py/8)%2?6:2;px<T;px+=8)box('#5d2740',x+px,y+py,3,3);
+      box('#3c1627',x,y,T,1);
+    }else if(ch==='x'){
+      // Bridge planks, across the river (planks run the other way from the water's flow).
+      const wetLR=this.landAt(cx-1,cy)==='w'||this.landAt(cx+1,cy)==='w';
+      box('#3a2616',x,y,T,T);
+      if(wetLR){
+        for(let px=0;px<T;px+=8){const tone=['#7a5634','#80593a','#73502f'][rand(3)];box(tone,x+px,y+1,7,T-2);box('#9a7148',x+px,y+1,1,T-2);}
+      }else{
+        for(let py=0;py<T;py+=8){const tone=['#7a5634','#80593a','#73502f'][rand(3)];box(tone,x+1,y+py,T-2,7);box('#9a7148',x+1,y+py,T-2,1);}
+      }
+    }else if(ch==='w'){
+      box('#1b3a5e',x,y,T,T);
+      for(let k=0;k<5;k++){const ry=y+4+rand(56);box('#173353',x+rand(30),ry,20+rand(24),2);}
+      for(let k=0;k<4;k++){const ry=y+4+rand(56);box('#2b5683',x+2+rand(40),ry,8+rand(12),1);}
+    }else if(ch==='m'){
+      // Steel deck plates with rivets.
+      box('#1a1f2c',x,y,T,T);
+      for(let sy=0;sy<T;sy+=32)for(let sx=0;sx<T;sx+=32){
+        const tone=['#2a3142','#2d3446','#272e3e'][rand(3)];
+        box(tone,x+sx+1,y+sy+1,30,30);
+        box('#38415a',x+sx+1,y+sy+1,30,1);
+        box('#20263a',x+sx+1,y+sy+30,30,1);
+        for(const [rx,ry] of [[3,3],[26,3],[3,26],[26,26]])box('#46506a',x+sx+rx,y+sy+ry,2,2);
+        if(!rand(6)){for(let k=0;k<4;k++)box('#323a50',x+sx+8+k*4,y+sy+12,2,8);}
+      }
+    }else{
+      box('#1c192c',x,y,T,T);
+    }
+  }
+
+  // Edges between different kinds of ground: shores, curbs, carpet borders, bridge rails.
+  paintEdges(c,box,ch,cx,cy){
+    const x=cx*64, y=cy*64, T=64;
+    const nb=[[0,-1,'n'],[0,1,'s'],[-1,0,'w'],[1,0,'e']];
+    const side=(d,color,k)=>{
+      if(d==='n')box(color,x,y,T,k);else if(d==='s')box(color,x,y+T-k,T,k);
+      else if(d==='w')box(color,x,y,k,T);else box(color,x+T-k,y,k,T);
+    };
+    for(const [dx,dy,d] of nb){
+      const other=this.landAt(cx+dx,cy+dy);
+      if(!other||other===ch)continue;
+      if(ch==='w'&&other!=='x'){side(d,'#2f6192',5);side(d,'#7fb4dd',1);}
+      else if(ch==='x'&&other==='w'){side(d,'#2a1a0e',4);side(d,'#a87c4c',2);}
+      else if(ch==='c'){side(d,'#9a7432',4);side(d,'#d2a64a',1);}
+      else if(ch==='t'&&other!=='x'){side(d,'#1f1d2c',2);}
+      else if(ch==='r'&&this.theme.road==='dirt'&&(other==='g'||other==='b')){side(d,'#3e3a2c',2);}
+      else if(ch==='r'&&(other==='g'||other==='b')){side(d,'#232030',2);}
+      else if(ch==='s'&&other==='w'){side(d,'#a08a63',3);side(d,'#d9e6ee',1);}
+      else if(ch==='s'&&(other==='g'||other==='b')){side(d,'#5d6a3a',2);}
+    }
+  }
+
+  // Walls cut into 64 px pieces so each piece takes the material of the ground around it.
+  paintWalls(c,walls,rand){
+    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+    const W=this.worldW,H=this.worldH,T=64;
+    for(const {x,y,w,h} of walls)box('rgba(11, 8, 20, 0.5)',x+2,y+4,w+2,h+5);
+    this.torches=[];
+    for(const wall of walls){
+      const {x,y,w,h}=wall;
+      const horiz=w>=h;
+      const border=horiz?(y<=0||y+h>=H):(x<=0||x+w>=W);
+      box('#14101d',x-1,y-1,w+2,h+2);
+      const from=horiz?x:y, to=from+(horiz?w:h);
+      const cuts=[from];
+      for(let k=Math.floor(from/T)+1;k*T<to;k++)if(k*T>from+1)cuts.push(k*T);
+      cuts.push(to);
+      const line=horiz?Math.round((y+8)/T):Math.round((x+8)/T);
+      for(let k=0;k<cuts.length-1;k++){
+        const a=cuts[k],b=cuts[k+1],cell=Math.floor((a+b)/2/T);
+        let name=this.theme.border;
+        let near='';
+        if(!border){
+          const p=horiz?this.landAt(cell,line-1):this.landAt(line-1,cell);
+          const q=horiz?this.landAt(cell,line):this.landAt(line,cell);
+          name=this.theme.walls(p,q);
+          near=p==='c'||p==='t'?(horiz?'up':'left'):q==='c'||q==='t'?(horiz?'down':'right'):'';
+        }
+        this.wallPiece(box,wall,horiz,a,b,WALL_MATS[name]||WALL_MATS.stone,name,rand);
+        // Dungeon torches on room walls, one every few pieces.
+        if(this.mode==='explore'&&near&&!rand(4)&&this.torches.length<48){
+          const m=(a+b)/2;
+          if(horiz)this.torches.push({x:m,y:near==='down'?y+h+2:y-2,down:near==='down'});
+          else this.torches.push({x:near==='right'?x+w+2:x-2,y:m,side:true});
+        }
+      }
+    }
+  }
+
+  wallPiece(box,wall,horiz,a,b,M,name,rand){
+    const {x,y,w,h}=wall;
+    if(horiz){
+      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58))), len=b-a;
+      box(M.face,a,y+capH,len,h-capH);
+      box(M.faceLo,a,y+h-3,len,3);
+      if(name==='brick'){
+        for(let r=0;r<2;r++)for(let bx=a+(r?4:0);bx<b;bx+=8)box(M.seam,bx,y+capH+r*3,1,3);
+        box(M.seam,a,y+capH+3,len,1);
+      }else for(let bx=x+12;bx<x+w-4;bx+=16)if(bx>=a&&bx<b)box(M.seam,bx,y+capH,2,h-capH);
+      box(M.cap,a,y,len,capH);
+      box(M.hi,a,y+1,len,2);
+      box(M.lo,a,y+capH-2,len,2);
+      this.wallDetail(box,M,name,a,y,len,capH,true,rand);
+    }else{
+      const capH=Math.max(4,Math.min(h-5,Math.round(h*0.58)));
+      const capEnd=y+capH, c0=a, c1=Math.min(b,capEnd);
+      if(c1>c0){
+        box(M.cap,x,c0,w,c1-c0);
+        box(M.hi,x+1,c0,2,c1-c0);
+        box(M.lo,x+w-2,c0,2,c1-c0);
+        this.wallDetail(box,M,name,x,c0,w,c1-c0,false,rand);
+        if(a<=y+1)box(M.hi,x+1,y+1,w-2,2);
+      }
+      if(b>capEnd){
+        const f0=Math.max(a,capEnd);
+        box(M.face,x,f0,w,b-f0);
+        box(M.faceLo,x,y+h-3,w,3);
+        box(M.lo,x,capEnd-2,w,2);
+      }
+    }
+  }
+
+  // Material touches on a wall cap.
+  wallDetail(box,M,name,x,y,w,h,horiz,rand){
+    if(name==='hedge'||name==='mossy'){
+      const n=Math.max(2,Math.round(w*h/(name==='hedge'?18:60)));
+      for(let k=0;k<n;k++)box(rand(2)?M.mark:M.hi,x+rand(Math.max(1,w-1)),y+rand(Math.max(1,h-1)),name==='hedge'?2:1,name==='hedge'?2:1);
+      if(name==='hedge')for(let k=0;k<n/2;k++)box(M.lo,x+rand(Math.max(1,w-1)),y+rand(Math.max(1,h-1)),2,1);
+    }else if(name==='fence'){
+      if(horiz){for(let px=x+2;px<x+w;px+=14){box(M.lo,px,y,3,h);box(M.hi,px,y,1,h);}}
+      else{for(let py=y+2;py<y+h;py+=14){box(M.lo,x,py,w,3);box(M.hi,x,py,w,1);}}
+    }else if(name==='metal'){
+      if(horiz){box('#38e8ff',x,y,w,1);for(let px=x+5;px<x+w-2;px+=16)box(M.hi,px,y+3,2,2);}
+      else{box('#38e8ff',x,y,1,h);for(let py=y+5;py<y+h-2;py+=16)box(M.hi,x+6,py,2,2);}
+    }else if(name==='castle'){
+      if(horiz){for(let px=x;px<x+w;px+=8)box(M.lo,px,y,4,2);}
+      else{for(let py=y;py<y+h;py+=8)box(M.lo,x,py,2,4);}
+    }else if(name==='sandstone'||name==='stone'||name==='dungeon'||name==='brick'){
+      if(horiz){for(let px=x+24;px<x+w-6;px+=28)box(M.mark,px,y+1,2,h-2);}
+      else{for(let py=y+24;py<y+h-6;py+=28)box(M.mark,x+1,py,w-2,2);}
+      if(name==='dungeon'&&!rand(3))box('#3c5a44',x+rand(Math.max(1,w-2)),y+rand(Math.max(1,h-2)),2,1);
+    }
+  }
+
+  // Bushes, one 64 px sprite per look (leaf, shrub, mushroom, holo), three variants each.
+  static bushSprites(kind){
+    const cache=Arena.bushCache??={};
+    if(cache[kind])return cache[kind];
+    const pal={
+      leaf:['#14101d','#1d4d26','#2a6a33','#3f8f44','#78c862'],
+      shrub:['#14101d','#4a5426','#66702f','#87913d','#c9cf86'],
+      mushroom:['#14101d','#1f3a30','#2c5444','#3d6e57','#9cf3e0'],
+      holo:['#14101d','#174a52','#1f6670','#2d8a95','#8ff6ff']
+    }[kind]||['#14101d','#1d4d26','#2a6a33','#3f8f44','#78c862'];
+    const out=[];
+    for(let v=0;v<3;v++){
+      const el=document.createElement('canvas');el.width=64;el.height=64;
+      const c=el.getContext('2d');
+      let seed=v*977+kind.length*131+7;
+      const r=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
+      const blob=(cx,cy,rad,color)=>{c.fillStyle=color;for(let yy=-rad;yy<=rad;yy++){const span=Math.round(Math.sqrt(rad*rad-yy*yy));c.fillRect(cx-span,cy+yy,span*2+1,1);}};
+      const blobs=[];
+      for(let k=0;k<6;k++)blobs.push([14+r(36),14+r(36),12+r(5)]);
+      for(const [bx,by] of [[16,18],[46,18],[16,46],[46,46]])blobs.push([bx+r(5)-2,by+r(5)-2,13+r(3)]);
+      blobs.push([32,32,17]);
+      for(const [bx,by,rad] of blobs)blob(bx,by+1,rad+1,pal[0]);
+      for(const [bx,by,rad] of blobs)blob(bx,by,rad,pal[1]);
+      for(const [bx,by,rad] of blobs)blob(bx-1,by-2,rad-3,pal[2]);
+      for(const [bx,by,rad] of blobs)blob(bx-2,by-4,Math.max(2,rad-7),pal[3]);
+      c.fillStyle=pal[4];
+      for(let k=0;k<14;k++){const [bx,by,rad]=blobs[r(blobs.length)];c.fillRect(bx-rad+3+r(Math.max(1,rad*2-6)),by-rad+2+r(Math.max(1,rad)),kind==='mushroom'?3:2,2);}
+      if(kind==='mushroom'){
+        for(let k=0;k<4;k++){const mx=12+r(40),my=14+r(36),cap=['#b46bff','#5fe8ff','#ff8ad8'][r(3)];
+          c.fillStyle=pal[0];c.fillRect(mx-4,my-3,9,5);c.fillStyle=cap;c.fillRect(mx-3,my-2,7,3);c.fillStyle='#e8e1ff';c.fillRect(mx,my+1,1,4);c.fillRect(mx-2,my-2,1,1);}
+      }
+      if(kind==='shrub'){c.fillStyle='#3a2f1c';for(let k=0;k<5;k++)c.fillRect(8+r(48),20+r(30),1,5+r(4));}
+      out.push(el);
+    }
+    return cache[kind]=out;
+  }
+
+  // Bushes go over the heroes standing in them; the viewer's own bush (and a bush with anyone
+  // the viewer can see) is see-through.
+  drawBushes(s,inView){
+    if(!this.bushCells?.length)return;
+    const c=this.ctx, art=Arena.bushSprites(this.theme.bush), cols=this.cols;
+    const near=s.players.filter((p,i)=>p.alive&&!p.air&&this.seen(p,i));
+    for(const cell of this.bushCells){
+      const x=(cell%cols)*64, y=Math.floor(cell/cols)*64;
+      if(!inView(x+32,y+32,70))continue;
+      const see=near.some(p=>p.x>x-14&&p.x<x+78&&p.y>y-14&&p.y<y+78);
+      c.globalAlpha=see?.45:1;
+      c.drawImage(art[(cell*7+(cell>>3))%3],x,y);
+    }
+    c.globalAlpha=1;
+  }
+
+  // Ripples moving over the water cells in view.
+  drawWater(t,inView){
+    if(!this.waterCells?.length||this.reduced)return;
+    const c=this.ctx, cols=this.cols;
+    c.fillStyle='rgba(143, 196, 236, 0.5)';
+    for(const cell of this.waterCells){
+      const x=(cell%cols)*64, y=Math.floor(cell/cols)*64;
+      if(!inView(x+32,y+32,40))continue;
+      for(let k=0;k<3;k++){
+        const phase=(cell*37+k*23)%64;
+        const px=x+Math.floor((phase+t*(10+k*4))%56)+2, py=y+10+k*18+Math.round(Math.sin(t*1.7+cell+k)*2);
+        c.fillRect(px,py,6,1);c.fillRect(px+2,py+1,3,1);
+      }
+    }
+  }
+
+  // Dungeon torches: a bracket and a flickering flame with a warm glow.
+  drawTorches(t,inView){
+    if(!this.torches?.length)return;
+    const c=this.ctx;
+    for(const [k,tc] of this.torches.entries()){
+      if(!inView(tc.x,tc.y,80))continue;
+      const flick=.75+.25*Math.sin(t*13+k*1.7)*Math.sin(t*7.3+k);
+      const g=c.createRadialGradient(tc.x,tc.y,2,tc.x,tc.y,70*flick);
+      g.addColorStop(0,'rgba(255, 170, 70, 0.30)');g.addColorStop(1,'rgba(255, 140, 40, 0)');
+      c.fillStyle=g;c.beginPath();c.arc(tc.x,tc.y,70*flick,0,Math.PI*2);c.fill();
+      const fx=Math.round(tc.x),fy=Math.round(tc.y);
+      c.fillStyle='#14101d';c.fillRect(fx-2,fy-1,5,6);
+      c.fillStyle='#6b5232';c.fillRect(fx-1,fy,3,4);
+      c.fillStyle='#ff8a2a';c.fillRect(fx-2,fy-5,5,4);
+      c.fillStyle='#ffd15a';c.fillRect(fx-1,fy-6-Math.round(flick*2),3,4);
+      c.fillStyle='#fff6c8';c.fillRect(fx,fy-4,1,2);
+    }
+  }
+
+  // Landmark names on the big map.
+  drawLandmarks(s,rx,ry,sx,sy){
+    const marks=s.landmarks||[];
+    if(!marks.length)return;
+    const c=this.ctx, done=new Set();
+    c.font='900 11px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#14101d';
+    for(const m of marks){
+      const px=Math.round(rx+m.x*sx), py=Math.round(ry+m.y*sy);
+      const key=m.name+Math.round(px/40)+','+Math.round(py/30);
+      if(done.has(key))continue;
+      done.add(key);
+      const label=m.name.toUpperCase();
+      c.strokeText(label,px,py+4);c.fillStyle='#f6eccb';c.fillText(label,px,py+4);
+    }
+  }
+
+  // "You are entering ..." banner (Chạy Bo and Thám Hiểm), from the landmark you stand closest to.
+  areaBanner(s,meP,dt){
+    if(!meP?.alive||!(s.mode==='royale'||s.mode==='explore')||!s.landmarks?.length)return;
+    let best=null,bestD=Infinity;
+    for(const m of s.landmarks){
+      const d=Math.hypot(m.x-meP.x,m.y-meP.y);
+      if(d<m.r&&d<bestD){best=m;bestD=d;}
+    }
+    const name=best?.name||'';
+    if(name!==this.areaName){
+      this.areaName=name;
+      if(name&&s.phase==='play')this.banner={text:name.toUpperCase(),ttl:2.6};
+    }
+    if(!this.banner||(this.banner.ttl-=dt)<=0)return;
+    const c=this.ctx, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
+    c.save();c.globalAlpha=a;
+    c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
+    const w=c.measureText(this.banner.text).width;
+    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(480-w/2-46,78,w+92,38);
+    c.fillStyle='#ffcf40';c.fillRect(480-w/2-38,96,24,2);c.fillRect(480+w/2+14,96,24,2);
+    c.strokeText(this.banner.text,480,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,480,105);
+    c.restore();
+  }
+
+  // Map name (and what is special on it) during the countdown.
+  mapTitle(s){
+    if(s.phase!=='countdown'||!s.mapName)return;
+    const c=this.ctx;
+    const tips=[];
+    if(this.bushCells?.length)tips.push('Bụi cỏ: nấp, địch ở xa không thấy');
+    if(this.waterCells?.length)tips.push('Nước nông: đi chậm, đạn bay qua');
+    c.save();
+    c.font='900 15px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
+    const title='BẢN ĐỒ · '+s.mapName.toUpperCase();
+    c.strokeText(title,480,404);c.fillStyle='#ffcf40';c.fillText(title,480,404);
+    if(tips.length){
+      c.font='700 12px VN, sans-serif';c.lineWidth=3;
+      const tip=tips.join(' · ');
+      c.strokeText(tip,480,424);c.fillStyle='#d8d2f0';c.fillText(tip,480,424);
+    }
+    c.restore();
   }
 
   revealFog(s){
@@ -7750,6 +8999,10 @@ class Arena {
       const label=focus?'BẠN':p.name;
       c.strokeText(label,0,labelY,118);c.fillStyle=teamColor||light;c.fillText(label,0,labelY,118);
     }
+    if(p.hidden&&!countdown){
+      c.font='900 9px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle=ink;
+      c.strokeText('ĐANG NẤP',0,30);c.fillStyle='#8fe28a';c.fillText('ĐANG NẤP',0,30);
+    }
     if(focus&&!countdown){
       const ay=Math.round((maxHp>1?-47:-36)+Math.sin(t*5)*1.5)-lift;
       c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
@@ -9019,7 +10272,7 @@ class Arena {
 
     // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
     s.players.forEach((p,i)=>{
-      if(!p.alive)return;
+      if(!p.alive||!this.seen(p,i))return;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
       const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
       if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
@@ -9143,6 +10396,7 @@ class Arena {
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
     c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
+    this.drawWater(t,inView);
     if(s.bases)this.drawBases(s,t);
 
     // Golden Treasure Chests (Explore mode)
@@ -9212,8 +10466,10 @@ class Arena {
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     s.players.forEach((p,i)=>{
-      if(inView(p.x,p.y,110))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+      if(inView(p.x,p.y,110)&&this.seen(p,i))this.tank(p,i,i===me,s.phase==='countdown',t,dt);
     });
+    this.drawBushes(s,inView);
+    this.drawTorches(t,inView);
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;
@@ -9260,6 +10516,9 @@ class Arena {
       c.fillRect(0,0,960,576);
     }
 
+    this.areaBanner(s,meP,dt);
+    this.mapTitle(s);
+
     // Đấu Đội: fallen, counting down to the respawn.
     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
       c.save();
@@ -9295,6 +10554,7 @@ class Arena {
           c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,480,fy-24);
         }
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
+        this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const legend=s.mode==='explore'
           ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô vuông vàng = Rương Kho Báu · Chấm đỏ = Lính Gác'
@@ -10965,7 +12225,7 @@ function reconcile(){
   for(const entry of historyInputs){
     const consumed=entry.seq===confirmed?.seq&&Number.isFinite(confirmed.elapsed)?confirmed.elapsed:0;
     const dt=Math.min(budget,Math.max(0,entry.dt-consumed));
-    if(dt>0)Engine.movePlayer(next,entry.command,dt,state.walls,mapOpts.speedMul||1);
+    if(dt>0)Engine.movePlayer(next,entry.command,dt,state.walls,mapOpts.speedMul||1,state.terrain,state.cols);
     budget-=dt;
   }
   if(predicted&&Math.hypot(predicted.x-next.x,predicted.y-next.y)<26){
@@ -10983,7 +12243,7 @@ function guestStep(mine,now,dt){
   }
   if(!predicted)return;
   historyInputs.at(-1).dt+=dt;
-  Engine.movePlayer(predicted,mine,dt,state.walls,mapOpts.speedMul||1);
+  Engine.movePlayer(predicted,mine,dt,state.walls,mapOpts.speedMul||1,state.terrain,state.cols);
   const factor=Math.exp(-dt*22);
   errorX*=factor;errorY*=factor;
 }

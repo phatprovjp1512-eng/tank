@@ -1650,7 +1650,7 @@ function reconcile(){
   for(const entry of historyInputs){
     const consumed=entry.seq===confirmed?.seq&&Number.isFinite(confirmed.elapsed)?confirmed.elapsed:0;
     const dt=Math.min(budget,Math.max(0,entry.dt-consumed));
-    if(dt>0)Engine.movePlayer(next,entry.command,dt,state.walls,mapOpts.speedMul||1);
+    if(dt>0)Engine.movePlayer(next,entry.command,dt,state.walls,mapOpts.speedMul||1,state.terrain,state.cols);
     budget-=dt;
   }
   if(predicted&&Math.hypot(predicted.x-next.x,predicted.y-next.y)<26){
@@ -1668,7 +1668,7 @@ function guestStep(mine,now,dt){
   }
   if(!predicted)return;
   historyInputs.at(-1).dt+=dt;
-  Engine.movePlayer(predicted,mine,dt,state.walls,mapOpts.speedMul||1);
+  Engine.movePlayer(predicted,mine,dt,state.walls,mapOpts.speedMul||1,state.terrain,state.cols);
   const factor=Math.exp(-dt*22);
   errorX*=factor;errorY*=factor;
 }

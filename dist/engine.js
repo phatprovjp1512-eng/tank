@@ -183,6 +183,724 @@
     return {walls: wallsFromGrid(cols, rows, h, v), links: buildLinks(cols, rows, h, v)};
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // Map layouts, one per mode. A map is still a grid of 64 px cells with thin walls on the cell
+  // edges, so bots path on cells, every cell can be reached and bullets bounce the same way. On
+  // top of that every cell has a terrain letter (state.terrain, one letter per cell, row by row):
+  //   .  the theme's own ground  g grass  d dirt  r road or lane  s sand  f wooden floor (indoors)
+  //   t  stone tiles             c carpet x bridge over water
+  //   b  bush: whoever stands in it is hidden from foes further than BUSH.sight, until they
+  //      shoot, use a skill or get hit (then seen for BUSH.reveal seconds)
+  //   w  shallow water: walking through it is slower (WATER.slow); bullets fly over it
+  // Landmarks name the places of a map ({name, x, y, r} in px) for the big map and for the
+  // "you are entering" banner.
+  const TERRAIN = '.gdrsftcxbw';
+  const BUSH = {sight: 120, reveal: 1.2};
+  const WATER = {slow: 0.62};
+
+  function grid(cols, rows, fill = '.') {
+    return {cols, rows, h: new Uint8Array(cols * (rows + 1)), v: new Uint8Array((cols + 1) * rows),
+      t: new Array(cols * rows).fill(fill), base: fill, marks: [], spots: {}, name: ''};
+  }
+  // Wall on the top edge of cell (x, y) / on its left edge (the border is always a wall).
+  function wallTop(g, x, y, on = 1) { if (x >= 0 && x < g.cols && y > 0 && y < g.rows) g.h[y * g.cols + x] = on; }
+  function wallLeft(g, x, y, on = 1) { if (y >= 0 && y < g.rows && x > 0 && x < g.cols) g.v[y * (g.cols + 1) + x] = on; }
+  // Along grid line y from vertex x0 to vertex x1, or along grid line x from vertex y0 to y1.
+  function lineH(g, y, x0, x1, on = 1) { for (let x = Math.min(x0, x1); x < Math.max(x0, x1); x++) wallTop(g, x, y, on); }
+  function lineV(g, x, y0, y1, on = 1) { for (let y = Math.min(y0, y1); y < Math.max(y0, y1); y++) wallLeft(g, x, y, on); }
+  // Walls all around cells x0..x1, y0..y1 (inclusive), and no walls inside.
+  function walled(g, x0, y0, x1, y1) {
+    open(g, x0, y0, x1, y1);
+    lineH(g, y0, x0, x1 + 1); lineH(g, y1 + 1, x0, x1 + 1);
+    lineV(g, x0, y0, y1 + 1); lineV(g, x1 + 1, y0, y1 + 1);
+  }
+  function open(g, x0, y0, x1, y1) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (x > x0) wallLeft(g, x, y, 0);
+      if (y > y0) wallTop(g, x, y, 0);
+    }
+  }
+  // Opens one side ('n', 's', 'w', 'e') of cell (x, y).
+  function doorway(g, x, y, side) {
+    if (side === 'n') wallTop(g, x, y, 0);
+    else if (side === 's') wallTop(g, x, y + 1, 0);
+    else if (side === 'w') wallLeft(g, x, y, 0);
+    else wallLeft(g, x + 1, y, 0);
+  }
+  const cellOk = (g, x, y) => x >= 0 && y >= 0 && x < g.cols && y < g.rows;
+  function paint(g, x0, y0, x1, y1, ch) {
+    for (let y = Math.max(0, y0); y <= Math.min(g.rows - 1, y1); y++) {
+      for (let x = Math.max(0, x0); x <= Math.min(g.cols - 1, x1); x++) g.t[x + y * g.cols] = ch;
+    }
+  }
+  const ground = (g, x, y) => cellOk(g, x, y) ? g.t[x + y * g.cols] : '';
+  function mark(g, name, x, y, r = 3) {
+    g.marks.push({name, x: Math.round((x + 0.5) * TILE), y: Math.round((y + 0.5) * TILE), r: Math.round(r * TILE)});
+  }
+
+  // A layout drawn as text at double resolution: cells at odd rows and columns, '-' a wall on a
+  // horizontal grid line, '|' on a vertical one, anything at even/even a corner. Cell letters are
+  // terrain letters (space means the theme ground). Placed with its top-left at cell (ox, oy).
+  function stamp(g, lines, ox = 0, oy = 0) {
+    lines.forEach((line, L) => {
+      for (let C = 0; C < line.length; C++) {
+        const ch = line[C];
+        if (L % 2 && C % 2) {
+          const x = ox + (C - 1) / 2, y = oy + (L - 1) / 2;
+          if (cellOk(g, x, y)) g.t[x + y * g.cols] = TERRAIN.includes(ch) && ch !== ' ' ? ch : '.';
+        } else if (L % 2 === 0 && C % 2) {
+          if (ch === '-') wallTop(g, ox + (C - 1) / 2, oy + L / 2);
+        } else if (L % 2 && C % 2 === 0) {
+          if (ch === '|') wallLeft(g, ox + C / 2, oy + (L - 1) / 2);
+        }
+      }
+    });
+  }
+
+  // Mirror copies. 'x': left-right, 'y': top-bottom, 'point': half a turn. Walls are joined
+  // (a wall on either side stays), terrain is copied from the side that differs from the ground.
+  // Landmarks are not copied: name each place after mirroring.
+  function mirror(g, how) {
+    const {cols, rows, base} = g;
+    const cellPair = (x, y) => how === 'x' ? [cols - 1 - x, y] : how === 'y' ? [x, rows - 1 - y] : [cols - 1 - x, rows - 1 - y];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const [mx, my] = cellPair(x, y), a = x + y * cols, b = mx + my * cols;
+      if (a >= b) continue;
+      if (g.t[a] === base && g.t[b] !== base) g.t[a] = g.t[b];
+      else if (g.t[a] !== base) g.t[b] = g.t[a];
+    }
+    // Wall on the top of (x, y) mirrors to the top/bottom of the mirrored cell.
+    for (let y = 1; y < rows; y++) for (let x = 0; x < cols; x++) {
+      if (!g.h[y * cols + x]) continue;
+      const mx = how === 'y' ? x : cols - 1 - x, my = how === 'x' ? y : rows - y;
+      g.h[my * cols + mx] = 1;
+    }
+    for (let y = 0; y < rows; y++) for (let x = 1; x < cols; x++) {
+      if (!g.v[y * (cols + 1) + x]) continue;
+      const mx = how === 'y' ? x : cols - x, my = how === 'x' ? y : rows - 1 - y;
+      g.v[my * (cols + 1) + mx] = 1;
+    }
+  }
+
+  // Knocks down walls until every cell can be reached: each time a random wall between a reached
+  // cell and one that is not, and its mirror images too when the map is symmetric (how: 'x', 'y',
+  // 'point' or 'xy' for both axes).
+  function connect(g, how = '') {
+    const {cols, rows} = g, cells = cols * rows;
+    for (let guard = 0; guard < cells; guard++) {
+      const links = buildLinks(cols, rows, g.h, g.v);
+      const seen = new Uint8Array(cells), queue = [g.start ?? Math.floor(cells / 2)];
+      seen[queue[0]] = 1;
+      for (let n = 0; n < queue.length; n++) for (const k of links[queue[n]]) if (!seen[k]) { seen[k] = 1; queue.push(k); }
+      if (queue.length === cells) return;
+      const options = [];
+      for (let i = 0; i < cells; i++) {
+        if (!seen[i]) continue;
+        const x = i % cols, y = Math.floor(i / cols);
+        if (x > 0 && !seen[i - 1]) options.push(['v', y * (cols + 1) + x]);
+        if (x < cols - 1 && !seen[i + 1]) options.push(['v', y * (cols + 1) + x + 1]);
+        if (y > 0 && !seen[i - cols]) options.push(['h', i]);
+        if (y < rows - 1 && !seen[i + cols]) options.push(['h', i + cols]);
+      }
+      if (!options.length) return;
+      const [kind, index] = options[rand(options.length)];
+      (kind === 'h' ? g.h : g.v)[index] = 0;
+      if (how) {
+        const pair = mirrorEdge(g, kind, index, how);
+        for (const [k, j] of pair) (k === 'h' ? g.h : g.v)[j] = 0;
+      }
+    }
+  }
+  function mirrorEdge(g, kind, index, how) {
+    const {cols, rows} = g, out = [];
+    const ways = how === 'xy' ? ['x', 'y', 'point'] : [how];
+    for (const w of ways) {
+      if (kind === 'h') {
+        const x = index % cols, y = Math.floor(index / cols);
+        const mx = w === 'y' ? x : cols - 1 - x, my = w === 'x' ? y : rows - y;
+        out.push(['h', my * cols + mx]);
+      } else {
+        const x = index % (cols + 1), y = Math.floor(index / (cols + 1));
+        const mx = w === 'y' ? x : cols - x, my = w === 'x' ? y : rows - 1 - y;
+        out.push(['v', my * (cols + 1) + mx]);
+      }
+    }
+    return out;
+  }
+
+  function finish(g, how = '') {
+    connect(g, how);
+    return {walls: wallsFromGrid(g.cols, g.rows, g.h, g.v), links: buildLinks(g.cols, g.rows, g.h, g.v),
+      terrain: g.t.join(''), landmarks: g.marks.slice(0, 24).map(({name, x, y, r}) => ({name, x, y, r})),
+      name: g.name, spots: g.spots};
+  }
+
+  // Đấu Đội: three lanes like a team battle arena. The top-left quarter is drawn here and copied
+  // to the other three, so both teams and both side lanes are the same. Bases at the left and
+  // right edges (x 0-1 and 19-20, rows 3-7), a lane along the top, the middle and the bottom, a
+  // jungle with bushes between them, and a river down the middle column crossed by three bridges.
+  const TEAM_QUARTER = [
+    '+-+-+-+-+-+-+-+-+-+-+-',
+    '|r r r r r r r r r r x',
+    '+ + +-+-+ +-+-+-+ +-+ ',
+    '|r r|. b b . . . b b w',
+    '+ + + + + + + + + + + ',
+    '|r r|. . .|. . . . .|w',
+    '+ + + + + + +-+-+ + + ',
+    '|t t|. . b|. . . . .|w',
+    '+ + + + + + + + + + + ',
+    '|t t . . b b b . . . w',
+    '+ + + +-+-+-+ +-+-+ + ',
+    '|t t r r r r r r r r x'
+  ];
+  function teamMap(cols, rows) {
+    const g = grid(cols, rows);
+    stamp(g, TEAM_QUARTER);
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = 'Thung Lũng Ba Đường';
+    const mid = Math.floor(cols / 2), lane = Math.floor(rows / 2);
+    mark(g, 'Đường Trên', mid - 5, 0, 4);
+    mark(g, 'Đường Trên', mid + 5, 0, 4);
+    mark(g, 'Đường Giữa', mid - 5, lane, 3);
+    mark(g, 'Đường Giữa', mid + 5, lane, 3);
+    mark(g, 'Đường Dưới', mid - 5, rows - 1, 4);
+    mark(g, 'Đường Dưới', mid + 5, rows - 1, 4);
+    mark(g, 'Rừng Xanh', 5, 2, 2.5);
+    mark(g, 'Rừng Xanh', 5, rows - 3, 2.5);
+    mark(g, 'Rừng Đỏ', cols - 6, 2, 2.5);
+    mark(g, 'Rừng Đỏ', cols - 6, rows - 3, 2.5);
+    mark(g, 'Cầu Giữa', mid, lane, 1.2);
+    mark(g, 'Sông', mid, 2, 1.5);
+    mark(g, 'Sông', mid, rows - 3, 1.5);
+    return finish(g, 'xy');
+  }
+
+  // Bắn Nhau Nhanh: small arenas drawn by hand for bouncing bullets, one quarter each (copied to
+  // all four), plus the random maze now and then. Spawns stay at the four corners (pickSpawns).
+  const QUICK_LAYOUTS = [
+    {name: 'Pháo Đài', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . .|. . .',
+      '+ + +-+-+ + + + ',
+      '|. . .|. . .|. .',
+      '+ + + + +-+ + + ',
+      '|. .|. . . . . .',
+      '+-+ + + + + +-+ ',
+      '|. . .|b . .|t t',
+      '+ + +-+ + + + + ',
+      '|. . . . b . t t'
+    ]},
+    {name: 'Ngã Tư', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . . .|. .',
+      '+ + + +-+ +-+ + ',
+      '|. . .|t t t|. .',
+      '+ + + + + + + +-',
+      '|. . .|t b t|. .',
+      '+ +-+ +-+-+-+ + ',
+      '|. . . . . . . c',
+      '+-+ + + + + + + ',
+      '|. . . . . . c c'
+    ]},
+    {name: 'Hai Bờ Sông', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . .|. . s w',
+      '+ + +-+ + + + + ',
+      '|. . . . .|. . x',
+      '+ +-+ + + +-+ + ',
+      '|. .|. . . . b|w',
+      '+ + + +-+-+ + + ',
+      '|. .|. . . .|s w',
+      '+ +-+ + +-+ + + ',
+      '|. . . b . . . x'
+    ]},
+    {name: 'Ba Hành Lang', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . .|. . .',
+      '+ + + + +-+ + + ',
+      '|. . .|. . .|. .',
+      '+ + + + + + + + ',
+      '|. . . .|. . . .',
+      '+ +-+-+ +-+-+-+-',
+      '|. . . .|. . . .',
+      '+ + + + + + + + ',
+      '|. . b . .|. b t'
+    ]},
+    {name: 'Lô Cốt', quarter: [
+      '+-+-+-+-+-+-+-+-',
+      '|. . . . . . .|.',
+      '+ + +-+ + +-+ + ',
+      '|. . .|. .|. . .',
+      '+ + + + + + + + ',
+      '|. . . b . . . .',
+      '+ + +-+ + +-+ + ',
+      '|. . .|. .|. . .',
+      '+-+ + + + + + +-',
+      '|. . . .|. . . t'
+    ]},
+    {name: 'Mê Cung Gương'}
+  ];
+  // A maze dug in one quarter and copied to the other three: as tight as the random maze, but
+  // fair from every corner.
+  function mirrorMaze(cols, rows) {
+    const g = grid(cols, rows), qx = Math.floor((cols - 1) / 2), qy = Math.floor((rows - 1) / 2);
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      if (x) wallLeft(g, x, y, 1);
+      if (y) wallTop(g, x, y, 1);
+    }
+    const seen = new Set([0]), stack = [[0, 0]];
+    while (stack.length) {
+      const [x, y] = stack[stack.length - 1];
+      const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy])
+        .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx <= qx && ny <= qy && !seen.has(nx + ',' + ny));
+      if (!next.length) { stack.pop(); continue; }
+      const [nx, ny] = next[rand(next.length)];
+      if (nx !== x) wallLeft(g, Math.max(x, nx), y, 0); else wallTop(g, x, Math.max(y, ny), 0);
+      seen.add(nx + ',' + ny);
+      stack.push([nx, ny]);
+    }
+    // Thin it out to the random maze's density: loops everywhere, no long dead ends.
+    const edges = [];
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      if (x && g.v[y * (cols + 1) + x]) edges.push(['v', x, y]);
+      if (y && g.h[y * cols + x]) edges.push(['h', x, y]);
+    }
+    edges.sort(() => Math.random() - 0.5);
+    const keep = 13 + rand(3);
+    for (const [kind, x, y] of edges.slice(keep)) (kind === 'v' ? wallLeft : wallTop)(g, x, y, 0);
+    // The corner spawn stays roomy.
+    wallLeft(g, 1, 1, 0); wallLeft(g, 2, 1, 0); wallTop(g, 1, 1, 0); wallTop(g, 1, 2, 0);
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = 'Mê Cung Gương';
+    return finish(g, 'xy');
+  }
+  function quickMap(cols, rows, pick) {
+    if (cols !== 15 || rows !== 9 || pick >= QUICK_LAYOUTS.length) {
+      const m = maze(cols, rows);
+      return {...m, terrain: '.'.repeat(cols * rows), landmarks: [], name: 'Mê Cung Ngẫu Nhiên', spots: {}};
+    }
+    const layout = QUICK_LAYOUTS[pick];
+    if (!layout.quarter) return mirrorMaze(cols, rows);
+    const g = grid(cols, rows);
+    stamp(g, layout.quarter);
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = layout.name;
+    return finish(g, 'xy');
+  }
+
+
+  // Hỗn Chiến: a desert arena for a free-for-all. One quarter is built at random and copied to
+  // the other three, so no spawn is better than another. Three looks: a colosseum with a tiled
+  // centre and ruins, an oasis with ponds, and a thorn field thick with shrubs.
+  const ARENA_KINDS = [
+    {name: 'Đấu Trường Cát', centre: 'plaza', pieces: 5, bushes: 2, ponds: 0},
+    {name: 'Ốc Đảo', centre: 'pond', pieces: 4, bushes: 2, ponds: 1},
+    {name: 'Rừng Gai', centre: 'grove', pieces: 3, bushes: 5, ponds: 0}
+  ];
+  function arenaMap(cols, rows, kind = ARENA_KINDS[rand(ARENA_KINDS.length)]) {
+    const g = grid(cols, rows), cx = (cols - 1) / 2, cy = (rows - 1) / 2;
+    const qx = Math.floor(cx), qy = Math.floor(cy);  // quarter: x 0..qx, y 0..qy (centre lines included)
+    const used = new Set();
+    const take = (x, y) => used.add(x + ',' + y);
+    const free = (x0, y0, x1, y1) => {
+      for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (used.has(x + ',' + y)) return false;
+      return x0 >= 1 && y0 >= 1 && x1 <= qx - 1 && y1 <= qy - 1;
+    };
+    // Centre: tiles in a rough circle, then the centre feature.
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      const d = Math.hypot((x - cx) / 1.25, y - cy);
+      if (d < 3.2) { paint(g, x, y, x, y, kind.centre === 'grove' ? 'g' : 't'); take(x, y); }
+    }
+    if (kind.centre === 'plaza') {
+      // Four broken pillars around the middle.
+      lineH(g, qy - 1, qx - 2, qx - 1);
+      lineV(g, qx - 2, qy - 1, qy);
+    } else if (kind.centre === 'pond') {
+      paint(g, qx - 1, qy - 1, qx, qy, 'w');
+      paint(g, qx, qy, qx, qy, 't');
+    } else {
+      paint(g, qx - 2, qy - 1, qx - 1, qy - 1, 'b');
+      paint(g, qx, qy - 2, qx, qy - 2, 'b');
+    }
+    // Cover pieces in the quarter.
+    const shapes = ['I', 'I', 'L', 'U', 'T'];
+    for (let n = 0, tries = 0; n < kind.pieces + Math.floor(cols / 12) && tries < 80; tries++) {
+      const shape = shapes[rand(shapes.length)];
+      const x = 1 + rand(Math.max(1, qx - 3)), y = 1 + rand(Math.max(1, qy - 2));
+      if (shape === 'I') {
+        const horizontal = rand(2), len = 2 + rand(2);
+        const x1 = horizontal ? x + len - 1 : x, y1 = horizontal ? y : y + len - 1;
+        if (!free(x, y, x1, y1)) continue;
+        if (horizontal) lineH(g, y, x, x + len); else lineV(g, x, y, y + len);
+        for (let k = 0; k < len; k++) take(horizontal ? x + k : x, horizontal ? y : y + k);
+      } else if (shape === 'L') {
+        if (!free(x, y, x + 1, y + 1)) continue;
+        lineH(g, y, x, x + 2); lineV(g, rand(2) ? x : x + 2, y, y + 2);
+        take(x, y); take(x + 1, y); take(x, y + 1); take(x + 1, y + 1);
+      } else if (shape === 'U') {
+        // A small ruin: walls on three sides of a 2x2 block, a pillar of sand inside.
+        if (!free(x, y, x + 1, y + 1)) continue;
+        walled(g, x, y, x + 1, y + 1);
+        doorway(g, x + rand(2), y + 1, 's');
+        doorway(g, rand(2) ? x : x + 1, y, 'n');
+        paint(g, x, y, x + 1, y + 1, 't');
+        for (let k = 0; k < 4; k++) take(x + k % 2, y + (k >> 1));
+      } else {
+        if (!free(x, y, x + 2, y + 1)) continue;
+        lineH(g, y + 1, x, x + 3); lineV(g, x + 1, y + 1, y + 2);
+        for (let k = 0; k < 3; k++) take(x + k, y + 1);
+      }
+      n++;
+    }
+    // Shrub patches and ponds where nothing stands yet.
+    for (let n = 0, tries = 0; n < kind.bushes + 1 && tries < 60; tries++) {
+      const x = 1 + rand(Math.max(1, qx - 2)), y = 1 + rand(Math.max(1, qy - 1));
+      if (used.has(x + ',' + y)) continue;
+      const w = 1 + rand(2), h = 1 + rand(2);
+      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+        if (xx < qx && yy < qy && !used.has(xx + ',' + yy)) { paint(g, xx, yy, xx, yy, 'b'); take(xx, yy); }
+      }
+      n++;
+    }
+    for (let n = 0, tries = 0; n < kind.ponds && tries < 60; tries++) {
+      const x = 1 + rand(Math.max(1, qx - 3)), y = 1 + rand(Math.max(1, qy - 2));
+      if (!free(x, y, x + 1, y)) continue;
+      paint(g, x, y, x + 1, y, 'w');
+      take(x, y); take(x + 1, y);
+      n++;
+    }
+    // A sand road around the centre and dunes of dirt here and there.
+    for (let y = 0; y <= qy; y++) for (let x = 0; x <= qx; x++) {
+      const d = Math.hypot((x - cx) / 1.25, y - cy);
+      if (d >= 3.2 && d < 4.1 && ground(g, x, y) === '.') paint(g, x, y, x, y, 'r');
+    }
+    mirror(g, 'x');
+    mirror(g, 'y');
+    g.name = kind.name;
+    mark(g, kind.centre === 'pond' ? 'Hồ Giữa' : kind.centre === 'grove' ? 'Lùm Cây' : 'Sân Giữa', qx, qy, 3);
+    return finish(g, 'xy');
+  }
+
+  // Thám Hiểm: a dungeon of rooms joined by corridors, the rest dug out as narrow catacombs.
+  // Heroes start together in the entrance hall; the treasure lies in the rooms furthest from it
+  // and the guards wait in the rooms.
+  const ROOM_NAMES = ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cổ', 'Nhà Nguyện', 'Phòng Tra Khảo', 'Hầm Rượu', 'Xưởng Rèn', 'Phòng Ngai'];
+  function dungeonMap(cols, rows, floor = 1) {
+    const g = grid(cols, rows);
+    g.h.fill(1); g.v.fill(1);
+    const rooms = [], inRoom = new Int16Array(cols * rows).fill(-1);
+    const target = Math.max(6, Math.round(cols * rows / 52));
+    for (let tries = 0; tries < 400 && rooms.length < target; tries++) {
+      const w = 3 + rand(cols > 20 ? 4 : 3), h = 3 + rand(rows > 14 ? 3 : 2);
+      const x0 = 1 + rand(cols - w - 1), y0 = 1 + rand(rows - h - 1);
+      const gap = tries < 200 ? 2 : 1;  // well apart first, then squeeze a few more in
+      if (rooms.some(r => x0 <= r.x1 + gap && x0 + w - 1 >= r.x0 - gap && y0 <= r.y1 + gap && y0 + h - 1 >= r.y0 - gap)) continue;
+      const room = {x0, y0, x1: x0 + w - 1, y1: y0 + h - 1, cx: x0 + Math.floor(w / 2), cy: y0 + Math.floor(h / 2)};
+      rooms.push(room);
+      open(g, room.x0, room.y0, room.x1, room.y1);
+      for (let y = room.y0; y <= room.y1; y++) for (let x = room.x0; x <= room.x1; x++) inRoom[x + y * cols] = rooms.length - 1;
+    }
+    const dug = new Uint8Array(cols * rows);
+    rooms.forEach(r => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) dug[x + y * cols] = 1; });
+    // Knock out the wall between two neighbouring cells.
+    const join = (a, b) => {
+      const ax = a % cols, ay = Math.floor(a / cols), bx = b % cols, by = Math.floor(b / cols);
+      if (ay === by) wallLeft(g, Math.max(ax, bx), ay, 0); else wallTop(g, ax, Math.max(ay, by), 0);
+    };
+    const corridor = (r, s) => {
+      let x = r.cx, y = r.cy;
+      const flip = rand(2);
+      const steps = [];
+      const goX = () => { while (x !== s.cx) { const nx = x + Math.sign(s.cx - x); steps.push([x, y, nx, y]); x = nx; } };
+      const goY = () => { while (y !== s.cy) { const ny = y + Math.sign(s.cy - y); steps.push([x, y, x, ny]); y = ny; } };
+      if (flip) { goX(); goY(); } else { goY(); goX(); }
+      for (const [x0, y0, x1, y1] of steps) {
+        join(x0 + y0 * cols, x1 + y1 * cols);
+        dug[x1 + y1 * cols] = 1;
+      }
+    };
+    // Rooms joined like a tree (closest first), plus a few loops.
+    const linked = [0], left = rooms.map((_, k) => k).slice(1);
+    while (left.length) {
+      let best = null, bestD = Infinity;
+      for (const a of linked) for (const b of left) {
+        const d = Math.abs(rooms[a].cx - rooms[b].cx) + Math.abs(rooms[a].cy - rooms[b].cy);
+        if (d < bestD) { bestD = d; best = [a, b]; }
+      }
+      corridor(rooms[best[0]], rooms[best[1]]);
+      linked.push(best[1]);
+      left.splice(left.indexOf(best[1]), 1);
+    }
+    for (let k = 0; k < 2 + rand(2) && rooms.length > 3; k++) corridor(rooms[rand(rooms.length)], rooms[rand(rooms.length)]);
+    // Catacombs: every cell nobody dug yet becomes part of a winding passage.
+    for (let start = 0; start < cols * rows; start++) {
+      if (dug[start]) continue;
+      const stack = [start];
+      dug[start] = 1;
+      let joined = false;
+      while (stack.length) {
+        const cur = stack[stack.length - 1], x = cur % cols, y = Math.floor(cur / cols);
+        const next = [];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const n = nx + ny * cols;
+          if (!dug[n]) next.push(n);
+          else if (!joined && inRoom[n] < 0 && !rand(3)) { join(cur, n); joined = true; }
+        }
+        if (!next.length) { stack.pop(); continue; }
+        const pick = next[rand(next.length)];
+        join(cur, pick);
+        dug[pick] = 1;
+        stack.push(pick);
+      }
+    }
+    // Fewer dead ends in the catacombs.
+    for (let i = 0; i < cols * rows; i++) {
+      if (inRoom[i] >= 0) continue;
+      const x = i % cols, y = Math.floor(i / cols);
+      const links = buildLinks(cols, rows, g.h, g.v)[i];
+      if (links.length > 1 || rand(3) === 0) continue;
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < cols && y + dy < rows &&
+        !links.includes(x + dx + (y + dy) * cols));
+      if (opts.length) { const [dx, dy] = opts[rand(opts.length)]; join(i, x + dx + (y + dy) * cols); }
+    }
+    // Rooms get their jobs: the entrance hall is the room closest to a corner, the treasure
+    // rooms are the ones furthest from it.
+    const corner = [[0, 0], [cols - 1, 0], [0, rows - 1], [cols - 1, rows - 1]][rand(4)];
+    const byCorner = rooms.map((r, k) => k).sort((a, b) =>
+      Math.hypot(rooms[a].cx - corner[0], rooms[a].cy - corner[1]) - Math.hypot(rooms[b].cx - corner[0], rooms[b].cy - corner[1]));
+    const hall = rooms[byCorner[0]];
+    const far = rooms.map((r, k) => k).filter(k => rooms[k] !== hall)
+      .sort((a, b) => Math.hypot(rooms[b].cx - hall.cx, rooms[b].cy - hall.cy) - Math.hypot(rooms[a].cx - hall.cx, rooms[a].cy - hall.cy));
+    paint(g, hall.x0, hall.y0, hall.x1, hall.y1, 't');
+    mark(g, 'Sảnh Vào', hall.cx, hall.cy, Math.max(2, (hall.x1 - hall.x0) / 2 + 1));
+    const names = [...ROOM_NAMES].sort(() => Math.random() - 0.5);
+    const treasure = far.slice(0, Math.min(3, far.length));
+    let pool = false;
+    far.forEach((k, n) => {
+      const r = rooms[k], radius = Math.max(2, (r.x1 - r.x0) / 2 + 1);
+      if (treasure.includes(k)) {
+        paint(g, r.x0, r.y0, r.x1, r.y1, 'c');
+        mark(g, 'Kho Báu', r.cx, r.cy, radius);
+      } else if (!pool && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
+        pool = true;
+        paint(g, r.x0, r.y0, r.x1, r.y1, 't');
+        paint(g, r.x0 + 1, r.y0 + 1, r.x1 - 1, r.y1 - 1, 'w');
+        mark(g, 'Hồ Ngầm', r.cx, r.cy, radius);
+      } else {
+        paint(g, r.x0, r.y0, r.x1, r.y1, n % 2 ? 'f' : 'c');
+        mark(g, names[n % names.length], r.cx, r.cy, radius);
+      }
+    });
+    // Glowing fungus in a few catacomb nooks: places to hide.
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / 60) && tries < 200; tries++) {
+      const i = rand(cols * rows);
+      if (inRoom[i] >= 0 || g.t[i] !== '.') continue;
+      g.t[i] = 'b';
+      k++;
+    }
+    const cellsOf = r => { const out = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (g.t[x + y * cols] !== 'w') out.push(x + y * cols); return out; };
+    g.spots = {
+      hero: cellsOf(hall),
+      // Guards keep away from the entrance at first: only rooms well away from the hall.
+      mob: (far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)).length >= 2 ?
+        far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)) : far)
+        .flatMap(k => cellsOf(rooms[k])),
+      // Treasure in the rooms: their centres when there are enough rooms, else any room cell.
+      chest: far.length >= 6 ? far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w') :
+        far.flatMap(k => cellsOf(rooms[k]))
+    };
+    g.name = 'Hầm Ngục · Tầng ' + floor;
+    g.start = hall.cx + hall.cy * cols;
+    return finish(g);
+  }
+
+  // Chạy Bo Sinh Tồn: open country like a battle royale island. A river with bridges, named
+  // villages of houses around a square, farms with fences, woods full of bushes, a walled castle
+  // near the middle, dirt roads between them and low walls scattered over the fields.
+  const VILLAGE_NAMES = ['Làng Chài', 'Phố Cổ', 'Chợ Phiên', 'Xóm Núi', 'Bến Đò', 'Trạm Gác', 'Làng Gốm', 'Đồi Gió'];
+  const WOOD_NAMES = ['Rừng Thông', 'Rừng Tre', 'Rừng Sồi'];
+  function royaleMap(cols, rows) {
+    const g = grid(cols, rows);
+    const cell = (x, y) => x + y * cols;
+    const at = (x, y) => ground(g, x, y);
+    const set = (x, y, ch) => { if (cellOk(g, x, y)) g.t[cell(x, y)] = ch; };
+    // The sea around the island: a ragged ring of shallow water, then a sandy beach.
+    const waves = [0, 1, 2].map(() => [Math.random() * 6.3, 3 + rand(7)]);
+    const shore = k => 1.6 + waves.reduce((sum, [phase, f]) => sum + Math.sin(k * f / 18 + phase) * 0.55, 0);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const d = Math.min(x, y, cols - 1 - x, rows - 1 - y);
+      const k = d === y || d === rows - 1 - y ? x + (y ? 300 : 0) : y + (x ? 600 : 900);
+      const edge = shore(k);
+      if (d < edge - 0.6) set(x, y, 'w');
+      else if (d < edge + 1) set(x, y, 's');
+    }
+    // River from the top edge to the bottom one, two cells wide, with sandy banks.
+    let rx = Math.floor(cols * (0.3 + Math.random() * 0.15));
+    if (rand(2)) rx = cols - 3 - rx;
+    const riverAt = [];
+    for (let y = 0; y < rows; y++) {
+      if (y && !rand(3)) rx = clamp(rx + (rand(2) ? 1 : -1), 6, cols - 8);
+      riverAt.push(rx);
+      set(rx - 1, y, 's'); set(rx + 2, y, 's');
+      set(rx, y, 'w'); set(rx + 1, y, 'w');
+      if (y && riverAt[y - 1] !== rx) { set(riverAt[y - 1], y, 'w'); set(riverAt[y - 1] + 1, y, 'w'); }
+    }
+    for (let y = 0; y < rows; y++) for (const x of [riverAt[y] - 1, riverAt[y] + 2]) if (at(x, y) !== 'w') set(x, y, 's');
+    mark(g, 'Sông Lớn', riverAt[Math.floor(rows / 2)], Math.floor(rows / 2), 3);
+    const wet = (x, y) => at(x, y) === 'w';
+    // Places, spread out and away from the river.
+    const places = [];
+    const fits = (x, y, gap) => x > 4 && y > 4 && x < cols - 5 && y < rows - 5 &&
+      Math.abs(x - riverAt[y] - 0.5) > 6 && places.every(p => Math.hypot(p.x - x, p.y - y) > gap);
+    const riverMid = riverAt[Math.floor(rows / 2)];
+    places.push({x: clamp(riverMid + (riverMid > cols / 2 ? -10 : 11), 8, cols - 9), y: Math.floor(rows / 2), kind: 'castle'});
+    const kinds = ['village', 'village', 'village', 'village', 'farm', 'farm', 'wood', 'wood', 'village', 'ruins'];
+    for (let k = 0, tries = 0; k < kinds.length && tries < 800; tries++) {
+      const x = 5 + rand(cols - 10), y = 5 + rand(rows - 10);
+      if (!fits(x, y, kinds[k] === 'wood' ? 11 : 13)) continue;
+      places.push({x, y, kind: kinds[k]});
+      k++;
+    }
+    const villageNames = [...VILLAGE_NAMES].sort(() => Math.random() - 0.5);
+    const woodNames = [...WOOD_NAMES].sort(() => Math.random() - 0.5);
+    let vi = 0, wi = 0;
+    const house = (x0, y0, w, h) => {
+      if (x0 < 1 || y0 < 1 || x0 + w >= cols - 1 || y0 + h >= rows - 1) return false;
+      for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if ('wfx'.includes(at(x, y))) return false;
+      walled(g, x0, y0, x0 + w - 1, y0 + h - 1);
+      paint(g, x0, y0, x0 + w - 1, y0 + h - 1, 'f');
+      // One or two doors, never in a corner wall shared with nothing.
+      const doors = 1 + rand(2);
+      for (let d = 0; d < doors; d++) {
+        const side = ['n', 's', 'w', 'e'][rand(4)];
+        if (side === 'n' || side === 's') doorway(g, x0 + 1 + rand(Math.max(1, w - 2)), side === 'n' ? y0 : y0 + h - 1, side);
+        else doorway(g, side === 'w' ? x0 : x0 + w - 1, y0 + 1 + rand(Math.max(1, h - 2)), side);
+      }
+      if (w >= 4 && h >= 3 && rand(2)) lineV(g, x0 + 2, y0, y0 + h - 1);  // an inner wall: two rooms
+      return true;
+    };
+    for (const p of places) {
+      if (p.kind === 'castle') {
+        // Outer wall 11x9 with a gate on each side, a tiled yard and a keep in the middle.
+        const x0 = p.x - 5, y0 = p.y - 4, x1 = p.x + 5, y1 = p.y + 4;
+        walled(g, x0, y0, x1, y1);
+        paint(g, x0, y0, x1, y1, 't');
+        for (const [x, y, s] of [[p.x, y0, 'n'], [p.x - 1, y0, 'n'], [p.x, y1, 's'], [p.x + 1, y1, 's'], [x0, p.y, 'w'], [x0, p.y + 1, 'w'], [x1, p.y, 'e'], [x1, p.y - 1, 'e']]) doorway(g, x, y, s);
+        walled(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1);
+        doorway(g, p.x, p.y - 1, 'n'); doorway(g, p.x, p.y + 1, 's');
+        paint(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1, 'f');
+        // Corner towers: short walls inside each corner.
+        lineH(g, y0 + 2, x0 + 1, x0 + 3); lineH(g, y0 + 2, x1 - 2, x1);
+        lineH(g, y1 - 1, x0 + 1, x0 + 3); lineH(g, y1 - 1, x1 - 2, x1);
+        paint(g, x0 - 1, y0 - 1, x1 + 1, y0 - 1, 'r'); paint(g, x0 - 1, y1 + 1, x1 + 1, y1 + 1, 'r');
+        paint(g, x0 - 1, y0, x0 - 1, y1, 'r'); paint(g, x1 + 1, y0, x1 + 1, y1, 'r');
+        mark(g, 'Thành Cổ', p.x, p.y, 7);
+      } else if (p.kind === 'village') {
+        paint(g, p.x - 6, p.y, p.x + 6, p.y, 'r'); paint(g, p.x, p.y - 5, p.x, p.y + 5, 'r');
+        paint(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1, 't');
+        const spots = [[-5, -4], [2, -4], [-5, 2], [2, 2], [-6, -1], [4, -1]].sort(() => Math.random() - 0.5);
+        let built = 0;
+        for (const [dx, dy] of spots) {
+          if (built >= 4) break;
+          if (house(p.x + dx, p.y + dy, 3 + rand(2), 2 + rand(2))) built++;
+        }
+        if (rand(2)) set(p.x, p.y, 'w');  // a well in the square
+        mark(g, villageNames[vi++ % villageNames.length], p.x, p.y, 6);
+      } else if (p.kind === 'farm') {
+        for (const [dx, dy] of [[-5, -3], [1, -3], [-5, 1]]) {
+          const x0 = p.x + dx, y0 = p.y + dy;
+          let dry = true;
+          for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 4; x++) if (!cellOk(g, x, y) || wet(x, y)) dry = false;
+          if (!dry) continue;
+          paint(g, x0, y0, x0 + 3, y0 + 2, 'd');
+          lineH(g, y0, x0, x0 + 4); lineH(g, y0 + 3, x0, x0 + 4);  // fences top and bottom, open sides
+          wallTop(g, x0 + 1 + rand(2), y0, 0);
+        }
+        house(p.x + 1, p.y + 1, 4, 3);
+        mark(g, 'Nông Trại', p.x, p.y, 6);
+      } else if (p.kind === 'wood') {
+        for (let k = 0; k < 26; k++) {
+          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+          if (cellOk(g, x, y) && at(x, y) === '.') set(x, y, 'b');
+        }
+        for (let k = 0; k < 6; k++) {
+          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+          if (rand(2)) lineH(g, y, x, x + 1 + rand(2)); else lineV(g, x, y, y + 1 + rand(2));
+        }
+        mark(g, woodNames[wi++ % woodNames.length], p.x, p.y, 6);
+      } else {
+        // Ruins: broken stone walls around a tiled floor.
+        paint(g, p.x - 3, p.y - 2, p.x + 3, p.y + 2, 't');
+        walled(g, p.x - 3, p.y - 2, p.x + 3, p.y + 2);
+        for (let k = 0; k < 7; k++) {
+          const side = rand(4);
+          if (side < 2) wallTop(g, p.x - 3 + rand(7), side ? p.y - 2 : p.y + 3, 0);
+          else wallLeft(g, side === 2 ? p.x - 3 : p.x + 4, p.y - 2 + rand(5), 0);
+        }
+        lineV(g, p.x, p.y - 1, p.y + 1);
+        mark(g, 'Phế Tích', p.x, p.y, 5);
+      }
+    }
+    // Dirt roads between places (closest first); crossing the river makes a bridge.
+    const road = (a, b) => {
+      let x = a.x, y = a.y;
+      const first = rand(2);
+      const lay = () => {
+        if (wet(x, y)) set(x, y, 'x');
+        else if ('.bs'.includes(at(x, y))) set(x, y, 'r');
+      };
+      const goX = () => { while (x !== b.x) { x += Math.sign(b.x - x); lay(); } };
+      const goY = () => { while (y !== b.y) { y += Math.sign(b.y - y); lay(); } };
+      if (first) { goX(); goY(); } else { goY(); goX(); }
+    };
+    const linked = [places[0]], left = places.slice(1);
+    while (left.length) {
+      let best = null, bestD = Infinity;
+      for (const a of linked) for (const b of left) {
+        const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+        if (d < bestD) { bestD = d; best = [a, b]; }
+      }
+      road(best[0], best[1]);
+      linked.push(best[1]);
+      left.splice(left.indexOf(best[1]), 1);
+    }
+    // Extra bridges so the river is never more than ~12 rows from a crossing.
+    for (let y = 4; y < rows - 2; y += 10 + rand(4)) {
+      let near = false;
+      for (let k = -4; k <= 4; k++) if (at(riverAt[clamp(y + k, 0, rows - 1)], clamp(y + k, 0, rows - 1)) === 'x') near = true;
+      if (near) continue;
+      for (let x = riverAt[y] - 1; x <= riverAt[y] + 2; x++) set(x, y, wet(x, y) ? 'x' : 'r');
+    }
+    // Field cover: low walls and bush patches over the open grass.
+    const openField = (x, y) => cellOk(g, x, y) && at(x, y) === '.' &&
+      places.every(p => Math.hypot(p.x - x, p.y - y) > (p.kind === 'castle' ? 8 : 6));
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / 26) && tries < 3000; tries++) {
+      const x = 1 + rand(cols - 2), y = 1 + rand(rows - 2);
+      if (!openField(x, y)) continue;
+      const len = 1 + rand(3);
+      if (rand(2)) { if ([...Array(len)].every((_, j) => openField(x + j, y))) lineH(g, y, x, x + len); }
+      else if ([...Array(len)].every((_, j) => openField(x, y + j))) lineV(g, x, y, y + len);
+      k++;
+    }
+    for (let k = 0, tries = 0; k < Math.round(cols * rows / 70) && tries < 3000; tries++) {
+      const x = 1 + rand(cols - 2), y = 1 + rand(rows - 2);
+      if (!openField(x, y)) continue;
+      for (let j = 0; j < 2 + rand(4); j++) {
+        const bx = x + rand(3) - 1, by = y + rand(3) - 1;
+        if (openField(bx, by)) set(bx, by, 'b');
+      }
+      k++;
+    }
+    g.name = 'Đảo Gió Lộng';
+    g.start = cell(places[0].x, places[0].y);
+    return finish(g);
+  }
+
   // `open`: cell rectangles {x0, y0, x1, y1} (inclusive) left without inner walls, like the
   // Đấu Đội bases. Give both of a mirrored pair: the maze stays point-symmetric.
   function maze(cols, rows, open = []) {
@@ -746,6 +1464,7 @@
         continue;
       }
       const range = d2(p, q);
+      if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
       // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
@@ -1165,7 +1884,25 @@
   }
 
   // Spread up to 12 players far apart across any giant or mega maze using farthest-point selection.
-  function pickSpawns(cols, rows, count, round) {
+  // Farthest-point pick of count cells out of list (the first one at random).
+  function spreadOut(list, count, cols) {
+    if (!list.length || count <= 0) return [];
+    const picked = [list[rand(list.length)]];
+    while (picked.length < Math.min(count, list.length)) {
+      let best = list[0], bestDist = -1;
+      for (const cell of list) {
+        if (picked.includes(cell)) continue;
+        const p = center(cell, cols);
+        let minD = Infinity;
+        for (const chosen of picked) minD = Math.min(minD, d2(p, center(chosen, cols)));
+        if (minD > bestDist) { bestDist = minD; best = cell; }
+      }
+      picked.push(best);
+    }
+    return picked;
+  }
+
+  function pickSpawns(cols, rows, count, round, allowed) {
     if (cols === 15 && rows === 9 && count <= 4) {
       const starts = [16, 118, 28, 106];
       const mirror = (round - 1) % 4;
@@ -1181,11 +1918,15 @@
       return out;
     }
     const stride = cols * rows > 1000 ? 2 : 1;
-    const candidates = [];
+    let candidates = [];
     for (let y = 1; y < rows - 1; y += stride) {
       for (let x = 1; x < cols - 1; x += stride) {
         candidates.push(x + y * cols);
       }
+    }
+    if (allowed?.length >= count) {
+      const ok = new Set(allowed), some = candidates.filter(c => ok.has(c));
+      candidates = some.length >= count ? some : allowed;
     }
     const picked = [candidates[(round * 37 + rand(candidates.length)) % candidates.length]];
     while (picked.length < count) {
@@ -1646,12 +2387,14 @@
       });
     }
 
-    placeChests(avoidCells) {
+    placeChests(avoidCells, spots) {
       if (!this.chestGoal) return [];
       const picked = [...avoidCells];
-      const candidates = [];
-      for (let y = 1; y < this.rows - 1; y++) {
-        for (let x = 1; x < this.cols - 1; x++) candidates.push(x + y * this.cols);
+      const candidates = spots?.length >= this.chestGoal ? [...spots] : [];
+      if (!candidates.length) {
+        for (let y = 1; y < this.rows - 1; y++) {
+          for (let x = 1; x < this.cols - 1; x++) candidates.push(x + y * this.cols);
+        }
       }
       const chests = [];
       for (let k = 0; k < this.chestGoal; k++) {
@@ -1719,10 +2462,12 @@
       const s = this.state;
       // Test Nhân Vật: an open training yard, no countdown.
       const isTest = this.gameMode === 'test';
-      const next = isTest ? testArena(this.cols, this.rows) : maze(this.cols, this.rows, s.bases || []);
+      const next = this.makeMap();
       this.links = next.links;
+      this.spots = next.spots || {};
       Object.assign(s, {
-        walls: next.walls, items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
+        walls: next.walls, terrain: next.terrain, landmarks: next.landmarks, mapName: next.name,
+        items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
         chests: [], chestsOpened: 0,
         phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
         zone: this.initZone()
@@ -1752,7 +2497,8 @@
         midX - 3 + (midY - 2) * this.cols
       ];
       const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
-        this.squad ? this.squadSpawns() : pickSpawns(this.cols, this.rows, s.players.length, s.round);
+        this.squad ? this.squadSpawns() : this.spots.hero ? this.campSpawns() :
+        pickSpawns(this.cols, this.rows, s.players.length, s.round, this.spots.start || this.dryCells());
       const midCell = midX + midY * this.cols;
       const midPt = center(midCell, this.cols);
       s.players.forEach((p, i) => {
@@ -1780,9 +2526,60 @@
       });
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
-        s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]]);
+        s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]], this.spots.chest);
       }
       this.lastPower = null;
+    }
+
+    // This round's map: the layout of the mode (see Map layouts), the random maze otherwise.
+    makeMap() {
+      const {cols, rows} = this, s = this.state;
+      const plain = m => ({...m, terrain: '.'.repeat(cols * rows), landmarks: [], name: '', spots: {}});
+      if (this.gameMode === 'test') return {...plain(testArena(cols, rows)), name: 'Sân Tập'};
+      if (this.squad && cols === 21 && rows === 11) return teamMap(cols, rows);
+      if (this.gameMode === 'quick') {
+        // A different layout every round (the random maze is one of them).
+        const count = cols === 15 && rows === 9 ? QUICK_LAYOUTS.length + 1 : 1;
+        let pick = rand(count);
+        if (count > 1 && pick === this.lastLayout) pick = (pick + 1 + rand(count - 1)) % count;
+        this.lastLayout = pick;
+        return quickMap(cols, rows, pick);
+      }
+      if (this.gameMode === 'brawl' && cols >= 13 && rows >= 9) return arenaMap(cols, rows);
+      if (this.gameMode === 'explore' && cols >= 15 && rows >= 11) return dungeonMap(cols, rows, s.round + 1);
+      if (this.gameMode === 'royale' && cols * rows > 750) return royaleMap(cols, rows);
+      return plain(maze(cols, rows, s.bases || []));
+    }
+
+    // Terrain letter under a point ('' off the map or without terrain).
+    groundAt(q) {
+      return this.state.terrain?.[cellAt(q, this.cols, this.rows)] || '';
+    }
+
+    // Cells a hero may start on: anything but water, off the border.
+    dryCells() {
+      const t = this.state.terrain || '', out = [];
+      for (let y = 1; y < this.rows - 1; y++) for (let x = 1; x < this.cols - 1; x++) {
+        const i = x + y * this.cols;
+        if (t[i] !== 'w') out.push(i);
+      }
+      return out;
+    }
+
+    // Thám Hiểm on a dungeon map: heroes start together in the entrance hall, guards in their
+    // guard rooms (spread over them), anyone else anywhere far apart.
+    campSpawns() {
+      const s = this.state, used = new Set();
+      const take = (list, k) => {
+        const free = list.filter(c => !used.has(c));
+        const cell = free.length ? free[k % free.length] : list[k % list.length];
+        used.add(cell);
+        return cell;
+      };
+      let heroes = 0, mobs = 0;
+      const mobSpots = spreadOut(this.spots.mob || [], s.players.filter(p => p.team === 'mob').length, this.cols);
+      return s.players.map(p => p.team === 'mob' ? take(mobSpots.length ? mobSpots : this.spots.hero, mobs++) :
+        take(this.spots.hero, heroes++));
     }
 
     // Đấu Đội start: each team spread over its own base cells, front column first.
@@ -1892,7 +2689,8 @@
       p.leapX = x; p.leapY = y;
     }
 
-    static movePlayer(p, input, dt, walls, speedMul = 1) {
+    // land, cols: the map's terrain letters and width in cells (shallow water slows walking).
+    static movePlayer(p, input, dt, walls, speedMul = 1, land = '', cols = 0) {
       if (p.powerTime > 0) {
         p.powerTime = Math.max(0, p.powerTime - dt);
         if (!p.powerTime) p.power = '';
@@ -2008,7 +2806,8 @@
       const charging = p.charge > 0 ? (WEAPONS[p.tankId]?.charge?.slow || 1) : 1;
       const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1) *
         (p.guard > 0 ? GUARD.slow : 1) * (p.cleave > 0 ? CLEAVE.slow : 1);
-      const speed = (p.power === 'speed' ? 190 : 131) * (statsOf(p.tankId).move || 1) * (input.pace || 1) * speedMul * charging * slowed;
+      const wet = land && cols && land[clamp(Math.floor(p.x / TILE), 0, cols - 1) + Math.max(0, Math.floor(p.y / TILE)) * cols] === 'w' ? WATER.slow : 1;
+      const speed = (p.power === 'speed' ? 190 : 131) * (statsOf(p.tankId).move || 1) * (input.pace || 1) * speedMul * charging * slowed * wet;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -2136,6 +2935,7 @@
     engage(p) {
       p.calm = 0;
       p.regen = false;
+      p.reveal = BUSH.reveal;  // a fight shows you in a bush
     }
 
     // Magazine swap: fixed time whatever is left; only when the magazine is not full.
@@ -3339,6 +4139,7 @@
           this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
       const isTest = this.gameMode === 'test';
+      const before = s.players.map(p => [p.cooldown || 0, p.skillCd || 0]);
       const controls = s.players.map((p, i) => {
         if (!p.bot || !p.alive) return inputs[i] || {};
         if (isTest) {
@@ -3434,7 +4235,7 @@
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
-        if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul);
+        if (p.alive) Engine.movePlayer(p, controls[i], dt, s.walls, this.speedMul, s.terrain, this.cols);
         if (p.dash) { if (p.alive) this.dashSweep(p, i); else { delete p.dash; delete p.dashHit; } }
         if (p.puppet) this.advancePuppet(p, i, dt);
         if (p.bash > 0) p.bash = Math.max(0, p.bash - dt);
@@ -3539,6 +4340,7 @@
       s.missiles = s.missiles.filter(m => this.advanceMissile(m, dt, controls[m.owner]));
       s.bullets = s.bullets.filter(b => this.advanceShot(b, dt));
       s.rings = (s.rings || []).filter(r => this.advanceRing(r, dt));
+      this.hideInBushes(before, dt);
       if (isTest) return;  // training yard: no rounds
 
       if (this.gameMode === 'explore') {
@@ -3600,6 +4402,18 @@
       }
     }
 
+    // Bushes: standing in one hides you, until you attack or use a skill (a cooldown that went
+    // up this tick) or a fight touches you; then you are seen for BUSH.reveal seconds.
+    hideInBushes(before, dt) {
+      const s = this.state;
+      s.players.forEach((p, i) => {
+        if ((p.cooldown || 0) > before[i][0] + 1e-6 || (p.skillCd || 0) > before[i][1] + 1e-6) p.reveal = BUSH.reveal;
+        if (p.reveal > 0) p.reveal = Math.max(0, p.reveal - dt);
+        if (p.alive && !p.air && !(p.reveal > 0) && this.groundAt(p) === 'b') p.hidden = true;
+        else delete p.hidden;
+      });
+    }
+
     step(dtSeconds, inputs = []) {
       if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return;
       let remaining = Math.min(dtSeconds, 0.25);
@@ -3615,6 +4429,12 @@
   Engine.CHARACTERS = CHARACTERS;
   Engine.statsOf = statsOf;
   Engine.MODE_TUNE = MODE_TUNE;
+  Engine.TERRAIN = TERRAIN;
+  Engine.BUSH = BUSH;
+  Engine.WATER = WATER;
+  Engine.QUICK_LAYOUTS = QUICK_LAYOUTS.map(l => l.name);
+  // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
+  Engine.maps = {quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;

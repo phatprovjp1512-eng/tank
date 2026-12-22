@@ -52,6 +52,10 @@
       (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 6400)) &&
       (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
       validZone(s.zone) &&
+      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 6000 && /^[.gdrsftcxbw]*$/.test(s.terrain))) &&
+      (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 24 && s.landmarks.every(m => point(m) &&
+        typeof m.name === 'string' && m.name.length <= 32 && Number.isFinite(m.r) && m.r >= 0 && m.r <= 9000))) &&
+      (s.mapName === undefined || (typeof s.mapName === 'string' && s.mapName.length <= 40)) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&
       [s.players,s.bullets,s.events,s.items].every(list => Array.isArray(list) && list.length < 256 && list.every(point)) &&
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
@@ -60,6 +64,8 @@
         (p.team === undefined || ['', 'hero', 'mob', ...TEAMS].includes(p.team)) &&
         (p.deaths === undefined || (Number.isInteger(p.deaths) && p.deaths >= 0 && p.deaths < 1000)) &&
         (p.wait === undefined || (Number.isFinite(p.wait) && p.wait >= 0 && p.wait <= 30)) &&
+        (p.hidden === undefined || typeof p.hidden === 'boolean') &&
+        (p.reveal === undefined || (Number.isFinite(p.reveal) && p.reveal >= 0 && p.reveal <= 10)) &&
         (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 5000)) &&
         (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 5000)) &&
         (p.armor === undefined || (Number.isFinite(p.armor) && p.armor >= 0 && p.armor <= 5000)) &&
@@ -308,6 +314,7 @@
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
+          this.land = null;
           info.target = packet.target;
           info.match = Number.isSafeInteger(packet.match) ? packet.match : 1;
         }
@@ -315,9 +322,11 @@
       } else if (packet.type === 'state' && this.match && packet.match === this.match) {
         const s = packet.state;
         if (!validFrame(s, this.names.length)) return;
-        if (Array.isArray(s.walls)) this.walls = s.walls;
+        if (Array.isArray(s.walls)) this.walls = s.walls, this.land = {terrain: s.terrain, landmarks: s.landmarks};
         if (!this.walls) return;
         s.walls = this.walls;
+        s.terrain = this.land?.terrain;
+        s.landmarks = this.land?.landmarks;
         s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : cleanName(p.name); });
         this.emit('state', s);
       }
@@ -568,7 +577,7 @@
           this.send(p, full ??= encode(state));
           p.match = this.match;
           p.round = state.round;
-        } else this.send(p, partial ??= encode({ ...state, walls: undefined }));
+        } else this.send(p, partial ??= encode({ ...state, walls: undefined, terrain: undefined, landmarks: undefined }));
       }
     }
 
