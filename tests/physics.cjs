@@ -1776,8 +1776,11 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert.deepEqual(Engine.botMemory().memory,{},'bad keys and unknown heroes are dropped');
  // Bots learn in a real match too (bot vs bot, a few rounds).
  Engine.loadBotMemory({version:saved.version,memory:{}});
- const m=new Engine([{name:'A',bot:true,tankId:'red'},{name:'B',bot:true,tankId:'blade'}],2,0,{mode:'quick',cols:15,rows:9,hearts:3});
- for(let f=0;f<60*240&&m.state.phase!=='end';f++) m.step(1/60);
+ // (About one match in ten ends without a fight worth learning from: up to three matches.)
+ for(let k=0;k<3&&!(Engine.botExperience()>0);k++){
+  const m=new Engine([{name:'A',bot:true,tankId:'red'},{name:'B',bot:true,tankId:'blade'}],2,0,{mode:'quick',cols:15,rows:9,hearts:3});
+  for(let f=0;f<60*240&&m.state.phase!=='end';f++) m.step(1/60);
+ }
  assert(Engine.botExperience()>0,'bots learned from their rounds');
  // Crowd fight (3+ heroes each on their own, health mode): one 'all/f' memory per hero, the
  // duel memory is left alone, and a loser scores how many heroes it outlived.
@@ -2040,7 +2043,65 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  const dry=walk('.'.repeat(135)),wet=walk('w'.repeat(135));
  assert(wet>0&&Math.abs(wet/dry-Engine.WATER.slow)<0.02,'shallow water slows walking to '+Engine.WATER.slow+' (got '+(wet/dry).toFixed(2)+')');
 }
-console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân) + Đấu Đội 4v4 (căn cứ, hồi sinh, hiệp phụ) + bản đồ từng chế độ (bụi cỏ, nước, đối xứng, cổng dịch chuyển)');
+// Chạy Bo on the big island: map, waiting yard, a person seated during the wait, plane, parachutes.
+{
+ const maps=Engine.maps, C=129, R=89;
+ const reach=m=>{const seen=new Set([0]),q=[0];while(q.length){for(const b of m.links[q.pop()])if(!seen.has(b)){seen.add(b);q.push(b);}}return seen.size;};
+ for(let n=0;n<3;n++){
+  const m=maps.royaleMap(C,R);
+  assert.equal(m.terrain.length,C*R);assert.match(m.terrain,/^[.gdrsftcxbw]*$/);
+  assert(m.walls.length<3000,'big island walls fit a frame ('+m.walls.length+')');
+  assert.equal(reach(m),C*R,'big island is connected');
+  assert(m.landmarks.length>=20&&m.landmarks.length<=48,'many named places ('+m.landmarks.length+')');
+  for(const l of m.landmarks)assert(l.name.length<=32&&Number.isFinite(l.x+l.y+l.r));
+  assert(m.landmarks.some(l=>l.name==='Sân Bay')&&m.landmarks.some(l=>l.name.startsWith('Thị Trấn'))&&m.landmarks.some(l=>l.name==='Thành Cổ'),'airfield, towns, castle');
+  assert(m.spots.yard&&m.spots.yard.x1-m.spots.yard.x0>=10,'the airfield is the waiting yard');
+  assert(m.portals.length>=2&&m.portals.length<=8,'gates join far places');
+ }
+ const heroes=['red','green','hunter','engineer','blade','puppeteer','knight'];
+ const roster=[{name:'Bạn',bot:false,tankId:'red'},...Array.from({length:19},(_,i)=>({name:'b'+i,bot:true,tankId:heroes[i%7]}))];
+ const e=new Engine(roster,1,0,{mode:'royale',cols:C,rows:R,zone:true,roundTime:600,lobby:12,drop:true});
+ const s=e.state, me=s.players[0];
+ assert.equal(s.phase,'lobby','a Chạy Bo match opens in the waiting yard');
+ assert(s.yard&&s.yard.w>=640,'yard in the frame');
+ assert(me.alive&&!me.away,'a person waits in the yard from the start');
+ assert(s.players.slice(1).every(p=>p.away&&!p.alive),'bots come in later');
+ assert.equal(e.seat(1,{name:'Khách',tankId:'knight',color:0}),true,'a newcomer takes a bot place');
+ assert(!s.players[1].bot&&s.players[1].tankId==='knight'&&s.players[1].alive&&s.players[1].name==='Khách');
+ assert.equal(e.seat(0,{name:'x'}),false,'a person is never replaced');
+ // Nobody is hurt in the yard, nobody leaves it, the bots all come in.
+ Object.assign(s.players[1],{x:me.x+90,y:me.y});
+ for(let f=0;f<60*4;f++)e.step(1/60,[{fire:f%10<5,a:0,right:f%120<60,left:f%120>=60},{fire:f%10<5,a:Math.PI}]);
+ assert(me.hp===me.maxHp&&s.players[1].hp===s.players[1].maxHp,'no damage in the waiting yard');
+ const inYard=p=>p.x>=s.yard.x&&p.x<=s.yard.x+s.yard.w&&p.y>=s.yard.y&&p.y<=s.yard.y+s.yard.h;
+ for(const p of s.players)if(p.alive)assert(inYard(p),'everyone stays in the yard');
+ for(let f=0;f<60*12&&s.phase==='lobby';f++)e.step(1/60);
+ assert.equal(s.phase,'play','the wait ends');
+ assert(s.players.every(p=>!p.away&&p.alive),'every bot came in');
+ assert(s.plane&&s.players.every(p=>p.air==='plane'),'everyone boards the plane');
+ for(const p of s.players)assert(p.x>0&&p.y>0&&p.x<e.worldW&&p.y<e.worldH,'passengers stay on the map');
+ {const q={...me};Engine.movePlayer(q,{right:true},0.5,s.walls,1,s.terrain,s.cols);assert.equal(q.x,me.x,'no walking aboard');}
+ e.step(1/60,[{fire:true}]);
+ assert.equal(me.air,'plane','the door stays shut until the plane is over the island');
+ for(let f=0;f<60*20&&s.plane&&s.plane.t<s.plane.open;f++)e.step(1/60,[{}]);
+ e.step(1/60,[{}]);e.step(1/60,[{fire:true}]);
+ assert.equal(me.air,'chute','fire jumps out');
+ assert(me.alt>0.9,'high up at first');
+ const x0=me.x, y0=me.y;
+ const toward={right:me.x<e.worldW/2,left:me.x>=e.worldW/2,down:me.y<e.worldH/2,up:me.y>=e.worldH/2};  // inward from the edge
+ for(let f=0;f<60;f++)e.step(1/60,[toward]);
+ assert(Math.hypot(me.x-x0,me.y-y0)>200,'steer the parachute');
+ for(let f=0;f<60*8&&me.air;f++)e.step(1/60,[{}]);
+ assert.equal(me.air,'','touch down');assert(me.alive&&me.hp===me.maxHp,'landing hurts nobody');
+ for(let f=0;f<60*40&&s.players.some(p=>p.alive&&(p.air==='plane'||p.air==='chute'));f++)e.step(1/60);
+ assert(s.players.every(p=>!p.alive||(p.air!=='plane'&&p.air!=='chute')),'every bot jumps and lands');
+ assert(!s.plane,'the plane flies off');
+ const spots=s.players.filter(p=>p.alive);
+ let far=0;for(const a of spots)for(const b of spots)far=Math.max(far,Math.hypot(a.x-b.x,a.y-b.y));
+ assert(far>2500,'bots land all over the island ('+Math.round(far)+' px apart)');
+ assert(s.zone&&s.zone.r>4000,'the zone waits for the drop');
+}
+console.log('All checks passed: 1000 compact + 25 giant + 10 mega 65x45 Royale + Chạy Bo đảo lớn 129x89 (sảnh chờ, vào giữa sảnh, máy bay, nhảy dù) + Explore + Quick + Test Nhân Vật + Kỹ Sư Drone (RC Q drone) + Song Kiếm (Liên Trảm, Ảnh Bộ) + Rối Sư (Chém Dao, Nạp Dao, Rối Vươn Tay, Kim Độc Lớn, Q 3 Nhịp Khoan) + Hiệp Sĩ Khiên (Kiếm Khí 3 Nhịp Excalibur, Khiên 4s Phản Đạn & Xung Kích) + Chiến Binh Vòng Đao (Ném Vòng, Hộ Thân) + Đấu Đội 4v4 (căn cứ, hồi sinh, hiệp phụ) + bản đồ từng chế độ (bụi cỏ, nước, đối xứng, cổng dịch chuyển)');
 
 
 

@@ -18,14 +18,15 @@ description: Cầu nối cho mọi việc làm bản đồ của Tank Rush, gồ
 
 ## 1. Định dạng bản đồ
 
-- Lưới ô 64 px. `cols × rows` theo chế độ: Bắn Nhanh 15 × 9, Đấu Đội 21 × 11, Hỗn Chiến 25 × 15, Thám Hiểm 27 × 19, Chạy Bo 65 × 45.
+- Lưới ô 64 px. `cols × rows` theo chế độ: Bắn Nhanh 15 × 9, Đấu Đội 21 × 11, Hỗn Chiến 25 × 15, Thám Hiểm 27 × 19, Chạy Bo 129 × 89 (đảo lớn; `royaleMap` vẫn dựng được 65 × 45 cho kiểm thử).
 - Tường là thanh mỏng trên cạnh ô (mảng `h`, `v`), không có ô đặc. Mọi ô phải đi tới được.
 - `terrain`: mỗi ô một chữ trong `Engine.TERRAIN` (`.gdrsftcxbw`):
   - `b` bụi cỏ (nấp: địch xa hơn `BUSH.sight` không thấy, bắn hay dùng chiêu thì lộ `BUSH.reveal` giây);
   - `w` nước (đi chậm `WATER.slow`, đạn bay qua);
   - `x` cầu gỗ;
   - các chữ khác chỉ là hình (`g` cỏ, `d` đất, `r` đường, `s` cát, `f` sàn gỗ, `t` gạch lát, `c` thảm, `.` nền của chủ đề).
-- `landmarks`: tối đa 24 `{name, x, y, r}`, hiện trên bản đồ lớn [M].
+- `landmarks`: tối đa 24 `{name, x, y, r}` (đảo lớn Chạy Bo: tối đa 48, `validFrame` nhận tới 48), hiện trên bản đồ lớn [M].
+- `spots.yard`: hình chữ nhật ô `{x0, y0, x1, y1}` của sảnh chờ (Chạy Bo đảo lớn: sân bay). `newRound` đổi nó thành `state.yard` tính bằng px.
 - `portals`: cặp cổng dịch chuyển (mục 4).
 - `theme`: tên chủ đề hình vẽ, rỗng thì dùng chủ đề của chế độ (mục 5).
 - `spots`: chỗ xuất phát riêng (Thám Hiểm: `hero`, `mob`, `chest`).
@@ -66,7 +67,10 @@ Vẽ một phần tư rồi lật hai chiều. Ví dụ Đấu Đội: phần t�
   - Không dùng cổng ở đây. Chủ dự án không muốn phép thuật ngoài skin, nên cổng luôn là máy móc.
 - **Chạy Bo** (`royaleMap`):
   - Đảo có biển, sông, làng, thành, cổng nối các nơi xa nhau.
-  - Bake khoảng 80 ms, vẽ mỗi khung khoảng 3 ms. Giữ dưới 3000 đoạn tường.
+  - Đảo lớn (`cols*rows > 6000`, đang dùng 129 × 89): bờ lượn có vịnh và góc bo tròn, **Sân Bay** 16 × 9 (rào, đường băng, nhà chứa, tháp; cũng là sảnh chờ), 2 thị trấn (phố dài, quảng trường 5 × 5, giếng), số làng, nông trại, rừng, phế tích tăng theo diện tích, 3 hồ (Hồ Lớn có đảo và cầu tàu), tới 6 cặp cổng. Dựng khoảng 20 ms, khoảng 900 đoạn tường (tường liền nhau được gộp).
+  - Vẽ: bản đồ trên 13 triệu px² thì `render.js` không vẽ cả nền một lần mà vẽ từng mảnh `CHUNK` 512 px khi camera tới gần (giữ tối đa `CHUNK_CACHE` mảnh), xem `paintRegion`, `chunk`, `blitGround`. Mỗi mảnh dùng số ngẫu nhiên theo toạ độ ô (`cellRand`), nên vẽ lại vẫn y hệt. Đảo nhỏ vẫn bake một lần (khoảng 80 ms).
+  - Giữ dưới 3000 đoạn tường; khung đầy đủ (kèm bản đồ) khoảng 60 KB, `tests/audit.cjs` báo lỗi nếu quá 1 MB.
+  - Luật mở trận (sảnh chờ, máy bay, nhảy dù) nằm trong engine, không trong bản đồ: xem `LOBBY`, `PLANE`, `CHUTE` và README mục "Chạy Bo: sảnh chờ, máy bay, nhảy dù". Bản đồ chỉ cần cho `spots.yard` một sân rộng, khô, ít tường.
 
 ## 4. Cổng dịch chuyển
 
@@ -102,7 +106,7 @@ Lấy quy ước chung của thể loại, không chép bản đồ, tên hay h�
 - Sân đấu đội: ba đường nối hai căn cứ, rừng có bụi giữa các đường, một điểm tranh chấp ở giữa, đối xứng hoàn toàn.
 - Sân hỗn chiến: đối xứng xoay, giữa sân là điểm nóng có thưởng (bụi, chỗ nấp), mép sân an toàn hơn.
 - Sân nhỏ đạn nảy: vật che cách nhau 2–3 ô, không hành lang cụt dài, không đường thẳng dài hết sân.
-- Bản đồ lớn sinh tồn: nhiều nơi có tên, đường nối, sông có cầu (điểm nghẽn), có cách đổi chỗ nhanh (cầu, cổng).
+- Bản đồ lớn sinh tồn: nhiều nơi có tên, đường nối, sông có cầu (điểm nghẽn), có cách đổi chỗ nhanh (cầu, cổng). Vài nơi lớn đáng đáp (thị trấn, sân bay, thành) và nhiều nơi nhỏ rải đều, để người nhảy dù có lựa chọn giữa đông và an toàn. Mở trận bằng sảnh chờ và máy bay bay ngang đảo theo hướng ngẫu nhiên.
 - Hầm ngục: sảnh an toàn, phòng nối hành lang, vòng lặp để không phải quay lại, phần thưởng ở xa sảnh.
 - Mỗi sân một ý chính (pháo đài giữa, hồ nước, cổng xuyên lò phản ứng). Một sân không nên nhồi mọi cơ chế.
 

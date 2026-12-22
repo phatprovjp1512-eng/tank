@@ -521,7 +521,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       <button id="offline" class="boss-btn" title="Đấu với máy"><svg><use href="#boss"/></svg>ĐẤU OFFLINE</button>
     </div>
     <div class="duo">
-      <button id="quick-match" class="match-btn" title="Đấu Đội 4 đấu 4: tự tìm đội đối thủ trên mạng"><svg><use href="#join"/></svg>GHÉP TRẬN 4V4</button>
+      <button id="quick-match" class="match-btn" title="Tự tìm người chơi trên mạng: Chạy Bo 20 người hoặc Đấu Đội 4 đấu 4"><svg><use href="#join"/></svg>GHÉP TRẬN</button>
       <button id="test-hero" class="test-btn" title="Thử kỹ năng và hoạt ảnh nhân vật"><svg><use href="#target"/></svg>TEST NHÂN VẬT</button>
     </div>
   </nav>
@@ -1946,14 +1946,23 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
   // (MATCH + slot); a party looking for a match tries them in turn and joins the one waiting.
   const MATCH = PREFIX + 'match-team-', SLOTS = 3;
+  // Chạy Bo: a match still in its waiting yard waits on one of these ids for more people; it
+  // seats up to SEATS people in all (bots hold the other places until then).
+  const ROYALE_MATCH = PREFIX + 'match-royale-', ROYALE_SLOTS = 4, SEATS = 20;
   // Heroes: Nam (red), Nữ (green), Lao Thủ (hunter); Kỹ Sư Drone and Song Kiếm are previews.
   const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
-  const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 9000 &&
-    Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 9000);
+  const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 18000 &&
+    Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 18000);
+  // Chạy Bo opening: the plane (null once it has flown off) and the waiting yard.
+  const validPlane = pl => pl === undefined || pl === null || (point(pl) &&
+    ['a', 'x0', 'y0', 'x1', 'y1', 't', 'open', 'close', 'dur'].every(k => Number.isFinite(pl[k])) &&
+    (pl.aboard === undefined || (Number.isInteger(pl.aboard) && pl.aboard >= 0 && pl.aboard <= 20)));
+  const validYard = y => y === undefined || (point(y) && Number.isFinite(y.w) && y.w > 0 && y.w <= 12800 &&
+    Number.isFinite(y.h) && y.h > 0 && y.h <= 12800);
   function validFrame(s, count) {
     const pLen = Array.isArray(s?.players) ? s.players.length : 0;
-    return s && ['countdown','play','round','end'].includes(s.phase) &&
+    return s && ['lobby','countdown','play','round','end'].includes(s.phase) &&
       (s.mode === undefined || MODES.includes(s.mode)) &&
       (s.unlimited === undefined || typeof s.unlimited === 'boolean') &&
       (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
@@ -1965,11 +1974,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       (s.overtime === undefined || typeof s.overtime === 'boolean') &&
       (s.bases === undefined || (Array.isArray(s.bases) && s.bases.length <= 2 && s.bases.every(b => point(b) &&
         TEAMS.includes(b.team) && Number.isFinite(b.w) && b.w > 0 && b.w <= 6400 && Number.isFinite(b.h) && b.h > 0 && b.h <= 6400))) &&
-      (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 6400)) &&
-      (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
-      validZone(s.zone) &&
-      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 6000 && /^[.gdrsftcxbw]*$/.test(s.terrain))) &&
-      (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 24 && s.landmarks.every(m => point(m) &&
+      (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 12800)) &&
+      (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 12800)) &&
+      validZone(s.zone) && validPlane(s.plane) && validYard(s.yard) &&
+      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 20000 && /^[.gdrsftcxbw]*$/.test(s.terrain))) &&
+      (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 48 && s.landmarks.every(m => point(m) &&
         typeof m.name === 'string' && m.name.length <= 32 && Number.isFinite(m.r) && m.r >= 0 && m.r <= 9000))) &&
       (s.mapName === undefined || (typeof s.mapName === 'string' && s.mapName.length <= 40)) &&
       (s.mapTheme === undefined || (typeof s.mapTheme === 'string' && /^[a-z]{0,12}$/.test(s.mapTheme))) &&
@@ -2002,7 +2011,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         (p.charge === undefined || (Number.isFinite(p.charge) && p.charge >= 0 && p.charge <= 10)) &&
         (p.recover === undefined || (Number.isFinite(p.recover) && p.recover >= 0 && p.recover <= 10)) &&
         (p.leapX === undefined || (Number.isFinite(p.leapX) && Number.isFinite(p.leapY))) &&
-        (p.air === undefined || ['', 'up', 'hover', 'down', 'drillUp', 'drillDown'].includes(p.air)) &&
+        (p.air === undefined || ['', 'up', 'hover', 'down', 'drillUp', 'drillDown', 'plane', 'chute'].includes(p.air)) &&
+        (p.alt === undefined || (Number.isFinite(p.alt) && p.alt >= 0 && p.alt <= 1)) &&
+        (p.away === undefined || typeof p.away === 'boolean') &&
         (p.piloting === undefined || typeof p.piloting === 'boolean') &&
         (p.dashLeft === undefined || (Number.isInteger(p.dashLeft) && p.dashLeft >= 0 && p.dashLeft <= 4)) &&
         (p.poisonTime === undefined || (Number.isFinite(p.poisonTime) && p.poisonTime >= 0 && p.poisonTime <= 20)) &&
@@ -2020,7 +2031,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       Array.isArray(s.beams) && s.beams.length <= 24 && s.beams.every(b => Number.isFinite(b?.ttl) &&
         Array.isArray(b.points) && b.points.length >= 2 && b.points.length <= 32 && b.points.every(point)) &&
       (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 3000 && s.walls.every(w =>
-        point(w) && w.w > 0 && w.w <= 6400 && w.h > 0 && w.h <= 6400)));
+        point(w) && w.w > 0 && w.w <= 12800 && w.h > 0 && w.h <= 12800)));
   }
 
   const NET_ERRORS = ['network', 'socket-error', 'socket-closed', 'server-error', 'browser-incompatible'];
@@ -2037,6 +2048,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       this.online = false;
       this.match = 0;
       this.guests = [];
+      this.lobbyOpen = false;  // host: the match is in its waiting yard and takes newcomers
       this.closed = false;
       this.onExit = () => this.close();
     }
@@ -2175,14 +2187,21 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
 
     receive(link, body) {
-      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 524288)) return;
+      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 1048576)) return;
       let packet;
       try { packet = JSON.parse(body); } catch { return; }
       if (!packet?.type) return;
       link.seen = Date.now();
       if (packet.type === 'bye') return this.drop(link, 'ended');
       if (this.isHost) {
-        if (packet.type === 'hello' && !this.guests.includes(link)) {
+        if (packet.type === 'hello' && !this.guests.includes(link) && this.match) {
+          // Chạy Bo: while the match is in its waiting yard, a newcomer takes a bot's place.
+          if (!this.lobbyOpen || this.gameMode !== 'royale' || this.names.length >= SEATS) {
+            this.send(link, { type: 'reject', reason: this.lobbyOpen && this.gameMode === 'royale' ? 'full' : 'busy' });
+            return;
+          }
+          this.seatGuest(link, packet);
+        } else if (packet.type === 'hello' && !this.guests.includes(link)) {
           // A party matchmaking sent here has a ticket; while searching or waiting for that party,
           // nobody else gets in.
           const ticket = !!this.expect && typeof packet.ticket === 'string' && packet.ticket === this.expect.ticket;
@@ -2220,7 +2239,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return this.emit('move', { code: packet.code, ticket: packet.ticket.slice(0, 24) });
       }
       if (packet.type === 'roster' || packet.type === 'start') {
-        if (!Array.isArray(packet.names) || packet.names.length > 12 ||
+        if (!Array.isArray(packet.names) || packet.names.length > SEATS ||
             !Number.isInteger(packet.me) || packet.me < 1 || packet.me >= packet.names.length) return;
         clearTimeout(this.deadline);
         this.names = packet.names.map(cleanName);
@@ -2302,6 +2321,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     // party waits on the first free slot itself ('ready' once the other party is in). Progress
     // comes as 'search' events: searching, waiting, found, failed, idle.
     findMatch() {
+      if (this.gameMode === 'royale') return this.findRoyale();
       if (this.closed || !this.isHost || this.match || this.search || this.expect || this.gameMode !== 'team' ||
           this.count > TEAM_SIZE) return false;
       const search = this.searching = { token: randomId(8) };
@@ -2460,6 +2480,124 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       return true;
     }
 
+    // Chạy Bo: seat a newcomer during the waiting yard. The app puts them in a bot's place
+    // ('seat' answers true); they get the match start, everyone else the longer name list.
+    seatGuest(link, packet) {
+      link.name = cleanName(packet.name);
+      link.tankId = HEROES.includes(packet.tankId) ? packet.tankId : 'green';
+      link.team = 'A';
+      link.index = this.names.length;
+      if (this.emit('seat', { index: link.index, name: link.name, tankId: link.tankId }) !== true) {
+        this.send(link, { type: 'reject', reason: 'busy' });
+        return;
+      }
+      this.guests.push(link);
+      this.names = [...this.names, link.name];
+      this.tanks = [...this.tanks, link.tankId];
+      this.teams = [...this.teams, 'A'];
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: '', gameMode: this.gameMode, match: this.match };
+      for (const p of this.guests) {
+        this.send(p, p === link ? { type: 'start', ...info, me: p.index, target: this.target } : { type: 'roster', ...info, me: p.index });
+      }
+    }
+
+    // Host: the waiting yard is open (or closed now). Closing it stops matchmaking sending people.
+    setLobby(open) {
+      open = !!open;
+      if (open === this.lobbyOpen) return;
+      this.lobbyOpen = open;
+      if (!open && this.advert) {
+        const peer = this.advert;
+        this.advert = null;
+        setTimeout(() => peer.destroy(), 1500);  // a 'mm-match' just sent still gets out
+      }
+    }
+
+    // Matchmaking for Chạy Bo: look for a match still in its waiting yard with room for this
+    // party, and move there; none: start this room's match now and wait in its yard for others.
+    findRoyale() {
+      if (this.closed || !this.isHost || this.match || this.search || this.count > SEATS) return false;
+      const search = this.searching = { token: randomId(8) };
+      this.searchState('searching');
+      const alone = () => {
+        if (!this.looking(search)) return;
+        this.endSearch(search);
+        this.search = '';
+        this.start(1);
+        this.advertise(0);  // only a match started by matchmaking takes in strangers
+      };
+      try {
+        search.scanner = new window.Peer();
+      } catch {
+        alone();
+        return true;
+      }
+      const scan = k => {
+        if (!this.looking(search)) return;
+        if (k >= ROYALE_SLOTS) return alone();
+        let done = false, conn = null;
+        const next = () => {
+          if (done || !this.looking(search)) return;
+          done = true;
+          clearTimeout(timer);
+          conn?.close();
+          scan(k + 1);
+        };
+        search.next = next;
+        const timer = setTimeout(next, 3500);
+        try {
+          conn = search.scanner.connect(ROYALE_MATCH + k, { reliable: true, serialization: 'raw' });
+        } catch { conn = null; }
+        if (!conn) return next();
+        conn.on('open', () => conn.send(JSON.stringify({ type: 'mm-hello', mode: 'royale', size: this.count })));
+        conn.on('data', body => {
+          const packet = parse(body);
+          if (done || !this.looking(search) || !packet) return;
+          if (packet.type === 'mm-match' && /^[A-Z0-9]{6}$/.test(packet.code) && typeof packet.ticket === 'string') {
+            done = true;
+            clearTimeout(timer);
+            this.matched(search, packet.code, packet.ticket.slice(0, 24));
+          } else if (packet.type === 'mm-busy') next();
+        });
+        conn.on('close', next);
+        conn.on('error', next);
+      };
+      search.scanner.on('open', () => this.looking(search) && scan(0));
+      search.scanner.on('error', err => {
+        if (!this.looking(search)) return;
+        if (err.type === 'peer-unavailable') search.next?.();
+        else if (NET_ERRORS.includes(err.type)) alone();
+      });
+      return true;
+    }
+
+    // While the waiting yard is open, wait on a free Chạy Bo slot and send parties that fit here.
+    advertise(k) {
+      if (this.closed || !this.isHost || !this.match || k >= ROYALE_SLOTS) return;
+      let peer;
+      try { peer = this.advert = new window.Peer(ROYALE_MATCH + k); } catch { return; }
+      const mine = () => !this.closed && this.advert === peer;
+      peer.on('connection', conn => {
+        if (conn.serialization !== 'raw') return conn.close();
+        conn.on('data', body => {
+          const packet = parse(body);
+          if (packet?.type !== 'mm-hello' || !mine()) return;
+          const size = packet.size;
+          const fits = packet.mode === 'royale' && Number.isInteger(size) && size >= 1 && this.lobbyOpen &&
+            this.gameMode === 'royale' && this.names.length + size <= SEATS;
+          conn.send(JSON.stringify(fits ? { type: 'mm-match', code: this.room.slice(PREFIX.length), ticket: randomId(12) } : { type: 'mm-busy' }));
+        });
+      });
+      peer.on('error', err => {
+        if (!mine()) return;
+        if (err.type === 'unavailable-id') {
+          peer.destroy();
+          this.advert = null;
+          this.advertise(k + 1);
+        }
+      });
+    }
+
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
@@ -2475,12 +2613,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
     // Đấu Đội can start with nobody else in the room: bots take the empty places.
     start(target = 5) {
-      if (this.closed || !this.isHost || (!this.guests.length && this.gameMode !== 'team')) return false;
+      if (this.closed || !this.isHost || (!this.guests.length && this.gameMode !== 'team' && this.gameMode !== 'royale')) return false;
       if (this.searching) this.endSearch(this.searching);
       if (this.expect) clearTimeout(this.expect.timer);
       this.expect = null;
       this.search = '';
       this.match++;
+      this.target = target;
       this.roster('start', target);
       return true;
     }
@@ -2535,6 +2674,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (this.closed) return;
       this.closed = true;
       this.endSearch(this.searching);
+      this.advert?.destroy();
       if (this.expect) clearTimeout(this.expect.timer);
       clearTimeout(this.deadline);
       clearTimeout(this.retry);
@@ -2898,7 +3038,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   function finish(g, how = '') {
     connect(g, how);
     return {walls: wallsFromGrid(g.cols, g.rows, g.h, g.v), links: buildLinks(g.cols, g.rows, g.h, g.v),
-      terrain: g.t.join(''), landmarks: g.marks.slice(0, 24).map(({name, x, y, r}) => ({name, x, y, r})),
+      terrain: g.t.join(''), landmarks: g.marks.slice(0, 48).map(({name, x, y, r}) => ({name, x, y, r})),
       name: g.name, spots: g.spots, portals: g.portals || [], theme: g.theme || ''};
   }
 
@@ -3447,19 +3587,30 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
   // Chạy Bo Sinh Tồn: open country like a battle royale island. A river with bridges, named
   // villages of houses around a square, farms with fences, woods full of bushes, a walled castle
-  // near the middle, dirt roads between them and low walls scattered over the fields.
-  const VILLAGE_NAMES = ['Làng Chài', 'Phố Cổ', 'Chợ Phiên', 'Xóm Núi', 'Bến Đò', 'Trạm Gác', 'Làng Gốm', 'Đồi Gió'];
-  const WOOD_NAMES = ['Rừng Thông', 'Rừng Tre', 'Rừng Sồi'];
+  // near the middle, dirt roads between them and low walls scattered over the fields. A big map
+  // (more than 6000 cells, the 129x89 island) has more of everything, two towns, a lake and an
+  // airfield (Sân Bay): its fenced apron is the waiting yard before the plane takes off
+  // (spots.yard, see LOBBY).
+  const VILLAGE_NAMES = ['Làng Chài', 'Phố Cổ', 'Chợ Phiên', 'Xóm Núi', 'Bến Đò', 'Trạm Gác', 'Làng Gốm', 'Đồi Gió',
+    'Xóm Mới', 'Làng Hoa', 'Thôn Đá', 'Làng Rèn', 'Xóm Đèn', 'Làng Tre', 'Thôn Mây', 'Xóm Cát'];
+  const TOWN_NAMES = ['Thị Trấn Đông', 'Thị Trấn Tây'];
+  const WOOD_NAMES = ['Rừng Thông', 'Rừng Tre', 'Rừng Sồi', 'Rừng Phong', 'Rừng Tràm', 'Rừng Già'];
+  const FARM_NAMES = ['Nông Trại', 'Trại Lúa', 'Vườn Cam', 'Trại Ngô', 'Đồng Mía', 'Vườn Chè'];
+  const RUIN_NAMES = ['Phế Tích', 'Tháp Đổ', 'Đền Cũ', 'Thành Đổ'];
   function royaleMap(cols, rows) {
     const g = grid(cols, rows);
     const cell = (x, y) => x + y * cols;
     const at = (x, y) => ground(g, x, y);
     const set = (x, y, ch) => { if (cellOk(g, x, y)) g.t[cell(x, y)] = ch; };
-    // The sea around the island: a ragged ring of shallow water, then a sandy beach.
+    // The sea around the island: a ragged ring of shallow water, then a sandy beach. A big island
+    // has deeper bays and rounded corners.
+    const huge = cols * rows > 6000;
     const waves = [0, 1, 2].map(() => [Math.random() * 6.3, 3 + rand(7)]);
-    const shore = k => 1.6 + waves.reduce((sum, [phase, f]) => sum + Math.sin(k * f / 18 + phase) * 0.55, 0);
+    const shore = k => (huge ? 2.6 : 1.6) + waves.reduce((sum, [phase, f]) => sum + Math.sin(k * f / 18 + phase) * (huge ? 1 : 0.55), 0);
+    const R = huge ? 10 : 0;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const d = Math.min(x, y, cols - 1 - x, rows - 1 - y);
+      const ex = Math.min(x, cols - 1 - x), ey = Math.min(y, rows - 1 - y);
+      const d = ex < R && ey < R ? R - Math.hypot(R - ex, R - ey) : Math.min(ex, ey);
       const k = d === y || d === rows - 1 - y ? x + (y ? 300 : 0) : y + (x ? 600 : 900);
       const edge = shore(k);
       if (d < edge - 0.6) set(x, y, 'w');
@@ -3479,22 +3630,45 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     for (let y = 0; y < rows; y++) for (const x of [riverAt[y] - 1, riverAt[y] + 2]) if (at(x, y) !== 'w') set(x, y, 's');
     mark(g, 'Sông Lớn', riverAt[Math.floor(rows / 2)], Math.floor(rows / 2), 3);
     const wet = (x, y) => at(x, y) === 'w';
-    // Places, spread out and away from the river.
+    const big = cols * rows > 6000, scale = Math.max(1, cols * rows / 2925);
+    // Places, spread out and away from the river (a place's own r keeps others further off).
     const places = [];
-    const fits = (x, y, gap) => x > 4 && y > 4 && x < cols - 5 && y < rows - 5 &&
-      Math.abs(x - riverAt[y] - 0.5) > 6 && places.every(p => Math.hypot(p.x - x, p.y - y) > gap);
+    const edgeGap = big ? 9 : 4;
+    const fits = (x, y, gap) => x > edgeGap && y > edgeGap && x < cols - 1 - edgeGap && y < rows - 1 - edgeGap &&
+      Math.abs(x - riverAt[y] - 0.5) > 6 && places.every(p => Math.hypot(p.x - x, p.y - y) > gap + (p.r || 0));
     const riverMid = riverAt[Math.floor(rows / 2)];
     places.push({x: clamp(riverMid + (riverMid > cols / 2 ? -10 : 11), 8, cols - 9), y: Math.floor(rows / 2), kind: 'castle'});
-    const kinds = ['village', 'village', 'village', 'village', 'farm', 'farm', 'wood', 'wood', 'village', 'ruins'];
-    for (let k = 0, tries = 0; k < kinds.length && tries < 800; tries++) {
+    if (big) {
+      // Sân Bay: a 16x9 fenced apron near an edge, clear of the river.
+      const aw = 16, ah = 9, spots = [];
+      for (const x0 of [11, Math.floor((cols - aw) / 2), cols - 11 - aw]) for (const y0 of [9, Math.floor((rows - ah) / 2), rows - 9 - ah]) {
+        if (x0 !== 11 && x0 !== cols - 11 - aw && y0 !== 9 && y0 !== rows - 9 - ah) continue;  // not the middle
+        let ok = true;
+        for (let y = y0 - 1; y <= y0 + ah && ok; y++) {
+          const r = riverAt[clamp(y, 0, rows - 1)];
+          if (x0 - 1 <= r + 3 && x0 + aw >= r - 2) ok = false;
+        }
+        if (ok && Math.hypot(x0 + aw / 2 - places[0].x, y0 + ah / 2 - places[0].y) > 16) spots.push([x0, y0]);
+      }
+      if (spots.length) {
+        const [x0, y0] = spots[rand(spots.length)];
+        places.push({x: x0 + 8, y: y0 + 4, kind: 'airfield', r: 6, x0, y0, x1: x0 + aw - 1, y1: y0 + ah - 1});
+      }
+    }
+    const kinds = big
+      ? ['town', 'town', ...Array(Math.round(4 * scale)).fill('village'), ...Array(Math.round(1.5 * scale)).fill('farm'),
+        ...Array(Math.round(1.5 * scale)).fill('wood'), ...Array(Math.round(scale)).fill('ruins')]
+      : ['village', 'village', 'village', 'village', 'farm', 'farm', 'wood', 'wood', 'village', 'ruins'];
+    for (let k = 0, tries = 0; k < kinds.length && tries < 800 * scale; tries++) {
       const x = 5 + rand(cols - 10), y = 5 + rand(rows - 10);
-      if (!fits(x, y, kinds[k] === 'wood' ? 11 : 13)) continue;
-      places.push({x, y, kind: kinds[k]});
+      if (!fits(x, y, kinds[k] === 'wood' ? 11 : kinds[k] === 'town' ? 16 : 13)) continue;
+      places.push({x, y, kind: kinds[k], r: kinds[k] === 'town' ? 3 : 0});
       k++;
     }
+    const townNames = [...TOWN_NAMES];
     const villageNames = [...VILLAGE_NAMES].sort(() => Math.random() - 0.5);
     const woodNames = [...WOOD_NAMES].sort(() => Math.random() - 0.5);
-    let vi = 0, wi = 0;
+    let vi = 0, wi = 0, fi = 0, ri = 0;
     const house = (x0, y0, w, h) => {
       if (x0 < 1 || y0 < 1 || x0 + w >= cols - 1 || y0 + h >= rows - 1) return false;
       for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if ('wfx'.includes(at(x, y))) return false;
@@ -3526,6 +3700,40 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         paint(g, x0 - 1, y0 - 1, x1 + 1, y0 - 1, 'r'); paint(g, x0 - 1, y1 + 1, x1 + 1, y1 + 1, 'r');
         paint(g, x0 - 1, y0, x0 - 1, y1, 'r'); paint(g, x1 + 1, y0, x1 + 1, y1, 'r');
         mark(g, 'Thành Cổ', p.x, p.y, 7);
+      } else if (p.kind === 'airfield') {
+        // Fence with two gaps a side, a dirt runway, a hangar with a wide door, a control tower
+        // and crates on the apron.
+        const {x0, y0, x1, y1} = p;
+        walled(g, x0, y0, x1, y1);
+        paint(g, x0, y0, x1, y1, 't');
+        paint(g, x0, y0 + 5, x1, y0 + 6, 'r');
+        for (const [x, y, side] of [[x0 + 7, y0, 'n'], [x0 + 8, y0, 'n'], [x0 + 3, y1, 's'], [x1 - 3, y1, 's'],
+          [x0, y0 + 2, 'w'], [x0, y0 + 6, 'w'], [x1, y0 + 2, 'e'], [x1, y0 + 6, 'e']]) doorway(g, x, y, side);
+        lineH(g, y0 + 1, x0 + 1, x0 + 6); lineH(g, y0 + 4, x0 + 1, x0 + 6);
+        lineV(g, x0 + 1, y0 + 1, y0 + 4); lineV(g, x0 + 6, y0 + 1, y0 + 4);
+        wallTop(g, x0 + 3, y0 + 4, 0); wallTop(g, x0 + 4, y0 + 4, 0);
+        paint(g, x0 + 1, y0 + 1, x0 + 5, y0 + 3, 'f');
+        lineH(g, y0 + 1, x1 - 2, x1); lineH(g, y0 + 3, x1 - 2, x1);
+        lineV(g, x1 - 2, y0 + 1, y0 + 3); lineV(g, x1, y0 + 1, y0 + 3);
+        wallTop(g, x1 - 2, y0 + 3, 0);
+        paint(g, x1 - 2, y0 + 1, x1 - 1, y0 + 2, 'f');
+        lineH(g, y0 + 3, x0 + 9, x0 + 11); lineV(g, x0 + 12, y0 + 7, y0 + 9);
+        paint(g, x0 - 1, y0 - 1, x1 + 1, y0 - 1, 'r'); paint(g, x0 - 1, y1 + 1, x1 + 1, y1 + 1, 'r');
+        g.spots.yard = {x0, y0, x1, y1};
+        mark(g, 'Sân Bay', p.x, p.y, 9);
+      } else if (p.kind === 'town') {
+        // A bigger village: long crossing streets, a tiled square with a well, up to 8 houses.
+        paint(g, p.x - 9, p.y, p.x + 9, p.y, 'r'); paint(g, p.x, p.y - 7, p.x, p.y + 7, 'r');
+        paint(g, p.x - 2, p.y - 2, p.x + 2, p.y + 2, 't');
+        set(p.x, p.y, 'w');
+        const spots = [[-8, -5], [-4, -5], [2, -5], [6, -5], [-8, 2], [-4, 3], [2, 3], [6, 2], [-9, -2], [6, -2]]
+          .sort(() => Math.random() - 0.5);
+        let built = 0;
+        for (const [dx, dy] of spots) {
+          if (built >= 8) break;
+          if (house(p.x + dx, p.y + dy, 3 + rand(2), 2 + rand(2))) built++;
+        }
+        mark(g, townNames.shift() || villageNames[vi++ % villageNames.length], p.x, p.y, 9);
       } else if (p.kind === 'village') {
         paint(g, p.x - 6, p.y, p.x + 6, p.y, 'r'); paint(g, p.x, p.y - 5, p.x, p.y + 5, 'r');
         paint(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1, 't');
@@ -3548,14 +3756,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           wallTop(g, x0 + 1 + rand(2), y0, 0);
         }
         house(p.x + 1, p.y + 1, 4, 3);
-        mark(g, 'Nông Trại', p.x, p.y, 6);
+        mark(g, FARM_NAMES[fi++ % FARM_NAMES.length], p.x, p.y, 6);
       } else if (p.kind === 'wood') {
-        for (let k = 0; k < 26; k++) {
-          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+        const [ww, wh] = big ? [15, 11] : [11, 9];
+        for (let k = 0; k < (big ? 52 : 26); k++) {
+          const x = p.x + rand(ww) - (ww >> 1), y = p.y + rand(wh) - (wh >> 1);
           if (cellOk(g, x, y) && at(x, y) === '.') set(x, y, 'b');
         }
-        for (let k = 0; k < 6; k++) {
-          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+        for (let k = 0; k < (big ? 10 : 6); k++) {
+          const x = p.x + rand(ww) - (ww >> 1), y = p.y + rand(wh) - (wh >> 1);
           if (rand(2)) lineH(g, y, x, x + 1 + rand(2)); else lineV(g, x, y, y + 1 + rand(2));
         }
         mark(g, woodNames[wi++ % woodNames.length], p.x, p.y, 6);
@@ -3569,7 +3778,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           else wallLeft(g, side === 2 ? p.x - 3 : p.x + 4, p.y - 2 + rand(5), 0);
         }
         lineV(g, p.x, p.y - 1, p.y + 1);
-        mark(g, 'Phế Tích', p.x, p.y, 5);
+        mark(g, RUIN_NAMES[ri++ % RUIN_NAMES.length], p.x, p.y, 5);
       }
     }
     // Dirt roads between places (closest first); crossing the river makes a bridge.
@@ -3603,10 +3812,12 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       for (let x = riverAt[y] - 1; x <= riverAt[y] + 2; x++) set(x, y, wet(x, y) ? 'x' : 'r');
     }
     // A pond in the fields, ringed with reeds (bushes), and a wooden pier out to sea from the
-    // village nearest the coast.
-    for (let tries = 0; tries < 400; tries++) {
-      const x = 6 + rand(cols - 12), y = 6 + rand(rows - 12), rx = 2 + rand(2), ry = 1 + rand(2);
-      if (Math.abs(x - riverAt[y]) < rx + 5 || places.some(p => Math.hypot(p.x - x, p.y - y) < 9)) continue;
+    // village nearest the coast. A big map also gets a lake with a bushy island and a jetty.
+    const ponds = big ? [['Hồ Lớn', 5, 3], ['Hồ Sen', 2, 1], ['Đầm Lau', 2, 1]] : [['Hồ Sen', 2, 1]];
+    for (const [name, rx0, ry0] of ponds) for (let tries = 0; tries < 600; tries++) {
+      const rx = rx0 + rand(2), ry = ry0 + rand(2);
+      const x = rx + 6 + rand(cols - 12 - 2 * rx), y = ry + 6 + rand(rows - 12 - 2 * ry);
+      if (Math.abs(x - riverAt[y]) < rx + 5 || places.some(p => Math.hypot(p.x - x, p.y - y) < 9 + (p.r || 0) + (rx > 3 ? 3 : 0))) continue;
       let dry = true;
       for (let yy = y - ry - 1; yy <= y + ry + 1; yy++) for (let xx = x - rx - 1; xx <= x + rx + 1; xx++) if (at(xx, yy) !== '.') dry = false;
       if (!dry) continue;
@@ -3615,7 +3826,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (d < 1) set(xx, yy, 'w');
         else if (d < 1.9 && !rand(2)) set(xx, yy, 'b');
       }
-      mark(g, 'Hồ Sen', x, y, rx + 2);
+      if (rx > 3) {
+        // The lake's island (bushes on sand) and a jetty from the west shore to it.
+        paint(g, x - 1, y - 1, x + 1, y + 1, 's');
+        set(x, y, 'b'); set(x + 1, y, 'b'); set(x, y - 1, 'b');
+        for (let xx = x - rx - 1; xx < x - 1; xx++) if (wet(xx, y)) set(xx, y, 'x');
+      }
+      mark(g, name, x, y, rx + 2);
       break;
     }
     const villages = places.filter(p => p.kind === 'village');
@@ -3633,7 +3850,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     }
     // Field cover: low walls and bush patches over the open grass.
     const openField = (x, y) => cellOk(g, x, y) && at(x, y) === '.' &&
-      places.every(p => Math.hypot(p.x - x, p.y - y) > (p.kind === 'castle' ? 8 : 6));
+      places.every(p => Math.hypot(p.x - x, p.y - y) > (p.kind === 'castle' ? 8 : p.kind === 'airfield' ? 11 : p.kind === 'town' ? 10 : 6));
     for (let k = 0, tries = 0; k < Math.round(cols * rows / 26) && tries < 3000; tries++) {
       const x = 1 + rand(cols - 2), y = 1 + rand(rows - 2);
       if (!openField(x, y)) continue;
@@ -3661,9 +3878,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       return best;
     };
-    const open = places.filter(p => p.kind !== 'castle').sort(() => Math.random() - 0.5), paired = new Set();
+    const open = places.filter(p => p.kind !== 'castle' && p.kind !== 'airfield').sort(() => Math.random() - 0.5), paired = new Set();
     for (const p of open) {
-      if (paired.has(p) || (g.portals || []).length >= 3) continue;
+      if (paired.has(p) || (g.portals || []).length >= (big ? 6 : 3)) continue;
       const q = open.filter(o => o !== p && !paired.has(o)).sort((a, b) => Math.hypot(b.x - p.x, b.y - p.y) - Math.hypot(a.x - p.x, a.y - p.y))[0];
       if (!q || Math.hypot(q.x - p.x, q.y - p.y) < 24) continue;
       const a = spot(p), b = spot(q);
@@ -4236,7 +4453,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     let foe, distance = Infinity, visible = false, allies = 0;
     const sight = [];  // every foe in sight
     for (const q of players) {
-      if (!q.alive || q === p) continue;
+      if (!q.alive || q === p || q.air === 'plane' || q.air === 'chute') continue;
       if (p.team && p.team === q.team) {
         if (engine.squad && d2(p, q) < 320 ** 2) allies++;
         continue;
@@ -4245,6 +4462,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
+      if (!clear && range > HUNT ** 2 && engine.worldW * engine.worldH > 30e6) continue;  // big island: far foes are unknown
       // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
       if (engine.squad && engine.baseAt(q) === q.team && !(clear && range < 300 ** 2)) continue;
       if (clear) sight.push(q);
@@ -4594,7 +4812,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     } else if (foe || outOfZone || engine.squad) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
       // Đấu Đội with no foe to chase: head for the middle of the map, each bot to its own spot.
-      if (!foe && !brain.post) brain.post = {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
+      const roam = engine.worldW * engine.worldH > 30e6;
+      if (roam && brain.post && d2(p, brain.post) < 90 ** 2) brain.post = null;
+      if (!foe && !brain.post) brain.post = roam ? roamPost(engine, p) : {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
       if (foe) brain.post = null;
       let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe || brain.post;
       if (!outOfZone) destination = wantedItem(engine, p, Math.min(Math.sqrt(distance), 290)) || destination;
@@ -4678,6 +4898,69 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       picked.push(best);
     }
     return picked;
+  }
+
+  // On the big island a bot only knows foes within HUNT px (or in sight); with nobody known it
+  // walks from one named place to another inside the safe zone, as if looking around.
+  const HUNT = 1500;
+  function roamPost(engine, p) {
+    const z = engine.state.zone, marks = (engine.state.landmarks || []).filter(m =>
+      engine.groundAt(m) !== 'w' && (!z || Math.hypot(m.x - z.nextX, m.y - z.nextY) < z.nextR * 0.85));
+    const m = marks.length ? marks[rand(marks.length)] : {x: z ? z.nextX : engine.worldW / 2, y: z ? z.nextY : engine.worldH / 2};
+    return {x: m.x, y: m.y};
+  }
+
+  // Waiting yard bots: stroll to a random spot now and then, look about, fire a harmless shot.
+  function lobbyThink(engine, i, dt) {
+    const p = engine.state.players[i], brain = engine.brains[i], y = engine.state.yard;
+    brain.delay -= dt;
+    if (brain.delay > 0 && brain.action) return brain.action;
+    brain.delay = 0.35 + Math.random() * 0.7;
+    if (!y) return (brain.action = {});
+    if (!brain.goal || d2(p, brain.goal) < 30 ** 2 || Math.random() < 0.12) {
+      brain.goal = {x: y.x + 40 + Math.random() * (y.w - 80), y: y.y + 40 + Math.random() * (y.h - 80)};
+    }
+    const action = Math.random() < 0.25 ? {} : {moveA: Math.atan2(brain.goal.y - p.y, brain.goal.x - p.x), pace: LOBBY.pace};
+    action.a = Math.random() < 0.3 ? Math.random() * Math.PI * 2 : (action.moveA ?? p.a);
+    if (Math.random() < 0.08) action.fire = true;
+    return (brain.action = action);
+  }
+
+  // Where a bot wants to land and when it jumps: a named place (or a field) its glide can reach
+  // from the flight line, and the moment the plane passes closest to it, a little before.
+  function pickLanding(engine, plane) {
+    const reach = CHUTE.speed * CHUTE.time * 0.8, vx = Math.cos(plane.a), vy = Math.sin(plane.a);
+    const t = engine.state.terrain || '', cols = engine.cols;
+    const along = q => ((q.x - plane.x0) * vx + (q.y - plane.y0) * vy) / PLANE.speed;
+    const off = q => Math.abs((q.x - plane.x0) * vy - (q.y - plane.y0) * vx);
+    const dry = q => t[cellAt(q, cols, engine.rows)] !== 'w';
+    const marks = (engine.state.landmarks || []).filter(m => dry(m) && off(m) < reach &&
+      along(m) > plane.open + 0.5 && along(m) < plane.close - 0.5);
+    let goal;
+    if (marks.length && Math.random() < 0.8) {
+      const m = marks[rand(marks.length)];
+      goal = {x: m.x + (Math.random() - 0.5) * Math.min(m.r, 200), y: m.y + (Math.random() - 0.5) * Math.min(m.r, 200)};
+    } else {
+      for (let k = 0; k < 20 && !goal; k++) {
+        const at = plane.open + 0.5 + Math.random() * Math.max(0.5, plane.close - plane.open - 1);
+        const side = (Math.random() * 2 - 1) * reach;
+        const q = {x: plane.x0 + vx * at * PLANE.speed - vy * side, y: plane.y0 + vy * at * PLANE.speed + vx * side};
+        if (q.x > TILE * 2 && q.y > TILE * 2 && q.x < engine.worldW - TILE * 2 && q.y < engine.worldH - TILE * 2 && dry(q)) goal = q;
+      }
+      goal ||= {x: engine.worldW / 2, y: engine.worldH / 2};
+    }
+    const at = clamp(along(goal) - off(goal) / CHUTE.speed * 0.4 - Math.random() * 1.2, plane.open, plane.close);
+    return {x: goal.x, y: goal.y, at};
+  }
+
+  // A bot on the plane jumps at its moment, then glides to its landing spot.
+  function skyThink(engine, i) {
+    const p = engine.state.players[i], drop = engine.brains[i]?.drop, plane = engine.state.plane;
+    if (!drop) return {jump: p.air === 'plane' && !!plane && plane.t >= plane.open};
+    if (p.air === 'plane') return {jump: !!plane && plane.t >= drop.at};
+    if (d2(p, drop) < 14 ** 2) return {};
+    const a = Math.atan2(drop.y - p.y, drop.x - p.x);
+    return {moveA: a, a};
   }
 
   function pickSpawns(cols, rows, count, round, allowed) {
@@ -4961,6 +5244,20 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   const SQUAD = {teams: ['A', 'B'], baseCols: 2, baseRows: 5, respawn: 3, growth: 1, maxWait: 7, shield: 2.5,
     heal: 40, hurt: 60, tick: 0.5, goal: 15, overtime: 60};
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
+  // Chạy Bo opening. opts.lobby > 0: the match starts in a waiting yard (the fenced airfield of a
+  // big island, see royaleMap, or the middle of a smaller map) for that many seconds. Nobody can
+  // be hurt there, bots wander in one by one (all of them in the first `arrive` share of the wait)
+  // and stroll about at `pace`; a player who joins an online room then takes a bot's place
+  // (Engine#seat). opts.drop: then everyone boards a plane that flies straight across the island
+  // from a random side at PLANE.speed px/s, starting `margin` px off the map. Its door opens over
+  // the map; a fresh press of fire or Q jumps (bots pick a place and jump near it) and whoever is
+  // still aboard is dropped `edge` cells before the far side. A jumper glides down for CHUTE.time
+  // s, steering at CHUTE.speed px/s over walls; in the plane or under the canopy nobody shoots, is
+  // shot or loses health to the storm. Landing stops a hero for CHUTE.recover s. The storm waits
+  // until the drop is over.
+  const LOBBY = {arrive: 0.7, pace: 0.55, max: 120};
+  const PLANE = {speed: 400, margin: 320, edge: 3};
+  const CHUTE = {time: 6.5, speed: 300, recover: 0.3};
 
   class Engine {
     // `lives` is kept for old callers: passing 1 turns on one-hit kills, like opts.oneHitKill.
@@ -4980,6 +5277,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       this.layout = Number.isInteger(opts.layout) ? opts.layout : undefined;
       this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
       this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
+      // Chạy Bo opening: waiting yard (seconds) and plane drop, see LOBBY.
+      this.lobbyTime = this.gameMode === 'royale' && Number.isFinite(opts.lobby) && opts.lobby > 0 ? Math.min(LOBBY.max, opts.lobby) : 0;
+      this.drop = this.gameMode === 'royale' && opts.drop === true;
       // Đấu Đội: every hero is on team A or B (a roster entry without one alternates A, B, A...).
       this.squad = this.gameMode === 'team';
       this.goal = this.squad ? (Number.isInteger(opts.goal) && opts.goal > 0 ? Math.min(200, opts.goal) : SQUAD.goal) : 0;
@@ -5116,9 +5416,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     initZone() {
       if (!this.useZone) return undefined;
       const cx = this.worldW / 2, cy = this.worldH / 2;
-      const mega = this.roundTime >= 300;
+      const mega = this.roundTime >= 300, huge = this.worldW * this.worldH > 30e6;
       const startR = Math.hypot(cx, cy) * (mega ? 1.04 : 1.06);
-      const nextR = Math.min(this.worldW, this.worldH) * (mega ? 0.52 : 0.44);
+      const nextR = Math.min(this.worldW, this.worldH) * (huge ? 0.45 : mega ? 0.52 : 0.44);
       const nextX = clamp(cx + (Math.random() - 0.5) * this.worldW * 0.28, nextR * 0.65, this.worldW - nextR * 0.65);
       const nextY = clamp(cy + (Math.random() - 0.5) * this.worldH * 0.28, nextR * 0.65, this.worldH - nextR * 0.65);
       return {x: cx, y: cy, r: startR, nextX, nextY, nextR, wait: mega ? 35 : 10, shrinking: false, stage: 1};
@@ -5144,10 +5444,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           z.x = z.nextX; z.y = z.nextY; z.r = z.nextR;
           z.shrinking = false;
           z.stage++;
-          z.wait = mega ? Math.max(18, 30 - z.stage * 2) : 10;
+          const huge = this.worldW * this.worldH > 30e6;
+          z.wait = huge ? Math.max(14, 26 - z.stage * 2) : mega ? Math.max(18, 30 - z.stage * 2) : 10;
           const minR = mega ? 95 : 130;
           if (z.r > minR + 15) {
-            const nextR = Math.max(minR, z.r * (mega ? 0.64 : 0.6));
+            const nextR = Math.max(minR, z.r * (mega && !huge ? 0.64 : 0.6));
             const drift = Math.max(0, z.r - nextR) * 0.65;
             const ang = Math.random() * Math.PI * 2;
             z.nextX = clamp(z.x + Math.cos(ang) * drift, 140, this.worldW - 140);
@@ -5158,7 +5459,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
       const tickInterval = mega ? Math.max(1.8, 3.4 - z.stage * 0.25) : 2.6;
       this.state.players.forEach((p, i) => {
-        if (!p.alive) return;
+        if (!p.alive || p.air === 'plane' || p.air === 'chute') return;
         const outside = Math.hypot(p.x - z.x, p.y - z.y) > z.r;
         if (outside) {
           this.zoneTimers[i] = (this.zoneTimers[i] || 0) + dt;
@@ -5263,8 +5564,16 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
         chests: [], chestsOpened: 0,
         phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
-        zone: this.initZone()
+        zone: this.initZone(), plane: null
       });
+      // Chạy Bo: the first round opens in the waiting yard.
+      const lobby = this.lobbyTime > 0 && !this.lobbyDone;
+      if (this.lobbyTime > 0) {
+        const y = this.spots.yard || {x0: Math.max(1, (this.cols >> 1) - 6), y0: Math.max(1, (this.rows >> 1) - 4),
+          x1: Math.min(this.cols - 2, (this.cols >> 1) + 5), y1: Math.min(this.rows - 2, (this.rows >> 1) + 3)};
+        s.yard = {x: y.x0 * TILE, y: y.y0 * TILE, w: (y.x1 - y.x0 + 1) * TILE, h: (y.y1 - y.y0 + 1) * TILE};
+      }
+      if (lobby) { s.phase = 'lobby'; s.time = this.lobbyTime; }
       this.expiry = [];
       this.itemDelay = this.itemEvery ? this.nextItemDelay() * 0.7 :
         this.useZone ? 1.5 : (this.gameMode === 'explore' ? 2.5 : 3 + Math.random() * 3);
@@ -5289,7 +5598,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         midX + 3 + (midY + 1) * this.cols,
         midX - 3 + (midY - 2) * this.cols
       ];
-      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
+      const spawns = lobby ? this.yardSpawns(s.players.length) : isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
         this.squad ? this.squadSpawns() : this.spots.hero ? this.campSpawns() :
         pickSpawns(this.cols, this.rows, s.players.length, s.round, this.spots.start || this.dryCells());
       const midCell = midX + midY * this.cols;
@@ -5317,6 +5626,17 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         if (noise) for (const key of tacticKeys(this, p.tankId)) noise[key] = gaussian();
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0, outlived: 0, deaths: 0});
       });
+      // Waiting yard: bots come in one by one over the first part of the wait (see lobbyStep).
+      this.arrivals = [];
+      if (lobby) {
+        const bots = s.players.map((p, i) => i).filter(i => s.players[i].bot).sort(() => Math.random() - 0.5);
+        const span = this.lobbyTime * LOBBY.arrive;
+        bots.forEach((i, k) => {
+          Object.assign(s.players[i], {alive: false, away: true});
+          this.arrivals.push({i, at: this.clock + 0.4 + span * (k + Math.random() * 0.8) / bots.length});
+        });
+        this.arrivals.sort((a, b) => a.at - b.at);
+      }
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
         s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]], this.spots.chest);
@@ -5484,6 +5804,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
     // land, cols: the map's terrain letters and width in cells (shallow water slows walking).
     static movePlayer(p, input, dt, walls, speedMul = 1, land = '', cols = 0) {
+      if (p.air === 'plane' || p.air === 'chute') return;  // the plane and the glide run in Engine#skyStep
       if (p.powerTime > 0) {
         p.powerTime = Math.max(0, p.powerTime - dt);
         if (!p.powerTime) p.power = '';
@@ -5622,7 +5943,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
     // opts.pierceArmor skips armor (storm damage); opts.dot skips invuln blink (poison ticks).
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
-      if (!p.alive || p.power === 'ghost') return false;
+      if (!p.alive || p.power === 'ghost' || this.state.phase === 'lobby') return false;
       if (!opts.dot && (p.skillTime > 0 || p.air) && attacker >= 0) return false;  // rolling or in the sky: shots fly through
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
@@ -6958,11 +7279,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       } else {
         s.time = Math.max(0, s.time - dt);
       }
-      if (s.phase !== 'play') {
+      if (s.phase === 'lobby') this.lobbyStep();
+      if (s.phase !== 'play' && s.phase !== 'lobby') {
         if (s.time <= 1e-8) {
           if (s.phase === 'countdown') {
             s.phase = 'play';
             s.time = this.unlimited ? 0 : this.roundTime;
+            if (this.drop) this.startDrop();
             if (this.useZone) {
               const initialLoot = this.roundTime >= 300 ? Math.min(18, this.maxItems) : Math.min(5, this.maxItems);
               for (let k = 0; k < initialLoot; k++) this.placeItem();
@@ -6974,9 +7297,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
         return;
       }
 
-      this.advanceZone(dt);
+      const lobby = s.phase === 'lobby';
+      if (!lobby) this.advanceZone(dt);
+      if (s.plane) this.advancePlane(dt);
       this.itemDelay -= dt;
-      if (this.maxItems > 0 && this.itemDelay <= 0) {
+      if (!lobby && this.maxItems > 0 && this.itemDelay <= 0) {
         this.placeItem();
         this.itemDelay = this.itemEvery ? this.nextItemDelay() : this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
           this.gameMode === 'explore' ? 5 + Math.random() * 3 :
@@ -6993,9 +7318,20 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           const sway = Math.sin(this.clock * 1.4 + i * 2.1);
           return i === 2 ? {a, moveA: sway >= 0 ? Math.PI / 2 : -Math.PI / 2, pace: 0.42} : {a};
         }
+        if (lobby) return lobbyThink(this, i, dt);
+        if (p.air === 'plane' || p.air === 'chute') return skyThink(this, i);
         return think(this, i, dt);
       });
       s.players.forEach((p, i) => {
+        if (p.alive && (p.air === 'plane' || p.air === 'chute')) {
+          // On the plane or under the canopy: a fresh press of fire or Q jumps; nothing else.
+          const press = (!!controls[i].skill && !this.skillHeld[i]) || (!!controls[i].fire && !this.fireHeld[i]) || !!controls[i].jump;
+          this.skillHeld[i] = !!controls[i].skill;
+          this.fireHeld[i] = !!controls[i].fire;
+          this.waitRelease[i] = true;  // landing with fire held does not shoot until it is let go
+          this.skyStep(p, i, controls[i], dt, press);
+          return;
+        }
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
           this.revive(p, i, {x: p.spawnX ?? p.x, y: p.spawnY ?? p.y}, 0.4);
@@ -7187,6 +7523,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       s.rings = (s.rings || []).filter(r => this.advanceRing(r, dt));
       this.hideInBushes(before, dt);
       if (isTest) return;  // training yard: no rounds
+      if (lobby) { this.keepInYard(); return; }  // waiting yard: nobody falls, no round end
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
@@ -7247,6 +7584,163 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
       }
     }
 
+    // Waiting yard cells for `count` heroes: the apron and runway first, shuffled.
+    yardSpawns(count) {
+      const y = this.state.yard, t = this.state.terrain || '';
+      const x0 = Math.round(y.x / TILE), y0 = Math.round(y.y / TILE), x1 = x0 + Math.round(y.w / TILE) - 1, y1 = y0 + Math.round(y.h / TILE) - 1;
+      const open = [], rest = [];
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+        const i = cx + cy * this.cols;
+        ('tr'.includes(t[i]) ? open : t[i] === 'w' ? [] : rest).push(i);
+      }
+      const cells = [...open.sort(() => Math.random() - 0.5), ...rest.sort(() => Math.random() - 0.5)];
+      if (!cells.length) cells.push(x0 + y0 * this.cols);
+      return Array.from({length: count}, (_, k) => cells[k % cells.length]);
+    }
+
+    // Waiting yard: bots due come in; when the wait is over everyone boards.
+    lobbyStep() {
+      const s = this.state;
+      while (this.arrivals.length && this.arrivals[0].at <= this.clock) {
+        const {i} = this.arrivals.shift();
+        this.arrive(s.players[i], i);
+      }
+      // Every place taken by a person: no need to wait out the clock.
+      if (s.time > 3 && s.players.every(p => !p.bot)) s.time = 3;
+      if (s.time <= 1e-8) this.board();
+    }
+
+    arrive(p, i) {
+      if (!p.away) return;
+      p.away = false;
+      p.alive = true;
+      this.emit('join', p, i);
+    }
+
+    // The wait is over: the last bots come aboard, the match clock starts and the plane takes off.
+    board() {
+      const s = this.state;
+      this.lobbyDone = true;
+      this.arrivals = [];
+      s.players.forEach((p, i) => this.arrive(p, i));
+      s.phase = 'play';
+      s.time = this.roundTime;
+      if (this.drop) this.startDrop();
+    }
+
+    // Nobody leaves the waiting yard (a leap's landing mark included).
+    keepInYard() {
+      const y = this.state.yard;
+      if (!y) return;
+      const inX = v => clamp(v, y.x + RADIUS + 2, y.x + y.w - RADIUS - 2), inY = v => clamp(v, y.y + RADIUS + 2, y.y + y.h - RADIUS - 2);
+      for (const p of this.state.players) {
+        if (!p.alive) continue;
+        p.x = inX(p.x); p.y = inY(p.y);
+        if (Number.isFinite(p.leapX)) { p.leapX = inX(p.leapX); p.leapY = inY(p.leapY); }
+      }
+    }
+
+    // An online player who joins during the wait takes bot `i`'s place. Host only, lobby only.
+    seat(i, {name, tankId, color} = {}) {
+      const s = this.state, p = s.players[i];
+      if (!p || !p.bot || s.phase !== 'lobby') return false;
+      this.switchHero(i, CHARACTERS[tankId] ? tankId : p.tankId);
+      Object.assign(p, {
+        name: typeof name === 'string' && name ? name : p.name, bot: false, power: '',
+        color: Number.isInteger(color) && color >= 0 && color < 4 ? color : p.color
+      });
+      this.untrained[i] = false;
+      if (this.brains[i]) this.brains[i].noise = null;
+      this.arrivals = this.arrivals.filter(a => a.i !== i);
+      this.arrive(p, i);
+      return true;
+    }
+
+    // The plane's straight line across the map through a point near the middle, from a random side.
+    startDrop() {
+      const s = this.state, W = this.worldW, H = this.worldH;
+      const a = Math.random() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+      const cx = W / 2 + (Math.random() - 0.5) * W * 0.3, cy = H / 2 + (Math.random() - 0.5) * H * 0.3;
+      let t0 = -Infinity, t1 = Infinity;
+      for (const [o, d, max] of [[cx, dx, W], [cy, dy, H]]) {
+        if (Math.abs(d) < 1e-6) continue;
+        const ta = -o / d, tb = (max - o) / d;
+        t0 = Math.max(t0, Math.min(ta, tb));
+        t1 = Math.min(t1, Math.max(ta, tb));
+      }
+      const len = t1 - t0 + 2 * PLANE.margin;
+      const x0 = cx + dx * (t0 - PLANE.margin), y0 = cy + dy * (t0 - PLANE.margin);
+      const plane = s.plane = {x: x0, y: y0, a, x0, y0, x1: x0 + dx * len, y1: y0 + dy * len, t: 0,
+        dur: len / PLANE.speed, open: PLANE.margin / PLANE.speed, close: (len - PLANE.margin - PLANE.edge * TILE) / PLANE.speed};
+      s.players.forEach((p, i) => {
+        if (!p.alive) return;
+        Object.assign(p, {air: 'plane', x: clamp(x0, RADIUS + 4, W - RADIUS - 4), y: clamp(y0, RADIUS + 4, H - RADIUS - 4), skillTime: 0, charge: 0, recover: 0});
+        delete p.leapX; delete p.leapY; delete p.alt;
+        if (p.bot && this.brains[i]) this.brains[i].drop = pickLanding(this, plane);
+      });
+      if (s.zone) s.zone.wait += plane.close + CHUTE.time;
+      this.emit('takeoff', plane, -1);
+    }
+
+    advancePlane(dt) {
+      const s = this.state, plane = s.plane;
+      plane.t += dt;
+      const k = Math.min(1, plane.t / plane.dur);
+      plane.x = plane.x0 + (plane.x1 - plane.x0) * k;
+      plane.y = plane.y0 + (plane.y1 - plane.y0) * k;
+      let aboard = 0;
+      s.players.forEach((p, i) => {
+        if (p.air !== 'plane') return;
+        if (!p.alive) { p.air = ''; return; }
+        // The plane starts and ends off the map; its passengers stay on it (seen at the nearest edge).
+        p.x = clamp(plane.x, RADIUS + 4, this.worldW - RADIUS - 4);
+        p.y = clamp(plane.y, RADIUS + 4, this.worldH - RADIUS - 4);
+        if (plane.t >= plane.close) this.jump(p, i);
+        else aboard++;
+      });
+      plane.aboard = aboard;
+      if (plane.t >= plane.dur) s.plane = null;
+    }
+
+    // In the plane: wait for a press (once the door is open). Under the canopy: steer, come down.
+    skyStep(p, i, input, dt, press) {
+      if (p.air === 'plane') {
+        const plane = this.state.plane;
+        if (!plane) this.jump(p, i);
+        else if (press && plane.t >= plane.open) this.jump(p, i);
+        return;
+      }
+      const [vx, vy] = moveVector(input);
+      if (vx || vy) {
+        p.body = Math.atan2(vy, vx);
+        p.x = clamp(p.x + vx * CHUTE.speed * dt, RADIUS + 4, this.worldW - RADIUS - 4);
+        p.y = clamp(p.y + vy * CHUTE.speed * dt, RADIUS + 4, this.worldH - RADIUS - 4);
+      }
+      if (Number.isFinite(input.a)) p.a = heading(input.a);
+      p.skyT = Math.max(0, (p.skyT || 0) - dt);
+      p.alt = p.skyT / CHUTE.time;
+      if (!p.skyT) this.land(p, i);
+    }
+
+    jump(p, i) {
+      const plane = this.state.plane;
+      if (plane) { p.x = plane.x; p.y = plane.y; }
+      p.x = clamp(p.x, RADIUS + 4, this.worldW - RADIUS - 4);
+      p.y = clamp(p.y, RADIUS + 4, this.worldH - RADIUS - 4);
+      p.air = 'chute';
+      p.skyT = CHUTE.time;
+      p.alt = 1;
+      this.emit('jump', p, i);
+    }
+
+    land(p, i) {
+      p.air = '';
+      delete p.alt; delete p.skyT;
+      separateFromWalls(p, this.state.walls);
+      p.recover = CHUTE.recover;
+      this.emit('land', p, i);
+    }
+
     // Bushes: standing in one hides you, until you attack or use a skill (a cooldown that went
     // up this tick) or a fight touches you; then you are seen for BUSH.reveal seconds.
     hideInBushes(before, dt) {
@@ -7278,6 +7772,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   Engine.BUSH = BUSH;
   Engine.WATER = WATER;
   Engine.PORTAL = PORTAL;
+  Engine.LOBBY = LOBBY;
+  Engine.PLANE = PLANE;
+  Engine.CHUTE = CHUTE;
   Engine.QUICK_LAYOUTS = QUICK_LAYOUTS.map(l => l.name);
   // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
   Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};
@@ -7329,6 +7826,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 <script>
 // Camera zoom while playing (not on a shared screen): >1 shows less of the map, bigger heroes.
 const CAMERA_ZOOM = 1.5;
+// Big maps: ground painted in CHUNK px squares, at most CHUNK_CACHE kept (see Arena.blitGround).
+const CHUNK = 512, CHUNK_CACHE = 40;
 // How high (px) Lao Thủ flies up for Thiên Thương Giáng.
 const SKY = 120;
 const RADIUS_PX = 17;  // hero body radius (Engine RADIUS), for drawing melee reach
@@ -7516,19 +8015,18 @@ class Arena {
     return {tanks,pickups};
   }
 
-  // Bake entire pixel dungeon maze (compact, explore, or 65x45 mega map!) + minimap & fog cache.
+  // Bake the ground (terrain, then walls) + minimap & fog cache. Up to the 65x45 island it is one
+  // canvas; a bigger map (the 129x89 island) would pass the canvas size phones allow (about 16.7M
+  // pixels on iOS), so it is painted in CHUNK px squares the first time they come into view and
+  // kept in a cache of at most CHUNK_CACHE squares (see blitGround).
   bake(state){
     const W=this.worldW=state.worldW||960;
     const H=this.worldH=state.worldH||576;
     this.mode=state.mode||'quick';
-    this.gridCols=W>=3200?8:6;
-    this.gridRows=H>=2000?6:4;
-    this.ground=document.createElement('canvas');
-    this.ground.width=W; this.ground.height=H;
-    const c=this.ground.getContext('2d');
-    c.imageSmoothingEnabled=false;
-    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-    let seed=state.round*97+13;
+    this.gridCols=W>=6400?10:W>=3200?8:6;
+    this.gridRows=H>=4800?8:H>=2000?6:4;
+    this.bakeSeed=state.round*97+13;
+    let seed=this.bakeSeed;
     const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
 
     // Ground by terrain letter and the mode's theme, then the walls (see MAP_THEMES).
@@ -7537,34 +8035,34 @@ class Arena {
     this.theme=MAP_THEMES[state.mapTheme]||MAP_THEMES[this.mode]||MAP_THEMES.quick;
     this.land=typeof state.terrain==='string'&&state.terrain.length===this.cols*this.rows?state.terrain:'';
     const explore=this.mode==='explore';
-    box('#1c192c',0,0,W,H);
     this.waterCells=[];this.bushCells=[];
     for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
       const ch=this.landAt(cx,cy);
       if(ch==='w')this.waterCells.push(cx+cy*this.cols);
       if(ch==='b')this.bushCells.push(cx+cy*this.cols);
-      this.paintTile(c,box,ch==='b'?this.theme.ground:ch,cx*64,cy*64,rand,cx,cy);
-    }
-    for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++)this.paintEdges(c,box,this.landAt(cx,cy),cx,cy);
-    for(const cell of this.bushCells){
-      const x=(cell%this.cols)*64,y=Math.floor(cell/this.cols)*64;
-      box('rgba(6, 14, 8, 0.32)',x+4,y+8,56,54);
     }
     // Thám Hiểm: the stairs the heroes came down, in a corner of the entrance hall.
     const hall=explore&&(state.landmarks||[]).find(m=>m.name==='Sảnh Vào');
+    this.stairs=null;
     if(hall){
       const hx=Math.floor(hall.x/64),hy=Math.floor(hall.y/64);
-      const cell=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,0]].map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>this.landAt(x,y)==='t')||[hx,hy];
-      const x=cell[0]*64+8,y=cell[1]*64+8;
-      box('#14101d',x-2,y-2,52,52);
-      for(let k=0;k<6;k++){const g=40+k*22;box('rgb('+g+','+(g-4)+','+(g+18)+')',x,y+k*8,48,8);box('#14101d',x,y+k*8+7,48,1);}
-      box('#8a84a8',x,y,2,48);box('#8a84a8',x+46,y,2,48);
+      this.stairs=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,0]].map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>this.landAt(x,y)==='t')||[hx,hy];
     }
-    this.paintWalls(c,state.walls,rand);
+    this.bakeWalls=state.walls;
+    this.torches=[];
+    this.chunks=W*H>13e6?new Map():null;
+    if(this.chunks)this.ground=null;
+    else{
+      this.ground=document.createElement('canvas');
+      this.ground.width=W; this.ground.height=H;
+      const c=this.ground.getContext('2d');
+      c.imageSmoothingEnabled=false;
+      this.paintRegion(c,0,0,this.cols,this.rows,rand);
+    }
     this.areaName='';this.banner=null;
 
-    // Pre-render crisp minimap maze cache (higher resolution for 65x45 mega-map!)
-    const mw=W>=3200?480:360, mh=Math.round(mw*H/W);
+    // Pre-render crisp minimap maze cache (higher resolution for the big islands)
+    const mw=W>=6400?720:W>=3200?480:360, mh=Math.round(mw*H/W);
     this.miniWalls=document.createElement('canvas');
     this.miniWalls.width=mw; this.miniWalls.height=mh;
     const mc=this.miniWalls.getContext('2d');
@@ -7603,6 +8101,71 @@ class Arena {
     }else{
       this.fog=null;
       this.exploredCells=null;
+    }
+  }
+
+  // Paint cells cx0..cx1-1, cy0..cy1-1 (tiles, edges, bush shade, stairs) and the walls over them.
+  // `seq` is one random stream for a whole-map bake; without it every cell and wall gets its own
+  // stream, so a cell looks the same in whichever chunk it is painted.
+  paintRegion(c,cx0,cy0,cx1,cy1,seq){
+    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+    cx0=Math.max(0,cx0);cy0=Math.max(0,cy0);cx1=Math.min(this.cols,cx1);cy1=Math.min(this.rows,cy1);
+    box('#1c192c',cx0*64,cy0*64,(cx1-cx0)*64,(cy1-cy0)*64);
+    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++){
+      const ch=this.landAt(cx,cy);
+      this.paintTile(c,box,ch==='b'?this.theme.ground:ch,cx*64,cy*64,seq||this.cellRand(cx,cy),cx,cy);
+    }
+    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++)this.paintEdges(c,box,this.landAt(cx,cy),cx,cy);
+    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++){
+      if(this.landAt(cx,cy)==='b')box('rgba(6, 14, 8, 0.32)',cx*64+4,cy*64+8,56,54);
+    }
+    if(this.stairs&&this.stairs[0]>=cx0&&this.stairs[0]<cx1&&this.stairs[1]>=cy0&&this.stairs[1]<cy1){
+      const x=this.stairs[0]*64+8,y=this.stairs[1]*64+8;
+      box('#14101d',x-2,y-2,52,52);
+      for(let k=0;k<6;k++){const g=40+k*22;box('rgb('+g+','+(g-4)+','+(g+18)+')',x,y+k*8,48,8);box('#14101d',x,y+k*8+7,48,1);}
+      box('#8a84a8',x,y,2,48);box('#8a84a8',x+46,y,2,48);
+    }
+    const x0=cx0*64-16,y0=cy0*64-16,x1=cx1*64+16,y1=cy1*64+16;
+    const walls=seq?this.bakeWalls:this.bakeWalls.filter(w=>w.x<x1&&w.x+w.w>x0&&w.y<y1&&w.y+w.h>y0);
+    this.paintWalls(c,walls,seq);
+  }
+
+  // A random stream of its own for cell (or wall) a, b.
+  cellRand(a,b){
+    let seed=(Math.imul(a+7,73856093)^Math.imul(b+13,19349663)^this.bakeSeed)>>>0;
+    const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
+    rand(2);rand(2);
+    return rand;
+  }
+
+  // One chunk of a big map's ground, painted the first time it is asked for. The cache forgets
+  // the square used longest ago once it holds CHUNK_CACHE.
+  chunk(kx,ky){
+    const key=kx+ky*1000;
+    let canvas=this.chunks.get(key);
+    if(canvas){this.chunks.delete(key);this.chunks.set(key,canvas);return canvas}
+    const x0=kx*CHUNK,y0=ky*CHUNK;
+    canvas=document.createElement('canvas');
+    canvas.width=Math.min(CHUNK,this.worldW-x0);canvas.height=Math.min(CHUNK,this.worldH-y0);
+    const c=canvas.getContext('2d');
+    c.imageSmoothingEnabled=false;
+    c.translate(-x0,-y0);
+    this.paintRegion(c,Math.floor(x0/64),Math.floor(y0/64),Math.ceil((x0+canvas.width)/64),Math.ceil((y0+canvas.height)/64),null);
+    this.chunks.set(key,canvas);
+    while(this.chunks.size>CHUNK_CACHE)this.chunks.delete(this.chunks.keys().next().value);
+    return canvas;
+  }
+
+  // Draw the ground under the view (x, y, w, h in world px). A chunked map also paints one
+  // missing chunk next to the view per frame, so walking on rarely waits for one.
+  blitGround(c,x,y,w,h){
+    if(this.ground){c.drawImage(this.ground,x,y,w,h,x,y,w,h);return}
+    const kx0=Math.max(0,Math.floor(x/CHUNK)),ky0=Math.max(0,Math.floor(y/CHUNK));
+    const kx1=Math.min(Math.ceil(this.worldW/CHUNK)-1,Math.floor((x+w-1)/CHUNK)),ky1=Math.min(Math.ceil(this.worldH/CHUNK)-1,Math.floor((y+h-1)/CHUNK));
+    for(let ky=ky0;ky<=ky1;ky++)for(let kx=kx0;kx<=kx1;kx++)c.drawImage(this.chunk(kx,ky),kx*CHUNK,ky*CHUNK);
+    const maxX=Math.ceil(this.worldW/CHUNK)-1,maxY=Math.ceil(this.worldH/CHUNK)-1;
+    for(let ky=Math.max(0,ky0-1);ky<=Math.min(maxY,ky1+1);ky++)for(let kx=Math.max(0,kx0-1);kx<=Math.min(maxX,kx1+1);kx++){
+      if(!this.chunks.has(kx+ky*1000)){this.chunk(kx,ky);return}
     }
   }
 
@@ -7774,13 +8337,13 @@ class Arena {
   }
 
   // Walls cut into 64 px pieces so each piece takes the material of the ground around it.
-  paintWalls(c,walls,rand){
+  paintWalls(c,walls,seq){
     const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
     const W=this.worldW,H=this.worldH,T=64;
     for(const {x,y,w,h} of walls)box('rgba(11, 8, 20, 0.5)',x+2,y+4,w+2,h+5);
-    this.torches=[];
     for(const wall of walls){
       const {x,y,w,h}=wall;
+      const rand=seq||this.cellRand(x*3+w,y*5+h);
       const horiz=w>=h;
       const border=horiz?(y<=0||y+h>=H):(x<=0||x+w>=W);
       box('#14101d',x-1,y-1,w+2,h+2);
@@ -8025,6 +8588,9 @@ class Arena {
   // "You are entering ..." banner (Chạy Bo and Thám Hiểm), from the landmark you stand closest to.
   areaBanner(s,meP,dt){
     if(!meP?.alive||!(s.mode==='royale'||s.mode==='explore')||!s.landmarks?.length)return;
+    // In the plane or under the canopy the top of the screen says what to do; the place's name
+    // comes once you touch down.
+    if(meP.air==='plane'||meP.air==='chute'||s.phase==='lobby'){this.banner=null;return;}
     let best=null,bestD=Infinity;
     for(const m of s.landmarks){
       const d=Math.hypot(m.x-meP.x,m.y-meP.y);
@@ -8043,6 +8609,136 @@ class Arena {
     c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(480-w/2-46,78,w+92,38);
     c.fillStyle='#ffcf40';c.fillRect(480-w/2-38,96,24,2);c.fillRect(480+w/2+14,96,24,2);
     c.strokeText(this.banner.text,480,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,480,105);
+    c.restore();
+  }
+
+  // ---- Chạy Bo opening: waiting yard, plane, parachutes ------------------------------------------
+  // The waiting yard's edge: a dashed yellow line on the ground and its name.
+  drawYard(y,t){
+    const c=this.ctx;
+    c.save();
+    c.strokeStyle='rgba(255, 207, 64, 0.85)';c.lineWidth=3;c.setLineDash([12,8]);c.lineDashOffset=-t*24;
+    c.strokeRect(y.x+6,y.y+6,y.w-12,y.h-12);
+    c.setLineDash([]);
+    c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='rgba(20, 16, 29, 0.7)';
+    c.strokeText('SẢNH CHỜ',y.x+y.w/2,y.y+y.h/2+8);c.fillStyle='rgba(255, 207, 64, 0.55)';c.fillText('SẢNH CHỜ',y.x+y.w/2,y.y+y.h/2+8);
+    c.restore();
+  }
+
+  // The plane (painted once into a sprite, heading east) and a matching shadow.
+  planeArt(){
+    if(this.planeSprites)return this.planeSprites;
+    const S=200, h=S/2;
+    const make=()=>{const cv=document.createElement('canvas');cv.width=S;cv.height=S;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;return [cv,c]};
+    const [plane,c]=make();
+    const ink='#14101d', body='#d4d9e6', shade='#a3aac2', dark='#69718f', accent='#f0a93a';
+    const parts=[
+      [-84,-5,16,10],[-70,-9,22,18],[-50,-13,100,26],[50,-10,12,20],[62,-6,6,12],  // fuselage
+      [-10,-92,24,184],                                                         // wing
+      [-82,-34,14,68],                                                          // tail plane
+      [6,-67,20,10],[6,-39,20,10],[6,29,20,10],[6,57,20,10]                     // engines
+    ];
+    for(const [x,y,w,hh] of parts){c.fillStyle=ink;c.fillRect(h+x-2,h+y-2,w+4,hh+4);}
+    const box=(color,x,y,w,hh)=>{c.fillStyle=color;c.fillRect(h+x,h+y,w,hh)};
+    box(shade,-10,-92,24,184);box(body,-8,-90,20,180);box(dark,8,-90,4,180);       // wing, trailing edge darker
+    box(accent,-8,-92,20,8);box(accent,-8,84,20,8);                                // wing tips
+    box(shade,-82,-34,14,68);box(body,-80,-32,10,64);
+    box(shade,-84,-5,16,10);box(shade,-70,-9,22,18);box(body,-70,-7,20,14);
+    box(shade,-50,-13,100,26);box(body,-50,-11,100,18);box(dark,-50,5,100,2);
+    box(accent,-48,-3,96,3);                                                       // a stripe down the body
+    box(shade,50,-10,12,20);box(body,50,-8,12,14);box(shade,62,-6,6,12);
+    box('#24305a',50,-7,8,14);box('#6f8fd6',51,-6,3,4);                            // cockpit
+    for(const y of [-67,-39,29,57]){box(dark,6,y,20,10);box(shade,8,y+2,16,6);box('#3a3f58',26,y+3,3,4);}
+    for(let x=-40;x<44;x+=12)box(dark,x,-11,1,16);                                 // panel lines
+    box(dark,-84,-1,26,2);                                                         // the fin seen from above
+    const [shadow,sc]=make();
+    sc.drawImage(plane,0,0);sc.globalCompositeOperation='source-in';sc.fillStyle='#000';sc.fillRect(0,0,S,S);
+    return (this.planeSprites={plane,shadow,half:h});
+  }
+
+  // In the sky, over everything on the ground: parachutes (with their shadows) and the plane.
+  drawSky(s,me,t,dt,inView){
+    const c=this.ctx, chutes=s.players.map((p,i)=>[p,i]).filter(([p])=>p.alive&&p.air==='chute'&&inView(p.x,p.y,160));
+    for(const [p] of chutes){
+      const k=p.alt??0;
+      c.fillStyle='rgba(8, 6, 16, '+(0.18+0.22*(1-k)).toFixed(2)+')';
+      c.beginPath();c.ellipse(Math.round(p.x),Math.round(p.y+14),10+8*(1-k),4+3*(1-k),0,0,Math.PI*2);c.fill();
+    }
+    const pl=s.plane;
+    if(pl&&inView(pl.x,pl.y,260)){
+      const art=this.planeArt();
+      c.save();c.globalAlpha=.24;c.translate(Math.round(pl.x+90),Math.round(pl.y+120));c.rotate(pl.a);c.scale(.85,.85);
+      c.drawImage(art.shadow,-art.half,-art.half);c.restore();
+    }
+    // Back to front by height: the highest canopy last.
+    chutes.sort((a,b)=>(a[0].alt??0)-(b[0].alt??0));
+    for(const [p,i] of chutes){
+      const k=p.alt??0, lift=Math.round(16+70*k), scale=1+0.45*k;
+      const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:i%4, [light,deep]=paints[ci];
+      c.save();
+      c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);
+      // Canopy: a striped dome with lines down to the harness.
+      // High enough that the health bar over the head sits under it.
+      const sway=Math.sin(t*2.2+i)*2, top=-86;
+      c.strokeStyle='#14101d';c.lineWidth=1;
+      c.beginPath();c.moveTo(-23+sway,top+18);c.lineTo(-7,-10);c.moveTo(23+sway,top+18);c.lineTo(7,-10);c.stroke();
+      c.fillStyle='#14101d';c.beginPath();c.ellipse(sway,top+18,27,20,0,Math.PI,0);c.fill();
+      for(let k2=0;k2<5;k2++){
+        c.fillStyle=k2%2?'#f4f1ff':light;
+        c.beginPath();c.moveTo(sway,top+18);c.ellipse(sway,top+18,25,18,0,Math.PI+k2*Math.PI/5,Math.PI+(k2+1)*Math.PI/5);c.closePath();c.fill();
+      }
+      c.fillStyle=deep;c.fillRect(-25+sway,top+16,50,3);
+      c.restore();
+      c.save();
+      c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);c.translate(-Math.round(p.x),-Math.round(p.y));
+      this.tank(p,i,i===me,false,t,dt);
+      c.restore();
+    }
+    if(pl&&inView(pl.x,pl.y,260)){
+      const art=this.planeArt();
+      c.save();c.translate(Math.round(pl.x),Math.round(pl.y));c.rotate(pl.a);
+      c.drawImage(art.plane,-art.half,-art.half);
+      // Propellers: a flickering blur in front of each engine; lights on the wing tips.
+      for(const y of [-62,-34,34,62]){
+        c.fillStyle='rgba(235, 240, 255, '+(0.35+0.25*Math.sin(t*70+y)).toFixed(2)+')';
+        c.fillRect(29,y-13,2,26);
+      }
+      if(Math.floor(t*2)%2===0){c.fillStyle='#ff4d6d';c.fillRect(-4,-92,4,4);c.fillStyle='#7be053';c.fillRect(-4,88,4,4);}
+      c.restore();
+      // Exhaust: a few grey puffs behind the engines.
+      if(!this.reduced&&Math.random()<dt*30){
+        const back=-30, side=[-62,-34,34,62][Math.floor(Math.random()*4)];
+        const ca=Math.cos(pl.a), sa=Math.sin(pl.a);
+        this.particles.push({x:pl.x+back*ca-side*sa,y:pl.y+back*sa+side*ca,vx:-ca*60,vy:-sa*60,ttl:.35,color:'rgba(220, 226, 240, .6)',size:3});
+      }
+      // The engines' drone while you are aboard.
+      if(s.players[me]?.air==='plane'&&t-(this.humAt||0)>0.5){this.humAt=t;this.sound('hum');}
+    }
+  }
+
+  // Waiting yard, plane and glide: what to do now, at the top of the screen.
+  dropBanner(s,meP,t){
+    let title='',line='';
+    if(s.phase==='lobby'){
+      const here=s.players.filter(p=>!p.away).length;
+      title='SẢNH CHỜ · MÁY BAY CẤT CÁNH SAU '+Math.ceil(s.time)+'s';
+      line='Đã vào '+here+'/'+s.players.length+' · chạy thử, bắn thử thoải mái, ở đây không ai mất máu';
+    }else if(meP?.alive&&meP.air==='plane'&&s.plane){
+      const open=s.plane.t>=s.plane.open;
+      title=open?'TRÊN MÁY BAY · BẤM BẮN HOẶC Q ĐỂ NHẢY DÙ':'TRÊN MÁY BAY · CỬA MỞ KHI BAY VÀO ĐẢO';
+      line='Còn '+(s.plane.aboard??0)+' người trên máy bay · [M] xem bản đồ chọn chỗ đáp · cuối đường bay tự nhảy';
+    }else if(meP?.alive&&meP.air==='chute'){
+      title='ĐANG NHẢY DÙ · ĐỘ CAO '+Math.round((meP.alt??0)*100)+'%';
+      line='Lái dù bằng phím di chuyển · chưa bắn được, cũng không trúng đạn';
+    }
+    if(!title)return;
+    const c=this.ctx;
+    c.save();
+    c.fillStyle='rgba(10, 8, 18, 0.62)';c.fillRect(200,58,548,48);
+    c.font='900 17px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
+    c.strokeText(title,474,80,532);c.fillStyle='#ffcf40';c.fillText(title,474,80,532);
+    c.font='700 12px VN, sans-serif';c.lineWidth=3;
+    c.strokeText(line,474,98,532);c.fillStyle='#d8d2f0';c.fillText(line,474,98,532);
     c.restore();
   }
 
@@ -8551,7 +9247,8 @@ class Arena {
       }
       return;
     }
-    this.sound(type);
+    if((type==='jump'||type==='land')&&player!==this.me){/* only your own jump and landing are heard */}
+    else this.sound(type);
     // Lao Thủ's slash: bold tapered steel-and-crimson spear cleave + directional steel sparks!
     if(type==='slash'){
       const p=this.s?.players?.[player];
@@ -8592,6 +9289,24 @@ class Arena {
       }
       return;
     }
+    if(type==='jump'||type==='land'){
+      // Jumping out of the plane: a gust of air; landing: a ring of dust.
+      const land=type==='land';
+      for(let k=0;k<(land?14:8);k++){
+        const a=k/(land?14:8)*6.28, sp=(land?70:40)*(.5+Math.random()*.6);
+        this.particles.push({x,y:y+(land?12:0),vx:sp*Math.cos(a),vy:sp*Math.sin(a)*(land?.55:1),ttl:.22+Math.random()*.16,
+          color:land?(k%2?'#a89a7a':'#cdbf9b'):'#e8f1ff',size:land?3:2});
+      }
+      return;
+    }
+    if(type==='join'){
+      for(let k=0;k<10;k++){
+        const a=k/10*6.28, sp=40+Math.random()*30;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-20,ttl:.3+Math.random()*.15,color:k%2?'#ffe875':'#ffffff',size:2});
+      }
+      return;
+    }
+    if(type==='takeoff'){this.sound('takeoff');return;}
     if(type==='warp'){
       // Teleport gate: a ring of bright sparks where the hero goes in and where they come out.
       for(let k=0;k<14;k++){
@@ -8879,7 +9594,7 @@ class Arena {
     const chargeFrac=chargeMax&&p.charge>0?Math.min(1,p.charge/chargeMax):0;
     const reloadProg=(gunSpec?.reload&&p.reload>0)?Math.max(0,Math.min(0.999,1-p.reload/gunSpec.reload)):0;
     const L=window.Engine?.LEAP, P=window.Engine?.PUPPET;
-    const air=(L||P)&&p.air?p.air:'';
+    const air=(L||P)&&p.air&&p.air!=='chute'&&p.air!=='plane'?p.air:'';
     const isDrillAir=air==='drillUp'||air==='drillDown';
     const leaping=!!air;
     const phase=air==='up'?Math.max(0,Math.min(1,1-p.skillTime/L.rise)):
@@ -10668,9 +11383,27 @@ class Arena {
       c.fillRect(Math.round(cx-1),Math.round(cy-1),2,2);
     }
 
+    // The plane's flight path and the plane.
+    if(s.plane){
+      const pl=s.plane;
+      c.strokeStyle='#14101d';c.lineWidth=full?4.5:3;
+      c.beginPath();c.moveTo(rx+pl.x0*sx,ry+pl.y0*sy);c.lineTo(rx+pl.x1*sx,ry+pl.y1*sy);c.stroke();
+      c.strokeStyle='#ffe875';c.lineWidth=full?2.5:1.5;c.setLineDash(full?[9,6]:[4,3]);c.lineDashOffset=-t*(full?18:8);
+      c.beginPath();c.moveTo(rx+pl.x0*sx,ry+pl.y0*sy);c.lineTo(rx+pl.x1*sx,ry+pl.y1*sy);c.stroke();c.setLineDash([]);c.lineDashOffset=0;
+      const px=rx+pl.x*sx, py=ry+pl.y*sy, k=full?9:6;
+      c.save();c.translate(px,py);c.rotate(pl.a);
+      c.fillStyle='#14101d';c.fillRect(-k-1,-2.5,2*k+2,5);c.fillRect(-2.5,-k-1,5,2*k+2);
+      c.fillStyle='#fff3c4';c.fillRect(-k,-1.5,2*k,3);c.fillRect(-1.5,-k,3,2*k);c.fillRect(-k,-k*.45,2.5,k*.9);
+      c.restore();
+      if(full&&s.players[me]?.air==='plane'){c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffe875';c.fillText('BẠN',px,py-13);}
+    }
+    // Big island: foes show only when near you (as the bots know only near foes).
+    const meNow=s.players[me], near=this.worldW*this.worldH>30e6&&meNow?.alive&&s.mode==='royale'?1500:0;
     // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
     s.players.forEach((p,i)=>{
-      if(!p.alive||!this.seen(p,i))return;
+      if(!p.alive||!this.seen(p,i)||p.away)return;
+      if(p.air==='plane')return;  // aboard: the plane shows them
+      if(near&&i!==me&&Math.hypot(p.x-meNow.x,p.y-meNow.y)>near)return;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
       const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
       if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
@@ -10709,7 +11442,7 @@ class Arena {
       c.font='900 12px VN, sans-serif';
       c.fillStyle='#b2aacf';
       c.textAlign='center';
-      const letters='ABCDEFGH'.slice(0,this.gridCols).split('');
+      const letters='ABCDEFGHIJ'.slice(0,this.gridCols).split('');
       letters.forEach((ch,i)=>c.fillText(ch,rx+(i+0.5)*rw/this.gridCols,ry-9));
       c.textAlign='right';
       for(let i=0;i<this.gridRows;i++)c.fillText(String(i+1),rx-9,ry+(i+0.5)*rh/this.gridRows+4);
@@ -10730,7 +11463,7 @@ class Arena {
         c.fillStyle='#b2aacf';c.fillText(dash,rx+5+w,ry+rh+18);
         c.fillStyle=TEAM_COLORS.B;c.fillText(s.teamScore.B+' Đỏ',rx+5+w+c.measureText(dash).width,ry+rh+18);
       }else if(s.zone){
-        const zTxt=s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU!':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s';
+        const zTxt=s.phase==='lobby'?'Sảnh chờ · '+Math.ceil(s.time)+'s':s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU!':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s';
         c.fillStyle=s.zone.shrinking?'#64f4ff':'#ffcf40';
         c.fillText(zTxt,rx+5,ry+rh+18);
       }else{
@@ -10749,7 +11482,11 @@ class Arena {
     this.lastDt=dt;
     this.hearts=s.hearts||0;
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
-    const Z=this.zoom=me===-1?1:CAMERA_ZOOM;
+    // Further out on the plane and under the canopy, so you can pick a landing spot.
+    const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
+    const goalZ=me===-1?1:sky?.air==='plane'?0.85:sky?1.05+0.45*(1-(sky.alt??1)):CAMERA_ZOOM;
+    this.zoomNow=this.round===s.round&&this.zoomNow?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*2.5)):goalZ;
+    const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
@@ -10767,7 +11504,8 @@ class Arena {
     const myDrone=meP?.alive&&meP.piloting?(s.missiles||[]).find(m=>m.drone&&m.owner===me):null;
     const target=myDrone||(meP?.alive?meP:(meP?.team&&s.players.find(p=>p.alive&&p.team===meP.team))||s.players.find(p=>p.alive));
     if(target&&(this.worldW>VW||this.worldH>VH)){
-      const g=camGoal(target);
+      // Under a canopy the hero is drawn high up: aim the camera a bit above, so all of it shows.
+      const g=camGoal(target.air==='chute'?{x:target.x,y:target.y-24-40*(target.alt??0)}:target.air==='plane'&&s.plane?s.plane:target);
       const smooth=1-Math.exp(-dt*10);
       this.camX+=(g.x-this.camX)*smooth;
       this.camY+=(g.y-this.camY)*smooth;
@@ -10793,7 +11531,7 @@ class Arena {
     const sliceW=Math.min(Math.ceil(VW)+2,this.worldW), sliceH=Math.min(Math.ceil(VH)+2,this.worldH);
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
-    c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
+    this.blitGround(c,sx0,sy0,sliceW,sliceH);
     this.drawWater(t,inView);
     this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
@@ -10865,7 +11603,9 @@ class Arena {
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);
+    if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
     s.players.forEach((p,i)=>{
+      if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
       if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
       this.tank(p,i,i===me,s.phase==='countdown',t,dt);
       if(p.alive&&!p.air&&this.waterCells?.length&&this.landAt(Math.floor(p.x/64),Math.floor(p.y/64))==='w')this.wade(p,t);
@@ -10904,7 +11644,8 @@ class Arena {
     }
     c.globalAlpha=1;
     this.labels.length=n;
-    this.drawZoneWorld(s.zone,t);
+    if(s.phase!=='lobby')this.drawZoneWorld(s.zone,t);
+    this.drawSky(s,me,t,dt,inView);
     c.restore();
 
     // Subtle dungeon torchlight vignette in Explore mode
@@ -10919,6 +11660,7 @@ class Arena {
 
     this.areaBanner(s,meP,dt);
     this.mapTitle(s);
+    this.dropBanner(s,meP,t);
 
     // Đấu Đội: fallen, counting down to the respawn.
     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
@@ -11143,6 +11885,12 @@ function sound(type){
     case 'throw':tone(520,160,.14,.04,0,'triangle');tone(1200,700,.08,.02,0,'sine');break;
     case 'charged':tone(1320,1320,.06,.035,0,'square');tone(1760,1760,.08,.03,.06,'square');break;
     case 'leap':tone(300,900,.22,.05,0,'triangle');break;
+    // Chạy Bo opening: engines' drone aboard, the plane taking off, the jump, the canopy, touchdown.
+    case 'hum':tone(62,58,.55,.018,0,'sawtooth');tone(124,118,.5,.008,0,'square');break;
+    case 'takeoff':tone(70,190,1.4,.035,0,'sawtooth');break;
+    case 'jump':tone(900,240,.32,.035,0,'triangle');tone(180,520,.18,.03,.24,'square');break;
+    case 'land':tone(150,48,.2,.06,0,'square');break;
+    case 'join':tone(880,1320,.07,.012,0,'triangle');break;
     case 'slam':tone(160,40,.32,.1,0,'sawtooth');tone(900,300,.12,.04,0,'square');break;
     case 'dive':tone(1100,260,.3,.05,0,'triangle');break;
     case 'slash':tone(900,200,.1,.05,0,'sawtooth');tone(2400,900,.06,.02,0,'sine');break;
@@ -11508,9 +12256,9 @@ $('shop').onclick=openShop;
 const GAME_MODES={
   royale:{
     id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
-    badge:'ĐẢO 65×45 · 12 NGƯỜI · 10 PHÚT',accent:'#38bdf8',
-    desc:'Hòn đảo 65×45 có làng, sông, rừng, nông trại, Thành Cổ và cổng dịch chuyển nối các nơi xa. 12 chiến binh, vòng bo thu hẹp nhiều tầng, bụi cỏ để nấp & bản đồ chiến thuật [M].',
-    opts:{mode:'royale',cols:65,rows:45,zone:true,roundTime:600,target:1}
+    badge:'ĐẢO 129×89 · 20 NGƯỜI · SẢNH CHỜ · MÁY BAY',accent:'#38bdf8',
+    desc:'Hòn đảo lớn 129×89 có sân bay, 2 thị trấn, hàng chục làng, nông trại, rừng, hồ, Thành Cổ và cổng dịch chuyển. Chờ ở sảnh tới khi đủ 20 người, lên máy bay bay ngang đảo, tự chọn lúc nhảy dù và chỗ đáp. Vòng bo thu hẹp nhiều tầng, bụi cỏ để nấp & bản đồ chiến thuật [M].',
+    opts:{mode:'royale',cols:129,rows:89,zone:true,roundTime:600,target:1,lobby:15,drop:true}
   },
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
@@ -11595,6 +12343,23 @@ const BOT_SQUAD=[
   {name:'Băng Phong',color:2,tankId:'hunter'},
   {name:'Kim Ưng',color:3,tankId:'hunter'}
 ];
+// Chạy Bo: 20 places; bots take the ones no person has. Names and heroes come from `seed`, so
+// host and guests (same seed: the match number) build the same roster.
+const ROYALE_SIZE=20, ONLINE_LOBBY=40;
+const ROYALE_NAMES=['Bão Đỏ','Lục Ảnh','Sương Lam','Hỏa Tiễn','Rừng Xanh','Hồng Viêm','Lá Thép','Xích Hỏa','Tinh Vân','Băng Phong',
+  'Kim Ưng','Sấm Sét','Gió Bấc','Đá Tảng','Mây Bạc','Cát Vàng','Sóng Bạc','Lửa Rừng','Trăng Khuyết','Cánh Diều'];
+function royaleBots(roster,seed=Math.floor(Math.random()*1e6)){
+  let r=seed>>>0||1;
+  const next=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296;
+  const names=ROYALE_NAMES.filter(n=>!roster.some(p=>p.name===n));
+  for(let k=names.length-1;k>0;k--){const j=Math.floor(next()*(k+1));[names[k],names[j]]=[names[j],names[k]]}
+  const bots=[];
+  for(let k=roster.length;k<ROYALE_SIZE;k++){
+    const id=BRAWL_HEROES[Math.floor(next()*BRAWL_HEROES.length)],st=starterById(id);
+    bots.push({name:names[(k-roster.length)%names.length]||'Bot '+(k+1),bot:true,color:st.colorIndex,tankId:id});
+  }
+  return bots;
+}
 const DUNGEON_MOBS=[
   {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
   {name:'Lính Gác 2',color:0,tankId:'green',bot:true,team:'mob'},
@@ -11633,11 +12398,9 @@ function startOfflineMode(modeId){
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
-  // Royale 10-min Mega Map (12 fighters: you + 11 bots)
-  const roster=[
-    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
-    ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true}))
-  ];
+  // Chạy Bo: you + 19 bots, who come into the waiting yard one by one.
+  const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id}];
+  roster.push(...royaleBots(roster));
   begin('solo',roster,0,{...cfg.opts});
 }
 
@@ -11725,16 +12488,27 @@ function openCreateRoom(){
   lobby(true);
 }
 $('create').onclick=()=>requireAuthFor(openCreateRoom);
-// Ghép Trận 4v4: a room of your own in Đấu Đội that starts looking for a match once online
+// Ghép trận (Đấu Đội): a room of your own in Đấu Đội that starts looking for a match once online
 // (friends can still join it first by code, then the host looks again for the whole party).
+// Ghép Chạy Bo: the same, in Chạy Bo: it goes into a match still in its waiting yard, or opens one.
 let autoSearch=false;
-function quickMatch(){
+function quickMatch(gameMode='team'){
   openCreateRoom();
-  net.setMode('team');
-  renderLobbyMode('team');
+  net.setMode(gameMode);
+  renderLobbyMode(gameMode);
   autoSearch=true;
 }
-if($('quick-match'))$('quick-match').onclick=()=>requireAuthFor(quickMatch);
+function matchPicker(){
+  panel('Ghép trận',
+    '<p>Tự tìm người chơi khác trên mạng.</p>'+
+    '<button class="yellow" id="mm-royale">Chạy Bo · 20 người</button>'+
+    '<p class="note">Vào sảnh chờ của một trận đang gom người, hoặc mở sảnh mới. Chỗ trống do bot giữ tới khi có người vào. Máy bay cất cánh sau 40 giây.</p>'+
+    '<button id="mm-team">Đấu Đội · 4 đấu 4</button>'+
+    '<p class="note">Tìm một đội khác. Chỗ trống trong mỗi đội là bot.</p>');
+  $('mm-royale').onclick=()=>quickMatch('royale');
+  $('mm-team').onclick=()=>quickMatch('team');
+}
+if($('quick-match'))$('quick-match').onclick=()=>requireAuthFor(matchPicker);
 
 function renderLobbyMode(gameMode){
   const cfg=GAME_MODES[gameMode]||GAME_MODES.royale;
@@ -11838,9 +12612,10 @@ function renderRoster(data){
     $('swap-team').onclick=()=>net?.chooseTeam(other);
   }
   if($('start')){
-    const n=data.names.length;
-    $('start').disabled=team?!!data.search:n<2;
+    const n=data.names.length, royale=data.gameMode==='royale';
+    $('start').disabled=team||royale?!!data.search:n<2;
     $('start').textContent=team?(n>=8?'Bắt đầu · 4 đấu 4':'Bắt đầu · '+n+' người + '+(8-n)+' bot'):
+      royale?'Bắt đầu · '+n+' người + '+(ROYALE_SIZE-n)+' bot':
       n<2?'Chờ người chơi (2–12)':'Bắt đầu · '+n+'/12';
   }
   for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8);
@@ -11850,22 +12625,24 @@ function renderRoster(data){
 // Matchmaking progress in the room: status line, the Ghép trận / Huỷ button, and after 30 s
 // without a match an offer to play the bots instead.
 function searchUi(data){
-  const team=data.gameMode==='team', state=data.search||'';
+  const team=data.gameMode==='team', royale=data.gameMode==='royale', state=data.search||'';
   if(state&&!searchSince)searchSince=performance.now();
   if(!state)searchSince=0;
   clearTimeout(searchTick);
   const btn=$('find-match');
   if(btn){
-    btn.hidden=!team;
-    btn.disabled=!state&&data.names.length>TEAM_SIZE;
-    btn.textContent=state==='found'?'Đã tìm thấy trận!':state?'Huỷ tìm trận':data.names.length>TEAM_SIZE?'Ghép trận: tối đa 4 người':'Ghép trận (tìm đội khác)';
+    btn.hidden=!team&&!royale;
+    btn.disabled=!state&&team&&data.names.length>TEAM_SIZE;
+    btn.textContent=state==='found'?'Đã tìm thấy trận!':state?'Huỷ tìm trận':royale?'Ghép trận (vào sảnh chờ chung)':
+      data.names.length>TEAM_SIZE?'Ghép trận: tối đa 4 người':'Ghép trận (tìm đội khác)';
     if(state==='found')btn.disabled=true;
   }
   if(!state||!$('status'))return;
   const secs=Math.floor((performance.now()-searchSince)/1000);
   const clock=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
-  setStatus(state==='found'?'Đã tìm thấy trận! Đang vào trận…':state==='waiting'?'Đang chờ đội khác ghép vào… '+clock:'Đang tìm đội đối thủ… '+clock);
-  if(net?.isHost&&state!=='found'&&secs>=30&&$('start')){
+  setStatus(state==='found'?'Đã tìm thấy trận! Đang vào trận…':state==='waiting'?'Đang chờ đội khác ghép vào… '+clock:
+    royale?'Đang tìm sảnh chờ còn chỗ… '+clock:'Đang tìm đội đối thủ… '+clock);
+  if(net?.isHost&&team&&state!=='found'&&secs>=30&&$('start')){
     $('start').disabled=false;
     $('start').textContent='Chưa có đội · Đánh với bot';
     $('start').onclick=()=>{net.cancelSearch();net.start(GAME_MODES.team.opts.target)};
@@ -11883,7 +12660,8 @@ async function copy(text){
   }catch{window.prompt('Sao chép để mời bạn bè',text)}
 }
 function online(ok){
-  if($('status')&&net?.isHost&&!net.search)$('status').textContent=ok?(net.gameMode==='team'?'Đã kết nối · Mời bạn vào đội hoặc bấm Ghép trận':'Đã kết nối · Gửi mã cho tối đa 11 bạn bè'):'Chưa kết nối Internet · Đang thử lại…';
+  if($('status')&&net?.isHost&&!net.search)$('status').textContent=ok?(net.gameMode==='team'?'Đã kết nối · Mời bạn vào đội hoặc bấm Ghép trận':
+    net.gameMode==='royale'?'Đã kết nối · Mời bạn bè bằng mã, hoặc bấm Ghép trận để vào sảnh chung':'Đã kết nối · Gửi mã cho tối đa 11 bạn bè'):'Chưa kết nối Internet · Đang thử lại…';
   if(ok&&autoSearch&&net?.isHost){autoSearch=false;net.findMatch()}
 }
 // Matchmaking found a match: leave this room and join the other party's as team B.
@@ -11967,8 +12745,17 @@ function onNetwork(event,data){
         roster.push(...brawlBots(roster.map(r=>r.tankId),7-roster.length));
         if(roster.length>7){opts.cols=29;opts.rows=17}
       }
+      // Chạy Bo online: a longer wait, so others can still come in; bots hold the empty places.
+      if(cfg.id==='royale'){roster.push(...royaleBots(roster,data.match||1));opts.lobby=ONLINE_LOBBY}
       begin('online',roster,data.me,opts);
       break;
+    }
+    case 'seat':{
+      // Chạy Bo: someone came in during the waiting yard and takes bot `index`'s place.
+      if(!engine||!playing||finished||mapOpts.mode!=='royale')return false;
+      const ok=engine.seat(data.index,{name:data.name,tankId:data.tankId,color:colorOfTankId(data.tankId,data.index)});
+      if(ok){delete remoteInputs[data.index];remoteTaps[data.index]=remoteSkillTaps[data.index]=remoteReloadTaps[data.index]=false}
+      return ok;
     }
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
@@ -12470,6 +13257,7 @@ function hud(s){
   if(isTest)put('round','Sân Tập');
   else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
   else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
+  else if(s.phase==='lobby')put('round','Sảnh chờ · '+Math.ceil(s.time)+'s');
   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
   else put('round','Vòng '+s.round);
 
@@ -12549,6 +13337,15 @@ function hud(s){
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
   else if(s.mode==='team'&&s.overtime&&s.phase==='play'){hint='HIỆP PHỤ · mạng kế tiếp quyết định trận đấu!';color='#ffcf40';}
+  else if(s.phase==='lobby'){hint='Sảnh chờ · máy bay cất cánh sau '+Math.ceil(s.time)+'s · ở đây không ai mất máu';color='#ffcf40';}
+  else if(player.air==='plane'&&player.alive){
+    color='#ffcf40';
+    hint=s.plane&&s.plane.t<s.plane.open?'Trên máy bay · cửa mở khi bay vào đảo':
+      touch.matches?'Trên máy bay · chạm nút bắn hoặc Q để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
+  }else if(player.air==='chute'&&player.alive){
+    color='#9be1ff';
+    hint=(touch.matches?'Đang nhảy dù · cần trái lái dù':'Đang nhảy dù · WASD lái dù')+' · chạm đất sau '+Math.ceil((player.alt??0)*(Engine.CHUTE?.time||6.5))+'s';
+  }
   else if(skillHold&&player.alive){
     color=skillHold.cancel?'#ff7070':'#9be1ff';
     hint=skillHold.cancel?'Thả tay để huỷ chiêu':skillHold.touch?'Kéo nút Q để ngắm · thả tay dùng chiêu · kéo vào ✕ để huỷ':'Đang ngắm chiêu · chuột chỉ hướng · thả Q để dùng · chuột phải để huỷ';
@@ -12667,7 +13464,7 @@ function guestStep(mine,now,dt){
   errorX*=factor;errorY*=factor;
 }
 function interpolate(t){
-  if(!previous||previous.round!==state.round||state.phase!=='play')return state;
+  if(!previous||previous.round!==state.round||(state.phase!=='play'&&state.phase!=='lobby'))return state;
   const ratio=Math.max(0,Math.min(1,(t-lastFrame)/40));
   const smooth=(p,q)=>{
     // No slide across the map after a teleport gate (or a respawn): jump straight there.
@@ -12678,6 +13475,7 @@ function interpolate(t){
   };
   return {...state,players:state.players.map((p,i)=>i===me&&predicted?
       {...predicted,x:predicted.x+errorX,y:predicted.y+errorY}:smooth(p,previous.players[i])),
+    plane:state.plane&&previous.plane?smooth(state.plane,previous.plane):state.plane,
     missiles:state.missiles.map(p=>smooth(p,previous.missiles.find(q=>q.id===p.id))),
     bullets:state.bullets.map(p=>smooth(p,previous.bullets.find(q=>q.id===p.id)))};
 }
@@ -12706,6 +13504,8 @@ function loop(now){
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);
       engine.step(dt,inputs);
+      // Chạy Bo online: newcomers are seated while the waiting yard is open (not in its last seconds).
+      if(net?.isHost)net.setLobby(state.phase==='lobby'&&state.time>2&&mapOpts.mode==='royale');
       if(net&&(now-lastSend>=30||state.phase==='end')){
         state.ack=ack;
         net.sendState(state);lastSend=now;
@@ -12718,7 +13518,7 @@ function loop(now){
       hud(state);
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).
       const meP=mode==='shared'?null:state.players[me];
-      const ground=meP?.alive&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
+      const ground=meP?.alive&&meP.air!=='plane'&&meP.air!=='chute'&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
       if(ground!==lastGround){if(ground==='b')sound('bush');else if(ground==='w')sound('splash');lastGround=ground;}
       if(state.phase==='end'){result();return}
     }

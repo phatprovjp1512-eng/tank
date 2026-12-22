@@ -30,14 +30,23 @@
   // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
   // (MATCH + slot); a party looking for a match tries them in turn and joins the one waiting.
   const MATCH = PREFIX + 'match-team-', SLOTS = 3;
+  // Chạy Bo: a match still in its waiting yard waits on one of these ids for more people; it
+  // seats up to SEATS people in all (bots hold the other places until then).
+  const ROYALE_MATCH = PREFIX + 'match-royale-', ROYALE_SLOTS = 4, SEATS = 20;
   // Heroes: Nam (red), Nữ (green), Lao Thủ (hunter); Kỹ Sư Drone and Song Kiếm are previews.
   const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
-  const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 9000 &&
-    Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 9000);
+  const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 18000 &&
+    Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 18000);
+  // Chạy Bo opening: the plane (null once it has flown off) and the waiting yard.
+  const validPlane = pl => pl === undefined || pl === null || (point(pl) &&
+    ['a', 'x0', 'y0', 'x1', 'y1', 't', 'open', 'close', 'dur'].every(k => Number.isFinite(pl[k])) &&
+    (pl.aboard === undefined || (Number.isInteger(pl.aboard) && pl.aboard >= 0 && pl.aboard <= 20)));
+  const validYard = y => y === undefined || (point(y) && Number.isFinite(y.w) && y.w > 0 && y.w <= 12800 &&
+    Number.isFinite(y.h) && y.h > 0 && y.h <= 12800);
   function validFrame(s, count) {
     const pLen = Array.isArray(s?.players) ? s.players.length : 0;
-    return s && ['countdown','play','round','end'].includes(s.phase) &&
+    return s && ['lobby','countdown','play','round','end'].includes(s.phase) &&
       (s.mode === undefined || MODES.includes(s.mode)) &&
       (s.unlimited === undefined || typeof s.unlimited === 'boolean') &&
       (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
@@ -49,11 +58,11 @@
       (s.overtime === undefined || typeof s.overtime === 'boolean') &&
       (s.bases === undefined || (Array.isArray(s.bases) && s.bases.length <= 2 && s.bases.every(b => point(b) &&
         TEAMS.includes(b.team) && Number.isFinite(b.w) && b.w > 0 && b.w <= 6400 && Number.isFinite(b.h) && b.h > 0 && b.h <= 6400))) &&
-      (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 6400)) &&
-      (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 6400)) &&
-      validZone(s.zone) &&
-      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 6000 && /^[.gdrsftcxbw]*$/.test(s.terrain))) &&
-      (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 24 && s.landmarks.every(m => point(m) &&
+      (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 12800)) &&
+      (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 12800)) &&
+      validZone(s.zone) && validPlane(s.plane) && validYard(s.yard) &&
+      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 20000 && /^[.gdrsftcxbw]*$/.test(s.terrain))) &&
+      (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 48 && s.landmarks.every(m => point(m) &&
         typeof m.name === 'string' && m.name.length <= 32 && Number.isFinite(m.r) && m.r >= 0 && m.r <= 9000))) &&
       (s.mapName === undefined || (typeof s.mapName === 'string' && s.mapName.length <= 40)) &&
       (s.mapTheme === undefined || (typeof s.mapTheme === 'string' && /^[a-z]{0,12}$/.test(s.mapTheme))) &&
@@ -86,7 +95,9 @@
         (p.charge === undefined || (Number.isFinite(p.charge) && p.charge >= 0 && p.charge <= 10)) &&
         (p.recover === undefined || (Number.isFinite(p.recover) && p.recover >= 0 && p.recover <= 10)) &&
         (p.leapX === undefined || (Number.isFinite(p.leapX) && Number.isFinite(p.leapY))) &&
-        (p.air === undefined || ['', 'up', 'hover', 'down', 'drillUp', 'drillDown'].includes(p.air)) &&
+        (p.air === undefined || ['', 'up', 'hover', 'down', 'drillUp', 'drillDown', 'plane', 'chute'].includes(p.air)) &&
+        (p.alt === undefined || (Number.isFinite(p.alt) && p.alt >= 0 && p.alt <= 1)) &&
+        (p.away === undefined || typeof p.away === 'boolean') &&
         (p.piloting === undefined || typeof p.piloting === 'boolean') &&
         (p.dashLeft === undefined || (Number.isInteger(p.dashLeft) && p.dashLeft >= 0 && p.dashLeft <= 4)) &&
         (p.poisonTime === undefined || (Number.isFinite(p.poisonTime) && p.poisonTime >= 0 && p.poisonTime <= 20)) &&
@@ -104,7 +115,7 @@
       Array.isArray(s.beams) && s.beams.length <= 24 && s.beams.every(b => Number.isFinite(b?.ttl) &&
         Array.isArray(b.points) && b.points.length >= 2 && b.points.length <= 32 && b.points.every(point)) &&
       (s.walls === undefined || (Array.isArray(s.walls) && s.walls.length < 3000 && s.walls.every(w =>
-        point(w) && w.w > 0 && w.w <= 6400 && w.h > 0 && w.h <= 6400)));
+        point(w) && w.w > 0 && w.w <= 12800 && w.h > 0 && w.h <= 12800)));
   }
 
   const NET_ERRORS = ['network', 'socket-error', 'socket-closed', 'server-error', 'browser-incompatible'];
@@ -121,6 +132,7 @@
       this.online = false;
       this.match = 0;
       this.guests = [];
+      this.lobbyOpen = false;  // host: the match is in its waiting yard and takes newcomers
       this.closed = false;
       this.onExit = () => this.close();
     }
@@ -259,14 +271,21 @@
     }
 
     receive(link, body) {
-      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 524288)) return;
+      if (this.closed || typeof body !== 'string' || body.length > (this.isHost ? 512 : 1048576)) return;
       let packet;
       try { packet = JSON.parse(body); } catch { return; }
       if (!packet?.type) return;
       link.seen = Date.now();
       if (packet.type === 'bye') return this.drop(link, 'ended');
       if (this.isHost) {
-        if (packet.type === 'hello' && !this.guests.includes(link)) {
+        if (packet.type === 'hello' && !this.guests.includes(link) && this.match) {
+          // Chạy Bo: while the match is in its waiting yard, a newcomer takes a bot's place.
+          if (!this.lobbyOpen || this.gameMode !== 'royale' || this.names.length >= SEATS) {
+            this.send(link, { type: 'reject', reason: this.lobbyOpen && this.gameMode === 'royale' ? 'full' : 'busy' });
+            return;
+          }
+          this.seatGuest(link, packet);
+        } else if (packet.type === 'hello' && !this.guests.includes(link)) {
           // A party matchmaking sent here has a ticket; while searching or waiting for that party,
           // nobody else gets in.
           const ticket = !!this.expect && typeof packet.ticket === 'string' && packet.ticket === this.expect.ticket;
@@ -304,7 +323,7 @@
         return this.emit('move', { code: packet.code, ticket: packet.ticket.slice(0, 24) });
       }
       if (packet.type === 'roster' || packet.type === 'start') {
-        if (!Array.isArray(packet.names) || packet.names.length > 12 ||
+        if (!Array.isArray(packet.names) || packet.names.length > SEATS ||
             !Number.isInteger(packet.me) || packet.me < 1 || packet.me >= packet.names.length) return;
         clearTimeout(this.deadline);
         this.names = packet.names.map(cleanName);
@@ -386,6 +405,7 @@
     // party waits on the first free slot itself ('ready' once the other party is in). Progress
     // comes as 'search' events: searching, waiting, found, failed, idle.
     findMatch() {
+      if (this.gameMode === 'royale') return this.findRoyale();
       if (this.closed || !this.isHost || this.match || this.search || this.expect || this.gameMode !== 'team' ||
           this.count > TEAM_SIZE) return false;
       const search = this.searching = { token: randomId(8) };
@@ -544,6 +564,124 @@
       return true;
     }
 
+    // Chạy Bo: seat a newcomer during the waiting yard. The app puts them in a bot's place
+    // ('seat' answers true); they get the match start, everyone else the longer name list.
+    seatGuest(link, packet) {
+      link.name = cleanName(packet.name);
+      link.tankId = HEROES.includes(packet.tankId) ? packet.tankId : 'green';
+      link.team = 'A';
+      link.index = this.names.length;
+      if (this.emit('seat', { index: link.index, name: link.name, tankId: link.tankId }) !== true) {
+        this.send(link, { type: 'reject', reason: 'busy' });
+        return;
+      }
+      this.guests.push(link);
+      this.names = [...this.names, link.name];
+      this.tanks = [...this.tanks, link.tankId];
+      this.teams = [...this.teams, 'A'];
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, search: '', gameMode: this.gameMode, match: this.match };
+      for (const p of this.guests) {
+        this.send(p, p === link ? { type: 'start', ...info, me: p.index, target: this.target } : { type: 'roster', ...info, me: p.index });
+      }
+    }
+
+    // Host: the waiting yard is open (or closed now). Closing it stops matchmaking sending people.
+    setLobby(open) {
+      open = !!open;
+      if (open === this.lobbyOpen) return;
+      this.lobbyOpen = open;
+      if (!open && this.advert) {
+        const peer = this.advert;
+        this.advert = null;
+        setTimeout(() => peer.destroy(), 1500);  // a 'mm-match' just sent still gets out
+      }
+    }
+
+    // Matchmaking for Chạy Bo: look for a match still in its waiting yard with room for this
+    // party, and move there; none: start this room's match now and wait in its yard for others.
+    findRoyale() {
+      if (this.closed || !this.isHost || this.match || this.search || this.count > SEATS) return false;
+      const search = this.searching = { token: randomId(8) };
+      this.searchState('searching');
+      const alone = () => {
+        if (!this.looking(search)) return;
+        this.endSearch(search);
+        this.search = '';
+        this.start(1);
+        this.advertise(0);  // only a match started by matchmaking takes in strangers
+      };
+      try {
+        search.scanner = new window.Peer();
+      } catch {
+        alone();
+        return true;
+      }
+      const scan = k => {
+        if (!this.looking(search)) return;
+        if (k >= ROYALE_SLOTS) return alone();
+        let done = false, conn = null;
+        const next = () => {
+          if (done || !this.looking(search)) return;
+          done = true;
+          clearTimeout(timer);
+          conn?.close();
+          scan(k + 1);
+        };
+        search.next = next;
+        const timer = setTimeout(next, 3500);
+        try {
+          conn = search.scanner.connect(ROYALE_MATCH + k, { reliable: true, serialization: 'raw' });
+        } catch { conn = null; }
+        if (!conn) return next();
+        conn.on('open', () => conn.send(JSON.stringify({ type: 'mm-hello', mode: 'royale', size: this.count })));
+        conn.on('data', body => {
+          const packet = parse(body);
+          if (done || !this.looking(search) || !packet) return;
+          if (packet.type === 'mm-match' && /^[A-Z0-9]{6}$/.test(packet.code) && typeof packet.ticket === 'string') {
+            done = true;
+            clearTimeout(timer);
+            this.matched(search, packet.code, packet.ticket.slice(0, 24));
+          } else if (packet.type === 'mm-busy') next();
+        });
+        conn.on('close', next);
+        conn.on('error', next);
+      };
+      search.scanner.on('open', () => this.looking(search) && scan(0));
+      search.scanner.on('error', err => {
+        if (!this.looking(search)) return;
+        if (err.type === 'peer-unavailable') search.next?.();
+        else if (NET_ERRORS.includes(err.type)) alone();
+      });
+      return true;
+    }
+
+    // While the waiting yard is open, wait on a free Chạy Bo slot and send parties that fit here.
+    advertise(k) {
+      if (this.closed || !this.isHost || !this.match || k >= ROYALE_SLOTS) return;
+      let peer;
+      try { peer = this.advert = new window.Peer(ROYALE_MATCH + k); } catch { return; }
+      const mine = () => !this.closed && this.advert === peer;
+      peer.on('connection', conn => {
+        if (conn.serialization !== 'raw') return conn.close();
+        conn.on('data', body => {
+          const packet = parse(body);
+          if (packet?.type !== 'mm-hello' || !mine()) return;
+          const size = packet.size;
+          const fits = packet.mode === 'royale' && Number.isInteger(size) && size >= 1 && this.lobbyOpen &&
+            this.gameMode === 'royale' && this.names.length + size <= SEATS;
+          conn.send(JSON.stringify(fits ? { type: 'mm-match', code: this.room.slice(PREFIX.length), ticket: randomId(12) } : { type: 'mm-busy' }));
+        });
+      });
+      peer.on('error', err => {
+        if (!mine()) return;
+        if (err.type === 'unavailable-id') {
+          peer.destroy();
+          this.advert = null;
+          this.advertise(k + 1);
+        }
+      });
+    }
+
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
@@ -559,12 +697,13 @@
 
     // Đấu Đội can start with nobody else in the room: bots take the empty places.
     start(target = 5) {
-      if (this.closed || !this.isHost || (!this.guests.length && this.gameMode !== 'team')) return false;
+      if (this.closed || !this.isHost || (!this.guests.length && this.gameMode !== 'team' && this.gameMode !== 'royale')) return false;
       if (this.searching) this.endSearch(this.searching);
       if (this.expect) clearTimeout(this.expect.timer);
       this.expect = null;
       this.search = '';
       this.match++;
+      this.target = target;
       this.roster('start', target);
       return true;
     }
@@ -619,6 +758,7 @@
       if (this.closed) return;
       this.closed = true;
       this.endSearch(this.searching);
+      this.advert?.destroy();
       if (this.expect) clearTimeout(this.expect.timer);
       clearTimeout(this.deadline);
       clearTimeout(this.retry);

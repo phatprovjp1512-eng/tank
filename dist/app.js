@@ -153,6 +153,12 @@ function sound(type){
     case 'throw':tone(520,160,.14,.04,0,'triangle');tone(1200,700,.08,.02,0,'sine');break;
     case 'charged':tone(1320,1320,.06,.035,0,'square');tone(1760,1760,.08,.03,.06,'square');break;
     case 'leap':tone(300,900,.22,.05,0,'triangle');break;
+    // Chạy Bo opening: engines' drone aboard, the plane taking off, the jump, the canopy, touchdown.
+    case 'hum':tone(62,58,.55,.018,0,'sawtooth');tone(124,118,.5,.008,0,'square');break;
+    case 'takeoff':tone(70,190,1.4,.035,0,'sawtooth');break;
+    case 'jump':tone(900,240,.32,.035,0,'triangle');tone(180,520,.18,.03,.24,'square');break;
+    case 'land':tone(150,48,.2,.06,0,'square');break;
+    case 'join':tone(880,1320,.07,.012,0,'triangle');break;
     case 'slam':tone(160,40,.32,.1,0,'sawtooth');tone(900,300,.12,.04,0,'square');break;
     case 'dive':tone(1100,260,.3,.05,0,'triangle');break;
     case 'slash':tone(900,200,.1,.05,0,'sawtooth');tone(2400,900,.06,.02,0,'sine');break;
@@ -518,9 +524,9 @@ $('shop').onclick=openShop;
 const GAME_MODES={
   royale:{
     id:'royale',name:'Chạy Bo Sinh Tồn',shortName:'Chạy Bo 10p',
-    badge:'ĐẢO 65×45 · 12 NGƯỜI · 10 PHÚT',accent:'#38bdf8',
-    desc:'Hòn đảo 65×45 có làng, sông, rừng, nông trại, Thành Cổ và cổng dịch chuyển nối các nơi xa. 12 chiến binh, vòng bo thu hẹp nhiều tầng, bụi cỏ để nấp & bản đồ chiến thuật [M].',
-    opts:{mode:'royale',cols:65,rows:45,zone:true,roundTime:600,target:1}
+    badge:'ĐẢO 129×89 · 20 NGƯỜI · SẢNH CHỜ · MÁY BAY',accent:'#38bdf8',
+    desc:'Hòn đảo lớn 129×89 có sân bay, 2 thị trấn, hàng chục làng, nông trại, rừng, hồ, Thành Cổ và cổng dịch chuyển. Chờ ở sảnh tới khi đủ 20 người, lên máy bay bay ngang đảo, tự chọn lúc nhảy dù và chỗ đáp. Vòng bo thu hẹp nhiều tầng, bụi cỏ để nấp & bản đồ chiến thuật [M].',
+    opts:{mode:'royale',cols:129,rows:89,zone:true,roundTime:600,target:1,lobby:15,drop:true}
   },
   explore:{
     id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Thám Hiểm',
@@ -605,6 +611,23 @@ const BOT_SQUAD=[
   {name:'Băng Phong',color:2,tankId:'hunter'},
   {name:'Kim Ưng',color:3,tankId:'hunter'}
 ];
+// Chạy Bo: 20 places; bots take the ones no person has. Names and heroes come from `seed`, so
+// host and guests (same seed: the match number) build the same roster.
+const ROYALE_SIZE=20, ONLINE_LOBBY=40;
+const ROYALE_NAMES=['Bão Đỏ','Lục Ảnh','Sương Lam','Hỏa Tiễn','Rừng Xanh','Hồng Viêm','Lá Thép','Xích Hỏa','Tinh Vân','Băng Phong',
+  'Kim Ưng','Sấm Sét','Gió Bấc','Đá Tảng','Mây Bạc','Cát Vàng','Sóng Bạc','Lửa Rừng','Trăng Khuyết','Cánh Diều'];
+function royaleBots(roster,seed=Math.floor(Math.random()*1e6)){
+  let r=seed>>>0||1;
+  const next=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296;
+  const names=ROYALE_NAMES.filter(n=>!roster.some(p=>p.name===n));
+  for(let k=names.length-1;k>0;k--){const j=Math.floor(next()*(k+1));[names[k],names[j]]=[names[j],names[k]]}
+  const bots=[];
+  for(let k=roster.length;k<ROYALE_SIZE;k++){
+    const id=BRAWL_HEROES[Math.floor(next()*BRAWL_HEROES.length)],st=starterById(id);
+    bots.push({name:names[(k-roster.length)%names.length]||'Bot '+(k+1),bot:true,color:st.colorIndex,tankId:id});
+  }
+  return bots;
+}
 const DUNGEON_MOBS=[
   {name:'Lính Gác 1',color:1,tankId:'red',bot:true,team:'mob'},
   {name:'Lính Gác 2',color:0,tankId:'green',bot:true,team:'mob'},
@@ -643,11 +666,9 @@ function startOfflineMode(modeId){
     begin('solo',roster,0,{...cfg.opts});
     return;
   }
-  // Royale 10-min Mega Map (12 fighters: you + 11 bots)
-  const roster=[
-    {name:activeName(),bot:false,color:st.colorIndex,tankId:st.id},
-    ...BOT_SQUAD.slice(0,11).map(b=>({...b,bot:true}))
-  ];
+  // Chạy Bo: you + 19 bots, who come into the waiting yard one by one.
+  const roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id}];
+  roster.push(...royaleBots(roster));
   begin('solo',roster,0,{...cfg.opts});
 }
 
@@ -735,16 +756,27 @@ function openCreateRoom(){
   lobby(true);
 }
 $('create').onclick=()=>requireAuthFor(openCreateRoom);
-// Ghép Trận 4v4: a room of your own in Đấu Đội that starts looking for a match once online
+// Ghép trận (Đấu Đội): a room of your own in Đấu Đội that starts looking for a match once online
 // (friends can still join it first by code, then the host looks again for the whole party).
+// Ghép Chạy Bo: the same, in Chạy Bo: it goes into a match still in its waiting yard, or opens one.
 let autoSearch=false;
-function quickMatch(){
+function quickMatch(gameMode='team'){
   openCreateRoom();
-  net.setMode('team');
-  renderLobbyMode('team');
+  net.setMode(gameMode);
+  renderLobbyMode(gameMode);
   autoSearch=true;
 }
-if($('quick-match'))$('quick-match').onclick=()=>requireAuthFor(quickMatch);
+function matchPicker(){
+  panel('Ghép trận',
+    '<p>Tự tìm người chơi khác trên mạng.</p>'+
+    '<button class="yellow" id="mm-royale">Chạy Bo · 20 người</button>'+
+    '<p class="note">Vào sảnh chờ của một trận đang gom người, hoặc mở sảnh mới. Chỗ trống do bot giữ tới khi có người vào. Máy bay cất cánh sau 40 giây.</p>'+
+    '<button id="mm-team">Đấu Đội · 4 đấu 4</button>'+
+    '<p class="note">Tìm một đội khác. Chỗ trống trong mỗi đội là bot.</p>');
+  $('mm-royale').onclick=()=>quickMatch('royale');
+  $('mm-team').onclick=()=>quickMatch('team');
+}
+if($('quick-match'))$('quick-match').onclick=()=>requireAuthFor(matchPicker);
 
 function renderLobbyMode(gameMode){
   const cfg=GAME_MODES[gameMode]||GAME_MODES.royale;
@@ -848,9 +880,10 @@ function renderRoster(data){
     $('swap-team').onclick=()=>net?.chooseTeam(other);
   }
   if($('start')){
-    const n=data.names.length;
-    $('start').disabled=team?!!data.search:n<2;
+    const n=data.names.length, royale=data.gameMode==='royale';
+    $('start').disabled=team||royale?!!data.search:n<2;
     $('start').textContent=team?(n>=8?'Bắt đầu · 4 đấu 4':'Bắt đầu · '+n+' người + '+(8-n)+' bot'):
+      royale?'Bắt đầu · '+n+' người + '+(ROYALE_SIZE-n)+' bot':
       n<2?'Chờ người chơi (2–12)':'Bắt đầu · '+n+'/12';
   }
   for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8);
@@ -860,22 +893,24 @@ function renderRoster(data){
 // Matchmaking progress in the room: status line, the Ghép trận / Huỷ button, and after 30 s
 // without a match an offer to play the bots instead.
 function searchUi(data){
-  const team=data.gameMode==='team', state=data.search||'';
+  const team=data.gameMode==='team', royale=data.gameMode==='royale', state=data.search||'';
   if(state&&!searchSince)searchSince=performance.now();
   if(!state)searchSince=0;
   clearTimeout(searchTick);
   const btn=$('find-match');
   if(btn){
-    btn.hidden=!team;
-    btn.disabled=!state&&data.names.length>TEAM_SIZE;
-    btn.textContent=state==='found'?'Đã tìm thấy trận!':state?'Huỷ tìm trận':data.names.length>TEAM_SIZE?'Ghép trận: tối đa 4 người':'Ghép trận (tìm đội khác)';
+    btn.hidden=!team&&!royale;
+    btn.disabled=!state&&team&&data.names.length>TEAM_SIZE;
+    btn.textContent=state==='found'?'Đã tìm thấy trận!':state?'Huỷ tìm trận':royale?'Ghép trận (vào sảnh chờ chung)':
+      data.names.length>TEAM_SIZE?'Ghép trận: tối đa 4 người':'Ghép trận (tìm đội khác)';
     if(state==='found')btn.disabled=true;
   }
   if(!state||!$('status'))return;
   const secs=Math.floor((performance.now()-searchSince)/1000);
   const clock=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
-  setStatus(state==='found'?'Đã tìm thấy trận! Đang vào trận…':state==='waiting'?'Đang chờ đội khác ghép vào… '+clock:'Đang tìm đội đối thủ… '+clock);
-  if(net?.isHost&&state!=='found'&&secs>=30&&$('start')){
+  setStatus(state==='found'?'Đã tìm thấy trận! Đang vào trận…':state==='waiting'?'Đang chờ đội khác ghép vào… '+clock:
+    royale?'Đang tìm sảnh chờ còn chỗ… '+clock:'Đang tìm đội đối thủ… '+clock);
+  if(net?.isHost&&team&&state!=='found'&&secs>=30&&$('start')){
     $('start').disabled=false;
     $('start').textContent='Chưa có đội · Đánh với bot';
     $('start').onclick=()=>{net.cancelSearch();net.start(GAME_MODES.team.opts.target)};
@@ -893,7 +928,8 @@ async function copy(text){
   }catch{window.prompt('Sao chép để mời bạn bè',text)}
 }
 function online(ok){
-  if($('status')&&net?.isHost&&!net.search)$('status').textContent=ok?(net.gameMode==='team'?'Đã kết nối · Mời bạn vào đội hoặc bấm Ghép trận':'Đã kết nối · Gửi mã cho tối đa 11 bạn bè'):'Chưa kết nối Internet · Đang thử lại…';
+  if($('status')&&net?.isHost&&!net.search)$('status').textContent=ok?(net.gameMode==='team'?'Đã kết nối · Mời bạn vào đội hoặc bấm Ghép trận':
+    net.gameMode==='royale'?'Đã kết nối · Mời bạn bè bằng mã, hoặc bấm Ghép trận để vào sảnh chung':'Đã kết nối · Gửi mã cho tối đa 11 bạn bè'):'Chưa kết nối Internet · Đang thử lại…';
   if(ok&&autoSearch&&net?.isHost){autoSearch=false;net.findMatch()}
 }
 // Matchmaking found a match: leave this room and join the other party's as team B.
@@ -977,8 +1013,17 @@ function onNetwork(event,data){
         roster.push(...brawlBots(roster.map(r=>r.tankId),7-roster.length));
         if(roster.length>7){opts.cols=29;opts.rows=17}
       }
+      // Chạy Bo online: a longer wait, so others can still come in; bots hold the empty places.
+      if(cfg.id==='royale'){roster.push(...royaleBots(roster,data.match||1));opts.lobby=ONLINE_LOBBY}
       begin('online',roster,data.me,opts);
       break;
+    }
+    case 'seat':{
+      // Chạy Bo: someone came in during the waiting yard and takes bot `index`'s place.
+      if(!engine||!playing||finished||mapOpts.mode!=='royale')return false;
+      const ok=engine.seat(data.index,{name:data.name,tankId:data.tankId,color:colorOfTankId(data.tankId,data.index)});
+      if(ok){delete remoteInputs[data.index];remoteTaps[data.index]=remoteSkillTaps[data.index]=remoteReloadTaps[data.index]=false}
+      return ok;
     }
     case 'input':
       if(data.input.fire&&!remoteInputs[data.index]?.fire)remoteTaps[data.index]=true;
@@ -1480,6 +1525,7 @@ function hud(s){
   if(isTest)put('round','Sân Tập');
   else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
   else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
+  else if(s.phase==='lobby')put('round','Sảnh chờ · '+Math.ceil(s.time)+'s');
   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
   else put('round','Vòng '+s.round);
 
@@ -1559,6 +1605,15 @@ function hud(s){
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
   else if(s.mode==='team'&&s.overtime&&s.phase==='play'){hint='HIỆP PHỤ · mạng kế tiếp quyết định trận đấu!';color='#ffcf40';}
+  else if(s.phase==='lobby'){hint='Sảnh chờ · máy bay cất cánh sau '+Math.ceil(s.time)+'s · ở đây không ai mất máu';color='#ffcf40';}
+  else if(player.air==='plane'&&player.alive){
+    color='#ffcf40';
+    hint=s.plane&&s.plane.t<s.plane.open?'Trên máy bay · cửa mở khi bay vào đảo':
+      touch.matches?'Trên máy bay · chạm nút bắn hoặc Q để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
+  }else if(player.air==='chute'&&player.alive){
+    color='#9be1ff';
+    hint=(touch.matches?'Đang nhảy dù · cần trái lái dù':'Đang nhảy dù · WASD lái dù')+' · chạm đất sau '+Math.ceil((player.alt??0)*(Engine.CHUTE?.time||6.5))+'s';
+  }
   else if(skillHold&&player.alive){
     color=skillHold.cancel?'#ff7070':'#9be1ff';
     hint=skillHold.cancel?'Thả tay để huỷ chiêu':skillHold.touch?'Kéo nút Q để ngắm · thả tay dùng chiêu · kéo vào ✕ để huỷ':'Đang ngắm chiêu · chuột chỉ hướng · thả Q để dùng · chuột phải để huỷ';
@@ -1677,7 +1732,7 @@ function guestStep(mine,now,dt){
   errorX*=factor;errorY*=factor;
 }
 function interpolate(t){
-  if(!previous||previous.round!==state.round||state.phase!=='play')return state;
+  if(!previous||previous.round!==state.round||(state.phase!=='play'&&state.phase!=='lobby'))return state;
   const ratio=Math.max(0,Math.min(1,(t-lastFrame)/40));
   const smooth=(p,q)=>{
     // No slide across the map after a teleport gate (or a respawn): jump straight there.
@@ -1688,6 +1743,7 @@ function interpolate(t){
   };
   return {...state,players:state.players.map((p,i)=>i===me&&predicted?
       {...predicted,x:predicted.x+errorX,y:predicted.y+errorY}:smooth(p,previous.players[i])),
+    plane:state.plane&&previous.plane?smooth(state.plane,previous.plane):state.plane,
     missiles:state.missiles.map(p=>smooth(p,previous.missiles.find(q=>q.id===p.id))),
     bullets:state.bullets.map(p=>smooth(p,previous.bullets.find(q=>q.id===p.id)))};
 }
@@ -1716,6 +1772,8 @@ function loop(now){
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);
       engine.step(dt,inputs);
+      // Chạy Bo online: newcomers are seated while the waiting yard is open (not in its last seconds).
+      if(net?.isHost)net.setLobby(state.phase==='lobby'&&state.time>2&&mapOpts.mode==='royale');
       if(net&&(now-lastSend>=30||state.phase==='end')){
         state.ack=ack;
         net.sendState(state);lastSend=now;
@@ -1728,7 +1786,7 @@ function loop(now){
       hud(state);
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).
       const meP=mode==='shared'?null:state.players[me];
-      const ground=meP?.alive&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
+      const ground=meP?.alive&&meP.air!=='plane'&&meP.air!=='chute'&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
       if(ground!==lastGround){if(ground==='b')sound('bush');else if(ground==='w')sound('splash');lastGround=ground;}
       if(state.phase==='end'){result();return}
     }

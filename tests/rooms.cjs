@@ -15,7 +15,8 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   const host = session();
   const code = host.host('Host', 'red');
   const guests = Array.from({length: 12}, () => session());
-  assert.equal(host.start(),false);
+  host.setMode('quick');
+  assert.equal(host.start(),false,'Bắn Nhanh needs a second player (only Chạy Bo and Đấu Đội start alone)');
   for(const [i,g] of guests.entries()){
     g.join(code,'Player '+i,['red','green','hunter'][i%3]);
     await wait();
@@ -103,6 +104,74 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
   host.close();
   await wait();
   assert.match(guests[2].events.error,/phòng/);
-  console.log('12-player 65x45 mega royale maze + 5-mode sync passed');
+  // Chạy Bo: a match starts with the host alone (bots fill the 20 places), and people who come
+  // while it is in its waiting yard take bot places; after the yard closes nobody gets in.
+  {
+    let game=null;
+    const events={};
+    const h=new window.Net((type,data)=>{events[type]=data;if(type==='seat')return game.seat(data.index,{name:data.name,tankId:data.tankId});});
+    h.events=events;
+    const code2=h.host('Chủ','red');
+    await wait();
+    h.setMode('royale');
+    assert.equal(h.start(1),true,'Chạy Bo starts with the host alone');
+    const heroes=['red','green','hunter','engineer','blade','puppeteer','knight'];
+    game=new Engine([{name:'Chủ',bot:false,tankId:'red'},...Array.from({length:19},(_,i)=>({name:'Bot '+i,bot:true,tankId:heroes[i%7]}))],1,0,
+      {mode:'royale',cols:129,rows:89,zone:true,roundTime:600,lobby:40,drop:true});
+    assert.equal(game.state.phase,'lobby');
+    const shut=session();
+    shut.join(code2,'Sớm Quá');
+    await wait();
+    assert.match(shut.events.error,/bắt đầu/,'nobody gets in before the yard opens');
+    h.setLobby(true);
+    const late=[session(),session()];
+    late[0].join(code2,'Khách Một','knight');
+    await wait();
+    late[1].join(code2,'Khách Hai','blade');
+    await wait();
+    assert.equal(late[0].events.start.me,1,'first newcomer takes place 1');
+    assert.equal(late[1].events.start.me,2,'second newcomer takes place 2');
+    assert.equal(late[0].events.start.gameMode,'royale');
+    assert.deepEqual(late[0].names,['Chủ','Khách Một','Khách Hai'],'the others learn the newcomer name');
+    assert.equal(game.state.players[1].name,'Khách Một');assert.equal(game.state.players[1].bot,false);assert.equal(game.state.players[1].tankId,'knight');
+    assert.equal(game.state.players[2].tankId,'blade');
+    for(let f=0;f<30;f++)game.step(1/60);
+    h.sendState(game.state);
+    await wait();
+    for(const g of late){
+      const st=g.events.state;
+      assert(st,'newcomer gets the big island');
+      assert.equal(st.phase,'lobby');assert.equal(st.players.length,20);
+      assert.equal(st.terrain.length,129*89);assert(st.yard&&st.walls.length>100);
+      assert.equal(st.players[2].name,'Khách Hai');
+    }
+    late[1].sendInput({right:true,seq:1});
+    await wait();
+    assert.equal(h.events.input.index,2,'a newcomer input reaches the host as their place');
+    // The wait ends: boarding, the plane in the frame.
+    for(let f=0;f<60*41&&game.state.phase==='lobby';f++)game.step(1/60);
+    h.setLobby(false);
+    game.step(1/60);
+    h.sendState(game.state);
+    await wait();
+    const st=late[0].events.state;
+    assert(st.plane&&st.players.every(p=>p.air==='plane'),'guests see everyone aboard the plane');
+    const after=session();
+    after.join(code2,'Muộn');
+    await wait();
+    assert.match(after.events.error,/bắt đầu/,'nobody gets in after the yard closes');
+    h.close();
+    await wait();
+    // Ghép trận without a network (no match to find): the room starts its own match.
+    const solo=session();
+    solo.host('Một Mình','green');
+    await wait();
+    solo.setMode('royale');
+    assert.equal(solo.findMatch(),true);
+    await wait();
+    assert(solo.events.start&&solo.match===1,'nothing found: this room opens its own waiting yard');
+    solo.close();
+  }
+  console.log('12-player 65x45 mega royale maze + 5-mode sync + Chạy Bo waiting yard (late seats, plane frame, matchmaking fallback) passed');
 })().catch(e=>{console.error(e);process.exit(1)});
 

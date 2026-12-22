@@ -1,5 +1,7 @@
 // Camera zoom while playing (not on a shared screen): >1 shows less of the map, bigger heroes.
 const CAMERA_ZOOM = 1.5;
+// Big maps: ground painted in CHUNK px squares, at most CHUNK_CACHE kept (see Arena.blitGround).
+const CHUNK = 512, CHUNK_CACHE = 40;
 // How high (px) Lao Thủ flies up for Thiên Thương Giáng.
 const SKY = 120;
 const RADIUS_PX = 17;  // hero body radius (Engine RADIUS), for drawing melee reach
@@ -187,19 +189,18 @@ class Arena {
     return {tanks,pickups};
   }
 
-  // Bake entire pixel dungeon maze (compact, explore, or 65x45 mega map!) + minimap & fog cache.
+  // Bake the ground (terrain, then walls) + minimap & fog cache. Up to the 65x45 island it is one
+  // canvas; a bigger map (the 129x89 island) would pass the canvas size phones allow (about 16.7M
+  // pixels on iOS), so it is painted in CHUNK px squares the first time they come into view and
+  // kept in a cache of at most CHUNK_CACHE squares (see blitGround).
   bake(state){
     const W=this.worldW=state.worldW||960;
     const H=this.worldH=state.worldH||576;
     this.mode=state.mode||'quick';
-    this.gridCols=W>=3200?8:6;
-    this.gridRows=H>=2000?6:4;
-    this.ground=document.createElement('canvas');
-    this.ground.width=W; this.ground.height=H;
-    const c=this.ground.getContext('2d');
-    c.imageSmoothingEnabled=false;
-    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
-    let seed=state.round*97+13;
+    this.gridCols=W>=6400?10:W>=3200?8:6;
+    this.gridRows=H>=4800?8:H>=2000?6:4;
+    this.bakeSeed=state.round*97+13;
+    let seed=this.bakeSeed;
     const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
 
     // Ground by terrain letter and the mode's theme, then the walls (see MAP_THEMES).
@@ -208,34 +209,34 @@ class Arena {
     this.theme=MAP_THEMES[state.mapTheme]||MAP_THEMES[this.mode]||MAP_THEMES.quick;
     this.land=typeof state.terrain==='string'&&state.terrain.length===this.cols*this.rows?state.terrain:'';
     const explore=this.mode==='explore';
-    box('#1c192c',0,0,W,H);
     this.waterCells=[];this.bushCells=[];
     for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
       const ch=this.landAt(cx,cy);
       if(ch==='w')this.waterCells.push(cx+cy*this.cols);
       if(ch==='b')this.bushCells.push(cx+cy*this.cols);
-      this.paintTile(c,box,ch==='b'?this.theme.ground:ch,cx*64,cy*64,rand,cx,cy);
-    }
-    for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++)this.paintEdges(c,box,this.landAt(cx,cy),cx,cy);
-    for(const cell of this.bushCells){
-      const x=(cell%this.cols)*64,y=Math.floor(cell/this.cols)*64;
-      box('rgba(6, 14, 8, 0.32)',x+4,y+8,56,54);
     }
     // Thám Hiểm: the stairs the heroes came down, in a corner of the entrance hall.
     const hall=explore&&(state.landmarks||[]).find(m=>m.name==='Sảnh Vào');
+    this.stairs=null;
     if(hall){
       const hx=Math.floor(hall.x/64),hy=Math.floor(hall.y/64);
-      const cell=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,0]].map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>this.landAt(x,y)==='t')||[hx,hy];
-      const x=cell[0]*64+8,y=cell[1]*64+8;
-      box('#14101d',x-2,y-2,52,52);
-      for(let k=0;k<6;k++){const g=40+k*22;box('rgb('+g+','+(g-4)+','+(g+18)+')',x,y+k*8,48,8);box('#14101d',x,y+k*8+7,48,1);}
-      box('#8a84a8',x,y,2,48);box('#8a84a8',x+46,y,2,48);
+      this.stairs=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,0]].map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>this.landAt(x,y)==='t')||[hx,hy];
     }
-    this.paintWalls(c,state.walls,rand);
+    this.bakeWalls=state.walls;
+    this.torches=[];
+    this.chunks=W*H>13e6?new Map():null;
+    if(this.chunks)this.ground=null;
+    else{
+      this.ground=document.createElement('canvas');
+      this.ground.width=W; this.ground.height=H;
+      const c=this.ground.getContext('2d');
+      c.imageSmoothingEnabled=false;
+      this.paintRegion(c,0,0,this.cols,this.rows,rand);
+    }
     this.areaName='';this.banner=null;
 
-    // Pre-render crisp minimap maze cache (higher resolution for 65x45 mega-map!)
-    const mw=W>=3200?480:360, mh=Math.round(mw*H/W);
+    // Pre-render crisp minimap maze cache (higher resolution for the big islands)
+    const mw=W>=6400?720:W>=3200?480:360, mh=Math.round(mw*H/W);
     this.miniWalls=document.createElement('canvas');
     this.miniWalls.width=mw; this.miniWalls.height=mh;
     const mc=this.miniWalls.getContext('2d');
@@ -274,6 +275,71 @@ class Arena {
     }else{
       this.fog=null;
       this.exploredCells=null;
+    }
+  }
+
+  // Paint cells cx0..cx1-1, cy0..cy1-1 (tiles, edges, bush shade, stairs) and the walls over them.
+  // `seq` is one random stream for a whole-map bake; without it every cell and wall gets its own
+  // stream, so a cell looks the same in whichever chunk it is painted.
+  paintRegion(c,cx0,cy0,cx1,cy1,seq){
+    const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+    cx0=Math.max(0,cx0);cy0=Math.max(0,cy0);cx1=Math.min(this.cols,cx1);cy1=Math.min(this.rows,cy1);
+    box('#1c192c',cx0*64,cy0*64,(cx1-cx0)*64,(cy1-cy0)*64);
+    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++){
+      const ch=this.landAt(cx,cy);
+      this.paintTile(c,box,ch==='b'?this.theme.ground:ch,cx*64,cy*64,seq||this.cellRand(cx,cy),cx,cy);
+    }
+    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++)this.paintEdges(c,box,this.landAt(cx,cy),cx,cy);
+    for(let cy=cy0;cy<cy1;cy++)for(let cx=cx0;cx<cx1;cx++){
+      if(this.landAt(cx,cy)==='b')box('rgba(6, 14, 8, 0.32)',cx*64+4,cy*64+8,56,54);
+    }
+    if(this.stairs&&this.stairs[0]>=cx0&&this.stairs[0]<cx1&&this.stairs[1]>=cy0&&this.stairs[1]<cy1){
+      const x=this.stairs[0]*64+8,y=this.stairs[1]*64+8;
+      box('#14101d',x-2,y-2,52,52);
+      for(let k=0;k<6;k++){const g=40+k*22;box('rgb('+g+','+(g-4)+','+(g+18)+')',x,y+k*8,48,8);box('#14101d',x,y+k*8+7,48,1);}
+      box('#8a84a8',x,y,2,48);box('#8a84a8',x+46,y,2,48);
+    }
+    const x0=cx0*64-16,y0=cy0*64-16,x1=cx1*64+16,y1=cy1*64+16;
+    const walls=seq?this.bakeWalls:this.bakeWalls.filter(w=>w.x<x1&&w.x+w.w>x0&&w.y<y1&&w.y+w.h>y0);
+    this.paintWalls(c,walls,seq);
+  }
+
+  // A random stream of its own for cell (or wall) a, b.
+  cellRand(a,b){
+    let seed=(Math.imul(a+7,73856093)^Math.imul(b+13,19349663)^this.bakeSeed)>>>0;
+    const rand=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed>>>12)%n};
+    rand(2);rand(2);
+    return rand;
+  }
+
+  // One chunk of a big map's ground, painted the first time it is asked for. The cache forgets
+  // the square used longest ago once it holds CHUNK_CACHE.
+  chunk(kx,ky){
+    const key=kx+ky*1000;
+    let canvas=this.chunks.get(key);
+    if(canvas){this.chunks.delete(key);this.chunks.set(key,canvas);return canvas}
+    const x0=kx*CHUNK,y0=ky*CHUNK;
+    canvas=document.createElement('canvas');
+    canvas.width=Math.min(CHUNK,this.worldW-x0);canvas.height=Math.min(CHUNK,this.worldH-y0);
+    const c=canvas.getContext('2d');
+    c.imageSmoothingEnabled=false;
+    c.translate(-x0,-y0);
+    this.paintRegion(c,Math.floor(x0/64),Math.floor(y0/64),Math.ceil((x0+canvas.width)/64),Math.ceil((y0+canvas.height)/64),null);
+    this.chunks.set(key,canvas);
+    while(this.chunks.size>CHUNK_CACHE)this.chunks.delete(this.chunks.keys().next().value);
+    return canvas;
+  }
+
+  // Draw the ground under the view (x, y, w, h in world px). A chunked map also paints one
+  // missing chunk next to the view per frame, so walking on rarely waits for one.
+  blitGround(c,x,y,w,h){
+    if(this.ground){c.drawImage(this.ground,x,y,w,h,x,y,w,h);return}
+    const kx0=Math.max(0,Math.floor(x/CHUNK)),ky0=Math.max(0,Math.floor(y/CHUNK));
+    const kx1=Math.min(Math.ceil(this.worldW/CHUNK)-1,Math.floor((x+w-1)/CHUNK)),ky1=Math.min(Math.ceil(this.worldH/CHUNK)-1,Math.floor((y+h-1)/CHUNK));
+    for(let ky=ky0;ky<=ky1;ky++)for(let kx=kx0;kx<=kx1;kx++)c.drawImage(this.chunk(kx,ky),kx*CHUNK,ky*CHUNK);
+    const maxX=Math.ceil(this.worldW/CHUNK)-1,maxY=Math.ceil(this.worldH/CHUNK)-1;
+    for(let ky=Math.max(0,ky0-1);ky<=Math.min(maxY,ky1+1);ky++)for(let kx=Math.max(0,kx0-1);kx<=Math.min(maxX,kx1+1);kx++){
+      if(!this.chunks.has(kx+ky*1000)){this.chunk(kx,ky);return}
     }
   }
 
@@ -445,13 +511,13 @@ class Arena {
   }
 
   // Walls cut into 64 px pieces so each piece takes the material of the ground around it.
-  paintWalls(c,walls,rand){
+  paintWalls(c,walls,seq){
     const box=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
     const W=this.worldW,H=this.worldH,T=64;
     for(const {x,y,w,h} of walls)box('rgba(11, 8, 20, 0.5)',x+2,y+4,w+2,h+5);
-    this.torches=[];
     for(const wall of walls){
       const {x,y,w,h}=wall;
+      const rand=seq||this.cellRand(x*3+w,y*5+h);
       const horiz=w>=h;
       const border=horiz?(y<=0||y+h>=H):(x<=0||x+w>=W);
       box('#14101d',x-1,y-1,w+2,h+2);
@@ -696,6 +762,9 @@ class Arena {
   // "You are entering ..." banner (Chạy Bo and Thám Hiểm), from the landmark you stand closest to.
   areaBanner(s,meP,dt){
     if(!meP?.alive||!(s.mode==='royale'||s.mode==='explore')||!s.landmarks?.length)return;
+    // In the plane or under the canopy the top of the screen says what to do; the place's name
+    // comes once you touch down.
+    if(meP.air==='plane'||meP.air==='chute'||s.phase==='lobby'){this.banner=null;return;}
     let best=null,bestD=Infinity;
     for(const m of s.landmarks){
       const d=Math.hypot(m.x-meP.x,m.y-meP.y);
@@ -714,6 +783,136 @@ class Arena {
     c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(480-w/2-46,78,w+92,38);
     c.fillStyle='#ffcf40';c.fillRect(480-w/2-38,96,24,2);c.fillRect(480+w/2+14,96,24,2);
     c.strokeText(this.banner.text,480,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,480,105);
+    c.restore();
+  }
+
+  // ---- Chạy Bo opening: waiting yard, plane, parachutes ------------------------------------------
+  // The waiting yard's edge: a dashed yellow line on the ground and its name.
+  drawYard(y,t){
+    const c=this.ctx;
+    c.save();
+    c.strokeStyle='rgba(255, 207, 64, 0.85)';c.lineWidth=3;c.setLineDash([12,8]);c.lineDashOffset=-t*24;
+    c.strokeRect(y.x+6,y.y+6,y.w-12,y.h-12);
+    c.setLineDash([]);
+    c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='rgba(20, 16, 29, 0.7)';
+    c.strokeText('SẢNH CHỜ',y.x+y.w/2,y.y+y.h/2+8);c.fillStyle='rgba(255, 207, 64, 0.55)';c.fillText('SẢNH CHỜ',y.x+y.w/2,y.y+y.h/2+8);
+    c.restore();
+  }
+
+  // The plane (painted once into a sprite, heading east) and a matching shadow.
+  planeArt(){
+    if(this.planeSprites)return this.planeSprites;
+    const S=200, h=S/2;
+    const make=()=>{const cv=document.createElement('canvas');cv.width=S;cv.height=S;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;return [cv,c]};
+    const [plane,c]=make();
+    const ink='#14101d', body='#d4d9e6', shade='#a3aac2', dark='#69718f', accent='#f0a93a';
+    const parts=[
+      [-84,-5,16,10],[-70,-9,22,18],[-50,-13,100,26],[50,-10,12,20],[62,-6,6,12],  // fuselage
+      [-10,-92,24,184],                                                         // wing
+      [-82,-34,14,68],                                                          // tail plane
+      [6,-67,20,10],[6,-39,20,10],[6,29,20,10],[6,57,20,10]                     // engines
+    ];
+    for(const [x,y,w,hh] of parts){c.fillStyle=ink;c.fillRect(h+x-2,h+y-2,w+4,hh+4);}
+    const box=(color,x,y,w,hh)=>{c.fillStyle=color;c.fillRect(h+x,h+y,w,hh)};
+    box(shade,-10,-92,24,184);box(body,-8,-90,20,180);box(dark,8,-90,4,180);       // wing, trailing edge darker
+    box(accent,-8,-92,20,8);box(accent,-8,84,20,8);                                // wing tips
+    box(shade,-82,-34,14,68);box(body,-80,-32,10,64);
+    box(shade,-84,-5,16,10);box(shade,-70,-9,22,18);box(body,-70,-7,20,14);
+    box(shade,-50,-13,100,26);box(body,-50,-11,100,18);box(dark,-50,5,100,2);
+    box(accent,-48,-3,96,3);                                                       // a stripe down the body
+    box(shade,50,-10,12,20);box(body,50,-8,12,14);box(shade,62,-6,6,12);
+    box('#24305a',50,-7,8,14);box('#6f8fd6',51,-6,3,4);                            // cockpit
+    for(const y of [-67,-39,29,57]){box(dark,6,y,20,10);box(shade,8,y+2,16,6);box('#3a3f58',26,y+3,3,4);}
+    for(let x=-40;x<44;x+=12)box(dark,x,-11,1,16);                                 // panel lines
+    box(dark,-84,-1,26,2);                                                         // the fin seen from above
+    const [shadow,sc]=make();
+    sc.drawImage(plane,0,0);sc.globalCompositeOperation='source-in';sc.fillStyle='#000';sc.fillRect(0,0,S,S);
+    return (this.planeSprites={plane,shadow,half:h});
+  }
+
+  // In the sky, over everything on the ground: parachutes (with their shadows) and the plane.
+  drawSky(s,me,t,dt,inView){
+    const c=this.ctx, chutes=s.players.map((p,i)=>[p,i]).filter(([p])=>p.alive&&p.air==='chute'&&inView(p.x,p.y,160));
+    for(const [p] of chutes){
+      const k=p.alt??0;
+      c.fillStyle='rgba(8, 6, 16, '+(0.18+0.22*(1-k)).toFixed(2)+')';
+      c.beginPath();c.ellipse(Math.round(p.x),Math.round(p.y+14),10+8*(1-k),4+3*(1-k),0,0,Math.PI*2);c.fill();
+    }
+    const pl=s.plane;
+    if(pl&&inView(pl.x,pl.y,260)){
+      const art=this.planeArt();
+      c.save();c.globalAlpha=.24;c.translate(Math.round(pl.x+90),Math.round(pl.y+120));c.rotate(pl.a);c.scale(.85,.85);
+      c.drawImage(art.shadow,-art.half,-art.half);c.restore();
+    }
+    // Back to front by height: the highest canopy last.
+    chutes.sort((a,b)=>(a[0].alt??0)-(b[0].alt??0));
+    for(const [p,i] of chutes){
+      const k=p.alt??0, lift=Math.round(16+70*k), scale=1+0.45*k;
+      const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:i%4, [light,deep]=paints[ci];
+      c.save();
+      c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);
+      // Canopy: a striped dome with lines down to the harness.
+      // High enough that the health bar over the head sits under it.
+      const sway=Math.sin(t*2.2+i)*2, top=-86;
+      c.strokeStyle='#14101d';c.lineWidth=1;
+      c.beginPath();c.moveTo(-23+sway,top+18);c.lineTo(-7,-10);c.moveTo(23+sway,top+18);c.lineTo(7,-10);c.stroke();
+      c.fillStyle='#14101d';c.beginPath();c.ellipse(sway,top+18,27,20,0,Math.PI,0);c.fill();
+      for(let k2=0;k2<5;k2++){
+        c.fillStyle=k2%2?'#f4f1ff':light;
+        c.beginPath();c.moveTo(sway,top+18);c.ellipse(sway,top+18,25,18,0,Math.PI+k2*Math.PI/5,Math.PI+(k2+1)*Math.PI/5);c.closePath();c.fill();
+      }
+      c.fillStyle=deep;c.fillRect(-25+sway,top+16,50,3);
+      c.restore();
+      c.save();
+      c.translate(Math.round(p.x),Math.round(p.y-lift));c.scale(scale,scale);c.translate(-Math.round(p.x),-Math.round(p.y));
+      this.tank(p,i,i===me,false,t,dt);
+      c.restore();
+    }
+    if(pl&&inView(pl.x,pl.y,260)){
+      const art=this.planeArt();
+      c.save();c.translate(Math.round(pl.x),Math.round(pl.y));c.rotate(pl.a);
+      c.drawImage(art.plane,-art.half,-art.half);
+      // Propellers: a flickering blur in front of each engine; lights on the wing tips.
+      for(const y of [-62,-34,34,62]){
+        c.fillStyle='rgba(235, 240, 255, '+(0.35+0.25*Math.sin(t*70+y)).toFixed(2)+')';
+        c.fillRect(29,y-13,2,26);
+      }
+      if(Math.floor(t*2)%2===0){c.fillStyle='#ff4d6d';c.fillRect(-4,-92,4,4);c.fillStyle='#7be053';c.fillRect(-4,88,4,4);}
+      c.restore();
+      // Exhaust: a few grey puffs behind the engines.
+      if(!this.reduced&&Math.random()<dt*30){
+        const back=-30, side=[-62,-34,34,62][Math.floor(Math.random()*4)];
+        const ca=Math.cos(pl.a), sa=Math.sin(pl.a);
+        this.particles.push({x:pl.x+back*ca-side*sa,y:pl.y+back*sa+side*ca,vx:-ca*60,vy:-sa*60,ttl:.35,color:'rgba(220, 226, 240, .6)',size:3});
+      }
+      // The engines' drone while you are aboard.
+      if(s.players[me]?.air==='plane'&&t-(this.humAt||0)>0.5){this.humAt=t;this.sound('hum');}
+    }
+  }
+
+  // Waiting yard, plane and glide: what to do now, at the top of the screen.
+  dropBanner(s,meP,t){
+    let title='',line='';
+    if(s.phase==='lobby'){
+      const here=s.players.filter(p=>!p.away).length;
+      title='SẢNH CHỜ · MÁY BAY CẤT CÁNH SAU '+Math.ceil(s.time)+'s';
+      line='Đã vào '+here+'/'+s.players.length+' · chạy thử, bắn thử thoải mái, ở đây không ai mất máu';
+    }else if(meP?.alive&&meP.air==='plane'&&s.plane){
+      const open=s.plane.t>=s.plane.open;
+      title=open?'TRÊN MÁY BAY · BẤM BẮN HOẶC Q ĐỂ NHẢY DÙ':'TRÊN MÁY BAY · CỬA MỞ KHI BAY VÀO ĐẢO';
+      line='Còn '+(s.plane.aboard??0)+' người trên máy bay · [M] xem bản đồ chọn chỗ đáp · cuối đường bay tự nhảy';
+    }else if(meP?.alive&&meP.air==='chute'){
+      title='ĐANG NHẢY DÙ · ĐỘ CAO '+Math.round((meP.alt??0)*100)+'%';
+      line='Lái dù bằng phím di chuyển · chưa bắn được, cũng không trúng đạn';
+    }
+    if(!title)return;
+    const c=this.ctx;
+    c.save();
+    c.fillStyle='rgba(10, 8, 18, 0.62)';c.fillRect(200,58,548,48);
+    c.font='900 17px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
+    c.strokeText(title,474,80,532);c.fillStyle='#ffcf40';c.fillText(title,474,80,532);
+    c.font='700 12px VN, sans-serif';c.lineWidth=3;
+    c.strokeText(line,474,98,532);c.fillStyle='#d8d2f0';c.fillText(line,474,98,532);
     c.restore();
   }
 
@@ -1222,7 +1421,8 @@ class Arena {
       }
       return;
     }
-    this.sound(type);
+    if((type==='jump'||type==='land')&&player!==this.me){/* only your own jump and landing are heard */}
+    else this.sound(type);
     // Lao Thủ's slash: bold tapered steel-and-crimson spear cleave + directional steel sparks!
     if(type==='slash'){
       const p=this.s?.players?.[player];
@@ -1263,6 +1463,24 @@ class Arena {
       }
       return;
     }
+    if(type==='jump'||type==='land'){
+      // Jumping out of the plane: a gust of air; landing: a ring of dust.
+      const land=type==='land';
+      for(let k=0;k<(land?14:8);k++){
+        const a=k/(land?14:8)*6.28, sp=(land?70:40)*(.5+Math.random()*.6);
+        this.particles.push({x,y:y+(land?12:0),vx:sp*Math.cos(a),vy:sp*Math.sin(a)*(land?.55:1),ttl:.22+Math.random()*.16,
+          color:land?(k%2?'#a89a7a':'#cdbf9b'):'#e8f1ff',size:land?3:2});
+      }
+      return;
+    }
+    if(type==='join'){
+      for(let k=0;k<10;k++){
+        const a=k/10*6.28, sp=40+Math.random()*30;
+        this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a)-20,ttl:.3+Math.random()*.15,color:k%2?'#ffe875':'#ffffff',size:2});
+      }
+      return;
+    }
+    if(type==='takeoff'){this.sound('takeoff');return;}
     if(type==='warp'){
       // Teleport gate: a ring of bright sparks where the hero goes in and where they come out.
       for(let k=0;k<14;k++){
@@ -1550,7 +1768,7 @@ class Arena {
     const chargeFrac=chargeMax&&p.charge>0?Math.min(1,p.charge/chargeMax):0;
     const reloadProg=(gunSpec?.reload&&p.reload>0)?Math.max(0,Math.min(0.999,1-p.reload/gunSpec.reload)):0;
     const L=window.Engine?.LEAP, P=window.Engine?.PUPPET;
-    const air=(L||P)&&p.air?p.air:'';
+    const air=(L||P)&&p.air&&p.air!=='chute'&&p.air!=='plane'?p.air:'';
     const isDrillAir=air==='drillUp'||air==='drillDown';
     const leaping=!!air;
     const phase=air==='up'?Math.max(0,Math.min(1,1-p.skillTime/L.rise)):
@@ -3339,9 +3557,27 @@ class Arena {
       c.fillRect(Math.round(cx-1),Math.round(cy-1),2,2);
     }
 
+    // The plane's flight path and the plane.
+    if(s.plane){
+      const pl=s.plane;
+      c.strokeStyle='#14101d';c.lineWidth=full?4.5:3;
+      c.beginPath();c.moveTo(rx+pl.x0*sx,ry+pl.y0*sy);c.lineTo(rx+pl.x1*sx,ry+pl.y1*sy);c.stroke();
+      c.strokeStyle='#ffe875';c.lineWidth=full?2.5:1.5;c.setLineDash(full?[9,6]:[4,3]);c.lineDashOffset=-t*(full?18:8);
+      c.beginPath();c.moveTo(rx+pl.x0*sx,ry+pl.y0*sy);c.lineTo(rx+pl.x1*sx,ry+pl.y1*sy);c.stroke();c.setLineDash([]);c.lineDashOffset=0;
+      const px=rx+pl.x*sx, py=ry+pl.y*sy, k=full?9:6;
+      c.save();c.translate(px,py);c.rotate(pl.a);
+      c.fillStyle='#14101d';c.fillRect(-k-1,-2.5,2*k+2,5);c.fillRect(-2.5,-k-1,5,2*k+2);
+      c.fillStyle='#fff3c4';c.fillRect(-k,-1.5,2*k,3);c.fillRect(-1.5,-k,3,2*k);c.fillRect(-k,-k*.45,2.5,k*.9);
+      c.restore();
+      if(full&&s.players[me]?.air==='plane'){c.font='900 11px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffe875';c.fillText('BẠN',px,py-13);}
+    }
+    // Big island: foes show only when near you (as the bots know only near foes).
+    const meNow=s.players[me], near=this.worldW*this.worldH>30e6&&meNow?.alive&&s.mode==='royale'?1500:0;
     // All living fighters on radar (hidden in fog if unexplored mob in Explore mode!)
     s.players.forEach((p,i)=>{
-      if(!p.alive||!this.seen(p,i))return;
+      if(!p.alive||!this.seen(p,i)||p.away)return;
+      if(p.air==='plane')return;  // aboard: the plane shows them
+      if(near&&i!==me&&Math.hypot(p.x-meNow.x,p.y-meNow.y)>near)return;
       const isAlly=p.team==='hero'&&s.players[me]?.team==='hero';
       const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
       if(explore&&i!==me&&!isAlly&&!isExplored(p.x,p.y))return;
@@ -3380,7 +3616,7 @@ class Arena {
       c.font='900 12px VN, sans-serif';
       c.fillStyle='#b2aacf';
       c.textAlign='center';
-      const letters='ABCDEFGH'.slice(0,this.gridCols).split('');
+      const letters='ABCDEFGHIJ'.slice(0,this.gridCols).split('');
       letters.forEach((ch,i)=>c.fillText(ch,rx+(i+0.5)*rw/this.gridCols,ry-9));
       c.textAlign='right';
       for(let i=0;i<this.gridRows;i++)c.fillText(String(i+1),rx-9,ry+(i+0.5)*rh/this.gridRows+4);
@@ -3401,7 +3637,7 @@ class Arena {
         c.fillStyle='#b2aacf';c.fillText(dash,rx+5+w,ry+rh+18);
         c.fillStyle=TEAM_COLORS.B;c.fillText(s.teamScore.B+' Đỏ',rx+5+w+c.measureText(dash).width,ry+rh+18);
       }else if(s.zone){
-        const zTxt=s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU!':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s';
+        const zTxt=s.phase==='lobby'?'Sảnh chờ · '+Math.ceil(s.time)+'s':s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU!':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s';
         c.fillStyle=s.zone.shrinking?'#64f4ff':'#ffcf40';
         c.fillText(zTxt,rx+5,ry+rh+18);
       }else{
@@ -3420,7 +3656,11 @@ class Arena {
     this.lastDt=dt;
     this.hearts=s.hearts||0;
     // Zoomed in on your own hero; a shared screen (me === -1) keeps the whole arena in view.
-    const Z=this.zoom=me===-1?1:CAMERA_ZOOM;
+    // Further out on the plane and under the canopy, so you can pick a landing spot.
+    const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
+    const goalZ=me===-1?1:sky?.air==='plane'?0.85:sky?1.05+0.45*(1-(sky.alt??1)):CAMERA_ZOOM;
+    this.zoomNow=this.round===s.round&&this.zoomNow?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*2.5)):goalZ;
+    const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
@@ -3438,7 +3678,8 @@ class Arena {
     const myDrone=meP?.alive&&meP.piloting?(s.missiles||[]).find(m=>m.drone&&m.owner===me):null;
     const target=myDrone||(meP?.alive?meP:(meP?.team&&s.players.find(p=>p.alive&&p.team===meP.team))||s.players.find(p=>p.alive));
     if(target&&(this.worldW>VW||this.worldH>VH)){
-      const g=camGoal(target);
+      // Under a canopy the hero is drawn high up: aim the camera a bit above, so all of it shows.
+      const g=camGoal(target.air==='chute'?{x:target.x,y:target.y-24-40*(target.alt??0)}:target.air==='plane'&&s.plane?s.plane:target);
       const smooth=1-Math.exp(-dt*10);
       this.camX+=(g.x-this.camX)*smooth;
       this.camY+=(g.y-this.camY)*smooth;
@@ -3464,7 +3705,7 @@ class Arena {
     const sliceW=Math.min(Math.ceil(VW)+2,this.worldW), sliceH=Math.min(Math.ceil(VH)+2,this.worldH);
     const sx0=Math.max(0,Math.min(this.worldW-sliceW,camX));
     const sy0=Math.max(0,Math.min(this.worldH-sliceH,camY));
-    c.drawImage(this.ground,sx0,sy0,sliceW,sliceH,sx0,sy0,sliceW,sliceH);
+    this.blitGround(c,sx0,sy0,sliceW,sliceH);
     this.drawWater(t,inView);
     this.drawPortals(s,t,inView);
     if(s.bases)this.drawBases(s,t);
@@ -3536,7 +3777,9 @@ class Arena {
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);
+    if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
     s.players.forEach((p,i)=>{
+      if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
       if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
       this.tank(p,i,i===me,s.phase==='countdown',t,dt);
       if(p.alive&&!p.air&&this.waterCells?.length&&this.landAt(Math.floor(p.x/64),Math.floor(p.y/64))==='w')this.wade(p,t);
@@ -3575,7 +3818,8 @@ class Arena {
     }
     c.globalAlpha=1;
     this.labels.length=n;
-    this.drawZoneWorld(s.zone,t);
+    if(s.phase!=='lobby')this.drawZoneWorld(s.zone,t);
+    this.drawSky(s,me,t,dt,inView);
     c.restore();
 
     // Subtle dungeon torchlight vignette in Explore mode
@@ -3590,6 +3834,7 @@ class Arena {
 
     this.areaBanner(s,meP,dt);
     this.mapTitle(s);
+    this.dropBanner(s,meP,t);
 
     // Đấu Đội: fallen, counting down to the respawn.
     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){

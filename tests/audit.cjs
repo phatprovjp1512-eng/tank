@@ -13,7 +13,7 @@ if(typeof validFrame!=='function')throw new Error('could not reach validFrame in
 const roundNumbers=(_,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
 const HEROES=[...win.HEROES];  // every hero the network accepts
 const MODES={
- royale:{mode:'royale',cols:65,rows:45,zone:true,roundTime:600,target:1},
+ royale:{mode:'royale',cols:129,rows:89,zone:true,roundTime:600,target:1,lobby:15,drop:true},
  explore:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3},
  quick:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']},
  brawl:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3},
@@ -39,7 +39,7 @@ function runMatch(modeId,roster,seconds,label){
  if(modeId==='test')players.push({name:'D1',bot:true,color:1,tankId:'red',team:'dummy'},{name:'D2',bot:true,color:0,tankId:'green',team:'dummy'});
  roster=players.map(p=>p.tankId);
  const e=new Engine(players,opts.target,0,opts);
- const count=roster.length; let frames=0, bad=0, maxBul=0, maxEv=0, stuckFor={};
+ const count=roster.length; let frames=0, bad=0, maxBul=0, maxEv=0, maxFull=0, stuckFor={};
  const t0=Date.now();
  for(let f=0;f<seconds*60&&e.state.phase!=='end';f++){
   try{ e.step(1/60, modeId==='test'?[{fire:f%90<30,a:(f/60)%6.28,skill:f%240===0,right:f%400<200,left:f%400>=200}]:undefined);}catch(err){note(label+' throw '+err.message,err.stack.split('\n').slice(0,3).join(' | '));return;}
@@ -49,14 +49,16 @@ function runMatch(modeId,roster,seconds,label){
   if(f%3===0&&modeId!=='test'){
    const wire=JSON.parse(JSON.stringify(f%60===0?s:{...s,walls:undefined},roundNumbers));
    if(!validFrame(wire,count)){bad++;note(modeId+' validFrame '+blame(wire,count).join(','),label+' f'+f+' phase '+s.phase);}
+   // A full frame (map included) must fit what a guest takes in one message.
+   if(f%60===0){const size=JSON.stringify({type:'state',match:1,state:s},roundNumbers).length;maxFull=Math.max(maxFull,size);if(size>1048576)note(modeId+' full frame too big','size '+size);}
   }
   for(const [i,p] of s.players.entries()){
    if(![p.x,p.y,p.a,p.hp,p.armor].every(Number.isFinite))note(modeId+' nonfinite '+p.tankId,label+' f'+f+' '+JSON.stringify({x:p.x,y:p.y,a:p.a,hp:p.hp}));
-   if(p.alive&&!p.air&&s.phase==='play'&&inWall(p,s.walls,Engine.RADIUS||17)){stuckFor[i]=(stuckFor[i]||0)+1;if(stuckFor[i]===30)note(modeId+' inside wall '+p.tankId,label+' f'+f+' at '+p.x.toFixed(1)+','+p.y.toFixed(1));}else stuckFor[i]=0;
+   if(p.alive&&!p.air&&(s.phase==='play'||s.phase==='lobby')&&inWall(p,s.walls,Engine.RADIUS||17)){stuckFor[i]=(stuckFor[i]||0)+1;if(stuckFor[i]===30)note(modeId+' inside wall '+p.tankId,label+' f'+f+' at '+p.x.toFixed(1)+','+p.y.toFixed(1));}else stuckFor[i]=0;
    if(p.alive&&(p.x<0||p.y<0||p.x>(s.worldW||9999)||p.y>(s.worldH||9999)))note(modeId+' out of world '+p.tankId,label+' f'+f);
   }
  }
- return {frames,bad,maxBul,maxEv,phase:e.state.phase,round:e.state.round,ms:Date.now()-t0};
+ return {frames,bad,maxBul,maxEv,maxFull,phase:e.state.phase,round:e.state.round,ms:Date.now()-t0};
 }
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
 const only=process.argv[2];
@@ -68,7 +70,8 @@ if(!only||only==='explore')for(let k=0;k<+(process.env.N||3);k++)plan.push(['exp
 if(!only||only==='brawl')for(let k=0;k<+(process.env.N||3);k++)plan.push(['brawl',shuffle(HEROES.filter(h=>h!=='chakram')).slice(0,7),400]);
 // Đấu Đội: two teams of 4, any hero (Vòng Đao too: a player may pick it).
 if(!only||only==='team')for(let k=0;k<+(process.env.N||3);k++)plan.push(['team',[...shuffle(HEROES).slice(0,4),...shuffle(HEROES).slice(0,4)],420]);
-if(!only||only==='royale')for(let k=0;k<+(process.env.NR||1);k++)plan.push(['royale',shuffle([...HEROES,...HEROES]).slice(0,12),600]);
+// Chạy Bo: 20 on the big island, waiting yard and plane first, as in the app.
+if(!only||only==='royale')for(let k=0;k<+(process.env.NR||1);k++)plan.push(['royale',shuffle([...HEROES,...HEROES,...HEROES]).slice(0,20),640]);
 if(!only||only==='test')for(const h of HEROES)plan.push(['test',[h],60]);
 for(const [m,r,sec] of plan){const label=m+':'+r.join('/');const res=runMatch(m,r,sec,label);if(process.env.VERBOSE)console.log(label.padEnd(70),JSON.stringify(res));}
 const found=Object.entries(issues);

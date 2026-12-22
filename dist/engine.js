@@ -344,7 +344,7 @@
   function finish(g, how = '') {
     connect(g, how);
     return {walls: wallsFromGrid(g.cols, g.rows, g.h, g.v), links: buildLinks(g.cols, g.rows, g.h, g.v),
-      terrain: g.t.join(''), landmarks: g.marks.slice(0, 24).map(({name, x, y, r}) => ({name, x, y, r})),
+      terrain: g.t.join(''), landmarks: g.marks.slice(0, 48).map(({name, x, y, r}) => ({name, x, y, r})),
       name: g.name, spots: g.spots, portals: g.portals || [], theme: g.theme || ''};
   }
 
@@ -893,19 +893,30 @@
 
   // Chạy Bo Sinh Tồn: open country like a battle royale island. A river with bridges, named
   // villages of houses around a square, farms with fences, woods full of bushes, a walled castle
-  // near the middle, dirt roads between them and low walls scattered over the fields.
-  const VILLAGE_NAMES = ['Làng Chài', 'Phố Cổ', 'Chợ Phiên', 'Xóm Núi', 'Bến Đò', 'Trạm Gác', 'Làng Gốm', 'Đồi Gió'];
-  const WOOD_NAMES = ['Rừng Thông', 'Rừng Tre', 'Rừng Sồi'];
+  // near the middle, dirt roads between them and low walls scattered over the fields. A big map
+  // (more than 6000 cells, the 129x89 island) has more of everything, two towns, a lake and an
+  // airfield (Sân Bay): its fenced apron is the waiting yard before the plane takes off
+  // (spots.yard, see LOBBY).
+  const VILLAGE_NAMES = ['Làng Chài', 'Phố Cổ', 'Chợ Phiên', 'Xóm Núi', 'Bến Đò', 'Trạm Gác', 'Làng Gốm', 'Đồi Gió',
+    'Xóm Mới', 'Làng Hoa', 'Thôn Đá', 'Làng Rèn', 'Xóm Đèn', 'Làng Tre', 'Thôn Mây', 'Xóm Cát'];
+  const TOWN_NAMES = ['Thị Trấn Đông', 'Thị Trấn Tây'];
+  const WOOD_NAMES = ['Rừng Thông', 'Rừng Tre', 'Rừng Sồi', 'Rừng Phong', 'Rừng Tràm', 'Rừng Già'];
+  const FARM_NAMES = ['Nông Trại', 'Trại Lúa', 'Vườn Cam', 'Trại Ngô', 'Đồng Mía', 'Vườn Chè'];
+  const RUIN_NAMES = ['Phế Tích', 'Tháp Đổ', 'Đền Cũ', 'Thành Đổ'];
   function royaleMap(cols, rows) {
     const g = grid(cols, rows);
     const cell = (x, y) => x + y * cols;
     const at = (x, y) => ground(g, x, y);
     const set = (x, y, ch) => { if (cellOk(g, x, y)) g.t[cell(x, y)] = ch; };
-    // The sea around the island: a ragged ring of shallow water, then a sandy beach.
+    // The sea around the island: a ragged ring of shallow water, then a sandy beach. A big island
+    // has deeper bays and rounded corners.
+    const huge = cols * rows > 6000;
     const waves = [0, 1, 2].map(() => [Math.random() * 6.3, 3 + rand(7)]);
-    const shore = k => 1.6 + waves.reduce((sum, [phase, f]) => sum + Math.sin(k * f / 18 + phase) * 0.55, 0);
+    const shore = k => (huge ? 2.6 : 1.6) + waves.reduce((sum, [phase, f]) => sum + Math.sin(k * f / 18 + phase) * (huge ? 1 : 0.55), 0);
+    const R = huge ? 10 : 0;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const d = Math.min(x, y, cols - 1 - x, rows - 1 - y);
+      const ex = Math.min(x, cols - 1 - x), ey = Math.min(y, rows - 1 - y);
+      const d = ex < R && ey < R ? R - Math.hypot(R - ex, R - ey) : Math.min(ex, ey);
       const k = d === y || d === rows - 1 - y ? x + (y ? 300 : 0) : y + (x ? 600 : 900);
       const edge = shore(k);
       if (d < edge - 0.6) set(x, y, 'w');
@@ -925,22 +936,45 @@
     for (let y = 0; y < rows; y++) for (const x of [riverAt[y] - 1, riverAt[y] + 2]) if (at(x, y) !== 'w') set(x, y, 's');
     mark(g, 'Sông Lớn', riverAt[Math.floor(rows / 2)], Math.floor(rows / 2), 3);
     const wet = (x, y) => at(x, y) === 'w';
-    // Places, spread out and away from the river.
+    const big = cols * rows > 6000, scale = Math.max(1, cols * rows / 2925);
+    // Places, spread out and away from the river (a place's own r keeps others further off).
     const places = [];
-    const fits = (x, y, gap) => x > 4 && y > 4 && x < cols - 5 && y < rows - 5 &&
-      Math.abs(x - riverAt[y] - 0.5) > 6 && places.every(p => Math.hypot(p.x - x, p.y - y) > gap);
+    const edgeGap = big ? 9 : 4;
+    const fits = (x, y, gap) => x > edgeGap && y > edgeGap && x < cols - 1 - edgeGap && y < rows - 1 - edgeGap &&
+      Math.abs(x - riverAt[y] - 0.5) > 6 && places.every(p => Math.hypot(p.x - x, p.y - y) > gap + (p.r || 0));
     const riverMid = riverAt[Math.floor(rows / 2)];
     places.push({x: clamp(riverMid + (riverMid > cols / 2 ? -10 : 11), 8, cols - 9), y: Math.floor(rows / 2), kind: 'castle'});
-    const kinds = ['village', 'village', 'village', 'village', 'farm', 'farm', 'wood', 'wood', 'village', 'ruins'];
-    for (let k = 0, tries = 0; k < kinds.length && tries < 800; tries++) {
+    if (big) {
+      // Sân Bay: a 16x9 fenced apron near an edge, clear of the river.
+      const aw = 16, ah = 9, spots = [];
+      for (const x0 of [11, Math.floor((cols - aw) / 2), cols - 11 - aw]) for (const y0 of [9, Math.floor((rows - ah) / 2), rows - 9 - ah]) {
+        if (x0 !== 11 && x0 !== cols - 11 - aw && y0 !== 9 && y0 !== rows - 9 - ah) continue;  // not the middle
+        let ok = true;
+        for (let y = y0 - 1; y <= y0 + ah && ok; y++) {
+          const r = riverAt[clamp(y, 0, rows - 1)];
+          if (x0 - 1 <= r + 3 && x0 + aw >= r - 2) ok = false;
+        }
+        if (ok && Math.hypot(x0 + aw / 2 - places[0].x, y0 + ah / 2 - places[0].y) > 16) spots.push([x0, y0]);
+      }
+      if (spots.length) {
+        const [x0, y0] = spots[rand(spots.length)];
+        places.push({x: x0 + 8, y: y0 + 4, kind: 'airfield', r: 6, x0, y0, x1: x0 + aw - 1, y1: y0 + ah - 1});
+      }
+    }
+    const kinds = big
+      ? ['town', 'town', ...Array(Math.round(4 * scale)).fill('village'), ...Array(Math.round(1.5 * scale)).fill('farm'),
+        ...Array(Math.round(1.5 * scale)).fill('wood'), ...Array(Math.round(scale)).fill('ruins')]
+      : ['village', 'village', 'village', 'village', 'farm', 'farm', 'wood', 'wood', 'village', 'ruins'];
+    for (let k = 0, tries = 0; k < kinds.length && tries < 800 * scale; tries++) {
       const x = 5 + rand(cols - 10), y = 5 + rand(rows - 10);
-      if (!fits(x, y, kinds[k] === 'wood' ? 11 : 13)) continue;
-      places.push({x, y, kind: kinds[k]});
+      if (!fits(x, y, kinds[k] === 'wood' ? 11 : kinds[k] === 'town' ? 16 : 13)) continue;
+      places.push({x, y, kind: kinds[k], r: kinds[k] === 'town' ? 3 : 0});
       k++;
     }
+    const townNames = [...TOWN_NAMES];
     const villageNames = [...VILLAGE_NAMES].sort(() => Math.random() - 0.5);
     const woodNames = [...WOOD_NAMES].sort(() => Math.random() - 0.5);
-    let vi = 0, wi = 0;
+    let vi = 0, wi = 0, fi = 0, ri = 0;
     const house = (x0, y0, w, h) => {
       if (x0 < 1 || y0 < 1 || x0 + w >= cols - 1 || y0 + h >= rows - 1) return false;
       for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if ('wfx'.includes(at(x, y))) return false;
@@ -972,6 +1006,40 @@
         paint(g, x0 - 1, y0 - 1, x1 + 1, y0 - 1, 'r'); paint(g, x0 - 1, y1 + 1, x1 + 1, y1 + 1, 'r');
         paint(g, x0 - 1, y0, x0 - 1, y1, 'r'); paint(g, x1 + 1, y0, x1 + 1, y1, 'r');
         mark(g, 'Thành Cổ', p.x, p.y, 7);
+      } else if (p.kind === 'airfield') {
+        // Fence with two gaps a side, a dirt runway, a hangar with a wide door, a control tower
+        // and crates on the apron.
+        const {x0, y0, x1, y1} = p;
+        walled(g, x0, y0, x1, y1);
+        paint(g, x0, y0, x1, y1, 't');
+        paint(g, x0, y0 + 5, x1, y0 + 6, 'r');
+        for (const [x, y, side] of [[x0 + 7, y0, 'n'], [x0 + 8, y0, 'n'], [x0 + 3, y1, 's'], [x1 - 3, y1, 's'],
+          [x0, y0 + 2, 'w'], [x0, y0 + 6, 'w'], [x1, y0 + 2, 'e'], [x1, y0 + 6, 'e']]) doorway(g, x, y, side);
+        lineH(g, y0 + 1, x0 + 1, x0 + 6); lineH(g, y0 + 4, x0 + 1, x0 + 6);
+        lineV(g, x0 + 1, y0 + 1, y0 + 4); lineV(g, x0 + 6, y0 + 1, y0 + 4);
+        wallTop(g, x0 + 3, y0 + 4, 0); wallTop(g, x0 + 4, y0 + 4, 0);
+        paint(g, x0 + 1, y0 + 1, x0 + 5, y0 + 3, 'f');
+        lineH(g, y0 + 1, x1 - 2, x1); lineH(g, y0 + 3, x1 - 2, x1);
+        lineV(g, x1 - 2, y0 + 1, y0 + 3); lineV(g, x1, y0 + 1, y0 + 3);
+        wallTop(g, x1 - 2, y0 + 3, 0);
+        paint(g, x1 - 2, y0 + 1, x1 - 1, y0 + 2, 'f');
+        lineH(g, y0 + 3, x0 + 9, x0 + 11); lineV(g, x0 + 12, y0 + 7, y0 + 9);
+        paint(g, x0 - 1, y0 - 1, x1 + 1, y0 - 1, 'r'); paint(g, x0 - 1, y1 + 1, x1 + 1, y1 + 1, 'r');
+        g.spots.yard = {x0, y0, x1, y1};
+        mark(g, 'Sân Bay', p.x, p.y, 9);
+      } else if (p.kind === 'town') {
+        // A bigger village: long crossing streets, a tiled square with a well, up to 8 houses.
+        paint(g, p.x - 9, p.y, p.x + 9, p.y, 'r'); paint(g, p.x, p.y - 7, p.x, p.y + 7, 'r');
+        paint(g, p.x - 2, p.y - 2, p.x + 2, p.y + 2, 't');
+        set(p.x, p.y, 'w');
+        const spots = [[-8, -5], [-4, -5], [2, -5], [6, -5], [-8, 2], [-4, 3], [2, 3], [6, 2], [-9, -2], [6, -2]]
+          .sort(() => Math.random() - 0.5);
+        let built = 0;
+        for (const [dx, dy] of spots) {
+          if (built >= 8) break;
+          if (house(p.x + dx, p.y + dy, 3 + rand(2), 2 + rand(2))) built++;
+        }
+        mark(g, townNames.shift() || villageNames[vi++ % villageNames.length], p.x, p.y, 9);
       } else if (p.kind === 'village') {
         paint(g, p.x - 6, p.y, p.x + 6, p.y, 'r'); paint(g, p.x, p.y - 5, p.x, p.y + 5, 'r');
         paint(g, p.x - 1, p.y - 1, p.x + 1, p.y + 1, 't');
@@ -994,14 +1062,15 @@
           wallTop(g, x0 + 1 + rand(2), y0, 0);
         }
         house(p.x + 1, p.y + 1, 4, 3);
-        mark(g, 'Nông Trại', p.x, p.y, 6);
+        mark(g, FARM_NAMES[fi++ % FARM_NAMES.length], p.x, p.y, 6);
       } else if (p.kind === 'wood') {
-        for (let k = 0; k < 26; k++) {
-          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+        const [ww, wh] = big ? [15, 11] : [11, 9];
+        for (let k = 0; k < (big ? 52 : 26); k++) {
+          const x = p.x + rand(ww) - (ww >> 1), y = p.y + rand(wh) - (wh >> 1);
           if (cellOk(g, x, y) && at(x, y) === '.') set(x, y, 'b');
         }
-        for (let k = 0; k < 6; k++) {
-          const x = p.x + rand(11) - 5, y = p.y + rand(9) - 4;
+        for (let k = 0; k < (big ? 10 : 6); k++) {
+          const x = p.x + rand(ww) - (ww >> 1), y = p.y + rand(wh) - (wh >> 1);
           if (rand(2)) lineH(g, y, x, x + 1 + rand(2)); else lineV(g, x, y, y + 1 + rand(2));
         }
         mark(g, woodNames[wi++ % woodNames.length], p.x, p.y, 6);
@@ -1015,7 +1084,7 @@
           else wallLeft(g, side === 2 ? p.x - 3 : p.x + 4, p.y - 2 + rand(5), 0);
         }
         lineV(g, p.x, p.y - 1, p.y + 1);
-        mark(g, 'Phế Tích', p.x, p.y, 5);
+        mark(g, RUIN_NAMES[ri++ % RUIN_NAMES.length], p.x, p.y, 5);
       }
     }
     // Dirt roads between places (closest first); crossing the river makes a bridge.
@@ -1049,10 +1118,12 @@
       for (let x = riverAt[y] - 1; x <= riverAt[y] + 2; x++) set(x, y, wet(x, y) ? 'x' : 'r');
     }
     // A pond in the fields, ringed with reeds (bushes), and a wooden pier out to sea from the
-    // village nearest the coast.
-    for (let tries = 0; tries < 400; tries++) {
-      const x = 6 + rand(cols - 12), y = 6 + rand(rows - 12), rx = 2 + rand(2), ry = 1 + rand(2);
-      if (Math.abs(x - riverAt[y]) < rx + 5 || places.some(p => Math.hypot(p.x - x, p.y - y) < 9)) continue;
+    // village nearest the coast. A big map also gets a lake with a bushy island and a jetty.
+    const ponds = big ? [['Hồ Lớn', 5, 3], ['Hồ Sen', 2, 1], ['Đầm Lau', 2, 1]] : [['Hồ Sen', 2, 1]];
+    for (const [name, rx0, ry0] of ponds) for (let tries = 0; tries < 600; tries++) {
+      const rx = rx0 + rand(2), ry = ry0 + rand(2);
+      const x = rx + 6 + rand(cols - 12 - 2 * rx), y = ry + 6 + rand(rows - 12 - 2 * ry);
+      if (Math.abs(x - riverAt[y]) < rx + 5 || places.some(p => Math.hypot(p.x - x, p.y - y) < 9 + (p.r || 0) + (rx > 3 ? 3 : 0))) continue;
       let dry = true;
       for (let yy = y - ry - 1; yy <= y + ry + 1; yy++) for (let xx = x - rx - 1; xx <= x + rx + 1; xx++) if (at(xx, yy) !== '.') dry = false;
       if (!dry) continue;
@@ -1061,7 +1132,13 @@
         if (d < 1) set(xx, yy, 'w');
         else if (d < 1.9 && !rand(2)) set(xx, yy, 'b');
       }
-      mark(g, 'Hồ Sen', x, y, rx + 2);
+      if (rx > 3) {
+        // The lake's island (bushes on sand) and a jetty from the west shore to it.
+        paint(g, x - 1, y - 1, x + 1, y + 1, 's');
+        set(x, y, 'b'); set(x + 1, y, 'b'); set(x, y - 1, 'b');
+        for (let xx = x - rx - 1; xx < x - 1; xx++) if (wet(xx, y)) set(xx, y, 'x');
+      }
+      mark(g, name, x, y, rx + 2);
       break;
     }
     const villages = places.filter(p => p.kind === 'village');
@@ -1079,7 +1156,7 @@
     }
     // Field cover: low walls and bush patches over the open grass.
     const openField = (x, y) => cellOk(g, x, y) && at(x, y) === '.' &&
-      places.every(p => Math.hypot(p.x - x, p.y - y) > (p.kind === 'castle' ? 8 : 6));
+      places.every(p => Math.hypot(p.x - x, p.y - y) > (p.kind === 'castle' ? 8 : p.kind === 'airfield' ? 11 : p.kind === 'town' ? 10 : 6));
     for (let k = 0, tries = 0; k < Math.round(cols * rows / 26) && tries < 3000; tries++) {
       const x = 1 + rand(cols - 2), y = 1 + rand(rows - 2);
       if (!openField(x, y)) continue;
@@ -1107,9 +1184,9 @@
       }
       return best;
     };
-    const open = places.filter(p => p.kind !== 'castle').sort(() => Math.random() - 0.5), paired = new Set();
+    const open = places.filter(p => p.kind !== 'castle' && p.kind !== 'airfield').sort(() => Math.random() - 0.5), paired = new Set();
     for (const p of open) {
-      if (paired.has(p) || (g.portals || []).length >= 3) continue;
+      if (paired.has(p) || (g.portals || []).length >= (big ? 6 : 3)) continue;
       const q = open.filter(o => o !== p && !paired.has(o)).sort((a, b) => Math.hypot(b.x - p.x, b.y - p.y) - Math.hypot(a.x - p.x, a.y - p.y))[0];
       if (!q || Math.hypot(q.x - p.x, q.y - p.y) < 24) continue;
       const a = spot(p), b = spot(q);
@@ -1682,7 +1759,7 @@
     let foe, distance = Infinity, visible = false, allies = 0;
     const sight = [];  // every foe in sight
     for (const q of players) {
-      if (!q.alive || q === p) continue;
+      if (!q.alive || q === p || q.air === 'plane' || q.air === 'chute') continue;
       if (p.team && p.team === q.team) {
         if (engine.squad && d2(p, q) < 320 ** 2) allies++;
         continue;
@@ -1691,6 +1768,7 @@
       if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
+      if (!clear && range > HUNT ** 2 && engine.worldW * engine.worldH > 30e6) continue;  // big island: far foes are unknown
       // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
       if (engine.squad && engine.baseAt(q) === q.team && !(clear && range < 300 ** 2)) continue;
       if (clear) sight.push(q);
@@ -2040,7 +2118,9 @@
     } else if (foe || outOfZone || engine.squad) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
       // Đấu Đội with no foe to chase: head for the middle of the map, each bot to its own spot.
-      if (!foe && !brain.post) brain.post = {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
+      const roam = engine.worldW * engine.worldH > 30e6;
+      if (roam && brain.post && d2(p, brain.post) < 90 ** 2) brain.post = null;
+      if (!foe && !brain.post) brain.post = roam ? roamPost(engine, p) : {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
       if (foe) brain.post = null;
       let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe || brain.post;
       if (!outOfZone) destination = wantedItem(engine, p, Math.min(Math.sqrt(distance), 290)) || destination;
@@ -2124,6 +2204,69 @@
       picked.push(best);
     }
     return picked;
+  }
+
+  // On the big island a bot only knows foes within HUNT px (or in sight); with nobody known it
+  // walks from one named place to another inside the safe zone, as if looking around.
+  const HUNT = 1500;
+  function roamPost(engine, p) {
+    const z = engine.state.zone, marks = (engine.state.landmarks || []).filter(m =>
+      engine.groundAt(m) !== 'w' && (!z || Math.hypot(m.x - z.nextX, m.y - z.nextY) < z.nextR * 0.85));
+    const m = marks.length ? marks[rand(marks.length)] : {x: z ? z.nextX : engine.worldW / 2, y: z ? z.nextY : engine.worldH / 2};
+    return {x: m.x, y: m.y};
+  }
+
+  // Waiting yard bots: stroll to a random spot now and then, look about, fire a harmless shot.
+  function lobbyThink(engine, i, dt) {
+    const p = engine.state.players[i], brain = engine.brains[i], y = engine.state.yard;
+    brain.delay -= dt;
+    if (brain.delay > 0 && brain.action) return brain.action;
+    brain.delay = 0.35 + Math.random() * 0.7;
+    if (!y) return (brain.action = {});
+    if (!brain.goal || d2(p, brain.goal) < 30 ** 2 || Math.random() < 0.12) {
+      brain.goal = {x: y.x + 40 + Math.random() * (y.w - 80), y: y.y + 40 + Math.random() * (y.h - 80)};
+    }
+    const action = Math.random() < 0.25 ? {} : {moveA: Math.atan2(brain.goal.y - p.y, brain.goal.x - p.x), pace: LOBBY.pace};
+    action.a = Math.random() < 0.3 ? Math.random() * Math.PI * 2 : (action.moveA ?? p.a);
+    if (Math.random() < 0.08) action.fire = true;
+    return (brain.action = action);
+  }
+
+  // Where a bot wants to land and when it jumps: a named place (or a field) its glide can reach
+  // from the flight line, and the moment the plane passes closest to it, a little before.
+  function pickLanding(engine, plane) {
+    const reach = CHUTE.speed * CHUTE.time * 0.8, vx = Math.cos(plane.a), vy = Math.sin(plane.a);
+    const t = engine.state.terrain || '', cols = engine.cols;
+    const along = q => ((q.x - plane.x0) * vx + (q.y - plane.y0) * vy) / PLANE.speed;
+    const off = q => Math.abs((q.x - plane.x0) * vy - (q.y - plane.y0) * vx);
+    const dry = q => t[cellAt(q, cols, engine.rows)] !== 'w';
+    const marks = (engine.state.landmarks || []).filter(m => dry(m) && off(m) < reach &&
+      along(m) > plane.open + 0.5 && along(m) < plane.close - 0.5);
+    let goal;
+    if (marks.length && Math.random() < 0.8) {
+      const m = marks[rand(marks.length)];
+      goal = {x: m.x + (Math.random() - 0.5) * Math.min(m.r, 200), y: m.y + (Math.random() - 0.5) * Math.min(m.r, 200)};
+    } else {
+      for (let k = 0; k < 20 && !goal; k++) {
+        const at = plane.open + 0.5 + Math.random() * Math.max(0.5, plane.close - plane.open - 1);
+        const side = (Math.random() * 2 - 1) * reach;
+        const q = {x: plane.x0 + vx * at * PLANE.speed - vy * side, y: plane.y0 + vy * at * PLANE.speed + vx * side};
+        if (q.x > TILE * 2 && q.y > TILE * 2 && q.x < engine.worldW - TILE * 2 && q.y < engine.worldH - TILE * 2 && dry(q)) goal = q;
+      }
+      goal ||= {x: engine.worldW / 2, y: engine.worldH / 2};
+    }
+    const at = clamp(along(goal) - off(goal) / CHUTE.speed * 0.4 - Math.random() * 1.2, plane.open, plane.close);
+    return {x: goal.x, y: goal.y, at};
+  }
+
+  // A bot on the plane jumps at its moment, then glides to its landing spot.
+  function skyThink(engine, i) {
+    const p = engine.state.players[i], drop = engine.brains[i]?.drop, plane = engine.state.plane;
+    if (!drop) return {jump: p.air === 'plane' && !!plane && plane.t >= plane.open};
+    if (p.air === 'plane') return {jump: !!plane && plane.t >= drop.at};
+    if (d2(p, drop) < 14 ** 2) return {};
+    const a = Math.atan2(drop.y - p.y, drop.x - p.x);
+    return {moveA: a, a};
   }
 
   function pickSpawns(cols, rows, count, round, allowed) {
@@ -2407,6 +2550,20 @@
   const SQUAD = {teams: ['A', 'B'], baseCols: 2, baseRows: 5, respawn: 3, growth: 1, maxWait: 7, shield: 2.5,
     heal: 40, hurt: 60, tick: 0.5, goal: 15, overtime: 60};
   const CHEST_HEAL = 30;   // health restored by opening an Explore chest
+  // Chạy Bo opening. opts.lobby > 0: the match starts in a waiting yard (the fenced airfield of a
+  // big island, see royaleMap, or the middle of a smaller map) for that many seconds. Nobody can
+  // be hurt there, bots wander in one by one (all of them in the first `arrive` share of the wait)
+  // and stroll about at `pace`; a player who joins an online room then takes a bot's place
+  // (Engine#seat). opts.drop: then everyone boards a plane that flies straight across the island
+  // from a random side at PLANE.speed px/s, starting `margin` px off the map. Its door opens over
+  // the map; a fresh press of fire or Q jumps (bots pick a place and jump near it) and whoever is
+  // still aboard is dropped `edge` cells before the far side. A jumper glides down for CHUTE.time
+  // s, steering at CHUTE.speed px/s over walls; in the plane or under the canopy nobody shoots, is
+  // shot or loses health to the storm. Landing stops a hero for CHUTE.recover s. The storm waits
+  // until the drop is over.
+  const LOBBY = {arrive: 0.7, pace: 0.55, max: 120};
+  const PLANE = {speed: 400, margin: 320, edge: 3};
+  const CHUTE = {time: 6.5, speed: 300, recover: 0.3};
 
   class Engine {
     // `lives` is kept for old callers: passing 1 turns on one-hit kills, like opts.oneHitKill.
@@ -2426,6 +2583,9 @@
       this.layout = Number.isInteger(opts.layout) ? opts.layout : undefined;
       this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
       this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
+      // Chạy Bo opening: waiting yard (seconds) and plane drop, see LOBBY.
+      this.lobbyTime = this.gameMode === 'royale' && Number.isFinite(opts.lobby) && opts.lobby > 0 ? Math.min(LOBBY.max, opts.lobby) : 0;
+      this.drop = this.gameMode === 'royale' && opts.drop === true;
       // Đấu Đội: every hero is on team A or B (a roster entry without one alternates A, B, A...).
       this.squad = this.gameMode === 'team';
       this.goal = this.squad ? (Number.isInteger(opts.goal) && opts.goal > 0 ? Math.min(200, opts.goal) : SQUAD.goal) : 0;
@@ -2562,9 +2722,9 @@
     initZone() {
       if (!this.useZone) return undefined;
       const cx = this.worldW / 2, cy = this.worldH / 2;
-      const mega = this.roundTime >= 300;
+      const mega = this.roundTime >= 300, huge = this.worldW * this.worldH > 30e6;
       const startR = Math.hypot(cx, cy) * (mega ? 1.04 : 1.06);
-      const nextR = Math.min(this.worldW, this.worldH) * (mega ? 0.52 : 0.44);
+      const nextR = Math.min(this.worldW, this.worldH) * (huge ? 0.45 : mega ? 0.52 : 0.44);
       const nextX = clamp(cx + (Math.random() - 0.5) * this.worldW * 0.28, nextR * 0.65, this.worldW - nextR * 0.65);
       const nextY = clamp(cy + (Math.random() - 0.5) * this.worldH * 0.28, nextR * 0.65, this.worldH - nextR * 0.65);
       return {x: cx, y: cy, r: startR, nextX, nextY, nextR, wait: mega ? 35 : 10, shrinking: false, stage: 1};
@@ -2590,10 +2750,11 @@
           z.x = z.nextX; z.y = z.nextY; z.r = z.nextR;
           z.shrinking = false;
           z.stage++;
-          z.wait = mega ? Math.max(18, 30 - z.stage * 2) : 10;
+          const huge = this.worldW * this.worldH > 30e6;
+          z.wait = huge ? Math.max(14, 26 - z.stage * 2) : mega ? Math.max(18, 30 - z.stage * 2) : 10;
           const minR = mega ? 95 : 130;
           if (z.r > minR + 15) {
-            const nextR = Math.max(minR, z.r * (mega ? 0.64 : 0.6));
+            const nextR = Math.max(minR, z.r * (mega && !huge ? 0.64 : 0.6));
             const drift = Math.max(0, z.r - nextR) * 0.65;
             const ang = Math.random() * Math.PI * 2;
             z.nextX = clamp(z.x + Math.cos(ang) * drift, 140, this.worldW - 140);
@@ -2604,7 +2765,7 @@
       }
       const tickInterval = mega ? Math.max(1.8, 3.4 - z.stage * 0.25) : 2.6;
       this.state.players.forEach((p, i) => {
-        if (!p.alive) return;
+        if (!p.alive || p.air === 'plane' || p.air === 'chute') return;
         const outside = Math.hypot(p.x - z.x, p.y - z.y) > z.r;
         if (outside) {
           this.zoneTimers[i] = (this.zoneTimers[i] || 0) + dt;
@@ -2709,8 +2870,16 @@
         items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
         chests: [], chestsOpened: 0,
         phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
-        zone: this.initZone()
+        zone: this.initZone(), plane: null
       });
+      // Chạy Bo: the first round opens in the waiting yard.
+      const lobby = this.lobbyTime > 0 && !this.lobbyDone;
+      if (this.lobbyTime > 0) {
+        const y = this.spots.yard || {x0: Math.max(1, (this.cols >> 1) - 6), y0: Math.max(1, (this.rows >> 1) - 4),
+          x1: Math.min(this.cols - 2, (this.cols >> 1) + 5), y1: Math.min(this.rows - 2, (this.rows >> 1) + 3)};
+        s.yard = {x: y.x0 * TILE, y: y.y0 * TILE, w: (y.x1 - y.x0 + 1) * TILE, h: (y.y1 - y.y0 + 1) * TILE};
+      }
+      if (lobby) { s.phase = 'lobby'; s.time = this.lobbyTime; }
       this.expiry = [];
       this.itemDelay = this.itemEvery ? this.nextItemDelay() * 0.7 :
         this.useZone ? 1.5 : (this.gameMode === 'explore' ? 2.5 : 3 + Math.random() * 3);
@@ -2735,7 +2904,7 @@
         midX + 3 + (midY + 1) * this.cols,
         midX - 3 + (midY - 2) * this.cols
       ];
-      const spawns = isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
+      const spawns = lobby ? this.yardSpawns(s.players.length) : isTest ? s.players.map((_, i) => testCells[i % testCells.length]) :
         this.squad ? this.squadSpawns() : this.spots.hero ? this.campSpawns() :
         pickSpawns(this.cols, this.rows, s.players.length, s.round, this.spots.start || this.dryCells());
       const midCell = midX + midY * this.cols;
@@ -2763,6 +2932,17 @@
         if (noise) for (const key of tacticKeys(this, p.tankId)) noise[key] = gaussian();
         this.brains.push({delay: 0, action: {}, load: 0, route: 0, side: rand(2) ? 1 : -1, noise, fought: {}, dealt: 0, outlived: 0, deaths: 0});
       });
+      // Waiting yard: bots come in one by one over the first part of the wait (see lobbyStep).
+      this.arrivals = [];
+      if (lobby) {
+        const bots = s.players.map((p, i) => i).filter(i => s.players[i].bot).sort(() => Math.random() - 0.5);
+        const span = this.lobbyTime * LOBBY.arrive;
+        bots.forEach((i, k) => {
+          Object.assign(s.players[i], {alive: false, away: true});
+          this.arrivals.push({i, at: this.clock + 0.4 + span * (k + Math.random() * 0.8) / bots.length});
+        });
+        this.arrivals.sort((a, b) => a.at - b.at);
+      }
       if (this.chestGoal > 0) {
         const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
         s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]], this.spots.chest);
@@ -2930,6 +3110,7 @@
 
     // land, cols: the map's terrain letters and width in cells (shallow water slows walking).
     static movePlayer(p, input, dt, walls, speedMul = 1, land = '', cols = 0) {
+      if (p.air === 'plane' || p.air === 'chute') return;  // the plane and the glide run in Engine#skyStep
       if (p.powerTime > 0) {
         p.powerTime = Math.max(0, p.powerTime - dt);
         if (!p.powerTime) p.power = '';
@@ -3068,7 +3249,7 @@
     // opts.pierceArmor skips armor (storm damage); opts.dot skips invuln blink (poison ticks).
     damage(i, attacker = -1, amount, opts = {}) {
       const p = this.state.players[i];
-      if (!p.alive || p.power === 'ghost') return false;
+      if (!p.alive || p.power === 'ghost' || this.state.phase === 'lobby') return false;
       if (!opts.dot && (p.skillTime > 0 || p.air) && attacker >= 0) return false;  // rolling or in the sky: shots fly through
       if (attacker >= 0 && attacker !== i) {
         const atk = this.state.players[attacker];
@@ -4404,11 +4585,13 @@
       } else {
         s.time = Math.max(0, s.time - dt);
       }
-      if (s.phase !== 'play') {
+      if (s.phase === 'lobby') this.lobbyStep();
+      if (s.phase !== 'play' && s.phase !== 'lobby') {
         if (s.time <= 1e-8) {
           if (s.phase === 'countdown') {
             s.phase = 'play';
             s.time = this.unlimited ? 0 : this.roundTime;
+            if (this.drop) this.startDrop();
             if (this.useZone) {
               const initialLoot = this.roundTime >= 300 ? Math.min(18, this.maxItems) : Math.min(5, this.maxItems);
               for (let k = 0; k < initialLoot; k++) this.placeItem();
@@ -4420,9 +4603,11 @@
         return;
       }
 
-      this.advanceZone(dt);
+      const lobby = s.phase === 'lobby';
+      if (!lobby) this.advanceZone(dt);
+      if (s.plane) this.advancePlane(dt);
       this.itemDelay -= dt;
-      if (this.maxItems > 0 && this.itemDelay <= 0) {
+      if (!lobby && this.maxItems > 0 && this.itemDelay <= 0) {
         this.placeItem();
         this.itemDelay = this.itemEvery ? this.nextItemDelay() : this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
           this.gameMode === 'explore' ? 5 + Math.random() * 3 :
@@ -4439,9 +4624,20 @@
           const sway = Math.sin(this.clock * 1.4 + i * 2.1);
           return i === 2 ? {a, moveA: sway >= 0 ? Math.PI / 2 : -Math.PI / 2, pace: 0.42} : {a};
         }
+        if (lobby) return lobbyThink(this, i, dt);
+        if (p.air === 'plane' || p.air === 'chute') return skyThink(this, i);
         return think(this, i, dt);
       });
       s.players.forEach((p, i) => {
+        if (p.alive && (p.air === 'plane' || p.air === 'chute')) {
+          // On the plane or under the canopy: a fresh press of fire or Q jumps; nothing else.
+          const press = (!!controls[i].skill && !this.skillHeld[i]) || (!!controls[i].fire && !this.fireHeld[i]) || !!controls[i].jump;
+          this.skillHeld[i] = !!controls[i].skill;
+          this.fireHeld[i] = !!controls[i].fire;
+          this.waitRelease[i] = true;  // landing with fire held does not shoot until it is let go
+          this.skyStep(p, i, controls[i], dt, press);
+          return;
+        }
         if (isTest && !p.alive && p.respawnAt > 0 && this.clock >= p.respawnAt) {
           // Training yard: the fallen come back where they started.
           this.revive(p, i, {x: p.spawnX ?? p.x, y: p.spawnY ?? p.y}, 0.4);
@@ -4633,6 +4829,7 @@
       s.rings = (s.rings || []).filter(r => this.advanceRing(r, dt));
       this.hideInBushes(before, dt);
       if (isTest) return;  // training yard: no rounds
+      if (lobby) { this.keepInYard(); return; }  // waiting yard: nobody falls, no round end
 
       if (this.gameMode === 'explore') {
         const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
@@ -4693,6 +4890,163 @@
       }
     }
 
+    // Waiting yard cells for `count` heroes: the apron and runway first, shuffled.
+    yardSpawns(count) {
+      const y = this.state.yard, t = this.state.terrain || '';
+      const x0 = Math.round(y.x / TILE), y0 = Math.round(y.y / TILE), x1 = x0 + Math.round(y.w / TILE) - 1, y1 = y0 + Math.round(y.h / TILE) - 1;
+      const open = [], rest = [];
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+        const i = cx + cy * this.cols;
+        ('tr'.includes(t[i]) ? open : t[i] === 'w' ? [] : rest).push(i);
+      }
+      const cells = [...open.sort(() => Math.random() - 0.5), ...rest.sort(() => Math.random() - 0.5)];
+      if (!cells.length) cells.push(x0 + y0 * this.cols);
+      return Array.from({length: count}, (_, k) => cells[k % cells.length]);
+    }
+
+    // Waiting yard: bots due come in; when the wait is over everyone boards.
+    lobbyStep() {
+      const s = this.state;
+      while (this.arrivals.length && this.arrivals[0].at <= this.clock) {
+        const {i} = this.arrivals.shift();
+        this.arrive(s.players[i], i);
+      }
+      // Every place taken by a person: no need to wait out the clock.
+      if (s.time > 3 && s.players.every(p => !p.bot)) s.time = 3;
+      if (s.time <= 1e-8) this.board();
+    }
+
+    arrive(p, i) {
+      if (!p.away) return;
+      p.away = false;
+      p.alive = true;
+      this.emit('join', p, i);
+    }
+
+    // The wait is over: the last bots come aboard, the match clock starts and the plane takes off.
+    board() {
+      const s = this.state;
+      this.lobbyDone = true;
+      this.arrivals = [];
+      s.players.forEach((p, i) => this.arrive(p, i));
+      s.phase = 'play';
+      s.time = this.roundTime;
+      if (this.drop) this.startDrop();
+    }
+
+    // Nobody leaves the waiting yard (a leap's landing mark included).
+    keepInYard() {
+      const y = this.state.yard;
+      if (!y) return;
+      const inX = v => clamp(v, y.x + RADIUS + 2, y.x + y.w - RADIUS - 2), inY = v => clamp(v, y.y + RADIUS + 2, y.y + y.h - RADIUS - 2);
+      for (const p of this.state.players) {
+        if (!p.alive) continue;
+        p.x = inX(p.x); p.y = inY(p.y);
+        if (Number.isFinite(p.leapX)) { p.leapX = inX(p.leapX); p.leapY = inY(p.leapY); }
+      }
+    }
+
+    // An online player who joins during the wait takes bot `i`'s place. Host only, lobby only.
+    seat(i, {name, tankId, color} = {}) {
+      const s = this.state, p = s.players[i];
+      if (!p || !p.bot || s.phase !== 'lobby') return false;
+      this.switchHero(i, CHARACTERS[tankId] ? tankId : p.tankId);
+      Object.assign(p, {
+        name: typeof name === 'string' && name ? name : p.name, bot: false, power: '',
+        color: Number.isInteger(color) && color >= 0 && color < 4 ? color : p.color
+      });
+      this.untrained[i] = false;
+      if (this.brains[i]) this.brains[i].noise = null;
+      this.arrivals = this.arrivals.filter(a => a.i !== i);
+      this.arrive(p, i);
+      return true;
+    }
+
+    // The plane's straight line across the map through a point near the middle, from a random side.
+    startDrop() {
+      const s = this.state, W = this.worldW, H = this.worldH;
+      const a = Math.random() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+      const cx = W / 2 + (Math.random() - 0.5) * W * 0.3, cy = H / 2 + (Math.random() - 0.5) * H * 0.3;
+      let t0 = -Infinity, t1 = Infinity;
+      for (const [o, d, max] of [[cx, dx, W], [cy, dy, H]]) {
+        if (Math.abs(d) < 1e-6) continue;
+        const ta = -o / d, tb = (max - o) / d;
+        t0 = Math.max(t0, Math.min(ta, tb));
+        t1 = Math.min(t1, Math.max(ta, tb));
+      }
+      const len = t1 - t0 + 2 * PLANE.margin;
+      const x0 = cx + dx * (t0 - PLANE.margin), y0 = cy + dy * (t0 - PLANE.margin);
+      const plane = s.plane = {x: x0, y: y0, a, x0, y0, x1: x0 + dx * len, y1: y0 + dy * len, t: 0,
+        dur: len / PLANE.speed, open: PLANE.margin / PLANE.speed, close: (len - PLANE.margin - PLANE.edge * TILE) / PLANE.speed};
+      s.players.forEach((p, i) => {
+        if (!p.alive) return;
+        Object.assign(p, {air: 'plane', x: clamp(x0, RADIUS + 4, W - RADIUS - 4), y: clamp(y0, RADIUS + 4, H - RADIUS - 4), skillTime: 0, charge: 0, recover: 0});
+        delete p.leapX; delete p.leapY; delete p.alt;
+        if (p.bot && this.brains[i]) this.brains[i].drop = pickLanding(this, plane);
+      });
+      if (s.zone) s.zone.wait += plane.close + CHUTE.time;
+      this.emit('takeoff', plane, -1);
+    }
+
+    advancePlane(dt) {
+      const s = this.state, plane = s.plane;
+      plane.t += dt;
+      const k = Math.min(1, plane.t / plane.dur);
+      plane.x = plane.x0 + (plane.x1 - plane.x0) * k;
+      plane.y = plane.y0 + (plane.y1 - plane.y0) * k;
+      let aboard = 0;
+      s.players.forEach((p, i) => {
+        if (p.air !== 'plane') return;
+        if (!p.alive) { p.air = ''; return; }
+        // The plane starts and ends off the map; its passengers stay on it (seen at the nearest edge).
+        p.x = clamp(plane.x, RADIUS + 4, this.worldW - RADIUS - 4);
+        p.y = clamp(plane.y, RADIUS + 4, this.worldH - RADIUS - 4);
+        if (plane.t >= plane.close) this.jump(p, i);
+        else aboard++;
+      });
+      plane.aboard = aboard;
+      if (plane.t >= plane.dur) s.plane = null;
+    }
+
+    // In the plane: wait for a press (once the door is open). Under the canopy: steer, come down.
+    skyStep(p, i, input, dt, press) {
+      if (p.air === 'plane') {
+        const plane = this.state.plane;
+        if (!plane) this.jump(p, i);
+        else if (press && plane.t >= plane.open) this.jump(p, i);
+        return;
+      }
+      const [vx, vy] = moveVector(input);
+      if (vx || vy) {
+        p.body = Math.atan2(vy, vx);
+        p.x = clamp(p.x + vx * CHUTE.speed * dt, RADIUS + 4, this.worldW - RADIUS - 4);
+        p.y = clamp(p.y + vy * CHUTE.speed * dt, RADIUS + 4, this.worldH - RADIUS - 4);
+      }
+      if (Number.isFinite(input.a)) p.a = heading(input.a);
+      p.skyT = Math.max(0, (p.skyT || 0) - dt);
+      p.alt = p.skyT / CHUTE.time;
+      if (!p.skyT) this.land(p, i);
+    }
+
+    jump(p, i) {
+      const plane = this.state.plane;
+      if (plane) { p.x = plane.x; p.y = plane.y; }
+      p.x = clamp(p.x, RADIUS + 4, this.worldW - RADIUS - 4);
+      p.y = clamp(p.y, RADIUS + 4, this.worldH - RADIUS - 4);
+      p.air = 'chute';
+      p.skyT = CHUTE.time;
+      p.alt = 1;
+      this.emit('jump', p, i);
+    }
+
+    land(p, i) {
+      p.air = '';
+      delete p.alt; delete p.skyT;
+      separateFromWalls(p, this.state.walls);
+      p.recover = CHUTE.recover;
+      this.emit('land', p, i);
+    }
+
     // Bushes: standing in one hides you, until you attack or use a skill (a cooldown that went
     // up this tick) or a fight touches you; then you are seen for BUSH.reveal seconds.
     hideInBushes(before, dt) {
@@ -4724,6 +5078,9 @@
   Engine.BUSH = BUSH;
   Engine.WATER = WATER;
   Engine.PORTAL = PORTAL;
+  Engine.LOBBY = LOBBY;
+  Engine.PLANE = PLANE;
+  Engine.CHUTE = CHUTE;
   Engine.QUICK_LAYOUTS = QUICK_LAYOUTS.map(l => l.name);
   // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
   Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};
