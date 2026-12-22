@@ -305,6 +305,10 @@
             TEAMS.includes(packet.team) && link.team !== packet.team && this.teamCount(packet.team) < TEAM_SIZE) {
           link.team = packet.team;
           this.roster();
+        } else if (packet.type === 'hero' && !this.match && this.guests.includes(link) &&
+            HEROES.includes(packet.tankId) && link.tankId !== packet.tankId) {
+          link.tankId = packet.tankId;
+          this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
           for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
@@ -388,6 +392,15 @@
           p.team === team || this.teamCount(team) >= TEAM_SIZE) return false;
       p.team = team;
       this.roster();
+      return true;
+    }
+
+    // Change hero while still in the room (not once a match has started).
+    chooseHero(tankId) {
+      if (this.closed || this.match || !HEROES.includes(tankId) || tankId === this.tankId) return false;
+      this.tankId = tankId;
+      if (this.isHost) this.roster();
+      else if (this.server) this.send(this.server, { type: 'hero', tankId });
       return true;
     }
 

@@ -51,7 +51,7 @@ Trước khi viết: ý tưởng và chiêu đã được người dùng duyệt
 
 ## 5. `dist/app.js`: giao diện
 
-- Mục trong `STARTERS`: `name`, `colorIndex`, `accent`, `skillTitle`, `skillDesc`, `isNew: true`, `preview: true` (chỉ có ở Test Nhân Vật cho tới khi người dùng duyệt).
+- Mục trong `STARTERS`: `name`, `colorIndex`, `accent`, `skillTitle`, `skillDesc`, `isNew: true`, `preview: true` (chỉ có ở Test Nhân Vật cho tới khi người dùng duyệt). Trong lúc công tắc `OPEN_TEST` ở đầu `dist/app.js` đang bật thì tướng `preview` vẫn chọn được ở mọi chế độ.
 - `SKILL_NAMES[tên chiêu]`, âm thanh trong bảng tiếng (`case 'ringThrow': tone(...)`), `colorOfTankId`.
 - Nút Q: nhãn khi chiêu đang chạy (đếm giây), `title` giải thích.
 - Ô đạn: nhãn và `title` nếu không phải băng đạn.

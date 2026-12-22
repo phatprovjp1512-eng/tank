@@ -93,6 +93,16 @@ Ba nhân vật chọn được: **Nam Súng Lục** và **Nữ Tiểu Liên** (c
 
 **Lăn Né (phím Q).** Cả Nam và Nữ dùng chung chiêu này theo tài liệu thiết kế: lăn nhanh khoảng 2 ô (128 px) trong 0,4 giây theo hướng đang chạy (đứng yên thì lăn theo hướng ngắm). Trong lúc lăn, đạn và tên lửa bay xuyên qua người; lăn xong súng đầy đạn: băng được nạp đầy ngay và việc thay băng đang dở (nếu có) kết thúc luôn. **Đụng tường thì dội ngược ra**: hướng lăn bật lại như quả bóng (đối xứng qua mặt tường) và lăn tiếp phần còn lại, ít nhất 0,14 giây (khoảng 45 px). Đụng bức tường thứ hai trong cùng một lần lăn thì dừng hẳn, áp sát tường. Điểm yếu: không tự đổi hướng được giữa chừng, và phải chờ 0,2 giây sau khi lăn xong mới bắn được. Lăn song song sát tường thì không tính là đụng. Hồi chiêu 6 giây, sang vòng mới thì hồi ngay. Vòng bo vẫn gây sát thương khi đang lăn. Thông số nằm ở `ROLL` và `SKILLS` trong `dist/engine.js`.
 
+### Chơi thử: không cần đăng nhập, mở đủ 8 nhân vật (tạm thời)
+
+Công tắc `OPEN_TEST` ở đầu `dist/app.js` đang **bật**:
+
+- Tạo phòng, ghép trận và vào phòng bằng liên kết đều không hỏi đăng nhập. Khách có tên "Tân binh" kèm một số ngẫu nhiên.
+- Cả 8 nhân vật chọn được ở mọi chế độ, kể cả các tướng ghi "xem trước" bên dưới. Hàng chọn nhân vật nằm ở màn chọn chế độ, Ghép trận, Vào phòng và trong phòng (đổi được tới khi trận bắt đầu). Shop cũng có đủ.
+- Tài khoản đã tạo trước đó vẫn còn và vẫn dùng được.
+
+Đặt `OPEN_TEST=false` rồi dựng lại là trở về như cũ: phòng trực tuyến cần đăng nhập, tướng "xem trước" chỉ có trong Test Nhân Vật.
+
 ### Test Nhân Vật
 
 Nút **TEST NHÂN VẬT** ở màn hình chính mở sân tập: chọn nhân vật (Lao Thủ đứng đầu, có nhãn MỚI) là vào chơi ngay, không đếm ngược, không tính vòng. Sân rộng thoáng, có 4 đoạn tường ngắn để thử lao cắm tường và đạn nảy. Có 2 Bia Tập (một đứng yên, một đi qua lại): bia không bắn, ngã thì 2,2 giây sau hồi sinh tại chỗ cũ. Hồi chiêu Q trong sân chỉ 2,4 giây. Các nút ở thanh dưới đổi nhân vật ngay trong sân. Mã ở chế độ `test` trong `dist/engine.js` (`testArena`, `switchHero`) và `GAME_MODES.test` trong `dist/app.js`.
@@ -299,7 +309,7 @@ Hai đội 4 người, **Xanh** và **Đỏ**, trên bản đồ 21 × 11 ô. M�
 
 **Phòng bạn bè (tối đa 8 người)**: **Tạo phòng**, chọn thẻ Đấu Đội, gửi mã cho bạn. Phòng hiện hai cột Đội Xanh và Đội Đỏ, mỗi đội tối đa 4 người. Người mới vào được xếp vào đội ít người hơn; mỗi người tự bấm **Sang Đội Xanh/Đỏ** để đổi (nút khoá khi đội kia đã đủ 4). Chỗ trống hiện chữ "Bot" và được bot lấp khi bắt đầu, nên 1 đấu 1 hay 3 đấu 5 đều thành 4 đấu 4. Phòng có hơn 8 người thì không chọn được Đấu Đội.
 
-**Ghép trận 4v4**: nút **Ghép trận** ở màn hình chính (cần tài khoản như Tạo phòng), chọn **Đấu Đội · 4 đấu 4**, tạo một phòng riêng ở chế độ Đấu Đội và bắt đầu tìm trận ngay. Muốn ghép cùng bạn bè: tạo phòng, mời tối đa 3 bạn (nhóm tối đa 4 người), rồi chủ phòng bấm **Ghép trận** trong phòng. Game tìm một nhóm khác đang tìm trận; khi gặp, cả hai nhóm cùng vào phòng của nhóm đang chờ: nhóm chờ là đội Xanh, nhóm vừa tới là đội Đỏ, chỗ trống của mỗi đội do bot lấp. Sau 30 giây chưa có ai, nút **Bắt đầu** đổi thành "Chưa có đội · Đánh với bot". Bấm **Huỷ tìm trận** để dừng. Trong lúc tìm, không đổi được chế độ.
+**Ghép trận 4v4**: nút **Ghép trận** ở màn hình chính (cần tài khoản như Tạo phòng, trừ khi `OPEN_TEST` đang bật), chọn **Đấu Đội · 4 đấu 4**, tạo một phòng riêng ở chế độ Đấu Đội và bắt đầu tìm trận ngay. Muốn ghép cùng bạn bè: tạo phòng, mời tối đa 3 bạn (nhóm tối đa 4 người), rồi chủ phòng bấm **Ghép trận** trong phòng. Game tìm một nhóm khác đang tìm trận; khi gặp, cả hai nhóm cùng vào phòng của nhóm đang chờ: nhóm chờ là đội Xanh, nhóm vừa tới là đội Đỏ, chỗ trống của mỗi đội do bot lấp. Sau 30 giây chưa có ai, nút **Bắt đầu** đổi thành "Chưa có đội · Đánh với bot". Bấm **Huỷ tìm trận** để dừng. Trong lúc tìm, không đổi được chế độ.
 
 Ghép trận không cần máy chủ riêng. Nó dùng cùng dịch vụ PeerJS công cộng với phòng trực tuyến: có 3 "chỗ chờ" với tên cố định. Nhóm đi tìm hỏi lần lượt từng chỗ; chỗ nào có nhóm đang chờ thì nhóm chờ trả về mã phòng và một vé. Không chỗ nào có người thì nhóm đó giữ chỗ trống đầu tiên và chờ. Vé đảm bảo chỉ đúng nhóm đã ghép được vào phòng, và nhóm chờ bắt đầu khi mọi người có vé đã vào (hoặc sau 15 giây). Vì dùng chung một dịch vụ công cộng, chỉ người chơi cùng phiên bản game mới gặp nhau, và lúc ít người thì phải chờ lâu hoặc đánh với bot. Môi trường phát triển chặn dịch vụ PeerJS, nên phần ghép trận mới được kiểm tra bằng mạng giả lập (`node tests/match.cjs`), chưa thử qua Internet thật.
 

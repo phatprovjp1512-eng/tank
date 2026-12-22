@@ -245,6 +245,22 @@ input::placeholder{color:#797199}
 .tank-skill-slot strong{display:block;color:var(--white);font-size:.77rem;margin-bottom:2px}
 .tank-skill-slot.active-skill strong{color:#64f4ff}
 
+/* A row of small hero buttons, to change hero right before playing */
+.hero-pick{display:grid;gap:6px;width:100%}
+.hero-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+dialog.wide .hero-bar{grid-template-columns:repeat(8,minmax(0,1fr))}
+.hero-chip{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  min-width:0;min-height:0;padding:4px 3px 6px;white-space:normal;overflow:hidden;border-radius:4px;
+  border:3px solid var(--ink);background:#1b172b;color:#cfc8e6;
+  box-shadow:inset 0 0 0 2px #443d63,0 3px 0 var(--ink);text-shadow:none;
+  font-size:.7rem;font-weight:900;line-height:1.15;
+}
+.hero-chip:hover{background:#231e38;filter:none}
+.hero-chip.selected{background:#282242;color:var(--white);box-shadow:inset 0 0 0 3px var(--accent,var(--gold)),0 3px 0 var(--ink)}
+.chip-preview{width:92px;height:92px;margin:-26px -20px -7px;display:block;flex:none}
+.hero-line{margin:0}
+
 .shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .shop-card{
   display:flex;flex-direction:column;align-items:center;gap:4px;
@@ -434,6 +450,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   #profile{padding:4px 10px 4px 6px}
   #profile-tank{width:36px;height:30px}
   .tank-grid,.shop-grid,.mode-grid{grid-template-columns:1fr}
+  dialog.wide .hero-bar{grid-template-columns:repeat(4,minmax(0,1fr))}
   .tank-card{flex-direction:row;flex-wrap:wrap;text-align:left;align-items:center}
   .tank-preview{width:96px;height:78px}
   .tank-skill-slot{text-align:left}
@@ -2221,6 +2238,10 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
             TEAMS.includes(packet.team) && link.team !== packet.team && this.teamCount(packet.team) < TEAM_SIZE) {
           link.team = packet.team;
           this.roster();
+        } else if (packet.type === 'hero' && !this.match && this.guests.includes(link) &&
+            HEROES.includes(packet.tankId) && link.tankId !== packet.tankId) {
+          link.tankId = packet.tankId;
+          this.roster();
         } else if (packet.type === 'input' && this.match && this.match === packet.match && this.guests.includes(link)) {
           const input = {};
           for (const key of ['up', 'down', 'left', 'right', 'fire', 'skill', 'reload']) input[key] = packet[key] === true;
@@ -2304,6 +2325,15 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
           p.team === team || this.teamCount(team) >= TEAM_SIZE) return false;
       p.team = team;
       this.roster();
+      return true;
+    }
+
+    // Change hero while still in the room (not once a match has started).
+    chooseHero(tankId) {
+      if (this.closed || this.match || !HEROES.includes(tankId) || tankId === this.tankId) return false;
+      this.tankId = tankId;
+      if (this.isHost) this.roster();
+      else if (this.server) this.send(this.server, { type: 'hero', tankId });
       return true;
     }
 
@@ -12938,6 +12968,10 @@ try{Engine.loadBotMemory(JSON.parse(read('bot-memory')||'null'))}catch{}
 Engine.onLearn=()=>save('bot-memory',JSON.stringify(Engine.botMemory(),(k,v)=>typeof v==='number'?Math.round(v*1e4)/1e4:v));
 const clean=value=>String(value||'').normalize('NFC').replace(/[<>&"'\u0000-\u001F\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14);
 const profileKey=document.body.dataset.player||'';
+// Playtest switch, on for now: no sign-in anywhere, and all eight heroes can be picked in every
+// mode. false brings back the sign-in for rooms and matchmaking, and keeps the heroes marked
+// preview:true in the training yard only.
+const OPEN_TEST=true;
 
 // Starter heroes: Red (Nam Súng Lục) and Green (Nữ Tiểu Liên) are one gun hero in two looks
 // (Q Lăn Né); Hunter (Lao Thủ) slashes, throws charged javelins and dives from the sky with Q Thiên Thương Giáng.
@@ -12946,7 +12980,7 @@ const STARTERS=[
   {id:'green', name:'Nữ Tiểu Liên',     colorIndex:0, accent:'#7be053', skillTitle:'Q: Lăn Né · Tiểu Liên', skillDesc:'Tóc hai bím, mũ nồi, xả tiểu liên 4 hướng & lăn né.', hasSkill:true},
   {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Nhấp chém, giữ gồng ném lao (3 cây). Q bay lên trời, Q nữa đâm xuống.', hasSkill:true},
   // Kỹ Sư Drone: look preview, only in Test Nhân Vật until her kit is signed off (preview:true
-  // keeps her out of the starter picker, the shop and online rooms).
+  // keeps her out of the starter picker, the shop and online rooms, unless OPEN_TEST is on).
   {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Lái Drone Chiến Đấu', skillDesc:'Bắn cầu năng lượng nổ (4 quả). Q đứng yên cầm tay điều khiển lái drone bay, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay.', hasSkill:true, isNew:true, preview:true},
   // Song Kiếm: dual-blade assassin, also a Test Nhân Vật preview for now.
   {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát 3 xoay lốc 360° chém rơi đạn, chém sau lưng mạnh hơn. Q lướt 2 lần tầm ngắn, nhấn Q lần 3 biến về vị trí ban đầu.', hasSkill:true, isNew:true, preview:true},
@@ -12958,7 +12992,7 @@ const STARTERS=[
   {id:'chakram',name:'Chiến Binh Vòng Đao', colorIndex:2, accent:'#4fd1a8', skillTitle:'Vòng Đao · Vòng Đao Hộ Thân', skillDesc:'Ném vòng đao bay thẳng rồi tự quay về tay (xuyên tường lúc về), mỗi lần ném cứa mỗi địch một lần, trượt lượt đi vẫn cứa được lượt về. Có 2 vòng, không cần nạp đạn. Q: 3 vòng đao xoay quanh người 3s chặn đạn và cứa địch đứng sát; nhấn Q lần nữa bắn 3 vòng toả hình quạt.', hasSkill:true, isNew:true, preview:true},
 ];
 // Heroes anyone can pick outside the training yard.
-const PLAYABLE=STARTERS.filter(s=>!s.preview);
+const PLAYABLE=STARTERS.filter(s=>OPEN_TEST||!s.preview);
 // Q skill names shown on the skill button and in hints.
 const SKILL_NAMES={roll:'Lăn Né',leap:'Thiên Thương',drone:'Drone',dash:'Ảnh Bộ',puppet:'Lên Dây',guard:'Khiên 4s',orbit:'Hộ Thân'};
 const RESERVED_NAMES=new Set(['boss','boss hắc ám','boss thiết giáp','tân binh','người chơi','sấm','chớp']);
@@ -13030,11 +13064,21 @@ function isOnboarded(acc=getAccount()){
 function activeName(){
   const acc=getAccount();
   if(acc?.name)return acc.name;
-  return profileKey?'Tay lái '+profileKey.slice(0,4).toUpperCase():'Tân binh';
+  if(profileKey)return 'Tay lái '+profileKey.slice(0,4).toUpperCase();
+  return OPEN_TEST?guestName:'Tân binh';
 }
+// Nobody signs in while OPEN_TEST is on: a number tells guests apart in a room. New on each page
+// load, so two tabs of one browser differ too.
+const guestName='Tân binh '+(100+Math.floor(Math.random()*900));
+// Kept in memory too: storage may be blocked (inside a frame, private browsing).
+let guestHero=read('guest-hero')||'red';
 function activeStarter(){
-  const acc=getAccount();
-  return starterById(acc?.tankId||read('guest-hero')||'red');
+  const st=starterById(getAccount()?.tankId||guestHero);
+  return PLAYABLE.includes(st)?st:STARTERS[0];
+}
+function chooseHero(id){
+  guestHero=id;save('guest-hero',id);
+  if(getAccount()){updateAccount({tankId:id});syncAccountUI()}
 }
 
 function syncAccountUI(){
@@ -13258,7 +13302,7 @@ function animateModalTanks(selector){
 let pendingAfterAuth=null;
 function requireAuthFor(action){
   const acc=getAccount();
-  if(acc&&isOnboarded(acc)){
+  if(OPEN_TEST||(acc&&isOnboarded(acc))){
     action();
     return;
   }
@@ -13447,17 +13491,18 @@ function openShop(){
       '<div class="tank-skill-slot"><strong>Áo choàng tinh vân</strong><span>Hào quang vàng, sao lấp lánh & súng tinh tú.</span></div>'+
     '</div>';
   panel('Shop Nhân Vật',
-    '<p>Nhấn vào nhân vật khởi đầu để trang bị ngay. Các trang phục đặc biệt sẽ sớm mở bán tại đây.</p>'+
+    '<p>Nhấn vào nhân vật để trang bị ngay. Các trang phục đặc biệt sẽ sớm mở bán tại đây.</p>'+
     '<div class="shop-grid">'+cards+'</div>'+
     '<button id="shop-close" class="yellow">Đóng Shop</button>',hide,true);
   animateModalTanks('.shop-preview');
   for(const card of modal.querySelectorAll('[data-equip]')){
     card.onclick=()=>{
-      const id=card.dataset.equip;
-      if(getAccount()){updateAccount({tankId:id});syncAccountUI()}
-      else save('guest-hero',id);
+      chooseHero(card.dataset.equip);
       sound('pickup');
-      openShop();
+      for(const c of modal.querySelectorAll('[data-equip]')){
+        c.classList.toggle('owned',c===card);
+        c.querySelector('.shop-status').textContent=c===card?'Đang trang bị':'Nhấn để chọn';
+      }
     };
   }
   $('shop-close').onclick=hide;
@@ -13649,6 +13694,32 @@ function openHeroTestPicker(){
 }
 $('test-hero').onclick=openHeroTestPicker;
 
+// A row of all the heroes anyone can pick, to change hero right before playing.
+function heroBar(){
+  const cur=activeStarter();
+  return '<div class="hero-pick"><div class="hero-bar" role="group" aria-label="Chọn nhân vật">'+PLAYABLE.map(st=>
+    '<button type="button" class="hero-chip'+(st===cur?' selected':'')+'" data-hero="'+st.id+'" aria-pressed="'+(st===cur)+'" style="--accent:'+st.accent+'">'+
+      '<canvas class="chip-preview" width="128" height="128" data-tank="'+st.id+'" aria-hidden="true"></canvas><span>'+st.name+'</span></button>'
+  ).join('')+'</div><p class="hero-line note"></p></div>';
+}
+function wireHeroBar(onPick){
+  const say=()=>{const st=activeStarter();modal.querySelector('.hero-line').innerHTML='<b style="color:'+st.accent+'">'+st.name+'</b> · '+st.skillTitle};
+  say();
+  animateModalTanks('.chip-preview');
+  for(const chip of modal.querySelectorAll('.hero-chip')){
+    chip.onclick=()=>{
+      chooseHero(chip.dataset.hero);
+      for(const c of modal.querySelectorAll('.hero-chip')){
+        c.classList.toggle('selected',c===chip);
+        c.setAttribute('aria-pressed',c===chip);
+      }
+      say();
+      sound('pickup');
+      onPick?.(chip.dataset.hero);
+    };
+  }
+}
+
 function openModePicker(){
   const cards=MODE_LIST.map(m=>
     '<button type="button" class="mode-card" data-mode="'+m.id+'" style="border-top:4px solid '+m.accent+'">'+
@@ -13659,8 +13730,10 @@ function openModePicker(){
     '</button>'
   ).join('');
   panel('Chọn Chế Độ Chơi',
-    '<p>Chọn 1 chế độ để đấu ngay cùng máy:</p>'+
+    '<p>Chọn nhân vật, rồi chọn 1 chế độ để đấu ngay cùng máy:</p>'+
+    heroBar()+
     '<div class="mode-grid">'+cards+'</div>',hide,true);
+  wireHeroBar();
   for(const btn of modal.querySelectorAll('.mode-card')){
     btn.onclick=()=>startOfflineMode(btn.dataset.mode);
   }
@@ -13714,10 +13787,12 @@ function quickMatch(gameMode='team'){
 function matchPicker(){
   panel('Ghép trận',
     '<p>Tự tìm người chơi khác trên mạng.</p>'+
+    heroBar()+
     '<button class="yellow" id="mm-royale">Chạy Bo · 20 người</button>'+
     '<p class="note">Vào sảnh chờ của một trận đang gom người, hoặc mở sảnh mới. Chỗ trống do bot giữ tới khi có người vào. Máy bay cất cánh sau 40 giây.</p>'+
     '<button id="mm-team">Đấu Đội · 4 đấu 4</button>'+
     '<p class="note">Tìm một đội khác. Chỗ trống trong mỗi đội là bot.</p>');
+  wireHeroBar();
   $('mm-royale').onclick=()=>quickMatch('royale');
   $('mm-team').onclick=()=>quickMatch('team');
 }
@@ -13739,6 +13814,7 @@ function lobby(host){
   panel('Phòng đấu',
     '<button id="invite" class="small" title="Sao chép mã phòng">'+roomCode+'<svg><use href="#copy"/></svg></button>'+
     '<p id="status" class="note">'+(host?'Đang kết nối Internet…':'Đã vào phòng')+'</p>'+
+    heroBar()+
     tabs+
     '<div id="lobby-mode-info" class="mode-summary"></div>'+
     '<div id="list" class="many"></div>'+
@@ -13748,6 +13824,7 @@ function lobby(host){
       '<button id="find-match" class="match-btn" hidden>Ghép trận</button>'+
       '<button id="switch-join" class="small">Vào phòng bằng mã</button>':'<p id="guest-wait">Đợi chủ phòng chọn chế độ và bắt đầu…</p>'),quit,true);
   renderLobbyMode(net?.gameMode||'royale');
+  wireHeroBar(id=>net?.chooseHero(id));
   if(host){
     for(const tab of modal.querySelectorAll('.mode-tab')){
       tab.onclick=()=>{
@@ -13785,7 +13862,7 @@ function slotRow(data,i){
   row.innerHTML=tankDot(ci)+'<strong></strong><small></small>';
   row.querySelector('strong').textContent=data.names[i];
   row.style.color=paints[ci][0];
-  const short=data.gameMode==='team';  // two narrow columns: short tags
+  const short=data.gameMode==='team'||matchMedia('(max-width:640px)').matches;  // narrow columns: short tags
   row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':''].filter(Boolean).join(' · ');
   if(i===data.me)row.classList.add('me');
   return row;
@@ -13892,8 +13969,10 @@ function join(code=''){
     '<form id="join-form">'+
       '<div class="form-field"><label class="field-label" for="code">Nhập mã phòng 6 ký tự</label>'+
         '<input id="code" required maxlength="6" minlength="6" placeholder="MÃ PHÒNG" aria-label="Mã phòng" spellcheck="false" autocapitalize="characters" autocomplete="off"></div>'+
+      heroBar()+
       '<button class="yellow">Vào phòng</button>'+
     '</form>');
+  wireHeroBar();
   const box=$('code');
   box.value=code;
   box.oninput=()=>{box.value=box.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};
@@ -14335,7 +14414,7 @@ function pause(){
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
       '<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button>'+
-    (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
+    (!net?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
     '<button id="leave">Rời trận</button>',resume);
   $('resume').onclick=resume;
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
@@ -14366,7 +14445,7 @@ function result(){
   const learned=engine&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
   panel(title,scoreLine+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
     (me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
-    (!net?'<button id="switch-mode">Đổi chế độ chơi</button>':'')+
+    (!net?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
     '<button id="leave">Về màn hình chính</button>',null,state.players.length>4);
   const ranking=state.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score||(b.kills||0)-(a.kills||0)||(a.deaths||0)-(b.deaths||0));
   const resultRow=p=>{
