@@ -24,7 +24,7 @@ const STARTERS=[
   {id:'hunter',name:'Lao Thủ',          colorIndex:3, accent:'#8ee2be', skillTitle:'Ném Lao · Thiên Thương Giáng', skillDesc:'Nhấp chém, giữ gồng ném lao (3 cây). Q bay lên trời, Q nữa đâm xuống.', hasSkill:true},
   // Kỹ Sư Drone: look preview, only in Test Nhân Vật until her kit is signed off (preview:true
   // keeps her out of the starter picker, the shop and online rooms, unless OPEN_TEST is on).
-  {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Lái Drone Chiến Đấu', skillDesc:'Bắn cầu năng lượng nổ (4 quả). Q đứng yên cầm tay điều khiển lái drone bay, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay.', hasSkill:true, isNew:true, preview:true},
+  {id:'engineer',name:'Kỹ Sư Drone',   colorIndex:2, accent:'#ff9a4a', skillTitle:'Cầu Năng Lượng · Lái Drone Chiến Đấu', skillDesc:'Bắn cầu năng lượng nổ (4 quả). Q đứng yên cầm tay điều khiển lái drone bay (3 máu, trúng 3 đòn tự nổ), nhấp chuột bắn đạn, tự nổ sau 10s hoặc bấm Q kích nổ ngay.', hasSkill:true, isNew:true, preview:true},
   // Song Kiếm: dual-blade assassin, also a Test Nhân Vật preview for now.
   {id:'blade',name:'Song Kiếm',        colorIndex:2, accent:'#5cb6ff', skillTitle:'Liên Trảm · Ảnh Bộ', skillDesc:'Giữ chuột chém liên hoàn 2 kiếm, nhát 3 xoay lốc 360° chém rơi đạn, chém sau lưng mạnh hơn. Q lướt 2 lần tầm ngắn, nhấn Q lần 3 biến về vị trí ban đầu.', hasSkill:true, isNew:true, preview:true},
   // Rối Sư: dagger tap-slash, 1-throw charged dagger (auto-reloads), 20s Marionette form (long-range slash wave + giant poison needle) & Q 3-hit joint drill combo!
@@ -235,6 +235,7 @@ function sound(type){
     case 'drone':tone(180,620,.3,.04,0,'sawtooth');tone(900,1300,.18,.02,.05,'triangle');break;
     case 'droneShoot':tone(1350,620,.07,.03,0,'square');tone(2100,1200,.04,.018,0,'sine');break;
     case 'droneBlast':tone(260,40,.4,.09,0,'square');tone(120,50,.35,.06,0,'sawtooth');tone(1600,400,.14,.03,0,'triangle');break;
+    case 'droneHit':tone(960,420,.09,.045,0,'square');tone(1680,920,.05,.025,0,'triangle');break;
     case 'droneDown':tone(700,140,.22,.04,0,'square');tone(300,120,.12,.03,.1,'triangle');break;
     case 'bounce':tone(640,370,.07,.013,0,'triangle');break;
     case 'reload':tone(520,260,.09,.035,0,'square');tone(220,180,.08,.03,.08,'square');break;
@@ -776,7 +777,7 @@ function openHeroTestPicker(){
     '</button>'
   ).join('');
   panel('Test Nhân Vật',
-    '<p>Chọn nhân vật để vào <b>Sân Tập Tự Do</b> (không đếm ngược, Bia Tập tự hồi sinh, đổi nhân vật ngay trong sân):</p>'+
+    '<p>Chọn nhân vật để vào <b>Sân Tập Tự Do</b> (hồi chiêu như trận thật, có nút bật <b>∞ Hồi chiêu</b>, <b>tua chậm 0.5x–0.1x</b> soi hiệu ứng và đổi tướng ngay trong sân):</p>'+
     '<div class="tank-grid">'+cards+'</div>',hide,true);
   animateModalTanks('.tank-preview');
   for(const btn of modal.querySelectorAll('[data-test-hero]')){
@@ -1470,10 +1471,11 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     scoresEl.append(rivalCard);
   }
 
+  testSpeed=1;simTime=0;
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
   engine=me===0?new Engine(roster,targetPts,0,opts):null;
   state=engine?.state;previous=null;
-  // Test Nhân Vật: buttons to swap hero live inside the training yard.
+  // Test Nhân Vật: hero switcher + infinite-cooldown toggle + slow-motion speed controls.
   const testBar=$('test-bar');
   if(testBar){
     const isTest=opts.mode==='test'&&engine;
@@ -1502,6 +1504,52 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
         };
         testBar.append(btn);
       }
+      const tools=document.createElement('div');
+      tools.className='test-tools';
+
+      // Infinite Q cooldown toggle (default OFF = exact real-match cooldowns)
+      const cdBtn=document.createElement('button');
+      cdBtn.type='button';
+      cdBtn.className='test-tool';
+      cdBtn.dataset.testNocd='1';
+      cdBtn.setAttribute('aria-pressed','false');
+      cdBtn.title='Bật/tắt vô hạn hồi chiêu Q (mặc định tắt: hồi chiêu đúng như trận thật)';
+      cdBtn.textContent='∞ Hồi chiêu: TẮT';
+      cdBtn.onclick=()=>{
+        if(!engine)return;
+        const on=engine.setNoSkillCd(!engine.noSkillCd);
+        cdBtn.classList.toggle('active',on);
+        cdBtn.setAttribute('aria-pressed',on?'true':'false');
+        cdBtn.textContent=on?'∞ Hồi chiêu: BẬT':'∞ Hồi chiêu: TẮT';
+        sound('pickup');
+        document.activeElement?.blur();
+      };
+      tools.append(cdBtn);
+
+      // Slow-motion time scale selector (1x, 0.5x, 0.25x, 0.1x)
+      const spdGroup=document.createElement('div');
+      spdGroup.className='test-speed-group';
+      const lbl=document.createElement('span');
+      lbl.className='test-speed-label';
+      lbl.textContent='Tốc độ:';
+      spdGroup.append(lbl);
+      for(const sp of [1,0.5,0.25,0.1]){
+        const sb=document.createElement('button');
+        sb.type='button';
+        sb.className='test-speed'+(sp<1?' slow':'')+(sp===1?' active':'');
+        sb.dataset.speed=String(sp);
+        sb.textContent=sp+'x';
+        sb.title=sp===1?'Tốc độ bình thường (1x)':`Tua chậm ${sp}x để soi rõ hiệu ứng và hoạt ảnh`;
+        sb.onclick=()=>{
+          testSpeed=sp;
+          for(const b of spdGroup.querySelectorAll('.test-speed'))b.classList.toggle('active',b.dataset.speed===String(sp));
+          sound('pickup');
+          document.activeElement?.blur();
+        };
+        spdGroup.append(sb);
+      }
+      tools.append(spdGroup);
+      testBar.append(tools);
     }
   }
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
@@ -1709,7 +1757,7 @@ function hud(s){
     }
   }
   const isTest=s.mode==='test';
-  if(isTest)put('round','Sân Tập');
+  if(isTest)put('round',testSpeed<1?'Sân Tập · '+testSpeed+'x':'Sân Tập');
   else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
   else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
   else if(s.phase==='lobby')put('round','Sảnh chờ · '+Math.ceil(s.time)+'s');
@@ -1749,7 +1797,7 @@ function hud(s){
     const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
     if(use.getAttribute('href')!==icon){
       use.setAttribute('href',icon);
-      skillBtn.title=skill==='orbit'?'Vòng Đao Hộ Thân: Q cho 3 vòng đao xoay quanh người 3s, chặn mọi đạn địch chạm vào và cứa địch đứng sát. Nhấn Q lần nữa (giữ để ngắm) hoặc hết giờ: 3 vòng bay toả hình quạt theo hướng ngắm rồi quay về.':skill==='guard'?'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!':skill==='puppet'?'Lên Dây (20s · hồi 35s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất, rồi chờ 6s là Q lại được. Rối ở đến hết 20s.':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD, nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
+      skillBtn.title=skill==='orbit'?'Vòng Đao Hộ Thân: Q cho 3 vòng đao xoay quanh người 3s, chặn mọi đạn địch chạm vào và cứa địch đứng sát. Nhấn Q lần nữa (giữ để ngắm) hoặc hết giờ: 3 vòng bay toả hình quạt theo hướng ngắm rồi quay về.':skill==='guard'?'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!':skill==='puppet'?'Lên Dây (20s · hồi 35s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất, rồi chờ 6s là Q lại được. Rối ở đến hết 20s.':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD (3 máu, trúng 3 đòn tự nổ), nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
         'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
     }
   }
@@ -1814,8 +1862,10 @@ function hud(s){
     hint='Mất 1 tim · bất tử '+Math.ceil(player.invuln)+'s, đạn bay xuyên qua';
   }else if(player.piloting&&player.alive){
     const rem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
-    color='#5fd2ff';
-    hint=(touch.matches?'Đang lái Drone · Trái bay · Phải bắn đạn · Chạm Q nổ ngay':'Đang lái Drone · WASD bay · Nhấp chuột bắn đạn · Q kích nổ ngay')+' (tự nổ sau '+Math.ceil(rem)+'s)';
+    const dMax=myDrone?.maxHp||Engine.DRONE?.hp||3;
+    const dHp=myDrone&&Number.isFinite(myDrone.hp)?myDrone.hp:dMax;
+    color=dHp<=1?'#ff5268':'#5fd2ff';
+    hint=(touch.matches?'Đang lái Drone · Trái bay · Phải bắn · Chạm Q nổ ngay':'Đang lái Drone · WASD bay · Nhấp chuột bắn · Q kích nổ ngay')+` · Máu ${dHp}/${dMax} (nổ sau ${Math.ceil(rem)}s)`;
   }else if(player.air&&player.alive){
     color=player.air==='drillUp'||player.air==='drillDown'?'#ffe39e':'#64f4ff';
     hint=player.air==='drillUp'||player.air==='drillDown'?'Hợp Kích Mũi Khoan · Rối & Chủ cùng đâm xuống đất!':
@@ -1942,12 +1992,15 @@ function interpolate(t){
     bullets:state.bullets.map(p=>smooth(p,previous.bullets.find(q=>q.id===p.id)))};
 }
 
-let lastTime=0;
+let lastTime=0,testSpeed=1,simTime=0;
 function loop(now){
   if(!playing||finished)return;
-  const dt=Math.min(.1,Math.max(0,(now-lastTime)/1000));
+  const rawDt=Math.min(.1,Math.max(0,(now-lastTime)/1000));
   lastTime=now;
+  const inTest=Boolean(engine&&mapOpts.mode==='test');
+  const dt=inTest?rawDt*testSpeed:rawDt;
   if(!paused){
+    if(inTest)simTime+=dt;
     const mine=input(0);
     if(engine){
       const inputs=remoteInputs.map((v,i)=>{
@@ -1977,7 +2030,7 @@ function loop(now){
       guestStep(mine,now,dt);
     }
     if(state){
-      arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,now/1000);
+      arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).
       const meP=mode==='shared'?null:state.players[me];

@@ -5,7 +5,7 @@ description: Cầu nối cho chế độ Hầm Ngục (Thám Hiểm) của Tank 
 
 # Hầm Ngục
 
-Chế độ vui chơi cùng bạn: 1–4 anh hùng, 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm. Một lượt khoảng 14 phút.
+Chế độ vui chơi cùng bạn: 1–4 anh hùng, 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm. Một lượt khoảng 15 phút.
 
 ## 1. Trải nghiệm phải giữ
 
@@ -14,7 +14,7 @@ Mỗi thay đổi phải làm ít nhất một câu dưới đây đúng hơn, v
 - **Mỗi phòng là một câu hỏi khác nhau.** Kiểu phòng × bộ quái × đợt quái khác nhau, không phải "nhiều máu hơn".
 - **Luôn thấy được đòn sắp tới.** Vệt đỏ hoặc động tác lấy đà có trước mọi đòn mạnh. Chết phải là "tại mình".
 - **Chơi cùng bạn vui hơn chơi một mình.** Bạn gục thì cứu được. Tài Lẻ, xu, rương là của cả đội. Không có chuyện giành đồ.
-- **Mỗi lượt một kiểu mạnh khác.** 20 Tài Lẻ, mỗi lượt khoảng 9–12 cái.
+- **Mỗi lượt một kiểu mạnh khác.** 20 Tài Lẻ, mỗi người mỗi lượt được khoảng 15 cái.
 - **Thua không cay.** Có cờ hồi sinh, vào lại ngay bằng một nút.
 
 Luật của chủ dự án: không phép thuật (đồ vật và Tài Lẻ là đồ thật: bom, bi sắt, dao, canh). Không chép nhân vật, tên, hình của game khác, và không ghi tên game khác trong game. Nam và Nữ giống hệt nhau. Skin chỉ là bề ngoài.
@@ -110,9 +110,11 @@ Chụp từng cảnh. `2plan` là cả tầng 2 nhìn từ trên. Thêm `--phone
 
 | Đội | Qua cả 3 tầng | Phút mỗi tầng | Gục / được cứu mỗi lượt |
 | --- | --- | --- | --- |
-| 1 | 75 % | 5,0 | 1,8 / – |
-| 2 | 100 % | 4,8 | 3,8 / 1,7 |
-| 3 | 100 % | 4,7 | 2,0 / 1,3 |
-| 4 | 100 % | 4,5 | 3,8 / 2,6 |
+| 1 | 75 % | 5,8 | 1,2 / – |
+| 2 | 100 % | 5,0 | 1,1 / 0,7 |
+| 3 | 100 % | 5,1 | 2,6 / 1,4 |
+| 4 | 100 % | 5,1 | 2,2 / 1,6 |
 
-Bot né giỏi hơn người chơi bình thường, nên người thật sẽ thấy khó hơn bảng này. Trùm 35–50 giây, phòng thường khoảng 30 giây. Khi đổi số, giữ: đội từ 2 người gục 2–4 lần mỗi lượt mà vẫn kịp cứu nhau.
+Bot né giỏi hơn người chơi bình thường, nên người thật sẽ thấy khó hơn bảng này. Trùm 35–50 giây, phòng thường khoảng 30 giây. Khi đổi số, giữ: đội từ 2 người có gục mà vẫn kịp cứu nhau, và không lượt nào kẹt.
+
+**Tiền.** `RULES.pay` là phần `gold` quái thật sự rơi ra, chia cho số quái tăng thêm theo cỡ đội, nên đội đông không giàu hơn đội ít. Hàng ở quầy mua lại được với giá ×`RULES.dearer`: đó là chỗ tiêu xu cuối lượt. Trước khi có hai số này mỗi lượt thừa 600–800 xu; giờ còn khoảng 20–150.

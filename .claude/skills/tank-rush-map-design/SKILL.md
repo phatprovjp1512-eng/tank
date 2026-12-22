@@ -13,12 +13,12 @@ description: Cầu nối cho mọi việc làm bản đồ của Tank Rush, gồ
 | --- | --- | --- |
 | Bố cục sân, nhịp độ, dẫn đường bằng địa danh, kiểm tra không kẹt | `level-design` | Viết cho game đi cảnh có nhảy. Ở đây chỉ dùng phần nhịp độ, dẫn đường và kiểm tra đi tới được. Không có nhảy nên bỏ phần đo cú nhảy. |
 | Bộ dựng ngẫu nhiên: phòng và hành lang, hang, kiểm tra từng bản dựng, chạy nhiều hạt giống | `procedural-gen` | Ví dụ bằng Python/GDScript. Ở đây viết lại bằng JS trong `dist/engine.js`. Lấy ý: kiểm tra mọi bản dựng, sửa hoặc dựng lại khi hỏng, chạy hàng trăm lần để đo tỉ lệ hỏng. |
-| Tầng hầm ngục, sương mù, điều một tầng phải bảo đảm | `roguelike` | Hợp với Thám Hiểm (`dungeonMap`, sương mù). Bỏ phần lượt đi và lưu game. |
+| Tầng hầm ngục, sương mù, điều một tầng phải bảo đảm | `roguelike` | Hợp với Hầm Ngục (`map` trong `dist/dungeon.js`, xem `tank-rush-dungeon`). Bỏ phần lưu game. |
 | Soát lại thiết kế: điều người chơi mong đợi, phản hồi, dễ đọc | `design-principles` | Dùng như danh sách câu hỏi trước khi chốt một sân. |
 
 ## 1. Định dạng bản đồ
 
-- Lưới ô 64 px. `cols × rows` theo chế độ: Bắn Nhanh 15 × 9, Đấu Đội 21 × 11, Hỗn Chiến 25 × 15, Thám Hiểm 27 × 19, Chạy Bo 129 × 89 (đảo lớn; `royaleMap` vẫn dựng được 65 × 45 cho kiểm thử).
+- Lưới ô 64 px. `cols × rows` theo chế độ: Bắn Nhanh 15 × 9, Đấu Đội 21 × 11, Hỗn Chiến 25 × 15, Hầm Ngục 96 × 48 (dựng trong `dist/dungeon.js`), Chạy Bo 129 × 89 (đảo lớn; `royaleMap` vẫn dựng được 65 × 45 cho kiểm thử).
 - Tường là thanh mỏng trên cạnh ô (mảng `h`, `v`), không có ô đặc. Mọi ô phải đi tới được.
 - `terrain`: mỗi ô một chữ trong `Engine.TERRAIN` (`.gdrsftcxbw`):
   - `b` bụi cỏ (nấp: địch xa hơn `BUSH.sight` không thấy, bắn hay dùng chiêu thì lộ `BUSH.reveal` giây);
@@ -29,7 +29,7 @@ description: Cầu nối cho mọi việc làm bản đồ của Tank Rush, gồ
 - `spots.yard`: hình chữ nhật ô `{x0, y0, x1, y1}` của sảnh chờ (Chạy Bo đảo lớn: sân bay). `newRound` đổi nó thành `state.yard` tính bằng px.
 - `portals`: cặp cổng dịch chuyển (mục 4).
 - `theme`: tên chủ đề hình vẽ, rỗng thì dùng chủ đề của chế độ (mục 5).
-- `spots`: chỗ xuất phát riêng (Thám Hiểm: `hero`, `mob`, `chest`).
+- `spots`: chỗ xuất phát riêng (Hầm Ngục: `hero`).
 - Giới hạn khi gửi qua mạng (`validFrame` trong `dist/network.js`): địa hình ≤ 6000 ô, tên bản đồ ≤ 40 ký tự, tên địa danh ≤ 32, ≤ 8 cặp cổng, chủ đề chỉ gồm chữ thường a–z (≤ 12).
 
 ## 2. Bộ công cụ dựng (mục *Map layouts* đầu `dist/engine.js`)
@@ -61,9 +61,8 @@ Vẽ một phần tư rồi lật hai chiều. Ví dụ Đấu Đội: phần t�
 - **Hỗn Chiến** (`ARENA_KINDS`):
   - Một phần tư dựng ngẫu nhiên rồi lật, nên chỗ xuất phát nào cũng như nhau.
   - Ô sẽ đặt cổng phải `take()` trước khi đặt vật che.
-- **Thám Hiểm** (`dungeonMap`):
-  - Sảnh Vào (người chơi), phòng kho báu (rương ở giữa phòng, ít nhất 6 chỗ), Lính Gác cách sảnh hơn 6 ô.
-  - Không có gì đứng trong nước.
+- **Hầm Ngục** (`map(floor)` trong `dist/dungeon.js`):
+  - Có skill riêng: `tank-rush-dungeon` (cỡ phòng, kiểu bày đồ, cửa, phòng nhánh).
   - Không dùng cổng ở đây. Chủ dự án không muốn phép thuật ngoài skin, nên cổng luôn là máy móc.
 - **Chạy Bo** (`royaleMap`):
   - Đảo có biển, sông, làng, thành, cổng nối các nơi xa nhau.
@@ -108,7 +107,7 @@ Lấy quy ước chung của thể loại, không chép bản đồ, tên hay h�
 - Sân hỗn chiến: đối xứng xoay, giữa sân là điểm nóng có thưởng (bụi, chỗ nấp), mép sân an toàn hơn.
 - Sân nhỏ đạn nảy: vật che cách nhau 2–3 ô, không hành lang cụt dài, không đường thẳng dài hết sân.
 - Bản đồ lớn sinh tồn: nhiều nơi có tên, đường nối, sông có cầu (điểm nghẽn), có cách đổi chỗ nhanh (cầu, cổng). Vài nơi lớn đáng đáp (thị trấn, sân bay, thành) và nhiều nơi nhỏ rải đều, để người nhảy dù có lựa chọn giữa đông và an toàn. Mở trận bằng sảnh chờ và máy bay bay ngang đảo theo hướng ngẫu nhiên.
-- Hầm ngục: sảnh an toàn, phòng nối hành lang, vòng lặp để không phải quay lại, phần thưởng ở xa sảnh.
+- Hầm ngục: phòng rộng nối hành lang ngắn, một đường chính tới trùm, phần thưởng ở phòng nhánh, đi tới đâu mở đồ đạc và cửa tới đó.
 - Mỗi sân một ý chính (pháo đài giữa, hồ nước, cổng xuyên lò phản ứng). Một sân không nên nhồi mọi cơ chế.
 
 ## 7. Kiểm tra trước khi đẩy

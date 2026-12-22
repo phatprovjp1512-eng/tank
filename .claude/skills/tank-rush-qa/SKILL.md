@@ -48,13 +48,15 @@ node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs --check
 
 Các bộ test không phụ thuộc nhau. Dựng xong (`build.mjs`, `worker.mjs`, `bundle.cjs`) thì chạy `physics`, `audit`, `browser-smoke` và `rooms` rồi `match` thành bốn tiến trình song song, mỗi cái ghi ra một tệp riêng: khoảng 1,5 phút trên máy 4 nhân. Riêng `perf-report.cjs` phải chạy một mình, nếu không số đo sai.
 
-Bốn công cụ, chạy khi sửa đúng phần đó (không bắt buộc trước mỗi lần đẩy):
+Sáu công cụ, chạy khi sửa đúng phần đó (không bắt buộc trước mỗi lần đẩy):
 
 | Sửa gì | Công cụ |
 | --- | --- |
 | Tiếng, `sound()`, sự kiện mới | `node .claude/skills/tank-rush-feel-audio/scripts/sound-report.cjs` |
 | Trường đồng bộ, số người, cỡ bản đồ | `node .claude/skills/tank-rush-netcode/scripts/net-report.cjs` |
 | Nền, tường, bụi, ánh sáng | `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> --sheet`, rồi tự xem ảnh |
+| Số liệu, quái, Tài Lẻ trong hầm | `node tests/dungeon-run.cjs 20 --size 2` (chạy cả bốn cỡ đội cùng lúc) |
+| Hình trong hầm | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> 1fight:4 2boss:6` |
 | Vòng vẽ, hiệu ứng, bot | `node .claude/skills/tank-rush-performance/scripts/perf-report.cjs` (dựng bản một tệp trước) |
 
 Cuối cùng tạo lại `SHA256SUMS` (phải `git add -A` trước để tệp mới có trong danh sách):
@@ -72,6 +74,8 @@ Lệnh cuối phải in `0`.
 | `tests/audit.cjs` | Soak test: trọn trận mọi chế độ (cả Hỗn Chiến), đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
 | `tests/rooms.cjs` | Phòng 12 người, đồng bộ qua BroadcastChannel. |
 | `tests/match.cjs` | Phòng Đấu Đội (chia đội, đổi đội, tối đa 4 mỗi đội, 8 người) và ghép trận 4v4 qua PeerJS giả lập: hai nhóm gặp nhau, vé, huỷ tìm, chỗ chờ bị chiếm. Dịch vụ PeerJS thật bị chặn trong môi trường phát triển, nên đây là phép thử duy nhất cho ghép trận. |
+| `tests/dungeon.cjs` | Luật Hầm Ngục từng cái một, dưới 1 giây. Tài Lẻ và đồ rơi là ngẫu nhiên: đổi luật xong thì chạy 30 lần, cái gì chỉ trượt thỉnh thoảng thường là bài thử quên xoá Tài Lẻ (Khiên Gỗ, Né Khéo, Lì Đòn) hoặc đọc máu của chỗ đã có quái khác dùng lại. |
+| `tests/dungeon-online.cjs` | Hai cửa sổ trình duyệt thật đi hầm cùng nhau, khoảng 15 giây. Chạy sau `bundle.cjs`. |
 | `tests/worker.mjs` | Máy chủ tĩnh sau bước build. |
 | `tests/browser-smoke.cjs` | Bản một tệp trong Chromium: 3 chế độ, từng tướng ở sân tập, điện thoại cảm ứng. Lỗi console là trượt. Ảnh chụp lưu vào thư mục in ra. |
 

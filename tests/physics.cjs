@@ -832,9 +832,14 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
  assert(!d1.alive); const sx=d1.spawnX;
  for(let k=0;k<150;k++) e.step(1/60,[{}]);
  assert(d1.alive,'dummy respawns'); assert.equal(d1.x,sx); assert.equal(s.phase,'play','no round end');
- // Q: short cooldown in the yard.
- e.step(1/60,[{skill:true}]); assert.equal(p.air,'up'); assert(Math.abs(p.skillCd-2.4)<0.02);
+ // Q: real-match cooldown by default in the yard; setNoSkillCd(true) makes cooldown instant (0s).
+ e.step(1/60,[{skill:true}]); assert.equal(p.air,'up'); assert(Math.abs(p.skillCd-Engine.LEAP.cooldown)<0.05,'test yard uses real-match cooldown by default');
+ assert.equal(e.setNoSkillCd(true),true);
+ assert.equal(p.skillCd,0,'enabling infinite cooldown clears active skillCd immediately');
  assert(e.switchHero(0,'red')&&p.tankId==='red'&&p.mag===5&&p.air==='');
+ e.step(1/60,[{skill:true,a:0}]);
+ assert.equal(p.skillCd,0,'infinite cooldown keeps skillCd at 0 after casting');
+ assert.equal(e.setNoSkillCd(false),false);
  assert(e.switchHero(0,'hunter')&&p.tankId==='hunter'&&p.mag===3);
  assert.equal(e.switchHero(0,'boss'),false);
 }
@@ -948,19 +953,36 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert.equal(hp0[1],b.hp+b.armor,'far player untouched');
   assert.equal(p.hp,p.maxHp,'engineer never hurt by her drone');
  }
- // A foe's bullet shoots it down: no blast, nobody hurt, control returns.
+ // Drone has 3 HP: hits 1-2 chip HP with droneHit sparks while piloting continues; hit 3 auto-explodes!
  {
   const e=mk(), s=e.state, [p,a,b]=s.players;
-  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:360,y:300,a:Math.PI}); Object.assign(b,{x:900,y:540});
+  Object.assign(p,{x:100,y:300,a:0}); Object.assign(a,{x:164,y:300,a:Math.PI}); Object.assign(b,{x:900,y:540});
   const hp=[a.hp+a.armor,p.hp+p.armor];
   run(e,1,()=>[{skill:true,a:0},{},{}]);
-  e.shoot(a,1);
-  const evs=run(e,60);
-  assert(evs.includes('droneDown')&&!evs.includes('droneBlast'),'shot down, no blast');
-  assert.equal(s.missiles.length,0);
-  assert.equal(p.piloting,false,'piloting ends when drone is shot down');
-  assert.equal(hp[0],a.hp+a.armor,'shooter unhurt');
-  assert.equal(hp[1],p.hp+p.armor,'the bullet was used up on the drone');
+  assert.equal(s.missiles[0].hp,3,'drone launches with 3 HP');
+  assert.equal(s.missiles[0].maxHp,3,'drone maxHp is 3');
+  // Hit 1: survives at 2 HP, piloting continues, no blast yet
+  a.cooldown=0; e.shoot(a,1);
+  let evs=run(e,20);
+  assert(evs.includes('droneHit')&&!evs.includes('droneBlast'),'hit 1 chips drone HP without exploding');
+  assert.equal(s.missiles.length,1,'drone stays alive after hit 1');
+  assert.equal(s.missiles[0].hp,2,'drone hp drops to 2');
+  assert.equal(p.piloting,true,'piloting continues after hit 1');
+  // Hit 2: survives at 1 HP, piloting continues
+  a.cooldown=0; e.shoot(a,1);
+  evs=run(e,20);
+  assert(evs.includes('droneHit')&&!evs.includes('droneBlast'),'hit 2 chips drone HP to 1');
+  assert.equal(s.missiles.length,1,'drone stays alive after hit 2');
+  assert.equal(s.missiles[0].hp,1,'drone hp drops to 1');
+  assert.equal(p.piloting,true,'piloting continues after hit 2');
+  // Hit 3: auto-explodes (droneBlast), damages close shooter inside radius, returns control!
+  a.cooldown=0; e.shoot(a,1);
+  evs=run(e,20);
+  assert(evs.includes('droneBlast')&&!evs.includes('droneDown'),'hit 3 triggers automatic droneBlast');
+  assert.equal(s.missiles.length,0,'drone removed after 3rd hit explosion');
+  assert.equal(p.piloting,false,'piloting ends when drone explodes on 3rd hit');
+  assert.equal(hp[0]-(a.hp+a.armor),D.damage,'foe inside blast radius takes full drone blast on 3rd hit');
+  assert.equal(hp[1],p.hp+p.armor,'engineer unhurt by her own drone explosion');
  }
  // Auto-explodes after 10 seconds if Q is not pressed early.
  {

@@ -2339,8 +2339,9 @@
   //   short-range straight plasma pellets forward.
   // - After 10 seconds the drone auto-explodes (AoE blast + knockback).
   // - Pressing Q again early (after `arm` debounce) detonates the drone immediately at its current spot!
-  // - Enemies can shoot the drone down (no blast) or attack the stationary engineer directly.
-  const DRONE = {speed: 157, life: 10, arm: 0.25, fireDelay: 0.55, shotSpeed: 360, shotLife: 0.42,
+  // - Drone has 3 HP (hits); hits 1-2 spark and chip 1 HP, and the 3rd hit triggers auto-explosion!
+  //   Enemies can also attack the stationary engineer directly (if she falls, the drone drops).
+  const DRONE = {speed: 157, life: 10, hp: 3, arm: 0.25, fireDelay: 0.55, shotSpeed: 360, shotLife: 0.42,
     shotDamage: 10, shotSpread: 4.5, seek: 6 * TILE, hitbox: 10, radius: 60, damage: 38, hearts: 1, knock: 40, cooldown: 11};
   // Lao Thủ's Q, Thiên Thương Giáng, two presses: the first flies straight up (rise), the hero
   // then hangs in the sky (hover) over the take-off spot with the range circle around it; the
@@ -2476,10 +2477,31 @@
       if (this.squad) {
         Object.assign(this.state, {teamScore: {A: 0, B: 0}, goal: this.goal, overtime: false, bases: this.squadBases()});
       }
+      this.noSkillCd = Boolean(opts.noSkillCd);
       this.serial = 0;
       this.clock = 0;
       if (dungeon) this.dungeon = new dungeon(this);
       this.newRound();
+    }
+
+    // Skill cooldown in seconds: 0 when training-yard "no cooldown" toggle is on, else real-match cooldown.
+    skillCooldown(base, tankId) {
+      if (this.noSkillCd) return 0;
+      return base * (this.tuneOf(tankId).cooldown || 1);
+    }
+
+    // Toggle infinite skill cooldown in Test Nhân Vật (immediately clears current player skill cooldowns when enabled).
+    setNoSkillCd(on) {
+      this.noSkillCd = Boolean(on);
+      if (this.noSkillCd) {
+        for (const p of this.state.players) {
+          if (!p.bot) {
+            p.skillCd = 0;
+            if (p.puppet) p.puppet.comboCd = 0;
+          }
+        }
+      }
+      return this.noSkillCd;
     }
 
     // Đấu Đội bases: cell rectangles and their rectangles in px, A at the left edge, B mirrored.
@@ -3202,7 +3224,7 @@
       delete p.leapX; delete p.leapY;
       if (skill === 'dash') return this.shadowStep(p, i, true);
       p.skillTime = ROLL.time;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : ROLL.cooldown * (this.tuneOf(p.tankId).cooldown || 1);  // training yard: short cooldowns
+      p.skillCd = this.skillCooldown(ROLL.cooldown, p.tankId);
       p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
       if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
@@ -3230,7 +3252,7 @@
         p.shadowX = p.x; p.shadowY = p.y; p.shadowA = p.a;
         p.shadowTime = DASH.shadow;
         p.dashLeft = Math.max(0, (DASH.dashes || 2) - 1);
-        p.skillCd = this.gameMode === 'test' ? 2.4 : DASH.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
+        p.skillCd = this.skillCooldown(DASH.cooldown, p.tankId);
       } else {
         p.dashLeft = Math.max(0, (p.dashLeft || 0) - 1);
         p.shadowTime = Math.max(p.shadowTime || 0, DASH.shadow * 0.85);
@@ -3315,6 +3337,7 @@
         const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
         this.shove(q, a, hit.knock);
       });
+      this.hitDronesInArc(p, i, p.a, hit.reach, spin ? Math.PI : cfg.arc);
       if (spin) {
         // The spin cuts enemy bullets out of the air.
         this.state.bullets = this.state.bullets.filter(b => {
@@ -3393,7 +3416,16 @@
           if (!this.damage(j, i, CLEAVE.exDamage, {hearts: CLEAVE.hearts, from: p}) || !q.alive) return;
           this.shove(q, p.a, CLEAVE.exKnock);
         });
-        // Also vaporize enemy projectiles along the Excalibur beam!
+        // Also vaporize enemy projectiles and chip enemy drones along the Excalibur beam!
+        for (let k = this.state.missiles.length - 1; k >= 0; k--) {
+          const m = this.state.missiles[k];
+          if (!m.drone || m.owner === i || (p.team && players[m.owner]?.team === p.team)) continue;
+          const dx = m.x - p.x, dy = m.y - p.y;
+          const u = dx * c + dy * s, v = dy * c - dx * s;
+          if (u >= -6 && u <= len + DRONE.hitbox && Math.abs(v) <= CLEAVE.exWidth + DRONE.hitbox) {
+            this.hitDrone(m, k);
+          }
+        }
         this.state.bullets = bullets.filter(b => {
           if (!this.foeShot(b, p, i)) return true;
           const dx = b.x - p.x, dy = b.y - p.y;
@@ -3516,7 +3548,7 @@
       p.waveA = a;
       p.waveCharge = n;
       p.bash = 0.35;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : GUARD.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
+      p.skillCd = this.skillCooldown(GUARD.cooldown, p.tankId);
       p.recover = Math.max(p.recover || 0, GUARD.recover);
       p.cooldown = Math.max(p.cooldown, GUARD.recover + 0.1);
       this.engage(p);
@@ -3556,7 +3588,7 @@
       p.charge = 0;
       this.holdTime[i] = 0;
       this.puppetQAsk[i] = false;
-      p.skillCd = this.gameMode === 'test' ? 3.5 : PUPPET.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
+      p.skillCd = this.skillCooldown(PUPPET.cooldown, p.tankId);
       this.engage(p);
       this.emit('puppet', p.puppet, i);
       return true;
@@ -3646,6 +3678,7 @@
         const ka = gap > 0.5 ? Math.atan2(dy, dx) : a;
         this.shove(q, ka, PUPPET.slashKnock);
       });
+      this.hitDronesInArc(m, i, a, PUPPET.slashReach, PUPPET.slashArc);
       return true;
     }
 
@@ -3741,7 +3774,7 @@
       });
       if (p.puppet) {
         p.puppet.combo = 0;
-        p.puppet.comboCd = this.gameMode === 'test' ? 1.5 : PUPPET.comboRest;
+        p.puppet.comboCd = this.noSkillCd ? 0 : PUPPET.comboRest;
       }
       delete p.leapX; delete p.leapY;
     }
@@ -3795,18 +3828,19 @@
         id: ++this.serial,
         x: p.x + Math.cos(a) * 16,
         y: p.y + Math.sin(a) * 16,
-        a, owner: i, age: 0, target: -1, drone: true, fireCd: 0.12
+        a, owner: i, age: 0, target: -1, drone: true, fireCd: 0.12,
+        hp: DRONE.hp, maxHp: DRONE.hp
       };
       separateFromWalls(m, walls, DRONE.hitbox);
       missiles.push(m);
       p.piloting = true;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : DRONE.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
+      p.skillCd = this.skillCooldown(DRONE.cooldown, p.tankId);
       this.engage(p);
       this.emit('drone', m, i);
       return true;
     }
 
-    // Detonate an active RC drone (either on early Q press or when the 10s timer expires).
+    // Detonate an active RC drone (on early Q press, 10s timer expiry, or when its 3 HP runs out).
     explodeDrone(m) {
       const {players, walls} = this.state;
       const owner = players[m.owner];
@@ -3894,7 +3928,22 @@
       return true;
     }
 
-    // A foe's bullet or orb touching a drone shoots it down (no blast). True when it did.
+    // Deal 1 hit to an enemy RC drone. Survives hits 1-2 with sparks; on hit 3 (hp=0) auto-explodes!
+    hitDrone(m, idx) {
+      const {missiles} = this.state;
+      const maxHp = m.maxHp || DRONE.hp;
+      const nextHp = (Number.isFinite(m.hp) ? m.hp : maxHp) - 1;
+      m.hp = Math.max(0, nextHp);
+      if (m.hp > 0) {
+        this.emit('droneHit', m, m.owner);
+        return true;
+      }
+      missiles.splice(idx, 1);
+      this.explodeDrone(m);
+      return true;
+    }
+
+    // A foe's bullet, orb, or wave touching a drone chips 1 HP; the 3rd hit detonates it!
     shootDownDrone(b) {
       const {missiles, players} = this.state;
       const team = players[b.owner]?.team || '';
@@ -3902,13 +3951,28 @@
         const m = missiles[k];
         if (!m.drone || m.owner === b.owner || (team && players[m.owner]?.team === team)) continue;
         if (d2(b, m) <= (DRONE.hitbox + SHOT_RADIUS) ** 2) {
-          missiles.splice(k, 1);
-          if (players[m.owner]) players[m.owner].piloting = false;
-          this.emit('droneDown', m, m.owner);
-          return true;
+          return this.hitDrone(m, k);
         }
       }
       return false;
+    }
+
+    // Melee slashes / spins / puppet strikes hitting any enemy RC drone within reach & arc.
+    hitDronesInArc(origin, attackerIdx, aim, reach, arc = Math.PI) {
+      const {missiles, players, walls} = this.state;
+      const team = players[attackerIdx]?.team || '';
+      for (let k = missiles.length - 1; k >= 0; k--) {
+        const m = missiles[k];
+        if (!m.drone || m.owner === attackerIdx || (team && players[m.owner]?.team === team)) continue;
+        const dx = m.x - origin.x, dy = m.y - origin.y, gap = Math.hypot(dx, dy);
+        if (gap > DRONE.hitbox + reach) continue;
+        if (arc < Math.PI - 0.01 && gap > DRONE.hitbox) {
+          const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - aim), Math.cos(Math.atan2(dy, dx) - aim));
+          if (Math.abs(off) > arc) continue;
+        }
+        if (trace(walls, origin, dx, dy, 2).fraction < 1) continue;
+        this.hitDrone(m, k);
+      }
     }
 
     // Thiên Thương Giáng, first press: fly up over the spot; the landing mark starts there.
@@ -3918,7 +3982,7 @@
       p.leapX = p.x; p.leapY = p.y;
       Engine.aimLeap(p, input, 0);
       p.skillTime = LEAP.rise;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : LEAP.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
+      p.skillCd = this.skillCooldown(LEAP.cooldown, p.tankId);
       p.charge = 0;
       this.holdTime[i] = 0;
       this.diveAsk[i] = false;
@@ -4033,6 +4097,15 @@
           if (q.alive) this.shove(q, a, RING.knock);
         }
       });
+      const rTeam = p.team || '';
+      const hitD = r.hitDrones || (r.hitDrones = []);
+      for (let k = this.state.missiles.length - 1; k >= 0; k--) {
+        const m = this.state.missiles[k];
+        if (!m.drone || m.owner === r.owner || (rTeam && players[m.owner]?.team === rTeam)) continue;
+        if (hitD.includes(m.id) || d2(m, r) > (DRONE.hitbox + RING.hitbox) ** 2) continue;
+        hitD.push(m.id);
+        this.hitDrone(m, k);
+      }
       return true;
     }
 
@@ -4041,7 +4114,7 @@
       p.orbit = ORBIT.time;
       p.orbitAge = 0;
       p.orbitA = 0;
-      p.skillCd = this.gameMode === 'test' ? 2.4 : ORBIT.cooldown * (this.tuneOf(p.tankId).cooldown || 1);
+      p.skillCd = this.skillCooldown(ORBIT.cooldown, p.tankId);
       this.orbitHit[i] = {};
       this.engage(p);
       this.emit('orbit', p, i);
@@ -4124,6 +4197,7 @@
         const a = gap > 0.5 ? Math.atan2(dy, dx) : p.a;
         this.shove(q, a, cut.knock);
       });
+      this.hitDronesInArc(p, i, p.a, cut.reach, cut.arc);
       return true;
     }
 

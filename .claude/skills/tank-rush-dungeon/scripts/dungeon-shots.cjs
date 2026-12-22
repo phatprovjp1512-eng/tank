@@ -1,15 +1,17 @@
 // Pictures of Hầm Ngục in the built single file: every floor's rooms, elite, boss, shop and stairs.
 //
-//   node dungeon-shots.cjs <out dir> [scene ...] [--phone] [--solo] [--sheet] [--full]
+//   node dungeon-shots.cjs <out dir> [scene ...] [--phone] [--solo] [--hero=id] [--auto] [--sheet] [--full]
 //
 // A scene is <floor><kind>: 1start 1fight 1elite 1boss 1shop 1chest 1trial 1stairs 1map 1pick 1down,
 // 1plan (the whole floor, lit), 1menu (the panel before a run), 1intro (the boss shows itself),
 // 3win and 1lose (the page after a run), the same with 2 and 3. Add :n to a fight, elite or boss for the seconds played there (1boss:9).
+// --hero=knight picks who you play, --auto lets the computer play that hero (attacks and Q in the picture).
 // Build first: node bundle.cjs releases/Tank-Rush.html
 const path = require('node:path'), fs = require('node:fs');
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '../../../..'), args = process.argv.slice(2);
 const flag = f => args.includes('--' + f), [out, ...only] = args.filter(a => !a.startsWith('--'));
+const hero = (args.find(a => a.startsWith('--hero=')) || '').slice(7);
 if (!out) { console.error('usage: node dungeon-shots.cjs <out dir> [scene ...] [--phone] [--solo] [--sheet]'); process.exit(2); }
 fs.mkdirSync(out, {recursive: true});
 const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1shop', '1map', '2fight', '2elite', '2boss', '3fight', '3elite', '3boss'];
@@ -26,11 +28,13 @@ const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1sh
     await page.evaluate(() => { const step = Engine.prototype.step; window.__step = step; Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; });
     await page.click('#offline'); await page.click('.mode-card[data-mode="explore"]');
     if (kind === 'menu') { await page.waitForTimeout(300); await page.screenshot({path: path.join(out, name + '.png')}); await page.close(); return; }
+    if (hero) await page.click('[data-hero="' + hero + '"]');
     await page.click(flag('solo') ? '#dungeon-solo' : '#dungeon-mates');
     await page.waitForFunction(() => window.__e, null, {timeout: 8000});
-    const note = await page.evaluate(([floor, kind, secs]) => {
+    const note = await page.evaluate(([floor, kind, secs, auto]) => {
       const e = __e, s = e.state, T = 64, me = () => s.players[0], heroes = () => s.players.filter(p => p.team === 'hero');
       const run = n => { for (let f = 0; f < n; f++) { for (const p of heroes()) if (kind !== 'down') p.invuln = Math.max(p.invuln || 0, .05); __step.call(e, 1 / 60, [kind !== 'start' && me().pick ? {pick: 1} : {}]); } };
+      me().bot = auto;
       while (s.round < floor) e.newRound();
       run(200);
       if (kind === 'plan') {
@@ -46,7 +50,7 @@ const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1sh
       if (!room) return 'no such room';
       const cx = (room.x0 + room.x1 + 1) / 2 * T, cy = (room.y0 + room.y1 + 1) / 2 * T;
       if (want !== 'start') heroes().forEach((p, k) => { p.x = cx + (k - 1) * 60; p.y = Math.min((room.y1) * T, cy + 190); p.vx = p.vy = 0; });
-      if (want === 'shop') { if (s.shop[3]) s.shop[3].id = 'hop'; me().x = s.shop[1]?.x ?? cx; me().y = (s.shop[1]?.y ?? cy) + 74; s.dg.coins = 40; run(20); return ''; }
+      if (want === 'shop') { if (s.shop[3] && s.shop.every(g => g.id !== 'hop')) s.shop[3].id = 'hop'; me().x = s.shop[1]?.x ?? cx; me().y = (s.shop[1]?.y ?? cy) + 74; s.dg.coins = 40; run(20); return ''; }
       if (kind === 'intro') { run(30); return ''; }
       run(Math.round(60 * (secs ?? {fight: 5, elite: 6, boss: 7, trial: 5, chest: .5, start: .1}[want] ?? 3)));
       if (kind === 'pick') { me().pick = 'manh,bi,doc'; me().perks = ['chi', 'mau', 'mau', 'gai', 'nhanh']; }
@@ -55,7 +59,7 @@ const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1sh
       if (kind === 'win') { me().perks = ['chi', 'mau', 'mau', 'gai', 'nhanh', 'bi', 'no']; for (let k = 0; k < 900 && s.phase !== 'end'; k++) { for (const p of s.players) if (p.alive && p.tankId === 'mob') p.hp = Math.min(p.hp, 1); run(4); } }
       if (kind === 'stairs') { for (let k = 0; k < 900 && !s.dg.stairs; k++) { for (const p of s.players) if (p.alive && p.tankId === 'mob') p.hp = Math.min(p.hp, 1); run(4); } run(60); }
       return '';
-    }, [Number(floor), kind, secs === undefined ? null : Number(secs)]);
+    }, [Number(floor), kind, secs === undefined ? null : Number(secs), flag('auto')]);
     if (kind === 'plan') { fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(note.split(',')[1], 'base64')); await page.close(); return; }
     if (note) failed.push(name + ': ' + note);
     if (kind === 'map') await page.keyboard.press('KeyM');
