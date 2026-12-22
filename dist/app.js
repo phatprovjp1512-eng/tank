@@ -546,7 +546,7 @@ const GAME_MODES={
   team:{
     id:'team',name:'Đấu Đội 4v4',shortName:'Đấu Đội 4v4',
     badge:'4 ĐẤU 4 · HỒI SINH · CHẠM 15 MẠNG',accent:'#4fb4ff',
-    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định. Bản đồ ba đường, rừng bụi cỏ hai bên, sông giữa có cầu.',
+    desc:'Đội Xanh đấu Đội Đỏ, mỗi đội 4 người (thiếu thì bot vào thay). Mỗi đội có căn cứ ở mép map: đứng trong căn cứ nhà được hồi máu, địch bước vào bị đốt máu. Ngã xuống thì vài giây sau hồi sinh ở căn cứ. Hạ 1 địch được 1 mạng cho đội: chạm 15 mạng trước hoặc dẫn trước khi hết 4 phút là thắng. Hòa thì đấu thêm, mạng kế tiếp quyết định. Mỗi trận một sân: Thung Lũng Ba Đường, Pháo Đài Giữa hoặc Đầm Lầy Sương.',
     // Team fight with respawns (see SQUAD in dist/engine.js); one match, no rounds.
     opts:{mode:'team',cols:21,rows:11,zone:false,roundTime:240,goal:15,target:1}
   },

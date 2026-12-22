@@ -7,6 +7,7 @@
 //   HEROES=red,hunter,knight,blade,engineer node tests/team.cjs  pick the hero pool (4 or more)
 //   DEFAULT=1 node tests/team.cjs                              every bot plays the default tactics
 //   COLS=19 ROWS=11 GOAL=15 TIME=240 node tests/team.cjs       try another map size, goal or time
+//   LAYOUT=1 node tests/team.cjs                               one map only (Engine.maps.TEAM_LAYOUTS), not a random one
 // Prints how often a team with each hero wins (a hero in half the teams of an even field: 50%),
 // its kills and deaths per match, and the match length, score and draws.
 'use strict';
@@ -16,7 +17,8 @@ const {Worker, isMainThread, parentPort, workerData} = require('worker_threads')
 
 const num = (key, fallback) => Number.isFinite(+process.env[key]) && process.env[key] !== undefined ? +process.env[key] : fallback;
 // Same as GAME_MODES.team.opts in dist/app.js.
-const OPTS = {mode: 'team', cols: num('COLS', 21), rows: num('ROWS', 11), roundTime: num('TIME', 240), goal: num('GOAL', 15), learn: false};
+const OPTS = {mode: 'team', cols: num('COLS', 21), rows: num('ROWS', 11), roundTime: num('TIME', 240), goal: num('GOAL', 15), learn: false,
+  layout: num('LAYOUT', undefined)};
 const HEROES = (process.env.HEROES || 'red,green,hunter,engineer,blade,puppeteer,knight').split(',');
 
 function playGames(count, tweak, untrained) {
@@ -67,7 +69,7 @@ if (!isMainThread) {
       }
     }
     const n = games.length;
-    const extra = [tweak && 'with ' + tweak, untrained && 'default tactics'].filter(Boolean).join(', ');
+    const extra = [tweak && 'with ' + tweak, untrained && 'default tactics', Number.isInteger(OPTS.layout) && 'map ' + OPTS.layout].filter(Boolean).join(', ');
     console.log(`${n} Đấu Đội matches on ${OPTS.cols}x${OPTS.rows}, first to ${OPTS.goal} in ${OPTS.roundTime} s ` +
       `(avg ${(seconds / n).toFixed(0)} s, ${(points / n).toFixed(1)} points, margin ${(margin / n).toFixed(1)}, ` +
       `${overtime} overtime, ${draws} draws) in ${((Date.now() - started) / 1000).toFixed(0)} s${extra ? ' ' + extra : ''}`);

@@ -21,7 +21,8 @@ const MAP_THEMES = {
     walls: (a, b) => a === 'f' || b === 'f' ? 'brick' : a === 't' || b === 't' ? 'castle' :
       a === 'd' || b === 'd' || a === 'x' || b === 'x' ? 'fence' : a === 'r' || b === 'r' ? 'stone' : 'hedge'},
   team: {ground: 'g', border: 'hedge', bush: 'leaf', road: 'cobble',
-    walls: (a, b) => a === 'r' || b === 'r' || a === 't' || b === 't' ? 'mossy' : 'hedge'},
+    walls: (a, b) => a === 'w' || b === 'w' || a === 'x' || b === 'x' ? 'fence' :
+      a === 'r' || b === 'r' || a === 't' || b === 't' ? 'mossy' : 'hedge'},
   brawl: {ground: 's', border: 'sandstone', bush: 'shrub', road: 'cobble', walls: () => 'sandstone'},
   explore: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble',
     walls: (a, b) => a === 'd' || b === 'd' ? 'cave' : 'dungeon'},

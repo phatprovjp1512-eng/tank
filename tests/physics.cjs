@@ -1943,7 +1943,17 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   for(const cell of [16,28,106,118,108,116,22])assert.notEqual(m.terrain[cell],'w',m.name+': no spawn in water');
   for(const cell of [16,28,106,118])assert(m.links[cell].length>=2,m.name+': spawn corner is not a dead end');
  }
- for(let n=0;n<10;n++){const m=maps.teamMap(21,11);legal(m,21,11);assert.equal(reach(m),231);mirrored(m,21,11,'team');}
+ for(let k=0;k<maps.TEAM_LAYOUTS.length;k++){
+  const m=maps.teamMap(21,11,k);legal(m,21,11);assert.equal(reach(m),231,m.name+' is connected');mirrored(m,21,11,m.name);
+  // Bases (2x5 at the edges) are dry and without inner walls; they open toward the middle.
+  for(const [x0,x1] of [[0,1],[19,20]])for(let y=3;y<=7;y++)for(let x=x0;x<=x1;x++){
+   const i=x+y*21;assert.notEqual(m.terrain[i],'w',m.name+': base cell in water');
+   if(x<x1)assert(m.links[i].includes(i+1),m.name+': wall inside a base');
+   if(y<7)assert(m.links[i].includes(i+21),m.name+': wall inside a base');
+  }
+  assert(m.landmarks.length>=6&&m.landmarks.length<=24,m.name+': landmarks');
+ }
+ {const names=new Set();for(let n=0;n<30;n++)names.add(maps.teamMap(21,11).name);assert.equal(names.size,maps.TEAM_LAYOUTS.length,'every Đấu Đội map comes up');}
  for(const kind of maps.ARENA_KINDS)for(const [c,r] of [[25,15],[29,17]])for(let n=0;n<6;n++){
   const m=maps.arenaMap(c,r,kind);legal(m,c,r);assert.equal(reach(m),c*r,kind.name+' is connected');mirrored(m,c,r,kind.name);
  }

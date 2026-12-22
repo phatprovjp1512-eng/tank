@@ -353,26 +353,86 @@
     '+ + + +-+-+-+ +-+-+ + ',
     '|t t r r r r r r r r x'
   ];
-  function teamMap(cols, rows) {
-    const g = grid(cols, rows);
-    stamp(g, TEAM_QUARTER);
+  // More Đấu Đội maps, one picked for each match: a walled keep in the middle with a bush at its
+  // heart, and a swamp with plank bridges over slow water. Bases stay open at the two edges.
+  const TEAM_LAYOUTS = [
+    {name: 'Thung Lũng Ba Đường', quarter: TEAM_QUARTER, marks: (g, mid, lane, cols, rows) => {
+      for (const x of [mid - 5, mid + 5]) {
+        mark(g, 'Đường Trên', x, 0, 4);
+        mark(g, 'Đường Giữa', x, lane, 3);
+        mark(g, 'Đường Dưới', x, rows - 1, 4);
+      }
+      for (const y of [2, rows - 3]) {
+        mark(g, 'Rừng Xanh', 5, y, 2.5);
+        mark(g, 'Rừng Đỏ', cols - 6, y, 2.5);
+      }
+      mark(g, 'Cầu Giữa', mid, lane, 1.2);
+      mark(g, 'Sông', mid, 2, 1.5);
+      mark(g, 'Sông', mid, rows - 3, 1.5);
+    }},
+    {name: 'Pháo Đài Giữa', quarter: [
+      '+-+-+-+-+-+-+-+-+-+-+-',
+      '|r r r r r r r r r r r',
+      '+ + +-+-+-+ + +-+-+ + ',
+      '|r r . b b . .|. b b .',
+      '+ + + + + +-+ + + + + ',
+      '|r r|. b . . .|. . . .',
+      '+ + + + + + + + +-+-+ ',
+      '|t t . . .|. . .|t t t',
+      '+ + +-+-+ + + + + + + ',
+      '|t t . . b b . .|t t t',
+      '+ + + + +-+-+ + + +-+ ',
+      '|t t r r r r r r t t|b'
+    ], marks: (g, mid, lane, cols, rows) => {
+      mark(g, 'Pháo Đài', mid, lane, 2.5);
+      for (const x of [mid - 5, mid + 5]) {
+        mark(g, 'Đường Trên', x, 0, 4);
+        mark(g, 'Đường Dưới', x, rows - 1, 4);
+      }
+      mark(g, 'Đường Giữa', mid - 6, lane, 2);
+      mark(g, 'Đường Giữa', mid + 6, lane, 2);
+      for (const y of [1, rows - 2]) {
+        mark(g, 'Bụi Rậm', 4, y, 1.5);
+        mark(g, 'Bụi Rậm', cols - 5, y, 1.5);
+      }
+    }},
+    {name: 'Đầm Lầy Sương', quarter: [
+      '+-+-+-+-+-+-+-+-+-+-+-',
+      '|r r r r . .|b b . . .',
+      '+ + +-+-+ + + + +-+-+ ',
+      '|r r . . . . w w b w x',
+      '+ + + + + + + + + + + ',
+      '|r r|. b . w w w w w x',
+      '+ + + + + + + + + + + ',
+      '|t t . b . w b w w w x',
+      '+ + + +-+ + +-+-+ + + ',
+      '|t t . . . w x x x x x',
+      '+ + + + + + + + + + + ',
+      '|t t r r x x x w|w w x'
+    ], marks: (g, mid, lane, cols, rows) => {
+      mark(g, 'Cầu Gỗ', mid, lane, 2);
+      for (const [x, y] of [[mid - 4, 3], [mid + 4, 3], [mid - 4, rows - 4], [mid + 4, rows - 4]]) mark(g, 'Đảo Nhỏ', x, y, 1);
+      for (const x of [mid - 5, mid + 5]) {
+        mark(g, 'Đường Trên', x, 0, 4);
+        mark(g, 'Đường Dưới', x, rows - 1, 4);
+      }
+      mark(g, 'Đầm Lầy', mid - 3, 1, 2);
+      mark(g, 'Đầm Lầy', mid + 3, rows - 2, 2);
+    }}
+  ];
+  let lastTeamLayout = -1;
+  function teamMap(cols, rows, kind) {
+    if (!Number.isInteger(kind)) {
+      kind = rand(TEAM_LAYOUTS.length);
+      if (kind === lastTeamLayout) kind = (kind + 1 + rand(TEAM_LAYOUTS.length - 1)) % TEAM_LAYOUTS.length;
+    }
+    lastTeamLayout = kind;
+    const look = TEAM_LAYOUTS[kind % TEAM_LAYOUTS.length], g = grid(cols, rows);
+    stamp(g, look.quarter);
     mirror(g, 'x');
     mirror(g, 'y');
-    g.name = 'Thung Lũng Ba Đường';
-    const mid = Math.floor(cols / 2), lane = Math.floor(rows / 2);
-    mark(g, 'Đường Trên', mid - 5, 0, 4);
-    mark(g, 'Đường Trên', mid + 5, 0, 4);
-    mark(g, 'Đường Giữa', mid - 5, lane, 3);
-    mark(g, 'Đường Giữa', mid + 5, lane, 3);
-    mark(g, 'Đường Dưới', mid - 5, rows - 1, 4);
-    mark(g, 'Đường Dưới', mid + 5, rows - 1, 4);
-    mark(g, 'Rừng Xanh', 5, 2, 2.5);
-    mark(g, 'Rừng Xanh', 5, rows - 3, 2.5);
-    mark(g, 'Rừng Đỏ', cols - 6, 2, 2.5);
-    mark(g, 'Rừng Đỏ', cols - 6, rows - 3, 2.5);
-    mark(g, 'Cầu Giữa', mid, lane, 1.2);
-    mark(g, 'Sông', mid, 2, 1.5);
-    mark(g, 'Sông', mid, rows - 3, 1.5);
+    g.name = look.name;
+    look.marks(g, Math.floor(cols / 2), Math.floor(rows / 2), cols, rows);
     return finish(g, 'xy');
   }
 
@@ -1321,12 +1381,12 @@
   // {n: rounds learned, base: average reward, x: {key: 0..1 between min and max}}. It starts from
   // TRAINED (made by tests/train.cjs) and keeps learning in every round a bot plays.
   // BEGIN TRAINED
-  const TRAINED_VERSION = 14;
+  const TRAINED_VERSION = 15;
   const TRAINED = {
     // red: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, roll, crowd]
     red: {
       'all/f': [156800, 0.425, 0.702, 0.908, 0.987, 0.641, 0.738, 0, 0.07, 0.619, 0.285, 0.671, 0.664],
-      'all/g': [18793, 0.675, 0.595, 0.758, 0.464, 0.833, 0.925, 0.767, 0.458, 0.285, 0.062, 0.54, 0.545],
+      'all/g': [20809, 0.692, 0.442, 0.685, 0.381, 0.82, 0.768, 0.961, 0.344, 0.234, 0.492, 0.674, 0.297],
       'blade/m': [3032, 0.486, 0.707, 0.559, 0.222, 0.218, 0.868, 0.989, 0.57, 0.601, 0.135, 0.936],
       'blade/t': [3088, 0.384, 0.833, 0.904, 0.166, 0.633, 0.26, 0.919, 0.626, 0.36, 0.976, 0.879],
       'chakram/m': [3029, 0.564, 0.95, 0.046, 0.245, 0.728, 0.57, 0.032, 0.568, 0.149, 0.842, 0.606],
@@ -1345,7 +1405,7 @@
     // hunter: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, escape, charge, crowd]
     hunter: {
       'all/f': [78400, 0.301, 0.59, 0.698, 0.607, 0.43, 0.847, 0.844, 0.412, 0.21, 0.184, 0.19, 0.771, 0.09],
-      'all/g': [8245, 0.639, 0.196, 0.76, 0.327, 0.632, 0.792, 0.819, 0.443, 0.366, 0.418, 0.196, 0.58, 0.455],
+      'all/g': [9154, 0.603, 0.158, 0.588, 0.387, 0.647, 0.642, 0.845, 0.726, 0.288, 0.229, 0.645, 0.787, 0.267],
       'blade/m': [3029, 0.683, 0.387, 0.926, 0.324, 0.709, 0.396, 0.364, 0.839, 0.009, 0.912, 0.311, 0.372],
       'blade/t': [3086, 0.662, 0.277, 0.819, 0.154, 0.466, 0.564, 0.885, 0.028, 0.712, 0.063, 0.455, 0.109],
       'chakram/m': [3018, 0.553, 0.082, 0.014, 0.459, 0.447, 0.676, 0.134, 0.648, 0.595, 0.065, 0.854, 1],
@@ -1364,7 +1424,7 @@
     // engineer: [rounds, average score, range, keep, press, strafe, dodge, retreat, reload, skill, puppet, droneMin, crowd]
     engineer: {
       'all/f': [78400, 0.396, 0.866, 0.647, 0.264, 0.537, 0.887, 0.593, 0.299, 0.368, 0.131, 0.284, 0.187],
-      'all/g': [8955, 0.682, 0.132, 0.222, 0.671, 0.663, 0.191, 0.908, 0.88, 0.817, 0.599, 0.196, 0.087],
+      'all/g': [9945, 0.681, 0.569, 0.257, 0.38, 0.633, 0.071, 0.91, 0.779, 0.692, 0.487, 0.081, 0.571],
       'blade/m': [3032, 0.485, 0.412, 0.92, 0.798, 0.014, 0.967, 0.137, 0.658, 0.513, 0.949, 0.832],
       'blade/t': [3088, 0.378, 0.447, 0.836, 0.057, 0.568, 0.419, 0.858, 0.775, 0.108, 0.41, 0.679],
       'chakram/m': [3031, 0.586, 0.449, 0.022, 0.143, 0.403, 0.69, 0.446, 0.925, 0.573, 0.81, 0.155],
@@ -1383,7 +1443,7 @@
     // blade: [rounds, average score, dodge, retreat, skill, zig, leave, crowd]
     blade: {
       'all/f': [78400, 0.363, 0.152, 0.568, 0.862, 0.383, 0.351, 0.123],
-      'all/g': [7171, 0.536, 0.613, 0.929, 0.595, 0.705, 0.176, 0.251],
+      'all/g': [7969, 0.504, 0.826, 0.912, 0.362, 0.889, 0.125, 0.455],
       'blade/m': [6029, 0.499, 0.621, 0.086, 0.831, 0.736, 0.904],
       'blade/t': [6152, 0.5, 0.726, 0.634, 0.79, 0.417, 0.283],
       'chakram/m': [3032, 0.671, 0.476, 0.691, 0.462, 0.428, 0.952],
@@ -1402,7 +1462,7 @@
     // puppeteer: [rounds, average score, range, keep, press, strafe, dodge, retreat, skill, waitQ, drill, crowd]
     puppeteer: {
       'all/f': [78400, 0.402, 0.333, 0.428, 0.934, 0.824, 0.55, 0.301, 0.327, 0.428, 0.03, 0.111],
-      'all/g': [8236, 0.578, 0.11, 0.957, 0.614, 1, 0.256, 0.781, 0.86, 0.348, 0.347, 0.423],
+      'all/g': [9106, 0.565, 0.341, 0.938, 0.496, 1, 0.194, 0.889, 0.87, 0.5, 0.588, 0.415],
       'blade/m': [3030, 0.326, 0.429, 0.923, 0.42, 0.446, 0.493, 0.005, 0.783, 0.892, 0.523],
       'blade/t': [3085, 0.498, 0.314, 0.223, 0.317, 0.748, 0.033, 0.395, 0.54, 0.468, 0.445],
       'chakram/m': [3018, 0.75, 0.046, 0.216, 0.285, 0.143, 0.539, 0.564, 0.817, 0.055, 0.496],
@@ -1421,7 +1481,7 @@
     // knight: [rounds, average score, dodge, retreat, skill, guard, crowd]
     knight: {
       'all/f': [78400, 0.391, 0.142, 0.842, 0.835, 0.394, 0.262],
-      'all/g': [7453, 0.533, 0.66, 0.784, 0.22, 0.255, 0.455],
+      'all/g': [8270, 0.525, 0.735, 0.269, 0.416, 0.476, 0.674],
       'blade/m': [3032, 0.412, 0.223, 0.304, 0.815, 0.839],
       'blade/t': [3086, 0.355, 0.573, 0.237, 0.463, 0.939],
       'chakram/m': [3019, 0.632, 0.449, 0.252, 0.098, 0.581],
@@ -2093,14 +2153,16 @@
       puppeteer: {hp: 92, damage: 1.2}   // Rối Sư: 60 hp
     },
     // Đấu Đội 4v4: melee heroes cross a lane of four guns and the shooters heal at their base,
-    // so the blades get the most help (tests/team.cjs, learned bots).
+    // so the blades get the most help (tests/team.cjs, learned bots). The keep and swamp maps
+    // leave more open ground to shoot across, so Hiệp Sĩ got more again (47.6-53.5% over the
+    // three maps, 1000 matches).
     team: {
-      red: {damage: 0.9}, green: {damage: 0.9},  // Nam/Nữ: 25 a shot -> 22.5
+      red: {damage: 0.85}, green: {damage: 0.85},  // Nam/Nữ: 25 a shot -> 21.3
       hunter: {hp: 88},                  // Lao Thủ: 75 hp
       engineer: {damage: 0.95},          // Kỹ Sư: orbs and drone
       puppeteer: {hp: 72, damage: 1.15}, // Rối Sư: 60 hp
       blade: {hp: 185, damage: 1.5},     // Song Kiếm: 120 hp, 17 a cut -> 25.5
-      knight: {hp: 162, damage: 1.7}     // Hiệp Sĩ: 85 hp, 13 a swing -> 22.1 (150 hp before the three-lane map)
+      knight: {hp: 210, damage: 1.9}     // Hiệp Sĩ: 85 hp, 13 a swing -> 24.7 (more since the keep and swamp maps)
     }
   };
   const NO_TUNE = {};
@@ -2250,6 +2312,8 @@
       this.worldW = this.cols * TILE;
       this.worldH = this.rows * TILE;
       this.useZone = Boolean(opts.zone);
+      // Đấu Đội: one map of TEAM_LAYOUTS for every match (a random one when not given).
+      this.layout = Number.isInteger(opts.layout) ? opts.layout : undefined;
       this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
       this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
       // Đấu Đội: every hero is on team A or B (a roster entry without one alternates A, B, A...).
@@ -2593,7 +2657,7 @@
       const {cols, rows} = this, s = this.state;
       const plain = m => ({...m, terrain: '.'.repeat(cols * rows), landmarks: [], name: '', spots: {}});
       if (this.gameMode === 'test') return {...plain(testArena(cols, rows)), name: 'Sân Tập'};
-      if (this.squad && cols === 21 && rows === 11) return teamMap(cols, rows);
+      if (this.squad && cols === 21 && rows === 11) return teamMap(cols, rows, this.layout);
       if (this.gameMode === 'quick') {
         // A different layout every round (the random maze is one of them).
         const count = cols === 15 && rows === 9 ? QUICK_LAYOUTS.length + 1 : 1;
@@ -4491,7 +4555,7 @@
   Engine.WATER = WATER;
   Engine.QUICK_LAYOUTS = QUICK_LAYOUTS.map(l => l.name);
   // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
-  Engine.maps = {quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};
+  Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;
