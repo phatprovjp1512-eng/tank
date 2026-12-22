@@ -211,6 +211,16 @@ class Arena {
       const x=(cell%this.cols)*64,y=Math.floor(cell/this.cols)*64;
       box('rgba(6, 14, 8, 0.32)',x+4,y+8,56,54);
     }
+    // Thám Hiểm: the stairs the heroes came down, in a corner of the entrance hall.
+    const hall=explore&&(state.landmarks||[]).find(m=>m.name==='Sảnh Vào');
+    if(hall){
+      const hx=Math.floor(hall.x/64),hy=Math.floor(hall.y/64);
+      const cell=[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,0]].map(([dx,dy])=>[hx+dx,hy+dy]).find(([x,y])=>this.landAt(x,y)==='t')||[hx,hy];
+      const x=cell[0]*64+8,y=cell[1]*64+8;
+      box('#14101d',x-2,y-2,52,52);
+      for(let k=0;k<6;k++){const g=40+k*22;box('rgb('+g+','+(g-4)+','+(g+18)+')',x,y+k*8,48,8);box('#14101d',x,y+k*8+7,48,1);}
+      box('#8a84a8',x,y,2,48);box('#8a84a8',x+46,y,2,48);
+    }
     this.paintWalls(c,state.walls,rand);
     this.areaName='';this.banner=null;
 

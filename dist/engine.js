@@ -405,13 +405,13 @@
     ]},
     {name: 'Hai Bờ Sông', quarter: [
       '+-+-+-+-+-+-+-+-',
-      '|. . . .|. . s w',
+      '|. . . .|. . . w',
       '+ + +-+ + + + + ',
       '|. . . . .|. . x',
       '+ +-+ + + +-+ + ',
       '|. .|. . . . b|w',
       '+ + + +-+-+ + + ',
-      '|. .|. . . .|s w',
+      '|. .|. . . .|. w',
       '+ +-+ + +-+ + + ',
       '|. . . b . . . x'
     ]},
@@ -729,12 +729,12 @@
     }
     const cellsOf = r => { const out = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (g.t[x + y * cols] !== 'w') out.push(x + y * cols); return out; };
     const centres = far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w');
+    const awayFromHall = i => Math.min(...cellsOf(hall).map(h => Math.hypot(i % cols - h % cols, Math.floor(i / cols) - Math.floor(h / cols)))) > 6;
+    const guardCells = far.flatMap(k => cellsOf(rooms[k])).filter(awayFromHall);
     g.spots = {
       hero: cellsOf(hall),
-      // Guards keep away from the entrance at first: only rooms well away from the hall.
-      mob: (far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)).length >= 2 ?
-        far.filter(k => Math.hypot(rooms[k].cx - hall.cx, rooms[k].cy - hall.cy) > Math.max(6, cols / 4)) : far)
-        .flatMap(k => cellsOf(rooms[k])),
+      // Guards keep away from the entrance at first: only room cells well away from the hall.
+      mob: guardCells.length >= 4 ? guardCells : far.flatMap(k => cellsOf(rooms[k])),
       // Treasure in the rooms: their centres when there are enough rooms, else any room cell.
       chest: centres.length >= 6 ? centres : far.flatMap(k => cellsOf(rooms[k]))
     };
@@ -899,6 +899,35 @@
       for (let k = -4; k <= 4; k++) if (at(riverAt[clamp(y + k, 0, rows - 1)], clamp(y + k, 0, rows - 1)) === 'x') near = true;
       if (near) continue;
       for (let x = riverAt[y] - 1; x <= riverAt[y] + 2; x++) set(x, y, wet(x, y) ? 'x' : 'r');
+    }
+    // A pond in the fields, ringed with reeds (bushes), and a wooden pier out to sea from the
+    // village nearest the coast.
+    for (let tries = 0; tries < 400; tries++) {
+      const x = 6 + rand(cols - 12), y = 6 + rand(rows - 12), rx = 2 + rand(2), ry = 1 + rand(2);
+      if (Math.abs(x - riverAt[y]) < rx + 5 || places.some(p => Math.hypot(p.x - x, p.y - y) < 9)) continue;
+      let dry = true;
+      for (let yy = y - ry - 1; yy <= y + ry + 1; yy++) for (let xx = x - rx - 1; xx <= x + rx + 1; xx++) if (at(xx, yy) !== '.') dry = false;
+      if (!dry) continue;
+      for (let yy = y - ry - 1; yy <= y + ry + 1; yy++) for (let xx = x - rx - 1; xx <= x + rx + 1; xx++) {
+        const d = ((xx - x) / (rx + 0.5)) ** 2 + ((yy - y) / (ry + 0.5)) ** 2;
+        if (d < 1) set(xx, yy, 'w');
+        else if (d < 1.9 && !rand(2)) set(xx, yy, 'b');
+      }
+      mark(g, 'Hồ Sen', x, y, rx + 2);
+      break;
+    }
+    const villages = places.filter(p => p.kind === 'village');
+    if (villages.length) {
+      const edge = p => Math.min(p.x, p.y, cols - 1 - p.x, rows - 1 - p.y);
+      const v = villages.reduce((a, b) => edge(a) <= edge(b) ? a : b);
+      const [dx, dy] = edge(v) === v.x ? [-1, 0] : edge(v) === cols - 1 - v.x ? [1, 0] : edge(v) === v.y ? [0, -1] : [0, 1];
+      let x = v.x, y = v.y, wetSteps = 0;
+      while (cellOk(g, x + dx, y + dy) && wetSteps < 3) {
+        x += dx; y += dy;
+        if (wet(x, y)) { set(x, y, 'x'); wetSteps++; }
+        else if ('.bs'.includes(at(x, y))) set(x, y, 'r');
+      }
+      if (wetSteps) mark(g, 'Bến Tàu', x, y, 3);
     }
     // Field cover: low walls and bush patches over the open grass.
     const openField = (x, y) => cellOk(g, x, y) && at(x, y) === '.' &&
