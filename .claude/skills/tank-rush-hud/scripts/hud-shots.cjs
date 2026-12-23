@@ -2,7 +2,7 @@
 //
 //   node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs <out dir> [scene ...] [--on=phone,pc] [--hero=id] [--file=x.html] [--hold] [--map] [--hurt]
 //
-// Scenes: fight boss pick map (Hầm Ngục), inn, royale, team, quick, yard (Test Nhân Vật), pause.
+// Scenes: fight boss pick map (Hầm Ngục), inn, choose (who to be in the inn; with --hero= the card), royale, team, quick, yard (Test Nhân Vật), pause.
 // Screens: phone 844x390, small 667x375, tall 390x844, tablet 1024x768, pc 1280x760, low 1024x600.
 // --map opens the big map. --hurt keeps the warning of an attack up. --hold keeps a finger on the stick and the attack button while the picture is taken.
 // Build first: node bundle.cjs releases/Tank-Rush.html
@@ -27,7 +27,11 @@ const scenes = only.length ? only : ['fight', 'inn', 'royale', 'team', 'quick', 
     await page.evaluate(() => { const step = Engine.prototype.step; window.__step = step; Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; });
     if (args.includes('--hurt')) await page.evaluate(() => { const show = Arena.prototype.attackAlertBanner; Arena.prototype.attackAlertBanner = function (s, ...a) { if (s.phase === 'play') this.attackAlert = {ttl: 4, life: 5, by: 1, name: 'Tướng Quân Mộ', kind: 'hit', pulse: 0}; return show.call(this, s, ...a); }; });
     const dungeon = ['fight', 'boss', 'pick', 'map', 'pause'].includes(kind), click = s => page.evaluate(s => document.querySelector(s).click(), s);
-    if (kind === 'inn') await click('#inn');
+    if (kind === 'inn' || kind === 'choose') {   // choose: the hall before the choice, with --hero= the card of that one
+      await click('#inn'); await page.waitForSelector('#pick [data-go]', {state: 'attached'});
+      if (kind === 'inn' || hero) await page.evaluate(id => { const next = () => document.querySelector('[data-go="sau"]').click(), name = Journey.heroName(id); for (let k = 0; k < 9; k++) { next(); if (document.querySelector('#pick h3').textContent === name) break; } }, hero || 'red');
+      if (kind === 'inn') await click('[data-go="chon"]');
+    }
     else if (kind === 'yard') { await click('#test-hero'); await page.waitForSelector('[data-test-hero]'); await click('[data-test-hero="' + (hero || 'blade') + '"]'); }
     else {
       await click('#offline'); await page.waitForSelector('.mode-card');
@@ -46,8 +50,8 @@ const scenes = only.length ? only : ['fight', 'inn', 'royale', 'team', 'quick', 
       me.pick = kind === 'pick' ? 'manh,bi,doc' : ''; if (kind !== 'pick') e.dungeon.hero[0].owed = 0;
       if (kind === 'map') s.dg.seen = s.plan.rooms.map((r, n) => n === s.plan.rooms.length - 1 ? '1' : '3').join('');
     }, kind);
-    else if (kind !== 'inn') await page.evaluate(kind => { const e = __e; for (let f = 0; f < (kind === 'royale' ? 60 * 62 : 240); f++) { const p = e.state.players[0]; p.invuln = Math.max(p.invuln || 0, .05); __step.call(e, 1 / 60, [{fire: p.air === 'plane' && f % 40 < 20}]); } }, kind);
-    await page.waitForTimeout(kind === 'inn' ? 3600 : 700);
+    else if (kind !== 'inn' && kind !== 'choose') await page.evaluate(kind => { const e = __e; for (let f = 0; f < (kind === 'royale' ? 60 * 62 : 240); f++) { const p = e.state.players[0]; p.invuln = Math.max(p.invuln || 0, .05); __step.call(e, 1 / 60, [{fire: p.air === 'plane' && f % 40 < 20}]); } }, kind);
+    await page.waitForTimeout(kind === 'inn' || kind === 'choose' ? 2400 : 700);
     if (kind === 'map' || args.includes('--map')) { await page.evaluate(() => document.querySelector('#map-btn').click()); await page.waitForTimeout(200); }
     if (kind === 'pause') { await page.evaluate(() => document.querySelector('#menu').click()); await page.waitForTimeout(400); }
     if (hold && touch) {

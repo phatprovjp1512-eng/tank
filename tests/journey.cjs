@@ -75,11 +75,39 @@ for (const bad of ['', '{', '[]', '7', 'null', '{"v":1}', '{"dong":-5,"tier":99,
   const r = J.read(s, 0, 'xoi'); assert.equal(r.hero, 'red'); assert.equal(r.won, false); assert.ok(r.falls >= 1 && r.floor === 1);
   assert.ok(J.record(j, r).total >= 0); assert.equal(j.runs, 1);
 }
+// The inn (dist/camp.js): every hero has a corner and a job, and from the door you can walk to a
+// place where each counter, each person and each hero can be used, whatever has been bought.
+{
+  require('../dist/camp.js');
+  const C = globalThis.Camp, R = 18, G = 8, W = Math.floor(C.W / G), H = Math.floor(C.H / G);
+  assert.deepEqual([...C.HEROES].sort(), [...J.HEROES].sort(), 'a hero without a corner');
+  for (const [id, p] of Object.entries(C.JOBS)) assert.ok(p.job && p.x > 30 && p.x < C.W - 30 && p.y > C.WALL + 20 && p.y < C.H - 14, id + ' stands outside');
+  // Choosing: a tap on somebody's chest means that one, a tap on bare floor nobody.
+  assert.deepEqual([...C.ORDER].sort(), [...C.HEROES].sort());
+  for (const id of C.HEROES) { const p = C.JOBS[id]; for (const [dx, dy] of [[0, -28], [-14, -8], [14, -46]]) assert.equal(C.heroAt(p.x + dx, p.y + dy, 26), id, 'a finger on ' + id + ' finds somebody else'); assert.ok(new Set([0, 1, 2].map(k => C.say(J.load(null), id, k).text)).size === 3, id + ' has too little to say'); }
+  assert.equal(C.heroAt(C.DOOR, 330, 26), '');
+  const all = {folk: [...J.FOLK_IDS], decor: Object.keys(P.DECOR || J.DECOR)};
+  for (const [name, o] of [['new', {}], ['home', {folk: all.folk}], ['full', all]]) {
+    const j = Object.assign(J.load(null), o); C.decor = j.decor;
+    const {walls} = C.map(globalThis.Engine.kit), free = new Uint8Array(W * H), seen = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const px = x * G + G / 2, py = y * G + G / 2; free[y * W + x] = walls.every(b => Math.hypot(px - Math.max(b.x, Math.min(b.x + b.w, px)), py - Math.max(b.y, Math.min(b.y + b.h, py))) >= R); }
+    const go = [Math.floor(C.START[1] / G) * W + Math.floor(C.START[0] / G)]; assert.ok(free[go[0]], name + ': the door is blocked'); seen[go[0]] = 1;
+    while (go.length) { const n = go.pop(); for (const d of [1, -1, W, -W]) if (free[n + d] && !seen[n + d]) { seen[n + d] = 1; go.push(n + d); } }
+    for (const id of C.HEROES) { const [x, y] = C.out(id); assert.ok(seen[Math.floor(y / G) * W + Math.floor(x / G)], name + ': ' + id + ' steps out into a wall'); }
+    for (const hero of ['red', 'knight']) {
+      const list = C.spots(j, hero), cells = new Map();
+      for (let n = 0; n < W * H; n++) if (seen[n]) { const q = C.near(list, n % W * G + G / 2, Math.floor(n / W) * G + G / 2); if (q) cells.set(q, (cells.get(q) || 0) + 1); }
+      for (const q of list) assert.ok(cells.get(q) >= 12, name + ': no room to use ' + q.id + ' ' + (q.hero || q.boss || '') + ' (' + (cells.get(q) || 0) + ')');
+      if (process.env.CELLS && hero === 'red') console.log(name, list.map(q => q.id + (q.hero ? ':' + q.hero : '') + ' ' + cells.get(q)).join(', '), '· shut in:', free.reduce((a, v, n) => a + (v && !seen[n] ? 1 : 0), 0));
+    }
+  }
+  C.decor = [];
+}
 // Prices: a lost run opens something in at most a few runs; the whole inn is not a second job.
 {
   const all = [...Object.values(P.TALENTS), ...Object.values(P.MEALS), ...Object.values(J.PETS), ...Object.values(J.DECOR)].reduce((n, q) => n + (q.cost || 0), 0);
   let rnd = seeded(5), j = J.load(null), runs = 0; j.folk = ['bep', 'tho', 'thu'];
   while (runs < 400 && J.next(j)) { const won = rnd() < .35, n = won ? 3 : Math.floor(rnd() * 3); J.record(j, run({won, floor: Math.min(3, n + 1), cleared: 4 + n * 5, kills: 60 + n * 60, hero: J.HEROES[runs % 8], tier: Math.min(j.lvl, 2), perks: ['manh', 'doc', 'vet'], deeds: B.FLOORS.slice(0, n).map(f => [f[Math.floor(rnd() * 2)], 1 + 2 * Math.floor(rnd() * 16), 60])}), rnd); runs++; for (let q; (q = J.next(j)) && q.cost <= j.dong;) assert.ok(J.buy(j, q.kind, q.id)); }
   assert.ok(runs >= 8 && runs <= 40, 'everything open after ' + runs + ' runs (' + all + ' Đồng Cổ)');
-  console.log('Hành Trình: pay, goals, unlocks, storage passed · everything (' + all + ' Đồng Cổ) is open after about ' + runs + ' runs');
+  console.log('Hành Trình: pay, goals, unlocks, storage, the way round the inn passed · everything (' + all + ' Đồng Cổ) is open after about ' + runs + ' runs');
 }

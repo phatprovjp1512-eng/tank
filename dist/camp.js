@@ -3,42 +3,64 @@
 // app.js opens the panels, camp-art.js draws. See .claude/skills/tank-rush-camp/SKILL.md.
 (() => {
   'use strict';
-  const COLS = 24, ROWS = 14, T = 64, W = COLS * T, H = ROWS * T, WALL = 136;
+  // Small on purpose: about two screens each way, something to look at in every one of them.
+  const COLS = 18, ROWS = 11, T = 64, W = COLS * T, H = ROWS * T, WALL = 136, DOOR = 576;
   const {DEFS} = globalThis.DungeonBosses, {TIERS} = globalThis.DungeonTalents;
+  // Heroes are painted 42 px high for the big maps. At home they are as tall as the people here.
+  const TALL = 4 / 3;
 
   // ---- What stands in the hall: [picture, x, y of its foot, w and h of the block on the floor] ------
   // `hung`: on the back wall, behind everybody. `decor`: only there once it is bought.
   const THINGS = [
-    ['cuaso', 292, 106, 0, 0, {hung: true}], ['cuaso', 1400, 106, 0, 0, {hung: true}],
-    ['cot', 446, 150, 34, 22], ['cot', 1062, 150, 34, 22],
-    // kitchen
-    ['bepnau', 150, 232, 130, 66], ['thung', 300, 196, 92, 40], ['quay', 160, 352, 214, 26], ['ban', 372, 356, 112, 24], ['ghe', 336, 392, 24, 10], ['ghe', 410, 392, 24, 10],
+    ['cuaso', 936, 104, 0, 0, {hung: true}],
+    ['cot', 292, 150, 34, 22], ['cot', 866, 150, 34, 22],
+    // kitchen, and the table in front of it
+    ['bepnau', 98, 228, 130, 66], ['sach', 226, 194, 84, 34], ['quay', 128, 332, 214, 26], ['ban', 158, 442, 112, 24], ['ghe', 82, 446, 24, 10], ['ghe', 234, 446, 24, 10],
     // workshop
-    ['sach', 1124, 192, 80, 34], ['giavk', 1228, 192, 90, 34], ['loren', 1402, 236, 128, 70], ['de', 1290, 326, 36, 20],
+    ['giavk', 936, 192, 90, 34], ['loren', 1060, 238, 128, 70], ['de', 950, 322, 36, 20], ['banmay', 1064, 398, 112, 24],
     // the way down
-    ['cua', 768, 206, 0, 0], ['duoc', 620, 232, 26, 14], ['duoc', 916, 232, 26, 14], ['bang', 536, 196, 108, 40], ['viec', 1000, 196, 80, 40],
-    ['lua', 768, 494, 78, 32],
-    // animals
-    ['rao', 48, 516, 64, 12], ['rao', 112, 516, 64, 12], ['rao', 176, 516, 64, 12], ['rao', 240, 516, 64, 12], ['chuong', 96, 606, 62, 34], ['rom', 214, 640, 0, 0, {flat: true}],
+    ['cua', DOOR, 206, 0, 0], ['duoc', 436, 230, 26, 14], ['duoc', 716, 230, 26, 14], ['bang', 362, 196, 108, 40], ['viec', 798, 196, 80, 40],
+    ['lua', DOOR, 446, 78, 32], ['ghedai', DOOR, 562, 124, 16], ['golao', 736, 448, 50, 18], ['cocgo', 846, 674, 34, 16],
+    // animals, and the puppet show they watch
+    ['rao', 46, 512, 64, 12], ['rao', 110, 512, 64, 12], ['rao', 174, 512, 64, 12], ['chuong', 66, 596, 62, 34], ['rom', 150, 664, 0, 0, {flat: true}],
+    ['sankhau', 336, 540, 100, 22],
     // trophies
-    ...['vua', 'cua', 'tuongquan', 'lo', 'nhenchua', 'nghe'].map((id, k) => ['be', 1236 + k % 3 * 116, k < 3 ? 566 : 678, 60, 24, {boss: id}]),
-    ['cumrua', 1352, 826, 138, 36], ['dautruong', 206, 838, 0, 0], ['thung', 60, 860, 90, 36],
+    ...['vua', 'cua', 'tuongquan', 'lo', 'nhenchua', 'nghe'].map((id, k) => ['be', 936 + k % 3 * 82, k < 3 ? 530 : 632, 60, 24, {boss: id}]),
+    ['cumrua', 806, 568, 138, 36], ['dautruong', 346, 690, 0, 0],
     // bought from Cụ Rùa
-    ['tham', 768, 482, 0, 0, {decor: 'tham', flat: true}],
-    ['hoa', 480, 246, 26, 12, {decor: 'hoa'}], ['hoa', 1052, 246, 26, 12, {decor: 'hoa'}], ['hoa', 44, 466, 26, 12, {decor: 'hoa'}], ['hoa', 1492, 466, 26, 12, {decor: 'hoa'}],
-    ['tranh', 390, 108, 0, 0, {decor: 'tranh', hung: true}], ['cau', 634, 128, 0, 0, {decor: 'cau', hung: true}], ['cauphai', 902, 128, 0, 0, {decor: 'cau', hung: true}],
-    ['trong', 446, 640, 48, 20, {decor: 'trong'}], ['ca', 1106, 366, 68, 24, {decor: 'ca'}], ['lan', 1080, 640, 60, 20, {decor: 'lan'}]
+    ['tham', DOOR, 446, 0, 0, {decor: 'tham', flat: true}],
+    ['hoa', 306, 238, 26, 12, {decor: 'hoa'}], ['hoa', 850, 236, 26, 12, {decor: 'hoa'}], ['hoa', 38, 470, 26, 12, {decor: 'hoa'}], ['hoa', 1118, 446, 26, 12, {decor: 'hoa'}],
+    ['tranh', 798, 94, 0, 0, {decor: 'tranh', hung: true}], ['cau', DOOR - 134, 128, 0, 0, {decor: 'cau', hung: true}], ['cauphai', DOOR + 134, 128, 0, 0, {decor: 'cau', hung: true}],
+    ['trong', 338, 398, 48, 20, {decor: 'trong'}], ['ca', 838, 434, 68, 24, {decor: 'ca'}], ['lan', 448, 566, 60, 20, {decor: 'lan'}]
   ];
   // Blocks that are not under one of the things: the back wall, the arch, the poles of the banner.
-  const BLOCKS = [[0, 0, W, WALL], [0, 0, 14, H], [W - 14, 0, 14, H], [0, H - 14, W, 14], [648, WALL, 54, 70], [834, WALL, 54, 70], [702, WALL, 132, 34], [137, 828, 12, 12], [265, 828, 12, 12]];
-  // The people, the fire with the heroes round it, the straw men (the last one runs on a rail).
-  const FOLK = {chu: [668, 292], bep: [160, 314], tho: [1344, 322], thu: [284, 600], khach: [372, 330]};
-  const FIRE = {x: 768, y: 482, rx: 246, ry: 116}, START = [768, 320], DUMMIES = [[640, 770], [768, 752], [896, 770]];
-  const PEN = {x0: 60, y0: 556, x1: 330, y1: 716}, YARD = {x: 556, y: 690, w: 424, h: 172};
-  const ROOMS = {bep: {x: 14, y: WALL, w: 446, h: 314, name: 'BẾP'}, tho: {x: 1072, y: WALL, w: 450, h: 270, name: 'XƯỞNG'}, thu: {x: 14, y: 500, w: 336, h: 232, name: 'CHUỒNG THÚ'}};
-  const HEROES = globalThis.Journey.HEROES;
-  // Where hero k waits by the fire. Nobody stands on the four ways in.
-  const seat = k => { const a = (22.5 + k * 45) * Math.PI / 180; return {x: Math.round(FIRE.x + FIRE.rx * Math.cos(a)), y: Math.round(FIRE.y + FIRE.ry * Math.sin(a))}; };
+  const BLOCKS = [[0, 0, W, WALL], [0, 0, 14, H], [W - 14, 0, 14, H], [0, H - 14, W, 14], [DOOR - 120, WALL, 54, 70], [DOOR + 66, WALL, 54, 70], [DOOR - 66, WALL, 132, 34], [277, 680, 12, 12], [405, 680, 12, 12]];
+  // The people, the fire, the straw men (the middle one runs on a rail).
+  const FOLK = {chu: [484, 292], bep: [140, 296], tho: [1004, 318], thu: [222, 588], khach: [126, 414]}, KEEPER = [806, 492];
+  const FIRE = {x: DOOR, y: 434}, START = [DOOR, 300], DUMMIES = [[470, 644], [DOOR, 634], [682, 644]];
+  const PEN = {x0: 44, y0: 556, x1: 236, y1: 676}, YARD = {x: 424, y: 600, w: 304, h: 90}, TROPHIES = {x: 890, y: 456, w: 248, h: 206};
+  const ROOMS = {bep: {x: 14, y: WALL, w: 282, h: 222, name: 'BẾP'}, tho: {x: 884, y: WALL, w: 254, h: 276, name: 'XƯỞNG'}, thu: {x: 14, y: 500, w: 246, h: 190, name: 'CHUỒNG THÚ'}};
+  // Everybody has a corner and something to do there (campWorker in camp-art.js). x, y: the feet;
+  // `use`: where you stand to talk; `job`: the words under the name. Empty while you are that hero.
+  const JOBS = {
+    knight: {x: 664, y: 284, job: 'gác cửa hầm'},
+    red: {x: 192, y: 416, use: [186, 474], job: 'lau súng'},
+    green: {x: 548, y: 552, use: [546, 588], job: 'sưởi lửa'},
+    chakram: {x: 436, y: 440, job: 'tung hứng vòng'},
+    hunter: {x: 690, y: 432, job: 'đẽo lao'},
+    blade: {x: 790, y: 670, job: 'tập chém'},
+    engineer: {x: 1064, y: 366, use: [1064, 430], job: 'sửa drone'},
+    puppeteer: {x: 258, y: 540, job: 'diễn rối'}
+  }, HEROES = Object.keys(JOBS);
+  // Before you are anybody the hall is only looked at: tap a hero, and that one steps out to here.
+  const out = id => JOBS[id].use || [JOBS[id].x, JOBS[id].y - 16];
+  const ORDER = [...HEROES].sort((a, b) => JOBS[a].x - JOBS[b].x);   // from left to right, for the arrow keys
+  // Whose feet are nearest to a point of the floor somebody has tapped. slack: how far off a finger may be.
+  function heroAt(x, y, slack = 8) {
+    let best = '', min = 1;
+    for (const id of HEROES) { const p = JOBS[id], d = Math.max(Math.abs(x - p.x) / (24 + slack), Math.abs(y - p.y + 28) / (36 + slack)); if (d < min) { min = d; best = id; } }
+    return best;
+  }
 
   function map(kit) {
     const walls = BLOCKS.map(([x, y, w, h]) => ({x, y, w, h}));
@@ -54,22 +76,22 @@
   // {id, x, y, r, name, act}: `act` is the word on the button. `closed`: somebody is still missing.
   function spots(j, hero) {
     const back = id => j.folk.includes(id), list = [
-      {id: 'cua', x: 768, y: 226, r: 74, name: 'Cửa Hầm', act: 'Xuống hầm'},
-      {id: 'bang', x: 536, y: 222, r: 58, name: 'Bảng Truy Nã', act: 'Xem trùm'},
-      {id: 'viec', x: 1000, y: 222, r: 58, name: 'Việc Đang Treo', act: 'Xem việc'},
-      {id: 'chu', x: FOLK.chu[0], y: FOLK.chu[1], r: 58, name: 'Bà Hai Chủ Quán', act: 'Nói chuyện'},
-      {id: 'bep', x: 160, y: 380, r: 76, name: back('bep') ? 'Bác Bếp Mập' : 'Bếp nguội', act: back('bep') ? 'Gọi món' : 'Ngó vào', closed: !back('bep')},
-      {id: 'tho', x: 1300, y: 356, r: 72, name: back('tho') ? 'Cô Thợ Rèn' : 'Lò tắt', act: back('tho') ? 'Vào xưởng' : 'Ngó vào', closed: !back('tho')},
-      {id: 'thu', x: FOLK.thu[0], y: FOLK.thu[1] + 14, r: 64, name: back('thu') ? 'Thằng Bé Chăn Thú' : 'Chuồng trống', act: back('thu') ? 'Xem thú' : 'Ngó vào', closed: !back('thu')},
-      {id: 'rua', x: 1352, y: 846, r: 76, name: 'Quầy Cụ Rùa', act: 'Mua đồ'},
-      {id: 'dau', x: 206, y: 832, r: 72, name: 'Cổng Đấu Trường', act: 'Chế độ khác'}
+      {id: 'cua', x: DOOR, y: 226, r: 66, name: 'Cửa Hầm', act: 'Xuống hầm'},
+      {id: 'bang', x: 362, y: 222, r: 56, name: 'Bảng Truy Nã', act: 'Xem trùm'},
+      {id: 'viec', x: 798, y: 222, r: 54, name: 'Việc Đang Treo', act: 'Xem việc'},
+      {id: 'chu', x: FOLK.chu[0], y: FOLK.chu[1], r: 54, name: 'Bà Hai Chủ Quán', act: 'Nói chuyện'},
+      {id: 'bep', x: 128, y: 358, r: 72, name: back('bep') ? 'Bác Bếp Mập' : 'Bếp nguội', act: back('bep') ? 'Gọi món' : 'Ngó vào', closed: !back('bep')},
+      {id: 'tho', x: 978, y: 350, r: 60, name: back('tho') ? 'Cô Thợ Rèn' : 'Lò tắt', act: back('tho') ? 'Vào xưởng' : 'Ngó vào', closed: !back('tho')},
+      {id: 'thu', x: FOLK.thu[0], y: FOLK.thu[1] + 10, r: 56, name: back('thu') ? 'Thằng Bé Chăn Thú' : 'Chuồng trống', act: back('thu') ? 'Xem thú' : 'Ngó vào', closed: !back('thu')},
+      {id: 'rua', x: 806, y: 584, r: 56, name: 'Quầy Cụ Rùa', act: 'Mua đồ'},
+      {id: 'dau', x: 346, y: 664, r: 62, name: 'Cổng Đấu Trường', act: 'Chế độ khác'}
     ];
-    if (j.decor.includes('trong')) list.push({id: 'trong', x: 446, y: 650, r: 52, name: 'Trống Cơm', act: 'Gõ'});
-    if (j.decor.includes('ca')) list.push({id: 'ca', x: 1106, y: 376, r: 52, name: 'Bể Cá Vàng', act: 'Cho ăn'});
-    if (j.decor.includes('lan')) list.push({id: 'lan', x: 1080, y: 650, r: 52, name: 'Đầu Lân', act: 'Múa'});
-    if (guest(j)) list.push({id: 'khach', x: FOLK.khach[0], y: 372, r: 44, name: 'Người Lạc Đường', act: 'Nói chuyện'});
-    for (const [, x, y, , , o] of THINGS) if (o?.boss) list.push({id: 'be', boss: o.boss, x, y: y + 12, r: 46, name: j.met[o.boss]?.won ? DEFS[o.boss].name : 'Bệ còn trống', act: 'Xem'});
-    HEROES.forEach((id, k) => { if (id !== hero) { const p = seat(k); list.push({id: 'doi', hero: id, x: p.x, y: p.y, r: 46, name: '', act: 'Đổi sang'}); } });
+    if (j.decor.includes('trong')) list.push({id: 'trong', x: 338, y: 408, r: 46, name: 'Trống Cơm', act: 'Gõ'});
+    if (j.decor.includes('ca')) list.push({id: 'ca', x: 838, y: 444, r: 48, name: 'Bể Cá Vàng', act: 'Cho ăn'});
+    if (j.decor.includes('lan')) list.push({id: 'lan', x: 448, y: 574, r: 46, name: 'Đầu Lân', act: 'Múa'});
+    if (guest(j)) list.push({id: 'khach', x: 126, y: 474, r: 36, name: 'Người Lạc Đường', act: 'Nói chuyện'});
+    for (const [, x, y, , , o] of THINGS) if (o?.boss) list.push({id: 'be', boss: o.boss, x, y: y + 12, r: 42, name: j.met[o.boss]?.won ? DEFS[o.boss].name : 'Bệ còn trống', act: 'Xem'});
+    for (const id of HEROES) if (id !== hero) { const p = JOBS[id], [x, y] = p.use || [p.x, p.y - 6]; list.push({id: 'ban', hero: id, x, y, r: p.use ? 38 : 44, name: '', act: 'Nói chuyện'}); }
     return list;
   }
   // The one you stand closest to, counted in shares of its reach. null: nothing here.
@@ -111,7 +133,16 @@
     tho: ['Bi Sắt đi với Nặng Đòn: quái văng như bi-a.', 'Thuốc Nổ với Dầu Hỏa. Đứng xa ra là được.', 'Di vật của trùm chỉ rơi một lần mỗi chuyến. Chọn cho kỹ.'],
     thu: ['Con vịt đi hàng một. Có mỗi nó cũng đi hàng một.', 'Con cóc kêu là mai mưa. Dưới hầm thì mưa gì.', 'Hạ Vua Nhớt vài lần, có con nhớt nhỏ nó đi theo đấy.'],
     khach: ['Cho hỏi đường ra chợ?', 'Ở đây có cơm, tôi không lạc nữa. Tôi ở lại.'],
-    rua: ['Mua cái đèn lồng đi. Quán tối quá, ta đếm tiền không rõ.', 'Chậm mà chắc. Ta tám trăm tuổi rồi.']
+    rua: ['Mua cái đèn lồng đi. Quán tối quá, ta đếm tiền không rõ.', 'Chậm mà chắc. Ta tám trăm tuổi rồi.'],
+    // The heroes who stay behind: one line on how they fight, the others are just them.
+    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi kia bắn y hệt tôi. Cổ thì nói ngược lại.', 'Súng sạch, trà nóng. Còn thiếu mỗi con trùm.'],
+    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Anh ngồi bàn trà bắn giống tôi lắm. Ảnh học tôi chứ ai.', 'Ngồi đây ấm. Dưới hầm lạnh, nhớ mang áo.'],
+    hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến ba cây. Cây thứ tư này để khoe.', 'Q bay lên, nhìn cho kỹ, rồi Q nữa mới đâm xuống.'],
+    engineer: ['Lúc tôi lái drone là tôi đứng yên đấy. Đứng che cho tôi với.', 'Đừng sờ vào nó. Nó mới học bay hôm qua.', 'Nổ là tính năng, không phải lỗi.'],
+    blade: ['Nhát thứ ba xoay một vòng, đạn bay tới cũng rơi.', 'Cái cọc này là cái thứ mười một trong tháng.', 'Đánh sau lưng đau hơn. Không hèn, chỉ là nhanh.'],
+    puppeteer: ['Chưa có rối thì tôi né. Có rối rồi thì tới lượt tụi nó né.', 'Suỵt, đang diễn. Khán giả bữa nay hơi ít.', 'Dây rối thôi mà. Đừng nhìn lên trần, không có gì trên đó đâu.'],
+    knight: ['Giơ khiên hứng đạn đi. Hứng càng nhiều, lúc nổ càng to.', 'Cửa này tôi gác. Vào thì dễ, ra mới khó.', 'Hai nhát đầu là chào hỏi. Nhát thứ ba mới là chuyện chính.'],
+    chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng đứng chờ hết giờ, bấm Q ném luôn.', 'Ném đi thì nó tự về. Người thì tôi không dám chắc.', 'Vết xước trên sàn hả? Có từ trước rồi.']
   };
   const MISSING = {bep: 'Bếp lạnh tanh, nồi úp từ lâu. Bác Bếp còn kẹt đâu đó dưới hầm.', tho: 'Búa nằm yên trên đe. Cô Thợ Rèn chưa về.', thu: 'Rơm còn mới, mà không có con nào. Thằng Bé Chăn Thú đi tìm chúng rồi mất hút.'};
   // {text, id}: id is '' for small talk. `turn` picks the small talk.
@@ -137,5 +168,5 @@
     return '';
   }
 
-  globalThis.Camp = {COLS, ROWS, W, H, WALL, THINGS, FOLK, FIRE, START, DUMMIES, PEN, YARD, ROOMS, HEROES, seat, map, spots, near, guest, say, waiting, guide, MISSING, decor: []};
+  globalThis.Camp = {COLS, ROWS, W, H, WALL, DOOR, TALL, THINGS, FOLK, KEEPER, FIRE, START, DUMMIES, PEN, YARD, TROPHIES, ROOMS, JOBS, HEROES, ORDER, out, heroAt, map, spots, near, guest, say, waiting, guide, MISSING, decor: []};
 })();

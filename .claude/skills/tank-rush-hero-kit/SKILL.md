@@ -57,6 +57,7 @@ Trước khi viết: ý tưởng và chiêu đã được người dùng duyệt
 - Ô đạn: nhãn và `title` nếu không phải băng đạn.
 - Dòng gợi ý phím (máy tính và cảm ứng) và gợi ý khi chiêu đang chạy.
 - Mọi chữ hiện ra phải khớp luật thật trong engine. Đổi luật thì sửa cả chữ.
+- Quán trọ, nơi người chơi chọn tướng: góc và việc (`JOBS`), ba câu nói (`TALK`) trong `dist/camp.js`, động tác trong `campWorker` của `dist/camp-art.js`, chữ trên thẻ (`KIT`) trong `dist/camp-ui.js`. Xem skill `tank-rush-camp` mục 5.
 
 ## 6. Test và cân bằng
 

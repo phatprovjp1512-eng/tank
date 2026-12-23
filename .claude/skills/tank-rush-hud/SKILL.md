@@ -90,7 +90,7 @@ Chạm thật bằng nhiều ngón (CDP): cần nổi, vừa đi vừa bắn, k�
 node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs /tmp/hud fight boss inn --on=phone,tall,pc
 ```
 
-Cảnh: `fight boss pick map pause` (hầm), `inn royale team quick yard`. Màn hình: `phone small tall tablet pc low`. Thêm `--hero=id`, `--hold` (hai ngón đang giữ), `--map` (mở bản đồ lớn), `--hurt` (dòng báo bị tấn công). Tự xem ảnh ở cỡ thật.
+Cảnh: `fight boss pick map pause` (hầm), `inn choose royale team quick yard` (`choose`: lúc chọn tướng trong quán, kèm `--hero=id` là thẻ của tướng đó). Màn hình: `phone small tall tablet pc low`. Thêm `--hero=id`, `--hold` (hai ngón đang giữ), `--map` (mở bản đồ lớn), `--hurt` (dòng báo bị tấn công). Tự xem ảnh ở cỡ thật.
 
 ## 7. Chỗ còn thiếu
 

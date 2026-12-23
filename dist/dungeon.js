@@ -1330,8 +1330,15 @@
       }
       return q;
     }
-    // An open spot of the room away from the heroes (or lo..hi px from `near`).
-    somewhere(near = null, lo = 0, hi = 0) {
+    // Where a hero the room moves by itself lands. Between a crate and the wall there is no way to
+    // squeeze out (the two push against each other), so then it is the nearest open cell.
+    landing(x, y) {
+      const q = this.inside(x, y, HERO + 1);
+      if (!this.solids().some(w => Math.hypot(q.x - clamp(q.x, w.x, w.x + w.w), q.y - clamp(q.y, w.y, w.y + w.h)) < HERO)) return q;
+      return this.freeCells().reduce((best, c) => !best || gap(c, q) < gap(best, q) ? c : best, null) || this.middleOf(this.fight || this.rooms[0]);
+    }
+    // The cells of the room with nothing in them.
+    freeCells() {
       const r = this.fight || this.rooms[0];
       this.solids();
       if (!this.openCells) {
@@ -1344,9 +1351,14 @@
           this.openCells.push(c);
         }
       }
+      return this.openCells;
+    }
+    // An open spot of the room away from the heroes (or lo..hi px from `near`).
+    somewhere(near = null, lo = 0, hi = 0) {
+      const r = this.fight || this.rooms[0], cells = this.freeCells();
       let best = null, score = -Infinity;
       for (let n = 0; n < 14; n++) {
-        const c = pick(this.openCells.length ? this.openCells : [this.middleOf(r)]), q = {x: c.x + roll(-14, 14), y: c.y + roll(-14, 14)};
+        const c = pick(cells.length ? cells : [this.middleOf(r)]), q = {x: c.x + roll(-14, 14), y: c.y + roll(-14, 14)};
         const g = Math.min(...this.heroes.map(h => h.alive ? gap(h, q) : 999));
         let v = Math.min(g, 260) + Math.random() * 60 - (g < 150 ? 300 : 0);
         for (const w of this.waiting) if (gap(w, q) < 60) v -= 80;
@@ -1643,7 +1655,7 @@
       this.heroes.forEach((p, k) => {
         if (p === h || this.roomAt(p, 24) === r) return;
         const a = Math.atan2(h.y - (r.y0 + r.y1 + 1) / 2 * T, h.x - (r.x0 + r.x1 + 1) / 2 * T) + Math.PI + (k - this.party / 2) * 0.7;
-        const q = this.inside(h.x + Math.cos(a) * 46, h.y + Math.sin(a) * 46, HERO + 1);
+        const q = this.landing(h.x + Math.cos(a) * 46, h.y + Math.sin(a) * 46);
         this.e.emit('keo', p, k);
         p.x = q.x; p.y = q.y; this.hero[k].prev = null;
         if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; }
@@ -1692,7 +1704,7 @@
       // A blink or a leap that ended behind the gates: back into the room.
       this.heroes.forEach((p, i) => {
         if (p.air || this.roomAt(p) === r) return;
-        const q = this.inside(p.x, p.y, HERO + 1);
+        const q = this.landing(p.x, p.y);
         this.e.emit('keo', p, i);
         p.x = q.x; p.y = q.y; p.shadowTime = 0; this.hero[i].prev = null;
       });

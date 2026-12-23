@@ -29,7 +29,7 @@ const all = () => true, KINDS = ['lua', 'dien', 'may', 'bui', 'gam', 'co', 'tan'
 const frame = (a, dt) => { a.blastGround(dt, all); a.drawBlasts(all); a.drawParticles(dt, all); a.blastLight((...v) => whole(...v)); };
 let runs = 0;
 for (const reduced of [false, true]) for (const theme of ['hamda', 'langmo', undefined]) for (const kind of KINDS)
-  for (const opt of [{}, {heavy: true, wait: .3}, {tone: ['#7fc75c', '#c0e97c', '#2a7658']}, {tone: 'dat', color: '#ff8095'}]) for (const r of [12, 50, 170]) {
+  for (const opt of [{}, {heavy: true, wait: .3}, {tone: ['#7fc75c', '#c0e97c', '#2a7658']}, {tone: 'dat', color: '#ff8095'}, {tone: '#a855f7'}, {tone: 'no-such-tone'}]) for (const r of [12, 50, 170]) {
     const a = arena(theme, reduced), name = [kind, theme, JSON.stringify(opt), r, reduced ? 'calm' : ''].join(' ');
     runs++;
     try {

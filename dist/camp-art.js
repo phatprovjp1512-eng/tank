@@ -8,6 +8,7 @@ const {canvas, once, sheetOf, INK, TAU, clamp} = Arena.dungeonKit, C = Camp;
 const noise = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 const pick = (list, n) => list[Math.floor(noise(n) * list.length)];
 const kit = () => window.SpriteSheets?.manifest.characters.quantro;
+const footOf = (name, dx = 0, dy = 0) => { const q = C.THINGS.find(q => q[0] === name); return [q[1] + dx, q[2] + dy]; };
 const loaded = key => { const q = kit()?.[key]; return q && SpriteSheets.ready(q.file) ? {info: q, img: SpriteSheets.images[q.file]} : null; };
 
 // One picture of the furniture sheet; `cold`: nobody works there.
@@ -59,36 +60,38 @@ function paintHall(decor) {
       box(pick(['#5f5c70', '#666378', '#585468', '#625e72'], n), tho.x + x0, tho.y + y, w, h); box('#7a778c', tho.x + x0, tho.y + y, w, 2); box('#353145', tho.x + x0, tho.y + y + h - 2, w, 2); box('#353145', tho.x + x0 + w - 2, tho.y + y, 2, h);
       if (noise(n + 3) < .35) { box('#474356', tho.x + x0 + 8, tho.y + y + 12, 9, 1); box('#474356', tho.x + x0 + 16, tho.y + y + 13, 6, 1); }
     }
-    for (let k = 0; k < 90; k++) { const a = noise(k) * TAU, d = noise(k + 200) ** .6; box('rgba(24, 18, 30, .3)', 1402 + Math.cos(a) * d * 96, 262 + Math.sin(a) * d * 40, 5, 3); }
+    for (let k = 0; k < 90; k++) { const a = noise(k) * TAU, d = noise(k + 200) ** .6; box('rgba(24, 18, 30, .3)', footOf('loren')[0] + Math.cos(a) * d * 86, footOf('loren', 0, 26)[1] + Math.sin(a) * d * 38, 5, 3); }
     // The edge of both rooms: a worn sill.
     for (const [x, y, w, h] of [[bep.x, bep.y + bep.h, bep.w, 6], [bep.x + bep.w, bep.y, 6, bep.h + 6], [tho.x - 6, tho.y + tho.h, tho.w + 6, 6], [tho.x - 6, tho.y, 6, tho.h]]) { box('#4a2a1f', x, y, w, h); box('#a36c43', x, y, w, Math.min(h, 3)); if (h > w) box('#a36c43', x, y, 3, h); }
     // The pen: trodden earth, grass at the rim, straw.
-    for (let k = 0; k < 620; k++) {
+    for (let k = 0; k < 460; k++) {
       const x = thu.x + noise(k) * thu.w, y = thu.y + noise(k + 900) * thu.h, rim = Math.min(thu.x + thu.w - x, y - thu.y, thu.y + thu.h - y);
       if (rim < 12 && noise(k + 50) < .6) continue;
       box(pick(['#6d4a2e', '#745033', '#664428'], k), x - 12, y - 6, 24 + noise(k + 3) * 16, 10);
     }
-    for (let k = 0; k < 240; k++) { const x = thu.x + 6 + noise(k + 11) * (thu.w - 12), y = thu.y + 12 + noise(k + 77) * (thu.h - 24); box(k % 3 ? '#d6ad5e' : '#8a633c', x, y, 2 + noise(k) * 5, 1); }
+    for (let k = 0; k < 170; k++) { const x = thu.x + 6 + noise(k + 11) * (thu.w - 12), y = thu.y + 12 + noise(k + 77) * (thu.h - 24); box(k % 3 ? '#d6ad5e' : '#8a633c', x, y, 2 + noise(k) * 5, 1); }
     for (let k = 0; k < 70; k++) { const side = k % 3, x = side ? thu.x + noise(k + 5) * thu.w : thu.x + thu.w - noise(k) * 14, y = side === 1 ? thu.y + 8 + noise(k + 8) * 8 : side ? thu.y + thu.h - noise(k + 8) * 12 : thu.y + noise(k + 8) * thu.h; box('#4f7a3c', x, y, 2, 5); box('#7fae4e', x + 2, y - 2, 1, 6); box('#3d6236', x + 4, y + 1, 2, 4); }
     // The yard: sand in a frame of beams, rings under the straw men, the rail of the middle one.
     const {x: yx, y: yy, w: yw, h: yh} = C.YARD;
     box('#4a2a1f', yx - 7, yy - 7, yw + 14, yh + 14); box('#a36c43', yx - 7, yy - 7, yw + 14, 4); box('#6f412b', yx - 7, yy + yh, yw + 14, 6); box('#a36c43', yx - 7, yy - 7, 4, yh + 14); box('#6f412b', yx + yw, yy, 6, yh);
     box('#b98f58', yx, yy, yw, yh); box('#8d673f', yx, yy, yw, 5); box('#8d673f', yx, yy, 4, yh);
-    for (let k = 0; k < 560; k++) box(pick(['#c69d64', '#ad824e', '#d2ad74', '#a57a48'], k), yx + 5 + noise(k + 1) * (yw - 14), yy + 6 + noise(k + 400) * (yh - 9), 2 + noise(k + 9) * 5, 1);
+    for (let k = 0; k < 330; k++) box(pick(['#c69d64', '#ad824e', '#d2ad74', '#a57a48'], k), yx + 5 + noise(k + 1) * (yw - 14), yy + 6 + noise(k + 400) * (yh - 9), 2 + noise(k + 9) * 5, 1);
     for (const [k, [x, y]] of C.DUMMIES.entries()) {
       if (k === 1) { box('#6b4a30', x - 76, y + 18, 152, 7); box('#3a2620', x - 76, y + 21, 152, 2); box('#caa06a', x - 76, y + 18, 152, 1); for (const q of [-78, 72]) { box(INK, x + q, y + 14, 8, 14); box('#6a7184', x + q + 1, y + 15, 6, 12); } continue; }
       for (let q = 0; q < 64; q++) for (const r of [26, 38]) { const a = q / 64 * TAU; if (noise(q + r) < .78) box(r > 30 ? '#e8cf9a' : '#a8402f', x + Math.cos(a) * r, y + 20 + Math.sin(a) * r * .42, 3, 2); }
     }
     // Where the statues stand: dark flags with a thread of gold.
-    const sx = 1176, sy = 506, sw = 346, sh = 204;
+    const {x: sx, y: sy, w: sw, h: sh} = C.TROPHIES;
     for (let y = 0, row = 0; y < sh; y += 34, row++) for (let x = -(row % 2) * 29; x < sw; x += 58) { const x0 = Math.max(0, x), w = Math.min(sw, x + 58) - x0, h = Math.min(34, sh - y); if (w < 2) continue; box(pick(['#45425c', '#4b4864', '#403d56'], x + row * 17), sx + x0, sy + y, w, h); box('#5d5a78', sx + x0, sy + y, w, 1); box('#2a2740', sx + x0, sy + y + h - 1, w, 1); box('#2a2740', sx + x0 + w - 1, sy + y, 1, h); }
     for (const [x, y, w, h] of [[sx - 4, sy - 4, sw + 4, 4], [sx - 4, sy + sh, sw + 4, 4], [sx - 4, sy - 4, 4, sh + 8]]) { box('#2a2740', x, y, w, h); box('#caa04a', x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2)); }
     // A ring of earth and stones for the fire; the rug goes round it when somebody has bought it.
     const {x: fx, y: fy} = C.FIRE;
     if (decor.includes('tham')) rug(c, fx, fy);
     for (let q = 0; q < 200; q++) { const a = noise(q) * TAU, d = noise(q + 60) ** .5; box(pick(['#4a332b', '#3f2b27', '#563b30'], q), fx + Math.cos(a) * d * 70 - 8, fy + Math.sin(a) * d * 34 - 3, 17, 7); }
+    // Under everybody's feet: straw where a hero lingers, shavings, sawdust.
+    mats(box);
     // Trodden path from the fire to the way down.
-    for (let k = 0; k < 90; k++) box('rgba(214, 170, 116, .16)', 768 - 44 + noise(k) * 80, 214 + noise(k + 300) * 190, 10 + noise(k + 7) * 18, 2);
+    for (let k = 0; k < 90; k++) box('rgba(214, 170, 116, .16)', C.DOOR - 44 + noise(k) * 80, 214 + noise(k + 300) * 160, 10 + noise(k + 7) * 18, 2);
 
     // ---- The back wall: planks and plaster, the rock the inn is built against, stone for the forge.
     const H = C.WALL;
@@ -97,13 +100,13 @@ function paintHall(decor) {
     for (let x = 0, k = 0; x < C.W; x += 26, k++) { box(pick(['#6c4029', '#744730', '#653a26'], k), x, 88, 26, H - 88); box('#8c5b3a', x, 88, 1, H - 88); box('#3f241b', x + 25, 88, 1, H - 88); box('#5a3423', x + 7 + noise(k) * 8, 96 + noise(k + 2) * 12, 1, 18); }
     box('#3f241b', 0, 84, C.W, 7); box('#a36c43', 0, 84, C.W, 3);
     for (let x = 40; x < C.W; x += 176) { box('#4a2a1f', x, 14, 14, 72); box('#835334', x + 1, 14, 10, 72); box('#9c6841', x + 1, 14, 2, 72); }
-    for (let row = 0, y = 14; y < H; y += 14, row++) for (let x = 1186 - (row % 2) * 13; x < C.W; x += 26) { const x0 = Math.max(1186, x), w = Math.min(C.W, x + 26) - x0; if (w < 2) continue; box(pick(['#5b586c', '#666378', '#514d61'], x + row * 31), x0, y, w - 1, 13); box('#78748a', x0, y, w - 1, 2); box('#2d293b', x0, y + 13, w, 1); box('#2d293b', x0 + w - 1, y, 1, 14); }
+    for (let row = 0, y = 14; y < H; y += 14, row++) for (let x = tho.x - (row % 2) * 13; x < C.W; x += 26) { const x0 = Math.max(tho.x, x), w = Math.min(C.W, x + 26) - x0; if (w < 2) continue; box(pick(['#5b586c', '#666378', '#514d61'], x + row * 31), x0, y, w - 1, 13); box('#78748a', x0, y, w - 1, 2); box('#2d293b', x0, y + 13, w, 1); box('#2d293b', x0 + w - 1, y, 1, 14); }
     // rock round the arch
     for (let k = 0; k < 420; k++) {
-      const u = noise(k + 1) * 2 - 1, v = noise(k + 500), half = 168 + 26 * noise(Math.floor(v * 9)), x = 768 + u * half, y = v * H, r = 10 + noise(k + 9) * 15;
+      const u = noise(k + 1) * 2 - 1, v = noise(k + 500), half = 138 + 20 * noise(Math.floor(v * 9)), x = C.DOOR + u * half, y = v * H, r = 10 + noise(k + 9) * 15;
       box(pick(['#474459', '#524e66', '#3d394e', '#5c5872'], k), x - r, y - r * .5, r * 2, r); box('#6f6b87', x - r, y - r * .5, r * 1.6, 2); box('#262235', x - r, y + r * .5 - 1, r * 2, 2);
     }
-    for (let k = 0; k < 40; k++) { const s = k % 2 ? 1 : -1, x = 768 + s * (126 + noise(k) * 60), y = noise(k + 70) * 120; box('#3f6a3c', x, y, 6 + noise(k) * 10, 3); box('#6ea04c', x + 1, y - 1, 4 + noise(k) * 6, 1); }
+    for (let k = 0; k < 40; k++) { const s = k % 2 ? 1 : -1, x = C.DOOR + s * (112 + noise(k) * 40), y = noise(k + 70) * 120; box('#3f6a3c', x, y, 6 + noise(k) * 10, 3); box('#6ea04c', x + 1, y - 1, 4 + noise(k) * 6, 1); }
     box('#2c1914', 0, 0, C.W, 14); box('#5a3423', 0, 2, C.W, 8); box('#835334', 0, 2, C.W, 2);
     for (let x = 18; x < C.W; x += 88) { box('#2c1914', x, 0, 20, 20); box('#6f412b', x + 2, 0, 16, 17); box('#92603c', x + 2, 0, 3, 17); }
     box('#2c1914', 0, H - 4, C.W, 4);
@@ -112,31 +115,64 @@ function paintHall(decor) {
     for (const [x, y, w, h] of [[0, H, 14, C.H - H], [C.W - 14, H, 14, C.H - H], [0, C.H - 14, C.W, 14]]) { box('#2c1914', x, y, w, h); box('#4a2a1f', x + (x ? 3 : 0), y + (y > H ? 3 : 0), w - 3, h); box('#6f412b', x + (x ? 4 : 0), y + (y > H ? 4 : 0), w > h ? w : 4, w > h ? 4 : h); }
   });
 }
+// What a corner of the hall has on its boards: mats to stand on, and what falls off the work.
+function mats(box) {
+  const mat = (x, y, w, h, color, edge) => { box('rgba(14, 8, 26, .3)', x - w / 2 + 2, y - h / 2 + 3, w, h); box(edge, x - w / 2, y - h / 2, w, h); box(color, x - w / 2 + 3, y - h / 2 + 2, w - 6, h - 4); for (let q = 6; q < w - 6; q += 5) box('rgba(60, 30, 20, .28)', x - w / 2 + q, y - h / 2 + 2, 1, h - 4); };
+  const {knight, chakram, blade, hunter, puppeteer} = C.JOBS;
+  mat(knight.x, knight.y - 1, 54, 24, '#7a2f36', '#c79a4a');
+  mat(chakram.x, chakram.y - 1, 76, 32, '#3f7a5c', '#d2b36a');
+  mat(blade.x + 22, blade.y + 2, 118, 38, '#4a4f7c', '#9aa3c8');
+  mat(puppeteer.x, puppeteer.y - 1, 42, 24, '#5d3a63', '#b98fb4');
+  for (let k = 0; k < 90; k++) { const a = noise(k + 3) * TAU, d = noise(k + 70) ** .6; box(k % 3 ? '#d9b878' : '#a9824e', hunter.x + 16 + Math.cos(a) * d * 58, hunter.y + 4 + Math.sin(a) * d * 20, 2 + noise(k) * 4, 1); }
+}
 // Woven in bands, no picture of anything: reds, indigo and straw.
 function rug(c, x0, y0) {
-  const rx = 276, ry = 144, bands = [[1, '#3a1620'], [.965, '#9c7434'], [.93, '#632330'], [.80, '#1d2748'], [.77, '#a8916a'], [.74, '#713038'], [.52, '#1d2748'], [.49, '#9c7434'], [.46, '#55202c']];
+  const rx = 206, ry = 108, bands = [[1, '#3a1620'], [.965, '#9c7434'], [.93, '#632330'], [.80, '#1d2748'], [.77, '#a8916a'], [.74, '#713038'], [.52, '#1d2748'], [.49, '#9c7434'], [.46, '#55202c']];
   for (const [k, color] of bands) { c.fillStyle = color; for (let y = -ry * k; y < ry * k; y += 4) { const w = Math.round(rx * k * Math.sqrt(1 - (y / (ry * k)) ** 2) / 4) * 4; c.fillRect(x0 - w, y0 + Math.round(y / 4) * 4, w * 2, 4); } }
-  for (let q = 0; q < 44; q++) { const a = q / 44 * TAU, x = x0 + Math.cos(a) * rx * .865, y = y0 + Math.sin(a) * ry * .865; c.fillStyle = q % 2 ? '#a8916a' : '#9a4a3a'; for (const [dx, dy, w] of [[-2, -6, 4], [-6, -2, 12], [-2, 2, 4]]) c.fillRect(Math.round(x + dx), Math.round(y + dy), w, 4); }
-  for (let q = 0; q < 26; q++) { const a = q / 26 * TAU, x = x0 + Math.cos(a) * rx * .63, y = y0 + Math.sin(a) * ry * .63; c.fillStyle = q % 2 ? '#9c7434' : '#a8916a'; c.fillRect(Math.round(x - 6), Math.round(y - 3), 12, 3); c.fillRect(Math.round(x - 3), Math.round(y), 6, 3); }
-  for (const s of [-1, 1]) for (let y = -60; y <= 60; y += 8) { c.fillStyle = '#a8916a'; const w = rx * Math.sqrt(1 - (y / ry) ** 2); c.fillRect(Math.round(x0 + s * w - (s < 0 ? 9 : -1)), Math.round(y0 + y), 9, 2); }
+  for (let q = 0; q < 34; q++) { const a = q / 34 * TAU, x = x0 + Math.cos(a) * rx * .865, y = y0 + Math.sin(a) * ry * .865; c.fillStyle = q % 2 ? '#a8916a' : '#9a4a3a'; for (const [dx, dy, w] of [[-2, -6, 4], [-6, -2, 12], [-2, 2, 4]]) c.fillRect(Math.round(x + dx), Math.round(y + dy), w, 4); }
+  for (let q = 0; q < 20; q++) { const a = q / 20 * TAU, x = x0 + Math.cos(a) * rx * .63, y = y0 + Math.sin(a) * ry * .63; c.fillStyle = q % 2 ? '#9c7434' : '#a8916a'; c.fillRect(Math.round(x - 6), Math.round(y - 3), 12, 3); c.fillRect(Math.round(x - 3), Math.round(y), 6, 3); }
+  for (const s of [-1, 1]) for (let y = -45; y <= 45; y += 8) { c.fillStyle = '#a8916a'; const w = rx * Math.sqrt(1 - (y / ry) ** 2); c.fillRect(Math.round(x0 + s * w - (s < 0 ? 9 : -1)), Math.round(y0 + y), 9, 2); }
 }
-const LANTERNS = [[92, 50], [214, 58], [398, 46], [504, 60], [596, 44], [942, 44], [1046, 58], [1128, 46], [1316, 58], [1478, 48]];
+const LANTERNS = [[44, 48], [150, 58], [238, 46], [342, 58], [420, 44], [732, 44], [842, 58], [906, 46], [1000, 58], [1108, 48]];
 
 Object.assign(Arena.prototype, {
   campStart(s) {
     this.inn ??= {j: Journey.fresh(), hero: s.players[0].tankId};
-    this.sparks = []; this.petAt = null; this.campTime = 0; this.jolt = {};
+    this.sparks = []; this.petAt = null; this.campTime = this.campOut = 0; this.goalsAt = 1; this.jolt = {}; this.lens = this.stepOut = null; this.spotOn = 0;
   },
-  inYard(p) { const q = C.YARD; return p.x > q.x - 50 && p.x < q.x + q.w + 50 && p.y > q.y - 50; },   // where you hit straw men
-  campZoom() { return this.pad ? 1.5 : 1.25; },
+  inYard(p) { const q = C.YARD; return p.x > q.x - 14 && p.x < q.x + q.w + 14 && p.y > q.y - 16; },   // where you hit straw men
+  campZoom() { return 1.5; },   // with TALL a pixel of a hero is two pixels of the picture
+  // Choosing who to be: the hall with everybody in it, or one of them close up with room for the card
+  // (beside them, or below on a phone held upright). The point in the middle and the width of the
+  // view glide together, so on the way the picture shows nothing the two ends do not show.
+  campFar(id) { return this.H <= this.W && C.JOBS[id].x + this.W / 2.25 * .7 > C.W; },   // too near the right wall: that card goes to the left
+  campLens(dt) {
+    const {pick} = this.inn, W = this.W, H = this.H, tall = H > W, p = C.JOBS[pick.on], mid = (v, view, size) => view >= size ? size / 2 : clamp(v, view / 2, size - view / 2);
+    const z = p ? 2.25 : Math.max(W / C.W, H / C.H, Math.min(1, W / 944)), vw = W / z, vh = H / z;
+    if (!p) {   // all eight fit in: there is nothing to drag
+      const all = (v, view, from, to, size) => mid(view >= to - from ? (from + to) / 2 : v, view, size);
+      pick.x = all(pick.x, vw, 150, 1106, C.W); pick.y = all(pick.y, vh, 204, 690, C.H);
+    }
+    const goal = p ? {u: 1 / z, x: mid(tall ? p.x : p.x + vw * (this.campFar(pick.on) ? -.2 : .2), vw, C.W), y: mid(p.y - vh * (tall ? .1 : .14), vh, C.H)} : {u: 1 / z, x: pick.x, y: pick.y};
+    const v = this.lens ??= {...goal}, k = this.reduced ? 1 : 1 - Math.exp(-dt * 7);
+    for (const q of ['u', 'x', 'y']) v[q] += (goal[q] - v[q]) * k;
+    if (Math.abs(v.u - goal.u) < .002) v.u = goal.u;
+    return v;
+  },
+  // The one you chose comes out of the corner, over whatever stands there.
+  campLeave(x, y) { this.stepOut = {x, y, t: 0}; this.lens = null; this.campOut = 0; this.goalsAt = 1; },
 
   // ---- Flat on the floor ------------------------------------------------------------------------------
   campGround(s, t, dt, x, y, w, h) {
     const decor = this.inn.j.decor, key = decor.includes('tham') ? 'rug' : 'bare';
     if (this.hallKey !== key) { this.hall = paintHall(decor); this.hallKey = key; }
-    this.campTime += dt;
-    this.ctx.drawImage(this.hall, x, y, w, h, x, y, w, h);
-    this.campThing('rom', 214, 640, !this.inn.j.folk.includes('thu'));
+    this.campTime += dt; if (!this.inn.pick) this.campOut += dt;
+    const c = this.ctx, right = this.camX + this.W / this.zoom, low = this.camY + this.H / this.zoom;
+    c.fillStyle = '#0d0a1a';   // beside the hall: only behind the card
+    if (right > C.W) c.fillRect(C.W, this.camY - 2, right - C.W + 4, low - this.camY + 4);
+    if (low > C.H) c.fillRect(this.camX - 2, C.H, right - this.camX + 4, low - C.H + 4);
+    c.drawImage(this.hall, x, y, w, h, x, y, w, h);
+    this.campThing('rom', ...footOf('rom'), !this.inn.j.folk.includes('thu'));
   },
   campThing(name, x, y, cold = false, jump = 0) {
     const a = thing(name, cold);
@@ -158,13 +194,13 @@ Object.assign(Arena.prototype, {
 
   // ---- Everything that stands, by its foot ---------------------------------------------------------------
   campActors(s, me, t, dt, inView) {
-    const {j, spot} = this.inn, c = this.ctx, list = [], home = id => j.folk.includes(id), now = this.campTime, party = this.inn.cheer > 0;
+    const {j, spot, pick} = this.inn, c = this.ctx, list = [], home = id => j.folk.includes(id), now = this.campTime, party = this.inn.cheer > 0;
     if (party) this.inn.cheer -= dt;
-    const ROOM = {bepnau: 'bep', quay: 'bep', thung: 'bep', ban: 'bep', loren: 'tho', de: 'tho', giavk: 'tho', sach: 'tho', chuong: 'thu', rao: 'thu'};
+    const ROOM = {bepnau: 'bep', quay: 'bep', sach: 'bep', loren: 'tho', de: 'tho', giavk: 'tho', chuong: 'thu', rao: 'thu'};
     for (const [name, x, y, , , o = {}] of C.THINGS) {
       if (o.flat || o.decor && !j.decor.includes(o.decor) || !inView(x, y - 40, 190)) continue;
       if (name === 'cumrua') list.push([y - 1, () => this.campKeeper(x, y, t)]);
-      const cold = ROOM[name] && !home(ROOM[name]) && !(name === 'thung' && x < 100);
+      const cold = ROOM[name] && !home(ROOM[name]);
       if (name === 'be') { list.push([y, () => this.campTrophy(o.boss, x, y, t)]); continue; }
       list.push([o.hung ? -1 : name === 'cua' ? 172 : y, () => {
         if (!o.hung && name !== 'cua' && name !== 'cot' && name !== 'dautruong') { c.fillStyle = 'rgba(10, 6, 20, .34)'; const a = thing(name); if (a) c.fillRect(Math.round(x - a.ax + 4), Math.round(y - 5), a.el.width - 4, 9); }
@@ -190,22 +226,18 @@ Object.assign(Arena.prototype, {
         if (C.waiting(j, id) && !(this.inn.talk?.who === id)) this.campMark(x, y - top - 14, t);
       }]);
     }
-    if (home('tho') && Math.sin(t * TAU * .666 + C.FOLK.tho[0] * 4) > .96 && !this.reduced && this.sparks.length < 30) for (let k = 0; k < 3; k++) this.sparks.push({x: 1290, y: 282, vx: -60 + Math.random() * 120, vy: -90 - Math.random() * 60, life: .5});
-    // The heroes who are not out: round the fire, looking at it, until you walk up to one.
+    if (home('tho') && Math.sin(t * TAU * .666 + C.FOLK.tho[0] * 4) > .96 && !this.reduced && this.sparks.length < 30) for (let k = 0; k < 3; k++) this.sparks.push({x: footOf('de')[0], y: footOf('de', 0, -44)[1], vx: -60 + Math.random() * 120, vy: -90 - Math.random() * 60, life: .5});
+    // The heroes who are not out: each at work in a corner, until you walk up to one.
     const meP = s.players[me];
-    C.HEROES.forEach((id, k) => {
-      const p = C.seat(k);
-      if (id === this.inn.hero || !inView(p.x, p.y, 80)) return;
-      const on = spot?.id === 'doi' && spot.hero === id, face = on && meP ? Math.atan2(meP.y - p.y, meP.x - p.x) : Math.atan2(C.FIRE.y - p.y, C.FIRE.x - p.x);
-      list.push([p.y + 17, () => {
-        c.save(); c.translate(p.x, p.y - (party ? Math.round(Math.abs(Math.sin(t * 7 + k)) * 6) : 0));
-        window.HeroArt?.drawHeroSprite?.(c, id, {aimAngle: face, moveAngle: face, walk: 0, moving: false, frame: 0, recoil: 0, time: t + k, shield: 0, showShadow: !party, ringsHeld: 2, reloadProgress: 0, charge: 0, swing: 0, scale: 1, footX: 0, footY: 22});
-        c.restore();
-      }]);
-    });
+    for (const id of C.HEROES) {
+      const p = C.JOBS[id];
+      if (id === this.inn.hero || !inView(p.x, p.y, 110)) continue;
+      const on = pick ? pick.on === id || pick.hover === id : spot?.id === 'ban' && spot.hero === id;
+      list.push([p.y, () => { if (pick) this.campRingOn(p, t, on, pick.on); this.campWorker(id, p, t, dt, on && (pick ? {x: p.x, y: p.y + 40} : meP), party, pick?.on === id ? pick.since += dt : 0); }]);
+    }
     s.players.forEach((p, i) => {
       if (!inView(p.x, p.y, 110)) return;
-      if (i === me) { if (p.alive) list.push([p.y + 17, () => this.tank(p, i, true, false, t, dt)]); return; }
+      if (i === me) { if (p.alive && !pick) list.push([p.y + 17, () => { const [dx, dy] = this.campStep(p, dt); c.save(); c.translate(p.x + dx, p.y + 16 + dy); c.scale(C.TALL, C.TALL); c.translate(-p.x, -p.y - 16); this.tank(p, i, true, false, t, dt); c.restore(); }]); return; }
       const was = this.jolt['bu' + i] ?? p.hp;
       if (p.hp < was) this.jolt['hit' + i] = .18;
       this.jolt['bu' + i] = p.hp;
@@ -216,6 +248,100 @@ Object.assign(Arena.prototype, {
     for (const [, draw] of list) draw();
     if (j.decor.includes('den')) this.campLanterns(t, inView);
     this.campSparks(t, dt);
+  },
+  // How far the one you have just chosen still is from where you are: a hop out of the corner.
+  campStep(p, dt) {
+    const o = this.stepOut;
+    if (!o) return [0, 0];
+    const k = clamp((o.t += dt) / .42, 0, 1), left = 1 - k * k * (3 - 2 * k);
+    if (k >= 1) this.stepOut = null;
+    return [(o.x - p.x) * left, (o.y - p.y - 16) * left - Math.sin(k * Math.PI) * 30];
+  },
+  // Somebody you can tap: dashes going round the feet.
+  campRingOn(p, t, on, any) {
+    if (any && !on) return;
+    const c = this.ctx, turn = this.reduced ? 0 : t * (on ? 1.1 : .5), rx = on ? 27 : 23, ry = on ? 11 : 9;
+    for (const [color, d] of [[INK, 1], [on ? '#fff3b8' : 'rgba(255, 207, 64, .78)', 0]]) { c.fillStyle = color; for (let k = 0; k < 28; k++) if (k % 4 < 2 || on && k % 4 < 3) { const a = turn + k / 28 * TAU; c.fillRect(Math.round(p.x + Math.cos(a) * rx) - 2 - d, Math.round(p.y - 1 + Math.sin(a) * ry) - 1 - d, 4 + d * 2, 2 + d * 2); } }
+  },
+  // One hero at work. seen: you, when you stand there: the work waits and the hero looks at you.
+  // since: for the one being looked at before the choice, how long already: a hop, and now and then
+  // what those hands can do.
+  campWorker(id, p, t, dt, seen, party, since = 0) {
+    const c = this.ctx, {x, y} = p, S = C.TALL, H = window.HeroArt, still = {aimAngle: Math.PI / 2, walk: 0, moving: false, frame: 0, recoil: 0, time: t, shield: 0, ringsHeld: 2, footX: 0, footY: 0, scale: 1};
+    const draw = (o = {}, up = 0) => { c.save(); c.translate(x, Math.round(y - up)); c.scale(S, S); H?.drawHeroSprite?.(c, id, {...still, showShadow: !up, ...o}); c.restore(); };
+    const loop = (secs, off = 0) => ((t + off) % secs) / secs;
+    if (party) { draw({}, Math.round(Math.abs(Math.sin(t * 7 + x)) * 8)); if (id === 'puppeteer') this.campPuppet(x, y, t, true, false); return; }
+    const rise = id === 'green' ? 20 : 0;   // up from the settle, or its back hides her
+    const show = since > 1.3 ? (since - 1.3) % 4.6 : -1, busy = show >= 0 && show < 3;
+    if (busy && (id === 'red' || id === 'green')) { const shot = show < 2.4 ? show % .6 : 1, a = show < 1.2 ? 0 : Math.PI; draw({aimAngle: a, recoil: shot < .16 ? 1 - shot / .16 : 0}, rise); return; }
+    if (busy && id === 'knight') { draw({guarding: true, guardFull: show > 1.6}); return; }
+    if (seen && !busy) { draw({aimAngle: Math.atan2(seen.y + 16 - y, seen.x - x)}, rise + (since > 0 && since < .34 ? Math.round(Math.sin(since / .34 * Math.PI) * 14) : 0)); if (id === 'puppeteer') this.campPuppet(x, y, t, false, false); if (id === 'engineer') this.campDrone(x, y, t, 0); return; }
+    switch (id) {
+      case 'knight': {   // on guard: looks left and right, now and then lifts the shield
+        const k = loop(9);
+        draw(k > .8 ? {guarding: true, guardFull: k > .93} : {aimAngle: Math.PI / 2 + (k > .3 && k < .42 ? .8 : k > .5 && k < .62 ? -.8 : 0)}); break;
+      }
+      case 'red': {      // wipes the gun, then looks along the barrel
+        const k = loop(6.4);
+        draw(k > .62 ? {aimAngle: 0, recoil: .2} : k > .4 ? {aimAngle: .8} : {});
+        if (k < .4 && !this.reduced) { const q = Math.sin(t * 13) * 5; c.fillStyle = '#e8ecf6'; c.fillRect(Math.round(x + 2 + q), y - 25, 8, 5); c.fillStyle = '#aab4c8'; c.fillRect(Math.round(x + 2 + q), y - 21, 8, 1); }
+        break;
+      }
+      case 'green': {    // on the settle, back to us; turns her head
+        const k = loop(8);
+        draw({aimAngle: k > .55 && k < .7 ? -Math.PI / 4 : k > .8 ? -Math.PI * .75 : -Math.PI / 2, showShadow: false}, 7); break;
+      }
+      case 'chakram': {  // one ring up, catch it, then the other
+        const k = loop(1.5), out = k > .16 && k < .84, u = clamp((k - .16) / .68, 0, 1), side = Math.floor(t / 1.5) % 2 ? 1 : -1;
+        draw({ringsHeld: out ? 1 : 2, ringThrow: k < .16 ? .1 + k * 3 : 0, aimAngle: side > 0 ? .8 : Math.PI * .75});
+        if (out) this.campRing(x + side * (12 - 4 * Math.sin(u * Math.PI)), y - 34 - Math.sin(u * Math.PI) * 58, t);
+        break;
+      }
+      case 'hunter': {   // whittles, fits the head, ties the ribbon, holds it up
+        const k = loop(6);
+        draw({reloading: true, reloadProgress: k < .5 ? .1 : k < .7 ? .3 : k < .85 ? .6 : .9});
+        if (k < .5 && !this.reduced && Math.random() < dt * 9 && this.sparks.length < 40) this.sparks.push({x: x + 6 + Math.random() * 8, y: y - 26, vx: -30 + Math.random() * 90, vy: -50 - Math.random() * 40, life: .55, color: '#e6c98a'});
+        break;
+      }
+      case 'blade': {    // left, right, round, and a breath
+        const k = (t % 3.4), cut = [[.3, .26, 'front'], [.75, .26, 'back'], [1.3, .42, 'spin']].find(([a, d]) => k >= a && k < a + d), u = cut ? (k - cut[0]) / cut[1] : 0;
+        draw(cut ? {aimAngle: 0, swing: Math.max(.02, u), cutHand: cut[2]} : {aimAngle: k > 2.4 ? .8 : 0});
+        if (cut) this.cut(x + 4, y - 24, 0, 1 - u, {r: 46, thick: 10, half: cut[2] === 'spin' ? 1.6 : 1.05, hand: cut[2] === 'back' ? -1 : 1, turn: cut[2] === 'spin' ? 1 : 0, tone: 'thep', star: false, wind: false});
+        if (cut && u > .2 && u < .5) { this.jolt.cocgo = .14; if (!this.reduced && Math.random() < dt * 26) this.sparks.push({x: x + 48, y: y - 34 + Math.random() * 16, vx: 20 + Math.random() * 70, vy: -60 - Math.random() * 40, life: .5, color: '#c9955f'}); }
+        break;
+      }
+      case 'engineer': { // new core in, then a trial flight over the bench
+        const k = loop(9), fly = clamp(Math.min((k - .5) * 12, (1 - k) * 12), 0, 1);
+        draw(k > .5 ? {piloting: true} : {reloading: true, reloadProgress: loop(1.7)});
+        if (k < .5 && !this.reduced && Math.random() < dt * 5 && this.sparks.length < 40) for (let q = 0; q < 3; q++) this.sparks.push({x: x + 2, y: y - 4, vx: -60 + Math.random() * 120, vy: -70 - Math.random() * 50, life: .35, color: q ? '#8fe6ff' : '#ffffff'});
+        this.campDrone(x, y, t, fly); break;
+      }
+      case 'puppeteer': draw({controlling: true, aimAngle: .3}); this.campPuppet(x, y, t, false, true); break;
+      default: draw();
+    }
+  },
+  // The puppet on its little stage, on four strings from the hand of the puppeteer.
+  campPuppet(x, y, t, party, plays) {
+    const c = this.ctx, [sx, sy] = footOf('sankhau', 0, -24), k = plays || party ? t : 0, px = Math.round(sx + Math.sin(k * 1.1) * 22), hop = plays || party ? Math.round(Math.abs(Math.sin(k * 4.4)) * 7) : 0;
+    c.save(); c.beginPath(); c.rect(sx - 46, sy - 74, 92, 80); c.clip();
+    window.HeroArt?.drawPuppet?.(c, 'roi-su', {aimAngle: Math.cos(k * 1.1) > 0 ? .6 : Math.PI - .6, strike: (plays || party) && Math.sin(k * 2.2) > .72, footX: px, footY: sy, lift: hop + 2});
+    c.restore();
+    if (!plays) return;
+    c.strokeStyle = 'rgba(255, 233, 170, .5)'; c.lineWidth = 1; c.beginPath();
+    for (const q of [-9, 0, 9]) { c.moveTo(x + 15, y - 34); c.quadraticCurveTo((x + px) / 2 + 10, y - 104, px + q, sy - 34 - hop); }
+    c.stroke();
+  },
+  // Her drone: beside her, or on a trial round over the bench.
+  campDrone(x, y, t, fly) {
+    const c = this.ctx, ss = window.SpriteSheets, q = ss?.manifest?.characters?.['ky-su-drone']?.drone;
+    if (!q || !ss.ready(q.file) || !fly) return;
+    const dx = x + Math.sin(t * 1.7) * 44 * fly, dy = y - 24 - 46 * fly - Math.sin(t * 3.4) * 6;
+    c.fillStyle = 'rgba(10, 6, 20, .26)'; c.fillRect(Math.round(dx - 9), y + 10, 18, 4);
+    c.drawImage(ss.images[q.file], (Math.floor(t * 14) & 3) * q.cellW, 0, q.cellW, q.cellH, Math.round(dx - q.cellW * C.TALL / 2), Math.round(dy - q.cellH * C.TALL / 2), q.cellW * C.TALL, q.cellH * C.TALL);
+  },
+  campRing(x, y, t) {
+    const c = this.ctx, ss = window.SpriteSheets, q = ss?.manifest?.characters?.['vong-dao']?.ring;
+    if (q && ss.ready(q.file)) c.drawImage(ss.images[q.file], (Math.floor(t * 18) & 3) * q.cellW, 0, q.cellW, q.cellH, Math.round(x - q.cellW * C.TALL / 2), Math.round(y - q.cellH * C.TALL / 2), q.cellW * C.TALL, q.cellH * C.TALL);
   },
   // Straw men: down for two seconds, then somebody has put them up again.
   campDummy(p, i, t, dt) {
@@ -277,7 +403,7 @@ Object.assign(Arena.prototype, {
   campLanterns(t, inView) {
     const c = this.ctx;
     c.strokeStyle = '#3a231c'; c.lineWidth = 2; c.beginPath(); c.moveTo(14, 26);
-    for (const [k, [x, y]] of LANTERNS.entries()) { if (k === 5) c.moveTo(906, 26); c.quadraticCurveTo(x - 30, y - 14, x, y - 16); if (k === 4) c.quadraticCurveTo(620, 34, 632, 26); }
+    for (const [k, [x, y]] of LANTERNS.entries()) { if (k === 5) c.moveTo(C.DOOR + 122, 26); c.quadraticCurveTo(x - 30, y - 14, x, y - 16); if (k === 4) c.quadraticCurveTo(x + 24, 34, C.DOOR - 122, 26); }
     c.stroke();
     for (const [k, [x, y]] of LANTERNS.entries()) {
       if (!inView(x, y, 60)) continue;
@@ -290,7 +416,7 @@ Object.assign(Arena.prototype, {
     if (!this.reduced) for (let k = 0; k < 9; k++) { const q = (t * .42 + k * .137) % 1; c.fillStyle = q < .5 ? '#ffd15a' : '#ff7a22'; c.globalAlpha = 1 - q; c.fillRect(Math.round(x - 26 + noise(k) * 52 + Math.sin(t * 2 + k * 2) * 12 * q), Math.round(y - 26 - q * 96), 2, 2); }
     c.globalAlpha = 1;
     this.sparks = this.sparks.filter(p => (p.life -= dt) > 0);
-    for (const p of this.sparks) { p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; c.fillStyle = p.life > .3 ? '#fff3c0' : '#ff9a34'; c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
+    for (const p of this.sparks) { p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; c.fillStyle = p.color || (p.life > .3 ? '#fff3c0' : '#ff9a34'); c.fillRect(Math.round(p.x), Math.round(p.y), p.color ? 3 : 2, 2); }
   },
   // Something new to hear here.
   campMark(x, y, t) {
@@ -301,7 +427,7 @@ Object.assign(Arena.prototype, {
   // ---- Pets: yours behind you, the others at home --------------------------------------------------------
   campPets(s, me, t, dt, list, inView) {
     const {j} = this.inn, p = s.players[me];
-    if (j.pet && p?.alive) this.petFollow(p, j.pet, t, dt, list);
+    if (j.pet && p?.alive) this.petFollow(this.inn.pick ? {x: C.START[0] + 40, y: C.START[1] + 20} : p, j.pet, t, dt, list);   // it waits by the fire until you are somebody
     if (!j.folk.includes('thu')) return;
     j.pets.filter(id => id !== j.pet).forEach((id, k) => {
       const leg = 3.4 + k * .7, n = Math.floor(t / leg + k * .37), q = (t / leg + k * .37) % 1, at = m => [C.PEN.x0 + noise(m * 3 + k * 50) * (C.PEN.x1 - C.PEN.x0), C.PEN.y0 + 20 + noise(m * 5 + k * 90 + 7) * (C.PEN.y1 - C.PEN.y0 - 20)];
@@ -332,12 +458,16 @@ Object.assign(Arena.prototype, {
     const c = this.ctx, w = Math.round(this.W / 4), h = Math.round(this.H / 4), k = w / this.W, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d'), j = this.inn.j, home = id => j.folk.includes(id);
     d.globalCompositeOperation = 'copy'; d.fillStyle = 'rgba(17, 10, 44, .66)'; d.fillRect(0, 0, w, h);
     d.globalCompositeOperation = 'destination-out';
-    const lamps = [[768, 470, 390, 1], [620, 184, 190, .8], [916, 184, 190, .8], [400, 90, 150, .5], [1352, 770, 210, .85], [206, 770, 170, .6], [768, 770, 230, .55], [1352, 590, 210, .5]];
-    if (home('bep')) lamps.push([150, 220, 300, .95], [350, 330, 190, .6]);
-    if (home('tho')) lamps.push([1398, 220, 290, .95], [1240, 260, 170, .5]);
-    if (home('thu')) lamps.push([190, 610, 230, .8]);
+    const {x: fx, y: fy} = C.FIRE, T = C.TROPHIES, Y = C.YARD, at = (name, dy, r, a) => [...footOf(name, 0, dy), r, a];
+    const lamps = [[fx, fy - 10, 370, 1], [C.DOOR - 140, 182, 180, .8], [C.DOOR + 140, 182, 180, .8], at('bang', -50, 130, .5), at('viec', -50, 120, .5), at('cumrua', -60, 190, .85), at('dautruong', -60, 160, .7), at('sankhau', -46, 150, .8), at('banmay', -40, 130, .6), [Y.x + Y.w / 2, Y.y + 40, 210, .55], [T.x + T.w / 2, T.y + 90, 190, .6]];
+    if (home('bep')) lamps.push(at('bepnau', -10, 280, .95), at('ban', -30, 170, .6));
+    if (home('tho')) lamps.push(at('loren', -16, 270, .95), at('giavk', 40, 160, .5));
+    if (home('thu')) lamps.push([C.PEN.x0 + 90, C.PEN.y0 + 40, 210, .8]);
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) lamps.push([x, y, 130, .55]);
-    if (target) lamps.push([target.x, target.y, 150, .5]);
+    const {pick} = this.inn, face = C.JOBS[pick?.on], dim = this.spotOn = clamp((this.spotOn || 0) + (face ? 1 : -1) * (this.lastDt || 0) * 4, 0, 1);
+    for (const l of lamps) l[3] *= 1 - .55 * dim;
+    if (face) lamps.push([face.x, face.y - 26, 130, 1]);
+    else if (target && !pick) lamps.push([target.x, target.y, 150, .5]);
     const place = (x, y, r) => [(x - camX) * Z * k, (y - camY) * Z * k, r * Z * k];
     lamps.forEach(([x, y, r, a], n) => {
       const flick = n < 3 && !this.reduced ? 1 + .035 * Math.sin(t * 11 + n) + .025 * Math.sin(t * 17.3 + n * 2) : 1, [px, py, pr] = place(x, y, r * flick);
@@ -350,11 +480,11 @@ Object.assign(Arena.prototype, {
     // The glow itself, over everything.
     c.save(); c.globalCompositeOperation = 'lighter';
     const glow = once('glow', () => canvas(64, 64, q => { const g = q.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255, 150, 60, .55)'); g.addColorStop(.5, 'rgba(255, 110, 40, .18)'); g.addColorStop(1, 'rgba(255, 90, 30, 0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); }));
-    const warm = [[768, 462, 190, .5], [620, 172, 90, .55], [916, 172, 90, .55]];
-    if (home('bep')) warm.push([148, 224, 80, .5]);
-    if (home('tho')) warm.push([1396, 220, 110, .6]);
+    const warm = [[fx, fy - 20, 180, .5], [C.DOOR - 140, 172, 90, .55], [C.DOOR + 140, 172, 90, .55]];
+    if (home('bep')) warm.push(at('bepnau', -4, 80, .5));
+    if (home('tho')) warm.push(at('loren', -16, 110, .6));
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) warm.push([x, y, 58, .5]);
-    warm.forEach(([x, y, r, a], n) => { const f = this.reduced ? 1 : 1 + .06 * Math.sin(t * 12 + n * 3), px = (x - camX) * Z, py = (y - camY) * Z, pr = r * Z * f; if (px < -pr || py < -pr || px > this.W + pr || py > this.H + pr) return; c.globalAlpha = a; c.drawImage(glow, px - pr, py - pr, pr * 2, pr * 2); });
+    warm.forEach(([x, y, r, a], n) => { const f = this.reduced ? 1 : 1 + .06 * Math.sin(t * 12 + n * 3), px = (x - camX) * Z, py = (y - camY) * Z, pr = r * Z * f; if (px < -pr || py < -pr || px > this.W + pr || py > this.H + pr) return; c.globalAlpha = a * (1 - .5 * dim); c.drawImage(glow, px - pr, py - pr, pr * 2, pr * 2); });
     c.restore(); c.imageSmoothingEnabled = false;
   },
 
@@ -362,6 +492,10 @@ Object.assign(Arena.prototype, {
   campHud(s, me, t, dt, Z, camX, camY) {
     const c = this.ctx, {j, spot, talk, touch} = this.inn, K = this.ui, W = this.hudW, H = this.hudH, at = (x, y) => [Math.round((x - camX) * Z / K), Math.round((y - camY) * Z / K)];
     c.save(); c.scale(K, K);
+    if (this.inn.pick) { this.campNames(at, t); c.restore(); return; }
+    // The list of jobs: when you come in and at the way down. After that the hall is there to be seen.
+    this.goalsAt = clamp((this.goalsAt ?? 1) + (this.campOut < 9 && spot?.id !== 'viec' || spot?.id === 'cua' ? dt : -dt) * 4, 0, 1);
+    if (!this.pad && this.goalsAt > .04) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
     const goal = C.guide(j);
     if (goal && spot?.id !== goal) {   // an arrow to the thing to do next; at the edge when it is out of the picture
       const q = C.spots(j, this.inn.hero).find(v => v.id === goal);
@@ -372,27 +506,36 @@ Object.assign(Arena.prototype, {
     }
     if (spot) {
       // Things have their name above them, people below your own feet: a face is never covered.
-      const hero = spot.id === 'doi' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id], [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 118, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
-      const rank = hero ? Journey.rank(j, hero).name : '', line = (touch ? '' : '[E] ') + spot.act, wide = this.campWidth(name, 15), w = Math.max(wide, this.campWidth(line, 12), this.campWidth(rank, 11)) + 22, h = hero ? 54 : 40, x0 = clamp(Math.round(x - w / 2), 6, W - 6 - w), y0 = clamp(person ? y : y - h, 8, H - h - 6);
+      const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id], [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 118, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
+      const rank = hero ? Journey.rank(j, hero).name + ' · ' + C.JOBS[hero].job : '', line = (touch ? '' : '[E] ') + spot.act, wide = this.campWidth(name, 15), w = Math.max(wide, this.campWidth(line, 12), this.campWidth(rank, 11)) + 22, h = hero ? 54 : 40, x0 = clamp(Math.round(x - w / 2), 6, W - 6 - w), y0 = clamp(person ? y : y - h, 8, H - h - 6);
       c.fillStyle = 'rgba(20, 16, 29, .84)'; c.fillRect(x0, y0, w, h); c.fillStyle = '#ffcf40'; c.fillRect(x0, y0, w, 2);
       this.outlined(name, x0 + w / 2, y0 + 18, '#fff0c8', 15);
       if (hero) this.outlined(rank, x0 + w / 2, y0 + 32, '#9be1ff', 11);
       this.outlined(line, x0 + w / 2, y0 + h - 7, '#ffd84a', 12);
     }
     if (talk) {
-      const [fx, fy] = talk.at || C.FOLK[talk.who] || [768, 300], [x, y] = at(fx, fy - 66), lines = this.campWrap(talk.text, 250, 13), w = Math.max(...lines.map(l => this.campWidth(l, 13))) + 26, h = lines.length * 17 + 16, x0 = clamp(Math.round(x - w / 2), 8, W - 8 - w), y0 = clamp(y - h - 12, 10, H - h - 20);
+      const [fx, fy] = talk.at || C.FOLK[talk.who] || (talk.who === 'rua' ? C.KEEPER : C.START), [x, y] = at(fx, fy - 66), lines = this.campWrap(talk.text, 250, 13), w = Math.max(...lines.map(l => this.campWidth(l, 13))) + 26, h = lines.length * 17 + 16, x0 = clamp(Math.round(x - w / 2), 8, W - 8 - w), y0 = clamp(y - h - 12, 10, H - h - 20);
       c.fillStyle = INK; c.fillRect(x0 - 3, y0, w + 6, h); c.fillRect(x0, y0 - 3, w, h + 6);
       c.fillStyle = '#fff6df'; c.fillRect(x0, y0, w, h); c.fillStyle = '#e8d3a4'; c.fillRect(x0, y0 + h - 3, w, 3);
       const tail = clamp(x, x0 + 14, x0 + w - 14); c.fillStyle = INK; c.fillRect(tail - 7, y0 + h, 14, 5); c.fillRect(tail - 4, y0 + h + 5, 8, 4); c.fillStyle = '#fff6df'; c.fillRect(tail - 4, y0 + h - 1, 8, 4); c.fillRect(tail - 2, y0 + h + 3, 4, 3);
       c.font = '700 13px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#3a2430';
       lines.forEach((l, k) => c.fillText(l, x0 + 13, y0 + 21 + k * 17));
     }
-    if (!this.pad) this.campGoals(j);
-    if (this.campTime < 3.2) {
-      const k = this.campTime, a = clamp(Math.min(k * 3, (3.2 - k) * 2), 0, 1);
-      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(12, 8, 22, .55)'; const big = !this.pad, q = H - (big ? 148 : 126); c.fillRect(0, q, W, big ? 66 : 48); this.outlined('QUÁN TRỌ MIỆNG HẦM', W / 2, q + (big ? 34 : 24), '#ffcf40', big ? 27 : 18); this.outlined(j.runs ? 'Chuyến thứ ' + (j.runs + 1) + ' · mọi người vẫn đợi' : 'Đi lại, nói chuyện, rồi xuống hầm', W / 2, q + (big ? 55 : 41), '#d8d2f0', big ? 13 : 12); c.restore();
-    }
     c.restore();
+  },
+  // Who is who, while you choose. The one you were last time has an arrow.
+  campNames(at, t) {
+    const {pick} = this.inn, c = this.ctx;
+    if (pick.on) return;
+    for (const id of C.HEROES) {
+      const p = C.JOBS[id], over = pick.hover === id, last = pick.last === id, name = Journey.heroName?.(id) || id, half = this.campWidth(name, over ? 14 : 12) / 2 + 5, [x0, y] = at(p.x, p.y - 66);
+      if (x0 < -half || x0 > this.hudW + half) continue;
+      const x = Math.round(clamp(x0, half, this.hudW - half));
+      this.outlined(name, x, y, over ? '#ffffff' : last ? '#ffd84a' : '#f0e2c0', over ? 14 : 12);
+      if (!last) continue;
+      const b = this.reduced ? 0 : Math.round(Math.abs(Math.sin(t * 3)) * 4);
+      for (const [color, g] of [[INK, 2], ['#ffd84a', 0]]) { c.fillStyle = color; for (let r = 0; r < 4; r++) c.fillRect(x - 8 + r * 2 - g, y - 27 - b + r * 3 - g, 16 - r * 4 + g * 2, 3 + g * 2); }
+    }
   },
   campWidth(text, size) { this.ctx.font = '900 ' + size + 'px VN, sans-serif'; return this.ctx.measureText(text).width; },
   campWrap(text, wide, size) {

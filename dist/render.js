@@ -106,8 +106,15 @@ class Arena {
     const {w=960,h=576,ui=1,pad=false}=o, el=this.ctx.canvas;
     this.W=w;this.H=h;this.ui=ui;this.pad=pad;this.near=pad?1.15:1;
     this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};
-    if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+    if(el.width!==w||el.height!==h){el.width=w;el.height=h;this.ctx.imageSmoothingEnabled=false;}
     this.dark=null;
+  }
+  // After a picture that broke off half way: a clean canvas (whatever was saved, moved or cut out is
+  // forgotten) and no passing effects, so that the one that failed does not fail again.
+  mend(){
+    const el=this.ctx.canvas;el.width=el.width;this.ctx.imageSmoothingEnabled=false;this.dark=null;
+    for(const list of [this.blasts,this.particles,this.labels,this.waves,this.excaliburs,this.ghosts,this.dashFx])list.length=0;
+    this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;this.attackAlert=null;
   }
   get hudW(){return this.W/this.ui}
   get hudH(){return this.H/this.ui}
@@ -3126,8 +3133,9 @@ class Arena {
     const camp=s.mode==='camp';
     const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
     // It sinks with your hero: the island grows under you, fast in free fall, slowly under the canopy.
-    const goalZ=me===-1?1:Skydive.zoom(s.plan?this.dungeonZoom(s):camp?this.campZoom():CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
-    this.zoomNow=this.round===s.round&&this.zoomNow?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*(sky?.air==='chute'?14:2.5))):goalZ;
+    const lens=camp&&this.inn?.pick?this.campLens(dt):null;   // choosing a hero in the inn: that picture has a mind of its own
+    const goalZ=me===-1?1:lens?1/lens.u:Skydive.zoom(s.plan?this.dungeonZoom(s):camp?this.campZoom():CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
+    this.zoomNow=this.round===s.round&&this.zoomNow&&!lens?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*(sky?.air==='chute'?14:camp?5:2.5))):goalZ;
     const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     // The height this zoom stands for: what is in the sky is drawn as seen from there.
     this.viewH=me===-1||s.plan||camp?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
@@ -3147,7 +3155,8 @@ class Arena {
     const meP=s.players[me];
     const myDrone=meP?.alive&&meP.piloting?(s.missiles||[]).find(m=>m.drone&&m.owner===me):null;
     const target=myDrone||(meP?.alive?meP:(meP?.team&&s.players.find(p=>p.alive&&p.team===meP.team))||s.players.find(p=>p.alive));
-    if(target&&(this.worldW>VW||this.worldH>VH)){
+    if(lens){this.camX=lens.x-VW/2;this.camY=lens.y-VH/2;}
+    else if(target&&(this.worldW>VW||this.worldH>VH)){
       // In the sky, look at where the hero is drawn, not at the ground below; under the canopy a bit higher.
       const up=target.air==='chute'?Skydive.height(target.alt??0):0, open=target.air==='chute'?Math.max(0,Math.min(1,Skydive.opening(target.alt)*2)):0;
       const g=camGoal(target.air==='chute'?{x:target.x,y:target.y-Skydive.lift(up,target.y)-26*open*Math.min(1,up*12)}:
@@ -3158,8 +3167,10 @@ class Arena {
     }else if(!target||Z===1){
       this.camX=0; this.camY=0;
     }
-    this.camX=Math.max(0,Math.min(Math.max(0,this.worldW-VW),this.camX));
-    this.camY=Math.max(0,Math.min(Math.max(0,this.worldH-VH),this.camY));
+    if(!lens){
+      this.camX=Math.max(0,Math.min(Math.max(0,this.worldW-VW),this.camX));
+      this.camY=Math.max(0,Math.min(Math.max(0,this.worldH-VH),this.camY));
+    }
 
     // Snap the camera to whole screen pixels so the pixel art stays crisp while scrolling.
     const camX=Math.round(this.camX*Z)/Z, camY=Math.round(this.camY*Z)/Z;

@@ -114,9 +114,9 @@ function activeName(){
 // load, so two tabs of one browser differ too.
 const guestName='Tân binh '+(100+Math.floor(Math.random()*900));
 // Kept in memory too: storage may be blocked (inside a frame, private browsing).
-let guestHero=read('guest-hero')||'red';
+let guestHero=read('guest-hero')||'';   // '': nobody has been chosen on this machine yet
 function activeStarter(){
-  const st=starterById(getAccount()?.tankId||guestHero);
+  const st=starterById(getAccount()?.tankId||guestHero||'red');
   return PLAYABLE.includes(st)?st:STARTERS[0];
 }
 function chooseHero(id){
@@ -786,10 +786,12 @@ function openDungeon(){
 
 // ---- Quán Trọ Miệng Hầm: the inn before the dungeon (camp.js, camp-art.js, camp-ui.js) ----------
 // What you keep between runs: rules in journey.js, stored in this browser.
-let journey=Journey.load(read('hanhtrinh')), innSpot=null, innTalk=null, innTurn=0, lastMates=2;
+let journey=Journey.load(read('hanhtrinh')), innSpot=null, innTalk=null, innTurn=0, lastMates=2, innPick=null;
 Journey.heroName=id=>starterById(id).name;
 const saveJourney=()=>save('hanhtrinh',Journey.text(journey));
 const CAMP_OPTS={mode:'camp',cols:Camp.COLS,rows:Camp.ROWS,zone:false,roundTime:0,target:99,learn:false};
+// You come in as nobody: the hall, everybody at work, and you tap the one you want to be. Whoever
+// steps out is who you are until you leave: nothing inside changes it.
 // back: what the run that just ended brought home {cheer, fresh: [bosses beaten for the first time]}.
 function startInn(back={}){
   const st=activeStarter();
@@ -797,8 +799,69 @@ function startInn(back={}){
   innSpot=innTalk=null;
   begin('solo',[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
     ...[1,2,3].map(()=>({name:'Bù Nhìn',bot:true,color:0,tankId:'green',team:'dummy'}))],0,{...CAMP_OPTS});
-  arena.inn={j:journey,hero:st.id,spot:null,talk:null,touch:touch.matches,cheer:back.cheer||0,fresh:back.fresh||[]};
+  const last=getAccount()?.tankId||guestHero, {x}=Camp.JOBS[last]||Camp.FIRE;
+  innPick={on:'',hover:'',last,since:0,x,y:Camp.H/2};
+  arena.inn={j:journey,hero:'',spot:null,talk:null,touch:touch.matches,cheer:back.cheer||0,fresh:back.fresh||[],pick:innPick};
+  $('battle').classList.add('picking');
+  layout();drawPick();
   sound('vaoquan');
+}
+function drawPick(){
+  const box=$('pick'),{on,last}=innPick;
+  box.hidden=false;box.classList.toggle('one',!!on);box.classList.toggle('left',!!on&&arena.campFar(on));
+  box.innerHTML=on?CampUI.hero(journey,starterById(on),Engine.CHARACTERS[on],PLAYABLE.some(q=>q.id===on)):CampUI.choose(last&&starterById(last).name,touch.matches,journey.runs);
+  for(const c of box.querySelectorAll('canvas'))HudArt.show(c,c.dataset.art);
+  const act={truoc:()=>lookNext(-1),sau:()=>lookNext(1),lai:()=>lookAt(''),chon:()=>takeHero(innPick.on),cu:()=>takeHero(innPick.last)};
+  for(const b of box.querySelectorAll('[data-go]'))press(b,()=>{unlock();b.blur();if(innPick)act[b.dataset.go]()});
+}
+// Look at one of them close up ('': at everybody again).
+function lookAt(id){
+  if(!innPick||innPick.on===id)return;
+  if(id){const q=Camp.JOBS[id];innPick.x=q.x;innPick.y=q.y}
+  innPick.on=id;innPick.hover='';innPick.since=0;pickPress=null;
+  canvas.style.cursor='';
+  sound('click');drawPick();
+}
+function lookNext(step){
+  const all=Camp.ORDER,k=all.indexOf(innPick.on);
+  lookAt(k<0?innPick.last||all[step>0?0:all.length-1]:all[(k+step+all.length)%all.length]);
+}
+function endPick(){innPick=pickPress=null;canvas.style.cursor='';$('pick').hidden=true;$('pick').innerHTML='';$('battle').classList.remove('picking')}
+function takeHero(id){
+  if(!innPick||!PLAYABLE.some(q=>q.id===id))return;
+  const st=starterById(id),p=state.players[0],[x,y]=Camp.out(id),home=Camp.JOBS[id];
+  chooseHero(id);
+  engine.switchHero(0,id);
+  Object.assign(p,{x,y,a:Math.PI/2,color:st.colorIndex});
+  arena.tracks[0]={x,y,dist:0,kick:0};
+  arena.inn.hero=id;arena.inn.pick=null;arena.campLeave(home.x,home.y);
+  endPick();release();
+  $('hud-me').replaceWith(dressMine(buildScoreCard({name:activeName()},st.colorIndex,'hud-me')));
+  gauge=fresh();
+  sound('pickup');buzz(20);
+  layout();requestAnimationFrame(layout);
+}
+// Keys while you choose. true: this one was ours.
+function pickKey(e){
+  const step={ArrowLeft:-1,KeyA:-1,ArrowUp:-1,KeyW:-1,ArrowRight:1,KeyD:1,ArrowDown:1,KeyS:1}[e.code];
+  if(step){e.preventDefault();lookNext(step);return true}
+  if(['Enter','NumpadEnter','Space','KeyE','KeyF'].includes(e.code)){
+    e.preventDefault();
+    if(!e.repeat){unlock();if(innPick.on)takeHero(innPick.on);else lookNext(1)}
+    return true;
+  }
+  if((e.code==='Escape'||e.code==='Backspace')&&innPick.on){e.preventDefault();lookAt('');return true}
+  return e.code!=='Escape'&&e.code!=='KeyP';
+}
+// The mouse or a finger on the hall: a tap is a choice, a drag looks round (upright phones see only part of it).
+let pickPress=null;
+const pickPoint=e=>{const r=canvas.getBoundingClientRect(),k=arena.W/r.width/arena.zoom;return {k,x:(e.clientX-r.left)*k+arena.camX,y:(e.clientY-r.top)*arena.H/r.height/arena.zoom+arena.camY}};
+const pickHero=e=>{const q=pickPoint(e);return Camp.heroAt(q.x,q.y,(e.pointerType==='touch'?20:7)*q.k)};
+function pickDown(e){
+  if(e.button>0||pickPress)return;
+  e.preventDefault();unlock();
+  pickPress={id:e.pointerId,x:e.clientX,y:e.clientY,px:innPick.x,py:innPick.y,drag:false};
+  try{canvas.setPointerCapture(e.pointerId)}catch{}
 }
 function leaveInn(){if(playing&&mapOpts.mode==='camp')quit()}
 // A panel over the inn: everything waits while it is open.
@@ -847,29 +910,21 @@ function useSpot(spot=innSpot){
     case 'viec':innBoard('Việc Đang Treo',CampUI.jobs);break;
     case 'chu':case 'khach':talkTo(spot.id);break;
     // The first press says hello, the next one opens the counter.
-    case 'bep':if(spot.closed||news('bep'))talkTo('bep',spot.closed?[160,330]:undefined);else innBoard('Bếp Của Bác Mập',CampUI.kitchen);break;
-    case 'tho':if(spot.closed||news('tho'))talkTo('tho',spot.closed?[1300,320]:undefined);else innBoard('Xưởng Rèn',CampUI.forge);break;
+    case 'bep':if(spot.closed||news('bep'))talkTo('bep');else innBoard('Bếp Của Bác Mập',CampUI.kitchen);break;
+    case 'tho':if(spot.closed||news('tho'))talkTo('tho');else innBoard('Xưởng Rèn',CampUI.forge);break;
     case 'thu':if(spot.closed||news('thu'))talkTo('thu');else innBoard('Chuồng Thú',CampUI.pets);break;
-    case 'rua':if(news('rua'))talkTo('rua',[1352,770]);else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
+    case 'rua':if(news('rua'))talkTo('rua');else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
     case 'dau':openModePicker();paused=true;dismiss=()=>{hide();paused=false;lastTime=performance.now()};$('back').hidden=false;break;
     case 'trong':arena.jolt.trong=.5;sound('trong');break;
-    case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Tủm! Ba con cùng nổi lên, há miệng chờ.',[1106,310],3);break;
+    case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Tủm! Ba con cùng nổi lên, há miệng chờ.',[spot.x,spot.y-60],3);break;
     case 'lan':arena.jolt.lan=4;sound('trong');setTimeout(()=>sound('trong'),420);setTimeout(()=>sound('trong'),840);break;
-    case 'doi':{
-      chooseHero(spot.hero);
-      engine.switchHero(0,spot.hero);
-      arena.inn.hero=spot.hero;innSpot=null;
-      const st=starterById(spot.hero);
-      state.players[0].color=st.colorIndex;
-      innSay('doi',st.name+' · '+Journey.rank(journey,st.id).name+'. '+st.skillTitle+'.',[state.players[0].x,state.players[0].y+8],4);
-      sound('pickup');break;
-    }
+    case 'ban':talkTo(spot.hero,[Camp.JOBS[spot.hero].x,Camp.JOBS[spot.hero].y]);break;
   }
 }
 // Every frame in the inn: what is in reach, who is still talking, the button for a thumb.
 function innStep(now){
   const p=state.players[0], list=Camp.spots(journey,arena.inn.hero);
-  innSpot=p.alive?Camp.near(list,p.x,p.y):null;
+  innSpot=p.alive&&!innPick?Camp.near(list,p.x,p.y):null;
   if(innTalk&&now>innTalk.until)innTalk=null;
   Object.assign(arena.inn,{j:journey,spot:innSpot,talk:innTalk,touch:touch.matches});
   const btn=$('use-btn'), act=innSpot?innSpot.act+(innSpot.hero?' '+starterById(innSpot.hero).name:''):'';
@@ -1061,11 +1116,11 @@ function openModePicker(){
       '<span class="mode-cta">Chơi ngay →</span>'+
     '</button>'
   ).join('');
+  const inInn=playing&&mapOpts.mode==='camp';   // there you already are somebody
   panel('Chọn Chế Độ Chơi',
-    '<p>Chọn nhân vật, rồi chọn 1 chế độ để đấu ngay cùng máy:</p>'+
-    heroBar()+
+    (inInn?'<p>Bạn đang là <b>'+activeStarter().name+'</b>. Chọn 1 chế độ để đấu ngay cùng máy:</p>':'<p>Chọn nhân vật, rồi chọn 1 chế độ để đấu ngay cùng máy:</p>'+heroBar())+
     '<div class="mode-grid">'+cards+'</div>',hide,true);
-  wireHeroBar();
+  if(!inInn)wireHeroBar();
   for(const btn of modal.querySelectorAll('.mode-card')){
     btn.onclick=()=>startOfflineMode(btn.dataset.mode);
   }
@@ -1102,7 +1157,7 @@ function release(){
 }
 function quit(){
   net?.close();net=null;playing=false;paused=false;
-  cancelAnimationFrame(frame);release();hide();
+  cancelAnimationFrame(frame);release();hide();endPick();
   $('home').hidden=false;$('battle').hidden=true;$('battle').classList.remove('mapped');padOn=false;
   state=engine=previous=arena=null;
 }
@@ -1435,6 +1490,7 @@ function toggleMap(){
 const controls=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyR','KeyN','KeyM','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Comma','Period'];
 window.addEventListener('keydown',e=>{
   if(!playing||modal.open)return;
+  if(innPick&&pickKey(e))return;
   if(e.code==='Escape'||e.code==='KeyP'){
     if(!e.repeat){
       e.preventDefault();
@@ -1684,6 +1740,7 @@ function aimMouse(e){
 }
 window.addEventListener('pointermove',aimMouse);
 canvas.onpointerdown=e=>{
+  if(innPick&&playing&&!modal.open){pickDown(e);return}
   if(e.button!==0||e.pointerType==='touch'||!playing||modal.open)return;
   e.preventDefault();aimMouse(e);unlock();
   // Clicking the corner minimap or full map toggles the tactical map instead of firing!
@@ -1701,6 +1758,27 @@ window.addEventListener('pointercancel',e=>{
   if(e.pointerType!=='touch')trigger=false;
 });
 canvas.oncontextmenu=e=>e.preventDefault();
+// Choosing a hero in the inn (pickDown began it).
+canvas.addEventListener('pointermove',e=>{
+  if(!innPick||modal.open)return;
+  if(pickPress?.id===e.pointerId){
+    const dx=e.clientX-pickPress.x,dy=e.clientY-pickPress.y;
+    if(!pickPress.drag&&Math.hypot(dx,dy)<10)return;
+    pickPress.drag=true;
+    if(!innPick.on){const {k}=pickPoint(e);innPick.x=pickPress.px-dx*k;innPick.y=pickPress.py-dy*k}
+  }else if(e.pointerType!=='touch'){
+    innPick.hover=innPick.on?'':pickHero(e);
+    canvas.style.cursor=pickHero(e)?'pointer':'';
+  }
+});
+canvas.addEventListener('pointerup',e=>{
+  if(!innPick||pickPress?.id!==e.pointerId)return;
+  const tapped=!pickPress.drag;pickPress=null;
+  if(tapped&&!modal.open)lookAt(pickHero(e));   // the floor: back to everybody
+});
+canvas.addEventListener('pointercancel',()=>{pickPress=null});
+// No click after the touch: it would land on a button of the card this very tap has opened.
+canvas.addEventListener('touchend',e=>{if(innPick&&e.cancelable)e.preventDefault()},{passive:false});
 
 function input(i){
   const down=(a,b)=>(i===0&&keys.has(a))||((i===1||mode!=='shared')&&keys.has(b));
@@ -1787,8 +1865,14 @@ function buildScoreCard(entry,ci,idAttr=''){
   return el;
 }
 
+// Your own card has your face and the numbers.
+function dressMine(card){
+  card.classList.add('mine');
+  const face=document.createElement('canvas');face.className='face';face.width=face.height=24;card.prepend(face);
+  return card;
+}
 function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
-  cancelAnimationFrame(frame);release();hide();
+  cancelAnimationFrame(frame);release();hide();endPick();
   const byIdx=['green','red','green','red'];
   const roster=rosterInput.map((entry,i)=>typeof entry==='string'?
     {name:entry,bot:type==='solo'&&i>0,color:i%4,tankId:byIdx[i%4]||'green',team:''}:
@@ -1858,12 +1942,8 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     scoresEl.append(rivalCard);
   }
 
-  // Your own card has your face and the numbers.
   const mine=$('hud-me')||(mode!=='shared'&&scoresEl.children[me]);
-  if(mine){
-    mine.classList.add('mine');
-    const face=document.createElement('canvas');face.className='face';face.width=face.height=24;mine.prepend(face);
-  }
+  if(mine)dressMine(mine);
   $('turn').hidden=!document.fullscreenEnabled||!!document.fullscreenElement;
   setTimeout(()=>{$('turn').hidden=true},9000);
   layout();requestAnimationFrame(layout);
@@ -2115,9 +2195,9 @@ function pause(){
   function resume(){hide();paused=false;lastTime=performance.now()}
   if(mapOpts.mode==='camp'){
     // Every counter of the inn one tap away, for whoever does not feel like walking.
-    const list=Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
-    panel('Quán Trọ Miệng Hầm','<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p><div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
-      '<button id="resume">Tiếp tục</button>'+padButtons()+'<button id="leave">Về màn hình chính</button>',resume);
+    const list=innPick?[]:Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
+    panel('Quán Trọ Miệng Hầm',(innPick?'<p>Chạm vào một tướng để chọn người đi cùng bạn.</p>':'<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p>')+'<div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
+      '<button id="resume">Tiếp tục</button>'+padButtons()+'<button id="leave">'+(innPick?'Về màn hình chính':'Về màn hình chính (vào lại để chọn tướng khác)')+'</button>',resume);
     wirePad();
     for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
     $('resume').onclick=resume;$('leave').onclick=quit;
@@ -2129,7 +2209,7 @@ function pause(){
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
       padOn&&run?'<p>Tài Lẻ đang có</p><span class="run-perks big">'+(perkIcons(state.players[me].perks)||'Chưa có')+'</span>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
-    (!net?run?'<button id="to-inn">'+(padOn?'Về quán trọ (vẫn tính)':'Về quán trọ (phần đã đi vẫn được tính)')+'</button>':'<button id="switch-mode">'+(padOn?'Đổi tướng, chế độ':mapOpts.bossTest?'Chọn Quái Trùm khác':'Đổi nhân vật hoặc chế độ')+'</button>':'')+
+    (!net?run?'<button id="to-inn">'+(padOn?'Về quán trọ (vẫn tính)':'Về quán trọ (phần đã đi vẫn được tính)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
   wirePad();
   if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
@@ -2480,7 +2560,7 @@ function hud(s){
     hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
   let hint=touch.matches?thumb:
     keysHint+(hasMap?' · M bản đồ':'');
-  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):isCamp&&!skillHold?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
+  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):innPick?[innPick.on?'Enter chọn · ← → xem người khác · Esc xem cả quán':'Bấm vào một tướng để xem, rồi chọn · ← → cũng được','#ffe27a']:isCamp&&!skillHold?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(tip)[hint,color]=tip;
   else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
@@ -2640,15 +2720,26 @@ function interpolate(t){
 }
 
 let lastTime=0,testSpeed=1,simTime=0;
+const told=new Set();
+// One step of the match, one picture. An error in it costs that picture, never the match: the
+// next one is asked for all the same. The error still reaches the console, once.
 function loop(now){
   if(!playing||finished)return;
+  let over=false;
+  try{over=turn(now)}catch(e){
+    arena.mend();
+    if(!told.has(e.message)){told.add(e.message);setTimeout(()=>{throw e})}
+  }
+  if(!over&&playing&&!finished)frame=requestAnimationFrame(loop);
+}
+function turn(now){
   const rawDt=Math.min(.1,Math.max(0,(now-lastTime)/1000));
   lastTime=now;
   const inTest=Boolean(engine&&(mapOpts.mode==='test'||mapOpts.bossTest));
   const dt=inTest?rawDt*testSpeed:rawDt;
   if(!paused){
     if(inTest)simTime+=dt;
-    const mine=input(0);
+    const mine=innPick?{}:input(0);   // nobody to move yet
     if(engine){
       const inputs=remoteInputs.map((v,i)=>{
         if(now-inputAt[i]>600)return {};
@@ -2688,9 +2779,8 @@ function loop(now){
       const meP=mode==='shared'?null:state.players[me];
       const ground=meP?.alive&&meP.air!=='plane'&&meP.air!=='chute'&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
       if(ground!==lastGround){if(ground==='b')sound('bush');else if(ground==='w')sound('splash');lastGround=ground;}
-      if(state.phase==='end'){result();return}
+      if(state.phase==='end'){result();return true}
     }
   }
-  frame=requestAnimationFrame(loop);
 }
 })();

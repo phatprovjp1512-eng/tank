@@ -209,9 +209,11 @@ Object.assign(Arena.prototype, {
   },
 
   // ---- The camera: further out than in the other modes, more so against a boss, and it leans toward
-  // what you are fighting so the danger is in the picture.
+  // what you are fighting so the danger is in the picture. The two go together: closer without the
+  // longer lean puts one warning in four outside the picture instead of one in five.
   dungeonZoom(s) {
-    return (s.dg.boss >= 0 && s.players[s.dg.boss]?.alive ? .94 : 1.12) * this.near;   // wider Soul Knight framing for towering bosses
+    const boss = s.dg.boss >= 0 && s.players[s.dg.boss]?.alive;
+    return (this.pad ? boss ? .98 : 1.18 : boss ? .96 : 1.22) * this.near;   // wider Soul Knight framing for towering bosses
   },
   dungeonFocus(s, target) {
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
@@ -219,8 +221,9 @@ Object.assign(Arena.prototype, {
     if (s.dg.intro && chief) return {x: chief.x, y: chief.y + 50};
     if (chief) { x = chief.x - target.x; y = chief.y - target.y; n = 1; } else for (const p of s.players) if (p.alive && p.tankId === 'mob' && Math.hypot(p.x - target.x, p.y - target.y) < 620) { x += p.x - target.x; y += p.y - target.y; n++; }
     if (!n) return target;
-    const far = chief ? [230, 125] : [150, 85];
-    return {x: target.x + clamp(x / n * .42, -far[0], far[0]), y: target.y + clamp(y / n * .5, -far[1], far[1])};
+    // You stay well inside the picture, clear of the thumbs and the cards.
+    const Z = this.dungeonZoom(s), far = [this.W / Z * (chief ? .28 : .26), this.H / Z * (chief ? .26 : .25)];
+    return {x: target.x + clamp(x / n * .62, -far[0], far[0]), y: target.y + clamp(y / n * .7, -far[1], far[1])};
   },
 
   // ---- Flat on the ground: spikes, stairs, puddles, warnings ---------------------------------------
