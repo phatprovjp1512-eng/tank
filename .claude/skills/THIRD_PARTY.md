@@ -1,12 +1,13 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười lăm skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười sáu skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
 | Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
 | Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
+| Nét riêng, cơ chế lõi mới, game thấy giống game khác | `tank-rush-identity` | `game-seed-expansion`, `game-design-brainstorming`, `game-loop-design`, `game-design-stress-test`, `team-combat-paradigms`, `prototype-fast`, `game-pitch-document`, `eval-driven-game-development` |
 | Chiều sâu lối chơi: Tài Lẻ, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Trùm: thanh Thế, giai đoạn, điểm yếu, huy chương | `tank-rush-boss` | `boss-paradigms`, `game-bosses`, `enemy-design`, `combat-design` |
@@ -203,6 +204,34 @@ Ngày lấy về: 23/12/2026.
 `tank-rush-hud` do Claude viết cho repo này, kèm công cụ chụp HUD ở sáu cỡ màn hình (`hud-shots.cjs`). Đã dò các tệp tìm lệnh cài đặt, lệnh mạng, chú thích ẩn và ký tự ẩn: không có. Không skill nào có script để chạy.
 
 Đã xem nhưng không lấy: MengTo `build-mobile-threejs-games` (mỏng, viết cho 3D), trojan-lord/hermes-cuso `mobile-game-controls` và openai `game-ui-frontend` (không thấy giấy phép ở gốc repo), a5c-ai `game-hud` (chỉ vài dòng), thedivergentai `gd-agentic-skills` (LGPL, viết cho Godot).
+
+## Skill nét riêng và cơ chế lõi
+
+Ngày lấy về: 23/12/2026.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã sửa |
+| --- | --- | --- | --- | --- |
+| `game-design-brainstorming`, `game-seed-expansion`, `game-loop-design`, `game-design-stress-test`, `game-pitch-document` | github.com/kbravh/skills (`game-design-brainstorming/skills`) | MIT | `1a68d5e5e5d1` | Mô tả viết lại cho ngắn, thêm một dòng ghi chú; nội dung giữ nguyên |
+| `prototype-fast` | github.com/gamedev-skills/awesome-gamedev-agent-skills (`skills/workflows/prototype-fast`) | Apache 2.0 (kèm `NOTICE`) | `2edd54a2af72` | Mô tả viết lại, thêm một dòng ghi chú, rút danh sách skill liên quan |
+| `eval-driven-game-development` | github.com/edhahn/agent-skills | MIT | `ffc6fc4bf140` | Mô tả viết lại, thêm một dòng ghi chú; bỏ tệp về game cờ và bảng skill liên quan |
+| `team-combat-paradigms` | github.com/koisama0411/act-combat-design | MIT | `167f80465fb5` | Chép thêm 6 trong 24 tệp tham khảo (phối hợp đội, quy tắc, đòn đánh, chấm điểm, tra cứu); SKILL.md do Claude viết; bỏ phần quay thưởng, quy trình duyệt, tự gọi agent |
+
+`tank-rush-identity` do Claude viết cho repo này, kèm công cụ đo quái chết vì đâu (`kill-source.cjs`).
+
+Đã kiểm tra trước khi chép: đọc SKILL.md, dò mọi tệp tìm lệnh cài đặt, lệnh mạng, địa chỉ web, lời nhắc chèn ẩn, chú thích HTML ẩn, ký tự Unicode ẩn: không có. Không skill nào có script để chạy.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| tachyon-beep/skillpacks (`bravos-systems-as-experience`) | Mỗi tệp chỉ là khung mục lục khoảng 1 KB; giấy phép CC BY-SA |
+| Randroids-Dojo `funclimb`, `randroid-game-feel` | Cái đầu cần hội đồng nhiều AI và bộ chạy riêng; cái sau trùng `game-feel`, `control-feel`, `refining-game-prototypes` |
+| edhahn `game-designer` | Trùng `game-designer` đã có |
+| Firzus `gamification` | Viết cho ứng dụng; trùng `retention-strategy` |
+| MengTo `design-action-combat`, `tune-enemy-ai`, `procedural-dungeons`, `build-game-cooking`, `build-elemental-spells`, `game-dev-combat-skill-polish` | Trùng `combat-design`, `game-ai`, `procedural-gen`; viết cho 3D; phép nguyên tố không hợp game này; cái cuối bắt gọi nhiều agent |
+| awesome-gamedev-agent-skills `tower-defense`, `survival-crafting` | Tốt, để dành: chỉ lấy nếu chọn hướng giữ quán hoặc khiêng đồ |
+| Donchitos `brainstorm`, `prototype` | Cần bộ khung và hook riêng của họ |
+| jwynia/agent-skills, PlayableIntelligence, pax-k, tolitius | Không thấy tệp giấy phép ở gốc repo |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

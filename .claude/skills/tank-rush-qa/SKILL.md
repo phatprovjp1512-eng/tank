@@ -71,6 +71,7 @@ Các công cụ dưới đây, chạy khi sửa đúng phần đó (không bắt
 | Chiêu của tướng | `node .claude/skills/tank-rush-visual-depth/scripts/skill-shots.cjs <thư mục> [tướng…] [--fire]` |
 | Hình trong hầm | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> 1fight:4 2boss:6` |
 | Tài Lẻ: cái nào mạnh, cái nào vô dụng, hai cái có ăn khớp không | `node .claude/skills/tank-rush-depth/scripts/talent-report.cjs 12` (45 giây) |
+| Lối chơi trong hầm: quái chết vì đâu | `node .claude/skills/tank-rush-identity/scripts/kill-source.cjs 20` (40 giây) |
 | Một hiệu ứng, từng khung hình | `node .claude/skills/tank-rush-visual-depth/scripts/fx-strip.cjs <ảnh.png> boom dap --mode explore --grey` |
 | Vòng vẽ, hiệu ứng, bot | `node .claude/skills/tank-rush-performance/scripts/perf-report.cjs` (dựng bản một tệp trước) |
 

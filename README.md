@@ -539,6 +539,7 @@ node bundle.cjs Tank-Rush.html
 | `node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs <thư mục> [cảnh] [--on=phone,pc]` | Không phải test: chụp màn hình trận ở sáu cỡ màn hình, mười cảnh. Cần Playwright. |
 | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> [cảnh]` | Không phải test: chụp Hầm Ngục theo cảnh, ví dụ `1fight:4 2boss:6 3plan`. Cần Playwright. |
 | `node .claude/skills/tank-rush-depth/scripts/talent-report.cjs [số trận] [--with doc] [--hero blade]` | Không phải test: bot đánh một phòng Hầm Ngục với từng Tài Lẻ để xem cái nào có ích, cái nào không, và hai cái có ăn khớp không. Khoảng 45 giây. |
+| `node .claude/skills/tank-rush-identity/scripts/kill-source.cjs [số lượt] [--size 4]` | Không phải test: bot đi Hầm Ngục, in quái chết vì đòn của tướng, đồ tự đánh, độc và lửa, chông hay thùng nổ. Dùng để so trước và sau khi đổi lối chơi. |
 | `node .claude/skills/tank-rush-boss/scripts/boss-report.cjs [số trận] [--boss nghe] [--tier 3]` | Không phải test: bot đấu từng trùm. In tỉ lệ thắng, số giây mỗi giai đoạn, số lần vỡ Thế. |
 | `node .claude/skills/tank-rush-boss/scripts/boss-shots.cjs <thư mục> vua@hut nghe#3 phong-suoi` | Không phải test: chụp đúng khoảnh khắc của trùm, phòng lạ, hiệu ứng Tài Lẻ. Cần Playwright. |
 | `node .claude/skills/tank-rush-camp/scripts/camp-shots.cjs <thư mục>` | Không phải test: chụp quán trọ. Cần Playwright. |
