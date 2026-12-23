@@ -176,7 +176,8 @@ for(let n=0;n<45;n++){
     let threat=0;for(let k=0;k<60*12;k++){safe(e);e.step(1/60,[]);threat+=s.marks.length+s.bullets.filter(b=>b.foe).length>0;}
     assert(threat>60,'the boss attacks');
     e.damage(m.slot,0,m.p.hp-m.p.maxHp*.4,{base:true,pierceArmor:true});
-    for(let k=0;k<60*8;k++){safe(e);e.step(1/60,[]);}
+    // A talent (thorns, bombs) may finish it by itself: stop there, before the two walk down the stairs they stand on.
+    for(let k=0;k<60*8&&!s.dg.stairs;k++){safe(e);e.step(1/60,[]);}
     kill(e);
     assert(s.players.every(p=>p.team!=='mob'||!p.alive),'its helpers go with it');
     if(floor===3)break;

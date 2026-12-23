@@ -205,13 +205,12 @@ Object.assign(Arena.prototype, {
     this.lit = s.plan.rooms.map((_, n) => n ? 0 : 1);
     this.gate = s.plan.doors.map((_, k) => s.dg.shut[k] === '1' ? 1 : 0);
     this.dgTime = s.time; this.clearText = 0; this.dying = null;
-    const wide = this.ctx.canvas.clientWidth || 960; this.near = wide < 620 ? 1.26 : 1;   // closer on a phone
   },
 
   // ---- The camera: further out than in the other modes, more so against a boss, and it leans toward
   // what you are fighting so the danger is in the picture.
   dungeonZoom(s) {
-    return (s.dg.boss >= 0 && s.players[s.dg.boss]?.alive ? 1 : 1.12) * (this.near || 1);
+    return (s.dg.boss >= 0 && s.players[s.dg.boss]?.alive ? 1 : 1.12) * this.near;   // closer on a phone (view)
   },
   dungeonFocus(s, target) {
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
@@ -248,8 +247,6 @@ Object.assign(Arena.prototype, {
   },
   outlined(text, x, y, color, size = 11, align = 'center') {
     const c = this.ctx;
-    // A small screen shrinks the whole picture: small print grows to stay readable, titles do not need to.
-    if (this.near > 1 && size < 20) size = Math.round(size * (size < 13 ? 1.36 : 1.2));
     c.font = '900 ' + size + 'px VN, sans-serif'; c.textAlign = align; c.lineWidth = Math.max(3, size / 4); c.strokeStyle = INK; c.lineJoin = 'round';
     c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y);
   },
@@ -534,7 +531,7 @@ Object.assign(Arena.prototype, {
 
   // ---- Light: the room you are in is bright, rooms you know are dim, the rest is dark -----------------
   dungeonLight(s, target, Z, camX, camY, t, dt) {
-    const c = this.ctx, w = 240, h = 144, k = w / 960, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d');
+    const c = this.ctx, w = Math.round(this.W / 4), h = Math.round(this.H / 4), k = w / this.W, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d');
     const seen = s.dg.seen, here = s.plan.rooms.findIndex(r => target && target.x > r.x0 * T - 20 && target.x < (r.x1 + 1) * T + 20 && target.y > r.y0 * T - 20 && target.y < (r.y1 + 1) * T + 20);
     d.globalCompositeOperation = 'copy'; d.fillStyle = 'rgba(9, 7, 22, .95)'; d.fillRect(0, 0, w, h);
     d.globalCompositeOperation = 'destination-out';
@@ -558,14 +555,14 @@ Object.assign(Arena.prototype, {
     if (target) lamp(target.x, target.y, 330, 1);
     this.blastLight(lamp);
     s.players.forEach(p => { if (p.alive && p.team === 'hero' && p !== target) lamp(p.x, p.y, 190, .8); });
-    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, 960, 576); c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
   },
 
   // ---- On top of the picture: boss bar, titles --------------------------------------------------------
   dungeonHud(s, me, t, dt) {
-    const c = this.ctx, dg = s.dg, meP = s.players[me];
-    // The talents you have, top left.
-    if (meP?.perks?.length) {
+    const c = this.ctx, dg = s.dg, meP = s.players[me], HW = this.hudW, X = HW / 2, low = this.hudH - 576, {x: TX, w: TW, y: TY} = this.top;
+    // The talents you have, top left. A phone has your cards there: it lists them when the game is paused.
+    if (meP?.perks?.length && !this.pad) {
       const count = new Map();
       for (const id of meP.perks) count.set(id, (count.get(id) || 0) + 1);
       let k = 0;
@@ -578,49 +575,51 @@ Object.assign(Arena.prototype, {
     }
     if (s.phase === 'countdown') {
       const floor = Dungeon.FLOORS[dg.floor - 1];
-      c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, 386, 960, 78);
-      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), 480, 424, '#ffcf40', 28);
-      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, 480, 449, '#d8d2f0', 13);
+      c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, low + 386, HW, 78);
+      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), X, low + 424, '#ffcf40', this.fit(28));
+      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, X, low + 449, '#d8d2f0', this.fit(13));
     }
     if (s.phase === 'play' && !dg.intro) this.dungeonArrows(s, me, t);
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
     if (chief && s.phase !== 'end') {
-      const def = MOBS[chief.kind], boss = def.big === 2, w = boss ? 420 : 280, x = 480 - w / 2, y = 34, f = clamp(chief.hp / chief.maxHp, 0, 1);
+      const def = MOBS[chief.kind], boss = def.big === 2, w = Math.round(Math.min(boss ? this.pad ? 340 : 420 : 280, TW - 24)), x = Math.round(TX - w / 2), y = TY + (this.pad ? 29 : 34), f = clamp(chief.hp / chief.maxHp, 0, 1);
       this.bossLag = this.bossWho === chief.kind ? Math.max(f, this.bossLag - dt * .35) : f; this.bossWho = chief.kind;
       c.fillStyle = INK; c.fillRect(x - 4, y - 4, w + 8, 20); c.fillStyle = boss ? '#d6961e' : '#8d88a6'; c.fillRect(x - 2, y - 2, w + 4, 16);
       c.fillStyle = '#2a1420'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffe0b0'; c.fillRect(x, y, w * this.bossLag, 12); c.fillStyle = '#c5233a'; c.fillRect(x, y, w * f, 12); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, w * f, 4);
-      if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(480 - 1, y, 2, 12); }
-      this.outlined(def.name.toUpperCase(), 480, y - (this.near > 1 ? 12 : 9), '#ffe6c0', 15);
+      if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(Math.round(TX) - 1, y, 2, 12); }
+      this.outlined(def.name.toUpperCase(), TX, y - 9, '#ffe6c0', 15);
     } else this.bossWho = '';
     if (dg.intro && MOBS[dg.intro.k]) {
       // The curtain: two bars and a name.
       const full = MOBS[dg.intro.k].big === 2 ? 2.8 : 1.6, age = full - dg.intro.t, a = Math.min(1, age * 5, dg.intro.t * 4), slide = (1 - Math.min(1, age * 4)) * 260;
       c.save(); c.globalAlpha = a;
-      if (full > 2) { c.fillStyle = 'rgba(8, 6, 16, .92)'; c.fillRect(0, 0, 960, 54 * a); c.fillRect(0, 576 - 54 * a, 960, 54 * a); }
-      c.fillStyle = 'rgba(12, 8, 22, .72)'; c.fillRect(0, 392, 960, 84); c.fillStyle = '#c5233a'; c.fillRect(0, 392, 960, 3); c.fillRect(0, 473, 960, 3);
-      this.outlined(MOBS[dg.intro.k].name.toUpperCase(), 480 - slide, 440, '#ffe6c0', 38);
-      this.outlined(MOBS[dg.intro.k].title || 'Tinh anh gác tầng này', 480 + slide, 464, '#ff9a7a', 15);
+      if (full > 2) { c.fillStyle = 'rgba(8, 6, 16, .92)'; const tall = this.pad ? 34 : 54; c.fillRect(0, 0, HW, tall * a); c.fillRect(0, this.hudH - tall * a, HW, tall * a); }
+      c.fillStyle = 'rgba(12, 8, 22, .72)'; c.fillRect(0, low + 392, HW, 84); c.fillStyle = '#c5233a'; c.fillRect(0, low + 392, HW, 3); c.fillRect(0, low + 473, HW, 3);
+      this.outlined(MOBS[dg.intro.k].name.toUpperCase(), X - slide, low + 440, '#ffe6c0', this.fit(38));
+      this.outlined(MOBS[dg.intro.k].title || 'Tinh anh gác tầng này', X + slide, low + 464, '#ff9a7a', 15);
       c.restore();
     } else if (s.plan.rooms[dg.room] && dg.shut.includes('1') && dg.wave[1] > 1) {
-      this.outlined('ĐỢT ' + Math.max(1, dg.wave[0]) + '/' + dg.wave[1], 480, chief ? 72 : 34, '#ffcf40', 15);
+      this.outlined('ĐỢT ' + Math.max(1, dg.wave[0]) + '/' + dg.wave[1], TX, TY + (chief ? 72 : 34), '#ffcf40', 15);
     }
     this.dungeonNotes(s, me, t, dt);
     if (this.clearText > 0) {
       this.clearText -= dt;
-      c.save(); c.globalAlpha = Math.min(1, this.clearText * 3); this.outlined('PHÒNG ĐÃ SẠCH', 480, 128 - Math.max(0, this.clearText - 1) * 30, '#a9f59a', 26); c.restore();
+      c.save(); c.globalAlpha = Math.min(1, this.clearText * 3); this.outlined('PHÒNG ĐÃ SẠCH', TX, TY + 128 - Math.max(0, this.clearText - 1) * 30, '#a9f59a', 26); c.restore();
     }
     if (meP && !meP.alive && s.phase === 'play') {
       const friend = s.players.some(p => p.alive && p.team === 'hero');
-      c.fillStyle = 'rgba(10, 8, 18, .6)'; c.fillRect(0, 392, 960, 62);
-      this.outlined('BẠN GỤC RỒI', 480, 420, '#ff9a8a', 22);
-      this.outlined(friend ? 'Đồng đội đứng cạnh bạn là bạn dậy được' : dg.flags > 0 ? 'Cờ Hồi Sinh sắp dựng cả đội dậy' : 'Cả đội đã gục', 480, 443, '#d8d2f0', 13);
+      c.fillStyle = 'rgba(10, 8, 18, .6)'; c.fillRect(0, low + 392, HW, 62);
+      this.outlined('BẠN GỤC RỒI', X, low + 420, '#ff9a8a', 22);
+      this.outlined(friend ? 'Đồng đội đứng cạnh bạn là bạn dậy được' : dg.flags > 0 ? 'Cờ Hồi Sinh sắp dựng cả đội dậy' : 'Cả đội đã gục', X, low + 443, '#d8d2f0', 13);
     }
   },
+
+  fit(size) { return this.pad ? Math.max(12, Math.round(size * Math.min(1, this.hudW / 900))) : size; },   // big words on a narrow picture
 
   // Arrows at the edge of the picture: a friend who fell, the last monsters, and when the room is
   // clean the gates that lead somewhere new or the stairs.
   dungeonArrows(s, me, t) {
-    const meP = s.players[me], dg = s.dg, c = this.ctx, Z = this.zoom, goals = [];
+    const meP = s.players[me], dg = s.dg, c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH, goals = [];
     if (!meP) return;
     const foes = s.players.filter(p => p.alive && p.tankId === 'mob');
     for (const p of s.players) if (p.team === 'hero' && !p.away && p !== meP && !p.alive) goals.push([p.x, p.y, '#5fd35a', '+']);
@@ -634,8 +633,8 @@ Object.assign(Arena.prototype, {
     });
     for (const [x, y, color, mark] of goals) {
       const px = (x - this.camX) * Z, py = (y - this.camY) * Z;
-      if (px > 24 && px < 936 && py > 24 && py < 552) continue;
-      const a = Math.atan2(py - 288, px - 480), k = Math.min(440 / Math.abs(Math.cos(a) || 1e-6), 244 / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(480 + Math.cos(a) * k), ay = Math.round(288 + Math.sin(a) * k), push = Math.sin(t * 6) * 3;
+      if (px > 24 && px < W - 24 && py > 24 && py < H - 24) continue;
+      const a = Math.atan2(py - H / 2, px - W / 2), k = Math.min((W / 2 - 40) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 44) / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(W / 2 + Math.cos(a) * k), ay = Math.round(H / 2 + Math.sin(a) * k), push = Math.sin(t * 6) * 3;
       c.save(); c.translate(ax + Math.cos(a) * push, ay + Math.sin(a) * push); c.rotate(a);
       c.fillStyle = INK; c.beginPath(); c.moveTo(21, 0); c.lineTo(-10, -16); c.lineTo(-5, 0); c.lineTo(-10, 16); c.closePath(); c.fill();
       c.fillStyle = color; c.beginPath(); c.moveTo(16, 0); c.lineTo(-6, -11); c.lineTo(-2, 0); c.lineTo(-6, 11); c.closePath(); c.fill();
@@ -680,8 +679,8 @@ Object.assign(Arena.prototype, {
     if (dg.stairs) { c.fillStyle = Math.floor(t * 4) % 2 ? '#8df2ff' : '#2796b4'; c.fillRect(X(dg.stairs.x / T) - 3, Y(dg.stairs.y / T) - 3, 6, 6); }
     if (!full) {
       c.fillStyle = 'rgba(20, 16, 29, .88)'; c.fillRect(rx - 2, ry + rh + 4, rw + 4, 20); c.strokeStyle = '#d6961e'; c.lineWidth = 1.5; c.strokeRect(rx - 2, ry + rh + 4, rw + 4, 20);
-      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText('Tầng ' + dg.floor + '/' + s.target + ' · ' + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18);
-      c.textAlign = 'right'; c.fillStyle = '#7dd3fc'; c.fillText('[M]', rx + rw - 5, ry + rh + 18);
+      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText('Tầng ' + dg.floor + '/' + s.target + ' · ' + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18, rw - (this.pad ? 8 : 34));
+      if (!this.pad) { c.textAlign = 'right'; c.fillStyle = '#7dd3fc'; c.fillText('[M]', rx + rw - 5, ry + rh + 18); }
     }
     c.restore();
   },

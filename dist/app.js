@@ -362,7 +362,7 @@ noteFace();
 for(const b of all('.expand')){
   if(!document.fullscreenEnabled)b.hidden=true;
   b.onclick=async()=>{
-    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+    try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();if(touch.matches)screen.orientation?.lock?.('landscape').catch(()=>{})}}
     catch{notice('Trình duyệt không hỗ trợ toàn màn hình.')}
   };
 }
@@ -415,7 +415,7 @@ function tankDot(colorIndex){
 // Health and armor bars for a score card; syncScoreCard keeps them current.
 // Heart mode (Quick) shows a row of hearts instead of the bars.
 function vitalsMarkup(){
-  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span><span class="hearts" hidden></span></span>';
+  return '<span class="vitals"><span class="vbar armor"><i></i><em></em></span><span class="vbar hp"><i></i><em></em></span><span class="hearts" hidden></span></span>';
 }
 
 function animateModalTanks(selector){
@@ -874,6 +874,7 @@ function innStep(now){
   Object.assign(arena.inn,{j:journey,spot:innSpot,talk:innTalk,touch:touch.matches});
   const btn=$('use-btn'), act=innSpot?innSpot.act+(innSpot.hero?' '+starterById(innSpot.hero).name:''):'';
   btn.hidden=!innSpot;
+  HudArt.show(btn.querySelector('canvas'),'hand');
   if(act)put('use-label',act);
 }
 $('use-btn').onclick=()=>{unlock();useSpot();$('use-btn').blur()};
@@ -1008,6 +1009,12 @@ let skillOrigin,skillDrag,skillAimA,skillReach;
 // Hold-to-aim Q: holding Q (or the skill button) shows where the skill will go; letting go casts
 // it, right click or dropping the finger on the cancel chip calls it off.
 let skillHold=null,skillCastKey=false;
+// Touch (class pad on the match): the stick sits where the thumb landed (stickAt), the big button
+// aims by itself (lockOn: who at, looked up at lockT) until it is dragged; aimUntil keeps a dragged
+// aim for the shot that leaves on release; useHeld: the press began on something to use.
+let padOn=false,stickAt=null,lockOn=-1,lockT=0,aimUntil=0,useHeld=false,steered=false,startedAt=0;
+const PAD={size:1,left:false,auto:true,buzz:true,float:true};
+try{Object.assign(PAD,JSON.parse(read('nut')||'{}'))}catch{}
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],remotePicks=[],ack=[],errorX=0,errorY=0;
 
 function release(){
@@ -1015,13 +1022,14 @@ function release(){
   skillOrigin=skillDrag=skillAimA=skillReach=undefined;
   skillHold=null;skillCastKey=false;$('skill-cancel').hidden=true;
   if(arena)arena.skillAim=null;
-  $('stick').firstElementChild.style.transform='';
-  $('fire').classList.remove('aiming');
+  stickAt=null;lockOn=-1;aimUntil=0;useHeld=steered=false;
+  $('stick').firstElementChild.style.transform=$('stick').style.transform='';$('stick').classList.remove('held');
+  $('fire').classList.remove('aiming','held');$('skill-btn').classList.remove('held');
 }
 function quit(){
   net?.close();net=null;playing=false;paused=false;
   cancelAnimationFrame(frame);release();hide();
-  $('home').hidden=false;$('battle').hidden=true;
+  $('home').hidden=false;$('battle').hidden=true;$('battle').classList.remove('mapped');padOn=false;
   state=engine=previous=arena=null;
 }
 // The room knows what you ate, which animal comes along and, for the host, how deep you have been.
@@ -1342,9 +1350,10 @@ function onNetwork(event,data){
 function toggleMap(){
   if(!playing||!arena||modal.open)return;
   const z=arena.zoom||1;
-  if(arena.worldW>960/z+1||arena.worldH>576/z+1){
+  if(arena.worldW>arena.W/z+1||arena.worldH>arena.H/z+1){
     arena.showMap=!arena.showMap;
-    $('map-btn').classList.toggle('active',arena.showMap);
+    if(arena.showMap&&padOn)release();
+    $('map-btn').classList.toggle('active',arena.showMap);$('battle').classList.toggle('mapped',arena.showMap);
     sound('click');
   }
 }
@@ -1399,7 +1408,7 @@ skillBtn.onpointerdown=e=>{
   if(!playing||paused||modal.open||e.button>0)return;
   unlock();
   skillOrigin=[e.clientX,e.clientY];skillDrag=undefined;
-  skillHold={touch:true,id:e.pointerId,cancel:false};
+  skillHold={touch:true,id:e.pointerId,cancel:false};skillBtn.classList.add('held');buzz(8);
   try{skillBtn.setPointerCapture(e.pointerId)}catch{}
   if(e.pointerType==='touch'){
     const r=skillBtn.getBoundingClientRect();
@@ -1434,55 +1443,170 @@ skillBtn.onpointerup=e=>{
 };
 skillBtn.onlostpointercapture=skillBtn.onpointercancel=e=>{
   if(skillHold?.id===e.pointerId)skillHold=null;
-  skillOrigin=skillDrag=undefined;skillCancel.hidden=true;
+  skillOrigin=skillDrag=undefined;skillCancel.hidden=true;skillBtn.classList.remove('held');
 };
-$('ammo-hud').onclick=()=>{
+// A browser makes no click out of a second finger. While one thumb holds the stick, a tap of the
+// other must still count, so that finger is listened to directly.
+function press(el,fn){
+  el.onclick=fn;
+  el.onpointerup=e=>{
+    if(e.isPrimary||e.pointerType!=='touch')return;
+    const r=el.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)fn(e);
+  };
+}
+const reloadNow=()=>{
   if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
 };
-$('map-btn').onclick=toggleMap;
+$('ammo-hud').onclick=reloadNow;
+$('ammo-hud').onpointerdown=e=>{if(e.pointerType==='touch'){reloadNow();buzz(8)}};   // at once, not when the thumb lifts
+press($('map-btn'),toggleMap);press($('menu'),pause);
 
-const stick=$('stick'),fire=$('fire'),canvas=$('arena');
+const stick=$('stick'),zone=$('stick-zone'),knob=stick.firstElementChild,fire=$('fire'),nub=fire.querySelector('.nub'),canvas=$('arena');
+const buzz=ms=>{if(padOn&&PAD.buzz)try{navigator.vibrate?.(ms)}catch{}};
+// The left half of the screen is the stick. Floating, its base comes to the thumb and is pulled
+// along when the thumb goes past the rim, so a turn never needs lifting it; fixed, it stays put.
 function steer(e){
-  if(stickId!==e.pointerId)return;
-  const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
-  const distance=Math.hypot(x,y),limit=r.width*.31,ratio=Math.min(1,limit/Math.max(1,distance));
-  moveA=distance>limit*.22?Math.atan2(y,x):undefined;
-  stick.firstElementChild.style.transform='translate('+x*ratio+'px,'+y*ratio+'px)';
+  if(stickId!==e.pointerId||!stickAt)return;
+  const limit=stick.offsetWidth*.34;
+  let x=e.clientX-stickAt.x,y=e.clientY-stickAt.y;
+  const far=Math.hypot(x,y),rim=limit*1.15;
+  if(PAD.float&&far>rim){
+    const k=1-rim/far;stickAt.x+=x*k;stickAt.y+=y*k;x-=x*k;y-=y*k;
+    stick.style.transform='translate('+(stickAt.x-stickAt.hx)+'px,'+(stickAt.y-stickAt.hy)+'px)';
+  }
+  const distance=Math.hypot(x,y),ratio=Math.min(1,limit/Math.max(1,distance));
+  moveA=distance>limit*.24?Math.atan2(y,x):undefined;
+  knob.style.transform='translate('+x*ratio+'px,'+y*ratio+'px)';
 }
-stick.onpointerdown=e=>{
-  stickId=e.pointerId;stick.setPointerCapture(stickId);steer(e);
+zone.onpointerdown=e=>{
+  if(stickId!==undefined||!playing)return;
+  unlock();stickId=e.pointerId;try{zone.setPointerCapture(stickId)}catch{}
+  stick.style.transform='';
+  const r=stick.getBoundingClientRect(),half=r.width/2,hx=r.left+half,hy=r.top+half;
+  stickAt={hx,hy,x:hx,y:hy};
+  if(PAD.float){
+    stickAt.x=Math.max(half*.8,Math.min(innerWidth-half*.8,e.clientX));stickAt.y=Math.max(half,Math.min(innerHeight-half*.8,e.clientY));
+    stick.style.transform='translate('+(stickAt.x-hx)+'px,'+(stickAt.y-hy)+'px)';
+  }
+  stick.classList.add('held');steer(e);
 };
-stick.onpointermove=steer;
-stick.onlostpointercapture=e=>{
-  if(stickId===e.pointerId){stickId=moveA=undefined;stick.firstElementChild.style.transform=''}
+zone.onpointermove=steer;
+zone.onlostpointercapture=zone.onpointercancel=e=>{
+  if(stickId!==e.pointerId)return;
+  stickId=moveA=undefined;stickAt=null;knob.style.transform=stick.style.transform='';stick.classList.remove('held');
 };
 const singleUse=()=>['laser','seeker'].includes(state?.players[me]?.power);
 fire.onpointerdown=e=>{
-  if(fireId!==undefined)return;
-  screenCursor=undefined;
-  fireId=e.pointerId;fire.setPointerCapture(fireId);fireOrigin=[e.clientX,e.clientY];
-  fire.classList.add('aiming');unlock();
+  if(fireId!==undefined||!playing||paused||modal.open)return;
+  screenCursor=undefined;touchAim=undefined;aimUntil=0;
+  fireId=e.pointerId;try{fire.setPointerCapture(fireId)}catch{}fireOrigin=[e.clientX,e.clientY];
+  fire.classList.add('held');unlock();buzz(6);
+  // Beside something you can use, the button is a hand: it acts when you let go.
+  useHeld=mapOpts.mode==='camp'&&!!innSpot;
+  if(useHeld)return;
   trigger=!singleUse();
   if(trigger)tap=true;
 };
 fire.onpointermove=e=>{
-  if(e.pointerId!==fireId||!fireOrigin)return;
-  const dx=e.clientX-fireOrigin[0],dy=e.clientY-fireOrigin[1];
-  if(Math.hypot(dx,dy)>7)touchAim=Math.atan2(dy,dx);
+  if(e.pointerId!==fireId||!fireOrigin||useHeld)return;
+  const dx=e.clientX-fireOrigin[0],dy=e.clientY-fireOrigin[1],far=Math.hypot(dx,dy),r=fire.offsetWidth;
+  // A thumb that only rolls a little is still a press: aiming by hand starts past a tenth of the button.
+  if(far>Math.max(9,r*.13)){
+    touchAim=Math.atan2(dy,dx);aimUntil=Infinity;fire.classList.add('aiming');
+    const k=Math.min(far,r*.36)/far;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
+  }
 };
 fire.onpointerup=e=>{
-  if(fireId===e.pointerId&&!trigger)tap=true;
-};
-fire.onlostpointercapture=e=>{
   if(fireId!==e.pointerId)return;
-  trigger=false;fireId=fireOrigin=undefined;fire.classList.remove('aiming');
+  if(useHeld){if(innSpot)useSpot()}else if(!trigger)tap=true;
 };
+// No click after the touch: it would land on the panel this very press has just opened, and shut it.
+fire.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+fire.onlostpointercapture=fire.onpointercancel=e=>{
+  if(fireId!==e.pointerId)return;
+  trigger=useHeld=false;fireId=fireOrigin=undefined;fire.classList.remove('aiming','held');nub.style.transform='';
+  // What was charged leaves on this release, in the dragged direction; then aiming is automatic again.
+  if(Number.isFinite(touchAim)&&PAD.auto)aimUntil=performance.now()+260;
+};
+// The nearest foe that can be seen and shot at, from where you (or your drone) are.
+function clear(ax,ay,bx,by){
+  const x0=Math.min(ax,bx),x1=Math.max(ax,bx),y0=Math.min(ay,by),y1=Math.max(ay,by),dx=bx-ax,dy=by-ay;
+  for(const w of state.walls){
+    if(w.x>x1||w.x+w.w<x0||w.y>y1||w.y+w.h<y0)continue;
+    let a=0,b=1;
+    for(const [o,d,lo,hi] of [[ax,dx,w.x,w.x+w.w],[ay,dy,w.y,w.y+w.h]]){
+      if(Math.abs(d)<1e-6){if(o<lo||o>hi){a=2;break}}
+      else{const p=(lo-o)/d,q=(hi-o)/d;a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}
+    }
+    if(a<=b)return false;
+  }
+  return true;
+}
+function autoAim(p,x,y){
+  if(mapOpts.mode==='camp'&&!arena.inYard(p))return null;   // straw men only from their own corner
+  const now=performance.now(),list=state.players,far=[arena.W/arena.zoom/2+30,arena.H/arena.zoom/2+30];
+  const fits=(q,i)=>q&&i!==me&&q.alive&&!q.away&&!q.air&&!(p.team&&q.team===p.team)&&Math.abs(q.x-x)<far[0]&&Math.abs(q.y-y)<far[1]&&arena.seen(q,i);
+  if(now>lockT||!fits(list[lockOn],lockOn)){
+    lockT=now+110;
+    // Whoever you are on keeps a head start, so the aim does not jump between two of them.
+    const near=list.map((q,i)=>[i,fits(q,i)?Math.hypot(q.x-x,q.y-y)*(i===lockOn?.72:1):Infinity]).filter(q=>q[1]<560).sort((a,b)=>a[1]-b[1]);
+    lockOn=near.slice(0,5).find(([i])=>clear(x,y,list[i].x,list[i].y))?.[0]??-1;
+  }
+  const q=list[lockOn];
+  return q?{a:Math.atan2(q.y-y,q.x-x),reach:Math.hypot(q.x-x,q.y-y)}:null;
+}
+// The shape of the match on this screen: framed on a computer, filling a phone, and what the corners
+// must keep free for the cards, the pause button and the small map.
+function layout(){
+  if(!playing||!arena)return;
+  const box=$('battle'),was=padOn,tall=innerHeight>innerWidth;
+  padOn=touch.matches&&mode!=='shared';
+  box.classList.toggle('pad',padOn);box.classList.toggle('tall',padOn&&tall);box.classList.toggle('lefty',padOn&&PAD.left);
+  box.style.setProperty('--size',PAD.size);
+  $('map-btn').style.cssText='';$('map-btn').dataset.at='';
+  if(was&&!padOn)release();
+  HudArt.show($('ammo-hud').querySelector('canvas'),'');   // the same button: your weapon on a computer, reload on a phone
+  if(!padOn){arena.view();return}
+  const r=canvas.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  // As many pixels as 960 x 576, in the shape of the screen: nobody sees more of the map than others.
+  const aspect=Math.max(.6,Math.min(2.4,r.width/r.height)),w=2*Math.round(Math.sqrt(960*576*aspect)/2),h=2*Math.round(960*576/w/2);
+  const css=w/r.width,ui=Math.max(1,Math.min(1.7,.95*css)),k=css/ui;   // k: a screen pixel in the units of the words
+  const cards=$('scores').getBoundingClientRect(),stop=$('menu').getBoundingClientRect(),mapW=Math.round(k*Math.max(96,Math.min(150,r.width*.165)));
+  const corner={r:Math.round((r.right-stop.left+8)*k),t:Math.round((stop.top-r.top+3)*k),w:mapW},maps=!$('map-btn').hidden;
+  arena.view({w,h,ui,pad:true,corner,free:tall?{l:6,r:6,t:Math.round((Math.max(cards.bottom,stop.bottom)-r.top)*k)+(maps?22:6)}:
+    {l:Math.round((cards.right-r.left+8)*k),r:corner.r+(maps?mapW+12:0),t:0}});
+}
+addEventListener('resize',()=>{layout();requestAnimationFrame(layout)});
+touch.addEventListener('change',layout);
+// Setting the buttons. They change at once behind the panel and are kept for next time.
+function padPanel(back){
+  const rows=[
+    ['size','Cỡ nút','Nút to dễ bấm, nút nhỏ thoáng màn hình',[[.86,'Nhỏ'],[1,'Vừa'],[1.16,'Lớn']]],
+    ['auto','Tự ngắm','Giữ nút đánh là tự nhắm địch gần nhất. Kéo nút đánh để ngắm bằng tay',[[true,'Bật'],[false,'Tắt']]],
+    ['float','Cần di chuyển','Nổi: hiện ngay chỗ ngón tay chạm. Cố định: luôn ở một chỗ',[[true,'Nổi'],[false,'Cố định']]],
+    ['left','Nút đánh ở','Thuận tay trái thì để nút đánh bên trái',[[false,'Phải'],[true,'Trái']]]];
+  if(navigator.vibrate)rows.push(['buzz','Rung','Rung nhẹ khi bấm nút, khi trúng đòn và khi chiêu hồi xong',[[true,'Bật'],[false,'Tắt']]]);
+  const draw=()=>{
+    panel('Chỉnh nút','<div class="pick-rows">'+rows.map(([key,name,text,list])=>'<div class="pick-row"><div><strong>'+name+'</strong><small>'+text+'</small></div><div class="chips">'+
+      list.map(([v,label],k)=>'<button type="button" data-pad="'+key+'" data-k="'+k+'"'+(PAD[key]===v?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+label+'</button>').join('')+'</div></div>').join('')+
+      '<button class="yellow" id="pad-done">Xong</button></div>',back);
+    for(const b of modal.querySelectorAll('[data-pad]'))b.onclick=()=>{
+      const row=rows.find(q=>q[0]===b.dataset.pad);PAD[row[0]]=row[3][b.dataset.k][0];
+      save('nut',JSON.stringify(PAD));layout();buzz(14);draw();
+    };
+    $('pad-done').onclick=back;
+  };
+  draw();
+}
+$('turn').onclick=()=>{$('turn').hidden=true;document.querySelector('#battle .expand').click()};
 $('touch').oncontextmenu=e=>e.preventDefault();
 function aimMouse(e){
   if(!playing||modal.open||e.pointerType==='touch')return;
   const r=canvas.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  screenCursor={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*576/r.height};
+  screenCursor={x:(e.clientX-r.left)*(arena?.W||960)/r.width,y:(e.clientY-r.top)*(arena?.H||576)/r.height};
 }
 window.addEventListener('pointermove',aimMouse);
 canvas.onpointerdown=e=>{
@@ -1523,7 +1647,16 @@ function input(i){
       command.a=Math.atan2(wy-oy,wx-ox);
       cursorReach=Math.hypot(wx-ox,wy-oy);
       mouseA=myDrone?Math.atan2(wy-p.y,wx-p.x):command.a;
-    }else if(Number.isFinite(touchAim))command.a=touchAim;
+    }else if(Number.isFinite(touchAim)&&!(PAD.auto&&performance.now()>aimUntil))command.a=touchAim;
+    // A thumb: face whoever is nearest. Lao Thủ in the air: over the nearest, until the stick moves the mark.
+    let lock=null;
+    if(padOn&&PAD.auto&&p?.alive&&!Number.isFinite(command.a)&&!screenCursor&&state.phase!=='countdown'){
+      const drone=p.piloting?state.missiles?.find(m=>m.drone&&m.owner===me):null,leaping=p.air==='up'||p.air==='hover';
+      if(!leaping)steered=false;else if(moveA!==undefined)steered=true;
+      if((!p.air||leaping)&&!steered)lock=autoAim(p,drone?.x??p.x,drone?.y??p.y);
+      if(lock){command.a=lock.a;if(leaping)cursorReach=lock.reach}
+    }
+    if(arena)arena.lockOn=lock?lockOn:-1;
     if(p&&Engine.SKILLS?.[p.tankId]==='leap'){
       // Thiên Thương Giáng's landing mark: on the mouse (capped at the circle's edge), or as the
       // Q button drag says; with neither (phones) the move stick pushes it.
@@ -1593,7 +1726,8 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     });
   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
-  $('battle').classList.toggle('shared',mode==='shared');
+  $('battle').classList.toggle('shared',mode==='shared');$('battle').classList.remove('mapped');
+  $('battle').dataset.mode=opts.mode||'';startedAt=performance.now();gauge=fresh();
   $('banner').hidden=true;
   $('talents').hidden=true;$('talents').dataset.offer='';
   document.activeElement?.blur();
@@ -1649,6 +1783,16 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     rivalCard.dataset.idx=String(rivalIdx);
     scoresEl.append(rivalCard);
   }
+
+  // Your own card has your face and the numbers.
+  const mine=$('hud-me')||(mode!=='shared'&&scoresEl.children[me]);
+  if(mine){
+    mine.classList.add('mine');
+    const face=document.createElement('canvas');face.className='face';face.width=face.height=24;mine.prepend(face);
+  }
+  $('turn').hidden=!document.fullscreenEnabled||!!document.fullscreenElement;
+  setTimeout(()=>{$('turn').hidden=true},9000);
+  layout();requestAnimationFrame(layout);
 
   testSpeed=1;simTime=0;
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
@@ -1738,6 +1882,16 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   frame=requestAnimationFrame(loop);
 }
 
+// What the corner of a phone has no room for: sound, the whole screen, setting the buttons.
+const soundText=()=>'Âm thanh: '+(audible?'BẬT':'TẮT');
+const padButtons=()=>padOn?'<div class="inn-jump pad-jump"><button id="pad-set" type="button">Chỉnh nút</button><button id="hush" type="button">'+soundText()+'</button>'+(document.fullscreenEnabled?'<button id="whole" type="button">'+(document.fullscreenElement?'Thu nhỏ':'Toàn màn hình')+'</button>':'')+'<button id="tune" type="button">'+tuneText()+'</button></div>':'<button id="tune">'+tuneText()+'</button>';
+function wirePad(){
+  $('tune').onclick=()=>setTunes(!tunes);
+  if(!$('pad-set'))return;
+  $('pad-set').onclick=()=>padPanel(()=>{hide();pause()});
+  $('hush').onclick=()=>{document.querySelector('#battle .sound').click();$('hush').textContent=soundText()};
+  if($('whole'))$('whole').onclick=()=>{document.querySelector('#battle .expand').click();setTimeout(()=>{if($('whole'))$('whole').textContent=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình'},400)};
+}
 function pause(){
   if(!playing||finished||modal.open)return;
   release();paused=!net;
@@ -1746,8 +1900,8 @@ function pause(){
     // Every counter of the inn one tap away, for whoever does not feel like walking.
     const list=Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
     panel('Quán Trọ Miệng Hầm','<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p><div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
-      '<button id="resume">Tiếp tục</button><button id="tune">'+tuneText()+'</button><button id="leave">Về màn hình chính</button>',resume);
-    $('tune').onclick=()=>setTunes(!tunes);
+      '<button id="resume">Tiếp tục</button>'+padButtons()+'<button id="leave">Về màn hình chính</button>',resume);
+    wirePad();
     for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
     $('resume').onclick=resume;$('leave').onclick=quit;
     return;
@@ -1756,17 +1910,16 @@ function pause(){
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
   panel(net?'Trận trực tuyến':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
-      '<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
-    '<button class="yellow" id="resume">Tiếp tục</button>'+
-    (!net?run?'<button id="to-inn">Về quán trọ (phần đã đi vẫn được tính)</button>':'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
-    '<button id="tune">'+tuneText()+'</button><button id="leave">Rời trận</button>',resume);
-  $('tune').onclick=()=>setTunes(!tunes);
+      padOn&&run?'<p>Tài Lẻ đang có</p><span class="run-perks big">'+(perkIcons(state.players[me].perks)||'Chưa có')+'</span>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+    (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
+    (!net?run?'<button id="to-inn">'+(padOn?'Về quán trọ (vẫn tính)':'Về quán trọ (phần đã đi vẫn được tính)')+'</button>':'<button id="switch-mode">'+(padOn?'Đổi tướng, chế độ':'Đổi nhân vật hoặc chế độ')+'</button>':'')+
+    (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
+  wirePad();
   if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
   $('resume').onclick=resume;
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
   $('leave').onclick=()=>{const r=run?bankRun():null;quit();if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
 }
-$('menu').onclick=pause;
 
 function result(){
   finished=true;release();
@@ -1866,7 +2019,7 @@ function talentCards(s){
     return '<button type="button" data-pick="'+(k+1)+'" class="'+(t.boss?'boss':t.kit?'own':'')+(pair?' pair':'')+'"><kbd>'+(k+1)+'</kbd><img alt="" src="'+Arena.talentIcon(id)+'"><strong>'+t.name+(n?' <i>'+(n+1)+'/'+t.max+'</i>':'')+'</strong><span>'+t.text+'</span>'+
       (pair?'<em>Hợp với '+Dungeon.TALENTS[pair.with].name+': <b>'+pair.name+'</b></em>':t.kit?'<em class="mine">Tài Lẻ riêng</em>':'')+'</button>';
   }).join('')+(p.reroll>0&&!relic?'<button type="button" class="again" data-pick="4"><kbd>4</kbd>Đổi thẻ khác (còn '+p.reroll+')</button>':'');
-  for(const b of box.querySelectorAll('button'))b.onclick=()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()};
+  for(const b of box.querySelectorAll('button'))press(b,()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()});
   sound('offer');
 }
 // What to do right now, when it is not simply fighting on.
@@ -1910,9 +2063,122 @@ function syncScoreCard(el,p,hearts=0,points=p?.score){
     armorBar.parentElement.hidden=!maxArmor;
     armorBar.parentElement.classList.toggle('regen',regen);
     if(maxArmor)armorBar.style.width=(armor/maxArmor*100)+'%';
+    if(el.classList.contains('mine')){hpBar.nextSibling.textContent=hp+'/'+maxHp;armorBar.nextSibling.textContent=maxArmor?armor+'/'+maxArmor:''}
     el.title='Máu '+hp+'/'+maxHp+(maxArmor?' · Giáp '+armor+'/'+maxArmor+(regen?' (đang hồi)':''):'');
   }
   el.style.opacity=p.alive?1:.52;
+}
+// ---- The buttons of a match: what you attack with, your Q, reload, map ----------------------------
+// A length of time only ever says how much is left; the most it has been since it began is the whole.
+const fresh=()=>({top:{},cd:0,hp:null,hero:'',busy:false});
+let gauge=fresh();
+function share(key,left){
+  if(!(left>0)){gauge.top[key]=0;return 0}
+  gauge.top[key]=Math.max(gauge.top[key]||0,left);return left/gauge.top[key];
+}
+// Redrawn in 40 steps, not on every frame.
+function turnTo(el,part){const v=part>0?(Math.ceil(part*40)/40).toFixed(3):'0';if(el&&el.dataset.v!==v){el.dataset.v=v;el.style.setProperty('--v',v)}}
+function pips(el,all,on,next=-1){
+  const key=all+'|'+on+'|'+next;
+  if(el.dataset.key===key)return;
+  el.dataset.key=key;el.innerHTML=Array.from({length:all},(_,k)=>'<i'+(k===next?' class="next"':k<on?' class="on"':'')+'></i>').join('');
+}
+const GUN_NAMES={red:'Súng lục',green:'Tiểu liên',hunter:'Lao',engineer:'Cầu điện',blade:'Song kiếm',puppeteer:'Dao ném',knight:'Kiếm khí',chakram:'Vòng đao'};
+const SKILL_TITLES={
+  orbit:'Vòng Đao Hộ Thân: Q cho 3 vòng đao xoay quanh người 3s, chặn mọi đạn địch chạm vào và cứa địch đứng sát. Nhấn Q lần nữa (giữ để ngắm) hoặc hết giờ: 3 vòng bay toả hình quạt theo hướng ngắm rồi quay về.',
+  guard:'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!',
+  puppet:'Lên Dây (20s · hồi 35s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất, rồi chờ 6s là Q lại được. Rối ở đến hết 20s.',
+  dash:'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!',
+  drone:'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD (3 máu, trúng 3 đòn tự nổ), nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.',
+  leap:'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.',
+  roll:'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn'};
+function slots(s,player){
+  const skillBtn=$('skill-btn'),ammoHud=$('ammo-hud'),skill=player&&Engine.SKILLS?.[player.tankId],hide=!skill||mode==='shared';
+  if(player&&gauge.hero!==player.tankId){   // a new hero in the same match (training yard, the inn)
+    gauge=fresh();gauge.hero=player.tankId;
+    const face=document.querySelector('.score.mine .face');
+    if(face){   // the head, from the sprite
+      const body=document.createElement('canvas');body.width=body.height=56;window.Showcase?.drawHero(body,player.tankId,0);
+      const c=face.getContext('2d');c.clearRect(0,0,24,24);c.drawImage(body,16,6,24,24,0,0,24,24);
+    }
+  }
+  skillBtn.hidden=hide;
+  HudArt.show($('map-btn').querySelector('canvas'),'map');
+  if(!hide){
+    const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
+    const droneOut=!!(myDrone&&player.piloting),droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
+    const puppetUp=!!player.puppet,guardUp=player.guard>0,orbitUp=player.orbit>0;
+    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp,cd=player.skillCd||0,leap=skill==='leap';
+    const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0,cooling=!busy&&!shadowReady&&cd>0;
+    const pupLabel=()=>{
+      if(player.air==='drillUp'||player.air==='drillDown')return 'Khoan Đất!';
+      if(player.dash==='puppet1')return 'Hợp Kích 1!';
+      if(player.dash==='puppet2')return 'Hợp Kích 2!';
+      const m=player.puppet;
+      if(m.rise>0)return 'Dựng…';
+      if(m.comboCd>0.25)return 'Hồi '+Math.ceil(m.comboCd)+'s · '+Math.ceil(m.time)+'s';
+      const step=m.combo||0;
+      return (step===0?'Chém 1 ':step===1?'Chém 2 ':'Khoan! ')+Math.ceil(m.time)+'s';
+    };
+    skillBtn.classList.toggle('active',busy||shadowReady);
+    skillBtn.classList.toggle('cooldown',cooling);
+    HudArt.show(skillBtn.querySelector('canvas'),skill);
+    if(skillBtn.dataset.skill!==skill){skillBtn.dataset.skill=skill;skillBtn.title=SKILL_TITLES[skill];put('skill-name',SKILL_NAMES[skill])}
+    put('skill-label',busy?(orbitUp?'Toả! '+Math.ceil(player.orbit)+'s':guardUp?'Xung Kích '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):
+      shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cooling?'Hồi '+Math.ceil(cd)+'s':'Sẵn sàng');
+    put('skill-cd',cooling?(cd<3?cd.toFixed(1):String(Math.ceil(cd))):'');
+    turnTo(skillBtn.querySelector('.sweep'),cooling?share('cd',cd):share('cd',0));
+    // What is running now: how long it still lasts, and which press of several comes next.
+    const left=orbitUp?player.orbit:guardUp?player.guard:puppetUp?player.puppet.time:droneOut?droneRem:shadowReady?player.shadowTime:player.air==='hover'?player.skillTime:0;
+    turnTo(skillBtn.querySelector('.ring'),share('run',left));
+    const step=puppetUp?player.puppet.combo||0:shadowReady?(player.dashLeft>0?1:2):-1;
+    pips($('skill-pips'),step<0?0:3,step,step);
+    if(gauge.cd>0&&cd<=0&&player.alive){skillBtn.classList.remove('ready');void skillBtn.offsetWidth;skillBtn.classList.add('ready');buzz(16)}
+    gauge.cd=cd;
+  }
+  // The weapon: rounds left (or the blow of the chain that comes next), reloading, charging.
+  const gun=player&&Engine.WEAPONS[player.tankId],id=player?.tankId;
+  ammoHud.hidden=!player||!HudArt.ATTACK[id]||(mode==='shared'&&!gun);
+  if(!ammoHud.hidden){
+    const rings=!!gun?.rings,isPuppet=id==='puppeteer',puppetOn=isPuppet&&!!player.puppet,javelin=id==='hunter',orb=!!gun?.blast;
+    const reloading=player.reload>0,ammo=player.ammo??gun?.mag??0,rest=!gun&&player.rest>0;
+    const maxCh=puppetOn?(Engine.PUPPET?.needleTime||.50):(gun?.charge?.time||1),minShow=puppetOn?(Engine.PUPPET?.needleTap||.16)*.85:0;
+    const charging=(!!gun?.charge||puppetOn)&&player.charge>minShow,fill=charging?Math.min(1,player.charge/maxCh):0;
+    ammoHud.classList.toggle('empty',!!gun&&(reloading||ammo===0));
+    ammoHud.classList.toggle('low',!!gun&&!reloading&&ammo>0&&ammo<=1&&gun.mag>1);
+    ammoHud.classList.toggle('fixed',!gun||rings);
+    ammoHud.querySelector('kbd').hidden=!gun||rings;
+    HudArt.show(ammoHud.querySelector('canvas'),padOn?'reload':HudArt.ATTACK[id]);
+    put('gun-name',puppetOn?'Con rối':GUN_NAMES[id]);
+    ammoHud.title=!gun?GUN_NAMES[id]:rings?'Vòng đao trong tay (ném xong tự bay về, không cần nạp)':reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút & quấn chỉ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném (ném 1 lần sẽ hồi chiêu)':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
+    put('ammo-label',!gun?(rest?player.rest.toFixed(1)+'s':'Nhát '+((player.combo||0)+1)):reloading?player.reload.toFixed(1)+'s':
+      charging&&!padOn?(fill>=1-1e-6?'Đầy!':Math.floor(fill*100)+'%'):player.power==='rapid'?'∞':ammo+'/'+gun.mag);
+    if(gun)pips($('ammo-pips'),gun.mag,player.power==='rapid'?gun.mag:ammo);else pips($('ammo-pips'),3,player.combo||0,rest?-1:player.combo||0);
+    const wait=reloading?share('load',player.reload):rest?share('load',player.rest):share('load',0);
+    turnTo(ammoHud.querySelector('.sweep'),wait);
+    if(padOn){
+      const use=mapOpts.mode==='camp'&&!!innSpot,melee=javelin||isPuppet;   // these still hit while they reload
+      fire.classList.toggle('use',use);fire.classList.toggle('dry',!use&&!melee&&(reloading||rest));fire.classList.toggle('full',fill>=1-1e-6);
+      HudArt.show(fire.querySelector('canvas'),use?'hand':HudArt.ATTACK[id]);
+      fire.setAttribute('aria-label',use?innSpot.act:'Đánh');
+      turnTo(fire.querySelector('.sweep'),use?0:wait);turnTo(fire.querySelector('.ring'),fill);
+      put('fire-wait',!use&&(reloading||rest)&&!melee?(reloading?player.reload:player.rest).toFixed(1):'');
+    }
+  }
+  if(padOn){
+    // The unseen map button lies over the small map, wherever this map's shape puts it.
+    const m=arena.minimapRect,btn=$('map-btn'),at=m?[m.x,m.y,m.w,m.h].map(Math.round).join():'none';
+    if(btn.dataset.at!==at){   // measured only when it moved (layout() clears it): measuring makes the browser lay the page out
+      btn.dataset.at=at;
+      const r=canvas.getBoundingClientRect(),k=r.width/arena.W,q=r.height/arena.H;
+      btn.style.cssText=m?'left:'+Math.round(r.left+m.x*k)+'px;top:'+Math.round(r.top+m.y*q)+'px;width:'+Math.round(m.w*k)+'px;height:'+Math.round(m.h*q)+'px':'display:none';
+      $('battle').style.setProperty('--mapend',(m?Math.round(r.top+(m.y+m.h)*q):60)+'px');
+    }
+    // A hit on you is felt in the hand.
+    const hp=player?(player.hp||0)+(player.armor||0):0;
+    if(gauge.hp!==null&&hp<gauge.hp-3&&player.alive)buzz(Math.min(60,18+(gauge.hp-hp)));
+    gauge.hp=hp;
+  }
 }
 function hud(s){
   const secs=Math.ceil(s.time);
@@ -1976,58 +2242,8 @@ function hud(s){
   $('time').title=s.dg?'Thời gian của cả chuyến đi':infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
-  // Q skill button: the hero's skill (Lăn Né or Thiên Thương Giáng), with its cooldown counting down.
-  const skillBtn=$('skill-btn');
-  const skill=player&&Engine.SKILLS?.[player.tankId];
-  skillBtn.hidden=!skill||mode==='shared';
-  if(skill){
-    const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
-    const droneOut=!!(myDrone&&player.piloting);
-    const droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
-    const puppetUp=!!player.puppet, guardUp=player.guard>0, orbitUp=player.orbit>0;
-    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp, cd=player.skillCd||0, leap=skill==='leap';
-    const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0;
-    skillBtn.classList.toggle('active',busy||shadowReady);
-    skillBtn.classList.toggle('cooldown',!busy&&!shadowReady&&cd>0);
-    const pupLabel=()=>{
-      if(player.air==='drillUp'||player.air==='drillDown')return 'Khoan Đất!';
-      if(player.dash==='puppet1')return 'Hợp Kích 1!';
-      if(player.dash==='puppet2')return 'Hợp Kích 2!';
-      const m=player.puppet;
-      if(m.rise>0)return 'Dựng…';
-      if(m.comboCd>0.25)return 'Hồi '+Math.ceil(m.comboCd)+'s · '+Math.ceil(m.time)+'s';
-      const step=m.combo||0;
-      return (step===0?'Chém 1 ':step===1?'Chém 2 ':'Khoan! ')+Math.ceil(m.time)+'s';
-    };
-    put('skill-label',busy?(orbitUp?'Toả! '+Math.ceil(player.orbit)+'s':guardUp?'Xung Kích '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
-    const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
-    if(use.getAttribute('href')!==icon){
-      use.setAttribute('href',icon);
-      skillBtn.title=skill==='orbit'?'Vòng Đao Hộ Thân: Q cho 3 vòng đao xoay quanh người 3s, chặn mọi đạn địch chạm vào và cứa địch đứng sát. Nhấn Q lần nữa (giữ để ngắm) hoặc hết giờ: 3 vòng bay toả hình quạt theo hướng ngắm rồi quay về.':skill==='guard'?'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!':skill==='puppet'?'Lên Dây (20s · hồi 35s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất, rồi chờ 6s là Q lại được. Rối ở đến hết 20s.':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD (3 máu, trúng 3 đòn tự nổ), nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
-        'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
-    }
-  }
-
-  // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
-  const ammoHud=$('ammo-hud');
+  slots(s,player);
   const gun=player&&Engine.WEAPONS[player.tankId];
-  ammoHud.hidden=!gun;
-  if(gun){
-    // Magazine: rounds left, or the swap countdown while reloading. Tap it (or R) to reload early.
-    const reloading=player.reload>0, ammo=player.ammo??gun.mag;
-    ammoHud.classList.toggle('empty',reloading||ammo===0);
-    ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
-    const isPuppet=player.tankId==='puppeteer', puppetOn=isPuppet&&!!player.puppet;
-    const javelin=player.tankId==='hunter', orb=!!gun.blast;
-    const maxCh=puppetOn?(Engine.PUPPET?.needleTime||.50):(gun.charge?.time||1);
-    const minShow=puppetOn?(Engine.PUPPET?.needleTap||.16)*.85:0;
-    const charging=(!!gun.charge||puppetOn)&&player.charge>minShow;
-    const rings=!!gun.rings;
-    ammoHud.title=rings?'Vòng đao trong tay (ném xong tự bay về, không cần nạp)':reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút & quấn chỉ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném (ném 1 lần sẽ hồi chiêu)':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
-    put('ammo-label',reloading?(javelin?'Chế ':isPuppet?'Rút ':'Nạp ')+player.reload.toFixed(1)+'s':
-      charging?(player.charge>=maxCh-1e-6?(puppetOn?'Kim Đầy!':'Đầy!'):(puppetOn?'Kim ':'Tụ ')+Math.floor(player.charge/maxCh*100)+'%'):
-      player.power==='rapid'?'∞':ammo+'/'+gun.mag);
-  }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
@@ -2039,9 +2255,11 @@ function hud(s){
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
   const keysHint=chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên đứng yên 4s dội đạn, Q nữa tung sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
-  let hint=touch.matches?(chakram?'Trái lái · Phải ném vòng đao (tự bay về) · Q vòng hộ thân, Q nữa toả quạt':knight?'Trái lái · Phải đứng yên chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
+  const thumb='Kéo bên trái để đi · '+(chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên dội đạn, Q nữa xung kích':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
+    hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
+  let hint=touch.matches?thumb:
     keysHint+(hasMap?' · M bản đồ':'');
-  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):isCamp&&!skillHold?[innSpot?(touch.matches?'Chạm nút E: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Cần trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
+  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):isCamp&&!skillHold?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(tip)[hint,color]=tip;
   else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
@@ -2050,7 +2268,7 @@ function hud(s){
   else if(player.air==='plane'&&player.alive){
     color='#ffcf40';
     hint=s.plane&&s.plane.t<s.plane.open?'Trên máy bay · cửa mở khi bay vào đảo':
-      touch.matches?'Trên máy bay · chạm nút bắn hoặc Q để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
+      touch.matches?'Trên máy bay · chạm nút lớn để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
   }else if(player.air==='chute'&&player.alive){
     color='#9be1ff';
     const falling=(1-(player.alt??0))*Engine.CHUTE.time<Engine.CHUTE.fall;
@@ -2135,6 +2353,8 @@ function hud(s){
       touch.matches?'Kéo ngắm, thả bắn':'Nhấp để bắn');
   }
   $('keys').style.color=color;
+  // A phone says how it is played at the start, then only what cannot wait: the buttons show the rest.
+  if(padOn)$('keys').classList.toggle('hush',!(performance.now()-startedAt<9000&&s.phase!=='lobby'&&!player.air||!isCamp&&(tip||!player.alive&&s.mode!=='team'||outOfZone||skillHold||player.piloting||s.missiles.some(m=>m.target===me&&!m.drone))));
   put('keys',hint);
 }
 

@@ -143,7 +143,8 @@ nav{
   order:10;flex:1 0 100%;width:100%;
 }
 .test-bar[hidden]{display:none}
-#bottom:has(#test-bar:not([hidden])){flex-wrap:wrap;row-gap:5px}
+#bottom:has(#test-bar:not([hidden])){row-gap:9px}
+#bottom .test-bar{grid-column:1/-1}
 .test-swap{
   min-height:0;padding:3px 7px;border:2px solid var(--ink);border-radius:4px;
   background:#231f38;color:#d4cde8;font-size:.7rem;font-weight:900;line-height:1.15;
@@ -295,11 +296,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
 /* Battle screen */
 #battle{
-  --unit:clamp(34px,5.4dvh,48px);--gameW:min(96vw,135dvh);
+  --unit:clamp(34px,5.4dvh,48px);--gameW:min(96vw,133dvh);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1dvh;
   background:#141124;touch-action:none;
 }
-#battle:has(#test-bar:not([hidden])){--gameW:min(96vw,125dvh);gap:.8dvh}
+#battle:has(#test-bar:not([hidden])){--gameW:min(96vw,(100dvh - 228px)*5/3);gap:.8dvh}
 #top,#bottom{justify-content:space-between;width:var(--gameW)}
 #scores{justify-content:center;flex:1;min-width:0;gap:10px;flex-wrap:nowrap}
 .score{
@@ -329,44 +330,68 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
 #stage{position:relative;width:var(--gameW);aspect-ratio:5/3;border:4px solid var(--ink);box-shadow:0 0 0 3px #4b446e,0 8px 0 #0a0812}
 #stage canvas{display:block;width:100%;height:100%}
-#bottom{font-size:clamp(.82rem,1.65dvh,.96rem);gap:10px}
-#time{color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
-#round{white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
-#keys{color:#d8d2ed;text-align:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* Q Skill & M Map HUD plaques */
-.skill-hud,.map-hud{
-  min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
-  background:#2278c9;color:#fff8eb;font-size:.83rem;gap:6px;
-  box-shadow:inset 0 3px 0 #6be6ff,inset 0 -4px 0 #14437a,0 4px 0 var(--ink);
+/* Under the picture: time, what you attack with, your Q, the map, and what to do right now. */
+#bottom{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:0 clamp(10px,1.4vw,18px);font-size:clamp(.82rem,1.65dvh,.96rem);--slot:clamp(42px,7.6dvh,64px)}
+#clock{
+  display:grid;align-content:center;justify-items:center;height:var(--slot);min-width:84px;padding:0 12px 2px;line-height:1.2;
+  background:#1c182e;border:3px solid var(--ink);border-radius:4px;box-shadow:inset 0 2px 0 #4a436b,0 4px 0 var(--ink);
 }
-.map-hud{
-  background:#3b345c;
-  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
+#round{white-space:nowrap;font-size:.86em;color:#d8d2ed}
+#time{color:var(--gold);font-weight:900;font-size:1.14em;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
+#time:empty,#round:empty{display:none}
+#keys{color:#d8d2ed;font-size:.95em;line-height:1.35;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#slots{display:flex;gap:10px}
+.act{
+  height:var(--slot);min-height:0;padding:0;gap:0;align-items:stretch;border:3px solid var(--ink);border-radius:4px;
+  background:#2b2643;color:#fff8eb;font-size:.92em;text-shadow:0 1px 0 var(--ink);
+  box-shadow:inset 0 2px 0 #57507d,inset 0 -3px 0 #191629,0 4px 0 var(--ink);
 }
-.map-hud.active{
-  background:#e39b24;color:#14101d;text-shadow:0 1px 0 #ffe999;
-  box-shadow:inset 0 3px 0 #ffe278,inset 0 -4px 0 #995412,0 4px 0 var(--ink);
-}
-.map-hud.active svg{filter:none}
-.skill-hud kbd,.map-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#64f4ff}
-.map-hud kbd{color:#ffcf40}
-.skill-hud.active{
-  background:#27b8e8;color:#14101d;text-shadow:0 1px 0 #c2f3ff;
-  box-shadow:inset 0 3px 0 #c2f3ff,inset 0 -4px 0 #146a8f,0 0 0 2px #64f4ff,0 4px 0 var(--ink);
-}
-.skill-hud.active svg{filter:none}
-.ammo-hud{
-  display:inline-flex;align-items:center;min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
-  background:#3b345c;color:#fff8eb;font:900 .83rem VN,Arial;gap:6px;font-variant-numeric:tabular-nums;
-  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
-}
-.ammo-hud[hidden]{display:none}
-.ammo-hud svg{width:16px;height:16px}
-.ammo-hud.empty{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
-.ammo-hud.low{color:#ffcf40}
-.ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
-.ammo-hud{cursor:pointer}
+.act:hover{filter:brightness(1.08)}
+.act .pic{position:relative;display:block;width:calc(var(--slot) - 6px);height:calc(var(--slot) - 6px);flex:none;background:#443c69;box-shadow:inset 0 2px 0 #6e659c,inset 0 -3px 0 #2a2444;overflow:hidden}
+.act canvas{display:block;width:100%;height:100%;padding:3px}
+.act .lines{display:grid;align-content:center;justify-items:start;gap:3px;padding:2px 12px 4px 10px;text-align:left;line-height:1.1}
+.act .lines b{font-weight:900;white-space:nowrap}
+.act kbd{position:absolute;left:-9px;top:-10px;background:#fff3d0;border:2px solid var(--ink);border-radius:4px;box-shadow:inset 0 -2px 0 #cbb88a;padding:0 5px 1px;font-size:.72rem;line-height:1.3;color:#241f3a;text-shadow:none;z-index:1}
+.sweep{position:absolute;inset:0;pointer-events:none;background:conic-gradient(rgba(12,9,24,.58) calc(var(--v,0)*1turn),transparent 0)}
+.pips{display:flex;gap:3px}
+.pips i{width:9px;height:9px;background:#14101d;border-radius:2px;box-shadow:inset 0 0 0 2px #4b446e}
+.pips i.on{background:#ffcf40;box-shadow:inset 0 -3px 0 #d6901e,0 0 0 1px var(--ink)}
+.pips i.next{background:#fff8eb;box-shadow:0 0 0 1px var(--ink);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{background:#8df2ff}}
+#ammo-hud .lines{min-width:104px}
+#ammo-label{align-self:center;padding:0 12px 2px 0;font-variant-numeric:tabular-nums;font-weight:900;color:#fff8eb;min-width:4.6em;text-align:right}
+#ammo-hud.low #ammo-label{color:#ffcf40}
+#ammo-hud.empty{background:#5c2a22}
+#ammo-hud.empty #ammo-label{color:#ffb089}
+#ammo-hud.fixed{cursor:default}
+#skill-btn .lines{min-width:108px}
+#skill-label{font-size:.86em;color:#8df2ff}
+#skill-cd{position:absolute;inset:0;display:grid;place-items:center;font-size:1.3em;font-weight:900;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink)}
+#skill-cd:empty{display:none}
+#skill-btn .pic{background:#2b6cae;box-shadow:inset 0 2px 0 #7fd0ff,inset 0 -3px 0 #163f70}
+#skill-btn.cooldown .pic{background:#3d3760;box-shadow:inset 0 2px 0 #57507d,inset 0 -3px 0 #1f1b33}
+#skill-btn.cooldown canvas{filter:grayscale(.55) brightness(.85)}
+#skill-btn.cooldown #skill-label{color:#b2aacf}
+#skill-btn.active{background:#1d5f7c;box-shadow:inset 0 2px 0 #8df2ff,inset 0 -3px 0 #103a4e,0 0 0 2px #64f4ff,0 4px 0 var(--ink)}
+#skill-btn.active #skill-label{color:#fff}
+#skill-btn.ready .pic{animation:ready .45s steps(4)}
+@keyframes ready{0%{filter:brightness(2.4)}}
+#skill-btn>.pips{position:absolute;right:8px;top:6px}
+#battle:not(.pad) #skill-btn .ring{display:none}
+.act.use{background:#6b4614;box-shadow:inset 0 2px 0 #ffe278,inset 0 -3px 0 #4a2f0c,0 0 0 2px #e39b24,0 4px 0 var(--ink)}
+.act.use .pic{background:#e39b24;box-shadow:inset 0 2px 0 #ffe278,inset 0 -3px 0 #995412}
+#map-btn.active .pic{background:#e39b24;box-shadow:inset 0 2px 0 #ffe278,inset 0 -3px 0 #995412}
+.act[hidden]{display:none}
+/* Your own card: face, numbers in the bars. */
+.score.mine{gap:7px;padding:3px 10px 3px 4px}
+.score .face{width:36px;height:36px;flex:none;background:#171326;border-radius:3px;image-rendering:pixelated}
+.score.mine .tank-dot{display:none}
+.score.mine .vitals{width:clamp(92px,11vw,128px);margin-top:2px}
+.score.mine .vbar.hp{height:15px}
+.score.mine .vbar.armor{height:8px}
+#battle:not(.pad) .vbar.armor em{display:none}
+.vbar em{position:absolute;inset:0;display:grid;place-items:center;font:900 10px/1 VN,Arial;color:#fff;text-shadow:0 1px 0 #14101d,1px 0 0 #14101d,-1px 0 0 #14101d,0 -1px 0 #14101d;font-variant-numeric:tabular-nums}
+#turn{display:none}
 /* Hold-to-aim Q on touch: drop the finger here to call the skill off. */
 #skill-cancel{
   position:fixed;z-index:30;padding:8px 14px;border-radius:999px;border:3px solid var(--ink);
@@ -376,10 +401,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #skill-cancel[hidden]{display:none}
 #skill-btn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #skill-cancel.hot{background:#c93b3b;box-shadow:inset 0 3px 0 #ff8a8a,inset 0 -4px 0 #6d1616,0 0 0 3px #ff9a9a,0 4px 0 var(--ink);transform:scale(1.12)}
-.skill-hud.cooldown{
-  background:#383354;color:#b2aacf;
-  box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);
-}
 .alive-pill{
   display:inline-flex;align-items:center;gap:10px;
   background:#1c182e;border:3px solid var(--ink);border-radius:4px;
@@ -433,13 +454,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #touch{display:none}
 #arena{cursor:crosshair}
 #banner{user-select:none}
-#fire{overflow:visible}
-#fire.aiming{filter:brightness(1.12)}
-#fire svg{pointer-events:none}
 #body .stats{justify-content:space-around}
 .stats strong{display:block;color:var(--gold);font-size:1.35rem}
 .stats span{text-align:center}
-#stick,#fire{-webkit-user-select:none;-webkit-touch-callout:none}
 .account-action{font-size:.88rem;color:#ff8095;background:none;border:0;min-height:0;padding:4px 8px;box-shadow:none;text-shadow:none}
 .account-action:hover{text-decoration:underline;transform:none;filter:none}
 
@@ -448,13 +465,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   nav{width:min(86vw,420px);top:43%;gap:11px}
   .inn-btn{min-height:clamp(58px,8.2dvh,78px);font-size:clamp(1.25rem,3.1dvh,1.75rem)}
   .duo button{font-size:clamp(.88rem,3.6vw,1.08rem);min-height:clamp(46px,6.2dvh,58px)}
-  #scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  #battle .expand{display:none}
-  .score{padding:4px 6px;gap:5px;font-size:.75rem}
-  .vitals{width:48px}
-  #top{gap:6px}
-  #bottom{font-size:.75rem;flex-wrap:wrap;justify-content:center}
-  #keys{flex-basis:100%;order:3}
 }
 @media (max-width:640px){
   :root{--unit:42px;--edge:12px}
@@ -475,32 +485,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   .inn-btn{min-height:14dvh;font-size:clamp(1.05rem,4.6dvh,1.5rem)}
   nav .shop-btn{min-height:9dvh;font-size:clamp(.78rem,2.9dvh,.95rem)}
   .duo button{min-height:9.6dvh;font-size:clamp(.8rem,3dvh,.98rem)}
-  #battle{--gameW:min(96vw,126dvh);--unit:30px}
-  #top,#bottom{font-size:.74rem}
-  /* Short phone screens: keep score cards (name + health/armor bars) inside the top bar. */
-  /* Name and points share the first row, the bars span the full card width below. */
-  #scores{gap:5px}
-  .score{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4px;row-gap:1px;padding:2px 6px;flex:1 1 0;max-width:150px}
-  .score .tank-dot{display:none}
-  .score-info{display:contents}
-  .score b{max-width:none;grid-row:1;grid-column:1;font-size:.92em}
-  .score .pts{grid-row:1;grid-column:2;margin-left:0;font-size:1.05em}
-  .vitals{grid-row:2;grid-column:1/-1;gap:1px;margin-top:0;width:100%}
-  .vbar{height:6px;border-width:1px}
-  .vbar.armor{height:5px}
-}
-@media (pointer:coarse),(max-width:700px){
-  #battle:not(.shared) #touch{display:flex;width:100%;justify-content:space-between;align-items:center;padding:3dvh 8vw 0;pointer-events:none}
-  #stick,#fire{pointer-events:auto;touch-action:none}
-  #stick{height:min(25vw,14dvh);aspect-ratio:1;background:#242038cc;border:3px solid #6b6394;border-radius:50%;display:grid;place-items:center}
-  #stick div{width:48%;height:48%;border-radius:50%;background:#8f87ba;border:2.5px solid #e0d9ff}
-  #fire{width:min(20vw,11.5dvh);aspect-ratio:1;min-height:0;border-radius:50%;font-size:1.6rem}
-  @media(orientation:landscape){
-    #battle:not(.shared) #touch{position:absolute;bottom:5dvh;left:0;padding:0 2vw}
-    #stick{height:min(13vw,22dvh)}
-    #fire{width:min(12vw,19dvh)}
-    #battle:not(.shared){--gameW:min(72vw,120dvh)}
-  }
+  #battle:not(.pad){--gameW:min(96vw,126dvh);--unit:30px}
+  #battle:not(.pad) #top,#battle:not(.pad) #bottom{font-size:.74rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
@@ -539,8 +525,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #talents button.again kbd{position:static}
 @keyframes deal{from{transform:translateY(26px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#talents button{animation:none}}
-@media (pointer:coarse){#talents{bottom:auto;top:3%;width:56%}#talents kbd{display:none}#talents img{width:26px}}
-@media (max-width:700px) and (orientation:portrait){#talents{width:96%;top:auto;bottom:3%}}
 .dungeon-how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left;width:100%}
 .dungeon-go{display:grid;grid-template-columns:1.25fr 1.15fr .8fr;gap:10px;width:100%}
 @media (max-width:700px){.dungeon-how,.dungeon-go{grid-template-columns:1fr;gap:6px}}
@@ -554,6 +538,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .run-row small em{display:block;font-style:normal;color:var(--gold);font-weight:900}
 .run-perks{display:flex;flex-wrap:wrap;gap:3px}
 .perk{position:relative;width:24px;height:24px;background:#14101d;border-radius:3px;display:grid;place-items:center}
+.run-perks.big{width:100%;justify-content:center;gap:6px}
+.run-perks.big .perk{width:36px;height:36px}
+.run-perks.big .perk img{width:32px;height:32px}
 .perk img{width:22px;height:22px;image-rendering:pixelated}
 .perk i{position:absolute;right:0;bottom:-3px;font:900 10px VN,Arial;color:#ffe27a;text-shadow:0 0 2px #000,0 1px 0 #000}
 
@@ -563,9 +550,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .inn-btn span{display:grid;line-height:1.05;text-align:left}
 .inn-btn small{font-size:.44em;font-weight:900;opacity:.78;margin-top:.35em;letter-spacing:0}
 nav .shop-btn{min-height:clamp(38px,5.4dvh,46px);font-size:clamp(.84rem,min(1.2vw,1.8dvh),1rem)}
-.use-hud{background:#e39b24;color:#14101d;text-shadow:0 1px 0 #ffe999;box-shadow:inset 0 3px 0 #ffe278,inset 0 -4px 0 #995412,0 4px 0 var(--ink);white-space:nowrap}
-.use-hud kbd{color:#ffcf40}
-.use-hud[hidden]{display:none}
 i.dong{display:inline-block;width:15px;height:15px;border-radius:50%;background:#c98b4a;border:2px solid var(--ink);box-shadow:inset -2px -2px 0 #7a4526,inset 1px 1px 0 #ffd9a0;position:relative;vertical-align:-2px;flex:none}
 i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:4px;background:var(--ink)}
 .purse-line{margin:0;justify-self:end;font-size:1.05rem;display:flex;gap:7px;align-items:center}
@@ -645,3 +629,165 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 @media (prefers-reduced-motion:reduce){.receipt li,.news,.job.moved .bar i{animation:none}}
 @media (max-width:560px){.route i{display:none}.route span{min-height:66px}.route .px{width:52%}}
 @media (max-width:700px){.inn-grid.two,.gate,.receipt{grid-template-columns:1fr}.inn-card{grid-template-columns:66px 1fr}.inn-art{width:66px;height:62px}}
+
+/* ---- A phone in the hand. layout() in app.js puts class pad on the match when the screen is touched,
+   tall when it is held upright, lefty when the buttons go left. The picture fills the screen; what
+   the thumbs need sits in the two lower corners, what the eyes need along the top edge. ---- */
+#battle.pad{
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --b:calc(clamp(68px,23.5dvh,100px)*var(--size,1));   /* the big button; the others are parts of it */
+  --ex:16px;--ey:14px;                                 /* its place from the corner */
+  display:block;background:#0c0a16;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+.pad #stage{position:absolute;inset:0;width:auto;aspect-ratio:auto;border:0;box-shadow:none}
+.pad #bottom,.pad #slots,.pad #touch{display:contents}
+/* Top edge: you, the party, the purse; pause in the corner and the map beside it. */
+.pad #top{position:absolute;inset:0 0 auto;width:auto;z-index:3;align-items:flex-start;gap:8px;padding:calc(var(--st) + 8px) calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px);pointer-events:none}
+.pad #menu{order:3;pointer-events:auto;width:44px;height:42px;min-height:0;opacity:.92}
+.pad .tools{display:none}
+.pad #scores{flex:0 1 auto;width:max-content;justify-content:flex-start;align-items:flex-start;gap:5px}
+.pad .score{background:rgba(28,24,46,.8);border-width:2px;border-bottom-width:3px;box-shadow:none;padding:2px 7px 3px;font-size:.68rem;gap:5px;max-width:110px}
+.pad .score .tank-dot{display:none}
+.pad .score b{max-width:84px}
+.pad .score .vitals{width:78px;margin-top:0;gap:1px}
+.pad .score .vbar{height:7px;border-width:1px}
+.pad .score .vbar.armor{height:5px}
+.pad .score .pts{font-size:.8rem}
+.pad .score.mine{max-width:none;padding:3px 9px 4px 4px;font-size:.74rem;gap:6px}
+.pad .score.mine .face{width:42px;height:42px}
+.pad .score.mine .vitals{width:112px;gap:2px;margin-top:1px}
+.pad .score.mine .vbar.hp{height:16px;border-width:2px}
+.pad .score.mine .vbar.armor{height:11px;border-width:2px}
+.pad .score.mine .vbar.armor em{font-size:8px}
+.pad .score .hearts svg{width:11px;height:11px}
+.pad .score.mine .hearts svg{width:17px;height:17px}
+.pad .alive-pill{background:rgba(28,24,46,.8);border-width:2px;box-shadow:none;padding:3px 9px;font-size:.74rem;gap:8px}
+.pad #hud-rival,.pad[data-mode=test] .score:not(.mine){display:none}
+.pad[data-mode=quick] .score:not(.mine){padding-inline:5px}
+.pad[data-mode=quick] .score:not(.mine) b{max-width:54px}
+.pad[data-mode=quick] .score:not(.mine) .vitals{width:48px}
+.pad[data-mode=explore] #scores{flex-direction:column;gap:4px}
+.pad[data-mode=explore] .purse{order:2}
+.pad[data-mode=explore] #scores .mate{order:3;padding:1px 6px 2px;font-size:.66rem;opacity:.94}
+.pad[data-mode=explore] #scores .mate .vbar{height:6px}
+.pad[data-mode=explore] .pts,.pad[data-mode=camp] .pts,.pad[data-mode=royale] .pts,.pad[data-mode=team] .pts,.pad[data-mode=test] .pts{display:none}
+.pad #clock{
+  position:absolute;z-index:3;top:calc(var(--st) + 66px);left:calc(var(--sl) + 10px);display:flex;gap:8px;align-items:center;height:25px;min-width:0;padding:0 10px;
+  background:rgba(28,24,46,.8);border-width:2px;box-shadow:none;font-size:.74rem;pointer-events:none}
+.pad[data-mode=explore] #clock,.pad[data-mode=camp] #clock,.pad[data-mode=test] #clock{display:none}
+/* The map button lies unseen over the small map; open, the whole screen closes it. */
+.pad #map-btn{position:absolute;z-index:4;opacity:0;height:auto}
+.pad.mapped #map-btn{left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:6}
+.pad.mapped #top,.pad.mapped #clock,.pad.mapped #keys,.pad.mapped #stick-zone,.pad.mapped #fire,.pad.mapped .act:not(#map-btn){visibility:hidden}
+/* Left thumb: the stick comes to where it lands. */
+.pad #stick-zone{position:absolute;z-index:2;left:0;bottom:0;width:44%;height:72%;touch-action:none}
+.pad #stick{
+  position:absolute;left:calc(var(--sl) + 24px);bottom:calc(var(--sb) + 20px);width:calc(var(--b)*1.36);aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:.55;
+  display:grid;place-items:center;border:3px solid rgba(190,180,232,.7);background:rgba(28,24,46,.42) url(stick.svg) center/86% no-repeat}
+.pad #stick.held{opacity:.95}
+.pad #stick div{width:44%;height:44%;border-radius:50%;background:#a79fd2;border:3px solid #14101d;box-shadow:inset 0 3px 0 #e6e0ff,inset 0 -4px 0 #6d6490}
+/* Right thumb: attack in the corner, Q and reload on an arc round it. */
+.pad #fire,.pad #skill-btn,.pad #ammo-hud{
+  position:absolute;z-index:4;padding:0;gap:0;min-height:0;border-radius:50%;display:grid;place-items:center;touch-action:none;text-shadow:0 2px 0 var(--ink);
+  background:rgba(28,24,46,.62);border:3px solid var(--ink);box-shadow:inset 0 0 0 3px var(--rim),0 2px 0 rgba(10,8,18,.7);transition:none}
+.pad #fire{width:var(--b);height:var(--b);right:calc(var(--sr) + var(--ex));bottom:calc(var(--sb) + var(--ey));--rim:#ffcf40;background:rgba(150,92,18,.6)}
+.pad #skill-btn{width:calc(var(--b)*.76);height:calc(var(--b)*.76);right:calc(var(--sr) + var(--ex) + var(--b)*1.12);bottom:calc(var(--sb) + var(--ey) + var(--b)*.24);--rim:#6fd6ff;background:rgba(26,86,140,.66)}
+.pad #ammo-hud{width:calc(var(--b)*.6);height:calc(var(--b)*.6);right:calc(var(--sr) + var(--ex) + var(--b)*.56);bottom:calc(var(--sb) + var(--ey) + var(--b)*1.1);--rim:#a79fd2}
+.pad #fire[hidden],.pad #skill-btn[hidden],.pad #ammo-hud[hidden],.pad #ammo-hud.fixed{display:none}
+.pad.lefty #fire{right:auto;left:calc(var(--sl) + var(--ex))}
+.pad.lefty #skill-btn{right:auto;left:calc(var(--sl) + var(--ex) + var(--b)*1.12)}
+.pad.lefty #ammo-hud{right:auto;left:calc(var(--sl) + var(--ex) + var(--b)*.56)}
+.pad.lefty #stick-zone{left:auto;right:0}
+.pad.lefty #stick{left:auto;right:calc(var(--sr) + 24px)}
+.pad .act .pic{position:static;width:auto;height:auto;background:none!important;box-shadow:none!important;overflow:visible;animation:none!important}
+.pad #fire canvas{width:calc(var(--b)*.6);height:calc(var(--b)*.6);padding:0;pointer-events:none}
+.pad #skill-btn canvas{width:calc(var(--b)*.5);height:calc(var(--b)*.5);padding:0}
+.pad #ammo-hud canvas{width:calc(var(--b)*.34);height:calc(var(--b)*.34);padding:0;transform:translateY(-12%)}
+.pad .sweep{inset:0;border-radius:50%}
+.pad #skill-btn.cooldown{--rim:#6d6490;background:rgba(28,24,46,.7)}
+.pad #skill-btn.active{--rim:#fff}
+.pad #skill-btn.ready{animation:pop-in .4s steps(5)}
+@keyframes pop-in{0%{transform:scale(1.22);filter:brightness(2)}}
+.pad #fire.held,.pad #skill-btn.held,.pad #ammo-hud:active{transform:scale(.93);filter:brightness(1.25)}
+.pad #fire.dry canvas{filter:grayscale(.8) brightness(.7)}
+#fire-wait,.pad #skill-cd{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:calc(var(--b)*.3);pointer-events:none}
+#fire-wait:empty,#skill-cd:empty{display:none!important}
+.pad #skill-cd{font-size:calc(var(--b)*.27)}
+/* How long it lasts, how far the charge is: a bright ring outside the edge. */
+.pad .ring{display:block;position:absolute;inset:-9px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--glow,#fff3a8) calc(var(--v,0)*1turn),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+.pad #skill-btn .ring{--glow:#8df2ff}
+.pad #fire.full{--rim:#fff}
+.pad .nub{position:absolute;left:50%;top:50%;width:26%;height:26%;margin:-13%;border-radius:50%;background:#fff3b8;border:3px solid var(--ink);opacity:0;pointer-events:none}
+.pad #fire.aiming .nub{opacity:1}
+.pad #fire.aiming canvas{opacity:.45}
+.pad .act kbd{display:none}
+.pad #skill-btn kbd{display:block;left:0;top:-3px;font-size:.62rem;padding:0 4px 1px}
+.pad .act .lines{display:none}
+.pad #skill-btn.active .lines{display:block;position:absolute;right:-2px;left:auto;bottom:calc(100% + 11px);width:max-content;min-width:0;padding:1px 8px 2px;background:rgba(20,16,29,.84);border-radius:4px;font-size:.72rem;white-space:nowrap}
+.pad.lefty #skill-btn.active .lines{right:auto;left:-2px}
+.pad #skill-btn .lines b{display:none}
+.pad #skill-btn>.pips{right:auto;left:50%;translate:-50% 0;top:auto;bottom:-10px;z-index:1;padding:2px 4px;background:#14101d;border-radius:5px}
+.pad #skill-btn>.pips:empty{display:none}
+.pad #skill-btn>.pips i{width:8px;height:8px}
+.pad #ammo-label{position:absolute;left:0;right:0;bottom:6%;min-width:0;padding:0;text-align:center;font-size:.68rem;line-height:1.1;text-shadow:0 1px 0 #14101d,1px 0 0 #14101d,-1px 0 0 #14101d,0 -1px 0 #14101d}
+.pad #ammo-hud.empty{--rim:#ff8a52;background:rgba(110,44,24,.72)}
+.pad #ammo-hud.low{--rim:#ffcf40}
+.pad #use-btn{display:none}
+/* Next to something you can use, the big button is a hand. */
+.pad #fire.use{--rim:#fff3b8;background:rgba(227,155,36,.92);animation:beckon 1s steps(6) infinite}
+@keyframes beckon{50%{box-shadow:inset 0 0 0 3px #fff3b8,0 0 0 6px rgba(255,207,64,.42),0 2px 0 rgba(10,8,18,.7)}}
+/* One line of help, and only when it matters. */
+.pad #keys{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:calc(var(--sb) + 10px);display:block;width:max-content;max-width:min(40vw,360px);padding:3px 11px 5px;border-radius:4px;background:rgba(20,16,29,.8);font-size:.72rem;text-align:center;pointer-events:none}
+.pad #keys.hush,.pad #keys:empty,.pad #stage:has(#talents:not([hidden]))~#bottom #keys,.pad.mapped #talents,.pad.mapped .test-bar{display:none}
+/* Cards to choose from: low in the middle, between the thumbs; the boss bar and the map stay in sight. */
+.pad #talents{bottom:calc(var(--sb) + 10px);z-index:5;gap:6px;font-size:.7rem;
+  translate:none;width:auto;max-width:460px;margin:auto;left:calc(var(--sl) + var(--b)*1.36 + 32px);right:calc(var(--sr) + var(--ex) + var(--b)*1.88 + 10px)}
+.pad.lefty #talents{left:calc(var(--sl) + var(--ex) + var(--b)*1.88 + 10px);right:calc(var(--sr) + var(--b)*1.36 + 32px)}
+.pad #talents h3{grid-column:1/3;order:-2;text-align:left;align-self:end;font-size:.9rem}
+.pad #talents button.again{order:-1;grid-column:3;justify-self:end;font-size:.66rem;min-height:30px;padding:2px 9px 4px;white-space:nowrap}
+.pad #talents:not(:has(.again)) h3{grid-column:1/-1;text-align:center}
+.pad #talents button:not(.again){padding:5px 6px 7px;font-size:.68rem;min-height:92px}
+.pad #talents kbd{display:none}
+.pad #talents img{width:28px}
+.pad:not(.tall) #talents button:not(.again){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:3px 6px;align-items:center;justify-items:start;text-align:left;padding:5px 8px 7px;min-height:74px}
+.pad:not(.tall) #talents button:not(.again) span,.pad:not(.tall) #talents button:not(.again) em{grid-column:1/-1;align-self:start;margin:0}
+.pad:not(.tall) #talents img{width:24px}
+.pad .test-bar{position:absolute;z-index:4;top:calc(var(--st) + 8px);left:calc(var(--sl) + 200px);right:calc(var(--sr) + 224px);width:auto;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:5px;touch-action:pan-x;scrollbar-width:none;padding-bottom:4px}
+.pad .test-bar>*{flex:none}
+.pad .test-swap,.pad .test-tool,.pad .test-speed{min-height:36px;padding-inline:9px}
+.pad .test-tools{order:-1}
+/* Upright: the picture on top, the thumbs below it. */
+#battle.pad.tall{--ph:clamp(232px,33dvh,320px);--b:min(calc(clamp(74px,23vw,104px)*var(--size,1)),25vw);--ex:20px;--ey:calc(var(--ph)*.12);background:#1b1730}
+.pad.tall #stage{bottom:calc(var(--ph) + var(--sb));border-bottom:4px solid var(--ink)}
+.pad.tall #clock{left:auto;right:10px;top:calc(var(--mapend,96px) + 12px)}
+.pad.tall #stick-zone{width:50%;height:calc(var(--ph) + var(--sb))}
+.pad.tall #stick{left:22px;bottom:calc(var(--sb) + var(--ph)*.2)}
+.pad.tall.lefty #stick{left:auto;right:22px}
+.pad.tall #keys{bottom:calc(var(--ph) + var(--sb) + 8px);max-width:92vw}
+.pad.tall:not([data-mode=explore]) #scores{flex-wrap:wrap;max-width:min(210px,100vw - 170px)}
+.pad.tall .score.mine .vitals{width:clamp(80px,25vw,112px)}
+@media (max-width:380px){.pad.tall .score.mine .face{width:34px;height:34px}.pad.tall .alive-pill{font-size:.62rem;gap:5px;padding-inline:6px}}
+.pad.tall #talents{left:8px;right:8px}
+.pad.tall[data-mode=test] #turn{display:none!important}
+.pad.tall .test-bar{top:auto;bottom:calc(var(--ph) + var(--sb) - 48px);left:8px;right:8px}
+.pad.tall #turn:not([hidden]){display:flex;position:absolute;z-index:4;left:50%;translate:-50% 0;bottom:calc(var(--sb) + var(--ph) - 46px);min-height:34px;padding:0 12px 3px;font-size:.76rem;background:#3b345c;box-shadow:inset 0 2px 0 #6e659c,0 3px 0 var(--ink)}
+/* The panel where you set the buttons. */
+.pick-rows{display:grid;gap:8px;width:100%}
+.pick-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:#242038;border:2px solid var(--ink);border-radius:5px;padding:7px 12px;text-align:left}
+.pick-row strong{display:block;font-size:.94rem}
+.pick-row small{color:var(--muted);font-size:.78rem;line-height:1.3;display:block}
+.pick-row .chips{flex-wrap:nowrap}
+@media (max-width:520px){.pick-row{grid-template-columns:1fr}}
+/* Pause on a phone lying down: everything in sight without scrolling. */
+.pause-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}
+@media (max-width:480px){.pause-row{grid-template-columns:1fr}.pad-jump{grid-template-columns:repeat(2,minmax(0,1fr))}.pad-jump button{padding-inline:4px;font-size:.88rem}}
+@media (max-height:480px) and (orientation:landscape){
+  dialog:has(.pause-row){width:min(640px,94vw)}
+  dialog .pad-jump{grid-template-columns:repeat(4,minmax(0,1fr))}
+  dialog .pad-jump button{padding-inline:4px;font-size:.84rem}
+  dialog:has(.pick-rows){width:min(760px,95vw)}
+  .pick-rows{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pick-rows #pad-done:nth-child(odd){grid-column:1/-1}
+  .pick-row{align-content:center;padding:6px 10px}
+  .pick-row .chips button{padding-inline:10px}
+}

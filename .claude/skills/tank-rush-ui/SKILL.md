@@ -1,6 +1,6 @@
 ---
 name: tank-rush-ui
-description: Cầu nối cho giao diện và điều khiển của Tank Rush, gồm menu, bảng chọn tướng và chế độ, phòng chờ, thanh trên và dưới trong trận (HUD), dòng gợi ý, thông báo, bản đồ, cần điều khiển và nút trên điện thoại, phím tắt, hướng dẫn người mới, dễ đọc và trợ năng. Nói rõ các phần đang có, chữ và màu quy ước, kích thước màn hình phải thử, và chỗ còn thiếu. Dùng khi sửa index.html, style.css hay phần giao diện trong app.js, khi chữ bị cắt, nút khó bấm, khó nhìn, khó hiểu, hoặc khi điều khiển bị kẹt hay không ăn.
+description: Cầu nối cho giao diện và điều khiển của Tank Rush, gồm menu, bảng chọn tướng và chế độ, phòng chờ, dòng gợi ý, thông báo, bản đồ, phím tắt (HUD và nút trên điện thoại nằm ở tank-rush-hud), hướng dẫn người mới, dễ đọc và trợ năng. Nói rõ các phần đang có, chữ và màu quy ước, kích thước màn hình phải thử, và chỗ còn thiếu. Dùng khi sửa index.html, style.css hay phần giao diện trong app.js, khi chữ bị cắt, nút khó bấm, khó nhìn, khó hiểu, hoặc khi điều khiển bị kẹt hay không ăn.
 license: MIT
 ---
 
@@ -10,6 +10,7 @@ license: MIT
 
 | Việc | Skill |
 | --- | --- |
+| HUD trong trận, nút trên điện thoại, thanh chiêu | `tank-rush-hud` (đọc trước) |
 | Thứ gì phải nhìn thấy trước, màu có nghĩa gì, cỡ HUD | `gamedev-craft-visual-readability` |
 | Phím, giữ hay chạm, nhớ phím bấm sớm, đổi phím, xung đột trình duyệt | `gamedev-craft-controls` |
 | Dạy người mới qua chơi, gợi ý đúng lúc, phát hiện người chơi bị kẹt | `gamedev-craft-onboarding` |
@@ -22,7 +23,7 @@ license: MIT
 
 - **Menu**: `#home` trong `dist/index.html`, nền vẽ ở `dist/showcase.js`.
 - **Hộp thoại**: một `<dialog id="modal">` dùng chung cho mọi bảng (tướng, chế độ, phòng, ghép trận, kết quả, tạm dừng). Nội dung dựng trong `dist/app.js`.
-- **Trong trận** (`#battle`): `#top` (menu, điểm và thanh máu, nút tiếng), `#stage` (canvas 960×576, `#banner`), `#bottom` (`#round`, `#skill-btn`, `#ammo-hud`, `#map-btn`, dòng gợi ý `#keys`, đồng hồ `#time`), `#touch` (cần lái và nút bắn).
+- **Trong trận** (`#battle`): `#top` (menu, điểm và thanh máu, nút tiếng), `#stage` (canvas, `#banner`, thẻ Tài Lẻ), `#bottom` (đồng hồ `#clock`, `#slots` với vũ khí, Q, E, M, dòng gợi ý `#keys`), `#touch` (cần và nút lớn). Trên điện thoại cùng những phần tử đó được đặt lại bằng lớp `pad`: xem `tank-rush-hud`.
 - **Cập nhật HUD**: `hud(s)` chạy mỗi khung. Dùng `put(id, chữ)`, hàm này chỉ ghi khi chữ thật sự đổi. Đừng gán `innerHTML` mỗi khung.
 - **Báo ngắn**: `notice(chữ)` hiện `#toast` 4 giây, có `role="status"`.
 - **Dòng gợi ý** `#keys` là chỗ chính dạy cách chơi trong trận, đổi theo tướng và tình huống. Mỗi gợi ý có hai bản: `touch.matches ? 'chạm…' : 'nhấn…'`. Thêm tướng hay trạng thái mới thì viết cả hai.
@@ -31,10 +32,11 @@ license: MIT
 
 | | Máy tính | Điện thoại |
 | --- | --- | --- |
-| Đi | WASD hoặc mũi tên | cần trái |
-| Ngắm, bắn | chuột; Space cũng bắn | kéo nút phải để ngắm, thả để bắn |
+| Đi | WASD hoặc mũi tên | cần nổi ở nửa trái |
+| Ngắm, bắn | chuột; Space cũng bắn | giữ nút lớn là đánh và tự ngắm; kéo nút để ngắm tay |
 | Chiêu | giữ Q để ngắm, thả để dùng, chuột phải huỷ | kéo nút chiêu, kéo vào ✕ để huỷ |
-| Nạp đạn, bản đồ, tạm dừng | R, M, Esc hoặc P | nút tương ứng |
+| Nạp đạn, bản đồ, tạm dừng | R, M, Esc hoặc P | nút nạp, chạm bản đồ nhỏ, nút góc phải |
+| Dùng đồ trong quán | E | nút lớn thành bàn tay |
 
 Những điều phải giữ:
 
@@ -58,12 +60,12 @@ Chụp bằng Playwright rồi tự xem ảnh ở các cỡ: 1280×760, 1024×60
 - Nút trên điện thoại từ 44 px trở lên, cách mép an toàn (`env(safe-area-inset-*)`).
 - Đi hết bảng bằng phím Tab và Esc. Viền chọn (`:focus-visible`) phải thấy rõ.
 - `prefers-reduced-motion`: chuyển động CSS đã tắt chung ở cuối `style.css`; chuyển động trên canvas dùng `arena.reduced`.
-- `node tests/browser-smoke.cjs` phải qua, không có lỗi console.
+- `node tests/browser-smoke.cjs` và `node tests/controls.cjs` phải qua, không có lỗi console.
 
-## 5. Chỗ còn thiếu (đọc mã 22/12/2026)
+## 5. Chỗ còn thiếu (đọc mã 23/12/2026)
 
 Chưa làm, đề xuất khi hợp với việc người dùng đang hỏi:
 
-1. Không đổi được phím, không hỗ trợ tay cầm, không rung điện thoại.
-2. Không có bảng cài đặt: tiếng chỉ bật hoặc tắt, không chỉnh được cỡ HUD hay mức rung màn hình.
+1. Không đổi được phím, không hỗ trợ tay cầm.
+2. Bảng Chỉnh nút chỉ có trên điện thoại (cỡ, bên, tự ngắm, cần, rung). Tiếng chỉ bật hoặc tắt; chưa chỉnh được mức rung màn hình.
 3. Người mới chủ yếu học qua dòng gợi ý và sân tập. Chưa có trận đầu dẫn từng bước (đi, bắn, dùng chiêu, vào bo).

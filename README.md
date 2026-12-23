@@ -18,7 +18,7 @@ Theo lối quen thuộc của thể loại sinh tồn (không chép game nào):
 
 1. **Sảnh chờ.** Trận mở ở sân bay của đảo, trong khung vạch vàng. Người chơi vào ngay; bot vào dần ("Đã vào x/20"). Ở đây chạy thử, bắn thử thoải mái: không ai mất máu, không ai ra khỏi sân. Chơi một mình thì chờ 15 giây; trực tuyến thì 40 giây, hoặc 3 giây nếu cả 20 chỗ đều là người.
 2. **Máy bay.** Hết giờ chờ, mọi người lên một máy bay bay thẳng ngang đảo theo hướng ngẫu nhiên, qua gần giữa đảo. Đường bay là vạch vàng trên bản đồ nhỏ và bản đồ lớn (phím **M**). Camera lùi ra xa. Cửa mở khi máy bay vào tới đảo.
-3. **Nhảy dù.** Bấm chuột, Space, Q (điện thoại: nút bắn hoặc Q) để nhảy. Ai chưa nhảy sẽ tự nhảy ở cuối đường bay. Cả cú nhảy dài 6,5 giây, lái bằng phím di chuyển hoặc cần trái:
+3. **Nhảy dù.** Bấm chuột, Space, Q (điện thoại: nút lớn hoặc Q) để nhảy. Ai chưa nhảy sẽ tự nhảy ở cuối đường bay. Cả cú nhảy dài 6,5 giây, lái bằng phím di chuyển hoặc cần trái:
    - **Ra cửa**: còn đà của máy bay, lộn một vòng.
    - **Rơi tự do** 2,2 giây: nằm sấp dang tay chân, đầu quay theo hướng bay, tối đa 340 px/giây.
    - **Bung dù**: dù tuôn ra, căng dần rồi giật người lên.
@@ -36,7 +36,7 @@ Chạy Bo Sinh Tồn, Thám Hiểm và Hỗn Chiến không sinh vật phẩm: m
 
 ### Quán Trọ Miệng Hầm: sảnh đi lại được
 
-Trang chủ → **Vào Quán Trọ**. Một căn quán 24 × 14 ô, đi bằng phím di chuyển, đứng gần thứ gì thì bấm **E** (điện thoại: nút vàng). Ai không muốn đi bộ thì mở bảng tạm dừng, bấm thẳng vào chỗ cần tới.
+Trang chủ → **Vào Quán Trọ**. Một căn quán 24 × 14 ô, đi bằng phím di chuyển, đứng gần thứ gì thì bấm **E** (điện thoại: nút lớn thành hình bàn tay, chạm là dùng). Ai không muốn đi bộ thì mở bảng tạm dừng, bấm thẳng vào chỗ cần tới.
 
 | Chỗ | Làm gì |
 | --- | --- |
@@ -466,9 +466,13 @@ Trên Windows có Python Launcher, dùng `py -3` thay cho `python3`. Mở <http:
 | Thiết bị | Di chuyển | Ngắm và bắn | Khác |
 | --- | --- | --- | --- |
 | Máy tính | WASD hoặc phím mũi tên. Nhấn hai phím để đi chéo | Rê chuột để ngắm, nhấn chuột trái hoặc Space để bắn. Giữ để bắn liên tục. Lao Thủ: nhấp nhanh để chém, giữ để gồng, thả để ném. | **R** thay băng đạn. **Q** giữ để ngắm, thả để dùng chiêu, chuột phải để huỷ (Lăn Né; Lao Thủ: Q bay lên, Q lần nữa đâm xuống chỗ con trỏ). **M** mở bản đồ chiến thuật. |
-| Điện thoại | Kéo cần trái | Kéo nút phải để ngắm và bắn. Lao Thủ: chạm nhanh để chém, giữ nút để gồng, thả để ném. | Nút kỹ năng (giữ và kéo để ngắm, thả để dùng, kéo vào ✕ Huỷ để huỷ; hiện số giây hồi chiêu; Lao Thủ chạm để bay lên, chạm lần nữa để đâm, cần trái hoặc kéo nút để chọn chỗ), ô đạn (chạm để thay băng) và nút bản đồ trên màn hình |
+| Điện thoại | Chạm bất kỳ đâu ở nửa trái: cần hiện ra dưới ngón tay | Giữ nút lớn: đánh và **tự ngắm** địch gần nhất nhìn thấy được. Kéo nút lớn: ngắm bằng tay. Lao Thủ, Rối Sư: chạm để chém, giữ để gồng, thả để ném. | Nút **Q** (chạm để dùng; giữ và kéo để ngắm, kéo vào ✕ Huỷ để huỷ; Lao Thủ chạm lần nữa để đâm), nút **nạp đạn**, chạm **bản đồ nhỏ** để mở bản đồ lớn. Trong quán, nút lớn thành bàn tay. |
 
 **Giữ để ngắm chiêu Q.** Mọi lần bấm Q (kể cả Q lần 2, lần 3 của các chiêu nhiều nhịp) đều theo kiểu giữ rồi thả: nhấn giữ Q (hoặc nút kỹ năng) thì chỉ bạn thấy **hình chiêu** dưới chân, thả ra mới dùng chiêu. Trên máy tính, chuột chỉ hướng chiêu; nhấn **chuột phải** trong lúc giữ để huỷ. Trên điện thoại, kéo nút kỹ năng để chọn hướng (chạm nhanh thì dùng hướng mặc định: hướng đang chạy, đứng yên thì hướng ngắm), kéo ngón tay vào ô **✕ Huỷ** hiện phía trên nút rồi thả để huỷ. Hình chiêu: mũi tên đường lăn hoặc đường lướt (Lăn Né, Ảnh Bộ, Hợp Kích 1–2), đường về bóng (Ảnh Bộ lần 3), vòng tầm bay (Thiên Thương Giáng), vòng nổ quanh drone (Kỹ Sư đang lái), chỗ con rối hiện lên và vòng khoan đất (Rối Sư), cung khiên và vùng sóng xung kích hình nón (Hiệp Sĩ Khiên). Hình màu xám khi chiêu chưa dùng được, màu đỏ khi sắp huỷ. Hướng lúc thả được gửi kèm lệnh (`skillA`) và được ưu tiên hơn hướng chạy. Bot và người chơi 2 khi chơi chung một bàn phím (phím N) vẫn dùng chiêu ngay khi bấm. Mã ở `skillHold` trong `dist/app.js` và `drawSkillAim` trong `dist/render.js`.
+
+**Nút trên điện thoại.** Hình phủ kín màn hình, nút nằm trong tầm hai ngón cái: nút đánh ở góc, Q và nạp đạn quanh nó. Nút cho biết luôn trạng thái: hình vũ khí của tướng, vòng tối quét theo hồi chiêu kèm số giây, vòng sáng cho biết chiêu còn kéo dài bao lâu hoặc đã gồng bao nhiêu, chấm cho biết bấm lần tới là nhịp thứ mấy. Bốn góc đỏ dưới chân địch là kẻ đang bị tự ngắm. Tạm dừng → **Chỉnh nút**: cỡ nút, tự ngắm, cần nổi hay cố định, nút đánh bên phải hay trái, rung. Cầm dọc vẫn chơi được: hình ở trên, nút ở dưới. Mọi màn hình thấy cùng một diện tích sân, không ai nhìn xa hơn ai.
+
+**Thanh chiêu trên máy tính.** Dưới hình: đồng hồ, vũ khí với từng viên đạn (Song Kiếm và Hiệp Sĩ: nhát chém kế tiếp), chiêu Q với hồi chiêu và tên, nút dùng đồ khi đứng gần thứ dùng được, bản đồ. Phím bấm ghi ngay trên góc từng ô.
 
 **P** hoặc **Esc** mở menu trận. Chế độ trực tuyến vẫn tiếp tục khi mở menu. Đạn và tia phản xạ có thể trúng chính bạn.
 
@@ -517,9 +521,11 @@ node bundle.cjs Tank-Rush.html
 | `node tests/bosses.cjs` | Sáu trùm (thanh Thế, giai đoạn, điểm yếu), đầu đàn, Tài Lẻ riêng, phòng lạ, bậc khó, món ăn. |
 | `node tests/journey.cjs` | Thứ giữ lại sau mỗi lượt: bản lưu hỏng hay bị sửa vẫn đọc được, mỗi lượt được thưởng đúng, mục tiêu, giá. |
 | `node tests/inn.cjs [thư mục ảnh]` | Quán trọ trong trình duyệt thật: đi tới từng quầy, mua, đổi tướng, xuống hầm, nhận phiếu, về quán, nhạc đổi đúng bài; máy tính và điện thoại. Chạy trên bản một tệp. Cần Playwright. |
+| `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |
 | `node tests/music.cjs` | Nhạc nền viết đủ phách, nốt trong tầm, bài nào game gọi cũng có. |
 | `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai người thật trong hai cửa sổ trình duyệt cùng đi hầm: vào phòng, chọn Tài Lẻ, gục và cứu, trùm, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
 | `node tests/dungeon-run.cjs [số lượt] [--size 1-4] [--tier 0-8]` | Không phải test cân bằng cứng: bot đi trọn lượt. In tỉ lệ qua từng tầng, phút mỗi tầng, đau vì con gì, số lần gục và cứu. Báo lỗi nếu có lượt bị kẹt. |
+| `node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs <thư mục> [cảnh] [--on=phone,pc]` | Không phải test: chụp màn hình trận ở sáu cỡ màn hình, mười cảnh. Cần Playwright. |
 | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> [cảnh]` | Không phải test: chụp Hầm Ngục theo cảnh, ví dụ `1fight:4 2boss:6 3plan`. Cần Playwright. |
 | `node .claude/skills/tank-rush-depth/scripts/talent-report.cjs [số trận] [--with doc] [--hero blade]` | Không phải test: bot đánh một phòng Hầm Ngục với từng Tài Lẻ để xem cái nào có ích, cái nào không, và hai cái có ăn khớp không. Khoảng 45 giây. |
 | `node .claude/skills/tank-rush-boss/scripts/boss-report.cjs [số trận] [--boss nghe] [--tier 3]` | Không phải test: bot đấu từng trùm. In tỉ lệ thắng, số giây mỗi giai đoạn, số lần vỡ Thế. |
@@ -547,13 +553,14 @@ node bundle.cjs Tank-Rush.html
 | `dist/bosses.js`, `dist/talents.js`, `dist/boss-art.js`, `dist/room-art.js` | Sáu trùm; Tài Lẻ, món ăn, bậc khó; hình của trùm, Tài Lẻ và nền các phòng đặc biệt |
 | `dist/journey.js`, `dist/camp.js`, `dist/camp-art.js`, `dist/camp-ui.js` | Quán Trọ Miệng Hầm và mọi thứ giữ lại giữa các lượt |
 | `dist/skill-art.js` | Đòn đánh và chiêu Q của tám tướng, vẽ bằng điểm ảnh: nhát chém, vệt đao, sét, vòng ngắm chỗ đáp |
+| `dist/hud-art.js`, `dist/stick.svg` | Biểu tượng của nút đánh, chiêu Q, nạp đạn, bản đồ, bàn tay (vẽ bằng code, 24×24), bốn góc quanh địch đang bị tự ngắm, mũi tên của cần |
 | `dist/music.js` | Nhạc nền viết bằng code |
 | `dist/blast-art.js` | Vụ nổ, bụi, tia trúng đòn, khói và vết cháy, vẽ bằng điểm ảnh; mỗi thứ nổ ra đúng chất liệu của nó (thuốc nổ ra lửa, dậm chân ra bụi, trùm vỡ thành màu của nó) |
 | `dist/skydive.js` | Cú nhảy dù nhìn thấy: độ cao và phối cảnh, dáng rơi sấp và dáng treo dưới dù của 8 tướng (ghép từ khung đứng của từng tướng, không đụng tới sheet) |
 | `dist/scenery.js` | Hoạ sĩ nền: mặt đất, tường, nước, bụi cỏ, đồ trang trí, bóng đổ, máy bay, dù và mây, vẽ từng điểm ảnh theo dải màu. Chạy trong Worker, trang cấm Worker thì chạy trên luồng chính |
 | `dist/render.js`, `dist/showcase.js` | Ghép nền, bụi, ánh sáng, đuốc, bóng mây, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
-| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, kiểm thử. Mười hai skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
+| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, kiểm thử. Mười lăm skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng, chia đội, ghép trận 4v4 và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |

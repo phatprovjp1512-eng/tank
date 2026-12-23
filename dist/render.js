@@ -87,7 +87,11 @@ class Arena {
     this.shake=0;
     this.camX=0;
     this.camY=0;
-    // Camera zoom: the view shows 960/zoom x 576/zoom world pixels around your hero.
+    // The picture: 960 x 576, or the shape of the screen on a phone (see view). Camera zoom: it shows W/zoom x H/zoom world pixels around your hero.
+    this.W=960;this.H=576;
+    // Words and bars on top of the picture are drawn ui times bigger. free: what the cards and the corner map take
+    // of the top band (left, right, down); corner: where the corner map goes. All in the units of those words.
+    this.ui=1;this.pad=false;this.near=1;this.free={l:200,r:212,t:0};this.corner={r:14,t:14,w:184};
     this.zoom=1;
     this.worldW=960;
     this.worldH=576;
@@ -95,6 +99,20 @@ class Arena {
     this.minimapRect=null;
     this.sprites=Arena.sprites??=Arena.buildSprites();
   }
+
+  // The shape of the picture. A phone fills its screen: the same number of pixels as 960 x 576, so
+  // everybody sees as much of the world, only wider and lower (or taller).
+  view(o={}){
+    const {w=960,h=576,ui=1,pad=false}=o, el=this.ctx.canvas;
+    this.W=w;this.H=h;this.ui=ui;this.pad=pad;this.near=pad?1.15:1;
+    this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};
+    if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+    this.dark=null;
+  }
+  get hudW(){return this.W/this.ui}
+  get hudH(){return this.H/this.ui}
+  // Middle and width of the free part of the top band.
+  get top(){const {l,r,t}=this.free;return this.pad?{x:(l+this.hudW-r)/2,w:this.hudW-l-r,y:t}:{x:this.hudW/2,w:this.hudW-420,y:0}}
 
   // Chunky pixel-art heart (9x8 grid)
   static drawHeart(c,cx,cy,filled){
@@ -257,7 +275,7 @@ class Arena {
   drawLight(){
     // Made once at the size of the screen and laid over the two sides only: stretching a small
     // picture over everything each frame cost a slow machine a third of its frames.
-    const c=this.ctx, scale=c.getTransform().a, W=Math.round(960*scale), H=Math.round(576*scale), side=Math.round(W*.27);
+    const c=this.ctx, scale=c.getTransform().a, W=Math.round(this.W*scale), H=Math.round(this.H*scale), side=Math.round(W*.27);
     if(this.falloff?.width!==side*2||this.falloff.height!==H){
       const el=this.falloff=document.createElement('canvas');el.width=side*2;el.height=H;
       const f=el.getContext('2d'), img=f.createImageData(side*2,H), px=new Uint32Array(img.data.buffer);
@@ -419,13 +437,13 @@ class Arena {
       if(name&&s.phase==='play')this.banner={text:name.toUpperCase(),ttl:2.6};
     }
     if(!this.banner||(this.banner.ttl-=dt)<=0)return;
-    const c=this.ctx, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
+    const c=this.ctx, X=this.top.x, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
     c.save();c.globalAlpha=a;
     c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
     const w=c.measureText(this.banner.text).width;
-    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(480-w/2-46,78,w+92,38);
-    c.fillStyle='#ffcf40';c.fillRect(480-w/2-38,96,24,2);c.fillRect(480+w/2+14,96,24,2);
-    c.strokeText(this.banner.text,480,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,480,105);
+    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(X-w/2-46,78,w+92,38);
+    c.fillStyle='#ffcf40';c.fillRect(X-w/2-38,96,24,2);c.fillRect(X+w/2+14,96,24,2);
+    c.strokeText(this.banner.text,X,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,X,105);
     c.restore();
   }
 
@@ -531,7 +549,7 @@ class Arena {
     // Haze between you and the island: thick by the plane, gone near the ground.
     if(mine>.02){
       c.fillStyle='rgba(176, 208, 236, '+(.3*Math.min(1,mine)).toFixed(3)+')';
-      c.fillRect(this.camX-20,this.camY-20,960/this.zoom+40,576/this.zoom+40);
+      c.fillRect(this.camX-20,this.camY-20,this.W/this.zoom+40,this.H/this.zoom+40);
     }
     // Your landing spot: straight below you.
     const own=jumpers.find(q=>q.i===me);
@@ -604,7 +622,7 @@ class Arena {
   // The plane keeps its course, so it is turned once, at the size it has on this screen, and then
   // only copied: turning a picture this large on every frame is slow on a phone. size: px on the map.
   turnedPlane(a){
-    const res=Math.max(.5,Math.min(3,1.17*this.ctx.canvas.width/960)), key=a.toFixed(4)+'|'+res.toFixed(3);
+    const res=Math.max(.5,Math.min(3,1.17*this.ctx.canvas.width/this.W)), key=a.toFixed(4)+'|'+res.toFixed(3);
     if(this.turned?.key===key)return this.turned;
     const art=Scenery.plane(), size=art.half*2*1.42*.78, px=Math.ceil(size/.78*res);
     const make=img=>{
@@ -643,22 +661,22 @@ class Arena {
       line='Đã vào '+here+'/'+s.players.length+' · chạy thử, bắn thử thoải mái, ở đây không ai mất máu';
     }else if(meP?.alive&&meP.air==='plane'&&s.plane){
       const open=s.plane.t>=s.plane.open;
-      title=open?'TRÊN MÁY BAY · BẤM BẮN HOẶC Q ĐỂ NHẢY DÙ':'TRÊN MÁY BAY · CỬA MỞ KHI BAY VÀO ĐẢO';
-      line='Còn '+(s.plane.aboard??0)+' người trên máy bay · [M] xem bản đồ chọn chỗ đáp · cuối đường bay tự nhảy';
+      title=open?(this.pad?'TRÊN MÁY BAY · BẤM NÚT LỚN ĐỂ NHẢY DÙ':'TRÊN MÁY BAY · BẤM BẮN HOẶC Q ĐỂ NHẢY DÙ'):'TRÊN MÁY BAY · CỬA MỞ KHI BAY VÀO ĐẢO';
+      line='Còn '+(s.plane.aboard??0)+' người trên máy bay · '+(this.pad?'chạm bản đồ nhỏ':'[M] xem bản đồ')+' chọn chỗ đáp · cuối đường bay tự nhảy';
     }else if(meP?.alive&&meP.air==='chute'){
       const alt=meP.alt??0, high=Math.round(Skydive.height(alt)*60)*10, since=Skydive.opening(alt);
       title=(since<0?'RƠI TỰ DO · ĐỘ CAO ':'ĐANG LƯỢN DÙ · ĐỘ CAO ')+high+' m';
-      line=since<0?'Bẻ lái bằng phím di chuyển, bay xa nhất lúc này · dù tự bung sau '+Math.ceil(-since)+' giây':
-        'Vòng vàng là chỗ sẽ chạm đất · thả phím sớm để dừng, dù còn trôi một đoạn';
+      line=since<0?'Bẻ lái bằng '+(this.pad?'cần trái':'phím di chuyển')+', bay xa nhất lúc này · dù tự bung sau '+Math.ceil(-since)+' giây':
+        'Vòng vàng là chỗ sẽ chạm đất · thả '+(this.pad?'cần':'phím')+' sớm để dừng, dù còn trôi một đoạn';
     }
     if(!title)return;
-    const c=this.ctx;
-    c.save();
-    c.fillStyle='rgba(10, 8, 18, 0.62)';c.fillRect(200,58,548,48);
+    const c=this.ctx, {l,r,t:low}=this.free, bw=this.pad?Math.min(548,this.hudW-l-r-16):548, X=this.pad?this.top.x:474, y0=this.pad?low+44:58;
+    c.save();c.translate(X-474,y0-58);
+    c.fillStyle='rgba(10, 8, 18, 0.62)';c.fillRect(474-bw/2,58,bw,48);
     c.font='900 17px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
-    c.strokeText(title,474,80,532);c.fillStyle='#ffcf40';c.fillText(title,474,80,532);
+    c.strokeText(title,474,80,bw-16);c.fillStyle='#ffcf40';c.fillText(title,474,80,bw-16);
     c.font='700 12px VN, sans-serif';c.lineWidth=3;
-    c.strokeText(line,474,98,532);c.fillStyle='#d8d2f0';c.fillText(line,474,98,532);
+    c.strokeText(line,474,98,bw-16);c.fillStyle='#d8d2f0';c.fillText(line,474,98,bw-16);
     c.restore();
   }
 
@@ -670,14 +688,15 @@ class Arena {
     if(this.bushCells?.length)tips.push('Bụi cỏ: nấp, địch ở xa không thấy');
     if(this.waterCells?.length)tips.push('Nước nông: đi chậm, đạn bay qua');
     if(s.portals?.length)tips.push('Cổng dịch chuyển: bước vào ra cổng cùng màu, đạn cũng đi qua');
+    const X=this.hudW/2, y=this.hudH-(this.pad?96:172), wide=this.hudW-(this.pad?250:40);
     c.save();
     c.font='900 15px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
     const title='BẢN ĐỒ · '+s.mapName.toUpperCase();
-    c.strokeText(title,480,404);c.fillStyle='#ffcf40';c.fillText(title,480,404);
+    c.strokeText(title,X,y);c.fillStyle='#ffcf40';c.fillText(title,X,y);
     if(tips.length){
       c.font='700 12px VN, sans-serif';c.lineWidth=3;
       const tip=tips.join(' · ');
-      c.strokeText(tip,480,424);c.fillStyle='#d8d2f0';c.fillText(tip,480,424);
+      c.strokeText(tip,X,y+20,wide);c.fillStyle='#d8d2f0';c.fillText(tip,X,y+20,wide);
     }
     c.restore();
   }
@@ -2832,7 +2851,7 @@ class Arena {
     // Current camera viewport box on map
     c.strokeStyle='rgba(255, 248, 235, 0.35)';
     c.lineWidth=1;
-    c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,960/(this.zoom||1)*sx,576/(this.zoom||1)*sy);
+    c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,this.W/(this.zoom||1)*sx,this.H/(this.zoom||1)*sy);
 
     // Loot pickups
     for(const item of s.items){
@@ -2926,7 +2945,7 @@ class Arena {
         c.fillText('Còn sống: '+alive+'/'+s.players.length,rx+5,ry+rh+18);
       }
       c.textAlign='right';c.fillStyle='#7dd3fc';
-      c.fillText('[M] Map',rx+rw-5,ry+rh+18);
+      if(!this.pad)c.fillText('[M] Map',rx+rw-5,ry+rh+18);
     }
     c.restore();
   }
@@ -2948,7 +2967,7 @@ class Arena {
     const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     // The height this zoom stands for: what is in the sky is drawn as seen from there.
     this.viewH=me===-1||s.plan||camp?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
-    const VW=960/Z, VH=576/Z;
+    const VW=this.W/Z, VH=this.H/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
       this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;
@@ -3048,6 +3067,7 @@ class Arena {
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);
+    if(this.lockOn>=0&&s.players[this.lockOn]?.alive)this.drawLock(s.players[this.lockOn],t);
     if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
     if(this.cloths.length)this.drawCloths(dt,inView);
     if(s.plan)this.dungeonActors(s,me,t,dt,inView);
@@ -3089,12 +3109,15 @@ class Arena {
 
     if(s.plan){
       this.dungeonLight(s,target,Z,camX,camY,t,dt);
-      if(this.white>0){c.save();c.globalAlpha=Math.min(.45,this.white*3);c.fillStyle='#fff8e6';c.fillRect(0,0,960,576);c.restore();this.white-=dt;}
-      this.dungeonHud(s,me,t,dt);
+      if(this.white>0){c.save();c.globalAlpha=Math.min(.45,this.white*3);c.fillStyle='#fff8e6';c.fillRect(0,0,this.W,this.H);c.restore();this.white-=dt;}
     }
     else if(camp){this.campLight(s,target,Z,camX,camY,t);this.campHud(s,me,t,dt,Z,camX,camY);}
     else this.drawLight();
 
+    // Words, bars and the map lie on top, in their own size.
+    const HW=this.hudW, HH=this.hudH, X=HW/2;
+    c.save();c.scale(this.ui,this.ui);
+    if(s.plan)this.dungeonHud(s,me,t,dt);
     this.areaBanner(s,meP,dt);
     this.mapTitle(s);
     this.dropBanner(s,meP,t);
@@ -3102,56 +3125,58 @@ class Arena {
     // Đấu Đội: fallen, counting down to the respawn.
     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
       c.save();
-      c.fillStyle='rgba(10, 8, 18, 0.55)';c.fillRect(0,232,960,86);
+      const y=HH/2-56;c.fillStyle='rgba(10, 8, 18, 0.55)';c.fillRect(0,y,HW,86);
       c.font='900 30px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
       const txt='HỒI SINH SAU '+Math.ceil(meP.wait);
-      c.strokeText(txt,480,276);c.fillStyle=TEAM_COLORS[meP.team]||'#ffcf40';c.fillText(txt,480,276);
+      c.strokeText(txt,X,y+44);c.fillStyle=TEAM_COLORS[meP.team]||'#ffcf40';c.fillText(txt,X,y+44);
       c.font='700 13px VN, sans-serif';c.fillStyle='#d8d2f0';
-      c.fillText('Bạn sẽ quay lại ở căn cứ đội mình, bất tử 2,5 giây',480,302);
+      c.fillText('Bạn sẽ quay lại ở căn cứ đội mình, bất tử 2,5 giây',X,y+70);
       c.restore();
     }
 
     // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
     if(camp)this.minimapRect=null;
     else if(this.worldW>VW+1||this.worldH>VH+1){
-      const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
-      const mx=960-mw-14, my=14;
-      this.minimapRect={x:mx,y:my,w:mw,h:mh+24};
+      const mw=this.corner.w, mh=Math.round(mw*this.worldH/this.worldW);
+      const mx=HW-mw-this.corner.r, my=this.corner.t, K=this.ui;
+      this.minimapRect={x:mx*K,y:my*K,w:mw*K,h:(mh+24)*K};
       if(this.showMap){
         c.save();
         c.fillStyle='rgba(10, 8, 18, 0.8)';
-        c.fillRect(0,0,960,576);
-        const fw=Math.min(640,Math.round(410*this.worldW/this.worldH));
+        c.fillRect(0,0,HW,HH);
+        const fw=Math.min(this.pad?HW-40:640,Math.round((HH-(!this.pad?166:s.plan?96:120))*this.worldW/this.worldH));
         const fh=Math.round(fw*this.worldH/this.worldW);
-        const fx=Math.round((960-fw)/2), fy=Math.round((576-fh)/2)+12;
+        const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.plan){
-          c.fillText('TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),480,fy-24);
+          c.fillText('TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over);
         }else if(s.teamScore){
-          c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',480,fy-24);
+          c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
         }else{
           const alive=s.players.filter(p=>p.alive).length;
           const bo=s.zone?' · VÒNG BO '+s.zone.stage:'';
-          c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,480,fy-24);
+          c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,X,over,HW-20);
         }
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
         if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
-        const legend=s.plan
-          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
-          :s.teamScore?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
-          :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
-        c.fillText(legend,480,fy+fh+22);
+        const shut=this.pad?'Chạm để đóng':'Nhấn [M] hoặc nhấp bản đồ để đóng';
+        const legend=shut+(s.plan
+          ?' · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
+          :s.teamScore?' · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
+          :' · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo');
+        const rows=this.campWrap(legend,HW-24,12), low=(rows.length-1)*15;
+        c.font='700 12px VN, sans-serif';rows.forEach((row,k)=>c.fillText(row,X,fy+fh+22+k*15));
         // Terrain that changes play, with its map colour.
         const keys=[['b','Bụi cỏ: nấp',this.bushCells?.length],['w','Nước: đi chậm',this.waterCells?.length]].filter(k=>k[2]&&!s.plan);
         if(keys.length){
           c.font='700 11px VN, sans-serif';
           const widths=keys.map(k=>c.measureText(k[1]).width+22);
-          let x=480-widths.reduce((a,b)=>a+b+14,-14)/2;
+          let x=X-widths.reduce((a,b)=>a+b+14,-14)/2;
           keys.forEach(([ch,label],k)=>{
-            c.fillStyle='#14101d';c.fillRect(x-1,fy+fh+31,14,12);
-            c.fillStyle=MINI_COLORS[ch];c.fillRect(x,fy+fh+32,12,10);
-            c.fillStyle='#b2aacf';c.textAlign='left';c.fillText(label,x+18,fy+fh+41);
+            c.fillStyle='#14101d';c.fillRect(x-1,fy+fh+31+low,14,12);
+            c.fillStyle=MINI_COLORS[ch];c.fillRect(x,fy+fh+32+low,12,10);
+            c.fillStyle='#b2aacf';c.textAlign='left';c.fillText(label,x+18,fy+fh+41+low);
             x+=widths[k]+14;
           });
           c.textAlign='center';
@@ -3163,5 +3188,6 @@ class Arena {
     }else{
       this.minimapRect=null;
     }
+    c.restore();
   }
 }

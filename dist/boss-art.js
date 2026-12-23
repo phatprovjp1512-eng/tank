@@ -179,35 +179,35 @@ Object.assign(Arena.prototype, {
 
   // ---- Boss bar: three thirds, and the stance under it -------------------------------------------------
   dungeonStance(s, chief, x, y, w, t, dt) {
-    const c = this.ctx, dg = s.dg, v = clamp(dg.poise / 100, 0, 1), down = dg.poise <= 0;
+    const c = this.ctx, dg = s.dg, X = x + w / 2, v = clamp(dg.poise / 100, 0, 1), down = dg.poise <= 0;
     for (const q of [1 / 3, 2 / 3]) { const px = Math.round(x + w * q); c.fillStyle = INK; c.fillRect(px - 2, y - 3, 4, 18); c.fillStyle = chief.hp / chief.maxHp > q ? '#ffcf40' : '#6d6480'; c.fillRect(px - 1, y - 2, 2, 16); }
     const y2 = y + 19, w2 = w - 76, x2 = x + 38;
     this.stanceLag = this.stanceWho === chief.kind ? this.stanceLag + clamp(v - this.stanceLag, -dt * .9, dt * 3) : v; this.stanceWho = chief.kind;
     c.fillStyle = INK; c.fillRect(x2 - 3, y2 - 3, w2 + 6, 13); c.fillStyle = down ? '#fff2c8' : '#5e789a'; c.fillRect(x2 - 2, y2 - 2, w2 + 4, 11); c.fillStyle = '#1b2036'; c.fillRect(x2, y2, w2, 7);
-    if (down) { const u = Math.floor(t * 10) % 2; c.fillStyle = u ? '#ffcf40' : '#fff2c8'; c.fillRect(x2, y2, w2, 7); this.outlined('VỠ THẾ · ĐÁNH MẠNH TAY!', 480, y2 + 25, u ? '#ffcf40' : '#fff2c8', 15); }
+    if (down) { const u = Math.floor(t * 10) % 2; c.fillStyle = u ? '#ffcf40' : '#fff2c8'; c.fillRect(x2, y2, w2, 7); this.outlined('VỠ THẾ · ĐÁNH MẠNH TAY!', X, y2 + 25, u ? '#ffcf40' : '#fff2c8', 15); }
     else {
-      c.fillStyle = '#e8f6ff'; c.fillRect(480 - w2 / 2 * this.stanceLag, y2, w2 * this.stanceLag, 7);
-      const low = v < .3; c.fillStyle = low && Math.floor(t * 8) % 2 ? '#fff2c8' : low ? '#ffae34' : '#6fb7e8'; c.fillRect(480 - w2 / 2 * v, y2, w2 * v, 7); c.fillStyle = low ? '#ffe0a0' : '#c6eaff'; c.fillRect(480 - w2 / 2 * v, y2, w2 * v, 2);
+      c.fillStyle = '#e8f6ff'; c.fillRect(X - w2 / 2 * this.stanceLag, y2, w2 * this.stanceLag, 7);
+      const low = v < .3; c.fillStyle = low && Math.floor(t * 8) % 2 ? '#fff2c8' : low ? '#ffae34' : '#6fb7e8'; c.fillRect(X - w2 / 2 * v, y2, w2 * v, 7); c.fillStyle = low ? '#ffe0a0' : '#c6eaff'; c.fillRect(X - w2 / 2 * v, y2, w2 * v, 2);
     }
     this.outlined('THẾ', x2 - 8, y2 + 8, '#c6eaff', 10, 'right');
   },
   // Hints, the chain of kills, the pact of this floor.
   dungeonNotes(s, me, t, dt) {
-    const c = this.ctx, dg = s.dg;
+    const c = this.ctx, dg = s.dg, {x: X, w: TW, y: TY} = this.top, R = this.hudW - (this.pad ? this.corner.r : 32), low = this.pad ? this.corner.t - 166 : 0;   // a phone: under the corner map, above the buttons
     if (dg.hint && !dg.intro) {
       const text = Dungeon.HINTS[dg.hint.k], a = Math.min(1, dg.hint.t * 3, (3.4 - dg.hint.t) * 6);
-      c.save(); c.globalAlpha = Math.max(0, a); c.font = '900 16px VN, sans-serif'; const w = c.measureText(text).width + 58;
-      c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(480 - w / 2, 108, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(480 - w / 2, 108, 4, 32); c.fillRect(480 + w / 2 - 4, 108, 4, 32);
-      this.outlined(text, 490, 130, '#eafcff', 16); this.outlined('!', 480 - w / 2 + 20, 131, '#8df2ff', 20); c.restore();
+      c.save(); c.globalAlpha = Math.max(0, a); const size = this.fit(16); c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(text).width + 58;
+      c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(X - w / 2, TY + 108, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(X - w / 2, TY + 108, 4, 32); c.fillRect(X + w / 2 - 4, TY + 108, 4, 32);
+      this.outlined(text, X + 10, TY + 130, '#eafcff', size); this.outlined('!', X - w / 2 + 20, TY + 131, '#8df2ff', 20); c.restore();
     }
     if (dg.chain >= 5) {
       if (this.chainSeen !== dg.chain) { this.chainSeen = dg.chain; this.chainPop = .18; }
       this.chainPop = Math.max(0, (this.chainPop || 0) - dt);
       const hot = dg.chain >= 20 ? '#ff6fb6' : dg.chain >= 12 ? '#ffcf40' : '#a9f0ff';
-      this.outlined('×' + dg.chain, 928, 330, hot, Math.round(26 + this.chainPop * 60), 'right'); this.outlined('CHUỖI HẠ', 928, 346, '#d8d2f0', 10, 'right');
-      const u = dg.chain % 8 / 8; c.fillStyle = INK; c.fillRect(858, 352, 72, 7); c.fillStyle = hot; c.fillRect(860, 354, Math.round(68 * u), 3);
+      this.outlined('×' + dg.chain, R, low + 330, hot, Math.round(26 + this.chainPop * 60), 'right'); this.outlined('CHUỖI HẠ', R, low + 346, '#d8d2f0', 10, 'right');
+      const u = dg.chain % 8 / 8; c.fillStyle = INK; c.fillRect(R - 70, low + 352, 72, 7); c.fillStyle = hot; c.fillRect(R - 68, low + 354, Math.round(68 * u), 3);
     } else this.chainSeen = 0;
-    if (dg.pact) { this.outlined(dg.pact === 'cuong' ? 'ĐÁ CUỒNG' : 'ĐÁ BẦY', 946, 312, dg.pact === 'cuong' ? '#ff8a7a' : '#d9a8ff', 11, 'right'); }
+    if (dg.pact) { this.outlined(dg.pact === 'cuong' ? 'ĐÁ CUỒNG' : 'ĐÁ BẦY', this.pad ? R : 946, low + 304 + (this.pad ? 0 : 8), dg.pact === 'cuong' ? '#ff8a7a' : '#d9a8ff', 11, 'right'); }
   },
 
   // ---- Event rooms: the thing you touch, not a stall --------------------------------------------------

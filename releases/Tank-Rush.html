@@ -152,7 +152,8 @@ nav{
   order:10;flex:1 0 100%;width:100%;
 }
 .test-bar[hidden]{display:none}
-#bottom:has(#test-bar:not([hidden])){flex-wrap:wrap;row-gap:5px}
+#bottom:has(#test-bar:not([hidden])){row-gap:9px}
+#bottom .test-bar{grid-column:1/-1}
 .test-swap{
   min-height:0;padding:3px 7px;border:2px solid var(--ink);border-radius:4px;
   background:#231f38;color:#d4cde8;font-size:.7rem;font-weight:900;line-height:1.15;
@@ -304,11 +305,11 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
 /* Battle screen */
 #battle{
-  --unit:clamp(34px,5.4dvh,48px);--gameW:min(96vw,135dvh);
+  --unit:clamp(34px,5.4dvh,48px);--gameW:min(96vw,133dvh);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1dvh;
   background:#141124;touch-action:none;
 }
-#battle:has(#test-bar:not([hidden])){--gameW:min(96vw,125dvh);gap:.8dvh}
+#battle:has(#test-bar:not([hidden])){--gameW:min(96vw,(100dvh - 228px)*5/3);gap:.8dvh}
 #top,#bottom{justify-content:space-between;width:var(--gameW)}
 #scores{justify-content:center;flex:1;min-width:0;gap:10px;flex-wrap:nowrap}
 .score{
@@ -338,44 +339,68 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 
 #stage{position:relative;width:var(--gameW);aspect-ratio:5/3;border:4px solid var(--ink);box-shadow:0 0 0 3px #4b446e,0 8px 0 #0a0812}
 #stage canvas{display:block;width:100%;height:100%}
-#bottom{font-size:clamp(.82rem,1.65dvh,.96rem);gap:10px}
-#time{color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
-#round{white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
-#keys{color:#d8d2ed;text-align:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* Q Skill & M Map HUD plaques */
-.skill-hud,.map-hud{
-  min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
-  background:#2278c9;color:#fff8eb;font-size:.83rem;gap:6px;
-  box-shadow:inset 0 3px 0 #6be6ff,inset 0 -4px 0 #14437a,0 4px 0 var(--ink);
+/* Under the picture: time, what you attack with, your Q, the map, and what to do right now. */
+#bottom{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:0 clamp(10px,1.4vw,18px);font-size:clamp(.82rem,1.65dvh,.96rem);--slot:clamp(42px,7.6dvh,64px)}
+#clock{
+  display:grid;align-content:center;justify-items:center;height:var(--slot);min-width:84px;padding:0 12px 2px;line-height:1.2;
+  background:#1c182e;border:3px solid var(--ink);border-radius:4px;box-shadow:inset 0 2px 0 #4a436b,0 4px 0 var(--ink);
 }
-.map-hud{
-  background:#3b345c;
-  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
+#round{white-space:nowrap;font-size:.86em;color:#d8d2ed}
+#time{color:var(--gold);font-weight:900;font-size:1.14em;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 0 var(--ink)}
+#time:empty,#round:empty{display:none}
+#keys{color:#d8d2ed;font-size:.95em;line-height:1.35;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#slots{display:flex;gap:10px}
+.act{
+  height:var(--slot);min-height:0;padding:0;gap:0;align-items:stretch;border:3px solid var(--ink);border-radius:4px;
+  background:#2b2643;color:#fff8eb;font-size:.92em;text-shadow:0 1px 0 var(--ink);
+  box-shadow:inset 0 2px 0 #57507d,inset 0 -3px 0 #191629,0 4px 0 var(--ink);
 }
-.map-hud.active{
-  background:#e39b24;color:#14101d;text-shadow:0 1px 0 #ffe999;
-  box-shadow:inset 0 3px 0 #ffe278,inset 0 -4px 0 #995412,0 4px 0 var(--ink);
-}
-.map-hud.active svg{filter:none}
-.skill-hud kbd,.map-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#64f4ff}
-.map-hud kbd{color:#ffcf40}
-.skill-hud.active{
-  background:#27b8e8;color:#14101d;text-shadow:0 1px 0 #c2f3ff;
-  box-shadow:inset 0 3px 0 #c2f3ff,inset 0 -4px 0 #146a8f,0 0 0 2px #64f4ff,0 4px 0 var(--ink);
-}
-.skill-hud.active svg{filter:none}
-.ammo-hud{
-  display:inline-flex;align-items:center;min-height:36px;padding:3px 11px 5px;border-radius:4px;border:3px solid var(--ink);
-  background:#3b345c;color:#fff8eb;font:900 .83rem VN,Arial;gap:6px;font-variant-numeric:tabular-nums;
-  box-shadow:inset 0 3px 0 #6e659c,inset 0 -4px 0 #211d36,0 4px 0 var(--ink);
-}
-.ammo-hud[hidden]{display:none}
-.ammo-hud svg{width:16px;height:16px}
-.ammo-hud.empty{background:#a8431f;box-shadow:inset 0 3px 0 #ff8a52,inset 0 -4px 0 #5c200c,0 4px 0 var(--ink)}
-.ammo-hud.low{color:#ffcf40}
-.ammo-hud kbd{background:#14101d;border:0;padding:1px 6px;font-size:.76rem;color:#ffcf40}
-.ammo-hud{cursor:pointer}
+.act:hover{filter:brightness(1.08)}
+.act .pic{position:relative;display:block;width:calc(var(--slot) - 6px);height:calc(var(--slot) - 6px);flex:none;background:#443c69;box-shadow:inset 0 2px 0 #6e659c,inset 0 -3px 0 #2a2444;overflow:hidden}
+.act canvas{display:block;width:100%;height:100%;padding:3px}
+.act .lines{display:grid;align-content:center;justify-items:start;gap:3px;padding:2px 12px 4px 10px;text-align:left;line-height:1.1}
+.act .lines b{font-weight:900;white-space:nowrap}
+.act kbd{position:absolute;left:-9px;top:-10px;background:#fff3d0;border:2px solid var(--ink);border-radius:4px;box-shadow:inset 0 -2px 0 #cbb88a;padding:0 5px 1px;font-size:.72rem;line-height:1.3;color:#241f3a;text-shadow:none;z-index:1}
+.sweep{position:absolute;inset:0;pointer-events:none;background:conic-gradient(rgba(12,9,24,.58) calc(var(--v,0)*1turn),transparent 0)}
+.pips{display:flex;gap:3px}
+.pips i{width:9px;height:9px;background:#14101d;border-radius:2px;box-shadow:inset 0 0 0 2px #4b446e}
+.pips i.on{background:#ffcf40;box-shadow:inset 0 -3px 0 #d6901e,0 0 0 1px var(--ink)}
+.pips i.next{background:#fff8eb;box-shadow:0 0 0 1px var(--ink);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{background:#8df2ff}}
+#ammo-hud .lines{min-width:104px}
+#ammo-label{align-self:center;padding:0 12px 2px 0;font-variant-numeric:tabular-nums;font-weight:900;color:#fff8eb;min-width:4.6em;text-align:right}
+#ammo-hud.low #ammo-label{color:#ffcf40}
+#ammo-hud.empty{background:#5c2a22}
+#ammo-hud.empty #ammo-label{color:#ffb089}
+#ammo-hud.fixed{cursor:default}
+#skill-btn .lines{min-width:108px}
+#skill-label{font-size:.86em;color:#8df2ff}
+#skill-cd{position:absolute;inset:0;display:grid;place-items:center;font-size:1.3em;font-weight:900;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink)}
+#skill-cd:empty{display:none}
+#skill-btn .pic{background:#2b6cae;box-shadow:inset 0 2px 0 #7fd0ff,inset 0 -3px 0 #163f70}
+#skill-btn.cooldown .pic{background:#3d3760;box-shadow:inset 0 2px 0 #57507d,inset 0 -3px 0 #1f1b33}
+#skill-btn.cooldown canvas{filter:grayscale(.55) brightness(.85)}
+#skill-btn.cooldown #skill-label{color:#b2aacf}
+#skill-btn.active{background:#1d5f7c;box-shadow:inset 0 2px 0 #8df2ff,inset 0 -3px 0 #103a4e,0 0 0 2px #64f4ff,0 4px 0 var(--ink)}
+#skill-btn.active #skill-label{color:#fff}
+#skill-btn.ready .pic{animation:ready .45s steps(4)}
+@keyframes ready{0%{filter:brightness(2.4)}}
+#skill-btn>.pips{position:absolute;right:8px;top:6px}
+#battle:not(.pad) #skill-btn .ring{display:none}
+.act.use{background:#6b4614;box-shadow:inset 0 2px 0 #ffe278,inset 0 -3px 0 #4a2f0c,0 0 0 2px #e39b24,0 4px 0 var(--ink)}
+.act.use .pic{background:#e39b24;box-shadow:inset 0 2px 0 #ffe278,inset 0 -3px 0 #995412}
+#map-btn.active .pic{background:#e39b24;box-shadow:inset 0 2px 0 #ffe278,inset 0 -3px 0 #995412}
+.act[hidden]{display:none}
+/* Your own card: face, numbers in the bars. */
+.score.mine{gap:7px;padding:3px 10px 3px 4px}
+.score .face{width:36px;height:36px;flex:none;background:#171326;border-radius:3px;image-rendering:pixelated}
+.score.mine .tank-dot{display:none}
+.score.mine .vitals{width:clamp(92px,11vw,128px);margin-top:2px}
+.score.mine .vbar.hp{height:15px}
+.score.mine .vbar.armor{height:8px}
+#battle:not(.pad) .vbar.armor em{display:none}
+.vbar em{position:absolute;inset:0;display:grid;place-items:center;font:900 10px/1 VN,Arial;color:#fff;text-shadow:0 1px 0 #14101d,1px 0 0 #14101d,-1px 0 0 #14101d,0 -1px 0 #14101d;font-variant-numeric:tabular-nums}
+#turn{display:none}
 /* Hold-to-aim Q on touch: drop the finger here to call the skill off. */
 #skill-cancel{
   position:fixed;z-index:30;padding:8px 14px;border-radius:999px;border:3px solid var(--ink);
@@ -385,10 +410,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #skill-cancel[hidden]{display:none}
 #skill-btn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #skill-cancel.hot{background:#c93b3b;box-shadow:inset 0 3px 0 #ff8a8a,inset 0 -4px 0 #6d1616,0 0 0 3px #ff9a9a,0 4px 0 var(--ink);transform:scale(1.12)}
-.skill-hud.cooldown{
-  background:#383354;color:#b2aacf;
-  box-shadow:inset 0 3px 0 #57507d,inset 0 -4px 0 #1f1b33,0 4px 0 var(--ink);
-}
 .alive-pill{
   display:inline-flex;align-items:center;gap:10px;
   background:#1c182e;border:3px solid var(--ink);border-radius:4px;
@@ -442,13 +463,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #touch{display:none}
 #arena{cursor:crosshair}
 #banner{user-select:none}
-#fire{overflow:visible}
-#fire.aiming{filter:brightness(1.12)}
-#fire svg{pointer-events:none}
 #body .stats{justify-content:space-around}
 .stats strong{display:block;color:var(--gold);font-size:1.35rem}
 .stats span{text-align:center}
-#stick,#fire{-webkit-user-select:none;-webkit-touch-callout:none}
 .account-action{font-size:.88rem;color:#ff8095;background:none;border:0;min-height:0;padding:4px 8px;box-shadow:none;text-shadow:none}
 .account-action:hover{text-decoration:underline;transform:none;filter:none}
 
@@ -457,13 +474,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   nav{width:min(86vw,420px);top:43%;gap:11px}
   .inn-btn{min-height:clamp(58px,8.2dvh,78px);font-size:clamp(1.25rem,3.1dvh,1.75rem)}
   .duo button{font-size:clamp(.88rem,3.6vw,1.08rem);min-height:clamp(46px,6.2dvh,58px)}
-  #scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  #battle .expand{display:none}
-  .score{padding:4px 6px;gap:5px;font-size:.75rem}
-  .vitals{width:48px}
-  #top{gap:6px}
-  #bottom{font-size:.75rem;flex-wrap:wrap;justify-content:center}
-  #keys{flex-basis:100%;order:3}
 }
 @media (max-width:640px){
   :root{--unit:42px;--edge:12px}
@@ -484,32 +494,8 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
   .inn-btn{min-height:14dvh;font-size:clamp(1.05rem,4.6dvh,1.5rem)}
   nav .shop-btn{min-height:9dvh;font-size:clamp(.78rem,2.9dvh,.95rem)}
   .duo button{min-height:9.6dvh;font-size:clamp(.8rem,3dvh,.98rem)}
-  #battle{--gameW:min(96vw,126dvh);--unit:30px}
-  #top,#bottom{font-size:.74rem}
-  /* Short phone screens: keep score cards (name + health/armor bars) inside the top bar. */
-  /* Name and points share the first row, the bars span the full card width below. */
-  #scores{gap:5px}
-  .score{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4px;row-gap:1px;padding:2px 6px;flex:1 1 0;max-width:150px}
-  .score .tank-dot{display:none}
-  .score-info{display:contents}
-  .score b{max-width:none;grid-row:1;grid-column:1;font-size:.92em}
-  .score .pts{grid-row:1;grid-column:2;margin-left:0;font-size:1.05em}
-  .vitals{grid-row:2;grid-column:1/-1;gap:1px;margin-top:0;width:100%}
-  .vbar{height:6px;border-width:1px}
-  .vbar.armor{height:5px}
-}
-@media (pointer:coarse),(max-width:700px){
-  #battle:not(.shared) #touch{display:flex;width:100%;justify-content:space-between;align-items:center;padding:3dvh 8vw 0;pointer-events:none}
-  #stick,#fire{pointer-events:auto;touch-action:none}
-  #stick{height:min(25vw,14dvh);aspect-ratio:1;background:#242038cc;border:3px solid #6b6394;border-radius:50%;display:grid;place-items:center}
-  #stick div{width:48%;height:48%;border-radius:50%;background:#8f87ba;border:2.5px solid #e0d9ff}
-  #fire{width:min(20vw,11.5dvh);aspect-ratio:1;min-height:0;border-radius:50%;font-size:1.6rem}
-  @media(orientation:landscape){
-    #battle:not(.shared) #touch{position:absolute;bottom:5dvh;left:0;padding:0 2vw}
-    #stick{height:min(13vw,22dvh)}
-    #fire{width:min(12vw,19dvh)}
-    #battle:not(.shared){--gameW:min(72vw,120dvh)}
-  }
+  #battle:not(.pad){--gameW:min(96vw,126dvh);--unit:30px}
+  #battle:not(.pad) #top,#battle:not(.pad) #bottom{font-size:.74rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
@@ -548,8 +534,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #talents button.again kbd{position:static}
 @keyframes deal{from{transform:translateY(26px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#talents button{animation:none}}
-@media (pointer:coarse){#talents{bottom:auto;top:3%;width:56%}#talents kbd{display:none}#talents img{width:26px}}
-@media (max-width:700px) and (orientation:portrait){#talents{width:96%;top:auto;bottom:3%}}
 .dungeon-how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left;width:100%}
 .dungeon-go{display:grid;grid-template-columns:1.25fr 1.15fr .8fr;gap:10px;width:100%}
 @media (max-width:700px){.dungeon-how,.dungeon-go{grid-template-columns:1fr;gap:6px}}
@@ -563,6 +547,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .run-row small em{display:block;font-style:normal;color:var(--gold);font-weight:900}
 .run-perks{display:flex;flex-wrap:wrap;gap:3px}
 .perk{position:relative;width:24px;height:24px;background:#14101d;border-radius:3px;display:grid;place-items:center}
+.run-perks.big{width:100%;justify-content:center;gap:6px}
+.run-perks.big .perk{width:36px;height:36px}
+.run-perks.big .perk img{width:32px;height:32px}
 .perk img{width:22px;height:22px;image-rendering:pixelated}
 .perk i{position:absolute;right:0;bottom:-3px;font:900 10px VN,Arial;color:#ffe27a;text-shadow:0 0 2px #000,0 1px 0 #000}
 
@@ -572,9 +559,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .inn-btn span{display:grid;line-height:1.05;text-align:left}
 .inn-btn small{font-size:.44em;font-weight:900;opacity:.78;margin-top:.35em;letter-spacing:0}
 nav .shop-btn{min-height:clamp(38px,5.4dvh,46px);font-size:clamp(.84rem,min(1.2vw,1.8dvh),1rem)}
-.use-hud{background:#e39b24;color:#14101d;text-shadow:0 1px 0 #ffe999;box-shadow:inset 0 3px 0 #ffe278,inset 0 -4px 0 #995412,0 4px 0 var(--ink);white-space:nowrap}
-.use-hud kbd{color:#ffcf40}
-.use-hud[hidden]{display:none}
 i.dong{display:inline-block;width:15px;height:15px;border-radius:50%;background:#c98b4a;border:2px solid var(--ink);box-shadow:inset -2px -2px 0 #7a4526,inset 1px 1px 0 #ffd9a0;position:relative;vertical-align:-2px;flex:none}
 i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:4px;background:var(--ink)}
 .purse-line{margin:0;justify-self:end;font-size:1.05rem;display:flex;gap:7px;align-items:center}
@@ -654,6 +638,168 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 @media (prefers-reduced-motion:reduce){.receipt li,.news,.job.moved .bar i{animation:none}}
 @media (max-width:560px){.route i{display:none}.route span{min-height:66px}.route .px{width:52%}}
 @media (max-width:700px){.inn-grid.two,.gate,.receipt{grid-template-columns:1fr}.inn-card{grid-template-columns:66px 1fr}.inn-art{width:66px;height:62px}}
+
+/* ---- A phone in the hand. layout() in app.js puts class pad on the match when the screen is touched,
+   tall when it is held upright, lefty when the buttons go left. The picture fills the screen; what
+   the thumbs need sits in the two lower corners, what the eyes need along the top edge. ---- */
+#battle.pad{
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --b:calc(clamp(68px,23.5dvh,100px)*var(--size,1));   /* the big button; the others are parts of it */
+  --ex:16px;--ey:14px;                                 /* its place from the corner */
+  display:block;background:#0c0a16;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+.pad #stage{position:absolute;inset:0;width:auto;aspect-ratio:auto;border:0;box-shadow:none}
+.pad #bottom,.pad #slots,.pad #touch{display:contents}
+/* Top edge: you, the party, the purse; pause in the corner and the map beside it. */
+.pad #top{position:absolute;inset:0 0 auto;width:auto;z-index:3;align-items:flex-start;gap:8px;padding:calc(var(--st) + 8px) calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px);pointer-events:none}
+.pad #menu{order:3;pointer-events:auto;width:44px;height:42px;min-height:0;opacity:.92}
+.pad .tools{display:none}
+.pad #scores{flex:0 1 auto;width:max-content;justify-content:flex-start;align-items:flex-start;gap:5px}
+.pad .score{background:rgba(28,24,46,.8);border-width:2px;border-bottom-width:3px;box-shadow:none;padding:2px 7px 3px;font-size:.68rem;gap:5px;max-width:110px}
+.pad .score .tank-dot{display:none}
+.pad .score b{max-width:84px}
+.pad .score .vitals{width:78px;margin-top:0;gap:1px}
+.pad .score .vbar{height:7px;border-width:1px}
+.pad .score .vbar.armor{height:5px}
+.pad .score .pts{font-size:.8rem}
+.pad .score.mine{max-width:none;padding:3px 9px 4px 4px;font-size:.74rem;gap:6px}
+.pad .score.mine .face{width:42px;height:42px}
+.pad .score.mine .vitals{width:112px;gap:2px;margin-top:1px}
+.pad .score.mine .vbar.hp{height:16px;border-width:2px}
+.pad .score.mine .vbar.armor{height:11px;border-width:2px}
+.pad .score.mine .vbar.armor em{font-size:8px}
+.pad .score .hearts svg{width:11px;height:11px}
+.pad .score.mine .hearts svg{width:17px;height:17px}
+.pad .alive-pill{background:rgba(28,24,46,.8);border-width:2px;box-shadow:none;padding:3px 9px;font-size:.74rem;gap:8px}
+.pad #hud-rival,.pad[data-mode=test] .score:not(.mine){display:none}
+.pad[data-mode=quick] .score:not(.mine){padding-inline:5px}
+.pad[data-mode=quick] .score:not(.mine) b{max-width:54px}
+.pad[data-mode=quick] .score:not(.mine) .vitals{width:48px}
+.pad[data-mode=explore] #scores{flex-direction:column;gap:4px}
+.pad[data-mode=explore] .purse{order:2}
+.pad[data-mode=explore] #scores .mate{order:3;padding:1px 6px 2px;font-size:.66rem;opacity:.94}
+.pad[data-mode=explore] #scores .mate .vbar{height:6px}
+.pad[data-mode=explore] .pts,.pad[data-mode=camp] .pts,.pad[data-mode=royale] .pts,.pad[data-mode=team] .pts,.pad[data-mode=test] .pts{display:none}
+.pad #clock{
+  position:absolute;z-index:3;top:calc(var(--st) + 66px);left:calc(var(--sl) + 10px);display:flex;gap:8px;align-items:center;height:25px;min-width:0;padding:0 10px;
+  background:rgba(28,24,46,.8);border-width:2px;box-shadow:none;font-size:.74rem;pointer-events:none}
+.pad[data-mode=explore] #clock,.pad[data-mode=camp] #clock,.pad[data-mode=test] #clock{display:none}
+/* The map button lies unseen over the small map; open, the whole screen closes it. */
+.pad #map-btn{position:absolute;z-index:4;opacity:0;height:auto}
+.pad.mapped #map-btn{left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:6}
+.pad.mapped #top,.pad.mapped #clock,.pad.mapped #keys,.pad.mapped #stick-zone,.pad.mapped #fire,.pad.mapped .act:not(#map-btn){visibility:hidden}
+/* Left thumb: the stick comes to where it lands. */
+.pad #stick-zone{position:absolute;z-index:2;left:0;bottom:0;width:44%;height:72%;touch-action:none}
+.pad #stick{
+  position:absolute;left:calc(var(--sl) + 24px);bottom:calc(var(--sb) + 20px);width:calc(var(--b)*1.36);aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:.55;
+  display:grid;place-items:center;border:3px solid rgba(190,180,232,.7);background:rgba(28,24,46,.42) url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2MCA2MCcgc2hhcGUtcmVuZGVyaW5nPSdjcmlzcEVkZ2VzJz48cGF0aCBmaWxsPScjZDhkMGY2JyBkPSdNMjkgNGgydjJoMnYyaDJ2MkgyNVY4aDJWNmgyek0yOSA1Nmgydi0yaDJ2LTJoMnYtMkgyNXYyaDJ2Mmgyek00IDI5djJoMnYyaDJ2MmgyVjI1SDh2Mkg2djJ6TTU2IDI5djJoLTJ2MmgtMnYyaC0yVjI1aDJ2MmgydjJ6Jy8+PC9zdmc+Cg==) center/86% no-repeat}
+.pad #stick.held{opacity:.95}
+.pad #stick div{width:44%;height:44%;border-radius:50%;background:#a79fd2;border:3px solid #14101d;box-shadow:inset 0 3px 0 #e6e0ff,inset 0 -4px 0 #6d6490}
+/* Right thumb: attack in the corner, Q and reload on an arc round it. */
+.pad #fire,.pad #skill-btn,.pad #ammo-hud{
+  position:absolute;z-index:4;padding:0;gap:0;min-height:0;border-radius:50%;display:grid;place-items:center;touch-action:none;text-shadow:0 2px 0 var(--ink);
+  background:rgba(28,24,46,.62);border:3px solid var(--ink);box-shadow:inset 0 0 0 3px var(--rim),0 2px 0 rgba(10,8,18,.7);transition:none}
+.pad #fire{width:var(--b);height:var(--b);right:calc(var(--sr) + var(--ex));bottom:calc(var(--sb) + var(--ey));--rim:#ffcf40;background:rgba(150,92,18,.6)}
+.pad #skill-btn{width:calc(var(--b)*.76);height:calc(var(--b)*.76);right:calc(var(--sr) + var(--ex) + var(--b)*1.12);bottom:calc(var(--sb) + var(--ey) + var(--b)*.24);--rim:#6fd6ff;background:rgba(26,86,140,.66)}
+.pad #ammo-hud{width:calc(var(--b)*.6);height:calc(var(--b)*.6);right:calc(var(--sr) + var(--ex) + var(--b)*.56);bottom:calc(var(--sb) + var(--ey) + var(--b)*1.1);--rim:#a79fd2}
+.pad #fire[hidden],.pad #skill-btn[hidden],.pad #ammo-hud[hidden],.pad #ammo-hud.fixed{display:none}
+.pad.lefty #fire{right:auto;left:calc(var(--sl) + var(--ex))}
+.pad.lefty #skill-btn{right:auto;left:calc(var(--sl) + var(--ex) + var(--b)*1.12)}
+.pad.lefty #ammo-hud{right:auto;left:calc(var(--sl) + var(--ex) + var(--b)*.56)}
+.pad.lefty #stick-zone{left:auto;right:0}
+.pad.lefty #stick{left:auto;right:calc(var(--sr) + 24px)}
+.pad .act .pic{position:static;width:auto;height:auto;background:none!important;box-shadow:none!important;overflow:visible;animation:none!important}
+.pad #fire canvas{width:calc(var(--b)*.6);height:calc(var(--b)*.6);padding:0;pointer-events:none}
+.pad #skill-btn canvas{width:calc(var(--b)*.5);height:calc(var(--b)*.5);padding:0}
+.pad #ammo-hud canvas{width:calc(var(--b)*.34);height:calc(var(--b)*.34);padding:0;transform:translateY(-12%)}
+.pad .sweep{inset:0;border-radius:50%}
+.pad #skill-btn.cooldown{--rim:#6d6490;background:rgba(28,24,46,.7)}
+.pad #skill-btn.active{--rim:#fff}
+.pad #skill-btn.ready{animation:pop-in .4s steps(5)}
+@keyframes pop-in{0%{transform:scale(1.22);filter:brightness(2)}}
+.pad #fire.held,.pad #skill-btn.held,.pad #ammo-hud:active{transform:scale(.93);filter:brightness(1.25)}
+.pad #fire.dry canvas{filter:grayscale(.8) brightness(.7)}
+#fire-wait,.pad #skill-cd{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:calc(var(--b)*.3);pointer-events:none}
+#fire-wait:empty,#skill-cd:empty{display:none!important}
+.pad #skill-cd{font-size:calc(var(--b)*.27)}
+/* How long it lasts, how far the charge is: a bright ring outside the edge. */
+.pad .ring{display:block;position:absolute;inset:-9px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--glow,#fff3a8) calc(var(--v,0)*1turn),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+.pad #skill-btn .ring{--glow:#8df2ff}
+.pad #fire.full{--rim:#fff}
+.pad .nub{position:absolute;left:50%;top:50%;width:26%;height:26%;margin:-13%;border-radius:50%;background:#fff3b8;border:3px solid var(--ink);opacity:0;pointer-events:none}
+.pad #fire.aiming .nub{opacity:1}
+.pad #fire.aiming canvas{opacity:.45}
+.pad .act kbd{display:none}
+.pad #skill-btn kbd{display:block;left:0;top:-3px;font-size:.62rem;padding:0 4px 1px}
+.pad .act .lines{display:none}
+.pad #skill-btn.active .lines{display:block;position:absolute;right:-2px;left:auto;bottom:calc(100% + 11px);width:max-content;min-width:0;padding:1px 8px 2px;background:rgba(20,16,29,.84);border-radius:4px;font-size:.72rem;white-space:nowrap}
+.pad.lefty #skill-btn.active .lines{right:auto;left:-2px}
+.pad #skill-btn .lines b{display:none}
+.pad #skill-btn>.pips{right:auto;left:50%;translate:-50% 0;top:auto;bottom:-10px;z-index:1;padding:2px 4px;background:#14101d;border-radius:5px}
+.pad #skill-btn>.pips:empty{display:none}
+.pad #skill-btn>.pips i{width:8px;height:8px}
+.pad #ammo-label{position:absolute;left:0;right:0;bottom:6%;min-width:0;padding:0;text-align:center;font-size:.68rem;line-height:1.1;text-shadow:0 1px 0 #14101d,1px 0 0 #14101d,-1px 0 0 #14101d,0 -1px 0 #14101d}
+.pad #ammo-hud.empty{--rim:#ff8a52;background:rgba(110,44,24,.72)}
+.pad #ammo-hud.low{--rim:#ffcf40}
+.pad #use-btn{display:none}
+/* Next to something you can use, the big button is a hand. */
+.pad #fire.use{--rim:#fff3b8;background:rgba(227,155,36,.92);animation:beckon 1s steps(6) infinite}
+@keyframes beckon{50%{box-shadow:inset 0 0 0 3px #fff3b8,0 0 0 6px rgba(255,207,64,.42),0 2px 0 rgba(10,8,18,.7)}}
+/* One line of help, and only when it matters. */
+.pad #keys{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:calc(var(--sb) + 10px);display:block;width:max-content;max-width:min(40vw,360px);padding:3px 11px 5px;border-radius:4px;background:rgba(20,16,29,.8);font-size:.72rem;text-align:center;pointer-events:none}
+.pad #keys.hush,.pad #keys:empty,.pad #stage:has(#talents:not([hidden]))~#bottom #keys,.pad.mapped #talents,.pad.mapped .test-bar{display:none}
+/* Cards to choose from: low in the middle, between the thumbs; the boss bar and the map stay in sight. */
+.pad #talents{bottom:calc(var(--sb) + 10px);z-index:5;gap:6px;font-size:.7rem;
+  translate:none;width:auto;max-width:460px;margin:auto;left:calc(var(--sl) + var(--b)*1.36 + 32px);right:calc(var(--sr) + var(--ex) + var(--b)*1.88 + 10px)}
+.pad.lefty #talents{left:calc(var(--sl) + var(--ex) + var(--b)*1.88 + 10px);right:calc(var(--sr) + var(--b)*1.36 + 32px)}
+.pad #talents h3{grid-column:1/3;order:-2;text-align:left;align-self:end;font-size:.9rem}
+.pad #talents button.again{order:-1;grid-column:3;justify-self:end;font-size:.66rem;min-height:30px;padding:2px 9px 4px;white-space:nowrap}
+.pad #talents:not(:has(.again)) h3{grid-column:1/-1;text-align:center}
+.pad #talents button:not(.again){padding:5px 6px 7px;font-size:.68rem;min-height:92px}
+.pad #talents kbd{display:none}
+.pad #talents img{width:28px}
+.pad:not(.tall) #talents button:not(.again){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:3px 6px;align-items:center;justify-items:start;text-align:left;padding:5px 8px 7px;min-height:74px}
+.pad:not(.tall) #talents button:not(.again) span,.pad:not(.tall) #talents button:not(.again) em{grid-column:1/-1;align-self:start;margin:0}
+.pad:not(.tall) #talents img{width:24px}
+.pad .test-bar{position:absolute;z-index:4;top:calc(var(--st) + 8px);left:calc(var(--sl) + 200px);right:calc(var(--sr) + 224px);width:auto;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:5px;touch-action:pan-x;scrollbar-width:none;padding-bottom:4px}
+.pad .test-bar>*{flex:none}
+.pad .test-swap,.pad .test-tool,.pad .test-speed{min-height:36px;padding-inline:9px}
+.pad .test-tools{order:-1}
+/* Upright: the picture on top, the thumbs below it. */
+#battle.pad.tall{--ph:clamp(232px,33dvh,320px);--b:min(calc(clamp(74px,23vw,104px)*var(--size,1)),25vw);--ex:20px;--ey:calc(var(--ph)*.12);background:#1b1730}
+.pad.tall #stage{bottom:calc(var(--ph) + var(--sb));border-bottom:4px solid var(--ink)}
+.pad.tall #clock{left:auto;right:10px;top:calc(var(--mapend,96px) + 12px)}
+.pad.tall #stick-zone{width:50%;height:calc(var(--ph) + var(--sb))}
+.pad.tall #stick{left:22px;bottom:calc(var(--sb) + var(--ph)*.2)}
+.pad.tall.lefty #stick{left:auto;right:22px}
+.pad.tall #keys{bottom:calc(var(--ph) + var(--sb) + 8px);max-width:92vw}
+.pad.tall:not([data-mode=explore]) #scores{flex-wrap:wrap;max-width:min(210px,100vw - 170px)}
+.pad.tall .score.mine .vitals{width:clamp(80px,25vw,112px)}
+@media (max-width:380px){.pad.tall .score.mine .face{width:34px;height:34px}.pad.tall .alive-pill{font-size:.62rem;gap:5px;padding-inline:6px}}
+.pad.tall #talents{left:8px;right:8px}
+.pad.tall[data-mode=test] #turn{display:none!important}
+.pad.tall .test-bar{top:auto;bottom:calc(var(--ph) + var(--sb) - 48px);left:8px;right:8px}
+.pad.tall #turn:not([hidden]){display:flex;position:absolute;z-index:4;left:50%;translate:-50% 0;bottom:calc(var(--sb) + var(--ph) - 46px);min-height:34px;padding:0 12px 3px;font-size:.76rem;background:#3b345c;box-shadow:inset 0 2px 0 #6e659c,0 3px 0 var(--ink)}
+/* The panel where you set the buttons. */
+.pick-rows{display:grid;gap:8px;width:100%}
+.pick-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:#242038;border:2px solid var(--ink);border-radius:5px;padding:7px 12px;text-align:left}
+.pick-row strong{display:block;font-size:.94rem}
+.pick-row small{color:var(--muted);font-size:.78rem;line-height:1.3;display:block}
+.pick-row .chips{flex-wrap:nowrap}
+@media (max-width:520px){.pick-row{grid-template-columns:1fr}}
+/* Pause on a phone lying down: everything in sight without scrolling. */
+.pause-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}
+@media (max-width:480px){.pause-row{grid-template-columns:1fr}.pad-jump{grid-template-columns:repeat(2,minmax(0,1fr))}.pad-jump button{padding-inline:4px;font-size:.88rem}}
+@media (max-height:480px) and (orientation:landscape){
+  dialog:has(.pause-row){width:min(640px,94vw)}
+  dialog .pad-jump{grid-template-columns:repeat(4,minmax(0,1fr))}
+  dialog .pad-jump button{padding-inline:4px;font-size:.84rem}
+  dialog:has(.pick-rows){width:min(760px,95vw)}
+  .pick-rows{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pick-rows #pad-done:nth-child(odd){grid-column:1/-1}
+  .pick-row{align-content:center;padding:6px 10px}
+  .pick-row .chips button{padding-inline:10px}
+}
 </style>
 </head>
 <body data-player="">
@@ -714,7 +860,7 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 </main>
 <main id="battle" hidden>
   <div id="top">
-    <button class="small" id="menu" aria-label="Menu"><svg><use href="#pause"/></svg></button>
+    <button class="small" id="menu" aria-label="Tạm dừng"><svg><use href="#pause"/></svg></button>
     <div id="scores"></div>
     <div class="tools">
       <button class="small expand" aria-label="Toàn màn hình"><svg><use href="#expand"/></svg></button>
@@ -727,17 +873,19 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
     <div id="talents" role="group" aria-label="Chọn một Tài Lẻ" hidden></div>
   </div>
   <div id="bottom">
-    <span id="round"></span>
-    <div id="test-bar" class="test-bar" hidden></div>
-    <button type="button" id="use-btn" class="skill-hud use-hud" hidden><kbd>E</kbd><span id="use-label"></span></button>
-    <button type="button" id="skill-btn" class="skill-hud" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><kbd>Q</kbd><svg><use href="#roll-icon"/></svg><span id="skill-label">Lăn Né</span></button>
-    <button type="button" id="ammo-hud" class="ammo-hud" title="Đạn trong băng · bấm R hoặc chạm để nạp sớm" hidden><kbd>R</kbd><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></button>
-    <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
+    <div id="clock"><span id="round"></span><span id="time"></span></div>
+    <div id="slots">
+      <button type="button" id="ammo-hud" class="act" hidden><span class="pic"><canvas width="24" height="24"></canvas><i class="sweep"></i></span><span class="lines"><b id="gun-name"></b><span id="ammo-pips" class="pips"></span></span><span id="ammo-label">5/5</span><kbd>R</kbd></button>
+      <button type="button" id="skill-btn" class="act" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><span class="pic"><canvas width="24" height="24"></canvas><i class="sweep"></i><b id="skill-cd"></b></span><span class="lines"><b id="skill-name"></b><span id="skill-label"></span></span><span id="skill-pips" class="pips"></span><i class="ring"></i><kbd>Q</kbd></button>
+      <button type="button" id="use-btn" class="act use" hidden><span class="pic"><canvas width="24" height="24"></canvas></span><span class="lines"><b id="use-label"></b></span><kbd>E</kbd></button>
+      <button type="button" id="map-btn" class="act" title="Mở bản đồ" aria-label="Bản đồ"><span class="pic"><canvas width="24" height="24"></canvas></span><kbd>M</kbd></button>
+    </div>
     <span id="keys"></span>
-    <span id="time"></span>
+    <div id="test-bar" class="test-bar" hidden></div>
   </div>
   <div id="skill-cancel" hidden aria-hidden="true">✕ Huỷ</div>
-  <div id="touch"><div id="stick"><div></div></div><button class="yellow" id="fire" aria-label="Ngắm và bắn"><svg><use href="#target"/></svg></button></div>
+  <div id="touch"><div id="stick-zone"><div id="stick"><div></div></div></div><button id="fire" type="button" aria-label="Đánh"><canvas width="24" height="24"></canvas><i class="sweep"></i><b id="fire-wait"></b><i class="ring"></i><i class="nub"></i></button></div>
+  <button id="turn" type="button" hidden><svg><use href="#expand"/></svg><span>Xoay ngang máy để thấy rộng hơn</span></button>
 </main>
 <dialog id="modal" aria-labelledby="heading">
   <button class="small" id="back" aria-label="Đóng"><svg><use href="#close"/></svg></button>
@@ -13000,7 +13148,11 @@ class Arena {
     this.shake=0;
     this.camX=0;
     this.camY=0;
-    // Camera zoom: the view shows 960/zoom x 576/zoom world pixels around your hero.
+    // The picture: 960 x 576, or the shape of the screen on a phone (see view). Camera zoom: it shows W/zoom x H/zoom world pixels around your hero.
+    this.W=960;this.H=576;
+    // Words and bars on top of the picture are drawn ui times bigger. free: what the cards and the corner map take
+    // of the top band (left, right, down); corner: where the corner map goes. All in the units of those words.
+    this.ui=1;this.pad=false;this.near=1;this.free={l:200,r:212,t:0};this.corner={r:14,t:14,w:184};
     this.zoom=1;
     this.worldW=960;
     this.worldH=576;
@@ -13008,6 +13160,20 @@ class Arena {
     this.minimapRect=null;
     this.sprites=Arena.sprites??=Arena.buildSprites();
   }
+
+  // The shape of the picture. A phone fills its screen: the same number of pixels as 960 x 576, so
+  // everybody sees as much of the world, only wider and lower (or taller).
+  view(o={}){
+    const {w=960,h=576,ui=1,pad=false}=o, el=this.ctx.canvas;
+    this.W=w;this.H=h;this.ui=ui;this.pad=pad;this.near=pad?1.15:1;
+    this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};
+    if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+    this.dark=null;
+  }
+  get hudW(){return this.W/this.ui}
+  get hudH(){return this.H/this.ui}
+  // Middle and width of the free part of the top band.
+  get top(){const {l,r,t}=this.free;return this.pad?{x:(l+this.hudW-r)/2,w:this.hudW-l-r,y:t}:{x:this.hudW/2,w:this.hudW-420,y:0}}
 
   // Chunky pixel-art heart (9x8 grid)
   static drawHeart(c,cx,cy,filled){
@@ -13170,7 +13336,7 @@ class Arena {
   drawLight(){
     // Made once at the size of the screen and laid over the two sides only: stretching a small
     // picture over everything each frame cost a slow machine a third of its frames.
-    const c=this.ctx, scale=c.getTransform().a, W=Math.round(960*scale), H=Math.round(576*scale), side=Math.round(W*.27);
+    const c=this.ctx, scale=c.getTransform().a, W=Math.round(this.W*scale), H=Math.round(this.H*scale), side=Math.round(W*.27);
     if(this.falloff?.width!==side*2||this.falloff.height!==H){
       const el=this.falloff=document.createElement('canvas');el.width=side*2;el.height=H;
       const f=el.getContext('2d'), img=f.createImageData(side*2,H), px=new Uint32Array(img.data.buffer);
@@ -13332,13 +13498,13 @@ class Arena {
       if(name&&s.phase==='play')this.banner={text:name.toUpperCase(),ttl:2.6};
     }
     if(!this.banner||(this.banner.ttl-=dt)<=0)return;
-    const c=this.ctx, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
+    const c=this.ctx, X=this.top.x, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
     c.save();c.globalAlpha=a;
     c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
     const w=c.measureText(this.banner.text).width;
-    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(480-w/2-46,78,w+92,38);
-    c.fillStyle='#ffcf40';c.fillRect(480-w/2-38,96,24,2);c.fillRect(480+w/2+14,96,24,2);
-    c.strokeText(this.banner.text,480,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,480,105);
+    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(X-w/2-46,78,w+92,38);
+    c.fillStyle='#ffcf40';c.fillRect(X-w/2-38,96,24,2);c.fillRect(X+w/2+14,96,24,2);
+    c.strokeText(this.banner.text,X,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,X,105);
     c.restore();
   }
 
@@ -13444,7 +13610,7 @@ class Arena {
     // Haze between you and the island: thick by the plane, gone near the ground.
     if(mine>.02){
       c.fillStyle='rgba(176, 208, 236, '+(.3*Math.min(1,mine)).toFixed(3)+')';
-      c.fillRect(this.camX-20,this.camY-20,960/this.zoom+40,576/this.zoom+40);
+      c.fillRect(this.camX-20,this.camY-20,this.W/this.zoom+40,this.H/this.zoom+40);
     }
     // Your landing spot: straight below you.
     const own=jumpers.find(q=>q.i===me);
@@ -13517,7 +13683,7 @@ class Arena {
   // The plane keeps its course, so it is turned once, at the size it has on this screen, and then
   // only copied: turning a picture this large on every frame is slow on a phone. size: px on the map.
   turnedPlane(a){
-    const res=Math.max(.5,Math.min(3,1.17*this.ctx.canvas.width/960)), key=a.toFixed(4)+'|'+res.toFixed(3);
+    const res=Math.max(.5,Math.min(3,1.17*this.ctx.canvas.width/this.W)), key=a.toFixed(4)+'|'+res.toFixed(3);
     if(this.turned?.key===key)return this.turned;
     const art=Scenery.plane(), size=art.half*2*1.42*.78, px=Math.ceil(size/.78*res);
     const make=img=>{
@@ -13556,22 +13722,22 @@ class Arena {
       line='Đã vào '+here+'/'+s.players.length+' · chạy thử, bắn thử thoải mái, ở đây không ai mất máu';
     }else if(meP?.alive&&meP.air==='plane'&&s.plane){
       const open=s.plane.t>=s.plane.open;
-      title=open?'TRÊN MÁY BAY · BẤM BẮN HOẶC Q ĐỂ NHẢY DÙ':'TRÊN MÁY BAY · CỬA MỞ KHI BAY VÀO ĐẢO';
-      line='Còn '+(s.plane.aboard??0)+' người trên máy bay · [M] xem bản đồ chọn chỗ đáp · cuối đường bay tự nhảy';
+      title=open?(this.pad?'TRÊN MÁY BAY · BẤM NÚT LỚN ĐỂ NHẢY DÙ':'TRÊN MÁY BAY · BẤM BẮN HOẶC Q ĐỂ NHẢY DÙ'):'TRÊN MÁY BAY · CỬA MỞ KHI BAY VÀO ĐẢO';
+      line='Còn '+(s.plane.aboard??0)+' người trên máy bay · '+(this.pad?'chạm bản đồ nhỏ':'[M] xem bản đồ')+' chọn chỗ đáp · cuối đường bay tự nhảy';
     }else if(meP?.alive&&meP.air==='chute'){
       const alt=meP.alt??0, high=Math.round(Skydive.height(alt)*60)*10, since=Skydive.opening(alt);
       title=(since<0?'RƠI TỰ DO · ĐỘ CAO ':'ĐANG LƯỢN DÙ · ĐỘ CAO ')+high+' m';
-      line=since<0?'Bẻ lái bằng phím di chuyển, bay xa nhất lúc này · dù tự bung sau '+Math.ceil(-since)+' giây':
-        'Vòng vàng là chỗ sẽ chạm đất · thả phím sớm để dừng, dù còn trôi một đoạn';
+      line=since<0?'Bẻ lái bằng '+(this.pad?'cần trái':'phím di chuyển')+', bay xa nhất lúc này · dù tự bung sau '+Math.ceil(-since)+' giây':
+        'Vòng vàng là chỗ sẽ chạm đất · thả '+(this.pad?'cần':'phím')+' sớm để dừng, dù còn trôi một đoạn';
     }
     if(!title)return;
-    const c=this.ctx;
-    c.save();
-    c.fillStyle='rgba(10, 8, 18, 0.62)';c.fillRect(200,58,548,48);
+    const c=this.ctx, {l,r,t:low}=this.free, bw=this.pad?Math.min(548,this.hudW-l-r-16):548, X=this.pad?this.top.x:474, y0=this.pad?low+44:58;
+    c.save();c.translate(X-474,y0-58);
+    c.fillStyle='rgba(10, 8, 18, 0.62)';c.fillRect(474-bw/2,58,bw,48);
     c.font='900 17px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
-    c.strokeText(title,474,80,532);c.fillStyle='#ffcf40';c.fillText(title,474,80,532);
+    c.strokeText(title,474,80,bw-16);c.fillStyle='#ffcf40';c.fillText(title,474,80,bw-16);
     c.font='700 12px VN, sans-serif';c.lineWidth=3;
-    c.strokeText(line,474,98,532);c.fillStyle='#d8d2f0';c.fillText(line,474,98,532);
+    c.strokeText(line,474,98,bw-16);c.fillStyle='#d8d2f0';c.fillText(line,474,98,bw-16);
     c.restore();
   }
 
@@ -13583,14 +13749,15 @@ class Arena {
     if(this.bushCells?.length)tips.push('Bụi cỏ: nấp, địch ở xa không thấy');
     if(this.waterCells?.length)tips.push('Nước nông: đi chậm, đạn bay qua');
     if(s.portals?.length)tips.push('Cổng dịch chuyển: bước vào ra cổng cùng màu, đạn cũng đi qua');
+    const X=this.hudW/2, y=this.hudH-(this.pad?96:172), wide=this.hudW-(this.pad?250:40);
     c.save();
     c.font='900 15px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#14101d';
     const title='BẢN ĐỒ · '+s.mapName.toUpperCase();
-    c.strokeText(title,480,404);c.fillStyle='#ffcf40';c.fillText(title,480,404);
+    c.strokeText(title,X,y);c.fillStyle='#ffcf40';c.fillText(title,X,y);
     if(tips.length){
       c.font='700 12px VN, sans-serif';c.lineWidth=3;
       const tip=tips.join(' · ');
-      c.strokeText(tip,480,424);c.fillStyle='#d8d2f0';c.fillText(tip,480,424);
+      c.strokeText(tip,X,y+20,wide);c.fillStyle='#d8d2f0';c.fillText(tip,X,y+20,wide);
     }
     c.restore();
   }
@@ -15745,7 +15912,7 @@ class Arena {
     // Current camera viewport box on map
     c.strokeStyle='rgba(255, 248, 235, 0.35)';
     c.lineWidth=1;
-    c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,960/(this.zoom||1)*sx,576/(this.zoom||1)*sy);
+    c.strokeRect(rx+this.camX*sx,ry+this.camY*sy,this.W/(this.zoom||1)*sx,this.H/(this.zoom||1)*sy);
 
     // Loot pickups
     for(const item of s.items){
@@ -15839,7 +16006,7 @@ class Arena {
         c.fillText('Còn sống: '+alive+'/'+s.players.length,rx+5,ry+rh+18);
       }
       c.textAlign='right';c.fillStyle='#7dd3fc';
-      c.fillText('[M] Map',rx+rw-5,ry+rh+18);
+      if(!this.pad)c.fillText('[M] Map',rx+rw-5,ry+rh+18);
     }
     c.restore();
   }
@@ -15861,7 +16028,7 @@ class Arena {
     const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     // The height this zoom stands for: what is in the sky is drawn as seen from there.
     this.viewH=me===-1||s.plan||camp?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
-    const VW=960/Z, VH=576/Z;
+    const VW=this.W/Z, VH=this.H/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
       this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;
@@ -15961,6 +16128,7 @@ class Arena {
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);
+    if(this.lockOn>=0&&s.players[this.lockOn]?.alive)this.drawLock(s.players[this.lockOn],t);
     if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
     if(this.cloths.length)this.drawCloths(dt,inView);
     if(s.plan)this.dungeonActors(s,me,t,dt,inView);
@@ -16002,12 +16170,15 @@ class Arena {
 
     if(s.plan){
       this.dungeonLight(s,target,Z,camX,camY,t,dt);
-      if(this.white>0){c.save();c.globalAlpha=Math.min(.45,this.white*3);c.fillStyle='#fff8e6';c.fillRect(0,0,960,576);c.restore();this.white-=dt;}
-      this.dungeonHud(s,me,t,dt);
+      if(this.white>0){c.save();c.globalAlpha=Math.min(.45,this.white*3);c.fillStyle='#fff8e6';c.fillRect(0,0,this.W,this.H);c.restore();this.white-=dt;}
     }
     else if(camp){this.campLight(s,target,Z,camX,camY,t);this.campHud(s,me,t,dt,Z,camX,camY);}
     else this.drawLight();
 
+    // Words, bars and the map lie on top, in their own size.
+    const HW=this.hudW, HH=this.hudH, X=HW/2;
+    c.save();c.scale(this.ui,this.ui);
+    if(s.plan)this.dungeonHud(s,me,t,dt);
     this.areaBanner(s,meP,dt);
     this.mapTitle(s);
     this.dropBanner(s,meP,t);
@@ -16015,56 +16186,58 @@ class Arena {
     // Đấu Đội: fallen, counting down to the respawn.
     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
       c.save();
-      c.fillStyle='rgba(10, 8, 18, 0.55)';c.fillRect(0,232,960,86);
+      const y=HH/2-56;c.fillStyle='rgba(10, 8, 18, 0.55)';c.fillRect(0,y,HW,86);
       c.font='900 30px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
       const txt='HỒI SINH SAU '+Math.ceil(meP.wait);
-      c.strokeText(txt,480,276);c.fillStyle=TEAM_COLORS[meP.team]||'#ffcf40';c.fillText(txt,480,276);
+      c.strokeText(txt,X,y+44);c.fillStyle=TEAM_COLORS[meP.team]||'#ffcf40';c.fillText(txt,X,y+44);
       c.font='700 13px VN, sans-serif';c.fillStyle='#d8d2f0';
-      c.fillText('Bạn sẽ quay lại ở căn cứ đội mình, bất tử 2,5 giây',480,302);
+      c.fillText('Bạn sẽ quay lại ở căn cứ đội mình, bất tử 2,5 giây',X,y+70);
       c.restore();
     }
 
     // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
     if(camp)this.minimapRect=null;
     else if(this.worldW>VW+1||this.worldH>VH+1){
-      const mw=184, mh=Math.round(mw*this.worldH/this.worldW);
-      const mx=960-mw-14, my=14;
-      this.minimapRect={x:mx,y:my,w:mw,h:mh+24};
+      const mw=this.corner.w, mh=Math.round(mw*this.worldH/this.worldW);
+      const mx=HW-mw-this.corner.r, my=this.corner.t, K=this.ui;
+      this.minimapRect={x:mx*K,y:my*K,w:mw*K,h:(mh+24)*K};
       if(this.showMap){
         c.save();
         c.fillStyle='rgba(10, 8, 18, 0.8)';
-        c.fillRect(0,0,960,576);
-        const fw=Math.min(640,Math.round(410*this.worldW/this.worldH));
+        c.fillRect(0,0,HW,HH);
+        const fw=Math.min(this.pad?HW-40:640,Math.round((HH-(!this.pad?166:s.plan?96:120))*this.worldW/this.worldH));
         const fh=Math.round(fw*this.worldH/this.worldW);
-        const fx=Math.round((960-fw)/2), fy=Math.round((576-fh)/2)+12;
+        const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.plan){
-          c.fillText('TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),480,fy-24);
+          c.fillText('TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over);
         }else if(s.teamScore){
-          c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',480,fy-24);
+          c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
         }else{
           const alive=s.players.filter(p=>p.alive).length;
           const bo=s.zone?' · VÒNG BO '+s.zone.stage:'';
-          c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,480,fy-24);
+          c.fillText('BẢN ĐỒ CHIẾN THUẬT · CÒN SỐNG '+alive+'/'+s.players.length+bo,X,over,HW-20);
         }
         this.drawTacticalMap(s,me,t,fx,fy,fw,fh,true);
         if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
-        const legend=s.plan
-          ?'Nhấn [M] hoặc nhấp bản đồ để đóng · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
-          :s.teamScore?'Nhấn [M] hoặc nhấp bản đồ để đóng · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
-          :'Nhấn [M] hoặc nhấp bản đồ để đóng · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo';
-        c.fillText(legend,480,fy+fh+22);
+        const shut=this.pad?'Chạm để đóng':'Nhấn [M] hoặc nhấp bản đồ để đóng';
+        const legend=shut+(s.plan
+          ?' · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
+          :s.teamScore?' · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
+          :' · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo');
+        const rows=this.campWrap(legend,HW-24,12), low=(rows.length-1)*15;
+        c.font='700 12px VN, sans-serif';rows.forEach((row,k)=>c.fillText(row,X,fy+fh+22+k*15));
         // Terrain that changes play, with its map colour.
         const keys=[['b','Bụi cỏ: nấp',this.bushCells?.length],['w','Nước: đi chậm',this.waterCells?.length]].filter(k=>k[2]&&!s.plan);
         if(keys.length){
           c.font='700 11px VN, sans-serif';
           const widths=keys.map(k=>c.measureText(k[1]).width+22);
-          let x=480-widths.reduce((a,b)=>a+b+14,-14)/2;
+          let x=X-widths.reduce((a,b)=>a+b+14,-14)/2;
           keys.forEach(([ch,label],k)=>{
-            c.fillStyle='#14101d';c.fillRect(x-1,fy+fh+31,14,12);
-            c.fillStyle=MINI_COLORS[ch];c.fillRect(x,fy+fh+32,12,10);
-            c.fillStyle='#b2aacf';c.textAlign='left';c.fillText(label,x+18,fy+fh+41);
+            c.fillStyle='#14101d';c.fillRect(x-1,fy+fh+31+low,14,12);
+            c.fillStyle=MINI_COLORS[ch];c.fillRect(x,fy+fh+32+low,12,10);
+            c.fillStyle='#b2aacf';c.textAlign='left';c.fillText(label,x+18,fy+fh+41+low);
             x+=widths[k]+14;
           });
           c.textAlign='center';
@@ -16076,6 +16249,7 @@ class Arena {
     }else{
       this.minimapRect=null;
     }
+    c.restore();
   }
 }
 
@@ -16935,13 +17109,12 @@ Object.assign(Arena.prototype, {
     this.lit = s.plan.rooms.map((_, n) => n ? 0 : 1);
     this.gate = s.plan.doors.map((_, k) => s.dg.shut[k] === '1' ? 1 : 0);
     this.dgTime = s.time; this.clearText = 0; this.dying = null;
-    const wide = this.ctx.canvas.clientWidth || 960; this.near = wide < 620 ? 1.26 : 1;   // closer on a phone
   },
 
   // ---- The camera: further out than in the other modes, more so against a boss, and it leans toward
   // what you are fighting so the danger is in the picture.
   dungeonZoom(s) {
-    return (s.dg.boss >= 0 && s.players[s.dg.boss]?.alive ? 1 : 1.12) * (this.near || 1);
+    return (s.dg.boss >= 0 && s.players[s.dg.boss]?.alive ? 1 : 1.12) * this.near;   // closer on a phone (view)
   },
   dungeonFocus(s, target) {
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
@@ -16978,8 +17151,6 @@ Object.assign(Arena.prototype, {
   },
   outlined(text, x, y, color, size = 11, align = 'center') {
     const c = this.ctx;
-    // A small screen shrinks the whole picture: small print grows to stay readable, titles do not need to.
-    if (this.near > 1 && size < 20) size = Math.round(size * (size < 13 ? 1.36 : 1.2));
     c.font = '900 ' + size + 'px VN, sans-serif'; c.textAlign = align; c.lineWidth = Math.max(3, size / 4); c.strokeStyle = INK; c.lineJoin = 'round';
     c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y);
   },
@@ -17264,7 +17435,7 @@ Object.assign(Arena.prototype, {
 
   // ---- Light: the room you are in is bright, rooms you know are dim, the rest is dark -----------------
   dungeonLight(s, target, Z, camX, camY, t, dt) {
-    const c = this.ctx, w = 240, h = 144, k = w / 960, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d');
+    const c = this.ctx, w = Math.round(this.W / 4), h = Math.round(this.H / 4), k = w / this.W, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d');
     const seen = s.dg.seen, here = s.plan.rooms.findIndex(r => target && target.x > r.x0 * T - 20 && target.x < (r.x1 + 1) * T + 20 && target.y > r.y0 * T - 20 && target.y < (r.y1 + 1) * T + 20);
     d.globalCompositeOperation = 'copy'; d.fillStyle = 'rgba(9, 7, 22, .95)'; d.fillRect(0, 0, w, h);
     d.globalCompositeOperation = 'destination-out';
@@ -17288,14 +17459,14 @@ Object.assign(Arena.prototype, {
     if (target) lamp(target.x, target.y, 330, 1);
     this.blastLight(lamp);
     s.players.forEach(p => { if (p.alive && p.team === 'hero' && p !== target) lamp(p.x, p.y, 190, .8); });
-    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, 960, 576); c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
   },
 
   // ---- On top of the picture: boss bar, titles --------------------------------------------------------
   dungeonHud(s, me, t, dt) {
-    const c = this.ctx, dg = s.dg, meP = s.players[me];
-    // The talents you have, top left.
-    if (meP?.perks?.length) {
+    const c = this.ctx, dg = s.dg, meP = s.players[me], HW = this.hudW, X = HW / 2, low = this.hudH - 576, {x: TX, w: TW, y: TY} = this.top;
+    // The talents you have, top left. A phone has your cards there: it lists them when the game is paused.
+    if (meP?.perks?.length && !this.pad) {
       const count = new Map();
       for (const id of meP.perks) count.set(id, (count.get(id) || 0) + 1);
       let k = 0;
@@ -17308,49 +17479,51 @@ Object.assign(Arena.prototype, {
     }
     if (s.phase === 'countdown') {
       const floor = Dungeon.FLOORS[dg.floor - 1];
-      c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, 386, 960, 78);
-      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), 480, 424, '#ffcf40', 28);
-      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, 480, 449, '#d8d2f0', 13);
+      c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, low + 386, HW, 78);
+      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), X, low + 424, '#ffcf40', this.fit(28));
+      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, X, low + 449, '#d8d2f0', this.fit(13));
     }
     if (s.phase === 'play' && !dg.intro) this.dungeonArrows(s, me, t);
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
     if (chief && s.phase !== 'end') {
-      const def = MOBS[chief.kind], boss = def.big === 2, w = boss ? 420 : 280, x = 480 - w / 2, y = 34, f = clamp(chief.hp / chief.maxHp, 0, 1);
+      const def = MOBS[chief.kind], boss = def.big === 2, w = Math.round(Math.min(boss ? this.pad ? 340 : 420 : 280, TW - 24)), x = Math.round(TX - w / 2), y = TY + (this.pad ? 29 : 34), f = clamp(chief.hp / chief.maxHp, 0, 1);
       this.bossLag = this.bossWho === chief.kind ? Math.max(f, this.bossLag - dt * .35) : f; this.bossWho = chief.kind;
       c.fillStyle = INK; c.fillRect(x - 4, y - 4, w + 8, 20); c.fillStyle = boss ? '#d6961e' : '#8d88a6'; c.fillRect(x - 2, y - 2, w + 4, 16);
       c.fillStyle = '#2a1420'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffe0b0'; c.fillRect(x, y, w * this.bossLag, 12); c.fillStyle = '#c5233a'; c.fillRect(x, y, w * f, 12); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, w * f, 4);
-      if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(480 - 1, y, 2, 12); }
-      this.outlined(def.name.toUpperCase(), 480, y - (this.near > 1 ? 12 : 9), '#ffe6c0', 15);
+      if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(Math.round(TX) - 1, y, 2, 12); }
+      this.outlined(def.name.toUpperCase(), TX, y - 9, '#ffe6c0', 15);
     } else this.bossWho = '';
     if (dg.intro && MOBS[dg.intro.k]) {
       // The curtain: two bars and a name.
       const full = MOBS[dg.intro.k].big === 2 ? 2.8 : 1.6, age = full - dg.intro.t, a = Math.min(1, age * 5, dg.intro.t * 4), slide = (1 - Math.min(1, age * 4)) * 260;
       c.save(); c.globalAlpha = a;
-      if (full > 2) { c.fillStyle = 'rgba(8, 6, 16, .92)'; c.fillRect(0, 0, 960, 54 * a); c.fillRect(0, 576 - 54 * a, 960, 54 * a); }
-      c.fillStyle = 'rgba(12, 8, 22, .72)'; c.fillRect(0, 392, 960, 84); c.fillStyle = '#c5233a'; c.fillRect(0, 392, 960, 3); c.fillRect(0, 473, 960, 3);
-      this.outlined(MOBS[dg.intro.k].name.toUpperCase(), 480 - slide, 440, '#ffe6c0', 38);
-      this.outlined(MOBS[dg.intro.k].title || 'Tinh anh gác tầng này', 480 + slide, 464, '#ff9a7a', 15);
+      if (full > 2) { c.fillStyle = 'rgba(8, 6, 16, .92)'; const tall = this.pad ? 34 : 54; c.fillRect(0, 0, HW, tall * a); c.fillRect(0, this.hudH - tall * a, HW, tall * a); }
+      c.fillStyle = 'rgba(12, 8, 22, .72)'; c.fillRect(0, low + 392, HW, 84); c.fillStyle = '#c5233a'; c.fillRect(0, low + 392, HW, 3); c.fillRect(0, low + 473, HW, 3);
+      this.outlined(MOBS[dg.intro.k].name.toUpperCase(), X - slide, low + 440, '#ffe6c0', this.fit(38));
+      this.outlined(MOBS[dg.intro.k].title || 'Tinh anh gác tầng này', X + slide, low + 464, '#ff9a7a', 15);
       c.restore();
     } else if (s.plan.rooms[dg.room] && dg.shut.includes('1') && dg.wave[1] > 1) {
-      this.outlined('ĐỢT ' + Math.max(1, dg.wave[0]) + '/' + dg.wave[1], 480, chief ? 72 : 34, '#ffcf40', 15);
+      this.outlined('ĐỢT ' + Math.max(1, dg.wave[0]) + '/' + dg.wave[1], TX, TY + (chief ? 72 : 34), '#ffcf40', 15);
     }
     this.dungeonNotes(s, me, t, dt);
     if (this.clearText > 0) {
       this.clearText -= dt;
-      c.save(); c.globalAlpha = Math.min(1, this.clearText * 3); this.outlined('PHÒNG ĐÃ SẠCH', 480, 128 - Math.max(0, this.clearText - 1) * 30, '#a9f59a', 26); c.restore();
+      c.save(); c.globalAlpha = Math.min(1, this.clearText * 3); this.outlined('PHÒNG ĐÃ SẠCH', TX, TY + 128 - Math.max(0, this.clearText - 1) * 30, '#a9f59a', 26); c.restore();
     }
     if (meP && !meP.alive && s.phase === 'play') {
       const friend = s.players.some(p => p.alive && p.team === 'hero');
-      c.fillStyle = 'rgba(10, 8, 18, .6)'; c.fillRect(0, 392, 960, 62);
-      this.outlined('BẠN GỤC RỒI', 480, 420, '#ff9a8a', 22);
-      this.outlined(friend ? 'Đồng đội đứng cạnh bạn là bạn dậy được' : dg.flags > 0 ? 'Cờ Hồi Sinh sắp dựng cả đội dậy' : 'Cả đội đã gục', 480, 443, '#d8d2f0', 13);
+      c.fillStyle = 'rgba(10, 8, 18, .6)'; c.fillRect(0, low + 392, HW, 62);
+      this.outlined('BẠN GỤC RỒI', X, low + 420, '#ff9a8a', 22);
+      this.outlined(friend ? 'Đồng đội đứng cạnh bạn là bạn dậy được' : dg.flags > 0 ? 'Cờ Hồi Sinh sắp dựng cả đội dậy' : 'Cả đội đã gục', X, low + 443, '#d8d2f0', 13);
     }
   },
+
+  fit(size) { return this.pad ? Math.max(12, Math.round(size * Math.min(1, this.hudW / 900))) : size; },   // big words on a narrow picture
 
   // Arrows at the edge of the picture: a friend who fell, the last monsters, and when the room is
   // clean the gates that lead somewhere new or the stairs.
   dungeonArrows(s, me, t) {
-    const meP = s.players[me], dg = s.dg, c = this.ctx, Z = this.zoom, goals = [];
+    const meP = s.players[me], dg = s.dg, c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH, goals = [];
     if (!meP) return;
     const foes = s.players.filter(p => p.alive && p.tankId === 'mob');
     for (const p of s.players) if (p.team === 'hero' && !p.away && p !== meP && !p.alive) goals.push([p.x, p.y, '#5fd35a', '+']);
@@ -17364,8 +17537,8 @@ Object.assign(Arena.prototype, {
     });
     for (const [x, y, color, mark] of goals) {
       const px = (x - this.camX) * Z, py = (y - this.camY) * Z;
-      if (px > 24 && px < 936 && py > 24 && py < 552) continue;
-      const a = Math.atan2(py - 288, px - 480), k = Math.min(440 / Math.abs(Math.cos(a) || 1e-6), 244 / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(480 + Math.cos(a) * k), ay = Math.round(288 + Math.sin(a) * k), push = Math.sin(t * 6) * 3;
+      if (px > 24 && px < W - 24 && py > 24 && py < H - 24) continue;
+      const a = Math.atan2(py - H / 2, px - W / 2), k = Math.min((W / 2 - 40) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 44) / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(W / 2 + Math.cos(a) * k), ay = Math.round(H / 2 + Math.sin(a) * k), push = Math.sin(t * 6) * 3;
       c.save(); c.translate(ax + Math.cos(a) * push, ay + Math.sin(a) * push); c.rotate(a);
       c.fillStyle = INK; c.beginPath(); c.moveTo(21, 0); c.lineTo(-10, -16); c.lineTo(-5, 0); c.lineTo(-10, 16); c.closePath(); c.fill();
       c.fillStyle = color; c.beginPath(); c.moveTo(16, 0); c.lineTo(-6, -11); c.lineTo(-2, 0); c.lineTo(-6, 11); c.closePath(); c.fill();
@@ -17410,8 +17583,8 @@ Object.assign(Arena.prototype, {
     if (dg.stairs) { c.fillStyle = Math.floor(t * 4) % 2 ? '#8df2ff' : '#2796b4'; c.fillRect(X(dg.stairs.x / T) - 3, Y(dg.stairs.y / T) - 3, 6, 6); }
     if (!full) {
       c.fillStyle = 'rgba(20, 16, 29, .88)'; c.fillRect(rx - 2, ry + rh + 4, rw + 4, 20); c.strokeStyle = '#d6961e'; c.lineWidth = 1.5; c.strokeRect(rx - 2, ry + rh + 4, rw + 4, 20);
-      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText('Tầng ' + dg.floor + '/' + s.target + ' · ' + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18);
-      c.textAlign = 'right'; c.fillStyle = '#7dd3fc'; c.fillText('[M]', rx + rw - 5, ry + rh + 18);
+      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText('Tầng ' + dg.floor + '/' + s.target + ' · ' + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18, rw - (this.pad ? 8 : 34));
+      if (!this.pad) { c.textAlign = 'right'; c.fillStyle = '#7dd3fc'; c.fillText('[M]', rx + rw - 5, ry + rh + 18); }
     }
     c.restore();
   },
@@ -17663,35 +17836,35 @@ Object.assign(Arena.prototype, {
 
   // ---- Boss bar: three thirds, and the stance under it -------------------------------------------------
   dungeonStance(s, chief, x, y, w, t, dt) {
-    const c = this.ctx, dg = s.dg, v = clamp(dg.poise / 100, 0, 1), down = dg.poise <= 0;
+    const c = this.ctx, dg = s.dg, X = x + w / 2, v = clamp(dg.poise / 100, 0, 1), down = dg.poise <= 0;
     for (const q of [1 / 3, 2 / 3]) { const px = Math.round(x + w * q); c.fillStyle = INK; c.fillRect(px - 2, y - 3, 4, 18); c.fillStyle = chief.hp / chief.maxHp > q ? '#ffcf40' : '#6d6480'; c.fillRect(px - 1, y - 2, 2, 16); }
     const y2 = y + 19, w2 = w - 76, x2 = x + 38;
     this.stanceLag = this.stanceWho === chief.kind ? this.stanceLag + clamp(v - this.stanceLag, -dt * .9, dt * 3) : v; this.stanceWho = chief.kind;
     c.fillStyle = INK; c.fillRect(x2 - 3, y2 - 3, w2 + 6, 13); c.fillStyle = down ? '#fff2c8' : '#5e789a'; c.fillRect(x2 - 2, y2 - 2, w2 + 4, 11); c.fillStyle = '#1b2036'; c.fillRect(x2, y2, w2, 7);
-    if (down) { const u = Math.floor(t * 10) % 2; c.fillStyle = u ? '#ffcf40' : '#fff2c8'; c.fillRect(x2, y2, w2, 7); this.outlined('VỠ THẾ · ĐÁNH MẠNH TAY!', 480, y2 + 25, u ? '#ffcf40' : '#fff2c8', 15); }
+    if (down) { const u = Math.floor(t * 10) % 2; c.fillStyle = u ? '#ffcf40' : '#fff2c8'; c.fillRect(x2, y2, w2, 7); this.outlined('VỠ THẾ · ĐÁNH MẠNH TAY!', X, y2 + 25, u ? '#ffcf40' : '#fff2c8', 15); }
     else {
-      c.fillStyle = '#e8f6ff'; c.fillRect(480 - w2 / 2 * this.stanceLag, y2, w2 * this.stanceLag, 7);
-      const low = v < .3; c.fillStyle = low && Math.floor(t * 8) % 2 ? '#fff2c8' : low ? '#ffae34' : '#6fb7e8'; c.fillRect(480 - w2 / 2 * v, y2, w2 * v, 7); c.fillStyle = low ? '#ffe0a0' : '#c6eaff'; c.fillRect(480 - w2 / 2 * v, y2, w2 * v, 2);
+      c.fillStyle = '#e8f6ff'; c.fillRect(X - w2 / 2 * this.stanceLag, y2, w2 * this.stanceLag, 7);
+      const low = v < .3; c.fillStyle = low && Math.floor(t * 8) % 2 ? '#fff2c8' : low ? '#ffae34' : '#6fb7e8'; c.fillRect(X - w2 / 2 * v, y2, w2 * v, 7); c.fillStyle = low ? '#ffe0a0' : '#c6eaff'; c.fillRect(X - w2 / 2 * v, y2, w2 * v, 2);
     }
     this.outlined('THẾ', x2 - 8, y2 + 8, '#c6eaff', 10, 'right');
   },
   // Hints, the chain of kills, the pact of this floor.
   dungeonNotes(s, me, t, dt) {
-    const c = this.ctx, dg = s.dg;
+    const c = this.ctx, dg = s.dg, {x: X, w: TW, y: TY} = this.top, R = this.hudW - (this.pad ? this.corner.r : 32), low = this.pad ? this.corner.t - 166 : 0;   // a phone: under the corner map, above the buttons
     if (dg.hint && !dg.intro) {
       const text = Dungeon.HINTS[dg.hint.k], a = Math.min(1, dg.hint.t * 3, (3.4 - dg.hint.t) * 6);
-      c.save(); c.globalAlpha = Math.max(0, a); c.font = '900 16px VN, sans-serif'; const w = c.measureText(text).width + 58;
-      c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(480 - w / 2, 108, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(480 - w / 2, 108, 4, 32); c.fillRect(480 + w / 2 - 4, 108, 4, 32);
-      this.outlined(text, 490, 130, '#eafcff', 16); this.outlined('!', 480 - w / 2 + 20, 131, '#8df2ff', 20); c.restore();
+      c.save(); c.globalAlpha = Math.max(0, a); const size = this.fit(16); c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(text).width + 58;
+      c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(X - w / 2, TY + 108, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(X - w / 2, TY + 108, 4, 32); c.fillRect(X + w / 2 - 4, TY + 108, 4, 32);
+      this.outlined(text, X + 10, TY + 130, '#eafcff', size); this.outlined('!', X - w / 2 + 20, TY + 131, '#8df2ff', 20); c.restore();
     }
     if (dg.chain >= 5) {
       if (this.chainSeen !== dg.chain) { this.chainSeen = dg.chain; this.chainPop = .18; }
       this.chainPop = Math.max(0, (this.chainPop || 0) - dt);
       const hot = dg.chain >= 20 ? '#ff6fb6' : dg.chain >= 12 ? '#ffcf40' : '#a9f0ff';
-      this.outlined('×' + dg.chain, 928, 330, hot, Math.round(26 + this.chainPop * 60), 'right'); this.outlined('CHUỖI HẠ', 928, 346, '#d8d2f0', 10, 'right');
-      const u = dg.chain % 8 / 8; c.fillStyle = INK; c.fillRect(858, 352, 72, 7); c.fillStyle = hot; c.fillRect(860, 354, Math.round(68 * u), 3);
+      this.outlined('×' + dg.chain, R, low + 330, hot, Math.round(26 + this.chainPop * 60), 'right'); this.outlined('CHUỖI HẠ', R, low + 346, '#d8d2f0', 10, 'right');
+      const u = dg.chain % 8 / 8; c.fillStyle = INK; c.fillRect(R - 70, low + 352, 72, 7); c.fillStyle = hot; c.fillRect(R - 68, low + 354, Math.round(68 * u), 3);
     } else this.chainSeen = 0;
-    if (dg.pact) { this.outlined(dg.pact === 'cuong' ? 'ĐÁ CUỒNG' : 'ĐÁ BẦY', 946, 312, dg.pact === 'cuong' ? '#ff8a7a' : '#d9a8ff', 11, 'right'); }
+    if (dg.pact) { this.outlined(dg.pact === 'cuong' ? 'ĐÁ CUỒNG' : 'ĐÁ BẦY', this.pad ? R : 946, low + 304 + (this.pad ? 0 : 8), dg.pact === 'cuong' ? '#ff8a7a' : '#d9a8ff', 11, 'right'); }
   },
 
   // ---- Event rooms: the thing you touch, not a stall --------------------------------------------------
@@ -18155,7 +18328,7 @@ Object.assign(Arena.prototype, {
     this.sparks = []; this.petAt = null; this.campTime = 0; this.jolt = {};
   },
   inYard(p) { const q = C.YARD; return p.x > q.x - 50 && p.x < q.x + q.w + 50 && p.y > q.y - 50; },   // where you hit straw men
-  campZoom() { const wide = this.ctx.canvas.clientWidth || 960; return wide < 620 ? 1.6 : 1.25; },
+  campZoom() { return this.pad ? 1.5 : 1.25; },
 
   // ---- Flat on the floor ------------------------------------------------------------------------------
   campGround(s, t, dt, x, y, w, h) {
@@ -18356,7 +18529,7 @@ Object.assign(Arena.prototype, {
 
   // ---- Evening: dark at the edges, warm where something burns ---------------------------------------------
   campLight(s, target, Z, camX, camY, t) {
-    const c = this.ctx, w = 240, h = 144, k = w / 960, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d'), j = this.inn.j, home = id => j.folk.includes(id);
+    const c = this.ctx, w = Math.round(this.W / 4), h = Math.round(this.H / 4), k = w / this.W, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d'), j = this.inn.j, home = id => j.folk.includes(id);
     d.globalCompositeOperation = 'copy'; d.fillStyle = 'rgba(17, 10, 44, .66)'; d.fillRect(0, 0, w, h);
     d.globalCompositeOperation = 'destination-out';
     const lamps = [[768, 470, 390, 1], [620, 184, 190, .8], [916, 184, 190, .8], [400, 90, 150, .5], [1352, 770, 210, .85], [206, 770, 170, .6], [768, 770, 230, .55], [1352, 590, 210, .5]];
@@ -18373,7 +18546,7 @@ Object.assign(Arena.prototype, {
       g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(.55, 'rgba(0,0,0,' + a * .58 + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
       d.fillStyle = g; d.fillRect(px - pr, py - pr, pr * 2, pr * 2);
     });
-    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, 960, 576);
+    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H);
     // The glow itself, over everything.
     c.save(); c.globalCompositeOperation = 'lighter';
     const glow = once('glow', () => canvas(64, 64, q => { const g = q.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255, 150, 60, .55)'); g.addColorStop(.5, 'rgba(255, 110, 40, .18)'); g.addColorStop(1, 'rgba(255, 90, 30, 0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); }));
@@ -18381,14 +18554,13 @@ Object.assign(Arena.prototype, {
     if (home('bep')) warm.push([148, 224, 80, .5]);
     if (home('tho')) warm.push([1396, 220, 110, .6]);
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) warm.push([x, y, 58, .5]);
-    warm.forEach(([x, y, r, a], n) => { const f = this.reduced ? 1 : 1 + .06 * Math.sin(t * 12 + n * 3), px = (x - camX) * Z, py = (y - camY) * Z, pr = r * Z * f; if (px < -pr || py < -pr || px > 960 + pr || py > 576 + pr) return; c.globalAlpha = a; c.drawImage(glow, px - pr, py - pr, pr * 2, pr * 2); });
+    warm.forEach(([x, y, r, a], n) => { const f = this.reduced ? 1 : 1 + .06 * Math.sin(t * 12 + n * 3), px = (x - camX) * Z, py = (y - camY) * Z, pr = r * Z * f; if (px < -pr || py < -pr || px > this.W + pr || py > this.H + pr) return; c.globalAlpha = a; c.drawImage(glow, px - pr, py - pr, pr * 2, pr * 2); });
     c.restore(); c.imageSmoothingEnabled = false;
   },
 
   // ---- Words: what you can do here, who says what, what you are working on --------------------------------
   campHud(s, me, t, dt, Z, camX, camY) {
-    // A phone shows the 960 px picture in 400: letters are drawn bigger there.
-    const c = this.ctx, {j, spot, talk, touch} = this.inn, K = clamp(816 / (c.canvas.clientWidth || 960), 1, 2.2), W = 960 / K, H = 576 / K, at = (x, y) => [Math.round((x - camX) * Z / K), Math.round((y - camY) * Z / K)];
+    const c = this.ctx, {j, spot, talk, touch} = this.inn, K = this.ui, W = this.hudW, H = this.hudH, at = (x, y) => [Math.round((x - camX) * Z / K), Math.round((y - camY) * Z / K)];
     c.save(); c.scale(K, K);
     const goal = C.guide(j);
     if (goal && spot?.id !== goal) {   // an arrow to the thing to do next; at the edge when it is out of the picture
@@ -18415,10 +18587,10 @@ Object.assign(Arena.prototype, {
       c.font = '700 13px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#3a2430';
       lines.forEach((l, k) => c.fillText(l, x0 + 13, y0 + 21 + k * 17));
     }
-    if (K < 1.3) this.campGoals(j);
+    if (!this.pad) this.campGoals(j);
     if (this.campTime < 3.2) {
       const k = this.campTime, a = clamp(Math.min(k * 3, (3.2 - k) * 2), 0, 1);
-      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(12, 8, 22, .55)'; const big = K < 1.3, q = H - (big ? 148 : 52); c.fillRect(0, q, W, big ? 66 : 48); this.outlined('QUÁN TRỌ MIỆNG HẦM', W / 2, q + (big ? 34 : 24), '#ffcf40', big ? 27 : 18); this.outlined(j.runs ? 'Chuyến thứ ' + (j.runs + 1) + ' · mọi người vẫn đợi' : 'Đi lại, nói chuyện, rồi xuống hầm', W / 2, q + (big ? 55 : 41), '#d8d2f0', big ? 13 : 12); c.restore();
+      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(12, 8, 22, .55)'; const big = !this.pad, q = H - (big ? 148 : 126); c.fillRect(0, q, W, big ? 66 : 48); this.outlined('QUÁN TRỌ MIỆNG HẦM', W / 2, q + (big ? 34 : 24), '#ffcf40', big ? 27 : 18); this.outlined(j.runs ? 'Chuyến thứ ' + (j.runs + 1) + ' · mọi người vẫn đợi' : 'Đi lại, nói chuyện, rồi xuống hầm', W / 2, q + (big ? 55 : 41), '#d8d2f0', big ? 13 : 12); c.restore();
     }
     c.restore();
   },
@@ -18427,7 +18599,7 @@ Object.assign(Arena.prototype, {
     return once('wrap ' + wide + text, () => { const out = ['']; for (const word of text.split(' ')) { const next = (out.at(-1) + ' ' + word).trim(); if (this.campWidth(next, size) > wide && out.at(-1)) out.push(word); else out[out.length - 1] = next; } return out; });
   },
   campGoals(j) {
-    const c = this.ctx, w = 214, x = 960 - w - 12, y = 12;
+    const c = this.ctx, w = 214, x = this.hudW - w - 12, y = 12;
     c.fillStyle = 'rgba(20, 16, 29, .74)'; c.fillRect(x, y, w, 26 + j.goals.length * 34); c.fillStyle = '#ffcf40'; c.fillRect(x, y, w, 2);
     this.outlined('VIỆC ĐANG LÀM', x + 10, y + 18, '#ffcf40', 11, 'left');
     j.goals.forEach((g, k) => {
@@ -18558,6 +18730,199 @@ function receipt(r, j) {
   return news + '<div class="receipt"><section><h3>Đồng Cổ mang về</h3><ul>' + (lines || '<li><span>Chưa dọn được phòng nào</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section><section><h3>Việc đang làm</h3><div class="jobs">' + goals + '</div></section></div>' + next;
 }
 globalThis.CampUI = {gate, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES};
+})();
+
+</script>
+<script>
+'use strict';
+// Pictures for the buttons of a match: what you attack with, your Q, and the small tools.
+// Each is drawn once on a 24 x 24 grid in code; a dark line goes round it by itself.
+(() => {
+const INK = '#14101d', N = 24;
+const STEEL = ['#ffffff', '#cdd8ee', '#8d9cc0', '#55618a'], GOLD = ['#fff3b0', '#ffcf40', '#d6901e', '#8a5010'], WOOD = ['#e8b070', '#b87840', '#7c4a26', '#522e18'];
+const CYAN = ['#ffffff', '#a6f4ff', '#3cc0ea', '#1b6c9e'], JADE = ['#e4fff4', '#8ff0cd', '#36b08e', '#176050'], RED = ['#ffb3a6', '#f0485a', '#a8243f', '#63142c'];
+const BRONZE = ['#ffe9c0', '#f5a850', '#bd6a2a', '#74391a'], IRON = ['#a9b0cc', '#6d7598', '#474d70', '#2e3252'], PURPLE = ['#f2dfff', '#c793ff', '#8d52d6', '#4d2a85'];
+
+function pen(c) {
+  const dot = (color, x, y, w = 1, h = 1) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), w, h); };
+  const each = (test, color) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (test(x, y)) dot(typeof color === 'function' ? color(x, y) : color, x, y); };
+  return {
+    dot, each,
+    line: (color, x0, y0, x1, y1, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let k = 0; k <= n; k++) dot(color, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, w, w); },
+    disc: (color, cx, cy, r) => each((x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r + .3, color),
+    ring: (color, cx, cy, r, w, from = 0, to = 7) => each((x, y) => { const d = Math.hypot(x - cx, y - cy), a = (Math.atan2(y - cy, x - cx) + Math.PI * 4 - from) % (Math.PI * 2); return d <= r + .25 && d > r - w + .25 && a <= to; }, color),
+    // Rows of letters, one palette colour a letter; '.' is empty.
+    rows: (x0, y0, map, rows) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') dot(map[ch], x0 + x, y0 + y); }))
+  };
+}
+// A blade along a diagonal, up to the right: lit edge above, dark edge below.
+function blade(p, x, y, n, tone, w = 2) {
+  for (let k = 0; k <= n; k++) { p.dot(tone[2], x + k, y - k + 1, w, 1); p.dot(tone[1], x + k, y - k, w, 1); p.dot(tone[0], x + k, y - k - 1, w - 1, 1); }
+}
+const mirror = c => { const el = document.createElement('canvas'); el.width = el.height = N; el.getContext('2d').drawImage(c.canvas, 0, 0); c.clearRect(0, 0, N, N); c.save(); c.translate(N, 0); c.scale(-1, 1); c.drawImage(el, 0, 0); c.restore(); };
+
+const ART = {
+  // ---- Attacks -------------------------------------------------------------------------------------
+  gun(p) {
+    p.rows(1, 5, {a: IRON[0], b: IRON[1], c: IRON[2], d: IRON[3], w: WOOD[0], x: WOOD[1], y: WOOD[2], g: GOLD[1], h: GOLD[2]}, [
+      '..aaaaaaaaaaaaa...',
+      '.abbbbbbbbbbbbba..',
+      '.bccbcbcbccccccb..',
+      '.bbbbbbbbbbbbbbb..',
+      '.dcccccccccccddd..',
+      '..dddddcccddd.....',
+      '..wxxyd.d..d......',
+      '..wxxy.g.d.d......',
+      '.wxxy...ddd.......',
+      '.wxxy.............',
+      'wxxy..............',
+      'wxxyy.............',
+      'yyyy..............']);
+    for (const [x, y, w, h, c] of [[17, 7, 3, 3, GOLD[0]], [20, 8, 3, 1, GOLD[1]], [18, 4, 1, 3, GOLD[1]], [18, 10, 1, 3, GOLD[1]], [20, 5, 1, 1, GOLD[2]], [21, 4, 1, 1, GOLD[2]], [20, 11, 1, 1, GOLD[2]], [21, 12, 1, 1, GOLD[2]]]) p.dot(c, x, y, w, h);
+  },
+  javelin(p) {
+    p.line(WOOD[2], 2, 21, 15, 8, 2); p.line(WOOD[0], 2, 20, 15, 7);
+    for (const k of [4, 5, 8, 9]) p.dot(JADE[2], 2 + k, 21 - k, 2, 1);
+    p.each((x, y) => { const u = (x - y + 1) / 2 - 5.2, v = (x + y - 23.5) / 2; return u > -1 && u < 5 && Math.abs(v) <= 1.9 - Math.max(0, u - .6) * .42; }, (x, y) => x + y < 23 ? STEEL[0] : x + y < 25 ? STEEL[1] : STEEL[2]);
+    p.line(JADE[1], 13, 11, 18, 14, 2); p.line(JADE[2], 14, 12, 19, 17); p.dot(JADE[2], 19, 15, 2, 1);
+  },
+  orb(p) {
+    p.disc(CYAN[3], 11.5, 11.5, 7.6); p.disc(CYAN[2], 11, 11, 6.6); p.disc(CYAN[1], 10.4, 10.4, 4.6); p.disc(CYAN[0], 9.6, 9.6, 2.5);
+    p.rows(12, 12, {a: CYAN[1], b: CYAN[2]}, ['..a', '.a.', 'a..']);
+    for (const [x, y] of [[20, 4], [3, 18], [20, 19]]) { p.dot(CYAN[1], x - 1, y, 3, 1); p.dot(CYAN[1], x, y - 1, 1, 3); p.dot(CYAN[0], x, y); }
+    p.line(CYAN[1], 2, 6, 5, 3); p.line(CYAN[2], 18, 21, 21, 15);
+  },
+  swords(p, c) {
+    const one = tone => { blade(p, 8, 14, 12, tone); p.line(GOLD[1], 4, 12, 10, 18, 1); p.line(GOLD[2], 4, 13, 9, 18, 1); p.line('#7c3b7a', 3, 19, 6, 16, 2); p.dot(GOLD[1], 2, 20, 2, 2); };
+    one(['#e6f2ff', '#a7c4ea', '#5f7fb8']); mirror(c); one(STEEL);
+  },
+  knife(p) {
+    p.each((x, y) => { const u = (x - y) / 2, v = (x + y - 23) / 2; return u > -1 && u < 9.6 && v > -1.6 && v < 2.4 - Math.max(0, u - 4) * .42; }, (x, y) => x + y < 22 ? STEEL[0] : x + y < 25 ? STEEL[1] : STEEL[2]);
+    p.line(IRON[3], 9, 11, 13, 15, 1); p.line(IRON[1], 8, 11, 12, 15, 1);
+    p.line(WOOD[2], 4, 18, 9, 13, 3); p.line(WOOD[0], 4, 18, 9, 13); p.disc(GOLD[2], 3.5, 19.5, 1.6); p.dot(INK, 3, 19);
+    p.line(RED[1], 4, 21, 9, 21); p.line(RED[1], 9, 21, 13, 18); p.line(RED[1], 13, 18, 17, 19); p.line(RED[2], 17, 19, 21, 17);
+  },
+  sword(p) {
+    p.ring('#fff3b8', 6, 17, 16, 2, -Math.PI * .2, .98); p.ring(GOLD[2], 6, 17, 14, 1, -Math.PI * .16, .8);
+    blade(p, 7, 15, 13, STEEL, 3); p.line(STEEL[2], 9, 15, 18, 6); p.dot(STEEL[0], 20, 1, 2, 2);
+    p.line(GOLD[2], 3, 12, 11, 20, 2); p.line(GOLD[0], 3, 11, 11, 19); p.line(RED[2], 3, 20, 6, 17, 2); p.dot(GOLD[1], 1, 21, 2, 2);
+  },
+  rings(p) {
+    p.ring(BRONZE[2], 11.5, 11.5, 8.4, 3.2); p.ring(BRONZE[1], 11.2, 11.2, 7.9, 2); p.ring(BRONZE[0], 11, 11, 7.8, 1, Math.PI, 1.6);
+    for (const [x, y, dx, dy] of [[11, 1, 1, 0], [21, 11, 0, 1], [11, 21, -1, 0], [1, 11, 0, -1]]) for (let k = 0; k < 4; k++) p.dot(k < 2 ? STEEL[0] : STEEL[1], x + dx * k + (dy ? 0 : 0), y + dy * k, dy ? 2 : 1, dy ? 1 : 2);
+    p.disc(JADE[2], 11.5, 11.5, 2); p.dot(JADE[0], 11, 10);
+  },
+  // ---- Q -------------------------------------------------------------------------------------------
+  roll(p) {
+    p.ring('#ffffff', 13, 12, 9.4, 2.4, Math.PI * 1.02, Math.PI * 1.5); p.ring('#a9e4ff', 13, 12, 7.4, 1, Math.PI * 1.02, Math.PI * 1.5);
+    p.rows(1, 11, {a: '#ffffff', b: '#a9e4ff'}, ['aaaaaaa', '.aaaab.', '..aab..', '...b...']);
+    // A hero tucked into a ball.
+    p.disc(RED[2], 13, 12.3, 4.6); p.disc(RED[1], 12.6, 12.6, 3.6); p.each((x, y) => (x - 14) ** 2 + (y - 10) ** 2 <= 10, '#7a4a2c'); p.each((x, y) => (x - 13.6) ** 2 + (y - 9.2) ** 2 <= 3.4, '#a86a3e');
+    p.dot('#f2c79c', 12, 12, 3, 2); p.dot(INK, 13, 12); p.dot(RED[0], 9, 13, 2, 1);
+    for (const [x, y, w] of [[0, 4, 5], [0, 19, 4]]) p.dot('#7fc4ee', x, y, w, 1);
+  },
+  leap(p) {
+    p.each((x, y) => ((x - 11.5) / 11) ** 2 + ((y - 19) / 4) ** 2 <= 1 && ((x - 11.5) / 8.4) ** 2 + ((y - 19) / 2.4) ** 2 > 1, (x, y) => y > 19 ? RED[2] : RED[1]);
+    p.dot(WOOD[0], 11, 0, 1, 10); p.dot(WOOD[2], 12, 0, 1, 10); p.dot(JADE[1], 10, 3, 4, 1); p.dot(JADE[2], 10, 4, 4, 1);
+    p.rows(8, 9, {a: STEEL[0], b: STEEL[1], c: STEEL[2]}, ['.aabbcc.', 'aaabbccc', '.aabbcc.', '.aabbcc.', '..abbc..', '..abbc..', '..abbc..', '...bb...', '...bb...', '...bc...']);
+    for (const x of [3, 18]) p.rows(x, 3, {a: '#ffffff', b: '#a9e4ff'}, ['aaa', 'aab', 'aab', '.b.']);
+  },
+  drone(p) {
+    for (const [x, y] of [[4, 6], [19, 6], [4, 17], [19, 17]]) { p.line(IRON[2], x, y, 11.5, 11.5, 2); }
+    for (const [x, y] of [[4, 5], [19, 5], [4, 18], [19, 18]]) { p.each((a, b) => ((a - x) / 4.4) ** 2 + ((b - y) / 2.2) ** 2 <= 1, CYAN[2]); p.each((a, b) => ((a - x) / 3.4) ** 2 + ((b - y + .4) / 1.3) ** 2 <= 1, CYAN[1]); p.dot(IRON[3], x - 0, y - 0, 1, 1); }
+    p.disc(IRON[2], 11.5, 11.8, 5.2); p.disc(IRON[1], 11.3, 11.2, 4.4); p.disc(IRON[0], 10.6, 10, 2.3); p.disc(IRON[3], 11.5, 12.6, 2.5); p.disc(RED[1], 11.5, 12.6, 1.5); p.dot('#ffe0da', 11, 12);
+  },
+  dash(p) {
+    const cut = (x, tone) => { for (let k = 0; k < 12; k++) { const w = k < 2 || k > 9 ? 2 : 3; p.dot(tone[1], x + Math.round(Math.sin(k / 11 * Math.PI) * 5), 6 + k, w, 1); p.dot(tone[0], x + Math.round(Math.sin(k / 11 * Math.PI) * 5) + w - 1, 6 + k, 1, 1); } };
+    cut(1, ['#33527c', '#27406a']); cut(6, ['#6ea4d8', '#4a7cb8']); cut(12, ['#ffffff', '#bfe4ff']);
+    p.dot('#bfe4ff', 0, 11, 5, 1); p.dot('#6ea4d8', 1, 14, 4, 1); p.dot('#ffffff', 19, 11, 4, 2); p.dot('#bfe4ff', 19, 13, 2, 1);
+  },
+  puppet(p) {
+    p.dot(WOOD[1], 3, 2, 18, 2); p.dot(WOOD[0], 3, 1, 18, 1); p.dot(WOOD[2], 10, 0, 4, 4); p.dot(WOOD[0], 10, 0, 3, 1);
+    for (const [x, h] of [[5, 11], [18, 11], [11, 4]]) p.dot('#d9cdf5', x, 4, 1, h);
+    p.disc(WOOD[2], 11.5, 10, 3.8); p.disc(WOOD[0], 11.2, 9.6, 3.2); p.dot(INK, 9, 9, 1, 2); p.dot(INK, 13, 9, 1, 2); p.dot(RED[1], 10, 12, 3, 1);
+    p.dot(PURPLE[2], 8, 14, 8, 5); p.dot(PURPLE[1], 8, 14, 7, 1); p.dot(PURPLE[3], 11, 15, 1, 4); p.dot(WOOD[1], 5, 15, 3, 2); p.dot(WOOD[1], 16, 15, 3, 2); p.dot(WOOD[0], 4, 15, 2, 3); p.dot(WOOD[0], 18, 15, 2, 3);
+    p.dot(WOOD[1], 8, 19, 3, 3); p.dot(WOOD[1], 13, 19, 3, 3); p.dot(WOOD[2], 8, 22, 3, 1); p.dot(WOOD[2], 13, 22, 3, 1);
+  },
+  guard(p) {
+    const inside = (x, y, g) => { const w = y < 13 ? 8.4 - g : 8.4 - g - ((y - 13) / 9) ** 1.6 * 8.4; return y >= 2 + g && Math.abs(x - 10.5) <= w && y <= 22 - g * 1.3; };
+    p.each((x, y) => inside(x, y, 0), (x, y) => x + y < 16 ? GOLD[0] : x < 11 ? GOLD[1] : GOLD[2]);
+    p.each((x, y) => inside(x, y, 2), (x, y) => x < 11 ? '#5b86d8' : '#3a5aa8'); p.dot('#a8c6ff', 4, 5, 6, 1); p.dot('#a8c6ff', 4, 5, 1, 7);
+    p.dot(GOLD[1], 10, 6, 2, 12); p.dot(GOLD[1], 6, 10, 10, 2); p.dot(GOLD[0], 10, 6, 1, 12);
+    p.rows(18, 1, {a: GOLD[0], b: GOLD[1]}, ['..a.a', '...b.', '.abab', '..b..', '.a.a.']);
+  },
+  orbit(p) {
+    p.ring('#f5a85088', 11.5, 11.5, 9, 1);
+    for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) { const x = 11.5 + Math.cos(a) * 7.4, y = 12 + Math.sin(a) * 7.4; p.ring(BRONZE[2], x, y, 4, 2); p.ring(BRONZE[0], x - .3, y - .3, 3.8, 1.2, Math.PI * .8, 2.6); p.ring(BRONZE[1], x, y, 3.9, 1.3, Math.PI * 1.9, 3); }
+    p.disc(JADE[2], 11.5, 12, 2.2); p.dot(JADE[0], 11, 11, 1, 1);
+  },
+  // ---- Tools ---------------------------------------------------------------------------------------
+  hand(p) {
+    p.rows(4, 2, {a: '#ffffff', b: '#e6def2', c: '#b0a4cc', r: RED[1], s: RED[2]}, [
+      '......aab.......',
+      '......aab.aab...',
+      '...aabaab.aab...',
+      '...aabaab.aabaab',
+      '...aabaab.aabaab',
+      '...aabaabbaabaab',
+      '...aabaabbaabaab',
+      'aa.aababaaaabaab',
+      'aabaaaaaaaaaaaab',
+      '.aabaaaaaaaaaaab',
+      '..aabaaaaaaaaaab',
+      '..baaaaaaaaaaabc',
+      '...baaaaaaaaaabc',
+      '....baaaaaaaabc.',
+      '.....bbaaaaabcc.',
+      '.....rrrrrrrrr..',
+      '.....rrrrrrrss..',
+      '.....sssssssss..']);
+  },
+  reload(p) {
+    p.ring('#ffffff', 11.5, 11.5, 10, 2.6, -Math.PI * .42, Math.PI * 1.62); p.ring('#b9b0dc', 11.5, 11.5, 8, 1, -Math.PI * .42, Math.PI * 1.62);
+    p.rows(8, 0, {a: '#ffffff', b: '#b9b0dc'}, ['...a..', '..aa..', '.aaa..', 'aaaa..', '.aaab.', '..aab.', '...ab.']);
+    p.rows(9, 7, {a: GOLD[0], b: GOLD[1], c: GOLD[2], r: BRONZE[1], s: BRONZE[2]}, ['..rs..', '.rrss.', '.rrss.', '.abbc.', '.abbc.', '.abbc.', '.abbc.', 'aabbcc']);
+  },
+  map(p) {
+    const P = ['#fff4d2', '#eccf92', '#c79a58', '#8a6233'];
+    for (let k = 0; k < 3; k++) for (let x = 0; x < 6; x++) { const y = k % 2 ? 5 - Math.round(x / 3) : 3 + Math.round(x / 3); p.dot(k % 2 ? P[1] : P[0], 3 + k * 6 + x, y, 1, 15); p.dot(P[2], 3 + k * 6 + x, y + 15, 1, 1); }
+    p.dot(P[2], 9, 5, 1, 15); p.dot(P[2], 15, 4, 1, 15);
+    for (const [x, y] of [[5, 15], [7, 14], [10, 13], [12, 11], [13, 9]]) p.dot('#5a86c8', x, y, 2, 1);
+    p.rows(15, 6, {a: RED[1], b: RED[2]}, ['a...a', '.a.a.', '..a..', '.b.b.', 'b...b']);
+  }
+};
+const ATTACK = {red: 'gun', green: 'gun', hunter: 'javelin', engineer: 'orb', blade: 'swords', puppeteer: 'knife', knight: 'sword', chakram: 'rings'};
+
+const made = {};
+function icon(name) {
+  if (made[name]) return made[name];
+  const el = document.createElement('canvas'); el.width = el.height = N;
+  const c = el.getContext('2d', {willReadFrequently: true});
+  ART[name](pen(c), c);
+  // The dark line round it.
+  const img = c.getImageData(0, 0, N, N), a = img.data, full = (x, y) => x >= 0 && y >= 0 && x < N && y < N && a[(x + y * N) * 4 + 3] > 200, edge = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!full(x, y) && (full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1))) edge.push([x, y]);
+  c.fillStyle = INK; for (const [x, y] of edge) c.fillRect(x, y, 1, 1);
+  return made[name] = el;
+}
+// Puts a picture into a <canvas width=24 height=24>, once per change.
+function show(el, name) {
+  if (!el || el.dataset.icon === name) return;
+  el.dataset.icon = name;
+  const c = el.getContext('2d'); c.clearRect(0, 0, N, N); if (name) c.drawImage(icon(name), 0, 0);
+}
+// On a phone the big button aims by itself: four corners on the ground round whoever it is on.
+if (typeof Arena !== 'undefined') Arena.prototype.drawLock = function (p, t) {
+  const c = this.ctx, r = Math.round(Math.max(18, (p.r || 15) + 7) + (this.reduced ? 0 : Math.sin(t * 7) * 1.5)), x = Math.round(p.x), y = Math.round(p.y + 6), q = Math.round(r * .62), n = Math.max(6, Math.round(r * .4));
+  for (const [color, g] of [[INK, 1], ['#ff5a4a', 0]]) {
+    c.fillStyle = color;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      c.fillRect(x + a * r - (a > 0 ? n : 0) - g, y + b * q - (b > 0 ? 3 : 0) - g, n + g * 2, 3 + g * 2);
+      c.fillRect(x + a * r - (a > 0 ? 3 : 0) - g, y + b * q - (b > 0 ? n * .7 : 0) - g, 3 + g * 2, n * .7 + g * 2);
+    }
+  }
+};
+window.HudArt = {icon, show, ATTACK, names: Object.keys(ART)};
 })();
 
 </script>
@@ -19086,7 +19451,7 @@ noteFace();
 for(const b of all('.expand')){
   if(!document.fullscreenEnabled)b.hidden=true;
   b.onclick=async()=>{
-    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+    try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();if(touch.matches)screen.orientation?.lock?.('landscape').catch(()=>{})}}
     catch{notice('Trình duyệt không hỗ trợ toàn màn hình.')}
   };
 }
@@ -19139,7 +19504,7 @@ function tankDot(colorIndex){
 // Health and armor bars for a score card; syncScoreCard keeps them current.
 // Heart mode (Quick) shows a row of hearts instead of the bars.
 function vitalsMarkup(){
-  return '<span class="vitals"><span class="vbar armor"><i></i></span><span class="vbar hp"><i></i></span><span class="hearts" hidden></span></span>';
+  return '<span class="vitals"><span class="vbar armor"><i></i><em></em></span><span class="vbar hp"><i></i><em></em></span><span class="hearts" hidden></span></span>';
 }
 
 function animateModalTanks(selector){
@@ -19598,6 +19963,7 @@ function innStep(now){
   Object.assign(arena.inn,{j:journey,spot:innSpot,talk:innTalk,touch:touch.matches});
   const btn=$('use-btn'), act=innSpot?innSpot.act+(innSpot.hero?' '+starterById(innSpot.hero).name:''):'';
   btn.hidden=!innSpot;
+  HudArt.show(btn.querySelector('canvas'),'hand');
   if(act)put('use-label',act);
 }
 $('use-btn').onclick=()=>{unlock();useSpot();$('use-btn').blur()};
@@ -19732,6 +20098,12 @@ let skillOrigin,skillDrag,skillAimA,skillReach;
 // Hold-to-aim Q: holding Q (or the skill button) shows where the skill will go; letting go casts
 // it, right click or dropping the finger on the cancel chip calls it off.
 let skillHold=null,skillCastKey=false;
+// Touch (class pad on the match): the stick sits where the thumb landed (stickAt), the big button
+// aims by itself (lockOn: who at, looked up at lockT) until it is dragged; aimUntil keeps a dragged
+// aim for the shot that leaves on release; useHeld: the press began on something to use.
+let padOn=false,stickAt=null,lockOn=-1,lockT=0,aimUntil=0,useHeld=false,steered=false,startedAt=0;
+const PAD={size:1,left:false,auto:true,buzz:true,float:true};
+try{Object.assign(PAD,JSON.parse(read('nut')||'{}'))}catch{}
 let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],remotePicks=[],ack=[],errorX=0,errorY=0;
 
 function release(){
@@ -19739,13 +20111,14 @@ function release(){
   skillOrigin=skillDrag=skillAimA=skillReach=undefined;
   skillHold=null;skillCastKey=false;$('skill-cancel').hidden=true;
   if(arena)arena.skillAim=null;
-  $('stick').firstElementChild.style.transform='';
-  $('fire').classList.remove('aiming');
+  stickAt=null;lockOn=-1;aimUntil=0;useHeld=steered=false;
+  $('stick').firstElementChild.style.transform=$('stick').style.transform='';$('stick').classList.remove('held');
+  $('fire').classList.remove('aiming','held');$('skill-btn').classList.remove('held');
 }
 function quit(){
   net?.close();net=null;playing=false;paused=false;
   cancelAnimationFrame(frame);release();hide();
-  $('home').hidden=false;$('battle').hidden=true;
+  $('home').hidden=false;$('battle').hidden=true;$('battle').classList.remove('mapped');padOn=false;
   state=engine=previous=arena=null;
 }
 // The room knows what you ate, which animal comes along and, for the host, how deep you have been.
@@ -20066,9 +20439,10 @@ function onNetwork(event,data){
 function toggleMap(){
   if(!playing||!arena||modal.open)return;
   const z=arena.zoom||1;
-  if(arena.worldW>960/z+1||arena.worldH>576/z+1){
+  if(arena.worldW>arena.W/z+1||arena.worldH>arena.H/z+1){
     arena.showMap=!arena.showMap;
-    $('map-btn').classList.toggle('active',arena.showMap);
+    if(arena.showMap&&padOn)release();
+    $('map-btn').classList.toggle('active',arena.showMap);$('battle').classList.toggle('mapped',arena.showMap);
     sound('click');
   }
 }
@@ -20123,7 +20497,7 @@ skillBtn.onpointerdown=e=>{
   if(!playing||paused||modal.open||e.button>0)return;
   unlock();
   skillOrigin=[e.clientX,e.clientY];skillDrag=undefined;
-  skillHold={touch:true,id:e.pointerId,cancel:false};
+  skillHold={touch:true,id:e.pointerId,cancel:false};skillBtn.classList.add('held');buzz(8);
   try{skillBtn.setPointerCapture(e.pointerId)}catch{}
   if(e.pointerType==='touch'){
     const r=skillBtn.getBoundingClientRect();
@@ -20158,55 +20532,170 @@ skillBtn.onpointerup=e=>{
 };
 skillBtn.onlostpointercapture=skillBtn.onpointercancel=e=>{
   if(skillHold?.id===e.pointerId)skillHold=null;
-  skillOrigin=skillDrag=undefined;skillCancel.hidden=true;
+  skillOrigin=skillDrag=undefined;skillCancel.hidden=true;skillBtn.classList.remove('held');
 };
-$('ammo-hud').onclick=()=>{
+// A browser makes no click out of a second finger. While one thumb holds the stick, a tap of the
+// other must still count, so that finger is listened to directly.
+function press(el,fn){
+  el.onclick=fn;
+  el.onpointerup=e=>{
+    if(e.isPrimary||e.pointerType!=='touch')return;
+    const r=el.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)fn(e);
+  };
+}
+const reloadNow=()=>{
   if(playing&&!paused&&!modal.open){unlock();reloadTap=true}
 };
-$('map-btn').onclick=toggleMap;
+$('ammo-hud').onclick=reloadNow;
+$('ammo-hud').onpointerdown=e=>{if(e.pointerType==='touch'){reloadNow();buzz(8)}};   // at once, not when the thumb lifts
+press($('map-btn'),toggleMap);press($('menu'),pause);
 
-const stick=$('stick'),fire=$('fire'),canvas=$('arena');
+const stick=$('stick'),zone=$('stick-zone'),knob=stick.firstElementChild,fire=$('fire'),nub=fire.querySelector('.nub'),canvas=$('arena');
+const buzz=ms=>{if(padOn&&PAD.buzz)try{navigator.vibrate?.(ms)}catch{}};
+// The left half of the screen is the stick. Floating, its base comes to the thumb and is pulled
+// along when the thumb goes past the rim, so a turn never needs lifting it; fixed, it stays put.
 function steer(e){
-  if(stickId!==e.pointerId)return;
-  const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
-  const distance=Math.hypot(x,y),limit=r.width*.31,ratio=Math.min(1,limit/Math.max(1,distance));
-  moveA=distance>limit*.22?Math.atan2(y,x):undefined;
-  stick.firstElementChild.style.transform='translate('+x*ratio+'px,'+y*ratio+'px)';
+  if(stickId!==e.pointerId||!stickAt)return;
+  const limit=stick.offsetWidth*.34;
+  let x=e.clientX-stickAt.x,y=e.clientY-stickAt.y;
+  const far=Math.hypot(x,y),rim=limit*1.15;
+  if(PAD.float&&far>rim){
+    const k=1-rim/far;stickAt.x+=x*k;stickAt.y+=y*k;x-=x*k;y-=y*k;
+    stick.style.transform='translate('+(stickAt.x-stickAt.hx)+'px,'+(stickAt.y-stickAt.hy)+'px)';
+  }
+  const distance=Math.hypot(x,y),ratio=Math.min(1,limit/Math.max(1,distance));
+  moveA=distance>limit*.24?Math.atan2(y,x):undefined;
+  knob.style.transform='translate('+x*ratio+'px,'+y*ratio+'px)';
 }
-stick.onpointerdown=e=>{
-  stickId=e.pointerId;stick.setPointerCapture(stickId);steer(e);
+zone.onpointerdown=e=>{
+  if(stickId!==undefined||!playing)return;
+  unlock();stickId=e.pointerId;try{zone.setPointerCapture(stickId)}catch{}
+  stick.style.transform='';
+  const r=stick.getBoundingClientRect(),half=r.width/2,hx=r.left+half,hy=r.top+half;
+  stickAt={hx,hy,x:hx,y:hy};
+  if(PAD.float){
+    stickAt.x=Math.max(half*.8,Math.min(innerWidth-half*.8,e.clientX));stickAt.y=Math.max(half,Math.min(innerHeight-half*.8,e.clientY));
+    stick.style.transform='translate('+(stickAt.x-hx)+'px,'+(stickAt.y-hy)+'px)';
+  }
+  stick.classList.add('held');steer(e);
 };
-stick.onpointermove=steer;
-stick.onlostpointercapture=e=>{
-  if(stickId===e.pointerId){stickId=moveA=undefined;stick.firstElementChild.style.transform=''}
+zone.onpointermove=steer;
+zone.onlostpointercapture=zone.onpointercancel=e=>{
+  if(stickId!==e.pointerId)return;
+  stickId=moveA=undefined;stickAt=null;knob.style.transform=stick.style.transform='';stick.classList.remove('held');
 };
 const singleUse=()=>['laser','seeker'].includes(state?.players[me]?.power);
 fire.onpointerdown=e=>{
-  if(fireId!==undefined)return;
-  screenCursor=undefined;
-  fireId=e.pointerId;fire.setPointerCapture(fireId);fireOrigin=[e.clientX,e.clientY];
-  fire.classList.add('aiming');unlock();
+  if(fireId!==undefined||!playing||paused||modal.open)return;
+  screenCursor=undefined;touchAim=undefined;aimUntil=0;
+  fireId=e.pointerId;try{fire.setPointerCapture(fireId)}catch{}fireOrigin=[e.clientX,e.clientY];
+  fire.classList.add('held');unlock();buzz(6);
+  // Beside something you can use, the button is a hand: it acts when you let go.
+  useHeld=mapOpts.mode==='camp'&&!!innSpot;
+  if(useHeld)return;
   trigger=!singleUse();
   if(trigger)tap=true;
 };
 fire.onpointermove=e=>{
-  if(e.pointerId!==fireId||!fireOrigin)return;
-  const dx=e.clientX-fireOrigin[0],dy=e.clientY-fireOrigin[1];
-  if(Math.hypot(dx,dy)>7)touchAim=Math.atan2(dy,dx);
+  if(e.pointerId!==fireId||!fireOrigin||useHeld)return;
+  const dx=e.clientX-fireOrigin[0],dy=e.clientY-fireOrigin[1],far=Math.hypot(dx,dy),r=fire.offsetWidth;
+  // A thumb that only rolls a little is still a press: aiming by hand starts past a tenth of the button.
+  if(far>Math.max(9,r*.13)){
+    touchAim=Math.atan2(dy,dx);aimUntil=Infinity;fire.classList.add('aiming');
+    const k=Math.min(far,r*.36)/far;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
+  }
 };
 fire.onpointerup=e=>{
-  if(fireId===e.pointerId&&!trigger)tap=true;
-};
-fire.onlostpointercapture=e=>{
   if(fireId!==e.pointerId)return;
-  trigger=false;fireId=fireOrigin=undefined;fire.classList.remove('aiming');
+  if(useHeld){if(innSpot)useSpot()}else if(!trigger)tap=true;
 };
+// No click after the touch: it would land on the panel this very press has just opened, and shut it.
+fire.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+fire.onlostpointercapture=fire.onpointercancel=e=>{
+  if(fireId!==e.pointerId)return;
+  trigger=useHeld=false;fireId=fireOrigin=undefined;fire.classList.remove('aiming','held');nub.style.transform='';
+  // What was charged leaves on this release, in the dragged direction; then aiming is automatic again.
+  if(Number.isFinite(touchAim)&&PAD.auto)aimUntil=performance.now()+260;
+};
+// The nearest foe that can be seen and shot at, from where you (or your drone) are.
+function clear(ax,ay,bx,by){
+  const x0=Math.min(ax,bx),x1=Math.max(ax,bx),y0=Math.min(ay,by),y1=Math.max(ay,by),dx=bx-ax,dy=by-ay;
+  for(const w of state.walls){
+    if(w.x>x1||w.x+w.w<x0||w.y>y1||w.y+w.h<y0)continue;
+    let a=0,b=1;
+    for(const [o,d,lo,hi] of [[ax,dx,w.x,w.x+w.w],[ay,dy,w.y,w.y+w.h]]){
+      if(Math.abs(d)<1e-6){if(o<lo||o>hi){a=2;break}}
+      else{const p=(lo-o)/d,q=(hi-o)/d;a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}
+    }
+    if(a<=b)return false;
+  }
+  return true;
+}
+function autoAim(p,x,y){
+  if(mapOpts.mode==='camp'&&!arena.inYard(p))return null;   // straw men only from their own corner
+  const now=performance.now(),list=state.players,far=[arena.W/arena.zoom/2+30,arena.H/arena.zoom/2+30];
+  const fits=(q,i)=>q&&i!==me&&q.alive&&!q.away&&!q.air&&!(p.team&&q.team===p.team)&&Math.abs(q.x-x)<far[0]&&Math.abs(q.y-y)<far[1]&&arena.seen(q,i);
+  if(now>lockT||!fits(list[lockOn],lockOn)){
+    lockT=now+110;
+    // Whoever you are on keeps a head start, so the aim does not jump between two of them.
+    const near=list.map((q,i)=>[i,fits(q,i)?Math.hypot(q.x-x,q.y-y)*(i===lockOn?.72:1):Infinity]).filter(q=>q[1]<560).sort((a,b)=>a[1]-b[1]);
+    lockOn=near.slice(0,5).find(([i])=>clear(x,y,list[i].x,list[i].y))?.[0]??-1;
+  }
+  const q=list[lockOn];
+  return q?{a:Math.atan2(q.y-y,q.x-x),reach:Math.hypot(q.x-x,q.y-y)}:null;
+}
+// The shape of the match on this screen: framed on a computer, filling a phone, and what the corners
+// must keep free for the cards, the pause button and the small map.
+function layout(){
+  if(!playing||!arena)return;
+  const box=$('battle'),was=padOn,tall=innerHeight>innerWidth;
+  padOn=touch.matches&&mode!=='shared';
+  box.classList.toggle('pad',padOn);box.classList.toggle('tall',padOn&&tall);box.classList.toggle('lefty',padOn&&PAD.left);
+  box.style.setProperty('--size',PAD.size);
+  $('map-btn').style.cssText='';$('map-btn').dataset.at='';
+  if(was&&!padOn)release();
+  HudArt.show($('ammo-hud').querySelector('canvas'),'');   // the same button: your weapon on a computer, reload on a phone
+  if(!padOn){arena.view();return}
+  const r=canvas.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  // As many pixels as 960 x 576, in the shape of the screen: nobody sees more of the map than others.
+  const aspect=Math.max(.6,Math.min(2.4,r.width/r.height)),w=2*Math.round(Math.sqrt(960*576*aspect)/2),h=2*Math.round(960*576/w/2);
+  const css=w/r.width,ui=Math.max(1,Math.min(1.7,.95*css)),k=css/ui;   // k: a screen pixel in the units of the words
+  const cards=$('scores').getBoundingClientRect(),stop=$('menu').getBoundingClientRect(),mapW=Math.round(k*Math.max(96,Math.min(150,r.width*.165)));
+  const corner={r:Math.round((r.right-stop.left+8)*k),t:Math.round((stop.top-r.top+3)*k),w:mapW},maps=!$('map-btn').hidden;
+  arena.view({w,h,ui,pad:true,corner,free:tall?{l:6,r:6,t:Math.round((Math.max(cards.bottom,stop.bottom)-r.top)*k)+(maps?22:6)}:
+    {l:Math.round((cards.right-r.left+8)*k),r:corner.r+(maps?mapW+12:0),t:0}});
+}
+addEventListener('resize',()=>{layout();requestAnimationFrame(layout)});
+touch.addEventListener('change',layout);
+// Setting the buttons. They change at once behind the panel and are kept for next time.
+function padPanel(back){
+  const rows=[
+    ['size','Cỡ nút','Nút to dễ bấm, nút nhỏ thoáng màn hình',[[.86,'Nhỏ'],[1,'Vừa'],[1.16,'Lớn']]],
+    ['auto','Tự ngắm','Giữ nút đánh là tự nhắm địch gần nhất. Kéo nút đánh để ngắm bằng tay',[[true,'Bật'],[false,'Tắt']]],
+    ['float','Cần di chuyển','Nổi: hiện ngay chỗ ngón tay chạm. Cố định: luôn ở một chỗ',[[true,'Nổi'],[false,'Cố định']]],
+    ['left','Nút đánh ở','Thuận tay trái thì để nút đánh bên trái',[[false,'Phải'],[true,'Trái']]]];
+  if(navigator.vibrate)rows.push(['buzz','Rung','Rung nhẹ khi bấm nút, khi trúng đòn và khi chiêu hồi xong',[[true,'Bật'],[false,'Tắt']]]);
+  const draw=()=>{
+    panel('Chỉnh nút','<div class="pick-rows">'+rows.map(([key,name,text,list])=>'<div class="pick-row"><div><strong>'+name+'</strong><small>'+text+'</small></div><div class="chips">'+
+      list.map(([v,label],k)=>'<button type="button" data-pad="'+key+'" data-k="'+k+'"'+(PAD[key]===v?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+label+'</button>').join('')+'</div></div>').join('')+
+      '<button class="yellow" id="pad-done">Xong</button></div>',back);
+    for(const b of modal.querySelectorAll('[data-pad]'))b.onclick=()=>{
+      const row=rows.find(q=>q[0]===b.dataset.pad);PAD[row[0]]=row[3][b.dataset.k][0];
+      save('nut',JSON.stringify(PAD));layout();buzz(14);draw();
+    };
+    $('pad-done').onclick=back;
+  };
+  draw();
+}
+$('turn').onclick=()=>{$('turn').hidden=true;document.querySelector('#battle .expand').click()};
 $('touch').oncontextmenu=e=>e.preventDefault();
 function aimMouse(e){
   if(!playing||modal.open||e.pointerType==='touch')return;
   const r=canvas.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  screenCursor={x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*576/r.height};
+  screenCursor={x:(e.clientX-r.left)*(arena?.W||960)/r.width,y:(e.clientY-r.top)*(arena?.H||576)/r.height};
 }
 window.addEventListener('pointermove',aimMouse);
 canvas.onpointerdown=e=>{
@@ -20247,7 +20736,16 @@ function input(i){
       command.a=Math.atan2(wy-oy,wx-ox);
       cursorReach=Math.hypot(wx-ox,wy-oy);
       mouseA=myDrone?Math.atan2(wy-p.y,wx-p.x):command.a;
-    }else if(Number.isFinite(touchAim))command.a=touchAim;
+    }else if(Number.isFinite(touchAim)&&!(PAD.auto&&performance.now()>aimUntil))command.a=touchAim;
+    // A thumb: face whoever is nearest. Lao Thủ in the air: over the nearest, until the stick moves the mark.
+    let lock=null;
+    if(padOn&&PAD.auto&&p?.alive&&!Number.isFinite(command.a)&&!screenCursor&&state.phase!=='countdown'){
+      const drone=p.piloting?state.missiles?.find(m=>m.drone&&m.owner===me):null,leaping=p.air==='up'||p.air==='hover';
+      if(!leaping)steered=false;else if(moveA!==undefined)steered=true;
+      if((!p.air||leaping)&&!steered)lock=autoAim(p,drone?.x??p.x,drone?.y??p.y);
+      if(lock){command.a=lock.a;if(leaping)cursorReach=lock.reach}
+    }
+    if(arena)arena.lockOn=lock?lockOn:-1;
     if(p&&Engine.SKILLS?.[p.tankId]==='leap'){
       // Thiên Thương Giáng's landing mark: on the mouse (capped at the circle's edge), or as the
       // Q button drag says; with neither (phones) the move stick pushes it.
@@ -20317,7 +20815,8 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     });
   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
-  $('battle').classList.toggle('shared',mode==='shared');
+  $('battle').classList.toggle('shared',mode==='shared');$('battle').classList.remove('mapped');
+  $('battle').dataset.mode=opts.mode||'';startedAt=performance.now();gauge=fresh();
   $('banner').hidden=true;
   $('talents').hidden=true;$('talents').dataset.offer='';
   document.activeElement?.blur();
@@ -20373,6 +20872,16 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     rivalCard.dataset.idx=String(rivalIdx);
     scoresEl.append(rivalCard);
   }
+
+  // Your own card has your face and the numbers.
+  const mine=$('hud-me')||(mode!=='shared'&&scoresEl.children[me]);
+  if(mine){
+    mine.classList.add('mine');
+    const face=document.createElement('canvas');face.className='face';face.width=face.height=24;mine.prepend(face);
+  }
+  $('turn').hidden=!document.fullscreenEnabled||!!document.fullscreenElement;
+  setTimeout(()=>{$('turn').hidden=true},9000);
+  layout();requestAnimationFrame(layout);
 
   testSpeed=1;simTime=0;
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
@@ -20462,6 +20971,16 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   frame=requestAnimationFrame(loop);
 }
 
+// What the corner of a phone has no room for: sound, the whole screen, setting the buttons.
+const soundText=()=>'Âm thanh: '+(audible?'BẬT':'TẮT');
+const padButtons=()=>padOn?'<div class="inn-jump pad-jump"><button id="pad-set" type="button">Chỉnh nút</button><button id="hush" type="button">'+soundText()+'</button>'+(document.fullscreenEnabled?'<button id="whole" type="button">'+(document.fullscreenElement?'Thu nhỏ':'Toàn màn hình')+'</button>':'')+'<button id="tune" type="button">'+tuneText()+'</button></div>':'<button id="tune">'+tuneText()+'</button>';
+function wirePad(){
+  $('tune').onclick=()=>setTunes(!tunes);
+  if(!$('pad-set'))return;
+  $('pad-set').onclick=()=>padPanel(()=>{hide();pause()});
+  $('hush').onclick=()=>{document.querySelector('#battle .sound').click();$('hush').textContent=soundText()};
+  if($('whole'))$('whole').onclick=()=>{document.querySelector('#battle .expand').click();setTimeout(()=>{if($('whole'))$('whole').textContent=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình'},400)};
+}
 function pause(){
   if(!playing||finished||modal.open)return;
   release();paused=!net;
@@ -20470,8 +20989,8 @@ function pause(){
     // Every counter of the inn one tap away, for whoever does not feel like walking.
     const list=Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
     panel('Quán Trọ Miệng Hầm','<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p><div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
-      '<button id="resume">Tiếp tục</button><button id="tune">'+tuneText()+'</button><button id="leave">Về màn hình chính</button>',resume);
-    $('tune').onclick=()=>setTunes(!tunes);
+      '<button id="resume">Tiếp tục</button>'+padButtons()+'<button id="leave">Về màn hình chính</button>',resume);
+    wirePad();
     for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
     $('resume').onclick=resume;$('leave').onclick=quit;
     return;
@@ -20480,17 +20999,16 @@ function pause(){
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
   panel(net?'Trận trực tuyến':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
-      '<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
-    '<button class="yellow" id="resume">Tiếp tục</button>'+
-    (!net?run?'<button id="to-inn">Về quán trọ (phần đã đi vẫn được tính)</button>':'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
-    '<button id="tune">'+tuneText()+'</button><button id="leave">Rời trận</button>',resume);
-  $('tune').onclick=()=>setTunes(!tunes);
+      padOn&&run?'<p>Tài Lẻ đang có</p><span class="run-perks big">'+(perkIcons(state.players[me].perks)||'Chưa có')+'</span>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+    (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
+    (!net?run?'<button id="to-inn">'+(padOn?'Về quán trọ (vẫn tính)':'Về quán trọ (phần đã đi vẫn được tính)')+'</button>':'<button id="switch-mode">'+(padOn?'Đổi tướng, chế độ':'Đổi nhân vật hoặc chế độ')+'</button>':'')+
+    (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
+  wirePad();
   if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
   $('resume').onclick=resume;
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
   $('leave').onclick=()=>{const r=run?bankRun():null;quit();if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
 }
-$('menu').onclick=pause;
 
 function result(){
   finished=true;release();
@@ -20590,7 +21108,7 @@ function talentCards(s){
     return '<button type="button" data-pick="'+(k+1)+'" class="'+(t.boss?'boss':t.kit?'own':'')+(pair?' pair':'')+'"><kbd>'+(k+1)+'</kbd><img alt="" src="'+Arena.talentIcon(id)+'"><strong>'+t.name+(n?' <i>'+(n+1)+'/'+t.max+'</i>':'')+'</strong><span>'+t.text+'</span>'+
       (pair?'<em>Hợp với '+Dungeon.TALENTS[pair.with].name+': <b>'+pair.name+'</b></em>':t.kit?'<em class="mine">Tài Lẻ riêng</em>':'')+'</button>';
   }).join('')+(p.reroll>0&&!relic?'<button type="button" class="again" data-pick="4"><kbd>4</kbd>Đổi thẻ khác (còn '+p.reroll+')</button>':'');
-  for(const b of box.querySelectorAll('button'))b.onclick=()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()};
+  for(const b of box.querySelectorAll('button'))press(b,()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()});
   sound('offer');
 }
 // What to do right now, when it is not simply fighting on.
@@ -20634,9 +21152,122 @@ function syncScoreCard(el,p,hearts=0,points=p?.score){
     armorBar.parentElement.hidden=!maxArmor;
     armorBar.parentElement.classList.toggle('regen',regen);
     if(maxArmor)armorBar.style.width=(armor/maxArmor*100)+'%';
+    if(el.classList.contains('mine')){hpBar.nextSibling.textContent=hp+'/'+maxHp;armorBar.nextSibling.textContent=maxArmor?armor+'/'+maxArmor:''}
     el.title='Máu '+hp+'/'+maxHp+(maxArmor?' · Giáp '+armor+'/'+maxArmor+(regen?' (đang hồi)':''):'');
   }
   el.style.opacity=p.alive?1:.52;
+}
+// ---- The buttons of a match: what you attack with, your Q, reload, map ----------------------------
+// A length of time only ever says how much is left; the most it has been since it began is the whole.
+const fresh=()=>({top:{},cd:0,hp:null,hero:'',busy:false});
+let gauge=fresh();
+function share(key,left){
+  if(!(left>0)){gauge.top[key]=0;return 0}
+  gauge.top[key]=Math.max(gauge.top[key]||0,left);return left/gauge.top[key];
+}
+// Redrawn in 40 steps, not on every frame.
+function turnTo(el,part){const v=part>0?(Math.ceil(part*40)/40).toFixed(3):'0';if(el&&el.dataset.v!==v){el.dataset.v=v;el.style.setProperty('--v',v)}}
+function pips(el,all,on,next=-1){
+  const key=all+'|'+on+'|'+next;
+  if(el.dataset.key===key)return;
+  el.dataset.key=key;el.innerHTML=Array.from({length:all},(_,k)=>'<i'+(k===next?' class="next"':k<on?' class="on"':'')+'></i>').join('');
+}
+const GUN_NAMES={red:'Súng lục',green:'Tiểu liên',hunter:'Lao',engineer:'Cầu điện',blade:'Song kiếm',puppeteer:'Dao ném',knight:'Kiếm khí',chakram:'Vòng đao'};
+const SKILL_TITLES={
+  orbit:'Vòng Đao Hộ Thân: Q cho 3 vòng đao xoay quanh người 3s, chặn mọi đạn địch chạm vào và cứa địch đứng sát. Nhấn Q lần nữa (giữ để ngắm) hoặc hết giờ: 3 vòng bay toả hình quạt theo hướng ngắm rồi quay về.',
+  guard:'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!',
+  puppet:'Lên Dây (20s · hồi 35s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất, rồi chờ 6s là Q lại được. Rối ở đến hết 20s.',
+  dash:'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!',
+  drone:'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD (3 máu, trúng 3 đòn tự nổ), nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.',
+  leap:'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.',
+  roll:'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn'};
+function slots(s,player){
+  const skillBtn=$('skill-btn'),ammoHud=$('ammo-hud'),skill=player&&Engine.SKILLS?.[player.tankId],hide=!skill||mode==='shared';
+  if(player&&gauge.hero!==player.tankId){   // a new hero in the same match (training yard, the inn)
+    gauge=fresh();gauge.hero=player.tankId;
+    const face=document.querySelector('.score.mine .face');
+    if(face){   // the head, from the sprite
+      const body=document.createElement('canvas');body.width=body.height=56;window.Showcase?.drawHero(body,player.tankId,0);
+      const c=face.getContext('2d');c.clearRect(0,0,24,24);c.drawImage(body,16,6,24,24,0,0,24,24);
+    }
+  }
+  skillBtn.hidden=hide;
+  HudArt.show($('map-btn').querySelector('canvas'),'map');
+  if(!hide){
+    const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
+    const droneOut=!!(myDrone&&player.piloting),droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
+    const puppetUp=!!player.puppet,guardUp=player.guard>0,orbitUp=player.orbit>0;
+    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp,cd=player.skillCd||0,leap=skill==='leap';
+    const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0,cooling=!busy&&!shadowReady&&cd>0;
+    const pupLabel=()=>{
+      if(player.air==='drillUp'||player.air==='drillDown')return 'Khoan Đất!';
+      if(player.dash==='puppet1')return 'Hợp Kích 1!';
+      if(player.dash==='puppet2')return 'Hợp Kích 2!';
+      const m=player.puppet;
+      if(m.rise>0)return 'Dựng…';
+      if(m.comboCd>0.25)return 'Hồi '+Math.ceil(m.comboCd)+'s · '+Math.ceil(m.time)+'s';
+      const step=m.combo||0;
+      return (step===0?'Chém 1 ':step===1?'Chém 2 ':'Khoan! ')+Math.ceil(m.time)+'s';
+    };
+    skillBtn.classList.toggle('active',busy||shadowReady);
+    skillBtn.classList.toggle('cooldown',cooling);
+    HudArt.show(skillBtn.querySelector('canvas'),skill);
+    if(skillBtn.dataset.skill!==skill){skillBtn.dataset.skill=skill;skillBtn.title=SKILL_TITLES[skill];put('skill-name',SKILL_NAMES[skill])}
+    put('skill-label',busy?(orbitUp?'Toả! '+Math.ceil(player.orbit)+'s':guardUp?'Xung Kích '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):
+      shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cooling?'Hồi '+Math.ceil(cd)+'s':'Sẵn sàng');
+    put('skill-cd',cooling?(cd<3?cd.toFixed(1):String(Math.ceil(cd))):'');
+    turnTo(skillBtn.querySelector('.sweep'),cooling?share('cd',cd):share('cd',0));
+    // What is running now: how long it still lasts, and which press of several comes next.
+    const left=orbitUp?player.orbit:guardUp?player.guard:puppetUp?player.puppet.time:droneOut?droneRem:shadowReady?player.shadowTime:player.air==='hover'?player.skillTime:0;
+    turnTo(skillBtn.querySelector('.ring'),share('run',left));
+    const step=puppetUp?player.puppet.combo||0:shadowReady?(player.dashLeft>0?1:2):-1;
+    pips($('skill-pips'),step<0?0:3,step,step);
+    if(gauge.cd>0&&cd<=0&&player.alive){skillBtn.classList.remove('ready');void skillBtn.offsetWidth;skillBtn.classList.add('ready');buzz(16)}
+    gauge.cd=cd;
+  }
+  // The weapon: rounds left (or the blow of the chain that comes next), reloading, charging.
+  const gun=player&&Engine.WEAPONS[player.tankId],id=player?.tankId;
+  ammoHud.hidden=!player||!HudArt.ATTACK[id]||(mode==='shared'&&!gun);
+  if(!ammoHud.hidden){
+    const rings=!!gun?.rings,isPuppet=id==='puppeteer',puppetOn=isPuppet&&!!player.puppet,javelin=id==='hunter',orb=!!gun?.blast;
+    const reloading=player.reload>0,ammo=player.ammo??gun?.mag??0,rest=!gun&&player.rest>0;
+    const maxCh=puppetOn?(Engine.PUPPET?.needleTime||.50):(gun?.charge?.time||1),minShow=puppetOn?(Engine.PUPPET?.needleTap||.16)*.85:0;
+    const charging=(!!gun?.charge||puppetOn)&&player.charge>minShow,fill=charging?Math.min(1,player.charge/maxCh):0;
+    ammoHud.classList.toggle('empty',!!gun&&(reloading||ammo===0));
+    ammoHud.classList.toggle('low',!!gun&&!reloading&&ammo>0&&ammo<=1&&gun.mag>1);
+    ammoHud.classList.toggle('fixed',!gun||rings);
+    ammoHud.querySelector('kbd').hidden=!gun||rings;
+    HudArt.show(ammoHud.querySelector('canvas'),padOn?'reload':HudArt.ATTACK[id]);
+    put('gun-name',puppetOn?'Con rối':GUN_NAMES[id]);
+    ammoHud.title=!gun?GUN_NAMES[id]:rings?'Vòng đao trong tay (ném xong tự bay về, không cần nạp)':reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút & quấn chỉ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném (ném 1 lần sẽ hồi chiêu)':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
+    put('ammo-label',!gun?(rest?player.rest.toFixed(1)+'s':'Nhát '+((player.combo||0)+1)):reloading?player.reload.toFixed(1)+'s':
+      charging&&!padOn?(fill>=1-1e-6?'Đầy!':Math.floor(fill*100)+'%'):player.power==='rapid'?'∞':ammo+'/'+gun.mag);
+    if(gun)pips($('ammo-pips'),gun.mag,player.power==='rapid'?gun.mag:ammo);else pips($('ammo-pips'),3,player.combo||0,rest?-1:player.combo||0);
+    const wait=reloading?share('load',player.reload):rest?share('load',player.rest):share('load',0);
+    turnTo(ammoHud.querySelector('.sweep'),wait);
+    if(padOn){
+      const use=mapOpts.mode==='camp'&&!!innSpot,melee=javelin||isPuppet;   // these still hit while they reload
+      fire.classList.toggle('use',use);fire.classList.toggle('dry',!use&&!melee&&(reloading||rest));fire.classList.toggle('full',fill>=1-1e-6);
+      HudArt.show(fire.querySelector('canvas'),use?'hand':HudArt.ATTACK[id]);
+      fire.setAttribute('aria-label',use?innSpot.act:'Đánh');
+      turnTo(fire.querySelector('.sweep'),use?0:wait);turnTo(fire.querySelector('.ring'),fill);
+      put('fire-wait',!use&&(reloading||rest)&&!melee?(reloading?player.reload:player.rest).toFixed(1):'');
+    }
+  }
+  if(padOn){
+    // The unseen map button lies over the small map, wherever this map's shape puts it.
+    const m=arena.minimapRect,btn=$('map-btn'),at=m?[m.x,m.y,m.w,m.h].map(Math.round).join():'none';
+    if(btn.dataset.at!==at){   // measured only when it moved (layout() clears it): measuring makes the browser lay the page out
+      btn.dataset.at=at;
+      const r=canvas.getBoundingClientRect(),k=r.width/arena.W,q=r.height/arena.H;
+      btn.style.cssText=m?'left:'+Math.round(r.left+m.x*k)+'px;top:'+Math.round(r.top+m.y*q)+'px;width:'+Math.round(m.w*k)+'px;height:'+Math.round(m.h*q)+'px':'display:none';
+      $('battle').style.setProperty('--mapend',(m?Math.round(r.top+(m.y+m.h)*q):60)+'px');
+    }
+    // A hit on you is felt in the hand.
+    const hp=player?(player.hp||0)+(player.armor||0):0;
+    if(gauge.hp!==null&&hp<gauge.hp-3&&player.alive)buzz(Math.min(60,18+(gauge.hp-hp)));
+    gauge.hp=hp;
+  }
 }
 function hud(s){
   const secs=Math.ceil(s.time);
@@ -20700,58 +21331,8 @@ function hud(s){
   $('time').title=s.dg?'Thời gian của cả chuyến đi':infinite?'Vô hạn thời gian':'';
 
   const player=s.players[me];
-  // Q skill button: the hero's skill (Lăn Né or Thiên Thương Giáng), with its cooldown counting down.
-  const skillBtn=$('skill-btn');
-  const skill=player&&Engine.SKILLS?.[player.tankId];
-  skillBtn.hidden=!skill||mode==='shared';
-  if(skill){
-    const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
-    const droneOut=!!(myDrone&&player.piloting);
-    const droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
-    const puppetUp=!!player.puppet, guardUp=player.guard>0, orbitUp=player.orbit>0;
-    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp, cd=player.skillCd||0, leap=skill==='leap';
-    const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0;
-    skillBtn.classList.toggle('active',busy||shadowReady);
-    skillBtn.classList.toggle('cooldown',!busy&&!shadowReady&&cd>0);
-    const pupLabel=()=>{
-      if(player.air==='drillUp'||player.air==='drillDown')return 'Khoan Đất!';
-      if(player.dash==='puppet1')return 'Hợp Kích 1!';
-      if(player.dash==='puppet2')return 'Hợp Kích 2!';
-      const m=player.puppet;
-      if(m.rise>0)return 'Dựng…';
-      if(m.comboCd>0.25)return 'Hồi '+Math.ceil(m.comboCd)+'s · '+Math.ceil(m.time)+'s';
-      const step=m.combo||0;
-      return (step===0?'Chém 1 ':step===1?'Chém 2 ':'Khoan! ')+Math.ceil(m.time)+'s';
-    };
-    put('skill-label',busy?(orbitUp?'Toả! '+Math.ceil(player.orbit)+'s':guardUp?'Xung Kích '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cd>0?Math.ceil(cd)+'s':SKILL_NAMES[skill]);
-    const icon=skill==='drone'?'#drone-icon':leap?'#leap-icon':'#roll-icon', use=skillBtn.querySelector('use');
-    if(use.getAttribute('href')!==icon){
-      use.setAttribute('href',icon);
-      skillBtn.title=skill==='orbit'?'Vòng Đao Hộ Thân: Q cho 3 vòng đao xoay quanh người 3s, chặn mọi đạn địch chạm vào và cứa địch đứng sát. Nhấn Q lần nữa (giữ để ngắm) hoặc hết giờ: 3 vòng bay toả hình quạt theo hướng ngắm rồi quay về.':skill==='guard'?'Khiên Phản Đạn (4s): Q giơ khiên trên tay phóng to, đứng yên 4s và khóa cứng 1 hướng (không xoay được). Mọi đạn bay vào mặt trước đều dội ngược lại địch; hết 4s hoặc bấm Q lại để tung sóng xung kích về trước!':skill==='puppet'?'Lên Dây (20s · hồi 35s): gọi Con Rối chiến đấu! Nhấp chuột để rối nhích sát chủ vươn tay chém thật xa, giữ chuột để rối nhả 1 cây kim độc khổng lồ. Bấm Q lần 1-2 cùng bay chém, lần 3 nhảy trời khoan đất, rồi chờ 6s là Q lại được. Rối ở đến hết 20s.':skill==='dash'?'Ảnh Bộ: nhấn Q lướt nhanh ~95px theo hướng chạy (đứng yên theo hướng ngắm), đạn bay xuyên qua và chém mỗi địch lướt qua. Để lại bóng ở vị trí ban đầu: nhấn Q lần 2 lướt tiếp một nhịp nữa, nhấn Q lần 3 biến về chỗ cũ!':skill==='drone'?'Drone Chiến Đấu: Q đứng yên cầm tay điều khiển lái drone bằng WASD (3 máu, trúng 3 đòn tự nổ), nhấp chuột để drone bắn đạn, tự nổ sau 10s hoặc bấm Q sớm để kích nổ ngay tại vị trí drone.':leap?'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.':
-        'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn';
-    }
-  }
-
-  // Shots left: the gun's in-flight limit minus this hero's bullets still flying.
-  const ammoHud=$('ammo-hud');
+  slots(s,player);
   const gun=player&&Engine.WEAPONS[player.tankId];
-  ammoHud.hidden=!gun;
-  if(gun){
-    // Magazine: rounds left, or the swap countdown while reloading. Tap it (or R) to reload early.
-    const reloading=player.reload>0, ammo=player.ammo??gun.mag;
-    ammoHud.classList.toggle('empty',reloading||ammo===0);
-    ammoHud.classList.toggle('low',!reloading&&ammo>0&&ammo<=1);
-    const isPuppet=player.tankId==='puppeteer', puppetOn=isPuppet&&!!player.puppet;
-    const javelin=player.tankId==='hunter', orb=!!gun.blast;
-    const maxCh=puppetOn?(Engine.PUPPET?.needleTime||.50):(gun.charge?.time||1);
-    const minShow=puppetOn?(Engine.PUPPET?.needleTap||.16)*.85:0;
-    const charging=(!!gun.charge||puppetOn)&&player.charge>minShow;
-    const rings=!!gun.rings;
-    ammoHud.title=rings?'Vòng đao trong tay (ném xong tự bay về, không cần nạp)':reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút & quấn chỉ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném (ném 1 lần sẽ hồi chiêu)':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
-    put('ammo-label',reloading?(javelin?'Chế ':isPuppet?'Rút ':'Nạp ')+player.reload.toFixed(1)+'s':
-      charging?(player.charge>=maxCh-1e-6?(puppetOn?'Kim Đầy!':'Đầy!'):(puppetOn?'Kim ':'Tụ ')+Math.floor(player.charge/maxCh*100)+'%'):
-      player.power==='rapid'?'∞':ammo+'/'+gun.mag);
-  }
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
@@ -20763,9 +21344,11 @@ function hud(s){
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
   const keysHint=chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên đứng yên 4s dội đạn, Q nữa tung sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
-  let hint=touch.matches?(chakram?'Trái lái · Phải ném vòng đao (tự bay về) · Q vòng hộ thân, Q nữa toả quạt':knight?'Trái lái · Phải đứng yên chém 3 phát (phát 3 Excalibur) · Q dựng khiên 4s dội đạn, Q nữa xung kích':puppeteer?'Trái lái · Chạm phải chém dao, giữ ném 1 dao · Q gọi rối (Q 1-2 bay chém, Q 3 khoan đất!)':blade?'Trái lái · Phải chém · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'Trái lái · Chạm nút phải chém, giữ gồng ném · Q bay, Q nữa đâm':engineer?'Trái lái · Phải bắn · Q lái drone & bấm Q nữa kích nổ':hasMap?'Trái lái · Phải bắn · M bản đồ':'Trái lái · Phải ngắm bắn'):
+  const thumb='Kéo bên trái để đi · '+(chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên dội đạn, Q nữa xung kích':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
+    hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
+  let hint=touch.matches?thumb:
     keysHint+(hasMap?' · M bản đồ':'');
-  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):isCamp&&!skillHold?[innSpot?(touch.matches?'Chạm nút E: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Cần trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
+  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):isCamp&&!skillHold?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(tip)[hint,color]=tip;
   else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
@@ -20774,7 +21357,7 @@ function hud(s){
   else if(player.air==='plane'&&player.alive){
     color='#ffcf40';
     hint=s.plane&&s.plane.t<s.plane.open?'Trên máy bay · cửa mở khi bay vào đảo':
-      touch.matches?'Trên máy bay · chạm nút bắn hoặc Q để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
+      touch.matches?'Trên máy bay · chạm nút lớn để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
   }else if(player.air==='chute'&&player.alive){
     color='#9be1ff';
     const falling=(1-(player.alt??0))*Engine.CHUTE.time<Engine.CHUTE.fall;
@@ -20859,6 +21442,8 @@ function hud(s){
       touch.matches?'Kéo ngắm, thả bắn':'Nhấp để bắn');
   }
   $('keys').style.color=color;
+  // A phone says how it is played at the start, then only what cannot wait: the buttons show the rest.
+  if(padOn)$('keys').classList.toggle('hush',!(performance.now()-startedAt<9000&&s.phase!=='lobby'&&!player.air||!isCamp&&(tip||!player.alive&&s.mode!=='team'||outOfZone||skillHold||player.piloting||s.missiles.some(m=>m.target===me&&!m.drone))));
   put('keys',hint);
 }
 

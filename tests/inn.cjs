@@ -102,9 +102,9 @@ fs.mkdirSync(OUT, {recursive: true});
     const p = await open(tag, opts, rich);
     await shot(p, '30-' + tag + '-title');
     await p.tap('#inn'); await p.waitForTimeout(700); await stand(p, 'cua'); await shot(p, '31-' + tag + '-inn');
-    if (!await p.isVisible('#use-btn')) bad(tag + ': no button to use things with');
-    await p.tap('#use-btn'); await p.waitForSelector('#dungeon-mates'); await p.waitForTimeout(450); await shot(p, '32-' + tag + '-gate');
-    await p.tap('#back'); await stand(p, 'tho'); await p.tap('#use-btn'); await p.waitForSelector('[data-kind="tai"]'); await p.waitForTimeout(450); await shot(p, '33-' + tag + '-forge');
+    if (!await p.evaluate(() => document.getElementById('fire').classList.contains('use'))) bad(tag + ': the big button is no hand at the door');
+    await p.tap('#fire'); await p.waitForSelector('#dungeon-mates'); await p.waitForTimeout(450); await shot(p, '32-' + tag + '-gate');
+    await p.tap('#back'); await stand(p, 'tho'); await p.tap('#fire'); await p.waitForSelector('[data-kind="tai"]'); await p.waitForTimeout(450); await shot(p, '33-' + tag + '-forge');
     await p.close();
   }
   await browser.close();

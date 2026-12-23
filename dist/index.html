@@ -67,7 +67,7 @@
 </main>
 <main id="battle" hidden>
   <div id="top">
-    <button class="small" id="menu" aria-label="Menu"><svg><use href="#pause"/></svg></button>
+    <button class="small" id="menu" aria-label="Tạm dừng"><svg><use href="#pause"/></svg></button>
     <div id="scores"></div>
     <div class="tools">
       <button class="small expand" aria-label="Toàn màn hình"><svg><use href="#expand"/></svg></button>
@@ -80,17 +80,19 @@
     <div id="talents" role="group" aria-label="Chọn một Tài Lẻ" hidden></div>
   </div>
   <div id="bottom">
-    <span id="round"></span>
-    <div id="test-bar" class="test-bar" hidden></div>
-    <button type="button" id="use-btn" class="skill-hud use-hud" hidden><kbd>E</kbd><span id="use-label"></span></button>
-    <button type="button" id="skill-btn" class="skill-hud" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><kbd>Q</kbd><svg><use href="#roll-icon"/></svg><span id="skill-label">Lăn Né</span></button>
-    <button type="button" id="ammo-hud" class="ammo-hud" title="Đạn trong băng · bấm R hoặc chạm để nạp sớm" hidden><kbd>R</kbd><svg><use href="#target"/></svg><span id="ammo-label">5/5</span></button>
-    <button type="button" id="map-btn" class="map-hud" title="Mở bản đồ chiến thuật"><kbd>M</kbd><svg><use href="#map-icon"/></svg><span>Bản đồ</span></button>
+    <div id="clock"><span id="round"></span><span id="time"></span></div>
+    <div id="slots">
+      <button type="button" id="ammo-hud" class="act" hidden><span class="pic"><canvas width="24" height="24"></canvas><i class="sweep"></i></span><span class="lines"><b id="gun-name"></b><span id="ammo-pips" class="pips"></span></span><span id="ammo-label">5/5</span><kbd>R</kbd></button>
+      <button type="button" id="skill-btn" class="act" title="Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn" hidden><span class="pic"><canvas width="24" height="24"></canvas><i class="sweep"></i><b id="skill-cd"></b></span><span class="lines"><b id="skill-name"></b><span id="skill-label"></span></span><span id="skill-pips" class="pips"></span><i class="ring"></i><kbd>Q</kbd></button>
+      <button type="button" id="use-btn" class="act use" hidden><span class="pic"><canvas width="24" height="24"></canvas></span><span class="lines"><b id="use-label"></b></span><kbd>E</kbd></button>
+      <button type="button" id="map-btn" class="act" title="Mở bản đồ" aria-label="Bản đồ"><span class="pic"><canvas width="24" height="24"></canvas></span><kbd>M</kbd></button>
+    </div>
     <span id="keys"></span>
-    <span id="time"></span>
+    <div id="test-bar" class="test-bar" hidden></div>
   </div>
   <div id="skill-cancel" hidden aria-hidden="true">✕ Huỷ</div>
-  <div id="touch"><div id="stick"><div></div></div><button class="yellow" id="fire" aria-label="Ngắm và bắn"><svg><use href="#target"/></svg></button></div>
+  <div id="touch"><div id="stick-zone"><div id="stick"><div></div></div></div><button id="fire" type="button" aria-label="Đánh"><canvas width="24" height="24"></canvas><i class="sweep"></i><b id="fire-wait"></b><i class="ring"></i><i class="nub"></i></button></div>
+  <button id="turn" type="button" hidden><svg><use href="#expand"/></svg><span>Xoay ngang máy để thấy rộng hơn</span></button>
 </main>
 <dialog id="modal" aria-labelledby="heading">
   <button class="small" id="back" aria-label="Đóng"><svg><use href="#close"/></svg></button>
@@ -117,6 +119,7 @@
 <script src="room-art.js"></script>
 <script src="camp-art.js"></script>
 <script src="camp-ui.js"></script>
+<script src="hud-art.js"></script>
 <script src="music.js"></script>
 <script src="app.js"></script>
 </body>

@@ -128,7 +128,7 @@ Object.assign(Arena.prototype, {
     this.sparks = []; this.petAt = null; this.campTime = 0; this.jolt = {};
   },
   inYard(p) { const q = C.YARD; return p.x > q.x - 50 && p.x < q.x + q.w + 50 && p.y > q.y - 50; },   // where you hit straw men
-  campZoom() { const wide = this.ctx.canvas.clientWidth || 960; return wide < 620 ? 1.6 : 1.25; },
+  campZoom() { return this.pad ? 1.5 : 1.25; },
 
   // ---- Flat on the floor ------------------------------------------------------------------------------
   campGround(s, t, dt, x, y, w, h) {
@@ -329,7 +329,7 @@ Object.assign(Arena.prototype, {
 
   // ---- Evening: dark at the edges, warm where something burns ---------------------------------------------
   campLight(s, target, Z, camX, camY, t) {
-    const c = this.ctx, w = 240, h = 144, k = w / 960, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d'), j = this.inn.j, home = id => j.folk.includes(id);
+    const c = this.ctx, w = Math.round(this.W / 4), h = Math.round(this.H / 4), k = w / this.W, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d'), j = this.inn.j, home = id => j.folk.includes(id);
     d.globalCompositeOperation = 'copy'; d.fillStyle = 'rgba(17, 10, 44, .66)'; d.fillRect(0, 0, w, h);
     d.globalCompositeOperation = 'destination-out';
     const lamps = [[768, 470, 390, 1], [620, 184, 190, .8], [916, 184, 190, .8], [400, 90, 150, .5], [1352, 770, 210, .85], [206, 770, 170, .6], [768, 770, 230, .55], [1352, 590, 210, .5]];
@@ -346,7 +346,7 @@ Object.assign(Arena.prototype, {
       g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(.55, 'rgba(0,0,0,' + a * .58 + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
       d.fillStyle = g; d.fillRect(px - pr, py - pr, pr * 2, pr * 2);
     });
-    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, 960, 576);
+    c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H);
     // The glow itself, over everything.
     c.save(); c.globalCompositeOperation = 'lighter';
     const glow = once('glow', () => canvas(64, 64, q => { const g = q.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255, 150, 60, .55)'); g.addColorStop(.5, 'rgba(255, 110, 40, .18)'); g.addColorStop(1, 'rgba(255, 90, 30, 0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); }));
@@ -354,14 +354,13 @@ Object.assign(Arena.prototype, {
     if (home('bep')) warm.push([148, 224, 80, .5]);
     if (home('tho')) warm.push([1396, 220, 110, .6]);
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) warm.push([x, y, 58, .5]);
-    warm.forEach(([x, y, r, a], n) => { const f = this.reduced ? 1 : 1 + .06 * Math.sin(t * 12 + n * 3), px = (x - camX) * Z, py = (y - camY) * Z, pr = r * Z * f; if (px < -pr || py < -pr || px > 960 + pr || py > 576 + pr) return; c.globalAlpha = a; c.drawImage(glow, px - pr, py - pr, pr * 2, pr * 2); });
+    warm.forEach(([x, y, r, a], n) => { const f = this.reduced ? 1 : 1 + .06 * Math.sin(t * 12 + n * 3), px = (x - camX) * Z, py = (y - camY) * Z, pr = r * Z * f; if (px < -pr || py < -pr || px > this.W + pr || py > this.H + pr) return; c.globalAlpha = a; c.drawImage(glow, px - pr, py - pr, pr * 2, pr * 2); });
     c.restore(); c.imageSmoothingEnabled = false;
   },
 
   // ---- Words: what you can do here, who says what, what you are working on --------------------------------
   campHud(s, me, t, dt, Z, camX, camY) {
-    // A phone shows the 960 px picture in 400: letters are drawn bigger there.
-    const c = this.ctx, {j, spot, talk, touch} = this.inn, K = clamp(816 / (c.canvas.clientWidth || 960), 1, 2.2), W = 960 / K, H = 576 / K, at = (x, y) => [Math.round((x - camX) * Z / K), Math.round((y - camY) * Z / K)];
+    const c = this.ctx, {j, spot, talk, touch} = this.inn, K = this.ui, W = this.hudW, H = this.hudH, at = (x, y) => [Math.round((x - camX) * Z / K), Math.round((y - camY) * Z / K)];
     c.save(); c.scale(K, K);
     const goal = C.guide(j);
     if (goal && spot?.id !== goal) {   // an arrow to the thing to do next; at the edge when it is out of the picture
@@ -388,10 +387,10 @@ Object.assign(Arena.prototype, {
       c.font = '700 13px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#3a2430';
       lines.forEach((l, k) => c.fillText(l, x0 + 13, y0 + 21 + k * 17));
     }
-    if (K < 1.3) this.campGoals(j);
+    if (!this.pad) this.campGoals(j);
     if (this.campTime < 3.2) {
       const k = this.campTime, a = clamp(Math.min(k * 3, (3.2 - k) * 2), 0, 1);
-      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(12, 8, 22, .55)'; const big = K < 1.3, q = H - (big ? 148 : 52); c.fillRect(0, q, W, big ? 66 : 48); this.outlined('QUÁN TRỌ MIỆNG HẦM', W / 2, q + (big ? 34 : 24), '#ffcf40', big ? 27 : 18); this.outlined(j.runs ? 'Chuyến thứ ' + (j.runs + 1) + ' · mọi người vẫn đợi' : 'Đi lại, nói chuyện, rồi xuống hầm', W / 2, q + (big ? 55 : 41), '#d8d2f0', big ? 13 : 12); c.restore();
+      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(12, 8, 22, .55)'; const big = !this.pad, q = H - (big ? 148 : 126); c.fillRect(0, q, W, big ? 66 : 48); this.outlined('QUÁN TRỌ MIỆNG HẦM', W / 2, q + (big ? 34 : 24), '#ffcf40', big ? 27 : 18); this.outlined(j.runs ? 'Chuyến thứ ' + (j.runs + 1) + ' · mọi người vẫn đợi' : 'Đi lại, nói chuyện, rồi xuống hầm', W / 2, q + (big ? 55 : 41), '#d8d2f0', big ? 13 : 12); c.restore();
     }
     c.restore();
   },
@@ -400,7 +399,7 @@ Object.assign(Arena.prototype, {
     return once('wrap ' + wide + text, () => { const out = ['']; for (const word of text.split(' ')) { const next = (out.at(-1) + ' ' + word).trim(); if (this.campWidth(next, size) > wide && out.at(-1)) out.push(word); else out[out.length - 1] = next; } return out; });
   },
   campGoals(j) {
-    const c = this.ctx, w = 214, x = 960 - w - 12, y = 12;
+    const c = this.ctx, w = 214, x = this.hudW - w - 12, y = 12;
     c.fillStyle = 'rgba(20, 16, 29, .74)'; c.fillRect(x, y, w, 26 + j.goals.length * 34); c.fillStyle = '#ffcf40'; c.fillRect(x, y, w, 2);
     this.outlined('VIỆC ĐANG LÀM', x + 10, y + 18, '#ffcf40', 11, 'left');
     j.goals.forEach((g, k) => {

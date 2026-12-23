@@ -1,6 +1,6 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười bốn skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười lăm skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
@@ -16,7 +16,8 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Âm thanh, rung, cảm giác đánh | `tank-rush-feel-audio` | `game-feel`, `gamedev-craft-feedback`, `gamedev-craft-audio`, `game-audio`, `control-feel`, `maximizing-game-feel`, `designing-retro-arcade-sound-kits`, `building-era-authentic-game-audio` |
 | Chơi mạng, ghép trận | `tank-rush-netcode` | `game-networking`, `gamedev-craft-coop` |
 | Giật, tụt khung hình | `tank-rush-performance` | `gamedev-craft-frame-pacing`, `gamedev-craft-movement` |
-| Menu, HUD, điều khiển, người mới | `tank-rush-ui` | `gamedev-craft-controls`, `gamedev-craft-visual-readability`, `gamedev-craft-onboarding`, `motion-design`, `auditing-game-screen-readability` |
+| HUD trong trận, nút cảm ứng, thanh chiêu | `tank-rush-hud` | `game-ui`, `game-ui-patterns`, `game-ui-design`, `hud-design`, `auditing-game-screen-readability` |
+| Menu, bảng, phím, người mới | `tank-rush-ui` | `gamedev-craft-controls`, `gamedev-craft-visual-readability`, `gamedev-craft-onboarding`, `motion-design`, `auditing-game-screen-readability` |
 | Kiểm thử, cân bằng, đẩy code, soát cả game | `tank-rush-qa` | `gamedev-craft-playtesting`, `gamedev-craft-audit`, `evaluating-gameplay-balance`, `refining-game-prototypes` |
 
 ## Nguồn
@@ -187,6 +188,21 @@ Mỗi tệp SKILL.md có dòng mô tả viết lại cho ngắn và một dòng 
 | awesome-gamedev-agent-skills `shader-programming`, `card-game` | Trùng `shader-2d`; game không có bài |
 | GenielabsOpenSource/spine-animation-ai | Giấy phép cấm thương mại (PolyForm NC) |
 | Plugin Design, Canva, animation-studio, audit-suite, Tweenkit | Cần tài khoản hoặc dịch vụ ngoài, không dùng cho game này |
+
+## Skill HUD và nút cảm ứng
+
+Ngày lấy về: 23/12/2026.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã sửa |
+| --- | --- | --- | --- | --- |
+| `game-ui` | github.com/neotherapper/claude-plugins (`plugins/game-development/skills/game-ui`) | MIT | `7b019707c8af` | Mô tả viết lại cho ngắn, thêm một dòng ghi chú; hai tệp tham khảo giữ nguyên |
+| `game-ui-patterns` | github.com/majidmanzarpour/threejs-game-skills (`skills/threejs-game-ui-designer/references/ui-patterns.md`) | MIT | `def2d5b2525b` | Lấy một tệp làm SKILL.md; bỏ mục tạo ảnh bằng dịch vụ ngoài |
+| `hud-design` | github.com/Donchitos/Claude-Code-Game-Studios (hướng dẫn và mẫu HUD) | MIT | `abc0de79d6ce` | Chép `guide.md`, `template.md`; SKILL.md do Claude viết; bỏ quy trình nhiều vai, lệnh và hook |
+| `game-ui-design` | github.com/omer-metin/skills-for-antigravity | Apache 2.0 | `e8dcf4e87379` | Chép `patterns.md`, `sharp_edges.md`; SKILL.md do Claude viết; bỏ `validations.md` |
+
+`tank-rush-hud` do Claude viết cho repo này, kèm công cụ chụp HUD ở sáu cỡ màn hình (`hud-shots.cjs`). Đã dò các tệp tìm lệnh cài đặt, lệnh mạng, chú thích ẩn và ký tự ẩn: không có. Không skill nào có script để chạy.
+
+Đã xem nhưng không lấy: MengTo `build-mobile-threejs-games` (mỏng, viết cho 3D), trojan-lord/hermes-cuso `mobile-game-controls` và openai `game-ui-frontend` (không thấy giấy phép ở gốc repo), a5c-ai `game-hud` (chỉ vài dòng), thedivergentai `gd-agentic-skills` (LGPL, viết cho Godot).
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 
