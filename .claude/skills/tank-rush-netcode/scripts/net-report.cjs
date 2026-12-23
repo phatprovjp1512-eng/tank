@@ -19,19 +19,20 @@ const many = n => Array.from({length: n}, (_, k) => H[k % H.length]);
 // Full rooms, as case 'start' of onNetwork in dist/app.js builds them. humans = the most people.
 const MODES = {
   quick: {roster: many(12), humans: 12, opts: {mode: 'quick', cols: 21, rows: 13, zone: false, roundTime: 0, speedMul: 1.16, hearts: 3, maxItems: 3, itemEvery: [15, 20], items: ['shield', 'speed', 'triple', 'rapid', 'laser', 'heart']}, target: 5},
-  explore: {roster: many(16), humans: 12, opts: {mode: 'explore', cols: 27, rows: 19, zone: false, chests: 5, roundTime: 300}, target: 3, team: i => i < 12 ? 'hero' : 'mob'},
+  explore: {roster: many(4), humans: 4, opts: {mode: 'explore'}, target: 3, team: () => 'hero'},
   brawl: {roster: many(12), humans: 12, opts: {mode: 'brawl', cols: 29, rows: 17, zone: true, roundTime: 180}, target: 3},
   team: {roster: many(8), humans: 8, opts: {mode: 'team', cols: 21, rows: 11, zone: false, roundTime: 240, goal: 15}, target: 1, team: i => i < 4 ? 'A' : 'B'},
   royale: {roster: many(20), humans: 20, opts: {mode: 'royale', cols: 129, rows: 89, zone: true, roundTime: 600, lobby: 8, drop: true}, target: 1},
 };
 const round = (_, v) => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v;
 const pack = v => JSON.stringify(v, round);
-const MAP = {walls: undefined, terrain: undefined, landmarks: undefined, portals: undefined};
+const MAP = {walls: undefined, terrain: undefined, landmarks: undefined, portals: undefined, plan: undefined};
 
 function measure(id, seconds) {
-  require(path.join(ROOT, 'dist/engine.js'));
+  require(path.join(ROOT, 'dist/engine.js')); require(path.join(ROOT, 'dist/dungeon.js'));
   const m = MODES[id];
   const e = new Engine(m.roster.map((tankId, i) => ({name: 'Người chơi ' + i, bot: true, color: i % 4, tankId, team: m.team ? m.team(i) : ''})), m.target, 0, m.opts);
+  const slim = s => s.plan ? Dungeon.pack(s) : s;   // Hầm Ngục: monsters as lists of numbers
   const size = o => Buffer.byteLength(pack({type: 'state', match: 1, state: o}));
   const sizes = [], weight = {}, field = {};
   let full = 0, diff = 0, near = 0, frames = 0, heard = 0, far = 0, seen = 0, prev = null;
@@ -46,8 +47,8 @@ function measure(id, seconds) {
       if (Math.abs(ev.x - me.x) > 420 || Math.abs(ev.y - me.y) > 290) far++;
     }
     if (f % 2) continue;                       // 30 frames a second
-    if (f % 600 === 0) full = Math.max(full, size(s));
-    const wire = JSON.parse(pack({...s, ...MAP}));
+    if (f % 600 === 0) full = Math.max(full, size(slim(s)));
+    const wire = JSON.parse(pack({...slim(s), ...MAP}));
     sizes.push(size(wire));
     frames++;
     if (frames % 10) { prev = wire; continue; }  // the breakdown is slower: sample one frame in ten

@@ -24,7 +24,8 @@ const RAMP={
   water: ramp('1a4470 1f5380 28698f 34829c 4c9fa9 7cc3b9 b9e6d6'),
   stone: ramp('333449 484a61 5a5d75 676b83 757992 878ba3 a5a9bd'),
   slab:  ramp('2a273d 3d3a55 4a4765 555273 615e80 726f92 9592b2'),
-  crypt: ramp('151827 202539 2a314a 333c58 3d4766 4d597c 6e7ca0'),
+  crypt: ramp('191c2f 272c44 343b56 404965 4c5674 5e698a 818db0'),
+  tomb:  ramp('241d2b 3a2f38 524340 665447 78644f 8f785c b39a74'),
   cobble:ramp('343241 4c4958 5f5b69 6d6976 7c7783 8f8a94 aca7ad'),
   wood:  ramp('342118 543524 6b462d 7a5334 895f3c 9b7049 bb9060'),
   plank: ramp('3a2417 5d3c22 7a5230 8c613a 9d7145 b38653 cfa673'),
@@ -55,9 +56,12 @@ const WALL={
   sandstone: ramp('40301f 684e2f 8f6c42 ab8555 c8a26b debd84 f6dfae'),
   metal: ramp('0d131f 1b2435 2c374e 3d4a67 536486 7185a9 a9bbd9'),
   cave: ramp('18131c 281f2b 3d313f 534551 6c5d69 897984 ad9da6'),
+  tomb: ramp('1d1624 372a33 5d4a40 7a624c 9a7f5e b99d73 e2cb98'),
   mossy: ramp('1b2028 2d343f 434b59 596374 727d8f 8e99aa b5bfcc')
 };
-const MATS=Object.keys(WALL).concat('hedge');
+// rock and block: the walls of the dungeon, painted by `rock` and `block`.
+const MATS=Object.keys(WALL).concat('hedge','rock','block');
+const HIGH=38, WALL_R=8, LIFT=12;   // height of the dungeon's walls, half their thickness, height of a block
 const LEAFY=new Set(['hedge']), ROCKY=new Set(['cave']);
 
 const mixed=(c,r,g,b,k)=>{  // colour c moved k of the way to (r, g, b)
@@ -233,10 +237,10 @@ for(const [name,{key,art}] of Object.entries(PROPS)){
 
 // ---- One map ------------------------------------------------------------------------------------------
 const NATURAL='gswdr', CODE=s=>s.charCodeAt(0);
-const G=CODE('g'),S_=CODE('s'),W_=CODE('w'),D=CODE('d'),R=CODE('r'),O=CODE('o'),K=CODE('k'),TILE=CODE('t'),F=CODE('f'),C=CODE('c'),X=CODE('x'),ME=CODE('m');
+const G=CODE('g'),S_=CODE('s'),W_=CODE('w'),D=CODE('d'),R=CODE('r'),O=CODE('o'),K=CODE('k'),TILE=CODE('t'),F=CODE('f'),C=CODE('c'),X=CODE('x'),ME=CODE('m'),V=CODE('v'),Q=CODE('q');
 
 const FLAT={};
-for(const [ch,name,l] of [['g','grass',3],['s','sand',3],['w','water',1],['d','soil',2],['r','dirt',3],['t','stone',3],['o','slab',3],['k','crypt',3],['f','wood',3],['c','rug',2],['x','plank',3],['m','steel',3]]){
+for(const [ch,name,l] of [['g','grass',3],['s','sand',3],['w','water',1],['d','soil',2],['r','dirt',3],['t','stone',3],['o','slab',3],['k','crypt',3],['f','wood',3],['c','rug',2],['x','plank',3],['m','steel',3],['v','cave',0],['q','tomb',3]]){
   const c=RAMP[name][l];FLAT[CODE(ch)]='rgb('+(c&255)+','+(c>>>8&255)+','+(c>>>16&255)+')';
 }
 
@@ -249,8 +253,8 @@ const toCanvas=(px,w,h)=>{
 
 class Map2D{
   // land(x, y): the terrain letter of a cell ('' off the map; bushes as 'b').
-  constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,helper}){
-    Object.assign(this,{cols,rows,theme,mode,seed,stairs});
+  constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,rooms,helper}){
+    Object.assign(this,{cols,rows,theme,mode,seed,stairs,rooms});   // rooms: the dungeon's, see Dungeon.map
     this.w=cols*T;this.h=rows*T;
     this.under=new Uint8Array(cols*rows);  // ground letter, a bush as the ground below it
     this.bushy=new Uint8Array(cols*rows);
@@ -262,7 +266,7 @@ class Map2D{
       this.under[x+y*cols]=CODE(ch==='b'?theme.ground:ch||'o');
     }
     this.pieces=pieces||this.cutWalls(walls,land);
-    this.torches=mode==='explore'?this.placeTorches(land):[];
+    this.torches=rooms?this.placeTorches():[];
     this.store=new Map();this.bushArt=new Map();
     textures();
     if(helper)this.hire(land);
@@ -272,6 +276,11 @@ class Map2D{
   cutWalls(walls,land){
     const out=[];
     for(const wall of walls){
+      if(this.rooms){
+        // Gates and crates come and go, so the arena draws them; the outer walls are `rock`.
+        if(wall.k==='b')out.push({x:wall.x,y:wall.y,w:wall.w,h:wall.h,horiz:true,name:this.theme.border==='cave'?'cave':'block',near:'',border:false});
+        continue;
+      }
       const {x,y,w,h}=wall, horiz=w>=h, border=horiz?(y<=0||y+h>=this.h):(x<=0||x+w>=this.w);
       const from=horiz?x:y, to=from+(horiz?w:h), line=Math.round(((horiz?y:x)+8)/T);
       for(let a=from;a<to;){
@@ -291,22 +300,30 @@ class Map2D{
     }
     return out;
   }
-  placeTorches(land){
+  // Dungeon: torches on the high wall at the top of every room, clear of the gates.
+  placeTorches(){
     const out=[];
-    for(const p of this.pieces){
-      if(!p.near||hash(p.x,p.y,this.seed+9)>.4||out.length>=48)continue;
-      const mx=Math.round(p.x+p.w/2),my=Math.round(p.y+p.h/2);
-      if(out.some(o=>Math.hypot(o.x-mx,o.y-my)<130))continue;
-      if(p.horiz)out.push({x:mx,y:p.near==='down'?p.y+p.h+2:p.y-4});
-      else out.push({x:p.near==='right'?p.x+p.w+3:p.x-3,y:my});
+    for(const r of this.rooms){
+      const w=r.x1-r.x0+1, n=Math.max(2,Math.round(w/5));
+      for(let k=0;k<n;k++){
+        const x=Math.round((r.x0+(k+.5)*w/n)*T);
+        if(this.open(x,r.y0*T-T/2,40))continue;
+        out.push({x,y:r.y0*T+WALL_R-22});
+      }
     }
-    return out;
+    return out.slice(0,90);
+  }
+  // Whether there is floor at the height y anywhere from x-pad to x+pad.
+  open(x,y,pad=0){
+    const row=Math.floor(y/T)*this.cols;
+    for(let cx=Math.floor((x-pad)/T);cx<=Math.floor((x+pad)/T);cx++)if(y>0&&cx>=0&&cx<this.cols&&this.under[cx+row]!==V)return true;
+    return false;
   }
 
   // A worker paints squares and bushes ahead of the camera, off the main thread. Without one (the
   // page may forbid it) `ahead` does the same work here in small steps.
   hire(land){
-    const {cols,rows,mode,seed,stairs,pieces}=this, {ground,bush,border,road}=this.theme;
+    const {cols,rows,mode,seed,stairs,rooms,pieces}=this, {ground,bush,border,road}=this.theme;
     let cells='';for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells+=land(x,y)||'o';
     try{
       if(!Map2D.worker&&Map2D.worker!==null){
@@ -318,7 +335,7 @@ class Map2D{
       if(!Map2D.worker)return;
       this.id=Map2D.count=(Map2D.count||0)+1;this.asked=new Set();
       Map2D.live=this;
-      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,pieces,theme:{ground,bush,border,road}}});
+      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road}}});
     }catch{Map2D.worker=null}
   }
   receive({bush,x,y,r}){
@@ -473,7 +490,7 @@ class Map2D{
     const seed=this.seed;
     for(let j=PAD;j<PAD+CHUNK;j++)for(let k=PAD,i=PAD+j*SIDE;k<PAD+CHUNK;k++,i++){
       const code=kind[i];
-      if(!code){pix[i]=pack(12,10,20);continue}
+      if(!code||code===V){pix[i]=pack(12,10,20);continue}
       const x=x0+k,y=y0+j, t=(x&M)+(y&M)*N, far=((x>>2)&M)+((y>>2)&M)*N;
       // Large calm patches first, then smaller ones, and a ragged edge between the steps.
       const v=n64[t]*.34+n32[t]*.3+n16[far]*.2+n8[t]*.16;
@@ -527,20 +544,22 @@ class Map2D{
           c=RAMP.water[l];
           break;
         }
-        case TILE:case O:case K:{
-          const tile=code===TILE?bigSlab:code===O?slab:crypt, r=code===TILE?RAMP.stone:code===O?RAMP.slab:RAMP.crypt;
+        case TILE:case O:case K:case Q:{
+          const tile=code===TILE||code===Q?bigSlab:code===O?slab:crypt, r=code===TILE?RAMP.stone:code===O?RAMP.slab:code===Q?RAMP.tomb:RAMP.crypt;
           const q=(x&255)+(y&255)*256, e=tile.level[q], tone=hash(tile.id[q],(x>>8)+(y>>8)*31,seed&7);
-          let l=e===0?0:e===1?1:(tone<.24?2:tone<.74?3:4)+(e===3?1:0);
-          if(v<98&&l>1)l--;
+          // Calmer in Hầm Ngục, where shots and warnings must stand out.
+          let l=e===0?0:e===1?1:(tone<(this.rooms?.14:.24)?2:tone<(this.rooms?.88:.74)?3:4)+(e===3?1:0);
+          if(v<(this.rooms?84:98)&&l>1)l--;
+          if(this.rooms&&l>1)l=this.inlay(x,y,l);
           c=r[l];
-          if(e<2&&n16[t]>(code===K?176:168))c=code===K?MOSS[2]:RAMP.grass[e+1];
+          if(e<2&&code!==Q&&n16[t]>(code===K||this.rooms?176:168))c=code===K||this.rooms?MOSS[2]:RAMP.grass[e+1];
           break;
         }
         case F:c=RAMP.wood[Math.max(0,board[(x&255)+(y&255)*256]-(v<96?1:0))];break;
         case C:{
           const a=(x&15)-8,b=(y&15)-8, m=Math.abs(a)+Math.abs(b);
           let l=m<3?3:m===6||m===7?1:2;
-          if(n16[t]<86)l=Math.max(0,l-1);
+          if(n16[t]<(this.rooms?54:86))l=Math.max(0,l-1);
           c=RAMP.rug[l];break;
         }
         case X:{
@@ -579,7 +598,7 @@ class Map2D{
         let d=0;
         for(let q=1;q<=8;q++){const o=kind[i-up*q];if(o&&o!==W_){d=q;break}}
         if(d){
-          const o=kind[i-up*d], wood=o===X, rock=o===TILE||o===O||o===K||o===ME;
+          const o=kind[i-up*d], wood=o===X, rock=o===TILE||o===O||o===K||o===Q||o===ME;
           const r=wood?RAMP.plank:rock?RAMP.stone:o===S_?RAMP.sand:RAMP.dirt;
           if(d<=5)pix[i]=wood?r[d<2?2:d===5?0:1]:r[d<2?(rock?3:2):d<4?1:0];
           else pix[i]=RAMP.water[d===6?1:2];
@@ -649,8 +668,8 @@ class Map2D{
         else if(h<.055)put('pebble',x,y,h2);else if(h>.985)put('stone',x,y,h2);else if(h>.965&&this.theme.ground!=='s')put('tuft',x,y,h2);
       }else if(code===W_){
         if(d>5&&d<24&&h<.13&&n32b[t]>120&&this.theme.ground==='g')put('lily',x,y,h2);
-      }else if(code===K||code===O){
-        if(h>.985)put(code===K?'bone':'pebble',x,y,h2);
+      }else if(code===K||code===O||code===Q){
+        if(h>.985)put(code===O?'pebble':'bone',x,y,h2);
         else if(h>.955)put('pebble',x,y,h2);
       }else if(code===TILE&&this.mode!=='explore'){
         if(h>.985&&n16[t]>130)put('leafdrop',x,y,h2);
@@ -699,12 +718,13 @@ class Map2D{
   // Which walls stand over the square: material + 1, + 64 when it runs along x.
   wallMask(x0,y0,wall){
     wall.fill(0);
-    const near=this.pieces.filter(p=>p.x<x0+SIDE&&p.x+p.w>x0&&p.y-RISE<y0+SIDE&&p.y+p.h>y0);
+    const near=this.pieces.filter(p=>p.x<x0+SIDE&&p.x+p.w>x0&&p.y-LIFT<y0+SIDE&&p.y+p.h>y0);
     for(const p of near){
       const id=MATS.indexOf(p.name)+1+(p.horiz?64:0);
-      const xa=Math.max(0,p.x-x0),xb=Math.min(SIDE,p.x+p.w-x0),ya=Math.max(0,p.y-RISE-y0),yb=Math.min(SIDE,p.y+p.h-y0);
+      const xa=Math.max(0,p.x-x0),xb=Math.min(SIDE,p.x+p.w-x0),ya=Math.max(0,p.y-(p.name==='block'?LIFT:RISE)-y0),yb=Math.min(SIDE,p.y+p.h-y0);
       for(let y=ya;y<yb;y++)wall.fill(id,xa+y*SIDE,xb+y*SIDE);
     }
+    if(this.rooms&&this.rockMask(x0,y0,wall)&&!near.length)near.push({x:-99,y:-99,w:0,h:0,name:'rock'});
     return near;
   }
 
@@ -744,7 +764,7 @@ class Map2D{
       const i=k+j*SIDE, id=wall[i];
       if(!id)continue;
       const name=MATS[(id&63)-1], horiz=id>63;
-      if(name==='hedge'||name==='cave')continue;
+      if(name==='hedge'||name==='cave'||name==='rock'||name==='block')continue;
       const r=WALL[name], x=x0+k,y=y0+j,t=(x&M)+(y&M)*N, top=wall[i+up*FACE]>0;
       const left=!wall[i-1],right=!wall[i+1],above=!wall[i-up];
       let c;
@@ -803,6 +823,10 @@ class Map2D{
       }
       pix[i]=c;
     }
+    if(this.rooms){
+      this.rock(x0,y0,pix,wall);
+      for(const p of near)if(p.name==='block')this.block(p,x0,y0,pix);
+    }
     // Hedges and rock walls: rows of clumps, back to front.
     const soft=near.filter(p=>LEAFY.has(p.name)||ROCKY.has(p.name));
     if(!soft.length)return;
@@ -820,6 +844,280 @@ class Map2D{
     list.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
     for(const [cx,cy,r,colours] of list)this.clump(pix,SIDE,SIDE,cx-x0,cy-y0+3,r*.98,colours.subarray(0,3),false);
     for(const [cx,cy,r,colours,rock] of list)this.clump(pix,SIDE,SIDE,cx-x0,cy-y0-4,r,colours,rock);
+  }
+  // ---- Dungeon walls ------------------------------------------------------------------------------
+  // A cave's walls are ragged: every point is looked up a little to the side.
+  bend(x,y){
+    if(this.theme.border!=='cave')return 0;
+    const t=(x&M)+(y&M)*N;
+    return (tex.n16[t]-128)*.05+(tex.n8[t]-128)*.03;
+  }
+  // The rock between the rooms, WALL_R px into them. Returns how far above its foot (x, y) is
+  // when it is part of the front of a wall, -1 on top of the rock, 0 on the floor.
+  rockAt(x,y){
+    const {cols,rows,under}=this, k=this.bend(x,y), u=x+k, v=y+k;
+    const a=Math.floor((u-WALL_R)/T),b=Math.floor((u+WALL_R)/T);
+    const full=(cx,cy)=>cx<0||cy<0||cx>=cols||cy>=rows||under[cx+cy*cols]===V;
+    const c=Math.floor((v-WALL_R)/T),d=Math.floor((v+WALL_R)/T);
+    if(!(full(a,c)||full(b,c)||full(a,d)||full(b,d)))return 0;
+    // The floor below starts WALL_R px under the next line of cells.
+    const foot=(c+1)*T+WALL_R-v;
+    return foot<=HIGH&&!full(a,c+1)&&!full(b,c+1)?Math.max(1,Math.ceil(foot)):-1;
+  }
+  rockMask(x0,y0,wall){
+    const id=MATS.indexOf('rock')+1, front=this.front??=new Int8Array(SIDE*SIDE);
+    let some=false;
+    front.fill(0);
+    for(let j=0,i=0;j<SIDE;j++)for(let k=0;k<SIDE;k++,i++){
+      const f=this.rockAt(x0+k,y0+j);
+      if(f){wall[i]=id;front[i]=f;some=true}
+    }
+    return some;
+  }
+  // Fronts: courses of stone up to HIGH px, things hanging on them. Tops: a row of coping stones
+  // along the edge, then the dark of the hill.
+  rock(x0,y0,pix,wall){
+    const {n8,n16,n32}=tex, id=MATS.indexOf('rock')+1, front=this.front, mat=this.theme.border, r=WALL[mat], cave=mat==='cave', tomb=mat==='tomb', up=SIDE;
+    const far=this.far??=new Uint8Array(SIDE*SIDE), size=SIDE*SIDE;
+    // How far each point on top is from the edge.
+    for(let i=0;i<size;i++){
+      const on=wall[i]===id&&front[i]<0;
+      far[i]=!on?0:Math.min(40,i%SIDE?far[i-1]+1:40,i>=up?far[i-up]+1:40);
+    }
+    for(let i=size-1;i>=0;i--)if(far[i]){
+      if(i+up<size&&far[i+up]+1<far[i])far[i]=far[i+up]+1;
+      if(i%SIDE<SIDE-1&&far[i+1]+1<far[i])far[i]=far[i+1]+1;
+    }
+    for(let j=PAD;j<PAD+CHUNK;j++)for(let k=PAD;k<PAD+CHUNK;k++){
+      const i=k+j*SIDE;
+      if(wall[i]!==id)continue;
+      const x=x0+k,y=y0+j,t=(x&M)+(y&M)*N,f=front[i];
+      let l;
+      if(f>0){
+        const g=HIGH-f;                       // 0 under the coping
+        if(cave){
+          l=2.2+(n16[(x*2&M)+(y&M)*N]-128)*.013+(n8[(x*2&M)+(y>>1&M)*N]-128)*.011;
+          if(f<5)l-=1;else if(g<4)l-=.9;
+        }else{
+          const h=tomb?13:9,w=tomb?30:20,row=Math.floor((f-1)/h),q=(x+(row%2?w>>1:0))%w,tone=hash(Math.floor((x+(row%2?w>>1:0))/w),row+(y-j>>6),77);
+          l=2.1+(tone>.66?.6:tone<.2?-.5:0)+(n8[t]>182?.5:0);
+          const m=(f-1)%h;                    // 0 at the foot of the stone
+          if(m===0||q===0)l=1;else if(m===h-1||q===1)l+=.8;else if(m===1||q===w-1)l-=.6;
+          if(g<5)l-=g<2?1.6:.9;               // the coping's shade
+          if(f<4)l-=.9;
+          if(tomb&&f>=HIGH-14&&f<HIGH-6){     // a painted band
+            const z=Math.abs((x%16)-8), b=HIGH-7-f;
+            pix[i]=b===0||b===7?r[1]:z===b||z===b+1?RAMP.rug[5]:z<b?RAMP.rug[3]:ink('#2c5a5c');
+            continue;
+          }
+        }
+        if(!cave&&n16[t]>176&&n8[t]>120&&!tomb){pix[i]=MOSS[n8[t]>160?1:0];continue}
+      }else{
+        const e=far[i];
+        if(e>30){pix[i]=pack(12,10,20);continue}
+        const upper=front[i-up]>=0||wall[i-up]!==id,left=wall[i-1]!==id,right=wall[i+1]!==id||front[i+1]>0,lip=front[i+up]>0;
+        if(cave)l=e<4?4.6-(right?1.4:0):e<13?3.6+(n8[t]-128)*.012:3;
+        else{
+          const s=wall[i-up*12]!==id||front[i+up*12]>0||wall[i+up*12]!==id?x:y, q=(s+4)%24, tone=hash(Math.floor((s+4)/24),4,73);
+          l=e<=13?(q===0?2:q===1?5:tone<.3?3.6:tone>.8?4.6:4)+(n8[t]>178?.6:n8[t]<74?-.7:0):e===14?1:3;
+        }
+        if(e===1)l=upper||left?6:lip?5.4:right?3:4;
+        else if(e===2&&!cave)l=lip?5:Math.max(l,4);
+        if(e>14){
+          // Rough rock falling away into the dark.
+          const dark=Math.min(1,(e-13)/17), v=1.4+(n16[t]-128)*.012+(n8[t]-128)*.006;
+          pix[i]=mixed(r[Math.max(0,Math.min(3,Math.round(v)))],12,10,20,.25+dark*.75);
+          continue;
+        }
+      }
+      pix[i]=r[Math.max(0,Math.min(6,Math.round(l)))];
+    }
+    this.hangings(x0,y0,pix);
+  }
+  // What stands along the high wall of a room that has a name (room.d, the place of its name in
+  // Dungeon.FLOORS[...].rooms): books in the library, a fire in the smithy, webs in the spiders' den.
+  // box(colour, x, y, w, h): x from the middle of the piece, y up from the foot of the wall.
+  furnish(d,k,x,foot,dot){
+    const mat=this.theme.border, dark=ink('#14101d'), W=RAMP.wood, S=RAMP.steel, G=['#77451c','#af7625','#dda83b','#f7d76d','#fff4b8'].map(ink), roll=q=>hash(k*7+q,d,this.seed+61);
+    const box=(c,u,v,w,h)=>dot(Math.round(x+u),Math.round(foot-v),c,w,h);
+    const round=(c,u,v,rx,ry)=>{for(let q=-ry;q<=ry;q++){const z=Math.round(rx*Math.sqrt(1-(q/(ry+.5))**2));box(c,u-z,v-q,z*2+1,1)}};
+    if(mat==='dungeon'){
+      if(d===0||d===1){                       // guards' room, armoury: a rack of weapons and shields
+        box(dark,-21,32,42,32);box(W[1],-20,31,40,30);box(W[3],-20,31,40,3);box(W[3],-20,13,40,3);box(W[5],-20,31,40,1);
+        for(let q=0;q<5;q++){const u=-17+q*8;
+          if(d===0&&q%4===2){round(dark,u+1,17,8,9);round(RAMP.rug[3],u+1,17,7,8);round(RAMP.rug[5],u+1,17,3,3);round(G[3],u+1,18,1,1)}
+          else if(roll(q)<.5){box(W[4],u,26,2,24);box(dark,u-3,34,8,8);box(S[5],u-1,34,4,8);box(S[6],u-1,34,1,7)}
+          else{box(S[6],u,30,2,18);box(S[3],u+2,30,1,18);box(G[2],u-2,12,7,2);box(W[2],u,10,2,6)}}
+      }else if(d===2){                        // library: shelves of books
+        box(dark,-22,37,44,37);box(W[2],-21,36,42,35);box(W[5],-21,36,42,2);
+        const tones=['#93263a','#2a5f9e','#2a7658','#b87a2a','#6a4a8a','#c9bfae'].map(ink);
+        for(let row=0;row<3;row++){const v=33-row*11;box(W[0],-19,v,38,9);box(W[4],-20,v-9,40,2);
+          for(let u=-18,q=row*9;u<16;q++){const w=2+(roll(q)*3|0),h=6+(roll(q+40)*3|0);if(roll(q+80)>.14){box(tones[roll(q+20)*6|0],u,v-9+h,w,h);box(S[6],u,v-10+h-1,1,1)}u+=w+(roll(q+60)>.8?3:0)}}
+      }else if(d===3){                        // chapel: coloured glass over an altar with candles
+        for(let v=0;v<30;v++){const half=v<6?Math.round(4+v*1.2):11;box(dark,-half-1,38-v,half*2+3,1)}
+        for(let v=1;v<28;v++){const half=v<6?Math.round(3+v*1.2):10;for(let u=-half;u<=half;u++){const z=Math.abs(u)+Math.abs(v-13),c=u%7===0||v%9===0?'#2b2d3d':z<6?'#ffe27a':z<11?'#df5e45':(u>0)===(v>13)?'#3f86c9':'#4fae7a';box(ink(c),u,38-v,1,1)}}
+        for(const u of [-19,17]){box(W[2],u-1,3,5,3);box(ink('#f4ecdc'),u,14,3,11);box(G[4],u+1,19,1,2);box(ink('#f6a53c'),u,18,3,4);box(G[4],u+1,17,1,3)}
+      }else if(d===4){                        // wine cellar: casks lying in their cradles
+        for(const [u,v,q] of [[-12,9,1],[12,9,2],[0,27,3]]){round(dark,u,v,12,10);round(W[2],u,v,11,9);round(W[4],u-1,v+1,9,7);for(let z=-8;z<9;z+=4)box(W[2],u+z,v+7,1,14);round(S[2],u,v,2,2);box(G[2],u-1,v+1,3,3);if(q<3)box(W[1],u-11,1,22,2)}
+      }else if(d===5){                        // smithy: a forge with a fire, an anvil
+        box(dark,-22,38,30,38);for(let v=0;v<37;v++)for(let u=0;u<28;u++)if((v+(u>>3&1)*3)%6)box(WALL.dungeon[(u*7+v*3)%11<3?3:2],-21+u,37-v,1,1);
+        box(ink('#0b0a14'),-17,20,20,17);for(let u=0;u<18;u++){const h=5+Math.round(5*Math.abs(Math.sin(u*1.9+k)));box(ink('#dc6d20'),-16+u,2+h,1,h);box(ink('#f6a53c'),-16+u,h,1,Math.max(1,h-3));box(G[4],-16+u,Math.max(3,h-3),1,Math.max(1,h-7))}
+        box(dark,11,15,16,15);box(S[4],10,14,18,5);box(S[6],10,14,18,1);box(S[2],15,9,8,5);box(S[3],12,4,14,3);
+      }else{                                  // cells: bars and what is left behind them
+        box(dark,-22,34,44,34);box(ink('#0b0a14'),-20,32,40,31);round(ink('#c2b09c'),-6,5,4,3);box(dark,-8,6,2,2);box(dark,-5,6,2,2);box(ink('#c2b09c'),1,3,9,2);
+        for(let q=0;q<7;q++){box(S[5],-20+q*6,33,2,32);box(S[2],-18+q*6,33,1,32)}box(S[4],-21,24,42,2);box(S[4],-21,10,42,2);box(G[2],10,20,5,6);box(dark,12,18,1,2);
+      }
+      return;
+    }
+    if(mat==='cave'){
+      if(d===0){                              // garden: big mushrooms
+        for(const [u,h,r,c] of [[-13,22,11,0],[10,30,13,1],[-1,12,7,1]]){const p=c?['#1a1440','#573697','#7f4eba','#ab77d8','#dcb4f2']:['#14304a','#1b6f86','#2f9fae','#6fd6d8','#c9fff4'];
+          box(ink('#6d5553'),u-3,h,7,h);box(ink('#cfb99b'),u-2,h,3,h);round(ink(p[0]),u,h+1,r,6);round(ink(p[1]),u,h+2,r-1,5);round(ink(p[2]),u-1,h+3,r-3,3);box(ink(p[3]),u-r+4,h+5,r,1);for(const z of [-5,1,5])if(z<r-4)box(ink(p[4]),u+z,h+3+(z&1),2,2)}
+      }else if(d===1){                        // spiders: webs and what they caught
+        const web=ink('#8f8aa8'),pale=ink('#c9c4dc');
+        for(let q=0;q<8;q++)for(let z=0;z<34;z++)box(web,-20+Math.cos(q/7*1.5)*z*1.2,37-Math.sin(q/7*1.5)*z,1,1);
+        for(const z of [9,17,25,32])for(let q=0;q<40;q++){const a=q/39*1.5,sag=1-.12*Math.sin(a*14)**2;box(pale,-20+Math.cos(a)*z*1.2*sag,37-Math.sin(a)*z*sag,1,1)}
+        for(const [u,v] of [[14,14],[4,8]]){box(pale,u,37,1,37-v-8);round(dark,u,v,5,8);round(ink('#a8a2bc'),u,v,4,7);round(ink('#dcd8ea'),u-1,v+2,2,4);for(let z=-5;z<6;z+=3)box(web,u-3,v+z,7,1)}
+      }else if(d===2){                        // crystal mine
+        for(const [u,h,w,t] of [[-14,20,5,-.2],[-5,34,7,0],[6,25,6,.18],[15,15,4,.3]])for(let v=0;v<h;v++){const half=v>h-6?(h-v)*w/6/1.2:w/1.2;for(let z=-half;z<=half;z++)box(ink(z<-half+1.2||z>half-1.2?'#0e2342':z<-half*.2?'#a1f0f7':z<half*.25?'#52c2e2':'#2784b7'),u+z+v*t,v+1,1,1)}
+      }else if(d===3){                        // windy cave: roots hanging down, a dark hole
+        round(dark,0,17,16,14);round(ink('#0b0a14'),1,16,14,12);
+        for(let q=0;q<9;q++){const u=-20+q*5,h=10+(roll(q)*20|0);for(let v=0;v<h;v++)box(ink(v%5?'#6b4a34':'#8f6846'),u+Math.round(Math.sin(v*.35+q)*1.6),37-v,v<h/2?2:1,1)}
+      }else if(d===4){                        // miners' camp: a cart of ore, a pick and a lamp
+        box(dark,-20,20,28,16);box(S[2],-19,19,26,13);box(S[4],-19,19,26,2);box(S[1],-19,10,26,1);for(const [u,v,c] of [[-15,23,'#a7abb2'],[-9,25,'#52c2e2'],[-3,23,'#a7abb2'],[2,24,'#dda83b']]){round(dark,u,v,4,3);round(ink(c),u,v,3,2)}
+        for(const u of [-14,2]){round(dark,u,3,4,3);round(S[3],u,3,2,1)}
+        for(let v=0;v<26;v++)box(W[4],13+v*.25,v+1,2,1);for(let q=0;q<17;q++)box(S[5],10+q,29-Math.round(((q-9)/4)**2*.8),1,3);
+      }else if(d===5){                        // a spring running down the rock
+        // Long threads of water, lighter in the middle, foam where it lands.
+        for(let z=-8;z<=8;z++){const top=Math.abs(z)>6?6:Math.abs(z)>4?2:0,tone=roll(z+20);for(let v=top;v<36;v++){const gap=(v*2+Math.floor(tone*40))%23;box(ink(Math.abs(z)===8?'#1a4470':gap<3?'#dcf6f4':tone>.6?'#6fc6e0':tone>.25?'#3f8fc4':'#2a6fa8'),z,37-v,1,1)}}
+        round(ink('#2a6fa8'),0,2,16,3);round(ink('#6fc6e0'),0,2,13,1);for(const [u,v,w] of [[-13,3,5],[-6,5,4],[0,4,5],[7,5,4],[10,3,4]])box(ink('#dcf6f4'),u,v,w,2);
+      }else for(const [u,v] of [[-13,0],[2,4],[17,1]]){  // bats asleep
+        // Folded wings that meet in a point at the feet, the head hanging down with two big ears.
+        for(let q=0;q<17;q++){const w=q<5?2+q*.7:q<13?5.5:5.5-(q-12);for(let z=-w;z<=w;z++)box(z<-w+1||z>w-1||q===0?dark:Math.abs(z)<1?ink('#2c2142'):z<0?ink('#8a68b0'):ink('#5b4180'),u+z,37-v-q,1,1)}
+        round(dark,u,18-v,4,4);round(ink('#8a68b0'),u,18-v,3,3);box(dark,u-5,15-v,3,4);box(dark,u+3,15-v,3,4);box(ink('#c79be0'),u-4,15-v,1,3);box(ink('#c79be0'),u+4,15-v,1,3);box(dark,u-2,18-v,2,1);box(dark,u+1,18-v,2,1);
+      }
+      return;
+    }
+    const R=WALL.tomb;
+    if(d===0){                                // shrine: a gold disc over an altar with bowls
+      round(R[0],0,26,12,11);round(G[1],0,26,11,10);round(G[2],0,26,9,8);round(G[0],0,26,6,5);round(G[3],-1,27,4,3);for(let q=0;q<8;q++)box(G[4],Math.cos(q*.785)*8,26+Math.sin(q*.785)*7,2,2);
+      box(R[0],-21,13,42,13);box(R[5],-20,12,40,3);box(R[3],-18,9,36,9);box(RAMP.rug[3],-6,12,12,11);box(RAMP.rug[6],-6,3,12,1);
+      for(const u of [-16,13]){box(G[1],u-1,16,7,4);box(G[3],u-1,16,7,1);box(ink('#f6a53c'),u+1,20,3,4);box(G[4],u+2,19,1,3)}
+    }else if(d===1){                          // coffins standing in the wall
+      for(const u of [-12,12]){for(let v=0;v<36;v++){const w=v<9?5+v*.55:10-(v-9)*.16;for(let z=-w;z<=w;z++)box(z<-w+1||z>w-1||v===0?R[0]:v>28?R[3]:(v%9<2)?G[2]:z<0?R[5]:R[4],u+z,36-v,1,1)}round(ink('#d2905e'),u,29,4,4);box(dark,u-2,30,1,2);box(dark,u+2,30,1,2);box(ink('#3a4d78'),u-4,33,9,2);box(G[3],u-1,22,3,8)}
+    }else if(d===2){                          // statues of guards
+      for(const u of [-12,12]){box(R[0],u-8,5,17,5);box(R[4],u-7,4,15,3);box(R[0],u-7,23,14,18);box(R[4],u-6,22,12,17);box(R[5],u-6,22,4,16);box(R[2],u-1,17,1,12);box(R[2],u-6,14,12,2);round(R[0],u,28,6,6);round(R[4],u,28,5,5);box(R[6],u-3,32,5,2);box(R[0],u-3,28,2,2);box(R[0],u+2,28,2,2);box(R[5],u-4,36,9,2);box(W[2],u+8,34,2,30);box(S[5],u+7,37,4,6)}
+    }else if(d===3){                          // a painted wall
+      box(R[0],-22,35,44,32);box(ink('#e0c08a'),-21,34,42,30);box(ink('#93263a'),-21,34,42,2);box(ink('#93263a'),-21,7,42,3);
+      const man=(u,c)=>{round(ink('#5a2f22'),u,26,2,2);box(ink(c),u-2,23,5,8);box(ink('#5a2f22'),u-2,15,2,6);box(ink('#5a2f22'),u+2,15,2,6);box(ink('#5a2f22'),u+3,22,4,1);box(ink('#5a2f22'),u+7,28,1,17)};
+      man(-15,'#2a5f7a');man(-3,'#93263a');man(9,'#2a5f7a');round(ink('#dda83b'),16,28,3,3);
+    }else if(d===4){                          // shelves of offerings
+      box(R[0],-22,36,44,36);box(R[2],-20,34,40,32);for(const v of [19,2])box(R[6],-21,v,42,2);
+      const pots=[['#d2905e','#86452f'],['#52a08a','#1f5a4a'],['#dda83b','#77451c'],['#c9bfae','#7a7068']];
+      for(let row=0;row<2;row++)for(let q=0;q<4;q++){const [a,b]=pots[roll(q+row*9)*4|0],u=-15+q*10,v=row?3:20;round(ink(b),u,v+5,4,5);round(ink(a),u-1,v+5,2,4);box(ink(b),u-2,v+11,5,2)}
+    }else if(d===5){                          // spears against the wall
+      box(W[1],-21,24,42,3);box(W[1],-21,9,42,3);
+      for(let q=0;q<7;q++){const u=-18+q*6;box(W[3],u,31,2,31);box(W[5],u,31,1,31);box(dark,u-2,38,6,8);box(S[5],u-1,37,4,6);box(S[6],u,38,2,2);box(RAMP.rug[4],u-1,30,4,3)}
+    }else for(const u of [-12,11]){           // steles full of signs
+      box(R[0],u-9,35,19,35);box(R[4],u-8,34,17,33);box(R[6],u-8,34,17,2);box(R[5],u-8,32,2,30);
+      for(let q=0;q<18;q++)if(roll(q+(u>0?30:0))>.2)box(R[1],u-5+q%3*5,29-Math.floor(q/3)*4,2+(roll(q+50)*2|0),2);
+      box(R[2],u-10,4,21,4);
+    }
+  }
+  // Things on the high walls between the torches: one kind of set a floor, and the furniture of the
+  // rooms that have a name.
+  hangings(x0,y0,pix){
+    const mat=this.theme.border;
+    const dot=(x,y,c,w=1,h=1)=>{for(let j=0;j<h;j++)for(let k=0;k<w;k++){const a=x+k-x0,b=y+j-y0;if(a>=PAD&&b>=PAD&&a<PAD+CHUNK&&b<PAD+CHUNK)pix[a+b*SIDE]=c}};
+    for(const [n,r] of this.rooms.entries()){
+      const foot=r.y0*T+WALL_R;
+      if(foot<y0||foot-HIGH>y0+SIDE||r.x1*T+T<x0||r.x0*T>x0+SIDE)continue;
+      if(r.d>=0){
+        // How far apart: racks close together, one or two forges to a wall. The same from both ends.
+        const step=(mat==='cave'?[92,118,84,118,170,190,76]:mat==='tomb'?[170,76,92,76,60,56,84]:[92,72,54,170,92,210,54])[r.d];
+        const mid=(r.x0+r.x1+1)*T/2, side=Math.floor((r.x1-r.x0+1)*T/2-34);
+        for(let k=-Math.floor(side/step);k<=side/step;k++){
+          const x=Math.round(mid+k*step);
+          if(x>x0-30&&x<x0+SIDE+30&&!this.open(x,foot-T,30)&&!this.torches.some(q=>Math.abs(q.y-foot)<60&&Math.abs(q.x-x)<30))this.furnish(r.d,k+20,x,foot,dot);
+        }
+        continue;
+      }
+      const w=r.x1-r.x0+1,count=Math.max(2,Math.round(w/5));
+      for(let k=0;k<=count;k++){
+        const x=Math.round((r.x0+k*w/count)*T), pick=hash(k,n,this.seed+31);
+        if(k===0||k===count||this.open(x,foot-T,36)||x<x0-40||x>x0+SIDE+40)continue;
+        if(mat==='dungeon'){
+          if(r.k==='boss'||pick<.5){          // a banner on a rod
+            const red=RAMP.rug, a=x-9,b=foot-HIGH+4;
+            dot(a-3,b,ink('#14101d'),24,3);dot(a-2,b+1,RAMP.wood[5],22,1);
+            for(let q=0;q<24;q++){const cut=q>18?Math.abs(8.5-0)-(q-18)*1.6:9;for(let u=0;u<18;u++){if(q>18&&Math.abs(u-8.5)<(q-18)*1.7)continue;const fold=(u+(q>>3))%6;dot(a+u,b+3+q,u===0||u===17?red[0]:u===2||u===15?red[5]:red[fold<2?4:fold<4?3:2])}}
+            dot(x-3,b+9,red[6],6,2);dot(x-1,b+7,red[6],2,8);
+          }else if(pick<.78){                 // a barred window
+            dot(x-12,foot-29,ink('#14101d'),24,18);dot(x-10,foot-27,ink('#0c1020'),20,14);
+            for(let q=0;q<4;q++){dot(x-8+q*5,foot-27,RAMP.steel[5],2,14);dot(x-7+q*5,foot-27,RAMP.steel[2],1,14)}
+            dot(x-13,foot-31,WALL.dungeon[5],26,2);dot(x-13,foot-11,WALL.dungeon[4],26,2);
+          }else for(const [u,len] of [[-6,18],[5,12]])for(let q=0;q<len;q+=3){dot(x+u+(q%6?1:0),foot-HIGH+3+q,RAMP.steel[6],2,2);dot(x+u+(q%6?1:0),foot-HIGH+5+q,RAMP.steel[1],2,1)}
+        }else if(mat==='cave'){
+          const blue=pick<.5;
+          for(let q=0;q<5;q++){               // crystals or glowing mushrooms at the foot of the wall
+            const u=x-18+q*9+Math.floor(hash(q,k,n+5)*4), h=8+Math.floor(hash(q,k,n+6)*(blue?18:8));
+            if(blue)for(let v=0;v<h;v++){const half=v<3?v:3;for(let z=-half;z<=half;z++)dot(u+z,foot-h+v-1,ink(z===-half||z===half?'#0e2342':z<0?'#a1f0f7':z===0?'#52c2e2':'#2784b7'))}
+            else{dot(u,foot-h,ink('#cfb99b'),2,h);dot(u+2,foot-h,ink('#6d5553'),1,h);dot(u-4,foot-h-2,ink('#1a1440'),10,3);dot(u-3,foot-h-4,ink('#7f4eba'),8,3);dot(u-2,foot-h-5,ink('#ab77d8'),5,1);dot(u-1,foot-h-3,ink('#a1f0f7'),2,1)}
+          }
+        }else{
+          const r2=WALL.tomb;                 // a niche with an urn, or a carved figure
+          dot(x-11,foot-31,r2[0],22,31);dot(x-13,foot-33,r2[6],26,2);dot(x-13,foot-31,r2[2],2,31);dot(x+11,foot-31,r2[4],2,31);
+          if(pick<.55){
+            const c=ramp('2a1520 86452f d2905e efbf8d 3a4d78');
+            for(let v=0;v<16;v++){const half=v<2?4:v<4?3:Math.round(7-Math.abs(v-9)*.55);for(let z=-half;z<=half;z++)dot(x+z,foot-18+v,z===-half||z===half?c[0]:v===9?c[4]:z<-1?c[3]:z<3?c[2]:c[1])}
+          }else{
+            dot(x-5,foot-26,r2[4],10,9);dot(x-3,foot-23,r2[0],2,2);dot(x+1,foot-23,r2[0],2,2);dot(x-7,foot-17,r2[3],14,13);dot(x-5,foot-16,r2[5],2,11);dot(x-1,foot-15,r2[1],2,11);dot(x-9,foot-4,r2[2],18,3);
+          }
+        }
+      }
+    }
+  }
+  // Something standing in a room: a pillar on one cell, a low wall or a stone coffin on more.
+  block(p,x0,y0,pix){
+    const r=WALL[this.theme.border]||WALL.stone, tomb=this.theme.border==='tomb', {n8}=tex, up=LIFT, face=up+8;
+    const w=p.w,h=p.h+up, single=p.w<70&&p.h<70, coffin=tomb&&!single;
+    for(let v=Math.max(0,PAD+y0-p.y+up);v<h&&p.y-up+v<y0+PAD+CHUNK;v++)for(let u=Math.max(0,PAD+x0-p.x);u<w&&p.x+u<x0+PAD+CHUNK;u++){
+      const i=p.x+u-x0+(p.y-up+v-y0)*SIDE, x=p.x+u,y=p.y+v, t=(x&M)+(y&M)*N;
+      const topH=h-face, edge=Math.min(u,w-1-u,v,topH-1-v);
+      let l;
+      if(v>=topH){
+        const f=h-1-v, q=(x-p.x+(f>9?10:0))%20;
+        l=f===0?0:f<3?1:q===0||f===10?1:q===1||f===19||f===9?3:2;
+        if(coffin)l=f<3?0:f>face-4?4:(u%22<2)?1:(u%22<4)?4:f===8||f===9?5:2.6;
+        if(u===0||u===w-1)l=0;else if(u===1)l+=.8;
+        if(v===topH)l=0;
+      }else if(edge===0)l=v===0||u===0?6:3;
+      else if(edge<4)l=v<4||u<4?5:3;
+      else if(edge===4)l=v===4||u===4?2:5;
+      else if(coffin){
+        // The lid: a ridge along it and carved bands.
+        const long=w>=p.h?v-topH/2:u-w/2, along=w>=p.h?u:v;
+        l=Math.abs(long)<1.5?6:Math.abs(long)<4?(long<0?5:3):along%26<2?2:along%26<4?5:4;
+      }else if(single){
+        const d=Math.hypot(u-w/2+.5,(v-topH/2+.5)*w/topH), lit=-(u-w/2)*.6-(v-topH/2)*.8;
+        l=d<w*.17?(tomb?5:3):d<w*.21?2:d<w*.33?(lit>4?5:lit<-6?3:4):d<w*.36?2:3.4;
+      }else l=(u+(v>topH/2?12:0))%24===0||Math.abs(v-topH/2)<.6?2:4+(n8[t]>170?.6:n8[t]<80?-.7:0);
+      pix[i]=r[Math.max(0,Math.min(6,Math.round(l)))];
+    }
+  }
+  // A ring set into the floor of the boss's room and of the hall the heroes start in.
+  inlay(x,y,l){
+    for(const r of this.rooms){
+      if(r.k!=='boss'&&r.k!=='start'&&r.k!=='elite')continue;
+      const dx=x-(r.x0+r.x1+1)*T/2,dy=y-(r.y0+r.y1+1)*T/2,far=r.k==='boss'?232:r.k==='elite'?170:112;
+      if(Math.abs(dx)>far||Math.abs(dy)>far)continue;
+      const d=Math.hypot(dx,dy);
+      if(d>far)return l;
+      if(d>far-4||d>far-26&&d<far-22)return 5;
+      if(d>far-22)return (Math.floor((Math.atan2(dy,dx)+Math.PI)/Math.PI*(far>200?22:14)))%2?2:4;
+      return Math.max(1,l-1);
+    }
+    return l;
   }
   fromTop(wall,i){let n=0;while(n<24&&wall[i-SIDE*(n+1)])n++;return n}
   fromLeft(wall,i){let n=0;while(n<24&&wall[i-(n+1)])n++;return n}

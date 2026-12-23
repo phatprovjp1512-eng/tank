@@ -58,7 +58,7 @@ Bot đấu thật mỗi chế độ, mỗi chế độ một tiến trình, mấ
 | Đấu Đội (8) | 8 KB | 5,7 KB | 1,4 Mbit/s | 10 Mbit/s | 18% |
 | Bắn Nhanh (12) | 10 KB | 7,5 KB | 1,9 Mbit/s | 20 Mbit/s | 12% |
 | Hỗn Chiến (12) | 10 KB | 7,7 KB | 1,9 Mbit/s | 21 Mbit/s | 15% |
-| Thám Hiểm (12) | 17 KB | 9,9 KB | 2,4 Mbit/s | 27 Mbit/s | 12% |
+| Hầm Ngục (4 người, tới 24 quái) | 18,5 KB | 4,0 KB | 1,0 Mbit/s | 3,0 Mbit/s | – |
 | Chạy Bo (20) | 59 KB | 12,8 KB | 3,2 Mbit/s | **60 Mbit/s** | 14% |
 
 Đây là cỡ chữ JSON, chưa tính phần thêm của WebRTC. Hơn 90% khung thường là `players`, phần lớn là trường ít khi đổi (tên, tướng, các bộ đếm bằng 0).

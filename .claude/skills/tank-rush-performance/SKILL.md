@@ -24,7 +24,7 @@ Sửa xong dựng lại, rồi:
 node .claude/skills/tank-rush-performance/scripts/perf-report.cjs --against /tmp/claude-0/before.json
 ```
 
-Bảy cảnh: `quick team brawl lobby plane ground fight`. Đủ bảy cảnh mất khoảng 40 giây; ghi tên một cảnh để chạy riêng. `--slow 4` làm CPU chậm bốn lần, gần giống điện thoại tầm trung. Đừng chạy việc nặng khác cùng lúc, và đo ít nhất hai lần: chênh lệch nhỏ hơn mức dao động giữa hai lần đo thì không tính.
+Chín cảnh: `quick team brawl dungeon boss lobby plane ground fight`. Đủ chín cảnh mất khoảng 55 giây; ghi tên một cảnh để chạy riêng. `--slow 4` làm CPU chậm bốn lần, gần giống điện thoại tầm trung. Đừng chạy việc nặng khác cùng lúc, và đo ít nhất hai lần: chênh lệch nhỏ hơn mức dao động giữa hai lần đo thì không tính.
 
 Kết quả 22/12/2026, tính bằng ms. "Luật" gồm cả bot, "vẽ" là lệnh canvas, cả hai là trung vị. "95%" là luật cộng vẽ. Một khung 60 Hz có 16,7 ms:
 
@@ -33,6 +33,8 @@ Kết quả 22/12/2026, tính bằng ms. "Luật" gồm cả bot, "vẽ" là l�
 | Bắn Nhanh | 0,1 / 0,5 / 1,0 | 0,5 / 1,9 / 3,9 | 60 |
 | Đấu Đội | 0,2 / 0,5 / 1,1 | 0,9 / 3,2 / 7,1 | 49 |
 | Hỗn Chiến | 0,2 / 0,6 / 1,2 | 0,5 / 1,7 / 3,6 | 60 |
+| Hầm Ngục: phòng đông quái | – | 95%: 7,7 | 46 |
+| Hầm Ngục: trùm | – | 95%: 8,4 | 43 |
 | Chạy Bo: sảnh | 0,2 / 0,5 / 1,0 | 0,5 / 2,0 / 3,8 | 60 |
 | Chạy Bo: máy bay | 0,1 / 0,9 / 1,3 | 0,4 / 3,1 / 8,2 | **37–44** |
 | Chạy Bo: rơi và bung dù | 0,1 / 0,3 / 2,1 | 0,8 / 2,9 / 3,7 | 29–45 |

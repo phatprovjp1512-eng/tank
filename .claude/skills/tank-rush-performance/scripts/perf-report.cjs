@@ -4,7 +4,7 @@
 // and times Engine.step (rules and bots) and Arena.draw (canvas calls) on every frame.
 //
 //   node .claude/skills/tank-rush-performance/scripts/perf-report.cjs [scene] [--slow N] [--save file.json] [--against file.json]
-//     scene      quick, team, brawl, lobby, plane, fall, ground, fight (default: all of them)
+//     scene      quick, team, brawl, lobby, plane, fall, ground, fight, dungeon, boss (default: all of them)
 //     --slow N   slow the CPU down N times, a rough stand-in for a phone
 //     --save     keep the numbers; --against compares with numbers saved before a change
 //
@@ -21,6 +21,7 @@ const slow = +value('--slow') || 1;
 // Scene: the mode card to click, how many seconds of match to skip, and whether to jump out then.
 const SCENES = {
   quick: ['quick', 6], team: ['team', 25], brawl: ['brawl', 20],
+  dungeon: ['explore', 4, 'trial'], boss: ['explore', 4, 'boss'],   // Hầm Ngục, floor 3
   lobby: ['royale', 2], plane: ['royale', 18], fall: ['royale', 19, true], ground: ['royale', 45], fight: ['royale', 120],
 };
 const wanted = args.filter(a => SCENES[a]);
@@ -51,6 +52,7 @@ const wanted = args.filter(a => SCENES[a]);
     });
     await page.click('#offline');
     await page.click('.mode-card[data-mode="' + mode + '"]');
+    if (mode === 'explore') await page.click('#dungeon-mates');
     await page.waitForFunction(() => window.__engine);
     const phase = await page.evaluate(seconds => {
       const e = window.__engine;
@@ -61,7 +63,15 @@ const wanted = args.filter(a => SCENES[a]);
       const e = window.__engine, me = e.state.players[0];
       for (let f = 0; f < 600 && me.air === 'plane'; f++) window.__step.call(e, 1 / 60, [{fire: f % 20 < 4}]);
     });
-    if (jump) await leap();
+    if (mode === 'explore') await page.evaluate(kind => {
+      const e = window.__engine, s = e.state, go = n => { for (let f = 0; f < n; f++) { for (const p of s.players) if (p.team === 'hero') p.invuln = 9; window.__step.call(e, 1 / 60, [{pick: 1}]); } };
+      while (s.round < 3) e.newRound();
+      go(200);
+      const r = s.plan.rooms.find(q => q.k === kind);
+      s.players.slice(0, 3).forEach((p, k) => { p.x = (r.x0 + r.x1 + 1) * 32 + k * 60; p.y = (r.y0 + r.y1 + 1) * 32 + 120; p.hp = p.maxHp = 9000; });
+      go(420);
+    }, jump);
+    else if (jump) await leap();
     if (slow > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: slow});
     await page.waitForTimeout(700);  // ground squares painted, sprites decoded
     rows[id] = await page.evaluate(() => new Promise(done => {

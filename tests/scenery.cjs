@@ -7,14 +7,14 @@
 'use strict';
 const fs=require('fs'), vm=require('vm'), path=require('path');
 const ROOT=path.join(__dirname,'..'), read=f=>fs.readFileSync(path.join(ROOT,'dist',f),'utf8');
-require(path.join(ROOT,'dist/engine.js'));
+require(path.join(ROOT,'dist/engine.js'));require(path.join(ROOT,'dist/dungeon.js'));
 const themes=read('render.js').match(/^const MAP_THEMES = (\{[\s\S]*?^\});/m);
 if(!themes)throw new Error('MAP_THEMES not found in dist/render.js');
 const THEMES=vm.runInNewContext('('+themes[1]+')');
 const painter=()=>vm.runInNewContext(read('scenery.js')+';Scenery',{Math,Date,console});  // no document, no window
 const Scenery=painter(), CHUNK=Scenery.CHUNK;
 const MODES={
-  royale:{mode:'royale',cols:129,rows:89,zone:true,lobby:15,drop:true}, explore:{mode:'explore',cols:27,rows:19,chests:5},
+  royale:{mode:'royale',cols:129,rows:89,zone:true,lobby:15,drop:true}, explore:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS},
   quick:{mode:'quick',cols:15,rows:9,hearts:3}, brawl:{mode:'brawl',cols:25,rows:15,zone:true}, team:{mode:'team',cols:21,rows:11,goal:15},
   test:{mode:'test',cols:15,rows:9}
 };
@@ -23,7 +23,7 @@ const fail=m=>{if(errors.length<20)errors.push(m)};
 const hash=a=>{let h=2166136261;for(const v of a)h=Math.imul(h^v,16777619);return h>>>0};
 function check(name,state,theme){
   const {cols,rows}=state, terrain=state.terrain;
-  const make=(S=Scenery)=>new S.Map({cols,rows,theme,mode:state.mode,walls:state.walls,seed:97,stairs:null,
+  const make=(S=Scenery)=>new S.Map({cols,rows,theme,mode:state.mode,walls:state.walls,seed:97,stairs:null,rooms:state.plan?.rooms,
     land:(x,y)=>{if(x<0||y<0||x>=cols||y>=rows)return '';const ch=terrain?.[x+y*cols]||'.';return ch==='.'?theme.ground:ch}});
   const map=make(), kx=Math.ceil(map.w/CHUNK), ky=Math.ceil(map.h/CHUNK), step=Math.max(1,Math.ceil(kx*ky/40));
   for(let n=0;n<kx*ky;n+=step){
@@ -43,8 +43,9 @@ function check(name,state,theme){
     if(leaf<32*32*.9)fail(name+': the bush at '+cx+','+cy+' covers only '+Math.round(leaf/10.24)+'% of its middle');
   }
 }
-for(const [mode,opts] of Object.entries(MODES))for(let k=0;k<(mode==='royale'?1:12);k++){
-  const e=new Engine([{name:'A'},{name:'B',bot:true}],3,0,opts), s=e.state;
+for(const [mode,opts] of Object.entries(MODES))for(let k=0;k<(mode==='royale'?1:mode==='explore'?3:12);k++){
+  const e=new Engine([{name:'A',team:mode==='explore'?'hero':''},{name:'B',bot:true,team:mode==='explore'?'hero':''}],3,0,opts), s=e.state;
+  if(mode==='explore')for(let q=0;q<k;q++)e.newRound();   // the three floors
   if(s.mode!==mode||s.terrain?.length!==opts.cols*opts.rows)throw new Error('the engine did not make a '+mode+' map');
   s.cols??=opts.cols;s.rows??=opts.rows;
   const theme=THEMES[s.mapTheme]||THEMES[mode], key=mode+'/'+(s.mapTheme||'-')+'/'+(s.mapName||'');

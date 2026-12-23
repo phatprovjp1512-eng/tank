@@ -38,7 +38,7 @@ const SCENES={
       window.__want=e=>gate?!!e.state.portals?.length:layout===undefined||(e.state.terrain.match(/w/g)||[]).length>(e.state.cols>40?200:14);
     },where);
     if(mode==='test'){await page.click('#test-hero');await page.click('[data-test-hero]');}
-    else{await page.click('#offline');await page.click('.mode-card[data-mode="'+mode+'"]');}
+    else{await page.click('#offline');await page.click('.mode-card[data-mode="'+mode+'"]');if(mode==='explore')await page.click('#dungeon-mates');}
     await page.waitForFunction(()=>window.__e,null,{timeout:8000});
     const ok=await page.evaluate(([seconds,where])=>{
       const e=__e,me=()=>e.state.players[0],run=n=>{for(let f=0;f<n;f++)__step.call(e,1/60,[{}])};

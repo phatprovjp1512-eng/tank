@@ -49,7 +49,7 @@ Bụi cỏ (`leaves`) vẽ riêng vì phải nằm trên nhân vật. `Scenery.p
 
 Trang cấm Worker thì `ahead()` làm cùng việc đó trên luồng chính, từng bước ngắn. Mảnh chưa kịp vẽ hiện bản phác (`sketch`). Thứ đang ở trên màn hình được vẽ trước, kể cả bụi: bóng của bụi nằm sẵn trong nền, nên thiếu bụi thì nhìn như một cái hố. Phải thử cả hai đường (`--no-worker`).
 
-Ánh sáng nằm trong `render.js`: `drawLight` (Thám Hiểm tối, có đèn quanh người, đuốc, rương; chế độ khác chỉ tối nhẹ hai mép) và `drawClouds` (bóng mây, chỉ trên nền cỏ).
+Ánh sáng nằm trong `render.js`: `drawLight` (chế độ thường chỉ tối nhẹ hai mép; Hầm Ngục có ánh sáng riêng trong `dungeon-art.js`) và `drawClouds` (bóng mây, chỉ trên nền cỏ).
 
 **Trên trời.** `render.js#drawSky` vẽ, `dist/skydive.js` giữ luật nhìn:
 

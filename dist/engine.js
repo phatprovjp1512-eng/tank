@@ -29,6 +29,7 @@
   }
   const heading = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
   const d2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
+  const body = p => p.r || RADIUS;  // monsters of Hầm Ngục have their own size
   const cellAt = (p, cols, rows) =>
     clamp(Math.floor(p.x / TILE), 0, cols - 1) + clamp(Math.floor(p.y / TILE), 0, rows - 1) * cols;
   const center = (i, cols) => ({x: (i % cols + 0.5) * TILE, y: (Math.floor(i / cols) + 0.5) * TILE});
@@ -730,165 +731,6 @@
       gate(g, 1, qy, ...far(1, qy));
     }
     return finish(g, 'xy');
-  }
-
-  // Thám Hiểm: a dungeon of rooms joined by corridors, the rest dug out as narrow catacombs.
-  // Heroes start together in the entrance hall; the treasure lies in the rooms furthest from it
-  // and the guards wait in the rooms.
-  // Floor 1 a castle dungeon, floor 2 a cave of glowing mushrooms and pools, floor 3 an old
-  // tomb of tiled halls and carpets. hall/treasure/floors: terrain of those rooms; pools: rooms
-  // flooded; fungus: one bush per that many cells in the catacombs.
-  const DUNGEON_FLOORS = [
-    {name: 'Hầm Ngục', hall: 't', treasure: 'c', floors: ['f', 'c'], pools: 1, pool: 'Hồ Ngầm', fungus: 60,
-      rooms: ['Phòng Lính Gác', 'Kho Vũ Khí', 'Thư Viện Cổ', 'Nhà Nguyện', 'Phòng Tra Khảo', 'Hầm Rượu', 'Xưởng Rèn']},
-    {name: 'Hang Nấm', hall: 't', treasure: 'c', floors: ['d'], pools: 3, pool: 'Suối Ngầm', fungus: 24, cave: true,
-      rooms: ['Vườn Nấm', 'Ổ Nhện', 'Hang Dơi', 'Mỏ Pha Lê', 'Hang Gió', 'Trại Thợ Mỏ']},
-    {name: 'Lăng Mộ Cổ', hall: 't', treasure: 'c', floors: ['t'], pools: 0, pool: '', fungus: 120, pillars: true,
-      rooms: ['Phòng Ngai', 'Điện Thờ', 'Hầm Quan Tài', 'Sảnh Tượng', 'Phòng Bích Họa', 'Mộ Tướng Quân']}
-  ];
-  function dungeonMap(cols, rows, floor = 1) {
-    const g = grid(cols, rows);
-    g.h.fill(1); g.v.fill(1);
-    const rooms = [], inRoom = new Int16Array(cols * rows).fill(-1);
-    const target = Math.max(6, Math.round(cols * rows / 52));
-    for (let tries = 0; tries < 400 && rooms.length < target; tries++) {
-      const w = 3 + rand(cols > 20 ? 4 : 3), h = 3 + rand(rows > 14 ? 3 : 2);
-      const x0 = 1 + rand(cols - w - 1), y0 = 1 + rand(rows - h - 1);
-      const gap = tries < 200 ? 2 : 1;  // well apart first, then squeeze a few more in
-      if (rooms.some(r => x0 <= r.x1 + gap && x0 + w - 1 >= r.x0 - gap && y0 <= r.y1 + gap && y0 + h - 1 >= r.y0 - gap)) continue;
-      const room = {x0, y0, x1: x0 + w - 1, y1: y0 + h - 1, cx: x0 + Math.floor(w / 2), cy: y0 + Math.floor(h / 2)};
-      rooms.push(room);
-      open(g, room.x0, room.y0, room.x1, room.y1);
-      for (let y = room.y0; y <= room.y1; y++) for (let x = room.x0; x <= room.x1; x++) inRoom[x + y * cols] = rooms.length - 1;
-    }
-    const dug = new Uint8Array(cols * rows);
-    rooms.forEach(r => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) dug[x + y * cols] = 1; });
-    // Knock out the wall between two neighbouring cells.
-    const join = (a, b) => {
-      const ax = a % cols, ay = Math.floor(a / cols), bx = b % cols, by = Math.floor(b / cols);
-      if (ay === by) wallLeft(g, Math.max(ax, bx), ay, 0); else wallTop(g, ax, Math.max(ay, by), 0);
-    };
-    const corridor = (r, s) => {
-      let x = r.cx, y = r.cy;
-      const flip = rand(2);
-      const steps = [];
-      const goX = () => { while (x !== s.cx) { const nx = x + Math.sign(s.cx - x); steps.push([x, y, nx, y]); x = nx; } };
-      const goY = () => { while (y !== s.cy) { const ny = y + Math.sign(s.cy - y); steps.push([x, y, x, ny]); y = ny; } };
-      if (flip) { goX(); goY(); } else { goY(); goX(); }
-      for (const [x0, y0, x1, y1] of steps) {
-        join(x0 + y0 * cols, x1 + y1 * cols);
-        dug[x1 + y1 * cols] = 1;
-      }
-    };
-    // Rooms joined like a tree (closest first), plus a few loops.
-    const linked = [0], left = rooms.map((_, k) => k).slice(1);
-    while (left.length) {
-      let best = null, bestD = Infinity;
-      for (const a of linked) for (const b of left) {
-        const d = Math.abs(rooms[a].cx - rooms[b].cx) + Math.abs(rooms[a].cy - rooms[b].cy);
-        if (d < bestD) { bestD = d; best = [a, b]; }
-      }
-      corridor(rooms[best[0]], rooms[best[1]]);
-      linked.push(best[1]);
-      left.splice(left.indexOf(best[1]), 1);
-    }
-    for (let k = 0; k < 2 + rand(2) && rooms.length > 3; k++) corridor(rooms[rand(rooms.length)], rooms[rand(rooms.length)]);
-    // Catacombs: every cell nobody dug yet becomes part of a winding passage.
-    for (let start = 0; start < cols * rows; start++) {
-      if (dug[start]) continue;
-      const stack = [start];
-      dug[start] = 1;
-      let joined = false;
-      while (stack.length) {
-        const cur = stack[stack.length - 1], x = cur % cols, y = Math.floor(cur / cols);
-        const next = [];
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
-          const n = nx + ny * cols;
-          if (!dug[n]) next.push(n);
-          else if (!joined && inRoom[n] < 0 && !rand(3)) { join(cur, n); joined = true; }
-        }
-        if (!next.length) { stack.pop(); continue; }
-        const pick = next[rand(next.length)];
-        join(cur, pick);
-        dug[pick] = 1;
-        stack.push(pick);
-      }
-    }
-    // Fewer dead ends in the catacombs.
-    for (let i = 0; i < cols * rows; i++) {
-      if (inRoom[i] >= 0) continue;
-      const x = i % cols, y = Math.floor(i / cols);
-      const links = buildLinks(cols, rows, g.h, g.v)[i];
-      if (links.length > 1 || rand(3) === 0) continue;
-      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < cols && y + dy < rows &&
-        !links.includes(x + dx + (y + dy) * cols));
-      if (opts.length) { const [dx, dy] = opts[rand(opts.length)]; join(i, x + dx + (y + dy) * cols); }
-    }
-    // Rooms get their jobs: the entrance hall is the room closest to a corner, the treasure
-    // rooms are the ones furthest from it.
-    const corner = [[0, 0], [cols - 1, 0], [0, rows - 1], [cols - 1, rows - 1]][rand(4)];
-    const byCorner = rooms.map((r, k) => k).sort((a, b) =>
-      Math.hypot(rooms[a].cx - corner[0], rooms[a].cy - corner[1]) - Math.hypot(rooms[b].cx - corner[0], rooms[b].cy - corner[1]));
-    const hall = rooms[byCorner[0]];
-    const far = rooms.map((r, k) => k).filter(k => rooms[k] !== hall)
-      .sort((a, b) => Math.hypot(rooms[b].cx - hall.cx, rooms[b].cy - hall.cy) - Math.hypot(rooms[a].cx - hall.cx, rooms[a].cy - hall.cy));
-    // Each floor of a run looks and plays a little differently (DUNGEON_FLOORS).
-    const look = DUNGEON_FLOORS[(floor - 1) % DUNGEON_FLOORS.length];
-    paint(g, hall.x0, hall.y0, hall.x1, hall.y1, look.hall);
-    mark(g, 'Sảnh Vào', hall.cx, hall.cy, Math.max(2, (hall.x1 - hall.x0) / 2 + 1));
-    const names = [...look.rooms].sort(() => Math.random() - 0.5);
-    const treasure = far.slice(0, Math.min(3, far.length));
-    let pools = 0;
-    far.forEach((k, n) => {
-      const r = rooms[k], radius = Math.max(2, (r.x1 - r.x0) / 2 + 1);
-      if (treasure.includes(k)) {
-        paint(g, r.x0, r.y0, r.x1, r.y1, look.treasure);
-        mark(g, 'Kho Báu', r.cx, r.cy, radius);
-      } else if (pools < look.pools && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
-        pools++;
-        paint(g, r.x0, r.y0, r.x1, r.y1, look.floors[0]);
-        // A pond with a ragged shore, never touching the room's walls.
-        const rx = (r.x1 - r.x0) / 2, ry = (r.y1 - r.y0) / 2, mx = (r.x0 + r.x1) / 2, my = (r.y0 + r.y1) / 2;
-        for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) {
-          if (((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2 < 0.75 + Math.random() * 0.35) g.t[x + y * cols] = 'w';
-        }
-        if (!g.t.slice(0).some((c, i) => c === 'w' && inRoom[i] === k)) g.t[r.cx + r.cy * cols] = 'w';
-        mark(g, look.pool, r.cx, r.cy, radius);
-      } else {
-        paint(g, r.x0, r.y0, r.x1, r.y1, look.floors[n % look.floors.length]);
-        // A throne room gets a carpet down the middle and pillars either side.
-        if (look.pillars && r.x1 - r.x0 >= 3 && r.y1 - r.y0 >= 2) {
-          paint(g, r.x0, r.cy, r.x1, r.cy, 'c');
-          lineV(g, r.x0 + 1, r.y0, r.y0 + 1); lineV(g, r.x1, r.y0, r.y0 + 1);
-          lineV(g, r.x0 + 1, r.y1, r.y1 + 1); lineV(g, r.x1, r.y1, r.y1 + 1);
-        }
-        mark(g, names[n % names.length], r.cx, r.cy, radius);
-      }
-    });
-    if (look.cave) for (let i = 0; i < cols * rows; i++) if (g.t[i] === '.') g.t[i] = 'd';
-    // Glowing fungus in a few catacomb nooks: places to hide.
-    for (let k = 0, tries = 0; k < Math.round(cols * rows / look.fungus) && tries < 400; tries++) {
-      const i = rand(cols * rows);
-      if (inRoom[i] >= 0 || !'.d'.includes(g.t[i])) continue;
-      g.t[i] = 'b';
-      k++;
-    }
-    const cellsOf = r => { const out = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (g.t[x + y * cols] !== 'w') out.push(x + y * cols); return out; };
-    const centres = far.map(k => rooms[k].cx + rooms[k].cy * cols).filter(i => g.t[i] !== 'w');
-    const awayFromHall = i => Math.min(...cellsOf(hall).map(h => Math.hypot(i % cols - h % cols, Math.floor(i / cols) - Math.floor(h / cols)))) > 6;
-    const guardCells = far.flatMap(k => cellsOf(rooms[k])).filter(awayFromHall);
-    g.spots = {
-      hero: cellsOf(hall),
-      // Guards keep away from the entrance at first: only room cells well away from the hall.
-      mob: guardCells.length >= 4 ? guardCells : far.flatMap(k => cellsOf(rooms[k])),
-      // Treasure in the rooms: their centres when there are enough rooms, else any room cell.
-      chest: centres.length >= 6 ? centres : far.flatMap(k => cellsOf(rooms[k]))
-    };
-    g.name = look.name + ' · Tầng ' + floor;
-    g.start = hall.cx + hall.cy * cols;
-    return finish(g);
   }
 
   // Chạy Bo Sinh Tồn: open country like a battle royale island. A river with bridges, named
@@ -1764,7 +1606,7 @@
         if (engine.squad && d2(p, q) < 320 ** 2) allies++;
         continue;
       }
-      const range = d2(p, q);
+      const range = q.r > RADIUS ? Math.max(0, Math.sqrt(d2(p, q)) - q.r + RADIUS) ** 2 : d2(p, q);  // to a big monster's edge
       if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
@@ -2189,24 +2031,6 @@
   }
 
   // Spread up to 12 players far apart across any giant or mega maze using farthest-point selection.
-  // Farthest-point pick of count cells out of list (the first one at random).
-  function spreadOut(list, count, cols) {
-    if (!list.length || count <= 0) return [];
-    const picked = [list[rand(list.length)]];
-    while (picked.length < Math.min(count, list.length)) {
-      let best = list[0], bestDist = -1;
-      for (const cell of list) {
-        if (picked.includes(cell)) continue;
-        const p = center(cell, cols);
-        let minD = Infinity;
-        for (const chosen of picked) minD = Math.min(minD, d2(p, center(chosen, cols)));
-        if (minD > bestDist) { bestDist = minD; best = cell; }
-      }
-      picked.push(best);
-    }
-    return picked;
-  }
-
   // On the big island a bot only knows foes within HUNT px (or in sight); with nobody known it
   // walks from one named place to another inside the safe zone, as if looking around.
   const HUNT = 1500;
@@ -2418,6 +2242,18 @@
       puppeteer: {hp: 72, damage: 1.15}, // Rối Sư: 60 hp
       blade: {hp: 205, damage: 1.5},     // Song Kiếm: 120 hp, 17 a cut -> 25.5 (185 hp before the gate maps)
       knight: {hp: 210, damage: 1.9}     // Hiệp Sĩ: 85 hp, 13 a swing -> 24.7 (more since the keep and swamp maps)
+    },
+    // Hầm Ngục: many monsters at once, so everybody attacks faster than in a duel. haste: how
+    // fast the pause between two attacks and a charge run; load: how fast a magazine fills. The
+    // melee heroes stand in the crowd and get the health for it. Tuned with tests/dungeon-run.cjs.
+    explore: {
+      red: {hp: 120, haste: 1.9, load: 2.8}, green: {hp: 120, haste: 1.9, load: 2.8},
+      hunter: {hp: 110, haste: 2, load: 2, cooldown: 0.8},
+      engineer: {hp: 115, haste: 1.5, load: 2.4, cooldown: 0.8},
+      blade: {hp: 170, damage: 1.3, haste: 1.5, cooldown: 0.8},
+      puppeteer: {hp: 110, damage: 1.2, haste: 1.4, load: 1.5, cooldown: 0.7},
+      knight: {hp: 170, damage: 1.8, haste: 1.5, cooldown: 0.8},
+      chakram: {hp: 120, damage: 1.2, haste: 1.4, cooldown: 0.8}
     }
   };
   const NO_TUNE = {};
@@ -2554,7 +2390,6 @@
   // time runs out; a tie plays on and the next point wins (`overtime` s at most, then a draw).
   const SQUAD = {teams: ['A', 'B'], baseCols: 2, baseRows: 5, respawn: 3, growth: 1, maxWait: 7, shield: 2.5,
     heal: 40, hurt: 60, tick: 0.5, goal: 15, overtime: 60};
-  const CHEST_HEAL = 30;   // health restored by opening an Explore chest
   // Chạy Bo opening. opts.lobby > 0: the match starts in a waiting yard (the fenced airfield of a
   // big island, see royaleMap, or the middle of a smaller map) for that many seconds. Nobody can
   // be hurt there, bots wander in one by one (all of them in the first `arrive` share of the wait)
@@ -2584,20 +2419,22 @@
       this.untrained = roster.map(r => r?.untrained === true);
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
+      // Hầm Ngục: rooms, monsters and bosses live in dungeon.js; its floors have one size.
+      const dungeon = opts.mode === 'explore' ? globalThis.Dungeon : null;
+      if (dungeon) { this.cols = dungeon.COLS; this.rows = dungeon.ROWS; }
       this.worldW = this.cols * TILE;
       this.worldH = this.rows * TILE;
       this.useZone = Boolean(opts.zone);
       // Đấu Đội: one map of TEAM_LAYOUTS for every match (a random one when not given).
       this.layout = Number.isInteger(opts.layout) ? opts.layout : undefined;
       this.gameMode = opts.mode || (this.useZone ? 'royale' : 'quick');
-      this.chestGoal = Number.isInteger(opts.chests) ? opts.chests : (this.gameMode === 'explore' ? 5 : 0);
       // Chạy Bo opening: waiting yard (seconds) and plane drop, see LOBBY.
       this.lobbyTime = this.gameMode === 'royale' && Number.isFinite(opts.lobby) && opts.lobby > 0 ? Math.min(LOBBY.max, opts.lobby) : 0;
       this.drop = this.gameMode === 'royale' && opts.drop === true;
       // Đấu Đội: every hero is on team A or B (a roster entry without one alternates A, B, A...).
       this.squad = this.gameMode === 'team';
       this.goal = this.squad ? (Number.isInteger(opts.goal) && opts.goal > 0 ? Math.min(200, opts.goal) : SQUAD.goal) : 0;
-      this.speedMul = Number.isFinite(opts.speedMul) ? opts.speedMul : 1;
+      this.speedMul = Number.isFinite(opts.speedMul) ? opts.speedMul : dungeon ? dungeon.PACE : 1;
       // Random map pickups are off by default; pass opts.maxItems > 0 to turn them back on.
       this.maxItems = Number.isInteger(opts.maxItems) ? Math.max(0, opts.maxItems) : 0;
       // opts.items picks which pickups can spawn; opts.itemEvery = [min, max] seconds between spawns.
@@ -2612,7 +2449,8 @@
       this.hearts = Number.isInteger(opts.hearts) && opts.hearts > 0 ? Math.min(9, opts.hearts) : 0;
       // Crowd fight: 3+ heroes each on their own (no teams), health mode. Bots learn it apart from duels.
       this.crowd = !this.hearts && !this.squad && roster.filter(r => r && !r.team).length >= 3;
-      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (opts.mode === 'quick' || opts.mode === 'test' ? 0 : (this.cols > 15 ? 120 : 55));
+      this.roundTime = Number.isFinite(opts.roundTime) ? opts.roundTime : (['quick', 'test', 'explore'].includes(opts.mode) ? 0 : (this.cols > 15 ? 120 : 55));
+      if (dungeon) this.roundTime = 0;  // a run takes as long as it takes
       this.unlimited = this.roundTime <= 0;
 
       this.state = {
@@ -2621,7 +2459,7 @@
         hearts: this.hearts,
         worldW: this.worldW, worldH: this.worldH,
         cols: this.cols, rows: this.rows,
-        chestGoal: this.chestGoal, chestsOpened: 0, chests: [],
+        chests: [],
         players: roster.map(({name, bot, color, tankId, team}, i) => {
           const ci = Number.isInteger(color) && color >= 0 && color < 4 ? color : (i % 4);
           const id = typeof tankId === 'string' && tankId ? tankId : (TANK_BY_COLOR[ci] || 'green');
@@ -2645,6 +2483,7 @@
       this.noSkillCd = Boolean(opts.noSkillCd);
       this.serial = 0;
       this.clock = 0;
+      if (dungeon) this.dungeon = new dungeon(this);
       this.newRound();
     }
 
@@ -2808,34 +2647,6 @@
       });
     }
 
-    placeChests(avoidCells, spots) {
-      if (!this.chestGoal) return [];
-      const picked = [...avoidCells];
-      const candidates = spots?.length >= this.chestGoal ? [...spots] : [];
-      if (!candidates.length) {
-        for (let y = 1; y < this.rows - 1; y++) {
-          for (let x = 1; x < this.cols - 1; x++) candidates.push(x + y * this.cols);
-        }
-      }
-      const chests = [];
-      for (let k = 0; k < this.chestGoal; k++) {
-        let best = candidates[0], bestDist = -1;
-        for (const cell of candidates) {
-          if (picked.includes(cell)) continue;
-          const p = center(cell, this.cols);
-          let minD = Infinity;
-          for (const chosen of picked) {
-            const dist = d2(p, center(chosen, this.cols));
-            if (dist < minD) minD = dist;
-          }
-          if (minD > bestDist) { bestDist = minD; best = cell; }
-        }
-        picked.push(best);
-        chests.push({id: ++this.serial, ...center(best, this.cols), opened: false});
-      }
-      return chests;
-    }
-
     // Each learning bot scores its round: a win is worth 0.6 plus 0.4 x the life it kept, a loss
     // 0.4 x the share of a life bar it took off its foes, a draw 0.5. Better than its usual score
     // against that foe hero: its tactics move toward this round's try-out; worse: away from it.
@@ -2897,7 +2708,7 @@
         walls: next.walls, terrain: next.terrain, landmarks: next.landmarks, mapName: next.name,
         portals, mapTheme: next.theme || '',
         items: [], bullets: [], events: [], beams: [], missiles: [], spears: [], rings: [],
-        chests: [], chestsOpened: 0,
+        chests: [],
         phase: isTest ? 'play' : 'countdown', time: isTest ? 0 : 3, round: s.round + 1, winner: -1,
         zone: this.initZone(), plane: null
       });
@@ -2911,7 +2722,7 @@
       if (lobby) { s.phase = 'lobby'; s.time = this.lobbyTime; }
       this.expiry = [];
       this.itemDelay = this.itemEvery ? this.nextItemDelay() * 0.7 :
-        this.useZone ? 1.5 : (this.gameMode === 'explore' ? 2.5 : 3 + Math.random() * 3);
+        this.useZone ? 1.5 : 3 + Math.random() * 3;
       this.settle = 0.06;
       this.brains = [];
       this.fireHeld = [];
@@ -2972,11 +2783,8 @@
         });
         this.arrivals.sort((a, b) => a.at - b.at);
       }
-      if (this.chestGoal > 0) {
-        const heroSpawns = spawns.filter((_, i) => !s.players[i].bot || s.players[i].team === 'hero');
-        s.chests = this.placeChests(heroSpawns.length ? heroSpawns : [spawns[0]], this.spots.chest);
-      }
       this.lastPower = null;
+      this.dungeon?.begin(next.plan);
     }
 
     // This round's map: the layout of the mode (see Map layouts), the random maze otherwise.
@@ -2994,7 +2802,7 @@
         return quickMap(cols, rows, pick);
       }
       if (this.gameMode === 'brawl' && cols >= 13 && rows >= 9) return arenaMap(cols, rows);
-      if (this.gameMode === 'explore' && cols >= 15 && rows >= 11) return dungeonMap(cols, rows, s.round + 1);
+      if (this.dungeon) return globalThis.Dungeon.map(s.round + 1);
       if (this.gameMode === 'royale' && cols * rows > 750) return royaleMap(cols, rows);
       return plain(maze(cols, rows, s.bases || []));
     }
@@ -3014,20 +2822,10 @@
       return out;
     }
 
-    // Thám Hiểm on a dungeon map: heroes start together in the entrance hall, guards in their
-    // guard rooms (spread over them), anyone else anywhere far apart.
+    // Hầm Ngục: heroes start side by side in the first room; monsters wait off the map.
     campSpawns() {
-      const s = this.state, used = new Set();
-      const take = (list, k) => {
-        const free = list.filter(c => !used.has(c));
-        const cell = free.length ? free[k % free.length] : list[k % list.length];
-        used.add(cell);
-        return cell;
-      };
-      let heroes = 0, mobs = 0;
-      const mobSpots = spreadOut(this.spots.mob || [], s.players.filter(p => p.team === 'mob').length, this.cols);
-      return s.players.map(p => p.team === 'mob' ? take(mobSpots.length ? mobSpots : this.spots.hero, mobs++) :
-        take(this.spots.hero, heroes++));
+      let heroes = 0;
+      return this.state.players.map(p => this.spots.hero[p.team === 'mob' ? 0 : heroes++ % this.spots.hero.length]);
     }
 
     // Đấu Đội start: each team spread over its own base cells, front column first.
@@ -3053,6 +2851,7 @@
       if (Number.isInteger(by) && by >= 0) event.by = by;
       this.state.events.push(event);
       this.expiry.push(this.clock + 0.28);
+      this.dungeon?.heard(type, point, player);
     }
 
     nextItemDelay() {
@@ -3257,7 +3056,7 @@
       const slowed = (p.slowTime > 0 ? BACKSTAB.slow : 1) * (p.puppet ? PUPPET.slow : 1) * (p.poisonTime > 0 ? PUPPET.poisonSlow : 1) *
         (p.guard > 0 ? GUARD.slow : 1) * (p.cleave > 0 ? CLEAVE.slow : 1);
       const wet = land && cols && land[clamp(Math.floor(p.x / TILE), 0, cols - 1) + Math.max(0, Math.floor(p.y / TILE)) * cols] === 'w' ? WATER.slow : 1;
-      const speed = (p.power === 'speed' ? 190 : 131) * (statsOf(p.tankId).move || 1) * (input.pace || 1) * speedMul * charging * slowed * wet;
+      const speed = (p.power === 'speed' ? 190 : 131) * (statsOf(p.tankId).move || 1) * (input.pace || 1) * (p.swift || 1) * speedMul * charging * slowed * wet;
       if (vx || vy) {
         p.body = Math.atan2(vy, vx);
         let dx = vx * speed * dt, dy = vy * speed * dt;
@@ -3306,6 +3105,10 @@
       if (!Number.isFinite(amount)) amount = statsOf(this.state.players[attacker]?.tankId).damage;
       const tuned = attacker >= 0 && !this.hearts ? this.tuneOf(this.state.players[attacker]?.tankId).damage : 0;
       if (tuned && Number.isFinite(amount)) amount *= tuned;
+      if (this.dungeon) {
+        amount = this.dungeon.incoming(p, i, attacker, amount, opts);
+        if (amount === false) return false;
+      }
       if (this.hearts) amount = opts.hearts || 1;  // heart mode: a hit costs one heart (a full-charge javelin two)
       if (this.oneHitKill) amount = Infinity;
       const before = p.hp + p.armor;
@@ -3320,6 +3123,7 @@
       if (p.hp > 0) {
         if (!opts.dot && !opts.base) p.invuln = this.hearts ? HEART_GRACE : 0.35;
         this.emit(opts.dot ? 'poison' : 'hit', p, i, undefined, attacker);
+        this.dungeon?.landed(p, i, attacker, before - p.hp - p.armor, opts);
         return true;
       }
       p.alive = false;
@@ -3351,7 +3155,11 @@
         p.wait = this.respawnWait();
         p.respawnAt = this.clock + p.wait;
       }
-      this.emit('explode', p, i, undefined, attacker);
+      this.emit(!this.dungeon ? 'explode' : p.team === 'mob' ? 'quaiha' : 'guc', p, i, undefined, attacker);
+      if (this.dungeon) {
+        this.dungeon.landed(p, i, attacker, before, opts);
+        this.dungeon.fell(p, i, attacker);
+      }
       return true;
     }
 
@@ -3468,7 +3276,7 @@
       const hearts = puppetDash ? PUPPET.dashHearts : DASH.hearts;
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || p.dashHit.includes(j)) return;
-        if (d2(p, q) > (RADIUS + w) ** 2) return;
+        if (d2(p, q) > (body(q) + w) ** 2) return;
         if (q.team && p.team && q.team === p.team) return;
         p.dashHit.push(j);
         if (this.damage(j, i, dmg, {hearts, from: p})) {
@@ -3516,9 +3324,9 @@
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air) return;
         const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
-        if (gap > RADIUS + hit.reach) return;
+        if (gap > body(q) + hit.reach) return;
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
-        if (!spin && gap > RADIUS && Math.abs(off) > cfg.arc) return;
+        if (!spin && gap > body(q) && Math.abs(off) > cfg.arc) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
         // Đâm Lén: from behind the foe (judged by where the foe is aiming).
         const from = Math.atan2(-dy, -dx);
@@ -3555,6 +3363,7 @@
 
     // Push q `dist` px along angle a, stopping at the first wall (a hard shove never goes through one).
     shove(q, a, dist) {
+      if (q.kind) { const m = this.dungeon?.mobs.find(o => o.p === q); if (m) this.dungeon.knock(m, a, dist * 9); return; }
       const walls = this.state.walls, dx = Math.cos(a) * dist, dy = Math.sin(a) * dist;
       const hit = trace(walls, q, dx, dy, RADIUS);
       q.x += dx * hit.fraction;
@@ -3604,7 +3413,7 @@
           if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
           const dx = q.x - p.x, dy = q.y - p.y;
           const u = dx * c + dy * s, v = dy * c - dx * s;
-          if (u < -6 || u > len + RADIUS || Math.abs(v) > RADIUS + CLEAVE.exWidth) return;
+          if (u < -6 || u > len + body(q) || Math.abs(v) > body(q) + CLEAVE.exWidth) return;
           const cl = clamp(u, 0, len);
           const bp = {x: p.x + c * cl, y: p.y + s * cl};
           if (trace(walls, bp, q.x - bp.x, q.y - bp.y, 2).fraction < 1) return;
@@ -3640,8 +3449,8 @@
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
         const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
-        if (gap > RADIUS + CLEAVE.reach) return;
-        if (gap > RADIUS && Math.abs(angleGap(Math.atan2(dy, dx), p.a)) > CLEAVE.arc) return;
+        if (gap > body(q) + CLEAVE.reach) return;
+        if (gap > body(q) && Math.abs(angleGap(Math.atan2(dy, dx), p.a)) > CLEAVE.arc) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
         if (!this.damage(j, i, CLEAVE.damage, {hearts: CLEAVE.hearts, from: p})) return;
         hitIds.push(j);
@@ -3733,8 +3542,8 @@
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
         const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
-        if (gap > RADIUS + range) return;
-        if (gap > RADIUS && Math.abs(angleGap(Math.atan2(dy, dx), a)) > cone) return;
+        if (gap > body(q) + range) return;
+        if (gap > body(q) && Math.abs(angleGap(Math.atan2(dy, dx), a)) > cone) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
         if (!(this.hearts && n < GUARD.heartCharge)) {
           if (!this.damage(j, i, dmg, {hearts: GUARD.hearts, from: p})) return;
@@ -3846,7 +3655,7 @@
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air) return;
         const dx = q.x - m.x, dy = q.y - m.y, gap = Math.hypot(dx, dy);
-        if (gap > RADIUS + PUPPET.slashReach) return;
+        if (gap > body(q) + PUPPET.slashReach) return;
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a));
         if (gap > RADIUS && Math.abs(off) > PUPPET.slashArc) return;
         if (trace(walls, m, dx, dy, 2).fraction < 1) return;
@@ -3940,7 +3749,7 @@
       const {players, walls} = this.state;
       this.emit('drillSlam', p, i);
       players.forEach((q, j) => {
-        if (j === i || !q.alive || q.air || d2(p, q) > (PUPPET.drillRadius + RADIUS * 0.5) ** 2) return;
+        if (j === i || !q.alive || q.air || d2(p, q) > (PUPPET.drillRadius + body(q) - RADIUS * 0.5) ** 2) return;
         if (!this.damage(j, i, PUPPET.drillDmg, {hearts: PUPPET.drillHearts}) || !q.alive) return;
         q.poisonTime = PUPPET.poisonTime;
         q.poisonTick = PUPPET.poisonInterval;
@@ -4195,7 +4004,7 @@
       const {players, walls} = this.state;
       this.emit('slam', p, i);
       players.forEach((q, j) => {
-        if (j === i || !q.alive || d2(p, q) > (LEAP.radius + RADIUS * 0.5) ** 2) return;
+        if (j === i || !q.alive || d2(p, q) > (LEAP.radius + body(q) - RADIUS * 0.5) ** 2) return;
         if (!this.damage(j, i, LEAP.damage, {hearts: LEAP.hearts, from: p}) || !q.alive) return;
         const a = q.x === p.x && q.y === p.y ? Math.random() * Math.PI * 2 : Math.atan2(q.y - p.y, q.x - p.x);
         this.shove(q, a, LEAP.knock);
@@ -4266,7 +4075,7 @@
       }
       const a = Math.atan2(r.vy, r.vx);
       players.forEach((q, j) => {
-        if (j === r.owner || !q.alive || r.hit.includes(j) || d2(q, r) > (RADIUS + RING.hitbox) ** 2) return;
+        if (j === r.owner || !q.alive || r.hit.includes(j) || d2(q, r) > (body(q) + RING.hitbox) ** 2) return;
         r.hit.push(j);
         if (this.damage(j, r.owner, r.dmg, {hearts: RING.hearts, from: r})) {
           this.emit('ringHit', q, j);
@@ -4318,7 +4127,7 @@
       });
       const hits = this.orbitHit[i] || (this.orbitHit[i] = {});
       this.state.players.forEach((q, j) => {
-        if (j === i || !q.alive || (hits[j] || 0) > this.clock || !touch(q, RADIUS + ORBIT.hitbox)) return;
+        if (j === i || !q.alive || (hits[j] || 0) > this.clock || !touch(q, body(q) + ORBIT.hitbox)) return;
         hits[j] = this.clock + ORBIT.tick;
         const a = Math.atan2(q.y - p.y, q.x - p.x);
         if (this.damage(j, i, ORBIT.damage, {hearts: ORBIT.hearts, from: p})) {
@@ -4365,7 +4174,7 @@
       players.forEach((q, j) => {
         if (j === i || !q.alive) return;
         const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
-        if (gap > RADIUS + cut.reach) return;
+        if (gap > body(q) + cut.reach) return;
         const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
         if (gap > RADIUS && Math.abs(off) > cut.arc) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
@@ -4492,7 +4301,7 @@
       if (armed) {
         for (let i = 0; i < players.length; i++) {
           if (ownerTeam && players[i].team === ownerTeam) continue;
-          if (d2(m, players[i]) <= (RADIUS + 6) ** 2 && this.damage(i, m.owner)) return false;
+          if (d2(m, players[i]) <= (body(players[i]) + 6) ** 2 && this.damage(i, m.owner)) return false;
         }
       }
       return true;
@@ -4512,7 +4321,7 @@
       players.forEach((p, i) => {
         if (!p.alive || i === owner || p.air) return;
         if (ownerTeam && p.team === ownerTeam) return;
-        if (d2(at, p) <= cfg.radius ** 2) this.damage(i, owner, cfg.damage, {hearts: cfg.hearts});
+        if (d2(at, p) <= (cfg.radius + body(p) - RADIUS) ** 2) this.damage(i, owner, cfg.damage, {hearts: cfg.hearts});
       });
       return false;
     }
@@ -4577,13 +4386,14 @@
       b.y += dy * hit.fraction;
       if (this.state.portals?.length) this.warpShot(b);
       if (this.blockShot(b)) return false;  // absorbed into the shield — swells barrier & burst!
+      if (this.dungeon && (hit.flipX || hit.flipY) && this.dungeon.shotAtWall(b) && !b.blast) { this.emit('bounce', b, b.owner); return false; }
       if (b.blast) {
         if (hit.flipX || hit.flipY || this.shootDownDrone(b) || this.hitPuppet(b)) return this.blast(b);
         const team = players[b.owner]?.team || '';
         for (let i = 0; i < players.length; i++) {
           const p = players[i];
           if (!p.alive || i === b.owner || p.air || (team && p.team === team)) continue;
-          if (d2(b, p) <= (RADIUS + SHOT_RADIUS) ** 2) return this.blast(b);
+          if (d2(b, p) <= (body(p) + SHOT_RADIUS) ** 2) return this.blast(b);
         }
         return true;
       }
@@ -4599,9 +4409,10 @@
       }
       if (this.shootDownDrone(b) || this.hitPuppet(b)) return false;
       const ownerTeam = players[b.owner]?.team || '';
-      const hitRad = b.swordWave ? RADIUS + 11 : RADIUS + SHOT_RADIUS;
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
+        // Monster shots (foe) only count well inside a hero; a hero's shot counts a big monster's size.
+        const hitRad = b.foe ? 11 + b.rad : body(p) + (b.swordWave ? 11 : SHOT_RADIUS);
         if (!p.alive || i === b.owner) continue;  // a bullet never hurts its own shooter
         if (ownerTeam && p.team === ownerTeam && i !== b.owner) continue;
         if (b.hit?.includes(i)) continue;  // a piercing javelin/swordWave hits each player once
@@ -4609,7 +4420,8 @@
           if (d2(b, p) <= hitRad ** 2 && this.knockOnly(i, b)) return false;
           continue;
         }
-        if (d2(b, p) <= hitRad ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts})) {
+        if (d2(b, p) <= hitRad ** 2 && this.damage(i, b.owner, b.dmg, {hearts: b.hearts, shot: b})) {
+          if (b.foe === 4) p.slowTime = Math.max(p.slowTime || 0, 1.4);  // caught in a web
           if (b.poison && p.alive) {
             p.poisonTime = PUPPET.poisonTime;
             p.poisonTick = PUPPET.poisonInterval;
@@ -4655,8 +4467,6 @@
             if (this.useZone) {
               const initialLoot = this.roundTime >= 300 ? Math.min(18, this.maxItems) : Math.min(5, this.maxItems);
               for (let k = 0; k < initialLoot; k++) this.placeItem();
-            } else if (this.gameMode === 'explore') {
-              for (let k = 0; k < Math.min(6, this.maxItems); k++) this.placeItem();
             }
           } else if (s.phase === 'round') this.newRound();
         }
@@ -4670,7 +4480,6 @@
       if (!lobby && this.maxItems > 0 && this.itemDelay <= 0) {
         this.placeItem();
         this.itemDelay = this.itemEvery ? this.nextItemDelay() : this.useZone ? (this.roundTime >= 300 ? 4 + Math.random() * 2.5 : 2.5 + Math.random() * 2) :
-          this.gameMode === 'explore' ? 5 + Math.random() * 3 :
           this.speedMul > 1 ? 2.8 + Math.random() * 2.2 : 5 + Math.random() * 3;
       }
       const isTest = this.gameMode === 'test';
@@ -4686,6 +4495,7 @@
         }
         if (lobby) return lobbyThink(this, i, dt);
         if (p.air === 'plane' || p.air === 'chute') return skyThink(this, i);
+        if (this.dungeon) return p.team === 'mob' ? {} : this.dungeon.ally(i, dt, () => think(this, i, dt));
         return think(this, i, dt);
       });
       s.players.forEach((p, i) => {
@@ -4808,10 +4618,10 @@
       });
       for (let i = 0; i < s.players.length; i++) {
         const p = s.players[i];
-        if (!p.alive || p.air) continue;  // in the sky: no bumping, no pickups
+        if (!p.alive || p.air || p.kind) continue;  // in the sky: no bumping, no pickups
         for (let j = i + 1; j < s.players.length; j++) {
           const q = s.players[j];
-          if (!q.alive || q.air || d2(p, q) >= (2 * RADIUS) ** 2) continue;
+          if (!q.alive || q.air || q.kind || d2(p, q) >= (2 * RADIUS) ** 2) continue;
           if (p.dash || q.dash) continue;  // Ảnh Bộ & Nhập Xác slip through players
           const dx = q.x - p.x, dy = q.y - p.y;
           const correction = RADIUS / (Math.hypot(dx, dy) || 1) - 0.5;
@@ -4826,17 +4636,6 @@
         }
         const pick = s.items.findIndex(item => d2(item, p) <= 30 ** 2 && this.canTake(p, item.type));
         if (pick !== -1) this.takeItem(p, i, s.items.splice(pick, 1)[0].type);
-        // Explore mode: heroes open golden Treasure Chests for a heal + progress (no power gift).
-        if (s.chests.length && p.team !== 'mob') {
-          for (const chest of s.chests) {
-            if (!chest.opened && d2(chest, p) <= 34 ** 2) {
-              chest.opened = true;
-              s.chestsOpened++;
-              p.hp = Math.min(p.maxHp, p.hp + CHEST_HEAL);
-              this.emit('chest', chest, i);
-            }
-          }
-        }
       }
       s.players.forEach((p, i) => {
         this.fireHeld[i] = !!controls[i].fire;
@@ -4891,31 +4690,7 @@
       if (isTest) return;  // training yard: no rounds
       if (lobby) { this.keepInYard(); return; }  // waiting yard: nobody falls, no round end
 
-      if (this.gameMode === 'explore') {
-        const heroes = s.players.filter(p => p.team === 'hero' || (!p.team && !p.bot));
-        const heroesAlive = heroes.filter(p => p.alive);
-        const mobsDown = s.players.filter(p => p.team === 'mob' && p.alive).length === 0;
-        const allChests = this.chestGoal > 0 && s.chestsOpened >= this.chestGoal;
-        const heroVictory = heroesAlive.length > 0 && (allChests || mobsDown);
-        const heroDefeat = heroesAlive.length === 0 || (!this.unlimited && s.time <= 1e-8);
-        if (heroVictory || heroDefeat) this.settle -= dt;
-        if (this.settle <= 0 || heroDefeat) {
-          if (heroVictory) {
-            heroes.forEach(h => h.score++);
-            const lead = heroes[0];
-            s.winner = s.players.indexOf(lead);
-            s.phase = lead.score >= s.target ? 'end' : 'round';
-            this.learnRound();
-          } else {
-            const mobIdx = s.players.findIndex(p => p.team === 'mob');
-            if (mobIdx >= 0) { s.players[mobIdx].score++; s.winner = mobIdx; }
-            s.phase = mobIdx >= 0 && s.players[mobIdx].score >= s.target ? 'end' : 'round';
-            this.learnRound();
-          }
-          s.time = s.phase === 'end' ? 0 : 2.6;
-        }
-        return;
-      }
+      if (this.dungeon) return this.dungeon.step(dt, controls);
 
       if (this.squad) {
         // Đấu Đội: first team to the goal, or the team ahead when time is up; a tie plays on
@@ -5157,7 +4932,9 @@
   Engine.CHUTE = CHUTE;
   Engine.QUICK_LAYOUTS = QUICK_LAYOUTS.map(l => l.name);
   // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
-  Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, dungeonMap, royaleMap, ARENA_KINDS};
+  Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, royaleMap, ARENA_KINDS};
+  // Tools dungeon.js builds its floors and moves its monsters with.
+  Engine.kit = {grid, wallTop, wallLeft, paint, mark, buildLinks, wallsFromGrid, indexWalls, trace, separateFromWalls, waypoint, center};
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;

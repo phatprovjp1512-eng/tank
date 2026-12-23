@@ -5,16 +5,16 @@
 'use strict';
 const fs=require('fs'), vm=require('vm'), path=require('path');
 const ROOT=path.join(__dirname,'..');
-require(path.join(ROOT,'dist/engine.js'));
+require(path.join(ROOT,'dist/engine.js'));require(path.join(ROOT,'dist/dungeon.js'));
 const src=fs.readFileSync(path.join(ROOT,'dist/network.js'),'utf8').replace('window.Net = Net;','window.Net = Net; window.validFrame = validFrame; window.HEROES = HEROES;');
-const win={}; vm.runInNewContext(src,{window:win,crypto:require('crypto').webcrypto,queueMicrotask,setTimeout,clearTimeout,console,Date,Math,JSON,Array,Number,String,Uint8Array,Object});
+const win={}; vm.runInNewContext(src,{window:win,Dungeon:globalThis.Dungeon,crypto:require('crypto').webcrypto,queueMicrotask,setTimeout,clearTimeout,console,Date,Math,JSON,Array,Number,String,Uint8Array,Object});
 const validFrame=win.validFrame;
 if(typeof validFrame!=='function')throw new Error('could not reach validFrame in dist/network.js');
 const roundNumbers=(_,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
 const HEROES=[...win.HEROES];  // every hero the network accepts
 const MODES={
  royale:{mode:'royale',cols:129,rows:89,zone:true,roundTime:600,target:1,lobby:15,drop:true},
- explore:{mode:'explore',cols:27,rows:19,zone:false,chests:5,roundTime:300,target:3},
+ explore:{mode:'explore',target:3},
  quick:{mode:'quick',cols:15,rows:9,zone:false,roundTime:0,speedMul:1.16,target:5,hearts:3,maxItems:2,itemEvery:[15,20],items:['shield','speed','triple','rapid','laser','heart']},
  brawl:{mode:'brawl',cols:25,rows:15,zone:true,roundTime:180,target:3},
  team:{mode:'team',cols:21,rows:11,zone:false,roundTime:240,goal:15,target:1},
@@ -30,12 +30,10 @@ function blame(s,count){
 const inWall=(p,walls,r)=>walls.some(w=>p.x>w.x-r+3&&p.x<w.x+w.w+r-3&&p.y>w.y-r+3&&p.y<w.y+w.h+r-3&&
  Math.hypot(Math.max(w.x-p.x,0,p.x-w.x-w.w),Math.max(w.y-p.y,0,p.y-w.y-w.h))<r-3);
 const issues={};const note=(k,msg)=>{issues[k]=issues[k]||{n:0,first:msg};issues[k].n++;};
-const MOBS=[['red','mob'],['green','mob'],['green','mob'],['red','mob']];
 function runMatch(modeId,roster,seconds,label){
  const opts={...MODES[modeId]};
  if(modeId==='quick'&&roster.length>4){opts.cols=21;opts.rows=13;opts.maxItems=3;}
  let players=roster.map((t,i)=>({name:'B'+i,bot:modeId!=='test'||i>0,color:i%12,tankId:t,team:modeId==='explore'?'hero':modeId==='team'?(i<4?'A':'B'):''}));
- if(modeId==='explore')players.push(...MOBS.map(([t,team],k)=>({name:'M'+k,bot:true,color:k,tankId:t,team})));
  if(modeId==='test')players.push({name:'D1',bot:true,color:1,tankId:'red',team:'dummy'},{name:'D2',bot:true,color:0,tankId:'green',team:'dummy'});
  roster=players.map(p=>p.tankId);
  const e=new Engine(players,opts.target,0,opts);
@@ -47,14 +45,15 @@ function runMatch(modeId,roster,seconds,label){
   const s=e.state;
   maxBul=Math.max(maxBul,s.bullets.length);maxEv=Math.max(maxEv,s.events.length);
   if(f%3===0&&modeId!=='test'){
-   const wire=JSON.parse(JSON.stringify(f%60===0?s:{...s,walls:undefined},roundNumbers));
+   const out=s.plan?Dungeon.pack(s):s, wire=JSON.parse(JSON.stringify(f%60===0?out:{...out,walls:undefined,plan:undefined},roundNumbers));
+   if(s.plan&&!Dungeon.unpack(wire)){bad++;note(modeId+' unpack',label+' f'+f);}
    if(!validFrame(wire,count)){bad++;note(modeId+' validFrame '+blame(wire,count).join(','),label+' f'+f+' phase '+s.phase);}
    // A full frame (map included) must fit what a guest takes in one message.
-   if(f%60===0){const size=JSON.stringify({type:'state',match:1,state:s},roundNumbers).length;maxFull=Math.max(maxFull,size);if(size>1048576)note(modeId+' full frame too big','size '+size);}
+   if(f%60===0){const size=JSON.stringify({type:'state',match:1,state:s.plan?Dungeon.pack(s):s},roundNumbers).length;maxFull=Math.max(maxFull,size);if(size>1048576)note(modeId+' full frame too big','size '+size);}
   }
   for(const [i,p] of s.players.entries()){
    if(![p.x,p.y,p.a,p.hp,p.armor].every(Number.isFinite))note(modeId+' nonfinite '+p.tankId,label+' f'+f+' '+JSON.stringify({x:p.x,y:p.y,a:p.a,hp:p.hp}));
-   if(p.alive&&!p.air&&(s.phase==='play'||s.phase==='lobby')&&inWall(p,s.walls,Engine.RADIUS||17)){stuckFor[i]=(stuckFor[i]||0)+1;if(stuckFor[i]===30)note(modeId+' inside wall '+p.tankId,label+' f'+f+' at '+p.x.toFixed(1)+','+p.y.toFixed(1));}else stuckFor[i]=0;
+   if(p.alive&&!p.air&&(s.phase==='play'||s.phase==='lobby')&&inWall(p,s.walls,p.team==='mob'?Math.min(17,p.r||17):Engine.RADIUS||17)){stuckFor[i]=(stuckFor[i]||0)+1;if(stuckFor[i]===30)note(modeId+' inside wall '+p.tankId,label+' f'+f+' at '+p.x.toFixed(1)+','+p.y.toFixed(1));}else stuckFor[i]=0;
    if(p.alive&&(p.x<0||p.y<0||p.x>(s.worldW||9999)||p.y>(s.worldH||9999)))note(modeId+' out of world '+p.tankId,label+' f'+f);
   }
  }
@@ -65,7 +64,7 @@ const only=process.argv[2];
 const plan=[];
 if(!only||only==='quick')for(let k=0;k<+(process.env.N||3);k++)plan.push(['quick',shuffle(HEROES).slice(0,4),240]);
 if(!only||only==='quick')for(let k=0;k<2;k++)plan.push(['quick',shuffle([...HEROES,...HEROES]).slice(0,6),240]);
-if(!only||only==='explore')for(let k=0;k<+(process.env.N||3);k++)plan.push(['explore',shuffle(HEROES).slice(0,1+k%3),300]);
+if(!only||only==='explore')for(let k=0;k<+(process.env.N||3);k++)plan.push(['explore',shuffle(HEROES).slice(0,1+k%4),600]);
 // Hỗn Chiến: one of each hero but Vòng Đao, as in the app.
 if(!only||only==='brawl')for(let k=0;k<+(process.env.N||3);k++)plan.push(['brawl',shuffle(HEROES.filter(h=>h!=='chakram')).slice(0,7),400]);
 // Đấu Đội: two teams of 4, any hero (Vòng Đao too: a player may pick it).

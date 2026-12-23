@@ -27,6 +27,8 @@
   const MODES = ['royale', 'explore', 'quick', 'brawl', 'team', 'test'];
   // Đấu Đội: two teams of at most TEAM_SIZE (empty places go to bots).
   const TEAMS = ['A', 'B'], TEAM_SIZE = 4;
+  // Hầm Ngục: at most PARTY heroes go down together.
+  const PARTY = 4;
   // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
   // (MATCH + slot); a party looking for a match tries them in turn and joins the one waiting.
   const MATCH = PREFIX + 'match-team-', SLOTS = 3;
@@ -51,7 +53,8 @@
       (s.unlimited === undefined || typeof s.unlimited === 'boolean') &&
       (s.hearts === undefined || (Number.isInteger(s.hearts) && s.hearts >= 0 && s.hearts <= 9)) &&
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
-      pLen >= count && pLen <= 20 &&
+      pLen >= count && pLen <= (s.mode === 'explore' ? PARTY + Dungeon.MOB_SLOTS : 20) &&
+      (s.mode !== 'explore' || Dungeon.valid(s)) &&
       Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' && s.mode !== 'team' ? 0 : -1) && s.winner < pLen &&
       (s.teamScore === undefined || (s.teamScore && TEAMS.every(t => Number.isInteger(s.teamScore[t]) && s.teamScore[t] >= 0 && s.teamScore[t] < 1000))) &&
       (s.goal === undefined || (Number.isInteger(s.goal) && s.goal >= 0 && s.goal <= 200)) &&
@@ -61,7 +64,7 @@
       (s.worldW === undefined || (Number.isFinite(s.worldW) && s.worldW >= 320 && s.worldW <= 12800)) &&
       (s.worldH === undefined || (Number.isFinite(s.worldH) && s.worldH >= 320 && s.worldH <= 12800)) &&
       validZone(s.zone) && validPlane(s.plane) && validYard(s.yard) &&
-      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 20000 && /^[.gdrsftcxbw]*$/.test(s.terrain))) &&
+      (s.terrain === undefined || (typeof s.terrain === 'string' && s.terrain.length <= 20000 && /^[.gdrsftcxbwv]*$/.test(s.terrain))) &&
       (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 48 && s.landmarks.every(m => point(m) &&
         typeof m.name === 'string' && m.name.length <= 32 && Number.isFinite(m.r) && m.r >= 0 && m.r <= 9000))) &&
       (s.mapName === undefined || (typeof s.mapName === 'string' && s.mapName.length <= 40)) &&
@@ -91,7 +94,7 @@
         (p.reload === undefined || (Number.isFinite(p.reload) && p.reload >= 0 && p.reload <= 30)) &&
         (p.calm === undefined || (Number.isFinite(p.calm) && p.calm >= 0 && p.calm <= 60)) &&
         (p.invuln === undefined || (Number.isFinite(p.invuln) && p.invuln >= 0 && p.invuln <= 10)) &&
-        (p.tankId === undefined || HEROES.includes(p.tankId)) &&
+        (p.tankId === undefined || HEROES.includes(p.tankId) || (s.mode === 'explore' && p.team === 'mob')) &&
         (p.charge === undefined || (Number.isFinite(p.charge) && p.charge >= 0 && p.charge <= 10)) &&
         (p.recover === undefined || (Number.isFinite(p.recover) && p.recover >= 0 && p.recover <= 10)) &&
         (p.leapX === undefined || (Number.isFinite(p.leapX) && Number.isFinite(p.leapY))) &&
@@ -318,6 +321,7 @@
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isFinite(packet.skillA)) input.skillA = packet.skillA % (2 * Math.PI);  // hold-to-aim Q
           if (Number.isFinite(packet.reach)) input.reach = Math.max(0, Math.min(1000, packet.reach));  // Lao Thủ landing distance
+          if ([1, 2, 3].includes(packet.pick)) input.pick = packet.pick;  // Hầm Ngục: the talent taken
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });
         }
@@ -344,20 +348,31 @@
           this.match = packet.match;
           this.walls = null;
           this.land = null;
+          this.plan = null;
           info.target = packet.target;
           info.match = Number.isSafeInteger(packet.match) ? packet.match : 1;
         }
         this.emit(packet.type, info);
       } else if (packet.type === 'state' && this.match && packet.match === this.match) {
-        const s = packet.state;
+        const s = packet.state, crawl = s?.mode === 'explore';
+        if (crawl && !Dungeon.unpack(s)) return;
         if (!validFrame(s, this.names.length)) return;
-        if (Array.isArray(s.walls)) this.walls = s.walls, this.land = {terrain: s.terrain, landmarks: s.landmarks, portals: s.portals};
+        const fresh = Array.isArray(s.walls);
+        if (crawl) {
+          // The rooms come with the walls; what is shut or broken now is in every frame.
+          if (fresh !== !!s.plan) return;
+          if (fresh) this.plan = s.plan;
+          s.plan = this.plan;
+          if (!s.plan || s.dg.room >= s.plan.rooms.length) return;
+        }
+        if (fresh) this.walls = s.walls, this.land = {terrain: s.terrain, landmarks: s.landmarks, portals: s.portals};
         if (!this.walls) return;
         s.walls = this.walls;
         s.terrain = this.land?.terrain;
         s.landmarks = this.land?.landmarks;
         s.portals = this.land?.portals;
-        s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : cleanName(p.name); });
+        s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : p.team === 'mob' ? '' : cleanName(p.name); });
+        if (crawl) Dungeon.sync(s, fresh);
         this.emit('state', s);
       }
     }
@@ -365,6 +380,7 @@
     setMode(gameMode) {
       if (this.closed || !this.isHost || !MODES.includes(gameMode) || this.search || this.expect) return false;
       if (gameMode === 'team' && this.count > TEAM_SIZE * 2) return false;
+      if (gameMode === 'explore' && this.count > PARTY) return false;
       this.gameMode = gameMode;
       if (gameMode === 'team') {
         // Too many on one side: deal everyone out again, A, B, A...
@@ -376,7 +392,7 @@
 
     // Most players this room takes in its mode.
     capacity() {
-      return this.gameMode === 'team' ? TEAM_SIZE * 2 : this.maxPlayers;
+      return this.gameMode === 'team' ? TEAM_SIZE * 2 : this.gameMode === 'explore' ? PARTY : this.maxPlayers;
     }
 
     teamCount(team) {
@@ -711,9 +727,9 @@
       this.emit(type, info);
     }
 
-    // Đấu Đội can start with nobody else in the room: bots take the empty places.
+    // Đấu Đội, Chạy Bo and Hầm Ngục can start with nobody else in the room: bots take the places.
     start(target = 5) {
-      if (this.closed || !this.isHost || (!this.guests.length && this.gameMode !== 'team' && this.gameMode !== 'royale')) return false;
+      if (this.closed || !this.isHost || (!this.guests.length && !['team', 'royale', 'explore'].includes(this.gameMode))) return false;
       if (this.searching) this.endSearch(this.searching);
       if (this.expect) clearTimeout(this.expect.timer);
       this.expect = null;
@@ -728,15 +744,16 @@
       if (this.closed || !this.isHost || !this.match) return;
       // Ordered delivery lets us send the maze once per round. Skip intermediate
       // frames when the network is congested, but never skip the final result.
-      let full, partial;
+      let full, partial, small;
+      const slim = () => small ??= state.plan ? Dungeon.pack(state) : state;   // monsters as lists of numbers
       const encode = value => JSON.stringify({ type: 'state', match: this.match, state: value }, roundNumbers);
       for (const p of this.guests) {
         if (state.phase !== 'end' && p.conn?.dataChannel?.bufferedAmount > 8192) continue;
         if (p.match !== this.match || p.round !== state.round) {
-          this.send(p, full ??= encode(state));
+          this.send(p, full ??= encode(slim()));
           p.match = this.match;
           p.round = state.round;
-        } else this.send(p, partial ??= encode({ ...state, walls: undefined, terrain: undefined, landmarks: undefined, portals: undefined }));
+        } else this.send(p, partial ??= encode({ ...slim(), walls: undefined, terrain: undefined, landmarks: undefined, portals: undefined, plan: undefined }));
       }
     }
 
