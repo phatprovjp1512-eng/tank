@@ -65,6 +65,7 @@ Một hàm cho cả hai kiểu, chạy mỗi khung, chỉ ghi khi đổi.
 | `.ring` với `--v` | chiêu còn kéo dài bao lâu, hoặc đã gồng bao nhiêu |
 | `.pips` | viên đạn còn lại; với Song Kiếm và Hiệp Sĩ là nhát chém kế tiếp; dưới Q là bước kế tiếp của chiêu nhiều nhịp |
 | `cooldown`, `active`, `ready` | đang hồi, đang chạy (hoặc còn nhịp nữa), vừa hồi xong (loé một cái, rung nhẹ) |
+| `.pips` khi giơ khiên | số viên đạn khiên đã hút, đủ 6 là nổ to nhất |
 | `low`, `empty`, `fixed` | còn một viên, đang nạp, không có gì để nạp (ẩn nút trên điện thoại) |
 
 `share(key, left)` nhớ giá trị lớn nhất kể từ lúc bắt đầu, nên không cần biết hồi chiêu gốc là mấy giây (Tài Lẻ làm nó đổi).
@@ -74,6 +75,8 @@ Một hàm cho cả hai kiểu, chạy mỗi khung, chỉ ghi khi đổi.
 ## 5. Dòng nhắc
 
 Trên điện thoại `#keys` có lớp `hush` (ẩn), trừ 9 giây đầu và lúc không thể chờ: gục, ngoài bo, bị khoá mục tiêu, đang ngắm chiêu, lời nhắc của hầm. Muốn nhắc thêm thì hỏi: nút có tự nói được không?
+
+Dòng đỏ **Bị tấn công** (`attackAlertBanner` trong `dist/render.js`, do Antigravity thêm) nằm trên canvas: máy tính ở mép trên; điện thoại và Hầm Ngục ở giữa phía dưới, trên dòng nhắc, để không che thanh máu trùm, thẻ và bản đồ.
 
 ## 6. Kiểm tra
 
@@ -87,7 +90,7 @@ Chạm thật bằng nhiều ngón (CDP): cần nổi, vừa đi vừa bắn, k�
 node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs /tmp/hud fight boss inn --on=phone,tall,pc
 ```
 
-Cảnh: `fight boss pick map pause` (hầm), `inn royale team quick yard`. Màn hình: `phone small tall tablet pc low`. Thêm `--hero=id`, `--hold` (hai ngón đang giữ), `--map` (mở bản đồ lớn). Tự xem ảnh ở cỡ thật.
+Cảnh: `fight boss pick map pause` (hầm), `inn royale team quick yard`. Màn hình: `phone small tall tablet pc low`. Thêm `--hero=id`, `--hold` (hai ngón đang giữ), `--map` (mở bản đồ lớn), `--hurt` (dòng báo bị tấn công). Tự xem ảnh ở cỡ thật.
 
 ## 7. Chỗ còn thiếu
 

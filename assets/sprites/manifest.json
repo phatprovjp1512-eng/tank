@@ -349,6 +349,30 @@
         ],
         "frames": 24
       },
+      "leap8dir": {
+        "file": "lao-thu-leap-8dir.png",
+        "w": 384,
+        "h": 480,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "frames": 48
+      },
       "craft": {
         "file": "lao-thu-craft.png",
         "w": 256,
@@ -695,17 +719,17 @@
       },
       "dash8dir": {
         "file": "song-kiem-dash-8dir.png",
-        "w": 448,
-        "h": 48,
-        "cols": 8,
-        "rows": 1,
-        "cellW": 56,
-        "cellH": 48,
+        "w": 256,
+        "h": 480,
+        "cols": 4,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
         "anchor": [
-          28,
-          46
+          32,
+          57
         ],
-        "colOrder": [
+        "rowOrder": [
           "N",
           "NE",
           "E",
@@ -961,6 +985,37 @@
           "spin2",
           "spin3"
         ]
+      },
+      "dash8dir": {
+        "file": "roi-su-dash-8dir.png",
+        "w": 384,
+        "h": 480,
+        "cols": 6,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "colOrder": [
+          "launch",
+          "lunge",
+          "sweep",
+          "brake",
+          "summon",
+          "plunge"
+        ]
       }
     },
     "hiep-si": {
@@ -1097,11 +1152,36 @@
         "idleCol": 6,
         "fullCol": 7
       },
+      "aegis8dir": {
+        "file": "hiep-si-aegis-8dir.png",
+        "w": 128,
+        "h": 480,
+        "cols": 2,
+        "rows": 8,
+        "cellW": 64,
+        "cellH": 60,
+        "anchor": [
+          32,
+          57
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "idleCol": 0,
+        "fullCol": 1
+      },
       "bash8dir": {
         "file": "hiep-si-bash-8dir.png",
-        "w": 64,
+        "w": 192,
         "h": 480,
-        "cols": 1,
+        "cols": 3,
         "rows": 8,
         "cellW": 64,
         "cellH": 60,
@@ -1256,9 +1336,9 @@
       },
       "cast8dir": {
         "file": "vong-dao-cast-8dir.png",
-        "w": 64,
+        "w": 192,
         "h": 480,
-        "cols": 1,
+        "cols": 3,
         "rows": 8,
         "cellW": 64,
         "cellH": 60,

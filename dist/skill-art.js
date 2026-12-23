@@ -191,24 +191,24 @@ Object.assign(Arena.prototype, {
       if (k < .42) this.glint(...at(tip + 8), Math.round(9 * (1 - k)), TONES.vang[2]);
     }
   },
-  // The shield lets go of what it caught: bent walls of air, one behind the other.
+  // The shield lets go of what it soaked up: bent walls of air, one behind the other; wider and farther with every shot.
   drawWaves(dt) {
     const c = this.ctx, G = window.Engine?.GUARD, body = BODY;
     this.waves = this.waves.filter(w => (w.ttl -= dt) > 0);
     if (!G) return;
     for (const w of this.waves) {
-      const k = 1 - w.ttl / (w.life || .46), ease = 1 - (1 - k) ** 3, reach = body + G.range, full = w.n >= G.heartCharge, x = Math.round(w.x), y = Math.round(w.y + 4);
-      for (let ring = full ? 3 : 2; ring >= 0; ring--) {
+      const k = 1 - w.ttl / (w.life || .46), ease = 1 - (1 - k) ** 3, reach = body + G.range + w.n * (G.perRange || 0), cone = G.cone + w.n * (G.perCone || 0), full = w.n >= G.heartCharge, x = Math.round(w.x), y = Math.round(w.y + 4);
+      for (let ring = w.n >= 5 ? 4 : full ? 3 : 2; ring >= 0; ring--) {
         const r = reach * (ease - ring * .15);
         if (r < 14) continue;
-        const wide = Math.max(1, Math.round((ring ? 4 : 6 + w.n * .7) * (1 - k * .75))), n = Math.ceil(r * G.cone * 2 / 2);
+        const wide = Math.max(1, Math.round((ring ? 4 : 6 + w.n * .7) * (1 - k * .75))), n = Math.ceil(r * cone * 2 / 2);
         for (let pass = ring ? 1 : 0; pass < 2; pass++) for (let q = 0; q <= n; q++) {
-          const u = q / n * 2 - 1, b = w.a + u * G.cone, z = Math.max(1, Math.round(wide * (1 - u * u * .7))), X = Math.round(x + Math.cos(b) * r), Y = Math.round(y + Math.sin(b) * r * .82);
+          const u = q / n * 2 - 1, b = w.a + u * cone, z = Math.max(1, Math.round(wide * (1 - u * u * .7))), X = Math.round(x + Math.cos(b) * r), Y = Math.round(y + Math.sin(b) * r * .82);
           if (k > .4 && bayer(X >> 1, Y >> 1) < (k - .4) * 1.5 || ring && (q + ring * 3) % 9 > 6) continue;
-          c.fillStyle = pass ? TONES.vang[ring ? 3 - Math.min(2, ring) : 3] : INK; const g = pass ? 0 : 2; c.fillRect(X - (z >> 1) - (g >> 1), Y - (z >> 1) - (g >> 1), z + g, z + g);
+          c.fillStyle = pass ? TONES.vang[ring ? Math.max(0, 3 - Math.min(2, ring)) : 3] : INK; const g = pass ? 0 : 2; c.fillRect(X - (z >> 1) - (g >> 1), Y - (z >> 1) - (g >> 1), z + g, z + g);
         }
       }
-      if (k < .5) for (let s = -3; s <= 3; s++) { const b = w.a + s * G.cone / 3.6, far = reach * ease - 12; if (far > 34) this.streak(x + Math.cos(b) * far, y + Math.sin(b) * far * .82, x + Math.cos(b) * Math.max(20, far - 34), y + Math.sin(b) * Math.max(20, far - 34) * .82, 3, 'vang', k); }
+      if (k < .5) for (let s = -3; s <= 3; s++) { const b = w.a + s * cone / 3.6, far = reach * ease - 12; if (far > 34) this.streak(x + Math.cos(b) * far, y + Math.sin(b) * far * .82, x + Math.cos(b) * Math.max(20, far - 34), y + Math.sin(b) * Math.max(20, far - 34) * .82, 3, 'vang', k); }
     }
   },
   // Quick marks: where somebody left the ground or came back, a shield struck, a step through the dark.
@@ -223,7 +223,15 @@ Object.assign(Arena.prototype, {
         for (let q = 0; q < n; q++) { const b = q / n * TAU, u = Math.cos(b) * rx, v = Math.sin(b) * ry; if (k > .35 && grain(q >> 1, n) < (k - .35) * 1.5) continue; c.fillStyle = set[k < .25 ? 3 : q % 5 ? 2 : 1]; c.fillRect(Math.round(f.x + u * ca - v * sa), Math.round(y0 + u * sa + v * ca), w, w); }
         if (k < .34) this.glint(f.x, y0 - (f.radial ? 2 : 0), Math.round(11 * (1 - k * 2.4)), set[2]);
       } else if (f.kind === 'reflect') {
-        const n = Math.round(4 + 11 * (1 - k)); for (const s of [-.62, .62]) this.streak(f.x + Math.cos(f.a + s) * n * 1.5, f.y + Math.sin(f.a + s) * n * 1.5, f.x, f.y, 3, 'vang', k); this.glint(f.x, f.y, Math.round(9 * (1 - k)), TONES.vang[2]);
+        // Soaked up by the shield: a ring of sparks that shrinks into it, bigger the more it holds.
+        const n = f.n || 1, r = (1 - k) * (12 + n * 2) + 2;
+        for (let q = 0; q < 10; q++) { const b = q / 10 * TAU + k * 1.2, X = Math.round(f.x + Math.cos(b) * r), Y = Math.round(f.y + Math.sin(b) * r); c.fillStyle = INK; c.fillRect(X - 2, Y - 2, 4, 4); c.fillStyle = TONES[n >= 2 ? 'vang' : 'lam'][q % 2 ? 2 : 3]; c.fillRect(X - 1, Y - 1, 2, 2); }
+        this.glint(f.x, f.y, Math.round((8 + n) * (1 - k)), TONES[n >= 2 ? 'vang' : 'lam'][2]);
+      } else if (f.kind === 'leapLaunch') {
+        // Lao Thủ leaves the ground: a ring of dust pushed out, a column of wind that goes up with him.
+        const rx = 8 + ease * 26, ry = 3 + ease * 10;
+        for (let q = 0; q < 16; q++) { if (k > .5 && grain(q, 3) < (k - .5) * 2) continue; const b = q / 16 * TAU, X = Math.round(f.x + Math.cos(b) * rx), Y = Math.round(f.y + Math.sin(b) * ry); c.fillStyle = INK; c.fillRect(X - 2, Y - 2, 4, 4); c.fillStyle = q % 4 ? q % 2 ? '#e6c48f' : '#d2463c' : '#ffffff'; c.fillRect(X - 1, Y - 1, 2, 2); }
+        if (k < .5) for (const [dx, w] of [[-7, 2], [7, 2], [0, 5]]) this.streak(f.x + dx, f.y - 12 - 52 * ease, f.x + dx, f.y - 4 - 22 * ease, w, 'dong', k);
       } else if (f.kind === 'blink' || f.kind === 'possessBeam') {
         for (const [off, w] of [[-6, 2], [6, 2], [0, 5]]) { const d = Math.hypot(f.x1 - f.x0, f.y1 - f.y0) || 1, nx = -(f.y1 - f.y0) / d * off, ny = (f.x1 - f.x0) / d * off; this.streak(f.x1 + nx, f.y1 + ny, f.x0 + (f.x1 - f.x0) * k * .8 + nx, f.y0 + (f.y1 - f.y0) * k * .8 + ny, Math.max(1, Math.round(w * (1 - k))), f.kind === 'blink' ? 'lam' : 'tim', k * .8); }
       }

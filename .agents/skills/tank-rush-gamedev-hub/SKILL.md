@@ -21,8 +21,10 @@ architecture, owner rules, and routes to the specialized skills in
 | Hero concept, cast silhouette/color niche, layered fantasy costume & anti-ugliness gates | `tank-rush-hero-concept-design` | `hero-design`, `tank-rush-character-appearance` |
 | Painterly 42px anime-chibi sprite creation (reference-anchored hybrid pipeline) | `tank-rush-hybrid-sprite-pipeline` | `pixel-art-studio`, `pixel-art`, `codixel` |
 | Character appearance QA, cast parity, floor contrast, skins | `tank-rush-character-appearance` | `tank-rush-hero-concept-design`, `tank-rush-hybrid-sprite-pipeline` |
+| Cast-wide frame audit, seam/stiffness/orphan repair & multi-frame action upgrades | `tank-rush-frame-audit-repair` | `tank-rush-character-movement`, `pixelcore`, `check_sheets.py` |
 | 8-dir walk/run/action animation, stride craft, movement physics, terrain/portals, input feel, netcode | `tank-rush-character-movement` | `pixel-art-studio` (`references/animation.md`), `codixel` (`P.Rig`) |
-| Combat kit design, Hold-to-Aim Q, Canvas 2D pixel VFX, hitstop/shake, Web Audio SFX | `tank-rush-combat-vfx-audio` | `tank-rush-hero-kit`, `pixelfx`, `spritefx`, `skill-design`, `design-principles` |
+| Combat kit design, Hold-to-Aim Q, Canvas 2D pixel VFX, hitstop/shake, Web Audio SFX | `tank-rush-combat-vfx-audio` | `tank-rush-vfx-polish-mastery`, `tank-rush-hero-kit`, `pixelfx`, `spritefx`, `skill-design` |
+| High-craft pixel VFX choreography, 5-phase timing, aerial/leap/dash/slam juice | `tank-rush-vfx-polish-mastery` | `pixelfx`, `spritefx`, `tank-rush-combat-vfx-audio`, `gamedev-craft-feedback` |
 | Maps, terrain (`terrain`), bushes, water, portals, themes, procedural layouts | `tank-rush-map-design` | `level-design`, `procedural-gen`, `roguelike` |
 | Dual-mode & multi-mode balance, Bot AI & training, automated QA, build & `SHA256SUMS` | `tank-rush-balance-and-qa` | `tank-rush-qa`, `enemy-design` |
 

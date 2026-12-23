@@ -1453,30 +1453,40 @@ assert.equal(Engine.SKILLS.red,Engine.SKILLS.green);
   assert(evs.includes('parry')&&!s.bullets.includes(shot),'shot cut out of the air');
   assert.equal(life(p),fullLife(p),'knight untouched');
  }
- // 5) Khiên Phản Đạn (Q): stands COMPLETELY STILL for 4s, REFLECTS enemy shots BACK to damage shooter!
+ // 5) Khiên Hấp Thụ (Q): stands COMPLETELY STILL for 4s, ABSORBS enemy shots (consuming them),
+ //    GROWS LARGER per absorbed charge, and detonates a MUCH LARGER shockwave when released!
  {
   const e=duo(), s=e.state, [p,a]=s.players;
   Object.assign(p,{x:300,y:300,a:0}); Object.assign(a,{x:520,y:300,a:Math.PI});
   let evs=run(e,1,()=>[{skill:true,a:0},{}]);
-  assert(evs.includes('guard')&&p.guard>3.9,'enlarged shield raised for 4s');
+  assert(evs.includes('guard')&&p.guard>3.9,'absorb shield raised for 4s');
   // Trying to move with WASD while guarding keeps knight completely stationary!
   run(e,30,()=>[{a:0,right:true,down:true},{}]);
   assert.equal(p.x,300,'stands completely still horizontally while guarding');
   assert.equal(p.y,300,'stands completely still vertically while guarding');
-  // Foe fires bullet at knight's front shield -> bullet BOUNCES BACK and hits foe!
+  // Foe fires bullet at knight's front shield -> bullet is ABSORBED & consumed!
   evs=run(e,1,()=>[{a:0},{fire:true,a:Math.PI}]);
   const shot=s.bullets.find(b=>b.owner===1); assert(shot,'foe fired');
   evs.push(...run(e,55,()=>[{a:0},{a:Math.PI}]));
-  assert(evs.includes('block'),'shot deflected off enlarged shield');
+  assert(evs.includes('block'),'shot absorbed into shield');
+  assert(!s.bullets.includes(shot),'absorbed shot consumed (not reflected)');
   assert.equal(life(p),fullLife(p),'knight took zero damage');
-  assert.equal(p.guardCharge,1,'one charge per reflected shot');
-  assert(shot.owner===0&&shot.reflected&&shot.vx>0,'bullet ownership flipped and reversed forward!');
-  // Let reflected bullet travel back and hit original shooter A!
-  run(e,55,()=>[{a:0},{a:Math.PI}]);
-  assert(life(a)<fullLife(a),'reflected bullet flew back and damaged the original shooter!');
+  assert.equal(p.guardCharge,1,'one charge per absorbed shot');
+  // Shield hitbox physically grows wider per absorbed charge!
+  const wideShot={x:p.x+24,y:p.y+G.width+10,vx:-200,vy:0};
+  p.guardCharge=0; assert(!e.onShield(p,wideShot),'uncharged shield misses wide offset shot');
+  p.guardCharge=3; assert(e.onShield(p,wideShot),'grown charged shield catches wider offset shot!');
   // Attacking is disabled while shield is up
   evs=run(e,5,()=>[{fire:true,a:0},{}]);
   assert(!evs.includes('cleaveWind'),'no sword slashes behind the shield');
+  // Detonating with absorbed charges reaches MUCH farther than base GUARD.range!
+  const farDist=RADIUS_+G.range+45;
+  Object.assign(a,{x:p.x+farDist,y:p.y}); a.invuln=0;
+  const beforeFar=life(a);
+  p.guardCharge=4;
+  evs=run(e,1,()=>[{skill:true,a:0},{}]);
+  assert(evs.includes('wave'),'detonated enlarged shockwave');
+  assert(life(a)<beforeFar,'enlarged charged burst hits enemy beyond base GUARD.range!');
  }
  // 6) The back stays open: a shot from behind still hurts.
  {

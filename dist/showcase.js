@@ -146,19 +146,23 @@
       piloting = false,    // Kỹ Sư Drone: standing still holding the RC drone controller
       cutHand = '',        // Song Kiếm: 'front' / 'back' cut or 'spin', while swing > 0
       swing = 0,           // Song Kiếm: 0..1 through the current cut (0 = not cutting)
-      dashing = false,     // Song Kiếm: in Ảnh Bộ
+      dashing = false,     // Song Kiếm / Rối Sư: dashing forward
       dashAngle,
+      dashProgress = 0,    // 0..1 through the current dash (multi-frame launch -> lunge -> sweep -> brake)
       controlling = false, // Rối Sư: working the puppet's strings (Lên Dây)
-      guarding = false,    // Hiệp Sĩ Khiên: shield raised (Khiên Phản Kích); aimAngle is the shield's facing
+      summoning = false,   // Rối Sư: Q0 raising the golden cross-bar to summon the Marionette
+      guarding = false,    // Hiệp Sĩ Khiên: shield raised (Khiên Hấp Thụ); aimAngle is the shield's facing
       guardFull = false,   // Hiệp Sĩ Khiên: shield charged enough for the slam to cost a heart (gold rim)
       bashing = false,     // Hiệp Sĩ Khiên: the shield slam that ends the guard
+      bashProgress = 0,    // 0..1 through the 3-frame Greatshield detonation slam
       windup = false,      // Hiệp Sĩ Khiên: sword cocked back before slash / Excalibur lands
       resting = false,     // Hiệp Sĩ Khiên: post-Excalibur sword-recovery cooldown animation
       restProgress = 0,    // 0..1 through the 4-frame sword-recovery animation
       ringsHeld = 2,       // Chiến Binh Vòng Đao: chakrams in hand (2, 1 or 0)
       ringThrow = 0,       // Chiến Binh Vòng Đao: 0..1 through a throw (0 = not throwing)
       lastRing = false,    // Chiến Binh Vòng Đao: this throw sends her last chakram (no spare in the other hand)
-      casting = false      // Chiến Binh Vòng Đao: flinging the Q fan
+      casting = false,     // Chiến Binh Vòng Đao: flinging the Q fan
+      castProgress = 0     // 0..1 through the 3-frame Jade Chakram fan-release cast
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -208,11 +212,17 @@
     let addChargeGleam = false;
     let flashRow = aimRow;
 
-    if (charKey === 'lao-thu' && (leaping || recover > 0) && cfg.leap4dir && ss.ready(cfg.leap4dir.file)) {
+    if (charKey === 'lao-thu' && (leaping || recover > 0) &&
+        ((cfg.leap8dir && ss.ready(cfg.leap8dir.file)) || (cfg.leap4dir && ss.ready(cfg.leap4dir.file)))) {
       // Thiên Thương Giáng: crouch, jump, apex, meteor dive while in the air; stab, then stand up on landing.
-      spec = cfg.leap4dir;
       const deg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;
-      row = Math.round(deg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
+      if (cfg.leap8dir && ss.ready(cfg.leap8dir.file)) {
+        spec = cfg.leap8dir;
+        row = (Math.round(deg / 45) + 2) & 7; // N, NE, E, SE, S, SW, W, NW
+      } else {
+        spec = cfg.leap4dir;
+        row = Math.round(deg / 90) & 3; // 0=E, 1=S, 2=W, 3=N
+      }
       col = leaping ? Math.min(3, Math.floor(Math.max(0, leapProgress) * 4)) : (recover > 0.2 ? 4 : 5);
     } else if (charKey === 'lao-thu' && charge > 0 && moving &&
         ((cfg.runCharge8dir && ss.ready(cfg.runCharge8dir.file)) || ss.ready(cfg.move8dir.file))) {
@@ -266,10 +276,17 @@
       }
     } else if (charKey === 'song-kiem') {
       // Song Kiếm: cuts (wind, strike, follow per hand), the spin turns once round all 8 faces,
-      // Ảnh Bộ leans in with both blades trailing.
+      // Ảnh Bộ plays a 4-frame shinobi blitz (launch crouch -> twin-blade streak -> cross-slash -> brake)!
       if (dashing && cfg.dash8dir && ss.ready(cfg.dash8dir.file)) {
-        spec = cfg.dash8dir; row = 0;
-        col = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
+        spec = cfg.dash8dir;
+        const dRow = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
+        if (spec.rows >= 8 && spec.cols >= 4) {
+          row = dRow;
+          const dp = Math.max(0, Math.min(0.999, dashProgress));
+          col = dp < 0.16 ? 0 : dp < 0.50 ? 1 : dp < 0.80 ? 2 : 3;
+        } else {
+          row = 0; col = dRow;
+        }
       } else if (swing > 0 && cutHand === 'spin' && cfg.spin8dir && ss.ready(cfg.spin8dir.file)) {
         spec = cfg.spin8dir; row = 0;
         col = (aimRow + Math.floor(Math.min(0.999, swing) * 8)) & 7;
@@ -284,10 +301,15 @@
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else if (charKey === 'hiep-si') {
-      // Hiệp Sĩ Khiên: shield slam (bash8dir), stationary enlarged reflect shield (guard8dir),
+      // Hiệp Sĩ Khiên: 3-frame Royal Greatshield slam (bash8dir), stationary enlarged absorb shield (aegis8dir),
       // 3-hit Sword-Wave + overhead Excalibur cleave (slash8dir: windup, strike, follow-through).
       if (bashing && cfg.bash8dir && ss.ready(cfg.bash8dir.file)) {
-        spec = cfg.bash8dir; row = aimRow; col = 0;
+        spec = cfg.bash8dir; row = aimRow;
+        const bp = Math.max(0, Math.min(0.999, bashProgress));
+        col = spec.cols >= 3 ? (bp < 0.22 ? 0 : bp < 0.68 ? 1 : 2) : 0;
+      } else if (guarding && cfg.aegis8dir && ss.ready(cfg.aegis8dir.file)) {
+        spec = cfg.aegis8dir; row = aimRow;
+        col = guardFull ? cfg.aegis8dir.fullCol : cfg.aegis8dir.idleCol;
       } else if (guarding && cfg.guard8dir && ss.ready(cfg.guard8dir.file)) {
         spec = cfg.guard8dir; row = aimRow;
         col = guardFull ? cfg.guard8dir.fullCol : cfg.guard8dir.idleCol;
@@ -308,11 +330,13 @@
         spec = cfg.move8dir; row = aimRow; col = 0;
       }
     } else if (charKey === 'vong-dao') {
-      // Chiến Binh Vòng Đao: Q fan (cast8dir), throw (throw8dir: wind-up, release, follow-through;
+      // Chiến Binh Vòng Đao: 3-frame Q fan-release (cast8dir), throw (throw8dir: wind-up, release, follow-through;
       // cols 3-5 when it is her last chakram), running and standing blocks by chakrams in hand.
       const block = Math.max(0, Math.min(2, 2 - (ringsHeld | 0)));
       if (casting && cfg.cast8dir && ss.ready(cfg.cast8dir.file)) {
-        spec = cfg.cast8dir; row = aimRow; col = 0;
+        spec = cfg.cast8dir; row = aimRow;
+        const cp = Math.max(0, Math.min(0.999, castProgress));
+        col = spec.cols >= 3 ? (cp < 0.24 ? 0 : cp < 0.68 ? 1 : 2) : 0;
       } else if (ringThrow > 0 && cfg.throw8dir && ss.ready(cfg.throw8dir.file)) {
         spec = cfg.throw8dir; row = aimRow;
         col = (lastRing ? cfg.throw8dir.lastOffset : 0) + (ringThrow < 0.22 ? 0 : ringThrow < 0.62 ? 1 : 2);
@@ -324,15 +348,30 @@
         spec = cfg.move8dir; row = aimRow; col = block * 6;
       }
     } else if (charKey === 'roi-su') {
-      // Rối Sư: dedicated 8-dir forehand/backhand dagger slash (slash8dir), 4-frame golden-wire knife reload,
-      // 3-knife fan throw (throw8dir), puppet cross-bar control (control8dir), Q1/Q2 joint slash-dash, and Q3 joint drill dive!
-      if (dashing && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
+      // Rối Sư: dedicated 6-frame 8-dir Q action sheet (dash8dir: launch/lunge/sweep/brake/summon/plunge),
+      // dagger slash (slash8dir), 4-frame golden-wire knife reload, 3-knife throw, and cross-bar control!
+      if (dashing && cfg.dash8dir && ss.ready(cfg.dash8dir.file)) {
+        spec = cfg.dash8dir;
+        row = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
+        const dp = Math.max(0, Math.min(0.999, dashProgress));
+        if (cutHand === 'back') {
+          col = dp < 0.14 ? 0 : dp < 0.48 ? 2 : dp < 0.78 ? 1 : 3;
+        } else {
+          col = dp < 0.18 ? 0 : dp < 0.52 ? 1 : dp < 0.80 ? 2 : 3;
+        }
+      } else if (leaping && cfg.dash8dir && ss.ready(cfg.dash8dir.file)) {
+        spec = cfg.dash8dir;
+        row = leapProgress >= 0.7 ? 4 : aimRow;
+        col = leapProgress >= 0.7 ? 5 : leapProgress < 0.18 ? 0 : 4;
+      } else if (summoning && cfg.dash8dir && ss.ready(cfg.dash8dir.file)) {
+        spec = cfg.dash8dir; row = aimRow; col = 4;
+      } else if (dashing && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
         spec = cfg.slash8dir;
         row = (Math.round(normDeg(Number.isFinite(dashAngle) ? dashAngle : aimAngle) / 45) + 2) & 7;
-        col = cutHand === 'back' ? 4 : 1;  // dynamic forward dagger slash lunge alongside his puppet!
+        col = cutHand === 'back' ? 4 : 1;
       } else if (leaping && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
         spec = cfg.slash8dir;
-        row = leapProgress >= 0.7 ? 4 : aimRow;  // face downward plunging with the drill on dive!
+        row = leapProgress >= 0.7 ? 4 : aimRow;
         col = leapProgress >= 0.7 ? 1 : 0;
       } else if (swing > 0 && cfg.slash8dir && ss.ready(cfg.slash8dir.file)) {
         spec = cfg.slash8dir; row = aimRow;

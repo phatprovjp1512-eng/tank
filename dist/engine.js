@@ -1732,7 +1732,8 @@
         action.moveA = direction;
         if (p.guard > 0) {
           action.a = direction;
-          if (p.guardAge >= GUARD.arm && distance < (RADIUS + GUARD.range - 12) ** 2 &&
+          const slamRange = GUARD.range + (p.guardCharge || 0) * (GUARD.perRange || 0);
+          if (p.guardAge >= GUARD.arm && distance < (RADIUS + slamRange - 12) ** 2 &&
               (p.guardCharge >= GUARD.heartCharge || p.guard < 0.7) && Math.random() < 0.65 * T.skill) action.skill = true;
         } else {
           const comboRange = p.combo === 2 ? CLEAVE.exRange - 18 : 210;
@@ -2300,17 +2301,19 @@
     waveSpeed: 440, waveLife: 0.48,
     exRange: 255, exWidth: 18, exDamage: 34, exKnock: 20
   };
-  // His Q, Khiên Thánh Phản Đạn: raises his hand-held shield, ENLARGES it huge in front, and stands
-  // COMPLETELY STILL (`slow: 0`) LOCKED TO ONE DIRECTION (`turn: 0`) for up to `time` = 4 seconds!
-  //   ALL incoming enemy projectiles hitting the front shield face BOUNCE BACK at the enemy
-  //   (`reflectMul` speed, ownership flipped!) and add a charge (up to `max`).
-  //   Front melee attacks are blocked and shoved back too; flanking from the side or back bypasses it!
-  //   Pressing Q again (after `arm` s) or letting the 4s expire slams the shield forward into a
-  //   powerful golden shockwave cone (`range`, `cone`, `base` + `per` * charges).
+  // His Q, Khiên Thánh Hấp Thụ: raises his hand-held Greatshield and stands COMPLETELY STILL
+  // (`slow: 0`) LOCKED TO ONE DIRECTION (`turn: 0`) for up to `time` = 4 seconds!
+  //   ALL incoming enemy projectiles hitting the front shield face are ABSORBED (consumed!) and
+  //   add a charge (up to `max`), causing the shield itself to GROW LARGER (`perWidth`, `perFar`).
+  //   Front melee attacks are blocked & shoved back too; flanking from the side or back bypasses it!
+  //   Pressing Q again (after `arm` s) or letting the 4s expire detonates the shield forward into
+  //   a golden shockwave cone that grows MUCH LARGER & STRONGER with every absorbed charge
+  //   (`range + perRange * n`, `cone + perCone * n`, `base + per * n`).
   const GUARD = {
-    time: 4, arm: 0.25, near: 6, far: 38, width: 38, arc: 1.05, turn: 0, slow: 0, max: 6,
-    reflectMul: 1.18,
-    range: 136, cone: 0.82, base: 18, per: 7, knock: 28, perKnock: 9, hearts: 1, heartCharge: 2,
+    time: 4, arm: 0.25, near: 6, far: 38, perFar: 3, width: 38, perWidth: 5, arc: 1.05,
+    turn: 0, slow: 0, max: 6,
+    range: 136, perRange: 18, cone: 0.82, perCone: 0.06,
+    base: 18, per: 7, knock: 28, perKnock: 9, hearts: 1, heartCharge: 2,
     cooldown: 10, recover: 0.2
   };
   // Rối Sư's Q, Lên Dây · Điều Khiển Rối (20s duration, 35s cooldown):
@@ -2847,9 +2850,10 @@
       });
     }
 
-    emit(type, point, player, item) {
+    emit(type, point, player, item, by) {
       const event = {id: ++this.serial, type, x: point.x, y: point.y, player};
       if (item) event.item = item;
+      if (Number.isInteger(by) && by >= 0) event.by = by;
       this.state.events.push(event);
       this.expiry.push(this.clock + 0.28);
       this.dungeon?.heard(type, point, player);
@@ -3123,7 +3127,7 @@
       if (brain) brain.dealt += (before - p.hp - p.armor) / ((p.maxHp + p.maxArmor) || 1);
       if (p.hp > 0) {
         if (!opts.dot && !opts.base) p.invuln = this.hearts ? HEART_GRACE : 0.35;
-        this.emit(opts.dot ? 'poison' : 'hit', p, i);
+        this.emit(opts.dot ? 'poison' : 'hit', p, i, undefined, attacker);
         this.dungeon?.landed(p, i, attacker, before - p.hp - p.armor, opts);
         return true;
       }
@@ -3156,7 +3160,7 @@
         p.wait = this.respawnWait();
         p.respawnAt = this.clock + p.wait;
       }
-      this.emit(!this.dungeon ? 'explode' : p.team === 'mob' ? 'quaiha' : 'guc', p, i);
+      this.emit(!this.dungeon ? 'explode' : p.team === 'mob' ? 'quaiha' : 'guc', p, i, undefined, attacker);
       if (this.dungeon) {
         this.dungeon.landed(p, i, attacker, before, opts);
         this.dungeon.fell(p, i, attacker);
@@ -3496,46 +3500,24 @@
       return true;
     }
 
-    // Whether moving shot b is on the enlarged shield face of guarding knight k (coming at it).
+    // Whether moving shot b is on the shield face of guarding knight k (grows wider/deeper per absorbed shot).
     onShield(k, b) {
       const c = Math.cos(k.guardA), s = Math.sin(k.guardA);
+      const n = k.guardCharge || 0;
+      const far = GUARD.far + n * (GUARD.perFar || 0);
+      const width = GUARD.width + n * (GUARD.perWidth || 0);
       const dx = b.x - k.x, dy = b.y - k.y;
       const u = dx * c + dy * s, v = dy * c - dx * s;
-      return u >= GUARD.near && u <= GUARD.far && Math.abs(v) <= GUARD.width && b.vx * c + b.vy * s < 0;
+      return u >= GUARD.near && u <= far && Math.abs(v) <= width && b.vx * c + b.vy * s < 0;
     }
 
-    // A raised shield REFLECTS enemy shot b straight back! Flips ownership, mirrors & boosts velocity,
-    // pushes shot outside the shield face, refreshes life/pierce, and charges the shield.
+    // A raised shield ABSORBS enemy shot b! Consumes the projectile, charges the shield (+1 up to max),
+    // and swells both the barrier size and the eventual burst shockwave.
     blockShot(b) {
       const players = this.state.players;
       for (let i = 0; i < players.length; i++) {
         const k = players[i];
         if (!(k.guard > 0) || !k.alive || !this.foeShot(b, k, i) || !this.onShield(k, b)) continue;
-        const c = Math.cos(k.guardA), s = Math.sin(k.guardA);
-        const v = (b.y - k.y) * c - (b.x - k.x) * s;
-        const vn = b.vx * c + b.vy * s;
-        let rx = b.vx - 2 * vn * c, ry = b.vy - 2 * vn * s;
-        let rLen = Math.hypot(rx, ry) || 1;
-        // Bias glancing deflections outward along the shield face so reflected shots always fire cleanly forward.
-        if ((rx * c + ry * s) / rLen < 0.5) {
-          rx = rx / rLen * 0.55 + c * 0.85;
-          ry = ry / rLen * 0.55 + s * 0.85;
-          rLen = Math.hypot(rx, ry) || 1;
-        }
-        const sp = Math.min(680, (Math.hypot(b.vx, b.vy) || SHOT_SPEED) * (GUARD.reflectMul || 1.18));
-        b.vx = rx / rLen * sp;
-        b.vy = ry / rLen * sp;
-        const ox = c * (GUARD.far + 3) - s * v, oy = s * (GUARD.far + 3) + c * v;
-        const frac = trace(this.state.walls, k, ox, oy, SHOT_RADIUS).fraction;
-        b.x = k.x + ox * frac;
-        b.y = k.y + oy * frac;
-        b.owner = i;
-        b.age = 0;
-        b.bounces = 0;
-        b.reflected = true;
-        b.life = Math.max(b.life || 2.0, 1.4);
-        if (b.hit) b.hit = [];
-        if (b.fall) { b.dist = 0; b.fall = Math.max(b.fall, 260); }
         k.guardCharge = Math.min(GUARD.max, (k.guardCharge || 0) + 1);
         this.emit('block', b, i);
         return true;
@@ -3543,7 +3525,8 @@
       return false;
     }
 
-    // The shield slam that ends Khiên Phản Kích: a shockwave cone, stronger with every charge.
+    // The shield detonation that ends Khiên Hấp Thụ: a shockwave cone that grows larger, wider,
+    // and hits harder with every absorbed charge!
     releaseGuard(p, i) {
       const {players, walls} = this.state;
       const n = p.guardCharge || 0, a = Number.isFinite(p.guardA) ? p.guardA : p.a;
@@ -3558,12 +3541,14 @@
       p.cooldown = Math.max(p.cooldown, GUARD.recover + 0.1);
       this.engage(p);
       this.emit('wave', p, i);
+      const range = GUARD.range + n * (GUARD.perRange || 0);
+      const cone = GUARD.cone + n * (GUARD.perCone || 0);
       const dmg = GUARD.base + GUARD.per * n, push = GUARD.knock + GUARD.perKnock * n;
       players.forEach((q, j) => {
         if (j === i || !q.alive || q.air || (q.team && p.team && q.team === p.team)) return;
         const dx = q.x - p.x, dy = q.y - p.y, gap = Math.hypot(dx, dy);
-        if (gap > body(q) + GUARD.range) return;
-        if (gap > body(q) && Math.abs(angleGap(Math.atan2(dy, dx), a)) > GUARD.cone) return;
+        if (gap > body(q) + range) return;
+        if (gap > body(q) && Math.abs(angleGap(Math.atan2(dy, dx), a)) > cone) return;
         if (trace(walls, p, dx, dy, 2).fraction < 1) return;
         if (!(this.hearts && n < GUARD.heartCharge)) {
           if (!this.damage(j, i, dmg, {hearts: GUARD.hearts, from: p})) return;
@@ -3572,8 +3557,8 @@
         this.shove(q, gap > 0.5 ? Math.atan2(dy, dx) : a, push);
       });
       this.state.bullets = this.state.bullets.filter(b => {
-        if (!this.foeShot(b, p, i) || d2(b, p) > (RADIUS + GUARD.range) ** 2) return true;
-        if (Math.abs(angleGap(Math.atan2(b.y - p.y, b.x - p.x), a)) > GUARD.cone) return true;
+        if (!this.foeShot(b, p, i) || d2(b, p) > (RADIUS + range) ** 2) return true;
+        if (Math.abs(angleGap(Math.atan2(b.y - p.y, b.x - p.x), a)) > cone) return true;
         this.emit('parry', b, i);
         return false;
       });
@@ -4303,17 +4288,14 @@
       const hit = trace(walls, m, dx, dy, 6);
       m.x += dx * hit.fraction;
       m.y += dy * hit.fraction;
-      // Enlarged reflect shield bounces seeker missiles right back at enemies!
+      // Guarding shield absorbs enemy seeker missiles and swells bigger!
       for (let i = 0; i < players.length; i++) {
         const k = players[i];
         if (!(k.guard > 0) || !k.alive || i === m.owner || (ownerTeam && k.team === ownerTeam)) continue;
         if (!this.onShield(k, {x: m.x, y: m.y, vx: Math.cos(m.a), vy: Math.sin(m.a)})) continue;
-        const c = Math.cos(k.guardA), s = Math.sin(k.guardA);
-        m.owner = i; m.target = -1; m.a = k.guardA;
-        m.x = k.x + c * (GUARD.far + 6); m.y = k.y + s * (GUARD.far + 6);
         k.guardCharge = Math.min(GUARD.max, (k.guardCharge || 0) + 1);
         this.emit('block', m, i);
-        return true;
+        return false;
       }
       if (hit.flipX || hit.flipY) {
         if (hit.flipX) m.x -= Math.sign(dx) * 0.001;
@@ -4408,10 +4390,7 @@
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
       if (this.state.portals?.length) this.warpShot(b);
-      if (this.blockShot(b)) {
-        if (b.foe) { delete b.foe; b.dmg = Math.round((b.dmg || 0) * 1.6); }  // Hầm Ngục: a monster's shot sent back
-        return true;
-      }  // reflected off enlarged shield — stays alive and flies back!
+      if (this.blockShot(b)) return false;  // absorbed into the shield — swells barrier & burst!
       if (this.dungeon && (hit.flipX || hit.flipY) && this.dungeon.shotAtWall(b) && !b.blast) { this.emit('bounce', b, b.owner); return false; }
       if (b.blast) {
         if (hit.flipX || hit.flipY || this.shootDownDrone(b) || this.hitPuppet(b)) return this.blast(b);
