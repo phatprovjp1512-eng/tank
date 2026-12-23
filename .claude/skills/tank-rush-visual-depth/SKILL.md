@@ -43,13 +43,23 @@ Mỗi hiệu ứng một hàng, mười khung từ 0 tới 433 ms, thêm một h
 
 Chụp trước khi sửa, sửa, chụp lại cùng lệnh. Số ngẫu nhiên cố định nên hai tấm so được với nhau.
 
+**Đòn đánh và Q của tướng**: mỗi tướng một hàng, chạy thẳng từ `dist/`.
+
+```bash
+node .claude/skills/tank-rush-visual-depth/scripts/skill-shots.cjs /tmp/chieu blade knight --fire --from=.98 --every=.07 --n=6
+```
+
+Bỏ `--fire` là chiêu Q. `--from` là giây bắt đầu chụp, để bắt đúng đòn thứ ba hay lúc đáp đất.
+
 ## 3. Hình đang được vẽ thế nào
 
-Thứ tự trong `Arena.draw`: nền → bóng mây → cổng, căn cứ → vệt báo, chông (`dungeonGround`) → đồ rơi → vòng nhắm → `drawSlams`, `drawWaves`, `drawExcaliburs`, `drawGhosts` → đuốc → nhân vật và quái → **bụi cỏ** → đạn → `drawBlasts` → hạt → nhãn → bo → trời. Rồi ánh sáng (`dungeonLight` hoặc `drawLight`), rồi HUD.
+Thứ tự trong `Arena.draw`: nền → bóng mây → cổng, căn cứ → vệt báo, chông (`dungeonGround`) → đồ rơi → vòng nhắm → `drawWaves`, `drawExcaliburs`, `drawGhosts` → đuốc → nhân vật và quái → **bụi cỏ** → đạn → `drawBlasts` → hạt → nhãn → bo → trời. Rồi ánh sáng (`dungeonLight` hoặc `drawLight`), rồi HUD.
 
 - **Nổ, bụi, tia trúng đòn**: `dist/blast-art.js`. Gọi `this.blast(kiểu, x, y, r, {tone, wait, heavy, color})`, `r` là bán kính gây sát thương thật. Kiểu nằm trong `RECIPES`: `lua` (thuốc nổ), `dien` (cầu của Kỹ Sư), `may` (drone), `bui` (dậm, đá rơi), `gam` (trùm gầm), `co` (cờ hồi sinh), `tan` (quái nhỏ chết), `vo` (quái lớn, trùm vỡ), `trung` (trúng đòn). Màu nằm trong `TONES`, hoặc đưa thẳng một danh sách màu.
   - `blastGround` vẽ thứ nằm trên đất (vết cháy, vết nứt, vòng xung kích, bụi, khói đã nguội) **trước** vệt báo, nên không bao giờ che vệt báo hay quái. `drawBlasts` vẽ thứ trong không trung.
   - Mỗi cụm khói hay lửa là một ảnh điểm ảnh, nặn hình một lần (`shape`) rồi tô màu theo từng nấc nguội dần. Hình được chuẩn bị sẵn trong khoảng một giây đầu trận; mỗi khung chỉ vẽ mới tối đa khoảng 2,5 ms.
+- **Chém, vệt, sét, vòng ngắm**: `dist/skill-art.js`. `cut` (lưỡi chém: đuôi mảnh, đầu dày, tóc gió rời ra sau), `trail` (vệt theo cung), `streak` (vệt thẳng), `bolt` (sét gãy khúc), `dial` (chỗ sắp có thứ rơi xuống), `glint` (tia sáng ở mũi). Bảng màu `TONES`: mỗi vũ khí một màu. `cut` giữ sẵn tối đa 260 ảnh theo 32 hướng × 10 nhịp, nên gọi mỗi khung được.
+- **Nền phòng đặc biệt**: `dist/room-art.js`.
 - **Hạt**: `this.particles.push({x, y, vx, vy, ttl, color, size})`, vẽ trong `drawParticles`. Thêm được `g` (rơi), `drag` (cản gió), `ramp` + `life` (đổi màu theo tuổi), `tail` (vệt dài bao nhiêu giây).
 - **Ánh sáng Hầm Ngục**: tấm tối 240 × 144 bị khoét lỗ ở phòng đang đứng và quanh anh hùng. Chỉ có sáng và tối, không có màu. Đuốc có quầng cam riêng vẽ thẳng lên cảnh (`drawTorches`); vụ nổ rọi sáng chỗ tối (`blastLight`) và hắt một quầng màu lên nền; đạn thì chưa.
 - Quái trúng đòn chớp trắng 0,09 giây (`tr.flash`).
@@ -63,7 +73,7 @@ Xếp theo mức đáng sửa. Hỏi người dùng trước khi làm cả loạ
 1. Quái nhỏ chết tan thành cụm khói đúng màu, nhưng chưa có khung ngã.
 2. Tấm tối của Hầm Ngục chỉ một màu tím than, nên hang nấm, ngục đá và lăng mộ có cùng một không khí; nấm và pha lê không toả sáng.
 3. Bụi cỏ đứng im khi có người chạy qua.
-4. `drawSlams`, `drawWaves`, vòng của các chiêu còn dùng nét cong mịn, chưa cùng kiểu với `blast-art.js`.
+4. Khiên của Hiệp Sĩ và vòng gọi rối của Rối Sư còn dùng nét cong mịn; phần còn lại của tám tướng đã theo kiểu pixel (`skill-art.js`).
 
 Làm mốc để so: `slam` của Lao Thủ (vòng dẹt theo mặt đất, vết nứt ở lại sau khi bụi tan) và nhát chém của Song Kiếm là hai hiệu ứng tốt nhất hiện có.
 

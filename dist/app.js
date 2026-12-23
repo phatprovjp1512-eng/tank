@@ -329,6 +329,36 @@ document.addEventListener('click',e=>{
 for(const b of all('.sound'))b.onclick=()=>{
   audible=!audible;save('sound',audible?'on':'off');speaker();if(audible){unlock();sound('pickup')}
 };
+// The music (music.js): which tune, how many of its parts, how loud. Asked four times a second, so
+// it follows whatever the game is doing without the game having to tell it.
+const band=new TankMusic.Music();
+let tunes=read('music')!=='off';
+function conduct(){
+  if(!audio)return;
+  if(!audible||!tunes||document.hidden){if(band.name)band.stop();return}
+  let name='quan',level=0,up=0,loud=.5;
+  if(playing&&state&&!finished){
+    const dg=state.dg,mine=state.players[me];
+    loud=paused||modal.open?.35:1;
+    if(mapOpts.mode==='camp')loud=.8;
+    else if(dg&&state.plan){
+      const floor=state.plan.floor;
+      if(dg.boss>=0&&state.players[dg.boss]?.alive){name='trum';up=[-2,0,3][floor-1]||0;level=dg.intro?0:dg.stage>2?2:1}
+      else{name='ham'+floor;level=dg.shut.includes('1')?1:0}
+    }else{
+      name='tran';loud*=mapOpts.mode==='test'?.4:.8;
+      if(state.phase==='play'&&mine?.alive&&!mine.air)level=state.players.some((p,i)=>i!==me&&p.alive&&!p.hidden&&(!p.team||p.team!==mine.team)&&Math.hypot(p.x-mine.x,p.y-mine.y)<440)?1:0;
+    }
+  }
+  band.ask(audio,name,{level,up,loud});
+}
+setInterval(conduct,250);
+document.addEventListener('visibilitychange',conduct);
+function setTunes(on){tunes=on;save('music',on?'on':'off');unlock();if(on&&!audible){audible=true;save('sound','on');speaker();unlock()}noteFace();conduct()}
+function noteFace(){for(const b of all('.music')){b.querySelector('use').setAttribute('href',tunes?'#note':'#nonote');b.title=tunes?'Tắt nhạc nền':'Bật nhạc nền';b.setAttribute('aria-label',b.title)}if($('tune'))$('tune').textContent=tuneText()}
+const tuneText=()=>'Nhạc nền: '+(tunes?'BẬT':'TẮT');
+for(const b of all('.music'))b.onclick=()=>setTunes(!tunes);
+noteFace();
 for(const b of all('.expand')){
   if(!document.fullscreenEnabled)b.hidden=true;
   b.onclick=async()=>{
@@ -1716,7 +1746,8 @@ function pause(){
     // Every counter of the inn one tap away, for whoever does not feel like walking.
     const list=Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
     panel('Quán Trọ Miệng Hầm','<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p><div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
-      '<button id="resume">Tiếp tục</button><button id="leave">Về màn hình chính</button>',resume);
+      '<button id="resume">Tiếp tục</button><button id="tune">'+tuneText()+'</button><button id="leave">Về màn hình chính</button>',resume);
+    $('tune').onclick=()=>setTunes(!tunes);
     for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
     $('resume').onclick=resume;$('leave').onclick=quit;
     return;
@@ -1728,7 +1759,8 @@ function pause(){
       '<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button>'+
     (!net?run?'<button id="to-inn">Về quán trọ (phần đã đi vẫn được tính)</button>':'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
-    '<button id="leave">Rời trận</button>',resume);
+    '<button id="tune">'+tuneText()+'</button><button id="leave">Rời trận</button>',resume);
+  $('tune').onclick=()=>setTunes(!tunes);
   if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
   $('resume').onclick=resume;
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};

@@ -72,7 +72,6 @@ class Arena {
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.particles=[];
     this.blasts=[];  // explosions, dust and hit sparks (blast-art.js)
-    this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
     this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
     this.waves=[];   // Hiệp Sĩ Khiên shield-slam shockwave cones: {x, y, a, n, ttl}
     this.excaliburs=[]; // Hiệp Sĩ Khiên Hit-3 straight golden Excalibur beams: {x, y, a, len, ttl, life}
@@ -1068,7 +1067,8 @@ class Arena {
       // drillSlam: giant spinning drill crater + poison-violet-gold stone blast!
       this.sound('drillSlam');
       if(!this.reduced)this.shake=Math.max(this.shake||0,.24);
-      this.slams.push({x,y:y+10,ttl:.72,life:.72,r:window.Engine?.PUPPET?.drillRadius||68,drill:true});
+      this.blast('bui',x,y+10,window.Engine?.PUPPET?.drillRadius||68,{heavy:true,tone:'dat'});
+      if(!this.reduced)this.blast('gam',x,y+10,(window.Engine?.PUPPET?.drillRadius||68)*.8,{tone:'#a855f7',wait:.04});
       const cols=['#fff0ac','#a855f7','#4ef27a','#e2c27a','#cfd8e3','#ffffff'];
       for(let k=0;k<34;k++){
         const a=k/34*6.28+Math.random()*.22, sp=160*(.4+Math.random()*.8);
@@ -1172,7 +1172,7 @@ class Arena {
       const slam=type==='slam', count=slam?34:12;
       if(slam){
         if(!this.reduced)this.shake=Math.max(this.shake||0,.20);
-        this.slams.push({x,y:y+12,ttl:.62});
+        this.blast('bui',x,y+12,window.Engine?.LEAP?.radius||48,{heavy:true,tone:'dat'});
       }
       const cols=slam?['#e6c48f','#c9a26b','#8a6a3f','#ffffff','#cfd8e3','#d2463c']:['#e6c48f','#a5875f'];
       for(let k=0;k<count;k++){
@@ -1208,7 +1208,19 @@ class Arena {
       }
       return;
     }
-    const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
+    if(type==='skill'){
+      // Off they go: dust thrown back from the feet, a few stones. The machine of Kỹ Sư lights up instead.
+      const p=this.s?.players?.[player];
+      if(window.Engine?.SKILLS?.[p?.tankId]==='drone'){this.blast('dien',x,y-10,22);return;}
+      this.blast('bui',x,y+12,20,{tone:'dat'});
+      const back=Number.isFinite(p?.rollA)?p.rollA:p?.a||0;
+      if(!this.reduced)for(let i=0;i<9;i++){
+        const a=back+Math.PI+(Math.random()-.5)*1.1, sp=60+Math.random()*120;
+        this.particles.push({x,y:y+12,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6-20,ttl:.16+Math.random()*.2,color:['#e6c48f','#c9a26b','#8a6a3f'][i%3],size:i%4?2:3});
+      }
+      return;
+    }
+    const boom=type==='explode', hit=type==='hit', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
     if(flash&&this.tracks[player])this.tracks[player].kick=.26;
@@ -1232,13 +1244,12 @@ class Arena {
     if(hit){this.blast('trung',x+(Math.random()-.5)*10,y-6+(Math.random()-.5)*10,this.s?.plan?15:18,{color:'#ff8095'});}
     const colors=chest?['#fff','#fff2a6','#ffcf40','#7be053']:
       hit?['#fff','#ff8095','#ff3859']:
-      skill?['#fff','#c2f3ff','#64f4ff','#2b82d9']:
       ['#fff',paints[player%4]?.[0]||'#64f4ff'];
-    const count=chest?24:skill?18:hit?9:4;
+    const count=chest?24:hit?9:4;
     for(let i=0;i<count;i++){
-      const a=Math.random()*6.28, speed=(.25+Math.random())*(chest?140:skill?125:hit?190:70);
+      const a=Math.random()*6.28, speed=(.25+Math.random())*(chest?140:hit?190:70);
       this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(chest?.5:.22)+.06,
-        color:colors[i%colors.length],size:chest||hit||skill?4:3,drag:hit?6:0,tail:hit?.05:0});
+        color:colors[i%colors.length],size:chest||hit?4:3,drag:hit?6:0,tail:hit?.05:0});
     }
   }
 
@@ -1252,33 +1263,37 @@ class Arena {
     let a=Number.isFinite(aim.a)?aim.a:p.a,ready=true,label='';
     const col=()=>aim.cancel?'255,96,96':ready?'150,225,255':'170,170,180';
     const fillA=()=>aim.cancel?.16:ready?.2+Math.sin(t*8)*.04:.12;
-    const stroke=(dash)=>{c.strokeStyle='rgba('+col()+',.9)';c.lineWidth=2;c.setLineDash(dash||[]);c.stroke();};
+    // The shape is a list of corners: a faint fill, and a line of dots that marches along it.
+    const shape=(at,{fill=true,open=false,gap=4}={})=>{
+      if(fill){c.beginPath();for(const [x,y] of at)c.lineTo(x,y);c.closePath();c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();}
+      const go=this.reduced?0:Math.floor(t*14);let n=0,left=0;
+      for(let k=open?1:0;k<at.length;k++){
+        const [x0,y0]=at[(k||at.length)-1],[x1,y1]=at[k],d=Math.hypot(x1-x0,y1-y0);
+        for(;left<d;left+=2.5){
+          if(((n++-go)%gap+gap)%gap===gap-1)continue;
+          const x=Math.round(x0+(x1-x0)*left/d),y=Math.round(y0+(y1-y0)*left/d);
+          c.fillStyle='rgba(20,16,29,.55)';c.fillRect(x-1,y,3,3);c.fillStyle='rgb('+col()+')';c.fillRect(x-1,y-1,2,2);
+        }
+        left-=d;
+      }
+    };
+    const curve=(x,y,r,from,to)=>{const n=Math.max(8,Math.ceil(r*Math.abs(to-from)/6));return Array.from({length:n+1},(_,k)=>[x+Math.cos(from+(to-from)*k/n)*r,y+Math.sin(from+(to-from)*k/n)*r]);};
     const arrow=(x,y,ang,len,w)=>{
-      c.save();c.translate(x,y);c.rotate(ang);
-      const head=Math.min(16,len*.3);
-      c.beginPath();c.moveTo(0,-w/2);c.lineTo(len-head,-w/2);c.lineTo(len-head,-w/2-5);c.lineTo(len,0);
-      c.lineTo(len-head,w/2+5);c.lineTo(len-head,w/2);c.lineTo(0,w/2);c.closePath();
-      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
-      c.restore();
+      const head=Math.min(16,len*.3),ca=Math.cos(ang),sa=Math.sin(ang);
+      shape([[0,-w/2],[len-head,-w/2],[len-head,-w/2-5],[len,0],[len-head,w/2+5],[len-head,w/2],[0,w/2]].map(([u,v])=>[x+u*ca-v*sa,y+u*sa+v*ca]));
     };
-    const ring=(x,y,r,fill,dash)=>{
-      c.beginPath();c.arc(x,y,r,0,Math.PI*2);
-      if(fill){c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();}
-      stroke(dash);
-    };
-    const cone=(x,y,ang,r,half,r0=0)=>{
-      c.beginPath();c.arc(x,y,r,ang-half,ang+half);c.arc(x,y,r0,ang+half,ang-half,true);c.closePath();
-      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
-    };
+    const line=(x0,y0,x1,y1)=>shape([[x0,y0],[x1,y1]],{fill:false,open:true,gap:3});
+    const ring=(x,y,r,fill,gap)=>shape(curve(x,y,r,0,Math.PI*2),{fill:!!fill,gap});
+    const cone=(x,y,ang,r,half,r0=0)=>shape([...curve(x,y,r,ang-half,ang+half),...curve(x,y,r0,ang+half,ang-half)]);
     c.save();
     if(p.air){c.restore();return;}  // Lao Thủ / Rối Sư in the air: their landing mark already shows
     if(p.piloting){
       const d=this.s?.missiles?.find(m=>m.drone&&m.owner===this.me);
-      if(d){ready=d.age>=E.DRONE.arm;ring(d.x,d.y,E.DRONE.radius,true,[5,4]);label='Nổ';}
+      if(d){ready=d.age>=E.DRONE.arm;ring(d.x,d.y,E.DRONE.radius,true);label='Nổ';}
     }else if(p.shadowTime>0&&p.dashLeft>0){
       arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
     }else if(p.shadowTime>0&&Number.isFinite(p.shadowX)){
-      c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.shadowX,p.shadowY);stroke([4,5]);
+      line(p.x,p.y,p.shadowX,p.shadowY);
       ring(p.shadowX,p.shadowY,RADIUS_PX+3,true);label='Về bóng';
     }else if(p.puppet){
       const m=p.puppet,P=E.PUPPET;
@@ -1287,7 +1302,7 @@ class Arena {
       if((m.combo||0)<2)arrow(p.x,p.y,a,P.dashSpeed*P.dashTime,P.dashWidth);
       else{
         const x=p.x+Math.cos(a)*P.drillRange,y=p.y+Math.sin(a)*P.drillRange;
-        c.beginPath();c.moveTo(p.x,p.y);c.lineTo(x,y);stroke([4,5]);
+        line(p.x,p.y,x,y);
         ring(x,y,P.drillRadius,true);
       }
     }else if(p.orbit>0&&E.ORBIT){
@@ -1307,16 +1322,16 @@ class Arena {
         if(skill==='roll')arrow(p.x,p.y,a,E.ROLL.speed*E.ROLL.time,RADIUS_PX*2);
         else arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
       }else if(skill==='leap'){
-        ring(p.x,p.y,E.LEAP.range,false,[6,6]);ring(p.x,p.y,RADIUS_PX+6,true);
+        ring(p.x,p.y,E.LEAP.range,false,3);ring(p.x,p.y,RADIUS_PX+6,true);
       }else if(skill==='drone'){
         ready=ready&&!this.s?.missiles?.some(m=>m.drone&&m.owner===this.me);
         arrow(p.x,p.y,a,56,14);
       }else if(skill==='puppet'){
         const P=E.PUPPET,h=Math.atan2(Math.sin(p.a),Math.cos(p.a));
-        ring(p.x-Math.cos(h)*P.follow,p.y-Math.sin(h)*P.follow,P.hitbox+5,true,[3,3]);
-        ring(p.x,p.y,P.slashReach,false,[4,6]);
+        ring(p.x-Math.cos(h)*P.follow,p.y-Math.sin(h)*P.follow,P.hitbox+5,true);
+        ring(p.x,p.y,P.slashReach,false,3);
       }else if(skill==='orbit'&&E.ORBIT){
-        ring(p.x,p.y,E.ORBIT.radius,false,[4,4]);
+        ring(p.x,p.y,E.ORBIT.radius,false,3);
         for(let k=0;k<E.ORBIT.count;k++){
           const q=t*E.ORBIT.spin+k*Math.PI*2/E.ORBIT.count;
           ring(p.x+Math.cos(q)*E.ORBIT.radius,p.y+Math.sin(q)*E.ORBIT.radius,E.ORBIT.hitbox,true);
@@ -1329,7 +1344,7 @@ class Arena {
     if(aim.cancel)label='Huỷ';
     else if(!ready&&p.skillCd>0)label=Math.ceil(p.skillCd)+'s';
     if(label){
-      c.setLineDash([]);c.font='900 11px VN, sans-serif';c.textAlign='center';
+      c.font='900 11px VN, sans-serif';c.textAlign='center';
       c.lineWidth=3;c.strokeStyle='rgba(10,12,20,.85)';c.strokeText(label,p.x,p.y-RADIUS_PX-30);
       c.fillStyle='rgba('+col()+',1)';c.fillText(label,p.x,p.y-RADIUS_PX-30);
     }
@@ -1780,175 +1795,7 @@ class Arena {
       window.HeroArt.drawCompanion(c,0,16-lift,{aimAngle:p.a,time:t,side:tr.droneSide});
     }
     if(knight)this.knightFx(p,tr,t,dt);
-    if(tr.slash>0){
-      // Bold tapered pixel-art melee cleave (crimson-gold dagger cleave for Rối Sư, steel-crimson spear cleave for Lao Thủ)!
-      const dur=.25, k=tr.slash/dur, prog=1-k;
-      const cut=window.Engine?.WEAPONS?.[p.tankId]?.slash;
-      const baseR=15+(cut?.reach||44)*.84;
-      const dir=tr.slashDir||1, centerA=Number.isFinite(tr.slashA)?tr.slashA:p.a;
-      const halfArc=(cut?.arc||1.1)*1.08;
-      const headT=Math.min(1,prog*2.15), tailT=Math.max(0,(prog-0.22)/0.78);
-      const a0=centerA+dir*(-halfArc+tailT*halfArc*2);
-      const a1=centerA+dir*(-halfArc+headT*halfArc*2);
-      const segs=12;
-      const drawCrescent=(rOut,maxThick,fillCol,strokeCol)=>{
-        c.beginPath();
-        for(let s=0;s<=segs;s++){
-          const f=s/segs, a=a0+(a1-a0)*f;
-          const r=rOut+Math.sin(f*Math.PI)*2;
-          const px=Math.cos(a)*r, py=4+Math.sin(a)*r;
-          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-        }
-        for(let s=segs;s>=0;s--){
-          const f=s/segs, a=a0+(a1-a0)*f;
-          const thick=maxThick*Math.sin(f*Math.PI)*(0.45+0.55*f);
-          const r=Math.max(8,rOut-thick);
-          c.lineTo(Math.cos(a)*r, 4+Math.sin(a)*r);
-        }
-        c.closePath();
-        c.fillStyle=fillCol; c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
-      };
-      const isPup=p.tankId==='puppeteer';
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.1);
-      drawCrescent(baseR, 14*Math.min(1,k*1.5), isPup?'#e2c27a':'#cfd8e3', '#14101d');
-      drawCrescent(baseR+1, 7*Math.min(1,k*1.5), '#ffffff', null);
-      drawCrescent(baseR-10, 5*Math.min(1,k*1.4), isPup?'#b82848':'#d2463c', null);
-      if(k>0.35){
-        const tx=Math.round(Math.cos(a1)*baseR), ty=Math.round(4+Math.sin(a1)*baseR);
-        c.fillStyle='#ffffff';
-        c.fillRect(tx-4,ty-1,9,2);
-        c.fillRect(tx-1,ty-4,2,9);
-      }
-      c.restore();
-      tr.slash=Math.max(0,tr.slash-dt);
-    }
-    if(tr.dSlash>0){
-      // Rối Sư: unmistakable gothic royal-violet / neon-amethyst dagger slash + razor puppet-wire arc (distinct from Lao Thủ!)
-      const dur=.21, k=tr.dSlash/dur, prog=1-k;
-      const cutSpec=window.Engine?.WEAPONS?.puppeteer?.slash;
-      const reach=RADIUS_PX+(cutSpec?.reach||26);
-      const half=(cutSpec?.arc||1.05)*0.94, dir=tr.dSlashDir||1, mid=tr.dSlashA??p.a;
-      const headT=Math.min(1,prog*2.6), tailT=Math.max(0,(prog-.16)/.84);
-      const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-      const drawDaggerArc=(rOut,maxW,fillCol,strokeCol)=>{
-        c.beginPath();
-        for(let s=0;s<=12;s++){
-          const f=s/12, a=a0+(a1-a0)*f, r=rOut+Math.sin(f*Math.PI)*2;
-          const px=Math.cos(a)*r, py=1+Math.sin(a)*r*.82;
-          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-        }
-        for(let s=12;s>=0;s--){
-          const f=s/12, a=a0+(a1-a0)*f;
-          const r=Math.max(10,rOut-maxW*Math.sin(f*Math.PI)*(.35+.65*f));
-          c.lineTo(Math.cos(a)*r, 1+Math.sin(a)*r*.82);
-        }
-        c.closePath();
-        c.fillStyle=fillCol; c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
-      };
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.3);
-      const fw=Math.min(1,k*1.6);
-      // 3-tone gothic violet-amethyst-lavender crescent (0% warm red/tan!)
-      drawDaggerArc(reach-3,12*fw,'#4c1d95','#14101d');
-      drawDaggerArc(reach-1,7*fw,'#c084fc',null);
-      drawDaggerArc(reach,2.8*fw,'#f5e8ff',null);
-      // Signature inner razor puppet-wire thread slicing cleanly inside the curve
-      c.strokeStyle='rgba(255,240,172,0.88)';c.lineWidth=1.2;
-      c.beginPath();
-      for(let s=0;s<=10;s++){
-        const f=s/10, a=a0+(a1-a0)*f, r=reach-9-Math.sin(f*Math.PI)*3;
-        const px=Math.cos(a)*r, py=1+Math.sin(a)*r*.82;
-        if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-      }
-      c.stroke();
-      if(k>0.26){
-        const tx=Math.round(Math.cos(a1)*reach), ty=Math.round(1+Math.sin(a1)*reach*.82);
-        c.fillStyle='#ffffff';
-        c.fillRect(tx-4,ty-1,9,2);c.fillRect(tx-1,ty-4,2,9);
-        c.fillStyle='#e879f9';
-        c.fillRect(tx-2,ty-2,1,1);c.fillRect(tx+2,ty+2,1,1);
-        c.fillRect(tx+2,ty-2,1,1);c.fillRect(tx-2,ty+2,1,1);
-      }
-      c.restore();
-      tr.dSlash=Math.max(0,tr.dSlash-dt);
-    }
-    if(tr.cut>0||tr.spin>0){
-      // Song Kiếm: bold ink-rimmed azure/white sword cleave for Liên Trảm hits 1-2;
-      // cinematic double-helix twin-blade cyclone (2 opposing crescent ribbons synced with outstretched blades) for hit 3!
-      const M=window.Engine?.MELEE?.[p.tankId];
-      const spin=tr.spin>0, dur=spin?.38:.25, k=(spin?tr.spin:tr.cut)/dur, prog=1-k;
-      const reach=RADIUS_PX+(spin?(M?.spin?.reach||54):(M?.reach||46));
-      const dir=tr.cutDir||1, mid=Number.isFinite(tr.cutA)?tr.cutA:p.a;
-      const drawBladeRibbon=(aStart,aEnd,rOut,maxThick,fillCol,strokeCol,segs=14)=>{
-        c.beginPath();
-        for(let s=0;s<=segs;s++){
-          const f=s/segs, a=aStart+(aEnd-aStart)*f;
-          const r=rOut+Math.sin(f*Math.PI)*2;
-          const px=Math.cos(a)*r, py=2+Math.sin(a)*r*.84;
-          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-        }
-        for(let s=segs;s>=0;s--){
-          const f=s/segs, a=aStart+(aEnd-aStart)*f;
-          const taper=Math.sin(f*Math.PI)*(0.35+0.65*f);
-          const r=Math.max(10,rOut-maxThick*taper);
-          c.lineTo(Math.cos(a)*r,2+Math.sin(a)*r*.84);
-        }
-        c.closePath();
-        c.fillStyle=fillCol;c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
-      };
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.15);
-      if(spin){
-        // Subtle inner wind-vortex ring showing 360° parry radius cleanly
-        c.save();
-        c.strokeStyle='rgba(92,182,255,0.28)';
-        c.lineWidth=2;
-        c.beginPath();c.ellipse(0,2,reach-18,(reach-18)*.84,0,0,Math.PI*2);c.stroke();
-        c.restore();
-        // TWO opposing tapered crescent blade ribbons 180° apart sweeping clockwise with her two outstretched blades!
-        const sweepA=mid+prog*Math.PI*2.1;
-        const arcLen=Math.PI*(0.74+0.26*Math.sin(prog*Math.PI))*Math.min(1,k*1.85);
-        const fadeW=Math.min(1,k*1.55);
-        for(const off of [0,Math.PI]){
-          const headA=sweepA+off, tailA=headA-arcLen;
-          drawBladeRibbon(tailA,headA,reach-1,14*fadeW,'#164785','#14101d',16);
-          drawBladeRibbon(tailA,headA,reach,8.5*fadeW,'#5cb6ff',null,16);
-          drawBladeRibbon(tailA,headA,reach+1,3.5*fadeW,'#ffffff',null,16);
-          if(k>0.2){
-            const tx=Math.round(Math.cos(headA)*reach), ty=Math.round(2+Math.sin(headA)*reach*.84);
-            c.fillStyle='#ffffff';
-            c.fillRect(tx-4,ty-1,9,2);
-            c.fillRect(tx-1,ty-4,2,9);
-          }
-        }
-      }else{
-        const half=(M?.arc||1.05)*1.12;
-        const headT=Math.min(1,prog*2.35), tailT=Math.max(0,(prog-.18)/.82);
-        const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-        const fadeW=Math.min(1,k*1.55);
-        // 1) Bold ink-outlined deep cobalt cleave
-        drawBladeRibbon(a0,a1,reach-1,17*fadeW,'#164785','#14101d',14);
-        // 2) Vibrant azure blade core
-        drawBladeRibbon(a0,a1,reach,11*fadeW,'#5cb6ff',null,14);
-        // 3) Razor-sharp white leading edge
-        drawBladeRibbon(a0,a1,reach+1,5*fadeW,'#ffffff',null,14);
-        // 4) Companion inner twin-blade streak
-        drawBladeRibbon(a0,a1,reach-13,3.5*fadeW,'#bfe6ff',null,12);
-        // 5) Crisp 4-point star glint at the leading blade tip!
-        if(k>0.28){
-          const tx=Math.round(Math.cos(a1)*reach), ty=Math.round(2+Math.sin(a1)*reach*.84);
-          c.fillStyle='#ffffff';
-          c.fillRect(tx-5,ty-1,11,2);
-          c.fillRect(tx-1,ty-5,2,11);
-        }
-      }
-      c.restore();
-      if(spin)tr.spin=Math.max(0,tr.spin-dt);else tr.cut=Math.max(0,tr.cut-dt);
-    }
+    this.heroCuts(p,tr,t,dt);
     c.restore();
 
     if(this.mode==='camp'&&!this.inYard(p)&&!chargeFrac&&!(p.reload>0)){c.restore();return;}   // at home: nobody needs a health bar
@@ -2047,8 +1894,8 @@ class Arena {
       if(!this.reduced&&Number.isFinite(r.vx)){
         // a short bronze swoosh behind it
         const sp=Math.hypot(r.vx,r.vy)||1, ux=r.vx/sp, uy=r.vy/sp;
-        c.save();c.strokeStyle=r.extra?'rgba(255,226,184,.45)':'rgba(240,180,110,.4)';c.lineWidth=3;
-        c.beginPath();c.moveTo(r.x-ux*4,r.y-uy*4);c.lineTo(r.x-ux*16,r.y-uy*16);c.stroke();c.restore();
+        this.streak(r.x-ux*4,r.y-uy*4,r.x-ux*(20+sp*.03),r.y-uy*(20+sp*.03),r.extra?6:5,'dong',.35);
+        this.trail(r.x,r.y,8,r.spin||0,2.2,2,'dong',{gap:1});
       }
       this.drawRingSprite(r.x,r.y,r.spin||0,1,rim);
     }
@@ -2057,8 +1904,14 @@ class Arena {
       if(!p.alive||!(p.orbit>0)||!inView(p.x,p.y,60))return;
       const a0=p.orbitA||0;
       if(!this.reduced){
-        c.save();c.strokeStyle='rgba(240,180,110,.22)';c.lineWidth=2;c.setLineDash([4,6]);
-        c.beginPath();c.arc(p.x,p.y,O.radius,0,Math.PI*2);c.stroke();c.restore();
+        // The air they stir: an arc behind each ring, a slower one of dust at her feet.
+        const born=Math.min(1,(p.orbitAge??1)*4);
+        for(let k=0;k<O.count;k++){
+          const a=a0+k*Math.PI*2/O.count;
+          this.trail(p.x,p.y,O.radius,a-.16,1.55*born,7,'dong');
+          this.trail(p.x,p.y,O.radius-9,a-.5,.9*born,2,'vang');
+          this.trail(p.x,p.y+14,O.radius*.62,a*.7,.8*born,3,'thep',{squash:.45});
+        }
       }
       for(let k=0;k<O.count;k++){
         const a=a0+k*Math.PI*2/O.count;
@@ -2190,46 +2043,8 @@ class Arena {
       c.beginPath();c.arc(mx,my,4+pk*5,-t*12,-t*12+Math.PI);c.stroke();
       c.restore();
     }
-    // 5c) Marionette Long-Range Gothic Silk-Blade Wave (nhích sát chủ vung sóng chém chỉ rối thật xa, không còn tay gỗ kéo dài kì cục!)
     const tr=this.tracks[i];
-    if(tr&&tr.pSlash>0){
-      const dur=.28, k=tr.pSlash/dur, prog=1-k;
-      const reach=RADIUS_PX+(P.slashReach||92);
-      const half=(P.slashArc||0.92)*1.02, dir=tr.pSlashDir||1, mid=tr.pSlashA??a;
-      const headT=Math.min(1,prog*2.4), tailT=Math.max(0,(prog-.16)/.84);
-      const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-      // Sweeping outward wave radius so the slash surges dramatically from the Marionette's hands out to 92px!
-      const waveR=Math.round(reach*(0.52+0.48*Math.min(1,prog*2.2)));
-      const drawArc=(rOut,maxW,fillCol,strokeCol)=>{
-        c.beginPath();
-        for(let s=0;s<=16;s++){const f=s/16,ang=a0+(a1-a0)*f,r=rOut+Math.sin(f*Math.PI)*4;const px=m.x+Math.cos(ang)*r,py=m.y-4+Math.sin(ang)*r*.84;if(s===0)c.moveTo(px,py);else c.lineTo(px,py);}
-        for(let s=16;s>=0;s--){const f=s/16,ang=a0+(a1-a0)*f,r=Math.max(16,rOut-maxW*Math.sin(f*Math.PI)*(.35+.65*f));c.lineTo(m.x+Math.cos(ang)*r,m.y-4+Math.sin(ang)*r*.84);}
-        c.closePath();c.fillStyle=fillCol;c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.6;c.stroke();}
-      };
-      c.save();
-      c.globalAlpha=Math.min(1,k*2.2);
-      // 3 crisp glowing golden-amethyst razor-silk slash streaks snapping outward from the Marionette's hands!
-      const handX=m.x+Math.cos(mid)*10, handY=fy-lift-19+Math.sin(mid)*5;
-      for(const [off,col,w] of [[-0.22,'rgba(192,132,252,0.72)',1.4],[0,'rgba(255,240,172,0.88)',1.8],[0.22,'rgba(192,132,252,0.72)',1.4]]){
-        const sa=mid+off+dir*(prog-0.45)*0.55;
-        const ex=m.x+Math.cos(sa)*(waveR-4), ey=m.y-4+Math.sin(sa)*(waveR-4)*.84;
-        c.strokeStyle=col;c.lineWidth=w;
-        c.beginPath();c.moveTo(handX,handY);c.lineTo(ex,ey);c.stroke();
-      }
-      const fw=Math.min(1,k*1.55);
-      // Triple-layer gothic royal-violet -> neon-amethyst -> pale-gold razor wave!
-      drawArc(waveR-3,20*fw,'#581c87','#14101d');
-      drawArc(waveR-1,12*fw,'#c084fc',null);
-      drawArc(waveR+1,4.8*fw,'#fff6cc',null);
-      if(k>0.26){
-        const tx=Math.round(m.x+Math.cos(a1)*waveR), ty=Math.round(m.y-4+Math.sin(a1)*waveR*.84);
-        c.fillStyle='#ffffff';c.fillRect(tx-6,ty-1,13,2);c.fillRect(tx-1,ty-6,2,13);
-        c.fillStyle='#c084fc';c.fillRect(tx-3,ty-3,2,2);c.fillRect(tx+2,ty+2,2,2);
-      }
-      c.restore();
-      tr.pSlash=Math.max(0,tr.pSlash-(this.lastDt||1/60));
-    }
+    if(tr?.pSlash>0)this.puppetCut(m,tr,a,fy-lift-19,this.lastDt||1/60);
     // 6) Crisp pixel-art floating mahogany-and-gold marionette cross-bar hovering above its crown!
     c.save();
     c.lineCap='square';
@@ -2542,226 +2357,7 @@ class Arena {
       }
       c.restore();
     }
-    // 4) Sword slash arcs (Hits 1-2 crescent + Hit 3 overhead descending cleave cleanly IN FRONT of the knight!)
-    if(tr.kcut>0&&K){
-      const isEx=!!tr.kcutEx;
-      const dur=isEx?.28:.22, k=tr.kcut/dur, prog=1-k, dir=tr.kcutDir||1, mid=Number.isFinite(tr.kcutA)?tr.kcutA:p.a;
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.1);
-      if(isEx){
-        // Sleek sky-to-ground descending crescent cleanly IN FRONT of the knight's sword (never overlaps his head/torso!)
-        const fx=Math.cos(mid)*26, fy=Math.sin(mid)*20;
-        const topX=fx*0.85, topY=fy-46+prog*14, botX=fx*1.15, botY=fy+8;
-        const ctrlX=fx*1.45, ctrlY=fy-16;
-        c.lineCap='round';
-        c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,7*(1-prog*.6));
-        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
-        c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,4.5*(1-prog*.6));
-        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
-        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1,2*(1-prog*.6));
-        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
-      }else{
-        const half=K.arc*1.02, R=RADIUS_PX+K.reach*.82;
-        const head=Math.min(1,prog*2.4), tail=Math.max(0,(prog-.25)/.75);
-        const a0=mid+dir*(-half+tail*half*2), a1=mid+dir*(-half+head*half*2);
-        const band=(rOut,thick,col)=>{
-          c.beginPath();
-          for(let s=0;s<=12;s++){const f=s/12,a=a0+(a1-a0)*f;c.lineTo(Math.cos(a)*rOut,4+Math.sin(a)*rOut*.85);}
-          for(let s=12;s>=0;s--){const f=s/12,a=a0+(a1-a0)*f,r=Math.max(6,rOut-thick*Math.sin(f*Math.PI)*(.4+.6*f));c.lineTo(Math.cos(a)*r,4+Math.sin(a)*r*.85);}
-          c.closePath(); c.fillStyle=col; c.fill();
-        };
-        band(R+1,13,'#14101d'); band(R,11,'#e0bb5c'); band(R,6,'#fff3b8'); band(R+1,2.5,'#ffffff');
-      }
-      c.restore();
-      tr.kcut=Math.max(0,tr.kcut-dt);
-    }
-  }
-
-  // Hit 3 EXCALIBUR: sleek tapered anime golden sword-slash shockwave starting cleanly IN FRONT
-  // of the knight (x0 = 30px) — organic curved lance aura + ground fissure + moving crescent tip,
-  // ZERO rectangular plank and ZERO overlap on the hero!
-  drawExcaliburs(dt){
-    if(!this.excaliburs.length)return;
-    const c=this.ctx;
-    let n=0;
-    for(const ex of this.excaliburs){
-      ex.ttl-=dt;
-      if(ex.ttl<=0)continue;
-      const life=ex.life||.46, k=1-ex.ttl/life;
-      const extend=Math.min(1,k*4.2);
-      const tailGrow=Math.max(0,(k-0.24)/0.76);
-      const fade=Math.max(0,1-Math.max(0,(k-0.28)/0.72));
-      const xStart=30+tailGrow*(ex.len*0.32);
-      const xTip=Math.max(xStart+22,30+(ex.len-26)*extend);
-      const span=Math.max(16,xTip-xStart);
-      const maxHW=13*fade*(0.75+0.25*Math.sin(Math.min(1,k*3.5)*Math.PI*0.5));
-
-      c.save();
-      c.translate(Math.round(ex.x),Math.round(ex.y+3));
-      c.rotate(ex.a);
-
-      // 1) Crisp scorched golden ground light-fissure racing straight from sword-impact point (x=30) to tip!
-      c.globalAlpha=fade*0.72;
-      c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,5*fade); c.lineCap='round';
-      c.beginPath(); c.moveTo(28,0); c.lineTo(xTip,0); c.stroke();
-      c.strokeStyle='#c7883a'; c.lineWidth=Math.max(1.5,3.2*fade);
-      c.beginPath(); c.moveTo(28,0); c.lineTo(xTip,0); c.stroke();
-
-      // 2) Organic tapered sword-qi lance ribbon (needle-thin tail -> curved golden blade -> razor tip, NEVER a rectangle!)
-      const segs=16;
-      const traceFlameRibbon=(scaleW,rippleAmp)=>{
-        c.beginPath();
-        c.moveTo(xStart,0);
-        for(let s=1;s<=segs;s++){
-          const f=s/segs;
-          const px=xStart+span*f;
-          // Smooth teardrop/spearhead envelope peaking around f=0.72, tapering to 0 at both ends!
-          const env=Math.sin(Math.pow(f,0.72)*Math.PI);
-          const wave=rippleAmp?Math.sin(f*14-k*28)*rippleAmp*env:0;
-          c.lineTo(px,-(maxHW*scaleW*env+wave));
-        }
-        c.lineTo(xTip+10*fade,0);
-        for(let s=segs;s>=1;s--){
-          const f=s/segs;
-          const px=xStart+span*f;
-          const env=Math.sin(Math.pow(f,0.72)*Math.PI);
-          const wave=rippleAmp?Math.sin(f*14-k*28+1.6)*rippleAmp*env:0;
-          c.lineTo(px,(maxHW*scaleW*env+wave));
-        }
-        c.closePath();
-      };
-
-      // Soft billowing outer golden aura
-      c.globalAlpha=fade*0.36;
-      traceFlameRibbon(1.38,2.6);
-      c.fillStyle='#e0bb5c'; c.fill();
-
-      // Main tapered golden sword-qi body (organic rippled edge)
-      c.globalAlpha=Math.min(1,fade*0.95);
-      traceFlameRibbon(0.96,1.6);
-      c.fillStyle='#e8c468'; c.fill();
-      c.strokeStyle='#14101d'; c.lineWidth=1.4; c.stroke();
-
-      // Inner radiant pale-gold blade core
-      traceFlameRibbon(0.58,0.8);
-      c.fillStyle='#fff3b8'; c.fill();
-
-      // Razor-sharp pure-white central Excalibur slash line
-      c.globalAlpha=Math.min(1,fade*1.15);
-      traceFlameRibbon(0.24,0);
-      c.fillStyle='#ffffff'; c.fill();
-
-      // 3) Leading curved Excalibur crescent shock-arc slicing forward at xTip!
-      if(fade>0.12){
-        const arcR=Math.max(8,16*fade);
-        c.globalAlpha=fade*0.95;
-        c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,4*fade); c.lineCap='round';
-        c.beginPath(); c.arc(xTip-arcR*0.65,0,arcR,-1.05,1.05); c.stroke();
-        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1,2*fade);
-        c.beginPath(); c.arc(xTip-arcR*0.65+1.5,0,arcR,-0.92,0.92); c.stroke();
-      }
-
-      // 4) Crisp initial sword-impact cross-star right at x=28 (in front of knight's sword!)
-      if(k<0.38){
-        const ik=1-k/0.38, r=Math.round(11*ik);
-        c.globalAlpha=ik*0.95;
-        c.fillStyle='#ffffff';
-        c.fillRect(28-r,-1,r*2+1,2);
-        c.fillRect(27,-r,2,r*2+1);
-      }
-      c.restore();
-      this.excaliburs[n++]=ex;
-    }
-    this.excaliburs.length=n;
-  }
-
-  drawWaves(dt){
-    const c=this.ctx, G=window.Engine?.GUARD;
-    if(!G){this.waves.length=0;return;}
-    let n=0;
-    for(const w of this.waves){
-      w.ttl-=dt;
-      if(w.ttl<=0)continue;
-      const life=w.life||.46, k=1-w.ttl/life, ease=1-(1-k)**3, reach=RADIUS_PX+G.range;
-      const full=w.n>=G.heartCharge;
-      c.save();
-      c.translate(Math.round(w.x),Math.round(w.y+4));
-      if(k<.28){
-        c.globalAlpha=(1-k/.28)*(full?.58:.45);
-        c.fillStyle=full?'#fff3b8':'#f7e39e';
-        c.beginPath(); c.moveTo(0,0);
-        c.ellipse(0,0,(34+k*110),(34+k*110)*.82,0,w.a-G.cone,w.a+G.cone);
-        c.closePath(); c.fill();
-      }
-      for(let ring=0;ring<3+(full?1:0);ring++){
-        const rk=Math.max(0,ease-ring*.14);
-        if(rk<=0)continue;
-        c.globalAlpha=Math.max(0,(1-k)*(ring===0?0.96:ring===1?0.72:0.45));
-        if(ring===0){
-          c.strokeStyle='#14101d';
-          c.lineWidth=Math.max(2,(7+w.n*.7)*(1-k));
-          c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.82,0,w.a-G.cone,w.a+G.cone); c.stroke();
-        }
-        c.strokeStyle=ring===0?'#ffffff':ring===1?'#fff3b8':'#e0bb5c';
-        c.lineWidth=Math.max(1.5,(4.5+w.n*.6)*(1-k));
-        c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.82,0,w.a-G.cone,w.a+G.cone); c.stroke();
-      }
-      c.restore();
-      this.waves[n++]=w;
-    }
-    this.waves.length=n;
-  }
-
-  drawSlams(dt){
-    const c=this.ctx, defR=window.Engine?.LEAP?.radius||48;
-    let n=0;
-    for(const sl of this.slams){
-      sl.ttl-=dt;
-      if(sl.ttl<=0)continue;
-      const life=sl.life||.62, R=sl.r||defR;
-      const k=1-sl.ttl/life, ease=1-(1-k)**3;
-      c.save();
-      c.translate(Math.round(sl.x),Math.round(sl.y));
-      // 1) Jagged radial pixel ground-crack fissures (with bored center drill hole when sl.drill!)
-      const crackA=Math.min(1,(1-k)*1.7);
-      c.globalAlpha=crackA*.92;
-      if(sl.drill){
-        c.fillStyle='#14101d';
-        c.beginPath();c.ellipse(0,0,16*(1-k*.25),10*(1-k*.25),0,0,Math.PI*2);c.fill();
-        c.strokeStyle='#a855f7';c.lineWidth=2;
-        c.beginPath();c.ellipse(0,0,18*(1-k*.2),11*(1-k*.2),0,0,Math.PI*2);c.stroke();
-      }
-      const rays=sl.drill?8:6;
-      for(let i=0;i<rays;i++){
-        const a=i*(Math.PI*2/rays)+(sl.drill?k*1.1:0.28);
-        const len=R*(0.38+0.46*Math.min(1,k*3.2));
-        const mx=Math.cos(a+0.15)*len*0.52, my=Math.sin(a+0.15)*len*0.38;
-        const ex=Math.cos(a)*len, ey=Math.sin(a)*len*0.72;
-        c.strokeStyle=sl.drill?'#8c52b8':'#6b6285'; c.lineWidth=3;
-        c.beginPath(); c.moveTo(0,0); c.lineTo(mx,my); c.lineTo(ex,ey); c.stroke();
-        c.strokeStyle='#14101d'; c.lineWidth=1.5;
-        c.beginPath(); c.moveTo(0,0); c.lineTo(mx,my); c.lineTo(ex,ey); c.stroke();
-      }
-      // 2) Crisp initial impact flash + double expanding shockwave ring
-      if(k<0.2){
-        c.globalAlpha=(1-k/0.2)*0.88;
-        c.fillStyle=sl.drill?'#fff0ac':'#fff6dc';
-        c.beginPath(); c.ellipse(0,0,16+k*85,10+k*55,0,0,Math.PI*2); c.fill();
-      }
-      if(k<0.7){
-        const rk=k/0.7;
-        c.globalAlpha=Math.max(0,(1-rk)*0.92);
-        c.strokeStyle=sl.drill?(rk<0.25?'#ffffff':'#e2c27a'):(rk<0.3?'#ffffff':'#f0c070');
-        c.lineWidth=Math.max(1.5,(sl.drill?5:4)*(1-rk));
-        c.beginPath(); c.ellipse(0,0,R*(0.28+0.82*ease),R*(0.18+0.58*ease),0,0,Math.PI*2); c.stroke();
-        c.strokeStyle=sl.drill?'#a855f7':'#c9a26b';
-        c.lineWidth=sl.drill?2.2:1.5;
-        c.beginPath(); c.ellipse(0,0,R*(0.16+0.60*ease),R*(0.10+0.42*ease),0,0,Math.PI*2); c.stroke();
-      }
-      c.restore();
-      this.slams[n++]=sl;
-    }
-    this.slams.length=n;
+    this.knightCut(p,tr,dt);
   }
 
   // Renders a crisp silhouette-tinted phantom onto c at (footX, footY) (indigo-azure for Song Kiếm, gold-plum for Rối Sư!)
@@ -2807,67 +2403,7 @@ class Arena {
   // Draws persistent world-space fading shadow ghosts, 3-layer anime dash wake, sonic booms & fusion/blink beams
   drawGhosts(dt){
     const c=this.ctx;
-    if(this.dashFx.length){
-      let m=0;
-      for(const fx of this.dashFx){
-        fx.ttl-=dt;
-        if(fx.ttl<=0)continue;
-        const k=1-fx.ttl/(fx.life||.28), ease=1-(1-k)**3, alpha=Math.max(0,1-k);
-        c.save();
-        if(fx.kind==='boom'){
-          c.translate(Math.round(fx.x),Math.round(fx.y));
-          if(fx.radial){
-            const r=8+ease*26;
-            c.globalAlpha=alpha*.85;
-            c.strokeStyle=fx.cyan?'#80ffe2':'#5cb6ff';c.lineWidth=Math.max(1,3.5*(1-k));
-            c.beginPath();c.ellipse(0,6,r,r*.55,0,0,Math.PI*2);c.stroke();
-            if(k<.35){
-              c.globalAlpha=(1-k/.35)*.7;
-              c.fillStyle='#ffffff';c.beginPath();c.ellipse(0,6,r*.5,r*.28,0,0,Math.PI*2);c.fill();
-            }
-          }else{
-            c.rotate(fx.a);
-            const rx=4+ease*10, ry=10+ease*22;
-            c.globalAlpha=alpha*.9;
-            c.strokeStyle='#14101d';c.lineWidth=Math.max(2,5*(1-k));
-            c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
-            c.strokeStyle=fx.gold?'#a855f7':'#5cb6ff';c.lineWidth=Math.max(1.5,3.5*(1-k));
-            c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
-            c.strokeStyle=fx.gold?'#fff0ac':'#ffffff';c.lineWidth=Math.max(1,1.6*(1-k));
-            c.beginPath();c.ellipse(-2,0,rx*.75,ry*.82,0,0,Math.PI*2);c.stroke();
-            if(k<.32){
-              c.globalAlpha=(1-k/.32)*.95;
-              c.fillStyle=fx.gold?'#fff0ac':'#ffffff';
-              c.fillRect(-2,-12,3,24);c.fillRect(-10,-1,20,3);
-            }
-          }
-        }else if(fx.kind==='reflect'){
-          // Crisp 4-point golden ricochet star + V-deflection sparks (zero oval rings!)
-          c.translate(Math.round(fx.x),Math.round(fx.y));
-          c.rotate(fx.a);
-          const sp=Math.round((1-k)*12+3);
-          c.globalAlpha=alpha;
-          c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,3*(1-k)); c.lineCap='round';
-          c.beginPath(); c.moveTo(sp*1.2,-sp*.7); c.lineTo(0,0); c.lineTo(sp*1.2,sp*.7); c.stroke();
-          c.fillStyle='#ffffff';
-          c.fillRect(-sp,-1,sp*2+1,2); c.fillRect(-1,-sp,2,sp*2+1);
-        }else if(fx.kind==='blink'||fx.kind==='possessBeam'){
-          const gold=fx.kind==='possessBeam';
-          c.lineCap='round';
-          c.globalAlpha=alpha*.6;
-          c.strokeStyle=gold?'#6b21a8':'#1c4fa8';c.lineWidth=11*alpha;
-          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
-          c.globalAlpha=alpha*.92;
-          c.strokeStyle=gold?'#e2c27a':'#80ffe2';c.lineWidth=4*alpha;
-          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
-          c.strokeStyle='#ffffff';c.lineWidth=1.5*alpha;
-          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
-        }
-        c.restore();
-        this.dashFx[m++]=fx;
-      }
-      this.dashFx.length=m;
-    }
+    this.drawDashes(dt);
     if(!this.ghosts.length)return;
     let n=0;
     for(const g of this.ghosts){
@@ -2877,23 +2413,7 @@ class Arena {
     }
     this.ghosts.length=n;
     if(!n)return;
-    c.save();
-    c.lineCap='round';
-    for(let i=1;i<n;i++){
-      const prev=this.ghosts[i-1], cur=this.ghosts[i];
-      if(cur.seq!==prev.seq)continue;
-      const f=Math.max(0,Math.min(1,cur.ttl/(cur.life||.38)));
-      c.strokeStyle=cur.gold?`rgba(56,20,84,${(f*.55).toFixed(3)})`:`rgba(14,28,72,${(f*.52).toFixed(3)})`;
-      c.lineWidth=16*f;
-      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-      c.strokeStyle=cur.gold?`rgba(192,132,252,${(f*.65).toFixed(3)})`:`rgba(72,168,255,${(f*.62).toFixed(3)})`;
-      c.lineWidth=7.5*f;
-      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-      c.strokeStyle=cur.gold?`rgba(255,244,196,${(f*.88).toFixed(3)})`:`rgba(255,255,255,${(f*.85).toFixed(3)})`;
-      c.lineWidth=2.2*f;
-      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-    }
-    c.restore();
+    this.drawRibbon(this.ghosts);
     for(const g of this.ghosts){
       const f=Math.max(0,Math.min(1,g.ttl/(g.life||.38)));
       this.drawShadowSprite(c,g.skin,g.a,g.x,g.y+16,f*f*0.78,true,f>0.65,!!g.gold);
@@ -3101,21 +2621,12 @@ class Arena {
     c.save();c.imageSmoothingEnabled=false;
     // Subtle cyan telemetry tether linking the stationary pilot to her drone
     if(isMine&&owner?.alive&&!this.reduced){
-      c.save();
-      c.strokeStyle='rgba(95, 210, 255, 0.22)';
-      c.lineWidth=1.5;c.setLineDash([4,6]);c.lineDashOffset=-t*28;
-      c.beginPath();c.moveTo(Math.round(owner.x),Math.round(owner.y-10));c.lineTo(x,y-lift);c.stroke();
-      c.restore();
+      this.dotted(owner.x,owner.y-10,x,y-lift,t,'rgba(95, 210, 255, .55)',9);
     }
     // Blast-radius preview circle (cyan dashed for pilot; warning red pulse for everyone in final 2.2s or at 1 HP!)
     if(isMine||urgent){
-      c.save();
-      const pulse=urgent?(0.55+0.45*Math.sin(t*18)):0.5;
-      c.strokeStyle=urgent?'rgba(255, 92, 108, '+pulse.toFixed(2)+')':'rgba(95, 210, 255, 0.36)';
-      c.fillStyle=urgent?'rgba(255, 70, 90, 0.11)':'rgba(95, 210, 255, 0.05)';
-      c.lineWidth=urgent?2:1.5;c.setLineDash([6,5]);c.lineDashOffset=-t*18;
-      c.beginPath();c.arc(x,y,D.radius||60,0,Math.PI*2);c.fill();c.stroke();
-      c.restore();
+      const pulse=urgent&&Math.sin(t*18)>0;
+      this.dial(x,y,D.radius||60,urgent?.35:0,t,urgent?'do':'dien',{sure:urgent,fill:urgent?'rgba(255, 70, 90, '+(pulse?.2:.1)+')':'rgba(95, 210, 255, .05)'});
     }
     // Short-range forward aim guide matching the twin plasma pellets' ~150px reach
     if(isMine){
@@ -3440,7 +2951,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -3512,42 +3023,24 @@ class Arena {
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
       if(!p.alive||!p.air||!Number.isFinite(p.leapX))continue;
-      c.save();
       if(p.air==='drillUp'||p.air==='drillDown'){
-        const r=pup?.drillRadius||68;
-        const prog=p.air==='drillDown'?Math.max(0,Math.min(1,1-p.skillTime/(pup?.drillDive||.34))):0.25*(1-p.skillTime/(pup?.drillRise||.26));
-        c.fillStyle='rgba(168, 85, 247, '+(.12+.22*prog).toFixed(3)+')';
-        c.beginPath();c.arc(p.leapX,p.leapY,r,0,Math.PI*2);c.fill();
-        c.strokeStyle='#e2c27a';c.lineWidth=2;c.setLineDash([7,4]);c.lineDashOffset=-t*42;c.stroke();
-        c.setLineDash([]);c.strokeStyle='#fff0ac';c.lineWidth=1.8;
-        c.beginPath();c.arc(p.leapX,p.leapY,r*Math.max(.12,prog),0,Math.PI*2);c.stroke();
-      }else if(leap&&p.air==='down'){
-        const prog=1-p.skillTime/leap.dive;
-        c.fillStyle='rgba(255, 70, 90, '+(.14+.2*prog).toFixed(3)+')';
-        c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.fill();
-        c.strokeStyle='#ff5a6e';c.lineWidth=2;c.setLineDash([6,4]);c.stroke();
-        c.setLineDash([]);c.beginPath();c.arc(p.leapX,p.leapY,leap.radius*Math.max(.1,prog),0,Math.PI*2);c.stroke();
-      }else if(leap){
-        const grow=p.air==='up'?Math.min(1,.4+.6*(1-p.skillTime/leap.rise)):1;
-        c.fillStyle='rgba(142, 226, 190, .07)';
-        c.beginPath();c.arc(p.x,p.y,leap.range*grow,0,Math.PI*2);c.fill();
-        c.strokeStyle='rgba(142, 226, 190, .65)';c.lineWidth=2;c.setLineDash([8,6]);c.lineDashOffset=-t*20;c.stroke();
-        // The landing mark only for the one aiming it.
-        if(i===me||(me===-1&&!p.bot)){
-          c.setLineDash([]);c.strokeStyle='#ffcf40';c.lineWidth=2;
-          c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.stroke();
-          c.beginPath();c.moveTo(p.leapX-8,p.leapY);c.lineTo(p.leapX+8,p.leapY);c.moveTo(p.leapX,p.leapY-8);c.lineTo(p.leapX,p.leapY+8);c.stroke();
-          c.globalAlpha=.5;c.setLineDash([3,5]);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.leapX,p.leapY);c.stroke();
-        }
+        const k=p.air==='drillDown'?1-p.skillTime/(pup?.drillDive||.34):.25*(1-p.skillTime/(pup?.drillRise||.26));
+        this.dial(p.leapX,p.leapY,pup?.drillRadius||68,k,t,'tim',{fill:'rgba(168, 85, 247, '+(.12+.2*Math.max(0,k)).toFixed(2)+')'});
+      }else if(leap&&p.air==='down')this.dial(p.leapX,p.leapY,leap.radius,1-p.skillTime/leap.dive,t,'do',{fill:'rgba(255, 70, 90, '+(.14+.2*(1-p.skillTime/leap.dive)).toFixed(2)+')'});
+      else if(leap&&(i===me||(me===-1&&!p.bot))){
+        // Still up there: how far the jump reaches, and the mark, for the one who is aiming it.
+        const far=leap.range*(p.air==='up'?Math.min(1,.4+.6*(1-p.skillTime/leap.rise)):1), n=Math.ceil(far*Math.PI*2/9);
+        c.fillStyle='rgba(142, 226, 190, .75)';
+        for(let q=0;q<n;q++){const a=q/n*Math.PI*2+t*.12;if(q%4<3)c.fillRect(Math.round(p.x+Math.cos(a)*far)-1,Math.round(p.y+Math.sin(a)*far)-1,q%4===1?3:2,q%4===1?3:2);}
+        this.dotted(p.x,p.y,p.leapX,p.leapY,t,'#ffcf40');
+        this.dial(p.leapX,p.leapY,leap.radius,0,t,'vang',{sure:false});
       }
-      c.restore();
     }
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
       if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play'&&!(camp&&!this.inYard(p)))this.guide(p,s.walls);
     }
     if(this.skillAim&&me>=0&&s.phase==='play')this.drawSkillAim(s.players[me],this.skillAim,t);
-    this.drawSlams(dt);
     this.drawWaves(dt);
     this.drawExcaliburs(dt);
     this.drawGhosts(dt);

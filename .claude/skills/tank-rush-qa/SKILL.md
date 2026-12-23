@@ -31,6 +31,10 @@ node tests/blast.cjs
 ```
 
 ```bash
+node tests/dungeon.cjs && node tests/bosses.cjs && node tests/journey.cjs && node tests/music.cjs
+```
+
+```bash
 node tests/rooms.cjs
 ```
 
@@ -43,7 +47,7 @@ node build.mjs && node tests/worker.mjs && node bundle.cjs releases/Tank-Rush.ht
 ```
 
 ```bash
-node tests/browser-smoke.cjs
+node tests/browser-smoke.cjs && node tests/inn.cjs && node tests/dungeon-online.cjs
 ```
 
 ```bash
@@ -52,7 +56,7 @@ node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs --check
 
 Các bộ test không phụ thuộc nhau. Dựng xong (`build.mjs`, `worker.mjs`, `bundle.cjs`) thì chạy `physics`, `audit`, `browser-smoke` và `rooms` rồi `match` thành bốn tiến trình song song, mỗi cái ghi ra một tệp riêng: khoảng 1,5 phút trên máy 4 nhân. Riêng `perf-report.cjs` phải chạy một mình, nếu không số đo sai.
 
-Sáu công cụ, chạy khi sửa đúng phần đó (không bắt buộc trước mỗi lần đẩy):
+Các công cụ dưới đây, chạy khi sửa đúng phần đó (không bắt buộc trước mỗi lần đẩy):
 
 | Sửa gì | Công cụ |
 | --- | --- |
@@ -60,6 +64,11 @@ Sáu công cụ, chạy khi sửa đúng phần đó (không bắt buộc trư�
 | Trường đồng bộ, số người, cỡ bản đồ | `node .claude/skills/tank-rush-netcode/scripts/net-report.cjs` |
 | Nền, tường, bụi, ánh sáng | `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> --sheet`, rồi tự xem ảnh |
 | Số liệu, quái, Tài Lẻ trong hầm | `node tests/dungeon-run.cjs 20 --size 2` (chạy cả bốn cỡ đội cùng lúc) |
+| Độ khó theo bậc | `node tests/dungeon-run.cjs 16 --size 1 --tier 8` |
+| Trùm | `node .claude/skills/tank-rush-boss/scripts/boss-report.cjs 12`; hình: `boss-shots.cjs` cùng thư mục |
+| Quán trọ | `node .claude/skills/tank-rush-camp/scripts/camp-shots.cjs <thư mục>` |
+| Nhạc nền | `node .claude/skills/tank-rush-feel-audio/scripts/music-report.cjs` |
+| Chiêu của tướng | `node .claude/skills/tank-rush-visual-depth/scripts/skill-shots.cjs <thư mục> [tướng…] [--fire]` |
 | Hình trong hầm | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> 1fight:4 2boss:6` |
 | Tài Lẻ: cái nào mạnh, cái nào vô dụng, hai cái có ăn khớp không | `node .claude/skills/tank-rush-depth/scripts/talent-report.cjs 12` (45 giây) |
 | Một hiệu ứng, từng khung hình | `node .claude/skills/tank-rush-visual-depth/scripts/fx-strip.cjs <ảnh.png> boom dap --mode explore --grey` |

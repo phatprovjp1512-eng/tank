@@ -672,6 +672,8 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 <symbol id="lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 3h10v3h2v4h2v11H3V10h2V6h2zm2 3v4h6V6zm2 7v4h2v-4z"/></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 5h8v2h3v2h2v2h2v2h-2v2h-2v2h-3v2H8v-2H5v-2H3v-2H1v-2h2V9h2V7h3zm2 5v4h4v-4z"/></symbol>
 <symbol id="pen" viewBox="0 0 24 24"><path d="M2 22v-6h2v-2h2v-2h2v-2h2V8h2V6h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2v2H8v2zm14-18V2h4v2h2v4h-2v2h-1V8h-2V6h-2V4z"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M8 3h13v14h-2v2h-5v-2h-2v-4h2v-2h4V7h-7v11h-2v2H4v-2H2v-4h2v-2h4z"/></symbol>
+<symbol id="nonote" viewBox="0 0 24 24"><path d="M8 3h13v14h-2v2h-5v-2h-2v-4h2v-2h4V7h-7v11h-2v2H4v-2H2v-4h2v-2h4zM1 1h3v3h3v3h3v3h3v3h3v3h3v3h4v4h-3v-3h-3v-3h-3v-3h-3v-3H7V7H4V4H1z"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M2 8h4V6h2V4h2V2h3v20h-3v-2H8v-2H6v-2H2zm13 1h2v6h-2zm2-4h3v2h2v10h-2v2h-3v-2h2V7h-2z"/></symbol>
 <symbol id="mute" viewBox="0 0 24 24"><path d="M2 8h4V6h2V4h2V2h3v20h-3v-2H8v-2H6v-2H2zm13 0h3v2h2V8h3v3h-2v2h2v3h-3v-2h-2v2h-3v-3h2v-2h-2z"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M2 2h8v3H5v5H2zm12 0h8v8h-3V5h-5zM2 14h3v5h5v3H2zm17 0h3v8h-8v-3h5z"/></symbol>
@@ -690,6 +692,7 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
     </div>
     <div class="tools">
       <button class="small expand" title="Toàn màn hình" aria-label="Toàn màn hình"><svg><use href="#expand"/></svg></button>
+      <button class="small music" title="Nhạc nền" aria-label="Nhạc nền"><svg><use href="#note"/></svg></button>
       <button class="small sound" title="Âm thanh" aria-label="Âm thanh"><svg><use href="#sound"/></svg></button>
     </div>
   </header>
@@ -2184,8 +2187,8 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
         (p.wait === undefined || (Number.isFinite(p.wait) && p.wait >= 0 && p.wait <= 30)) &&
         (p.hidden === undefined || typeof p.hidden === 'boolean') &&
         (p.reveal === undefined || (Number.isFinite(p.reveal) && p.reveal >= 0 && p.reveal <= 10)) &&
-        (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 5000)) &&
-        (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 5000)) &&
+        (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 100000)) &&
+        (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 100000)) &&
         (p.armor === undefined || (Number.isFinite(p.armor) && p.armor >= 0 && p.armor <= 5000)) &&
         (p.maxArmor === undefined || (Number.isFinite(p.maxArmor) && p.maxArmor >= 0 && p.maxArmor <= 5000)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&
@@ -11547,6 +11550,8 @@ class Map2D{
     return false;
   }
 
+  wet(x,y){return this.under[Math.floor(x/T)+Math.floor(y/T)*this.cols]===W_}
+
   // A worker paints squares and bushes ahead of the camera, off the main thread. Without one (the
   // page may forbid it) `ahead` does the same work here in small steps.
   hire(land){
@@ -12980,7 +12985,6 @@ class Arena {
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.particles=[];
     this.blasts=[];  // explosions, dust and hit sparks (blast-art.js)
-    this.slams=[];   // Lao Thủ Thiên Thương Giáng ground craters & shockwaves: {x, y, ttl}
     this.ghosts=[];  // Song Kiếm Ảnh Bộ world-space fading ninja shadow afterimages
     this.waves=[];   // Hiệp Sĩ Khiên shield-slam shockwave cones: {x, y, a, n, ttl}
     this.excaliburs=[]; // Hiệp Sĩ Khiên Hit-3 straight golden Excalibur beams: {x, y, a, len, ttl, life}
@@ -13976,7 +13980,8 @@ class Arena {
       // drillSlam: giant spinning drill crater + poison-violet-gold stone blast!
       this.sound('drillSlam');
       if(!this.reduced)this.shake=Math.max(this.shake||0,.24);
-      this.slams.push({x,y:y+10,ttl:.72,life:.72,r:window.Engine?.PUPPET?.drillRadius||68,drill:true});
+      this.blast('bui',x,y+10,window.Engine?.PUPPET?.drillRadius||68,{heavy:true,tone:'dat'});
+      if(!this.reduced)this.blast('gam',x,y+10,(window.Engine?.PUPPET?.drillRadius||68)*.8,{tone:'#a855f7',wait:.04});
       const cols=['#fff0ac','#a855f7','#4ef27a','#e2c27a','#cfd8e3','#ffffff'];
       for(let k=0;k<34;k++){
         const a=k/34*6.28+Math.random()*.22, sp=160*(.4+Math.random()*.8);
@@ -14080,7 +14085,7 @@ class Arena {
       const slam=type==='slam', count=slam?34:12;
       if(slam){
         if(!this.reduced)this.shake=Math.max(this.shake||0,.20);
-        this.slams.push({x,y:y+12,ttl:.62});
+        this.blast('bui',x,y+12,window.Engine?.LEAP?.radius||48,{heavy:true,tone:'dat'});
       }
       const cols=slam?['#e6c48f','#c9a26b','#8a6a3f','#ffffff','#cfd8e3','#d2463c']:['#e6c48f','#a5875f'];
       for(let k=0;k<count;k++){
@@ -14116,7 +14121,19 @@ class Arena {
       }
       return;
     }
-    const boom=type==='explode', hit=type==='hit', skill=type==='skill', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
+    if(type==='skill'){
+      // Off they go: dust thrown back from the feet, a few stones. The machine of Kỹ Sư lights up instead.
+      const p=this.s?.players?.[player];
+      if(window.Engine?.SKILLS?.[p?.tankId]==='drone'){this.blast('dien',x,y-10,22);return;}
+      this.blast('bui',x,y+12,20,{tone:'dat'});
+      const back=Number.isFinite(p?.rollA)?p.rollA:p?.a||0;
+      if(!this.reduced)for(let i=0;i<9;i++){
+        const a=back+Math.PI+(Math.random()-.5)*1.1, sp=60+Math.random()*120;
+        this.particles.push({x,y:y+12,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6-20,ttl:.16+Math.random()*.2,color:['#e6c48f','#c9a26b','#8a6a3f'][i%3],size:i%4?2:3});
+      }
+      return;
+    }
+    const boom=type==='explode', hit=type==='hit', chest=type==='chest', shoot=type==='shoot', bounce=type==='bounce', flash=['shoot','laser','seeker'].includes(type);
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
     if(flash&&this.tracks[player])this.tracks[player].kick=.26;
@@ -14140,13 +14157,12 @@ class Arena {
     if(hit){this.blast('trung',x+(Math.random()-.5)*10,y-6+(Math.random()-.5)*10,this.s?.plan?15:18,{color:'#ff8095'});}
     const colors=chest?['#fff','#fff2a6','#ffcf40','#7be053']:
       hit?['#fff','#ff8095','#ff3859']:
-      skill?['#fff','#c2f3ff','#64f4ff','#2b82d9']:
       ['#fff',paints[player%4]?.[0]||'#64f4ff'];
-    const count=chest?24:skill?18:hit?9:4;
+    const count=chest?24:hit?9:4;
     for(let i=0;i<count;i++){
-      const a=Math.random()*6.28, speed=(.25+Math.random())*(chest?140:skill?125:hit?190:70);
+      const a=Math.random()*6.28, speed=(.25+Math.random())*(chest?140:hit?190:70);
       this.particles.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),ttl:Math.random()*(chest?.5:.22)+.06,
-        color:colors[i%colors.length],size:chest||hit||skill?4:3,drag:hit?6:0,tail:hit?.05:0});
+        color:colors[i%colors.length],size:chest||hit?4:3,drag:hit?6:0,tail:hit?.05:0});
     }
   }
 
@@ -14160,33 +14176,37 @@ class Arena {
     let a=Number.isFinite(aim.a)?aim.a:p.a,ready=true,label='';
     const col=()=>aim.cancel?'255,96,96':ready?'150,225,255':'170,170,180';
     const fillA=()=>aim.cancel?.16:ready?.2+Math.sin(t*8)*.04:.12;
-    const stroke=(dash)=>{c.strokeStyle='rgba('+col()+',.9)';c.lineWidth=2;c.setLineDash(dash||[]);c.stroke();};
+    // The shape is a list of corners: a faint fill, and a line of dots that marches along it.
+    const shape=(at,{fill=true,open=false,gap=4}={})=>{
+      if(fill){c.beginPath();for(const [x,y] of at)c.lineTo(x,y);c.closePath();c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();}
+      const go=this.reduced?0:Math.floor(t*14);let n=0,left=0;
+      for(let k=open?1:0;k<at.length;k++){
+        const [x0,y0]=at[(k||at.length)-1],[x1,y1]=at[k],d=Math.hypot(x1-x0,y1-y0);
+        for(;left<d;left+=2.5){
+          if(((n++-go)%gap+gap)%gap===gap-1)continue;
+          const x=Math.round(x0+(x1-x0)*left/d),y=Math.round(y0+(y1-y0)*left/d);
+          c.fillStyle='rgba(20,16,29,.55)';c.fillRect(x-1,y,3,3);c.fillStyle='rgb('+col()+')';c.fillRect(x-1,y-1,2,2);
+        }
+        left-=d;
+      }
+    };
+    const curve=(x,y,r,from,to)=>{const n=Math.max(8,Math.ceil(r*Math.abs(to-from)/6));return Array.from({length:n+1},(_,k)=>[x+Math.cos(from+(to-from)*k/n)*r,y+Math.sin(from+(to-from)*k/n)*r]);};
     const arrow=(x,y,ang,len,w)=>{
-      c.save();c.translate(x,y);c.rotate(ang);
-      const head=Math.min(16,len*.3);
-      c.beginPath();c.moveTo(0,-w/2);c.lineTo(len-head,-w/2);c.lineTo(len-head,-w/2-5);c.lineTo(len,0);
-      c.lineTo(len-head,w/2+5);c.lineTo(len-head,w/2);c.lineTo(0,w/2);c.closePath();
-      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
-      c.restore();
+      const head=Math.min(16,len*.3),ca=Math.cos(ang),sa=Math.sin(ang);
+      shape([[0,-w/2],[len-head,-w/2],[len-head,-w/2-5],[len,0],[len-head,w/2+5],[len-head,w/2],[0,w/2]].map(([u,v])=>[x+u*ca-v*sa,y+u*sa+v*ca]));
     };
-    const ring=(x,y,r,fill,dash)=>{
-      c.beginPath();c.arc(x,y,r,0,Math.PI*2);
-      if(fill){c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();}
-      stroke(dash);
-    };
-    const cone=(x,y,ang,r,half,r0=0)=>{
-      c.beginPath();c.arc(x,y,r,ang-half,ang+half);c.arc(x,y,r0,ang+half,ang-half,true);c.closePath();
-      c.fillStyle='rgba('+col()+','+fillA()+')';c.fill();stroke();
-    };
+    const line=(x0,y0,x1,y1)=>shape([[x0,y0],[x1,y1]],{fill:false,open:true,gap:3});
+    const ring=(x,y,r,fill,gap)=>shape(curve(x,y,r,0,Math.PI*2),{fill:!!fill,gap});
+    const cone=(x,y,ang,r,half,r0=0)=>shape([...curve(x,y,r,ang-half,ang+half),...curve(x,y,r0,ang+half,ang-half)]);
     c.save();
     if(p.air){c.restore();return;}  // Lao Thủ / Rối Sư in the air: their landing mark already shows
     if(p.piloting){
       const d=this.s?.missiles?.find(m=>m.drone&&m.owner===this.me);
-      if(d){ready=d.age>=E.DRONE.arm;ring(d.x,d.y,E.DRONE.radius,true,[5,4]);label='Nổ';}
+      if(d){ready=d.age>=E.DRONE.arm;ring(d.x,d.y,E.DRONE.radius,true);label='Nổ';}
     }else if(p.shadowTime>0&&p.dashLeft>0){
       arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
     }else if(p.shadowTime>0&&Number.isFinite(p.shadowX)){
-      c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.shadowX,p.shadowY);stroke([4,5]);
+      line(p.x,p.y,p.shadowX,p.shadowY);
       ring(p.shadowX,p.shadowY,RADIUS_PX+3,true);label='Về bóng';
     }else if(p.puppet){
       const m=p.puppet,P=E.PUPPET;
@@ -14195,7 +14215,7 @@ class Arena {
       if((m.combo||0)<2)arrow(p.x,p.y,a,P.dashSpeed*P.dashTime,P.dashWidth);
       else{
         const x=p.x+Math.cos(a)*P.drillRange,y=p.y+Math.sin(a)*P.drillRange;
-        c.beginPath();c.moveTo(p.x,p.y);c.lineTo(x,y);stroke([4,5]);
+        line(p.x,p.y,x,y);
         ring(x,y,P.drillRadius,true);
       }
     }else if(p.orbit>0&&E.ORBIT){
@@ -14215,16 +14235,16 @@ class Arena {
         if(skill==='roll')arrow(p.x,p.y,a,E.ROLL.speed*E.ROLL.time,RADIUS_PX*2);
         else arrow(p.x,p.y,a,E.DASH.speed*E.DASH.time,E.DASH.width);
       }else if(skill==='leap'){
-        ring(p.x,p.y,E.LEAP.range,false,[6,6]);ring(p.x,p.y,RADIUS_PX+6,true);
+        ring(p.x,p.y,E.LEAP.range,false,3);ring(p.x,p.y,RADIUS_PX+6,true);
       }else if(skill==='drone'){
         ready=ready&&!this.s?.missiles?.some(m=>m.drone&&m.owner===this.me);
         arrow(p.x,p.y,a,56,14);
       }else if(skill==='puppet'){
         const P=E.PUPPET,h=Math.atan2(Math.sin(p.a),Math.cos(p.a));
-        ring(p.x-Math.cos(h)*P.follow,p.y-Math.sin(h)*P.follow,P.hitbox+5,true,[3,3]);
-        ring(p.x,p.y,P.slashReach,false,[4,6]);
+        ring(p.x-Math.cos(h)*P.follow,p.y-Math.sin(h)*P.follow,P.hitbox+5,true);
+        ring(p.x,p.y,P.slashReach,false,3);
       }else if(skill==='orbit'&&E.ORBIT){
-        ring(p.x,p.y,E.ORBIT.radius,false,[4,4]);
+        ring(p.x,p.y,E.ORBIT.radius,false,3);
         for(let k=0;k<E.ORBIT.count;k++){
           const q=t*E.ORBIT.spin+k*Math.PI*2/E.ORBIT.count;
           ring(p.x+Math.cos(q)*E.ORBIT.radius,p.y+Math.sin(q)*E.ORBIT.radius,E.ORBIT.hitbox,true);
@@ -14237,7 +14257,7 @@ class Arena {
     if(aim.cancel)label='Huỷ';
     else if(!ready&&p.skillCd>0)label=Math.ceil(p.skillCd)+'s';
     if(label){
-      c.setLineDash([]);c.font='900 11px VN, sans-serif';c.textAlign='center';
+      c.font='900 11px VN, sans-serif';c.textAlign='center';
       c.lineWidth=3;c.strokeStyle='rgba(10,12,20,.85)';c.strokeText(label,p.x,p.y-RADIUS_PX-30);
       c.fillStyle='rgba('+col()+',1)';c.fillText(label,p.x,p.y-RADIUS_PX-30);
     }
@@ -14688,175 +14708,7 @@ class Arena {
       window.HeroArt.drawCompanion(c,0,16-lift,{aimAngle:p.a,time:t,side:tr.droneSide});
     }
     if(knight)this.knightFx(p,tr,t,dt);
-    if(tr.slash>0){
-      // Bold tapered pixel-art melee cleave (crimson-gold dagger cleave for Rối Sư, steel-crimson spear cleave for Lao Thủ)!
-      const dur=.25, k=tr.slash/dur, prog=1-k;
-      const cut=window.Engine?.WEAPONS?.[p.tankId]?.slash;
-      const baseR=15+(cut?.reach||44)*.84;
-      const dir=tr.slashDir||1, centerA=Number.isFinite(tr.slashA)?tr.slashA:p.a;
-      const halfArc=(cut?.arc||1.1)*1.08;
-      const headT=Math.min(1,prog*2.15), tailT=Math.max(0,(prog-0.22)/0.78);
-      const a0=centerA+dir*(-halfArc+tailT*halfArc*2);
-      const a1=centerA+dir*(-halfArc+headT*halfArc*2);
-      const segs=12;
-      const drawCrescent=(rOut,maxThick,fillCol,strokeCol)=>{
-        c.beginPath();
-        for(let s=0;s<=segs;s++){
-          const f=s/segs, a=a0+(a1-a0)*f;
-          const r=rOut+Math.sin(f*Math.PI)*2;
-          const px=Math.cos(a)*r, py=4+Math.sin(a)*r;
-          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-        }
-        for(let s=segs;s>=0;s--){
-          const f=s/segs, a=a0+(a1-a0)*f;
-          const thick=maxThick*Math.sin(f*Math.PI)*(0.45+0.55*f);
-          const r=Math.max(8,rOut-thick);
-          c.lineTo(Math.cos(a)*r, 4+Math.sin(a)*r);
-        }
-        c.closePath();
-        c.fillStyle=fillCol; c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
-      };
-      const isPup=p.tankId==='puppeteer';
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.1);
-      drawCrescent(baseR, 14*Math.min(1,k*1.5), isPup?'#e2c27a':'#cfd8e3', '#14101d');
-      drawCrescent(baseR+1, 7*Math.min(1,k*1.5), '#ffffff', null);
-      drawCrescent(baseR-10, 5*Math.min(1,k*1.4), isPup?'#b82848':'#d2463c', null);
-      if(k>0.35){
-        const tx=Math.round(Math.cos(a1)*baseR), ty=Math.round(4+Math.sin(a1)*baseR);
-        c.fillStyle='#ffffff';
-        c.fillRect(tx-4,ty-1,9,2);
-        c.fillRect(tx-1,ty-4,2,9);
-      }
-      c.restore();
-      tr.slash=Math.max(0,tr.slash-dt);
-    }
-    if(tr.dSlash>0){
-      // Rối Sư: unmistakable gothic royal-violet / neon-amethyst dagger slash + razor puppet-wire arc (distinct from Lao Thủ!)
-      const dur=.21, k=tr.dSlash/dur, prog=1-k;
-      const cutSpec=window.Engine?.WEAPONS?.puppeteer?.slash;
-      const reach=RADIUS_PX+(cutSpec?.reach||26);
-      const half=(cutSpec?.arc||1.05)*0.94, dir=tr.dSlashDir||1, mid=tr.dSlashA??p.a;
-      const headT=Math.min(1,prog*2.6), tailT=Math.max(0,(prog-.16)/.84);
-      const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-      const drawDaggerArc=(rOut,maxW,fillCol,strokeCol)=>{
-        c.beginPath();
-        for(let s=0;s<=12;s++){
-          const f=s/12, a=a0+(a1-a0)*f, r=rOut+Math.sin(f*Math.PI)*2;
-          const px=Math.cos(a)*r, py=1+Math.sin(a)*r*.82;
-          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-        }
-        for(let s=12;s>=0;s--){
-          const f=s/12, a=a0+(a1-a0)*f;
-          const r=Math.max(10,rOut-maxW*Math.sin(f*Math.PI)*(.35+.65*f));
-          c.lineTo(Math.cos(a)*r, 1+Math.sin(a)*r*.82);
-        }
-        c.closePath();
-        c.fillStyle=fillCol; c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
-      };
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.3);
-      const fw=Math.min(1,k*1.6);
-      // 3-tone gothic violet-amethyst-lavender crescent (0% warm red/tan!)
-      drawDaggerArc(reach-3,12*fw,'#4c1d95','#14101d');
-      drawDaggerArc(reach-1,7*fw,'#c084fc',null);
-      drawDaggerArc(reach,2.8*fw,'#f5e8ff',null);
-      // Signature inner razor puppet-wire thread slicing cleanly inside the curve
-      c.strokeStyle='rgba(255,240,172,0.88)';c.lineWidth=1.2;
-      c.beginPath();
-      for(let s=0;s<=10;s++){
-        const f=s/10, a=a0+(a1-a0)*f, r=reach-9-Math.sin(f*Math.PI)*3;
-        const px=Math.cos(a)*r, py=1+Math.sin(a)*r*.82;
-        if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-      }
-      c.stroke();
-      if(k>0.26){
-        const tx=Math.round(Math.cos(a1)*reach), ty=Math.round(1+Math.sin(a1)*reach*.82);
-        c.fillStyle='#ffffff';
-        c.fillRect(tx-4,ty-1,9,2);c.fillRect(tx-1,ty-4,2,9);
-        c.fillStyle='#e879f9';
-        c.fillRect(tx-2,ty-2,1,1);c.fillRect(tx+2,ty+2,1,1);
-        c.fillRect(tx+2,ty-2,1,1);c.fillRect(tx-2,ty+2,1,1);
-      }
-      c.restore();
-      tr.dSlash=Math.max(0,tr.dSlash-dt);
-    }
-    if(tr.cut>0||tr.spin>0){
-      // Song Kiếm: bold ink-rimmed azure/white sword cleave for Liên Trảm hits 1-2;
-      // cinematic double-helix twin-blade cyclone (2 opposing crescent ribbons synced with outstretched blades) for hit 3!
-      const M=window.Engine?.MELEE?.[p.tankId];
-      const spin=tr.spin>0, dur=spin?.38:.25, k=(spin?tr.spin:tr.cut)/dur, prog=1-k;
-      const reach=RADIUS_PX+(spin?(M?.spin?.reach||54):(M?.reach||46));
-      const dir=tr.cutDir||1, mid=Number.isFinite(tr.cutA)?tr.cutA:p.a;
-      const drawBladeRibbon=(aStart,aEnd,rOut,maxThick,fillCol,strokeCol,segs=14)=>{
-        c.beginPath();
-        for(let s=0;s<=segs;s++){
-          const f=s/segs, a=aStart+(aEnd-aStart)*f;
-          const r=rOut+Math.sin(f*Math.PI)*2;
-          const px=Math.cos(a)*r, py=2+Math.sin(a)*r*.84;
-          if(s===0)c.moveTo(px,py); else c.lineTo(px,py);
-        }
-        for(let s=segs;s>=0;s--){
-          const f=s/segs, a=aStart+(aEnd-aStart)*f;
-          const taper=Math.sin(f*Math.PI)*(0.35+0.65*f);
-          const r=Math.max(10,rOut-maxThick*taper);
-          c.lineTo(Math.cos(a)*r,2+Math.sin(a)*r*.84);
-        }
-        c.closePath();
-        c.fillStyle=fillCol;c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.5;c.stroke();}
-      };
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.15);
-      if(spin){
-        // Subtle inner wind-vortex ring showing 360° parry radius cleanly
-        c.save();
-        c.strokeStyle='rgba(92,182,255,0.28)';
-        c.lineWidth=2;
-        c.beginPath();c.ellipse(0,2,reach-18,(reach-18)*.84,0,0,Math.PI*2);c.stroke();
-        c.restore();
-        // TWO opposing tapered crescent blade ribbons 180° apart sweeping clockwise with her two outstretched blades!
-        const sweepA=mid+prog*Math.PI*2.1;
-        const arcLen=Math.PI*(0.74+0.26*Math.sin(prog*Math.PI))*Math.min(1,k*1.85);
-        const fadeW=Math.min(1,k*1.55);
-        for(const off of [0,Math.PI]){
-          const headA=sweepA+off, tailA=headA-arcLen;
-          drawBladeRibbon(tailA,headA,reach-1,14*fadeW,'#164785','#14101d',16);
-          drawBladeRibbon(tailA,headA,reach,8.5*fadeW,'#5cb6ff',null,16);
-          drawBladeRibbon(tailA,headA,reach+1,3.5*fadeW,'#ffffff',null,16);
-          if(k>0.2){
-            const tx=Math.round(Math.cos(headA)*reach), ty=Math.round(2+Math.sin(headA)*reach*.84);
-            c.fillStyle='#ffffff';
-            c.fillRect(tx-4,ty-1,9,2);
-            c.fillRect(tx-1,ty-4,2,9);
-          }
-        }
-      }else{
-        const half=(M?.arc||1.05)*1.12;
-        const headT=Math.min(1,prog*2.35), tailT=Math.max(0,(prog-.18)/.82);
-        const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-        const fadeW=Math.min(1,k*1.55);
-        // 1) Bold ink-outlined deep cobalt cleave
-        drawBladeRibbon(a0,a1,reach-1,17*fadeW,'#164785','#14101d',14);
-        // 2) Vibrant azure blade core
-        drawBladeRibbon(a0,a1,reach,11*fadeW,'#5cb6ff',null,14);
-        // 3) Razor-sharp white leading edge
-        drawBladeRibbon(a0,a1,reach+1,5*fadeW,'#ffffff',null,14);
-        // 4) Companion inner twin-blade streak
-        drawBladeRibbon(a0,a1,reach-13,3.5*fadeW,'#bfe6ff',null,12);
-        // 5) Crisp 4-point star glint at the leading blade tip!
-        if(k>0.28){
-          const tx=Math.round(Math.cos(a1)*reach), ty=Math.round(2+Math.sin(a1)*reach*.84);
-          c.fillStyle='#ffffff';
-          c.fillRect(tx-5,ty-1,11,2);
-          c.fillRect(tx-1,ty-5,2,11);
-        }
-      }
-      c.restore();
-      if(spin)tr.spin=Math.max(0,tr.spin-dt);else tr.cut=Math.max(0,tr.cut-dt);
-    }
+    this.heroCuts(p,tr,t,dt);
     c.restore();
 
     if(this.mode==='camp'&&!this.inYard(p)&&!chargeFrac&&!(p.reload>0)){c.restore();return;}   // at home: nobody needs a health bar
@@ -14955,8 +14807,8 @@ class Arena {
       if(!this.reduced&&Number.isFinite(r.vx)){
         // a short bronze swoosh behind it
         const sp=Math.hypot(r.vx,r.vy)||1, ux=r.vx/sp, uy=r.vy/sp;
-        c.save();c.strokeStyle=r.extra?'rgba(255,226,184,.45)':'rgba(240,180,110,.4)';c.lineWidth=3;
-        c.beginPath();c.moveTo(r.x-ux*4,r.y-uy*4);c.lineTo(r.x-ux*16,r.y-uy*16);c.stroke();c.restore();
+        this.streak(r.x-ux*4,r.y-uy*4,r.x-ux*(20+sp*.03),r.y-uy*(20+sp*.03),r.extra?6:5,'dong',.35);
+        this.trail(r.x,r.y,8,r.spin||0,2.2,2,'dong',{gap:1});
       }
       this.drawRingSprite(r.x,r.y,r.spin||0,1,rim);
     }
@@ -14965,8 +14817,14 @@ class Arena {
       if(!p.alive||!(p.orbit>0)||!inView(p.x,p.y,60))return;
       const a0=p.orbitA||0;
       if(!this.reduced){
-        c.save();c.strokeStyle='rgba(240,180,110,.22)';c.lineWidth=2;c.setLineDash([4,6]);
-        c.beginPath();c.arc(p.x,p.y,O.radius,0,Math.PI*2);c.stroke();c.restore();
+        // The air they stir: an arc behind each ring, a slower one of dust at her feet.
+        const born=Math.min(1,(p.orbitAge??1)*4);
+        for(let k=0;k<O.count;k++){
+          const a=a0+k*Math.PI*2/O.count;
+          this.trail(p.x,p.y,O.radius,a-.16,1.55*born,7,'dong');
+          this.trail(p.x,p.y,O.radius-9,a-.5,.9*born,2,'vang');
+          this.trail(p.x,p.y+14,O.radius*.62,a*.7,.8*born,3,'thep',{squash:.45});
+        }
       }
       for(let k=0;k<O.count;k++){
         const a=a0+k*Math.PI*2/O.count;
@@ -15098,46 +14956,8 @@ class Arena {
       c.beginPath();c.arc(mx,my,4+pk*5,-t*12,-t*12+Math.PI);c.stroke();
       c.restore();
     }
-    // 5c) Marionette Long-Range Gothic Silk-Blade Wave (nhích sát chủ vung sóng chém chỉ rối thật xa, không còn tay gỗ kéo dài kì cục!)
     const tr=this.tracks[i];
-    if(tr&&tr.pSlash>0){
-      const dur=.28, k=tr.pSlash/dur, prog=1-k;
-      const reach=RADIUS_PX+(P.slashReach||92);
-      const half=(P.slashArc||0.92)*1.02, dir=tr.pSlashDir||1, mid=tr.pSlashA??a;
-      const headT=Math.min(1,prog*2.4), tailT=Math.max(0,(prog-.16)/.84);
-      const a0=mid+dir*(-half+tailT*half*2), a1=mid+dir*(-half+headT*half*2);
-      // Sweeping outward wave radius so the slash surges dramatically from the Marionette's hands out to 92px!
-      const waveR=Math.round(reach*(0.52+0.48*Math.min(1,prog*2.2)));
-      const drawArc=(rOut,maxW,fillCol,strokeCol)=>{
-        c.beginPath();
-        for(let s=0;s<=16;s++){const f=s/16,ang=a0+(a1-a0)*f,r=rOut+Math.sin(f*Math.PI)*4;const px=m.x+Math.cos(ang)*r,py=m.y-4+Math.sin(ang)*r*.84;if(s===0)c.moveTo(px,py);else c.lineTo(px,py);}
-        for(let s=16;s>=0;s--){const f=s/16,ang=a0+(a1-a0)*f,r=Math.max(16,rOut-maxW*Math.sin(f*Math.PI)*(.35+.65*f));c.lineTo(m.x+Math.cos(ang)*r,m.y-4+Math.sin(ang)*r*.84);}
-        c.closePath();c.fillStyle=fillCol;c.fill();
-        if(strokeCol){c.strokeStyle=strokeCol;c.lineWidth=1.6;c.stroke();}
-      };
-      c.save();
-      c.globalAlpha=Math.min(1,k*2.2);
-      // 3 crisp glowing golden-amethyst razor-silk slash streaks snapping outward from the Marionette's hands!
-      const handX=m.x+Math.cos(mid)*10, handY=fy-lift-19+Math.sin(mid)*5;
-      for(const [off,col,w] of [[-0.22,'rgba(192,132,252,0.72)',1.4],[0,'rgba(255,240,172,0.88)',1.8],[0.22,'rgba(192,132,252,0.72)',1.4]]){
-        const sa=mid+off+dir*(prog-0.45)*0.55;
-        const ex=m.x+Math.cos(sa)*(waveR-4), ey=m.y-4+Math.sin(sa)*(waveR-4)*.84;
-        c.strokeStyle=col;c.lineWidth=w;
-        c.beginPath();c.moveTo(handX,handY);c.lineTo(ex,ey);c.stroke();
-      }
-      const fw=Math.min(1,k*1.55);
-      // Triple-layer gothic royal-violet -> neon-amethyst -> pale-gold razor wave!
-      drawArc(waveR-3,20*fw,'#581c87','#14101d');
-      drawArc(waveR-1,12*fw,'#c084fc',null);
-      drawArc(waveR+1,4.8*fw,'#fff6cc',null);
-      if(k>0.26){
-        const tx=Math.round(m.x+Math.cos(a1)*waveR), ty=Math.round(m.y-4+Math.sin(a1)*waveR*.84);
-        c.fillStyle='#ffffff';c.fillRect(tx-6,ty-1,13,2);c.fillRect(tx-1,ty-6,2,13);
-        c.fillStyle='#c084fc';c.fillRect(tx-3,ty-3,2,2);c.fillRect(tx+2,ty+2,2,2);
-      }
-      c.restore();
-      tr.pSlash=Math.max(0,tr.pSlash-(this.lastDt||1/60));
-    }
+    if(tr?.pSlash>0)this.puppetCut(m,tr,a,fy-lift-19,this.lastDt||1/60);
     // 6) Crisp pixel-art floating mahogany-and-gold marionette cross-bar hovering above its crown!
     c.save();
     c.lineCap='square';
@@ -15450,226 +15270,7 @@ class Arena {
       }
       c.restore();
     }
-    // 4) Sword slash arcs (Hits 1-2 crescent + Hit 3 overhead descending cleave cleanly IN FRONT of the knight!)
-    if(tr.kcut>0&&K){
-      const isEx=!!tr.kcutEx;
-      const dur=isEx?.28:.22, k=tr.kcut/dur, prog=1-k, dir=tr.kcutDir||1, mid=Number.isFinite(tr.kcutA)?tr.kcutA:p.a;
-      c.save();
-      c.globalAlpha*=Math.min(1,k*2.1);
-      if(isEx){
-        // Sleek sky-to-ground descending crescent cleanly IN FRONT of the knight's sword (never overlaps his head/torso!)
-        const fx=Math.cos(mid)*26, fy=Math.sin(mid)*20;
-        const topX=fx*0.85, topY=fy-46+prog*14, botX=fx*1.15, botY=fy+8;
-        const ctrlX=fx*1.45, ctrlY=fy-16;
-        c.lineCap='round';
-        c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,7*(1-prog*.6));
-        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
-        c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,4.5*(1-prog*.6));
-        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
-        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1,2*(1-prog*.6));
-        c.beginPath(); c.moveTo(topX,topY); c.quadraticCurveTo(ctrlX,ctrlY,botX,botY); c.stroke();
-      }else{
-        const half=K.arc*1.02, R=RADIUS_PX+K.reach*.82;
-        const head=Math.min(1,prog*2.4), tail=Math.max(0,(prog-.25)/.75);
-        const a0=mid+dir*(-half+tail*half*2), a1=mid+dir*(-half+head*half*2);
-        const band=(rOut,thick,col)=>{
-          c.beginPath();
-          for(let s=0;s<=12;s++){const f=s/12,a=a0+(a1-a0)*f;c.lineTo(Math.cos(a)*rOut,4+Math.sin(a)*rOut*.85);}
-          for(let s=12;s>=0;s--){const f=s/12,a=a0+(a1-a0)*f,r=Math.max(6,rOut-thick*Math.sin(f*Math.PI)*(.4+.6*f));c.lineTo(Math.cos(a)*r,4+Math.sin(a)*r*.85);}
-          c.closePath(); c.fillStyle=col; c.fill();
-        };
-        band(R+1,13,'#14101d'); band(R,11,'#e0bb5c'); band(R,6,'#fff3b8'); band(R+1,2.5,'#ffffff');
-      }
-      c.restore();
-      tr.kcut=Math.max(0,tr.kcut-dt);
-    }
-  }
-
-  // Hit 3 EXCALIBUR: sleek tapered anime golden sword-slash shockwave starting cleanly IN FRONT
-  // of the knight (x0 = 30px) — organic curved lance aura + ground fissure + moving crescent tip,
-  // ZERO rectangular plank and ZERO overlap on the hero!
-  drawExcaliburs(dt){
-    if(!this.excaliburs.length)return;
-    const c=this.ctx;
-    let n=0;
-    for(const ex of this.excaliburs){
-      ex.ttl-=dt;
-      if(ex.ttl<=0)continue;
-      const life=ex.life||.46, k=1-ex.ttl/life;
-      const extend=Math.min(1,k*4.2);
-      const tailGrow=Math.max(0,(k-0.24)/0.76);
-      const fade=Math.max(0,1-Math.max(0,(k-0.28)/0.72));
-      const xStart=30+tailGrow*(ex.len*0.32);
-      const xTip=Math.max(xStart+22,30+(ex.len-26)*extend);
-      const span=Math.max(16,xTip-xStart);
-      const maxHW=13*fade*(0.75+0.25*Math.sin(Math.min(1,k*3.5)*Math.PI*0.5));
-
-      c.save();
-      c.translate(Math.round(ex.x),Math.round(ex.y+3));
-      c.rotate(ex.a);
-
-      // 1) Crisp scorched golden ground light-fissure racing straight from sword-impact point (x=30) to tip!
-      c.globalAlpha=fade*0.72;
-      c.strokeStyle='#14101d'; c.lineWidth=Math.max(2,5*fade); c.lineCap='round';
-      c.beginPath(); c.moveTo(28,0); c.lineTo(xTip,0); c.stroke();
-      c.strokeStyle='#c7883a'; c.lineWidth=Math.max(1.5,3.2*fade);
-      c.beginPath(); c.moveTo(28,0); c.lineTo(xTip,0); c.stroke();
-
-      // 2) Organic tapered sword-qi lance ribbon (needle-thin tail -> curved golden blade -> razor tip, NEVER a rectangle!)
-      const segs=16;
-      const traceFlameRibbon=(scaleW,rippleAmp)=>{
-        c.beginPath();
-        c.moveTo(xStart,0);
-        for(let s=1;s<=segs;s++){
-          const f=s/segs;
-          const px=xStart+span*f;
-          // Smooth teardrop/spearhead envelope peaking around f=0.72, tapering to 0 at both ends!
-          const env=Math.sin(Math.pow(f,0.72)*Math.PI);
-          const wave=rippleAmp?Math.sin(f*14-k*28)*rippleAmp*env:0;
-          c.lineTo(px,-(maxHW*scaleW*env+wave));
-        }
-        c.lineTo(xTip+10*fade,0);
-        for(let s=segs;s>=1;s--){
-          const f=s/segs;
-          const px=xStart+span*f;
-          const env=Math.sin(Math.pow(f,0.72)*Math.PI);
-          const wave=rippleAmp?Math.sin(f*14-k*28+1.6)*rippleAmp*env:0;
-          c.lineTo(px,(maxHW*scaleW*env+wave));
-        }
-        c.closePath();
-      };
-
-      // Soft billowing outer golden aura
-      c.globalAlpha=fade*0.36;
-      traceFlameRibbon(1.38,2.6);
-      c.fillStyle='#e0bb5c'; c.fill();
-
-      // Main tapered golden sword-qi body (organic rippled edge)
-      c.globalAlpha=Math.min(1,fade*0.95);
-      traceFlameRibbon(0.96,1.6);
-      c.fillStyle='#e8c468'; c.fill();
-      c.strokeStyle='#14101d'; c.lineWidth=1.4; c.stroke();
-
-      // Inner radiant pale-gold blade core
-      traceFlameRibbon(0.58,0.8);
-      c.fillStyle='#fff3b8'; c.fill();
-
-      // Razor-sharp pure-white central Excalibur slash line
-      c.globalAlpha=Math.min(1,fade*1.15);
-      traceFlameRibbon(0.24,0);
-      c.fillStyle='#ffffff'; c.fill();
-
-      // 3) Leading curved Excalibur crescent shock-arc slicing forward at xTip!
-      if(fade>0.12){
-        const arcR=Math.max(8,16*fade);
-        c.globalAlpha=fade*0.95;
-        c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,4*fade); c.lineCap='round';
-        c.beginPath(); c.arc(xTip-arcR*0.65,0,arcR,-1.05,1.05); c.stroke();
-        c.strokeStyle='#ffffff'; c.lineWidth=Math.max(1,2*fade);
-        c.beginPath(); c.arc(xTip-arcR*0.65+1.5,0,arcR,-0.92,0.92); c.stroke();
-      }
-
-      // 4) Crisp initial sword-impact cross-star right at x=28 (in front of knight's sword!)
-      if(k<0.38){
-        const ik=1-k/0.38, r=Math.round(11*ik);
-        c.globalAlpha=ik*0.95;
-        c.fillStyle='#ffffff';
-        c.fillRect(28-r,-1,r*2+1,2);
-        c.fillRect(27,-r,2,r*2+1);
-      }
-      c.restore();
-      this.excaliburs[n++]=ex;
-    }
-    this.excaliburs.length=n;
-  }
-
-  drawWaves(dt){
-    const c=this.ctx, G=window.Engine?.GUARD;
-    if(!G){this.waves.length=0;return;}
-    let n=0;
-    for(const w of this.waves){
-      w.ttl-=dt;
-      if(w.ttl<=0)continue;
-      const life=w.life||.46, k=1-w.ttl/life, ease=1-(1-k)**3, reach=RADIUS_PX+G.range;
-      const full=w.n>=G.heartCharge;
-      c.save();
-      c.translate(Math.round(w.x),Math.round(w.y+4));
-      if(k<.28){
-        c.globalAlpha=(1-k/.28)*(full?.58:.45);
-        c.fillStyle=full?'#fff3b8':'#f7e39e';
-        c.beginPath(); c.moveTo(0,0);
-        c.ellipse(0,0,(34+k*110),(34+k*110)*.82,0,w.a-G.cone,w.a+G.cone);
-        c.closePath(); c.fill();
-      }
-      for(let ring=0;ring<3+(full?1:0);ring++){
-        const rk=Math.max(0,ease-ring*.14);
-        if(rk<=0)continue;
-        c.globalAlpha=Math.max(0,(1-k)*(ring===0?0.96:ring===1?0.72:0.45));
-        if(ring===0){
-          c.strokeStyle='#14101d';
-          c.lineWidth=Math.max(2,(7+w.n*.7)*(1-k));
-          c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.82,0,w.a-G.cone,w.a+G.cone); c.stroke();
-        }
-        c.strokeStyle=ring===0?'#ffffff':ring===1?'#fff3b8':'#e0bb5c';
-        c.lineWidth=Math.max(1.5,(4.5+w.n*.6)*(1-k));
-        c.beginPath(); c.ellipse(0,0,reach*rk,reach*rk*.82,0,w.a-G.cone,w.a+G.cone); c.stroke();
-      }
-      c.restore();
-      this.waves[n++]=w;
-    }
-    this.waves.length=n;
-  }
-
-  drawSlams(dt){
-    const c=this.ctx, defR=window.Engine?.LEAP?.radius||48;
-    let n=0;
-    for(const sl of this.slams){
-      sl.ttl-=dt;
-      if(sl.ttl<=0)continue;
-      const life=sl.life||.62, R=sl.r||defR;
-      const k=1-sl.ttl/life, ease=1-(1-k)**3;
-      c.save();
-      c.translate(Math.round(sl.x),Math.round(sl.y));
-      // 1) Jagged radial pixel ground-crack fissures (with bored center drill hole when sl.drill!)
-      const crackA=Math.min(1,(1-k)*1.7);
-      c.globalAlpha=crackA*.92;
-      if(sl.drill){
-        c.fillStyle='#14101d';
-        c.beginPath();c.ellipse(0,0,16*(1-k*.25),10*(1-k*.25),0,0,Math.PI*2);c.fill();
-        c.strokeStyle='#a855f7';c.lineWidth=2;
-        c.beginPath();c.ellipse(0,0,18*(1-k*.2),11*(1-k*.2),0,0,Math.PI*2);c.stroke();
-      }
-      const rays=sl.drill?8:6;
-      for(let i=0;i<rays;i++){
-        const a=i*(Math.PI*2/rays)+(sl.drill?k*1.1:0.28);
-        const len=R*(0.38+0.46*Math.min(1,k*3.2));
-        const mx=Math.cos(a+0.15)*len*0.52, my=Math.sin(a+0.15)*len*0.38;
-        const ex=Math.cos(a)*len, ey=Math.sin(a)*len*0.72;
-        c.strokeStyle=sl.drill?'#8c52b8':'#6b6285'; c.lineWidth=3;
-        c.beginPath(); c.moveTo(0,0); c.lineTo(mx,my); c.lineTo(ex,ey); c.stroke();
-        c.strokeStyle='#14101d'; c.lineWidth=1.5;
-        c.beginPath(); c.moveTo(0,0); c.lineTo(mx,my); c.lineTo(ex,ey); c.stroke();
-      }
-      // 2) Crisp initial impact flash + double expanding shockwave ring
-      if(k<0.2){
-        c.globalAlpha=(1-k/0.2)*0.88;
-        c.fillStyle=sl.drill?'#fff0ac':'#fff6dc';
-        c.beginPath(); c.ellipse(0,0,16+k*85,10+k*55,0,0,Math.PI*2); c.fill();
-      }
-      if(k<0.7){
-        const rk=k/0.7;
-        c.globalAlpha=Math.max(0,(1-rk)*0.92);
-        c.strokeStyle=sl.drill?(rk<0.25?'#ffffff':'#e2c27a'):(rk<0.3?'#ffffff':'#f0c070');
-        c.lineWidth=Math.max(1.5,(sl.drill?5:4)*(1-rk));
-        c.beginPath(); c.ellipse(0,0,R*(0.28+0.82*ease),R*(0.18+0.58*ease),0,0,Math.PI*2); c.stroke();
-        c.strokeStyle=sl.drill?'#a855f7':'#c9a26b';
-        c.lineWidth=sl.drill?2.2:1.5;
-        c.beginPath(); c.ellipse(0,0,R*(0.16+0.60*ease),R*(0.10+0.42*ease),0,0,Math.PI*2); c.stroke();
-      }
-      c.restore();
-      this.slams[n++]=sl;
-    }
-    this.slams.length=n;
+    this.knightCut(p,tr,dt);
   }
 
   // Renders a crisp silhouette-tinted phantom onto c at (footX, footY) (indigo-azure for Song Kiếm, gold-plum for Rối Sư!)
@@ -15715,67 +15316,7 @@ class Arena {
   // Draws persistent world-space fading shadow ghosts, 3-layer anime dash wake, sonic booms & fusion/blink beams
   drawGhosts(dt){
     const c=this.ctx;
-    if(this.dashFx.length){
-      let m=0;
-      for(const fx of this.dashFx){
-        fx.ttl-=dt;
-        if(fx.ttl<=0)continue;
-        const k=1-fx.ttl/(fx.life||.28), ease=1-(1-k)**3, alpha=Math.max(0,1-k);
-        c.save();
-        if(fx.kind==='boom'){
-          c.translate(Math.round(fx.x),Math.round(fx.y));
-          if(fx.radial){
-            const r=8+ease*26;
-            c.globalAlpha=alpha*.85;
-            c.strokeStyle=fx.cyan?'#80ffe2':'#5cb6ff';c.lineWidth=Math.max(1,3.5*(1-k));
-            c.beginPath();c.ellipse(0,6,r,r*.55,0,0,Math.PI*2);c.stroke();
-            if(k<.35){
-              c.globalAlpha=(1-k/.35)*.7;
-              c.fillStyle='#ffffff';c.beginPath();c.ellipse(0,6,r*.5,r*.28,0,0,Math.PI*2);c.fill();
-            }
-          }else{
-            c.rotate(fx.a);
-            const rx=4+ease*10, ry=10+ease*22;
-            c.globalAlpha=alpha*.9;
-            c.strokeStyle='#14101d';c.lineWidth=Math.max(2,5*(1-k));
-            c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
-            c.strokeStyle=fx.gold?'#a855f7':'#5cb6ff';c.lineWidth=Math.max(1.5,3.5*(1-k));
-            c.beginPath();c.ellipse(-4,0,rx,ry,0,0,Math.PI*2);c.stroke();
-            c.strokeStyle=fx.gold?'#fff0ac':'#ffffff';c.lineWidth=Math.max(1,1.6*(1-k));
-            c.beginPath();c.ellipse(-2,0,rx*.75,ry*.82,0,0,Math.PI*2);c.stroke();
-            if(k<.32){
-              c.globalAlpha=(1-k/.32)*.95;
-              c.fillStyle=fx.gold?'#fff0ac':'#ffffff';
-              c.fillRect(-2,-12,3,24);c.fillRect(-10,-1,20,3);
-            }
-          }
-        }else if(fx.kind==='reflect'){
-          // Crisp 4-point golden ricochet star + V-deflection sparks (zero oval rings!)
-          c.translate(Math.round(fx.x),Math.round(fx.y));
-          c.rotate(fx.a);
-          const sp=Math.round((1-k)*12+3);
-          c.globalAlpha=alpha;
-          c.strokeStyle='#e0bb5c'; c.lineWidth=Math.max(1.5,3*(1-k)); c.lineCap='round';
-          c.beginPath(); c.moveTo(sp*1.2,-sp*.7); c.lineTo(0,0); c.lineTo(sp*1.2,sp*.7); c.stroke();
-          c.fillStyle='#ffffff';
-          c.fillRect(-sp,-1,sp*2+1,2); c.fillRect(-1,-sp,2,sp*2+1);
-        }else if(fx.kind==='blink'||fx.kind==='possessBeam'){
-          const gold=fx.kind==='possessBeam';
-          c.lineCap='round';
-          c.globalAlpha=alpha*.6;
-          c.strokeStyle=gold?'#6b21a8':'#1c4fa8';c.lineWidth=11*alpha;
-          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
-          c.globalAlpha=alpha*.92;
-          c.strokeStyle=gold?'#e2c27a':'#80ffe2';c.lineWidth=4*alpha;
-          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
-          c.strokeStyle='#ffffff';c.lineWidth=1.5*alpha;
-          c.beginPath();c.moveTo(fx.x0,fx.y0);c.lineTo(fx.x1,fx.y1);c.stroke();
-        }
-        c.restore();
-        this.dashFx[m++]=fx;
-      }
-      this.dashFx.length=m;
-    }
+    this.drawDashes(dt);
     if(!this.ghosts.length)return;
     let n=0;
     for(const g of this.ghosts){
@@ -15785,23 +15326,7 @@ class Arena {
     }
     this.ghosts.length=n;
     if(!n)return;
-    c.save();
-    c.lineCap='round';
-    for(let i=1;i<n;i++){
-      const prev=this.ghosts[i-1], cur=this.ghosts[i];
-      if(cur.seq!==prev.seq)continue;
-      const f=Math.max(0,Math.min(1,cur.ttl/(cur.life||.38)));
-      c.strokeStyle=cur.gold?`rgba(56,20,84,${(f*.55).toFixed(3)})`:`rgba(14,28,72,${(f*.52).toFixed(3)})`;
-      c.lineWidth=16*f;
-      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-      c.strokeStyle=cur.gold?`rgba(192,132,252,${(f*.65).toFixed(3)})`:`rgba(72,168,255,${(f*.62).toFixed(3)})`;
-      c.lineWidth=7.5*f;
-      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-      c.strokeStyle=cur.gold?`rgba(255,244,196,${(f*.88).toFixed(3)})`:`rgba(255,255,255,${(f*.85).toFixed(3)})`;
-      c.lineWidth=2.2*f;
-      c.beginPath();c.moveTo(prev.x,prev.y-4);c.lineTo(cur.x,cur.y-4);c.stroke();
-    }
-    c.restore();
+    this.drawRibbon(this.ghosts);
     for(const g of this.ghosts){
       const f=Math.max(0,Math.min(1,g.ttl/(g.life||.38)));
       this.drawShadowSprite(c,g.skin,g.a,g.x,g.y+16,f*f*0.78,true,f>0.65,!!g.gold);
@@ -16009,21 +15534,12 @@ class Arena {
     c.save();c.imageSmoothingEnabled=false;
     // Subtle cyan telemetry tether linking the stationary pilot to her drone
     if(isMine&&owner?.alive&&!this.reduced){
-      c.save();
-      c.strokeStyle='rgba(95, 210, 255, 0.22)';
-      c.lineWidth=1.5;c.setLineDash([4,6]);c.lineDashOffset=-t*28;
-      c.beginPath();c.moveTo(Math.round(owner.x),Math.round(owner.y-10));c.lineTo(x,y-lift);c.stroke();
-      c.restore();
+      this.dotted(owner.x,owner.y-10,x,y-lift,t,'rgba(95, 210, 255, .55)',9);
     }
     // Blast-radius preview circle (cyan dashed for pilot; warning red pulse for everyone in final 2.2s or at 1 HP!)
     if(isMine||urgent){
-      c.save();
-      const pulse=urgent?(0.55+0.45*Math.sin(t*18)):0.5;
-      c.strokeStyle=urgent?'rgba(255, 92, 108, '+pulse.toFixed(2)+')':'rgba(95, 210, 255, 0.36)';
-      c.fillStyle=urgent?'rgba(255, 70, 90, 0.11)':'rgba(95, 210, 255, 0.05)';
-      c.lineWidth=urgent?2:1.5;c.setLineDash([6,5]);c.lineDashOffset=-t*18;
-      c.beginPath();c.arc(x,y,D.radius||60,0,Math.PI*2);c.fill();c.stroke();
-      c.restore();
+      const pulse=urgent&&Math.sin(t*18)>0;
+      this.dial(x,y,D.radius||60,urgent?.35:0,t,urgent?'do':'dien',{sure:urgent,fill:urgent?'rgba(255, 70, 90, '+(pulse?.2:.1)+')':'rgba(95, 210, 255, .05)'});
     }
     // Short-range forward aim guide matching the twin plasma pellets' ~150px reach
     if(isMine){
@@ -16348,7 +15864,7 @@ class Arena {
     const VW=960/Z, VH=576/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.slams.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -16420,42 +15936,24 @@ class Arena {
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
       if(!p.alive||!p.air||!Number.isFinite(p.leapX))continue;
-      c.save();
       if(p.air==='drillUp'||p.air==='drillDown'){
-        const r=pup?.drillRadius||68;
-        const prog=p.air==='drillDown'?Math.max(0,Math.min(1,1-p.skillTime/(pup?.drillDive||.34))):0.25*(1-p.skillTime/(pup?.drillRise||.26));
-        c.fillStyle='rgba(168, 85, 247, '+(.12+.22*prog).toFixed(3)+')';
-        c.beginPath();c.arc(p.leapX,p.leapY,r,0,Math.PI*2);c.fill();
-        c.strokeStyle='#e2c27a';c.lineWidth=2;c.setLineDash([7,4]);c.lineDashOffset=-t*42;c.stroke();
-        c.setLineDash([]);c.strokeStyle='#fff0ac';c.lineWidth=1.8;
-        c.beginPath();c.arc(p.leapX,p.leapY,r*Math.max(.12,prog),0,Math.PI*2);c.stroke();
-      }else if(leap&&p.air==='down'){
-        const prog=1-p.skillTime/leap.dive;
-        c.fillStyle='rgba(255, 70, 90, '+(.14+.2*prog).toFixed(3)+')';
-        c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.fill();
-        c.strokeStyle='#ff5a6e';c.lineWidth=2;c.setLineDash([6,4]);c.stroke();
-        c.setLineDash([]);c.beginPath();c.arc(p.leapX,p.leapY,leap.radius*Math.max(.1,prog),0,Math.PI*2);c.stroke();
-      }else if(leap){
-        const grow=p.air==='up'?Math.min(1,.4+.6*(1-p.skillTime/leap.rise)):1;
-        c.fillStyle='rgba(142, 226, 190, .07)';
-        c.beginPath();c.arc(p.x,p.y,leap.range*grow,0,Math.PI*2);c.fill();
-        c.strokeStyle='rgba(142, 226, 190, .65)';c.lineWidth=2;c.setLineDash([8,6]);c.lineDashOffset=-t*20;c.stroke();
-        // The landing mark only for the one aiming it.
-        if(i===me||(me===-1&&!p.bot)){
-          c.setLineDash([]);c.strokeStyle='#ffcf40';c.lineWidth=2;
-          c.beginPath();c.arc(p.leapX,p.leapY,leap.radius,0,Math.PI*2);c.stroke();
-          c.beginPath();c.moveTo(p.leapX-8,p.leapY);c.lineTo(p.leapX+8,p.leapY);c.moveTo(p.leapX,p.leapY-8);c.lineTo(p.leapX,p.leapY+8);c.stroke();
-          c.globalAlpha=.5;c.setLineDash([3,5]);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.leapX,p.leapY);c.stroke();
-        }
+        const k=p.air==='drillDown'?1-p.skillTime/(pup?.drillDive||.34):.25*(1-p.skillTime/(pup?.drillRise||.26));
+        this.dial(p.leapX,p.leapY,pup?.drillRadius||68,k,t,'tim',{fill:'rgba(168, 85, 247, '+(.12+.2*Math.max(0,k)).toFixed(2)+')'});
+      }else if(leap&&p.air==='down')this.dial(p.leapX,p.leapY,leap.radius,1-p.skillTime/leap.dive,t,'do',{fill:'rgba(255, 70, 90, '+(.14+.2*(1-p.skillTime/leap.dive)).toFixed(2)+')'});
+      else if(leap&&(i===me||(me===-1&&!p.bot))){
+        // Still up there: how far the jump reaches, and the mark, for the one who is aiming it.
+        const far=leap.range*(p.air==='up'?Math.min(1,.4+.6*(1-p.skillTime/leap.rise)):1), n=Math.ceil(far*Math.PI*2/9);
+        c.fillStyle='rgba(142, 226, 190, .75)';
+        for(let q=0;q<n;q++){const a=q/n*Math.PI*2+t*.12;if(q%4<3)c.fillRect(Math.round(p.x+Math.cos(a)*far)-1,Math.round(p.y+Math.sin(a)*far)-1,q%4===1?3:2,q%4===1?3:2);}
+        this.dotted(p.x,p.y,p.leapX,p.leapY,t,'#ffcf40');
+        this.dial(p.leapX,p.leapY,leap.radius,0,t,'vang',{sure:false});
       }
-      c.restore();
     }
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
       if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play'&&!(camp&&!this.inYard(p)))this.guide(p,s.walls);
     }
     if(this.skillAim&&me>=0&&s.phase==='play')this.drawSkillAim(s.players[me],this.skillAim,t);
-    this.drawSlams(dt);
     this.drawWaves(dt);
     this.drawExcaliburs(dt);
     this.drawGhosts(dt);
@@ -16983,6 +16481,253 @@ Object.assign(Arena.prototype, {
 
 </script>
 <script>
+// What the eight heroes' blows and skills look like (part of Arena, render.js). Pixel art made by
+// the code below, on the same 1 px grid as the heroes and in the manner of blast-art.js: every dot is
+// there or not (nothing fades by turning see-through, it breaks up into dots), four colours from dark
+// to white, a dark line round what must be read.
+//
+//   cut      a blade through the air: thin tail, thick head, streaks of wind torn off behind
+//   trail    what a flying thing leaves along a circle or a line
+//   bolt     a spark that jumps: broken line, white in the middle, forks
+//   dial     a place on the floor where something will land: turning dashes, four hooks closing in
+//
+// A colour is a weapon: steel and red Lao Thủ, azure Song Kiếm, violet Rối Sư, gold Hiệp Sĩ, bronze
+// Vòng Đao, cyan only Kỹ Sư's machine. Pictures only: no rule of the match is here.
+(() => {
+'use strict';
+const TAU = Math.PI * 2, INK = '#14101d', BODY = 17;   // BODY: a hero's radius, as in engine.js
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), grain = (x, y, s = 0) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bayer = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
+// dark, body, light, white
+const TONES = {
+  thep: ['#4a546e', '#97a5bf', '#dfe8f5', '#ffffff'], lam: ['#164785', '#3d93ea', '#a3dcff', '#ffffff'], tim: ['#4c1d95', '#9a4be0', '#dcaeff', '#fff4d2'],
+  vang: ['#7d4a1a', '#d9a13c', '#fbe08e', '#ffffff'], dong: ['#5b301c', '#c4763a', '#ffd29a', '#ffffff'], dien: ['#1f4fae', '#2f86e4', '#7fe0ff', '#ffffff'], do: ['#5e1a24', '#c2402f', '#ff9a78', '#fff0dc']
+};
+const rgba = hex => { const n = parseInt(hex.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
+const inks = {}, inkOf = tone => inks[tone] ??= [...TONES[tone], INK].map(rgba);
+
+// ---- The blade -----------------------------------------------------------------------------------
+// One picture for a direction (of 32), a hand, a step of time (of 10) and a size; the newest 260 stay.
+const cuts = new Map(), STEPS = 10;
+function cutArt(dir, hand, step, {r, thick, half, squash, tone, turn}) {
+  const key = [dir, hand, step, r, thick, Math.round(half * 50), Math.round(squash * 50), tone, turn].join('|');
+  let el = cuts.get(key);
+  if (el) return el;
+  const R = r + 6, w = R * 2 + 1, h = Math.ceil(R * squash) * 2 + 3, hy = h >> 1; el = Object.assign(document.createElement('canvas'), {width: w, height: h});
+  const c = el.getContext('2d'), img = c.createImageData(w, h), px = new Uint32Array(img.data.buffer), ink = inkOf(tone), mid = dir / 32 * TAU, t = (step + .5) / STEPS;
+  // The head runs ahead and stops, the tail catches up: that is what makes it look fast.
+  const head = turn ? 1 : Math.min(1, .18 + t * 2.3), tail = turn ? 0 : clamp((t - .16) / .84, 0, 1) ** 1.15, fat = Math.min(1, (1 - t) * 1.75), gone = clamp((t - .62) / .38, 0, 1), all = half * 2;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const dx = x - R, dy = (y - hy) / squash, rad = Math.sqrt(dx * dx + dy * dy);
+    if (rad < r - thick - 4 || rad > r + 5) continue;
+    let rel = (Math.atan2(dy, dx) - mid) * hand; rel -= Math.round(rel / TAU) * TAU;
+    const s = (rel + half) / all;
+    // Each ring of dots is a hair of wind: its tail ends where it likes.
+    const row = Math.round(rad / 1.6), hair = grain(row, dir * 0 + 3) * .34 * (1 - s), from = tail + hair;
+    if (s > head || s < tail) continue;
+    const q = clamp((s - tail) / Math.max(.05, head - tail), 0, 1), body = Math.sin(Math.PI * q ** 1.5) ** .8 * (.4 + .6 * q) * thick * fat, outer = r + Math.sin(q * Math.PI) * 2, inner = outer - body;
+    if (body < 1.2) continue;
+    if (rad > outer + 1.4 || rad < inner - 1.4) continue;
+    if (s < from && rad < outer - 1.5) continue;
+    if (gone && bayer(x, y) < gone * (1.25 - q * .5)) continue;
+    if (rad > outer || rad < inner) { if (body > 3.5 && q > .16) px[i] = ink[4]; continue; }
+    const u = (rad - inner) / body, worn = grain(row, 9) * .3 + (1 - q) * .35, v = u - worn * .5;
+    px[i] = v > .6 ? ink[3] : v > .34 ? ink[2] : v > .08 ? ink[1] : ink[0];
+  }
+  c.putImageData(img, 0, 0);
+  if (cuts.size > 260) cuts.delete(cuts.keys().next().value);
+  cuts.set(key, el);
+  return el;
+}
+
+Object.assign(Arena.prototype, {
+  // left: 1 when the blow starts, 0 when it is over. hand: 1 clockwise, -1 the other way.
+  // turn: the whole length at once (things that spin), no head and tail.
+  cut(x, y, a, left, {r, thick = 14, half = 1.1, squash = .84, tone = 'thep', hand = 1, turn = 0, star = true, wind = true} = {}) {
+    if (left <= 0) return;
+    const c = this.ctx, step = clamp(Math.floor((1 - left) * STEPS), 0, STEPS - 1), dir = ((Math.round(a / TAU * 32) % 32) + 32) % 32, el = cutArt(dir, hand < 0 ? -1 : 1, step, {r: Math.round(r), thick: Math.round(thick), half, squash, tone, turn});
+    x = Math.round(x); y = Math.round(y);
+    c.drawImage(el, x - (el.width >> 1), y - (el.height >> 1));
+    const t = 1 - left, head = turn ? 1 : Math.min(1, .18 + t * 2.3), at = a + (hand < 0 ? -1 : 1) * (-half + head * half * 2);
+    // Two hairs of wind outside and inside the blade.
+    if (wind && !this.reduced && left > .3) for (const [q, back, n] of [[r + 6, .16, 9], [r - thick - 4, .3, 7]]) for (let k = 0; k < n; k++) { const b = at - (hand < 0 ? -1 : 1) * (back + k * .075); c.fillStyle = TONES[tone][k < n / 2 ? 2 : 1]; c.fillRect(Math.round(x + Math.cos(b) * q), Math.round(y + Math.sin(b) * q * squash), k < 3 ? 2 : 1, 1); }
+    if (star && left > .34) this.glint(x + Math.cos(at) * r, y + Math.sin(at) * r * squash, Math.round(2 + left * 4), TONES[tone][2]);
+  },
+  // The four-pointed light on an edge.
+  glint(x, y, n, color = '#ffffff') {
+    const c = this.ctx; x = Math.round(x); y = Math.round(y);
+    c.fillStyle = color; c.fillRect(x - n, y, n * 2 + 1, 1); c.fillRect(x, y - n, 1, n * 2 + 1);
+    const m = n >> 1; c.fillStyle = '#ffffff'; c.fillRect(x - m, y - 1, m * 2 + 1, 3); c.fillRect(x - 1, y - m, 3, m * 2 + 1);
+  },
+  // Dots along an arc, thick at the head: rings that circle, a shield that sweeps.
+  trail(x, y, r, a, len, wide, tone, {hand = 1, squash = 1, gap = 0} = {}) {
+    const c = this.ctx, n = Math.max(2, Math.ceil(r * Math.abs(len) / 2)), set = TONES[tone];
+    for (let k = n; k >= 0; k--) {
+      const q = k / n, w = Math.max(1, Math.round(wide * (1 - q))), b = a - hand * len * q;
+      if (q > .45 && (k + gap) % 3 === 0 || q > .72 && k % 2) continue;
+      c.fillStyle = set[q < .16 ? 3 : q < .4 ? 2 : q < .72 ? 1 : 0];
+      c.fillRect(Math.round(x + Math.cos(b) * r - w / 2), Math.round(y + Math.sin(b) * r * squash - w / 2), w, w);
+    }
+  },
+  // A straight streak that thins towards its tail (x1, y1).
+  streak(x0, y0, x1, y1, wide, tone, worn = 0) {
+    const c = this.ctx, d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 2)), set = TONES[tone];
+    for (const [from, k] of [[0, 1], [1, .5]]) for (let q = n; q >= 0; q--) {
+      const u = q / n, w = Math.max(1, Math.round(wide * k * (1 - u * .8))), x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u;
+      if (worn && grain(q, wide, from) < worn * (.5 + u)) continue;
+      c.fillStyle = set[from ? 3 : u < .4 ? 2 : u < .75 ? 1 : 0]; if (from && u > .6) continue;
+      c.fillRect(Math.round(x - w / 2), Math.round(y - w / 2), w, w);
+    }
+  },
+  // A jump of lightning: middle points pushed aside, three layers, a fork or two.
+  bolt(x0, y0, x1, y1, tone = 'dien', seed = 0, wide = 3) {
+    const c = this.ctx, d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(d / 15)), nx = -(y1 - y0) / (d || 1), ny = (x1 - x0) / (d || 1), set = TONES[tone], path = [];
+    for (let k = 0; k <= n; k++) { const u = k / n, off = k && k < n ? (grain(k, seed) - .5) * Math.min(26, d * .24) : 0; path.push([x0 + (x1 - x0) * u + nx * off, y0 + (y1 - y0) * u + ny * off]); }
+    const line = (from, to, w, color) => { const m = Math.max(1, Math.ceil(Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1])))); c.fillStyle = color; for (let q = 0; q <= m; q++) c.fillRect(Math.round(from[0] + (to[0] - from[0]) * q / m - w / 2), Math.round(from[1] + (to[1] - from[1]) * q / m - w / 2), w, w); };
+    const forks = path.slice(1, -1).filter((_, k) => grain(k, seed, 5) > .55).map((p, k) => [p, [p[0] + (grain(k, seed, 7) - .5) * 34, p[1] + (grain(k, seed, 8) - .3) * 26]]);
+    for (const [w, color] of [[wide + 2, set[0]], [wide, set[2]], [1, set[3]]]) { for (let k = 0; k < n; k++) line(path[k], path[k + 1], w, color); if (w !== wide + 2) for (const [p, q] of forks) line(p, q, 1, color); }
+    this.glint(x1, y1, 4, set[2]);
+  },
+  // Where something will come down. k: 0 just called, 1 now. sure: false while it is only being aimed.
+  dial(x, y, r, k, t, tone = 'vang', {fill = '', sure = true} = {}) {
+    const c = this.ctx, set = TONES[tone]; x = Math.round(x); y = Math.round(y);
+    if (fill) { c.fillStyle = fill; for (let q = -r; q < r; q += 2) { const w = Math.round(Math.sqrt(r * r - (q + 1) * (q + 1)) / 2) * 2; c.fillRect(x - w, y + q, w * 2, 2); } }
+    const dashes = Math.max(8, Math.round(r / 7) * 2), n = Math.ceil(TAU * r / 2), turn = this.reduced ? 0 : t * (sure ? 1.1 : .5);
+    for (let q = 0; q < n; q++) { const b = q / n * TAU; if (((b + turn) / TAU * dashes % 1 + 1) % 1 > .62) continue; const X = Math.round(x + Math.cos(b) * r), Y = Math.round(y + Math.sin(b) * r); c.fillStyle = INK; c.fillRect(X - 1, Y, 3, 3); c.fillStyle = set[2]; c.fillRect(X - 1, Y - 1, 2, 2); }
+    // Four hooks that close in on the middle as the blow comes down.
+    const far = Math.round(r * (1 - .72 * clamp(k, 0, 1)));
+    for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const X = x + sx * Math.round(far * .72), Y = y + sy * Math.round(far * .72); for (const [color, g] of [[INK, 1], [sure && k > .7 ? set[3] : set[2], 0]]) { c.fillStyle = color; c.fillRect(Math.min(X, X - sx * 9) - g, Y - 1 - g, 9 + g * 2, 2 + g * 2); c.fillRect(X - 1 - g, Math.min(Y, Y - sy * 9) - g, 2 + g * 2, 9 + g * 2); } }
+    c.fillStyle = set[3]; c.fillRect(x - 1, y - 1, 3, 3);
+  },
+  // A row of dots on the way to something.
+  dotted(x0, y0, x1, y1, t, color, step = 11) {
+    const c = this.ctx, d = Math.hypot(x1 - x0, y1 - y0); c.fillStyle = color;
+    for (let q = (this.reduced ? 0 : t * 24 % step); q < d; q += step) c.fillRect(Math.round(x0 + (x1 - x0) * q / d) - 1, Math.round(y0 + (y1 - y0) * q / d) - 1, 2, 2);
+  },
+
+  // ---- Every hero's blow. Called with the hero's feet at (0, 16), before the health bar ------------------
+  heroCuts(p, tr, t, dt) {
+    const E = window.Engine, body = BODY;
+    if (tr.slash > 0) {   // Lao Thủ: the long blade of the spear, red cloth in its wake
+      const cut = E?.WEAPONS?.[p.tankId]?.slash, r = 15 + (cut?.reach || 44) * .84, at = Number.isFinite(tr.slashA) ? tr.slashA : p.a, o = {half: (cut?.arc || 1.1) * 1.08, hand: tr.slashDir || 1, squash: .94};
+      this.cut(0, 4, at, tr.slash / .25, {...o, r: r - 11, thick: 7, tone: 'do', star: false, wind: false});
+      this.cut(0, 4, at, tr.slash / .25, {...o, r, thick: 15, tone: 'thep'});
+      tr.slash = Math.max(0, tr.slash - dt);
+    }
+    if (tr.dSlash > 0) {   // Rối Sư: a short dagger, a thread behind it
+      const cut = E?.WEAPONS?.puppeteer?.slash, r = body + (cut?.reach || 26), hand = tr.dSlashDir || 1, at = tr.dSlashA ?? p.a, half = (cut?.arc || 1.05) * .94;
+      this.cut(0, 1, at, tr.dSlash / .21, {r, thick: 12, half, hand, squash: .82, tone: 'tim'});
+      this.trail(0, 1, r - 12, at + hand * half * (1 - 2 * tr.dSlash / .21), half * 1.2, 2, 'vang', {hand, squash: .82});
+      tr.dSlash = Math.max(0, tr.dSlash - dt);
+    }
+    if (tr.cut > 0 || tr.spin > 0) {   // Song Kiếm: two blades one after the other, then a full turn with both
+      const M = E?.MELEE?.[p.tankId], hand = tr.cutDir || 1, at = Number.isFinite(tr.cutA) ? tr.cutA : p.a;
+      if (tr.spin > 0) {
+        const left = tr.spin / .38, r = body + (M?.spin?.reach || 54), sweep = at + (1 - left) * TAU * 1.15;
+        for (const off of [0, Math.PI]) this.cut(0, 2, sweep + off - .9, left, {r, thick: 17, half: 1.25, turn: 1, tone: 'lam'});
+        for (const off of [0, Math.PI]) this.trail(0, 2, r - 22, sweep + off - .3, 1.5, 3, 'lam', {squash: .84});
+        tr.spin = Math.max(0, tr.spin - dt);
+      } else {
+        const left = tr.cut / .25, r = body + (M?.reach || 46), half = (M?.arc || 1.05) * 1.12;
+        this.cut(0, 2, at, left, {r: r - 15, thick: 6, half: half * .86, hand, tone: 'lam', star: false, wind: false});
+        this.cut(0, 2, at, left, {r, thick: 17, half, hand, tone: 'lam'});
+        tr.cut = Math.max(0, tr.cut - dt);
+      }
+    }
+  },
+  // Hiệp Sĩ: side cuts, and the third from above, straight down in front of him.
+  knightCut(p, tr, dt) {
+    const K = window.Engine?.CLEAVE, body = BODY;
+    if (!(tr.kcut > 0) || !K) return;
+    const at = Number.isFinite(tr.kcutA) ? tr.kcutA : p.a;
+    if (tr.kcutEx) { const fx = Math.cos(at) * 20, fy = Math.sin(at) * 16, side = Math.cos(at) < -.05 ? -1 : 1; this.cut(fx * .3, fy - 6, side > 0 ? -.25 : Math.PI + .25, tr.kcut / .34, {r: 42, thick: 17, half: 1.35, hand: side, squash: 1, tone: 'vang'}); }
+    else this.cut(0, 4, at, tr.kcut / .22, {r: body + K.reach * .82, thick: 14, half: K.arc * 1.02, hand: tr.kcutDir || 1, squash: .85, tone: 'vang'});
+    tr.kcut = Math.max(0, tr.kcut - dt);
+  },
+  // Rối Sư's puppet: three threads run out, the silk blade rides their ends.
+  puppetCut(m, tr, a, handY, dt) {
+    const P = window.Engine?.PUPPET || {}, left = tr.pSlash / .28, t = 1 - left, hand = tr.pSlashDir || 1, at = tr.pSlashA ?? a, r = Math.round((BODY + (P.slashReach || 92)) * (.52 + .48 * Math.min(1, t * 2.2)) / 6) * 6, half = (P.slashArc || .92) * 1.02;
+    if (left > .2) for (const off of [-.24, 0, .24]) { const b = at + off + hand * (t - .45) * .55; this.streak(m.x + Math.cos(b) * (r - 6), m.y - 4 + Math.sin(b) * (r - 6) * .84, m.x + Math.cos(at) * 10, handY + Math.sin(at) * 5, 2, off ? 'tim' : 'vang', t * .6); }
+    this.cut(m.x, m.y - 4, at, left, {r, thick: 20, half, hand, tone: 'tim'});
+    tr.pSlash = Math.max(0, tr.pSlash - dt);
+  },
+
+  // ---- On the floor and through the air -----------------------------------------------------------------
+  // Hiệp Sĩ's third blow: the cut goes on alone. The floor splits under it.
+  drawExcaliburs(dt) {
+    const c = this.ctx;
+    this.excaliburs = this.excaliburs.filter(q => (q.ttl -= dt) > 0);
+    for (const q of this.excaliburs) {
+      const life = q.life || .48, k = 1 - q.ttl / life, run = 1 - (1 - Math.min(1, k * 1.7)) ** 1.6, ca = Math.cos(q.a), sa = Math.sin(q.a), at = (d, s = 0) => [q.x + ca * d - sa * s, q.y + 3 + sa * d + ca * s], tip = 30 + (q.len - 40) * run;
+      // The split: a thin jagged crack with a lit upper lip, side cracks, that closes from the start.
+      const shut = clamp((k - .55) / .45, 0, 1), jag = d => { const n = d / 9, m = Math.floor(n), u = n - m, z = v => (grain(v, q.len) - .5) * 9 * (.4 + grain(v, 4)); return z(m) + (z(m + 1) - z(m)) * u; }, wide = d => (1 - Math.abs(d / q.len * 2 - .8) * .5) * (1 - shut) * (2.4 + grain(Math.floor(d / 9), 6) * 2.4), hot = k < .28;
+      const dig = (d, s, w, lane) => { const [x, y] = at(d, s), X = Math.round(x - w / 2), Y = Math.round(y - w / 2); if (lane) { c.fillStyle = INK; c.fillRect(X, Y, w, w); if (hot && w > 2) { c.fillStyle = TONES.vang[3]; c.fillRect(X + 1, Y + 1, w - 2, w - 2); } } else { c.fillStyle = TONES.vang[hot ? 2 : 1]; c.fillRect(X, Y - 1, w, w + (hot ? 2 : 0)); } };
+      for (const lane of [0, 1]) for (let d = 26; d < tip; d += 1.5) {
+        if (d / q.len < shut * .8) continue;
+        dig(d, jag(d), Math.max(1, Math.round(wide(d))), lane);
+        const limb = Math.floor(d / 1.5); if (limb % 17 === 0 && shut < .6) { const way = grain(limb, 8) < .5 ? -1 : 1, long = 5 + grain(limb, 9) * 9; for (let z = 0; z < long; z += 1.5) dig(d + z * .8, jag(d) + way * z, 1, lane); }
+      }
+      // Lines of wind on both sides.
+      if (k < .75) for (let s = -3; s <= 3; s++) { const from = tip - 14 - Math.abs(s) * 9, long = (54 - Math.abs(s) * 9) * (1 - k); if (from < 34 || long < 6) continue; const [x0, y0] = at(from, s * 7), [x1, y1] = at(Math.max(28, from - long), s * 6); this.streak(x0, y0, x1, y1, s % 2 ? 2 : 3, 'vang', k * .7); }
+      const [x, y] = at(tip - 34);
+      this.cut(x, y, q.a, clamp(1 - Math.max(0, k - .5) / .42, 0, 1) * .62, {r: 40, thick: 25, half: 1.2, squash: 1, turn: 1, tone: 'vang', star: false, wind: false});
+      if (k < .42) this.glint(...at(tip + 8), Math.round(9 * (1 - k)), TONES.vang[2]);
+    }
+  },
+  // The shield lets go of what it caught: bent walls of air, one behind the other.
+  drawWaves(dt) {
+    const c = this.ctx, G = window.Engine?.GUARD, body = BODY;
+    this.waves = this.waves.filter(w => (w.ttl -= dt) > 0);
+    if (!G) return;
+    for (const w of this.waves) {
+      const k = 1 - w.ttl / (w.life || .46), ease = 1 - (1 - k) ** 3, reach = body + G.range, full = w.n >= G.heartCharge, x = Math.round(w.x), y = Math.round(w.y + 4);
+      for (let ring = full ? 3 : 2; ring >= 0; ring--) {
+        const r = reach * (ease - ring * .15);
+        if (r < 14) continue;
+        const wide = Math.max(1, Math.round((ring ? 4 : 6 + w.n * .7) * (1 - k * .75))), n = Math.ceil(r * G.cone * 2 / 2);
+        for (let pass = ring ? 1 : 0; pass < 2; pass++) for (let q = 0; q <= n; q++) {
+          const u = q / n * 2 - 1, b = w.a + u * G.cone, z = Math.max(1, Math.round(wide * (1 - u * u * .7))), X = Math.round(x + Math.cos(b) * r), Y = Math.round(y + Math.sin(b) * r * .82);
+          if (k > .4 && bayer(X >> 1, Y >> 1) < (k - .4) * 1.5 || ring && (q + ring * 3) % 9 > 6) continue;
+          c.fillStyle = pass ? TONES.vang[ring ? 3 - Math.min(2, ring) : 3] : INK; const g = pass ? 0 : 2; c.fillRect(X - (z >> 1) - (g >> 1), Y - (z >> 1) - (g >> 1), z + g, z + g);
+        }
+      }
+      if (k < .5) for (let s = -3; s <= 3; s++) { const b = w.a + s * G.cone / 3.6, far = reach * ease - 12; if (far > 34) this.streak(x + Math.cos(b) * far, y + Math.sin(b) * far * .82, x + Math.cos(b) * Math.max(20, far - 34), y + Math.sin(b) * Math.max(20, far - 34) * .82, 3, 'vang', k); }
+    }
+  },
+  // Quick marks: where somebody left the ground or came back, a shield struck, a step through the dark.
+  drawDashes(dt) {
+    const c = this.ctx;
+    this.dashFx = this.dashFx.filter(f => (f.ttl -= dt) > 0);
+    for (const f of this.dashFx) {
+      const k = 1 - f.ttl / (f.life || .28), ease = 1 - (1 - k) ** 3, tone = f.gold ? 'tim' : 'lam', set = TONES[tone];
+      if (f.kind === 'boom') {
+        // radial: a ring on the floor; otherwise a ring of air seen from the side, across the way.
+        const rx = f.radial ? 10 + ease * 28 : 4 + ease * 9, ry = f.radial ? rx * .55 : 11 + ease * 22, n = Math.ceil(TAU * Math.max(rx, ry) / 2), w = Math.max(1, Math.round(4 * (1 - k))), ca = f.radial ? 1 : Math.cos(f.a), sa = f.radial ? 0 : Math.sin(f.a), y0 = f.y + (f.radial ? 6 : 0);
+        for (let q = 0; q < n; q++) { const b = q / n * TAU, u = Math.cos(b) * rx, v = Math.sin(b) * ry; if (k > .35 && grain(q >> 1, n) < (k - .35) * 1.5) continue; c.fillStyle = set[k < .25 ? 3 : q % 5 ? 2 : 1]; c.fillRect(Math.round(f.x + u * ca - v * sa), Math.round(y0 + u * sa + v * ca), w, w); }
+        if (k < .34) this.glint(f.x, y0 - (f.radial ? 2 : 0), Math.round(11 * (1 - k * 2.4)), set[2]);
+      } else if (f.kind === 'reflect') {
+        const n = Math.round(4 + 11 * (1 - k)); for (const s of [-.62, .62]) this.streak(f.x + Math.cos(f.a + s) * n * 1.5, f.y + Math.sin(f.a + s) * n * 1.5, f.x, f.y, 3, 'vang', k); this.glint(f.x, f.y, Math.round(9 * (1 - k)), TONES.vang[2]);
+      } else if (f.kind === 'blink' || f.kind === 'possessBeam') {
+        for (const [off, w] of [[-6, 2], [6, 2], [0, 5]]) { const d = Math.hypot(f.x1 - f.x0, f.y1 - f.y0) || 1, nx = -(f.y1 - f.y0) / d * off, ny = (f.x1 - f.x0) / d * off; this.streak(f.x1 + nx, f.y1 + ny, f.x0 + (f.x1 - f.x0) * k * .8 + nx, f.y0 + (f.y1 - f.y0) * k * .8 + ny, Math.max(1, Math.round(w * (1 - k))), f.kind === 'blink' ? 'lam' : 'tim', k * .8); }
+      }
+    }
+  },
+  // The way a dash went: a ribbon through the points it passed, breaking up from the back.
+  drawRibbon(points) {
+    const c = this.ctx;
+    for (const [wide, lane] of [[13, 0], [7, 1], [2, 3]]) for (let i = 1; i < points.length; i++) {
+      const p = points[i - 1], q = points[i];
+      if (q.seq !== p.seq) continue;
+      const f = clamp(q.ttl / (q.life || .38), 0, 1), w = Math.max(1, Math.round(wide * f)), n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 2)); c.fillStyle = TONES[q.gold ? 'tim' : 'lam'][lane];
+      for (let k = 0; k <= n; k++) { const x = Math.round(p.x + (q.x - p.x) * k / n), y = Math.round(p.y - 4 + (q.y - p.y) * k / n); for (let z = -(w >> 1); z <= w >> 1; z += 2) if (bayer(x >> 1, y + z >> 1) < f * (lane === 3 ? 1.6 : 1.05)) c.fillRect(x, y + z, 2, 2); }
+    }
+  }
+});
+Arena.skillTones = TONES;
+})();
+
+</script>
+<script>
 // Drawing for Hầm Ngục (state.plan, see dungeon.js): monsters, gates, crates, spikes, warnings on
 // the ground, shots of monsters, the shop, the stairs, the light and the map of rooms. The ground
 // and the walls come from scenery.js, the heroes from Arena#tank. Everything here is part of
@@ -17214,6 +16959,7 @@ Object.assign(Arena.prototype, {
     this.dgTime += dt;
     if (Math.abs(this.dgTime - s.time) > .12) this.dgTime = s.time;
     const phase = Dungeon.spikePhase(this.dgTime);
+    this.roomFloors(s, t, inView);
     for (const [x, y] of s.plan.spikes) if (inView(x * T + 32, y * T + 32, 40)) c.drawImage(spikes(phase), x * T, y * T);
     if (dg.stairs) this.dungeonStairs(dg.stairs, t);
     for (const m of s.marks) if (inView(m.x, m.y, 620)) this.dungeonMark(m, s, t);
@@ -17232,6 +16978,8 @@ Object.assign(Arena.prototype, {
   },
   outlined(text, x, y, color, size = 11, align = 'center') {
     const c = this.ctx;
+    // A small screen shrinks the whole picture: small print grows to stay readable, titles do not need to.
+    if (this.near > 1 && size < 20) size = Math.round(size * (size < 13 ? 1.36 : 1.2));
     c.font = '900 ' + size + 'px VN, sans-serif'; c.textAlign = align; c.lineWidth = Math.max(3, size / 4); c.strokeStyle = INK; c.lineJoin = 'round';
     c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y);
   },
@@ -17309,6 +17057,7 @@ Object.assign(Arena.prototype, {
   // ---- Everything that stands: from the back to the front -------------------------------------------
   dungeonActors(s, me, t, dt, inView) {
     const list = [], plan = s.plan, dg = s.dg, theme = s.mapTheme;
+    this.roomThings(s, t, inView, list);
     plan.props.forEach((p, k) => {
       if (dg.gone[k] === '1' || !inView(p.x + 20, p.y + 20, 60)) return;
       const art = p.k === 'barrel' ? barrel() : crate(theme);
@@ -17571,7 +17320,7 @@ Object.assign(Arena.prototype, {
       c.fillStyle = INK; c.fillRect(x - 4, y - 4, w + 8, 20); c.fillStyle = boss ? '#d6961e' : '#8d88a6'; c.fillRect(x - 2, y - 2, w + 4, 16);
       c.fillStyle = '#2a1420'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffe0b0'; c.fillRect(x, y, w * this.bossLag, 12); c.fillStyle = '#c5233a'; c.fillRect(x, y, w * f, 12); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, w * f, 4);
       if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(480 - 1, y, 2, 12); }
-      this.outlined(def.name.toUpperCase(), 480, y - 9, '#ffe6c0', 15);
+      this.outlined(def.name.toUpperCase(), 480, y - (this.near > 1 ? 12 : 9), '#ffe6c0', 15);
     } else this.bossWho = '';
     if (dg.intro && MOBS[dg.intro.k]) {
       // The curtain: two bars and a name.
@@ -18010,7 +17759,7 @@ Object.assign(Arena.prototype, {
 
   // ---- Events ---------------------------------------------------------------------------------------
   // Slashes, webs and falling spears of talents: short, drawn over everything on the ground.
-  flash(look, x, y, r, extra = {}) { (this.flashes ??= []).push({look, x, y, r, t: 0, d: {chem: .24, to: .5, lao: .2, tia: .2, vong: .34}[look] || .3, seed: Math.random() * 9, ...extra}); if (this.flashes.length > 40) this.flashes.shift(); },
+  flash(look, x, y, r, extra = {}) { (this.flashes ??= []).push({look, x, y, r, t: 0, d: {chem: .34, to: .5, lao: .2, tia: .28, vong: .34}[look] || .3, seed: Math.random() * 9, ...extra}); if (this.flashes.length > 40) this.flashes.shift(); },
   drawFlashes(dt, inView) {
     const c = this.ctx;
     if (!this.flashes?.length) return;
@@ -18018,21 +17767,15 @@ Object.assign(Arena.prototype, {
     for (const f of this.flashes) {
       if (!inView(f.x, f.y, f.r + 200)) continue;
       const k = f.t / f.d, x = Math.round(f.x), y = Math.round(f.y);
-      if (f.look === 'chem') {   // a full turn of the blade: a crescent that runs round and thins out
-        const n = Math.round(f.r * 2.2), head = f.seed + k * 7.4;
-        for (let q = 0; q < n; q++) { const u = q / n, a = head - u * 3.6, w = Math.max(1, Math.round((1 - u) * 9 * (1 - k * .55))); c.fillStyle = u < .16 ? '#ffffff' : u < .5 ? '#c9f7ff' : '#52c2e2'; c.fillRect(Math.round(x + Math.cos(a) * (f.r - w * .5)) - (w >> 1), Math.round(y + Math.sin(a) * (f.r - w * .5) * .86) - (w >> 1), w, w); }
+      if (f.look === 'chem') {   // a full turn of the blade: two crescents that chase each other
+        const turn = f.seed + k * 7.4;
+        for (const off of [0, Math.PI]) { this.cut(x, y, turn + off, 1 - k, {r: f.r, thick: Math.max(12, f.r * .24), half: 1.3, squash: .86, turn: 1, tone: 'lam'}); this.trail(x, y, f.r * .68, turn + off + .5, 1.2, 4, 'thep', {squash: .86}); }
       } else if (f.look === 'to') { const el = web(Math.max(18, Math.round(f.r))); c.save(); c.globalAlpha = 1 - k; c.translate(x, y); c.scale(.6 + .5 * Math.min(1, k * 4), .6 + .5 * Math.min(1, k * 4)); c.drawImage(el, -el.width / 2, -el.height / 2); c.restore(); }
       else if (f.look === 'lao') {   // a spear out of the sky
         const y1 = y - 260 * (1 - Math.min(1, k * 1.3));
         c.fillStyle = INK; c.fillRect(x - 3, y1 - 62, 6, 50); c.fillStyle = '#b7874f'; c.fillRect(x - 2, y1 - 62, 4, 50); c.fillStyle = INK; c.fillRect(x - 6, y1 - 16, 12, 12); c.fillStyle = '#c6dae6'; c.fillRect(x - 5, y1 - 15, 10, 8); c.fillRect(x - 3, y1 - 8, 6, 5); c.fillRect(x - 1, y1 - 4, 2, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 5, y1 - 15, 3, 7);
       } else if (f.look === 'tia') {   // lightning from one body to the next
-        const beat = Math.floor(f.t * 30), dx = f.x1 - f.x, dy = f.y1 - f.y, long = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.round(long / 16));
-        let px = f.x, py = f.y;
-        for (let q = 1; q <= n; q++) {
-          const off = q === n ? 0 : (Math.sin(q * 12.9 + beat * 7.7 + f.seed) * 11), nx = f.x + dx * q / n - dy / long * off, ny = f.y + dy * q / n + dx / long * off, m = Math.max(1, Math.round(Math.hypot(nx - px, ny - py) / 2));
-          for (let j = 0; j <= m; j++) { const ax = Math.round(px + (nx - px) * j / m), ay = Math.round(py + (ny - py) * j / m) - 12; c.fillStyle = '#2a7fe0'; c.fillRect(ax - 2, ay - 2, 5, 5); c.fillStyle = k < .4 ? '#ffffff' : '#a4eeff'; c.fillRect(ax - 1, ay - 1, 3, 3); }
-          px = nx; py = ny;
-        }
+        this.bolt(f.x, f.y - 12, f.x1, f.y1 - 12, 'dien', f.seed + Math.floor(f.t * 26), k < .5 ? 3 : 1);
       } else if (f.look === 'vong') { const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5); c.fillStyle = f.color || '#8df2ff'; for (let q = 0; q < n; q++) { const a = q / n * TAU, w = Math.max(1, Math.round(4 * (1 - k))); c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); } }
     }
   },
@@ -18118,6 +17861,166 @@ function sheetFolk(id) {
   return {img, info, row, top};
 }
 Arena.folkArt = sheetFolk;
+})();
+
+</script>
+<script>
+// What makes a quiet room of Hầm Ngục a place of its own (part of Arena, render.js): something laid
+// or spilt on the floor, and small things standing round it. Event rooms (EVENTS in dungeon.js), the
+// chest room, the trial. Pictures only: nothing here can be bumped into, so nothing here is large.
+// The stands themselves (basin, stone hand, oath stones, cage) are dungeonStand in boss-art.js.
+(() => {
+'use strict';
+const {canvas, once, INK, T, TAU} = Arena.dungeonKit;
+const cut = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+const soft = (x, y, s) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v), z = (i, j) => cut(a + i, b + j, s); return (z(0, 0) * (1 - p) + z(1, 0) * p) * (1 - q) + (z(0, 1) * (1 - p) + z(1, 1) * p) * q; };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bayer = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
+const inks = {}, ink = (hex, a = 1) => inks[hex + a] ??= (() => { const n = parseInt(hex.slice(1), 16); return (Math.round(a * 255) << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; })();
+// A picture from a rule: paint(x, y) with (0, 0) in the middle gives a colour or nothing.
+const field = (w, h, paint) => canvas(w, h, c => {
+  const img = c.createImageData(w, h), px = new Uint32Array(img.data.buffer);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) px[i] = paint(x - w / 2, y - h / 2) || 0;
+  c.putImageData(img, 0, 0);
+});
+const over = (el, draw) => { const c = el.getContext('2d'); draw((color, x, y, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + el.width / 2), Math.round(y + el.height / 2), w, h); }); return el; };
+
+// Small things, seen from the front; each is drawn from its foot.
+const skull = (box, x, y, k = 0) => { box(INK, x - 6, y - 11, 13, 9); box(INK, x - 4, y - 3, 9, 4); box('#d9d2bd', x - 5, y - 10, 11, 7); box('#f6f0dc', x - 5, y - 10, 8, 3); box('#d9d2bd', x - 3, y - 3, 7, 3); box(INK, x - 3 + k, y - 7, 3, 3); box(INK, x + 2 + k, y - 7, 3, 3); box(INK, x - 1, y - 2, 1, 2); box(INK, x + 2, y - 2, 1, 2); };
+const bone = (box, x, y, up) => { box(INK, x - 8, y - 3, 17, 6); box('#d9d2bd', x - 6, y - 1, 13, 2); for (const s of [-7, 5]) { box('#f6f0dc', x + s, y - 2 - (up ? 1 : 0), 3, 2); box('#d9d2bd', x + s, y, 3, 2); } };
+const moss = (box, x, y, r, s) => { for (let k = 0; k < r * 3; k++) { const a = cut(k, r, s) * TAU, d = Math.sqrt(cut(r, k, s + 1)) * r, g = cut(k, s, 3); box(g < .3 ? '#2c4a3c' : g < .75 ? '#4a7449' : '#7fae5c', x + Math.cos(a) * d, y + Math.sin(a) * d * .55, g < .5 ? 4 : 3, 2); } };
+const coin = (box, x, y) => { box(INK, x - 3, y - 2, 7, 5); box('#dda83b', x - 2, y - 2, 5, 4); box('#fff4b8', x - 2, y - 2, 3, 1); };
+const stone = (box, x, y, w, h) => { box(INK, x - 1, y - 1, w + 2, h + 2); box('#575a6e', x, y, w, h); box('#7d8192', x, y, w - 2, h - 3); box('#a7abb2', x, y, w - 3, 2); };
+
+const FLOORS = {
+  // Water that found its way in: a pool with a soft edge, stones and moss round it.
+  suoi: () => over(field(560, 214, (x, y) => {
+    const far = Math.hypot(x / 214, y / 74) + (soft(x / 34, y / 22, 3) - .5) * .36;
+    if (far > 1.08) return far < 1.3 && bayer(x, y) > (far - 1.08) / .24 ? ink('#1d2a3c', .5) : 0;
+    if (far > 1) return ink('#16243a');
+    const lit = soft(x / 26 + 9, y / 7, 8), deep = 1 - far;
+    if (far > .965) return ink(y < 0 ? '#12496e' : '#7fd8ea');
+    return ink(lit > .8 && deep > .1 ? '#52c2e2' : deep > .5 + (bayer(x, y) - .5) * .16 ? '#184b7d' : deep > .2 + (bayer(x, y) - .5) * .14 ? '#1f6596' : '#2784b7');
+  }), box => {
+    for (const [x, y, r, s] of [[-214, 6, 20, 1], [-170, 56, 24, 2], [200, 40, 26, 3], [214, -14, 16, 4], [-120, -70, 18, 5], [110, -72, 22, 6], [20, 80, 22, 7]]) moss(box, x, y, r, s);
+    for (const [x, y, w] of [[-206, 20, 22], [-188, 34, 14], [-90, -80, 20], [148, -66, 24], [196, 18, 18], [120, 62, 26], [-60, 72, 16], [92, 74, 12]]) stone(box, x, y, w, Math.round(w * .5));
+    for (const [x, y] of [[-130, -20], [150, 14], [-40, 48]]) { box('#2f6b3f', x - 9, y - 3, 18, 7); box('#5ea04f', x - 9, y - 3, 15, 5); box('#16243a', x + 2, y - 1, 7, 2); box('#ffb7d8', x - 5, y - 5, 5, 4); box('#fff0f7', x - 4, y - 5, 3, 2); }
+  }),
+  // The hand has been fed before: a round stain, seven grooves that lead to it.
+  mau: () => over(field(430, 236, (x, y) => {
+    const Y = y / .56, d = Math.hypot(x, Y), a = Math.atan2(Y, x), n = soft(x / 18, y / 11, 5);
+    if (Math.abs(d - 188) < 5) return ink(Math.abs(d - 188) < 2 ? '#5d1a2a' : '#241726');
+    if (Math.abs(d - 164) < 2) return ink('#241726');
+    if (d > 166 && d < 186) { const q = (a / TAU + .5) * 28, u = q % 1; return u > .3 && u < .7 && Math.abs(d - 176) < 7 - Math.abs(u - .5) * 24 ? ink('#7c2436') : ink('#1a1220', .45); }
+    if (d > 44 && d < 164) { const q = ((a / TAU + .5) * 7 % 1 - .5) * TAU / 7 * d; if (Math.abs(q) < 2.2) return ink(n > .5 ? '#a32c3c' : '#7c2436'); if (Math.abs(q) < 4) return ink('#241726'); }
+    if (d < 74 + n * 46) return ink(n > .62 ? '#7c2436' : '#4a1626', .78);
+    return n > .76 && d < 188 ? ink('#4a1626', .6) : 0;
+  }), box => { skull(box, -150, 52); skull(box, 158, 44, 1); bone(box, -134, 60); bone(box, 128, 66, true); skull(box, 176, -40); }),
+  // Three stones, one oath: a ring with a line to each of them.
+  the: () => over(field(560, 250, (x, y) => {
+    const Y = (y - 10) / .5, d = Math.hypot(x, Y), a = Math.atan2(Y, x), edge = (at, w) => Math.abs(d - at) < w;
+    if (edge(232, 7)) return ink(edge(232, 2) ? '#8f86b8' : edge(234, 4) ? '#2b2740' : '#5a5478');
+    if (edge(196, 3)) return ink(edge(196, 1) ? '#8f86b8' : '#2b2740');
+    if (d > 200 && d < 225) { const q = (a / TAU + .5) * 36, u = q % 1, k = Math.floor(q), z = Math.abs(d - 212); if (u > .25 && u < .75 && (cut(k, Math.floor(u * 8), 2) > .45 && z < 7 || z < 1.6)) return ink(['#ff8a6a', '#8dffb0', '#d08cff'][k % 3], .8); return ink('#211d33', .5); }
+    if (d < 192) { const long = Math.abs(((a / TAU + 2) * 6 % 1 - .5) * TAU / 6 * d); if (d > 40 && long < 2) return ink('#5a5478'); if (edge(70, 3)) return ink(edge(70, 1) ? '#8f86b8' : '#2b2740'); if (d < 66) return ink('#211d33', .55); if (soft(x / 20, y / 12, 9) > .8) return ink('#211d33', .4); }
+    return 0;
+  }), box => { for (const [x, y, r, s] of [[-236, 40, 18, 2], [230, 50, 20, 4], [0, -112, 16, 6]]) moss(box, x, y, r, s); }),
+  // Straw, chains, the marks of those who counted the days.
+  tu: () => over(field(430, 230, (x, y) => {
+    const d = Math.hypot(x / 176, (y - 14) / 78) + (soft(x / 20, y / 12, 4) - .5) * .5;
+    if (d > 1) return 0;
+    const lean = soft(x / 40, y / 24, 2) > .5 ? 1 : -1, line = soft((x + lean * y) / 9, (y - lean * x * .3) / 1.7, 6) * .7 + soft(x / 26, y / 15, 11) * .45;
+    if (d > .82 && bayer(x, y) < (d - .82) * 5) return 0;
+    return ink(line > .86 ? '#d9b063' : line > .62 ? '#a87c3f' : line > .42 ? '#86602f' : '#5d4326');
+  }), box => {
+    for (const s of [-1, 1]) for (let k = 0; k < 11; k++) { const x = s * (70 + k * 11), y = 66 + Math.round(Math.sin(k * .9) * 7); box(INK, x - 5, y - 3, 11, 7); box('#98a0b2', x - 4, y - 2, 9, 5); box('#474c5e', x - 1, y - (k % 2), 4, 2); }
+    for (const x of [-196, 190]) { box(INK, x - 9, 58, 19, 15); box('#474c5e', x - 8, 59, 17, 12); box('#98a0b2', x - 8, 59, 15, 2); }
+    skull(box, -112, 40, 1); bone(box, -92, 46); bone(box, 118, 30, true);
+    for (let k = 0; k < 4; k++) { box('#b9b3cc', 100 + k * 6, -62, 2, 16); } box('#b9b3cc', 97, -56, 24, 2);
+  }),
+  // A carpet nobody rolled up when they left.
+  ruong: () => over(field(470, 190, (x, y) => {
+    const w = 206, h = 66, X = Math.abs(x), Y = Math.abs(y), torn = (soft(x / 9, y / 9, 7) - .5) * 14;
+    if (Y > h) return 0;
+    if (X > w + 8 || X > w - 10 && soft(y / 5, x > 0 ? 1 : 5, 3) * 26 > w + 12 - X) return X < w + 10 && (y & 3) < 2 && X > w ? ink('#8d6a2c') : 0;
+    if (soft(x / 17, y / 13, 12) > .84) return 0;
+    if (Y > h - 3 || X > w - 1) return ink('#3b1428');
+    if (Y > h - 12 && Y < h - 5 || X > w - 14 && X < w - 7) return ink((x + y & 15) < 3 ? '#e0bb5c' : '#b5872f');
+    const p = 52, u = ((x + 1040) % p) - p / 2, v = y, q = Math.abs(u) / 1.1 + Math.abs(v) / 1.4;
+    if (q < 18 && q > 14.5) return ink('#9b4a62'); if (q < 6) return ink('#a85a5e');
+    return ink(torn > 5.4 ? '#6d2742' : torn < -5.6 ? '#963e58' : '#80314d');
+  }), box => {
+    for (const [x, y] of [[-60, 40], [-48, 46], [-20, 74], [36, 34], [48, 42], [44, 48], [96, 70], [-150, 72], [8, -20]]) coin(box, x, y);
+    box(INK, -4, -58, 34, 20); box('#6b4428', -3, -57, 32, 18); box('#8d643c', -3, -57, 32, 8); box('#dcb277', -3, -57, 32, 1); box(INK, 8, -52, 12, 9);
+  }),
+  // The chest room: the chest stands on something.
+  chest: () => field(220, 124, (x, y) => {
+    const Y = y / .55, d = Math.hypot(x, Y), a = Math.atan2(Y, x);
+    if (d > 100) return 0;
+    if (d > 97) return ink(INK); if (d > 88) return ink(y > 0 ? '#575a6e' : '#a7abb2');
+    if (d > 85) return ink('#36374b'); if (d > 58) return ink(Math.abs(((a / TAU + 1) * 12 % 1) - .5) > .46 ? '#36374b' : cut(Math.floor((a / TAU + 1) * 12), 1, 3) > .5 ? '#7d8192' : '#6d7084');
+    if (d > 54) return ink('#b5872f'); if (d > 51) return ink('#5a3f2c');
+    return ink(Math.abs(((a / TAU + 1) * 8 % 1) - .5) * d < 2 + d * .1 ? '#8d6a3c' : '#42384f');
+  }),
+  // The trial: scratched into the floor by those who lost it. Pale: red on the floor means a blow is coming.
+  trial: () => over(field(480, 270, (x, y) => {
+    const Y = y / .56, d = Math.hypot(x, Y), a = Math.atan2(Y, x), worn = soft(x / 14, y / 10, 2);
+    if (Math.abs(d - 214) < 4) return worn > .3 ? ink('#cfc8de', .5) : 0;
+    if (Math.abs(d - 192) < 1.6) return worn > .4 ? ink('#cfc8de', .36) : 0;
+    if (d < 192 && d > 60) { const q = ((a / TAU + 1.05) * 5 % 1 - .5) * TAU / 5 * d; if (Math.abs(q) < 2 && worn > .34) return ink('#cfc8de', .3); }
+    if (Math.abs(d - 60) < 2) return ink('#cfc8de', .42);
+    return 0;
+  }), box => { const w = [' ##### ', '#######', '#  #  #', '#  #  #', '#######', ' # # # ']; w.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#') box('rgba(207, 200, 222, .5)', -21 + i * 6, -17 + j * 6, 6, 6); })); })
+};
+// Things that stand: [kind, x, y] from the middle of the room. Flames flicker, so these are drawn live.
+const THINGS = {
+  suoi: [['nam', -216, -34], ['nam', 206, 66], ['nam', -150, 78], ['dalan', 226, -30]],
+  mau: [-2.75, -2.1, -1.05, -.4, .5, 1.57, 2.64].map(a => ['nen', Math.cos(a) * 176, Math.sin(a) * 99]),
+  the: [['lo', -262, -4], ['lo', 262, -4], ['nen', -120, 110], ['nen', 120, 110]],
+  tu: [['nen', -150, -44], ['nen', 160, -40], ['rom', -170, 30]],
+  ruong: [['chan', -224, -40], ['chan', 224, -40], ['nen', -60, -62], ['nen', 60, -66]],
+  chest: [['chan', -118, -14], ['chan', 118, -14]],
+  trial: [['lo', -236, -70], ['lo', 236, -70], ['lo', -236, 76], ['lo', 236, 76]]
+};
+const flame = (box, x, y, t, k, big) => { const f = Math.floor(t * 9 + k * 3) % 4, h = (big ? 15 : 7) + [0, 2, 1, 3][f], w = big ? 9 : 4, lean = [0, 1, 0, -1][f]; box('#b93a1c', x - w / 2 - 1, y - h * .7, w + 2, h * .7); box('#ee6a1c', x - w / 2 + lean, y - h, w, h); box('#ffb53c', x - w / 2 + 1, y - h * .7, w - 2, h * .7); box('#fff2b0', x - 1, y - h * .4, 2, h * .4); };
+const DRAW = {
+  nen(box, t, k) { const h = 9 + Math.floor(cut(k, 2, 1) * 8); box('rgba(8,6,16,.4)', -7, -1, 15, 4); box(INK, -4, -h - 1, 8, h + 2); box('#e9dfc4', -3, -h, 6, h); box('#fffbea', -3, -h, 2, h); box('#e9dfc4', -5, -3, 10, 3); box('#b5a888', 1, -h + 2, 2, h - 2); flame(box, 0, -h, t, k); },
+  chan(box, t, k) { box('rgba(8,6,16,.4)', -14, -2, 28, 6); box(INK, -9, -6, 18, 7); box('#b5872f', -8, -5, 16, 5); box(INK, -3, -46, 6, 42); box('#dda83b', -2, -46, 4, 42); box('#fff4b8', -2, -46, 1, 42); box(INK, -15, -50, 30, 6); box('#b5872f', -14, -49, 28, 4); box('#fff4b8', -14, -49, 28, 1); for (const a of [-11, 0, 11]) { box('#f6f0dc', a - 2, -57, 4, 8); flame(box, a, -57, t, k + a); } },
+  lo(box, t, k) { box('rgba(8,6,16,.4)', -18, -3, 37, 8); for (const a of [-12, 9]) { box(INK, a - 1, -20, 5, 21); box('#575a6e', a, -20, 3, 20); } box(INK, -17, -31, 34, 13); box('#474c5e', -16, -30, 32, 11); box('#98a0b2', -16, -30, 32, 2); box('#6a7184', -16, -28, 20, 3); box('#5e2028', -13, -33, 26, 4); for (const a of [-8, 0, 8]) flame(box, a, -31, t, k + a, true); },
+  nam(box, t, k) { box('rgba(8,6,16,.35)', -12, -2, 26, 5); for (const [a, h, w] of [[-6, 13, 13], [6, 20, 17], [13, 8, 9]]) { box(INK, a - 3, -h, 6, h + 1); box('#cfc3e8', a - 2, -h, 4, h); box(INK, a - w / 2 - 1, -h - 7, w + 2, 8); box('#3f8fc9', a - w / 2, -h - 6, w, 6); box('#7fe0ff', a - w / 2 + 1, -h - 6, w - 5, 2); box('#eaffff', a - 2, -h - 4, 2, 2); } const b = t * .5 + k * .37, u = b % 1; box('rgba(160,240,255,' + (.8 * (1 - u)).toFixed(2) + ')', 6 + Math.sin(b * 9) * 5, -28 - u * 26, 2, 2); },
+  dalan(box) { box('rgba(8,6,16,.4)', -18, -3, 38, 8); for (const [x, y, w, h] of [[-15, -11, 30, 12], [-11, -21, 22, 11], [-6, -29, 13, 9]]) stone((c, a, b, q, r) => box(c, a, b, q, r), x, y, w, h); box('#6c9c55', -14, -12, 12, 3); box('#6c9c55', 0, -22, 9, 3); },
+  rom(box) { box('rgba(8,6,16,.35)', -20, -3, 42, 8); box(INK, -19, -17, 38, 18); box('#8f6a35', -18, -16, 36, 16); box('#c79a4c', -18, -16, 34, 9); for (let q = 0; q < 12; q++) box(q % 3 ? '#f0d089' : '#5d4326', -17 + q * 3, -18 + cut(q, 1, 1) * 11, 5, 1); }
+};
+const WARM = {nen: 34, chan: 70, lo: 92}, warm = () => once('room warm', () => canvas(96, 96, c => { const g = c.createRadialGradient(48, 48, 4, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,80,.5)'); g.addColorStop(.5, 'rgba(255,130,50,.16)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); }));
+
+// Where things may stand, worked out once a floor: not in a wall, a crate or water.
+const spots = (scene, s) => {
+  const plan = s.plan;
+  if (scene.roomSpots?.plan === plan) return scene.roomSpots.list;
+  const free = (x, y) => !scene.scenery?.wet(x, y) && ![...(s.walls || []), ...plan.props].some(w => x > w.x - 18 && x < w.x + w.w + 18 && y > w.y - 8 && y < w.y + w.h + 20);
+  const list = plan.rooms.map(r => { const kind = kindOf(s, r), [x, y] = middle(r); return FLOORS[kind] ? {kind, x, y, floor: kind !== 'trial' || [-150, -75, 0, 75, 150].every(a => free(x + a, y) && free(x + a, y - 60) && free(x + a, y + 60)), things: (THINGS[kind] || []).map(([k, a, b]) => [k, Math.round(x + a), Math.round(y + b)]).filter(q => free(q[1], q[2]))} : null; }).filter(Boolean);
+  scene.roomSpots = {plan, list};
+  return list;
+};
+const kindOf = (s, r) => r.k === 'event' ? s.plan.ev : FLOORS[r.k] ? r.k : '', middle = r => [(r.x0 + r.x1 + 1) / 2 * T, (r.y0 + r.y1 + 1) / 2 * T];
+Object.assign(Arena.prototype, {
+  // Under everybody's feet, before spikes and warnings.
+  roomFloors(s, t, inView) {
+    const c = this.ctx;
+    for (const {kind: k, x, y, floor, things} of spots(this, s)) {
+      if (!inView(x, y, 330)) continue;
+      if (floor) { const el = once('room floor ' + k, FLOORS[k]); c.drawImage(el, Math.round(x - el.width / 2), Math.round(y - el.height / 2)); }
+      if (k === 'suoi' && !this.reduced) for (let q = 0; q < 9; q++) { const u = (t * .35 + q * .23) % 1, a = -170 + cut(q, 3, 1) * 340, b = -44 + cut(q, 4, 1) * 88; if (Math.hypot(a / 200, b / 66) < .86) { c.fillStyle = 'rgba(214,250,255,' + (.8 * Math.sin(u * Math.PI)).toFixed(2) + ')'; c.fillRect(Math.round(x + a + u * 10), Math.round(y + b), 10 - Math.round(u * 5), 1); } }
+      if (!this.reduced) for (const [kind, X, Y] of things) if (WARM[kind]) { const q = WARM[kind] * (1 + .06 * Math.sin(t * 11 + X)); c.drawImage(warm(), X - q, Y - q * .7, q * 2, q * 1.4); }
+    }
+  },
+  // In depth order with everybody else.
+  roomThings(s, t, inView, list) {
+    const c = this.ctx;
+    for (const {things} of spots(this, s)) things.forEach(([kind, X, Y], n) => {
+      if (inView(X, Y, 70)) list.push([Y, () => DRAW[kind]((color, u, v, w, h) => { c.fillStyle = color; c.fillRect(Math.round(X + u), Math.round(Y + v), Math.round(w), Math.round(h)); }, this.reduced ? 0 : t, n)]);
+    });
+  }
+});
 })();
 
 </script>
@@ -18659,6 +18562,166 @@ globalThis.CampUI = {gate, bosses, jobs, kitchen, forge, pets, stall, receipt, N
 
 </script>
 <script>
+// The music, made on the spot with Web Audio: no files, no samples. Each tune is a few lines of
+// notes below; the parts of a tune have a level, and the game asks for more or fewer of them, so a
+// quiet cellar becomes a fight without the tune starting over.
+//
+//   quan   the inn: 6/8, G major, a flute and a plucked bass
+//   ham1   Hầm Đá: D minor, slow, dripping       ham2  Hang Nấm: bells, E minor with a low second
+//   ham3   Lăng Mộ Cổ: a reed over a hand drum   trum  a boss: fast, moves up with the floor
+//   tran   every other mode
+//
+// Level 0 is walking about, 1 a fight, 2 the last stretch of a boss. Quieter than any effect on
+// purpose: what you must hear (a warning, a hit) is an effect. Pictures of loudness:
+//   node .claude/skills/tank-rush-feel-audio/scripts/music-report.cjs
+(function (root) {
+'use strict';
+const SEMI = {c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11};
+const midi = name => { const m = /^([a-g])(#|b)?(\d)$/.exec(name); return m ? 12 * (+m[3] + 1) + SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : 0; };
+const hertz = n => 440 * 2 ** ((n - 69) / 12);
+// "d5:4 .:2" -> [[step, midi, length] ...]; a bar is a string, bars are played one after the other.
+const line = (bars, per) => bars.flatMap((bar, k) => { let at = k * per; return bar.trim().split(/\s+/).map(q => { const [n, len] = q.split(':'), note = [at, n === '.' ? 0 : midi(n), +len]; at += +len; return note; }).filter(q => q[1]); });
+const CHORD = {'': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 10]};
+const chord = name => { const m = /^([A-G])(#|b)?(m|7)?$/.exec(name); return {root: 36 + SEMI[m[1].toLowerCase()] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0), tones: CHORD[m[3] || '']}; };
+
+// part: {by: instrument, level, vol, up: semitones, ...} with either `notes` (written out) or
+// `chords` played by a `figure`: one sign a step: digits pick a chord tone (0 root, 1 third, 2 fifth,
+// 3 the octave ...), x is the drum itself, . is nothing.
+const TUNES = {
+  quan: {step: .118, per: 12, bars: 24, chords: 'G G C G Em C D D C D Bm Em C D G G G G C G Em C D G'.split(' '), parts: [
+    {by: 'flute', level: 0, vol: .034, notes: ['d5:4 b4:2 g4:4 a4:2', 'b4:4 d5:2 g5:6', 'e5:4 d5:2 c5:4 e5:2', 'd5:10 .:2', 'b4:4 d5:2 e5:4 g5:2', 'e5:4 d5:2 b4:4 a4:2', 'a4:4 b4:2 d5:4 e5:2', 'a4:8 .:4',
+      'g5:4 e5:2 c5:4 e5:2', 'f#5:4 d5:2 a4:6', 'f#5:4 d5:2 b4:4 d5:2', 'e5:6 g5:6', 'e5:4 c5:2 g4:4 c5:2', 'd5:4 a4:2 f#4:4 a4:2', 'b4:4 a4:2 g4:6', 'g4:8 .:4']},
+    {by: 'bell', level: 0, vol: .012, notes: [...Array(16).fill('.:12'), 'g5:6 d5:6', 'b5:6 g5:6', 'c6:6 g5:6', 'b5:12', 'g5:6 b5:6', 'c6:4 b5:2 g5:6', 'a5:6 f#5:6', 'g5:12']},
+    {by: 'pluck', level: 0, vol: .021, up: 12, figure: '0.....2.....'},
+    {by: 'pluck', level: 0, vol: .0125, up: 24, figure: '..1.2...1.2.'},
+    {by: 'hat', level: 0, vol: .006, figure: 'x...x.x...x.'}]},
+  ham1: {step: .139, per: 16, bars: 16, chords: 'Dm Dm Bb C Dm Gm A A Dm Dm Bb C Gm Dm A Dm'.split(' '), parts: [
+    {by: 'pad', level: 0, vol: .015, up: 12, figure: '0...............', long: 15}, {by: 'pad', level: 0, vol: .009, up: 12, figure: '2...............', long: 15},
+    {by: 'drip', level: 0, vol: .024, notes: ['.:4 d5:4 a4:4 f4:4', 'e4:8 .:8', '.:4 d5:4 bb4:4 f4:4', 'g4:8 .:8', '.:4 f5:4 d5:4 a4:4', 'bb4:6 a4:2 g4:8', 'a4:8 c#5:8', 'e5:6 .:10', '.:16', '.:8 a5:4 f5:4', '.:16', '.:8 g5:4 e5:4', '.:4 d5:4 bb4:8', '.:4 a4:4 f4:8', 'e4:4 a4:4 c#5:8', 'd5:8 .:8']},
+    {by: 'bass', level: 1, vol: .03, figure: '0.00..0.0.00..3.'}, {by: 'kick', level: 1, vol: .085, figure: 'x.......x.x.....'}, {by: 'snare', level: 1, vol: .03, figure: '....x.......x..x'}, {by: 'hat', level: 1, vol: .011, figure: 'x.x.x.x.x.x.x.xx'},
+    {by: 'pulse', level: 1, vol: .0105, up: 24, figure: '0.2.3.2.1.2.3.2.'}]},
+  ham2: {step: .144, per: 16, bars: 16, chords: 'Em F Em D Em C Am B Em F Em D C Am B Em'.split(' '), parts: [
+    {by: 'pad', level: 0, vol: .013, up: 12, figure: '0...............', long: 15},
+    {by: 'bell', level: 0, vol: .021, notes: ['b4:6 e5:6 g5:4', 'a5:4 f5:4 c5:8', 'b4:6 e5:6 b5:4', 'a5:8 f#5:8', 'g5:6 e5:6 b4:4', 'c5:6 e5:6 g5:4', 'a5:4 e5:4 c5:8', 'd#5:8 b4:8']},
+    {by: 'drip', level: 0, vol: .011, up: 36, figure: '..0.....2...1...'},
+    {by: 'bass', level: 1, vol: .03, figure: '0..0..0.0..0..2.'}, {by: 'kick', level: 1, vol: .085, figure: 'x..x....x..x....'}, {by: 'snare', level: 1, vol: .028, figure: '....x.......x...'}, {by: 'hat', level: 1, vol: .011, figure: '..x...x...x...x.'},
+    {by: 'pulse', level: 1, vol: .0095, up: 24, figure: '0.1.2.3.2.1.0.2.'}]},
+  ham3: {step: .15, per: 16, bars: 16, chords: 'A Bb A Gm A Dm Bb A A Bb A Gm Dm Gm Bb A'.split(' '), parts: [
+    {by: 'pad', level: 0, vol: .013, up: 12, figure: '0...............', long: 15},
+    {by: 'reed', level: 0, vol: .02, notes: ['a4:3 bb4:3 c#5:6 .:4', 'd5:3 c#5:3 bb4:6 .:4', 'c#5:3 d5:3 e5:4 f5:2 e5:4', 'd5:3 c#5:1 bb4:4 g4:4 .:4', 'a4:3 c#5:3 e5:6 .:4', 'f5:3 e5:3 d5:6 .:4', 'bb4:3 c#5:3 d5:2 c#5:4 bb4:4', 'a4:12 .:4']},
+    {by: 'tom', level: 0, vol: .042, figure: 'x.....x...x.....'}, {by: 'hat', level: 0, vol: .007, figure: '...x....x....x..'},
+    {by: 'bass', level: 1, vol: .03, figure: '0..0..0...0.0.0.'}, {by: 'kick', level: 1, vol: .08, figure: 'x.....x...x.....'}, {by: 'snare', level: 1, vol: .028, figure: '....x.......x.x.'}, {by: 'pulse', level: 1, vol: .0095, up: 24, figure: '0..2..3.2..1..2.'}]},
+  trum: {step: .102, per: 16, bars: 32, chords: 'Em Em C D Em G A B Em Em C D Em G A B C D Em Em C D B B C D Em Em C D B B'.split(' '), parts: [
+    {by: 'bass', level: 0, vol: .034, figure: '0.000.000.000.03'}, {by: 'kick', level: 0, vol: .095, figure: 'x...x...x...x.x.'}, {by: 'hat', level: 0, vol: .012, figure: '..x...x...x...xx'},
+    {by: 'snare', level: 1, vol: .036, figure: '....x.......x...'},
+    {by: 'lead', level: 1, vol: .0185, notes: ['e5:4 b4:2 e5:2 g5:4 f#5:4', 'e5:6 d5:2 b4:8', 'c5:4 g4:2 c5:2 e5:4 d5:4', 'd5:6 e5:2 f#5:8', 'e5:4 b4:2 e5:2 g5:4 a5:4', 'b5:6 a5:2 g5:8', 'a5:4 g5:4 e5:4 c#5:4', 'd#5:8 f#5:8',
+      '.:16', '.:16', '.:16', '.:16', 'e5:4 b4:2 e5:2 g5:4 a5:4', 'b5:6 a5:2 g5:8', 'a5:4 g5:4 e5:4 c#5:4', 'd#5:8 f#5:8',
+      'g5:8 e5:4 c5:4', 'a5:8 f#5:4 d5:4', 'b5:12 a5:2 g5:2', 'e5:16', 'g5:8 a5:4 g5:4', 'f#5:8 d5:4 a4:4', 'b4:4 d#5:4 f#5:4 a5:4', 'b5:12 .:4',
+      'g5:8 e5:4 c5:4', 'a5:8 f#5:4 d5:4', 'b5:12 a5:2 g5:2', 'e5:16', '.:16', '.:16', 'b4:4 d#5:4 f#5:4 a5:4', 'b5:12 .:4']},
+    {by: 'pulse', level: 1, vol: .008, up: 24, figure: '0.2.0.2.1.2.1.2.'}, {by: 'pulse', level: 2, vol: .012, up: 36, figure: '0123210123213210'}]},
+  tran: {step: .119, per: 16, bars: 16, chords: 'Am F C G Am F Dm E Am F C G Dm F E E'.split(' '), parts: [
+    {by: 'bass', level: 0, vol: .026, figure: '0..00.0.0..00.2.'}, {by: 'kick', level: 0, vol: .07, figure: 'x.......x.x.....'}, {by: 'hat', level: 0, vol: .009, figure: '..x...x...x...x.'},
+    {by: 'pluck', level: 0, vol: .015, up: 12, notes: ['a4:2 c5:2 e5:4 d5:2 c5:2 d5:4', 'c5:4 a4:4 f4:8', 'g4:2 c5:2 e5:4 g5:4 e5:4', 'd5:8 b4:4 g4:4', 'a4:2 c5:2 e5:4 a5:4 g5:4', 'f5:4 e5:2 c5:2 a4:8', 'd5:4 f5:4 a5:4 f5:4', 'e5:8 g#4:8']},
+    {by: 'snare', level: 1, vol: .024, figure: '....x.......x...'}, {by: 'pulse', level: 1, vol: .008, up: 24, figure: '0.2.3.2.1.2.3.2.'}]}
+};
+// A tune as plain events, worked out once: {by, level, vol, at (step), n (midi), len}.
+const score = {};
+function read(name) {
+  if (score[name]) return score[name];
+  const tune = TUNES[name], all = tune.per * tune.bars, steps = Array.from({length: all}, () => []), chords = tune.chords.map(chord);
+  for (const p of tune.parts) {
+    const put = (at, n, len) => steps[at].push({by: p.by, level: p.level, vol: p.vol, n, len});
+    if (p.notes) { const long = p.notes.length * tune.per; for (const [at, n, len] of line(p.notes, tune.per)) if (long * 2 === all) { put(at, n + (p.up || 0), len); put(at + long, n + (p.up || 0), len); } else put(at, n + (p.up || 0), len); }
+    else for (let bar = 0; bar < tune.bars; bar++) [...p.figure].forEach((sign, k) => {
+      if (sign === '.') return;
+      const {root: low, tones} = chords[bar], q = +sign || 0;
+      put(bar * tune.per + k, sign === 'x' ? 0 : low + tones[q % 3] + 12 * Math.floor(q / 3) + (p.up || 0), p.long || 2);
+    });
+  }
+  return score[name] = {...tune, all, steps};
+}
+
+// ---- The players ---------------------------------------------------------------------------------
+// wave, cut (low-pass), attack, how long it rings, how much goes to the echo.
+const BY = {
+  flute: ['triangle', 0, .03, 1, .22], bell: ['sine', 0, .004, 3.2, .45, 2.76], pluck: ['triangle', 0, .004, .9, .1], pad: ['sawtooth', 420, .5, 1, .1], drip: ['sine', 0, .004, 2.2, .6, 2],
+  reed: ['square', 1500, .04, 1, .3], bass: ['square', 520, .005, .9, 0], pulse: ['square', 2400, .004, .8, .12], lead: ['sawtooth', 2300, .012, 1, .22]
+};
+// Set by music-report.cjs: the average of a tune a little under the loudest moment of a middling effect.
+const VOLUME = .55;
+class Music {
+  constructor() { this.name = ''; this.level = 0; this.want = 0; this.up = 0; this.loud = 1; this.step = 0; this.next = 0; this.timer = 0; }
+  // Everything goes through one volume; levels above 0 have a volume of their own that glides.
+  open(ctx) {
+    if (this.ctx === ctx) return;
+    this.ctx = ctx; this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(ctx.destination);
+    this.layer = [0, 1, 2].map(k => { const g = ctx.createGain(); g.gain.value = k ? 0 : 1; g.connect(this.out); return g; });
+    this.echo = ctx.createDelay(1); this.echo.delayTime.value = .31; const back = ctx.createGain(), wet = ctx.createGain(), dull = ctx.createBiquadFilter(); back.gain.value = .34; wet.gain.value = .8; dull.type = 'lowpass'; dull.frequency.value = 1900;
+    this.echo.connect(dull); dull.connect(back); back.connect(this.echo); dull.connect(wet); wet.connect(this.out);
+    this.noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate); const d = this.noise.getChannelData(0); let v = 7; for (let i = 0; i < d.length; i++) { v = v * 16807 % 2147483647; d[i] = v / 1073741823.5 - 1; }
+  }
+  // What the game wants now. Called often; does nothing when nothing changed.
+  // up: semitones. loud: 0-1, for behind a menu. A new tune starts once the old one has faded.
+  ask(ctx, name, {level = 0, up = 0, loud = 1} = {}) {
+    if (!ctx || ctx.state !== 'running') return;
+    this.open(ctx);
+    const t = ctx.currentTime;
+    if (name !== this.name || up !== this.up) {
+      const gap = this.name ? .7 : 0;
+      this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(0, t, .16);
+      this.name = name; this.up = up; this.step = 0; this.next = t + gap + .06; this.loud = -1; this.level = -1; this.due = t + gap;
+    }
+    if (loud !== this.loud && t >= (this.due || 0)) { this.loud = loud; this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(name ? loud * VOLUME : 0, t, .25); }
+    if (level !== this.level) { this.level = level; this.layer.forEach((g, k) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(k <= level ? 1 : 0, t, k <= level ? .18 : .7); }); }
+    if (name && !this.timer) this.timer = setInterval(() => this.run(), 60);
+    if (!name && this.timer) { clearInterval(this.timer); this.timer = 0; }
+  }
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = 0; this.name = ''; if (this.ctx) { const t = this.ctx.currentTime; this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(0, t, .08); } }
+  run(ahead = .22) {
+    const {ctx} = this, tune = read(this.name);
+    if (ctx.state !== 'running' && !ctx.startRendering) return;
+    if (this.next < ctx.currentTime - .3) this.next = ctx.currentTime + .05;   // the page was asleep
+    while (this.next < ctx.currentTime + ahead) {
+      const step = tune.step * (this.level === 2 ? .94 : 1);
+      for (const e of tune.steps[this.step]) if (e.level <= Math.max(0, this.level)) this.note(e, this.next, step);
+      this.step = (this.step + 1) % tune.all; this.next += step;
+    }
+  }
+  note(e, t, step) {
+    const {ctx} = this, to = this.layer[e.level], gain = ctx.createGain();
+    gain.connect(to);
+    if (BY[e.by]) {
+      const [wave, low, attack, ring, wet, over] = BY[e.by], f = hertz(e.n + this.up), len = Math.max(.07, e.len * step * ring * (ring > 1 ? 1 : .94)), osc = ctx.createOscillator();
+      osc.type = wave; osc.frequency.value = f;
+      gain.gain.setValueAtTime(.0001, t); gain.gain.linearRampToValueAtTime(e.vol, t + attack);
+      if (ring > 1 || e.by === 'pluck' || e.by === 'pulse' || e.by === 'bass') gain.gain.exponentialRampToValueAtTime(.0002, t + len);
+      else { gain.gain.setValueAtTime(e.vol, t + Math.max(attack, len - .08)); gain.gain.linearRampToValueAtTime(.0001, t + len); }
+      if (e.by === 'flute' || e.by === 'reed' || e.by === 'lead') { const lfo = ctx.createOscillator(), deep = ctx.createGain(); lfo.frequency.value = 5.2; deep.gain.setValueAtTime(0, t); deep.gain.linearRampToValueAtTime(f * .006, t + Math.min(.4, len)); lfo.connect(deep); deep.connect(osc.frequency); lfo.start(t); lfo.stop(t + len + .05); }
+      let from = osc;
+      if (low) { const dull = ctx.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = low; osc.connect(dull); from = dull; }
+      from.connect(gain); osc.start(t); osc.stop(t + len + .05);
+      if (over) { const top = ctx.createOscillator(), soft = ctx.createGain(); top.type = 'sine'; top.frequency.value = f * over; soft.gain.setValueAtTime(e.vol * .35, t); soft.gain.exponentialRampToValueAtTime(.0002, t + len * .4); top.connect(soft); soft.connect(to); top.start(t); top.stop(t + len * .4 + .05); }
+      if (wet) { const send = ctx.createGain(); send.gain.value = wet; gain.connect(send); send.connect(this.echo); }
+      return;
+    }
+    if (e.by === 'kick' || e.by === 'tom') {
+      const osc = ctx.createOscillator(), [from, down, len] = e.by === 'kick' ? [150, 42, .16] : [210, 96, .2];
+      osc.type = 'sine'; osc.frequency.setValueAtTime(from, t); osc.frequency.exponentialRampToValueAtTime(down, t + len * .7);
+      gain.gain.setValueAtTime(e.vol, t); gain.gain.exponentialRampToValueAtTime(.0002, t + len); osc.connect(gain); osc.start(t); osc.stop(t + len + .02);
+      return;
+    }
+    const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), [kind, f, len] = e.by === 'snare' ? ['bandpass', 1900, .13] : ['highpass', 7200, .045];
+    src.buffer = this.noise; band.type = kind; band.frequency.value = f; if (kind === 'bandpass') band.Q.value = .6;
+    gain.gain.setValueAtTime(e.vol, t); gain.gain.exponentialRampToValueAtTime(.0002, t + len);
+    src.connect(band); band.connect(gain); src.start(t, (this.step * .037) % .3); src.stop(t + len + .02);
+  }
+}
+const api = {Music, TUNES, VOLUME, read, midi};
+if (typeof module === 'object' && module.exports) module.exports = api; else root.TankMusic = api;
+})(typeof globalThis === 'object' ? globalThis : this);
+
+</script>
+<script>
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
@@ -18990,6 +19053,36 @@ document.addEventListener('click',e=>{
 for(const b of all('.sound'))b.onclick=()=>{
   audible=!audible;save('sound',audible?'on':'off');speaker();if(audible){unlock();sound('pickup')}
 };
+// The music (music.js): which tune, how many of its parts, how loud. Asked four times a second, so
+// it follows whatever the game is doing without the game having to tell it.
+const band=new TankMusic.Music();
+let tunes=read('music')!=='off';
+function conduct(){
+  if(!audio)return;
+  if(!audible||!tunes||document.hidden){if(band.name)band.stop();return}
+  let name='quan',level=0,up=0,loud=.5;
+  if(playing&&state&&!finished){
+    const dg=state.dg,mine=state.players[me];
+    loud=paused||modal.open?.35:1;
+    if(mapOpts.mode==='camp')loud=.8;
+    else if(dg&&state.plan){
+      const floor=state.plan.floor;
+      if(dg.boss>=0&&state.players[dg.boss]?.alive){name='trum';up=[-2,0,3][floor-1]||0;level=dg.intro?0:dg.stage>2?2:1}
+      else{name='ham'+floor;level=dg.shut.includes('1')?1:0}
+    }else{
+      name='tran';loud*=mapOpts.mode==='test'?.4:.8;
+      if(state.phase==='play'&&mine?.alive&&!mine.air)level=state.players.some((p,i)=>i!==me&&p.alive&&!p.hidden&&(!p.team||p.team!==mine.team)&&Math.hypot(p.x-mine.x,p.y-mine.y)<440)?1:0;
+    }
+  }
+  band.ask(audio,name,{level,up,loud});
+}
+setInterval(conduct,250);
+document.addEventListener('visibilitychange',conduct);
+function setTunes(on){tunes=on;save('music',on?'on':'off');unlock();if(on&&!audible){audible=true;save('sound','on');speaker();unlock()}noteFace();conduct()}
+function noteFace(){for(const b of all('.music')){b.querySelector('use').setAttribute('href',tunes?'#note':'#nonote');b.title=tunes?'Tắt nhạc nền':'Bật nhạc nền';b.setAttribute('aria-label',b.title)}if($('tune'))$('tune').textContent=tuneText()}
+const tuneText=()=>'Nhạc nền: '+(tunes?'BẬT':'TẮT');
+for(const b of all('.music'))b.onclick=()=>setTunes(!tunes);
+noteFace();
 for(const b of all('.expand')){
   if(!document.fullscreenEnabled)b.hidden=true;
   b.onclick=async()=>{
@@ -20377,7 +20470,8 @@ function pause(){
     // Every counter of the inn one tap away, for whoever does not feel like walking.
     const list=Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
     panel('Quán Trọ Miệng Hầm','<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p><div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
-      '<button id="resume">Tiếp tục</button><button id="leave">Về màn hình chính</button>',resume);
+      '<button id="resume">Tiếp tục</button><button id="tune">'+tuneText()+'</button><button id="leave">Về màn hình chính</button>',resume);
+    $('tune').onclick=()=>setTunes(!tunes);
     for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
     $('resume').onclick=resume;$('leave').onclick=quit;
     return;
@@ -20389,7 +20483,8 @@ function pause(){
       '<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     '<button class="yellow" id="resume">Tiếp tục</button>'+
     (!net?run?'<button id="to-inn">Về quán trọ (phần đã đi vẫn được tính)</button>':'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
-    '<button id="leave">Rời trận</button>',resume);
+    '<button id="tune">'+tuneText()+'</button><button id="leave">Rời trận</button>',resume);
+  $('tune').onclick=()=>setTunes(!tunes);
   if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
   $('resume').onclick=resume;
   if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};

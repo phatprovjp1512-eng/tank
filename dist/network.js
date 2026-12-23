@@ -83,8 +83,8 @@
         (p.wait === undefined || (Number.isFinite(p.wait) && p.wait >= 0 && p.wait <= 30)) &&
         (p.hidden === undefined || typeof p.hidden === 'boolean') &&
         (p.reveal === undefined || (Number.isFinite(p.reveal) && p.reveal >= 0 && p.reveal <= 10)) &&
-        (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 5000)) &&
-        (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 5000)) &&
+        (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 100000)) &&
+        (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 100000)) &&
         (p.armor === undefined || (Number.isFinite(p.armor) && p.armor >= 0 && p.armor <= 5000)) &&
         (p.maxArmor === undefined || (Number.isFinite(p.maxArmor) && p.maxArmor >= 0 && p.maxArmor <= 5000)) &&
         (p.skillTime === undefined || (Number.isFinite(p.skillTime) && p.skillTime >= 0 && p.skillTime <= 30)) &&

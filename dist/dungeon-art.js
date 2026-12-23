@@ -229,6 +229,7 @@ Object.assign(Arena.prototype, {
     this.dgTime += dt;
     if (Math.abs(this.dgTime - s.time) > .12) this.dgTime = s.time;
     const phase = Dungeon.spikePhase(this.dgTime);
+    this.roomFloors(s, t, inView);
     for (const [x, y] of s.plan.spikes) if (inView(x * T + 32, y * T + 32, 40)) c.drawImage(spikes(phase), x * T, y * T);
     if (dg.stairs) this.dungeonStairs(dg.stairs, t);
     for (const m of s.marks) if (inView(m.x, m.y, 620)) this.dungeonMark(m, s, t);
@@ -247,6 +248,8 @@ Object.assign(Arena.prototype, {
   },
   outlined(text, x, y, color, size = 11, align = 'center') {
     const c = this.ctx;
+    // A small screen shrinks the whole picture: small print grows to stay readable, titles do not need to.
+    if (this.near > 1 && size < 20) size = Math.round(size * (size < 13 ? 1.36 : 1.2));
     c.font = '900 ' + size + 'px VN, sans-serif'; c.textAlign = align; c.lineWidth = Math.max(3, size / 4); c.strokeStyle = INK; c.lineJoin = 'round';
     c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y);
   },
@@ -324,6 +327,7 @@ Object.assign(Arena.prototype, {
   // ---- Everything that stands: from the back to the front -------------------------------------------
   dungeonActors(s, me, t, dt, inView) {
     const list = [], plan = s.plan, dg = s.dg, theme = s.mapTheme;
+    this.roomThings(s, t, inView, list);
     plan.props.forEach((p, k) => {
       if (dg.gone[k] === '1' || !inView(p.x + 20, p.y + 20, 60)) return;
       const art = p.k === 'barrel' ? barrel() : crate(theme);
@@ -586,7 +590,7 @@ Object.assign(Arena.prototype, {
       c.fillStyle = INK; c.fillRect(x - 4, y - 4, w + 8, 20); c.fillStyle = boss ? '#d6961e' : '#8d88a6'; c.fillRect(x - 2, y - 2, w + 4, 16);
       c.fillStyle = '#2a1420'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffe0b0'; c.fillRect(x, y, w * this.bossLag, 12); c.fillStyle = '#c5233a'; c.fillRect(x, y, w * f, 12); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, w * f, 4);
       if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(480 - 1, y, 2, 12); }
-      this.outlined(def.name.toUpperCase(), 480, y - 9, '#ffe6c0', 15);
+      this.outlined(def.name.toUpperCase(), 480, y - (this.near > 1 ? 12 : 9), '#ffe6c0', 15);
     } else this.bossWho = '';
     if (dg.intro && MOBS[dg.intro.k]) {
       // The curtain: two bars and a name.

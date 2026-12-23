@@ -59,6 +59,24 @@ function runMatch(modeId,roster,seconds,label){
  }
  return {frames,bad,maxBul,maxEv,maxFull,phase:e.state.phase,round:e.state.round,ms:Date.now()-t0};
 }
+// Every boss against the biggest party on the hardest level, where its health is largest: the guests of
+// that party must be able to read every frame of the fight.
+function runBoss(kind,floor,seconds){
+ const names=[0,1,2,3].map(k=>({name:'B'+k,bot:true,tankId:HEROES[(k*2+floor)%HEROES.length],color:k,team:'hero'}));
+ const e=new Engine(names,3,0,{mode:'explore',learn:false,trip:{tier:8,bosses:Object.assign(['','',''],{[floor]:kind})}}),s=e.state,d=e.dungeon;
+ const go=()=>{while(s.phase!=='play')e.step(1/30);};go();for(let k=0;k<floor;k++){e.newRound();go();}
+ const r=d.rooms.find(q=>q.k==='boss');d.heroes.forEach((p,i)=>{p.maxHp=p.hp=900;p.x=(r.x0+r.x1+1)*32+(i-1)*50;p.y=(r.y0+r.y1+1)*32+210;d.hero[i].prev=null;});
+ let met=false;
+ for(let f=0;f<seconds*30&&s.phase==='play';f++){
+  e.step(1/30,[]);
+  if(d.mobs.some(m=>m.kind===kind))met=true;else if(met)break;
+  if(f%3)continue;
+  const wire=JSON.parse(JSON.stringify({...Dungeon.pack(s),walls:undefined,plan:undefined},roundNumbers));
+  if(!Dungeon.unpack(wire))note('boss '+kind+' unpack','f'+f);
+  else if(!validFrame(wire,4))note('boss '+kind+' validFrame '+blame(wire,4).map(q=>q.slice(0,60)).join(','),'f'+f+' phase '+s.phase);
+ }
+ if(!met)note('boss '+kind+' never came','floor '+(floor+1));
+}
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
 const only=process.argv[2];
 const plan=[];
@@ -73,6 +91,8 @@ if(!only||only==='team')for(let k=0;k<+(process.env.N||3);k++)plan.push(['team',
 if(!only||only==='royale')for(let k=0;k<+(process.env.NR||1);k++)plan.push(['royale',shuffle([...HEROES,...HEROES,...HEROES]).slice(0,20),640]);
 if(!only||only==='test')for(const h of HEROES)plan.push(['test',[h],60]);
 for(const [m,r,sec] of plan){const label=m+':'+r.join('/');const res=runMatch(m,r,sec,label);if(process.env.VERBOSE)console.log(label.padEnd(70),JSON.stringify(res));}
+const bosses=globalThis.DungeonBosses.FLOORS.flatMap((list,floor)=>list.map(kind=>[kind,floor]));
+if(!only||only==='explore')for(const [kind,floor] of bosses)runBoss(kind,floor,90);
 const found=Object.entries(issues);
 if(found.length){console.log('\nISSUES');for(const [k,v] of found)console.log(v.n.toString().padStart(6),k,'::',v.first);process.exit(1);}
 console.log('\nSoak test passed: '+plan.length+' matches, every frame valid for guests, nobody in a wall or off the map');

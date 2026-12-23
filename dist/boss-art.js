@@ -275,7 +275,7 @@ Object.assign(Arena.prototype, {
 
   // ---- Events ---------------------------------------------------------------------------------------
   // Slashes, webs and falling spears of talents: short, drawn over everything on the ground.
-  flash(look, x, y, r, extra = {}) { (this.flashes ??= []).push({look, x, y, r, t: 0, d: {chem: .24, to: .5, lao: .2, tia: .2, vong: .34}[look] || .3, seed: Math.random() * 9, ...extra}); if (this.flashes.length > 40) this.flashes.shift(); },
+  flash(look, x, y, r, extra = {}) { (this.flashes ??= []).push({look, x, y, r, t: 0, d: {chem: .34, to: .5, lao: .2, tia: .28, vong: .34}[look] || .3, seed: Math.random() * 9, ...extra}); if (this.flashes.length > 40) this.flashes.shift(); },
   drawFlashes(dt, inView) {
     const c = this.ctx;
     if (!this.flashes?.length) return;
@@ -283,21 +283,15 @@ Object.assign(Arena.prototype, {
     for (const f of this.flashes) {
       if (!inView(f.x, f.y, f.r + 200)) continue;
       const k = f.t / f.d, x = Math.round(f.x), y = Math.round(f.y);
-      if (f.look === 'chem') {   // a full turn of the blade: a crescent that runs round and thins out
-        const n = Math.round(f.r * 2.2), head = f.seed + k * 7.4;
-        for (let q = 0; q < n; q++) { const u = q / n, a = head - u * 3.6, w = Math.max(1, Math.round((1 - u) * 9 * (1 - k * .55))); c.fillStyle = u < .16 ? '#ffffff' : u < .5 ? '#c9f7ff' : '#52c2e2'; c.fillRect(Math.round(x + Math.cos(a) * (f.r - w * .5)) - (w >> 1), Math.round(y + Math.sin(a) * (f.r - w * .5) * .86) - (w >> 1), w, w); }
+      if (f.look === 'chem') {   // a full turn of the blade: two crescents that chase each other
+        const turn = f.seed + k * 7.4;
+        for (const off of [0, Math.PI]) { this.cut(x, y, turn + off, 1 - k, {r: f.r, thick: Math.max(12, f.r * .24), half: 1.3, squash: .86, turn: 1, tone: 'lam'}); this.trail(x, y, f.r * .68, turn + off + .5, 1.2, 4, 'thep', {squash: .86}); }
       } else if (f.look === 'to') { const el = web(Math.max(18, Math.round(f.r))); c.save(); c.globalAlpha = 1 - k; c.translate(x, y); c.scale(.6 + .5 * Math.min(1, k * 4), .6 + .5 * Math.min(1, k * 4)); c.drawImage(el, -el.width / 2, -el.height / 2); c.restore(); }
       else if (f.look === 'lao') {   // a spear out of the sky
         const y1 = y - 260 * (1 - Math.min(1, k * 1.3));
         c.fillStyle = INK; c.fillRect(x - 3, y1 - 62, 6, 50); c.fillStyle = '#b7874f'; c.fillRect(x - 2, y1 - 62, 4, 50); c.fillStyle = INK; c.fillRect(x - 6, y1 - 16, 12, 12); c.fillStyle = '#c6dae6'; c.fillRect(x - 5, y1 - 15, 10, 8); c.fillRect(x - 3, y1 - 8, 6, 5); c.fillRect(x - 1, y1 - 4, 2, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 5, y1 - 15, 3, 7);
       } else if (f.look === 'tia') {   // lightning from one body to the next
-        const beat = Math.floor(f.t * 30), dx = f.x1 - f.x, dy = f.y1 - f.y, long = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.round(long / 16));
-        let px = f.x, py = f.y;
-        for (let q = 1; q <= n; q++) {
-          const off = q === n ? 0 : (Math.sin(q * 12.9 + beat * 7.7 + f.seed) * 11), nx = f.x + dx * q / n - dy / long * off, ny = f.y + dy * q / n + dx / long * off, m = Math.max(1, Math.round(Math.hypot(nx - px, ny - py) / 2));
-          for (let j = 0; j <= m; j++) { const ax = Math.round(px + (nx - px) * j / m), ay = Math.round(py + (ny - py) * j / m) - 12; c.fillStyle = '#2a7fe0'; c.fillRect(ax - 2, ay - 2, 5, 5); c.fillStyle = k < .4 ? '#ffffff' : '#a4eeff'; c.fillRect(ax - 1, ay - 1, 3, 3); }
-          px = nx; py = ny;
-        }
+        this.bolt(f.x, f.y - 12, f.x1, f.y1 - 12, 'dien', f.seed + Math.floor(f.t * 26), k < .5 ? 3 : 1);
       } else if (f.look === 'vong') { const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5); c.fillStyle = f.color || '#8df2ff'; for (let q = 0; q < n; q++) { const a = q / n * TAU, w = Math.max(1, Math.round(4 * (1 - k))); c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); } }
     }
   },

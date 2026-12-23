@@ -15,6 +15,7 @@ fs.mkdirSync(OUT, {recursive: true});
     p.on('pageerror', e => bad(tag + ': ' + e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type())) bad(tag + ': console ' + m.text()); });
     await p.addInitScript(j => { if (j && !localStorage.getItem('rush-hanhtrinh')) localStorage.setItem('rush-hanhtrinh', JSON.stringify(j)); }, journey);
     await p.goto(URL); await p.waitForTimeout(500);
+    await p.evaluate(() => { const ask = TankMusic.Music.prototype.ask; TankMusic.Music.prototype.ask = function (ctx, name, how) { window.__tune = name + how.level; return ask.call(this, ctx, name, how); }; });
     // The running match, to put the hero somewhere and to end a run without playing it.
     await p.evaluate(() => { const step = Engine.prototype.step; { const draw = Arena.prototype.draw; Arena.prototype.draw = function (...a) { window.__a = this; return draw.apply(this, a); }; } Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; });
     return p;
@@ -31,6 +32,8 @@ fs.mkdirSync(OUT, {recursive: true});
     const p = await open('new', {viewport: {width: 1280, height: 760}});
     await shot(p, '01-title');
     await p.click('#inn'); await p.waitForTimeout(900); await shot(p, '02-first-visit');
+    const tune = () => p.evaluate(() => window.__tune);
+    if (await tune() !== 'quan0') bad('new: the inn plays ' + await tune());
     const from = await p.evaluate(() => window.__e.state.players[0].x);
     await p.keyboard.down('KeyD'); await p.waitForTimeout(500); await p.keyboard.up('KeyD');
     if (await p.evaluate(() => window.__e.state.players[0].x) < from + 40) bad('new: D does not walk');
@@ -41,6 +44,8 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.click('#dungeon-solo'); await p.waitForTimeout(700);
     const trip = await p.evaluate(() => [window.__e.gameMode, window.__e.trip?.lost?.length, window.__e.trip?.tier]);
     if (trip.join() !== 'explore,3,0') bad('new: the run does not know the journey: ' + trip);
+    if (await tune() !== 'ham10') bad('new: Hầm Đá plays ' + await tune());
+    await p.keyboard.press('Escape'); await p.click('#tune'); if (!(await p.textContent('#tune')).includes('TẮT') || await p.evaluate(() => localStorage.getItem('rush-music')) !== 'off') bad('new: the music cannot be turned off'); await p.click('#tune'); await p.click('#resume');
     // The run ends: a boss down, somebody freed, then everybody falls.
     await p.evaluate(() => { const e = window.__e, d = e.state.dg; while (e.state.phase !== 'play') e.step(1 / 30, []); d.cleared = 6; d.deeds = [['vua', 1 | 2 | 8, 96]]; d.saved = 'bep'; d.floor = 2; d.flags = 0; e.dungeon.stats[0] = {kills: 44, dealt: 5200, saves: 0, falls: 1}; e.dungeon.finish('thua'); });
     await p.waitForSelector('.receipt'); await p.waitForTimeout(1500); await shot(p, '05-receipt');

@@ -25,6 +25,8 @@
 <symbol id="lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 3h10v3h2v4h2v11H3V10h2V6h2zm2 3v4h6V6zm2 7v4h2v-4z"/></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 5h8v2h3v2h2v2h2v2h-2v2h-2v2h-3v2H8v-2H5v-2H3v-2H1v-2h2V9h2V7h3zm2 5v4h4v-4z"/></symbol>
 <symbol id="pen" viewBox="0 0 24 24"><path d="M2 22v-6h2v-2h2v-2h2v-2h2V8h2V6h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2v2H8v2zm14-18V2h4v2h2v4h-2v2h-1V8h-2V6h-2V4z"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M8 3h13v14h-2v2h-5v-2h-2v-4h2v-2h4V7h-7v11h-2v2H4v-2H2v-4h2v-2h4z"/></symbol>
+<symbol id="nonote" viewBox="0 0 24 24"><path d="M8 3h13v14h-2v2h-5v-2h-2v-4h2v-2h4V7h-7v11h-2v2H4v-2H2v-4h2v-2h4zM1 1h3v3h3v3h3v3h3v3h3v3h3v3h4v4h-3v-3h-3v-3h-3v-3h-3v-3H7V7H4V4H1z"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M2 8h4V6h2V4h2V2h3v20h-3v-2H8v-2H6v-2H2zm13 1h2v6h-2zm2-4h3v2h2v10h-2v2h-3v-2h2V7h-2z"/></symbol>
 <symbol id="mute" viewBox="0 0 24 24"><path d="M2 8h4V6h2V4h2V2h3v20h-3v-2H8v-2H6v-2H2zm13 0h3v2h2V8h3v3h-2v2h2v3h-3v-2h-2v2h-3v-3h2v-2h-2z"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M2 2h8v3H5v5H2zm12 0h8v8h-3V5h-5zM2 14h3v5h5v3H2zm17 0h3v8h-8v-3h5z"/></symbol>
@@ -43,6 +45,7 @@
     </div>
     <div class="tools">
       <button class="small expand" title="Toàn màn hình" aria-label="Toàn màn hình"><svg><use href="#expand"/></svg></button>
+      <button class="small music" title="Nhạc nền" aria-label="Nhạc nền"><svg><use href="#note"/></svg></button>
       <button class="small sound" title="Âm thanh" aria-label="Âm thanh"><svg><use href="#sound"/></svg></button>
     </div>
   </header>
@@ -108,10 +111,13 @@
 <script src="skydive.js"></script>
 <script src="render.js"></script>
 <script src="blast-art.js"></script>
+<script src="skill-art.js"></script>
 <script src="dungeon-art.js"></script>
 <script src="boss-art.js"></script>
+<script src="room-art.js"></script>
 <script src="camp-art.js"></script>
 <script src="camp-ui.js"></script>
+<script src="music.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -29,15 +29,21 @@ Luật phòng, quái, trùm, mạng của Hầm Ngục nằm ở `tank-rush-dung
 
 Đọc một hoặc hai cái, không mở hết. Khi hai skill nói khác nhau, luật của chủ dự án và số đo của game này thắng.
 
-## 2. Game đang ở đâu (đọc mã và đo 22/12/2026)
+## 2. Game đang ở đâu (22/12/2026)
 
-- Mỗi tướng có một đòn đánh và một chiêu Q. Hết. Mọi chiều sâu trong lượt chơi đến từ Tài Lẻ.
-- 20 Tài Lẻ dùng chung, không tướng nào có Tài Lẻ riêng. 8 cái chỉ cộng số (Tay To, Tay Nhanh, Trâu Bò, Áo Dày, Giày Êm, Đầu Nảy Số, Mắt Tinh, Né Khéo). Chiêu Q chỉ có đúng một Tài Lẻ chạm tới, và nó chỉ giảm hồi chiêu.
-- Sau trận chỉ lưu `matches` và `wins`. Không có gì mở ra, không có độ khó cao hơn, không có lý do ngoài vui để chơi lượt hai.
-- Tài Lẻ **đã** nối vào nhau, nhưng không ai nói cho người chơi biết. Mọi sát thương mang tên anh hùng đều đi qua `incoming` rồi `landed` trong `dist/dungeon.js`, nên:
-  - Thuốc Nổ nổ dây chuyền: quái chết vì nổ lại nổ tiếp (thử: hạ 1 trong 4 con yếu đứng gần, 3 con chết).
-  - Áo Gai, Bi Sắt, Phi Dao và vụ nổ đều mang theo Tẩm Độc, Nặng Đòn, Tay To, Mắt Tinh (thử: Áo Gai cộng Tẩm Độc làm cả 3 con đứng cạnh trúng độc).
-  - Đây là chỗ rẻ nhất để có chiều sâu: làm cho người chơi **thấy** hai Tài Lẻ vừa ăn khớp.
+Hầm Ngục là chế độ chính. Bốn lớp chiều sâu, mỗi lớp một câu hỏi khác nhau:
+
+| Lớp | Người chơi quyết định gì | Ở đâu |
+| --- | --- | --- |
+| Trong trận | Né sát hay chạy xa, dồn Q lúc nào, đúng bài của trùm này là gì | `dist/bosses.js` (`tank-rush-boss`) |
+| Trong lượt | Lấy Tài Lẻ nào cho hợp cái đang có, đổi máu lấy sức ở phòng sự kiện, có đánh phòng thử thách không | `dist/talents.js`, `EVENTS` trong `dist/dungeon.js` |
+| Trước lượt | Tướng nào, món ăn nào, bậc nào | `MEALS`, `TIERS` trong `dist/talents.js` |
+| Giữa các lượt | Mở Tài Lẻ nào, theo việc nào, săn huy chương nào | `dist/journey.js` (`tank-rush-camp`) |
+
+- `TALENTS`: loại chung, ba cái riêng của mỗi tướng (`kit`), hai di vật của mỗi trùm tầng 1, 2 (`boss`), một số phải mở ở xưởng (`cost`). Nam và Nữ dùng chung một bộ.
+- `PAIRS`: các cặp hợp nhau. Thẻ báo **HỢP** khi bạn đang cầm nửa kia. Thêm Tài Lẻ mới thì tìm cho nó ít nhất một cặp.
+- Mỗi lần mời có tối đa một cái riêng của tướng, còn lại là loại chung.
+- Mọi sát thương mang tên anh hùng đi qua `incoming` rồi `landed`, nên Tài Lẻ tự nối vào nhau: Thuốc Nổ nổ dây chuyền, Áo Gai mang theo Tẩm Độc.
 
 **Giá trị của từng Tài Lẻ** (bot, tầng 3, một phòng, 84 trận mỗi dòng, gốc thắng 46 %; lệch dưới ±15 điểm thắng hoặc ±16 % thời gian là may rủi):
 
@@ -75,7 +81,7 @@ Hai ô thiếu cũng chính là chỗ Tài Lẻ riêng của từng tướng nê
 
 ## 4. Chỗ móc cho Tài Lẻ riêng của tướng
 
-Chưa làm. Chủ dự án chưa chốt hướng này: đưa phương án ra hỏi trước.
+Đã có ba cái mỗi tướng, viết ở cuối `dist/talents.js` (`factor` nhân sát thương, `struck` khi trúng, `killed` khi hạ, `tick` mỗi nhịp, `HEARD` khi engine phát ra một sự kiện như `skill`, `shoot`, `slam`). Thêm cái nữa thì xem bảng này để biết sờ vào đâu:
 
 | Tướng (`tankId`) | Đòn | Q (`SKILLS`) | Hằng số trong `dist/engine.js` |
 | --- | --- | --- | --- |
@@ -104,26 +110,19 @@ Thêm vào `tests/dungeon.cjs` cùng lúc với luật:
 
 ## 6. Thứ giữ lại sau một lượt
 
-Chưa làm. Khi làm, theo thứ tự rủi ro tăng dần:
-
-1. **Sổ kỷ lục**: tầng sâu nhất, thời gian, tướng đã phá đảo. Chỉ hiển thị.
-2. **Mở khoá lựa chọn**: Tài Lẻ mới vào vòng mời, skin (chỉ bề ngoài).
-3. **Bậc khó**: mỗi bậc thêm **một luật** (cửa có hai tinh anh, trùm có thêm một đòn), không phải thêm máu.
-
-Không bán sức mạnh, không cộng máu hay sát thương vĩnh viễn, không điểm danh, không đếm ngược, không quay thưởng. Lượt đầu tiên của người mới phải thắng được.
-
-**Lưu ở đâu.** `localStorage` khoá `rush-…` qua `read`/`save` đầu `dist/app.js`. Tài khoản nằm trong `loadAccounts()`, nhưng khi `OPEN_TEST` bật thì không ai đăng nhập: tiến trình phải có khoá riêng, không gắn vào email. Ghi `{v: 1, …}` và đổi bản cũ khi đọc, bắt lỗi JSON hỏng (coi như chưa có gì, không xoá). Máy khách trong phòng cũng phải nhận thưởng: chủ phòng gửi kết quả, mỗi máy tự ghi cho mình, một lượt ghi đúng một lần (hiện chưa có mã lượt để đối chiếu, phải thêm).
+Đã làm: `dist/journey.js`, đọc `tank-rush-camp`. Luật không đổi: không bán sức mạnh, không cộng máu hay sát thương vĩnh viễn, không điểm danh, không đếm ngược, không quay thưởng. Mỗi bậc khó thêm một luật.
 
 ## 7. Khoảnh khắc phần thưởng đang có
 
 | Lúc | Đang có | Còn yếu |
 | --- | --- | --- |
-| Chọn Tài Lẻ | thẻ 3 lựa chọn, tiếng, tia vàng | không nói nó ăn khớp với cái nào đang có |
-| Mở rương | xu, tim, Tài Lẻ | mở là ra ngay, không có nhịp chờ |
-| Dọn sạch phòng | chữ PHÒNG ĐÃ SẠCH, cửa mở | không khoe ai làm gì |
-| Hạ trùm | trùm rung, loé, vỡ tung thành đúng màu của nó, xu | xong là hết, chưa khoe đội đã đánh thế nào |
-| Cứu bạn | thanh cứu, bạn đứng dậy | người cứu chỉ được tính ở bảng cuối lượt (lời khen "Bạn tốt"), lúc cứu không có gì |
-| Thua | vào lại một nút | không cho thấy suýt nữa thì được gì |
+| Chọn Tài Lẻ | thẻ 3 lựa chọn, báo HỢP với cái đang có, tiếng, tia vàng | |
+| Mở rương | xu, tim, Tài Lẻ; Kho Bỏ Hoang có rương thở (rương giả) | rương thường mở là ra ngay, không có nhịp chờ |
+| Dọn sạch phòng | chữ PHÒNG ĐÃ SẠCH, cửa mở, chuỗi hạ | không khoe ai làm gì |
+| Vỡ Thế trùm | khựng hình, vòng sáng, Q cả đội sẵn sàng, nhạc giữ nhịp | |
+| Hạ trùm | trùm vỡ thành màu của nó, xu, di vật, huy chương | |
+| Cứu bạn, cứu người | bạn đứng dậy; người trong cũi nhảy lên, tặng quà, về mở góc quán | |
+| Hết lượt, thắng hay thua | phiếu nhận: Đồng Cổ từng khoản, việc nào nhích thêm, thứ mới mở | |
 
 Dùng `reward-moments` để sửa từng ô. Sửa một ô cho tới, đừng rải mỗi ô một chút.
 

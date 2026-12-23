@@ -320,6 +320,8 @@ class Map2D{
     return false;
   }
 
+  wet(x,y){return this.under[Math.floor(x/T)+Math.floor(y/T)*this.cols]===W_}
+
   // A worker paints squares and bushes ahead of the camera, off the main thread. Without one (the
   // page may forbid it) `ahead` does the same work here in small steps.
   hire(land){

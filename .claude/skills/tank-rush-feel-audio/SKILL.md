@@ -69,7 +69,13 @@ Chưa làm. Khi người dùng muốn cải thiện, đề xuất theo thứ t�
 2. **Không có thanh âm lượng**, chỉ có bật và tắt. Cần một `GainNode` chung (`tone()` nối vào đó thay vì `audio.destination`), lưu vào `localStorage` cùng chỗ với `sound`. Bình phương giá trị thanh trượt trước khi gán vào gain.
 3. **Tiếng lặp y hệt nhau.** Súng liên thanh nghe như máy khâu. Lệch cao độ ngẫu nhiên ±4% và âm lượng ±10% trong `tone()`, trừ tiếng giao diện và đếm ngược.
 4. **Rung là nhiễu ngẫu nhiên tuyến tính.** Đổi sang bình phương của `shake` nhân tổng vài hàm sin (xem `game-feel`) thì mượt hơn, tắt êm hơn.
-5. **Không có nhạc nền.** `game-audio/sequencer-pattern.md` có bộ phát theo nhịp chạy được với Web Audio thuần. Nhạc phải nhỏ hơn tiếng trong trận, có nút tắt riêng, và ngưng khi mở menu tạm dừng.
+5. **Nhạc nền đã có** (`dist/music.js`): sáu bài viết bằng chữ nốt, phát bằng Web Audio, không tệp nào. Mỗi bài có các bè theo cấp: 0 đi dạo, 1 đánh nhau, 2 trùm giai đoạn ba; `conduct()` trong `dist/app.js` hỏi bốn lần mỗi giây nên không chỗ nào trong game phải gọi nhạc. Thêm bài: một dòng trong `TUNES`, một nhánh trong `conduct()`, rồi đo:
+
+```bash
+node .claude/skills/tank-rush-feel-audio/scripts/music-report.cjs
+```
+
+   In độ to từng bài và từng cấp, số bè cùng kêu, bao nhiêu phần nốt dài nằm trong hợp âm; báo lỗi khi ô nhịp thiếu phách, vỡ tiếng, hoặc to hơn hiệu ứng. Nó không biết hay dở: phải có người nghe. `--wav=<thư mục>` xuất tệp để nghe ngoài game.
 6. **Không báo sắp chết.** Nếu làm: vào ở mức máu thấp, ra ở mức cao hơn để không nhấp nháy, không dùng chỉ màu đỏ, và không đặt lên giữa màn hình.
 
 ## 5. Thêm một tiếng hoặc hiệu ứng mới

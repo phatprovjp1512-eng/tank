@@ -1,7 +1,7 @@
 // Hầm Ngục played by the computer, without a picture: does every floor finish, how long does it
 // take, how often does a party get through, which monster kills, which hero is weak.
 //
-//   node tests/dungeon-run.cjs [runs per party] [--party red,blade] [--size 2] [--heroes] [--floors n] [--verbose]
+//   node tests/dungeon-run.cjs [runs per party] [--party red,blade] [--size 2] [--tier 0-8] [--heroes] [--floors n] [--verbose]
 //
 // Without --party it plays random parties of one to four, or of --size. --heroes plays every hero alone and in
 // a pair. The players are the engine's own bots (Dungeon#ally): they aim like the other bots and
@@ -9,12 +9,12 @@
 // person will get. Exits with 1 when a run got stuck or an error was thrown.
 require('../dist/engine.js');require('../dist/dungeon.js');
 const args=process.argv.slice(2),flag=n=>args.includes('--'+n),value=n=>{const i=args.indexOf('--'+n);return i<0?'':args[i+1]};
-const runs=Number(args.find(a=>/^\d+$/.test(a)))||12,floors=Number(value('floors'))||3,verbose=flag('verbose');
+const runs=Number(args.find(a=>/^\d+$/.test(a)))||12,floors=Number(value('floors'))||3,tier=Number(value('tier'))||0,verbose=flag('verbose');
 const HEROES=['red','hunter','engineer','blade','puppeteer','knight','chakram'];
 const LIMIT=60*30;   // seconds of game time before a run counts as stuck
 const MAX_ROOM=240;  // and before one room does
 function play(party){
-  const e=new Engine(party.map((tankId,k)=>({name:'Bot '+k,bot:true,tankId,color:k,team:'hero'})),floors,0,{mode:'explore',learn:false});
+  const e=new Engine(party.map((tankId,k)=>({name:'Bot '+k,bot:true,tankId,color:k,team:'hero'})),floors,0,{mode:'explore',learn:false,trip:{tier}});
   const s=e.state,out={party,rooms:0,floors:[],killer:{},flags:0,stuck:'',times:{},most:{mobs:0,foes:0,marks:0}};
   let time=0,kind='',room=-1,since=0,floor=1,start=0,flags=s.dg.flags;
   const damage=e.damage;
