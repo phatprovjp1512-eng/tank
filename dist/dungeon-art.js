@@ -139,6 +139,10 @@ const foeShot = (style, r) => once(style + r, () => {
       box('#fcf6e0', x - 7, m - 2, 14, 4); disc('#fcf6e0', 3.2, -7, -3); disc('#fcf6e0', 3.2, -7, 3); disc('#fcf6e0', 3.2, 7, -3); disc('#fcf6e0', 3.2, 7, 3); box('#ff9a7a', x - 5, m + 1, 10, 1);
       return;
     }
+    if (style === 've') {   // a punched ticket (Chuyến Bay 07)
+      box(INK, x - 11, m - 7, 22, 14); box('#ff8a5a', x - 10, m - 6, 20, 12); box('#faeabc', x - 9, m - 5, 18, 10); box('#ecd08c', x - 9, m + 3, 18, 2); box('#94683c', x - 6, m - 3, 7, 1); box('#94683c', x - 6, m, 5, 1); box(INK, x + 3, m - 2, 4, 4);
+      return;
+    }
     if (style === 'manh') {
       for (let k = -r - 3; k <= r + 5; k++) { const w = k < 0 ? (k + r + 4) * .9 : (r + 6 - k) * .7; box(INK, x + k, m - w - 1, 1, 2 * w + 2); }
       for (let k = -r - 2; k <= r + 4; k++) { const w = k < 0 ? (k + r + 3) * .9 : (r + 5 - k) * .7; box('#52c2e2', x + k, m - w, 1, 2 * w); box('#eeffff', x + k, m - w, 1, w); }
@@ -636,7 +640,7 @@ Object.assign(Arena.prototype, {
     const style = Dungeon.STYLES[b.foe - 1], art = foeShot(style, Math.round(b.rad)), c = this.ctx, x = Math.round(b.x), y = Math.round(b.y);
     c.fillStyle = 'rgba(8, 6, 16, .3)'; c.fillRect(x - b.rad, y + 13, b.rad * 2, 4);
     c.save(); c.translate(x, y);
-    if (style === 'ten' || style === 'giao' || style === 'manh') c.rotate(Math.atan2(b.vy, b.vx)); else if (style === 'xuong') c.rotate(t * 12 + b.id);
+    if (style === 'ten' || style === 'giao' || style === 'manh') c.rotate(Math.atan2(b.vy, b.vx)); else if (style === 'xuong') c.rotate(t * 12 + b.id); else if (style === 've') c.rotate(Math.atan2(b.vy, b.vx) + Math.sin(t * 20 + b.id) * .3);
     c.drawImage(art, -art.width / 2, -art.height / 2);
     c.restore();
   },

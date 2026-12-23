@@ -1,0 +1,47 @@
+// Hội Thợ Săn: jobs told in several parts, the way a story is. This is what such a story can do that
+// a trip in one piece cannot: open its eyes in a strange bed, hold a thing up to the light, count what
+// was understood, turn out to be another kind of job, and go on in the next chapter with everything
+// it remembers. Rules only, no screen: tale-ui.js and story-art.js draw what stands in s.tale.
+//
+//   tale.v.lids    0 eyes open … 1 shut. The picture is black behind them.
+//   tale.v.page    words on that black ('Chương 1|Phòng Số 4')
+//   tale.v.rank    the rank the job turned out to have ('' until the story says so)
+//   tale.v.onto    the chapter to go to now (counted from 1; 0: stay here). app.js turns the page.
+//   tale.bag       what goes along from one chapter to the next: small whole numbers, nothing else
+(() => {
+  'use strict';
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // Every clue of a story, by quest: what the slip calls it, and where somebody who missed it should look.
+  const CLUES = {};
+  // Only small numbers under short names get through: a save edited by hand cannot break a story.
+  const clean = bag => { const out = {}; if (bag && typeof bag === 'object') for (const k of Object.keys(bag).slice(0, 40)) if (/^[a-z]\w{0,11}$/.test(k) && Number.isFinite(bag[k])) out[k] = clamp(Math.floor(bag[k]), 0, 9999); return out; };
+  const found = (quest, bag) => (CLUES[quest] || []).filter(c => bag?.['m_' + c.id]);
+
+  Object.assign(Tale.prototype, {
+    // ---- Eyes
+    *lids(to, secs = 0.6) { const v = this.v, from = v.lids; for (let t = 0; t < secs; t += this.dt) { const k = t / secs; v.lids = from + (to - from) * k * k * (3 - 2 * k); yield; } v.lids = to; yield; },
+    // Three blinks, each a little longer: the way somebody wakes who did not mean to sleep.
+    *wake(slow = 1) { this.v.page = ''; for (const [to, secs, hold] of [[0.72, 0.7, 0.25], [1, 0.3, 0.35], [0.4, 0.7, 0.3], [0.9, 0.25, 0.2], [0, 0.9, 0]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
+    *sleep(slow = 1) { for (const [to, secs, hold] of [[0.5, 0.8, 0.2], [0.25, 0.4, 0.3], [1, 1, 0.5]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
+    // ---- A thing held up to the light: its picture large, and what one sees on it. The world waits.
+    *look(pic, who, ...lines) { this.pic = pic; yield* this.say(who, ...lines); this.pic = ''; },
+    // ---- Something understood. It is counted once, and it stays known when the day starts over.
+    find(id) {
+      const key = 'm_' + id; if (this.bag[key]) return false;
+      this.bag[key] = 1; this.v.clues = found(this.quest.id, this.bag).length;
+      this.e.emit?.('manhmoi', this.me, 0, this.v.clues + '/' + (CLUES[this.quest.id] || []).length); return true;
+    },
+    knows(id) { return !!this.bag['m_' + id]; },
+    // ---- The job is not what the card said.
+    reveal() { this.v.rank = this.quest.truth || ''; this.e.emit?.('lodien', this.me, 0); },
+    // ---- The next chapter (from 0), or the same one again. Nothing after this line happens here.
+    *turn(part) { this.v.onto = part + 1; for (;;) yield; },
+    // The end of the whole story. truth: it was brought home; otherwise the job is still open.
+    // What was understood stays in the hunter's own notebook, whatever the fog makes of the day.
+    close(text, way, truth) {
+      this.end(text, way); this.v.whole = !!truth; this.keeps = {lan: (this.bag.lan || 0) + 1};
+      for (const k in this.bag) if (k.startsWith('m_')) this.keeps[k] = 1;
+    }
+  });
+  globalThis.Saga = {CLUES, clean, found};
+})();

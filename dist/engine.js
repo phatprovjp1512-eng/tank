@@ -1606,6 +1606,7 @@
         if (engine.squad && d2(p, q) < 320 ** 2) allies++;
         continue;
       }
+      if (engine.party?.truce(p.team, q.team)) continue;  // somebody they owe their life to
       const range = q.r > RADIUS ? Math.max(0, Math.sqrt(d2(p, q)) - q.r + RADIUS) ** 2 : d2(p, q);  // to a big monster's edge
       if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
@@ -4937,6 +4938,7 @@
         const dt = Math.min(remaining, 1 / 90);
         if (!tale?.held) this.tick(dt, inputs);
         if (tale && this.state.phase !== 'end' && (tale.held || tale.early || this.state.phase === 'play')) tale.step(dt);
+        if (tale?.closing && this.state.phase === 'end') { tale.closing(); tale.closing = null; }   // the match closed itself: the story says what that means
         remaining -= dt;
       }
     }

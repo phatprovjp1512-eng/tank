@@ -55,6 +55,10 @@ const TUNES = {
       'g5:8 e5:4 c5:4', 'a5:8 f#5:4 d5:4', 'b5:12 a5:2 g5:2', 'e5:16', 'g5:8 a5:4 g5:4', 'f#5:8 d5:4 a4:4', 'b4:4 d#5:4 f#5:4 a5:4', 'b5:12 .:4',
       'g5:8 e5:4 c5:4', 'a5:8 f#5:4 d5:4', 'b5:12 a5:2 g5:2', 'e5:16', '.:16', '.:16', 'b4:4 d#5:4 f#5:4 a5:4', 'b5:12 .:4']},
     {by: 'pulse', level: 1, vol: .008, up: 24, figure: '0.2.0.2.1.2.1.2.'}, {by: 'pulse', level: 2, vol: .012, up: 36, figure: '0123210123213210'}]},
+  ve07: {step: .162, per: 12, bars: 16, chords: 'Am Am F E Am C Dm E Am Am F E Dm Am E Am'.split(' '), parts: [   // Chuyến Bay 07: a music box, a little out of breath
+    {by: 'bell', level: 0, vol: .02, notes: ['e5:3 c5:3 a4:6', 'b4:3 c5:3 e5:6', 'f5:3 c5:3 a4:6', 'e5:6 g#4:6', 'a5:3 e5:3 c5:6', 'g5:3 e5:3 c5:6', 'f5:3 d5:3 a4:6', 'g#4:6 .:6', 'e5:3 c5:3 a4:6', 'b4:3 c5:3 e5:6', 'a5:3 f5:3 c5:6', 'b5:6 g#5:6', 'a5:3 f5:3 d5:6', 'c5:3 a4:3 e4:6', 'g#4:6 b4:6', 'a4:9 .:3']},
+    {by: 'pad', level: 0, vol: .011, up: 12, figure: '0...........', long: 11}, {by: 'pad', level: 0, vol: .007, up: 12, figure: '1...........', long: 11}, {by: 'drip', level: 0, vol: .008, up: 36, figure: '......2...1.'},
+    {by: 'bass', level: 1, vol: .028, figure: '0.....0..0..'}, {by: 'tom', level: 1, vol: .04, figure: 'x.....x.....'}, {by: 'hat', level: 1, vol: .009, figure: '..x..x..x..x'}, {by: 'pulse', level: 1, vol: .008, up: 24, figure: '0.1.2.1.2.1.'}]},
   tran: {step: .119, per: 16, bars: 16, chords: 'Am F C G Am F Dm E Am F C G Dm F E E'.split(' '), parts: [
     {by: 'bass', level: 0, vol: .026, figure: '0..00.0.0..00.2.'}, {by: 'kick', level: 0, vol: .07, figure: 'x.......x.x.....'}, {by: 'hat', level: 0, vol: .009, figure: '..x...x...x...x.'},
     {by: 'pluck', level: 0, vol: .015, up: 12, notes: ['a4:2 c5:2 e5:4 d5:2 c5:2 d5:4', 'c5:4 a4:4 f4:8', 'g4:2 c5:2 e5:4 g5:4 e5:4', 'd5:8 b4:4 g4:4', 'a4:2 c5:2 e5:4 a5:4 g5:4', 'f5:4 e5:2 c5:2 a4:8', 'd5:4 f5:4 a5:4 f5:4', 'e5:8 g#4:8']},

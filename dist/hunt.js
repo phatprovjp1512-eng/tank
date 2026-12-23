@@ -101,7 +101,7 @@
     constructor(engine) {
       super(engine);
       this.hunting = true;
-      this.quest = {...(QUESTS.find(q => q.id === engine.trip?.quest) || QUESTS[0])};
+      this.quest = {...(globalThis.Quests.at(engine.trip?.quest, engine.trip?.part) || QUESTS[0])};
       this.s.target = 1;
       this.s.dg.flags = HUNT.returns;
       const solo = this.s.players.filter(p => p.team === 'hero').length < 2;   // nobody to help you up: softer, and one more flag
@@ -524,7 +524,7 @@
     // ---- Friends run by the computer: they follow, they do not wake anything, they join a fight
     ally(i, dt, think) {
       const p = this.s.players[i], calm = this.mobs.filter(m => m.calm && m.calm !== 4).map(m => m.p), lead = this.heroes.find(q => q.alive && !q.bot);
-      const awake = this.mobs.some(m => !m.calm && gap(m.p, p) < 620 || m.calm === 4 && gap(m.p, p) < 380), f = this.fight;
+      const awake = this.mobs.some(m => !m.deaf && !m.yielded && !m.calm && gap(m.p, p) < 620 || m.calm === 4 && gap(m.p, p) < 380), f = this.fight;
       if (!awake || lead && gap(lead, p) > 900) this.fight = null;
       for (const q of calm) q.alive = false;
       const act = super.ally(i, dt, think);

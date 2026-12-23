@@ -189,7 +189,8 @@ class Brush:
         col, al = self.col[y0:y1, x0:x1], self.al[y0:y1, x0:x1]
         if cast:
             q = np.asarray(m.filter(ImageFilter.GaussianBlur(1.1 * S * self.k)), np.float32) / 255
-            q = np.roll(np.roll(q, int(1.3 * S * self.k), 0), int(0.6 * S * self.k), 1)
+            dy, dx = int(1.3 * S * self.k), int(0.6 * S * self.k)
+            q = np.roll(np.roll(q, dy, 0), dx, 1); q[:dy] = 0; q[:, :dx] = 0        # nothing comes back in at the other side
             col *= (1 - cast * np.clip(q * 1.5, 0, 1))[..., None]
         if edge:
             e = np.clip(np.asarray(m.filter(ImageFilter.GaussianBlur(0.42 * S)), np.float32) / 255 * 2.4, 0, 1) * edge

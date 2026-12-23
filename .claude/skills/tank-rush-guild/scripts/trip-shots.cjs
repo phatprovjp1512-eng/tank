@@ -1,6 +1,8 @@
 // Pictures of the guild and its trips in the one-file game, through the real buttons.
 //   node bundle.cjs releases/Tank-Rush.html && node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs <out> [--phone] [--tall] scene...
 //   scenes: pick hall board board2 detail:id portal:id trip:id:open,ask,20,45,end (seconds of bot play)
+//   ~words: stop when somebody says these words or the line on top reads so. SAGA='{"dao":{"part":1,"bag":{}}}':
+//   a job in several parts begins at that chapter (counted from 0) with what is in the bag. ANSWER=k: bots answer k.
 const path=require('path'),fs=require('fs'),{chromium}=require('playwright');
 const S=path.join(__dirname,'../../../../releases/Tank-Rush.html'),args=process.argv.slice(2),phone=args.includes('--phone'),tall=args.includes('--tall'),[out,...scenes]=args.filter(a=>!a.startsWith('--'));
 fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
@@ -9,8 +11,8 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   const ctx=await b.newContext(phone?{viewport:{width:844,height:390},hasTouch:true,isMobile:true}:tall?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:860}}),p=await ctx.newPage();
   p.on('pageerror',e=>bad.push(spec+': '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' ')));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))bad.push(spec+': '+m.text())});
   const ways=process.env.WAYS?JSON.parse(process.env.WAYS):{},shards=(process.env.SHARDS||'').split(',').filter(Boolean);
-  await p.addInitScript(([q,ways,shards,read])=>{let t=4242;Math.random=()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296};
-   if(localStorage.getItem('rush-san'))return;const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();localStorage.setItem('rush-san',JSON.stringify({quest:q,hunts:{},guild:{day:window.Quests?Quests.stamp():day,read,done:[],shards,ways,all:false}}))},[/trip|portal/.test(kind)?quest:process.env.QUEST||'',ways,shards,kind==='board2'||kind==='detail']);
+  await p.addInitScript(([q,ways,shards,read,saga])=>{let t=4242;Math.random=()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296};
+   if(localStorage.getItem('rush-san'))return;const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();localStorage.setItem('rush-san',JSON.stringify({quest:q,hunts:{},guild:{day:window.Quests?Quests.stamp():day,read,done:[],shards,ways,all:false,saga}}))},[/trip|portal/.test(kind)?quest:process.env.QUEST||'',ways,shards,kind==='board2'||kind==='detail',JSON.parse(process.env.SAGA||'{}')]);
   await p.goto('file://'+S);await p.waitForFunction(()=>window.Engine&&window.Tale&&window.TaleUI,null,{timeout:8000});
   const snap=n=>p.screenshot({path:path.join(out,[kind,quest,n].filter(Boolean).join('_')+tag+'.png')});
   await p.waitForTimeout(300);
@@ -29,19 +31,19 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   await p.waitForFunction(()=>window.__e?.tale,null,{timeout:6000});
   let at=0;
   for(const n of list.split(',').filter(n=>n!=='warp')){
-   const stop=await p.evaluate(([n,at])=>{
+   const stop=await p.evaluate(([n,at,lean])=>{
     const e=__e,s=e.state,t=e.tale,me=s.players[0];if(!t)return 'no tale';let time=at,guard=0;const asks=window.__asks??=0;
-    me.bot=true;t.auto=true;
+    me.bot=true;t.auto=true;if(lean!==null)t.lean=lean;const heard=()=>[t.v.line?.text,t.v.ask?.text,t.v.bark?.text,t.v.goal].some(q=>q&&q.includes(n.slice(1)));
     if(n==='card'){me.bot=false;t.auto=false;return 'card'}
-    const until=n==='open'?()=>t.v.line:n==='ask'?()=>t.v.ask&&t.v.ask.n>window.__asks:n==='bark'?()=>t.v.bark:n==='spot'?()=>t.v.spots.length&&s.phase==='play'&&!t.held:n==='end'?()=>s.phase==='end':n==='gate'?()=>s.dg?.stairs:()=>time>=+n;
-    while(!until()&&guard++<60*600&&s.phase!=='end'){__step.call(e,1/60,[]);if(!t.held)time+=1/60}
+    const until=n[0]==='~'?()=>heard():n==='open'?()=>t.v.line:n==='ask'?()=>t.v.ask&&t.v.ask.n>window.__asks:n==='bark'?()=>t.v.bark:n==='spot'?()=>t.v.spots.length&&s.phase==='play'&&!t.held:n==='end'?()=>s.phase==='end':n==='gate'?()=>s.dg?.stairs:()=>time>=+n;
+    while(!until()&&guard++<60*600&&s.phase!=='end'&&!t.v.onto){__step.call(e,1/60,[]);if(!t.held)time+=1/60}
     if(t.v.ask)window.__asks=t.v.ask.n;
     if(n==='spot'){const q=t.v.spots[0];me.x=q.x;me.y=q.y+20;for(let k=0;k<3;k++)__step.call(e,1/60,[])}
     if(s.phase!=='end'){me.bot=false;t.auto=false;for(const q of s.players)if(q.team==='hero')q.invuln=Math.max(q.invuln||0,1.5)}
     return time;
-   },[n,at]).catch(e=>{bad.push(spec+' '+n+': '+e.message.split('\n').slice(0,4).join(' '));return at});
+   },[n,at,process.env.ANSWER?+process.env.ANSWER:null]).catch(e=>{bad.push(spec+' '+n+': '+e.message.split('\n').slice(0,4).join(' '));return at});
    if(typeof stop==='number')at=stop;
-   await p.waitForTimeout(n==='card'?700:n==='open'||n==='ask'?1700:n==='end'?4600:500);await snap(n+(typeof stop==='number'&&!+n?'-'+Math.round(at)+'s':''));
+   await p.waitForTimeout(n==='card'?700:n==='open'||n==='ask'?1700:n==='end'?4600:500);await snap(n.replace(/[~ …?!.“”]+/g,'-').slice(0,30)+(typeof stop==='number'&&!+n?'-'+Math.round(at)+'s':''));
   }
   await ctx.close()};
  const q=[...scenes];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const n=q.shift();try{await one(n)}catch(e){bad.push(n+': '+e.message.split('\n').slice(0,3).join(' '))}}}));

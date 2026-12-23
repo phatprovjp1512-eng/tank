@@ -1,0 +1,134 @@
+# Chuyến Bay 07
+
+Truyện của việc `dao`. Trên bàn Cô Mận nó là việc cấp B. Bên trong nó là Bí Mật.
+
+Câu hỏi của truyện: **ai là người dư?** Câu trả lời đổi ba lần: Sáo, rồi bốn đứa mình, rồi chính người đang đếm.
+
+## 1. Thẻ việc (lớp vỏ)
+
+- **Kỳ Nghỉ Mát Miễn Phí** · cấp B · một sao · từ một người · "10 phút" · người nhờ: Hãng Bay Mây Lành.
+- Cô Mận: "Việc nhẹ nè! Ngủ một đêm nhà khách, bay ngắm biển, ghi phiếu góp ý. Vé có bốn chỗ, em xếp người đi cho đủ."
+- Ba việc: ngủ cho ngon, ngắm biển, ghi phiếu góp ý.
+- Dòng viết tay trên vé: "Đi cho đẹp nhé." (manh mối đầu tiên, nằm ngay trên thẻ)
+- Cổng xanh lá. Bước vào thì viền cổng nháy tím một nhịp.
+
+## 2. Sự thật, theo đúng thứ tự xảy ra
+
+1. Ngày 30/6, bảy năm trước: Hãng Bay Mây Lành sắp vỡ nợ. Chủ hãng mua bảo hiểm cho chiếc máy bay cũ, con dấu của **Phủ Bá Hộ**. Máy bay rơi thì có tiền. Phải có khách trên đó thì người ta mới tin.
+2. Ngày 7/7: hai mươi người trúng vé "Nghỉ mát miễn phí". Tối trước, nhà khách phát khăn ấm tẩm hương **hoa sữa** cho ngủ say, để không ai thấy một cái thùng được khiêng lên khoang hàng.
+3. Người khiêng thùng là **Người Soát Vé**. Ông không biết trong đó có gì. Người ta chỉ dặn: đếm cho đủ, bấm lỗ từng vé.
+4. 18:06: thùng nổ. Khách ghế 12 không ngửi được mùi (nghẹt mũi) nên tỉnh, đánh thức mọi người. Hai mươi người nhảy dù kịp, xuống hòn đảo ngay dưới.
+5. Hai mươi người còn sống là hai mươi nhân chứng. Hãng cho một chiếc thuyền ra, **bốn chỗ ngồi**, và gửi cho đài phát thanh trên đảo một tờ giấy, kêu đọc y nguyên: "Thuyền về có bốn chỗ. Đội cuối cùng được lên. Chơi cho đẹp nhé."
+6. Người đọc là **Sáo**, mười chín tuổi, trông đài. Sáo tưởng mình đang cứu người. Dưới bãi, năm nhóm đánh nhau giành bốn chỗ.
+7. Bốn người về được. Hãng dặn Người Soát Vé canh đúng bốn. Rồi thuyền không quay lại đón ông.
+8. Sương xuống đảo và giữ ngày hôm đó lại.
+
+## 3. Luật của sương (không bao giờ phá)
+
+1. **Ai cầm vé là khách của ngày hôm đó.** Cầm vé là có tên trong sổ, có thẻ hành lý, có mặt trong ảnh, như thể đã ở đó từ bảy năm trước.
+2. Đủ hai mươi vé thì ngày bắt đầu: bảy giờ sáng thức dậy ở nhà khách.
+3. Cái gì đã nổ thì nổ lại, 18:06.
+4. Ai gục trên đảo thì ngủ, sáng hôm sau lại là khách.
+5. Bốn người đầu tiên lên thuyền thì ra khỏi sương và **quên hết**. Bốn vé quay lại túi thư trên thuyền.
+6. Không có vé thì Người Soát Vé không thấy. Sáo chưa bao giờ có vé.
+
+Từ đó suy ra được mọi thứ:
+
+- Vì sao không ai kêu cứu được: ai về cũng quên.
+- Vì sao có việc này ở Hội: thuyền chở túi thư về. Mỗi lần có bốn vé trống, Sáo viết thư kèm bốn vé. Năm đầu: "Cứu chúng tôi." Hội xếp vào ngăn thư đùa. Từ năm sau: "Nghỉ mát miễn phí."
+- Vì sao Người Soát Vé luôn đếm **dư một**: có hai mươi vé, ông đếm được hai mươi mốt người. Ông đếm cả mình.
+- Vì sao phá được: Sáo lái thuyền. Hai mươi khách, bốn chỗ, **năm chuyến**. Không ai phải đánh ai. Câu đó chưa từng được nói trên loa.
+- Chuyến thứ sáu chỉ có một khách: Người Soát Vé, tay cầm chiếc vé đầu tiên trong đời mình. Vé đó là vé của bạn, bạn đưa cho ông.
+
+## 4. Bảng manh mối
+
+| Mã | Thấy gì | Thấy ở | Hiểu nhầm | Sự thật | Trả ở |
+| --- | --- | --- | --- | --- | --- |
+| `ve` | Vé, chữ tay "Đi cho đẹp nhé" | thẻ việc, túi áo | dễ thương | chữ của Sáo; "cho đẹp nhé" là câu trên loa | chương 3, 4 |
+| `khan` | Khăn ấm thơm hoa sữa | phòng 4 | nhà khách chu đáo | thuốc ngủ | cuối chương 1 |
+| `tranh` | Cửa sổ là một bức tranh biển bằng sáp màu: thuyền chở bốn người, trên bờ còn nhiều người | phòng 4 | trẻ con vẽ bậy | Bé Na ghế 9 vẽ lại ngày nào cũng thấy | chương 4 và cảnh cuối |
+| `so` | Sổ khách: bảy trang, bảy nét chữ, trang nào cũng ngày 7/7 | phòng 4 | ghi nhầm ngày | bảy lần, bốn người mới | chương 2 |
+| `anh` | Ảnh chụp chung: hai mươi khuôn mặt bị bấm lỗ, một người đeo tai nghe thì không, một người cao quay lưng khiêng thùng | phòng 4 | người đeo tai nghe là kẻ xấu | không có vé thì không bị bấm: Sáo. Người khiêng thùng: Người Soát Vé | chương 3, 4 |
+| `the` | Thẻ hành lý tên mình, giấy đã ố vàng | phòng 4 | trò đùa | luật 1 | chương 2 |
+| `luat` | Thẻ an toàn trong túi ghế, bốn dòng lạ | máy bay | thẻ in lỗi | khách ghế 12 viết thêm để giữ người sau | trong chương |
+| `nhatky` | Nhật ký bay dừng ở 18:06, ghi năm của bảy năm trước | buồng lái | phi công lẩn thẩn | máy bay này đã nổ | khoang hàng |
+| `thung` | Thùng trong khoang hàng: vỏ cháy đen, gỉ | khoang hàng | bom sắp nổ | nổ từ lâu rồi, và sẽ nổ nữa | trong chương |
+| `hopdong` | Hợp đồng bảo hiểm ngày 30/6, dấu Phủ Bá Hộ | khoang hàng | | động cơ | chương 4 |
+| `xac` | Xác máy bay, cây mọc xuyên thân | đảo | máy bay khác | chính là chiếc vừa ngồi | tại chỗ |
+| `ghe12` | Nhật ký của khách ghế 12 | đảo | | khách nào cũng biết là thuyền quay lại được, mà không ai dám tin | chương 4 |
+
+Quy tắc công bằng: mỗi kết luận có ít nhất hai manh mối khác chỗ. "Thuyền chạy được nhiều chuyến" có `tranh`, `ghe12` và lời Sáo. "Người dư là ông ấy" có `anh`, câu đếm trên máy bay, hai mươi ghế đều có người.
+
+## 5. Bốn chương
+
+### Chương 1 · Phòng Số 4 (3–4 phút)
+
+*Người chơi tin: đang đi nghỉ. Cuối chương biết: đây là Bí Mật, và mình bị bắt.*
+
+1. Đen. Tiếng chuông loa: "Kính chào quý khách. Bây giờ là bảy giờ sáng. Chúc một ngày thật đẹp nhé." Mí mắt mở ba nhịp.
+2. Phòng ấm, nắng, bốn giường. Mục tiêu xanh lá: ghi Phiếu Góp Ý 0/3. Ba mục: khăn, cửa sổ, sổ khách. Mỗi mục là một điều dễ chịu có một chỗ sai.
+3. Đủ ba thì mặt sau phiếu hiện chữ: "Đọc được dòng này thì trà sắp tới. Đừng uống trà." Tờ nhiệm vụ trong túi nóng lên. Con dấu B xanh chảy thành tím. **BÍ MẬT. Việc thật: về được tới nhà.**
+4. Cửa khoá từ ngoài, có một lỗ tròn. Nhìn qua: hành lang, một cái đèn. Rồi có một con mắt nhìn lại.
+5. Lục phòng: ảnh, thẻ hành lý (hai manh mối nữa, chọn thứ tự nào cũng được).
+6. **Giả ngủ.** Tiếng chân. "Về giường! Mỗi người một giường." Tám giây. Đủ bốn giường: ánh đèn quét qua, đi tiếp. Thiếu: ông dừng lại lâu hơn, "Phòng bốn… còn thức", và nhớ mặt (`nghi` +1, chương 2 đi tuần nhanh hơn).
+7. Khay trà đẩy qua khe cửa. Bốn tách. Uống hay đổ? Đổ vào chậu cây: cây héo ngay. Thở phào. Rồi chân vẫn mềm ra: **không phải trà. Là cái khăn.** Đổ trà thì ngủ nông hơn: chương 2 dậy sớm hơn nửa phút.
+8. Cửa mở. Bóng cao cúi xuống từng giường. "Một. Hai. Ba. Bốn. Đủ phòng bốn." Mí mắt đóng.
+
+### Chương 2 · Chuyến 07 (3–4 phút)
+
+*Tin: trên máy bay có bom. Biết: máy bay này nổ rồi.*
+
+1. Dậy ở ghế 1–4. Mười sáu khách ngủ, đeo bịt mắt. Đồng hồ chạy tới 18:06, thanh thời gian ba phút.
+2. Thẻ an toàn, viết thêm bằng bút: *Chuông kêu thì về đúng ghế mình. Người soát vé chỉ thấy ai rời ghế. Đừng gọi tên ai đang ngủ. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.*
+3. Chuông kêu, đèn tắt, **Người Soát Vé** đi dọc lối đi với cái đèn. Đếm: "…mười chín, hai mươi. Hai mốt. Dư một." Ai lọt vào ánh đèn mà không ngồi ghế thì bị bấm: mất máu, bị đưa về ghế, đồng hồ nhảy mười giây.
+4. Buồng lái: phi công nói mãi một câu. Nhật ký bay: dòng cuối 18:06.
+5. Khoang hàng: khoá số. Chọn 0707, 1806 hay 2104. Sai thì chuông kêu.
+6. Thùng. Không kêu tích tắc. Cháy đen, gỉ. "Nó nổ rồi. Từ lâu lắm rồi." Hợp đồng. Đồng hồ nhảy tới 18:05.
+7. Bốn mươi lăm giây: gạt hai cần cửa. Trên đường ra có thể gọi khách dậy (tám cụm, mỗi cụm một giây). Mỗi bốn khách tỉnh là một đội trên đảo không bắn mình.
+8. Hết giờ thì nổ thật, trắng màn hình, và tỉnh lại ở ghế: "Lại là quý khách." Ngày lặp lại, cái gì đã biết thì vẫn biết.
+9. Cửa bật. Gió. Nhảy.
+
+### Chương 3 · Bốn Chỗ (4–5 phút)
+
+*Tin: phải đánh thắng mới được về. Biết: không ai cần đánh ai.*
+
+1. Máy bay nổ trên đầu lúc mọi người đang rơi. Loa: "Thuyền về có bốn chỗ. Đội cuối cùng được lên. Chơi cho đẹp nhé."
+2. Đảo sinh tồn theo đội như cũ, thêm ba chỗ phải tới: xác máy bay, trại ghế 12, cột loa. Chỉ tới hai trong ba là đủ.
+3. Xác máy bay cây mọc xuyên thân: chính là chiếc vừa ngồi, số ghế còn dính cái bịt mắt của mình.
+4. Sáo gọi qua bộ đàm, xin đi ké. Người đeo tai nghe trong ảnh. Loa đếm: "Đội năm người. Dư một."
+5. Giữ Sáo thì cả đảo biết chỗ đội mình; để Sáo đi thì Sáo tự ra tháp.
+6. Đủ hai chỗ, hoặc chỉ còn hai đội: Sáo dẫn tới Tháp Loa. Cả đội gục: tỉnh lại trên máy bay lúc cửa mở, nhảy lần nữa.
+
+### Chương 4 · Tháp Loa (4 phút)
+
+*Tin: Sáo là kẻ bày ra. Biết: Sáo cũng bị lừa, và người dư là người đang đếm.*
+
+1. Bến thuyền, bốn chỗ. Chân tháp. Giọng trên loa là một cuộn băng, giọng Sáo.
+2. Sáo nhận: "Người mời bốn bạn tới đây là tôi." Kể chuyện tờ giấy, chuyện lá thư đầu tiên.
+3. Chọn: **lên thuyền** (bốn người, đủ chỗ) hay **lên tháp** (nói lại cho đúng).
+4. Lên thuyền: Người Soát Vé ngả mũ. "Đủ bốn. Đi cho đẹp nhé." Về tới nơi quên hết. Trên bàn Cô Mận có bốn vé mới. Việc **chưa xong**, lần sau mảnh giấy trong phòng 4 là chữ của mình.
+5. Lên tháp: đánh Người Soát Vé ba hồi. Hết một hồi ông bịt tai: "Quy định là quy định." Phải tới micro đọc **một câu thật**: chọn đúng câu nhờ manh mối. Đúng thì ông khựng, dưới bãi có tiếng súng im bớt.
+   - Hồi 1, vì sao có chuyến bay này: hợp đồng.
+   - Hồi 2, vì sao phải đánh nhau: thuyền chạy được năm chuyến.
+   - Hồi 3, ai là người dư: ông.
+6. Ông quỳ xuống giữa sàn, đếm lại từ đầu. "…Hai mươi. Hai mốt." Đưa vé của mình cho ông.
+7. Sương tan. Năm chuyến thuyền. Bé Na lần đầu thấy biển thật. Tóc Sáo dài ra bảy năm trong một hơi thở. Chuyến thứ sáu chở một khách.
+
+## 6. Trùm: Người Soát Vé
+
+- Dáng: rất cao, áo hãng bay xanh đậm, mũ kéo thấp, mặt là bóng tối với hai lỗ tròn sáng. Một tay cây bấm vé to bằng cái kéo tỉa cây, tay kia cái đèn bão.
+- Câu hỏi ông đặt ra: **chỗ của bạn ở đâu?**
+- *Ngồi đúng ghế*: bốn vòng số 1–4 hiện trên sàn. Hết hai giây, mọi thứ ngoài vòng bị bấm. Hai người chung một vòng: "Dư một", cả hai trúng.
+- *Soát vé*: lao thẳng một đường theo lối đi, để lại một hàng lỗ.
+- *Cuống vé*: vung ra một quạt giấy, bay ra rồi bay về.
+- *Tắt đèn* (hồi 2 trở đi): tối om, chỉ còn cái đèn quét. Ai bị rọi thì bị đánh dấu, ông tới chỗ người đó.
+- *Đếm*: đứng giữa đếm "một, hai, ba, bốn…", mỗi số một đòn nện, số bị bỏ qua là chỗ đứng an toàn.
+
+## 7. Kết và thứ mang về
+
+| Kết | Phiếu ghi | Cô Mận | Kệ |
+| --- | --- | --- | --- |
+| `bon` (lên thuyền) | chưa xong việc | "Đi nghỉ vui không? …Ủa, sao không ai nhớ gì hết vậy. Mà sáng nay có bốn vé mới nè." | – |
+| `that` (đưa vé) | xong, con dấu tím | "Bảy năm trước có lá thư ghi 'Cứu chúng tôi'. Em xếp nó vô ngăn thư đùa. Em xin lỗi." | Bức tranh biển, có năm chiếc thuyền |
+
+Người mê truyện còn câu hỏi treo cho chuyến khác: con dấu Phủ Bá Hộ (việc *Cuốn Sổ Nợ*), và một mảnh thư tím kẹp sau bức tranh.

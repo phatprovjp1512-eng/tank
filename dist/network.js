@@ -43,6 +43,7 @@
   const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   // Hội Thợ Săn: the job the party goes on (quests.js) and the heroes the machine plays along with them.
   const cleanQuest = id => typeof id === 'string' && globalThis.Quests?.get(id) ? id : '';
+  const cleanPart = n => Number.isInteger(n) && n >= 0 && n < 9 ? n : 0;   // a story in chapters (saga.js): the one being played
   const cleanCrew = l => [...new Set(Array.isArray(l) ? l : [])].filter(id => HEROES.includes(id)).slice(0, PARTY - 1);
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 18000 &&
@@ -147,6 +148,7 @@
       this.match = 0;
       this.played = 0;      // host: matches so far, so that no two have the same number
       this.quest = '';      // Hội Thợ Săn: the job (host)
+      this.part = 0;        // and its chapter
       this.extra = 0;       // host: how many hunters of the guild come along, beyond what the job asks
       this.mates = [];      // host: which ones first
       this.guests = [];
@@ -361,7 +363,7 @@
         this.search = ['searching', 'waiting', 'found'].includes(packet.search) ? packet.search : '';
         const kits = this.names.map((_, i) => cleanKit(Array.isArray(packet.kits) ? packet.kits[i] : null)), tier = Number.isInteger(packet.tier) ? Math.max(0, Math.min(8, packet.tier)) : 0;
         const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: packet.me,
-          quest: this.gameMode === 'explore' ? cleanQuest(packet.quest) : '', crew: cleanCrew(packet.crew).slice(0, Math.max(0, PARTY - this.names.length)) };
+          quest: this.gameMode === 'explore' ? cleanQuest(packet.quest) : '', part: cleanPart(packet.part), crew: cleanCrew(packet.crew).slice(0, Math.max(0, PARTY - this.names.length)) };
         if (packet.type === 'roster' && packet.match === 0) this.match = 0, info.open = true;   // back in the room
         if (packet.type === 'start') {
           this.match = packet.match;
@@ -431,7 +433,7 @@
     // Who the machine plays: as many as the job still needs or the host wants, heroes nobody has.
     crewNow() {
       if (this.gameMode !== 'explore' || !cleanQuest(this.quest)) return [];
-      const taken = [this, ...this.guests].map(p => p.tankId || 'green'), many = Math.min(PARTY - this.count, Math.max(globalThis.Quests.needOf(this.quest) - this.count, this.extra));
+      const taken = [this, ...this.guests].map(p => p.tankId || 'green'), many = Math.min(PARTY - this.count, Math.max(globalThis.Quests.seatsOf(this.quest) - this.count, this.extra));
       const from = this.room ? this.room.charCodeAt(this.room.length - 1) % HEROES.length : 0, rest = HEROES.map((_, k) => HEROES[(k + from) % HEROES.length]);
       return [...new Set([...this.mates, ...rest])].filter(id => HEROES.includes(id) && !taken.includes(id)).slice(0, Math.max(0, many));
     }
@@ -765,7 +767,7 @@
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
       this.teams = [this.team, ...this.guests.map(p => p.team || 'A')];
       const kits = [this, ...this.guests].map(p => cleanKit(p.kit)), tier = this.kit?.tier || 0;
-      const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0, quest: this.gameMode === 'explore' ? cleanQuest(this.quest) : '', crew: this.crewNow(), open: !this.match };
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0, quest: this.gameMode === 'explore' ? cleanQuest(this.quest) : '', part: cleanPart(this.part), crew: this.crewNow(), open: !this.match };
       if (type === 'start') Object.assign(info, { target, match: this.match });
       this.guests.forEach((p, i) => {
         p.index = i + 1;

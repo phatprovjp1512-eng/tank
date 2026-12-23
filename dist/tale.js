@@ -20,11 +20,13 @@
 
   class Tale {
     // quest: a row of Quests.LIST. script: function* (tale, dungeon or null).
-    constructor(engine, quest, script) {
+    // bag: what an earlier chapter left behind (saga.js).
+    constructor(engine, quest, script, bag = {}) {
       this.e = engine; this.s = engine.state; this.d = engine.dungeon || null; this.quest = quest;
       this.auto = false;       // tests and parties without a player: nobody has to press anything
-      this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = [];
-      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0};
+      this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = []; this.bag = {...bag}; this.pic = '';
+      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0,
+        lids: quest.parts ? 1 : 0, page: quest.parts ? 'Chương ' + (quest.ch + 1) + '|' + quest.part : '', rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: []};
       this.main = script.call(this, this, this.d);
     }
     // ---- The clock. The engine calls this once a step, also while the world stands still.
@@ -67,7 +69,7 @@
     // Lines that stop the world until somebody has read them.
     *say(who, ...lines) {
       for (const text of lines) {
-        this.v.line = {who, text, n: ++this.said}; this.held = true; this.holder = this.now; this.heard.clear(); this.since = 0;
+        this.v.line = {who, text, n: ++this.said, pic: this.pic}; this.held = true; this.holder = this.now; this.heard.clear(); this.since = 0;
         yield;
         for (let t = 0; !this.settled(this.dt) && !(this.auto && t > 0.05); t += this.dt) yield;
       }
@@ -75,7 +77,7 @@
     }
     // A choice. live: the world goes on, and after `live` seconds the last answer is taken.
     *ask(who, text, options, live = 0) {
-      this.v.ask = {who, text, options: options.map(o => typeof o === 'string' ? {t: o} : o), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
+      this.v.ask = {who, text, pic: this.pic, options: options.map(o => typeof o === 'string' ? {t: o} : o), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
       yield;
       for (let t = 0; this.picked < 0; t += this.dt) {
         if (this.auto && t > 0.05) this.picked = this.lean ?? Math.floor(Math.random() * options.length);
@@ -132,15 +134,19 @@
     start(q, by) { if (q.secs) this.hands.set(by, q); else this.finish(q, by); }
     finish(q, by) { q.done = true; q.by = by; if (!q.stay) this.drop(q); else q.done = false; if (q.run) this.also(q.run.call(this, q)); this.e.emit?.('xongviec', q, 0); }
 
+    // Who stands on which of the places w.list. True once everybody who can stand has one.
+    stand(w) {
+      const up = this.heroes().filter(h => h.alive && !h.air && !h.down), free = [...up]; w.n = 0;
+      for (const q of w.list) { q.on = free.filter(h => gap(h, q) < w.r).sort((a, b) => gap(a, q) - gap(b, q))[0] || null; if (q.on) { free.splice(free.indexOf(q.on), 1); w.n++; } }
+      w.need = Math.max(1, Math.min(w.list.length, up.length));
+      return w.n >= w.need;
+    }
     // ---- Work for several at once: a place for each, and it only moves while enough of them stand there.
     // Whoever is down is not waited for, so nobody gets stuck. Bots take their places (Trek.follow) and leave one for the player.
     *together(text, places, {secs = 1.2, r = 46, look = '', note = '', each = null} = {}) {
       const w = this.v.plates = {list: places.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 1, r, look};
       for (let still = 0; w.p < 1;) {
-        const up = this.heroes().filter(h => h.alive && !h.air && !h.down), free = [...up]; w.n = 0;
-        for (const q of w.list) { q.on = free.filter(h => gap(h, q) < r).sort((a, b) => gap(a, q) - gap(b, q))[0] || null; if (q.on) { free.splice(free.indexOf(q.on), 1); w.n++; } }
-        w.need = Math.max(1, Math.min(w.list.length, up.length));
-        const all = w.n >= w.need, late = this.people().map(i => this.s.players[i]).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
+        const all = this.stand(w), late = this.people().map(i => this.s.players[i]).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
         this.goal(text + ' · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on));
         // Everybody is waiting for one person: say so, kindly.
         still = !all && w.n === w.need - 1 && late.length ? still + this.dt : 0;
@@ -163,7 +169,9 @@
         if (!to) { if (f.act === 'di') f.act = 'dung'; f.to = null; continue; }
         const g = gap(f, to);
         if (g < Math.max(6, pace * dt)) { if (f.to) { f.x = to.x; f.y = to.y; } f.to = null; f.act = 'dung'; continue; }
-        const a = this.d?.way && !f.wing ? this.d.way(f.legs ??= {p: f, r: 12, wayTime: 0}, to) : Math.atan2(to.y - f.y, to.x - f.x);
+        let a = Math.atan2(to.y - f.y, to.x - f.x);
+        if (this.d?.way && !f.wing) a = this.d.way(f.legs ??= {p: f, r: 12, wayTime: 0}, to);
+        else if (!this.d && !f.wing && g > 90) { const l = f.legs ??= {t: 0, q: null}; if ((l.t -= dt) <= 0) { l.t = 0.4; l.q = globalThis.Engine.kit.waypoint(this.e, f, to); } if (l.q) a = Math.atan2(l.q.y - f.y, l.q.x - f.x); }   // Chạy Bo: the ways between the houses
         f.x += Math.cos(a) * pace * dt; f.y += Math.sin(a) * pace * dt; f.a = a; f.act = 'di';
       }
     }
@@ -179,10 +187,12 @@
   }
   // Every script by quest id; the files of the trips add theirs.
   const SCRIPTS = {};
-  function attach(engine, id) {
-    const quest = globalThis.Quests.get(id), script = SCRIPTS[id];
+  // A story in parts has one script a part: SCRIPTS[id + '1'], '2' … (saga.js). part counts from 0.
+  function attach(engine, id, part = 0, bag = {}) {
+    const quest = globalThis.Quests.at(id, part), script = SCRIPTS[id + (quest?.parts ? quest.ch + 1 : '')];
     if (!quest || !script) return null;
-    engine.tale = new Tale(engine, quest, script);
+    engine.tale = new Tale(engine, quest, script, bag); engine.state.tale.quest = id;
+    if (quest.parts) { engine.tale.v.clues = globalThis.Saga.found(id, bag).length; engine.tale.v.rank = quest.ch ? quest.truth : ''; }
     if (engine.dungeon) engine.dungeon.t = engine.tale;
     return engine.tale;
   }

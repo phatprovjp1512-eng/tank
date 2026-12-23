@@ -2136,7 +2136,7 @@
     const box = b => spot(b) && num(b.w) && b.w > 0 && b.w < 2000 && num(b.h) && b.h > 0 && b.h < 2000;
     if (!dg || !whole(dg.floor, FLOORS.length) || dg.floor < 1 || !whole(dg.coins, 1e6) || !whole(dg.flags, 99) || !Number.isInteger(dg.room) || dg.room < -1 || !Array.isArray(dg.wave) || dg.wave.length !== 2 || !dg.wave.every(v => whole(v, 99))) return false;
     if (!bits(dg.seen, 16) || !bits(dg.shut, 40) || !bits(dg.gone, 200) || !Number.isInteger(dg.boss) || dg.boss < -1 || dg.boss >= s.players.length) return false;
-    if (!['', 'thang', 'thua'].includes(dg.result) || !num(dg.total) || (dg.stairs && !(spot(dg.stairs) && num(dg.stairs.p)))) return false;
+    if (!['', 'thang', 'thua', 'sang'].includes(dg.result) || !num(dg.total) || (dg.stairs && !(spot(dg.stairs) && num(dg.stairs.p)))) return false;
     if (dg.intro && !(num(dg.intro.t) && MOBS[dg.intro.k] && [dg.intro.name, dg.intro.title].every(v => v === undefined || typeof v === 'string' && v.length <= 60))) return false;
     if (!whole(dg.run, 1e9) || !whole(dg.tier, TIERS.length - 1) || !whole(dg.cleared, 99) || !whole(dg.poise, 100) || !whole(dg.stage, 3) || !whole(dg.chain, 999)) return false;
     if (dg.hint && !(Bosses.HINTS[dg.hint.k] && num(dg.hint.t)) || dg.folk && !FOLK[dg.folk] || dg.saved && !FOLK[dg.saved] || !['', 'cuong', 'dong'].includes(dg.pact)) return false;

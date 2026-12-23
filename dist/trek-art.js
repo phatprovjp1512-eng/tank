@@ -6,7 +6,8 @@
 const {canvas, once, glyph, sheetOf, INK, T, TAU, clamp, BITS} = Arena.dungeonKit, {base, goods, piece, flame, COLD, awake, night, boxAt} = HuntArt, {ACT, MOBS} = Dungeon, P = Arena.prototype, hunt = {};
 for (const k of ['dungeonStart', 'dungeonFocus', 'dungeonGround', 'dungeonActors', 'dungeonLight', 'dungeonHud', 'dungeonArrows', 'dungeonBurst', 'dungeonMob', 'tank']) hunt[k] = P[k];
 const rnd = (x, y, s = 0) => { let h = (Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177)) | 0; h = Math.imul(h ^ h >>> 15, 2246822519); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-const rankOf = s => Quests.RANKS[Quests.get(s.dg?.hunt?.quest || s.tale?.quest)?.rank] || Quests.RANKS.B;
+// A story in parts: the rank it turned out to have, once it has (saga.js: reveal).
+const rankOf = s => Quests.RANKS[s.tale?.rank || Quests.get(s.dg?.hunt?.quest || s.tale?.quest)?.rank] || Quests.RANKS.B;
 
 // ---- Ships -----------------------------------------------------------------------------------------
 // Seen from above and a little from the south: the deck, a rail round it, and the side of the hull.
@@ -128,8 +129,13 @@ Object.assign(P, {
       c.strokeStyle = `rgba(${edge}, .8)`; c.lineWidth = 2.5; c.stroke();
     }
     for (const q of tr.things) if (q.k === 'lua' && inView(q.x, q.y, 80)) { const g = c.createRadialGradient(q.x, q.y - 30, 4, q.x, q.y - 30, 90); g.addColorStop(0, 'rgba(255, 150, 50, .4)'); g.addColorStop(1, 'rgba(255, 150, 50, 0)'); c.fillStyle = g; c.fillRect(q.x - 90, q.y - 120, 180, 180); }
-    // Places where something can be done.
-    const v = s.tale;
+    this.taleGround(s, t, inView);
+    hunt.dungeonGround.call(this, s, t, dt, inView);
+  },
+
+  // Places where something can be done: a dashed ring on the ground each.
+  taleGround(s, t, inView) {
+    const c = this.ctx, v = s.tale;
     if (v) (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 100)) return; const near = v.near === k, r = Math.min(46, q.r * .6) + (near ? 4 : 0); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.strokeStyle = near ? '#ffffff' : q.main ? '#ffcf40' : '#a9f0ff'; c.lineWidth = 3; c.setLineDash([12, 8]); c.lineDashOffset = -t * 26; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]); });
     // Places for several people at once: a ring each, filled by whoever stands in it, and how far the work is.
     if (v?.plates) { const w = v.plates; for (const q of w.list) {
@@ -140,7 +146,12 @@ Object.assign(P, {
       const ring = (a, color, wide) => { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.ellipse(q.x, q.y + 6, r + beat, (r + beat) * .5, 0, -Math.PI / 2, -Math.PI / 2 + a); c.stroke(); };
       ring(TAU, INK, 7); ring(TAU, on ? '#3f7a3a' : '#ffcf40', 3); if (w.p > 0) ring(TAU * w.p, '#c8f58a', 4);
     } }
-    hunt.dungeonGround.call(this, s, t, dt, inView);
+  },
+  // The island of Chạy Bo, which has no trek: what the story put there, and its people.
+  taleStand(s, me, t, inView, row) {
+    this.taleGround(s, t, inView); const put = (x, y, pad, draw) => { if (inView(x, y, pad)) row.push([y, draw]); };
+    for (const q of s.tale.things || []) this.trekThing(q, s, t, put, this.reduced);
+    for (const f of s.tale.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, s.players[me]));
   },
 
   // ---- What stands
@@ -249,7 +260,7 @@ Object.assign(P, {
   // Words and arrows over everything that stands.
   trekOver(s, me, t, inView) {
     const c = this.ctx, v = s.tale, meP = s.players[me]; if (!v) return;
-    for (const e of s.dg.trek?.eyes || []) if (e.doubt > .04 && inView(e.x, e.y, 80)) { const y = e.y - 62; if (e.doubt < .98) { c.fillStyle = INK; c.fillRect(e.x - 17, y - 3, 34, 9); c.fillStyle = '#3a3457'; c.fillRect(e.x - 15, y - 1, 30, 5); c.fillStyle = e.doubt > .6 ? '#ff5a4a' : '#ffcf40'; c.fillRect(e.x - 15, y - 1, 30 * e.doubt, 5); } this.outlined(e.doubt > .6 ? '!' : '?', e.x, y - 8, e.doubt > .6 ? '#ff5a4a' : '#ffcf40', 18); }
+    for (const e of s.dg?.trek?.eyes || []) if (e.doubt > .04 && inView(e.x, e.y, 80)) { const y = e.y - 62; if (e.doubt < .98) { c.fillStyle = INK; c.fillRect(e.x - 17, y - 3, 34, 9); c.fillStyle = '#3a3457'; c.fillRect(e.x - 15, y - 1, 30, 5); c.fillStyle = e.doubt > .6 ? '#ff5a4a' : '#ffcf40'; c.fillRect(e.x - 15, y - 1, 30 * e.doubt, 5); } this.outlined(e.doubt > .6 ? '!' : '?', e.x, y - 8, e.doubt > .6 ? '#ff5a4a' : '#ffcf40', 18); }
     if (v.held) return;
     const bounce = Math.round(Math.abs(Math.sin(t * 4)) * -7);
     const pin = (x, y, color) => { const b = boxAt(c, x, y + bounce); for (let k = 0; k < 9; k++) b(INK, -10 + k, -20 + k * 2, 21 - k * 2, 4); b(INK, -11, -24, 23, 7); b(color, -9, -22, 19, 5); for (let k = 0; k < 7; k++) b(color, -8 + k, -17 + k * 2, 17 - k * 2, 2); b('rgba(255,255,255,.6)', -7, -21, 6, 3); };
@@ -307,7 +318,7 @@ Object.assign(P, {
   },
   // The first thing you read: what kind of trip, how hard, what it is called.
   taleCard(s, t) {
-    const q = Quests.get(s.tale?.quest || s.dg?.hunt?.quest) || Quests.get(s.quest); if (!q) return;
+    const q = Quests.get(s.tale?.quest || s.dg?.hunt?.quest) || Quests.get(s.quest); if (!q || q.parts) return;   // a chapter has its name on the dark (tale-ui.js: eyes)
     const c = this.ctx, R = Quests.RANKS[q.rank], HW = this.hudW, X = HW / 2, low = this.hudH - 576;
     c.fillStyle = 'rgba(12, 8, 22, .78)'; c.fillRect(0, low + 366, HW, 104); c.fillStyle = R.color; c.fillRect(0, low + 366, HW, 3); c.fillRect(0, low + 467, HW, 3);
     this.outlined(R.name.toUpperCase() + ' · ' + q.type.toUpperCase(), X, low + 392, R.color, this.fit(15)); this.outlined(q.title.toUpperCase(), X, low + 428, '#fff2c8', this.fit(32)); this.outlined(q.hint || '', X, low + 454, '#cfe0ff', this.fit(13));

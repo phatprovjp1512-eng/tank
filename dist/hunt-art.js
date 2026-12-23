@@ -11,11 +11,11 @@ const night = s => clamp((s.dg.hunt.dark - 0.55) / 0.45, 0, 1), dusk = s => clam
 const boxAt = (c, x, y) => (color, a, b, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + b), w, h); };
 
 // ---- The things of the land -----------------------------------------------------------------------------
-// They are painted by sprites/things.py and sprites/small.py and lie on one sheet (chuyen-vat.png).
+// They are painted by assets/art-src/chuyen-di and lie on sheets: chuyen-vat.png, and one for each long story (chuyen-bay.png).
 // goods(c, name, x, y, ax, ay): the picture with its point (ax, ay) at (x, y). piece(name): it alone, for patterns.
-const sheet = () => { const v = window.SpriteSheets?.manifest.characters.chuyen?.vat; return v && SpriteSheets.ready(v.file) ? v : null; };
-const goods = (c, name, x, y, ax = 0, ay = 0) => { const v = sheet(), q = v?.items[name]; if (q) c.drawImage(SpriteSheets.images[v.file], q[0], q[1], q[2], q[3], Math.round(x - ax), Math.round(y - ay), q[2], q[3]); };
-const piece = name => { const v = sheet(), q = v?.items[name]; return q ? once('vat ' + name, () => canvas(q[2], q[3], c => c.drawImage(SpriteSheets.images[v.file], -q[0], -q[1]))) : canvas(1, 1, () => {}); };
+const SHEETS = ['vat', 'bay'], find = name => { const all = window.SpriteSheets?.manifest.characters.chuyen; for (const k of SHEETS) { const v = all?.[k], q = v?.items[name]; if (q) return SpriteSheets.ready(v.file) ? [SpriteSheets.images[v.file], q] : null; } return null; };
+const goods = (c, name, x, y, ax = 0, ay = 0) => { const f = find(name); if (f) { const [img, q] = f; c.drawImage(img, q[0], q[1], q[2], q[3], Math.round(x - ax), Math.round(y - ay), q[2], q[3]); } };
+const piece = name => { const f = find(name); return f ? once('vat ' + name, () => canvas(f[1][2], f[1][3], c => c.drawImage(f[0], -f[1][0], -f[1][1]))) : canvas(1, 1, () => {}); };
 const flag = (box, t) => {
   box(INK, -4, -80, 7, 82); box('#6b4a30', -3, -79, 5, 80); box('#a57c4e', -3, -79, 2, 80); for (const y of [-60, -34, -12]) box('#c2a26c', -3, y, 5, 3); box('#dda83b', -4, -84, 7, 5); box('#ffe27a', -3, -84, 3, 2);
   for (let k = 0; k < 36; k += 2) { const u = k / 36, a = t * 4 - k * .24, w = Math.round(Math.sin(a) * 4 * u), lit = Math.cos(a) * u, tone = lit > .35 ? ['#7cc89a', '#4aa876', '#3a8f66'] : lit > -.3 ? ['#4aa876', '#358a63', '#2a7253'] : ['#358a63', '#276a50', '#1d5344'], h = 24 - Math.round(u * 5); box(INK, 3 + k, -78 + w, 2, h + 3); box(tone[1], 3 + k, -77 + w, 2, h); box(tone[0], 3 + k, -77 + w, 2, 3); box(tone[2], 3 + k, -80 + w + h, 2, 3); if (k > 9 && k < 22) box('#f6eccb', 3 + k, -68 + w - (k > 13 && k < 18 ? 3 : 0), 2, k > 13 && k < 18 ? 10 : 3); }
@@ -68,7 +68,8 @@ Object.assign(P, {
     if (!this.hunt) return;
     // The land as a small picture for the map.
     const [grass, far, sand, dirt] = {rung: ['#4d8a4a', '#143226', '#c5a66c', '#8c704c'], dam: ['#3f7d5e', '#12303a', '#b5a06c', '#7a6a50'], samac: ['#d0b071', '#8c5030', '#e0c88c', '#a07a4c'],
-      nhot: ['#7d76b6', '#4a1c46', '#e2cec8', '#ba8048'], bien: ['#9d7145', '#163260', '#c5a66c', '#9d7145'], phu: ['#55924b', '#1b1a2c', '#c5a66c', '#8c704c'], guong: ['#4a4580', '#15112c', '#807cac', '#6c6a84'], ho: ['#60a262', '#1b4534', '#c5a66c', '#8c704c'], mui: ['#82a08a', '#1f4c7c', '#d0c6c0', '#8c7c80'], dong: ['#a4b458', '#3e5826', '#d6aa72', '#a67446']}[s.mapTheme];
+      nhot: ['#7d76b6', '#4a1c46', '#e2cec8', '#ba8048'], bien: ['#9d7145', '#163260', '#c5a66c', '#9d7145'], phu: ['#55924b', '#1b1a2c', '#c5a66c', '#8c704c'], guong: ['#4a4580', '#15112c', '#807cac', '#6c6a84'], ho: ['#60a262', '#1b4534', '#c5a66c', '#8c704c'], mui: ['#82a08a', '#1f4c7c', '#d0c6c0', '#8c7c80'], dong: ['#a4b458', '#3e5826', '#d6aa72', '#a67446'],
+      nhakhach: ['#8a5c3c', '#1a1220', '#c5a66c', '#8c704c'], maybay: ['#8ea2b4', '#4a3a6a', '#c5a66c', '#8c704c'], thaploa: ['#6a8a84', '#1b2a4a', '#c8b8b4', '#8c7c80']}[s.mapTheme] || ['#4d8a4a', '#143226', '#c5a66c', '#8c704c'];
     this.hunt.land = canvas(COLS, ROWS, (c, box) => { for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) box({v: far, w: {nhot: '#c84c68', bien: '#163260', guong: '#7a72bc', ho: '#429a9c', dong: '#5ea092'}[s.mapTheme] || '#2b6fa8', t: '#6f7088', f: '#8a5c3c', c: '#963e58', x: '#9d7145', s: sand, r: dirt, b: '#2d6139'}[s.terrain[x + y * COLS]] || grass, x, y, 1, 1); });
     this.hunt.veil = canvas(COLS, ROWS, () => {});
   },
@@ -125,7 +126,7 @@ Object.assign(P, {
     put(cx + 12, cy - 60, 60, () => fire(c, cx + 12, cy - 60, this.reduced ? 0 : t, 1.5)); put(cx - 96, cy - 104, 100, () => flag(boxAt(c, cx - 96, cy - 104), t));
     for (const q of h.spots) if (q.k === 'cu') put(q.x, q.y + 10, 90, () => this.huntCaged(q, t));
     let word = null;
-    if (s.dg.stairs) { this.gateOpen = Math.min(1, (this.gateOpen || 0) + dt * 1.6); put(s.dg.stairs.x, s.dg.stairs.y - 20, 160, () => { const R = Quests.RANKS[Quests.get(h.quest)?.rank] || {}; word = gate(c, s.dg.stairs.x, s.dg.stairs.y - 20, t, this.gateOpen, 'VỀ HỘI', R.gate?.[3], R.gate); }); } else this.gateOpen = 0;
+    if (s.dg.stairs) { this.gateOpen = Math.min(1, (this.gateOpen || 0) + dt * 1.6); put(s.dg.stairs.x, s.dg.stairs.y - 20, 160, () => { const R = Quests.RANKS[s.tale?.rank || Quests.get(h.quest)?.rank] || {}; word = gate(c, s.dg.stairs.x, s.dg.stairs.y - 20, t, this.gateOpen, 'VỀ HỘI', R.gate?.[3], R.gate); }); } else this.gateOpen = 0;
     // Mixed in with everybody else: drawn when the row they stand on comes up.
     const mix = this.roomThings; this.roomThings = (q, w, v, list) => list.push(...add);
     try { old.dungeonActors.call(this, s, me, t, dt, inView); } finally { this.roomThings = mix; if (Object.hasOwn(this, 'roomThings')) delete this.roomThings; }

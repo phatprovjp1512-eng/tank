@@ -431,7 +431,7 @@
       this.e.emit('boss', m.p, -1);
       return m;
     }
-    spawn(kind, x, y, leader = '') { const m = super.spawn(kind, x, y, leader); if (m) { m.p.alias = null; m.p.hero = ''; m.hot = !!this.boss && !this.boss.gone; m.prey = null; m.spare = false; m.yielded = false; } return m; }
+    spawn(kind, x, y, leader = '') { const m = super.spawn(kind, x, y, leader); if (m) { m.p.alias = null; m.p.hero = ''; m.hot = !!this.boss && !this.boss.gone; m.prey = null; m.spare = m.yielded = m.deaf = false; } return m; }
     forget(m) { if (m.hot || m.def.big) { m.bored = 0; return; } super.forget(m); }
     // Monsters that live here: {kinds, x, y, how}
     live(kinds, at, how = 1, o = {}) { const p = {x: at.x, y: at.y, how, left: [...kinds], leader: '', live: false, done: false, home: at, ...o}; this.packs.push(p); return p; }
@@ -650,7 +650,7 @@
     errand(p) {
       if (this.s.dg.stairs) return this.s.dg.stairs;
       const v = this.v; if (!v) return null;
-      const foe = this.mobs.filter(m => m.hot && !m.calm && !m.yielded).sort((a, b) => gap(a.p, p) - gap(b.p, p))[0];
+      const foe = this.mobs.filter(m => m.hot && !m.calm && !m.yielded && !m.deaf).sort((a, b) => gap(a.p, p) - gap(b.p, p))[0];
       if (foe && gap(foe.p, p) < 1600) return foe.p;
       const stay = v.marks.find(q => q.guard && gap(q, p) < q.guard);
       if (stay) return null;

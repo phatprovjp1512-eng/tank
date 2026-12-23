@@ -41,6 +41,10 @@ const MAP_THEMES = {
   ho: {ground: 'g', border: 'da', bush: 'leaf', road: 'dirt', open: 'ho', walls: () => 'da'},
   mui: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
   dong: {ground: 'g', border: 'da', bush: 'leaf', road: 'dirt', open: 'dong', walls: () => 'da'},
+  // Chuyến Bay 07 (flight-art.js). bare: a room somebody else furnishes, no torches and nothing on the walls.
+  nhakhach: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
+  maybay: {ground: 'm', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
+  thaploa: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'},
   // Themes a map may ask for (state.mapTheme) whatever the mode.
@@ -460,7 +464,7 @@ class Arena {
     }
     if(!this.banner||(this.banner.ttl-=dt)<=0)return;
     // Upright the cards and the map take the whole top row: the name goes under them.
-    const c=this.ctx, X=this.top.x, Y=this.H>this.W*1.1&&s.party?78+100*this.ui:78, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
+    const c=this.ctx, X=this.top.x, Y=this.H>this.W*1.1&&s.party?78+100*this.ui:s.tale?.goal?124:78, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
     c.save();c.globalAlpha=a;
     c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
     const w=c.measureText(this.banner.text).width;
@@ -840,7 +844,7 @@ class Arena {
         this.attackAlert={ttl:5,life:5,by,name:mob?.name||atk?.name||'Địch',kind:type==='poison'?'poison':'hit',pulse:0.45};
       }
     }
-    if((this.s?.plan||type==='phaohieu')&&this.dungeonBurst({x,y,type,player,item}))return;
+    if((this.s?.plan||this.s?.tale||type==='phaohieu')&&this.dungeonBurst({x,y,type,player,item}))return;
     // Name of the picked item rises over the hero (only known types, so a bad packet shows nothing).
     if(type==='pickup'&&Object.hasOwn(bonuses,item)){
       const stacked=this.labels.filter(l=>l.ttl>.8&&Math.abs(l.x-x)<40).length;  // two pickups at once: one line each
@@ -3266,12 +3270,17 @@ class Arena {
     if(this.cloths.length)this.drawCloths(dt,inView);
     if(s.plan)this.dungeonActors(s,me,t,dt,inView);
     else if(camp)this.campActors(s,me,t,dt,inView);
-    else s.players.forEach((p,i)=>{
-      if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
-      if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
-      this.tank(p,i,i===me,s.phase==='countdown',t,dt);
-      if(p.alive&&!p.air&&this.waterCells?.length&&this.landAt(Math.floor(p.x/64),Math.floor(p.y/64))==='w')this.wade(p,t);
-    });
+    else{
+      const one=(p,i)=>{
+        if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
+        if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
+        this.tank(p,i,i===me,s.phase==='countdown',t,dt);
+        if(p.alive&&!p.air&&this.waterCells?.length&&this.landAt(Math.floor(p.x/64),Math.floor(p.y/64))==='w')this.wade(p,t);
+      };
+      // A story on the island: its things and people stand among the players, back to front.
+      if(s.tale){const row=s.players.map((p,i)=>[p.y+17,()=>one(p,i)]);this.taleStand(s,me,t,inView,row);row.sort((a,b)=>a[0]-b[0]);for(const [,draw] of row)draw();this.trekOver(s,me,t,inView)}
+      else s.players.forEach(one);
+    }
     this.drawBushes(s,inView);
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){

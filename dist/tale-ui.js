@@ -34,10 +34,13 @@ function portrait([sheet, kind], shade = false, hero = 'green') {
   c.drawImage(one, Math.round(mid - side / 2), people ? y0 - 1 : y0 - 1, side, side, Math.round(32 - n / 2), people ? 64 - n : Math.round(62 - n), n, n);
   return faces[key] = el;
 }
+// The pictures of things held up to the light (saga.js: look), by name: one sheet, one below the other.
+const exhibit = name => { const q = SpriteSheets.manifest.characters.truyen?.anh, k = q ? q.rowOrder.indexOf(name) : -1; if (k < 0 || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -k * q.cellH); return el; })(); };
 const UI = {
   shown: 0, id: 0, barkId: 0, at: 0, ask: 0, mine: 0,
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', pad = false, off = false, press = null, pick = null} = {}) {
+    this.eyes(s?.tale, dt); this.hold(off ? null : s?.tale);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
     else {
@@ -54,6 +57,25 @@ const UI = {
     if (!b) { if (!bark.hidden) { bark.hidden = true; this.barkId = 0; } }
     else if (this.barkId !== b.n) { this.barkId = b.n; const w = WHO[b.who] || WHO.nhatky; show(bark.querySelector('canvas'), face(b.who, hero)); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
     bark.classList.toggle('up', !box.hidden);
+  },
+  // Eyelids over the picture, and the name of the chapter on the dark behind them.
+  eyes(v, dt = 0) {
+    const box = $('lids'), k = v?.lids || 0, on = k > .005; if (box.hidden === on) box.hidden = !on;
+    $('battle').classList.toggle('blind', k > .55); if (!on) { this.lid = -1; return; }
+    const [small, big] = (v.page || '|').split('|'), p = box.querySelector('p'); if (p.dataset.page !== v.page) { p.dataset.page = v.page; p.children[0].textContent = small; p.children[1].textContent = big; p.style.animation = 'none'; p.offsetWidth; p.style.animation = ''; }
+    p.hidden = !v.page; const q = Math.round(k * 90); if (q === this.lid) return; this.lid = q;
+    const el = box.querySelector('canvas'), c = el.getContext('2d'), W = el.width, H = el.height, open = 1 - q / 90; c.clearRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 2) {
+      const u = (x + 1) / W * 2 - 1, g = open * H * .98 * (1 - u * u * .5) - 1; if (g > H / 2 + 6) continue;
+      const a = Math.round((H / 2 - g) / 2) * 2, b = Math.round((H / 2 + g * .86) / 2) * 2;
+      c.fillStyle = '#07040c'; c.fillRect(x, 0, 2, Math.max(0, a)); c.fillRect(x, b, 2, H - b); if (g <= 0) c.fillRect(x, 0, 2, H);
+      else { c.fillStyle = 'rgba(7, 4, 12, .5)'; c.fillRect(x, a, 2, 4); c.fillRect(x, b - 3, 2, 3); c.fillStyle = 'rgba(7, 4, 12, .22)'; c.fillRect(x, a + 4, 2, 5); }
+    }
+  },
+  // Something held up to the light while one reads what there is to see on it.
+  hold(v) {
+    const box = $('exhibit'), pic = (v?.ask || v?.line)?.pic || '', art = pic ? exhibit(pic) : null; if (!art) { if (!box.hidden) { box.hidden = true; this.pic = ''; } return; }
+    if (this.pic === pic) return; this.pic = pic; show(box.querySelector('canvas'), art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
   },
   open(q, v, hero, press, pick) {
     const box = $('tale'), w = WHO[q.who] || WHO.nhatky, same = !box.hidden && this.who === q.who;
@@ -74,7 +96,7 @@ const UI = {
     if (v.ask) { if (k < 0 && v.ask.options.length > 1) return true; k = Math.max(0, k); }
     this.mine = now.n; tale.next(k); return true;
   },
-  clear() { $('tale').hidden = $('bark').hidden = true; this.id = this.barkId = this.mine = 0; },
+  clear() { $('tale').hidden = $('bark').hidden = $('lids').hidden = $('exhibit').hidden = true; this.pic = ''; this.lid = -1; $('battle').classList.remove('blind'); this.id = this.barkId = this.mine = 0; },
 
   // The light of the gate: rings of its colour grow over the picture, then `then` runs, then they open again.
   warp(hues, then, calm = matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -96,5 +118,5 @@ const UI = {
   }
 };
 const show = (el, art) => { const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, el.width, el.height); c.drawImage(art, 0, 0, el.width, el.height); };
-globalThis.TaleUI = Object.assign(UI, {face, portrait, show});
+globalThis.TaleUI = Object.assign(UI, {face, portrait, show, exhibit});
 })();
