@@ -1610,7 +1610,7 @@
       if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
-      if (!clear && range > HUNT ** 2 && engine.worldW * engine.worldH > 30e6) continue;  // big island: far foes are unknown
+      if (!clear && range > (engine.party ? engine.party.hear : HUNT) ** 2 && engine.worldW * engine.worldH > 30e6) continue;  // big island: far foes are unknown
       // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
       if (engine.squad && engine.baseAt(q) === q.team && !(clear && range < 300 ** 2)) continue;
       if (clear) sight.push(q);
@@ -1695,6 +1695,8 @@
     const share = lifeShare(p), foeShare = foe ? lifeShare(foe) : 1;
     const gunner = p.tankId === 'red' || p.tankId === 'green' || p.tankId === 'hunter' || p.tankId === 'engineer';
     let hide = false;
+    // Chạy Bo in parties: with nobody in sight, stay with the others (squads.js).
+    const wish = engine.party && !visible ? engine.party.wish(p, i, foe, distance) : null;
     if (foe && !outOfZone && distance > 85 ** 2) {
       if (p.tankId === 'puppeteer' && !p.puppet && p.skillCd > T.waitQ && !(foeShare < 0.34 && share > 0.5)) hide = true;
       else if (gunner && p.reload > 0.6 && visible && distance < T.reload ** 2) hide = true;
@@ -1954,27 +1956,30 @@
       }
       else if (distance > reach ** 2) action.moveA = direction;
       else if (brain.load > T.strafe) action.moveA = direction + brain.side * Math.PI / 2;
-    } else if ((brain.resting || hide) && !outOfZone && !wantedItem(engine, p, Math.min(200, Math.sqrt(distance)))) {
+    } else if ((brain.resting || hide) && !outOfZone && !(wish?.pace > 0) && !wantedItem(engine, p, Math.min(200, Math.sqrt(distance)))) {
       // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
       // A medkit or armor close by is still worth the short walk.
       brain.waypoint = null;
-    } else if (foe || outOfZone || engine.squad) {
+    } else if (foe || outOfZone || engine.squad || wish) {
       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
       // Đấu Đội with no foe to chase: head for the middle of the map, each bot to its own spot.
       const roam = engine.worldW * engine.worldH > 30e6;
       if (roam && brain.post && d2(p, brain.post) < 90 ** 2) brain.post = null;
       if (!foe && !brain.post) brain.post = roam ? roamPost(engine, p) : {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
       if (foe) brain.post = null;
-      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe || brain.post;
+      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : wish || foe || brain.post;
       if (!outOfZone) destination = wantedItem(engine, p, Math.min(Math.sqrt(distance), 290)) || destination;
-      if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
-        brain.waypoint = waypoint(engine, p, destination);
-        brain.goal = destination;
-        brain.route = engine.cols > 35 ? 1.85 : 1.15;
+      if (wish?.hold && destination === wish) brain.waypoint = null;   // with the others already
+      else {
+        if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
+          brain.waypoint = waypoint(engine, p, destination);
+          brain.goal = destination;
+          brain.route = wish && d2(p, wish) < 500 ** 2 ? 0.6 : engine.cols > 35 ? 1.85 : 1.15;
+        }
+        const q = brain.waypoint;
+        action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
+        action.to = q;
       }
-      const q = brain.waypoint;
-      action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
-      action.to = q;
     }
     if (engine.squad) squadMove(engine, p, i, brain, action, T, visible ? foe : null);
     // Lost sight while charging: hold a little longer for the foe to reappear, then let go.
@@ -2025,7 +2030,7 @@
       }
       break;
     }
-    action.pace = !engine.unlimited && time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
+    action.pace = wish?.pace || (!engine.unlimited && time > engine.roundTime - 7 && !visible ? 0.52 : 0.80);
     brain.action = action;
     return action;
   }
@@ -2087,6 +2092,8 @@
   // A bot on the plane jumps at its moment, then glides to its landing spot.
   function skyThink(engine, i) {
     const p = engine.state.players[i], drop = engine.brains[i]?.drop, plane = engine.state.plane;
+    const together = engine.party?.sky(p, i);
+    if (together) return together;
     if (!drop) return {jump: p.air === 'plane' && !!plane && plane.t >= plane.open};
     if (p.air === 'plane') return {jump: !!plane && plane.t >= drop.at};
     // Let go in time: the jumper still coasts for about its speed times CHUTE.ease.
@@ -2422,7 +2429,7 @@
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
       // Hầm Ngục: rooms, monsters and bosses live in dungeon.js; its floors have one size.
-      const dungeon = opts.mode === 'explore' ? globalThis.Dungeon : null;
+      const dungeon = opts.mode !== 'explore' ? null : opts.trip?.quest ? globalThis.Quests.rulesOf(opts.trip.quest) : globalThis.Dungeon;
       if (dungeon) { this.cols = dungeon.COLS; this.rows = dungeon.ROWS; }
       this.worldW = this.cols * TILE;
       this.worldH = this.rows * TILE;
@@ -4718,15 +4725,19 @@
         return;
       }
 
+      this.party?.step(dt);
       const survivors = s.players.filter(p => p.alive);
-      if (survivors.length <= 1) this.settle -= dt;
+      // Chạy Bo in parties: over when everybody still standing is of one party.
+      const pair = this.party && survivors.length > 0 && survivors.every(p => p.team && p.team === survivors[0].team);
+      if (survivors.length <= 1 || pair) this.settle -= dt;
       if ((!this.unlimited && s.time <= 1e-8) || this.settle <= 0 || !survivors.length) {
-        const winner = survivors.length === 1 && survivors[0];
+        const winner = pair ? survivors.find(p => !p.bot) || survivors[0] : survivors.length === 1 && survivors[0];
         if (winner) {
           winner.score++;
           s.winner = s.players.indexOf(winner);
         }
-        s.phase = winner && winner.score >= s.target ? 'end' : 'round';
+        // A story is one round: when time runs out with several left, it ends there.
+        s.phase = winner && winner.score >= s.target || this.tale ? 'end' : 'round';
         this.learnRound();
         s.time = s.phase === 'end' ? 0 : 2.4;
       }
@@ -4826,6 +4837,7 @@
         delete p.leapX; delete p.leapY; delete p.alt;
         if (p.bot && this.brains[i]) this.brains[i].drop = pickLanding(this, plane);
       });
+      this.party?.places(() => pickLanding(this, plane));
       if (s.zone) s.zone.wait += plane.close + CHUTE.time;
       this.emit('takeoff', plane, -1);
     }
@@ -4900,6 +4912,7 @@
       delete p.alt; delete p.vx; delete p.vy;
       separateFromWalls(p, this.state.walls);
       p.recover = CHUTE.recover;
+      this.party?.landed(p);
       this.emit('land', p, i);
     }
 
@@ -4910,7 +4923,7 @@
       s.players.forEach((p, i) => {
         if ((p.cooldown || 0) > before[i][0] + 1e-6 || (p.skillCd || 0) > before[i][1] + 1e-6) p.reveal = BUSH.reveal;
         if (p.reveal > 0) p.reveal = Math.max(0, p.reveal - dt);
-        if (p.alive && !p.air && !(p.reveal > 0) && this.groundAt(p) === 'b') p.hidden = true;
+        if (p.alive && !p.air && !(p.reveal > 0) && !(this.tale && p.tankId === 'mob') && this.groundAt(p) === 'b') p.hidden = true;
         else delete p.hidden;
       });
     }
@@ -4918,9 +4931,12 @@
     step(dtSeconds, inputs = []) {
       if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return;
       let remaining = Math.min(dtSeconds, 0.25);
+      // A story is being told (tale.js): the world waits until the line is read.
+      const tale = this.tale;
       while (remaining > 1e-9 && this.state.phase !== 'end') {
         const dt = Math.min(remaining, 1 / 90);
-        this.tick(dt, inputs);
+        if (!tale?.held) this.tick(dt, inputs);
+        if (tale && this.state.phase !== 'end' && (tale.held || tale.early || this.state.phase === 'play')) tale.step(dt);
         remaining -= dt;
       }
     }

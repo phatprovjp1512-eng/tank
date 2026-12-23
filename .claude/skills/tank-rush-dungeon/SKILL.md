@@ -5,7 +5,7 @@ description: Cầu nối cho chế độ Hầm Ngục (Thám Hiểm) của Tank 
 
 # Hầm Ngục
 
-Chế độ chính của game, vui chơi cùng bạn: 1–4 anh hùng, 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm. Một lượt khoảng 15 phút. Vào từ quán trọ (`tank-rush-camp`). Trùm có skill riêng: `tank-rush-boss`.
+Một trong 17 việc của Hội Thợ Săn (`tank-rush-guild`): **Xuống Tận Đáy**, cấp S, bốn người, máy lấp chỗ trống. 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm; hết tầng 1, 2 được chọn lên hay xuống tiếp. Một lượt khoảng 15 phút. Luật đánh nhau ở đây (quái, trùm, Tài Lẻ, cứu) cũng là luật của mọi chuyến khác. Cuốn nhật ký và lời Cụ Rùa: `S.ham` trong `dist/tales.js`. Trùm có skill riêng: `tank-rush-boss`.
 
 ## 1. Trải nghiệm phải giữ
 
@@ -35,6 +35,7 @@ Luật của chủ dự án: không phép thuật (đồ vật và Tài Lẻ là
 | Chơi mạng cùng bạn | `gamedev-craft-coop`, `tank-rush-netcode` | |
 | Vẽ quái | `tank-rush-character-art`, `pixel-art-studio` | Script vẽ ở `assets/art-src/quai/` |
 | Sửa chung nhiều mặt một lúc | `game-superpowers` | |
+| Cơ chế lõi mới, đòn cần đồng đội, nét riêng của chế độ | `tank-rush-identity` | Có `kill-source.cjs` đo quái chết vì đâu |
 | Tài Lẻ ăn khớp nhau, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | Có `talent-report.cjs` đo giá trị từng Tài Lẻ |
 | Dựng một trùm hoặc một đòn từ đầu | `game-bosses` | Ví dụ 3D; lấy nhịp khoá hướng, chạm, nghỉ |
 | Phòng thấy như hành lang, người chơi đứng ở cửa bắn vào | `arena-design` | |

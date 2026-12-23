@@ -57,12 +57,46 @@ const WALL={
   metal: ramp('0d131f 1b2435 2c374e 3d4a67 536486 7185a9 a9bbd9'),
   cave: ramp('18131c 281f2b 3d313f 534551 6c5d69 897984 ad9da6'),
   tomb: ramp('1d1624 372a33 5d4a40 7a624c 9a7f5e b99d73 e2cb98'),
-  mossy: ramp('1b2028 2d343f 434b59 596374 727d8f 8e99aa b5bfcc')
+  // Hội Thợ Săn: cliffs of an open land.
+  da: ramp('1a1a1f 2b2c30 414347 585b5c 73776f 929682 b9bd9c'),
+  damda: ramp('141b22 212c33 334046 48585a 5f7270 7f948c acbfae'),
+  vachcat: ramp('3a2219 5e3522 854d2c a8683a c5864c dba768 f1cd92'),
+  mossy: ramp('1b2028 2d343f 434b59 596374 727d8f 8e99aa b5bfcc'),
+  // The story trips: caramel cliffs, and the glass of the other side.
+  keo: ramp('2a1420 4a2230 7a3c3a a85c44 cf8a58 ecb878 ffe6b4'),
+  muida: ramp('141a2e 222c48 384668 566688 7c8ca6 a8b4c4 dce2e6'),
+  guongda: ramp('120f26 1f1a40 332c60 4c4486 6c64ac 978fd2 d2ccf4')
 };
 // rock and block: the walls of the dungeon, painted by `rock` and `block`.
 const MATS=Object.keys(WALL).concat('hedge','rock','block');
 const HIGH=38, WALL_R=8, LIFT=12;   // height of the dungeon's walls, half their thickness, height of a block
 const LEAFY=new Set(['hedge']), ROCKY=new Set(['cave']);
+// What grows on the hills nobody can climb: colours of the tops, how big, whether it is rock.
+const ROOF={
+  rung:{base:ink('#0d2019'),r:[20,34],step:30,colours:ramp('0f261d 143023 1b3f2a 265233 356a3c 4f8547')},
+  dam:{base:ink('#0c1c22'),r:[16,30],step:27,colours:ramp('0e2128 132c31 1a3b3c 25504a 35685a 548871')},
+  nhot:{base:ink('#3a1638'),r:[18,34],step:29,colours:ramp('4a1c46 6c2a58 95406e bf5c84 e08aa0 ffc4c4')},
+  bien:{base:ink('#0d2019'),r:[20,34],step:30,colours:ramp('0f261d 143023 1b3f2a 265233 356a3c 4f8547')},
+  ho:{base:ink('#12302a'),r:[18,32],step:29,colours:ramp('143229 1b4534 256048 37805a 5aa06c 92c486')},
+  mui:{base:ink('#1a2440'),r:[20,36],step:32,rock:true,colours:ramp('1c2640 2c3a5a 445578 64789a 90a4bc c8d4de')},
+  dong:{base:ink('#2a3a1a'),r:[16,28],step:26,colours:ramp('2c3e1c 3e5826 567634 789440 a4b650 d4d274')},
+  guong:{base:ink('#15112c'),r:[18,34],step:30,rock:true,colours:ramp('171332 241e4a 362e6a 51488e 7a70b8 aaa2de e2dcff')},
+  samac:{base:ink('#5a3423'),r:[22,40],step:36,rock:true,colours:ramp('4d2c1f 6d4029 8c5633 a66c40 bb8350 cd9c66 e0ba84')}
+};
+
+// A land may colour its ground anew (theme.open): the same shapes in other ramps.
+const SKIN={
+  nhot:{GRASS:ramp('665f9e 6d66a5 746dac 807ab6'),MOSS:ramp('5a5290 7a72b0 524a88'),grass:ramp('3b3570 4a437f 5a528f 655e9c 746dab 8c86c0 b0abda dcd8f4'),dirt:ramp('4e2c24 6c4030 8a5538 a46a40 ba8048 d09a5c e8bd84'),
+    sand:ramp('8f7a90 a990a2 c0a6b0 d2bcbe e2cec8 eeded4 fbf0e2'),water:ramp('4a0e2c 6a1636 8c2044 ab3052 c84c68 e4808c ffc2c0'),leaf:ramp('2c1440 43205a 5e3072 7e4690 a566ae d497cc')},
+  bien:{water:ramp('0c1c40 102650 163260 1e4274 2c5c8c 4c86a8 9cd0d8')},
+  ho:{GRASS:ramp('4f8f52 57985a 60a262 6cae6c'),MOSS:ramp('47824c 66a866 3f7646'),grass:ramp('1f4a34 2c6040 3c7a4a 4f9156 63a662 7cba70 a0d088 d2ecb0'),water:ramp('124a58 1a6070 2a7c86 429a9c 66b8ae 9cd6c0 dcf6e2'),leaf:ramp('173a2a 215238 2f7048 459058 6cb06a a4d488')},
+  mui:{GRASS:ramp('6f8a78 789480 82a08a 90ac94'),MOSS:ramp('66806f 8aa68c 5e766a'),grass:ramp('28404a 385660 4c6e6c 648578 7c9c86 98b496 bccfae e6ecd0'),dirt:ramp('3c3446 544a5a 70626c 8c7c80 a89892 c2b4a6 e2d8c6'),sand:ramp('847a86 a0949a baaeae d0c6c0 e0d8ce ede6dc fbf7ee'),water:ramp('0e2448 163660 1f4c7c 306a9a 4c8cb6 82b8d2 d4f0f6'),leaf:ramp('243a40 345254 4a6e66 688c78 90ac8c c4d2a8')},
+  dong:{GRASS:ramp('8fa04a 98aa50 a4b458 b2c062'),MOSS:ramp('82943f aab85a 76883a'),grass:ramp('36481c 4e6426 6a8234 869a42 a0b050 bac462 d8d880 f4eeb0'),dirt:ramp('4a2e1c 684226 885a34 a67446 c08e58 d6aa72 eccb98'),water:ramp('20484c 2c6262 40807a 5ea092 86bea6 b6dabc e8f8dc'),leaf:ramp('5a3a14 7c5218 a47422 cc9a30 ecc24c fce68c')},
+  guong:{GRASS:ramp('2d2952 332f5a 383462 423e70'),MOSS:ramp('262248 3e3a6a 201c3e'),grass:ramp('19162f 221e40 2a264c 332f5a 3c3868 504b80 726ca6 a8a2d4'),dirt:ramp('2a2838 3a384c 4a485e 5a5870 6c6a84 82809a a6a4bc'),
+    sand:ramp('343050 46426a 5a5682 6c6896 807cac 9a96c2 c4c0e0'),water:ramp('241c50 30286a 403884 544c9c 7a72bc a8a2dc e6e2ff')}
+};
+const PLAIN={GRASS:GRASS.slice(),MOSS:MOSS.slice(),leaf:LEAF.leaf.slice(),...Object.fromEntries(Object.entries(RAMP).map(([k,v])=>[k,v.slice()]))};
+const dress=open=>{const s=SKIN[open]||{};for(const [k,v] of Object.entries(PLAIN))(k==='GRASS'?GRASS:k==='MOSS'?MOSS:k==='leaf'?LEAF.leaf:RAMP[k]).set(s[k]||v)};
 
 const mixed=(c,r,g,b,k)=>{  // colour c moved k of the way to (r, g, b)
   const cr=c&255,cg=c>>>8&255,cb=c>>>16&255;
@@ -239,10 +273,16 @@ for(const [name,{key,art}] of Object.entries(PROPS)){
 const NATURAL='gswdr', CODE=s=>s.charCodeAt(0);
 const G=CODE('g'),S_=CODE('s'),W_=CODE('w'),D=CODE('d'),R=CODE('r'),O=CODE('o'),K=CODE('k'),TILE=CODE('t'),F=CODE('f'),C=CODE('c'),X=CODE('x'),ME=CODE('m'),V=CODE('v'),Q=CODE('q');
 
+// One flat colour a kind of ground, for squares that are not painted yet. A land that colours its
+// ground anew gets its own colours here too, and the tops of its hills where nobody can walk.
 const FLAT={};
-for(const [ch,name,l] of [['g','grass',3],['s','sand',3],['w','water',1],['d','soil',2],['r','dirt',3],['t','stone',3],['o','slab',3],['k','crypt',3],['f','wood',3],['c','rug',2],['x','plank',3],['m','steel',3],['v','cave',0],['q','tomb',3]]){
-  const c=RAMP[name][l];FLAT[CODE(ch)]='rgb('+(c&255)+','+(c>>>8&255)+','+(c>>>16&255)+')';
-}
+const flats=open=>{
+  for(const [ch,name,l] of [['g','grass',3],['s','sand',3],['w','water',1],['d','soil',2],['r','dirt',3],['t','stone',3],['o','slab',3],['k','crypt',3],['f','wood',3],['c','rug',2],['x','plank',3],['m','steel',3],['v','cave',0],['q','tomb',3]]){
+    const c=ROOF[open]&&(ch==='v'||ch==='o')?ROOF[open].colours[1]:RAMP[name][l];
+    FLAT[CODE(ch)]='rgb('+(c&255)+','+(c>>>8&255)+','+(c>>>16&255)+')';
+  }
+};
+flats();
 
 const toCanvas=(px,w,h)=>{
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -254,6 +294,7 @@ const toCanvas=(px,w,h)=>{
 class Map2D{
   // land(x, y): the terrain letter of a cell ('' off the map; bushes as 'b').
   constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,rooms,helper}){
+    dress(theme.open);flats(theme.open);
     Object.assign(this,{cols,rows,theme,mode,seed,stairs,rooms});   // rooms: the dungeon's, see Dungeon.map
     this.w=cols*T;this.h=rows*T;
     this.under=new Uint8Array(cols*rows);  // ground letter, a bush as the ground below it
@@ -266,7 +307,7 @@ class Map2D{
       this.under[x+y*cols]=CODE(ch==='b'?theme.ground:ch||'o');
     }
     this.pieces=pieces||this.cutWalls(walls,land);
-    this.torches=rooms?this.placeTorches():[];
+    this.torches=rooms&&!theme.open?this.placeTorches():[];
     this.store=new Map();this.bushArt=new Map();
     textures();
     if(helper)this.hire(land);
@@ -278,7 +319,7 @@ class Map2D{
     for(const wall of walls){
       if(this.rooms){
         // Gates and crates come and go, so the arena draws them; the outer walls are `rock`.
-        if(wall.k==='b')out.push({x:wall.x,y:wall.y,w:wall.w,h:wall.h,horiz:true,name:this.theme.border==='cave'?'cave':'block',near:'',border:false});
+        if(wall.k==='b')out.push({x:wall.x,y:wall.y,w:wall.w,h:wall.h,horiz:true,name:this.theme.border==='cave'||this.theme.open?'cave':'block',near:'',border:false});
         continue;
       }
       const {x,y,w,h}=wall, horiz=w>=h, border=horiz?(y<=0||y+h>=this.h):(x<=0||x+w>=this.w);
@@ -325,7 +366,7 @@ class Map2D{
   // A worker paints squares and bushes ahead of the camera, off the main thread. Without one (the
   // page may forbid it) `ahead` does the same work here in small steps.
   hire(land){
-    const {cols,rows,mode,seed,stairs,rooms,pieces}=this, {ground,bush,border,road}=this.theme;
+    const {cols,rows,mode,seed,stairs,rooms,pieces}=this, {ground,bush,border,road,open}=this.theme;
     let cells='';for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells+=land(x,y)||'o';
     try{
       if(!Map2D.worker&&Map2D.worker!==null){
@@ -337,7 +378,7 @@ class Map2D{
       if(!Map2D.worker)return;
       this.id=Map2D.count=(Map2D.count||0)+1;this.asked=new Set();
       Map2D.live=this;
-      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road}}});
+      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road,open}}});
     }catch{Map2D.worker=null}
   }
   receive({bush,x,y,r}){
@@ -835,7 +876,7 @@ class Map2D{
     this.ox=x0;this.oy=y0;
     const list=[];
     for(const p of soft){
-      const rock=ROCKY.has(p.name), g=rock?11:9, colours=rock?WALL.cave:LEAF.hedge;
+      const rock=ROCKY.has(p.name), g=rock?11:9, colours=rock?WALL[this.theme.open?this.theme.border:'cave']:LEAF.hedge;
       const gx0=Math.floor(p.x/g),gx1=Math.floor((p.x+p.w-1)/g),gy0=Math.floor(p.y/g),gy1=Math.floor((p.y+p.h-1)/g);
       for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){
         const a=hash(gx,gy,201),b=hash(gx,gy,202);
@@ -850,7 +891,7 @@ class Map2D{
   // ---- Dungeon walls ------------------------------------------------------------------------------
   // A cave's walls are ragged: every point is looked up a little to the side.
   bend(x,y){
-    if(this.theme.border!=='cave')return 0;
+    if(this.theme.border!=='cave'&&!this.theme.open)return 0;
     const t=(x&M)+(y&M)*N;
     return (tex.n16[t]-128)*.05+(tex.n8[t]-128)*.03;
   }
@@ -879,7 +920,7 @@ class Map2D{
   // Fronts: courses of stone up to HIGH px, things hanging on them. Tops: a row of coping stones
   // along the edge, then the dark of the hill.
   rock(x0,y0,pix,wall){
-    const {n8,n16,n32}=tex, id=MATS.indexOf('rock')+1, front=this.front, mat=this.theme.border, r=WALL[mat], cave=mat==='cave', tomb=mat==='tomb', up=SIDE;
+    const {n8,n16,n32}=tex, id=MATS.indexOf('rock')+1, front=this.front, mat=this.theme.border, r=WALL[mat], cave=mat==='cave'||!!this.theme.open, tomb=mat==='tomb', up=SIDE, roof=this.theme.open?this.roof():null;
     const far=this.far??=new Uint8Array(SIDE*SIDE), size=SIDE*SIDE;
     // How far each point on top is from the edge.
     for(let i=0;i<size;i++){
@@ -916,6 +957,7 @@ class Map2D{
         if(!cave&&n16[t]>176&&n8[t]>120&&!tomb){pix[i]=MOSS[n8[t]>160?1:0];continue}
       }else{
         const e=far[i];
+        if(roof&&e>(n16[t]>140?9:12)){pix[i]=e<17?shaded(roof[(x&511)+(y&511)*512],.35-(e-9)*.04):roof[(x&511)+(y&511)*512];continue}
         if(e>30){pix[i]=pack(12,10,20);continue}
         const upper=front[i-up]>=0||wall[i-up]!==id,left=wall[i-1]!==id,right=wall[i+1]!==id||front[i+1]>0,lip=front[i+up]>0;
         if(cave)l=e<4?4.6-(right?1.4:0):e<13?3.6+(n8[t]-128)*.012:3;
@@ -934,7 +976,21 @@ class Map2D{
       }
       pix[i]=r[Math.max(0,Math.min(6,Math.round(l)))];
     }
-    this.hangings(x0,y0,pix);
+    if(!this.theme.open)this.hangings(x0,y0,pix);
+  }
+  // The tops of the hills round an open land: treetops or bare rock, a square that repeats.
+  roof(){
+    if(this.roofed)return this.roofed;
+    const look=ROOF[this.theme.open], Q=512, buf=new Uint32Array(Q*Q).fill(look.base), n=Math.floor(Q/look.step), list=[];
+    for(let j=0;j<n;j++)for(let k=0;k<n;k++){
+      const a=hash(k,j,301),b=hash(k,j,302),c=hash(k,j,303), r=look.r[0]+(look.r[1]-look.r[0])*c*c;
+      const x=(k+.15+a*.7)*Q/n,y=(j+.15+b*.7)*Q/n;
+      for(const ox of [0,Q,-Q])for(const oy of [0,Q,-Q])if(x+ox>-r-2&&x+ox<Q+r+2&&y+oy>-r-8&&y+oy<Q+r+2)list.push([x+ox,y+oy,r]);
+    }
+    list.sort((p,q)=>p[1]-q[1]||p[0]-q[0]);
+    this.ox=0;this.oy=0;
+    for(const [x,y,r] of list){this.clump(buf,Q,Q,x+3,y+7,r,look.colours.subarray(0,2),false);this.clump(buf,Q,Q,x,y-3,r,look.colours,!!look.rock);}
+    return this.roofed=buf;
   }
   // What stands along the high wall of a room that has a name (room.d, the place of its name in
   // Dungeon.FLOORS[...].rooms): books in the library, a fire in the smithy, webs in the spiders' den.

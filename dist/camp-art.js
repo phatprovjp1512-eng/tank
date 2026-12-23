@@ -173,6 +173,27 @@ Object.assign(Arena.prototype, {
     if (low > C.H) c.fillRect(this.camX - 2, C.H, right - this.camX + 4, low - C.H + 4);
     c.drawImage(this.hall, x, y, w, h, x, y, w, h);
     this.campThing('rom', ...footOf('rom'), !this.inn.j.folk.includes('thu'));
+    this.campPads(t, s.players[0]);
+  },
+  // The stones before the gate: one for everybody the job needs, lit when somebody stands there; dashed
+  // ones for whoever else would like to come.
+  campPads(t, p) {
+    const c = this.ctx, {j, crew = []} = this.inn, q = Quests.get(j.quest), R = q && Quests.RANKS[q.rank], need = q ? R.need : 0;
+    C.PADS.forEach(([x, y], k) => {
+      const on = !!q && (k ? crew.some(o => o.pad === k && o.there && !o.back) : p?.alive && !this.inn.pick && Math.hypot(p.x - x, p.y + 14 - y) < 44), must = k < need, glow = on ? .34 + (this.reduced ? 0 : .08 * Math.sin(t * 4 + k)) : 0;
+      c.fillStyle = 'rgba(10, 6, 20, .5)'; c.beginPath(); c.ellipse(x, y + 1, 23, 11, 0, 0, TAU); c.fill();
+      c.fillStyle = on ? R.gate[0] : '#4a3850'; c.beginPath(); c.ellipse(x, y, 20, 9, 0, 0, TAU); c.fill();
+      if (on) { c.globalAlpha = glow; c.fillStyle = R.gate[3]; c.beginPath(); c.ellipse(x, y, 17, 7, 0, 0, TAU); c.fill(); c.globalAlpha = 1; }
+      const color = !q ? '#6b566e' : must || on ? R.color : '#8c7a92', n = 26, turn = must && !on && !this.reduced ? t * .7 : 0;
+      c.fillStyle = color; for (let a = 0; a < n; a++) if (must || on || a % 4 < 2) { const u = turn + a / n * TAU; if (must && !on && a % 13 > 9) continue; c.fillRect(Math.round(x + Math.cos(u) * 21) - 2, Math.round(y + Math.sin(u) * 9.6) - 1, 4, 3); }
+    });
+  },
+  // Somebody on the way to the gate, or standing there.
+  campMate(q, t, meP, party) {
+    const c = this.ctx, S = C.TALL, moving = !q.there || q.back, up = party ? Math.round(Math.abs(Math.sin(t * 7 + q.x)) * 8) : 0;
+    c.save(); c.translate(Math.round(q.x), Math.round(q.y - up)); c.scale(S, S);
+    window.HeroArt?.drawHeroSprite?.(c, q.id, {aimAngle: moving ? q.a : meP ? Math.atan2(meP.y + 16 - q.y, meP.x - q.x) : -Math.PI / 2, moveAngle: q.a, walk: t * 9, moving, frame: Math.floor(t * (moving ? 9 : 3)), recoil: 0, time: t, shield: 0, ringsHeld: 2, footX: 0, footY: 0, scale: 1, showShadow: !up});
+    c.restore();
   },
   campThing(name, x, y, cold = false, jump = 0) {
     const a = thing(name, cold);
@@ -203,7 +224,7 @@ Object.assign(Arena.prototype, {
       const cold = ROOM[name] && !home(ROOM[name]);
       if (name === 'be') { list.push([y, () => this.campTrophy(o.boss, x, y, t)]); continue; }
       list.push([o.hung ? -1 : name === 'cua' ? 172 : y, () => {
-        if (!o.hung && name !== 'cua' && name !== 'cot' && name !== 'dautruong') { c.fillStyle = 'rgba(10, 6, 20, .34)'; const a = thing(name); if (a) c.fillRect(Math.round(x - a.ax + 4), Math.round(y - 5), a.el.width - 4, 9); }
+        if (!o.hung && name !== 'cua' && name !== 'banle' && name !== 'cot' && name !== 'dautruong') { c.fillStyle = 'rgba(10, 6, 20, .34)'; const a = thing(name); if (a) c.fillRect(Math.round(x - a.ax + 4), Math.round(y - 5), a.el.width - 4, 9); }
         const beat = this.jolt[name] > 0 ? (this.jolt[name] -= dt) : 0;
         if (name === 'lan') this.campLion(x, y, t, party || beat > 0);
         else this.campThing(name, x, y, cold, beat ? Math.round(Math.abs(Math.sin(beat * 30)) * 3) : 0);
@@ -211,6 +232,9 @@ Object.assign(Arena.prototype, {
         if (name === 'duoc') this.campFlame(x, y - 42, 24, 30, t, x);
         if (name === 'bepnau' && !cold) { this.campFlame(x - 2, y - 4, 30, 15, t, 3); this.campSteam(x - 2, y - 74, t); }
         if (name === 'loren' && !cold) this.campFlame(x - 5, y - 12, 42, 26, t, 7);
+        if (name === 'cua') { const R = Quests.RANKS[Quests.get(j.quest)?.rank], have = 1 + (this.inn.crew || []).filter(q => q.there && !q.back).length; this.campPortal(x, y - 74, t, !!R, R?.gate, R ? Math.min(1, have / R.need) : 1); if (R && !pick && spot?.id !== 'cua') this.campCount(x, y - 36, have, R, t); }
+        if (name === 'banle') this.campDesk(x, y, t);
+        if (name === 'ke') this.campShelf(x, y, t);
         if (name === 'bang') this.campPosters(x, y);
         if (name === 'viec') this.campJobs(x, y);
         if (name === 'ca') this.campBubbles(x, y, t);
@@ -226,15 +250,17 @@ Object.assign(Arena.prototype, {
         if (C.waiting(j, id) && !(this.inn.talk?.who === id)) this.campMark(x, y - top - 14, t);
       }]);
     }
+    this.campGuests(j, t, list, inView, s.players[me]);
     if (home('tho') && Math.sin(t * TAU * .666 + C.FOLK.tho[0] * 4) > .96 && !this.reduced && this.sparks.length < 30) for (let k = 0; k < 3; k++) this.sparks.push({x: footOf('de')[0], y: footOf('de', 0, -44)[1], vx: -60 + Math.random() * 120, vy: -90 - Math.random() * 60, life: .5});
     // The heroes who are not out: each at work in a corner, until you walk up to one.
     const meP = s.players[me];
     for (const id of C.HEROES) {
       const p = C.JOBS[id];
-      if (id === this.inn.hero || !inView(p.x, p.y, 110)) continue;
+      if (id === this.inn.hero || !inView(p.x, p.y, 110) || this.inn.crew?.some(q => q.id === id)) continue;
       const on = pick ? pick.on === id || pick.hover === id : spot?.id === 'ban' && spot.hero === id;
       list.push([p.y, () => { if (pick) this.campRingOn(p, t, on, pick.on); this.campWorker(id, p, t, dt, on && (pick ? {x: p.x, y: p.y + 40} : meP), party, pick?.on === id ? pick.since += dt : 0); }]);
     }
+    for (const q of this.inn.crew || []) if (inView(q.x, q.y, 110)) list.push([q.y, () => { if (spot?.crew && spot.hero === q.id) this.campRingOn(q, t, true, true); this.campMate(q, t, meP, party); }]);
     s.players.forEach((p, i) => {
       if (!inView(p.x, p.y, 110)) return;
       if (i === me) { if (p.alive && !pick) list.push([p.y + 17, () => { const [dx, dy] = this.campStep(p, dt); c.save(); c.translate(p.x + dx, p.y + 16 + dy); c.scale(C.TALL, C.TALL); c.translate(-p.x, -p.y - 16); this.tank(p, i, true, false, t, dt); c.restore(); }]); return; }
@@ -497,16 +523,17 @@ Object.assign(Arena.prototype, {
     this.goalsAt = clamp((this.goalsAt ?? 1) + (this.campOut < 9 && spot?.id !== 'viec' || spot?.id === 'cua' ? dt : -dt) * 4, 0, 1);
     if (!this.pad && this.goalsAt > .04) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
     const goal = C.guide(j);
-    if (goal && spot?.id !== goal) {   // an arrow to the thing to do next; at the edge when it is out of the picture
+    const calls = goal === 'bang' && (() => { const [x, y] = at(...C.FOLK.man); return x > 0 && x < W && y > 40 && y < H; })();   // she has a mark of her own, and waves
+    if (goal && spot?.id !== goal && !calls) {   // an arrow to the thing to do next; at the edge when it is out of the picture
       const q = C.spots(j, this.inn.hero).find(v => v.id === goal);
-      if (q) { const high = {cua: 208, tho: 96, bep: 116, rua: 136, thu: 92}[goal] || 90, [x, y] = at(q.x, q.y - high), px = clamp(x, 34, W - 34), py = clamp(y, 58, H - 56), off = Math.hypot(px - x, py - y) > 8, b = Math.round(Math.abs(Math.sin(t * 3.4)) * 8);
+      if (q) { const high = {cua: 208, bang: 142, tho: 96, bep: 116, rua: 136, thu: 92}[goal] || 90, [x, y] = at(q.x, q.y - high), px = clamp(x, 34, W - 34), py = clamp(y, talk && goal === 'bang' ? 118 : 58, H - 56), off = Math.hypot(px - x, py - y) > 8, b = Math.round(Math.abs(Math.sin(t * 3.4)) * 8);
         c.save(); c.translate(px, py); if (off) c.rotate(Math.atan2(y - py, x - px) - Math.PI / 2);
         for (const [color, g] of [[INK, 2], ['#ffd84a', 0]]) { c.fillStyle = color; for (let r = 0; r < 5; r++) c.fillRect(-14 + r * 3 - g, -b + r * 4 - g, 28 - r * 6 + g * 2, 4 + g * 2); c.fillRect(-5 - g, -b - 12 - g, 10 + g * 2, 12 + g * 2); }
         c.restore(); }
     }
     if (spot) {
       // Things have their name above them, people below your own feet: a face is never covered.
-      const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id], [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 118, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
+      const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id], [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 150, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
       const rank = hero ? Journey.rank(j, hero).name + ' · ' + C.JOBS[hero].job : '', line = (touch ? '' : '[E] ') + spot.act, wide = this.campWidth(name, 15), w = Math.max(wide, this.campWidth(line, 12), this.campWidth(rank, 11)) + 22, h = hero ? 54 : 40, x0 = clamp(Math.round(x - w / 2), 6, W - 6 - w), y0 = clamp(person ? y : y - h, 8, H - h - 6);
       c.fillStyle = 'rgba(20, 16, 29, .84)'; c.fillRect(x0, y0, w, h); c.fillStyle = '#ffcf40'; c.fillRect(x0, y0, w, 2);
       this.outlined(name, x0 + w / 2, y0 + 18, '#fff0c8', 15);
@@ -514,10 +541,10 @@ Object.assign(Arena.prototype, {
       this.outlined(line, x0 + w / 2, y0 + h - 7, '#ffd84a', 12);
     }
     if (talk) {
-      const [fx, fy] = talk.at || C.FOLK[talk.who] || (talk.who === 'rua' ? C.KEEPER : C.START), [x, y] = at(fx, fy - 66), lines = this.campWrap(talk.text, 250, 13), w = Math.max(...lines.map(l => this.campWidth(l, 13))) + 26, h = lines.length * 17 + 16, x0 = clamp(Math.round(x - w / 2), 8, W - 8 - w), y0 = clamp(y - h - 12, 10, H - h - 20);
+      const [fx, fy] = talk.at || C.FOLK[talk.who] || (talk.who === 'rua' ? C.KEEPER : C.START), [x, y] = at(fx, fy - 66), lines = this.campWrap(talk.text, 250, 13), w = Math.max(...lines.map(l => this.campWidth(l, 13))) + 26, h = lines.length * 17 + 16, beside = y - h - 12 < 4 && y > -40 && x > -20 && x < W + 20, x0 = beside ? x + 34 + w < W - 8 ? Math.round(x + 34) : Math.max(8, Math.round(x - 34 - w)) : clamp(Math.round(x - w / 2), 8, W - 8 - w), y0 = clamp(beside ? y + 6 : y - h - 12, 10, H - h - 20);
       c.fillStyle = INK; c.fillRect(x0 - 3, y0, w + 6, h); c.fillRect(x0, y0 - 3, w, h + 6);
       c.fillStyle = '#fff6df'; c.fillRect(x0, y0, w, h); c.fillStyle = '#e8d3a4'; c.fillRect(x0, y0 + h - 3, w, 3);
-      const tail = clamp(x, x0 + 14, x0 + w - 14); c.fillStyle = INK; c.fillRect(tail - 7, y0 + h, 14, 5); c.fillRect(tail - 4, y0 + h + 5, 8, 4); c.fillStyle = '#fff6df'; c.fillRect(tail - 4, y0 + h - 1, 8, 4); c.fillRect(tail - 2, y0 + h + 3, 4, 3);
+      const tail = clamp(x, x0 + 14, x0 + w - 14); if (!beside) { c.fillStyle = INK; c.fillRect(tail - 7, y0 + h, 14, 5); c.fillRect(tail - 4, y0 + h + 5, 8, 4); c.fillStyle = '#fff6df'; c.fillRect(tail - 4, y0 + h - 1, 8, 4); c.fillRect(tail - 2, y0 + h + 3, 4, 3); }
       c.font = '700 13px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#3a2430';
       lines.forEach((l, k) => c.fillText(l, x0 + 13, y0 + 21 + k * 17));
     }
@@ -542,16 +569,83 @@ Object.assign(Arena.prototype, {
     return once('wrap ' + wide + text, () => { const out = ['']; for (const word of text.split(' ')) { const next = (out.at(-1) + ' ' + word).trim(); if (this.campWidth(next, size) > wide && out.at(-1)) out.push(word); else out[out.length - 1] = next; } return out; });
   },
   campGoals(j) {
-    const c = this.ctx, w = 214, x = this.hudW - w - 12, y = 12;
-    c.fillStyle = 'rgba(20, 16, 29, .74)'; c.fillRect(x, y, w, 26 + j.goals.length * 34); c.fillStyle = '#ffcf40'; c.fillRect(x, y, w, 2);
-    this.outlined('VIỆC ĐANG LÀM', x + 10, y + 18, '#ffcf40', 11, 'left');
-    j.goals.forEach((g, k) => {
-      const G = Journey.GOALS[g.k], q = y + 26 + k * 34;
-      this.outlined(G.name + (g.p ? ' · ' + (Journey.heroName?.(g.p) || g.p) : ''), x + 10, q + 11, '#f6eccb', 11, 'left'); this.outlined('+' + G.dong, x + w - 10, q + 11, '#8df2c0', 11, 'right');
-      c.fillStyle = '#0e0b16'; c.fillRect(x + 10, q + 17, w - 62, 7); c.fillStyle = '#5fd35a'; c.fillRect(x + 11, q + 18, Math.round((w - 64) * g.n / G.need), 5);
-      this.outlined(g.n + '/' + G.need, x + w - 10, q + 24, '#cfc6e8', 10, 'right');
-    });
+    const q = Quests.get(j.quest); if (!q) return; const R = Quests.RANKS[q.rank];
+    const c = this.ctx, w = 236, x = this.hudW - w - 12, y = 12;
+    const have = 1 + (this.inn.crew || []).filter(o => !o.back).length, ok = have >= R.need;
+    c.fillStyle = 'rgba(20, 16, 29, .78)'; c.fillRect(x, y, w, 76); c.fillStyle = R.color; c.fillRect(x, y, w, 3);
+    this.outlined('ĐANG NHẬN · ' + R.name.toUpperCase(), x + 10, y + 18, R.color, 11, 'left');
+    this.outlined(q.title, x + 10, y + 36, '#f6eccb', 13, 'left'); this.outlined(q.type + ' · ' + q.time, x + 10, y + 51, '#cfe0ff', 11, 'left');
+    this.outlined(ok ? 'Người đi: ' + have + ' · đủ rồi, ra cổng thôi' : 'Người đi: ' + have + '/' + R.need + ' · rủ thêm người trong Hội', x + 10, y + 68, ok ? '#8dffb0' : '#ffd84a', 11, 'left');
+  },
+  // Over the arch: how many are here and how many it takes, a little head for each.
+  campCount(x, y, have, R, t) {
+    const c = this.ctx, n = Math.max(R.need, have), step = 19, w = n * step + 14, x0 = Math.round(x - w / 2), ok = have >= R.need, b = (color, a, d, W, H) => { c.fillStyle = color; c.fillRect(x0 + a, y + d, W, H); };
+    b(INK, -3, -3, w + 6, 29); b(ok ? R.gate[0] : '#241c36', 0, 0, w, 23); b(R.color, 0, 0, w, 2);
+    for (let k = 0; k < n; k++) { const on = k < have, X = 7 + k * step + 5, col = on ? R.gate[3] : '#57496c', up = !on && !this.reduced && Math.floor(t * 2.4) % 2 && k === have ? 1 : 0; b(INK, X - 1, 4 - up, 11, 10); b(col, X, 5 - up, 9, 8); b(INK, X - 4, 13 - up, 17, 8); b(col, X - 3, 14 - up, 15, 6); if (on) b('#ffffff', X + 1, 6, 3, 2); }
+  },
+  // The desk of Cô Mận: ledger, bell, ink, a lamp; the pieces of the purple letter you have found so far.
+  campDesk(x, y, t) {
+    const c = this.ctx, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); }, j = this.inn.j, G = j.guild || {};
+    b('rgba(10, 6, 20, .36)', -60, -4, 126, 9); b(INK, -64, -50, 128, 50);
+    b('#8a5a34', -62, -48, 124, 17); b('#a8713f', -62, -48, 124, 3); b('#c48a50', -62, -48, 124, 1); b('#6b4227', -62, -33, 124, 3);
+    b('#5a3520', -62, -30, 124, 28); for (let k = 0; k < 4; k++) { b('#72452a', -58 + k * 30, -27, 26, 21); b('#8a5836', -58 + k * 30, -27, 26, 2); b('#45291b', -58 + k * 30, -8, 26, 2); }
+    b(INK, -35, -26, 70, 17); b('#e8d3a4', -33, -24, 66, 13); b('#fff6df', -33, -24, 66, 2); c.font = '900 10px VN, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#7c2038'; c.fillText('TIẾP TÂN', x, y - 13.5); c.textAlign = 'left';
+    b(INK, -28, -51, 40, 15); b('#fff6df', -26, -49, 18, 11); b('#efe0bb', -7, -49, 17, 11); b('#a3845c', -8, -49, 1, 11); for (let k = 0; k < 3; k++) { b('#9a7a5a', -23, -46 + k * 3, 12, 1); b('#9a7a5a', -4, -46 + k * 3, 10, 1); }
+    const ring = this.inn.talk?.who === 'man' ? Math.round(Math.sin(t * 40)) : 0; b(INK, 21 + ring, -56, 16, 11); b('#dda83b', 23 + ring, -54, 12, 7); b('#ffe27a', 24 + ring, -53, 4, 3); b(INK, 27 + ring, -59, 4, 4); b(INK, 18, -46, 22, 4); b('#8a5a34', 20, -45, 18, 2);
+    b(INK, 44, -55, 10, 13); b('#33589a', 46, -50, 6, 6); b('#e8ecf6', 50, -66, 2, 14);
+    b(INK, -57, -64, 14, 20); b('#ffb84a', -55, -60, 10, 13); b('#fff2c0', -53, -58, 5, 8); b(INK, -53, -68, 6, 5); if (!this.reduced && Math.sin(t * 11) > .4) b('#ffffff', -52, -56, 3, 4);
+    for (let k = 0; k < Math.min(3, G.shards?.length || 0); k++) { b(INK, -40 + k * 3, -47 + k, 9, 8); b('#b07cff', -39 + k * 3, -46 + k, 7, 6); b('#ead6ff', -39 + k * 3, -46 + k, 7, 1); }
+  },
+  // One small thing of every trip you have finished.
+  campShelf(x, y, t) {
+    const c = this.ctx, ways = this.inn.j.guild?.ways || {}, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); };
+    for (const d of [-40, -4]) { b('rgba(10, 6, 20, .34)', -98, d + 7, 200, 5); b(INK, -101, d - 1, 202, 9); b('#8a5a34', -99, d + 1, 198, 5); b('#c48a50', -99, d + 1, 198, 2); for (const q of [-84, 76]) { b(INK, q, d + 7, 8, 8); b('#6b4227', q + 2, d + 7, 4, 6); } }
+    Object.keys(Quests.KEEP).forEach((id, k) => { const px = -88 + k % 9 * 22, py = k < 9 ? -41 : -5; if (id in ways) keep(c, id, Math.round(x + px), Math.round(y + py), ways[id]); else b('rgba(20, 12, 30, .4)', px - 5, py - 3, 10, 3); });
+  },
+  // Who has moved in because of what you decided, and Cô Mận herself.
+  campGuests(j, t, list, inView, meP) {
+    const c = this.ctx, ways = j.guild?.ways || {}, P = globalThis.TrekArt?.person, stand = (x, y, f, S = C.TALL) => { if (inView(x, y, 90)) list.push([y, () => { c.fillStyle = 'rgba(8, 6, 16, .36)'; c.beginPath(); c.ellipse(x, y, 17 * (f.scale || 1), 6 * (f.scale || 1), 0, 0, TAU); c.fill(); c.save(); c.translate(x, y); c.scale(S, S); P?.(c, f, t + x); c.restore(); }]); };
+    const [mx, my] = C.FOLK.man, says = this.inn.talk?.who === 'man', near = meP?.alive && !this.inn.pick && Math.hypot(meP.x - mx, meP.y - my) < 150;
+    stand(mx, my, {sheet: 'f', kind: 'man', act: this.inn.cheer > 0 || says && Math.sin(t * 2.6) > -.2 ? 'vui' : near ? 'dung' : Math.sin(t * .5) > -.3 ? 'lam' : 'dung', a: near && meP.x < mx - 20 ? Math.PI : 0});
+    if (!j.quest && !says && !this.inn.pick) list.push([my + 1, () => this.campMark(mx, my - 74, t)]);
+    if (ways.guong === 'dem') stand(mx - 50, my + 6, {sheet: 'f', kind: 'man', shade: true, act: 'dung', a: 0});
+    if (ways.nhot === 'giu') { const k = (t * .16) % 1, a = k * TAU, x = 650 + Math.cos(a) * 34, y = 360 + Math.sin(a) * 14; stand(x, y - Math.abs(Math.sin(t * 5)) * 9, {sheet: 't', kind: 'nhotcon', act: 'di', a: Math.sin(a) > 0 ? Math.PI : 0}, 1.2); }
+  },
+  // Light in the arch: the gate to wherever the quest is.
+  // full: 0..1, how much of the party has gathered. Short of people the light stays a small one.
+  campPortal(x, y, t, on, hues, full = 1) {
+    const c = this.ctx, k = on ? 1 : .3; this.gateSize = (this.gateSize ?? full) + clamp(full - (this.gateSize ?? full), -.03, .03); const big = on ? .42 + .58 * this.gateSize : 1; hues ??= on ? ['#1b5f8f', '#2796b4', '#36c9ee', '#8df2ff'] : ['#2b2d3d', '#3a3f52', '#565d72', '#7d859c'];
+    // The colour turns over from the old job to the new one: a ring of the new light runs out of the arch.
+    if (this.gateHue !== hues[2]) { if (this.gateHue && on) this.gateAt = t; this.gateHue = hues[2]; }
+    const age = t - (this.gateAt ?? -9);
+    if (on) { const g = c.createRadialGradient(x, y + 96, 6, x, y + 96, 150); g.addColorStop(0, hues[2] + '66'); g.addColorStop(1, hues[2] + '00'); c.fillStyle = g; c.save(); c.translate(0, (y + 96) * .5); c.scale(1, .5); c.fillRect(x - 150, y - 54, 300, 300); c.restore(); }
+    if (age >= 0 && age < .8) { const r = age * 260; c.strokeStyle = hues[3]; c.lineWidth = Math.max(1, 9 - age * 11); c.beginPath(); c.ellipse(x, y + 20, r, r * .7, 0, 0, TAU); c.stroke(); }
+    c.save(); c.globalAlpha = k;
+    HuntArt.swirl(c, x, y, Math.round(40 * big / 2) * 2, Math.round(52 * big / 2) * 2, on ? t : t * .3, hues); c.restore();
   }
 });
-Arena.camp = {thing, statue, loaded};
+// The souvenirs, 20 x 26 at most, feet at x, y.
+function keep(c, id, x, y, way) {
+  const b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(x + a, y + d, w, h); };
+  ({
+    vua() { b(INK, -8, -17, 16, 18); b(way === 'chia' ? '#e05878' : '#e0d2b4', -6, -13, 12, 12); b('#ffc2d0', -5, -12, 3, 8); b(INK, -7, -20, 14, 5); b('#7fc75c', -6, -19, 12, 3); b('#7fc75c', 3, -16, 3, 7); },
+    nhot() { b(INK, -9, -10, 18, 11); b('#3f8a46', -7, -8, 14, 7); b('#7ccf62', -7, -8, 9, 3); b('#2c6238', -1, -8, 1, 7); b(INK, 5, -14, 3, 6); if (way === 'giu') { b('#c0e97c', -4, -13, 6, 4); b(INK, -3, -12, 1, 2); b(INK, 0, -12, 1, 2); } },
+    xe() { b(INK, -7, -12, 14, 13); b('#dda83b', -5, -10, 10, 9); b('#ffe27a', -5, -10, 10, 2); b(INK, -1, -7, 3, 4); b(INK, -6, -19, 3, 8); b(INK, -6, -21, 12, 3); if (way !== 'mo') b(INK, 3, -19, 3, 8); },
+    kinh() { b(INK, -8, -15, 16, 16); b(way === 'gia' ? '#7ccf62' : '#f29ab2', -6, -13, 12, 12); b('#fff6df', -4, -10, 8, 5); b('#4a9a48', -1, -9, 2, 3); b('#ffffff', -6, -13, 12, 2); },
+    pho() { b(INK, -9, -9, 18, 10); b('#ffb89a', -7, -7, 14, 6); b('#ffe2cf', -7, -7, 5, 4); b('#d8735c', 1, -6, 1, 5); b('#d8735c', 4, -6, 1, 5); b(INK, -3, -14, 9, 6); b('#ffcdb4', -1, -12, 5, 4); },
+    vit() { b(INK, -7, -13, 14, 12); b('#dda83b', -5, -11, 10, 9); b('#ffe27a', -4, -11, 3, 7); b(INK, -9, -3, 18, 4); b('#af7625', -8, -3, 16, 2); b(INK, -2, -17, 4, 5); if (way === 'coc') b('#6fbf5c', 3, -9, 3, 3); },
+    nhen() { b(INK, -8, -15, 16, 16); b('#eeecf2', -6, -13, 12, 12); for (let k = 0; k < 4; k++) b('#aeaac2', -6, -11 + k * 3, 12, 1); b('#ffffff', -5, -13, 4, 10); },
+    cua() { b(INK, -9, -9, 18, 10); b(way === 'mai' ? '#6d8fb0' : '#98a0b2', -7, -7, 14, 6); b('#d6dbe6', -6, -7, 8, 2); },
+    lo() { b(INK, -8, -13, 16, 14); b('#8a5c35', -6, -11, 12, 10); b('#b8854f', -4, -11, 3, 10); b('#474c5e', -6, -8, 12, 2); b(INK, -8, -20, 16, 3); b(INK, -8, -18, 2, 6); b(INK, 6, -18, 2, 6); b('#52b0e2', -5, -12, 10, 2); },
+    tau() { b(INK, -10, -9, 20, 10); b('#2a2438', -8, -7, 16, 6); b(INK, -7, -16, 14, 8); b('#b0384a', -5, -14, 10, 6); b('#f7d76d', -8, -8, 16, 2); b('#ffffff', -2, -13, 4, 4); },
+    lang() { b(INK, -8, -11, 16, 12); b('#b06a3c', -6, -9, 12, 8); b('#d8935c', -5, -9, 6, 3); b('#f6e0b8', 3, -8, 3, 2); b('#f6e0b8', 3, -5, 3, 2); if (way === 'mo') { b('#4a9a48', -3, -15, 6, 5); b('#7ccf62', -2, -15, 2, 2); } },
+    nghe() { b(INK, -2, -24, 5, 18); b('#b8854f', -1, -23, 3, 16); b(INK, -7, -10, 15, 11); b('#d8b464', -5, -8, 11, 8); for (let k = 0; k < 4; k++) b('#8a6430', -4 + k * 3, -7, 1, 7); b('#c5233a', -5, -9, 11, 2); },
+    tuong() { b(INK, -7, -15, 14, 14); b('#af7625', -5, -13, 10, 10); b('#f7d76d', -4, -13, 3, 8); b(INK, -9, -4, 18, 4); b('#dda83b', -8, -3, 16, 2); b(INK, -2, -19, 4, 5); if (way === 'chuong') b('#ffffff', 3, -16, 2, 2); },
+    ham() { b(INK, -9, -14, 18, 15); b('#5a3823', -7, -12, 14, 11); b('#8c5c3c', -7, -12, 3, 11); b('#f6eccb', -2, -9, 7, 2); if (way === 'day') b('#ffd84a', 2, -5, 3, 3); },
+    dao() { b(INK, -9, -14, 13, 8); b('#c5233a', -7, -12, 9, 4); b(INK, 1, -14, 9, 6); b('#ff9a5a', 3, -12, 6, 2); b(INK, -7, -8, 6, 9); b('#6b4428', -5, -7, 3, 7); },
+    phu() { b(INK, -9, -6, 18, 7); b('#af7625', -7, -4, 14, 4); if (way === 'dot') { b('#474c5e', -5, -8, 10, 4); b('#ff8a3a', -1, -9, 2, 2); } else { b(INK, -7, -16, 14, 11); b('#7c2038', -5, -14, 10, 8); b('#f6eccb', -2, -12, 5, 2); } },
+    guong() { b(INK, -7, -20, 14, 21); b('#7a4cb0', -5, -18, 10, 17); b('#c9a4ff', -4, -17, 4, 9); b('#ffffff', -3, -16, 1, 5); }
+  })[id]?.();
+}
+Arena.camp = {thing, statue, loaded, keep};
 })();

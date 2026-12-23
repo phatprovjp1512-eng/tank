@@ -18,6 +18,7 @@ async function open(browser, name, seed, how) {
   page.setDefaultTimeout(20000);
   page.on('pageerror', e => { if (!/on purpose/.test(e.message)) bad(name + ', on the page: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ').slice(0, 300)); });
   await page.addInitScript(seed => { let t = seed * 7919; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }, seed);
+  if (how === 'explore') await require('./guild.cjs').hold(page, 'ham');
   await page.goto('file://' + path.join(root, 'releases/Tank-Rush.html'));
   await page.waitForFunction(() => window.Engine && window.Dungeon);
   await page.evaluate(() => {
@@ -31,10 +32,10 @@ async function open(browser, name, seed, how) {
   });
   if (how === 'test') { await click(page, '#test-hero'); await page.waitForSelector('[data-test-hero]'); await click(page, '[data-test-hero]'); }
   else {
-    await click(page, '#offline'); await page.waitForSelector('.mode-card'); await click(page, '.mode-card[data-mode="' + how + '"]');
-    if (how === 'explore') { await page.waitForSelector('#dungeon-mates'); await click(page, '#dungeon-mates'); }
+    if (how === 'explore') await require('./guild.cjs').go(page);
+    else { await click(page, '#offline'); await page.waitForSelector('.mode-card'); await click(page, '.mode-card[data-mode="' + how + '"]'); }
   }
-  await page.waitForFunction(() => window.__e && window.__a);
+  await page.waitForFunction(() => window.__e && window.__a && __e.gameMode !== 'camp');
   return page;
 }
 

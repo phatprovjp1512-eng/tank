@@ -6,14 +6,16 @@
 const path = require('path'), fs = require('fs'), os = require('os');
 let chromium, devices;
 try { ({chromium, devices} = require('playwright')); } catch { console.log('Playwright is not installed: inn test skipped.'); process.exit(0); }
+const guild = require('./guild.cjs');
 const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7), OUT = process.argv.slice(2).find(a => !a.startsWith('--')) || fs.mkdtempSync(path.join(os.tmpdir(), 'tank-inn-')), URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html');
 fs.mkdirSync(OUT, {recursive: true});
 (async () => {
   const browser = await chromium.launch(), errors = [], bad = m => errors.push(m);
-  const open = async (tag, opts, journey) => {
+  const open = async (tag, opts, journey, job) => {
     const p = await (await browser.newContext(opts)).newPage(); p.setDefaultTimeout(9000);
     p.on('pageerror', e => bad(tag + ': ' + e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type())) bad(tag + ': console ' + m.text()); });
     await p.addInitScript(j => { if (j && !localStorage.getItem('rush-hanhtrinh')) localStorage.setItem('rush-hanhtrinh', JSON.stringify(j)); }, journey);
+    if (job) await guild.hold(p, job);
     await p.goto(URL); await p.waitForTimeout(500);
     await p.evaluate(() => { const ask = TankMusic.Music.prototype.ask; TankMusic.Music.prototype.ask = function (ctx, name, how) { window.__tune = name + how.level; return ask.call(this, ctx, name, how); }; });
     // The running match, to put the hero somewhere and to end a run without playing it.
@@ -105,8 +107,21 @@ fs.mkdirSync(OUT, {recursive: true});
     for (const id of ['chu', 'bep', 'tho', 'thu']) { await stand(p, id); await p.keyboard.press('KeyE'); await p.waitForTimeout(250); if (await p.evaluate(() => document.getElementById('modal').open)) bad('new: ' + id + ' opens a counter before anybody is home'); }
     await shot(p, '03-cold-corner');
     if (!(await saved(p))?.told.includes('c-chao')) bad('new: what Bà Hai said is not remembered');
-    await stand(p, 'cua'); await p.keyboard.press('KeyE'); await p.waitForSelector('#dungeon-mates'); await shot(p, '04-gate-new');
-    await p.click('#dungeon-solo'); await p.waitForTimeout(700);
+    await stand(p, 'cua'); await p.keyboard.press('KeyE');
+    // The gate opens nowhere yet: to the desk. She reads today's list; a job is read, taken, held.
+    await p.waitForSelector('.desk .job-card'); await p.waitForTimeout(2600); await shot(p, '04-desk-new');
+    const today = await p.evaluate(() => [Quests.today(), [...document.querySelectorAll('.board .col [data-job]')].map(b => b.dataset.job)].map(l => [...l].sort().join())); if (today[0] !== today[1]) bad('new: the board does not show the jobs of today: ' + today.join(' | '));
+    await p.click('#all-jobs'); await p.waitForSelector('[data-job="ham"]'); if (await p.$$eval('.board .col [data-job]', l => l.length) !== await p.evaluate(() => Quests.LIST.filter(q => q.rank !== 'X').length)) bad('new: not every job on the board');
+    await p.click('[data-job="ham"]'); await p.waitForSelector('#take-job'); await p.waitForTimeout(300); await shot(p, '04-job-new'); await p.click('#take-job'); await p.waitForTimeout(400);
+    if (await p.evaluate(() => JSON.parse(localStorage.getItem('rush-san')).quest) !== 'ham') bad('new: the job is not kept');
+    if (await p.evaluate(() => document.getElementById('modal').open)) await p.keyboard.press('Escape');
+    // Four have to stand there for rank S: one is asked by hand, sent home, the desk calls the rest.
+    await stand(p, 'cua'); await p.keyboard.press('KeyE'); await p.waitForSelector('#call-mates'); await shot(p, '04-gate-new');
+    if (await p.$('#go-trip')) bad('new: rank S opens for one alone'); if (await p.$('.levels')) bad('new: levels before anybody has been to the bottom');
+    await p.click('[data-mate="hunter"]'); if (await p.$$eval('.seat.on', l => l.length) !== 2) bad('new: nobody comes along when asked');
+    await p.click('[data-mate="hunter"]'); if (await p.$$eval('.seat.on', l => l.length) !== 1) bad('new: whoever is sent home stays');
+    await p.click('#call-mates'); await p.waitForSelector('#go-trip'); if (await p.$$eval('.seat.on', l => l.length) !== 4) bad('new: the party is not four');
+    await guild.through(p); await p.waitForTimeout(700);
     const trip = await p.evaluate(() => [window.__e.gameMode, window.__e.trip?.lost?.length, window.__e.trip?.tier]);
     if (trip.join() !== 'explore,3,0') bad('new: the run does not know the journey: ' + trip);
     if (await tune() !== 'ham10') bad('new: Hầm Đá plays ' + await tune());
@@ -121,8 +136,8 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.keyboard.press('KeyE'); await p.waitForSelector('[data-do="an"][data-id="xoi"]'); await p.click('[data-do="an"][data-id="xoi"]'); await p.waitForTimeout(450); await shot(p, '08-kitchen');
     if ((await saved(p)).meal !== 'xoi') bad('new: the meal is not kept');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-    await stand(p, 'cua'); await p.keyboard.press('KeyE'); await p.click('#dungeon-mates'); await p.waitForTimeout(500);
-    if (await p.evaluate(() => window.__e.dungeon.meals.join()) !== 'xoi,khong,khong') bad('new: the meal does not reach the run');
+    await stand(p, 'cua'); await p.keyboard.press('KeyE'); await p.waitForSelector('#call-friends'); await guild.through(p); await p.waitForTimeout(500);
+    if (await p.evaluate(() => window.__e.dungeon.meals.join()) !== 'xoi,khong,khong,khong') bad('new: the meal does not reach the run');
     // Leaving halfway still pays for the rooms cleared.
     const before = (await saved(p)).dong;
     await p.evaluate(() => { window.__e.state.dg.cleared = 4; });
@@ -134,9 +149,9 @@ fs.mkdirSync(OUT, {recursive: true});
   const rich = {v: 1, dong: 400, earned: 560, runs: 9, wins: 2, tier: 3, lvl: 2, best: {floor: 3, tier: 1, time: 812, chain: 30}, folk: ['bep', 'tho', 'thu'], open: ['hoi'], meals: ['tra'], meal: 'tra', pets: ['vit'], pet: 'vit', decor: ['den'],
     met: {vua: {seen: 5, won: 4, bits: 15, secs: 71}, lo: {seen: 2, won: 1, bits: 3, secs: 133}, cua: {seen: 3, won: 2, bits: 5, secs: 102}, nghe: {seen: 2, won: 1, bits: 1, secs: 160}}, heroes: {red: {runs: 6, wins: 1, boss: 6, kills: 300}}, goals: [], done: 6, swaps: 1, last: [], told: ['c-chao', 'b-ve', 't-ve', 'u-ve', 'r-ve', 'b-gia', 'u-con']};
   const regular = async () => {
-    const p = await open('old', {viewport: {width: 1280, height: 760}}, rich);
+    const p = await open('old', {viewport: {width: 1280, height: 760}}, rich, 'ham');
     await p.click('#inn'); await take(p, 'red');
-    for (const [id, sel, name] of [['bang', '.inn-card', '10-wanted'], ['viec', '.job', '11-jobs'], ['bep', '[data-kind="mon"]', '12-kitchen'], ['tho', '[data-kind="tai"]', '13-forge'], ['thu', '[data-do="dat"]', '14-pets'], ['rua', '[data-kind="do"]', '15-stall'], ['cua', '.tier', '16-gate'], ['be', '.inn-card', '17-trophy'], ['dau', '.mode-card', '18-modes']]) {
+    for (const [id, sel, name] of [['bang', '.job-card', '10-desk'], ['viec', '.job', '11-jobs'], ['bep', '[data-kind="mon"]', '12-kitchen'], ['tho', '[data-kind="tai"]', '13-forge'], ['thu', '[data-do="dat"]', '14-pets'], ['rua', '[data-kind="do"]', '15-stall'], ['cua', '.tier', '16-gate'], ['be', '.inn-card', '17-trophy'], ['dau', '.mode-card', '18-modes']]) {
       await stand(p, id); await p.keyboard.press('KeyE');
       try { await p.waitForSelector('#modal ' + sel, {timeout: 2500}); } catch { bad('old: ' + id + ' does not open'); continue; }
       await p.waitForTimeout(200); await shot(p, name);
@@ -160,19 +175,19 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.evaluate(() => { const [me, d] = window.__e.state.players; me.x = d.x - 40; me.y = d.y; window.__hit = 0; const hurt = Engine.prototype.damage; Engine.prototype.damage = function (i, ...a) { if (i === 1) window.__hit++; return hurt.call(this, i, ...a); }; }); await p.waitForTimeout(400); { const q = await p.evaluate(() => { const [me] = window.__e.state.players, r = document.getElementById('arena').getBoundingClientRect(), a = window.__a; return [r.left + (me.x + 120 - a.camX) * a.zoom * r.width / a.W, r.top + (me.y - a.camY) * a.zoom * r.height / a.H]; }); await p.mouse.move(...q); }
     for (let k = 0; k < 8; k++) { await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(80); }
     await shot(p, '22-yard'); if (!await p.evaluate(() => window.__hit)) bad('old: the straw man is never hit');
-    await p.keyboard.press('Escape'); await p.waitForSelector('.inn-jump'); await shot(p, '23-menu'); await p.click('[data-spot="cua"]'); await p.waitForSelector('#dungeon-mates');
-    await p.click('[data-do="bac"][data-id="3"]'); await p.click('#dungeon-mates'); await p.waitForTimeout(3600); await shot(p, '24-dungeon-pet'); if (await p.evaluate(() => window.__e.state.players[0].tankId) !== 'red') bad('old: somebody else goes down');
+    await p.keyboard.press('Escape'); await p.waitForSelector('.inn-jump'); await shot(p, '23-menu'); await p.click('[data-spot="cua"]'); await p.waitForSelector('.levels');
+    await p.click('[data-do="bac"][data-id="3"]'); await p.waitForTimeout(150); await shot(p, '24-gate-levels'); await guild.through(p); await p.waitForTimeout(3600); await shot(p, '24-dungeon-pet'); if (await p.evaluate(() => window.__e.state.players[0].tankId) !== 'red') bad('old: somebody else goes down');
     if (!await p.evaluate(() => window.__a?.petsAt?.[0])) bad('old: the pet stays at home');
     if (await p.evaluate(() => window.__e.trip.tier) !== 3) bad('old: the level does not reach the run');
     await p.close();
   };
   // ---- A phone, upright and on its side
   const phones = async () => { for (const [tag, opts] of [['tall', devices['iPhone 13']], ['wide', devices['iPhone 13 landscape']]]) {
-    const p = await open(tag, opts, rich);
+    const p = await open(tag, opts, rich, 'ham');
     await shot(p, '30-' + tag + '-title');
     await p.tap('#inn'); await p.waitForSelector('[data-go="sau"]', {state: 'attached'}); await p.evaluate(() => { document.querySelector('[data-go="sau"]').click(); document.querySelector('[data-go="chon"]').click(); }); await p.waitForTimeout(700); await stand(p, 'cua'); await shot(p, '31-' + tag + '-inn');
     if (!await p.evaluate(() => document.getElementById('fire').classList.contains('use'))) bad(tag + ': the big button is no hand at the door');
-    await p.tap('#fire'); await p.waitForSelector('#dungeon-mates'); await p.waitForTimeout(450); await shot(p, '32-' + tag + '-gate');
+    await p.tap('#fire'); await p.waitForSelector('#call-friends'); await p.waitForTimeout(450); await shot(p, '32-' + tag + '-gate');
     await p.tap('#back'); await stand(p, 'tho'); await p.tap('#fire'); await p.waitForSelector('[data-kind="tai"]'); await p.waitForTimeout(450); await shot(p, '33-' + tag + '-forge');
     await p.close();
   } };

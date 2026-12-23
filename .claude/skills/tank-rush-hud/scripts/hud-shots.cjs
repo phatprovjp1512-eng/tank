@@ -22,6 +22,7 @@ const scenes = only.length ? only : ['fight', 'inn', 'royale', 'team', 'quick', 
     page.on('pageerror', e => failed.push(name + ': ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) failed.push(name + ': ' + m.text()); });
     await page.addInitScript(() => { let t = 4242; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; });
+    await require(path.join(root, 'tests/guild.cjs')).hold(page, 'ham');
     await page.goto('file://' + file);
     await page.waitForFunction(() => window.Engine && window.Dungeon);
     await page.evaluate(() => { const step = Engine.prototype.step; window.__step = step; Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; });
@@ -34,12 +35,13 @@ const scenes = only.length ? only : ['fight', 'inn', 'royale', 'team', 'quick', 
     }
     else if (kind === 'yard') { await click('#test-hero'); await page.waitForSelector('[data-test-hero]'); await click('[data-test-hero="' + (hero || 'blade') + '"]'); }
     else {
-      await click('#offline'); await page.waitForSelector('.mode-card');
-      if (hero) await click('[data-hero="' + hero + '"]');
-      await click('.mode-card[data-mode="' + (dungeon ? 'explore' : kind) + '"]');
-      if (dungeon) { await page.waitForSelector('#dungeon-mates'); if (hero) await click('[data-hero="' + hero + '"]'); await click('#dungeon-mates'); }
+      if (dungeon) await require(path.join(root, 'tests/guild.cjs')).go(page, {hero});
+      else {
+        await click('#offline'); await page.waitForSelector('.mode-card'); if (hero) await click('[data-hero="' + hero + '"]');
+        await click('.mode-card[data-mode="' + kind + '"]');
+      }
     }
-    await page.waitForFunction(() => window.__e, null, {timeout: 9000});
+    await page.waitForFunction(() => window.__e, null, {timeout: 9000}); if (dungeon) await page.evaluate(() => { if (__e.tale) __e.tale.auto = true; });   // nobody has to read the story
     if (dungeon) await page.evaluate(kind => {
       const e = __e, s = e.state, T = 64, heroes = () => s.players.filter(p => p.team === 'hero'), run = n => { for (let f = 0; f < n; f++) { for (const p of heroes()) p.invuln = Math.max(p.invuln || 0, .05); __step.call(e, 1 / 60, [{}]); } };
       run(200);

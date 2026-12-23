@@ -11,6 +11,7 @@ try { ({chromium, devices} = require('playwright')); } catch {
   process.exit(0);
 }
 const OUT = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'tank-smoke-'));
+const guild = require('./guild.cjs');
 const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html');
 (async () => {
   const browser = await chromium.launch();
@@ -36,12 +37,15 @@ const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html')
   };
   for (const mode of ['quick', 'explore', 'royale', 'brawl', 'team']) {
     const p = await page(mode, {viewport: {width: 1280, height: 760}});
+    if (mode === 'explore') await guild.hold(p, 'ham');
     await p.goto(URL); await p.waitForTimeout(800);
     await p.click('#offline'); await p.waitForTimeout(300);
     await p.click('.mode-card[data-mode="' + mode + '"]');
-    if (mode === 'explore') await p.click('#dungeon-mates');   // Hầm Ngục asks who comes along
+    // Hội Thợ Săn is a place: the card opens the hall, the job starts at its gate.
+    if (mode === 'explore') { await guild.choose(p); await guild.gate(p); await guild.through(p); }
     await p.waitForTimeout(3500);
     if (mode === 'explore') {
+      await guild.listen(p);
       await p.waitForSelector('#talents:not([hidden]) button', {timeout: 5000});
       await p.keyboard.press('Digit2'); await p.waitForTimeout(300);
       if (await p.isVisible('#talents')) errors.push('explore: the talent cards stay open after a choice');

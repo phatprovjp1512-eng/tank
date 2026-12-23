@@ -16,6 +16,7 @@ Luật phòng, quái, trùm, mạng của Hầm Ngục nằm ở `tank-rush-dung
 | --- | --- |
 | Vì sao một chế độ thấy nông, chán, giống game khác | `design-depth` (`references/depth-and-dynamics.md`, `choice-architecture.md`) |
 | Tài Lẻ, đồ, cấu trúc lượt, thứ giữ lại sau lượt | `roguelike-game-designer` (`references/item-content-design.md`, `meta-progression-unlocks.md`; mẫu trong `templates/`) |
+| Game thấy giống game khác, muốn đổi động tác chính | `tank-rush-identity` trước |
 | Tìm ý tưởng khác hẳn nhau | `exploring-game-design-space`, `gameplay-mechanism-designer` |
 | Đánh đổ một ý tưởng trên giấy trước khi viết code | `stress-testing-game-concepts`, `game-design-reality-check` |
 | Biến ý tưởng thành luật kiểm tra được, chặn cày và tự nổ vô hạn | `implementing-gameplay-invariants` |

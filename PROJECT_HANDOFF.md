@@ -1,5 +1,7 @@
 # Bàn giao Tank Rush cho Codex
 
+> **23/12/2026.** Chế độ chính của game nay là **Hội Thợ Săn**: nhận việc ở bàn tiếp tân, qua cổng, đi một trong 17 chuyến, một mình hoặc cùng bạn. Xem mục đó trong [README.md](README.md) và `.claude/skills/tank-rush-guild/SKILL.md`.
+>
 > **Ghi chú 12/2026.** Tài liệu này mô tả bản xe tăng v2 lúc bàn giao. Từ đó game đã chuyển sang nhân vật chibi cầm súng, có 3 chế độ (Chạy Bo Sinh Tồn, Thám Hiểm Hầm Ngục, Bắn Nhau Nhanh), 3 tim mỗi người, phòng tối đa 12 người và tài khoản Gmail lưu cục bộ. Xem [README.md](README.md) để biết trạng thái hiện tại. Các phần bên dưới giữ lại làm lịch sử.
 
 | Mốc | Giá trị |

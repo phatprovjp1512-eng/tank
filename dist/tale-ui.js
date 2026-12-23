@@ -1,0 +1,100 @@
+// Hội Thợ Săn: the story on the screen (tale.js runs it, this shows it): who speaks,
+// typed out, answers to pick, something called out in the middle of a fight, and the light of a gate
+// that closes over the picture when you step through.
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), {WHO} = Tale, faces = {}, SPEED = 52;
+const HOW = {f: ['chuyen', ['nguoi', 'giac', 'dau']], n: ['quantro', ['nguoi']], t: ['quantro', ['thu']], q: ['quai', ['nho', 'lon', 'trum', 'trumhai']], m: ['chuyen', ['giac', 'dau']]};
+const make = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
+const ICONS = {
+  giay(b) { b('#8a6a48', 8, 4, 18, 26); b('#f6eccb', 9, 5, 16, 24); b('#d9c594', 9, 26, 16, 3); for (let k = 0; k < 5; k++) b('#7d5232', 12, 9 + k * 3, 10 - k % 2 * 3, 1); b('#c5233a', 19, 23, 4, 4); },
+  thu(b) { b('#4a2a78', 6, 8, 22, 18); b('#b07cff', 7, 9, 20, 16); b('#ead6ff', 7, 9, 20, 2); for (let k = 0; k < 9; k++) { b('#7a4cb0', 7 + k, 10 + k, 2, 1); b('#7a4cb0', 25 - k, 10 + k, 2, 1); } b('#ffd84a', 15, 18, 4, 4); },
+  loa(b) { b('#474c5e', 6, 12, 8, 10); b('#98a0b2', 7, 13, 4, 8); for (let k = 0; k < 8; k++) b(k > 5 ? '#c5233a' : '#d6d9d8', 14 + k, 12 - k * .8, 1, 10 + k * 1.6); b('#6b4428', 9, 22, 4, 8); b('#ffd84a', 25, 16, 4, 1); b('#ffd84a', 24, 11, 4, 1); b('#ffd84a', 24, 21, 4, 1); },
+  thung(b) { b('#45291b', 5, 8, 24, 20); b('#8a5c35', 6, 9, 22, 18); for (let k = 0; k < 4; k++) b('#b7874f', 7 + k * 5.4, 10, 4, 16); b('#5a3823', 6, 16, 22, 2); b('#98a0b2', 15, 14, 5, 6); b('#ffffff', 10, 21, 2, 2); b('#ffffff', 22, 21, 2, 2); }
+};
+// The head and shoulders of whoever speaks, 64 x 64. A shadow of somebody is that somebody, dark.
+const face = (id, hero = 'green') => { const w = WHO[id] || WHO.nhatky; return portrait(w.pic, w.shade, hero); };
+function portrait([sheet, kind], shade = false, hero = 'green') {
+  const key = sheet + kind + (shade ? '*' : '') + (sheet === 'h' ? hero : '');
+  if (faces[key]) return faces[key];
+  const el = make(64, 64), c = el.getContext('2d'); c.imageSmoothingEnabled = false;
+  if (sheet === 'x') { c.save(); c.translate(-2, -2); c.scale(2, 2); (ICONS[kind] || ICONS.giay)((color, x, y, a, b) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); }); c.restore(); return faces[key] = el; }
+  let one = null;
+  if (sheet === 'h') { one = make(96, 96); window.HeroArt?.drawHeroSprite(one.getContext('2d'), hero, {aimAngle: .9, walk: 0, moving: false, frame: 0, recoil: 0, time: 0, shield: 0, showShadow: false, ringsHeld: 2, footX: 48, footY: 72, scale: 1}); }
+  else {
+    const [who, sizes] = HOW[sheet] || HOW.f, all = SpriteSheets.manifest.characters[who], info = sizes.map(k => all?.[k]).find(q => q?.rowOrder.includes(kind));
+    if (!info || !SpriteSheets.ready(info.file)) return el;
+    one = make(info.cellW, info.cellH); one.getContext('2d').drawImage(SpriteSheets.images[info.file], 0, -info.rowOrder.indexOf(kind) * info.cellH);
+  }
+  const {width: W, height: H} = one, g = one.getContext('2d'), px = g.getImageData(0, 0, W, H).data;
+  if (shade) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(38, 16, 82, .66)'; g.fillRect(0, 0, W, H); }
+  let x0 = W, x1 = 0, y0 = H, y1 = 0; for (let k = 3; k < px.length; k += 4) if (px[k]) { const x = (k >> 2) % W, y = (k >> 2) / W | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < x0) return el;
+  const people = sheet === 'h' || sheet === 'n' || sheet === 'f' && H < 80, side = people ? 32 : Math.max(x1 - x0, y1 - y0) + 3, mid = (x0 + x1) / 2, k = people ? 2 : Math.min(2, 62 / side), n = Math.ceil(side * k);
+  c.drawImage(one, Math.round(mid - side / 2), people ? y0 - 1 : y0 - 1, side, side, Math.round(32 - n / 2), people ? 64 - n : Math.round(62 - n), n, n);
+  return faces[key] = el;
+}
+const UI = {
+  shown: 0, id: 0, barkId: 0, at: 0, ask: 0, mine: 0,
+  // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
+  sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', pad = false, off = false, press = null, pick = null} = {}) {
+    const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
+    if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
+    else {
+      if (this.id !== now.n) this.open(now, v, hero, press, pick);
+      const all = now.text.length; if (this.shown < all) { const was = this.shown | 0; this.shown = Math.min(all, this.shown + dt * SPEED * (/[.,!?…:]/.test(now.text[was - 1] || '') ? .22 : 1)); if ((this.shown | 0) !== was) { this.type(now.text); if ((this.shown | 0) % 3 === 0 && now.text[this.shown | 0] !== ' ') sound('noi'); } }
+      box.classList.toggle('typed', this.shown >= all);
+      // Several people play: how many have read it, who wants what (tale.js counts).
+      const heads = box.querySelector('.heard'), of = now.of || 1, got = now.got || 0, mine = this.mine === now.n, say = of < 2 || !mine && !got ? '' : (mine ? 'Chờ mọi người ' : now.options ? 'Đã chọn ' : 'Đã đọc ') + Math.max(got, mine ? 1 : 0) + '/' + of;
+      heads.hidden = !say; if (heads.textContent !== say) heads.textContent = say;
+      if (now.options && of > 1) box.querySelectorAll('.picks button').forEach((b, k) => { const n = String(now.votes?.[k] || ''); if ((b.dataset.votes || '') !== n) b.dataset.votes = n; });
+      const left = box.querySelector('.left'); left.hidden = !now.all; if (now.all) left.style.width = now.left / now.all * 100 + '%';
+    }
+    const b = v && !v.held ? v.bark : null;
+    if (!b) { if (!bark.hidden) { bark.hidden = true; this.barkId = 0; } }
+    else if (this.barkId !== b.n) { this.barkId = b.n; const w = WHO[b.who] || WHO.nhatky; show(bark.querySelector('canvas'), face(b.who, hero)); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
+    bark.classList.toggle('up', !box.hidden);
+  },
+  open(q, v, hero, press, pick) {
+    const box = $('tale'), w = WHO[q.who] || WHO.nhatky, same = !box.hidden && this.who === q.who;
+    this.id = q.n; this.shown = 0; this.who = q.who; this.at = performance.now();
+    show(box.querySelector('canvas'), face(q.who, hero)); const n = box.querySelector('.name'); n.textContent = w.name; n.style.color = w.color;
+    box.classList.toggle('live', !!q.all); box.classList.toggle('asking', !!q.options);
+    const picks = box.querySelector('.picks'); picks.innerHTML = '';
+    (q.options || []).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<kbd>' + (k + 1) + '</kbd><strong></strong><small></small>'; b.querySelector('strong').textContent = o.t; b.querySelector('small').textContent = o.s || ''; press?.(b, () => pick(k)); picks.append(b); });
+    box.hidden = false; if (!same) { box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; }
+    this.type(q.text);
+  },
+  type(text) { const p = $('tale').querySelector('p'), k = this.shown | 0; p.children[0].textContent = text.slice(0, k); p.children[1].textContent = text.slice(k); },
+  // E, Space, a tap: the first finishes the sentence, the next goes on. k: which answer.
+  go(tale, k = -1) {
+    const v = tale?.v, now = v?.ask || v?.line; if (!now) return false;
+    if (performance.now() - this.at < 160) return true;   // the press that ended the fight is not an answer
+    if (this.id === now.n && this.shown < now.text.length && (k < 0 || !v.ask)) { this.shown = now.text.length; this.type(now.text); return true; }
+    if (v.ask) { if (k < 0 && v.ask.options.length > 1) return true; k = Math.max(0, k); }
+    this.mine = now.n; tale.next(k); return true;
+  },
+  clear() { $('tale').hidden = $('bark').hidden = true; this.id = this.barkId = this.mine = 0; },
+
+  // The light of the gate: rings of its colour grow over the picture, then `then` runs, then they open again.
+  warp(hues, then, calm = matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const el = $('warp'), c = el.getContext('2d'), W = el.width, H = el.height, far = Math.hypot(W, H) / 2 + 6, t0 = performance.now(); let done = false;
+    el.hidden = false;
+    const draw = now => {
+      const t = (now - t0) / 1000, k = Math.min(1, t / .55), out = Math.max(0, (t - .72) / .5);
+      c.clearRect(0, 0, W, H);
+      if (calm) { c.globalAlpha = Math.max(0, out ? 1 - out : k); c.fillStyle = hues[0]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+      else for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+        const dx = x - W / 2, dy = (y - H / 2) * 1.2, d = Math.hypot(dx, dy) + Math.sin(Math.atan2(dy, dx) * 5 + t * 9) * 4;
+        if (d > far * k * k * 1.12 || d < far * out * out * 1.12) continue;
+        c.fillStyle = hues[((d / 9 - t * 9) % 4 + 4) % 4 | 0]; c.fillRect(x, y, 2, 2);
+      }
+      if (!done && t > .6) { done = true; then(); }
+      if (out < 1) requestAnimationFrame(draw); else el.hidden = true;
+    };
+    requestAnimationFrame(draw);
+  }
+};
+const show = (el, art) => { const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, el.width, el.height); c.drawImage(art, 0, 0, el.width, el.height); };
+globalThis.TaleUI = Object.assign(UI, {face, portrait, show});
+})();

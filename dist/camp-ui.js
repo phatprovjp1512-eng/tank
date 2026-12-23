@@ -67,16 +67,12 @@ function hero(j, st, body, open = true) {
     '<div class="foot">' + go('lai', 'Xem cả quán') + go('chon', open ? 'Chọn ' + st.name : 'Sắp mở', 'yellow', open ? '' : ' disabled') + '</div>';
 }
 
-// The way down: how hard, what was eaten, who waits there, who comes along.
-function gate(j) {
+// How hard the old dungeon is, for whoever has been to the bottom of it: nobody else has a choice yet.
+function levels(j) {
+  if (!j.tier) return '';
   const chips = TIERS.map((t, k) => '<button type="button" data-do="bac" data-id="' + k + '" class="tier' + (k === j.lvl ? ' on' : '') + '"' + (k > j.tier ? ' disabled title="Phá đảo Bậc ' + (k - 1) + ' để mở"' : ' title="' + t.name + '"') + '>' + k + '</button>').join('');
-  const rules = j.lvl ? '<ul class="rules">' + TIERS.slice(1, j.lvl + 1).map(t => '<li><b>' + t.name + '</b> ' + t.text + '</li>').join('') + '</ul>' : '<p class="note">Bậc 0: hầm như mọi ngày.' + (j.tier ? '' : ' Phá đảo để mở Bậc 1.') + '</p>';
-  const meals = Object.keys(MEALS).filter(id => J.mealOpen(j, id));
-  const food = meals.length > 1 ? '<div class="chips" role="group" aria-label="Món ăn">' + meals.map(id => '<button type="button" data-do="an" data-id="' + id + '" class="chip' + (j.meal === id ? ' on' : '') + '">' + dish(id) + MEALS[id].name + '</button>').join('') + '</div><p class="note"><b class="good">' + MEALS[j.meal].good + '</b> · <b class="bad">' + MEALS[j.meal].bad + '</b></p>' : '';
-  const route = '<div class="route">' + FLOORS.map((pair, k) => '<span><small>Tầng ' + (k + 1) + '</small>' + pair.map(id => trophy(id, !j.met[id]?.won)).join('<i>hoặc</i>') + '</span>').join('') + '</div>';
-  return route + '<div class="gate"><section><h3>Bậc khó</h3><div class="chips">' + chips + '</div>' + rules + (j.lvl ? '<p class="note">Đồng Cổ nhận thêm ' + j.lvl * 10 + '%</p>' : '') + '</section>' +
-    (food ? '<section><h3>Ăn gì trước khi đi</h3>' + food + '</section>' : '<section><h3>Nhắc nhau</h3><p class="note">Cửa khoá tới khi phòng sạch quái. Vệt đỏ dưới đất: bước ra ngoài.</p><p class="note">Bạn gục: đứng cạnh vài giây là bạn dậy. Cả đội gục mới thua.</p></section>') + '</div>' +
-    '<div class="dungeon-go"><button class="yellow" id="dungeon-mates">Đi cùng 2 đồng đội máy</button><button class="match-btn" id="dungeon-room">Rủ bạn bè (tạo phòng)</button><button id="dungeon-solo">Đi một mình</button></div>';
+  const rules = j.lvl ? '<ul class="rules">' + TIERS.slice(1, j.lvl + 1).map(t => '<li><b>' + t.name + '</b> ' + t.text + '</li>').join('') + '</ul>' : '<p class="note">Bậc 0: hầm như mọi ngày.</p>';
+  return '<div class="levels"><p class="ask">Bậc khó' + (j.lvl ? ' · Đồng Cổ nhận thêm ' + j.lvl * 10 + '%' : '') + '</p><div class="chips">' + chips + '</div>' + rules + '</div>';
 }
 
 function bosses(j) {
@@ -94,7 +90,7 @@ function jobs(j) {
   return '<p>Ba việc một lúc. Xong việc nào trả Đồng Cổ việc đó, không hết hạn.</p><div class="jobs">' + j.goals.map(g => { const G = J.GOALS[g.k];
     return '<div class="job"><div><strong>' + G.name + '</strong><p>' + J.goalText(g) + '</p>' + bar(g.n, g.n, G.need) + '</div><span class="pay"><i class="dong"></i>' + G.dong + '<small>' + g.n + '/' + G.need + '</small></span>' + (j.swaps ? '<button type="button" data-do="doi" data-id="' + g.k + '" class="small-text">Đổi việc</button>' : '') + '</div>'; }).join('') + '</div>' +
     '<p class="note">' + (j.swaps ? 'Đổi được 1 việc cho tới chuyến sau.' : 'Đã đổi việc. Đi một chuyến rồi đổi tiếp.') + '</p>' +
-    '<div class="stats"><span><b>' + j.runs + '</b>chuyến</span><span><b>' + j.wins + '</b>phá đảo</span><span><b>' + j.done + '</b>việc xong</span><span><b>' + j.earned + '</b>Đồng Cổ đã kiếm</span>' + (j.best.time ? '<span><b>' + mmss(j.best.time) + '</b>nhanh nhất · Bậc ' + j.best.tier + '</span>' : '') + '</div>';
+    '<div class="stats"><span><b>' + j.runs + '</b>chuyến</span><span><b>' + j.wins + '</b>chuyến xong</span><span><b>' + j.done + '</b>việc xong</span><span><b>' + j.earned + '</b>Đồng Cổ đã kiếm</span>' + (j.best.time ? '<span><b>' + mmss(j.best.time) + '</b>nhanh nhất · Bậc ' + j.best.tier + '</span>' : '') + '</div>';
 }
 
 function kitchen(j) {
@@ -125,17 +121,88 @@ function stall(j) {
     card(art[id] ? thing(art[id]) : '<span class="rug"></span>', d.name, d.text, j.decor.includes(id) ? '<em class="done">Đã bày</em>' : buy(j, 'do', id, d.cost), j.decor.includes(id) ? 'on' : '')).join('') + '</div>';
 }
 
+// What is new after a trip, and how far the goals on the wall got.
+function tidings(news) {
+  return news.filter(n => n.k !== 'chuong').map(n => n.k === 'nguoi' ? sheetCell('nguoi', n.id, 6) + '<div><strong>' + NAMES[n.id] + ' đã về Hội!</strong><p>' + HOME[n.id] + '</p></div>' :
+    n.k === 'thu' ? sheetCell('thu', n.id, 0) + '<div><strong>' + n.text + '</strong><p>Tới chuồng thú để dắt đi.</p></div>' :
+    n.k === 'bac' ? '<span class="rank">' + n.id + '</span><div><strong>Mở ' + n.text + '</strong><p>' + TIERS[+n.id].text + '. Chọn ở cổng, khi nhận việc Xuống Tận Đáy.</p></div>' :
+    '<span class="rank">★</span><div><strong>' + J.heroName(n.id) + ': ' + n.text + '</strong><p>Danh hiệu mới, ghi dưới tên trong Hội.</p></div>').map(h => '<div class="news">' + h + '</div>').join('');
+}
+const moved = goals => goals.map(g => '<div class="job' + (g.done ? ' done' : g.to > g.from ? ' moved' : '') + '"><div><strong>' + g.name + '</strong><p>' + g.text + '</p>' + bar(g.from, g.to, g.need) + '</div><span class="pay">' + (g.done ? 'Xong!' : g.to + '/' + g.need) + '</span></div>').join('');
 // After a run: what it paid, line by line, the jobs that moved, who came home, what to save for.
 function receipt(r, j) {
   if (!r) return '';
-  const news = r.news.filter(n => n.k !== 'chuong').map(n => n.k === 'nguoi' ? sheetCell('nguoi', n.id, 6) + '<div><strong>' + NAMES[n.id] + ' đã về quán!</strong><p>' + HOME[n.id] + '</p></div>' :
-    n.k === 'thu' ? sheetCell('thu', n.id, 0) + '<div><strong>' + n.text + '</strong><p>Tới chuồng thú để dắt đi.</p></div>' :
-    n.k === 'bac' ? '<span class="rank">' + n.id + '</span><div><strong>Mở ' + n.text + '</strong><p>' + TIERS[+n.id].text + '. Chọn ở cửa hầm.</p></div>' :
-    '<span class="rank">★</span><div><strong>' + J.heroName(n.id) + ': ' + n.text + '</strong><p>Danh hiệu mới, ghi dưới tên trong quán.</p></div>').map(h => '<div class="news">' + h + '</div>').join('');
   const lines = r.paid.map((q, k) => '<li style="--k:' + k + '"><span>' + q.text + '</span><b>+' + q.n + '</b></li>').join('');
-  const goals = r.goals.map(g => '<div class="job' + (g.done ? ' done' : g.to > g.from ? ' moved' : '') + '"><div><strong>' + g.name + '</strong><p>' + g.text + '</p>' + bar(g.from, g.to, g.need) + '</div><span class="pay">' + (g.done ? 'Xong!' : g.to + '/' + g.need) + '</span></div>').join('');
+  const goals = moved(r.goals);
   const next = r.next ? '<p class="next">Đang để dành: <b>' + r.next.name + '</b> <span class="bar"><i style="width:' + Math.min(100, j.dong / r.next.cost * 100) + '%"></i></span> ' + Math.min(j.dong, r.next.cost) + '/' + r.next.cost + (j.dong >= r.next.cost ? ' · đủ rồi!' : '') + '</p>' : '';
-  return news + '<div class="receipt"><section><h3>Đồng Cổ mang về</h3><ul>' + (lines || '<li><span>Chưa dọn được phòng nào</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section><section><h3>Việc đang làm</h3><div class="jobs">' + goals + '</div></section></div>' + next;
+  return tidings(r.news) + '<div class="receipt"><section><h3>Đồng Cổ mang về</h3><ul>' + (lines || '<li><span>Chưa dọn được phòng nào</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section><section><h3>Việc đang làm</h3><div class="jobs">' + goals + '</div></section></div>' + next;
 }
-globalThis.CampUI = {gate, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES, choose, hero};
+// ---- Hội Thợ Săn: the desk of Cô Mận, a job in full, the gate, the slip after a trip ------------------
+const LOOK = {ho: ['#7fc0b0', '#3a6a5a'], mui: ['#8a98c8', '#2a3a68'], dong: ['#e0b860', '#6a8a3a'], rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633'], nhot: ['#8c86c0', '#bf5c84'], duong: ['#7aa858', '#5a4a30'], bien: ['#3d7fb0', '#102650'], lang: ['#d08a50', '#3a2e50'], phu: ['#4a5a8a', '#1b1a2c'], guong: ['#7a70b8', '#171332'], ham: ['#6a5a78', '#1c1630'], dao: ['#8fd0e8', '#3f8a5a']};
+const R_ = q => Quests.RANKS[q.rank], look = q => { const [a, b] = LOOK[q.land || q.id]; return '--rank:' + R_(q).color + ';--a:' + a + ';--b:' + b; };
+const artOf = q => q.kind === 'hunt' ? trophy(q.boss, false) : '<canvas width="64" height="64" data-face="' + q.face.join() + (q.shade ? ',1' : '') + '"></canvas>';
+// Pictures of people cannot go through innerHTML: fill them in once the panel is up.
+const faces = root => { for (const el of root.querySelectorAll('canvas[data-face]')) { const [sheet, kind, shade] = el.dataset.face.split(','); TaleUI.show(el, TaleUI.portrait([sheet, kind], !!shade, kind)); } };
+const words = (html, on = true) => { let k = 0; return on ? html.split(/(<[^>]+>|\s+)/).map(w => !w || /^(<|\s)/.test(w) ? w : '<span style="--k:' + k++ + '">' + w + '</span>').join('') : html; };
+const talk = (html, shade) => '<div class="talk"><canvas width="64" height="64" data-face="f,man' + (shade ? ',1' : '') + '"></canvas><div class="bubble" id="man-says">' + html + '</div></div>';
+const LEVEL = {B: 'việc nhẹ', A: 'coi chừng', S: 'nguy hiểm'};
+// So many heads: solid for the ones a job needs.
+const heads = n => '<i class="heads">' + '<b></b>'.repeat(n) + '</i>', needs = R => R.need > 1 ? 'cần ' + R.need + ' người' : 'một mình cũng được';
+function jobCard(j, q, k) {
+  const G = j.guild, on = j.quest === q.id, done = G.done.includes(q.id);
+  return '<button type="button" class="job-card' + (on ? ' on' : '') + '" data-job="' + q.id + '" style="--k:' + k + ';' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + R_(q).pay + ' Đồng Cổ</small><small class="crowd">' + heads(R_(q).need) + needs(R_(q)) + '</small></span><b class="seal">' + q.rank + '</b>' + (on ? '<i class="stamp" style="border-color:#2b8a3e;color:#2b8a3e">ĐANG NHẬN</i>' : done ? '<i class="stamp">XONG</i>' : '') + '</button>';
+}
+// The jobs somebody can take now, ids: today's, the one already held, the purple one once it can be read.
+function jobsOf(j) {
+  const G = j.guild, ids = G.all ? Quests.LIST.map(q => q.id) : Quests.today();
+  if (!G.all && G.shards.length >= Quests.NEED) ids.push('guong');
+  if (j.quest && !ids.includes(j.quest)) ids.unshift(j.quest);
+  return ids;
+}
+// In a room of friends: the job of the whole party; the host taps it for the others there are.
+function roomJob(j, id, host, open) {
+  const q = Quests.get(id), R = R_(q), tag = host ? 'button type="button" id="room-job"' : 'div';
+  return '<' + tag + ' class="job-card room' + (open ? ' open' : '') + '" style="' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + ' · ' + R.word + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + (R.need > 1 ? 'cần đủ ' + R.need + ' người, thiếu thì thợ săn máy đi thay' : 'từ 1 người') + '</small></span><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b>' + (host ? '<i class="more">' + (open ? 'Đóng' : 'Đổi việc') + '</i>' : '') + '</' + tag.split(' ')[0] + '>' +
+    (open ? '<div class="job-list">' + jobsOf(j).map(Quests.get).map(o => '<button type="button" data-job="' + o.id + '"' + (o === q ? ' class="on"' : '') + ' style="' + look(o) + '"><b class="seal">' + (o.rank === 'X' ? '?' : o.rank) + '</b><span><strong>' + o.title + '</strong><small>' + o.type + ' · ' + o.time + '</small></span></button>').join('') + '</div>' : '');
+}
+// first: she has not read today's list to you yet: word by word, card by card.
+function counter(j, first) {
+  const G = j.guild, ids = G.all ? Quests.LIST.filter(q => q.rank !== 'X').map(q => q.id) : Quests.today(), jobs = ids.map(Quests.get), left = jobs.filter(q => !G.done.includes(q.id)).length, n = G.shards.length, open = n >= Quests.NEED || G.all; let k = 0;
+  const hello = first ? 'Chào bạn! Nhiệm vụ của ngày hôm nay, <b>' + Quests.dayName() + '</b>, là…' : !left ? 'Bạn làm hết việc hôm nay rồi đó! Muốn đi lại việc nào thì em vẫn mở cổng.' : j.quest ? 'Bạn đang nhận “<b>' + Quests.get(j.quest).title + '</b>”. Muốn đổi việc khác thì cứ chọn.' : 'Hôm nay còn <b>' + left + '</b> việc. Rê vào việc nào em đọc việc đó.';
+  const missing = Object.keys(Quests.SHARDS).filter(id => !G.shards.includes(id)), rumour = missing[(new Date().getDate() + n) % missing.length], X = Quests.get('guong');
+  return '<div class="desk">' + talk(words(hello, first)) +
+    '<div class="board">' + ['B', 'A', 'S'].map(r => '<div class="col" style="--rank:' + Quests.RANKS[r].color + '"><h3>' + Quests.RANKS[r].name + '<small>' + LEVEL[r] + ' · ' + (r === 'S' ? 'đủ ' : 'từ ') + Quests.RANKS[r].need + ' người <i class="gate-dot"></i>' + '</small></h3>' + jobs.filter(q => q.rank === r).map(q => jobCard(j, q, first ? 1 + k++ : 0)).join('') + '</div>').join('') +
+    '<button type="button" class="job-card secret" data-job="guong"' + (open ? '' : ' data-shut="1"') + ' style="--k:' + (first ? 2 + k : 0) + ';' + look(X) + '"><span class="art">' + (open ? artOf(X) : '<b style="font-size:1.9rem;color:#c08bff">?</b>') + '</span><span><em>Bí mật · cổng tím</em><strong>' + (open ? X.title : '? ? ?') + '</strong><small>' +
+      (open ? 'Ba mảnh thư ghép lại rồi. Chữ này… giống chữ em.' : 'Cần ba mảnh thư tím' + (rumour ? '. Nghe đồn có một mảnh ' + Quests.SHARDS[rumour] + '.' : '.')) + '</small></span><span class="shards">' + [0, 1, 2].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span></button></div>' +
+    '<div class="foot-row"><label><input type="checkbox" id="all-jobs"' + (G.all ? ' checked' : '') + '>Mở hết ' + Quests.LIST.length + ' việc (để thử), kể cả việc bí mật</label>' + purse(j) + '</div></div>';
+}
+// At the gate: who is coming. me: your hero; crew: the others, ids; name(id).
+function party(j, id, me, crew, name) {
+  const q = Quests.get(id), R = R_(q), have = 1 + crew.length, short = Math.max(0, R.need - have), all = [me, ...crew], rest = Camp.ORDER.filter(h => h !== me);
+  const says = short ? 'Việc cấp ' + (q.rank === 'X' ? 'này' : q.rank) + ' phải đủ <b>' + R.need + '</b> người cổng mới mở hết. ' + (short === R.need - 1 ? 'Rủ ai, hay để em gọi giùm?' : 'Còn thiếu <b>' + short + '</b> người nữa thôi.') :
+    q.rank === 'X' ? 'Đi… cẩn thận nha. Em chờ. Cả hai đứa em chờ.' : R.need === 1 && have === 1 ? 'Việc này một mình cũng làm được. Buồn thì rủ thêm người cho vui.' : 'Đủ người rồi đó! ' + {B: 'Đi sớm về sớm nha.', A: 'Hai người nhớ đứng gần nhau nha.', S: 'Cái này em lo thiệt đó. Nhớ kéo nhau về đủ.'}[q.rank];
+  const seat = k => { const h = all[k], must = k < R.need; return '<div class="seat' + (h ? ' on' : must ? ' must' : '') + '">' + (h ? '<canvas width="64" height="64" data-face="h,' + h + '"></canvas><strong>' + name(h) + '</strong><small>' + (k ? 'đi cùng' : 'bạn') + '</small>' : '<span>' + (must ? '!' : '+') + '</span><strong>' + (must ? 'Còn thiếu' : 'Trống') + '</strong><small>' + (must ? 'phải có người' : 'rủ thêm cũng được') + '</small>') + '</div>'; };
+  return '<div class="desk gate-desk" style="' + look(q) + '">' + talk(words(says)) + '<div class="party"><p class="kind"><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b><strong>' + q.title + '</strong><span>' + q.type + ' · ' + q.time + ' · ' + (short ? have + '/' + R.need : have) + ' người</span></p><div class="seats">' + [0, 1, 2, 3].map(seat).join('') + '</div>' +
+    (q.kind === 'dungeon' ? levels(j) : '') +
+    '<p class="ask">Chạm vào ai để rủ, chạm lần nữa thì thôi:</p><div class="mates">' + rest.map(h => '<button type="button" data-mate="' + h + '" class="' + (crew.includes(h) ? 'on' : '') + '"' + (!crew.includes(h) && have >= Quests.PARTY ? ' disabled' : '') + ' aria-pressed="' + crew.includes(h) + '"><canvas width="64" height="64" data-face="h,' + h + '"></canvas><span>' + name(h) + '</span></button>').join('') + '</div></div>' +
+    '<div class="go three">' + (short ? '<button type="button" class="yellow" id="call-mates">Nhờ Cô Mận gọi thêm ' + short + ' người</button>' : '<button type="button" class="yellow" id="go-trip">Bước qua cổng · ' + have + ' người</button>') + '<button type="button" id="call-friends">Mời bạn bè đi cùng</button><button type="button" id="other-quest">Đổi việc khác</button></div><p class="fine">Thợ săn trong Hội do máy chơi. Mời bạn bè thì mở một phòng, bạn vào bằng mã và thế chỗ máy.</p></div>';
+}
+// One job in full, at the desk.
+function sheet(j, id) {
+  const q = Quests.get(id), R = R_(q), on = j.quest === id, done = j.guild.done.includes(id), n = j.guild.count[id] || 0;
+  const go = '<div class="go"><button type="button" class="yellow" id="take-job">' + (on ? 'Tới cổng thôi' : 'Nhận việc này') + '</button><button type="button" id="other-quest">Xem việc khác</button></div>';
+  return '<div class="desk">' + talk(words(q.say)) + '<div class="sheet" style="' + look(q) + '"><h3>' + q.title + '</h3><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b><p class="kind">' + q.type + ' · người nhờ: ' + q.from + '</p><p>' + q.text + '</p><ul>' + q.todo.map(v => '<li>' + v + '</li>').join('') + '</ul><p class="hint"><b>Mách:</b> ' + q.hint + '</p>' +
+    '<div class="pay-row"><span><i class="dong"></i> ' + (done ? Math.round(R.pay / 2) + ' (làm lại trong ngày)' : R.pay + (n ? '' : ' +10 lần đầu')) + '</span><span>⏱ ' + q.time + '</span><span>' + heads(R.need) + (R.need > 1 ? 'Cần đủ ' + R.need + ' người' : 'Từ 1 người') + '</span><span><i class="gate-dot"></i>' + R.word + '</span>' + (Quests.SHARDS[id] && !j.guild.shards.includes(id) ? '<span style="color:#7a3cc0">Nghe đồn có thứ gì màu tím ' + Quests.SHARDS[id] + '</span>' : '') + '</div></div>' + go + '</div>';
+}
+// After a trip: how it ended, what it paid.
+function spoils(r, j) {
+  if (!r) return '';
+  const q = r.quest, need = Quests.NEED - j.guild.shards.length, wall = (r.goals || []).filter(g => g.to > g.from);
+  return (r.end ? '<div class="ending" style="--rank:' + R_(q).color + '">' + (q.kind === 'hunt' ? '<canvas width="64" height="64" data-face="q,' + q.boss + '"></canvas>' : '<canvas width="64" height="64" data-face="' + q.face.join() + '"></canvas>') + '<div><p>' + r.end + '</p>' + (r.keep ? '<small>Lên kệ của Hội: ' + r.keep + '</small>' : '') + '</div></div>' : '') +
+    (r.shard ? '<div class="news violet"><div class="shards">' + [0, 1, 2].map(k => '<i class="' + (k < j.guild.shards.length ? 'on' : '') + '"></i>').join('') + '</div><div><strong>Một mảnh thư tím</strong><p>' + (need > 0 ? 'Còn ' + need + ' mảnh nữa là đọc được.' : 'Đủ ba mảnh! Đem cho Cô Mận xem đi.') + '</p></div></div>' : '') +
+    tidings(r.news || []) +
+    (r.friend ? '<div class="news">' + sheetCell('nguoi', r.friend, 6) + '<div><strong>' + NAMES[r.friend] + ' đã về Hội!</strong><p>' + HOME[r.friend] + '</p></div></div>' : '') +
+    '<div class="receipt"' + (wall.length ? '' : ' style="grid-template-columns:1fr"') + '><section><h3>Đồng Cổ mang về</h3><ul>' + (r.paid.map((v, k) => '<li style="--k:' + k + '"><span>' + v.text + '</span><b>+' + v.n + '</b></li>').join('') || '<li><span>Chuyến này về tay không</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section>' + (wall.length ? '<section><h3>Việc đang treo</h3><div class="jobs">' + moved(wall) + '</div></section>' : '') + '</div>';
+}
+globalThis.CampUI = {jobsOf, roomJob, counter, sheet, party, spoils, faces, words, levels, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES, choose, hero};
 })();

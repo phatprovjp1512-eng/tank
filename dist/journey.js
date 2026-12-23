@@ -34,7 +34,7 @@
     lan: {name: 'Đầu Lân', text: 'Múa một mình mỗi khi bạn về', cost: 60}
   };
   // Titles of a hero: 1 point a boss, 2 more for a whole run.
-  const RANKS = [[0, 'Người Mới'], [2, 'Quen Đường'], [7, 'Thạo Hầm'], [15, 'Cứng Tay'], [30, 'Lão Làng'], [50, 'Huyền Thoại Quán Trọ']];
+  const RANKS = [[0, 'Người Mới'], [2, 'Quen Đường'], [7, 'Thạo Hầm'], [15, 'Cứng Tay'], [30, 'Lão Làng'], [50, 'Huyền Thoại Của Hội']];
 
   // ---- Goals ------------------------------------------------------------------------------------------
   // Three at a time. add(run): how much this run adds. ok(j): whether it can be asked for yet.
@@ -159,20 +159,54 @@
       hero: p.tankId, kills, saves, falls, perks, pairs: once.reduce((n, id, k) => n + globalThis.DungeonTalents.partners(id, once.slice(0, k)).length, 0), meal,
       boss: room >= 0 && +d.seen[room] >= 2 ? s.plan.boss : ''};
   }
+  // A boss beaten: its page in the book, and the little one that follows you home after so many.
+  function beaten(j, [kind, got, secs], news) {
+    const m = j.met[kind] ??= {seen: 0, won: 0, bits: 0, secs: 0};
+    m.seen++; m.won++; m.bits |= got; if (secs) m.secs = m.secs ? Math.min(m.secs, secs) : secs;
+    for (const [id, pet] of Object.entries(PETS)) if (pet.boss === kind && m.won >= pet.times && !j.pets.includes(id)) { j.pets.push(id); news.push({k: 'thu', id, text: pet.name + ' theo bạn về Hội'}); }
+  }
+  // What every trip moves, wherever it went: the count and the title of the hero, the three goals.
+  function legend(j, run) {
+    const h = j.heroes[run.hero] ??= {runs: 0, wins: 0, boss: 0, kills: 0}, before = rank(j, run.hero).k;
+    j.runs++; h.runs++; h.kills += run.kills; h.boss += run.deeds.length;
+    return before;   // the title before this trip
+  }
+  function follow(j, run, before, pay, news, random) {
+    // Goals: what moved, what is done. A finished one makes room for a new one.
+    const goals = j.goals.map(g => {
+      const G = GOALS[g.k], from = g.n;
+      if (!g.p || g.p === run.hero) g.n = Math.min(G.need, g.n + Math.max(0, Math.round(G.add(run, j))));
+      return {k: g.k, p: g.p, name: G.name, text: goalText(g), from, to: g.n, need: G.need, dong: G.dong, done: g.n >= G.need};
+    });
+    for (const g of goals) if (g.done) { j.done++; pay('Việc đang treo: ' + g.name, g.dong); }
+    j.goals = j.goals.filter(g => g.n < GOALS[g.k].need);
+    j.swaps = 1;
+    deal(j, goals.filter(g => g.done).map(g => g.k), random);
+    const after = rank(j, run.hero);
+    if (after.k > before) news.push({k: 'danh', id: run.hero, text: after.name});
+    return goals;
+  }
+  // A trip of the guild that is not the old dungeon: no rooms, no floors, no level. run: what read()
+  // gives, or a part of it (the island has no monsters). The caller pays for the job itself.
+  function stroll(j, run, random) {
+    run = {won: false, coins: 0, deeds: [], kills: 0, saves: 0, falls: 0, perks: [], pairs: 0, meal: 'khong', ...run, floor: 0, cleared: 0, tier: 0};
+    const paid = [], news = [], pay = (text, n) => { if (n > 0) { paid.push({text, n}); j.dong = Math.min(MAX, j.dong + n); j.earned = Math.min(MAX, j.earned + n); } };
+    const before = legend(j, run);
+    for (const d of run.deeds) beaten(j, d, news);
+    return {goals: follow(j, run, before, pay, news, random), paid, news};
+  }
   // Writes one run into the journey, once. Returns the receipt: lines of what it paid and news.
   function record(j, run, random) {
     if (j.last.includes(run.id)) return null;
     j.last = [...j.last, run.id].slice(-12);
     const paid = [], news = [], pay = (text, n) => { if (n > 0) { paid.push({text, n}); j.dong = Math.min(MAX, j.dong + n); j.earned = Math.min(MAX, j.earned + n); } };
-    const extra = 1 + 0.1 * run.tier, h = j.heroes[run.hero] ??= {runs: 0, wins: 0, boss: 0, kills: 0}, before = rank(j, run.hero).k;
-    j.runs++; h.runs++; h.kills += run.kills; h.boss += run.deeds.length;
+    const extra = 1 + 0.1 * run.tier, before = legend(j, run), h = j.heroes[run.hero];
     pay('Dọn ' + run.cleared + ' phòng', Math.round(run.cleared * extra));
     run.deeds.forEach(([kind, got, secs], k) => {
-      const m = j.met[kind] ??= {seen: 0, won: 0, bits: 0, secs: 0}, first = !m.won, more = got & ~m.bits & ~1;
+      const m = j.met[kind], first = !m?.won, more = got & ~(m?.bits || 0) & ~1;
       pay('Hạ ' + DEFS[kind].name + (first ? ' (lần đầu)' : ''), Math.round((8 + 3 * k) * extra) + (first ? 6 : 0));
       for (const [n, d] of DEEDS.entries()) if (more >> n & 1) { pay('Huy chương ' + d.name + ' · ' + DEFS[kind].name, 4); news.push({k: 'chuong', id: kind, text: d.name + ' · ' + DEFS[kind].name}); }
-      m.seen++; m.won++; m.bits |= got; m.secs = m.secs ? Math.min(m.secs, secs) : secs;
-      for (const [id, pet] of Object.entries(PETS)) if (pet.boss === kind && m.won >= pet.times && !j.pets.includes(id)) { j.pets.push(id); news.push({k: 'thu', id, text: pet.name + ' theo bạn về quán'}); }
+      beaten(j, [kind, got, secs], news);
     });
     if (run.boss && !run.deeds.some(d => d[0] === run.boss)) (j.met[run.boss] ??= {seen: 0, won: 0, bits: 0, secs: 0}).seen++;
     if (FOLK_IDS.includes(run.saved) && !j.folk.includes(run.saved)) { j.folk.push(run.saved); news.push({k: 'nguoi', id: run.saved, text: ''}); pay('Cứu người về quán', 6); }
@@ -183,20 +217,9 @@
       if (run.tier > j.best.tier || run.tier === j.best.tier && (!j.best.time || run.secs < j.best.time)) { j.best.time = run.secs; j.best.tier = run.tier; }
     }
     j.best.floor = Math.max(j.best.floor, run.floor);
-    // Goals: what moved, what is done. A finished one makes room for a new one.
-    const goals = j.goals.map(g => {
-      const G = GOALS[g.k], from = g.n;
-      if (!g.p || g.p === run.hero) g.n = Math.min(G.need, g.n + Math.max(0, Math.round(G.add(run, j))));
-      return {k: g.k, p: g.p, name: G.name, text: goalText(g), from, to: g.n, need: G.need, dong: G.dong, done: g.n >= G.need};
-    });
-    for (const g of goals) if (g.done) { j.done++; pay('Xong việc: ' + g.name, g.dong); }
-    j.goals = j.goals.filter(g => g.n < GOALS[g.k].need);
-    j.swaps = 1;
-    deal(j, goals.filter(g => g.done).map(g => g.k), random);
-    const after = rank(j, run.hero);
-    if (after.k > before) news.push({k: 'danh', id: run.hero, text: after.name});
+    const goals = follow(j, run, before, pay, news, random);
     return {paid, total: paid.reduce((n, q) => n + q.n, 0), news, goals, next: next(j)};
   }
 
-  globalThis.Journey = {PETS, DECOR, RANKS, GOALS, FOLK_IDS, BOSSES, HEROES, fresh, load, text, deal, swap, goalText, mealOpen, rank, price, buy, next, trip, read, record, bits, heroName: null};
+  globalThis.Journey = {PETS, DECOR, RANKS, GOALS, FOLK_IDS, BOSSES, HEROES, fresh, load, text, deal, swap, goalText, mealOpen, rank, price, buy, next, trip, read, record, stroll, bits, heroName: null};
 })();

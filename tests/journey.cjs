@@ -103,6 +103,19 @@ for (const bad of ['', '{', '[]', '7', 'null', '{"v":1}', '{"dong":-5,"tier":99,
   }
   C.decor = [];
 }
+// A trip of the guild that is not the old dungeon: the hero and the goals count it, rooms and floors do not.
+{
+  const j = J.load(null), n = j.dong;
+  let r = J.stroll(j, run({kills: 50, cleared: 9, floor: 3, tier: 4, deeds: [['vua', 9, 80]]}), seeded());
+  assert.equal(j.runs, 1); assert.deepEqual([j.heroes.red.runs, j.heroes.red.boss, j.heroes.red.kills], [1, 1, 50]);
+  assert.deepEqual([j.met.vua.won, j.met.vua.bits, j.met.vua.secs], [1, 9, 80]);
+  assert.deepEqual(j.goals.map(g => [g.k, g.n]), [['quai', 50], ['phong', 0], ['trum', 1]]); assert.equal(j.best.floor, 0); assert.equal(j.tier, 0); assert.equal(r.paid.length, 0); assert.equal(j.dong, n);
+  r = J.stroll(j, run({kills: 40, deeds: [['vua', 1, 0]]}), seeded()); assert.ok(r.goals[0].done && r.paid.some(q => q.text.includes('Quét Hầm'))); assert.ok(j.dong > n); assert.equal(j.met.vua.secs, 80, 'no time is not the best time'); assert.equal(j.goals.length, 3);
+  assert.ok(r.news.some(q => q.k === 'danh') || J.stroll(j, run({deeds: [['vua', 1, 90]]}), seeded()).news.some(q => q.k === 'danh'), 'the title grows');
+  assert.ok(j.pets.length || (J.stroll(j, run({deeds: [['vua', 1, 90]]}), seeded()), j.pets.includes('nhotcon')), 'the little one follows after three');
+  // The island: nothing but who went.
+  const k = j.runs; assert.equal(J.stroll(j, {hero: 'blade'}, seeded()).paid.length, 0); assert.equal(j.runs, k + 1); assert.equal(j.heroes.blade.runs, 1);
+}
 // Prices: a lost run opens something in at most a few runs; the whole inn is not a second job.
 {
   const all = [...Object.values(P.TALENTS), ...Object.values(P.MEALS), ...Object.values(J.PETS), ...Object.values(J.DECOR)].reduce((n, q) => n + (q.cost || 0), 0);

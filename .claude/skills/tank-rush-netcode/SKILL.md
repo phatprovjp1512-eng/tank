@@ -24,9 +24,10 @@ Hai skill đó giả định có máy chủ riêng hoặc UDP. Game này không 
 | Gói tin | Chiều | Nội dung |
 | --- | --- | --- |
 | `hello` | khách → chủ | tên, tướng, đội muốn vào, vé ghép trận |
-| `roster`, `start` | chủ → khách | tên, tướng, đội, chế độ, `me` là chỗ của người nhận. `start` có thêm `match`, `target` |
+| `roster`, `start` | chủ → khách | tên, tướng, đội, chế độ, `me` là chỗ của người nhận. `start` có thêm `match`, `target`. Hội Thợ Săn: `quest`, `crew` (tướng máy chơi), `open` |
 | `input` | khách → chủ | `up/down/left/right/fire/skill/reload`, `a`, `moveA`, `skillA`, `reach`, `seq` |
-| `state` | chủ → khách | cả trạng thái trận; bản đồ chỉ đi kèm khung đầu của mỗi vòng |
+| `state` | chủ → khách | cả trạng thái trận; bản đồ chỉ đi kèm khung đầu của mỗi vòng. Chuyến đi của Hội có thêm `scene`: chỉ những hàng đã đổi (`dist/wire.js`) |
+| `act` | khách → chủ | trong một chuyến: `use` (bấm E), `go` (nghe xong câu `n`), `pick` (chọn `v` cho câu `n`) |
 | `team`, `move`, `reject`, `ping`, `bye` | | đổi đội, chuyển cả nhóm sang phòng khác, từ chối (`busy`/`full`), giữ kết nối, rời phòng |
 | `mm-hello`, `mm-match`, `mm-busy` | ghép trận | hỏi chỗ, được nhận kèm mã phòng và vé, hết chỗ |
 
@@ -75,6 +76,7 @@ Chưa làm. Đọc từ mã và số đo ở trên, chưa thử với nhiều ng
 
 ## 5. Thử
 
+- `node tests/trips.cjs`: mọi chuyến của Hội qua `Net` thật, so từng khung hai bên. Cách một chuyến đi qua mạng: `tank-rush-guild` mục 5. Đó cũng là mẫu "chỉ gửi phần thay đổi" cho các chế độ khác.
 - `node tests/rooms.cjs`, `node tests/match.cjs`: phòng, chỗ vào muộn, ghép trận với PeerJS giả lập.
 - Hai tab thật bằng Playwright: hai trang trong **cùng một context** thì `BroadcastChannel` thông nhau. Cách tạo tài khoản thử và vào phòng bằng `#MÃ` nằm trong `tank-rush-qa`.
 - Dịch vụ PeerJS thật bị chặn trong môi trường này. Phải nói rõ với người dùng rằng ghép trận qua Internet chưa được thử, và nhờ họ thử.

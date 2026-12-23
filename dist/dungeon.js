@@ -2093,7 +2093,10 @@
     if (first < 0) return out;
     out.players = s.players.slice(0, first);
     out.mobs = [];
-    s.players.forEach((p, i) => { if (i >= first && p.alive) out.mobs.push(i - first, KINDS.indexOf(p.kind), n0(p.x), n0(p.y), n0(p.a * 100), n0(p.hp), p.maxHp, p.act, n0((p.at || 0) * 100), (p.slowTime > 0 ? 1 : 0) + (p.poisonTime > 0 ? 2 : 0) + (p.mode ? 4 : 0) + (p.lead || 0) * 8); });
+    s.players.forEach((p, i) => { if (i >= first && p.alive) out.mobs.push(i - first, KINDS.indexOf(p.kind), n0(p.x), n0(p.y), n0(p.a * 100), n0(p.hp), p.maxHp, p.act, n0((p.at || 0) * 100), (p.slowTime > 0 ? 1 : 0) + (p.poisonTime > 0 ? 2 : 0) + (p.mode ? 4 : 0) + (p.lead || 0) * 8 + (p.mood || 0) * 64); });
+    // Few have a face or a name of their own (trek.js): a shadow of somebody, a chief.
+    out.faces = [];
+    s.players.forEach((p, i) => { if (i >= first && p.alive && (p.hero || p.alias)) out.faces.push([i - first, p.hero || '', p.alias?.name || '', p.alias?.title || '']); });
     out.bullets = s.bullets.filter(b => !b.foe);
     out.foes = [];
     for (const b of s.bullets) if (b.foe) out.foes.push(b.id, n0(b.x), n0(b.y), n0(b.vx), n0(b.vy), b.foe, b.rad);
@@ -2105,15 +2108,16 @@
   }
   function unpack(s) {
     const whole = (list, width, most) => Array.isArray(list) && list.length % width === 0 && list.length <= width * most && list.every(v => Number.isInteger(v) && Math.abs(v) < 1e9);
+    if (s.faces !== undefined && !(Array.isArray(s.faces) && s.faces.length <= MOB_SLOTS && s.faces.every(q => Array.isArray(q) && Number.isInteger(q[0]) && q[0] >= 0 && q[0] < MOB_SLOTS && /^[a-z]{0,12}$/.test(q[1]) && [q[2], q[3]].every(v => typeof v === 'string' && v.length <= 60)))) return false;
     if (!whole(s.mobs, 10, MOB_SLOTS) || !whole(s.foes, 7, 256) || !whole(s.marks, 10, 64) || !whole(s.loot, 4, 80) || !Array.isArray(s.players) || !Array.isArray(s.bullets)) return false;
     const rows = (list, width) => Array.from({length: list.length / width}, (_, k) => list.slice(k * width, k * width + width));
     const first = s.players.length;
     for (let k = 0; k < MOB_SLOTS; k++) s.players.push({name: '', bot: true, score: 0, kills: 0, color: 0, tankId: 'mob', team: 'mob', kind: 'nhot', r: 17, x: 0, y: 0, a: 0, body: 0, alive: false, away: true, hp: 0, maxHp: 1, armor: 0, maxArmor: 0, power: '', act: 0, at: 0, mode: 0, lead: 0});
     for (const [k, kind, x, y, a, hp, maxHp, act, at, flags] of rows(s.mobs, 10)) {
       const def = MOBS[KINDS[kind]];
-      const lead = flags >> 3;
-      if (k < 0 || k >= MOB_SLOTS || !def || hp < 0 || maxHp < 1 || act < 0 || act > 6 || flags < 0 || lead >= LEADERS.length) return false;
-      Object.assign(s.players[first + k], {kind: KINDS[kind], r: lead ? Math.round(def.r * 1.25) : def.r, big: def.big || 0, mode: flags & 4 ? 1 : 0, lead, x, y, a: a / 100, body: a / 100, hp, maxHp, act, at: at / 100, alive: true, away: false, slowTime: flags & 1 ? 0.2 : 0, poisonTime: flags & 2 ? 0.2 : 0});
+      const lead = flags >> 3 & 7, mood = flags >> 6;
+      if (k < 0 || k >= MOB_SLOTS || !def || hp < 0 || maxHp < 1 || act < 0 || act > 6 || flags < 0 || lead >= LEADERS.length || mood > 7) return false;
+      Object.assign(s.players[first + k], {kind: KINDS[kind], r: lead ? Math.round(def.r * 1.25) : def.r, big: def.big || 0, mode: flags & 4 ? 1 : 0, lead, mood, x, y, a: a / 100, body: a / 100, hp, maxHp, act, at: at / 100, alive: true, away: false, slowTime: flags & 1 ? 0.2 : 0, poisonTime: flags & 2 ? 0.2 : 0});
     }
     for (const [id, x, y, vx, vy, foe, rad] of rows(s.foes, 7)) {
       if (foe < 1 || foe > STYLES.length || rad < 1 || rad > 40) return false;
@@ -2121,7 +2125,8 @@
     }
     s.marks = rows(s.marks, 10).map(([id, k, x, y, a, l, r, w, t, d]) => ({id, k: MARKS[k], x, y, a: a / 100, l, r, w: w / 100, t: t / 100, d: Math.max(1, d) / 100}));
     s.loot = rows(s.loot, 4).map(([id, x, y, k]) => ({id, x, y, k}));
-    delete s.mobs; delete s.foes;
+    for (const [k, hero, name, title] of s.faces || []) Object.assign(s.players[first + k], {hero, alias: name ? {name, title} : null});
+    delete s.mobs; delete s.foes; delete s.faces;
     return s.marks.every(m => m.k);
   }
   // The rest of the dungeon's own state, as a guest should see it.
@@ -2132,7 +2137,7 @@
     if (!dg || !whole(dg.floor, FLOORS.length) || dg.floor < 1 || !whole(dg.coins, 1e6) || !whole(dg.flags, 99) || !Number.isInteger(dg.room) || dg.room < -1 || !Array.isArray(dg.wave) || dg.wave.length !== 2 || !dg.wave.every(v => whole(v, 99))) return false;
     if (!bits(dg.seen, 16) || !bits(dg.shut, 40) || !bits(dg.gone, 200) || !Number.isInteger(dg.boss) || dg.boss < -1 || dg.boss >= s.players.length) return false;
     if (!['', 'thang', 'thua'].includes(dg.result) || !num(dg.total) || (dg.stairs && !(spot(dg.stairs) && num(dg.stairs.p)))) return false;
-    if (dg.intro && !(num(dg.intro.t) && MOBS[dg.intro.k])) return false;
+    if (dg.intro && !(num(dg.intro.t) && MOBS[dg.intro.k] && [dg.intro.name, dg.intro.title].every(v => v === undefined || typeof v === 'string' && v.length <= 60))) return false;
     if (!whole(dg.run, 1e9) || !whole(dg.tier, TIERS.length - 1) || !whole(dg.cleared, 99) || !whole(dg.poise, 100) || !whole(dg.stage, 3) || !whole(dg.chain, 999)) return false;
     if (dg.hint && !(Bosses.HINTS[dg.hint.k] && num(dg.hint.t)) || dg.folk && !FOLK[dg.folk] || dg.saved && !FOLK[dg.saved] || !['', 'cuong', 'dong'].includes(dg.pact)) return false;
     if (!Array.isArray(dg.deeds) || dg.deeds.length > 3 || !dg.deeds.every(q => Array.isArray(q) && q.length === 3 && MOBS[q[0]]?.big === 2 && whole(q[1], 31) && whole(q[2], 1e5))) return false;
@@ -2141,13 +2146,15 @@
     if (!s.players.every(p => p.team === 'mob' || (Array.isArray(p.perks) && p.perks.length <= 60 && p.perks.every(id => TALENTS[id]) && typeof p.pick === 'string' && p.pick.length < 40 &&
       (!p.pick || p.pick.split(',').every(id => TALENTS[id])) && num(p.swift) && p.swift > 0 && p.swift < 4 && whole(p.orbs, 9) && whole(p.reroll, 9) && num(p.help)))) return false;
     if (plan === undefined || plan === null) return true;
-    return whole(plan.floor, FLOORS.length) && plan.floor > 0 && MOBS[plan.boss]?.big === 2 && EVENTS[plan.ev] && whole(plan.base, 3000) && Array.isArray(plan.rooms) && plan.rooms.length <= 16 && plan.rooms.every(r => [r.x0, r.y0, r.x1, r.y1].every(v => whole(v, 200)) && ROOM_SIZE[r.k] && Number.isInteger(r.from) && r.from >= -1 && r.from < plan.rooms.length && Number.isInteger(r.d) && r.d >= -1 && r.d < 9 && Array.isArray(r.doors) && r.doors.length <= 4 && r.doors.every(v => whole(v, 40))) &&
+    // An open land (land.js, places.js) instead of rooms: what the picture needs of it.
+    if (plan.land !== undefined && !(/^[a-z]{2,12}$/.test(plan.land) && (plan.view === undefined || Array.isArray(plan.view) && plan.view.length === 4 && plan.view.every(v => whole(v, 200))) && (plan.dry === undefined || /^[a-z]{0,6}$/.test(plan.dry)))) return false;
+    return whole(plan.floor, FLOORS.length) && plan.floor > 0 && MOBS[plan.boss]?.big === 2 && EVENTS[plan.ev] && whole(plan.base, 3000) && Array.isArray(plan.rooms) && plan.rooms.length <= 16 && plan.rooms.every(r => [r.x0, r.y0, r.x1, r.y1].every(v => plan.land ? Number.isInteger(v) && Math.abs(v) <= 200 : whole(v, 200)) && (plan.land ? typeof r.k === 'string' && r.k.length < 12 && typeof r.name === 'string' && r.name.length <= 40 && num(r.x) && num(r.y) : ROOM_SIZE[r.k]) && Number.isInteger(r.from) && r.from >= -1 && r.from < plan.rooms.length && Number.isInteger(r.d) && r.d >= -1 && r.d < 9 && Array.isArray(r.doors) && r.doors.length <= 4 && r.doors.every(v => whole(v, 40))) &&
       Array.isArray(plan.doors) && plan.doors.length <= 40 && plan.doors.every(d => box(d) && whole(d.room, plan.rooms.length - 1)) &&
-      Array.isArray(plan.props) && plan.props.length <= 200 && plan.props.every(d => box(d) && ['crate', 'barrel'].includes(d.k) && whole(d.room, plan.rooms.length - 1)) &&
+      Array.isArray(plan.props) && plan.props.length <= 200 && plan.props.every(d => box(d) && (plan.land ? typeof d.k === 'string' && /^[a-z0-9]{1,12}$/.test(d.k) : ['crate', 'barrel'].includes(d.k)) && whole(d.room, plan.rooms.length - 1)) &&
       Array.isArray(plan.spikes) && plan.spikes.length <= 200 && plan.spikes.every(c => Array.isArray(c) && c.length === 2 && c.every(v => whole(v, 200)));
   }
 
-  Object.assign(Dungeon, {COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, TALENTS, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, partners: Perks.partners, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark, orbAt});
+  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, TALENTS, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, partners: Perks.partners, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark, orbAt});
   if (typeof window !== 'undefined') window.Dungeon = Dungeon;
   if (typeof global !== 'undefined') global.Dungeon = Dungeon;
 })();

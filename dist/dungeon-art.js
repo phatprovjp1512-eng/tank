@@ -31,18 +31,25 @@ const BITS = {
   hung: ['#8fca6f', '#f7d76d'], tuong: ['#a7abb2', '#575a6e'], o: ['#a7abb2', '#575a6e'], cai: ['#98a0b2', '#d39069'],
   cua: ['#a1f0f7', '#ec8d57', '#c5524a'], tuongquan: ['#e5d8bc', '#b93636', '#f7d76d'],
   lo: ['#98a0b2', '#ee6a1c', '#ffae34'], nhenchua: ['#c4566a', '#f7d76d', '#4a3949'], nghe: ['#6cbf98', '#f7d76d', '#d6d9d8'],
-  moc: ['#ffffff', '#d3d0de', '#aeaac2'], ruong: ['#b7874f', '#f7d76d', '#df5e45']
+  moc: ['#ffffff', '#d3d0de', '#aeaac2'], ruong: ['#b7874f', '#f7d76d', '#df5e45'],
+  // The people of the trips (trek.js).
+  nhotto: ['#7fc75c', '#c0e97c', '#2a7658'], hucchua: ['#d46f39', '#712b24', '#f3a85c'], haitac: ['#eef0f4', '#44588e', '#d0443c'], haisung: ['#44588e', '#dda83b', '#eef0f4'], haipao: ['#d0443c', '#c98656', '#44588e'],
+  cuop: ['#63985a', '#d0443c', '#e4c176'], cuopna: ['#63985a', '#7d5232', '#e4c176'], thobat: ['#f0bc40', '#8c5e49', '#9fe86a'], linh: ['#4f85c4', '#d0443c', '#e4c176'], noc: ['#b0384a', '#eef0f4', '#f7d76d'], phonhi: ['#44588e', '#d0443c', '#eef0f4'],
+  bong: ['#c08bff', '#5b3a8f', '#efe0ff'], bongchu: ['#c08bff', '#5b3a8f', '#efe0ff']
 };
 // The other look of a boss: mouth open, red hot, shell gone, hanging, on guard, turned to stone.
 const OTHER = {vua: 'vuaha', lo: 'lonong', cua: 'cuatran', nhenchua: 'nhentreo', tuongquan: 'tuongthu', nghe: 'ngheda'};
 
 // ---- Sheets of monsters --------------------------------------------------------------------------
 // Each sheet also as an all-white and an all-red copy, for the flash of a hit and of a wind-up.
-function sheetOf(kind) {
-  const all = window.SpriteSheets?.manifest.characters.quai, size = all && ['nho', 'lon', 'trum', 'trumhai'].find(k => all[k]?.rowOrder.includes(kind));
-  const info = window.SpriteSheets?.manifest.characters.quai?.[size];
+// Some are another one, larger; the captain of the pirates is already as large as he should be.
+const ALIKE = {nhotto: ['nhot', 1.6], hucchua: ['huc', 1.7], bong: ['haitac', 1], bongchu: ['haitac', 1], noc: ['noc', .76]};
+function sheetOf(name) {
+  const [kind, zoom] = ALIKE[name] || [name, 1], cast = window.SpriteSheets?.manifest.characters;
+  let info = null;
+  for (const [who, sizes] of [['quai', ['nho', 'lon', 'trum', 'trumhai']], ['chuyen', ['giac', 'dau']]]) for (const k of sizes) if (!info && cast?.[who]?.[k]?.rowOrder.includes(kind)) info = cast[who][k];
   if (!info || !SpriteSheets.ready(info.file)) return null;
-  const sheet = once('sheet ' + size, () => {
+  const size = info.file, sheet = once('sheet ' + size, () => {
     const img = SpriteSheets.images[info.file], tint = color => canvas(img.naturalWidth, img.naturalHeight, c => {
       c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, img.naturalWidth, img.naturalHeight);
     });
@@ -56,7 +63,7 @@ function sheetOf(kind) {
     for (let i = 3; i < px.length; i += 4) if (px[i]) return {y: info.anchor[1] - Math.floor(i / 4 / info.cellW)};
     return {y: 40};
   }).y;
-  return {...sheet, row, top};
+  return {...sheet, row, top: top * zoom, zoom};
 }
 
 // ---- Small pictures drawn once --------------------------------------------------------------------
@@ -349,8 +356,10 @@ Object.assign(Arena.prototype, {
     this.roomThings(s, t, inView, list);
     plan.props.forEach((p, k) => {
       if (dg.gone[k] === '1' || !inView(p.x + 20, p.y + 20, 60)) return;
-      const art = p.k === 'barrel' ? barrel() : crate(theme);
-      list.push([p.y + p.h, () => this.ctx.drawImage(art, Math.round(p.x + p.w / 2 - art.width / 2), Math.round(p.y + p.h - art.height + 7))]);
+      const art = p.k === 'barrel' ? barrel() : crate(theme), off = this.propOff?.(p, s);   // things on the deck of a ship come with it
+      if (off === null) return;
+      const [ox, oy] = off || [0, 0];
+      list.push([p.y + p.h + oy, () => this.ctx.drawImage(art, Math.round(p.x + ox + p.w / 2 - art.width / 2), Math.round(p.y + oy + p.h - art.height + 7))]);
     });
     plan.doors.forEach((d, k) => {
       const goal = dg.shut[k] === '1' ? 1 : 0;
@@ -451,7 +460,7 @@ Object.assign(Arena.prototype, {
   dungeonDying(q) {
     const art = sheetOf(q.kind), c = this.ctx;
     if (!art) return;
-    const {cellW, cellH, anchor} = art.info, beat = Math.floor(q.t * 16), bs = MOBS[q.kind]?.big === 2 ? BOSS_SCALE : 1;
+    const {cellW, cellH, anchor} = art.info, beat = Math.floor(q.t * 16), bs = (MOBS[q.kind]?.big === 2 ? BOSS_SCALE : 1) * art.zoom;
     c.save(); c.translate(Math.round(q.x) + (Math.floor(q.t * 30) % 2 ? 3 : -3), Math.round(q.y) + (bs > 1 ? 42 : 26));
     c.scale((q.left ? -1 : 1) * bs, bs);
     c.drawImage(beat % 3 ? art.img : art.white, 0, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
@@ -460,6 +469,7 @@ Object.assign(Arena.prototype, {
 
   // ---- Monsters --------------------------------------------------------------------------------------
   dungeonMob(p, i, t, dt) {
+    if (p.hero && this.shadowMob) { this.shadowMob(p, i, t, dt); return; }
     const c = this.ctx, def = MOBS[p.kind], art = def && sheetOf(p.mode && OTHER[p.kind] || p.kind);
     if (!art) return;
     // A slot is used again and again: start afresh when somebody new is in it.
@@ -474,9 +484,9 @@ Object.assign(Arena.prototype, {
     tr.dist += moved; tr.x = p.x; tr.y = p.y; tr.act = p.act;
     const lost = tr.hp - p.hp;
     tr.hp = p.hp;
-    const big = def.big === 2, grown = big ? BOSS_SCALE : p.lead ? 1.25 : 1;
+    const big = def.big === 2, grown = (big ? BOSS_SCALE : p.lead ? 1.25 : 1) * art.zoom, high = grown / art.zoom;
     if (lost > .5) {
-      this.dungeonNumber(tr, p, lost, art.top * grown);
+      this.dungeonNumber(tr, p, lost, art.top * high);
       if (big) { tr.sqX = Math.max(tr.sqX, 1.08); tr.sqY = Math.min(tr.sqY, .93); }
     }
     tr.flash = Math.max(0, tr.flash - dt);
@@ -490,7 +500,7 @@ Object.assign(Arena.prototype, {
     } else tr.flip = targetFlip;
 
     const {cellW, cellH, anchor} = art.info, at = clamp(p.at || 0, 0, 1), r = p.r;
-    const hop = p.kind === 'nhot' || p.kind === 'nhotcon', foot = Math.round(p.y + (big ? Math.min(44, r * .85) : Math.min(26, r * .9)));
+    const hop = p.kind === 'nhot' || p.kind === 'nhotcon' || p.kind === 'nhotto', foot = Math.round(p.y + (big ? Math.min(44, r * .85) : Math.min(26, r * .9)));
 
     // Spring-damped Soul Knight squash & stretch on landing and strike launch!
     if (big) {
@@ -539,7 +549,7 @@ Object.assign(Arena.prototype, {
       }
       if (p.kind === 'nhenchua' && p.mode) col = 9;
     } else if (p.act === ACT.rise) {
-      sink = (1 - at) * art.top * grown;
+      sink = (1 - at) * art.top * high;
     }
     const x = Math.round(p.x) + (p.act === ACT.wind && at > .7 && !this.reduced ? Math.round(Math.sin(t * 60)) : 0);
     // Shadow, smaller the higher it flies.
@@ -587,11 +597,11 @@ Object.assign(Arena.prototype, {
     this.bossExtra(p, tr, art, x, foot, lift, t, dt);
     if (!this.reduced) {
       if (sink && Math.random() < dt * 40) this.particles.push({x: x + (Math.random() - .5) * r * 2, y: foot, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 50, ttl: .3, color: Math.random() < .5 ? '#a89a90' : '#6d5d69', size: 3});
-      if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: x + (Math.random() - .5) * r, y: foot - art.top * grown * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
+      if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: x + (Math.random() - .5) * r, y: foot - art.top * high * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
       if (p.slowTime > 0 && Math.random() < dt * 7) this.particles.push({x: x + (Math.random() - .5) * r * 1.4, y: foot - 6, vx: 0, vy: 14, ttl: .35, color: '#8fd3ff', size: 2});
     }
     if (!def.big && p.hp < p.maxHp && p.act !== ACT.rise) {
-      const w = Math.max(22, Math.round(r * 1.5)), y = foot - Math.round(art.top * grown) - 9 - Math.round(lift);
+      const w = Math.max(22, Math.round(r * 1.5)), y = foot - Math.round(art.top * high) - 9 - Math.round(lift);
       c.fillStyle = INK; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 5); c.fillStyle = '#3a3457'; c.fillRect(x - w / 2, y, w, 3); c.fillStyle = '#ff6a4a'; c.fillRect(x - w / 2, y, Math.max(1, Math.round(w * p.hp / p.maxHp)), 3); c.fillStyle = '#ffb27a'; c.fillRect(x - w / 2, y, Math.max(1, Math.round(w * p.hp / p.maxHp)), 1);
     }
   },
@@ -689,7 +699,7 @@ Object.assign(Arena.prototype, {
       c.fillStyle = INK; c.fillRect(x - 4, y - 4, w + 8, 20); c.fillStyle = boss ? '#d6961e' : '#8d88a6'; c.fillRect(x - 2, y - 2, w + 4, 16);
       c.fillStyle = '#2a1420'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffe0b0'; c.fillRect(x, y, w * this.bossLag, 12); c.fillStyle = '#c5233a'; c.fillRect(x, y, w * f, 12); c.fillStyle = '#ff6a5a'; c.fillRect(x, y, w * f, 4);
       if (boss) this.dungeonStance(s, chief, x, y, w, t, dt); else { c.fillStyle = INK; c.fillRect(Math.round(TX) - 1, y, 2, 12); }
-      this.outlined(def.name.toUpperCase(), TX, y - 9, '#ffe6c0', 15);
+      this.outlined((chief.alias?.name || def.name).toUpperCase(), TX, y - 9, '#ffe6c0', 15);
     } else this.bossWho = '';
     if (dg.intro && MOBS[dg.intro.k]) {
       // The curtain: two bars and a name.
@@ -697,8 +707,8 @@ Object.assign(Arena.prototype, {
       c.save(); c.globalAlpha = a;
       if (full > 2) { c.fillStyle = 'rgba(8, 6, 16, .92)'; const tall = this.pad ? 34 : 54; c.fillRect(0, 0, HW, tall * a); c.fillRect(0, this.hudH - tall * a, HW, tall * a); }
       c.fillStyle = 'rgba(12, 8, 22, .72)'; c.fillRect(0, low + 392, HW, 84); c.fillStyle = '#c5233a'; c.fillRect(0, low + 392, HW, 3); c.fillRect(0, low + 473, HW, 3);
-      this.outlined(MOBS[dg.intro.k].name.toUpperCase(), X - slide, low + 440, '#ffe6c0', this.fit(38));
-      this.outlined(MOBS[dg.intro.k].title || 'Tinh anh gác tầng này', X + slide, low + 464, '#ff9a7a', 15);
+      this.outlined((dg.intro.name || MOBS[dg.intro.k].name).toUpperCase(), X - slide, low + 440, '#ffe6c0', this.fit(38));
+      this.outlined(dg.intro.title || MOBS[dg.intro.k].title || 'Tinh anh gác tầng này', X + slide, low + 464, '#ff9a7a', 15);
       c.restore();
     } else if (s.plan.rooms[dg.room] && dg.shut.includes('1') && dg.wave[1] > 1) {
       this.outlined('ĐỢT ' + Math.max(1, dg.wave[0]) + '/' + dg.wave[1], TX, TY + (chief ? 72 : 34), '#ffcf40', 15);

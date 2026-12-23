@@ -1,11 +1,11 @@
 # Tank Rush
 
-Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người trong phòng (Chạy Bo: 20 chỗ, bot giữ chỗ trống). Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có thanh máu và thanh giáp. Có thể đấu với máy ở 5 chế độ hoặc tạo phòng trực tuyến.
+Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, tối đa 12 người trong phòng (Chạy Bo: 20 chỗ, bot giữ chỗ trống). Giao diện tiếng Việt, di chuyển và ngắm độc lập, mỗi người có thanh máu và thanh giáp. Chế độ chính là **Hội Thợ Săn**: nhận việc ở bàn tiếp tân, bước qua cổng dịch chuyển, mỗi việc là một chuyến đi riêng, chơi một mình hoặc cùng bạn. Ngoài ra có bốn chế độ đấu nhau với máy hoặc qua phòng trực tuyến.
 
 | Chế độ | Bản đồ | Luật |
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | Đảo lớn 129 × 89 ô, 20 người, 10 phút | Chờ ở **sảnh chờ** (sân bay) tới khi đủ người, lên **máy bay** bay ngang đảo, tự chọn lúc **nhảy dù** và lái dù tới chỗ đáp. Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
-| **Thám Hiểm Hầm Ngục** (chế độ chính) | 3 tầng, mỗi tầng 96 × 48 ô chia thành phòng lớn, 1–4 người, khoảng 15–18 phút | Xuất phát từ **Quán Trọ Miệng Hầm**. Cùng bạn dọn từng phòng, chọn Tài Lẻ, mua đồ, cứu nhau dậy và hạ ba trùm. |
+| **Hội Thợ Săn** (chế độ chính) | 17 chuyến, mỗi chuyến một vùng đất, 1–4 người, 2–15 phút | Nhận việc cấp B, A, S hoặc Bí Mật ở bàn Cô Mận, đủ người thì bước qua cổng: săn trùm, hộ tống, tìm đồ, giữ làng, cướp biển, đột nhập, nhảy dù sinh tồn, xuống hầm ngục ba tầng. Chơi với máy hoặc cùng bạn qua mạng. |
 | Bắn Nhau Nhanh | 15 × 9 ô, 4 người, vô hạn thời gian | Mỗi người 3 tim, không giới hạn thời gian. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
 | Hỗn Chiến 7 Tướng | 25 × 15 ô, 7 người, mỗi vòng tối đa 3 phút | Mỗi người một tướng khác nhau (trừ Vòng Đao đang chờ chỉnh), ai cũng là địch. Máu và giáp, vòng bo nhỏ bắt đầu thu sau 10 giây nên mỗi vòng thường khoảng 1 phút. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Chơi một mình thì bot lấy 6 tướng còn lại; trong phòng, bot lấp chỗ trống bằng những tướng chưa ai chọn (từ 8 người trở lên thì bản đồ thành 29 × 17). |
 | Đấu Đội 4v4 | 21 × 11 ô, 2 đội 4 người, tối đa 4 phút | Đội Xanh đấu đội Đỏ, mỗi đội có căn cứ ở một mép bản đồ. Chết thì hồi sinh ở căn cứ sau vài giây. Mỗi lần hạ một địch được 1 điểm, đội nào chạm 15 điểm trước thắng. Hết giờ thì đội nhiều điểm hơn thắng; hoà thì vào hiệp phụ. Chơi một mình thì 7 bot lấp chỗ; trong phòng tối đa 8 người chia 2 đội, chỗ trống do bot lấp. Nút **Ghép trận** ở màn hình chính (chọn Đấu Đội) tìm một nhóm khác để đấu. |
@@ -32,40 +32,85 @@ Trên đảo lớn, bot chỉ biết địch trong khoảng 1500 px (cộng nh�
 
 **Ghép trận Chạy Bo.** Nút **Ghép trận** ở trang chủ có thêm lựa chọn **Chạy Bo · 20 người**; trong phòng ở chế độ Chạy Bo cũng có nút **Ghép trận**. Phòng tìm một trận khác còn đang ở sảnh chờ và đủ chỗ cho cả nhóm (PeerJS id `tkr-v2-match-royale-0` tới `-3`), rồi cả nhóm chuyển sang đó. Không có trận nào thì phòng mở trận của mình ngay, chờ ở một id đó cho tới khi máy bay cất cánh. Người vào giữa lúc chờ lấy chỗ của một bot (`engine.seat`). Sau khi máy bay cất cánh thì không ai vào được nữa. Phòng bấm **Bắt đầu** bình thường (mời bạn bằng mã) thì không nhận người lạ, nhưng bạn bè có mã vẫn vào được trong lúc chờ. Chủ phòng có thể bắt đầu Chạy Bo một mình; bot lấp đủ 20 chỗ. Thông số ở `LOBBY`, `PLANE`, `CHUTE` trong `dist/engine.js` và `ONLINE_LOBBY` trong `dist/app.js`.
 
-Chạy Bo Sinh Tồn, Thám Hiểm và Hỗn Chiến không sinh vật phẩm: mọi người chỉ dùng súng của nhân vật. Hầm Ngục có đồ riêng: xu, tim và Tài Lẻ.
+Chạy Bo Sinh Tồn, Hội Thợ Săn và Hỗn Chiến không sinh vật phẩm: mọi người chỉ dùng súng của nhân vật. Hầm Ngục có đồ riêng: xu, tim và Tài Lẻ.
 
-### Quán Trọ Miệng Hầm: sảnh đi lại được
+### Hội Thợ Săn: nhận việc, qua cổng, đi một chuyến
 
-Trang chủ → **Vào Quán Trọ**. Một căn quán 18 × 11 ô, nhỏ mà đầy: góc nào cũng có người và có việc.
+Trang chủ → **Vào Hội Thợ Săn** → chọn tướng → tới bàn **Cô Mận**. Cô đọc việc trong ngày, sáu thẻ việc lật ra: hai việc cấp B, hai việc A, hai việc S. Nhận việc nào thì cổng dịch chuyển sáng màu của cấp đó.
+
+| Cấp | Cổng | Đi ít nhất | Đồng Cổ | Kiểu việc |
+| --- | --- | --- | --- | --- |
+| B | xanh lá | 1 người | 16 | Đơn giản: hộ tống, tìm đồ, giao đồ, dắt đàn |
+| A | xanh dương | 2 người | 30 | Săn trùm, giữ tàu, giữ làng; có đoạn hai người phải làm cùng lúc |
+| S | đỏ | 4 người | 45 | Khó, có đoạn cả bốn người phải làm cùng lúc |
+| Bí Mật | tím | 4 người | 60 | Mở bằng ba mảnh thư tím giấu trong các chuyến khác |
+
+Chuyến nào cũng đi được tối đa bốn người. **Thiếu người thì cổng chưa mở**: bấm vào tướng trong quán để rủ, nhờ Cô Mận gọi giùm ở cổng (máy chơi những người đó), hoặc **Mời bạn bè đi cùng**.
+
+| Việc | Cấp | Chuyến đi |
+| --- | --- | --- |
+| Nhớt Con Lạc Mẹ | B | Dắt Bé Nhớt qua xứ nhớt có nấm nảy |
+| Chuyến Hàng Biết Ngáy | B | Đi cạnh xe trâu, dẹp đường, giữ xe |
+| Cụ Rùa Để Quên Đồ | B | Tìm ba món theo lời tả quanh hồ |
+| Tô Phở Còn Nóng | B | Bưng tô phở qua mũi gió, đừng để nguội |
+| Sáu Con Vịt Con | B | Nghe tiếng cạp cạp, dắt cả đàn về chuồng |
+| Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu, đánh lén, đuổi khi nó chạy |
+| Đêm Tiệc Trên Tàu Hải Âu | A | Giữ boong tàu, bắn pháo, đánh sang tàu cướp biển |
+| Đêm Ở Làng Dưới | A | Ngày gom gỗ dựng rào, đêm giữ làng |
+| Tượng Đá Biết Đi, Người Canh Mộ | S | Săn hai trùm khó nhất |
+| Xuống Tận Đáy | S | Hầm Ngục ba tầng, dừng ở tầng nào cũng được |
+| Đội Cuối Cùng Trên Đảo | S | Năm đội bốn người nhảy dù, vòng sương thu dần |
+| Cuốn Sổ Nợ | S | Lẻn vào phủ, né ánh đèn của lính tuần |
+| Hội Ở Bên Kia | Bí Mật | Thế giới gương, đánh với cái bóng của mình |
+
+Mỗi chuyến có người nói chuyện (bấm **E** hoặc nút đánh để qua), một chỗ ngoặt và một lựa chọn; chọn gì cũng được một thứ và mất một thứ. Về Hội có phiếu nhận Đồng Cổ, một món để trên kệ, và Cô Mận nhắc lại chuyện bạn đã chọn. Cả đội gục thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu. Không điểm danh, không đếm ngược: việc hôm nay không làm thì hôm khác lại có.
+
+**Đi cùng bạn qua mạng.**
+
+1. Ở cổng bấm **Mời bạn bè đi cùng**, hoặc trang chủ → Tạo phòng → Hội Thợ Săn. Gửi mã 6 ký tự hoặc liên kết, tối đa 4 người.
+2. Chủ phòng chọn việc cho cả phòng và thêm bao nhiêu đồng đội máy; thiếu người so với cấp thì máy tự lấp.
+3. Trong chuyến, mỗi câu thoại chờ mọi người bấm qua, tối đa 7 giây từ người bấm đầu tiên, nên không ai làm cả đội đứng chờ. Lựa chọn thì cả đội bỏ phiếu; bằng phiếu thì theo câu được bấm trước.
+4. Xong chuyến, chủ phòng bấm **Chọn việc khác cùng nhau** để cả phòng quay lại chỗ chọn việc, không phải gửi mã lại.
+
+Mỗi máy tự giữ Đồng Cổ và hành trình của mình. Chủ phòng thoát thì chuyến dừng, như các chế độ khác.
+
+Ô **Mở hết 17 việc (để thử)** ở bàn Cô Mận cho chơi thử mọi chuyến ngay; tắt đi thì mỗi ngày sáu việc.
+
+**Mã.** `dist/quests.js` (danh sách việc, cấp, việc từng ngày), `dist/tale.js` (khung kể chuyện), `dist/tales.js`, `dist/tales-light.js`, `dist/hunts.js` (kịch bản từng chuyến), `dist/trek.js`, `dist/hunt.js`, `dist/squads.js` (luật), `dist/land.js`, `dist/places.js` (bản đồ), `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` (hình, khung thoại), `dist/wire.js` (gửi chuyến đi qua mạng). Cách thêm một chuyến: `.claude/skills/tank-rush-guild/SKILL.md`. Thiết kế và số đo lúc làm bản thử: `prototypes/hoi-tho-san/THIET-KE.md`.
+
+### Quán trọ của Hội: sảnh đi lại được
+
+Trang chủ → **Vào Hội Thợ Săn**. Một căn quán 18 × 11 ô, nhỏ mà đầy: góc nào cũng có người và có việc.
 
 **Vào quán là chọn tướng.** Lúc mới vào bạn chưa là ai: thấy cả quán, tám tướng đang làm việc của mình, tên ghi trên đầu.
 
 1. Bấm (điện thoại: chạm) thẳng vào một người. Máy quay lại gần, người đó dừng tay quay ra nhìn và múa thử chiêu; thẻ bên cạnh ghi máu, giáp, tốc độ, đòn đánh, chiêu Q. Mũi tên ‹ › (hoặc phím ← →) xem người bên cạnh, **Xem cả quán** (hoặc Esc) quay lại. Điện thoại dựng đứng thì kéo ngang để xem hết quán.
 2. Bấm **Chọn**: người đó bước ra khỏi góc và là bạn.
-3. Từ đó **không đổi tướng nữa**: trong quán, ở cửa hầm, dưới hầm đều vậy. Muốn đổi thì về màn hình chính rồi vào lại. Đi xong một chuyến về quán cũng được chọn lại, kèm nút **Vẫn đi với…** để giữ người cũ bằng một lần bấm.
+3. Từ đó **không đổi tướng nữa**: trong quán, ở cổng, trong chuyến đi đều vậy. Muốn đổi thì về màn hình chính rồi vào lại. Đi xong một chuyến về quán cũng được chọn lại, kèm nút **Vẫn đi với…** để giữ người cũ bằng một lần bấm.
 
 Đi bằng phím di chuyển, đứng gần thứ gì thì bấm **E** (điện thoại: nút lớn thành hình bàn tay, chạm là dùng). Ai không muốn đi bộ thì mở bảng tạm dừng, bấm thẳng vào chỗ cần tới.
 
 | Chỗ | Làm gì |
 | --- | --- |
-| Cửa hầm | Chọn bậc khó, đi cùng máy, đi một mình hoặc tạo phòng rủ bạn |
-| Tám tướng, mỗi người một góc một việc | Hiệp Sĩ gác cửa hầm, Nam Súng Lục lau súng ở bàn trà, Nữ Tiểu Liên sưởi lửa, Vòng Đao tung hứng, Lao Thủ đẽo lao, Kỹ Sư sửa drone, Song Kiếm tập chém cọc gỗ, Rối Sư diễn rối. Lại gần thì họ dừng tay nhìn bạn; bấm để nghe họ mách cách đánh của mình. Sân cát phía dưới có bù nhìn để thử chiêu |
-| Bếp Của Bác Mập | Ăn một món trước khi xuống. Món nào cũng có lợi và có hại (Ớt Chỉ Thiên: đánh đau hơn 20%, máu tối đa ít hơn 20%) |
+| Bàn Cô Mận | Nghe việc hôm nay, nhận việc |
+| Cổng dịch chuyển | Xem ai đi cùng, nhờ gọi thêm người, mời bạn bè, chọn bậc khó (chỉ việc Xuống Tận Đáy), rồi bước qua |
+| Tám tướng, mỗi người một góc một việc | Hiệp Sĩ gác cổng, Nam Súng Lục lau súng ở bàn trà, Nữ Tiểu Liên sưởi lửa, Vòng Đao tung hứng, Lao Thủ đẽo lao, Kỹ Sư sửa drone, Song Kiếm tập chém cọc gỗ, Rối Sư diễn rối. Lại gần thì họ dừng tay nhìn bạn; bấm để nghe họ mách cách đánh của mình, hoặc rủ đi cùng khi đang có việc. Sân cát phía dưới có bù nhìn để thử chiêu |
+| Bếp Của Bác Mập | Ăn một món trước khi đi. Món nào cũng có lợi và có hại (Ớt Chỉ Thiên: đánh đau hơn 20%, máu tối đa ít hơn 20%) |
 | Xưởng Rèn | Dùng Đồng Cổ mở thêm Tài Lẻ vào vòng mời |
 | Chuồng Thú | Năm con thú đi theo sau, chỉ để vui |
 | Quầy Cụ Rùa | Tám món trang trí quán |
 | Bảng Truy Nã và sáu bệ thờ | Sáu trùm, mỗi con năm huy chương |
-| Việc Đang Treo | Ba mục tiêu, không hết hạn |
+| Việc Đang Treo | Ba mục tiêu, không hết hạn; chuyến nào cũng được tính |
 
 Bếp, xưởng và chuồng ban đầu bỏ không: ba người chủ còn kẹt dưới hầm. Gặp họ trong Phòng Giam, cứu ra thì góc quán đó mở.
 
-**Giữ lại sau mỗi lượt.** Lượt nào cũng được **Đồng Cổ**, thua hay bỏ giữa chừng cũng được tính phần đã đi. Đồng Cổ mở thêm lựa chọn, không mua được máu hay sát thương. Không điểm danh, không đếm ngược, không quay thưởng, không tiền thật. Tám **bậc khó** mở dần, mỗi bậc thêm một luật (Quái Khỏe, Đầu Đàn, Trùm Thuộc Bài, Đói, Cờ Rách, Vững Như Đá, Đuốc Tàn, Vua Trở Về). Mọi thứ lưu trong trình duyệt (`rush-hanhtrinh`).
+**Giữ lại sau mỗi lượt.** Lượt nào cũng được **Đồng Cổ**, thua hay bỏ giữa chừng cũng được tính phần đã đi. Đồng Cổ mở thêm lựa chọn, không mua được máu hay sát thương. Không điểm danh, không đếm ngược, không quay thưởng, không tiền thật. Tám **bậc khó** của Xuống Tận Đáy mở dần, mỗi bậc thêm một luật (Quái Khỏe, Đầu Đàn, Trùm Thuộc Bài, Đói, Cờ Rách, Vững Như Đá, Đuốc Tàn, Vua Trở Về). Mọi thứ lưu trong trình duyệt (`rush-hanhtrinh`).
 
 **Mã.** `dist/journey.js` (luật), `dist/camp.js` (quán), `dist/camp-art.js`, `dist/camp-ui.js` (hình, quầy). Hình vẽ bằng `assets/art-src/quan-tro/build.py`. Cách thêm món, việc, quầy: `.claude/skills/tank-rush-camp/SKILL.md`.
 
-### Thám Hiểm Hầm Ngục: đi hầm cùng bạn
+### Xuống Tận Đáy: Hầm Ngục ba tầng
 
-Chế độ vui chơi cho **1 đến 4 người**, đánh theo từng phòng. Ba tầng, mỗi tầng một trùm, cả lượt khoảng 15–18 phút. Không ai đấu với ai: đạn của đồng đội không làm bạn đau.
+Một trong 17 việc của Hội (cấp S, **bốn người**, máy lấp chỗ trống), đánh theo từng phòng. Ba tầng, mỗi tầng một trùm, cả lượt khoảng 15–18 phút. Không ai đấu với ai: đạn của đồng đội không làm bạn đau.
 
 **Một tầng** là một chuỗi phòng rộng (phòng đánh 16–20 × 10–12 ô, phòng trùm 21 × 13 ô), bản đồ mới mỗi lượt:
 
@@ -104,7 +149,7 @@ Dơi, Bọ Nổ và Bọ Hung còn chui ra từ **Ổ Quái**: phá ổ trước
 
 **Gục và cứu.** Hết máu thì gục chứ chưa chết: đồng đội đứng cạnh 2,4 giây là bạn dậy. Sạch phòng thì ai gục cũng tự dậy. Cả đội cùng gục thì **Cờ Hồi Sinh** dựng cả đội lên (có sẵn một lá, mua thêm ở quầy); hết cờ là thua, bấm một nút để vào lượt mới. Xu là của chung cả đội.
 
-**Cách vào.** Trang chủ → Vào Quán Trọ → cửa hầm: **Đi cùng 2 đồng đội máy** (bot biết né đòn và cứu bạn), **Tạo phòng rủ bạn** (gửi mã hoặc liên kết, tối đa 4 người, không cần đủ), hoặc **Đi một mình**. Camera phóng gần và nghiêng về phía quái, mũi tên ở mép màn hình chỉ bạn đang gục, quái cuối cùng và cửa kế tiếp. Bản đồ phòng ở góc phải.
+**Cách vào.** Nhận việc **Xuống Tận Đáy** ở bàn Cô Mận, chọn bậc khó ở cổng, đi với máy hoặc mời bạn. Có thêm cuốn nhật ký nhặt từng trang; dọn xong tầng 1 và tầng 2 thì cả đội được chọn: lên với phần thưởng đang có, hay xuống tiếp. Camera phóng gần và nghiêng về phía quái, mũi tên ở mép màn hình chỉ bạn đang gục, quái cuối cùng và cửa kế tiếp. Bản đồ phòng ở góc phải.
 
 **Mã.** Luật ở `dist/dungeon.js` (bảng số ở đầu tệp: `SCALE` là độ khó theo tầng và số người, `RULES`, `GOODS`, `MOBS`), trùm ở `dist/bosses.js`, Tài Lẻ, món ăn và bậc khó ở `dist/talents.js`, hình ở `dist/dungeon-art.js`, `dist/boss-art.js`, `dist/room-art.js`, hình quái vẽ bằng `assets/art-src/quai/build.py`. Cách thêm quái, phòng, Tài Lẻ: `.claude/skills/tank-rush-dungeon/SKILL.md`; trùm: `.claude/skills/tank-rush-boss/SKILL.md`.
 
@@ -152,7 +197,7 @@ Mỗi sân có thể có chủ đề hình vẽ riêng: **trạm không gian** (
 | Bắn Nhau Nhanh | 8 sân đối xứng qua tâm (**Pháo Đài**, **Ngã Tư**, **Hai Bờ Sông**, **Ba Hành Lang**, **Lô Cốt**, **Trạm Dịch Chuyển**, **Phế Tích Hai Cổng**, **Mê Cung Gương**) và mê cung ngẫu nhiên như trước. **Trạm Dịch Chuyển**: lõi tường giữa sân có bụi, hai cặp cổng nối chéo qua lõi. **Phế Tích Hai Cổng** (chủ đề phế tích): cổng ở mép trái nối mép phải, đi ra mép này vào mép kia. Mỗi vòng đổi sân, không lặp sân vừa chơi. Mật độ tường gần bằng mê cung cũ để đạn nảy vẫn là chính. Mê Cung Gương đào ngẫu nhiên một phần tư rồi lật ra ba phần còn lại. |
 | Đấu Đội 4v4 | Mỗi trận một trong bốn sân (không trùng sân trận trước), đều đối xứng cả trái phải lẫn trên dưới nên hai đội như nhau. **Thung Lũng Ba Đường**: ba đường từ căn cứ này sang căn cứ kia (Đường Trên, Giữa, Dưới), giữa các đường là rừng có bụi cỏ (Rừng Xanh, Rừng Đỏ), dòng sông chạy dọc giữa bản đồ với ba cây cầu. **Pháo Đài Giữa**: một pháo đài tường đá ở giữa có bốn cổng, giữa pháo đài là một bụi cỏ chỉ vào được từ trên hoặc dưới; hai bên là đồng cỏ có bụi rậm và tường thấp. **Đầm Lầy Sương**: hồ nước lớn ở giữa (đi chậm, đạn bay qua) có cầu gỗ hình chữ thập, đảo nhỏ có bụi cỏ để phục kích và hàng rào gỗ dọc cầu; muốn tránh nước thì đi vòng Đường Trên hoặc Dưới. **Trạm Không Gian** (chủ đề trạm không gian): lò phản ứng có tường chắn ngang đường giữa, một cặp cổng đi xuyên lò; mỗi bên có một cặp cổng nối Hành Lang Trên với Hành Lang Dưới để đổi đường nhanh. |
 | Hỗn Chiến 7 Tướng | Đấu trường đối xứng bốn phía, mỗi vòng ngẫu nhiên một trong năm kiểu: **Đấu Trường Cát** (sân gạch giữa và phế tích), **Ốc Đảo** (hồ giữa và ao nhỏ), **Rừng Gai** (nhiều bụi), **Phế Tích Cổng Đá** (chủ đề phế tích, cổng ở bốn góc nối sang góc đối diện) và **Trạm Năng Lượng** (chủ đề trạm không gian, lò phản ứng giữa sân có bốn cửa và bụi ở giữa, cổng nối mép trên với mép dưới, mép trái với mép phải). Một phần tư được dựng ngẫu nhiên rồi lật ra bốn phía, nên không chỗ xuất phát nào lợi hơn. |
-| Thám Hiểm Hầm Ngục | Phòng lớn trên bảng 4 × 3, nối bằng hành lang ngắn có song sắt: một đường chính tới trùm, quầy hàng, kho báu và phòng thử thách rẽ nhánh. Ba chủ đề: tầng 1 **Hầm Đá**, tầng 2 **Hang Nấm**, tầng 3 **Lăng Mộ Cổ**. Xem mục **Thám Hiểm Hầm Ngục** ở trên. |
+| Xuống Tận Đáy (Hầm Ngục) | Phòng lớn trên bảng 4 × 3, nối bằng hành lang ngắn có song sắt: một đường chính tới trùm, quầy hàng, kho báu và phòng thử thách rẽ nhánh. Ba chủ đề: tầng 1 **Hầm Đá**, tầng 2 **Hang Nấm**, tầng 3 **Lăng Mộ Cổ**. Xem mục **Thám Hiểm Hầm Ngục** ở trên. |
 | Chạy Bo Sinh Tồn | **Đảo lớn 129 × 89** (gấp 4 lần đảo cũ): bờ biển lượn có vịnh, **Sân Bay** có tường rào, đường băng, nhà chứa máy bay và tháp canh (cũng là sảnh chờ), 2 **thị trấn** có phố lớn, quảng trường và giếng, khoảng 15 làng, nông trại, rừng, phế tích, **Hồ Lớn** có đảo và cầu tàu, Thành Cổ, sông lớn có cầu, tới 6 cặp cổng dịch chuyển; khoảng 40 địa danh có tên. Nền đảo vẽ theo từng mảnh 512 px khi camera tới gần, nên đảo lớn vẫn chạy 60 khung hình/giây. Khi bản đồ nhỏ hơn (65 × 45, dùng trong thử nghiệm): **Đảo Gió Lộng**: biển nông và bãi cát quanh đảo, một con sông lớn chảy từ bắc xuống nam (có cầu), **Thành Cổ** có tường bao, sân gạch và nhà giữa, 4–5 làng có tên (nhà gỗ có cửa, quảng trường, đường đất), nông trại có ruộng và hàng rào, rừng nhiều bụi, phế tích, **Hồ Sen** viền lau sậy, **Bến Tàu** gỗ từ làng gần biển nhất, và tường thấp rải khắp đồng cỏ. Ba cặp cổng dịch chuyển nối những nơi xa nhau (đặt trên đường hoặc quảng trường) để chạy bo nhanh. Mỗi trận một hòn đảo mới. |
 
 Tường mang chất liệu của nơi nó đứng: gạch ở nhà, đá xám ở thành, hàng rào gỗ ở ruộng, bờ cây ở đồng cỏ và rừng, đá cát ở đấu trường, thép viền đèn ở Bắn Nhanh, đá hầm hoặc đá hang ở Thám Hiểm. Bản đồ nhỏ tô màu theo địa hình.
@@ -504,6 +549,8 @@ node tests/rooms.cjs
 node tests/match.cjs
 node tests/dungeon.cjs
 node tests/dungeon-online.cjs
+node tests/trips.cjs
+node tests/trips-online.cjs
 node build.mjs
 node tests/worker.mjs
 node bundle.cjs Tank-Rush.html
@@ -525,7 +572,7 @@ node bundle.cjs Tank-Rush.html
 | `node .claude/skills/tank-rush-netcode/scripts/net-report.cjs` | Không phải test: cỡ khung hình đồng bộ và băng thông chủ phòng cần khi phòng đầy, theo từng chế độ. |
 | `node .claude/skills/tank-rush-performance/scripts/perf-report.cjs [cảnh] [--slow 4]` | Không phải test: thời gian tính luật và vẽ mỗi khung ở 9 cảnh, có thể giả máy chậm và so trước, sau (`--save`, `--against`). Chạy trên bản một tệp. Cần Playwright. |
 | `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> [cảnh] [--sheet]` | Không phải test: chụp 16 cảnh của game với số ngẫu nhiên cố định, để so hình trước và sau khi sửa. `--phone` cho màn hình điện thoại, `--no-worker` cho trang cấm Worker. Cần Playwright. |
-| `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 5 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel; Chạy Bo: vào giữa sảnh chờ, khung có máy bay, ghép trận không có mạng thì tự mở sảnh. |
+| `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 5 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel; Chạy Bo: vào giữa sảnh chờ, khung có máy bay, ghép trận không có mạng thì tự mở sảnh; Hội Thợ Săn: chủ phòng chọn việc, máy lấp chỗ, phím của khách, từ chối dữ liệu bịa, mở lại phòng sau chuyến. |
 | `node tests/match.cjs` | Kiểm tra phòng Đấu Đội và ghép trận bằng mạng PeerJS giả lập (không cần Internet): chia đội đều, đổi đội, mỗi đội tối đa 4, người thứ 9 bị từ chối, nhóm quá 4 người không được ghép, khung hình Đấu Đội hợp lệ, hai nhóm 2 và 3 người ghép thành một trận 2 đội, một người tìm trận rồi huỷ hoặc tự đánh với bot, và chỗ chờ bị chiếm bởi phiên cũ. |
 | `node tests/dungeon.cjs` | Luật Hầm Ngục từng cái một: bản đồ đi tới được, cửa khoá và mở, đợt quái, Tài Lẻ, hàng xén, gục và cứu, thùng nổ, ba trùm, cầu thang, bạn bị kéo vào phòng luôn đáp xuống chỗ trống. Khoảng 3 giây. |
 | `node tests/bosses.cjs` | Sáu trùm (thanh Thế, giai đoạn, điểm yếu), đầu đàn, Tài Lẻ riêng, phòng lạ, bậc khó, món ăn. |
@@ -534,11 +581,14 @@ node bundle.cjs Tank-Rush.html
 | `node tests/draw.cjs` | Vẽ thật mọi hiệu ứng trong trình duyệt: mọi sự kiện của luật (đọc từ mã nguồn) với đủ 8 tướng và mọi quái, rồi nhiều trận nhanh ở mọi chế độ. Một lệnh vẽ lỗi là trượt. Cũng thử rằng một hiệu ứng hỏng chỉ mất một khung hình, không làm đứng trận. Chạy trên bản một tệp. Cần Playwright. Khoảng 1 phút. |
 | `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |
 | `node tests/music.cjs` | Nhạc nền viết đủ phách, nốt trong tầm, bài nào game gọi cũng có. |
-| `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai người thật trong hai cửa sổ trình duyệt cùng đi hầm: vào phòng, chọn Tài Lẻ, gục và cứu, trùm, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
+| `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai cửa sổ trình duyệt cùng đi Xuống Tận Đáy với hai đồng đội máy: vào phòng, bậc khó, chọn Tài Lẻ, gục và cứu, trùm, đọc nhật ký, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
+| `node tests/trips.cjs [việc:số người…]` | Cả 17 chuyến của Hội chơi tới hết với một phòng 2 người, câu chuyện đi qua mạng đúng như game gửi: báo lỗi nếu chuyến không kết thúc, thua, có khung hình bị từ chối, hoặc khách thấy khác chủ phòng. Khoảng 20 giây. Ví dụ `node tests/trips.cjs tau:4 dao`; `ANSWER=1` chọn câu trả lời thứ hai. |
+| `node tests/trips-online.cjs [thư mục ảnh]` | Hai người trong hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, đổi việc, cùng nghe thoại, bỏ phiếu, khách làm việc, trang kết, về phòng, chuyến đảo. Chạy trên bản một tệp. Cần Playwright. Khoảng 40 giây. |
 | `node tests/dungeon-run.cjs [số lượt] [--size 1-4] [--tier 0-8]` | Không phải test cân bằng cứng: bot đi trọn lượt. In tỉ lệ qua từng tầng, phút mỗi tầng, đau vì con gì, số lần gục và cứu. Báo lỗi nếu có lượt bị kẹt. |
 | `node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs <thư mục> [cảnh] [--on=phone,pc]` | Không phải test: chụp màn hình trận ở sáu cỡ màn hình, mười cảnh. Cần Playwright. |
 | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> [cảnh]` | Không phải test: chụp Hầm Ngục theo cảnh, ví dụ `1fight:4 2boss:6 3plan`. Cần Playwright. |
 | `node .claude/skills/tank-rush-depth/scripts/talent-report.cjs [số trận] [--with doc] [--hero blade]` | Không phải test: bot đánh một phòng Hầm Ngục với từng Tài Lẻ để xem cái nào có ích, cái nào không, và hai cái có ăn khớp không. Khoảng 45 giây. |
+| `node .claude/skills/tank-rush-identity/scripts/kill-source.cjs [số lượt] [--size 4]` | Không phải test: bot đi Hầm Ngục, in quái chết vì đòn của tướng, đồ tự đánh, độc và lửa, chông hay thùng nổ. Dùng để so trước và sau khi đổi lối chơi. |
 | `node .claude/skills/tank-rush-boss/scripts/boss-report.cjs [số trận] [--boss nghe] [--tier 3]` | Không phải test: bot đấu từng trùm. In tỉ lệ thắng, số giây mỗi giai đoạn, số lần vỡ Thế. |
 | `node .claude/skills/tank-rush-boss/scripts/boss-shots.cjs <thư mục> vua@hut nghe#3 phong-suoi` | Không phải test: chụp đúng khoảnh khắc của trùm, phòng lạ, hiệu ứng Tài Lẻ. Cần Playwright. |
 | `node .claude/skills/tank-rush-camp/scripts/camp-shots.cjs <thư mục>` | Không phải test: chụp quán trọ. Cần Playwright. |
@@ -560,9 +610,13 @@ node bundle.cjs Tank-Rush.html
 | `dist/index.html`, `dist/style.css` | Menu, giao diện trận, hộp thoại, bố cục máy tính và di động |
 | `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
 | `dist/engine.js` | Bản đồ từng chế độ và địa hình, mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
+| `dist/quests.js`, `dist/tale.js`, `dist/tales*.js`, `dist/hunts.js` | Hội Thợ Săn: danh sách việc, khung kể chuyện, kịch bản từng chuyến |
+| `dist/trek.js`, `dist/hunt.js`, `dist/squads.js`, `dist/land.js`, `dist/places.js` | Luật và bản đồ của các chuyến |
+| `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` | Hình của các chuyến, khung thoại, hiệu ứng qua cổng |
+| `dist/wire.js` | Đóng gói và kiểm tra dữ liệu của chuyến đi khi chơi qua mạng |
 | `dist/dungeon.js`, `dist/dungeon-art.js` | Hầm Ngục: luật (phòng, quái, hàng xén, phòng lạ, cứu bạn, gói tin) và hình (camera, quái, vệt báo, HUD) |
 | `dist/bosses.js`, `dist/talents.js`, `dist/boss-art.js`, `dist/room-art.js` | Sáu trùm; Tài Lẻ, món ăn, bậc khó; hình của trùm, Tài Lẻ và nền các phòng đặc biệt |
-| `dist/journey.js`, `dist/camp.js`, `dist/camp-art.js`, `dist/camp-ui.js` | Quán Trọ Miệng Hầm và mọi thứ giữ lại giữa các lượt |
+| `dist/journey.js`, `dist/camp.js`, `dist/camp-art.js`, `dist/camp-ui.js` | Quán trọ của Hội và mọi thứ giữ lại giữa các lượt |
 | `dist/skill-art.js` | Đòn đánh và chiêu Q của tám tướng, vẽ bằng điểm ảnh: nhát chém, vệt đao, sét, vòng ngắm chỗ đáp |
 | `dist/hud-art.js`, `dist/stick.svg` | Biểu tượng của nút đánh, chiêu Q, nạp đạn, bản đồ, bàn tay (vẽ bằng code, 24×24), bốn góc quanh địch đang bị tự ngắm, mũi tên của cần |
 | `dist/music.js` | Nhạc nền viết bằng code |
@@ -571,11 +625,12 @@ node bundle.cjs Tank-Rush.html
 | `dist/scenery.js` | Hoạ sĩ nền: mặt đất, tường, nước, bụi cỏ, đồ trang trí, bóng đổ, máy bay, dù và mây, vẽ từng điểm ảnh theo dải màu. Chạy trong Worker, trang cấm Worker thì chạy trên luồng chính |
 | `dist/render.js`, `dist/showcase.js` | Ghép nền, bụi, ánh sáng, đuốc, bóng mây, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
-| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, kiểm thử. Mười lăm skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
+| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, kiểm thử. Mười tám skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng, chia đội, ghép trận 4v4 và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |
 | `tests/` | Bộ kiểm thử (physics, audit, rooms, match, dungeon, worker, trình duyệt) và các công cụ đo, huấn luyện bot (train, tournament, balance, brawl, team, dungeon-run) |
+| `prototypes/hoi-tho-san/` | Bản chơi thử của Hội Thợ Săn: thiết kế, số đo, công cụ. Phần chơi đã vào `dist/` |
 | `archive/` | README gốc, tài nguyên hình ảnh đời trước và ảnh tham chiếu. Game không tải thư mục này. |
 | `third_party/peerjs-1.5.5/` | Mã PeerJS dễ đọc và source map lấy từ cùng gói phát hành để đối chiếu |
 | `releases/` | Bản chơi độc lập đã tạo từ mã nguồn trong ZIP |
