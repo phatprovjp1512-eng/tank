@@ -1,10 +1,11 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười tám skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười chín skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
+| Trùm, đầu lĩnh, quái lớn: thiết kế, nặn khối, 12 tư thế | `tank-rush-sculpt` | `creature-design`, `character-sculpting`, `sdf-modeling`, `procedural-creatures`, `sprite-finish`, `painting-in-code`, `enemy-design`, `character-design`, `animation-principles` |
 | Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
 | Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
 | Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
@@ -261,6 +262,35 @@ Ngày lấy về: 23/12/2026. Lý do: chủ dự án chê tháp và nhân vật 
 | Vibeforge1111/vibeship-spawner-skills, cooksaw/claude-skills | Không có tệp giấy phép |
 | jeffreytse/grimoire, AbsolutelySkilled | Không thấy skill vẽ trong repo |
 | davincidreams, scenario-labs | Quy trình 3D hoặc cần dịch vụ trả phí |
+
+## Skill thiết kế và nặn nhân vật
+
+Ngày lấy về: 23/12/2026. Lý do: chủ dự án chê hình trùm và quái "rất xấu", muốn kiểu chibi khối to, nét đen, màu phẳng.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `creature-design` | github.com/omer-metin/skills-for-antigravity (`skills/creature-design`) | Apache 2.0 | `e8dcf4e87379` | Viết lại `SKILL.md` (bỏ phần đóng vai và câu bắt luôn nghe theo tài liệu); bỏ `validations.md` |
+| `sdf-modeling` | github.com/MiniMax-AI/skills (`skills/shader-dev`) | MIT | `02853d885acb` | Chép 9 trong số các tệp `techniques`; `SKILL.md` do Claude viết |
+| `character-sculpting` | github.com/arjun988/blender-skills | MIT | `7b6c2b12b00c` | 18 skill ngắn gộp thành ba tệp; bỏ phần điều khiển Blender |
+| `sprite-finish` | github.com/0x0funky/agent-sprite-forge | MIT | `7c9266a681eb` | Chỉ chép 8 tệp tài liệu; không chép script vì chúng gọi dịch vụ tạo ảnh |
+| `procedural-creatures` | github.com/linegel/threejs-complete-set-of-skill | ISC | `e3c9563a070b` | Chép 3 tệp tài liệu; `SKILL.md` do Claude viết |
+| `painting-in-code` | github.com/cloveric/claude-drawing-skill | MIT | `6af36dc717b6` | Chỉ chép `docs/PRINCIPLES.md`; không chép thư viện Python 83 phong cách |
+
+`tank-rush-sculpt` và bộ nặn khối `assets/art-src/nan/` do Claude viết cho repo này; công thức khối theo các tài liệu trên.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò lệnh cài đặt, lệnh mạng, `eval`, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: không có gì chạy được. Không chép script nào.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| anthropics/skills `canvas-design`, `algorithmic-art` | Áp phích và hình trừu tượng, không phải nhân vật |
+| hoainho/img2threejs | Quy trình dài, cần ảnh từ máy tạo ảnh |
+| Yuki001/game-dev-skills | Không có tệp giấy phép |
+| sorawit-w, inbharatai, jay6697117, riccardogrin (pixel art), tdimino sprite-forge | Cần máy tạo ảnh, hoặc nội dung mỏng, hoặc thiếu giấy phép |
+| sickn33/antigravity-awesome-skills | Đăng lại skill của người khác; đã lấy thẳng từ nguồn |
+| theneoai, Donchitos `art-bible`, crsolver/claude-pxl | Đóng vai, hoặc gắn chặt vào khung làm việc và ngôn ngữ riêng của họ |
+| Plugin SpriteCook | Vẽ bằng máy tạo ảnh trên dịch vụ ngoài, cần tài khoản riêng; để chủ dự án tự quyết |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 
