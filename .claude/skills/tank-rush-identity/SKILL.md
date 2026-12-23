@@ -8,7 +8,7 @@ license: MIT
 
 Câu hỏi của tệp này: **che tên game đi, mười giây chơi có còn nhận ra là game của mình không?** Luật phòng, quái ở `tank-rush-dungeon`, Tài Lẻ ở `tank-rush-depth`. Tệp này lo động tác chính.
 
-**Trạng thái (23/12/2026):** ba hướng ở mục 4 mới là đề xuất, chưa dòng nào có trong game. Chờ chủ dự án chọn. Chưa chọn thì không sửa động tác chính của Hầm Ngục.
+**Trạng thái (23/12/2026):** chủ dự án **đã loại hướng A (Quái Là Đạn)** và tự đưa ra hướng riêng: **Hội Thợ Săn**, tức nhận nhiệm vụ ở quán, qua cổng dịch chuyển tới một vùng đất mở để khám phá, đánh quái và săn trùm, không theo lối phòng hầm ngục. Đang ở mức bản chơi thử tách riêng (`prototypes/hoi-tho-san/`, đọc `THIET-KE.md` ở đó). Chủ dự án phải chơi thử và đồng ý rồi mới sửa game thật. Mục 4 giữ lại để tham khảo, đừng khuyên A nữa.
 
 ## 1. Skill nào cho việc gì
 
@@ -72,7 +72,7 @@ Luật của chủ dự án vẫn trên hết: không phép thuật, không ché
 
 ## 4. Ba hướng
 
-### A. Quái Là Đạn (khuyên chọn)
+### A. Quái Là Đạn (chủ dự án đã loại)
 
 > Đánh cho quái lảo đảo, rồi lao vào đá nó bay trúng con khác.
 

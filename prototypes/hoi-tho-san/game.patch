@@ -1,0 +1,564 @@
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -3,9 +3,9 @@
+ const $=id=>document.getElementById(id);
+ const all=selector=>Array.from(document.querySelectorAll(selector));
+ const touch=matchMedia('(pointer:coarse),(max-width:700px)');
+-const read=key=>{try{return localStorage.getItem('rush-'+key)}catch{return null}};
+-const save=(key,value)=>{try{localStorage.setItem('rush-'+key,value)}catch{}};
+-const remove=key=>{try{localStorage.removeItem('rush-'+key)}catch{}};
++const read=key=>{try{return localStorage.getItem('rushsan-'+key)}catch{return null}};
++const save=(key,value)=>{try{localStorage.setItem('rushsan-'+key,value)}catch{}};
++const remove=key=>{try{localStorage.removeItem('rushsan-'+key)}catch{}};
+ // Bots keep what they learned from each round between visits (learnRound in dist/engine.js).
+ try{Engine.loadBotMemory(JSON.parse(read('bot-memory')||'null'))}catch{}
+ Engine.onLearn=()=>save('bot-memory',JSON.stringify(Engine.botMemory(),(k,v)=>typeof v==='number'?Math.round(v*1e4)/1e4:v));
+@@ -344,6 +344,7 @@
+     else if(dg&&state.plan){
+       const floor=state.plan.floor;
+       if(dg.boss>=0&&state.players[dg.boss]?.alive){name='trum';up=[-2,0,3][floor-1]||0;level=dg.intro?0:dg.stage>2?2:1}
++      else if(dg.hunt){name='tran';loud*=.7;level=state.players.some(p=>p.alive&&p.tankId==='mob'&&!p.mood)?1:0}
+       else{name='ham'+floor;level=dg.shut.includes('1')?1:0}
+     }else{
+       name='tran';loud*=mapOpts.mode==='test'?.4:.8;
+@@ -653,9 +654,9 @@
+     opts:{mode:'royale',cols:129,rows:89,zone:true,roundTime:600,target:1,lobby:15,drop:true}
+   },
+   explore:{
+-    id:'explore',name:'Thám Hiểm Hầm Ngục',shortName:'Hầm Ngục',
++    id:'explore',name:'Đi Săn',shortName:'Đi Săn',
+     badge:'1–4 NGƯỜI CÙNG ĐỘI · 3 TẦNG · 3 TRÙM',accent:'#ffcf40',
+-    desc:'Cùng bạn bè đi qua 3 tầng: Hầm Đá, Hang Nấm, Lăng Mộ Cổ. Vào phòng là cửa khoá, dọn sạch quái mới mở. Nhặt xu mua đồ ở quầy Cụ Rùa, chọn 1 trong 3 Tài Lẻ để mạnh dần, đứng cạnh bạn gục để cứu, hạ trùm rồi xuống tầng. Mỗi lần đi, phòng và quái một khác.',
++    desc:'Lần theo dấu chân, tìm con trùm, hạ nó rồi bước qua cổng về Hội.',
+     // Rooms, monsters, talents, shop and bosses: dist/dungeon.js.
+     opts:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS,zone:false,roundTime:0,speedMul:Dungeon.PACE,target:3}
+   },
+@@ -762,16 +763,54 @@
+     return {name:st.name,bot:true,color:st.colorIndex,tankId:st.id,team:'hero'};
+   });
+ }
++// Hội Thợ Săn (bản chơi thử): the quest you hold and what you have hunted, kept beside the journey.
++function huntSave(){save('san',JSON.stringify({quest:journey.quest||'',hunts:journey.hunts||{}}))}
++function openQuests(){
++  const draw=()=>{
++    innPanel('Bảng Nhiệm Vụ',CampUI.quests(journey));
++    for(const b of modal.querySelectorAll('[data-quest]'))b.onclick=()=>{
++      const same=journey.quest===b.dataset.quest;
++      journey.quest=b.dataset.quest;huntSave();sound(same?'click':'mua');
++      hide();paused=false;lastTime=performance.now();
++      if(same)openDungeon();else notice('Đã nhận: '+Hunt.QUESTS.find(q=>q.id===journey.quest).title+'. Tới cổng thôi!');
++    };
++  };
++  draw();
++}
++function bankHunt(){
++  const h=state?.dg?.hunt;
++  if(!h||h.banked)return null;
++  h.banked=true;
++  const q=Hunt.QUESTS.find(o=>o.id===h.quest),won=state.dg.result==='thang',paid=[],pay=(text,n)=>{if(n>0){paid.push({text,n});journey.dong+=n;journey.earned+=n}};
++  if(won){
++    pay('Xong việc: '+q.title,q.star*12);
++    if(!journey.hunts[q.id])pay('Lần đầu hạ '+Dungeon.MOBS[q.boss].name,10);
++    journey.hunts[q.id]=(journey.hunts[q.id]||0)+1;
++    const m=journey.met[q.boss]??={seen:0,won:0,bits:0,secs:0};m.seen++;m.won++;m.bits|=state.dg.deeds.reduce((n,d)=>n|d[1],0);
++    journey.wins++;
++  }
++  pay('Khám phá '+state.dg.cleared+' nơi',state.dg.cleared);
++  pay('Đánh lén '+h.sneaks+' con',Math.min(8,h.sneaks));
++  let friend='';
++  if(h.spots.some(o=>o.k==='cu'&&o.done)){friend=['bep','tho','thu'].find(k=>!journey.folk.includes(k))||'';if(friend)journey.folk.push(friend);pay('Cứu người bị nhốt',5)}
++  journey.runs++;
++  if(won)journey.quest='';
++  saveJourney();huntSave();
++  return {paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,fresh:won?[q.boss]:[],news:friend?[{k:'nguoi'}]:[]};
++}
+ function startDungeon(mates){
+   const st=activeStarter(), roster=[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero',meal:journey.meal,pet:journey.pet}];
+   roster.push(...dungeonMates(roster,mates));
+   lastMates=mates;
+-  begin('solo',roster,0,{...GAME_MODES.explore.opts,trip:Journey.trip(journey)});
++  begin('solo',roster,0,{...GAME_MODES.explore.opts,target:1,trip:{...Journey.trip(journey),quest:journey.quest||Hunt.QUESTS[0].id}});
+ }
+ // The way down, from the inn or from the list of modes.
+ function openDungeon(){
+   const inInn=playing&&mapOpts.mode==='camp';
++  if(!journey.quest){openQuests();return}
+   const draw=()=>{
++    innPanel('Cổng Dịch Chuyển',CampUI.portal(journey));
++    $('dungeon-mates').onclick=()=>descend(2);$('dungeon-solo').onclick=()=>descend(0);$('other-quest').onclick=openQuests;return;
+     const html=(inInn?'':heroBar())+CampUI.gate(journey)+(inInn?'':'<button id="to-inn" class="small-text">Vào quán trọ trước đã</button>');
+     if(inInn)innPanel('Xuống Hầm',html);else{panel('Thám Hiểm Hầm Ngục',html,openModePicker,true);wireHeroBar()}
+     wireInn(draw);
+@@ -780,13 +819,14 @@
+     $('dungeon-room').onclick=()=>requireAuthFor(()=>{leaveInn();openCreateRoom();net.setMode('explore');renderLobbyMode('explore')});
+     if($('to-inn'))$('to-inn').onclick=()=>startInn();
+   };
+-  const descend=mates=>{sound('xuong');startDungeon(mates)};
++  const descend=mates=>{sound('warp');startDungeon(mates)};
+   draw();
+ }
+ 
+ // ---- Quán Trọ Miệng Hầm: the inn before the dungeon (camp.js, camp-art.js, camp-ui.js) ----------
+ // What you keep between runs: rules in journey.js, stored in this browser.
+ let journey=Journey.load(read('hanhtrinh')), innSpot=null, innTalk=null, innTurn=0, lastMates=2, innPick=null;
++{const kept=(()=>{try{return JSON.parse(read('san')||'{}')}catch{return {}}})();journey.quest=Hunt.QUESTS.some(q=>q.id===kept.quest)?kept.quest:'';journey.hunts=kept.hunts&&typeof kept.hunts==='object'?kept.hunts:{}}
+ Journey.heroName=id=>starterById(id).name;
+ const saveJourney=()=>save('hanhtrinh',Journey.text(journey));
+ const CAMP_OPTS={mode:'camp',cols:Camp.COLS,rows:Camp.ROWS,zone:false,roundTime:0,target:99,learn:false};
+@@ -906,7 +946,8 @@
+   const news=who=>Camp.waiting(journey,who);
+   switch(spot.id){
+     case 'cua':openDungeon();break;
+-    case 'bang':case 'be':innBoard('Bảng Truy Nã',CampUI.bosses);break;
++    case 'bang':openQuests();break;
++    case 'be':innBoard('Trùm Đã Gặp',CampUI.bosses);break;
+     case 'viec':innBoard('Việc Đang Treo',CampUI.jobs);break;
+     case 'chu':case 'khach':talkTo(spot.id);break;
+     // The first press says hello, the next one opens the counter.
+@@ -936,6 +977,7 @@
+ $('inn').onclick=()=>startInn();
+ // The run is over (or left halfway): write it down once and give back the receipt.
+ function bankRun(){
++  if(state?.dg?.hunt)return bankHunt();
+   if(!state?.dg||!finished&&!state.dg.cleared)return null;   // left before the first room: not a run
+   const run=Journey.read(state,me,journey.meal), beaten=Object.keys(journey.met).filter(k=>journey.met[k].won);
+   const receipt=Journey.record(journey,run);
+@@ -2195,8 +2237,8 @@
+   function resume(){hide();paused=false;lastTime=performance.now()}
+   if(mapOpts.mode==='camp'){
+     // Every counter of the inn one tap away, for whoever does not feel like walking.
+-    const list=innPick?[]:Camp.spots(journey,arena.inn.hero).filter(q=>['cua','bang','viec','bep','tho','thu','rua','dau'].includes(q.id)&&!q.closed);
+-    panel('Quán Trọ Miệng Hầm',(innPick?'<p>Chạm vào một tướng để chọn người đi cùng bạn.</p>':'<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p>')+'<div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
++    const list=innPick?[]:Camp.spots(journey,arena.inn.hero).filter(q=>['bang','cua','bep','tho','thu','rua'].includes(q.id)&&!q.closed);
++    panel('Hội Thợ Săn',(innPick?'<p>Chạm vào một tướng để chọn người đi cùng bạn.</p>':'<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p>')+'<div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
+       '<button id="resume">Tiếp tục</button>'+padButtons()+'<button id="leave">'+(innPick?'Về màn hình chính':'Về màn hình chính (vào lại để chọn tướng khác)')+'</button>',resume);
+     wirePad();
+     for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
+@@ -2209,7 +2251,7 @@
+     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
+       padOn&&run?'<p>Tài Lẻ đang có</p><span class="run-perks big">'+(perkIcons(state.players[me].perks)||'Chưa có')+'</span>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
+-    (!net?run?'<button id="to-inn">'+(padOn?'Về quán trọ (vẫn tính)':'Về quán trọ (phần đã đi vẫn được tính)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
++    (!net?run?'<button id="to-inn">'+(padOn?'Bỏ săn, về Hội':'Bỏ săn, về Hội (vẫn giữ nhiệm vụ)')+'</button>':'<button id="switch-mode">'+(padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
+     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
+   wirePad();
+   if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
+@@ -2233,19 +2275,16 @@
+   if(won||mode==='shared')sound('win');
+   const winner=state.players[state.winner];
+   const teamName=t=>t==='A'?'Đội Xanh':'Đội Đỏ';
+-  const title=mapOpts.bossTest
+-    ?(won?'Đã hạ '+Dungeon.MOBS[mapOpts.bossTest].name+'!':'Đã thử xong '+Dungeon.MOBS[mapOpts.bossTest].name)
+-    :state.dg
+-    ?(won?'Cả đội đã phá đảo Hầm Ngục!':'Cả đội gục ở tầng '+state.dg.floor+' · '+Dungeon.FLOORS[state.dg.floor-1].name)
++  const title=state.dg
++    ?state.dg.hunt?(won?'Săn được '+Dungeon.MOBS[state.dg.hunt.boss].name+'!':'Nó thoát rồi. Lần sau nhé!'):(won?'Cả đội đã phá đảo Hầm Ngục!':'Cả đội gục ở tầng '+state.dg.floor+' · '+Dungeon.FLOORS[state.dg.floor-1].name)
+     :teamMode?(!winner?'Hòa!':won?'Đội bạn thắng!':teamName(winner.team)+' thắng!')
+     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
+   const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
+   const learned=engine&&!state.dg&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
+   const receipt=state.dg&&!mapOpts.bossTest?bankRun():null;
+   $('talents').hidden=true;
+-  panel(title,(state.dg?dungeonSummary(won)+(receipt?CampUI.receipt(receipt,journey):''):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
+-    (mapOpts.bossTest?'<button class="yellow" id="again">Test lại Trùm này</button><button id="switch-mode">Chọn Trùm khác</button>':
+-    state.dg&&!net?'<button class="yellow" id="to-inn">Về quán trọ</button><button id="again">Xuống hầm lần nữa</button>':
++  panel(title,(state.dg?dungeonSummary(won)+(state.dg.hunt?CampUI.spoils(receipt,journey):CampUI.receipt(receipt,journey)):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
++    (state.dg&&!net?'<button class="yellow" id="to-inn">Về Hội</button>'+(won?'':'<button id="again">Đi săn lại</button>'):
+       me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
+     (state.dg&&net?'<button id="to-inn">Rời phòng, về quán trọ</button>':'')+
+     (!net&&!state.dg?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
+@@ -2283,6 +2322,7 @@
+ // Hầm Ngục, after the run: how far and how long, then what each one did and which talents they took.
+ const clock=secs=>Math.floor(secs/60)+':'+String(Math.floor(secs%60)).padStart(2,'0');
+ function dungeonSummary(won){
++  if(state.dg.hunt){const d=state.dg;return '<p class="run-line">Khám phá '+d.cleared+'/'+state.plan.rooms.length+' nơi · <b>'+clock(d.total)+'</b>'+(d.hunt.dark>=1?' · đã qua đêm':'')+' · đánh lén '+d.hunt.sneaks+' con</p>'}
+   const d=state.dg, rooms=[...d.seen].filter(v=>v==='3').length;
+   return '<p class="run-line">'+(won?'Đủ 3 tầng, 3 trùm':'Tầng '+d.floor+'/'+state.target+' · dọn '+rooms+' phòng ở tầng này')+' · <b>'+clock(d.total)+'</b> · còn '+d.coins+' xu</p>';
+ }
+@@ -2328,7 +2368,16 @@
+   if(!p.alive)return ['Bạn gục rồi · đồng đội đứng cạnh vài giây là bạn dậy','#ffb0a0'];
+   const friend=s.players.find(q=>!q.alive&&q.team==='hero'&&!q.away&&q!==p);
+   if(friend)return [near(friend,60)?'Đang cứu '+friend.name+'…':friend.name+' đang gục · đứng cạnh để cứu','#8dffb0'];
+-  if(d.stairs)return ['Trùm đã gục · nhặt đồ rồi cả đội đứng vào cầu thang để xuống tầng','#8df2ff'];
++  if(d.stairs)return [d.hunt?'Hạ được rồi! Cả đội đứng vào cổng để về Hội':'Trùm đã gục · nhặt đồ rồi cả đội đứng vào cầu thang để xuống tầng','#8df2ff'];
++  if(d.hunt){
++    if(d.boss>=0&&d.hunt.traps.some(q=>!q.off&&near(q,520)))return ['Dụ trùm giẫm vào bẫy sắt có vòng vàng, nó sẽ kẹt lại','#ffe27a'];
++    const calm=!s.players.some(q=>q.alive&&q.tankId==='mob'&&!q.mood&&near(q,560));
++    if(calm&&s.players.some(q=>q.alive&&q.mood===2&&near(q,330)))return ['Con kia đang ngủ · lại gần nhẹ thôi, nhát đầu đau gấp ba','#cfe6ff'];
++    if(calm&&s.players.some(q=>q.alive&&q.mood&&q.mood<4&&near(q,330)))return ['Nó chưa thấy bạn · nấp trong bụi, đánh lén đau gấp đôi','#ffe27a'];
++    if(!d.hunt.known)return ['Đi theo dấu chân và mũi tên vàng để tìm con trùm'+(touch.matches?'':' · M xem bản đồ'),''];
++    if(d.hunt.where==='chay')return ['Nó bị thương và bỏ chạy · lần theo vết chân đỏ','#ffb0a0'];
++    return null;
++  }
+   const lone=s.shop.find(g=>!g.sold&&Dungeon.GOODS[g.id].event&&near(g,340));
+   if(lone)return [Dungeon.EVENTS[Dungeon.GOODS[lone.id].event].name+' · đứng sát một lúc để '+(lone.id==='cui'?'phá khoá, quái sẽ kéo tới':'chọn, chỉ một lần thôi'),'#8df2ff'];
+   if(s.shop.some(g=>!g.sold&&!Dungeon.GOODS[g.id].event&&near(g,300)))return ['Quầy Cụ Rùa · đứng sát món đồ một lúc để mua, xu là của cả đội','#ffe27a'];
+@@ -2528,11 +2577,10 @@
+     }
+   }
+   const isTest=s.mode==='test', isCamp=s.mode==='camp';
+-  if(isCamp)put('round','Quán Trọ');
+-  else if(mapOpts.bossTest)put('round','Test Trùm'+(testSpeed<1?' · '+testSpeed+'x':''));
++  if(isCamp)put('round','Hội Thợ Săn');
+   else if(isTest)put('round',testSpeed<1?'Sân Tập · '+testSpeed+'x':'Sân Tập');
+   else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
+-  else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
++  else if(isExplore)put('round',s.dg.hunt?(s.dg.hunt.dark>=1?'Đêm':s.dg.hunt.dark>.6?'Chiều':'Ban ngày'):'Tầng '+s.round+'/'+(s.target||3));
+   else if(s.phase==='lobby')put('round','Sảnh chờ · '+Math.ceil(s.time)+'s');
+   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
+   else put('round','Vòng '+s.round);
+@@ -2560,7 +2608,7 @@
+     hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
+   let hint=touch.matches?thumb:
+     keysHint+(hasMap?' · M bản đồ':'');
+-  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):innPick?[innPick.on?'Enter chọn · ← → xem người khác · Esc xem cả quán':'Bấm vào một tướng để xem, rồi chọn · ← → cũng được','#ffe27a']:isCamp&&!skillHold?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · cửa đá là đường xuống hầm',innSpot?'#ffe27a':'']:null;
++  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):innPick?[innPick.on?'Enter chọn · ← → xem người khác · Esc xem cả quán':'Bấm vào một tướng để xem, rồi chọn · ← → cũng được','#ffe27a']:isCamp&&!skillHold?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · bảng để nhận việc, cổng xanh để đi săn',innSpot?'#ffe27a':'']:null;
+   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
+   if(tip)[hint,color]=tip;
+   else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
+--- a/dist/camp-art.js
++++ b/dist/camp-art.js
+@@ -211,6 +211,7 @@
+         if (name === 'duoc') this.campFlame(x, y - 42, 24, 30, t, x);
+         if (name === 'bepnau' && !cold) { this.campFlame(x - 2, y - 4, 30, 15, t, 3); this.campSteam(x - 2, y - 74, t); }
+         if (name === 'loren' && !cold) this.campFlame(x - 5, y - 12, 42, 26, t, 7);
++        if (name === 'cua') this.campPortal(x, y - 74, t, !!j.quest);
+         if (name === 'bang') this.campPosters(x, y);
+         if (name === 'viec') this.campJobs(x, y);
+         if (name === 'ca') this.campBubbles(x, y, t);
+@@ -542,15 +543,18 @@
+     return once('wrap ' + wide + text, () => { const out = ['']; for (const word of text.split(' ')) { const next = (out.at(-1) + ' ' + word).trim(); if (this.campWidth(next, size) > wide && out.at(-1)) out.push(word); else out[out.length - 1] = next; } return out; });
+   },
+   campGoals(j) {
+-    const c = this.ctx, w = 214, x = this.hudW - w - 12, y = 12;
+-    c.fillStyle = 'rgba(20, 16, 29, .74)'; c.fillRect(x, y, w, 26 + j.goals.length * 34); c.fillStyle = '#ffcf40'; c.fillRect(x, y, w, 2);
+-    this.outlined('VIỆC ĐANG LÀM', x + 10, y + 18, '#ffcf40', 11, 'left');
+-    j.goals.forEach((g, k) => {
+-      const G = Journey.GOALS[g.k], q = y + 26 + k * 34;
+-      this.outlined(G.name + (g.p ? ' · ' + (Journey.heroName?.(g.p) || g.p) : ''), x + 10, q + 11, '#f6eccb', 11, 'left'); this.outlined('+' + G.dong, x + w - 10, q + 11, '#8df2c0', 11, 'right');
+-      c.fillStyle = '#0e0b16'; c.fillRect(x + 10, q + 17, w - 62, 7); c.fillStyle = '#5fd35a'; c.fillRect(x + 11, q + 18, Math.round((w - 64) * g.n / G.need), 5);
+-      this.outlined(g.n + '/' + G.need, x + w - 10, q + 24, '#cfc6e8', 10, 'right');
+-    });
++    const q = Hunt.QUESTS.find(o => o.id === j.quest); if (!q) return;
++    const c = this.ctx, w = 236, x = this.hudW - w - 12, y = 12;
++    c.fillStyle = 'rgba(20, 16, 29, .78)'; c.fillRect(x, y, w, 58); c.fillStyle = '#ffcf40'; c.fillRect(x, y, w, 2);
++    this.outlined('NHIỆM VỤ ĐANG NHẬN', x + 10, y + 18, '#ffcf40', 11, 'left');
++    this.outlined(q.title, x + 10, y + 36, '#f6eccb', 13, 'left'); this.outlined(Land.LANDS[q.land].name, x + 10, y + 51, '#b9f0c4', 11, 'left');
++  },
++  // Light in the arch: the gate to wherever the quest is.
++  campPortal(x, y, t, on) {
++    const c = this.ctx, k = on ? 1 : .35;
++    c.save(); c.globalAlpha = k;
++    for (let n = 0; n < 10; n++) { const u = n / 10, s = Math.sin(t * 2.2 + n * .8) * 3 * (1 - u); c.fillStyle = ['#1b5f8f', '#2796b4', '#36c9ee', '#8df2ff'][(n + Math.floor(t * 6)) % 4]; c.beginPath(); c.ellipse(Math.round(x + s), Math.round(y), 40 * (1 - u * .92), 52 * (1 - u * .92), 0, 0, TAU); c.fill(); }
++    c.fillStyle = '#eafcff'; c.beginPath(); c.ellipse(x, y, 4, 6, 0, 0, TAU); c.fill(); c.restore();
+   }
+ });
+ Arena.camp = {thing, statue, loaded};
+--- a/dist/camp-ui.js
++++ b/dist/camp-ui.js
+@@ -137,5 +137,24 @@
+   const next = r.next ? '<p class="next">Đang để dành: <b>' + r.next.name + '</b> <span class="bar"><i style="width:' + Math.min(100, j.dong / r.next.cost * 100) + '%"></i></span> ' + Math.min(j.dong, r.next.cost) + '/' + r.next.cost + (j.dong >= r.next.cost ? ' · đủ rồi!' : '') + '</p>' : '';
+   return news + '<div class="receipt"><section><h3>Đồng Cổ mang về</h3><ul>' + (lines || '<li><span>Chưa dọn được phòng nào</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section><section><h3>Việc đang làm</h3><div class="jobs">' + goals + '</div></section></div>' + next;
+ }
+-globalThis.CampUI = {gate, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES, choose, hero};
++// ---- Hội Thợ Săn: the board of quests, the gate, what a hunt paid -------------------------------------
++const LANDS_LOOK = {rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633']};
++function quests(j) {
++  return '<p>Chọn một việc. Mỗi việc là một vùng đất và một con trùm đang sống ở đó.</p><div class="inn-grid two">' + Hunt.QUESTS.map(q => {
++    const d = DEFS[q.boss], on = j.quest === q.id, n = j.hunts?.[q.id] || 0, [a, b] = LANDS_LOOK[q.land];
++    return '<div class="inn-card' + (on ? ' on' : '') + '"><span class="inn-art" style="background:linear-gradient(' + a + ',' + b + ')">' + trophy(q.boss, false) + '</span><div><strong>' + q.title + ' <small>' + '★'.repeat(q.star) + '</small></strong><p>' + q.text + '</p><p class="note">' + Land.LANDS[q.land].name + ' · ' + d.name + (n ? ' · đã hạ ' + n + ' lần' : '') + ' · thưởng <i class="dong"></i>' + q.star * 12 + '</p>' +
++      '<button type="button" data-quest="' + q.id + '"' + (on ? '' : ' class="yellow"') + '>' + (on ? 'Đã nhận · tới cổng' : 'Nhận việc này') + '</button></div></div>'; }).join('') + '</div>';
++}
++function portal(j) {
++  const q = Hunt.QUESTS.find(o => o.id === j.quest), d = DEFS[q.boss], [a, b] = LANDS_LOOK[q.land];
++  return '<div class="inn-card on" style="width:100%;text-align:left"><span class="inn-art" style="background:linear-gradient(' + a + ',' + b + ')">' + trophy(q.boss, false) + '</span><div><strong>' + q.title + ' <small>' + '★'.repeat(q.star) + '</small></strong><p>' + Land.LANDS[q.land].name + ' · hạ ' + d.name + '. <b class="tip">Mẹo:</b> ' + q.hint + '</p></div></div>' +
++    '<div class="gate"><section><h3>Đi săn thế nào</h3><p class="note"><b>1.</b> Tìm dấu chân, que cắm cờ vàng. Đủ 3 dấu là biết nó ở đâu.</p><p class="note"><b>2.</b> Quái đang ngủ hay đi dạo: vòng qua, hoặc đánh lén cho đau gấp đôi.</p></section><section><h3>Đánh trùm</h3><p class="note"><b>3.</b> Nó đau thì chạy. Lần vết đỏ mà đuổi. Dụ nó giẫm bẫy sắt.</p><p class="note"><b>4.</b> Trời tối là nó đi tìm bạn. Gục hết thì dậy ở trại, được 2 lần (đi một mình: 3).</p></section></div>' +
++    '<div class="dungeon-go" style="grid-template-columns:1.2fr 1fr .9fr"><button class="yellow" id="dungeon-mates">Đi cùng 2 thợ săn máy</button><button id="dungeon-solo">Đi một mình</button><button id="other-quest">Đổi việc khác</button></div>';
++}
++function spoils(r, j) {
++  if (!r) return '';
++  return (r.friend ? '<div class="news">' + sheetCell('nguoi', r.friend, 6) + '<div><strong>' + NAMES[r.friend] + ' đã về Hội!</strong><p>' + HOME[r.friend] + '</p></div></div>' : '') +
++    '<div class="receipt" style="grid-template-columns:1fr"><section><h3>Đồng Cổ mang về</h3><ul>' + r.paid.map((q, k) => '<li style="--k:' + k + '"><span>' + q.text + '</span><b>+' + q.n + '</b></li>').join('') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section></div>';
++}
++globalThis.CampUI = {quests, portal, spoils, gate, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES, choose, hero};
+ })();
+--- a/dist/camp.js
++++ b/dist/camp.js
+@@ -76,9 +76,8 @@
+   // {id, x, y, r, name, act}: `act` is the word on the button. `closed`: somebody is still missing.
+   function spots(j, hero) {
+     const back = id => j.folk.includes(id), list = [
+-      {id: 'cua', x: DOOR, y: 226, r: 66, name: 'Cửa Hầm', act: 'Xuống hầm'},
+-      {id: 'bang', x: 362, y: 222, r: 56, name: 'Bảng Truy Nã', act: 'Xem trùm'},
+-      {id: 'viec', x: 798, y: 222, r: 54, name: 'Việc Đang Treo', act: 'Xem việc'},
++      {id: 'cua', x: DOOR, y: 226, r: 66, name: 'Cổng Dịch Chuyển', act: j.quest ? 'Bước qua cổng' : 'Xem cổng'},
++      {id: 'bang', x: 362, y: 222, r: 56, name: 'Bảng Nhiệm Vụ', act: 'Nhận nhiệm vụ'},
+       {id: 'chu', x: FOLK.chu[0], y: FOLK.chu[1], r: 54, name: 'Bà Hai Chủ Quán', act: 'Nói chuyện'},
+       {id: 'bep', x: 128, y: 358, r: 72, name: back('bep') ? 'Bác Bếp Mập' : 'Bếp nguội', act: back('bep') ? 'Gọi món' : 'Ngó vào', closed: !back('bep')},
+       {id: 'tho', x: 978, y: 350, r: 60, name: back('tho') ? 'Cô Thợ Rèn' : 'Lò tắt', act: back('tho') ? 'Vào xưởng' : 'Ngó vào', closed: !back('tho')},
+@@ -108,15 +107,15 @@
+   const lostTo = j => Object.keys(j.met).find(k => !j.met[k].won && DEFS[k]);
+   const NEWS = {
+     chu: [
+-      ['c-chao', () => true, 'Chào mừng tới quán! Cái cửa đá kia dẫn xuống hầm. Xuống đi, tôi giữ ghế cho.'],
+-      ['c-nguoi', j => j.runs > 0 && !j.folk.length, 'Người làm của tôi kẹt cả dưới đó. Gặp cái lồng nào thì phá giúp tôi.'],
++      ['c-chao', () => true, 'Chào mừng tới Hội Thợ Săn! Lên bảng nhận một việc, rồi bước qua cái cổng kia. Cổng mở ra đâu thì săn ở đó.'],
++      ['c-nguoi', j => j.runs > 0 && !j.folk.length, 'Người của Hội đi săn mà chưa về. Thấy ai bị nhốt trong cũi thì cứu giúp tôi.'],
+       ['c-thua', j => j.runs > 0 && !j.wins, 'Gục à? Ai xuống lần đầu cũng thế. Đồng Cổ nhặt được vẫn là của cậu.'],
+       ['c-bep', j => j.folk.includes('bep'), 'Bếp đỏ lửa lại rồi! Ăn gì trước khi đi cũng được, món nào cũng có giá của nó.'],
+       ['c-tho', j => j.folk.includes('tho'), 'Nghe tiếng búa chưa? Cô Thợ Rèn về rồi đấy. Đem Đồng Cổ cho cổ.'],
+       ['c-thu', j => j.folk.includes('thu'), 'Thằng nhỏ về là quán có thêm lông mèo. Thôi, cũng vui.'],
+       ['c-du', j => guest(j), 'Đủ người cả rồi! Bữa nay quán mời. Mời nước lọc thôi.'],
+       ['c-trum', j => Object.values(j.met).some(m => m.won), 'Trùm hạ rồi thì tượng nó đứng bên phải nhà. Mỗi huy chương là một chấm vàng trên bệ.'],
+-      ['c-thang', j => j.wins > 0, 'Đi hết ba tầng rồi về ăn cơm như không! Từ nay chọn được Bậc ở cửa hầm.'],
++      ['c-thang', j => j.wins > 0, 'Hạ được rồi mà về ăn cơm như không! Bảng còn việc khó hơn đấy.'],
+       ['c-bac3', j => j.tier >= 3, 'Từ Bậc 3, trùm nó thuộc bài. Cậu cũng phải thuộc bài nó.'],
+       ['c-bac8', j => j.tier >= 8, 'Bậc 8. Tôi mở quán bốn mươi năm, đếm được một bàn tay.']
+     ],
+@@ -160,6 +159,7 @@
+ 
+   // The one thing to do next, for somebody who has just walked in. '' when there is nothing to teach.
+   function guide(j) {
++    if (!j.quest) return 'bang';
+     if (!j.runs) return 'cua';
+     if (j.folk.includes('tho') && j.dong >= 20 && !j.open.length) return 'tho';
+     if (j.folk.includes('bep') && !j.told.includes('b-ve')) return 'bep';
+--- a/dist/dungeon.js
++++ b/dist/dungeon.js
+@@ -2143,7 +2143,7 @@
+       Array.isArray(plan.spikes) && plan.spikes.length <= 200 && plan.spikes.every(c => Array.isArray(c) && c.length === 2 && c.every(v => whole(v, 200)));
+   }
+ 
+-  Object.assign(Dungeon, {COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, TALENTS, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, partners: Perks.partners, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark, orbAt});
++  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, TALENTS, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, partners: Perks.partners, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark, orbAt});
+   if (typeof window !== 'undefined') window.Dungeon = Dungeon;
+   if (typeof global !== 'undefined') global.Dungeon = Dungeon;
+ })();
+--- a/dist/engine.js
++++ b/dist/engine.js
+@@ -2422,7 +2422,7 @@
+       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
+       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
+       // Hầm Ngục: rooms, monsters and bosses live in dungeon.js; its floors have one size.
+-      const dungeon = opts.mode === 'explore' ? globalThis.Dungeon : null;
++      const dungeon = opts.mode !== 'explore' ? null : opts.trip?.quest ? globalThis.Hunt : globalThis.Dungeon;
+       if (dungeon) { this.cols = dungeon.COLS; this.rows = dungeon.ROWS; }
+       this.worldW = this.cols * TILE;
+       this.worldH = this.rows * TILE;
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -3,9 +3,10 @@
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+-<title>Tank Rush • Đấu tăng mê cung</title>
++<title>Hội Thợ Săn · bản chơi thử</title>
++<meta name="claude:search" content="Hội Thợ Săn: bản chơi thử của game hành động pixel nhìn từ trên xuống. Nhận nhiệm vụ ở bảng, bước qua cổng dịch chuyển tới rừng, đầm hoặc đồng cát, lần theo dấu chân rồi săn con trùm. Chơi một mình hoặc cùng hai thợ săn máy, trên điện thoại hoặc máy tính.">
+ <meta name="theme-color" content="#0b2060">
+-<meta name="description" content="Đấu xe tăng trong mê cung. Thử sức với máy, chơi hai người chung bàn phím hoặc mời bạn bè vào phòng 2–4 người.">
++<meta name="description" content="Bản chơi thử: nhận nhiệm vụ, bước qua cổng, lần dấu và săn trùm.">
+ <link rel="icon" href="tank.svg">
+ <link rel="stylesheet" href="style.css">
+ </head>
+@@ -53,19 +54,16 @@
+     <h1><img src="logo.svg" alt="Tank Rush"></h1>
+   </div>
+   <nav aria-label="Menu chính">
+-    <button id="inn" class="yellow inn-btn" title="Quán trọ trước cửa Hầm Ngục: chọn tướng, ăn, sắm đồ rồi xuống hầm"><svg><use href="#play"/></svg><span>VÀO QUÁN TRỌ<small>Hầm Ngục · chơi một mình hoặc cùng bạn</small></span></button>
+-    <div class="duo">
++    <button id="inn" class="yellow inn-btn" title="Hội Thợ Săn: chọn tướng, nhận nhiệm vụ rồi bước qua cổng"><svg><use href="#play"/></svg><span>VÀO HỘI THỢ SĂN<small>Bản chơi thử · nhận việc, qua cổng, đi săn trùm</small></span></button>
++    <div class="duo" hidden>
+       <button id="create"><svg><use href="#plus"/></svg>TẠO PHÒNG</button>
+       <button id="quick-match" class="match-btn" title="Tự tìm người chơi trên mạng: Chạy Bo 20 người hoặc Đấu Đội 4 đấu 4"><svg><use href="#join"/></svg>GHÉP TRẬN</button>
+     </div>
+-    <div class="duo">
++    <div class="duo" hidden>
+       <button id="offline" class="boss-btn" title="Các chế độ khác, đấu với máy"><svg><use href="#boss"/></svg>CHẾ ĐỘ KHÁC</button>
+       <button id="test-hero" class="test-btn" title="Thử kỹ năng và hoạt ảnh nhân vật"><svg><use href="#target"/></svg>TEST NHÂN VẬT</button>
+     </div>
+-    <div class="duo">
+-      <button id="test-boss" class="boss-test-btn" title="Vào thẳng phòng Trùm: xem di chuyển, kích hoạt từng chiêu và thử đánh 6 Quái Trùm"><svg><use href="#boss"/></svg>TEST QUÁI TRÙM</button>
+-      <button id="shop" class="shop-btn"><svg><use href="#icon-shop"/></svg>NHÂN VẬT &amp; TRANG PHỤC</button>
+-    </div>
++    <button id="shop" hidden class="shop-btn"><svg><use href="#icon-shop"/></svg>NHÂN VẬT &amp; TRANG PHỤC</button>
+   </nav>
+ </main>
+ <main id="battle" hidden>
+@@ -113,6 +111,8 @@
+ <script src="journey.js"></script>
+ <script src="camp.js"></script>
+ <script src="dungeon.js"></script>
++<script src="land.js"></script>
++<script src="hunt.js"></script>
+ <script src="scenery.js"></script>
+ <script src="skydive.js"></script>
+ <script src="render.js"></script>
+@@ -121,6 +121,7 @@
+ <script src="dungeon-art.js"></script>
+ <script src="boss-art.js"></script>
+ <script src="room-art.js"></script>
++<script src="hunt-art.js"></script>
+ <script src="camp-art.js"></script>
+ <script src="camp-ui.js"></script>
+ <script src="hud-art.js"></script>
+--- a/dist/render.js
++++ b/dist/render.js
+@@ -28,6 +28,10 @@
+   hamda: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble', walls: () => 'dungeon'},
+   hangnam: {ground: 'd', border: 'cave', bush: 'mushroom', road: 'cobble', walls: () => 'cave'},
+   langmo: {ground: 'q', border: 'tomb', bush: 'mushroom', road: 'cobble', walls: () => 'tomb'},
++  // Hội Thợ Săn: one theme a land.
++  rung: {ground: 'g', border: 'da', bush: 'leaf', road: 'dirt', open: 'rung', walls: () => 'da'},
++  dam: {ground: 'g', border: 'damda', bush: 'mushroom', road: 'dirt', open: 'dam', walls: () => 'damda'},
++  samac: {ground: 's', border: 'vachcat', bush: 'shrub', road: 'dirt', open: 'samac', walls: () => 'vachcat'},
+   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
+   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'},
+   // Themes a map may ask for (state.mapTheme) whatever the mode.
+@@ -3325,7 +3329,7 @@
+         const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
+         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
+         if(s.plan){
+-          c.fillText('TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over);
++          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:'TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
+         }else if(s.teamScore){
+           c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
+         }else{
+@@ -3337,7 +3341,7 @@
+         if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
+         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
+         const shut=this.pad?'Chạm để đóng':'Nhấn [M] hoặc nhấp bản đồ để đóng';
+-        const legend=shut+(s.plan
++        const legend=shut+(s.dg?.hunt?' · Ô cam: trại · Ô trắng: bẫy · Ô vàng: rương, dấu vết · Ô xanh: người bị nhốt · Vương miện: con trùm':s.plan
+           ?' · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
+           :s.teamScore?' · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
+           :' · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo');
+--- a/dist/scenery.js
++++ b/dist/scenery.js
+@@ -57,12 +57,22 @@
+   metal: ramp('0d131f 1b2435 2c374e 3d4a67 536486 7185a9 a9bbd9'),
+   cave: ramp('18131c 281f2b 3d313f 534551 6c5d69 897984 ad9da6'),
+   tomb: ramp('1d1624 372a33 5d4a40 7a624c 9a7f5e b99d73 e2cb98'),
++  // Hội Thợ Săn: cliffs of an open land.
++  da: ramp('1a1a1f 2b2c30 414347 585b5c 73776f 929682 b9bd9c'),
++  damda: ramp('141b22 212c33 334046 48585a 5f7270 7f948c acbfae'),
++  vachcat: ramp('3a2219 5e3522 854d2c a8683a c5864c dba768 f1cd92'),
+   mossy: ramp('1b2028 2d343f 434b59 596374 727d8f 8e99aa b5bfcc')
+ };
+ // rock and block: the walls of the dungeon, painted by `rock` and `block`.
+ const MATS=Object.keys(WALL).concat('hedge','rock','block');
+ const HIGH=38, WALL_R=8, LIFT=12;   // height of the dungeon's walls, half their thickness, height of a block
+ const LEAFY=new Set(['hedge']), ROCKY=new Set(['cave']);
++// What grows on the hills nobody can climb: colours of the tops, how big, whether it is rock.
++const ROOF={
++  rung:{base:ink('#0d2019'),r:[20,34],step:30,colours:ramp('0f261d 143023 1b3f2a 265233 356a3c 4f8547')},
++  dam:{base:ink('#0c1c22'),r:[16,30],step:27,colours:ramp('0e2128 132c31 1a3b3c 25504a 35685a 548871')},
++  samac:{base:ink('#5a3423'),r:[22,40],step:36,rock:true,colours:ramp('4d2c1f 6d4029 8c5633 a66c40 bb8350 cd9c66 e0ba84')}
++};
+ 
+ const mixed=(c,r,g,b,k)=>{  // colour c moved k of the way to (r, g, b)
+   const cr=c&255,cg=c>>>8&255,cb=c>>>16&255;
+@@ -266,7 +276,7 @@
+       this.under[x+y*cols]=CODE(ch==='b'?theme.ground:ch||'o');
+     }
+     this.pieces=pieces||this.cutWalls(walls,land);
+-    this.torches=rooms?this.placeTorches():[];
++    this.torches=rooms&&!theme.open?this.placeTorches():[];
+     this.store=new Map();this.bushArt=new Map();
+     textures();
+     if(helper)this.hire(land);
+@@ -278,7 +288,7 @@
+     for(const wall of walls){
+       if(this.rooms){
+         // Gates and crates come and go, so the arena draws them; the outer walls are `rock`.
+-        if(wall.k==='b')out.push({x:wall.x,y:wall.y,w:wall.w,h:wall.h,horiz:true,name:this.theme.border==='cave'?'cave':'block',near:'',border:false});
++        if(wall.k==='b')out.push({x:wall.x,y:wall.y,w:wall.w,h:wall.h,horiz:true,name:this.theme.border==='cave'||this.theme.open?'cave':'block',near:'',border:false});
+         continue;
+       }
+       const {x,y,w,h}=wall, horiz=w>=h, border=horiz?(y<=0||y+h>=this.h):(x<=0||x+w>=this.w);
+@@ -325,7 +335,7 @@
+   // A worker paints squares and bushes ahead of the camera, off the main thread. Without one (the
+   // page may forbid it) `ahead` does the same work here in small steps.
+   hire(land){
+-    const {cols,rows,mode,seed,stairs,rooms,pieces}=this, {ground,bush,border,road}=this.theme;
++    const {cols,rows,mode,seed,stairs,rooms,pieces}=this, {ground,bush,border,road,open}=this.theme;
+     let cells='';for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells+=land(x,y)||'o';
+     try{
+       if(!Map2D.worker&&Map2D.worker!==null){
+@@ -337,7 +347,7 @@
+       if(!Map2D.worker)return;
+       this.id=Map2D.count=(Map2D.count||0)+1;this.asked=new Set();
+       Map2D.live=this;
+-      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road}}});
++      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road,open}}});
+     }catch{Map2D.worker=null}
+   }
+   receive({bush,x,y,r}){
+@@ -835,7 +845,7 @@
+     this.ox=x0;this.oy=y0;
+     const list=[];
+     for(const p of soft){
+-      const rock=ROCKY.has(p.name), g=rock?11:9, colours=rock?WALL.cave:LEAF.hedge;
++      const rock=ROCKY.has(p.name), g=rock?11:9, colours=rock?WALL[this.theme.open?this.theme.border:'cave']:LEAF.hedge;
+       const gx0=Math.floor(p.x/g),gx1=Math.floor((p.x+p.w-1)/g),gy0=Math.floor(p.y/g),gy1=Math.floor((p.y+p.h-1)/g);
+       for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){
+         const a=hash(gx,gy,201),b=hash(gx,gy,202);
+@@ -850,7 +860,7 @@
+   // ---- Dungeon walls ------------------------------------------------------------------------------
+   // A cave's walls are ragged: every point is looked up a little to the side.
+   bend(x,y){
+-    if(this.theme.border!=='cave')return 0;
++    if(this.theme.border!=='cave'&&!this.theme.open)return 0;
+     const t=(x&M)+(y&M)*N;
+     return (tex.n16[t]-128)*.05+(tex.n8[t]-128)*.03;
+   }
+@@ -879,7 +889,7 @@
+   // Fronts: courses of stone up to HIGH px, things hanging on them. Tops: a row of coping stones
+   // along the edge, then the dark of the hill.
+   rock(x0,y0,pix,wall){
+-    const {n8,n16,n32}=tex, id=MATS.indexOf('rock')+1, front=this.front, mat=this.theme.border, r=WALL[mat], cave=mat==='cave', tomb=mat==='tomb', up=SIDE;
++    const {n8,n16,n32}=tex, id=MATS.indexOf('rock')+1, front=this.front, mat=this.theme.border, r=WALL[mat], cave=mat==='cave'||!!this.theme.open, tomb=mat==='tomb', up=SIDE, roof=this.theme.open?this.roof():null;
+     const far=this.far??=new Uint8Array(SIDE*SIDE), size=SIDE*SIDE;
+     // How far each point on top is from the edge.
+     for(let i=0;i<size;i++){
+@@ -916,6 +926,7 @@
+         if(!cave&&n16[t]>176&&n8[t]>120&&!tomb){pix[i]=MOSS[n8[t]>160?1:0];continue}
+       }else{
+         const e=far[i];
++        if(roof&&e>(n16[t]>140?9:12)){pix[i]=e<17?shaded(roof[(x&511)+(y&511)*512],.35-(e-9)*.04):roof[(x&511)+(y&511)*512];continue}
+         if(e>30){pix[i]=pack(12,10,20);continue}
+         const upper=front[i-up]>=0||wall[i-up]!==id,left=wall[i-1]!==id,right=wall[i+1]!==id||front[i+1]>0,lip=front[i+up]>0;
+         if(cave)l=e<4?4.6-(right?1.4:0):e<13?3.6+(n8[t]-128)*.012:3;
+@@ -934,7 +945,21 @@
+       }
+       pix[i]=r[Math.max(0,Math.min(6,Math.round(l)))];
+     }
+-    this.hangings(x0,y0,pix);
++    if(!this.theme.open)this.hangings(x0,y0,pix);
++  }
++  // The tops of the hills round an open land: treetops or bare rock, a square that repeats.
++  roof(){
++    if(this.roofed)return this.roofed;
++    const look=ROOF[this.theme.open], Q=512, buf=new Uint32Array(Q*Q).fill(look.base), n=Math.floor(Q/look.step), list=[];
++    for(let j=0;j<n;j++)for(let k=0;k<n;k++){
++      const a=hash(k,j,301),b=hash(k,j,302),c=hash(k,j,303), r=look.r[0]+(look.r[1]-look.r[0])*c*c;
++      const x=(k+.15+a*.7)*Q/n,y=(j+.15+b*.7)*Q/n;
++      for(const ox of [0,Q,-Q])for(const oy of [0,Q,-Q])if(x+ox>-r-2&&x+ox<Q+r+2&&y+oy>-r-8&&y+oy<Q+r+2)list.push([x+ox,y+oy,r]);
++    }
++    list.sort((p,q)=>p[1]-q[1]||p[0]-q[0]);
++    this.ox=0;this.oy=0;
++    for(const [x,y,r] of list){this.clump(buf,Q,Q,x+3,y+7,r,look.colours.subarray(0,2),false);this.clump(buf,Q,Q,x,y-3,r,look.colours,!!look.rock);}
++    return this.roofed=buf;
+   }
+   // What stands along the high wall of a room that has a name (room.d, the place of its name in
+   // Dungeon.FLOORS[...].rooms): books in the library, a fire in the smithy, webs in the spiders' den.
+--- a/dist/talents.js
++++ b/dist/talents.js
+@@ -26,7 +26,7 @@
+     xu: {name: 'Tay Buôn', text: 'Quái bạn hạ rơi gấp đôi xu', max: 1},
+     phi: {name: 'Phi Dao', text: 'Tự phóng dao vào quái gần nhất', max: 2},
+     lai: {name: 'Lì Đòn', text: 'Gục thì tự đứng dậy, một lần mỗi tầng', max: 1},
+-    khien: {name: 'Khiên Gỗ', text: 'Vào phòng đánh có khiên chặn một đòn', max: 1},
++    khien: {name: 'Khiên Gỗ', text: 'Bắt đầu đánh nhau có khiên chặn một đòn', max: 1},
+     bi: {name: 'Bi Sắt', text: 'Một viên bi sắt xoay quanh người', max: 3},
+     lieu: {name: 'Liều Mạng', text: 'Dưới 40% máu thì sát thương +50%', max: 1},
+     ne: {name: 'Né Khéo', text: '15% cơ hội né đòn', max: 2},
