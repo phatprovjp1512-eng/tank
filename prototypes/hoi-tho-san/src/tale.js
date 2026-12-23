@@ -1,0 +1,141 @@
+// Hội Thợ Săn (bản chơi thử): tells a story over a running match. A script is a generator: it says
+// a line, waits for the player, sets a goal, watches the fight. It hangs on engine.tale, so the same
+// thing works in a trek, the old dungeon and Chạy Bo. No screen in here: tale-ui.js draws s.tale.
+(() => {
+  'use strict';
+  const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // Who can speak. pic: which sheet and which row (tale-ui.js), color: the name on the panel.
+  const WHO = {
+    man: {name: 'Cô Mận', pic: ['f', 'man'], color: '#ffb3c8'}, manx: {name: 'Mận Bên Kia', pic: ['f', 'man'], shade: true, color: '#d9b8ff'},
+    be: {name: 'Bé Nhớt', pic: ['t', 'nhotcon'], color: '#c0e97c'}, menhot: {name: 'Vua Nhớt', pic: ['q', 'vua'], color: '#9fe86a'}, mut: {name: 'Lão Nấu Mứt', pic: ['q', 'lo'], color: '#ff9a5a'},
+    cunhan: {name: 'Nhớt Già Trong Hũ', pic: ['q', 'nhot'], color: '#ffd84a'},
+    chutu: {name: 'Chú Tư', pic: ['f', 'chutu'], color: '#ffd84a'}, xam: {name: 'Ông Khách Áo Xám', pic: ['f', 'aoxam'], color: '#cfd6e4'}, cuop: {name: 'Cướp Đường', pic: ['f', 'cuop'], color: '#ff9a7a'}, nghecon: {name: 'Nghê Con', pic: ['t', 'nghecon'], color: '#9ff0c8'}, nghe: {name: 'Nghê Mẹ', pic: ['q', 'nghe'], color: '#9ff0c8'},
+    bacu: {name: 'Bà Cụ Đan Len', pic: ['f', 'bacu'], color: '#ffc9e0'}, cauam: {name: 'Cậu Ấm', pic: ['f', 'cauam'], color: '#ffe27a'}, nhac: {name: 'Nhạc Công', pic: ['f', 'nhaccong'], color: '#a8e4ff'}, thuytruong: {name: 'Thuyền Phó', pic: ['f', 'thuypho'], color: '#ffffff'}, noc: {name: 'Thuyền Trưởng Cá Nóc', pic: ['f', 'noc'], color: '#ff9a5a'}, haitac: {name: 'Cướp Biển', pic: ['f', 'haitac'], color: '#ff9a7a'},
+    truonglang: {name: 'Trưởng Làng', pic: ['f', 'truonglang'], color: '#ffe27a'}, beti: {name: 'Bé Tí', pic: ['f', 'beti'], color: '#ffc27a'}, thurung: {name: 'Bọ Húc Con', pic: ['q', 'huc'], color: '#f3a85c'}, huc: {name: 'Bọ Húc Chúa', pic: ['q', 'huc'], color: '#ff9a5a'},
+    linh: {name: 'Lính Gác', pic: ['f', 'linh'], color: '#ffd27a'}, doitruong: {name: 'Đội Trưởng Gác', pic: ['q', 'truong'], color: '#ff9a7a'}, baho: {name: 'Bá Hộ', pic: ['f', 'baho'], color: '#ffcf40'},
+    rua: {name: 'Cụ Rùa', pic: ['q', 'rua'], color: '#9ff0c8'}, nhatky: {name: 'Trang Nhật Ký', pic: ['x', 'giay'], color: '#f6eccb'}, chedo: {name: 'Trùm', pic: ['q', 'vua'], color: '#ff9a7a'},
+    phicong: {name: 'Phi Công', pic: ['f', 'phicong'], color: '#a8e4ff'}, doithu: {name: 'Người Lạ Trên Bộ Đàm', pic: ['f', 'phicong'], shade: true, color: '#ff9ad0'}, radio: {name: 'Loa Trên Đảo', pic: ['x', 'loa'], color: '#ff9a7a'},
+    toi: {name: 'Bạn', pic: ['h', ''], color: '#64f4ff'}, bong: {name: 'Bóng Của Bạn', pic: ['h', ''], shade: true, color: '#c08bff'}, thu: {name: 'Mảnh Thư Tím', pic: ['x', 'thu'], color: '#d9b8ff'}, nho: {name: 'Mảnh Giấy Không Ký Tên', pic: ['x', 'giay'], color: '#f6eccb'}, thung: {name: 'Cái Thùng', pic: ['x', 'thung'], color: '#dcb277'}, bang: {name: 'Bảng Nhiệm Vụ', pic: ['x', 'giay'], color: '#d9b8ff'}, phonhi: {name: 'Phó Nhì Mắt Chột', pic: ['f', 'phonhi'], color: '#ff9a5a'}
+  };
+
+  class Tale {
+    // quest: a row of Quests.LIST. script: function* (tale, dungeon or null).
+    constructor(engine, quest, script) {
+      this.e = engine; this.s = engine.state; this.d = engine.dungeon || null; this.quest = quest;
+      this.auto = false;       // tests and parties without a player: nobody has to press anything
+      this.held = false; this.go = false; this.dt = 0; this.clock = 0; this.said = 0; this.side = []; this.calls = [];
+      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: null, title: '', extra: [], left: 0};
+      this.main = script.call(this, this, this.d);
+    }
+    // ---- The clock. The engine calls this once a step, also while the world stands still.
+    step(dt) {
+      this.dt = dt; this.clock += dt;
+      // While a line is up only the one who says it goes on.
+      const run = g => { this.now = g; const done = g.next().done; this.now = null; return done; };
+      if (this.held) { if (run(this.holder)) { this.held = false; if (this.holder === this.main) this.main = null; this.side = this.side.filter(g => g !== this.holder); } }
+      else {
+        if (this.main && run(this.main)) this.main = null;
+        for (const g of [...this.side]) if (!this.held && run(g)) this.side = this.side.filter(o => o !== g);
+      }
+      this.v.held = this.held;
+      if (this.held) return;
+      const b = this.v.bark;
+      if (b && (b.t -= dt) <= 0) this.v.bark = null;
+      if (!this.v.bark && this.calls.length) this.v.bark = this.calls.shift();
+      this.stepFolk(dt); this.reach(dt);
+    }
+    also(gen) { this.side.push(gen); }
+    get me() { return this.s.players.find(p => !p.bot && p.team !== 'mob') || this.s.players[0]; }
+    heroes() { return this.d ? this.d.heroes : [this.me]; }
+
+    // ---- What a script can do
+    *wait(t) { while ((t -= this.dt) > 0) yield; }
+    *until(test, max = Infinity) { for (let t = 0; !test() && t < max; t += this.dt) yield; }
+    // Lines that stop the world until somebody has read them.
+    *say(who, ...lines) {
+      for (const text of lines) {
+        this.v.line = {who, text, n: ++this.said}; this.held = true; this.holder = this.now; this.go = false;
+        yield;
+        for (let t = 0; !this.go && !(this.auto && t > 0.05); t += this.dt) yield;
+      }
+      this.v.line = null; this.held = false; this.free();
+    }
+    // A choice. live: the world goes on, and after `live` seconds the last answer is taken.
+    *ask(who, text, options, live = 0) {
+      this.v.ask = {who, text, options: options.map(o => typeof o === 'string' ? {t: o} : o), n: ++this.said, left: live || 0, all: live || 0}; this.picked = -1; this.held = !live; this.holder = this.now;
+      yield;
+      for (let t = 0; this.picked < 0; t += this.dt) {
+        if (this.auto && t > 0.05) this.picked = this.lean ?? Math.floor(Math.random() * options.length);
+        else if (live) { this.v.ask.left = Math.max(0, live - t); if (t >= live) this.picked = options.length - 1; }
+        yield;
+      }
+      const k = clamp(this.picked, 0, options.length - 1);
+      this.v.ask = null; this.held = false; this.free();
+      return k;
+    }
+    // Something called out while the fight goes on.
+    bark(who, text, secs = 2 + text.length * 0.052) { this.calls.push({who, text, t: secs, n: ++this.said}); if (this.calls.length > 5) this.calls.shift(); }
+    // What to do now, and where: marks are things with x and y (they may move).
+    goal(text, ...marks) { this.v.goal = text; this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
+    note(text) { this.v.note = text; }
+    // A line on the slip at the end, with Đồng Cổ for it.
+    earn(text, dong = 0) { this.v.extra.push({text, dong}); }
+    end(text, way = '') { this.v.end = text; this.v.way = way; }
+    shard() { this.v.shard = true; this.e.emit?.('manhthu', this.me, 0); }
+    // The player let go of a panel with the fire button: that press is not a shot.
+    free() { if (this.e.waitRelease) this.s.players.forEach((p, i) => { if (!p.bot && p.team !== 'mob') this.e.waitRelease[i] = true; }); }
+    next(k = -1) { if (this.v.ask) { if (k >= 0 && k < this.v.ask.options.length) this.picked = k; } else this.go = true; }
+
+    // ---- Things to press E at. secs: how long it takes, standing by. main: the party's own bots do it too.
+    put(q) { q = {r: 62, act: 'Xem', secs: 0, p: 0, main: false, done: false, ...q}; this.v.spots.push(q); return q; }
+    *use(q) { q = this.put({main: true, ...q}); while (!q.done) yield; return q; }
+    drop(q) { this.v.spots = this.v.spots.filter(o => o !== q); if (this.busyAt === q) this.busyAt = null; }
+    reach(dt) {
+      const p = this.me, v = this.v;
+      let best = -1, near = 1e9;
+      if (p?.alive && !p.air) v.spots.forEach((q, k) => { const g = gap(p, q); if (!q.off && g < q.r && g < near) { near = g; best = k; } });
+      v.near = this.busyAt ? -1 : best;
+      const b = this.busyAt;
+      if (b) {
+        if (!this.byWhom?.alive || gap(this.byWhom, b) > b.r * (b.live && this.byWhom.bot ? 5 : 1) + 16) { this.busyAt = null; v.busy = null; }
+        else { b.p = Math.min(1, b.p + dt / b.secs); v.busy = {x: b.x, y: b.y, p: b.p}; if (b.p >= 1) { this.busyAt = null; v.busy = null; this.finish(b); } }
+      } else for (const q of v.spots) if (q.p > 0 && q.keep !== true) q.p = Math.max(0, q.p - dt * 0.4);
+      // Bots do what the party is there for.
+      if (!this.busyAt && (this.auto || !p || p.bot)) for (const q of v.spots) { if (!q.main || q.off) continue; const h = this.heroes().find(o => o.alive && !o.air && gap(o, q) < q.r * (q.live ? 4 : 1)); if (h) { this.start(q, h); break; } }
+    }
+    use2() { const q = this.v.spots[this.v.near]; if (!q || this.held) return false; this.start(q, this.me); return true; }
+    start(q, by) { this.byWhom = by; if (q.secs) { this.busyAt = q; } else this.finish(q); }
+    finish(q) { q.done = true; q.by = this.byWhom; if (!q.stay) this.drop(q); else q.done = false; if (q.run) this.also(q.run.call(this, q)); this.e.emit?.('xongviec', q, 0); }
+
+    // ---- People: they stand, walk, follow. Nothing hurts them.
+    // sheet and kind: which picture; act: 'dung' | 'di' | 'vui' | 'so'.
+    folk(id, x, y, o = {}) { const f = {id, x, y, a: 0, act: 'dung', speed: 92, to: null, line: null, follow: null, hop: 0, scale: 1, sheet: 'f', kind: id, name: '', shade: false, hide: false, t: Math.random() * 9, ...o}; this.v.folk.push(f); return f; }
+    gone(f) { this.v.folk = this.v.folk.filter(o => o !== f); }
+    *walk(f, x, y, speed = f.speed) { f.to = {x, y}; f.pace = speed; while (f.to) yield; }
+    stepFolk(dt) {
+      for (const f of this.v.folk) {
+        f.t += dt;
+        let to = f.to, pace = f.pace || f.speed;
+        if (!to && f.follow) { const q = typeof f.follow === 'function' ? f.follow() : f.follow; if (q && gap(q, f) > (f.near || 74)) { to = q; pace = Math.min(320, f.speed + Math.max(0, gap(q, f) - 120) * 1.4); } if (q && gap(q, f) > 1100) { f.x = q.x - 40; f.y = q.y + 10; } }
+        if (!to) { if (f.act === 'di') f.act = 'dung'; f.to = null; continue; }
+        const g = gap(f, to);
+        if (g < Math.max(6, pace * dt)) { if (f.to) { f.x = to.x; f.y = to.y; } f.to = null; f.act = 'dung'; continue; }
+        const a = this.d?.way && !f.wing ? this.d.way(f.legs ??= {p: f, r: 12, wayTime: 0}, to) : Math.atan2(to.y - f.y, to.x - f.x);
+        f.x += Math.cos(a) * pace * dt; f.y += Math.sin(a) * pace * dt; f.a = a; f.act = 'di';
+      }
+    }
+    // A bar on the screen: something to keep alive, or to fill.
+    bar(name, get, color = '#5fd35a') { const b = {name, v: 1, color}; this.v.bars.push(b); this.also((function* () { while (this.v.bars.includes(b)) { b.v = clamp(get(), 0, 1); yield; } }).call(this)); return b; }
+    unbar(b) { this.v.bars = this.v.bars.filter(o => o !== b); }
+  }
+  // Every script by quest id; the files of the trips add theirs.
+  const SCRIPTS = {};
+  function attach(engine, id) {
+    const quest = globalThis.Quests.get(id), script = SCRIPTS[id];
+    if (!quest || !script) return null;
+    engine.tale = new Tale(engine, quest, script);
+    if (engine.dungeon) engine.dungeon.t = engine.tale;
+    return engine.tale;
+  }
+  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach});
+})();

@@ -12,15 +12,8 @@
   const HUNT = {sight: 250, sleepy: 105, noise: 330, wake: 900, rest: 1350, bored: 780, dark: 420, clues: 3, trapHold: 3.4, trapBack: 45, returns: 2, bossHp: 1.35};
   const LOUD = new Set(['shoot', 'cut', 'spin', 'slash', 'cleave', 'excalibur', 'slam', 'drillSlam', 'blast', 'droneDown', 'puppetSlash', 'wave', 'boom', 'throw', 'ringThrow', 'leap', 'dash']);
 
-  // ---- What the board can offer ----------------------------------------------------------------
-  const QUESTS = [
-    {id: 'vua', boss: 'vua', land: 'rung', star: 1, title: 'Con Nhớt Nuốt Xe Hàng', from: 'Bà Hai Chủ Quán', text: 'Ba xe gạo đi qua rừng, không xe nào ra. Chỉ thấy vệt nhớt to bằng cái ao.', hint: 'Nó hay ra hồ uống nước.'},
-    {id: 'nhen', boss: 'nhenchua', land: 'rung', star: 2, title: 'Tơ Giăng Kín Lối', from: 'Thằng Bé Chăn Thú', text: 'Đàn dê chui vào bụi rồi không về. Trên cây toàn tơ.', hint: 'Lúc bà ta treo mình, phá hết chốt tơ dưới đất.'},
-    {id: 'cua', boss: 'cua', land: 'dam', star: 2, title: 'Tiếng Động Dưới Đầm', from: 'Cụ Rùa', text: 'Có thứ gì đi ngang đầm mỗi đêm, sáng ra đá vỡ tan. Mai nó đẹp lắm, đem về đây.', hint: 'Né cho nó đâm đầu vào vách đá.'},
-    {id: 'lo', boss: 'lo', land: 'samac', star: 2, title: 'Ông Thợ Không Chịu Nguội', from: 'Cô Thợ Rèn', text: 'Thầy cũ của tôi. Lửa trong người ổng cháy cả đồng cát rồi.', hint: 'Lão đỏ rực thì dụ lão đạp xuống nước.'},
-    {id: 'nghe', boss: 'nghe', land: 'dam', star: 3, title: 'Tượng Đá Biết Đi', from: 'Người Lạc Đường', text: 'Tôi ngồi nghỉ trên lưng nó. Rồi nó đứng dậy.', hint: 'Nó hóa đá thì đánh thật nhiều nhát.'},
-    {id: 'tuong', boss: 'tuongquan', land: 'samac', star: 3, title: 'Người Canh Mộ', from: 'Bà Hai Chủ Quán', text: 'Đoàn buôn thấy một tướng cầm giáo đi vòng quanh đền, đêm nào cũng vậy.', hint: 'Hắn thủ thế thì ngừng đánh.'}
-  ];
+  // What the board can offer: quests.js.
+  const QUESTS = globalThis.Quests.LIST;
 
   // ---- Monsters that have a life of their own --------------------------------------------------
   // p.mood (for the picture; engine.js has its own p.calm): 0 fighting, 1 minding its business, 2 asleep, 3 drinking or eating, 4 running away.
@@ -100,7 +93,7 @@
   });
   const after = Mob.prototype.after;
   Mob.prototype.after = function* (part) {
-    if (!this.d.hunting || part !== 'change') { yield* after.call(this, part); return; }
+    if (!this.d.hunting || this.d.story || part !== 'change') { yield* after.call(this, part); return; }
     yield* this.change(); yield* this.flee();
   };
 
@@ -186,7 +179,7 @@
       const b = this.blocked = new Uint8Array(COLS * ROWS), t = this.s.terrain;
       this.blockedKey = this.s.dg.gone;
       for (let i = 0; i < b.length; i++) if (t[i] === 'v') b[i] = 1;
-      for (const w of this.s.walls) if ((w.k === 'b' || w.k === 'p') && w.x > 0) for (let y = Math.floor(w.y / T); y <= Math.floor((w.y + w.h - 1) / T); y++) for (let x = Math.floor(w.x / T); x <= Math.floor((w.x + w.w - 1) / T); x++) b[x + y * COLS] = Math.max(b[x + y * COLS], w.k === 'p' ? 2 : 1);
+      for (const w of this.s.walls) if ((w.k === 'b' || w.k === 'p' || w.k === 'h') && w.x > 0) for (let y = Math.floor(w.y / T); y <= Math.floor((w.y + w.h - 1) / T); y++) for (let x = Math.floor(w.x / T); x <= Math.floor((w.x + w.w - 1) / T); x++) b[x + y * COLS] = Math.max(b[x + y * COLS], w.k === 'p' ? 2 : 1);
       this.field.clear();
       return b;
     }

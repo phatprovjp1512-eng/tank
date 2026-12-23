@@ -3,7 +3,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"; out="${1:?give a folder outside the repo}"
 mkdir -p "$out"; [ -z "$(ls -A "$out")" ] || { echo "$out is not empty"; exit 1; }
-cp -r "$root/dist" "$root/bundle.cjs" "$out/"
+out="$(cd "$out" && pwd)"
+mkdir "$out/assets"; cp -r "$root/dist" "$root/bundle.cjs" "$out/"; cp -r "$root/assets/sprites" "$out/assets/"
 patch -s -d "$out" -p1 < "$here/game.patch"
-cp "$here/land.js" "$here/hunt.js" "$here/hunt-art.js" "$out/dist/"
-cd "$out" && node bundle.cjs "$out/hoi-tho-san.html" && echo "$out/hoi-tho-san.html"
+cp "$here"/src/*.js "$out/dist/"; cp "$here"/sprites/*.png "$out/assets/sprites/"
+cd "$out" && node "$root/.claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs" && node bundle.cjs "$out/hoi-tho-san.html" && echo "$out/hoi-tho-san.html"

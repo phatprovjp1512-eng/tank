@@ -44,15 +44,16 @@ const print = (kind, run) => once('chan' + kind + run, () => canvas(52, 40, c =>
 const bones = box => { for (const [x, y, w] of [[-60, 6, 22], [30, 20, 26], [-20, 34, 18], [56, -18, 16], [-84, -22, 18]]) { box(INK, x - 1, y - 1, w + 2, 6); box('#e9dfc4', x, y, w, 4); box(INK, x - 4, y - 4, 7, 12); box('#fff8e2', x - 3, y - 3, 5, 10); box(INK, x + w - 3, y - 4, 7, 12); box('#d3c7a4', x + w - 2, y - 3, 5, 10); }
   box(INK, -13, -21, 28, 24); box('#e9dfc4', -12, -20, 26, 17); box('#fff8e2', -12, -20, 18, 4); box('#e9dfc4', -7, -3, 16, 5); box(INK, -8, -14, 7, 7); box(INK, 5, -14, 7, 7); for (const x of [-5, 0, 5]) box(INK, x, -2, 2, 4); };
 // The gate between the lands: two carved posts and light between them. open 0..1.
-function gate(c, x, y, t, open, word, color = '#8df2ff') {
+function gate(c, x, y, t, open, word, color = '#8df2ff', hues = ['#1b5f8f', '#2796b4', '#36c9ee', '#8df2ff']) {
+  const glow = hues[3];
   const box = boxAt(c, x, y);
   box('rgba(8,6,16,.4)', -58, -4, 116, 13);
   if (open > 0) {
-    c.save(); c.globalAlpha = open; const g = c.createRadialGradient(x, y - 42, 6, x, y - 42, 96); g.addColorStop(0, 'rgba(141,242,255,.5)'); g.addColorStop(1, 'rgba(141,242,255,0)'); c.fillStyle = g; c.fillRect(x - 100, y - 142, 200, 190);
-    for (let k = 0; k < 9; k++) { const u = k / 9, a = 34 * (1 - u * .9), b = 46 * (1 - u * .9), s = Math.sin(t * 2.4 + k * .9) * 3 * (1 - u); c.fillStyle = ['#1b5f8f', '#2796b4', '#36c9ee', '#8df2ff'][(k + Math.floor(t * 6)) % 4]; c.beginPath(); c.ellipse(Math.round(x + s), Math.round(y - 44), a, b, 0, 0, TAU); c.fill(); }
+    c.save(); c.globalAlpha = open; const g = c.createRadialGradient(x, y - 42, 6, x, y - 42, 96); g.addColorStop(0, glow + '80'); g.addColorStop(1, glow + '00'); c.fillStyle = g; c.fillRect(x - 100, y - 142, 200, 190);
+    for (let k = 0; k < 9; k++) { const u = k / 9, a = 34 * (1 - u * .9), b = 46 * (1 - u * .9), s = Math.sin(t * 2.4 + k * .9) * 3 * (1 - u); c.fillStyle = hues[(k + Math.floor(t * 6)) % 4]; c.beginPath(); c.ellipse(Math.round(x + s), Math.round(y - 44), a, b, 0, 0, TAU); c.fill(); }
     c.fillStyle = '#eafcff'; c.beginPath(); c.ellipse(x, y - 44, 4, 6, 0, 0, TAU); c.fill(); c.restore();
   }
-  for (const s of [-1, 1]) { const X = s * 46 - 10; box(INK, X - 1, -98, 22, 102); box('#5a5d75', X, -97, 20, 100); box('#878ba3', X, -97, 6, 100); box('#a5a9bd', X, -97, 2, 100); for (const h of [-80, -56, -32]) { box('#333449', X, h, 20, 2); box(open > .5 ? '#8df2ff' : '#474c5e', X + 7, h + 8, 6, 7); } box(INK, X - 4, -106, 28, 10); box('#757992', X - 3, -105, 26, 8); box('#a5a9bd', X - 3, -105, 26, 2); }
+  for (const s of [-1, 1]) { const X = s * 46 - 10; box(INK, X - 1, -98, 22, 102); box('#5a5d75', X, -97, 20, 100); box('#878ba3', X, -97, 6, 100); box('#a5a9bd', X, -97, 2, 100); for (const h of [-80, -56, -32]) { box('#333449', X, h, 20, 2); box(open > .5 ? glow : '#474c5e', X + 7, h + 8, 6, 7); } box(INK, X - 4, -106, 28, 10); box('#757992', X - 3, -105, 26, 8); box('#a5a9bd', X - 3, -105, 26, 2); }
   box(INK, -62, -116, 124, 13); box('#676b83', -60, -114, 120, 9); box('#a5a9bd', -60, -114, 120, 2); box(INK, -11, -127, 22, 22); box('#d6961e', -9, -125, 18, 18); box('#ffe27a', -9, -125, 12, 4); box(INK, -3, -121, 6, 9);
   return word && {word, x, y: y - 136, color};
 }
@@ -63,8 +64,9 @@ Object.assign(P, {
     this.hunt = s.dg.hunt ? {fog: new Uint8Array(COLS * ROWS), pops: [], task: '', taskAt: 0, clueAt: 0} : null;
     if (!this.hunt) return;
     // The land as a small picture for the map.
-    const [grass, far, sand, dirt] = {rung: ['#4d8a4a', '#143226', '#c5a66c', '#8c704c'], dam: ['#3f7d5e', '#12303a', '#b5a06c', '#7a6a50'], samac: ['#d0b071', '#8c5030', '#e0c88c', '#a07a4c']}[s.mapTheme];
-    this.hunt.land = canvas(COLS, ROWS, (c, box) => { for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) box({v: far, w: '#2b6fa8', s: sand, r: dirt, b: '#2d6139'}[s.terrain[x + y * COLS]] || grass, x, y, 1, 1); });
+    const [grass, far, sand, dirt] = {rung: ['#4d8a4a', '#143226', '#c5a66c', '#8c704c'], dam: ['#3f7d5e', '#12303a', '#b5a06c', '#7a6a50'], samac: ['#d0b071', '#8c5030', '#e0c88c', '#a07a4c'],
+      nhot: ['#7d76b6', '#4a1c46', '#e2cec8', '#ba8048'], bien: ['#9d7145', '#163260', '#c5a66c', '#9d7145'], phu: ['#55924b', '#1b1a2c', '#c5a66c', '#8c704c'], guong: ['#4a4580', '#15112c', '#807cac', '#6c6a84']}[s.mapTheme];
+    this.hunt.land = canvas(COLS, ROWS, (c, box) => { for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) box({v: far, w: {nhot: '#c84c68', bien: '#163260', guong: '#7a72bc'}[s.mapTheme] || '#2b6fa8', t: '#6f7088', f: '#8a5c3c', c: '#963e58', x: '#9d7145', s: sand, r: dirt, b: '#2d6139'}[s.terrain[x + y * COLS]] || grass, x, y, 1, 1); });
     this.hunt.veil = canvas(COLS, ROWS, () => {});
   },
   dungeonZoom(s) {
@@ -90,7 +92,7 @@ Object.assign(P, {
     // The nearest line of them glints, so an eye that is looking finds it.
     const meP = s.players[this.me];
     if (meP && !h.met) for (const [x, y, , , , read] of h.tracks) if (!read && inView(x, y, 0)) { const u = (t * .8 + x * .013) % 1; c.fillStyle = `rgba(255, 226, 122, ${.5 * Math.sin(u * Math.PI)})`; c.fillRect(Math.round(x) - 2, Math.round(y - 4 - u * 16), 3, 3); }
-    if (inView(h.lair.x, h.lair.y, 140)) bones(boxes(h.lair.x, h.lair.y));
+    if (h.lair && inView(h.lair.x, h.lair.y, 140)) bones(boxes(h.lair.x, h.lair.y));
     for (const q of h.traps) if (inView(q.x, q.y, 60)) {
       const shut = q.off > 0; c.drawImage(trap(shut), Math.round(q.x - 38), Math.round(q.y - 27));
       if (shut) { c.strokeStyle = 'rgba(141,242,255,.7)'; c.lineWidth = 3; c.beginPath(); c.arc(q.x, q.y, 40, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - q.off / Hunt.HUNT.trapBack)); c.stroke(); }
@@ -120,7 +122,7 @@ Object.assign(P, {
     put(cx + 12, cy - 60, 60, () => fire(boxAt(c, cx + 12, cy - 60), this.reduced ? 0 : t, 1.7)); put(cx - 96, cy - 104, 100, () => flag(boxAt(c, cx - 96, cy - 104), t));
     for (const q of h.spots) if (q.k === 'cu') put(q.x, q.y + 10, 90, () => this.huntCaged(q, t));
     let word = null;
-    if (s.dg.stairs) { this.gateOpen = Math.min(1, (this.gateOpen || 0) + dt * 1.6); put(s.dg.stairs.x, s.dg.stairs.y - 20, 160, () => { word = gate(c, s.dg.stairs.x, s.dg.stairs.y - 20, t, this.gateOpen, 'VỀ HỘI'); }); } else this.gateOpen = 0;
+    if (s.dg.stairs) { this.gateOpen = Math.min(1, (this.gateOpen || 0) + dt * 1.6); put(s.dg.stairs.x, s.dg.stairs.y - 20, 160, () => { const R = Quests.RANKS[Quests.get(h.quest)?.rank] || {}; word = gate(c, s.dg.stairs.x, s.dg.stairs.y - 20, t, this.gateOpen, 'VỀ HỘI', R.gate?.[3], R.gate); }); } else this.gateOpen = 0;
     // Mixed in with everybody else: drawn when the row they stand on comes up.
     const mix = this.roomThings; this.roomThings = (q, w, v, list) => list.push(...add);
     try { old.dungeonActors.call(this, s, me, t, dt, inView); } finally { this.roomThings = mix; if (Object.hasOwn(this, 'roomThings')) delete this.roomThings; }
@@ -164,7 +166,7 @@ Object.assign(P, {
     if (target) lamp(target.x, target.y, 400, 1);
     this.blastLight(lamp);
     for (const p of s.players) if (p.alive && p.team === 'hero' && p !== target) lamp(p.x, p.y, 230, .85);
-    lamp(h.camp.x + 12, h.camp.y - 70, 340, 1); if (s.dg.stairs) lamp(s.dg.stairs.x, s.dg.stairs.y - 50, 260, 1);
+    if (h.camp) lamp(h.camp.x + 12, h.camp.y - 70, 340, 1); this.trekLamps?.(s, lamp, t); if (s.dg.stairs) lamp(s.dg.stairs.x, s.dg.stairs.y - 50, 260, 1);
     c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
   },
 
@@ -228,21 +230,22 @@ Object.assign(P, {
   dungeonMap(s, me, t, rx, ry, rw, rh, full) {
     const h = s.dg.hunt;
     if (!h) { old.dungeonMap.call(this, s, me, t, rx, ry, rw, rh, full); return; }
-    const c = this.ctx, H = this.hunt, k = rw / COLS, X = x => rx + x / T * k, Y = y => ry + y / T * k;
+    const c = this.ctx, H = this.hunt, [a0, b0, a1, b1] = s.plan.view || [0, 0, COLS, ROWS], wide = Math.max(a1 - a0, (b1 - b0) * rw / rh), tall = wide * rh / rw, u0 = (a0 + a1 - wide) / 2, v0 = (b0 + b1 - tall) / 2;
+    const k = rw / wide, X = x => rx + (x / T - u0) * k, Y = y => ry + (y / T - v0) * k;
     let fresh = false;
     for (const p of s.players) if (p.team === 'hero' && !p.away) { const cx = Math.floor(p.x / T), cy = Math.floor(p.y / T); if (p.fogAt === cx + cy * COLS) continue; for (let y = cy - 7; y <= cy + 7; y++) for (let x = cx - 10; x <= cx + 10; x++) if (x >= 0 && y >= 0 && x < COLS && y < ROWS && ((x - cx) / 10) ** 2 + ((y - cy) / 7) ** 2 <= 1 && !H.fog[x + y * COLS]) { H.fog[x + y * COLS] = 1; fresh = true; } }
     if (fresh || !H.drawn) { H.drawn = true; const v = H.veil.getContext('2d'); v.clearRect(0, 0, COLS, ROWS); v.fillStyle = 'rgba(16, 13, 26, .8)'; for (let i = 0; i < H.fog.length; i++) if (!H.fog[i]) v.fillRect(i % COLS, Math.floor(i / COLS), 1, 1); }
     const seen = (x, y) => H.fog[Math.floor(x / T) + Math.floor(y / T) * COLS];
     c.save();
     c.fillStyle = '#14101de6'; c.fillRect(rx - 4, ry - 4, rw + 8, rh + 8); c.strokeStyle = '#d6961e'; c.lineWidth = 2; c.strokeRect(rx - 2, ry - 2, rw + 4, rh + 4);
-    c.imageSmoothingEnabled = false; c.drawImage(H.land, rx, ry, rw, rh); c.drawImage(H.veil, rx, ry, rw, rh);
+    c.imageSmoothingEnabled = false; c.beginPath(); c.rect(rx, ry, rw, rh); c.save(); c.clip(); for (const el of [H.land, H.veil]) c.drawImage(el, rx - u0 * k, ry - v0 * k, COLS * k, ROWS * k); c.restore();
     const dot = (x, y, color, r) => { c.fillStyle = INK; c.fillRect(Math.round(x - r - 1), Math.round(y - r - 1), r * 2 + 2, r * 2 + 2); c.fillStyle = color; c.fillRect(Math.round(x - r), Math.round(y - r), r * 2, r * 2); };
     const u = full ? 2 : 1;
     if (h.known || h.met) for (const q of h.tracks) if (seen(q[0], q[1])) { c.fillStyle = q[4] ? '#ff6a5a' : 'rgba(40,20,20,.8)'; c.fillRect(X(q[0]) - u / 2, Y(q[1]) - u / 2, u, u); }
     for (const q of h.traps) if (seen(q.x, q.y)) dot(X(q.x), Y(q.y), q.off > 0 ? '#5b6278' : '#d5dbe8', u * 1.5);
     for (const q of s.chests) if (!q.opened && seen(q.x, q.y)) dot(X(q.x), Y(q.y), '#ffcf40', u * 2);
     for (const q of h.spots) if (!q.done && seen(q.x, q.y)) dot(X(q.x), Y(q.y), q.k === 'cu' ? '#5fd35a' : '#ffe27a', u * 2);
-    c.fillStyle = '#ff9a3a'; dot(X(h.camp.x), Y(h.camp.y), '#ff9a3a', u * 2.5);
+    if (h.camp) dot(X(h.camp.x), Y(h.camp.y), '#ff9a3a', u * 2.5); this.trekMap?.(s, X, Y, dot, t, u, full);
     if (full) s.plan.rooms.forEach((r, n) => { if (s.dg.seen[n] === '3') this.outlined(r.name, X(r.x * (r.x < COLS ? T : 1)), Y(r.y * (r.y < ROWS ? T : 1)) - 8, '#f6eccb', 11); });
     s.players.forEach((p, i) => {
       if (p.tankId === 'mob' || p.away) return;
@@ -290,5 +293,5 @@ Object.assign(P, {
     this.outlined(this.banner.text, X, Y + 19 + size * .36, this.bannerColor, size); c.restore();
   }
 });
-globalThis.HuntArt = {gate};
+globalThis.HuntArt = {gate, base: old, tent, fire, awake, night, boxAt};
 })();
