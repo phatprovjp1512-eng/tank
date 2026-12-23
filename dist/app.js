@@ -999,13 +999,87 @@ function openHeroTestPicker(){
   ).join('');
   panel('Test Nhân Vật',
     '<p>Chọn nhân vật để vào <b>Sân Tập Tự Do</b> (hồi chiêu như trận thật, có nút bật <b>∞ Hồi chiêu</b>, <b>tua chậm 0.5x–0.1x</b> soi hiệu ứng và đổi tướng ngay trong sân):</p>'+
-    '<div class="tank-grid">'+cards+'</div>',hide,true);
+    '<div class="tank-grid">'+cards+'</div>'+
+    '<button type="button" id="jump-boss-test" class="boss-test-btn" style="margin-top:4px">Sang Phòng Test 6 Quái Trùm →</button>',hide,true);
   animateModalTanks('.tank-preview');
   for(const btn of modal.querySelectorAll('[data-test-hero]')){
     btn.onclick=()=>startHeroTest(btn.dataset.testHero);
   }
+  if($('jump-boss-test'))$('jump-boss-test').onclick=openBossTestPicker;
 }
 $('test-hero').onclick=openHeroTestPicker;
+
+// ---- Test Quái Trùm: jump straight into any boss room to inspect Soul Knight scale, movement & every skill! ----
+const BOSS_TEST_LIST=[
+  {id:'vua',floor:0,accent:'#7fc75c',moves:[
+    {id:'nhay',label:'Nhảy Đè'},{id:'phun',label:'Phun Nhớt'},{id:'hut',label:'Há Miệng Hút'},{id:'xoay',label:'Xoay Đạn'},{id:'goi',label:'Gọi Slime'}
+  ]},
+  {id:'lo',floor:0,accent:'#ff8a3a',moves:[
+    {id:'bua',label:'Đập Búa Nứt'},{id:'nem',label:'Ném Than'},{id:'lao',label:'Húc Lò'},{id:'quat',label:'Quạt Đỏ Rực'},{id:'blow',label:'Nổ Lò'}
+  ]},
+  {id:'cua',floor:1,accent:'#52c2e2',moves:[
+    {id:'xong',label:'Húc Tường'},{id:'kep',label:'Kẹp Càng'},{id:'mua',label:'Mưa Pha Lê'},{id:'bong',label:'Bong Bóng'}
+  ]},
+  {id:'nhenchua',floor:1,accent:'#e25d7d',moves:[
+    {id:'dam',label:'Đâm Tơ'},{id:'luoi',label:'Giăng Lưới'},{id:'vo',label:'Vồ Đập'},{id:'treo',label:'Treo Trần'},{id:'goi',label:'Gọi Nhện'}
+  ]},
+  {id:'tuongquan',floor:2,accent:'#f7c95c',moves:[
+    {id:'dam',label:'Đâm Lướt'},{id:'thu',label:'Thủ Thế'},{id:'mua',label:'Mưa Giáo'},{id:'quat',label:'Quạt Xương'},{id:'xoay',label:'Xoay Đao'}
+  ]},
+  {id:'nghe',floor:2,accent:'#6cbf98',moves:[
+    {id:'vo',label:'Vồ Đập'},{id:'gam',label:'Gầm Sóng'},{id:'lan',label:'Lăn Bóng'},{id:'hoada',label:'Hóa Đá'}
+  ]}
+];
+let bossGodMode=true;
+
+function startBossTest(bossKind='vua'){
+  const st=activeStarter();
+  const roster=[{name:st.name,bot:false,color:st.colorIndex,tankId:st.id,team:'hero'}];
+  bossGodMode=true;
+  begin('solo',roster,0,{
+    ...GAME_MODES.explore.opts,
+    bossTest:bossKind,
+    trip:{bosses:[bossKind,bossKind,bossKind],events:[],lost:[]}
+  });
+}
+
+function drawBossThumb(cv,kind){
+  const ctx=cv.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const all=window.SpriteSheets?.manifest?.characters?.quai;
+  const key=all&&['trum','trumhai'].find(k=>all[k]?.rowOrder.includes(kind));
+  const info=key&&all[key];
+  if(!info||!SpriteSheets.ready(info.file))return;
+  const img=SpriteSheets.images[info.file],row=info.rowOrder.indexOf(kind);
+  const scale=Math.min((cv.width-8)/info.cellW,(cv.height-4)/info.cellH)*1.18;
+  const dw=Math.round(info.cellW*scale),dh=Math.round(info.cellH*scale);
+  ctx.drawImage(img,0,row*info.cellH,info.cellW,info.cellH,Math.round((cv.width-dw)/2),Math.round(cv.height-dh+2),dw,dh);
+}
+
+function openBossTestPicker(){
+  const cards=BOSS_TEST_LIST.map(b=>{
+    const def=Dungeon.MOBS[b.id];
+    const moveText=b.moves.map(m=>m.label).join(' · ');
+    return '<button type="button" class="boss-pick-card" data-boss-pick="'+b.id+'" style="--accent:'+b.accent+'">'+
+      '<canvas class="boss-pick-canvas" width="128" height="104" data-boss-thumb="'+b.id+'"></canvas>'+
+      '<strong>'+def.name+' <small style="color:#d8d2ed">(Tầng '+(b.floor+1)+')</small></strong>'+
+      '<small>'+def.title+'</small>'+
+      '<span class="boss-pick-moves">'+moveText+'</span>'+
+      '<span class="mode-cta" style="color:'+b.accent+'">Vào xem di chuyển &amp; skill →</span>'+
+    '</button>';
+  }).join('');
+  panel('Test 6 Quái Trùm Hầm Ngục',
+    '<p>Chọn trùm để vào thẳng <b>Phòng Trùm</b> (kích thước lớn kiểu Soul Knight, có nút bấm <b>kích hoạt từng skill</b>, <b>Vỡ Thế</b>, <b>Đổi Pha</b>, <b>Bất tử</b> và <b>tua chậm</b>):</p>'+
+    heroBar()+
+    '<div class="boss-pick-grid">'+cards+'</div>',hide,true);
+  wireHeroBar();
+  for(const cv of modal.querySelectorAll('[data-boss-thumb]'))drawBossThumb(cv,cv.dataset.bossThumb);
+  for(const btn of modal.querySelectorAll('[data-boss-pick]')){
+    btn.onclick=()=>startBossTest(btn.dataset.bossPick);
+  }
+}
+if($('test-boss'))$('test-boss').onclick=openBossTestPicker;
 
 // A row of all the heroes anyone can pick, to change hero right before playing.
 function heroBar(){
@@ -1878,13 +1952,156 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
   engine=me===0?new Engine(roster,targetPts,0,opts):null;
   state=engine?.state;previous=null;
-  // Test Nhân Vật: hero switcher + infinite-cooldown toggle + slow-motion speed controls.
+  const isBossTest=Boolean(opts.bossTest&&engine&&engine.dungeon);
+  if(isBossTest){
+    const bSpec=BOSS_TEST_LIST.find(b=>b.id===opts.bossTest)||BOSS_TEST_LIST[0];
+    for(let k=0;k<bSpec.floor;k++)engine.newRound();
+    for(let k=0;k<400&&state.phase!=='play';k++)engine.step(1/60);
+    engine.step(1/60);
+    const d=engine.dungeon, r=d.rooms.find(rm=>rm.k==='boss');
+    if(r){
+      const mx=(r.x0+r.x1+1)/2*64, my=(r.y0+r.y1+1)/2*64;
+      const p=state.players[0];
+      p.x=mx;p.y=my+205;p.vx=p.vy=0;p.a=-Math.PI/2;p.pick='';p.invuln=2;
+      if(d.hero[0]){d.hero[0].prev=null;d.hero[0].owed=0;}
+      engine.step(1/60);engine.step(1/60);
+      p.pick='';
+      arena.dungeonStart?.(state);
+      if(arena.lit&&r.n>=0)arena.lit[r.n]=1;
+    }
+  }
+  // Test Nhân Vật / Test Quái Trùm control bar.
   const testBar=$('test-bar');
   if(testBar){
     const isTest=opts.mode==='test'&&engine;
-    testBar.hidden=!isTest;
+    testBar.hidden=!(isTest||isBossTest);
     testBar.innerHTML='';
-    if(isTest){
+    if(isBossTest){
+      const bSpec=BOSS_TEST_LIST.find(b=>b.id===opts.bossTest)||BOSS_TEST_LIST[0];
+      const getBoss=()=>engine?.dungeon?.mobs?.find(m=>m.kind===bSpec.id&&!m.gone);
+      const forceBossMove=moveId=>{
+        const m=getBoss();
+        if(!m)return;
+        m.met=true;m.guarded=false;m.sworn=false;m.up=false;
+        if(moveId==='blow'){
+          m.heat=-1;m.p.mode=1;m.turnTo('blow');
+        }else{
+          if(moveId!=='hut'&&moveId!=='thu'&&moveId!=='hoada'&&moveId!=='treo')m.p.mode=m.bare?1:(m.heat>0?1:0);
+          if(moveId==='xoay'&&m.kind==='vua')m.angry=true;
+          if(moveId==='quat'&&m.kind==='lo'){m.heat=0;m.p.mode=0;}
+          const orig=m._origChoose||(m._origChoose=m.choose.bind(m));
+          m.choose=function(){m.choose=orig;this.last=moveId;return moveId;};
+          m.turnTo(m.kind);
+        }
+        sound('pickup');
+      };
+
+      // 6 Boss switcher buttons
+      for(const b of BOSS_TEST_LIST){
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='test-swap'+(b.id===bSpec.id?' active':'');
+        btn.textContent=Dungeon.MOBS[b.id].name;
+        btn.onclick=()=>{startBossTest(b.id);sound('pickup');document.activeElement?.blur();};
+        testBar.append(btn);
+      }
+
+      // Active boss skill trigger buttons
+      const skGroup=document.createElement('div');
+      skGroup.className='test-tools';
+      const skLbl=document.createElement('span');
+      skLbl.className='test-speed-label';
+      skLbl.textContent='Skill:';
+      skGroup.append(skLbl);
+      for(const mv of bSpec.moves){
+        const sb=document.createElement('button');
+        sb.type='button';
+        sb.className='boss-skill-btn';
+        sb.dataset.bossSkill=mv.id;
+        sb.textContent=mv.label;
+        sb.title='Bắt '+Dungeon.MOBS[bSpec.id].name+' dùng ngay chiêu '+mv.label;
+        sb.onclick=()=>{forceBossMove(mv.id);document.activeElement?.blur();};
+        skGroup.append(sb);
+      }
+      testBar.append(skGroup);
+
+      // Sandbox controls: God mode, Stagger, Phase+, Infinite Q CD, Slow-motion
+      const tools=document.createElement('div');
+      tools.className='test-tools';
+
+      const godBtn=document.createElement('button');
+      godBtn.type='button';
+      godBtn.className='test-tool'+(bossGodMode?' active':'');
+      godBtn.textContent=bossGodMode?'Bất tử: BẬT':'Bất tử: TẮT';
+      godBtn.onclick=()=>{
+        bossGodMode=!bossGodMode;
+        godBtn.classList.toggle('active',bossGodMode);
+        godBtn.textContent=bossGodMode?'Bất tử: BẬT':'Bất tử: TẮT';
+        sound('pickup');document.activeElement?.blur();
+      };
+      tools.append(godBtn);
+
+      const stunBtn=document.createElement('button');
+      stunBtn.type='button';
+      stunBtn.className='test-tool';
+      stunBtn.textContent='Vỡ Thế';
+      stunBtn.title='Phá thanh Thế để xem hiệu ứng Trùm choáng';
+      stunBtn.onclick=()=>{
+        const m=getBoss();
+        if(m&&engine?.dungeon){m.met=true;m.guarded=false;engine.dungeon.crack(m,999,true);sound('pickup');}
+        document.activeElement?.blur();
+      };
+      tools.append(stunBtn);
+
+      const stageBtn=document.createElement('button');
+      stageBtn.type='button';
+      stageBtn.className='test-tool';
+      stageBtn.textContent='Pha +1';
+      stageBtn.title='Đẩy Trùm sang Pha 2 / Pha 3 (cuồng nộ)';
+      stageBtn.onclick=()=>{
+        const m=getBoss();
+        if(m){
+          m.met=true;m.guarded=false;
+          const next=Math.min(3,(m.stage||1)+1);
+          const targetHp=Math.max(10,Math.floor(m.p.maxHp*(next===2?0.62:0.28)));
+          if(m.p.hp>targetHp)engine.damage(m.slot,-1,m.p.hp-targetHp,{base:true,pierceArmor:true});
+          sound('pickup');
+        }
+        document.activeElement?.blur();
+      };
+      tools.append(stageBtn);
+
+      const cdBtn=document.createElement('button');
+      cdBtn.type='button';
+      cdBtn.className='test-tool';
+      cdBtn.textContent='∞ Q: TẮT';
+      cdBtn.onclick=()=>{
+        if(!engine)return;
+        const on=engine.setNoSkillCd(!engine.noSkillCd);
+        cdBtn.classList.toggle('active',on);
+        cdBtn.textContent=on?'∞ Q: BẬT':'∞ Q: TẮT';
+        sound('pickup');document.activeElement?.blur();
+      };
+      tools.append(cdBtn);
+
+      const spdGroup=document.createElement('div');
+      spdGroup.className='test-speed-group';
+      for(const sp of [1,0.5,0.25]){
+        const sb=document.createElement('button');
+        sb.type='button';
+        sb.className='test-speed'+(sp<1?' slow':'')+(sp===1?' active':'');
+        sb.dataset.speed=String(sp);
+        sb.textContent=sp+'x';
+        sb.onclick=()=>{
+          testSpeed=sp;
+          for(const b of spdGroup.querySelectorAll('.test-speed'))b.classList.toggle('active',b.dataset.speed===String(sp));
+          sound('pickup');document.activeElement?.blur();
+        };
+        spdGroup.append(sb);
+      }
+      tools.append(spdGroup);
+      testBar.append(tools);
+    }else if(isTest){
       const ordered=[...STARTERS.filter(s=>s.isNew),...STARTERS.filter(s=>!s.isNew)];
       for(const st of ordered){
         const btn=document.createElement('button');
@@ -1986,18 +2203,18 @@ function pause(){
     $('resume').onclick=resume;$('leave').onclick=quit;
     return;
   }
-  const run=mapOpts.mode==='explore';
+  const run=mapOpts.mode==='explore'&&!mapOpts.bossTest;
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
-  panel(net?'Trận trực tuyến':'Tạm dừng · '+cfg.shortName,
+  panel(net?'Trận trực tuyến':mapOpts.bossTest?'Tạm dừng · Test Quái Trùm':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
       padOn&&run?'<p>Tài Lẻ đang có</p><span class="run-perks big">'+(perkIcons(state.players[me].perks)||'Chưa có')+'</span>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
-    (!net?run?'<button id="to-inn">'+(padOn?'Về quán trọ (vẫn tính)':'Về quán trọ (phần đã đi vẫn được tính)')+'</button>':'<button id="switch-mode">'+(padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
+    (!net?run?'<button id="to-inn">'+(padOn?'Về quán trọ (vẫn tính)':'Về quán trọ (phần đã đi vẫn được tính)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
   wirePad();
   if($('to-inn'))$('to-inn').onclick=()=>{const r=bankRun();startInn({fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
   $('resume').onclick=resume;
-  if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
+  if($('switch-mode'))$('switch-mode').onclick=()=>{quit();mapOpts.bossTest?openBossTestPicker():openModePicker()};
   $('leave').onclick=()=>{const r=run?bankRun():null;quit();if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};
 }
 
@@ -2007,7 +2224,7 @@ function result(){
   const teamMode=state.mode==='team', myTeam=state.players[me]?.team;
   const won=state.dg?state.dg.result==='thang':
     teamMode?(state.winner>=0&&state.players[state.winner]?.team===myTeam):(state.winner===me);
-  if(mode!=='shared'&&acc){
+  if(mode!=='shared'&&acc&&!mapOpts.bossTest){
     updateAccount({
       matches:(acc.matches||0)+1,
       wins:(acc.wins||0)+(won?1:0)
@@ -2016,16 +2233,19 @@ function result(){
   if(won||mode==='shared')sound('win');
   const winner=state.players[state.winner];
   const teamName=t=>t==='A'?'Đội Xanh':'Đội Đỏ';
-  const title=state.dg
+  const title=mapOpts.bossTest
+    ?(won?'Đã hạ '+Dungeon.MOBS[mapOpts.bossTest].name+'!':'Đã thử xong '+Dungeon.MOBS[mapOpts.bossTest].name)
+    :state.dg
     ?(won?'Cả đội đã phá đảo Hầm Ngục!':'Cả đội gục ở tầng '+state.dg.floor+' · '+Dungeon.FLOORS[state.dg.floor-1].name)
     :teamMode?(!winner?'Hòa!':won?'Đội bạn thắng!':teamName(winner.team)+' thắng!')
     :(mode!=='shared'&&won?'Bạn chiến thắng!':winner.name+' thắng!');
   const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
   const learned=engine&&!state.dg&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
- const receipt=state.dg?bankRun():null;
+  const receipt=state.dg&&!mapOpts.bossTest?bankRun():null;
   $('talents').hidden=true;
-  panel(title,(state.dg?dungeonSummary(won)+CampUI.receipt(receipt,journey):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
-    (state.dg&&!net?'<button class="yellow" id="to-inn">Về quán trọ</button><button id="again">Xuống hầm lần nữa</button>':
+  panel(title,(state.dg?dungeonSummary(won)+(receipt?CampUI.receipt(receipt,journey):''):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
+    (mapOpts.bossTest?'<button class="yellow" id="again">Test lại Trùm này</button><button id="switch-mode">Chọn Trùm khác</button>':
+    state.dg&&!net?'<button class="yellow" id="to-inn">Về quán trọ</button><button id="again">Xuống hầm lần nữa</button>':
       me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
     (state.dg&&net?'<button id="to-inn">Rời phòng, về quán trọ</button>':'')+
     (!net&&!state.dg?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
@@ -2053,9 +2273,9 @@ function result(){
   if($('again')){
     $('again').disabled=!!net&&net.count<2&&!teamMode&&!state.dg;
     if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
-    $('again').onclick=()=>net?net.start(mapOpts.target||1):state.dg?startDungeon(lastMates):begin(mode,state.players.filter(p=>p.tankId!=='mob').map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
+    $('again').onclick=()=>mapOpts.bossTest?startBossTest(mapOpts.bossTest):net?net.start(mapOpts.target||1):state.dg?startDungeon(lastMates):begin(mode,state.players.filter(p=>p.tankId!=='mob').map(p=>({name:p.name,bot:p.bot,color:p.color,tankId:p.tankId,team:p.team||''})),0,mapOpts);
   }
-  if($('switch-mode'))$('switch-mode').onclick=()=>{quit();openModePicker()};
+  if($('switch-mode'))$('switch-mode').onclick=()=>{quit();mapOpts.bossTest?openBossTestPicker():openModePicker()};
   if($('to-inn'))$('to-inn').onclick=()=>{if(net)quit();startInn({cheer:won||receipt?.news.some(n=>n.k==='nguoi')?7:0,fresh:receipt?.fresh})};
   $('leave').onclick=quit;
 }
@@ -2309,6 +2529,7 @@ function hud(s){
   }
   const isTest=s.mode==='test', isCamp=s.mode==='camp';
   if(isCamp)put('round','Quán Trọ');
+  else if(mapOpts.bossTest)put('round','Test Trùm'+(testSpeed<1?' · '+testSpeed+'x':''));
   else if(isTest)put('round',testSpeed<1?'Sân Tập · '+testSpeed+'x':'Sân Tập');
   else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
   else if(isExplore)put('round','Tầng '+s.round+'/'+(s.target||3));
@@ -2514,7 +2735,7 @@ function loop(now){
 function turn(now){
   const rawDt=Math.min(.1,Math.max(0,(now-lastTime)/1000));
   lastTime=now;
-  const inTest=Boolean(engine&&mapOpts.mode==='test');
+  const inTest=Boolean(engine&&(mapOpts.mode==='test'||mapOpts.bossTest));
   const dt=inTest?rawDt*testSpeed:rawDt;
   if(!paused){
     if(inTest)simTime+=dt;
@@ -2536,6 +2757,10 @@ function turn(now){
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);
+      if(mapOpts.bossTest&&bossGodMode&&state?.players?.[0]){
+        const meP=state.players[0];
+        if(meP.alive){meP.hp=meP.maxHp;meP.invuln=Math.max(meP.invuln||0,0.3);}
+      }
       engine.step(dt,inputs);
       // Chạy Bo online: newcomers are seated while the waiting yard is open (not in its last seconds).
       if(net?.isHost)net.setLobby(state.phase==='lobby'&&state.time>2&&mapOpts.mode==='royale');

@@ -198,6 +198,7 @@ const talentCanvas = id => once('talent ' + id, () => canvas(13, 13, (c, box) =>
 Arena.talentIcon = id => once('talent url ' + id, () => talentCanvas(id).toDataURL());
 Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, crate, talentCanvas, coin, BITS, OTHER, INK, T, TAU, clamp};
 const COLD = {rim: '#7c1f2e', line: '#ff6a4a', fill: '255, 74, 58'};
+const BOSS_SCALE = 1.62;
 
 Object.assign(Arena.prototype, {
   // A new floor: nothing lit yet, gates as they are.
@@ -212,7 +213,7 @@ Object.assign(Arena.prototype, {
   // longer lean puts one warning in four outside the picture instead of one in five.
   dungeonZoom(s) {
     const boss = s.dg.boss >= 0 && s.players[s.dg.boss]?.alive;
-    return (this.pad ? boss ? 1.04 : 1.18 : boss ? 1.06 : 1.22) * this.near;   // closer on a phone (view)
+    return (this.pad ? boss ? .98 : 1.18 : boss ? .96 : 1.22) * this.near;   // wider Soul Knight framing for towering bosses
   },
   dungeonFocus(s, target) {
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
@@ -343,8 +344,9 @@ Object.assign(Arena.prototype, {
     const stalls = s.shop.filter(g => !Dungeon.GOODS[g.id].event);
     if (stalls.length > 2) { const at = {x: (stalls[1].x + stalls[2].x) / 2, y: stalls[1].y}; if (inView(at.x, at.y, 160)) list.push([at.y - 82, () => this.dungeonKeeper(at, s, t)]); }
     s.players.forEach((p, i) => {
-      if (p.away || !inView(p.x, p.y, 150)) return;
-      if (p.tankId === 'mob') { if (p.alive) list.push([p.y + Math.min(26, p.r * .9), () => this.dungeonMob(p, i, t, dt)]); return; }
+      const isBossMob = p.tankId === 'mob' && MOBS[p.kind]?.big === 2;
+      if (p.away || !inView(p.x, p.y, isBossMob ? 290 : 150)) return;
+      if (p.tankId === 'mob') { if (p.alive) list.push([p.y + (isBossMob ? Math.min(44, p.r * .85) : Math.min(26, p.r * .9)), () => this.dungeonMob(p, i, t, dt)]); return; }
       if (!p.alive) { list.push([p.y + 10, () => this.dungeonFallen(p, i, me, t)]); return; }
       list.push([p.y + 17, () => {
         this.dungeonOrbs(p, s, t, false);
@@ -356,7 +358,7 @@ Object.assign(Arena.prototype, {
     });
     // The animal you brought from the inn. It sits down next to you when you fall.
     this.pets?.forEach((id, i) => { const p = s.players[i]; if (id && p && !p.away && p.team === 'hero') this.petFollow(p, id, t, dt, list, i); });
-    if (this.dying) { const q = this.dying; q.t += dt; if (q.t > .44) this.dying = null; else list.push([q.y + 26, () => this.dungeonDying(q)]); }
+    if (this.dying) { const q = this.dying; q.t += dt; if (q.t > .44) this.dying = null; else list.push([q.y + 42, () => this.dungeonDying(q)]); }
     list.sort((a, b) => a[0] - b[0]);
     for (const [, draw] of list) draw();
     for (const o of s.loot) if (inView(o.x, o.y, 20)) this.dungeonLoot(o, t);
@@ -431,9 +433,9 @@ Object.assign(Arena.prototype, {
   dungeonDying(q) {
     const art = sheetOf(q.kind), c = this.ctx;
     if (!art) return;
-    const {cellW, cellH, anchor} = art.info, beat = Math.floor(q.t * 16);
-    c.save(); c.translate(Math.round(q.x) + (Math.floor(q.t * 30) % 2 ? 2 : -2), Math.round(q.y) + 26);
-    if (q.left) c.scale(-1, 1);
+    const {cellW, cellH, anchor} = art.info, beat = Math.floor(q.t * 16), bs = MOBS[q.kind]?.big === 2 ? BOSS_SCALE : 1;
+    c.save(); c.translate(Math.round(q.x) + (Math.floor(q.t * 30) % 2 ? 3 : -3), Math.round(q.y) + (bs > 1 ? 42 : 26));
+    c.scale((q.left ? -1 : 1) * bs, bs);
     c.drawImage(beat % 3 ? art.img : art.white, 0, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
     c.restore();
   },
@@ -450,12 +452,13 @@ Object.assign(Arena.prototype, {
     tr.dist += moved; tr.x = p.x; tr.y = p.y; tr.act = p.act;
     const lost = tr.hp - p.hp;
     tr.hp = p.hp;
-    if (lost > .5) this.dungeonNumber(tr, p, lost, art.top);
+    const big = def.big === 2, grown = big ? BOSS_SCALE : p.lead ? 1.25 : 1;
+    if (lost > .5) this.dungeonNumber(tr, p, lost, art.top * grown);
     tr.flash = Math.max(0, tr.flash - dt);
     const cos = Math.cos(p.a);
     if (Math.abs(cos) > .18) tr.left = cos < 0;
-    const {cellW, cellH, anchor} = art.info, at = clamp(p.at || 0, 0, 1), big = def.big === 2, r = p.r;
-    const hop = p.kind === 'nhot' || p.kind === 'nhotcon', foot = Math.round(p.y + Math.min(26, r * .9));
+    const {cellW, cellH, anchor} = art.info, at = clamp(p.at || 0, 0, 1), r = p.r;
+    const hop = p.kind === 'nhot' || p.kind === 'nhotcon', foot = Math.round(p.y + (big ? Math.min(44, r * .85) : Math.min(26, r * .9)));
     let col = 0, lift = 0, sx = 1, sy = 1, sink = 0;
     if (p.act === ACT.idle) { sy = 1 + .02 * Math.sin(t * 4 + i); sx = 2 - sy; if (hop || p.kind === 'vua' || p.kind === 'o' || p.kind === 'doi') col = Math.floor(t * (p.kind === 'doi' ? 12 : 4) + i) % 6; }
     else if (p.act === ACT.move) col = p.kind === 'doi' ? Math.floor(t * 14 + i) % 6 : Math.floor(tr.dist * (big ? .07 : def.big ? .085 : .12) + i) % 6;
@@ -463,18 +466,17 @@ Object.assign(Arena.prototype, {
     else if (p.act === ACT.strike) col = at < .5 ? 9 : 10;
     else if (p.act === ACT.stun) col = 11;
     else if (p.act === ACT.air) { col = at < .5 ? 9 : 10; lift = Math.sin(at * Math.PI) * (p.kind === 'vua' ? 250 : big ? 130 : hop ? 26 : 84); if (p.kind === 'nhenchua' && p.mode) col = 9; }
-    else if (p.act === ACT.rise) { sink = (1 - at) * art.top; }
+    else if (p.act === ACT.rise) { sink = (1 - at) * art.top * grown; }
     const x = Math.round(p.x) + (p.act === ACT.wind && at > .7 && !this.reduced ? Math.round(Math.sin(t * 60)) : 0);
     // Shadow, smaller the higher it flies.
     const small = 1 - Math.min(.55, lift / 400);
-    c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(x, foot - 1, r * 1.12 * small, r * .4 * small, 0, 0, TAU); c.fill();
-    if (p.act === ACT.stun && def.big) { c.strokeStyle = 'rgba(255, 207, 64, .8)'; c.lineWidth = 2; c.setLineDash([6, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(x, foot - 1, r * 1.35, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+    c.fillStyle = 'rgba(8, 6, 16, .42)'; c.beginPath(); c.ellipse(x, foot - 1, r * (big ? 1.48 : 1.12) * small, r * (big ? .54 : .4) * small, 0, 0, TAU); c.fill();
+    if (p.act === ACT.stun && def.big) { c.strokeStyle = 'rgba(255, 207, 64, .85)'; c.lineWidth = big ? 3 : 2; c.setLineDash([7, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(x, foot - 1, r * (big ? 1.68 : 1.35), r * (big ? .62 : .5), 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     c.save();
-    if (sink) { c.beginPath(); c.rect(x - cellW, foot - cellH * 2, cellW * 2, cellH * 2); c.clip(); }
+    if (sink) { c.beginPath(); c.rect(x - cellW * grown, foot - cellH * 2 * grown, cellW * 2 * grown, cellH * 2 * grown); c.clip(); }
     c.translate(x, foot - Math.round(lift) + Math.round(sink));
     // Nghê Đá runs people over as a ball.
-    if (p.kind === 'nghe' && !p.mode && p.act === ACT.strike && speed > 330) { col = 8; tr.spin = (tr.spin || 0) + dt * 15; c.translate(0, -44); c.rotate(tr.spin * (tr.left ? -1 : 1)); c.translate(0, 44); } else tr.spin = 0;
-    const grown = p.lead ? 1.25 : 1;
+    if (p.kind === 'nghe' && !p.mode && p.act === ACT.strike && speed > 330) { col = 8; tr.spin = (tr.spin || 0) + dt * 15; c.translate(0, -44 * grown); c.rotate(tr.spin * (tr.left ? -1 : 1)); c.translate(0, 44 * grown); } else tr.spin = 0;
     c.scale((tr.left ? -1 : 1) * sx * grown, sy * grown);
     if (p.lead) this.leaderGlow(p, art, col, t);
     const blit = (img, alpha) => { c.globalAlpha = alpha; c.drawImage(img, col * cellW, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH); };
@@ -488,7 +490,7 @@ Object.assign(Arena.prototype, {
     this.bossExtra(p, tr, art, x, foot, lift, t, dt);
     if (!this.reduced) {
       if (sink && Math.random() < dt * 40) this.particles.push({x: x + (Math.random() - .5) * r * 2, y: foot, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 50, ttl: .3, color: Math.random() < .5 ? '#a89a90' : '#6d5d69', size: 3});
-      if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: x + (Math.random() - .5) * r, y: foot - art.top * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
+      if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: x + (Math.random() - .5) * r, y: foot - art.top * grown * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
       if (p.slowTime > 0 && Math.random() < dt * 7) this.particles.push({x: x + (Math.random() - .5) * r * 1.4, y: foot - 6, vx: 0, vy: 14, ttl: .35, color: '#8fd3ff', size: 2});
     }
     if (!def.big && p.hp < p.maxHp && p.act !== ACT.rise) {

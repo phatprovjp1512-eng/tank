@@ -23,17 +23,17 @@
   const STAGES = [2 / 3, 1 / 3];
 
   const DEFS = {
-    vua: {name: 'Vua Nhớt', title: 'Kẻ Nuốt Cả Kho Lương', room: 'Kho Lương Ngập Nhớt', hp: 1450, r: 46, speed: 40, touch: 16, gold: 40, mass: 0, big: 2,
+    vua: {name: 'Vua Nhớt', title: 'Kẻ Nuốt Cả Kho Lương', room: 'Kho Lương Ngập Nhớt', hp: 1450, r: 52, speed: 40, touch: 16, gold: 40, mass: 0, big: 2,
       tip: 'Khi nó há miệng hút, bắn vào họng hoặc dụ nó nuốt thùng nổ.'},
-    lo: {name: 'Lão Thợ Rèn', title: 'Lò Lửa Chưa Từng Tắt', room: 'Lò Rèn Ngầm', hp: 1700, r: 42, speed: 70, touch: 16, gold: 40, mass: 0, big: 2,
+    lo: {name: 'Lão Thợ Rèn', title: 'Lò Lửa Chưa Từng Tắt', room: 'Lò Rèn Ngầm', hp: 1700, r: 48, speed: 70, touch: 16, gold: 40, mass: 0, big: 2,
       tip: 'Lão đỏ rực thì dụ lão đạp xuống vũng nước. Để lâu là lão nổ lò.'},
-    cua: {name: 'Cua Pha Lê', title: 'Chúa Hang Nước', room: 'Hồ Pha Lê', hp: 1500, r: 48, speed: 64, touch: 16, gold: 50, mass: 0, big: 2, shell: 0.6,
+    cua: {name: 'Cua Pha Lê', title: 'Chúa Hang Nước', room: 'Hồ Pha Lê', hp: 1500, r: 54, speed: 64, touch: 16, gold: 50, mass: 0, big: 2, shell: 0.6,
       tip: 'Né cho nó đâm đầu vào tường. Vỡ Thế một lần là vỡ luôn mai.'},
-    nhenchua: {name: 'Bà Chúa Tơ', title: 'Dệt Lưới Khắp Hang', room: 'Sảnh Tơ', hp: 1350, r: 42, speed: 96, touch: 15, gold: 50, mass: 0, big: 2,
+    nhenchua: {name: 'Bà Chúa Tơ', title: 'Dệt Lưới Khắp Hang', room: 'Sảnh Tơ', hp: 1350, r: 48, speed: 96, touch: 15, gold: 50, mass: 0, big: 2,
       tip: 'Lúc bà ta treo mình trên trần, phá hết chốt tơ dưới đất để kéo rơi xuống.'},
-    tuongquan: {name: 'Tướng Quân Mộ', title: 'Người Canh Giấc Ngàn Năm', room: 'Mộ Tướng Quân', hp: 1700, r: 34, speed: 92, touch: 16, gold: 80, mass: 0, big: 2,
+    tuongquan: {name: 'Tướng Quân Mộ', title: 'Người Canh Giấc Ngàn Năm', room: 'Mộ Tướng Quân', hp: 1700, r: 42, speed: 92, touch: 16, gold: 80, mass: 0, big: 2,
       tip: 'Hắn thủ thế thì ngừng đánh. Né sát mũi giáo làm hắn mất Thế gấp đôi.'},
-    nghe: {name: 'Nghê Đá', title: 'Con Vật Ngủ Quên Trước Cửa Mộ', room: 'Sân Nghê', hp: 1600, r: 44, speed: 84, touch: 16, gold: 80, mass: 0, big: 2,
+    nghe: {name: 'Nghê Đá', title: 'Con Vật Ngủ Quên Trước Cửa Mộ', room: 'Sân Nghê', hp: 1600, r: 50, speed: 84, touch: 16, gold: 80, mass: 0, big: 2,
       tip: 'Nó hóa đá thì nhát nào cũng như nhau: đánh thật nhiều nhát để đập vỡ.'},
     // Not bosses, but only they use them: the thread a spider hangs by.
     moc: {name: 'Chốt Tơ', hp: 40, r: 17, speed: 0, touch: 0, gold: 0, cost: 9, mass: 0, brain: 'moc'}

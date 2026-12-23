@@ -161,20 +161,21 @@ Object.assign(Arena.prototype, {
       return;
     }
     if (MOBS[p.kind]?.big !== 2) return;
-    if (p.mode && p.kind === 'nhenchua') { c.fillStyle = '#eeecf2'; c.fillRect(x - (tr.left ? 1 : 1), foot - Math.round(lift) - 760, 3, 616); c.fillStyle = '#aeaac2'; c.fillRect(x + 1, foot - Math.round(lift) - 760, 1, 616); }
+    const bs = 1.62;
+    if (p.mode && p.kind === 'nhenchua') { c.fillStyle = '#eeecf2'; c.fillRect(x - 1, foot - Math.round(lift) - 860, 4, 650); c.fillStyle = '#aeaac2'; c.fillRect(x + 2, foot - Math.round(lift) - 860, 1, 650); }
     if (p.mode && p.kind === 'nghe') {
       // How much of the stone is left to break.
-      const w = 92, y = foot - art.top - 24, left = clamp(1 - p.at, 0, 1);
+      const w = 104, y = foot - Math.round(art.top * bs) - 24, left = clamp(1 - p.at, 0, 1);
       c.fillStyle = INK; c.fillRect(x - w / 2 - 3, y - 3, w + 6, 14); c.fillStyle = '#d6d9d8'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 10); c.fillStyle = '#36374b'; c.fillRect(x - w / 2, y, w, 8);
       c.fillStyle = '#a7abb2'; c.fillRect(x - w / 2, y, Math.round(w * left), 8); c.fillStyle = '#ffffff'; c.fillRect(x - w / 2, y, Math.round(w * left), 2);
       this.outlined('ĐẬP VỠ ĐÁ!', x, y - 9 - (Math.sin(t * 9) > 0 ? 1 : 0), '#fff2c8', 12);
     }
     if (p.mode && p.kind === 'tuongquan') {
       const a = .55 + .3 * Math.sin(t * 8);
-      c.save(); c.translate(x, foot - 46); c.rotate(p.a); c.globalAlpha = a; c.strokeStyle = '#ff5a3c'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 58, -.8, .8); c.stroke(); c.strokeStyle = '#ffe0c0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 62, -.62, .62); c.stroke(); c.restore();
+      c.save(); c.translate(x, foot - Math.round(46 * bs)); c.rotate(p.a); c.globalAlpha = a; c.strokeStyle = '#ff5a3c'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, Math.round(58 * bs), -.8, .8); c.stroke(); c.strokeStyle = '#ffe0c0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, Math.round(62 * bs), -.62, .62); c.stroke(); c.restore();
     }
-    if (p.mode && p.kind === 'lo' && !quiet && Math.random() < dt * 34) this.particles.push({x: x + roll(-34, 34), y: foot - roll(8, 80), vx: roll(-20, 20), vy: -roll(50, 110), ttl: .6, life: .6, ramp: ['#fff2b0', '#ffb53c', '#ee6a1c', '#7a1717'], color: '#ffb53c', size: 4});
-    if (this.s.dg.stage === 3 && p.act !== ACT.stun && !quiet && Math.random() < dt * 16) this.particles.push({x: x + roll(-p.r, p.r), y: foot - roll(0, 30), vx: 0, vy: -roll(60, 100), ttl: .5, life: .5, ramp: ['#ffb0a0', '#ff5a4a', '#93263a'], color: '#ff5a4a', size: 3});
+    if (p.mode && p.kind === 'lo' && !quiet && Math.random() < dt * 38) this.particles.push({x: x + roll(-54, 54), y: foot - roll(14, 136), vx: roll(-24, 24), vy: -roll(60, 125), ttl: .6, life: .6, ramp: ['#fff2b0', '#ffb53c', '#ee6a1c', '#7a1717'], color: '#ffb53c', size: 4});
+    if (this.s.dg.stage === 3 && p.act !== ACT.stun && !quiet && Math.random() < dt * 20) this.particles.push({x: x + roll(-p.r * 1.2, p.r * 1.2), y: foot - roll(0, 48), vx: 0, vy: -roll(65, 115), ttl: .5, life: .5, ramp: ['#ffb0a0', '#ff5a4a', '#93263a'], color: '#ff5a4a', size: 4});
   },
 
   // ---- Boss bar: three thirds, and the stance under it -------------------------------------------------
