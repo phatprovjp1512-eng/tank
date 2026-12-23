@@ -10,30 +10,27 @@ const awake = s => ({...s, players: s.players.map(p => p.tankId === 'mob' && p.m
 const night = s => clamp((s.dg.hunt.dark - 0.55) / 0.45, 0, 1), dusk = s => clamp(1 - Math.abs(s.dg.hunt.dark - 0.72) / 0.24, 0, 1);
 const boxAt = (c, x, y) => (color, a, b, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + b), w, h); };
 
-// ---- Things of the land, boxes from their foot ---------------------------------------------------------
-const tent = () => once('leu', () => canvas(120, 92, (c, box) => {
-  box('rgba(8,6,16,.35)', 10, 78, 104, 12);
-  for (let k = 0; k < 62; k++) { const w = 12 + k * 1.44; box(INK, 58 - w / 2 - 2, 14 + k, w + 4, 2); }
-  for (let k = 0; k < 60; k++) { const w = 10 + k * 1.44, x = 58 - w / 2, y = 15 + k; box('#8f3d2c', x, y, w, 1); box('#c25f3c', x, y, w * .5, 1); box('#e08a53', x, y, Math.max(2, w * .12), 1); if (k % 12 < 2) box('#7a3125', x, y, w, 1); }
-  for (let k = 0; k < 40; k++) { const w = 2 + k * .62; box('#2a1420', 60 - w / 2, 35 + k, w, 1); } for (let k = 0; k < 40; k++) box('#e9c07a', 60 - (2 + k * .62) / 2 - 2, 35 + k, 2, 1);
-  box(INK, 55, 4, 7, 13); box('#b7874f', 56, 5, 5, 12); box('#dcb277', 56, 5, 2, 12); for (const x of [8, 106]) { box(INK, x, 72, 5, 9); box('#b7874f', x + 1, 73, 3, 7); }
-}));
-const flag = (box, t) => { box(INK, -3, -78, 6, 80); box('#8a5c35', -2, -77, 4, 78); box('#c99a5e', -2, -77, 1, 78);
-  for (let k = 0; k < 30; k += 3) { const w = Math.round(Math.sin(t * 4 + k * .22) * 3 * k / 30); box(INK, 2 + k, -77 + w, 3, 24); box('#2f7d5b', 2 + k, -76 + w, 3, 22); box('#4aa876', 2 + k, -76 + w, 3, 3); }
-  const w = Math.round(Math.sin(t * 4 + 3) * 1.6); box('#f6eccb', 10, -70 + w, 10, 3); box('#f6eccb', 13, -67 + w, 4, 8); };
-const fire = (box, t, big = 1) => {
-  box('rgba(8,6,16,.4)', -22, -3, 44, 10); for (const [x, y] of [[-20, -4], [-12, 1], [-2, 3], [8, 1], [15, -4], [-14, -9], [9, -9]]) { box(INK, x - 1, y - 1, 9, 7); box('#7d8192', x, y, 7, 5); box('#a7abb2', x, y, 5, 2); }
-  box('#543524', -11, -6, 23, 5); box('#7a5334', -9, -8, 9, 4); box('#7a5334', 2, -8, 8, 4);
-  const f = Math.floor(t * 9) % 4, h = (22 + [0, 5, 2, 7][f]) * big; box('#b93a1c', -8, -h * .62, 16, h * .55); box('#ee6a1c', -6 + [0, 1, 0, -1][f], -h * .85, 11, h * .75); box('#ffae34', -4, -h * .7, 7, h * .58); box('#fff2c8', -2, -h * .42, 4, h * .3);
+// ---- The things of the land -----------------------------------------------------------------------------
+// They are painted by sprites/things.py and sprites/small.py and lie on one sheet (chuyen-vat.png).
+// goods(c, name, x, y, ax, ay): the picture with its point (ax, ay) at (x, y). piece(name): it alone, for patterns.
+const sheet = () => { const v = window.SpriteSheets?.manifest.characters.chuyen?.vat; return v && SpriteSheets.ready(v.file) ? v : null; };
+const goods = (c, name, x, y, ax = 0, ay = 0) => { const v = sheet(), q = v?.items[name]; if (q) c.drawImage(SpriteSheets.images[v.file], q[0], q[1], q[2], q[3], Math.round(x - ax), Math.round(y - ay), q[2], q[3]); };
+const piece = name => { const v = sheet(), q = v?.items[name]; return q ? once('vat ' + name, () => canvas(q[2], q[3], c => c.drawImage(SpriteSheets.images[v.file], -q[0], -q[1]))) : canvas(1, 1, () => {}); };
+const flag = (box, t) => {
+  box(INK, -4, -80, 7, 82); box('#6b4a30', -3, -79, 5, 80); box('#a57c4e', -3, -79, 2, 80); for (const y of [-60, -34, -12]) box('#c2a26c', -3, y, 5, 3); box('#dda83b', -4, -84, 7, 5); box('#ffe27a', -3, -84, 3, 2);
+  for (let k = 0; k < 36; k += 2) { const u = k / 36, a = t * 4 - k * .24, w = Math.round(Math.sin(a) * 4 * u), lit = Math.cos(a) * u, tone = lit > .35 ? ['#7cc89a', '#4aa876', '#3a8f66'] : lit > -.3 ? ['#4aa876', '#358a63', '#2a7253'] : ['#358a63', '#276a50', '#1d5344'], h = 24 - Math.round(u * 5); box(INK, 3 + k, -78 + w, 2, h + 3); box(tone[1], 3 + k, -77 + w, 2, h); box(tone[0], 3 + k, -77 + w, 2, 3); box(tone[2], 3 + k, -80 + w + h, 2, 3); if (k > 9 && k < 22) box('#f6eccb', 3 + k, -68 + w - (k > 13 && k < 18 ? 3 : 0), 2, k > 13 && k < 18 ? 10 : 3); }
 };
-// A steel jaw trap: open, or shut and waiting to be set again.
-const trap = shut => once('bay' + shut, () => canvas(76, 54, (c, box) => {
-  c.save(); c.translate(38, 28); const ring = (r, w, color) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.ellipse(0, 0, r, r * (shut ? .26 : .56), 0, 0, TAU); c.stroke(); };
-  c.fillStyle = 'rgba(8,6,16,.32)'; c.beginPath(); c.ellipse(0, 5, 36, 18, 0, 0, TAU); c.fill();
-  ring(29, 8, INK); ring(29, 5, shut ? '#5b6278' : '#98a0b2'); ring(30, 1.5, shut ? '#7d8192' : '#e8eef8'); c.restore();
-  for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, x = Math.round(38 + Math.cos(a) * 25), y = Math.round(28 + Math.sin(a) * (shut ? 5 : 13)); box(INK, x - 3, y - 7, 6, 9); box(shut ? '#7d8192' : '#d5dbe8', x - 2, y - 6, 4, 7); box('#ffffff', x - 2, y - 6, 1, 4); }
-  if (!shut) { box(INK, 30, 23, 17, 11); box('#c5233a', 31, 24, 15, 9); box('#ff8a7a', 32, 25, 6, 3); }
-}));
+// A flame in steps of two pixels: four colours inside each other, a tongue that splits, sparks above it.
+const FLAME = [['#8f2a1a', 1, 1], ['#d9521c', .8, .86], ['#f79a2e', .56, .66], ['#ffe08a', .32, .42], ['#fffbe6', .15, .2]], COLD = ['#2c2260', '#5a48b0', '#8a78e0', '#c8bcff', '#ffffff'];
+const flame = (c, x, y, t, big = 1, tones = null) => {
+  const f = Math.floor(t * 12), n = k => { const v = Math.sin(k * 127.1 + f * 311.7) * 43758.5; return v - Math.floor(v); }, H = Math.round(26 * big + n(1) * 5 * big), W = 9 * big, slow = t * 6;
+  FLAME.forEach(([color, wide, tall], i) => {
+    c.fillStyle = tones ? tones[i] : color;
+    for (let j = 0; j < H * tall; j += 2) { const u = j / (H * tall), w = W * wide * Math.pow(Math.sin(Math.min(1, .28 + u * .5) * Math.PI), .8) * Math.pow(1 - u, .55), sway = Math.sin(slow - j * .16) * u * 4 * big, a = Math.round((x + sway - w) / 2) * 2, b = Math.round((x + sway + w) / 2) * 2; if (b <= a) continue; const split = i < 2 && u > .55 && (f + i) % 3 === 0 ? 2 : 0; c.fillRect(a, Math.round(y - j - 2), split ? Math.max(2, (b - a) / 2 - 2) : b - a, 2); if (split) c.fillRect(Math.round((a + b) / 4) * 2 + 2, Math.round(y - j - 2), Math.max(2, (b - a) / 2 - 4), 2); }
+  });
+  c.fillStyle = tones ? tones[3] : '#ffb84a'; for (let k = 0; k < 3; k++) { const u = (t * 1.1 + k / 3) % 1; c.fillRect(Math.round((x + Math.sin(k * 5 + u * 6) * 8 * big) / 2) * 2, Math.round(y - H * .6 - u * 30 * big), 2, 2); }
+};
+const fire = (c, x, y, t, big = 1) => { goods(c, 'vongda', x, y, 32, 22); flame(c, x, y + 1, t, big); };
 const print = (kind, run) => once('chan' + kind + run, () => canvas(52, 40, c => {
   c.fillStyle = run ? 'rgba(120, 22, 34, .75)' : 'rgba(38, 24, 20, .62)';
   const e = (x, y, a, b) => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, TAU); c.fill(); };
@@ -43,18 +40,24 @@ const print = (kind, run) => once('chan' + kind + run, () => canvas(52, 40, c =>
 }));
 const bones = box => { for (const [x, y, w] of [[-60, 6, 22], [30, 20, 26], [-20, 34, 18], [56, -18, 16], [-84, -22, 18]]) { box(INK, x - 1, y - 1, w + 2, 6); box('#e9dfc4', x, y, w, 4); box(INK, x - 4, y - 4, 7, 12); box('#fff8e2', x - 3, y - 3, 5, 10); box(INK, x + w - 3, y - 4, 7, 12); box('#d3c7a4', x + w - 2, y - 3, 5, 10); }
   box(INK, -13, -21, 28, 24); box('#e9dfc4', -12, -20, 26, 17); box('#fff8e2', -12, -20, 18, 4); box('#e9dfc4', -7, -3, 16, 5); box(INK, -8, -14, 7, 7); box(INK, 5, -14, 7, 7); for (const x of [-5, 0, 5]) box(INK, x, -2, 2, 4); };
+// Light that turns: an oval of two-pixel cells, brighter along the arms and towards the middle, with a torn edge.
+const swirl = (c, x, y, w, h, t, hues) => {
+  const frame = Math.floor(t * 12) / 12, el = once('xoay', () => canvas(120, 120, () => {})), g = el.getContext('2d'); if (el.at !== frame + hues[2] || el.w !== w) {
+    el.at = frame + hues[2]; el.w = w; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 120, 120); const tones = [...hues, '#f2fdff'];
+    for (let j = -h; j < h; j += 2) for (let i = -w; i < w; i += 2) { const a = (i + 1) / w, b = (j + 1) / h, r = Math.hypot(a, b), q = Math.atan2(b, a); if (r > 1 - .06 * (1 + Math.sin(q * 7 + frame * 5))) continue; const arm = Math.sin(q * 3 + Math.log(r + .06) * 5.5 + frame * 4.2), v = 1.15 - r * 1.25 + arm * .62 + Math.sin(q * 5 - frame * 3 + r * 9) * .16, k = r < .13 ? 4 : Math.max(0, Math.min(4, Math.floor(v * 2.4 + 1.1))); g.fillStyle = tones[k]; g.fillRect(60 + i, 60 + j, 2, 2); }
+  }
+  c.drawImage(el, Math.round(x - 60), Math.round(y - 60));
+};
 // The gate between the lands: two carved posts and light between them. open 0..1.
 function gate(c, x, y, t, open, word, color = '#8df2ff', hues = ['#1b5f8f', '#2796b4', '#36c9ee', '#8df2ff']) {
   const glow = hues[3];
   const box = boxAt(c, x, y);
-  box('rgba(8,6,16,.4)', -58, -4, 116, 13);
   if (open > 0) {
     c.save(); c.globalAlpha = open; const g = c.createRadialGradient(x, y - 42, 6, x, y - 42, 96); g.addColorStop(0, glow + '80'); g.addColorStop(1, glow + '00'); c.fillStyle = g; c.fillRect(x - 100, y - 142, 200, 190);
-    for (let k = 0; k < 9; k++) { const u = k / 9, a = 34 * (1 - u * .9), b = 46 * (1 - u * .9), s = Math.sin(t * 2.4 + k * .9) * 3 * (1 - u); c.fillStyle = hues[(k + Math.floor(t * 6)) % 4]; c.beginPath(); c.ellipse(Math.round(x + s), Math.round(y - 44), a, b, 0, 0, TAU); c.fill(); }
-    c.fillStyle = '#eafcff'; c.beginPath(); c.ellipse(x, y - 44, 4, 6, 0, 0, TAU); c.fill(); c.restore();
+swirl(c, x, y - 44, 36, 50, t, hues); c.restore();
   }
-  for (const s of [-1, 1]) { const X = s * 46 - 10; box(INK, X - 1, -98, 22, 102); box('#5a5d75', X, -97, 20, 100); box('#878ba3', X, -97, 6, 100); box('#a5a9bd', X, -97, 2, 100); for (const h of [-80, -56, -32]) { box('#333449', X, h, 20, 2); box(open > .5 ? glow : '#474c5e', X + 7, h + 8, 6, 7); } box(INK, X - 4, -106, 28, 10); box('#757992', X - 3, -105, 26, 8); box('#a5a9bd', X - 3, -105, 26, 2); }
-  box(INK, -62, -116, 124, 13); box('#676b83', -60, -114, 120, 9); box('#a5a9bd', -60, -114, 120, 2); box(INK, -11, -127, 22, 22); box('#d6961e', -9, -125, 18, 18); box('#ffe27a', -9, -125, 12, 4); box(INK, -3, -121, 6, 9);
+  for (const s of [-1, 1]) { goods(c, 'cong_tru', x + s * 46, y, 16, 108); if (open > .4) for (const h of [-78, -54, -30]) { box(glow, s * 46 - 2, h - 4, 4, 8); box(glow, s * 46 - 4, h - 2, 8, 4); box('#ffffff', s * 46 - 1, h - 2, 2, 4); } }
+  goods(c, 'cong_xa', x, y, 70, 133); if (open > .4) { box(hues[2], -6, -122, 12, 12); box(glow, -4, -124, 8, 16); box('#ffffff', -3, -121, 4, 5); }
   return word && {word, x, y: y - 136, color};
 }
 
@@ -65,8 +68,8 @@ Object.assign(P, {
     if (!this.hunt) return;
     // The land as a small picture for the map.
     const [grass, far, sand, dirt] = {rung: ['#4d8a4a', '#143226', '#c5a66c', '#8c704c'], dam: ['#3f7d5e', '#12303a', '#b5a06c', '#7a6a50'], samac: ['#d0b071', '#8c5030', '#e0c88c', '#a07a4c'],
-      nhot: ['#7d76b6', '#4a1c46', '#e2cec8', '#ba8048'], bien: ['#9d7145', '#163260', '#c5a66c', '#9d7145'], phu: ['#55924b', '#1b1a2c', '#c5a66c', '#8c704c'], guong: ['#4a4580', '#15112c', '#807cac', '#6c6a84']}[s.mapTheme];
-    this.hunt.land = canvas(COLS, ROWS, (c, box) => { for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) box({v: far, w: {nhot: '#c84c68', bien: '#163260', guong: '#7a72bc'}[s.mapTheme] || '#2b6fa8', t: '#6f7088', f: '#8a5c3c', c: '#963e58', x: '#9d7145', s: sand, r: dirt, b: '#2d6139'}[s.terrain[x + y * COLS]] || grass, x, y, 1, 1); });
+      nhot: ['#7d76b6', '#4a1c46', '#e2cec8', '#ba8048'], bien: ['#9d7145', '#163260', '#c5a66c', '#9d7145'], phu: ['#55924b', '#1b1a2c', '#c5a66c', '#8c704c'], guong: ['#4a4580', '#15112c', '#807cac', '#6c6a84'], ho: ['#60a262', '#1b4534', '#c5a66c', '#8c704c'], mui: ['#82a08a', '#1f4c7c', '#d0c6c0', '#8c7c80'], dong: ['#a4b458', '#3e5826', '#d6aa72', '#a67446']}[s.mapTheme];
+    this.hunt.land = canvas(COLS, ROWS, (c, box) => { for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) box({v: far, w: {nhot: '#c84c68', bien: '#163260', guong: '#7a72bc', ho: '#429a9c', dong: '#5ea092'}[s.mapTheme] || '#2b6fa8', t: '#6f7088', f: '#8a5c3c', c: '#963e58', x: '#9d7145', s: sand, r: dirt, b: '#2d6139'}[s.terrain[x + y * COLS]] || grass, x, y, 1, 1); });
     this.hunt.veil = canvas(COLS, ROWS, () => {});
   },
   dungeonZoom(s) {
@@ -92,9 +95,9 @@ Object.assign(P, {
     // The nearest line of them glints, so an eye that is looking finds it.
     const meP = s.players[this.me];
     if (meP && !h.met) for (const [x, y, , , , read] of h.tracks) if (!read && inView(x, y, 0)) { const u = (t * .8 + x * .013) % 1; c.fillStyle = `rgba(255, 226, 122, ${.5 * Math.sin(u * Math.PI)})`; c.fillRect(Math.round(x) - 2, Math.round(y - 4 - u * 16), 3, 3); }
-    if (h.lair && inView(h.lair.x, h.lair.y, 140)) bones(boxes(h.lair.x, h.lair.y));
+    if (h.lair && inView(h.lair.x, h.lair.y, 140)) goods(c, 'xuong', h.lair.x, h.lair.y, 96, 44);
     for (const q of h.traps) if (inView(q.x, q.y, 60)) {
-      const shut = q.off > 0; c.drawImage(trap(shut), Math.round(q.x - 38), Math.round(q.y - 27));
+      const shut = q.off > 0; goods(c, shut ? 'bay1' : 'bay0', q.x, q.y, 38, 27);
       if (shut) { c.strokeStyle = 'rgba(141,242,255,.7)'; c.lineWidth = 3; c.beginPath(); c.arc(q.x, q.y, 40, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - q.off / Hunt.HUNT.trapBack)); c.stroke(); }
       else if (s.dg.boss >= 0) { c.strokeStyle = `rgba(255, 207, 64, ${.45 + .35 * Math.sin(t * 5)})`; c.lineWidth = 3; c.setLineDash([9, 7]); c.lineDashOffset = -t * 24; c.beginPath(); c.arc(q.x, q.y, 46, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
@@ -118,8 +121,8 @@ Object.assign(P, {
     if (!h) { old.dungeonActors.call(this, s, me, t, dt, inView); return; }
     const c = this.ctx, add = [], put = (x, y, pad, draw) => { if (inView(x, y, pad)) add.push([y, draw]); };
     const {x: cx, y: cy} = h.camp;
-    put(cx - 170, cy - 40, 120, () => c.drawImage(tent(), cx - 228, cy - 120)); put(cx + 176, cy - 70, 120, () => c.drawImage(tent(), cx + 118, cy - 150));
-    put(cx + 12, cy - 60, 60, () => fire(boxAt(c, cx + 12, cy - 60), this.reduced ? 0 : t, 1.7)); put(cx - 96, cy - 104, 100, () => flag(boxAt(c, cx - 96, cy - 104), t));
+    put(cx - 170, cy - 40, 120, () => goods(c, 'leu', cx - 228, cy - 120)); put(cx + 176, cy - 70, 120, () => goods(c, 'leu', cx + 118, cy - 150));
+    put(cx + 12, cy - 60, 60, () => fire(c, cx + 12, cy - 60, this.reduced ? 0 : t, 1.5)); put(cx - 96, cy - 104, 100, () => flag(boxAt(c, cx - 96, cy - 104), t));
     for (const q of h.spots) if (q.k === 'cu') put(q.x, q.y + 10, 90, () => this.huntCaged(q, t));
     let word = null;
     if (s.dg.stairs) { this.gateOpen = Math.min(1, (this.gateOpen || 0) + dt * 1.6); put(s.dg.stairs.x, s.dg.stairs.y - 20, 160, () => { const R = Quests.RANKS[Quests.get(h.quest)?.rank] || {}; word = gate(c, s.dg.stairs.x, s.dg.stairs.y - 20, t, this.gateOpen, 'VỀ HỘI', R.gate?.[3], R.gate); }); } else this.gateOpen = 0;
@@ -133,15 +136,12 @@ Object.assign(P, {
   // A lost hunter in a cage of branches. Stand by it to open it.
   huntCaged(q, t) {
     const c = this.ctx, box = boxAt(c, q.x, q.y);
-    box('rgba(8,6,16,.4)', -30, 2, 62, 11);
     if (!q.done) {
-      box(INK, -10, -30, 20, 32); box('#3f7d5e', -9, -16, 18, 17); box('#e8b48c', -8, -28, 16, 12); box('#4e3524', -9, -31, 18, 6); box(INK, -5, -23, 2, 3); box(INK, 3, -23, 2, 3);
-      const w = Math.round(Math.sin(t * 9) * 2); box('#e8b48c', 9, -24 + w, 5, 9);
-      for (const x of [-28, -15, -2, 11, 24]) { box(INK, x - 1, -47, 7, 56); box('#7a5334', x, -46, 5, 54); box('#bb9060', x, -46, 1, 54); }
-      for (const y of [-48, 3]) { box(INK, -31, y - 1, 64, 8); box('#895f3c', -30, y, 62, 6); box('#bb9060', -30, y, 62, 1); }
+      const v = SpriteSheets.manifest.characters.chuyen.nguoi, k = Math.floor(t * 4) % 2; if (SpriteSheets.ready(v.file)) c.drawImage(SpriteSheets.images[v.file], (10 + k) * v.cellW, v.rowOrder.indexOf('phicong') * v.cellH, v.cellW, v.cellH, Math.round(q.x - v.anchor[0]), Math.round(q.y + 4 - v.anchor[1]), v.cellW, v.cellH);
+      goods(c, 'cui0', q.x, q.y, 42, 58);
       this.outlined('CỨU VỚI!', q.x, q.y - 58 + Math.round(Math.sin(t * 5) * 2), '#8dffb0', 13);
       if (q.p > 0) { c.lineWidth = 8; c.strokeStyle = INK; c.beginPath(); c.arc(q.x, q.y - 18, 44, 0, TAU); c.stroke(); c.lineWidth = 4; c.strokeStyle = '#5fd35a'; c.beginPath(); c.arc(q.x, q.y - 18, 44, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); c.stroke(); }
-    } else for (const [x, y, w, k] of [[-34, 4, 40, 6], [2, -4, 34, 6], [-10, 12, 44, 6]]) { box(INK, x - 1, y - 1, w + 2, k + 2); box('#7a5334', x, y, w, k); box('#bb9060', x, y, w, 1); }
+    } else goods(c, 'cui1', q.x, q.y, 42, 58);
   },
   dungeonMob(p, i, t, dt) {
     old.dungeonMob.call(this, p, i, t, dt);
@@ -293,5 +293,5 @@ Object.assign(P, {
     this.outlined(this.banner.text, X, Y + 19 + size * .36, this.bannerColor, size); c.restore();
   }
 });
-globalThis.HuntArt = {gate, base: old, tent, fire, awake, night, boxAt};
+globalThis.HuntArt = {gate, swirl, base: old, goods, piece, flame, COLD, fire, awake, night, boxAt};
 })();

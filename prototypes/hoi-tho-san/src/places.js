@@ -66,6 +66,15 @@
     // view: the part of the board the small map shows, in cells.
     finish({name, theme, land, view, dry = ''}) {
       const {kit, g} = this, own = (x, y) => this.blocked.has(this.at(x, y));
+      // Pockets a rock or a bend has cut off: closed, or a monster lands in one and nobody can reach it.
+      const taken = new Set(), seen = new Set(), named = new Set(Object.values(this.points).map(p => Math.floor(p.x / T) + Math.floor(p.y / T) * COLS));
+      for (const q of this.blocks) for (let b = 0; b < q.h; b++) for (let a = 0; a < q.w; a++) taken.add(q.x + a + (q.y + b) * COLS);
+      const free = i => !this.blocked.has(g.t[i]) && !dry.includes(g.t[i]) && !taken.has(i);
+      for (let i = 0; i < COLS * ROWS; i++) if (free(i) && !seen.has(i)) {
+        const part = [i]; seen.add(i);
+        for (const c of part) for (const s of [1, -1, COLS, -COLS]) if (free(c + s) && !seen.has(c + s)) { seen.add(c + s); part.push(c + s); }
+        if (part.length < 40 && !part.some(c => named.has(c))) for (const c of part) g.t[c] = this.solid;
+      }
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
         if (x && own(x, y) !== own(x - 1, y)) kit.wallLeft(g, x, y);
         if (y && own(x, y) !== own(x, y - 1)) kit.wallTop(g, x, y);
@@ -195,9 +204,61 @@
       const m = b.finish({name: 'Bên Kia Gương', theme: 'guong', land: 'guong', view: [3, 11, 91, 38]});
       m.plan.locks = [d];
       return m;
+    },
+    // ---- Hồ Sen: a path round a lake, six places an old turtle likes to sit.
+    ho() {
+      const b = new Board(), ring = [[14, 24], [18, 15], [25, 11], [37, 9], [48, 9], [60, 9], [71, 12], [78, 18], [79, 27], [73, 34], [62, 37], [49, 38], [35, 37], [22, 32], [14, 24]];
+      b.blob(47, 24, 33, 17, '.', 0.06); b.blob(12, 24, 7, 6); b.blob(82, 26, 7, 7.4, '.', 0.05); b.road(ring, 3, 'r');
+      b.smooth(3);
+      b.blob(47, 23.5, 24, 10.6, 'w', 0.07, '.');
+      for (let y = 29; y < ROWS - 2; y++) { const x = 60 + Math.round(Math.sin(y * 0.5) * 1.2); for (let k = 0; k < 3; k++) if (b.at(x + k, y) !== 'v') b.set(x + k, y, 'w'); }   // the creek that leaves it
+      b.shore('s');
+      b.rect(58, 36, 64, 38, 'x');   // the bridge
+      b.room('Bến Nước', 'start', 13, 25, 4, 4).room('Bãi Thuyền', 'glade', 25, 12, 5, 4).room('Miếu Nhỏ', 'glade', 48, 9, 6, 3).room('Gốc Đa', 'glade', 72, 13, 5, 4).room('Ruộng Bắp', 'glade', 80, 27, 4, 5).room('Cầu Gỗ', 'glade', 61, 37, 5, 3).room('Giếng Cũ', 'glade', 34, 36, 5, 4);
+      b.point('rua', 16, 23).point('thuyen', 24, 10).point('mieu', 48, 7).point('cayda', 73, 11).point('bunhin', 82, 26).point('cau', 61, 37).point('gieng', 34, 35).point('nha', 9, 20);
+      b.block(23, 9, 3, 1, 'h', 6); b.block(47, 6, 2, 1, 'h', 4); b.block(72, 10, 2, 1, 'h', 6); b.block(82, 25, 1, 1, 'h', 14); b.block(33, 34, 2, 1, 'h', 6); b.block(7, 18, 3, 2, 'h', 6); b.block(18, 21, 1, 1, 'h', 12);
+      b.hold(61, 37, 4); b.bushes(20); b.rocks(12);
+      return b.finish({name: 'Hồ Sen', theme: 'ho', land: 'ho', view: [4, 3, 92, 45]});
+    },
+    // ---- Mũi Gió: one road along the cliffs, the sea under it, the light at the end.
+    mui() {
+      const b = new Board(), way = [[8, 12], [18, 11], [28, 13], [33, 20], [28, 28], [32, 36], [43, 37], [51, 32], [52, 22], [58, 13], [69, 11], [76, 17], [74, 27], [79, 35], [87, 34]];
+      b.blob(8, 12, 6, 5); b.blob(30, 15, 6, 4.6); b.blob(30, 34, 6.4, 5); b.blob(50, 33, 6, 5); b.blob(58, 14, 6, 4.6); b.blob(74, 18, 5.6, 5); b.blob(86, 34, 7.4, 6.6);
+      const line = b.road(way, 3, 'r'); b.smooth(3);
+      for (const [x, y] of line) b.hold(x, y, 1);
+      for (const [x, y, rx, ry] of [[18, 16, 8, 2.2], [39, 23, 4.4, 6], [63, 21, 4.6, 5], [34, 41, 6, 2], [52, 38, 4, 2], [88, 40, 6, 2.4], [91, 30, 2.4, 4], [36, 26, 2, 3], [79, 23, 2, 3]]) b.blob(x, y, rx, ry, 'w', 0.1, '.v');
+      b.shore('s');
+      b.room('Bến Chợ', 'start', 8, 12, 5, 4).room('Bãi Phơi Lưới', 'glade', 30, 14, 5, 4).room('Dốc Gió', 'glade', 29, 33, 6, 5).room('Xóm Chài', 'glade', 50, 33, 6, 4).room('Eo Hải Âu', 'glade', 58, 14, 5, 4).room('Bãi Sò', 'glade', 75, 18, 5, 4).room('Mũi Gió', 'lair', 85, 33, 7, 6);
+      b.point('ba', 10, 11).point('bep0', 31, 12).point('bep1', 48, 35).point('bep2', 73, 15).point('den', 87, 31).point('ong', 85, 34).point('san', 84, 35).point('doc', 30, 30).point('eo', 59, 15).point('so', 76, 22).point('luoi0', 27, 10).point('luoi1', 46, 31).point('luoi2', 61, 11);
+      b.block(31, 11, 1, 1, 'h', 12); b.block(48, 34, 1, 1, 'h', 12); b.block(73, 14, 1, 1, 'h', 12);   // the braziers
+      b.block(86, 29, 3, 2, 'h', 4); b.block(26, 9, 3, 1, 'h', 10); b.block(45, 30, 3, 1, 'h', 10); b.block(60, 10, 3, 1, 'h', 10); b.block(4, 8, 3, 2, 'h', 6); b.block(54, 29, 3, 2, 'h', 6); b.block(43, 40, 3, 1, 'h', 8);
+      for (const [x, y] of [[14, 9], [15, 9], [52, 35], [53, 35], [70, 13], [89, 36], [82, 30]]) b.prop('crate', x, y);
+      for (const [x, y] of [[33, 32], [56, 16], [77, 16]]) b.prop('barrel', x, y);
+      b.bushes(16); b.rocks(10);
+      const m = b.finish({name: 'Mũi Gió', theme: 'mui', land: 'mui', view: [1, 3, 95, 44]});
+      m.plan.way = way.map(([x, y]) => ({x: (x + 0.5) * T, y: (y + 0.5) * T}));
+      return m;
+    },
+    // ---- Đồng Vàng: ripe rice in squares, paths between them, a pond, one very calm buffalo.
+    dong() {
+      const b = new Board();
+      b.blob(47, 24, 36, 17, '.', 0.05); b.blob(11, 24, 6, 6); b.blob(29, 10, 5, 4, '.', 0); b.blob(78, 32, 5, 4, '.', 0);
+      b.road([[11, 24], [24, 24], [38, 23], [52, 25], [68, 23], [80, 24]], 2, 'r'); b.road([[30, 24], [30, 12], [46, 9], [62, 10], [62, 24]], 2, 'r'); b.road([[24, 24], [26, 35], [42, 39], [58, 37], [62, 24]], 2, 'r');
+      b.smooth(3);
+      for (const [x0, y0, x1, y1] of [[34, 12, 43, 14], [34, 17, 43, 20], [48, 13, 58, 15], [47, 18, 58, 21], [31, 28, 38, 32], [42, 29, 49, 34], [53, 29, 58, 33], [17, 13, 25, 16], [16, 29, 22, 31], [66, 13, 74, 16], [67, 29, 74, 32]]) b.rect(x0, y0, x1, y1, 'b');
+      b.blob(76, 36, 6, 3, 'w', 0.12, '.'); b.blob(20, 19.5, 2.6, 1.4, 'w', 0.1, '.'); b.shore('s');
+      b.room('Chuồng Vịt', 'start', 11, 25, 4, 4).room('Ruộng Trên', 'glade', 38, 15, 7, 5).room('Ruộng Giữa', 'glade', 52, 17, 7, 5).room('Gò Rơm', 'glade', 70, 19, 6, 5).room('Ao Sen', 'glade', 74, 35, 6, 4).room('Ruộng Dưới', 'glade', 45, 32, 8, 4).room('Bờ Ruộng', 'glade', 21, 34, 5, 4);
+      b.point('chuong', 9, 22).point('ti', 13, 24).point('ao', 74, 34).point('trau', 64, 27).point('rom0', 71, 19).point('rom1', 28, 9).point('rom2', 51, 28);
+      const nests = [[36, 13], [41, 19], [53, 14], [55, 20], [34, 30], [46, 32], [56, 31], [21, 14], [18, 30], [70, 14], [72, 21], [70, 31], [78, 32], [31, 10]];
+      nests.forEach(([x, y], k) => { b.point('vit' + k, x, y); b.hold(x, y, 1); });
+      b.block(7, 20, 4, 2, 'h', 6); b.block(63, 26, 2, 1, 'h', 8); b.block(70, 18, 2, 1, 'h', 8); b.block(27, 8, 2, 1, 'h', 8); b.block(50, 27, 2, 1, 'h', 8);
+      b.rocks(8); b.bushes(8);
+      const m = b.finish({name: 'Đồng Vàng', theme: 'dong', land: 'dong', view: [3, 4, 93, 44]});
+      m.plan.nests = nests.length;
+      return m;
     }
   };
-  const NAMES = {nhot: 'Xứ Nhớt', bien: 'Vịnh Hải Âu', duong: 'Đường Ra Bến Đá', lang: 'Làng Dưới', phu: 'Phủ Bá Hộ', guong: 'Bên Kia Gương'};
+  const NAMES = {nhot: 'Xứ Nhớt', bien: 'Vịnh Hải Âu', duong: 'Đường Ra Bến Đá', lang: 'Làng Dưới', phu: 'Phủ Bá Hộ', guong: 'Bên Kia Gương', ho: 'Hồ Sen', mui: 'Mũi Gió', dong: 'Đồng Vàng'};
   const make = Land.make;
   for (const id of Object.keys(MAKE)) Land.LANDS[id] = {name: NAMES[id], theme: id, trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true};
   Land.make = id => MAKE[id] ? MAKE[id]() : make(id);

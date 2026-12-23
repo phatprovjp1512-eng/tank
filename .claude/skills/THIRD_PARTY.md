@@ -1,10 +1,11 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười sáu skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười bảy skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
+| Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
 | Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
 | Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
 | Nét riêng, cơ chế lõi mới, game thấy giống game khác | `tank-rush-identity` | `game-seed-expansion`, `game-design-brainstorming`, `game-loop-design`, `game-design-stress-test`, `team-combat-paradigms`, `prototype-fast`, `game-pitch-document`, `eval-driven-game-development` |
@@ -232,6 +233,33 @@ Ngày lấy về: 23/12/2026.
 | awesome-gamedev-agent-skills `tower-defense`, `survival-crafting` | Tốt, để dành: chỉ lấy nếu chọn hướng giữ quán hoặc khiêng đồ |
 | Donchitos `brainstorm`, `prototype` | Cần bộ khung và hook riêng của họ |
 | jwynia/agent-skills, PlayableIntelligence, pax-k, tolitius | Không thấy tệp giấy phép ở gốc repo |
+
+## Skill vẽ có chất liệu
+
+Ngày lấy về: 23/12/2026. Lý do: chủ dự án chê tháp và nhân vật "nhìn rất nhựa".
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `drawing-craft` | github.com/klad-app/klad (`docs/skill/drawing`, `docs/skill/hands`) | MIT cho phần tài liệu (`LICENSE-MIT`; bản thân ứng dụng dùng giấy phép khác, không lấy) | `b274830666ea` | Bỏ các lệnh của ứng dụng klad; phần bàn tay chuyển vào `references/hands.md` |
+| `pixel-craft` | github.com/klad-app/klad (`docs/skill/pixel`) | như trên | `b274830666ea` | Bỏ các lệnh của ứng dụng klad |
+| `object-dossiers` | github.com/developerz-ai/ts23d (15 tệp trong `docs/playbooks`, `docs/idea/18-weathering`, hai skill architect và prop-artist) | MIT | `3d175afde02e` | `SKILL.md` do Claude viết; liên kết tới tệp không chép đổi thành chữ |
+| `material-studies` | github.com/MengTo/Skills (`agent-skills/3d`: gỗ, vải, kim loại, giấy) | MIT | `e822e1e038c9` | `SKILL.md` do Claude viết; bốn tệp gốc giữ nguyên nội dung, bỏ phần đầu tệp |
+| `character-design` | github.com/omer-metin/skills-for-antigravity (`skills/character-design`) | Apache 2.0 | `e8dcf4e87379` | Bỏ phần đóng vai và câu bắt luôn nghe theo tài liệu; bỏ `validations.md` |
+
+`tank-rush-material` do Claude viết cho repo này, kèm công cụ xem hình phóng to (`look.py`).
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò lệnh cài đặt, lệnh mạng, địa chỉ web, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: không có. Không skill nào có script để chạy.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| omer-metin `texture-art`, `pixel-art-sprites`, `pixel-art`, `concept-art`, `color-theory` | Viết cho vật liệu PBR của engine 3D, hoặc trùng `color-expert`, `pixel-art-studio` |
+| willibrandon/pixel-plugin | MIT nhưng cần phần mềm Aseprite |
+| AnastasiyaW/codex-claude-code-config | Trùng `pixel-art-studio` |
+| Vibeforge1111/vibeship-spawner-skills, cooksaw/claude-skills | Không có tệp giấy phép |
+| jeffreytse/grimoire, AbsolutelySkilled | Không thấy skill vẽ trong repo |
+| davincidreams, scenario-labs | Quy trình 3D hoặc cần dịch vụ trả phí |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 
