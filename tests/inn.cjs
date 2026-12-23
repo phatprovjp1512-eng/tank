@@ -1,17 +1,17 @@
 // Quán Trọ Miệng Hầm in the real page (releases/Tank-Rush.html, headless Chromium): the door on the
-// title screen, walking, every counter with the E key, buying, changing hero, going down, the
-// receipt, and back. Fails on a page error, a console error or a step that does not work.
-//   node tests/inn.cjs [screenshot-folder]
+// title screen, choosing a hero by tapping one in the hall (mouse, keys, finger), that nothing inside
+// changes that choice, walking, every counter with the E key, buying, going down, the receipt, back. Fails on a page error, a console error or a step that does not work.
+//   node tests/inn.cjs [screenshot-folder] [--only=choosing|newcomer|regular|phones]
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 let chromium, devices;
 try { ({chromium, devices} = require('playwright')); } catch { console.log('Playwright is not installed: inn test skipped.'); process.exit(0); }
-const OUT = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'tank-inn-')), URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html');
+const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7), OUT = process.argv.slice(2).find(a => !a.startsWith('--')) || fs.mkdtempSync(path.join(os.tmpdir(), 'tank-inn-')), URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html');
 fs.mkdirSync(OUT, {recursive: true});
 (async () => {
   const browser = await chromium.launch(), errors = [], bad = m => errors.push(m);
   const open = async (tag, opts, journey) => {
-    const p = await (await browser.newContext(opts)).newPage();
+    const p = await (await browser.newContext(opts)).newPage(); p.setDefaultTimeout(9000);
     p.on('pageerror', e => bad(tag + ': ' + e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type())) bad(tag + ': console ' + m.text()); });
     await p.addInitScript(j => { if (j && !localStorage.getItem('rush-hanhtrinh')) localStorage.setItem('rush-hanhtrinh', JSON.stringify(j)); }, journey);
     await p.goto(URL); await p.waitForTimeout(500);
@@ -25,15 +25,80 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.evaluate(([id, n]) => { const j = JSON.parse(localStorage.getItem('rush-hanhtrinh') || 'null') || Journey.fresh(), s = window.__e.state, q = Camp.spots(j, s.players[0].tankId).filter(v => v.id === id)[n]; s.players[0].x = q.x; s.players[0].y = q.y + 8; }, [id, n]);
     await p.waitForTimeout(260);
   };
+  // Choosing: where a hero stands on this screen, a tap there, and coming in as somebody.
+  const spotOf = (p, id) => p.evaluate(id => { const a = window.__a, r = document.getElementById('arena').getBoundingClientRect(), j = Camp.JOBS[id]; return [r.left + (j.x - a.camX) * a.zoom * r.width / a.W, r.top + (j.y - 28 - a.camY) * a.zoom * r.height / a.H]; }, id);
+  const picking = p => p.evaluate(() => { const q = window.__a?.inn?.pick, s = window.__e.state.players[0]; return {open: !!q, on: q?.on, title: document.querySelector('#pick h3')?.textContent || '', hero: s.tankId, x: s.x, y: s.y, name: Journey.heroName(q?.on || 'red')}; });
+  const settle = async p => { await p.evaluate(() => { window.__view = ''; }); await p.waitForFunction(() => { const a = window.__a, now = [a.camX, a.camY, a.zoom * 400].map(Math.round).join(), same = window.__view === now; window.__view = now; return same; }, null, {polling: 120}); };
+  const take = async (p, id, tap = q => p.click(q)) => {
+    await p.waitForFunction(() => window.__a?.inn?.pick);
+    if (!id) await tap('[data-go="cu"]');   // the same one as last time
+    else { await settle(p); const q = await spotOf(p, id); if (tap.touch) await p.touchscreen.tap(...q); else await p.mouse.click(...q); await p.waitForSelector('#pick.one'); await tap('[data-go="chon"]'); }
+    await p.waitForFunction(() => !window.__a.inn.pick && document.getElementById('pick').hidden); await p.waitForTimeout(250);
+  };
   const shot = (p, name) => p.screenshot({path: path.join(OUT, name + '.png')});
 
+  // ---- Who to be: nobody to steer until one of the eight in the hall has been tapped and taken
+  const choosing = async () => {
+    const p = await open('choice', {viewport: {width: 1280, height: 760}});
+    await p.click('#inn'); await p.waitForFunction(() => window.__a?.inn?.pick); await settle(p); await shot(p, '40-choice');
+    const was = await picking(p);
+    if (await p.$('[data-go="cu"]')) bad('choice: a first visit already knows who you were');
+    await p.keyboard.press('KeyE'); if (!(await picking(p)).on) bad('choice: E looks at nobody'); await p.keyboard.press('Escape');
+    if ((await picking(p)).on || await p.evaluate(() => document.getElementById('modal').open)) bad('choice: Escape does not go back to the hall');
+    await settle(p);
+    for (const id of await p.evaluate(() => Camp.HEROES)) {   // every one of them, straight in the picture
+      const q = await spotOf(p, id); await p.mouse.move(...q); await p.waitForTimeout(40);
+      if (await p.evaluate(() => document.getElementById('arena').style.cursor) !== 'pointer') bad('choice: no hand over ' + id);
+      await p.mouse.click(...q); const now = await picking(p);
+      if (now.on !== id || now.title !== now.name) bad('choice: a click on ' + id + ' shows ' + now.on + ' / ' + now.title);
+      await settle(p); await shot(p, '41-' + id);
+      const face = await spotOf(p, id), card = await p.evaluate(() => { const r = document.getElementById('pick').getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top, b: r.bottom, S: [s.left, s.top, s.right, s.bottom]}; });
+      if (face[0] > card.l - 24 && face[0] < card.r + 24) bad('choice: the card lies over ' + id);
+      if (card.l < card.S[0] || card.r > card.S[2] || card.t < card.S[1] || card.b > card.S[3]) bad('choice: the card of ' + id + ' sticks out');
+      await p.click('[data-go="lai"]'); await settle(p);
+    }
+    const seen = new Set(); for (let k = 0; k < 8; k++) { await p.keyboard.press('ArrowRight'); seen.add((await picking(p)).on); } if (seen.size !== 8) bad('choice: the arrow key only finds ' + [...seen]);
+    const now = await picking(p); if (now.hero !== was.hero || now.x !== was.x || now.y !== was.y) bad('choice: somebody moved before the choice');
+    await p.keyboard.press('Escape'); await settle(p);
+    await take(p, 'blade'); const me = await picking(p); await shot(p, '42-out');
+    if (me.open || me.hero !== 'blade') bad('choice: took Song Kiếm, is ' + me.hero);
+    if (await p.evaluate(() => { const s = window.__e.state.players[0], [x, y] = Camp.out('blade'); return Math.hypot(s.x - x, s.y - y) > 3; })) bad('choice: does not step out of the corner');
+    if (await p.evaluate(() => getComputedStyle(document.getElementById('hud-me')).visibility) !== 'visible') bad('choice: no card of my own afterwards');
+    await p.keyboard.down('KeyW'); await p.waitForTimeout(400); await p.keyboard.up('KeyW'); if ((await picking(p)).y > me.y - 25) bad('choice: W does not walk afterwards');
+    // Back out and in again: a new choice, with the last one a click away.
+    await p.keyboard.press('Escape'); await p.click('#leave'); await p.click('#inn'); await p.waitForSelector('[data-go="cu"]'); await settle(p); await shot(p, '43-again');
+    if (!(await p.textContent('[data-go="cu"]')).includes('Song Kiếm')) bad('choice: forgot who I was');
+    await take(p, 'knight'); if ((await picking(p)).hero !== 'knight') bad('choice: the second time does not change the hero');
+    await p.close();
+    // A finger: the tap that opens the card must not press a button of it; upright the hall is dragged.
+    for (const [tag, opts, ids] of [['wide', devices['iPhone 13 landscape'], ['blade', 'engineer', 'red']], ['tall', devices['iPhone 13'], ['engineer', 'red']]]) {
+      const p = await open('finger ' + tag, opts); const tap = Object.assign(q => p.tap(q), {touch: true});
+      await p.tap('#inn'); await p.waitForFunction(() => window.__a?.inn?.pick); await settle(p); await shot(p, '44-' + tag);
+      const cdp = await p.context().newCDPSession(p), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
+      for (const id of ids) {
+        for (let k = 0; k < 6; k++) {   // not in the picture: drag it there
+          const [x] = await spotOf(p, id), W = opts.viewport.width; if (x > 30 && x < W - 30) break;
+          const dx = x > W / 2 ? -200 : 200, x0 = W / 2 - dx / 2; await touch('touchStart', x0, 240); for (let q = 1; q <= 5; q++) await touch('touchMove', x0 + dx * q / 5, 240); await touch('touchEnd'); await settle(p);
+        }
+        if ((await picking(p)).on) bad(tag + ': a drag counts as a tap');
+        await p.touchscreen.tap(...await spotOf(p, id)); await p.waitForTimeout(450);
+        if ((await picking(p)).on !== id) bad(tag + ': a finger on ' + id + ' shows ' + (await picking(p)).on);
+        await settle(p); await shot(p, '45-' + tag + '-' + id); await p.tap('[data-go="lai"]').catch(() => bad(tag + ': no way back to the hall')); await settle(p);
+      }
+      if (tag === 'tall') { await p.tap('[data-go="sau"]'); await p.waitForSelector('#pick.one'); await p.tap('[data-go="chon"]'); } else await take(p, 'chakram', tap);
+      await p.waitForTimeout(500); if ((await picking(p)).open || await p.evaluate(() => getComputedStyle(document.getElementById('fire')).display) === 'none') bad(tag + ': no buttons after the choice');
+      await shot(p, '46-' + tag + '-out'); await p.close();
+    }
+  };
+
   // ---- Somebody new
-  {
+  const newcomer = async () => {
     const p = await open('new', {viewport: {width: 1280, height: 760}});
     await shot(p, '01-title');
     await p.click('#inn'); await p.waitForTimeout(900); await shot(p, '02-first-visit');
     const tune = () => p.evaluate(() => window.__tune);
     if (await tune() !== 'quan0') bad('new: the inn plays ' + await tune());
+    await take(p, 'red'); await stand(p, 'chu');
     const from = await p.evaluate(() => window.__e.state.players[0].x);
     await p.keyboard.down('KeyD'); await p.waitForTimeout(500); await p.keyboard.up('KeyD');
     if (await p.evaluate(() => window.__e.state.players[0].x) < from + 40) bad('new: D does not walk');
@@ -51,7 +116,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.waitForSelector('.receipt'); await p.waitForTimeout(1500); await shot(p, '05-receipt');
     const j = await saved(p);
     if (!(j.dong > 20 && j.folk.includes('bep') && j.met.vua.won === 1 && j.runs === 1)) bad('new: the run is not written down: ' + JSON.stringify(j));
-    await p.click('#to-inn'); await p.waitForTimeout(1500); await shot(p, '06-back-home');
+    await p.click('#to-inn'); await p.waitForTimeout(1500); await shot(p, '06-back-home'); await take(p);
     await stand(p, 'bep'); await p.keyboard.press('KeyE'); await p.waitForTimeout(400); await shot(p, '07-cook-says');
     await p.keyboard.press('KeyE'); await p.waitForSelector('[data-do="an"][data-id="xoi"]'); await p.click('[data-do="an"][data-id="xoi"]'); await p.waitForTimeout(450); await shot(p, '08-kitchen');
     if ((await saved(p)).meal !== 'xoi') bad('new: the meal is not kept');
@@ -64,17 +129,18 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.keyboard.press('Escape'); await p.click('#to-inn'); await p.waitForTimeout(400);
     if ((await saved(p)).dong < before + 4) bad('new: leaving halfway pays nothing');
     await p.close();
-  }
+  };
   // ---- Somebody who has been here for a while: every counter
   const rich = {v: 1, dong: 400, earned: 560, runs: 9, wins: 2, tier: 3, lvl: 2, best: {floor: 3, tier: 1, time: 812, chain: 30}, folk: ['bep', 'tho', 'thu'], open: ['hoi'], meals: ['tra'], meal: 'tra', pets: ['vit'], pet: 'vit', decor: ['den'],
     met: {vua: {seen: 5, won: 4, bits: 15, secs: 71}, lo: {seen: 2, won: 1, bits: 3, secs: 133}, cua: {seen: 3, won: 2, bits: 5, secs: 102}, nghe: {seen: 2, won: 1, bits: 1, secs: 160}}, heroes: {red: {runs: 6, wins: 1, boss: 6, kills: 300}}, goals: [], done: 6, swaps: 1, last: [], told: ['c-chao', 'b-ve', 't-ve', 'u-ve', 'r-ve', 'b-gia', 'u-con']};
-  {
+  const regular = async () => {
     const p = await open('old', {viewport: {width: 1280, height: 760}}, rich);
-    await p.click('#inn'); await p.waitForTimeout(700);
+    await p.click('#inn'); await take(p, 'red');
     for (const [id, sel, name] of [['bang', '.inn-card', '10-wanted'], ['viec', '.job', '11-jobs'], ['bep', '[data-kind="mon"]', '12-kitchen'], ['tho', '[data-kind="tai"]', '13-forge'], ['thu', '[data-do="dat"]', '14-pets'], ['rua', '[data-kind="do"]', '15-stall'], ['cua', '.tier', '16-gate'], ['be', '.inn-card', '17-trophy'], ['dau', '.mode-card', '18-modes']]) {
       await stand(p, id); await p.keyboard.press('KeyE');
       try { await p.waitForSelector('#modal ' + sel, {timeout: 2500}); } catch { bad('old: ' + id + ' does not open'); continue; }
       await p.waitForTimeout(200); await shot(p, name);
+      if (await p.$('#modal .hero-chip')) bad('old: ' + id + ' lets you change hero inside');
       if (id === 'rua') { for (const d of ['lan', 'trong', 'ca', 'tham', 'cau', 'hoa', 'tranh']) await p.click('[data-id="' + d + '"]').catch(() => bad('old: cannot buy ' + d)); }
       if (id === 'tho') await p.click('[data-id="dau"]');
       if (id === 'viec') await p.click('[data-do="doi"]');
@@ -84,31 +150,37 @@ fs.mkdirSync(OUT, {recursive: true});
     const j = await saved(p);
     if (j.decor.length !== 8 || !j.open.includes('dau') || j.swaps !== 0 || j.dong >= 400) bad('old: buying went wrong: ' + JSON.stringify(j));
     for (const id of ['trong', 'ca', 'lan', 'khach']) { await stand(p, id); await p.keyboard.press('KeyE'); await p.waitForTimeout(350); if (id === 'lan') await shot(p, '19-lion'); }
-    await stand(p, 'doi', 2); await shot(p, '20-hero'); const was = await p.evaluate(() => window.__e.state.players[0].tankId);
-    await p.keyboard.press('KeyE'); await p.waitForTimeout(300); await shot(p, '21-swapped');
-    if (await p.evaluate(() => window.__e.state.players[0].tankId) === was) bad('old: the hero does not change');
+    // The others only talk: whoever you came in as is who you are.
+    for (let k = 0; k < 7; k++) {
+      await stand(p, 'ban', k); await p.keyboard.press('KeyE'); await p.waitForTimeout(120);
+      const [hero, talk, who] = await p.evaluate(() => [window.__e.state.players[0].tankId, window.__a.inn.talk?.text, window.__a.inn.spot?.hero]);
+      if (hero !== 'red') bad('old: talking to ' + who + ' changes the hero'); if (!talk) bad('old: ' + who + ' says nothing'); if (k === 2) await shot(p, '20-hero-talks');
+    }
     // The straw men: hit, fall, stand up again.
     await p.evaluate(() => { const [me, d] = window.__e.state.players; me.x = d.x - 40; me.y = d.y; window.__hit = 0; const hurt = Engine.prototype.damage; Engine.prototype.damage = function (i, ...a) { if (i === 1) window.__hit++; return hurt.call(this, i, ...a); }; }); await p.waitForTimeout(400); { const q = await p.evaluate(() => { const [me] = window.__e.state.players, r = document.getElementById('arena').getBoundingClientRect(), a = window.__a; return [r.left + (me.x + 120 - a.camX) * a.zoom * r.width / a.W, r.top + (me.y - a.camY) * a.zoom * r.height / a.H]; }); await p.mouse.move(...q); }
     for (let k = 0; k < 8; k++) { await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(80); }
     await shot(p, '22-yard'); if (!await p.evaluate(() => window.__hit)) bad('old: the straw man is never hit');
     await p.keyboard.press('Escape'); await p.waitForSelector('.inn-jump'); await shot(p, '23-menu'); await p.click('[data-spot="cua"]'); await p.waitForSelector('#dungeon-mates');
-    await p.click('[data-do="bac"][data-id="3"]'); await p.click('#dungeon-mates'); await p.waitForTimeout(3600); await shot(p, '24-dungeon-pet');
+    await p.click('[data-do="bac"][data-id="3"]'); await p.click('#dungeon-mates'); await p.waitForTimeout(3600); await shot(p, '24-dungeon-pet'); if (await p.evaluate(() => window.__e.state.players[0].tankId) !== 'red') bad('old: somebody else goes down');
     if (!await p.evaluate(() => window.__a?.petsAt?.[0])) bad('old: the pet stays at home');
     if (await p.evaluate(() => window.__e.trip.tier) !== 3) bad('old: the level does not reach the run');
     await p.close();
-  }
+  };
   // ---- A phone, upright and on its side
-  for (const [tag, opts] of [['tall', devices['iPhone 13']], ['wide', devices['iPhone 13 landscape']]]) {
+  const phones = async () => { for (const [tag, opts] of [['tall', devices['iPhone 13']], ['wide', devices['iPhone 13 landscape']]]) {
     const p = await open(tag, opts, rich);
     await shot(p, '30-' + tag + '-title');
-    await p.tap('#inn'); await p.waitForTimeout(700); await stand(p, 'cua'); await shot(p, '31-' + tag + '-inn');
+    await p.tap('#inn'); await p.waitForSelector('[data-go="sau"]', {state: 'attached'}); await p.evaluate(() => { document.querySelector('[data-go="sau"]').click(); document.querySelector('[data-go="chon"]').click(); }); await p.waitForTimeout(700); await stand(p, 'cua'); await shot(p, '31-' + tag + '-inn');
     if (!await p.evaluate(() => document.getElementById('fire').classList.contains('use'))) bad(tag + ': the big button is no hand at the door');
     await p.tap('#fire'); await p.waitForSelector('#dungeon-mates'); await p.waitForTimeout(450); await shot(p, '32-' + tag + '-gate');
     await p.tap('#back'); await stand(p, 'tho'); await p.tap('#fire'); await p.waitForSelector('[data-kind="tai"]'); await p.waitForTimeout(450); await shot(p, '33-' + tag + '-forge');
     await p.close();
-  }
+  } };
+  // Three pages at a time; one that gets stuck is a fault like any other.
+  const part = async f => { if (!only || only === f.name) await f().catch(e => bad(f.name + ': ' + e.message.split('\n').slice(0, 3).join(' '))); };
+  await Promise.all([part(choosing), part(newcomer).then(() => part(phones)), part(regular)]);
   await browser.close();
   for (const e of [...new Set(errors)].slice(0, 12)) console.log('FAIL', e);
-  console.log(errors.length ? errors.length + ' problems' : 'inn: every counter opens, buys, closes; run, receipt and way back work', '·', OUT);
+  console.log(errors.length ? errors.length + ' problems' : 'inn: eight heroes to tap and one to be; every counter opens, buys, closes; run, receipt and way back work', '·', OUT);
   process.exit(errors.length ? 1 : 0);
 })();

@@ -52,6 +52,15 @@
     engineer: {x: 1064, y: 366, use: [1064, 430], job: 'sửa drone'},
     puppeteer: {x: 258, y: 540, job: 'diễn rối'}
   }, HEROES = Object.keys(JOBS);
+  // Before you are anybody the hall is only looked at: tap a hero, and that one steps out to here.
+  const out = id => JOBS[id].use || [JOBS[id].x, JOBS[id].y - 16];
+  const ORDER = [...HEROES].sort((a, b) => JOBS[a].x - JOBS[b].x);   // from left to right, for the arrow keys
+  // Whose feet are nearest to a point of the floor somebody has tapped. slack: how far off a finger may be.
+  function heroAt(x, y, slack = 8) {
+    let best = '', min = 1;
+    for (const id of HEROES) { const p = JOBS[id], d = Math.max(Math.abs(x - p.x) / (24 + slack), Math.abs(y - p.y + 28) / (36 + slack)); if (d < min) { min = d; best = id; } }
+    return best;
+  }
 
   function map(kit) {
     const walls = BLOCKS.map(([x, y, w, h]) => ({x, y, w, h}));
@@ -82,7 +91,7 @@
     if (j.decor.includes('lan')) list.push({id: 'lan', x: 448, y: 574, r: 46, name: 'Đầu Lân', act: 'Múa'});
     if (guest(j)) list.push({id: 'khach', x: 126, y: 474, r: 36, name: 'Người Lạc Đường', act: 'Nói chuyện'});
     for (const [, x, y, , , o] of THINGS) if (o?.boss) list.push({id: 'be', boss: o.boss, x, y: y + 12, r: 42, name: j.met[o.boss]?.won ? DEFS[o.boss].name : 'Bệ còn trống', act: 'Xem'});
-    for (const id of HEROES) if (id !== hero) { const p = JOBS[id], [x, y] = p.use || [p.x, p.y - 6]; list.push({id: 'doi', hero: id, x, y, r: p.use ? 38 : 44, name: '', act: 'Đổi sang'}); }
+    for (const id of HEROES) if (id !== hero) { const p = JOBS[id], [x, y] = p.use || [p.x, p.y - 6]; list.push({id: 'ban', hero: id, x, y, r: p.use ? 38 : 44, name: '', act: 'Nói chuyện'}); }
     return list;
   }
   // The one you stand closest to, counted in shares of its reach. null: nothing here.
@@ -124,7 +133,16 @@
     tho: ['Bi Sắt đi với Nặng Đòn: quái văng như bi-a.', 'Thuốc Nổ với Dầu Hỏa. Đứng xa ra là được.', 'Di vật của trùm chỉ rơi một lần mỗi chuyến. Chọn cho kỹ.'],
     thu: ['Con vịt đi hàng một. Có mỗi nó cũng đi hàng một.', 'Con cóc kêu là mai mưa. Dưới hầm thì mưa gì.', 'Hạ Vua Nhớt vài lần, có con nhớt nhỏ nó đi theo đấy.'],
     khach: ['Cho hỏi đường ra chợ?', 'Ở đây có cơm, tôi không lạc nữa. Tôi ở lại.'],
-    rua: ['Mua cái đèn lồng đi. Quán tối quá, ta đếm tiền không rõ.', 'Chậm mà chắc. Ta tám trăm tuổi rồi.']
+    rua: ['Mua cái đèn lồng đi. Quán tối quá, ta đếm tiền không rõ.', 'Chậm mà chắc. Ta tám trăm tuổi rồi.'],
+    // The heroes who stay behind: one line on how they fight, the others are just them.
+    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi kia bắn y hệt tôi. Cổ thì nói ngược lại.', 'Súng sạch, trà nóng. Còn thiếu mỗi con trùm.'],
+    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Anh ngồi bàn trà bắn giống tôi lắm. Ảnh học tôi chứ ai.', 'Ngồi đây ấm. Dưới hầm lạnh, nhớ mang áo.'],
+    hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến ba cây. Cây thứ tư này để khoe.', 'Q bay lên, nhìn cho kỹ, rồi Q nữa mới đâm xuống.'],
+    engineer: ['Lúc tôi lái drone là tôi đứng yên đấy. Đứng che cho tôi với.', 'Đừng sờ vào nó. Nó mới học bay hôm qua.', 'Nổ là tính năng, không phải lỗi.'],
+    blade: ['Nhát thứ ba xoay một vòng, đạn bay tới cũng rơi.', 'Cái cọc này là cái thứ mười một trong tháng.', 'Đánh sau lưng đau hơn. Không hèn, chỉ là nhanh.'],
+    puppeteer: ['Chưa có rối thì tôi né. Có rối rồi thì tới lượt tụi nó né.', 'Suỵt, đang diễn. Khán giả bữa nay hơi ít.', 'Dây rối thôi mà. Đừng nhìn lên trần, không có gì trên đó đâu.'],
+    knight: ['Giơ khiên hứng đạn đi. Hứng càng nhiều, lúc nổ càng to.', 'Cửa này tôi gác. Vào thì dễ, ra mới khó.', 'Hai nhát đầu là chào hỏi. Nhát thứ ba mới là chuyện chính.'],
+    chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng đứng chờ hết giờ, bấm Q ném luôn.', 'Ném đi thì nó tự về. Người thì tôi không dám chắc.', 'Vết xước trên sàn hả? Có từ trước rồi.']
   };
   const MISSING = {bep: 'Bếp lạnh tanh, nồi úp từ lâu. Bác Bếp còn kẹt đâu đó dưới hầm.', tho: 'Búa nằm yên trên đe. Cô Thợ Rèn chưa về.', thu: 'Rơm còn mới, mà không có con nào. Thằng Bé Chăn Thú đi tìm chúng rồi mất hút.'};
   // {text, id}: id is '' for small talk. `turn` picks the small talk.
@@ -150,5 +168,5 @@
     return '';
   }
 
-  globalThis.Camp = {COLS, ROWS, W, H, WALL, DOOR, TALL, THINGS, FOLK, KEEPER, FIRE, START, DUMMIES, PEN, YARD, TROPHIES, ROOMS, JOBS, HEROES, map, spots, near, guest, say, waiting, guide, MISSING, decor: []};
+  globalThis.Camp = {COLS, ROWS, W, H, WALL, DOOR, TALL, THINGS, FOLK, KEEPER, FIRE, START, DUMMIES, PEN, YARD, TROPHIES, ROOMS, JOBS, HEROES, ORDER, out, heroAt, map, spots, near, guest, say, waiting, guide, MISSING, decor: []};
 })();

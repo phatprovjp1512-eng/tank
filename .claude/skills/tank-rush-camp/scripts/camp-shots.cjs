@@ -1,8 +1,8 @@
 // Pictures of the inn, straight from dist/ (no build needed), one PNG a scene.
 //   node .claude/skills/tank-rush-camp/scripts/camp-shots.cjs <out dir> <scene ...> [--new] [--full] [--size=960x576]
-// Scenes: start, or the id of a spot (cua bang viec chu bep tho thu rua dau trong ca lan khach be doi):
+// Scenes: start, or the id of a spot (cua bang viec chu bep tho thu rua dau trong ca lan khach be ban):
 // the hero stands there; `chu+talk` also has the words said. all: the whole hall in one picture.
-// doi:<hero> (doi:blade): next to that hero. o:<x>:<y>: anywhere, so that everybody goes on working.
+// ban:<hero> (ban:blade): next to that hero. o:<x>:<y>: anywhere, so that everybody goes on working.
 // --new: a first visit (nobody rescued, nothing bought). --full: everybody home, everything bought.
 // --as=knight: walk about as that hero (the one who is out leaves an empty corner). --at=3.2: seconds to wait first. --pad: a phone.
 const path = require('node:path'), fs = require('node:fs');
@@ -28,7 +28,7 @@ const html = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8'), files 
       const canvas = document.querySelector('canvas'), a = new Arena(canvas, () => {});
       const list = Camp.spots(j, as), at = id === 'start' || id === 'all' ? null : id === 'o' ? {x: +a1, y: +a2} : list.find(q => q.id === id && (!a1 || q.hero === a1));
       a.inn = {j, hero: as, fresh: mode === 'full' ? ['lo'] : []};
-      if (at) { s.players[0].x = at.x + (id === 'doi' ? 30 : 0); s.players[0].y = at.y + 10; }
+      if (at) { s.players[0].x = at.x + (id === 'ban' ? 30 : 0); s.players[0].y = at.y + 10; }
       if (id === 'all') { a.campZoom = () => 960 / Camp.W; canvas.height = 576; }
       if (pad) a.view({w: 1094, h: 506, ui: 1.23, pad: true, free: {l: 200, r: 190, t: 0}});
       for (let k = 0; k < 260 + wait * 60; k++) {

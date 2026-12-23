@@ -36,12 +36,20 @@ Chạy Bo Sinh Tồn, Thám Hiểm và Hỗn Chiến không sinh vật phẩm: m
 
 ### Quán Trọ Miệng Hầm: sảnh đi lại được
 
-Trang chủ → **Vào Quán Trọ**. Một căn quán 18 × 11 ô, nhỏ mà đầy: góc nào cũng có người và có việc. Đi bằng phím di chuyển, đứng gần thứ gì thì bấm **E** (điện thoại: nút lớn thành hình bàn tay, chạm là dùng). Ai không muốn đi bộ thì mở bảng tạm dừng, bấm thẳng vào chỗ cần tới.
+Trang chủ → **Vào Quán Trọ**. Một căn quán 18 × 11 ô, nhỏ mà đầy: góc nào cũng có người và có việc.
+
+**Vào quán là chọn tướng.** Lúc mới vào bạn chưa là ai: thấy cả quán, tám tướng đang làm việc của mình, tên ghi trên đầu.
+
+1. Bấm (điện thoại: chạm) thẳng vào một người. Máy quay lại gần, người đó dừng tay quay ra nhìn và múa thử chiêu; thẻ bên cạnh ghi máu, giáp, tốc độ, đòn đánh, chiêu Q. Mũi tên ‹ › (hoặc phím ← →) xem người bên cạnh, **Xem cả quán** (hoặc Esc) quay lại. Điện thoại dựng đứng thì kéo ngang để xem hết quán.
+2. Bấm **Chọn**: người đó bước ra khỏi góc và là bạn.
+3. Từ đó **không đổi tướng nữa**: trong quán, ở cửa hầm, dưới hầm đều vậy. Muốn đổi thì về màn hình chính rồi vào lại. Đi xong một chuyến về quán cũng được chọn lại, kèm nút **Vẫn đi với…** để giữ người cũ bằng một lần bấm.
+
+Đi bằng phím di chuyển, đứng gần thứ gì thì bấm **E** (điện thoại: nút lớn thành hình bàn tay, chạm là dùng). Ai không muốn đi bộ thì mở bảng tạm dừng, bấm thẳng vào chỗ cần tới.
 
 | Chỗ | Làm gì |
 | --- | --- |
 | Cửa hầm | Chọn bậc khó, đi cùng máy, đi một mình hoặc tạo phòng rủ bạn |
-| Tám tướng, mỗi người một góc một việc | Hiệp Sĩ gác cửa hầm, Nam Súng Lục lau súng ở bàn trà, Nữ Tiểu Liên sưởi lửa, Vòng Đao tung hứng, Lao Thủ đẽo lao, Kỹ Sư sửa drone, Song Kiếm tập chém cọc gỗ, Rối Sư diễn rối. Lại gần thì họ dừng tay nhìn bạn; bấm để đổi sang người đó. Sân cát phía dưới có bù nhìn để thử chiêu |
+| Tám tướng, mỗi người một góc một việc | Hiệp Sĩ gác cửa hầm, Nam Súng Lục lau súng ở bàn trà, Nữ Tiểu Liên sưởi lửa, Vòng Đao tung hứng, Lao Thủ đẽo lao, Kỹ Sư sửa drone, Song Kiếm tập chém cọc gỗ, Rối Sư diễn rối. Lại gần thì họ dừng tay nhìn bạn; bấm để nghe họ mách cách đánh của mình. Sân cát phía dưới có bù nhìn để thử chiêu |
 | Bếp Của Bác Mập | Ăn một món trước khi xuống. Món nào cũng có lợi và có hại (Ớt Chỉ Thiên: đánh đau hơn 20%, máu tối đa ít hơn 20%) |
 | Xưởng Rèn | Dùng Đồng Cổ mở thêm Tài Lẻ vào vòng mời |
 | Chuồng Thú | Năm con thú đi theo sau, chỉ để vui |
@@ -519,10 +527,10 @@ node bundle.cjs Tank-Rush.html
 | `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> [cảnh] [--sheet]` | Không phải test: chụp 16 cảnh của game với số ngẫu nhiên cố định, để so hình trước và sau khi sửa. `--phone` cho màn hình điện thoại, `--no-worker` cho trang cấm Worker. Cần Playwright. |
 | `node tests/rooms.cjs` | Kiểm tra phòng 12 người, đồng bộ 5 chế độ, đồng bộ trận, rời phòng và chơi lại qua BroadcastChannel; Chạy Bo: vào giữa sảnh chờ, khung có máy bay, ghép trận không có mạng thì tự mở sảnh. |
 | `node tests/match.cjs` | Kiểm tra phòng Đấu Đội và ghép trận bằng mạng PeerJS giả lập (không cần Internet): chia đội đều, đổi đội, mỗi đội tối đa 4, người thứ 9 bị từ chối, nhóm quá 4 người không được ghép, khung hình Đấu Đội hợp lệ, hai nhóm 2 và 3 người ghép thành một trận 2 đội, một người tìm trận rồi huỷ hoặc tự đánh với bot, và chỗ chờ bị chiếm bởi phiên cũ. |
-| `node tests/dungeon.cjs` | Luật Hầm Ngục từng cái một: bản đồ đi tới được, cửa khoá và mở, đợt quái, Tài Lẻ, hàng xén, gục và cứu, thùng nổ, ba trùm, cầu thang. Dưới 1 giây. |
+| `node tests/dungeon.cjs` | Luật Hầm Ngục từng cái một: bản đồ đi tới được, cửa khoá và mở, đợt quái, Tài Lẻ, hàng xén, gục và cứu, thùng nổ, ba trùm, cầu thang, bạn bị kéo vào phòng luôn đáp xuống chỗ trống. Khoảng 3 giây. |
 | `node tests/bosses.cjs` | Sáu trùm (thanh Thế, giai đoạn, điểm yếu), đầu đàn, Tài Lẻ riêng, phòng lạ, bậc khó, món ăn. |
 | `node tests/journey.cjs` | Thứ giữ lại sau mỗi lượt: bản lưu hỏng hay bị sửa vẫn đọc được, mỗi lượt được thưởng đúng, mục tiêu, giá. Quán trọ: tướng nào cũng có góc riêng, từ cửa đi bộ tới dùng được mọi quầy, mọi người, kể cả khi đã mua hết đồ trang trí. |
-| `node tests/inn.cjs [thư mục ảnh]` | Quán trọ trong trình duyệt thật: đi tới từng quầy, mua, đổi tướng, xuống hầm, nhận phiếu, về quán, nhạc đổi đúng bài; máy tính và điện thoại. Chạy trên bản một tệp. Cần Playwright. |
+| `node tests/inn.cjs [thư mục ảnh]` | Quán trọ trong trình duyệt thật: bấm vào từng người trong tám tướng (chuột, phím, ngón tay) rồi chọn, chọn xong thì không đổi được nữa, đi tới từng quầy, mua, xuống hầm, nhận phiếu, về quán, nhạc đổi đúng bài; máy tính và điện thoại. Chạy trên bản một tệp. Cần Playwright. |
 | `node tests/draw.cjs` | Vẽ thật mọi hiệu ứng trong trình duyệt: mọi sự kiện của luật (đọc từ mã nguồn) với đủ 8 tướng và mọi quái, rồi nhiều trận nhanh ở mọi chế độ. Một lệnh vẽ lỗi là trượt. Cũng thử rằng một hiệu ứng hỏng chỉ mất một khung hình, không làm đứng trận. Chạy trên bản một tệp. Cần Playwright. Khoảng 1 phút. |
 | `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |
 | `node tests/music.cjs` | Nhạc nền viết đủ phách, nốt trong tầm, bài nào game gọi cũng có. |

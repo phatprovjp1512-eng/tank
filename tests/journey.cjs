@@ -82,6 +82,10 @@ for (const bad of ['', '{', '[]', '7', 'null', '{"v":1}', '{"dong":-5,"tier":99,
   const C = globalThis.Camp, R = 18, G = 8, W = Math.floor(C.W / G), H = Math.floor(C.H / G);
   assert.deepEqual([...C.HEROES].sort(), [...J.HEROES].sort(), 'a hero without a corner');
   for (const [id, p] of Object.entries(C.JOBS)) assert.ok(p.job && p.x > 30 && p.x < C.W - 30 && p.y > C.WALL + 20 && p.y < C.H - 14, id + ' stands outside');
+  // Choosing: a tap on somebody's chest means that one, a tap on bare floor nobody.
+  assert.deepEqual([...C.ORDER].sort(), [...C.HEROES].sort());
+  for (const id of C.HEROES) { const p = C.JOBS[id]; for (const [dx, dy] of [[0, -28], [-14, -8], [14, -46]]) assert.equal(C.heroAt(p.x + dx, p.y + dy, 26), id, 'a finger on ' + id + ' finds somebody else'); assert.ok(new Set([0, 1, 2].map(k => C.say(J.load(null), id, k).text)).size === 3, id + ' has too little to say'); }
+  assert.equal(C.heroAt(C.DOOR, 330, 26), '');
   const all = {folk: [...J.FOLK_IDS], decor: Object.keys(P.DECOR || J.DECOR)};
   for (const [name, o] of [['new', {}], ['home', {folk: all.folk}], ['full', all]]) {
     const j = Object.assign(J.load(null), o); C.decor = j.decor;
@@ -89,6 +93,7 @@ for (const bad of ['', '{', '[]', '7', 'null', '{"v":1}', '{"dong":-5,"tier":99,
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const px = x * G + G / 2, py = y * G + G / 2; free[y * W + x] = walls.every(b => Math.hypot(px - Math.max(b.x, Math.min(b.x + b.w, px)), py - Math.max(b.y, Math.min(b.y + b.h, py))) >= R); }
     const go = [Math.floor(C.START[1] / G) * W + Math.floor(C.START[0] / G)]; assert.ok(free[go[0]], name + ': the door is blocked'); seen[go[0]] = 1;
     while (go.length) { const n = go.pop(); for (const d of [1, -1, W, -W]) if (free[n + d] && !seen[n + d]) { seen[n + d] = 1; go.push(n + d); } }
+    for (const id of C.HEROES) { const [x, y] = C.out(id); assert.ok(seen[Math.floor(y / G) * W + Math.floor(x / G)], name + ': ' + id + ' steps out into a wall'); }
     for (const hero of ['red', 'knight']) {
       const list = C.spots(j, hero), cells = new Map();
       for (let n = 0; n < W * H; n++) if (seen[n]) { const q = C.near(list, n % W * G + G / 2, Math.floor(n / W) * G + G / 2); if (q) cells.set(q, (cells.get(q) || 0) + 1); }

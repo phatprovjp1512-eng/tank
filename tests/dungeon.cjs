@@ -81,6 +81,23 @@ for(let n=0;n<45;n++){
   assert.equal(e.dungeon.fight,null,'a clean room stays clean');
   assert.equal(s.dg.seen[r.n],'3');
 }
+// ---- Whoever the room moves by itself (a friend when the gates fall, a blink through a gate) lands on
+// free floor: from everywhere in the room and just outside it, also between a crate and the wall.
+{
+  let tried=0,tight=0;
+  for(let n=0;n<12;n++){
+    const e=game('red','blade');for(let k=0;k<n%3;k++)e.newRound();
+    while(e.state.phase!=='play')e.step(1/60);
+    const r=room(e,'fight');enter(e,r);assert.equal(e.dungeon.fight,r);
+    const solids=e.dungeon.solids(),free=q=>solids.every(w=>Math.hypot(Math.max(w.x-q.x,0,q.x-w.x-w.w),Math.max(w.y-q.y,0,q.y-w.y-w.h))>=16.9);
+    for(let y=r.y0*T-40;y<=(r.y1+1)*T+40;y+=8)for(let x=r.x0*T-40;x<=(r.x1+1)*T+40;x+=8){
+      const q=e.dungeon.landing(x,y);tried++;
+      if(!free(e.dungeon.inside(x,y,18)))tight++;
+      assert(free(q)&&e.dungeon.roomAt(q,24)===r,'floor '+(n%3+1)+': '+x+','+y+' lands in something at '+Math.round(q.x)+','+Math.round(q.y));
+    }
+  }
+  assert(tight>0,'no tight corner was tried ('+tried+')');
+}
 // ---- Chest, elite and trial pay a talent, to every hero
 {
   const e=game('red','hunter'),s=e.state;take(e);

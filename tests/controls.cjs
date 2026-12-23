@@ -143,7 +143,9 @@ const near = (a, b, by) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))
   // ---- The inn: the big button is a hand beside something to use
   const inn = async () => {
     const q = await open('inn', 844, 390), {f, at, get, page} = q;
-    await q.click('#inn'); await page.waitForFunction(() => window.__e && window.__a); await wait(500);
+    await q.click('#inn'); await page.waitForFunction(() => window.__e && window.__a); await wait(300);
+    if (await get(() => ['#fire', '#stick-zone', '#skill-btn', '#hud-me'].some(s => document.querySelector(s)?.getClientRects().length))) bad('inn: buttons for nobody while the hero is still to be chosen');
+    await q.click('[data-go="sau"]'); await q.click('[data-go="chon"]'); await wait(500);
     if (await get(() => document.querySelector('#fire').classList.contains('use'))) bad('inn: a hand with nothing to use');
     await get(() => { const s = __e.state, spot = Camp.spots(Journey.fresh(), s.players[0].tankId).find(v => v.id === 'cua'); s.players[0].x = spot.x; s.players[0].y = spot.y + 26; }); await wait(300);
     if (!await get(() => document.querySelector('#fire').classList.contains('use') && document.querySelector('#fire canvas').dataset.icon === 'hand')) bad('inn: no hand at the door');
