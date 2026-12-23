@@ -48,6 +48,9 @@ function toneOf(color) {
   return color;
 }
 
+// A name in TONES or one colour; anything else gives '', and the burst takes its usual look.
+const known = tone => TONES[tone] ? tone : /^#[0-9a-f]{6}$/i.test(tone) ? toneOf(tone) : '';
+
 // ---- Sprites, painted the first time they are needed ----------------------------------------------
 const art = new Map();
 const painted = (key, make) => {
@@ -277,10 +280,10 @@ const RECIPES = {
 };
 
 Object.assign(Arena.prototype, {
-  // tone: a name in TONES or a list of colours; wait: seconds until it goes off; heavy: cracks the floor.
+  // tone: a name in TONES, a colour or a list of colours; wait: seconds until it goes off; heavy: cracks the floor.
   blast(kind, x, y, r, opt = {}) {
     if (this.blasts.length > 60) this.blasts.splice(0, this.blasts.length - 60);
-    const b = {kind, x, y, r, t: -(opt.wait || 0), puffs: [], chips: [], low: false, heavy: opt.heavy, color: opt.color, turn: Math.floor(Math.random() * 2), seed: Math.random() * 99, tones: Array.isArray(opt.tone) ? opt.tone.slice(0, 2).map(toneOf) : [opt.tone || (DUSTY.includes(kind) ? TONES[this.s?.mapTheme] ? this.s.mapTheme : 'dat' : 'lua')]};
+    const b = {kind, x, y, r, t: -(opt.wait || 0), puffs: [], chips: [], low: false, heavy: opt.heavy, color: opt.color, turn: Math.floor(Math.random() * 2), seed: Math.random() * 99, tones: Array.isArray(opt.tone) ? opt.tone.slice(0, 2).map(toneOf) : [known(opt.tone) || (DUSTY.includes(kind) ? TONES[this.s?.mapTheme] ? this.s.mapTheme : 'dat' : 'lua')]};
     const crowd = this.blasts.length > 26;
     RECIPES[kind](b, this.reduced || crowd);
     if (this.reduced) b.star = b.light = null;

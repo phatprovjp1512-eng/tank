@@ -2419,8 +2419,19 @@ function interpolate(t){
 }
 
 let lastTime=0,testSpeed=1,simTime=0;
+const told=new Set();
+// One step of the match, one picture. An error in it costs that picture, never the match: the
+// next one is asked for all the same. The error still reaches the console, once.
 function loop(now){
   if(!playing||finished)return;
+  let over=false;
+  try{over=turn(now)}catch(e){
+    arena.mend();
+    if(!told.has(e.message)){told.add(e.message);setTimeout(()=>{throw e})}
+  }
+  if(!over&&playing&&!finished)frame=requestAnimationFrame(loop);
+}
+function turn(now){
   const rawDt=Math.min(.1,Math.max(0,(now-lastTime)/1000));
   lastTime=now;
   const inTest=Boolean(engine&&mapOpts.mode==='test');
@@ -2463,9 +2474,8 @@ function loop(now){
       const meP=mode==='shared'?null:state.players[me];
       const ground=meP?.alive&&meP.air!=='plane'&&meP.air!=='chute'&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
       if(ground!==lastGround){if(ground==='b')sound('bush');else if(ground==='w')sound('splash');lastGround=ground;}
-      if(state.phase==='end'){result();return}
+      if(state.phase==='end'){result();return true}
     }
   }
-  frame=requestAnimationFrame(loop);
 }
 })();

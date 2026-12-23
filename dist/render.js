@@ -106,8 +106,15 @@ class Arena {
     const {w=960,h=576,ui=1,pad=false}=o, el=this.ctx.canvas;
     this.W=w;this.H=h;this.ui=ui;this.pad=pad;this.near=pad?1.15:1;
     this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};
-    if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+    if(el.width!==w||el.height!==h){el.width=w;el.height=h;this.ctx.imageSmoothingEnabled=false;}
     this.dark=null;
+  }
+  // After a picture that broke off half way: a clean canvas (whatever was saved, moved or cut out is
+  // forgotten) and no passing effects, so that the one that failed does not fail again.
+  mend(){
+    const el=this.ctx.canvas;el.width=el.width;this.ctx.imageSmoothingEnabled=false;this.dark=null;
+    for(const list of [this.blasts,this.particles,this.labels,this.waves,this.excaliburs,this.ghosts,this.dashFx])list.length=0;
+    this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;this.attackAlert=null;
   }
   get hudW(){return this.W/this.ui}
   get hudH(){return this.H/this.ui}

@@ -13186,8 +13186,15 @@ class Arena {
     const {w=960,h=576,ui=1,pad=false}=o, el=this.ctx.canvas;
     this.W=w;this.H=h;this.ui=ui;this.pad=pad;this.near=pad?1.15:1;
     this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};
-    if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
+    if(el.width!==w||el.height!==h){el.width=w;el.height=h;this.ctx.imageSmoothingEnabled=false;}
     this.dark=null;
+  }
+  // After a picture that broke off half way: a clean canvas (whatever was saved, moved or cut out is
+  // forgotten) and no passing effects, so that the one that failed does not fail again.
+  mend(){
+    const el=this.ctx.canvas;el.width=el.width;this.ctx.imageSmoothingEnabled=false;this.dark=null;
+    for(const list of [this.blasts,this.particles,this.labels,this.waves,this.excaliburs,this.ghosts,this.dashFx])list.length=0;
+    this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;this.attackAlert=null;
   }
   get hudW(){return this.W/this.ui}
   get hudH(){return this.H/this.ui}
@@ -16489,6 +16496,9 @@ function toneOf(color) {
   return color;
 }
 
+// A name in TONES or one colour; anything else gives '', and the burst takes its usual look.
+const known = tone => TONES[tone] ? tone : /^#[0-9a-f]{6}$/i.test(tone) ? toneOf(tone) : '';
+
 // ---- Sprites, painted the first time they are needed ----------------------------------------------
 const art = new Map();
 const painted = (key, make) => {
@@ -16718,10 +16728,10 @@ const RECIPES = {
 };
 
 Object.assign(Arena.prototype, {
-  // tone: a name in TONES or a list of colours; wait: seconds until it goes off; heavy: cracks the floor.
+  // tone: a name in TONES, a colour or a list of colours; wait: seconds until it goes off; heavy: cracks the floor.
   blast(kind, x, y, r, opt = {}) {
     if (this.blasts.length > 60) this.blasts.splice(0, this.blasts.length - 60);
-    const b = {kind, x, y, r, t: -(opt.wait || 0), puffs: [], chips: [], low: false, heavy: opt.heavy, color: opt.color, turn: Math.floor(Math.random() * 2), seed: Math.random() * 99, tones: Array.isArray(opt.tone) ? opt.tone.slice(0, 2).map(toneOf) : [opt.tone || (DUSTY.includes(kind) ? TONES[this.s?.mapTheme] ? this.s.mapTheme : 'dat' : 'lua')]};
+    const b = {kind, x, y, r, t: -(opt.wait || 0), puffs: [], chips: [], low: false, heavy: opt.heavy, color: opt.color, turn: Math.floor(Math.random() * 2), seed: Math.random() * 99, tones: Array.isArray(opt.tone) ? opt.tone.slice(0, 2).map(toneOf) : [known(opt.tone) || (DUSTY.includes(kind) ? TONES[this.s?.mapTheme] ? this.s.mapTheme : 'dat' : 'lua')]};
     const crowd = this.blasts.length > 26;
     RECIPES[kind](b, this.reduced || crowd);
     if (this.reduced) b.star = b.light = null;
@@ -21700,8 +21710,19 @@ function interpolate(t){
 }
 
 let lastTime=0,testSpeed=1,simTime=0;
+const told=new Set();
+// One step of the match, one picture. An error in it costs that picture, never the match: the
+// next one is asked for all the same. The error still reaches the console, once.
 function loop(now){
   if(!playing||finished)return;
+  let over=false;
+  try{over=turn(now)}catch(e){
+    arena.mend();
+    if(!told.has(e.message)){told.add(e.message);setTimeout(()=>{throw e})}
+  }
+  if(!over&&playing&&!finished)frame=requestAnimationFrame(loop);
+}
+function turn(now){
   const rawDt=Math.min(.1,Math.max(0,(now-lastTime)/1000));
   lastTime=now;
   const inTest=Boolean(engine&&mapOpts.mode==='test');
@@ -21744,10 +21765,9 @@ function loop(now){
       const meP=mode==='shared'?null:state.players[me];
       const ground=meP?.alive&&meP.air!=='plane'&&meP.air!=='chute'&&state.terrain?state.terrain[Math.floor(meP.x/64)+Math.floor(meP.y/64)*state.cols]||'':'';
       if(ground!==lastGround){if(ground==='b')sound('bush');else if(ground==='w')sound('splash');lastGround=ground;}
-      if(state.phase==='end'){result();return}
+      if(state.phase==='end'){result();return true}
     }
   }
-  frame=requestAnimationFrame(loop);
 }
 })();
 

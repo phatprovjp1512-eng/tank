@@ -523,6 +523,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/bosses.cjs` | Sáu trùm (thanh Thế, giai đoạn, điểm yếu), đầu đàn, Tài Lẻ riêng, phòng lạ, bậc khó, món ăn. |
 | `node tests/journey.cjs` | Thứ giữ lại sau mỗi lượt: bản lưu hỏng hay bị sửa vẫn đọc được, mỗi lượt được thưởng đúng, mục tiêu, giá. |
 | `node tests/inn.cjs [thư mục ảnh]` | Quán trọ trong trình duyệt thật: đi tới từng quầy, mua, đổi tướng, xuống hầm, nhận phiếu, về quán, nhạc đổi đúng bài; máy tính và điện thoại. Chạy trên bản một tệp. Cần Playwright. |
+| `node tests/draw.cjs` | Vẽ thật mọi hiệu ứng trong trình duyệt: mọi sự kiện của luật (đọc từ mã nguồn) với đủ 8 tướng và mọi quái, rồi nhiều trận nhanh ở mọi chế độ. Một lệnh vẽ lỗi là trượt. Cũng thử rằng một hiệu ứng hỏng chỉ mất một khung hình, không làm đứng trận. Chạy trên bản một tệp. Cần Playwright. Khoảng 1 phút. |
 | `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |
 | `node tests/music.cjs` | Nhạc nền viết đủ phách, nốt trong tầm, bài nào game gọi cũng có. |
 | `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai người thật trong hai cửa sổ trình duyệt cùng đi hầm: vào phòng, chọn Tài Lẻ, gục và cứu, trùm, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
