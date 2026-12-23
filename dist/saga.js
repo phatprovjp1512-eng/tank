@@ -23,6 +23,8 @@
     // Three blinks, each a little longer: the way somebody wakes who did not mean to sleep.
     *wake(slow = 1) { this.v.page = ''; for (const [to, secs, hold] of [[0.72, 0.7, 0.25], [1, 0.3, 0.35], [0.4, 0.7, 0.3], [0.9, 0.25, 0.2], [0, 0.9, 0]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
     *sleep(slow = 1) { for (const [to, secs, hold] of [[0.5, 0.8, 0.2], [0.25, 0.4, 0.3], [1, 1, 0.5]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
+    // What was still to be called out no longer matters.
+    shush() { this.calls.length = 0; this.v.bark = null; },
     // ---- A thing held up to the light: its picture large, and what one sees on it. The world waits.
     *look(pic, who, ...lines) { this.pic = pic; yield* this.say(who, ...lines); this.pic = ''; },
     // ---- Something understood. It is counted once, and it stays known when the day starts over.

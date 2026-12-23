@@ -6,7 +6,7 @@ license: MIT
 
 # Hội Thợ Săn
 
-Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc → nhận việc → đủ người → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội nhận phiếu, một món lên kệ. Sảnh và thứ giữ lại: `tank-rush-camp`. Chuyến Xuống Tận Đáy là Hầm Ngục ba tầng: `tank-rush-dungeon`.
+Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc → nhận việc → đủ người → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội nhận phiếu, một món lên kệ. Sảnh và thứ giữ lại: `tank-rush-camp`. Chuyến Xuống Tận Đáy là Hầm Ngục ba tầng: `tank-rush-dungeon`. Viết cốt truyện nhiều chương, tỉnh dậy ở chỗ lạ, manh mối: `tank-rush-story`.
 
 ## 1. Luật của chủ dự án
 
@@ -19,6 +19,7 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 ## 2. Luật kể chuyện
 
 - Một câu thoại tối đa hai câu ngắn, bấm một cái là qua. Thoại chặn màn hình chỉ có lúc an toàn; đang đánh thì nói vọng (`t.bark`).
+- Mỗi việc rồi sẽ có truyện riêng, làm từng việc một (`tank-rush-story`). Việc `dao` đã xong.
 - Mỗi chuyến một chỗ ngoặt, một lựa chọn. Không có câu đúng: chọn gì cũng được một thứ, mất một thứ. Lựa chọn đổi đoạn cuối, và Cô Mận nhắc lại khi về.
 - Gục hết thì dậy ở chỗ nghỉ gần nhất (`d.rest`), không nghe lại từ đầu.
 - Hai chuyến khác tên mà tay làm y như nhau thì bỏ một.
@@ -29,6 +30,8 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 | --- | --- |
 | `quests.js` | `RANKS` (màu, tiền, số người), `LIST` (17 việc), `today()` (hai việc mỗi cấp một ngày), `SHARDS` (mảnh thư tím), `BACK` (lời chào khi về), `KEEP` (món trên kệ) |
 | `tale.js` | Khung kể chuyện: `say`, `ask`, `bark`, `goal`, `put`, `use`, `together`, `folk`, `walk`, `bar`. Không có màn hình |
+| `saga.js` | Truyện nhiều chương: mí mắt, vật chứng, manh mối, đổi cấp, sang chương |
+| `flight.js`, `flight-art.js` | Chuyến Bay 07 (việc `dao`): bốn chương, ba bản đồ, trùm Người Soát Vé, hình |
 | `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
 | `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
 | `hunt.js` | Đi săn: quái ngủ, đi bầy, trùm đi lại, để dấu, bỏ chạy, về hang |
@@ -63,7 +66,7 @@ Lưu ở `localStorage`: `rush-san` (việc đang nhận, đã làm hôm nay, m�
 
 Chủ phòng chơi chuyến đi, khách chỉ thấy. Phòng: `net.setQuest`, `net.setCrew` (thêm bao nhiêu máy), `net.crewNow` (máy lấp cho đủ cấp), `net.reopen` (xong chuyến về lại phòng).
 
-- `Wire.rows(state)` đổi câu chuyện và mọi vật thành bảng `{tên: giá trị}`. Mỗi khách chỉ nhận hàng nào đổi so với lần gửi trước (`scene` trong gói `state`). Xe trâu, mười người, bốn mươi vật đứng yên thì gần như không tốn gì: trung bình 2–5 KB một khung, đảo 13 KB.
+- `Wire.rows(state)` đổi câu chuyện và mọi vật thành bảng `{tên: giá trị}`. Mỗi khách chỉ nhận hàng nào đổi so với lần gửi trước (`scene` trong gói `state`). Xe trâu, mười người, bốn mươi vật đứng yên thì gần như không tốn gì: trung bình 2–5 KB một khung, đảo 11 KB.
 - Khách bấm E, nghe xong, chọn câu: gói `act` (`use`, `go`, `pick`) kèm số thứ tự của câu, nên bấm trễ không làm lướt câu sau.
 - Một câu chờ mọi người bấm, tối đa `Tale.GRACE` (7 giây) từ người đầu tiên. Lựa chọn: nhiều phiếu nhất, bằng phiếu thì câu được bấm trước.
 - Khách kiểm từng hàng (`READ` trong `wire.js`): số có chặn, chữ có hạn, không cho thẻ HTML. Một hàng sai thì bỏ cả khung.
@@ -76,13 +79,13 @@ Chủ phòng chơi chuyến đi, khách chỉ thấy. Phòng: `net.setQuest`, `n
 node tests/trips.cjs
 ```
 
-Cả 17 chuyến, hai người, qua mạng, 20 giây. `node tests/trips.cjs tau:4 dao` cho riêng từng chuyến, `ANSWER=1` cho nhánh kia. Sau khi `bundle.cjs`: `node tests/trips-online.cjs` là hai cửa sổ trình duyệt thật.
+Cả 17 chuyến, hai người, qua mạng, 25 giây. `node tests/trips.cjs tau:4 dao` cho riêng từng chuyến, `ANSWER=1` cho nhánh kia. Sau khi `bundle.cjs`: `node tests/trips-online.cjs` là hai cửa sổ trình duyệt thật.
 
 ```bash
 node .claude/skills/tank-rush-guild/scripts/trip-bots.cjs tau 2 6 r v
 ```
 
-Bot chơi một chuyến nhiều lượt: thắng thua, bao lâu, đi qua những mục tiêu nào. `STUCK=1` nói ai đứng mãi ở đâu. Đảo: `island-bots.cjs`.
+Bot chơi một chuyến nhiều lượt: thắng thua, bao lâu, đi qua những mục tiêu nào. `STUCK=1` nói ai đứng mãi ở đâu. Truyện nhiều chương: `story-bots.cjs dao all 1 v`.
 
 ```bash
 node .claude/skills/tank-rush-guild/scripts/check-places.cjs

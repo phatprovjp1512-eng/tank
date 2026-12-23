@@ -2587,7 +2587,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     const v = s.tale, dg = s.dg, h = dg?.hunt, tr = dg?.trek, out = {};
     if (v) {
       out.tale = {quest: v.quest || '', goal: v.goal, note: v.note, title: v.title, end: v.end, way: v.way, shard: !!v.shard, held: !!v.held, left: v.left || 0, wood: v.wood || 0, part: v.part || 0, boat: !!v.boat, pair: !!v.pair, look: at(v.look)};
-      if (v.page || v.lids || v.ch || v.rank) out.saga = {lids: n2(v.lids), page: v.page, rank: v.rank, ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
+      if (v.page || v.lids || v.ch || v.rank || v.clues || v.onto || v.whole) out.saga = {lids: n2(v.lids), page: v.page, rank: v.rank, ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
       if (v.things?.length) out.sights = v.things.map(q => ({...plain(q), x: n0(q.x), y: n0(q.y), t: undefined}));
       out.line = v.line && {...words(v.line), got: v.line.got || 0, of: v.line.of || 1};
       out.ask = v.ask && {...words(v.ask), all: v.ask.all || 0, left: Math.round((v.ask.left || 0) * 5) / 5, got: v.ask.got || 0, of: v.ask.of || 1, options: v.ask.options.map(o => ({t: o.t, s: o.s || ''})), votes: v.ask.votes || []};
@@ -14100,6 +14100,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     // Three blinks, each a little longer: the way somebody wakes who did not mean to sleep.
     *wake(slow = 1) { this.v.page = ''; for (const [to, secs, hold] of [[0.72, 0.7, 0.25], [1, 0.3, 0.35], [0.4, 0.7, 0.3], [0.9, 0.25, 0.2], [0, 0.9, 0]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
     *sleep(slow = 1) { for (const [to, secs, hold] of [[0.5, 0.8, 0.2], [0.25, 0.4, 0.3], [1, 1, 0.5]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
+    // What was still to be called out no longer matters.
+    shush() { this.calls.length = 0; this.v.bark = null; },
     // ---- A thing held up to the light: its picture large, and what one sees on it. The world waits.
     *look(pic, who, ...lines) { this.pic = pic; yield* this.say(who, ...lines); this.pic = ''; },
     // ---- Something understood. It is counted once, and it stays known when the day starts over.
@@ -14795,69 +14797,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     t.end('Đọc trọn cuốn nhật ký. Người thợ săn đầu tiên không bị kẹt: họ ở lại gác. Cụ Rùa đặt thêm một cái chén trên bàn, mỗi tối.', 'day');
     if (s.phase !== 'end') d.finish('thang');
   };
-
-  // ==== Đội Cuối Cùng Trên Đảo · S · Chạy Bo, năm đội bốn người (squads.js) ==========================================
-  S.dao = function* (t) {
-    const s = t.s, e = t.e, me = t.me, P = e.party = new globalThis.Squads(e), mine = me.team, R = P.v;
-    const speak = (who, ...l) => l.forEach(x => t.bark(who, x)), alive = () => P.of(mine).some(p => p.alive), over = () => s.phase === 'end' || !alive();
-    t.goal('Chờ máy bay cất cánh'); speak('phicong', 'Tới bãi thả dù rồi. Dưới đó năm đội, mỗi đội bốn người. Thuyền về thì có một chiếc.');
-    yield* t.until(() => me.air === 'plane' || s.phase === 'play' && !s.lobby && !me.away);
-    t.goal('Nhảy dù: nhảy sát nhau. Chỗ có làng thì nhiều đồ'); speak('phicong', 'Cửa mở! Một người nhảy là cả đội nhảy theo. Bung dù giùm tôi cái!');
-    yield* t.until(() => !me.air && me.alive || over());
-    speak('radio', 'Chào mừng tới đảo. Sương sẽ khép lại từ từ. Mỗi đội được hai quả pháo hiệu để gọi người gục về. Chơi cho đẹp nhé.');
-    t.also((function* () {
-      for (; !over(); yield* t.wait(0.25)) {
-        const n = P.left();
-        t.v.left = n;
-        t.goal(n > globalThis.Squads.RULES.pass ? 'Cùng đội trụ tới khi còn hai đội · còn ' + n + ' đội' : 'Hai đội cuối! Đứng cuối cùng để gặp người gửi thư', ...P.of(mine).filter(p => p.alive && !p.air && P.of(mine).some(q => !q.bot && q.alive && gap(p, q) > 700)));
-      }
-    })());
-    t.also((function* () {   // the first flare, and the last
-      yield* t.until(() => R.flares < 2 || over()); if (over()) return;
-      speak('radio', 'Pháo hiệu! Có người được gọi về. Còn một quả nữa thôi, nhớ đếm.');
-      yield* t.until(() => R.flares < 1 || over()); if (!over()) speak('phicong', 'Hết pháo rồi đó. Từ giờ ai gục là nằm lại xem.');
-    })());
-    yield* t.until(() => P.left() <= 4 || over(), 55);
-    yield* t.until(() => me.alive || over());
-    if (over()) return;
-    // A stranger on the radio, from another party that is still whole enough to spare them.
-    const mate = s.players.filter(p => p.team !== mine && p.bot && p.alive && P.of(p.team).filter(q => q.alive).length > 1).sort((a, b) => gap(a, me) - gap(b, me))[0];
-    if (!mate) { yield* t.until(over); return; }
-    const old = mate.team; mate.name = 'Sáo';
-    speak('doithu', 'Ê, đội mới đáp. Tôi thấy dù của bạn. Đừng bắn vội.');
-    yield* t.wait(5.5);
-    if (over()) return;
-    const k = mate.alive ? yield* t.ask('doithu', 'Tôi là Sáo. Đội tôi bỏ tôi lại trong nhà kho. Cho tôi đi ké được không?', [{t: 'Đi với tụi tôi', s: 'Thêm một người, mà luật chỉ cho bốn'}, {t: 'Không tin được', s: 'Sáo quay về đội cũ'}], 12) : 1;
-    let ally = k === 0 && mate.alive;
-    if (ally) { mate.team = mine; mate.mate = true; speak('doithu', 'Cảm ơn nha. Tôi tới liền, đừng bắn nhầm.'); } else if (mate.alive) speak('doithu', 'Khôn đấy. Vậy hẹn gặp ở vòng cuối.');
-    yield* t.until(() => P.left() <= 3 || over() || ally && !mate.alive && !P.wait[s.players.indexOf(mate)]);
-    if (ally && mate.alive && !over()) {
-      speak('radio', 'Khoan. Loa đếm lại rồi: đội bạn có năm người. Luật là bốn.'); speak('doithu', 'Cái loa nói tôi đó. Tuỳ bạn thôi, tôi không giận.');
-      yield* t.wait(6);
-      yield* t.until(() => me.alive || over());
-      if (mate.alive && !over()) {
-        const j = yield* t.ask('radio', 'Đội năm người thì tôi đọc chỗ đứng của cả đội lên loa cho mọi người nghe. Tính sao?', [{t: 'Giữ Sáo lại', s: 'Cả đảo kéo tới chỗ bạn'}, {t: 'Để Sáo ra bãi thuyền chờ', s: 'Loa im, đội còn bốn người'}], 12);
-        if (j === 0) { t.v.pair = true; P.called = mine; speak('radio', 'Alo alo. Đội năm người đang ở ngay đây. Mời cả đảo ghé chơi.'); speak('doithu', 'Bạn khùng thiệt. Đứng sát lưng tôi nha.'); }
-        else {
-          speak('doithu', 'Ừ. Tôi ra bãi thuyền giữ chỗ. Thắng thì ghé đón tôi.'); ally = false; t.v.boat = true; mate.name = 'Sáo (đi ra bến)';
-          const a = Math.atan2(mate.y - me.y, mate.x - me.x); P.orders.set(mate, {x: clamp(mate.x + Math.cos(a) * 1600, 200, e.worldW - 200), y: clamp(mate.y + Math.sin(a) * 1600, 200, e.worldH - 200)});
-          t.also((function* () { yield* t.until(() => gap(mate, me) > 900 || !mate.alive, 14); mate.team = ''; if (mate.alive) { mate.alive = false; mate.gone = true; } P.up[s.players.indexOf(mate)] = false; })());
-        }
-      }
-    } else if (!ally && mate.alive && mate.team === old && !over()) speak('doithu', 'Vòng cuối rồi. Tôi đến như đã hẹn.');
-    yield* t.until(over);
-  };
-  // What the slip says when Chạy Bo is over (app.js asks: the match may end before the script does).
-  Tale.dao = (s, place) => {
-    const v = s.tale, me = s.players.find(p => !p.bot) || s.players[0], mate = s.players.find(p => p.mate), won = place === 1, pass = place <= globalThis.Squads.RULES.pass;
-    if (won) {
-      v.way = mate?.alive && mate.team === me.team ? 'doi' : 'mot';
-      v.end = v.way === 'doi' ? 'Cái loa im bặt khi thấy năm người cùng bước ra. Người gửi thư là người thắng năm ngoái: không ai tới đón, nên họ đi mời người khác tới chơi. Sáu người chen một thuyền về.' :
-        'Cái loa nói: “Chúc mừng. Tôi là người cuối cùng của năm ngoái. Không ai tới đón tôi cả.” Bạn chìa tay ra. ' + (v.boat ? 'Ngoài bến, Sáo đã giữ sẵn chỗ cho cả đội.' : 'Thuyền ghi chở bốn người, mà ngồi năm vẫn nổi.');
-      v.shard = true;
-    } else v.end = pass ? 'Còn hai đội cuối, đủ xong việc. Cả đội chưa gặp được người gửi thư, chỉ nghe cái loa nói “tiếc ghê” rất nhỏ.' : 'Sương nuốt mất cả đội trước khi còn hai đội. Máy bay vẫn còn chuyến khác.';
-    return {pass, won};
-  };
 })();
 
 </script>
@@ -15234,7 +15173,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     // The plane from above, nose to the right: cargo, ten rows of two seats, the cockpit.
     maybay() {
       const b = new Places.Board();
-      b.rect(22, 22, 28, 26, 'm'); b.rect(29, 24, 30, 24, 'm'); b.rect(31, 22, 61, 26, 'm'); b.rect(31, 24, 61, 24, 'c'); b.rect(62, 24, 63, 24, 'm'); b.rect(64, 22, 68, 26, 'm');
+      b.rect(22, 22, 28, 26, '.'); b.rect(29, 24, 30, 24, '.'); b.rect(31, 22, 61, 26, '.'); b.rect(31, 24, 61, 24, 'c'); b.rect(62, 24, 63, 24, '.'); b.rect(64, 22, 68, 26, '.');
       b.room('Khoang Khách', 'start', 58, 24, 3, 2).room('Khoang Hàng', 'glade', 25, 24, 3, 2).room('Buồng Lái', 'glade', 66, 24, 2, 2).room('Đuôi Khoang', 'glade', 36, 24, 5, 2);
       // Seat n: one row forward is three cells to the right. The first four belong to the party and can be sat on.
       for (let n = 1; n <= 20; n++) { const c = (n - 1) >> 1, x = 60 - 3 * c, y = n % 2 ? 22 : 26; if (n > 4) b.block(x, y, 1, 1, 'h', 6); b.points['ghe' + n] = px(x, y); }
@@ -15529,14 +15468,14 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     // 18:06. It happens again, and one wakes in the same seat.
     let blown = false;
     const again = function* () {
-      run = false; blown = true; laps++; bag.lap = Math.min(99, (bag.lap || 0) + 1); away();
+      run = false; blown = true; laps++; bag.lap = Math.min(99, (bag.lap || 0) + 1); away(); t.shush();
       for (let k = 0; k < 5; k++) d.e.emit('boom', {x: (26 + k * 9) * T, y: P.than.y + (1 + k % 3) * T}, -1, '');
       d.e.emit('no07', P.thung, -1); cabin.shake = 1; yield* t.wait(0.35); yield* t.lids(1, 0.12);
       shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k % 4])); yield; } })());
       d.heal(1); cabin.shake = 0; all = left = last ? 50 + laps * 10 : 130; yield* t.wait(1);
       d.e.emit('chuong', P.than, -1); yield* t.say('loamay', laps > 1 ? 'Kính chào quý khách. Lại là quý khách.' : 'Kính chào quý khách. Chuyến bay 07 xin phép được bay lại.');
-      yield* t.wake(0.45); shut = false; run = true; blown = false;
-      t.bark('toi', laps > 1 ? 'Lần nữa. Lần này nhanh hơn.' : 'Mình vừa… nổ tung. Mà vẫn nhớ hết. Làm tiếp thôi!');
+      yield* t.wake(0.45); if (laps < 2) yield* t.say('toi', 'Mình vừa… nổ tung. Vậy mà vẫn ngồi đây, vẫn nhớ hết.'); else t.bark('toi', 'Lần nữa. Lần này nhanh hơn.');
+      shut = false; run = true; blown = false;
     };
     t.also((function* () { for (;;) { watch.name = 'Đồng hồ ' + face() + (last ? ' · chạy!' : ' · tới 18:06'); if (run) { left -= t.dt; if (left <= 0) yield* again(); } yield; } })());
 
@@ -15581,7 +15520,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         yield* t.until(() => !man || !man.to); yield* t.wait(0.4); blind = true; away();
       }
     })());
-    const marks = []; let opened = false;
+    const marks = [], codes = ['21:04', '18:06', '07:00']; let opened = false;   // a wrong number is not offered twice
     const goal = () => { if (!last) t.goal(t.knows('nhatky') ? 'Tìm cách mở khoang hàng ở đuôi máy bay' : opened ? 'Vào khoang hàng' : 'Ai đang lái máy bay này? Khoang hàng giấu gì?', ...marks.filter(q => !q.done && !q.off)); };
     t.note('Chuông kêu là ông ấy tới: về ghế, hoặc nấp sau lưng ghế');
     marks.push(t.put({x: P.buonglai.x, y: P.buonglai.y, act: 'Hỏi phi công', main: true, r: 80, run: function* () {
@@ -15592,8 +15531,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     t.put({x: P.ghe7.x, y: P.ghe7.y + 70, act: 'Xem đồng hồ của khách ngủ', r: 58, run: function* () { yield* t.say('toi', 'Kim đứng im ở 18:06. Khách bên cạnh cũng vậy. Ai cũng vậy.'); }});
     const pad = marks[marks.push(t.put({...P.cuahang, act: 'Bấm khoá số', main: true, stay: true, r: 76, run: function* () {
       if (opened) return;
-      const k = yield* t.ask('okhoa', 'Bốn ô số. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.', [{t: '18:06', s: t.knows('nhatky') ? 'Nhật ký bay dừng ở giờ này' : ''}, {t: '07:00', s: 'Loa nhà khách gọi dậy giờ này'}, {t: '21:04', s: ''}]);
-      if (k) { d.e.emit('khoacua', P.cuahang, -1); t.bark('loamay', 'Có khách bấm nhầm số. Xin đợi nhân viên soát vé.'); lose(12); return; }
+      const k = yield* t.ask('okhoa', 'Bốn ô số. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.', codes.map(q => ({t: q, s: q === '07:00' ? 'Loa nhà khách gọi dậy giờ này' : q === '18:06' && t.knows('nhatky') ? 'Nhật ký bay dừng ở giờ này' : ''})));
+      if (codes[k] !== '18:06') { codes.splice(k, 1); d.e.emit('khoacua', P.cuahang, -1); t.bark('loamay', 'Có khách bấm nhầm số. Xin đợi nhân viên soát vé.'); lose(12); return; }
       opened = true; t.drop(pad); d.unbolt(lock); bulk.shut = 0; d.e.emit('mocua', P.cuahang, -1); goal();
       marks.push(t.put({x: P.thung.x - 32, y: P.thung.y + 70, act: 'Lại gần cái thùng', main: true, r: 80, run: function* () {
         yield* t.look('thung', 'toi', 'Cái thùng trong tấm ảnh. Không có tiếng tích tắc nào.', 'Vỏ nó cháy đen, gỉ đã ăn vào tận ruột.', 'Nó nổ rồi. Nổ từ lâu lắm rồi.'); t.find('thung');
@@ -15621,7 +15560,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       }});
     }
     yield* t.together('Gạt hai cần cửa sau', [P.can0, P.can1], {secs: 2.6, r: 50, look: 'can', note: 'Còn kịp thì lay khách dậy: họ sẽ nhớ mặt bạn'});
-    run = false; cabin.open = 1; cabin.dark = 0; d.e.emit('cuabay', P.cua, -1); away(); t.unbar(watch); bag.ban = Math.min(4, Math.floor(awake.size / 4)); t.v.spots = [];
+    run = false; cabin.open = 1; cabin.dark = 0; d.e.emit('cuabay', P.cua, -1); away(); t.unbar(watch); bag.ban = Math.min(4, Math.floor(awake.size / 4)); t.v.spots = []; t.shush();
     if (awake.size) t.bark('toi', awake.size >= 16 ? 'Dậy hết rồi! Không sót một ai!' : awake.size + ' người đã tỉnh. Số còn lại… mong họ kịp.'); else t.bark('toi', 'Không kịp gọi ai hết. Nhảy thôi!');
     t.goal('Nhảy!', P.cua);
     yield* t.use({...P.cua, act: 'Nhảy khỏi máy bay', r: 74}); d.e.emit('gio', P.cua, -1, 1);
@@ -15658,7 +15597,12 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       e.emit('no07', {x: clamp(plane.x, 0, e.worldW), y: clamp(plane.y, 0, e.worldH)}, -1); s.plane = null;
     })());
     yield* t.until(() => !me.air && me.alive || over());
-    speak('loadao', 'Bây giờ là 18 giờ 06 phút. Kính chào quý khách đã xuống đảo.', 'Thuyền về có bốn chỗ. Đội cuối cùng được lên. Chơi cho đẹp nhé.');
+    // The sentence everybody on this island believes. It is not called out over a fight: the whole island stands still for it.
+    if (!over()) {
+      t.shush(); e.emit('chuong', me, -1);
+      yield* t.say('loadao', 'Bây giờ là 18 giờ 06 phút. Kính chào quý khách đã xuống đảo.', 'Thuyền về có bốn chỗ. Đội cuối cùng được lên. Chơi cho đẹp nhé.');
+      if (!loops) yield* t.say('toi', 'Năm đội, bốn chỗ. Đội nào cũng vừa nghe y như mình.', 'Khoan. “Cho đẹp nhé”… Mình đọc chữ này ở đâu rồi?');
+    }
 
     let found = 0, sao = null, asked = false; const left = [];
     const goal = () => t.goal('Tìm xem đảo này giấu chuyện gì · ' + found + '/2', ...left.filter(q => !q.done));
@@ -15701,7 +15645,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       yield* t.say('nhiemvu', 'Sương khép lại. Ai gục trên đảo thì ngủ. Ngủ thì sáng mai lại là khách của chuyến 07.');
       yield* t.turn(2);
     }
-    bag.loops = 0; P.called = ''; P.kin = new Set(P.names); for (const p of P.of(mine)) p.invuln = 60;   // nobody shoots at an ending
+    bag.loops = 0; P.called = ''; P.kin = new Set(P.names); t.also((function* () { for (;; yield) for (const p of P.of(mine)) p.invuln = Math.max(p.invuln || 0, 1); })());   // nobody shoots at an ending
     t.goal('');
     if (found < 2) yield* t.say('toi', 'Đảo im rồi. Còn mỗi cái loa là vẫn nói.');
     if (sao && !t.v.folk.includes(sao)) sao = null;
@@ -24048,7 +23992,7 @@ Object.assign(P, {
     // [colour, how thick, light of whoever plays]
     const hush = !inside && dark >= 1 || inside && theme === 'maybay' && this.cabin > .5, goal = theme === 'nhakhach' ? clamp((dark - .3) / .36, 0, 1) * .7 : theme === 'maybay' ? .26 + .54 * (this.cabin || 0) : hush ? .93 : clamp((dark - .14) / .7, 0, 1) * .76, k = soft(this, 'veilNow', goal, dt, 1.1);
     if (theme === 'nhakhach' && k < .05) { c.fillStyle = 'rgba(255, 196, 110, .07)'; c.fillRect(0, 0, this.W, this.H); }
-    if (theme === 'thaploa') { const morning = 1 - clamp((dark - .02) / .5, 0, 1); if (morning > 0) { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = `rgba(255, 236, 190, ${.6 * morning})`; c.fillRect(0, 0, this.W, this.H); c.restore(); c.fillStyle = `rgba(255, 196, 120, ${.07 * morning})`; c.fillRect(0, 0, this.W, this.H); } }
+    if (theme === 'thaploa') { const morning = 1 - clamp((dark - .02) / .5, 0, 1); if (morning > 0) { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = `rgba(255, 240, 200, ${.8 * morning})`; c.fillRect(0, 0, this.W, this.H); c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(0, 150, 255, ${.28 * morning})`; c.fillRect(0, 0, this.W, this.H); c.restore(); c.fillStyle = `rgba(255, 196, 120, ${.07 * morning})`; c.fillRect(0, 0, this.W, this.H); } }
     if (k > .02) {
       const w = Math.round(this.W / 4), h = Math.round(this.H / 4), f = w / this.W, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d');
       d.globalCompositeOperation = 'copy'; d.fillStyle = `rgba(${theme === 'nhakhach' ? '20, 8, 44' : theme === 'maybay' ? '16, 8, 38' : '8, 12, 46'}, ${k})`; d.fillRect(0, 0, w, h); d.globalCompositeOperation = 'destination-out';
@@ -26354,21 +26298,14 @@ function bankTrip(){
   return {quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
 }
 const FAIL={hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn uống. Rồi cụ hỏi: “Ủa, mình đang tìm gì ta?”',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác rồi, mai bưng tiếp nghen.',vit:'Bé Tí ngồi trước chuồng, thổi sáo gọi vịt. Mai tìm tiếp nhé.',nhot:'Bé Nhớt dìu bạn về tới bàn cô Mận, rồi ngồi xuống đúng chỗ cũ, ướt sổ lần nữa.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy, như chưa có chuyện gì.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai lại có tiệc, lại có cướp.',lang:'Làng dọn lại từ đầu. Đêm mai chúng lại chạy ngang.',phu:'Lính khiêng bạn ra cổng, để xuống khá nhẹ tay. Sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Trang giấy còn ở dưới, chưa ai đọc.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
-// Chạy Bo: which place you took. Known as soon as you fall.
-let fellAt=0,innHello='';
-const tripPlace=()=>{   // where you finished: first too when only the friend you shook hands with still stands
-  const p=state.players[me],up=state.players.filter(q=>q.alive);
-  if(engine?.party)return engine.party.place(p.team);
-  if(state.party)return state.party.place||1;
-  return !p.alive?fellAt||up.length+1:p.team&&up.every(q=>q.team===p.team)?1:up.length;
-};
+let innHello='';
 // ids: the heroes who come along, each played by the machine until friends can.
 function startDungeon(ids){
   const st=activeStarter(),q=jobNow()||Quests.LIST[0],mine={name:activeName(),bot:false,color:st.colorIndex,tankId:st.id};
   ids=ids.filter(id=>id!==st.id).slice(0,Quests.PARTY-1);
   // More seats than people: strangers from the hall sit down in the empty ones.
   if(q.seats){const rest=Camp.HEROES.filter(id=>id!==st.id&&!ids.includes(id));while(ids.length<q.seats-1&&rest.length)ids.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0])}
-  lastCrew=ids;fellAt=0;
+  lastCrew=ids;
   const mates=ids.map(id=>{const m=starterById(id);return {name:m.name,bot:true,color:m.colorIndex,tankId:id}});
   openTrip('solo',q,sagaOf(q.id).part,[mine,...mates],0,1);
 }
@@ -27143,7 +27080,6 @@ function onNetwork(event,data){
       if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(job){
         // A trip of the guild: people first, then the hunters the machine plays (network.js: crewNow).
-        fellAt=0;
         const bots=(data.crew||[]).map(id=>{const m=starterById(id);return {name:m.name,bot:true,color:m.colorIndex,tankId:id,team:'hero'}});
         openTrip('online',job,data.part||0,[...roster,...bots],data.me,data.match||1,opts);
         break;
@@ -28583,17 +28519,8 @@ function turn(now){
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       if(state.tale){
-        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'&&!0?'chu':n),hero:state.players[me].tankId,press,pick:answer,off:!!state.dg?.intro});
-        // The island as a trip: once the whole party is down the story is over, nobody has to watch the others.
+        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'?'chu':n),hero:state.players[me].tankId,press,pick:answer,off:!!state.dg?.intro});
         if(engine&&state.tale.onto&&!finished){turnPage();return true}
-        if(engine&&mapOpts.story&&!Quests.get(mapOpts.story).parts){
-          const drop=!state.players[me].alive&&!(engine.party&&engine.party.lead(engine.party.v.mine));
-          if(drop&&!fellAt)fellAt=state.players.filter(p=>p.alive).length+1;
-          if(drop&&(state.outFor=(state.outFor||0)+dt)>2.4){
-            if(net){state.phase='end';state.winner=-1;net.sendState(state)}
-            result();return true;
-          }
-        }
       }
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).
       const meP=mode==='shared'?null:state.players[me];

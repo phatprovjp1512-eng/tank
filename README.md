@@ -54,16 +54,18 @@ Chuyến nào cũng đi được tối đa bốn người. **Thiếu người th
 | Cụ Rùa Để Quên Đồ | B | Tìm ba món theo lời tả quanh hồ |
 | Tô Phở Còn Nóng | B | Bưng tô phở qua mũi gió, đừng để nguội |
 | Sáu Con Vịt Con | B | Nghe tiếng cạp cạp, dắt cả đàn về chuồng |
+| Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Truyện bốn chương, khoảng 15 phút, bốn người. Ngủ một đêm nhà khách rồi bay ngắm biển |
 | Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu, đánh lén, đuổi khi nó chạy |
 | Đêm Tiệc Trên Tàu Hải Âu | A | Giữ boong tàu, bắn pháo, đánh sang tàu cướp biển |
 | Đêm Ở Làng Dưới | A | Ngày gom gỗ dựng rào, đêm giữ làng |
 | Tượng Đá Biết Đi, Người Canh Mộ | S | Săn hai trùm khó nhất |
 | Xuống Tận Đáy | S | Hầm Ngục ba tầng, dừng ở tầng nào cũng được |
-| Đội Cuối Cùng Trên Đảo | S | Năm đội bốn người nhảy dù, vòng sương thu dần |
 | Cuốn Sổ Nợ | S | Lẻn vào phủ, né ánh đèn của lính tuần |
 | Hội Ở Bên Kia | Bí Mật | Thế giới gương, đánh với cái bóng của mình |
 
 Mỗi chuyến có người nói chuyện (bấm **E** hoặc nút đánh để qua), một chỗ ngoặt và một lựa chọn; chọn gì cũng được một thứ và mất một thứ. Về Hội có phiếu nhận Đồng Cổ, một món để trên kệ, và Cô Mận nhắc lại chuyện bạn đã chọn. Cả đội gục thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu. Không điểm danh, không đếm ngược: việc hôm nay không làm thì hôm khác lại có.
+
+**Việc có truyện nhiều chương.** *Kỳ Nghỉ Mát Miễn Phí* là việc đầu tiên làm theo kiểu này: qua cổng thì tỉnh dậy ở một căn phòng lạ, tự lục lọi cho hiểu chuyện gì đang xảy ra rồi mới bắt đầu. Có mười ba manh mối, một trùm riêng (Người Soát Vé), hai kết. Xong chương nào thì lưu chương đó: thoát ra vào lại vẫn đi tiếp, còn muốn đọc lại từ đầu thì có nút ở thẻ việc. Hỏng việc thì truyện vẫn kể tiếp, không có trang thua cho tới chương cuối. Cốt truyện đầy đủ (lộ hết bí mật): `prototypes/hoi-tho-san/truyen/chuyen-bay-07.md`; cách viết việc tiếp theo: `.claude/skills/tank-rush-story/SKILL.md`.
 
 **Đi cùng bạn qua mạng.**
 
@@ -76,7 +78,7 @@ Mỗi máy tự giữ Đồng Cổ và hành trình của mình. Chủ phòng th
 
 Ô **Mở hết 17 việc (để thử)** ở bàn Cô Mận cho chơi thử mọi chuyến ngay; tắt đi thì mỗi ngày sáu việc.
 
-**Mã.** `dist/quests.js` (danh sách việc, cấp, việc từng ngày), `dist/tale.js` (khung kể chuyện), `dist/tales.js`, `dist/tales-light.js`, `dist/hunts.js` (kịch bản từng chuyến), `dist/trek.js`, `dist/hunt.js`, `dist/squads.js` (luật), `dist/land.js`, `dist/places.js` (bản đồ), `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` (hình, khung thoại), `dist/wire.js` (gửi chuyến đi qua mạng). Cách thêm một chuyến: `.claude/skills/tank-rush-guild/SKILL.md`. Thiết kế và số đo lúc làm bản thử: `prototypes/hoi-tho-san/THIET-KE.md`.
+**Mã.** `dist/quests.js` (danh sách việc, cấp, việc từng ngày), `dist/tale.js` (khung kể chuyện), `dist/saga.js` (truyện nhiều chương), `dist/flight.js`, `dist/flight-art.js` (Chuyến Bay 07), `dist/tales.js`, `dist/tales-light.js`, `dist/hunts.js` (kịch bản từng chuyến), `dist/trek.js`, `dist/hunt.js`, `dist/squads.js` (luật), `dist/land.js`, `dist/places.js` (bản đồ), `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` (hình, khung thoại), `dist/wire.js` (gửi chuyến đi qua mạng). Cách thêm một chuyến: `.claude/skills/tank-rush-guild/SKILL.md`. Thiết kế và số đo lúc làm bản thử: `prototypes/hoi-tho-san/THIET-KE.md`.
 
 ### Quán trọ của Hội: sảnh đi lại được
 
@@ -549,6 +551,7 @@ node tests/rooms.cjs
 node tests/match.cjs
 node tests/dungeon.cjs
 node tests/dungeon-online.cjs
+node tests/flight.cjs
 node tests/trips.cjs
 node tests/trips-online.cjs
 node build.mjs
@@ -582,8 +585,9 @@ node bundle.cjs Tank-Rush.html
 | `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |
 | `node tests/music.cjs` | Nhạc nền viết đủ phách, nốt trong tầm, bài nào game gọi cũng có. |
 | `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai cửa sổ trình duyệt cùng đi Xuống Tận Đáy với hai đồng đội máy: vào phòng, bậc khó, chọn Tài Lẻ, gục và cứu, trùm, đọc nhật ký, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
+| `node tests/flight.cjs` | Chuyến Bay 07 từng chương: hình, người, manh mối gọi tên đều có thật; bị bắt, nổ máy bay, cả đội gục, trả lời sai đều đi tiếp được; hai kết. Khoảng 3 giây. |
 | `node tests/trips.cjs [việc:số người…]` | Cả 17 chuyến của Hội chơi tới hết với một phòng 2 người, câu chuyện đi qua mạng đúng như game gửi: báo lỗi nếu chuyến không kết thúc, thua, có khung hình bị từ chối, hoặc khách thấy khác chủ phòng. Khoảng 20 giây. Ví dụ `node tests/trips.cjs tau:4 dao`; `ANSWER=1` chọn câu trả lời thứ hai. |
-| `node tests/trips-online.cjs [thư mục ảnh]` | Hai người trong hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, đổi việc, cùng nghe thoại, bỏ phiếu, khách làm việc, trang kết, về phòng, chuyến đảo. Chạy trên bản một tệp. Cần Playwright. Khoảng 40 giây. |
+| `node tests/trips-online.cjs [thư mục ảnh]` | Hai người trong hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, đổi việc, cùng nghe thoại, bỏ phiếu, khách làm việc, trang kết, về phòng, truyện bốn chương (cùng thức dậy, cùng xem vật chứng, sang chương, cả đội gục, trang kết). Chạy trên bản một tệp. Cần Playwright. Khoảng 40 giây. |
 | `node tests/dungeon-run.cjs [số lượt] [--size 1-4] [--tier 0-8]` | Không phải test cân bằng cứng: bot đi trọn lượt. In tỉ lệ qua từng tầng, phút mỗi tầng, đau vì con gì, số lần gục và cứu. Báo lỗi nếu có lượt bị kẹt. |
 | `node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs <thư mục> [cảnh] [--on=phone,pc]` | Không phải test: chụp màn hình trận ở sáu cỡ màn hình, mười cảnh. Cần Playwright. |
 | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> [cảnh]` | Không phải test: chụp Hầm Ngục theo cảnh, ví dụ `1fight:4 2boss:6 3plan`. Cần Playwright. |
@@ -611,6 +615,7 @@ node bundle.cjs Tank-Rush.html
 | `dist/app.js` | Nhập liệu, vòng lặp, âm thanh Web Audio, hồ sơ, quy trình phòng và dự đoán chuyển động |
 | `dist/engine.js` | Bản đồ từng chế độ và địa hình, mê cung, bot, trạng thái, vật phẩm, va chạm và luật thắng |
 | `dist/quests.js`, `dist/tale.js`, `dist/tales*.js`, `dist/hunts.js` | Hội Thợ Săn: danh sách việc, khung kể chuyện, kịch bản từng chuyến |
+| `dist/saga.js`, `dist/flight.js`, `dist/flight-art.js` | Truyện nhiều chương; Chuyến Bay 07: bản đồ, trùm, kịch bản, hình |
 | `dist/trek.js`, `dist/hunt.js`, `dist/squads.js`, `dist/land.js`, `dist/places.js` | Luật và bản đồ của các chuyến |
 | `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` | Hình của các chuyến, khung thoại, hiệu ứng qua cổng |
 | `dist/wire.js` | Đóng gói và kiểm tra dữ liệu của chuyến đi khi chơi qua mạng |

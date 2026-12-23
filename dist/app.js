@@ -882,21 +882,14 @@ function bankTrip(){
   return {quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
 }
 const FAIL={hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn uống. Rồi cụ hỏi: “Ủa, mình đang tìm gì ta?”',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác rồi, mai bưng tiếp nghen.',vit:'Bé Tí ngồi trước chuồng, thổi sáo gọi vịt. Mai tìm tiếp nhé.',nhot:'Bé Nhớt dìu bạn về tới bàn cô Mận, rồi ngồi xuống đúng chỗ cũ, ướt sổ lần nữa.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy, như chưa có chuyện gì.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai lại có tiệc, lại có cướp.',lang:'Làng dọn lại từ đầu. Đêm mai chúng lại chạy ngang.',phu:'Lính khiêng bạn ra cổng, để xuống khá nhẹ tay. Sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Trang giấy còn ở dưới, chưa ai đọc.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
-// Chạy Bo: which place you took. Known as soon as you fall.
-let fellAt=0,innHello='';
-const tripPlace=()=>{   // where you finished: first too when only the friend you shook hands with still stands
-  const p=state.players[me],up=state.players.filter(q=>q.alive);
-  if(engine?.party)return engine.party.place(p.team);
-  if(state.party)return state.party.place||1;
-  return !p.alive?fellAt||up.length+1:p.team&&up.every(q=>q.team===p.team)?1:up.length;
-};
+let innHello='';
 // ids: the heroes who come along, each played by the machine until friends can.
 function startDungeon(ids){
   const st=activeStarter(),q=jobNow()||Quests.LIST[0],mine={name:activeName(),bot:false,color:st.colorIndex,tankId:st.id};
   ids=ids.filter(id=>id!==st.id).slice(0,Quests.PARTY-1);
   // More seats than people: strangers from the hall sit down in the empty ones.
   if(q.seats){const rest=Camp.HEROES.filter(id=>id!==st.id&&!ids.includes(id));while(ids.length<q.seats-1&&rest.length)ids.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0])}
-  lastCrew=ids;fellAt=0;
+  lastCrew=ids;
   const mates=ids.map(id=>{const m=starterById(id);return {name:m.name,bot:true,color:m.colorIndex,tankId:id}});
   openTrip('solo',q,sagaOf(q.id).part,[mine,...mates],0,1);
 }
@@ -1671,7 +1664,6 @@ function onNetwork(event,data){
       if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(job){
         // A trip of the guild: people first, then the hunters the machine plays (network.js: crewNow).
-        fellAt=0;
         const bots=(data.crew||[]).map(id=>{const m=starterById(id);return {name:m.name,bot:true,color:m.colorIndex,tankId:id,team:'hero'}});
         openTrip('online',job,data.part||0,[...roster,...bots],data.me,data.match||1,opts);
         break;
@@ -3111,17 +3103,8 @@ function turn(now){
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       if(state.tale){
-        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'&&!0?'chu':n),hero:state.players[me].tankId,press,pick:answer,off:!!state.dg?.intro});
-        // The island as a trip: once the whole party is down the story is over, nobody has to watch the others.
+        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'?'chu':n),hero:state.players[me].tankId,press,pick:answer,off:!!state.dg?.intro});
         if(engine&&state.tale.onto&&!finished){turnPage();return true}
-        if(engine&&mapOpts.story&&!Quests.get(mapOpts.story).parts){
-          const drop=!state.players[me].alive&&!(engine.party&&engine.party.lead(engine.party.v.mine));
-          if(drop&&!fellAt)fellAt=state.players.filter(p=>p.alive).length+1;
-          if(drop&&(state.outFor=(state.outFor||0)+dt)>2.4){
-            if(net){state.phase='end';state.winner=-1;net.sendState(state)}
-            result();return true;
-          }
-        }
       }
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).
       const meP=mode==='shared'?null:state.players[me];

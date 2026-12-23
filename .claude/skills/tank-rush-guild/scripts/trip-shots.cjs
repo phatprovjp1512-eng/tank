@@ -14,7 +14,8 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   await p.addInitScript(([q,ways,shards,read,saga])=>{let t=4242;Math.random=()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296};
    if(localStorage.getItem('rush-san'))return;const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();localStorage.setItem('rush-san',JSON.stringify({quest:q,hunts:{},guild:{day:window.Quests?Quests.stamp():day,read,done:[],shards,ways,all:false,saga}}))},[/trip|portal/.test(kind)?quest:process.env.QUEST||'',ways,shards,kind==='board2'||kind==='detail',JSON.parse(process.env.SAGA||'{}')]);
   await p.goto('file://'+S);await p.waitForFunction(()=>window.Engine&&window.Tale&&window.TaleUI,null,{timeout:8000});
-  const snap=n=>p.screenshot({path:path.join(out,[kind,quest,n].filter(Boolean).join('_')+tag+'.png')});
+  // (fast play leaves everybody unhurt, which blinks: not in a picture)
+  const snap=async n=>{await p.evaluate(()=>window.__e?.state.players.forEach(q=>{q.invuln=0}));await p.waitForTimeout(40);return shoot(n)},shoot=n=>p.screenshot({path:path.join(out,[kind,quest,n].filter(Boolean).join('_')+tag+'.png')});
   await p.waitForTimeout(300);
   await p.evaluate(()=>{const step=Engine.prototype.step;window.__step=step;Engine.prototype.step=function(...a){window.__e=this;return step.apply(this,a)}});
   await p.click('#inn');await p.waitForTimeout(700);

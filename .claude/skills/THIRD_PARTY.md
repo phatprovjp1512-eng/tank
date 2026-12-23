@@ -1,9 +1,10 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười chín skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
+| Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
 | Trùm, đầu lĩnh, quái lớn: thiết kế, nặn khối, 12 tư thế | `tank-rush-sculpt` | `creature-design`, `character-sculpting`, `sdf-modeling`, `procedural-creatures`, `sprite-finish`, `painting-in-code`, `enemy-design`, `character-design`, `animation-principles` |
 | Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
@@ -291,6 +292,32 @@ Ngày lấy về: 23/12/2026. Lý do: chủ dự án chê hình trùm và quái 
 | sickn33/antigravity-awesome-skills | Đăng lại skill của người khác; đã lấy thẳng từ nguồn |
 | theneoai, Donchitos `art-bible`, crsolver/claude-pxl | Đóng vai, hoặc gắn chặt vào khung làm việc và ngôn ngữ riêng của họ |
 | Plugin SpriteCook | Vẽ bằng máy tạo ảnh trên dịch vụ ngoài, cần tài khoản riêng; để chủ dự án tự quyết |
+
+## Skill cốt truyện
+
+Ngày lấy về: 23/12/2026. Lý do: chủ dự án muốn mỗi nhiệm vụ có một cốt truyện riêng như phim, tiểu thuyết kinh dị.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `storycraft` | github.com/Murisixz/storycraft | MIT | `dee8c8f757fa` | Chỉ chép phần cần cho truyện trong game; bỏ phim tài liệu, nguồn tư liệu, tiếng Ả Rập, dịch thuật, nghiên cứu tiểu thuyết, truyện dài kỳ, bài kiểm. Dòng ghi chú đầu tệp kể những tệp không có |
+| `game-narrative` | github.com/mattstruble/skills | MIT | `1e9f5225a6d3` | SKILL.md và references; thêm dòng ghi chú |
+| `game-storytelling` | github.com/ericrisco/rsc-harness | MIT | `8b8d56fc3418` | SKILL.md và references; thêm dòng ghi chú |
+| `genre-craft` | github.com/danjdewhurst/story-skills | MIT | `b00bc6f24003` | Chỉ giữ năm thể loại: trinh thám, hồi hộp, kinh dị, hài, nhiều kỳ |
+
+`tank-rush-story` và truyện `prototypes/hoi-tho-san/truyen/` do Claude viết cho repo này. Không lấy cốt truyện, tên hay nhân vật của tác phẩm nào.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò lệnh cài đặt, lệnh mạng, `eval`, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: không có gì chạy được. Không chép script nào.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| jwynia/agent-skills | Không có giấy phép |
+| thedivergentai/gd-agentic-skills | LGPL, gắn với Godot |
+| viewgum/rules-horror-story-skill | CC BY 4.0, viết truyện quy tắc bằng chữ; chỉ tham khảo ý "luật của nơi đó" |
+| zenstory-ai/oh-story-claudecode | Có trích đoạn truyện của người khác |
+| haowjy/creative-writing-skills | Apache 2.0, trùng với `storycraft` |
+| kreek/knot, YangsonHung, oceanswave | Cần chạy script, hoặc trùng nội dung |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

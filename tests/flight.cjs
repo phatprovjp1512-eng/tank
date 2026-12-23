@@ -1,0 +1,82 @@
+// Chuyến Bay 07 (dist/flight.js, dist/saga.js), chapter by chapter without a screen: what is written is
+// there to be drawn, and every way it can go wrong for the party still leads on. About ten seconds.
+//   node tests/flight.cjs
+'use strict';
+const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '../dist/');
+for (const f of ['engine', 'bosses', 'talents', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight']) require(R + f + '.js');
+let seed = 1; Math.random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+const HE = ['red', 'hunter', 'engineer', 'knight'], gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// One chapter (from 0), played by bots until it leads on or ends. each(t, e, time): what this party does otherwise.
+function play(part, bag, each = () => {}, {most = 900, lean} = {}) {
+  seed = 77 + part; const q = Quests.at('dao', part), drop = q.kind === 'drop', ro = HE.map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: drop ? 'hoi' : 'hero', color: k}));
+  if (drop) for (let k = 0; k < 16; k++) ro.push({name: 'B' + k, bot: true, tankId: HE[k % 4], team: 'd' + (1 + (k >> 2)), color: k % 4});
+  const e = new Engine(ro, 1, 0, drop ? {mode: 'royale', cols: 129, rows: 89, zone: true, roundTime: 600, target: 1, lobby: 0, drop: true, story: 'dao', learn: false} : {mode: 'explore', trip: {quest: 'dao', part, bag}, learn: false, target: 1});
+  const t = Tale.attach(e, 'dao', part, bag), s = e.state, said = []; let clock = 0, n = -1; t.auto = true; t.early = drop; if (lean !== undefined) t.lean = lean;
+  for (; s.phase !== 'end' && !t.v.onto && clock < most; clock += 1 / 30) {
+    each(t, e, clock); e.step(1 / 30, []);
+    for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; said.push(l.text); }
+    assert.ok(s.players.every(p => Number.isFinite(p.x + p.y)), 'somebody is nowhere');
+  }
+  assert.ok(clock < most, 'chapter ' + (part + 1) + ' never ends: ' + t.v.goal);
+  return {t, e, v: t.v, s, clock, said, bag: Saga.clean(t.bag), heard: text => said.some(l => l.includes(text))};
+}
+const ok = name => console.log('ok   ' + name);
+
+{ // Every picture, person, thing and clue the scripts name exists.
+  const src = fs.readFileSync(R + 'flight.js', 'utf8'), art = fs.readFileSync(R + 'flight-art.js', 'utf8'), all = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/sprites/manifest.json'), 'utf8')).characters;
+  const shown = new Set([...src.matchAll(/\bt\.look\('(\w+)', '(\w+)'/g)].map(m => m[1])), drawn = all.truyen.anh.rowOrder;
+  for (const k of shown) assert.ok(drawn.includes(k), 'no picture of ' + k); for (const k of drawn) assert.ok(shown.has(k), 'a picture nobody is shown: ' + k);
+  for (const [, , who] of src.matchAll(/\bt\.(look|say|bark|ask)\((?:'\w+', )?'(\w+)'/g)) assert.ok(Tale.WHO[who], 'nobody is called ' + who);
+  const items = {...all.chuyen.vat.items, ...all.chuyen.bay.items}; for (const [, k] of art.matchAll(/(?:goods\(c|stand|goods\(this\.ctx), ?'(\w+)'(?! \+)/g)) assert.ok(items[k], 'no drawing of ' + k);
+  const clues = Saga.CLUES.dao.map(c => c.id); assert.equal(clues.length, 13); for (const id of clues) assert.ok(src.includes(`t.find('${id}')`) || src.includes(`, '${id}', function*`), 'nobody can find ' + id);
+  assert.ok(Object.values(Quests.get('dao').parts).every(p => p.part && p.hint)); assert.deepEqual([Quests.get('dao').rank, Quests.get('dao').truth], ['B', 'X']);
+  // No line longer than a phone shows, no name of a person who plays.
+  for (const [, l] of src.matchAll(/yield\* t\.(?:say|look)\((.*?)\);/g)) for (const [, text] of l.matchAll(/'([^']{30,})'/g)) assert.ok(text.length <= 125, text.length + ' letters: ' + text);
+  assert.deepEqual(Saga.clean({a: 1.9, b: 'x', 'c d': 3, m_ve: 1, e: -4, f: 1e9, __proto__: {z: 1}}), {a: 1, m_ve: 1, e: 0, f: 9999});
+  ok('pictures, people, things and 13 clues are all there');
+}
+{ // Chapter 1. Asleep in time and the tea in the flower pot; or found awake, and drinking.
+  const good = play(0, {}, undefined, {lean: 0}); assert.equal(good.v.onto, 2); assert.deepEqual([good.bag.nghi, good.bag.tinh, good.v.rank], [0, 1, 'X']); assert.equal(good.v.clues, 6);
+  const bad = play(0, {}, (t, e) => { if (t.v.goal === 'Nằm yên. Đừng nhúc nhích') { const p = e.state.players[0]; p.x = 48 * 64; p.y = 25 * 64; } }, {lean: 1}); assert.deepEqual([bad.v.onto, bad.bag.nghi, bad.bag.tinh], [2, 1, 0]); assert.ok(bad.heard('còn thức'));
+  const back = play(0, {lan: 1}); assert.ok(back.heard('chữ này là chữ mình'), 'somebody who has been here before reads their own hand');
+  ok('Phòng Số 4: asleep or caught, tea or no tea, the second time');
+}
+{ // Chapter 2. Out of the seat in his light: a hole in the ticket, back to the seat, never dead.
+  let holes = 0, low = 1; const seat = (e, n) => e.dungeon.pt['ghe' + n];
+  const out = play(1, {tinh: 1}, (t, e) => {
+    const man = t.v.folk.find(f => f.kind === 'soatve'), p = e.state.players[1]; low = Math.min(low, p.hp / p.maxHp);
+    if (p.was && p.hp < p.was) { holes++; p.was = 0; }
+    if (man && holes < 9) { const at = {x: man.x + Math.cos(man.a) * 120, y: man.y}; if (at.x > 32 * 64 && at.x < 61 * 64) { const hp = p.hp; p.x = at.x; p.y = at.y; p.was = hp; } }
+  });
+  assert.equal(out.v.onto, 3); assert.ok(holes > 0, 'he saw nobody'); assert.ok(low > 0 && out.s.players.slice(0, 4).every(p => p.alive), 'a ticket punch kills nobody'); assert.ok(out.heard('Bấm một lỗ') || out.heard('về đúng ghế') || out.heard('hết chỗ bấm'));
+  // 18:06 twice with nobody at the levers: the day starts over, what was understood stays, a little more time each lap.
+  let laps = 0; const slow = play(1, {}, (t, e) => { laps = t.bag.lap || 0; if (t.v.goal.startsWith('Gạt hai cần') && laps < 2) for (let k = 0; k < 4; k++) { const p = e.state.players[k]; if (!t.v.lids) { p.x = (52 + k) * 64; p.y = 24.5 * 64; } } });
+  assert.equal(slow.v.onto, 3); assert.equal(slow.bag.lap, 2); assert.equal(slow.v.clues, 4); assert.ok(slow.heard('nổ tung') && slow.heard('Lần nữa'));
+  // Nobody finds the number in time either.
+  let first = 0; const lost = play(1, {}, (t, e) => { first = t.bag.lap || 0; if (!first && t.v.goal.startsWith('Ai đang lái')) for (let k = 0; k < 4; k++) { const q = seat(e, k + 1), p = e.state.players[k]; p.x = q.x; p.y = q.y; } }); assert.equal(lost.v.onto, 3); assert.equal(lost.bag.lap, 1);
+  // Everybody woken: all four other parties know your face.
+  const kind = play(1, {tinh: 1}, (t, e) => { const o = t.v.spots.filter(o => o.act === 'Lay khách dậy' && !o.done && !o.off); if (!t.v.goal.startsWith('Gạt hai cần') || !o.length) return; for (let k = 0; k < 4; k++) { const p = e.state.players[k], q = o[k % o.length]; p.x = q.x; p.y = q.y; if (k < o.length && !(t.v.busy || []).some(b => b.i === k)) t.use2(k); } });
+  assert.deepEqual([kind.v.onto, kind.bag.ban, kind.bag.na], [3, 4, 1]); assert.ok(kind.heard('Dậy hết rồi'));
+  ok('Chuyến 07: caught, blown up twice, too slow at the door, all sixteen awake (' + holes + ' holes)');
+}
+{ // Chapter 3. The whole party in the fog: the same door again, one more flare. With every party a friend: nobody has to shoot.
+  const down = play(2, {ban: 0}, (t, e) => { if (e.state.phase === 'play' && e.state.players.slice(0, 4).every(p => !p.air) && e.party) { e.party.flares.hoi = 0; for (let k = 0; k < 4; k++) { const p = e.state.players[k]; if (p.alive) { p.invuln = 0; p.power = ''; p.armor = 0; e.damage(k, -1, 99999, {base: true, pierceArmor: true}); } } } });
+  assert.deepEqual([down.v.onto, down.bag.loops], [3, 1]);
+  const again = play(2, {...down.bag, ban: 4}); assert.equal(again.v.onto, 4); assert.equal(again.bag.loops, 0); assert.ok(again.heard('Lại cánh cửa này')); assert.ok(again.v.clues >= 1 || again.heard('Đảo im rồi'));
+  ok('Bốn Chỗ: all down and back at the door, then through');
+}
+{ // Chapter 4. The boat: home, and nothing solved. The tower: only true sentences end it, however hard he is hit.
+  const boat = play(3, {}, undefined, {lean: 1}); assert.deepEqual([boat.s.phase, boat.v.way, boat.v.whole, boat.t.keeps.lan], ['end', 'bon', false, 1]); assert.ok(!boat.v.shard);
+  const told = new Set(['Để rơi', 'Không phải giành', 'Là ông']); let wrong = 0, seen = 0;
+  const full = play(3, {ban: 4, na: 1, m_hopdong: 1}, (t, e) => {
+    const a = t.v.ask; t.lean = 0; if (a && a.who === 'sao' && a.options.some(o => [...told].some(k => o.t.startsWith(k)))) { const k = a.options.findIndex(o => ![...told].some(q => o.t.startsWith(q))); t.lean = k < 0 ? 0 : k; if (a.n !== seen) { seen = a.n; if (k >= 0) wrong++; } }
+    const b = e.dungeon?.boss; if (b && !b.gone && !b.deaf && !b.yielded) { b.p.armor = 0; e.damage(b.slot, 0, 99999, {base: true, pierceArmor: true}); }
+  });
+  assert.deepEqual([full.v.way, full.v.whole, full.s.dg.result], ['that', true, 'thang']); assert.equal(wrong, 6, 'each wrong answer is offered once and struck off'); assert.ok(full.v.shard); assert.ok(full.heard('Hai mươi mốt. …Là tôi.')); assert.ok(full.v.end.includes('Bé Na'));
+  // The party goes down in front of him: lost, and the story waits at this chapter.
+  const lost = play(3, {}, (t, e) => { t.lean = 0; const d = e.dungeon; if (d?.boss) { e.state.dg.flags = 0; for (let k = 0; k < 4; k++) { const p = e.state.players[k]; if (p.alive && p.hp > 1) { p.invuln = 0; p.power = ''; p.armor = 0; e.damage(k, d.boss.slot, 99999, {base: true, pierceArmor: true}); } } } });
+  assert.equal(lost.s.dg.result, 'thua'); assert.equal(lost.v.way, ''); assert.equal(lost.v.whole, false);
+  ok('Tháp Loa: the boat, six wrong answers and three true ones, a party that falls');
+}
+console.log('Chuyến Bay 07 passed');

@@ -1,0 +1,107 @@
+---
+name: tank-rush-story
+description: Cầu nối cho việc viết và dựng cốt truyện của từng nhiệm vụ trong Tank Rush theo kiểu phim, tiểu thuyết vô hạn lưu kinh dị - thẻ việc nói một đằng, qua cổng thì tỉnh dậy ở chỗ lạ và phải tự hiểu chuyện gì đang xảy ra rồi mới bắt đầu làm. Gồm cách nghĩ ra sự thật trước rồi mới viết cảnh, luật của nơi đó, sổ manh mối công bằng, nhịp sợ bằng thứ đời thường, truyện nhiều chương (dist/saga.js, dist/flight.js), vật chứng phóng to, mí mắt, đổi cấp thành Bí Mật, vòng lặp khi thua, hai kết, cách chạy thử từng chương và các bẫy đã dính. Dùng khi viết hay sửa cốt truyện một nhiệm vụ, khi người dùng nói chuyện nhạt, khó hiểu, không bất ngờ, không đáng sợ, hoặc muốn nhiệm vụ tiếp theo có truyện riêng.
+license: MIT
+---
+
+# Cốt truyện của một nhiệm vụ
+
+Mẫu đang chạy: **Chuyến Bay 07** (việc `dao`). Truyện đầy đủ: `prototypes/hoi-tho-san/truyen/chuyen-bay-07.md`. Đọc nó trước khi viết truyện thứ hai. Luật của chuyến đi nói chung, chơi mạng, cấp: `tank-rush-guild`.
+
+## 1. Chủ dự án muốn gì
+
+- Mỗi nhiệm vụ một cốt truyện riêng, như một tập phim. Trước khi đi có lời kể sơ qua. **Lời kể đó đúng từng chữ mà vẫn làm người ta hiểu nhầm.**
+- Qua cổng là **tỉnh dậy**. Chưa có việc gì để làm ngoài nhìn quanh. Hiểu ra chuyện gì rồi mới bắt đầu.
+- Có bất ngờ, hợp lý, huyền bí vừa đủ. Làm từng nhiệm vụ một, làm kĩ.
+- Không chép truyện, tên, nhân vật của ai. Không ghi tên truyện hay game khác vào game. Tướng không có phép; chuyện lạ thuộc về **nơi đó**.
+- Không máu me. Người chơi có cả trẻ con: đáng sợ bằng lễ phép, im lặng và con số sai, không bằng xác.
+
+## 2. Viết theo thứ tự này
+
+Chưa xong bước trước thì chưa làm bước sau. Cả bảy bước nằm trong một tệp ở `prototypes/hoi-tho-san/truyen/`.
+
+1. **Một câu hỏi** cả truyện xoay quanh, đáp án đổi ba lần. Chuyến Bay 07: *ai là người dư?* → Sáo → bốn đứa mình → người đang đếm.
+2. **Sự thật**, kể theo đúng thứ tự thời gian, không giấu gì: ai muốn gì, làm gì, vì sao không ai phá được tới hôm nay. Kẻ gây ra chuyện phải có lý do của người thường (tiền, sợ, tưởng là đang giúp).
+3. **Luật của nơi đó**: ba tới sáu câu, không bao giờ phá. Mọi chuyện lạ phải suy ra được từ luật. Thêm một chuyện lạ mà phải thêm luật thì bỏ chuyện đó.
+4. **Sổ manh mối**: thấy gì, thấy ở đâu, hiểu nhầm thành gì, thật ra là gì, trả ở chương nào. Mỗi kết luận cần **hai manh mối ở hai chỗ**. Mẫu bảng: `storycraft/assets/templates/clue-ledger.md`.
+5. **Từng chương**: một dòng *tin gì lúc đầu, biết gì lúc cuối*. Chương nào hai vế giống nhau thì cắt.
+6. **Tay làm gì** ở mỗi chương, không chương nào giống chương nào. Bí ẩn phải nằm trong việc làm: giả ngủ, ngồi đúng ghế, mở khoá bằng con số vừa đọc được. Đọc chữ rồi đi tiếp thì chưa phải chơi.
+7. **Lời**, sau cùng.
+
+Một nhiệm vụ 12–18 phút: ba, bốn chương. Việc nhỏ cấp B thì một chương hai phần là đủ; không phải việc nào cũng đổi thành Bí Mật, đổi hoài thì hết bất ngờ.
+
+## 3. Skill nào cho việc gì
+
+| Việc | Đọc | Lấy phần nào |
+| --- | --- | --- |
+| Nhân quả, giấu và lộ, sửa truyện nhạt | `storycraft` | `information-design.md`, `mystery-and-clues.md`, `horror.md`, `diagnostics.md`; mẫu `causal-spine`, `information-plan`, `clue-ledger` |
+| Nỗi sợ, trinh thám công bằng, đếm ngược | `genre-craft` | `horror.md`, `mystery-fair-play.md`, `thriller.md` |
+| Người chơi tự suy ra | `game-narrative` | `deduction-mechanics.md`: hỏi đáp án, đừng đọc đáp án |
+| Lựa chọn, ghi nhớ, kể bằng đồ vật | `game-storytelling` | `branching-and-state.md`, `environmental-storytelling.md` |
+| Một câu đố trong phòng | `environmental-mystery` | cả tệp |
+
+## 4. Nhịp đáng sợ dùng được ở đây
+
+- **Tử tế quá mức.** "Kính chào quý khách" nói lúc cửa khoá ngoài. Giọng không bao giờ gằn.
+- **Con số sai một.** Đếm hai mươi ghế ra hai mươi mốt người.
+- **Thứ đã xảy ra rồi.** Cái thùng không kêu tích tắc: nó nổ từ lâu lắm rồi.
+- **Tên mình ở chỗ không thể có.** Sổ khách, thẻ hành lý ố vàng.
+- **Nghe trước, thấy sau.** Tiếng dép, ánh đèn, con mắt trong lỗ khoá. Tới cuối chương mới thấy người.
+- **Tránh được bẫy mà vẫn mắc.** Đổ trà đi rồi vẫn ngủ, vì thuốc ở cái khăn từ đầu. Dùng một lần thôi, và manh mối phải nằm đó từ trước.
+- Cứ hai lần căng thì một lần thở: một câu đùa của đồng đội, một người dễ thương.
+
+## 5. Lời
+
+- Tối đa hai câu ngắn, dưới 125 chữ cái; bấm một cái là qua. `tests/flight.cjs` đếm.
+- Nhân vật nói điều họ thấy, không giảng. Người chơi tự nối. Sau một phát hiện lớn chỉ nhắc lại một câu, bằng lời của "Bạn".
+- Mỗi người một giọng: loa thì kính thưa, Sáo thì nói nhanh và xin lỗi, Người Soát Vé chỉ biết quy định.
+- Vật chứng cho xem bằng hình lớn (`t.look`), chữ trên vật chứng đọc được, lời chỉ thêm điều hình không nói.
+- Câu quan trọng không để ở lời vọng (`t.bark`): lúc đang đánh không ai đọc.
+
+## 6. Mã
+
+`dist/saga.js` thêm cho khung kể chuyện (`tale.js`):
+
+| Gọi | Làm gì |
+| --- | --- |
+| `yield* t.wake()`, `t.sleep()`, `t.lids(0..1, giây)` | Mí mắt |
+| `yield* t.look('ve', 'toi', câu…)` | Phóng to vật chứng (hình trong `truyen-anh.png`), cả thế giới đứng yên |
+| `t.find('khan')`, `t.knows('khan')` | Manh mối; khai trong `Saga.CLUES.<việc>`. Thua, lặp lại, đi lần nữa vẫn còn |
+| `t.reveal()` | Con dấu đổi thành cấp thật (`truth` trong `quests.js`) |
+| `yield* t.turn(2)` | Sang chương 3 (đếm từ 0). `app.js` dựng bản đồ mới, cả phòng đi theo |
+| `t.close(chữ, kết, đúng?)` | Hết truyện. `đúng?` sai thì việc vẫn còn treo trên bảng |
+| `t.bag.<tên>` | Số nhỏ mang sang chương sau và lưu lại khi tắt máy |
+
+Trong `quests.js` một truyện là `parts: [{kind, land, part, hint}, …]`; kịch bản là `S.<id>1`, `S.<id>2`… Chuyến Bay 07 nằm gọn trong `dist/flight.js` (bản đồ, trùm, kịch bản) và `dist/flight-art.js` (hình). Truyện sau cũng nên một cặp tệp như vậy.
+
+**Thua thì kể tiếp.** Đừng hiện "Bạn đã thua" giữa truyện. Nổ thì tỉnh lại ở ghế, gục hết thì đứng lại ở cửa máy bay, kẻ xấu nói một câu biết là bạn đã quay lại; mỗi vòng cho dễ hơn một chút; manh mối giữ nguyên.
+
+## 7. Chạy thử
+
+```bash
+node .claude/skills/tank-rush-guild/scripts/story-bots.cjs dao all 1 v
+```
+
+Cả truyện bằng chữ trong vài giây: đọc từ đầu tới cuối như người chơi sẽ đọc. Đọc to lên. `ANSWER=1` cho nhánh kia.
+
+```bash
+node tests/flight.cjs
+```
+
+Mọi hình, người, manh mối được gọi tên đều có thật; mọi nhánh hỏng đều dẫn đi tiếp. Truyện mới thì viết một bài thử như vậy. `node tests/trips.cjs dao:3` chơi qua mạng.
+
+```bash
+SAGA='{"dao":{"part":1,"bag":{"tinh":1}}}' node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs /tmp/truyen "trip:dao:~Dư một,~Kính chào"
+```
+
+Chụp đúng lúc có người nói câu đó, bắt đầu từ chương 2.
+
+## 8. Bẫy đã dính
+
+- Bot chơi trọn mà người không hiểu: bot không đọc. Đọc bản chữ, tự hỏi ở từng mục tiêu "mình biết vì sao phải làm việc này chưa?".
+- Đáp án sai mà còn để đó thì hai người bấm hoài: câu trả lời sai phải bị gạch đi.
+- Lời vọng xếp hàng: sang cảnh mới mà câu cũ còn đang chờ nói. Gọi `t.shush()` khi đổi cảnh.
+- Chữ địa hình chỉ được dùng các chữ `network.js` cho qua; ô lạ thì máy khách đứng hình cả chương.
+- Trường mới của truyện phải đi qua `wire.js` ở cả ba chỗ (`rows`, `READ`, `Scene.fill`), kể cả lúc giá trị là 0.
+- `engine.tale.bag` chỉ có ở máy chủ phòng. Hình và khung thoại đọc `s.tale`.
+- Bình minh phủ một lớp sáng lên cảnh thì mọi thứ xám đi. Muốn sáng ra mà rực thì tăng cả độ đậm màu.

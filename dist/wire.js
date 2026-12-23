@@ -19,7 +19,7 @@
     const v = s.tale, dg = s.dg, h = dg?.hunt, tr = dg?.trek, out = {};
     if (v) {
       out.tale = {quest: v.quest || '', goal: v.goal, note: v.note, title: v.title, end: v.end, way: v.way, shard: !!v.shard, held: !!v.held, left: v.left || 0, wood: v.wood || 0, part: v.part || 0, boat: !!v.boat, pair: !!v.pair, look: at(v.look)};
-      if (v.page || v.lids || v.ch || v.rank) out.saga = {lids: n2(v.lids), page: v.page, rank: v.rank, ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
+      if (v.page || v.lids || v.ch || v.rank || v.clues || v.onto || v.whole) out.saga = {lids: n2(v.lids), page: v.page, rank: v.rank, ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
       if (v.things?.length) out.sights = v.things.map(q => ({...plain(q), x: n0(q.x), y: n0(q.y), t: undefined}));
       out.line = v.line && {...words(v.line), got: v.line.got || 0, of: v.line.of || 1};
       out.ask = v.ask && {...words(v.ask), all: v.ask.all || 0, left: Math.round((v.ask.left || 0) * 5) / 5, got: v.ask.got || 0, of: v.ask.of || 1, options: v.ask.options.map(o => ({t: o.t, s: o.s || ''})), votes: v.ask.votes || []};
