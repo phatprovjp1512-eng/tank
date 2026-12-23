@@ -131,6 +131,15 @@ Object.assign(P, {
     // Places where something can be done.
     const v = s.tale;
     if (v) (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 100)) return; const near = v.near === k, r = Math.min(46, q.r * .6) + (near ? 4 : 0); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.strokeStyle = near ? '#ffffff' : q.main ? '#ffcf40' : '#a9f0ff'; c.lineWidth = 3; c.setLineDash([12, 8]); c.lineDashOffset = -t * 26; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]); });
+    // Places for several people at once: a ring each, filled by whoever stands in it, and how far the work is.
+    if (v?.plates) { const w = v.plates; for (const q of w.list) {
+      if (!inView(q.x, q.y, 100)) continue;
+      const on = !!q.on, r = 40, beat = on || this.reduced ? 0 : Math.sin(t * 4) * 2;
+      if (w.look === 'da') goods(c, on ? 'dauchan1' : 'dauchan0', q.x, q.y + 6, 37, 21);
+      else if (!on) { c.fillStyle = 'rgba(20, 14, 26, .42)'; for (const f of [-1, 1]) { c.beginPath(); c.ellipse(q.x + f * 7, q.y + 1, 4, 6, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(q.x + f * 7, q.y + 11, 3, 3, 0, 0, TAU); c.fill(); } }
+      const ring = (a, color, wide) => { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.ellipse(q.x, q.y + 6, r + beat, (r + beat) * .5, 0, -Math.PI / 2, -Math.PI / 2 + a); c.stroke(); };
+      ring(TAU, INK, 7); ring(TAU, on ? '#3f7a3a' : '#ffcf40', 3); if (w.p > 0) ring(TAU * w.p, '#c8f58a', 4);
+    } }
     hunt.dungeonGround.call(this, s, t, dt, inView);
   },
 
@@ -164,6 +173,7 @@ Object.assign(P, {
     else if (q.k === 'xe') put(q.x, q.y + 30, 190, () => this.trekCart(q, t));
     else if (q.k === 'cay') { if (!q.cut) put(q.x, q.y + 46, 160, () => this.trekTree(q, false)); else put(q.x, q.y - 60, 200, () => this.trekTree(q, true)); }
     else if (q.k === 'rao') { if (q.up > 0) { const w = q.w || {wide: q.side ? 34 : q.long, tall: q.side ? q.long : 34}; if (q.side) { for (let k = 0; k < 3; k++) { const h = w.tall / 3, y = q.y - w.tall / 2 + h * (k + .5); put(q.x, y + h / 2, 120, () => barricade(c, q.x, y, w.wide, h, q.up, true)); } } else put(q.x, q.y + w.tall / 2, 160, () => barricade(c, q.x, q.y, w.wide, w.tall, q.up, false)); } else put(q.x, q.y, 130, () => { for (const k of [-1, 0, 1]) { const x = q.side ? 0 : k * q.long / 3, y = q.side ? k * q.long / 3 : 0; goods(c, 'coc0', q.x + x, q.y + y, 10, 20); } }); }
+    else if (q.k === 'toi') put(q.x, q.y + 4, 80, () => goods(c, (q.chain ? 'xich' : 'toi') + Math.floor((q.turn || 0) * 2) % 4, q.x, q.y, 34, 57));
     else if (q.k === 'keng') put(q.x, q.y + 8, 80, () => goods(c, 'keng', q.x, q.y, 35, 76));
     else if (q.k === 'lo') put(q.x, q.y + 14, 130, () => { goods(c, 'lo', q.x, q.y, 48, 32); if (q.lit) flame(c, q.x, q.y - 17, quiet ? 0 : t, q.lit > 1 ? 2.6 : 1.8); });
     else if (q.k === 'guong') put(q.x, q.y + 20, 180, () => { const g = c.createRadialGradient(q.x, q.y - 80, 20, q.x, q.y - 80, 170); g.addColorStop(0, 'rgba(176, 124, 255, .4)'); g.addColorStop(1, 'rgba(176, 124, 255, 0)'); c.fillStyle = g; c.fillRect(q.x - 170, q.y - 250, 340, 340); goods(c, q.crack ? 'guong1' : 'guong0', q.x, q.y, 75, 192); });
@@ -218,6 +228,24 @@ Object.assign(P, {
     if (f.name && meP && Math.hypot(meP.x - f.x, meP.y - f.y) < 210) this.outlined(f.name, Math.round(f.x), Math.round(f.y + 28), f.shade ? '#d9b8ff' : '#ffe9b8', 10);
     f.tall = tall;
   },
+  // Flares: a ball of fire goes up on a crooked line of smoke, bursts, and hangs there glowing.
+  drawFlares(dt, t) {
+    const c = this.ctx, put = (col, x, y, w, h = w) => { c.fillStyle = col; c.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, w, h); };
+    this.flares = this.flares.filter(f => (f.t += dt) < 5.2);
+    for (const f of this.flares) {
+      const up = Math.min(1, f.t / .9), high = 330 * (1 - (1 - up) ** 2), sink = Math.max(0, f.t - 1) * 9, bend = h => Math.sin(h * .021 + f.x) * 7 + h * .05, fade = clamp((5.2 - f.t) / 1.4, 0, 1);
+      for (let h = 20, n = 0; h < high; h += 7, n++) {   // smoke: puffs of uneven size that spread, lean with the wind and thin out
+        const age = f.t - h / 330 * .9, r = Math.abs(Math.sin(n * 12.9898 + f.x) * 43758.5453) % 1, w = 3 + r * 4 + Math.min(16, age * (3 + r * 5)); if (age < 0 || r < age * .16) continue;
+        const x = f.x + bend(h) + age * (5 + r * 9) + Math.sin(h * .05 + age) * age * 3, y = f.y - 20 - h - age * 3;
+        c.globalAlpha = clamp(.55 - age * .12, 0, .55) * fade; put(r > .6 ? '#e4dcdc' : '#b3a8b0', x - w / 2, y, w, w * .72); if (w > 8) { put('#8d828e', x - w / 2 + 2, y + w * .5, w - 4, 2); }
+      }
+      const x = f.x + bend(high), y = f.y - 20 - high + sink, burst = f.t > .9, r = burst ? 7 + Math.sin(t * 23 + f.x) * 1.5 : 4;
+      if (!this.reduced) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (burst ? .34 : .2) * fade; const g = c.createRadialGradient(x, y, 2, x, y, burst ? 120 : 46); g.addColorStop(0, '#ffb46a'); g.addColorStop(.35, '#c2432a'); g.addColorStop(1, 'rgba(60,10,10,0)'); c.fillStyle = g; c.fillRect(x - 120, y - 120, 240, 240); c.globalCompositeOperation = 'source-over'; }
+      c.globalAlpha = fade; put('#c2301c', x - r - 2, y - r - 2, r * 2 + 4); put('#ff7a3a', x - r, y - r, r * 2); put('#ffe6a8', x - r / 2, y - r / 2, r);
+      if (burst) for (let k = 0; k < 9; k++) { const a = k * .7 + f.x, q = Math.min(1, (f.t - .9) * 1.6), l = (24 + k % 3 * 13) * q; if (q < 1 || Math.sin(t * 9 + k * 2.3) > .2) put(k % 2 ? '#ffcf6a' : '#ff8a4a', x + Math.cos(a) * l, y + Math.sin(a) * l * .8 + q * q * 12 + (f.t - 1) * 8, 4 - (k % 2) * 2); }
+    }
+    c.globalAlpha = 1;
+  },
   // Words and arrows over everything that stands.
   trekOver(s, me, t, inView) {
     const c = this.ctx, v = s.tale, meP = s.players[me]; if (!v) return;
@@ -226,7 +254,8 @@ Object.assign(P, {
     const bounce = Math.round(Math.abs(Math.sin(t * 4)) * -7);
     const pin = (x, y, color) => { const b = boxAt(c, x, y + bounce); for (let k = 0; k < 9; k++) b(INK, -10 + k, -20 + k * 2, 21 - k * 2, 4); b(INK, -11, -24, 23, 7); b(color, -9, -22, 19, 5); for (let k = 0; k < 7; k++) b(color, -8 + k, -17 + k * 2, 17 - k * 2, 2); b('rgba(255,255,255,.6)', -7, -21, 6, 3); };
     (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 80)) return; const near = v.near === k; if (!near) pin(q.x, q.y - 62, q.main ? '#ffcf40' : '#a9f0ff'); });
-    for (const m of v.marks || []) if (m && inView(m.x, m.y, 60) && !(v.spots || []).some(q => !q.off && Math.hypot(q.x - m.x, q.y - m.y) < 70)) pin(m.x, m.y - 58, '#ffcf40');
+    if (v.plates) for (const q of v.plates.list) if (!q.on && inView(q.x, q.y, 60)) pin(q.x, q.y - 54, '#ffcf40');
+    for (const m of v.plates ? [] : v.marks || []) if (m && inView(m.x, m.y, 60) && !(v.spots || []).some(q => !q.off && Math.hypot(q.x - m.x, q.y - m.y) < 70)) pin(m.x, m.y - 58, '#ffcf40');
     const q = v.busy;
     if (q) { c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(q.x, q.y - 14, 34, 0, TAU); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#ffcf40'; c.beginPath(); c.arc(q.x, q.y - 14, 34, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); c.stroke(); }
     else { const n = v.spots?.[v.near]; if (n && !n.off) { const key = this.pad ? 'ĐÁNH' : 'E', y = n.y - 58; c.font = '900 13px VN, sans-serif'; const w = c.measureText(n.act).width + (this.pad ? 62 : 38), x = Math.round(n.x - w / 2); c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, this.pad ? 46 : 20, 18); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(key, x + (this.pad ? 25 : 12), y + 2); c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + (this.pad ? 54 : 28), y + 2); } }
@@ -290,7 +319,7 @@ Object.assign(P, {
     const c = this.ctx, {x: TX, w: TW, y: TY} = this.top, chief = s.dg && s.players.some(p => p.alive && p.tankId === 'mob' && !p.mood && MOBS[p.kind]?.big), R = rankOf(s);
     if (v.goal !== this.goalText) { this.goalText = v.goal; this.goalAt = 1.6; } this.goalAt = Math.max(0, (this.goalAt || 0) - dt);
     let y = TY + (chief ? 58 : s.dg?.hunt ? 6 : 34);
-    if (v.goal && !v.held) {
+    if (v.goal && !v.held && !(s.party && !s.players[me]?.alive)) {
       const size = this.fit(15); c.font = '900 ' + size + 'px VN, sans-serif'; const w = Math.min(TW, c.measureText(v.goal).width + 54), hot = this.goalAt > .9 && Math.floor(t * 10) % 2, in_ = this.goalAt > 1.4 ? (this.goalAt - 1.4) * 60 : 0;
       c.fillStyle = 'rgba(16, 12, 26, .86)'; c.fillRect(TX - w / 2, y - in_, w, 28); c.fillStyle = hot ? '#ffffff' : R.color; c.fillRect(TX - w / 2, y - in_, w, 2); c.fillRect(TX - w / 2, y + 26 - in_, w, 2);
       glyph(c, ['  #  ', ' ### ', '#####', ' ### ', '  #  '], TX - w / 2 + 17, y + 14 - in_, R.color, 2);
@@ -334,6 +363,11 @@ Object.assign(P, {
     const play = n => { const now = performance.now(), last = this.played ??= {}; if (now - (last[n] || 0) > 70) { last[n] = now; this.sound(n); } }, say = (text, color, ttl = 1.4) => this.labels.push({x, y: y - 44, text, color, ttl}), shake = v => { if (!calm && close) this.shake = Math.max(this.shake, v); };
     const shout = (text, color) => { this.banner = {text: String(text).toUpperCase(), ttl: 2.6}; this.bannerColor = color; }, spray = (n, colors, speed, size = 4, life = .5, up = 60) => { for (let k = 0; k < (calm ? n / 3 : n); k++) { const a = Math.random() * TAU, v = speed * (.35 + Math.random() * .65); this.particles.push({x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, ttl: life * (.6 + Math.random() * .4), color: colors[k % colors.length], size}); } };
     switch (type) {
+      case 'phaohieu': {   // a flare goes up from whoever still stands
+        const ours = me && this.s.players[player]?.team === me.team; if (!ours && Math.hypot(me.x - x, me.y - y) > 1500) return true;
+        if (ours) shout('PHÁO HIỆU! ' + (this.s.party?.flares ? 'CÒN ' + this.s.party.flares + ' QUẢ' : 'QUẢ CUỐI CÙNG'), '#ff9a5a');
+        (this.flares ??= []).push({x, y, t: 0, ours}); play('goi'); return true;
+      }
       case 'nghi': if (item) shout(item, '#8dffb0'); play('co'); spray(16, ['#8dffb0', '#ffffff'], 90, 3, .7, 70); return true;
       case 'vaxe': play('vung'); spray(6, ['#b7874f', '#6b4428', '#ffffff'], 120, 4, .3); return true;
       case 'thung': if (!item && player === -1 && this.s.dg?.trek) { play('no'); this.blast('bui', x, y, 110, {heavy: true}); spray(26, ['#b7874f', '#6b4428', '#dcb277'], 240, 6, .7, 110); shake(.6); return true; } break;

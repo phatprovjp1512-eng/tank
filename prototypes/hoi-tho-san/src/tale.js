@@ -24,7 +24,7 @@
       this.e = engine; this.s = engine.state; this.d = engine.dungeon || null; this.quest = quest;
       this.auto = false;       // tests and parties without a player: nobody has to press anything
       this.held = false; this.go = false; this.dt = 0; this.clock = 0; this.said = 0; this.side = []; this.calls = [];
-      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: null, title: '', extra: [], left: 0};
+      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: null, plates: null, title: '', extra: [], left: 0};
       this.main = script.call(this, this, this.d);
     }
     // ---- The clock. The engine calls this once a step, also while the world stands still.
@@ -106,6 +106,24 @@
     use2() { const q = this.v.spots[this.v.near]; if (!q || this.held) return false; this.start(q, this.me); return true; }
     start(q, by) { this.byWhom = by; if (q.secs) { this.busyAt = q; } else this.finish(q); }
     finish(q) { q.done = true; q.by = this.byWhom; if (!q.stay) this.drop(q); else q.done = false; if (q.run) this.also(q.run.call(this, q)); this.e.emit?.('xongviec', q, 0); }
+
+    // ---- Work for several at once: a place for each, and it only moves while enough of them stand there.
+    // Whoever is down is not waited for, so nobody gets stuck. Bots take their places (Trek.follow) and leave one for the player.
+    *together(text, places, {secs = 1.2, r = 46, look = '', note = '', each = null} = {}) {
+      const w = this.v.plates = {list: places.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 1, r, look};
+      for (let still = 0; w.p < 1;) {
+        const up = this.heroes().filter(h => h.alive && !h.air && !h.down), free = [...up]; w.n = 0;
+        for (const q of w.list) { q.on = free.filter(h => gap(h, q) < r).sort((a, b) => gap(a, q) - gap(b, q))[0] || null; if (q.on) { free.splice(free.indexOf(q.on), 1); w.n++; } }
+        w.need = Math.max(1, Math.min(w.list.length, up.length));
+        const all = w.n >= w.need, me = this.me, was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
+        this.goal(text + ' · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on));
+        // Everybody is waiting for one person: say so, kindly.
+        still = !all && w.n === w.need - 1 && me?.alive && !w.list.some(q => q.on === me) ? still + this.dt : 0;
+        this.note(still > 1.5 ? 'Còn thiếu mỗi bạn. Đứng vào chỗ trống là được' : note);
+        yield;
+      }
+      this.v.plates = null; this.note('');
+    }
 
     // ---- People: they stand, walk, follow. Nothing hurts them.
     // sheet and kind: which picture; act: 'dung' | 'di' | 'vui' | 'so'.

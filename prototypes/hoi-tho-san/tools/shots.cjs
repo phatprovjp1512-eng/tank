@@ -23,7 +23,7 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   if(/^board|detail/.test(kind)){await goto('bang');await p.waitForTimeout(kind==='board'?2600:700);if(kind==='board2'){const el=await p.$('.job-card');await el.hover();await p.waitForTimeout(200)}if(kind==='detail'){await p.evaluate(()=>{const c=document.getElementById('all-jobs');if(!c.checked)c.click()});await p.waitForTimeout(300);await p.click('[data-job="'+quest+'"]');await p.waitForTimeout(2200)}await snap();return ctx.close()}
   await goto('cua');await p.waitForTimeout(900);
   if(kind==='portal'){await snap();return ctx.close()}
-  await p.click(await p.$('#dungeon-mates')?'#dungeon-mates':'#dungeon-solo');
+  if(await p.$('#call-mates')){await p.click('#call-mates');await p.waitForSelector('#go-trip',{timeout:5000})}await p.click('#go-trip');
   if(list.includes('warp')){await p.waitForTimeout(420);await snap('warp')}
   await p.waitForFunction(()=>window.__e?.tale,null,{timeout:6000});
   let at=0;

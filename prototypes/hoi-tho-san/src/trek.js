@@ -400,7 +400,10 @@
       [...list, ...more].forEach((kind, k) => {
         const c = where[k % where.length]; out.left++;
         this.later.push({t: k * (o.gap ?? 0.12), run: () => {
-          const q = this.openNear(c, o.lo ?? 0, o.hi ?? 120) || this.closest(c) || c;
+          // On ground the party can walk to: never behind a door that is still locked.
+          const home = this.piece(this.standing()[0] || this.heroes[0]); let q = null;
+          for (let n = 0; n < 10 && !q; n++) { const w = this.openNear(c, o.lo ?? 0, o.hi ?? 120); if (!w) break; if (n > 8 || !home || this.piece(w) === home || this.pads.length) q = w; }
+          q ||= this.closest(c) || c;
           this.mark({k: 'spawn', x: q.x, y: q.y, r: MOBS[kind].r + 8, d: RULES.spawn});
           this.later.push({t: RULES.spawn, run: () => {
             out.left--;
@@ -466,6 +469,8 @@
       for (const q of this.s.dg.trek.things) q.t += dt;
     }
     stepMobs(dt) {
+      // A guard shut in behind a lock cannot take part: he goes back to his round.
+      if (this.plan.beats) { const home = this.piece(this.standing()[0] || this.heroes[0]); for (const m of this.mobs) { if (!m.round || m.up || m.gone) continue; m.shut = !!home && !!this.piece(m.p) && this.piece(m.p) !== home; if (m.shut && !m.calm) { m.ease(1); m.hot = false; m.doubt = 0; m.p.act = ACT.idle; m.gen = m.beat(); if (this.stealth && !this.eyes.some(e => e.m === m)) this.eyes.push({m, x: m.p.x, y: m.p.y, a: 0, r: 250, w: 0.5, rays: [], doubt: 0}); } } }
       if (this.stealth) this.watch(dt); else this.sense(dt);
       Dungeon.prototype.stepMobs.call(this, dt);
       for (const t of this.traps) {
@@ -520,7 +525,8 @@
     // ---- Eyes: guards who look one way, and get surer the longer they look
     guard(round, from = 0, kind = 'linh') { const at = round[from % round.length], m = this.spawn(kind, at.x, at.y); if (!m) return null; m.round = round; m.from = from; m.doubt = 0; m.ease(1); m.p.act = ACT.idle; m.gen = m.beat(); m.pack = {}; this.eyes.push({m, x: at.x, y: at.y, a: 0, r: 250, w: 0.5, rays: [], doubt: 0}); return m; }
     watch(dt) {
-      const up = this.standing();
+      // With a player in the party the guards only look for the player: nobody loses a quiet trip to a clumsy bot.
+      const real = this.heroes.some(h => !h.bot), up = this.standing().filter(h => !real || !h.bot);
       this.alert = 0;
       for (const e of this.eyes) {
         const m = e.m, p = m.p;
@@ -529,7 +535,7 @@
         // How far the light reaches, along eleven rays (not all of them every tick).
         const k = e.n = ((e.n || 0) + 1) % 11, a = p.a + (k / 10 - 0.5) * 2 * e.w; e.rays[k] = this.reach(p, a, e.r, 4);
         let sure = 0;
-        for (const h of up) {
+        for (const h of m.shut ? [] : up) {
           const g = gap(h, p), i = this.heroes.indexOf(h), dark = this.s.terrain[Math.floor(h.x / T) + Math.floor(h.y / T) * COLS] === 'b';
           const seen = g < (dark ? 60 : e.r) && Math.abs(turn(Math.atan2(h.y - p.y, h.x - p.x) - p.a)) < e.w + 0.06 && this.clear(p, h, 4), loud = !dark && this.clock - this.noise[i] < 0.3 && g < 260;
           if (seen || g < 40 && !dark) { sure = Math.max(sure, g < 90 ? 3.2 : 1.9 - g / e.r); m.tgt = h; m.heard = {x: h.x, y: h.y}; }
@@ -546,7 +552,8 @@
       if (this.alarmed) return;
       this.alarmed = true; this.seenAt = this.clock; this.stealth = false;
       this.e.emit('baodong', m?.p || this.heroes[0], -1);
-      for (const q of this.mobs) if (q.calm && gap(q.p, m?.p || this.heroes[0]) < 900) { q.ease(0); q.hot = true; q.gen = (function* () { yield* this.pose(ACT.idle, roll(0.2, 0.6), () => this.face(this.toward())); yield* this[this.kind](); }).call(q); }
+      const home = this.piece(this.standing()[0] || this.heroes[0]);   // one shut in behind a locked door sleeps through it
+      for (const q of this.mobs) if (q.calm && gap(q.p, m?.p || this.heroes[0]) < 900 && (!home || this.piece(q.p) === home || q === m)) { q.ease(0); q.hot = true; q.gen = (function* () { yield* this.pose(ACT.idle, roll(0.2, 0.6), () => this.face(this.toward())); yield* this[this.kind](); }).call(q); }
       this.eyes.length = 0;
       this.onAlarm?.(m);
     }
@@ -609,10 +616,20 @@
       }
       return this.pieces[Math.floor(q.x / T) + Math.floor(q.y / T) * COLS] || 0;
     }
+    // Its own place when something takes several people. One is left for the player: the nearest, or the one they stand on.
+    seat(p, i) {
+      const w = this.v?.plates; if (!w) return null;
+      const lead = this.heroes.find(q => q.alive && !q.bot);
+      if (lead) { const by = w.list.slice().sort((a, b) => gap(a, lead) - gap(b, lead))[0]; if (!w.mine || gap(w.mine, lead) > gap(by, lead) + 110 || by.on === lead) w.mine = by; } else w.mine = null;
+      w.who = (w.who || []).map((k, n) => k !== null && k !== undefined && this.heroes[k]?.alive && this.heroes[k].bot && w.list[n] !== w.mine ? k : null);
+      let n = w.who.indexOf(i);
+      if (n < 0) { n = w.list.map((q, k) => k).filter(k => (w.who[k] ?? null) === null && w.list[k] !== w.mine).sort((a, b) => gap(w.list[a], p) - gap(w.list[b], p))[0] ?? -1; if (n >= 0) w.who[n] = i; }
+      return n >= 0 ? w.list[n] : null;
+    }
     follow(p, i, h) {
-      const lead = this.heroes.find(q => q.alive && !q.bot), down = this.heroes.find(q => q.down);
-      if (lead && !lead.air && !lead.hop && gap(lead, p) > 1300) { const q = this.openNear(lead, 60, 150) || lead; p.x = q.x; p.y = q.y; this.hero[i].prev = null; if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
-      let goal = down, near = 30;
+      const lead = this.heroes.find(q => q.alive && !q.bot), down = this.heroes.find(q => q.down), seat = !down && this.seat(p, i);
+      if (!seat && lead && !lead.air && !lead.hop && gap(lead, p) > 1300) { const q = this.openNear(lead, 60, 150) || lead; p.x = q.x; p.y = q.y; this.hero[i].prev = null; if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
+      let goal = down || seat, near = down ? 30 : 9;
       if (!goal && lead) { goal = lead; near = 92 + 26 * i; }
       if (!goal) { goal = this.errand(p); near = 8; }
       if (goal && this.pads.length && this.piece(p) && this.piece(goal) && this.piece(goal) !== this.piece(p)) {

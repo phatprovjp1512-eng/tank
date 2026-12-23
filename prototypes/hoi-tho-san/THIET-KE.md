@@ -1,4 +1,4 @@
-# Hội Thợ Săn (bản chơi thử 2)
+# Hội Thợ Săn (bản chơi thử 3)
 
 **Một câu:** Cô Mận ở bàn tiếp tân đọc việc trong ngày, bạn chọn một việc, cổng đổi màu theo cấp, và mỗi việc là một kiểu thám hiểm khác với một câu chuyện riêng.
 
@@ -6,24 +6,29 @@ Game thật trong `dist/` không đổi gì. Chỉ đưa vào khi chủ dự án
 
 ## Vòng chơi
 
-Vào Hội, chọn tướng → tới bàn, Cô Mận nói "Nhiệm vụ của ngày hôm nay là…", sáu thẻ việc lật ra theo cấp B, A, S → nhận việc → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội: chuyện để lại một món trên kệ, Cô Mận nhắc lại việc bạn đã chọn.
+Vào Hội, chọn tướng → tới bàn, Cô Mận nói "Nhiệm vụ của ngày hôm nay là…", sáu thẻ việc lật ra theo cấp B, A, S → nhận việc → rủ cho đủ người, ai nhận lời thì ra đứng chờ trước cổng → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội: chuyện để lại một món trên kệ, Cô Mận nhắc lại việc bạn đã chọn.
 
-| Cấp | Cổng | Đồng Cổ | Ý |
-| --- | --- | --- | --- |
-| B | xanh lá | 16 | làm quen, khoảng 5 phút |
-| A | xanh dương | 30 | hai việc cùng lúc, khoảng 7 phút |
-| S | đỏ | 45 | khó, sai là trả giá |
-| Bí mật | tím | 60 | mở bằng ba mảnh thư tím giấu trong các chuyến khác |
+| Cấp | Cổng | Tối thiểu | Đồng Cổ | Ý |
+| --- | --- | --- | --- | --- |
+| B | xanh lá | 1 người | 16 | việc đơn giản: hộ tống, tìm đồ, giao đồ, dắt đàn, 2–5 phút |
+| A | xanh dương | 2 người | 30 | săn trùm hoặc giữ chỗ, có đoạn hai người phải làm cùng lúc |
+| S | đỏ | 4 người | 45 | khó, sai là trả giá, có đoạn cả bốn người phải làm cùng lúc |
+| Bí mật | tím | 4 người | 60 | mở bằng ba mảnh thư tím giấu trong các chuyến khác |
 
-Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc săn trùm mỗi cấp. Không điểm danh, không đếm ngược: hôm sau việc cũ quay lại. Bản thử có thêm nút mở hết mười bốn việc để chơi cho nhanh.
+Đi nhiều hơn số tối thiểu thì được, tối đa bốn. Thiếu người thì cổng chưa mở: bấm vào từng tướng trong quán để rủ, hoặc bấm gọi giùm ở cổng. Người được rủ do máy chơi, tới khi các chuyến này chơi mạng được.
 
-## Mười bốn chuyến
+Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc săn trùm mỗi cấp. Không điểm danh, không đếm ngược: hôm sau việc cũ quay lại. Bản thử có thêm nút mở hết mười bảy việc để chơi cho nhanh.
+
+## Mười bảy chuyến
 
 | Việc | Cấp | Kiểu | Câu hỏi của chuyến | Lựa chọn cuối |
 | --- | --- | --- | --- | --- |
-| Con Nhớt Nuốt Xe Hàng | B | săn trùm trong đất mở | nó đang ở đâu? | để lại một xe gạo / chở hết về |
 | Nhớt Con Lạc Mẹ | B | xứ nhớt, dắt Bé Nhớt | tách bầy ra trước khi chúng gộp lại | trả Bé cho mẹ / cho Bé về Hội |
 | Chuyến Hàng Biết Ngáy | B | hộ tống xe trâu | đi trước dọn đường hay ở lại giữ xe? | mở thùng / giao đúng hẹn |
+| Cụ Rùa Để Quên Đồ | B | tìm đồ theo câu đố | câu này tả chỗ nào? | nói thật / lén lấy xuống cho cụ vui |
+| Tô Phở Còn Nóng | B | giao đồ | chạy cho nóng hay nép gió? | ăn chung / về ngay |
+| Sáu Con Vịt Con | B | tìm và dắt đàn | gom hết rồi về, hay về từng đợt? | con cóc lạc bầy: cho ở chung / dắt ra ao |
+| Con Nhớt Nuốt Xe Hàng | A | săn trùm trong đất mở | nó đang ở đâu? | để lại một xe gạo / chở hết về |
 | Tơ Giăng Kín Lối | A | săn trùm | | để lại một góc tơ / cắt hết |
 | Tiếng Động Dưới Đầm | A | săn trùm | | vá mai cho nó / đem mai về |
 | Ông Thợ Không Chịu Nguội | A | săn trùm | | đưa ông về / để ông ngồi bên giếng |
@@ -32,9 +37,25 @@ Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc s
 | Tượng Đá Biết Đi | S | săn trùm | | nói dối cho nó ngủ / dựng lại cổng |
 | Người Canh Mộ | S | săn trùm | | gác thay một đêm / đem chuông về |
 | Xuống Tận Đáy | S | Hầm Ngục ba tầng của thiết kế cũ | dừng ở đâu? | lên với từng này / xuống tiếp |
-| Người Cuối Cùng Trên Đảo | S | máy bay, nhảy dù, chạy bo 20 người | tin người lạ được không? | bắt tay / không tin ai |
+| Đội Cuối Cùng Trên Đảo | S | máy bay, nhảy dù, năm đội bốn người | cho người lạ đi ké không? | giữ Sáo lại, cả đảo kéo tới / để Sáo ra bến |
 | Cuốn Sổ Nợ | S | lẻn vào phủ, tránh tầm nhìn | đi vòng hay hạ lính? | ném sổ vào lò / ôm sổ xông ra |
 | Hội Ở Bên Kia | Bí mật | thế giới gương, đánh bóng của mình | nó đánh y như mình | đưa cô về / hẹn quay lại |
+
+## Đoạn cả đội cùng làm
+
+Số người tối thiểu phải có lý do trong chuyến, không chỉ là cái khoá ở cổng. Mỗi chuyến A, S có truyện có ít nhất một đoạn cần mỗi người một chỗ cùng lúc:
+
+| Chuyến | Việc | Chỗ |
+| --- | --- | --- |
+| Tàu Hải Âu | quay tời hạ ván sang tàu cướp | 2 tời |
+| Làng Dưới | kéo cột cái nhà chung cho thẳng; mở hai cổng cùng lúc | 2 tời; cổng tây và cổng đông |
+| Cuốn Sổ Nợ | kéo bốn dây xích mở phòng sách | 4 góc đại sảnh |
+| Hội Ở Bên Kia | đứng vào bốn dấu chân đối diện bốn cái bóng | 4 dấu chân |
+| Đảo | đi chung một đội, gọi nhau về bằng hai quả pháo hiệu | cả trận |
+
+Luật của đoạn này (`*together` trong `src/tale.js`): đứng đủ thì chạy, thiếu thì tụt lại; ai gục thì khỏi chờ; máy tự vào chỗ và chừa chỗ gần người chơi nhất; đứng thiếu mỗi mình người chơi thì nhắc.
+
+**Đảo chơi theo đội** (`src/squads.js`): cả đội nhảy theo người đầu tiên. Gục thì đồng đội bắn pháo hiệu, tám giây sau nhảy dù xuống cạnh họ; mỗi đội hai quả. Cả đội gục là hết chuyến. Vào hai đội cuối là xong việc.
 
 ## Luật kể chuyện
 
@@ -58,13 +79,14 @@ Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc s
 
 | Tệp | Giữ |
 | --- | --- |
-| `src/quests.js` | cấp, màu cổng, mười bốn việc, việc của từng ngày, lời chào khi về, món quà để trên kệ |
+| `src/quests.js` | cấp, số người tối thiểu, màu cổng, mười bảy việc, việc của từng ngày, lời chào khi về, món quà để trên kệ |
 | `src/tale.js` | khung kể chuyện: lời thoại, lựa chọn, mục tiêu, vật dùng được |
-| `src/tales.js`, `src/hunts.js` | kịch bản từng chuyến |
+| `src/tales.js`, `src/tales-light.js`, `src/hunts.js` | kịch bản từng chuyến |
+| `src/squads.js` | đảo chơi theo đội: nhảy chung, đi chung, pháo hiệu, xếp hạng đội |
 | `src/trek.js`, `src/places.js`, `src/trek-art.js` | luật, bản đồ và hình của các chuyến có truyện |
 | `src/land.js`, `src/hunt.js`, `src/hunt-art.js` | đất mở và luật đi săn |
 | `src/tale-ui.js` | khung thoại, thẻ việc, trang kết, hiệu ứng qua cổng |
-| `sprites/` | người, cướp biển, lính gác, đầu đảng; `build.py` vẽ lại được |
+| `sprites/` | người, cướp biển, lính gác, đầu đảng, nhà, tháp, đồ vật; `build.py` vẽ lại được. Cách vẽ cho ra chất liệu: skill `tank-rush-material` |
 | `game.patch` | phần đổi trong các tệp có sẵn của game |
 
 Tiến trình lưu riêng, khoá bắt đầu bằng `rushsan-`.
@@ -83,24 +105,30 @@ HUNT=/tmp/hoi-tho-san node prototypes/hoi-tho-san/tools/run-bots.cjs tau 3 5
 HUNT=/tmp/hoi-tho-san node prototypes/hoi-tho-san/tools/play-through.cjs
 ```
 
-`check-places.cjs` xem mọi điểm trên bản đồ có tới được không (sáu điểm bên kia sông ở Xứ Nhớt phải nhảy nấm). `shots.cjs` chụp từng cảnh.
+`check-places.cjs` xem mọi điểm trên bản đồ có tới được không (sáu điểm bên kia sông ở Xứ Nhớt phải nhảy nấm). `shots.cjs` chụp từng cảnh. Đảo có năm đội nên có công cụ riêng: `run-island.cjs` cho máy đánh cả trận, `shots-island.cjs` chụp từ lúc lên máy bay tới trang kết.
 
 ## Đã đo (23/12/2026, bot tự chơi, không phải người)
 
-Tám chuyến có truyện, đi một mình, hai người và ba người, cả hai lựa chọn; sáu chuyến săn, một mình và ba người.
+Mười sáu chuyến ngoài đảo: 314 lượt, nửa đi đúng số người tối thiểu, nửa đi bốn người, cả hai lựa chọn, đủ bảy tướng. Thắng 312, thua 1 (Song Kiếm đi với Hiệp Sĩ, chuyến Ông Thợ Không Chịu Nguội), kẹt 1. Lượt kẹt là đồng đội máy phân vân giữa hai mục tiêu khi không có người chơi dẫn; đã sửa, chạy lại đúng lượt đó và 38 lượt săn khác đều thắng.
 
-| Chuyến | Phút trong game | Ghi chú |
-| --- | --- | --- |
-| Nhớt Con Lạc Mẹ | 1,4–2,0 | bot không đọc thoại, người chơi sẽ lâu hơn |
-| Hội Ở Bên Kia | 1,6–3,9 | |
-| Đêm Tiệc Trên Tàu Hải Âu | 1,9–2,9 | |
-| Cuốn Sổ Nợ | 1,7–3,2 | Song Kiếm đi một mình thua cả 2; Song Kiếm và Hiệp Sĩ đi đôi thua 1 |
-| Chuyến Hàng Biết Ngáy | 2,8–3,5 | |
-| Đêm Ở Làng Dưới | 2,4–4,8 | |
-| Sáu chuyến săn | 3,1–7,2 | Song Kiếm một mình thua 2 |
-| Người Cuối Cùng Trên Đảo | 5,2–6,2 | |
-| Xuống Tận Đáy | 15–20 cả ba tầng, 5–7 nếu lên sau tầng một | Song Kiếm một mình thua 1 |
+| Chuyến | Phút trong game: nhanh nhất · thường · lâu nhất |
+| --- | --- |
+| Nhớt Con Lạc Mẹ | 1,4 · 1,6 · 2,0 |
+| Tô Phở Còn Nóng | 1,6 · 1,9 · 2,4 |
+| Sáu Con Vịt Con | 1,5 · 2,1 · 2,7 |
+| Chuyến Hàng Biết Ngáy | 2,7 · 3,1 · 3,7 |
+| Cụ Rùa Để Quên Đồ | 2,3 · 3,2 · 4,7 |
+| Đêm Tiệc Trên Tàu Hải Âu | 1,8 · 2,4 · 3,1 |
+| Đêm Ở Làng Dưới | 2,7 · 3,4 · 4,1 |
+| Bốn chuyến săn cấp A | 2,1 · 4,0 · 5,8 |
+| Hai chuyến săn cấp S | 3,2 · 4,2 · 5,0 |
+| Cuốn Sổ Nợ | 1,8 · 2,4 · 2,9 |
+| Hội Ở Bên Kia | 1,8 · 2,1 · 2,5 |
+| Xuống Tận Đáy | 14–19 cả ba tầng, khoảng 5 nếu lên sau tầng một |
+| Đội Cuối Cùng Trên Đảo | 4,4–6,9 |
 
-Không lượt nào kẹt, không lỗi. Trình duyệt thật: đọc bảng, nhận việc, qua cổng, trả lời, về Hội, bằng bàn phím, chuột và chạm. Vẽ một khung hình khoảng 1–2 mili giây trên máy thử.
+Bot không đọc thoại, người chơi sẽ lâu hơn. Chuyến đảo: 27 trận năm đội bốn máy, đội mình nhất 9, nhì 7 (qua chuyến), còn lại hạng ba tới năm.
 
-Chưa có: chơi mạng cho các chuyến này, thử trên điện thoại thật, người thật chơi. Thời gian ghi trên thẻ việc là ước lượng.
+Trình duyệt thật: thiếu người thì cổng không cho đi, rủ người, đọc bảng, nhận việc, qua cổng, trả lời, gục rồi nhảy dù về, cả đội gục, trang kết, về Hội; bằng bàn phím, chuột và chạm. Vẽ một khung hình khoảng 1–3 mili giây trên máy thử.
+
+Chưa có: chơi mạng cho các chuyến này (đồng đội là máy), thử trên điện thoại thật, người thật chơi. Thời gian ghi trên thẻ việc là ước lượng.

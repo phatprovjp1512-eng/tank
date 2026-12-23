@@ -21,6 +21,11 @@
     // Home: the arch opens and the last words are put down.
     home(at, text, way) { this.goal('Xong việc! Bước vào cổng để về Hội', at); this.end(text, way); this.d.openGate(at); }
   });
+  // Windlasses, one for each person: the crank turns with the work. The place to stand is beside the crank.
+  const winches = (d, places, o = {}) => {
+    const list = places.map(q => d.thing('toi', q.x, q.y, {turn: 0, ...o}));
+    return {at: list.map(q => d.inside(q.x + 44, q.y + 10, 16)), turn: (w, by) => { list.forEach((q, n) => { if (w.list[n].on || by < 0) q.turn = Math.max(0, q.turn + Math.sign(by) * d.t.dt * 4.2); }); if (by > 0 && (d.creak = (d.creak || 0) + d.t.dt) > 0.32) { d.creak = 0; d.e.emit('dap', list[0], -1); } }, off: () => list.forEach(q => d.unthing(q))};
+  };
   const leave = (d, f) => { f.follow = null; d.t.v.folk = d.t.v.folk.filter(o => o !== f); };
   // Somebody big from the monster sheets, standing about as a person.
   const beast = (t, kind, x, y, o = {}) => t.folk(kind, x, y, {sheet: 'q', kind, ...o});
@@ -330,8 +335,10 @@
     lay.forEach(q => t.drop(q)); t.v.bars = [];
     ship.broken = 1; t.goal('Dọn sạch boong'); yield* t.clear(...crew);
     t.prize(); yield* t.wait(0.4);
-    d.plan.planks.forEach(k => d.unbolt(k)); ship.planks = 0.01; t.also((function* () { while (ship.planks < 1) { ship.planks = Math.min(1, ship.planks + t.dt * 1.6); yield; } d.e.emit('dap', P.van0, -1); d.e.emit('dap', P.van1, -1); })());
-    yield* t.say('thuytruong', 'Cột buồm gãy rồi, chúng hết chạy! Bắc ván, qua hỏi tội!');
+    yield* t.say('thuytruong', 'Cột buồm gãy rồi, chúng hết chạy! Hạ ván, qua hỏi tội!', 'Ván treo bằng hai cái tời. Mỗi người một cái, quay một lượt, lệch nhau là ván rớt xuống biển.');
+    const toi = winches(d, [{x: P.van0.x + 150, y: P.van0.y + 92}, {x: P.van1.x + 150, y: P.van1.y + 92}]);
+    yield* t.together('Quay hai cái tời, hạ ván', toi.at, {secs: 1.8, note: 'Mỗi người một tời', each: (w, by) => { toi.turn(w, by); ship.planks = Math.max(0.01, w.p); }});
+    ship.planks = 1; d.plan.planks.forEach(k => d.unbolt(k)); d.e.emit('dap', P.van0, -1); d.e.emit('dap', P.van1, -1);
     t.goal('Chạy qua ván, lên tàu cướp', P.sang0, P.sang1);
     yield* t.until(() => t.heroes().some(h => h.alive && h.y < 18.4 * T));
     d.rest({x: P.sang0.x, y: P.sang0.y - 20}, 'Tàu Cá Nóc');
@@ -415,6 +422,10 @@
     yield* t.wait(0.4);
     yield* t.say('truonglang', 'Đêm nào chúng cũng chạy ngang làng. Húc đổ rào, húc đổ nhà, rồi chạy tiếp.', 'Gom gỗ đi, trời sắp tối. Mỗi cái rào ba khúc, mỗi cái bẫy hai khúc.');
     yield* t.say('beti', 'Con nghe tụi nó khóc đó. Mà hổng ai tin con.');
+    yield* t.say('truonglang', 'Khoan, cột cái nhà chung xiêu rồi, bão tháng trước đó. Hai người hai bên, quay tời một lượt cho nó đứng thẳng lại!');
+    const toi = winches(d, [{x: P.dinh.x - 244, y: P.dinh.y + 26}, {x: P.dinh.x + 196, y: P.dinh.y + 26}]);
+    yield* t.together('Dựng thẳng cột cái Nhà Chung', toi.at, {secs: 1.6, note: 'Mỗi người một tời', each: toi.turn});
+    dinh.max += 160; dinh.hp = dinh.max; d.e.emit('dap', P.dinh, -1); d.e.emit('go', {x: P.dinh.x, y: P.dinh.y - 60}, 0, 'NHÀ CHUNG CHẮC HƠN'); toi.off();
     let go = false; const gong = t.put({x: P.truong.x + 60, y: P.truong.y + 6, act: 'Đánh kẻng cho đêm xuống luôn', secs: 0.8, r: 56, run: function* () { go = true; yield; }}); d.thing('keng', P.truong.x + 60, P.truong.y - 14);
     let left = 80; const sun = t.bar('TRỜI CÒN SÁNG', () => left / 80, '#ffe27a');
     while (left > 0 && !go) {
@@ -442,6 +453,7 @@
     yield* t.say('truonglang', 'Trốn cái gì thì cũng phải qua làng này! Mở cổng là mất nhà đó!');
     const k = yield* t.ask('beti', 'Mở cổng cho tụi nó chạy qua đi mà!', [{t: 'Mở toang hai cổng', s: 'Rào Đông, rào Tây hạ xuống hết'}, {t: 'Đóng chặt, giữ làng', s: 'Cái gì tới thì đánh cái đó'}]);
     if (k === 0) {
+      jobs.forEach(q => t.drop(q)); yield* t.together('Mở cổng Tây và cổng Đông cùng một lúc', [d.inside(west.x + 84, west.y, 20), d.inside(east.x - 84, east.y, 20)], {secs: 0.9, r: 62, note: 'Chia nhau: người cổng Tây, người cổng Đông'});
       for (const g of ['tay', 'dong']) { const f = fences[g]; if (f) { f.alive = false; d.unward(f); } } for (const q of d.things('rao')) if (!q.side) q.up = 0;
       dinh.safe = true; t.goal('Đứng nép vào, để chúng chạy qua'); d.e.emit('gam', P.ra0, -1);
       for (let n = 0; n < 12; n++) { const f = beast(t, pick(['huc', 'huc', 'nhen', 'giap', 'doi']), P.ra0.x - 40, P.ra0.y + roll(-120, 120), {speed: 260, wing: true, y0: 0}); t.also((function* () { yield* t.walk(f, 47 * T, 30.5 * T + roll(-60, 90), 300); yield* t.walk(f, P.ra1.x, P.ra1.y + roll(-100, 100), 300); t.gone(f); })()); yield* t.wait(0.32); }
@@ -516,8 +528,11 @@
       const k = yield* t.ask('toi', 'Vàng của cả vùng nằm đây. Bốc một túi thì chuông treo dưới rương sẽ kêu.', [{t: 'Lấy một túi', s: '+40 Đồng Cổ, cả phủ thức dậy'}, {t: 'Để yên đó', s: 'Mình tới vì cuốn sổ'}]);
       if (k === 0) { gold.took = 1; t.earn('Túi vàng của Bá Hộ', 40); d.e.emit('go', P.vang, 0, 'TÚI VÀNG'); if (d.alarmed) d.wave(['linh', 'linh', 'linh', 'linh'], P.cua1, {hi: 120}); else d.alarm(null); }
     }});
-    t.goal('Mở khoá Phòng Sách', P.cua0);
-    yield* t.use(unlock(0, 'Mở khoá Phòng Sách', true));
+    // The study: a key and four chains, one on each pillar of the great hall.
+    const cot = winches(d, [[33, 24.5], [46, 24.5], [33, 29.5], [46, 29.5]].map(([x, y]) => ({x: x * T + 20, y: y * T})), {chain: 1});
+    t.bark('nho', 'Cửa phòng sách còn bốn then sắt. Xích treo ở bốn cột Đại Sảnh. Bốn người kéo cùng lúc, then mới lên.', 6);
+    yield* t.together('Kéo bốn sợi xích ở Đại Sảnh', cot.at, {secs: 1.4, note: 'Mỗi người một cột. Lính đi qua rồi hãy kéo', each: cot.turn});
+    yield* unlock(0, '', true).run(); d.e.emit('go', P.cua0, 0, 'THEN CỬA ĐÃ LÊN');
     t.goal('Lấy cuốn sổ nợ', P.so);
     yield* t.use({x: P.so.x, y: P.so.y + 26, act: 'Lấy cuốn sổ', secs: 1.4, r: 72});
     so.took = 1; d.rest({x: P.so.x, y: P.so.y + 60}, 'Phòng Sách'); d.owe();
@@ -583,7 +598,11 @@
     d.rest(P.sanh, 'Hội Bên Kia');
     yield* t.say('manx', 'Ngoài sân có một tấm gương. Có người đứng chờ bạn, chờ lâu rồi.', 'Bóng của ai người nấy phải tự gặp.');
     const k = yield* t.ask('manx', 'Bên đó… có ồn không?', [{t: 'Ồn lắm. Đi với tôi', s: 'Dắt cô ấy qua gương, phải che cho cô'}, {t: 'Tôi sẽ quay lại nghe cô đọc', s: 'Cô ở lại, đọc tên cái bóng cho nó yếu đi'}]);
+    yield* t.say('manx', 'Cửa ra sân không có khoá. Bóng của mỗi người đứng chờ sẵn bên kia.', 'Đứng vào dấu chân, nhìn thẳng vào nó. Đủ mọi người thì cửa mở.');
+    const four = [[58.4, 21.9], [59.4, 23.7], [59.4, 25.6], [58.4, 27.4]].map(([x, y]) => d.inside(x * T, y * T, 18)), twins = four.map((q, n) => t.folk('bong' + n, 64.1 * T - Math.abs(n - 1.5) * 16, (23.35 + n * 0.86) * T, {sheet: 'h', kind: t.heroes()[n % t.heroes().length].tankId, shade: true, a: Math.PI, name: ''}));
+    yield* t.together('Đứng đối mặt với bóng của mình', four, {secs: 1.6, look: 'da', note: 'Mỗi người một dấu chân', each: w => w.list.forEach((q, n) => { if (q.on) { twins[n].kind = q.on.tankId; twins[n].act = 'lam'; } else twins[n].act = 'dung'; })});
     d.unbolt(d.plan.locks[0]); d.e.emit('mocua', P.cong, 0); d.rest(P.cong, 'Trước Gương');
+    twins.forEach((f, n) => t.also((function* () { yield* t.walk(f, P.guong.x + (n - 1.5) * 40, P.guong.y + 40, 190); t.gone(f); })()));
     let safe = null;
     if (k === 0) {
       Object.assign(man, {follow: t.lead(), near: 70, speed: 150}); safe = d.protect('man', 'Mận Bên Kia', man.x, man.y, 260, {r: 20});
@@ -650,49 +669,67 @@
     if (s.phase !== 'end') d.finish('thang');
   };
 
-  // ==== Người Cuối Cùng Trên Đảo · S · Chạy Bo ======================================================================
+  // ==== Đội Cuối Cùng Trên Đảo · S · Chạy Bo, năm đội bốn người (squads.js) ==========================================
   S.dao = function* (t) {
-    const s = t.s, me = t.me, left = () => s.players.filter(p => p.alive).length;
-    const speak = (who, ...l) => l.forEach(x => t.bark(who, x));
-    t.goal('Chờ máy bay cất cánh'); speak('phicong', 'Tới bãi thả dù rồi. Dưới đó hai mươi người, vé về thì có một.');
+    const s = t.s, e = t.e, me = t.me, P = e.party = new globalThis.Squads(e), mine = me.team, R = P.v;
+    const speak = (who, ...l) => l.forEach(x => t.bark(who, x)), alive = () => P.of(mine).some(p => p.alive), over = () => s.phase === 'end' || !alive();
+    t.goal('Chờ máy bay cất cánh'); speak('phicong', 'Tới bãi thả dù rồi. Dưới đó năm đội, mỗi đội bốn người. Thuyền về thì có một chiếc.');
     yield* t.until(() => me.air === 'plane' || s.phase === 'play' && !s.lobby && !me.away);
-    t.goal('Nhảy dù: chọn chỗ đáp có làng thì nhiều đồ'); speak('phicong', 'Cửa mở! Thích chỗ nào nhảy chỗ đó. Bung dù giùm tôi cái!');
-    yield* t.until(() => !me.air && me.alive || !me.alive);
-    t.goal('Sống sót tới top 5 · còn ' + left()); speak('radio', 'Chào mừng tới đảo. Sương sẽ khép lại từ từ. Chơi cho đẹp nhé.');
-    t.also((function* () { for (;;) { const n = left(); t.v.left = n; t.goal(n > 5 ? 'Sống sót tới top 5 · còn ' + n : 'Đã vào top 5! Đứng cuối cùng để gặp người gửi thư · còn ' + n); yield* t.wait(0.4); } })());
-    yield* t.until(() => left() <= 14 || !me.alive, 70);
-    if (!me.alive) return over();
-    // A stranger on the radio.
-    const mate = s.players.filter(p => p !== me && p.bot && p.alive && !p.team).sort((a, b) => gap(a, me) - gap(b, me))[0];
-    if (!mate) return over();
-    mate.name = 'Sáo';
-    speak('doithu', 'Ê, người mới đáp. Tôi thấy dù của bạn. Đừng bắn vội.');
-    yield* t.wait(5.5);
-    const k = yield* t.ask('doithu', 'Tôi là Sáo. Bắt tay tới khi còn năm người nhé? Không ai bắn ai.', [{t: 'Bắt tay', s: 'Sáo sẽ không bắn bạn'}, {t: 'Không tin ai hết', s: 'Đảo này chỉ có một vé về'}], 12);
-    const ally = k === 0;
-    if (ally) { me.team = mate.team = 'baytay'; mate.mate = true; speak('doithu', 'Được. Tôi áo ' + 'có cờ trắng, đừng nhầm.'); } else speak('doithu', 'Khôn đấy. Vậy hẹn gặp ở vòng cuối.');
-    yield* t.until(() => left() <= 5 || !me.alive || !mate.alive);
-    if (ally && !mate.alive && me.alive) { speak('doithu', 'Tôi gục rồi… Đứng cuối giùm tôi nhé.'); }
-    else if (ally && me.alive) {
-      speak('radio', 'Còn năm người. Bắt tay là phạm luật đấy.'); speak('doithu', 'Theo giao kèo thì giờ tôi được bắn bạn. Mà… tôi không thích cái loa đó.');
-      yield* t.wait(6);
-      if (me.alive && mate.alive) {
-        const j = yield* t.ask('doithu', 'Đi cùng tới cuối không? Hai người, một vé, để cái loa tự tính.', [{t: 'Đi cùng tới cuối', s: 'Thắng cùng, thua cùng'}, {t: 'Hết giao kèo', s: 'Từ giờ ai nấy lo'}], 10);
-        if (j === 1) { me.team = mate.team = ''; mate.mate = false; speak('doithu', 'Ừ. Giao kèo là giao kèo. Cẩn thận sau lưng.'); } else t.v.pair = true;
+    t.goal('Nhảy dù: cả đội nhảy theo bạn. Chỗ có làng thì nhiều đồ'); speak('phicong', 'Cửa mở! Một người nhảy là ba người kia nhảy theo. Bung dù giùm tôi cái!');
+    yield* t.until(() => !me.air && me.alive || over());
+    speak('radio', 'Chào mừng tới đảo. Sương sẽ khép lại từ từ. Mỗi đội được hai quả pháo hiệu để gọi người gục về. Chơi cho đẹp nhé.');
+    t.also((function* () {
+      for (; !over(); yield* t.wait(0.25)) {
+        const n = P.left();
+        t.v.left = n;
+        if (!me.alive) t.goal(R.back > 0 ? 'Đội đã bắn pháo hiệu gọi bạn về' : 'Hết pháo hiệu rồi. Trông vào đồng đội thôi');
+        else t.goal(n > globalThis.Squads.RULES.pass ? 'Cùng đội trụ tới khi còn hai đội · còn ' + n + ' đội' : 'Hai đội cuối! Đứng cuối cùng để gặp người gửi thư', ...P.of(mine).filter(p => p !== me && p.alive && !p.air && gap(p, me) > 700));
       }
-    } else if (me.alive && mate.alive) speak('doithu', 'Vòng cuối rồi. Tôi đến như đã hẹn.');
-    yield* t.until(() => !me.alive || s.phase === 'end');
-    return over();
-    function over() {}
+    })());
+    t.also((function* () {   // the first flare, and the last
+      yield* t.until(() => R.flares < 2 || over()); if (over()) return;
+      speak('radio', 'Pháo hiệu! Có người được gọi về. Còn một quả nữa thôi, nhớ đếm.');
+      yield* t.until(() => R.flares < 1 || over()); if (!over()) speak('phicong', 'Hết pháo rồi đó. Từ giờ ai gục là nằm lại xem.');
+    })());
+    yield* t.until(() => P.left() <= 4 || over(), 55);
+    yield* t.until(() => me.alive || over());
+    if (over()) return;
+    // A stranger on the radio, from another party that is still whole enough to spare them.
+    const mate = s.players.filter(p => p.team !== mine && p.bot && p.alive && P.of(p.team).filter(q => q.alive).length > 1).sort((a, b) => gap(a, me) - gap(b, me))[0];
+    if (!mate) { yield* t.until(over); return; }
+    const old = mate.team; mate.name = 'Sáo';
+    speak('doithu', 'Ê, đội mới đáp. Tôi thấy dù của bạn. Đừng bắn vội.');
+    yield* t.wait(5.5);
+    if (over()) return;
+    const k = mate.alive ? yield* t.ask('doithu', 'Tôi là Sáo. Đội tôi bỏ tôi lại trong nhà kho. Cho tôi đi ké được không?', [{t: 'Đi với tụi tôi', s: 'Thêm một người, mà luật chỉ cho bốn'}, {t: 'Không tin được', s: 'Sáo quay về đội cũ'}], 12) : 1;
+    let ally = k === 0 && mate.alive;
+    if (ally) { mate.team = mine; mate.mate = true; speak('doithu', 'Cảm ơn nha. Tôi tới liền, đừng bắn nhầm.'); } else if (mate.alive) speak('doithu', 'Khôn đấy. Vậy hẹn gặp ở vòng cuối.');
+    yield* t.until(() => P.left() <= 3 || over() || ally && !mate.alive && !P.wait[s.players.indexOf(mate)]);
+    if (ally && mate.alive && !over()) {
+      speak('radio', 'Khoan. Loa đếm lại rồi: đội bạn có năm người. Luật là bốn.'); speak('doithu', 'Cái loa nói tôi đó. Tuỳ bạn thôi, tôi không giận.');
+      yield* t.wait(6);
+      yield* t.until(() => me.alive || over());
+      if (mate.alive && !over()) {
+        const j = yield* t.ask('radio', 'Đội năm người thì tôi đọc chỗ đứng của cả đội lên loa cho mọi người nghe. Tính sao?', [{t: 'Giữ Sáo lại', s: 'Cả đảo kéo tới chỗ bạn'}, {t: 'Để Sáo ra bãi thuyền chờ', s: 'Loa im, đội còn bốn người'}], 12);
+        if (j === 0) { t.v.pair = true; P.called = mine; speak('radio', 'Alo alo. Đội năm người đang ở ngay đây. Mời cả đảo ghé chơi.'); speak('doithu', 'Bạn khùng thiệt. Đứng sát lưng tôi nha.'); }
+        else {
+          speak('doithu', 'Ừ. Tôi ra bãi thuyền giữ chỗ. Thắng thì ghé đón tôi.'); ally = false; t.v.boat = true; mate.name = 'Sáo (đi ra bến)';
+          const a = Math.atan2(mate.y - me.y, mate.x - me.x); P.orders.set(mate, {x: clamp(mate.x + Math.cos(a) * 1600, 200, e.worldW - 200), y: clamp(mate.y + Math.sin(a) * 1600, 200, e.worldH - 200)});
+          t.also((function* () { yield* t.until(() => gap(mate, me) > 900 || !mate.alive, 14); mate.team = ''; if (mate.alive) { mate.alive = false; mate.gone = true; } P.up[s.players.indexOf(mate)] = false; })());
+        }
+      }
+    } else if (!ally && mate.alive && mate.team === old && !over()) speak('doithu', 'Vòng cuối rồi. Tôi đến như đã hẹn.');
+    yield* t.until(over);
   };
   // What the slip says when Chạy Bo is over (app.js asks: the match may end before the script does).
   Tale.dao = (s, place) => {
-    const v = s.tale, me = s.players.find(p => !p.bot) || s.players[0], mate = s.players.find(p => p.name === 'Sáo'), won = place === 1;
+    const v = s.tale, me = s.players.find(p => !p.bot) || s.players[0], mate = s.players.find(p => p.mate), won = place === 1, pass = place <= globalThis.Squads.RULES.pass;
     if (won) {
-      v.way = mate?.alive && me.team && mate.team === me.team ? 'doi' : 'mot';
-      v.end = v.way === 'doi' ? 'Cái loa im bặt khi thấy hai người cùng bước ra. Người gửi thư là người thắng năm ngoái: không ai tới đón, nên họ đi mời người khác tới chơi. Ba người cùng về.' : 'Cái loa nói: “Chúc mừng. Tôi là người cuối cùng của năm ngoái. Không ai tới đón tôi cả.” Bạn chìa tay ra. Vé có một, thuyền thì chở được hai.';
+      v.way = mate?.alive && mate.team === me.team ? 'doi' : 'mot';
+      v.end = v.way === 'doi' ? 'Cái loa im bặt khi thấy năm người cùng bước ra. Người gửi thư là người thắng năm ngoái: không ai tới đón, nên họ đi mời người khác tới chơi. Sáu người chen một thuyền về.' :
+        'Cái loa nói: “Chúc mừng. Tôi là người cuối cùng của năm ngoái. Không ai tới đón tôi cả.” Bạn chìa tay ra. ' + (v.boat ? 'Ngoài bến, Sáo đã giữ sẵn chỗ cho cả đội.' : 'Thuyền ghi chở bốn người, mà ngồi năm vẫn nổi.');
       v.shard = true;
-    } else v.end = place <= 5 ? 'Vào top 5, đủ xong việc. Bạn không gặp được người gửi thư, chỉ nghe cái loa nói “tiếc ghê” rất nhỏ.' : 'Sương nuốt mất bạn trước khi tới top 5. Máy bay vẫn còn chuyến khác.';
-    return {pass: place <= 5, won};
+    } else v.end = pass ? 'Còn hai đội cuối, đủ xong việc. Cả đội chưa gặp được người gửi thư, chỉ nghe cái loa nói “tiếc ghê” rất nhỏ.' : 'Sương nuốt mất cả đội trước khi còn hai đội. Máy bay vẫn còn chuyến khác.';
+    return {pass, won};
   };
 })();

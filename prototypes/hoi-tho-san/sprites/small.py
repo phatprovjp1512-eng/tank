@@ -4,7 +4,7 @@ from math import cos, pi, radians, sin
 import numpy as np
 
 from brush import FINE, SOFT, Ramp
-from rig import (BONE, BRICK, EARTH, GOLD, IRON, LEATH, LINEN, NAVY, OCHRE, PAPER, PLUM, SOOT, STEEL, STRAW, TEAL, WINE, WOOD)
+from rig import (BONE, BRICK, EARTH, GOLD, IRON, LEATH, LINEN, NAVY, OCHRE, PAPER, PLUM, SOOT, STEEL, STONEG, STRAW, TEAL, WINE, WOOD)
 from stuff import *  # noqa: F401,F403
 from stuff import Easel, rnd, step
 from things import GOO, GRAIN
@@ -251,6 +251,20 @@ def gangway(_=0):
     e.flat = True; return e
 
 
-SMALL = {'giot': drop, 'gio': basket, 'khoa': key, **{'so%d' % k: (lambda k=k: desk(k)) for k in (0, 1)}, **{'vang%d' % k: (lambda k=k: goldbox(k)) for k in (0, 1)}, 'giaytim': note, 'lua': torch,
+def footprints(lit):
+    """Where one person has to stand: a flat stone sunk in the ground, two shoe prints worn into it."""
+    e = Easel(74, 42); X, Y = e.X, e.Y
+    slab = e.poly([(6, 22), (9, 12), (22, 5), (40, 3.4), (58, 6), (68, 14), (69, 24), (60, 33), (42, 37.6), (22, 36), (10, 31)])
+    e.put(slab, STONEG, 0.56 if lit else 0.47, soft=1.6, form=0.26, tex=(0.10 * e.at(SOFT, X, Y, 9) + 0.07 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0)
+    e.crack([(12, 17), (18, 19), (22, 25), (29, 34)], slab, 0.7, 0.6); e.crack([(60, 9), (57, 14), (62, 20)], slab, 0.7, 0.6)
+    e.moss(slab, 0.18, 7, 6)
+    for s in (-1, 1):
+        x = 37 + s * 8.4
+        for m in (e.poly([(x - 5, 11.4), (x - 1.6 + s, 7.4), (x + 3.4 + s * .6, 8.6), (x + 5, 14), (x + 3.4, 21), (x - 3.2, 21), (x - 5.2, 16)]), e.poly([(x - 3.4, 24), (x + 3, 24), (x + 3.6, 28.6), (x, 31.4), (x - 3.8, 29)])):
+            e.put(m, GOLD if lit else STONEG, 0.62 if lit else 0.24, soft=1, form=-0.3, tex=0.06 * e.at(SOFT, X, Y, 6), edge=0.7, cast=0)
+    return e
+
+
+SMALL = {'dauchan0': lambda: footprints(False), 'dauchan1': lambda: footprints(True), 'giot': drop, 'gio': basket, 'khoa': key, **{'so%d' % k: (lambda k=k: desk(k)) for k in (0, 1)}, **{'vang%d' % k: (lambda k=k: goldbox(k)) for k in (0, 1)}, 'giaytim': note, 'lua': torch,
          **{'to%d' % k: (lambda k=k: noodles(k)) for k in (0, 1)}, **{'bay%d' % k: (lambda k=k: jaws(k)) for k in (0, 1)}, 'xuong': bones, **{'cui%d' % k: (lambda k=k: cage(k)) for k in (0, 1)},
          **{n + '_' + k: (lambda f=f, k=k: f(k)) for n, f in (('mantau', hull), ('cuatron', port), ('lancan', gunwale)) for k in ('khach', 'cuop')}, 'sannhay': parquet, 'cauvan': gangway}

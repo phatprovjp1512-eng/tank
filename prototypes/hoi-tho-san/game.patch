@@ -1,6 +1,6 @@
 --- a/assets/sprites/manifest.json
 +++ b/assets/sprites/manifest.json
-@@ -1931,6 +1931,738 @@
+@@ -1931,6 +1931,798 @@
            ]
          }
        }
@@ -120,7 +120,7 @@
 +      "vat": {
 +        "file": "chuyen-vat.png",
 +        "w": 1200,
-+        "h": 2072,
++        "h": 2132,
 +        "items": {
 +          "den0": [
 +            0,
@@ -560,177 +560,237 @@
 +            88,
 +            62
 +          ],
-+          "mantau_cuop": [
++          "toi0": [
 +            90,
++            1942,
++            78,
++            62
++          ],
++          "toi1": [
++            170,
++            1942,
++            78,
++            62
++          ],
++          "toi2": [
++            250,
++            1942,
++            78,
++            62
++          ],
++          "toi3": [
++            330,
++            1942,
++            78,
++            62
++          ],
++          "xich0": [
++            410,
++            1942,
++            78,
++            62
++          ],
++          "xich1": [
++            490,
++            1942,
++            78,
++            62
++          ],
++          "xich2": [
++            570,
++            1942,
++            78,
++            62
++          ],
++          "xich3": [
++            650,
++            1942,
++            78,
++            62
++          ],
++          "mantau_cuop": [
++            730,
 +            1942,
 +            256,
 +            60
 +          ],
 +          "mantau_khach": [
-+            348,
-+            1942,
++            0,
++            2006,
 +            256,
 +            60
 +          ],
 +          "coc1": [
-+            606,
-+            1942,
++            258,
++            2006,
 +            20,
 +            58
 +          ],
 +          "sen0": [
-+            628,
-+            1942,
++            280,
++            2006,
 +            80,
 +            56
 +          ],
 +          "sen1": [
-+            710,
-+            1942,
++            362,
++            2006,
 +            80,
 +            56
 +          ],
 +          "sen2": [
-+            792,
-+            1942,
++            444,
++            2006,
 +            80,
 +            56
 +          ],
 +          "gio": [
-+            874,
-+            1942,
++            526,
++            2006,
 +            56,
 +            56
 +          ],
 +          "bay0": [
-+            932,
-+            1942,
++            584,
++            2006,
 +            76,
 +            54
 +          ],
 +          "bay1": [
-+            1010,
-+            1942,
++            662,
++            2006,
 +            76,
 +            54
 +          ],
 +          "lo": [
-+            1088,
-+            1942,
++            740,
++            2006,
 +            96,
 +            50
 +          ],
 +          "to0": [
-+            0,
++            838,
 +            2006,
 +            52,
 +            50
 +          ],
 +          "thungsung1": [
-+            54,
++            892,
 +            2006,
 +            90,
 +            48
 +          ],
 +          "thungsung2": [
-+            146,
++            984,
 +            2006,
 +            90,
 +            48
 +          ],
 +          "thungsung3": [
-+            238,
++            1076,
 +            2006,
 +            90,
 +            48
 +          ],
 +          "banh0": [
-+            330,
-+            2006,
++            0,
++            2068,
 +            48,
 +            48
 +          ],
 +          "banh1": [
-+            380,
-+            2006,
++            50,
++            2068,
 +            48,
 +            48
 +          ],
++          "dauchan0": [
++            100,
++            2068,
++            74,
++            42
++          ],
++          "dauchan1": [
++            176,
++            2068,
++            74,
++            42
++          ],
 +          "cong_xa": [
-+            430,
-+            2006,
++            252,
++            2068,
 +            140,
 +            40
 +          ],
 +          "cuatron_cuop": [
-+            572,
-+            2006,
++            394,
++            2068,
 +            30,
 +            40
 +          ],
 +          "cuatron_khach": [
-+            604,
-+            2006,
++            426,
++            2068,
 +            30,
 +            40
 +          ],
 +          "lua": [
-+            636,
-+            2006,
++            458,
++            2068,
 +            20,
 +            38
 +          ],
 +          "vongda": [
-+            658,
-+            2006,
++            480,
++            2068,
 +            64,
 +            36
 +          ],
 +          "giaytim": [
-+            724,
-+            2006,
++            546,
++            2068,
 +            28,
 +            34
 +          ],
 +          "coc0": [
-+            754,
-+            2006,
++            576,
++            2068,
 +            20,
 +            26
 +          ],
 +          "khoa": [
-+            776,
-+            2006,
++            598,
++            2068,
 +            44,
 +            24
 +          ],
 +          "lancan_cuop": [
-+            822,
-+            2006,
++            644,
++            2068,
 +            64,
 +            20
 +          ],
 +          "lancan_khach": [
-+            888,
-+            2006,
++            710,
++            2068,
 +            64,
 +            20
 +          ],
 +          "giot": [
-+            954,
-+            2006,
++            776,
++            2068,
 +            20,
 +            18
 +          ],
 +          "van1": [
-+            0,
-+            2058,
++            798,
++            2068,
 +            260,
 +            14
 +          ],
 +          "van2": [
-+            262,
-+            2058,
++            0,
++            2118,
 +            260,
 +            14
 +          ]
@@ -789,7 +849,7 @@
      // Rooms, monsters, talents, shop and bosses: dist/dungeon.js.
      opts:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS,zone:false,roundTime:0,speedMul:Dungeon.PACE,target:3}
    },
-@@ -762,31 +771,149 @@
+@@ -762,31 +771,150 @@
      return {name:st.name,bot:true,color:st.colorIndex,tankId:st.id,team:'hero'};
    });
  }
@@ -878,6 +938,7 @@
 +let fellAt=0,innHello='';
 +const tripPlace=()=>{   // where you finished: first too when only the friend you shook hands with still stands
 +  const p=state.players[me],up=state.players.filter(q=>q.alive);
++  if(engine?.party)return engine.party.place(p.team);
 +  return !p.alive?fellAt||up.length+1:p.team&&up.every(q=>q.team===p.team)?1:up.length;
 +};
 +// ids: the heroes who come along, each played by the machine until friends can.
@@ -955,7 +1016,7 @@
  Journey.heroName=id=>starterById(id).name;
  const saveJourney=()=>save('hanhtrinh',Journey.text(journey));
  const CAMP_OPTS={mode:'camp',cols:Camp.COLS,rows:Camp.ROWS,zone:false,roundTime:0,target:99,learn:false};
-@@ -796,7 +923,7 @@
+@@ -796,7 +924,7 @@
  function startInn(back={}){
    const st=activeStarter();
    Camp.decor=journey.decor;
@@ -964,7 +1025,7 @@
    begin('solo',[{name:activeName(),bot:false,color:st.colorIndex,tankId:st.id,team:'hero'},
      ...[1,2,3].map(()=>({name:'Bù Nhìn',bot:true,color:0,tankId:'green',team:'dummy'}))],0,{...CAMP_OPTS});
    const last=getAccount()?.tankId||guestHero, {x}=Camp.JOBS[last]||Camp.FIRE;
-@@ -840,6 +967,10 @@
+@@ -840,6 +968,10 @@
    gauge=fresh();
    sound('pickup');buzz(20);
    layout();requestAnimationFrame(layout);
@@ -975,7 +1036,7 @@
  }
  // Keys while you choose. true: this one was ours.
  function pickKey(e){
-@@ -906,7 +1037,8 @@
+@@ -906,7 +1038,8 @@
    const news=who=>Camp.waiting(journey,who);
    switch(spot.id){
      case 'cua':openDungeon();break;
@@ -985,7 +1046,7 @@
      case 'viec':innBoard('Việc Đang Treo',CampUI.jobs);break;
      case 'chu':case 'khach':talkTo(spot.id);break;
      // The first press says hello, the next one opens the counter.
-@@ -918,15 +1050,23 @@
+@@ -918,15 +1051,23 @@
      case 'trong':arena.jolt.trong=.5;sound('trong');break;
      case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Tủm! Ba con cùng nổi lên, há miệng chờ.',[spot.x,spot.y-60],3);break;
      case 'lan':arena.jolt.lan=4;sound('trong');setTimeout(()=>sound('trong'),420);setTimeout(()=>sound('trong'),840);break;
@@ -1012,7 +1073,7 @@
    const btn=$('use-btn'), act=innSpot?innSpot.act+(innSpot.hero?' '+starterById(innSpot.hero).name:''):'';
    btn.hidden=!innSpot;
    HudArt.show(btn.querySelector('canvas'),'hand');
-@@ -935,7 +1075,8 @@
+@@ -935,7 +1076,8 @@
  $('use-btn').onclick=()=>{unlock();useSpot();$('use-btn').blur()};
  $('inn').onclick=()=>startInn();
  // The run is over (or left halfway): write it down once and give back the receipt.
@@ -1022,7 +1083,7 @@
    if(!state?.dg||!finished&&!state.dg.cleared)return null;   // left before the first room: not a run
    const run=Journey.read(state,me,journey.meal), beaten=Object.keys(journey.met).filter(k=>journey.met[k].won);
    const receipt=Journey.record(journey,run);
-@@ -1070,7 +1211,7 @@
+@@ -1070,7 +1212,7 @@
      '</button>';
    }).join('');
    panel('Test 6 Quái Trùm Hầm Ngục',
@@ -1031,7 +1092,7 @@
      heroBar()+
      '<div class="boss-pick-grid">'+cards+'</div>',hide,true);
    wireHeroBar();
-@@ -1499,6 +1640,10 @@
+@@ -1499,6 +1641,10 @@
      }
    }else if(e.code==='KeyM'){
      if(!e.repeat){e.preventDefault();toggleMap()}
@@ -1042,7 +1103,7 @@
    }else if(mapOpts.mode==='camp'&&(e.code==='KeyE'||e.code==='KeyF')){
      e.preventDefault();if(!e.repeat){unlock();useSpot()}
    }else if(/^(Digit|Numpad)[1-4]$/.test(e.code)&&!$('talents').hidden){
-@@ -1626,6 +1771,18 @@
+@@ -1626,6 +1772,18 @@
    if(stickId!==e.pointerId)return;
    stickId=moveA=undefined;stickAt=null;knob.style.transform=stick.style.transform='';stick.classList.remove('held');
  };
@@ -1061,7 +1122,7 @@
  const singleUse=()=>['laser','seeker'].includes(state?.players[me]?.power);
  fire.onpointerdown=e=>{
    if(fireId!==undefined||!playing||paused||modal.open)return;
-@@ -1633,7 +1790,8 @@
+@@ -1633,7 +1791,8 @@
    fireId=e.pointerId;try{fire.setPointerCapture(fireId)}catch{}fireOrigin=[e.clientX,e.clientY];
    fire.classList.add('held');unlock();buzz(6);
    // Beside something you can use, the button is a hand: it acts when you let go.
@@ -1071,7 +1132,7 @@
    if(useHeld)return;
    trigger=!singleUse();
    if(trigger)tap=true;
-@@ -1649,7 +1807,7 @@
+@@ -1649,7 +1808,7 @@
  };
  fire.onpointerup=e=>{
    if(fireId!==e.pointerId)return;
@@ -1080,7 +1141,7 @@
  };
  // No click after the touch: it would land on the panel this very press has just opened, and shut it.
  fire.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
-@@ -1741,6 +1899,7 @@
+@@ -1741,6 +1900,7 @@
  window.addEventListener('pointermove',aimMouse);
  canvas.onpointerdown=e=>{
    if(innPick&&playing&&!modal.open){pickDown(e);return}
@@ -1088,7 +1149,37 @@
    if(e.button!==0||e.pointerType==='touch'||!playing||modal.open)return;
    e.preventDefault();aimMouse(e);unlock();
    // Clicking the corner minimap or full map toggles the tactical map instead of firing!
-@@ -1951,7 +2110,9 @@
+@@ -1885,7 +2045,7 @@
+   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
+   $('home').hidden=true;$('battle').hidden=false;
+   $('battle').classList.toggle('shared',mode==='shared');$('battle').classList.remove('mapped');
+-  $('battle').dataset.mode=opts.mode||'';startedAt=performance.now();gauge=fresh();
++  $('battle').dataset.mode=opts.mode||'';$('battle').toggleAttribute('data-party',!!opts.story);startedAt=performance.now();gauge=fresh();
+   $('banner').hidden=true;
+   $('talents').hidden=true;$('talents').dataset.offer='';
+   document.activeElement?.blur();
+@@ -1934,12 +2094,17 @@
+     scoresEl.append(buildScoreCard(roster[me],roster[me].color,'hud-me'));
+     const pill=document.createElement('div');
+     pill.className='alive-pill';pill.id='hud-alive';
+-    pill.innerHTML='<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span><span class="kills">Hạ: <b id="kill-count">0</b></span>';
++    pill.innerHTML=(opts.story?'<span>Còn <strong id="alive-count">5 đội</strong></span><span title="Pháo hiệu: gọi một người gục nhảy dù về">Pháo <strong id="flares">2</strong></span>':'<span>Còn sống <strong id="alive-count">'+roster.length+'/'+roster.length+'</strong></span>')+'<span class="kills">Hạ: <b id="kill-count">0</b></span>';
+     scoresEl.append(pill);
++    // The island in parties: your three mates instead of a rival.
++    if(opts.story)roster.forEach((entry,i)=>{
++      if(i===me||!entry.team||entry.team!==roster[me].team)return;
++      const card=buildScoreCard(entry,entry.color);card.classList.add('mate');card.dataset.idx=String(i);scoresEl.append(card);
++    });
+     const rivalIdx=me===0?1:0;
+-    const rivalCard=buildScoreCard(roster[rivalIdx],roster[rivalIdx].color,'hud-rival');
++    if(!opts.story){const rivalCard=buildScoreCard(roster[rivalIdx],roster[rivalIdx].color,'hud-rival');
+     rivalCard.dataset.idx=String(rivalIdx);
+-    scoresEl.append(rivalCard);
++    scoresEl.append(rivalCard);}
+   }
+ 
+   const mine=$('hud-me')||(mode!=='shared'&&scoresEl.children[me]);
+@@ -1951,7 +2116,9 @@
    testSpeed=1;simTime=0;
    const targetPts=Number.isInteger(opts.target)?opts.target:(opts.zone?1:5);
    engine=me===0?new Engine(roster,targetPts,0,opts):null;
@@ -1099,7 +1190,7 @@
    const isBossTest=Boolean(opts.bossTest&&engine&&engine.dungeon);
    if(isBossTest){
      const bSpec=BOSS_TEST_LIST.find(b=>b.id===opts.bossTest)||BOSS_TEST_LIST[0];
-@@ -2195,29 +2356,45 @@
+@@ -2195,29 +2362,45 @@
    function resume(){hide();paused=false;lastTime=performance.now()}
    if(mapOpts.mode==='camp'){
      // Every counter of the inn one tap away, for whoever does not feel like walking.
@@ -1139,7 +1230,7 @@
 +  lastSlip=r;
 +  const q=r.quest,drop=q.kind==='drop',d=state.dg;
 +  $('talents').hidden=true;TaleUI.clear();
-+  panel(r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(drop?'<p class="run-line">Hạng <b>'+tripPlace()+'</b>/20 · hạ <b>'+(state.players[me].kills||0)+'</b></p>':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?' · khám phá '+d.cleared+' nơi'+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
++  panel(r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(drop?'<p class="run-line">Hạng <b>'+tripPlace()+'</b>/5 đội · hạ <b>'+(state.players[me].kills||0)+'</b></p>':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?' · khám phá '+d.cleared+' nơi'+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
 +    '<button class="yellow" id="to-inn">Về Hội</button>'+(r.won?'':'<button id="again">Đi lại chuyến này</button>')+'<div id="list"></div><button id="leave">Về màn hình chính</button>',null,true);
 +  CampUI.faces(modal);modal.scrollTop=0;   // the button takes the focus: the end of the story is above it
 +  if(d)dungeonRows($('list'));
@@ -1152,7 +1243,7 @@
  function result(){
    finished=true;release();
    const acc=getAccount();
-@@ -2231,21 +2408,19 @@
+@@ -2231,21 +2414,19 @@
      });
    }
    if(won||mode==='shared')sound('win');
@@ -1180,7 +1271,7 @@
        me===0?'<button class="yellow" id="again">Chơi lại</button>':'<p>Chờ chủ phòng bắt đầu trận mới…</p>')+
      (state.dg&&net?'<button id="to-inn">Rời phòng, về quán trọ</button>':'')+
      (!net&&!state.dg?'<button id="switch-mode">Đổi nhân vật hoặc chế độ</button>':'')+
-@@ -2273,7 +2448,7 @@
+@@ -2273,7 +2454,7 @@
    if($('again')){
      $('again').disabled=!!net&&net.count<2&&!teamMode&&!state.dg;
      if($('again').disabled)$('again').textContent='Bạn chơi đã rời trận';
@@ -1189,7 +1280,7 @@
    }
    if($('switch-mode'))$('switch-mode').onclick=()=>{quit();mapOpts.bossTest?openBossTestPicker():openModePicker()};
    if($('to-inn'))$('to-inn').onclick=()=>{if(net)quit();startInn({cheer:won||receipt?.news.some(n=>n.k==='nguoi')?7:0,fresh:receipt?.fresh})};
-@@ -2283,6 +2458,7 @@
+@@ -2283,6 +2464,7 @@
  // Hầm Ngục, after the run: how far and how long, then what each one did and which talents they took.
  const clock=secs=>Math.floor(secs/60)+':'+String(Math.floor(secs%60)).padStart(2,'0');
  function dungeonSummary(won){
@@ -1197,7 +1288,7 @@
    const d=state.dg, rooms=[...d.seen].filter(v=>v==='3').length;
    return '<p class="run-line">'+(won?'Đủ 3 tầng, 3 trùm':'Tầng '+d.floor+'/'+state.target+' · dọn '+rooms+' phòng ở tầng này')+' · <b>'+clock(d.total)+'</b> · còn '+d.coins+' xu</p>';
  }
-@@ -2308,7 +2484,7 @@
+@@ -2308,7 +2490,7 @@
  // The three talents on offer: cards over the picture; the fight goes on behind them. A card says
  // whose it is (your hero's own, a boss's relic) and which talent you hold it works with.
  function talentCards(s){
@@ -1206,7 +1297,7 @@
    if((box.dataset.offer||'')===key)return;
    box.dataset.offer=key;box.hidden=!offer;
    if(!offer)return;
-@@ -2323,12 +2499,32 @@
+@@ -2323,12 +2505,32 @@
    sound('offer');
  }
  // What to do right now, when it is not simply fighting on.
@@ -1240,7 +1331,7 @@
    const lone=s.shop.find(g=>!g.sold&&Dungeon.GOODS[g.id].event&&near(g,340));
    if(lone)return [Dungeon.EVENTS[Dungeon.GOODS[lone.id].event].name+' · đứng sát một lúc để '+(lone.id==='cui'?'phá khoá, quái sẽ kéo tới':'chọn, chỉ một lần thôi'),'#8df2ff'];
    if(s.shop.some(g=>!g.sold&&!Dungeon.GOODS[g.id].event&&near(g,300)))return ['Quầy Cụ Rùa · đứng sát món đồ một lúc để mua, xu là của cả đội','#ffe27a'];
-@@ -2457,10 +2653,10 @@
+@@ -2457,10 +2659,10 @@
      const wait=reloading?share('load',player.reload):rest?share('load',player.rest):share('load',0);
      turnTo(ammoHud.querySelector('.sweep'),wait);
      if(padOn){
@@ -1253,7 +1344,18 @@
        turnTo(fire.querySelector('.sweep'),use?0:wait);turnTo(fire.querySelector('.ring'),fill);
        put('fire-wait',!use&&(reloading||rest)&&!melee?(reloading?player.reload:player.rest).toFixed(1):'');
      }
-@@ -2528,11 +2724,10 @@
+@@ -2519,7 +2721,9 @@
+   }else{
+     syncScoreCard($('hud-me'),s.players[me],s.hearts);
+     const alive=s.players.filter(p=>p.alive).length;
+-    put('alive-count',alive+'/'+s.players.length);
++    put('alive-count',s.party?s.party.left+' đội':alive+'/'+s.players.length);
++    if(s.party)put('flares',String(s.party.flares));
++    if(s.party)for(const el of all('#scores .mate')){const p=s.players[Number(el.dataset.idx)];syncScoreCard(el,p,0,p.kills||0);el.classList.toggle('down',!p.alive)}
+     put('kill-count',String(s.players[me]?.kills||0));
+     const rEl=$('hud-rival');
+     if(rEl){
+@@ -2528,11 +2732,10 @@
      }
    }
    const isTest=s.mode==='test', isCamp=s.mode==='camp';
@@ -1267,7 +1369,7 @@
    else if(s.phase==='lobby')put('round','Sảnh chờ · '+Math.ceil(s.time)+'s');
    else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
    else put('round','Vòng '+s.round);
-@@ -2560,7 +2755,7 @@
+@@ -2560,7 +2763,7 @@
      hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
    let hint=touch.matches?thumb:
      keysHint+(hasMap?' · M bản đồ':'');
@@ -1276,7 +1378,7 @@
    const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
    if(tip)[hint,color]=tip;
    else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';
-@@ -2775,6 +2970,16 @@
+@@ -2775,6 +2978,16 @@
        if(mapOpts.mode==='camp')innStep(now);
        arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
        hud(state);
@@ -1284,7 +1386,7 @@
 +        const v=state.tale;
 +        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'&&!0?'chu':n),hero:state.players[me].tankId,press,pick:answer,off:!!state.dg?.intro});
 +        if(v){
-+          const drop=mapOpts.story&&!state.players[me].alive;
++          const drop=mapOpts.story&&!state.players[me].alive&&!(engine.party&&engine.party.lead(engine.party.v.mine));   // the whole party is down
 +          if(drop&&!fellAt)fellAt=state.players.filter(p=>p.alive).length+1;
 +          // Chạy Bo as a trip: once you are out the story is over, nobody has to watch the others.
 +          if(drop&&(state.outFor=(state.outFor||0)+dt)>2.4){result();return true}
@@ -1810,7 +1912,85 @@
  })();
 --- a/dist/engine.js
 +++ b/dist/engine.js
-@@ -2422,7 +2422,7 @@
+@@ -1610,7 +1610,7 @@
+       if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
+       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
+         trace(walls, p, q.x - p.x, q.y - p.y, SHOT_RADIUS + 2).fraction === 1;
+-      if (!clear && range > HUNT ** 2 && engine.worldW * engine.worldH > 30e6) continue;  // big island: far foes are unknown
++      if (!clear && range > (engine.party ? engine.party.hear : HUNT) ** 2 && engine.worldW * engine.worldH > 30e6) continue;  // big island: far foes are unknown
+       // Đấu Đội: a foe in its own base heals and hurts intruders: not worth a chase.
+       if (engine.squad && engine.baseAt(q) === q.team && !(clear && range < 300 ** 2)) continue;
+       if (clear) sight.push(q);
+@@ -1695,6 +1695,8 @@
+     const share = lifeShare(p), foeShare = foe ? lifeShare(foe) : 1;
+     const gunner = p.tankId === 'red' || p.tankId === 'green' || p.tankId === 'hunter' || p.tankId === 'engineer';
+     let hide = false;
++    // Chạy Bo in parties: with nobody in sight, stay with the others (squads.js).
++    const wish = engine.party && !visible ? engine.party.wish(p, i, foe, distance) : null;
+     if (foe && !outOfZone && distance > 85 ** 2) {
+       if (p.tankId === 'puppeteer' && !p.puppet && p.skillCd > T.waitQ && !(foeShare < 0.34 && share > 0.5)) hide = true;
+       else if (gunner && p.reload > 0.6 && visible && distance < T.reload ** 2) hide = true;
+@@ -1954,27 +1956,30 @@
+       }
+       else if (distance > reach ** 2) action.moveA = direction;
+       else if (brain.load > T.strafe) action.moveA = direction + brain.side * Math.PI / 2;
+-    } else if ((brain.resting || hide) && !outOfZone && !wantedItem(engine, p, Math.min(200, Math.sqrt(distance)))) {
++    } else if ((brain.resting || hide) && !outOfZone && !(wish?.pace > 0) && !wantedItem(engine, p, Math.min(200, Math.sqrt(distance)))) {
+       // Hidden and hurt: wait for armor to come back instead of walking into the next fight.
+       // A medkit or armor close by is still worth the short walk.
+       brain.waypoint = null;
+-    } else if (foe || outOfZone || engine.squad) {
++    } else if (foe || outOfZone || engine.squad || wish) {
+       if (engine.clock - brain.lastSeen > 0.9) brain.foe = null;
+       // Đấu Đội with no foe to chase: head for the middle of the map, each bot to its own spot.
+       const roam = engine.worldW * engine.worldH > 30e6;
+       if (roam && brain.post && d2(p, brain.post) < 90 ** 2) brain.post = null;
+       if (!foe && !brain.post) brain.post = roam ? roamPost(engine, p) : {x: engine.worldW * (0.4 + Math.random() * 0.2), y: engine.worldH * (0.2 + Math.random() * 0.6)};
+       if (foe) brain.post = null;
+-      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : foe || brain.post;
++      let destination = outOfZone ? {x: zone.nextX, y: zone.nextY} : wish || foe || brain.post;
+       if (!outOfZone) destination = wantedItem(engine, p, Math.min(Math.sqrt(distance), 290)) || destination;
+-      if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
+-        brain.waypoint = waypoint(engine, p, destination);
+-        brain.goal = destination;
+-        brain.route = engine.cols > 35 ? 1.85 : 1.15;
+-      }
+-      const q = brain.waypoint;
+-      action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
+-      action.to = q;
++      if (wish?.hold && destination === wish) brain.waypoint = null;   // with the others already
++      else {
++        if (brain.route <= 0 || !brain.waypoint || d2(p, brain.waypoint) < 4 ** 2 || brain.goal !== destination) {
++          brain.waypoint = waypoint(engine, p, destination);
++          brain.goal = destination;
++          brain.route = wish && d2(p, wish) < 500 ** 2 ? 0.6 : engine.cols > 35 ? 1.85 : 1.15;
++        }
++        const q = brain.waypoint;
++        action.moveA = Math.atan2(q.y - p.y, q.x - p.x);
++        action.to = q;
++      }
+     }
+     if (engine.squad) squadMove(engine, p, i, brain, action, T, visible ? foe : null);
+     // Lost sight while charging: hold a little longer for the foe to reappear, then let go.
+@@ -2025,7 +2030,7 @@
+       }
+       break;
+     }
+-    action.pace = !engine.unlimited && time > engine.roundTime - 7 && !visible ? 0.52 : 0.80;
++    action.pace = wish?.pace || (!engine.unlimited && time > engine.roundTime - 7 && !visible ? 0.52 : 0.80);
+     brain.action = action;
+     return action;
+   }
+@@ -2087,6 +2092,8 @@
+   // A bot on the plane jumps at its moment, then glides to its landing spot.
+   function skyThink(engine, i) {
+     const p = engine.state.players[i], drop = engine.brains[i]?.drop, plane = engine.state.plane;
++    const together = engine.party?.sky(p, i);
++    if (together) return together;
+     if (!drop) return {jump: p.air === 'plane' && !!plane && plane.t >= plane.open};
+     if (p.air === 'plane') return {jump: !!plane && plane.t >= drop.at};
+     // Let go in time: the jumper still coasts for about its speed times CHUTE.ease.
+@@ -2422,7 +2429,7 @@
        this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
        this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
        // Hầm Ngục: rooms, monsters and bosses live in dungeon.js; its floors have one size.
@@ -1819,13 +1999,15 @@
        if (dungeon) { this.cols = dungeon.COLS; this.rows = dungeon.ROWS; }
        this.worldW = this.cols * TILE;
        this.worldH = this.rows * TILE;
-@@ -4719,14 +4719,17 @@
+@@ -4718,15 +4725,19 @@
+         return;
        }
  
++      this.party?.step(dt);
        const survivors = s.players.filter(p => p.alive);
 -      if (survivors.length <= 1) this.settle -= dt;
-+      // Chạy Bo: two who shook hands and stand there alone go home together.
-+      const pair = this.tale && survivors.length === 2 && survivors[0].team && survivors[0].team === survivors[1].team;
++      // Chạy Bo in parties: over when everybody still standing is of one party.
++      const pair = this.party && survivors.length > 0 && survivors.every(p => p.team && p.team === survivors[0].team);
 +      if (survivors.length <= 1 || pair) this.settle -= dt;
        if ((!this.unlimited && s.time <= 1e-8) || this.settle <= 0 || !survivors.length) {
 -        const winner = survivors.length === 1 && survivors[0];
@@ -1840,7 +2022,23 @@
          this.learnRound();
          s.time = s.phase === 'end' ? 0 : 2.4;
        }
-@@ -4910,7 +4913,7 @@
+@@ -4826,6 +4837,7 @@
+         delete p.leapX; delete p.leapY; delete p.alt;
+         if (p.bot && this.brains[i]) this.brains[i].drop = pickLanding(this, plane);
+       });
++      this.party?.places(() => pickLanding(this, plane));
+       if (s.zone) s.zone.wait += plane.close + CHUTE.time;
+       this.emit('takeoff', plane, -1);
+     }
+@@ -4900,6 +4912,7 @@
+       delete p.alt; delete p.vx; delete p.vy;
+       separateFromWalls(p, this.state.walls);
+       p.recover = CHUTE.recover;
++      this.party?.landed(p);
+       this.emit('land', p, i);
+     }
+ 
+@@ -4910,7 +4923,7 @@
        s.players.forEach((p, i) => {
          if ((p.cooldown || 0) > before[i][0] + 1e-6 || (p.skillCd || 0) > before[i][1] + 1e-6) p.reveal = BUSH.reveal;
          if (p.reveal > 0) p.reveal = Math.max(0, p.reveal - dt);
@@ -1849,7 +2047,7 @@
          else delete p.hidden;
        });
      }
-@@ -4918,9 +4921,12 @@
+@@ -4918,9 +4931,12 @@
      step(dtSeconds, inputs = []) {
        if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return;
        let remaining = Math.min(dtSeconds, 0.25);
@@ -1871,7 +2069,7 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 -<title>Tank Rush • Đấu tăng mê cung</title>
 +<title>Hội Thợ Săn · bản chơi thử</title>
-+<meta name="claude:search" content="Hội Thợ Săn: bản chơi thử của game hành động pixel nhìn từ trên xuống. Cô Mận ở bàn tiếp tân đọc việc trong ngày cấp B, A, S và một việc bí mật; cổng dịch chuyển đổi màu theo cấp. Mười bốn chuyến có cốt truyện riêng: săn trùm, xứ nhớt, du thuyền gặp cướp biển, hộ tống xe trâu, giữ làng, đột nhập phủ, hầm ngục ba tầng, nhảy dù sinh tồn. Chơi một mình hoặc cùng hai thợ săn máy, trên điện thoại hoặc máy tính.">
++<meta name="claude:search" content="Hội Thợ Săn: bản chơi thử của game hành động pixel nhìn từ trên xuống. Cô Mận ở bàn tiếp tân đọc việc trong ngày; cấp B đi một người, cấp A hai người, cấp S bốn người, thêm một việc bí mật. Mười bảy chuyến có truyện riêng: săn trùm, du thuyền gặp cướp biển, hộ tống xe trâu, tìm đồ, giao phở, dắt vịt, giữ làng, đột nhập phủ, hầm ngục ba tầng, nhảy dù sinh tồn theo đội. Đồng đội do máy chơi. Trên điện thoại hoặc máy tính.">
  <meta name="theme-color" content="#0b2060">
 -<meta name="description" content="Đấu xe tăng trong mê cung. Thử sức với máy, chơi hai người chung bàn phím hoặc mời bạn bè vào phòng 2–4 người.">
 +<meta name="description" content="Bản chơi thử: nhận nhiệm vụ, bước qua cổng, lần dấu và săn trùm.">
@@ -1919,7 +2117,7 @@
    <button id="turn" type="button" hidden><svg><use href="#expand"/></svg><span>Xoay ngang máy để thấy rộng hơn</span></button>
  </main>
  <dialog id="modal" aria-labelledby="heading">
-@@ -113,6 +114,15 @@
+@@ -113,6 +114,16 @@
  <script src="journey.js"></script>
  <script src="camp.js"></script>
  <script src="dungeon.js"></script>
@@ -1927,6 +2125,7 @@
 +<script src="quests.js"></script>
 +<script src="hunt.js"></script>
 +<script src="places.js"></script>
++<script src="squads.js"></script>
 +<script src="trek.js"></script>
 +<script src="tale.js"></script>
 +<script src="tales.js"></script>
@@ -1935,7 +2134,7 @@
  <script src="scenery.js"></script>
  <script src="skydive.js"></script>
  <script src="render.js"></script>
-@@ -121,9 +131,13 @@
+@@ -121,9 +132,13 @@
  <script src="dungeon-art.js"></script>
  <script src="boss-art.js"></script>
  <script src="room-art.js"></script>
@@ -2000,7 +2199,73 @@
      const k=(t*1.6)%1,r=14+k*14;
      c.strokeStyle='rgba(191, 224, 246, '+(0.6*(1-k)).toFixed(2)+')';c.lineWidth=1;
      c.beginPath();c.ellipse(x,y,r,r*0.38,0,0,Math.PI*2);c.stroke();
-@@ -3293,6 +3308,7 @@
+@@ -444,13 +459,14 @@
+       if(name&&s.phase==='play')this.banner={text:name.toUpperCase(),ttl:2.6};
+     }
+     if(!this.banner||(this.banner.ttl-=dt)<=0)return;
+-    const c=this.ctx, X=this.top.x, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
++    // Upright the cards and the map take the whole top row: the name goes under them.
++    const c=this.ctx, X=this.top.x, Y=this.H>this.W*1.1&&s.party?78+100*this.ui:78, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
+     c.save();c.globalAlpha=a;
+     c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
+     const w=c.measureText(this.banner.text).width;
+-    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(X-w/2-46,78,w+92,38);
+-    c.fillStyle='#ffcf40';c.fillRect(X-w/2-38,96,24,2);c.fillRect(X+w/2+14,96,24,2);
+-    c.strokeText(this.banner.text,X,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,X,105);
++    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(X-w/2-46,Y,w+92,38);
++    c.fillStyle='#ffcf40';c.fillRect(X-w/2-38,Y+18,24,2);c.fillRect(X+w/2+14,Y+18,24,2);
++    c.strokeText(this.banner.text,X,Y+27);c.fillStyle='#f6eccb';c.fillText(this.banner.text,X,Y+27);
+     c.restore();
+   }
+ 
+@@ -519,6 +535,9 @@
+     c.restore();
+   }
+ 
++  // The colour of someone's side: both teams of Đấu Đội, or only your own party on the island.
++  sideColor(p){return this.s?.mode==='team'?TEAM_COLORS[p.team]:this.s?.party&&p.team&&p.team===this.s.party.mine?'#7be38a':undefined}
++
+   // Every jumper's motion in the air, smoothed for the picture: which way the head points in free
+   // fall, how far the canopy leans, how the body swings under it. Runs before anything is drawn,
+   // and lays the canopy on the ground where someone has just landed.
+@@ -821,7 +840,7 @@
+         this.attackAlert={ttl:5,life:5,by,name:mob?.name||atk?.name||'Địch',kind:type==='poison'?'poison':'hit',pulse:0.45};
+       }
+     }
+-    if(this.s?.plan&&this.dungeonBurst({x,y,type,player,item}))return;
++    if((this.s?.plan||type==='phaohieu')&&this.dungeonBurst({x,y,type,player,item}))return;
+     // Name of the picked item rises over the hero (only known types, so a bad packet shows nothing).
+     if(type==='pickup'&&Object.hasOwn(bonuses,item)){
+       const stacked=this.labels.filter(l=>l.ttl>.8&&Math.abs(l.x-x)<40).length;  // two pickups at once: one line each
+@@ -1608,7 +1627,7 @@
+       c.restore();
+     }
+     // Đấu Đội: a ring in the team's color under every hero (a brighter double ring under yours).
+-    const teamColor=this.s?.mode==='team'&&TEAM_COLORS[p.team];
++    const teamColor=this.sideColor(p);
+     if(teamColor){
+       c.save();
+       c.strokeStyle=teamColor;c.lineWidth=2;c.globalAlpha=.9;
+@@ -3052,8 +3071,8 @@
+     s.players.forEach((p,i)=>{
+       if(!p.alive||!this.seen(p,i)||p.away)return;
+       if(p.air==='plane')return;  // aboard: the plane shows them
+-      if(near&&i!==me&&Math.hypot(p.x-meNow.x,p.y-meNow.y)>near)return;
+-      const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
++      if(near&&i!==me&&!(s.party&&p.team===s.party.mine)&&Math.hypot(p.x-meNow.x,p.y-meNow.y)>near)return;
++      const teamColor=this.sideColor(p);
+       const px=rx+p.x*sx, py=ry+p.y*sy;
+       if(i===me){
+         c.fillStyle='rgba(255, 232, 117, 0.28)';
+@@ -3280,6 +3299,7 @@
+     this.labels.length=n;
+     if(s.phase!=='lobby')this.drawZoneWorld(s.zone,t);
+     this.drawSky(s,me,t,dt,inView,target);
++    if(this.flares?.length)this.drawFlares(dt,t);
+     c.restore();
+ 
+     if(s.plan){
+@@ -3293,11 +3313,23 @@
      const HW=this.hudW, HH=this.hudH, X=HW/2;
      c.save();c.scale(this.ui,this.ui);
      if(s.plan)this.dungeonHud(s,me,t,dt);
@@ -2008,7 +2273,23 @@
      this.areaBanner(s,meP,dt);
      this.mapTitle(s);
      this.dropBanner(s,meP,t);
-@@ -3325,7 +3341,7 @@
+     this.attackAlertBanner(s,meP,dt,t);
+ 
++    // The island in parties: the flare is up, you jump again; or you watch the others.
++    if(s.party&&meP&&!meP.alive&&s.phase==='play'){
++      const back=s.party.back>0, y=this.pad?Math.round(HH*.56):HH/2-60;
++      c.save();c.fillStyle='rgba(10, 8, 18, 0.6)';c.fillRect(0,y,HW,86);c.fillStyle=back?'#ff9a5a':'#6a6488';c.fillRect(0,y,HW,3);c.fillRect(0,y+83,HW,3);
++      c.font='900 28px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
++      const txt=back?'NHẢY XUỐNG LẠI SAU '+Math.ceil(s.party.back):'BẠN ĐÃ NẰM LẠI';
++      c.strokeText(txt,X,y+42);c.fillStyle=back?'#ffd08a':'#d8d2f0';c.fillText(txt,X,y+42);
++      c.font='700 13px VN, sans-serif';c.fillStyle='#d8d2f0';
++      c.fillText(back?'Đồng đội vừa bắn pháo hiệu. Còn ai đứng thì bạn còn về được':'Hết pháo hiệu. Đồng đội vẫn đang đánh',X,y+67);c.restore();
++    }
++
+     // Đấu Đội: fallen, counting down to the respawn.
+     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
+       c.save();
+@@ -3325,7 +3357,7 @@
          const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
          c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
          if(s.plan){
@@ -2017,7 +2298,7 @@
          }else if(s.teamScore){
            c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
          }else{
-@@ -3337,7 +3353,7 @@
+@@ -3337,7 +3369,7 @@
          if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
          c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
          const shut=this.pad?'Chạm để đóng':'Nhấn [M] hoặc nhấp bản đồ để đóng';
@@ -2200,7 +2481,40 @@
    // Dungeon.FLOORS[...].rooms): books in the library, a fire in the smithy, webs in the spiders' den.
 --- a/dist/style.css
 +++ b/dist/style.css
-@@ -871,3 +871,125 @@
+@@ -730,15 +730,15 @@
+ .pad[data-mode=quick] .score:not(.mine){padding-inline:5px}
+ .pad[data-mode=quick] .score:not(.mine) b{max-width:54px}
+ .pad[data-mode=quick] .score:not(.mine) .vitals{width:48px}
+-.pad[data-mode=explore] #scores{flex-direction:column;gap:4px}
++.pad[data-mode=explore] #scores,.pad[data-party] #scores{flex-direction:column;gap:4px}
+ .pad[data-mode=explore] .purse{order:2}
+-.pad[data-mode=explore] #scores .mate{order:3;padding:1px 6px 2px;font-size:.66rem;opacity:.94}
+-.pad[data-mode=explore] #scores .mate .vbar{height:6px}
++.pad[data-mode=explore] #scores .mate,.pad[data-party] #scores .mate{order:3;padding:1px 6px 2px;font-size:.66rem;opacity:.94}
++.pad[data-mode=explore] #scores .mate .vbar,.pad[data-party] #scores .mate .vbar{height:6px}
+ .pad[data-mode=explore] .pts,.pad[data-mode=camp] .pts,.pad[data-mode=royale] .pts,.pad[data-mode=team] .pts,.pad[data-mode=test] .pts{display:none}
+ .pad #clock{
+   position:absolute;z-index:3;top:calc(var(--st) + 66px);left:calc(var(--sl) + 10px);display:flex;gap:8px;align-items:center;height:25px;min-width:0;padding:0 10px;
+   background:rgba(28,24,46,.8);border-width:2px;box-shadow:none;font-size:.74rem;pointer-events:none}
+-.pad[data-mode=explore] #clock,.pad[data-mode=camp] #clock,.pad[data-mode=test] #clock{display:none}
++.pad[data-mode=explore] #clock,.pad[data-party] #clock,.pad[data-mode=camp] #clock,.pad[data-mode=test] #clock{display:none}
+ /* The map button lies unseen over the small map; open, the whole screen closes it. */
+ .pad #map-btn{position:absolute;z-index:4;opacity:0;height:auto}
+ .pad.mapped #map-btn{left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:6}
+@@ -828,8 +828,11 @@
+ .pad.tall #stick{left:22px;bottom:calc(var(--sb) + var(--ph)*.2)}
+ .pad.tall.lefty #stick{left:auto;right:22px}
+ .pad.tall #keys{bottom:calc(var(--ph) + var(--sb) + 8px);max-width:92vw}
+-.pad.tall:not([data-mode=explore]) #scores{flex-wrap:wrap;max-width:min(210px,100vw - 170px)}
++.pad.tall:not([data-mode=explore],[data-party]) #scores{flex-wrap:wrap;max-width:min(210px,100vw - 170px)}
+ .pad.tall .score.mine .vitals{width:clamp(80px,25vw,112px)}
++/* Upright, three mates side by side under the map: a column would push the goal down onto the hero. */
++.pad.tall:is([data-mode=explore],[data-party]) #scores{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;justify-items:start;width:auto;max-width:calc(100vw - 20px)}
++.pad.tall:is([data-mode=explore],[data-party]) #scores>:is(.mine,.alive-pill){grid-column:1/-1}
+ @media (max-width:380px){.pad.tall .score.mine .face{width:34px;height:34px}.pad.tall .alive-pill{font-size:.62rem;gap:5px;padding-inline:6px}}
+ .pad.tall #talents{left:8px;right:8px}
+ .pad.tall[data-mode=test] #turn{display:none!important}
+@@ -871,3 +874,126 @@
    .pick-row{align-content:center;padding:6px 10px}
    .pick-row .chips button{padding-inline:10px}
  }
@@ -2231,16 +2545,17 @@
 +#tale.live>canvas{width:clamp(48px,10dvh,72px)!important}
 +#tale.live p{min-height:0}
 +#tale.live .picks button{min-height:40px;padding:4px 10px 7px}
-+#bark{position:absolute;z-index:3;left:50%;bottom:3%;translate:-50% 0;max-width:min(70%,560px);display:flex;gap:10px;align-items:center;padding:6px 14px 7px 6px;background:#1b1630d9;border:3px solid var(--ink);border-radius:5px;pointer-events:none;font-size:clamp(.8rem,2dvh,.98rem);animation:tale-in .18s steps(4)}
++#bark{position:absolute;z-index:3;left:50%;bottom:3%;translate:-50% 0;width:max-content;max-width:min(70%,560px);display:flex;gap:10px;align-items:center;padding:6px 14px 7px 6px;background:#1b1630d9;border:3px solid var(--ink);border-radius:5px;pointer-events:none;font-size:clamp(.8rem,2dvh,.98rem);animation:tale-in .18s steps(4)}
 +#bark canvas{width:46px!important;height:46px!important;image-rendering:pixelated;flex:none;background:#2f2650;border:2px solid var(--ink)}
 +#bark p{margin:0;text-align:left;line-height:1.3;color:#fff6e4;font-weight:700}
 +#bark b{display:block;font-size:.88em}
 +#bark.up{display:none}
 +.pad #tale{bottom:max(8px,env(safe-area-inset-bottom));width:min(92%,720px);z-index:9}
 +.pad #tale.live{bottom:auto;top:max(64px,17%);width:min(56%,520px)}
-+.pad #bark{bottom:auto;top:max(104px,29%);max-width:min(52%,460px)}
++.pad #bark{bottom:46px;max-width:min(52%,440px)}
 +.pad.tall #tale,.pad.tall #tale.live{width:96%}
-+.pad.tall #bark{max-width:88%}
++.pad.tall #bark{max-width:92%;bottom:58px}
++#talents:not([hidden])~#bark{bottom:auto;top:max(104px,29%)}
 +.pad #tale .next kbd{display:none}
 +#warp{position:absolute;inset:0;width:100%;height:100%;z-index:30;image-rendering:pixelated;pointer-events:none}
 +@media (prefers-reduced-motion:reduce){#tale,#bark,#tale .next{animation:none!important}}

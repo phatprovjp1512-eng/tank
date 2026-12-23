@@ -122,12 +122,14 @@
     t.goal('Bưng tô phở ra Mũi Gió', P.ong);
     // Everybody on the cape has a nose.
     d.live(['haitac', 'doi'], {x: 33 * T, y: 20 * T}, 1); d.live(['haitac', 'haisung'], {x: 51 * T, y: 26 * T}, 1); d.live(['doi', 'doi', 'haitac'], {x: 76 * T, y: 26 * T}, 1);
-    yield* t.until(() => t.near(P.doc, 260));
-    t.bark('haitac', 'Khoan! Mùi gì thơm quá… PHỞ! Đưa tô đây!'); const w0 = d.wave(['haitac', 'haitac', 'haitac'], P.doc, {lo: 60, hi: 220});
-    yield* t.until(() => t.near(P.eo, 260) || d.done(w0) && t.near(P.bep1, 200));
-    d.rest({x: P.bep1.x, y: P.bep1.y + 60}, 'Xóm Chài');
-    yield* t.until(() => t.near(P.eo, 280)); d.wave(['doi', 'doi', 'haisung', 'doi'], P.eo, {lo: 40, hi: 220});
-    yield* t.until(() => t.near(P.so, 300)); t.bark('haitac', 'Nó kìa! Hai ngày rồi tụi tao chưa ăn gì!'); d.wave(['haitac', 'haitac', 'haisung', 'haitac'], P.so, {lo: 40, hi: 230});
+    // Three places where they lie in wait. Whoever finds a way round one has earned it: the next place opens all the same.
+    const there = () => t.near(P.ong, 150);
+    let w0 = null; yield* t.until(() => t.near(P.doc, 260) || t.near(P.eo, 260) || t.near(P.so, 300) || there());
+    if (t.near(P.doc, 260)) { t.bark('haitac', 'Khoan! Mùi gì thơm quá… PHỞ! Đưa tô đây!'); w0 = d.wave(['haitac', 'haitac', 'haitac'], P.doc, {lo: 60, hi: 220}); }
+    yield* t.until(() => t.near(P.eo, 260) || w0 && d.done(w0) && t.near(P.bep1, 200) || t.near(P.so, 300) || there());
+    if (!there()) d.rest({x: P.bep1.x, y: P.bep1.y + 60}, 'Xóm Chài');
+    yield* t.until(() => t.near(P.eo, 280) || t.near(P.so, 300) || there()); if (t.near(P.eo, 280)) d.wave(['doi', 'doi', 'haisung', 'doi'], P.eo, {lo: 40, hi: 220});
+    yield* t.until(() => t.near(P.so, 300) || there()); if (t.near(P.so, 300)) { t.bark('haitac', 'Nó kìa! Hai ngày rồi tụi tao chưa ăn gì!'); d.wave(['haitac', 'haitac', 'haisung', 'haitac'], P.so, {lo: 40, hi: 230}); }
     yield* t.until(() => t.near(P.ong, 150));
     carry = false; for (const q of warmers) t.drop(q); hot = heat > 0.55; const warm = heat > 0.2; t.unbar(bar); t.note(''); Object.assign(bowl, {x: P.ong.x + 58, y: P.ong.y + 14, up: 20, table: 1});
     d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.owe(); d.heal(0.5); ong.act = 'vui';

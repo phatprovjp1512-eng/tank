@@ -1402,6 +1402,40 @@ def deck(kind):
     return e
 
 
+def winch(k, chain=False):
+    """A windlass for one: a drum between two posts, rope (or chain) wound on it, a crank that turns in four steps."""
+    e = Easel(78, 62); X, Y = e.X, e.Y
+    e.lies([(4, 53), (30, 50), (64, 51), (72, 55), (52, 60), (10, 60)])
+    e.put(e.poly([(3, 50), (62, 50), (64, 57), (2, 57)], False), TIMB, 0.40, soft=1.2, form=0.3, tex='lie', grain=0.16, edge=1, cast=0.3)
+    for x in (9, 50):
+        e.put(e.poly([(x - 1, 14), (x + 6, 13), (x + 8, 53), (x - 3, 53)], False), TIMB, 0.52, soft=1.4, form=0.28, tex=e.boards(X - x + 0.4, Y, 9, x, gap=0), edge=1, cast=0.4)
+        e.put(e.poly([(x - 7, 56), (x, 38), (x + 3, 38), (x - 2, 56)], False), TIMB, 0.44, soft=1, form=0.3, tex='up', grain=0.14, edge=0.9, cast=0.3)
+        for y in (18, 47):
+            e.put(e.ell(x + 2.6, y, 1.6, 1.5), IRON, 0.62, soft=0.8, form=0.5, edge=0.6, cast=0.2)
+    v = np.clip((Y - 28) / 10, -1, 1)
+    e.put(e.poly([(13, 21), (52, 21), (52, 35), (13, 35)], False), TIMB, 0.44, soft=1.4, form=0.2, tex=(0.26 * (-v - 0.25 * v * v)).astype(np.float32), edge=1, cast=0.4)
+    if chain:
+        for i in range(7):
+            x = 20 + i * 4.4
+            for j in range(4):
+                y = 20 + j * 4.6 + (i % 2) * 1.4; e.put(e.ell(x, y, 1.9, 2.7), IRON, 0.66 - j * 0.10, soft=0.8, form=0.5, edge=0.95, cast=0.4); e.put(e.ell(x, y, 0.7, 1.4), SOOT, 0.12, soft=0.4, form=0, edge=0, cast=0)
+        for j in range(5):
+            e.put(e.ell(47.6, 37 + j * 4, 1.7, 2.6), IRON, 0.58, soft=0.8, form=0.5, edge=0.95, cast=0.3); e.put(e.ell(47.6, 37 + j * 4, 0.6, 1.3), SOOT, 0.1, soft=0.4, form=0, edge=0, cast=0)
+    else:
+        for i in range(10):
+            x = 19 + i * 2.9 + (float(rnd(i, 3, 5)) - 0.5) * 0.8
+            e.put(e.limb([(x - 1, 19.6, 1.5), (x + 0.3, 28, 1.6), (x + 1.2, 36.4, 1.4)]), STRAW, 0.56, soft=1, form=0.42, tex=(0.14 * np.sin((X * 0.8 + Y) * 2.2) - 0.18 * v).astype(np.float32), edge=0.9, cast=0.3)
+        e.put(e.limb([(46, 36, 1.4), (46.6, 46, 1.3), (45, 54, 1.4), (39, 57, 1.3)]), STRAW, 0.5, soft=1, form=0.4, tex=(0.14 * np.sin((X + Y) * 2.2)).astype(np.float32), edge=0.95, cast=0.4)
+    a = k * pi / 2 + 0.5; cx, cy = 59.5, 28
+    e.put(e.poly([(55, 25.4), (62, 25.4), (62, 30.6), (55, 30.6)], False), IRON, 0.5, soft=1, form=0.45, edge=1, cast=0.4)
+    hx, hy = cx + cos(a) * 5.4, cy + sin(a) * 12.5
+    e.put(e.limb([(cx + 1, cy, 2.1), (hx, hy, 1.7)]), IRON, 0.56, soft=1, form=0.45, edge=1, cast=0.4)
+    e.put(e.limb([(hx, hy, 1.9), (hx + 9.4, hy + 0.8, 2.1)]), LEATH, 0.62, soft=1.1, form=0.45, tex='lie', grain=0.1, edge=1, cast=0.4)
+    if chain:
+        e.tufts(2, 62, 57, 3, 5, 4)
+    return e
+
+
 def scarecrow(_=0):
     """A scarecrow of the maize: a cross of sticks, straw in somebody's old shirt, a sack for a head, a crow that does not care."""
     e = Easel(100, 122); X, Y = e.X, e.Y
@@ -1441,7 +1475,7 @@ THINGS = {'mieu': shrine, 'gieng': well, 'thuyenup': upturned, 'banda': tea_tabl
           **{'cot_%s' % k: (lambda k=k: mast(k)) for k in ('khach', 'cuop')}, 'buong_khach4': lambda: cabin(4, 4, 'khach'), 'buong_khach3': lambda: cabin(3, 4, 'khach'), 'buong_cuop3': lambda: cabin(3, 3, 'cuop'),
           'phao': cannon, **{'hu%d%d' % (k, o): (lambda k=k, o=o: jar(k, o)) for k in range(4) for o in (0, 1)}, **{'thungsung%d' % n: (lambda n=n: kegs_(n)) for n in (1, 2, 3)},
           **{'trau%d' % f: (lambda f=f: buffalo(f)) for f in range(4)}, 'xe0': lambda: cart(0), 'xe1': lambda: cart(1), 'banh0': lambda: wheel(0), 'banh1': lambda: wheel(1),
-          'bunhin': scarecrow, 'caydo0': lambda: fallen(0), 'caydo1': lambda: fallen(1),
+          'bunhin': scarecrow, **{f'toi{k}': (lambda k=k: winch(k)) for k in range(4)}, **{f'xich{k}': (lambda k=k: winch(k, True)) for k in range(4)}, 'caydo0': lambda: fallen(0), 'caydo1': lambda: fallen(1),
           'coc0': lambda: stakes(0), 'coc1': lambda: stakes(1), 'coc2': lambda: stakes(2), 'van1': lambda: stakes('plank'), 'van2': lambda: stakes('nailed'), 'keng': gong, 'lo': brazier,
           'cot': pillar, 'tuong': goldman, 'bep0': lambda: counter(0), 'bep1': lambda: counter(1), 'kho0': lambda: hoard(0), 'kho1': lambda: hoard(1),
           'ke_doc': lambda: shelf(64, 252, 2), 'ke_doc1': lambda: shelf(64, 252, 5), 'ke_ngang': lambda: shelf(128, 132, 4), 'guong0': lambda: mirror(0), 'guong1': lambda: mirror(1),

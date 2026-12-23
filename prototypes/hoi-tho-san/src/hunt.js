@@ -229,7 +229,7 @@
       const queue = [key];
       for (let n = 0; n < queue.length; n++) {
         const c = queue[n];
-        if (f[c] > 26) break;
+        if (f[c] > (this.s.tale ? 80 : 26)) break;   // halls and walls: the way round can be long
         for (const d of [1, -1, COLS, -COLS]) { const k = c + d; if (k < 0 || k >= f.length || b[k] || f[k] !== 999) continue; f[k] = f[c] + 1; queue.push(k); }
       }
       this.field.set(key, f);
@@ -537,8 +537,9 @@
     errand(p) {
       const s = this.s, h = s.dg.hunt;
       if (s.dg.stairs) return s.dg.stairs;
-      const chest = s.chests.find(c => !c.opened && gap(c, p) < 1500);
-      if (chest) return chest;
+      // Once set on a chest they go all the way: the road there may lead past the edge of "near enough".
+      if (!this.after || this.after.opened || !s.chests.includes(this.after)) this.after = s.chests.find(c => !c.opened && gap(c, p) < 1500);
+      if (this.after) return this.after;
       if (h.known && (p.perks.length >= 4 || h.met)) {
         if (this.boss.calm && gap(this.boss.p, p) < 200) this.boss.rouse(true);
         return this.boss.p;

@@ -46,7 +46,7 @@
     {id: 'ham', kind: 'dungeon', rank: 'S', star: 3, title: 'Xuống Tận Đáy', from: 'Cụ Rùa', type: 'Hầm ngục 3 tầng', time: '10–15 phút', face: ['q', 'tuongquan'],
       say: 'Cái hầm dưới chân mình đây này. Người thợ săn đầu tiên của Hội xuống đó, chưa lên.', text: 'Ba tầng, ba trùm, phòng nào cũng khoá cửa khi có quái. Cụ Rùa chỉ xin mang về cuốn nhật ký.', hint: 'Mỗi tầng xong đều được chọn: lên, hay xuống tiếp.',
       todo: ['Dọn từng phòng, tìm trùm của tầng', 'Nhặt trang nhật ký', 'Tự quyết dừng ở tầng nào']},
-    {id: 'dao', kind: 'drop', rank: 'S', star: 3, title: 'Đội Cuối Cùng Trên Đảo', from: 'Một lá thư không ký tên', type: 'Nhảy dù sinh tồn', time: '6–9 phút', face: ['f', 'phicong'],
+    {id: 'dao', kind: 'drop', rank: 'S', star: 3, title: 'Đội Cuối Cùng Trên Đảo', from: 'Một lá thư không ký tên', type: 'Nhảy dù sinh tồn', time: '5–7 phút', face: ['f', 'phicong'],
       say: 'Năm đội, mỗi đội bốn người, nhảy dù xuống một hòn đảo. Sương khép dần lại. Thư không ghi ai gửi.', text: 'Nhảy từ máy bay, tự chọn chỗ đáp. Vòng sương nhỏ dần, ai ở ngoài là mất máu. Chỉ đội cuối cùng gặp được kẻ gửi thư.', hint: 'Trụ tới khi còn hai đội là xong việc. Đứng cuối mới biết hết chuyện.',
       todo: ['Bốn người nhảy chung, đáp gần nhau', 'Ai gục thì đồng đội bắn pháo hiệu gọi về', 'Có người lạ xin đi ké: tin hay không?']},
     {id: 'phu', kind: 'trek', rank: 'S', star: 3, land: 'phu', title: 'Cuốn Sổ Nợ', from: 'Không ai dám nhận là người nhờ', type: 'Đột nhập', time: '6 phút', face: ['f', 'linh'],
