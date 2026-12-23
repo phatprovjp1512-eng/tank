@@ -433,7 +433,11 @@
     }
     go(a, speed) {
       const slow = (this.leader === 'nhanh' ? 1.4 : 1) * (this.p.slowTime > 0 ? 0.6 : 1) * (this.p.poisonTime > 0 ? 0.85 : 1) * (this.d.wet(this.p) && !this.def.fly ? 0.75 : 1);
-      this.vx = Math.cos(a) * speed * slow; this.vy = Math.sin(a) * speed * slow;
+      const tvx = Math.cos(a) * speed * slow, tvy = Math.sin(a) * speed * slow;
+      if (this.def.big === 2) {
+        const k = Math.min(1, this.dt * 11);
+        this.vx += (tvx - this.vx) * k; this.vy += (tvy - this.vy) * k;
+      } else { this.vx = tvx; this.vy = tvy; }
     }
     *approach(range, {los = true, max = 6, speed = this.def.speed, turnRate = 0} = {}) {
       const p = this.p;
@@ -527,9 +531,9 @@
       const p = this.p, x0 = p.x, y0 = p.y;
       this.up = true; p.act = ACT.air;
       for (let s = 0; s < t; s += this.dt) {
-        const k = Math.min(1, s / t);
+        const k = Math.min(1, s / t), u = k * k * (3 - 2 * k);
         p.at = k; this.vx = this.vy = 0;
-        p.x = x0 + (x - x0) * k; p.y = y0 + (y - y0) * k;
+        p.x = x0 + (x - x0) * u; p.y = y0 + (y - y0) * u;
         yield;
       }
       this.up = false; p.x = x; p.y = y; p.at = 1; p.act = ACT.idle;
