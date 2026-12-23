@@ -847,13 +847,13 @@ function useSpot(spot=innSpot){
     case 'viec':innBoard('Việc Đang Treo',CampUI.jobs);break;
     case 'chu':case 'khach':talkTo(spot.id);break;
     // The first press says hello, the next one opens the counter.
-    case 'bep':if(spot.closed||news('bep'))talkTo('bep',spot.closed?[160,330]:undefined);else innBoard('Bếp Của Bác Mập',CampUI.kitchen);break;
-    case 'tho':if(spot.closed||news('tho'))talkTo('tho',spot.closed?[1300,320]:undefined);else innBoard('Xưởng Rèn',CampUI.forge);break;
+    case 'bep':if(spot.closed||news('bep'))talkTo('bep');else innBoard('Bếp Của Bác Mập',CampUI.kitchen);break;
+    case 'tho':if(spot.closed||news('tho'))talkTo('tho');else innBoard('Xưởng Rèn',CampUI.forge);break;
     case 'thu':if(spot.closed||news('thu'))talkTo('thu');else innBoard('Chuồng Thú',CampUI.pets);break;
-    case 'rua':if(news('rua'))talkTo('rua',[1352,770]);else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
+    case 'rua':if(news('rua'))talkTo('rua');else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
     case 'dau':openModePicker();paused=true;dismiss=()=>{hide();paused=false;lastTime=performance.now()};$('back').hidden=false;break;
     case 'trong':arena.jolt.trong=.5;sound('trong');break;
-    case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Tủm! Ba con cùng nổi lên, há miệng chờ.',[1106,310],3);break;
+    case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Tủm! Ba con cùng nổi lên, há miệng chờ.',[spot.x,spot.y-60],3);break;
     case 'lan':arena.jolt.lan=4;sound('trong');setTimeout(()=>sound('trong'),420);setTimeout(()=>sound('trong'),840);break;
     case 'doi':{
       chooseHero(spot.hero);

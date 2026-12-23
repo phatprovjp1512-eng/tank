@@ -994,6 +994,126 @@ def cuaso(a):
     slab(a, -4, 66, 82, 7, WOOD, z=22, lum=0.76)
 
 
+def ghedai(a):
+    """A settle seen from behind: whoever sits on it looks at the fire. A blanket hangs over the back."""
+    for x in (0, 124):
+        slab(a, x, 4, 9, 36, OAK, z=10, lum=0.62)
+        a.ball(x + 4.5, 4, 6, 5, WOOD, z=16, bias=0.1)
+    planks(a, 8, 9, 117, 22, WOOD, row=11, z=2, lum=0.5, seed=23)
+    slab(a, 6, 4, 121, 7, WOOD, z=12, lum=0.78)
+    slab(a, 8, 28, 117, 5, OAK, z=8, lum=0.5)
+    for x in (34, 66, 98):
+        slab(a, x, 11, 5, 18, OAK, z=6, lum=0.56, line=False)
+    a.poly([(82, 1), (112, 1), (114, 23), (106, 26), (96, 23), (84, 27)], RED, z=16, lum=0.6, slope=(-0.004, -0.008), bevel=0.1)
+    for y, c in ((7, GOLD.c[4]), (10, NAVY.c[2]), (17, GOLD.c[4]), (20, NAVY.c[2])):
+        a.dot(84, y, c, 28, 2)
+    for x in range(85, 113, 4):
+        a.dot(x, 25 + x % 3, GOLD.c[3], 1, 4)
+
+
+def banmay(a):
+    """The workbench of the engineer: a drone with its lid off, a vice, a drawing, a lamp."""
+    for x in (6, 104):
+        slab(a, x, 38, 9, 26, OAK, z=0, lum=0.5)
+    slab(a, 18, 42, 84, 18, OAK, z=-2, lum=0.4)
+    for x in (22, 62):
+        slab(a, x, 44, 36, 12, WOOD, z=3, lum=0.56)
+        a.dot(x + 15, 49, IRON.c[4], 6, 2)
+    slab(a, 0, 22, 120, 15, WOOD, z=6, lum=0.76, slope=(-0.001, -0.012))
+    slab(a, 0, 36, 120, 6, OAK, z=5, lum=0.5)
+    grain(a, 2, 23, 116, 12, WOOD, seed=77, dark=3, n=14)
+    # drawing
+    a.poly([(6, 24), (34, 23), (36, 34), (5, 35)], BLUE, z=10, lum=0.6, bevel=0.04)
+    a.rows(11, 26, ['.#####.....#..', '#.....#...###.', '#..#..#....#..', '.#####........'], {'#': '#c2e2f6'})
+    # the drone, four arms and an open belly
+    a.limb([(46, 22, 2.2), (78, 22, 2.2)], IRON, z=12)
+    a.ball(62, 20, 12, 8, STEEL, z=18, gloss=0.4)
+    a.ball(62, 22, 6, 4, COAL, z=28, line=False)
+    a.dot(59, 21, '#64f4ff', 3, 2)
+    a.dot(63, 22, '#ffcf40', 3, 2)
+    for x in (45, 79):
+        a.ball(x, 18, 3, 3, IRON, z=20)
+        a.dot(x - 8, 14, STEEL.c[4], 17, 2)
+    # vice, gears, screwdriver
+    slab(a, 100, 12, 12, 12, IRON, z=14, lum=0.55)
+    slab(a, 96, 9, 7, 9, STEEL, z=18, lum=0.66)
+    a.limb([(104, 24, 1.4), (104, 34, 1.4)], IRON, z=16)
+    a.ball(90, 30, 4.4, 3.2, GOLD, z=12)
+    a.dot(89, 29, OAK.c[1], 2, 2)
+    a.limb([(44, 32, 1.2), (54, 30, 1.2)], STEEL, z=12)
+    a.limb([(38, 33, 1.9), (44, 32, 1.9)], RED, z=13)
+    # lamp on a bent arm
+    a.limb([(116, 24, 1.6), (118, 4, 1.4), (106, -6, 1.4)], IRON, z=10)
+    a.poly([(98, 2), (103, -8), (111, -5), (110, 5)], GOLD, z=16, lum=0.62)
+    a.dot(100, 2, '#fff3c0', 8, 2)
+
+
+def cocgo(a):
+    """A wooden man to practise on: a trunk with arms, bound with rope, cut all over."""
+    a.ball(24, 80, 21, 7, OAK, z=-4, bias=-0.1)
+    a.limb([(24, 6, 9), (24, 78, 9.6)], WOOD, z=6)
+    a.ball(24, 6, 9, 3.6, WOOD, z=18, bias=0.16)
+    for r in (3, 6):
+        for q in range(0, 360, 30):
+            a.dot(24 + r * cos(q * pi / 180), 6 + r * 0.4 * sin(q * pi / 180), WOOD.c[2])
+    for y, x0, x1 in ((22, 15, -2), (30, 33, 49), (48, 15, 1)):
+        a.limb([(x0, y, 3.4), (x1, y - 3, 2.6)], OAK, z=12)
+    for y in (13, 60, 64, 68):
+        a.dot(15, y, STRAW.c[4], 19, 2)
+        a.dot(15, y + 2, STRAW.c[1], 19, 1)
+    r = random.Random(12)
+    for _ in range(9):
+        x, y = r.randrange(16, 27), r.randrange(24, 56)
+        for i in range(r.randrange(4, 8)):
+            a.dot(x + i, y + i // 2, OAK.c[1], 1, 1)
+            a.dot(x + i, y + i // 2 + 1, WOOD.c[5], 1, 1)
+
+
+def sankhau(a):
+    """The little theatre of the puppeteer: two posts, a curtain, a low stage with footlights."""
+    w = 108
+    slab(a, 8, 12, w - 16, 62, NAVY, z=-10, lum=0.44, bevel=0)
+    for y in range(18, 66, 9):
+        for x in range(14 + y % 2 * 6, w - 14, 17):
+            a.dot(x, y, NAVY.c[4], 2, 1)
+    a.poly([(16, 66), (30, 52), (44, 60), (60, 48), (76, 60), (92, 54), (96, 72), (12, 72)], TEAL, z=-6, lum=0.4)
+    for x in (2, w - 9):
+        slab(a, x, 6, 8, 76, WOOD, z=6, lum=0.66)
+        a.ball(x + 4, 4, 5, 5, GOLD, z=12, gloss=0.4)
+    for s in (0, 1):
+        for i in range(3):
+            x = 10 + i * 6 if s == 0 else w - 16 - i * 6
+            a.poly([(x, 14), (x + 6, 14), (x + (5 if s == 0 else 7) - i, 70 - i * 9), (x + (0 if s == 0 else 1), 70 - i * 9)], RED, z=4 - i, lum=0.66 - i * 0.1, slope=(-0.03, 0), bevel=0.1)
+    slab(a, 4, 6, w - 8, 9, RED, z=14, lum=0.62)
+    for i in range(6):
+        a.ball(13 + i * 16.4, 15, 8.2, 7, RED, z=12, bias=0.02)
+        a.dot(9 + i * 16.4, 20, GOLD.c[4], 8, 1)
+    a.dot(6, 8, GOLD.c[4], w - 12, 1)
+    planks(a, 0, 70, w, 8, WOOD, row=8, z=16, lum=0.76, seed=31)
+    slab(a, 2, 78, w - 4, 16, OAK, z=12, lum=0.52)
+    for x in range(12, w - 10, 14):
+        a.poly([(x, 80), (x + 5, 86), (x, 92), (x - 5, 86)], GOLD, z=18, lum=0.6, bevel=0.2)
+
+
+def golao(a):
+    """A tub of javelins and the block they are whittled on, shavings all round."""
+    r = random.Random(4)
+    for _ in range(46):
+        a.dot(r.randrange(-2, 60), r.randrange(66, 76), STRAW.c[r.choice((3, 4, 5))], r.randrange(2, 5), 1)
+    for i, (x, top) in enumerate(((10, 8), (17, 0), (24, 5), (30, 12))):
+        a.limb([(x, top + 10, 1.4), (17 + (x - 18) * 0.4, 60, 1.4)], WOOD, z=2 + i)
+        a.poly([(x - 3.4, top + 10), (x, top - 3), (x + 3.4, top + 10)], STEEL, z=8 + i, lum=0.74, slope=(-0.05, 0))
+        a.dot(x - 2, top + 11, RED.c[3], 4, 4)
+    a.ball(18, 58, 13, 16, OAK, z=12, depth=6, top=46, bottom=72)
+    a.ball(18, 46, 11, 3.4, COAL, z=9, line=False)
+    for y in (50, 65):
+        a.dot(6, y, IRON.c[3], 25, 3)
+        a.dot(6, y + 2, IRON.c[1], 25, 1)
+    slab(a, 36, 58, 22, 14, OAK, z=8, lum=0.5)
+    a.ball(47, 58, 11.4, 4.6, WOOD, z=14, bias=0.12)
+    a.limb([(40, 57, 1.5), (56, 52, 1.5)], WOOD, z=22)
+
+
 def be(a):
     """The pillar a statue stands on."""
     slab(a, 6, 14, 52, 22, STONE, z=0, lum=0.5)
@@ -1013,6 +1133,7 @@ THINGS = [
     ('bunhin', bunhin, 62, 72, (28, 67)), ('bunhindau', bunhindau, 62, 72, (28, 67)), ('be', be, 66, 44, (32, 40)),
     ('den', den, 24, 38, (11, 0)), ('hoa', hoa, 50, 64, (24, 60)), ('tranh', tranh, 64, 54, (31, 52)), ('trong', trong, 62, 60, (30, 56)),
     ('ca', ca, 78, 66, (38, 64)), ('cau', cau, 26, 90, (12, 88)), ('cauphai', cauphai, 26, 90, (12, 88)), ('lan', lan, 88, 74, (42, 68)),
+    ('ghedai', ghedai, 134, 42, (66, 39)), ('banmay', banmay, 124, 66, (60, 62)), ('cocgo', cocgo, 52, 90, (24, 82)), ('sankhau', sankhau, 108, 96, (54, 92)), ('golao', golao, 62, 78, (30, 71)),
 ]
 BOSSES = [('vua', Q.vua), ('lo', Q.lo), ('cua', Q.cua), ('nhenchua', Q.nhenchua), ('tuongquan', Q.tuongquan), ('nghe', Q.nghe)]
 

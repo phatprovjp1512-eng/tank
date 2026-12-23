@@ -36,12 +36,12 @@ Chạy Bo Sinh Tồn, Thám Hiểm và Hỗn Chiến không sinh vật phẩm: m
 
 ### Quán Trọ Miệng Hầm: sảnh đi lại được
 
-Trang chủ → **Vào Quán Trọ**. Một căn quán 24 × 14 ô, đi bằng phím di chuyển, đứng gần thứ gì thì bấm **E** (điện thoại: nút lớn thành hình bàn tay, chạm là dùng). Ai không muốn đi bộ thì mở bảng tạm dừng, bấm thẳng vào chỗ cần tới.
+Trang chủ → **Vào Quán Trọ**. Một căn quán 18 × 11 ô, nhỏ mà đầy: góc nào cũng có người và có việc. Đi bằng phím di chuyển, đứng gần thứ gì thì bấm **E** (điện thoại: nút lớn thành hình bàn tay, chạm là dùng). Ai không muốn đi bộ thì mở bảng tạm dừng, bấm thẳng vào chỗ cần tới.
 
 | Chỗ | Làm gì |
 | --- | --- |
 | Cửa hầm | Chọn bậc khó, đi cùng máy, đi một mình hoặc tạo phòng rủ bạn |
-| Tám tướng đứng trong quán | Bấm để đổi sang người đó; sân sau có bù nhìn để thử chiêu |
+| Tám tướng, mỗi người một góc một việc | Hiệp Sĩ gác cửa hầm, Nam Súng Lục lau súng ở bàn trà, Nữ Tiểu Liên sưởi lửa, Vòng Đao tung hứng, Lao Thủ đẽo lao, Kỹ Sư sửa drone, Song Kiếm tập chém cọc gỗ, Rối Sư diễn rối. Lại gần thì họ dừng tay nhìn bạn; bấm để đổi sang người đó. Sân cát phía dưới có bù nhìn để thử chiêu |
 | Bếp Của Bác Mập | Ăn một món trước khi xuống. Món nào cũng có lợi và có hại (Ớt Chỉ Thiên: đánh đau hơn 20%, máu tối đa ít hơn 20%) |
 | Xưởng Rèn | Dùng Đồng Cổ mở thêm Tài Lẻ vào vòng mời |
 | Chuồng Thú | Năm con thú đi theo sau, chỉ để vui |
@@ -521,7 +521,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/match.cjs` | Kiểm tra phòng Đấu Đội và ghép trận bằng mạng PeerJS giả lập (không cần Internet): chia đội đều, đổi đội, mỗi đội tối đa 4, người thứ 9 bị từ chối, nhóm quá 4 người không được ghép, khung hình Đấu Đội hợp lệ, hai nhóm 2 và 3 người ghép thành một trận 2 đội, một người tìm trận rồi huỷ hoặc tự đánh với bot, và chỗ chờ bị chiếm bởi phiên cũ. |
 | `node tests/dungeon.cjs` | Luật Hầm Ngục từng cái một: bản đồ đi tới được, cửa khoá và mở, đợt quái, Tài Lẻ, hàng xén, gục và cứu, thùng nổ, ba trùm, cầu thang. Dưới 1 giây. |
 | `node tests/bosses.cjs` | Sáu trùm (thanh Thế, giai đoạn, điểm yếu), đầu đàn, Tài Lẻ riêng, phòng lạ, bậc khó, món ăn. |
-| `node tests/journey.cjs` | Thứ giữ lại sau mỗi lượt: bản lưu hỏng hay bị sửa vẫn đọc được, mỗi lượt được thưởng đúng, mục tiêu, giá. |
+| `node tests/journey.cjs` | Thứ giữ lại sau mỗi lượt: bản lưu hỏng hay bị sửa vẫn đọc được, mỗi lượt được thưởng đúng, mục tiêu, giá. Quán trọ: tướng nào cũng có góc riêng, từ cửa đi bộ tới dùng được mọi quầy, mọi người, kể cả khi đã mua hết đồ trang trí. |
 | `node tests/inn.cjs [thư mục ảnh]` | Quán trọ trong trình duyệt thật: đi tới từng quầy, mua, đổi tướng, xuống hầm, nhận phiếu, về quán, nhạc đổi đúng bài; máy tính và điện thoại. Chạy trên bản một tệp. Cần Playwright. |
 | `node tests/draw.cjs` | Vẽ thật mọi hiệu ứng trong trình duyệt: mọi sự kiện của luật (đọc từ mã nguồn) với đủ 8 tướng và mọi quái, rồi nhiều trận nhanh ở mọi chế độ. Một lệnh vẽ lỗi là trượt. Cũng thử rằng một hiệu ứng hỏng chỉ mất một khung hình, không làm đứng trận. Chạy trên bản một tệp. Cần Playwright. Khoảng 1 phút. |
 | `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |

@@ -88,6 +88,7 @@ Quái là "người chơi" có `tankId: 'mob'`, `team: 'mob'`, nằm ở `MOB_SL
 - Ổ Quái phải có hạn số con, nếu không phòng không bao giờ sạch.
 - Dấu hiệu trên nền phải nổi hơn nền: gạch sáng tối quá thì vệt báo chìm. Giữ nền 70 % yên.
 - Trùm hay ra ngoài khung hình: camera nghiêng về phía trùm (`dungeonFocus`), có mũi tên ở mép.
+- Muốn nhân vật to hơn thì phóng camera **và** cho nghiêng nhiều hơn cùng lúc. Đo bằng bot, tỉ lệ quái vung đòn ở ngoài khung hình: zoom 1,12 là 19,3 %; 1,22 mà giữ độ nghiêng cũ là 24,1 %; 1,22 với độ nghiêng bây giờ là 20,1 %; 1,25 là 21,1 %. Điện thoại 1,18 (28,9 % → 29,5 %).
 
 ## 6. Đo và xem
 

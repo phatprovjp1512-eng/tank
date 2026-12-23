@@ -88,9 +88,9 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.keyboard.press('KeyE'); await p.waitForTimeout(300); await shot(p, '21-swapped');
     if (await p.evaluate(() => window.__e.state.players[0].tankId) === was) bad('old: the hero does not change');
     // The straw men: hit, fall, stand up again.
-    await p.evaluate(() => { const [me, d] = window.__e.state.players; me.x = d.x; me.y = d.y + 90; }); await p.mouse.move(640, 200);
+    await p.evaluate(() => { const [me, d] = window.__e.state.players; me.x = d.x - 40; me.y = d.y; window.__hit = 0; const hurt = Engine.prototype.damage; Engine.prototype.damage = function (i, ...a) { if (i === 1) window.__hit++; return hurt.call(this, i, ...a); }; }); await p.waitForTimeout(400); { const q = await p.evaluate(() => { const [me] = window.__e.state.players, r = document.getElementById('arena').getBoundingClientRect(), a = window.__a; return [r.left + (me.x + 120 - a.camX) * a.zoom * r.width / a.W, r.top + (me.y - a.camY) * a.zoom * r.height / a.H]; }); await p.mouse.move(...q); }
     for (let k = 0; k < 8; k++) { await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(80); }
-    await shot(p, '22-yard');
+    await shot(p, '22-yard'); if (!await p.evaluate(() => window.__hit)) bad('old: the straw man is never hit');
     await p.keyboard.press('Escape'); await p.waitForSelector('.inn-jump'); await shot(p, '23-menu'); await p.click('[data-spot="cua"]'); await p.waitForSelector('#dungeon-mates');
     await p.click('[data-do="bac"][data-id="3"]'); await p.click('#dungeon-mates'); await p.waitForTimeout(3600); await shot(p, '24-dungeon-pet');
     if (!await p.evaluate(() => window.__a?.petsAt?.[0])) bad('old: the pet stays at home');

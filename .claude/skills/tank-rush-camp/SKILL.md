@@ -6,7 +6,7 @@ license: MIT
 
 # Quán Trọ Miệng Hầm và Hành Trình
 
-Trang chủ → **Vào Quán Trọ**: một căn phòng 24 × 14 ô đi lại được. Mọi thứ của Hầm Ngục nằm ở đây thay vì trong bảng chọn.
+Trang chủ → **Vào Quán Trọ**: một căn phòng 18 × 11 ô đi lại được. Mọi thứ của Hầm Ngục nằm ở đây thay vì trong bảng chọn.
 
 ## 1. Vì sao có sảnh
 
@@ -46,17 +46,28 @@ Chủ dự án muốn game cuốn. Ta làm bằng cách cho người chơi có v
 
 Quán chạy bằng engine thật ở chế độ `camp`: đi, bắn, Q như trong trận; ba bù nhìn ở sân sau để thử chiêu.
 
-## 4. Thêm một thứ
+## 4. Phòng phải đầy, người phải có việc
+
+Bản đầu rộng 24 × 14 ô, tám tướng đứng vòng tròn nhìn lửa: chủ dự án chê phòng to, người bé. Bản này giữ ba luật:
+
+- **Nhỏ**: khoảng hai màn hình mỗi chiều. Đứng ở đâu cũng thấy ít nhất ba góc có người. Thêm đồ thì chen vào chỗ trống, đừng nới phòng.
+- **Tướng cao bằng người trong quán** (`TALL = 4/3`, camera 1,5: một điểm ảnh của tướng là đúng hai điểm ảnh trên hình). Chỉ phóng hình; va chạm và tốc độ giữ nguyên.
+- **Mỗi tướng một góc, một việc** (`JOBS` trong `camp.js`: chỗ đứng, chỗ khách đứng `use`, chữ dưới tên; động tác ở `campWorker` trong `camp-art.js`). Việc phải lấy từ tư thế có sẵn trong bộ sprite (nạp đạn, khiên, giật dây…) cộng một món đồ nghề, để không phải vẽ thêm tướng. Khách lại gần thì dừng tay, quay sang nhìn. Đang chơi tướng nào thì góc đó trống.
+
+Toạ độ đồ đạc chỉ nằm ở `THINGS`; `camp-art.js` hỏi `footOf('tên')`, đừng chép số sang đó. Món nào khách phải đứng trước mặt thì chừa ít nhất 50 px dưới chân nó: quầy sát tường dưới là không ai mua được. `tests/journey.cjs` đi bộ thử tới mọi chỗ (`CELLS=1` in ra mỗi chỗ rộng bao nhiêu).
+
+## 5. Thêm một thứ
 
 - **Mục tiêu**: một dòng trong `GOALS`: `need`, `dong`, `add(run)` trả về số cộng thêm của một lượt. Lượt bình thường phải xong trong 1–3 lần. Cần một thứ chưa mở thì thêm `ok(j)`.
 - **Món ăn**: `MEALS` trong `dist/talents.js`. Luôn có cả lợi lẫn hại; lợi hơn hại rõ ràng thì ai cũng chọn một món.
 - **Thú, đồ trang trí**: `PETS`, `DECOR`. Chỉ để nhìn. Vẽ ở `assets/art-src/quan-tro/art.py`.
+- **Tướng mới**: thêm một góc vào `JOBS` và một `case` trong `campWorker`; thiếu thì `tests/journey.cjs` báo.
 - **Quầy mới**: chỗ đứng trong `Camp.spots`, bảng HTML trong `camp-ui.js`, một `case` trong `useSpot`, và lối tắt trong bảng tạm dừng (cho ai lười đi bộ).
 - **Trường lưu mới**: thêm vào `fresh()` **và** `load()`; thiếu ở `load()` là mất sau khi tải lại trang.
 
 Đồng Cổ: một lượt cho khoảng 15–60. Giá 15–60 một món: mua được một thứ sau một, hai lượt.
 
-## 5. Đo và xem
+## 6. Đo và xem
 
 ```bash
 node tests/journey.cjs
@@ -69,10 +80,10 @@ node bundle.cjs releases/Tank-Rush.html && node tests/inn.cjs /tmp/quan
 Trình duyệt thật: đi tới từng quầy, bấm E, mua, đổi tướng, xuống hầm, nhận phiếu, về quán; máy tính và điện thoại.
 
 ```bash
-node .claude/skills/tank-rush-camp/scripts/camp-shots.cjs /tmp/quan-anh
+node .claude/skills/tank-rush-camp/scripts/camp-shots.cjs /tmp/quan-anh all start doi:blade o:300:600 --full --as=knight
 ```
 
-## 6. Bẫy đã dính
+## 7. Bẫy đã dính
 
 - Trên điện thoại cả khung hình bị thu nhỏ: chữ vẽ trong canvas phải nhân `K` (xem đầu `drawCamp`), nếu không chỉ còn 5–6 px.
 - Hai nơi cùng ghi một lượt (trang kết quả và nút Về quán trọ) thì được thưởng gấp đôi: mọi đường đều qua `bankRun()`.
