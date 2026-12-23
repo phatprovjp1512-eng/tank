@@ -13,7 +13,7 @@
 // before and after, never with a phone. Run nothing else heavy meanwhile. Exit 1 when the 95th
 // percentile of rules + drawing passes the 16.7 ms a 60 Hz frame has (not with --slow).
 'use strict';
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), guild = require('../../../../tests/guild.cjs');
 const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const URL = 'file://' + path.join(ROOT, 'releases', 'Tank-Rush.html');
 const args = process.argv.slice(2), value = k => { const i = args.indexOf(k); return i < 0 ? '' : args[i + 1]; };
@@ -33,6 +33,7 @@ const wanted = args.filter(a => SCENES[a]);
     const [mode, skip, jump] = SCENES[id];
     const page = await browser.newPage({viewport: {width: 1280, height: 760}});
     page.on('pageerror', e => errors.push(id + ': ' + e.message));
+    await guild.hold(page, 'ham');
     await page.goto(URL);
     await page.waitForFunction(() => window.Engine && typeof Arena === 'function');
     await page.evaluate(() => {
@@ -50,9 +51,8 @@ const wanted = args.filter(a => SCENES[a]);
       window.__step = wrap(Engine.prototype, 'step', 'step');
       wrap(Arena.prototype, 'draw', 'draw');
     });
-    await page.click('#offline');
-    await page.click('.mode-card[data-mode="' + mode + '"]');
-    if (mode === 'explore') await page.click('#dungeon-mates');
+    if (mode === 'explore') await guild.go(page);
+    else { await page.click('#offline'); await page.click('.mode-card[data-mode="' + mode + '"]'); }
     await page.waitForFunction(() => window.__engine);
     const phase = await page.evaluate(seconds => {
       const e = window.__engine;
@@ -65,10 +65,11 @@ const wanted = args.filter(a => SCENES[a]);
     });
     if (mode === 'explore') await page.evaluate(kind => {
       const e = window.__engine, s = e.state, go = n => { for (let f = 0; f < n; f++) { for (const p of s.players) if (p.team === 'hero') p.invuln = 9; window.__step.call(e, 1 / 60, [{pick: 1}]); } };
+      if (e.tale) e.tale.auto = true;   // nobody has to read the story
       while (s.round < 3) e.newRound();
       go(200);
       const r = s.plan.rooms.find(q => q.k === kind);
-      s.players.slice(0, 3).forEach((p, k) => { p.x = (r.x0 + r.x1 + 1) * 32 + k * 60; p.y = (r.y0 + r.y1 + 1) * 32 + 120; p.hp = p.maxHp = 9000; });
+      s.players.slice(0, 4).forEach((p, k) => { p.x = (r.x0 + r.x1 + 1) * 32 + k * 60; p.y = (r.y0 + r.y1 + 1) * 32 + 120; p.hp = p.maxHp = 9000; });
       go(420);
     }, jump);
     else if (jump) await leap();

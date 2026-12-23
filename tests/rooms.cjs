@@ -1,8 +1,10 @@
 const assert = require('node:assert/strict');
 global.window = { addEventListener(){}, removeEventListener(){} };
+require('../dist/wire.js');
 require('../dist/network.js');
 require('../dist/engine.js');
 require('../dist/dungeon.js');
+for(const f of ['journey','land','quests','hunt','places','squads','trek','tale','tales','tales-light','hunts'])require('../dist/'+f+'.js');
 
 function session() {
   const events = {};
@@ -240,7 +242,7 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     for(const [what,harm] of [['an unknown monster',q=>{q.mobs=[0,99,1,1,0,5,5,0,0,0]}],['a list of the wrong length',q=>{q.mobs=[1,2,3]}],['text in a list',q=>{q.foes=['x',1,1,1,1,1,1]}],
       ['no dungeon state',q=>{delete q.dg}],['a floor that is not there',q=>{q.dg.floor=7}],['a room that is not there',q=>{q.dg.room=15}],['an unknown talent',q=>{q.players[0].perks=['<b>']}],
       ['a boss that is not there',q=>{q.plan.boss='ma'}],['an unknown event',q=>{q.plan.ev='<i>'}],['a stance above full',q=>{q.dg.poise=900}],['an unknown hint',q=>{q.dg.hint={k:'<img>',t:1}}],['medals of a monster',q=>{q.dg.deeds=[['nhot',1,3]]}],
-      ['a stranger in the cage',q=>{q.dg.saved='<b>'}],['an unknown pact',q=>{q.dg.pact='zz'}],['a level that is not there',q=>{q.dg.tier=40}],['an unknown pack leader',q=>{q.mobs=[0,0,1,1,0,5,5,0,0,90]}],
+      ['a stranger in the cage',q=>{q.dg.saved='<b>'}],['an unknown pact',q=>{q.dg.pact='zz'}],['a level that is not there',q=>{q.dg.tier=40}],['an unknown pack leader',q=>{q.mobs=[0,0,1,1,0,5,5,0,0,56]}],['a mood nobody has',q=>{q.mobs=[0,0,1,1,0,5,5,0,0,512]}],['a face with markup',q=>{q.faces=[[0,'<i>','','']]}],
       ['an unknown room kind',q=>{q.plan.rooms[0].k='nope'}],['a gate to nowhere',q=>{q.plan.doors[0].room=12}],['walls without rooms',q=>{delete q.plan}],['an unknown thing for sale',q=>{q.shop=[{x:1,y:1,id:'zz',price:1,sold:false,p:0}]}]]){
       const q=good();harm(q);
       g.receive?.(g.server,{type:'state',match:g.match,state:q});
@@ -253,6 +255,60 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert.notEqual(g.events.state,before,'the unharmed frame is taken');
     console.log('Hầm Ngục: '+frames+' frames over '+s.round+' floors, mean '+Math.round(bytes/frames)+' bytes, largest '+most);
     h.close();
+  }
+  // Hội Thợ Săn: the host picks the job for everybody, the machine plays whoever is missing, a trip
+  // goes out as rows, the guests' keys come in, and the room opens again afterwards.
+  {
+    const h=session(),room=h.host('Chủ','red'),mates=[session(),session()];
+    h.setMode('explore');
+    assert.equal(h.setQuest('khong-co'),false);assert.equal(h.setQuest('tau'),true);
+    assert.deepEqual([h.events.roster.quest,h.events.roster.crew.length,h.events.roster.open],['tau',1,true],'rank A: one hunter beside a lone host');
+    for(const [i,g] of mates.entries()){g.join(room,'Bạn '+i,['green','hunter'][i]);await wait()}
+    assert.deepEqual([mates[1].events.roster.quest,mates[1].events.roster.crew],['tau',[]],'three friends need nobody else');
+    h.setQuest('ham');await wait();
+    let r=mates[0].events.roster;assert.equal(r.quest,'ham');assert.equal(r.crew.length,1,'rank S makes it four');assert(!r.tanks.includes(r.crew[0]),'the hunter is nobody the friends play');
+    h.setQuest('nhot');h.setCrew(3);await wait();assert.equal(mates[0].events.roster.crew.length,1,'never more than four in all');
+    h.setCrew(0);assert.equal(mates[0].setQuest?.('vua'),false,'only the host picks');
+    assert.equal(h.start(1),true);await wait();
+    assert.equal(h.setQuest('vua'),false,'not while the trip runs');
+    const info=mates[0].events.start;assert.deepEqual([info.quest,info.crew.length,info.match],['nhot',0,1]);
+    const e=new Engine(info.names.map((name,i)=>({name,bot:false,tankId:info.tanks[i],team:'hero'})),1,0,{mode:'explore',trip:{quest:'nhot'},learn:false}),t=Tale.attach(e,'nhot'),s=e.state;s.tale.quest='nhot';
+    const show=async()=>{h.sendState(s);await wait();return mates.map(g=>g.events.state)};
+    for(let k=0;k<400&&!s.tale.line;k++)e.step(1/60,[]);
+    e.step(1/60,[]);
+    let [g]=await show();
+    assert.equal(g.tale.line.text,s.tale.line.text);assert.equal(g.tale.line.of,3);assert.equal(g.tale.folk.length,s.tale.folk.length);assert.equal(g.dg.trek.things.length,s.dg.trek.things.length);
+    // Keys of a guest reach the host with the right number on them; nonsense does not.
+    let acts=0;const was=h.emit.bind(h);h.emit=(type,d)=>{if(type==='act'){acts++;if(d.k==='use')t.use2(d.index);else t.next(d.k==='pick'?d.v:-1,d.index,d.n)}was(type,d)};
+    mates[1].sendAct('go',g.tale.line.n);await wait();
+    assert.equal(acts,1);assert.deepEqual([...t.heard.keys()],[2]);assert.deepEqual([h.events.act.index,h.events.act.k,h.events.act.n],[2,'go',g.tale.line.n]);
+    for(const act of [{k:'boom',n:1,v:0},{k:'pick',n:'1',v:0},{k:'go',n:7,v:0},{k:'go',n:1.5,v:0},{k:'use',n:-1,v:-1,match:77}])mates[0].send(mates[0].server,{type:'act',match:1,...act});
+    await wait();assert.equal(acts,4,'an unknown key and another match do not get in');assert.deepEqual([...t.heard.keys()],[2],'broken numbers press nothing');
+    // One that is only read moves the host on; the next frame is small.
+    for(const i of [0,1,2])t.next(-1,i,s.tale.line.n);
+    for(let k=0;k<3;k++)e.step(1/60,[]);
+    [g]=await show();assert.notEqual(g.tale.line?.n,1,'the line is over for the guest too');
+    let size=0;const take=mates[0].receive.bind(mates[0]);mates[0].receive=(l,b)=>{size=b.length;take(l,b)};
+    e.step(1/60,[]);await show();assert(size>300&&size<6000,'a quiet frame is '+size+' bytes');
+    // What a broken or hostile host could send: refused as a whole, the guest keeps its picture.
+    const slim=JSON.stringify({...Wire.slim(Dungeon.pack(s)),walls:undefined,terrain:undefined,landmarks:undefined,portals:undefined,plan:undefined});
+    const row={line:s.tale.line},fine={who:'be',text:'Ơ?',n:9,got:0,of:3};
+    for(const [what,scene] of [['a stranger who speaks',{line:{...fine,who:'constructor'}}],['a story of a megabyte',{line:{...fine,text:'a'.repeat(5000)}}],['a thing without a place',{t5:{k:'hu'}}],['a row nobody knows',{dong:5}],['code for a key',{t5:{k:'hu',x:1,y:1,['a b']:1}}],
+      ['a face from nowhere',{f5:{sheet:'<img>',kind:'x'}}],['ground of other letters',{ground:'<b>'}],['a bar in the wrong colour',{bars:[['a',1,'red;x']]}],['a job that is not there',{tale:{...JSON.parse(Wire.table(s).tale),quest:'zz'}}],['six answers',{ask:{...fine,all:0,left:0,options:Array(6).fill({t:'a',s:''}),votes:[]}}],['no scene at all',undefined]]){
+      const before=mates[0].events.state;
+      h.send(h.guests[0],{type:'state',match:1,state:JSON.parse(slim),...(scene===undefined?{}:{scene})});await wait();
+      if(what==='no scene at all')continue;
+      assert.equal(mates[0].events.state,before,what+' is refused');
+    }
+    h.send(h.guests[0],{type:'state',match:1,state:JSON.parse(slim),scene:{line:{...fine,text:'<b>Ơ?</b>'}}});await wait();
+    assert.equal(mates[0].events.state.tale.line?.text,'bƠ?/b','no markup in what they say');
+    // Somebody leaves on the way; the trip ends; the same room, open again, another job.
+    mates[1].close();await wait();assert.equal(h.count,2);
+    assert.equal(h.reopen(),true);assert.equal(h.reopen(),false);await wait();
+    assert.deepEqual([mates[0].events.roster.open,mates[0].match],[true,0]);
+    const late=session();late.join(room,'Bạn 9','blade');await wait();assert.equal(h.count,3,'the room takes people again');
+    h.setQuest('dao');h.start(1);await wait();assert.deepEqual([late.events.start.quest,late.events.start.match,late.events.start.crew.length],['dao',2,1],'a new number for the next trip');
+    h.close();await wait();
   }
   console.log('12-player 65x45 mega royale maze + 5-mode sync + Chạy Bo waiting yard (late seats, plane frame, matchmaking fallback) passed');
 })().catch(e=>{console.error(e);process.exit(1)});

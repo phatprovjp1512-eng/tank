@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): the rules of a story trip. The ground, the monsters that live there
+// Hội Thợ Săn: the rules of a story trip. The ground, the monsters that live there
 // and the comebacks are those of a hunt (hunt.js); what happens is written in tales.js and run by
 // tale.js. New here: things to protect, waves at a place, guards who see, pads that throw you,
 // friends who bite, and the people who are not monsters: pirates, robbers, guards, shadows.
@@ -24,6 +24,8 @@
     hucchua: {name: 'Bọ Húc Chúa', title: 'Mẹ của cả đàn', hp: 1320, r: 46, speed: 70, touch: 14, gold: 40, mass: 0, big: 2},
     bongchu: {name: 'Bóng Của Bạn', title: 'Biết hết chiêu của bạn', hp: 980, r: 20, speed: 132, touch: 10, gold: 40, mass: 0, big: 2}
   });
+
+  for (const k of Object.keys(MOBS)) if (!Dungeon.KINDS.includes(k)) Dungeon.KINDS.push(k);   // their numbers on the wire
 
   // ---- Brains --------------------------------------------------------------------------------------
   const {target, far, sees} = Mob.prototype;
@@ -616,18 +618,23 @@
       }
       return this.pieces[Math.floor(q.x / T) + Math.floor(q.y / T) * COLS] || 0;
     }
-    // Its own place when something takes several people. One is left for the player: the nearest, or the one they stand on.
+    // Its own place when something takes several people. One is left for everybody who plays: the nearest, or the one they stand on.
     seat(p, i) {
       const w = this.v?.plates; if (!w) return null;
-      const lead = this.heroes.find(q => q.alive && !q.bot);
-      if (lead) { const by = w.list.slice().sort((a, b) => gap(a, lead) - gap(b, lead))[0]; if (!w.mine || gap(w.mine, lead) > gap(by, lead) + 110 || by.on === lead) w.mine = by; } else w.mine = null;
-      w.who = (w.who || []).map((k, n) => k !== null && k !== undefined && this.heroes[k]?.alive && this.heroes[k].bot && w.list[n] !== w.mine ? k : null);
+      const kept = []; w.mine ??= [];
+      this.heroes.forEach((h, k) => {
+        if (!h.alive || h.bot) { w.mine[k] = null; return; }
+        const left = w.list.filter(q => !kept.includes(q)).sort((a, b) => gap(a, h) - gap(b, h)), by = left[0], old = w.mine[k]; if (!by) { w.mine[k] = null; return; }
+        if (!left.includes(old) || gap(old, h) > gap(by, h) + 110 || by.on === h) w.mine[k] = by;
+        kept.push(w.mine[k]);
+      });
+      w.who = (w.who || []).map((k, n) => k !== null && k !== undefined && this.heroes[k]?.alive && this.heroes[k].bot && !kept.includes(w.list[n]) ? k : null);
       let n = w.who.indexOf(i);
-      if (n < 0) { n = w.list.map((q, k) => k).filter(k => (w.who[k] ?? null) === null && w.list[k] !== w.mine).sort((a, b) => gap(w.list[a], p) - gap(w.list[b], p))[0] ?? -1; if (n >= 0) w.who[n] = i; }
+      if (n < 0) { n = w.list.map((q, k) => k).filter(k => (w.who[k] ?? null) === null && !kept.includes(w.list[k])).sort((a, b) => gap(w.list[a], p) - gap(w.list[b], p))[0] ?? -1; if (n >= 0) w.who[n] = i; }
       return n >= 0 ? w.list[n] : null;
     }
     follow(p, i, h) {
-      const lead = this.heroes.find(q => q.alive && !q.bot), down = this.heroes.find(q => q.down), seat = !down && this.seat(p, i);
+      const people = this.heroes.filter(q => q.alive && !q.bot), lead = people[i % (people.length || 1)], down = this.heroes.find(q => q.down), seat = !down && this.seat(p, i);
       if (!seat && lead && !lead.air && !lead.hop && gap(lead, p) > 1300) { const q = this.openNear(lead, 60, 150) || lead; p.x = q.x; p.y = q.y; this.hero[i].prev = null; if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
       let goal = down || seat, near = down ? 30 : 9;
       if (!goal && lead) { goal = lead; near = 92 + 26 * i; }

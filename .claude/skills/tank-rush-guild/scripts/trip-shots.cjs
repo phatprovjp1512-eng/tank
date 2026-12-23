@@ -1,7 +1,8 @@
-// Pictures of the second prototype, through the real buttons.
-// HUNT=<folder made by build.sh> node shots.cjs <out> [--phone] [--tall] scene...   scenes: pick hall board board2 detail:id portal:id trip:id:open,ask,20,45,end (seconds of bot play)
+// Pictures of the guild and its trips in the one-file game, through the real buttons.
+//   node bundle.cjs releases/Tank-Rush.html && node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs <out> [--phone] [--tall] scene...
+//   scenes: pick hall board board2 detail:id portal:id trip:id:open,ask,20,45,end (seconds of bot play)
 const path=require('path'),fs=require('fs'),{chromium}=require('playwright');
-const S=process.env.HUNT||'/tmp/hoi-tho-san',args=process.argv.slice(2),phone=args.includes('--phone'),tall=args.includes('--tall'),[out,...scenes]=args.filter(a=>!a.startsWith('--'));
+const S=path.join(__dirname,'../../../../releases/Tank-Rush.html'),args=process.argv.slice(2),phone=args.includes('--phone'),tall=args.includes('--tall'),[out,...scenes]=args.filter(a=>!a.startsWith('--'));
 fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
 (async()=>{const b=await chromium.launch(),bad=[];
  const one=async spec=>{const [kind,quest='',list='']=spec.split(':');
@@ -9,8 +10,8 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   p.on('pageerror',e=>bad.push(spec+': '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' ')));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))bad.push(spec+': '+m.text())});
   const ways=process.env.WAYS?JSON.parse(process.env.WAYS):{},shards=(process.env.SHARDS||'').split(',').filter(Boolean);
   await p.addInitScript(([q,ways,shards,read])=>{let t=4242;Math.random=()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296};
-   if(localStorage.getItem('rushsan-san'))return;const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();localStorage.setItem('rushsan-san',JSON.stringify({quest:q,hunts:{},guild:{day:window.Quests?Quests.stamp():day,read,done:[],shards,ways,all:false}}))},[/trip|portal/.test(kind)?quest:process.env.QUEST||'',ways,shards,kind==='board2'||kind==='detail']);
-  await p.goto('file://'+S+'/hoi-tho-san.html');await p.waitForFunction(()=>window.Engine&&window.Tale&&window.TaleUI,null,{timeout:8000});
+   if(localStorage.getItem('rush-san'))return;const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();localStorage.setItem('rush-san',JSON.stringify({quest:q,hunts:{},guild:{day:window.Quests?Quests.stamp():day,read,done:[],shards,ways,all:false}}))},[/trip|portal/.test(kind)?quest:process.env.QUEST||'',ways,shards,kind==='board2'||kind==='detail']);
+  await p.goto('file://'+S);await p.waitForFunction(()=>window.Engine&&window.Tale&&window.TaleUI,null,{timeout:8000});
   const snap=n=>p.screenshot({path:path.join(out,[kind,quest,n].filter(Boolean).join('_')+tag+'.png')});
   await p.waitForTimeout(300);
   await p.evaluate(()=>{const step=Engine.prototype.step;window.__step=step;Engine.prototype.step=function(...a){window.__e=this;return step.apply(this,a)}});

@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): every job the guild has, its rank and what kind of trip it is.
+// Hội Thợ Săn: every job the guild has, its rank and what kind of trip it is.
 // kind: hunt (hunt.js), trek (trek.js), dungeon (dungeon.js as it always was), drop (Chạy Bo).
 (() => {
   'use strict';

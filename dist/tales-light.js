@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): the light work of rank B, for one pair of hands. Finding three lost
+// Hội Thợ Săn: the light work of rank B, for one pair of hands. Finding three lost
 // things round a lake, carrying a bowl of soup along a windy cape, walking six ducklings home.
 // Same rules as tales.js; nothing in here can really be failed, only done badly.
 (() => {
@@ -185,7 +185,7 @@
       let rest = 1.5;
       while (!done) {
         const me = t.lead()(), f = hiding().sort((a, b) => gap(a, me) - gap(b, me))[0]; rest -= t.dt;
-        if (f) { const g = gap(f, me); if (rest <= 0) { rest = g < 500 ? 1.7 : 3; d.e.emit('capcap', f, -1, g < 1000 ? 'cạp cạp' : ''); } t.note('Nghe “cạp cạp” ' + (g < 330 ? 'ngay ' : '') + side(me, f) + (g < 330 ? ', sát bên rồi' : g < 900 ? ', gần thôi' : ', còn xa')); trau.left = f.x < trau.x; } else t.note('');
+        if (f) { const g = gap(f, me); if (rest <= 0) { rest = g < 500 ? 1.7 : 3; d.e.emit('capcap', f, -1, g < 1000 ? 'cạp cạp' : ''); } t.note('Nghe “cạp cạp” ' + (g < 330 ? 'ngay ' : '') + side(me, f) + (t.people().length > 1 ? ' ' + (me.name || '') : '') + (g < 330 ? ', sát bên rồi' : g < 900 ? ', gần thôi' : ', còn xa')); trau.left = f.x < trau.x; } else t.note('');
         yield;
       }
     })());

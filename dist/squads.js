@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): Chạy Bo in parties of four. A party jumps together, keeps together,
+// Hội Thợ Săn: Chạy Bo in parties of four. A party jumps together, keeps together,
 // and calls a fallen mate back with a flare while somebody still stands. Rules and bots only:
 // the engine asks here (engine.party), tales.js tells the story, render.js and app.js show it.
 (() => {
@@ -16,7 +16,7 @@
       this.up = this.s.players.map(() => true); this.wait = this.s.players.map(() => 0); this.at = {}; this.jumped = {}; this.orders = new Map();
       this.hear = 800;       // how far the machine-played ones know about a foe they cannot see
       this.called = '';      // the loudspeaker reads out where this team is: everybody comes
-      this.v = this.s.party = {flares: RULES.flares, left: this.names.length, all: this.names.length, back: 0, mine: ''};
+      this.v = this.s.party = {flares: RULES.flares, left: this.names.length, all: this.names.length, back: 0, mine: '', place: 0, wait: []};
     }
     of(team) { return this.s.players.filter(p => p.team === team); }
     left() { return new Set(this.s.players.filter(p => p.alive && p.team).map(p => p.team)).size; }
@@ -36,7 +36,7 @@
         if (!mate) { this.wait[i] = 0; if (p.team) this.fell[p.team] ??= this.left() + 1; return; }   // nobody left to fire it
         if (this.wait[i] > 0 && (this.wait[i] -= dt) <= 0) this.back(p, i, mate);
       });
-      Object.assign(this.v, {flares: this.flares[me?.team] ?? 0, left: this.left(), mine: me?.team || '', back: me && !me.alive ? Math.max(0, this.wait[s.players.indexOf(me)]) : 0});
+      Object.assign(this.v, {flares: this.flares[me?.team] ?? 0, left: this.left(), mine: me?.team || '', place: me?.team ? this.place(me.team) : 0, wait: s.players.map((p, i) => me && p.team === me.team && !p.alive ? Math.max(0, this.wait[i]) : 0), back: me && !me.alive ? Math.max(0, this.wait[s.players.indexOf(me)]) : 0});
     }
     // Down from the sky beside a mate, canopy open, with a moment of cover.
     back(p, i, mate) {

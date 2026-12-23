@@ -23,13 +23,14 @@ const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1sh
     page.on('pageerror', e => failed.push(name + ': ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) failed.push(name + ': ' + m.text()); });
     await page.addInitScript(() => { let t = 4242; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; });
+    await require(path.join(root, 'tests/guild.cjs')).hold(page, 'ham');
     await page.goto('file://' + path.join(root, 'releases/Tank-Rush.html'));
     await page.waitForFunction(() => window.Engine && window.Dungeon);
     await page.evaluate(() => { const step = Engine.prototype.step; window.__step = step; Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; });
-    await page.click('#offline'); await page.click('.mode-card[data-mode="explore"]');
+    // Hầm Ngục is a job of the guild now: through the hall and its gate, with the hunters it asks for.
+    const guild = require(path.join(root, 'tests/guild.cjs')); await page.click('#inn'); await guild.choose(page, hero || ''); await guild.gate(page);
     if (kind === 'menu') { await page.waitForTimeout(300); await page.screenshot({path: path.join(out, name + '.png')}); await page.close(); return; }
-    if (hero) await page.click('[data-hero="' + hero + '"]');
-    await page.click(flag('solo') ? '#dungeon-solo' : '#dungeon-mates');
+    await guild.through(page); if (flag('solo')) await page.evaluate(() => { for (const p of __e.state.players) if (p.team === 'hero' && p.bot) { p.alive = false; p.away = true; } });
     await page.waitForFunction(() => window.__e, null, {timeout: 8000});
     const note = await page.evaluate(([floor, kind, secs, auto]) => {
       const e = __e, s = e.state, T = 64, me = () => s.players[0], heroes = () => s.players.filter(p => p.team === 'hero');

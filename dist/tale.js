@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): tells a story over a running match. A script is a generator: it says
+// Hội Thợ Săn: tells a story over a running match. A script is a generator: it says
 // a line, waits for the player, sets a goal, watches the fight. It hangs on engine.tale, so the same
 // thing works in a trek, the old dungeon and Chạy Bo. No screen in here: tale-ui.js draws s.tale.
 (() => {
@@ -23,8 +23,8 @@
     constructor(engine, quest, script) {
       this.e = engine; this.s = engine.state; this.d = engine.dungeon || null; this.quest = quest;
       this.auto = false;       // tests and parties without a player: nobody has to press anything
-      this.held = false; this.go = false; this.dt = 0; this.clock = 0; this.said = 0; this.side = []; this.calls = [];
-      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: null, plates: null, title: '', extra: [], left: 0};
+      this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = [];
+      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0};
       this.main = script.call(this, this, this.d);
     }
     // ---- The clock. The engine calls this once a step, also while the world stands still.
@@ -47,6 +47,19 @@
     also(gen) { this.side.push(gen); }
     get me() { return this.s.players.find(p => !p.bot && p.team !== 'mob') || this.s.players[0]; }
     heroes() { return this.d ? this.d.heroes : [this.me]; }
+    // Everybody who plays, by number: friends in the same room read and choose together.
+    people() { return this.s.players.map((p, i) => i).filter(i => { const p = this.s.players[i]; return !p.bot && p.team !== 'mob' && p.team !== 'dummy'; }); }
+    // Who has pressed so far (`heard`: number → answer). True once that settles it: everybody has, or
+    // GRACE seconds have gone by since the first one. Nobody can hold the party up.
+    settled(dt) {
+      const now = this.v.ask || this.v.line, all = this.people(), got = all.filter(i => this.heard.has(i)).length;
+      if (now) { now.of = Math.max(1, all.length); now.got = got; if (now.options && now.of > 1) now.votes = now.options.map((_, k) => all.filter(i => this.heard.get(i) === k).length); }
+      if (!this.heard.size) return false;
+      this.since += dt;
+      return got >= all.length || this.since >= Tale.GRACE;
+    }
+    // The answer most people want; as many for another one: whichever was asked for first.
+    choice() { const n = new Map(); for (const k of this.heard.values()) n.set(k, (n.get(k) || 0) + 1); let best = -1, most = 0; for (const [k, m] of n) if (m > most) { most = m; best = k; } return best; }
 
     // ---- What a script can do
     *wait(t) { while ((t -= this.dt) > 0) yield; }
@@ -54,20 +67,21 @@
     // Lines that stop the world until somebody has read them.
     *say(who, ...lines) {
       for (const text of lines) {
-        this.v.line = {who, text, n: ++this.said}; this.held = true; this.holder = this.now; this.go = false;
+        this.v.line = {who, text, n: ++this.said}; this.held = true; this.holder = this.now; this.heard.clear(); this.since = 0;
         yield;
-        for (let t = 0; !this.go && !(this.auto && t > 0.05); t += this.dt) yield;
+        for (let t = 0; !this.settled(this.dt) && !(this.auto && t > 0.05); t += this.dt) yield;
       }
       this.v.line = null; this.held = false; this.free();
     }
     // A choice. live: the world goes on, and after `live` seconds the last answer is taken.
     *ask(who, text, options, live = 0) {
-      this.v.ask = {who, text, options: options.map(o => typeof o === 'string' ? {t: o} : o), n: ++this.said, left: live || 0, all: live || 0}; this.picked = -1; this.held = !live; this.holder = this.now;
+      this.v.ask = {who, text, options: options.map(o => typeof o === 'string' ? {t: o} : o), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
       yield;
       for (let t = 0; this.picked < 0; t += this.dt) {
         if (this.auto && t > 0.05) this.picked = this.lean ?? Math.floor(Math.random() * options.length);
-        else if (live) { this.v.ask.left = Math.max(0, live - t); if (t >= live) this.picked = options.length - 1; }
-        yield;
+        else if (this.settled(this.dt)) this.picked = this.choice();
+        else if (live) { this.v.ask.left = Math.max(0, live - t); if (t >= live) this.picked = this.heard.size ? this.choice() : options.length - 1; }
+        if (this.picked < 0) yield;
       }
       const k = clamp(this.picked, 0, options.length - 1);
       this.v.ask = null; this.held = false; this.free();
@@ -84,28 +98,39 @@
     shard() { this.v.shard = true; this.e.emit?.('manhthu', this.me, 0); }
     // The player let go of a panel with the fire button: that press is not a shot.
     free() { if (this.e.waitRelease) this.s.players.forEach((p, i) => { if (!p.bot && p.team !== 'mob') this.e.waitRelease[i] = true; }); }
-    next(k = -1) { if (this.v.ask) { if (k >= 0 && k < this.v.ask.options.length) this.picked = k; } else this.go = true; }
+    // Somebody read the line, or answers k. i: who (the first one who plays, unless said), n: the line
+    // they saw: a press that comes late over the network does not skip the next one.
+    next(k = -1, i = this.people()[0] ?? 0, n = null) {
+      const now = this.v.ask || this.v.line; if (!now || n !== null && n !== now.n) return false;
+      if (this.v.ask && !(k >= 0 && k < this.v.ask.options.length)) return false;
+      this.heard.set(i, this.v.ask ? k : 0); return true;
+    }
 
     // ---- Things to press E at. secs: how long it takes, standing by. main: the party's own bots do it too.
     put(q) { q = {r: 62, act: 'Xem', secs: 0, p: 0, main: false, done: false, ...q}; this.v.spots.push(q); return q; }
     *use(q) { q = this.put({main: true, ...q}); while (!q.done) yield; return q; }
-    drop(q) { this.v.spots = this.v.spots.filter(o => o !== q); if (this.busyAt === q) this.busyAt = null; }
+    drop(q) { this.v.spots = this.v.spots.filter(o => o !== q); for (const [p, o] of this.hands) if (o === q) this.hands.delete(p); }
+    // Everybody has a pair of hands: `hands` says who works at what. Two at the same thing are twice as fast.
     reach(dt) {
-      const p = this.me, v = this.v;
-      let best = -1, near = 1e9;
-      if (p?.alive && !p.air) v.spots.forEach((q, k) => { const g = gap(p, q); if (!q.off && g < q.r && g < near) { near = g; best = k; } });
-      v.near = this.busyAt ? -1 : best;
-      const b = this.busyAt;
-      if (b) {
-        if (!this.byWhom?.alive || gap(this.byWhom, b) > b.r * (b.live && this.byWhom.bot ? 5 : 1) + 16) { this.busyAt = null; v.busy = null; }
-        else { b.p = Math.min(1, b.p + dt / b.secs); v.busy = {x: b.x, y: b.y, p: b.p}; if (b.p >= 1) { this.busyAt = null; v.busy = null; this.finish(b); } }
-      } else for (const q of v.spots) if (q.p > 0 && q.keep !== true) q.p = Math.max(0, q.p - dt * 0.4);
+      const v = this.v, P = this.s.players;
+      for (const [p, q] of [...this.hands]) {
+        if (this.hands.get(p) !== q) continue;   // a friend has just finished it
+        if (!p.alive || q.off || gap(p, q) > q.r * (q.live && p.bot ? 5 : 1) + 16) { this.hands.delete(p); continue; }
+        q.p = Math.min(1, q.p + dt / q.secs);
+        if (q.p >= 1) { for (const [o, k] of this.hands) if (k === q) this.hands.delete(o); this.finish(q, p); }
+      }
+      const busy = new Set(this.hands.values());
+      for (const q of v.spots) if (q.p > 0 && q.keep !== true && !busy.has(q)) q.p = Math.max(0, q.p - dt * 0.4);
       // Bots do what the party is there for.
-      if (!this.busyAt && (this.auto || !p || p.bot)) for (const q of v.spots) { if (!q.main || q.off) continue; const h = this.heroes().find(o => o.alive && !o.air && gap(o, q) < q.r * (q.live ? 4 : 1)); if (h) { this.start(q, h); break; } }
+      const me = this.me;
+      if (!this.hands.size && (this.auto || !me || me.bot)) for (const q of v.spots) { if (!q.main || q.off) continue; const h = this.heroes().find(o => o.alive && !o.air && gap(o, q) < q.r * (q.live ? 4 : 1)); if (h) { this.start(q, h); break; } }
+      v.busy = [...this.hands].map(([p, q]) => ({i: P.indexOf(p), x: q.x, y: q.y, p: q.p}));
+      v.near = Tale.within(this.s, P.indexOf(me));
     }
-    use2() { const q = this.v.spots[this.v.near]; if (!q || this.held) return false; this.start(q, this.me); return true; }
-    start(q, by) { this.byWhom = by; if (q.secs) { this.busyAt = q; } else this.finish(q); }
-    finish(q) { q.done = true; q.by = this.byWhom; if (!q.stay) this.drop(q); else q.done = false; if (q.run) this.also(q.run.call(this, q)); this.e.emit?.('xongviec', q, 0); }
+    // Player i presses the key for whatever is in reach.
+    use2(i = this.s.players.indexOf(this.me)) { const p = this.s.players[i], q = this.v.spots[Tale.within(this.s, i)]; if (!q || this.held || this.hands.has(p)) return false; this.start(q, p); return true; }
+    start(q, by) { if (q.secs) this.hands.set(by, q); else this.finish(q, by); }
+    finish(q, by) { q.done = true; q.by = by; if (!q.stay) this.drop(q); else q.done = false; if (q.run) this.also(q.run.call(this, q)); this.e.emit?.('xongviec', q, 0); }
 
     // ---- Work for several at once: a place for each, and it only moves while enough of them stand there.
     // Whoever is down is not waited for, so nobody gets stuck. Bots take their places (Trek.follow) and leave one for the player.
@@ -115,11 +140,11 @@
         const up = this.heroes().filter(h => h.alive && !h.air && !h.down), free = [...up]; w.n = 0;
         for (const q of w.list) { q.on = free.filter(h => gap(h, q) < r).sort((a, b) => gap(a, q) - gap(b, q))[0] || null; if (q.on) { free.splice(free.indexOf(q.on), 1); w.n++; } }
         w.need = Math.max(1, Math.min(w.list.length, up.length));
-        const all = w.n >= w.need, me = this.me, was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
+        const all = w.n >= w.need, late = this.people().map(i => this.s.players[i]).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
         this.goal(text + ' · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on));
         // Everybody is waiting for one person: say so, kindly.
-        still = !all && w.n === w.need - 1 && me?.alive && !w.list.some(q => q.on === me) ? still + this.dt : 0;
-        this.note(still > 1.5 ? 'Còn thiếu mỗi bạn. Đứng vào chỗ trống là được' : note);
+        still = !all && w.n === w.need - 1 && late.length ? still + this.dt : 0;
+        this.note(still > 1.5 ? 'Còn thiếu mỗi ' + (this.people().length > 1 ? late[0].name : 'bạn') + '. Đứng vào chỗ trống là được' : note);
         yield;
       }
       this.v.plates = null; this.note('');
@@ -146,6 +171,12 @@
     bar(name, get, color = '#5fd35a') { const b = {name, v: 1, color}; this.v.bars.push(b); this.also((function* () { while (this.v.bars.includes(b)) { b.v = clamp(get(), 0, 1); yield; } }).call(this)); return b; }
     unbar(b) { this.v.bars = this.v.bars.filter(o => o !== b); }
   }
+  // What player i can press E at: its place in v.spots, -1 for nothing. A guest asks the same of its own copy.
+  function within(s, i) {
+    const p = s.players[i], v = s.tale; let best = -1, near = 1e9;
+    if (p?.alive && !p.air && !v?.busy.some(b => b.i === i)) v?.spots.forEach((q, k) => { const g = gap(p, q); if (!q.off && g < q.r && g < near) { near = g; best = k; } });
+    return best;
+  }
   // Every script by quest id; the files of the trips add theirs.
   const SCRIPTS = {};
   function attach(engine, id) {
@@ -155,5 +186,5 @@
     if (engine.dungeon) engine.dungeon.t = engine.tale;
     return engine.tale;
   }
-  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach});
+  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, within, GRACE: 7});
 })();

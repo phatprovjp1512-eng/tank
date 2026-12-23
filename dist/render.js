@@ -28,6 +28,19 @@ const MAP_THEMES = {
   hamda: {ground: 'k', border: 'dungeon', bush: 'mushroom', road: 'cobble', walls: () => 'dungeon'},
   hangnam: {ground: 'd', border: 'cave', bush: 'mushroom', road: 'cobble', walls: () => 'cave'},
   langmo: {ground: 'q', border: 'tomb', bush: 'mushroom', road: 'cobble', walls: () => 'tomb'},
+  // Hội Thợ Săn: one theme a land.
+  rung: {ground: 'g', border: 'da', bush: 'leaf', road: 'dirt', open: 'rung', walls: () => 'da'},
+  dam: {ground: 'g', border: 'damda', bush: 'mushroom', road: 'dirt', open: 'dam', walls: () => 'damda'},
+  samac: {ground: 's', border: 'vachcat', bush: 'shrub', road: 'dirt', open: 'samac', walls: () => 'vachcat'},
+  // The story trips. sea: all water, the ships are drawn by trek-art.js. wet: water over the feet.
+  nhot: {ground: 'g', border: 'keo', bush: 'leaf', road: 'dirt', open: 'nhot', wet: ['rgba(122, 24, 62, .8)', 'rgba(255, 176, 190, .9)'], walls: () => 'keo'},
+  bien: {ground: 'w', border: 'da', bush: 'leaf', road: 'dirt', open: 'bien', sea: true, walls: () => 'da'},
+  phu: {ground: 'g', border: 'castle', bush: 'hedge', road: 'cobble', walls: () => 'castle'},
+  guong: {ground: 'g', border: 'guongda', bush: 'holo', road: 'dirt', open: 'guong', walls: () => 'guongda'},
+  // Light work: a lake in the morning, a windy cape, ripe fields.
+  ho: {ground: 'g', border: 'da', bush: 'leaf', road: 'dirt', open: 'ho', walls: () => 'da'},
+  mui: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
+  dong: {ground: 'g', border: 'da', bush: 'leaf', road: 'dirt', open: 'dong', walls: () => 'da'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'},
   // Themes a map may ask for (state.mapTheme) whatever the mode.
@@ -219,7 +232,7 @@ class Arena {
     this.waterCells=[];this.bushCells=[];
     for(let cy=0;cy<this.rows;cy++)for(let cx=0;cx<this.cols;cx++){
       const ch=this.landAt(cx,cy);
-      if(ch==='w')this.waterCells.push(cx+cy*this.cols);
+      if(ch==='w'&&!this.theme.sea)this.waterCells.push(cx+cy*this.cols);
       if(ch==='b')this.bushCells.push(cx+cy*this.cols);
     }
     if(this.mode!=='camp')this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,helper:true});
@@ -309,6 +322,7 @@ class Arena {
   landAt(x,y){
     if(x<0||y<0||x>=this.cols||y>=this.rows)return '';
     const ch=this.land[x+y*this.cols]||'.';
+    if(this.theme.sea)return 'w';
     return ch==='.'?this.theme.ground:ch;
   }
 
@@ -345,8 +359,9 @@ class Arena {
   // A hero wading: water over the feet and rings spreading out.
   wade(p,t){
     const c=this.ctx,x=Math.round(p.x),y=Math.round(p.y)+14;
-    c.fillStyle='rgba(27, 58, 94, 0.78)';c.fillRect(x-15,y-3,30,9);
-    c.fillStyle='rgba(127, 180, 221, 0.9)';c.fillRect(x-15,y-4,30,1);
+    const wet=this.theme.wet||['rgba(27, 58, 94, 0.78)','rgba(127, 180, 221, 0.9)'];
+    c.fillStyle=wet[0];c.fillRect(x-15,y-3,30,9);
+    c.fillStyle=wet[1];c.fillRect(x-15,y-4,30,1);
     const k=(t*1.6)%1,r=14+k*14;
     c.strokeStyle='rgba(191, 224, 246, '+(0.6*(1-k)).toFixed(2)+')';c.lineWidth=1;
     c.beginPath();c.ellipse(x,y,r,r*0.38,0,0,Math.PI*2);c.stroke();
@@ -444,13 +459,14 @@ class Arena {
       if(name&&s.phase==='play')this.banner={text:name.toUpperCase(),ttl:2.6};
     }
     if(!this.banner||(this.banner.ttl-=dt)<=0)return;
-    const c=this.ctx, X=this.top.x, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
+    // Upright the cards and the map take the whole top row: the name goes under them.
+    const c=this.ctx, X=this.top.x, Y=this.H>this.W*1.1&&s.party?78+100*this.ui:78, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
     c.save();c.globalAlpha=a;
     c.font='900 22px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
     const w=c.measureText(this.banner.text).width;
-    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(X-w/2-46,78,w+92,38);
-    c.fillStyle='#ffcf40';c.fillRect(X-w/2-38,96,24,2);c.fillRect(X+w/2+14,96,24,2);
-    c.strokeText(this.banner.text,X,105);c.fillStyle='#f6eccb';c.fillText(this.banner.text,X,105);
+    c.fillStyle='rgba(20, 16, 29, 0.55)';c.fillRect(X-w/2-46,Y,w+92,38);
+    c.fillStyle='#ffcf40';c.fillRect(X-w/2-38,Y+18,24,2);c.fillRect(X+w/2+14,Y+18,24,2);
+    c.strokeText(this.banner.text,X,Y+27);c.fillStyle='#f6eccb';c.fillText(this.banner.text,X,Y+27);
     c.restore();
   }
 
@@ -518,6 +534,9 @@ class Arena {
     c.strokeText('SẢNH CHỜ',y.x+y.w/2,y.y+y.h/2+8);c.fillStyle='rgba(255, 207, 64, 0.55)';c.fillText('SẢNH CHỜ',y.x+y.w/2,y.y+y.h/2+8);
     c.restore();
   }
+
+  // The colour of someone's side: both teams of Đấu Đội, or only your own party on the island.
+  sideColor(p){return this.s?.mode==='team'?TEAM_COLORS[p.team]:this.s?.party&&p.team&&p.team===this.s.party.mine?'#7be38a':undefined}
 
   // Every jumper's motion in the air, smoothed for the picture: which way the head points in free
   // fall, how far the canopy leans, how the body swings under it. Runs before anything is drawn,
@@ -821,7 +840,7 @@ class Arena {
         this.attackAlert={ttl:5,life:5,by,name:mob?.name||atk?.name||'Địch',kind:type==='poison'?'poison':'hit',pulse:0.45};
       }
     }
-    if(this.s?.plan&&this.dungeonBurst({x,y,type,player,item}))return;
+    if((this.s?.plan||type==='phaohieu')&&this.dungeonBurst({x,y,type,player,item}))return;
     // Name of the picked item rises over the hero (only known types, so a bad packet shows nothing).
     if(type==='pickup'&&Object.hasOwn(bonuses,item)){
       const stacked=this.labels.filter(l=>l.ttl>.8&&Math.abs(l.x-x)<40).length;  // two pickups at once: one line each
@@ -1608,7 +1627,7 @@ class Arena {
       c.restore();
     }
     // Đấu Đội: a ring in the team's color under every hero (a brighter double ring under yours).
-    const teamColor=this.s?.mode==='team'&&TEAM_COLORS[p.team];
+    const teamColor=this.sideColor(p);
     if(teamColor){
       c.save();
       c.strokeStyle=teamColor;c.lineWidth=2;c.globalAlpha=.9;
@@ -3052,8 +3071,8 @@ class Arena {
     s.players.forEach((p,i)=>{
       if(!p.alive||!this.seen(p,i)||p.away)return;
       if(p.air==='plane')return;  // aboard: the plane shows them
-      if(near&&i!==me&&Math.hypot(p.x-meNow.x,p.y-meNow.y)>near)return;
-      const teamColor=s.mode==='team'&&TEAM_COLORS[p.team];
+      if(near&&i!==me&&!(s.party&&p.team===s.party.mine)&&Math.hypot(p.x-meNow.x,p.y-meNow.y)>near)return;
+      const teamColor=this.sideColor(p);
       const px=rx+p.x*sx, py=ry+p.y*sy;
       if(i===me){
         c.fillStyle='rgba(255, 232, 117, 0.28)';
@@ -3280,6 +3299,7 @@ class Arena {
     this.labels.length=n;
     if(s.phase!=='lobby')this.drawZoneWorld(s.zone,t);
     this.drawSky(s,me,t,dt,inView,target);
+    if(this.flares?.length)this.drawFlares(dt,t);
     c.restore();
 
     if(s.plan){
@@ -3293,10 +3313,22 @@ class Arena {
     const HW=this.hudW, HH=this.hudH, X=HW/2;
     c.save();c.scale(this.ui,this.ui);
     if(s.plan)this.dungeonHud(s,me,t,dt);
+    else if(s.tale)this.taleHud(s,me,t,dt);
     this.areaBanner(s,meP,dt);
     this.mapTitle(s);
     this.dropBanner(s,meP,t);
     this.attackAlertBanner(s,meP,dt,t);
+
+    // The island in parties: the flare is up, you jump again; or you watch the others.
+    if(s.party&&meP&&!meP.alive&&s.phase==='play'){
+      const left=s.party.wait?.[me]||0, back=left>0, y=this.pad?Math.round(HH*.56):HH/2-60;
+      c.save();c.fillStyle='rgba(10, 8, 18, 0.6)';c.fillRect(0,y,HW,86);c.fillStyle=back?'#ff9a5a':'#6a6488';c.fillRect(0,y,HW,3);c.fillRect(0,y+83,HW,3);
+      c.font='900 28px VN, sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#14101d';
+      const txt=back?'NHẢY XUỐNG LẠI SAU '+Math.ceil(left):'BẠN ĐÃ NẰM LẠI';
+      c.strokeText(txt,X,y+42);c.fillStyle=back?'#ffd08a':'#d8d2f0';c.fillText(txt,X,y+42);
+      c.font='700 13px VN, sans-serif';c.fillStyle='#d8d2f0';
+      c.fillText(back?'Đồng đội vừa bắn pháo hiệu. Còn ai đứng thì bạn còn về được':'Hết pháo hiệu. Đồng đội vẫn đang đánh',X,y+67);c.restore();
+    }
 
     // Đấu Đội: fallen, counting down to the respawn.
     if(s.mode==='team'&&meP&&!meP.alive&&s.phase==='play'&&meP.wait>0){
@@ -3325,7 +3357,7 @@ class Arena {
         const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.plan){
-          c.fillText('TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over);
+          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:'TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
         }else if(s.teamScore){
           c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
         }else{
@@ -3337,7 +3369,7 @@ class Arena {
         if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const shut=this.pad?'Chạm để đóng':'Nhấn [M] hoặc nhấp bản đồ để đóng';
-        const legend=shut+(s.plan
+        const legend=shut+(s.dg?.hunt?' · Ô cam: trại · Ô trắng: bẫy · Ô vàng: rương, dấu vết · Ô xanh: người bị nhốt · Vương miện: con trùm':s.plan
           ?' · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
           :s.teamScore?' · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
           :' · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo');

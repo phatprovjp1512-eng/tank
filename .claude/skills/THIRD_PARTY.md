@@ -1,6 +1,6 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười bảy skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười tám skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Chiều sâu lối chơi: Tài Lẻ, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Trùm: thanh Thế, giai đoạn, điểm yếu, huy chương | `tank-rush-boss` | `boss-paradigms`, `game-bosses`, `enemy-design`, `combat-design` |
+| Hội Thợ Săn: việc, cấp, cổng, chuyến đi có truyện, đi cùng bạn qua mạng | `tank-rush-guild` | `level-design`, `environmental-mystery`, `team-combat-paradigms`, `game-loop-design`, `gamedev-craft-coop` |
 | Sảnh, mở khoá, việc cần làm, lý do chơi tiếp | `tank-rush-camp` | `retention-strategy`, `game-design-patterns`, `save-systems`, `reward-moments`, `environmental-mystery` |
 | Bản đồ, địa hình, cổng | `tank-rush-map-design` | `level-design`, `procedural-gen`, `roguelike` |
 | Hầm Ngục và thiết kế gameplay nói chung: quái, trùm, đòn đánh, phần thưởng, độ khó | `tank-rush-dungeon` | `combat-design`, `game-design-core`, `game-balance`, `game-balance-sim`, `game-quality-gate`, `systemic-game-design`, `gameplay-mechanism-designer`, `game-design-reality-check`, `game-designer`, `game-detail-bar`, `game-superpowers`, `game-bosses`, `arena-design`, `environmental-mystery` |

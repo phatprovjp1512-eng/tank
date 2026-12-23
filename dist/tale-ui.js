@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): the story on the screen (tale.js runs it, this shows it): who speaks,
+// Hội Thợ Săn: the story on the screen (tale.js runs it, this shows it): who speaks,
 // typed out, answers to pick, something called out in the middle of a fight, and the light of a gate
 // that closes over the picture when you step through.
 (() => {
@@ -35,7 +35,7 @@ function portrait([sheet, kind], shade = false, hero = 'green') {
   return faces[key] = el;
 }
 const UI = {
-  shown: 0, id: 0, barkId: 0, at: 0, ask: 0,
+  shown: 0, id: 0, barkId: 0, at: 0, ask: 0, mine: 0,
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', pad = false, off = false, press = null, pick = null} = {}) {
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
@@ -44,6 +44,10 @@ const UI = {
       if (this.id !== now.n) this.open(now, v, hero, press, pick);
       const all = now.text.length; if (this.shown < all) { const was = this.shown | 0; this.shown = Math.min(all, this.shown + dt * SPEED * (/[.,!?…:]/.test(now.text[was - 1] || '') ? .22 : 1)); if ((this.shown | 0) !== was) { this.type(now.text); if ((this.shown | 0) % 3 === 0 && now.text[this.shown | 0] !== ' ') sound('noi'); } }
       box.classList.toggle('typed', this.shown >= all);
+      // Several people play: how many have read it, who wants what (tale.js counts).
+      const heads = box.querySelector('.heard'), of = now.of || 1, got = now.got || 0, mine = this.mine === now.n, say = of < 2 || !mine && !got ? '' : (mine ? 'Chờ mọi người ' : now.options ? 'Đã chọn ' : 'Đã đọc ') + Math.max(got, mine ? 1 : 0) + '/' + of;
+      heads.hidden = !say; if (heads.textContent !== say) heads.textContent = say;
+      if (now.options && of > 1) box.querySelectorAll('.picks button').forEach((b, k) => { const n = String(now.votes?.[k] || ''); if ((b.dataset.votes || '') !== n) b.dataset.votes = n; });
       const left = box.querySelector('.left'); left.hidden = !now.all; if (now.all) left.style.width = now.left / now.all * 100 + '%';
     }
     const b = v && !v.held ? v.bark : null;
@@ -68,9 +72,9 @@ const UI = {
     if (performance.now() - this.at < 160) return true;   // the press that ended the fight is not an answer
     if (this.id === now.n && this.shown < now.text.length && (k < 0 || !v.ask)) { this.shown = now.text.length; this.type(now.text); return true; }
     if (v.ask) { if (k < 0 && v.ask.options.length > 1) return true; k = Math.max(0, k); }
-    tale.next(k); return true;
+    this.mine = now.n; tale.next(k); return true;
   },
-  clear() { $('tale').hidden = $('bark').hidden = true; this.id = this.barkId = 0; },
+  clear() { $('tale').hidden = $('bark').hidden = true; this.id = this.barkId = this.mine = 0; },
 
   // The light of the gate: rings of its colour grow over the picture, then `then` runs, then they open again.
   warp(hues, then, calm = matchMedia('(prefers-reduced-motion: reduce)').matches) {

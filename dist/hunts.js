@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): the story of each hunt. The hunt itself is hunt.js; here is who asked
+// Hội Thợ Săn: the story of each hunt. The hunt itself is hunt.js; here is who asked
 // for it, what the tracks tell you on the way, and what you do with the beast once it is down.
 (() => {
   'use strict';

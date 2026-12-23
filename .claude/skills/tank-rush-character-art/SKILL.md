@@ -14,7 +14,7 @@ license: MIT
 | --- | --- | --- |
 | Tìm ý tưởng cho tướng: vai trò, hình dáng, màu, một năng lực hiện trên người | `hero-design` | Viết cho game siêu anh hùng 3D. Ở đây chỉ dùng mục 1–4 và 6–7. "Battle size" là nhân vật cao 42 px ở zoom 1.5. Bỏ qua phần ảnh trả phí và mô hình 3D. |
 | Thiết kế chiêu Q và đòn đánh thường | `skill-design` | Viết cho auto-battler. Ở đây người chơi tự điều khiển, nên "tell" là thứ để đối thủ né. Không đo bằng Godot probe, mà bằng `tests/physics.cjs` và mô phỏng cân bằng (xem mục 5). |
-| Người phụ, dân làng, quái nhỏ, công trình cho có chất liệu | `tank-rush-material` | Bộ cọ riêng ở `prototypes/hoi-tho-san/sprites/`. Không ghi đè sheet tướng. |
+| Người phụ, dân làng, quái nhỏ, công trình cho có chất liệu | `tank-rush-material` | Bộ cọ riêng ở `assets/art-src/chuyen-di/`. Không ghi đè sheet tướng. |
 | Quái, boss, bot | `enemy-design` | Dùng khi game có quái. Hiện game chưa có boss (đã bỏ theo ý chủ dự án). |
 | Soát lại thiết kế: cảm giác điều khiển, phản hồi, dễ đọc | `design-principles` | Dùng như danh sách câu hỏi trước khi chốt. |
 | Vẽ nhân vật từ đầu bằng code, từng điểm ảnh | `pixel-art-studio` | Python + Pillow. Hợp nhất cho nhân vật chibi 42 px. Có `scripts/lpc.py` cho bộ động tác người. |

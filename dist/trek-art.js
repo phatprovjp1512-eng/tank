@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): what the story trips look like. Wraps the drawing of a hunt
+// Hội Thợ Săn: what the story trips look like. Wraps the drawing of a hunt
 // (hunt-art.js) for state.dg.hunt.trek: two ships, an ox cart, jars, cannons, barricades, the people
 // of the story, lights that look for you, and the line that says what to do next.
 (() => {
@@ -255,10 +255,9 @@ Object.assign(P, {
     const pin = (x, y, color) => { const b = boxAt(c, x, y + bounce); for (let k = 0; k < 9; k++) b(INK, -10 + k, -20 + k * 2, 21 - k * 2, 4); b(INK, -11, -24, 23, 7); b(color, -9, -22, 19, 5); for (let k = 0; k < 7; k++) b(color, -8 + k, -17 + k * 2, 17 - k * 2, 2); b('rgba(255,255,255,.6)', -7, -21, 6, 3); };
     (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 80)) return; const near = v.near === k; if (!near) pin(q.x, q.y - 62, q.main ? '#ffcf40' : '#a9f0ff'); });
     if (v.plates) for (const q of v.plates.list) if (!q.on && inView(q.x, q.y, 60)) pin(q.x, q.y - 54, '#ffcf40');
-    for (const m of v.plates ? [] : v.marks || []) if (m && inView(m.x, m.y, 60) && !(v.spots || []).some(q => !q.off && Math.hypot(q.x - m.x, q.y - m.y) < 70)) pin(m.x, m.y - 58, '#ffcf40');
-    const q = v.busy;
-    if (q) { c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(q.x, q.y - 14, 34, 0, TAU); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#ffcf40'; c.beginPath(); c.arc(q.x, q.y - 14, 34, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); c.stroke(); }
-    else { const n = v.spots?.[v.near]; if (n && !n.off) { const key = this.pad ? 'ĐÁNH' : 'E', y = n.y - 58; c.font = '900 13px VN, sans-serif'; const w = c.measureText(n.act).width + (this.pad ? 62 : 38), x = Math.round(n.x - w / 2); c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, this.pad ? 46 : 20, 18); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(key, x + (this.pad ? 25 : 12), y + 2); c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + (this.pad ? 54 : 28), y + 2); } }
+    for (const m of v.plates ? [] : v.marks || []) if (m && inView(m.x, m.y, 60) && !(s.party && meP && Math.hypot(m.x - meP.x, m.y - meP.y) < 90) && !(v.spots || []).some(q => !q.off && Math.hypot(q.x - m.x, q.y - m.y) < 70)) pin(m.x, m.y - 58, '#ffcf40');
+    for (const q of v.busy || []) { c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(q.x, q.y - 14, 34, 0, TAU); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#ffcf40'; c.beginPath(); c.arc(q.x, q.y - 14, 34, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); c.stroke(); }
+    if (!(v.busy || []).some(q => q.i === me)) { const n = v.spots?.[v.near]; if (n && !n.off) { const key = this.pad ? 'ĐÁNH' : 'E', y = n.y - 58; c.font = '900 13px VN, sans-serif'; const w = c.measureText(n.act).width + (this.pad ? 62 : 38), x = Math.round(n.x - w / 2); c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, this.pad ? 46 : 20, 18); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(key, x + (this.pad ? 25 : 12), y + 2); c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + (this.pad ? 54 : 28), y + 2); } }
   },
   // A shadow with somebody's face: it fights the way they do.
   shadowMob(p, i, t, dt) {
@@ -291,7 +290,7 @@ Object.assign(P, {
     for (const w of tr.wards) if (!w.wide) lamp(w.x, w.y, 260, .9);
     for (const sh of s.plan.ships || []) if (sh.on !== false) for (let k = 0; k < 6; k++) { const x = (sh.x0 + 5 + k * (sh.x1 - sh.x0 - 12) / 5) * T + (sh.ox || 0); lamp(x, (sh.y0 + (k % 2 ? 3 : 9)) * T + (sh.oy || 0), sh.k === 'khach' ? 400 + flick : 300 + flick, sh.k === 'khach' ? .92 : .8); }
     if (s.mapTheme === 'dam') for (const w of s.walls) if (w.k === 'h') lamp(w.x + w.w / 2, w.y + w.h, 230 + flick, .9);
-    if (s.mapTheme === 'phu') for (const q of s.plan.rooms) lamp(q.x, q.y, 330 + flick, .55);
+    if (s.mapTheme === 'phu') for (const q of s.plan.rooms) lamp((q.x + .5) * T, (q.y + .5) * T, 330 + flick, .55);
   },
   dungeonLight(s, target, Z, camX, camY, t, dt) {
     hunt.dungeonLight.call(this, s, target, Z, camX, camY, t, dt);

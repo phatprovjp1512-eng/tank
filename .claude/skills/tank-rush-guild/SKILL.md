@@ -1,0 +1,108 @@
+---
+name: tank-rush-guild
+description: Cầu nối cho Hội Thợ Săn, chế độ chính của Tank Rush, gồm bàn tiếp tân đọc việc trong ngày, cấp B A S và Bí Mật, số người tối thiểu, cổng dịch chuyển đổi màu, mười bảy chuyến đi có truyện (hộ tống, tìm đồ, săn trùm đất mở, cướp biển, giữ làng, đột nhập, đảo sinh tồn theo đội), khung kể chuyện, lựa chọn, và cách một chuyến đi qua mạng cho bạn bè cùng chơi. Nói rõ tệp nào giữ gì, luật của chủ dự án, cách thêm một chuyến, một người, một việc cần cả đội, công cụ chạy bot và chụp hình, bẫy đã dính. Dùng khi sửa hay thêm việc, chuyến đi, lời thoại, vùng đất, đồng đội máy trong chuyến, phiếu nhận, hoặc khi người dùng báo chuyến bị kẹt, dài, nhàm, khó hiểu, hay chơi cùng bạn bị lệch.
+license: MIT
+---
+
+# Hội Thợ Săn
+
+Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc → nhận việc → đủ người → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội nhận phiếu, một món lên kệ. Sảnh và thứ giữ lại: `tank-rush-camp`. Chuyến Xuống Tận Đáy là Hầm Ngục ba tầng: `tank-rush-dungeon`.
+
+## 1. Luật của chủ dự án
+
+- Có người đứng ở bàn đọc việc; việc hiện ra theo cấp. Cổng: B xanh lá, A xanh dương, S đỏ, bí mật tím.
+- Số người tối thiểu: B 1 (việc đơn giản: hộ tống, tìm đồ…), A 2, S 4. Thiếu người thì chưa đi. Số đó phải **có lý do trong chuyến**: mỗi chuyến A, S có truyện có đoạn mỗi người một chỗ cùng lúc.
+- Trùm ở đất mở: không cửa khoá, không đợt quái theo phòng. Chỉ Xuống Tận Đáy giữ lối cũ.
+- Không phép thuật cho tướng. Không chép nhân vật, tên, hình của game khác; không ghi tên game khác trong game.
+- Hình phải có chất liệu, không "nhựa": `tank-rush-material`.
+
+## 2. Luật kể chuyện
+
+- Một câu thoại tối đa hai câu ngắn, bấm một cái là qua. Thoại chặn màn hình chỉ có lúc an toàn; đang đánh thì nói vọng (`t.bark`).
+- Mỗi chuyến một chỗ ngoặt, một lựa chọn. Không có câu đúng: chọn gì cũng được một thứ, mất một thứ. Lựa chọn đổi đoạn cuối, và Cô Mận nhắc lại khi về.
+- Gục hết thì dậy ở chỗ nghỉ gần nhất (`d.rest`), không nghe lại từ đầu.
+- Hai chuyến khác tên mà tay làm y như nhau thì bỏ một.
+
+## 3. Mã nằm ở đâu
+
+| Tệp trong `dist/` | Giữ |
+| --- | --- |
+| `quests.js` | `RANKS` (màu, tiền, số người), `LIST` (17 việc), `today()` (hai việc mỗi cấp một ngày), `SHARDS` (mảnh thư tím), `BACK` (lời chào khi về), `KEEP` (món trên kệ) |
+| `tale.js` | Khung kể chuyện: `say`, `ask`, `bark`, `goal`, `put`, `use`, `together`, `folk`, `walk`, `bar`. Không có màn hình |
+| `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
+| `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
+| `hunt.js` | Đi săn: quái ngủ, đi bầy, trùm đi lại, để dấu, bỏ chạy, về hang |
+| `squads.js` | Đảo chơi theo đội bốn người: nhảy chung, pháo hiệu gọi về, xếp hạng đội |
+| `land.js`, `places.js` | Vùng đất. `places.js` vẽ tay từng nơi, đặt tên điểm trong `points`; kịch bản đọc `d.pt.<tên>` |
+| `trek-art.js`, `hunt-art.js`, `light-art.js` | Hình |
+| `tale-ui.js` | Khung thoại, câu trả lời, ánh sáng khi qua cổng |
+| `wire.js` | Một chuyến đi qua mạng (mục 5) |
+| `camp-ui.js` (`desk`, `sheet`, `party`, `levels`, `spoils`), `app.js` | Bảng việc, thẻ việc, cổng, phiếu nhận; `tripOf`, `bankTrip`, `tripResult` |
+
+Hình người và vật: `python3 -B assets/art-src/chuyen-di/build.py`, rồi `embed_sprites.mjs`.
+
+Lưu ở `localStorage`: `rush-san` (việc đang nhận, đã làm hôm nay, mảnh thư, đã chọn gì). Đồng Cổ, mục tiêu, trùm đã hạ ở `rush-hanhtrinh`; mọi chuyến trừ Hầm Ngục cộng vào đó bằng `Journey.stroll`.
+
+## 4. Thêm một chuyến
+
+1. Viết một trang: câu hỏi của chuyến, tay làm gì khác các chuyến kia, chỗ ngoặt, hai lựa chọn. Chưa trả lời được thì chưa viết mã.
+2. `quests.js`: một dòng trong `LIST`; `BACK` cho từng lựa chọn, `KEEP`.
+3. `places.js`: một hàm trong `MAKE`, đặt tên các điểm. Kiểm bằng `check-places.cjs`.
+4. `tales.js`: `S.<id>`. Kết bằng `t.end(chữ, lựa chọn)`. Chỗ nào người chơi phải bấm thì `main: true` để đồng đội máy và bài thử biết làm.
+5. Việc cần cả đội: `yield* t.together('Quay tời', [chỗ1, chỗ2], …)`. Ai gục thì khỏi chờ; máy tự vào chỗ và chừa chỗ gần người chơi nhất.
+6. Vật mới có trạng thái: qua `d.thing(...)`; chỉ đặt số, chữ ngắn, đúng/sai trên nó thì tự đi qua mạng.
+7. Chạy mục 6, xem hình ở máy tính và điện thoại, thêm vào `README.md`.
+
+**Nhiều người chơi thật.** Kịch bản không được hỏi "người chơi" là ai:
+
+- `t.people()` là những người thật, `t.heroes()` cả đội, `t.me` là người đầu tiên (chủ phòng). Ở gần thì dùng `t.near(chỗ, tầm)`: ai trong đội cũng tính.
+- Bấm một vật thì `q.by` là người bấm. Hai người cùng làm một việc thì nhanh gấp đôi.
+- Lời nhắc có chữ "bạn" chỉ đúng khi đi một mình; nhiều người thì gọi tên.
+
+## 5. Đi cùng bạn qua mạng
+
+Chủ phòng chơi chuyến đi, khách chỉ thấy. Phòng: `net.setQuest`, `net.setCrew` (thêm bao nhiêu máy), `net.crewNow` (máy lấp cho đủ cấp), `net.reopen` (xong chuyến về lại phòng).
+
+- `Wire.rows(state)` đổi câu chuyện và mọi vật thành bảng `{tên: giá trị}`. Mỗi khách chỉ nhận hàng nào đổi so với lần gửi trước (`scene` trong gói `state`). Xe trâu, mười người, bốn mươi vật đứng yên thì gần như không tốn gì: trung bình 2–5 KB một khung, đảo 13 KB.
+- Khách bấm E, nghe xong, chọn câu: gói `act` (`use`, `go`, `pick`) kèm số thứ tự của câu, nên bấm trễ không làm lướt câu sau.
+- Một câu chờ mọi người bấm, tối đa `Tale.GRACE` (7 giây) từ người đầu tiên. Lựa chọn: nhiều phiếu nhất, bằng phiếu thì câu được bấm trước.
+- Khách kiểm từng hàng (`READ` trong `wire.js`): số có chặn, chữ có hạn, không cho thẻ HTML. Một hàng sai thì bỏ cả khung.
+
+**Thêm một trường vào câu chuyện (`t.v`)**: ghi ở `rows`, kiểm ở `READ`, đặt lại ở `Scene.fill`. Quên một chỗ là khách không thấy; quên kiểm là khách đứng hình. `tests/trips.cjs` so hai bên.
+
+## 6. Đo và xem
+
+```bash
+node tests/trips.cjs
+```
+
+Cả 17 chuyến, hai người, qua mạng, 20 giây. `node tests/trips.cjs tau:4 dao` cho riêng từng chuyến, `ANSWER=1` cho nhánh kia. Sau khi `bundle.cjs`: `node tests/trips-online.cjs` là hai cửa sổ trình duyệt thật.
+
+```bash
+node .claude/skills/tank-rush-guild/scripts/trip-bots.cjs tau 2 6 r v
+```
+
+Bot chơi một chuyến nhiều lượt: thắng thua, bao lâu, đi qua những mục tiêu nào. `STUCK=1` nói ai đứng mãi ở đâu. Đảo: `island-bots.cjs`.
+
+```bash
+node .claude/skills/tank-rush-guild/scripts/check-places.cjs
+```
+
+Mọi điểm có tên có đi tới được không. Sáu điểm bên kia sông ở Xứ Nhớt phải nhảy nấm nên luôn bị nêu tên.
+
+```bash
+node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs /tmp/hoi board portal:tau trip:tau:open,ask,60,end
+```
+
+Chụp qua nút thật. `--phone`, `--tall` cho điện thoại.
+
+Mốc thời gian từng chuyến (bot): `prototypes/hoi-tho-san/THIET-KE.md`.
+
+## 7. Bẫy đã dính
+
+- Đứng im giữa hai mục tiêu: đồng đội máy phân vân khi không có người dẫn. `follow` phải giữ một mục tiêu tới khi xong.
+- Đất mở có phòng với toạ độ âm, `plan.view` trống: `Dungeon.valid` phải cho qua, nếu không khách đứng hình ngay khung đầu.
+- `t.also` chạy song song: việc nào trong đó hỏi `d.floor`, `s.phase` phải tự dừng khi chuyến kết thúc.
+- Số trong câu mục tiêu đổi mỗi khung thì tiếng "việc mới" kêu liên tục: chữ đổi liên tục để ở `t.note`, không ở `t.goal`.
+- `v.busy` là danh sách `[{i, x, y, p}]` (mỗi người một đôi tay), không phải một vật.
+- Vịt trong ruộng, vật giấu: bot không tự tìm, bài thử phải dắt người tới.

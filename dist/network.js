@@ -29,6 +29,8 @@
   const MODES = ['royale', 'explore', 'quick', 'brawl', 'team', 'test'];
   // Đấu Đội: two teams of at most TEAM_SIZE (empty places go to bots).
   const TEAMS = ['A', 'B'], TEAM_SIZE = 4;
+  // The parties of the island trip (squads.js), and what a trip looks like on the wire (wire.js).
+  const SQUADS = globalThis.Wire?.TEAMS || [];
   // Hầm Ngục: at most PARTY heroes go down together.
   const PARTY = 4;
   // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
@@ -39,6 +41,9 @@
   const ROYALE_MATCH = PREFIX + 'match-royale-', ROYALE_SLOTS = 4, SEATS = 20;
   // Heroes: Nam (red), Nữ (green), Lao Thủ (hunter); Kỹ Sư Drone and Song Kiếm are previews.
   const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
+  // Hội Thợ Săn: the job the party goes on (quests.js) and the heroes the machine plays along with them.
+  const cleanQuest = id => typeof id === 'string' && globalThis.Quests?.get(id) ? id : '';
+  const cleanCrew = l => [...new Set(Array.isArray(l) ? l : [])].filter(id => HEROES.includes(id)).slice(0, PARTY - 1);
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 18000 &&
     Number.isFinite(z.nextX) && Number.isFinite(z.nextY) && Number.isFinite(z.nextR) && z.nextR >= 0 && z.nextR <= 18000);
@@ -48,7 +53,7 @@
     (pl.aboard === undefined || (Number.isInteger(pl.aboard) && pl.aboard >= 0 && pl.aboard <= 20)));
   const validYard = y => y === undefined || (point(y) && Number.isFinite(y.w) && y.w > 0 && y.w <= 12800 &&
     Number.isFinite(y.h) && y.h > 0 && y.h <= 12800);
-  function validFrame(s, count) {
+  function validFrame(s, count, trip = false) {
     const pLen = Array.isArray(s?.players) ? s.players.length : 0;
     return s && ['lobby','countdown','play','round','end'].includes(s.phase) &&
       (s.mode === undefined || MODES.includes(s.mode)) &&
@@ -57,7 +62,7 @@
       Number.isInteger(s.round) && Number.isFinite(s.time) &&
       pLen >= count && pLen <= (s.mode === 'explore' ? PARTY + Dungeon.MOB_SLOTS : 20) &&
       (s.mode !== 'explore' || Dungeon.valid(s)) &&
-      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' && s.mode !== 'team' ? 0 : -1) && s.winner < pLen &&
+      Number.isInteger(s.winner) && s.winner >= (s.phase === 'end' && s.mode !== 'team' && !trip ? 0 : -1) && s.winner < pLen &&
       (s.teamScore === undefined || (s.teamScore && TEAMS.every(t => Number.isInteger(s.teamScore[t]) && s.teamScore[t] >= 0 && s.teamScore[t] < 1000))) &&
       (s.goal === undefined || (Number.isInteger(s.goal) && s.goal >= 0 && s.goal <= 200)) &&
       (s.overtime === undefined || typeof s.overtime === 'boolean') &&
@@ -78,10 +83,11 @@
       s.players.every(p => Number.isFinite(p.a) && Number.isFinite(p.score) &&
         (p.color === undefined || (Number.isInteger(p.color) && p.color >= 0 && p.color < 12)) &&
         (p.kills === undefined || (Number.isInteger(p.kills) && p.kills >= 0 && p.kills < 1000)) &&
-        (p.team === undefined || ['', 'hero', 'mob', ...TEAMS].includes(p.team)) &&
+        (p.team === undefined || ['', 'hero', 'mob', ...TEAMS, ...SQUADS].includes(p.team)) &&
         (p.deaths === undefined || (Number.isInteger(p.deaths) && p.deaths >= 0 && p.deaths < 1000)) &&
         (p.wait === undefined || (Number.isFinite(p.wait) && p.wait >= 0 && p.wait <= 30)) &&
         (p.hidden === undefined || typeof p.hidden === 'boolean') &&
+        (p.hop == null || ['t', 'd', 'x0', 'y0', 'x1', 'y1', 'lift'].every(k => Number.isFinite(p.hop[k]))) &&
         (p.reveal === undefined || (Number.isFinite(p.reveal) && p.reveal >= 0 && p.reveal <= 10)) &&
         (p.hp === undefined || (Number.isFinite(p.hp) && p.hp >= 0 && p.hp <= 100000)) &&
         (p.maxHp === undefined || (Number.isFinite(p.maxHp) && p.maxHp >= 1 && p.maxHp <= 100000)) &&
@@ -139,6 +145,10 @@
       this.search = '';     // matchmaking: '', 'searching', 'waiting' or 'found'
       this.online = false;
       this.match = 0;
+      this.played = 0;      // host: matches so far, so that no two have the same number
+      this.quest = '';      // Hội Thợ Săn: the job (host)
+      this.extra = 0;       // host: how many hunters of the guild come along, beyond what the job asks
+      this.mates = [];      // host: which ones first
       this.guests = [];
       this.lobbyOpen = false;  // host: the match is in its waiting yard and takes newcomers
       this.closed = false;
@@ -327,6 +337,9 @@
           if ([1, 2, 3, 4].includes(packet.pick)) input.pick = packet.pick;  // Hầm Ngục: the talent taken
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });
+        } else if (packet.type === 'act' && this.match && this.match === packet.match && this.guests.includes(link) && ['use', 'go', 'pick'].includes(packet.k)) {
+          // A trip: uses what is in reach, has read line n, answers v to question n (tale.js).
+          this.emit('act', { index: link.index, k: packet.k, n: Number.isInteger(packet.n) ? packet.n : -1, v: Number.isInteger(packet.v) ? packet.v : -1 });
         }
         return;
       }
@@ -347,20 +360,27 @@
           ? packet.teams : this.names.map((_, i) => TEAMS[i % 2]);
         this.search = ['searching', 'waiting', 'found'].includes(packet.search) ? packet.search : '';
         const kits = this.names.map((_, i) => cleanKit(Array.isArray(packet.kits) ? packet.kits[i] : null)), tier = Number.isInteger(packet.tier) ? Math.max(0, Math.min(8, packet.tier)) : 0;
-        const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: packet.me };
+        const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: packet.me,
+          quest: this.gameMode === 'explore' ? cleanQuest(packet.quest) : '', crew: cleanCrew(packet.crew).slice(0, Math.max(0, PARTY - this.names.length)) };
+        if (packet.type === 'roster' && packet.match === 0) this.match = 0, info.open = true;   // back in the room
         if (packet.type === 'start') {
           this.match = packet.match;
           this.walls = null;
           this.land = null;
           this.plan = null;
+          this.scene = null;
           info.target = packet.target;
           info.match = Number.isSafeInteger(packet.match) ? packet.match : 1;
         }
         this.emit(packet.type, info);
       } else if (packet.type === 'state' && this.match && packet.match === this.match) {
         const s = packet.state, crawl = s?.mode === 'explore';
+        // The rows of a trip come once each: they are kept even when this frame is no good.
+        if (packet.scene !== undefined && !(this.scene ??= new Wire.Scene()).take(packet.scene)) return;
+        if (!s || typeof s !== 'object') return;
+        delete s.tale; delete s.party; if (s.dg) { delete s.dg.hunt; delete s.dg.trek; }
         if (crawl && !Dungeon.unpack(s)) return;
-        if (!validFrame(s, this.names.length)) return;
+        if (!validFrame(s, this.names.length, !!this.scene)) return;
         const fresh = Array.isArray(s.walls);
         if (crawl) {
           // The rooms come with the walls; what is shut or broken now is in every frame.
@@ -375,6 +395,7 @@
         s.terrain = this.land?.terrain;
         s.landmarks = this.land?.landmarks;
         s.portals = this.land?.portals;
+        if (this.scene && !this.scene.fill(s)) return;
         s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : p.team === 'mob' ? '' : cleanName(p.name); });
         if (crawl) Dungeon.sync(s, fresh);
         this.emit('state', s);
@@ -392,6 +413,27 @@
       }
       this.roster();
       return true;
+    }
+
+    // Hội Thợ Săn: the job for the whole party, and how many of the guild's own hunters come along.
+    setQuest(id) {
+      if (this.closed || !this.isHost || this.match || !cleanQuest(id)) return false;
+      this.quest = id;
+      this.roster();
+      return true;
+    }
+    setCrew(n) {
+      if (this.closed || !this.isHost || this.match || !Number.isInteger(n)) return false;
+      this.extra = Math.max(0, Math.min(PARTY - 1, n));
+      this.roster();
+      return true;
+    }
+    // Who the machine plays: as many as the job still needs or the host wants, heroes nobody has.
+    crewNow() {
+      if (this.gameMode !== 'explore' || !cleanQuest(this.quest)) return [];
+      const taken = [this, ...this.guests].map(p => p.tankId || 'green'), many = Math.min(PARTY - this.count, Math.max(globalThis.Quests.needOf(this.quest) - this.count, this.extra));
+      const from = this.room ? this.room.charCodeAt(this.room.length - 1) % HEROES.length : 0, rest = HEROES.map((_, k) => HEROES[(k + from) % HEROES.length]);
+      return [...new Set([...this.mates, ...rest])].filter(id => HEROES.includes(id) && !taken.includes(id)).slice(0, Math.max(0, many));
     }
 
     // Most players this room takes in its mode.
@@ -723,7 +765,7 @@
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
       this.teams = [this.team, ...this.guests.map(p => p.team || 'A')];
       const kits = [this, ...this.guests].map(p => cleanKit(p.kit)), tier = this.kit?.tier || 0;
-      const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0 };
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0, quest: this.gameMode === 'explore' ? cleanQuest(this.quest) : '', crew: this.crewNow(), open: !this.match };
       if (type === 'start') Object.assign(info, { target, match: this.match });
       this.guests.forEach((p, i) => {
         p.index = i + 1;
@@ -739,9 +781,18 @@
       if (this.expect) clearTimeout(this.expect.timer);
       this.expect = null;
       this.search = '';
-      this.match++;
+      this.match = ++this.played;
       this.target = target;
       this.roster('start', target);
+      return true;
+    }
+
+    // The match is over: back to the room, with whoever is still there, open to newcomers.
+    reopen() {
+      if (this.closed || !this.isHost || !this.match) return false;
+      this.match = 0;
+      this.setLobby(false);
+      this.roster();
       return true;
     }
 
@@ -749,22 +800,34 @@
       if (this.closed || !this.isHost || !this.match) return;
       // Ordered delivery lets us send the maze once per round. Skip intermediate
       // frames when the network is congested, but never skip the final result.
-      let full, partial, small;
-      const slim = () => small ??= state.plan ? Dungeon.pack(state) : state;   // monsters as lists of numbers
+      // A trip's story and things go as rows, each guest only what changed for them (wire.js).
+      const trip = state.tale || state.dg?.hunt;
+      let full, partial, small, rows;
+      const slim = () => small ??= trip ? Wire.slim(state.plan ? Dungeon.pack(state) : state) : state.plan ? Dungeon.pack(state) : state;   // monsters as lists of numbers
       const encode = value => JSON.stringify({ type: 'state', match: this.match, state: value }, roundNumbers);
       for (const p of this.guests) {
         if (state.phase !== 'end' && p.conn?.dataChannel?.bufferedAmount > 8192) continue;
-        if (p.match !== this.match || p.round !== state.round) {
-          this.send(p, full ??= encode(slim()));
+        const fresh = p.match !== this.match || p.round !== state.round;
+        if (p.match !== this.match) p.scene = {};
+        const scene = trip ? ',"scene":' + Wire.changes(rows ??= Wire.table(state), p.scene) + '}' : '}';
+        const body = fresh ? full ??= encode(slim()) : partial ??= encode({ ...slim(), walls: undefined, terrain: undefined, landmarks: undefined, portals: undefined, plan: undefined });
+        this.send(p, scene === '}' ? body : body.slice(0, -1) + scene);
+        if (fresh) {
           p.match = this.match;
           p.round = state.round;
-        } else this.send(p, partial ??= encode({ ...slim(), walls: undefined, terrain: undefined, landmarks: undefined, portals: undefined, plan: undefined }));
+        }
       }
     }
 
     sendInput(input) {
       if (this.closed || !this.server || !this.match) return;
       this.send(this.server, { ...input, type: 'input', match: this.match });
+    }
+
+    // k: 'use', 'go' (line n is read) or 'pick' (answer v to question n).
+    sendAct(k, n = -1, v = -1) {
+      if (this.closed || !this.server || !this.match) return;
+      this.send(this.server, { type: 'act', match: this.match, k, n, v });
     }
 
     heartbeat() {

@@ -26,7 +26,7 @@
     xu: {name: 'Tay Buôn', text: 'Quái bạn hạ rơi gấp đôi xu', max: 1},
     phi: {name: 'Phi Dao', text: 'Tự phóng dao vào quái gần nhất', max: 2},
     lai: {name: 'Lì Đòn', text: 'Gục thì tự đứng dậy, một lần mỗi tầng', max: 1},
-    khien: {name: 'Khiên Gỗ', text: 'Vào phòng đánh có khiên chặn một đòn', max: 1},
+    khien: {name: 'Khiên Gỗ', text: 'Bắt đầu đánh nhau có khiên chặn một đòn', max: 1},
     bi: {name: 'Bi Sắt', text: 'Một viên bi sắt xoay quanh người', max: 3},
     lieu: {name: 'Liều Mạng', text: 'Dưới 40% máu thì sát thương +50%', max: 1},
     ne: {name: 'Né Khéo', text: '15% cơ hội né đòn', max: 2},

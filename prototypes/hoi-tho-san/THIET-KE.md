@@ -1,8 +1,8 @@
-# Hội Thợ Săn (bản chơi thử 3)
+# Hội Thợ Săn: thiết kế và số đo của bản chơi thử
 
 **Một câu:** Cô Mận ở bàn tiếp tân đọc việc trong ngày, bạn chọn một việc, cổng đổi màu theo cấp, và mỗi việc là một kiểu thám hiểm khác với một câu chuyện riêng.
 
-Game thật trong `dist/` không đổi gì. Chỉ đưa vào khi chủ dự án chơi xong và đồng ý.
+**Đã vào game (23/12/2026).** Chủ dự án chơi bản thử và cho đưa vào `dist/`. Mã, hình gốc và công cụ của bản thử nay ở `dist/`, `assets/art-src/chuyen-di/`, `.claude/skills/tank-rush-guild/`; bản thử cũ còn trong lịch sử Git (`200c408`). Tệp này giữ lại vì sao làm như vậy và số đo.
 
 ## Vòng chơi
 
@@ -15,7 +15,7 @@ Vào Hội, chọn tướng → tới bàn, Cô Mận nói "Nhiệm vụ của n
 | S | đỏ | 4 người | 45 | khó, sai là trả giá, có đoạn cả bốn người phải làm cùng lúc |
 | Bí mật | tím | 4 người | 60 | mở bằng ba mảnh thư tím giấu trong các chuyến khác |
 
-Đi nhiều hơn số tối thiểu thì được, tối đa bốn. Thiếu người thì cổng chưa mở: bấm vào từng tướng trong quán để rủ, hoặc bấm gọi giùm ở cổng. Người được rủ do máy chơi, tới khi các chuyến này chơi mạng được.
+Đi nhiều hơn số tối thiểu thì được, tối đa bốn. Thiếu người thì cổng chưa mở: bấm vào từng tướng trong quán để rủ, hoặc bấm gọi giùm ở cổng. Người được rủ do máy chơi; mời bạn thật thì mở phòng.
 
 Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc săn trùm mỗi cấp. Không điểm danh, không đếm ngược: hôm sau việc cũ quay lại. Bản thử có thêm nút mở hết mười bảy việc để chơi cho nhanh.
 
@@ -53,9 +53,9 @@ Số người tối thiểu phải có lý do trong chuyến, không chỉ là c
 | Hội Ở Bên Kia | đứng vào bốn dấu chân đối diện bốn cái bóng | 4 dấu chân |
 | Đảo | đi chung một đội, gọi nhau về bằng hai quả pháo hiệu | cả trận |
 
-Luật của đoạn này (`*together` trong `src/tale.js`): đứng đủ thì chạy, thiếu thì tụt lại; ai gục thì khỏi chờ; máy tự vào chỗ và chừa chỗ gần người chơi nhất; đứng thiếu mỗi mình người chơi thì nhắc.
+Luật của đoạn này (`*together` trong `dist/tale.js`): đứng đủ thì chạy, thiếu thì tụt lại; ai gục thì khỏi chờ; máy tự vào chỗ và chừa chỗ gần người chơi nhất; đứng thiếu mỗi mình người chơi thì nhắc.
 
-**Đảo chơi theo đội** (`src/squads.js`): cả đội nhảy theo người đầu tiên. Gục thì đồng đội bắn pháo hiệu, tám giây sau nhảy dù xuống cạnh họ; mỗi đội hai quả. Cả đội gục là hết chuyến. Vào hai đội cuối là xong việc.
+**Đảo chơi theo đội** (`dist/squads.js`): cả đội nhảy theo người đầu tiên. Gục thì đồng đội bắn pháo hiệu, tám giây sau nhảy dù xuống cạnh họ; mỗi đội hai quả. Cả đội gục là hết chuyến. Vào hai đội cuối là xong việc.
 
 ## Luật kể chuyện
 
@@ -75,37 +75,7 @@ Luật của đoạn này (`*together` trong `src/tale.js`): đứng đủ thì 
 - Bấm lia cho qua lời thoại.
 - Hai chuyến khác tên mà tay làm y như nhau.
 
-## Tệp nào giữ gì
-
-| Tệp | Giữ |
-| --- | --- |
-| `src/quests.js` | cấp, số người tối thiểu, màu cổng, mười bảy việc, việc của từng ngày, lời chào khi về, món quà để trên kệ |
-| `src/tale.js` | khung kể chuyện: lời thoại, lựa chọn, mục tiêu, vật dùng được |
-| `src/tales.js`, `src/tales-light.js`, `src/hunts.js` | kịch bản từng chuyến |
-| `src/squads.js` | đảo chơi theo đội: nhảy chung, đi chung, pháo hiệu, xếp hạng đội |
-| `src/trek.js`, `src/places.js`, `src/trek-art.js` | luật, bản đồ và hình của các chuyến có truyện |
-| `src/land.js`, `src/hunt.js`, `src/hunt-art.js` | đất mở và luật đi săn |
-| `src/tale-ui.js` | khung thoại, thẻ việc, trang kết, hiệu ứng qua cổng |
-| `sprites/` | người, cướp biển, lính gác, đầu đảng, nhà, tháp, đồ vật; `build.py` vẽ lại được. Cách vẽ cho ra chất liệu: skill `tank-rush-material` |
-| `game.patch` | phần đổi trong các tệp có sẵn của game |
-
-Tiến trình lưu riêng, khoá bắt đầu bằng `rushsan-`.
-
-## Dựng và thử
-
-```bash
-bash prototypes/hoi-tho-san/build.sh /tmp/hoi-tho-san
-```
-
-```bash
-HUNT=/tmp/hoi-tho-san node prototypes/hoi-tho-san/tools/run-bots.cjs tau 3 5
-```
-
-```bash
-HUNT=/tmp/hoi-tho-san node prototypes/hoi-tho-san/tools/play-through.cjs
-```
-
-`check-places.cjs` xem mọi điểm trên bản đồ có tới được không (sáu điểm bên kia sông ở Xứ Nhớt phải nhảy nấm). `shots.cjs` chụp từng cảnh. Đảo có năm đội nên có công cụ riêng: `run-island.cjs` cho máy đánh cả trận, `shots-island.cjs` chụp từ lúc lên máy bay tới trang kết.
+Tệp nào giữ gì, cách thêm một chuyến, cách chạy bot và chụp hình: `.claude/skills/tank-rush-guild/SKILL.md`.
 
 ## Đã đo (23/12/2026, bot tự chơi, không phải người)
 
@@ -131,4 +101,4 @@ Bot không đọc thoại, người chơi sẽ lâu hơn. Chuyến đảo: 27 tr
 
 Trình duyệt thật: thiếu người thì cổng không cho đi, rủ người, đọc bảng, nhận việc, qua cổng, trả lời, gục rồi nhảy dù về, cả đội gục, trang kết, về Hội; bằng bàn phím, chuột và chạm. Vẽ một khung hình khoảng 1–3 mili giây trên máy thử.
 
-Chưa có: chơi mạng cho các chuyến này (đồng đội là máy), thử trên điện thoại thật, người thật chơi. Thời gian ghi trên thẻ việc là ước lượng.
+Từ khi vào game, mọi chuyến chơi mạng được cùng bạn. Chưa có: thử trên điện thoại thật, người thật chơi qua Internet. Thời gian ghi trên thẻ việc là ước lượng.

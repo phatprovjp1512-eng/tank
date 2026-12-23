@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 sys.dont_write_bytecode = True
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../..'))
-sys.path.insert(0, os.path.join(ROOT, 'prototypes/hoi-tho-san/sprites'))
+sys.path.insert(0, os.path.join(ROOT, 'assets/art-src/chuyen-di'))
 from PIL import Image  # noqa: E402
 
 CELL = {'people': (56, 62, 28, 58, 1.0, 'POSES', 'PEOPLE'), 'foes': (72, 64, 36, 58, 1.0, 'COLUMNS', 'FOES'), 'leaders': (120, 108, 56, 100, 1.72, 'COLUMNS', 'LEADERS')}

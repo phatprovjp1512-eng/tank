@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): what happens on every story trip. One generator a trip: it reads from top
+// Hội Thợ Săn: what happens on every story trip. One generator a trip: it reads from top
 // to bottom like the story does. t: the teller (tale.js), d: the rules of the trip (trek.js, or the old
 // dungeon.js). Rules of the house: a line is two short sentences at most; lines that stop the world only
 // when nobody is fighting; one turn and one choice a trip, and the choice changes the last fight.
@@ -675,15 +675,14 @@
     const speak = (who, ...l) => l.forEach(x => t.bark(who, x)), alive = () => P.of(mine).some(p => p.alive), over = () => s.phase === 'end' || !alive();
     t.goal('Chờ máy bay cất cánh'); speak('phicong', 'Tới bãi thả dù rồi. Dưới đó năm đội, mỗi đội bốn người. Thuyền về thì có một chiếc.');
     yield* t.until(() => me.air === 'plane' || s.phase === 'play' && !s.lobby && !me.away);
-    t.goal('Nhảy dù: cả đội nhảy theo bạn. Chỗ có làng thì nhiều đồ'); speak('phicong', 'Cửa mở! Một người nhảy là ba người kia nhảy theo. Bung dù giùm tôi cái!');
+    t.goal('Nhảy dù: nhảy sát nhau. Chỗ có làng thì nhiều đồ'); speak('phicong', 'Cửa mở! Một người nhảy là cả đội nhảy theo. Bung dù giùm tôi cái!');
     yield* t.until(() => !me.air && me.alive || over());
     speak('radio', 'Chào mừng tới đảo. Sương sẽ khép lại từ từ. Mỗi đội được hai quả pháo hiệu để gọi người gục về. Chơi cho đẹp nhé.');
     t.also((function* () {
       for (; !over(); yield* t.wait(0.25)) {
         const n = P.left();
         t.v.left = n;
-        if (!me.alive) t.goal(R.back > 0 ? 'Đội đã bắn pháo hiệu gọi bạn về' : 'Hết pháo hiệu rồi. Trông vào đồng đội thôi');
-        else t.goal(n > globalThis.Squads.RULES.pass ? 'Cùng đội trụ tới khi còn hai đội · còn ' + n + ' đội' : 'Hai đội cuối! Đứng cuối cùng để gặp người gửi thư', ...P.of(mine).filter(p => p !== me && p.alive && !p.air && gap(p, me) > 700));
+        t.goal(n > globalThis.Squads.RULES.pass ? 'Cùng đội trụ tới khi còn hai đội · còn ' + n + ' đội' : 'Hai đội cuối! Đứng cuối cùng để gặp người gửi thư', ...P.of(mine).filter(p => p.alive && !p.air && P.of(mine).some(q => !q.bot && q.alive && gap(p, q) > 700)));
       }
     })());
     t.also((function* () {   // the first flare, and the last

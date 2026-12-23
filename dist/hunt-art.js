@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): what a hunt looks like. Wraps the Hầm Ngục drawing in Arena: open-air
+// Hội Thợ Săn: what a hunt looks like. Wraps the Hầm Ngục drawing in Arena: open-air
 // light that goes from day to night, tracks, traps, the camp and its gate, the quest line and the map.
 (() => {
 'use strict';

@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): one open land for a hunt. No locked rooms: glades joined by wide
+// Hội Thợ Săn: one open land for a hunt. No locked rooms: glades joined by wide
 // trails, a lake, thickets, a camp by the gate. Returns the same shape as Dungeon.map().
 (() => {
   'use strict';

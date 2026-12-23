@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): what the lands of the light work look like: the lake of Cụ Rùa, the
+// Hội Thợ Săn: what the lands of the light work look like: the lake of Cụ Rùa, the
 // windy cape with its light, the rice fields. Adds things to trek-art.js; changes no rule.
 (() => {
 'use strict';

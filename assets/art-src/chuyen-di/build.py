@@ -1,10 +1,10 @@
 """The people of the trips (Hội Thợ Săn) and the places they live in, painted large and brought down to
-pixels by brush.py. Writes the chuyen-*.png sheets beside this file. The game's own sheets are never touched.
+pixels by brush.py. Writes assets/sprites/chuyen-*.png and their entry in the manifest; no other sheet is touched.
+Then run embed_sprites.mjs.
 
-    python3 -B prototypes/hoi-tho-san/sprites/build.py                   write every sheet
-    python3 -B prototypes/hoi-tho-san/sprites/build.py nguoi dau         only these
-    python3 -B prototypes/hoi-tho-san/sprites/build.py --look DIR        only big pictures to look at
-    python3 -B prototypes/hoi-tho-san/sprites/build.py --manifest FILE   also put the entries into that manifest
+    python3 -B assets/art-src/chuyen-di/build.py                   write every sheet
+    python3 -B assets/art-src/chuyen-di/build.py nguoi dau         only these
+    python3 -B assets/art-src/chuyen-di/build.py --look DIR        only big pictures to look at
 
 vat (things.py, small.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
 nguoi (people, people.py), 56 x 62: idle0-1, walk0-3, work0-3, glad0-1, scared; looking right.
@@ -18,6 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.abspath(os.path.join(HERE, '../../sprites'))
 sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -89,7 +90,7 @@ def slim(sheet, colours=240):
 def main():
     args = sys.argv[1:]
     look = args[args.index('--look') + 1] if '--look' in args else ''
-    manifest = args[args.index('--manifest') + 1] if '--manifest' in args else ''
+    manifest = os.path.join(OUT, 'manifest.json')
     want = [a for a in args if a in SHEETS or a == 'vat'] or [*SHEETS, 'vat']
     vat = 'vat' in want
     want = [a for a in want if a != 'vat']
@@ -110,10 +111,10 @@ def main():
             big.resize((sheet.width * z, sheet.height * z), Image.NEAREST).convert('RGB').save(os.path.join(look, 'chuyen_' + key + '.png'))
             continue
         file = 'chuyen-' + key + '.png'
-        sheet.save(os.path.join(HERE, file), optimize=True)
+        sheet.save(os.path.join(OUT, file), optimize=True)
         entry[key] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'cols': len(poses), 'rows': len(kinds), 'cellW': w, 'cellH': h,
                       'anchor': [ax, ay], 'rowOrder': [f.__name__ for f in kinds], 'colOrder': names}
-        print(file, sheet.size, os.path.getsize(os.path.join(HERE, file)) // 1024, 'KB')
+        print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
     if vat:
         sheet, at = pack(pictures)
         if look:
@@ -123,10 +124,10 @@ def main():
         else:
             file = 'chuyen-vat.png'
             flat, clear = slim(sheet)
-            flat.save(os.path.join(HERE, file), optimize=True, transparency=clear)
+            flat.save(os.path.join(OUT, file), optimize=True, transparency=clear)
             entry['vat'] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'items': at}
-            print(file, sheet.size, os.path.getsize(os.path.join(HERE, file)) // 1024, 'KB')
-    if manifest and entry:
+            print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
+    if entry:
         with open(manifest, encoding='utf8') as f:
             text = f.read()
         data = json.loads(text)

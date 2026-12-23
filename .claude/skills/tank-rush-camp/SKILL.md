@@ -6,7 +6,7 @@ license: MIT
 
 # Quán Trọ Miệng Hầm và Hành Trình
 
-Trang chủ → **Vào Quán Trọ**: một căn phòng 18 × 11 ô đi lại được. Mọi thứ của Hầm Ngục nằm ở đây thay vì trong bảng chọn.
+Trang chủ → **Vào Hội Thợ Săn**: một căn phòng 18 × 11 ô đi lại được. Mọi thứ nằm ở đây thay vì trong bảng chọn. Bàn Cô Mận, cổng dịch chuyển và các chuyến đi: `tank-rush-guild`.
 
 ## 1. Vì sao có sảnh
 

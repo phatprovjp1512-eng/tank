@@ -1,5 +1,6 @@
 // Draws every story land as letters and checks that all named points can be reached from the start.
-const D = (process.env.HUNT || '/tmp/hoi-tho-san') + '/dist/'; globalThis.window = globalThis;
+//   node .claude/skills/tank-rush-guild/scripts/check-places.cjs [land to draw...]
+const D = require('path').join(__dirname, '../../../../dist') + '/'; globalThis.window = globalThis;
 for (const f of ['engine', 'bosses', 'talents', 'journey', 'camp', 'dungeon', 'quests', 'land', 'places']) require(D + f + '.js');
 const {COLS, ROWS} = Land, T = 64, show = process.argv.slice(2);
 for (const id of Object.keys(Places.MAKE)) {

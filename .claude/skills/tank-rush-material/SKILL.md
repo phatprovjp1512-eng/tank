@@ -1,6 +1,6 @@
 ---
 name: tank-rush-material
-description: Cầu nối cho việc vẽ người, nhà, tháp và đồ vật của Tank Rush sao cho có chất liệu thật, không "nhựa". Nói rõ vì sao hình trông nhựa, bộ cọ của game (brush, rig, stuff trong prototypes/hoi-tho-san/sprites) làm việc thế nào, từng chất liệu vẽ bằng hàm nào, cách thêm một người, một con quái, một căn nhà, một món đồ, công cụ xem phóng to, và skill nào đọc cho việc gì. Dùng khi vẽ hay sửa nhân vật phụ, công trình, đồ vật, hoặc khi người dùng chê hình phẳng, bóng, tròn trịa, giống đồ chơi, giống nhựa.
+description: Cầu nối cho việc vẽ người, nhà, tháp và đồ vật của Tank Rush sao cho có chất liệu thật, không "nhựa". Nói rõ vì sao hình trông nhựa, bộ cọ của game (brush, rig, stuff trong assets/art-src/chuyen-di) làm việc thế nào, từng chất liệu vẽ bằng hàm nào, cách thêm một người, một con quái, một căn nhà, một món đồ, công cụ xem phóng to, và skill nào đọc cho việc gì. Dùng khi vẽ hay sửa nhân vật phụ, công trình, đồ vật, hoặc khi người dùng chê hình phẳng, bóng, tròn trịa, giống đồ chơi, giống nhựa.
 license: MIT
 ---
 
@@ -36,7 +36,7 @@ Một luật gói lại: **nhìn riêng một ô 16 × 16 px bất kỳ, phải 
 
 ## 3. Bộ cọ
 
-Ở `prototypes/hoi-tho-san/sprites/`. Vẽ lớn gấp 4 (nhà, vật to) hoặc 8 (người, vật nhỏ), rồi thu lại thành điểm ảnh, làm nét, viền tối 1 px, gom về một bảng màu nhỏ.
+Ở `assets/art-src/chuyen-di/`. Vẽ lớn gấp 4 (nhà, vật to) hoặc 8 (người, vật nhỏ), rồi thu lại thành điểm ảnh, làm nét, viền tối 1 px, gom về một bảng màu nhỏ.
 
 | Tệp | Giữ |
 | --- | --- |

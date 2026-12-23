@@ -29,6 +29,7 @@ const SCENES={
     page.on('pageerror',e=>failed.push(name+': '+e.message));
     await page.addInitScript(()=>{let t=12345;Math.random=()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}});
     if(noWorker)await page.addInitScript(()=>{window.Worker=class{constructor(){throw new Error('blocked')}}});
+    await require(path.join(root,'tests/guild.cjs')).hold(page,'ham');
     await page.goto('file://'+path.join(root,'releases/Tank-Rush.html'));
     await page.waitForFunction(()=>window.Engine);
     await page.evaluate(({layout,gate})=>{
@@ -38,10 +39,12 @@ const SCENES={
       window.__want=e=>gate?!!e.state.portals?.length:layout===undefined||(e.state.terrain.match(/w/g)||[]).length>(e.state.cols>40?200:14);
     },where);
     if(mode==='test'){await page.click('#test-hero');await page.click('[data-test-hero]');}
-    else{await page.click('#offline');await page.click('.mode-card[data-mode="'+mode+'"]');if(mode==='explore')await page.click('#dungeon-mates');}
+    else if(mode==='explore')await require(path.join(root,'tests/guild.cjs')).go(page);
+    else{await page.click('#offline');await page.click('.mode-card[data-mode="'+mode+'"]');}
     await page.waitForFunction(()=>window.__e,null,{timeout:8000});
     const ok=await page.evaluate(([seconds,where])=>{
       const e=__e,me=()=>e.state.players[0],run=n=>{for(let f=0;f<n;f++)__step.call(e,1/60,[{}])};
+      if(e.tale)e.tale.auto=true;   // nobody has to read the story
       for(let k=0;k<80&&!__want(e);k++)e.newRound();
       if(where.air){
         for(let f=0;f<3600&&me().air!=='plane';f++)run(1);

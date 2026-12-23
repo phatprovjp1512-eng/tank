@@ -1,7 +1,7 @@
 // Bots play a whole story trip: does it end, how long is it, what was said, does anything break.
-// HUNT=<folder made by build.sh> node run-bots.cjs <quest> <party size> <runs> [first answer 0, second 1, any r] [v, vv for every line said]
-// STUCK=1 tells where somebody has stood for 100 seconds. The island (dao) has squads: see run-island.cjs.
-const R=(process.env.HUNT||'/tmp/hoi-tho-san')+'/dist/';globalThis.window=globalThis;delete globalThis.window;
+//   node .claude/skills/tank-rush-guild/scripts/trip-bots.cjs <quest> <party size> <runs> [first answer 0, second 1, any r] [v, vv for every line said]
+// STUCK=1 tells where somebody has stood for 100 seconds. The island (dao) has squads: see island-bots.cjs.
+const R=require('path').join(__dirname,'../../../../dist')+'/';globalThis.window=globalThis;delete globalThis.window;
 for(const f of ['engine','bosses','talents','journey','dungeon','land','quests','hunt','places','trek','tale','tales','tales-light','hunts'])require(R+f+'.js');
 const [quest,size='1',runs='2',lean='r',verbose='']=process.argv.slice(2),q=Quests.get(quest);
 const H=['red','hunter','engineer','blade','puppeteer','knight','chakram'];

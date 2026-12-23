@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): the rules of one hunt in an open land. Monsters live there: they
+// Hội Thợ Săn: the rules of one hunt in an open land. Monsters live there: they
 // sleep, stroll in packs, notice you by sight and noise and give up when you are gone. The boss
 // is the quarry: it walks from place to place, leaves tracks, runs when it is hurt and goes home
 // to sleep. Built on the fight rules of dungeon.js (Mob, bosses, talents).

@@ -1,10 +1,11 @@
-// Two people in Hầm Ngục, in two tabs of one real browser: a room, the start, talents by key, a
+// Two people in Hầm Ngục (the job Xuống Tận Đáy of the guild, with two hunters the machine plays), in
+// two tabs of one real browser: a room, the start, the opening lines, talents by key, a
 // fight, a guest who falls and is helped up, the next floor, the page at the end. The tabs find each
 // other without a network (dist/network.js, BroadcastChannel), so no server is needed.
 //   node bundle.cjs releases/Tank-Rush.html && node tests/dungeon-online.cjs [folder for pictures]
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
-const {chromium} = require('playwright');
+const {chromium} = require('playwright'), guild = require('./guild.cjs');
 const OUT = process.argv[2] || path.join(os.tmpdir(), 'tank-rush-online'), page = fs.readFileSync(path.join(__dirname, '../releases/Tank-Rush.html'));
 fs.mkdirSync(OUT, {recursive: true});
 (async () => {
@@ -30,16 +31,18 @@ fs.mkdirSync(OUT, {recursive: true});
   };
   // The host has been here before (level 2, soup and a duck), the guest ate something else. Both tabs
   // share one storage, so each gets its own journey before it opens.
-  const kit = (p, j) => p.evaluate(j => { localStorage.setItem('rush-hanhtrinh', JSON.stringify({v: 1, dong: 5, runs: 3, tier: 3, folk: ['bep', 'tho', 'thu'], goals: [], told: [], ...j})); location.reload(); }, j).then(() => p.waitForTimeout(700)).then(() => ready(p));
+  const kit = (p, j) => p.evaluate(([j, guild]) => { localStorage.setItem('rush-hanhtrinh', JSON.stringify({v: 1, dong: 5, runs: 3, tier: 3, folk: ['bep', 'tho', 'thu'], goals: [], told: [], ...j})); localStorage.setItem('rush-san', guild); location.reload(); }, [j, guild.text('ham')]).then(() => p.waitForTimeout(700)).then(() => ready(p));
   const host = await open('host'); await kit(host, {lvl: 2, meal: 'xoi', pets: ['vit'], pet: 'vit'});
   const guest = await open('guest'); await kit(guest, {lvl: 0, meal: 'ot', pets: ['meo'], pet: 'meo'});
   try {
     await host.click('#create');
     await host.click('.mode-tab[data-mode="explore"]');
+    // The job the host holds; its level is the host's (another tap would change it here).
+    await host.waitForSelector('#room-job'); assert.match(await host.textContent('#room-job'), /Xuống Tận Đáy/); assert.equal((await host.textContent('#job-box .levels .on')).trim(), '2');
     const code = (await host.textContent('#invite')).trim().slice(0, 6);
     await guest.click('#create'); await guest.click('#switch-join');
     await guest.fill('#code', code); await guest.press('#code', 'Enter');
-    await host.waitForFunction(() => /2 người/.test(document.getElementById('start')?.textContent || ''), null, {timeout: 8000});
+    await host.waitForFunction(() => /2 người \+ 2 máy · Bậc 2/.test(document.getElementById('start')?.textContent || ''), null, {timeout: 8000});
     await host.screenshot({path: path.join(OUT, '1-room.png')});
     await host.click('#start');
     for (const p of [host, guest]) await p.waitForFunction(() => window.__s?.phase === 'play' && window.__s.dg, null, {timeout: 12000});
@@ -48,6 +51,8 @@ fs.mkdirSync(OUT, {recursive: true});
     assert.deepEqual(await host.evaluate(() => [__e.dungeon.meals.slice(0, 2), __e.state.dg.tier]), [['xoi', 'ot'], 2]);
     for (const p of [host, guest]) assert.deepEqual(await p.evaluate(() => __a.pets.slice(0, 2)), ['vit', 'meo']);
     assert.equal(await guest.evaluate(() => __s.dg.tier), 2);
+    // What Cụ Rùa has to say, read by both.
+    for (let k = 0; k < 24 && await host.evaluate(() => __e.state.phase !== 'play' || !!__e.state.tale.held || __e.tale.said < 1); k++) { await Promise.all([host, guest].map(p => p.keyboard.press('KeyE'))); await host.waitForTimeout(240); }
     // The guest takes the second talent with the key.
     await guest.waitForSelector('#talents:not([hidden]) button');
     const offer = await guest.evaluate(() => __s.players[1].pick.split(','));
@@ -80,13 +85,20 @@ fs.mkdirSync(OUT, {recursive: true});
     // A boss that is in the air or still showing itself cannot be hurt: keep trying until it falls.
     await host.waitForFunction(() => { const e = __e, b = e.state.dg.boss; if (b >= 0) e.damage(b, 0, 1e6, {base: true, pierceArmor: true}); return e.state.dg.boss < 0; }, null, {timeout: 8000});
     await guest.waitForFunction(() => __s.dg.stairs, null, {timeout: 12000});
+    // A page of the diary lies there: the guest reads it out; then Cụ Rùa asks whether to go deeper.
+    await host.evaluate(() => { const s = __e.state; s.players.slice(0, 2).forEach((p, i) => { p.x = s.dg.stairs.x + 74 - i * 120; p.y = s.dg.stairs.y + 30; }); __e.state.players[1].x += 120; });
+    await guest.waitForFunction(() => /nhật ký/.test(__s.tale.spots[__s.tale.near]?.act || ''), null, {timeout: 6000}).catch(async () => { throw new Error('no page to read: ' + await guest.evaluate(() => JSON.stringify([__s.tale.goal, __s.tale.spots]))); });
+    await guest.keyboard.press('KeyE');
+    for (let k = 0; k < 24 && !await guest.evaluate(() => __s.tale.ask); k++) { await Promise.all([host, guest].map(p => p.evaluate(() => !!__s.tale.line).then(on => on && p.keyboard.press('KeyE')))); await host.waitForTimeout(240); }
+    assert.match(await guest.evaluate(() => __s.tale.ask?.text || ''), /Xuống nữa không/); await guest.waitForTimeout(500);
+    for (let k = 0; k < 8 && await guest.evaluate(() => !!__s.tale.ask); k++) { await Promise.all([host, guest].map(p => p.keyboard.press('Digit1'))); await host.waitForTimeout(300); }
     await host.evaluate(() => { const s = __e.state; s.players.slice(0, 2).forEach(p => { p.x = s.dg.stairs.x; p.y = s.dg.stairs.y; }); });
     await guest.waitForFunction(() => __s.round === 2 && __s.phase === 'play' && __s.plan.floor === 2, null, {timeout: 15000});
     assert.deepEqual(await guest.evaluate(() => __s.plan), await host.evaluate(() => JSON.parse(JSON.stringify(__e.state.plan))));
     await guest.screenshot({path: path.join(OUT, '5-guest-floor-2.png')});
     // Everybody down, no flag left: the end on both pages.
-    await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 2)) { p.perks = p.perks.filter(q => q !== 'lai'); p.power = ''; } for (const i of [0, 1]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
-    for (const p of [host, guest]) await p.waitForFunction(() => /gục ở tầng 2/.test(document.querySelector('dialog[open]')?.innerText || ''), null, {timeout: 15000});
+    await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 4)) { p.perks = p.perks.filter(q => q !== 'lai'); p.power = ''; } for (const i of [0, 1, 2, 3]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
+    for (const p of [host, guest]) await p.waitForFunction(() => /Chưa xong: Xuống Tận Đáy/.test(document.querySelector('dialog[open]')?.innerText || '') && /tầng 2/.test(document.querySelector('.run-line').innerText), null, {timeout: 15000});
     // Each page writes its own receipt and has its own way back to the inn.
     for (const p of [host, guest]) { assert.match(await p.textContent('.receipt'), /Đồng Cổ mang về/); assert(await p.isVisible('#to-inn')); }
     await guest.screenshot({path: path.join(OUT, '6-guest-end.png')});
@@ -97,5 +109,5 @@ fs.mkdirSync(OUT, {recursive: true});
   }
   await browser.close(); server.close();
   if (errors.length) { console.error([...new Set(errors)].join('\n')); process.exit(1); }
-  console.log('Hầm Ngục online passed: two tabs, talents, a fight, a rescue, a boss, the next floor, the end. Pictures: ' + OUT);
+  console.log('Hầm Ngục online passed: two tabs, a job, talents, a fight, a rescue, a boss, the next floor, the end. Pictures: ' + OUT);
 })();

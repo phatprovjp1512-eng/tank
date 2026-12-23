@@ -10,6 +10,7 @@ let chromium;
 try { ({chromium} = require('playwright')); } catch { console.log('Playwright is not installed: controls test skipped.'); process.exit(0); }
 const OUT = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'tank-controls-')), URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html');
 fs.mkdirSync(OUT, {recursive: true});
+const guild = require('./guild.cjs');
 const near = (a, b, by) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < by, wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const browser = await chromium.launch(), errors = [], bad = m => errors.push(m);
@@ -17,6 +18,7 @@ const near = (a, b, by) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))
     const page = await (await browser.newContext({viewport: {width, height}, hasTouch: true, isMobile: true})).newPage();
     page.setDefaultTimeout(9000);
     page.on('pageerror', e => bad(tag + ': ' + e.message)); page.on('console', m => { if (['error', 'warning'].includes(m.type())) bad(tag + ': console ' + m.text()); });
+    await guild.hold(page, 'ham');
     if (nut) await page.addInitScript(n => localStorage.setItem('rush-nut', n), JSON.stringify(nut));
     await page.goto(URL); await page.waitForFunction(() => window.Engine && window.HudArt);
     await page.evaluate(() => {
@@ -150,7 +152,7 @@ const near = (a, b, by) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))
     await get(() => { const s = __e.state, spot = Camp.spots(Journey.fresh(), s.players[0].tankId).find(v => v.id === 'cua'); s.players[0].x = spot.x; s.players[0].y = spot.y + 26; }); await wait(300);
     if (!await get(() => document.querySelector('#fire').classList.contains('use') && document.querySelector('#fire canvas').dataset.icon === 'hand')) bad('inn: no hand at the door');
     await page.screenshot({path: path.join(OUT, 'hand.png')});
-    await f.tap(1, await at('#fire')); await page.waitForSelector('#dungeon-solo'); await wait(400);
+    await f.tap(1, await at('#fire')); await page.waitForSelector('#call-friends'); await wait(400);
     if (!await get(() => document.querySelector('#modal').open)) bad('inn: the gate shuts again by the same touch');
     await page.close();
   };
@@ -162,13 +164,15 @@ const near = (a, b, by) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))
     for (const kind of ['explore', 'quick', 'royale', 'team', 'yard']) {
       if (kind === 'yard') await yard(q, 'red');
       else {
-        await q.click('#offline'); await page.waitForSelector('.mode-card'); await q.click('.mode-card[data-mode="' + kind + '"]');
-        if (kind === 'explore') { await page.waitForSelector('#dungeon-mates'); await q.click('#dungeon-mates'); }
+        if (kind === 'explore') await guild.go(page);
+        else { await q.click('#offline'); await page.waitForSelector('.mode-card'); await q.click('.mode-card[data-mode="' + kind + '"]'); }
         await page.waitForFunction(() => window.__e && document.querySelector('#battle.pad'));
         await get(() => { const e = __e; for (let k = 0; k < 230; k++) e.step(1 / 60, [{}]); });
       }
       await wait(260);
       const found = await get(() => {
+        // The longest names there are, whoever came along this time.
+        document.querySelectorAll('#scores .mate b').forEach((b, k) => { b.textContent = ['Nam Súng Lục', 'Chiến Binh Vòng Đao', 'Nữ Tiểu Liên'][k] || b.textContent; });
         const out = [], box = (name, s) => [...document.querySelectorAll(s)].filter(e => { const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && e.getClientRects().length && !e.closest('[hidden]'); }).map(e => { const r = e.getBoundingClientRect(); return {name, l: r.left, t: r.top, r: r.right, b: r.bottom, round: /fire|skill|ammo|stick/.test(name)}; });
         const all = [...box('fire', '#fire'), ...box('skill', '#skill-btn'), ...box('ammo', '#ammo-hud'), ...box('stick', '#stick'), ...box('menu', '#menu'), ...box('card', '#scores>*'), ...box('clock', '#clock'), ...box('map', '#map-btn'), ...box('tools', '#test-bar')];
         const apart = (p, q) => {

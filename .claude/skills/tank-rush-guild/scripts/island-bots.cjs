@@ -1,5 +1,5 @@
-// The island in five parties of four, played by bots: HUNT=<folder made by build.sh> node run-island.cjs <first answer 0, second 1, any r> <runs> [seed] [v]
-const R=(process.env.HUNT||'/tmp/hoi-tho-san')+'/dist/';
+// The island in five parties of four, played by bots: node .claude/skills/tank-rush-guild/scripts/island-bots.cjs <first answer 0, second 1, any r> <runs> [seed] [v]
+const R=require('path').join(__dirname,'../../../../dist')+'/';
 for(const f of ['engine','bosses','talents','journey','dungeon','land','quests','hunt','places','squads','trek','tale','tales','tales-light','hunts'])require(R+f+'.js');
 const [lean='r',runs='4',seed='0',v]=process.argv.slice(2),H=['red','hunter','engineer','blade','puppeteer','knight','chakram'];
 for(let n=0;n<+runs;n++){let t0=(n+1+ +seed)*7919+(lean==='1'?999:0);Math.random=()=>{t0+=0x6D2B79F5;let r=Math.imul(t0^t0>>>15,1|t0);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296};

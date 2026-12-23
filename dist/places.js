@@ -1,4 +1,4 @@
-// Hội Thợ Săn (bản chơi thử): the lands of the story trips (trek.js). Each is drawn on the same board
+// Hội Thợ Săn: the lands of the story trips (trek.js). Each is drawn on the same board
 // as a hunt (land.js) but laid out by hand, because the story happens at places. Same shape as
 // Dungeon.map(), plus plan.at: named points in px the script uses.
 (() => {
