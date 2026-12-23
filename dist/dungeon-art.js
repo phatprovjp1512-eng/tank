@@ -212,7 +212,11 @@ Object.assign(Arena.prototype, {
   dungeonStart(s) {
     this.lit = s.plan.rooms.map((_, n) => n ? 0 : 1);
     this.gate = s.plan.doors.map((_, k) => s.dg.shut[k] === '1' ? 1 : 0);
-    this.dgTime = s.time; this.clearText = 0; this.dying = null;
+    this.dgTime = s.time; this.clearText = 0; this.dying = null; this.bossRings = [];
+  },
+  spawnBossRing(x, y, maxR, col1, col2 = '#ffffff') {
+    if (this.reduced) return;
+    (this.bossRings ??= []).push({x, y, maxR, col1, col2, t: 0, d: .38});
   },
 
   // ---- The camera: further out than in the other modes, more so against a boss, and it leans toward
@@ -243,6 +247,20 @@ Object.assign(Arena.prototype, {
     for (const [x, y] of s.plan.spikes) if (inView(x * T + 32, y * T + 32, 40)) c.drawImage(spikes(phase), x * T, y * T);
     if (dg.stairs) this.dungeonStairs(dg.stairs, t);
     for (const m of s.marks) if (inView(m.x, m.y, 620)) this.dungeonMark(m, s, t);
+    if (this.bossRings?.length) {
+      for (let k = this.bossRings.length - 1; k >= 0; k--) {
+        const rg = this.bossRings[k];
+        rg.t += dt;
+        if (rg.t >= rg.d) { this.bossRings.splice(k, 1); continue; }
+        const u = rg.t / rg.d, e = 1 - (1 - u) * (1 - u), rad = rg.maxR * (.25 + .75 * e);
+        c.save(); c.globalAlpha = (1 - u) * .85;
+        c.strokeStyle = rg.col1; c.lineWidth = Math.max(2, Math.round(7 * (1 - u)));
+        c.beginPath(); c.ellipse(Math.round(rg.x), Math.round(rg.y), rad, rad * .44, 0, 0, TAU); c.stroke();
+        c.strokeStyle = rg.col2; c.lineWidth = Math.max(1, Math.round(3 * (1 - u)));
+        c.beginPath(); c.ellipse(Math.round(rg.x), Math.round(rg.y), rad * .86, rad * .36, 0, 0, TAU); c.stroke();
+        c.restore();
+      }
+    }
   },
   dungeonStairs(st, t) {
     const c = this.ctx, x = Math.round(st.x), y = Math.round(st.y);
@@ -457,37 +475,116 @@ Object.assign(Arena.prototype, {
     // A slot is used again and again: start afresh when somebody new is in it.
     let tr = this.tracks[i];
     const speed = tr && dt > 0 ? Math.hypot(p.x - tr.x, p.y - tr.y) / dt : 0;
-    if (!tr || tr.kind !== p.kind || p.act === ACT.rise && tr.act !== ACT.rise || Math.hypot(p.x - tr.x, p.y - tr.y) > 260 && p.act !== ACT.air) tr = this.tracks[i] = {kind: p.kind, x: p.x, y: p.y, dist: 0, hp: p.hp, flash: 0, left: Math.cos(p.a) < 0};
+    const initLeft = Math.cos(p.a) < 0;
+    if (!tr || tr.kind !== p.kind || p.act === ACT.rise && tr.act !== ACT.rise || Math.hypot(p.x - tr.x, p.y - tr.y) > 260 && p.act !== ACT.air) {
+      tr = this.tracks[i] = {kind: p.kind, x: p.x, y: p.y, dist: 0, walk: 0, hp: p.hp, flash: 0, left: initLeft, flip: initLeft ? -1 : 1, sqX: 1, sqY: 1, ghosts: [], ghostCd: 0, act: p.act};
+    }
+    const prevAct = tr.act;
     const moved = Math.hypot(p.x - tr.x, p.y - tr.y);
     tr.dist += moved; tr.x = p.x; tr.y = p.y; tr.act = p.act;
     const lost = tr.hp - p.hp;
     tr.hp = p.hp;
     const big = def.big === 2, grown = (big ? BOSS_SCALE : p.lead ? 1.25 : 1) * art.zoom, high = grown / art.zoom;
-    if (lost > .5) this.dungeonNumber(tr, p, lost, art.top * high);
+    if (lost > .5) {
+      this.dungeonNumber(tr, p, lost, art.top * high);
+      if (big) { tr.sqX = Math.max(tr.sqX, 1.08); tr.sqY = Math.min(tr.sqY, .93); }
+    }
     tr.flash = Math.max(0, tr.flash - dt);
     const cos = Math.cos(p.a);
     if (Math.abs(cos) > .18) tr.left = cos < 0;
+    // Smooth Soul Knight facing turn for bosses (eliminates harsh instant mirror snaps!)
+    const targetFlip = tr.left ? -1 : 1;
+    if (big) {
+      tr.flip += (targetFlip - tr.flip) * Math.min(1, dt * 22);
+      if (Math.abs(tr.flip) < .2) tr.flip = targetFlip * .2;
+    } else tr.flip = targetFlip;
+
     const {cellW, cellH, anchor} = art.info, at = clamp(p.at || 0, 0, 1), r = p.r;
     const hop = p.kind === 'nhot' || p.kind === 'nhotcon' || p.kind === 'nhotto', foot = Math.round(p.y + (big ? Math.min(44, r * .85) : Math.min(26, r * .9)));
+
+    // Spring-damped Soul Knight squash & stretch on landing and strike launch!
+    if (big) {
+      if (prevAct === ACT.air && p.act !== ACT.air) {
+        tr.sqX = 1.24; tr.sqY = .78;
+        const bits = BITS[p.kind] || ['#ffcf40', '#ffffff'];
+        this.spawnBossRing(Math.round(p.x), foot - 2, r * 2.2, bits[0], bits[1] || '#ffffff');
+        if (!this.reduced) {
+          for (let q = 0; q < 10; q++) {
+            const qa = q / 10 * TAU + Math.random() * .3, qv = 80 + Math.random() * 110;
+            this.particles.push({x: p.x + Math.cos(qa) * r * .5, y: foot - 4, vx: Math.cos(qa) * qv, vy: Math.sin(qa) * qv * .5 - 40, ttl: .36, life: .36, color: bits[q % bits.length], size: 4});
+          }
+        }
+      } else if (prevAct === ACT.wind && p.act === ACT.strike) {
+        tr.sqX = 1.16; tr.sqY = .88;
+      }
+      const sp = Math.min(1, dt * 13);
+      tr.sqX += (1 - tr.sqX) * sp; tr.sqY += (1 - tr.sqY) * sp;
+    }
+
     let col = 0, lift = 0, sx = 1, sy = 1, sink = 0;
-    if (p.act === ACT.idle) { sy = 1 + .02 * Math.sin(t * 4 + i); sx = 2 - sy; if (hop || p.kind === 'vua' || p.kind === 'o' || p.kind === 'doi') col = Math.floor(t * (p.kind === 'doi' ? 12 : 4) + i) % 6; }
-    else if (p.act === ACT.move) col = p.kind === 'doi' ? Math.floor(t * 14 + i) % 6 : Math.floor(tr.dist * (big ? .07 : def.big ? .085 : .12) + i) % 6;
-    else if (p.act === ACT.wind) col = 6 + Math.min(2, Math.floor(at * 3));
-    else if (p.act === ACT.strike) col = at < .5 ? 9 : 10;
-    else if (p.act === ACT.stun) col = 11;
-    else if (p.act === ACT.air) { col = at < .5 ? 9 : 10; lift = Math.sin(at * Math.PI) * (p.kind === 'vua' ? 250 : big ? 130 : hop ? 26 : 84); if (p.kind === 'nhenchua' && p.mode) col = 9; }
-    else if (p.act === ACT.rise) { sink = (1 - at) * art.top * high; }
+    if (p.act === ACT.idle) {
+      sy = 1 + (big ? .026 : .02) * Math.sin(t * (big ? 4.8 : 4) + i); sx = 2 - sy;
+      if (big) col = [0, 1, 2, 1][Math.floor(t * 4.5 + i) % 4];
+      else if (hop || p.kind === 'o' || p.kind === 'doi') col = Math.floor(t * (p.kind === 'doi' ? 12 : 4) + i) % 6;
+    } else if (p.act === ACT.move) {
+      if (big) {
+        tr.walk = (tr.walk || 0) + moved * .065 + dt * 2.4;
+        col = Math.floor(tr.walk) % 6;
+        sy = 1 + .02 * Math.sin(tr.walk * 2); sx = 2 - sy;
+      } else col = p.kind === 'doi' ? Math.floor(t * 14 + i) % 6 : Math.floor(tr.dist * (def.big ? .085 : .12) + i) % 6;
+    } else if (p.act === ACT.wind) {
+      col = 6 + Math.min(2, Math.floor(at * 3));
+      if (big) { sy = 1 - .07 * at; sx = 1 + .07 * at; }
+    } else if (p.act === ACT.strike) {
+      col = at < .5 ? 9 : 10;
+    } else if (p.act === ACT.stun) {
+      col = 11;
+      if (big) { sy = .97 + .02 * Math.sin(t * 10); sx = 2 - sy; }
+    } else if (p.act === ACT.air) {
+      col = at < .5 ? 9 : 10;
+      lift = Math.sin(at * Math.PI) * (p.kind === 'vua' ? 250 : big ? 130 : hop ? 26 : 84);
+      if (big && !(p.kind === 'nhenchua' && p.mode)) {
+        const stretch = Math.sin(at * Math.PI) * .12;
+        sy = 1 + stretch; sx = 1 - stretch * .7;
+      }
+      if (p.kind === 'nhenchua' && p.mode) col = 9;
+    } else if (p.act === ACT.rise) {
+      sink = (1 - at) * art.top * high;
+    }
     const x = Math.round(p.x) + (p.act === ACT.wind && at > .7 && !this.reduced ? Math.round(Math.sin(t * 60)) : 0);
     // Shadow, smaller the higher it flies.
     const small = 1 - Math.min(.55, lift / 400);
     c.fillStyle = 'rgba(8, 6, 16, .42)'; c.beginPath(); c.ellipse(x, foot - 1, r * (big ? 1.48 : 1.12) * small, r * (big ? .54 : .4) * small, 0, 0, TAU); c.fill();
     if (p.act === ACT.stun && def.big) { c.strokeStyle = 'rgba(255, 207, 64, .85)'; c.lineWidth = big ? 3 : 2; c.setLineDash([7, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(x, foot - 1, r * (big ? 1.68 : 1.35), r * (big ? .62 : .5), 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+
+    // Crisp Soul Knight dash / charge / leap pixel-art afterimage trails!
+    if (big && !this.reduced) {
+      tr.ghostCd = Math.max(0, (tr.ghostCd || 0) - dt);
+      const fastMove = speed > 235 || (p.act === ACT.air && !(p.kind === 'nhenchua' && p.mode));
+      if (fastMove && tr.ghostCd <= 0) {
+        tr.ghostCd = .042;
+        tr.ghosts.push({x, y: foot - Math.round(lift), col, row: art.row, flip: tr.flip, sx: sx * tr.sqX, sy: sy * tr.sqY, t: 0, d: .22, tint: (BITS[p.kind]?.[0]) || '#ffffff'});
+        if (tr.ghosts.length > 5) tr.ghosts.shift();
+      }
+      for (let k = tr.ghosts.length - 1; k >= 0; k--) {
+        const gh = tr.ghosts[k];
+        gh.t += dt;
+        if (gh.t >= gh.d) { tr.ghosts.splice(k, 1); continue; }
+        const img = art.tint(gh.tint);
+        c.save(); c.translate(gh.x, gh.y); c.scale(gh.flip * gh.sx * grown, gh.sy * grown);
+        c.globalAlpha = (1 - gh.t / gh.d) * .36;
+        c.drawImage(img, gh.col * cellW, gh.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
+        c.restore();
+      }
+      c.globalAlpha = 1;
+    }
+
     c.save();
     if (sink) { c.beginPath(); c.rect(x - cellW * grown, foot - cellH * 2 * grown, cellW * 2 * grown, cellH * 2 * grown); c.clip(); }
     c.translate(x, foot - Math.round(lift) + Math.round(sink));
     // Nghê Đá runs people over as a ball.
     if (p.kind === 'nghe' && !p.mode && p.act === ACT.strike && speed > 330) { col = 8; tr.spin = (tr.spin || 0) + dt * 15; c.translate(0, -44 * grown); c.rotate(tr.spin * (tr.left ? -1 : 1)); c.translate(0, 44 * grown); } else tr.spin = 0;
-    c.scale((tr.left ? -1 : 1) * sx * grown, sy * grown);
+    c.scale(tr.flip * sx * (big ? tr.sqX : 1) * grown, sy * (big ? tr.sqY : 1) * grown);
     if (p.lead) this.leaderGlow(p, art, col, t);
     const blit = (img, alpha) => { c.globalAlpha = alpha; c.drawImage(img, col * cellW, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH); };
     blit(art.img, 1);
