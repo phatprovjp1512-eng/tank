@@ -11,8 +11,8 @@ Thế giới chung với các việc khác: `the-gioi.md`. Bản dưới đây k
 ## 1. Thẻ việc (lớp vỏ)
 
 - **Kỳ Nghỉ Mát Miễn Phí** · cấp B · một sao · từ một người · "10 phút" · người nhờ: Hãng Bay Mây Lành.
-- Cô Mận: "Việc nhẹ nhất tuần: ngủ nhà khách một đêm, bay ngắm biển, ghi phiếu góp ý."
-- Ba việc: ngủ cho ngon, ngắm biển, ghi phiếu góp ý.
+- Cô Mận: "Việc nhẹ nhất tuần: ngủ khách sạn một đêm, ghi phiếu góp ý, rồi theo máy bay dã ngoại trông chừng hành khách."
+- Ba việc: ghi phiếu góp ý về khách sạn, lên chuyến bay dã ngoại, **bảo vệ an toàn cho hành khách**. Việc thứ ba nghe cho oai, mà là cái móc của cả truyện: hợp đồng bảo hiểm đòi "khách phải có người bảo vệ đi cùng", nên hãng mới thuê đội mình.
 - Thẻ việc và cổng ghi số vé theo số người đang đi, ít nhất bốn.
 - Dòng viết tay trên vé: "Đi chơi vui vẻ nhé." (manh mối đầu tiên, nằm ngay trên thẻ)
 - Cổng xanh lá. Bước vào thì viền cổng nháy tím một nhịp.
@@ -103,15 +103,17 @@ Quy tắc công bằng: mỗi kết luận có ít nhất hai manh mối khác c
 1. Đen. Tiếng chuông loa: "Kính chào quý khách. Bây giờ là bảy giờ sáng. Chúc quý khách đi chơi vui vẻ nhé." Mí mắt mở ba nhịp. Cả đội **đang nằm trong chăn**, ngồi dậy từng người. Câu đầu tiên: *Đây là đâu? Vừa bước qua cổng mà giờ đang nằm trên giường.* Đồng đội nhớ ra nhà khách trong tờ nhiệm vụ.
 2. Phòng ấm, nắng, bốn giường. Mục tiêu xanh lá: ghi Phiếu Góp Ý 0/3. Ba mục: khăn, cửa sổ, sổ khách. Mỗi mục là một điều dễ chịu có một chỗ sai.
 3. Đủ ba thì mặt sau phiếu hiện chữ: "Đọc được dòng này thì trà sắp tới. Đừng uống trà." Đèn phụt tắt, nắng ở "cửa sổ" vẫn y nguyên. Mục tiêu: ra khỏi phòng này.
-4. Then cài ở bên ngoài, cửa có một lỗ tròn. Nhìn qua: hành lang, một cái đèn. Rồi có một con mắt nhìn lại. "Lát nữa tôi quay lại điểm danh."
-5. Lục phòng: tấm ảnh treo bằng **một sợi thép dài**, thẻ hành lý (hai manh mối nữa, chọn thứ tự nào cũng được). Luồn sợi thép qua lỗ, kéo then. Cửa mở: từ đây người chơi tưởng mình đang thoát.
+4. Đèn tắt: ai cũng có dấu `!` trên đầu, một người hỏi "Chuyện gì xảy ra vậy?". Tiếng dép đi tới, dừng trước cửa. Cửa có một lỗ tròn, người chơi **tự bấm** nhìn qua: hành lang tối thui, không có ai. Hai nhịp tim. Rồi con mắt lấp kín cái lỗ (**jump scare**, một lần duy nhất trong cả truyện). Người đang nhìn bật ngửa ra sau. Giọng nói ngoài cửa: "Lát nữa tôi sẽ quay lại kiểm tra." *Cạch.*
+5. Bàn nhau: "Tên đó là ai vậy? Đây là nhiệm vụ cấp B thôi mà?" → "Phải tìm cách thoát ra khỏi đây thôi" → "Tên đó khoá cửa rồi" → chủ phòng: "Vậy chúng ta phải tìm thứ gì đó để cạy cánh cửa này ra."
+   **Lục phòng tự do**, không ai chỉ chỗ: hơn mười tủ, vali, gầm giường, tủ lạnh. **Thanh sắt đầu dẹt** nằm ở một trong bốn chỗ, đổi mỗi lượt, không bao giờ ở hai chỗ mở đầu tiên. Còn lại là đồ vô dụng (muỗng, chìa khoá nhựa, dép một chiếc) và ba manh mối (ảnh chụp chung, thẻ hành lý, bảy vạch khắc ở chân giường). Muỗng và móc áo đem ra cửa cạy thử được: gãy. Có thanh sắt rồi thì bỏ qua phần chưa lục được. Cả đội cùng đè, cửa bật ra: từ đây người chơi tưởng mình đang thoát.
 6. **Hành lang nhà khách.** Phòng 5, 3, 2, 1, phòng nào cũng ngáy, cùng một nhịp (gõ cửa được, không ai trả lời). Bảng LỐI RA chỉ tới một cánh cửa **vẽ bằng sáp màu**, góc ký tên Na. Sau tờ giấy là gạch, khác màu hẳn với tường: chỗ này hồi trước là cửa thật, hãng bay xây bịt lại để khách không ra ngoài mà thấy cái thùng. Đây là chỗ xa giường nhất bản đồ.
-7. **Tờ việc hoá tím, ngay tại đó.** Bốn hình liền nhau: giấy nóng, con dấu B chảy, chữ cháy, BÍ MẬT. Màn hình rung, viền giấy cháy tím. Cả đội hoảng: "Đây là nhiệm vụ cấp B mà!", mỗi người một câu, chạy loạn. **Việc thật: về được tới nhà.**
+7. **Tờ việc hoá tím, ngay tại đó.** Bốn hình liền nhau: giấy nóng, con dấu B chảy, chữ cháy, BÍ MẬT. Màn hình rung, viền giấy cháy tím. Cả đội **đứng sát vào nhau, run, khóc**, mỗi người một câu ("Đây là nhiệm vụ cấp B mà!", "Mình muốn về nhà"), không ai chạy loạn. Chủ phòng chốt: "Cứ đi chung với nhau. Đừng để ai ở lại một mình." **Việc thật: về được tới nhà.**
 8. Mấy phòng kia **hết ngáy**. Đèn hành lang tắt từng bóng, từ xa lại gần. Im một nhịp.
 9. **Báo động.** Loa nói trước, thế giới còn đứng yên: "Phòng bốn có khách rời giường. Hai mươi giây nữa, chúng tôi điểm danh từng giường." Bạn mình nói phải làm gì: chạy về phòng, chui vào chăn giả ngủ. Rồi mới hú còi: cả hành lang đỏ lòm, đèn xoay, đồng hồ đếm 22 giây (thêm nửa giây cho mỗi người từ người thứ năm), hiện x/N người đã nằm xuống. Người Soát Vé đi bộ phía sau, không chạy, mà cứ gần thêm; ai lọt vào quầng đèn thì bị bấm một lỗ (mất một phần mười máu, không chết). Đi vào giường trống là nhún một cái rồi nằm xuống.
 10. Cửa sập. **Nằm yên.** Đèn rọi qua lỗ, ghé từng giường. Nhấc người dậy lúc này, hoặc hết giờ mà còn ở ngoài: "Phòng bốn… còn thức", và ông nhớ mặt (`nghi` +1, phần 2 đi tuần nhanh hơn). Ai còn ở ngoài thì được đưa về giường.
-11. Then cài lại, thêm ổ khoá, sợi thép rớt ngoài hành lang: hết đường ra. Khay trà đẩy qua khe cửa, mỗi người một tách. Uống hay đổ? Đổ vào chậu cây: cây héo ngay. Thở phào. Rồi chân vẫn mềm ra: **không phải tại trà. Lúc ngửi cái khăn thơm hoa sữa là đầu đã nhẹ rồi.** Đổ trà thì ngủ nông hơn: phần 2 dậy sớm hơn nửa phút.
-12. Cửa mở. Bóng cao đứng bên từng giường. "Một. Hai. Ba. Bốn. Đủ phòng bốn." Mí mắt đóng.
+11. Cửa khoá lại, thêm một ổ to, thanh sắt rớt ngoài hành lang: hết đường ra. Khay trà đẩy qua khe cửa, mỗi người một tách. Uống hay đổ?
+    - **Đổ** vào chậu cây: cây héo ngay. Rồi mùi hoa sữa tràn vào theo khe cửa. Giả bộ ngủ, hé mắt: cửa mở, bóng cao đứng bên từng giường. "Một. Hai. Ba. Bốn. Đủ phòng bốn." Nghe hết, thấy hết, bị bế ra xe.
+    - **Uống**: tờ giấy đã dặn mà không nghe thì **trả giá**. Quên luôn những gì đã thấy (bốn trang sổ tay trắng trơn), gục ngay, không thấy ai đếm. Phần 2 ngủ mất trọn chuyến bay đầu: nghe loa, nghe nổ, mắt mở không lên. Dậy thì máu còn 60%, đồng hồ còn 24 phút thay vì 35, thỉnh thoảng sụp mí mắt, chân nặng. Vẫn đi tới cuối được, chỉ khổ hơn, và cả đội biết vì sao: "Tại tách trà."
 
 Vì sao giấy hoá tím ở cuối hành lang chứ không phải trong phòng: trong phòng thì giường cách ba bước, còi hú cũng không ai sợ. Người chơi phải vừa tưởng mình thoát, đứng ở chỗ xa giường nhất, rồi mới bị gọi về.
 
@@ -119,12 +121,13 @@ Vì sao giấy hoá tím ở cuối hành lang chứ không phải trong phòng:
 
 *Tin: trên máy bay có bom. Biết: máy bay này nổ rồi.*
 
-1. Dậy ở ghế 1 tới ghế N. Hỏi theo đúng thứ tự của người vừa mở mắt: **mình đang ở đâu, nãy còn ở phòng số bốn mà** → trong máy bay → **mọi người cũng ở đây hết sao** → đủ {n} người, uống trà xong là không nhớ gì nữa → "Xe đang chờ", xe là chiếc này → loa gọi dậy lúc bảy giờ sáng mà đồng hồ ở đây ghi 17:31, vậy là ngủ cả ngày rồi → loa báo 18:06 tới nơi → *tới nơi là tới đâu?* → muốn hỏi mà khách phía sau (đội bốn thì mười sáu người) ai cũng ngủ, mắt bịt kín → lấy tấm thẻ an toàn ra đọc. Đồng hồ chạy tới 18:06, mỗi phút trong truyện là tám giây chơi; đang có người nói thì nó đứng.
-2. Thẻ an toàn: mặt trước ghi **dù để dưới ghế, mỗi ghế một cái**. Mặt sau viết thêm bằng bút: *Chuông kêu thì về đúng ghế mình. Người soát vé chỉ thấy ai rời ghế. Đừng gọi tên ai đang ngủ. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.*
-3. Chuông kêu, đèn tắt, **Người Soát Vé** đi dọc lối đi với cái đèn. Đếm: "…mười chín, hai mươi. Hai mốt. Dư một." Ai lọt vào ánh đèn mà không ngồi ghế thì bị bấm: mất máu, bị đưa về ghế, đồng hồ nhảy mười giây.
+1. Dậy ở ghế 1 tới ghế N. Hỏi theo đúng thứ tự của người vừa mở mắt: **mình đang ở đâu, nãy còn ở phòng số bốn mà** → trong máy bay → **mọi người cũng ở đây hết sao** → đủ {n} người, uống trà xong là không nhớ gì nữa → "Xe đang chờ", xe là chiếc này → loa gọi dậy lúc bảy giờ sáng mà đồng hồ ở đây ghi 17:31, vậy là ngủ cả ngày rồi → loa báo 18:06 tới nơi → *tới nơi là tới đâu?* → muốn hỏi mà khách phía sau (đội bốn thì mười sáu người) ai cũng ngủ, mắt bịt kín → lấy tấm thẻ an toàn ra đọc. Lúc này **chưa có đồng hồ nào chạy**: đi dạo, nhìn cửa sổ, xem khách ngủ, đọc thẻ. Chỉ sau lần đếm đầu tiên đồng hồ mới chạy tới 18:06, mỗi phút trong truyện là mười hai giây chơi; đang có người nói thì nó đứng.
+2. Thẻ an toàn: mặt trước ghi **dù để dưới ghế, mỗi ghế một cái**. Mặt sau viết thêm bằng bút: *1. Chuông kêu thì về đúng ghế. Không kịp thì nấp, đừng để đèn rọi trúng. 2. Thiếu một người là ông ấy đi tìm khắp máy bay. 3. Đừng gọi tên ai đang ngủ: lay vai thôi. 4. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.* Ghế ngồi quay hết về phía buồng lái.
+3. Chuông kêu, đèn tắt, **Người Soát Vé** đi dọc lối đi với cái đèn. Đếm: "…mười chín, hai mươi. Hai mốt. Dư một." Ai lọt vào ánh đèn mà không ngồi ghế thì bị bấm: mất máu, bị đưa về ghế, đồng hồ nhảy một phút; vé có chỗ cho ba lỗ, lỗ thứ ba thì phải ngủ, mất bốn phút.
+   **Những vòng sau ông tìm thật.** Tám giây chuông để về ghế. Ông dừng ở ba hàng ghế, soi từng bên. Thiếu ai thì nói "Thiếu một vé. Để tôi đi tìm", rồi vào buồng lái, vào khoang hàng (nếu đã mở), xong mới đi. Nấp được sau xe đẩy, thùng hàng, lưng ghế, miễn đứng ngoài ánh đèn. Đủ người thì ông đi thẳng.
 4. Buồng lái: phi công nói mãi một câu. Tay áo lòi ra cọng rơm: bù nhìn. Tờ giấy dán 17:30. Nhật ký bay: dòng nào cũng 18:06.
 5. Khoang hàng, vì trong ảnh ở phòng 4 có người khiêng cái thùng lên máy bay này: khoá số. Chọn 0707, 1806 hay 2104. Sai thì chuông kêu.
-6. Thùng. Không kêu tích tắc. Cháy đen, gỉ. "Nó nổ rồi. Từ lâu lắm rồi." Hợp đồng: họ muốn chiếc này rơi, **nhốt khách trong phòng là để không ai thấy cái thùng**. Dặn xong việc phải làm (dù ở dưới ghế, lay khách, mở cửa sau) rồi đồng hồ mới sang 18:05.
+6. Thùng. Không kêu tích tắc. Cháy đen, gỉ. "Nó nổ rồi. Từ lâu lắm rồi." Hợp đồng: máy bay rơi thì họ được tiền, "khách phải có người bảo vệ đi cùng": người đó là đội mình. **Nhốt khách trong phòng là để không ai thấy cái thùng**. Dặn xong việc phải làm (dù ở dưới ghế, lay khách, mở cửa sau) rồi đồng hồ mới sang 18:05.
 7. Một phút: gạt hai cần cửa. Trên đường ra có thể gọi khách dậy (tám cụm, mỗi cụm một giây). Cứ một phần tư số khách tỉnh là một đội trên đảo không bắn mình. Ghế 9 và 10 là Bé Na và bà ngoại; ghế 12 hắt xì.
 8. Hết giờ thì nổ thật, trắng màn hình, và tỉnh lại ở ghế: "Lại là quý khách." Ngày lặp lại, cái gì đã biết thì vẫn biết.
 9. Cửa bật. Gió lùa vào, ai còn ngủ cũng giật mình tỉnh, vớ lấy dù dưới ghế. Phần này khép ở mép cửa, dù đã đeo; phần ba mở đúng chỗ đó.

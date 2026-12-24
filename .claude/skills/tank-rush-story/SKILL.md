@@ -75,7 +75,8 @@ Chủ dự án chơi xong nói: *nhiều cái nó đẩy nhanh quá vẫn chưa 
 - **Con số sai một.** Đếm hai mươi ghế ra hai mươi mốt người.
 - **Thứ đã xảy ra rồi.** Cái thùng không kêu tích tắc: nó nổ từ lâu lắm rồi.
 - **Đứng ở chỗ xa nhất mới bị gọi về.** Cú lật chỉ đáng sợ khi người chơi đang ở sai chỗ. Tờ việc hoá tím lúc cả đội đứng cuối hành lang, cách giường năm căn phòng, ngay sau khi tưởng mình thoát được. Bản đầu cho nó đổi màu trong phòng, giường cách ba bước: chủ dự án chơi xong nói không thấy sợ.
-- **Bạn bè sợ trước mình.** Khoảnh khắc lớn thì cả đội phải phản ứng bằng thân người (chạy loạn, la lên bằng `d.e.emit('het', …)`), không chỉ một câu thoại. Rồi **im hẳn một nhịp** (`imlang`, đèn tắt từng bóng), rồi mới hú còi.
+- **Bạn bè sợ trước mình.** Khoảnh khắc lớn thì cả đội phải phản ứng bằng thân người (dấu `!`, run, khóc, đứng sát vào nhau: `t.emote`, skill `tank-rush-staging`), không chỉ một câu thoại. Đừng cho chạy loạn: chủ dự án thấy "trông kì". Rồi **im hẳn một nhịp** (`imlang`, đèn tắt từng bóng), rồi mới hú còi.
+- **Lời dặn phải có giá.** Uống trà là mất trí nhớ, mất một chuyến bay, yếu đi thấy rõ. Dặn mà không nghe cũng chẳng sao thì tờ giấy là đồ thừa (skill `tank-rush-horror` mục 3).
 - **Tên mình ở chỗ không thể có.** Sổ khách, thẻ hành lý ố vàng.
 - **Nghe trước, thấy sau.** Tiếng dép, ánh đèn, con mắt trong lỗ khoá. Tới cuối phần mới thấy người.
 - **Tránh được bẫy mà vẫn mắc.** Đổ trà đi rồi vẫn ngủ, vì thuốc ở cái khăn từ đầu. Dùng một lần thôi, và manh mối phải nằm đó từ trước.
@@ -115,7 +116,7 @@ Sự thật chung, bảng ai giữ sương, con dấu Phủ Bá Hộ, tám mản
 | `t.close(chữ, kết, đúng?)` | Hết truyện. `đúng?` sai thì việc vẫn còn treo trên bảng |
 | `t.bag.<tên>` | Số nhỏ mang sang phần sau và lưu lại khi tắt máy |
 
-Trong `quests.js` một truyện là `parts: [{kind, land, part, hint}, …]`; kịch bản là `S.<id>1`, `S.<id>2`… Chuyến Bay 07 nằm gọn trong `dist/flight.js` (bản đồ, trùm, kịch bản) và `dist/flight-art.js` (hình). Truyện sau cũng nên một cặp tệp như vậy.
+Trong `quests.js` một truyện là `parts: [{kind, land, part, at, soFar}, …]`; kịch bản là `S.<id>1`, `S.<id>2`… Chuyến Bay 07 nằm gọn trong `dist/flight.js` (bản đồ, trùm, kịch bản) và `dist/flight-art.js` (hình). Truyện sau cũng nên một cặp tệp như vậy.
 
 **Thua thì kể tiếp.** Đừng hiện "Bạn đã thua" giữa truyện. Nổ thì tỉnh lại ở ghế, gục hết thì đứng lại ở cửa máy bay, kẻ xấu nói một câu biết là bạn đã quay lại; mỗi vòng cho dễ hơn một chút; manh mối giữ nguyên.
 

@@ -43,6 +43,10 @@ node tests/arenas.cjs && node tests/match.cjs && node tests/trips.cjs && node te
 ```
 
 ```bash
+node tests/monkey.cjs
+```
+
+```bash
 node build.mjs && node tests/worker.mjs && node bundle.cjs releases/Tank-Rush.html
 ```
 
@@ -100,7 +104,8 @@ Lệnh cuối phải in `0`.
 | `tests/draw.cjs` | Mọi hiệu ứng vẽ thật trong trình duyệt: 121 loại sự kiện × 8 tướng × mọi quái, rồi trận nhanh ở mọi chế độ. Bắt lỗi vẽ làm đứng game (23/12/2026: cú khoan của Rối Sư). Khoảng 1 phút, chạy sau `bundle.cjs`. **Bắt buộc khi thêm sự kiện, hiệu ứng, màu hay tướng.** |
 | `tests/controls.cjs` | Nút trên điện thoại bằng chạm thật nhiều ngón, đủ 8 tướng, 12 cỡ màn hình không có gì đè nhau. Khoảng 30 giây, chạy sau `bundle.cjs`. |
 | `tests/worker.mjs` | Máy chủ tĩnh sau bước build. |
-| `tests/browser-smoke.cjs` | Bản một tệp trong Chromium: 3 chế độ, từng tướng ở sân tập, điện thoại cảm ứng. Lỗi console là trượt. Ảnh chụp lưu vào thư mục in ra. |
+| `tests/monkey.cjs` | Người chơi không theo kịch bản: lang thang, đứng im, lục hết, làm ngược, lướt chữ, bỏ về. Chuyến không kết thúc được, đứng trong tường, tối quá lâu, câu còn lỗ là trượt. Cách đọc lỗi: `tank-rush-every-case`. |
+| `tests/browser-smoke.cjs` | Bản một tệp trong Chromium: 5 chế độ, từng tướng ở sân tập, điện thoại cảm ứng, và xoá trắng mọi hình đã vẽ sẵn rồi đòi game tự vẽ lại. Lỗi console là trượt. Ảnh chụp lưu vào thư mục in ra. |
 
 Không lưu ảnh chụp hay tệp nháp vào gốc repo: Playwright `screenshot({path:'x.png'})` với đường dẫn tương đối sẽ ghi vào thư mục đang đứng. Luôn dùng thư mục nháp tuyệt đối.
 

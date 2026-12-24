@@ -54,7 +54,7 @@ Chuyến nào cũng đi được tối đa **tám người**. Truyện đi theo 
 | Cụ Rùa Để Quên Đồ | B | Tìm ba món theo lời tả quanh hồ |
 | Tô Phở Còn Nóng | B | Bưng tô phở qua mũi gió, đừng để nguội |
 | Sáu Con Vịt Con | B | Nghe tiếng cạp cạp, dắt cả đàn về chuồng |
-| Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Một truyện dài, khoảng 18 phút, bốn tới tám người. Ngủ một đêm nhà khách rồi bay ngắm biển |
+| Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Một truyện dài, khoảng 18 phút, bốn tới tám người. Ghi phiếu góp ý về khách sạn, rồi theo chuyến bay dã ngoại bảo vệ an toàn cho hành khách |
 | Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu tới ổ của nó, đánh lén, rồi đánh tới cùng trong ổ đã bít lối ra |
 | Hộ Tống Tàu Hải Âu | A | Theo tàu qua vịnh cướp biển, giữ một cái bánh kem ba tầng mười hai trái dâu, bắn pháo, đánh sang tàu cướp. Người nhận bánh sẽ tự tới lấy |
 | Đêm Ở Làng Dưới | A | Ngày gom gỗ dựng rào, đêm giữ làng |
@@ -64,6 +64,8 @@ Chuyến nào cũng đi được tối đa **tám người**. Truyện đi theo 
 | Hội Ở Bên Kia | Bí Mật | Thế giới gương, đánh với cái bóng của mình |
 
 Mỗi chuyến có người nói chuyện (bấm **E** hoặc nút đánh để qua), một chỗ ngoặt và một lựa chọn; chọn gì cũng được một thứ và mất một thứ. Về Hội có phiếu nhận Đồng Cổ, một món để trên kệ, và Cô Mận nhắc lại chuyện bạn đã chọn. Cả đội gục thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu. Không điểm danh, không đếm ngược: việc hôm nay không làm thì hôm khác lại có.
+
+**Tự tìm, không ai chỉ đường.** Không mũi tên, không vòng tròn dưới đất, không dòng mách. Góc trên chỉ ghi việc phải làm. Lại gần thứ dùng được thì chính món đó viền vàng và hiện nút **E**. Quên mình đang làm gì thì mở sổ tay (phím **J**).
 
 **Đánh trùm thì khoá cửa.** Trùm nào cũng đánh trong một khu kín, và người trong truyện là người đóng nó: cướp biển rút ván nên chỉ đánh được trên chiếc tàu đó, Vua Nhớt nhả nhớt bít lối, Bá Hộ sai đóng cổng phủ, Trưởng Làng đẩy xe chặn đường về làng. Ai tới trễ được chờ 8 giây rồi được kéo vào. Cả đội gục thì cửa mở, dậy ngay trước cửa, trùm đứng chờ bên trong. Máy quay và bản đồ nhỏ giữ trong sân lúc đang khoá.
 
@@ -75,7 +77,7 @@ Mỗi chuyến có người nói chuyện (bấm **E** hoặc nút đánh để 
 
 1. Ở cổng bấm **Mời bạn bè đi cùng**, hoặc trang chủ → Tạo phòng → Hội Thợ Săn. Gửi mã 6 ký tự hoặc liên kết, tối đa 8 người.
 2. Chủ phòng chọn việc cho cả phòng và thêm bao nhiêu đồng đội máy; thiếu người so với cấp thì máy tự lấp.
-3. Trong chuyến, mỗi câu thoại chờ mọi người bấm qua, tối đa 7 giây từ người bấm đầu tiên, nên không ai làm cả đội đứng chờ. Lựa chọn thì cả đội bỏ phiếu; bằng phiếu thì theo câu được bấm trước.
+3. Trong chuyến, mỗi câu thoại chờ mọi người bấm qua, tối đa 7 giây từ người bấm đầu tiên, nên không ai làm cả đội đứng chờ. Lựa chọn thì cả đội bỏ phiếu; bằng phiếu thì theo câu chủ phòng chọn, vì chủ phòng là người đứng ra nói chính.
 4. Xong chuyến, chủ phòng bấm **Chọn việc khác cùng nhau** để cả phòng quay lại chỗ chọn việc, không phải gửi mã lại.
 
 Mỗi máy tự giữ Đồng Cổ và hành trình của mình. Chủ phòng thoát thì chuyến dừng, như các chế độ khác.
@@ -561,6 +563,7 @@ node tests/flight.cjs && node tests/tau.cjs
 node tests/ties.cjs
 node tests/arenas.cjs
 node tests/trips.cjs
+node tests/monkey.cjs
 node tests/trips-online.cjs
 node build.mjs
 node tests/worker.mjs
@@ -573,7 +576,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/scenery.cjs` | Hoạ sĩ nền chạy không cần trình duyệt, đúng như trong Worker: mọi chủ đề và sân vẽ kín từng điểm ảnh, vẽ theo thứ tự nào cũng ra một hình, bụi che đủ ô của nó. Khoảng 14 giây. |
 | `node tests/blast.cjs` | Vụ nổ, bụi và tia trúng đòn chạy không cần trình duyệt: mọi kiểu và màu đều chạy tới hết, không để lại gì, không văng quá tầm sát thương, khói không che người quá nửa giây. |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận mọi chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu khung đầy đủ (kèm bản đồ) quá 1 MB, nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy Bo chạy đúng như trong game: đảo lớn, 20 người, sảnh chờ và máy bay (khung đầy đủ khoảng 60 KB). Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
-| `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
+| `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Xoá trắng mọi hình đã vẽ sẵn (như khi card đồ hoạ khởi động lại) rồi đòi game tự vẽ lại. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
 | `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. Thêm `--team` để huấn luyện Đấu Đội 4v4: số thứ hai là số trận mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của đội bot đã học khi gặp đội bot mặc định. Ví dụ `node tests/train.cjs 24 160 --team --write`. |
 | `node tests/brawl.cjs [số ván]` | Không phải test: hỗn chiến 7 bot (mỗi tướng một bot, trừ Vòng Đao) trên bản đồ Hỗn Chiến, mỗi ván một vòng. In tỉ lệ thắng (về nhất), tỉ lệ vào top 3, hạng trung bình và số mạng hạ mỗi vòng của từng tướng. 1000 ván khoảng 20 giây. `HEROES=red,hunter,chakram` chọn tướng khác, `DEFAULT=1` cho mọi bot dùng thói quen mặc định. Xem mục **Hỗn Chiến 7 Tướng**. |
 | `node tests/team.cjs [số ván]` | Không phải test: Đấu Đội 4v4 giữa bot trên bản đồ Đấu Đội. Mỗi đội 4 tướng khác nhau rút ngẫu nhiên từ 7 tướng (trừ Vòng Đao). In tỉ lệ thắng của đội có từng tướng (50% là cân), số mạng hạ và số lần ngã mỗi trận của tướng đó, độ dài trận, tổng điểm, cách biệt, số trận vào hiệp phụ và số trận hoà. 1000 trận khoảng 3 phút (4 luồng). `DEFAULT=1` cho mọi bot dùng thói quen mặc định; `COLS=19 ROWS=11 GOAL=15 TIME=240` thử bản đồ, mốc điểm hay thời gian khác; `LAYOUT=1` chỉ đấu trên một sân (số thứ tự trong `TEAM_LAYOUTS`: 0 Thung Lũng Ba Đường, 1 Pháo Đài Giữa, 2 Đầm Lầy Sương). Xem mục **Đấu Đội 4v4**. |
@@ -598,8 +601,10 @@ node bundle.cjs Tank-Rush.html
 | `node tests/arenas.cjs [việc:số người:lựa chọn…]` | Sàn đấu trùm: 180 vùng đất ngẫu nhiên có một lối vào và bít được, luật chờ người, kéo vào, gục, vào lại, mở cửa; rồi 13 chuyến do bot chơi với 1, 4, 8 người, không ai ra ngoài lúc khoá. Khoảng nửa phút. |
 | `node tests/ties.cjs` | Mối nối giữa các việc và số người đi: 20 mối nối thành một khối, con dấu đỏ và giấy tím có thật trong chuyến, câu nhớ lại chỉ nói khi đã làm việc kia; rồi 15 việc chơi từ số người ít nhất tới 8, cả hai lựa chọn: không câu nào gọi sai một người hay nhiều người, không chỗ trống nào chưa điền. Khoảng một phút, dùng 4 nhân. |
 | `node tests/trips.cjs [việc:số người…]` | Cả 17 chuyến của Hội chơi tới hết với một phòng 2 người, câu chuyện đi qua mạng đúng như game gửi: báo lỗi nếu chuyến không kết thúc, thua, có khung hình bị từ chối, hoặc khách thấy khác chủ phòng. Khoảng 20 giây. Ví dụ `node tests/trips.cjs tau:4 dao`; `ANSWER=1` chọn câu trả lời thứ hai. |
+| `node tests/monkey.cjs [việc:phần…]` | Sáu kiểu người chơi không theo kịch bản (lang thang, đứng im, lục hết, làm ngược, lướt chữ, bỏ về giữa chừng) quậy từng chuyến, rồi chuyến vẫn phải kết thúc được. Báo lỗi nếu kẹt, đứng trong tường, tối quá lâu, câu nói còn lỗ. `LOI=nguoc,lao MANY=1,8 SEEDS=3` chọn kiểu, số người, số lần. |
 | `node tests/trips-online.cjs [thư mục ảnh]` | Hai người trong hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, đổi việc, cùng nghe thoại, bỏ phiếu, khách làm việc, trang kết, về phòng, truyện dài (cùng thức dậy, cùng xem vật chứng, sang phần sau, cả đội gục, trang kết). Chạy trên bản một tệp. Cần Playwright. Khoảng 40 giây. |
 | `node tests/dungeon-run.cjs [số lượt] [--size 1-4] [--tier 0-8]` | Không phải test cân bằng cứng: bot đi trọn lượt. In tỉ lệ qua từng tầng, phút mỗi tầng, đau vì con gì, số lần gục và cứu. Báo lỗi nếu có lượt bị kẹt. |
+| `node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> [việc…]` | Không phải test: chụp lại mọi lời thoại trong game, mỗi câu một tấm, đúng thứ tự, kèm tệp chữ. Cần Playwright. |
 | `node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs <thư mục> [cảnh] [--on=phone,pc]` | Không phải test: chụp màn hình trận ở sáu cỡ màn hình, mười cảnh. Cần Playwright. |
 | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> [cảnh]` | Không phải test: chụp Hầm Ngục theo cảnh, ví dụ `1fight:4 2boss:6 3plan`. Cần Playwright. |
 | `node .claude/skills/tank-rush-identity/scripts/kill-source.cjs [số lượt] [--size 4]` | Không phải test: bot đi Hầm Ngục, in quái chết vì đòn của tướng, đồ tự đánh, độc và lửa, chông hay thùng nổ. Dùng để so trước và sau khi đổi lối chơi. |
@@ -640,7 +645,7 @@ node bundle.cjs Tank-Rush.html
 | `dist/scenery.js` | Hoạ sĩ nền: mặt đất, tường, nước, bụi cỏ, đồ trang trí, bóng đổ, máy bay, dù và mây, vẽ từng điểm ảnh theo dải màu. Chạy trong Worker, trang cấm Worker thì chạy trên luồng chính |
 | `dist/render.js`, `dist/showcase.js` | Ghép nền, bụi, ánh sáng, đuốc, bóng mây, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
-| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, cốt truyện, mạch truyện, lời thoại, vẽ tranh, vẽ người, kiểm thử. Hai mươi lăm skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
+| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, cốt truyện, mạch truyện, lời thoại, vẽ tranh, vẽ người, kiểm thử. Hai mươi chín skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng, chia đội, ghép trận 4v4 và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |

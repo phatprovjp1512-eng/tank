@@ -1,11 +1,15 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi lăm skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi chín skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
 | Mạch truyện: mở cảnh, vì sao làm việc này, cảnh trước dẫn sang cảnh sau, ai biết gì lúc nào | `tank-rush-continuity` | `scene-architecture`, `scene-craft`, `continuity-editor`, `developmental-editor`, `reader-panel`, `storycraft` |
 | Lời nói của nhân vật: giọng từng người, bỏ câu cringe, thông báo, câu kết | `tank-rush-dialogue` | `viet-nhu-nguoi`, `dialogue`, `dialogue-craft`, `joke-engineering`, `cliche-transcendence`, `character-sim`, `creative-writing-craft`, `writing-principles` |
+| Phòng để lục, câu đố, ổ khoá, chỗ giấu đồ, không chỉ đường | `tank-rush-room-puzzle` | `environmental-mystery`, `level-design`, `gamedev-craft-onboarding` |
+| Cảnh sợ, giật mình, kẻ đi tìm, hình phạt cho lời dặn | `tank-rush-horror` | `genre-craft`, `storycraft`, `building-era-authentic-game-audio` |
+| Cho nhân vật diễn: dấu trên đầu, ai đứng đâu, ai nói, nhịp chữ, chụp lại mọi lời thoại | `tank-rush-staging` | `animation-principles`, `scene-architecture`, `dialogue-craft` |
+| Người chơi không theo kịch bản, tìm lỗi mọi trường hợp | `tank-rush-every-case` | `gamedev-craft-playtesting`, `implementing-gameplay-invariants` |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
 | Vẽ tranh: vật chứng, thư, ảnh, bàn tay, chữ viết tay, không giống máy vẽ | `tank-rush-painting` | `drawing-observed`, `figure-drawing`, `illustration-styles`, `drawing-craft`, `color-expert`, `object-dossiers` |
 | Nhân vật chibi kiểu game bắn quái: tỉ lệ, hình bóng, ba dấu hiệu, động tác | `tank-rush-chibi` | `character-design`, `figure-drawing`, `creature-design`, `sprite-finish`, `pixel-craft`, `animation-principles` |
@@ -420,6 +424,12 @@ Ngày lấy về: 24/12/2026. Lý do: chủ dự án chê người trong Chuyế
 Đã kiểm tra trước khi chép: đọc cả tệp, dò lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: sạch. Script gốc chỉ xoá thư mục tạm của chính nó, và không được chép.
 
 Muốn xem thêm nhưng phiên này không được cấp quyền đọc: with-pebbly/aseprite-ai-artist, lightvu25/pixelsmith, melodic-software/claude-code-plugins.
+
+## Skill phòng kín, cảnh sợ, diễn cảnh, mọi trường hợp
+
+Ngày 24/12/2026. Bốn skill `tank-rush-room-puzzle`, `tank-rush-horror`, `tank-rush-staging`, `tank-rush-every-case` **tự viết**, không chép từ kho nào. Ý chung về câu đố phòng kín và nhịp giật mình lấy từ bài viết công khai, viết lại bằng lời mình cho hợp với game; đường dẫn nằm cuối hai skill đầu.
+
+Sáu kho skill trên GitHub đã nhắm tới nhưng không được cấp quyền thêm vào phiên làm việc, nên không đọc và không chép gì từ đó.
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

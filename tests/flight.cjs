@@ -33,7 +33,7 @@ const ok = name => console.log('ok   ' + name);
   for (const [, , who] of src.matchAll(/\bt\.(look|say|bark|ask)\((?:'\w+', )?'(\w+)'/g)) assert.ok(Tale.WHO[who], 'nobody is called ' + who);
   const items = {...all.chuyen.vat.items, ...all.chuyen.bay.items}; for (const [, k] of art.matchAll(/(?:goods\(c|stand|goods\(this\.ctx), ?'(\w+)'(?! \+)/g)) assert.ok(items[k], 'no drawing of ' + k);
   const clues = Saga.CLUES.dao.map(c => c.id); assert.equal(clues.length, 13); for (const c of Saga.CLUES.dao) assert.ok(c.means && c.means.length <= 90, 'the notebook does not say what ' + c.id + ' means'); assert.ok(!/[Cc]hương \d/.test(src + fs.readFileSync(R + 'quests.js', 'utf8')), 'a chapter is called by its number'); for (const id of clues) assert.ok(src.includes(`t.find('${id}')`) || src.includes(`, '${id}', function*`), 'nobody can find ' + id);
-  assert.ok(Object.values(Quests.get('dao').parts).every(p => p.part && p.hint)); assert.deepEqual([Quests.get('dao').rank, Quests.get('dao').truth], ['B', 'X']);
+  assert.ok(Object.values(Quests.get('dao').parts).every(p => p.part && !p.hint)); assert.deepEqual([Quests.get('dao').rank, Quests.get('dao').truth], ['B', 'X']);
   // No line longer than a phone shows, no name of a person who plays.
   for (const [, l] of src.matchAll(/yield\* t\.(?:say|look)\((.*?)\);/g)) for (const [, text] of l.matchAll(/'([^']{30,})'/g)) assert.ok(text.length <= 125, text.length + ' letters: ' + text);
   assert.deepEqual(Saga.clean({a: 1.9, b: 'x', 'c d': 3, m_ve: 1, e: -4, f: 1e9, __proto__: {z: 1}}), {a: 1, m_ve: 1, e: 0, f: 9999});
@@ -123,7 +123,7 @@ const ok = name => console.log('ok   ' + name);
 { // Whoever wakes up somewhere new asks where they are before they look at anything else, and a chapter opens where the last one closed.
   const inOrder = (r, name, ...lines) => { let at = -1; for (const l of lines) { const k = r.said.findIndex((q, n) => n > at && q.includes(l)); assert.ok(k > at, name + ': “' + l + '” ' + (r.heard(l) ? 'comes too early' : 'is not said')); at = k; } };
   for (const [size, tinh] of [[4, 0], [4, 1], [7, 1]]) {
-    const bay = play(1, {tinh}, undefined, {size}); inOrder(bay, 'chapter 2', 'Mình đang ở đâu vậy? Nãy mình còn', 'Đây là trong máy bay', 'Mọi người cũng ở đây hết sao', ...(tinh ? ['có người bế từng đứa', 'Xe là chiếc máy bay này', 'chuyến bay 07'] : ['Tại tách trà', 'đã thấy gì trong phòng số bốn']), 'Tới nơi là tới đâu', 'Thẻ an toàn');
+    const bay = play(1, {tinh}, undefined, {size}); inOrder(bay, 'chapter 2', 'Mình đang ở đâu vậy? Nãy mình còn', 'Đây là trong máy bay', 'Mọi người cũng ở đây hết sao', ...(tinh ? ['có người bế từng đứa', 'Xe là chiếc máy bay này', 'chuyến bay 07'] : ['Tại tách trà', 'đã thấy gì trong phòng số bốn']), 'Tới nơi là tới đâu', 'Dù để dưới ghế');
     assert.ok(!tinh || bay.said[0].includes('Mình đang ở đâu vậy'), 'something is said before they know where they are'); inOrder(bay, 'the parachutes', 'Dù để dưới ghế', 'Dưới ghế có dù');
   }
   inOrder(play(0, {}), 'chapter 1', 'Đây là đâu?', 'khách sạn trong tờ nhiệm vụ', 'góp ý ba mục');

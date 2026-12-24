@@ -1136,7 +1136,9 @@
       this.s.dg.hint = null;
       this.heroes.forEach((p, i) => { if (!p.alive) return; if (p.skillCd > 0) this.e.emit('qday', p, i); p.skillCd = 0; });
     }
+    // How this chief is beaten, said once: in the training yard. On a job that is for the player to find out.
     hint(id) {
+      if (this.e.tale) return;
       this.hinted[id] = (this.hinted[id] || 0) + 1;
       if (this.hinted[id] <= 1) this.s.dg.hint = {k: id, t: 3.4};
     }

@@ -105,6 +105,14 @@ node .claude/skills/tank-rush-guild/scripts/trip-bots.cjs lang 4 1 v
 
 Cả chuyến đọc như kịch bản, đúng thứ tự người chơi thấy. Các cỡ đội và lựa chọn khác: skill `tank-rush-guild`.
 
+**Đọc kèm hình.** Sau khi `bundle.cjs`, công cụ này cho bot đi hết các ngã rẽ trong trình duyệt và chụp mỗi câu mới một tấm, đúng thứ tự người chơi gặp:
+
+```bash
+NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> dao:1 xe quan
+```
+
+Mỗi việc một thư mục hình và một tệp `<việc>.json` (số thứ tự, phần, loại, ai nói, câu, các câu trả lời, đồng hồ, mục tiêu lúc đó). Không ghi việc nào thì chụp hết, khoảng 6 phút. Đây là cách duy nhất bắt được câu nói một đằng, hình một nẻo.
+
 ## 6. Chữ nằm ở đâu
 
 | Tệp trong `dist/` | Chữ |

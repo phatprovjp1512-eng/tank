@@ -177,16 +177,5 @@
   // Somebody has something new to tell: a mark over the head.
   const waiting = (j, who) => !(MISSING[who] && !j.folk.includes(who)) && (NEWS[who] || []).some(([id, ok]) => !j.told.includes(id) && ok(j));
 
-  // The one thing to do next, for somebody who has just walked in. '' when there is nothing to teach.
-  function guide(j) {
-    if (!j.quest) return 'bang';
-    if (!j.runs) return 'cua';
-    if (j.folk.includes('tho') && !j.told.includes('t-ve')) return 'tho';
-    if (j.folk.includes('bep') && !j.told.includes('b-ve')) return 'bep';
-    if (j.folk.includes('thu') && !j.told.includes('u-ve')) return 'thu';
-    if (j.dong >= 15 && !j.decor.length && j.runs > 1) return 'rua';
-    return '';
-  }
-
-  globalThis.Camp = {COLS, ROWS, W, H, WALL, DOOR, PADS, JOIN, STAY, TALL, THINGS, FOLK, KEEPER, FIRE, START, DUMMIES, PEN, YARD, TROPHIES, ROOMS, JOBS, HEROES, ORDER, out, heroAt, map, spots, near, guest, say, waiting, guide, MISSING, decor: []};
+  globalThis.Camp = {COLS, ROWS, W, H, WALL, DOOR, PADS, JOIN, STAY, TALL, THINGS, FOLK, KEEPER, FIRE, START, DUMMIES, PEN, YARD, TROPHIES, ROOMS, JOBS, HEROES, ORDER, out, heroAt, map, spots, near, guest, say, waiting, MISSING, decor: []};
 })();

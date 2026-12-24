@@ -882,6 +882,7 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .pad #bark{bottom:46px;max-width:min(52%,440px)}
 .pad.tall #tale,.pad.tall #tale.live{width:96%}
 .pad.tall #bark{max-width:92%;bottom:58px}
+.pad:has(#bark:not([hidden])) #keys{visibility:hidden}
 .pad #tale .next kbd{display:none}
 #warp{position:absolute;inset:0;width:100%;height:100%;z-index:30;image-rendering:pixelated;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#tale,#bark,#tale .next{animation:none!important}}
@@ -927,8 +928,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #body .sheet p{color:#4a3550;margin:0;font-weight:700;line-height:1.42;font-size:.96rem}
 .sheet ul{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-weight:800;font-size:.92rem;color:#33233f}
 .sheet li::before{content:'▸ ';color:var(--rank);-webkit-text-stroke:.6px #33233f}
-#body .sheet .hint b{color:#7a4a28}
-#body .sheet .hint{grid-column:1/-1;background:#f0dcae;padding:7px 11px;border-left:5px solid var(--rank);font-size:.9rem}
 .sheet .pay-row{grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-weight:900;color:#7a4a28;font-size:.92rem}
 .gate-dot{display:inline-block;width:15px;height:20px;border-radius:50%;border:2px solid var(--ink);background:var(--rank);vertical-align:-4px;margin-right:5px}
 .desk .go{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}

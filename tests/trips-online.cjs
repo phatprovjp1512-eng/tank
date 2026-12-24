@@ -86,13 +86,13 @@ fs.mkdirSync(OUT, {recursive: true});
     await guest.keyboard.press('KeyE');
     await host.waitForFunction(() => __s.tale.busy.some(b => b.i === 1), null, {timeout: 3000}); await shot(host, '5-hands-host');
     await host.waitForFunction(() => window.__did === 1, null, {timeout: 5000});
-    // A question: each says something else, the first one asked wins the draw; then the answer is told to all.
+    // A question: each says something else, the host settles the draw; then the answer is told to all.
     await host.evaluate(() => { window.__said = null; __e.tale.also((function* () { window.__said = yield* this.ask('toi', 'Rẽ trái hay rẽ phải?', ['Trái', 'Phải']); }).call(__e.tale)); });
     await guest.waitForFunction(() => __s.tale.ask, null, {timeout: 4000}); await guest.waitForTimeout(900);
     await guest.keyboard.press('Digit2'); await host.waitForFunction(() => (__s.tale.ask?.votes || [])[1] === 1, null, {timeout: 3000});
     await shot(host, '6-vote-host'); await host.keyboard.press('Digit1');
     await host.waitForFunction(() => window.__said !== null, null, {timeout: 9000});
-    assert.equal(await host.evaluate(() => window.__said), 1, 'a draw: the answer that came first');
+    assert.equal(await host.evaluate(() => window.__said), 0, 'a draw: the one who opened the room speaks for all');
     // The end: each page has its own slip, the host can take everybody back to the room.
     await host.evaluate(() => { const d = __e.dungeon; __e.state.tale.way = 'tra'; __e.state.tale.end = 'Bé Nhớt về nhà.'; __e.tale.held = false; d.finish('thang'); });
     for (const p of both) await p.waitForSelector('.ending', {timeout: 15000});

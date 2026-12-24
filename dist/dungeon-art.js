@@ -804,21 +804,14 @@ Object.assign(Arena.prototype, {
 
   fit(size) { return this.pad ? Math.max(12, Math.round(size * Math.min(1, this.hudW / 900))) : size; },   // big words on a narrow picture
 
-  // Arrows at the edge of the picture: a friend who fell, the last monsters, and when the room is
-  // clean the gates that lead somewhere new or the stairs.
+  // Arrows at the edge of the picture: a friend who fell and the last monsters. Not the way on: the open
+  // gates and the plan of the rooms show that, finding it is the player's part.
   dungeonArrows(s, me, t) {
     const meP = s.players[me], dg = s.dg, c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH, goals = [];
     if (!meP) return;
     const foes = s.players.filter(p => p.alive && p.tankId === 'mob');
     for (const p of s.players) if (p.team === 'hero' && !p.away && p !== meP && !p.alive) goals.push([p.x, p.y, '#5fd35a', '+']);
     if (foes.length) { if (foes.length <= 4 || foes.some(p => MOBS[p.kind]?.big)) for (const p of foes) if (foes.length <= 4 || MOBS[p.kind]?.big) goals.push([p.x, p.y, '#ff5a4a', '!']); }
-    else if (dg.stairs) goals.push([dg.stairs.x, dg.stairs.y, '#8df2ff', '']);
-    else if (meP.alive && !dg.shut.includes('1')) s.plan.rooms.forEach((r, n) => {
-      // The corridor to a room nobody has been in, from the room we are in.
-      if (r.from !== dg.room || dg.seen[n] !== '1') return;
-      const d = s.plan.doors.filter(q => q.room === dg.room || q.room === n).sort((a, b) => Math.hypot(a.x + a.w / 2 - (r.x0 + r.x1 + 1) * 32, a.y + a.h / 2 - (r.y0 + r.y1 + 1) * 32) - Math.hypot(b.x + b.w / 2 - (r.x0 + r.x1 + 1) * 32, b.y + b.h / 2 - (r.y0 + r.y1 + 1) * 32)).at(0);
-      if (d) goals.push([d.x + d.w / 2, d.y + d.h / 2, '#ffcf40', '']);
-    });
     for (const [x, y, color, mark] of goals) {
       const px = (x - this.camX) * Z, py = (y - this.camY) * Z;
       if (px > 24 && px < W - 24 && py > 24 && py < H - 24) continue;

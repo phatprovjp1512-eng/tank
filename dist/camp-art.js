@@ -523,15 +523,6 @@ Object.assign(Arena.prototype, {
     // The list of jobs: when you come in and at the way down. After that the hall is there to be seen.
     this.goalsAt = clamp((this.goalsAt ?? 1) + (this.campOut < 9 && spot?.id !== 'viec' || spot?.id === 'cua' ? dt : -dt) * 4, 0, 1);
     if (!this.pad && this.goalsAt > .04) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
-    const goal = C.guide(j);
-    const calls = goal === 'bang' && (() => { const [x, y] = at(...C.FOLK.man); return x > 0 && x < W && y > 40 && y < H; })();   // she has a mark of her own, and waves
-    if (goal && spot?.id !== goal && !calls) {   // an arrow to the thing to do next; at the edge when it is out of the picture
-      const q = C.spots(j, this.inn.hero).find(v => v.id === goal);
-      if (q) { const high = {cua: 208, bang: 142, tho: 96, bep: 116, rua: 136, thu: 92}[goal] || 90, [x, y] = at(q.x, q.y - high), px = clamp(x, 34, W - 34), py = clamp(y, talk && goal === 'bang' ? 118 : 58, H - 56), off = Math.hypot(px - x, py - y) > 8, b = Math.round(Math.abs(Math.sin(t * 3.4)) * 8);
-        c.save(); c.translate(px, py); if (off) c.rotate(Math.atan2(y - py, x - px) - Math.PI / 2);
-        for (const [color, g] of [[INK, 2], ['#ffd84a', 0]]) { c.fillStyle = color; for (let r = 0; r < 5; r++) c.fillRect(-14 + r * 3 - g, -b + r * 4 - g, 28 - r * 6 + g * 2, 4 + g * 2); c.fillRect(-5 - g, -b - 12 - g, 10 + g * 2, 12 + g * 2); }
-        c.restore(); }
-    }
     if (spot) {
       // Things have their name above them, people below your own feet: a face is never covered.
       const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id], [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 150, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;

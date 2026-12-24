@@ -60,6 +60,8 @@ Lưu ở `localStorage`: `rush-san` (việc đang nhận, đã làm hôm nay, m�
 **Nhiều người chơi thật.** Kịch bản không được hỏi "người chơi" là ai:
 
 - `t.people()` là những người thật, `t.heroes()` cả đội, `t.me` là người đầu tiên (chủ phòng). Ở gần thì dùng `t.near(chỗ, tầm)`: ai trong đội cũng tính.
+- **Không chỉ đường.** `t.goal` chỉ hiện chữ; điểm kèm theo là cho bot. Trên đất không có vòng tròn, mép màn hình không có mũi tên. Vật dùng được tự viền vàng khi có người tới gần (`lit`), chỗ phải cùng đứng là hai dấu chân. Chi tiết: `tank-rush-room-puzzle`.
+- Phòng có ghế, tủ, giường thì cho bạn máy tìm đường bằng `Trek.leg`, không phải `Engine.kit.waypoint` (đường tính theo ô lớn, kẹt ở chân ghế).
 - Bấm một vật thì `q.by` là người bấm. Hai người cùng làm một việc thì nhanh gấp đôi.
 - Lời gọi một người hay nhiều người: mục 5b.
 
@@ -70,7 +72,7 @@ Chủ phòng chơi chuyến đi, khách chỉ thấy. Phòng: `net.setQuest`, `n
 - `Wire.rows(state)` đổi câu chuyện và mọi vật thành bảng `{tên: giá trị}`. Mỗi khách chỉ nhận hàng nào đổi so với lần gửi trước (`scene` trong gói `state`). Xe trâu, mười người, bốn mươi vật đứng yên thì gần như không tốn gì: trung bình 2–5 KB một khung, kể cả đảo hai mươi người.
 - Người chơi: ô nào đang trống (0, không, rỗng) thì `Wire.slim` không gửi, khách tự điền lại bằng `Wire.fatten` (`BLANK` trong `wire.js`). Tám người: 5 KB một khung thay vì 8 KB. Thêm trường mới mà bình thường bằng 0 thì thêm vào `BLANK`.
 - Khách bấm E, nghe xong, chọn câu: gói `act` (`use`, `go`, `pick`) kèm số thứ tự của câu, nên bấm trễ không làm lướt câu sau.
-- Một câu chờ mọi người bấm, tối đa `Tale.GRACE` (7 giây) từ người đầu tiên. Lựa chọn: nhiều phiếu nhất, bằng phiếu thì câu được bấm trước.
+- Một câu chờ mọi người bấm, tối đa `Tale.GRACE` (7 giây) từ người đầu tiên. Lựa chọn: nhiều phiếu nhất, bằng phiếu thì theo chủ phòng (người đứng ra nói chính).
 - Khách kiểm từng hàng (`READ` trong `wire.js`): số có chặn, chữ có hạn, không cho thẻ HTML. Một hàng sai thì bỏ cả khung.
 
 **Thêm một trường vào câu chuyện (`t.v`)**: ghi ở `rows`, kiểm ở `READ`, đặt lại ở `Scene.fill`. Quên một chỗ là khách không thấy; quên kiểm là khách đứng hình. `tests/trips.cjs` so hai bên.
