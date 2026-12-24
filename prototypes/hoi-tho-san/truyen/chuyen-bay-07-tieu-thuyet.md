@@ -938,7 +938,7 @@ Chiều hôm đó có người đưa thư tới, mang theo một gói giấy d�
 
 *Tái bút: trên bãi có cây lao của ai cắm lút cán. Tôi rút không nổi.*
 
-Trong gói giấy dầu là bức tranh sáp màu. Biển xanh, nắng vàng. Bé Na đã vẽ thêm. Bây giờ có năm chiếc thuyền, nối đuôi nhau, và một chiếc thứ sáu ở tuốt đằng xa, trên đó có một cái que rất cao đội mũ. Trên bờ không còn ai.
+Trong gói giấy dầu là bức tranh sáp màu. Biển xanh, nắng vàng. Bé Na đã vẽ thêm. Bây giờ có năm chiếc thuyền, chiếc nào cũng chật ních người, và một chiếc thứ sáu nhỏ xíu ở góc tranh, trên đó có một cái que rất cao đội mũ, giơ tấm vé lên. Trên bờ không còn ai.
 
 *Em nói giờ em khỏi cần cửa sổ giả nữa*, Sáo viết, *nên cho bạn đó.*
 
