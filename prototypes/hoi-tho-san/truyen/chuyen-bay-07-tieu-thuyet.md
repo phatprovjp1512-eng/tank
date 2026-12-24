@@ -382,7 +382,7 @@ Trong túi lưng ghế trước mặt có tấm thẻ an toàn. Mặt trước v
 
 ![Bốn dòng viết thêm bằng bút bi](anh/luat.png)
 
-– Sao lại đừng gọi tên? – Lao Thủ hỏi, thò đầu qua khe ghế.
+– Sao lại đừng gọi tên? – Lao Thủ hỏi, cằm gác lên lưng ghế tôi.
 
 – Gọi tên là điểm danh. – Kỹ Sư nói chậm rãi. – Mà điểm danh thì…
 

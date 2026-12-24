@@ -65,19 +65,42 @@ Object.assign(Arena.prototype, {
     }
     if (m.k === 'luoi') {
       const el = web(Math.round(m.r)), grow = Math.min(1, m.t * 5);
-      c.save(); c.globalAlpha = Math.min(1, (m.d - m.t) * 1.5); c.translate(x, y); c.scale(grow, grow); c.drawImage(el, -el.width / 2, -el.height / 2); c.restore();
+      c.save(); c.globalAlpha = Math.min(1, (m.d - m.t) * 1.5); c.translate(x, y); c.scale(grow, grow); c.drawImage(el, -el.width / 2, -el.height / 2);
+      // Sparkling pixel dewdrops twinkling along cobweb intersections
+      if (!this.reduced) for (let q = 0; q < 5; q++) {
+        const qa = q * 1.25 + m.id, qd = m.r * (.35 + (q % 3) * .22), pulse = Math.sin(t * 6 + q * 2) > .4;
+        if (pulse) { c.fillStyle = '#ffffff'; c.fillRect(Math.round(Math.cos(qa) * qd) - 1, Math.round(Math.sin(qa) * qd * .8) - 1, 3, 3); }
+      }
+      c.restore();
       return true;
     }
     if (m.k === 'hut') {
-      // Air running into the mouth: pale streaks, thicker close to it. Not a blow, so not red.
-      const open = m.t > .85, pull = open ? 1 : m.t / .85 * .4;
-      c.save(); c.translate(x, y); c.rotate(m.a);
+      // Dramatic Soul Knight emerald-white vacuum funnel rushing straight into Vua Nhớt's open mouth!
+      const open = m.t > .85, pull = open ? 1 : m.t / .85 * .45;
+      c.save(); c.translate(x, y - 8); c.rotate(m.a);
       c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, m.r, -m.w, m.w); c.closePath();
-      c.fillStyle = 'rgba(190, 240, 130, ' + (.07 + .07 * pull) + ')'; c.fill();
-      c.strokeStyle = open ? 'rgba(230, 255, 180, .8)' : 'rgba(230, 255, 180, .4)'; c.lineWidth = 2; c.setLineDash([12, 9]); c.lineDashOffset = t * 60; c.stroke(); c.setLineDash([]);
-      for (let q = 0; q < 26; q++) {
-        const a = ((q * .618) % 1 * 2 - 1) * m.w * .94, u = 1 - (t * (open ? 1.5 : .5) + q * .37) % 1, d = 40 + (m.r - 40) * u, len = 10 + 26 * (1 - u) * pull;
-        c.save(); c.rotate(a); c.fillStyle = q % 3 ? 'rgba(220, 250, 170, .7)' : 'rgba(255, 255, 255, .85)'; c.fillRect(Math.round(d), -1, Math.round(len), q % 4 ? 2 : 3); c.restore();
+      c.fillStyle = 'rgba(116, 246, 134, ' + (.08 + .1 * pull) + ')'; c.fill();
+      c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
+      c.strokeStyle = open ? 'rgba(228, 255, 198, .94)' : 'rgba(180, 245, 160, .58)'; c.lineWidth = 2; c.setLineDash([12, 8]); c.lineDashOffset = t * 75; c.stroke(); c.setLineDash([]);
+      // Animated inward-pulling suction arc waves collapsing into his mouth
+      for (let w = 0; w < 3; w++) {
+        const wu = 1 - (t * (open ? 1.85 : .8) + w / 3) % 1, wr = 42 + (m.r - 48) * wu;
+        c.strokeStyle = wu < .4 ? 'rgba(246, 255, 224, .82)' : 'rgba(128, 246, 148, .5)';
+        c.lineWidth = wu < .4 ? 3 : 2;
+        c.beginPath(); c.arc(0, 0, wr, -m.w * .86, m.w * .86); c.stroke();
+      }
+      // Crisp pixel wind streaks & swallowed sparkles rushing inward
+      for (let q = 0; q < (this.reduced ? 12 : 30); q++) {
+        const a = ((q * .618) % 1 * 2 - 1) * m.w * .94, u = 1 - (t * (open ? 1.85 : .65) + q * .37) % 1, d = 30 + (m.r - 32) * u, len = 10 + 30 * (1 - u) * pull;
+        c.save(); c.rotate(a);
+        c.fillStyle = q % 4 === 0 ? '#ffffff' : q % 2 ? '#dcffc8' : '#74f484';
+        c.fillRect(Math.round(d), -1, Math.round(len), q % 5 ? 2 : 3);
+        if (q % 5 === 0) { c.fillStyle = '#fff8c8'; c.fillRect(Math.round(d) - 2, -2, 4, 4); }
+        c.restore();
+      }
+      if (open) {
+        const rIn = 20 + Math.round(Math.sin(t * 24) * 4);
+        c.strokeStyle = '#f6ffd8'; c.lineWidth = 2.5; c.beginPath(); c.arc(32, 0, rIn, -1.1, 1.1); c.stroke();
       }
       c.restore(); return true;
     }
@@ -99,37 +122,47 @@ Object.assign(Arena.prototype, {
       this.outlined(Dungeon.LEADER_NAMES[id].toUpperCase(), x, y + 5, AURA[id], 9);
     }
     if (p.kind === 'moc') {
-      // Its thread runs up to her.
+      // Glowing Soul Knight taut silk thread with traveling tension energy pulses running up to Bà Chúa Tơ!
       const she = this.s.players.find(q => q.alive && q.kind === 'nhenchua' && q.mode);
       if (she) {
-        const x0 = x + 1, y0 = foot - 48, x1 = Math.round(she.x), y1 = Math.round(she.y) - 230, n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 4), shake = tr.flash > 0 ? 4 : 1;
+        const x0 = x + 1, y0 = foot - 48, x1 = Math.round(she.x), y1 = Math.round(she.y) - 230, n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 4), shake = tr.flash > 0 ? 5 : 1.2;
         for (let k = 0; k <= n; k++) {
-          const u = k / n, sag = Math.sin(u * Math.PI) * 26 + Math.sin(u * 9 + t * 7) * shake;
-          c.fillStyle = k % 5 ? '#eeecf2' : '#aeaac2'; c.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u + sag), 3, 2);
+          const u = k / n, sag = Math.sin(u * Math.PI) * 26 + Math.sin(u * 9 + t * 8) * shake;
+          const px = Math.round(x0 + (x1 - x0) * u), py = Math.round(y0 + (y1 - y0) * u + sag);
+          const pulse = ((u - t * 1.4) % .34 + .34) % .34 < .06;
+          c.fillStyle = pulse ? '#ffffff' : k % 4 ? '#f5d0f2' : '#aeaac2';
+          c.fillRect(px, py, pulse ? 4 : 3, pulse ? 3 : 2);
         }
+        // Subtle pulsing target ring around destructible anchor so players spot the weak point immediately
+        const ar = 22 + Math.round(Math.sin(t * 7) * 2);
+        c.strokeStyle = 'rgba(255, 224, 140, .82)'; c.lineWidth = 2; c.setLineDash([5, 5]); c.lineDashOffset = -t * 24;
+        c.beginPath(); c.ellipse(x, foot - 4, ar, ar * .44, 0, 0, TAU); c.stroke(); c.setLineDash([]);
       }
       return;
     }
     if (MOBS[p.kind]?.big !== 2) return;
     const bs = 1.62;
-    if (p.mode && p.kind === 'nhenchua') { c.fillStyle = '#eeecf2'; c.fillRect(x - 1, foot - Math.round(lift) - 860, 4, 650); c.fillStyle = '#aeaac2'; c.fillRect(x + 2, foot - Math.round(lift) - 860, 1, 650); }
+    if (p.mode && p.kind === 'nhenchua') {
+      c.fillStyle = '#b4b8da'; c.fillRect(x - 2, foot - Math.round(lift) - 860, 5, 650);
+      c.fillStyle = '#ffffff'; c.fillRect(x - 1, foot - Math.round(lift) - 860, 2, 650);
+    }
     if (p.mode && p.kind === 'nghe') {
-      // How much of the stone is left to break.
-      const w = 104, y = foot - Math.round(art.top * bs) - 24, left = clamp(1 - p.at, 0, 1);
+      const left = clamp(1 - p.at, 0, 1), w = 104, y = foot - Math.round(art.top * bs) - 24;
       c.fillStyle = INK; c.fillRect(x - w / 2 - 3, y - 3, w + 6, 14); c.fillStyle = '#d6d9d8'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 10); c.fillStyle = '#36374b'; c.fillRect(x - w / 2, y, w, 8);
-      c.fillStyle = '#a7abb2'; c.fillRect(x - w / 2, y, Math.round(w * left), 8); c.fillStyle = '#ffffff'; c.fillRect(x - w / 2, y, Math.round(w * left), 2);
+      c.fillStyle = '#6ce8b0'; c.fillRect(x - w / 2, y, Math.round(w * left), 8); c.fillStyle = '#e8fff4'; c.fillRect(x - w / 2, y, Math.round(w * left), 2);
       this.outlined('ĐẬP VỠ ĐÁ!', x, y - 9 - (Math.sin(t * 9) > 0 ? 1 : 0), '#fff2c8', 12);
     }
     if (p.mode && p.kind === 'tuongquan') {
-      const a = .6 + .3 * Math.sin(t * 9), rad = Math.round(58 * bs);
+      const a = .72 + .24 * Math.sin(t * 9), rad = Math.round(58 * bs);
       c.save(); c.translate(x, foot - Math.round(46 * bs)); c.rotate(p.a); c.globalAlpha = a;
+      c.strokeStyle = INK; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, rad, -.88, .88); c.stroke();
       c.strokeStyle = '#ff5a3c'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, rad, -.85, .85); c.stroke();
-      c.strokeStyle = '#ffe8a8'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, rad + 6, -.68, .68); c.stroke();
-      // Orbiting pixel ward pips along guard arc
+      c.strokeStyle = '#fff2b0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, rad + 6, -.72, .72); c.stroke();
+      // Orbiting pixel ward diamonds along guard arc
       for (let q = -2; q <= 2; q++) {
-        const qa = q * .28 + Math.sin(t * 5) * .08;
-        c.fillStyle = q % 2 ? '#8df2ff' : '#fff2b0';
-        c.fillRect(Math.round(Math.cos(qa) * (rad + 2)) - 2, Math.round(Math.sin(qa) * (rad + 2)) - 2, 4, 4);
+        const qa = q * .30 + Math.sin(t * 5) * .08;
+        const gx = Math.round(Math.cos(qa) * (rad + 2)), gy = Math.round(Math.sin(qa) * (rad + 2));
+        this.glint?.(gx, gy, q === 0 ? 5 : 3, q % 2 ? '#ffcf5a' : '#8df2ff');
       }
       c.restore();
     }
@@ -256,18 +289,108 @@ Object.assign(Arena.prototype, {
   },
 
   // ---- Events ---------------------------------------------------------------------------------------
-  // A ring that opens and thins out, drawn over everything on the ground.
-  ringOut(x, y, r, {color = '#8df2ff'} = {}) { (this.flashes ??= []).push({x, y, r, t: 0, d: .34, color}); if (this.flashes.length > 40) this.flashes.shift(); },
+  // Slashes, webs, rings, and boss skill choreography: crisp pixel art drawn over ground.
+  flash(look, x, y, r, extra = {}) { (this.flashes ??= []).push({look, x, y, r, t: 0, d: {chem: .34, to: .5, lao: .2, tia: .28, vong: .34, bosscut: .32, lance: .34, roar: .48, fissure: .65, xslash: .28, charge: .3}[look] || .3, seed: Math.random() * 9, ...extra}); if (this.flashes.length > 48) this.flashes.shift(); },
+  ringOut(x, y, r, {color = '#8df2ff'} = {}) { this.flash('vong', x, y, r, {color}); },
   drawFlashes(dt, inView) {
     const c = this.ctx;
     if (!this.flashes?.length) return;
     this.flashes = this.flashes.filter(f => (f.t += dt) < f.d);
     for (const f of this.flashes) {
-      if (!inView(f.x, f.y, f.r + 200)) continue;
+      if (!inView(f.x, f.y, f.r + 220)) continue;
       const k = f.t / f.d, x = Math.round(f.x), y = Math.round(f.y);
-      const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5), w = Math.max(1, Math.round(4 * (1 - k)));
-      c.fillStyle = f.color;
-      for (let q = 0; q < n; q++) { const a = q / n * TAU; c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); }
+      if (f.look === 'chem') {   // a full turn of the blade: two crescents that chase each other
+        const turn = f.seed + k * 7.4;
+        for (const off of [0, Math.PI]) { this.cut(x, y, turn + off, 1 - k, {r: f.r, thick: Math.max(12, f.r * .24), half: 1.3, squash: .86, turn: 1, tone: 'lam'}); this.trail(x, y, f.r * .68, turn + off + .5, 1.2, 4, 'thep', {squash: .86}); }
+      } else if (f.look === 'bosscut') {
+        // Colossal Soul Knight pixel crescent cleave (Cua Pha Lê claw cleave / Tướng Quân halberd sweep)
+        const hand = f.hand || 1;
+        this.cut(x, y, f.a || 0, 1 - k, {r: f.r, thick: Math.max(18, f.r * .24), half: f.half || 1.05, squash: .84, tone: f.tone || 'dien', hand});
+        if (k < .65 && !this.reduced) this.trail(x, y, f.r * .78, (f.a || 0) + hand * (-.8 + k * 2.2), .9, 5, f.tone || 'dien', {hand, squash: .84});
+      } else if (f.look === 'lance') {
+        // Piercing crimson-gold spear-lance thrust beam + shock cones for Tướng Quân Mộ!
+        const a = f.a || 0, ca = Math.cos(a), sa = Math.sin(a), len = f.r * Math.min(1, .28 + k * 2.6);
+        const x1 = x + ca * len, y1 = y + sa * len;
+        if (k < .75) this.streak(x + ca * 24, y + sa * 24, x1, y1, Math.max(3, Math.round(14 * (1 - k))), f.tone || 'vang', k);
+        if (k < .55) this.glint(x1, y1, Math.round(10 * (1 - k * 1.4)), '#ffcf5a');
+        c.save(); c.translate(x, y); c.rotate(a);
+        for (let q = 0; q < 2; q++) {
+          const d = 44 + q * 54 + k * 34, w = Math.max(2, Math.round((22 - q * 5) * (1 - k)));
+          c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.arc(d, 0, w, 2.2, 4.08); c.stroke();
+          c.strokeStyle = q ? '#ff7a5a' : '#fff4b8'; c.lineWidth = 2; c.beginPath(); c.arc(d, 0, w, 2.2, 4.08); c.stroke();
+        }
+        c.restore();
+      } else if (f.look === 'roar') {
+        // Nghê Đá 3 staggered golden-jade sonic pressure shockwave arcs racing through the roar cone!
+        const a = f.a || 0, hw = f.w || .6;
+        c.save(); c.translate(x, y);
+        for (let q = 0; q < 3; q++) {
+          const u = clamp((k * 1.45) - q * .22, 0, 1);
+          if (u <= 0 || u >= 1) continue;
+          const rad = 36 + (f.r - 36) * (1 - (1 - u) * (1 - u)), fade = 1 - u;
+          c.globalAlpha = fade * .95;
+          c.strokeStyle = INK; c.lineWidth = Math.max(4, Math.round(11 * fade));
+          c.beginPath(); c.arc(0, 0, rad, a - hw, a + hw); c.stroke();
+          c.strokeStyle = q === 0 ? '#6ce8b0' : q === 1 ? '#ffcf5a' : '#9ef6d2'; c.lineWidth = Math.max(2, Math.round(6 * fade));
+          c.beginPath(); c.arc(0, 0, rad, a - hw, a + hw); c.stroke();
+          c.strokeStyle = '#fff8d4'; c.lineWidth = Math.max(1, Math.round(2.5 * fade));
+          c.beginPath(); c.arc(0, 0, rad - 3, a - hw * .88, a + hw * .88); c.stroke();
+        }
+        c.restore();
+      } else if (f.look === 'fissure') {
+        // Lão Thợ Rèn blazing molten pixel lava ground fissure cracks (breakup dissipation!)
+        const cool = clamp(k, 0, 1), rays = 5;
+        c.save(); c.translate(x, y);
+        for (let q = 0; q < rays; q++) {
+          const ang = f.seed + q / rays * TAU + Math.sin(q * 3.1) * .25;
+          const len = f.r * (.6 + .4 * ((q * 7 + Math.floor(f.seed)) % 3) / 2) * Math.min(1, k * 6);
+          const steps = Math.max(3, Math.round(len / 5));
+          for (let s = 0; s <= steps; s++) {
+            const u = s / steps;
+            if (cool > .45 && ((s * 7 + q * 3) % 5) / 5 < (cool - .45) * 1.8) continue;
+            const jx = Math.cos(ang) * len * u + Math.sin(s * 2.3 + q) * 3;
+            const jy = (Math.sin(ang) * len * u + Math.cos(s * 2.1 + q) * 2) * .72;
+            const w = Math.max(2, Math.round((6 - u * 3.5) * (1 - cool * .45)));
+            c.fillStyle = INK; c.fillRect(Math.round(jx) - 1, Math.round(jy) - 1, w + 2, w + 2);
+            c.fillStyle = cool > .6 ? '#a8341f' : u < .45 ? '#fff2b0' : '#ff8624';
+            c.fillRect(Math.round(jx), Math.round(jy), w, w);
+          }
+        }
+        if (k < .25) this.glint(0, 0, Math.round(12 * (1 - k * 3)), '#ffcf5a');
+        c.restore();
+      } else if (f.look === 'xslash') {
+        // Bà Chúa Tơ crisp crimson-pink double diagonal spider-fang X-slash!
+        const R = f.r * Math.min(1, .35 + k * 2.4), fade = 1 - k;
+        c.save(); c.translate(x, y); c.globalAlpha = fade;
+        for (const sgn of [-1, 1]) {
+          const x0 = -R * .75, y0 = -R * .65 * sgn, x1 = R * .75, y1 = R * .65 * sgn;
+          c.strokeStyle = INK; c.lineWidth = Math.max(4, Math.round(9 * fade)); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+          c.strokeStyle = f.color || '#ff5e8a'; c.lineWidth = Math.max(2, Math.round(5 * fade)); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+          c.strokeStyle = '#fff0f6'; c.lineWidth = Math.max(1, Math.round(2 * fade)); c.beginPath(); c.moveTo(x0 * .8, y0 * .8); c.lineTo(x1 * .8, y1 * .8); c.stroke();
+        }
+        if (k < .45) this.glint(0, 0, Math.round(9 * (1 - k * 2)), '#ff9ec0');
+        c.restore();
+      } else if (f.look === 'charge') {
+        // Directional launch burst behind charging boss
+        const a = (f.a || 0) + Math.PI;
+        c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = 1 - k;
+        for (let q = 0; q < 2; q++) {
+          const d = 14 + q * 24 + k * 42, hw = (30 - q * 8) * (1 - k * .35);
+          c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(d, -hw); c.lineTo(d + 16, 0); c.lineTo(d, hw); c.stroke();
+          c.strokeStyle = q ? '#ffffff' : (f.color || '#ffcf5a'); c.lineWidth = 2; c.beginPath(); c.moveTo(d, -hw); c.lineTo(d + 16, 0); c.lineTo(d, hw); c.stroke();
+        }
+        c.restore();
+      } else if (f.look === 'to') { const el = web(Math.max(18, Math.round(f.r))); c.save(); c.globalAlpha = 1 - k; c.translate(x, y); c.scale(.6 + .5 * Math.min(1, k * 4), .6 + .5 * Math.min(1, k * 4)); c.drawImage(el, -el.width / 2, -el.height / 2); c.restore(); }
+      else if (f.look === 'lao') {   // a spear out of the sky
+        const y1 = y - 260 * (1 - Math.min(1, k * 1.3));
+        c.fillStyle = INK; c.fillRect(x - 3, y1 - 62, 6, 50); c.fillStyle = '#b7874f'; c.fillRect(x - 2, y1 - 62, 4, 50); c.fillStyle = INK; c.fillRect(x - 6, y1 - 16, 12, 12); c.fillStyle = '#c6dae6'; c.fillRect(x - 5, y1 - 15, 10, 8); c.fillRect(x - 3, y1 - 8, 6, 5); c.fillRect(x - 1, y1 - 4, 2, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 5, y1 - 15, 3, 7);
+      } else if (f.look === 'tia') {   // lightning from one body to the next
+        this.bolt(f.x, f.y - 12, f.x1, f.y1 - 12, 'dien', f.seed + Math.floor(f.t * 26), k < .5 ? 3 : 1);
+      } else {
+        const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5), w = Math.max(1, Math.round(4 * (1 - k)));
+        c.fillStyle = f.color || '#8df2ff';
+        for (let q = 0; q < n; q++) { const a = q / n * TAU; c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); }
+      }
     }
   },
   bossBurst({x, y, type, player, item}, p, mine) {
@@ -279,22 +402,26 @@ Object.assign(Arena.prototype, {
     switch (type) {
       case 'vothe':   // the big moment: everything stops, white, then it lies there
         play('vothe'); shake(1); this.halt = calm ? 0 : .12; this.white = calm ? 0 : .16;
-        this.blast('vo', x, y - 30, 120, {tone: ['#c6eaff', '#ffcf40']}); this.ringOut(x, y, 210, {color: '#fff2c8'}); spray(26, ['#ffffff', '#c6eaff', '#ffcf40'], 330, 5, .8, 120, 480);
+        this.blast('vo', x, y - 30, 120, {tone: ['#c6eaff', '#ffcf40']}); this.ringOut(x, y, 210, {color: '#fff2c8'}); this.spawnBossRing(x, y + 8, 190, '#ffcf40', '#ffffff'); spray(26, ['#ffffff', '#c6eaff', '#ffcf40'], 330, 5, .8, 120, 480);
         say('VỠ THẾ!', '#fff2c8', 1.5, 120); return true;
       case 'nutthe': play('nutthe'); shake(.45); this.ringOut(x, y, 130, {color: '#c6eaff'}); spray(14, ['#ffffff', '#c6eaff', '#6fb7e8'], 260, 4, .5, 60, 380); say('ĐÚNG BÀI!', '#c6eaff', 1, 104); return true;
       case 'nesat': if (mine) { play('nesat'); this.ghost = {x, y, t: .3}; } this.ringOut(x, y, 46, {color: '#8df2ff'}); say('NÉ SÁT!', '#8df2ff', .8); return true;
       case 'qday': if (mine) { play('qday'); say('Q SẴN SÀNG', '#ffe27a', .8, 48); } this.ringOut(x, y, 34, {color: '#ffe27a'}); return true;
-      case 'vomai': play('voda'); spray(34, ['#a1f0f7', '#52c2e2', '#ffffff'], 340, 6, .9, 180, 560); say('VỠ MAI!', '#a1f0f7', 1.4, 150); return true;
-      case 'hut': play('hut'); return true;
-      case 'nuot': play('nuot'); return true;
-      case 'xiu': play('xiu'); shake(.4); this.blast('gam', x, y, 120, {tone: ['#d6d9d8', '#a1f0f7']}); for (let k = 0; k < (calm ? 6 : 22); k++) this.particles.push({x: x + roll(-40, 40), y: y - roll(0, 60), vx: roll(-30, 30), vy: -roll(60, 170), ttl: roll(.6, 1.1), life: 1, ramp: ['#ffffff', '#e8f4ff', '#b8c6da', '#8792ac'], color: '#fff', size: 7, drag: 1.4}); return true;
-      case 'thu': play('thu'); this.ringOut(x, y, 70, {color: '#ff8a5a'}); return true;
-      case 'cheo': play('cheo'); return true;
-      case 'dut': play('dut'); shake(.7); spray(18, ['#ffffff', '#d3d0de'], 240, 3, .7, 60, 260); return true;
-      case 'hoada': play('hoada'); shake(.3); this.blast('bui', x, y + 10, 90, {tone: 'hamda'}); return true;
-      case 'da': play('da'); spray(6, ['#d6d9d8', '#a7abb2', '#575a6e'], 200, 4, .4, 80, 520); return true;
-      case 'voda': play('voda'); shake(.7); this.blast('vo', x, y - 20, 104, {tone: ['#a7abb2', '#6cbf98']}); spray(24, ['#d6d9d8', '#a7abb2', '#575a6e'], 330, 6, .8, 170, 560); return true;
-      case 'nutdat': this.blast('bui', x, y, 40, {heavy: true}); return true;
+      case 'vomai':
+        play('voda'); shake(.8); this.halt = calm ? 0 : .08;
+        this.blast('dien', x, y - 24, 118); this.spawnBossRing(x, y + 12, 165, '#7fe8ff', '#ffffff');
+        spray(40, ['#a1f0f7', '#52c2e2', '#ffffff', '#2784b7'], 360, 6, .95, 190, 560);
+        say('VỠ MAI!', '#a1f0f7', 1.4, 150); return true;
+      case 'hut': play('hut'); this.spawnBossRing(x, y + 10, 120, '#8af264', '#f4ffd8'); return true;
+      case 'nuot': play('nuot'); spray(14, ['#c8f686', '#7fc75c', '#ffffff'], 220, 4, .45, 70, 320); return true;
+      case 'xiu': play('xiu'); shake(.5); this.blast('gam', x, y, 130, {tone: ['#d6d9d8', '#a1f0f7']}); this.spawnBossRing(x, y + 10, 150, '#a1f0f7', '#ffffff'); for (let k = 0; k < (calm ? 6 : 26); k++) this.particles.push({x: x + roll(-46, 46), y: y - roll(0, 64), vx: roll(-34, 34), vy: -roll(65, 185), ttl: roll(.65, 1.15), life: 1, ramp: ['#ffffff', '#e8f4ff', '#b8c6da', '#8792ac'], color: '#fff', size: 7, drag: 1.4}); return true;
+      case 'thu': play('thu'); this.ringOut(x, y, 88, {color: '#ffcf5a'}); this.spawnBossRing(x, y + 10, 96, '#ff5a3c', '#ffe8a8'); spray(12, ['#ffcf5a', '#ff6a4a', '#ffffff'], 190, 4, .4, 50, 260); return true;
+      case 'cheo': play('cheo'); this.flash('to', x, y, 118); this.spawnBossRing(x, y + 12, 118, '#f5c2e7', '#ffffff'); return true;
+      case 'dut': play('dut'); shake(.75); this.spawnBossRing(x, y + 10, 145, '#f5c2e7', '#ffffff'); spray(24, ['#ffffff', '#f5c2e7', '#d3d0de'], 270, 4, .75, 70, 280); return true;
+      case 'hoada': play('hoada'); shake(.38); this.blast('bui', x, y + 10, 96, {tone: 'hamda'}); this.spawnBossRing(x, y + 12, 128, '#6ce8b0', '#d6d9d8'); spray(14, ['#6ce8b0', '#c8ffe8', '#a7abb2'], 180, 4, .55, 80, 220); return true;
+      case 'da': play('da'); spray(8, ['#c8ffe8', '#6ce8b0', '#d6d9d8', '#575a6e'], 230, 4, .42, 90, 520); return true;
+      case 'voda': play('voda'); shake(.8); this.blast('vo', x, y - 20, 116, {tone: ['#a7abb2', '#6ce8b0']}); this.spawnBossRing(x, y + 12, 168, '#6ce8b0', '#fff4b8'); spray(30, ['#d6d9d8', '#6ce8b0', '#a7abb2', '#fff4b8'], 350, 6, .85, 180, 560); return true;
+      case 'nutdat': this.blast('bui', x, y, 44, {heavy: true}); this.flash('fissure', x, y, 54); spray(10, ['#fff2b0', '#ffb53c', '#ee6a1c', '#575a6e'], 210, 4, .48, 95, 420); return true;
       case 'haulanh': say('HẠ ĐẦU ĐÀN!', '#ffcf40', 1.1, 52); play('haulanh'); this.blast('vo', x, y - 6, 46, {tone: BITS[p?.kind] || BITS.cung}); return true;
       case 'chuoi': say('CHUỖI ×' + (+item || 8) + ' · thêm xu', '#ffcf40', 1.1, 52); play('chuoi'); return true;
       case 'cuunguoi': { const who = Dungeon.FOLK[item]; play('cuunguoi'); say((who?.name || 'Người lạ') + ': cảm ơn!', '#a9f59a', 3, 110); this.news = {t: 5, text: (who?.name || '') + ' ' + (who?.gift || '')}; this.blast('co', x, y, 90); return true; }

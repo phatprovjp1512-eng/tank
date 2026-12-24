@@ -119,8 +119,10 @@ fs.mkdirSync(OUT, {recursive: true});
     const turn = part => host.evaluate(part => { __e.state.tale.onto = part; }, part);
     await turn(3);
     for (const p of both) await p.waitForFunction(() => window.__s?.mode === 'royale' && __s.players.length === 20 && __s.party?.mine === 'hoi' && __s.tale.ch === 2, null, {timeout: 12000});
-    for (const p of both) await p.waitForFunction(() => __s.players[__me].air === 'plane', null, {timeout: 20000});
-    await guest.waitForFunction(() => __s.plane && __s.plane.t > __s.plane.open + 0.6, null, {timeout: 20000});
+    // At the open door: two lines to read, for both, and the plane waits for them.
+    for (const until = Date.now() + 20000; Date.now() < until && !await guest.evaluate(() => __s.players[__me].air === 'plane' && __s.plane && __s.plane.t > __s.plane.open + 0.6);) { for (const p of both) if (await p.evaluate(() => !!__s.tale.line)) await p.keyboard.press('KeyE'); await guest.waitForTimeout(250); }
+    for (const p of both) await p.waitForFunction(() => __s.players[__me].air === 'plane', null, {timeout: 2000});
+    await guest.waitForFunction(() => __s.plane && __s.plane.t > __s.plane.open + 0.6, null, {timeout: 2000});
     await guest.keyboard.press('Space', {delay: 220}); await guest.waitForFunction(() => __s.players[1].air === 'chute', null, {timeout: 4000});
     await host.keyboard.press('Space', {delay: 220}); await guest.waitForTimeout(1600); await shot(guest, '8-island-guest');
     for (const p of both) await p.waitForFunction(() => !__s.players[__me].air && __s.phase === 'play', null, {timeout: 25000});

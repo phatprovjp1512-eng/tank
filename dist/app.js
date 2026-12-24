@@ -2878,7 +2878,7 @@ function hud(s){
   else if(s.phase==='lobby'){hint='Sảnh chờ · máy bay cất cánh sau '+Math.ceil(s.time)+'s · ở đây không ai mất máu';color='#ffcf40';}
   else if(player.air==='plane'&&player.alive){
     color='#ffcf40';
-    hint=s.plane&&s.plane.t<s.plane.open?'Trên máy bay · cửa mở khi bay vào đảo':
+    hint=s.plane&&s.plane.t<s.plane.open?(s.tale?'Ở mép cửa máy bay · tới đảo thì nhảy':'Trên máy bay · cửa mở khi bay vào đảo'):
       touch.matches?'Trên máy bay · chạm nút lớn để nhảy dù':'Trên máy bay · bấm chuột, Space hoặc Q để nhảy dù · M xem bản đồ';
   }else if(player.air==='chute'&&player.alive){
     color='#9be1ff';

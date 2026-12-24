@@ -46,7 +46,7 @@ Sau:
 > toi: Tới nơi là tới đâu? Muốn hỏi mà khách phía sau ai cũng ngủ, mắt bịt kín.
 > ban: Túi ghế trước mặt có tấm thẻ an toàn. Lấy ra đọc thử.
 
-Chuyến nhẹ gộp cả sáu vào hai câu: "Phủ Bá Hộ đây rồi. Tường cao, lính cầm đèn đi khắp sân. Có người đứng nép sau cửa, nói vọng ra." Có người đứng sẵn ở đó đón mình (Chú Tư, Trưởng Làng) thì người đó nói giùm, khỏi hỏi "đây là đâu".
+Chuyến nhẹ gộp cả sáu vào hai câu: "Phủ Bá Hộ đây rồi. Tường cao, lính cầm đèn đi khắp sân. Dưới khe cửa sau có nhét một mảnh giấy." Có người đứng sẵn ở đó đón mình (Chú Tư, Trưởng Làng) thì người đó nói giùm, khỏi hỏi "đây là đâu".
 
 ## 3. Luật nối
 
@@ -100,7 +100,8 @@ Bí ẩn: người chơi biết **mình chưa biết gì**, và biết đang đi
 3. Đọc như người lạ (`reader-panel`): che hết phần dưới, sau mỗi câu tự hỏi *mình đang ở đâu, đang làm gì, vì sao*. Chỗ nào phải lật tài liệu thiết kế mới trả lời được là một lỗ.
 4. Sửa thứ tự trước, sửa chữ sau. Nhiều chỗ chỉ cần đổi hai câu cho nhau.
 5. Đổi mạch trong game thì đổi cả bản tiểu thuyết và bản thiết kế trong `prototypes/hoi-tho-san/truyen/`. Tiểu thuyết theo đúng thứ tự câu hỏi ở mục 2, chỉ là dài hơi hơn.
-6. Chạy `lines.mjs --check` (`tank-rush-dialogue`), rồi `tests/flight.cjs`: có phần giữ thứ tự mở chương hai, chỗ nối chương hai sang ba.
+6. **Chụp hình đúng lúc câu đó hiện** (`trip-shots.cjs "trip:dao:~Đứng ở mép cửa"`). Đọc chữ thì không thấy được: câu nói "đứng ở mép cửa" mà màn hình đang chiếu bãi cỏ, hay "có người nói vọng ra" mà ô người nói là một mảnh giấy. Cả hai đã xảy ra.
+7. Chạy `lines.mjs --check` (`tank-rush-dialogue`), rồi `tests/flight.cjs`: có phần giữ thứ tự mở chương hai, chỗ nối chương hai sang ba.
 
 ## 7. Những chỗ đã đứt, và đã vá
 

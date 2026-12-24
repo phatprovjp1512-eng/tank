@@ -575,8 +575,8 @@
       t.also((function* () { for (; calls < 1 + Math.min(2, d.party) && !d.over; calls++) { yield* t.wait(calls ? 16 : 7); if (d.over || !d.alarmed) return; const h = d.standing()[0]; if (h) d.wave(d.party > 1 ? ['linh', 'linh', 'linh'] : ['linh', 'linh'], h, {lo: 330, hi: 520, gap: 0.3}); } })());
     };
     yield* t.wait(0.4);
-    yield* t.say('toi', 'Phủ Bá Hộ đây rồi. Tường cao, lính cầm đèn đi khắp sân. Có người đứng nép sau cửa, nói vọng ra.');
-    yield* t.say('nho', 'Vào đi, cửa sau tôi không khoá. Cuốn sổ ở phòng sách, chìa treo trong nhà lính.', 'Đừng để ánh đèn chạm vào người. Đừng đánh thức ai.');
+    yield* t.say('toi', 'Phủ Bá Hộ đây rồi. Tường cao, lính cầm đèn đi khắp sân. Dưới khe cửa sau có nhét một mảnh giấy.');
+    yield* t.say('nho', 'Cửa sau tôi không khoá. Cuốn sổ ở phòng sách, chìa treo trong nhà lính.', 'Đừng để ánh đèn chạm vào người. Đừng đánh thức ai.');
     if (t.many > 1) t.bark('ban', '{N} người đi hàng một, giữ khoảng cách. Đừng ai chạy.');
     t.goal('Lẻn vào Nhà Lính, lấy chìa khoá', P.khoa); t.note('Đứng trong bụi thì lính khó thấy. Đánh từ phía sau là hạ ngay, không ai nghe');
     yield* t.use({x: P.khoa.x, y: P.khoa.y + 16, act: 'Lấy chìa khoá', secs: 0.8, r: 64, run: function* () { d.unthing(d.things('khoa')[0]); d.e.emit('go', P.khoa, 0, 'CHÌA KHOÁ'); yield; }});
@@ -605,7 +605,7 @@
     for (const id of ['lang', 'xe', 'tau', 'lo', 'nhot'].filter((id, n) => t.past(id) || !n && !['xe', 'tau', 'lo', 'nhot'].some(o => t.past(o))).slice(0, 2)) yield* t.say(...LEDGER[id]);
     const peek = yield* t.ask('toi', 'Còn trang cuối bị dán lại.', [{t: 'Bóc trang cuối ra xem', s: 'Tốn thêm vài giây'}, {t: 'Cất sổ, đi ngay', s: ''}]);
     if (peek === 0) { yield* t.purple('Trang cuối là đơn xin về ăn cơm của một người lính. Không ai trả lời, giấy đã hoá tím.'); }
-    yield* t.say('nho', 'Lính quay lại cửa sau rồi. Ra bằng cổng trước, băng qua sân.');
+    yield* t.say('toi', 'Có tiếng chân lính ở cửa sau. Ra bằng cổng trước vậy, băng qua sân.');
     t.goal('Mang sổ ra Sân Trước', P.lo);
     yield* t.arrive(P.lo, 260);
     // The yard.

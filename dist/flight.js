@@ -647,11 +647,12 @@
     t.also((function* () { for (;;) { for (const q of t.v.things) q.t += t.dt; yield; } })());
 
     t.goal('Chờ tới lượt nhảy'); yield* t.wait(1); yield* t.lids(0, 0.8); t.v.page = '';
+    yield* t.until(() => me.air === 'plane' || s.phase === 'play' && !me.away);
+    if (me.air === 'plane') yield* t.wait(0.3);   // the picture catches up: the plane, who is in it, the island
     if (!loops) {   // from the edge of the door, where the last chapter stopped: what is below, and why everybody comes along
-      yield* t.say('toi', 'Đứng ở mép cửa, gió giật muốn văng ra ngoài. Dưới kia toàn sương, giữa sương có một hòn đảo.');
+      yield* t.say('toi', 'Đứng ở mép cửa, gió giật muốn văng ra ngoài. Dưới kia là biển, giữa biển có một hòn đảo.');
       yield* t.say('ban', kin > 3 ? 'Khách tỉnh hết rồi, ai cũng đeo dù. Cả máy bay cùng nhảy.' : 'Gió lùa vào, khách còn ngủ cũng giật mình tỉnh. Ai cũng vớ lấy dù dưới ghế.');
     }
-    yield* t.until(() => me.air === 'plane' || s.phase === 'play' && !me.away);
     t.goal('Nhảy! Trước khi tới 18:06', ...spots); speak('toi', loops ? 'Lại cánh cửa này. Trên tay áo có chữ mình tự viết: “Đừng bắn. Tìm cái loa.”' : 'Tới lượt mình rồi. Nhảy sát nhau, đừng để lạc!');
     if (kin && !loops) speak('khach', kin > 3 ? 'Bạn là người lay tôi dậy! Cả bốn nhóm tụi tôi nhớ mặt bạn!' : 'Bạn là người lay tôi dậy! Xuống dưới, nhóm tôi không bắn bạn đâu!');
     t.also((function* () {   // the plane does what it always does
