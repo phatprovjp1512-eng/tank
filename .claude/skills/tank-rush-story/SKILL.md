@@ -109,6 +109,16 @@ SAGA='{"dao":{"part":1,"bag":{"tinh":1}}}' node .claude/skills/tank-rush-guild/s
 
 Chụp đúng lúc có người nói câu đó, bắt đầu từ chương 2.
 
+## 7b. Bản kể như tiểu thuyết
+
+Truyện sâu nào xong cũng có thêm một bản để đọc: `prototypes/hoi-tho-san/truyen/<tên>-tieu-thuyet.md`. Người kể là một người trong đội, xưng "tôi". Bản này được nói những gì game không đủ chỗ nói, nhưng mọi sự thật, câu thoại chính và thứ tự manh mối phải đúng như trong game (dump bằng `story-bots.cjs … v` rồi so). Viết ra thành lời kể mới lộ lỗ hổng: chỗ nào người kể phải nói "không hiểu sao" là chỗ game cũng đang hở.
+
+```bash
+python3 -B .claude/skills/tank-rush-story/scripts/truyen-doc.py prototypes/hoi-tho-san/truyen/chuyen-bay-07-tieu-thuyet.md /tmp/doc --anh
+```
+
+Dựng thành một trang đọc (bìa, mục lục, hàng lỗ bấm vé báo đã đọc tới đâu, nhớ chỗ đọc dở). `--anh` cắt lại vật chứng từ `truyen-anh.png`. Tranh cảnh (`anh/canh-*.jpg`) chụp từ game bằng `trip-shots.cjs --bare`: không chữ, không thanh máu. Vẽ lại hình trong game thì chụp và cắt lại.
+
 ## 8. Soi lỗ hổng
 
 Làm khi truyện đã chạy trọn. Viết truyện ra thành văn xuôi từ đầu tới cuối: chỗ nào phải viết "không hiểu sao" là một lỗ hổng. Hỏi từng câu:

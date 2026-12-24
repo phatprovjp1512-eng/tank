@@ -10,6 +10,8 @@ Tôi viết chuyện này ngay trong đêm, trước khi đi ngủ. Vì sao ph�
 
 # Phần một: Phòng Số Bốn
 
+![Phòng số bốn. Bốn cái giường, một cửa sổ nhìn ra biển](anh/canh-phong.jpg)
+
 ## 1. Kỳ nghỉ không ai nhớ
 
 Chuyện bắt đầu bằng một câu hỏi rất bình thường.
@@ -54,7 +56,7 @@ Cả bàn cười, tôi cũng cười. Bây giờ ngồi đây viết lại, tô
 
 Cô đặt lên mặt gỗ bốn tấm vé. Giấy dày, in chữ xanh: *CHUYẾN BAY 07. 7 THÁNG 7. GHẾ 1–4*. Góc dưới, ai đó đã viết thêm bằng bút mực, nét chữ nhỏ, nghiêng nghiêng như người viết đang vội: *Đi cho đẹp nhé.*
 
-<!-- hinh: ve | Bốn tấm vé, và một dòng viết tay -->
+![Bốn tấm vé, và một dòng viết tay](anh/ve.png)
 
 – Hãng Bay Mây Lành mời. Ngủ một đêm nhà khách, bay ngắm biển, ghi phiếu góp ý. Vé có đúng bốn chỗ, em xếp người đi cho đủ. – Cô Mận nhìn chúng tôi, hơi áy náy. – Nhưng mà anh chị vừa đi rồi, để em nhường người khác…
 
@@ -104,7 +106,7 @@ Tôi lại gần. Phải tới cách hai gang tay tôi mới thấy những vệ
 
 Căn phòng này không có cửa sổ. Vệt nắng trên tường là một ngọn đèn.
 
-<!-- hinh: tranh | Mục hai: cảnh biển có đẹp không ạ? -->
+![Mục hai: cảnh biển có đẹp không ạ?](anh/tranh.png)
 
 Tôi nhìn bức tranh lần nữa. Con nít vẽ, chắc tám chín tuổi. Trên thuyền có bốn người, vẽ bằng bốn cái que. Trên bờ có nhiều que hơn, chen chúc, tôi đếm tới mười thì thôi. Que nào cũng giơ hai tay lên trời.
 
@@ -126,7 +128,7 @@ Nhiều năm trước có lần tôi soi gương sau khi cạo râu, và trong m
 
 Kỹ Sư lật sang trang bên. Ở đó, thẳng hàng ngay ngắn, đã có sẵn tên cả bốn đứa. Kỹ Sư miết ngón tay lên. Mực khô khốc. Mực này khô từ lâu lắm rồi.
 
-<!-- hinh: so | Bảy dòng, bảy nét chữ, một ngày -->
+![Bảy dòng, bảy nét chữ, một ngày](anh/so.png)
 
 Tờ phiếu góp ý trong tay tôi đã đủ ba dấu. Ở mép dưới, chữ in nhỏ xíu: *Cảm ơn quý khách. Mời lật mặt sau.*
 
@@ -136,7 +138,7 @@ Mặt sau không có chữ in. Chỉ có một dòng bút mực, viết vội, n
 
 *Đọc được dòng này thì trà sắp tới. Đừng uống trà.*
 
-<!-- hinh: phieusau | Mặt sau tờ phiếu -->
+![Mặt sau tờ phiếu](anh/phieusau.png)
 
 Không ai nói gì. Cái loa trên góc trần kêu rè rè.
 
@@ -158,7 +160,7 @@ Một hành lang dài. Giấy dán tường sọc xanh. Cuối hành lang, một
 
 Tôi nhìn thêm một lúc. Rồi trong lỗ tối đi. Có gì đó chắn ánh đèn. Rồi nó sáng lại, và cách mắt tôi chừng một đốt ngón tay, một con mắt khác đang nhìn vào.
 
-<!-- hinh: mat | Rồi có một con mắt nhìn lại -->
+![Rồi có một con mắt nhìn lại](anh/mat.png)
 
 – Lát nữa, – phía bên kia cánh cửa, có người nói, rất nhã nhặn, – tôi quay lại điểm danh.
 
@@ -176,7 +178,7 @@ Có hai người còn nguyên. Một người trẻ đeo tai nghe to sụ, nép 
 
 – Chắc là người cầm máy.
 
-<!-- hinh: anh | Đoàn khách chuyến 07 -->
+![Đoàn khách chuyến 07](anh/anh.png)
 
 Dưới gầm kệ là bốn cái vali, loại vali da cứng mà ông nội tôi từng có. Lạ hoắc. Mỗi cái treo một tấm thẻ hành lý. Trên thẻ là tên bốn đứa, và ngày bay, bảy tháng bảy. Tôi chạm vào tấm thẻ ghi tên tôi thì góc giấy rụng xuống, thành bụi vàng. Phải mất nhiều năm giấy mới mục được như vậy.
 
@@ -224,9 +226,9 @@ Nó mềm ra. Chân tôi biến thành hai cái gối.
 
 Song Kiếm đã ngồi bệt xuống sàn, lưng dựa vào thành giường, hai mắt mở to và đang từ từ khép lại. Song Kiếm nhìn cái bàn. Tôi nhìn theo.
 
-Chồng khăn trắng vẫn còn bốc khói. Thơm mùi hoa sữa.
+Chồng khăn trắng vẫn còn bốc khói. Vẫn thơm mùi hoa sữa.
 
-<!-- hinh: khan | Khăn có đủ ấm không ạ? -->
+![Khăn có đủ ấm không ạ?](anh/khan.png)
 
 Ngay từ đầu. Trước cả mục số hai, trước cả cái loa nói xong câu chúc. Tôi đã áp nó vào mặt, đã hít một hơi thật sâu, đã đánh dấu vào ô *Có*. Còn cái người viết dòng chữ kia, cái người khôn ngoan ở mặt sau tờ phiếu, cũng chỉ kịp biết tới trà.
 
@@ -234,11 +236,13 @@ Tôi bò tới chỗ cây bút. Tay tôi nặng như tay người khác. Tôi k�
 
 Cửa mở. Nó mở nhẹ nhàng, không tiếng kẹt, như chưa từng bị khoá.
 
-Tôi chỉ còn thấy được đôi giày. Đen, đánh bóng, dưới gấu quần xanh có viền vàng. Phía trên đôi giày là một cái gì rất cao, nó phải cúi đầu để qua khung cửa. Cái bóng cúi xuống từng chiếc giường.
+Tôi chỉ còn thấy được đôi dép. Dép đi trong nhà của khách, loại nhà khách nào cũng phát, dưới gấu quần đồng phục xanh có viền vàng. Phía trên đôi dép là một cái gì rất cao, nó phải cúi đầu để qua khung cửa. Cái bóng cúi xuống từng chiếc giường.
 
 – Một. – Nó đếm. – Hai. Ba.
 
 Rồi nó tìm thấy tôi dưới sàn. Có hai bàn tay đeo găng trắng xốc nách tôi, đặt tôi lên giường, kéo chăn tới tận cằm. Tôi thề là nó đã vỗ nhẹ lên chăn hai cái.
+
+![Cái bóng cúi xuống từng chiếc giường](anh/canh-diem-danh.jpg)
 
 – Bốn. Đủ phòng bốn.
 
@@ -250,11 +254,13 @@ Và khi mí mắt tôi khép lại, giọng nói đó, vẫn lễ phép như v�
 
 # Phần hai: Chuyến 07
 
+![Hai mươi cái ghế, ghế nào cũng có người](anh/canh-soat-ve.jpg)
+
 ## 5. Dư một
 
 Tôi tỉnh dậy vì tiếng động cơ.
 
-Thứ đầu tiên tôi thấy là chữ KHĂN trên tay áo mình. Thứ thứ hai là cái đồng hồ treo trên vách: năm giờ ba mươi mốt phút. Thứ thứ ba là mây, sát bên cửa kính, màu cam.
+Tôi thấy trước hết là chữ KHĂN trên tay áo mình. Rồi cái đồng hồ treo trên vách: năm giờ ba mươi mốt phút. Rồi mây, sát bên cửa kính, màu cam.
 
 Khoang máy bay hẹp, thảm đỏ, mỗi bên hai ghế. Tôi ngồi ghế số một. Song Kiếm ngồi ghế số hai, đang tháo cái bịt mắt vải tím ra khỏi đầu và nhìn nó như nhìn một con côn trùng. Phía sau chúng tôi là mười sáu người nữa, thắt dây an toàn, đeo bịt mắt, ngủ.
 
@@ -272,7 +278,7 @@ Trong túi lưng ghế trước mặt có tấm thẻ an toàn, vẽ hình ngư�
 
 *4. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.*
 
-<!-- hinh: luat | Bốn dòng viết thêm bằng bút bi -->
+![Bốn dòng viết thêm bằng bút bi](anh/luat.png)
 
 – Sao lại đừng gọi tên? – Lao Thủ hỏi, thò đầu qua khe ghế.
 
@@ -334,7 +340,7 @@ Vẫn giọng đó, vẫn chỗ lên giọng ở chữ *trái*, vẫn một ti�
 
 – Quý khách nhìn bên trái, – ngực nó nói, – sẽ thấy biển.
 
-<!-- hinh: bunhin | Phi công của chuyến 07 -->
+![Phi công của chuyến 07](anh/bunhin.png)
 
 Kỹ Sư ngồi xuống ghế phụ, và tôi thấy Kỹ Sư làm một việc mà tôi chưa từng thấy: đặt chiếc drone lên đùi rồi lấy tay che mắt nó lại.
 
@@ -350,7 +356,7 @@ Cạnh tờ giấy vàng là cuốn nhật ký bay. Tôi lật ngược từ tra
 
 – Mà chuyến bay nào cũng dừng lại ở mười tám giờ không sáu.
 
-<!-- hinh: nhatky | Ngày nào cũng tới 18:06 là hết -->
+![Ngày nào cũng tới 18:06 là hết](anh/nhatky.png)
 
 Phía đuôi máy bay, sau hàng ghế cuối, có một cánh cửa sắt với ổ khoá bốn số. Bốn đứa chen nhau trước nó. Còn mười chín phút nữa.
 
@@ -432,13 +438,13 @@ Bên trong cháy đen. Lớp vỏ sắt xoè ra như cánh hoa, gỉ đã ăn v�
 
 Dưới chân chúng tôi, động cơ vẫn chạy. Mười tám giờ kém mười hai.
 
-<!-- hinh: thung | Cái thùng không kêu tích tắc -->
+![Cái thùng không kêu tích tắc](anh/thung.png)
 
 Song Kiếm tìm được tờ giấy kẹp dưới đáy thùng, chỗ lửa không tới. Giấy tốt. Giấy của người có tiền.
 
 *HỢP ĐỒNG BẢO HIỂM. Ký ngày 30 tháng 6.* Một tuần trước chuyến bay. *Máy bay rơi thì được bồi thường.* Và một dòng thêm ở dưới, viết tay, gạch chân: *Trên máy bay phải có khách.* Cuối trang là con dấu đỏ, tròn, sắc nét. *Phủ Bá Hộ*.
 
-<!-- hinh: hopdong | Trên máy bay phải có khách -->
+![Trên máy bay phải có khách](anh/hopdong.png)
 
 Tôi đọc hai lần. Tôi muốn có một chữ nào đó mà mình đọc nhầm.
 
@@ -506,6 +512,8 @@ Trên đầu tôi, mười tám giờ không sáu, bầu trời trắng xoá.
 
 # Phần ba: Bốn Chỗ
 
+![Hòn đảo nằm gọn trong một vòng sương](anh/canh-du.jpg)
+
 ## 9. Chơi cho đẹp nhé
 
 Dù của tôi mắc vào một cây dừa. Tôi còn đang cắt dây thì nghe cái loa.
@@ -562,7 +570,7 @@ Lao Thủ thò tay vào khoang, chỗ hàng ghế đầu, và rút ra một mi�
 
 Dây thun còn ấm.
 
-<!-- hinh: xac | Ghế số một, chuyến 07 -->
+![Ghế số một, chuyến 07](anh/xac.png)
 
 Tôi ngồi xuống một gốc cây, vì tôi cần ngồi xuống. Tôi làm một phép tính mà từ nãy tới giờ tôi cứ né. Hai mươi vé. Mười sáu người khách của bảy năm trước. Vậy bốn ghế đầu, ghế một tới ghế bốn, là ghế của bốn người đã đi khỏi đây. Và có ai đó cứ phải ngồi vào cho đủ.
 
@@ -580,7 +588,7 @@ Cái trại nằm cách đó một quãng, dưới một mỏm đá: tấm dù c
 
 *Sáng mai tôi lại quên hết. Ngủ dậy là quên, chỉ có chữ là còn. Nên tôi viết.*
 
-<!-- hinh: ghe12 | Cuốn vở của ghế số mười hai -->
+![Cuốn vở của ghế số mười hai](anh/ghe12.png)
 
 Tôi gấp cuốn vở lại. Cái áo tôi đang mặc bỗng nặng hẳn. *Chỉ có chữ là còn.* Mặt sau tờ phiếu. Mặt sau tấm thẻ. Bức tranh sáp màu. Mặt trong tay áo. Hòn đảo này đầy những người đang ráng nhắn cho chính mình của ngày mai một câu, mỗi ngày một câu, và sáng hôm sau, họ đọc nó như đọc chữ của người lạ.
 
@@ -623,6 +631,8 @@ Sáo không lùi lại, cũng không cãi. Sáo chỉ kéo cái tai nghe xuống
 ---
 
 # Phần bốn: Tháp Loa
+
+![Ra tới bến thì trời đã tối hẳn](anh/canh-ben.jpg)
 
 ## 11. Người mời
 
@@ -692,7 +702,11 @@ Vậy ra đó là cái ngày bị mất. Tôi đã hỏi cái ngăn kéo trống
 
 Sáng nay tôi đã đọc dòng chữ đó ra thành *cái lược*, rồi cười.
 
-– Thuyền ở ngay kia. – Sáo nói. – Vẫn vừa đúng bốn chỗ. Còn không thì… – Sáo nhìn lên tháp. – Tôi hét vô micro bảy năm rồi. Dưới bãi chỉ nghe cuộn băng. Không có vé thì ngày hôm nay nó không nghe mình. Mà bạn thì có vé.
+– Thuyền ở ngay kia. – Sáo nói. – Vẫn vừa đúng bốn chỗ. Còn không thì… – Sáo nhìn lên tháp. – Tôi thử hết cách rồi. Chạy xuống bãi nói tận mặt thì đội này nghe, bốn đội kia đang bắn nhau. Sáng ra đội này cũng quên. Tôi hét vô micro bảy năm. Dưới bãi chỉ nghe cuộn băng. Cái micro đó là của ngày hôm ấy, mà không có vé thì ngày hôm ấy nó không nghe mình.
+
+Sáo nhìn tấm vé trong tay tôi.
+
+– Bạn thì có vé.
 
 Tôi nhìn ba người bạn. Không ai nói gì về cái thuyền.
 
@@ -737,6 +751,8 @@ Người Soát Vé bước lên sàn, và ông đứng thẳng người dậy. �
 – Chỗ của quý khách ở đâu?
 
 Trên sàn gỗ, bốn cái vòng sáng hiện lên. Một, hai, ba, bốn. Song Kiếm hiểu trước nhất, xô Kỹ Sư vào vòng số hai, phóng người vào vòng số ba. Tôi lăn vào số một. *Cách.* Mọi thứ nằm ngoài bốn cái vòng, ván sàn, lan can, mép áo khoác của Lao Thủ, đều thủng một lỗ tròn.
+
+![Trên đỉnh tháp: cái micro, máy ghi âm, và ông](anh/canh-thap.jpg)
 
 Chúng tôi đánh. Tôi không giỏi tả chuyện đánh nhau. Lao của Lao Thủ xuyên qua áo ông như xuyên qua một bộ đồ treo trên móc. Song Kiếm chém trúng ba lần, và từ vết chém chỉ rơi ra vé. Drone nổ một quả đẹp nhất trong đời nó, và khi khói tan, ông đang cúi xuống nhặt cái mũ, phủi bụi.
 
@@ -784,7 +800,7 @@ Rồi ông nói tiếp, bằng một giọng mà tôi chưa nghe bao giờ, gi�
 
 Tôi bước tới micro. Không phải để nói với hòn đảo.
 
-Hồi thứ ba tôi không kể, vì tôi không nhớ rõ. Tôi nhớ bốn cái vòng sáng cứ hiện lên, và lần nào cũng có một người trong chúng tôi vào trễ. Tôi nhớ Song Kiếm ngồi dựa lan can, thở, còn một thanh đao. Tôi nhớ ông giơ cây bấm lên, và cây bấm run.
+Đoạn đánh nhau sau đó tôi không kể được, vì tôi không nhớ rõ. Tôi nhớ bốn cái vòng sáng cứ hiện lên, và lần nào cũng có một người trong chúng tôi vào trễ. Tôi nhớ Song Kiếm ngồi dựa lan can, thở, còn một thanh đao. Tôi nhớ ông giơ cây bấm lên, và cây bấm run.
 
 – Hôm nay trên máy bay, – tôi nói vào micro, – tôi nghe ông đếm. Ông đếm mỗi người một lần. Ông đi hết từ đuôi lên đầu. Hai mươi cái ghế, ghế nào cũng có người. Vậy mà ông đếm ra hai mươi mốt.
 
@@ -834,7 +850,7 @@ Rồi ông thấy cái góc vé.
 
 – Bảy năm rồi, tôi chưa được bấm ô đó cho ai hết.
 
-<!-- hinh: vetrao | Còn một ô chưa bấm -->
+![Còn một ô chưa bấm](anh/vetrao.png)
 
 ## 14. Sáu chuyến thuyền
 
@@ -857,6 +873,8 @@ Lúc chúng tôi xuống tới bến thì họ đã ở đó. Mười sáu ngư�
 Chuyến thứ nhất có bà ngoại và Bé Na.
 
 Trời hửng. Sương rút đi như người ta cuốn một tấm màn, và lần đầu tiên sau bảy năm, hòn đảo có một buổi sáng mùng tám. Bé Na ngồi ở mũi thuyền. Nó im thin thít. Nó nhìn cái mặt nước xanh mênh mông đang phập phồng, lấp lánh, xô tới, rút về, và nó thò một ngón tay xuống, rồi cả bàn tay.
+
+![Buổi sáng mùng tám](anh/canh-sang.jpg)
 
 – Nó nhúc nhích! – Nó hét lên. – Ngoại ơi, nó nhúc nhích thiệt! Con nói mà!
 
@@ -924,7 +942,7 @@ Trong gói giấy dầu là bức tranh sáp màu. Biển xanh, nắng vàng. B�
 
 *Em nói giờ em khỏi cần cửa sổ giả nữa*, Sáo viết, *nên cho bạn đó.*
 
-<!-- hinh: tranhthu | Trên bờ không còn ai -->
+![Trên bờ không còn ai](anh/tranhthu.png)
 
 Chúng tôi treo nó lên tường của Hội, ở chỗ có nhiều nắng.
 
@@ -959,6 +977,8 @@ Tôi xuống ăn sáng.
 ---
 
 # Ngoại truyện: Cái Bánh Kem
+
+![Ba tầng, mười hai trái dâu](anh/canh-banh.jpg)
 
 *Chuyện này vui thôi. Tôi kể để bạn dễ ngủ sau mấy trang vừa rồi.*
 

@@ -226,7 +226,7 @@ Object.assign(P, {
       case 'manhmoi': play('manhmoi'); this.labels.push({x, y: y - 62, text: 'HIỂU RA THÊM ' + (item || ''), color: '#8fe3d0', ttl: 1.8}); bits(10, ['#8fe3d0', '#ffffff'], 70, 70, 3, .7); return true;
       case 'lodien': play('lodien'); shout('NHIỆM VỤ BÍ MẬT', '#d9b8ff'); shake(.4); bits(34, ['#b07cff', '#ead6ff', '#ffffff', '#5fd35a'], 200, 80, 4, 1); return true;
       case 'goi': if (player === -1) { play('goi'); return true; } break;
-      case 'vothe': case 'nutthe': { const n = this.labels.length, done = old.dungeonBurst.call(this, ev); for (const l of this.labels.slice(n)) l.y -= 46; return done; }   // he is tall: not across his face
+      case 'vothe': case 'nutthe': case 'choang': { const n = this.labels.length, done = old.dungeonBurst.call(this, ev); for (const l of this.labels.slice(n)) l.y -= ev.type === 'choang' ? 84 : 46; return done; }   // he is tall: not across his face
     }
     return old.dungeonBurst.call(this, ev);
   }
