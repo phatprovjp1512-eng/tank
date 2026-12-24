@@ -16,14 +16,14 @@
   });
 
   // ==== Cụ Rùa Để Quên Đồ · B · tìm đồ ====================================================================
-  // Six places round the lake. She describes one; you read, look about, and go there.
+  // Six places round the lake. She describes one in her own words; the paper stays in the corner, and that is all the help there is.
   const NOOKS = {
-    cau: {k: 'lancan', riddle: 'Nước chảy dưới chân, mà chân vẫn khô', hint: 'Dưới chân có nước mà chân khô: cây cầu gỗ.', none: 'Dưới gầm cầu chỉ có con cá đang ngủ.'},
-    bunhin: {k: 'bunhin', riddle: 'Ông này dang tay cả ngày mà không ôm ai', hint: 'Dang tay cả ngày: con bù nhìn ngoài ruộng bắp.', none: 'Trong túi bù nhìn có nửa trái bắp, chim ăn dở.'},
-    gieng: {k: 'gieng', riddle: 'Cúi xuống thì có một cụ rùa già ngó lên', hint: 'Cúi xuống thấy mặt mình: cái giếng cũ.', none: 'Dưới giếng chỉ thấy bóng mình.'},
-    cayda: {k: 'cayda', riddle: 'Một cụ còn già hơn ta, râu dài chạm đất', hint: 'Râu dài chạm đất: rễ cây đa.', none: 'Trong hốc cây là tổ chim. Bị chim mẹ mổ một cái.'},
-    mieu: {k: 'mieu', riddle: 'Nhà nhỏ, ta chui không lọt, mà trước cửa lúc nào cũng có trái cây', hint: 'Nhà nhỏ, trước cửa có trái cây: cái miếu.', none: 'Chỉ có ba trái chuối người ta cúng.'},
-    thuyen: {k: 'thuyenup', riddle: 'Sinh ra để nằm ngửa dưới nước, mà nằm sấp trên bờ', hint: 'Nằm sấp trên bờ: chiếc thuyền úp.', none: 'Dưới thuyền chỉ có một chiếc dép.'}
+    cau: {k: 'lancan', riddle: 'Nước chảy dưới chân, mà chân vẫn khô', none: 'Dưới gầm cầu chỉ có con cá đang ngủ.'},
+    bunhin: {k: 'bunhin', riddle: 'Ông này dang tay cả ngày mà không ôm ai', none: 'Trong túi bù nhìn có nửa trái bắp, chim ăn dở.'},
+    gieng: {k: 'gieng', riddle: 'Cúi xuống thì có một cụ rùa già ngó lên', none: 'Dưới giếng chỉ thấy bóng mình.'},
+    cayda: {k: 'cayda', riddle: 'Một cụ còn già hơn ta, râu dài chạm đất', none: 'Trong hốc cây là tổ chim. Bị chim mẹ mổ một cái.'},
+    mieu: {k: 'mieu', riddle: 'Nhà nhỏ, ta chui không lọt, mà trước cửa lúc nào cũng có trái cây', none: 'Chỉ có ba trái chuối người ta cúng.'},
+    thuyen: {k: 'thuyenup', riddle: 'Sinh ra để nằm ngửa dưới nước, mà nằm sấp trên bờ', none: 'Dưới thuyền chỉ có một chiếc dép.'}
   };
   S.kinh = function* (t, d) {
     const P = d.pt, all = Object.keys(NOOKS), order = mix(all).slice(0, 3);
@@ -38,8 +38,8 @@
     let wrong = 0, purple = 0;
     for (let n = 0; n < 3; n++) {
       const [k, what, shout] = LOST[n], right = order[n], N = NOOKS[right];
-      let found = false, waited = 0;
-      t.goal('Tìm ' + what + ' của Cụ Rùa · ' + n + '/3'); t.note('“' + N.riddle + '”');
+      let found = false;
+      t.goal('Tìm ' + what + ' của Cụ Rùa · ' + n + '/3'); t.note('Cụ Rùa ghi: “' + N.riddle + '”');
       const spots = all.map(id => t.put({x: P[id].x, y: P[id].y + 34, act: 'Lục thử', secs: 1, main: true, stay: true, r: 84, run: function* () {
         spots.find(q => q.id === id).off = true;
         if (id === right) { found = true; return; }
@@ -48,7 +48,7 @@
         else if (rand(3) === 0) d.coins(P[id], 6); else if (rand(3) === 0) d.wave(['nhot', 'nhot'], P[id], {lo: 60, hi: 160});
       }}));
       all.forEach((id, i) => { spots[i].id = id; });
-      while (!found) { waited += t.dt; if (waited > 48 && waited - t.dt <= 48) { t.bark('toi', N.hint); t.goal('Tìm ' + what + ' của Cụ Rùa · ' + n + '/3', {x: P[right].x, y: P[right].y + 34}); } yield; }
+      yield* t.until(() => found);
       for (const q of spots) t.drop(q);
       t.note('');
       const at = P[right]; d.heal(0.3);
@@ -92,7 +92,7 @@
     const stoves = [P.bep0, P.bep1, P.bep2].map(p => d.thing('bepthan', p.x, p.y)), nets = [P.luoi0, P.luoi1, P.luoi2].map(p => d.thing('luoi', p.x, p.y)), den = d.thing('den', P.den.x, P.den.y, {lit: 0});
     d.thing('thuyenup', 44 * T + 32, 41 * T + 32); d.thing('nha', 5 * T + 32, 8 * T + 40); d.thing('nha', 55 * T + 32, 29 * T + 40);
     const lee = [...stoves, ...nets, den, {x: 5.5 * T, y: 9 * T}, {x: 55.5 * T, y: 30 * T}], gust = d.s.dg.trek.gust = {on: 0, a: 0.2, warn: 0};
-    let heat = 1, hot = true, holder = null, last = 0, spilt = 0;
+    let heat = 1, hot = true, holder = null, last = 0, spilt = 0, blown = 0;
     const bowl = d.thing('to', ba.x, ba.y, {heat: 1, up: 66});
     yield* t.wait(0.4);
     yield* t.say('bahai', 'Ông Sáu gác đèn ngoài đó bốn mươi năm rồi, tối nào cũng ăn một tô phở của tôi.', '{Đội lên đầu cho chắc|Một người bưng, còn lại dọn đường}. Gió lớn thì nép vào giàn lưới, nguội thì ghé bếp than của dân chài.');
@@ -107,7 +107,7 @@
         last = me.hp;
         const safe = lee.some(q => gap(q, me) < 150), blow = gust.on > 0 && !safe;
         heat = Math.max(0, heat - t.dt * (blow ? 1 / 19 : 1 / 105));
-        if (gust.on > 0) t.note(safe ? 'Khuất gió rồi, đứng yên một chút' : 'Gió lùa! Nép vào giàn lưới, bếp than hoặc hiên nhà');
+        if (blow && !blown++) t.bark('toi', 'Gió lùa mạnh quá! Phở nguội nhanh lắm!');
         bar.color = heat > 0.55 ? '#ff8a3a' : heat > 0.25 ? '#ffcf40' : '#8fc4ff';
         Object.assign(bowl, {x: me.x, y: me.y, heat, up: 66 + (me.hop?.lift || 0)});
         yield;
@@ -115,7 +115,7 @@
     })());
     t.also((function* () {   // the wind: a warning first, then a long breath of it
       yield* t.wait(9);
-      while (carry) { gust.warn = 1; d.e.emit('gio', t.me, -1, 1); t.note('Gió sắp lùa tới…'); yield* t.wait(1.7); gust.warn = 0; gust.on = 1; d.e.emit('gio', t.me, -1, 2); yield* t.wait(3); gust.on = 0; t.note(''); yield* t.wait(roll(8, 11)); }
+      while (carry) { gust.warn = 1; d.e.emit('gio', t.me, -1, 1); yield* t.wait(1.7); gust.warn = 0; gust.on = 1; d.e.emit('gio', t.me, -1, 2); yield* t.wait(3); gust.on = 0; yield* t.wait(roll(8, 11)); }
       gust.on = gust.warn = 0;
     })());
     const warmers = stoves.map((q, k) => t.put({x: q.x, y: q.y + 38, act: 'Hâm lại tô phở', secs: 1.5, r: 86, main: true, run: function* () { heat = 1; q.used = 1; d.e.emit('sotnong', q, -1); d.heal(0.3); if (!k) t.bark('toi', 'Nóng lại rồi. Đi tiếp thôi.'); }}));
@@ -131,7 +131,7 @@
     yield* t.until(() => t.near(P.eo, 280) || t.near(P.so, 300) || there()); if (t.near(P.eo, 280)) d.wave(['doi', 'doi', 'haisung', 'doi'], P.eo, {lo: 40, hi: 220});
     yield* t.until(() => t.near(P.so, 300) || there()); if (t.near(P.so, 300)) { t.bark('haitac', 'Giật tô phở đi! Thuyền trưởng Nóc lo tìm bản đồ, hai ngày rồi không ai phát cơm!'); d.wave(['haitac', 'haitac', 'haisung', 'haitac'], P.so, {lo: 40, hi: 230}); }
     yield* t.until(() => t.near(P.ong, 150));
-    carry = false; for (const q of warmers) t.drop(q); hot = heat > 0.55; const warm = heat > 0.2; t.unbar(bar); t.note(''); Object.assign(bowl, {x: P.ong.x + 58, y: P.ong.y + 14, up: 20, table: 1});
+    carry = false; for (const q of warmers) t.drop(q); hot = heat > 0.55; const warm = heat > 0.2; t.unbar(bar); Object.assign(bowl, {x: P.ong.x + 58, y: P.ong.y + 14, up: 20, table: 1});
     d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.heal(0.5); ong.act = 'vui';
     yield* t.say('ong', hot ? 'Còn bốc khói à? Bốn mươi năm nay ta toàn ăn phở nguội.' : warm ? 'Còn ấm. Vậy là đi nhanh lắm rồi.' : 'Nguội rồi. Không sao, ta ăn quen phở nguội.');
     t.earn(hot ? 'Phở còn bốc khói' : warm ? 'Phở còn âm ấm' : 'Phở nguội, ông vẫn khen ngon', hot ? 10 : warm ? 5 : 1); ong.act = 'dung';
@@ -186,7 +186,7 @@
       let rest = 1.5;
       while (!done) {
         const me = t.lead()(), f = hiding().sort((a, b) => gap(a, me) - gap(b, me))[0]; rest -= t.dt;
-        if (f) { const g = gap(f, me); if (rest <= 0) { rest = g < 500 ? 1.7 : 3; d.e.emit('capcap', f, -1, g < 1000 ? 'cạp cạp' : ''); } t.note('Nghe “cạp cạp” ' + (g < 330 ? 'ngay ' : '') + side(me, f) + (t.people().length > 1 ? ' ' + (me.name || '') : '') + (g < 330 ? ', sát bên rồi' : g < 900 ? ', gần thôi' : ', còn xa')); trau.left = f.x < trau.x; } else t.note('');
+        if (f) { const g = gap(f, me); if (rest <= 0) { rest = g < 500 ? 1.7 : 3; d.e.emit('capcap', f, -1, g < 1000 ? 'cạp cạp' : ''); } trau.left = f.x < trau.x; }
         yield;
       }
     })());

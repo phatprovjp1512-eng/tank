@@ -394,6 +394,8 @@ class Map2D{
   }
   get helped(){return !!Map2D.worker&&Map2D.live===this&&this.heard}
 
+  // Every picture is gone (render.js: keepPictures): what is in view is painted at once, the rest as it comes.
+  forget(){this.store.clear();this.bushArt.clear();this.spare=this.job=null;this.shown=false}
   // One CHUNK px square: {canvas, water: [canvas...] or null}, painted now if it has to be.
   chunk(kx,ky){
     const key=kx+ky*4096;
@@ -1344,6 +1346,7 @@ function clouds(){
 
 // The drop plane, nose to the right, and its shadow. Lit across the wings and round the hull.
 let planeArt=null;
+(globalThis.Repaint??=[]).push(()=>{cloudTile=planeArt=null});
 function plane(){
   if(planeArt)return planeArt;
   const S=260, h=S/2, hull=ramp('2b3046 4e5672 7a839e a3abc0 c6ccd9 e2e6ee f8f9fb'), mark=ramp('7a3218 b4511d e27a28 f6a53c ffd07a');

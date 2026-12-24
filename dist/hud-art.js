@@ -157,7 +157,7 @@ const ART = {
 };
 const ATTACK = {red: 'gun', green: 'gun', hunter: 'javelin', engineer: 'orb', blade: 'swords', puppeteer: 'knife', knight: 'sword', chakram: 'rings'};
 
-const made = {};
+const made = {}; (globalThis.Repaint ??= []).push(() => { for (const k in made) delete made[k]; });
 function icon(name) {
   if (made[name]) return made[name];
   const el = document.createElement('canvas'); el.width = el.height = N;

@@ -35,10 +35,26 @@ const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html')
       await p.keyboard.up(d);
     }
   };
-  for (const mode of ['quick', 'explore', 'royale', 'brawl', 'team']) {
+  // A browser may throw away what was painted once (the graphics card starts again, the machine sleeps, memory runs out):
+  // the floor of the plane went black that way, with the sky showing through it. Everything has to come back by itself,
+  // and as long as nothing is lost nothing is painted twice.
+  const watch = p => p.addInitScript(() => {
+    const l = window.__c = [], make = Document.prototype.createElement; Document.prototype.createElement = function (n, ...a) { const e = make.call(this, n, ...a); if (/^canvas$/i.test(n)) l.push(new WeakRef(e)); return e; };
+    window.__again = 0; const t = setInterval(() => { if (globalThis.Repaint) { clearInterval(t); Repaint.push(() => window.__again++); } }, 50);
+    window.__lose = () => { for (const r of l) { const e = r.deref(); if (e) e.width = e.width; } };
+    window.__rich = () => { const area = c => { const r = c.getBoundingClientRect(); return r.width * r.height; }, c = [...document.querySelectorAll('canvas')].sort((a, b) => area(b) - area(a))[0]; return new Promise(ok => requestAnimationFrame(() => ok(c.toDataURL().length))); };
+  });
+  const lose = async (p, mode) => {
+    assertOk(!(await p.evaluate(() => window.__again)), mode + ': painted again with nothing lost'); const was = await p.evaluate(() => window.__rich());
+    await p.evaluate(() => window.__lose()); await p.waitForTimeout(1900); const now = await p.evaluate(() => window.__rich());
+    assertOk(await p.evaluate(() => window.__again) > 0, mode + ': nobody noticed that the pictures were gone'); assertOk(now > was * .7, mode + ': ' + Math.round(now / was * 100) + '% of the picture came back');
+    await p.screenshot({path: path.join(OUT, mode + '-lost.png')});
+  };
+  const assertOk = (ok, text) => { if (!ok) errors.push(text); };
+  const one = async mode => {
     const p = await page(mode, {viewport: {width: 1280, height: 760}});
     if (mode === 'explore') await guild.hold(p, 'ham');
-    await p.goto(URL); await p.waitForTimeout(800);
+    await watch(p); await p.goto(URL); await p.waitForTimeout(800);
     await p.click('#offline'); await p.waitForTimeout(300);
     await p.click('.mode-card[data-mode="' + mode + '"]');
     // Hội Thợ Săn is a place: the card opens the hall, the job starts at its gate.
@@ -47,10 +63,11 @@ const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html')
     if (mode === 'explore') await guild.listen(p);
     await play(p, 6000);
     if (mode !== 'quick') { await p.keyboard.press('KeyM'); await p.waitForTimeout(300); await p.keyboard.press('KeyM'); }
-    await p.screenshot({path: path.join(OUT, mode + '.png')});
+    await p.screenshot({path: path.join(OUT, mode + '.png')}); await lose(p, mode);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await p.close();
-  }
+  };
+  const list = ['explore', 'royale', 'team', 'brawl', 'quick']; await Promise.all([1, 2, 3].map(async () => { while (list.length) await one(list.shift()); }));   // three at a time
   {
     const p = await page('test', {viewport: {width: 1280, height: 760}});
     await p.goto(URL); await p.waitForTimeout(800);

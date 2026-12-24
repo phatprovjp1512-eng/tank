@@ -30,7 +30,7 @@
     'hiep-si': [255, 228, 150],
     'vong-dao': [150, 236, 205]
   };
-  const rimCache = {};
+  const rimCache = {}; (globalThis.Repaint ??= []).push(() => { for (const k in rimCache) delete rimCache[k]; });
   function sheetImage(ss, charKey, spec, rim = false) {
     const img = ss.images[spec.file];
     const rgb = rim && RIM_BY_CHAR[charKey];

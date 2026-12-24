@@ -88,14 +88,13 @@
     yield* t.until(() => t.heroes().some(h => h.alive && h.x > mid.x - 330 && h.x < mid.x + 420));
     t.bark('be', 'Coi chừng! Nhớt đứng sát nhau là dính lại thành con lớn!');
     const w = d.wave(['nhot', 'nhot', 'nhot', 'nhot', 'thobat', 'nhot', 'thobat'], [P.gia, {x: mid.x + 120, y: mid.y + 180}], {hi: 220, gap: 0.35});
-    yield* t.count('Tách chúng ra, đừng để gộp', w);
+    yield* t.count('Dẹp bầy nhớt giữa thung lũng', w);
     t.prize();
     t.goal('Nhảy nấm bay qua sông mứt', P.pa0, P.pb0);
     const over = h => h.alive && !h.hop && h.x / T >= 60 + Math.round(Math.sin(Math.floor(h.y / T) * 0.42) * 1.3);
     yield* t.until(() => t.heroes().some(over));
     d.rest(t.heroes().find(over), 'Bên kia sông');
     t.bark('be', 'Qua được rồi! Cung của mẹ ở phía trước.');
-    t.note('Còn 2 hũ mứt ở hai đầu Rừng Kẹo và Kho Mứt');
     t.goal('Tới Cung Vua Nhớt', P.cua);
     yield* t.arrive(P.cua, 150);
     d.rest(P.cua, 'Cửa Cung');
@@ -180,7 +179,7 @@
     yield* t.say('chutu', 'Tui là Tư, chở hàng đường dài. Thùng này là đồ khô.');
     yield* t.say('thung', 'Khò… khò…');
     yield* t.say('chutu', 'Giấy ghi đồ khô thì tui nói đồ khô. Đi thôi, trời sắp tối.');
-    walk('Đi cạnh xe trâu tới Bến Đá'); t.note('Xe dừng khi không có ai ở gần, hoặc khi có quái');
+    walk('Đi cạnh xe trâu tới Bến Đá');
     const tree = d.thing('cay', P.cay.x + 40, P.cay.y, {cut: 0});
     yield* drive([...R.main.slice(1, 2), {x: P.cay.x - 90, y: P.cay.y + 10}]);
     yield* t.say('cuop', 'Đứng lại! Cây này tụi tao đốn. Muốn qua thì trả tiền.');
@@ -208,7 +207,7 @@
     } else {
       walk('Men theo bờ sông');
       yield* drive(R.river.slice(1, 3));
-      v = d.wave(['cuopna', 'cuopna', 'cuop', 'cuopna'], [{x: xe.x + 300, y: xe.y - 150}, {x: xe.x - 60, y: xe.y - 260}], {hi: 90}); yield* t.count('Chúng bắn từ xa! Áp sát', v);
+      v = d.wave(['cuopna', 'cuopna', 'cuop', 'cuopna'], [{x: xe.x + 300, y: xe.y - 150}, {x: xe.x - 60, y: xe.y - 260}], {hi: 90}); yield* t.count('Chúng bắn từ xa! Giữ xe', v);
       t.prize(); d.heal(1); t.bark('chutu', 'Nghỉ một chút, uống miếng nước rồi đi tiếp.'); walk('Men theo bờ sông');
       yield* drive(R.river.slice(3, 5));
       v = d.wave(['cuopna', 'cuop', 'cuopna', 'cuop', 'cuopna'], round(4, 380), {hi: 60}); yield* t.count('Bị vây hai đầu, giữ xe!', v);
@@ -360,7 +359,7 @@
     mam.safe = true; t.prize(); yield* t.wait(0.4);
     yield* t.say('thuytruong', 'Cột buồm gãy rồi, chúng hết chạy. Hạ ván, qua bên đó hỏi cho rõ.', t.many > 2 ? 'Ván treo bằng hai cái tời. {N} người chia hai bên, quay một lượt, lệch nhau là ván rớt xuống biển.' : 'Ván treo bằng hai cái tời. Mỗi người một cái, quay một lượt, lệch nhau là ván rớt xuống biển.');
     const toi = winches(d, [{x: P.van0.x + 150, y: P.van0.y + 92}, {x: P.van1.x + 150, y: P.van1.y + 92}]);
-    yield* t.together('Quay hai cái tời, hạ ván', toi.at, {secs: 1.8, note: t.many > 2 ? 'Chia nhau đứng hai bên tời' : 'Mỗi người một tời', each: (w, by) => { toi.turn(w, by); ship.planks = Math.max(0.01, w.p); }});
+    yield* t.together('Quay hai cái tời, hạ ván', toi.at, {secs: 1.8, each: (w, by) => { toi.turn(w, by); ship.planks = Math.max(0.01, w.p); }});
     ship.planks = 1; d.plan.planks.forEach(k => d.unbolt(k)); d.e.emit('dap', P.van0, -1); d.e.emit('dap', P.van1, -1);
     // Whoever holds that deck can pull the planks in; the Captain of ours lays them again.
     t.also((function* () { for (;;) { ship.planks = Math.max(0, Math.min(1, ship.planks + (d.ring.on ? -1 : 1) * t.dt / 0.7)); yield; } })());
@@ -402,7 +401,7 @@
       yield* t.seal('noc', 'Rút ván lên! Bản đồ chưa trả thì không ai được về!'); d.onWipe = again;
       t.gone(noc); const m = d.chief('noc', P.noc.x, P.noc.y, null, 1); m.spare = true;
       bacu.to = {x: P.sang1.x, y: P.sang1.y}; bacu.pace = 160;
-      t.goal('Hạ Cá Nóc. Dụ hắn lăn vào cột buồm cho xì hơi');
+      t.goal('Hạ Thuyền Trưởng Cá Nóc');
       yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
       const at = {x: m.p.x, y: m.p.y}; d.remove(m); const f = t.folk('noc', at.x, at.y, {name: 'Thuyền Trưởng Cá Nóc', big: 1, act: 'so'});
       bacu.to = {x: at.x - 60, y: at.y + 34}; bacu.pace = 300; yield* t.until(() => !bacu.to, 5); f.tied = 1;
@@ -451,9 +450,9 @@
         else { if (f) d.unward(f); const n = fences[g.id] = d.protect('rao', 'Rào ' + g.name, g.at.x, g.at.y, 230, {wide: g.wide, tall: g.tall, r: 30, gate: g.id}); n.lost = () => { line.up = 0; t.bark('truonglang', g.name + ' vỡ rồi!'); }; line.up = 1; line.w = n; }
         d.e.emit('dap', s, 0); yield;
       }});
-      const pit = t.put({x: g.trap.x, y: g.trap.y, act: 'Gài bẫy (2 gỗ)', secs: 0.8, r: 58, stay: true, main: false, run: function* (s) {
+      const trap = d.thing('bay', g.trap.x, g.trap.y), pit = t.put({x: g.trap.x, y: g.trap.y, act: 'Gài bẫy (2 gỗ)', secs: 0.8, r: 58, stay: true, main: false, run: function* (s) {
         s.p = 0; if (wood < 2) { d.e.emit('go', s, 0, 'THIẾU GỖ'); return; }
-        wood -= 2; show(); d.traps.push({x: g.trap.x, y: g.trap.y, off: 0, back: 7}); s.off = true; d.e.emit('sapbay', s, -1); yield;
+        wood -= 2; show(); d.unthing(trap); d.traps.push({x: g.trap.x, y: g.trap.y, off: 0, back: 7}); s.off = true; d.e.emit('sapbay', s, -1); yield;
       }});
       jobs.push(spot, pit);
     }
@@ -463,7 +462,7 @@
     yield* t.say('beti', 'Đêm nào con cũng nghe tụi nó khóc. Con nói mà không ai tin.');
     yield* t.say('truonglang', 'Cột cái nhà chung bị húc xiêu hồi hôm. {Cậu ra cái tời|Chia nhau đứng hai bên tời}, quay cho nó thẳng lại đã.');
     const toi = winches(d, [{x: P.dinh.x - 244, y: P.dinh.y + 26}, {x: P.dinh.x + 196, y: P.dinh.y + 26}]);
-    yield* t.together('Dựng thẳng cột cái Nhà Chung', toi.at, {secs: 1.6, note: t.many > 2 ? 'Chia nhau đứng hai bên tời' : 'Mỗi người một tời', each: toi.turn});
+    yield* t.together('Dựng thẳng cột cái Nhà Chung', toi.at, {secs: 1.6, each: toi.turn});
     dinh.max += 160; dinh.hp = dinh.max; d.e.emit('dap', P.dinh, -1); d.e.emit('go', {x: P.dinh.x, y: P.dinh.y - 60}, 0, 'NHÀ CHUNG CHẮC HƠN'); toi.off();
     yield* t.say('truonglang', 'Cột đứng được rồi. Giờ gom gỗ đi, trời sắp tối.', 'Mỗi cái rào ba khúc, mỗi cái bẫy hai khúc. Dựng xong thì đánh kẻng.');
     let go = false; const gong = t.put({x: P.truong.x + 60, y: P.truong.y + 6, act: 'Đánh kẻng cho đêm xuống luôn', secs: 0.8, r: 56, run: function* () { go = true; yield; }}); d.thing('keng', P.truong.x + 60, P.truong.y - 14);
@@ -495,7 +494,7 @@
     yield* t.say('truonglang', 'Trốn cái gì thì cũng chạy qua làng này. Mở cổng ra là mất nhà.');
     const k = yield* t.ask('beti', 'Mở cổng cho tụi nó chạy qua đi! Con chắc mà!', [{t: 'Mở hai cổng', s: 'Rào Đông, rào Tây hạ xuống hết'}, {t: 'Đóng chặt, giữ làng', s: 'Cái gì tới thì đánh cái đó'}]);
     if (k === 0) {
-      jobs.forEach(q => t.drop(q)); yield* t.together('Mở cổng Tây và cổng Đông cùng một lúc', t.spread([d.inside(west.x + 84, west.y, 20), d.inside(east.x - 84, east.y, 20)], {wide: 74}), {secs: 0.9, r: 62, note: 'Chia nhau: người cổng Tây, người cổng Đông'});
+      jobs.forEach(q => t.drop(q)); yield* t.together('Mở cổng Tây và cổng Đông cùng một lúc', t.spread([d.inside(west.x + 84, west.y, 20), d.inside(east.x - 84, east.y, 20)], {wide: 74}), {secs: 0.9, r: 62});
       for (const g of ['tay', 'dong']) { const f = fences[g]; if (f) { f.alive = false; d.unward(f); } } for (const q of d.things('rao')) if (!q.side) q.up = 0;
       dinh.safe = true; t.goal('Đứng nép vào, để chúng chạy qua'); t.bark('beti', 'Đứng nép vô đi, đừng chắn đường tụi nó!'); d.e.emit('gam', P.ra0, -1);
       for (let n = 0; n < 12; n++) { const f = beast(t, pick(['huc', 'huc', 'nhen', 'giap', 'doi']), P.ra0.x - 40, P.ra0.y + roll(-120, 120), {speed: 260, wing: true, y0: 0}); t.also((function* () { yield* t.walk(f, 25 * T, 24 * T + roll(-90, 90), 300); yield* t.walk(f, 47 * T, 30.5 * T + roll(-60, 90), 300); yield* t.walk(f, P.ra1.x, P.ra1.y + roll(-100, 100), 300); t.gone(f); })()); yield* t.wait(0.32); }
@@ -526,7 +525,7 @@
       t.goal('Ra Rìa Rừng Tây, chặn nó ở ngoài làng', P.ra0); yield* t.until(() => t.heroes().some(h => h.alive && d.within(h)));
       yield* t.seal('truonglang', 'Đẩy xe ra chặn đường! Không cho nó vô làng!'); d.onWipe = () => t.bark('truonglang', 'Kéo được mấy người về rồi. Nó chưa đi đâu, đỡ đau thì ra lại.'.replace('mấy người', t.many > 1 ? 'mấy người' : 'cậu'));
       const m = d.chief('hucchua', P.ra0.x - 420, P.ra0.y, null, 1); m.spare = true;
-      t.goal('Bọ Húc Chúa! Dụ nó húc vào đá, vào bẫy');
+      t.goal('Chặn Bọ Húc Chúa');
       t.also((function* () { yield* t.wait(15); if (!m.yielded) t.bark('beti', 'Đừng đánh nó mạnh quá! Nó đang tìm cái gì đó!'); })());
       yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
       const at = {x: m.p.x, y: m.p.y}; d.remove(m); beast(t, 'huc', at.x, at.y, {scale: 3, name: 'Bọ Húc Chúa'});
@@ -565,20 +564,20 @@
       for (const m of [...d.mobs]) if (!m.calm) d.remove(m);
       d.later = []; d.waiting = []; for (const w of d.waves || []) w.left = 0;
       for (const [n, from] of posts) if (!d.mobs.some(m => m.round === beats[n]) && gap(beats[n][from], d.camp) > 420 && d.mobs.length < 9) d.guard(beats[n], from);
-      d.alarmed = false; d.stealth = true; calls = 0; t.note('Lính tưởng xong chuyện, lại đi tuần. Lần này đi nhẹ hơn');
+      d.alarmed = false; d.stealth = true; calls = 0; t.bark('toi', 'Lính tưởng xong chuyện, đi tuần lại rồi. Lần này đi nhẹ hơn.');
     };
     let calls = 0;
     d.thing('khoa', P.khoa.x, P.khoa.y); const so = d.thing('so', P.so.x, P.so.y), gold = d.thing('vang', P.vang.x, P.vang.y), pot = d.thing('lo', P.lo.x, P.lo.y, {lit: 0});
     const gate = [d.thing('cua', P.cua0.x, P.cua0.y - 50, {shut: 1}), d.thing('cua', P.cua1.x, P.cua1.y - 50, {shut: 1})];
     d.onAlarm = () => {
-      d.e.emit('dem', P.doi, -1, 'BỊ PHÁT HIỆN! CẢ PHỦ THỨC'); t.bark('linh', 'Có trộm! Có trộm!'); t.note('Bị thấy rồi. Lính sẽ kéo tới tiếp, đi cho nhanh!');
+      d.e.emit('dem', P.doi, -1, 'BỊ PHÁT HIỆN! CẢ PHỦ THỨC'); t.bark('linh', 'Có trộm! Có trộm!');
       t.also((function* () { for (; calls < 1 + Math.min(2, d.party) && !d.over; calls++) { yield* t.wait(calls ? 16 : 7); if (d.over || !d.alarmed) return; const h = d.standing()[0]; if (h) d.wave(d.party > 1 ? ['linh', 'linh', 'linh'] : ['linh', 'linh'], h, {lo: 330, hi: 520, gap: 0.3}); } })());
     };
     yield* t.wait(0.4);
     yield* t.say('toi', 'Phủ Bá Hộ đây rồi. Tường cao, lính cầm đèn đi khắp sân. Dưới khe cửa sau có nhét một mảnh giấy.');
     yield* t.say('nho', 'Cửa sau tôi không khoá. Cuốn sổ ở phòng sách, chìa treo trong nhà lính.', 'Đừng để ánh đèn chạm vào người. Đừng đánh thức ai.');
     if (t.many > 1) t.bark('ban', '{N} người đi hàng một, giữ khoảng cách. Đừng ai chạy.');
-    t.goal('Lẻn vào Nhà Lính, lấy chìa khoá', P.khoa); t.note('Đứng trong bụi thì lính khó thấy. Đánh từ phía sau là hạ ngay, không ai nghe');
+    t.goal('Lẻn vào Nhà Lính, lấy chìa khoá', P.khoa);
     yield* t.use({x: P.khoa.x, y: P.khoa.y + 16, act: 'Lấy chìa khoá', secs: 0.8, r: 64, run: function* () { d.unthing(d.things('khoa')[0]); d.e.emit('go', P.khoa, 0, 'CHÌA KHOÁ'); yield; }});
     d.rest(P.khoa, 'Nhà Lính');
     const unlock = (k, act, main) => ({x: P['cua' + k].x, y: P['cua' + k].y, act, secs: 1, r: 70, main, run: function* () { d.unbolt(locks[k]); gate[k].shut = 0; d.e.emit('mocua', gate[k], 0); yield; }});
@@ -591,7 +590,7 @@
     const cot = winches(d, [[33, 24.5], [46, 24.5], [33, 29.5], [46, 29.5]].map(([x, y]) => ({x: x * T + 20, y: y * T})), {chain: 1});
     // A lock with a meaning: the old smith (the hunt `lo`) made it so that one man alone can never open it.
     t.bark('nho', 'Phòng sách còn bốn then sắt, xích treo ở bốn cột Đại Sảnh. Cả bốn sợi cùng kéo thì then mới lên.', 6);
-    yield* t.together('Kéo bốn sợi xích ở Đại Sảnh', cot.at, {secs: 1.4, note: t.many > 4 ? 'Chia nhau bốn cột. Lính đi qua rồi hãy kéo' : 'Mỗi người một cột. Lính đi qua rồi hãy kéo', each: cot.turn});
+    yield* t.together('Kéo bốn sợi xích ở Đại Sảnh', cot.at, {secs: 1.4, each: cot.turn});
     yield* unlock(0, '', true).run(); d.e.emit('go', P.cua0, 0, 'THEN CỬA ĐÃ LÊN');
     t.bark('toi', 'Mắt xích đóng dấu xưởng rèn của Hội. Ông thợ già cố ý làm vậy: một mình ông chủ thì mở không nổi.', 5.5);
     t.goal('Lấy cuốn sổ nợ', P.so);
@@ -679,7 +678,7 @@
     yield* t.say('manx', 'Cửa ra sân không có khoá. Bóng của mỗi người đứng chờ sẵn bên kia.', 'Đứng vào dấu chân, nhìn thẳng vào nó. Đủ mọi người thì cửa mở.');
     // One pair of footprints for everybody, and across the gate one shadow for each.
     const many = Math.max(4, t.many), four = t.spread([[58.4, 21.9], [59.4, 23.7], [59.4, 25.6], [58.4, 27.4]].map(([x, y]) => d.inside(x * T, y * T, 18)), {wide: 78}).sort((a, b) => a.y - b.y), wing = n => n - (many - 1) / 2, twins = four.map((q, n) => t.folk('bong' + n, 64.1 * T - Math.abs(wing(n)) * 64 / many + (many > 5 && n % 2 ? 46 : 0), (24.64 + wing(n) * 3.44 / many) * T, {sheet: 'h', kind: t.heroes()[n % t.heroes().length].tankId, shade: true, a: Math.PI, name: ''}));
-    yield* t.together('Đứng đối mặt với bóng của mình', four, {secs: 1.6, look: 'da', note: 'Mỗi người một dấu chân', each: w => w.list.forEach((q, n) => { if (q.on) { twins[n].kind = q.on.tankId; twins[n].act = 'lam'; } else twins[n].act = 'dung'; })});
+    yield* t.together('Đứng đối mặt với bóng của mình', four, {secs: 1.6, look: 'da', each: w => w.list.forEach((q, n) => { if (q.on) { twins[n].kind = q.on.tankId; twins[n].act = 'lam'; } else twins[n].act = 'dung'; })});
     d.unbolt(d.plan.locks[0]); d.e.emit('mocua', P.cong, 0); d.rest(P.cong, 'Trước Gương');
     twins.forEach((f, n) => t.also((function* () { yield* t.walk(f, P.guong.x + wing(n) * 160 / many, P.guong.y + 40, 190); t.gone(f); })()));
     let safe = null;
@@ -694,12 +693,12 @@
     yield* t.seal('bong', 'Gương khép lại rồi. Gặp {tôi|tụi tôi} xong mới về được.'); d.onWipe = () => t.bark('manx', 'Đứng dậy được không? Gương còn mở, {bóng của bạn|cái bóng} vẫn đứng đó chờ.');
     // It wears the face of everybody in turn (trek.js: bongchu), and fights the way that face does.
     const m = d.chief('bongchu', P.guong.x - 60, P.guong.y + 90, null, 1); m.p.hero = mine(); m.faces = t.party.map(p => p.tankId); m.spare = true;
-    if (t.many > 1) t.note('Nó mang mặt ai thì đánh y như người đó');
+    if (t.many > 1) t.also((function* () { yield* t.wait(6); if (!m.yielded && !m.gone) t.bark('ban', 'Nó đổi mặt liên tục! Mượn mặt ai là đánh y như người đó!'); })());
     t.goal(k ? 'Đánh bại {bóng của bạn|cái bóng chung}. Mỗi lần Mận đọc tên nó là nó khựng lại' : 'Đánh bại {bóng của bạn|cái bóng chung}, che cho Mận');
     if (k) t.also((function* () { while (!m.yielded && !m.gone) { yield* t.wait(roll(9, 12)); if (m.yielded || m.gone) return; t.bark('manx', pick(['Nhiệm vụ của ngày hôm nay. Người nhận: Bóng.', 'Bóng, cấp S. Có người chọn bạn rồi.', 'Tôi đọc tên bạn đây. Bóng!'])); yield* t.wait(0.8); if (!m.gone) { d.crack(m, 30, true); d.e.damage(m.slot, -1, 30, {base: true}); } } })());
     yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
     const at = {x: m.p.x, y: m.p.y}, hero = m.p.hero || mine(); d.remove(m); d.things('guong')[0].crack = 1; const bong = t.folk('bong', at.x, at.y, {sheet: 'h', kind: hero, shade: true, name: 'Bóng Của Bạn'}); safe = null; t.v.bars = [];
-    t.note(''); yield* t.wait(0.8);
+    yield* t.wait(0.8);
     yield* t.say('bong', 'Lần đầu có người đọc tên {tôi|tụi tôi}.', '{Bạn|Mấy bạn} về đi. {Tôi|Tụi tôi} không chặn nữa.');
     if (k === 0) {
       yield* t.say('manx', 'Tôi nghe bên đó có tiếng người nói chuyện. Đi thôi.');
@@ -720,7 +719,7 @@
   S.ham = function* (t, d) {
     const s = d.s, stop = ['', 'Lên đây thôi. Mang về hai trang nhật ký.', 'Lên đây thôi. Mang về bốn trang nhật ký.'];
     let read = 0;
-    const page = function* (at, text, extra) { d.e.emit('mocong2', at, -1, 'TRANG NHẬT KÝ'); t.goal('Nhặt trang nhật ký', at); let got = false; const q = t.put({x: at.x, y: at.y, act: 'Đọc trang nhật ký', r: 84, main: true, page: true, run: function* () { yield* t.say('nhatky', ...[text].flat()); read++; got = true; if (extra) yield* t.purple('Giữa hai trang kẹp một mảnh giấy tím: “Cụ Rùa, cụ có nghe con không?” Chưa ai trả lời.'); }}); const f = d.floor; yield* t.until(() => got || d.floor !== f || s.phase === 'end'); t.drop(q); t.goal(''); };
+    const page = function* (at, text, extra) { d.e.emit('mocong2', at, -1, 'TRANG NHẬT KÝ'); t.goal('Nhặt trang nhật ký', at); let got = false; const q = t.put({x: at.x, y: at.y, act: 'Đọc trang nhật ký', r: 84, main: true, lit: 'trang', run: function* () { yield* t.say('nhatky', ...[text].flat()); read++; got = true; if (extra) yield* t.purple('Giữa hai trang kẹp một mảnh giấy tím: “Cụ Rùa, cụ có nghe con không?” Chưa ai trả lời.'); }}); const f = d.floor; yield* t.until(() => got || d.floor !== f || s.phase === 'end'); t.drop(q); t.goal(''); };
     yield* t.wait(0.4);
     yield* t.say('rua', 'Người thợ săn đầu tiên của Hội xuống đây, hứa đi một ngày. Thấy cuốn nhật ký của nó thì đem về cho ta.', 'Phòng nào khoá cửa là trong đó có quái, dọn xong cửa mới mở.');
     for (let floor = 1; floor <= 3; floor++) {

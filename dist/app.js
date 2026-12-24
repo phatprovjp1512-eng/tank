@@ -285,6 +285,15 @@ function sound(type){
     case 'coi':tone(420,880,.75,.05,0,'sawtooth');tone(880,420,.75,.05,.75,'sawtooth');tone(424,888,.75,.03,.01,'square');tone(888,424,.75,.03,.76,'square');break;
     case 'sapcua':tone(120,32,.5,.13,0,'square');hiss(900,90,.3,.13);tone(300,90,.09,.06,0,'sawtooth');hiss(2600,700,.06,.05,.12);break;
     case 'timdap':tone(62,44,.13,.13,0,'sine');tone(56,40,.16,.1,.2,'sine');break;
+    // Something at the hole in the door: the breath before it, the blow. The gasp of whoever saw it. A sob. Something useless in a drawer.
+    case 'giatminh':if(matchMedia('(prefers-reduced-motion: reduce)').matches){tone(180,60,.5,.05,0,'sawtooth');break}
+      tone(96,24,1.3,.22,0,'sawtooth');hiss(5200,300,.5,.24);[1480,1571,1975,2093].forEach((v,i)=>{tone(v,v*1.06,.8,.04,.005*i,'sawtooth');tone(v*.5,v*.47,.9,.03,.01*i,'square')});tone(48,30,1.8,.16,.12,'sine');hiss(700,120,1.2,.1,.2);break;
+    case 'hithot':hiss(700,2600,.2,.08);tone(420,820,.16,.02,0,'triangle');break;
+    case 'nac':[0,.24,.6].forEach((d,i)=>{const v=520+Math.random()*120;tone(v*1.18,v*.82,.16,.022,d,'triangle');hiss(1500,700,.12,.02,d+.1)});break;
+    case 'run':for(let k=0;k<7;k++)hiss(2100,1500,.03,.03,k*.06);break;
+    case 'luc':hiss(900,2200,.11,.05);tone(260,190,.05,.03,.02,'square');hiss(1700,700,.13,.04,.14);tone(190,240,.06,.03,.26,'square');break;
+    case 'rotdo':tone(1150,820,.05,.03,0,'triangle');tone(860,600,.06,.025,.09,'triangle');hiss(1500,500,.07,.03,.02);break;
+    case 'nay':tone(170,330,.4,.05,0,'sawtooth');hiss(500,1500,.35,.06);tone(120,60,.2,.1,.42,'square');hiss(2600,400,.3,.12,.42);tone(700,240,.12,.05,.44,'square');break;
     case 'gocua':[0,.17,.34].forEach(d=>{tone(210,120,.07,.07,d,'square');hiss(800,300,.04,.05,d)});break;
     case 'giay':hiss(3800,1600,.12,.045);hiss(2600,4400,.16,.04,.1);hiss(4200,1500,.2,.035,.26);break;
     case 'chan':hiss(1100,420,.2,.035);break;
@@ -1889,7 +1898,6 @@ zone.onlostpointercapture=zone.onpointercancel=e=>{
 const telling=()=>{const v=state?.tale;return playing&&!paused&&!modal.open&&!!(v?.line||v?.ask)};
 // What is in reach of you: a guest works it out from the same list the host has.
 const taleSpot=()=>{const v=state?.tale;return v&&!v.held?v.spots?.[Tale.within(state,me)]||null:null};
-const taleBusy=()=>!!state?.tale?.busy?.some(b=>b.i===me);
 // The story, for TaleUI and the keys: the host's own (tale.js), or for a guest what they are shown of
 // it and a word to the host for every press.
 const guestTale={
@@ -2490,7 +2498,7 @@ function openBook(){
   panel('Sổ tay','<div class="book">'+
     part('Đang làm','<p class="now">'+plainText(v.goal||'Nghe mọi người nói đã.')+'</p>'+(v.why?'<p class="why"><b>Vì sao?</b> '+plainText(v.why)+'</p>':'')+(v.note?'<p class="why"><b>Cách làm:</b> '+plainText(v.note)+'</p>':''))+
     part('Chuyện tới giờ','<p>'+plainText(at.soFar||job.text)+'</p>')+
-    part('Đã biết'+(known.length?' <b>'+known.length+'</b>':''),known.length?'<ul>'+known.map(c=>'<li><strong>'+c.name+'</strong> '+c.means+'</li>').join('')+'</ul>':job.parts?'<p>Chưa ghi được gì. Lại gần thứ gì có mũi tên vàng thì xem được.</p>':'')+
+    part('Đã biết'+(known.length?' <b>'+known.length+'</b>':''),known.length?'<ul>'+known.map(c=>'<li><strong>'+c.name+'</strong> '+c.means+'</li>').join('')+'</ul>':job.parts?'<p>Chưa ghi được gì.</p>':'')+
     part('Vừa nghe',TaleUI.log.length?'<ul class="said">'+TaleUI.log.slice(-8).map(l=>'<li><b style="color:'+l.color+'">'+plainText(l.name)+'</b> '+plainText(l.text)+'</li>').join('')+'</ul>':'')+
     '</div><button class="yellow" id="resume">Đóng sổ, chơi tiếp</button>',()=>{hide();paused=false;lastTime=performance.now()});
   modal.scrollTop=0;$('resume').onclick=()=>dismiss();
@@ -2513,7 +2521,7 @@ function pause(){
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
   panel(job?(state.tale.rank&&job.parts?job.name:job.title):net?'Trận trực tuyến':mapOpts.bossTest?'Tạm dừng · Test Quái Trùm':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
-      job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p>'+(state.tale.why?'<p class="note"><b>Vì sao?</b> '+plainText(state.tale.why)+'</p>':'')+'<p class="note"><b>Mách:</b> '+Quests.at(job.id,state.tale.ch).hint+'</p>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+      job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p>'+(state.tale.why?'<p class="note"><b>Vì sao?</b> '+plainText(state.tale.why)+'</p>':''):'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
     (!net?run?'<button id="to-inn">'+(padOn?'Bỏ về Hội':'Bỏ dở, về Hội (vẫn giữ nhiệm vụ)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
@@ -2626,21 +2634,13 @@ function dungeonRows(list){
   });
 }
 // What to do right now, when it is not simply fighting on.
-// The same while a story is told: how to read on, what the thing in front of you does.
+// While a story is told only how to read on: what to look for, and where, is for the players to find out.
 function taleTip(s,p){
-  const v=s.tale,q=Quests.at(v.quest,v.ch),spot=taleSpot();
+  const v=s.tale;
   if(v.held)return [v.ask?(touch.matches?'Chạm để chọn':'Bấm 1, 2, 3 hoặc nhấp để chọn'):touch.matches?'Chạm để đọc tiếp':'E, Space hoặc nhấp chuột để đọc tiếp','#ffe27a'];
   if(v.ask)return [touch.matches?'Chạm một câu trả lời, trận vẫn tiếp tục':'Bấm 1 hoặc 2 để trả lời, trận vẫn tiếp tục','#ffe27a'];
   if(!p.alive)return null;
-  if(taleBusy())return ['Đứng yên một chút…','#ffe27a'];
-  if(spot)return [(touch.matches?'Nút lớn: ':'E: ')+spot.act.toLowerCase(),'#ffe27a'];
-  const beds=(s.dg?.trek?.things||[]).find(o=>o.k==='phong'),mine=beds&&s.dg.trek.things.some(o=>o.k==='giuong'&&o.in===me+1);   // Phòng Số 4: how a bed works
-  if(mine&&(beds.red||beds.eye||s.dg.trek.things.some(o=>o.hide)))return[touch.matches?'Nằm yên, đừng đẩy cần':'Nằm yên, đừng bấm phím đi','#ffcf40'];
-  if(beds?.red)return['Đi vào một cái giường trống là nằm xuống','#ffcf40'];
-  if(beds?.so)return['Việc thật: về được tới nhà','#d9b8ff'];
-  if(beds?.night)return[beds.hall?'Đi theo bảng LỐI RA ở cuối hành lang':v.goal.startsWith('Tìm')?'Then nằm ngoài cửa. Cần thứ gì dài, đút lọt cái lỗ tròn':'Cánh cửa có một lỗ tròn, lại gần nhìn thử',''];
-  if(v.note)return[touch.matches?'Chưa rõ chuyện gì? Bấm nút cuốn sổ ở góc trên':'Chưa rõ chuyện gì? Bấm J mở sổ tay',''];
-  return s.dg?.hunt?.trek&&!s.dg.stairs?[q.hint,'']:null;
+  return null;
 }
 function dungeonTip(s,p){
   const told=s.tale?taleTip(s,p):null;if(told)return told;
@@ -2649,12 +2649,13 @@ function dungeonTip(s,p){
   const friend=s.players.find(q=>!q.alive&&q.team==='hero'&&!q.away&&q!==p);
   if(friend)return [near(friend,60)?'Đang cứu '+friend.name+'…':friend.name+' đang gục · đứng cạnh để cứu','#8dffb0'];
   if(d.stairs)return [d.hunt?'Hạ được rồi! Cả đội đứng vào cổng để về Hội':'Trùm đã gục · nhặt đồ rồi cả đội đứng vào cầu thang để xuống tầng','#8df2ff'];
+  if(s.tale&&(!d.hunt||d.hunt.trek))return null;
   if(d.hunt){
     if(d.boss>=0&&d.hunt.traps.some(q=>!q.off&&near(q,520)))return ['Dụ trùm giẫm vào bẫy sắt có vòng vàng, nó sẽ kẹt lại','#ffe27a'];
     const calm=!s.players.some(q=>q.alive&&q.tankId==='mob'&&!q.mood&&near(q,560));
     if(calm&&s.players.some(q=>q.alive&&q.mood===2&&near(q,330)))return ['Con kia đang ngủ · lại gần nhẹ thôi, nhát đầu đau gấp ba','#cfe6ff'];
     if(calm&&s.players.some(q=>q.alive&&q.mood&&q.mood<4&&near(q,330)))return ['Nó chưa thấy bạn · nấp trong bụi, đánh lén đau gấp đôi','#ffe27a'];
-    if(!d.hunt.known)return ['Đi theo dấu chân và mũi tên vàng để tìm con trùm'+(touch.matches?'':' · M xem bản đồ'),''];
+    if(!d.hunt.known)return ['Lần theo dấu chân để tìm con trùm'+(touch.matches?'':' · M xem bản đồ'),''];
     if(!d.hunt.met)return ['Ổ của nó chỉ có một lối vào · đánh rồi là lối đó bị bít, chuẩn bị xong hãy vào',''];
     return null;
   }
@@ -2701,6 +2702,7 @@ function syncScoreCard(el,p,hearts=0,points=p?.score){
 // A length of time only ever says how much is left; the most it has been since it began is the whole.
 const fresh=()=>({top:{},cd:0,hp:null,hero:'',busy:false});
 let gauge=fresh();
+(globalThis.Repaint??=[]).push(()=>{gauge.hero=''});   // the face on your card is a painted picture too
 function share(key,left){
   if(!(left>0)){gauge.top[key]=0;return 0}
   gauge.top[key]=Math.max(gauge.top[key]||0,left);return left/gauge.top[key];
@@ -3112,7 +3114,7 @@ function turn(now){
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       if(state.tale){
-        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'?'chu':n),hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
+        TaleUI.sync(state,{dt,sound:n=>{sound(n==='noi'?'chu':n);if(n==='giatminh')buzz(180)},hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
         if(engine&&state.tale.onto&&!finished){turnPage();return true}
       }
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).

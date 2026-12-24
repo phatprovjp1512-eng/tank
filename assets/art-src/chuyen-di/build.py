@@ -73,7 +73,7 @@ def thing(name):
     if name == 'ghelai':
         return ghe.empty_chair()
     if name[:5] == 'ghe07' and int(name[5:]) in ghe.GUESTS:
-        return ghe.guest(int(name[5:]), thing('ghe070'))
+        return ghe.guest(int(name[5:]), thing('ghe070'), thing('ghe076'))
     brush.S = 8 if name in FINER else 4          # small things need the finer brush
     im = THINGS[name]().finish()
     return limit(im, 56 if im.width * im.height > 12000 else 40)

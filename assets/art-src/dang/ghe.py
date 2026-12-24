@@ -13,76 +13,58 @@ from PIL import Image  # noqa: E402
 import vai  # noqa: E402
 from dang import Sheet, stamp  # noqa: E402
 
-# number in the script (flight.js: ASLEEP): who, the blanket, how far the head has fallen (aside, down), hands on top
-GUESTS = {1: ('khachd', 'luc', (1, 1), 0), 2: ('khacha', 'bacha', (-2, 1), 1), 3: ('khachb', 'dau', (2, 2), 0), 4: ('bacu', 'man', (-1, 1), 1), 5: ('bena', 'kem', (2, 2), 0),
-          7: ('khache', 'do', (-1, 2), 0), 8: ('khachc', 'bien', (2, 1), 0), 9: ('khachf', 'kaki', (1, 2), 1), 10: ('khachg', 'trang', (-2, 1), 0)}
+# number in the script (flight.js: ASLEEP): who, the blanket, how far the head has fallen (forward, down), how high the blanket is pulled
+GUESTS = {1: ('khachd', 'luc', (1, 1), 0), 2: ('khacha', 'bacha', (2, 2), 1), 3: ('khachb', 'dau', (-2, 0), 0), 4: ('bacu', 'man', (2, 2), 2), 5: ('bena', 'kem', (-1, 1), 0),
+          7: ('khache', 'do', (-2, 1), 1), 8: ('khachc', 'bien', (1, 1), 2), 9: ('khachf', 'kaki', (2, 2), 0), 10: ('khachg', 'trang', (-1, 1), 1)}
+W, H = 74, 80                                                    # the picture of a seat (chuyen-di/bay.py: seat)
+FOOT = 47                                                        # where their shoes are: behind the shell, nobody sees them
 
 
-def blanket(p, who, tone, low, hands):
-    """From the chest over the knees to the edge of the seat: three folds that hang from the lap, a pale hem."""
-    out = {}
-    for j in range(low, 60):
-        w = 14 + min(3, (j - low) * 0.5) - (0.5 if (j - low) > 14 else 0)
-        for i in range(math.floor(p.c - w + 0.5), math.floor(p.c + w + 0.5)):
-            u = (i - p.c) / w
-            top = low + round(1.4 * math.sin(i * 0.42 + who)) + (2 if abs(u) > 0.8 else 0)
-            if j < top or (j > 57 and abs(u) > 0.92):
-                continue
-            n = 3 if u < -0.45 else 2 if u < 0.45 else 1
-            lap = (j - top) / 8
-            if lap < 0.9:
-                n = min(3, n + 1)                               # the lap lies flat and catches the light
-            for q, lean, start, long in ((-0.56, -0.010, 9, 14), (-0.1, 0.004, 12, 20), (0.44, 0.012, 7, 11)):   # folds from the knees down, no two alike
-                d, s = (u - q - (j - low) * lean) * w, j - top - start
-                if 0 <= s < long:
-                    if -0.5 <= d < (1.5 if s > 2 else 0.5):
-                        n = max(0, n - 1)
-                    elif -1.5 <= d < -0.5:
-                        n = min(3, n + 1)
-            if j == top:
-                n = 4
-            elif j == top + 1:
-                n = 3
-            elif j == top + 2:
-                n = 1
+def blanket(who, tone, up):
+    """Over the knees, seen from the side: it lies flat on the lap and hangs down over the shell, longest at the knees."""
+    s, out = Sheet(W, H), {}
+    for i in range(29, 65):
+        u = (i - 29) / 35
+        knee = max(0, u - 0.84) / 0.16                           # past the knees it falls away
+        top = 40 - up * 2 + round(1.2 * math.sin(i * 0.5 + who) + 6 * knee ** 2) + (2 if u < 0.06 else 0)
+        end = 53 + round(4 * u + 2.0 * math.sin(i * 0.36 + who * 1.7) - 3 * knee ** 2) - (3 if u < 0.1 else 0)
+        for j in range(top, end + 1):
+            n = 4 if j == top else 3 if j < top + 5 else 1 if j == top + 5 else 2                  # flat on the lap, then over the edge
+            if j > top + 5:
+                for q, lean in ((0.2, 0.05), (0.5, 0.02), (0.78, -0.03)):
+                    d = i - 30 - q * 34 - (j - top) * lean
+                    n = max(0, n - 1) if -0.5 <= d < 0.6 else min(3, n + 1) if -1.6 <= d < -0.5 else n
+            if j >= end - 1:
+                n = 4 if j == end - 1 else 2                                                       # the pale hem
             out[i, j] = ('tam', n)
-    p.s.lay(out, True)
-    p.o['paint']['tam'] = vai.MAU[tone]
-    if hands:
-        for q in (-1, 1):
-            p.s.lay(stamp(['.SS.', 'SSss', 'dssk'], round(p.c + q * 4 - 2 + (q > 0)), low + 3 + (q > 0)), True)
+    s.lay(out, True)
+    return s.image({'tam': vai.MAU[tone]})
 
 
-def guest(n, seat):
-    """seat: the picture of the empty one, 60 x 76; back comes the same seat with somebody in it."""
-    who, tone, (dx, dy), hands = GUESTS[n]
+def guest(n, seat, shell):
+    """seat: the picture of the empty one; shell: its near side, which goes over whoever sits. Back comes the seat with somebody asleep in it."""
+    who, tone, (dx, dy), up = GUESTS[n]
     kid = who == 'bena'
-    p = getattr(vai, who)('truoc', 'ngu', 0)
-    rise = 5 if kid else p.n - 26                                # in a seat one sits higher than on the ground, long legs or short
-    p.s.p = {(x, y - rise): m for (x, y), m in p.s.p.items()}
-    p.n -= rise
-    # the head has fallen: everything above the neck moves aside, and down
-    neck = p.n + (1 if who != 'khachf' else 3)
-    s = Sheet()
-    up, body = {q: m for q, m in p.s.p.items() if q[1] < neck}, {q: m for q, m in p.s.p.items() if q[1] >= neck}
+    p = getattr(vai, who)('ben', 'ngu', 0)
+    neck, s = p.n + (1 if who != 'khachf' else 3), Sheet()       # the head has fallen: everything above the neck moves, forward or back, and down
+    head, body = {q: m for q, m in p.s.p.items() if q[1] < neck}, {q: m for q, m in p.s.p.items() if q[1] >= neck}
     s.lay(body, False)
-    s.lay({(x + dx, y + dy): m for (x, y), m in up.items()}, True)
-    p.s = s
-    low = p.n + (9 if kid else 8)
-    blanket(p, n, tone, low, hands)
+    s.lay({(x + dx, y + dy): m for (x, y), m in head.items()}, True)
     if kid:                                                      # the drawing she fell asleep over
         p.o['paint'].update(giay=vai.MAU['trang'], bien=vai.MAU['bien'], san=vai.MAU['vang'])
-        x0, y0 = round(p.c) - 7, low + 3
-        p.s.lay({(x0 + i, y0 + j): ('giay', 3 if i < 12 else 2) for i in range(14) for j in range(10)}, True)
-        p.s.lay({(x0 + i, y0 + j): ('bien', 2 + ((i + j) % 5 == 0)) for i in range(1, 13) for j in range(5, 9)}, False)
-        p.s.lay({(x0 + i, y0 + j): ('san', 3) for i, j in ((10, 2), (11, 2), (10, 3), (11, 3))}, False)
-        p.s.lay({(x0 + i, y0 + j): ('d', 2) for i, j in ((3, 5), (4, 5), (5, 5), (6, 5), (4, 4), (5, 3))}, False)
-    if who == 'khachg':                                          # paper handkerchiefs
-        p.o['paint'].update(giay=vai.MAU['trang'])
-        for i, j in ((-9, 5), (6, 7)):
-            p.s.lay(stamp(['.cc.', 'cccv', '.vv.'], round(p.c + i), low + j), True)
-    im = seat.copy()
-    im.alpha_composite(p.s.image(p.o['paint']), (2, 11))
+    im, who_ = seat.copy(), s.image(p.o['paint'])
+    box = who_.getbbox()
+    layer = Image.new('RGBA', (W, H))
+    layer.paste(who_, (37 - round(p.c), FOOT - box[3] - (6 if kid else 0)))
+    im.alpha_composite(layer)
+    im.alpha_composite(shell)
+    im.alpha_composite(blanket(n, tone, up))
+    if kid:
+        paper = Sheet(W, H)
+        paper.lay({(48 + i + j // 4, 32 + j): ('giay', 3 if i < 9 else 2) for i in range(11) for j in range(9)}, True)
+        paper.lay({(48 + i + j // 4, 32 + j): ('bien', 2 + ((i + j) % 5 == 0)) for i in range(1, 10) for j in range(5, 8)}, False)
+        paper.lay({(48 + i, 32 + j): ('san', 3) for i, j in ((7, 2), (8, 2), (7, 3), (8, 3))}, False)
+        im.alpha_composite(paper.image(p.o['paint']))
     return im
 
 
@@ -99,12 +81,12 @@ def main():
     import json
     base = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../sprites')
     book = json.load(open(os.path.join(base, 'manifest.json'), encoding='utf8'))['characters']['chuyen']['bay']
-    x, y, w, h = book['items']['ghe070']
-    seat = Image.open(os.path.join(base, book['file'])).convert('RGBA').crop((x, y, x + w, y + h))
+    sheet = Image.open(os.path.join(base, book['file'])).convert('RGBA')
+    seat, shell = [sheet.crop((x, y, x + w, y + h)) for x, y, w, h in (book['items'][k] for k in ('ghe070', 'ghe076'))]
     z = int(sys.argv[2]) if len(sys.argv) > 2 else 5
-    out = Image.new('RGBA', (64 * 5, 80 * 2), '#2b3a52')
+    out = Image.new('RGBA', (78 * 5, 84 * 2), '#2b3a52')
     for k, n in enumerate(GUESTS):
-        out.alpha_composite(guest(n, seat), (64 * (k % 5) + 2, 80 * (k // 5) + 2))
+        out.alpha_composite(guest(n, seat, shell), (78 * (k % 5) + 2, 84 * (k // 5) + 2))
     out.resize((out.width * z, out.height * z), 0).convert('RGB').save(sys.argv[1])
 
 

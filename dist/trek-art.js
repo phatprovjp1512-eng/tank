@@ -97,6 +97,7 @@ globalThis.TrekArt = {person, shadeOf, shadowHero};
 
 // Something small lying about.
 const small = {
+  bay: (c, q) => goods(c, 'bay1', q.x, q.y, 38, 27),   // a trap that lies ready, not set yet
   giot: (c, q, t) => goods(c, 'giot', q.x, q.y - Math.round(Math.abs(Math.sin(t * 4 + q.x)) * 3), 10, 12),
   gio: (c, q) => goods(c, 'gio', q.x, q.y, 28, 44),
   // The cake on its trolley: every strawberry is a real one and goes when it is gone.
@@ -115,10 +116,14 @@ const small = {
 // Where the twelve sit, the first one stays longest: the top, the middle, the foot of the cake.
 const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [19, -75], [-32, -56], [2, -48], [12, -49], [23, -52], [32, -56]];
 
+// Scenery that a story keeps among its things: never what somebody reaches for.
+// Two small places: one looks for oneself, and the map says nothing.
+const INDOORS = new Set(['nhakhach', 'maybay']);
+const SCENE = new Set(['phong', 'than', 'caubien', 'buonglai', 'lua', 'hoi', 'giot']);
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 
 Object.assign(P, {
-  dungeonStart(s) { hunt.dungeonStart.call(this, s); if (s.dg.hunt?.trek) { this.goalAt = 0; this.goalText = ''; this.noteAt = 0; } },
+  dungeonStart(s) { hunt.dungeonStart.call(this, s); if (s.dg.hunt?.trek) { this.goalAt = 0; this.goalText = ''; this.noteAt = 0; } this.headAt = null; if (this.rim) this.rim.key = ''; },
   propOff(p, s) { const sh = s.dg.trek?.ships.length ? s.dg.trek.ships.find(q => p.y / T < q.y1 + 1 && p.y / T >= q.y0) : null, sp = sh || s.plan.ships?.find(q => p.y / T < q.y1 + 1 && p.y / T >= q.y0); return !sp || sp.k === 'khach' ? [0, 0] : sp.on === false ? null : shipAt(sp, this.artTime || 0); },
   dungeonFocus(s, target) { const q = s.tale?.look; return q ? {x: q.x, y: q.y} : hunt.dungeonFocus.call(this, s, target); },
 
@@ -145,20 +150,18 @@ Object.assign(P, {
     hunt.dungeonGround.call(this, s, t, dt, inView);
   },
 
-  // Places where something can be done: a dashed ring on the ground each.
+  // Nothing on the ground says where to go: whoever comes near a thing sees it light up (touched). Only places for
+  // several people at once are marked, by the footprints on them.
   taleGround(s, t, inView) {
-    const c = this.ctx, v = s.tale;
-    if (v) (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 100)) return; const near = v.near === k, r = Math.min(46, q.r * .6) + (near ? 4 : 0); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.strokeStyle = near ? '#ffffff' : q.main ? '#ffcf40' : '#a9f0ff'; c.lineWidth = 3; c.setLineDash([12, 8]); c.lineDashOffset = -t * 26; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]);
-      // What it is, for whoever comes near; right at it the button says it (trekOver).
-      const p = s.players[this.me]; if (!near && !v.held && p && Math.hypot(p.x - q.x, p.y - q.y) < 330) this.outlined(q.act, q.x, q.y + r * .5 + 24, q.main ? '#ffe27a' : '#cfeeff', 11); });
-    // Places for several people at once: a ring each, filled by whoever stands in it, and how far the work is.
+    const c = this.ctx, v = s.tale, eye = s.players[this.me];
+    // Places for several people at once: the marks of two feet, which light up for whoever is near, and how far the work is.
     if (v?.plates) { const w = v.plates; for (const q of w.list) {
       if (!inView(q.x, q.y, 100)) continue;
-      const on = !!q.on, r = 40, beat = on || this.reduced ? 0 : Math.sin(t * 4) * 2;
+      const on = !!q.on, r = 34;
       if (w.look === 'da') goods(c, on ? 'dauchan1' : 'dauchan0', q.x, q.y + 6, 37, 21);
-      else if (!on) { c.fillStyle = 'rgba(20, 14, 26, .42)'; for (const f of [-1, 1]) { c.beginPath(); c.ellipse(q.x + f * 7, q.y + 1, 4, 6, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(q.x + f * 7, q.y + 11, 3, 3, 0, 0, TAU); c.fill(); } }
-      const ring = (a, color, wide) => { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.ellipse(q.x, q.y + 6, r + beat, (r + beat) * .5, 0, -Math.PI / 2, -Math.PI / 2 + a); c.stroke(); };
-      ring(TAU, INK, 7); ring(TAU, on ? '#3f7a3a' : '#ffcf40', 3); if (w.p > 0) ring(TAU * w.p, '#c8f58a', 4);
+      else if (!on) { const near = eye && Math.hypot(eye.x - q.x, eye.y - q.y) < 150; for (const [dy, tone] of near ? [[2, INK], [0, '#ffd640']] : [[0, 'rgba(20, 14, 26, .42)']]) for (const f of [-1, 1]) { c.fillStyle = tone; c.beginPath(); c.ellipse(q.x + f * 7, q.y + 1 + dy, 4, 6, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(q.x + f * 7, q.y + 11 + dy, 3, 3, 0, 0, TAU); c.fill(); } }
+      const ring = (a, color, wide) => { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, -Math.PI / 2, -Math.PI / 2 + a); c.stroke(); };
+      if (on && w.p > 0) { ring(TAU, INK, 7); ring(TAU * w.p, '#c8f58a', 4); }
     } }
   },
   // The island of Chạy Bo, which has no trek: what the story put there, and its people.
@@ -166,12 +169,39 @@ Object.assign(P, {
     this.taleGround(s, t, inView); const put = (x, y, pad, draw) => { if (inView(x, y, pad)) row.push([y, draw]); };
     for (const q of s.tale.things || []) this.trekThing(q, s, t, put, this.reduced);
     for (const f of s.tale.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, s.players[me]));
+    this.touched(s, me, t, row);
+  },
+  // ---- What is in reach lights up: a yellow line round the thing itself, the way small adventure games do it, and
+  // the button over it (trekOver). Which thing: the kind `lit` names, a painted one of that name (this.litPaint, flight-art.js),
+  // or simply the nearest. list: rows of [y, draw], sorted later: the line goes right over its own thing, under whoever stands before it.
+  touched(s, me, t, list) {
+    this.rimTop = null; const v = s.tale, p = s.players[me]; if (!v || v.held || !p?.alive) return;
+    let n = v.spots?.[v.near], far = 130; if (n?.off) n = null;
+    if (!n && v.plates && !v.plates.list.some(q => q.on && Math.hypot(q.x - p.x, q.y - p.y) < 34)) { far = 90; const at = v.plates.list.filter(q => !q.on && Math.hypot(q.x - p.x, q.y - p.y) < 130).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (at) n = {x: at.x, y: at.y, act: '', lit: {giuong: 'giuong', ghengoi: 'ghe', can: 'can'}[v.plates.look] || ''}; }
+    if (!n) return;
+    const paint = n.lit && this.litPaint?.[n.lit], tr = s.dg?.hunt?.trek && s.dg.trek, off = g => Math.hypot(g.x - n.x, g.y - 20 - n.y), order = (a, b) => off(a) - off(b);
+    let g = null, folk = false; if (!paint) {
+      const things = [...(tr?.things || []), ...(v.things || [])].filter(q => n.lit ? q.k === n.lit : !SCENE.has(q.k)).sort(order), who = v.folk.filter(f => !f.hide && (!n.lit || f.kind === n.lit)).sort(order);
+      g = things[0]; if (who[0] && (!g || off(who[0]) < off(g))) { g = who[0]; folk = true; } if (g && off(g) > (n.lit ? 420 : far)) g = null;
+    }
+    const at = paint ? paint(null, s, t, n) : g || n, key = n.lit + n.act + Math.round(at.x) + ':' + Math.round(at.y), R = 512, rim = this.rim ??= {src: Object.assign(document.createElement('canvas'), {width: R, height: R}), mask: canvas(R, R, () => {}), out: canvas(R, R, () => {}), key: '', at: 0};
+    if (rim.key !== key || t - rim.at > .12 || t < rim.at) {
+      const c = rim.src.getContext('2d', {willReadFrequently: true}), keep = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, R, R); c.imageSmoothingEnabled = false; rim.key = key; rim.at = t; rim.x = Math.round(at.x) - R / 2; rim.y = Math.round(at.y) - 390; c.translate(-rim.x, -rim.y); rim.foot = -1e9;
+      if (paint) paint(c, s, t, n);
+      else if (g) { this.ctx = c; try { if (folk) { const {tall} = g; this.trekFolk(g, t, null); g.tall = tall; rim.foot = g.y + 12; } else { const parts = []; this.trekThing(g, s, t, (x, y, pad, draw) => parts.push([y, draw]), this.reduced); parts.sort((a, b) => a[0] - b[0]); for (const [y, draw] of parts) { draw(); rim.foot = Math.max(rim.foot, y); } } } finally { this.ctx = keep; } }
+      else { const b = boxAt(c, at.x, at.y + 6); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { b('#fff', i * 34 - (i > 0 ? 14 : 0), j * 15 - 2, 14, 4); b('#fff', i * 34 - (i > 0 ? 4 : 0), j * 15 - (j > 0 ? 10 : 2), 4, 12); } }
+      const img = c.getImageData(0, 0, R, R), d = img.data; let top = R; for (let k = 3; k < d.length; k += 4) if (d[k] > 150) { d[k] = 255; d[k - 3] = 255; d[k - 2] = 214; d[k - 1] = 64; if (top === R) top = (k >> 2) / R | 0; } else d[k] = 0; rim.top = top;
+      rim.mask.getContext('2d').putImageData(img, 0, 0); const o = rim.out.getContext('2d'), ringed = r => { for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]) o.drawImage(rim.mask, Math.round(i * r), Math.round(j * r)); };
+      o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, R, R); ringed(5); o.globalCompositeOperation = 'source-in'; o.fillStyle = 'rgba(22, 16, 29, .85)'; o.fillRect(0, 0, R, R); o.globalCompositeOperation = 'source-over'; ringed(3); if (g || paint) { o.globalCompositeOperation = 'destination-out'; o.drawImage(rim.mask, 0, 0); }
+    }
+    this.rimTop = {x: at.x, y: rim.top < R ? rim.y + rim.top : n.y - 40, n};
+    list.push([rim.foot + .5, () => { const c = this.ctx, beat = this.reduced ? .5 : .5 + .5 * Math.sin(t * 5); c.save(); c.globalAlpha = .82 + .18 * beat; c.drawImage(rim.out, rim.x, rim.y); if (g || paint) { c.globalAlpha = .07 + .11 * beat; c.drawImage(rim.mask, rim.x, rim.y); } c.restore(); }]);
   },
 
   // ---- What stands
   dungeonActors(s, me, t, dt, inView) {
     const tr = s.dg.hunt?.trek && s.dg.trek;
-    if (!tr) { hunt.dungeonActors.call(this, s, me, t, dt, inView); return; }
+    if (!tr) { hunt.dungeonActors.call(this, s, me, t, dt, inView); if (s.tale) this.talePages(s, me, t, inView); return; }
     const c = this.ctx, add = [], put = (x, y, pad, draw) => { if (inView(x, y, pad)) add.push([y, draw]); }, quiet = this.reduced, meP = s.players[me];
     for (const q of tr.things) this.trekThing(q, s, t, put, quiet);
     for (const q of tr.pads) put(q.x, q.y + 10, 90, () => { const u = q.jolt > 0 ? Math.sin(q.jolt * 26) * q.jolt * .7 : quiet ? 0 : Math.sin(t * 3 + q.x) * .02; c.save(); c.translate(q.x, q.y + 22); c.scale(1 + u, 1 - u); goods(c, q.off ? 'nam1' : 'nam0', 0, 0, 60, 70); c.restore(); if (!q.off && (!meP || Math.hypot(meP.x - q.x, meP.y - q.y) < 420)) { const k = Math.round(Math.abs(Math.sin(t * 4)) * 6), b = boxAt(c, q.x, q.y - 62 - k); for (let i = 0; i < 6; i++) { b(INK, -i * 2 - 2, i * 2 - 1, i * 4 + 4, 4); } for (let i = 0; i < 5; i++) b('#fff2c8', -i * 2, i * 2 + 1, i * 4 + 1, 2); } });
@@ -179,6 +209,7 @@ Object.assign(P, {
     for (const w of s.walls) if (w.k === 'h') this.trekBlock(w, s, t, put);
     for (const w of tr.wards) put(w.x, w.y + (w.wide ? w.tall / 2 : w.r * .7) + 1, 200, () => { const top = w.wide ? w.tall / 2 + 74 : w.id === 'dinh' ? 150 : w.id === 'kem' ? 124 : w.id === 'man' ? 62 : 108, f = clamp(w.hp / w.max, 0, 1), W = w.id === 'man' ? 52 : 96, X = Math.round(w.x - W / 2), Y = Math.round(w.y - top); c.fillStyle = INK; c.fillRect(X - 3, Y - 3, W + 6, 12); c.fillStyle = w.hurt > 0 ? '#ffffff' : '#3a3457'; c.fillRect(X - 1, Y - 1, W + 2, 8); c.fillStyle = f > .5 ? '#5fd35a' : f > .25 ? '#ffcf40' : '#ff5a4a'; c.fillRect(X, Y, Math.round(W * f), 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(X, Y, Math.round(W * f), 2); this.outlined(w.name, w.x, Y - 6, '#f6eccb', 11); });
     for (const f of s.tale?.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, meP));
+    this.touched(s, me, t, add);
     const had = this.trekMix; this.trekMix = add;
     // The gate home and everybody else, in the order they stand.
     const w8 = s.dg.stairs; let word = null; if (w8) { const R = rankOf(s); this.gateOpen = Math.min(1, (this.gateOpen || 0) + dt * 1.6); put(w8.x, w8.y - 20, 160, () => { word = HuntArt.gate(c, w8.x, w8.y - 20, t, this.gateOpen, 'VỀ HỘI', R.gate[3], R.gate); }); } else this.gateOpen = 0;
@@ -188,6 +219,12 @@ Object.assign(P, {
     // Shots and light on top: masts' flags, words above heads, markers.
     this.trekOver(s, me, t, inView);
     for (const q of this.hunt.pops) { q.t -= dt; if (q.t > 0 && q.p.alive) this.outlined(q.text, q.p.x, q.p.y - q.top - 14 - Math.min(1, (q.life - q.t) * 9) * 10, q.color, q.size); } this.hunt.pops = this.hunt.pops.filter(q => q.t > 0);
+  },
+  // The old dungeon has no things of a story, only pages somebody left on its floor.
+  talePages(s, me, t, inView) {
+    const c = this.ctx, v = s.tale, page = (g, q) => { const b = boxAt(g, q.x, q.y); b('rgba(8, 6, 16, .35)', -13, 3, 28, 7); b(INK, -14, -12, 28, 20); b('#f3e6c4', -12, -10, 24, 16); b('#d9c594', -12, 4, 24, 2); b('#ffffff', -12, -10, 24, 2); for (const [d, w] of [[-6, 18], [-2, 14], [2, 17]]) b('#8a6a48', -9, d, w, 1); };
+    for (const q of v.spots || []) if (!q.off && inView(q.x, q.y, 60)) page(c, q);
+    const row = []; this.litPaint = {...this.litPaint, trang(g, s) { const q = s.tale.spots[s.tale.near]; if (g) page(g, q); return q; }}; this.touched(s, me, t, row); for (const [, draw] of row) draw(); this.trekOver(s, me, t, inView);
   },
   trekThing(q, s, t, put, quiet) {
     const c = this.ctx, b = boxAt(c, q.x, q.y);
@@ -271,18 +308,52 @@ Object.assign(P, {
     }
     c.globalAlpha = 1;
   },
-  // Words and arrows over everything that stands.
+  // How far a guard has noticed somebody.
   trekOver(s, me, t, inView) {
     const c = this.ctx, v = s.tale, meP = s.players[me]; if (!v) return;
     for (const e of s.dg?.trek?.eyes || []) if (e.doubt > .04 && inView(e.x, e.y, 80)) { const y = e.y - 62; if (e.doubt < .98) { c.fillStyle = INK; c.fillRect(e.x - 17, y - 3, 34, 9); c.fillStyle = '#3a3457'; c.fillRect(e.x - 15, y - 1, 30, 5); c.fillStyle = e.doubt > .6 ? '#ff5a4a' : '#ffcf40'; c.fillRect(e.x - 15, y - 1, 30 * e.doubt, 5); } this.outlined(e.doubt > .6 ? '!' : '?', e.x, y - 8, e.doubt > .6 ? '#ff5a4a' : '#ffcf40', 18); }
+  },
+  // What must be readable however dark it is: drawn after the light (render.js), still in the size of the world.
+  taleTop(s, me, t, inView) {
+    const c = this.ctx, v = s.tale; if (!v || s.phase !== 'play' || v.scare) return;
+    this.taleHeads(s, me, t, inView);
     if (v.held) return;
-    const bounce = Math.round(Math.abs(Math.sin(t * 4)) * -7);
-    const pin = (x, y, color) => { const b = boxAt(c, x, y + bounce); for (let k = 0; k < 9; k++) b(INK, -10 + k, -20 + k * 2, 21 - k * 2, 4); b(INK, -11, -24, 23, 7); b(color, -9, -22, 19, 5); for (let k = 0; k < 7; k++) b(color, -8 + k, -17 + k * 2, 17 - k * 2, 2); b('rgba(255,255,255,.6)', -7, -21, 6, 3); };
-    (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 80)) return; const near = v.near === k; if (!near) pin(q.x, q.y - 62, q.main ? '#ffcf40' : '#a9f0ff'); });
-    if (v.plates) for (const q of v.plates.list) if (!q.on && inView(q.x, q.y, 60)) pin(q.x, q.y - 54, '#ffcf40');
-    for (const m of v.plates ? [] : v.marks || []) if (m && inView(m.x, m.y, 60) && !(s.party && meP && Math.hypot(m.x - meP.x, m.y - meP.y) < 90) && !(v.spots || []).some(q => !q.off && Math.hypot(q.x - m.x, q.y - m.y) < 70)) pin(m.x, m.y - 58, '#ffcf40');
-    for (const q of v.busy || []) { c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(q.x, q.y - 14, 34, 0, TAU); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#ffcf40'; c.beginPath(); c.arc(q.x, q.y - 14, 34, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); c.stroke(); }
-    if (!(v.busy || []).some(q => q.i === me)) { const n = v.spots?.[v.near]; if (n && !n.off) { const key = this.pad ? 'ĐÁNH' : 'E', y = n.y - 58; c.font = '900 13px VN, sans-serif'; const w = c.measureText(n.act).width + (this.pad ? 62 : 38), x = Math.round(n.x - w / 2); c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, this.pad ? 46 : 20, 18); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(key, x + (this.pad ? 25 : 12), y + 2); c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + (this.pad ? 54 : 28), y + 2); } }
+    const own = (v.busy || []).find(q => q.i === me), bar = q => { const x = Math.round(q.x - 24), y = Math.round(q.y - 74); c.fillStyle = INK; c.fillRect(x - 3, y - 3, 54, 13); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 1, 50, 9); c.fillStyle = '#ffcf40'; c.fillRect(x, y, Math.round(48 * clamp(q.p, 0, 1)), 7); c.fillStyle = '#fff0b0'; c.fillRect(x, y, Math.round(48 * clamp(q.p, 0, 1)), 2); };
+    for (const q of v.busy || []) if (q !== own && inView(q.x, q.y, 90)) bar(q);
+    // The button: over the thing that is lit. While one is at it, it fills up.
+    const n = this.rimTop?.n; if (!n?.act) { if (own) bar(own); return; }
+    const key = this.pad ? 'ĐÁNH' : 'E', kw = this.pad ? 46 : 20; c.font = '900 13px VN, sans-serif'; const w = Math.ceil(c.measureText(n.act).width) + kw + 18, x = Math.round(clamp(this.rimTop.x - w / 2, this.camX + 8, this.camX + this.W / this.zoom - w - 8));
+    let y = Math.round(Math.max(Math.min(this.rimTop.y - 20, n.y - 50), n.y - 176, this.camY + 40)); for (const o of this.popRects || []) if (x < o.x + o.w + 4 && x + w > o.x - 4 && y - 20 < o.y + o.h && y + 18 > o.y) y = o.y - 22;
+    c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillRect(x + w / 2 - 5, y + 11, 10, 5); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); if (own) { c.fillStyle = '#a8741c'; c.fillRect(x - 1, y - 15, Math.round((w + 2) * clamp(own.p, 0, 1)), 24); }
+    c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, kw, 18); c.fillStyle = '#fff0b0'; c.fillRect(x + 2, y - 12, kw, 2); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(key, x + 2 + kw / 2, y + 2); c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + kw + 8, y + 2);
+  },
+  // Over the heads of people: what they feel (tale.js: emote) and what they say while the world goes on (pop).
+  // Both also show while a conversation goes on: somebody who cries does not stop because somebody else talks.
+  taleHeads(s, me, t, inView) {
+    const c = this.ctx, v = s.tale, from = this.headAt ??= new Map(), live = new Set(), age = n => { live.add(n); if (!from.has(n)) from.set(n, t); return Math.max(0, t - from.get(n)); }, pop = u => this.reduced ? 1 : u < .1 ? .4 + u * 8.4 : u < .2 ? 1.24 - (u - .1) * 2.4 : 1;
+    const all = (v.emos || []).map(q => ({q, p: s.players[q.i], top: 60})).concat((v.folk || []).filter(f => f.emo && !f.hide).map(f => ({q: {k: f.emo, n: f.kind + f.name + f.emo}, p: f, top: (f.tall || 54) + 2}))).filter(o => o.p && (o.p.alive ?? true) && inView(o.p.x, o.p.y, 80)), talks = (v.pops || []).filter(q => s.players[q.i]);
+    for (const {q, p, top} of all) {
+      const u = age(q.n), x = Math.round(p.x), y = Math.round(p.y - (p.hop?.lift || 0)), again = u % 4.4;
+      if (q.k === 'khoc' && !this.reduced) for (const d of [-1, 1]) for (let k = 0; k < 3; k++) { const w = (t * 1.5 + k / 3 + (d > 0 ? .16 : 0)) % 1, a = Math.round(x + d * (9 + w * 15)), b = Math.round(y - 26 - Math.sin(w * Math.PI) * 9 + w * 30); c.globalAlpha = 1 - w * w * .7; c.fillStyle = INK; c.fillRect(a - 3, b - 4, 6, 8); c.fillStyle = '#7ccbff'; c.fillRect(a - 2, b - 3, 4, 6); c.fillStyle = '#ffffff'; c.fillRect(a - 2, b - 3, 2, 2); c.globalAlpha = 1; }
+      if (q.k === 'run' || q.k === 'khoc') for (const d of [-1, 1]) { const w = this.reduced ? 0 : Math.floor(t * 9) % 2 * 3; c.fillStyle = INK; for (let k = 0; k < 3; k++) c.fillRect(x + d * (25 + (k % 2) * 4) - 3, y - 34 + k * 8 + w, 6, 9); c.fillStyle = '#dcd2ff'; for (let k = 0; k < 3; k++) c.fillRect(x + d * (25 + (k % 2) * 4) - 1, y - 32 + k * 8 + w, 3, 6); }
+      if (talks.some(o => s.players[o.i] === p) || (q.k === 'run' || q.k === 'khoc') && again > 2.2) continue;
+      const k = pop(q.k === 'run' || q.k === 'khoc' ? again : u), lift = q.k === 'giat' && !this.reduced && u < .3 ? Math.sin(u / .3 * Math.PI) * 10 : 0; c.save(); c.translate(x, Math.round(y - top - lift)); c.scale(k, k); const b = boxAt(c, 0, 0);
+      b(INK, -17, -34, 34, 30); b(INK, -19, -31, 38, 24); b(INK, -6, -5, 12, 5); b(INK, -3, -1, 6, 4); b('#fff8e4', -14, -31, 28, 24); b('#fff8e4', -16, -28, 32, 18); b('#fff8e4', -3, -8, 6, 6); b('#e3d3b0', -14, -9, 11, 2); b('#e3d3b0', 3, -9, 11, 2);
+      if (q.k === 'giat') { b('#a3161f', -4, -29, 9, 14); b('#f0343c', -4, -29, 7, 13); b('#a3161f', -4, -13, 9, 6); b('#f0343c', -4, -13, 7, 5); }
+      else if (q.k === 'hoi') glyph(c, [' ### ', '##  #', '   ##', '  ## ', '     ', '  ## '], 0, -19, '#2f6fd0', 3.4);
+      else if (q.k === 'im') { for (let i = 0; i < 3; i++) if (u * 2.2 > i) b('#4a4166', -11 + i * 8, -21, 5, 5); }
+      else if (q.k === 'khoc') { glyph(c, ['  #  ', '  #  ', ' ### ', '#####', '#####', ' ### '], 0, -19, '#1c5fa8', 3.6); glyph(c, ['     ', '  #  ', ' ### ', ' ### ', ' ### ', '     '], 0, -19, '#63b8ff', 3.4); b('#ffffff', -4, -18, 3, 5); }
+      else { for (let i = -1; i < 2; i++) { b('#6a48b8', i * 8 - 3, -28, 4, 6); b('#6a48b8', i * 8 - 0, -23, 4, 6); b('#6a48b8', i * 8 - 3, -18, 4, 6); } }
+      c.restore();
+    }
+    const put = this.popRects = []; for (const q of talks) {
+      const p = s.players[q.i]; if (!p.alive || !inView(p.x, p.y, 140)) continue; const size = 13, lines = this.taleLines(q.text, size, 196); c.font = '900 ' + size + 'px VN, sans-serif';
+      const w = Math.ceil(Math.max(...lines.map(l => c.measureText(l).width))) + 20, h = lines.length * 17 + 11, W = this.W / this.zoom, x = Math.round(clamp(p.x - w / 2, this.camX + 8, this.camX + W - w - 8)); let y = Math.round(p.y - 72 - h - (p.hop?.lift || 0)); for (const o of put) if (x < o.x + o.w && x + w > o.x && y < o.y + o.h + 6 && y + h > o.y) y = o.y - h - 8; put.push({x, y, w, h});
+      const k = pop(age(q.n)), px = Math.round(clamp(p.x, x + 14, x + w - 14)); c.save(); c.translate(px, y + h); c.scale(k, k); c.translate(-px, -y - h);
+      c.fillStyle = INK; c.fillRect(x - 3, y, w + 6, h); c.fillRect(x, y - 3, w, h + 6); c.fillRect(px - 7, y + h, 14, 8); c.fillRect(px - 4, y + h + 7, 8, 4); c.fillStyle = '#fff8e4'; c.fillRect(x, y, w, h); c.fillRect(px - 4, y + h, 8, 5); c.fillRect(px - 2, y + h + 4, 4, 3); c.fillStyle = '#e3d3b0'; c.fillRect(x, y + h - 2, px - x - 4, 2); c.fillRect(px + 4, y + h - 2, x + w - px - 4, 2);
+      c.textAlign = 'center'; c.fillStyle = '#2a2033'; lines.forEach((l, i) => c.fillText(l, x + w / 2, y + 18 + i * 17)); c.textAlign = 'left'; c.restore();
+    }
+    for (const n of from.keys()) if (!live.has(n)) from.delete(n);
   },
   // A shadow with somebody's face: it fights the way they do.
   shadowMob(p, i, t, dt) {
@@ -299,6 +370,11 @@ Object.assign(P, {
   },
   // A hero in the air after a bounce.
   tank(p, i, ...a) {
+    // Trembling, or shaking with sobs: from the feet up, never the feet themselves.
+    const fear = this.s?.tale?.emos?.find(q => q.i === i && (q.k === 'run' || q.k === 'khoc'))?.k; if (fear && !this.shiver && p.alive) {
+      const c = this.ctx, now = (this.artTime || performance.now() / 1000) + i * .37, x = Math.round(p.x), y = Math.round(p.y + 15), sob = this.reduced ? .5 : Math.max(0, Math.sin(now * 5.2)), low = fear === 'khoc' ? .9 - sob * .05 : .95, j = this.reduced ? 0 : fear === 'run' ? Math.sin(now * 58) * 1.5 : Math.sin(now * 46) * .7;
+      c.save(); c.transform(1.03, 0, 0, low, x - x * 1.03 + j, y - y * low); this.shiver = true; try { this.tank(p, i, ...a); } finally { this.shiver = false; c.restore(); } return;
+    }
     const lift = p.hop?.lift || 0;
     if (!lift) { hunt.tank.call(this, p, i, ...a); return; }
     const c = this.ctx; c.fillStyle = 'rgba(8,6,16,.35)'; c.beginPath(); c.ellipse(p.x, p.y + 14, 14, 6, 0, 0, TAU); c.fill();
@@ -310,6 +386,7 @@ Object.assign(P, {
     const tr = s.dg.trek; if (!tr) return;
     const flick = this.reduced ? 0 : Math.sin(t * 9) * 6;
     for (const q of tr.things) { if (q.k === 'lua') lamp(q.x, q.y - 30, 150 + flick, .9); else if (q.k === 'lo' && q.lit) lamp(q.x, q.y - 40, 420 + flick, 1); else if (q.k === 'guong') lamp(q.x, q.y - 80, 240, .9); else if (q.k === 'xe') lamp(q.x, q.y - 20, 190, .7); }
+    const n = s.tale?.held ? null : s.tale?.spots?.[s.tale.near]; if (n && !n.off) lamp(n.x, n.y - 40, 130, .8);
     for (const e of tr.eyes) lamp(e.x + Math.cos(e.a) * 110, e.y + Math.sin(e.a) * 110, 170, .7);
     for (const f of s.tale?.folk || []) if (!f.hide) lamp(f.x, f.y - 10, 130, .7);
     for (const w of tr.wards) if (!w.wide) lamp(w.x, w.y, 260, .9);
@@ -381,10 +458,10 @@ Object.assign(P, {
     const tr = s.dg.hunt?.trek && s.dg.trek;
     if (!tr) { hunt.dungeonArrows.call(this, s, me, t); return; }
     const meP = s.players[me], v = s.tale; if (!meP || v?.held) return;
-    const goals = [], R = rankOf(s);
+    // At the edge of the picture: a friend who is down, the last few that still fight, something of ours that is being broken.
+    // Not where to go: that is what the job, the map and one's own eyes are for.
+    const goals = [];
     for (const p of s.players) if (p.team === 'hero' && !p.away && p !== meP && !p.alive) goals.push([p.x, p.y, '#5fd35a', '+']);
-    if (s.dg.stairs) goals.push([s.dg.stairs.x, s.dg.stairs.y, R.gate[3], '']);
-    else for (const m of v?.marks || []) if (m) goals.push([m.x, m.y, '#ffcf40', '']);
     const foes = s.players.filter(p => p.alive && p.tankId === 'mob' && !p.mood); if (foes.length && foes.length <= 4) for (const p of foes) goals.push([p.x, p.y, '#ff5a4a', '!']);
     for (const w of tr.wards) if (w.hurt > 0 || w.hp / w.max < .3 && w.alive) goals.push([w.x, w.y, '#ff9a5a', '!']);
     this.edgeArrows(goals, meP, t);
@@ -396,14 +473,14 @@ Object.assign(P, {
       const a = Math.atan2(py - H / 2, px - W / 2), k = Math.min((W / 2 - 40) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 44) / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(W / 2 + Math.cos(a) * k), ay = Math.max(this.top.y + 92, Math.round(H / 2 + Math.sin(a) * k)), push = Math.sin(t * 6) * 3;
       if (seen.some(q => q[2] === color && q[3] === mark && Math.hypot(q[0] - ax, q[1] - ay) < 44)) continue; seen.push([ax, ay, color, mark]);   // four beds in one room: one arrow, to the nearest
       c.save(); c.translate(ax + Math.cos(a) * push, ay + Math.sin(a) * push); c.rotate(a); c.fillStyle = INK; c.beginPath(); c.moveTo(21, 0); c.lineTo(-10, -16); c.lineTo(-5, 0); c.lineTo(-10, 16); c.closePath(); c.fill(); c.fillStyle = color; c.beginPath(); c.moveTo(16, 0); c.lineTo(-6, -11); c.lineTo(-2, 0); c.lineTo(-6, 11); c.closePath(); c.fill(); c.restore();
-      if (mark) this.outlined(mark, ax - Math.cos(a) * 18, ay - Math.sin(a) * 18 + 6, color, 16); this.outlined(Math.round(Math.hypot(x - meP.x, y - meP.y) / 64) + ' bước', ax - Math.cos(a) * 44, ay - Math.sin(a) * 34 + 4, '#f6eccb', 11);
+      if (mark) this.outlined(mark, ax - Math.cos(a) * 18, ay - Math.sin(a) * 18 + 6, color, 16);
     }
   },
   trekMap(s, X, Y, dot, t, u, full) {
     const v = s.tale; if (!v) return;
     for (const w of s.dg.trek?.wards || []) dot(X(w.x), Y(w.y), w.hurt > 0 ? '#ffffff' : '#5fd35a', u * 1.8);
     for (const f of v.folk) if (!f.hide && f.name) dot(X(f.x), Y(f.y), '#ffd9a0', u * 1.3);
-    for (const m of v.marks || []) if (m) dot(X(m.x), Y(m.y), Math.floor(t * 4) % 2 ? '#ffcf40' : '#ffffff', u * 2.4);
+    if (!INDOORS.has(s.mapTheme)) for (const m of v.marks || []) if (m) dot(X(m.x), Y(m.y), Math.floor(t * 4) % 2 ? '#ffcf40' : '#ffffff', u * 2.4);
     for (const q of s.dg.trek?.things || []) if (q.k === 'xe') dot(X(q.x), Y(q.y), '#ffb84a', u * 2.2);
   },
 
@@ -438,6 +515,7 @@ Object.assign(P, {
       case 'dem': shout(item || 'ĐÊM XUỐNG', '#ffcf7a'); play('trumRa'); return true;
       case 'gam': play('gam'); shake(.5); return true;
       case 'xongviec': play('nutthe'); return true;
+      case 'camxuc': { const n = {giat: 'hithot', khoc: 'nac', run: 'run'}[item]; if (n && close) play(n); return true; }   // tale.js: emote
       case 'viecmoi': if (item) shout(item, '#ffcf40'); play('qday'); return true;
       case 'manhthu': shout('ĐƯỢC MỘT MẢNH THƯ TÍM', '#d9b8ff'); play('tai'); spray(30, ['#b07cff', '#ead6ff', '#ffffff'], 150, 4, .9, 90); return true;
       case 'timra': if (this.s.dg?.hunt?.trek) { shout(item, '#ffe9b8'); return true; } break;

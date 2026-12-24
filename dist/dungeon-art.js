@@ -18,7 +18,7 @@ const canvas = (w, h, paint) => {
   paint(c, (color, x, y, bw, bh) => { c.fillStyle = color; c.fillRect(x, y, bw, bh); });
   return el;
 };
-const made = new Map();
+const made = new Map(); (globalThis.Repaint ??= []).push(() => made.clear());
 const once = (key, make) => { let v = made.get(key); if (!v) made.set(key, v = make()); return v; };
 
 const WOOD = ['#b7874f', '#6b4428', '#dcb277'];

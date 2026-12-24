@@ -31,8 +31,8 @@
       this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = []; this.bag = {...bag}; this.pic = '';
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0,
-        why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: []};
-      this.whose = new WeakMap(); this.last = null; this.turnOf = 0;
+        why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: ''};
+      this.whose = new WeakMap(); this.mouth = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
     }
     // ---- How many are going. The story is told to a party of one as well as to a party of eight, so no
@@ -53,15 +53,18 @@
     }
     // The party by name: "An, Bình và Chi", or "An, Bình, Chi và 3 người nữa".
     names(most = 4) { const l = this.party.map(p => String(p.name || '').trim() || 'Bạn'), n = l.length, some = n > most ? l.slice(0, most - 1) : l.slice(0, -1); return n < 2 ? l[0] : some.join(', ') + ' và ' + (n > most ? n - some.length + ' người nữa' : l[n - 1]); }
-    // Whose mouth a line comes out of. 'toi': whoever has just pressed the key (everybody else sees that
-    // friend's name and face, not "Bạn"); nobody has: everybody's own thought. 'ban': the others in the
-    // party, one after another; somebody who goes alone says it to themselves.
+    // Whose mouth a line comes out of. 'toi': the one who leads the party, the host of the room: that one does
+    // the talking. What a friend has set going alone (a drawer, a door they knock at) the friend says, and
+    // `mouth` gives the word to somebody for a moment. The others see that name and face, not "Bạn".
+    // 'ban': the others in the party, one after another; somebody who goes alone says it to themselves.
     voice(who) {
       if (who !== 'toi' && who !== 'ban') return null;
-      const P = this.s.players, by = this.whose.get(this.now) || this.last;
-      if (who === 'toi') return by ? P.indexOf(by) : null;
-      const all = this.party.filter(p => p !== (by || this.me) && !p.away); return all.length ? P.indexOf(all[this.turnOf++ % all.length]) : null;
+      const P = this.s.players, by = this.mouth || this.whose.get(this.now) || this.me;
+      if (who === 'toi') return P.indexOf(by);
+      const all = this.party.filter(p => p !== by && !p.away); return all.length ? P.indexOf(all[this.turnOf++ % all.length]) : null;
     }
+    // Whom the next line of 'ban' comes from; k: the one so many after that. For what somebody feels while they say it (emote).
+    friend(k = 0) { const all = this.party.filter(p => p !== this.me && !p.away); return all.length ? all[(this.turnOf + k) % all.length] : null; }
     // ---- The clock. The engine calls this once a step, also while the world stands still.
     step(dt) {
       this.dt = dt; this.clock += dt;
@@ -72,7 +75,7 @@
         if (this.main && run(this.main)) this.main = null;
         for (const g of [...this.side]) if (!this.held && run(g)) this.side = this.side.filter(o => o !== g);
       }
-      this.v.held = this.held;
+      this.v.held = this.held; this.heads(dt);
       if (this.held) return;
       const b = this.v.bark;
       if (b && (b.t -= dt) <= 0) this.v.bark = null;
@@ -93,8 +96,8 @@
       this.since += dt;
       return got >= all.length || this.since >= Tale.GRACE;
     }
-    // The answer most people want; as many for another one: whichever was asked for first.
-    choice() { const n = new Map(); for (const k of this.heard.values()) n.set(k, (n.get(k) || 0) + 1); let best = -1, most = 0; for (const [k, m] of n) if (m > most) { most = m; best = k; } return best; }
+    // The answer most people want; as many for another one: the one the host is for, or whichever was asked for first.
+    choice() { const n = new Map(); for (const k of this.heard.values()) n.set(k, (n.get(k) || 0) + 1); const most = Math.max(0, ...n.values()), mine = this.heard.get(this.s.players.indexOf(this.me)); if (n.get(mine) === most) return mine; for (const [k, m] of n) if (m === most) return k; return -1; }
 
     // ---- What a script can do
     *wait(t) { while ((t -= this.dt) > 0) yield; }
@@ -124,9 +127,23 @@
       return k;
     }
     // Something called out while the fight goes on. It stays long enough to be read by somebody who is busy.
-    bark(who, text, secs = 2.4 + text.length * 0.064) { const i = this.voice(who); this.calls.push({who, text: this.fill(text), t: secs, n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
+    bark(who, text, secs = 2.4 + text.length * 0.064) { const i = this.voice(who); text = this.fill(text); this.calls.push({who, text, t: Math.max(secs, 1.1 + text.length * 0.045), n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
+    // ---- Over somebody's head, while the world goes on: words nobody has to press away (pop), and what they
+    // feel, the way it is shown in small games (emote): 'giat' startled, 'hoi' puzzled, 'im' lost for words,
+    // 'run' trembling, 'khoc' in tears. who: one, or a list; of the party or people of the story. secs: Infinity until calm().
+    pop(h, text, secs = 1.8 + text.length * 0.058) { const i = this.s.players.indexOf(h); if (i < 0) return; this.v.pops = this.v.pops.filter(q => q.i !== i); this.v.pops.push({i, text: this.fill(text), n: ++this.said, t: secs}); }
+    emote(k, who = this.party, secs = 1.5) {
+      for (const h of [who].flat().filter(Boolean)) { const i = this.s.players.indexOf(h); if (i < 0) { h.emo = k; h.emoT = secs; continue; } this.v.emos = this.v.emos.filter(q => q.i !== i); if (h.alive) this.v.emos.push({i, k, n: ++this.said, t: secs}); }
+      this.e.emit?.('camxuc', [who].flat().find(Boolean) || this.me, 0, k);
+    }
+    calm() { this.v.emos = []; for (const f of this.v.folk) f.emo = ''; }
+    heads(dt) {
+      const v = this.v; if (v.pops.length && v.pops.some(q => (q.t -= dt) <= 0)) v.pops = v.pops.filter(q => q.t > 0);
+      if (v.emos.length && v.emos.some(q => (q.t -= dt) <= 0)) v.emos = v.emos.filter(q => q.t > 0);
+      for (const f of v.folk) if (f.emo && (f.emoT -= dt) <= 0) f.emo = '';
+    }
     // What to do now, and where: marks are things with x and y (they may move).
-    goal(text, ...marks) { this.v.goal = this.fill(text); if (!text) this.v.why = ''; this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { if (this.now === this.main) this.last = null; this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
+    goal(text, ...marks) { this.v.goal = this.fill(text); if (!text) this.v.why = ''; this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
     // Why one does it. Nobody should have to guess what a job is for: it stands under the goal until the next one.
     why(text) { this.v.why = this.fill(text); }
     note(text) { this.v.note = this.fill(text); }
@@ -151,10 +168,12 @@
       this.heard.set(i, this.v.ask ? k : 0); return true;
     }
 
-    // ---- Things to press E at. secs: how long it takes, standing by. main: the party's own bots do it too when nobody plays.
+    // ---- Things to press E at. Nothing points at them: who comes near sees the thing itself light up (trek-art.js: touched).
+    // lit: which thing that is, by the name of its kind, or a painted one of flight-art.js; left out: the nearest one.
+    // secs: how long it takes, standing by. main: the party's own bots do it too when nobody plays.
     // crew: work to share out. Bots with empty hands go and do it beside whoever plays, taking `crew` seconds over it.
     put(q) { q = {r: 62, act: 'Xem', secs: 0, p: 0, main: false, done: false, ...q}; q.act = this.fill(q.act); this.v.spots.push(q); return q; }
-    *use(q) { q = this.put({main: true, ...q}); while (!q.done) yield; this.last = q.by; return q; }
+    *use(q) { q = this.put({main: true, ...q}); while (!q.done) yield; return q; }
     drop(q) { this.v.spots = this.v.spots.filter(o => o !== q); for (const [p, o] of this.hands) if (o === q) this.hands.delete(p); }
     // Everybody has a pair of hands: `hands` says who works at what. Two at the same thing are twice as fast.
     reach(dt) {
@@ -208,7 +227,7 @@
         const real = this.people(), here = real.some(i => w.list.some(q => q.on === this.s.players[i]));
         idle = !all && real.length > 1 && here && w.n * 2 >= w.need ? idle + this.dt : all ? idle : 0;
         if (!all && idle > Tale.PATIENCE + (w.spare || 0) * 4) w.spare = (w.spare || 0) + 1;
-        this.note(w.spare && late.length ? (late.length > 1 ? 'Mấy người kia đang bận' : late[0].name + ' đang bận') + '. Ai có mặt thì làm luôn' : still > 1.5 ? 'Còn thiếu mỗi ' + (real.length > 1 ? late[0].name : 'bạn') + '. Đứng vào chỗ trống là được' : note);
+        this.note(w.spare && late.length ? (late.length > 1 ? 'Mấy người kia đang bận' : late[0].name + ' đang bận') + '. Ai có mặt thì làm luôn' : still > 1.5 && real.length > 1 ? 'Còn chờ ' + late[0].name : note);
         yield;
       }
       this.v.plates = null; this.note('');

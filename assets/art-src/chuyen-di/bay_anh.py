@@ -326,24 +326,42 @@ def hanhlang():
     _hole(p, cx, cy, r); return p
 
 
-def mat():
-    """The same hole. Something has come close to it: under the cap there is no skin, only dark, and an eye."""
-    p = Page(W, H, '#2a2546', 10); cx, cy, r = 124, 84, 79; ex, ey = 116, 88
-    p.lay(loop([(20, 4), (120, 24), (230, 6), (230, -20), (20, -20)]), '#2a2648')                          # the peak of a cap, and its shadow
-    p.lay(loop([(20, 30), (70, 36), (124, 44), (190, 34), (230, 20), (230, -10), (20, -10)]), '#191430'); p.lay(loop([(20, 14), (120, 30), (230, 12), (230, -20), (20, -20)]), '#4a5a94'); p.lay(loop([(20, 14), (120, 30), (230, 12), (230, 1), (120, 18), (20, 3)]), '#a8622e'); p.line([(20, 3), (120, 18), (230, 1)], 1.8, INK, (1, 1)); p.line([(20, 15), (120, 31), (230, 13)], 2.4, INK, (1, 1))
-    p.lay(loop([(40, 96), (62, 122), (112, 138), (168, 124), (196, 92), (182, 132), (124, 160), (60, 140)]), '#39335c')
-    lid = loop([(52, 96, 1), (74, 70), (112, 60), (150, 66), (182, 92, 1), (156, 112), (116, 121), (78, 114)]); e = p.thing(lid, '#efe6cf', None, .2, 0)
-    p.lay(loop([(48, 96), (74, 68), (112, 58), (150, 64), (186, 92), (150, 82), (112, 78), (76, 86)]), '#b9a9a6', e)
-    for q in ([(56, 97), (70, 95), (82, 99)], [(62, 104), (74, 103), (84, 107)], [(178, 93), (164, 92), (152, 96)], [(168, 101), (158, 100), (148, 104)], [(66, 88), (76, 90), (84, 88)]):
-        p.line(q, 1.1, '#c0484e', (.9, .1), e)
-    i = p.thing(oval(ex, ey + 2, 23, 23), '#a9c4d0', '#7090a8', .2, 2.2, clip=e, dx=-2, dy=-5)                    # pale, and much too small in the middle
-    for a in range(0, 360, 15):
-        c, s = cos(radians(a)), sin(radians(a)); p.line([(ex + c * 21, ey + 2 + s * 21), (ex + c * (10 + 4 * p.r.random()), ey + 2 + s * (10 + 4 * p.r.random()))], 1.0, '#58789a', (.9, .1), p.both(i, e), .1)
-    p.lay(oval(ex + 1, ey + 2, 4.6, 5), INK); p.lay(oval(ex - 8, ey - 7, 4.2, 3.4, -20), '#ffffff'); p.lay(oval(ex + 9, ey + 11, 1.7, 1.5), '#ffffff')
-    p.line([(46, 99), (74, 70), (112, 59.6), (150, 65.4), (188, 95)], 5.4, INK, (.3, .3), None, .2); p.line([(56, 100), (80, 114.6), (116, 121.4), (156, 112), (182, 93)], 2.2, INK, (.2, .3), None, .2)
-    for q, w in (([(58, 78), (82, 57), (114, 49), (152, 54), (184, 78)], 2.0), ([(58, 110), (82, 127), (118, 133), (160, 122)], 1.8), ([(52, 116), (78, 138), (116, 146), (158, 134)], 1.3)):
-        p.line(q, w, '#5d568a', (.1, .05), None, .3)
-    p.hatch(loop([(64, 120), (112, 137), (160, 126), (180, 112), (170, 134), (116, 152), (70, 138)]), '#5d568a', -64, 4.2, .9, (.5, .9)); _hole(p, cx, cy, r); return p
+def _stare(k):
+    """Nothing but the eye, as large as the page. 2: it has just come up, the pupil still wide. 3: it has found who looks."""
+    p = Page(W, H, '#0d0a16', 60 + k); ex, ey = 136, 86; up = (0, 0, 4, -10)[k]; low = (0, 0, 150, 160)[k]; R = (0, 0, 50, 47)[k]
+    for q, c in (([(-20, 60), (40, 20), (132, -8), (226, 14), (290, 56), (290, -30), (-20, -30)], '#241f44'), ([(-20, 110), (52, 152), (134, 176), (216, 156), (290, 104), (290, 200), (-20, 200)], '#241f44')):
+        p.lay(loop(q), c)
+    for q, w in (([(-6, 48), (54, 10), (130, -10)], 2.4), ([(270, 44), (214, 6), (150, -10)], 2.4), ([(-6, 122), (54, 158), (120, 172)], 2.2), ([(270, 118), (212, 158), (150, 172)], 2.2), ([(10, 134), (60, 166)], 1.4), ([(256, 132), (210, 166)], 1.4)):
+        p.line(q, w, '#4c447c', (.1, .1), None, .4)
+    lid = loop([(-8, 90, 1), (36, 46 + up * .6), (92, 14 + up), (142, 8 + up), (196, 18 + up), (240, 50 + up * .6), (272, 88, 1), (232, low - 24), (182, low - 4), (134, low + 2), (78, low - 6), (32, low - 28)])
+    p.lay(p.less(p.mask(move(lid, -9, -6, 1.06)), p.mask(lid)), '#07050d'); e = p.thing(lid, '#efe4c4', None, .3, 0)
+    p.lay(p.less(e, p.slid(e, 0, 15)), '#9d8a92'); p.lay(p.less(e, p.slid(e, 0, -9)), '#cdb99e')
+    n = (0, 0, 20, 34)[k]                                       # the veins all run to the middle
+    for i in range(n):
+        a = 2 * pi * (i + .4 * p.r.random()) / n; c, s = cos(a), sin(a); r0 = R + 3 + 9 * p.r.random(); L = 96 + 40 * p.r.random(); b = (p.r.random() - .5) * 16
+        x = lambda t, d=0: (ex + c * (r0 + (L - r0) * t) * 1.25 - s * d, ey + s * (r0 + (L - r0) * t) + c * d); p.line([x(1), x(.66, b), x(.33, -b * .6), x(0)], 1.2 + 1.5 * p.r.random(), ('#c8323c', '#a82834', '#d8606a')[i % 3], (1, .05), e, .5)
+        if i % 2: p.line([x(.66, b), x(.5, b + 7), x(.3, b + 9)], .9, '#c8323c', (.9, .05), e, .4)
+    i = p.thing(oval(ex, ey, R, R), '#e0b44a', '#8c5a24', .5, 3.4, clip=e, dx=-4, dy=-8); p.lay(p.both(i, p.less(p.mask(oval(ex, ey, R, R)), p.mask(oval(ex, ey, R - 6, R - 6)))), '#6a3a1c')
+    for a in range(0, 360, 9):
+        c, s = cos(radians(a)), sin(radians(a)); r1 = (0, 0, 27, 12)[k] + 8 * p.r.random(); p.line([(ex + c * (R - 4), ey + s * (R - 4)), (ex + c * r1, ey + s * r1)], 1.7, ('#a8682a', '#f6dc84')[a // 9 % 2], (.9, .1), p.both(i, e), .2)
+    q = (0, 0, 25, 8.6)[k]; p.lay(p.shaky(oval(ex, ey, q, q * (1 if k == 2 else 1.25)), .4), '#050309'); p.lay(oval(ex - 17, ey - 20, 9, 7, -24), '#ffffff'); p.lay(oval(ex + 20, ey + 21, 3.4, 2.8), '#fff6d8')
+    p.line([(-8, 92), (36, 46 + up * .6), (92, 14 + up), (142, 8 + up), (196, 18 + up), (240, 50 + up * .6), (272, 90)], 10, '#050309', (.4, .4), None, .4); p.line([(-6, 92), (32, low - 28), (78, low - 6), (134, low + 2), (182, low - 4), (232, low - 24), (272, 90)], 5, '#050309', (.3, .3), None, .4)
+    return p
+
+
+mat2, mat3 = (lambda: _stare(2)), (lambda: _stare(3))
+
+
+def thanhsat():
+    """An iron bar, flat at one end like a chisel: the rail of a wardrobe, the slat of a bed. It fits under any door."""
+    p = Page(W, H, '#2c2a4c', 71); boards(p, '#3a3560', '#2c284e', 36, True, 3); bar = lambda u, v: (118 + u * .93 + v * .36, 86 - u * .36 + v * .93)
+    p.lay(loop([bar(-128, 16), bar(120, 16), bar(132, 24), bar(-124, 28)]), '#17142e')
+    def held():
+        m = p.thing(loop([bar(-120, -9, ), bar(-124, 0), bar(-120, 9), bar(78, 9), bar(104, 15), bar(134, 12, ), bar(136, -10), bar(106, -14), bar(78, -9)]), '#8d99ae', '#4e5a74', .4, 2.4, dx=0, dy=6)
+        p.line([bar(-116, -4), bar(20, -4.6), bar(78, -4.4), bar(104, -8.6), bar(130, -6)], 2.2, '#dce6f0', (.6, .3), m, .2); p.lay(p.both(m, p.mask(loop([bar(112, -16), bar(116, 0), bar(110, 18), bar(140, 18), bar(140, -16)]))), '#b9c6d6'); p.line([bar(113, -13), bar(117, 0), bar(111, 14)], 1.4, '#5e6a84', (.6, .6), m)
+        for u, v, r in ((-88, 3, 7), (-46, -2, 5), (40, 4, 6), (66, -3, 4), (-20, 5, 4)): p.lay(p.shaky(oval(*bar(u, v), r, r * .45, -21), .8), '#a35a34', m)
+        p.specks(m, '#6e3a26', 26, (.6, 1.8), m); return m
+    tay.grip(p, 92, 100, held, 96, 6, True, shade='#3f4a62'); return p
 
 
 SEPIA = ('#f3e3bd', '#d9bf8e', '#b08f62', '#7c5c42', '#4a332c', '#2a1c1c')
@@ -546,7 +564,7 @@ def hopdong():
     q = loop([(30, 8, 1), (212, 2, 1), (218, 100), (210, 116, 1), (206, 128), (192, 134, 1), (188, 146), (170, 152, 1), (166, 164), (150, 180, 1), (36, 180, 1)]); m = p.thing(q, '#f3e4c2', '#cfb486', .5, 1.9, (7, 7, '#1c1218'))
     burn = loop([(222, 84), (204, 104), (194, 118), (176, 130), (160, 146), (140, 172), (150, 190), (230, 180)]); p.lay(burn, '#b07a48', m); p.lay(move(burn, 6, 6), '#5c342c', m); p.lay(move(burn, 11, 11), '#241418', m); p.rim(q, 1.9)
     rot = -1.8; write(p, 40, 26, 'HỢP ĐỒNG BẢO HIỂM', 12.6, '#54262e', PRINT, 2.4, rot); p.line([(40, 33), (204, 28)], 1.8, '#54262e', (1, 1)); p.line([(40, 36), (204, 31)], .8, '#54262e', (1, 1))
-    write(p, 42, 50, 'Máy bay số 07', 9.4, '#4a3428', PRINT, 1.4, rot); write(p, 42, 68, 'Máy bay rơi: được bồi thường.', 9.0, '#3a3458', PRINT, 1.35, rot); write(p, 42, 85, 'Trên máy bay PHẢI có khách.', 9.0, '#3a3458', PRINT, 1.35, rot); p.line([(42, 90), (110, 88), (190, 85)], 2.2, RED, (.8, .1))
+    write(p, 42, 50, 'Máy bay số 07', 9.4, '#4a3428', PRINT, 1.4, rot); write(p, 42, 68, 'Máy bay rơi: được bồi thường.', 9.0, '#3a3458', PRINT, 1.35, rot); write(p, 42, 85, 'Khách phải có người bảo vệ.', 9.0, '#3a3458', PRINT, 1.35, rot); p.line([(42, 90), (110, 88), (190, 85)], 2.2, RED, (.8, .1))
     write(p, 42, 107, 'Ký ngày 30 tháng 6', 10.4, RED, FIRM, 1.7, rot); sign(p, 50, 135, 60, 16, '#1c1430', 2.1, 12, None, -4); 
     # the seal, set down hard and a little askew
     x, y = 112, 140; seal = '#cc3636'
@@ -761,7 +779,7 @@ def viec(k):
         p.line([(136 + c * R, 86 + s * R * .8), (136 + c * (R + L), 86 + s * (R + L) * .8)], (1.6, 2, 3, 5.4)[k], tone, (.6, .05), None, .3)
     OLD, VIO, VIOD = '#f3e4bd', '#7a42b4', '#4e2386'
     at = lambda u, v: spin([(x0 + u, y0 + v)], cx, cy, rot)[0]
-    sx, sy = at(136, 124)
+    sx, sy = at(143, 134)
 
     def paper():
         q = [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)]
@@ -771,7 +789,7 @@ def viec(k):
             p.lay(p.mask(spin(box(x0, y0, w, 25), cx, cy, rot)), '#3f8a4e', m); write(p, *at(12, 17), 'HỘI THỢ SĂN', 10, '#f4ffe6', PRINT, 1.9, rot, clip=m); write(p, *at(120, 17), 'CẤP B', 10, '#f4ffe6', PRINT, 1.9, rot, clip=m)
             write(p, *at(12, 48), 'Kỳ Nghỉ Mát Miễn Phí', fit('Kỳ Nghỉ Mát Miễn Phí', 13.5, 150, PRINT, 2), ink, PRINT, 2.0, rot, clip=m)
             p.line([at(12, 56), at(80, 55.4), at(160, 56)], 1.2, '#c9a878', (1, 1), m)
-        rows = ('Ngủ cho ngon', 'Ngắm biển', 'Ghi góp ý')
+        rows = ('Góp ý khách sạn', 'Bay dã ngoại', 'Bảo vệ khách')
         # The violet comes out of the seal and eats its way across.
         front = (0, 46, 118, 0)[k]
         if front:
@@ -781,9 +799,9 @@ def viec(k):
                 R = front * (.5 + .4 * p.r.random()); c, s = cos(radians(a)), sin(radians(a)); p.line([(sx + c * R * .4, sy + s * R * .3), (sx + c * R * .8, sy + s * R * .55), (sx + c * R * 1.15, sy + s * R * .85)], 1.5, '#b98af0', (.1, .6), f, .5)
         if k < 3:
             for i, t in enumerate(rows):
-                u, v = at(30, 78 + i * 23); a, b = at(12, 78 + i * 23); drop = (0, 0, (1, 6, 9)[i])[k]; lean = (0, 0, (-5, 3, 9)[i])[k]
+                u, v = at(30, 75 + i * 21); a, b = at(12, 75 + i * 21); drop = (0, 0, (1, 6, 9)[i])[k]; lean = (0, 0, (-5, 3, 9)[i])[k]
                 p.thing(spin(box(a, b - 9, 10, 10), a, b, rot + lean), '#fffaf0' if k < 2 else '#d9b8ff', None, .3, 1.4, clip=m)
-                write(p, u, v + drop, t, 11, ink if k < 2 else '#f0e0ff', PRINT, 1.8, rot + lean, clip=m)
+                write(p, u, v + drop, t, fit(t, 11, 118 - 34 * (i > 1), PRINT, 1.8), ink if k < 2 else '#f0e0ff', PRINT, 1.8, rot + lean, clip=m)
                 if k < 2:
                     p.line([(a + 1.6, b - 5), (a + 4.4, b - 1), (a + 13, b - 13)], 2.4, '#2f7a3c', (.6, .3), m, .1, False)
         else:
@@ -809,7 +827,7 @@ def viec(k):
     tay.grip(p, 62, 126, paper, 92, 10, True, shade='#b98a55' if k < 2 else '#35145e')
     smoke = ('#8d84a8', '#a896c8', '#c8a0f8', '#e4c8ff')[k]
     if k < 3:
-        for x, y, L, s in ((sx - 8, sy - 26, 46, .9), (sx + 12, sy - 22, 62, 1.1), (sx - 34, sy - 60, 40, .8))[:k + 2]:
+        for x, y, L, s in ((sx + 2, sy - 27, 30, .8), (sx + 17, sy - 22, 48, 1.0), (sx - 34, sy - 60, 40, .8))[:k + 2 if k else 2]:
             steam(p, x, y, L, smoke, s, 4.2)
     for i in range((3, 12, 30, 34)[k]):                       # sparks: they rise
         a = p.r.random() * 2 * pi; R = (30, 50, 96, 112)[k] * (.5 + .6 * p.r.random()); x, y = sx + R * cos(a) - (30 if k > 1 else 0), sy - abs(R * sin(a)) * .9; g = 1 + 1.8 * p.r.random() ** 2
@@ -820,4 +838,4 @@ def viec(k):
 viec0, viec1, viec2, viec3 = (lambda: viec(0)), (lambda: viec(1)), (lambda: viec(2)), (lambda: viec(3))
 
 
-NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'mat', 'anh', 'the', 'luat', 'nhatky', 'bunhin', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu', 'cuave', 'viec0', 'viec1', 'viec2', 'viec3']
+NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'mat2', 'mat3', 'thanhsat', 'anh', 'the', 'luat', 'nhatky', 'bunhin', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu', 'cuave', 'viec0', 'viec1', 'viec2', 'viec3']

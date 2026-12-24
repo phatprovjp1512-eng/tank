@@ -651,8 +651,17 @@
         const q = this.pads.filter(o => !o.off && this.piece(o) === this.piece(p)).sort((a, b) => gap(a, p) - gap(b, p))[0]; if (q) { goal = q; near = 4; }
       }
       if (!goal || gap(p, goal) < near) return {moveA: undefined, pace: 0, fire: false};
-      if (h.goal !== goal || !h.wp || gap(p, h.wp) < 10 || (h.route = (h.route || 0) - 0.1) <= 0) { h.goal = goal; h.wp = Engine.kit.waypoint(this.e, p, goal); h.route = 0.8; }
+      if (h.goal !== goal || !h.wp || gap(p, h.wp) < 10 || (h.route = (h.route || 0) - 0.1) <= 0) { h.goal = goal; h.wp = this.leg(p, goal); h.route = 0.8; }
       return {moveA: Math.atan2(h.wp.y - p.y, h.wp.x - p.x), pace: 1, fire: false};
+    }
+    // The next stretch of the way there. The engine's own search knows walls and no furniture: it led straight through
+    // a seat of the plane, and whoever stood between two rows stayed there for good. This one goes round what stands about.
+    leg(p, goal) {
+      const r = 20, C = COLS, mid = c => ({x: (c % C + 0.5) * T, y: (Math.floor(c / C) + 0.5) * T}); if (gap(p, goal) < 900 && this.clear(p, goal, r)) return goal;
+      const f = this.fieldTo(goal), round = c => [c + 1, c - 1, c + C, c - C]; let c = Math.floor(p.x / T) + Math.floor(p.y / T) * C, best = null;
+      if (!(f[c] < 999)) { const k = [...round(c), c + C + 1, c + C - 1, c - C + 1, c - C - 1].filter(k => f[k] < 999).sort((a, b) => gap(mid(a), p) - gap(mid(b), p))[0]; if (k === undefined) return Engine.kit.waypoint(this.e, p, goal); best = mid(k); c = k; }
+      for (let n = 0; n < 24 && f[c] > 0; n++) { c = round(c).reduce((a, b) => f[b] < f[a] ? b : a, c); const q = mid(c); if (!this.clear(p, q, r)) break; best = q; }
+      return best || mid(c);
     }
     // What a party without a player walks to: whatever the story points at.
     errand(p) {

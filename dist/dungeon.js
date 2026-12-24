@@ -1138,7 +1138,7 @@
     }
     hint(id) {
       this.hinted[id] = (this.hinted[id] || 0) + 1;
-      if (this.hinted[id] <= 3) this.s.dg.hint = {k: id, t: 3.4};
+      if (this.hinted[id] <= 1) this.s.dg.hint = {k: id, t: 3.4};
     }
     // A hero left the red at the last moment and was not hurt.
     slipped(p, i, m) {

@@ -13,6 +13,8 @@ Object.assign(BITS, {cuongve: ['#faeabc', '#ecd08c', '#94683c'], soatve: ['#faea
 // The rows and columns the two rooms take up (flight.js: MAKE).
 const ROOM = [41 * T, 21 * T, 55 * T, 28 * T], HOLD = [22 * T, 22 * T, 29 * T, 27 * T], CABIN = [31 * T, 22 * T, 62 * T, 27 * T], NOSE = [64 * T, 22 * T, 69 * T, 27 * T], AISLE = [[29 * T, 24 * T, 31 * T, 25 * T], [62 * T, 24 * T, 64 * T, 25 * T]];
 const HALL = Trek.HALL, LONG = [HALL.x0 * T, HALL.y0 * T, HALL.x1 * T, HALL.y1 * T];
+// Where the picture hangs, between the bedside table and the door.
+const PHOTO = 50.95 * T;
 const DOOR = {x: 52.5 * T, y: 21 * T}, HOLE = {x: DOOR.x, y: DOOR.y - 66}, HATCH = 32.2 * T, LEVERS = [31.5 * T, 32.9 * T];
 
 const steam = (c, x, y, t, heat, n = 3, tone = '#ffffff') => { for (let k = 0; k < n; k++) { const u = (t * .55 + k / n) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .5 * heat; c.fillStyle = tone; c.fillRect(two(x + Math.sin(u * 7 + k * 2) * 6), two(y - u * 30), 4, 4); } c.globalAlpha = 1; };
@@ -42,7 +44,7 @@ function room(A, s, q, t) {
   const wall = y0 - 6; goods(c, 'cuaso', 45.3 * T, wall - 96, 56, 0);
   for (const x of [2746, 3053]) goods(c, 'dentuong' + (Math.sin(t * 13 + x) > -.96 || q.night < 1 ? 1 : 0), x, wall - 84, 13, 0);
   goods(c, 'loatuong', 3158, wall - 98, 22, 0); if (s.tale.line?.who === 'loaphong' && !A.reduced) waves(c, 3158, wall - 80, Math.PI / 2, t, .8);
-  goods(c, 'khunganh' + (q.anh ? 0 : 1), 50.4 * T, wall - 84, 23, 0);
+  goods(c, 'khunganh' + (q.anh ? 0 : 1), PHOTO, wall - 84, 23, 0);
   if (!q.hall) goods(c, q.open ? 'cua4mo' : 'cua4', DOOR.x, y0 + 5, 38, 116);
   else { c.fillStyle = 'rgba(8, 6, 16, .42)'; c.fillRect(DOOR.x - 25, y0 - 108, 50, 22); c.fillStyle = 'rgba(8, 6, 16, .2)'; c.fillRect(DOOR.x - 25, y0 - 86, 50, 86); bar('#3f2a1e', DOOR.x - 25, y0 - 4, 50, 7); bar('#8c623c', DOOR.x - 25, y0 - 4, 50, 2); }   // the doorway: one looks along its floor
   if (!q.open && q.eye === 1) { const b = boxAt(c, HOLE.x, HOLE.y), look = Math.round(Math.sin(t * 1.7) * 2), blink = Math.floor(t * 3.1) % 9 === 0; b('#f4bf5a', -6, blink ? -1 : -6, 12, blink ? 2 : 12); if (!blink) { b('#fff0b0', -5, -5, 10, 9); b('#120c18', -2 + look, -3, 5, 6); b('#ffffff', -4 + look, -4, 2, 2); } }
@@ -162,7 +164,18 @@ const ray = (s, u) => { const beds = s.dg.trek.things.filter(q => q.k === 'giuon
 const rim = () => once('vien 07', () => canvas(240, 144, c => { for (let y = 0; y < 144; y += 4) for (let x = 0; x < 240; x += 4) { const u = Math.max(Math.abs(x + 2 - 120) / 120, Math.abs(y + 2 - 72) / 72), v = Math.hypot((x + 2 - 120) / 120, (y + 2 - 72) / 72) * .62 + u * .38; c.fillStyle = `rgba(255, 255, 255, ${clamp((v - .62) * 1.7, 0, 1)})`; c.fillRect(x, y, 4, 4); } }));
 const edge = (A, color, a) => { if (a < .01) return; const el = once('vien 07 ' + color, () => canvas(240, 144, c => { c.drawImage(rim(), 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, 240, 144); })); const c = A.ctx; c.save(); c.globalAlpha = Math.min(1, a); c.drawImage(el, 0, 0, A.W, A.H); c.restore(); };
 
+const hangs = (of, drop = 0) => (c, s, t, n) => { const [name, x, y, ax, ay] = of(s, n); if (c) goods(c, name, x, y, ax, ay); return {x, y: y + drop}; };
+
 Object.assign(P, {
+  // What is painted with the wall and not a thing of its own, by name, so that it can light up as well (trek-art.js: touched).
+  // Without a canvas it only says where its foot is.
+  litPaint: Object.assign({
+    cuaso: hangs(() => ['cuaso', 45.3 * T, ROOM[1] - 102, 56, 0], 96), khung: hangs(s => ['khunganh' + (one(s, 'phong')?.anh ? 0 : 1), PHOTO, ROOM[1] - 90, 23, 0], 84),
+    cua4: hangs(s => ['cua4' + (one(s, 'phong')?.open ? 'mo' : ''), DOOR.x, ROOM[1] + 5, 38, 116]), cuave: hangs(() => ['cuave', HALL.exit * T, LONG[1] + 4, 44, 116]), cuanv: hangs(s => ['cuanv' + (one(s, 'phong')?.nv ? 1 : 0), HALL.staff * T, LONG[1] + 5, 42, 120]),
+    oto(c, s, t, n) { const x = CABIN[0] + 112 + 96 * Math.round((n.x - CABIN[0] - 112) / 96), y = CABIN[1] - 54; if (c) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, 23, 24, 0, 0, TAU); c.fill(); } return {x, y: y + 60}; },   // a round window of the plane
+    cuabay: hangs(s => ['cuabay' + (one(s, 'than')?.open ? 1 : 0), HATCH, CABIN[1] + 4, 48, 116]),
+    can: hangs((s, n) => { const k = n.x > HATCH ? 1 : 0; return ['can0', LEVERS[k] + (k ? 26 : -26), CABIN[1] + 16, 25, 82]; })
+  }, Object.fromEntries(HALL.doors.map(([n, X]) => ['cua' + n, hangs(() => ['cua' + n, X * T, LONG[1] + 5, 38, 116])]))),
   dungeonStart(s) { old.dungeonStart.call(this, s); this.cabin = this.veilNow = this.alarm = this.violet = undefined; this.slip = null; this.purple = 0; this.abed = null; },
   // Two small places: the eye stays inside them instead of looking at the dark beside the wall.
   dungeonFocus(s, target) {
@@ -181,11 +194,9 @@ Object.assign(P, {
   },
   // "Everybody to their own seat": each place on the floor has a number, and a clock round it.
   taleGround(s, t, inView) {
-    const beds = mine(s) && s.tale.plates?.look === 'giuong';
+    const beds = mine(s) && (s.tale.plates?.look === 'giuong' || s.tale.plates?.look === 'ghengoi');   // the thing itself lights up
     old.taleGround.call(this, beds ? {...s, tale: {...s.tale, plates: null}} : s, t, inView); const w = mine(s) && s.tale.plates;
-    // A free bed calls: its edge blinks, and it can be seen through the dark.
-    if (beds) { const c = this.ctx; for (const q of w.list) if (!q.on && inView(q.x, q.y, 90)) { const up = this.reduced ? 4 : 4 + Math.sin(t * 7) * 3; c.strokeStyle = INK; c.lineWidth = 7; c.strokeRect(q.x - 38 - up, q.y - 46 - up, 76 + up * 2, 110 + up * 2); c.strokeStyle = Math.floor(t * 5) % 2 && !this.reduced ? '#ffffff' : '#ffcf40'; c.lineWidth = 3; c.strokeRect(q.x - 38 - up, q.y - 46 - up, 76 + up * 2, 110 + up * 2); } }
- if (!w || w.look !== 'ghe' || s.mapTheme !== 'thaploa') return;
+    if (!w || w.look !== 'ghe' || s.mapTheme !== 'thaploa') return;
     const c = this.ctx; w.list.forEach((q, k) => { if (!inView(q.x, q.y, 90)) return; const late = w.p > .7 && Math.floor(t * 12) % 2, b = boxAt(c, q.x, q.y); c.fillStyle = q.on ? 'rgba(95, 211, 90, .3)' : late ? 'rgba(255, 90, 74, .45)' : 'rgba(16, 12, 40, .5)'; c.beginPath(); c.ellipse(q.x, q.y + 6, 44, 22, 0, 0, TAU); c.fill(); b(INK, -21, -30, 42, 6); b('#8fa6e6', -20, -29, 40, 3); b(INK, -21, -24, 5, 18); b(INK, 16, -24, 5, 18); this.outlined(String(k + 1), q.x, q.y + 17, q.on ? '#c8f58a' : '#ffffff', 26); });
   },
   trekBlock(w, s, t, put) { if (s.mapTheme !== 'nhakhach' && s.mapTheme !== 'maybay' && s.mapTheme !== 'thaploa') old.trekBlock.call(this, w, s, t, put); },
@@ -197,22 +208,30 @@ Object.assign(P, {
       case 'buonglai': put(x, y + 278, 90, () => goods(c, 'ghelai', x + 14, y + 278, 13, 27)); return;   // the second chair, before a wheel that is not there
       // ---- Room 4
       case 'giuong': { const xep = q.n > 3 ? 'xep' : ''; put(x, y - 30, 120, () => goods(c, 'giuong' + xep, x, y, 37, 47)); put(x, y + 24, 120, () => { sleeper(this, s, q, t, quiet); const p = s.players[q.in - 1]; if (p) this.outlined(q.in - 1 === this.me ? 'BẠN' : p.name, x, y + 66, q.in - 1 === this.me ? '#ffe27a' : '#a9f0ff', 9); }); return; }
+      // What can be gone through, shut or open.
+      case 'tuao': stand('tuao' + (q.open ? 1 : 0), 48, 114); return;
+      case 'tudau': stand('tudau' + (q.open ? 1 : one(s, 'phong')?.night ? 2 : 0), 28, 76); return;
+      case 'tunuoc': stand('tunuoc' + (q.open ? 1 : 0), 28, 76); return;
+      case 'tulanh': stand('tulanh' + (q.open ? 1 : 0), 32, 84); return;
+      case 'giogiat': stand('giogiat' + (q.open ? 1 : 0), 37, 60); return;
+      case 'thungrac': stand('thungrac' + (q.open ? 1 : 0), 29, 47); return;
+      case 'gamgiuong': stand('gamgiuong', 24, 20); return;
       case 'xeday': stand('xeday' + (q.look || 0), 42, 82, 4); return;
       case 'chaucay': stand('chaucay' + (q.heo ? 1 : 0), 40, 96); return;
       case 'bantiep': stand('bantiep', 70, 82, -28); return;
-      case 'khaykhan': put(x, y + 12, 120, () => { goods(c, 'khaykhan', x, y + 12, 32, 66); steam(c, x, y - 48, quiet ? 1 : t, 1, 4, '#e6dcff'); }); return;
+      case 'khaykhan': put(x, y + 12, 120, () => { goods(c, 'khaykhan', x, y + 12, 32, 66); if (!one(s, 'phong')?.night) steam(c, x, y - 48, quiet ? 1 : t, 1, 4, '#e6dcff'); }); return;
       case 'vali': stand('vali' + q.n, 99, 77 + (q.n < 5 ? 0 : q.n < 7 ? 22 : 50), 18); return;   // one for everybody, piled up
       case 'tra': put(x, y, 80, () => { goods(c, 'tra' + q.n, x, y, 30 + (q.n - 4) * 5.5, 26); steam(c, x, y - 22, quiet ? 1 : t, 1, 4); }); return;
       // ---- The plane
-      case 'ghe': { if (!q.own && q.n > 4) own07(c, x, y, q.n);
+      case 'ghe': { if (!q.own && q.n > 4) own07(c, x + 6, y, q.n);   // every seat looks at the cockpit: one sees them from the side
         const seat = q.own ? sitter(s, q) : -1, p = s.players[seat];
-        put(x, y - 8, 90, () => { goods(c, 'ghe07' + (q.who || 0), x, y, 30, 38); if (q.who && !quiet) for (let k = 0; k < 2; k++) { const u = (t * .32 + k / 2 + rnd(q.n) * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; this.outlined('z', x + 12 + u * 14, y - 34 - u * 22, '#cfe6ff', 9 + Math.round(u * 5)); c.globalAlpha = 1; } });
+        put(x, y - 8, 90, () => { goods(c, 'ghe07' + (q.who || 0), x, y, 34, 42); if (q.who && !quiet) for (let k = 0; k < 2; k++) { const u = (t * .32 + k / 2 + rnd(q.n) * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; this.outlined('z', x + 20 + u * 12, y - 36 - u * 20, '#cfe6ff', 9 + Math.round(u * 5)); c.globalAlpha = 1; } });
         // Sitting down takes a moment: turn round, sink into it from where one stood, then the belt over the lap.
         const sat = this.sat ??= new Map(), was = sat.get(q.n); if (!p || p.hop) { sat.delete(q.n); if (!p) return; } else if (was?.i !== seat) sat.set(q.n, {i: seat, t, x: p.x - x, y: p.y - y}); const down = p.hop ? 0 : quiet ? 1 : clamp((t - sat.get(q.n).t) / .26, 0, 1), from = sat.get(q.n);
         if (p.hop) return;
         put(x, y + 24, 90, () => {   // sitting: no legs to be seen
-          if (down < 1) { const u = 1 - (1 - down) * (1 - down); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, footX: x + from.x * (1 - u), footY: y + 17 + from.y * (1 - u) + 6 * (1 - u) - Math.sin(down * Math.PI) * 9}); }
-          else { c.save(); c.beginPath(); c.rect(x - 24, y - 50, 48, 61); c.clip(); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, footX: x, footY: y + 17}); c.restore(); goods(c, 'ghe076', x, y, 30, 38); }
+          if (down < 1) { const u = 1 - (1 - down) * (1 - down); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, aimAngle: 0, footX: x + 2 + from.x * (1 - u), footY: y + 13 + from.y * (1 - u) + 10 * (1 - u) - Math.sin(down * Math.PI) * 9}); }
+          else { HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, aimAngle: 0, footX: x + 2, footY: y + 13}); goods(c, 'ghe076', x, y, 34, 42); }
           this.outlined(seat === this.me ? 'BẠN' : p.name, x, y + 46, seat === this.me ? '#ffe27a' : '#a9f0ff', 9); }); return; }
       case 'thungno': put(x, y + 6, 150, () => { if (q.hot) { const g = c.createRadialGradient(x, y - 44, 8, x, y - 44, 150); g.addColorStop(0, `rgba(255, 170, 60, ${.5 + .16 * Math.sin(t * 9)})`); g.addColorStop(1, 'rgba(255, 120, 40, 0)'); c.fillStyle = g; c.fillRect(x - 150, y - 194, 300, 300); } goods(c, 'thungno' + (q.hot ? 1 : 0), x, y + 6, 70, 94); if (q.hot) steam(c, x, y - 60, quiet ? 1 : t * 1.4, 1, 5, '#ffb45a'); }); return;
       case 'kienhang': stand('kien' + (q.look || 0) % 3, 40, 70, 5); return;
@@ -262,7 +281,7 @@ Object.assign(P, {
       case 'phong': if (!q.night) for (const x of [2746, 3053]) lamp(x, ROOM[1] - 60, 210, .8); lamp(45.3 * T, ROOM[1] - 54, 90, .55); if (q.open && !q.hall) lamp(DOOR.x, DOOR.y, 190, .8); if (q.eye) lamp(HOLE.x, HOLE.y, 90, .9);
         if (!q.hall) break; HALL.lamps.forEach((x, k) => { if (k < HALL.lamps.length - q.tat) lamp(x * T, LONG[1] - 40, 270, .92); }); lamp(DOOR.x, ROOM[1] - 40, 150, .6);
         if (q.tat <= 2) lamp((HALL.exit - 1.75) * T, LONG[1] - 80, 130, .8); if (q.nv) lamp(HALL.staff * T, LONG[1] - 30, 230, 1); if (q.red) HALL.sirens.forEach(x => lamp(x * T, LONG[1] - 70, 330, .72)); break;
-      case 'bantiep': lamp(q.x - 50, q.y - 90, 230, .9); break;
+      case 'bantiep': if (!one(s, 'phong')?.night) lamp(q.x - 50, q.y - 90, 230, .9); break;
       case 'than': if (q.open) lamp(HATCH, CABIN[1] - 40, 420, 1); else if (q.red) lamp(HATCH, CABIN[1] - 20, 270, .82 + .14 * Math.sin(t * 9)); lamp(NOSE[2], CABIN[1] + 130, 330, .9); break;
       case 'thungno': lamp(q.x, q.y - 40, q.hot ? 330 : 90, q.hot ? 1 : .5); break;
       case 'thap': if (q.lit) { lamp(q.x - 78, q.y - 80, 190, .9); lamp(q.x + 72, q.y - 80, 190, .9); lamp(q.x, q.y - 370, 130, .7); } break;
@@ -335,6 +354,9 @@ Object.assign(P, {
       case 'lat': play('lat'); bits(6, PAPER, 60, 40, 3); return true;
       case 'khoacua': play('khoacua'); say('CẠCH CẠCH', '#ffb0a0', 1); shake(.12); return true;
       case 'nhinlai': play('rung'); shake(.18); return true;
+      case 'luc': case 'rotdo': case 'hithot': case 'run': case 'nac': play(type); return true;
+      case 'nay': play('nay'); say('RẮC!', '#ffe27a', 1.2); shake(.3); bits(14, ['#8c623c', '#c8b08a', '#ffffff'], 150, 50, 4, .6); return true;
+      case 'ngaxuong': play('chan'); return true;
       case 'soiden': play('rung'); return true;
       case 'daytra': play('tach'); return true;
       case 'heo': play('guc'); bits(12, ['#94863c', '#5a4a26', '#c8b468'], 60, 30, 3); return true;

@@ -35,6 +35,8 @@
       this.e.emit?.('manhmoi', this.me, 0); return true;
     },
     knows(id) { return !!this.bag['m_' + id]; },
+    // Pages torn out of the notebook: they have to be understood again. Returns how many there were.
+    forget(ids) { const had = ids.filter(id => this.knows(id)); for (const id of had) delete this.bag['m_' + id]; this.v.clues = found(this.quest.id, this.bag).length; this.v.known = this.v.known.split(',').filter(id => id && !had.includes(id)).join(); return had.length; },
     // ---- The job is not what the card said.
     reveal() { this.v.rank = this.quest.truth || ''; this.e.emit?.('lodien', this.me, 0); },
     // ---- The next part (from 0), or the same one again. Nothing after this line happens here.

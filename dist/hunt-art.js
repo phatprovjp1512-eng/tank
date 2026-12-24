@@ -128,6 +128,10 @@ Object.assign(P, {
     old.dungeonStart.call(this, s);
     this.hunt = s.dg.hunt ? {fog: new Uint8Array(COLS * ROWS), pops: [], task: '', taskAt: 0, clueAt: 0} : null;
     if (!this.hunt) return;
+    this.landPicture(s);
+  },
+  landPicture(s) {
+    if (!this.hunt) return; this.hunt.drawn = false;
     // The land as a small picture for the map.
     const [grass, far, sand, dirt] = {rung: ['#4d8a4a', '#143226', '#c5a66c', '#8c704c'], dam: ['#3f7d5e', '#12303a', '#b5a06c', '#7a6a50'], samac: ['#d0b071', '#8c5030', '#e0c88c', '#a07a4c'],
       nhot: ['#7d76b6', '#4a1c46', '#e2cec8', '#ba8048'], bien: ['#9d7145', '#163260', '#c5a66c', '#9d7145'], phu: ['#55924b', '#1b1a2c', '#c5a66c', '#8c704c'], guong: ['#4a4580', '#15112c', '#807cac', '#6c6a84'], ho: ['#60a262', '#1b4534', '#c5a66c', '#8c704c'], mui: ['#82a08a', '#1f4c7c', '#d0c6c0', '#8c7c80'], dong: ['#a4b458', '#3e5826', '#d6aa72', '#a67446'],
@@ -268,7 +272,7 @@ Object.assign(P, {
       if (u > .8 && u < 1) this.outlined('Sắp tối. Đêm xuống là nó thức cả đêm', TX, y + 56, '#ffb27a', this.fit(12));
     }
   },
-  // Arrows: a friend down, the gate home, the quarry once you know where it is, or the nearest sign.
+  // Arrows: a friend down, and the quarry once somebody has found out where it is. Signs and the way home one looks for oneself.
   dungeonArrows(s, me, t) {
     const h = s.dg.hunt;
     if (!h) { old.dungeonArrows.call(this, s, me, t); return; }
@@ -276,12 +280,7 @@ Object.assign(P, {
     if (!meP) return;
     const goals = [];
     for (const p of s.players) if (p.team === 'hero' && !p.away && p !== meP && !p.alive) goals.push([p.x, p.y, '#5fd35a', '+']);
-    if (s.dg.stairs) goals.push([s.dg.stairs.x, s.dg.stairs.y, '#8df2ff', '']);
-    else if (h.known) goals.push([h.x, h.y, '#ff5a4a', '!']);
-    else {
-      const near = [...h.spots.filter(q => !q.done), ...h.tracks.filter(q => !q[5]).map(q => ({x: q[0], y: q[1]}))].sort((a, b) => Math.hypot(a.x - meP.x, a.y - meP.y) - Math.hypot(b.x - meP.x, b.y - meP.y))[0];
-      if (near) goals.push([near.x, near.y, '#ffcf40', '?']);
-    }
+    if (!s.dg.stairs && h.known) goals.push([h.x, h.y, '#ff5a4a', '!']);
     const c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH;
     for (const [x, y, color, mark] of goals) {
       const px = (x - this.camX) * Z, py = (y - this.camY) * Z;
@@ -290,9 +289,7 @@ Object.assign(P, {
       c.save(); c.translate(ax + Math.cos(a) * push, ay + Math.sin(a) * push); c.rotate(a);
       c.fillStyle = INK; c.beginPath(); c.moveTo(21, 0); c.lineTo(-10, -16); c.lineTo(-5, 0); c.lineTo(-10, 16); c.closePath(); c.fill();
       c.fillStyle = color; c.beginPath(); c.moveTo(16, 0); c.lineTo(-6, -11); c.lineTo(-2, 0); c.lineTo(-6, 11); c.closePath(); c.fill(); c.restore();
-      const far = Math.round(Math.hypot(x - meP.x, y - meP.y) / 64);
       if (mark) this.outlined(mark, ax - Math.cos(a) * 18, ay - Math.sin(a) * 18 + 6, color, 16);
-      this.outlined(far + ' bước', ax - Math.cos(a) * 44, ay - Math.sin(a) * 34 + 4, '#f6eccb', 11);
     }
   },
   // The map: the land itself, where somebody has been.

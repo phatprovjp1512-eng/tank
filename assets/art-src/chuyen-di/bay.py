@@ -420,6 +420,133 @@ def tea(n=4):
     return e
 
 
+# ---- What one can rummage through: each of them shut, and after somebody has been at it.
+def _box(e, x, y, w, h, l=0.44, seed=0, ramp=WOOD):
+    """The front of a piece of furniture, a little top to it, short feet."""
+    X, Y = e.X, e.Y
+    for q in (x + 3, x + w - 9):
+        e.put(e.rect(q, y + h - 1, 6, 6), ramp, 0.28, soft=0.8, form=0.4, edge=1, cast=0.3)
+    e.put(e.rect(x, y, w, h), ramp, l, soft=1.8, form=0.14, fall=0.10, tex=e.boards(X, Y, 13, 3 + seed, vary=0.07), edge=1, cast=0.4)
+    e.put(e.poly([(x + 3, y - 9), (x + w - 3, y - 9), (x + w + 2, y + 2), (x - 2, y + 2)], False), ramp, l + 0.18, soft=1.2, form=0.14, tex=e.boards(Y, X, 5, 2 + seed, vary=0.06), edge=1, cast=0.5)
+
+
+def _knob(e, x, y, r=1.9):
+    e.put(e.ell(x, y, r, r), GOLD, 0.62, soft=0.7, form=0.6, edge=0.95, cast=0.5)
+
+
+def wardrobe(open_):
+    """Two doors as tall as a hat; open: a rail, two hangers, a spare blanket up on the shelf."""
+    e = Easel(96, 120); X, Y = e.X, e.Y
+    e.lies([(10, 108), (48, 104), (86, 108), (88, 114), (48, 118), (8, 114)])
+    for q in (13, 77):
+        e.put(e.rect(q, 104, 7, 8), WOOD, 0.26, soft=0.8, form=0.4, edge=1, cast=0.3)
+    e.put(e.rect(10, 14, 76, 92), WOOD, 0.40, soft=1.8, form=0.14, tex=e.boards(X, Y, 15, 4, vary=0.06), edge=1, cast=0.4)
+    e.put(e.poly([(9, 5), (48, 2), (87, 5), (90, 15), (6, 15)]), WOOD, 0.60, soft=1.6, form=0.3, tex=e.boards(Y, X, 6, 6, vary=0.05), edge=1, cast=0.6)
+    for dx, r in ((-6, 2.4), (0, 3.4), (6, 2.6)):
+        e.wash(e.ell(48 + dx, 9.6 - r * 0.3, r, r * 0.8), '#f0c86a', 0.9, 0.3)
+    if not open_:
+        for x in (15, 49):
+            e.put(e.rect(x, 20, 32, 82), WOOD, 0.52, soft=1.4, form=0.2, tex=e.boards(X, Y, 11, 7 + x, vary=0.05), edge=1, cast=0.4)
+            for y, h in ((25, 34), (64, 33)):
+                e.put(e.rect(x + 5, y, 22, h), WOOD, 0.42, soft=1.2, form=-0.3, edge=0.8, cast=0)
+        _knob(e, 44, 62, 2.4); _knob(e, 52, 62, 2.4)
+        return e
+    hole = e.rect(15, 20, 66, 82); e.put(hole, SOOT, 0.12, soft=5, form=0, fall=-0.1, edge=0.9, cast=0)
+    e.put(e.rect(15, 36, 66, 4), WOOD, 0.46, soft=0.8, form=0.4, edge=0.9, cast=0.5)
+    e.put(e.poly([(22, 26), (50, 25), (54, 30), (52, 36), (20, 36), (19, 30)]), ROSE, 0.54, soft=2, form=0.44, edge=1, cast=0.4); e.line([(20, 31), (53, 30.6)], 1.1, '#fbe0cc', 0.8)
+    e.put(e.limb([(16, 45, 1.5), (80, 45, 1.5)]), STEEL, 0.64, soft=0.6, form=0.6, edge=0.95, cast=0.4)
+    for x, r in ((36, 5), (60, -7)):
+        e.spin(x, 45, r); e.line([(x, 45), (x + 1.6, 49), (x, 52)], 1.4, '#d6d9e2'); e.line([(x, 52), (x - 11, 59), (x + 11, 59), (x, 52)], 1.9, '#c98a4e'); e.spin()
+    e.put(e.poly([(56, 92), (76, 90), (78, 101), (55, 102)]), CREAM, 0.6, soft=1.6, form=0.4, edge=0.95, cast=0.4)     # one hotel slipper box, open
+    for q in (-1, 1):                                                                                     # the doors, thrown open
+        x0, x1 = (15, 3) if q < 0 else (81, 93)
+        e.put(e.poly([(x0, 20), (x1, 26), (x1, 110), (x0, 102)], False), WOOD, 0.50 if q < 0 else 0.36, soft=1.2, form=0.2, tex=e.boards(X, Y, 6, 9, vary=0.05), edge=1, cast=0.3)
+    return e
+
+
+def nightstand(k, lamp=True):
+    """A small chest beside a bed: a lamp or a jug on it, one drawer, one door. 0: shut, 1: open, 2: shut and the lamp out."""
+    open_ = k == 1
+    e = Easel(56, 80); X, Y = e.X, e.Y
+    e.lies([(6, 70), (28, 67), (50, 70), (52, 75), (28, 78), (4, 75)])
+    _box(e, 7, 38, 42, 32, 0.44)
+    if open_:
+        e.put(e.rect(11, 42, 34, 10), SOOT, 0.10, soft=1.4, form=0, edge=0.9, cast=0)
+        e.put(e.poly([(9, 48), (47, 48), (49, 59), (7, 59)], False), WOOD, 0.56, soft=1.2, form=0.3, tex=e.boards(Y, X, 11, 5, vary=0.04), edge=1, cast=0.7); _knob(e, 28, 54)
+        e.put(e.poly([(16, 43), (28, 42), (29, 48), (15, 48)]), PAPER, 0.76, soft=0.8, edge=0.8, cast=0.2); e.line([(18, 45), (26, 44.6)], 0.8, '#5a3622')
+        e.put(e.rect(13, 61, 30, 7), WOOD, 0.36, soft=1, form=-0.2, edge=0.8, cast=0)
+    else:
+        e.put(e.rect(11, 42, 34, 10), WOOD, 0.54, soft=1.2, form=0.26, edge=1, cast=0.4); _knob(e, 28, 47)
+        e.put(e.rect(11, 55, 34, 13), WOOD, 0.50, soft=1.2, form=0.26, edge=1, cast=0.4); _knob(e, 40, 61, 1.6)
+    if lamp:
+        e.put(e.ell(28, 34, 7, 2.6), GOLD, 0.44, soft=1, form=0.5, edge=1, cast=0.4); e.put(e.limb([(28, 34, 2.2), (28, 20, 1.8)]), GOLD, 0.54, soft=0.8, form=0.5, edge=1); e.put(e.poly([(18, 22), (38, 22), (34, 6), (22, 6)], False), CREAM if k else GLOW, 0.52 if k else 0.70, soft=2, form=0.14, edge=1, cast=0.3); e.line([(19, 19.6), (37, 19.6)], 1.3, '#c8863a', 0.8)
+    else:
+        e.put(e.poly([(20, 34), (18, 24), (22, 15), (32, 15), (37, 24), (35, 34)]), CREAM, 0.72, soft=2, form=0.5, edge=1, cast=0.4); e.line([(37, 19), (42, 22), (36, 29)], 2.2, '#c0ada0'); e.line([(20, 25), (36, 25)], 1.6, '#4f9384', 0.9); e.put(e.ell(27, 15, 5.4, 1.8), SKY, 0.6, soft=0.8, edge=0.9, cast=0)
+    return e
+
+
+def fridge(open_):
+    """A small round-shouldered ice box that hums."""
+    e = Easel(64, 88); X, Y = e.X, e.Y
+    e.lies([(8, 78), (30, 75), (54, 78), (56, 83), (30, 86), (6, 83)])
+    e.put(e.poly([(8, 16), (14, 8), (44, 8), (50, 16), (50, 80, 1), (8, 80, 1)]), CREAM, 0.72, soft=3, form=0.4, edge=1, cast=0.4)
+    if not open_:
+        e.put(e.poly([(11, 19), (16, 12), (42, 12), (47, 19), (47, 32, 1), (11, 32, 1)]), MINT, 0.66, soft=2, form=0.3, edge=1, cast=0.4); e.put(e.rect(11, 35, 36, 40), MINT, 0.62, soft=2, form=0.3, edge=1, cast=0.4)
+        for y, h in ((22, 7), (40, 12)):
+            e.put(e.rect(14, y, 3.6, h), STEEL, 0.74, soft=0.8, form=0.6, edge=1, cast=0.5)
+        e.put(e.rect(30, 18, 12, 4), STEEL, 0.6, soft=0.6, form=0.4, edge=0.8, cast=0.2)
+        return e
+    e.put(e.rect(12, 14, 34, 62), STEEL, 0.76, soft=3, form=-0.3, edge=1, cast=0); e.wash(e.rect(12, 14, 34, 20), '#ffffff', 0.5, 5)
+    for y in (32, 50):
+        e.put(e.rect(12, y, 34, 2.4), STEEL, 0.5, soft=0.6, form=0.4, edge=0.8, cast=0.4)
+    e.put(e.poly([(17, 32), (17, 21), (20, 18), (23, 18), (26, 21), (26, 32)]), CREAM, 0.9, soft=1, form=0.4, edge=1, cast=0.3); e.put(e.rect(17, 24, 9, 4), SEA, 0.5, soft=0.6, edge=0.7, cast=0)       # a bottle of milk
+    e.put(e.ell(35, 28, 5, 4), OCHRE, 0.6, soft=1.4, form=0.5, edge=1, cast=0.3); e.put(e.ell(24, 47, 4.6, 3.4), BRICK, 0.56, soft=1.4, form=0.5, edge=1, cast=0.3)
+    e.put(e.poly([(47, 12), (60, 18), (60, 86), (47, 78)], False), MINT, 0.46, soft=1.2, form=0.3, edge=1, cast=0.3); e.put(e.rect(49.6, 40, 8, 3), CREAM, 0.7, soft=0.6, edge=0.8, cast=0.2)
+    return e
+
+
+def basket(open_):
+    """The laundry of the hotel in a wicker basket; open: half of it lies on the floor."""
+    e = Easel(74, 66); X, Y = e.X, e.Y
+    e.lies([(10, 54), (38, 51), (62, 54), (66, 60), (36, 64), (8, 60)])
+    if open_:
+        e.put(e.poly([(4, 56), (10, 49), (20, 51), (26, 57), (18, 62), (6, 61)]), ROSE, 0.60, soft=1.8, form=0.4, edge=1, cast=0.4); e.put(e.poly([(54, 58), (62, 51), (71, 54), (70, 61), (58, 63)]), CREAM, 0.78, soft=1.8, form=0.4, edge=1, cast=0.4)
+    e.put(e.poly([(15, 24, 1), (59, 24, 1), (56, 44), (52, 57), (22, 57), (18, 44)]), STRAW, 0.48, soft=2.6, form=0.4, tex=(0.10 * np.sign(np.sin(X * 0.9) * np.sin(Y * 1.1))).astype(np.float32), edge=1, cast=0.4)
+    if open_:
+        e.put(e.ell(37, 24, 21, 6), SOOT, 0.14, soft=1.6, form=0, edge=0.9, cast=0); e.put(e.poly([(22, 25), (30, 20), (42, 22), (48, 27), (36, 29)]), SKY, 0.60, soft=1.6, form=0.4, edge=0.95, cast=0.3)
+    else:
+        for (x, y, w, h), R, l in (((18, 10, 24, 17), CREAM, 0.80), ((34, 7, 22, 19), SKY, 0.62), ((25, 4, 20, 15), ROSE, 0.62)):
+            e.put(e.poly([(x, y + h * .6), (x + w * .3, y), (x + w * .8, y + 1), (x + w, y + h * .6), (x + w * .7, y + h), (x + w * .2, y + h)]), R, l, soft=2.4, form=0.44, edge=1, cast=0.5)
+    e.put(e.limb([(14, 25, 2.6), (37, 29, 2.8), (60, 25, 2.6)]), STRAW, 0.60, soft=1, form=0.5, tex=(0.14 * np.sign(np.sin(X * 1.1))).astype(np.float32), edge=1, cast=0.5)
+    for x in (12, 62):
+        e.put(e.limb([(x, 32, 1.7), (x + (3 if x > 30 else -3), 38, 1.8), (x, 43, 1.7)]), STRAW, 0.44, soft=0.8, form=0.4, edge=0.95, cast=0.3)
+    return e
+
+
+def bin_(open_):
+    """A tin for waste paper; after: on its side, and what was in it."""
+    e = Easel(58, 52); X, Y = e.X, e.Y
+    if not open_:
+        e.lies([(14, 41), (29, 39), (43, 41), (45, 46), (29, 49), (13, 46)])
+        for x, y, r in ((23, 11, 5), (33, 9, 5.4), (38, 14, 4)):
+            e.put(e.poly([(x - r, y), (x - r * .3, y - r), (x + r * .8, y - r * .6), (x + r, y + r * .5), (x, y + r), (x - r * .8, y + r * .7)]), PAPER, 0.80, soft=1, form=0.4, edge=1, cast=0.4)
+        e.put(e.poly([(15, 15, 1), (43, 15, 1), (40, 45), (18, 45)]), TEAL, 0.50, soft=2, form=0.46, edge=1, cast=0.4); e.put(e.limb([(14.6, 15.4, 1.7), (29, 18, 1.8), (43.4, 15.4, 1.7)]), TEAL, 0.72, soft=0.8, form=0.5, edge=1, cast=0.4); e.line([(17, 33), (29, 35), (41, 33)], 1.7, '#e8c884', 0.9)
+        return e
+    e.lies([(6, 40), (28, 37), (50, 40), (54, 45), (28, 49), (4, 45)])
+    e.put(e.poly([(4, 24), (30, 16), (36, 40), (10, 44)]), TEAL, 0.48, soft=2, form=0.46, edge=1, cast=0.4); e.put(e.ell(33, 28, 5.6, 12.6), SOOT, 0.10, soft=1, form=0, edge=1, cast=0); e.line([(17, 21), (21, 42)], 1.6, '#e8c884', 0.9)
+    for x, y, r in ((42, 40, 5), (51, 33, 4), (47, 45, 3.6)):
+        e.put(e.poly([(x - r, y), (x - r * .3, y - r), (x + r * .8, y - r * .6), (x + r, y + r * .5), (x, y + r), (x - r * .8, y + r * .7)]), PAPER, 0.80, soft=1, form=0.4, edge=1, cast=0.5)
+    return e
+
+
+def bed_low(_=0):
+    """What sticks out from under a bed once somebody has pulled at it: one odd slipper, a dust ball."""
+    e = Easel(48, 24)
+    e.put(e.poly([(6, 14), (12, 8), (22, 9), (25, 14), (20, 18), (9, 18)]), ROSE, 0.56, soft=1.6, form=0.4, edge=1, cast=0.4); e.put(e.poly([(13, 9), (21, 10), (20, 16), (13, 16)]), ROSE, 0.72, soft=1, form=0.3, edge=0.8, cast=0.2)
+    e.put(e.ell(36, 15, 5, 3.6), STONEG, 0.56, soft=1.6, form=0.3, edge=0.9, cast=0.3)
+    return e
+
+
 # ==== Chuyến 07 ==============================================================================================
 DUSK = Ramp('2a1c50 5a3a80 a8567c ea8a5a ffc46a fff0b0')         # the sky at six in the evening, always
 SEAT = Ramp('1c1e44 2e3a78 4a62aa 7290cc a4c0e4 dcecf6')
@@ -449,20 +576,23 @@ def cabin_wall(k):
 
 
 def seat(who):
-    """0 empty. 6: only the near edge, laid over whoever sits. The guests asleep in it come from dang/ghe.py (build.py: thing)."""
-    e = Easel(60, 76); X, Y = e.X, e.Y
-    if who == 6:
-        for x in (4, 47):
-            e.put(e.poly([(x, 42), (x + 9, 42), (x + 9, 66), (x, 66)]), SEAT, 0.40, soft=2, form=0.44, edge=1, cast=0.4); e.put(e.poly([(x - 1, 39), (x + 10, 39), (x + 10, 45), (x - 1, 45)]), STEEL, 0.6, soft=1.2, form=0.5, edge=1, cast=0.4)
-        e.put(e.poly([(12, 50), (30, 53), (48, 50), (48, 68), (12, 68)]), SEAT, 0.54, soft=4, form=0.4, edge=1, cast=0.4)
-        e.put(e.limb([(12, 52, 1.8), (30, 55, 1.8), (48, 52, 1.8)]), LINEN, 0.6, soft=0.8, form=0.4, edge=1, cast=0.4); e.put(e.rect(26, 51.6, 9, 6.4), STEEL, 0.66, soft=1, form=0.5, edge=1, cast=0.4)
-        return e
-    e.lies([(4, 66), (30, 63), (56, 66), (58, 72), (30, 75), (2, 72)])
-    e.put(e.poly([(9, 50, 1), (9, 14), (13, 5), (30, 2), (47, 5), (51, 14), (51, 50, 1)]), SEAT, 0.50, soft=5, form=0.42, tex=0.05 * e.at(FINE, X, Y, 4), edge=1, cast=0.4)
-    e.put(e.poly([(15, 18), (15, 8), (30, 5.4), (45, 8), (45, 18), (30, 20)]), CREAM, 0.80, soft=2, form=0.3, edge=0.9, cast=0.3)
-    e.put(e.poly([(10, 46), (30, 43), (50, 46), (52, 62), (48, 69), (12, 69), (8, 62)]), SEAT, 0.62, soft=4, form=0.4, edge=1, cast=0.5)
-    for x in (3, 48):
-        e.put(e.poly([(x, 42), (x + 9, 42), (x + 9, 66), (x, 66)]), SEAT, 0.38, soft=2, form=0.44, edge=1, cast=0.4); e.put(e.poly([(x - 1, 39), (x + 10, 39), (x + 10, 45), (x - 1, 45)]), STEEL, 0.6, soft=1.2, form=0.5, edge=1, cast=0.4)
+    """From the side: everybody looks at the cockpit, which is to the right. 0 empty. 6: only what is nearer than whoever
+    sits (the shell of the seat, which hides the legs). The guests asleep in it come from dang/ghe.py (build.py: thing)."""
+    e = Easel(74, 80); X, Y = e.X, e.Y
+    if who != 6:
+        e.lies([(8, 73), (36, 69), (64, 73), (68, 77), (36, 79), (5, 77)])
+        e.put(e.poly([(24, 64, 1), (52, 64, 1), (48, 76, 1), (28, 76, 1)]), STEEL, 0.40, soft=2, form=0.5, edge=1, cast=0.4)
+        e.put(e.limb([(33, 37, 2.6), (54, 37, 2.6)]), STEEL, 0.34, soft=1.2, form=0.5, edge=1, cast=0.3)                             # the arm on the far side
+        e.put(e.poly([(6, 14), (9, 5), (17, 2), (24, 5), (27, 13), (35, 52), (30, 62), (17, 64), (12, 56)]), SEAT, 0.40, soft=5, form=0.46, tex=0.05 * e.at(FINE, X, Y, 4), edge=1, cast=0.4)
+        e.put(e.poly([(20, 21), (27, 19), (35, 51), (27, 54)]), SEAT, 0.66, soft=3, form=0.36, edge=0.7, cast=0.2)                  # where one leans: it catches the light
+        e.put(e.poly([(15, 7), (22, 4), (27, 9), (29, 20), (21, 23), (17, 18)]), CREAM, 0.82, soft=2, form=0.34, edge=0.9, cast=0.4)
+        e.put(e.poly([(20, 50), (54, 47), (62, 51), (62, 60), (22, 63)]), SEAT, 0.64, soft=3, form=0.4, edge=1, cast=0.5)
+        if who == 0:
+            e.put(e.limb([(37, 50, 1.5), (45, 48.6, 1.5), (52, 51, 1.5)]), LINEN, 0.6, soft=0.8, form=0.4, edge=0.9, cast=0.3); e.put(e.rect(42, 46.4, 6, 4.6), STEEL, 0.70, soft=0.8, form=0.5, edge=1, cast=0.3)   # the belt, open
+    shell = e.poly([(14, 56), (17, 47), (26, 43), (54, 43), (62, 48), (64, 60), (59, 69), (22, 69), (15, 64)])
+    e.put(shell, SEAT, 0.44, soft=4, form=0.46, tex=0.05 * e.at(FINE, X, Y, 4), edge=1, cast=0.5)
+    e.put(e.poly([(21, 57), (24, 51), (53, 51), (57, 55), (57, 60), (54, 64), (26, 64), (21, 61)]), SEAT, 0.60, soft=2, form=0.30, edge=0.8, cast=0.2)
+    e.put(e.limb([(25, 41.5, 3.3), (56, 41.5, 3.3)]), STEEL, 0.62, soft=1.3, form=0.5, edge=1, cast=0.5)
     return e
 
 
@@ -800,4 +930,5 @@ THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua
           'thanbay': lambda: cabin_wall(0), 'cuabay0': lambda: hatch(0), 'cuabay1': lambda: hatch(1), 'vach1': lambda: bulkhead(1), 'vach0': lambda: bulkhead(0), 'thungno0': lambda: bomb(0), 'thungno1': lambda: bomb(1), **{'kien%d' % k: (lambda k=k: cargo(k)) for k in range(3)}, 'mui07': cockpit,
           'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': boat, 'thuyen5': lambda: boat(True), 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
 SMALL = {'loira0': lambda: exit_sign(0), 'loira1': lambda: exit_sign(1), 'coi0': lambda: beacon(0), 'coi1': lambda: beacon(1), 'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, **{'tra%d' % k: (lambda k=k: tea(k)) for k in range(4, 9)},
-         **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in (0, 6)}, **{'ghe07%d' % k: (lambda: seat(0)) for k in (1, 2, 3, 4, 5, 7, 8, 9, 10)}, 'ghelai': lambda: None, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike}
+         **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in (0, 6)}, **{'ghe07%d' % k: (lambda: seat(0)) for k in (1, 2, 3, 4, 5, 7, 8, 9, 10)}, 'ghelai': lambda: None, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike,
+         **{n + str(k): (lambda f=f, k=k: f(k)) for n, f in (('tuao', wardrobe), ('tudau', nightstand), ('tulanh', fridge), ('giogiat', basket), ('thungrac', bin_)) for k in (0, 1)}, **{'tunuoc%d' % k: (lambda k=k: nightstand(k, False)) for k in (0, 1)}, 'tudau2': lambda: nightstand(2), 'gamgiuong': bed_low}

@@ -26,7 +26,7 @@ const inks = {}, inkOf = tone => inks[tone] ??= [...TONES[tone], INK].map(rgba);
 
 // ---- The blade -----------------------------------------------------------------------------------
 // One picture for a direction (of 32), a hand, a step of time (of 10) and a size; the newest 260 stay.
-const cuts = new Map(), STEPS = 10;
+const cuts = new Map(), STEPS = 10; (globalThis.Repaint ??= []).push(() => cuts.clear());
 function cutArt(dir, hand, step, {r, thick, half, squash, tone, turn}) {
   const key = [dir, hand, step, r, thick, Math.round(half * 50), Math.round(squash * 50), tone, turn].join('|');
   let el = cuts.get(key);

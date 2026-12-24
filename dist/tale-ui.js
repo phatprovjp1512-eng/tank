@@ -5,6 +5,7 @@
 'use strict';
 const $ = id => document.getElementById(id), {WHO} = Tale, faces = {}, SPEED = 52;
 const HOW = {f: ['chuyen', ['nguoi', 'giac', 'dau']], n: ['quantro', ['nguoi']], t: ['quantro', ['thu']], q: ['quai', ['nho', 'lon', 'trum', 'trumhai']], m: ['chuyen', ['giac', 'dau']]};
+(globalThis.Repaint ??= []).push(() => { for (const k in faces) delete faces[k]; });
 const make = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
 const ICONS = {
   giay(b) { b('#8a6a48', 8, 4, 18, 26); b('#f6eccb', 9, 5, 16, 24); b('#d9c594', 9, 26, 16, 3); for (let k = 0; k < 5; k++) b('#7d5232', 12, 9 + k * 3, 10 - k % 2 * 3, 1); b('#c5233a', 19, 23, 4, 4); },
@@ -39,12 +40,13 @@ const exhibit = name => { const q = SpriteSheets.manifest.characters.truyen?.anh
 const UI = {
   log: [],   // the last things said, for the notebook (app.js: openBook)
   keep(w, text) { this.log.push({name: w.name, color: w.color, text}); if (this.log.length > 24) this.log.shift(); },
+  popped: 0, peeps: '', peepT: 0,
   shown: 0, id: 0, barkId: 0, at: 0, ask: 0, mine: 0,
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
     const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && q.i !== undefined && q.i !== me ? s.players[q.i] : null; return p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
-    this.eyes(s?.tale, dt); this.hold(off ? null : s?.tale);
+    this.eyes(s?.tale, dt); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
     else {
@@ -65,7 +67,7 @@ const UI = {
   // Eyelids over the picture.
   eyes(v, dt = 0) {
     const box = $('lids'), k = v?.lids || 0, on = k > .005; if (box.hidden === on) box.hidden = !on;
-    $('battle').classList.toggle('blind', k > .55); if (!on) { this.lid = -1; return; }
+    $('battle').classList.toggle('blind', k > .55 || !!v?.scare); if (!on) { this.lid = -1; return; }
     const q = Math.round(k * 90); if (q === this.lid) return; this.lid = q;
     const el = box.querySelector('canvas'), c = el.getContext('2d'), W = el.width, H = el.height, open = 1 - q / 90; c.clearRect(0, 0, W, H);
     for (let x = 0; x < W; x += 2) {
@@ -75,6 +77,27 @@ const UI = {
       else { c.fillStyle = 'rgba(7, 4, 12, .5)'; c.fillRect(x, a, 2, 4); c.fillRect(x, b - 3, 2, 3); c.fillStyle = 'rgba(7, 4, 12, .22)'; c.fillRect(x, a + 4, 2, 5); }
     }
   },
+  // What is said over people's heads (tale.js: pop): the notebook keeps it too.
+  heads(s, me, sound) {
+    for (const q of s?.tale?.pops || []) if (q.n > this.popped) { this.popped = q.n; const p = s.players[q.i]; if (p) this.keep({name: q.i === me ? 'Bạn' : p.name, color: '#9fdcff'}, q.text); sound('noi'); }
+  },
+  // An eye at the hole in the door. 'lo': the corridor through a round hole, dark all around it, the picture never quite still.
+  // 'mat2', 'mat3': something looks in from the other side. It fills the screen in one blow, once, with its sound on the same frame;
+  // who asked for less movement gets the picture without the jump.
+  peep(v, dt, sound) {
+    const el = $('scare'), what = v?.scare || '', art = what ? exhibit(what === 'lo' ? 'hanhlang' : what) : null;
+    if (!art) { if (!el.hidden) el.hidden = true; this.peeps = ''; return; }
+    if (this.peeps !== what) { if (what === 'mat2') sound('giatminh'); if (!/^mat/.test(what) || !/^mat/.test(this.peeps || '')) this.peepT = 0; this.peeps = what; }
+    this.peepT += dt; const t = this.peepT, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, W = 264, box = el.parentElement, H = Math.max(110, Math.min(560, Math.round(W * box.clientHeight / Math.max(1, box.clientWidth))));
+    if (el.height !== H) el.height = H; el.hidden = false; const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, W, H);
+    const cover = Math.max(W / art.width, H / art.height), at = (k, dx = 0, dy = 0) => { const w = Math.round(art.width * cover * k), h = Math.round(art.height * cover * k); c.drawImage(art, Math.round((W - w) / 2 + dx), Math.round((H - h) / 2 + dy), w, h); };
+    if (what === 'lo') {
+      const r = Math.min(W, H) * .43 * Math.min(1, .72 + t * .5), sx = calm ? 0 : Math.sin(t * 1.1) * 3, sy = calm ? 0 : Math.sin(t * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(1.06, sx, sy); c.restore();
+      for (const [k, a] of [[0, .85], [3, .5], [7, .28], [12, .14]]) { c.strokeStyle = 'rgba(5, 3, 10, ' + a + ')'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, H / 2, Math.max(1, r - k), 0, Math.PI * 2); c.stroke(); }
+    } else { const k = calm ? 1.06 : t < .1 ? .5 + t * 7.4 : 1.24 - Math.min(.14, (t - .1) * .5), q = calm ? 0 : Math.max(0, 1 - t * 1.1) * 11; at(k, Math.sin(t * 91) * q, Math.sin(t * 73 + 1) * q);
+      // Dark, with a little red in it, closes in from the edges.
+      const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .34, W / 2, H / 2, Math.hypot(W, H) * .54); g.addColorStop(0, 'rgba(40, 2, 12, 0)'); g.addColorStop(.6, 'rgba(34, 2, 12, .5)'); g.addColorStop(1, 'rgba(5, 2, 8, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  },
   // Something held up to the light while one reads what there is to see on it.
   hold(v) {
     const box = $('exhibit'), pic = (v?.ask || v?.line)?.pic || '', art = pic ? exhibit(pic) : null; if (!art) { if (!box.hidden) { box.hidden = true; this.pic = ''; } return; }
@@ -83,7 +106,7 @@ const UI = {
   },
   open(q, w, press, pick) {
     const box = $('tale'), key = q.who + w.name, same = !box.hidden && this.who === key;
-    this.id = q.n; this.shown = 0; this.who = key; this.keep(w, q.text); this.at = performance.now();
+    this.id = q.n; this.shown = 0; this.who = key; this.keep(w, q.text); this.at = performance.now() + (box.hidden ? 200 : 0);
     show(box.querySelector('canvas'), w.face); const n = box.querySelector('.name'); n.textContent = w.name; n.style.color = w.color;
     box.classList.toggle('live', !!q.all); box.classList.toggle('asking', !!q.options);
     const picks = box.querySelector('.picks'); picks.innerHTML = '';
@@ -96,11 +119,11 @@ const UI = {
   go(tale, k = -1) {
     const v = tale?.v, now = v?.ask || v?.line; if (!now) return false;
     if (performance.now() - this.at < 160) return true;   // the press that ended the fight is not an answer
-    if (this.id === now.n && this.shown < now.text.length && (k < 0 || !v.ask)) { this.shown = now.text.length; this.type(now.text); return true; }
+    if (this.id === now.n && this.shown < now.text.length && (k < 0 || !v.ask)) { this.at = performance.now(); this.shown = now.text.length; this.type(now.text); return true; }
     if (v.ask) { if (k < 0 && v.ask.options.length > 1) return true; k = Math.max(0, k); }
     this.mine = now.n; tale.next(k); return true;
   },
-  clear() { $('tale').hidden = $('bark').hidden = $('lids').hidden = $('exhibit').hidden = true; this.pic = ''; this.lid = -1; $('battle').classList.remove('blind'); this.id = this.barkId = this.mine = 0; },
+  clear() { $('tale').hidden = $('bark').hidden = $('lids').hidden = $('exhibit').hidden = $('scare').hidden = true; this.pic = this.peeps = ''; this.popped = 0; this.lid = -1; $('battle').classList.remove('blind'); this.id = this.barkId = this.mine = 0; },
 
   // The light of the gate: rings of its colour grow over the picture, then `then` runs, then they open again.
   warp(hues, then, calm = matchMedia('(prefers-reduced-motion: reduce)').matches) {

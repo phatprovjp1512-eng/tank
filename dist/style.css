@@ -1001,7 +1001,11 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #job-box .levels{margin-top:9px}
 /* A story in parts: eyelids, the name of a chapter on the dark, a thing held up to the light, what was understood */
 #lids{position:absolute;inset:0;z-index:5;pointer-events:none}
-#lids[hidden],#exhibit[hidden]{display:none}
+#lids[hidden],#exhibit[hidden],#scare[hidden]{display:none}
+/* An eye at a hole in the door, and what it sees: the whole picture, under the words */
+#scare{position:absolute;inset:0;z-index:5;width:100%!important;height:100%!important;background:#05030a;image-rendering:pixelated;pointer-events:none}
+.pad #scare{z-index:9}
+.pad #tale{z-index:10}
 /* The notebook: beside the pause button, and what is in it */
 #book{position:relative;padding:0 0 2px;margin-right:auto}
 #book[hidden]{display:none}

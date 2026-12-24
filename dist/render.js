@@ -219,6 +219,28 @@ class Arena {
     return {tanks,pickups};
   }
 
+  // Pictures painted ahead (floors, walls, small things) live in canvases, and a browser may empty every one of
+  // them at once: the computer slept, the graphics driver started again, a phone ran short of memory. Then floors
+  // are holes with the sky behind them. So one pixel of an old piece of ground, and of a picture kept for this alone, is
+  // looked at now and then; when it is gone, everything that was painted ahead is forgotten and painted again. Whoever keeps pictures puts a
+  // function that forgets them into Repaint.
+  keepPictures(s){
+    const now=performance.now();if(now<(this.lookAt||0))return;this.lookAt=now+1200;
+    const look=this.looker??=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true}), old=this.scenery?.store?.values().next().value?.canvas, bird=this.canary??=Object.assign(document.createElement('canvas'),{width:300,height:200});
+    if(!this.canaryFed){const c=bird.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,300,200);this.canaryFed=true;}
+    const gone=el=>{look.clearRect(0,0,1,1);look.drawImage(el,el.width>>1,el.height>>1,1,1,0,0,1,1);return look.getImageData(0,0,1,1).data[3]<200};
+    if(!gone(bird)&&!(old&&!(this.badLooks>2)&&gone(old)))this.badLooks=0;else{this.badLooks=(this.badLooks||0)+1;this.repaint(s);}
+  }
+  repaint(s){
+    this.repaints=(this.repaints||0)+1;this.canaryFed=false;this.falloff=this.dark=this.tintBuf=this.ghostBuf=this.turned=this.rim=null;this.hallKey='';
+    for(const forget of globalThis.Repaint||[])forget();
+    this.sprites=Arena.sprites=Arena.buildSprites();this.ctx.imageSmoothingEnabled=false;
+    for(const el of document.querySelectorAll('canvas[data-icon]'))delete el.dataset.icon;
+    if(!s)return;
+    if(!s.plan&&this.mode!=='camp'){this.bake(s);return;}
+    this.scenery?.forget?.();this.landPicture?.(s);
+  }
+
   // A new round: the scenery (scenery.js paints the ground in squares as they come into view),
   // and the minimap.
   bake(state){
@@ -3149,6 +3171,7 @@ class Arena {
   }
 
   draw(s,me,dt,t){
+    this.keepPictures(s);
     this.me=me;
     this.s=s;
     this.lastDt=dt;
@@ -3281,7 +3304,7 @@ class Arena {
         if(p.alive&&!p.air&&this.waterCells?.length&&this.landAt(Math.floor(p.x/64),Math.floor(p.y/64))==='w')this.wade(p,t);
       };
       // A story on the island: its things and people stand among the players, back to front.
-      if(s.tale){const row=s.players.map((p,i)=>[p.y+17,()=>one(p,i)]);this.taleStand(s,me,t,inView,row);row.sort((a,b)=>a[0]-b[0]);for(const [,draw] of row)draw();this.trekOver(s,me,t,inView)}
+      if(s.tale){const row=s.players.map((p,i)=>[p.y+17,()=>one(p,i)]);this.taleStand(s,me,t,inView,row);row.sort((a,b)=>a[0]-b[0]);for(const [,draw] of row)draw();this.trekOver(s,me,t,inView);this.taleTop(s,me,t,inView)}
       else s.players.forEach(one);
     }
     this.drawBushes(s,inView);
@@ -3316,6 +3339,7 @@ class Arena {
 
     if(s.plan){
       this.dungeonLight(s,target,Z,camX,camY,t,dt);
+      if(s.tale){c.save();c.imageSmoothingEnabled=false;c.scale(Z,Z);c.translate(-camX,-camY);this.taleTop(s,me,t,inView);c.restore();}
       if(this.white>0){c.save();c.globalAlpha=Math.min(.45,this.white*3);c.fillStyle='#fff8e6';c.fillRect(0,0,this.W,this.H);c.restore();this.white-=dt;}
     }
     else if(camp){this.campLight(s,target,Z,camX,camY,t);this.campHud(s,me,t,dt,Z,camX,camY);}

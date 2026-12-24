@@ -52,7 +52,7 @@ function toneOf(color) {
 const known = tone => TONES[tone] ? tone : /^#[0-9a-f]{6}$/i.test(tone) ? toneOf(tone) : '';
 
 // ---- Sprites, painted the first time they are needed ----------------------------------------------
-const art = new Map();
+const art = new Map(); (globalThis.Repaint ??= []).push(() => art.clear());
 const painted = (key, make) => {
   let v = art.get(key);
   if (!v) { if (art.size > 1100) art.clear(); art.set(key, v = make()); }

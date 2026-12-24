@@ -160,7 +160,7 @@
     return cv;
   }
 
-  const cache = {}, flat = {};
+  const cache = {}, flat = {}; (globalThis.Repaint ??= []).push(() => { for (const k in cache) delete cache[k]; });
   const TURNS = 24;
   // Free fall, seen from above: face down, arms and legs spread. Drawn centred on the body.
   // angle: where the head points (radians); beat 0 or 1: the wind shakes arms and legs.
