@@ -1004,6 +1004,9 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 /* An eye at a hole in the door, and what it sees: the whole picture, under the words */
 #scare{position:absolute;inset:0;z-index:5;width:100%!important;height:100%!important;background:#05030a;image-rendering:pixelated;pointer-events:none}
 .pad #scare{z-index:9}
+#scare.duoi{z-index:4}
+.pad #scare.duoi{z-index:8}
+.pad #lids.duoi{z-index:9}
 .pad #tale{z-index:10}
 /* The notebook: beside the pause button, and what is in it */
 #book{position:relative;padding:0 0 2px;margin-right:auto}
@@ -1039,6 +1042,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #exhibit.viec3{border-color:#2a0d58;background:#b98cff;box-shadow:0 0 0 5px #d4acff,0 10px 0 #0a081288,0 0 160px 70px #7a2cf0ee}
 #exhibit.viec0{animation:shown .26s cubic-bezier(.2,1.5,.5,1),tremble .5s .3s 2 linear}
 #exhibit.chay{animation:tremble .34s 3 linear}
+#exhibit.hien{animation:none}
 #exhibit.viec3.chay{animation:burst .5s cubic-bezier(.2,1.6,.4,1),tremble .3s .5s 2 linear}
 @keyframes tremble{0%,100%{transform:none}20%{transform:translate(-5px,2px) rotate(-1.1deg)}45%{transform:translate(5px,-3px) rotate(1.2deg)}70%{transform:translate(-3px,-2px) rotate(-.7deg)}}
 @keyframes burst{from{transform:scale(1.28) rotate(3deg);filter:brightness(3) saturate(2)}}

@@ -3504,8 +3504,14 @@
             26,
             28
           ],
-          "gamgiuong": [
+          "thanhroi": [
             90,
+            1136,
+            60,
+            26
+          ],
+          "gamgiuong": [
+            152,
             1136,
             48,
             24
@@ -3519,9 +3525,9 @@
       "anh": {
         "file": "truyen-anh.png",
         "w": 264,
-        "h": 5544,
+        "h": 6048,
         "cols": 1,
-        "rows": 33,
+        "rows": 36,
         "cellW": 264,
         "cellH": 168,
         "rowOrder": [
@@ -3552,6 +3558,9 @@
           "viec1",
           "viec2",
           "viec3",
+          "phieutrong",
+          "phieumo",
+          "namim",
           "nhan",
           "bienlai",
           "bando",

@@ -59,7 +59,7 @@
         {kind: 'trek', land: 'nhakhach', part: 'Phòng Số 4', at: 'trong phòng số 4', 
           soFar: 'Bạn nhận việc ghi phiếu góp ý về khách sạn, rồi theo chuyến bay dã ngoại bảo vệ hành khách. Bước qua cổng thì tỉnh dậy trong phòng số 4.'},
         {kind: 'trek', land: 'maybay', part: 'Chuyến 07', at: 'trên chuyến bay 07', 
-          soFar: 'Khách sạn không có lối ra, ngoài cửa có người canh. Tờ nhiệm vụ hoá tím: việc thật là về được tới nhà. Cả đội ngủ mê rồi bị đưa đi trong đêm.'},
+          soFar: 'Khách sạn không có lối ra, ngoài cửa có người canh. Tờ nhiệm vụ hoá tím: nhiệm vụ là về được tới nhà. Cả đội ngủ mê rồi bị đưa đi trong đêm.'},
         {kind: 'drop', land: 'dao', part: 'Bốn Chỗ', at: 'trên đảo', 
           soFar: 'Máy bay không có người lái. Cái thùng trong khoang hàng ngày nào cũng nổ lúc 18:06, vì có người muốn máy bay rơi. Cả đội mở cửa sau, nhảy dù xuống đảo.'},
         {kind: 'trek', land: 'thaploa', part: 'Tháp Loa', at: 'ở bến thuyền', 

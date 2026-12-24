@@ -46,6 +46,12 @@ Chủ dự án từng chê thẳng: nhân vật "nói chuyện khá cringe", nh�
 | **Kết bài sến** | "Không ai nói gì, mà vui." | "Ông Sáu rửa tô, bỏ vào đó một con ốc biển." | Dừng ở một hành động nhìn thấy được |
 | **Kẻ xấu nói ngớ ngẩn** | "Đường này của tao, cây này tao trồng! …Tao trồng cho nó đổ!" | "Cây này tụi tao đốn. Muốn qua thì trả tiền." | Cướp phải đáng để đánh |
 
+| **Nói tắt, người chơi phải đoán** | "Ô đó chưa ai bấm." · "Quý khách rời giường. Bấm một lỗ." · "Việc thật: về được tới nhà." | "Ô “Tới nơi” còn nguyên. Vậy là vé này chưa ai dùng." · "Phát hiện có kẻ rời giường!" · "Nhiệm vụ Bí Mật: về được tới nhà." | Chủ dự án: "câu này không có nghĩa", "bấm một lỗ ko có ý nghĩa gì". Người chơi mới gặp lần đầu, không biết luật trong đầu mình |
+| **Tả cảnh như nhà thơ** | "Biển xanh, nắng vàng. Sóng đứng yên." | "Cái gì đây? Đây có phải là cửa sổ đâu." | Người thật thấy chuyện lạ thì **phản ứng**, rồi mới nói lạ chỗ nào |
+| **Lời dặn quá cụ thể** | "Trà sắp tới. Đừng uống trà." | "Hãy cẩn thận với hắn!" | Nói hết thì hết bí ẩn, lại thành buồn cười. Để nhân vật hỏi "đang nói tới ai vậy?", rồi cho họ tự nối về sau ("Có lẽ tờ giấy đó nói tới tên này") |
+
+**Giọng chủ dự án thích** (rút từ những câu tự tay viết lại): câu đủ chủ ngữ, nói rõ chuyện gì đang xảy ra; đoán thì có "hình như", "có lẽ"; hoảng thì kêu lên ("kìa, chạy đi!"); một việc xảy ra từng nhịp chứ không dồn vào một câu ("Ngoài hành lang có tiếng động." … "Hình như tiếng đó dừng lại rồi."). Câu nào chủ dự án đưa sẵn chữ thì dùng đúng chữ đó, chỉ sửa chính tả và tách câu cho vừa khung.
+
 Giữ lại câu đùa **đến từ tình huống**: cái thùng "đồ khô" mà ngáy; Người Lạc Đường cầm ngược bản đồ mười hai năm; Cô Mận ghi vào sổ "hàng khô, thất lạc dọc đường". Người nói không biết mình đang buồn cười.
 
 ## 4. Bảng giọng

@@ -8,7 +8,7 @@ import numpy as np
 
 import chu
 import tay
-from chu import FIRM, KID, NOTE, PRINT, Hand, fit, write
+from chu import FIRM, KID, NOTE, PRINT, Hand, fit, typeset, write
 from net import INK, Page, box, loop, mix, move, oval, spin
 
 W, H = 264, 168
@@ -222,16 +222,24 @@ def tranh():
     return p
 
 
-def phieu():
-    """Three little boxes; the hand is one's own."""
+HURRY = Hand(.10, .5, .98, .95, .3, 1.08, .5)             # somebody who had not much time left
+
+
+def phieu(k=1):
+    """Three little boxes. 0: nobody has filled it in yet. 1: the hand is one's own. 2: all three ticked, and something shows through from behind."""
     p = Page(W, H, '#8a5638', 6); boards(p, '#96603c', '#6e4030', 40, True, 1)
     m, at = sheet(p, 18, 5, 170, 178, -3, cast=(6, 7, '#4e2a24')); rot = -3
     p.lay(p.mask(spin(box(18, 5, 170, 27), 103, 94, rot)), '#2f7a72', m); write(p, *at(14, 20), 'PHIẾU GÓP Ý', 13, '#fff3d6', PRINT, 2.4, rot); cloud(p, *at(150, 19), 1.05, '#fff3d6', 1.5)
+    if k == 2:                                                # what comes up on the other side: the wrong way round, and under the print
+        for i, (t, u, s) in enumerate((('Hãy cẩn thận', 12, 25), ('với hắn!', 26, 34))):
+            s = fit(t, s, 146 - 18 * i, HURRY, 4); write(p, *at(u + 1, (87, 141)[i] + 1), t, s + .3, '#f0cfaa', HURRY, 8.0, rot + 2, clip=m, back=True); write(p, *at(u, (87, 141)[i]), t, s, '#e39a80', HURRY, 4.4, rot + 2, clip=m, back=True)
     write(p, *at(14, 44), 'Quý khách vui lòng đánh dấu', 6.6, '#8a6a4c', PRINT, 1.0, rot)
-    for i, t in enumerate(('Khăn có đủ ấm?', 'Biển có đẹp?', 'Đã ký vào sổ?')):
-        x, y = at(16, 72 + i * 32); write(p, x, y, t, 11.4, '#4a3428', PRINT, 1.8, rot); x, y = at(138, 72 + i * 32); p.thing(spin(box(x, y - 13, 15, 15), x, y, rot), '#fffaf0', None, .3, 1.6); a, b = at((114, 92, 102)[i], 69 + i * 32), at(134, 69 + i * 32); p.line([a, b], .9, '#c9a878', (1, 1), m)
-        if i < 2:
+    for i, t in enumerate(('Khăn có đủ ấm?', 'Cửa sổ có đẹp?', 'Đã ký vào sổ?')):
+        x, y = at(16, 72 + i * 32); write(p, x, y, t, 11.4, '#4a3428', PRINT, 1.8, rot); x, y = at(138, 72 + i * 32); p.thing(spin(box(x, y - 13, 15, 15), x, y, rot), '#fffaf0', None, .3, 1.6); a, b = at((114, 112, 102)[i], 69 + i * 32), at(134, 69 + i * 32); p.line([a, b], .9, '#c9a878', (1, 1), m)
+        if i < (0, 2, 3)[k]:
             p.line([(x + 2.6, y - 6), (x + 6.6, y - .6), (x + 18, y - 17)], 3, BLUE, (.6, .3), None, .1, False)
+    if k != 1:
+        return p
     p.line([(x + 3, y - 6.4), (x + 7.6, y - 1)], 2.8, BLUE, (.6, 1), None, .05, False)
     tay.writing(p, x + 7.6, y - .6, None, 92, (4, 76, -30), under=(5, 7, '#cbae7c'))
     return p
@@ -243,14 +251,13 @@ def phieusau():
     m, at = sheet(p, 10, 8, 186, 168, 2.5, '#efdfba', '#cdb07e', cast=(6, 7, '#47261f'), corner=0); rot = 2.5
     for i, u in enumerate((30, 62, 94)):                     # the print of the front, through the paper
         x, y = at(150, u + 34); p.line(spin(box(x, y - 11, 12, 12) + [(x, y - 11)], x, y, rot), 1.0, '#dcc79c', (1, 1), m, .1, False); p.line([at(60, u + 32), at(140, u + 31)], 3.2, '#e2cfa4', (1, 1), m)
-    write(p, *at(12, 38), 'Đọc được dòng này', 14, BLUE, NOTE, 2.0, rot - 2, clip=m); write(p, *at(16, 68), 'thì trà sắp tới.', 14, BLUE, NOTE, 2.1, rot - 3, clip=m)
-    hurry = Hand(.10, .5, .98, .95, .3, 1.08, .5)                # two short words a line: it has to stay on the sheet, whatever the hurry
-    write(p, *at(16, 108), 'ĐỪNG', 18.5, RED, hurry, 3.7, rot - 3); write(p, *at(90, 105), 'UỐNG', fit('UỐNG', 18.5, 84, hurry, 4), RED, hurry, 3.7, rot - 3); write(p, *at(48, 143), 'TRÀ!', 23, RED, hurry, 4.6, rot - 3)
-    p.line([at(44, 152), at(84, 149), at(128, 146)], 3.6, RED, (.8, .1))
-    for x, y, r in ((184, 36, 2.2), (190, 41, 1.1), (178, 30, .9)):
-        p.lay(oval(*at(x - 10, y), r, r * .9), BLUE, m)
-    p.line(oval(*at(150, 172), 25, 21, a0=150, a1=372), 3.4, '#c59a5c', (.2, .5), m)
-    cup(p, 236, 44, 1.24); steam(p, 226, 32, 44, '#cdb8c8', .9, 5)
+    write(p, *at(14, 70), 'Hãy cẩn thận', fit('Hãy cẩn thận', 24, 160, HURRY, 5), RED, HURRY, 4.0, rot - 3, clip=m); write(p, *at(24, 121), 'với hắn!', fit('với hắn!', 32, 140, HURRY, 6), RED, HURRY, 5.2, rot - 3, clip=m)
+    p.line([at(22, 135), at(84, 131), at(150, 128)], 4, RED, (.8, .1), m); p.line([at(40, 144), at(92, 141), at(132, 139)], 2.4, RED, (.7, .1), m)
+    for x, y, r in ((170, 116, 2.6), (176, 123, 1.3), (164, 126, 1.0), (20, 92, 1.2)):
+        p.lay(oval(*at(x, y), r, r * .9), RED, m)
+    Q = lambda pts: spin(pts, 236, 96, -62)                       # the pencil lies where it was let go: a red one
+    p.lay(move(Q(box(196, 92, 92, 9)), 5, 7), '#47261f'); p.thing(Q([(190, 96), (206, 91.5), (206, 100.5)]), '#f0cf9a', '#c99a62', .3, 1.6, dx=1, dy=1); p.lay(Q([(190, 96), (196, 94.2), (196, 97.8)]), RED)
+    b = p.thing(Q(box(206, 91.5, 60, 9)), '#d8434a', '#97262f', .4, 1.7, dx=2, dy=2); p.line(Q([(208, 93.6), (264, 93.6)]), 1.4, '#f08a86', (1, 1), b, 0); p.thing(Q(box(266, 91.5, 6, 9)), '#c9ced8', '#8a90a4', .4, 1.5, dx=1, dy=1); p.thing(Q(box(272, 91.5, 9, 9)), '#f0a8a0', '#c8766e', .3, 1.6, dx=1, dy=1)
     return p
 
 
@@ -770,6 +777,40 @@ def _creep(p, cx, cy, r, seed, rag=.2, sx=1.25, sy=.9):
     return loop([(cx + sx * r * cos(a) * k, cy + sy * r * sin(a) * k) for i in range(30) for a in (i * 2 * pi / 30,) for k in (1 + rag * (.6 * sin(a * 3 + q[0]) + .5 * sin(a * 7 + q[1]) + .35 * sin(a * 11 + q[2])),)])
 
 
+def namim():
+    """On one's back in the bed, in the dark: the ceiling, the lamp that went out, the door past one's own feet. What comes in under it smells of flowers."""
+    p = Page(W, H, '#1a1430', 33); L, R, U, D = 82, 196, 46, 122
+    p.lay([(-30, -34), (294, -34), (R, U), (L, U)], '#2c2348'); p.lay([(-30, -34), (L, U), (L, D), (-30, 214)], '#231b3c'); p.lay([(294, -34), (R, U), (R, D), (294, 214)], '#1d1634')
+    for i in range(1, 9):                                     # ceiling boards run towards the door
+        a, b = -30 + 324 * i / 9, L + (R - L) * i / 9; p.line([(a, -34), (b, U)], 1.3, '#1c1532', (1, 1), None, .1)
+        if i % 3 == 1: p.lay([(a, -34), (a + 36, -34), (b + (R - L) / 9, U), (b, U)], '#342a54')
+    p.lay(box(L, U, R - L, D - U), '#3a2c56')
+    for x in range(L + 6, R, 12): p.lay(box(x, U, 5, D - U), '#43335f')
+    p.lay(box(L, U, R - L, 6), '#241b3e'); [p.line(q, 1.8, INK, (1, 1), None, .2) for q in ([(-30, -34), (L, U)], [(L, U), (L, D)], [(294, -34), (R, U)], [(R, U), (R, D)])]; p.line([(L, U), (R, U)], 1.8, INK, (1, 1), None, .2)
+    # The door, and light where a door lets light through.
+    p.lay(box(110, 119, 58, 9), '#6a4a6a'); p.thing(box(120, 60, 38, 66), '#2f6468', '#24484e', .2, 2.2, dx=2, dy=2)
+    p.lay(box(126, 86, 26, 14), '#28545a'); p.lay(box(126, 105, 26, 14), '#28545a'); p.lay(oval(139, 74, 8, 8), '#8a5a34'); p.lay(oval(139, 74, 5.2, 5.2), '#f0b45a'); p.lay(oval(139, 74, 2.8, 2.8), '#fff0b4'); p.lay(oval(152, 96, 2, 2), '#f0c25a')
+    p.lay(box(157.4, 62, 1.8, 62), '#c98a3c')
+    # The lamp over the bed: out.
+    p.line([(98, -8), (100, 8), (99, 20)], 1.8, INK, (1, 1)); s = p.thing(loop([(84, 36), (90, 22), (99, 17, 1), (108, 22), (115, 36), (99, 41)]), '#574a78', '#3a3058', .4, 2.0, dx=3, dy=2); p.line([(90, 26), (87, 34)], 1.6, '#8a7cb0', (.3, .3), s); p.lay(oval(99.5, 38, 7, 3), '#1a1430')
+    # What creeps in under the door.
+    for q, c in (([(60, 132), (92, 116), (124, 122), (150, 116), (190, 121), (222, 134), (150, 146)], '#5c4c84'), ([(84, 134), (112, 122), (138, 128), (168, 121), (200, 134), (140, 144)], '#7a6aa6')): p.lay(loop(q), c)
+    p.lay(box(114, 123, 50, 4), '#c98a3c'); p.lay(box(119, 123.6, 40, 3), '#ffdf90')
+    # The blanket: two feet that do not move.
+    q = [(-20, 190), (-14, 146), (36, 137), (74, 133), (90, 126), (97, 112), (108, 107), (118, 113), (127, 130), (139, 135), (151, 129), (160, 112), (170, 105), (181, 112), (190, 128), (228, 138), (284, 148), (284, 190)]
+    b = p.thing(loop(q), '#3c7a80', '#285a64', .32, 2.4, dx=-2, dy=5)
+    for a in (([(99, 116), (95, 136), (76, 160)]), ([(116, 118), (124, 140), (120, 166)]), ([(162, 116), (155, 138), (159, 166)]), ([(180, 116), (190, 138), (210, 162)]), ([(60, 138), (40, 156)]), ([(222, 142), (240, 158)])): p.line(a, 1.6, '#24505a', (.7, .1), b, .4)
+    for x, y in ((58, 150), (92, 146), (107, 125), (106, 150), (171, 123), (176, 149), (202, 150), (232, 154), (30, 158)): p.lay([(x - 4, y), (x, y - 3.4), (x + 4, y), (x, y + 3.4)], '#5a9c9a', b)
+    p.line([(100, 110.6), (109, 109)], 2, '#8cc4c0', (.4, .2), b); p.line([(163, 108.6), (171, 107.4)], 2, '#8cc4c0', (.4, .2), b)
+    m = p.thing(loop([(-20, 190), (-16, 160), (60, 155), (134, 160), (210, 154), (284, 162), (284, 190)]), '#b8acc8', '#8a7ea4', .3, 2.2, dx=0, dy=4)
+    for a in ([(40, 158), (52, 168)], [(120, 161), (112, 170)], [(188, 158), (198, 168)]): p.line(a, 1.5, '#7a6e96', (.5, .1), m, .3)
+    for x, y, g in ((94, 112, 3.2), (182, 108, 2.8), (74, 98, 2.4), (206, 92, 2.2), (128, 48, 2), (168, 58, 2.6), (62, 122, 2.6)):   # the flowers of the scent
+        for k in range(5):
+            a = k * 2 * pi / 5 + x; p.lay(oval(x + cos(a) * g, y + sin(a) * g, g * .72, g * .72), '#efe6ff')
+        p.lay(oval(x, y, g * .5, g * .5), '#e0b84a')
+    return p
+
+
 def viec(k):
     """One's own job slip, four times in the same hand: the green seal, the seal that runs, violet up to the thumb, and what it says then."""
     p = Page(W, H, ('#2c2140', '#2c1c42', '#2a1546', '#1c0c36')[k], 51); rot = -4.5; x0, y0, w, h = 48, 5, 176, 166; cx, cy = x0 + w / 2, y0 + h / 2
@@ -807,10 +848,11 @@ def viec(k):
         else:
             for a in range(0, 360, 18):                       # veins that still glow
                 c, s = cos(radians(a)), sin(radians(a)); R = 96 + 26 * p.r.random(); p.line([(sx + c * 22, sy + s * 20), (sx + c * R * .5 - 5 * s, sy + s * R * .42), (sx + c * R, sy + s * R * .8)], 2.4, '#8a4ed0', (.8, .1), m, .8)
-            write(p, *at(14, 21), 'NHIỆM VỤ', 12, '#c8a4f4', PRINT, 2.3, rot, clip=m)
-            write(p, *at(12, 71), 'BÍ MẬT', fit('BÍ MẬT', 29, 150, FIRM, 5.4), '#1c0838', FIRM, 7.6, rot, clip=m); write(p, *at(12, 69), 'BÍ MẬT', fit('BÍ MẬT', 29, 150, FIRM, 5.4), '#fbf2ff', FIRM, 5.2, rot, clip=m)
-            p.line([at(12, 82), at(70, 80), at(160, 82)], 2.6, '#d8b0ff', (.8, .1), m)
-            write(p, *at(14, 101), 'Việc thật:', 12, '#d8b8ff', NOTE, 1.9, rot, clip=m); write(p, *at(18, 125), 'về được', 15, '#ffffff', NOTE, 2.6, rot, clip=m); write(p, *at(18, 148), 'tới nhà.', 15, '#ffffff', NOTE, 2.6, rot, clip=m)
+            # Set in type: nobody of the Guild wrote this. Two words, a line, and what has to be done.
+            type_ = lambda v, t, s, c, face='Lora-Bold.ttf', gap=0, room=150, dy=0: typeset(p, *at(w / 2, v + dy), t, s, c, face, rot, True, m, gap, room)
+            type_(26, 'NHIỆM VỤ', 10.5, '#dcc0ff', gap=3.2); type_(67, 'BÍ MẬT', 27, '#1c0838', dy=2.4); type_(67, 'BÍ MẬT', 27, '#fdf6ff')
+            a, b = at(26, 80), at(w - 26, 80); c = at(w / 2, 80); p.line([a, (c[0] - 9, c[1] + .7)], 1.5, '#d8b0ff', (.2, 1), m, 0); p.line([(c[0] + 9, c[1] - .7), b], 1.5, '#d8b0ff', (1, .2), m, 0); p.lay([(c[0] - 4, c[1]), (c[0], c[1] - 4), (c[0] + 4, c[1]), (c[0], c[1] + 4)], '#fdf6ff', m)
+            typeset(p, *at(20, 106), 'Về được', 13.5, '#ffffff', 'Lora-Bold.ttf', rot, False, m); typeset(p, *at(20, 134), 'tới nhà.', 13.5, '#ffffff', 'Lora-Bold.ttf', rot, False, m)
         # The seal.
         g, d, l = (('#4cb452', '#2a7a3c', '#a8ec8c'), ('#4cb452', '#2a7a3c', '#a8ec8c'), ('#8a4ed0', '#4e2386', '#d8b0ff'), ('#a860f4', '#5c22a0', '#ecd0ff'))[k]
         if k == 1:                                            # it runs down the paper, green above, violet where it has got to
@@ -831,11 +873,14 @@ def viec(k):
             steam(p, x, y, L, smoke, s, 4.2)
     for i in range((3, 12, 30, 34)[k]):                       # sparks: they rise
         a = p.r.random() * 2 * pi; R = (30, 50, 96, 112)[k] * (.5 + .6 * p.r.random()); x, y = sx + R * cos(a) - (30 if k > 1 else 0), sy - abs(R * sin(a)) * .9; g = 1 + 1.8 * p.r.random() ** 2
+        if k == 3 and 60 < x < 206 and 14 < y < 146: continue                                  # not on the words
+        
         p.lay([(x - g, y), (x, y - g * 1.3), (x + g, y), (x, y + g * 1.3)], ('#c8f0a0', '#ecc8ff', '#f4dcff', '#ffffff')[k] if i % 3 else '#ffd76a')
     return p
 
 
+phieutrong, phieumo = (lambda: phieu(0)), (lambda: phieu(2))
 viec0, viec1, viec2, viec3 = (lambda: viec(0)), (lambda: viec(1)), (lambda: viec(2)), (lambda: viec(3))
 
 
-NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'mat2', 'mat3', 'thanhsat', 'anh', 'the', 'luat', 'nhatky', 'bunhin', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu', 'cuave', 'viec0', 'viec1', 'viec2', 'viec3']
+NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'mat2', 'mat3', 'thanhsat', 'anh', 'the', 'luat', 'nhatky', 'bunhin', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu', 'cuave', 'viec0', 'viec1', 'viec2', 'viec3', 'phieutrong', 'phieumo', 'namim']

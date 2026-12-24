@@ -17,6 +17,7 @@ Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) �
 | Mọi khối đều chuyển màu mờ, chỗ nào cũng có viền sáng | Màu phẳng, **một** mảng bóng mép cứng, một nét viền |
 | Nét dày đều nhau, thẳng tuyệt đối | Nét dày phía khuất sáng, mỏng phía sáng, hơi run (`rim`, `line`, `shaky`) |
 | Chữ gõ bằng phông máy tính trên giấy viết tay | Viết từng nét (`chu.py`), mỗi người một nét chữ |
+| Giấy tờ **không ai viết** (tờ nhiệm vụ hoá tím) mà cũng chữ tay: trông "phèn" | Chữ in thật: `chu.typeset(trang, x, y, chữ, cỡ, màu)` với phông Lora trong `assets/art-src/chuyen-di/font/` (OFL), tựa giãn chữ, một đường kẻ có nút, ít chữ |
 | Vật đặt giữa khung, cân hai bên | Lệch, nghiêng, có thứ bị mép khung cắt |
 | Mười vật giống nhau y hệt | Mỗi cái cao thấp, to nhỏ, nghiêng khác nhau |
 | Ngón tay là ống tròn như xúc xích | Dựng từ mẫu có khớp (mục 3) |

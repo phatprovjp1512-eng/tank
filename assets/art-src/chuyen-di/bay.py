@@ -547,6 +547,15 @@ def bed_low(_=0):
     return e
 
 
+def bar_down(_=0):
+    """The iron bar on the tiles of the corridor, flat at one end, with the rust one has seen on it close up."""
+    e = Easel(60, 26); u = lambda a, v: (30 + a * .955 + v * .29, 13 - a * .29 + v * .955)
+    e.put(e.poly([u(-26, -2.6), u(-26, 2.6), u(16, 2.6), u(21, 4.4), u(27, 3.6), u(27, -3.6), u(21, -4.4), u(16, -2.6)]), STEEL, 0.62, soft=0.8, form=0.3, edge=1.1, cast=0.6)
+    e.line([u(-24, -1.0), u(15, -1.0), u(25, -1.6)], 1.2, '#eef4fa')
+    for a, r in ((-17, 1.7), (-5, 1.3), (9, 1.5)): e.put(e.ell(*u(a, 1), r, r * .7), BRICK, 0.5, soft=0.4, form=0.1)
+    return e
+
+
 # ==== Chuyến 07 ==============================================================================================
 DUSK = Ramp('2a1c50 5a3a80 a8567c ea8a5a ffc46a fff0b0')         # the sky at six in the evening, always
 SEAT = Ramp('1c1e44 2e3a78 4a62aa 7290cc a4c0e4 dcecf6')
@@ -931,4 +940,4 @@ THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua
           'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': boat, 'thuyen5': lambda: boat(True), 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
 SMALL = {'loira0': lambda: exit_sign(0), 'loira1': lambda: exit_sign(1), 'coi0': lambda: beacon(0), 'coi1': lambda: beacon(1), 'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, **{'tra%d' % k: (lambda k=k: tea(k)) for k in range(4, 9)},
          **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in (0, 6)}, **{'ghe07%d' % k: (lambda: seat(0)) for k in (1, 2, 3, 4, 5, 7, 8, 9, 10)}, 'ghelai': lambda: None, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike,
-         **{n + str(k): (lambda f=f, k=k: f(k)) for n, f in (('tuao', wardrobe), ('tudau', nightstand), ('tulanh', fridge), ('giogiat', basket), ('thungrac', bin_)) for k in (0, 1)}, **{'tunuoc%d' % k: (lambda k=k: nightstand(k, False)) for k in (0, 1)}, 'tudau2': lambda: nightstand(2), 'gamgiuong': bed_low}
+         **{n + str(k): (lambda f=f, k=k: f(k)) for n, f in (('tuao', wardrobe), ('tudau', nightstand), ('tulanh', fridge), ('giogiat', basket), ('thungrac', bin_)) for k in (0, 1)}, **{'tunuoc%d' % k: (lambda k=k: nightstand(k, False)) for k in (0, 1)}, 'tudau2': lambda: nightstand(2), 'gamgiuong': bed_low, 'thanhroi': bar_down}

@@ -216,6 +216,7 @@ Object.assign(P, {
       case 'giogiat': stand('giogiat' + (q.open ? 1 : 0), 37, 60); return;
       case 'thungrac': stand('thungrac' + (q.open ? 1 : 0), 29, 47); return;
       case 'gamgiuong': stand('gamgiuong', 24, 20); return;
+      case 'thanhroi': { const u = quiet ? 1 : Math.min(1, q.t / .42), up = Math.abs(Math.sin(u * Math.PI * 2)) * 16 * (1 - u); stand('thanhroi', 30, 13, -up, up); return; }   // it jumps once before it lies still
       case 'xeday': stand('xeday' + (q.look || 0), 42, 82, 4); return;
       case 'chaucay': stand('chaucay' + (q.heo ? 1 : 0), 40, 96); return;
       case 'bantiep': stand('bantiep', 70, 82, -28); return;
@@ -338,7 +339,7 @@ Object.assign(P, {
     old.dungeonHud.call(this, s, me, t, dt);
     if (!q?.sec || s.tale?.held || this.banner?.ttl > 0) return;
     const beat = this.reduced ? 0 : Math.max(0, 1 - (this.secAt = q.sec === this.secIs ? this.secAt + dt : 0) * 3), X = this.top.x, Y = Math.max(this.top.y + 48, (this.goalEnd || 0) + 8); this.secIs = q.sec;
-    const big = Math.round((q.sec <= 10 ? 46 : 38) + beat * 10); this.outlined('ĐIỂM DANH SAU', X, Y + 6, '#ffd0c0', this.fit(12)); this.outlined(String(q.sec), X, Y + 12 + big * .84, q.sec <= 10 && beat > .3 ? '#ffffff' : '#ff5a48', big);
+    const big = Math.round((q.sec <= 10 ? 46 : 38) + beat * 10); this.outlined('KIỂM TRA SAU', X, Y + 6, '#ffd0c0', this.fit(12)); this.outlined(String(q.sec), X, Y + 12 + big * .84, q.sec <= 10 && beat > .3 ? '#ffffff' : '#ff5a48', big);
   },
   // ---- What can be heard and what flies about
   dungeonBurst(ev) {
@@ -356,7 +357,14 @@ Object.assign(P, {
       case 'nhinlai': play('rung'); shake(.18); return true;
       case 'luc': case 'rotdo': case 'hithot': case 'run': case 'nac': play(type); return true;
       case 'nay': play('nay'); say('RẮC!', '#ffe27a', 1.2); shake(.3); bits(14, ['#8c623c', '#c8b08a', '#ffffff'], 150, 50, 4, .6); return true;
-      case 'ngaxuong': play('chan'); return true;
+      case 'ngaxuong': if (item === 1) { play('ngado'); shake(.35); bits(14, ['#8a7ab0', '#5c4c84', '#b8acc8'], 120, 24, 4, .5); } else play('chan'); return true;
+      // Somebody is thrown back from the door; words come up through paper; steps far down the corridor; the iron bar falls, and somebody else has it.
+      case 'batnga': play('hithot'); shake(.5); bits(10, ['#ffffff', '#ffe27a'], 170, 40, 3, .35); return true;
+      case 'hienchu': play('hienchu'); return true;
+      case 'dongxa': play('dongxa'); return true;
+      case 'rotsat': play('rotsat'); say('KENG!', '#dce6f0', 1.2, 26); bits(10, ['#ffffff', '#ffe27a', '#8d99ae'], 150, 50, 3, .4); return true;
+      case 'nhatsat': play('nhatsat'); return true;
+      case 'bigap': play('bigap'); say(item || '', '#ff8a6a', 1.5, 52); bits(12, ['#ff8a6a', '#ffd0a0', '#ffffff'], 170, 50, 4); if (player === this.me) shake(.3); return true;
       case 'soiden': play('rung'); return true;
       case 'daytra': play('tach'); return true;
       case 'heo': play('guc'); bits(12, ['#94863c', '#5a4a26', '#c8b468'], 60, 30, 3); return true;

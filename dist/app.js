@@ -297,6 +297,13 @@ function sound(type){
     case 'gocua':[0,.17,.34].forEach(d=>{tone(210,120,.07,.07,d,'square');hiss(800,300,.04,.05,d)});break;
     case 'giay':hiss(3800,1600,.12,.045);hiss(2600,4400,.16,.04,.1);hiss(4200,1500,.2,.035,.26);break;
     case 'chan':hiss(1100,420,.2,.035);break;
+    // Two bumps behind walls. A body lands on its back. Writing comes up through paper. An iron bar on tiles, and the scrape of it being picked up. Seen by his lamp.
+    case 'dongxa':[0,.52].forEach((d,i)=>{tone(92,52,.24,.12-i*.03,d,'sine');hiss(260,120,.3,.05,d)});hiss(420,240,.7,.025,.9);break;
+    case 'ngado':tone(130,44,.22,.14,0,'sine');hiss(700,160,.26,.09);hiss(1300,500,.2,.04,.1);break;
+    case 'hienchu':hiss(1800,4200,1.5,.022);[311,330,466].forEach((v,i)=>tone(v,v*1.03,1.5,.018,i*.32,'sine'));tone(74,70,1.8,.05,.1,'sine');break;
+    case 'rotsat':[[0,.07],[.17,.045],[.29,.028],[.37,.016]].forEach(([d,v])=>{tone(2210,2150,.2,v,d,'triangle');tone(3340,3270,.13,v*.6,d,'square');tone(870,820,.16,v*.7,d,'triangle')});hiss(4200,1800,.08,.06);break;
+    case 'nhatsat':hiss(3400,1500,.22,.045);tone(1980,2140,.18,.025,.16,'triangle');break;
+    case 'bigap':[0,.13].forEach(d=>{tone(1180,880,.1,.05,d,'square');tone(590,440,.1,.03,d,'sawtooth')});break;
     case 'trang':[523,659,784,988,1319].forEach((v,i)=>tone(v,v,.9,.03,i*.13,'sine'));hiss(400,1300,1.6,.03);break;
     case 'chu':tone(520+Math.random()*90,500,.028,.009,0,'triangle');break;
     case 'the':tone(900,520,.07,.03,0,'triangle');tone(1500,1900,.05,.014,.05,'sine');break;

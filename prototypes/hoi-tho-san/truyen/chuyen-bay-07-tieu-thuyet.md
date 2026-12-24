@@ -86,7 +86,9 @@ Bên kia phòng, Lao Thủ ngồi bật dậy, tóc dựng một bên.
 
 – Sao mình lại nằm ở đây?
 
-Phòng có bốn cái giường, bốn đứa. Một cái bàn nhỏ với chồng khăn còn bốc khói. Một cửa sổ nhìn ra biển. Một chậu cây. Một cái loa gắn trên tường, chỗ góc trần. Trên gối tôi có tờ giấy in: *PHIẾU GÓP Ý. Kính mời quý khách ghi ba mục trước khi ra ngắm biển.*
+Phòng có bốn cái giường, bốn đứa. Một cái bàn nhỏ với chồng khăn còn bốc khói. Một cửa sổ nhìn ra biển. Một chậu cây. Một cái loa gắn trên tường, chỗ góc trần. Trên gối tôi có tờ giấy in: *PHIẾU GÓP Ý. Xin mời quý khách nêu một số góp ý về căn phòng này.*
+
+– Nhiệm vụ cấp B này dễ nhỉ. – Lao Thủ vươn vai. – Ghi xong phiếu là xuống chờ máy bay được rồi.
 
 – Mục một. – Tôi đọc. – *Khăn có đủ ấm không ạ?*
 
@@ -96,17 +98,19 @@ Song Kiếm nhấc một cái khăn lên, áp vào mặt. Tôi cũng làm theo. 
 
 Tôi đánh dấu vào ô *Có*. Lúc đó tôi nghĩ là nhà khách người ta tốn tiền mua dầu thơm.
 
-– Mục hai. *Cảnh biển có đẹp không ạ?*
+– Mục hai. *Cửa sổ nhìn ra biển có đẹp không ạ?*
 
 Lao Thủ đã đứng ở cửa sổ từ nãy. Nắng vàng, biển xanh, một chiếc thuyền nhỏ. Lao Thủ đứng yên khá lâu, mà Lao Thủ thì không phải người hay đứng yên.
 
-– Nam. – Giọng Lao Thủ nhỏ hẳn đi. – Sóng đứng yên.
+– Cái gì đây? – Giọng Lao Thủ nhỏ hẳn đi. – Đây có phải là cửa sổ đâu.
 
 Tôi lại gần. Phải tới cách hai gang tay tôi mới thấy những vệt sáp. Biển là một lớp sáp màu xanh, tô đi tô lại, chỗ đậm chỗ nhạt, có chỗ người vẽ ấn mạnh tay tới gãy cả đầu bút. Đó là một bức tranh. Người ta dán nó lên tường, bên trong một cái khung cửa sổ, và treo hai mảnh rèm hai bên. Tôi gõ vào đó. Phía sau là gạch.
 
-Căn phòng này không có cửa sổ. Vệt nắng trên tường là một ngọn đèn.
+– Tranh sáp màu dán lên tường gạch thôi mà. – Tôi nói. – Phòng này không có cửa sổ.
 
-![Mục hai: cảnh biển có đẹp không ạ?](anh/tranh.png)
+Vậy thì vệt nắng trên tường là một ngọn đèn.
+
+![Mục hai: cửa sổ nhìn ra biển có đẹp không ạ?](anh/tranh.png)
 
 Tôi nhìn bức tranh lần nữa. Con nít vẽ, chắc tám chín tuổi. Trên thuyền có bốn người, vẽ bằng bốn cái que. Trên bờ có nhiều que hơn, chen chúc, tôi đếm tới mười thì thôi. Que nào cũng giơ hai tay lên trời.
 
@@ -130,15 +134,21 @@ Kỹ Sư lật sang trang bên. Ở đó, thẳng hàng ngay ngắn, đã có s�
 
 ![Bảy dòng, bảy nét chữ, một ngày](anh/so.png)
 
-Tờ phiếu góp ý trong tay tôi đã đủ ba dấu. Ở mép dưới, chữ in nhỏ xíu: *Cảm ơn quý khách. Mời lật mặt sau.*
+Tờ phiếu góp ý trong tay tôi đã đủ ba dấu. Ở mép dưới, chữ in nhỏ xíu: *Cảm ơn quý khách đã góp ý.*
 
-Tôi lật.
+Tôi định đặt nó xuống bàn thì thấy giữa mấy dòng chữ in có một vệt hồng. Nó đậm dần lên, từ dưới giấy thấm ngược lên, như có người đang viết ở phía bên kia.
 
-Mặt sau không có chữ in. Chỉ có một dòng bút mực, viết vội, ngả về bên trái.
+– Khoan đã. – Tôi nói. – Đằng sau tờ giấy đang xuất hiện gì đó.
 
-*Đọc được dòng này thì trà sắp tới. Đừng uống trà.*
+![Chữ thấm lên từ phía bên kia](anh/phieumo.png)
+
+Lúc nãy mặt sau trắng trơn. Tôi nhớ chắc như vậy, vì cầm lên là tôi lật xem trước. Bây giờ ở đó có một dòng chữ đỏ, to, viết vội, ngả về bên trái.
+
+*Hãy cẩn thận với hắn!*
 
 ![Mặt sau tờ phiếu](anh/phieusau.png)
+
+– Tờ giấy này đang nói tới ai vậy? – Kỹ Sư hỏi. – Nhiệm vụ cấp B lần này thật sự rất kỳ lạ.
 
 Không ai nói gì. Cái loa trên góc trần kêu rè rè.
 
@@ -146,7 +156,13 @@ Rồi đèn tắt. Tắt hết một lượt, đánh *phụp*. Căn phòng chỉ
 
 – Chuyện gì xảy ra vậy? – Lao Thủ hỏi.
 
-Không ai trả lời được. Ngoài hành lang có tiếng dép. *Lẹp xẹp. Lẹp xẹp.* Nó đi chậm, đều, càng lúc càng rõ, tới ngay trước cửa phòng chúng tôi thì dừng.
+Không ai trả lời được. Đâu đó xa lắm, có cái gì nện xuống sàn hai tiếng.
+
+– Ngoài hành lang có tiếng động. – Tôi nói.
+
+*Lẹp xẹp. Lẹp xẹp.* Tiếng dép. Nó đi chậm, đều, càng lúc càng rõ. Rồi không nghe nữa.
+
+– Hình như nó dừng lại rồi. – Song Kiếm nhìn cánh cửa. – Ngay trước phòng mình.
 
 ## Cái lỗ tròn
 
@@ -156,9 +172,9 @@ Trên cánh cửa, ngang tầm mắt, có một cái lỗ. Rất tròn, mép r�
 
 Tôi kê mắt vào.
 
-Một hành lang dài. Giấy dán tường sọc xanh. Mấy bóng đèn trần đã tắt hết, chỉ còn một chút sáng xám ở tận cuối.
+Một hành lang dài. Mấy bóng đèn trần đã tắt hết. Ở giữa có một ngọn đèn bão, vàng, treo lơ lửng.
 
-– Tối thui. – Tôi nói. – Không thấy ai hết.
+– Có một ngọn đèn. – Tôi nói. – Mà không thấy ai hết.
 
 Đáng lẽ tôi phải đứng thẳng dậy. Tôi nhìn thêm một lúc. Tôi nghe tim mình đập một cái. Rồi thêm một cái.
 
@@ -168,7 +184,7 @@ Nó ở ngay đó, cách mắt tôi chừng một đốt ngón tay, to, ướt, 
 
 ![Tôi vừa nhìn vào nó mà tưởng là bóng tối](anh/mat3.png)
 
-Tôi không nhớ mình có la không. Tôi chỉ nhớ lưng mình đập xuống sàn, và hai gót giày vẫn còn đạp, đẩy tôi lùi ra xa cánh cửa cho tới khi đụng chân giường.
+Tôi không nhớ mình có la không. Tôi bị hất văng ra sau, như có người xô. Tôi chỉ nhớ lưng mình đập xuống sàn, và hai gót giày vẫn còn đạp, đẩy tôi lùi ra xa cánh cửa cho tới khi đụng chân giường.
 
 – Có con mắt! – Tôi nói, hoặc tôi ráng nói. – Có người đang nhìn vào đây!
 
@@ -180,11 +196,11 @@ Tiếng dép lê xa dần.
 
 Song Kiếm kéo tôi dậy. Tay Song Kiếm lạnh ngắt.
 
-– Tên đó là ai vậy? – Lao Thủ thì thào. – Chẳng phải đây chỉ là nhiệm vụ cấp B thôi sao?
+– Tên đó là ai vậy? – Lao Thủ thì thào. – Nhiệm vụ cấp B mà sao đáng sợ quá vậy?
 
-– Ai cũng được. Mình phải tìm cách ra khỏi đây.
+– Có lẽ tờ giấy đó nói tới tên này. – Song Kiếm nói. – Mình phải tìm cách thoát ra khỏi đây thôi.
 
-– Nhưng tên đó khoá cửa rồi. – Kỹ Sư nói. – Tôi vừa nghe tiếng cạch.
+– Lúc nãy có tiếng cạch. – Kỹ Sư nói. – Có lẽ cánh cửa đã bị tên đó khoá rồi.
 
 Song Kiếm thử bằng vai, rồi bằng chân, rồi bằng đao. Lưỡi đao chỉ trượt trên gỗ. Cả ba quay lại nhìn tôi, dù tôi là người vừa mới ngã chổng vó. Hình như người ta hay nhìn người vừa thấy điều tệ nhất.
 
@@ -254,7 +270,7 @@ Cánh cửa là một tờ giấy, to bằng cánh cửa, bốn góc dán băng 
 
 Nóng thật, nóng như có ai bỏ vào đó một củ khoai vừa lùi. Tôi thò tay lôi ra thì là tờ nhiệm vụ. Tôi phải chuyền nó từ tay này qua tay kia. Con dấu chữ B màu xanh lá đang chảy, như sáp gặp lửa, nó loang xuống mép giấy rồi đông lại. Đông thành màu tím. Mấy chữ *Nghỉ Mát Miễn Phí* cháy từ trong ra, từng nét một, và dưới lớp chữ cháy có một lớp chữ khác.
 
-*BÍ MẬT*, tờ giấy bây giờ ghi. *Việc thật: về được tới nhà.*
+*NHIỆM VỤ BÍ MẬT*, tờ giấy bây giờ ghi. *Về được tới nhà.* Chữ in, ngay ngắn. Không phải chữ của cô Mận.
 
 ![Con dấu chữ B chảy ra, đông thành màu tím](anh/viec3.png)
 
@@ -278,7 +294,7 @@ Tôi chưa bao giờ nghe một sự im lặng nào đông người như vậy.
 
 Chúng tôi đứng sát vào nhau lúc nào không hay. Vai Kỹ Sư rung. Tôi nhìn xuống thì thấy tờ giấy cũng rung, và người đang cầm nó là tôi.
 
-– Tôi muốn về nhà. – Kỹ Sư nói, mắt ướt. – Tôi chỉ định đi chơi thôi mà.
+– Tôi muốn về nhà. – Kỹ Sư nói, mắt ướt. – Tôi chỉ muốn kiếm thêm một ít vật phẩm thôi mà.
 
 – *Về được tới nhà.* – Lao Thủ đọc lại dòng chữ tím. – Người ta ghi vậy, tức là có người không về được. Đúng không?
 
@@ -296,21 +312,25 @@ Còi hụ. Đèn xoay trên trần quét những vệt đỏ dài qua tường, 
 
 ![Mời quý khách về giường ngay](anh/canh-bao-dong.jpg)
 
-– Phòng bốn có khách rời giường. – Cái loa nói, nhã nhặn hệt như lúc hỏi khăn có đủ ấm không. – Hai mươi giây nữa, chúng tôi điểm danh từng giường.
+– Phát hiện phòng số 4 có những hành khách rời khỏi giường. – Cái loa nói, nhã nhặn hệt như lúc hỏi khăn có đủ ấm không. – Hai mươi giây nữa chúng tôi sẽ tới kiểm tra.
 
 Sau lưng là gạch. Chỉ còn một hướng. Chúng tôi chạy.
+
+*Keng.* Thanh sắt tuột khỏi tay Kỹ Sư, nảy lên hai cái trên sàn. Kỹ Sư khựng lại.
+
+– Kệ nó! – Song Kiếm lôi Kỹ Sư đi. – Chạy đi!
 
 Lúc đi ra, tôi không để ý đường xa. Bây giờ tôi mới biết từ cái cửa giả về Phòng Số Bốn phải qua bốn căn phòng, ba cái xe đẩy chăn, và một tấm thảm cứ chực cuốn lấy chân người ta. Phòng Một. Ổ khoá của nó đang tự xoay. Phòng Hai. Lao Thủ tông trúng một xe đẩy, khăn trắng bay tung ra, thơm mùi hoa sữa.
 
 Sau lưng tôi có ánh đèn. Đèn bão, màu vàng, đung đưa.
 
-– Xin quý khách đừng chạy trong hành lang.
+– Phát hiện có kẻ rời giường! – Giọng đó vẫn nhã nhặn. – Quý khách đừng chạy nữa. Tôi thấy quý khách rồi.
 
 *Lẹp xẹp. Lẹp xẹp.* Người đó không chạy. Tôi thề là người đó đi bộ, thong thả, như đi thăm vườn. Vậy mà cái quầng sáng vàng cứ gần thêm, cho tới khi tôi thấy bóng của chính mình đổ dài ra trước mặt, có hai cái chân đang cuống quýt.
 
-– Mười giây nữa điểm danh phòng bốn. – Cái loa nói.
+– Mười giây nữa chúng tôi sẽ có mặt ở phòng số 4. – Cái loa nói.
 
-Phòng Ba. Phòng Năm. Song Kiếm tới cửa trước, đứng giữ cánh cửa, túm cổ áo từng đứa ném vào. Tôi vào sau cùng. Cánh cửa sập lại sau gót chân tôi, mạnh tới mức cái khung ảnh trên tường rơi xuống. Tay tôi trống không. Thanh sắt nằm lại đâu đó trên tấm thảm ngoài kia.
+Phòng Ba. Phòng Năm. Song Kiếm tới cửa trước, đứng giữ cánh cửa, túm cổ áo từng đứa ném vào. Tôi vào sau cùng. Cánh cửa sập lại sau gót chân tôi, mạnh tới mức cái khung ảnh trên tường rơi xuống. Ngoài kia, có người cúi xuống nhặt một thứ bằng sắt lên. Tôi nghe nó cạ vào sàn.
 
 – Lên giường. – Song Kiếm nói. – Mỗi người một giường. Nhắm mắt.
 
@@ -324,7 +344,7 @@ Còi tắt. Ánh đỏ dưới khe cửa cũng tắt.
 
 Tiếng dép dừng ngay trước cửa. Ánh đèn lọt qua cái lỗ tròn, thành một đốm sáng to bằng đồng xu. Qua mí mắt, tôi thấy nó đỏ. Nó đậu trên tường. Nó bò xuống giường Lao Thủ, dừng lại, bò qua giường Song Kiếm. Qua giường Kỹ Sư. Tới tôi. Nó ở trên mặt tôi lâu bằng cả một mùa đông. Tôi nhớ ra là một chiếc giày của mình đang thò khỏi chăn.
 
-– Phòng bốn. – Giọng nói hài lòng. – Ngủ ngoan.
+– Phòng số 4. – Giọng nói hài lòng. – Ngủ ngoan.
 
 Đốm sáng tắt. Bên ngoài có tiếng một ổ khoá bấm vào, *tách*, nặng hơn cái hồi nãy nhiều.
 
@@ -332,11 +352,17 @@ Khe dưới cửa mở ra. Một cái khay được đẩy vào, rất êm, bố
 
 – Trà của quý khách đây. Uống lúc còn nóng.
 
-Chờ cho tiếng dép đi hẳn, chúng tôi mới dám ngồi dậy, nhìn cái khay như nhìn một con rắn. Trà màu hổ phách, thơm. Kỹ Sư bưng cả khay lại chỗ chậu cây, đổ hết bốn tách vào gốc.
+Chờ cho tiếng dép đi hẳn, chúng tôi mới dám ngồi dậy, nhìn cái khay như nhìn một con rắn. Trà màu hổ phách, thơm.
 
-Cái cây rũ xuống ngay. Không héo dần đâu. Nó gập người lại, như một người vừa nghe tin buồn, và lá rụng lộp độp xuống sàn.
+– Có nên uống không? – Lao Thủ hỏi.
 
-– May là chưa uống. – Lao Thủ nói.
+– Tờ giấy dặn cẩn thận với hắn. – Kỹ Sư nói. – Mà trà này là của hắn đưa.
+
+Kỹ Sư bưng cả khay lại chỗ chậu cây, đổ hết bốn tách vào gốc.
+
+Cái cây héo ngay. Không phải héo dần đâu. Nó gập người lại, như một người vừa nghe tin buồn, và lá rụng lộp độp xuống sàn.
+
+– May mà mình chưa uống! – Lao Thủ nói.
 
 – Mấy phòng kia chắc uống hết rồi. – Song Kiếm nhìn ra cửa. – Nên mới ngáy mà gọi không dậy. Uống xong chắc tên mình cũng không nhớ nữa.
 
@@ -352,9 +378,15 @@ Chồng khăn trắng vẫn còn bốc khói. Vẫn thơm mùi hoa sữa.
 
 ![Khăn có đủ ấm không ạ?](anh/khan.png)
 
-Ngay từ đầu. Trước cả mục số hai, trước cả cái loa nói xong câu chúc. Tôi đã áp nó vào mặt, đã hít một hơi thật sâu, đã đánh dấu vào ô *Có*. Còn cái người viết dòng chữ kia, cái người khôn ngoan ở mặt sau tờ phiếu, cũng chỉ kịp biết tới trà.
+Ngay từ đầu. Trước cả mục số hai, trước cả cái loa nói xong câu chúc. Tôi đã áp nó vào mặt, đã hít một hơi thật sâu, đã đánh dấu vào ô *Có*. Còn cái người viết dòng chữ kia, cái người khôn ngoan ở mặt sau tờ phiếu, cũng chỉ kịp dặn tới người.
 
 Tôi bò tới chỗ cây bút. Tay tôi nặng như tay người khác. Tôi kéo tay áo lên và viết, chữ to chữ nhỏ, một chữ thôi, chữ KHĂN, rồi cây bút lăn đi mất.
+
+Tôi nằm ngửa. Trên đầu là cái chụp đèn đã tắt, đung đưa, thành hai cái, rồi lại nhập thành một. Mình đang mất dần ý thức, tôi nghĩ, rõ ràng từng chữ, như đọc trên một tờ giấy của người khác. Tôi bảo tay mình nhấc lên. Nó không nhấc. Tôi bảo chân. Chân cũng vậy.
+
+Sao tay chân mình không cử động được vậy?
+
+![Mình đang mất dần ý thức](anh/namim.png)
 
 Cửa mở. Nó mở nhẹ nhàng, không tiếng kẹt, như chưa từng bị khoá.
 
@@ -366,11 +398,13 @@ Rồi nó tìm thấy tôi dưới sàn. Có hai bàn tay đeo găng trắng x�
 
 ![Cái bóng cúi xuống từng chiếc giường](anh/canh-diem-danh.jpg)
 
-– Bốn. Đủ phòng bốn.
+– Bốn. Đủ phòng số 4.
 
 Và khi mí mắt tôi khép lại, giọng nói đó, vẫn lễ phép như vậy, nói sát bên tai:
 
 – Quý khách của chuyến 07. Xe đang chờ.
+
+Có người đang bế tôi. Đầu tôi ngả ra sau, và tôi thấy trần nhà trôi đi. Tôi không cử động được. Tôi muốn hỏi ba đứa kia phải làm gì đây, mà cái miệng cũng không nghe tôi nữa.
 
 ---
 

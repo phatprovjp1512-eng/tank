@@ -2,6 +2,7 @@
 
 A glyph is 'width | stroke / stroke / ...'; a stroke is points x,y (y upwards: 0 the line, 5 a small letter, 8 a capital);
 a point that ends in * stays a corner. Marks are put on top by NFD, so "ề" needs no glyph of its own."""
+import os
 import unicodedata
 from math import cos, hypot, pi, radians, sin
 
@@ -115,13 +116,13 @@ def width(text, size, hand=NOTE):
     return layout(text, hand, np.random.default_rng(1).random)[1] * size / 8
 
 
-def write(page, x, y, text, size, colour=INK, hand=NOTE, w=None, rot=0, mid=False, clip=None, by=0.0, wax=False):
-    """(x, y): the left end of the line letters stand on (or its middle). size: a capital's height in pixels."""
+def write(page, x, y, text, size, colour=INK, hand=NOTE, w=None, rot=0, mid=False, clip=None, by=0.0, wax=False, back=False):
+    """(x, y): the left end of the line letters stand on (or its middle). size: a capital's height in pixels. back: seen through the paper from behind, the wrong way round."""
     from PIL import Image, ImageDraw
     k = size / 8; w = w or size * 0.13; rows, L = layout(text, hand, page.r.random); x0 = x - (L * k / 2 if mid else 0)
     m = Image.new('L', page.im.size, 0); d = ImageDraw.Draw(m)
     for s in rows:
-        P = spin([(x0 + p[0] * k, y - p[1] * k, *p[2:]) for p in s], x, y, rot); P = loop(P, False, 7) if len(P) > 2 else [p[:2] for p in P]
+        P = spin([(x0 + (L - p[0] if back else p[0]) * k, y - p[1] * k, *p[2:]) for p in s], x, y, rot); P = loop(P, False, 7) if len(P) > 2 else [p[:2] for p in P]
         if wax:
             page.wax(P, w, colour, clip, by=0.2); continue
         P = page.shaky(P, by, False, 1) if by else even(P, False, 0.8); n = len(P); wide = []
@@ -132,6 +133,25 @@ def write(page, x, y, text, size, colour=INK, hand=NOTE, w=None, rot=0, mid=Fals
     if not wax:
         page.lay(m, colour, clip)
     return L * k
+
+
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'font')
+
+
+def typeset(page, x, y, text, size, colour=INK, face='Lora-Bold.ttf', rot=0, mid=False, clip=None, gap=0.0, room=0):
+    """Real type instead of a hand: what was never written by anybody. (x, y) and size as in write; gap: more air between the letters; room: no wider than this."""
+    from PIL import Image, ImageDraw, ImageFont
+    f = ImageFont.truetype(os.path.join(FONT, face), 100); cap = f.getbbox('H'); px = size * S * 100 / (cap[3] - cap[1])
+    f = ImageFont.truetype(os.path.join(FONT, face), max(4, round(px))); wide = lambda: sum(f.getlength(ch) for ch in text) + gap * S * (len(text) - 1)
+    if room and wide() > room * S:
+        px *= room * S / wide(); f = ImageFont.truetype(os.path.join(FONT, face), max(4, round(px)))
+    L = wide(); m = Image.new('L', page.im.size, 0); d = ImageDraw.Draw(m); u = x * S - (L / 2 if mid else 0)
+    for ch in text:
+        d.text((u, y * S), ch, font=f, fill=255, anchor='ls'); u += f.getlength(ch) + gap * S
+    if rot:
+        m = m.rotate(-rot, Image.BICUBIC, center=(x * S, y * S))
+    page.lay(m, colour, clip)
+    return L / S
 
 
 def scrawl(page, x, y, w, size, colour=INK, hand=NOTE, thick=None, rot=0, clip=None):

@@ -692,6 +692,7 @@ Trang tĩnh không cung cấp `/signin-with-chatgpt` hay `/signout-with-chatgpt`
 
 ## Phụ thuộc và giấy phép
 
+- Phông chữ Lora (chữ in trên tờ nhiệm vụ hoá tím) nằm ở `assets/art-src/chuyen-di/font/`, giấy phép SIL Open Font License 1.1 trong `Lora-OFL.txt`. Chỉ dùng lúc vẽ hình, không nhúng vào game.
 - PeerJS 1.5.5 đã có tại `dist/peerjs.min.js`, giấy phép MIT trong `dist/peerjs.LICENSE.txt`. PeerJS Cloud hỗ trợ kết nối giữa các mạng. Dịch vụ này cần Internet.
 - Be Vietnam Pro từ `@fontsource/be-vietnam-pro` 5.3.1, trọng số 700 và 900, có các tập con Latin, Latin mở rộng và tiếng Việt. Giấy phép SIL OFL 1.1 trong `dist/font.LICENSE.txt`.
 - Trình duyệt cần Canvas 2D, Web Audio, Pointer Events và WebRTC khi chơi trực tuyến. Bản chạy trên Sites dùng Worker ES module và Web Crypto. Không có cơ sở dữ liệu hay máy chủ Node cần khởi động.

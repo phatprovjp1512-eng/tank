@@ -89,11 +89,16 @@ const UI = {
     if (!art) { if (!el.hidden) el.hidden = true; this.peeps = ''; return; }
     if (this.peeps !== what) { if (what === 'mat2') sound('giatminh'); if (!/^mat/.test(what) || !/^mat/.test(this.peeps || '')) this.peepT = 0; this.peeps = what; }
     this.peepT += dt; const t = this.peepT, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, W = 264, box = el.parentElement, H = Math.max(110, Math.min(560, Math.round(W * box.clientHeight / Math.max(1, box.clientWidth))));
-    if (el.height !== H) el.height = H; el.hidden = false; const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, W, H);
+    if (el.height !== H) el.height = H; el.hidden = false; el.className = $('lids').className = what === 'namim' ? 'duoi' : '';   // lying down, the eyelids are over it
+    const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, W, H);
     const cover = Math.max(W / art.width, H / art.height), at = (k, dx = 0, dy = 0) => { const w = Math.round(art.width * cover * k), h = Math.round(art.height * cover * k); c.drawImage(art, Math.round((W - w) / 2 + dx), Math.round((H - h) / 2 + dy), w, h); };
     if (what === 'lo') {
       const r = Math.min(W, H) * .43 * Math.min(1, .72 + t * .5), sx = calm ? 0 : Math.sin(t * 1.1) * 3, sy = calm ? 0 : Math.sin(t * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(1.06, sx, sy); c.restore();
       for (const [k, a] of [[0, .85], [3, .5], [7, .28], [12, .14]]) { c.strokeStyle = 'rgba(5, 3, 10, ' + a + ')'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, H / 2, Math.max(1, r - k), 0, Math.PI * 2); c.stroke(); }
+    } else if (what === 'namim') {   // on one's back: the room swims slowly, comes apart into two, and gets darker with every heartbeat
+      const go = Math.min(1, t / 9), sx = calm ? 0 : Math.sin(t * .8) * 5, sy = calm ? 0 : Math.sin(t * .55 + 1) * 3, k = 1.1 + (calm ? 0 : Math.sin(t * .4) * .02); at(k, sx, sy);
+      if (!calm) { c.globalAlpha = .18 + .3 * go; at(k + .02 * go, sx + (4 + 9 * go) * Math.sin(t * .9 + .6), sy - 2 * go); c.globalAlpha = 1; }
+      const beat = calm ? .5 : Math.pow(Math.max(0, Math.sin(t * 2.99)), 6), g = c.createRadialGradient(W / 2, H * .52, Math.min(W, H) * (.32 - .12 * go), W / 2, H * .52, Math.hypot(W, H) * .56); g.addColorStop(0, 'rgba(10, 6, 24, ' + (.05 + .2 * go) + ')'); g.addColorStop(.6, 'rgba(10, 6, 24, ' + (.4 + .25 * go + .12 * beat) + ')'); g.addColorStop(1, 'rgba(5, 3, 14, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     } else { const k = calm ? 1.06 : t < .1 ? .5 + t * 7.4 : 1.24 - Math.min(.14, (t - .1) * .5), q = calm ? 0 : Math.max(0, 1 - t * 1.1) * 11; at(k, Math.sin(t * 91) * q, Math.sin(t * 73 + 1) * q);
       // Dark, with a little red in it, closes in from the edges.
       const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .34, W / 2, H / 2, Math.hypot(W, H) * .54); g.addColorStop(0, 'rgba(40, 2, 12, 0)'); g.addColorStop(.6, 'rgba(34, 2, 12, .5)'); g.addColorStop(1, 'rgba(5, 2, 8, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
@@ -101,7 +106,13 @@ const UI = {
   // Something held up to the light while one reads what there is to see on it.
   hold(v) {
     const box = $('exhibit'), pic = (v?.ask || v?.line)?.pic || '', art = pic ? exhibit(pic) : null; if (!art) { if (!box.hidden) { box.hidden = true; this.pic = ''; } return; }
-    if (this.pic === pic) return; const burns = /^viec[1-3]$/.test(pic) && /^viec/.test(this.pic || ''); this.pic = pic; box.className = /^viec/.test(pic) ? pic + (burns ? ' chay' : '') : '';   // the slip that changes in the hand: it does not come up again, it shakes
+    if (this.pic === pic) { if (this.rise) this.rise(); return; }
+    // The words that come up from behind: the slip stays where it is, and they grow out of the paper for two seconds.
+    this.rise = null; if (pic === 'phieumo' && this.pic === 'phieu') {
+      const el = box.querySelector('canvas'), was = exhibit('phieu'), t0 = performance.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.pic = pic; box.className = 'hien'; box.hidden = false;
+      this.rise = () => { const t = (performance.now() - t0) / 1000, k = Math.max(0, Math.min(1, (t - .35) / 1.9)); show(el, was); const c = el.getContext('2d'); c.globalAlpha = calm ? 1 : k * k * (3 - 2 * k); c.drawImage(art, 0, 0, el.width, el.height); c.globalAlpha = 1; if (k >= 1) this.rise = null; }; this.rise(); return;
+    }
+    const burns = /^viec[1-3]$/.test(pic) && /^viec/.test(this.pic || ''); this.pic = pic; box.className = /^viec/.test(pic) ? pic + (burns ? ' chay' : '') : '';   // the slip that changes in the hand: it does not come up again, it shakes
      show(box.querySelector('canvas'), art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
   },
   open(q, w, press, pick) {
@@ -123,7 +134,7 @@ const UI = {
     if (v.ask) { if (k < 0 && v.ask.options.length > 1) return true; k = Math.max(0, k); }
     this.mine = now.n; tale.next(k); return true;
   },
-  clear() { $('tale').hidden = $('bark').hidden = $('lids').hidden = $('exhibit').hidden = $('scare').hidden = true; this.pic = this.peeps = ''; this.popped = 0; this.lid = -1; $('battle').classList.remove('blind'); this.id = this.barkId = this.mine = 0; },
+  clear() { $('tale').hidden = $('bark').hidden = $('lids').hidden = $('exhibit').hidden = $('scare').hidden = true; this.pic = this.peeps = ''; this.rise = null; this.popped = 0; this.lid = -1; $('battle').classList.remove('blind'); this.id = this.barkId = this.mine = 0; },
 
   // The light of the gate: rings of its colour grow over the picture, then `then` runs, then they open again.
   warp(hues, then, calm = matchMedia('(prefers-reduced-motion: reduce)').matches) {
