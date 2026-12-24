@@ -6,7 +6,7 @@ license: MIT
 
 # Hội Thợ Săn
 
-Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc → nhận việc → đủ người → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội nhận phiếu, một món lên kệ. Sảnh và thứ giữ lại: `tank-rush-camp`. Chuyến Xuống Tận Đáy là Hầm Ngục ba tầng: `tank-rush-dungeon`. Viết cốt truyện nhiều chương, tỉnh dậy ở chỗ lạ, manh mối: `tank-rush-story`.
+Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc → nhận việc → đủ người → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội nhận phiếu, một món lên kệ. Sảnh và thứ giữ lại: `tank-rush-camp`. Chuyến Xuống Tận Đáy là Hầm Ngục ba tầng: `tank-rush-dungeon`. Viết truyện dài, tỉnh dậy ở chỗ lạ, manh mối: `tank-rush-story`.
 
 ## 1. Luật của chủ dự án
 
@@ -31,8 +31,8 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 | --- | --- |
 | `quests.js` | `RANKS` (màu, tiền, số người), `LIST` (17 việc), `today()` (hai việc mỗi cấp một ngày), `SHARDS` (mảnh thư tím), `BACK` (lời chào khi về), `KEEP` (món trên kệ), `THREADS` (mối nối giữa hai việc) |
 | `tale.js` | Khung kể chuyện: `say`, `ask`, `bark`, `goal`, `put`, `use`, `together`, `folk`, `walk`, `bar`. Không có màn hình |
-| `saga.js` | Truyện nhiều chương: mí mắt, vật chứng, manh mối, đổi cấp, sang chương |
-| `flight.js`, `flight-art.js` | Chuyến Bay 07 (việc `dao`): bốn chương, ba bản đồ, trùm Người Soát Vé, hình |
+| `saga.js` | Truyện dài nhiều phần: mí mắt, vật chứng, manh mối, sổ tay, đổi cấp, sang phần sau |
+| `flight.js`, `flight-art.js` | Chuyến Bay 07 (việc `dao`): bốn phần, ba bản đồ, trùm Người Soát Vé, hình |
 | `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
 | `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
 | `hunt.js` | Đi săn: quái ngủ, đi bầy, dấu vết dẫn tới ổ trùm. Luật sàn đấu khoá kín cho mọi chuyến (mục 5c) |
@@ -107,7 +107,7 @@ Chủ dự án muốn: đánh trùm là bị nhốt trong một vùng, cửa kho
 | `lang` | Rìa Rừng Tây | Trưởng Làng đẩy xe chặn đường | không cho nó vô làng. Đội ở ngoài với nó |
 | `phu` | Sân Trước | Bá Hộ sai đóng cổng | đang cầm cuốn sổ nợ trên tay |
 | `guong` | Mặt Gương | gương khép | gặp cái bóng của mình xong mới về được |
-| `dao` chương 4 | Chân Tháp | Người Soát Vé hạ thanh chắn số 4 | "Cửa đã đóng. Mời quý khách ổn định chỗ ngồi." |
+| `dao` phần 4 | Chân Tháp | Người Soát Vé hạ thanh chắn số 4 | "Cửa đã đóng. Mời quý khách ổn định chỗ ngồi." |
 | `vua` | Vũng Nhớt Lớn | Vua Nhớt nhả nhớt bít lối | bầy con đang ở ngoài, không cho chạy vào |
 | `nhen` | Vòm Tơ | Bà Chúa Tơ giăng tơ | để hở là sương vào chỗ dê ngủ |
 | `cua` | Bãi Đá Rỗng | cua kéo đá bít cửa | nó đang kiếm chỗ ở, như con ốc đóng nắp |
@@ -152,7 +152,7 @@ Cả 17 chuyến, hai người, qua mạng, 25 giây. `node tests/trips.cjs tau:
 node .claude/skills/tank-rush-guild/scripts/trip-bots.cjs tau 2 6 r v
 ```
 
-Bot chơi một chuyến nhiều lượt: thắng thua, bao lâu, đi qua những mục tiêu nào. `STUCK=1` nói ai đứng mãi ở đâu. Truyện nhiều chương: `story-bots.cjs dao all 1 v` (`SIZE=8` cho đội tám). Làm như đã xong việc khác: `PAST=nhot:tra,xe:mo` hoặc `PAST=all`; đã có mảnh giấy tím: `PIECES=nhot,xe`.
+Bot chơi một chuyến nhiều lượt: thắng thua, bao lâu, đi qua những mục tiêu nào. `STUCK=1` nói ai đứng mãi ở đâu. Truyện dài: `story-bots.cjs dao all 1 v` (`SIZE=8` cho đội tám). Làm như đã xong việc khác: `PAST=nhot:tra,xe:mo` hoặc `PAST=all`; đã có mảnh giấy tím: `PIECES=nhot,xe`.
 
 ```bash
 node .claude/skills/tank-rush-guild/scripts/check-places.cjs

@@ -23,7 +23,7 @@
 
   class Tale {
     // quest: a row of Quests.LIST. script: function* (tale, dungeon or null).
-    // bag: what an earlier chapter left behind (saga.js).
+    // bag: what an earlier part left behind (saga.js).
     // past: how the jobs done before this one ended, and the purple pieces already held (app.js: pastOf).
     constructor(engine, quest, script, bag = {}, past = {}) {
       this.e = engine; this.s = engine.state; this.d = engine.dungeon || null; this.quest = quest;
@@ -31,7 +31,7 @@
       this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = []; this.bag = {...bag}; this.pic = '';
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0,
-        lids: quest.parts ? 1 : 0, page: quest.parts ? 'Chương ' + (quest.ch + 1) + '|' + quest.part : '', rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: []};
+        why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: []};
       this.whose = new WeakMap(); this.last = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
     }
@@ -123,10 +123,12 @@
       this.v.ask = null; this.held = false; this.free();
       return k;
     }
-    // Something called out while the fight goes on.
-    bark(who, text, secs = 2 + text.length * 0.052) { const i = this.voice(who); this.calls.push({who, text: this.fill(text), t: secs, n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
+    // Something called out while the fight goes on. It stays long enough to be read by somebody who is busy.
+    bark(who, text, secs = 2.4 + text.length * 0.064) { const i = this.voice(who); this.calls.push({who, text: this.fill(text), t: secs, n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
     // What to do now, and where: marks are things with x and y (they may move).
-    goal(text, ...marks) { this.v.goal = this.fill(text); this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { if (this.now === this.main) this.last = null; this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
+    goal(text, ...marks) { this.v.goal = this.fill(text); if (!text) this.v.why = ''; this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { if (this.now === this.main) this.last = null; this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
+    // Why one does it. Nobody should have to guess what a job is for: it stands under the goal until the next one.
+    why(text) { this.v.why = this.fill(text); }
     note(text) { this.v.note = this.fill(text); }
     // A line on the slip at the end, with Đồng Cổ for it.
     earn(text, dong = 0) { this.v.extra.push({text: this.fill(text), dong}); }
@@ -218,11 +220,12 @@
     // and `who` says why. A party that falls wakes up in front of it and may go back in. d.unlock() when it is over.
     *seal(who = '', line = '') { const d = this.d; if (!d?.ring) return; yield* this.until(() => d.gather(this.dt), 14); d.lock(); this.note(''); if (who) this.bark(who, line); }
     folk(id, x, y, o = {}) { const f = {id, x, y, a: 0, act: 'dung', speed: 92, to: null, line: null, follow: null, hop: 0, scale: 1, sheet: 'f', kind: id, name: '', shade: false, hide: false, t: Math.random() * 9, ...o}; this.v.folk.push(f); return f; }
-    gone(f) { this.v.folk = this.v.folk.filter(o => o !== f); }
+    // slow: they fade into the dark instead of being gone from one picture to the next. fade: 0 when made, and they come out of it.
+    gone(f, slow = false) { if (slow) { f.to = null; f.leave = 0.5; } else this.v.folk = this.v.folk.filter(o => o !== f); }
     *walk(f, x, y, speed = f.speed) { f.to = {x, y}; f.pace = speed; while (f.to) yield; }
     stepFolk(dt) {
       for (const f of this.v.folk) {
-        f.t += dt;
+        f.t += dt; if (f.leave) { if ((f.leave -= dt) <= 0) { this.gone(f); continue; } f.fade = Math.min(f.fade ?? 1, f.leave * 2); } else if (f.fade < 1) f.fade = Math.min(1, f.fade + dt * 2.4);
         let to = f.to, pace = f.pace || f.speed;
         if (!to && f.follow) { const q = typeof f.follow === 'function' ? f.follow() : f.follow; if (q && gap(q, f) > (f.near || 74)) { to = q; pace = Math.min(320, f.speed + Math.max(0, gap(q, f) - 120) * 1.4); } if (q && gap(q, f) > 1100) { f.x = q.x - 40; f.y = q.y + 10; } }
         if (!to) { if (f.act === 'di') f.act = 'dung'; f.to = null; continue; }
@@ -251,7 +254,7 @@
     const quest = globalThis.Quests.at(id, part), script = SCRIPTS[id + (quest?.parts ? quest.ch + 1 : '')];
     if (!quest || !script) return null;
     engine.tale = new Tale(engine, quest, script, bag, past); engine.state.tale.quest = id;
-    if (quest.parts) { engine.tale.v.clues = globalThis.Saga.found(id, bag).length; engine.tale.v.rank = quest.ch ? quest.truth : ''; }
+    if (quest.parts) { const known = globalThis.Saga.found(id, bag); engine.tale.v.clues = known.length; engine.tale.v.known = known.map(c => c.id).join(); engine.tale.v.rank = quest.ch ? quest.truth : ''; }
     if (engine.dungeon) engine.dungeon.t = engine.tale;
     return engine.tale;
   }

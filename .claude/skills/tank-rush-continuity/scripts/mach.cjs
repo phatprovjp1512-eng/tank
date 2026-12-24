@@ -17,7 +17,7 @@ for (const id of ids.length ? ids : ALL) {
   let lines = [], since = 0, prev = '', seen = new Set(), head = [], wait = null; const out = [];
   const late = said => { if (!wait) return; if (!said) { bad++; out.push('   ✗ ' + wait.g + '   ← không ai nói vì sao' + (wait.why ? ' (câu gần nhất: ' + wait.why + ')' : '')); } else if (ids.length && !only) out.push('     ' + wait.g + '   ← ngay sau đó: ' + said); wait = null; };
   for (const row of r.stdout.split('\n')) {
-    const goal = /^\s*\d+s ▸ ?(.*)$/.exec(row), said = /^\s{5}(\w+)(?: \[(\w+)\])?: (.*)$/.exec(row), end = /^chương (\d+) ([^|]*)\|/.exec(row);
+    const goal = /^\s*\d+s ▸ ?(.*)$/.exec(row), said = /^\s{5}(\w+)(?: \[(\w+)\])?: (.*)$/.exec(row), end = /^phần (\d+) ([^|]*)\|/.exec(row);
     if (goal) {
       const g = core(goal[1]); if (!g || g === prev) { if (!g) prev = ''; continue; }
       late();
@@ -28,7 +28,7 @@ for (const id of ids.length ? ids : ALL) {
     } else if (said) { const l = said[1] + ': ' + said[3]; lines.push(l); late(l); since++; if (head.length < 4) head.push(l); }
     else if (end) {
       late();
-      if (ids.length) out.push('  chương ' + end[1] + ' ' + end[2].trim() + '\n     mở: ' + head.join('\n         ') + '\n     đóng: ' + lines.slice(-2).join('\n           '));
+      if (ids.length) out.push('  phần ' + end[1] + ' ' + end[2].trim() + '\n     mở: ' + head.join('\n         ') + '\n     đóng: ' + lines.slice(-2).join('\n           '));
       lines = []; head = []; since = 0; prev = ''; seen = new Set();
     }
   }

@@ -494,9 +494,9 @@
         const h = p.hop;
         if (h) {
           h.t += dt; const k = Math.min(1, h.t / h.d);
-          p.x = h.x0 + (h.x1 - h.x0) * k; p.y = h.y0 + (h.y1 - h.y0) * k; h.lift = Math.sin(k * Math.PI) * h.high; p.invuln = Math.max(p.invuln, 0.1);
+          p.x = h.x0 + (h.x1 - h.x0) * k; p.y = h.y0 + (h.y1 - h.y0) * k; h.lift = Math.sin(k * Math.PI) * h.high; if (!h.soft) p.invuln = Math.max(p.invuln, 0.1);   // soft: into a bed, onto a seat
           this.hero[i].prev = null;
-          if (k >= 1) { p.hop = null; this.e.emit('dapdat', p, i); this.circleMobs(p.x, p.y, 70, 12, i); }
+          if (k >= 1) { p.hop = null; if (!h.soft) { this.e.emit('dapdat', p, i); this.circleMobs(p.x, p.y, 70, 12, i); } }
           return;
         }
         if (!p.alive || p.air || p.dash) return;

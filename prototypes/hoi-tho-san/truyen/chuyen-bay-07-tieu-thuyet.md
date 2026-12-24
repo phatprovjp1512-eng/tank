@@ -8,11 +8,11 @@ Tôi viết chuyện này ngay trong đêm, trước khi đi ngủ. Vì sao ph�
 
 ---
 
-# Phần một: Phòng Số Bốn
+# Phòng Số Bốn
 
 ![Phòng số bốn. Bốn cái giường, một cửa sổ nhìn ra biển](anh/canh-phong.jpg)
 
-## 1. Kỳ nghỉ không ai nhớ
+## Kỳ nghỉ không ai nhớ
 
 Chuyện bắt đầu bằng một câu hỏi rất bình thường.
 
@@ -72,7 +72,7 @@ Cổng của Hội mở ra màu xanh lá. Xanh lá là cấp B, là việc của
 
 Tôi đã định quay lại nói với cô Mận.
 
-## 2. Phiếu góp ý
+## Phiếu góp ý
 
 *Tính tong.*
 
@@ -146,7 +146,7 @@ Rồi đèn tắt. Tắt hết một lượt, đánh *phụp*. Căn phòng chỉ
 
 – Tôi muốn đi về. – Lao Thủ nói.
 
-## 3. Cái lỗ tròn
+## Cái lỗ tròn
 
 Cửa cài then ở bên ngoài. Song Kiếm thử bằng vai, bằng chân, rồi bằng đao. Đao chém vào gỗ chỉ kêu cạch một tiếng, không để lại vết nào.
 
@@ -200,7 +200,7 @@ Cả bốn đứa đứng im, chờ có ai tới mắng.
 
 Không có ai tới.
 
-## 4. Giấy tím
+## Giấy tím
 
 Hành lang dài hơn tôi thấy qua cái lỗ. Ngọn đèn bão ở cuối đã tắt, nên chỉ còn mấy bóng đèn trần, bóng nọ cách bóng kia một quãng tối. Thảm dày, bước không nghe tiếng chân. Bên tay trái lần lượt là Phòng Số Năm, Phòng Số Ba, Phòng Số Hai, Phòng Số Một. Trước mỗi phòng có một đôi dép xếp ngay ngắn, mũi quay ra ngoài.
 
@@ -216,7 +216,7 @@ Bàn tay Lao Thủ trượt trên một mặt phẳng.
 
 Lao Thủ đứng đó xoè tay ra nhìn. Lòng bàn tay dính sáp vàng.
 
-Cánh cửa là một tờ giấy, to bằng cánh cửa, bốn góc dán băng keo. Ở xa, dưới bóng đèn tối, nó giống y như thật. Trong ô kính có một căn nhà mái đỏ, một ông mặt trời, và hai người nắm tay nhau, một lớn một nhỏ. Giữa cửa là một chữ to tướng, *NHÀ*, và một mũi tên. Kỹ Sư lách móng tay vào mép, gỡ lên một góc, và phía sau là gạch. Dưới cùng, chỗ người lớn phải cúi xuống mới thấy, có hai chữ cái viết nắn nót: *Na*.
+Cánh cửa là một tờ giấy, to bằng cánh cửa, bốn góc dán băng keo. Ở xa, dưới bóng đèn tối, nó giống y như thật. Trong ô kính có một căn nhà mái đỏ, một ông mặt trời, và hai người nắm tay nhau, một lớn một nhỏ. Giữa cửa là một chữ to tướng, *NHÀ*, và một mũi tên. Kỹ Sư lách móng tay vào mép, gỡ lên một góc, và phía sau là gạch. Gạch mới hơn gạch của bức tường, xếp vừa khít một cái khung cửa. Hồi trước ở đây có cửa thật, rồi có người xây bịt nó lại. Dưới cùng, chỗ người lớn phải cúi xuống mới thấy, có hai chữ cái viết nắn nót: *Na*.
 
 ![Cánh cửa vẽ bằng sáp màu](anh/cuave.png)
 
@@ -278,7 +278,7 @@ Phòng Ba. Phòng Năm. Song Kiếm tới cửa trước, đứng giữ cánh c�
 
 Tôi chui vào chăn với nguyên đôi giày.
 
-## 5. Ngủ ngoan
+## Ngủ ngoan
 
 Hồi nhỏ ai cũng từng giả ngủ. Cái khó là hơi thở. Người ngủ thật thở chậm, mà bạn càng ráng thở chậm thì tim càng đập mạnh. Nhất là khi bạn vừa chạy hết một cái hành lang.
 
@@ -334,11 +334,11 @@ Và khi mí mắt tôi khép lại, giọng nói đó, vẫn lễ phép như v�
 
 ---
 
-# Phần hai: Chuyến 07
+# Chuyến 07
 
 ![Hai mươi cái ghế, ghế nào cũng có người](anh/canh-soat-ve.jpg)
 
-## 6. Dư một
+## Dư một
 
 Tôi tỉnh dậy vì tiếng động cơ.
 
@@ -420,7 +420,7 @@ Tôi quay lại đếm. Tôi đếm hai lần, Song Kiếm đếm một lần, v
 
 – Vậy, – Song Kiếm nói khẽ, – người dư ngồi ở đâu?
 
-## 7. Quý khách nhìn bên trái
+## Quý khách nhìn bên trái
 
 Không ai trả lời được câu đó, nên chúng tôi đi tìm người duy nhất trên chuyến bay này chắc chắn còn thức: người lái.
 
@@ -480,7 +480,7 @@ Lao Thủ quay *0-7-0-0*.
 
 Đèn tắt.
 
-## 8. Mười tám giờ không sáu
+## Mười tám giờ không sáu
 
 Dòng thứ nhất trên tấm thẻ an toàn: *Chuông kêu thì về đúng ghế.* Ghế của chúng tôi ở đầu bên kia, cách hai chục bước chân, và ngọn đèn bão đang ở chính giữa.
 
@@ -558,7 +558,9 @@ Tôi đọc hai lần. Tôi muốn có một chữ nào đó mà mình đọc nh
 
 – Người ta mua chiếc máy bay này để nó rơi. – Tôi nói. – Và người ta mời hai mươi người nghỉ mát miễn phí cho nó giống thật.
 
-## 9. Lay vai
+– Vậy thì cái then cửa. – Song Kiếm nói. – Cái khăn. Lối ra bị xây bịt. Họ bắt cả nhà khách ngủ cho say, để đêm đó không ai thức mà thấy họ khiêng cái này lên.
+
+## Lay vai
 
 Còn mười một phút. Hai cái cần, bốn đứa chúng tôi, thời gian dư dả để nhảy.
 
@@ -622,11 +624,11 @@ Trên đầu tôi, mười tám giờ không sáu, bầu trời trắng xoá.
 
 ---
 
-# Phần ba: Bốn Chỗ
+# Bốn Chỗ
 
 ![Hòn đảo nằm gọn trong một vòng sương](anh/canh-du.jpg)
 
-## 10. Đi chơi vui vẻ nhé
+## Đi chơi vui vẻ nhé
 
 Dù của tôi mắc vào một cây dừa. Tôi còn đang cắt dây thì nghe cái loa.
 
@@ -668,7 +670,7 @@ Người đứng đầu bên kia là chị ngồi ghế số bảy, người mơ
 
 Tôi nghe câu đó thêm ba lần nữa trước khi trời tối, từ ba đội khác, gần như từng chữ một. *Tôi tin bạn. Tôi không tin bọn họ.*
 
-## 11. Người ngồi ghế mười hai
+## Người ngồi ghế mười hai
 
 Theo dây loa mà đi, chúng tôi gặp chiếc máy bay trước.
 
@@ -742,11 +744,11 @@ Sáo không lùi lại, cũng không cãi. Sáo chỉ kéo cái tai nghe xuống
 
 ---
 
-# Phần bốn: Tháp Loa
+# Tháp Loa
 
 ![Ra tới bến thì trời đã tối hẳn](anh/canh-ben.jpg)
 
-## 12. Người mời
+## Người mời
 
 Trời tối hẳn khi chúng tôi ra tới bến. Sương đã khép kín quanh đảo, trắng và đứng thẳng như tường.
 
@@ -830,13 +832,17 @@ Kỹ Sư bật công tắc, chiếc drone cất mình lên khỏi vai, nhấp nh
 
 – Nó vừa bay một vòng quanh cái tháp. – Kỹ Sư nói. – Không cần tôi lái. Hình như nó biết đường.
 
-## 13. Chỗ của quý khách ở đâu
+## Chỗ của quý khách ở đâu
 
 Lối lên tháp trải đầy vé.
 
 Lúc đầu tôi tưởng là lá khô. Hàng trăm, hàng ngàn mẩu vé, dày tới mắt cá chân, mẩu nào cũng thủng một lỗ.
 
 – Vé của bảy năm đó. – Sáo nói. – Ngày nào ông ấy cũng bấm lại từ đầu.
+
+– Ông ấy ở nhà khách đếm giường. – Tôi nói. – Ở trên máy bay đếm ghế. Giờ lại ở đây. Rốt cuộc ông ấy là ai?
+
+– Người của hãng bay. Họ dặn ông ấy đếm cho đủ hai mươi vé, rồi canh đúng bốn chỗ trên thuyền. Nhà khách, máy bay, bến thuyền, ngày nào ông ấy cũng làm đủ. – Sáo gạt một mẩu vé dính trên giày. – Hãng bay quên ông ấy ở đây lâu rồi. Không ai nhắn cho ông ấy là xong việc.
 
 – Quý khách đi nhầm đường. – Cái loa nhắc. – Thuyền ở hướng ngược lại.
 
@@ -908,7 +914,7 @@ Rồi ông nói tiếp, bằng một giọng mà tôi chưa nghe bao giờ, gi�
 
 – Rồi họ quên luôn cả tôi.
 
-## 14. Vé của tôi
+## Vé của tôi
 
 Tôi bước tới micro. Không phải để nói với hòn đảo.
 
@@ -964,7 +970,7 @@ Rồi ông thấy cái góc vé.
 
 ![Còn một ô chưa bấm](anh/vetrao.png)
 
-## 15. Sáu chuyến thuyền
+## Sáu chuyến thuyền
 
 Sáo đứng trước micro. Tôi thấy Sáo hít vào, thở ra, hít vào.
 

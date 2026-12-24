@@ -1,14 +1,15 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi bốn skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi lăm skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
-| Mạch truyện: mở chương, vì sao làm việc này, cảnh trước dẫn sang cảnh sau, ai biết gì lúc nào | `tank-rush-continuity` | `scene-architecture`, `scene-craft`, `continuity-editor`, `developmental-editor`, `reader-panel`, `storycraft` |
+| Mạch truyện: mở cảnh, vì sao làm việc này, cảnh trước dẫn sang cảnh sau, ai biết gì lúc nào | `tank-rush-continuity` | `scene-architecture`, `scene-craft`, `continuity-editor`, `developmental-editor`, `reader-panel`, `storycraft` |
 | Lời nói của nhân vật: giọng từng người, bỏ câu cringe, thông báo, câu kết | `tank-rush-dialogue` | `viet-nhu-nguoi`, `dialogue`, `dialogue-craft`, `joke-engineering`, `cliche-transcendence`, `character-sim`, `creative-writing-craft`, `writing-principles` |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
 | Vẽ tranh: vật chứng, thư, ảnh, bàn tay, chữ viết tay, không giống máy vẽ | `tank-rush-painting` | `drawing-observed`, `figure-drawing`, `illustration-styles`, `drawing-craft`, `color-expert`, `object-dossiers` |
 | Nhân vật chibi kiểu game bắn quái: tỉ lệ, hình bóng, ba dấu hiệu, động tác | `tank-rush-chibi` | `character-design`, `figure-drawing`, `creature-design`, `sprite-finish`, `pixel-craft`, `animation-principles` |
+| Người nhỏ: khách, dân làng, người trong truyện; ba góc nhìn, bước đi, hình bóng | `tank-rush-npc` | `directional-sprites`, `pixel-craft`, `character-design`, `sprite-finish`, `animation-principles` |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
 | Trùm, đầu lĩnh, quái lớn: thiết kế, nặn khối, 12 tư thế | `tank-rush-sculpt` | `creature-design`, `character-sculpting`, `sdf-modeling`, `procedural-creatures`, `sprite-finish`, `painting-in-code`, `enemy-design`, `character-design`, `animation-principles` |
 | Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
@@ -405,6 +406,20 @@ Ngày lấy về: 24/12/2026. Lý do: chủ dự án thấy mạch truyện chư
 | tance-mang/chinese-webnovel-skills | Viết cho truyện mạng tiếng Trung nhiều trăm chương; chỉ lấy ý bảy sợi dây |
 | danjdewhurst/story-skills (phần còn lại) | Trùng với `writing-principles`, `dialogue-craft`, `character-sim`, hoặc gắn với công cụ dòng lệnh |
 | jwynia/agent-skills (phần cảnh và nhịp), leapwithluvi/storycraft-skills | Không tải được trong phiên này, chưa đọc |
+
+## Skill vẽ người nhỏ
+
+Ngày lấy về: 24/12/2026. Lý do: chủ dự án chê người trong Chuyến Bay 07 "vẽ vẫn khá xấu".
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `directional-sprites` | github.com/kevin-herr/game-asset-generator-sprites-and-tiles (`skills/directional-sprite-generator`) | MIT | `4436679` | `references/directions-and-walk.md` rút từ bản hướng dẫn gốc: bảng hướng, bước đi, hồ sơ nhận dạng, ngân sách điểm ảnh, luật bất đối xứng; `SKILL.md` do Claude viết lại. Không chép phần gọi máy tạo ảnh, phần xuất tệp và ba script Python |
+
+`tank-rush-npc`, công cụ `check_people.py` và bộ khuôn chữ `assets/art-src/dang/` do Claude viết cho repo này; mọi điểm ảnh đặt tay, không lấy hình của ai.
+
+Đã kiểm tra trước khi chép: đọc cả tệp, dò lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: sạch. Script gốc chỉ xoá thư mục tạm của chính nó, và không được chép.
+
+Muốn xem thêm nhưng phiên này không được cấp quyền đọc: with-pebbly/aseprite-ai-artist, lightvu25/pixelsmith, melodic-software/claude-code-plugins.
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

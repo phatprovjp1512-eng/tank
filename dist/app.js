@@ -902,11 +902,11 @@ function startDungeon(ids){
   ids=ids.filter(id=>id!==st.id).slice(0,Quests.PARTY-1);
   // More seats than people: strangers from the hall sit down in the empty ones.
   if(q.seats){const rest=Camp.HEROES.filter(id=>id!==st.id&&!ids.includes(id));while(ids.length<q.seats-1&&rest.length)ids.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0])}
-  lastCrew=ids;
+  lastCrew=ids;TaleUI.log=[];
   const mates=ids.map(id=>{const m=starterById(id);return {name:m.name,bot:true,color:m.colorIndex,tankId:id}});
   openTrip('solo',q,sagaOf(q.id).part,[mine,...mates],0,1);
 }
-// A trip begins, or its next chapter. people: who goes; the rules of the land are those of that chapter.
+// A trip begins, or its next part. people: who goes; the rules of the land are those of that part.
 function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
   const job=Quests.at(q.id,part),bag=index===0?sagaOf(q.id).bag:{};
   if(job.kind==='drop'){
@@ -917,7 +917,7 @@ function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
   }
   begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'?3:1,part,bag,past:pastOf(),trip:{...(opts.trip||tripOf(q)),part}});
 }
-// The chapter is over (tale.js: v.onto): write down where we are, and go on in the dark behind closed eyes.
+// This part is over (tale.js: v.onto): write down where we are, and go on in the dark behind closed eyes.
 function turnPage(){
   const v=state.tale,id=v.quest;
   journey.guild.saga[id]={part:v.onto-1,bag:Saga.clean(engine.tale.bag)};huntSave();
@@ -1754,6 +1754,8 @@ window.addEventListener('keydown',e=>{
     }
   }else if(e.code==='KeyM'){
     if(!e.repeat){e.preventDefault();toggleMap()}
+  }else if(e.code==='KeyJ'&&state?.tale){
+    if(!e.repeat){e.preventDefault();openBook()}
   }else if(telling()&&taleKey(e)){
     e.preventDefault();
   }else if(teller()&&(e.code==='KeyE'||e.code==='KeyF')){
@@ -1847,7 +1849,7 @@ const reloadNow=()=>{
 };
 $('ammo-hud').onclick=reloadNow;
 $('ammo-hud').onpointerdown=e=>{if(e.pointerType==='touch'){reloadNow();buzz(8)}};   // at once, not when the thumb lifts
-press($('map-btn'),toggleMap);press($('menu'),pause);
+press($('map-btn'),toggleMap);press($('menu'),pause);press($('book'),openBook);
 
 const stick=$('stick'),zone=$('stick-zone'),knob=stick.firstElementChild,fire=$('fire'),nub=fire.querySelector('.nub'),canvas=$('arena');
 const buzz=ms=>{if(padOn&&PAD.buzz)try{navigator.vibrate?.(ms)}catch{}};
@@ -2172,7 +2174,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   arena=new Arena($('arena'),sound);
   arena.pets=roster.map(r=>r.pet||'');
   $('use-btn').hidden=true;
-  $('map-btn').classList.remove('active');
+  $('map-btn').classList.remove('active');$('book').hidden=!(opts.trip?.quest||opts.story);
   // Zoomed camera: every solo/online map is bigger than the view, so the map button is always there.
   $('map-btn').hidden=opts.mode==='camp'||!(type!=='shared'||opts.cols>15||opts.rows>9);
 
@@ -2476,6 +2478,23 @@ function wirePad(){
   $('hush').onclick=()=>{document.querySelector('#battle .sound').click();$('hush').textContent=soundText()};
   if($('whole'))$('whole').onclick=()=>{document.querySelector('#battle .expand').click();setTimeout(()=>{if($('whole'))$('whole').textContent=document.fullscreenElement?'Thu nhỏ':'Toàn màn hình'},400)};
 }
+// The notebook: what we are doing and why, what has happened, what we know, what was just said. Whoever was
+// called away from the screen, or read too fast, finds the thread again here. J, or the book beside the pause button.
+const plainText=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function openBook(){
+  const v=state?.tale,job=Quests.get(v?.quest);
+  if(!playing||finished||modal.open||!job||!v.known&&!TaleUI.log.length&&!v.goal)return;
+  release();paused=!net;sound('lat');
+  const at=Quests.at(job.id,v.ch),known=(v.known||'').split(',').map(id=>(Saga.CLUES[job.id]||[]).find(c=>c.id===id)).filter(Boolean).reverse();
+  const part=(title,html)=>html?'<section><h3>'+title+'</h3>'+html+'</section>':'';
+  panel('Sổ tay','<div class="book">'+
+    part('Đang làm','<p class="now">'+plainText(v.goal||'Nghe mọi người nói đã.')+'</p>'+(v.why?'<p class="why"><b>Vì sao?</b> '+plainText(v.why)+'</p>':'')+(v.note?'<p class="why"><b>Cách làm:</b> '+plainText(v.note)+'</p>':''))+
+    part('Chuyện tới giờ','<p>'+plainText(at.soFar||job.text)+'</p>')+
+    part('Đã biết'+(known.length?' <b>'+known.length+'</b>':''),known.length?'<ul>'+known.map(c=>'<li><strong>'+c.name+'</strong> '+c.means+'</li>').join('')+'</ul>':job.parts?'<p>Chưa ghi được gì. Lại gần thứ gì có mũi tên vàng thì xem được.</p>':'')+
+    part('Vừa nghe',TaleUI.log.length?'<ul class="said">'+TaleUI.log.slice(-8).map(l=>'<li><b style="color:'+l.color+'">'+plainText(l.name)+'</b> '+plainText(l.text)+'</li>').join('')+'</ul>':'')+
+    '</div><button class="yellow" id="resume">Đóng sổ, chơi tiếp</button>',()=>{hide();paused=false;lastTime=performance.now()});
+  modal.scrollTop=0;$('resume').onclick=()=>dismiss();
+}
 function pause(){
   if(!playing||finished||modal.open)return;
   release();paused=!net;
@@ -2492,9 +2511,9 @@ function pause(){
   }
   const run=(mapOpts.mode==='explore'||!!state.tale)&&!mapOpts.bossTest, job=Quests.get(state.tale?.quest);
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
-  panel(job?(state.tale.rank&&job.parts?'Chương '+(state.tale.ch+1)+' · '+job.parts[state.tale.ch].part:job.title):net?'Trận trực tuyến':mapOpts.bossTest?'Tạm dừng · Test Quái Trùm':'Tạm dừng · '+cfg.shortName,
+  panel(job?(state.tale.rank&&job.parts?job.name:job.title):net?'Trận trực tuyến':mapOpts.bossTest?'Tạm dừng · Test Quái Trùm':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
-      job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p><p class="note"><b>Mách:</b> '+Quests.at(job.id,state.tale.ch).hint+'</p>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+      job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p>'+(state.tale.why?'<p class="note"><b>Vì sao?</b> '+plainText(state.tale.why)+'</p>':'')+'<p class="note"><b>Mách:</b> '+Quests.at(job.id,state.tale.ch).hint+'</p>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
     (!net?run?'<button id="to-inn">'+(padOn?'Bỏ về Hội':'Bỏ dở, về Hội (vẫn giữ nhiệm vụ)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
@@ -2512,8 +2531,8 @@ function tripResult(r){
   const q=r.quest,d=state.dg,far=q.parts?sagaOf(q.id).part:0;
   TaleUI.clear();
   panel(r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?' · khám phá '+d.cleared+' nơi'+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
-    (!net?'<button class="yellow" id="to-inn">Về Hội</button>'+(r.won?'':'<button id="again">'+(far?'Đi tiếp từ chương '+(far+1):'Đi lại chuyến này')+'</button>'):
-      net.isHost?'<button class="yellow" id="to-room">Chọn việc khác cùng nhau</button><button id="again">'+(far?'Đi tiếp từ chương '+(far+1):'Đi lại chuyến này')+'</button>':'<p id="guest-wait">Chờ chủ phòng chọn việc tiếp theo…</p>')+
+    (!net?'<button class="yellow" id="to-inn">Về Hội</button>'+(r.won?'':'<button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>'):
+      net.isHost?'<button class="yellow" id="to-room">Chọn việc khác cùng nhau</button><button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>':'<p id="guest-wait">Chờ chủ phòng chọn việc tiếp theo…</p>')+
     '<div id="list"></div>'+(net?'<button id="to-inn">Rời phòng, về Hội</button>':'')+'<button id="leave">Về màn hình chính</button>',null,true);
   CampUI.faces(modal);modal.scrollTop=0;   // the button takes the focus: the end of the story is above it
   if(d)dungeonRows($('list'));
@@ -2620,6 +2639,7 @@ function taleTip(s,p){
   if(beds?.red)return['Đi vào một cái giường trống là nằm xuống','#ffcf40'];
   if(beds?.so)return['Việc thật: về được tới nhà','#d9b8ff'];
   if(beds?.night)return[beds.hall?'Đi theo bảng LỐI RA ở cuối hành lang':v.goal.startsWith('Tìm')?'Then nằm ngoài cửa. Cần thứ gì dài, đút lọt cái lỗ tròn':'Cánh cửa có một lỗ tròn, lại gần nhìn thử',''];
+  if(v.note)return[touch.matches?'Chưa rõ chuyện gì? Bấm nút cuốn sổ ở góc trên':'Chưa rõ chuyện gì? Bấm J mở sổ tay',''];
   return s.dg?.hunt?.trek&&!s.dg.stairs?[q.hint,'']:null;
 }
 function dungeonTip(s,p){

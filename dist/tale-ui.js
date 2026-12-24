@@ -37,6 +37,8 @@ function portrait([sheet, kind], shade = false, hero = 'green') {
 // The pictures of things held up to the light (saga.js: look), by name: one sheet, one below the other.
 const exhibit = name => { const q = SpriteSheets.manifest.characters.truyen?.anh, k = q ? q.rowOrder.indexOf(name) : -1; if (k < 0 || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -k * q.cellH); return el; })(); };
 const UI = {
+  log: [],   // the last things said, for the notebook (app.js: openBook)
+  keep(w, text) { this.log.push({name: w.name, color: w.color, text}); if (this.log.length > 24) this.log.shift(); },
   shown: 0, id: 0, barkId: 0, at: 0, ask: 0, mine: 0,
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
@@ -57,15 +59,14 @@ const UI = {
     }
     const b = v && !v.held ? v.bark : null;
     if (!b) { if (!bark.hidden) { bark.hidden = true; this.barkId = 0; } }
-    else if (this.barkId !== b.n) { this.barkId = b.n; const w = by(b); show(bark.querySelector('canvas'), w.face); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
+    else if (this.barkId !== b.n) { this.barkId = b.n; const w = by(b); this.keep(w, b.text); show(bark.querySelector('canvas'), w.face); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
     bark.classList.toggle('up', !box.hidden);
   },
-  // Eyelids over the picture, and the name of the chapter on the dark behind them.
+  // Eyelids over the picture.
   eyes(v, dt = 0) {
     const box = $('lids'), k = v?.lids || 0, on = k > .005; if (box.hidden === on) box.hidden = !on;
     $('battle').classList.toggle('blind', k > .55); if (!on) { this.lid = -1; return; }
-    const [small, big] = (v.page || '|').split('|'), p = box.querySelector('p'); if (p.dataset.page !== v.page) { p.dataset.page = v.page; p.children[0].textContent = small; p.children[1].textContent = big; p.style.animation = 'none'; p.offsetWidth; p.style.animation = ''; }
-    p.hidden = !v.page; const q = Math.round(k * 90); if (q === this.lid) return; this.lid = q;
+    const q = Math.round(k * 90); if (q === this.lid) return; this.lid = q;
     const el = box.querySelector('canvas'), c = el.getContext('2d'), W = el.width, H = el.height, open = 1 - q / 90; c.clearRect(0, 0, W, H);
     for (let x = 0; x < W; x += 2) {
       const u = (x + 1) / W * 2 - 1, g = open * H * .98 * (1 - u * u * .5) - 1; if (g > H / 2 + 6) continue;
@@ -82,7 +83,7 @@ const UI = {
   },
   open(q, w, press, pick) {
     const box = $('tale'), key = q.who + w.name, same = !box.hidden && this.who === key;
-    this.id = q.n; this.shown = 0; this.who = key; this.at = performance.now();
+    this.id = q.n; this.shown = 0; this.who = key; this.keep(w, q.text); this.at = performance.now();
     show(box.querySelector('canvas'), w.face); const n = box.querySelector('.name'); n.textContent = w.name; n.style.color = w.color;
     box.classList.toggle('live', !!q.all); box.classList.toggle('asking', !!q.options);
     const picks = box.querySelector('.picks'); picks.innerHTML = '';

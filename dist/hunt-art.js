@@ -206,7 +206,7 @@ Object.assign(P, {
   huntCaged(q, t) {
     const c = this.ctx, box = boxAt(c, q.x, q.y);
     if (!q.done) {
-      const v = SpriteSheets.manifest.characters.chuyen.nguoi, k = Math.floor(t * 4) % 2; if (SpriteSheets.ready(v.file)) c.drawImage(SpriteSheets.images[v.file], (10 + k) * v.cellW, v.rowOrder.indexOf('phicong') * v.cellH, v.cellW, v.cellH, Math.round(q.x - v.anchor[0]), Math.round(q.y + 4 - v.anchor[1]), v.cellW, v.cellH);
+      const v = SpriteSheets.manifest.characters.chuyen.nguoi, k = Math.floor(t * 4) % 2; if (SpriteSheets.ready(v.file)) c.drawImage(SpriteSheets.images[v.file], (12 + k) * v.cellW, v.rowOrder.indexOf('phicong') * v.cellH, v.cellW, v.cellH, Math.round(q.x - v.anchor[0]), Math.round(q.y + 4 - v.anchor[1]), v.cellW, v.cellH);
       goods(c, 'cui0', q.x, q.y, 42, 58);
       this.outlined('CỨU VỚI!', q.x, q.y - 58 + Math.round(Math.sin(t * 5) * 2), '#8dffb0', 13);
       if (q.p > 0) { c.lineWidth = 8; c.strokeStyle = INK; c.beginPath(); c.arc(q.x, q.y - 18, 44, 0, TAU); c.stroke(); c.lineWidth = 4; c.strokeStyle = '#5fd35a'; c.beginPath(); c.arc(q.x, q.y - 18, 44, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); c.stroke(); }
@@ -368,7 +368,8 @@ Object.assign(P, {
   areaBanner(s, meP, dt) {
     if (!s.dg?.hunt) { old.areaBanner.call(this, s, meP, dt); return; }
     if (!this.banner || (this.banner.ttl -= dt) <= 0) return;
-    const c = this.ctx, X = this.top.x, Y = this.top.y + (s.dg.boss >= 0 ? s.tale?.goal ? 132 : 96 : 74 + Math.max(0, (s.tale?.bars?.length || 0) * 21 + (s.tale?.note ? 22 : 0) - 8)), a = Math.min(1, this.banner.ttl * 2, (2.6 - this.banner.ttl) * 6), size = this.fit(24);
+    const c = this.ctx, X = this.top.x, Y = Math.max(this.top.y + (s.dg.boss >= 0 ? 96 : 74), s.tale ? (this.goalEnd || 0) + 4 : 0),   // under whatever the story has written up there
+      a = Math.min(1, this.banner.ttl * 2, (2.6 - this.banner.ttl) * 6), size = this.fit(24);
     c.save(); c.globalAlpha = a; c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(this.banner.text).width;
     c.fillStyle = 'rgba(20, 16, 29, .6)'; c.fillRect(X - w / 2 - 46, Y, w + 92, 38); c.fillStyle = this.bannerColor; c.fillRect(X - w / 2 - 38, Y + 18, 24, 2); c.fillRect(X + w / 2 + 14, Y + 18, 24, 2);
     this.outlined(this.banner.text, X, Y + 19 + size * .36, this.bannerColor, size); c.restore();

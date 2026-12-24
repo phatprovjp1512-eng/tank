@@ -106,7 +106,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await host.click('#room-job'); await host.click('.job-list [data-job="dao"]');
     await host.waitForFunction(() => /2 người \+ 2 máy/.test(document.getElementById('start').textContent));
     await host.click('#start');
-    for (const p of both) await p.waitForFunction(() => window.__s?.mapTheme === 'nhakhach' && __s.tale?.page.startsWith('Chương 1'), null, {timeout: 12000});
+    for (const p of both) await p.waitForFunction(() => window.__s?.mapTheme === 'nhakhach' && __s.tale?.ch === 0, null, {timeout: 12000});
     await shot(guest, '8-chapter-guest');
     const held = p => p.evaluate(() => __s.tale.line?.pic === 've');
     for (const until = Date.now() + 30000; Date.now() < until && !await held(guest);) {

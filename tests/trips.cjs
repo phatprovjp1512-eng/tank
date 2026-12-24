@@ -15,12 +15,14 @@ async function play(id, people) {
   const join = l => new window.Net((type, data) => { l[type] = data; if (type === 'state') l.frames = (l.frames || 0) + 1; if (type === 'act') l.hears?.(data); });
   const at = {}, host = join(at), code = host.host('Host', 'red'), guests = [], seen = [];
   host.setMode('explore'); host.setQuest(id);
-  for (let k = 1; k < people; k++) { const l = {}, g = join(l); g.join(code, 'Guest ' + k, ['green', 'hunter', 'blade', 'engineer', 'puppeteer', 'knight', 'chakram'][k - 1]); guests.push(g); seen.push(l); await wait(60); }
+  for (let k = 1; k < people; k++) { const l = {}, g = join(l); g.join(code, 'Guest ' + k, ['green', 'hunter', 'blade', 'engineer', 'puppeteer', 'knight', 'chakram'][k - 1]); guests.push(g); seen.push(l); for (let i = 0; i < 150 && host.guests.length < k; i++) await wait(40); await wait(60); if (host.guests.length < k) throw Error('guest ' + k + ' never gets into the room'); }   // not by the clock: a busy machine takes longer
   // A story in several parts goes on in the same room: the host opens the next chapter, everybody follows.
   let part = 0, bag = {}, total = 0, frames = 0, weight = 0, read = '', s, t;
   for (let page = 0; page < 9; page++) {
   const q = Quests.at(id, part); host.part = part;
-  if (!host.start(1)) throw Error('the room does not start'); await wait(40);
+  for (const l of [at, ...seen]) delete l.start;
+  if (!host.start(1)) throw Error('the room does not start'); for (let k = 0; k < 75 && ![at, ...seen].every(l => l.start); k++) await wait(40);   // a busy machine takes longer
+  seen.forEach((l, i) => { if (!l.start) throw Error('guest ' + (i + 1) + ' never comes in'); });
   if (at.start.part !== part) bad('chapter ' + at.start.part + ' instead of ' + part); seen.forEach((l, i) => { if (l.start.part !== part || l.start.quest !== id) bad('guest ' + (i + 1) + ' goes to chapter ' + l.start.part); });
   const info = at.start, side = q.kind === 'drop' ? 'hoi' : 'hero', HE = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const roster = [...info.names.map((name, i) => ({name, bot: false, tankId: info.tanks[i], team: side})), ...info.crew.map(id => ({name: id, bot: true, tankId: id, team: side}))];
@@ -33,7 +35,7 @@ async function play(id, people) {
   const tick = e.tick.bind(e); e.tick = (dt, inp) => { for (let i = 0; i < people; i++) s.players[i].bot = true; tick(dt, inp); for (let i = 0; i < people; i++) s.players[i].bot = false; };
   // What a hero carries: the blanks stay at home (Wire.slim), a guest has to have them all the same.
   const KIT = ['alive', 'down', 'pick', 'air', 'power', 'swift', 'skillTime', 'shadowTime', 'dashLeft', 'guard', 'orbit', 'swing', 'invuln', 'reload', 'help', 'combo', 'cleave'], kit = p => KIT.map(k => typeof p[k] === 'number' ? Math.round(p[k] * 1000) / 1000 : p[k] || 0).join();
-  const look = v => ({kit: v.players.filter(p => p.tankId !== 'mob').map(kit).join(' '), goal: v.tale.goal, line: v.tale.line?.text, ask: v.tale.ask?.text, bark: v.tale.bark?.text, page: v.tale.page, lids: Math.round((v.tale.lids || 0) * 20), clues: v.tale.clues || 0, pic: v.tale.line?.pic || '', rank: v.tale.rank || '', plates: v.tale.plates?.list.length || 0, folk: v.tale.folk.length, spots: v.tale.spots.length, things: v.dg?.trek?.things.length, wards: v.dg?.trek?.wards.length, ground: v.terrain, players: v.players.length,
+  const look = v => ({kit: v.players.filter(p => p.tankId !== 'mob').map(kit).join(' '), goal: v.tale.goal, line: v.tale.line?.text, ask: v.tale.ask?.text, bark: v.tale.bark?.text, why: v.tale.why, known: v.tale.known, lids: Math.round((v.tale.lids || 0) * 20), clues: v.tale.clues || 0, pic: v.tale.line?.pic || '', rank: v.tale.rank || '', plates: v.tale.plates?.list.length || 0, folk: v.tale.folk.length, spots: v.tale.spots.length, things: v.dg?.trek?.things.length, wards: v.dg?.trek?.wards.length, ground: v.terrain, players: v.players.length,
     mobs: v.players.map((p, i) => p.alive && p.tankId === 'mob' ? [i, p.kind, p.mood || 0, p.hero || '', p.alias?.name || ''].join() : '').filter(Boolean).join(' ')});
   const bytes = [], T0 = Date.now(); let clock = 0, frame = 0, lost = 0, len = 0;
   for (const g of guests.slice(0, 1)) { const take = g.receive.bind(g); g.receive = (l, body) => { len += body.length; take(l, body); }; }

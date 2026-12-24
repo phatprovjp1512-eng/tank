@@ -19,7 +19,7 @@ for(let page=0;page<12;page++){
     const l=[t.v.line,t.v.ask,t.v.bark].filter(Boolean).sort((a,b)=>b.n-a.n)[0];if(l&&l.n>seen){seen=l.n;words+=l.text.split(/\s+/).length;if(v)console.log('     '+l.who+(l.pic?' ['+l.pic+']':'')+': '+l.text)}
   }
   // Bots read nothing: about a fifth of a second a word has to be added for somebody who does.
-  console.log('chương '+(part+1)+' '+(q.part||'')+' | '+Math.round(time)+'s chơi, '+words+' chữ (khoảng '+Math.round(time+words/4)+'s với người đọc) | '+s.phase+' '+(s.dg?.result||'')+(t.v.onto?' → chương '+t.v.onto:' way '+(t.v.way||'-'))+' | manh mối '+(t.v.clues||0)+' | '+JSON.stringify(t.bag).replace(/"/g,''));
+  console.log('phần '+(part+1)+' '+(q.part||'')+' | '+Math.round(time)+'s chơi, '+words+' chữ (khoảng '+Math.round(time+words/4)+'s với người đọc) | '+s.phase+' '+(s.dg?.result||'')+(t.v.onto?' → phần '+t.v.onto:' way '+(t.v.way||'-'))+' | manh mối '+(t.v.clues||0)+' | '+JSON.stringify(t.bag).replace(/"/g,''));
   if(!t.v.onto){if(time>=900){bad=1;console.log('KẸT ở: '+t.v.goal)}break}
   part=t.v.onto-1;bag=Saga.clean(t.bag);console.log('   túi: '+JSON.stringify(bag));if(what!=='all')break;
 }

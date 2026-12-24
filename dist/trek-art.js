@@ -61,7 +61,10 @@ const barricade = (c, x, y, w, h, up, side) => {
 };
 
 // ---- People ---------------------------------------------------------------------------------------------
-const ACTS = {dung: [0, 2, 1.4], di: [2, 4, 9], lam: [6, 4, 5], vui: [10, 2, 4], so: [12, 1, 1]};
+// Three sides (assets/art-src/dang): towards us, from the side, from behind. first column, how many, how many a second.
+const ACTS = {dung: [0, 2, 1.4], di: [2, 6, 10], lam: [8, 4, 5], vui: [12, 2, 4], so: [14, 1, 1], ngoi: [15, 1, 1]}, SIDE = {dung: [16, 2, 1.4], di: [18, 6, 10], ngoi: [24, 1, 1]}, REAR = {dung: [25, 2, 1.4], di: [27, 6, 10]};
+// Walking they show the side they walk with; standing they turn to us, unless they have been told to look away (f.look).
+const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look = f.look || (act === 'di' ? (x > .5 ? 'ben' : Math.sin(a) < 0 ? 'sau' : '') : ''); return look === 'ben' ? SIDE : look === 'sau' ? REAR : ACTS; };
 // One picture of somebody, their feet at (0, 0). Returns how tall they are.
 function person(c, f, t) {
   const cast = window.SpriteSheets?.manifest.characters, act = f.act || 'dung';
@@ -72,7 +75,7 @@ function person(c, f, t) {
     info = art.info; row = art.row; scale *= art.zoom * (f.kind === 'noc' ? 1.3 : 1); col = act === 'di' ? Math.floor(t * 9) % 6 : act === 'so' ? 11 : act === 'vui' ? 9 + Math.floor(t * 3) % 2 : Math.floor(t * 1.6) % 2; foot = art.top * scale;
   } else if (f.sheet === 'n') { info = cast?.quantro?.nguoi; row = info?.rowOrder.indexOf(f.kind); col = act === 'vui' ? 6 + Math.floor(t * 4) % 2 : act === 'so' ? 8 : act === 'lam' || act === 'di' ? Math.floor(t * 7) % 6 : 0; foot = 46 * scale; }   // those who live in the hall
   else if (f.sheet === 't') { info = cast?.quantro?.thu; row = info?.rowOrder.indexOf(f.kind); col = act === 'di' ? 2 + Math.floor(t * 10) % 4 : act === 'vui' ? 7 : act === 'lam' ? 6 : Math.floor(t * 1.6) % 2; foot = 30 * scale; }
-  else { info = cast?.chuyen?.nguoi; row = info?.rowOrder.indexOf(f.kind); const [a, n, v] = ACTS[act] || ACTS.dung; col = a + Math.floor(t * v) % n; foot = 46 * scale; }
+  else { info = cast?.chuyen?.nguoi; row = info?.rowOrder.indexOf(f.kind); const side = sideOf(f, act), [a, n, v] = side[act] || ACTS[act] || ACTS.dung; col = a + Math.floor(t * (act === 'di' ? clamp((f.pace || f.speed || 92) / 11, 8, 15) : v)) % n; foot = 46 * scale; }
   if (!info || row < 0 || !SpriteSheets.ready(info.file)) return 0;
   const img = f.shade ? shadeOf(info.file) : SpriteSheets.images[info.file], [ax, ay] = info.anchor;
   c.save(); if (Math.cos(f.a || 0) < -.05) c.scale(-1, 1); c.scale(scale, scale);
@@ -145,7 +148,9 @@ Object.assign(P, {
   // Places where something can be done: a dashed ring on the ground each.
   taleGround(s, t, inView) {
     const c = this.ctx, v = s.tale;
-    if (v) (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 100)) return; const near = v.near === k, r = Math.min(46, q.r * .6) + (near ? 4 : 0); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.strokeStyle = near ? '#ffffff' : q.main ? '#ffcf40' : '#a9f0ff'; c.lineWidth = 3; c.setLineDash([12, 8]); c.lineDashOffset = -t * 26; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]); });
+    if (v) (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 100)) return; const near = v.near === k, r = Math.min(46, q.r * .6) + (near ? 4 : 0); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.strokeStyle = near ? '#ffffff' : q.main ? '#ffcf40' : '#a9f0ff'; c.lineWidth = 3; c.setLineDash([12, 8]); c.lineDashOffset = -t * 26; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+      // What it is, for whoever comes near; right at it the button says it (trekOver).
+      const p = s.players[this.me]; if (!near && !v.held && p && Math.hypot(p.x - q.x, p.y - q.y) < 330) this.outlined(q.act, q.x, q.y + r * .5 + 24, q.main ? '#ffe27a' : '#cfeeff', 11); });
     // Places for several people at once: a ring each, filled by whoever stands in it, and how far the work is.
     if (v?.plates) { const w = v.plates; for (const q of w.list) {
       if (!inView(q.x, q.y, 100)) continue;
@@ -241,7 +246,7 @@ Object.assign(P, {
   trekFolk(f, t, meP) {
     const c = this.ctx, up = f.jump > 0 ? Math.sin(clamp(f.jump / (f.leap || .35), 0, 1) * Math.PI) * (f.leap ? 90 : 16) : 0;
     c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill();
-    c.save(); c.translate(Math.round(f.x), Math.round(f.y + 14 - up));
+    c.save(); c.translate(Math.round(f.x), Math.round(f.y + 14 - up)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
     const tall = person(c, f, (f.t || 0) + t);
     if (f.tied) { const b = boxAt(c, 0, 0); for (const y of [-34, -26, -18]) { b(INK, -25, y - 1, 50, 6); b('#e4c396', -24, y, 48, 4); b('#a07048', -24, y + 3, 48, 1); } }
     c.restore();
@@ -327,25 +332,50 @@ Object.assign(P, {
   },
   // The first thing you read: what kind of trip, how hard, what it is called.
   taleCard(s, t) {
-    const q = Quests.get(s.tale?.quest || s.dg?.hunt?.quest) || Quests.get(s.quest); if (!q || q.parts) return;   // a chapter has its name on the dark (tale-ui.js: eyes)
+    const q = Quests.get(s.tale?.quest || s.dg?.hunt?.quest) || Quests.get(s.quest); if (!q || q.parts) return;   // a story in parts begins behind closed eyes
     const c = this.ctx, R = Quests.RANKS[q.rank], HW = this.hudW, X = HW / 2, low = this.hudH - 576;
     c.fillStyle = 'rgba(12, 8, 22, .78)'; c.fillRect(0, low + 366, HW, 104); c.fillStyle = R.color; c.fillRect(0, low + 366, HW, 3); c.fillRect(0, low + 467, HW, 3);
     this.outlined(R.name.toUpperCase() + ' · ' + q.type.toUpperCase(), X, low + 392, R.color, this.fit(15)); this.outlined(q.title.toUpperCase(), X, low + 428, '#fff2c8', this.fit(32)); this.outlined(q.hint || '', X, low + 454, '#cfe0ff', this.fit(13));
   },
   // What to do next, and what must not break.
+  // goalEnd: where all this ends, for whoever writes something under it (areaBanner, dungeonNotes, the seconds of an alarm).
   taleHud(s, me, t, dt) {
-    const v = s.tale; if (!v || s.phase !== 'play' || s.dg?.intro || !s.dg && s.players[me]?.air) return;
+    this.goalEnd = 0; const v = s.tale; if (!v || s.phase !== 'play' || s.dg?.intro || !s.dg && s.players[me]?.air) return;
     const c = this.ctx, {x: TX, w: TW, y: TY} = this.top, chief = s.dg && s.players.some(p => p.alive && p.tankId === 'mob' && !p.mood && MOBS[p.kind]?.big), R = rankOf(s);
-    if (v.goal !== this.goalText) { this.goalText = v.goal; this.goalAt = 1.6; } this.goalAt = Math.max(0, (this.goalAt || 0) - dt);
-    let y = TY + (chief ? 58 : s.dg?.hunt ? 6 : 34);
+    this.taleNotes(v, dt);
+    // The counter behind the dot may change; a new job is one whose words are new. It is only new once somebody can see it.
+    const stem = v.goal.split(' · ')[0]; if (!v.held && stem !== this.goalText) { this.goalText = stem; this.goalAt = 3.4; } if (!v.held) this.goalAt = Math.max(0, (this.goalAt || 0) - dt);
+    let y = TY + (chief ? 64 : s.dg?.hunt ? 6 : 34) + (v.goal && !v.held ? this.fit(12) + 5 : 0);   // the tag of a new job sits on top of the box
     if (v.goal && !v.held && !(s.party && !s.players[me]?.alive)) {
-      const size = this.fit(15); c.font = '900 ' + size + 'px VN, sans-serif'; const w = Math.min(TW, c.measureText(v.goal).width + 54), hot = this.goalAt > .9 && Math.floor(t * 10) % 2, in_ = this.goalAt > 1.4 ? (this.goalAt - 1.4) * 60 : 0;
-      c.fillStyle = 'rgba(16, 12, 26, .86)'; c.fillRect(TX - w / 2, y - in_, w, 28); c.fillStyle = hot ? '#ffffff' : R.color; c.fillRect(TX - w / 2, y - in_, w, 2); c.fillRect(TX - w / 2, y + 26 - in_, w, 2);
-      glyph(c, ['  #  ', ' ### ', '#####', ' ### ', '  #  '], TX - w / 2 + 17, y + 14 - in_, R.color, 2);
-      c.save(); c.beginPath(); c.rect(TX - w / 2 + 28, y - in_, w - 32, 28); c.clip(); this.outlined(v.goal, TX + 12, y + 14 + size * .36 - in_, '#f6eccb', size); c.restore(); y += 34;
+      // What to do in large, why in small, in one box. Long words get a second line rather than being cut off.
+      const size = this.fit(15), tiny = this.fit(12), wide = (l, px) => { c.font = '900 ' + px + 'px VN, sans-serif'; return Math.max(...l.map(o => c.measureText(o).width)); }, room = Math.max(180, TW - 50);
+      const what = this.taleLines(v.goal, size, room), why = v.why ? this.taleLines(v.why, tiny, room + 26) : [], fresh = this.goalAt > 0 && !this.reduced, hot = fresh && Math.floor(t * 6) % 2, in_ = this.goalAt > 3.15 ? (this.goalAt - 3.15) * 90 : 0;
+      const a = size + 5, b = tiny + 4, w = Math.max(wide(what, size) + 54, why.length ? wide(why, tiny) + 26 : 0), h = what.length * a + why.length * b + (why.length ? 12 : 9), top = Math.round(y - in_), left = Math.round(TX - w / 2);
+      c.fillStyle = 'rgba(16, 12, 26, .9)'; c.fillRect(left, top, w, h); c.fillStyle = hot ? '#ffffff' : R.color; c.fillRect(left, top, w, 2); c.fillRect(left, top + h - 2, w, 2);
+      glyph(c, ['  #  ', ' ### ', '#####', ' ### ', '  #  '], TX - wide(what, size) / 2 - 11, top + 5 + a / 2, R.color, 2);
+      what.forEach((l, k) => this.outlined(l, TX + 10, top + 4 + a * k + size, '#f6eccb', size)); why.forEach((l, k) => this.outlined(l, TX, top + 7 + what.length * a + b * k + tiny - 1, '#a8e8da', tiny));
+      if (this.goalAt > 0) { c.font = '900 ' + tiny + 'px VN, sans-serif'; const tag = 'VIỆC MỚI', q = c.measureText(tag).width + 14; const u = top - tiny - 6; c.fillStyle = INK; c.fillRect(left - 2, u, q + 4, tiny + 8); c.fillStyle = hot ? '#ffffff' : '#ffcf40'; c.fillRect(left, u + 2, q, tiny + 4); c.textAlign = 'center'; c.fillStyle = INK; c.fillText(tag, left + q / 2, u + tiny + 2); c.textAlign = 'left'; }
+      y += h + 6;
     }
-    for (const b of v.bars || []) { const w = Math.min(210, TW - 20), x = TX - w / 2; c.fillStyle = INK; c.fillRect(x - 3, y, w + 6, 17); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y + 2, w + 2, 13); c.fillStyle = b.color; c.fillRect(x, y + 3, w * b.v, 11); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x, y + 3, w * b.v, 3); this.outlined(b.name, TX, y + 13, '#ffffff', 11); y += 21; }
-    if (v.note && !v.held) this.outlined(v.note, TX, y + 14, '#cfe0ff', this.fit(12));
+    for (const b of v.bars || []) { const z = this.fit(12), hb = z + 5; c.font = '900 ' + z + 'px VN, sans-serif'; const w = Math.max(Math.min(210, TW - 20), c.measureText(b.name).width + 26), x = TX - w / 2; c.fillStyle = INK; c.fillRect(x - 3, y, w + 6, hb + 6); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y + 2, w + 2, hb + 2); c.fillStyle = b.color; c.fillRect(x, y + 3, w * b.v, hb); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x, y + 3, w * b.v, 3); this.outlined(b.name, TX, y + 3 + z, '#ffffff', z); y += hb + 9; }
+    if (v.note && !v.held) { const z = this.fit(12), l = this.taleLines(v.note, z, Math.max(180, TW - 20)), w = Math.max(...l.map(o => c.measureText(o).width)) + 16; c.fillStyle = 'rgba(16, 14, 32, .72)'; c.fillRect(Math.round(TX - w / 2), Math.round(y - 1), Math.round(w), l.length * (z + 4) + 3); l.forEach((o, k) => this.outlined(o, TX, y + z + 1 + k * (z + 4), '#cfe0ff', z)); y += l.length * (z + 4) + 4; }
+    this.goalEnd = y;
+  },
+  // Words in lines no wider than there is room for, two at most, the second as long as the first if it can be.
+  taleLines(text, size, room) {
+    const c = this.ctx; c.font = '900 ' + size + 'px VN, sans-serif'; const long = c.measureText(text).width; if (long <= room) return [text];
+    const words = text.split(' '), all = []; let line = ''; const want = long / 2 <= room * .96 ? Math.max(long / 2, room * .5) : room;
+    for (const q of words) { const next = line ? line + ' ' + q : q; if (line && c.measureText(next).width > room || line && !all.length && c.measureText(line).width >= want) { all.push(line); line = q; } else line = next; }
+    all.push(line); return all.slice(0, 3);
+  },
+  // Something new for the notebook (saga.js: find): its name and what it tells, in the corner, long enough to be read.
+  taleNotes(v, dt) {
+    const ids = v.known ? v.known.split(',') : [], was = this.known; this.known = ids; if (!was || was.quest !== v.quest) { this.known.quest = v.quest; this.notes = []; }
+    else { this.known.quest = v.quest; for (const id of ids) if (!was.includes(id)) { const q = (Saga.CLUES[v.quest] || []).find(o => o.id === id); if (q) { (this.notes ??= []).push({q, t: 0}); const el = document.getElementById('book'); if (el) { el.classList.remove('new'); el.offsetWidth; el.classList.add('new'); } } } }
+    const note = this.notes?.[0]; if (!note) return; note.t += dt; const last = this.notes.length > 1 ? 3.2 : 5.4; if (note.t > last) { this.notes.shift(); return; }
+    const c = this.ctx, tall = this.hudH > this.hudW, size = this.fit(13), tiny = this.fit(11.5), room = Math.min(tall ? this.hudW - 40 : 290, this.hudW * .42), lines = this.taleLines(note.q.means, tiny, room - 20), h = size + 14 + lines.length * (tiny + 4) + 18, slide = clamp(Math.min(note.t * 4, (last - note.t) * 4), 0, 1), x = Math.round(this.pad || tall ? this.hudW - (room + 14) * slide : (room + 16) * slide - room), y = Math.round(tall ? Math.max(this.top.y + 112, (this.goalEnd || 0) + 8) : Math.max(this.top.y + (this.pad ? 100 : 74), (this.goalEnd || 0) + 6));   // a phone: under the corner map and the two buttons
+    c.fillStyle = INK; c.fillRect(x - 3, y - 3, room + 6, h + 6); c.fillStyle = '#f3e6c4'; c.fillRect(x, y, room, h); c.fillStyle = '#d8c494'; for (let k = y + size + 20; k < y + h - 4; k += tiny + 4) c.fillRect(x + 8, k + 2, room - 16, 1); c.fillStyle = '#b4452f'; c.fillRect(x, y, 4, h);
+    c.textAlign = 'left'; c.fillStyle = '#9a5a2a'; c.font = '900 ' + tiny + 'px VN, sans-serif'; c.fillText('Ghi vào sổ', x + 12, y + tiny + 4); c.fillStyle = '#2c1c18'; c.font = '900 ' + size + 'px VN, sans-serif'; c.fillText(this.taleLines(note.q.name, size, room - 20)[0], x + 12, y + tiny + size + 9); c.fillStyle = '#4c3a34'; c.font = '700 ' + tiny + 'px VN, sans-serif'; lines.forEach((l, k) => c.fillText(l, x + 12, y + tiny + size + 11 + (k + 1) * (tiny + 4)));
   },
   dungeonArrows(s, me, t) {
     const tr = s.dg.hunt?.trek && s.dg.trek;

@@ -448,78 +448,8 @@ def cabin_wall(k):
     return e
 
 
-# Twenty guests, no two alike: hair, its cut, skin, top, blanket, how the head has fallen, what gives them away.
-ASLEEP = {1: (INKH, 'short', SKIN, WINE, TEAL, 4, 'moustache'), 2: (BRNH, 'long', SKIN, OCHRE, MINT, -5, ''), 3: (INKH, 'curls', TAN, MINT, OCHRE, 3, 'dribble'), 4: (SNOWH, 'bun', OLD, PLUM, PLUM, -7, 'glasses'),
-          5: (INKH, 'tails', SKIN, ROSE, CREAM, 6, 'drawing'), 7: (BRNH, 'bald', TAN, TEAL, WINE, -3, 'beard'), 8: (INKH, 'bob', SKIN, ROSE, SEA, 5, 'ring'), 9: (SNOWH, 'bald', OLD, NAVY, OCHRE, 6, 'white'), 10: (BRNH, 'short', SKIN, OCHRE, LINEN, -4, 'cold')}
-
-
-def sleeper(e, who):
-    hair, cut, skin, top, blanket, tilt, sign = ASLEEP[who]
-    kid = who == 5; cy, r = (33, 8.6) if kid else (25 + (who % 3 - 1) * 1.2, 9.4); hx = 30 + tilt * 0.6
-    e.put(e.poly([(14 + 5 * kid, cy + 13), (22, cy + 9), (38, cy + 9), (46 - 5 * kid, cy + 13), (48 - 4 * kid, 60), (12 + 4 * kid, 60)]), top, 0.52, soft=3, form=0.4, edge=1, cast=0.4)
-    e.spin(hx, cy + 8, tilt * 2.4)
-    if cut == 'long':
-        e.put(e.poly([(hx - r - 1.6, cy - 5), (hx - 4, cy - r - 3), (hx + 5, cy - r - 3), (hx + r + 1.6, cy - 4), (hx + r + 2.6, cy + 12), (hx + r - 1, cy + 19), (hx + 5, cy + 10), (hx - 5, cy + 10), (hx - r - 1, cy + 20), (hx - r - 3.4, cy + 10)]), hair, 0.40, soft=3, form=0.4, edge=1, cast=0.4)
-    elif cut == 'bun':
-        e.put(e.ell(hx + 1, cy - r - 4.6, 5.0, 4.2), hair, 0.62, soft=2, form=0.5, edge=1, cast=0.4)
-    elif cut == 'curls':
-        for q in range(9):
-            t = pi * (1.06 + q / 8 * 0.88 * 1.0); e.put(e.ell(hx + (r + 1.6) * cos(t), cy - 1 + (r + 2.4) * sin(t), 4.4, 4.2), hair, 0.40 + 0.03 * (q % 3), soft=1.6, form=0.5, edge=1, cast=0.3)
-    elif cut == 'tails':
-        for q in (-1, 1):
-            e.put(e.poly([(hx + q * 8, cy - 7), (hx + q * 14, cy - 8), (hx + q * 15.4, cy + 1), (hx + q * 11, cy + 7), (hx + q * 9.4, cy)]), hair, 0.5, soft=1.4, form=0.4, edge=1, cast=0.3); e.put(e.ell(hx + q * 8.8, cy - 5.6, 1.8, 1.8), SEA, 0.6, soft=0.6, edge=0.8)
-    elif cut == 'bob':
-        e.put(e.poly([(hx - r - 2, cy + 7, 1), (hx - r - 2.6, cy - 4), (hx - 4, cy - r - 3.4), (hx + 5, cy - r - 3.4), (hx + r + 2.6, cy - 4), (hx + r + 2, cy + 7, 1)]), hair, 0.40, soft=3, form=0.4, edge=1, cast=0.4)
-    for q in (-1, 1):
-        if cut in ('bald', 'short', 'bun'):
-            e.put(e.ell(hx + q * (r - 0.4), cy + 1.4, 2.0, 2.6), skin, 0.6, soft=0.8, form=0.3, edge=0.9, cast=0.2)
-    e.put(e.poly([(hx - r + 0.4, cy - 4), (hx - 4, cy - r + 0.2), (hx + 4, cy - r + 0.2), (hx + r - 0.4, cy - 4), (hx + r - 1, cy + 4), (hx + 4.4, cy + r - 0.4), (hx - 4.4, cy + r - 0.4), (hx - r + 1, cy + 4)]), skin, 0.72, soft=3, form=0.26, edge=0.95, cast=0.3)
-    if cut == 'bald':
-        e.wash(e.ell(hx - 2.4, cy - 6.4, 3.0, 1.4), '#fff2d8', 0.6, 0.4)
-        for q in (-1, 1):
-            e.put(e.poly([(hx + q * (r - 1.6), cy - 3), (hx + q * (r + 1.2), cy - 2), (hx + q * (r + 0.4), cy + 4), (hx + q * (r - 1.6), cy + 3)]), hair, 0.5, soft=1, form=0.3, edge=0.9, cast=0.2)
-    elif cut != 'curls':
-        e.put(e.poly([(hx - r - 0.4, cy - 1), (hx - r + 0.6, cy - 7), (hx - 3, cy - r - 2.4), (hx + 5, cy - r - 2), (hx + r + 0.4, cy - 5), (hx + r, cy - 1), (hx + 4, cy - 5.4), (hx - 2, cy - 3.6 if who % 2 else cy - 6)]), hair, 0.52, soft=2, form=0.4, edge=0.9, cast=0.35)
-    # the mask that came with the ticket
-    e.put(e.poly([(hx - r - 0.6, cy - 2.6), (hx, cy - 3.4), (hx + r + 0.6, cy - 2.6), (hx + r - 0.8, cy + 2.2), (hx + 2.6, cy + 2.8), (hx, cy + 1.0), (hx - 2.6, cy + 2.8), (hx - r + 0.8, cy + 2.2)]), LILAC, 0.62, soft=1.8, form=0.4, edge=1, cast=0.4)
-    for q in (-5.4, 1.4):
-        e.line([(hx + q, cy - 0.8), (hx + q + 2, cy + 0.6), (hx + q + 4, cy - 0.8)], 1.1, '#3a2458')
-    nose = '#d8584a' if sign == 'cold' else None
-    e.put(e.ell(hx + 0.2, cy + 3.2, 1.5, 1.3), REDP if nose else skin, 0.6 if nose else 0.8, soft=0.6, form=0.3, edge=0.6, cast=0.2)
-    if sign in ('beard', 'white'):
-        e.put(e.poly([(hx - 7, cy + 2.6), (hx - 3, cy + 4.6), (hx + 3, cy + 4.6), (hx + 7, cy + 2.6), (hx + 6, cy + 9.4), (hx + 1, cy + 14 if sign == 'white' else cy + 11.4), (hx - 5, cy + 9.6)]), hair, 0.56, soft=2, form=0.4, edge=0.95, cast=0.3); e.put(e.ell(hx + 0.4, cy + 6.6, 1.8, 1.2), WINE, 0.2, soft=0.5, edge=0.3)
-    elif sign == 'moustache':
-        e.put(e.poly([(hx - 5.4, cy + 6), (hx - 2, cy + 4.4), (hx + 2, cy + 4.4), (hx + 5.4, cy + 6), (hx + 2, cy + 6.4), (hx, cy + 5.8), (hx - 2, cy + 6.4)]), hair, 0.4, soft=0.8, form=0.3, edge=0.8); e.put(e.ell(hx + 0.4, cy + 7.6, 2.0, 1.3), WINE, 0.16, soft=0.5, edge=0.5)
-    elif sign == 'dribble':
-        e.put(e.ell(hx + 0.4, cy + 6.4, 2.4, 1.8), WINE, 0.16, soft=0.5, edge=0.5); e.line([(hx + 2.4, cy + 7), (hx + 3.4, cy + 11)], 1.1, '#cfe6ff', 0.95)
-    elif sign == 'cold':
-        e.put(e.ell(hx + 0.4, cy + 6.8, 2.6, 1.8), WINE, 0.16, soft=0.5, edge=0.5)
-    else:
-        e.line([(hx - 1.8, cy + 6.2), (hx + 0.4, cy + 7), (hx + 2.4, cy + 6.2)], 1.1, '#8a3c3a')
-    if sign == 'ring':
-        for q in (-1, 1):
-            e.put(e.ell(hx + q * (r + 0.6), cy + 5.4, 1.2, 1.6), GOLD, 0.7, soft=0.4, form=0.4, edge=0.8)
-    e.spin()
-    if sign == 'cold':                    # a scarf in July
-        e.put(e.limb([(18, cy + 11.4, 3.2), (30, cy + 13.4, 3.6), (42, cy + 11, 3.2)]), REDP, 0.6, soft=1.6, form=0.5, edge=1, cast=0.4); e.put(e.limb([(38, cy + 13, 2.6), (41, cy + 23, 2.8)]), REDP, 0.54, soft=1.4, form=0.5, edge=1, cast=0.3)
-    if sign == 'glasses':                 # hanging from a string
-        for q in (-3, 3):
-            e.put(e.ell(29 + q, cy + 16, 2.6, 2.3), PANE, 0.7, soft=0.6, form=0.3, edge=1)
-        e.line([(20, cy + 10), (24, cy + 15)], 0.9, '#e8c868'); e.line([(40, cy + 10), (34, cy + 15)], 0.9, '#e8c868')
-    low = 46 + (who * 5) % 5
-    e.put(e.poly([(11, low + 3), (22, low), (34, low + 2), (48, low + 1), (51, 62), (48, 70), (12, 70), (9, 62)]), blanket, 0.56, soft=4, form=0.4, edge=1, cast=0.5, folds=[([(20, low + 5), (18, 66)], 1.8, -0.16), ([(38, low + 4), (42, 66)], 1.8, -0.16), ([(29, low + 6), (31, 62)], 1.4, 0.12)])
-    e.wash(e.poly([(11, low + 5), (22, low + 2), (34, low + 4), (48, low + 3), (48, low + 5), (34, low + 6), (22, low + 4), (11, low + 7)]), '#fff6e0', 0.5, 0.3)
-    if kid:                               # the drawing she fell asleep over
-        e.spin(30, 58, -7); e.put(e.rect(20, 51, 20, 14), CREAM, 0.86, soft=0.6, form=0.1, edge=1, cast=0.5); e.wash(e.rect(21, 58, 18, 6), '#3a86cc', 0.95, 0.2); e.wash(e.ell(36, 54.4, 2, 2), '#ffb02e', 1, 0.1); e.line([(25, 58), (31, 57.6)], 1.2, '#c0502e'); e.spin()
-    elif sign == 'cold':
-        e.put(e.ell(24, low + 6, 3.4, 2.8), CREAM, 0.9, soft=1, form=0.4, edge=0.9, cast=0.4); e.put(e.ell(37, low + 9, 2.8, 2.4), CREAM, 0.86, soft=1, form=0.4, edge=0.9, cast=0.4)
-    elif who in (2, 9):                   # hands on top
-        for q in (25, 34):
-            e.put(e.ell(q, low + 4 + (q > 30), 3.4, 2.6), skin, 0.7, soft=1.2, form=0.3, edge=0.9, cast=0.4)
-
-
 def seat(who):
-    """0 empty. 6: only the near edge, laid over whoever sits. Any other number: that guest, asleep (ASLEEP; 5 is Bé Na, 4 the grandmother beside her, 10 the cold of seat 12)."""
+    """0 empty. 6: only the near edge, laid over whoever sits. The guests asleep in it come from dang/ghe.py (build.py: thing)."""
     e = Easel(60, 76); X, Y = e.X, e.Y
     if who == 6:
         for x in (4, 47):
@@ -531,8 +461,6 @@ def seat(who):
     e.put(e.poly([(9, 50, 1), (9, 14), (13, 5), (30, 2), (47, 5), (51, 14), (51, 50, 1)]), SEAT, 0.50, soft=5, form=0.42, tex=0.05 * e.at(FINE, X, Y, 4), edge=1, cast=0.4)
     e.put(e.poly([(15, 18), (15, 8), (30, 5.4), (45, 8), (45, 18), (30, 20)]), CREAM, 0.80, soft=2, form=0.3, edge=0.9, cast=0.3)
     e.put(e.poly([(10, 46), (30, 43), (50, 46), (52, 62), (48, 69), (12, 69), (8, 62)]), SEAT, 0.62, soft=4, form=0.4, edge=1, cast=0.5)
-    if who:
-        sleeper(e, who)
     for x in (3, 48):
         e.put(e.poly([(x, 42), (x + 9, 42), (x + 9, 66), (x, 66)]), SEAT, 0.38, soft=2, form=0.44, edge=1, cast=0.4); e.put(e.poly([(x - 1, 39), (x + 10, 39), (x + 10, 45), (x - 1, 45)]), STEEL, 0.6, soft=1.2, form=0.5, edge=1, cast=0.4)
     return e
@@ -787,14 +715,14 @@ def tower(lit):
     return e
 
 
-def boat(n, cases=False):
-    """The boat with four places: four boards, four numbers. n: so many people in it, seen from the shore. cases: a suitcase keeps every other place."""
+def boat(cases=False):
+    """The boat with four places: four boards, four numbers, seen from the shore. cases: a suitcase keeps every place. Whoever sits in it is drawn by the game (dist/flight-art.js: afloat)."""
     e = Easel(184, 92); X, Y = e.X, e.Y
     e.put(e.poly([(6, 34), (20, 30), (92, 40), (164, 30), (178, 34), (168, 62), (140, 78), (44, 78), (16, 62)]), WOOD, 0.30, soft=5, form=0.3, edge=1, cast=0.3)
     e.put(e.poly([(16, 36), (92, 46), (168, 36), (160, 54), (134, 64), (50, 64), (24, 54)]), WOOD, 0.44, soft=3, form=-0.3, tex=e.boards(Y, X, 5, 4, vary=0.08), edge=0.9, cast=0)
     for i in range(4):
         x = 42 + i * 33; e.put(e.poly([(x - 9, 40), (x + 9, 41), (x + 9, 62), (x - 9, 61)], False), WOOD, 0.66, soft=1.4, form=0.3, tex=e.boards(X, Y, 5, i, vary=0.05), edge=1, cast=0.4)
-        if cases and i >= n:
+        if cases:
             C, y = (BRICK, NAVY, OCHRE, MINT)[i], 34 - (0, 4, 1, 3)[i]
             e.put(e.limb([(x - 5, y + 1, 1.8), (x - 4, y - 5, 1.8), (x + 4, y - 5, 1.8), (x + 5, y + 1, 1.8)]), LEATH, 0.34, soft=0.8, form=0.4, edge=1)
             e.put(e.poly([(x - 13, y + 3), (x - 10, y), (x + 10, y), (x + 13, y + 3), (x + 13, 60), (x - 13, 60)]), C, 0.52, soft=2.4, form=0.4, edge=1, cast=0.5)
@@ -802,22 +730,6 @@ def boat(n, cases=False):
                 e.put(e.rect(x + q, y, 3.6, 60 - y), LEATH if C is OCHRE else GOLD, 0.44, soft=0.8, form=0.4, edge=0.8, cast=0.2)
             e.line([(x - 12, y + 11), (x + 12, y + 11)], 1.1, '#1c1216', 0.8)
             e.put(e.poly([(x - 4, y + 5), (x, y + 2), (x + 4, y + 5), (x + 4, y + 15), (x - 4, y + 15)], False), OCHRE, 0.80, soft=0.6, form=0.2, edge=1, cast=0.5)
-        elif i < n:
-            y = 31 - (0, 3, -5, 1)[i]; C = (WINE, OCHRE, ROSE, NAVY)[i]; hair = (INKH, SNOWH, BRNH, INKH)[i]; skin = (TAN, OLD, SKIN, SKIN)[i]; wide = (10, 9, 7, 9)[i]
-            e.put(e.poly([(x - wide, 62), (x - wide - 0.6, y + 13), (x - 4, y + 7), (x + 4, y + 7), (x + wide, y + 13), (x + wide, 62)]), C, 0.52, soft=3, form=0.44, edge=1, cast=0.5)
-            if i == 3:                                    # one waves
-                e.put(e.limb([(x + 7, y + 14, 3.0), (x + 14, y + 6, 2.6), (x + 15, y - 6, 2.2)]), C, 0.56, soft=1.4, form=0.4, edge=1, cast=0.4); e.put(e.ell(x + 15, y - 9, 3, 3.4), skin, 0.74, soft=1, form=0.3, edge=1, cast=0.2)
-            if i == 1:
-                e.put(e.ell(x + 1, y - 10, 4.6, 4), hair, 0.6, soft=1.6, form=0.5, edge=1, cast=0.3)
-            if i == 2:
-                for q in (-1, 1):
-                    e.put(e.ell(x + q * 8.4, y - 1, 3, 4.6), hair, 0.46, soft=1.2, form=0.4, edge=1, cast=0.3)
-            r = 6.6 if i == 2 else 7.6
-            e.put(e.ell(x, y, r + 1, r + 0.8), hair, 0.42, soft=3, form=0.4, edge=1, cast=0.4); e.put(e.poly([(x - r + 1.4, y - 2), (x + r - 0.6, y - 2), (x + r - 1.4, y + 4), (x + 1, y + r), (x - r + 2.4, y + 4)]), skin, 0.74, soft=2, form=0.24, edge=0.8, cast=0.2)
-            e.put(e.poly([(x - r - 0.4, y - 2.6), (x, y - 4), (x + r + 0.4, y - 2.6), (x + r - 0.6, y - 6), (x, y - 7.6), (x - r + 0.6, y - 6)]), LILAC, 0.66, soft=1.2, form=0.4, edge=0.9, cast=0.3)      # masks pushed up
-            for q in (-2.2, 2.6):
-                e.line([(x + q, y - 0.4), (x + q, y + 1.6)], 1.6, '#1a1220')
-            e.line([(x - 1.4, y + 4), (x + 0.4, y + 4.8), (x + 2.2, y + 4)], 1.1, '#a8604e')
         else:
             write(e, x, 51, str(i + 1), 12, '#3c271f', 0.9)
     e.put(e.poly([(6, 34), (20, 48), (52, 60), (92, 64), (132, 60), (164, 48), (178, 34), (170, 62), (142, 80), (42, 80), (14, 62)]), TEAL, 0.52, soft=4, form=0.4, fall=0.2, tex=e.boards(Y, X, 7, 6, vary=0.08), edge=1, cast=0.5)
@@ -886,6 +798,6 @@ def mike(_=0):
 
 THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua4mo': lambda: door4(1), **{'cua%d' % k: (lambda k=k: door4(0, str(k))) for k in (1, 2, 3, 5)}, 'tuonghanh': corridor_wall, 'khungcua': doorway, 'cuave': painted_door, 'cuanv0': lambda: staff_door(0), 'cuanv1': lambda: staff_door(1), 'xeday0': lambda: trolley(0), 'xeday1': lambda: trolley(1), 'giuong': lambda: bed(0), 'chan': lambda: bed(1), 'giuongxep': lambda: cot(0), 'chanxep': lambda: cot(1), 'bantiep': guest_table, 'chaucay0': lambda: plant(0), 'chaucay1': lambda: plant(1), **{'vali%d' % k: (lambda k=k: luggage(k)) for k in range(4, 9)},
           'thanbay': lambda: cabin_wall(0), 'cuabay0': lambda: hatch(0), 'cuabay1': lambda: hatch(1), 'vach1': lambda: bulkhead(1), 'vach0': lambda: bulkhead(0), 'thungno0': lambda: bomb(0), 'thungno1': lambda: bomb(1), **{'kien%d' % k: (lambda k=k: cargo(k)) for k in range(3)}, 'mui07': cockpit,
-          'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': lambda: boat(0), 'thuyen4': lambda: boat(4), **{'thuyen%d' % k: (lambda k=k: boat(k % 5, True)) for k in (1, 2, 3, 5)}, 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
+          'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': boat, 'thuyen5': lambda: boat(True), 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
 SMALL = {'loira0': lambda: exit_sign(0), 'loira1': lambda: exit_sign(1), 'coi0': lambda: beacon(0), 'coi1': lambda: beacon(1), 'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, **{'tra%d' % k: (lambda k=k: tea(k)) for k in range(4, 9)},
-         **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in range(11)}, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike}
+         **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in (0, 6)}, **{'ghe07%d' % k: (lambda: seat(0)) for k in (1, 2, 3, 4, 5, 7, 8, 9, 10)}, 'ghelai': lambda: None, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike}

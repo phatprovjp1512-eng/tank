@@ -5,7 +5,7 @@
 (() => {
 'use strict';
 const {INK, T, TAU, clamp, once, canvas, BITS} = Arena.dungeonKit, {boxAt, goods, flame, piece} = HuntArt, P = Arena.prototype, old = {};
-for (const k of ['dungeonFocus', 'trekThing', 'trekBlock', 'trekLamps', 'trekOver', 'trekFolk', 'taleGround', 'dungeonGround', 'dungeonLight', 'dungeonHud', 'dungeonBurst', 'dungeonStart']) old[k] = P[k];
+for (const k of ['dungeonFocus', 'trekThing', 'trekBlock', 'trekLamps', 'trekOver', 'taleGround', 'dungeonGround', 'dungeonLight', 'dungeonHud', 'dungeonBurst', 'dungeonStart']) old[k] = P[k];
 const mine = s => s?.tale?.quest === 'dao', two = v => Math.round(v / 2) * 2, near = (p, q, r) => Math.hypot(p.x - q.x, p.y - q.y) < r;
 const rnd = (x, s = 0) => { let h = Math.imul((x | 0) + 7, 374761393) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ h >>> 15, 2246822519); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const one = (s, k) => s.dg?.trek?.things.find(q => q.k === k), soft = (el, name, goal, dt, speed = 3) => el[name] = (el[name] ?? goal) + clamp(goal - (el[name] ?? goal), -dt * speed, dt * speed);
@@ -65,7 +65,7 @@ function hall(A, s, q, t, bar) {
   goods(c, 'loira' + (q.tat > 2 ? 0 : 1), (HALL.exit - 1.75) * T, wall - 92, 38, 0); goods(c, 'cuave', HALL.exit * T, y0 + 4, 44, 116); goods(c, 'cuanv' + (q.nv ? 1 : 0), HALL.staff * T, y0 + 5, 42, 120);
 }
 // Who sits in that seat of the plane: whoever stands close enough to it.
-const sitter = (s, q) => s.players.findIndex(p => p.alive && p.team === 'hero' && !p.away && !p.dash && !p.air && near(p, q, 19));
+const sitter = (s, q) => s.players.findIndex(p => p.alive && p.team === 'hero' && !p.away && !p.dash && !p.air && !p.hop && near(p, q, 19));
 const FRONT = {aimAngle: Math.PI / 2, walk: 0, moving: false, frame: 0, recoil: 0, time: 0, shield: 0, showShadow: false, ringsHeld: 2, scale: 1};
 // Somebody in bed: a head on the pillow, the blanket over the rest of them, up to the hair when they hide.
 function sleeper(A, s, q, t, quiet) {
@@ -76,6 +76,16 @@ function sleeper(A, s, q, t, quiet) {
   const lump = (dy, w, h, a) => { c.fillStyle = `rgba(16, 20, 44, ${a})`; c.beginPath(); c.ellipse(x + 2, y + dy + 2, w, h, 0, 0, TAU); c.fill(); c.fillStyle = `rgba(255, 255, 255, ${a * .9})`; c.beginPath(); c.ellipse(x - 2, y + dy - 1 - breath, w - 4, h - 3, 0, 0, TAU); c.fill(); };
   c.save(); c.beginPath(); c.rect(x - 34, y + 9, 68, 46); c.clip(); lump(27, 19, 19, .16); lump(49, 13, 7, .16); c.restore();
   if (q.hide) { const k = piece('chan' + xep); if (k.width > 1) { const h = 30; c.drawImage(k, 0, 0, k.width, h, Math.round(x - 37), Math.round(y - 27 + breath), k.width, h); c.fillStyle = 'rgba(16, 20, 44, .18)'; c.fillRect(x - 30, y + 1, 60, 3); for (const d of [-13, 9]) { const b = boxAt(c, x + d, y - 22 + breath); b(INK, -1, -1, 7, 6); b('#f2c79c', 0, 0, 2, 4); b('#ffdcb4', 3, 0, 2, 4); } } }   // eight fingers hold it
+}
+// The boat, its corner at (x, y). q.who: who sits on the four places, from the left, 'kind,kind,...' (a hero: '@id'); q.cases: a case on every place left.
+const PLACES = [42, 75, 108, 141], SIDEWALL = [[6, 34], [20, 48], [52, 60], [92, 64], [132, 60], [164, 48], [178, 34], [178, 92], [6, 92]];
+function afloat(c, q, x, y, t) {
+  const who = q.who ? q.who.split(',') : [];
+  goods(c, 'thuyen0', x, y);
+  if (q.cases && who.length < 4) { c.save(); c.beginPath(); c.rect(x + PLACES[who.length] - 16, y, 200, 92); c.clip(); goods(c, 'thuyen5', x, y); c.restore(); }
+  who.forEach((kind, i) => { c.save(); c.translate(x + PLACES[i], y + 74 + (i % 2) * 2); const hero = kind[0] === '@'; TrekArt.person(c, {sheet: hero ? 'h' : 'f', kind: hero ? kind.slice(1) : kind, shade: false, a: Math.PI / 2 - .2, act: !hero && i === Math.floor(t * .4) % 4 ? 'vui' : 'dung'}, t + i * 1.3); c.restore(); });
+  if (!who.length) return;
+  c.save(); c.beginPath(); SIDEWALL.forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](x + a, y + b)); c.closePath(); c.clip(); goods(c, 'thuyen0', x, y); c.restore();   // the side of the boat is in front of them
 }
 // ==== The plane ==============================================================================================
 // The evening outside goes by from right to left; 18:06 never comes nearer or farther.
@@ -94,6 +104,33 @@ const hull = () => once('than 07', () => {   // the skin of the plane and the th
     c.globalCompositeOperation = 'destination-out'; for (const [a, b, u, v] of [HOLD, CABIN, NOSE, ...AISLE]) c.fillRect(a - x0, b - y0, u - a, v - b);
   }), {at: [x0, y0]});
 });
+// The yard under the tower: old flagstones, sunk into the grass at the edges, and four painted places nobody has stood on for seven years.
+const YARD = [68 * T, 25.6 * T], yard = () => once('san thap loa', () => canvas(840, 560, c => {
+  const W = 840, H = 560, U = 4, SW = 58, SH = 46, hash = (a, b) => rnd(a * 131 + b * 977), tones = [[104, 106, 112], [116, 117, 121], [96, 99, 107], [124, 123, 122]];
+  // Every stone is what lies nearest to its own middle; where two are equally near there is moss.
+  for (let y = 0; y < H; y += U) for (let x = 0; x < W; x += U) {
+    const i0 = Math.floor(x / SW), j0 = Math.floor(y / SH); let d1 = 1e9, d2 = 1e9, m = null;
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const a = (i + .5 + (hash(i, j) - .5) * .62) * SW, b = (j + .5 + (hash(i + 50, j) - .5) * .62) * SH, d = Math.hypot(x - a, (y - b) * 1.25); if (d < d1) { d2 = d1; d1 = d; m = [i, j, a, b]; } else if (d < d2) d2 = d; }
+    const [i, j, a, b] = m, g = Math.hypot((a - W / 2) / (W / 2), (b - H / 2) / (H / 2)) + (hash(i + 7, j + 3) - .5) * .24; if (g > .92 || g > .6 && hash(i + 9, j) > 1.55 - g) continue;
+    const gap = d2 - d1; if (gap < 5) { if (hash(x, y) > .35) { c.fillStyle = hash(y, x) > .5 ? 'rgba(52, 74, 56, .7)' : 'rgba(38, 48, 52, .6)'; c.fillRect(x, y, U, U); } continue; }
+    const lit = gap < 11 ? (x - a) + (y - b) * 1.4 < 0 ? 16 : -15 : 0, q = tones[Math.floor(hash(i, j + 5) * 4)], w = lit + (hash(x + 3, y + 1) > .9 ? -9 : hash(x, y + 5) > .93 ? 8 : 0);
+    c.fillStyle = `rgba(${q[0] + w}, ${q[1] + w}, ${q[2] + w}, .92)`; c.fillRect(x, y, U, U);
+  }
+  // 1 to 4, in paint that is coming off
+  c.globalCompositeOperation = 'source-atop'; c.font = '900 34px VN, sans-serif'; c.textAlign = 'center';
+  [1, 2, 3, 4].forEach((n, k) => { const x = W / 2 - 180 + k * 120, y = H - 150; c.strokeStyle = 'rgba(244, 226, 168, .6)'; c.lineWidth = 4; c.strokeRect(x - 30, y - 24, 60, 48); c.fillStyle = 'rgba(244, 226, 168, .6)'; c.fillText(n, x, y + 12); for (let q = 0; q < 22; q++) { c.fillStyle = `rgb(${tones[q % 4].join()})`; c.fillRect(x - 32 + two(hash(q, n) * 62), y - 26 + two(hash(n, q + 20) * 50), 4, 2 + two(hash(q, q) * 4)); } });
+  c.globalCompositeOperation = 'source-over';
+}));
+// What the guests put down before they fell asleep, one thing beside each seat, never in the aisle: a bag, a cup, slippers, a bear, a paper, a hat box.
+const own07 = (c, x, y, n) => {
+  const up = n % 2, b = boxAt(c, x + (n % 4 < 2 ? 46 : 48), y + (up ? 22 : 18)), shade = w => b('rgba(6, 5, 14, .35)', -w / 2 - 1, 0, w + 6, 4), k = [0, 3, 1, 4, 2, 5, 0, 2][(n * 5 + 3) % 8];
+  if (k === 0) { shade(26); b(INK, -14, -22, 28, 24); const [m, l, d] = n % 3 ? ['#a4553a', '#c97a4e', '#74372c'] : ['#4f7a5c', '#6fa077', '#365746']; b(m, -12, -14, 24, 14); b(l, -12, -14, 24, 4); b(d, -12, -3, 24, 3); b(INK, -6, -20, 12, 6); b(d, -7, -21, 14, 2); b(d, -8, -21, 2, 7); b(d, 6, -21, 2, 7); b('#ffd76a', -2, -11, 4, 4); }
+  else if (k === 1) { shade(12); b(INK, -7, -15, 15, 17); b('#eef0f4', -5, -13, 11, 13); b('#b9c2d2', 3, -13, 3, 13); b('#c8504a', -5, -8, 11, 3); b('#5a3a30', -4, -13, 9, 2); }
+  else if (k === 2) for (const u of [-9, 4]) { b(INK, u - 1, -6, 11, 9); b('#d97a98', u + 1, -4, 7, 5); b('#f3b1c3', u + 1, -4, 7, 2); b('#4a2a3c', u + 2, 0, 5, 1); }
+  else if (k === 3) { shade(16); b(INK, -10, -26, 20, 28); b(INK, -12, -29, 8, 8); b(INK, 4, -29, 8, 8); b('#b98652', -8, -24, 16, 12); b('#b98652', -10, -27, 4, 4); b('#b98652', 6, -27, 4, 4); b('#a3713f', -8, -11, 16, 11); b('#e2bd8a', -4, -18, 8, 5); b(INK, -5, -21, 2, 2); b(INK, 3, -21, 2, 2); b(INK, -1, -17, 2, 2); b('#c8463c', -5, -11, 10, 3); }
+  else if (k === 4) { b(INK, -14, -10, 28, 13); b('#ece4cf', -12, -8, 24, 9); b('#c9bda0', -1, -8, 2, 9); for (const u of [-10, 3]) { b('#4a4458', u, -6, 7, 2); b('#8f8798', u, -3, 7, 1); b('#8f8798', u, -1, 7, 1); } }
+  else { shade(22); b(INK, -13, -18, 26, 20); b('#8d6bb0', -11, -12, 22, 12); b('#b392d4', -13, -16, 26, 5); b('#6a4a8c', -11, -3, 22, 3); b('#f2d26a', -2, -16, 4, 16); }
+};
 function plane(A, s, q, t, dt) {
   const c = A.ctx, el = hull(), shut = soft(A, 'cabin', q.dark ? 1 : 0, dt, 2.4), W = A.W / A.zoom, bar = (tone, x, y, w, h) => { c.fillStyle = tone; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   // The rooms are holes in the hull: what is painted there already stays.
@@ -109,6 +146,8 @@ function plane(A, s, q, t, dt) {
   LEVERS.forEach((x, k) => goods(c, 'can' + (q.open || s.tale.plates?.look === 'can' && s.tale.plates.list[k]?.on ? 1 : 0), x + (k ? 26 : -26), y0 + 14, 25, 82));
   // In the last minute a red lamp turns over them: that is where to go.
   if (q.red && !q.open) { const on = A.reduced ? .8 : .5 + .5 * Math.sin(t * 9), b = boxAt(c, HATCH, y0 - 118); b(INK, -9, -7, 18, 13); b('#7a2a34', -7, -5, 14, 9); b(on > .5 ? '#ff6a4a' : '#c8463c', -5, -5, 10, 7); b('#ffd0b0', -3, -4, 3, 2); }
+  // Behind the glass of the cockpit is the wall of the nose, no hole.
+  { const a = 66.5 * T + 40, b = NOSE[2], u = NOSE[1], v = NOSE[3]; bar('#5c6c82', a, u, b - a, v - u); bar('#4c5a70', a, u, b - a, 14); for (let y = u + 40; y < v; y += 26) { bar('rgba(16, 14, 32, .35)', b - 22, y, 3, 3); bar('rgba(255, 255, 255, .3)', b - 22, y, 2, 1); } bar('rgba(16, 14, 32, .22)', b - 32, u, 3, v - u); bar('rgba(255, 255, 255, .1)', b - 29, u, 2, v - u); }
   goods(c, 'mui07', 66.5 * T, 22 * T, 0, 15);
   // Small lights along the aisle run towards the tail when it is dark.
   if (shut > .05) for (let k = 0, n = 30; k < n; k++) { const x = x0 + 30 + k * 66, on = ((k + Math.floor(t * 7)) % 6 + 6) % 6 === 0; for (const y of [24 * T - 5, 25 * T + 2]) { bar(INK, x - 1, y - 1, 10, 5); bar(on ? '#ff8a6a' : '#7a2a34', x, y, 8, 3); } }
@@ -136,6 +175,7 @@ Object.assign(P, {
     const q = mine(s) && one(s, s.mapTheme === 'nhakhach' ? 'phong' : 'than');
     if (q) { if (q.k === 'phong') room(this, s, q, t); else plane(this, s, q, t, dt); }
     this.abed = !q ? null : new Set(q.k === 'phong' ? s.dg.trek.things.filter(o => o.k === 'giuong' && o.in).map(o => o.in - 1) : s.dg.trek.things.filter(o => o.k === 'ghe' && o.own).map(o => sitter(s, o)).filter(k => k >= 0));   // drawn with their bed or their seat, not standing on it
+    if (s.mapTheme === 'thaploa' && inView(YARD[0], YARD[1], 460)) { const el = yard(); this.ctx.drawImage(el, Math.round(YARD[0] - el.width / 2), Math.round(YARD[1] - el.height / 2)); }
     const p = one(s, 'caubien'); if (p) goods(this.ctx, 'caubien', p.x, p.y, 110, 54);
     old.dungeonGround.call(this, s, t, dt, inView);
   },
@@ -153,7 +193,8 @@ Object.assign(P, {
     const c = this.ctx, {x, y} = q, stand = (name, ax, ay, dy = 0, key = 0, pad = 160) => put(x, y + dy + key, pad, () => goods(c, name, x, y + dy, ax, ay));
     switch (q.k) {
       case 'phong': if (q.hall) put(DOOR.x, ROOM[1] + 6, 160, () => goods(c, 'khungcua', DOOR.x, ROOM[1] + 5, 53, 126)); return;   // the frame stands in front of whoever is in it
-      case 'than': case 'buonglai': case 'caubien': return;   // painted with the ground
+      case 'than': case 'caubien': return;   // painted with the ground
+      case 'buonglai': put(x, y + 278, 90, () => goods(c, 'ghelai', x + 14, y + 278, 13, 27)); return;   // the second chair, before a wheel that is not there
       // ---- Room 4
       case 'giuong': { const xep = q.n > 3 ? 'xep' : ''; put(x, y - 30, 120, () => goods(c, 'giuong' + xep, x, y, 37, 47)); put(x, y + 24, 120, () => { sleeper(this, s, q, t, quiet); const p = s.players[q.in - 1]; if (p) this.outlined(q.in - 1 === this.me ? 'BẠN' : p.name, x, y + 66, q.in - 1 === this.me ? '#ffe27a' : '#a9f0ff', 9); }); return; }
       case 'xeday': stand('xeday' + (q.look || 0), 42, 82, 4); return;
@@ -163,10 +204,15 @@ Object.assign(P, {
       case 'vali': stand('vali' + q.n, 99, 77 + (q.n < 5 ? 0 : q.n < 7 ? 22 : 50), 18); return;   // one for everybody, piled up
       case 'tra': put(x, y, 80, () => { goods(c, 'tra' + q.n, x, y, 30 + (q.n - 4) * 5.5, 26); steam(c, x, y - 22, quiet ? 1 : t, 1, 4); }); return;
       // ---- The plane
-      case 'ghe': { const seat = q.own ? sitter(s, q) : -1, p = s.players[seat];
+      case 'ghe': { if (!q.own && q.n > 4) own07(c, x, y, q.n);
+        const seat = q.own ? sitter(s, q) : -1, p = s.players[seat];
         put(x, y - 8, 90, () => { goods(c, 'ghe07' + (q.who || 0), x, y, 30, 38); if (q.who && !quiet) for (let k = 0; k < 2; k++) { const u = (t * .32 + k / 2 + rnd(q.n) * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; this.outlined('z', x + 12 + u * 14, y - 34 - u * 22, '#cfe6ff', 9 + Math.round(u * 5)); c.globalAlpha = 1; } });
-        if (p) put(x, y + 24, 90, () => {   // sitting: no legs to be seen, the belt over the lap
-          c.save(); c.beginPath(); c.rect(x - 24, y - 50, 48, 61); c.clip(); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, footX: x, footY: y + 17}); c.restore(); goods(c, 'ghe076', x, y, 30, 38);
+        // Sitting down takes a moment: turn round, sink into it from where one stood, then the belt over the lap.
+        const sat = this.sat ??= new Map(), was = sat.get(q.n); if (!p || p.hop) { sat.delete(q.n); if (!p) return; } else if (was?.i !== seat) sat.set(q.n, {i: seat, t, x: p.x - x, y: p.y - y}); const down = p.hop ? 0 : quiet ? 1 : clamp((t - sat.get(q.n).t) / .26, 0, 1), from = sat.get(q.n);
+        if (p.hop) return;
+        put(x, y + 24, 90, () => {   // sitting: no legs to be seen
+          if (down < 1) { const u = 1 - (1 - down) * (1 - down); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, footX: x + from.x * (1 - u), footY: y + 17 + from.y * (1 - u) + 6 * (1 - u) - Math.sin(down * Math.PI) * 9}); }
+          else { c.save(); c.beginPath(); c.rect(x - 24, y - 50, 48, 61); c.clip(); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, footX: x, footY: y + 17}); c.restore(); goods(c, 'ghe076', x, y, 30, 38); }
           this.outlined(seat === this.me ? 'BẠN' : p.name, x, y + 46, seat === this.me ? '#ffe27a' : '#a9f0ff', 9); }); return; }
       case 'thungno': put(x, y + 6, 150, () => { if (q.hot) { const g = c.createRadialGradient(x, y - 44, 8, x, y - 44, 150); g.addColorStop(0, `rgba(255, 170, 60, ${.5 + .16 * Math.sin(t * 9)})`); g.addColorStop(1, 'rgba(255, 120, 40, 0)'); c.fillStyle = g; c.fillRect(x - 150, y - 194, 300, 300); } goods(c, 'thungno' + (q.hot ? 1 : 0), x, y + 6, 70, 94); if (q.hot) steam(c, x, y - 60, quiet ? 1 : t * 1.4, 1, 5, '#ffb45a'); }); return;
       case 'kienhang': stand('kien' + (q.look || 0) % 3, 40, 70, 5); return;
@@ -185,7 +231,7 @@ Object.assign(P, {
       }); return;
       case 'mayghi': put(x, y - 8, 160, () => goods(c, 'maiche1', x, y + 6, 70, 134)); put(x, y, 110, () => { goods(c, 'mayghi', x, y, 47, 76); const turn = q.on && !quiet ? t * 2.6 : .4; for (const d of [-17, 17]) { c.save(); c.translate(Math.round(x + d), y - 57); c.rotate(Math.round(turn / (TAU / 24)) * (TAU / 24)); goods(c, 'cuonbang', 0, 0, 14, 14); c.restore(); } if (q.on) { const b = boxAt(c, x, y); b(Math.sin(t * 6) > 0 ? '#ff5a4a' : '#7a2a24', 30, -72, 4, 4); } }); return;
       case 'micro': put(x, y - 8, 160, () => goods(c, 'maiche0', x, y + 10, 70, 134)); put(x, y + 12, 90, () => { if (q.on) { const g = c.createRadialGradient(x, y - 40, 4, x, y - 40, 80); g.addColorStop(0, 'rgba(255, 220, 120, .55)'); g.addColorStop(1, 'rgba(255, 220, 120, 0)'); c.fillStyle = g; c.fillRect(x - 80, y - 120, 160, 160); } goods(c, 'micro', x, y + 12, 17, 66); }); return;
-      case 'thuyen': put(x, y + 20, 160, () => { const up = quiet ? 0 : Math.round(Math.sin(t * 1.8) * 2); c.fillStyle = 'rgba(230, 246, 250, .55)'; for (let k = 0; k < 4; k++) { const u = (t * .3 + k / 4) % 1, w = 70 + u * 60; c.globalAlpha = (1 - u) * .8; c.fillRect(two(x - w), two(y + 30 + u * 16), two(20 + u * 16), 2); c.fillRect(two(x + w - 20), two(y + 30 + u * 16), two(20 + u * 16), 2); } c.globalAlpha = 1; goods(c, 'thuyen' + (q.n || 0), x, y + up, 92, 60); }); return;   // 1 to 4 people, a case on every place left; 5: only cases
+      case 'thuyen': put(x, y + 20, 160, () => { const up = quiet ? 0 : Math.round(Math.sin(t * 1.8) * 2); c.fillStyle = 'rgba(230, 246, 250, .55)'; for (let k = 0; k < 4; k++) { const u = (t * .3 + k / 4) % 1, w = 70 + u * 60; c.globalAlpha = (1 - u) * .8; c.fillRect(two(x - w), two(y + 30 + u * 16), two(20 + u * 16), 2); c.fillRect(two(x + w - 20), two(y + 30 + u * 16), two(20 + u * 16), 2); } c.globalAlpha = 1; afloat(c, q, Math.round(x) - 92, Math.round(y + up) - 60, t); }); return;
     }
     old.trekThing.call(this, q, s, t, put, quiet);
   },
@@ -206,10 +252,6 @@ Object.assign(P, {
       }
     }
     old.trekOver.call(this, s, me, t, inView);
-  },
-  trekFolk(f, t, meP) {
-    old.trekFolk.call(this, f, t, meP); if (!f.masked) return;
-    const b = boxAt(this.ctx, Math.round(f.x), Math.round(f.y + 14)), w = Math.cos(f.a || 0) < -.05 ? -1 : 1; b(INK, -9 + w, -36, 18, 9); b('#8a74c4', -8 + w, -35, 16, 7); b('#b4a4e4', -8 + w, -35, 16, 2); for (const d of [-5, 2]) { b('#35245a', d + w, -32, 1, 1); b('#35245a', d + 1 + w, -31, 2, 1); b('#35245a', d + 3 + w, -32, 1, 1); }
   },
 
   // ---- Light. Inside there is no weather: a veil of one colour with the lamps cut out of it.
@@ -276,7 +318,7 @@ Object.assign(P, {
     if (q?.red) { const h = 9, go = this.reduced ? 0 : t * 34 % 36; for (const y of [0, H - h]) { c.save(); c.beginPath(); c.rect(0, y, W, h); c.clip(); c.fillStyle = '#1a0a12'; c.fillRect(0, y, W, h); c.fillStyle = '#ff4a3a'; for (let x = -36 + (y ? -go + 36 : go); x < W + 36; x += 36) { c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + 10, y); c.lineTo(x + 28, y); c.lineTo(x + 18, y + h); c.closePath(); c.fill(); } c.fillStyle = INK; c.fillRect(0, y ? y - 2 : h, W, 2); c.restore(); } }
     old.dungeonHud.call(this, s, me, t, dt);
     if (!q?.sec || s.tale?.held || this.banner?.ttl > 0) return;
-    const beat = this.reduced ? 0 : Math.max(0, 1 - (this.secAt = q.sec === this.secIs ? this.secAt + dt : 0) * 3), X = this.top.x, Y = this.top.y + 48; this.secIs = q.sec;
+    const beat = this.reduced ? 0 : Math.max(0, 1 - (this.secAt = q.sec === this.secIs ? this.secAt + dt : 0) * 3), X = this.top.x, Y = Math.max(this.top.y + 48, (this.goalEnd || 0) + 8); this.secIs = q.sec;
     const big = Math.round((q.sec <= 10 ? 46 : 38) + beat * 10); this.outlined('ĐIỂM DANH SAU', X, Y + 6, '#ffd0c0', this.fit(12)); this.outlined(String(q.sec), X, Y + 12 + big * .84, q.sec <= 10 && beat > .3 ? '#ffffff' : '#ff5a48', big);
   },
   // ---- What can be heard and what flies about
@@ -310,7 +352,7 @@ Object.assign(P, {
       case 'duave': play('lat'); play('manhmoi'); bits(12, PAPER, 60, 70, 3, .9); return true;
       case 'suongtan': play('trang'); return true;
       case 'lonlen': play('trang'); bits(26, ['#8fe3d0', '#ffffff', '#ffe27a'], 110, 90, 3, .9); return true;
-      case 'manhmoi': play('manhmoi'); this.labels.push({x, y: y - 62, text: 'HIỂU RA THÊM ' + (item || ''), color: '#8fe3d0', ttl: 1.8}); bits(10, ['#8fe3d0', '#ffffff'], 70, 70, 3, .7); return true;
+      case 'manhmoi': play('manhmoi'); bits(10, ['#8fe3d0', '#ffffff'], 70, 70, 3, .7); return true;
       // The slip that was green. It is torn out of the hand, burns over everybody's head, and the light goes with it.
       case 'nong': play('nong'); say('NÓNG!', '#ffb45a', 1.1); bits(8, ['#ff8a3a', '#ffd76a', '#ffffff'], 60, 70, 3); return true;
       case 'chaygiay': play('chaygiay'); this.purple = Math.max(this.purple || 0, .16 + (+item || 0) * .1); shake(.12 + (+item || 0) * .1); bits(10, ['#b07cff', '#5fd35a', '#ead6ff'], 120, 60, 4, .8); return true;

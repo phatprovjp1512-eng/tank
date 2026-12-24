@@ -211,9 +211,9 @@ Object.assign(Arena.prototype, {
     const c = this.ctx, dg = s.dg, {x: X, w: TW, y: TY} = this.top, R = this.hudW - (this.pad ? this.corner.r : 32), low = this.pad ? this.corner.t - 166 : 0;   // a phone: under the corner map, above the buttons
     if (dg.hint && !dg.intro) {
       const text = Dungeon.HINTS[dg.hint.k], a = Math.min(1, dg.hint.t * 3, (3.4 - dg.hint.t) * 6);
-      c.save(); c.globalAlpha = Math.max(0, a); const size = this.fit(16); c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(text).width + 58;
-      c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(X - w / 2, TY + 108, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(X - w / 2, TY + 108, 4, 32); c.fillRect(X + w / 2 - 4, TY + 108, 4, 32);
-      this.outlined(text, X + 10, TY + 130, '#eafcff', size); this.outlined('!', X - w / 2 + 20, TY + 131, '#8df2ff', 20); c.restore();
+      c.save(); c.globalAlpha = Math.max(0, a); const size = this.fit(16); c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(text).width + 58, Y = Math.max(TY + 108, s.tale ? (this.goalEnd || 0) + 4 : 0);
+      c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(X - w / 2, Y, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(X - w / 2, Y, 4, 32); c.fillRect(X + w / 2 - 4, Y, 4, 32);
+      this.outlined(text, X + 10, Y + 22, '#eafcff', size); this.outlined('!', X - w / 2 + 20, Y + 23, '#8df2ff', 20); c.restore();
     }
     if (dg.chain >= 5) {
       if (this.chainSeen !== dg.chain) { this.chainSeen = dg.chain; this.chainPop = .18; }

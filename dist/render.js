@@ -737,6 +737,7 @@ class Arena {
 
   // Waiting yard, plane and glide: what to do now, at the top of the screen.
   dropBanner(s,meP,t){
+    if(s.tale?.held)return;   // somebody is talking: the door can wait
     let title='',line='';
     if(s.phase==='lobby'){
       const here=s.players.filter(p=>!p.away).length;

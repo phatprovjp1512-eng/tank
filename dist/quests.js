@@ -49,16 +49,21 @@
       say: 'Cái hầm nằm ngay dưới quán này. Người thợ săn đầu tiên của Hội xuống đó, tới giờ chưa lên.', text: 'Ba tầng, ba trùm, phòng nào cũng khoá cửa khi có quái. Cụ Rùa chỉ xin mang về cuốn nhật ký.', hint: 'Mỗi tầng xong đều được chọn: lên, hay xuống tiếp.',
       todo: ['Dọn từng phòng, tìm trùm của tầng', 'Nhặt trang nhật ký', 'Tự quyết dừng ở tầng nào']},
     // A job in several parts (saga.js). The card is a lie, and stays one until somebody has brought the truth home: then `name` and `truth` show.
-    // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every chapter.
+    // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every part;
+    // at: where one is then, soFar: what has happened up to there, for somebody who comes back to it (the gate, the notebook).
     {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', face: ['f', 'phicong'], known: ['f', 'sao'],
       say: 'Việc nhẹ nhất tuần: ngủ nhà khách một đêm, bay ngắm biển, ghi phiếu góp ý. Trên vé có người viết tay: “Đi chơi vui vẻ nhé”.', text: 'Hãng bay nhỏ mời khách đi thử đường bay mới, bao ăn ngủ. Đi mấy người, mở phong bì ra đúng bấy nhiêu vé. Không cần mang vũ khí, họ ghi rõ như vậy.', hint: 'Thấy gì lạ thì lại gần xem.',
       todo: ['Ngủ cho ngon ở nhà khách', 'Ngắm biển', 'Ghi phiếu góp ý cho hãng bay'],
       truths: ['Bảy dòng trong sổ, dòng nào cũng một ngày', 'Hai mươi khách, một thuyền bốn chỗ', 'Ai là người dư?'],
       parts: [
-        {kind: 'trek', land: 'nhakhach', part: 'Phòng Số 4', hint: 'Cửa sổ, khăn ấm, sổ khách. Rồi nhìn kỹ lại lần nữa.'},
-        {kind: 'trek', land: 'maybay', part: 'Chuyến 07', hint: 'Đèn của người soát vé chỉ tìm ai rời ghế.'},
-        {kind: 'drop', land: 'dao', part: 'Bốn Chỗ', hint: 'Đi tìm câu trả lời, đừng đi tìm người để đánh.'},
-        {kind: 'trek', land: 'thaploa', part: 'Tháp Loa', hint: 'Muốn người ta nghe thì phải nói đúng điều có thật.'}]},
+        {kind: 'trek', land: 'nhakhach', part: 'Phòng Số 4', at: 'trong phòng số 4', hint: 'Cửa sổ, khăn ấm, sổ khách. Rồi nhìn kỹ lại lần nữa.',
+          soFar: 'Bạn nhận vé nghỉ mát miễn phí. Bước qua cổng thì tỉnh dậy trong một phòng nhà khách. Tờ nhiệm vụ ghi: xong phiếu góp ý là được về.'},
+        {kind: 'trek', land: 'maybay', part: 'Chuyến 07', at: 'trên chuyến bay 07', hint: 'Đèn của người soát vé chỉ tìm ai rời ghế.',
+          soFar: 'Nhà khách không có lối ra, ngoài cửa có người canh. Tờ nhiệm vụ hoá tím: việc thật là về được tới nhà. Cả đội ngửi khăn thơm rồi ngủ mê, bị đưa đi.'},
+        {kind: 'drop', land: 'dao', part: 'Bốn Chỗ', at: 'trên đảo', hint: 'Đi tìm câu trả lời, đừng đi tìm người để đánh.',
+          soFar: 'Máy bay không có người lái. Cái thùng trong khoang hàng ngày nào cũng nổ lúc 18:06, vì có người muốn máy bay rơi. Cả đội mở cửa sau, nhảy dù xuống đảo.'},
+        {kind: 'trek', land: 'thaploa', part: 'Tháp Loa', at: 'ở bến thuyền', hint: 'Muốn người ta nghe thì phải nói đúng điều có thật.',
+          soFar: 'Loa trên đảo nói thuyền chỉ có bốn chỗ, nên năm đội bắn nhau để giành. Tiếng nói đó là băng thu sẵn. Cả đội đi theo dây loa tìm ra chỗ phát.'}]},
     {id: 'phu', kind: 'trek', rank: 'S', star: 3, land: 'phu', title: 'Cuốn Sổ Nợ', from: 'Không ai dám nhận là người nhờ', type: 'Đột nhập', time: '6 phút', face: ['f', 'linh'],
       say: 'Việc này tôi đọc nhỏ thôi. Phủ Bá Hộ giữ một cuốn sổ nợ, cả vùng này đều có tên trong đó.', text: 'Tường cao, lính cầm đèn đi tuần cả đêm. Vào bằng cửa sau, lấy cuốn sổ, ra trước khi trời sáng.', hint: 'Đi trong bóng tối, nấp sau chậu cây. Đánh từ sau lưng là hạ ngay.',
       todo: ['Né ánh đèn của lính tuần', 'Lấy chìa khoá, mở phòng sách', 'Mang sổ ra. Bị thấy thì cả phủ thức']},
@@ -67,10 +72,10 @@
       todo: ['Bước vào một Hội giống hệt, chỉ khác là vắng', 'Gặp bóng của từng tướng', 'Đưa người viết thư về']}
   ];
   const get = id => LIST.find(q => q.id === id) || null;
-  // One chapter of a job in several parts, as if it were a job of its own; a job in one piece is itself.
+  // One part of a job in several parts, as if it were a job of its own; a job in one piece is itself.
   const at = (id, n = 0) => { const q = get(id); if (!q?.parts) return q; const k = Math.max(0, Math.min(q.parts.length - 1, n | 0)); return {...q, ...q.parts[k], ch: k}; };
   // A job with another face: how it looks to somebody who has been there and brought the truth home (G: journey.guild).
-  const seen = (id, G) => { const q = get(id); return q?.truth && G?.count?.[id] ? {...q, title: q.name, rank: q.truth, face: q.known || q.face, type: 'Đã phá · ' + q.parts.length + ' chương', todo: q.truths, bared: true} : q; };
+  const seen = (id, G) => { const q = get(id); return q?.truth && G?.count?.[id] ? {...q, title: q.name, rank: q.truth, face: q.known || q.face, type: 'Đã phá', todo: q.truths, bared: true} : q; };
   const seatsOf = id => Math.max(get(id)?.seats || 1, needOf(id));
   const needOf = id => { const q = get(id); return q ? RANKS[q.rank].need : 1; };
   // Two of every rank a day, never two hunts at one rank (B has none: only light work). Same day, same board.

@@ -5,9 +5,10 @@
 //   @name: everybody to that named point of the map (places.js, flight.js: b.point), so that the bots go on from there
 //   ^words: everybody to the place whose button says these words; the other places are closed until the script opens them
 //   +cua: everybody just inside the gate of the boss's arena; +khoa: the same, and the gate shuts
+//   %j: press that key (J: the notebook), take the picture, close it again
 //   *6x1.5: six pictures, a second and a half apart, while the bots play on in real time (chases, alarms, things that move)
 //   ~words: stop when somebody says these words or the line on top reads so. SAGA='{"dao":{"part":1,"bag":{}}}':
-//   a job in several parts begins at that chapter (counted from 0) with what is in the bag. ANSWER=k: bots answer k.
+//   a job in several parts begins at that part (counted from 0) with what is in the bag. ANSWER=k: bots answer k.
 //   PARTY=6: so many go along. WAYS='{"phu":"dot"}': jobs done before and how they ended (the notebook of ties, the red threads)
 //   SCALE=2: twice as many pixels, for a picture somebody else will look at
 const path=require('path'),fs=require('fs'),{chromium}=require('playwright');
@@ -47,6 +48,7 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   await p.waitForFunction(()=>window.__e?.tale,null,{timeout:6000});
   let at=0,live;
   for(const n of list.split(',').filter(n=>n!=='warp')){
+   if(n[0]==='%'){const key=n.slice(1);if(phone||tall)await p.evaluate(()=>document.getElementById('book').click());else await p.keyboard.press(key);await p.waitForTimeout(500);await shoot('phim-'+key);await p.keyboard.press('Escape');await p.waitForTimeout(300);continue}
    if(n[0]==='*'){const [many,gap]=n.slice(1).split('x').map(Number);await p.evaluate(()=>{__e.state.players[0].bot=true;__e.tale.auto=true});for(let k=0;k<many;k++){await p.waitForTimeout(gap*1000);await shoot('live'+String.fromCharCode(97+(live=(live??-1)+1)))}await p.evaluate(()=>{__e.state.players[0].bot=false;__e.tale.auto=false});continue}
    const stop=await p.evaluate(([n,at,lean])=>{
     const e=__e,s=e.state,t=e.tale,me=s.players[0];if(!t)return 'no tale';let time=at,guard=0;const asks=window.__asks??=0;

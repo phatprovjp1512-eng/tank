@@ -43,7 +43,7 @@ Một luật gói lại: **nhìn riêng một ô 16 × 16 px bất kỳ, phải 
 | `brush.py` | `Ramp` (6 màu), `Brush`: `poly`, `limb` (ống thuôn cong), `ell`, `put` (đặt một mảng lên), `line`, `wash` (ố, má hồng), `px` (điểm cuối cùng: mắt, cúc áo), `limit` (gom bảng màu) |
 | `rig.py` | `Rig`: chân, thân, tay, đầu, mắt, lọn tóc cho người cao 43 px; các dải màu dùng chung |
 | `stuff.py` | `Easel` cho đồ vật: đá, ngói, ván, rơm, vỏ cây, tán lá, lông, rêu, vệt mưa, vết nứt, bóng đất, cỏ chân tường |
-| `people.py`, `foes.py`, `leaders.py` | Từng người, quái, trùm: một hàm `(b, act, k)` |
+| `people.py`, `foes.py`, `leaders.py` | Quái và trùm của các chuyến: một hàm `(b, act, k)`. **Người** thì đã chuyển sang bộ khuôn chữ `assets/art-src/dang/`: đọc `tank-rush-npc` |
 | `things.py`, `small.py` | Từng nhà, từng món: một hàm trả về `Easel`; bảng `THINGS`, `SMALL` |
 | `build.py` | Ghi các sheet `chuyen-*.png` và mục trong manifest |
 

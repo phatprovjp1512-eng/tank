@@ -3,14 +3,15 @@ pixels by brush.py. Writes assets/sprites/chuyen-*.png and their entry in the ma
 Then run embed_sprites.mjs.
 
     python3 -B assets/art-src/chuyen-di/build.py                   write every sheet
-    python3 -B assets/art-src/chuyen-di/build.py nguoi dau         only these
+    python3 -B assets/art-src/chuyen-di/build.py bay dau           only these
     python3 -B assets/art-src/chuyen-di/build.py --look DIR        only big pictures to look at
 
 vat (things.py, small.py, gates.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
-nguoi (people, people.py), 56 x 62: idle0-1, walk0-3, work0-3, glad0-1, scared; looking right.
+The people themselves (chuyen-nguoi.png) are placed point by point in ../dang and have their own build.py; from there
+come also the guests asleep in the seats of the plane, the pilot's empty chair and Người Soát Vé.
 giac (small foes, foes.py) and dau (captains, leaders.py): the twelve columns of the monsters.
 anh (bay_anh.py, noi_anh.py): the exhibits of the stories, truyen-anh.png.
-bay.py, bay_nguoi.py, bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
+bay.py, bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
 import json
@@ -21,7 +22,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(os.path.join(HERE, '../../sprites'))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(HERE, '../dang')]
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -29,21 +30,20 @@ import bay  # noqa: E402
 import bay_anh  # noqa: E402
 import bay_nguoi  # noqa: E402
 import foes  # noqa: E402
+import ghe  # noqa: E402
 import gates  # noqa: E402
 import leaders  # noqa: E402
 import noi_anh  # noqa: E402
-import people  # noqa: E402
 import small  # noqa: E402
+import soatve  # noqa: E402
 import things  # noqa: E402
 import brush  # noqa: E402
 from brush import Brush, limit  # noqa: E402
 
 FOE_COLS = ['move0', 'move1', 'move2', 'move3', 'move4', 'move5', 'wind0', 'wind1', 'wind2', 'strike0', 'strike1', 'stun']
-FOLK_COLS = [n + str(i) for n, c in (('idle', 2), ('walk', 4), ('work', 4), ('glad', 2)) for i in range(c)] + ['scared']
 SHEETS = {   # cell, where the feet are, how large, colours in one row
-    'nguoi': (56, 62, 28, 58, 1.0, 44, people.PEOPLE + bay_nguoi.PEOPLE, people.POSES, FOLK_COLS),
     'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES + bay_nguoi.FOES, foes.COLUMNS, FOE_COLS),
-    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + bay_nguoi.LEADERS, foes.COLUMNS, FOE_COLS),
+    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + [soatve.soatve], foes.COLUMNS, FOE_COLS),
 }
 
 
@@ -51,6 +51,10 @@ def row(job):
     key, r = job
     w, h, ax, ay, k, colours, kinds, poses, _ = SHEETS[key]
     strip = Image.new('RGBA', (w * len(poses), h))
+    if kinds[r] is soatve.soatve:
+        for c in range(len(poses)):
+            strip.paste(soatve.image(c), (c * w, 0))
+        return strip
     for c, (act, q) in enumerate(poses):
         b = Brush(w, h, ax, ay, k)
         kinds[r](b, act, q)
@@ -66,6 +70,10 @@ WIDE = 1200
 
 
 def thing(name):
+    if name == 'ghelai':
+        return ghe.empty_chair()
+    if name[:5] == 'ghe07' and int(name[5:]) in ghe.GUESTS:
+        return ghe.guest(int(name[5:]), thing('ghe070'))
     brush.S = 8 if name in FINER else 4          # small things need the finer brush
     im = THINGS[name]().finish()
     return limit(im, 56 if im.width * im.height > 12000 else 40)

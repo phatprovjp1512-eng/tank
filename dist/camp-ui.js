@@ -193,12 +193,12 @@ function party(j, id, me, crew, name) {
 // Somebody stopped in the middle of a story: they wake up where they left it, unless they want it told anew.
 function halfway(j, id) {
   const q = Quests.get(id), at = j.guild.saga?.[id]; if (!q.parts || !at?.part) return '';
-  return '<p class="halfway"><span>Đang dở ở <b>chương ' + (at.part + 1) + ': ' + q.parts[at.part].part + '</b>. Qua cổng là đi tiếp từ đó.</span><button type="button" id="afresh">Kể lại từ đầu</button></p>';
+  return '<p class="halfway"><span>Đang dở <b>' + q.parts[at.part].at + '</b>, qua cổng là đi tiếp từ đó. ' + q.parts[at.part].soFar + '</span><button type="button" id="afresh">Kể lại từ đầu</button></p>';
 }
 // What a story had to be understood from: found, or where to look next time.
 function clues(r) {
   if (!r.clues) return ''; const [got, all] = r.clues; if (!all?.length) return '';
-  return '<section class="clues"><h3>Manh mối <b>' + got.length + '/' + all.length + '</b></h3><ul>' + all.map(c => got.includes(c.id) ? '<li class="on">' + c.name + '</li>' : '<li><i>?</i> ' + c.where + '</li>').join('') + '</ul></section>';
+  return '<section class="clues"><h3>Manh mối <b>' + got.length + '/' + all.length + '</b></h3><ul>' + all.map(c => got.includes(c.id) ? '<li class="on">' + c.name + '<small>' + c.means + '</small></li>' : '<li><i>?</i> ' + c.where + '</li>').join('') + '</ul></section>';
 }
 // One job in full, at the desk.
 function sheet(j, id) {
