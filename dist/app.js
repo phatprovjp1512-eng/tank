@@ -2619,6 +2619,7 @@ function taleTip(s,p){
   if(mine&&(beds.red||beds.eye||s.dg.trek.things.some(o=>o.hide)))return[touch.matches?'Nằm yên, đừng đẩy cần':'Nằm yên, đừng bấm phím đi','#ffcf40'];
   if(beds?.red)return['Đi vào một cái giường trống là nằm xuống','#ffcf40'];
   if(beds?.so)return['Việc thật: về được tới nhà','#d9b8ff'];
+  if(beds?.night)return[beds.hall?'Đi theo bảng LỐI RA ở cuối hành lang':v.goal.startsWith('Tìm')?'Then nằm ngoài cửa. Cần thứ gì dài, đút lọt cái lỗ tròn':'Cánh cửa có một lỗ tròn, lại gần nhìn thử',''];
   return s.dg?.hunt?.trek&&!s.dg.stairs?[q.hint,'']:null;
 }
 function dungeonTip(s,p){

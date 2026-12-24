@@ -129,6 +129,7 @@ Object.assign(P, {
   dungeonFocus(s, target) {
     const at = old.dungeonFocus.call(this, s, target), box = !mine(s) || !target ? null : s.mapTheme === 'nhakhach' ? inn(s, target) : s.mapTheme === 'maybay' ? [20 * T, 19 * T, 71.4 * T, 28.6 * T] : null;
     if (!box) return at; const Z = this.dungeonZoom(s), w = this.W / Z / 2, h = this.H / Z / 2, hold = (v, a, b, r) => b - a < r * 2 ? (a + b) / 2 : clamp(v, a + r, b - r);
+    if (s.mapTheme === 'nhakhach') box[1] -= Math.max(0, (this.top.y + 64) * this.ui / Z - 100);   // a phone held upright: what is written on top must not lie on the pillows
     return {x: hold(at.x, box[0], box[2], w), y: hold(at.y, box[1], box[3], h)};
   },
   dungeonGround(s, t, dt, inView) {

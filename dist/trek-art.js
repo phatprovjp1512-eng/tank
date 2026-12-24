@@ -360,10 +360,11 @@ Object.assign(P, {
     this.edgeArrows(goals, meP, t);
   },
   edgeArrows(goals, meP, t) {
-    const c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH;
-    for (const [x, y, color, mark] of goals) {
+    const c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH, seen = [], far = q => Math.hypot(q[0] - meP.x, q[1] - meP.y);
+    for (const [x, y, color, mark] of goals.sort((a, b) => far(a) - far(b))) {
       const px = (x - this.camX) * Z, py = (y - this.camY) * Z; if (px > 24 && px < W - 24 && py > 24 && py < H - 24) continue;
       const a = Math.atan2(py - H / 2, px - W / 2), k = Math.min((W / 2 - 40) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 44) / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(W / 2 + Math.cos(a) * k), ay = Math.max(this.top.y + 92, Math.round(H / 2 + Math.sin(a) * k)), push = Math.sin(t * 6) * 3;
+      if (seen.some(q => q[2] === color && q[3] === mark && Math.hypot(q[0] - ax, q[1] - ay) < 44)) continue; seen.push([ax, ay, color, mark]);   // four beds in one room: one arrow, to the nearest
       c.save(); c.translate(ax + Math.cos(a) * push, ay + Math.sin(a) * push); c.rotate(a); c.fillStyle = INK; c.beginPath(); c.moveTo(21, 0); c.lineTo(-10, -16); c.lineTo(-5, 0); c.lineTo(-10, 16); c.closePath(); c.fill(); c.fillStyle = color; c.beginPath(); c.moveTo(16, 0); c.lineTo(-6, -11); c.lineTo(-2, 0); c.lineTo(-6, 11); c.closePath(); c.fill(); c.restore();
       if (mark) this.outlined(mark, ax - Math.cos(a) * 18, ay - Math.sin(a) * 18 + 6, color, 16); this.outlined(Math.round(Math.hypot(x - meP.x, y - meP.y) / 64) + ' bước', ax - Math.cos(a) * 44, ay - Math.sin(a) * 34 + 4, '#f6eccb', 11);
     }

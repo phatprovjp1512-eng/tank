@@ -781,7 +781,7 @@ def viec(k):
                 R = front * (.5 + .4 * p.r.random()); c, s = cos(radians(a)), sin(radians(a)); p.line([(sx + c * R * .4, sy + s * R * .3), (sx + c * R * .8, sy + s * R * .55), (sx + c * R * 1.15, sy + s * R * .85)], 1.5, '#b98af0', (.1, .6), f, .5)
         if k < 3:
             for i, t in enumerate(rows):
-                u, v = at(30, 78 + i * 23); a, b = at(12, 78 + i * 23); drop = (0, 0, (3, 9, 16)[i])[k]; lean = (0, 0, (-6, 9, -14)[i])[k]
+                u, v = at(30, 78 + i * 23); a, b = at(12, 78 + i * 23); drop = (0, 0, (1, 6, 9)[i])[k]; lean = (0, 0, (-5, 3, 9)[i])[k]
                 p.thing(spin(box(a, b - 9, 10, 10), a, b, rot + lean), '#fffaf0' if k < 2 else '#d9b8ff', None, .3, 1.4, clip=m)
                 write(p, u, v + drop, t, 11, ink if k < 2 else '#f0e0ff', PRINT, 1.8, rot + lean, clip=m)
                 if k < 2:
