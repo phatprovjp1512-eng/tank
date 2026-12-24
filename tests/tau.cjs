@@ -38,7 +38,7 @@ const ok = m => console.log('ok   ' + m);
   let bitten = false;
   const r = play(8, 0, (e, t, cake, ward) => { if (ward) ward.hp = ward.max; const q = t.v.spots.find(o => o.act === 'Ăn vụng một trái dâu' && !o.done && !o.off); if (q && !bitten) { const p = e.state.players[0]; p.x = q.x; p.y = q.y; if (!(t.v.busy || []).some(b => b.i === 0)) t.use2(0); } if (cake?.n === 11) bitten = true; });
   assert.ok(bitten, 'the strawberry can be stolen'); assert.equal(r.cake.n, 11); assert.equal(r.e.state.dg.result, 'thang');
-  assert.ok(r.heard('Mười một?!') && r.heard('mép bạn còn dính kem'), 'the thief is found out');
+  assert.ok(r.heard('Mười một?!') && r.heard('mép ' + r.e.state.players[0].name + ' còn dính kem'), 'the thief is found out');
   ok('a stolen strawberry is noticed, twice');
 }
 console.log('Tàu Hải Âu passed');

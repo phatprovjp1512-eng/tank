@@ -3,6 +3,11 @@
 // Here: its clues, who speaks, the three grounds (the island is the one of Chạy Bo), the Inspector's
 // brain, and one script a chapter. No screen in here: flight-art.js draws it.
 //
+// The numbers. Twenty seats, five parties, a boat with four places, five trips: always, whoever plays. The
+// party is n of the twenty (four to eight), the others are 20 - n: so many beds, cups, cases and tickets,
+// so many asleep in the plane, so many carried home before the last places, which are the party's own.
+// More than four: not even winning brings all of them home, and the loudspeaker says so (`over`).
+//
 //   1 nhakhach  Phòng Số 4   a room without a window, somebody counts the beds
 //   2 maybay    Chuyến 07    twenty seats, twenty-one counted, 18:06 is coming
 //   3 dao       Bốn Chỗ      five parties, one boat, and a loudspeaker that wants a fight
@@ -42,14 +47,15 @@
 
   // ==== The grounds =====================================================================================
   const MAKE = {
-    // One room, north wall painted by flight-art.js: a door, a picture where a window should be, four beds.
+    // One room, north wall painted by flight-art.js: a door, a picture where a window should be, four beds,
+    // and room for four folding ones.
     nhakhach() {
       const b = new Places.Board();
       b.rect(41, 21, 54, 27, 'f'); b.rect(45, 24, 50, 26, 'c');
       b.room('Phòng Số 4', 'start', 47.5, 25, 6, 2);
       b.block(47, 24, 2, 1, 'h', 8); b.block(50, 27, 3, 1, 'h', 8); b.block(41, 27, 1, 1, 'h', 12); b.block(54, 27, 1, 1, 'h', 12); b.block(41, 24, 1, 1, 'h', 12);
       const at = (name, x, y) => { b.points[name] = {x: x * T, y: y * T}; };
-      at('tuong', 48, 21); [42.1, 43.7, 46.9, 48.5].forEach((x, k) => at('giuong' + k, x, 22.05));
+      at('tuong', 48, 21); [42.1, 43.7, 46.9, 48.5].forEach((x, k) => at('giuong' + k, x, 22.05)); [[43.9, 25.7], [45.5, 25.7], [50.9, 24.3], [52.6, 24.3]].forEach(([x, y], k) => at('giuong' + (k + 4), x, y));
       at('cuaso', 45.3, 21.7); at('anh', 50.4, 21.6); at('cua', 53, 21.7); at('ban', 48, 25.9); at('khan', 42.6, 24.7); at('vali', 51.5, 26.7); at('cay', 54.5, 27.6); at('cay2', 41.5, 27.6); at('tra', 53, 22.6);
       return b.finish({name: 'Nhà Khách Mây Lành', theme: 'nhakhach', land: 'nhakhach', view: [39, 18, 57, 30]});
     },
@@ -58,12 +64,15 @@
       const b = new Places.Board();
       b.rect(22, 22, 28, 26, '.'); b.rect(29, 24, 30, 24, '.'); b.rect(31, 22, 61, 26, '.'); b.rect(31, 24, 61, 24, 'c'); b.rect(62, 24, 63, 24, '.'); b.rect(64, 22, 68, 26, '.');
       b.room('Khoang Khách', 'start', 58, 24, 3, 2).room('Khoang Hàng', 'glade', 25, 24, 3, 2).room('Buồng Lái', 'glade', 66, 24, 2, 2).room('Đuôi Khoang', 'glade', 36, 24, 5, 2);
-      // Seat n: one row forward is three cells to the right. The first four belong to the party and can be sat on.
-      for (let n = 1; n <= 20; n++) { const c = (n - 1) >> 1, x = 60 - 3 * c, y = n % 2 ? 22 : 26; if (n > 4) b.block(x, y, 1, 1, 'h', 6); b.points['ghe' + n] = px(x, y); }
+      // Seat n: one row forward is three cells to the right. The first four belong to the party and can be
+      // sat on; 5 to 8 are taken away like a door for a party that is larger (S.dao2).
+      const own = [];
+      for (let n = 1; n <= 20; n++) { const c = (n - 1) >> 1, x = 60 - 3 * c, y = n % 2 ? 22 : 26; if (n > 8) b.block(x, y, 1, 1, 'h', 6); else if (n > 4) own.push([x, y]); b.points['ghe' + n] = px(x, y); }
       b.point('than', 46, 22); b.point('cuahang', 31.2, 24).point('buonglai', 65.6, 24).point('thung', 25, 24).point('can0', 31, 22.7).point('can1', 32.4, 22.7).point('cua', 31.7, 23.2);
       b.block(24, 24, 2, 1, 'h', 6); b.block(22, 22, 1, 1, 'h', 6); b.block(22, 26, 2, 1, 'h', 6); b.block(27, 22, 2, 1, 'h', 6); b.block(67, 22, 1, 5, 'h', 4);
-      const d = b.door(29, 24, 2, 1), m = b.finish({name: 'Chuyến Bay 07', theme: 'maybay', land: 'maybay', view: [20, 19, 71, 29]});
-      m.plan.locks = [d]; return m;
+      const d = b.door(29, 24, 2, 1), seats = own.map(([x, y]) => b.door(x, y, 1, 1)), m = b.finish({name: 'Chuyến Bay 07', theme: 'maybay', land: 'maybay', view: [20, 19, 71, 29]});
+      for (const k of seats) m.plan.doors[k].bare = true;
+      m.plan.locks = [d]; m.plan.seats = seats; return m;
     },
     // A beach with one boat, a path under the wires, and the yard at the foot of the tower.
     thaploa() {
@@ -108,7 +117,7 @@
       const p = this.p, d = this.d;
       yield* this.intro(1.8);
       for (;;) {
-        const move = this.swear('ghe') || this.choose({ghe: 3, soat: 3, cuong: 2.6, dem: this.stage > 1 ? 2.8 : 1.4, den: this.stage > 1 ? 2.2 : 0});
+        const move = this.stage > 2 && !this.told ? 'ghe' : this.swear('ghe') || this.choose({ghe: 3, soat: 3, cuong: 2.6, dem: this.stage > 1 ? 2.8 : 1.4, den: this.stage > 1 ? 2.2 : 0});
         if (move === 'ghe') yield* this.seats();
         else if (move === 'soat') {
           for (let k = 0, n = 1 + this.stage; k < n; k++) {
@@ -126,18 +135,27 @@
         yield* this.rest(this.angry ? 0.55 : 0.85);
       }
     },
-    // Four numbered places on the floor. When he snaps the punch, whoever has none of their own is punched.
+    // Numbered places on the floor, one for everybody. When he snaps the punch, whoever has none of their
+    // own is punched. Once he has been told that the boat comes back (stage 3) there are half as many, and
+    // the way out is what the party has just said to him: sit for a moment, get up, let the next one sit.
     *seats() {
-      const p = this.p, d = this.d, v = d.v, up = d.standing(), r0 = roll(0, TAU), n = Math.max(2, up.length), secs = this.stage > 2 ? 2.1 : 2.6;
-      d.shout('soatve', pick(['Mời quý khách ngồi đúng ghế.', 'Mỗi vé một chỗ.', 'Chỗ của quý khách ở đâu?']));
+      const p = this.p, d = this.d, v = d.v, up = d.standing(), r0 = roll(0, TAU), few = this.stage > 2, n = few ? Math.max(1, Math.ceil(up.length / 2)) : Math.max(2, up.length), secs = few ? 3.6 : 2.6;
+      const sat = d.sat = few ? new Map() : null;
+      d.shout('soatve', few ? pick(['Ghế có hạn. Ai dư thì đứng.', 'Hết chỗ. Mời quý khách dư ra ngoài.']) : pick(['Mời quý khách ngồi đúng ghế.', 'Mỗi vé một chỗ.', 'Chỗ của quý khách ở đâu?']));
+      if (few && !this.told) { this.told = true; d.t?.bark('sao', 'Ngồi một nhịp rồi nhường! Thuyền quay lại được, ghế cũng vậy!', 3.4); }
       const c = d.pt.san, list = Array.from({length: n}, (_, k) => { const a = r0 + k / n * TAU; return d.inside(c.x + Math.cos(a) * (n > 2 ? 210 : 170), c.y + Math.sin(a) * 150, 24); });
       const w = v ? v.plates = {list: list.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: n, r: 44, look: 'ghe'} : null;
       d.e.emit('goi', p, this.slot);
-      yield* this.pose(ACT.wind, secs, k => { if (w) { d.t.stand(w); w.p = k; } });
+      yield* this.pose(ACT.wind, secs, k => {
+        if (w) { d.t.stand(w); w.p = k; }
+        if (w && sat) for (const {on} of w.list) if (on) { const was = sat.get(on) || 0; sat.set(on, was + this.dt); if (was < Trek.SIT && was + this.dt >= Trek.SIT) d.e.emit('dubam', on, d.heroes.indexOf(on), 'ĐÃ NGỒI'); }
+      });
       if (w && v.plates === w) v.plates = null;
       d.e.emit('bamlo', p, this.slot);
-      for (const h of d.standing()) { const at = list.filter(q => gap(q, h) < 50), two = at.length && d.standing().some(o => o !== h && gap(o, at[0]) < 50); if (!at.length || two) { d.strike(h, this, 19, {knock: 60, a: Math.atan2(h.y - p.y, h.x - p.x)}); d.e.emit('dubam', h, d.heroes.indexOf(h), two ? 'DƯ MỘT!' : 'SAI CHỖ!'); } }
-      yield* this.pose(ACT.strike, 0.4);
+      if (sat) this.shared = true;
+      if (sat && d.standing().every(h => sat.get(h) >= Trek.SIT)) d.crack(this, 16, true);   // nobody was one too many
+      for (const h of d.standing()) { if (sat?.get(h) >= Trek.SIT) continue; const at = list.filter(q => gap(q, h) < 50), two = at.length && d.standing().some(o => o !== h && gap(o, at[0]) < 50); if (!at.length || two) { d.strike(h, this, 19, {knock: 60, a: Math.atan2(h.y - p.y, h.x - p.x)}); d.e.emit('dubam', h, d.heroes.indexOf(h), two ? 'DƯ MỘT!' : 'SAI CHỖ!'); } }
+      d.sat = null; yield* this.pose(ACT.strike, 0.4);
     },
     // Tickets fan out, stop in the air, and come home.
     *fanBack() {
@@ -197,11 +215,13 @@
   });
 
   // Whatever cuts him short puts the lights back on.
-  const {drop} = Mob.prototype; Mob.prototype.drop = function () { drop.call(this); this.lampOut?.(); if (this.kind === 'soatve' && this.d.v?.plates?.look === 'ghe') this.d.v.plates = null; };
+  const {drop} = Mob.prototype; Mob.prototype.drop = function () { drop.call(this); this.lampOut?.(); if (this.kind === 'soatve' && this.d.v?.plates?.look === 'ghe') { this.d.v.plates = null; this.d.sat = null; } };
   // "Everybody to their own seat": the machine-played ones leave the nearest one to whoever plays.
   const {dodge} = Trek.prototype;
   Trek.prototype.dodge = function (p, i, h) {
-    const q = this.v?.plates?.look === 'ghe' ? this.seat(p, i) : null; if (!q) return dodge.call(this, p, i, h);
+    const w = this.v?.plates?.look === 'ghe' ? this.v.plates : null, q = w && this.seat(p, i);
+    if (w && this.rose(p)) { const o = w.list.find(o => gap(o, p) < w.r + 26); if (o) return {moveA: Math.atan2(p.y - o.y || 1, p.x - o.x), pace: 1}; }   // up, and out of the way
+    if (!q) return dodge.call(this, p, i, h);
     return gap(p, q) < 12 ? {moveA: undefined, pace: 0} : {moveA: this.way(h.seatWay ??= {p, r: 17, wayTime: 0}, q) ?? Math.atan2(q.y - p.y, q.x - p.x), pace: 1};
   };
   // His paper: one more kind of shot.
@@ -219,17 +239,18 @@
 
   // ==== Chương 1 · Phòng Số 4 ===============================================================================
   S.dao1 = function* (t, d) {
-    const P = d.pt, bag = t.bag, again = bag.lan || 0, beds = [0, 1, 2, 3].map(k => P['giuong' + k]);
+    const P = d.pt, bag = t.bag, again = bag.lan || 0, n = t.many, over = n - 4, beds = Array.from({length: Math.max(4, n)}, (_, k) => P['giuong' + k]);
     const room = d.thing('phong', P.tuong.x, P.tuong.y, {open: 0, night: 0, eye: 0, anh: 1}), plant = d.thing('chaucay', P.cay.x, P.cay.y, {heo: 0}); d.thing('chaucay', P.cay2.x, P.cay2.y, {heo: 0});
-    beds.forEach((q, k) => d.thing('giuong', q.x, q.y, {n: k})); d.thing('bantiep', P.ban.x, P.ban.y - 26); d.thing('khaykhan', P.khan.x - 70, P.khan.y + 6); d.thing('vali', P.vali.x, P.vali.y + 60);
+    beds.forEach((q, k) => d.thing('giuong', q.x, q.y, {n: k})); d.thing('bantiep', P.ban.x, P.ban.y - 26); d.thing('khaykhan', P.khan.x - 70, P.khan.y + 6); d.thing('vali', P.vali.x, P.vali.y + 60, {n: beds.length});
     d.s.dg.hunt.dark = 0.2;
-    let abed = true; t.also((function* () { while (abed) { d.heroes.forEach((h, k) => lay(d, h, beds[k % 4])); yield; } })());   // nobody walks with their eyes shut
+    let abed = true; t.also((function* () { while (abed) { d.heroes.forEach((h, k) => lay(d, h, beds[k])); yield; } })());   // nobody walks with their eyes shut
 
     yield* t.wait(1.4); d.e.emit('chuong', P.cua, -1);
     yield* t.say('loaphong', 'Kính chào quý khách. Bây giờ là bảy giờ sáng.', 'Chúc quý khách một ngày thật đẹp nhé.');
     yield* t.wake();
     abed = false;
     yield* t.say('toi', 'Giường êm ghê. Mới bước qua cổng mà, mình ngủ từ lúc nào vậy ta?');
+    yield* t.say('ban', over > 0 ? 'Phòng bốn giường, kê thêm ' + t.so(over) + ' giường xếp. Vừa đủ {n} đứa. Ai đếm trước tụi mình vậy?' : 'Bốn giường, đúng bốn đứa. Ai mà tính khéo ghê.');
     yield* t.look('ve', 'toi', 'Trong túi áo có tấm vé. Ai đó viết tay: “Đi cho đẹp nhé.”', 'Góc vé có một ô tròn ghi “Tới nơi”. Ô đó chưa ai bấm.'); t.find('ve');
     yield* t.say('phieu', 'Mời quý khách ghi ba mục góp ý trước khi ra ngắm biển.');
 
@@ -247,7 +268,7 @@
     });
     form(P.ban, 'Ký vào sổ khách', function* () {
       yield* t.look('so', 'phieu', 'Mục 3. Mời quý khách ký tên vào sổ.');
-      yield* t.look('so', 'toi', 'Bảy dòng, bảy nét chữ khác nhau. Dòng nào cũng ghi ngày 7 tháng 7.', 'Trang bên đã có sẵn tên cả bốn đứa mình. Mực khô từ lâu rồi.'); t.find('so');
+      yield* t.look('so', 'toi', 'Bảy dòng, bảy nét chữ khác nhau. Dòng nào cũng ghi ngày 7 tháng 7.', 'Trang bên đã có sẵn tên: ' + t.names() + '. Mực khô từ lâu rồi.'); t.find('so');
       if (again) yield* t.look('so', 'toi', 'Khoan. Dòng cuối cùng… chữ này là chữ mình. Mình đã tới đây rồi sao?');
     });
     goal(); t.note('Lại gần rồi bấm để xem');
@@ -277,14 +298,14 @@
       room.anh = 0;
       yield* t.look('anh', 'toi', 'Ảnh chụp chung trước máy bay. Hai mươi người khách, mặt ai cũng bị bấm một lỗ tròn.', 'Hai người còn nguyên mặt. Một người đeo tai nghe, nép sát mép ảnh.', 'Người kia cao lêu nghêu, quay lưng lại, đang khiêng một cái thùng.', 'Không thấy phi công đâu. Chắc là người cầm máy ảnh.'); t.find('anh'); seen++; search();
     }}), t.put({...P.vali, act: 'Xem thẻ hành lý', main: true, r: 66, run: function* () {
-      yield* t.look('the', 'toi', 'Bốn cái vali lạ hoắc, treo thẻ ghi tên tụi mình. Ngày bay: 7 tháng 7.', 'Giấy ố vàng, chạm vào là rụng. Tên mình nằm ở đây lâu lắm rồi.'); t.find('the'); seen++; search();
+      yield* t.look('the', 'toi', '{N} cái vali lạ hoắc, treo thẻ ghi tên tụi mình. Ngày bay: 7 tháng 7.', 'Giấy ố vàng, chạm vào là rụng. Tên mình nằm ở đây lâu lắm rồi.'); t.find('the'); seen++; search();
     }}));
     search();
     yield* t.until(() => seen === 2);
 
     // Pretend to be asleep: a bed for everybody before the lamp is at the door.
     d.e.emit('dep', P.cua, -1); t.bark('dep', 'Lẹp xẹp. Lẹp xẹp. Càng lúc càng gần.');
-    const w = t.v.plates = {list: beds.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 4, r: 42, look: 'giuong'};
+    const w = t.v.plates = {list: beds.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: n, r: 42, look: 'giuong'};
     let near = 9.5; const steps = t.bar('Tiếng dép ngoài cửa', () => near / 9.5, '#c08bff');
     for (let ok = false; near > 0; near -= t.dt) { const all = t.stand(w); if (all && !ok) { ok = true; near = Math.min(near, 2.2); } t.goal('Về giường, giả ngủ! · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on)); yield; }
     t.unbar(steps); room.eye = 2; d.e.emit('soiden', P.cua, -1);
@@ -294,11 +315,11 @@
     yield* t.wait(0.8);
 
     // The tea.
-    const tea = d.thing('tra', P.tra.x, P.tra.y); d.e.emit('daytra', P.tra, -1);
+    const tea = d.thing('tra', P.tra.x, P.tra.y, {n: beds.length}); d.e.emit('daytra', P.tra, -1);
     yield* t.say('dep', awake ? 'Khách khó ngủ thì uống trà vào.' : 'Trà của quý khách đây. Uống lúc còn nóng.');
     t.goal('Xem khay trà đẩy qua khe cửa', P.tra);
     yield* t.use({x: P.tra.x, y: P.tra.y + 24, act: 'Bưng khay trà', r: 66}); d.unthing(tea);
-    const k = yield* t.ask('toi', 'Bốn tách trà còn bốc khói. Mặt sau phiếu dặn: đừng uống.', [{t: 'Đổ vào chậu cây', s: 'Tin lời dặn'}, {t: 'Uống một ngụm', s: 'Lỡ người ta chỉ tử tế thôi thì sao?'}]);
+    const k = yield* t.ask('toi', '{N} tách trà còn bốc khói. Mặt sau phiếu dặn: đừng uống.', [{t: 'Đổ vào chậu cây', s: 'Tin lời dặn'}, {t: 'Uống một ngụm', s: 'Lỡ người ta chỉ tử tế thôi thì sao?'}]);
     bag.tinh = k === 0 ? 1 : 0;
     if (k === 0) { plant.heo = 1; d.e.emit('heo', plant, -1); yield* t.wait(0.9); yield* t.say('toi', 'Cái cây rũ xuống ngay. Hú hồn, xém nữa là uống rồi.'); }
     else { d.e.emit('uong', t.me, -1); yield* t.wait(0.9); yield* t.say('toi', 'Trà ngọt. Ngọt hơi lâu.'); }
@@ -308,29 +329,34 @@
 
     // Between two blinks: the door opens, and he counts.
     t.goal('Đừng… ngủ…'); yield* t.lids(0.62, 1); yield* t.lids(1, 0.5);
-    abed = true; t.also((function* () { while (abed) { d.heroes.forEach((h, n) => lay(d, h, beds[n % 4])); yield; } })());
+    abed = true; t.also((function* () { while (abed) { d.heroes.forEach((h, k) => lay(d, h, beds[k])); yield; } })());
     room.open = 1; t.goal(''); d.e.emit('mocua', P.cua, -1);
     const man = t.folk('soatve', P.cua.x, P.cua.y + 20, {sheet: 'q', kind: 'soatve', name: '', speed: 150, big: true}), lamp = lampOf(d, man, 170, 0.5);
     t.also((function* () { while (abed) { shine(d, lamp, man); yield; } })());
     yield* t.wait(0.7); yield* t.lids(0.3, 1.1);
-    for (let n = 3; n >= 0; n--) { yield* t.walk(man, beds[n].x + 34, beds[n].y + 86, 170); man.a = -Math.PI / 2; t.bark('soatve', ['Bốn. Đủ phòng bốn.', 'Ba.', 'Hai.', 'Một.'][n], n ? 0.8 : 2.4); d.e.emit('bamlo', man, -1); yield* t.wait(n ? 0.55 : 1.6); }
+    const round = [6, 7, 3, 2, 5, 4, 1, 0].filter(k => k < beds.length);   // from the door to the far wall
+    for (let k = 1; k <= round.length; k++) {
+      const q = beds[round[k - 1]], end = k === round.length; yield* t.walk(man, q.x + 34, q.y + 86, 130 + 10 * n); man.a = -Math.PI / 2;
+      t.bark('soatve', !end ? t.So(k) + '.' : over > 0 ? '{N}. Đủ {n} vé.' : 'Bốn. Đủ phòng bốn.', end ? 2.4 : 0.8); d.e.emit('bamlo', man, -1); yield* t.wait(end ? 1.6 : 2.2 / n);
+    }
     yield* t.say('soatve', 'Quý khách của chuyến 07. Xe đang chờ.');
     yield* t.sleep(0.8); abed = false; dim(d, lamp);
     yield* t.turn(1);
   };
 
-  // Who sleeps in seats 5 to 20: nine faces (assets/art-src/chuyen-di/bay.py: ASLEEP). 9 is Bé Na with Grandmother beside her, 12 has a cold.
+  // Who sleeps in seats 5 to 20, unless the party is there: nine faces (assets/art-src/chuyen-di/bay.py: ASLEEP). 9 is Bé Na with Grandmother beside her, 12 has a cold.
   const ASLEEP = [1, 2, 7, 3, 5, 4, 8, 10, 9, 2, 3, 1, 8, 7, 1, 9], WAKES = {2: 'khachb', 3: 'khachb', 4: 'bacu', 5: 'bena', 8: 'khachb'};
   // ==== Chương 2 · Chuyến 07 ================================================================================
   S.dao2 = function* (t, d) {
-    const P = d.pt, bag = t.bag, mine = [1, 2, 3, 4].map(n => P['ghe' + n]), lock = d.plan.locks[0];
+    const P = d.pt, bag = t.bag, n = Math.max(4, t.many), rest = 20 - n, mine = Array.from({length: n}, (_, k) => P['ghe' + (k + 1)]), lock = d.plan.locks[0];
+    d.plan.seats.slice(0, n - 4).forEach(k => d.unbolt(k));
     const cabin = d.thing('than', P.than.x, P.than.y, {open: 0, dark: 0, shake: 0, red: 0}), crate = d.thing('thungno', P.thung.x - 32, P.thung.y + 26, {hot: 0}), bulk = d.thing('vach', 30 * T, 24.5 * T, {shut: 1});
-    const seats = Array.from({length: 20}, (_, k) => d.thing('ghe', P['ghe' + (k + 1)].x, P['ghe' + (k + 1)].y, {n: k + 1, who: k < 4 ? 0 : ASLEEP[k - 4]}));
+    const seats = Array.from({length: 20}, (_, k) => d.thing('ghe', P['ghe' + (k + 1)].x, P['ghe' + (k + 1)].y, {n: k + 1, own: k < n ? 1 : 0, who: k < n ? 0 : ASLEEP[k - 4]}));
     d.thing('buonglai', 66.5 * T, 22 * T); const pilot = t.folk('phicong', P.buonglai.x + 26, P.buonglai.y - 4, {name: 'Phi Công', act: 'lam', masked: true}); pilot.a = 0;
     for (const [x, y, look] of [[22.5, 22.9, 0], [23, 26.9, 1], [28, 22.9, 2]]) d.thing('kienhang', x * T, y * T, {look});
     d.s.dg.hunt.dark = 0.5;
 
-    let shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k % 4])); yield; } })());
+    let shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k])); yield; } })());
     // The time: six seconds are a minute on every watch. In the last stretch it is 18:05 all along.
     let run = false, all = bag.tinh ? 210 : 180, left = all, last = false, woke = 0, laps = 0; const awake = new Set();
     const face = () => { const m = last ? 1 : Math.max(1, Math.ceil(left / 6)), at = 18 * 60 + 6 - m; return Math.floor(at / 60) + ':' + String(at % 60).padStart(2, '0'); };
@@ -341,7 +367,7 @@
     const safe = d.heroes.map(() => 0), seated = h => mine.some(q => gap(q, h) < 46);
     const punch = h => {
       const k = d.heroes.indexOf(h); if (safe[k] > t.clock) return; safe[k] = t.clock + 3;
-      d.e.emit('bamlo', h, k); d.e.emit('dubam', h, k, 'BẤM LỖ'); h.hp = Math.max(1, h.hp - h.maxHp * 0.22); h.invuln = Math.max(h.invuln || 0, 1); lay(d, h, mine[k % 4]);
+      d.e.emit('bamlo', h, k); d.e.emit('dubam', h, k, 'BẤM LỖ'); h.hp = Math.max(1, h.hp - h.maxHp * 0.22); h.invuln = Math.max(h.invuln || 0, 1); lay(d, h, mine[k]);
       t.bark('soatve', pick(['Quý khách rời ghế. Bấm một lỗ.', 'Mời quý khách về đúng ghế.', 'Vé này sắp hết chỗ bấm rồi.'])); lose(10);
     };
     let man = null, lamp = null, blind = true;
@@ -356,7 +382,7 @@
       run = false; blown = true; laps++; bag.lap = Math.min(99, (bag.lap || 0) + 1); away(); t.shush();
       for (let k = 0; k < 5; k++) d.e.emit('boom', {x: (26 + k * 9) * T, y: P.than.y + (1 + k % 3) * T}, -1, '');
       d.e.emit('no07', P.thung, -1); cabin.shake = 1; yield* t.wait(0.35); yield* t.lids(1, 0.12);
-      shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k % 4])); yield; } })());
+      shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k])); yield; } })());
       d.heal(1); cabin.shake = 0; all = left = last ? 50 + laps * 10 : 130; yield* t.wait(1);
       d.e.emit('chuong', P.than, -1); yield* t.say('loamay', laps > 1 ? 'Kính chào quý khách. Lại là quý khách.' : 'Kính chào quý khách. Chuyến bay 07 xin phép được bay lại.');
       yield* t.wake(0.45); if (laps < 2) yield* t.say('toi', 'Mình vừa… nổ tung. Vậy mà vẫn ngồi đây, vẫn nhớ hết.'); else t.bark('toi', 'Lần nữa. Lần này nhanh hơn.');
@@ -383,7 +409,7 @@
 
     // The first count. Everybody sits, he comes out of the dark, and he is one too many.
     ring(); t.bark('loamay', 'Xin quý khách ngồi yên tại ghế. Chúng tôi soát vé.');
-    const w = t.v.plates = {list: mine.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 4, r: 46, look: 'ghengoi'};
+    const w = t.v.plates = {list: mine.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: n, r: 46, look: 'ghengoi'};
     for (let s = 6; s > 0; s -= t.dt) { if (t.stand(w)) s = Math.min(s, 0.8); t.goal('Về ghế! · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on)); yield; }
     enter(44 * T, 300); blind = false; t.goal('Ngồi yên cho tới khi ông ấy đi qua');
     const says = [[47, '…mười hai. Mười ba.'], [52, 'Mười bảy. Mười tám.'], [57, 'Mười chín. Hai mươi.']]; let said = 0;
@@ -392,7 +418,7 @@
     yield* t.wait(0.5); t.bark('soatve', 'Hai mươi mốt.', 1.6); yield* t.wait(1.7);
     man.a = Math.PI; t.bark('soatve', 'Dư một.', 1.8); yield* t.wait(1.9);
     man.to = {x: 40 * T, y: man.y}; man.pace = 300; yield* t.until(() => !man || !man.to || man.x < 46 * T); away(); t.v.plates = null; blind = true;
-    yield* t.say('toi', 'Hai mươi cái ghế, ghế nào cũng có người. Ông ấy đếm ra hai mươi mốt.', 'Vậy người dư ngồi ở đâu?');
+    yield* t.say('toi', 'Tụi mình {n}, khách ngủ ' + t.so(rest) + '. Hai mươi ghế, đủ hai mươi người.', 'Ông ấy đếm ra hai mươi mốt. Vậy người dư ngồi ở đâu?');
 
     // Then the cabin is theirs between two rounds of his. Two ways to go, in any order.
     run = true;
@@ -430,25 +456,25 @@
     goal();
     yield* t.until(() => last && !t.held);
 
-    // Forty-five seconds: two levers by the back door, and sixteen people who do not know.
+    // Forty-five seconds: two levers by the back door, and everybody else who does not know. Two pull, the others of the party wake people.
     away(); left = all = 45; run = true; ring(); cabin.dark = cabin.red = 1; d.e.emit('no07', P.thung, -1, 1);   // 1: only heard
-    t.note('Cửa sau có hai cái cần. Còn kịp thì lay khách dậy: họ sẽ nhớ mặt bạn'); t.bark('loamay', 'Bây giờ là 18 giờ 05. Quý khách sắp tới nơi.');
+    const share = 'Hai người gạt cần, ' + (n > 4 ? 'mấy người còn lại' : 'hai người kia') + ' lay khách dậy: họ sẽ nhớ mặt'; t.note(share); t.bark('loamay', 'Bây giờ là 18 giờ 05. Quý khách sắp tới nơi.');
     t.also((function* () {   // he is in no hurry
       yield* t.wait(9);
       for (;;) { if (!blown && run) { t.bark('soatve', 'Quý khách chưa tới nơi. Mời ngồi.'); enter(60.5 * T, 250); man.a = Math.PI; blind = false; man.to = {x: 42 * T, y: man.y}; man.pace = 105; yield* t.until(() => !man || !man.to || blown); if (man && !blown) { man.to = {x: 60 * T, y: man.y}; man.pace = 160; yield* t.until(() => !man || !man.to || blown); } blind = true; away(); cabin.dark = 1; } yield* t.wait(7); }
     })());
     const tell = (who, text) => { t.calls = t.calls.filter(q => q.own); t.bark(who, text); t.calls.at(-1).own = true; };   // these two are heard first, whatever else is called out
-    for (let c = 2; c < 10; c++) {
-      const pair = [2 * c, 2 * c + 1].map(k => seats[k]), x = pair[0].x;
-      t.put({x, y: P.than.y + 2 * T, act: 'Lay khách dậy', secs: 0.8, r: 58, run: function* () {
+    for (let c = n >> 1; c < 10; c++) {
+      const pair = [2 * c, 2 * c + 1].filter(k => k >= n).map(k => seats[k]), x = pair[0].x;
+      t.put({x, y: P.than.y + 2 * T, act: 'Lay khách dậy', secs: 0.8, crew: 2.4, r: 58, run: function* () {
         d.e.emit('laydong', {x, y: P.than.y + 2 * T}, -1); const na = pair.some(q => q.n === 9), cold = pair.some(q => q.n === 12);
         for (const q of pair) { awake.add(q.n); woke++; const kind = WAKES[q.who] || 'khacha', f = t.folk(kind === 'bena' ? 'bena' : 'khach', q.x, q.y + (q.n % 2 ? 40 : -40), {kind, speed: kind === 'bacu' ? 160 : 190, wing: true}); q.who = 0; t.also((function* () { f.jump = 0.35; yield* t.wait(0.4); yield* t.walk(f, f.x, P.than.y + 2 * T, 190); yield* t.walk(f, P.cua.x + roll(-30, 60), P.cua.y + roll(0, 30), 230); })()); }
         if (na) { bag.na = 1; tell('bena', 'Ngoại ơi dậy! Mình sắp được coi biển thật rồi, khỏi coi tranh con vẽ nữa!'); } else if (cold) tell('khach', 'Hắt xì! Bạn đọc thẻ của tôi rồi hả? Tôi viết đó!'); else if (!t.calls.length) t.bark('khach', pick(['Hả? Tới nơi chưa?', 'Tôi mơ thấy cháy…', 'Cảm ơn! Tôi nhớ mặt bạn rồi!', 'Bịt mắt này đâu phải của tôi?']));
       }});
     }
-    yield* t.together('Gạt hai cần cửa sau', [P.can0, P.can1], {secs: 2.6, r: 50, look: 'can', note: 'Còn kịp thì lay khách dậy: họ sẽ nhớ mặt bạn'});
-    run = false; cabin.open = 1; cabin.dark = 0; d.e.emit('cuabay', P.cua, -1); away(); t.unbar(watch); bag.ban = Math.min(4, Math.floor(awake.size / 4)); t.v.spots = []; t.shush();
-    if (awake.size) t.bark('toi', awake.size >= 16 ? 'Dậy hết rồi! Không sót một ai!' : awake.size + ' người đã tỉnh. Số còn lại… mong họ kịp.'); else t.bark('toi', 'Không kịp gọi ai hết. Nhảy thôi!');
+    yield* t.together('Gạt hai cần cửa sau', [P.can0, P.can1], {secs: 2.6, r: 50, look: 'can', note: share});
+    run = false; cabin.open = 1; cabin.dark = 0; d.e.emit('cuabay', P.cua, -1); away(); t.unbar(watch); bag.ban = Math.min(4, Math.floor(awake.size / rest * 4)); t.v.spots = []; t.shush();
+    if (awake.size) t.bark('toi', awake.size >= rest ? 'Dậy hết rồi! Không sót một ai!' : t.So(awake.size) + ' người đã tỉnh. Số còn lại… mong họ kịp.'); else t.bark('toi', 'Không kịp gọi ai hết. Nhảy thôi!');
     t.goal('Nhảy!', P.cua);
     yield* t.use({...P.cua, act: 'Nhảy khỏi máy bay', r: 74}); d.e.emit('gio', P.cua, -1, 1);
     yield* t.lids(1, 0.45); yield* t.turn(2);
@@ -457,7 +483,7 @@
   // ==== Chương 3 · Bốn Chỗ ==================================================================================
   // The island of Chạy Bo with five parties. Nobody has to win: two of three places are enough to understand it.
   S.dao3 = function* (t) {
-    const s = t.s, e = t.e, me = t.me, bag = t.bag, P = e.party = new Squads(e), mine = me.team, loops = bag.loops || 0, kin = Math.min(4, bag.ban || 0);
+    const s = t.s, e = t.e, me = t.me, bag = t.bag, n = t.many, over4 = n - 4, P = e.party = new Squads(e), mine = me.team, loops = bag.loops || 0, kin = Math.min(4, bag.ban || 0);
     const up = () => P.of(mine).some(p => p.alive), over = () => s.phase === 'end' || !up(), speak = (who, ...l) => l.forEach(x => t.bark(who, x));
     P.flares[mine] = Squads.RULES.flares + Math.min(2, loops); P.kin = new Set(P.names.filter(n => n !== mine).slice(0, kin)); P.v.mine = mine;
     // The match closes itself when one party is left, or the clock runs out: still standing is good enough.
@@ -488,7 +514,11 @@
     if (!over()) {
       t.shush(); e.emit('chuong', me, -1);
       yield* t.say('loadao', 'Bây giờ là 18 giờ 06 phút. Kính chào quý khách đã xuống đảo.', 'Thuyền về có bốn chỗ. Đội cuối cùng được lên. Chơi cho đẹp nhé.');
-      if (!loops) yield* t.say('toi', 'Năm đội, bốn chỗ. Đội nào cũng vừa nghe y như mình.', 'Khoan. “Cho đẹp nhé”… Mình đọc chữ này ở đâu rồi?');
+      if (over4 > 0) yield* t.say('loasoat', 'Đội {n} người. Thuyền bốn chỗ. Dư ' + t.so(over4) + '.');
+      if (!loops) {
+        if (over4 > 0) yield* t.say('ban', 'Vậy thắng hết cả đảo thì đội mình vẫn phải bỏ lại ' + t.so(over4) + ' đứa. Ai ở lại?'); else yield* t.say('ban', 'Bốn chỗ, đúng bốn đứa mình. Nghe mà muốn giành liền.');
+        yield* t.say('toi', 'Đội nào cũng vừa nghe y như mình. Vậy là đội nào cũng sắp bắn.', 'Khoan. “Cho đẹp nhé”… Mình đọc chữ này ở đâu rồi?');
+      }
     }
 
     let found = 0, sao = null, asked = false; const left = [];
@@ -516,9 +546,9 @@
       speak('bodam', 'Alo. Đừng bắn. Tôi không có súng, cũng không có vé.'); yield* t.wait(3.2); if (over()) return;
       const h = P.lead(mine) || me, a = roll(0, TAU); sao = t.folk('sao', clamp(h.x + Math.cos(a) * 420, 60, e.worldW - 60), clamp(h.y + Math.sin(a) * 420, 60, e.worldH - 60), {name: 'Sáo', near: 70, speed: 160, follow: () => P.lead(mine)});
       yield* t.until(() => { const q = P.lead(mine); return over() || q && gap(q, sao) < 130; }, 12); if (over() || found >= 2) return;
-      const k = yield* t.ask('sao', 'Tôi là Sáo. Tôi biết đường tới chỗ phát loa. Cho tôi đi cùng được không?', [{t: 'Đi cùng tụi tôi', s: 'Đội thành năm người, cái loa sẽ đếm'}, {t: 'Bạn đi trước dẫn đường đi', s: 'Đội vẫn bốn người, đảo yên hơn'}]);
+      const k = yield* t.ask('sao', 'Tôi là Sáo. Tôi biết đường tới chỗ phát loa. Cho tôi đi cùng được không?', [{t: 'Đi cùng tụi tôi', s: 'Đội thành ' + t.so(n + 1) + ' người, cái loa sẽ đếm'}, {t: 'Bạn đi trước dẫn đường đi', s: 'Đội vẫn {n} người, đảo yên hơn'}]);
       asked = true; bag.sao = k === 0 ? 1 : 0;
-      if (k === 0) { speak('sao', t.knows('anh') ? 'Bạn nhìn cái tai nghe hoài. Ừ. Người trong tấm ảnh là tôi.' : 'Cảm ơn. Lâu lắm rồi không ai cho tôi đi cùng.'); speak('loasoat', 'Đội bốn người mà có năm cái bóng. Dư một. Mời các đội ghé xem.'); P.called = mine; yield* t.wait(32); P.called = ''; }
+      if (k === 0) { speak('sao', t.knows('anh') ? 'Bạn nhìn cái tai nghe hoài. Ừ. Người trong tấm ảnh là tôi.' : 'Cảm ơn. Lâu lắm rồi không ai cho tôi đi cùng.'); speak('loasoat', 'Đội {n} người mà có ' + t.so(n + 1) + ' cái bóng. Dư một. Mời các đội ghé xem.'); P.called = mine; yield* t.wait(32); P.called = ''; }
       else { speak('sao', 'Ừ. Vậy tôi đi trước, gặp nhau ở chân tháp.'); sao.follow = null; const q = P.lead(mine) || me, b = Math.atan2(sao.y - q.y, sao.x - q.x) || 1; sao.wing = true; yield* t.walk(sao, clamp(sao.x + Math.cos(b) * 900, 60, e.worldW - 60), clamp(sao.y + Math.sin(b) * 900, 60, e.worldH - 60), 260); t.gone(sao); }
     })());
     t.also((function* () { yield* t.until(() => P.v.flares < 1 || over()); if (!over()) speak('toi', 'Hết pháo hiệu rồi. Đứng sát nhau vào.'); })());
@@ -549,10 +579,10 @@
     {ask: 'Hai mươi người trên đảo. Vì sao phải giành nhau bốn chỗ?', proof: 'ghe12', by: 'Nhật ký ghế 12, bức tranh sáp màu',
       say: ['Không phải giành. Thuyền quay lại được, năm chuyến là đủ', 'Vì chỉ đội mạnh nhất mới xứng đáng', 'Vì đảo hết đồ ăn rồi'], then: ['Năm chuyến… Năm lần bốn là hai mươi.', 'Họ dặn tôi canh đúng bốn chỗ. Ít người về thì ít người kể.', 'Rồi họ quên luôn cả tôi.']},
     {ask: 'Hai mươi cái ghế đều có người. Ông đếm ra hai mươi mốt. Ai là người dư?', proof: 'anh', by: 'Tấm ảnh, và câu đếm trên máy bay',
-      say: ['Là ông. Ông đếm luôn cả mình', 'Là Sáo, người không có vé', 'Là bốn đứa tụi tôi'], then: []}
+      say: ['Là ông. Ông đếm luôn cả mình', 'Là Sáo, người không có vé', 'Là {n} đứa tụi tôi'], then: []}
   ];
   S.dao4 = function* (t, d) {
-    const P = d.pt, bag = t.bag, hunt = d.s.dg.hunt, boat = d.thing('thuyen', P.thuyen.x, P.thuyen.y, {n: 0}), tower = d.thing('thap', P.thap.x, P.thap.y + 60, {lit: 1}), tape = d.thing('mayghi', P.may.x, P.may.y + 6, {on: 1}); d.thing('micro', P.mic.x, P.mic.y - 14, {on: 0}); d.thing('caubien', P.ben.x, P.ben.y + 62);
+    const P = d.pt, bag = t.bag, n4 = Math.max(4, t.many), over = n4 - 4, hunt = d.s.dg.hunt, boat = d.thing('thuyen', P.thuyen.x, P.thuyen.y, {n: 0}), tower = d.thing('thap', P.thap.x, P.thap.y + 60, {lit: 1}), tape = d.thing('mayghi', P.may.x, P.may.y + 6, {on: 1}); d.thing('micro', P.mic.x, P.mic.y - 14, {on: 0}); d.thing('caubien', P.ben.x, P.ben.y + 62);
     const poles = [0, 1, 2, 3].map(k => d.thing('cotloa', P['cot' + k].x, P['cot' + k].y, {on: 1})); hunt.dark = 0.9;
     const sao = t.folk('sao', P.sao.x, P.sao.y, {name: 'Sáo', near: 76, speed: 150}), loud = (...l) => l.forEach(x => t.bark('loasoat', x));
     yield* t.wait(1); d.e.emit('chuong', P.sao, -1);
@@ -562,18 +592,23 @@
     yield* t.say('toi', t.knows('bang') ? 'Cuộn băng đó… là giọng của bạn.' : 'Khoan đã. Giọng trên loa… là giọng của bạn.'); t.find('bang');
     yield* t.say('sao', 'Ừ. Năm đó tôi mười chín, trông cái đài này. Máy bay cất cánh từ bãi cỏ sau lưng tháp.', 'Chiều đó ông phi công đi bộ tới đây, một mình, dù còn vác trên vai.', 'Ông ta đưa tôi tờ giấy: thấy dù bung thì đọc y nguyên. Rồi lấy chiếc thuyền kia đi mất.');
     yield* t.say('sao', 'Tôi đọc. Tôi tưởng mình đang cứu người. Dưới bãi họ bắn nhau giành bốn chỗ.', 'Rồi sương xuống. Không vé nào được bấm “Tới nơi”, nên ngày hôm đó không chịu hết.');
-    yield* t.look('ve', 'sao', 'Người mời bốn bạn tới đây cũng là tôi. Lá thư đầu tiên tôi ghi: “Cứu chúng tôi”.', 'Không ai tới. Năm sau tôi ghi: “Nghỉ mát miễn phí”. Từ đó năm nào cũng có người tới.');
-    yield* t.say('sao', 'Ai lên thuyền về được thì quên hết. Bốn tấm vé lại trôi về túi thư, chờ bốn người khác.', bag.lan ? 'Bạn cũng vậy đó. Tôi nhớ mặt bạn. Bạn thì không.' : 'Tôi chưa từng có vé, nên tôi không quên được gì.');
-    const k = yield* t.ask('sao', 'Thuyền ở ngay kia, vừa đúng bốn chỗ. Bốn bạn về được ngay bây giờ. Hay là… lên tháp với tôi?', [{t: 'Lên tháp, nói lại cho đúng', s: 'Người Soát Vé đang canh ở đó'}, {t: 'Lên thuyền về nhà', s: 'Đủ bốn chỗ. Những người khác ở lại'}]);
+    yield* t.look('ve', 'sao', 'Người mời {n} bạn tới đây cũng là tôi. Lá thư đầu tiên tôi ghi: “Cứu chúng tôi”.', 'Không ai tới. Năm sau tôi ghi: “Nghỉ mát miễn phí”. Từ đó năm nào cũng có người tới.');
+    yield* t.say('sao', 'Ai lên thuyền về được thì quên hết. Vé của họ trôi về túi thư, chờ người khác.', 'Lần này trong túi có đúng {n} tấm. Nên tới đây có đúng {n} người.', bag.lan ? 'Bạn cũng vậy đó. Tôi nhớ mặt bạn. Bạn thì không.' : 'Tôi chưa từng có vé, nên tôi không quên được gì.');
+    const k = yield* t.ask('sao', over ? 'Thuyền ở ngay kia. Bốn chỗ, mà bạn có {n} người. Bốn người về liền bây giờ? Hay cả đội lên tháp với tôi?' : 'Thuyền ở ngay kia, vừa đúng bốn chỗ. Bốn bạn về được ngay bây giờ. Hay là… lên tháp với tôi?',
+      [{t: 'Lên tháp, nói lại cho đúng', s: 'Người Soát Vé đang canh ở đó'}, over ? {t: 'Bốn người lên thuyền', s: t.So(over) + ' người trong đội phải ở lại'} : {t: 'Lên thuyền về nhà', s: 'Đủ bốn chỗ. Những người khác ở lại'}]);
 
     if (k === 1) {   // the short way home
-      t.goal('Lên thuyền', P.ben); yield* t.say('sao', 'Ừ. Ai cũng chọn vậy. Tôi không trách đâu.');
+      t.goal('Lên thuyền', P.ben); yield* t.say('sao', over ? 'Ừ. Vậy ai đi, ai ở? Tôi không chọn giùm được đâu.' : 'Ừ. Ai cũng chọn vậy. Tôi không trách đâu.');
       const man = t.folk('soatve', P.ben.x + 96, P.ben.y - 6, {sheet: 'q', kind: 'soatve', name: 'Người Soát Vé', big: true}); man.a = Math.PI;
       yield* t.together('Bước xuống thuyền', [[-1, 0], [0, 0], [1, 0], [0, -1]].map(([a, b]) => ({x: P.ben.x + a * 62, y: P.ben.y + 10 + b * 60})), {secs: 1.6, look: 'ghe'});
-      d.e.emit('bamlo', man, -1); yield* t.say('soatve', 'Một. Hai. Ba. Bốn. Đủ bốn.', 'Đi cho đẹp nhé.');
-      boat.n = 4; for (const h of d.heroes) h.away = true; yield* t.lids(1, 2); t.gone(man);
+      const seat = [...d.heroes].filter(h => h.alive).sort((a, b) => gap(a, P.ben) - gap(b, P.ben)).slice(0, 4);   // whoever stood there; the others watch it go
+      d.e.emit('bamlo', man, -1); yield* t.say('soatve', 'Một. Hai. Ba. Bốn. Đủ bốn.', over ? 'Dư ' + t.so(over) + '. Mời quý khách dư về lại nhà khách. Mai có chuyến.' : 'Đi cho đẹp nhé.');
+      boat.n = 4; for (const h of over ? seat : d.heroes) h.away = true;
+      if (over) { const x0 = P.thuyen.x; for (let u = 0; u < 1; u += t.dt / 1.6) { boat.x = x0 - u * u * 620; yield; } yield* t.say('ban', 'Họ… quên vẫy tay luôn rồi.'); }
+      yield* t.lids(1, 2); t.gone(man);
+      if (over) yield* t.say('nhiemvu', 'Hôm sau, chiếc thuyền quay lại chở nốt ' + t.so(over) + ' người kia. Thuyền quay lại được mà.', 'Chỉ là lúc đó không còn ai nhớ, để mà nhận ra điều đó.');
       yield* t.say('nhiemvu', 'Ra khỏi sương, có người hỏi: đi nghỉ vui không? Không ai trả lời được. Không ai nhớ gì.');
-      t.close('Thuyền cập bến với bốn người quên sạch mọi chuyện. Trên bàn Cô Mận có một phong bì mới, bên trong là bốn tấm vé. Nét chữ trên vé nhìn quen quen. Việc này vẫn chưa xong.', 'bon', false);
+      t.close((over ? 'Thuyền cập bến hai lần, chở về {n} người quên sạch mọi chuyện.' : 'Thuyền cập bến với bốn người quên sạch mọi chuyện.') + ' Trên bàn Cô Mận có một phong bì mới, bên trong là {n} tấm vé. Nét chữ trên vé nhìn quen quen. Việc này vẫn chưa xong.', 'bon', false);
       d.finish('thang'); return;
     }
 
@@ -595,7 +630,8 @@
     // Three rounds. What ends each of them is a sentence, not a bullet.
     const boss = d.chief('soatve', P.san.x, P.san.y - 90); boss.spare = true; let n = 0;
     // However hard he is hit: a round ends at its line, and only a sentence opens the next one.
-    t.also((function* () { while (!boss.gone && !boss.yielded && n < 2) { boss.p.hp = Math.max(boss.p.hp, Math.ceil(boss.p.maxHp * [0.655, 0.322][n])); yield; } })());
+    // And he does not fall before the party has once shared too few seats: what they told him, done.
+    t.also((function* () { while (!boss.gone && !boss.yielded && !(n >= 2 && boss.shared)) { boss.p.hp = Math.max(boss.p.hp, Math.ceil(boss.p.maxHp * [0.655, 0.322, 0.12][Math.min(n, 2)])); yield; } })());
     const mic = d.things('micro')[0]; hunt.dark = 0.8; t.goal('Chặn Người Soát Vé'); t.note('Vòng có số trên sàn là ghế: mỗi người một ghế');
     d.onWipe = () => { if (t.v.plates?.look === 'ghe') t.v.plates = null; };
     const speech = function* () {
@@ -614,7 +650,7 @@
     while (n < 2) {
       yield* t.until(() => boss.deaf || boss.yielded || boss.gone); if (!boss.deaf) break;
       if (n === 0) yield* t.say('soatve', 'Quy định là quy định!', 'Tôi không nghe. Tôi chỉ đếm.'); else t.bark('soatve', 'Tôi không nghe. Tôi không nghe!');
-      yield* speech(); t.v.note = ''; boss.deaf = false; t.bark('sao', n === 1 ? 'Nghe kìa! Ngoài bãi bớt súng rồi!' : 'Ngoài bãi im hẳn. Họ đang nghe bạn nói đó.'); d.heal(0.4); t.goal(n === 1 ? 'Ông ấy khựng lại rồi. Đánh tiếp!' : 'Một hồi nữa thôi');
+      yield* speech(); t.v.note = ''; boss.deaf = false; t.bark('sao', n === 1 ? 'Nghe kìa! Ngoài bãi bớt súng rồi!' : 'Ngoài bãi im hẳn. Họ đang nghe bạn nói đó.'); d.heal(0.4); t.goal(n === 1 ? 'Ông ấy khựng lại rồi. Đánh tiếp!' : 'Một hồi nữa thôi'); t.note(n === 1 ? 'Vòng có số là ghế: mỗi người một ghế' : 'Ghế ít hơn người: ngồi một nhịp rồi nhường cho bạn');
     }
     yield* t.until(() => boss.yielded || boss.gone);
     while (n < 3) yield* speech();
@@ -628,24 +664,29 @@
     yield* t.look('vetrao', 'soatve', 'Vé này… còn một ô chưa bấm. “Tới nơi.”', 'Bảy năm rồi, tôi chưa được bấm ô đó cho ai hết.');
     man.act = 'dung';
 
-    // The fog lifts. Sixteen people, one boat, four trips; the fifth with the places of whoever plays; and a sixth.
+    // The fog lifts. One boat, five trips: everybody else, then the places of whoever plays (their cases sit there); and a sixth.
     for (let u = hunt.dark; u > 0.12; u -= t.dt * 0.42) { hunt.dark = u; yield; }
     hunt.dark = 0; d.e.emit('suongtan', P.san, -1);
     yield* t.say('sao', 'A lô. Tôi là Sáo. Lần này tôi nói lời của mình.', 'Thuyền có bốn chỗ. Thuyền quay lại năm lần. Không ai phải đánh ai hết. Ra bến đi, ai cũng về.');
     const crowd = ['bena', 'bacu', 'khacha', 'khachb', 'khacha'].map((kind, i) => t.folk('khach', P.ben.x - 110 + i * 56, P.ben.y - 110 - (i % 2) * 40, {kind, name: kind === 'bena' ? 'Bé Na' : kind === 'bacu' ? 'Bà Ngoại' : '', speed: 120, wing: true}));
     t.v.look = {x: P.ben.x + 60, y: P.ben.y + 20}; yield* t.wait(1.2);
+    // The lamp of the other job (tales-light.js: pho): it has gone round for this plane every night for seven years.
+    yield* t.say('sao', 'Sương mỏng rồi. Đằng xa có ngọn đèn cứ quét đều đều. Nhắm nó mà chèo là tới bờ.');
+    if (t.past('pho')) yield* t.say('toi', 'Đèn của ông Sáu ở Mũi Gió. Đêm nào ông cũng chừa một vòng cho chuyến 07.');
+    const rest = 20 - n4; let cased = false;
     for (let trip = 1; trip <= 5; trip++) {
-      boat.n = trip > 4 ? 5 : 4; t.goal('Chuyến thứ ' + ['nhất', 'hai', 'ba', 'tư', 'năm'][trip - 1] + (trip > 4 ? ' · chừa bốn chỗ của bốn bạn' : ' · ' + trip * 4 + '/16 người đã về'));
+      const home = Math.min(rest, trip * 4), on = Math.max(0, home - (trip - 1) * 4);   // so many people in it, a case on every other place
+      boat.n = on || 5; t.goal('Chuyến thứ ' + ['nhất', 'hai', 'ba', 'tư', 'năm'][trip - 1] + ' · ' + (on ? home + '/' + rest + ' người đã về' : 'chỗ của {n} bạn'));
+      if (on < 4 && !cased) { cased = true; t.bark('sao', '{N} bạn về bằng cổng được, nên tôi chất {n} cái vali lên chỗ của {n} bạn rồi đó.', 2.8); }
       if (trip === 1) crowd.slice(2).forEach(f => t.also((function* () { yield* t.walk(f, P.ben.x, P.ben.y + 20, 200); t.gone(f); })()));
       if (trip === 2) t.bark('bena', bag.na ? 'Biển thật kìa! Nó nhúc nhích! Con nói mà!' : 'Ủa. Biển biết nhúc nhích hả?', 2.6);
       if (trip === 3) for (const f of crowd.slice(0, 2)) t.also((function* () { yield* t.walk(f, P.ben.x, P.ben.y + 20, 150); t.gone(f); })());
-      if (trip === 5) t.bark('sao', 'Bốn bạn về bằng cổng được, nên tôi chất bốn cái vali lên chỗ của bốn bạn rồi đó.', 2.8);
       const x0 = P.thuyen.x; for (let u = 0; u < 1; u += t.dt / 0.8) { boat.x = x0 - u * u * 620; yield; } boat.n = 0; for (let u = 1; u > 0; u -= t.dt / 0.55) { boat.x = x0 - u * u * 620; yield; } boat.x = x0; d.e.emit('sup', {x: x0, y: P.thuyen.y}, -1);
     }
     t.goal(''); t.v.look = {x: sao.x, y: sao.y}; yield* t.wait(0.8);   // everybody looks at Sáo
     sao.kind = 'saodai'; sao.a = Math.PI / 2; d.e.emit('lonlen', sao, -1); yield* t.wait(1.1);
     yield* t.say('saodai', 'Tóc tôi… Bảy năm dài ra trong một hơi thở. Họ có vé, họ sống mãi có một ngày.', 'Tôi không có vé, nên tôi hai mươi sáu tuổi rồi nè.', 'Chuyến thứ sáu chỉ có một khách. Để tôi chở ông ấy về.');
-    yield* t.look('tranhthu', 'saodai', 'Bé Na gửi bạn bức tranh. Em nói giờ em khỏi cần cửa sổ giả nữa.', 'Sau tranh có kẹp mảnh giấy tím. Không phải của em ấy. Cũng không phải của tôi.'); t.shard(); t.earn('Đưa đủ hai mươi mốt người về', 30); t.v.look = null;
+    yield* t.look('tranhthu', 'saodai', 'Bé Na gửi mấy bạn bức tranh. Em nói giờ em khỏi cần cửa sổ giả nữa.', 'Sau tranh có kẹp mảnh giấy tím. Không phải của em ấy. Cũng không phải của tôi.'); t.shard(); t.earn('Đưa đủ hai mươi mốt người về', 30); t.v.look = null;
     tower.lit = 0;
     t.close(bag.na ? 'Năm chuyến thuyền, không ai phải giành. Bé Na ngồi mũi thuyền cạnh bà ngoại, thò tay xuống nước suốt dọc đường. Chuyến thứ sáu chở một người soát vé. Tới bờ, ông tự bấm ô cuối cùng trên vé mình: Tới nơi.' : 'Năm chuyến thuyền, không ai phải giành. Chuyến thứ sáu chở một người soát vé, tay cầm chiếc vé đầu tiên trong đời. Tới bờ, ông tự bấm ô cuối cùng: Tới nơi.', 'that', true);
     t.goal('Xong việc! Bước vào cổng để về Hội', P.san); d.openGate({x: P.san.x + 150, y: P.san.y + 20});

@@ -54,9 +54,9 @@
   }, HEROES = Object.keys(JOBS);
   // Before you are anybody the hall is only looked at: tap a hero, and that one steps out to here.
   const out = id => JOBS[id].use || [JOBS[id].x, JOBS[id].y - 16];
-  // Before the gate: your own place first, then one for everybody who comes along. A trip needs as many
-  // people here as its rank says (Quests.RANKS need).
-  const PADS = [[DOOR, 240], [DOOR - 50, 264], [DOOR + 50, 264], [DOOR, 294]];
+  // Before the gate: your own place first, then one for everybody who comes along (Quests.PARTY). A trip
+  // needs as many people here as its rank says (Quests.RANKS need); the back rows show when they are wanted.
+  const PADS = [[DOOR, 240], [DOOR - 50, 264], [DOOR + 50, 264], [DOOR, 294], [DOOR - 48, 316], [DOOR + 48, 316], [DOOR, 342], [DOOR, 386]];
   const ORDER = [...HEROES].sort((a, b) => JOBS[a].x - JOBS[b].x);   // from left to right, for the arrow keys
   // Whose feet are nearest to a point of the floor somebody has tapped. slack: how far off a finger may be.
   function heroAt(x, y, slack = 8) {

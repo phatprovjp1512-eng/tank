@@ -62,7 +62,7 @@ def ticket(p, x, y, w, rot, note=None, guest=None, flat='#f7dfae', dark='#d9ab68
         a = at(.862, .60); p.line(oval(*a, h * .20, h * .215), 1.5, '#c07a3c', (.9, .9)); write(p, *at(.862, .545), 'TỚI', h * .100, '#a85f2a', PRINT, h * .024, rot, True); write(p, *at(.862, .700), 'NƠI', h * .100, '#a85f2a', PRINT, h * .024, rot, True)
     else:
         write(p, *at(.88, .70), '07', h * .26, '#c07a3c', PRINT, h * .05, rot, True)
-    write(p, *at(.06, .43), '7 THÁNG 7 · GHẾ 1-4', h * .088, '#6a4634', PRINT, h * .018, rot)
+    write(p, *at(.06, .43), '7 THÁNG 7 · ĐỦ CHỖ', h * .088, '#6a4634', PRINT, h * .018, rot)
     if note:
         write(p, *at(.075, .74), note, h * .160, BLUE, NOTE, h * .027, rot - 2); a, b, c = at(.08, .85), at(.34, .81), at(.62, .79); p.line([a, b, c], 1.5, BLUE, (.6, .05))
     if guest:

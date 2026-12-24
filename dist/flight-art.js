@@ -104,14 +104,14 @@ Object.assign(P, {
     switch (q.k) {
       case 'phong': case 'than': case 'buonglai': case 'caubien': return;   // painted with the ground
       // ---- Room 4
-      case 'giuong': put(x, y - 30, 120, () => goods(c, 'giuong', x, y, 37, 47)); put(x, y + 24, 120, () => goods(c, 'chan', x, y, 37, 7)); return;
+      case 'giuong': { const xep = q.n > 3 ? 'xep' : ''; put(x, y - 30, 120, () => goods(c, 'giuong' + xep, x, y, 37, 47)); put(x, y + 24, 120, () => goods(c, 'chan' + xep, x, y, 37, 7)); return; }
       case 'chaucay': stand('chaucay' + (q.heo ? 1 : 0), 40, 96); return;
       case 'bantiep': stand('bantiep', 70, 82, -28); return;
       case 'khaykhan': put(x, y + 12, 120, () => { goods(c, 'khaykhan', x, y + 12, 32, 66); steam(c, x, y - 48, quiet ? 1 : t, 1, 4, '#e6dcff'); }); return;
-      case 'vali': stand('vali4', 99, 77, 18); return;
-      case 'tra': put(x, y, 80, () => { goods(c, 'tra4', x, y, 30, 26); steam(c, x, y - 22, quiet ? 1 : t, 1, 4); }); return;
+      case 'vali': stand('vali' + q.n, 99, 77 + (q.n < 5 ? 0 : q.n < 7 ? 22 : 50), 18); return;   // one for everybody, piled up
+      case 'tra': put(x, y, 80, () => { goods(c, 'tra' + q.n, x, y, 30 + (q.n - 4) * 5.5, 26); steam(c, x, y - 22, quiet ? 1 : t, 1, 4); }); return;
       // ---- The plane
-      case 'ghe': { const seat = q.n <= 4 && s.players.some(p => p.team === 'hero' && !p.away && near(p, q, 30));
+      case 'ghe': { const seat = q.own && s.players.some(p => p.team === 'hero' && !p.away && near(p, q, 30));
         put(x, y - 8, 90, () => { goods(c, 'ghe07' + (q.who || 0), x, y, 30, 38); if (q.who && !quiet) for (let k = 0; k < 2; k++) { const u = (t * .32 + k / 2 + rnd(q.n) * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; this.outlined('z', x + 12 + u * 14, y - 34 - u * 22, '#cfe6ff', 9 + Math.round(u * 5)); c.globalAlpha = 1; } });
         if (seat) put(x, y + 24, 90, () => goods(c, 'ghe076', x, y, 30, 38)); return; }
       case 'thungno': put(x, y + 6, 150, () => { if (q.hot) { const g = c.createRadialGradient(x, y - 44, 8, x, y - 44, 150); g.addColorStop(0, `rgba(255, 170, 60, ${.5 + .16 * Math.sin(t * 9)})`); g.addColorStop(1, 'rgba(255, 120, 40, 0)'); c.fillStyle = g; c.fillRect(x - 150, y - 194, 300, 300); } goods(c, 'thungno' + (q.hot ? 1 : 0), x, y + 6, 70, 94); if (q.hot) steam(c, x, y - 60, quiet ? 1 : t * 1.4, 1, 5, '#ffb45a'); }); return;
@@ -131,7 +131,7 @@ Object.assign(P, {
       }); return;
       case 'mayghi': put(x, y - 8, 160, () => goods(c, 'maiche1', x, y + 6, 70, 134)); put(x, y, 110, () => { goods(c, 'mayghi', x, y, 47, 76); const turn = q.on && !quiet ? t * 2.6 : .4; for (const d of [-17, 17]) { c.save(); c.translate(Math.round(x + d), y - 57); c.rotate(Math.round(turn / (TAU / 24)) * (TAU / 24)); goods(c, 'cuonbang', 0, 0, 14, 14); c.restore(); } if (q.on) { const b = boxAt(c, x, y); b(Math.sin(t * 6) > 0 ? '#ff5a4a' : '#7a2a24', 30, -72, 4, 4); } }); return;
       case 'micro': put(x, y - 8, 160, () => goods(c, 'maiche0', x, y + 10, 70, 134)); put(x, y + 12, 90, () => { if (q.on) { const g = c.createRadialGradient(x, y - 40, 4, x, y - 40, 80); g.addColorStop(0, 'rgba(255, 220, 120, .55)'); g.addColorStop(1, 'rgba(255, 220, 120, 0)'); c.fillStyle = g; c.fillRect(x - 80, y - 120, 160, 160); } goods(c, 'micro', x, y + 12, 17, 66); }); return;
-      case 'thuyen': put(x, y + 20, 160, () => { const up = quiet ? 0 : Math.round(Math.sin(t * 1.8) * 2); c.fillStyle = 'rgba(230, 246, 250, .55)'; for (let k = 0; k < 4; k++) { const u = (t * .3 + k / 4) % 1, w = 70 + u * 60; c.globalAlpha = (1 - u) * .8; c.fillRect(two(x - w), two(y + 30 + u * 16), two(20 + u * 16), 2); c.fillRect(two(x + w - 20), two(y + 30 + u * 16), two(20 + u * 16), 2); } c.globalAlpha = 1; goods(c, q.n && q.n < 5 ? 'thuyen4' : 'thuyen0', x, y + up, 92, 60); if (q.n === 5) goods(c, 'vali4', x, y + up - 2, 99, 77); }); return;
+      case 'thuyen': put(x, y + 20, 160, () => { const up = quiet ? 0 : Math.round(Math.sin(t * 1.8) * 2); c.fillStyle = 'rgba(230, 246, 250, .55)'; for (let k = 0; k < 4; k++) { const u = (t * .3 + k / 4) % 1, w = 70 + u * 60; c.globalAlpha = (1 - u) * .8; c.fillRect(two(x - w), two(y + 30 + u * 16), two(20 + u * 16), 2); c.fillRect(two(x + w - 20), two(y + 30 + u * 16), two(20 + u * 16), 2); } c.globalAlpha = 1; goods(c, 'thuyen' + (q.n || 0), x, y + up, 92, 60); }); return;   // 1 to 4 people, a case on every place left; 5: only cases
     }
     old.trekThing.call(this, q, s, t, put, quiet);
   },

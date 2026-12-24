@@ -1,4 +1,4 @@
-// Hội Thợ Săn: the light work of rank B, for one pair of hands. Finding three lost
+// Hội Thợ Săn: the light work of rank B, for one pair of hands or for eight. Finding three lost
 // things round a lake, carrying a bowl of soup along a windy cape, walking six ducklings home.
 // Same rules as tales.js; nothing in here can really be failed, only done badly.
 (() => {
@@ -33,7 +33,7 @@
     for (let y = 21; y <= 32; y += 2) for (let x = 77; x <= 87; x += 1.2) if ((y < 25 || y > 28 || x > 84.5) && Math.random() < 0.86) stalk(d, x, y);
     for (const [x, y, l] of [[20, 14, ['nhot', 'nhot']], [36, 9, ['nam', 'nhot']], [61, 9, ['nhot', 'nhot', 'doi']], [78, 18, ['nam', 'nam']], [72, 34, ['nhot', 'nhot']], [48, 38, ['nam', 'nhot']], [24, 33, ['nhot', 'doi']]]) d.live(l, {x: x * T, y: y * T}, 1);
     yield* t.wait(0.4);
-    yield* t.say('rua', 'Ta đi dạo một vòng hồ, về tới nhà thì thiếu ba món: cây gậy, gói trà, với cặp kính.', 'Chỗ nào ta ghé, ta có ghi lại cả. Mà lúc ghi không đeo kính, thành ra câu đố hồi nào không hay.');
+    yield* t.say('rua', 'Ta đi dạo một vòng hồ, về tới nhà thì thiếu ba món: cây gậy, gói trà, với cặp kính.', 'Trà sen đó để mang cho một ông bạn già hay đứng ngoài đền. Ổng gác đêm mà.', 'Chỗ nào ta ghé, ta có ghi lại cả. Mà lúc ghi không đeo kính, thành ra câu đố hồi nào không hay.');
     const LOST = [['gay', 'cây gậy', 'CÂY GẬY'], ['tra', 'gói trà', 'GÓI TRÀ SEN'], ['bao', 'cặp kính', 'BAO KÍNH']];
     let wrong = 0, purple = 0;
     for (let n = 0; n < 3; n++) {
@@ -66,22 +66,22 @@
       yield* t.wait(0.4);
     }
     function* well() {   // the purple slip is at the bottom, whoever looks twice gets it
-      yield* t.wait(1); t.bark('toi', 'Khoan, dưới đáy giếng có gì tim tím…');
-      t.put({x: P.gieng.x + 46, y: P.gieng.y + 40, act: 'Thả gàu xuống vớt', secs: 1.4, r: 78, run: function* () { yield* t.say('thu', 'Một mảnh thư tím, khô ráo, như chưa hề ở dưới nước.'); t.shard(); }});
+      yield* t.wait(1); t.bark('toi', 'Khoan, dưới đáy giếng có gì tim tím… Mà giếng gì sâu dữ, nhìn không thấy đáy.');
+      t.put({x: P.gieng.x + 46, y: P.gieng.y + 40, act: 'Thả gàu xuống vớt', secs: 1.4, r: 78, run: function* () { yield* t.purple('Một mảnh giấy tím, khô ráo. Trên đó có đúng một cái tên, do Cụ Rùa gọi xuống giếng mỗi chiều.'); }});
     }
     const home = {x: P.rua.x + 10, y: P.rua.y + 60};
     t.goal('Mang đồ về cho Cụ Rùa', home); yield* t.arrive(home, 170);
     yield* t.say('rua', 'Gậy đây, trà đây. Còn kính đâu? Không có nó ta chẳng thấy gì hết.');
-    const k = yield* t.ask('toi', 'Cặp kính nằm chình ình trên trán Cụ Rùa.', [{t: 'Nói thật: “Trên trán cụ kìa”', s: 'Cụ sẽ quê một chút'}, {t: 'Lén lấy xuống, giả vờ vừa tìm ra', s: 'Cụ sẽ khen mình tinh mắt'}]);
+    const k = yield* t.ask('toi', 'Cặp kính nằm chình ình trên trán Cụ Rùa.', [{t: 'Nói thật: “Trên trán cụ kìa”', s: 'Cụ sẽ quê một chút'}, {t: 'Lén lấy xuống, giả vờ vừa tìm ra', s: 'Cụ sẽ khen {mình|cả đám} tinh mắt'}]);
     rua.act = 'vui';
     if (k === 0) yield* t.say('rua', 'Hả? …Hèn gì nãy giờ nhìn trời thấy rõ ghê!', 'Ha ha ha! Thôi đừng kể ai nghe nghen.');
-    else yield* t.say('rua', 'Trời, tìm được luôn hả? Ở đâu vậy? Dưới đáy hồ? Cậu lặn giỏi quá!');
-    yield* t.say('rua', 'Đeo vô thấy rõ rồi. Ủa… mà cái bầy sau lưng cậu là bạn cậu hả?'); rua.act = 'dung';
+    else yield* t.say('rua', 'Trời, tìm được luôn hả? Ở đâu vậy? Dưới đáy hồ? {Cậu|Mấy cậu} lặn giỏi quá!');
+    yield* t.say('rua', t.many > 1 ? 'Đeo vô thấy rõ rồi. {N} đứa, đủ hết. Ủa… mà cái bầy nhão nhão sau lưng là bạn mấy cậu hả?' : 'Đeo vô thấy rõ rồi. Ủa… mà cái bầy sau lưng cậu là bạn cậu hả?'); rua.act = 'dung';
     if (k === 0) { d.bite(rua, {dmg: 26, every: 1, reach: 76, range: 380, speed: 120}); t.bark('rua', 'Đưa cây gậy đây. Để ta!'); }
     const w = d.wave(['nhot', 'nhot', 'nam', 'nhot', 'nam', 'doi', 'nhot'], home, {lo: 170, hi: 320, gap: 0.16});
     yield* t.count(k === 0 ? 'Cùng Cụ Rùa đuổi bầy nhớt' : 'Đuổi bầy nhớt đi', w, home); rua.act = 'vui';
     if (!wrong) t.earn('Không lục nhầm chỗ nào', 10);
-    t.home({x: P.rua.x + 40, y: P.rua.y + 130}, k === 0 ? 'Cụ Rùa pha trà, rót hai chén. Uống xong cụ hỏi: “Mà cậu là ai vậy?” Rồi cụ cười, là cụ giỡn.' : 'Cụ Rùa đi khoe khắp hồ là có người lặn giỏi lắm. Bạn thì không biết bơi.', k === 0 ? 'that' : 'gia');
+    t.home({x: P.rua.x + 40, y: P.rua.y + 130}, k === 0 ? 'Cụ Rùa pha trà, rót {hai chén|đủ chén cho cả đám}, rồi rót dư một chén để đó. Uống xong cụ hỏi: “Mà {cậu|mấy cậu} là ai vậy?” Rồi cụ cười, là cụ giỡn.' : 'Cụ Rùa đi khoe khắp hồ là có {người|cả một đội} lặn giỏi lắm. {Bạn thì không biết bơi|Mà có ai biết bơi đâu}.', k === 0 ? 'that' : 'gia');
   };
 
   // ==== Tô Phở Còn Nóng · B · giao hàng ===================================================================
@@ -95,7 +95,7 @@
     let heat = 1, hot = true, holder = null, last = 0, spilt = 0;
     const bowl = d.thing('to', ba.x, ba.y, {heat: 1, up: 66});
     yield* t.wait(0.4);
-    yield* t.say('bahai', 'Ông Sáu gác đèn bốn mươi năm rồi, sáng nào cũng đòi đúng một tô.', 'Bưng trên đầu cho chắc. Gió lùa thì nép vô giàn lưới, nguội thì ghé bếp than của dân chài.');
+    yield* t.say('bahai', 'Ông Sáu gác đèn bốn mươi năm rồi, bữa nào cũng đòi đúng một tô.', '{Bưng trên đầu cho chắc|Một người bưng, còn lại dọn đường}. Gió lùa thì nép vô giàn lưới, nguội thì ghé bếp than của dân chài.');
     ba.act = 'vui';
     const bar = t.bar('ĐỘ NÓNG', () => heat, '#ff8a3a');
     let carry = true;
@@ -129,13 +129,13 @@
     yield* t.until(() => t.near(P.eo, 260) || w0 && d.done(w0) && t.near(P.bep1, 200) || t.near(P.so, 300) || there());
     if (!there()) d.rest({x: P.bep1.x, y: P.bep1.y + 60}, 'Xóm Chài');
     yield* t.until(() => t.near(P.eo, 280) || t.near(P.so, 300) || there()); if (t.near(P.eo, 280)) d.wave(['doi', 'doi', 'haisung', 'doi'], P.eo, {lo: 40, hi: 220});
-    yield* t.until(() => t.near(P.so, 300) || there()); if (t.near(P.so, 300)) { t.bark('haitac', 'Nó kìa! Hai ngày rồi tụi tao chưa ăn gì!'); d.wave(['haitac', 'haitac', 'haisung', 'haitac'], P.so, {lo: 40, hi: 230}); }
+    yield* t.until(() => t.near(P.so, 300) || there()); if (t.near(P.so, 300)) { t.bark('haitac', 'Tô phở kìa! Thuyền trưởng Nóc mải đi kiếm bản đồ, hai ngày rồi tụi tao chưa ăn gì!'); d.wave(['haitac', 'haitac', 'haisung', 'haitac'], P.so, {lo: 40, hi: 230}); }
     yield* t.until(() => t.near(P.ong, 150));
     carry = false; for (const q of warmers) t.drop(q); hot = heat > 0.55; const warm = heat > 0.2; t.unbar(bar); t.note(''); Object.assign(bowl, {x: P.ong.x + 58, y: P.ong.y + 14, up: 20, table: 1});
     d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.owe(); d.heal(0.5); ong.act = 'vui';
     yield* t.say('ong', hot ? 'Còn bốc khói! Bốn mươi năm nay chưa tô nào tới đây mà còn bốc khói.' : warm ? 'Còn âm ấm. Vậy là đi nhanh lắm rồi đó.' : 'Nguội ngắt… Mà vẫn ngon. Bả nấu lúc nào cũng ngon.');
     t.earn(hot ? 'Phở còn bốc khói' : warm ? 'Phở còn âm ấm' : 'Phở nguội, ông vẫn khen ngon', hot ? 10 : warm ? 5 : 1); ong.act = 'dung';
-    yield* t.say('ong', 'Khoan ăn đã. Đèn tắt từ chiều, ngoài kia còn thuyền chưa về.', 'Tụi hải tặc thích biển tối lắm. Cậu giữ sân giùm, ta thắp đèn!');
+    yield* t.say('ong', 'Khoan ăn đã. Đèn tắt từ chiều, ngoài kia còn thuyền chưa về.', 'Tụi hải tặc thích biển tối lắm. {Cậu|Mấy cậu} giữ sân giùm, ta thắp đèn!');
     // The yard, until the lamp is lit.
     ong.act = 'lam'; let lit = 0; const yard = {x: P.san.x, y: P.san.y, guard: 420}, near = () => d.standing().some(h => gap(h, yard) < 560), lamp = t.bar('THẮP ĐÈN', () => lit, '#ffe27a'), WAVES = [[0, ['haitac', 'haitac', 'haitac']], [9, ['haisung', 'haitac', 'haipao']], [19, ['haitac', 'haisung', 'haitac', 'haitac']]], sent = [];
     t.goal('Giữ sân cho ông Sáu thắp đèn', yard);
@@ -144,10 +144,11 @@
     for (const w of sent) w.left = 0; d.later = [];
     for (const m of [...d.mobs]) if (m.hot && !m.def.big && m.kind !== 'doi') { const f = t.folk('chay', m.p.x, m.p.y, {sheet: 'm', kind: m.kind, speed: 250, wing: true}); d.remove(m); t.also((function* () { yield* t.walk(f, f.x + (f.x < P.den.x ? -520 : 420), f.y + 260); t.gone(f); })()); }
     t.bark('haitac', 'Chói quá! Chói quá! Chạy!'); t.goal('Ba chiếc thuyền ngoài khơi đang quay mũi vào bờ'); yield* t.wait(2.6);
-    yield* t.say('ong', 'Thấy ba đốm sáng ngoài kia không? Thuyền về đó. Nhờ cậu hết.');
-    const k = yield* t.ask('ong', 'Tô này nhiều quá, một mình ta ăn không hết đâu.', [{t: 'Ngồi xuống ăn chung', s: 'Bốn mươi năm ông toàn ăn một mình'}, {t: '“Ông ăn đi, con còn phải về”', s: 'Ông gói cho bạn chút quà đường'}]);
-    if (k === 0) { yield* t.say('ong', 'Vậy thì… để ta lấy thêm đôi đũa. Lâu rồi mới lấy đôi thứ hai.'); d.heal(1); } else { yield* t.say('ong', 'Ừ, đường xa. Cầm theo cái này, ngoài khơi người ta hay tặng ta.'); t.earn('Quà của ông Sáu', 6); }
-    t.home({x: P.san.x - 90, y: P.san.y + 70}, k === 0 ? 'Hai người ăn chung một tô, ngồi nhìn ba chiếc thuyền cập bến. Không ai nói gì, mà vui.' : 'Đi tới cổng, quay lại nhìn, đèn vẫn quét đều. Trong nhà có tiếng húp phở rất to.', k === 0 ? 'an' : 've');
+    yield* t.say('ong', 'Thấy ba đốm sáng ngoài kia không? Thuyền về đó. Nhờ {cậu|mấy cậu} hết.');
+    yield* t.say('ong', t.past('dao') === 'that' ? 'Hôm rồi có chiếc thuyền nhỏ ra khỏi sương, đi về năm chuyến, nhắm đúng đèn của ta. Bảy năm, ta biết mà.' : 'Bảy năm trước có chiếc máy bay vô vùng sương đằng kia, không thấy ra. Đêm nào ta cũng chừa cho nó một vòng đèn.');
+    const k = yield* t.ask('ong', 'Tô này nhiều quá, một mình ta ăn không hết đâu.', [{t: 'Ngồi xuống ăn chung', s: 'Bốn mươi năm ông toàn ăn một mình'}, {t: '“Ông ăn đi, {con|tụi con} còn phải về”', s: 'Ông gói cho chút quà đường'}]);
+    if (k === 0) { yield* t.say('ong', 'Vậy thì… để ta lấy thêm {đôi đũa|' + t.so(t.many) + ' đôi đũa}. Lâu rồi mới lấy {đôi thứ hai|tới nhiêu đó}.'); d.heal(1); } else { yield* t.say('ong', 'Ừ, đường xa. Cầm theo cái này, ngoài khơi người ta hay tặng ta.'); t.earn('Quà của ông Sáu', 6); }
+    t.home({x: P.san.x - 90, y: P.san.y + 70}, k === 0 ? '{Hai người|Cả đám} ăn chung một tô, {ngồi|mỗi người được hai đũa, ngồi} nhìn ba chiếc thuyền cập bến. Không ai nói gì, mà vui.' : 'Đi tới cổng, quay lại nhìn, đèn vẫn quét đều. Trong nhà có tiếng húp phở rất to.', k === 0 ? 'an' : 've');
   };
 
   // ==== Sáu Con Vịt Con · B · dắt đàn ====================================================================
@@ -161,7 +162,7 @@
     const ducks = nests.map((p, k) => t.folk('vit' + k, p.x, p.y, {sheet: 't', kind: 'vit', scale: 0.86, hide: true, speed: 230, wing: true, state: 'tron'}));
     for (const [x, y, l] of [[45, 16, ['nhen', 'nhen']], [59, 17, ['nhot', 'nam']], [39, 30, ['nhot', 'nhot']], [51, 32, ['nam', 'nhen']], [27, 27, ['nhot', 'nhot']], [66, 20, ['doi', 'doi', 'nhen']], [71, 27, ['nam', 'nhot', 'nhot']]]) d.live(l, {x: x * T, y: y * T}, 1);
     yield* t.wait(0.4);
-    yield* t.say('beti', 'Em mở cửa có chút xíu à… mà tụi nó chạy hết trơn! Sáu con!', 'Tụi nó trốn trong lúa. Đứng gần là nghe “cạp cạp”. Thấy người là tụi nó đi theo liền!'); ti.act = 'dung';
+    yield* t.say('beti', 'Em tính giấu… ý, em mở cửa có chút xíu à! Mà tụi nó chạy hết trơn, sáu con!', 'Tụi nó trốn trong lúa. Đứng gần là nghe “cạp cạp”. Thấy người là tụi nó đi theo liền!'); ti.act = 'dung';
     const line = [], trail = []; let found = 0, scared = 0, toad = null, done = false;
     const got = () => ducks.filter(f => f.state === 'theo').length, lost = () => ducks.filter(f => f.state === 'so'), hiding = () => ducks.filter(f => f.state === 'tron');
     const danger = (f, r) => d.mobs.some(m => m.hot && !m.calm && !m.yielded && !m.gone && gap(m.p, f) < r) || d.mobs.some(m => !m.gone && gap(m.p, f) < 90);
@@ -207,7 +208,7 @@
     yield* t.wait(0.5);
     yield* t.say('beti', 'Một, hai, ba, bốn, năm, sáu…', '…bảy?'); d.e.emit('capcap', toad, -1, 'ộp… à, cạp.');
     yield* t.say('coc', '…Cạp.');
-    const k = yield* t.ask('beti', 'Con này… sao nó sần sùi vậy anh?', [{t: 'Cho nó ở chung', s: 'Nó xếp hàng thẳng nhất đàn'}, {t: 'Dắt nó ra ao', s: 'Ngoài đó nó có bạn'}]);
+    const k = yield* t.ask('beti', 'Con này… sao nó sần sùi vậy ta?', [{t: 'Cho nó ở chung', s: 'Nó xếp hàng thẳng nhất đàn'}, {t: 'Dắt nó ra ao', s: 'Ngoài đó nó có bạn'}]);
     const pen = [...line].filter(f => f !== toad); line.length = 0;
     pen.forEach((f, n) => { t.also((function* () { yield* t.wait(n * 0.22); yield* t.walk(f, P.chuong.x - 60 + n * 26, P.chuong.y + 78 + (n % 2) * 12, 190); f.act = 'vui'; })()); });
     let at = gate;

@@ -1,11 +1,12 @@
 // Pictures of the guild and its trips in the one-file game, through the real buttons.
 //   node bundle.cjs releases/Tank-Rush.html && node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs <out> [--phone] [--tall] [--bare] scene...
 //   --bare: only the place itself, twice as large, without panels, words and names: a picture for a page to read
-//   scenes: pick hall board board2 detail:id portal:id trip:id:open,ask,20,45,end (seconds of bot play)
+//   scenes: pick hall board board2 ties detail:id portal:id trip:id:open,ask,20,45,end (seconds of bot play)
 //   @name: everybody to that named point of the map (places.js, flight.js: b.point), so that the bots go on from there
 //   ^words: everybody to the place whose button says these words; the other places are closed until the script opens them
 //   ~words: stop when somebody says these words or the line on top reads so. SAGA='{"dao":{"part":1,"bag":{}}}':
 //   a job in several parts begins at that chapter (counted from 0) with what is in the bag. ANSWER=k: bots answer k.
+//   PARTY=6: so many go along. WAYS='{"phu":"dot"}': jobs done before and how they ended (the notebook of ties, the red threads)
 //   SCALE=2: twice as many pixels, for a picture somebody else will look at
 const path=require('path'),fs=require('fs'),{chromium}=require('playwright');
 const S=path.join(__dirname,'../../../../releases/Tank-Rush.html'),args=process.argv.slice(2),phone=args.includes('--phone'),tall=args.includes('--tall'),bare=args.includes('--bare'),[out,...scenes]=args.filter(a=>!a.startsWith('--'));
@@ -16,7 +17,7 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   p.on('pageerror',e=>bad.push(spec+': '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' ')));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))bad.push(spec+': '+m.text())});
   const ways=process.env.WAYS?JSON.parse(process.env.WAYS):{},shards=(process.env.SHARDS||'').split(',').filter(Boolean);
   await p.addInitScript(([q,ways,shards,read,saga])=>{let t=4242;Math.random=()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296};
-   if(localStorage.getItem('rush-san'))return;const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();localStorage.setItem('rush-san',JSON.stringify({quest:q,hunts:{},guild:{day:window.Quests?Quests.stamp():day,read,done:[],shards,ways,all:false,saga}}))},[/trip|portal/.test(kind)?quest:process.env.QUEST||'',ways,shards,kind==='board2'||kind==='detail',JSON.parse(process.env.SAGA||'{}')]);
+   if(localStorage.getItem('rush-san'))return;const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();localStorage.setItem('rush-san',JSON.stringify({quest:q,hunts:{},guild:{day:window.Quests?Quests.stamp():day,read,done:[],shards,ways,all:false,saga}}))},[/trip|portal/.test(kind)?quest:process.env.QUEST||'',ways,shards,/board2|detail|ties/.test(kind),JSON.parse(process.env.SAGA||'{}')]);
   await p.goto('file://'+S);await p.waitForFunction(()=>window.Engine&&window.Tale&&window.TaleUI,null,{timeout:8000});
   // (fast play leaves everybody unhurt, which blinks: not in a picture)
   const snap=async n=>{await p.evaluate(()=>window.__e?.state.players.forEach(q=>{q.invuln=0}));await p.waitForTimeout(40);return shoot(n)},shoot=async n=>{const file=path.join(out,[kind,quest,n].filter(Boolean).join('_')+tag+(bare?'-bare':'')+'.png');if(!bare)return p.screenshot({path:file});
@@ -35,8 +36,9 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   for(let k=0;k<9&&!(await p.evaluate(()=>/Nam Súng/.test(document.getElementById('pick').textContent)&&!!document.querySelector('#pick [data-go=chon]')));k++){await p.keyboard.press('ArrowRight');await p.waitForTimeout(60)}
   await p.click('#pick [data-go=chon]');await p.waitForTimeout(1300);
   if(kind==='hall'){await p.evaluate(([x,y])=>{if(!x)return;const q=__e.state.players[0];q.x=x;q.y=y},(quest||'0x0').split('x').map(Number));await p.waitForTimeout(500);await snap(process.env.QUEST);return ctx.close()}
-  if(/^board|detail/.test(kind)){await goto('bang');await p.waitForTimeout(kind==='board'?2600:700);if(kind==='board2'){const el=await p.$('.job-card');await el.hover();await p.waitForTimeout(200)}if(kind==='detail'){await p.evaluate(()=>{const c=document.getElementById('all-jobs');if(!c.checked)c.click()});await p.waitForTimeout(300);await p.click('[data-job="'+quest+'"]');await p.waitForTimeout(2200)}await snap();return ctx.close()}
+  if(/^board|detail|ties/.test(kind)){await goto('bang');await p.waitForTimeout(kind==='board'?2600:700);if(kind==='board2'){const el=await p.$('.job-card');await el.hover();await p.waitForTimeout(200)}if(kind==='ties')await p.evaluate(()=>{const d=document.querySelector('.ties');d.open=true;d.scrollIntoView({block:'start'})});if(kind==='detail'){await p.evaluate(()=>{const c=document.getElementById('all-jobs');if(!c.checked)c.click()});await p.waitForTimeout(300);await p.click('[data-job="'+quest+'"]');await p.waitForTimeout(2200)}await snap();return ctx.close()}
   await goto('cua');await p.waitForTimeout(900);
+  for(let k=1;k<+process.env.PARTY;k++){await p.click('[data-mate]:not(.on)');await p.waitForTimeout(40)}
   if(kind==='portal'){await snap();return ctx.close()}
   if(await p.$('#call-mates')){await p.click('#call-mates');await p.waitForSelector('#go-trip',{timeout:5000})}await p.click('#go-trip');
   if(list.includes('warp')){await p.waitForTimeout(420);await snap('warp')}

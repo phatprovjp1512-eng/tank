@@ -5,7 +5,7 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 | Chế độ | Bản đồ | Luật |
 | --- | --- | --- |
 | Chạy Bo Sinh Tồn | Đảo lớn 129 × 89 ô, 20 người, 10 phút | Chờ ở **sảnh chờ** (sân bay) tới khi đủ người, lên **máy bay** bay ngang đảo, tự chọn lúc **nhảy dù** và lái dù tới chỗ đáp. Vòng an toàn thu hẹp nhiều lần. Có bản đồ nhỏ ở góc và bản đồ lớn bằng phím M. Người cuối cùng còn sống thắng. |
-| **Hội Thợ Săn** (chế độ chính) | 17 chuyến, mỗi chuyến một vùng đất, 1–4 người, 2–15 phút | Nhận việc cấp B, A, S hoặc Bí Mật ở bàn Cô Mận, đủ người thì bước qua cổng: săn trùm, hộ tống, tìm đồ, giữ làng, cướp biển, đột nhập, nhảy dù sinh tồn, xuống hầm ngục ba tầng. Chơi với máy hoặc cùng bạn qua mạng. |
+| **Hội Thợ Săn** (chế độ chính) | 17 chuyến, mỗi chuyến một vùng đất, 1–8 người, 2–15 phút | Nhận việc cấp B, A, S hoặc Bí Mật ở bàn Cô Mận, đủ người thì bước qua cổng: săn trùm, hộ tống, tìm đồ, giữ làng, cướp biển, đột nhập, nhảy dù sinh tồn, xuống hầm ngục ba tầng. Chơi với máy hoặc cùng bạn qua mạng. |
 | Bắn Nhau Nhanh | 15 × 9 ô, 4 người, vô hạn thời gian | Mỗi người 3 tim, không giới hạn thời gian. Đạn nảy tường, tốc độ cao, lâu lâu rơi skill để nhặt. Đạt 5 điểm trước để thắng. |
 | Hỗn Chiến 7 Tướng | 25 × 15 ô, 7 người, mỗi vòng tối đa 3 phút | Mỗi người một tướng khác nhau (trừ Vòng Đao đang chờ chỉnh), ai cũng là địch. Máu và giáp, vòng bo nhỏ bắt đầu thu sau 10 giây nên mỗi vòng thường khoảng 1 phút. Người cuối cùng còn sống thắng vòng, thắng 3 vòng là thắng trận. Chơi một mình thì bot lấy 6 tướng còn lại; trong phòng, bot lấp chỗ trống bằng những tướng chưa ai chọn (từ 8 người trở lên thì bản đồ thành 29 × 17). |
 | Đấu Đội 4v4 | 21 × 11 ô, 2 đội 4 người, tối đa 4 phút | Đội Xanh đấu đội Đỏ, mỗi đội có căn cứ ở một mép bản đồ. Chết thì hồi sinh ở căn cứ sau vài giây. Mỗi lần hạ một địch được 1 điểm, đội nào chạm 15 điểm trước thắng. Hết giờ thì đội nhiều điểm hơn thắng; hoà thì vào hiệp phụ. Chơi một mình thì 7 bot lấp chỗ; trong phòng tối đa 8 người chia 2 đội, chỗ trống do bot lấp. Nút **Ghép trận** ở màn hình chính (chọn Đấu Đội) tìm một nhóm khác để đấu. |
@@ -42,10 +42,10 @@ Trang chủ → **Vào Hội Thợ Săn** → chọn tướng → tới bàn **C
 | --- | --- | --- | --- | --- |
 | B | xanh lá | 1 người | 16 | Đơn giản: hộ tống, tìm đồ, giao đồ, dắt đàn |
 | A | xanh dương | 2 người | 30 | Săn trùm, giữ tàu, giữ làng; có đoạn hai người phải làm cùng lúc |
-| S | đỏ | 4 người | 45 | Khó, có đoạn cả bốn người phải làm cùng lúc |
+| S | đỏ | 4 người | 45 | Khó, có đoạn cả đội phải làm cùng lúc |
 | Bí Mật | tím | 4 người | 60 | Mở bằng ba mảnh thư tím giấu trong các chuyến khác |
 
-Chuyến nào cũng đi được tối đa bốn người. **Thiếu người thì cổng chưa mở**: bấm vào tướng trong quán để rủ, nhờ Cô Mận gọi giùm ở cổng (máy chơi những người đó), hoặc **Mời bạn bè đi cùng**.
+Chuyến nào cũng đi được tối đa **tám người**. Truyện đi theo số người: số giường, ghế, tách trà, câu thoại, lựa chọn, chỗ đứng và độ khó đều tính theo đúng số người đang đi, và mọi người trong đội thay nhau nói. **Thiếu người thì cổng chưa mở**: bấm vào tướng trong quán để rủ, nhờ Cô Mận gọi giùm ở cổng (máy chơi những người đó), hoặc **Mời bạn bè đi cùng**.
 
 | Việc | Cấp | Chuyến đi |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Chuyến nào cũng đi được tối đa bốn người. **Thiếu người th
 | Cụ Rùa Để Quên Đồ | B | Tìm ba món theo lời tả quanh hồ |
 | Tô Phở Còn Nóng | B | Bưng tô phở qua mũi gió, đừng để nguội |
 | Sáu Con Vịt Con | B | Nghe tiếng cạp cạp, dắt cả đàn về chuồng |
-| Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Truyện bốn chương, khoảng 15 phút, bốn người. Ngủ một đêm nhà khách rồi bay ngắm biển |
+| Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Truyện bốn chương, khoảng 15 phút, bốn tới tám người. Ngủ một đêm nhà khách rồi bay ngắm biển |
 | Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu, đánh lén, đuổi khi nó chạy |
 | Hộ Tống Tàu Hải Âu | A | Theo tàu qua vịnh cướp biển, giữ một cái bánh kem ba tầng mười hai trái dâu, bắn pháo, đánh sang tàu cướp. Người nhận bánh sẽ tự tới lấy |
 | Đêm Ở Làng Dưới | A | Ngày gom gỗ dựng rào, đêm giữ làng |
@@ -65,11 +65,13 @@ Chuyến nào cũng đi được tối đa bốn người. **Thiếu người th
 
 Mỗi chuyến có người nói chuyện (bấm **E** hoặc nút đánh để qua), một chỗ ngoặt và một lựa chọn; chọn gì cũng được một thứ và mất một thứ. Về Hội có phiếu nhận Đồng Cổ, một món để trên kệ, và Cô Mận nhắc lại chuyện bạn đã chọn. Cả đội gục thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu. Không điểm danh, không đếm ngược: việc hôm nay không làm thì hôm khác lại có.
 
+**Các việc nối với nhau.** Mười bảy việc là mười bảy góc của một câu chuyện: con dấu đỏ trên hũ mứt, cái chuông kêu một tiếng mỗi đêm, tờ giấy tím dưới đáy giếng đều có lý do. Làm xong hai việc dính nhau thì Cô Mận ghi một dòng vào **Sổ mối nối** (20 mối, mở ở bàn), và trên kệ có sợi chỉ đỏ nối hai món. Việc nào cũng nhớ việc bạn đã làm trước đó, mà làm theo thứ tự nào cũng được. Sự thật phía sau: `prototypes/hoi-tho-san/truyen/the-gioi.md` (lộ hết truyện).
+
 **Việc có truyện nhiều chương.** *Kỳ Nghỉ Mát Miễn Phí* là việc đầu tiên làm theo kiểu này: qua cổng thì tỉnh dậy ở một căn phòng lạ, tự lục lọi cho hiểu chuyện gì đang xảy ra rồi mới bắt đầu. Có mười ba manh mối, một trùm riêng (Người Soát Vé), hai kết. Xong chương nào thì lưu chương đó: thoát ra vào lại vẫn đi tiếp, còn muốn đọc lại từ đầu thì có nút ở thẻ việc. Hỏng việc thì truyện vẫn kể tiếp, không có trang thua cho tới chương cuối. Cốt truyện đầy đủ (lộ hết bí mật): `prototypes/hoi-tho-san/truyen/chuyen-bay-07.md`; cách viết việc tiếp theo: `.claude/skills/tank-rush-story/SKILL.md`.
 
 **Đi cùng bạn qua mạng.**
 
-1. Ở cổng bấm **Mời bạn bè đi cùng**, hoặc trang chủ → Tạo phòng → Hội Thợ Săn. Gửi mã 6 ký tự hoặc liên kết, tối đa 4 người.
+1. Ở cổng bấm **Mời bạn bè đi cùng**, hoặc trang chủ → Tạo phòng → Hội Thợ Săn. Gửi mã 6 ký tự hoặc liên kết, tối đa 8 người.
 2. Chủ phòng chọn việc cho cả phòng và thêm bao nhiêu đồng đội máy; thiếu người so với cấp thì máy tự lấp.
 3. Trong chuyến, mỗi câu thoại chờ mọi người bấm qua, tối đa 7 giây từ người bấm đầu tiên, nên không ai làm cả đội đứng chờ. Lựa chọn thì cả đội bỏ phiếu; bằng phiếu thì theo câu được bấm trước.
 4. Xong chuyến, chủ phòng bấm **Chọn việc khác cùng nhau** để cả phòng quay lại chỗ chọn việc, không phải gửi mã lại.
@@ -552,6 +554,7 @@ node tests/match.cjs
 node tests/dungeon.cjs
 node tests/dungeon-online.cjs
 node tests/flight.cjs && node tests/tau.cjs
+node tests/ties.cjs
 node tests/trips.cjs
 node tests/trips-online.cjs
 node build.mjs
@@ -587,6 +590,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai cửa sổ trình duyệt cùng đi Xuống Tận Đáy với hai đồng đội máy: vào phòng, bậc khó, chọn Tài Lẻ, gục và cứu, trùm, đọc nhật ký, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
 | `node tests/tau.cjs` | Hộ Tống Tàu Hải Âu: giữ bánh nguyên vẹn, bánh xẹp mà vẫn thắng, ăn vụng một trái thì bị phát hiện. Khoảng 2 giây. |
 | `node tests/flight.cjs` | Chuyến Bay 07 từng chương: hình, người, manh mối gọi tên đều có thật; bị bắt, nổ máy bay, cả đội gục, trả lời sai đều đi tiếp được; hai kết. Khoảng 3 giây. |
+| `node tests/ties.cjs` | Mối nối giữa các việc và số người đi: 20 mối nối thành một khối, con dấu đỏ và giấy tím có thật trong chuyến, câu nhớ lại chỉ nói khi đã làm việc kia; rồi 15 việc chơi từ số người ít nhất tới 8, cả hai lựa chọn: không câu nào gọi sai một người hay nhiều người, không chỗ trống nào chưa điền. Khoảng một phút, dùng 4 nhân. |
 | `node tests/trips.cjs [việc:số người…]` | Cả 17 chuyến của Hội chơi tới hết với một phòng 2 người, câu chuyện đi qua mạng đúng như game gửi: báo lỗi nếu chuyến không kết thúc, thua, có khung hình bị từ chối, hoặc khách thấy khác chủ phòng. Khoảng 20 giây. Ví dụ `node tests/trips.cjs tau:4 dao`; `ANSWER=1` chọn câu trả lời thứ hai. |
 | `node tests/trips-online.cjs [thư mục ảnh]` | Hai người trong hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, đổi việc, cùng nghe thoại, bỏ phiếu, khách làm việc, trang kết, về phòng, truyện bốn chương (cùng thức dậy, cùng xem vật chứng, sang chương, cả đội gục, trang kết). Chạy trên bản một tệp. Cần Playwright. Khoảng 40 giây. |
 | `node tests/dungeon-run.cjs [số lượt] [--size 1-4] [--tier 0-8]` | Không phải test cân bằng cứng: bot đi trọn lượt. In tỉ lệ qua từng tầng, phút mỗi tầng, đau vì con gì, số lần gục và cứu. Báo lỗi nếu có lượt bị kẹt. |

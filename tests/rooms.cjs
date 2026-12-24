@@ -186,14 +186,17 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert(solo.events.start&&solo.match===1,'nothing found: this room opens its own waiting yard');
     solo.close();
   }
-  // Hầm Ngục: four heroes at most; monsters travel as lists of numbers and come out the same.
+  // Hầm Ngục: eight heroes at most, as on every trip; monsters travel as lists of numbers and come out the same.
   {
-    const h=session(), code3=h.host('Đội Trưởng','red'), mates=[session(),session(),session()], fifth=session();
+    const h=session(), code3=h.host('Đội Trưởng','red'), mates=[session(),session(),session()], more=[session(),session(),session(),session()], ninth=session();
     assert.equal(h.setMode('explore'),true);
     for(const [i,g] of mates.entries()){g.join(code3,'Bạn '+i,['hunter','blade','knight'][i]);await wait();}
-    fifth.join(code3,'Người Thứ Năm');
+    for(const [i,g] of more.entries()){g.join(code3,'Bạn '+(i+3),['green','engineer','puppeteer','chakram'][i]);await wait();}
+    assert.equal(h.count,8,'a party of eight');
+    ninth.join(code3,'Người Thứ Chín');
     await wait();
-    assert.match(fifth.events.error,/đủ/,'a party is four heroes');
+    assert.match(ninth.events.error,/đủ/,'and no more');
+    for(const g of more)g.close();await wait();assert.equal(h.count,4,'some of them have to go again');
     assert.equal(h.start(3),true);
     await wait();
     assert.equal(mates[0].events.start.gameMode,'explore');
@@ -267,7 +270,7 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert.deepEqual([mates[1].events.roster.quest,mates[1].events.roster.crew],['tau',[]],'three friends need nobody else');
     h.setQuest('ham');await wait();
     let r=mates[0].events.roster;assert.equal(r.quest,'ham');assert.equal(r.crew.length,1,'rank S makes it four');assert(!r.tanks.includes(r.crew[0]),'the hunter is nobody the friends play');
-    h.setQuest('nhot');h.setCrew(3);await wait();assert.equal(mates[0].events.roster.crew.length,1,'never more than four in all');
+    h.setQuest('nhot');h.setCrew(5);await wait();assert.equal(mates[0].events.roster.crew.length,5,'three friends and five hunters');h.setCrew(7);await wait();assert.equal(mates[0].events.roster.crew.length,5,'never more than eight in all');
     h.setCrew(0);assert.equal(mates[0].setQuest?.('vua'),false,'only the host picks');
     assert.equal(h.start(1),true);await wait();
     assert.equal(h.setQuest('vua'),false,'not while the trip runs');

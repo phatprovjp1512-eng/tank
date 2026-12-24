@@ -4,13 +4,16 @@ Truyện của việc `dao`. Trên bàn Cô Mận nó là việc cấp B. Bên t
 
 Bản kể thành truyện để đọc: `chuyen-bay-07-tieu-thuyet.md`. Tệp này là bản thiết kế: sự thật, luật, manh mối.
 
-Câu hỏi của truyện: **ai là người dư?** Câu trả lời đổi ba lần: Sáo, rồi bốn đứa mình, rồi chính người đang đếm.
+Câu hỏi của truyện: **ai là người dư?** Câu trả lời đổi ba lần: Sáo, rồi tụi mình, rồi chính người đang đếm.
+
+Thế giới chung với các việc khác: `the-gioi.md`. Bản dưới đây kể theo đội bốn người; đội năm tới tám người thì xem mục 2b.
 
 ## 1. Thẻ việc (lớp vỏ)
 
 - **Kỳ Nghỉ Mát Miễn Phí** · cấp B · một sao · từ một người · "10 phút" · người nhờ: Hãng Bay Mây Lành.
 - Cô Mận: "Việc nhẹ nè! Ngủ một đêm nhà khách, bay ngắm biển, ghi phiếu góp ý. Vé có bốn chỗ, em xếp người đi cho đủ."
 - Ba việc: ngủ cho ngon, ngắm biển, ghi phiếu góp ý.
+- Thẻ việc và cổng ghi số vé theo số người đang đi, ít nhất bốn.
 - Dòng viết tay trên vé: "Đi cho đẹp nhé." (manh mối đầu tiên, nằm ngay trên thẻ)
 - Cổng xanh lá. Bước vào thì viền cổng nháy tím một nhịp.
 
@@ -26,6 +29,26 @@ Câu hỏi của truyện: **ai là người dư?** Câu trả lời đổi ba l
 8. Người đọc là **Sáo**, mười chín tuổi, trông đài. Sáo tưởng mình đang cứu người. Dưới bãi, năm nhóm đánh nhau giành bốn chỗ.
 9. Bốn người về được. Hãng dặn Người Soát Vé canh đúng bốn. Rồi họ quên luôn ông.
 10. Không vé nào được bấm ô cuối cùng, **"Tới nơi"**. Sương xuống đảo và giữ ngày hôm đó lại.
+
+## 2b. Đội 4 tới 8 người
+
+Những con số **không bao giờ đổi**: hai mươi vé, hai mươi ghế, thuyền bốn chỗ, năm nhóm trên đảo, năm chuyến thuyền chở hết hai mươi người, chuyến thứ sáu cho Người Soát Vé.
+
+Những con số **đi theo đội** (N là số người đi, ít nhất bốn):
+
+| Chỗ | 4 người | N người |
+| --- | --- | --- |
+| Phong bì | bốn vé: năm ngoái có bốn người về | N vé: bao nhiêu vé trôi về túi thư thì Sáo gửi bấy nhiêu |
+| Phòng Số 4 | bốn giường, đúng bốn đứa | kê thêm N − 4 giường xếp. "Ai đếm trước tụi mình vậy?" |
+| Vali, tách trà | bốn | N |
+| Máy bay | mình ghế 1 tới 4, mười sáu khách ngủ | mình ghế 1 tới N, 20 − N khách ngủ |
+| Loa trên đảo | "Bốn chỗ, đúng bốn đứa mình." | "Đội N người. Thuyền bốn chỗ. Dư N − 4." Thắng hết đảo vẫn phải bỏ lại bạn mình |
+| Lên thuyền | bốn người về, quên sạch | phải bỏ lại N − 4 người. Hôm sau thuyền quay lại chở nốt: thuyền quay lại được, mà không ai còn nhớ để nhận ra |
+| Năm chuyến cuối | bốn chuyến chở mười sáu khách, chuyến năm chở bốn cái vali | 20 − N khách, N cái vali |
+
+Đông người thì cái bẫy "bốn chỗ" đau hơn, và câu trả lời "thuyền quay lại được" cũng rõ hơn. Bản tiểu thuyết kể đội bốn người.
+
+Ngọn đèn quét ngoài khơi lúc cuối là đèn của ông Sáu ở Mũi Gió (việc `pho`): đêm nào ông cũng chừa một vòng cho chuyến 07.
 
 ## 3. Luật của sương (không bao giờ phá)
 
@@ -79,7 +102,7 @@ Quy tắc công bằng: mỗi kết luận có ít nhất hai manh mối khác c
 3. Đủ ba thì mặt sau phiếu hiện chữ: "Đọc được dòng này thì trà sắp tới. Đừng uống trà." Tờ nhiệm vụ trong túi nóng lên. Con dấu B xanh chảy thành tím. **BÍ MẬT. Việc thật: về được tới nhà.**
 4. Cửa khoá từ ngoài, có một lỗ tròn. Nhìn qua: hành lang, một cái đèn. Rồi có một con mắt nhìn lại.
 5. Lục phòng: ảnh, thẻ hành lý (hai manh mối nữa, chọn thứ tự nào cũng được).
-6. **Giả ngủ.** Tiếng chân. "Về giường! Mỗi người một giường." Tám giây. Đủ bốn giường: ánh đèn quét qua, đi tiếp. Thiếu: ông dừng lại lâu hơn, "Phòng bốn… còn thức", và nhớ mặt (`nghi` +1, chương 2 đi tuần nhanh hơn).
+6. **Giả ngủ.** Tiếng chân. "Về giường! Mỗi người một giường." Tám giây. Đủ người trên giường: ánh đèn quét qua, đi tiếp. Thiếu: ông dừng lại lâu hơn, "Phòng bốn… còn thức", và nhớ mặt (`nghi` +1, chương 2 đi tuần nhanh hơn).
 7. Khay trà đẩy qua khe cửa. Bốn tách. Uống hay đổ? Đổ vào chậu cây: cây héo ngay. Thở phào. Rồi chân vẫn mềm ra: **không phải trà. Là cái khăn.** Đổ trà thì ngủ nông hơn: chương 2 dậy sớm hơn nửa phút.
 8. Cửa mở. Bóng cao cúi xuống từng giường. "Một. Hai. Ba. Bốn. Đủ phòng bốn." Mí mắt đóng.
 
@@ -87,13 +110,13 @@ Quy tắc công bằng: mỗi kết luận có ít nhất hai manh mối khác c
 
 *Tin: trên máy bay có bom. Biết: máy bay này nổ rồi.*
 
-1. Dậy ở ghế 1–4. Mười sáu khách ngủ, đeo bịt mắt. Đồng hồ chạy tới 18:06, thanh thời gian ba phút.
+1. Dậy ở ghế 1 tới ghế N. Khách ngủ ở các ghế còn lại (đội bốn thì mười sáu người), đeo bịt mắt. Đồng hồ chạy tới 18:06, thanh thời gian ba phút.
 2. Thẻ an toàn, viết thêm bằng bút: *Chuông kêu thì về đúng ghế mình. Người soát vé chỉ thấy ai rời ghế. Đừng gọi tên ai đang ngủ. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.*
 3. Chuông kêu, đèn tắt, **Người Soát Vé** đi dọc lối đi với cái đèn. Đếm: "…mười chín, hai mươi. Hai mốt. Dư một." Ai lọt vào ánh đèn mà không ngồi ghế thì bị bấm: mất máu, bị đưa về ghế, đồng hồ nhảy mười giây.
 4. Buồng lái: phi công nói mãi một câu. Tay áo lòi ra cọng rơm: bù nhìn. Tờ giấy dán 17:30. Nhật ký bay: dòng nào cũng 18:06.
 5. Khoang hàng: khoá số. Chọn 0707, 1806 hay 2104. Sai thì chuông kêu.
 6. Thùng. Không kêu tích tắc. Cháy đen, gỉ. "Nó nổ rồi. Từ lâu lắm rồi." Hợp đồng. Đồng hồ nhảy tới 18:05.
-7. Bốn mươi lăm giây: gạt hai cần cửa. Trên đường ra có thể gọi khách dậy (tám cụm, mỗi cụm một giây). Mỗi bốn khách tỉnh là một đội trên đảo không bắn mình. Ghế 9 và 10 là Bé Na và bà ngoại; ghế 12 hắt xì.
+7. Bốn mươi lăm giây: gạt hai cần cửa. Trên đường ra có thể gọi khách dậy (tám cụm, mỗi cụm một giây). Cứ một phần tư số khách tỉnh là một đội trên đảo không bắn mình. Ghế 9 và 10 là Bé Na và bà ngoại; ghế 12 hắt xì.
 8. Hết giờ thì nổ thật, trắng màn hình, và tỉnh lại ở ghế: "Lại là quý khách." Ngày lặp lại, cái gì đã biết thì vẫn biết.
 9. Cửa bật. Gió. Nhảy.
 

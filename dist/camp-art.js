@@ -179,7 +179,8 @@ Object.assign(Arena.prototype, {
   // ones for whoever else would like to come.
   campPads(t, p) {
     const c = this.ctx, {j, crew = []} = this.inn, q = Quests.get(j.quest), R = q && Quests.RANKS[q.rank], need = q ? R.need : 0;
-    C.PADS.forEach(([x, y], k) => {
+    const show = Math.max(4, Math.min(C.PADS.length, crew.filter(o => !o.back).length + 2));
+    C.PADS.slice(0, show).forEach(([x, y], k) => {
       const on = !!q && (k ? crew.some(o => o.pad === k && o.there && !o.back) : p?.alive && !this.inn.pick && Math.hypot(p.x - x, p.y + 14 - y) < 44), must = k < need, glow = on ? .34 + (this.reduced ? 0 : .08 * Math.sin(t * 4 + k)) : 0;
       c.fillStyle = 'rgba(10, 6, 20, .5)'; c.beginPath(); c.ellipse(x, y + 1, 23, 11, 0, 0, TAU); c.fill();
       c.fillStyle = on ? R.gate[0] : '#4a3850'; c.beginPath(); c.ellipse(x, y, 20, 9, 0, 0, TAU); c.fill();
@@ -600,7 +601,15 @@ Object.assign(Arena.prototype, {
   campShelf(x, y, t) {
     const c = this.ctx, ways = this.inn.j.guild?.ways || {}, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); };
     for (const d of [-40, -4]) { b('rgba(10, 6, 20, .34)', -98, d + 7, 200, 5); b(INK, -101, d - 1, 202, 9); b('#8a5a34', -99, d + 1, 198, 5); b('#c48a50', -99, d + 1, 198, 2); for (const q of [-84, 76]) { b(INK, q, d + 7, 8, 8); b('#6b4227', q + 2, d + 7, 4, 6); } }
-    Object.keys(Quests.KEEP).forEach((id, k) => { const px = -88 + k % 9 * 22, py = k < 9 ? -41 : -5; if (id in ways) keep(c, id, Math.round(x + px), Math.round(y + py), ways[id]); else b('rgba(20, 12, 30, .4)', px - 5, py - 3, 10, 3); });
+    // Two jobs that turned out to be one matter: somebody has tied their souvenirs together with red thread,
+    // which runs behind them on the wall.
+    const ids = Object.keys(Quests.KEEP), spot = k => k < 10 ? [-90 + k * 20, -41] : [-90 + (k - 10) * 19, -5], peg = id => { const [px, py] = spot(ids.indexOf(id)); return [px, py - 17]; };      // (the bookcase stands before the end of the lower board)
+    for (const [p, q] of Quests.threads(this.inn.j.guild)) {
+      const [ax, ay] = peg(p), [bx, by] = peg(q), n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay))), sag = Math.min(13, 3 + Math.abs(bx - ax) * .09);
+      for (let k = 0; k <= n; k++) { const u = k / n; b('#b43350', ax + (bx - ax) * u, ay + (by - ay) * u + sag * 4 * u * (1 - u) + Math.sin(t * .9 + ax) * u * (1 - u) * 2, 1, 1); }
+      for (const [e, f] of [[ax, ay], [bx, by]]) { b(INK, e - 3, f - 2, 6, 5); b('#ff6a72', e - 2, f - 1, 4, 3); }
+    }
+    ids.forEach((id, k) => { const [px, py] = spot(k); if (id in ways) keep(c, id, Math.round(x + px), Math.round(y + py), ways[id]); else b('rgba(20, 12, 30, .4)', px - 5, py - 3, 10, 3); });
   },
   // Who has moved in because of what you decided, and Cô Mận herself.
   campGuests(j, t, list, inView, meP) {

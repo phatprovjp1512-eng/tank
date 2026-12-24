@@ -31,8 +31,8 @@
   const TEAMS = ['A', 'B'], TEAM_SIZE = 4;
   // The parties of the island trip (squads.js), and what a trip looks like on the wire (wire.js).
   const SQUADS = globalThis.Wire?.TEAMS || [];
-  // Hầm Ngục: at most PARTY heroes go down together.
-  const PARTY = 4;
+  // A trip of the guild: at most PARTY heroes go together (Quests.PARTY; Wire's MANY).
+  const PARTY = 8;
   // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
   // (MATCH + slot); a party looking for a match tries them in turn and joins the one waiting.
   const MATCH = PREFIX + 'match-team-', SLOTS = 3;
@@ -381,6 +381,7 @@
         if (packet.scene !== undefined && !(this.scene ??= new Wire.Scene()).take(packet.scene)) return;
         if (!s || typeof s !== 'object') return;
         delete s.tale; delete s.party; if (s.dg) { delete s.dg.hunt; delete s.dg.trek; }
+        if (packet.scene !== undefined) Wire.fatten(s.players);   // a trip leaves out what is blank
         if (crawl && !Dungeon.unpack(s)) return;
         if (!validFrame(s, this.names.length, !!this.scene)) return;
         const fresh = Array.isArray(s.walls);

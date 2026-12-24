@@ -199,6 +199,27 @@ def bed(part):
     return e
 
 
+def cot(part):
+    """A folding bed, set up in a hurry for whoever is more than the room has beds. 0: frame and pillow, 1: the blanket."""
+    e = Easel(74, 112 if not part else 74); X, Y = e.X, e.Y
+    if part:
+        q = e.poly([(7, 9), (37, 4), (67, 9), (68, 64, 1), (6, 64, 1)])
+        e.put(q, NAVY, 0.50, soft=4, form=0.34, fall=0.10, tex=0.06 * e.at(SOFT, X, Y, 9), edge=1, cast=0.4, folds=[([(20, 16), (17, 38), (21, 60)], 2.2, -0.14), ([(52, 14), (57, 36), (52, 60)], 2.2, -0.14)])
+        for y in (22, 50):
+            e.wash(e.rect(6, y, 62, 4), '#dcecf6', 0.8, 0.3, q)
+        e.put(e.poly([(6, 8), (37, 2.4), (68, 8), (67, 16), (37, 11), (7, 16)]), CREAM, 0.80, soft=2, form=0.3, edge=1, cast=0.5)
+        return e
+    e.lies([(4, 98), (70, 98), (72, 106), (6, 110)])
+    for x in (8, 66):                                                # thin steel legs, crossed
+        e.put(e.limb([(x, 40, 2), (74 - x, 104, 2)]), STEEL, 0.44, soft=0.8, form=0.6, edge=1, cast=0.3)
+    e.put(e.poly([(6, 30, 1), (6, 25), (68, 25), (68, 30, 1), (69, 100), (5, 100)]), CREAM, 0.58, soft=2.4, form=0.2, tex=0.05 * e.at(SOFT, X, Y, 8), edge=1, cast=0.4)
+    for x in (6, 68):
+        e.put(e.limb([(x, 22, 2.4), (x, 102, 2.4)]), STEEL, 0.62, soft=0.8, form=0.6, edge=1, cast=0.3)
+    e.put(e.limb([(6, 22, 2.4), (68, 22, 2.4)]), STEEL, 0.66, soft=0.8, form=0.6, edge=1, cast=0.3)
+    e.put(e.poly([(18, 34), (37, 31), (56, 34), (58, 42), (54, 48), (37, 50), (20, 48), (16, 42)]), CREAM, 0.88, soft=3.4, form=0.4, edge=1, cast=0.5, folds=[([(24, 39), (29, 43)], 1.5, -0.16), ([(50, 39), (45, 43)], 1.5, -0.16)])
+    return e
+
+
 def guest_table(_=0):
     """The round-edged table of the room with the guest book open on it, a pen on a chain, a lamp."""
     e = Easel(140, 92); X, Y = e.X, e.Y
@@ -249,10 +270,11 @@ def plant(dead):
     return e
 
 
-def luggage(_=0):
-    """Four strange cases with four well-known names on the tags."""
-    e = Easel(200, 84); X, Y = e.X, e.Y
-    e.lies([(4, 72), (100, 68), (196, 72), (197, 79), (100, 82), (3, 79)])
+def luggage(n=4):
+    """Strange cases with well-known names on the tags, one for everybody in the party: four side by side, the rest piled on them."""
+    o = 0 if n <= 4 else 22 if n < 7 else 50
+    e = Easel(200, 84 + o); X, Y = e.X, e.Y
+    e.lies([(4, 72 + o), (100, 68 + o), (196, 72 + o), (197, 79 + o), (100, 82 + o), (3, 79 + o)])
     def case(x, y, w, h, R, l, band=GOLD):
         e.put(e.limb([(x + w / 2 - 9, y + 1, 2), (x + w / 2 - 7, y - 6, 2), (x + w / 2 + 7, y - 6, 2), (x + w / 2 + 9, y + 1, 2)]), LEATH, 0.34, soft=0.8, form=0.4, edge=1)
         e.put(e.poly([(x, y + 4), (x + 4, y), (x + w - 4, y), (x + w, y + 4), (x + w, y + h - 3), (x + w - 3, y + h), (x + 3, y + h), (x, y + h - 3)]), R, l, soft=2.4, form=0.4, tex=0.06 * e.at(SOFT, X, Y, 7), edge=1, cast=0.5)
@@ -261,16 +283,23 @@ def luggage(_=0):
         e.line([(x + 2, y + h * 0.42), (x + w - 2, y + h * 0.42)], 1.2, '#1c1216', 0.8)
     def tag(x, y, r):
         e.line([(x, y - 8), (x + 1, y)], 1, '#e8dcc0'); e.spin(x, y, r); e.put(e.poly([(x - 5, y + 2), (x, y - 1), (x + 5, y + 2), (x + 5, y + 15), (x - 5, y + 15)], False), OCHRE, 0.80, soft=0.6, form=0.2, edge=1, cast=0.5); e.line([(x - 3, y + 6), (x + 3, y + 6)], 1, '#5a3622'); e.line([(x - 3, y + 9), (x + 2, y + 9)], 1, '#5a3622'); e.spin()
-    case(8, 34, 58, 42, BRICK, 0.5); case(74, 28, 50, 48, NAVY, 0.6); case(132, 38, 60, 38, OCHRE, 0.5, LEATH); case(84, 6, 44, 24, MINT, 0.5, LEATH)
-    tag(42, 36, 8); tag(104, 34, -8); tag(164, 42, 6); tag(112, 10, -6)
+    case(8, 34 + o, 58, 42, BRICK, 0.5); case(74, 28 + o, 50, 48, NAVY, 0.6); case(132, 38 + o, 60, 38, OCHRE, 0.5, LEATH); case(84, 6 + o, 44, 24, MINT, 0.5, LEATH)
+    more = ((14, 5 + o, 46, 27, TEAL), (138, 10 + o, 50, 26, WINE), (86, o - 20, 38, 24, OCHRE), (18, o - 20, 38, 23, PLUM))[:max(0, n - 4)]
+    for q in more:
+        case(*q, 0.5, LEATH if q[4] is OCHRE else GOLD)
+    tag(42, 36 + o, 8); tag(104, 34 + o, -8); tag(164, 42 + o, 6); tag(112, 10 + o, -6)
+    for k, (x, y, w, h, _) in enumerate(more):
+        tag(x + w * 0.52, y + 5, (6, -6)[k % 2])
     return e
 
 
-def tea(_=0):
-    e = Easel(62, 36); X, Y = e.X, e.Y
-    e.lies([(4, 26), (31, 23), (58, 26), (59, 31), (30, 34), (3, 31)])
-    e.put(e.ell(31, 23, 27, 8.6), WOOD, 0.36, soft=1.6, form=0.3, edge=1, cast=0.3); e.put(e.ell(31, 21, 24, 6.6), WOOD, 0.60, soft=1, form=-0.2, tex=e.boards(Y, X, 4, 2, vary=0.05), edge=0.9, cast=0)
-    for i, (x, y) in enumerate(((16, 17), (27, 20), (38, 20), (48, 17))):
+def tea(n=4):
+    """A tray with one cup for everybody in the room."""
+    w = 62 + (n - 4) * 11; m = w / 2
+    e = Easel(w, 36); X, Y = e.X, e.Y
+    e.lies([(4, 26), (m, 23), (w - 4, 26), (w - 3, 31), (m - 1, 34), (3, 31)])
+    e.put(e.ell(m, 23, m - 4, 8.6), WOOD, 0.36, soft=1.6, form=0.3, edge=1, cast=0.3); e.put(e.ell(m, 21, m - 7, 6.6), WOOD, 0.60, soft=1, form=-0.2, tex=e.boards(Y, X, 4, 2, vary=0.05), edge=0.9, cast=0)
+    for x, y in ((16, 17), (27, 20), (38, 20), (48, 17)) if n == 4 else [(16 + i * 11, 17 if i in (0, n - 1) else 20) for i in range(n)]:
         e.put(e.poly([(x - 5, y - 6, 1), (x + 5, y - 6, 1), (x + 3.6, y + 2), (x, y + 3.4), (x - 3.6, y + 2)]), CREAM, 0.78, soft=1.6, form=0.5, edge=1, cast=0.4); e.put(e.ell(x, y - 6, 4.6, 1.7), Ramp('3a2016 70421c a86a28 cf9a3e e8c868 f8eaa8'), 0.5, soft=0.6, edge=0.9, cast=0); e.line([(x - 3, y - 1), (x + 3, y - 1)], 1, '#63b4e4', 0.9)
     return e
 
@@ -642,14 +671,22 @@ def tower(lit):
     return e
 
 
-def boat(n):
-    """The boat with four places: four boards, four numbers. n=4: four people in it, seen from the shore."""
+def boat(n, cases=False):
+    """The boat with four places: four boards, four numbers. n: so many people in it, seen from the shore. cases: a suitcase keeps every other place."""
     e = Easel(184, 92); X, Y = e.X, e.Y
     e.put(e.poly([(6, 34), (20, 30), (92, 40), (164, 30), (178, 34), (168, 62), (140, 78), (44, 78), (16, 62)]), WOOD, 0.30, soft=5, form=0.3, edge=1, cast=0.3)
     e.put(e.poly([(16, 36), (92, 46), (168, 36), (160, 54), (134, 64), (50, 64), (24, 54)]), WOOD, 0.44, soft=3, form=-0.3, tex=e.boards(Y, X, 5, 4, vary=0.08), edge=0.9, cast=0)
     for i in range(4):
         x = 42 + i * 33; e.put(e.poly([(x - 9, 40), (x + 9, 41), (x + 9, 62), (x - 9, 61)], False), WOOD, 0.66, soft=1.4, form=0.3, tex=e.boards(X, Y, 5, i, vary=0.05), edge=1, cast=0.4)
-        if n:
+        if cases and i >= n:
+            C, y = (BRICK, NAVY, OCHRE, MINT)[i], 34 - (0, 4, 1, 3)[i]
+            e.put(e.limb([(x - 5, y + 1, 1.8), (x - 4, y - 5, 1.8), (x + 4, y - 5, 1.8), (x + 5, y + 1, 1.8)]), LEATH, 0.34, soft=0.8, form=0.4, edge=1)
+            e.put(e.poly([(x - 13, y + 3), (x - 10, y), (x + 10, y), (x + 13, y + 3), (x + 13, 60), (x - 13, 60)]), C, 0.52, soft=2.4, form=0.4, edge=1, cast=0.5)
+            for q in (-8, 5):
+                e.put(e.rect(x + q, y, 3.6, 60 - y), LEATH if C is OCHRE else GOLD, 0.44, soft=0.8, form=0.4, edge=0.8, cast=0.2)
+            e.line([(x - 12, y + 11), (x + 12, y + 11)], 1.1, '#1c1216', 0.8)
+            e.put(e.poly([(x - 4, y + 5), (x, y + 2), (x + 4, y + 5), (x + 4, y + 15), (x - 4, y + 15)], False), OCHRE, 0.80, soft=0.6, form=0.2, edge=1, cast=0.5)
+        elif i < n:
             y = 31 - (0, 3, -5, 1)[i]; C = (WINE, OCHRE, ROSE, NAVY)[i]; hair = (INKH, SNOWH, BRNH, INKH)[i]; skin = (TAN, OLD, SKIN, SKIN)[i]; wide = (10, 9, 7, 9)[i]
             e.put(e.poly([(x - wide, 62), (x - wide - 0.6, y + 13), (x - 4, y + 7), (x + 4, y + 7), (x + wide, y + 13), (x + wide, 62)]), C, 0.52, soft=3, form=0.44, edge=1, cast=0.5)
             if i == 3:                                    # one waves
@@ -731,8 +768,8 @@ def mike(_=0):
     return e
 
 
-THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua4mo': lambda: door4(1), 'giuong': lambda: bed(0), 'chan': lambda: bed(1), 'bantiep': guest_table, 'chaucay0': lambda: plant(0), 'chaucay1': lambda: plant(1), 'vali4': luggage,
+THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua4mo': lambda: door4(1), 'giuong': lambda: bed(0), 'chan': lambda: bed(1), 'giuongxep': lambda: cot(0), 'chanxep': lambda: cot(1), 'bantiep': guest_table, 'chaucay0': lambda: plant(0), 'chaucay1': lambda: plant(1), **{'vali%d' % k: (lambda k=k: luggage(k)) for k in range(4, 9)},
           'thanbay': lambda: cabin_wall(0), 'cuabay0': lambda: hatch(0), 'cuabay1': lambda: hatch(1), 'vach1': lambda: bulkhead(1), 'vach0': lambda: bulkhead(0), 'thungno0': lambda: bomb(0), 'thungno1': lambda: bomb(1), **{'kien%d' % k: (lambda k=k: cargo(k)) for k in range(3)}, 'mui07': cockpit,
-          'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': lambda: boat(0), 'thuyen4': lambda: boat(4), 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
-SMALL = {'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, 'tra4': tea,
+          'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': lambda: boat(0), 'thuyen4': lambda: boat(4), **{'thuyen%d' % k: (lambda k=k: boat(k % 5, True)) for k in (1, 2, 3, 5)}, 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
+SMALL = {'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, **{'tra%d' % k: (lambda k=k: tea(k)) for k in range(4, 9)},
          **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in range(11)}, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike}

@@ -366,6 +366,7 @@ Object.assign(Arena.prototype, {
       list.push([p.y + p.h + oy, () => this.ctx.drawImage(art, Math.round(p.x + ox + p.w / 2 - art.width / 2), Math.round(p.y + oy + p.h - art.height + 7))]);
     });
     plan.doors.forEach((d, k) => {
+      if (d.bare) return;   // no gate at all: a thing in the way that the picture of the place shows itself
       const goal = dg.shut[k] === '1' ? 1 : 0;
       this.gate[k] += clamp(goal - this.gate[k], -dt * 5, dt * 9);
       if (inView(d.x + d.w / 2, d.y + d.h / 2, 160)) this.dungeonGate(d, this.gate[k], list, dg.shut[k] === '1', t);

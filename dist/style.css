@@ -526,6 +526,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #scores .mate{padding:3px 8px;font-size:.86em}
 #scores .mate .vbar{height:8px}
 #scores .down{outline:3px solid #ff5a4f;opacity:1!important;filter:saturate(.35)}
+/* A party of five to eight: a name and a bar each, no more. */
+[data-crowd] #scores{gap:5px}
+[data-crowd] #scores .mate{padding:2px 6px 3px;font-size:.68em;gap:4px;min-width:0;border-width:2px;border-bottom-width:3px}
+[data-crowd] #scores .mate :is(.tank-dot,.pts){display:none}
+[data-crowd] #scores .mate b{display:block;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-crowd] #scores .mate .vitals{width:74px}
+[data-crowd] #scores .mate .vbar{height:6px}
 #talents{position:absolute;left:50%;bottom:3.5%;translate:-50% 0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(68%,680px)}
 #talents[hidden]{display:none}
 #talents h3{grid-column:1/-1;margin:0;text-align:center;font-size:clamp(.8rem,2.1dvh,1.1rem);color:var(--gold);text-shadow:0 2px 0 var(--ink),0 0 6px #000;font-weight:900}
@@ -738,6 +745,14 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .pad.lefty:not(.tall):is([data-mode=explore],[data-party]) #scores{display:grid;grid-template-columns:auto auto;justify-content:start;justify-items:start;align-items:start}
 .pad.lefty:not(.tall):is([data-mode=explore],[data-party]) #scores>.mine{grid-column:1/-1}
 .pad.lefty:not(.tall):is([data-mode=explore],[data-party]) #scores>:not(.mine,.mate){order:4}
+/* Five to eight: two columns under your own card, whichever side the buttons are on; upright three. */
+.pad[data-crowd]:not(.tall) #scores{display:grid!important;grid-template-columns:auto auto;justify-content:start;justify-items:start;align-items:start;gap:3px 4px}
+.pad[data-crowd]:not(.tall) #scores>:not(.mate){grid-column:1/-1}
+.pad[data-crowd] #scores .mate{padding:0 5px 1px!important;font-size:.58rem!important}
+.pad[data-crowd] #scores .mate b{max-width:62px}
+.pad[data-crowd] #scores .mate .vitals{width:62px}
+.pad[data-crowd] #scores .mate .vbar{height:5px}
+.pad[data-crowd] #scores .mate .vbar.armor{height:3px}
 .pad[data-mode=explore] .pts,.pad[data-mode=camp] .pts,.pad[data-mode=royale] .pts,.pad[data-mode=team] .pts,.pad[data-mode=test] .pts{display:none}
 .pad #clock{
   position:absolute;z-index:3;top:calc(var(--st) + 66px);left:calc(var(--sl) + 10px);display:flex;gap:8px;align-items:center;height:25px;min-width:0;padding:0 10px;
@@ -991,6 +1006,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 .seat strong{font-size:.86rem;line-height:1.15;color:inherit}.seat small{font-size:.72rem;font-weight:800;color:inherit;opacity:.9}
 .seat.on{border:3px solid var(--ink);background:#fff6df;color:#33233f;box-shadow:inset 0 0 0 2px var(--rank)}
 .seat.must{border:3px dashed #c5233a;color:#c5233a;background:#fff0dc}
+/* From the fourth on: two rows, each head smaller. */
+.seats.many{gap:6px}.seats.many .seat{padding:4px 3px 5px}.seats.many .seat canvas,.seats.many .seat span{width:40px;height:40px;font-size:1.2rem}.seats.many .seat strong{font-size:.76rem}.seats.many .seat small{display:none}
 #body .party .ask{margin:0;color:#7a4a28;font-weight:900;font-size:.86rem}
 .mates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mates button{min-width:0;height:auto;min-height:0;padding:5px 2px 6px;display:grid;justify-items:center;gap:3px;background:#efd9a8;color:#33233f;border:2px solid var(--ink);border-radius:4px;box-shadow:0 3px 0 var(--ink);font-size:.68rem;line-height:1.1;font-weight:800;white-space:normal;text-shadow:none;-webkit-text-stroke:0}
@@ -1053,6 +1070,17 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #body .halfway{margin:0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#2c1650;color:#e6d8ff;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #b07cff;border-radius:4px;padding:8px 12px 9px;font-weight:800;font-size:.92rem}
 #body .halfway b{color:#fff2c8}
 #body .halfway button{min-height:34px;height:auto;padding:4px 12px 7px;font-size:.84rem;width:auto}
+.ties{width:100%;background:#1d1732;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #a83a4c;border-radius:4px;padding:0 14px;text-align:left}
+.ties summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;font-weight:900;color:#ffb0a8;list-style:none}
+.ties summary::-webkit-details-marker{display:none}.ties summary::after{content:'▾';margin-left:auto;color:#ff6a72}.ties[open] summary::after{content:'▴'}
+.ties summary b{color:#fff}.ties summary small{color:#9a90b8;font-weight:700;font-size:.8rem}
+@media (max-width:560px){.ties summary small{display:none}}
+.ties ul{margin:0;padding:2px 0 13px;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:11px 20px;font-size:.88rem;line-height:1.45;color:#efe4d2}
+.ties em{display:block;font-style:normal;font-weight:900;font-size:.8rem;color:#ff9a94;margin-bottom:2px}
+.ties i,.news .knot{display:inline-block;width:26px;height:0;border-top:3px dotted #ff6a72;vertical-align:4px}
+.ties .loose{color:#9a90b8}.ties .loose em{color:#b98a94}
+.news.tie{background:#2a1626;box-shadow:inset 0 0 0 2px #d8344a}.news.tie strong{color:#ffb0a8}.news.tie p{color:#efd6d2}
+.news .knot{position:relative;flex:none;width:40px}.news .knot::before,.news .knot::after{content:'';position:absolute;top:-9px;width:10px;height:10px;border:3px solid var(--ink);background:#ff6a72;border-radius:50%}.news .knot::before{left:-7px}.news .knot::after{right:-7px}
 .clues{width:100%;text-align:left;background:#1d1732;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #6d5a9a;border-radius:4px;padding:10px 14px 12px}
 .clues h3{margin:0 0 7px;font-size:.98rem;color:var(--gold)}.clues h3 b{color:#fff;margin-left:6px}
 .clues ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px;font-size:.86rem;font-weight:700;color:#9a90b8}

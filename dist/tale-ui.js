@@ -39,12 +39,14 @@ const exhibit = name => { const q = SpriteSheets.manifest.characters.truyen?.anh
 const UI = {
   shown: 0, id: 0, barkId: 0, at: 0, ask: 0, mine: 0,
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
-  sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', pad = false, off = false, press = null, pick = null} = {}) {
+  // me: which player looks at this screen: what a friend says has the friend's name and face on it.
+  sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
+    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && q.i !== undefined && q.i !== me ? s.players[q.i] : null; return p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
     this.eyes(s?.tale, dt); this.hold(off ? null : s?.tale);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
     else {
-      if (this.id !== now.n) this.open(now, v, hero, press, pick);
+      if (this.id !== now.n) this.open(now, by(now), press, pick);
       const all = now.text.length; if (this.shown < all) { const was = this.shown | 0; this.shown = Math.min(all, this.shown + dt * SPEED * (/[.,!?…:]/.test(now.text[was - 1] || '') ? .22 : 1)); if ((this.shown | 0) !== was) { this.type(now.text); if ((this.shown | 0) % 3 === 0 && now.text[this.shown | 0] !== ' ') sound('noi'); } }
       box.classList.toggle('typed', this.shown >= all);
       // Several people play: how many have read it, who wants what (tale.js counts).
@@ -55,7 +57,7 @@ const UI = {
     }
     const b = v && !v.held ? v.bark : null;
     if (!b) { if (!bark.hidden) { bark.hidden = true; this.barkId = 0; } }
-    else if (this.barkId !== b.n) { this.barkId = b.n; const w = WHO[b.who] || WHO.nhatky; show(bark.querySelector('canvas'), face(b.who, hero)); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
+    else if (this.barkId !== b.n) { this.barkId = b.n; const w = by(b); show(bark.querySelector('canvas'), w.face); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
     bark.classList.toggle('up', !box.hidden);
   },
   // Eyelids over the picture, and the name of the chapter on the dark behind them.
@@ -77,10 +79,10 @@ const UI = {
     const box = $('exhibit'), pic = (v?.ask || v?.line)?.pic || '', art = pic ? exhibit(pic) : null; if (!art) { if (!box.hidden) { box.hidden = true; this.pic = ''; } return; }
     if (this.pic === pic) return; this.pic = pic; show(box.querySelector('canvas'), art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
   },
-  open(q, v, hero, press, pick) {
-    const box = $('tale'), w = WHO[q.who] || WHO.nhatky, same = !box.hidden && this.who === q.who;
-    this.id = q.n; this.shown = 0; this.who = q.who; this.at = performance.now();
-    show(box.querySelector('canvas'), face(q.who, hero)); const n = box.querySelector('.name'); n.textContent = w.name; n.style.color = w.color;
+  open(q, w, press, pick) {
+    const box = $('tale'), key = q.who + w.name, same = !box.hidden && this.who === key;
+    this.id = q.n; this.shown = 0; this.who = key; this.at = performance.now();
+    show(box.querySelector('canvas'), w.face); const n = box.querySelector('.name'); n.textContent = w.name; n.style.color = w.color;
     box.classList.toggle('live', !!q.all); box.classList.toggle('asking', !!q.options);
     const picks = box.querySelector('.picks'); picks.innerHTML = '';
     (q.options || []).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<kbd>' + (k + 1) + '</kbd><strong></strong><small></small>'; b.querySelector('strong').textContent = o.t; b.querySelector('small').textContent = o.s || ''; press?.(b, () => pick(k)); picks.append(b); });

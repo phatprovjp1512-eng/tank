@@ -2,7 +2,7 @@
 // over the wire as dist/network.js sends them, the guests read, vote and work through their own link.
 // Fails if a trip never ends, is lost, a frame is refused, or a guest sees something the host does not.
 //   node tests/trips.cjs                    all 17, two people (about a minute and a half, four at a time)
-//   node tests/trips.cjs tau:4 dao vua:3    these, with so many people; ANSWER=1 takes the second answer everywhere
+//   node tests/trips.cjs tau:4 dao:8 vua:3  these, with so many people; ANSWER=1 takes the second answer everywhere
 'use strict';
 const {spawn} = require('child_process'), path = require('path');
 global.window = {addEventListener() {}, removeEventListener() {}};
@@ -15,7 +15,7 @@ async function play(id, people) {
   const join = l => new window.Net((type, data) => { l[type] = data; if (type === 'state') l.frames = (l.frames || 0) + 1; if (type === 'act') l.hears?.(data); });
   const at = {}, host = join(at), code = host.host('Host', 'red'), guests = [], seen = [];
   host.setMode('explore'); host.setQuest(id);
-  for (let k = 1; k < people; k++) { const l = {}, g = join(l); g.join(code, 'Guest ' + k, ['green', 'hunter', 'blade'][k - 1]); guests.push(g); seen.push(l); await wait(60); }
+  for (let k = 1; k < people; k++) { const l = {}, g = join(l); g.join(code, 'Guest ' + k, ['green', 'hunter', 'blade', 'engineer', 'puppeteer', 'knight', 'chakram'][k - 1]); guests.push(g); seen.push(l); await wait(60); }
   // A story in several parts goes on in the same room: the host opens the next chapter, everybody follows.
   let part = 0, bag = {}, total = 0, frames = 0, weight = 0, read = '', s, t;
   for (let page = 0; page < 9; page++) {
@@ -25,13 +25,15 @@ async function play(id, people) {
   const info = at.start, side = q.kind === 'drop' ? 'hoi' : 'hero', HE = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const roster = [...info.names.map((name, i) => ({name, bot: false, tankId: info.tanks[i], team: side})), ...info.crew.map(id => ({name: id, bot: true, tankId: id, team: side}))];
   if (roster.length !== Math.max(Quests.needOf(id), q.seats || 0, people)) bad('a party of ' + roster.length);
-  if (q.kind === 'drop') for (let k = 0; roster.length < 20; k++) roster.push({name: 'B' + k, bot: true, tankId: HE[k % 8], team: 'd' + (1 + (k >> 2))});
+  if (q.kind === 'drop') for (let k = 0; roster.length < 20; k++) roster.push({name: 'B' + k, bot: true, tankId: HE[k % 8], team: 'd' + (1 + k % 4)});
   const e = new Engine(roster, 1, 0, q.kind === 'drop' ? {mode: 'royale', cols: 200, rows: 100, zone: true, roundTime: 600, target: 1, lobby: 0, drop: true, story: id, learn: false} : {mode: 'explore', trip: {quest: id, part, bag}, learn: false, target: q.kind === 'dungeon' ? 3 : 1});
   t = Tale.attach(e, id, part, bag); s = e.state; t.early = q.kind === 'drop'; s.tale.quest = id;
   at.hears = d => { if (d.k === 'use') t.use2(d.index); else t.next(d.k === 'pick' ? d.v : -1, d.index, d.n); };
   // A bot's hands move the people; for the story they stay people, who press their own keys.
   const tick = e.tick.bind(e); e.tick = (dt, inp) => { for (let i = 0; i < people; i++) s.players[i].bot = true; tick(dt, inp); for (let i = 0; i < people; i++) s.players[i].bot = false; };
-  const look = v => ({goal: v.tale.goal, line: v.tale.line?.text, ask: v.tale.ask?.text, bark: v.tale.bark?.text, page: v.tale.page, lids: Math.round((v.tale.lids || 0) * 20), clues: v.tale.clues || 0, pic: v.tale.line?.pic || '', rank: v.tale.rank || '', plates: v.tale.plates?.list.length || 0, folk: v.tale.folk.length, spots: v.tale.spots.length, things: v.dg?.trek?.things.length, wards: v.dg?.trek?.wards.length, ground: v.terrain, players: v.players.length,
+  // What a hero carries: the blanks stay at home (Wire.slim), a guest has to have them all the same.
+  const KIT = ['alive', 'down', 'pick', 'air', 'power', 'swift', 'skillTime', 'shadowTime', 'dashLeft', 'guard', 'orbit', 'swing', 'invuln', 'reload', 'help', 'combo', 'cleave'], kit = p => KIT.map(k => typeof p[k] === 'number' ? Math.round(p[k] * 1000) / 1000 : p[k] || 0).join();
+  const look = v => ({kit: v.players.filter(p => p.tankId !== 'mob').map(kit).join(' '), goal: v.tale.goal, line: v.tale.line?.text, ask: v.tale.ask?.text, bark: v.tale.bark?.text, page: v.tale.page, lids: Math.round((v.tale.lids || 0) * 20), clues: v.tale.clues || 0, pic: v.tale.line?.pic || '', rank: v.tale.rank || '', plates: v.tale.plates?.list.length || 0, folk: v.tale.folk.length, spots: v.tale.spots.length, things: v.dg?.trek?.things.length, wards: v.dg?.trek?.wards.length, ground: v.terrain, players: v.players.length,
     mobs: v.players.map((p, i) => p.alive && p.tankId === 'mob' ? [i, p.kind, p.mood || 0, p.hero || '', p.alias?.name || ''].join() : '').filter(Boolean).join(' ')});
   const bytes = [], T0 = Date.now(); let clock = 0, frame = 0, lost = 0, len = 0;
   for (const g of guests.slice(0, 1)) { const take = g.receive.bind(g); g.receive = (l, body) => { len += body.length; take(l, body); }; }

@@ -9,8 +9,8 @@ Then run embed_sprites.mjs.
 vat (things.py, small.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
 nguoi (people, people.py), 56 x 62: idle0-1, walk0-3, work0-3, glad0-1, scared; looking right.
 giac (small foes, foes.py) and dau (captains, leaders.py): the twelve columns of the monsters.
-anh (bay_anh.py): the exhibits of the stories, truyen-anh.png.
-bay.py, bay_nguoi.py, bay_anh.py belong to one story: Chuyến Bay 07.
+anh (bay_anh.py, noi_anh.py): the exhibits of the stories, truyen-anh.png.
+bay.py, bay_nguoi.py, bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
 import json
@@ -30,6 +30,7 @@ import bay_anh  # noqa: E402
 import bay_nguoi  # noqa: E402
 import foes  # noqa: E402
 import leaders  # noqa: E402
+import noi_anh  # noqa: E402
 import people  # noqa: E402
 import small  # noqa: E402
 import things  # noqa: E402
@@ -69,8 +70,11 @@ def thing(name):
     return limit(im, 56 if im.width * im.height > 12000 else 40)
 
 
+EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES]
+
+
 def exhibit(name):
-    return getattr(bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
+    return getattr(noi_anh if name in noi_anh.NAMES else bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
 
 
 def pack(pictures):
@@ -112,7 +116,7 @@ def main():
         done = dict(zip(jobs, pool.map(row, jobs)))
         wanted = [k for a in parts for k in ATLAS[a]]
         pictures = dict(zip(wanted, pool.map(thing, wanted)))
-        shown = list(pool.map(exhibit, bay_anh.NAMES)) if anh else []
+        shown = list(pool.map(exhibit, EXHIBITS)) if anh else []
     for key in want:
         w, h, ax, ay, k, _, kinds, poses, names = SHEETS[key]
         sheet = Image.new('RGBA', (w * len(poses), h * len(kinds)))
@@ -148,7 +152,7 @@ def main():
             sheet.paste(im, (0, r * h))
         file = 'truyen-anh.png'
         sheet.save(os.path.join(OUT, file), optimize=True)      # each picture keeps its own 44 colours: one palette for all of them would turn the violet paper grey
-        book = {'file': file, 'w': w, 'h': h * len(shown), 'cols': 1, 'rows': len(shown), 'cellW': w, 'cellH': h, 'rowOrder': bay_anh.NAMES}
+        book = {'file': file, 'w': w, 'h': h * len(shown), 'cols': 1, 'rows': len(shown), 'cellW': w, 'cellH': h, 'rowOrder': EXHIBITS}
         print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
     if entry or anh:
         with open(manifest, encoding='utf8') as f:

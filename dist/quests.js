@@ -3,8 +3,10 @@
 (() => {
   'use strict';
   // gate: four colours of the light in the arch, dark to bright. need: how many people have to stand in
-  // front of the gate before it lets anybody through (you are one of them); PARTY: the most it takes.
-  const PARTY = 4;
+  // front of the gate before it lets anybody through (you are one of them); PARTY: the most it takes,
+  // one of every hero in the hall. What a rank needs is the least, never the most: stories count the party
+  // themselves (tale.js: many, fill), so nothing in them may take a party of four for granted.
+  const PARTY = 8;
   const RANKS = {
     B: {name: 'Cấp B', color: '#5fd35a', gate: ['#14532d', '#23883f', '#4fce5a', '#c4ffb8'], word: 'cổng xanh lá', pay: 16, need: 1},
     A: {name: 'Cấp A', color: '#4fb4ff', gate: ['#173f86', '#2368c8', '#4fa4ff', '#c2e4ff'], word: 'cổng xanh dương', pay: 30, need: 2},
@@ -49,7 +51,7 @@
     // A job in several parts (saga.js). The card is a lie, and stays one until somebody has brought the truth home: then `name` and `truth` show.
     // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every chapter.
     {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', face: ['f', 'phicong'], known: ['f', 'sao'],
-      say: 'Việc này nhẹ nhất tuần nè! Ngủ một đêm nhà khách, bay ngắm biển, rồi ghi phiếu góp ý. Trên vé có ai viết tay: “Đi cho đẹp nhé”. Dễ thương ghê.', text: 'Hãng bay nhỏ mời khách đi thử đường bay mới. Bốn vé, bao ăn ngủ. Không cần mang vũ khí, họ ghi rõ như vậy.', hint: 'Thấy gì lạ thì lại gần xem. Nghỉ mát mà, cứ từ từ.',
+      say: 'Việc này nhẹ nhất tuần nè! Ngủ một đêm nhà khách, bay ngắm biển, rồi ghi phiếu góp ý. Trên vé có ai viết tay: “Đi cho đẹp nhé”. Dễ thương ghê.', text: 'Hãng bay nhỏ mời khách đi thử đường bay mới. Đi mấy người, mở phong bì ra là đúng bấy nhiêu vé, bao ăn ngủ. Không cần mang vũ khí, họ ghi rõ như vậy.', hint: 'Thấy gì lạ thì lại gần xem. Nghỉ mát mà, cứ từ từ.',
       todo: ['Ngủ cho ngon ở nhà khách', 'Ngắm biển', 'Ghi phiếu góp ý cho hãng bay'],
       truths: ['Bảy dòng trong sổ, dòng nào cũng một ngày', 'Hai mươi khách, một thuyền bốn chỗ', 'Ai là người dư?'],
       parts: [
@@ -103,12 +105,38 @@
     cua: {va: 'Cụ Rùa đi phơi nắng với ai đó. Lần đầu em thấy cụ có bạn.', mai: 'Cái mai đẹp ghê! Mà sao Cụ Rùa thở dài hoài.'}, lo: {ve: 'Xưởng giờ hai người cãi nhau. Ồn mà vui.', gieng: 'Cô Thợ Rèn nhận được cái gàu, cổ treo ngay đầu giường.'},
     tau: {tra: 'Thuyền Trưởng Cá Nóc gửi thư cảm ơn. Sai chính tả chín chỗ, em đếm rồi.', bat: 'Hãng tàu gửi thưởng nè. Kèm nửa ổ bánh kem, em ăn trước một miếng rồi nha.'}, lang: {mo: 'Trưởng Làng gửi rổ khoai. Có dấu răng thú trên hai củ.', dong: 'Làng Dưới yên rồi. Họ nói đêm nào cũng nghe tiếng đi ngoài rào.'},
     nghe: {nghi: 'Người Lạc Đường nói pho tượng đó cười. Em tin mà.', cong: 'Khách qua đầm khen có người chào lịch sự lắm.'}, tuong: {gac: 'Bạn thức cả đêm hả? Đi ngủ đi, em đóng sổ giùm cho.', chuong: 'Đêm qua chuông kêu một tiếng. Cụ Rùa ra xem rồi ngồi luôn ngoài đó.'},
-    ham: {len: 'Về được là tốt rồi. Cụ Rùa đang đọc lại lần thứ ba.', day: 'Cụ Rùa mời trà cả Hội. Cụ để dư một chén, đừng ai ngồi chỗ đó nha.'}, dao: {that: 'Bảy năm trước có lá thư “Cứu chúng tôi”, em cất vô ngăn thư đùa. …Em xin lỗi họ rồi. Tờ hợp đồng đóng dấu Phủ Bá Hộ em giữ kỹ, sẽ có lúc cần.', bon: 'Đi nghỉ vui không? …Ủa, sao không ai nhớ gì hết vậy. Mà sáng nay lại có thêm bốn vé mới nè.'},
+    ham: {len: 'Về được là tốt rồi. Cụ Rùa đang đọc lại lần thứ ba.', day: 'Cụ Rùa mời trà cả Hội. Cụ để dư một chén, đừng ai ngồi chỗ đó nha.'}, dao: {that: 'Bảy năm trước có lá thư “Cứu chúng tôi”, em cất vô ngăn thư đùa. …Em xin lỗi họ rồi. Tờ hợp đồng đóng dấu Phủ Bá Hộ em giữ kỹ, sẽ có lúc cần.', bon: 'Đi nghỉ vui không? …Ủa, sao không ai nhớ gì hết vậy. Mà sáng nay lại có phong bì vé mới nè, y chang cái cũ.'},
     phu: {dot: 'Sổ cháy rồi? Sáng nay cả chợ ai cũng cười, không ai nói vì sao.', mang: 'Để em cất vô ngăn có khoá. Em chưa mở ra đâu… mới ngó bìa thôi.'}, guong: {dem: 'Ờ… chào. Hai đứa em chia ca rồi, em sáng, em kia tối.', o: 'Đêm qua em nghe trong gương có tiếng đọc việc. Đọc hay hơn em.'}
   };
+  // Where two jobs turn out to be one story: [one, the other, what Cô Mận writes in her notebook once both are
+  // done]. The thread is always really there, in both trips, in something one can see or hear; the jobs come
+  // in any order, so the notebook is what ties it. The whole web: prototypes/hoi-tho-san/truyen/the-gioi.md
+  const THREADS = [
+    ['nhot', 'phu', 'Hũ mứt nhớt là hàng Phủ Bá Hộ đặt, cho lính ăn khỏi nhớ nhà. Hèn gì cả đám lính quên về ăn cơm.'],
+    ['nhot', 'vua', 'Con nhớt nuốt xe gạo là mẹ của Bé Nhớt. Bà nuốt cả xóm vô bụng để giấu, nên phải kiếm gạo nuôi cả xóm.'],
+    ['xe', 'phu', 'Con dấu trên giấy giao hàng của Chú Tư là dấu Phủ Bá Hộ. Phủ gom nghê canh cổng: cổng nào hết nghê thì sương vô.'],
+    ['xe', 'nghe', 'Nghê Con trong thùng lớn lên sẽ làm việc của Nghê Đá: ngồi trước cổng, không cho sương vô nhà người ta.'],
+    ['kinh', 'tuong', 'Chén trà trước thềm đền là của Cụ Rùa. Cụ đi một vòng hồ là để ghé đó. Rồi cụ quên.'],
+    ['kinh', 'ham', 'Cái giếng cũ bên hồ thông xuống đáy hầm. Chiều nào Cụ Rùa cũng cúi xuống đó, gọi một cái tên.'],
+    ['pho', 'tau', 'Đám cướp đói ngoài Mũi Gió là lính của Cá Nóc. Thuyền trưởng mải đi tìm bản đồ, quên phát cơm.'],
+    ['pho', 'dao', 'Đêm nào ông Sáu cũng chừa một vòng đèn cho chiếc máy bay mất tích. Mấy chuyến thuyền ra khỏi sương được là nhờ ngọn đèn đó.'],
+    ['vit', 'lang', 'Bữa đó Bé Tí mở cửa chuồng vịt là để tìm chỗ giấu một con Bọ Húc Con bị phỏng chân.'],
+    ['lang', 'vua', 'Rừng bị đốt, không còn trái nào. Vậy nên Vua Nhớt mới ra đường chặn xe gạo.'],
+    ['lang', 'phu', 'Phủ đốt rừng, thú chạy, rào làng đổ, rồi phủ cho làng vay tiền dựng rào. Nợ từ đó mà ra.'],
+    ['nhen', 'dao', 'Sương ở bìa rừng với sương trên đảo là một. Dê đứng trong đó thì quên đường về, người cũng vậy.'],
+    ['cua', 'nghe', 'Hòn đá phẳng của Cua Đá vốn là chân cột cái cổng Nghê Đá canh. Cụ Rùa gánh ra trả lại rồi.'],
+    ['lo', 'phu', 'Bốn sợi xích trong phủ do thầy của Cô Thợ Rèn rèn. Ông cố ý làm sao cho một mình ông chủ mở không nổi.'],
+    ['tau', 'phu', 'Bản đồ của Cá Nóc là đồ phủ xiết nợ, đem ra chợ bán ba đồng.'],
+    ['tuong', 'ham', 'Ông tướng ra ngoài đi dạo được là nhờ có người gác thay dưới đáy hầm. Đêm nào người đó cũng báo lên một tiếng: còn thức.'],
+    ['dao', 'phu', 'Máy bay được mua bảo hiểm để rơi, phi công được trả bạc để quên. Hai đầu của chuyện nằm trong cùng một cuốn sổ.'],
+    ['dao', 'guong', 'Lá thư “Cứu chúng tôi” em cất vô ngăn thư đùa. Bên kia gương có người đọc nó mỗi ngày, suốt bảy năm.'],
+    ['ham', 'guong', 'Dưới đáy hầm có người trả lời, bên kia gương có người đọc. Nhờ hai người đó mà sương chưa lên tới Hội.'],
+    ['phu', 'guong', 'Phủ giàu lên nhờ sương: sương tới đâu, người ta quên mình đã trả nợ tới đó. Thư có người trả lời thì sương tan.']
+  ];
+  const threads = G => THREADS.filter(([a, b]) => a in (G?.ways || {}) && b in (G?.ways || {}));
   // What stays on the shelf of the hall afterwards: a word for it, by quest and answer.
   const KEEP = {vua: 'Hũ mứt dính nhớt', nhot: 'Chiếc lá đội đầu của Bé Nhớt', xe: 'Ổ khoá của cái thùng', kinh: 'Gói trà sen của Cụ Rùa', pho: 'Con ốc biển của ông gác đèn', vit: 'Cái chuông gọi vịt', nhen: 'Cuộn tơ ấm', cua: 'Hòn đá phẳng', lo: 'Cái gàu múc nước', tau: 'Mũ thuyền trưởng', lang: 'Củ khoai có dấu răng', nghe: 'Cái chổi quét lá', tuong: 'Cái chuông gác đêm', ham: 'Cuốn nhật ký', dao: 'Bức tranh biển', phu: 'Tàn tro của sổ nợ', guong: 'Mảnh gương tím'};
   // The rules of a trip: which class runs it (engine.js asks).
   const rulesOf = id => { const q = get(id); return !q ? globalThis.Dungeon : q.kind === 'hunt' ? globalThis.Hunt : q.kind === 'trek' ? globalThis.Trek : globalThis.Dungeon; };
-  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, SHARDS, BACK, KEEP, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
+  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
 })();

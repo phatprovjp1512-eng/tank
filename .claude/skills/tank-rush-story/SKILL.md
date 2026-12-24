@@ -71,6 +71,14 @@ Một nhiệm vụ 12–18 phút: ba, bốn chương. Việc nhỏ cấp B thì 
 - Vật chứng cho xem bằng hình lớn (`t.look`), chữ trên vật chứng đọc được, lời chỉ thêm điều hình không nói.
 - Câu quan trọng không để ở lời vọng (`t.bark`): lúc đang đánh không ai đọc.
 
+## 5b. Dính vào thế giới chung
+
+Sự thật chung, bảng ai giữ sương, con dấu Phủ Bá Hộ, tám mảnh giấy tím: `prototypes/hoi-tho-san/truyen/the-gioi.md`. Truyện mới phải trả lời được: **ai đã gọi, và sao trước đó không ai trả lời?** Rồi có ít nhất một dòng `THREADS` (`dist/quests.js`), thấy được bằng mắt ở cả hai chuyến.
+
+- Việc làm theo thứ tự nào cũng được: nhớ lại thì thêm một câu, không cảnh nào được cần một việc khác.
+- Truyện đúng với mọi số người từ tối thiểu tới 8: cách viết ở `tank-rush-guild` mục 5b. Khi thêm người, hỏi lại câu hỏi của truyện: đông hơn thì nó **nặng hơn ở chỗ nào**?
+- Con số thuộc về thế giới (hai mươi vé, thuyền bốn chỗ) thì đứng yên; con số thuộc về đội (giường, tách trà, vali) thì đi theo đội. Lẫn hai loại là truyện hết khớp.
+
 ## 6. Mã
 
 `dist/saga.js` thêm cho khung kể chuyện (`tale.js`):

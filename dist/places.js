@@ -87,8 +87,13 @@
       for (const d of this.doors) walls.push({x: d.x, y: d.y, w: d.w, h: d.h, k: 'd'});
       for (const p of this.props) walls.push({x: p.x, y: p.y, w: p.w, h: p.h, k: 'p'});
       kit.indexWalls(walls, COLS * T, ROWS * T);
-      const start = this.rooms.find(r => r.k === 'start'), hero = [];
-      for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]]) hero.push(Math.round(start.x) + dx + (Math.round(start.y) + dy) * COLS);
+      // Eight places to arrive at, for a party of any size: the cells round the middle of the first room, and
+      // for one that is a table or a rock the next free cell somebody can walk to from there.
+      const start = this.rooms.find(r => r.k === 'start'), mid = Math.round(start.x) + Math.round(start.y) * COLS, near = [mid], hero = [], shut = new Set(this.props.map(p => Math.floor((p.x + p.w / 2) / T) + Math.floor((p.y + p.h / 2) / T) * COLS)), open = i => free(i) && !shut.has(i);
+      for (const c of near) { if (near.length > 90) break; for (const s of [1, -1, COLS, -COLS]) if (!near.includes(c + s) && (open(c + s) || !open(c) && near.length < 9)) near.push(c + s); }
+      const reach = near.filter(open);
+      for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]]) { const c = mid + dx + dy * COLS; if (reach.includes(c)) hero.push(c); }
+      for (const c of reach) if (hero.length < 8 && !hero.includes(c)) hero.push(c);
       this.rooms.forEach(r => { if (r.name) kit.mark(g, r.name, r.x, r.y, 6); });
       return {walls, links: kit.buildLinks(COLS, ROWS, h, v), terrain: g.t.join(''), theme, portals: [], landmarks: g.marks.slice(0, 48).map(({name, x, y, r}) => ({name, x, y, r})), name, spots: {hero},
         plan: {floor: 1, boss: 'vua', ev: 'suoi', base, spikes: [], doors: this.doors, land, trails: [], props: this.props.map(p => ({...p})), rooms: this.rooms, at: this.points, view, name, dry}};

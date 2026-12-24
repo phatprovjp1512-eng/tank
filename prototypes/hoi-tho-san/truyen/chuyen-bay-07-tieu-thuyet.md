@@ -54,7 +54,7 @@ Cả bàn cười, tôi cũng cười. Bây giờ ngồi đây viết lại, tô
 
 – Mà nói tới nghỉ mát, – Cô Mận kéo ngăn bàn, – sáng nay lại có thêm nè.
 
-Cô đặt lên mặt gỗ bốn tấm vé. Giấy dày, in chữ xanh: *CHUYẾN BAY 07. 7 THÁNG 7. GHẾ 1–4*. Góc dưới, ai đó đã viết thêm bằng bút mực, nét chữ nhỏ, nghiêng nghiêng như người viết đang vội: *Đi cho đẹp nhé.*
+Cô đặt lên mặt gỗ bốn tấm vé. Giấy dày, in chữ xanh: *CHUYẾN BAY 07. 7 THÁNG 7. ĐỦ CHỖ*. Góc dưới, ai đó đã viết thêm bằng bút mực, nét chữ nhỏ, nghiêng nghiêng như người viết đang vội: *Đi cho đẹp nhé.*
 
 ![Bốn tấm vé, và một dòng viết tay](anh/ve.png)
 

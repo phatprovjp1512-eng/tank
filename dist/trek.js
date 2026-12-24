@@ -220,14 +220,15 @@
         for (let k = 0; k < 4 + hard; k++) { this.shot(a + roll(-0.1, 0.1), 430, 9, 'ten', {rad: 4, life: 1.3, out: 24}); d.e.emit('ban', p, this.slot); yield* this.pose(ACT.strike, 0.09); }
       }
     },
-    // Your own shadow: it goes through the tricks of everybody you met, yours most of all.
+    // Your own shadow: it goes through the tricks of everybody you met, yours most of all. A party has one
+    // between them (faces: a hero for each): it wears the next one's face every time, and fights like that one.
     *bongchu() {
-      const p = this.p, d = this.d, mine = p.hero;
+      const p = this.p, d = this.d, faces = this.faces?.length ? this.faces : [p.hero]; let mine = p.hero, turn = 0;
       yield* this.intro(1.6);
       for (;;) {
         const move = this.swear('minh') || this.choose({minh: 5, muon: 3, soi: 2.2, goi: this.stage > 1 && d.mobs.length < 3 ? 2 : 0});
-        if (move === 'minh') { yield* this.kite(this.wants(), this.wants() + 90, 0.5); yield* this.trick(mine, 1 + (this.stage > 1 ? 1 : 0)); }
-        else if (move === 'muon') { p.hero = pick(['blade', 'hunter', 'engineer', 'chakram', 'knight', 'red'].filter(id => id !== mine)); d.e.emit('goi', p, this.slot); yield* this.pose(ACT.wind, 0.5); yield* this.trick(p.hero, 2); p.hero = mine; }
+        if (move === 'minh') { const next = faces[turn++ % faces.length]; if (next !== mine) { mine = p.hero = next; d.e.emit('goi', p, this.slot); yield* this.pose(ACT.wind, 0.4); } yield* this.kite(this.wants(), this.wants() + 90, 0.5); yield* this.trick(mine, 1 + (this.stage > 1 ? 1 : 0)); }
+        else if (move === 'muon') { p.hero = pick(['blade', 'hunter', 'engineer', 'chakram', 'knight', 'red', 'puppeteer'].filter(id => !faces.includes(id)).concat(faces.length > 1 ? faces.filter(id => id !== mine) : [])) || mine; d.e.emit('goi', p, this.slot); yield* this.pose(ACT.wind, 0.5); yield* this.trick(p.hero, 2); p.hero = mine; }
         else if (move === 'soi') {
           // It stands where you will be: your own steps, mirrored across the middle.
           const c = d.pt.san || p;
@@ -394,12 +395,13 @@
     }
 
     // ---- Waves: a ring on the ground, then somebody stands in it
-    // at: where (one or many). o: {lo, hi, prey, leader, gap, each}
+    // at: where (one or many). o: {lo, hi, prey, leader, gap, each, exact: just these, however many the party is}
     wave(list, at, o = {}) {
       const out = {left: 0, mobs: []}, where = [at].flat();
       (this.waves ??= []).push(out);
-      const more = this.party > 1 ? list.filter((_, k) => k % 2 < this.party - 1 && k % 3 < this.party - 1) : [];   // friends bring more of them
-      [...list, ...more].forEach((kind, k) => {
+      // Friends bring more of them: twice as many for four, up to three times for eight. Never more than a screen can hold.
+      const n = o.exact ? 1 : this.party, more = n > 1 ? list.filter((_, k) => k % 2 < n - 1 && k % 3 < n - 1) : [], crowd = n > 4 ? list.filter((_, k) => k % 4 < n - 4) : [];
+      [...list, ...more, ...crowd].slice(0, Math.max(list.length, 20)).forEach((kind, k) => {
         const c = where[k % where.length]; out.left++;
         this.later.push({t: k * (o.gap ?? 0.12), run: () => {
           // On ground the party can walk to: never behind a door that is still locked.
@@ -620,23 +622,27 @@
     }
     // Its own place when something takes several people. One is left for everybody who plays: the nearest, or the one they stand on.
     seat(p, i) {
-      const w = this.v?.plates; if (!w) return null;
+      const w = this.v?.plates; if (!w || this.rose(p)) return null;
       const kept = []; w.mine ??= [];
       this.heroes.forEach((h, k) => {
-        if (!h.alive || h.bot) { w.mine[k] = null; return; }
+        if (!h.alive || h.bot || this.rose(h)) { w.mine[k] = null; return; }
         const left = w.list.filter(q => !kept.includes(q)).sort((a, b) => gap(a, h) - gap(b, h)), by = left[0], old = w.mine[k]; if (!by) { w.mine[k] = null; return; }
         if (!left.includes(old) || gap(old, h) > gap(by, h) + 110 || by.on === h) w.mine[k] = by;
         kept.push(w.mine[k]);
       });
-      w.who = (w.who || []).map((k, n) => k !== null && k !== undefined && this.heroes[k]?.alive && this.heroes[k].bot && !kept.includes(w.list[n]) ? k : null);
+      w.who = (w.who || []).map((k, n) => k !== null && k !== undefined && this.heroes[k]?.alive && this.heroes[k].bot && !this.rose(this.heroes[k]) && !kept.includes(w.list[n]) ? k : null);
       let n = w.who.indexOf(i);
       if (n < 0) { n = w.list.map((q, k) => k).filter(k => (w.who[k] ?? null) === null && !kept.includes(w.list[k])).sort((a, b) => gap(w.list[a], p) - gap(w.list[b], p))[0] ?? -1; if (n >= 0) w.who[n] = i; }
       return n >= 0 ? w.list[n] : null;
     }
+    // Fewer places than people: whoever has sat for a moment (`sat`: seconds, by hero) gets up for the next one.
+    rose(h) { return this.sat?.get(h) >= Trek.SIT; }
     follow(p, i, h) {
       const people = this.heroes.filter(q => q.alive && !q.bot), lead = people[i % (people.length || 1)], down = this.heroes.find(q => q.down), seat = !down && this.seat(p, i);
       if (!seat && lead && !lead.air && !lead.hop && gap(lead, p) > 1300) { const q = this.openNear(lead, 60, 150) || lead; p.x = q.x; p.y = q.y; this.hero[i].prev = null; if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
       let goal = down || seat, near = down ? 30 : 9;
+      const jobs = !goal && this.v ? this.v.spots.filter(q => q.crew && !q.off && gap(q, p) < 1500) : [];   // work for everybody: each to another one
+      if (jobs.length) { const mine = this.heroes.filter(o => o.bot && o !== p).map(o => this.hero[this.heroes.indexOf(o)].goal), of = jobs.filter(q => !mine.includes(q)); goal = (of.length ? of : jobs).sort((a, b) => gap(a, p) - gap(b, p))[0]; near = 24; }
       if (!goal && lead) { goal = lead; near = 92 + 26 * i; }
       if (!goal) { goal = this.errand(p); near = 8; }
       if (goal && this.pads.length && this.piece(p) && this.piece(goal) && this.piece(goal) !== this.piece(p)) {
@@ -658,5 +664,6 @@
       return main || v.marks.filter(q => q.alive !== false).sort((a, b) => gap(a, p) - gap(b, p))[0] || null;
     }
   }
+  Trek.SIT = 0.4;
   globalThis.Trek = Trek;
 })();

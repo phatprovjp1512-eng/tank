@@ -15,7 +15,7 @@ Vào Hội, chọn tướng → tới bàn, Cô Mận nói "Nhiệm vụ của n
 | S | đỏ | 4 người | 45 | khó, sai là trả giá, có đoạn cả bốn người phải làm cùng lúc |
 | Bí mật | tím | 4 người | 60 | mở bằng ba mảnh thư tím giấu trong các chuyến khác |
 
-Đi nhiều hơn số tối thiểu thì được, tối đa bốn. Thiếu người thì cổng chưa mở: bấm vào từng tướng trong quán để rủ, hoặc bấm gọi giùm ở cổng. Người được rủ do máy chơi; mời bạn thật thì mở phòng.
+Đi nhiều hơn số tối thiểu thì được, tối đa tám; truyện, chỗ đứng, độ khó tính theo đúng số người đi. Mười bảy việc nối với nhau ra sao: `truyen/the-gioi.md`. Thiếu người thì cổng chưa mở: bấm vào từng tướng trong quán để rủ, hoặc bấm gọi giùm ở cổng. Người được rủ do máy chơi; mời bạn thật thì mở phòng.
 
 Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc săn trùm mỗi cấp. Không điểm danh, không đếm ngược: hôm sau việc cũ quay lại. Bản thử có thêm nút mở hết mười bảy việc để chơi cho nhanh.
 

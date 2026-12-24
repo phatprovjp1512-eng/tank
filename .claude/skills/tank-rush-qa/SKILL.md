@@ -39,7 +39,7 @@ node tests/rooms.cjs
 ```
 
 ```bash
-node tests/match.cjs && node tests/trips.cjs
+node tests/match.cjs && node tests/trips.cjs && node tests/trips.cjs dao:8 guong:8 tau:6 lang:5 && node tests/ties.cjs
 ```
 
 ```bash
@@ -95,6 +95,7 @@ Lệnh cuối phải in `0`.
 | `tests/dungeon.cjs` | Luật Hầm Ngục từng cái một, dưới 1 giây. Tài Lẻ và đồ rơi là ngẫu nhiên: đổi luật xong thì chạy 30 lần, cái gì chỉ trượt thỉnh thoảng thường là bài thử quên xoá Tài Lẻ (Khiên Gỗ, Né Khéo, Lì Đòn) hoặc đọc máu của chỗ đã có quái khác dùng lại. |
 | `tests/dungeon-online.cjs` | Hai cửa sổ trình duyệt thật đi hầm cùng nhau, khoảng 15 giây. Chạy sau `bundle.cjs`. |
 | `tests/trips.cjs` | Cả 17 chuyến của Hội Thợ Săn, bot chơi trong phòng nhiều người qua mạng: chuyến nào không kết thúc, thua, khung bị từ chối, khách thấy khác chủ phòng. 20 giây, bốn tiến trình. |
+| `tests/ties.cjs` | Mối nối giữa 17 việc, giấy tím, câu nhớ lại; 15 việc chơi từ số người ít nhất tới 8, cả hai lựa chọn. Khoảng một phút, 4 nhân. Sửa một câu thoại nào cũng chạy bài này. |
 | `tests/trips-online.cjs` | Hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, thoại, bỏ phiếu, việc của khách, về phòng, đảo. 40 giây, chạy sau `bundle.cjs`. |
 | `tests/draw.cjs` | Mọi hiệu ứng vẽ thật trong trình duyệt: 121 loại sự kiện × 8 tướng × mọi quái, rồi trận nhanh ở mọi chế độ. Bắt lỗi vẽ làm đứng game (23/12/2026: cú khoan của Rối Sư). Khoảng 1 phút, chạy sau `bundle.cjs`. **Bắt buộc khi thêm sự kiện, hiệu ứng, màu hay tướng.** |
 | `tests/controls.cjs` | Nút trên điện thoại bằng chạm thật nhiều ngón, đủ 8 tướng, 12 cỡ màn hình không có gì đè nhau. Khoảng 30 giây, chạy sau `bundle.cjs`. |

@@ -808,6 +808,8 @@ function sagasOf(kept){
   return out;
 }
 const sagaOf=id=>journey.guild.saga[id]||{part:0,bag:{}};
+// What a story may look back on: how the other jobs ended, and which purple pieces are here already.
+const pastOf=()=>({ways:{...journey.guild.ways},shards:[...journey.guild.shards]});
 // A new morning: the list is another one.
 function newDay(){if(journey.guild.day!==Quests.stamp()){journey.guild=guildOf(journey.guild);huntSave()}}
 const jobNow=()=>Quests.get(journey.quest);
@@ -851,7 +853,7 @@ function bankTrip(){
   let won=q.parts?!!v.whole:d?d.result==='thang':false,top=false,run=null,fresh=false;
   // A story: the truth closes it; anything else leaves a mark for the next time.
   if(q.parts&&engine){if(won)delete G.saga[q.id];else if(v.way)G.saga[q.id]={part:0,bag:Saga.clean({...engine.tale.keeps})}}
-  const R=Quests.RANKS[won&&v.rank||q.rank],again=G.done.includes(q.id);
+  const R=Quests.RANKS[won&&v.rank||q.rank],again=G.done.includes(q.id),knew=Quests.threads(G);
   if(q.kind==='dungeon'&&(d.cleared||finished)){run=bankRun(true)}
   if(won){
     pay(again?'Làm lại: '+q.title:'Xong việc: '+q.title,R.pay*(v.part||1)*(again?.5:1));
@@ -879,7 +881,7 @@ function bankTrip(){
   if(won){if(held)journey.quest='';innHello=Quests.BACK[q.id]?.[v.way||'']||''}else innHello=v.way&&Quests.BACK[q.id]?.[v.way]||'Không sao, về được là tốt rồi.'+(held?' Việc “'+q.title+'” em vẫn giữ cho bạn.':'');
   if(run)for(const o of run.paid)paid.push(o);
   saveJourney();huntSave();
-  return {quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
+  return {threads:Quests.threads(G).filter(o=>!knew.includes(o)),quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
 }
 const FAIL={hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn uống. Rồi cụ hỏi: “Ủa, mình đang tìm gì ta?”',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác rồi, mai bưng tiếp nghen.',vit:'Bé Tí ngồi trước chuồng, thổi sáo gọi vịt. Mai tìm tiếp nhé.',nhot:'Bé Nhớt dìu bạn về tới bàn cô Mận, rồi ngồi xuống đúng chỗ cũ, ướt sổ lần nữa.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy, như chưa có chuyện gì.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai lại có tiệc, lại có cướp.',lang:'Làng dọn lại từ đầu. Đêm mai chúng lại chạy ngang.',phu:'Lính khiêng bạn ra cổng, để xuống khá nhẹ tay. Sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Trang giấy còn ở dưới, chưa ai đọc.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
 let innHello='';
@@ -897,11 +899,12 @@ function startDungeon(ids){
 function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
   const job=Quests.at(q.id,part),bag=index===0?sagaOf(q.id).bag:{};
   if(job.kind==='drop'){
-    // Five parties of four: yours, and sixteen others. A story has no waiting yard: it has a plane.
-    const roster=people.map(p=>({...p,team:'hoi'}));roster.push(...royaleBots(roster,seed).map((p,k)=>({...p,team:'d'+(1+Math.floor(k/4))})));
-    begin(type,roster,index,{...GAME_MODES.royale.opts,lobby:q.parts?0:6,story:q.id,part,bag});return;
+    // Twenty people in five parties: yours, as big as it is, and whoever is left over in four more.
+    // A story has no waiting yard: it has a plane.
+    const roster=people.map(p=>({...p,team:'hoi'}));roster.push(...royaleBots(roster,seed).map((p,k)=>({...p,team:'d'+(1+k%4)})));
+    begin(type,roster,index,{...GAME_MODES.royale.opts,lobby:q.parts?0:6,story:q.id,part,bag,past:pastOf()});return;
   }
-  begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'?3:1,part,bag,trip:{...(opts.trip||tripOf(q)),part}});
+  begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'?3:1,part,bag,past:pastOf(),trip:{...(opts.trip||tripOf(q)),part}});
 }
 // The chapter is over (tale.js: v.onto): write down where we are, and go on in the dark behind closed eyes.
 function turnPage(){
@@ -936,7 +939,7 @@ let crew=[],lastCrew=[],crewAt=0;
 const crewIn=()=>crew.filter(q=>!q.back).map(q=>q.id);
 function crewAsk(id){
   if(crewIn().length>=Quests.PARTY-1||id===arena.inn?.hero)return;
-  const pad=[1,2,3].find(k=>!crew.some(q=>q.pad===k&&!q.back)),was=crew.find(q=>q.id===id),[x,y]=Camp.out(id);
+  const pad=Camp.PADS.map((_,k)=>k).find(k=>k&&!crew.some(q=>q.pad===k&&!q.back)),was=crew.find(q=>q.id===id),[x,y]=Camp.out(id);
   if(was)Object.assign(was,{pad,back:false,there:false});else crew.push({id,pad,x,y:y+16,a:Math.PI/2,there:false,back:false});
   sound('pickup');
 }
@@ -1417,7 +1420,7 @@ function lobby(host){
         if(net&&tab.dataset.mode==='explore')net.quest=roomQuest();
         if(net?.setMode(tab.dataset.mode)===false){
           if(tab.dataset.mode==='team'&&net.count>8)notice('Đấu Đội tối đa 8 người (4 đấu 4).');
-          if(tab.dataset.mode==='explore'&&net.count>4)notice('Một chuyến của Hội tối đa 4 người.');
+          if(tab.dataset.mode==='explore'&&net.count>Quests.PARTY)notice('Một chuyến của Hội tối đa '+Quests.PARTY+' người.');
           return;
         }
         renderLobbyMode(tab.dataset.mode);
@@ -1500,7 +1503,7 @@ function renderRoster(data){
       list.append(col);
     }
   }else{
-    const cap=data.gameMode==='explore'?4:12, slots=Math.max(Math.min(6,cap),Math.min(cap,data.names.length+2));
+    const trip=data.gameMode==='explore',cap=trip?Quests.PARTY:12, slots=trip?Math.min(cap,Math.max(4,data.names.length+(data.crew?.length||0)+1)):Math.max(6,Math.min(cap,data.names.length+2));
     for(let i=0;i<slots;i++){
       if(i<data.names.length){list.append(slotRow(data,i));continue}
       const row=document.createElement('div'),mate=data.quest&&data.crew?.[i-data.names.length],n=data.crew?.length||0;row.className='slot';
@@ -1535,7 +1538,7 @@ function renderRoster(data){
       dungeon?(n>1?'Xuống hầm · '+n+' người':'Xuống hầm · bạn + 2 đồng đội máy')+(data.tier?' · Bậc '+data.tier:''):
       n<2?'Chờ người chơi (2–12)':'Bắt đầu · '+n+'/12';
   }
-  for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8)||(tab.dataset.mode==='explore'&&data.names.length>4);
+  for(const tab of modal.querySelectorAll('.mode-tab'))tab.disabled=!!data.search||(tab.dataset.mode==='team'&&data.names.length>8)||(tab.dataset.mode==='explore'&&data.names.length>Quests.PARTY);
   if($('guest-wait'))$('guest-wait').textContent=data.search?'Chủ phòng đang tìm đội đối thủ…':data.quest?'Đợi chủ phòng mở cổng…':'Đợi chủ phòng chọn chế độ và bắt đầu…';
   renderJob(data);
   searchUi(data);
@@ -2218,6 +2221,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     scoresEl.append(rivalCard);}
   }
 
+  $('battle').toggleAttribute('data-crowd',scoresEl.querySelectorAll('.mate').length>3);   // five to eight on a trip: small cards
   const mine=$('hud-me')||(mode!=='shared'&&scoresEl.children[me]);
   if(mine)dressMine(mine);
   $('turn').hidden=!document.fullscreenEnabled||!!document.fullscreenElement;
@@ -2229,7 +2233,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   engine=me===0?new Engine(roster,targetPts,0,opts):null;
   state=engine?.state;previous=null;TaleUI.clear();
   const story=opts.trip?.quest||opts.story;
-  if(engine&&story&&Tale.attach(engine,story,opts.part,opts.bag))engine.tale.early=!!opts.story;
+  if(engine&&story&&Tale.attach(engine,story,opts.part,opts.bag,opts.past))engine.tale.early=!!opts.story;
   const isBossTest=Boolean(opts.bossTest&&engine&&engine.dungeon);
   if(isBossTest){
     const bSpec=BOSS_TEST_LIST.find(b=>b.id===opts.bossTest)||BOSS_TEST_LIST[0];
@@ -3103,7 +3107,7 @@ function turn(now){
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       if(state.tale){
-        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'?'chu':n),hero:state.players[me].tankId,press,pick:answer,off:!!state.dg?.intro});
+        TaleUI.sync(state,{dt,sound:n=>sound(n==='noi'?'chu':n),hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
         if(engine&&state.tale.onto&&!finished){turnPage();return true}
       }
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).

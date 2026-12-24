@@ -32,6 +32,7 @@ Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) �
 | `khop.py` | Mẫu tay: đọc `mau/ban-tay-phai.glb`, gập khớp, xoay, nhìn |
 | `tay.py` | Đi nét và tô bàn tay. `hand()`, `grip()` (cầm vật phẳng), `writing()` (cầm bút), `pencil()` |
 | `bay_anh.py` | 20 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
+| `noi_anh.py` | Sáu vật chứng của các việc khác (nhãn hũ mứt, biên lai, bản đồ, cán đuốc, trang sổ nợ, ba mảnh giấy tím) và `seal()`: con dấu đỏ Phủ Bá Hộ. Vật nào do phủ làm thì đóng dấu này |
 
 Tranh cỡ 264 × 168, mỗi bức 44 màu. Trong game hiện bằng `t.look('ten', ...)` (xem `tank-rush-story`).
 

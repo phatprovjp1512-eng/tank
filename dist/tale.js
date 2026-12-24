@@ -4,6 +4,9 @@
 (() => {
   'use strict';
   const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // Counting in words: a party of six says "sáu", not "6".
+  const SO = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười', 'mười một', 'mười hai', 'mười ba', 'mười bốn', 'mười lăm', 'mười sáu', 'mười bảy', 'mười tám', 'mười chín', 'hai mươi', 'hai mươi mốt'];
+  const so = n => SO[n] ?? String(n), So = n => { const w = so(n); return w[0].toUpperCase() + w.slice(1); };
   // Who can speak. pic: which sheet and which row (tale-ui.js), color: the name on the panel.
   const WHO = {
     man: {name: 'Cô Mận', pic: ['f', 'man'], color: '#ffb3c8'}, manx: {name: 'Mận Bên Kia', pic: ['f', 'man'], shade: true, color: '#d9b8ff'},
@@ -15,19 +18,49 @@
     linh: {name: 'Lính Gác', pic: ['f', 'linh'], color: '#ffd27a'}, doitruong: {name: 'Đội Trưởng Gác', pic: ['q', 'truong'], color: '#ff9a7a'}, baho: {name: 'Bá Hộ', pic: ['f', 'baho'], color: '#ffcf40'},
     rua: {name: 'Cụ Rùa', pic: ['q', 'rua'], color: '#9ff0c8'}, nhatky: {name: 'Trang Nhật Ký', pic: ['x', 'giay'], color: '#f6eccb'}, chedo: {name: 'Trùm', pic: ['q', 'vua'], color: '#ff9a7a'},
     phicong: {name: 'Phi Công', pic: ['f', 'phicong'], color: '#a8e4ff'}, doithu: {name: 'Người Lạ Trên Bộ Đàm', pic: ['f', 'phicong'], shade: true, color: '#ff9ad0'}, radio: {name: 'Loa Trên Đảo', pic: ['x', 'loa'], color: '#ff9a7a'},
-    toi: {name: 'Bạn', pic: ['h', ''], color: '#64f4ff'}, bong: {name: 'Bóng Của Bạn', pic: ['h', ''], shade: true, color: '#c08bff'}, thu: {name: 'Mảnh Thư Tím', pic: ['x', 'thu'], color: '#d9b8ff'}, nho: {name: 'Mảnh Giấy Không Ký Tên', pic: ['x', 'giay'], color: '#f6eccb'}, thung: {name: 'Cái Thùng', pic: ['x', 'thung'], color: '#dcb277'}, bang: {name: 'Bảng Nhiệm Vụ', pic: ['x', 'giay'], color: '#d9b8ff'}, phonhi: {name: 'Phó Nhì Mắt Chột', pic: ['f', 'phonhi'], color: '#ff9a5a'}
+    toi: {name: 'Bạn', pic: ['h', ''], color: '#64f4ff'}, ban: {name: 'Bạn', pic: ['h', ''], color: '#9fdcff'}, bong: {name: 'Bóng Của Bạn', pic: ['h', ''], shade: true, color: '#c08bff'}, thu: {name: 'Mảnh Thư Tím', pic: ['x', 'thu'], color: '#d9b8ff'}, nho: {name: 'Mảnh Giấy Không Ký Tên', pic: ['x', 'giay'], color: '#f6eccb'}, thung: {name: 'Cái Thùng', pic: ['x', 'thung'], color: '#dcb277'}, bang: {name: 'Bảng Nhiệm Vụ', pic: ['x', 'giay'], color: '#d9b8ff'}, phonhi: {name: 'Phó Nhì Mắt Chột', pic: ['f', 'phonhi'], color: '#ff9a5a'}
   };
 
   class Tale {
     // quest: a row of Quests.LIST. script: function* (tale, dungeon or null).
     // bag: what an earlier chapter left behind (saga.js).
-    constructor(engine, quest, script, bag = {}) {
+    // past: how the jobs done before this one ended, and the purple pieces already held (app.js: pastOf).
+    constructor(engine, quest, script, bag = {}, past = {}) {
       this.e = engine; this.s = engine.state; this.d = engine.dungeon || null; this.quest = quest;
       this.auto = false;       // tests and parties without a player: nobody has to press anything
       this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = []; this.bag = {...bag}; this.pic = '';
+      this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0,
         lids: quest.parts ? 1 : 0, page: quest.parts ? 'Chương ' + (quest.ch + 1) + '|' + quest.part : '', rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: []};
+      this.whose = new WeakMap(); this.last = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
+    }
+    // ---- How many are going. The story is told to a party of one as well as to a party of eight, so no
+    // script writes down a number of people or calls the party "bạn" by itself:
+    //   {n} {N} {#}   the size of the party: sáu, Sáu, 6
+    //   {bạn|mấy bạn} the first for somebody alone, the second for two and more
+    // Every line, goal, note, answer and key goes through fill().
+    get party() { return this.d ? this.d.heroes : this.s.players.filter(p => p.team === this.me.team && p.tankId !== 'mob'); }
+    get many() { return this.party.length; }
+    // How another job ended for whoever leads the party: its answer, or '' if it was never done. A line
+    // may look back on it; no scene may need it, the jobs come in any order.
+    past(id) { return this.was[id] || (id in this.was ? 'xong' : ''); }
+    so(n) { return so(n); }
+    So(n) { return So(n); }
+    fill(text) {
+      if (typeof text !== 'string' || !text.includes('{')) return text;
+      const n = this.many; return text.replace(/\{(n|N|#|[^{}|]*\|[^{}|]*)\}/g, (_, w) => w === 'n' ? so(n) : w === 'N' ? So(n) : w === '#' ? n : w.split('|')[n > 1 ? 1 : 0]);
+    }
+    // The party by name: "An, Bình và Chi", or "An, Bình, Chi và 3 người nữa".
+    names(most = 4) { const l = this.party.map(p => String(p.name || '').trim() || 'Bạn'), n = l.length, some = n > most ? l.slice(0, most - 1) : l.slice(0, -1); return n < 2 ? l[0] : some.join(', ') + ' và ' + (n > most ? n - some.length + ' người nữa' : l[n - 1]); }
+    // Whose mouth a line comes out of. 'toi': whoever has just pressed the key (everybody else sees that
+    // friend's name and face, not "Bạn"); nobody has: everybody's own thought. 'ban': the others in the
+    // party, one after another; somebody who goes alone says it to themselves.
+    voice(who) {
+      if (who !== 'toi' && who !== 'ban') return null;
+      const P = this.s.players, by = this.whose.get(this.now) || this.last;
+      if (who === 'toi') return by ? P.indexOf(by) : null;
+      const all = this.party.filter(p => p !== (by || this.me) && !p.away); return all.length ? P.indexOf(all[this.turnOf++ % all.length]) : null;
     }
     // ---- The clock. The engine calls this once a step, also while the world stands still.
     step(dt) {
@@ -68,8 +101,9 @@
     *until(test, max = Infinity) { for (let t = 0; !test() && t < max; t += this.dt) yield; }
     // Lines that stop the world until somebody has read them.
     *say(who, ...lines) {
+      const i = this.voice(who);
       for (const text of lines) {
-        this.v.line = {who, text, n: ++this.said, pic: this.pic}; this.held = true; this.holder = this.now; this.heard.clear(); this.since = 0;
+        this.v.line = {who, text: this.fill(text), n: ++this.said, pic: this.pic, ...(i === null ? {} : {i})}; this.held = true; this.holder = this.now; this.heard.clear(); this.since = 0;
         yield;
         for (let t = 0; !this.settled(this.dt) && !(this.auto && t > 0.05); t += this.dt) yield;
       }
@@ -77,7 +111,7 @@
     }
     // A choice. live: the world goes on, and after `live` seconds the last answer is taken.
     *ask(who, text, options, live = 0) {
-      this.v.ask = {who, text, pic: this.pic, options: options.map(o => typeof o === 'string' ? {t: o} : o), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
+      this.v.ask = {who, text: this.fill(text), pic: this.pic, options: options.map(o => typeof o === 'string' ? {t: this.fill(o)} : {...o, t: this.fill(o.t), s: this.fill(o.s)}), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
       yield;
       for (let t = 0; this.picked < 0; t += this.dt) {
         if (this.auto && t > 0.05) this.picked = this.lean ?? Math.floor(Math.random() * options.length);
@@ -90,13 +124,20 @@
       return k;
     }
     // Something called out while the fight goes on.
-    bark(who, text, secs = 2 + text.length * 0.052) { this.calls.push({who, text, t: secs, n: ++this.said}); if (this.calls.length > 5) this.calls.shift(); }
+    bark(who, text, secs = 2 + text.length * 0.052) { const i = this.voice(who); this.calls.push({who, text: this.fill(text), t: secs, n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
     // What to do now, and where: marks are things with x and y (they may move).
-    goal(text, ...marks) { this.v.goal = text; this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
-    note(text) { this.v.note = text; }
+    goal(text, ...marks) { this.v.goal = this.fill(text); this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { if (this.now === this.main) this.last = null; this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
+    note(text) { this.v.note = this.fill(text); }
     // A line on the slip at the end, with Đồng Cổ for it.
-    earn(text, dong = 0) { this.v.extra.push({text, dong}); }
-    end(text, way = '') { this.v.end = text; this.v.way = way; }
+    earn(text, dong = 0) { this.v.extra.push({text: this.fill(text), dong}); }
+    end(text, way = '') { this.v.end = this.fill(text); this.v.way = way; }
+    // A piece of purple paper is a call that nobody answered: on the front what it was, on the back half a
+    // line in a hand one has seen somewhere. The backs of the three fit together (S.guong).
+    *purple(text) {
+      const n = this.pieces.length; yield* this.say('thu', text);
+      if (!this.pieces.includes(this.quest.id) && n < 3) yield* this.say('thu', ['Mặt sau có nửa dòng chữ. Nét chữ này… thấy ở đâu rồi.', 'Mặt sau cũng có chữ, cùng một nét. Ghép với mảnh trước thì khớp.', 'Mặt sau khớp với hai mảnh kia. Đọc được rồi: đó là một tờ nhiệm vụ.'][n]);
+      this.shard();
+    }
     shard() { this.v.shard = true; this.e.emit?.('manhthu', this.me, 0); }
     // The player let go of a panel with the fire button: that press is not a shot.
     free() { if (this.e.waitRelease) this.s.players.forEach((p, i) => { if (!p.bot && p.team !== 'mob') this.e.waitRelease[i] = true; }); }
@@ -108,9 +149,10 @@
       this.heard.set(i, this.v.ask ? k : 0); return true;
     }
 
-    // ---- Things to press E at. secs: how long it takes, standing by. main: the party's own bots do it too.
-    put(q) { q = {r: 62, act: 'Xem', secs: 0, p: 0, main: false, done: false, ...q}; this.v.spots.push(q); return q; }
-    *use(q) { q = this.put({main: true, ...q}); while (!q.done) yield; return q; }
+    // ---- Things to press E at. secs: how long it takes, standing by. main: the party's own bots do it too when nobody plays.
+    // crew: work to share out. Bots with empty hands go and do it beside whoever plays, taking `crew` seconds over it.
+    put(q) { q = {r: 62, act: 'Xem', secs: 0, p: 0, main: false, done: false, ...q}; q.act = this.fill(q.act); this.v.spots.push(q); return q; }
+    *use(q) { q = this.put({main: true, ...q}); while (!q.done) yield; this.last = q.by; return q; }
     drop(q) { this.v.spots = this.v.spots.filter(o => o !== q); for (const [p, o] of this.hands) if (o === q) this.hands.delete(p); }
     // Everybody has a pair of hands: `hands` says who works at what. Two at the same thing are twice as fast.
     reach(dt) {
@@ -118,7 +160,7 @@
       for (const [p, q] of [...this.hands]) {
         if (this.hands.get(p) !== q) continue;   // a friend has just finished it
         if (!p.alive || q.off || gap(p, q) > q.r * (q.live && p.bot ? 5 : 1) + 16) { this.hands.delete(p); continue; }
-        q.p = Math.min(1, q.p + dt / q.secs);
+        q.p = Math.min(1, q.p + dt / (q.crew && p.bot ? q.crew : q.secs));
         if (q.p >= 1) { for (const [o, k] of this.hands) if (k === q) this.hands.delete(o); this.finish(q, p); }
       }
       const busy = new Set(this.hands.values());
@@ -126,31 +168,45 @@
       // Bots do what the party is there for.
       const me = this.me;
       if (!this.hands.size && (this.auto || !me || me.bot)) for (const q of v.spots) { if (!q.main || q.off) continue; const h = this.heroes().find(o => o.alive && !o.air && gap(o, q) < q.r * (q.live ? 4 : 1)); if (h) { this.start(q, h); break; } }
+      for (const q of v.spots) if (q.crew && !q.off) { const h = this.heroes().find(o => o.bot && o.alive && !o.down && !this.hands.has(o) && gap(o, q) < q.r); if (h) this.start(q, h); }
       v.busy = [...this.hands].map(([p, q]) => ({i: P.indexOf(p), x: q.x, y: q.y, p: q.p}));
       v.near = Tale.within(this.s, P.indexOf(me));
     }
     // Player i presses the key for whatever is in reach.
     use2(i = this.s.players.indexOf(this.me)) { const p = this.s.players[i], q = this.v.spots[Tale.within(this.s, i)]; if (!q || this.held || this.hands.has(p)) return false; this.start(q, p); return true; }
     start(q, by) { if (q.secs) this.hands.set(by, q); else this.finish(q, by); }
-    finish(q, by) { q.done = true; q.by = by; if (!q.stay) this.drop(q); else q.done = false; if (q.run) this.also(q.run.call(this, q)); this.e.emit?.('xongviec', q, 0); }
+    finish(q, by) { q.done = true; q.by = by; if (!q.stay) this.drop(q); else q.done = false; if (q.run) { const g = q.run.call(this, q); this.whose.set(g, by); this.also(g); } this.e.emit?.('xongviec', q, 0); }
 
     // Who stands on which of the places w.list. True once everybody who can stand has one.
     stand(w) {
       const up = this.heroes().filter(h => h.alive && !h.air && !h.down), free = [...up]; w.n = 0;
       for (const q of w.list) { q.on = free.filter(h => gap(h, q) < w.r).sort((a, b) => gap(a, q) - gap(b, q))[0] || null; if (q.on) { free.splice(free.indexOf(q.on), 1); w.n++; } }
-      w.need = Math.max(1, Math.min(w.list.length, up.length));
+      w.need = Math.max(1, Math.min(w.list.length, up.length) - (w.spare || 0));
       return w.n >= w.need;
+    }
+    // Places for a whole party out of a few: the points of `list` first, then more beside each of them in
+    // turn, on ground one can walk to. Whatever the size of the party, nobody stands about without one.
+    spread(list, {n = this.many, wide = 62, most = 8} = {}) {
+      const out = list.slice(), d = this.d, ok = q => out.every(o => gap(o, q) > wide * 0.8) && (!d || d.free(q.x, q.y) && [[18, 0], [-18, 0], [0, 18], [0, -18]].every(([a, b]) => d.free(q.x + a, q.y + b)) && d.piece(q) === d.piece(list[0]));
+      const round = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [2, 0], [-2, 0], [2, 1], [-2, 1], [0, -2], [2, 2], [-2, 2], [3, 0], [-3, 0], [3, 1], [-3, 1]];
+      for (let k = 0; out.length < Math.min(most, n) && k < 64; k++) { const c = list[k % list.length], q = round.map(([a, b]) => ({x: c.x + a * wide, y: c.y + b * wide})).find(ok); if (q) out.push(q); }
+      return out;
     }
     // ---- Work for several at once: a place for each, and it only moves while enough of them stand there.
     // Whoever is down is not waited for, so nobody gets stuck. Bots take their places (Trek.follow) and leave one for the player.
+    // A big party is never held up by one who went to get a drink: once half of them have stood there for
+    // Tale.PATIENCE seconds the work needs one fewer, then one fewer every few seconds.
     *together(text, places, {secs = 1.2, r = 46, look = '', note = '', each = null} = {}) {
       const w = this.v.plates = {list: places.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 1, r, look};
-      for (let still = 0; w.p < 1;) {
+      for (let still = 0, idle = 0; w.p < 1;) {
         const all = this.stand(w), late = this.people().map(i => this.s.players[i]).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
         this.goal(text + ' · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on));
         // Everybody is waiting for one person: say so, kindly.
         still = !all && w.n === w.need - 1 && late.length ? still + this.dt : 0;
-        this.note(still > 1.5 ? 'Còn thiếu mỗi ' + (this.people().length > 1 ? late[0].name : 'bạn') + '. Đứng vào chỗ trống là được' : note);
+        const real = this.people(), here = real.some(i => w.list.some(q => q.on === this.s.players[i]));
+        idle = !all && real.length > 1 && here && w.n * 2 >= w.need ? idle + this.dt : all ? idle : 0;
+        if (!all && idle > Tale.PATIENCE + (w.spare || 0) * 4) w.spare = (w.spare || 0) + 1;
+        this.note(w.spare && late.length ? (late.length > 1 ? 'Mấy người kia đang bận' : late[0].name + ' đang bận') + '. Ai có mặt thì làm luôn' : still > 1.5 ? 'Còn thiếu mỗi ' + (real.length > 1 ? late[0].name : 'bạn') + '. Đứng vào chỗ trống là được' : note);
         yield;
       }
       this.v.plates = null; this.note('');
@@ -176,7 +232,7 @@
       }
     }
     // A bar on the screen: something to keep alive, or to fill.
-    bar(name, get, color = '#5fd35a') { const b = {name, v: 1, color}; this.v.bars.push(b); this.also((function* () { while (this.v.bars.includes(b)) { b.v = clamp(get(), 0, 1); yield; } }).call(this)); return b; }
+    bar(name, get, color = '#5fd35a') { const b = {name: this.fill(name), v: 1, color}; this.v.bars.push(b); this.also((function* () { while (this.v.bars.includes(b)) { b.v = clamp(get(), 0, 1); yield; } }).call(this)); return b; }
     unbar(b) { this.v.bars = this.v.bars.filter(o => o !== b); }
   }
   // What player i can press E at: its place in v.spots, -1 for nothing. A guest asks the same of its own copy.
@@ -188,13 +244,13 @@
   // Every script by quest id; the files of the trips add theirs.
   const SCRIPTS = {};
   // A story in parts has one script a part: SCRIPTS[id + '1'], '2' … (saga.js). part counts from 0.
-  function attach(engine, id, part = 0, bag = {}) {
+  function attach(engine, id, part = 0, bag = {}, past = {}) {
     const quest = globalThis.Quests.at(id, part), script = SCRIPTS[id + (quest?.parts ? quest.ch + 1 : '')];
     if (!quest || !script) return null;
-    engine.tale = new Tale(engine, quest, script, bag); engine.state.tale.quest = id;
+    engine.tale = new Tale(engine, quest, script, bag, past); engine.state.tale.quest = id;
     if (quest.parts) { engine.tale.v.clues = globalThis.Saga.found(id, bag).length; engine.tale.v.rank = quest.ch ? quest.truth : ''; }
     if (engine.dungeon) engine.dungeon.t = engine.tale;
     return engine.tale;
   }
-  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, within, GRACE: 7});
+  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, within, so, So, GRACE: 7, PATIENCE: 14});
 })();
