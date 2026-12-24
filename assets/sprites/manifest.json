@@ -3031,12 +3031,12 @@
       "name": "Vật Chứng",
       "anh": {
         "file": "truyen-anh.png",
-        "w": 176,
-        "h": 2128,
+        "w": 264,
+        "h": 3192,
         "cols": 1,
         "rows": 19,
-        "cellW": 176,
-        "cellH": 112,
+        "cellW": 264,
+        "cellH": 168,
         "rowOrder": [
           "ve",
           "khan",

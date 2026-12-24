@@ -1045,7 +1045,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #top,#bottom,#touch{transition:opacity .25s}
 #battle.blind #top,#battle.blind #bottom,#battle.blind #touch{opacity:0}
 #exhibit{position:absolute;z-index:5;left:50%;top:5%;translate:-50% 0;padding:7px;background:#fff3d0;border:4px solid var(--ink);box-shadow:0 0 0 3px #6d5a9a,0 10px 0 #0a081288;pointer-events:none;animation:shown .26s cubic-bezier(.2,1.5,.5,1)}
-#exhibit canvas{display:block;width:min(74vw,calc(52dvh*1.571))!important;height:auto!important;aspect-ratio:176/112;image-rendering:pixelated}
+#exhibit canvas{display:block;width:min(74vw,calc(52dvh*1.571))!important;height:auto!important;aspect-ratio:264/168;image-rendering:pixelated}
 @keyframes shown{from{transform:translateY(22px) rotate(-3deg) scale(.86);opacity:0}}
 .pad #exhibit{top:max(6px,env(safe-area-inset-top));z-index:9}
 .pad #exhibit canvas{width:min(74vw,calc(50dvh*1.571))!important}

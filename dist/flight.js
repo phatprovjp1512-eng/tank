@@ -247,7 +247,7 @@
     });
     form(P.ban, 'Ký vào sổ khách', function* () {
       yield* t.look('so', 'phieu', 'Mục 3. Mời quý khách ký tên vào sổ.');
-      yield* t.look('so', 'toi', 'Bảy trang, bảy nét chữ khác nhau. Trang nào cũng ghi ngày 7 tháng 7.', 'Trang cuối đã có sẵn tên cả bốn đứa mình. Mực khô từ lâu rồi.'); t.find('so');
+      yield* t.look('so', 'toi', 'Bảy dòng, bảy nét chữ khác nhau. Dòng nào cũng ghi ngày 7 tháng 7.', 'Trang bên đã có sẵn tên cả bốn đứa mình. Mực khô từ lâu rồi.'); t.find('so');
       if (again) yield* t.look('so', 'toi', 'Khoan. Lật lại trang trước… chữ này là chữ mình. Mình đã tới đây rồi sao?');
     });
     goal(); t.note('Lại gần rồi bấm để xem');

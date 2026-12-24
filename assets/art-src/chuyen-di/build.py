@@ -70,8 +70,7 @@ def thing(name):
 
 
 def exhibit(name):
-    brush.S = 6
-    return getattr(bay_anh, name)().finish(sharp=0.35).convert('RGB')
+    return getattr(bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
 
 
 def pack(pictures):
@@ -142,13 +141,13 @@ def main():
             flat.save(os.path.join(OUT, file), optimize=True, transparency=clear)
             entry[part] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'items': at}
             print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
-    if anh:             # what one holds up to the light (saga.js): one column, each picture with its own few colours, then one palette for all
+    if anh:             # what one holds up to the light (saga.js): one column, each picture with its own few colours
         w, h = shown[0].size
         sheet = Image.new('RGB', (w, h * len(shown)))
         for r, im in enumerate(shown):
-            sheet.paste(im.quantize(64, Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE).convert('RGB'), (0, r * h))
+            sheet.paste(im, (0, r * h))
         file = 'truyen-anh.png'
-        sheet.quantize(256, Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).save(os.path.join(OUT, file), optimize=True)
+        sheet.save(os.path.join(OUT, file), optimize=True)      # each picture keeps its own 44 colours: one palette for all of them would turn the violet paper grey
         book = {'file': file, 'w': w, 'h': h * len(shown), 'cols': 1, 'rows': len(shown), 'cellW': w, 'cellH': h, 'rowOrder': bay_anh.NAMES}
         print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
     if entry or anh:
