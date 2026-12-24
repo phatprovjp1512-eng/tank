@@ -65,6 +65,7 @@ const WAYS = id => id === 'dao' ? [
         if (r.got.length) {
           quiet = 0;   // two frames to put it up, the letters all at once, the world standing still while what fades (lamps, fog, the camera) gets where it was going
           await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { window.__hold = true; const v = __e.tale.v, q = v.ask || v.line; if (q) { TaleUI.shown = q.text.length; TaleUI.type(q.text); } window.__soon = true; window.__painted().then(() => { window.__soon = false; requestAnimationFrame(ok); }); }))));
+          await p.waitForFunction(() => !TaleUI.rise);   // writing that is still coming up through the paper
           const file = await shoot(p, id, l); r.got.forEach((q, k) => { l.seen.add(q.text); l.rows.push({n: l.rows.length + 1, job: id, part: (w.part ?? 0) + 1, kind: q.kind, who: q.who, name: r.name[k], text: q.text, options: q.options, file, clock: Math.round(r.clock), goal: r.goal}); });
         } else if (r.end) {
           if (r.phase === 'end' && !l.seen.has('end:' + r.way + ':' + r.goal)) { await p.waitForTimeout(3800); const text = await p.evaluate(() => (document.querySelector('#panel, .panel, dialog, #result')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400)), key = 'end:' + r.way + ':' + r.goal; if (!l.seen.has(key)) { l.seen.add(key); l.rows.push({n: l.rows.length + 1, job: id, part: (w.part ?? 0) + 1, kind: 'end', who: '', name: 'Phiếu cuối chuyến', text, file: await shoot(p, id, l), clock: Math.round(r.clock)}); } }
