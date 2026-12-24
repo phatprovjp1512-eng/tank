@@ -10,7 +10,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const FILES = ['quests', 'camp', 'camp-ui', 'tale-ui', 'tale', 'tales-light', 'tales', 'hunts', 'flight', 'saga', 'journey', 'talents', 'bosses', 'dungeon', 'trek', 'hunt', 'squads', 'app', 'network'];
+const FILES = ['quests', 'camp', 'camp-ui', 'tale-ui', 'tale', 'tales-light', 'tales', 'hunts', 'flight', 'saga', 'journey', 'prep', 'bosses', 'dungeon', 'trek', 'hunt', 'squads', 'app', 'network'];
 const VN = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 
 // The string literals of one file, comments and regular expressions left out.

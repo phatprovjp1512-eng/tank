@@ -131,7 +131,7 @@ class Arena {
   mend(){
     const el=this.ctx.canvas;el.width=el.width;this.ctx.imageSmoothingEnabled=false;this.dark=null;
     for(const list of [this.blasts,this.particles,this.labels,this.waves,this.excaliburs,this.ghosts,this.dashFx])list.length=0;
-    this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;this.attackAlert=null;
+    this.cloths=[];this.flashes=[];this.halt=0;this.white=0;this.attackAlert=null;
   }
   get hudW(){return this.W/this.ui}
   get hudH(){return this.H/this.ui}
@@ -498,7 +498,6 @@ class Arena {
       c.fillStyle=g;
       c.fillRect(0,0,W,H);
     }
-    if(meP?.pick){c.restore();return;}   // the talent cards lie there
     c.globalAlpha=fade;
     const label=(small?'BỊ TẤN CÔNG':'BẠN ĐANG BỊ TẤN CÔNG')+(al.kind==='poison'?' (ĐỘC)':'')+(small?' · ':'! · ')+al.name;
     c.font=(small?'900 11px':'900 13px')+' VN, sans-serif';
@@ -3167,7 +3166,7 @@ class Arena {
     const VW=this.W/Z, VH=this.H/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;this.attackAlert=null;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.halt=0;this.white=0;this.attackAlert=null;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -3263,7 +3262,6 @@ class Arena {
     this.drawWaves(dt);
     this.drawExcaliburs(dt);
     this.drawGhosts(dt);
-    if(s.plan)this.drawBombs(dt,t);
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);

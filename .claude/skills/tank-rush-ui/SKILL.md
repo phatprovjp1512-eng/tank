@@ -23,7 +23,7 @@ license: MIT
 
 - **Menu**: `#home` trong `dist/index.html`, nền vẽ ở `dist/showcase.js`.
 - **Hộp thoại**: một `<dialog id="modal">` dùng chung cho mọi bảng (tướng, chế độ, phòng, ghép trận, kết quả, tạm dừng). Nội dung dựng trong `dist/app.js`.
-- **Trong trận** (`#battle`): `#top` (menu, điểm và thanh máu, nút tiếng), `#stage` (canvas, `#banner`, thẻ Tài Lẻ), `#bottom` (đồng hồ `#clock`, `#slots` với vũ khí, Q, E, M, dòng gợi ý `#keys`), `#touch` (cần và nút lớn). Trên điện thoại cùng những phần tử đó được đặt lại bằng lớp `pad`: xem `tank-rush-hud`.
+- **Trong trận** (`#battle`): `#top` (menu, điểm và thanh máu, nút tiếng), `#stage` (canvas, `#banner`), `#bottom` (đồng hồ `#clock`, `#slots` với vũ khí, Q, E, M, dòng gợi ý `#keys`), `#touch` (cần và nút lớn). Trên điện thoại cùng những phần tử đó được đặt lại bằng lớp `pad`: xem `tank-rush-hud`.
 - **Cập nhật HUD**: `hud(s)` chạy mỗi khung. Dùng `put(id, chữ)`, hàm này chỉ ghi khi chữ thật sự đổi. Đừng gán `innerHTML` mỗi khung.
 - **Báo ngắn**: `notice(chữ)` hiện `#toast` 4 giây, có `role="status"`.
 - **Dòng gợi ý** `#keys` là chỗ chính dạy cách chơi trong trận, đổi theo tướng và tình huống. Mỗi gợi ý có hai bản: `touch.matches ? 'chạm…' : 'nhấn…'`. Thêm tướng hay trạng thái mới thì viết cả hai.

@@ -1,17 +1,17 @@
 // What stays after a run (dist/journey.js): pay, goals, unlocks, storage that may be broken.
 const assert = require('node:assert/strict');
 require('../dist/engine.js'); require('../dist/dungeon.js'); require('../dist/journey.js');
-const J = globalThis.Journey, P = globalThis.DungeonTalents, B = globalThis.DungeonBosses;
+const J = globalThis.Journey, P = globalThis.DungeonPrep, B = globalThis.DungeonBosses;
 const seeded = (s = 7) => () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
 let serial = 1;
-const run = (o = {}) => ({id: serial++, won: false, floor: 1, cleared: 3, tier: 0, secs: 200, deeds: [], saved: '', coins: 5, hero: 'red', kills: 20, saves: 0, falls: 1, perks: ['manh'], pairs: 0, meal: 'khong', boss: 'vua', ...o});
+const run = (o = {}) => ({id: serial++, won: false, floor: 1, cleared: 3, tier: 0, secs: 200, deeds: [], saved: '', coins: 5, hero: 'red', kills: 20, saves: 0, falls: 1, meal: 'khong', boss: 'vua', ...o});
 
 // A new player: three goals, nobody rescued, nothing open; the first trip brings a cage.
 {
   const j = J.load(null);
   assert.equal(j.goals.length, 3); assert.deepEqual(j.goals.map(g => g.k), ['quai', 'phong', 'trum']);
   assert.deepEqual(J.trip(j).lost, ['bep', 'tho', 'thu']); assert.equal(J.trip(j).tier, 0);
-  assert.equal(J.buy(j, 'tai', 'hoi'), false, 'no workshop yet');
+  assert.equal(J.buy(j, 'mon', 'xoi'), false, 'no cook yet');
   assert.ok(J.mealOpen(j, 'khong') && !J.mealOpen(j, 'xoi'));
 }
 // Every run pays, a lost one too, and only once.
@@ -22,8 +22,14 @@ const run = (o = {}) => ({id: serial++, won: false, floor: 1, cleared: 3, tier: 
   assert.deepEqual(j.folk, ['tho']); assert.ok(bill.news.some(n => n.k === 'nguoi' && n.id === 'tho'));
   assert.equal(j.met.vua.seen, 1); assert.equal(j.met.vua.won, 0, 'met, not beaten');
   assert.equal(J.trip(j).bosses[0], 'lo', 'the other one next time');
-  j.dong = 25; assert.ok(J.buy(j, 'tai', 'hoi')); assert.equal(j.dong, 5); assert.ok(!J.buy(j, 'tai', 'hoi') && !J.buy(j, 'tai', 'dich') && !J.buy(j, 'tai', 'manh') && !J.buy(j, 'tai', 'constructor'));
-  assert.deepEqual(J.trip(j).open, ['hoi']);
+  j.dong = 25; assert.ok(J.buy(j, 'do', 'den')); assert.equal(j.dong, 25 - J.DECOR.den.cost); assert.ok(!J.buy(j, 'do', 'den') && !J.buy(j, 'thu', 'vit') && !J.buy(j, 'tai', 'hoi') && !J.buy(j, 'do', 'constructor'));
+}
+// What an older save bought in the workshop is gone from the game: the coins come back, once, and Cô Thợ Rèn says so.
+{
+  const old = {...J.fresh(), dong: 10, folk: ['tho'], open: ['hoi', 'say', 'say', 'constructor', 7], goals: [{k: 'tai', at: 0}, {k: 'hop', at: 0}, {k: 'divat', at: 1}]}, j = J.load(JSON.stringify(old));
+  assert.equal(j.dong, 10 + 20 + 35); assert.equal(j.open, undefined); assert.ok(j.told.includes('hoan'));
+  assert.ok(j.goals.length === 3 && j.goals.every(g => J.GOALS[g.k]), 'three jobs that still exist');
+  assert.equal(J.load(J.text(j)).dong, 65, 'only once'); assert.ok(!J.load(null).told.includes('hoan'));
 }
 // A won run opens the next level; medals pay the first time only; pets of bosses.
 {
@@ -54,13 +60,13 @@ const run = (o = {}) => ({id: serial++, won: false, floor: 1, cleared: 3, tier: 
   const seen = new Set(), rnd = seeded(99), j = J.load(null); j.folk = ['bep', 'tho', 'thu']; j.tier = 1; j.best.floor = 3; j.runs = 5;
   for (let k = 0; k < 1500; k++) { j.goals = []; J.deal(j, [], rnd); assert.equal(new Set(j.goals.map(g => g.k)).size, 3); for (const g of j.goals) { seen.add(g.k); assert.ok(J.goalText(g).length < 90); } }
   assert.deepEqual([...seen].sort(), Object.keys(J.GOALS).sort());
-  const best = run({won: true, floor: 3, cleared: 20, kills: 200, saves: 9, falls: 0, coins: 99, meal: 'xoi', tier: 1, pairs: 3, hero: 'red', perks: ['manh', 'manh', 'manh', 'nhanh', 'doc', 'vet', 'bua', 'mai', 'to', 'xu'], deeds: [['vua', 31, 30], ['cua', 31, 30], ['nghe', 31, 30]]});
+  const best = run({won: true, floor: 3, cleared: 20, kills: 200, saves: 9, falls: 0, coins: 99, meal: 'xoi', tier: 1, hero: 'red', deeds: [['vua', 31, 30], ['cua', 31, 30], ['nghe', 31, 30]]});
   for (const [k, g] of Object.entries(J.GOALS)) assert.ok(g.add(best, j) > 0, k);
 }
 // Broken, old or edited storage never throws and never gives more than it says.
 for (const bad of ['', '{', '[]', '7', 'null', '{"v":1}', '{"dong":-5,"tier":99,"lvl":50,"open":["manh","hoi","hoi","constructor","__proto__"],"goals":[{"k":"constructor"},{"k":"quai","n":1e9},{"k":"quai"},{"k":"tuong","p":"nobody"}],"met":{"vua":{"bits":999},"x":{}},"pets":["meo","toString"],"pet":"coc","meal":"xoi","best":7,"heroes":{"red":7},"last":"x","folk":["khach","tho"]}']) {
   const j = J.load(bad); assert.equal(j.goals.length, 3); assert.ok(j.dong >= 0 && j.tier <= 8 && j.lvl <= j.tier && j.goals.every(g => J.GOALS[g.k] && g.n < J.GOALS[g.k].need));
-  assert.ok(j.open.every(id => P.TALENTS[id].cost)); assert.equal(j.meal, 'khong'); assert.equal(j.pet, ''); assert.deepEqual(J.load(J.text(j)), j, 'reading back what was written changes nothing');
+  assert.equal(j.open, undefined); assert.equal(j.meal, 'khong'); assert.equal(j.pet, ''); assert.deepEqual(J.load(J.text(j)), j, 'reading back what was written changes nothing');
   J.record(j, run({deeds: [['vua', 1, 20]]})); JSON.parse(J.text(j));
 }
 // A real match read off its last state, the trip accepted by the engine, meals included.
@@ -118,9 +124,9 @@ for (const bad of ['', '{', '[]', '7', 'null', '{"v":1}', '{"dong":-5,"tier":99,
 }
 // Prices: a lost run opens something in at most a few runs; the whole inn is not a second job.
 {
-  const all = [...Object.values(P.TALENTS), ...Object.values(P.MEALS), ...Object.values(J.PETS), ...Object.values(J.DECOR)].reduce((n, q) => n + (q.cost || 0), 0);
+  const all = [...Object.values(P.MEALS), ...Object.values(J.PETS), ...Object.values(J.DECOR)].reduce((n, q) => n + (q.cost || 0), 0);
   let rnd = seeded(5), j = J.load(null), runs = 0; j.folk = ['bep', 'tho', 'thu'];
-  while (runs < 400 && J.next(j)) { const won = rnd() < .35, n = won ? 3 : Math.floor(rnd() * 3); J.record(j, run({won, floor: Math.min(3, n + 1), cleared: 4 + n * 5, kills: 60 + n * 60, hero: J.HEROES[runs % 8], tier: Math.min(j.lvl, 2), perks: ['manh', 'doc', 'vet'], deeds: B.FLOORS.slice(0, n).map(f => [f[Math.floor(rnd() * 2)], 1 + 2 * Math.floor(rnd() * 16), 60])}), rnd); runs++; for (let q; (q = J.next(j)) && q.cost <= j.dong;) assert.ok(J.buy(j, q.kind, q.id)); }
+  while (runs < 400 && J.next(j)) { const won = rnd() < .35, n = won ? 3 : Math.floor(rnd() * 3); J.record(j, run({won, floor: Math.min(3, n + 1), cleared: 4 + n * 5, kills: 60 + n * 60, hero: J.HEROES[runs % 8], tier: Math.min(j.lvl, 2), deeds: B.FLOORS.slice(0, n).map(f => [f[Math.floor(rnd() * 2)], 1 + 2 * Math.floor(rnd() * 16), 60])}), rnd); runs++; for (let q; (q = J.next(j)) && q.cost <= j.dong;) assert.ok(J.buy(j, q.kind, q.id)); }
   assert.ok(runs >= 8 && runs <= 40, 'everything open after ' + runs + ' runs (' + all + ' Đồng Cổ)');
   console.log('Hành Trình: pay, goals, unlocks, storage, the way round the inn passed · everything (' + all + ' Đồng Cổ) is open after about ' + runs + ' runs');
 }

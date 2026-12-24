@@ -3,7 +3,7 @@
 //   node tests/arenas.cjs tau:4 lang:2:1  these trips only, quest:people:answer
 'use strict';
 const {spawn} = require('child_process'), path = require('path');
-for (const f of ['engine', 'bosses', 'talents', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'wire']) require(path.join(__dirname, '../dist', f + '.js'));
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'wire']) require(path.join(__dirname, '../dist', f + '.js'));
 const T = 64, COLS = 96, ROWS = 48, HUNTS = ['vua', 'nhen', 'cua', 'lo', 'nghe', 'tuong'], HE = ['red', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram', 'green'];
 let faults = 0; const bad = m => { if (faults++ < 12) console.log('FAIL ' + m); };
 const seeded = n => { Math.random = () => { n += 0x6D2B79F5; let r = Math.imul(n ^ n >>> 15, 1 | n); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; };
@@ -46,10 +46,10 @@ function rules() {
   // Thrown over the wall by a leap or a push: back in at once.
   Object.assign(a, {x: d.ring.out.x, y: d.ring.out.y, dash: null}); run(0.2); if (!d.within(a)) bad('one can stand outside a shut arena');
   // Everybody falls: open again, they wake up in front of the door, it waits in the middle with what it had left.
-  const hp = d.boss.p.hp = Math.round(d.boss.p.maxHp * 0.5), flags = s.dg.flags;
-  run(40, () => { if (on()) team.forEach((p, i) => { p.maxHp = 100; p.invuln = p.armor = 0; e.damage(i, -1, 999, {pierceArmor: true, dot: true}); }); else hale(); });
+  const hp = d.boss.p.hp = Math.round(d.boss.p.maxHp * 0.5), flags = s.dg.flags; let woke = null;   // where they are the moment they are up again: monsters may push somebody about later
+  run(40, () => { if (!on() && !woke && team.every(p => p.alive && !p.down)) woke = team.every(p => !d.within(p)); if (on()) team.forEach((p, i) => { p.maxHp = 100; p.invuln = p.armor = 0; e.damage(i, -1, 999, {pierceArmor: true, dot: true}); }); else hale(); });
   if (on()) bad('it stays shut when everybody has fallen'); if (s.phase === 'end' || s.dg.flags !== flags - 1) bad('one defeat costs ' + (flags - s.dg.flags) + ' flags');
-  if (!team.every(p => p.alive && !d.within(p))) bad('they do not wake up in front of the door'); if (!d.within(d.boss.p)) bad('the boss walked out'); if (d.boss.p.hp < hp) bad('the boss loses health while it waits');
+  if (!woke || !team.every(p => p.alive)) bad('they do not wake up in front of the door'); if (!d.within(d.boss.p)) bad('the boss walked out'); if (d.boss.p.hp < hp) bad('the boss loses health while it waits');
   // The first one back waits for the others, and is told so, but not for ever.
   Object.assign(a, near()); run(Hunt.HUNT.late - 2); if (on()) bad('it shuts before the others are there'); if (!d.ring.text) bad('nobody is told that it waits');
   run(3); if (!on()) bad('it waits for ever'); if (![b, c].every(p => d.within(p))) bad('the others stay outside the second time');

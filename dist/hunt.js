@@ -2,7 +2,7 @@
 // sleep, stroll in packs, notice you by sight and noise and give up when you are gone. The boss
 // is the quarry: its tracks lead to the place it lives in, and that is where it is fought. As soon as it
 // has noticed somebody the way in shuts (lock), and nobody leaves before one side is down.
-// Built on the fight rules of dungeon.js (Mob, bosses, talents).
+// Built on the fight rules of dungeon.js (Mob, bosses).
 (() => {
   'use strict';
   const T = 64, HERO = 17, TAU = Math.PI * 2, {MOBS, ACT, RULES, LEADERS, Mob} = Dungeon, {STANCE} = globalThis.DungeonBosses;
@@ -131,7 +131,7 @@
           pack(r, crowd(), 1, r.x + roll(-wide, wide), r.y + roll(-tall, tall));
         } else if (r.job === 'ruong') {
           const q = this.openNear(r, 0, 90) || r;
-          this.s.chests.push({id: ++this.e.serial, x: q.x, y: q.y, opened: false, k: 'tai'});
+          this.s.chests.push({id: ++this.e.serial, x: q.x, y: q.y, opened: false, k: 'kho'});
           pack(r, [pick(look.mobs.filter(k => MOBS[k].hp > 45)), ...crowd().slice(0, 2)], 2, q.x, q.y + 60, pick(LEADERS.slice(1)));
         } else if (r.job === 'cu') {
           const q = this.openNear(r, 0, 80) || r;
@@ -399,9 +399,6 @@
       const up = this.standing(), dg = this.s.dg;
       if ((this.senseAt = (this.senseAt || 0) - dt) > 0) return;
       this.senseAt = 0.15;
-      const busy = this.mobs.some(m => !m.calm && !m.gone);
-      if (busy && !this.busy) this.heroes.forEach(p => { if (p.alive && this.count(p, 'khien') && !p.power) { p.power = 'shield'; p.powerTime = 60; } });
-      this.busy = busy;
       for (const m of [...this.mobs]) {
         const p = m.p, big = m.def.big === 2;
         if (this.ring?.on && !this.within(p)) continue;   // the other side of a shut door
@@ -517,7 +514,7 @@
         if (this.mobs.some(m => !m.calm && gap(m.p, q) < 330)) continue;   // not while they are at your throat
         if ((q.p += dt / 1.6) < 1) continue;
         q.done = true; h.known = true; h.clue = HUNT.clues;
-        this.owe(); this.heroes.forEach(p => { if (p.alive) p.hp = p.maxHp; });
+        this.heroes.forEach(p => { if (p.alive) { p.hp = p.maxHp; p.armor = p.maxArmor; } });
         this.e.emit('cuunguoi2', q, i);
       }
       h.task = this.task();
@@ -567,7 +564,7 @@
       if (!m || !q || q === this.boss?.pack || !q.live || q.done) return;
       if (this.mobs.some(o => o.pack === q)) return;
       q.done = true;
-      if (m.kind === 'o') { this.s.chests.push({id: ++this.e.serial, x: p.x, y: p.y + 8, opened: false, k: 'tai'}); this.e.emit('phao', p, i); }
+      if (m.kind === 'o') { this.s.chests.push({id: ++this.e.serial, x: p.x, y: p.y + 8, opened: false, k: 'kho'}); this.e.emit('phao', p, i); }
       else { this.coins(p, 4); if (Math.random() < 0.35) this.loot(p, 1); }
     }
     bossDown(m) {
@@ -630,7 +627,7 @@
       // Once set on a chest they go all the way: the road there may lead past the edge of "near enough".
       if (!this.after || this.after.opened || !s.chests.includes(this.after)) this.after = s.chests.find(c => !c.opened && gap(c, p) < 1500);
       if (this.after) return this.after;
-      if (h.known && (p.perks.length >= 4 || h.met)) {
+      if (h.known && (this.packs.filter(q => q.done).length >= 3 || h.met)) {
         if (this.boss.calm && !this.boss.lurk && gap(this.boss.p, p) < 200) this.boss.rouse(true);
         return this.boss.p;
       }

@@ -2,11 +2,10 @@
 // The boards and counters of the inn as HTML, and the receipt after a run. Nothing here changes the
 // journey: buttons carry data-do="..." and app.js does it. See camp.js, journey.js.
 (() => {
-const {TALENTS, MEALS, TIERS, PAIRS} = DungeonTalents, {DEFS, FLOORS, DEEDS} = DungeonBosses, J = Journey;
-const NAMES = {bep: 'Bác Bếp Mập', tho: 'Cô Thợ Rèn', thu: 'Thằng Bé Chăn Thú'}, HOME = {bep: 'Bếp đỏ lửa lại: ăn một món trước khi đi.', tho: 'Xưởng mở cửa: rèn Tài Lẻ mới bằng Đồng Cổ.', thu: 'Chuồng thú mở cửa: nuôi một con đi theo bạn.'};
+const {MEALS, TIERS} = DungeonPrep, {DEFS, FLOORS, DEEDS} = DungeonBosses, J = Journey;
+const NAMES = {bep: 'Bác Bếp Mập', tho: 'Cô Thợ Rèn', thu: 'Thằng Bé Chăn Thú'}, HOME = {bep: 'Bếp đỏ lửa lại: ăn một món trước khi đi.', tho: 'Lò rèn đỏ lửa lại. Ghé xưởng nói chuyện với cô ấy.', thu: 'Chuồng thú mở cửa: nuôi một con đi theo bạn.'};
 const url = (key, make) => cache[key] ??= (make()?.toDataURL() || ''), cache = {};
 const pic = (src, cls = '') => src ? '<img alt="" class="px ' + cls + '" src="' + src + '">' : '';
-const icon = id => pic(Arena.talentIcon(id));
 const trophy = (kind, stone) => pic(url('t' + kind + stone, () => Arena.camp.statue(kind, stone)?.el), 'boss');
 const thing = name => pic(url('d' + name, () => Arena.camp.thing(name)?.el));
 function sheetCell(key, id, col) {
@@ -77,11 +76,11 @@ function levels(j) {
 
 function bosses(j) {
   return '<div class="inn-grid two">' + J.BOSSES.map(id => {
-    const m = j.met[id], d = DEFS[id], floor = FLOORS.findIndex(p => p.includes(id)) + 1, relics = Object.values(TALENTS).filter(t => t.boss === id);
+    const m = j.met[id], d = DEFS[id], floor = FLOORS.findIndex(p => p.includes(id)) + 1;
     if (!m) return card(trophy(id, true), '???', 'Ở tầng ' + floor + '. Bạn chưa gặp.', '', 'dim');
     const medals = '<span class="medals">' + DEEDS.slice(1).map((q, k) => '<i class="' + (m.bits >> k + 1 & 1 ? 'on' : '') + '" title="' + q.name + ': ' + q.text + '">' + q.name + '</i>').join('') + '</span>';
     return card(trophy(id, !m.won), d.name + ' <small>' + d.title + '</small>', '<b class="tip">Bài:</b> ' + d.tip,
-      (m.won ? '<p class="note">Hạ ' + m.won + ' lần · nhanh nhất ' + mmss(m.secs) + '</p>' + medals + '<p class="note">Di vật: ' + relics.map(t => '<b>' + t.name + '</b>').join(', ') + '</p>' : '<p class="note bad">Tầng ' + floor + ' · gặp ' + m.seen + ' lần, chưa hạ được</p>'));
+      (m.won ? '<p class="note">Hạ ' + m.won + ' lần · nhanh nhất ' + mmss(m.secs) + '</p>' + medals : '<p class="note bad">Tầng ' + floor + ' · gặp ' + m.seen + ' lần, chưa hạ được</p>'));
   }).join('') + '</div><p class="note">' + DEEDS.slice(1).map(q => '<b>' + q.name + '</b>: ' + q.text.toLowerCase()).join(' · ') + '</p>';
 }
 
@@ -98,13 +97,6 @@ function kitchen(j) {
     const open = J.mealOpen(j, id), on = j.meal === id;
     return card(dish(id), m.name, '<b class="good">' + m.good + '</b><br><b class="bad">' + m.bad + '</b>', open ? '<button type="button" data-do="an" data-id="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Đang chọn' : 'Ăn món này') + '</button>' : buy(j, 'mon', id, m.cost), (on ? 'on' : '') + ' plain');
   }).join('') + '</div>';
-}
-
-function forge(j) {
-  const list = Object.keys(TALENTS).filter(id => TALENTS[id].cost);
-  return purse(j) + '<p>Rèn xong thì Tài Lẻ đó có thể xuất hiện dưới hầm. Thêm cách chơi, không thêm máu.</p><div class="inn-grid two">' + list.map(id => { const t = TALENTS[id], got = j.open.includes(id), mates = PAIRS.filter(p => p.includes(id)).map(p => TALENTS[p[0] === id ? p[1] : p[0]].name);
-    return card(icon(id), t.name, t.text + (mates.length ? '<br><small>Hợp với ' + mates.join(', ') + '</small>' : ''), got ? '<em class="done">Đã rèn</em>' : buy(j, 'tai', id, t.cost), got ? 'on' : ''); }).join('') + '</div>' +
-    '<h3>Sổ tay: những cặp hợp nhau</h3><div class="pairs">' + PAIRS.map(([a, b, name]) => '<span title="' + TALENTS[a].name + ' + ' + TALENTS[b].name + '">' + icon(a) + icon(b) + '<b>' + name + '</b></span>').join('') + '</div>';
 }
 
 function pets(j) {
@@ -226,5 +218,5 @@ function spoils(r, j) {
     (r.friend ? '<div class="news">' + sheetCell('nguoi', r.friend, 6) + '<div><strong>' + NAMES[r.friend] + ' đã về Hội!</strong><p>' + HOME[r.friend] + '</p></div></div>' : '') +
     '<div class="receipt"' + (wall.length ? '' : ' style="grid-template-columns:1fr"') + '><section><h3>Đồng Cổ mang về</h3><ul>' + (r.paid.map((v, k) => '<li style="--k:' + k + '"><span>' + v.text + '</span><b>+' + v.n + '</b></li>').join('') || '<li><span>Chuyến này không có gì</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section>' + (wall.length ? '<section><h3>Việc đang treo</h3><div class="jobs">' + moved(wall) + '</div></section>' : '') + '</div>';
 }
-globalThis.CampUI = {jobsOf, roomJob, counter, sheet, party, spoils, faces, words, levels, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES, choose, hero};
+globalThis.CampUI = {jobsOf, roomJob, counter, sheet, party, spoils, faces, words, levels, bosses, jobs, kitchen, pets, stall, receipt, NAMES, choose, hero};
 })();

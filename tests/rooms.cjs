@@ -200,12 +200,9 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert.equal(h.start(3),true);
     await wait();
     assert.equal(mates[0].events.start.gameMode,'explore');
-    mates[1].sendInput({right:true,pick:2,seq:7});
+    mates[1].sendInput({right:true,seq:7});
     await wait();
-    assert.equal(h.events.input.input.pick,2,'the talent a guest takes reaches the host');
-    mates[1].sendInput({pick:9,seq:8});
-    await wait();
-    assert.equal(h.events.input.input.pick,undefined,'only 1 to 3 is a choice');
+    assert.equal(h.events.input.input.right,true,'the keys of a guest reach the host');
     const e=new Engine(h.names.map((name,i)=>({name,bot:true,tankId:h.tanks[i],team:'hero'})),3,0,{mode:'explore',learn:false}), s=e.state;
     let most=0,frames=0,seen={mobs:0,foes:0,marks:0,loot:0},open=0,bytes=0,round=0;
     for(let f=0;f<30*60*14&&s.phase!=='end'&&s.round<3;f++){
@@ -235,7 +232,6 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
       assert.equal(g.loot.length,s.loot.length);seen.loot+=g.loot.length;
       assert.deepEqual(g.walls.map(w=>w.x),s.walls.map(w=>w.x),'gates and crates stand in the same places');
       assert.deepEqual(g.plan,s.plan);
-      assert.deepEqual(g.players[2].perks,s.players[2].perks);
     }
     assert(open>60&&seen.mobs>200&&seen.foes>20&&seen.marks>5&&seen.loot>5,'guests followed the run: '+JSON.stringify({open,frames,...seen}));
     assert(most<16000&&bytes/frames<7000,'frames stay small: mean '+Math.round(bytes/frames)+', largest '+most);
@@ -243,7 +239,7 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     const good=()=>JSON.parse(JSON.stringify(Dungeon.pack(s)));
     const g=mates[1], before=g.events.state;
     for(const [what,harm] of [['an unknown monster',q=>{q.mobs=[0,99,1,1,0,5,5,0,0,0]}],['a list of the wrong length',q=>{q.mobs=[1,2,3]}],['text in a list',q=>{q.foes=['x',1,1,1,1,1,1]}],
-      ['no dungeon state',q=>{delete q.dg}],['a floor that is not there',q=>{q.dg.floor=7}],['a room that is not there',q=>{q.dg.room=15}],['an unknown talent',q=>{q.players[0].perks=['<b>']}],
+      ['no dungeon state',q=>{delete q.dg}],['a floor that is not there',q=>{q.dg.floor=7}],['a room that is not there',q=>{q.dg.room=15}],
       ['a boss that is not there',q=>{q.plan.boss='ma'}],['an unknown event',q=>{q.plan.ev='<i>'}],['a stance above full',q=>{q.dg.poise=900}],['an unknown hint',q=>{q.dg.hint={k:'<img>',t:1}}],['medals of a monster',q=>{q.dg.deeds=[['nhot',1,3]]}],
       ['a stranger in the cage',q=>{q.dg.saved='<b>'}],['an unknown pact',q=>{q.dg.pact='zz'}],['a level that is not there',q=>{q.dg.tier=40}],['an unknown pack leader',q=>{q.mobs=[0,0,1,1,0,5,5,0,0,56]}],['a mood nobody has',q=>{q.mobs=[0,0,1,1,0,5,5,0,0,512]}],['a face with markup',q=>{q.faces=[[0,'<i>','','']]}],
       ['an unknown room kind',q=>{q.plan.rooms[0].k='nope'}],['a gate to nowhere',q=>{q.plan.doors[0].room=12}],['walls without rooms',q=>{delete q.plan}],['an unknown thing for sale',q=>{q.shop=[{x:1,y:1,id:'zz',price:1,sold:false,p:0}]}]]){

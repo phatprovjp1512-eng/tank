@@ -19,7 +19,7 @@
     *fight(list, at, o) { const w = this.d.wave(list, at, o); yield* this.clear(w); yield* this.wait(0.5); return w; },
     // Count the ones left in the goal line while a wave is on.
     *count(text, w, ...marks) { while (!this.d.done(w)) { this.goal(text + ' · còn ' + this.d.leftOf(w), ...marks); yield; } yield* this.wait(0.5); },
-    prize(n = 1) { this.d.owe(n); this.d.heal(0.35); },
+    prize() { this.d.heal(0.35); },
     // Home: the arch opens and the last words are put down.
     home(at, text, way) { this.goal('Xong việc! Bước vào cổng để về Hội', at); this.end(text, way); this.d.openGate(at); }
   });
@@ -63,7 +63,7 @@
       d.live(k < 2 ? ['nhot', 'nhot', 'thobat'] : ['thobat', 'nhot', 'nhot', 'nam'], {x: at.x, y: at.y + 60}, 1);
       const spot = t.put({x: at.x, y: at.y + 30, act: 'Phá hũ', secs: 1.1, main: k < 2, r: 74, run: function* () {
         q.full = 0; q.t = 0; opened++;
-        d.e.emit('vohu', at, -1); freed(at, 3); d.owe(); d.heal(0.4);
+        d.e.emit('vohu', at, -1); freed(at, 3); d.heal(0.4);
         if (opened === 1) { yield* t.say('cunhan', 'Cảm ơn. Ở trong đó thêm vài bữa là tui thành mứt.', 'Có đám người đeo tạp dề, cầm vợt, đi bắt từng đứa về nấu.'); yield* t.look('nhan', 'toi', 'Trên nắp hũ dán sẵn nhãn giao hàng. Con dấu tròn, màu đỏ: PHỦ BÁ HỘ.'); }
         else if (opened === 2) yield* t.say('cunhan', 'Mấy đứa chưa bị bắt thì khỏi tìm.', 'Vua nuốt hết rồi. Tui thấy tận mắt.');
         else if (opened === 3) { yield* t.say('cunhan', 'Tui kêu trong hũ này ba mùa, không ai trả lời.'); yield* t.purple('Đáy hũ đọng một miếng giấy tím. Kêu ba mùa không ai trả lời, tiếng kêu đọng lại thành thứ này.'); }
@@ -576,7 +576,7 @@
     if (t.many > 1) t.bark('ban', '{N} người đi hàng một, giữ khoảng cách. Đừng ai chạy.');
     t.goal('Lẻn vào Nhà Lính, lấy chìa khoá', P.khoa); t.note('Đứng trong bụi thì lính khó thấy. Đánh từ phía sau là hạ ngay, không ai nghe');
     yield* t.use({x: P.khoa.x, y: P.khoa.y + 16, act: 'Lấy chìa khoá', secs: 0.8, r: 64, run: function* () { d.unthing(d.things('khoa')[0]); d.e.emit('go', P.khoa, 0, 'CHÌA KHOÁ'); yield; }});
-    d.rest(P.khoa, 'Nhà Lính'); d.owe();
+    d.rest(P.khoa, 'Nhà Lính');
     const unlock = (k, act, main) => ({x: P['cua' + k].x, y: P['cua' + k].y, act, secs: 1, r: 70, main, run: function* () { d.unbolt(locks[k]); gate[k].shut = 0; d.e.emit('mocua', gate[k], 0); yield; }});
     t.put({...unlock(1, 'Mở khoá Kho Vàng', false)});
     t.put({x: P.vang.x, y: P.vang.y + 30, act: 'Nhìn vào rương vàng', r: 76, run: function* () {
@@ -592,7 +592,7 @@
     t.bark('toi', 'Mắt xích đóng dấu xưởng rèn của Hội. Ông thợ già cố ý làm vậy: một mình ông chủ thì mở không nổi.', 5.5);
     t.goal('Lấy cuốn sổ nợ', P.so);
     yield* t.use({x: P.so.x, y: P.so.y + 26, act: 'Lấy cuốn sổ', secs: 1.4, r: 72});
-    so.took = 1; d.rest({x: P.so.x, y: P.so.y + 60}, 'Phòng Sách'); d.owe();
+    so.took = 1; d.rest({x: P.so.x, y: P.so.y + 60}, 'Phòng Sách');
     yield* t.look('sono', 'sono', '“Mận, nợ: một con mèo chạy lạc vào vườn phủ. Phạt: mười năm.”', '“Lính cổng Tây, nợ: một bữa cơm. Phạt: gác tới già.” Trang nào cũng có tên lính.');
     yield* t.look('sono', 'toi', 'Cột “Đã trả” có người ghi, rồi bị gạch hết. Sương xuống một đêm là không ai nhớ mình đã trả.');
     yield* t.say('sono', 'Trang này viết ngược: phủ trả. “Phi công chuyến 07: mỗi tháng một túi bạc, để đừng nhớ gì.”');
@@ -661,7 +661,7 @@
       const k = yield* t.ask('manx', n ? 'Còn hai việc. {Bạn|Mấy bạn} chọn thêm một việc nữa.' : 'Vậy {bạn|mấy bạn} chọn một việc đi. Trước giờ tôi đọc xong chưa có ai chọn.', jobs.map(j => ({t: j.t, s: j.s}))), [job] = jobs.splice(k, 1);
       // Your own: one for each, no more, and each as stubborn as two.
       w = d.wave(job.list.map(() => 'bong'), P.sanh, {lo: 110, hi: 260, hero: job.list, gap: 0.5, ...(job.list === own ? {exact: true, each: m => { m.p.hp = m.p.maxHp = Math.round(m.p.maxHp * 1.9); }} : {})});
-      yield* t.count(job.t, w); d.owe(job.list.length > 2 ? 2 : 1); d.heal(0.6);
+      yield* t.count(job.t, w); d.heal(0.6);
       if (!n) yield* t.say('manx', 'Xong một việc. Để tôi đóng dấu. Con dấu này trước giờ chưa dùng lần nào.');
       else { d.e.emit('goi', P.sanh, -1); yield* t.say('manx', 'Tiếng chuông đó, đêm nào cũng có, từ dưới sâu vọng lên. Người ở dưới báo là còn thức.'); if (t.past('ham')) yield* t.say('ban', t.past('ham') === 'day' ? 'Là người thợ săn đầu tiên của Hội. Người đó hứa đi một ngày thôi.' : 'Vậy là dưới đáy hầm có người thật. Mình chưa xuống tới đó.'); }
     }

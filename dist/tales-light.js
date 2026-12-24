@@ -51,7 +51,7 @@
       while (!found) { waited += t.dt; if (waited > 48 && waited - t.dt <= 48) { t.bark('toi', N.hint); t.goal('Tìm ' + what + ' của Cụ Rùa · ' + n + '/3', {x: P[right].x, y: P[right].y + 34}); } yield; }
       for (const q of spots) t.drop(q);
       t.note('');
-      const at = P[right]; d.owe(n === 1 ? 1 : 0); d.heal(0.3);
+      const at = P[right]; d.heal(0.3);
       if (n === 0) { d.e.emit('go', at, 0, shout); t.bark('toi', 'Cây gậy đây rồi. Trên cán có khắc: “Của Rùa. Nhặt được xin trả lại”.'); }
       else if (n === 1) {
         t.bark('toi', 'Gói trà đây, mà bị bầy nhớt vây rồi.'); t.goal('Giành lại gói trà từ lũ nhớt', at);
@@ -132,7 +132,7 @@
     yield* t.until(() => t.near(P.so, 300) || there()); if (t.near(P.so, 300)) { t.bark('haitac', 'Giật tô phở đi! Thuyền trưởng Nóc lo tìm bản đồ, hai ngày rồi không ai phát cơm!'); d.wave(['haitac', 'haitac', 'haisung', 'haitac'], P.so, {lo: 40, hi: 230}); }
     yield* t.until(() => t.near(P.ong, 150));
     carry = false; for (const q of warmers) t.drop(q); hot = heat > 0.55; const warm = heat > 0.2; t.unbar(bar); t.note(''); Object.assign(bowl, {x: P.ong.x + 58, y: P.ong.y + 14, up: 20, table: 1});
-    d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.owe(); d.heal(0.5); ong.act = 'vui';
+    d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.heal(0.5); ong.act = 'vui';
     yield* t.say('ong', hot ? 'Còn bốc khói à? Bốn mươi năm nay ta toàn ăn phở nguội.' : warm ? 'Còn ấm. Vậy là đi nhanh lắm rồi.' : 'Nguội rồi. Không sao, ta ăn quen phở nguội.');
     t.earn(hot ? 'Phở còn bốc khói' : warm ? 'Phở còn âm ấm' : 'Phở nguội, ông vẫn khen ngon', hot ? 10 : warm ? 5 : 1); ong.act = 'dung';
     yield* t.say('ong', 'Khoan ăn đã. Đèn tắt từ chiều, ngoài kia còn thuyền chưa về.', 'Đèn tắt là hải tặc mò tới. {Cậu|Mấy cậu} giữ sân, để ta thắp lại.');
@@ -177,7 +177,7 @@
           if (f !== toad && !done && danger(f, 118)) { f.state = 'so'; f.to = null; f.act = 'so'; scared++; line.splice(line.indexOf(f), 1); d.e.emit('capcap', f, -1, 'CẠP!'); if (scared === 1) t.bark('beti', 'Nó sợ quái nên nằm bẹp xuống rồi. Đuổi quái đi, rồi quay lại đón nó!'); }
         });
         for (const f of ducks) if (f.state === 'so') { f.act = 'so'; f.to = null; if (t.near(f, 84) && !danger(f, 200)) { f.state = 'theo'; f.jump = 0.35; join(f); d.e.emit('capcap', f, -1, 'cạp!'); } }
-        for (const f of ducks) if (f.state === 'tron' && t.near(f, 88)) { f.state = 'theo'; f.hide = false; f.jump = 0.4; found++; join(f); d.e.emit('capcap', f, -1, 'CẠP CẠP!'); d.e.emit('go', f, 0, 'VỊT ' + found + '/6'); d.heal(0.15); if (found === 3) d.owe(); if (found === 1) t.bark('beti', 'Con đó là con Út, lúc nào cũng đi sau cùng.'); }
+        for (const f of ducks) if (f.state === 'tron' && t.near(f, 88)) { f.state = 'theo'; f.hide = false; f.jump = 0.4; found++; join(f); d.e.emit('capcap', f, -1, 'CẠP CẠP!'); d.e.emit('go', f, 0, 'VỊT ' + found + '/6'); d.heal(0.15); if (found === 1) t.bark('beti', 'Con đó là con Út, lúc nào cũng đi sau cùng.'); }
         yield;
       }
     })());

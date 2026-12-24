@@ -1,5 +1,5 @@
 // Hầm Ngục: what do the monsters die of? A fight where nearly everything dies of aimed blows is
-// "keep away and shoot", however many talents there are. Run it before and after a change of the
+// "keep away and shoot", whatever else a run hands out. Run it before and after a change of the
 // core of the fight.
 //
 //   node .claude/skills/tank-rush-identity/scripts/kill-source.cjs [runs] [--size 1-4] [--tier 0-8]

@@ -6,7 +6,7 @@ license: MIT
 
 # Tank Rush: nét riêng
 
-Câu hỏi của tệp này: **che tên game đi, mười giây chơi có còn nhận ra là game của mình không?** Luật phòng, quái ở `tank-rush-dungeon`, Tài Lẻ ở `tank-rush-depth`. Tệp này lo động tác chính.
+Câu hỏi của tệp này: **che tên game đi, mười giây chơi có còn nhận ra là game của mình không?** Luật phòng, quái ở `tank-rush-dungeon`, phần thưởng ở `tank-rush-depth`. Tệp này lo động tác chính.
 
 **Trạng thái (23/12/2026):** chủ dự án **đã loại hướng A (Quái Là Đạn)** và tự đưa ra hướng riêng: **Hội Thợ Săn**, tức nhận nhiệm vụ ở quán, qua cổng dịch chuyển tới một vùng đất mở để khám phá, đánh quái và săn trùm, không theo lối phòng hầm ngục. Chủ dự án đã chơi bản thử và cho đưa vào game: đọc `tank-rush-guild`; thiết kế ở `prototypes/hoi-tho-san/THIET-KE.md`. Mục 4 giữ lại để tham khảo, đừng khuyên A nữa.
 
@@ -33,14 +33,14 @@ So với Soul Knight, game được chủ dự án lấy làm mốc. Cột cuố
 | --- | --- | --- | --- |
 | **Động tác chính** | Giữ khoảng cách, ngắm, đánh tới khi quái hết máu | Đạn nảy tường, lao cắm, khiên, rối, vòng đao bay về | **Đổi ở đây** |
 | Nhịp phòng | Vào phòng, cửa khoá, dọn từng đợt, cửa mở, rương | Phòng sự kiện, phòng thử thách | Giữ, đổi cách dọn phòng |
-| Chơi cùng bạn | Mỗi người bắn phần mình, cứu bạn gục | Khiên, drone, Tài Lẻ che cho cả đội | **Đổi ở đây**: chưa đòn nào cần hai người |
+| Chơi cùng bạn | Mỗi người bắn phần mình, cứu bạn gục | Khiên, drone che cho cả đội | **Đổi ở đây**: chưa đòn nào cần hai người |
 | Đồ trong phòng | Thùng, thùng nổ, chông | Trùm nuốt thùng, trùm đâm tường | **Đổi ở đây**: gần như để trang trí |
 | Sức mạnh trong lượt | Chọn 1 trong 3, xu, hàng xén | Không nhặt súng ngẫu nhiên, không năng lượng; cặp HỢP, món ăn có giá phải trả | Giữ |
 | Trùm | Nhiều đòn, đổi giai đoạn | Thanh Thế, mỗi trùm một câu hỏi, huy chương | Giữ, đây là nét riêng mạnh nhất |
 | Giáp tự hồi, mỗi tướng một Q | Có | | Giữ |
 | Sảnh, chạm vào người để chọn, nút trên điện thoại | Có, **chủ dự án yêu cầu** | Quán trọ, người được cứu về mở quầy | Giữ |
 
-Khung chung của thể loại (phòng, tầng, trùm, chọn 1 trong 3) nhiều game dùng, giống không sao. Vấn đề là **khung giống và động tác cũng giống**. Thêm tướng, thêm quái, thêm Tài Lẻ hay đổi hình đều không sửa được chuyện đó.
+Khung chung của thể loại (phòng, tầng, trùm) nhiều game dùng, giống không sao. Vấn đề là **khung giống và động tác cũng giống**. Thêm tướng, thêm quái hay đổi hình đều không sửa được chuyện đó.
 
 **Số đo** (bot, bậc 0, 30 lượt mỗi cỡ đội, 23/12/2026):
 
@@ -63,7 +63,7 @@ Một ý tưởng phải qua cả sáu câu mới đáng làm bản nháp:
 
 1. **Che tên.** Tả mười giây chơi chỉ bằng động từ. Game khác cũng tả y vậy thì trượt.
 2. **Đổi động từ, không đổi con số.** Người chơi đứng chỗ khác, nhìn thứ khác, bấm lúc khác.
-3. **Một thứ, nhiều việc.** Nó phải chạm ít nhất ba trong năm: đánh quái thường, trùm, đồ trong phòng, đồng đội, Tài Lẻ.
+3. **Một thứ, nhiều việc.** Nó phải chạm ít nhất ba trong năm: đánh quái thường, trùm, đồ trong phòng, đồng đội, món đồ mua được.
 4. **Cách chơi khôn nhất cũng là cách vui nhất.** Nếu đứng xa bắn vẫn lợi hơn thì không ai dùng cái mới.
 5. **Bỏ đi được cái gì?** Mỗi hệ thống mới thay một thứ cũ. Không bỏ được gì thì nó chỉ là đồ chất thêm.
 6. **Tám tướng, một mình, điện thoại.** Tướng nào cũng làm được, chơi một mình vẫn đủ, không thêm nút.
@@ -83,7 +83,7 @@ Luật của chủ dự án vẫn trên hết: không phép thuật, không ché
 - **Khoảnh khắc gánh cả vòng:** nửa giây nhìn con lảo đảo và chọn hướng đá.
 - **Vì sao vẫn cuốn.** Mỗi phòng thành bàn bi-a khác nhau. Có chuỗi, có cú đá để kể lại, hợp với đạn nảy của Nam và Nữ.
 - **Thay cái gì.** Thay thói quen lùi ra xa bắn. Phi Dao và Bi Sắt sửa lại để làm quái lảo đảo chứ không hạ thay người chơi.
-- **Đã có sẵn.** Thế của trùm (`poise`), choáng (`recover`, `daze`), khối lượng và lực đẩy (`mass`, `kx`, `ky`), chông, thùng nổ, tường. Phải làm mới: trạng thái bay, cú đá, chuyền, bot biết đá, hình quái bay, tiếng, khoảng mười Tài Lẻ.
+- **Đã có sẵn.** Thế của trùm (`poise`), choáng (`recover`, `daze`), khối lượng và lực đẩy (`mass`, `kx`, `ky`), chông, thùng nổ, tường. Phải làm mới: trạng thái bay, cú đá, chuyền, bot biết đá, hình quái bay, tiếng.
 - **Rủi ro.** Tướng đánh gần lợi hơn tướng bắn xa; màn hình rối khi bốn người cùng đá; đá hụt vì quái lảo đảo quá ngắn.
 - **Gần nhất.** Hades có đẩy quái vào tường như một món thưởng thêm. Ở đây nó là động tác chính.
 
@@ -137,7 +137,7 @@ CHỈNH NẾU: chỉ sai một số (lảo đảo quá ngắn, bay quá chậm).
 4. Chủ dự án chơi thử bản nháp. Bot chỉ nói được là nó chạy, không nói được là nó vui.
 5. Đạt rồi mới viết vào `dist/dungeon.js`, kèm test bất biến: chuỗi va chạm có điểm dừng, quái bay không ra ngoài tường, không kẹt trong thùng, khung hình mạng không phình.
 6. Đo lại `kill-source.cjs`. Với hướng A, phần quái chết vì va, chông, thùng phải lớn hơn hẳn 6 % và không tướng nào bị bỏ lại (`tests/dungeon-run.cjs --heroes`).
-7. Chỉ khi đó mới làm hình, tiếng (`tank-rush-visual-depth`, `tank-rush-feel-audio`) và mười Tài Lẻ (`tank-rush-depth`).
+7. Chỉ khi đó mới làm hình, tiếng (`tank-rush-visual-depth`, `tank-rush-feel-audio`).
 
 ## 6. Lỗi hay gặp
 

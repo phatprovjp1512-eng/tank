@@ -8,7 +8,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), {chromium} = require('playwright');
 const root = path.join(__dirname, '..'), arg = k => (process.argv.find(a => a.startsWith('--' + k + '=')) || '').split('=')[1], only = arg('only'), first = Number(arg('seed') || 7);
-const source = ['engine', 'dungeon', 'bosses', 'talents', 'render', 'dungeon-art', 'boss-art'].map(f => fs.readFileSync(path.join(root, 'dist', f + '.js'), 'utf8')).join('\n');
+const source = ['engine', 'dungeon', 'bosses', 'prep', 'render', 'dungeon-art', 'boss-art'].map(f => fs.readFileSync(path.join(root, 'dist', f + '.js'), 'utf8')).join('\n');
 // What is sent, what is chosen between two ('a' : 'b' inside emit), and what the drawing side asks for.
 const TYPES = [...new Set([...source.matchAll(/emit\(([^;{]*?)[,)]\s*(?:p|q|at|b|m|k|\{|this|muzzle|drop|o|room|d|t|h|x)\b/g)].flatMap(m => [...m[1].matchAll(/'([a-zA-Z0-9]+)'/g)].map(v => v[1])).concat([...source.matchAll(/type ?===? ?'([a-zA-Z0-9]+)'/g)].map(m => m[1]), ['laser', 'seeker', 'puppetDash1', 'puppetDash2', 'possessCut', 'dashCut', 'daggerSlash', 'slash', 'quaiha', 'guc', 'cong', 'mocong']))];
 const TALES = [...new Set(['hunt-art', 'trek-art', 'flight-art'].flatMap(f => { const t = fs.readFileSync(path.join(root, 'dist', f + '.js'), 'utf8'); return [...t.slice(t.indexOf('dungeonBurst(ev)')).matchAll(/case '([a-z0-9A-Z]+)'/g)].map(m => m[1]); }))];
@@ -96,7 +96,7 @@ async function round(browser, mode, seed, limit) {
       if (mode !== 'test' && foe && near > 300 && f % 45 === 0 && me.alive && !me.air) { me.x = foe.x + 70; me.y = foe.y + 40; }
       if (mode === 'explore' && !foe && f % 200 === 0) { const r = s.plan.rooms[f / 200 % s.plan.rooms.length]; for (const p of s.players) if (p.team === 'hero' && p.alive) { p.x = (r.x0 + r.x1 + 1) * 32; p.y = (r.y0 + r.y1 + 1) * 32; } }
       const a = foe ? Math.atan2(foe.y - me.y, foe.x - me.x) : f / 50;
-      const err = __try(() => __run([{fire: me.air === 'plane' ? f % 40 < 20 : f % 70 < 45, skill: f % 90 < 3, reload: f % 500 === 0, right: f % 300 < 60, down: f % 300 > 200, a, pick: f % 100 === 0 ? 1 : 0}])); if (err) errs.add('the rules: ' + err);
+      const err = __try(() => __run([{fire: me.air === 'plane' ? f % 40 < 20 : f % 70 < 45, skill: f % 90 < 3, reload: f % 500 === 0, right: f % 300 < 60, down: f % 300 > 200, a}])); if (err) errs.add('the rules: ' + err);
       if (f % 2 === 0) { n++; const err = __try(() => __draw(1 / 30)); if (err) errs.add(err); }
       else for (const v of s.events) { const err = __try(() => __a.burst(v)); if (err) errs.add(v.type + ': ' + err); }
     }

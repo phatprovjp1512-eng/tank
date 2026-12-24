@@ -1,11 +1,11 @@
 ---
 name: tank-rush-dungeon
-description: Cầu nối cho chế độ Hầm Ngục (Thám Hiểm) của Tank Rush, gồm phòng, cửa khoá, đợt quái, quái mới, tinh anh, trùm, Tài Lẻ chọn 1 trong 3, xu, hàng xén, cứu đồng đội, ba tầng, HUD, chơi mạng và cân bằng. Nói rõ dist/dungeon.js và dist/dungeon-art.js làm việc thế nào, cách thêm một con quái, một kiểu phòng, một Tài Lẻ, luật của chủ dự án, công cụ chụp hình và đo độ khó. Đọc trước khi dùng các skill thiết kế gameplay chung (combat-design, enemy-design, game-balance, roguelike...). Dùng khi sửa hay thêm bất cứ thứ gì trong hầm ngục, hoặc khi hầm quá dễ, quá khó, nhàm, rối mắt.
+description: Cầu nối cho chế độ Hầm Ngục (Thám Hiểm) của Tank Rush, gồm phòng, cửa khoá, đợt quái, quái mới, tinh anh, trùm, xu, hàng xén, cứu đồng đội, ba tầng, HUD, chơi mạng và cân bằng. Nói rõ dist/dungeon.js và dist/dungeon-art.js làm việc thế nào, cách thêm một con quái, một kiểu phòng, một món hàng, luật của chủ dự án, công cụ chụp hình và đo độ khó. Đọc trước khi dùng các skill thiết kế gameplay chung (combat-design, enemy-design, game-balance, roguelike...). Dùng khi sửa hay thêm bất cứ thứ gì trong hầm ngục, hoặc khi hầm quá dễ, quá khó, nhàm, rối mắt.
 ---
 
 # Hầm Ngục
 
-Một trong 17 việc của Hội Thợ Săn (`tank-rush-guild`): **Xuống Tận Đáy**, cấp S, bốn tới tám người, máy lấp cho đủ bốn. 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm; hết tầng 1, 2 được chọn lên hay xuống tiếp. Một lượt khoảng 15 phút. Luật đánh nhau ở đây (quái, trùm, Tài Lẻ, cứu) cũng là luật của mọi chuyến khác. Cuốn nhật ký và lời Cụ Rùa: `S.ham` trong `dist/tales.js`. Trùm có skill riêng: `tank-rush-boss`.
+Một trong 17 việc của Hội Thợ Săn (`tank-rush-guild`): **Xuống Tận Đáy**, cấp S, bốn tới tám người, máy lấp cho đủ bốn. 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm; hết tầng 1, 2 được chọn lên hay xuống tiếp. Một lượt khoảng 15 phút. Luật đánh nhau ở đây (quái, trùm, cứu) cũng là luật của mọi chuyến khác. Cuốn nhật ký và lời Cụ Rùa: `S.ham` trong `dist/tales.js`. Trùm có skill riêng: `tank-rush-boss`.
 
 ## 1. Trải nghiệm phải giữ
 
@@ -13,11 +13,11 @@ Mỗi thay đổi phải làm ít nhất một câu dưới đây đúng hơn, v
 
 - **Mỗi phòng là một câu hỏi khác nhau.** Kiểu phòng × bộ quái × đợt quái khác nhau, không phải "nhiều máu hơn".
 - **Luôn thấy được đòn sắp tới.** Vệt đỏ hoặc động tác lấy đà có trước mọi đòn mạnh. Chết phải là "tại mình".
-- **Chơi cùng bạn vui hơn chơi một mình.** Bạn gục thì cứu được. Tài Lẻ, xu, rương là của cả đội. Không có chuyện giành đồ.
-- **Mỗi lượt một kiểu mạnh khác.** Tài Lẻ chung, ba cái riêng của mỗi tướng, di vật của trùm; các cặp hợp nhau (`PAIRS`). Mỗi người mỗi lượt được khoảng 15 cái.
+- **Chơi cùng bạn vui hơn chơi một mình.** Bạn gục thì cứu được. Xu, rương, đồ mua là của cả đội. Không có chuyện giành đồ.
+- **Mỗi lượt một câu chuyện khác.** Tướng khác, món ăn khác, trùm khác, phòng lạ khác. Tài Lẻ (chọn 1 trong 3) đã bỏ ngày 24/12/2026 theo ý chủ dự án; chỗ này đang chờ tính năng mới.
 - **Thua không cay.** Có cờ hồi sinh, vào lại ngay bằng một nút.
 
-Luật của chủ dự án: không phép thuật (đồ vật và Tài Lẻ là đồ thật: bom, bi sắt, dao, canh). Không chép nhân vật, tên, hình của game khác, và không ghi tên game khác trong game. Nam và Nữ giống hệt nhau. Skin chỉ là bề ngoài.
+Luật của chủ dự án: không phép thuật (đồ vật là đồ thật: bom, đá mài, giáp, canh). Không chép nhân vật, tên, hình của game khác, và không ghi tên game khác trong game. Nam và Nữ giống hệt nhau. Skin chỉ là bề ngoài.
 
 ## 2. Skill nào cho việc gì
 
@@ -36,7 +36,7 @@ Luật của chủ dự án: không phép thuật (đồ vật và Tài Lẻ là
 | Vẽ quái | `tank-rush-character-art`, `pixel-art-studio` | Script vẽ ở `assets/art-src/quai/` |
 | Sửa chung nhiều mặt một lúc | `game-superpowers` | |
 | Cơ chế lõi mới, đòn cần đồng đội, nét riêng của chế độ | `tank-rush-identity` | Có `kill-source.cjs` đo quái chết vì đâu |
-| Tài Lẻ ăn khớp nhau, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | Có `talent-report.cjs` đo giá trị từng Tài Lẻ |
+| Phần thưởng, thứ giữ lại sau lượt, tính năng thay Tài Lẻ | `tank-rush-depth` | Đọc mục 3 trước khi nghĩ tính năng mới |
 | Dựng một trùm hoặc một đòn từ đầu | `game-bosses` | Ví dụ 3D; lấy nhịp khoá hướng, chạm, nghỉ |
 | Phòng thấy như hành lang, người chơi đứng ở cửa bắn vào | `arena-design` | |
 | Phòng bí mật, câu đố | `environmental-mystery` | Dưới một phút, không chặn đường chính |
@@ -55,11 +55,11 @@ Luật của chủ dự án: không phép thuật (đồ vật và Tài Lẻ là
   - Lớp chính (`step`): anh hùng, quái, chông, phòng, đồ rơi, hàng xén, gục và cứu, cầu thang.
   - `ally`, `dodge`, `follow`, `errand`: đồng đội máy.
   - `pack`, `unpack`, `valid`, `sync`: chơi mạng.
-- `dist/talents.js` — Tài Lẻ, món ăn, bậc khó và các móc của chúng. `dist/bosses.js` — sáu trùm. Cả hai nạp trước `dungeon.js`.
+- `dist/prep.js` — món ăn, bậc khó. `dist/bosses.js` — sáu trùm. Cả hai nạp trước `dungeon.js`.
 - `dist/room-art.js` — nền và đồ nhỏ của phòng sự kiện, kho báu, phòng thử thách. Chỉ là hình, không va chạm.
 - `dist/dungeon-art.js` — hình. Thêm hàm vào `Arena`: camera, chông, vệt báo, quái, cửa, hàng xén, HUD, bản đồ phòng, hiệu ứng.
 - `dist/scenery.js` — nền, tường cao, đồ đạc sát tường theo tên phòng (`furnish`), vòng tròn khắc giữa phòng (`inlay`).
-- `dist/app.js` — bảng chọn (`openDungeon`), thẻ đội, xu, thẻ Tài Lẻ (`talentCards`), dòng gợi ý (`dungeonTip`), trang kết quả, tiếng.
+- `dist/app.js` — bảng chọn (`openDungeon`), thẻ đội, xu, dòng gợi ý (`dungeonTip`), trang kết quả, tiếng.
 
 Quái là "người chơi" có `tankId: 'mob'`, `team: 'mob'`, nằm ở `MOB_SLOTS` chỗ sau các anh hùng. Nhờ vậy đạn, chiêu Q, độc, choáng của mọi tướng dùng lại nguyên luật cũ.
 
@@ -74,7 +74,7 @@ Quái là "người chơi" có `tankId: 'mob'`, `team: 'mob'`, nằm ở `MOB_SL
 
 **Một kiểu phòng**: thêm vào `LAYOUTS`. Viết cho góc trên trái, bọc bằng `four(...)`. Lối cửa và giữa phòng tự được dọn, phòng bị cắt đôi tự bỏ bớt khối.
 
-**Một Tài Lẻ**: thêm vào `TALENTS` trong `dist/talents.js` (tối đa 40 chữ), viết tác dụng ở móc đúng việc của nó, thêm ít nhất một cặp vào `PAIRS`, vẽ icon 11 × 11 trong `boss-art.js` (`TALENT_ART`). Người chơi phải **thấy** nó hoạt động.
+**Một món hàng**: `GOODS` (chữ dưới 60 ký tự), luật ở `sell`, hình 32 × 32 ở `good` (`dungeon-art.js`). Thứ mạnh thêm cho cả lượt đi qua `gift(máu, giáp)` hoặc `hero[i].sharp` (hệ số sát thương), `refit` tính lại; người chơi phải thấy chữ xanh bay lên (`thuong`).
 
 **Một phòng sự kiện**: `EVENTS` và `GOODS` có `event`, luật ở `event(g, by)`, vật đứng giữa phòng ở `dungeonStand` (`boss-art.js`), nền và đồ quanh nó ở `FLOORS`, `THINGS` (`room-art.js`). Chọn gì cũng phải có cái giá.
 
@@ -97,7 +97,7 @@ Quái là "người chơi" có `tankId: 'mob'`, `team: 'mob'`, nằm ở `MOB_SL
 node tests/dungeon.cjs
 ```
 
-Từng luật một: bản đồ, cửa, đợt, Tài Lẻ, hàng xén, cứu, trùm, cầu thang. Dưới 1 giây.
+Từng luật một: bản đồ, cửa, đợt, rương, hàng xén, cứu, trùm, cầu thang. Dưới 1 giây.
 
 ```bash
 node tests/dungeon-run.cjs 20 --size 3
@@ -109,7 +109,7 @@ Bot chơi trọn lượt: tỉ lệ qua từng tầng, phút mỗi tầng, đau 
 node bundle.cjs releases/Tank-Rush.html && node tests/dungeon-online.cjs
 ```
 
-Hai người thật trong hai cửa sổ trình duyệt: chọn Tài Lẻ, đánh, gục, cứu, trùm, xuống tầng, kết quả.
+Hai người thật trong hai cửa sổ trình duyệt: đánh, gục, cứu, trùm, xuống tầng, kết quả.
 
 ```bash
 node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs /tmp/ham 1fight:4 1boss:6 2plan 3win --sheet
@@ -117,15 +117,17 @@ node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs /tmp/ham 1fight:
 
 Chụp từng cảnh. `2plan` là cả tầng 2 nhìn từ trên. Thêm `--phone`, `--solo`, `--full`.
 
-**Mốc đang có (23/12/2026, bot chơi, 16 lượt mỗi dòng):**
+**Mốc đang có (24/12/2026, không còn Tài Lẻ, bot chơi, 16 lượt mỗi dòng):**
 
 | Đội | Bậc 0: qua cả 3 tầng | Phút mỗi tầng | Gục / được cứu | Bậc 4 | Bậc 8 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 88 % | 6,1 | 0,9 / – | 63 % | 31 % |
-| 2 | 100 % | 5,5 | 0,8 / 0,4 | | |
-| 3 | 100 % | 5,4 | 0,7 / 0,5 | 100 %, gục 1,9 | 81 %, gục 4,2 |
-| 4 | 100 % | 5,3 | 0,9 / 0,6 | | |
+| 1 | 69 % | 6,4 | 0,9 / – | 44 % | 6 % |
+| 2 | 100 % | 5,8 | 1,6 / 1,0 | | |
+| 3 | 100 % | 5,4 | 0,6 / 0,4 | 100 %, gục 3,4 | 75 %, gục 5,1 |
+| 4 | 100 % | 5,7 | 0,7 / 0,6 | | |
 
-Bot né giỏi hơn người chơi bình thường, nên người thật sẽ thấy khó hơn bảng này. Trùm 38–51 giây, phòng thường khoảng 30 giây. Thêm `--tier 0-8` để đo từng bậc. Khi đổi số, giữ: bậc 0 người mới thắng được, bậc càng cao đội càng gục nhiều, và không lượt nào kẹt.
+`SCALE` tăng rất ít theo tầng (`hp` 0,9 → 1,05, `damage` 1 → 1,25) vì người chơi không mạnh lên trong lượt nữa: tầng sau khó hơn nhờ quái khác, không nhờ số to hơn. Thêm thứ làm người chơi mạnh lên thì phải nâng lại (thời có Tài Lẻ là 1 → 1,95 và 1,2 → 2,35). 12 chuyến của Hội × 1, 2, 4 người × 6 lượt: thắng 212/216, y như trước khi bỏ.
+
+Bot né giỏi hơn người chơi bình thường, nên người thật sẽ thấy khó hơn bảng này. Trùm 40–50 giây, phòng thường khoảng 30–35 giây. Thêm `--tier 0-8` để đo từng bậc. Khi đổi số, giữ: bậc 0 người mới thắng được, bậc càng cao đội càng gục nhiều, và không lượt nào kẹt.
 
 **Tiền.** `RULES.pay` là phần `gold` quái thật sự rơi ra, chia cho số quái tăng thêm theo cỡ đội, nên đội đông không giàu hơn đội ít. Hàng ở quầy mua lại được với giá ×`RULES.dearer`: đó là chỗ tiêu xu cuối lượt. Trước khi có hai số này mỗi lượt thừa 600–800 xu; giờ còn khoảng 20–150.

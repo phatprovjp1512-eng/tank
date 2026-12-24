@@ -4028,7 +4028,7 @@
     // ---- Chiến Binh Vòng Đao -------------------------------------------------------------
     // Rings in her hand: two, less those out flying (the Q fan's rings do not count).
     ringsHeld(i) {
-      return Math.max(0, (this.state.players[i].perks?.includes('them') ? RING.count + 1 : RING.count) - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
+      return Math.max(0, RING.count - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
     }
 
     // A chakram leaves her hand along angle a (extra: a Q fan or Tam Phát ring, gone once caught).

@@ -2,7 +2,7 @@
 //
 //   node dungeon-shots.cjs <out dir> [scene ...] [--phone] [--solo] [--hero=id] [--auto] [--sheet] [--full]
 //
-// A scene is <floor><kind>: 1start 1fight 1elite 1boss 1shop 1chest 1trial 1stairs 1map 1pick 1down,
+// A scene is <floor><kind>: 1start 1fight 1elite 1boss 1shop 1chest 1trial 1stairs 1map 1down,
 // 1plan (the whole floor, lit), 1menu (the panel before a run), 1intro (the boss shows itself),
 // 3win and 1lose (the page after a run), the same with 2 and 3. Add :n to a fight, elite or boss for the seconds played there (1boss:9).
 // --hero=knight picks who you play, --auto lets the computer play that hero (attacks and Q in the picture).
@@ -32,9 +32,10 @@ const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1sh
     if (kind === 'menu') { await page.waitForTimeout(300); await page.screenshot({path: path.join(out, name + '.png')}); await page.close(); return; }
     await guild.through(page); if (flag('solo')) await page.evaluate(() => { for (const p of __e.state.players) if (p.team === 'hero' && p.bot) { p.alive = false; p.away = true; } });
     await page.waitForFunction(() => window.__e, null, {timeout: 8000});
+    await page.waitForFunction(() => window.__e.state.phase === 'play', null, {timeout: 15000}); await guild.listen(page);   // Cụ Rùa speaks first, and the fight waits for him
     const note = await page.evaluate(([floor, kind, secs, auto]) => {
       const e = __e, s = e.state, T = 64, me = () => s.players[0], heroes = () => s.players.filter(p => p.team === 'hero');
-      const run = n => { for (let f = 0; f < n; f++) { for (const p of heroes()) if (kind !== 'down') p.invuln = Math.max(p.invuln || 0, .05); __step.call(e, 1 / 60, [kind !== 'start' && me().pick ? {pick: 1} : {}]); } };
+      const run = n => { for (let f = 0; f < n; f++) { for (const p of heroes()) if (kind !== 'down') p.invuln = Math.max(p.invuln || 0, .05); __step.call(e, 1 / 60, []); } };
       me().bot = auto;
       while (s.round < floor) e.newRound();
       run(200);
@@ -54,10 +55,9 @@ const scenes = only.length ? only : ['1start', '1fight', '1elite', '1boss', '1sh
       if (want === 'shop') { me().x = s.shop[1]?.x ?? cx; me().y = (s.shop[1]?.y ?? cy) + 74; s.dg.coins = 40; run(20); return ''; }
       if (kind === 'intro') { run(30); return ''; }
       run(Math.round(60 * (secs ?? {fight: 5, elite: 6, boss: 7, trial: 5, chest: .5, start: .1}[want] ?? 3)));
-      if (kind === 'pick') { me().pick = 'manh,bi,doc'; me().perks = ['chi', 'mau', 'mau', 'gai', 'nhanh']; }
       if (kind === 'down') { me().hp = 1; }
-      if (kind === 'lose') { s.dg.flags = 0; me().perks = ['chi', 'mau', 'mau', 'gai']; s.players.forEach(p => { if (p.team === 'hero') { p.hp = 1; p.armor = 0; p.invuln = 0; e.damage(s.players.indexOf(p), -1, 999); } }); }
-      if (kind === 'win') { me().perks = ['chi', 'mau', 'mau', 'gai', 'nhanh', 'bi', 'no']; for (let k = 0; k < 900 && s.phase !== 'end'; k++) { for (const p of s.players) if (p.alive && p.tankId === 'mob') p.hp = Math.min(p.hp, 1); run(4); } }
+      if (kind === 'lose') { s.dg.flags = 0; s.players.forEach(p => { if (p.team === 'hero') { p.hp = 1; p.armor = 0; p.invuln = 0; e.damage(s.players.indexOf(p), -1, 999); } }); }
+      if (kind === 'win') { for (let k = 0; k < 900 && s.phase !== 'end'; k++) { for (const p of s.players) if (p.alive && p.tankId === 'mob') p.hp = Math.min(p.hp, 1); run(4); } }
       if (kind === 'stairs') { for (let k = 0; k < 900 && !s.dg.stairs; k++) { for (const p of s.players) if (p.alive && p.tankId === 'mob') p.hp = Math.min(p.hp, 1); run(4); } run(60); }
       return '';
     }, [Number(floor), kind, secs === undefined ? null : Number(secs), flag('auto')]);

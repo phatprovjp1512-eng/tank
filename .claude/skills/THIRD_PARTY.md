@@ -14,7 +14,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
 | Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
 | Nét riêng, cơ chế lõi mới, game thấy giống game khác | `tank-rush-identity` | `game-seed-expansion`, `game-design-brainstorming`, `game-loop-design`, `game-design-stress-test`, `team-combat-paradigms`, `prototype-fast`, `game-pitch-document`, `eval-driven-game-development` |
-| Chiều sâu lối chơi: Tài Lẻ, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
+| Chiều sâu lối chơi: phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Trùm: thanh Thế, giai đoạn, điểm yếu, huy chương | `tank-rush-boss` | `boss-paradigms`, `game-bosses`, `enemy-design`, `combat-design` |
 | Hội Thợ Săn: việc, cấp, cổng, chuyến đi có truyện, đi cùng bạn qua mạng | `tank-rush-guild` | `level-design`, `environmental-mystery`, `team-combat-paradigms`, `game-loop-design`, `gamedev-craft-coop` |
@@ -173,7 +173,7 @@ Ngày lấy về: 22/12/2026.
 
 `tank-rush-boss` và `tank-rush-camp` do Claude viết cho repo này. Đã dò mọi tệp tìm lệnh cài đặt, lệnh mạng, chú thích ẩn và ký tự ẩn: không có. Đã xem nhưng không lấy: MengTo `design-game-encounters`, `design-action-combat` (trùng `game-bosses`, `arena-design`), omer-metin `creature-design`, `gamification-loops`, Donchitos Game Studios (quy trình nhiều vai), popey (đăng lại).
 
-`tank-rush-depth` và `tank-rush-visual-depth` do Claude viết cho repo này, kèm công cụ đo Tài Lẻ (`talent-report.cjs`) và công cụ chụp hiệu ứng từng khung (`fx-strip.cjs`).
+`tank-rush-depth` và `tank-rush-visual-depth` do Claude viết cho repo này, kèm công cụ chụp hiệu ứng từng khung (`fx-strip.cjs`).
 
 Mỗi tệp SKILL.md có dòng mô tả viết lại cho ngắn và một dòng ghi chú nguồn ngay sau phần đầu tệp.
 

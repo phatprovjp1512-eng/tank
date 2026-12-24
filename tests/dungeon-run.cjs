@@ -34,7 +34,7 @@ function play(party){
     for(const m of e.dungeon.mobs)if(!Number.isFinite(m.p.x)||!Number.isFinite(m.p.a)){out.stuck='quái '+m.kind+' ra ngoài số';break}
   }
   if(time>=LIMIT&&!out.stuck)out.stuck='quá '+LIMIT+' giây';
-  Object.assign(out,{time,result:s.dg.result,floor:s.round,perks:s.players.slice(0,party.length).map(p=>p.perks),stats:s.dg.stats,coins:s.dg.coins});
+  Object.assign(out,{time,result:s.dg.result,floor:s.round,stats:s.dg.stats,coins:s.dg.coins});
   return out;
 }
 let bad=0;

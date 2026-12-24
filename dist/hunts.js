@@ -83,7 +83,6 @@
     if (d.s.phase === 'end') return;
     let told = false; t.also((function* () { while (!told) { if (d.s.dg.stairs) d.s.dg.stairs.p = 0; yield; } })());   // nobody walks home before the end of the story
     yield* t.wait(2.6);
-    yield* t.until(() => !d.heroes.some(p => p.pick && !p.bot), 20);
     for (const [who, ...lines] of story.down) yield* t.say(who, ...lines);
     if (story.back && t.past(story.back[0])) yield* t.say(story.back[1], story.back[2]);
     const k = yield* t.ask(story.ask[0], story.ask[1], story.ask[2]), [text, way] = story.ends[k];

@@ -151,20 +151,19 @@ fs.mkdirSync(OUT, {recursive: true});
   const regular = async () => {
     const p = await open('old', {viewport: {width: 1280, height: 760}}, rich, 'ham');
     await p.click('#inn'); await take(p, 'red');
-    for (const [id, sel, name] of [['bang', '.job-card', '10-desk'], ['viec', '.job', '11-jobs'], ['bep', '[data-kind="mon"]', '12-kitchen'], ['tho', '[data-kind="tai"]', '13-forge'], ['thu', '[data-do="dat"]', '14-pets'], ['rua', '[data-kind="do"]', '15-stall'], ['cua', '.tier', '16-gate'], ['be', '.inn-card', '17-trophy'], ['dau', '.mode-card', '18-modes']]) {
+    for (const [id, sel, name] of [['bang', '.job-card', '10-desk'], ['viec', '.job', '11-jobs'], ['bep', '[data-kind="mon"]', '12-kitchen'], ['thu', '[data-do="dat"]', '14-pets'], ['rua', '[data-kind="do"]', '15-stall'], ['cua', '.tier', '16-gate'], ['be', '.inn-card', '17-trophy'], ['dau', '.mode-card', '18-modes']]) {
       await stand(p, id); await p.keyboard.press('KeyE');
       try { await p.waitForSelector('#modal ' + sel, {timeout: 2500}); } catch { bad('old: ' + id + ' does not open'); continue; }
       await p.waitForTimeout(200); await shot(p, name);
       if (await p.$('#modal .hero-chip')) bad('old: ' + id + ' lets you change hero inside');
       if (id === 'rua') { for (const d of ['lan', 'trong', 'ca', 'tham', 'cau', 'hoa', 'tranh']) await p.click('[data-id="' + d + '"]').catch(() => bad('old: cannot buy ' + d)); }
-      if (id === 'tho') await p.click('[data-id="dau"]');
       if (id === 'viec') await p.click('[data-do="doi"]');
       await p.click('#back'); await p.waitForTimeout(150);
       if (await p.evaluate(() => document.getElementById('modal').open)) bad('old: ' + id + ' does not close');
     }
     const j = await saved(p);
-    if (j.decor.length !== 8 || !j.open.includes('dau') || j.swaps !== 0 || j.dong >= 400) bad('old: buying went wrong: ' + JSON.stringify(j));
-    for (const id of ['trong', 'ca', 'lan', 'khach']) { await stand(p, id); await p.keyboard.press('KeyE'); await p.waitForTimeout(350); if (id === 'lan') await shot(p, '19-lion'); }
+    if (j.decor.length !== 8 || j.open || j.swaps !== 0 || j.dong >= 400) bad('old: buying went wrong: ' + JSON.stringify(j));
+    for (const id of ['tho', 'trong', 'ca', 'lan', 'khach']) { await stand(p, id); await p.keyboard.press('KeyE'); await p.waitForTimeout(350); if (id === 'lan') await shot(p, '19-lion'); if (id === 'tho') { await shot(p, '13-forge'); if (await p.evaluate(() => document.getElementById('modal').open || !window.__a.inn.talk?.text)) bad('old: Cô Thợ Rèn has nothing to say'); } }
     // The others only talk: whoever you came in as is who you are.
     for (let k = 0; k < 7; k++) {
       await stand(p, 'ban', k); await p.keyboard.press('KeyE'); await p.waitForTimeout(120);
@@ -188,7 +187,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.tap('#inn'); await p.waitForSelector('[data-go="sau"]', {state: 'attached'}); await p.evaluate(() => { document.querySelector('[data-go="sau"]').click(); document.querySelector('[data-go="chon"]').click(); }); await p.waitForTimeout(700); await stand(p, 'cua'); await shot(p, '31-' + tag + '-inn');
     if (!await p.evaluate(() => document.getElementById('fire').classList.contains('use'))) bad(tag + ': the big button is no hand at the door');
     await p.tap('#fire'); await p.waitForSelector('#call-friends'); await p.waitForTimeout(450); await shot(p, '32-' + tag + '-gate');
-    await p.tap('#back'); await stand(p, 'tho'); await p.tap('#fire'); await p.waitForSelector('[data-kind="tai"]'); await p.waitForTimeout(450); await shot(p, '33-' + tag + '-forge');
+    await p.tap('#back'); await stand(p, 'tho'); await p.tap('#fire'); await p.waitForFunction(() => window.__a.inn.talk?.text); await p.waitForTimeout(450); await shot(p, '33-' + tag + '-forge');
     await p.close();
   } };
   // Three pages at a time; one that gets stuck is a fault like any other.

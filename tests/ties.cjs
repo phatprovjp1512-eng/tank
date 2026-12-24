@@ -3,7 +3,7 @@
 //   node tests/ties.cjs     all trips but the island and the dungeon, from the fewest to 8 people, both answers; under a minute
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), {spawn} = require('child_process'), D = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'talents', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight']) require(D + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight']) require(D + f + '.js');
 const HE = ['red', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram', 'green'], ok = m => console.log('ok   ' + m), ENDS = Object.fromEntries(Object.entries(Quests.BACK).map(([k, o]) => [k, Object.keys(o)]));
 // One trip with bots: everything that was said, and how it ended.
 function play(id, size, lean, past) {

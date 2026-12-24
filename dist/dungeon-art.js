@@ -5,7 +5,7 @@
 //
 // What tells what: anything that is about to hurt is red and orange and fills up until it lands;
 // shots of monsters have a dark rim and a pale heart; gold is always something to pick up.
-// Bosses' stance, hints, event rooms, pack leaders and what talents look like are in boss-art.js.
+// Bosses' stance, hints, event rooms and pack leaders are in boss-art.js.
 (() => {
 'use strict';
 const T = 64, TAU = Math.PI * 2, INK = '#14101d', {ACT, MOBS} = Dungeon;
@@ -165,7 +165,7 @@ const good = id => once('good ' + id, () => canvas(32, 32, (c, box) => {
   if (id === 'thuoc') { box(INK, 4, 12, 24, 15); box(INK, 2, 14, 28, 5); box('#474c5e', 5, 13, 22, 13); box('#98a0b2', 6, 14, 8, 9); box('#6a7184', 3, 15, 26, 3); box('#ec8d57', 7, 10, 18, 4); box('#ffcf8f', 9, 10, 6, 2); for (const [x, y] of [[11, 3], [16, 1], [21, 4]]) { box('#e8f4ff', x, y, 2, 3); box('#e8f4ff', x + 1, y + 3, 2, 3); } }
   if (id === 'ao') { box(INK, 6, 5, 20, 23); box(INK, 3, 6, 26, 9); box('#5e789a', 7, 6, 18, 21); box('#5e789a', 4, 7, 24, 7); box('#c6dae6', 8, 7, 7, 14); box('#3e5172', 19, 8, 6, 19); box(INK, 13, 4, 6, 5); box('#f7d76d', 14, 14, 4, 4); box('#253149', 7, 21, 18, 2); }
   if (id === 'com') { box(INK, 9, 5, 14, 4); box(INK, 6, 8, 20, 6); box(INK, 4, 13, 24, 14); box('#ffffff', 10, 6, 12, 4); box('#ffffff', 7, 9, 18, 6); box('#f0ead6', 5, 14, 22, 12); box('#d6cdb8', 21, 12, 5, 13); box('#1d3a2a', 11, 17, 10, 9); box('#2f5a3e', 12, 17, 4, 8); }
-  if (id === 'tai') { box(INK, 5, 5, 22, 23); box('#b93636', 6, 6, 20, 20); box('#df5e45', 7, 7, 4, 18); box('#fcf6e0', 8, 25, 18, 2); box('#f7d76d', 14, 11, 8, 8); box('#b93636', 16, 13, 4, 4); box('#fff4b8', 17, 9, 2, 12); box('#fff4b8', 12, 14, 12, 2); }
+  if (id === 'mai') { box(INK, 3, 15, 26, 13); box('#575a6e', 4, 16, 24, 11); box('#7d8192', 4, 16, 24, 7); box('#a7abb2', 4, 16, 24, 2); box('#52c2e2', 7, 19, 7, 1); box('#a1f0f7', 16, 21, 5, 1); for (let k = 0; k < 11; k++) { box(INK, 5 + k * 2, 12 - k, 5, 6); } for (let k = 0; k < 11; k++) { box(k < 3 ? '#b7874f' : '#c6dae6', 6 + k * 2, 13 - k, 3, 4); if (k > 2) box('#ffffff', 6 + k * 2, 13 - k, 3, 1); } box('#ffcf40', 28, 2, 2, 2); box('#fff4b8', 25, 0, 1, 2); }
   if (id === 'hop') { box(INK, 4, 11, 24, 18); box('#573697', 5, 12, 22, 16); box('#7f4eba', 5, 12, 22, 12); box('#ab77d8', 5, 12, 22, 2); box(INK, 2, 6, 28, 8); box('#7f4eba', 3, 7, 26, 6); box('#ab77d8', 3, 7, 26, 2); box('#dda83b', 14, 7, 4, 21); box('#fff4b8', 14, 7, 1, 21); box(INK, 8, 1, 7, 6); box('#dda83b', 9, 2, 5, 4); box(INK, 17, 1, 7, 6); box('#dda83b', 18, 2, 5, 4); box(INK, 14, 3, 4, 4); box('#f7d76d', 15, 4, 2, 3); box('#fff4b8', 7, 16, 4, 2); box('#fff4b8', 10, 17, 2, 3); box('#fff4b8', 8, 20, 2, 2); box('#fff4b8', 8, 24, 2, 2); }
   if (id === 'co') { box(INK, 7, 3, 5, 27); box('#b7874f', 8, 4, 3, 25); box(INK, 11, 4, 18, 15); box('#5fd35a', 12, 5, 16, 13); box('#a9f59a', 12, 5, 16, 3); box('#2f8a4a', 12, 15, 16, 3); box('#ffffff', 17, 8, 5, 5); }
 }));
@@ -176,38 +176,7 @@ const ICON = {
   event: (c, x, y, k) => glyph(c, [' ### ', '#   #', '  ## ', '     ', '  #  '], x, y, '#8df2ff', k),
   shop: (c, x, y, k) => glyph(c, [' ### ', '## ##', '# # #', '## ##', ' ### '], x, y, '#ffe27a', k), chest: (c, x, y, k) => glyph(c, ['#####', '# # #', '#####', '#####'], x, y, '#ffcf40', k)
 };
-// Icons of the talents, 11 x 11 (letters: see PAINT); a dark rim is added round them.
-const PAINT = {k: INK, w: '#ffffff', r: '#df5e45', R: '#93263a', g: '#f7d76d', G: '#af7625', b: '#52c2e2', B: '#2a5f9e', s: '#c6dae6', S: '#5e789a', n: '#7fc75c', N: '#2a7658', t: '#eebc90', T: '#af674b', o: '#f6a53c', h: '#b7874f', H: '#6b4428'};
-const TALENT_ART = {
-  manh: ['...........', '..tt.tt.tt.', '.tttttttttt', '.tTttTttTtt', '.tttttttttt', '.tttTTTTttt', '.tttttttttT', '..tttttttT.', '...ttttTT..', '...rrrrrr..', '...rRRRRr..'],
-  nhanh: ['......ggg..', '.....ggg...', '....ggg....', '...ggg.....', '..gggggg...', '....ggg....', '...ggg.....', '..ggg......', '..gg.......', '.gg........', '.g.........'],
-  mau: ['...........', '..rr...rr..', '.rwrr.rrrr.', '.rwrrrrrrr.', '.rrrrwrrrR.', '.rrrwwwrrR.', '..rrrwrrR..', '...rrrrR...', '....rrR....', '.....R.....', '...........'],
-  giap: ['...........', '.ss.....sS.', '.sss...ssS.', '.sssssssSS.', '..ssgggSS..', '..sssgsSS..', '..ssssSSS..', '..ssssSSS..', '..SSSSSSS..', '..SkSkSkS..', '...........'],
-  chay: ['...hhhh....', '...hhhH....', '...hhhH....', '...hhhH....', '...hhhH....', '.w.hhhhh...', '...hhhhhhh.', 'ww.hhhhhhhH', '...HHHHHHHH', '.w.kkkkkkkk', '...........'],
-  chieu: ['...ggggg...', '..gwwgggg..', '..gwggggg..', '..ggggggG..', '..ggggggG..', '...ggggG...', '....ggG....', '....sss....', '....SSS....', '....sss....', '.....S.....'],
-  hut: ['.ssssssss..', '.sssssssss.', '.sssskssss.', '.sssssssss.', '.wwwwwwwww.', '.......hh..', '.......hH..', '.......hH..', '.......hH..', '.......hH..', '...........'],
-  chi: ['...........', '...wwwww...', '..wwwwwww..', '.wwwbbbwww.', '.wwbbkbbww.', '.wwbkkkbww.', '.wwbbkbbww.', '.wwwbbbwww.', '..wwwwwww..', '...wwwww...', '...........'],
-  no: ['.......o.g.', '......h.o..', '.....h..g..', '....hh.....', '...SSSS....', '..SsSSSS...', '.SsSSSSSB..', '.SSSSSSSB..', '.SSSSSSBB..', '..SSSSBB...', '...BBBB....'],
-  gai: ['.....n.....', '.n...n...n.', '..n.nnn.n..', '...nnnnn...', '..nnwnnnN..', 'nnnwnnnnNNN', '..nnnnnNN..', '...nnnNN...', '..n.nNN.N..', '.n...N...N.', '.....N.....'],
-  doc: ['.....n.....', '.....n.....', '....nnn....', '....nnn....', '...nnnnn...', '..nwnnnnn..', '..nwnnnnN..', '..nnnnnNN..', '..nnnnnNN..', '...nnNNN...', '....NNN....'],
-  nang: ['...........', '.sssssssss.', '.ssssssssS.', '.ssssssssS.', '.SSSSSSSSS.', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '...........'],
-  xu: ['...hhhhh...', '....rrr....', '...hhhhH...', '..hhhghhH..', '.hhhgggHHH.', '.hhhghhhHH.', '.hhhgggHHH.', '.hhhhhgHHH.', '.hhhgggHHH.', '..hhhgHHH..', '...HHHHH...'],
-  phi: ['.........ww', '........wws', '.......wws.', '......wws..', '.....wws...', '.g..wws....', '.gGwws.....', '..gGs......', '..hgGg.....', '.hH.gg.....', 'hH.........'],
-  lai: ['.....n.....', '....nnn....', '...nnnnn...', '..nnnnnnn..', '....nnN....', '....nnN....', '....nnN....', '...........', '.tttttttTT.', '.wwwwrwwww.', '.tttttttTT.'],
-  khien: ['.HHHHHHHHH.', '.HhhghhhhH.', '.HhhghhhhH.', '.HggggggGH.', '.HhhghhhhH.', '.HhhghhhhH.', '.HhhghhhhH.', '..HhghhhH..', '..HhghhH...', '...HghH....', '....HH.....'],
-  bi: ['...bbbb....', '.bb....bb..', 'b........b.', 'b..SSSS..b.', '..SsSSSS...', '..SsSSSB...', '..SSSSSB...', 'b..SSBB..b.', 'b........b.', '.bb....bb..', '...bbbb....'],
-  lieu: ['.....r.....', '....rr.....', '....rrr.r..', '..r.rrrr...', '..rrrorrr..', '.rrrooorrr.', '.rrooooorr.', '.rroggoorr.', '..rogggor..', '...rggor...', '....rrr....'],
-  ne: ['...........', '.b...bb....', '.bb...bb...', '..bb...bb..', '...bb...bb.', '....bb...bb', '...bb...bb.', '..bb...bb..', '.bb...bb...', '.b...bb....', '...........'],
-  cuu: ['...........', '..tt...tt..', '.tttt.tttt.', '.tttt.tttt.', '..tt...tt..', '.bbbb.nnnn.', 'bbbrrbrrnnn', 'bbrrrrrrrnn', 'bbbrrrrrnnn', 'bbbbrrrnnnn', '.bbb.r.nnn.']
-};
-Arena.TALENT_ART = TALENT_ART;
-Object.assign(PAINT, {p: '#ab77d8', P: '#573697'});
-const talentCanvas = id => once('talent ' + id, () => canvas(13, 13, (c, box) => {
-  const rows = TALENT_ART[id] || TALENT_ART.chi, at = (x, y) => rows[y]?.[x] && rows[y][x] !== '.';
-  for (let y = -1; y < 12; y++) for (let x = -1; x < 12; x++) if (at(x, y)) box(PAINT[rows[y][x]], x + 1, y + 1, 1, 1); else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) box(INK, x + 1, y + 1, 1, 1);
-}));
-Arena.talentIcon = id => once('talent url ' + id, () => talentCanvas(id).toDataURL());
-Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, crate, talentCanvas, coin, BITS, OTHER, INK, T, TAU, clamp};
+Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, crate, coin, BITS, OTHER, INK, T, TAU, clamp};
 const COLD = {rim: '#7c1f2e', line: '#ff6a4a', fill: '255, 74, 58'};
 const BOSS_SCALE = 1.62;
 
@@ -381,9 +350,7 @@ Object.assign(Arena.prototype, {
       if (p.tankId === 'mob') { if (p.alive) list.push([p.y + (isBossMob ? Math.min(44, p.r * .85) : Math.min(26, p.r * .9)), () => this.dungeonMob(p, i, t, dt)]); return; }
       if (!p.alive) { list.push([p.y + 10, () => this.dungeonFallen(p, i, me, t)]); return; }
       list.push([p.y + 17, () => {
-        this.dungeonOrbs(p, s, t, false);
         this.tank(p, i, i === me, s.phase === 'countdown', t, dt);
-        this.dungeonOrbs(p, s, t, true);
         if (i !== me && s.phase !== 'countdown') this.outlined(p.name, Math.round(p.x), Math.round(p.y) + 31, '#a9f0ff', 9);
         if (!p.air && this.waterCells.length && this.landAt(Math.floor(p.x / T), Math.floor(p.y / T)) === 'w') this.wade(p, t);
       }]);
@@ -449,18 +416,6 @@ Object.assign(Arena.prototype, {
     if (o.k) Arena.drawHeart(c, x, y + bob, true);
     else c.drawImage(coin(Math.floor(t * 9 + o.id) % 4), x - 7, y - 7 + bob);
   },
-  // Bi Sắt: iron balls round the hero, the far half behind.
-  dungeonOrbs(p, s, t, front) {
-    const c = this.ctx;
-    for (let k = 0; k < (p.orbs || 0); k++) {
-      const q = Dungeon.orbAt(p, k, this.dgTime);
-      if (q.y > p.y !== front) continue;
-      const x = Math.round(q.x), y = Math.round(q.y);
-      c.fillStyle = 'rgba(8,6,16,.35)'; c.fillRect(x - 6, y + 10, 12, 4);
-      c.fillStyle = INK; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill(); c.fillStyle = '#5e789a'; c.beginPath(); c.arc(x, y, 7.5, 0, TAU); c.fill(); c.fillStyle = '#c6dae6'; c.beginPath(); c.arc(x - 2, y - 2, 3, 0, TAU); c.fill();
-    }
-  },
-
   // A boss that has just lost: it stands there shaking and flashing until it bursts.
   dungeonDying(q) {
     const art = sheetOf(q.kind), c = this.ctx;
@@ -678,18 +633,6 @@ Object.assign(Arena.prototype, {
   // ---- On top of the picture: boss bar, titles --------------------------------------------------------
   dungeonHud(s, me, t, dt) {
     const c = this.ctx, dg = s.dg, meP = s.players[me], HW = this.hudW, X = HW / 2, low = this.hudH - 576, {x: TX, w: TW, y: TY} = this.top;
-    // The talents you have, top left. A phone has your cards there: it lists them when the game is paused.
-    if (meP?.perks?.length && !this.pad) {
-      const count = new Map();
-      for (const id of meP.perks) count.set(id, (count.get(id) || 0) + 1);
-      let k = 0;
-      for (const [id, n] of count) {
-        const x = 14 + k % 6 * 36, y = 14 + Math.floor(k++ / 6) * 36;
-        c.fillStyle = 'rgba(20, 16, 29, .72)'; c.fillRect(x - 3, y - 3, 32, 32);
-        c.drawImage(talentCanvas(id), x, y, 26, 26);
-        if (n > 1) this.outlined('x' + n, x + 27, y + 27, '#ffe27a', 11, 'right');
-      }
-    }
     if (s.phase === 'countdown') {
       const floor = Dungeon.FLOORS[dg.floor - 1];
       c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, low + 386, HW, 78);
@@ -821,11 +764,8 @@ Object.assign(Arena.prototype, {
         return true;
       }
       case 'guc': play('guc'); spray(16, ['#ff6a5a', '#ffb0a0', '#ffffff'], 130); if (mine) shake(.4); return true;
-      case 'tai': if (mine) play('tai'); spray(18, ['#ffe27a', '#ffffff', '#ffcf40'], 120, 3, .6, 60); return true;
-      case 'ne': say('NÉ!', '#8df2ff', .7); if (mine) play('ne'); return true;
+      case 'thuong': if (mine) play('tai'); if (item) say(String(item).slice(0, 24), '#a9f59a', 1.6); spray(18, ['#ffe27a', '#ffffff', '#ffcf40'], 120, 3, .6, 60); return true;
       case 'giap': spray(4, ['#ffffff', '#c6dae6'], 130, 3, .16); if (!this.plateAt || performance.now() - this.plateAt > 260) { this.plateAt = performance.now(); say('GIÁP!', '#c6dae6', .5); play('giapKeng'); } return true;
-      case 'gai': spray(14, ['#a9f59a', '#ffffff'], 210, 3, .2); return true;
-      case 'chi': { const n = this.tracks[player]?.number; if (n) { n.color = '#ffcf40'; n.ttl = .9; } spray(6, ['#ffcf40', '#ffffff'], 170, 3, .2); return true; }
       case 'boom': this.blast('lua', x, y, item === 'thung' ? Dungeon.RULES.barrel.radius : 84); if (item === 'thung') spray(12, WOOD, 230, 5, .55, 90, 520); play('no'); shake(item === 'thung' ? .45 : .3); return true;
       case 'choang': play('choang'); if (MOBS[p?.kind]?.big) say('CHOÁNG!', '#ffcf40', 1); return true;
       case 'goi': play('goi'); return true;

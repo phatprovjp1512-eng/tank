@@ -526,7 +526,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* Hầm Ngục: purse, party cards, talent cards over the picture, the summary of a run */
+/* Hầm Ngục: purse, party cards, the summary of a run */
 .purse{display:flex;gap:12px;align-items:center}
 .purse span{display:inline-flex;align-items:center;gap:5px}
 .purse .coin{width:14px;height:14px;border-radius:50%;background:#f7d76d;border:2px solid var(--ink);box-shadow:inset -2px -2px 0 #af7625,inset 1px 1px 0 #fff4b8}
@@ -542,32 +542,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 [data-crowd] #scores .mate b{display:block;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-crowd] #scores .mate .vitals{width:74px}
 [data-crowd] #scores .mate .vbar{height:6px}
-#talents{position:absolute;left:50%;bottom:3.5%;translate:-50% 0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(68%,680px)}
-#talents[hidden]{display:none}
-#talents h3{grid-column:1/-1;margin:0;text-align:center;font-size:clamp(.8rem,2.1dvh,1.1rem);color:var(--gold);text-shadow:0 2px 0 var(--ink),0 0 6px #000;font-weight:900}
-#talents button{
-  position:relative;display:grid;justify-items:center;align-content:start;gap:2px;min-height:0;height:auto;white-space:normal;padding:8px 8px 10px;font-size:clamp(.66rem,1.7dvh,.86rem);
-  background:#28223ff2;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #d6961e,0 4px 0 var(--ink);text-shadow:none;animation:deal .22s ease-out backwards}
-#talents button:nth-of-type(2){animation-delay:.05s}
-#talents button:nth-of-type(3){animation-delay:.1s}
-#talents button:hover{background:#3a3158}
-#talents img{width:clamp(26px,6dvh,44px);aspect-ratio:1;image-rendering:pixelated}
-#talents strong{color:#ffe9a8;font-size:1.12em;line-height:1.15}
-#talents strong i{font-style:normal;color:#a9f59a;font-size:.86em}
-#talents button span{color:#d8d2f0;font-weight:700;line-height:1.25}
-#talents kbd{position:absolute;left:6px;top:6px;font-size:.8em}
-#talents button em{font-style:normal;font-size:.92em;line-height:1.2;color:#8df2ff;margin-top:2px}
-#talents button em b{color:#fff}
-#talents button em.mine{color:#ffb27a}
-#talents button.own{box-shadow:inset 0 0 0 2px #e07a3a,0 4px 0 var(--ink)}
-#talents button.pair{box-shadow:inset 0 0 0 2px #52c2e2,0 4px 0 var(--ink)}
-#talents.relic{grid-template-columns:repeat(2,minmax(0,1fr));width:min(54%,520px)}
-#talents.relic h3{color:#ffb0c8}
-#talents button.boss{background:#3a1c34f2;box-shadow:inset 0 0 0 2px #e0608a,0 4px 0 var(--ink)}
-#talents button.again{grid-column:1/-1;justify-self:center;display:flex;gap:8px;align-items:center;padding:4px 14px 5px 8px;color:#d8d2f0;box-shadow:inset 0 0 0 2px #6d6480,0 3px 0 var(--ink)}
-#talents button.again kbd{position:static}
-@keyframes deal{from{transform:translateY(26px);opacity:0}}
-@media (prefers-reduced-motion:reduce){#talents button{animation:none}}
 .dungeon-how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left;width:100%}
 .dungeon-go{display:grid;grid-template-columns:1.25fr 1.15fr .8fr;gap:10px;width:100%}
 @media (max-width:700px){.dungeon-how,.dungeon-go{grid-template-columns:1fr;gap:6px}}
@@ -579,13 +553,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .run-row small{line-height:1.5;text-align:right;color:var(--muted)}
 .run-row small b{color:var(--white)}
 .run-row small em{display:block;font-style:normal;color:var(--gold);font-weight:900}
-.run-perks{display:flex;flex-wrap:wrap;gap:3px}
-.perk{position:relative;width:24px;height:24px;background:#14101d;border-radius:3px;display:grid;place-items:center}
-.run-perks.big{width:100%;justify-content:center;gap:6px}
-.run-perks.big .perk{width:36px;height:36px}
-.run-perks.big .perk img{width:32px;height:32px}
-.perk img{width:22px;height:22px;image-rendering:pixelated}
-.perk i{position:absolute;right:0;bottom:-3px;font:900 10px VN,Arial;color:#ffe27a;text-shadow:0 0 2px #000,0 1px 0 #000}
 
 /* Quán Trọ Miệng Hầm: the big door on the title screen, the E button, the boards of the inn, the receipt */
 .inn-btn{min-height:clamp(66px,10.4dvh,92px);font-size:clamp(1.3rem,min(2.1vw,3.3dvh),1.95rem);gap:.5em}
@@ -620,9 +587,6 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .medals i{font-style:normal;font-weight:900;font-size:.72rem;padding:2px 7px 3px;border-radius:3px;background:#17131f;color:#6d6480}
 .medals i.on{background:#7a5518;color:#ffe9a0;box-shadow:inset 0 1px 0 #d9a441}
 .rug{width:66px;height:40px;border-radius:50%;background:radial-gradient(ellipse at center,#7a2432 0 34%,#d9a441 35% 40%,#23305e 41% 52%,#e7cf9a 53% 57%,#8c2836 58%)}
-.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;width:100%}
-.pairs span{display:flex;align-items:center;gap:5px;background:#1c182b;border-radius:4px;padding:5px 8px;font-size:.8rem;text-align:left}
-.pairs .px{width:24px;height:24px}
 .route{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
 .route span{display:flex;align-items:center;justify-content:center;gap:2px;background:#171326;border:2px solid var(--ink);border-radius:5px;padding:17px 4px 3px;position:relative;min-height:74px}
 .route small{position:absolute;top:3px;left:8px;color:var(--muted);font-weight:900;font-size:.72rem}
@@ -830,20 +794,7 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 @keyframes beckon{50%{box-shadow:inset 0 0 0 3px #fff3b8,0 0 0 6px rgba(255,207,64,.42),0 2px 0 rgba(10,8,18,.7)}}
 /* One line of help, and only when it matters. */
 .pad #keys{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:calc(var(--sb) + 10px);display:block;width:max-content;max-width:min(40vw,360px);padding:3px 11px 5px;border-radius:4px;background:rgba(20,16,29,.8);font-size:.72rem;text-align:center;pointer-events:none}
-.pad #keys.hush,.pad #keys:empty,.pad #stage:has(#talents:not([hidden]))~#bottom #keys,.pad.mapped #talents,.pad.mapped .test-bar{display:none}
-/* Cards to choose from: low in the middle, between the thumbs; the boss bar and the map stay in sight. */
-.pad #talents{bottom:calc(var(--sb) + 10px);z-index:5;gap:6px;font-size:.7rem;
-  translate:none;width:auto;max-width:460px;margin:auto;left:calc(var(--sl) + var(--b)*1.36 + 32px);right:calc(var(--sr) + var(--ex) + var(--b)*1.88 + 10px)}
-.pad.lefty #talents{left:calc(var(--sl) + var(--ex) + var(--b)*1.88 + 10px);right:calc(var(--sr) + var(--b)*1.36 + 32px)}
-.pad #talents h3{grid-column:1/3;order:-2;text-align:left;align-self:end;font-size:.9rem}
-.pad #talents button.again{order:-1;grid-column:3;justify-self:end;font-size:.66rem;min-height:30px;padding:2px 9px 4px;white-space:nowrap}
-.pad #talents:not(:has(.again)) h3{grid-column:1/-1;text-align:center}
-.pad #talents button:not(.again){padding:5px 6px 7px;font-size:.68rem;min-height:92px}
-.pad #talents kbd{display:none}
-.pad #talents img{width:28px}
-.pad:not(.tall) #talents button:not(.again){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:3px 6px;align-items:center;justify-items:start;text-align:left;padding:5px 8px 7px;min-height:74px}
-.pad:not(.tall) #talents button:not(.again) span,.pad:not(.tall) #talents button:not(.again) em{grid-column:1/-1;align-self:start;margin:0}
-.pad:not(.tall) #talents img{width:24px}
+.pad #keys.hush,.pad #keys:empty,.pad.mapped .test-bar{display:none}
 .pad .test-bar{position:absolute;z-index:4;top:calc(var(--st) + 8px);left:calc(var(--sl) + 200px);right:calc(var(--sr) + 224px);width:auto;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:5px;touch-action:pan-x;scrollbar-width:none;padding-bottom:4px}
 .pad .test-bar>*{flex:none}
 .pad .test-swap,.pad .test-tool,.pad .test-speed{min-height:36px;padding-inline:9px}
@@ -864,7 +815,6 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 /* A narrow phone: the card keeps to its column and the name gives way. */
 @media (max-width:374px){.pad.tall:is([data-mode=explore],[data-party]) #scores .mate{padding-inline:4px;max-width:100%;min-width:0}.pad.tall:is([data-mode=explore],[data-party]) #scores .mate .score-info{min-width:0;max-width:100%}.pad.tall:is([data-mode=explore],[data-party]) #scores .mate b{display:block;max-width:100%}}
 @media (max-width:380px){.pad.tall .score.mine .face{width:34px;height:34px}.pad.tall .alive-pill{font-size:.62rem;gap:5px;padding-inline:6px}}
-.pad.tall #talents{left:8px;right:8px}
 .pad.tall[data-mode=test] #turn{display:none!important}
 .pad.tall .test-bar{top:auto;bottom:calc(var(--ph) + var(--sb) - 48px);left:8px;right:8px}
 .pad.tall #turn:not([hidden]){display:flex;position:absolute;z-index:4;left:50%;translate:-50% 0;bottom:calc(var(--sb) + var(--ph) - 46px);min-height:34px;padding:0 12px 3px;font-size:.76rem;background:#3b345c;box-shadow:inset 0 2px 0 #6e659c,0 3px 0 var(--ink)}
@@ -941,7 +891,6 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .pad #bark{bottom:46px;max-width:min(52%,440px)}
 .pad.tall #tale,.pad.tall #tale.live{width:96%}
 .pad.tall #bark{max-width:92%;bottom:58px}
-#talents:not([hidden])~#bark{bottom:auto;top:max(104px,29%)}
 .pad #tale .next kbd{display:none}
 #warp{position:absolute;inset:0;width:100%;height:100%;z-index:30;image-rendering:pixelated;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#tale,#bark,#tale .next{animation:none!important}}
@@ -1169,7 +1118,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   <div id="stage">
     <canvas width="960" height="576" id="arena"></canvas>
     <div id="banner" hidden></div>
-    <div id="talents" role="group" aria-label="Chọn một Tài Lẻ" hidden></div>
     <div id="pick" role="group" aria-label="Chọn tướng" aria-live="polite" hidden></div>
     <div id="lids" hidden><canvas width="176" height="108" aria-hidden="true"></canvas><p><small></small><strong></strong></p></div>
     <div id="exhibit" aria-hidden="true" hidden><canvas width="176" height="112"></canvas></div>
@@ -2793,8 +2741,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   const cleanName = value => String(typeof value === 'string' ? value : '')
     .normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '')
     .trim().slice(0, 18) || 'Người chơi';
-  // What somebody brings from the inn: a meal (rules in talents.js) and an animal (journey.js).
-  const cleanKit = kit => ({ meal: Object.hasOwn(globalThis.DungeonTalents?.MEALS || {}, kit?.meal) ? kit.meal : 'khong', pet: Object.hasOwn(globalThis.Journey?.PETS || {}, kit?.pet) ? kit.pet : '' });
+  // What somebody brings from the inn: a meal (rules in prep.js) and an animal (journey.js).
+  const cleanKit = kit => ({ meal: Object.hasOwn(globalThis.DungeonPrep?.MEALS || {}, kit?.meal) ? kit.meal : 'khong', pet: Object.hasOwn(globalThis.Journey?.PETS || {}, kit?.pet) ? kit.pet : '' });
   const messages = {
     full: 'Phòng đã đủ người chơi.',
     busy: 'Trận đấu đã bắt đầu. Hãy thử lại sau.',
@@ -3120,7 +3068,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isFinite(packet.skillA)) input.skillA = packet.skillA % (2 * Math.PI);  // hold-to-aim Q
           if (Number.isFinite(packet.reach)) input.reach = Math.max(0, Math.min(1000, packet.reach));  // Lao Thủ landing distance
-          if ([1, 2, 3, 4].includes(packet.pick)) input.pick = packet.pick;  // Hầm Ngục: the talent taken
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });
         } else if (packet.type === 'act' && this.match && this.match === packet.match && this.guests.includes(link) && ['use', 'go', 'pick'].includes(packet.k)) {
@@ -7694,7 +7641,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     // ---- Chiến Binh Vòng Đao -------------------------------------------------------------
     // Rings in her hand: two, less those out flying (the Q fan's rings do not count).
     ringsHeld(i) {
-      return Math.max(0, (this.state.players[i].perks?.includes('them') ? RING.count + 1 : RING.count) - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
+      return Math.max(0, RING.count - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
     }
 
     // A chakram leaves her hand along angle a (extra: a Q fan or Tam Phát ring, gone once caught).
@@ -9258,101 +9205,10 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 
 </script>
 <script>
-// Hầm Ngục: what a hero can carry in a run. Talents (Tài Lẻ) for everybody, three of each hero's
-// own, two relics from each boss, the meals eaten before a run and the rules of the harder levels
-// (Bậc). dungeon.js owns the run and calls the hooks at the bottom; nothing here draws.
-// A talent is one rule. Every rule reads the run through `d` (Dungeon) and changes only monsters,
-// the hero who has it and the party's purse. See .claude/skills/tank-rush-depth/SKILL.md.
+// Before a trip: the meals of the inn, each with a price, and the rules of the harder levels (Bậc)
+// of the old dungeon. dungeon.js and journey.js read them; nothing here draws.
 (() => {
   'use strict';
-  const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-  const TAU = Math.PI * 2;
-
-  // max: how many times a hero can take it. party: only with friends around. kit: only these heroes.
-  // boss: a relic, offered after that boss falls. cost: opened at the workshop of the inn first.
-  const TALENTS = {
-    manh: {name: 'Tay To', text: 'Sát thương +25%', max: 3},
-    nhanh: {name: 'Tay Nhanh', text: 'Đánh và nạp đạn nhanh hơn 20%', max: 2},
-    mau: {name: 'Trâu Bò', text: '+40 máu tối đa, hồi ngay 40', max: 3},
-    giap: {name: 'Áo Dày', text: '+30 giáp tối đa', max: 2},
-    chay: {name: 'Giày Êm', text: 'Chạy nhanh hơn 12%', max: 2},
-    chieu: {name: 'Đầu Nảy Số', text: 'Q hồi nhanh hơn 35%', max: 2},
-    hut: {name: 'Đồ Tể', text: 'Hạ một quái hồi 5 máu', max: 2},
-    chi: {name: 'Mắt Tinh', text: '20% cơ hội đánh đau gấp đôi', max: 2},
-    no: {name: 'Thuốc Nổ', text: 'Quái bạn hạ sẽ nổ, trúng quái đứng gần', max: 1},
-    gai: {name: 'Áo Gai', text: 'Bị đánh thì quái quanh bạn cũng đau', max: 1},
-    doc: {name: 'Tẩm Độc', text: 'Đòn trúng làm quái mất máu thêm 3 giây', max: 1},
-    nang: {name: 'Nặng Đòn', text: 'Đòn trúng đẩy lùi và làm chậm quái', max: 1},
-    xu: {name: 'Tay Buôn', text: 'Quái bạn hạ rơi gấp đôi xu', max: 1},
-    phi: {name: 'Phi Dao', text: 'Tự phóng dao vào quái gần nhất', max: 2},
-    lai: {name: 'Lì Đòn', text: 'Gục thì tự đứng dậy, một lần mỗi tầng', max: 1},
-    khien: {name: 'Khiên Gỗ', text: 'Bắt đầu đánh nhau có khiên chặn một đòn', max: 1},
-    bi: {name: 'Bi Sắt', text: 'Một viên bi sắt xoay quanh người', max: 3},
-    lieu: {name: 'Liều Mạng', text: 'Dưới 40% máu thì sát thương +50%', max: 1},
-    ne: {name: 'Né Khéo', text: '15% cơ hội né đòn', max: 2},
-    cuu: {name: 'Bạn Tốt', text: 'Cứu bạn nhanh gấp đôi, bạn dậy khỏe hơn', max: 1, party: true},
-
-    // Opened one by one at the workshop. More ways to play, not a stronger start.
-    hoi: {name: 'Đánh Hội Đồng', text: 'Quái choáng, chậm hay trúng độc: đau +40%', max: 1, cost: 20},
-    dich: {name: 'Lây Độc', text: 'Quái trúng độc chết thì lây cho con gần', max: 1, cost: 20},
-    gian: {name: 'Nổi Khùng', text: 'Bị đánh trúng: 4 giây sát thương +40%', max: 1, cost: 25},
-    dau: {name: 'Dầu Hỏa', text: 'Mọi vụ nổ của bạn để lại lửa 3 giây', max: 1, cost: 30},
-    loc: {name: 'Túi Nặng', text: 'Cứ 20 xu trong túi: sát thương +8%', max: 1, cost: 30},
-    say: {name: 'Say Máu', text: 'Hạ 6 quái thì Q hồi ngay', max: 1, cost: 35},
-    doi: {name: 'Đổi Máu', text: 'Q tốn 8 máu nhưng hồi nhanh gấp đôi', max: 1, cost: 35},
-    gom: {name: 'Biết Tuốt', text: 'Mỗi Tài Lẻ đang có: sát thương +3%', max: 1, cost: 40},
-
-    // Nam Súng Lục and Nữ Tiểu Liên: bouncing shots and the roll.
-    lan: {name: 'Lăn Để Bom', text: 'Lăn né để lại một quả bom', max: 1, kit: ['red', 'green']},
-    nay: {name: 'Bắn Bi-a', text: 'Đạn nảy tường rồi mới trúng: đau gấp đôi', max: 1, kit: ['red', 'green']},
-    vien: {name: 'Viên Cuối', text: 'Viên cuối băng đạn nổ lan', max: 1, kit: ['red', 'green']},
-    // Lao Thủ: spear, thrown spear, the plunge from the sky.
-    chan: {name: 'Dậm Đất', text: 'Cú đâm từ trời làm choáng quái quanh đó', max: 1, kit: ['hunter']},
-    san: {name: 'Kẻ Săn', text: 'Quái dưới 35% máu: đau gấp đôi', max: 1, kit: ['hunter']},
-    lao: {name: 'Mưa Lao', text: 'Lao gồng đầy trúng quái gọi thêm 3 mũi rơi', max: 1, kit: ['hunter']},
-    // Kỹ Sư Drone: plasma balls and the drone.
-    che: {name: 'Drone Tự Chế', text: 'Drone nổ to hơn và để lại lửa', max: 1, kit: ['engineer']},
-    sac: {name: 'Sạc Dự Phòng', text: 'Drone còn bay thì giáp cả đội tự hồi', max: 1, kit: ['engineer']},
-    tia: {name: 'Quá Tải', text: 'Cứ 4 phát trúng thì giật điện 3 quái gần', max: 1, kit: ['engineer']},
-    // Sát Thủ Song Kiếm: three cuts, the dash and the way back.
-    loc3: {name: 'Gió Lốc', text: 'Nhát thứ ba chém rộng gấp đôi', max: 1, kit: ['blade']},
-    bong: {name: 'Bóng Có Dao', text: 'Quay về bóng thì chém một vòng quanh đó', max: 1, kit: ['blade']},
-    lanh: {name: 'Máu Lạnh', text: 'Đâm lén hồi 5 máu và bớt 1 giây Q', max: 1, kit: ['blade']},
-    // Rối Sư: dagger, needle and the puppet.
-    kim: {name: 'Rối Ngậm Kim', text: 'Rối chém thì phun thêm 3 kim', max: 1, kit: ['puppeteer']},
-    dai: {name: 'Dây Dai', text: 'Rối đỡ đạn: đạn bay gần rối rơi xuống', max: 1, kit: ['puppeteer']},
-    khoan: {name: 'Khoan Hai Lần', text: 'Mũi khoan giáng xong thì giáng thêm lần nữa', max: 1, kit: ['puppeteer']},
-    // Hiệp Sĩ Khiên: two waves, the great cleave, the shield.
-    nut: {name: 'Nứt Đất', text: 'Nhát thứ ba nổ thành một hàng dọc', max: 1, kit: ['knight']},
-    gop: {name: 'Khiên Gom Giáp', text: 'Khiên chặn mỗi đòn hồi 6 giáp', max: 1, kit: ['knight']},
-    hiep: {name: 'Che Cho Bạn', text: 'Sập khiên: cả đội gần đó có khiên gỗ', max: 1, kit: ['knight']},
-    // Chiến Binh Vòng Đao: rings that fly out and back.
-    them: {name: 'Đao Thứ Ba', text: 'Có thêm một vòng đao để ném', max: 1, kit: ['chakram']},
-    ve: {name: 'Đường Về', text: 'Vòng đao bay về thì đau gấp đôi', max: 1, kit: ['chakram']},
-    quay: {name: 'Quay Không Nghỉ', text: 'Vòng đao quanh người thêm 2 giây', max: 1, kit: ['chakram']},
-
-    // Relics: offered once, right after the boss falls.
-    vet: {name: 'Vệt Nhớt', text: 'Chạy để lại nhớt: quái giẫm vào chậm và đau', max: 1, boss: 'vua'},
-    bung: {name: 'Bụng Không Đáy', text: 'Ăn tim: +8 máu tối đa, nhiều nhất 6 lần', max: 1, boss: 'vua'},
-    bua: {name: 'Búa Đỏ', text: 'Cứ 4 đòn trúng thì đòn sau nổ lửa', max: 1, boss: 'lo'},
-    than: {name: 'Giày Than', text: 'Dùng Q để lại một vòng lửa 3 giây', max: 1, boss: 'lo'},
-    mai: {name: 'Mảnh Mai Cua', text: 'Còn giáp thì sát thương +35%', max: 1, boss: 'cua'},
-    rinh: {name: 'Càng Rình', text: 'Đứng yên 1 giây: đòn kế đau gấp ba', max: 1, boss: 'cua'},
-    to: {name: 'Tơ Dính', text: 'Đòn trúng trói chân quái, 4 giây một lần', max: 1, boss: 'nhenchua'},
-    mat: {name: 'Tám Mắt', text: 'Né sát xong 4 giây đánh đau +60%', max: 1, boss: 'nhenchua'}
-  };
-  const IDS = Object.keys(TALENTS);
-
-  // Two that do more together than apart. The card tells you when you hold the other half.
-  const PAIRS = [
-    ['doc', 'dich', 'Dịch Bệnh'], ['doc', 'hoi', 'Đánh Kẻ Yếu'], ['nang', 'hoi', 'Giữ Mà Đánh'], ['to', 'hoi', 'Mắc Lưới'], ['chan', 'hoi', 'Dậm Rồi Đâm'],
-    ['no', 'dau', 'Cháy Lan'], ['lan', 'dau', 'Lăn Qua Lửa'], ['che', 'dau', 'Xưởng Cháy'], ['vien', 'dau', 'Đạn Lửa'],
-    ['gai', 'gian', 'Đánh Đi'], ['lieu', 'gian', 'Chó Cùng'], ['lieu', 'doi', 'Đốt Máu'], ['hut', 'doi', 'Vay Rồi Trả'],
-    ['xu', 'loc', 'Nhà Giàu'], ['say', 'chieu', 'Không Kịp Nguội'], ['say', 'than', 'Lửa Nối Lửa'], ['mai', 'giap', 'Mình Đồng'], ['mai', 'gop', 'Khiên Cua'], ['mai', 'sac', 'Pin Đầy'],
-    ['rinh', 'nay', 'Phát Để Đời'], ['rinh', 'lao', 'Lao Tất Sát'], ['mat', 'chi', 'Nhìn Thấu'], ['nhanh', 'bua', 'Rèn Liên Tay'], ['them', 've', 'Ba Đường Về'], ['quay', 'chieu', 'Chong Chóng']
-  ];
-  const partners = (id, perks) => PAIRS.filter(([a, b]) => a === id && perks.includes(b) || b === id && perks.includes(a)).map(q => ({with: q[0] === id ? q[1] : q[0], name: q[2]}));
-
   // ---- Before the run: one meal, always with a price --------------------------------------------
   const MEALS = {
     khong: {name: 'Bụng Đói', good: 'Không được gì', bad: 'Không mất gì'},
@@ -9361,7 +9217,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     tra: {name: 'Trà Đặc', good: 'Q hồi nhanh hơn 30%', bad: 'Không có giáp', need: 'bep', cost: 25},
     banh: {name: 'Bánh Mì Kẹp Xu', good: 'Bắt đầu với 25 xu', bad: 'Hàng xén bán đắt hơn 25%', need: 'bep', cost: 25},
     chao: {name: 'Cháo Loãng', good: 'Phòng sạch hồi máu gấp đôi', bad: 'Tim trên đường hồi một nửa', need: 'bep', cost: 30},
-    lau: {name: 'Lẩu Thập Cẩm', good: 'Thêm một Tài Lẻ lúc đầu', bad: 'Quái khỏe hơn 12%', need: 'bep', cost: 45}
+    lau: {name: 'Lẩu Thập Cẩm', good: 'Chạy nhanh hơn 12%', bad: 'Quái khỏe hơn 12%', need: 'bep', cost: 45}
   };
 
   // ---- Levels (Bậc): each one adds a rule to all the ones before it -----------------------------
@@ -9377,107 +9233,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     {name: 'Vua Trở Về', text: 'Trùm cuối gọi tinh anh ở giai đoạn ba'}
   ];
 
-  // ---- Hooks ------------------------------------------------------------------------------------
-  // How much more a blow of hero h does to monster m. `opts` comes from the engine (shot, from...).
-  function factor(d, h, i, m, opts) {
-    const has = id => h.perks.includes(id), me = d.hero[i], p = m.p;
-    let k = 1 + 0.25 * d.count(h, 'manh');
-    if (h.hp < h.maxHp * 0.4 && has('lieu')) k *= 1.5;
-    if (has('hoi') && (m.dazed || p.recover > 0 || p.slowTime > 0 || p.poisonTime > 0)) k *= 1.4;
-    if (has('gian') && me.rage > d.clock) k *= 1.4;
-    if (has('loc')) k *= 1 + 0.08 * Math.min(6, Math.floor(d.s.dg.coins / 20));
-    if (has('gom')) k *= 1 + 0.03 * h.perks.length;
-    if (has('mai') && h.armor > 0) k *= 1.35;
-    if (has('mat') && me.eyes > d.clock) k *= 1.6;
-    if (has('san') && p.hp < p.maxHp * 0.35) k *= 2;
-    if (opts.auto) return k;
-    if (has('nay') && opts.shot?.bounces > 0) k *= 2;
-    if (has('ve') && opts.from && opts.from.out === false) k *= 2;
-    if (has('rinh') && me.still >= 1) { k *= 3; me.still = 0; me.big = true; }
-    return k;
-  }
-  // A blow landed on m (alive or not). Never called for a talent's own damage.
-  function struck(d, h, i, m, opts) {
-    const has = id => h.perks.includes(id), me = d.hero[i], p = m.p;
-    if (me.big) { me.big = false; d.puff('co', p, 40, i); }
-    if (has('vien') && opts.shot?.last) { opts.shot.last = false; d.burst(p.x, p.y, 74, 20, i, 'lua'); }
-    if (has('lao') && opts.shot?.charged) for (let k = 0; k < 3; k++) {
-      const a = k / 3 * TAU + d.clock, at = {x: p.x + Math.cos(a) * 34, y: p.y + Math.sin(a) * 34};
-      d.later.push({t: 0.28 + k * 0.12, run: () => d.burst(at.x, at.y, 40, 15, i, 'lao')});
-    }
-    if (has('tia') && (me.zap = (me.zap || 0) + 1) >= 4) {
-      me.zap = 0;
-      const near = d.mobs.filter(q => q !== m && !q.up && gap(q.p, p) < 170 + q.r).sort((a, b) => gap(a.p, p) - gap(b.p, p)).slice(0, 3);
-      for (const q of [m, ...near]) if (!q.gone) { if (q !== m) d.link(p, q.p, i); d.hurt(q, i, 13); }
-      d.puff('dien', p, 34, i);
-    }
-    if (has('bua') && (me.anvil = (me.anvil || 0) + 1) >= 5) { me.anvil = 0; d.burst(p.x, p.y, 78, 26, i, 'lua'); }
-    if (has('to') && !m.def.big && d.clock >= (m.web || 0)) { m.web = d.clock + 4; p.recover = Math.max(p.recover || 0, 0.8); d.puff('to', p, 26, i); }
-  }
-  // Hero i brought monster m down.
-  function killed(d, h, i, m) {
-    const has = id => h.perks.includes(id), me = d.hero[i], p = m.p;
-    if (has('dich') && p.poisonTime > 0) for (const q of d.mobs) if (!q.up && gap(q.p, p) < 130 + q.r) { q.p.poisonTime = 3; q.p.poisonTick = 0.5; q.p.poisonBy = i; d.puff('doc', q.p, 22, i); }
-    if (has('say') && ++me.blood >= 6) { me.blood = 0; if (h.skillCd > 0) { h.skillCd = 0; d.e.emit('qday', h, i); } }
-  }
-  // The engine said something happened to hero i at `at` (see Engine#emit).
-  const HEARD = {
-    skill(d, p, i) { if (p.perks.includes('lan')) { const at = {x: p.x, y: p.y}; d.e.emit('datbom', at, i); d.later.push({t: 0.55, run: () => d.burst(at.x, at.y, 92, 34, i, 'lua')}); } },
-    shoot(d, p, i) { if (p.perks.includes('vien') && p.ammo === 1) { const b = d.s.bullets[d.s.bullets.length - 1]; if (b?.owner === i) b.last = true; } },
-    slam(d, p, i) { if (p.perks.includes('chan')) { d.daze(p, 130, 1.2, i); d.puff('bui', p, 120, i); } },
-    droneDown(d, p, i, at) { if (p.perks.includes('che')) { d.burst(at.x, at.y, 112, 26, i, 'lua'); d.fire(at.x, at.y, 62, 3, i); } },
-    spin(d, p, i) { if (p.perks.includes('loc3')) d.burst(p.x, p.y, 112, 20, i, 'chem'); },
-    blinkIn(d, p, i) { if (p.perks.includes('bong')) d.burst(p.x, p.y, 96, 38, i, 'chem'); },
-    backstab(d, p, i) { if (p.perks.includes('lanh')) { p.hp = Math.min(p.maxHp, p.hp + 5); p.skillCd = Math.max(0, p.skillCd - 1); } },
-    puppetSlash(d, p, i, at) {
-      const me = d.hero[i];
-      if (!p.perks.includes('kim') || d.clock < (me.needle || 0)) return;
-      me.needle = d.clock + 0.55;
-      for (const o of [-0.24, 0, 0.24]) d.s.bullets.push({id: ++d.e.serial, x: at.x, y: at.y, vx: Math.cos(p.a + o) * 430, vy: Math.sin(p.a + o) * 430, owner: i, age: 0, bounces: 0, maxBounces: 0, dmg: 9, life: 0.7, knife: true, auto: true});
-    },
-    drillSlam(d, p, i) { if (p.perks.includes('khoan')) { const at = {x: p.x, y: p.y}; d.later.push({t: 0.45, run: () => d.burst(at.x, at.y, 100, 32, i, 'dat')}); } },
-    excalibur(d, p, i) {
-      if (!p.perks.includes('nut')) return;
-      const a = p.a, x = p.x, y = p.y;
-      for (let k = 0; k < 4; k++) d.later.push({t: 0.1 + k * 0.09, run: () => d.burst(x + Math.cos(a) * (80 + k * 66), y + Math.sin(a) * (80 + k * 66), 50, 17, i, 'dat')});
-    },
-    block(d, p, i) { if (p.perks.includes('gop')) p.armor = Math.min(p.maxArmor, p.armor + 6); },
-    wave(d, p, i) {
-      if (!p.perks.includes('hiep')) return;
-      for (const h of d.heroes) if (h.alive && !h.power && gap(h, p) < 240) { h.power = 'shield'; h.powerTime = 8; }
-    },
-    orbit(d, p) { if (p.perks.includes('quay')) p.orbit += 2; }
-  };
-  // Q of any kind started.
-  const Q = new Set(['skill', 'leap', 'drone', 'dash', 'puppet', 'guard', 'orbit']);
-  function heard(d, type, at, i) {
-    const p = d.s.players[i];
-    if (!p || !p.perks?.length) return;
-    if (Q.has(type) && !(type === 'dash' && !(p.dashLeft > 0))) {   // the second dash is the same Q
-      if (p.perks.includes('than')) d.fire(p.x, p.y, 78, 3, i);
-      if (p.perks.includes('doi') && p.hp > 9) p.hp -= 8;
-    }
-    // A shield blocks at the shot, not at the knight: at that moment `i` is still the knight.
-    HEARD[type]?.(d, p, i, at);
-  }
-  // Every tick of hero i while it stands.
-  function tick(d, p, i, me, dt) {
-    if (!p.perks.length) return;
-    const has = id => p.perks.includes(id), speed = Math.hypot(me.vx, me.vy);
-    me.still = speed < 12 ? Math.min(1, (me.still || 0) + dt) : 0;
-    if (has('vet') && speed > 60 && d.mobs.length && d.clock >= (me.trail || 0)) { me.trail = d.clock + 0.34; d.slick(p.x, p.y + 6, 30, 2.1, i); }
-    if (has('sac') && d.s.missiles.some(m => m.drone && m.owner === i) && (me.volt = (me.volt || 0) + dt * 6) >= 1) {
-      me.volt -= 1;
-      for (const q of d.heroes) if (q.alive) q.armor = Math.min(q.maxArmor, q.armor + 1);
-    }
-    if (has('dai') && p.puppet) {
-      const m = p.puppet, before = d.s.bullets.length;
-      d.s.bullets = d.s.bullets.filter(b => !b.foe || Math.hypot(b.x - m.x, b.y - m.y) > 40);
-      if (d.s.bullets.length < before) d.e.emit('orbitBlock', m, i);
-    }
-  }
-
-  globalThis.DungeonTalents = {TALENTS, IDS, PAIRS, partners, MEALS, TIERS, factor, struck, killed, heard, tick};
+  globalThis.DungeonPrep = {MEALS, TIERS};
 })();
 
 </script>
@@ -9485,13 +9241,13 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 // Hành Trình: what a player keeps between runs of Hầm Ngục. One plain object in this browser's
 // storage, read and written by app.js; the rules are here and have no screen and no clock.
 //
-// Every run pays, lost ones too. Coins (Đồng Cổ) open more ways to play (talents that may turn up,
-// meals with a price, looks for the inn), never a stronger start. Goals wait for you: they do not
+// Every run pays, lost ones too. Coins (Đồng Cổ) open more ways to play (meals with
+// a price) and looks for the inn, never a stronger start. Goals wait for you: they do not
 // run out, there is nothing daily, nothing random is sold and nothing costs real money.
 // See .claude/skills/tank-rush-camp/SKILL.md.
 (() => {
   'use strict';
-  const {TALENTS, MEALS, TIERS} = globalThis.DungeonTalents, {FLOORS, DEEDS, DEFS} = globalThis.DungeonBosses;
+  const {MEALS, TIERS} = globalThis.DungeonPrep, {FLOORS, DEEDS, DEFS} = globalThis.DungeonBosses;
   const FOLK_IDS = ['bep', 'tho', 'thu'], HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'], BOSSES = FLOORS.flat();
   const MAX = 1e6, whole = (v, hi = MAX) => Number.isInteger(v) && v >= 0 ? Math.min(v, hi) : 0;
   const list = (v, ok) => Array.isArray(v) ? [...new Set(v.filter(ok))] : [];
@@ -9517,6 +9273,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     cau: {name: 'Câu Đối Đỏ', text: 'Hai vế hai bên cửa hầm', cost: 45},
     lan: {name: 'Đầu Lân', text: 'Múa một mình mỗi khi bạn về', cost: 60}
   };
+  const GONE = {hoi: 20, dich: 20, gian: 25, dau: 30, loc: 30, say: 35, doi: 35, gom: 40};   // see load()
   // Titles of a hero: 1 point a boss, 2 more for a whole run.
   const RANKS = [[0, 'Người Mới'], [2, 'Quen Đường'], [7, 'Thạo Hầm'], [15, 'Cứng Tay'], [30, 'Lão Làng'], [50, 'Huyền Thoại Của Hội']];
 
@@ -9534,9 +9291,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     vung: {name: 'Không Ai Ngã', text: 'Hạ 2 trùm mà cả đội không ai gục trong trận', need: 2, dong: 15, add: has(4)},
     kheo: {name: 'Như Múa', text: 'Hạ 1 trùm mà mỗi người trúng không quá 3 đòn', need: 1, dong: 20, add: has(16)},
     cuu: {name: 'Bạn Tốt', text: 'Dìu bạn dậy 3 lần', need: 3, dong: 12, add: r => r.saves},
-    tai: {name: 'Đa Tài', text: 'Cầm 9 Tài Lẻ trong một chuyến', need: 1, dong: 12, add: r => r.perks.length >= 9 ? 1 : 0},
-    hop: {name: 'Ăn Ý', text: 'Có 2 cặp Tài Lẻ hợp nhau trong một chuyến', need: 1, dong: 15, add: r => r.pairs >= 2 ? 1 : 0},
-    divat: {name: 'Đồ Của Trùm', text: 'Mang 2 di vật của trùm', need: 2, dong: 12, add: r => r.perks.filter(id => TALENTS[id].boss).length},
     tuong: {name: 'Đổi Gió', text: 'Dọn 7 phòng với', need: 7, dong: 16, who: true, add: r => r.cleared},
     an: {name: 'Có Thực Mới Vực Được Đạo', text: 'Ăn ở bếp rồi hạ 1 trùm', need: 1, dong: 12, ok: j => j.folk.includes('bep'), add: r => r.meal !== 'khong' ? r.deeds.length : 0},
     dai: {name: 'Lì', text: 'Hạ 2 trùm trong một chuyến mà bạn không gục', need: 1, dong: 16, add: r => r.falls === 0 && r.deeds.length >= 2 ? 1 : 0},
@@ -9548,7 +9302,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   const goalText = g => GOALS[g.k].text + (g.p ? ' ' + (globalThis.Journey.heroName?.(g.p) || g.p) : '');
 
   const fresh = () => ({v: 1, dong: 0, earned: 0, runs: 0, wins: 0, tier: 0, lvl: 0, best: {floor: 0, tier: 0, time: 0, chain: 0},
-    folk: [], open: [], meals: [], meal: 'khong', pets: [], pet: '', decor: [], met: {}, heroes: {}, goals: [], done: 0, swaps: 1, last: [], told: []});
+    folk: [], meals: [], meal: 'khong', pets: [], pet: '', decor: [], met: {}, heroes: {}, goals: [], done: 0, swaps: 1, last: [], told: []});
 
   // Whatever is in storage (or in a file somebody edited) becomes a whole, sound object.
   function load(text) {
@@ -9560,11 +9314,13 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     j.tier = whole(raw.tier, TIERS.length - 1); j.lvl = Math.min(j.tier, whole(raw.lvl)); j.swaps = whole(raw.swaps, 1);
     for (const k of ['floor', 'tier', 'time', 'chain']) j.best[k] = whole(raw.best?.[k]);
     j.folk = list(raw.folk, id => FOLK_IDS.includes(id));
-    j.open = list(raw.open, id => TALENTS[id]?.cost);
     j.meals = list(raw.meals, id => MEALS[id]?.cost);
     j.pets = list(raw.pets, id => Object.hasOwn(PETS, id)); j.pet = j.pets.includes(raw.pet) ? raw.pet : '';
     j.decor = list(raw.decor, id => Object.hasOwn(DECOR, id));
     j.told = list(raw.told, id => typeof id === 'string' && id.length < 24).slice(0, 60);
+    // The workshop used to sell things that are gone from the game (`open`): what they cost comes back, once.
+    const back = list(raw.open, id => Object.hasOwn(GONE, id)).reduce((n, id) => n + GONE[id], 0);
+    if (back) { j.dong = Math.min(MAX, j.dong + back); if (!j.told.includes('hoan')) j.told.push('hoan'); }
     j.last = list(raw.last, Number.isInteger).slice(-12);
     for (const k of BOSSES) if (raw.met?.[k]) { const q = raw.met[k]; j.met[k] = {seen: Math.max(1, whole(q.seen)), won: whole(q.won), bits: whole(q.bits, 31), secs: whole(q.secs)}; }
     for (const id of HEROES) if (raw.heroes?.[id]) { const q = raw.heroes[id]; j.heroes[id] = {runs: whole(q.runs), wins: whole(q.wins), boss: whole(q.boss), kills: whole(q.kills)}; }
@@ -9604,9 +9360,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     return {k, n, name: RANKS[k][1], next: RANKS[k + 1]?.[0] || 0};
   };
 
-  // Buying: a talent for the pool, a meal, a pet, something for the inn. False when it cannot be.
+  // Buying: a meal, a pet, something for the inn. False when it cannot be.
   function price(j, kind, id) {
-    if (kind === 'tai') return TALENTS[id]?.cost && j.folk.includes('tho') && !j.open.includes(id) ? TALENTS[id].cost : 0;
     if (kind === 'mon') return MEALS[id]?.cost && j.folk.includes('bep') && !j.meals.includes(id) ? MEALS[id].cost : 0;
     if (kind === 'thu') return PETS[id]?.cost && j.folk.includes('thu') && !j.pets.includes(id) ? PETS[id].cost : 0;
     if (kind === 'do') return DECOR[id]?.cost && !j.decor.includes(id) ? DECOR[id].cost : 0;
@@ -9616,20 +9371,20 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     const cost = price(j, kind, id);
     if (!cost || j.dong < cost) return false;
     j.dong -= cost;
-    ({tai: j.open, mon: j.meals, thu: j.pets, do: j.decor})[kind].push(id);
+    ({mon: j.meals, thu: j.pets, do: j.decor})[kind].push(id);
     if (kind === 'thu') j.pet = id;
     if (kind === 'mon') j.meal = id;
     return true;
   }
   // The cheapest thing that is still closed: what to save for.
   function next(j) {
-    const all = [...Object.keys(TALENTS).map(id => ['tai', id, TALENTS[id].name]), ...Object.keys(MEALS).map(id => ['mon', id, MEALS[id].name]), ...Object.keys(PETS).map(id => ['thu', id, PETS[id].name]), ...Object.keys(DECOR).map(id => ['do', id, DECOR[id].name])];
+    const all = [...Object.keys(MEALS).map(id => ['mon', id, MEALS[id].name]), ...Object.keys(PETS).map(id => ['thu', id, PETS[id].name]), ...Object.keys(DECOR).map(id => ['do', id, DECOR[id].name])];
     return all.map(([kind, id, name]) => ({kind, id, name, cost: price(j, kind, id)})).filter(q => q.cost).sort((a, b) => a.cost - b.cost)[0] || null;
   }
 
   // What the next run is made of, for new Engine(..., {trip}).
   function trip(j) {
-    return {tier: j.lvl, open: [...j.open], lost: FOLK_IDS.filter(id => !j.folk.includes(id)),
+    return {tier: j.lvl, lost: FOLK_IDS.filter(id => !j.folk.includes(id)),
       // One boss of the pair not met yet: that one. Otherwise either.
       bosses: FLOORS.map(pair => { const left = pair.filter(k => !j.met[k]); return left.length === 1 ? left[0] : ''; })};
   }
@@ -9637,10 +9392,9 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   // The run of hero `me`, read off the last state of the match (the same for host and guests).
   function read(s, me, meal = 'khong') {
     const d = s.dg, p = s.players[me], [kills = 0, , saves = 0, falls = 0] = d.stats?.[me] || [];
-    const perks = [...(p.perks || [])], once = [...new Set(perks)];
     const room = s.plan?.rooms.findIndex(r => r.k === 'boss') ?? -1;
     return {id: d.run, won: d.result === 'thang', floor: d.floor, cleared: d.cleared, tier: d.tier, secs: Math.round(d.total), deeds: d.deeds.map(q => [...q]), saved: d.saved, coins: d.coins,
-      hero: p.tankId, kills, saves, falls, perks, pairs: once.reduce((n, id, k) => n + globalThis.DungeonTalents.partners(id, once.slice(0, k)).length, 0), meal,
+      hero: p.tankId, kills, saves, falls, meal,
       boss: room >= 0 && +d.seen[room] >= 2 ? s.plan.boss : ''};
   }
   // A boss beaten: its page in the book, and the little one that follows you home after so many.
@@ -9673,7 +9427,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   // A trip of the guild that is not the old dungeon: no rooms, no floors, no level. run: what read()
   // gives, or a part of it (the island has no monsters). The caller pays for the job itself.
   function stroll(j, run, random) {
-    run = {won: false, coins: 0, deeds: [], kills: 0, saves: 0, falls: 0, perks: [], pairs: 0, meal: 'khong', ...run, floor: 0, cleared: 0, tier: 0};
+    run = {won: false, coins: 0, deeds: [], kills: 0, saves: 0, falls: 0, meal: 'khong', ...run, floor: 0, cleared: 0, tier: 0};
     const paid = [], news = [], pay = (text, n) => { if (n > 0) { paid.push({text, n}); j.dong = Math.min(MAX, j.dong + n); j.earned = Math.min(MAX, j.earned + n); } };
     const before = legend(j, run);
     for (const d of run.deeds) beaten(j, d, news);
@@ -9717,7 +9471,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   'use strict';
   // Small on purpose: about two screens each way, something to look at in every one of them.
   const COLS = 18, ROWS = 11, T = 64, W = COLS * T, H = ROWS * T, WALL = 136, DOOR = 576;
-  const {DEFS} = globalThis.DungeonBosses, {TIERS} = globalThis.DungeonTalents;
+  const {DEFS} = globalThis.DungeonBosses, {TIERS} = globalThis.DungeonPrep;
   // Heroes are painted 42 px high for the big maps. At home they are as tall as the people here.
   const TALL = 4 / 3;
 
@@ -9797,7 +9551,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       {id: 'bang', x: 366, y: 300, r: 60, name: 'Cô Mận · Tiếp Tân', act: 'Nghe việc hôm nay'},
       {id: 'chu', x: FOLK.chu[0], y: FOLK.chu[1], r: 54, name: 'Bà Hai Chủ Quán', act: 'Nói chuyện'},
       {id: 'bep', x: 128, y: 358, r: 72, name: back('bep') ? 'Bác Bếp Mập' : 'Bếp nguội', act: back('bep') ? 'Gọi món' : 'Ngó vào', closed: !back('bep')},
-      {id: 'tho', x: 978, y: 350, r: 60, name: back('tho') ? 'Cô Thợ Rèn' : 'Lò tắt', act: back('tho') ? 'Vào xưởng' : 'Ngó vào', closed: !back('tho')},
+      {id: 'tho', x: 978, y: 350, r: 60, name: back('tho') ? 'Cô Thợ Rèn' : 'Lò tắt', act: back('tho') ? 'Nói chuyện' : 'Ngó vào', closed: !back('tho')},
       {id: 'thu', x: FOLK.thu[0], y: FOLK.thu[1] + 10, r: 56, name: back('thu') ? 'Thằng Bé Chăn Thú' : 'Chuồng trống', act: back('thu') ? 'Xem thú' : 'Ngó vào', closed: !back('thu')},
       {id: 'rua', x: 806, y: 584, r: 56, name: 'Quầy Cụ Rùa', act: 'Mua đồ'},
       {id: 'viec', x: 798, y: 226, r: 46, name: 'Việc Đang Treo', act: 'Xem ba việc'},
@@ -9833,7 +9587,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       ['c-nguoi', j => j.runs > 0 && !j.folk.length, 'Người của Hội đi săn mà chưa về. Thấy ai bị nhốt trong cũi thì cứu giúp tôi.'],
       ['c-thua', j => j.runs > 0 && !j.wins, 'Gục à? Ai đi lần đầu cũng vậy. Đồng Cổ nhặt được vẫn là của cậu.'],
       ['c-bep', j => j.folk.includes('bep'), 'Bếp đỏ lửa lại rồi. Trước khi đi thì ăn một món, nhớ đọc kỹ món đó lấy lại cái gì.'],
-      ['c-tho', j => j.folk.includes('tho'), 'Nghe tiếng búa chưa? Cô Thợ Rèn về rồi. Có Đồng Cổ thì đem cho cô ấy.'],
+      ['c-tho', j => j.folk.includes('tho'), 'Nghe tiếng búa chưa? Cô Thợ Rèn về rồi. Rảnh thì ghé xưởng chào một tiếng.'],
       ['c-thu', j => j.folk.includes('thu'), 'Thằng nhỏ về rồi, dắt theo mấy con thú. Con nào cũng được, miễn đừng leo lên bàn ăn.'],
       ['c-du', j => guest(j), 'Đủ người cả rồi. Tối nay tôi nấu, khỏi trả tiền.'],
       ['c-trum', j => Object.values(j.met).some(m => m.won), 'Hạ được trùm nào thì tượng của nó đứng bên phải nhà. Mỗi huy chương là một chấm vàng trên bệ.'],
@@ -9842,16 +9596,20 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       ['c-bac8', j => j.tier >= 8, 'Bậc 8. Tôi mở quán bốn mươi năm, thấy chừng năm người lên tới đó.']
     ],
     bep: [['b-ve', () => true, 'Cảm ơn đã đưa tôi ra. Ngồi trong lồng ba tuần, tôi soạn xong cả thực đơn.'], ['b-gia', j => j.runs > 3, 'Món nào cũng lấy lại một thứ. Ăn ớt thì đánh đau hơn, nhưng máu tối đa giảm.']],
-    tho: [['t-ve', () => true, 'Đưa Đồng Cổ đây, tôi rèn món mới. Rèn xong tôi gửi xuống hầm, chuyến sau cậu mới gặp.'], ['t-hop', j => j.open.length > 1, 'Đừng lấy món mạnh nhất. Lấy món hợp với món đang cầm.']],
+    tho: [
+      ['t-ve', () => true, 'Cảm ơn đã đưa tôi ra. Lò nguội lâu rồi, để tôi nhóm lại đã.'],
+      ['t-hoan', j => j.told.includes('hoan'), 'Đồ rèn lần trước tôi thu lại hết. Đồng Cổ cậu trả, tôi gửi lại đủ rồi đó.'],
+      ['t-cho', j => j.runs > 3, 'Tôi đang làm món mới, chưa xong. Có hàng thì tôi báo.']
+    ],
     thu: [['u-ve', () => true, 'Mấy con này theo em từ dưới hầm lên. Nuôi một con không? Nó không biết đánh nhau, chỉ đi theo thôi.'], ['u-con', j => j.pets.length > 0, 'Nó quen hơi rồi đó. Đi đâu nó cũng theo.']],
     khach: [['k-ve', () => true, 'Tôi cầm bản đồ này mười hai năm mới biết là cầm ngược.']],
     rua: [['r-ve', () => true, 'Ta bán đồ dưới hầm, cũng bán đồ trên này. Trên này thì cứ từ từ mà chọn.']]
   };
   const TALK = {
     chu: ['Ghế nào cũng ngồi được, trừ ghế của con mèo.', 'Đi đông thì dễ hơn. Ai gục thì đứng cạnh kéo dậy.', 'Vệt đỏ dưới đất là chỗ sắp trúng đòn. Thấy là bước ra.', 'Trùm có thanh Thế màu vàng dưới thanh máu. Đánh vỡ thanh đó là nó nằm một lúc.',
-      'Đánh lẻ tẻ thì Thế nó hồi. Dồn một lúc mới vỡ.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.', 'Hai Tài Lẻ hợp nhau thì thẻ có viền sáng. Nhớ để ý.'],
+      'Đánh lẻ tẻ thì Thế nó hồi. Dồn một lúc mới vỡ.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.'],
     bep: ['Trà đặc thì Q hồi nhanh, đổi lại không có giáp.', 'Không ăn cũng đi được. Chẳng được gì, chẳng mất gì.', 'Bánh mì kẹp xu thì cắn từ từ. Có người mẻ răng rồi.'],
-    tho: ['Bi Sắt đi với Nặng Đòn: quái văng xa.', 'Thuốc Nổ đi với Dầu Hỏa. Cháy lan rộng lắm.', 'Di vật của trùm chỉ rơi một lần mỗi chuyến. Chọn cho kỹ.'],
+    tho: ['Vũ khí cùn thì mua Đá Mài của Cụ Rùa dưới hầm. Một cục mài đủ cho cả đội.', 'Lùi ra ba giây không trúng đòn thì giáp tự hồi. Đừng cố đứng lại.', 'Bọ Giáp chỉ cứng đằng trước. Vòng ra sau lưng mà đánh.'],
     thu: ['Vịt quen đi hàng một. Có một con nó cũng đi hàng một.', 'Cóc kêu là trời sắp mưa. Dưới hầm nó vẫn kêu.', 'Hạ Vua Nhớt vài lần là có con nhớt nhỏ đi theo về.'],
     khach: ['Cho tôi hỏi đường ra chợ.', 'Ở đây có cơm, có chỗ ngủ. Tôi chưa tính đi tiếp.'],
     rua: ['Mua cái đèn lồng đi. Quán tối, ta đếm tiền không rõ.', 'Cứ lựa cho kỹ. Ta tám trăm tuổi rồi, không vội.'],
@@ -9889,7 +9647,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   function guide(j) {
     if (!j.quest) return 'bang';
     if (!j.runs) return 'cua';
-    if (j.folk.includes('tho') && j.dong >= 20 && !j.open.length) return 'tho';
+    if (j.folk.includes('tho') && !j.told.includes('t-ve')) return 'tho';
     if (j.folk.includes('bep') && !j.told.includes('b-ve')) return 'bep';
     if (j.folk.includes('thu') && !j.told.includes('u-ve')) return 'thu';
     if (j.dong >= 15 && !j.decor.length && j.runs > 1) return 'rua';
@@ -9904,7 +9662,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 // Hầm Ngục: the co-op dungeon run (mode id "explore"). Three floors of big rooms joined by
 // corridors. Walk into a fight room and the gates shut; clear the waves and they open. Every
 // floor has a guard captain (tinh anh) and ends with a boss. Between fights the party picks
-// talents (Tài Lẻ, one of three), opens chests and spends shared coins in a shop. A fallen hero
+// opens chests and spends shared coins in a shop. A fallen hero
 // is helped up by a friend standing next to them.
 //
 // The engine owns the heroes and their weapons. This file owns the floor plan, the rooms, the
@@ -9915,12 +9673,12 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 //   s.dg     the run: coins, flags, which doors are shut, which props are gone, boss, intro...
 //   s.marks  warnings on the ground: where a blow will land and when
 //   s.loot   coins and hearts on the floor;  s.shop  the stalls: the shop's goods and an event's
-// Bosses are in bosses.js, talents, meals and levels in talents.js; both are loaded first.
-// See .claude/skills/tank-rush-dungeon/SKILL.md before adding a room, a monster or a talent.
+// Bosses are in bosses.js, meals and levels in prep.js; both are loaded first.
+// See .claude/skills/tank-rush-dungeon/SKILL.md before adding a room or a monster.
 (() => {
   'use strict';
-  if (!globalThis.DungeonBosses && typeof module !== 'undefined' && typeof require === 'function') { require('./bosses.js'); require('./talents.js'); }
-  const Bosses = globalThis.DungeonBosses, Perks = globalThis.DungeonTalents, {TALENTS, MEALS, TIERS} = Perks, {STANCE, STAGES} = Bosses;
+  if (!globalThis.DungeonBosses && typeof module !== 'undefined' && typeof require === 'function') { require('./bosses.js'); require('./prep.js'); }
+  const Bosses = globalThis.DungeonBosses, {MEALS, TIERS} = globalThis.DungeonPrep, {STANCE, STAGES} = Bosses;
   const T = 64, HERO = 17;
   const COLS = 96, ROWS = 48, SLOT_W = 24, SLOT_H = 16, SLOTS_X = 4, SLOTS_Y = 3;
   const MOB_SLOTS = 24, MAX_FOES = 170, PACE = 1.22;   // PACE: heroes walk this much faster than in a duel
@@ -9936,10 +9694,9 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   // ---- Numbers -----------------------------------------------------------------------------------
   // Per floor and per hero in the party. Measured with tests/dungeon-run.cjs (see the skill).
   const SCALE = {
-    hp: [1, 1.45, 1.95], damage: [1.2, 1.75, 2.35], price: [1, 1.25, 1.5],
+    hp: [0.9, 1, 1.05], damage: [1, 1.15, 1.25], price: [1, 1.25, 1.5],
     partyHp: 0.22, partyCount: 0.5, partyBoss: 0.85
   };
-  const GROW = [1, 1.35, 1.75];   // damage of talents that do their own, per floor
   const CHIP = {red: 1.2, green: 1.2, hunter: 2, engineer: 1.3, blade: 0.8, puppeteer: 1.5, knight: 1.4, chakram: 1};   // slow weapons chip more off a stone
   const RULES = {
     grace: 0.6,          // seconds of blinking after a hero is hit
@@ -9980,15 +9737,15 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     thuoc: {name: 'Nồi Canh', text: 'Cả đội hồi 60% máu', price: 18},
     ao: {name: 'Bộ Giáp Cũ', text: 'Cả đội +20 giáp tối đa', price: 34},
     com: {name: 'Cơm Nắm', text: 'Cả đội +25 máu tối đa', price: 34},
-    tai: {name: 'Sách Mẹo', text: 'Mỗi người chọn một Tài Lẻ', price: 48},
+    mai: {name: 'Đá Mài', text: 'Cả đội đánh đau hơn 10%', price: 40},
     co: {name: 'Cờ Hồi Sinh', text: 'Cả đội gục vẫn đứng dậy một lần', price: 55, once: true},
-    hop: {name: 'Hộp Hên Xui', text: 'Mở ra xem: xu, tim hay một Tài Lẻ', price: 20},
+    hop: {name: 'Hộp Hên Xui', text: 'Mở ra xem: nhiều xu, tim, hay một xu lẻ', price: 20},
     // Stalls of the event rooms: no coins, one touch each (see EVENTS).
     uong: {name: 'Uống Tại Chỗ', text: 'Cả đội đầy máu, đầy giáp', event: 'suoi'},
     mang: {name: 'Múc Mang Theo', text: 'Cả đội +20 máu tối đa', event: 'suoi'},
-    tay: {name: 'Bàn Tay Đá', text: 'Bạn mất 20% máu tối đa, được một Tài Lẻ', event: 'mau'},
+    tay: {name: 'Bàn Tay Đá', text: 'Bạn mất 20% máu tối đa, cả đội được 45 xu', event: 'mau'},
     cuong: {name: 'Đá Cuồng', text: 'Tầng này quái đánh đau hơn 30%, xu gấp đôi', event: 'the'},
-    dong: {name: 'Đá Bầy', text: 'Tầng này quái đông hơn 40%, qua tầng thêm một Tài Lẻ', event: 'the'},
+    dong: {name: 'Đá Bầy', text: 'Tầng này quái đông hơn 40%, qua tầng cả đội +30 máu tối đa', event: 'the'},
     yen: {name: 'Đá Yên', text: 'Không thề gì: cả đội hồi 30% máu', event: 'the'},
     cui: {name: 'Cũi Sắt', text: 'Phá cũi cứu người. Coi chừng bị mai phục!', event: 'tu'}
   };
@@ -10003,7 +9760,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
   // Who can sit in the cage: they open a corner of the inn once they are out (see journey.js).
   const FOLK = {
     bep: {name: 'Bác Bếp Mập', gift: 'nấu ngay một nồi: cả đội đầy máu, +20 máu tối đa'},
-    tho: {name: 'Cô Thợ Rèn', gift: 'mài lại vũ khí: cả đội được một Tài Lẻ'},
+    tho: {name: 'Cô Thợ Rèn', gift: 'gò lại áo giáp: cả đội +20 giáp tối đa'},
     thu: {name: 'Thằng Bé Chăn Thú', gift: 'dúi cho cả đội túi xu nhặt được'},
     khach: {name: 'Người Lạc Đường', gift: 'chia cho cả đội đồ ăn và xu còn lại'}
   };
@@ -10796,13 +10553,12 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       for (let k = 0; k < MOB_SLOTS; k++) s.players.push({name: '', bot: true, score: 0, kills: 0, deaths: 0, color: 0, tankId: 'mob', team: 'mob', kind: 'nhot', r: 17,
         x: 0, y: 0, a: 0, body: 0, alive: false, away: true, hp: 0, maxHp: 1, armor: 0, maxArmor: 0, skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false, ammo: 0, mag: 0, reload: 0, power: ''});
       for (const p of this.heroes) {
-        Object.assign(p, {team: 'hero', perks: [], pick: '', baseHp: p.maxHp, baseArmor: p.maxArmor, swift: 1, orbs: 0, down: false, help: 0});
+        Object.assign(p, {team: 'hero', baseHp: p.maxHp, baseArmor: p.maxArmor, swift: 1, down: false, help: 0});
       }
-      // What the party brings along (app.js, journey.js): the level, the opened talents, who is
+      // What the party brings along (app.js, journey.js): the level, who is
       // still lost in the dungeon, which bosses to meet; every hero's own meal is in the roster.
-      const trip = this.trip = {tier: 0, open: [], lost: [], bosses: [], ...engine.trip};
+      const trip = this.trip = {tier: 0, lost: [], bosses: [], ...engine.trip};
       this.tier = clamp(trip.tier | 0, 0, TIERS.length - 1);
-      this.open = new Set(trip.open);
       this.meals = this.heroes.map((p, i) => MEALS[engine.roster?.[i]?.meal] ? engine.roster[i].meal : 'khong');
       const share = id => this.meals.filter(m => m === id).length / this.party;
       this.tough = (this.rule(1) ? 1.15 : 1) * (1 + 0.12 * share('lau'));
@@ -10810,9 +10566,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       this.dear = 1 + 0.25 * share('banh');
       this.events = []; this.pact = ''; this.hinted = {}; this.ends = {n: 0, t: 0};
       this.stats = this.heroes.map(() => ({kills: 0, dealt: 0, saves: 0, falls: 0}));
-      this.hero = this.heroes.map((p, i) => ({owed: this.meals[i] === 'lau' ? 2 : 1, relic: '', offers: 0, safe: 0, knife: 0, second: true, orb: new Map(), prev: null, vx: 0, vy: 0,
-        extraHp: this.meals[i] === 'xoi' ? 35 : 0, extraArmor: 0, thin: this.meals[i] === 'ot' ? 0.8 : 1, blood: 0, slip: 0, traded: 0}));
-      for (const p of this.heroes) p.reroll = 1;
+      this.hero = this.heroes.map((p, i) => ({safe: 0, prev: null, vx: 0, vy: 0,
+        extraHp: this.meals[i] === 'xoi' ? 35 : 0, extraArmor: 0, thin: this.meals[i] === 'ot' ? 0.8 : 1, sharp: this.meals[i] === 'ot' ? 1.2 : 1, slip: 0, traded: 0}));
       s.dg = {floor: 1, coins: Math.round(25 * share('banh')), flags: this.rule(5) ? 0 : RULES.flags, room: -1, wave: [0, 0], seen: '', shut: '', gone: '', boss: -1, stairs: null, intro: null, result: '', total: 0,
         run: 1 + rand(1e9), tier: this.tier, cleared: 0, poise: 100, stage: 1, hint: null, deeds: [], folk: '', saved: '', pact: '', chain: 0};
       s.marks = []; s.loot = []; s.shop = []; s.plan = null;
@@ -10840,10 +10595,10 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         shut: '0'.repeat(plan.doors.length), gone: '0'.repeat(plan.props.length)});
       s.marks = []; s.loot = []; s.chests = [];
       s.players.forEach((p, i) => { if (i >= this.first) Object.assign(p, {alive: false, away: true, hp: 0}); });
-      this.heroes.forEach((p, i) => { Object.assign(p, {down: false, help: 0}); this.hero[i].second = true; this.refit(p, i); p.hp = p.maxHp; p.armor = p.maxArmor; });
+      this.heroes.forEach((p, i) => { Object.assign(p, {down: false, help: 0}); this.refit(p, i); p.hp = p.maxHp; p.armor = p.maxArmor; });
       for (const r of this.rooms) {
         const mid = this.middleOf(r);
-        if (r.k === 'chest') s.chests.push({id: ++this.e.serial, x: mid.x, y: mid.y, opened: false, k: 'tai'});
+        if (r.k === 'chest') s.chests.push({id: ++this.e.serial, x: mid.x, y: mid.y, opened: false, k: 'kho'});
         // Two chests in a room nobody uses: one of them breathes.
         if (r.k === 'event' && plan.ev === 'ruong') { const side = rand(2) ? 1 : -1; for (const [o, k] of [[-side, 'xu'], [side, 'gia']]) s.chests.push({id: ++this.e.serial, x: mid.x + o * 112, y: mid.y, opened: false, k, n: 16 + 8 * this.floor}); }
       }
@@ -10860,7 +10615,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         list.forEach((id, k) => this.s.shop.push({x: at.x + (k - (list.length - 1) / 2) * 156, y: at.y + 16, id, price: 0, sold: false, wait: false, p: 0}));
       }
       if (!r) return;
-      const mid = this.middleOf(r), goods = ['thuoc', 'tai', ...shuffle(['ao', 'com', 'co', 'hop']).slice(0, 2)];
+      const mid = this.middleOf(r), goods = ['thuoc', 'mai', ...shuffle(['ao', 'com', 'co', 'hop']).slice(0, 2)];
       goods.forEach((id, k) => this.s.shop.push({x: mid.x + (k - 1.5) * 138, y: mid.y + 26, id, price: Math.round(GOODS[id].price * SCALE.price[this.floor - 1] * this.dear), sold: false, wait: false, p: 0}));
     }
     middleOf(r) { return {x: (r.x0 + r.x1 + 1) / 2 * T, y: (r.y0 + r.y1 + 1) / 2 * T}; }
@@ -10894,34 +10649,16 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     }
 
     // ---- Heroes
-    count(p, id) { let n = 0; for (const q of p.perks) if (q === id) n++; return n; }
-    // Health, armour and speed after the talents.
+    // Health, armour and speed after the meal and everything found on the way.
     refit(p, i) {
-      const h = this.hero[i], hp = Math.max(20, Math.round((p.baseHp + 40 * this.count(p, 'mau') + h.extraHp) * h.thin));
-      const armor = (this.meals[i] === 'tra' ? 0 : p.baseArmor) + 30 * this.count(p, 'giap') + h.extraArmor;
+      const h = this.hero[i], meal = this.meals[i], hp = Math.max(20, Math.round((p.baseHp + h.extraHp) * h.thin));
+      const armor = (meal === 'tra' ? 0 : p.baseArmor) + h.extraArmor;
       if (hp > p.maxHp && p.alive) p.hp += hp - p.maxHp;
       if (armor > p.maxArmor && p.alive) p.armor += armor - p.maxArmor;
       p.maxHp = hp; p.maxArmor = armor;
       if (p.alive) { p.hp = Math.min(p.hp, hp); p.armor = Math.min(p.armor, armor); }
-      p.swift = (1 + 0.12 * this.count(p, 'chay')) * (this.meals[i] === 'xoi' ? 0.92 : 1);
-      p.orbs = this.count(p, 'bi');
+      p.swift = meal === 'xoi' ? 0.92 : meal === 'lau' ? 1.12 : 1;
     }
-    // Three to choose from: after a boss its two relics first; otherwise usually one that belongs to
-    // this hero (always the first time) and the rest from the common pile.
-    offer(p, i = this.heroes.indexOf(p)) {
-      const h = this.hero[i], left = Perks.IDS.filter(id => { const q = TALENTS[id]; return this.count(p, id) < q.max && !(q.party && this.party < 2) && !(q.cost && !this.open.has(id)); });
-      const own = shuffle(left.filter(id => TALENTS[id].kit?.includes(p.tankId))), all = shuffle(left.filter(id => !TALENTS[id].kit && !TALENTS[id].boss));
-      const list = h.relic ? shuffle(left.filter(id => TALENTS[id].boss === h.relic)).slice(0, 2) : [];
-      if (own.length && (h.offers++ === 0 || Math.random() < 0.72)) list.push(own.pop());
-      p.pick = shuffle([...list, ...all, ...own].slice(0, 3)).join();
-    }
-    take(p, i, id) {
-      p.perks.push(id); p.pick = '';
-      this.hero[i].owed--; this.hero[i].relic = '';
-      this.refit(p, i);
-      this.e.emit('tai', p, i, id);
-    }
-    owe(n = 1) { for (const h of this.hero) h.owed += n; }
 
     stepHeroes(dt, inputs) {
       const s = this.s, e = this.e;
@@ -10930,47 +10667,15 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         h.vx = h.prev ? (p.x - h.prev.x) / dt : 0; h.vy = h.prev ? (p.y - h.prev.y) / dt : 0;
         if (Math.hypot(h.vx, h.vy) > 700) h.vx = h.vy = 0;   // moved by a gate or a pull
         h.prev = {x: p.x, y: p.y};
-        if (h.owed > 0 && !p.pick) this.offer(p, i);
-        if (!inputs[i]?.pick) h.held = false;   // one press, one card
-        if (p.pick) {
-          h.think = (h.think ?? (p.bot ? roll(0.8, 2) : 0)) - dt;
-          const choice = p.bot ? (h.think <= 0 ? 1 + this.fancy(p) : 0) : inputs[i]?.pick;
-          // 4: other cards, a few times a run.
-          if (h.held) { /* still the same press */ }
-          else if (choice === 4 && p.reroll > 0) { h.held = true; p.reroll--; h.relic = ''; this.offer(p, i); this.e.emit('doithe', p, i); }
-          else if (choice >= 1 && choice <= 3) { const id = p.pick.split(',')[choice - 1]; if (id) { h.held = !p.bot; this.take(p, i, id); h.think = undefined; } }
-        }
         if (!p.alive) return;
         h.safe += dt;
         p.calm = h.safe > RULES.calm ? 60 : 0;   // armour comes back when nothing hurt you, fighting or not
-        // Faster hands: this mode's pace for the hero, times the talent.
-        const quick = 1 + 0.2 * this.count(p, 'nhanh'), pace = (tune.haste || 1) * quick - 1, load = (tune.load || 1) * quick - 1;
+        const pace = (tune.haste || 1) - 1, load = (tune.load || 1) - 1;   // this mode's pace for the hero
         if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt * pace);
         if (p.reload > 0) p.reload = Math.max(1e-4, p.reload - dt * load);
         if (p.charge > 0) p.charge += dt * pace;
-        if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt * (0.35 * this.count(p, 'chieu') + this.count(p, 'doi') + (this.meals[i] === 'tra' ? 0.3 : 0)));
-        Perks.tick(this, p, i, h, dt);
-        if (!this.mobs.length) return;
-        // Phi Dao: a knife at the nearest monster in sight.
-        const knives = this.count(p, 'phi');
-        if (knives && !p.air && (h.knife -= dt) <= 0) {
-          const m = this.nearest(p, 330, true);
-          h.knife = m ? 1.5 / knives : 0.2;
-          if (m) {
-            const a = Math.atan2(m.p.y - p.y, m.p.x - p.x);
-            s.bullets.push({id: ++e.serial, x: p.x, y: p.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, owner: i, age: 0, bounces: 0, maxBounces: 0, dmg: 14, life: 0.9, knife: true, auto: true});
-          }
-        }
-        for (let k = 0; k < p.orbs; k++) {
-          const q = orbAt(p, k, s.time);
-          for (const m of this.mobs) if (!m.up && gap(q, m.p) < m.r + 9 && this.clock >= (h.orb.get(m) || 0)) { h.orb.set(m, this.clock + 0.4); e.damage(m.slot, i, 15, {auto: true}); }
-        }
+        if (p.skillCd > 0 && this.meals[i] === 'tra') p.skillCd = Math.max(0, p.skillCd - dt * 0.3);
       });
-    }
-    // A bot's taste: its own talents and relics, then whatever goes with what it has.
-    fancy(p) {
-      const list = p.pick.split(','), worth = id => (TALENTS[id].kit || TALENTS[id].boss ? 2 : 0) + Perks.partners(id, p.perks).length + (id === 'manh' || id === 'mau' ? 0.8 : 0) + Math.random() * 1.6;
-      return list.map((id, k) => [worth(id), k]).sort((a, b) => b[0] - a[0])[0][1];
     }
     speedOf(p) { const h = this.hero[this.heroes.indexOf(p)]; return h ? {x: clamp(h.vx, -260, 260), y: clamp(h.vy, -260, 260)} : {x: 0, y: 0}; }
     standing() { return this.heroes.filter(h => h.alive); }
@@ -10983,24 +10688,17 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     // ---- Hooks from the engine
     // A blow on its way to player i: returns the damage that is left, or false for none at all.
     incoming(p, i, attacker, amount, opts) {
-      if (i < this.first) {
-        if (attacker >= this.first && Math.random() < 0.15 * this.count(p, 'ne')) { this.e.emit('ne', p, i); p.invuln = Math.max(p.invuln, 0.3); return false; }
-        return amount;
-      }
+      if (i < this.first) return amount;
       const m = this.mobs.find(q => q.slot === i);
       if (!m) return false;
       if (m.up || m.guarded && attacker >= 0) return false;
-      const auto = opts.auto || opts.shot?.auto, by = attacker >= 0 && attacker < this.first ? this.s.players[attacker] : null;
+      const by = attacker >= 0 && attacker < this.first ? this.s.players[attacker] : null;
       if (m.stone > 0) {   // Nghê Đá as a stone: every blow counts the same, however hard
-        if (by && !opts.dot && !auto) { m.stone -= CHIP[by.tankId] || 1; this.e.emit('da', p, i); return 1; }
+        if (by && !opts.dot) { m.stone -= CHIP[by.tankId] || 1; this.e.emit('da', p, i); return 1; }
         return attacker >= 0 ? false : amount;
       }
-      if (m.parry && by && !opts.dot && !auto) { m.provoked = by; this.e.emit('block', p, i); return false; }
-      if (by && !opts.dot) {
-        amount *= Perks.factor(this, by, attacker, m, auto && !opts.auto ? {...opts, auto: true} : opts) * (this.meals[attacker] === 'ot' ? 1.2 : 1);
-        m.crit = !opts.auto && Math.random() < 0.2 * this.count(by, 'chi');
-        if (m.crit) amount *= 2;
-      }
+      if (m.parry && by && !opts.dot) { m.provoked = by; this.e.emit('block', p, i); return false; }
+      if (by && !opts.dot) amount *= this.hero[attacker].sharp;
       if (m.leader === 'day') amount *= 0.6;
       if (m.dazed) amount *= 1.5;
       else if (m.def.shell && !m.bare) amount *= m.def.shell;
@@ -11017,12 +10715,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         const h = this.hero[i];
         h.safe = 0;
         if (this.duel && !opts.dot) this.duel.hits++;
-        if (p.perks.includes('gian') && !opts.dot) h.rage = this.clock + 4;
         if (!opts.dot) p.invuln = Math.max(p.invuln, RULES.grace);
-        if (this.count(p, 'gai') && attacker >= this.first) {
-          this.e.emit('gai', p, i);
-          for (const m of [...this.mobs]) if (gap(m.p, p) < m.r + 78) this.e.damage(m.slot, i, 22);
-        }
         return;
       }
       p.invuln = 0;
@@ -11036,12 +10729,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         m.eased = 3;
         if (front && !m.fed) { m.fed = true; m.smart++; }
       }
-      if (m && !opts.dot && !opts.auto && !opts.shot?.auto) Perks.struck(this, h, attacker, m, opts);
       if (!m || opts.dot || !p.alive) return;
-      if (m.crit) { m.crit = false; this.e.emit('chi', p, i); }
-      if (this.count(h, 'doc')) { p.poisonTime = 3; p.poisonTick = Math.min(p.poisonTick || 0.5, 0.5); p.poisonBy = attacker; }
-      if (this.count(h, 'nang')) { p.slowTime = Math.max(p.slowTime || 0, 1.2); this.knock(m, Math.atan2(p.y - h.y, p.x - h.x), 260); }
-      else this.knock(m, opts.shot ? Math.atan2(opts.shot.vy, opts.shot.vx) : Math.atan2(p.y - h.y, p.x - h.x), 90);
+      this.knock(m, opts.shot ? Math.atan2(opts.shot.vy, opts.shot.vx) : Math.atan2(p.y - h.y, p.x - h.x), 90);
     }
     knock(m, a, v) { m.kx += Math.cos(a) * v * m.mass; m.ky += Math.sin(a) * v * m.mass; }
     // Player i is out of health.
@@ -11060,9 +10749,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       const killer = attacker >= 0 && attacker < this.first ? s.players[attacker] : null;
       if (killer) {
         this.stats[attacker].kills++;
-        if (this.count(killer, 'hut') && killer.alive) killer.hp = Math.min(killer.maxHp, killer.hp + 5 * this.count(killer, 'hut'));
-        if (this.count(killer, 'no') && !m.def.big) { const at = {x: p.x, y: p.y}; this.later.push({t: 0.09, run: () => this.burst(at.x, at.y, 84, 24, attacker, 'no')}); }
-        Perks.killed(this, killer, attacker, m);
         // One after another without a pause: a chain. Every eighth pays.
         this.ends.t = 2.6; s.dg.chain = Math.min(999, ++this.ends.n);
         if (this.ends.n % 8 === 0) { this.coins(p, 2 + this.floor); e.emit('chuoi', p, attacker, String(this.ends.n)); }
@@ -11075,7 +10761,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
           this.later.push({t: 0.85, run: () => this.boom(at.x, at.y, 104, hurt, 60 * SCALE.hp[this.floor - 1])});
         }
       }
-      this.owing = (this.owing || 0) + (m.gold ?? m.def.gold) * RULES.pay / (1 + SCALE.partyCount * (this.party - 1)) * (killer && this.count(killer, 'xu') ? 2 : 1) * (this.pact === 'cuong' ? 2 : 1) * (m.leader ? 3 : 1);
+      this.owing = (this.owing || 0) + (m.gold ?? m.def.gold) * RULES.pay / (1 + SCALE.partyCount * (this.party - 1)) * (this.pact === 'cuong' ? 2 : 1) * (m.leader ? 3 : 1);
       const paid = Math.floor(this.owing);
       this.owing -= paid;
       this.coins(p, paid);
@@ -11083,8 +10769,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       if (m.kind === 'nhot') for (let q = 0; q < 2; q++) this.spawn('nhotcon', p.x + (q ? 16 : -16), p.y + 4);
       if (m.kind === 'uop' && Math.random() < 0.35) for (let q = 0; q < 2; q++) this.spawn('hung', p.x + (q ? 12 : -12), p.y);
       if (m.def.big === 2) this.bossDown(m);
-      if (m.def.big === 1 && this.fight?.k === 'elite') { this.owe(); this.loot(p, 1); this.loot(p, 1); }
-      if (m.kind === 'ruong') { this.owe(); this.loot(p, 1); }
+      if (m.def.big === 1 && this.fight?.k === 'elite') { this.loot(p, 1); this.loot(p, 1); }
+      if (m.kind === 'ruong') { this.loot(p, 1); this.coins(p, 8 + 4 * this.floor); }
     }
 
     // ---- The boss's stance
@@ -11119,33 +10805,12 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     slipped(p, i, m) {
       const h = this.hero[i];
       if (!p.alive || h.safe < 0.34 || this.clock < h.slip) return;
-      h.slip = this.clock + 0.6; h.eyes = this.clock + 4;
+      h.slip = this.clock + 0.6;
       p.skillCd = Math.max(0, p.skillCd - 0.8);
       this.e.emit('nesat', p, i);
       if (m.by?.def.big === 2 && !m.by.gone) { this.crack(m.by, STANCE.near * (m.by.kind === 'tuongquan' ? 2 : 1)); this.hint('nesat'); }
     }
 
-    // ---- What talents do to monsters
-    hurt(m, by, amount) { if (!m.gone) this.e.damage(m.slot, by, amount * GROW[this.floor - 1], {auto: true}); }
-    // Something of hero `by` goes off at a point. `look`: how it is drawn.
-    burst(x, y, r, amount, by, look = 'lua') {
-      this.e.emit('tl', {x, y}, by, look + ':' + Math.round(r));
-      for (const m of [...this.mobs]) if (!m.up && Math.hypot(m.p.x - x, m.p.y - y) < r + m.r * 0.6) this.hurt(m, by, amount);
-      this.crush(x, y, r * 0.6, by);
-      if ((look === 'lua' || look === 'no') && this.s.players[by]?.perks?.includes('dau')) this.fire(x, y, Math.min(66, r * 0.7), 3, by);
-    }
-    puff(look, at, r, by) { this.e.emit('tl', at, by, look + ':' + Math.round(r)); }
-    link(a, b, by) { this.e.emit('tia', a, by, Math.round(b.x) + ':' + Math.round(b.y)); }
-    daze(at, r, t, by) {
-      for (const m of this.mobs) {
-        if (m.up || gap(m.p, at) > r + m.r * 0.6) continue;
-        if (m.def.big) this.crack(m, 8); else m.p.recover = Math.max(m.p.recover || 0, t);
-      }
-    }
-    // Ground of the heroes: it only touches monsters.
-    zone(k, x, y, r, d, by) { if (this.s.marks.length < 46) { const m = this.mark({k, x, y, r, d}); Object.defineProperty(m, 'own', {value: by, enumerable: false}); } }
-    fire(x, y, r, d, by) { this.zone('than', x, y, r, d, by); }
-    slick(x, y, r, d, by) { this.zone('vet', x, y, r, d, by); }
     // Fire of a monster on the ground.
     burn(x, y, r, d, m) { this.mark({k: 'lua', x, y, r, d, by: m}); }
 
@@ -11160,13 +10825,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
           this.hero[i].burnt = this.clock + 0.5;
           this.e.damage(i, m.by && !m.by.gone ? m.by.slot : -1, Math.round(6 * SCALE.damage[this.floor - 1] * this.fierce), {dot: true});
         });
-        else if (m.k === 'than' || m.k === 'vet') { for (const q of [...this.mobs]) {
-          if (q.up || q.gone || gap(q.p, m) > m.r + q.r * 0.6) continue;
-          if (m.k === 'vet') q.p.slowTime = Math.max(q.p.slowTime || 0, 0.3);
-          if (this.clock < (q[m.k] || 0)) continue;
-          q[m.k] = this.clock + 0.45;
-          this.hurt(q, m.own, m.k === 'vet' ? 4 : 7);
-        } }
         else if (m.by?.def.big && (m.k === 'circle' || m.k === 'lane' || m.k === 'cone' || m.k === 'spear')) {
           if (!m.peek && m.d > 0.3 && m.d - m.t <= 0.26) m.peek = this.heroes.filter(h => h.alive && !h.air && inMark(m, h, 3));
           if (m.t >= m.d && !m.off && m.peek?.length) this.later.push({t: 0.12, run: () => { for (const h of m.peek) if (!inMark(m, h, -8) || h.skillTime > 0 || h.dash) this.slipped(h, this.heroes.indexOf(h), m); }});
@@ -11448,7 +11106,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       }
       for (const q of [...this.mobs]) if (q !== m && Math.hypot(q.p.x - x, q.p.y - y) < r + q.r * 0.6) this.e.damage(q.slot, by, mob);
       this.crush(x, y, r * 0.85, by);
-      if (this.s.players[by]?.perks?.includes('dau')) this.fire(x, y, 62, 3, by);
     }
     // No more monster shots in the air.
     hush() { this.s.bullets = this.s.bullets.filter(b => !b.foe); }
@@ -11511,7 +11168,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     }
     // Swords break props too: which of a hero's moves do, and how far they reach.
     heard(type, at, i) {
-      if (this.plan && i >= 0 && i < this.first) Perks.heard(this, type, at, i);
       const r = {cut: 46, spin: 58, slash: 50, cleave: 64, excalibur: 60, slam: 80, drillSlam: 84, dashCut: 40, blast: 44, droneDown: 80, puppetSlash: 46, wave: 90, orbitFan: 60}[type];
       if (!r || i < 0 || i >= this.first || !this.plan) return;
       const p = this.s.players[i], reach = type === 'cut' || type === 'slash' || type === 'cleave' || type === 'puppetSlash';
@@ -11568,7 +11224,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; }
       });
       this.setDoors(r, true);
-      this.heroes.forEach((p, i) => { if (p.alive && this.count(p, 'khien') && !p.power) { p.power = 'shield'; p.powerTime = 60; } });
       this.tokens = 1 + this.party + (this.floor > 1 ? 1 : 0);
       const look = FLOORS[this.floor - 1], depth = r.depth;
       this.waves = []; this.chief = -1;
@@ -11646,8 +11301,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       });
       this.sweep = 1;   // coins fly to the heroes
       // The pay: a chest after a trial, a captain, the boss and most fights.
-      if (r.k === 'trial') { this.owe(); this.chest(mid, 14 + 4 * this.floor); }
-      else if (r.k === 'elite') this.chest(mid, 10 + 4 * this.floor);
+      if (r.k === 'trial') this.chest(mid, 24 + 6 * this.floor);
+      else if (r.k === 'elite') this.chest(mid, 16 + 5 * this.floor);
       else if (r.k === 'fight' && Math.random() < 0.7) this.chest(mid, 6 + 3 * this.floor);
       else if (r.k === 'event' && this.plan.ev === 'tu') this.freed(mid);
     }
@@ -11656,22 +11311,29 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       const dg = this.s.dg, id = dg.folk;
       dg.saved = id;
       this.e.emit('cuunguoi', at, -1, id);
-      if (id === 'bep') this.heroes.forEach((p, i) => { this.hero[i].extraHp += 20; this.refit(p, i); if (p.alive) p.hp = p.maxHp; });
-      else if (id === 'tho') this.owe();
+      if (id === 'bep') { this.gift(20); for (const p of this.heroes) if (p.alive) p.hp = p.maxHp; }
+      else if (id === 'tho') this.gift(0, 20);
       else this.coins(at, 14 + 8 * this.floor);
       if (id === 'khach') { this.loot(at, 1); this.loot(at, 1); }
+    }
+    // More health and armour for everybody, for the rest of the trip.
+    gift(hp, armor = 0) {
+      this.heroes.forEach((p, i) => {
+        this.hero[i].extraHp += hp; this.hero[i].extraArmor += armor; this.refit(p, i);
+        this.e.emit('thuong', p, i, hp ? '+' + hp + ' MÁU TỐI ĐA' : '+' + armor + ' GIÁP TỐI ĐA');
+      });
     }
     // One of the stalls of an event room was touched by hero `by`.
     event(g, by) {
       const dg = this.s.dg, p = this.heroes[by], h = this.hero[by], kin = this.s.shop.filter(q => GOODS[q.id].event === GOODS[g.id].event);
       if (g.id === 'tay') {
-        h.traded = this.floor; h.thin *= 0.8; this.refit(p, by); h.owed++;
+        h.traded = this.floor; h.thin *= 0.8; this.refit(p, by); this.coins({x: g.x, y: g.y + 30}, 45);
         if (this.hero.every(q => q.traded === this.floor)) g.sold = true;
         return;
       }
       for (const q of kin) q.sold = true;   // one choice
       if (g.id === 'uong') this.heroes.forEach(q => { if (q.alive) { q.hp = q.maxHp; q.armor = q.maxArmor; } });
-      if (g.id === 'mang') this.heroes.forEach((q, i) => { this.hero[i].extraHp += 20; this.refit(q, i); });
+      if (g.id === 'mang') this.gift(20);
       if (g.id === 'yen') this.heroes.forEach(q => { if (q.alive) q.hp = Math.min(q.maxHp, Math.round(q.hp + q.maxHp * 0.3)); });
       if (g.id === 'cuong') { this.pact = dg.pact = 'cuong'; this.fierce = this.anger * 1.3; }
       if (g.id === 'dong') this.pact = dg.pact = 'dong';
@@ -11687,9 +11349,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       this.hush(); s.marks = [];
       this.e.emit('haboss', m.p, m.slot);
       if (this.floor >= s.target) { this.win = 3.2; return; }
-      this.owe(this.pact === 'dong' ? 2 : 1);
-      for (const h of this.hero) if (Object.values(TALENTS).some(q => q.boss === m.kind)) h.relic = m.kind;
-      for (const p of this.heroes) p.reroll = Math.min(3, p.reroll + 1);
+      if (this.pact === 'dong') this.gift(30);
       const mid = this.middleOf(this.fight);
       dg.stairs = {x: mid.x, y: mid.y, p: 0};
       this.loot(m.p, 1); this.loot(m.p, 1);
@@ -11728,13 +11388,12 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         const m = o.m;
         m.t += dt;
         let best = null, far = this.sweep && !o.k ? 1e9 : 120;
-        for (const h of this.heroes) { const g = gap(h, o); if (h.alive && g < far && !(o.k && h.hp >= h.maxHp && !(h.perks.includes('bung') && (this.hero[this.heroes.indexOf(h)].fat || 0) < 6))) { far = g; best = h; } }
+        for (const h of this.heroes) { const g = gap(h, o); if (h.alive && g < far && !(o.k && h.hp >= h.maxHp)) { far = g; best = h; } }
         if (best && m.t > 0.35) {
           const v = 260 + m.t * 160;
           if (far < 22) {
             if (o.k) {
-              const i = this.heroes.indexOf(best), h = this.hero[i];
-              if (best.perks.includes('bung') && (h.fat || 0) < 6) { h.fat = (h.fat || 0) + 1; h.extraHp += 8; this.refit(best, i); }
+              const i = this.heroes.indexOf(best);
               best.hp = Math.min(best.maxHp, best.hp + Math.round(best.maxHp * (this.meals[i] === 'chao' ? 0.1 : 0.2)));
               this.e.emit('tim', best, i);
             }
@@ -11766,7 +11425,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
           break;
         }
         this.e.emit('chest', c, i);
-        if (c.k === 'tai') { this.owe(); this.coins(c, 8 + 4 * this.floor); }
+        if (c.k === 'kho') { this.coins(c, 16 + 6 * this.floor); this.loot(c, 1); }
         else this.coins(c, c.n || 8);
         if (Math.random() < 0.5) this.loot(c, 1);
         this.sweep = 1;
@@ -11788,19 +11447,15 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         if (GOODS[g.id].event) { this.e.emit('mua', g, by); this.event(g, by); if (this.fight) return; continue; }
         if (GOODS[g.id].once) g.sold = true; else g.price = Math.round(g.price * RULES.dearer);
         this.e.emit('mua', g, by);
-        this.heroes.forEach((p, i) => {
-          const h = this.hero[i];
-          if (g.id === 'thuoc' && p.alive) p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * 0.6));
-          if (g.id === 'ao') { h.extraArmor += 20; this.refit(p, i); }
-          if (g.id === 'com') { h.extraHp += 25; this.refit(p, i); }
-        });
-        if (g.id === 'tai') this.owe();
+        if (g.id === 'thuoc') for (const p of this.heroes) if (p.alive) p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * 0.6));
+        if (g.id === 'ao') this.gift(0, 20);
+        if (g.id === 'com') this.gift(25);
+        if (g.id === 'mai') this.heroes.forEach((p, i) => { this.hero[i].sharp += 0.1; this.e.emit('thuong', p, i, 'ĐÁNH ĐAU HƠN 10%'); });
         if (g.id === 'co') dg.flags++;
         if (g.id === 'hop') {
           const luck = Math.random(), out = {x: g.x, y: g.y + 30};
-          if (luck < 0.45) this.coins(out, roll(10, 36) * SCALE.price[this.floor - 1]);
-          else if (luck < 0.7) { this.loot(out, 1); this.loot(out, 1); }
-          else if (luck < 0.92) this.hero[by].owed++;
+          if (luck < 0.5) this.coins(out, roll(10, 36) * SCALE.price[this.floor - 1]);
+          else if (luck < 0.85) { this.loot(out, 1); this.loot(out, 1); }
           else this.coins(out, 1);
         }
       }
@@ -11820,17 +11475,13 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       let up = 0;
       this.heroes.forEach((p, i) => {
         if (p.alive) { up++; return; }
-        const h = this.hero[i];
         if (!p.down) p.down = true;
-        // Lì Đòn: back on their feet alone, once a floor.
-        if (h.second && this.count(p, 'lai')) { h.wake = (h.wake ?? 1.2) - dt; if (h.wake <= 0) { h.second = false; h.wake = undefined; this.getUp(p, i, 0.4); up++; } return; }
         const k = this.heroes.findIndex(q => q.alive && !q.air && gap(q, p) < RULES.helpReach);
         if (k < 0) { p.help = Math.max(0, p.help - dt * 0.3); return; }
-        const good = this.count(this.heroes[k], 'cuu');
-        p.help += dt / RULES.help * (good ? 2 : 1);
-        if (p.help >= 1) { this.stats[k].saves++; this.getUp(p, i, good ? 0.8 : RULES.helpHp); up++; }
+        p.help += dt / RULES.help;
+        if (p.help >= 1) { this.stats[k].saves++; this.getUp(p, i, RULES.helpHp); up++; }
       });
-      if (up || this.heroes.some((p, i) => p.down && this.hero[i].wake > 0)) { this.lost = 0; return; }
+      if (up) { this.lost = 0; return; }
       // Everybody is down: a flag gets the whole party up again, otherwise the run is over.
       this.lost = (this.lost || 0) + dt;
       if (this.lost < 1.6) return;
@@ -11922,7 +11573,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
           if (miss < 14) v -= (miss < 3 ? 46 : 16) * (1.15 - t);
         }
         for (const m of s.marks) {
-          if (m.k === 'spawn' || m.k === 'puff' || m.k === 'than' || m.k === 'vet' || m.t < 0.12 && m.d > 0.5) continue;
+          if (m.k === 'spawn' || m.k === 'puff' || m.t < 0.12 && m.d > 0.5) continue;
           const lies = m.k === 'goo' || m.k === 'luoi' || m.k === 'lua', bad = m.k === 'lua' ? 40 : lies ? 5 : 58;
           if (inMark(m, q, lies ? 10 : 20)) v -= bad * (m.d - m.t < 0.55 || lies ? 1 : 0.6);
         }
@@ -11980,16 +11631,11 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     const g = Math.hypot(dx, dy);
     return m.k === 'cone' || m.k === 'hut' ? g < m.r + pad && Math.abs(turn(Math.atan2(dy, dx) - m.a)) < m.w + 0.15 : g < m.r + pad;
   }
-  // Bi Sắt: where ball k of a hero is.
-  function orbAt(p, k, time) {
-    const a = time * 2.9 + k / Math.max(1, p.orbs) * TAU;
-    return {x: p.x + Math.cos(a) * 58, y: p.y + Math.sin(a) * 58};
-  }
 
   // ---- On the wire -------------------------------------------------------------------------------
   // Monsters, their shots and the warnings go as flat lists of whole numbers: a full room would
   // be ten times bigger as objects. `unpack` checks every number and rebuilds the objects.
-  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi', 'than', 'vet'];
+  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi'];
   const n0 = Math.round;
   function pack(s) {
     const first = s.players.findIndex(p => p.team === 'mob'), out = {...s};
@@ -12046,8 +11692,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     if (!Array.isArray(dg.deeds) || dg.deeds.length > 3 || !dg.deeds.every(q => Array.isArray(q) && q.length === 3 && MOBS[q[0]]?.big === 2 && whole(q[1], 31) && whole(q[2], 1e5))) return false;
     if (dg.stats && !(Array.isArray(dg.stats) && dg.stats.length <= 8 && dg.stats.every(q => Array.isArray(q) && q.length === 4 && q.every(v => whole(v, 1e9))))) return false;
     if (!Array.isArray(s.shop) || s.shop.length > 8 || !s.shop.every(g => spot(g) && GOODS[g.id] && whole(g.price, 9999) && typeof g.sold === 'boolean' && typeof g.wait === 'boolean' && num(g.p))) return false;
-    if (!s.players.every(p => p.team === 'mob' || (Array.isArray(p.perks) && p.perks.length <= 60 && p.perks.every(id => TALENTS[id]) && typeof p.pick === 'string' && p.pick.length < 40 &&
-      (!p.pick || p.pick.split(',').every(id => TALENTS[id])) && num(p.swift) && p.swift > 0 && p.swift < 4 && whole(p.orbs, 9) && whole(p.reroll, 9) && num(p.help)))) return false;
+    if (!s.players.every(p => p.team === 'mob' || (num(p.swift) && p.swift > 0 && p.swift < 4 && num(p.help)))) return false;
     if (plan === undefined || plan === null) return true;
     // An open land (land.js, places.js) instead of rooms: what the picture needs of it.
     if (plan.land !== undefined && !(/^[a-z]{2,12}$/.test(plan.land) && (plan.view === undefined || Array.isArray(plan.view) && plan.view.length === 4 && plan.view.every(v => whole(v, 200))) && (plan.dry === undefined || /^[a-z]{0,6}$/.test(plan.dry)))) return false;
@@ -12057,7 +11702,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       Array.isArray(plan.spikes) && plan.spikes.length <= 200 && plan.spikes.every(c => Array.isArray(c) && c.length === 2 && c.every(v => whole(v, 200)));
   }
 
-  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, TALENTS, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, partners: Perks.partners, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark, orbAt});
+  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark});
   if (typeof window !== 'undefined') window.Dungeon = Dungeon;
   if (typeof global !== 'undefined') global.Dungeon = Dungeon;
 })();
@@ -12393,7 +12038,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 // sleep, stroll in packs, notice you by sight and noise and give up when you are gone. The boss
 // is the quarry: its tracks lead to the place it lives in, and that is where it is fought. As soon as it
 // has noticed somebody the way in shuts (lock), and nobody leaves before one side is down.
-// Built on the fight rules of dungeon.js (Mob, bosses, talents).
+// Built on the fight rules of dungeon.js (Mob, bosses).
 (() => {
   'use strict';
   const T = 64, HERO = 17, TAU = Math.PI * 2, {MOBS, ACT, RULES, LEADERS, Mob} = Dungeon, {STANCE} = globalThis.DungeonBosses;
@@ -12522,7 +12167,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
           pack(r, crowd(), 1, r.x + roll(-wide, wide), r.y + roll(-tall, tall));
         } else if (r.job === 'ruong') {
           const q = this.openNear(r, 0, 90) || r;
-          this.s.chests.push({id: ++this.e.serial, x: q.x, y: q.y, opened: false, k: 'tai'});
+          this.s.chests.push({id: ++this.e.serial, x: q.x, y: q.y, opened: false, k: 'kho'});
           pack(r, [pick(look.mobs.filter(k => MOBS[k].hp > 45)), ...crowd().slice(0, 2)], 2, q.x, q.y + 60, pick(LEADERS.slice(1)));
         } else if (r.job === 'cu') {
           const q = this.openNear(r, 0, 80) || r;
@@ -12790,9 +12435,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       const up = this.standing(), dg = this.s.dg;
       if ((this.senseAt = (this.senseAt || 0) - dt) > 0) return;
       this.senseAt = 0.15;
-      const busy = this.mobs.some(m => !m.calm && !m.gone);
-      if (busy && !this.busy) this.heroes.forEach(p => { if (p.alive && this.count(p, 'khien') && !p.power) { p.power = 'shield'; p.powerTime = 60; } });
-      this.busy = busy;
       for (const m of [...this.mobs]) {
         const p = m.p, big = m.def.big === 2;
         if (this.ring?.on && !this.within(p)) continue;   // the other side of a shut door
@@ -12908,7 +12550,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
         if (this.mobs.some(m => !m.calm && gap(m.p, q) < 330)) continue;   // not while they are at your throat
         if ((q.p += dt / 1.6) < 1) continue;
         q.done = true; h.known = true; h.clue = HUNT.clues;
-        this.owe(); this.heroes.forEach(p => { if (p.alive) p.hp = p.maxHp; });
+        this.heroes.forEach(p => { if (p.alive) { p.hp = p.maxHp; p.armor = p.maxArmor; } });
         this.e.emit('cuunguoi2', q, i);
       }
       h.task = this.task();
@@ -12958,7 +12600,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       if (!m || !q || q === this.boss?.pack || !q.live || q.done) return;
       if (this.mobs.some(o => o.pack === q)) return;
       q.done = true;
-      if (m.kind === 'o') { this.s.chests.push({id: ++this.e.serial, x: p.x, y: p.y + 8, opened: false, k: 'tai'}); this.e.emit('phao', p, i); }
+      if (m.kind === 'o') { this.s.chests.push({id: ++this.e.serial, x: p.x, y: p.y + 8, opened: false, k: 'kho'}); this.e.emit('phao', p, i); }
       else { this.coins(p, 4); if (Math.random() < 0.35) this.loot(p, 1); }
     }
     bossDown(m) {
@@ -13021,7 +12663,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       // Once set on a chest they go all the way: the road there may lead past the edge of "near enough".
       if (!this.after || this.after.opened || !s.chests.includes(this.after)) this.after = s.chests.find(c => !c.opened && gap(c, p) < 1500);
       if (this.after) return this.after;
-      if (h.known && (p.perks.length >= 4 || h.met)) {
+      if (h.known && (this.packs.filter(q => q.done).length >= 3 || h.met)) {
         if (this.boss.calm && !this.boss.lurk && gap(this.boss.p, p) < 200) this.boss.rouse(true);
         return this.boss.p;
       }
@@ -14452,7 +14094,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     *fight(list, at, o) { const w = this.d.wave(list, at, o); yield* this.clear(w); yield* this.wait(0.5); return w; },
     // Count the ones left in the goal line while a wave is on.
     *count(text, w, ...marks) { while (!this.d.done(w)) { this.goal(text + ' · còn ' + this.d.leftOf(w), ...marks); yield; } yield* this.wait(0.5); },
-    prize(n = 1) { this.d.owe(n); this.d.heal(0.35); },
+    prize() { this.d.heal(0.35); },
     // Home: the arch opens and the last words are put down.
     home(at, text, way) { this.goal('Xong việc! Bước vào cổng để về Hội', at); this.end(text, way); this.d.openGate(at); }
   });
@@ -14496,7 +14138,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       d.live(k < 2 ? ['nhot', 'nhot', 'thobat'] : ['thobat', 'nhot', 'nhot', 'nam'], {x: at.x, y: at.y + 60}, 1);
       const spot = t.put({x: at.x, y: at.y + 30, act: 'Phá hũ', secs: 1.1, main: k < 2, r: 74, run: function* () {
         q.full = 0; q.t = 0; opened++;
-        d.e.emit('vohu', at, -1); freed(at, 3); d.owe(); d.heal(0.4);
+        d.e.emit('vohu', at, -1); freed(at, 3); d.heal(0.4);
         if (opened === 1) { yield* t.say('cunhan', 'Cảm ơn. Ở trong đó thêm vài bữa là tui thành mứt.', 'Có đám người đeo tạp dề, cầm vợt, đi bắt từng đứa về nấu.'); yield* t.look('nhan', 'toi', 'Trên nắp hũ dán sẵn nhãn giao hàng. Con dấu tròn, màu đỏ: PHỦ BÁ HỘ.'); }
         else if (opened === 2) yield* t.say('cunhan', 'Mấy đứa chưa bị bắt thì khỏi tìm.', 'Vua nuốt hết rồi. Tui thấy tận mắt.');
         else if (opened === 3) { yield* t.say('cunhan', 'Tui kêu trong hũ này ba mùa, không ai trả lời.'); yield* t.purple('Đáy hũ đọng một miếng giấy tím. Kêu ba mùa không ai trả lời, tiếng kêu đọng lại thành thứ này.'); }
@@ -15009,7 +14651,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     if (t.many > 1) t.bark('ban', '{N} người đi hàng một, giữ khoảng cách. Đừng ai chạy.');
     t.goal('Lẻn vào Nhà Lính, lấy chìa khoá', P.khoa); t.note('Đứng trong bụi thì lính khó thấy. Đánh từ phía sau là hạ ngay, không ai nghe');
     yield* t.use({x: P.khoa.x, y: P.khoa.y + 16, act: 'Lấy chìa khoá', secs: 0.8, r: 64, run: function* () { d.unthing(d.things('khoa')[0]); d.e.emit('go', P.khoa, 0, 'CHÌA KHOÁ'); yield; }});
-    d.rest(P.khoa, 'Nhà Lính'); d.owe();
+    d.rest(P.khoa, 'Nhà Lính');
     const unlock = (k, act, main) => ({x: P['cua' + k].x, y: P['cua' + k].y, act, secs: 1, r: 70, main, run: function* () { d.unbolt(locks[k]); gate[k].shut = 0; d.e.emit('mocua', gate[k], 0); yield; }});
     t.put({...unlock(1, 'Mở khoá Kho Vàng', false)});
     t.put({x: P.vang.x, y: P.vang.y + 30, act: 'Nhìn vào rương vàng', r: 76, run: function* () {
@@ -15025,7 +14667,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     t.bark('toi', 'Mắt xích đóng dấu xưởng rèn của Hội. Ông thợ già cố ý làm vậy: một mình ông chủ thì mở không nổi.', 5.5);
     t.goal('Lấy cuốn sổ nợ', P.so);
     yield* t.use({x: P.so.x, y: P.so.y + 26, act: 'Lấy cuốn sổ', secs: 1.4, r: 72});
-    so.took = 1; d.rest({x: P.so.x, y: P.so.y + 60}, 'Phòng Sách'); d.owe();
+    so.took = 1; d.rest({x: P.so.x, y: P.so.y + 60}, 'Phòng Sách');
     yield* t.look('sono', 'sono', '“Mận, nợ: một con mèo chạy lạc vào vườn phủ. Phạt: mười năm.”', '“Lính cổng Tây, nợ: một bữa cơm. Phạt: gác tới già.” Trang nào cũng có tên lính.');
     yield* t.look('sono', 'toi', 'Cột “Đã trả” có người ghi, rồi bị gạch hết. Sương xuống một đêm là không ai nhớ mình đã trả.');
     yield* t.say('sono', 'Trang này viết ngược: phủ trả. “Phi công chuyến 07: mỗi tháng một túi bạc, để đừng nhớ gì.”');
@@ -15094,7 +14736,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       const k = yield* t.ask('manx', n ? 'Còn hai việc. {Bạn|Mấy bạn} chọn thêm một việc nữa.' : 'Vậy {bạn|mấy bạn} chọn một việc đi. Trước giờ tôi đọc xong chưa có ai chọn.', jobs.map(j => ({t: j.t, s: j.s}))), [job] = jobs.splice(k, 1);
       // Your own: one for each, no more, and each as stubborn as two.
       w = d.wave(job.list.map(() => 'bong'), P.sanh, {lo: 110, hi: 260, hero: job.list, gap: 0.5, ...(job.list === own ? {exact: true, each: m => { m.p.hp = m.p.maxHp = Math.round(m.p.maxHp * 1.9); }} : {})});
-      yield* t.count(job.t, w); d.owe(job.list.length > 2 ? 2 : 1); d.heal(0.6);
+      yield* t.count(job.t, w); d.heal(0.6);
       if (!n) yield* t.say('manx', 'Xong một việc. Để tôi đóng dấu. Con dấu này trước giờ chưa dùng lần nào.');
       else { d.e.emit('goi', P.sanh, -1); yield* t.say('manx', 'Tiếng chuông đó, đêm nào cũng có, từ dưới sâu vọng lên. Người ở dưới báo là còn thức.'); if (t.past('ham')) yield* t.say('ban', t.past('ham') === 'day' ? 'Là người thợ săn đầu tiên của Hội. Người đó hứa đi một ngày thôi.' : 'Vậy là dưới đáy hầm có người thật. Mình chưa xuống tới đó.'); }
     }
@@ -15236,7 +14878,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
       while (!found) { waited += t.dt; if (waited > 48 && waited - t.dt <= 48) { t.bark('toi', N.hint); t.goal('Tìm ' + what + ' của Cụ Rùa · ' + n + '/3', {x: P[right].x, y: P[right].y + 34}); } yield; }
       for (const q of spots) t.drop(q);
       t.note('');
-      const at = P[right]; d.owe(n === 1 ? 1 : 0); d.heal(0.3);
+      const at = P[right]; d.heal(0.3);
       if (n === 0) { d.e.emit('go', at, 0, shout); t.bark('toi', 'Cây gậy đây rồi. Trên cán có khắc: “Của Rùa. Nhặt được xin trả lại”.'); }
       else if (n === 1) {
         t.bark('toi', 'Gói trà đây, mà bị bầy nhớt vây rồi.'); t.goal('Giành lại gói trà từ lũ nhớt', at);
@@ -15317,7 +14959,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     yield* t.until(() => t.near(P.so, 300) || there()); if (t.near(P.so, 300)) { t.bark('haitac', 'Giật tô phở đi! Thuyền trưởng Nóc lo tìm bản đồ, hai ngày rồi không ai phát cơm!'); d.wave(['haitac', 'haitac', 'haisung', 'haitac'], P.so, {lo: 40, hi: 230}); }
     yield* t.until(() => t.near(P.ong, 150));
     carry = false; for (const q of warmers) t.drop(q); hot = heat > 0.55; const warm = heat > 0.2; t.unbar(bar); t.note(''); Object.assign(bowl, {x: P.ong.x + 58, y: P.ong.y + 14, up: 20, table: 1});
-    d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.owe(); d.heal(0.5); ong.act = 'vui';
+    d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.heal(0.5); ong.act = 'vui';
     yield* t.say('ong', hot ? 'Còn bốc khói à? Bốn mươi năm nay ta toàn ăn phở nguội.' : warm ? 'Còn ấm. Vậy là đi nhanh lắm rồi.' : 'Nguội rồi. Không sao, ta ăn quen phở nguội.');
     t.earn(hot ? 'Phở còn bốc khói' : warm ? 'Phở còn âm ấm' : 'Phở nguội, ông vẫn khen ngon', hot ? 10 : warm ? 5 : 1); ong.act = 'dung';
     yield* t.say('ong', 'Khoan ăn đã. Đèn tắt từ chiều, ngoài kia còn thuyền chưa về.', 'Đèn tắt là hải tặc mò tới. {Cậu|Mấy cậu} giữ sân, để ta thắp lại.');
@@ -15362,7 +15004,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
           if (f !== toad && !done && danger(f, 118)) { f.state = 'so'; f.to = null; f.act = 'so'; scared++; line.splice(line.indexOf(f), 1); d.e.emit('capcap', f, -1, 'CẠP!'); if (scared === 1) t.bark('beti', 'Nó sợ quái nên nằm bẹp xuống rồi. Đuổi quái đi, rồi quay lại đón nó!'); }
         });
         for (const f of ducks) if (f.state === 'so') { f.act = 'so'; f.to = null; if (t.near(f, 84) && !danger(f, 200)) { f.state = 'theo'; f.jump = 0.35; join(f); d.e.emit('capcap', f, -1, 'cạp!'); } }
-        for (const f of ducks) if (f.state === 'tron' && t.near(f, 88)) { f.state = 'theo'; f.hide = false; f.jump = 0.4; found++; join(f); d.e.emit('capcap', f, -1, 'CẠP CẠP!'); d.e.emit('go', f, 0, 'VỊT ' + found + '/6'); d.heal(0.15); if (found === 3) d.owe(); if (found === 1) t.bark('beti', 'Con đó là con Út, lúc nào cũng đi sau cùng.'); }
+        for (const f of ducks) if (f.state === 'tron' && t.near(f, 88)) { f.state = 'theo'; f.hide = false; f.jump = 0.4; found++; join(f); d.e.emit('capcap', f, -1, 'CẠP CẠP!'); d.e.emit('go', f, 0, 'VỊT ' + found + '/6'); d.heal(0.15); if (found === 1) t.bark('beti', 'Con đó là con Út, lúc nào cũng đi sau cùng.'); }
         yield;
       }
     })());
@@ -15497,7 +15139,6 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
     if (d.s.phase === 'end') return;
     let told = false; t.also((function* () { while (!told) { if (d.s.dg.stairs) d.s.dg.stairs.p = 0; yield; } })());   // nobody walks home before the end of the story
     yield* t.wait(2.6);
-    yield* t.until(() => !d.heroes.some(p => p.pick && !p.bot), 20);
     for (const [who, ...lines] of story.down) yield* t.say(who, ...lines);
     if (story.back && t.past(story.back[0])) yield* t.say(story.back[1], story.back[2]);
     const k = yield* t.ask(story.ask[0], story.ask[1], story.ask[2]), [text, way] = story.ends[k];
@@ -18082,7 +17723,7 @@ class Arena {
   mend(){
     const el=this.ctx.canvas;el.width=el.width;this.ctx.imageSmoothingEnabled=false;this.dark=null;
     for(const list of [this.blasts,this.particles,this.labels,this.waves,this.excaliburs,this.ghosts,this.dashFx])list.length=0;
-    this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;this.attackAlert=null;
+    this.cloths=[];this.flashes=[];this.halt=0;this.white=0;this.attackAlert=null;
   }
   get hudW(){return this.W/this.ui}
   get hudH(){return this.H/this.ui}
@@ -18449,7 +18090,6 @@ class Arena {
       c.fillStyle=g;
       c.fillRect(0,0,W,H);
     }
-    if(meP?.pick){c.restore();return;}   // the talent cards lie there
     c.globalAlpha=fade;
     const label=(small?'BỊ TẤN CÔNG':'BẠN ĐANG BỊ TẤN CÔNG')+(al.kind==='poison'?' (ĐỘC)':'')+(small?' · ':'! · ')+al.name;
     c.font=(small?'900 11px':'900 13px')+' VN, sans-serif';
@@ -21118,7 +20758,7 @@ class Arena {
     const VW=this.W/Z, VH=this.H/Z;
     const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
-      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.bombs=[];this.halt=0;this.white=0;this.attackAlert=null;
+      this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.halt=0;this.white=0;this.attackAlert=null;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
       const focus=s.players[me]?.alive?s.players[me]:s.players.find(p=>p.alive)||s.players[0];
       if(focus){const g=camGoal(focus);this.camX=g.x;this.camY=g.y;}
@@ -21214,7 +20854,6 @@ class Arena {
     this.drawWaves(dt);
     this.drawExcaliburs(dt);
     this.drawGhosts(dt);
-    if(s.plan)this.drawBombs(dt,t);
     // Lên Dây: a puppet higher on screen than its master is drawn behind him, a lower one in front.
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y<=p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     this.drawTorches(t,inView);
@@ -22037,7 +21676,7 @@ Arena.skillTones = TONES;
 //
 // What tells what: anything that is about to hurt is red and orange and fills up until it lands;
 // shots of monsters have a dark rim and a pale heart; gold is always something to pick up.
-// Bosses' stance, hints, event rooms, pack leaders and what talents look like are in boss-art.js.
+// Bosses' stance, hints, event rooms and pack leaders are in boss-art.js.
 (() => {
 'use strict';
 const T = 64, TAU = Math.PI * 2, INK = '#14101d', {ACT, MOBS} = Dungeon;
@@ -22197,7 +21836,7 @@ const good = id => once('good ' + id, () => canvas(32, 32, (c, box) => {
   if (id === 'thuoc') { box(INK, 4, 12, 24, 15); box(INK, 2, 14, 28, 5); box('#474c5e', 5, 13, 22, 13); box('#98a0b2', 6, 14, 8, 9); box('#6a7184', 3, 15, 26, 3); box('#ec8d57', 7, 10, 18, 4); box('#ffcf8f', 9, 10, 6, 2); for (const [x, y] of [[11, 3], [16, 1], [21, 4]]) { box('#e8f4ff', x, y, 2, 3); box('#e8f4ff', x + 1, y + 3, 2, 3); } }
   if (id === 'ao') { box(INK, 6, 5, 20, 23); box(INK, 3, 6, 26, 9); box('#5e789a', 7, 6, 18, 21); box('#5e789a', 4, 7, 24, 7); box('#c6dae6', 8, 7, 7, 14); box('#3e5172', 19, 8, 6, 19); box(INK, 13, 4, 6, 5); box('#f7d76d', 14, 14, 4, 4); box('#253149', 7, 21, 18, 2); }
   if (id === 'com') { box(INK, 9, 5, 14, 4); box(INK, 6, 8, 20, 6); box(INK, 4, 13, 24, 14); box('#ffffff', 10, 6, 12, 4); box('#ffffff', 7, 9, 18, 6); box('#f0ead6', 5, 14, 22, 12); box('#d6cdb8', 21, 12, 5, 13); box('#1d3a2a', 11, 17, 10, 9); box('#2f5a3e', 12, 17, 4, 8); }
-  if (id === 'tai') { box(INK, 5, 5, 22, 23); box('#b93636', 6, 6, 20, 20); box('#df5e45', 7, 7, 4, 18); box('#fcf6e0', 8, 25, 18, 2); box('#f7d76d', 14, 11, 8, 8); box('#b93636', 16, 13, 4, 4); box('#fff4b8', 17, 9, 2, 12); box('#fff4b8', 12, 14, 12, 2); }
+  if (id === 'mai') { box(INK, 3, 15, 26, 13); box('#575a6e', 4, 16, 24, 11); box('#7d8192', 4, 16, 24, 7); box('#a7abb2', 4, 16, 24, 2); box('#52c2e2', 7, 19, 7, 1); box('#a1f0f7', 16, 21, 5, 1); for (let k = 0; k < 11; k++) { box(INK, 5 + k * 2, 12 - k, 5, 6); } for (let k = 0; k < 11; k++) { box(k < 3 ? '#b7874f' : '#c6dae6', 6 + k * 2, 13 - k, 3, 4); if (k > 2) box('#ffffff', 6 + k * 2, 13 - k, 3, 1); } box('#ffcf40', 28, 2, 2, 2); box('#fff4b8', 25, 0, 1, 2); }
   if (id === 'hop') { box(INK, 4, 11, 24, 18); box('#573697', 5, 12, 22, 16); box('#7f4eba', 5, 12, 22, 12); box('#ab77d8', 5, 12, 22, 2); box(INK, 2, 6, 28, 8); box('#7f4eba', 3, 7, 26, 6); box('#ab77d8', 3, 7, 26, 2); box('#dda83b', 14, 7, 4, 21); box('#fff4b8', 14, 7, 1, 21); box(INK, 8, 1, 7, 6); box('#dda83b', 9, 2, 5, 4); box(INK, 17, 1, 7, 6); box('#dda83b', 18, 2, 5, 4); box(INK, 14, 3, 4, 4); box('#f7d76d', 15, 4, 2, 3); box('#fff4b8', 7, 16, 4, 2); box('#fff4b8', 10, 17, 2, 3); box('#fff4b8', 8, 20, 2, 2); box('#fff4b8', 8, 24, 2, 2); }
   if (id === 'co') { box(INK, 7, 3, 5, 27); box('#b7874f', 8, 4, 3, 25); box(INK, 11, 4, 18, 15); box('#5fd35a', 12, 5, 16, 13); box('#a9f59a', 12, 5, 16, 3); box('#2f8a4a', 12, 15, 16, 3); box('#ffffff', 17, 8, 5, 5); }
 }));
@@ -22208,38 +21847,7 @@ const ICON = {
   event: (c, x, y, k) => glyph(c, [' ### ', '#   #', '  ## ', '     ', '  #  '], x, y, '#8df2ff', k),
   shop: (c, x, y, k) => glyph(c, [' ### ', '## ##', '# # #', '## ##', ' ### '], x, y, '#ffe27a', k), chest: (c, x, y, k) => glyph(c, ['#####', '# # #', '#####', '#####'], x, y, '#ffcf40', k)
 };
-// Icons of the talents, 11 x 11 (letters: see PAINT); a dark rim is added round them.
-const PAINT = {k: INK, w: '#ffffff', r: '#df5e45', R: '#93263a', g: '#f7d76d', G: '#af7625', b: '#52c2e2', B: '#2a5f9e', s: '#c6dae6', S: '#5e789a', n: '#7fc75c', N: '#2a7658', t: '#eebc90', T: '#af674b', o: '#f6a53c', h: '#b7874f', H: '#6b4428'};
-const TALENT_ART = {
-  manh: ['...........', '..tt.tt.tt.', '.tttttttttt', '.tTttTttTtt', '.tttttttttt', '.tttTTTTttt', '.tttttttttT', '..tttttttT.', '...ttttTT..', '...rrrrrr..', '...rRRRRr..'],
-  nhanh: ['......ggg..', '.....ggg...', '....ggg....', '...ggg.....', '..gggggg...', '....ggg....', '...ggg.....', '..ggg......', '..gg.......', '.gg........', '.g.........'],
-  mau: ['...........', '..rr...rr..', '.rwrr.rrrr.', '.rwrrrrrrr.', '.rrrrwrrrR.', '.rrrwwwrrR.', '..rrrwrrR..', '...rrrrR...', '....rrR....', '.....R.....', '...........'],
-  giap: ['...........', '.ss.....sS.', '.sss...ssS.', '.sssssssSS.', '..ssgggSS..', '..sssgsSS..', '..ssssSSS..', '..ssssSSS..', '..SSSSSSS..', '..SkSkSkS..', '...........'],
-  chay: ['...hhhh....', '...hhhH....', '...hhhH....', '...hhhH....', '...hhhH....', '.w.hhhhh...', '...hhhhhhh.', 'ww.hhhhhhhH', '...HHHHHHHH', '.w.kkkkkkkk', '...........'],
-  chieu: ['...ggggg...', '..gwwgggg..', '..gwggggg..', '..ggggggG..', '..ggggggG..', '...ggggG...', '....ggG....', '....sss....', '....SSS....', '....sss....', '.....S.....'],
-  hut: ['.ssssssss..', '.sssssssss.', '.sssskssss.', '.sssssssss.', '.wwwwwwwww.', '.......hh..', '.......hH..', '.......hH..', '.......hH..', '.......hH..', '...........'],
-  chi: ['...........', '...wwwww...', '..wwwwwww..', '.wwwbbbwww.', '.wwbbkbbww.', '.wwbkkkbww.', '.wwbbkbbww.', '.wwwbbbwww.', '..wwwwwww..', '...wwwww...', '...........'],
-  no: ['.......o.g.', '......h.o..', '.....h..g..', '....hh.....', '...SSSS....', '..SsSSSS...', '.SsSSSSSB..', '.SSSSSSSB..', '.SSSSSSBB..', '..SSSSBB...', '...BBBB....'],
-  gai: ['.....n.....', '.n...n...n.', '..n.nnn.n..', '...nnnnn...', '..nnwnnnN..', 'nnnwnnnnNNN', '..nnnnnNN..', '...nnnNN...', '..n.nNN.N..', '.n...N...N.', '.....N.....'],
-  doc: ['.....n.....', '.....n.....', '....nnn....', '....nnn....', '...nnnnn...', '..nwnnnnn..', '..nwnnnnN..', '..nnnnnNN..', '..nnnnnNN..', '...nnNNN...', '....NNN....'],
-  nang: ['...........', '.sssssssss.', '.ssssssssS.', '.ssssssssS.', '.SSSSSSSSS.', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '...........'],
-  xu: ['...hhhhh...', '....rrr....', '...hhhhH...', '..hhhghhH..', '.hhhgggHHH.', '.hhhghhhHH.', '.hhhgggHHH.', '.hhhhhgHHH.', '.hhhgggHHH.', '..hhhgHHH..', '...HHHHH...'],
-  phi: ['.........ww', '........wws', '.......wws.', '......wws..', '.....wws...', '.g..wws....', '.gGwws.....', '..gGs......', '..hgGg.....', '.hH.gg.....', 'hH.........'],
-  lai: ['.....n.....', '....nnn....', '...nnnnn...', '..nnnnnnn..', '....nnN....', '....nnN....', '....nnN....', '...........', '.tttttttTT.', '.wwwwrwwww.', '.tttttttTT.'],
-  khien: ['.HHHHHHHHH.', '.HhhghhhhH.', '.HhhghhhhH.', '.HggggggGH.', '.HhhghhhhH.', '.HhhghhhhH.', '.HhhghhhhH.', '..HhghhhH..', '..HhghhH...', '...HghH....', '....HH.....'],
-  bi: ['...bbbb....', '.bb....bb..', 'b........b.', 'b..SSSS..b.', '..SsSSSS...', '..SsSSSB...', '..SSSSSB...', 'b..SSBB..b.', 'b........b.', '.bb....bb..', '...bbbb....'],
-  lieu: ['.....r.....', '....rr.....', '....rrr.r..', '..r.rrrr...', '..rrrorrr..', '.rrrooorrr.', '.rrooooorr.', '.rroggoorr.', '..rogggor..', '...rggor...', '....rrr....'],
-  ne: ['...........', '.b...bb....', '.bb...bb...', '..bb...bb..', '...bb...bb.', '....bb...bb', '...bb...bb.', '..bb...bb..', '.bb...bb...', '.b...bb....', '...........'],
-  cuu: ['...........', '..tt...tt..', '.tttt.tttt.', '.tttt.tttt.', '..tt...tt..', '.bbbb.nnnn.', 'bbbrrbrrnnn', 'bbrrrrrrrnn', 'bbbrrrrrnnn', 'bbbbrrrnnnn', '.bbb.r.nnn.']
-};
-Arena.TALENT_ART = TALENT_ART;
-Object.assign(PAINT, {p: '#ab77d8', P: '#573697'});
-const talentCanvas = id => once('talent ' + id, () => canvas(13, 13, (c, box) => {
-  const rows = TALENT_ART[id] || TALENT_ART.chi, at = (x, y) => rows[y]?.[x] && rows[y][x] !== '.';
-  for (let y = -1; y < 12; y++) for (let x = -1; x < 12; x++) if (at(x, y)) box(PAINT[rows[y][x]], x + 1, y + 1, 1, 1); else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) box(INK, x + 1, y + 1, 1, 1);
-}));
-Arena.talentIcon = id => once('talent url ' + id, () => talentCanvas(id).toDataURL());
-Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, crate, talentCanvas, coin, BITS, OTHER, INK, T, TAU, clamp};
+Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, crate, coin, BITS, OTHER, INK, T, TAU, clamp};
 const COLD = {rim: '#7c1f2e', line: '#ff6a4a', fill: '255, 74, 58'};
 const BOSS_SCALE = 1.62;
 
@@ -22413,9 +22021,7 @@ Object.assign(Arena.prototype, {
       if (p.tankId === 'mob') { if (p.alive) list.push([p.y + (isBossMob ? Math.min(44, p.r * .85) : Math.min(26, p.r * .9)), () => this.dungeonMob(p, i, t, dt)]); return; }
       if (!p.alive) { list.push([p.y + 10, () => this.dungeonFallen(p, i, me, t)]); return; }
       list.push([p.y + 17, () => {
-        this.dungeonOrbs(p, s, t, false);
         this.tank(p, i, i === me, s.phase === 'countdown', t, dt);
-        this.dungeonOrbs(p, s, t, true);
         if (i !== me && s.phase !== 'countdown') this.outlined(p.name, Math.round(p.x), Math.round(p.y) + 31, '#a9f0ff', 9);
         if (!p.air && this.waterCells.length && this.landAt(Math.floor(p.x / T), Math.floor(p.y / T)) === 'w') this.wade(p, t);
       }]);
@@ -22481,18 +22087,6 @@ Object.assign(Arena.prototype, {
     if (o.k) Arena.drawHeart(c, x, y + bob, true);
     else c.drawImage(coin(Math.floor(t * 9 + o.id) % 4), x - 7, y - 7 + bob);
   },
-  // Bi Sắt: iron balls round the hero, the far half behind.
-  dungeonOrbs(p, s, t, front) {
-    const c = this.ctx;
-    for (let k = 0; k < (p.orbs || 0); k++) {
-      const q = Dungeon.orbAt(p, k, this.dgTime);
-      if (q.y > p.y !== front) continue;
-      const x = Math.round(q.x), y = Math.round(q.y);
-      c.fillStyle = 'rgba(8,6,16,.35)'; c.fillRect(x - 6, y + 10, 12, 4);
-      c.fillStyle = INK; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill(); c.fillStyle = '#5e789a'; c.beginPath(); c.arc(x, y, 7.5, 0, TAU); c.fill(); c.fillStyle = '#c6dae6'; c.beginPath(); c.arc(x - 2, y - 2, 3, 0, TAU); c.fill();
-    }
-  },
-
   // A boss that has just lost: it stands there shaking and flashing until it bursts.
   dungeonDying(q) {
     const art = sheetOf(q.kind), c = this.ctx;
@@ -22710,18 +22304,6 @@ Object.assign(Arena.prototype, {
   // ---- On top of the picture: boss bar, titles --------------------------------------------------------
   dungeonHud(s, me, t, dt) {
     const c = this.ctx, dg = s.dg, meP = s.players[me], HW = this.hudW, X = HW / 2, low = this.hudH - 576, {x: TX, w: TW, y: TY} = this.top;
-    // The talents you have, top left. A phone has your cards there: it lists them when the game is paused.
-    if (meP?.perks?.length && !this.pad) {
-      const count = new Map();
-      for (const id of meP.perks) count.set(id, (count.get(id) || 0) + 1);
-      let k = 0;
-      for (const [id, n] of count) {
-        const x = 14 + k % 6 * 36, y = 14 + Math.floor(k++ / 6) * 36;
-        c.fillStyle = 'rgba(20, 16, 29, .72)'; c.fillRect(x - 3, y - 3, 32, 32);
-        c.drawImage(talentCanvas(id), x, y, 26, 26);
-        if (n > 1) this.outlined('x' + n, x + 27, y + 27, '#ffe27a', 11, 'right');
-      }
-    }
     if (s.phase === 'countdown') {
       const floor = Dungeon.FLOORS[dg.floor - 1];
       c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, low + 386, HW, 78);
@@ -22853,11 +22435,8 @@ Object.assign(Arena.prototype, {
         return true;
       }
       case 'guc': play('guc'); spray(16, ['#ff6a5a', '#ffb0a0', '#ffffff'], 130); if (mine) shake(.4); return true;
-      case 'tai': if (mine) play('tai'); spray(18, ['#ffe27a', '#ffffff', '#ffcf40'], 120, 3, .6, 60); return true;
-      case 'ne': say('NÉ!', '#8df2ff', .7); if (mine) play('ne'); return true;
+      case 'thuong': if (mine) play('tai'); if (item) say(String(item).slice(0, 24), '#a9f59a', 1.6); spray(18, ['#ffe27a', '#ffffff', '#ffcf40'], 120, 3, .6, 60); return true;
       case 'giap': spray(4, ['#ffffff', '#c6dae6'], 130, 3, .16); if (!this.plateAt || performance.now() - this.plateAt > 260) { this.plateAt = performance.now(); say('GIÁP!', '#c6dae6', .5); play('giapKeng'); } return true;
-      case 'gai': spray(14, ['#a9f59a', '#ffffff'], 210, 3, .2); return true;
-      case 'chi': { const n = this.tracks[player]?.number; if (n) { n.color = '#ffcf40'; n.ttl = .9; } spray(6, ['#ffcf40', '#ffffff'], 170, 3, .2); return true; }
       case 'boom': this.blast('lua', x, y, item === 'thung' ? Dungeon.RULES.barrel.radius : 84); if (item === 'thung') spray(12, WOOD, 230, 5, .55, 90, 520); play('no'); shake(item === 'thung' ? .45 : .3); return true;
       case 'choang': play('choang'); if (MOBS[p?.kind]?.big) say('CHOÁNG!', '#ffcf40', 1); return true;
       case 'goi': play('goi'); return true;
@@ -22901,8 +22480,8 @@ Object.assign(Arena.prototype, {
 </script>
 <script>
 // Hầm Ngục, the deep part of the picture: a boss's stance and hints, what its weakness looks like
-// on the ground, pack leaders, event rooms, and what talents do when they go off. Part of Arena;
-// loaded after dungeon-art.js and blast-art.js. Rules are in bosses.js and talents.js.
+// on the ground, pack leaders and event rooms. Part of Arena; loaded after dungeon-art.js and
+// blast-art.js. Rules are in bosses.js.
 //
 // Colours keep their meaning: red and orange hurt you, cyan and blue-white are yours, gold pays.
 (() => {
@@ -22911,52 +22490,11 @@ const {canvas, once, glyph, crown, sheetOf, BITS, OTHER, INK, T, TAU, clamp} = A
 const roll = (lo, hi) => lo + Math.random() * (hi - lo);
 const AURA = {nhanh: '#7fd6ff', day: '#c6dae6', nobung: '#ff8a3a', bay: '#d08cff', khat: '#ff4a5a'};
 
-// ---- Icons of the new talents (11 x 11, letters as in dungeon-art.js) ------------------------------
-Object.assign(Arena.TALENT_ART, {
-  hoi: ['..wwwwwww..', '.wwwwwwwww.', '.wkwkwkwkw.', '.wwkwwwkww.', '.wkwkwkwkw.', '.wwwwwwwww.', '..wwwkwww..', '...wwwww...', '...wkwkw...', '.g...g...g.', 'ggg.ggg.ggg'],
-  dich: ['....n......', '...nnn.....', '...nnn...n.', '..nwnnn.nnn', '..nwnnn.nnn', '..nnnnN.nnN', '...nnN...N.', '.n.........', 'nnn....n...', 'nnN...nnn..', '.N.....N...'],
-  gian: ['...rrrrr...', '..rrrrrrr..', '.rkrrrrrkr.', '.rrkrrrkrr.', '.rrwkrkwrr.', '.rrwwrwwrr.', '.rrrrrrrrR.', '.rrkkkkkrR.', '.rkwwwwwkR.', '..rkkkkkR..', '...RRRRR...'],
-  dau: ['.......o...', '......oo...', '......ogo..', '......ggo..', '.....SgSS..', '....SSSSS..', '.ss.sSSSSB.', '..sssSSSSB.', '...ssSSSSB.', '....SSSSBB.', '....BBBBBB.'],
-  loc: ['....hhh....', '.....r.....', '....hhH....', '...hhhhH...', '..hhgghhH..', '..hhghhhH..', '..hhgghhH..', 'gg.HHHHH...', 'GGg....ggg.', 'gggg..GGGGg', 'GGGG..ggggg'],
-  say: ['.ggggggggg.', '.grrrrrrrG.', '.grwrrrrrG.', '.ggrrrrrGG.', '..gggggGG..', '...gggGG...', '.....g.....', '.....G.....', '.....G.....', '...gggGG...', '..ggggGGG..'],
-  doi: ['..rr.....gg', '.rwrr...gg.', 'rwrrr..gg..', 'rrrrr.ggggg', 'rrrrR...gg.', '.rrrR..gg..', '..rR..gg...', '..R..gg....', '....gg.....', '....g......', '...........'],
-  gom: ['rrr.ggg.bbb', 'rrr.ggg.bbb', 'rrR.ggG.bbB', '...........', 'nnn.ooo.sss', 'nnn.ooo.sss', 'nnN.ooG.ssS', '...........', 'ttt.www.hhh', 'ttt.www.hhh', 'ttT.wws.hhH'],
-  lan: ['......o.g..', '.....h.o...', '....hh.....', '..SSSSS....', '.SsSSSSS...', '.SsSSSSB..b', '.SSSSSSB..b', '.SSSSSBB.bb', '..SSBBB.bb.', '.......bb..', 'bbbbbbbb...'],
-  nay: ['SSSSSSSSSSS', 'sssssssssss', '....gg.....', '...g..g....', '...g...g...', '..g.....g..', '..g......g.', '.g......ooo', '.g......owo', 'g.......ooo', '...........'],
-  vien: ['.....w.....', '....gwG....', '...ggwGG...', '...ggwGG...', '...ggwGG...', '...hhhHH...', '...ggwGG...', '...ggwGG...', '...ggwGG...', '...GGGGG...', '..RRRRRRR..'],
-  chan: ['....sss....', '....shS....', '.....h.....', '.....h.....', '..b..h..b..', '...b.w.b...', '....www....', '.hhhhwhhhh.', 'hkhkhwhkhkh', 'HHkHHkHHkHH', '.H.HkHkH.H.'],
-  san: ['.....r.....', '...rrrrr...', '..r..r..r..', '.r.......r.', '.r..www..r.', 'rrr.wkw.rrr', '.r..www..r.', '.r.......r.', '..r..r..r..', '...rrrrr...', '.....r.....'],
-  lao: ['.h...h...h.', '.h...h...h.', '.h...h...h.', '.h...h...h.', '.h..sss..h.', 'sss.sss.sss', 'sss.sws.sss', 'sws..w..sws', '.w.......w.', '...........', '.o.o.o.o.o.'],
-  che: ['sss.....sss', '.k.......k.', '.SSS...SSS.', '...SbbbS...', '..SbwbbBS..', '..SbbbbBS..', '...SBBBS...', '....rrr....', '...orrro...', '....ogo....', '.....o.....'],
-  sac: ['....sss....', '.sssssssss.', '.sSSSSSSSs.', '.sSnnnnnSs.', '.sSnngnnSs.', '.sSnggnnSs.', '.sSngggnSs.', '.sSnnggnSs.', '.sSnngnnSs.', '.sSSSSSSSs.', '.sssssssss.'],
-  tia: ['....bb.....', '...wb......', '..wbb......', '.wbbbbb....', '...wbb..b..', '..wbb..bb..', '..wb..wbbb.', '.wb....wb..', '.w....wb...', '......w....', '...........'],
-  loc3: ['...wwwww...', '.ww.....ww.', 'w..bbbbb..w', '..b.....b..', '.b..www..b.', '.b.w...w...', '.b.w.w.....', '..b.ww...b.', '...b...bb..', '.....bb....', '...........'],
-  bong: ['....PPP....', '...PPPPP...', '...PwPwP...', '...PPPPP...', '..PPPPPPP..', '.PPPPPPPPss', '.PPPPPPPhs.', '.P.PPPP.h..', '...PPPP....', '..PP..PP...', '..P....P...'],
-  lanh: ['.....b.....', '....bbb....', '....bbb....', '...bbbbb...', '..bwbbbbb..', '..bwbbbbB..', '.bbwbbbbBB.', '.bbbbbbbBB.', '..bbbbbBB..', '...bbBBB...', '...........'],
-  kim: ['..hhhhhhh..', '.hhhhhhhhH.', '.hwwhhwwhH.', '.hwkhhwkhH.', '.hhhhhhhhH.', '.hkkkkssssw', '.hkkkkssssw', '.hkkkkssssw', '..hhhhhhH..', '...HHHHH...', '...........'],
-  dai: ['.hhhhhhhhh.', '.HHHHhHHHH.', '..w..h..w..', '..w..w..w..', '..w..w..w..', '..w.rrr.w..', '..w.rwr.w..', '..wrrrrrw..', '....rRr....', '....r.r....', '....r.r....'],
-  khoan: ['...SSSSS...', '...sSSSS...', '..sssssss..', '...wsSSS...', '...SSwsS...', '....wsSS...', '....SSw....', '....wsS....', '.....S.....', '.h.h.w.h.h.', 'HHHHHkHHHHH'],
-  nut: ['..........g', '.........gg', 'hhhhhh..gg.', 'hhhhk..hhhh', 'HHHkoohhhhh', 'hhkoookhhhh', 'hhhkoookHHH', 'hhhhkookhhh', 'HHHhhkokhhh', 'hhhhhhkHHHH', 'HHHHHHHHHHH'],
-  gop: ['.sssssssss.', '.sSSSSSSSs.', '.sSSSgSSSs.', '.sSSSgSSSs.', '.sSgggggSs.', '.sSSSgSSSs.', '.sSSSgSSSs.', '..sSSSSSs..', '..sSSSSSs..', '...sSSSs...', '....sss....'],
-  hiep: ['..ggggggg..', '.gbbbbbbbG.', '.gbbbwbbbG.', '.gbbwwwbbG.', '.gbbbwbbbG.', '..gbbbbbG..', '...ggGGG...', '..t.....t..', '.ttt...ttt.', '.rrr...nnn.', '.rRr...nNn.'],
-  them: ['...ggg.....', '..g...g....', '..g...g....', '...ggg.....', '.......bbb.', '......b...b', '.nnn..b...b', 'n...n..bbb.', 'n...n......', '.nnn.......', '...........'],
-  ve: ['...........', '....gg.....', '...gg......', '..ggggggg..', '.ggggggggg.', '..ggg...ggG', '...gg....gG', '....gg...gG', '........ggG', '...ggggggG.', '...GGGGGG..'],
-  quay: ['...nnnnn.n.', '..nn...nnn.', '.nn....nnn.', '.n.........', 'n....g....n', 'n...ggg...n', 'n....g....n', '.........n.', '.NNN....nn.', '.NNN...nn..', '.N.NNNNN...'],
-  vet: ['..hhh......', '..hhH......', '..hhH......', '..hhhhh....', '..hhhhhH...', '..HHHHHH...', '.nnnnnnnnn.', 'nnwnnnnnnnn', 'nnnnnnNnnnN', '.nN.nN..nN.', '..n..n.....'],
-  bung: ['...nnnnn...', '..nwnnnnn..', '.nwnnnnnnn.', '.nnkknkknN.', 'nnnnnnnnnNN', 'nkkkkkkkkkN', 'nkrrwrrwrkN', 'nkrrrrrrrkN', '.nkrrrrrkN.', '..nkkkkkN..', '...NNNNN...'],
-  bua: ['...........', '.rrrrrrrrr.', '.roooooorR.', '.roggoorrR.', '.rrrrrrrRR.', '.RRRRRRRRR.', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '....HHH....'],
-  than: ['...hhhh....', '...hhhH....', '...hhhH....', '...hhhhh...', '...hhhhhhh.', '...HHHHHHHH', '...kkkkkkkk', '.o.oogoogo.', 'oogoggoggoo', '.ogooogooo.', '..o..o..o..'],
-  mai: ['.....b.....', '..b..bb.b..', '..bb.bB.bB.', '..bBbbBbbB.', '..ooooooo..', '.ooggooooR.', '.ogoooooRR.', 'ooooooooRRR', '.RRRRRRRRR.', '...........', '...........'],
-  rinh: ['..rr...rr..', '.rr.....rr.', '.rr.....rrR', '.rrr...rrrR', '.rrrr.rrrRR', '..rrrrrrRR.', '..rwrrrrRR.', '...rrrrRR..', '....rrR....', '....rrR....', '....RRR....'],
-  to: ['w....w....w', '.w...w...w.', '..wwwwwww..', '..ww.w.ww..', '..w.www.w..', 'wwwwwwwwwww', '..w.www.w..', '..ww.w.ww..', '..wwwwwww..', '.w...w...w.', 'w....w....w'],
-  mat: ['...........', '.rr.....rr.', '.rw.....rw.', '...rr.rr...', '...rw.rw...', 'rr.......rr', 'rw.......rw', '..rrr.rrr..', '..rrw.rrw..', '..rrr.rrr..', '...........']
-});
-
 // ---- Things that lie on the ground ------------------------------------------------------------------
 // Pixel flames for a burning patch: 6 frames, seen from above and in front.
-const FLAME = {lua: ['#5e2028', '#b93a1c', '#ee6a1c', '#ffb53c', '#fff2b0'], than: ['#1b2f6b', '#2a6fd6', '#4fc4fa', '#b8f2ff', '#ffffff']};
-const tongue = (look, f, h) => once('flame ' + look + f + h, () => canvas(16, h + 3, (c, box) => {
-  const ramp = FLAME[look];
+const FLAME = ['#5e2028', '#b93a1c', '#ee6a1c', '#ffb53c', '#fff2b0'];
+const tongue = (f, h) => once('flame ' + f + '.' + h, () => canvas(16, h + 3, (c, box) => {
+  const ramp = FLAME;
   for (let y = 0; y < h; y++) {
     const u = y / h, wave = Math.sin(u * 5 + f * 1.05) * (1.8 * (1 - u)), w = Math.max(1, Math.round(6.4 * Math.sin(Math.min(1, u * 1.25 + .06) * Math.PI * .62)));
     const x = Math.round(8 + wave);
@@ -22987,33 +22525,24 @@ const web = r => once('web ' + r, () => canvas(r * 2 + 8, r * 2 + 8, c => {
 }));
 
 Object.assign(Arena.prototype, {
-  // Marks of the bosses and of talents. True when this one was drawn here.
+  // Marks of the bosses. True when this one was drawn here.
   bossMark(m, s, t, k) {
     const c = this.ctx, x = Math.round(m.x), y = Math.round(m.y);
-    if (m.k === 'lua' || m.k === 'than') {
+    if (m.k === 'lua') {
       const r = Math.round(m.r), fade = Math.min(1, m.t * 7), left = m.d - m.t, el = burnt(r);
       c.globalAlpha = .8 * Math.min(1, left * 2); c.drawImage(el, x - (el.width >> 1), y - (el.height >> 1)); c.globalAlpha = 1;
-      if (m.k === 'lua' && left > .3) {   // yours is safe to walk through, this one is not
+      if (left > .3) {
         c.save(); c.strokeStyle = 'rgba(255, 106, 74, .85)'; c.lineWidth = 2; c.setLineDash([8, 5]); c.lineDashOffset = -t * 22; c.beginPath(); c.ellipse(x, y, r + 2, (r + 2) * .82, 0, 0, TAU); c.stroke(); c.restore();
       }
       const n = Math.max(5, Math.round(r / 7));
       for (let q = 0; q < n; q++) {
         const a = q * 2.399 + m.id, d = r * .82 * Math.sqrt((q + .5) / n), h = Math.round((14 + 11 * ((q * 7 + m.id) % 5) / 4) * fade * Math.min(1, left * 2.4 + .15));
         if (h < 5) continue;
-        const f = Math.floor(t * 11 + q * 1.7) % 6, art = tongue(m.k, f, h);
+        const f = Math.floor(t * 11 + q * 1.7) % 6, art = tongue(f, h);
         c.drawImage(art, Math.round(x + Math.cos(a) * d) - 8, Math.round(y + Math.sin(a) * d * .8) - h + 2);
       }
-      if (!this.reduced && Math.random() < .16) this.particles.push({x: x + roll(-r, r) * .7, y: y + roll(-r, r) * .5, vx: roll(-14, 14), vy: -46, ttl: .5, life: .5, ramp: FLAME[m.k].slice().reverse(), color: '#fff', size: 3});
+      if (!this.reduced && Math.random() < .16) this.particles.push({x: x + roll(-r, r) * .7, y: y + roll(-r, r) * .5, vx: roll(-14, 14), vy: -46, ttl: .5, life: .5, ramp: FLAME.slice().reverse(), color: '#fff', size: 3});
       return true;
-    }
-    if (m.k === 'vet') {
-      const fade = Math.min(1, (m.d - m.t) * 1.6, m.t * 8), r = m.r;
-      c.save(); c.translate(x, y); c.globalAlpha = .8 * fade;
-      c.fillStyle = '#2a7658'; c.fillRect(-r, -6, r * 2, 14); c.fillRect(-r + 6, -11, r * 2 - 12, 23);
-      c.fillStyle = '#7fc75c'; c.fillRect(-r + 3, -5, r * 2 - 6, 10); c.fillRect(-r + 9, -9, r * 2 - 18, 18);
-      c.fillStyle = '#c0e97c'; for (let q = 0; q < 4; q++) { const u = Math.sin(m.id + q * 2.1); c.fillRect(Math.round(u * r * .6), -6 + q * 4, 6, 2); }
-      c.fillStyle = '#f2ffc8'; c.fillRect(-r + 10, -7, 6, 2);
-      c.restore(); return true;
     }
     if (m.k === 'luoi') {
       const el = web(Math.round(m.r)), grow = Math.min(1, m.t * 5);
@@ -23208,8 +22737,8 @@ Object.assign(Arena.prototype, {
   },
 
   // ---- Events ---------------------------------------------------------------------------------------
-  // Slashes, webs and falling spears of talents: short, drawn over everything on the ground.
-  flash(look, x, y, r, extra = {}) { (this.flashes ??= []).push({look, x, y, r, t: 0, d: {chem: .34, to: .5, lao: .2, tia: .28, vong: .34}[look] || .3, seed: Math.random() * 9, ...extra}); if (this.flashes.length > 40) this.flashes.shift(); },
+  // A ring that opens and thins out, drawn over everything on the ground.
+  ringOut(x, y, r, {color = '#8df2ff'} = {}) { (this.flashes ??= []).push({x, y, r, t: 0, d: .34, color}); if (this.flashes.length > 40) this.flashes.shift(); },
   drawFlashes(dt, inView) {
     const c = this.ctx;
     if (!this.flashes?.length) return;
@@ -23217,16 +22746,9 @@ Object.assign(Arena.prototype, {
     for (const f of this.flashes) {
       if (!inView(f.x, f.y, f.r + 200)) continue;
       const k = f.t / f.d, x = Math.round(f.x), y = Math.round(f.y);
-      if (f.look === 'chem') {   // a full turn of the blade: two crescents that chase each other
-        const turn = f.seed + k * 7.4;
-        for (const off of [0, Math.PI]) { this.cut(x, y, turn + off, 1 - k, {r: f.r, thick: Math.max(12, f.r * .24), half: 1.3, squash: .86, turn: 1, tone: 'lam'}); this.trail(x, y, f.r * .68, turn + off + .5, 1.2, 4, 'thep', {squash: .86}); }
-      } else if (f.look === 'to') { const el = web(Math.max(18, Math.round(f.r))); c.save(); c.globalAlpha = 1 - k; c.translate(x, y); c.scale(.6 + .5 * Math.min(1, k * 4), .6 + .5 * Math.min(1, k * 4)); c.drawImage(el, -el.width / 2, -el.height / 2); c.restore(); }
-      else if (f.look === 'lao') {   // a spear out of the sky
-        const y1 = y - 260 * (1 - Math.min(1, k * 1.3));
-        c.fillStyle = INK; c.fillRect(x - 3, y1 - 62, 6, 50); c.fillStyle = '#b7874f'; c.fillRect(x - 2, y1 - 62, 4, 50); c.fillStyle = INK; c.fillRect(x - 6, y1 - 16, 12, 12); c.fillStyle = '#c6dae6'; c.fillRect(x - 5, y1 - 15, 10, 8); c.fillRect(x - 3, y1 - 8, 6, 5); c.fillRect(x - 1, y1 - 4, 2, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 5, y1 - 15, 3, 7);
-      } else if (f.look === 'tia') {   // lightning from one body to the next
-        this.bolt(f.x, f.y - 12, f.x1, f.y1 - 12, 'dien', f.seed + Math.floor(f.t * 26), k < .5 ? 3 : 1);
-      } else if (f.look === 'vong') { const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5); c.fillStyle = f.color || '#8df2ff'; for (let q = 0; q < n; q++) { const a = q / n * TAU, w = Math.max(1, Math.round(4 * (1 - k))); c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); } }
+      const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5), w = Math.max(1, Math.round(4 * (1 - k)));
+      c.fillStyle = f.color;
+      for (let q = 0; q < n; q++) { const a = q / n * TAU; c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); }
     }
   },
   bossBurst({x, y, type, player, item}, p, mine) {
@@ -23238,42 +22760,26 @@ Object.assign(Arena.prototype, {
     switch (type) {
       case 'vothe':   // the big moment: everything stops, white, then it lies there
         play('vothe'); shake(1); this.halt = calm ? 0 : .12; this.white = calm ? 0 : .16;
-        this.blast('vo', x, y - 30, 120, {tone: ['#c6eaff', '#ffcf40']}); this.flash('vong', x, y, 210, {color: '#fff2c8'}); spray(26, ['#ffffff', '#c6eaff', '#ffcf40'], 330, 5, .8, 120, 480);
+        this.blast('vo', x, y - 30, 120, {tone: ['#c6eaff', '#ffcf40']}); this.ringOut(x, y, 210, {color: '#fff2c8'}); spray(26, ['#ffffff', '#c6eaff', '#ffcf40'], 330, 5, .8, 120, 480);
         say('VỠ THẾ!', '#fff2c8', 1.5, 120); return true;
-      case 'nutthe': play('nutthe'); shake(.45); this.flash('vong', x, y, 130, {color: '#c6eaff'}); spray(14, ['#ffffff', '#c6eaff', '#6fb7e8'], 260, 4, .5, 60, 380); say('ĐÚNG BÀI!', '#c6eaff', 1, 104); return true;
-      case 'nesat': if (mine) { play('nesat'); this.ghost = {x, y, t: .3}; } this.flash('vong', x, y, 46, {color: '#8df2ff'}); say('NÉ SÁT!', '#8df2ff', .8); return true;
-      case 'qday': if (mine) { play('qday'); say('Q SẴN SÀNG', '#ffe27a', .8, 48); } this.flash('vong', x, y, 34, {color: '#ffe27a'}); return true;
+      case 'nutthe': play('nutthe'); shake(.45); this.ringOut(x, y, 130, {color: '#c6eaff'}); spray(14, ['#ffffff', '#c6eaff', '#6fb7e8'], 260, 4, .5, 60, 380); say('ĐÚNG BÀI!', '#c6eaff', 1, 104); return true;
+      case 'nesat': if (mine) { play('nesat'); this.ghost = {x, y, t: .3}; } this.ringOut(x, y, 46, {color: '#8df2ff'}); say('NÉ SÁT!', '#8df2ff', .8); return true;
+      case 'qday': if (mine) { play('qday'); say('Q SẴN SÀNG', '#ffe27a', .8, 48); } this.ringOut(x, y, 34, {color: '#ffe27a'}); return true;
       case 'vomai': play('voda'); spray(34, ['#a1f0f7', '#52c2e2', '#ffffff'], 340, 6, .9, 180, 560); say('VỠ MAI!', '#a1f0f7', 1.4, 150); return true;
       case 'hut': play('hut'); return true;
       case 'nuot': play('nuot'); return true;
       case 'xiu': play('xiu'); shake(.4); this.blast('gam', x, y, 120, {tone: ['#d6d9d8', '#a1f0f7']}); for (let k = 0; k < (calm ? 6 : 22); k++) this.particles.push({x: x + roll(-40, 40), y: y - roll(0, 60), vx: roll(-30, 30), vy: -roll(60, 170), ttl: roll(.6, 1.1), life: 1, ramp: ['#ffffff', '#e8f4ff', '#b8c6da', '#8792ac'], color: '#fff', size: 7, drag: 1.4}); return true;
-      case 'thu': play('thu'); this.flash('vong', x, y, 70, {color: '#ff8a5a'}); return true;
+      case 'thu': play('thu'); this.ringOut(x, y, 70, {color: '#ff8a5a'}); return true;
       case 'cheo': play('cheo'); return true;
       case 'dut': play('dut'); shake(.7); spray(18, ['#ffffff', '#d3d0de'], 240, 3, .7, 60, 260); return true;
       case 'hoada': play('hoada'); shake(.3); this.blast('bui', x, y + 10, 90, {tone: 'hamda'}); return true;
       case 'da': play('da'); spray(6, ['#d6d9d8', '#a7abb2', '#575a6e'], 200, 4, .4, 80, 520); return true;
       case 'voda': play('voda'); shake(.7); this.blast('vo', x, y - 20, 104, {tone: ['#a7abb2', '#6cbf98']}); spray(24, ['#d6d9d8', '#a7abb2', '#575a6e'], 330, 6, .8, 170, 560); return true;
       case 'nutdat': this.blast('bui', x, y, 40, {heavy: true}); return true;
-      case 'doithe': if (mine) play('doithe'); return true;
-      case 'datbom': (this.bombs ??= []).push({x, y, t: .55}); if (mine) play('dot'); return true;
       case 'haulanh': say('HẠ ĐẦU ĐÀN!', '#ffcf40', 1.1, 52); play('haulanh'); this.blast('vo', x, y - 6, 46, {tone: BITS[p?.kind] || BITS.cung}); return true;
       case 'chuoi': say('CHUỖI ×' + (+item || 8) + ' · thêm xu', '#ffcf40', 1.1, 52); play('chuoi'); return true;
       case 'cuunguoi': { const who = Dungeon.FOLK[item]; play('cuunguoi'); say((who?.name || 'Người lạ') + ': cảm ơn!', '#a9f59a', 3, 110); this.news = {t: 5, text: (who?.name || '') + ' ' + (who?.gift || '')}; this.blast('co', x, y, 90); return true; }
       case 'ruongdoi': play('ruongdoi'); shake(.4); say('RƯƠNG CÓ RĂNG!', '#ff9a7a', 1.4, 60); this.blast('bui', x, y, 60); return true;
-      case 'tia': { const [x1, y1] = String(item).split(':').map(Number); if (Number.isFinite(x1) && Number.isFinite(y1)) this.flash('tia', x, y, 60, {x1, y1}); play('tia'); return true; }
-      case 'tl': {
-        const [look, size] = String(item).split(':'), r = clamp(+size || 40, 10, 240);
-        if (look === 'lua' || look === 'no') { this.blast('lua', x, y, r); play('no'); shake(.16); }
-        else if (look === 'dien') { this.blast('dien', x, y, r); }
-        else if (look === 'chem') { this.flash('chem', x, y, r); play('spin'); }
-        else if (look === 'dat') { this.blast('bui', x, y, r, {heavy: true}); play('dap'); shake(.2); }
-        else if (look === 'lao') { this.flash('lao', x, y, r); this.blast('bui', x, y, r, {wait: .13, heavy: true}); play('roi'); }
-        else if (look === 'to') { this.flash('to', x, y, r); play('to'); }
-        else if (look === 'doc') { this.blast('tan', x, y, r, {tone: ['#7fc75c']}); }
-        else if (look === 'bui') { this.blast('bui', x, y, r, {heavy: true}); play('dap'); }
-        else if (look === 'co') { this.blast('trung', x, y - 6, 34, {color: '#ffcf40'}); this.flash('vong', x, y, 40, {color: '#ffcf40'}); shake(.2); }
-        return true;
-      }
       case 'mua': if (Dungeon.GOODS[item]?.event || this.s.shop.some(g => Dungeon.GOODS[g.id].event && Math.hypot(g.x - x, g.y - y) < 2)) {
         const g = this.s.shop.find(q => Math.hypot(q.x - x, q.y - y) < 2);
         if (g?.id === 'tay' && mine) this.traded = this.s.dg.run * 10 + this.s.dg.floor;
@@ -23283,17 +22789,6 @@ Object.assign(Arena.prototype, {
     }
     return false;
   },
-  // Bombs of Lăn Để Bom, ticking where the hero rolled from.
-  drawBombs(dt, t) {
-    if (!this.bombs?.length) return;
-    const c = this.ctx;
-    this.bombs = this.bombs.filter(b => (b.t -= dt) > 0);
-    for (const b of this.bombs) {
-      const x = Math.round(b.x), y = Math.round(b.y), on = Math.floor(b.t * 16) % 2;
-      c.fillStyle = 'rgba(8,6,16,.4)'; c.fillRect(x - 8, y + 6, 18, 5); c.fillStyle = INK; c.beginPath(); c.arc(x, y, 10, 0, TAU); c.fill(); c.fillStyle = on ? '#ff6a4a' : '#474c5e'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = on ? '#ffe0a0' : '#98a0b2'; c.fillRect(x - 5, y - 5, 4, 3);
-      c.fillStyle = '#b7874f'; c.fillRect(x + 4, y - 13, 3, 6); c.fillStyle = on ? '#ffffff' : '#ffcf40'; c.fillRect(x + 5, y - 17, 4, 4);
-    }
-  }
 });
 
 // The sheet of the people of the inn.
@@ -25273,11 +24768,10 @@ Arena.camp = {thing, statue, loaded, keep};
 // The boards and counters of the inn as HTML, and the receipt after a run. Nothing here changes the
 // journey: buttons carry data-do="..." and app.js does it. See camp.js, journey.js.
 (() => {
-const {TALENTS, MEALS, TIERS, PAIRS} = DungeonTalents, {DEFS, FLOORS, DEEDS} = DungeonBosses, J = Journey;
-const NAMES = {bep: 'Bác Bếp Mập', tho: 'Cô Thợ Rèn', thu: 'Thằng Bé Chăn Thú'}, HOME = {bep: 'Bếp đỏ lửa lại: ăn một món trước khi đi.', tho: 'Xưởng mở cửa: rèn Tài Lẻ mới bằng Đồng Cổ.', thu: 'Chuồng thú mở cửa: nuôi một con đi theo bạn.'};
+const {MEALS, TIERS} = DungeonPrep, {DEFS, FLOORS, DEEDS} = DungeonBosses, J = Journey;
+const NAMES = {bep: 'Bác Bếp Mập', tho: 'Cô Thợ Rèn', thu: 'Thằng Bé Chăn Thú'}, HOME = {bep: 'Bếp đỏ lửa lại: ăn một món trước khi đi.', tho: 'Lò rèn đỏ lửa lại. Ghé xưởng nói chuyện với cô ấy.', thu: 'Chuồng thú mở cửa: nuôi một con đi theo bạn.'};
 const url = (key, make) => cache[key] ??= (make()?.toDataURL() || ''), cache = {};
 const pic = (src, cls = '') => src ? '<img alt="" class="px ' + cls + '" src="' + src + '">' : '';
-const icon = id => pic(Arena.talentIcon(id));
 const trophy = (kind, stone) => pic(url('t' + kind + stone, () => Arena.camp.statue(kind, stone)?.el), 'boss');
 const thing = name => pic(url('d' + name, () => Arena.camp.thing(name)?.el));
 function sheetCell(key, id, col) {
@@ -25348,11 +24842,11 @@ function levels(j) {
 
 function bosses(j) {
   return '<div class="inn-grid two">' + J.BOSSES.map(id => {
-    const m = j.met[id], d = DEFS[id], floor = FLOORS.findIndex(p => p.includes(id)) + 1, relics = Object.values(TALENTS).filter(t => t.boss === id);
+    const m = j.met[id], d = DEFS[id], floor = FLOORS.findIndex(p => p.includes(id)) + 1;
     if (!m) return card(trophy(id, true), '???', 'Ở tầng ' + floor + '. Bạn chưa gặp.', '', 'dim');
     const medals = '<span class="medals">' + DEEDS.slice(1).map((q, k) => '<i class="' + (m.bits >> k + 1 & 1 ? 'on' : '') + '" title="' + q.name + ': ' + q.text + '">' + q.name + '</i>').join('') + '</span>';
     return card(trophy(id, !m.won), d.name + ' <small>' + d.title + '</small>', '<b class="tip">Bài:</b> ' + d.tip,
-      (m.won ? '<p class="note">Hạ ' + m.won + ' lần · nhanh nhất ' + mmss(m.secs) + '</p>' + medals + '<p class="note">Di vật: ' + relics.map(t => '<b>' + t.name + '</b>').join(', ') + '</p>' : '<p class="note bad">Tầng ' + floor + ' · gặp ' + m.seen + ' lần, chưa hạ được</p>'));
+      (m.won ? '<p class="note">Hạ ' + m.won + ' lần · nhanh nhất ' + mmss(m.secs) + '</p>' + medals : '<p class="note bad">Tầng ' + floor + ' · gặp ' + m.seen + ' lần, chưa hạ được</p>'));
   }).join('') + '</div><p class="note">' + DEEDS.slice(1).map(q => '<b>' + q.name + '</b>: ' + q.text.toLowerCase()).join(' · ') + '</p>';
 }
 
@@ -25369,13 +24863,6 @@ function kitchen(j) {
     const open = J.mealOpen(j, id), on = j.meal === id;
     return card(dish(id), m.name, '<b class="good">' + m.good + '</b><br><b class="bad">' + m.bad + '</b>', open ? '<button type="button" data-do="an" data-id="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Đang chọn' : 'Ăn món này') + '</button>' : buy(j, 'mon', id, m.cost), (on ? 'on' : '') + ' plain');
   }).join('') + '</div>';
-}
-
-function forge(j) {
-  const list = Object.keys(TALENTS).filter(id => TALENTS[id].cost);
-  return purse(j) + '<p>Rèn xong thì Tài Lẻ đó có thể xuất hiện dưới hầm. Thêm cách chơi, không thêm máu.</p><div class="inn-grid two">' + list.map(id => { const t = TALENTS[id], got = j.open.includes(id), mates = PAIRS.filter(p => p.includes(id)).map(p => TALENTS[p[0] === id ? p[1] : p[0]].name);
-    return card(icon(id), t.name, t.text + (mates.length ? '<br><small>Hợp với ' + mates.join(', ') + '</small>' : ''), got ? '<em class="done">Đã rèn</em>' : buy(j, 'tai', id, t.cost), got ? 'on' : ''); }).join('') + '</div>' +
-    '<h3>Sổ tay: những cặp hợp nhau</h3><div class="pairs">' + PAIRS.map(([a, b, name]) => '<span title="' + TALENTS[a].name + ' + ' + TALENTS[b].name + '">' + icon(a) + icon(b) + '<b>' + name + '</b></span>').join('') + '</div>';
 }
 
 function pets(j) {
@@ -25497,7 +24984,7 @@ function spoils(r, j) {
     (r.friend ? '<div class="news">' + sheetCell('nguoi', r.friend, 6) + '<div><strong>' + NAMES[r.friend] + ' đã về Hội!</strong><p>' + HOME[r.friend] + '</p></div></div>' : '') +
     '<div class="receipt"' + (wall.length ? '' : ' style="grid-template-columns:1fr"') + '><section><h3>Đồng Cổ mang về</h3><ul>' + (r.paid.map((v, k) => '<li style="--k:' + k + '"><span>' + v.text + '</span><b>+' + v.n + '</b></li>').join('') || '<li><span>Chuyến này không có gì</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section>' + (wall.length ? '<section><h3>Việc đang treo</h3><div class="jobs">' + moved(wall) + '</div></section>' : '') + '</div>';
 }
-globalThis.CampUI = {jobsOf, roomJob, counter, sheet, party, spoils, faces, words, levels, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES, choose, hero};
+globalThis.CampUI = {jobsOf, roomJob, counter, sheet, party, spoils, faces, words, levels, bosses, jobs, kitchen, pets, stall, receipt, NAMES, choose, hero};
 })();
 
 </script>
@@ -26272,9 +25759,7 @@ function sound(type){
     case 'ren':[0,.2,.4].forEach(d=>{tone(2300,1700,.12,.045,d,'square');hiss(3200,1200,.08,.05,d)});[659,880,1319].forEach((v,i)=>tone(v,v,.2,.035,.6+i*.07,'triangle'));break;
     case 'trong':tone(150,70,.22,.12,0,'sine');hiss(500,160,.08,.07);tone(190,90,.16,.08,.2,'sine');break;
     case 'ca':tone(420,900,.07,.03,0,'sine');tone(700,1300,.06,.02,.08,'sine');hiss(1800,700,.1,.03);break;
-    case 'offer':[660,880,1100].forEach((v,i)=>tone(v,v*1.02,.1,.03,i*.07,'triangle'));break;
     case 'tai':[523,784,1047,1568].forEach((v,i)=>tone(v,v,.14,.035,i*.05,'triangle'));break;
-    case 'ne':tone(900,1800,.09,.025,0,'sine');break;
     case 'giapKeng':tone(2100,1700,.05,.022,0,'square');tone(3200,2600,.04,.012,.01,'sine');break;
     case 'no':tone(150,28,.45,.1,0,'sawtooth');hiss(1400,120,.4,.13);break;
     case 'choang':[1200,1500,1200,1500].forEach((v,i)=>tone(v,v,.05,.018,i*.07,'sine'));break;
@@ -26300,7 +25785,7 @@ function sound(type){
     case 'mua':tone(990,990,.06,.035,0,'square');tone(1320,1320,.06,.035,.07,'square');tone(1980,1980,.14,.03,.14,'triangle');break;
     case 'co':[262,392,523,784,1047].forEach((v,i)=>tone(v,v*1.01,.24,.045,i*.08,'triangle'));break;
     case 'xuong':[520,440,370,310].forEach((v,i)=>tone(v,v*.94,.13,.04,i*.11,'triangle'));break;
-    // Bosses with a stance, their weak spots, event rooms, talents that go off.
+    // Bosses with a stance, their weak spots, event rooms.
     case 'vothe':tone(2600,180,.5,.07,0,'square');tone(90,28,.8,.13,.03,'sawtooth');hiss(2400,160,.6,.15);[784,1047,1568].forEach((v,i)=>tone(v,v,.3,.035,.16+i*.05,'triangle'));break;
     case 'nutthe':tone(1500,420,.2,.05,0,'square');hiss(2600,500,.2,.07);tone(784,1180,.16,.03,.08,'triangle');break;
     case 'nesat':tone(700,1700,.12,.035,0,'sine');tone(1400,2300,.12,.02,.05,'triangle');break;
@@ -26314,12 +25799,10 @@ function sound(type){
     case 'hoada':tone(200,70,.6,.06,0,'square');hiss(420,110,.6,.09);break;
     case 'da':tone(1100,600,.05,.03,0,'square');hiss(2400,700,.07,.05);break;
     case 'voda':tone(240,40,.45,.09,0,'square');hiss(3000,240,.5,.15);break;
-    case 'doithe':[523,659].forEach((v,i)=>tone(v,v*1.02,.09,.03,i*.06,'triangle'));break;
     case 'haulanh':[523,698,880].forEach((v,i)=>tone(v,v,.13,.035,i*.05,'square'));break;
     case 'chuoi':[880,1175,1568].forEach((v,i)=>tone(v,v,.1,.026,i*.045,'triangle'));break;
     case 'cuunguoi':[392,523,659,784,1047].forEach((v,i)=>tone(v,v*1.01,.22,.04,i*.09,'triangle'));break;
     case 'ruongdoi':tone(180,60,.4,.08,0,'sawtooth');tone(900,300,.12,.04,.05,'square');break;
-    case 'tia':tone(2600,900,.08,.025,0,'sawtooth');hiss(4200,1600,.08,.035);break;
     case 'to':tone(500,900,.1,.02,0,'triangle');hiss(1800,2600,.12,.03);break;
     case 'thedat':tone(180,90,.5,.06,0,'triangle');[330,392,494].forEach((v,i)=>tone(v,v,.4,.025,.08+i*.07,'sine'));break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
@@ -26674,7 +26157,7 @@ const GAME_MODES={
     id:'explore',name:'Hội Thợ Săn',shortName:'Hội Thợ Săn',
     badge:'1–4 NGƯỜI CÙNG ĐỘI · 17 CHUYẾN · 6 TRÙM',accent:'#ffcf40',
     desc:'Nhận việc ở bàn Cô Mận rồi bước qua cổng: săn trùm giữa đất hoang, hộ tống xe trâu, giữ làng, gặp cướp biển trên du thuyền, xuống Hầm Ngục ba tầng, nhảy dù xuống đảo. Cấp B một người đi được, cấp A cần hai người, cấp S cần bốn người. Thiếu người thì rủ bạn bè, hoặc rủ thợ săn trong Hội.',
-    // Rules: dist/dungeon.js (rooms, monsters, talents), hunt.js (open land), trek.js and tales.js (stories).
+    // Rules: dist/dungeon.js (rooms, monsters), hunt.js (open land), trek.js and tales.js (stories).
     opts:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS,zone:false,roundTime:0,speedMul:Dungeon.PACE,target:3}
   },
   quick:{
@@ -27052,7 +26535,7 @@ function wireInn(draw){
       case 'doi':ok=Journey.swap(journey,id);break;
     }
     if(!ok)return;
-    sound(b.dataset.do==='mua'?(b.dataset.kind==='tai'?'ren':'mua'):'pickup');
+    sound(b.dataset.do==='mua'?'mua':'pickup');
     saveJourney();
     if(b.dataset.do==='mua'&&b.dataset.kind==='do')refitInn();
     draw();modal.scrollTop=top;
@@ -27082,7 +26565,7 @@ function useSpot(spot=innSpot){
     case 'chu':case 'khach':talkTo(spot.id);break;
     // The first press says hello, the next one opens the counter.
     case 'bep':if(spot.closed||news('bep'))talkTo('bep');else innBoard('Bếp Của Bác Mập',CampUI.kitchen);break;
-    case 'tho':if(spot.closed||news('tho'))talkTo('tho');else innBoard('Xưởng Rèn',CampUI.forge);break;
+    case 'tho':talkTo('tho');if(!spot.closed)sound('ren');break;
     case 'thu':if(spot.closed||news('thu'))talkTo('thu');else innBoard('Chuồng Thú',CampUI.pets);break;
     case 'rua':if(news('rua'))talkTo('rua');else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
     case 'dau':openModePicker();paused=true;dismiss=()=>{hide();paused=false;lastTime=performance.now()};$('back').hidden=false;break;
@@ -27312,7 +26795,7 @@ let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=
 let lastGround='';
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false,pickTap=0;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
 // Lao Thủ's dive from the Q button: dragging it picks direction and distance (skillAimA, skillReach).
 let skillOrigin,skillDrag,skillAimA,skillReach;
 // Hold-to-aim Q: holding Q (or the skill button) shows where the skill will go; letting go casts
@@ -27324,10 +26807,10 @@ let skillHold=null,skillCastKey=false;
 let padOn=false,stickAt=null,lockOn=-1,lockT=0,aimUntil=0,useHeld=false,steered=false,startedAt=0;
 const PAD={size:1,left:false,auto:true,buzz:true,float:true};
 try{Object.assign(PAD,JSON.parse(read('nut')||'{}'))}catch{}
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],remotePicks=[],ack=[],errorX=0,errorY=0;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;pickTap=0;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
   skillOrigin=skillDrag=skillAimA=skillReach=undefined;
   skillHold=null;skillCastKey=false;$('skill-cancel').hidden=true;
   if(arena)arena.skillAim=null;
@@ -27470,7 +26953,7 @@ function slotRow(data,i){
   row.style.color=paints[ci][0];
   const short=data.gameMode==='team'||matchMedia('(max-width:640px)').matches;  // narrow columns: short tags
   const kit=data.gameMode==='explore'?data.kits?.[i]:null;
-  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':'',kit&&kit.meal!=='khong'?DungeonTalents.MEALS[kit.meal].name:'',kit?.pet?Journey.PETS[kit.pet].name:''].filter(Boolean).join(' · ');
+  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':'',kit&&kit.meal!=='khong'?DungeonPrep.MEALS[kit.meal].name:'',kit?.pet?Journey.PETS[kit.pet].name:''].filter(Boolean).join(' · ');
   if(i===data.me)row.classList.add('me');
   return row;
 }
@@ -27651,7 +27134,7 @@ function onNetwork(event,data){
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
         return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':isTeam?(data.teams?.[i]||'A'):'',...(isExplore?data.kits?.[i]:null)};
       });
-      if(isExplore&&net?.isHost)opts.trip=job?tripOf(job):Journey.trip(journey);   // the host's journey sets the level, the talents, who sits in the cage
+      if(isExplore&&net?.isHost)opts.trip=job?tripOf(job):Journey.trip(journey);   // the host's journey sets the level, who sits in the cage
       if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(job){
         // A trip of the guild: people first, then the hunters the machine plays (network.js: crewNow).
@@ -27688,7 +27171,6 @@ function onNetwork(event,data){
         remoteSkillTaps[data.index]=true;remoteSkillA[data.index]=data.input.skillA;
       }
       if(data.input.reload&&!remoteInputs[data.index]?.reload)remoteReloadTaps[data.index]=true;
-      if(data.input.pick)remotePicks[data.index]=data.input.pick;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
       break;
@@ -27738,8 +27220,6 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();if(!e.repeat){unlock();if(!teller().use2())sound('click')}
   }else if(mapOpts.mode==='camp'&&(e.code==='KeyE'||e.code==='KeyF')){
     e.preventDefault();if(!e.repeat){unlock();useSpot()}
-  }else if(/^(Digit|Numpad)[1-4]$/.test(e.code)&&!$('talents').hidden){
-    if(!e.repeat){e.preventDefault();pickTap=Number(e.code.at(-1))}
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat&&!skillHold)skillHold={key:true};
@@ -28105,7 +27585,6 @@ function input(i){
     }
     skillCastKey=false;
     command.reload=keys.has('KeyR')||reloadTap;
-    if(pickTap){command.pick=pickTap;pickTap=0}
     tap=false;
     skillTap=false;
     reloadTap=false;
@@ -28149,7 +27628,6 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   $('battle').classList.toggle('shared',mode==='shared');$('battle').classList.remove('mapped');
   $('battle').dataset.mode=opts.mode||'';$('battle').toggleAttribute('data-party',!!opts.story);startedAt=performance.now();gauge=fresh();
   $('banner').hidden=true;
-  $('talents').hidden=true;$('talents').dataset.offer='';
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
   arena.pets=roster.map(r=>r.pet||'');
@@ -28232,10 +27710,9 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     if(r){
       const mx=(r.x0+r.x1+1)/2*64, my=(r.y0+r.y1+1)/2*64;
       const p=state.players[0];
-      p.x=mx;p.y=my+205;p.vx=p.vy=0;p.a=-Math.PI/2;p.pick='';p.invuln=2;
-      if(d.hero[0]){d.hero[0].prev=null;d.hero[0].owed=0;}
+      p.x=mx;p.y=my+205;p.vx=p.vy=0;p.a=-Math.PI/2;p.invuln=2;
+      if(d.hero[0])d.hero[0].prev=null;
       engine.step(1/60);engine.step(1/60);
-      p.pick='';
       arena.dungeonStart?.(state);
       if(arena.lit&&r.n>=0)arena.lit[r.n]=1;
     }
@@ -28444,7 +27921,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   }
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
-  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];remotePicks=[];ack=[];
+  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];ack=[];
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
@@ -28477,7 +27954,7 @@ function pause(){
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
   panel(job?(state.tale.rank&&job.parts?'Chương '+(state.tale.ch+1)+' · '+job.parts[state.tale.ch].part:job.title):net?'Trận trực tuyến':mapOpts.bossTest?'Tạm dừng · Test Quái Trùm':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
-      padOn&&run?'<p>Tài Lẻ đang có</p><span class="run-perks big">'+(perkIcons(state.players[me].perks)||'Chưa có')+'</span>':job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p><p class="note"><b>Mách:</b> '+Quests.at(job.id,state.tale.ch).hint+'</p>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+      job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p><p class="note"><b>Mách:</b> '+Quests.at(job.id,state.tale.ch).hint+'</p>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
     (!net?run?'<button id="to-inn">'+(padOn?'Bỏ về Hội':'Bỏ dở, về Hội (vẫn giữ nhiệm vụ)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
@@ -28493,7 +27970,7 @@ let lastSlip=null;
 function tripResult(r){
   lastSlip=r;
   const q=r.quest,d=state.dg,far=q.parts?sagaOf(q.id).part:0;
-  $('talents').hidden=true;TaleUI.clear();
+  TaleUI.clear();
   panel(r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?' · khám phá '+d.cleared+' nơi'+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
     (!net?'<button class="yellow" id="to-inn">Về Hội</button>'+(r.won?'':'<button id="again">'+(far?'Đi tiếp từ chương '+(far+1):'Đi lại chuyến này')+'</button>'):
       net.isHost?'<button class="yellow" id="to-room">Chọn việc khác cùng nhau</button><button id="again">'+(far?'Đi tiếp từ chương '+(far+1):'Đi lại chuyến này')+'</button>':'<p id="guest-wait">Chờ chủ phòng chọn việc tiếp theo…</p>')+
@@ -28532,7 +28009,6 @@ function result(){
   const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
   const learned=engine&&!state.dg&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
   const receipt=state.dg&&!mapOpts.bossTest?bankRun():null;
-  $('talents').hidden=true;
   panel(title,(state.dg?dungeonSummary(won)+(receipt?CampUI.receipt(receipt,journey):''):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
     (mapOpts.bossTest?'<button class="yellow" id="again">Test lại Trùm này</button><button id="switch-mode">Chọn Trùm khác</button>':
     state.dg&&!net?'<button class="yellow" id="to-inn">Về Hội</button><button id="again">Đi lại chuyến này</button>':
@@ -28570,7 +28046,7 @@ function result(){
   $('leave').onclick=quit;
 }
 
-// Hầm Ngục, after the run: how far and how long, then what each one did and which talents they took.
+// Hầm Ngục, after the run: how far and how long, then what each one did.
 const clock=secs=>Math.floor(secs/60)+':'+String(Math.floor(secs%60)).padStart(2,'0');
 function dungeonSummary(won){
   const d=state.dg, rooms=[...d.seen].filter(v=>v==='3').length;
@@ -28584,33 +28060,11 @@ function dungeonRows(list){
     const [kills=0,dealt=0,saves=0,falls=0]=state.dg.stats?.[i]||[], row=document.createElement('div');
     const praise=saves&&saves===best(2)?'Bạn tốt':dealt===best(1)?'Mạnh tay':kills===best(0)?'Dọn quái giỏi':falls===0?'Không gục lần nào':'';
     row.className='slot run-row'+(i===me?' me':'');row.style.color=paints[p.color%4][0];
-    row.innerHTML=tankDot(p.color%4)+'<div><strong></strong><span class="run-perks">'+perkIcons(p.perks)+'</span></div>'+
+    row.innerHTML=tankDot(p.color%4)+'<div><strong></strong></div>'+
       '<small>Hạ <b>'+kills+'</b> · Đánh <b>'+Math.round(dealt).toLocaleString('vi-VN')+'</b><br>Cứu <b>'+saves+'</b> · Gục <b>'+falls+'</b>'+(praise?'<em>'+praise+'</em>':'')+'</small>';
     row.querySelector('strong').textContent=p.name+(p.bot?' (máy)':'');
     list.append(row);
   });
-}
-function perkIcons(perks=[]){
-  const count={};
-  for(const id of perks)count[id]=(count[id]||0)+1;
-  return Object.entries(count).map(([id,n])=>'<span class="perk" title="'+Dungeon.TALENTS[id].name+': '+Dungeon.TALENTS[id].text+'"><img alt="'+Dungeon.TALENTS[id].name+'" src="'+Arena.talentIcon(id)+'">'+(n>1?'<i>'+n+'</i>':'')+'</span>').join('');
-}
-// The three talents on offer: cards over the picture; the fight goes on behind them. A card says
-// whose it is (your hero's own, a boss's relic) and which talent you hold it works with.
-function talentCards(s){
-  const box=$('talents'), p=s.players[me], offer=s.phase==='end'||!p?.pick||s.tale?.held?'':p.pick, key=offer&&offer+'|'+(p.reroll||0);
-  if((box.dataset.offer||'')===key)return;
-  box.dataset.offer=key;box.hidden=!offer;
-  if(!offer)return;
-  const ids=offer.split(','), relic=ids.every(id=>Dungeon.TALENTS[id].boss);
-  box.classList.toggle('relic',relic);
-  box.innerHTML='<h3>'+(relic?'Di vật của '+Dungeon.MOBS[Dungeon.TALENTS[ids[0]].boss].name+' · lấy một món':'Chọn 1 Tài Lẻ')+'</h3>'+ids.map((id,k)=>{
-    const t=Dungeon.TALENTS[id], n=(p.perks||[]).filter(q=>q===id).length, pair=Dungeon.partners(id,p.perks||[])[0];
-    return '<button type="button" data-pick="'+(k+1)+'" class="'+(t.boss?'boss':t.kit?'own':'')+(pair?' pair':'')+'"><kbd>'+(k+1)+'</kbd><img alt="" src="'+Arena.talentIcon(id)+'"><strong>'+t.name+(n?' <i>'+(n+1)+'/'+t.max+'</i>':'')+'</strong><span>'+t.text+'</span>'+
-      (pair?'<em>Hợp với '+Dungeon.TALENTS[pair.with].name+': <b>'+pair.name+'</b></em>':t.kit?'<em class="mine">Tài Lẻ riêng</em>':'')+'</button>';
-  }).join('')+(p.reroll>0&&!relic?'<button type="button" class="again" data-pick="4"><kbd>4</kbd>Đổi thẻ khác (còn '+p.reroll+')</button>':'');
-  for(const b of box.querySelectorAll('button'))press(b,()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()});
-  sound('offer');
 }
 // What to do right now, when it is not simply fighting on.
 // The same while a story is told: how to read on, what the thing in front of you does.
@@ -28819,7 +28273,6 @@ function hud(s){
       el.classList.toggle('down',!p.alive);
     }
     put('coins',String(s.dg.coins));put('flags',String(s.dg.flags));
-    talentCards(s);
   }else if(s.mode==='camp'){
     syncScoreCard($('hud-me'),s.players[me],0,journey.runs);
     put('dong',String(journey.dong));
@@ -29070,8 +28523,7 @@ function turn(now){
         remoteSkillTaps[i]=false;
         remoteReloadTaps[i]=false;
         remoteSkillA[i]=undefined;
-        const pick=remotePicks[i];remotePicks[i]=0;
-        return {...v,fire,skill,reload,skillA,pick};
+        return {...v,fire,skill,reload,skillA};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);

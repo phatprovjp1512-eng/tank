@@ -1,7 +1,7 @@
 // Hầm Ngục: the co-op dungeon run (mode id "explore"). Three floors of big rooms joined by
 // corridors. Walk into a fight room and the gates shut; clear the waves and they open. Every
 // floor has a guard captain (tinh anh) and ends with a boss. Between fights the party picks
-// talents (Tài Lẻ, one of three), opens chests and spends shared coins in a shop. A fallen hero
+// opens chests and spends shared coins in a shop. A fallen hero
 // is helped up by a friend standing next to them.
 //
 // The engine owns the heroes and their weapons. This file owns the floor plan, the rooms, the
@@ -12,12 +12,12 @@
 //   s.dg     the run: coins, flags, which doors are shut, which props are gone, boss, intro...
 //   s.marks  warnings on the ground: where a blow will land and when
 //   s.loot   coins and hearts on the floor;  s.shop  the stalls: the shop's goods and an event's
-// Bosses are in bosses.js, talents, meals and levels in talents.js; both are loaded first.
-// See .claude/skills/tank-rush-dungeon/SKILL.md before adding a room, a monster or a talent.
+// Bosses are in bosses.js, meals and levels in prep.js; both are loaded first.
+// See .claude/skills/tank-rush-dungeon/SKILL.md before adding a room or a monster.
 (() => {
   'use strict';
-  if (!globalThis.DungeonBosses && typeof module !== 'undefined' && typeof require === 'function') { require('./bosses.js'); require('./talents.js'); }
-  const Bosses = globalThis.DungeonBosses, Perks = globalThis.DungeonTalents, {TALENTS, MEALS, TIERS} = Perks, {STANCE, STAGES} = Bosses;
+  if (!globalThis.DungeonBosses && typeof module !== 'undefined' && typeof require === 'function') { require('./bosses.js'); require('./prep.js'); }
+  const Bosses = globalThis.DungeonBosses, {MEALS, TIERS} = globalThis.DungeonPrep, {STANCE, STAGES} = Bosses;
   const T = 64, HERO = 17;
   const COLS = 96, ROWS = 48, SLOT_W = 24, SLOT_H = 16, SLOTS_X = 4, SLOTS_Y = 3;
   const MOB_SLOTS = 24, MAX_FOES = 170, PACE = 1.22;   // PACE: heroes walk this much faster than in a duel
@@ -33,10 +33,9 @@
   // ---- Numbers -----------------------------------------------------------------------------------
   // Per floor and per hero in the party. Measured with tests/dungeon-run.cjs (see the skill).
   const SCALE = {
-    hp: [1, 1.45, 1.95], damage: [1.2, 1.75, 2.35], price: [1, 1.25, 1.5],
+    hp: [0.9, 1, 1.05], damage: [1, 1.15, 1.25], price: [1, 1.25, 1.5],
     partyHp: 0.22, partyCount: 0.5, partyBoss: 0.85
   };
-  const GROW = [1, 1.35, 1.75];   // damage of talents that do their own, per floor
   const CHIP = {red: 1.2, green: 1.2, hunter: 2, engineer: 1.3, blade: 0.8, puppeteer: 1.5, knight: 1.4, chakram: 1};   // slow weapons chip more off a stone
   const RULES = {
     grace: 0.6,          // seconds of blinking after a hero is hit
@@ -77,15 +76,15 @@
     thuoc: {name: 'Nồi Canh', text: 'Cả đội hồi 60% máu', price: 18},
     ao: {name: 'Bộ Giáp Cũ', text: 'Cả đội +20 giáp tối đa', price: 34},
     com: {name: 'Cơm Nắm', text: 'Cả đội +25 máu tối đa', price: 34},
-    tai: {name: 'Sách Mẹo', text: 'Mỗi người chọn một Tài Lẻ', price: 48},
+    mai: {name: 'Đá Mài', text: 'Cả đội đánh đau hơn 10%', price: 40},
     co: {name: 'Cờ Hồi Sinh', text: 'Cả đội gục vẫn đứng dậy một lần', price: 55, once: true},
-    hop: {name: 'Hộp Hên Xui', text: 'Mở ra xem: xu, tim hay một Tài Lẻ', price: 20},
+    hop: {name: 'Hộp Hên Xui', text: 'Mở ra xem: nhiều xu, tim, hay một xu lẻ', price: 20},
     // Stalls of the event rooms: no coins, one touch each (see EVENTS).
     uong: {name: 'Uống Tại Chỗ', text: 'Cả đội đầy máu, đầy giáp', event: 'suoi'},
     mang: {name: 'Múc Mang Theo', text: 'Cả đội +20 máu tối đa', event: 'suoi'},
-    tay: {name: 'Bàn Tay Đá', text: 'Bạn mất 20% máu tối đa, được một Tài Lẻ', event: 'mau'},
+    tay: {name: 'Bàn Tay Đá', text: 'Bạn mất 20% máu tối đa, cả đội được 45 xu', event: 'mau'},
     cuong: {name: 'Đá Cuồng', text: 'Tầng này quái đánh đau hơn 30%, xu gấp đôi', event: 'the'},
-    dong: {name: 'Đá Bầy', text: 'Tầng này quái đông hơn 40%, qua tầng thêm một Tài Lẻ', event: 'the'},
+    dong: {name: 'Đá Bầy', text: 'Tầng này quái đông hơn 40%, qua tầng cả đội +30 máu tối đa', event: 'the'},
     yen: {name: 'Đá Yên', text: 'Không thề gì: cả đội hồi 30% máu', event: 'the'},
     cui: {name: 'Cũi Sắt', text: 'Phá cũi cứu người. Coi chừng bị mai phục!', event: 'tu'}
   };
@@ -100,7 +99,7 @@
   // Who can sit in the cage: they open a corner of the inn once they are out (see journey.js).
   const FOLK = {
     bep: {name: 'Bác Bếp Mập', gift: 'nấu ngay một nồi: cả đội đầy máu, +20 máu tối đa'},
-    tho: {name: 'Cô Thợ Rèn', gift: 'mài lại vũ khí: cả đội được một Tài Lẻ'},
+    tho: {name: 'Cô Thợ Rèn', gift: 'gò lại áo giáp: cả đội +20 giáp tối đa'},
     thu: {name: 'Thằng Bé Chăn Thú', gift: 'dúi cho cả đội túi xu nhặt được'},
     khach: {name: 'Người Lạc Đường', gift: 'chia cho cả đội đồ ăn và xu còn lại'}
   };
@@ -893,13 +892,12 @@
       for (let k = 0; k < MOB_SLOTS; k++) s.players.push({name: '', bot: true, score: 0, kills: 0, deaths: 0, color: 0, tankId: 'mob', team: 'mob', kind: 'nhot', r: 17,
         x: 0, y: 0, a: 0, body: 0, alive: false, away: true, hp: 0, maxHp: 1, armor: 0, maxArmor: 0, skillTime: 0, skillCd: 0, invuln: 0, calm: 0, regen: false, ammo: 0, mag: 0, reload: 0, power: ''});
       for (const p of this.heroes) {
-        Object.assign(p, {team: 'hero', perks: [], pick: '', baseHp: p.maxHp, baseArmor: p.maxArmor, swift: 1, orbs: 0, down: false, help: 0});
+        Object.assign(p, {team: 'hero', baseHp: p.maxHp, baseArmor: p.maxArmor, swift: 1, down: false, help: 0});
       }
-      // What the party brings along (app.js, journey.js): the level, the opened talents, who is
+      // What the party brings along (app.js, journey.js): the level, who is
       // still lost in the dungeon, which bosses to meet; every hero's own meal is in the roster.
-      const trip = this.trip = {tier: 0, open: [], lost: [], bosses: [], ...engine.trip};
+      const trip = this.trip = {tier: 0, lost: [], bosses: [], ...engine.trip};
       this.tier = clamp(trip.tier | 0, 0, TIERS.length - 1);
-      this.open = new Set(trip.open);
       this.meals = this.heroes.map((p, i) => MEALS[engine.roster?.[i]?.meal] ? engine.roster[i].meal : 'khong');
       const share = id => this.meals.filter(m => m === id).length / this.party;
       this.tough = (this.rule(1) ? 1.15 : 1) * (1 + 0.12 * share('lau'));
@@ -907,9 +905,8 @@
       this.dear = 1 + 0.25 * share('banh');
       this.events = []; this.pact = ''; this.hinted = {}; this.ends = {n: 0, t: 0};
       this.stats = this.heroes.map(() => ({kills: 0, dealt: 0, saves: 0, falls: 0}));
-      this.hero = this.heroes.map((p, i) => ({owed: this.meals[i] === 'lau' ? 2 : 1, relic: '', offers: 0, safe: 0, knife: 0, second: true, orb: new Map(), prev: null, vx: 0, vy: 0,
-        extraHp: this.meals[i] === 'xoi' ? 35 : 0, extraArmor: 0, thin: this.meals[i] === 'ot' ? 0.8 : 1, blood: 0, slip: 0, traded: 0}));
-      for (const p of this.heroes) p.reroll = 1;
+      this.hero = this.heroes.map((p, i) => ({safe: 0, prev: null, vx: 0, vy: 0,
+        extraHp: this.meals[i] === 'xoi' ? 35 : 0, extraArmor: 0, thin: this.meals[i] === 'ot' ? 0.8 : 1, sharp: this.meals[i] === 'ot' ? 1.2 : 1, slip: 0, traded: 0}));
       s.dg = {floor: 1, coins: Math.round(25 * share('banh')), flags: this.rule(5) ? 0 : RULES.flags, room: -1, wave: [0, 0], seen: '', shut: '', gone: '', boss: -1, stairs: null, intro: null, result: '', total: 0,
         run: 1 + rand(1e9), tier: this.tier, cleared: 0, poise: 100, stage: 1, hint: null, deeds: [], folk: '', saved: '', pact: '', chain: 0};
       s.marks = []; s.loot = []; s.shop = []; s.plan = null;
@@ -937,10 +934,10 @@
         shut: '0'.repeat(plan.doors.length), gone: '0'.repeat(plan.props.length)});
       s.marks = []; s.loot = []; s.chests = [];
       s.players.forEach((p, i) => { if (i >= this.first) Object.assign(p, {alive: false, away: true, hp: 0}); });
-      this.heroes.forEach((p, i) => { Object.assign(p, {down: false, help: 0}); this.hero[i].second = true; this.refit(p, i); p.hp = p.maxHp; p.armor = p.maxArmor; });
+      this.heroes.forEach((p, i) => { Object.assign(p, {down: false, help: 0}); this.refit(p, i); p.hp = p.maxHp; p.armor = p.maxArmor; });
       for (const r of this.rooms) {
         const mid = this.middleOf(r);
-        if (r.k === 'chest') s.chests.push({id: ++this.e.serial, x: mid.x, y: mid.y, opened: false, k: 'tai'});
+        if (r.k === 'chest') s.chests.push({id: ++this.e.serial, x: mid.x, y: mid.y, opened: false, k: 'kho'});
         // Two chests in a room nobody uses: one of them breathes.
         if (r.k === 'event' && plan.ev === 'ruong') { const side = rand(2) ? 1 : -1; for (const [o, k] of [[-side, 'xu'], [side, 'gia']]) s.chests.push({id: ++this.e.serial, x: mid.x + o * 112, y: mid.y, opened: false, k, n: 16 + 8 * this.floor}); }
       }
@@ -957,7 +954,7 @@
         list.forEach((id, k) => this.s.shop.push({x: at.x + (k - (list.length - 1) / 2) * 156, y: at.y + 16, id, price: 0, sold: false, wait: false, p: 0}));
       }
       if (!r) return;
-      const mid = this.middleOf(r), goods = ['thuoc', 'tai', ...shuffle(['ao', 'com', 'co', 'hop']).slice(0, 2)];
+      const mid = this.middleOf(r), goods = ['thuoc', 'mai', ...shuffle(['ao', 'com', 'co', 'hop']).slice(0, 2)];
       goods.forEach((id, k) => this.s.shop.push({x: mid.x + (k - 1.5) * 138, y: mid.y + 26, id, price: Math.round(GOODS[id].price * SCALE.price[this.floor - 1] * this.dear), sold: false, wait: false, p: 0}));
     }
     middleOf(r) { return {x: (r.x0 + r.x1 + 1) / 2 * T, y: (r.y0 + r.y1 + 1) / 2 * T}; }
@@ -991,34 +988,16 @@
     }
 
     // ---- Heroes
-    count(p, id) { let n = 0; for (const q of p.perks) if (q === id) n++; return n; }
-    // Health, armour and speed after the talents.
+    // Health, armour and speed after the meal and everything found on the way.
     refit(p, i) {
-      const h = this.hero[i], hp = Math.max(20, Math.round((p.baseHp + 40 * this.count(p, 'mau') + h.extraHp) * h.thin));
-      const armor = (this.meals[i] === 'tra' ? 0 : p.baseArmor) + 30 * this.count(p, 'giap') + h.extraArmor;
+      const h = this.hero[i], meal = this.meals[i], hp = Math.max(20, Math.round((p.baseHp + h.extraHp) * h.thin));
+      const armor = (meal === 'tra' ? 0 : p.baseArmor) + h.extraArmor;
       if (hp > p.maxHp && p.alive) p.hp += hp - p.maxHp;
       if (armor > p.maxArmor && p.alive) p.armor += armor - p.maxArmor;
       p.maxHp = hp; p.maxArmor = armor;
       if (p.alive) { p.hp = Math.min(p.hp, hp); p.armor = Math.min(p.armor, armor); }
-      p.swift = (1 + 0.12 * this.count(p, 'chay')) * (this.meals[i] === 'xoi' ? 0.92 : 1);
-      p.orbs = this.count(p, 'bi');
+      p.swift = meal === 'xoi' ? 0.92 : meal === 'lau' ? 1.12 : 1;
     }
-    // Three to choose from: after a boss its two relics first; otherwise usually one that belongs to
-    // this hero (always the first time) and the rest from the common pile.
-    offer(p, i = this.heroes.indexOf(p)) {
-      const h = this.hero[i], left = Perks.IDS.filter(id => { const q = TALENTS[id]; return this.count(p, id) < q.max && !(q.party && this.party < 2) && !(q.cost && !this.open.has(id)); });
-      const own = shuffle(left.filter(id => TALENTS[id].kit?.includes(p.tankId))), all = shuffle(left.filter(id => !TALENTS[id].kit && !TALENTS[id].boss));
-      const list = h.relic ? shuffle(left.filter(id => TALENTS[id].boss === h.relic)).slice(0, 2) : [];
-      if (own.length && (h.offers++ === 0 || Math.random() < 0.72)) list.push(own.pop());
-      p.pick = shuffle([...list, ...all, ...own].slice(0, 3)).join();
-    }
-    take(p, i, id) {
-      p.perks.push(id); p.pick = '';
-      this.hero[i].owed--; this.hero[i].relic = '';
-      this.refit(p, i);
-      this.e.emit('tai', p, i, id);
-    }
-    owe(n = 1) { for (const h of this.hero) h.owed += n; }
 
     stepHeroes(dt, inputs) {
       const s = this.s, e = this.e;
@@ -1027,47 +1006,15 @@
         h.vx = h.prev ? (p.x - h.prev.x) / dt : 0; h.vy = h.prev ? (p.y - h.prev.y) / dt : 0;
         if (Math.hypot(h.vx, h.vy) > 700) h.vx = h.vy = 0;   // moved by a gate or a pull
         h.prev = {x: p.x, y: p.y};
-        if (h.owed > 0 && !p.pick) this.offer(p, i);
-        if (!inputs[i]?.pick) h.held = false;   // one press, one card
-        if (p.pick) {
-          h.think = (h.think ?? (p.bot ? roll(0.8, 2) : 0)) - dt;
-          const choice = p.bot ? (h.think <= 0 ? 1 + this.fancy(p) : 0) : inputs[i]?.pick;
-          // 4: other cards, a few times a run.
-          if (h.held) { /* still the same press */ }
-          else if (choice === 4 && p.reroll > 0) { h.held = true; p.reroll--; h.relic = ''; this.offer(p, i); this.e.emit('doithe', p, i); }
-          else if (choice >= 1 && choice <= 3) { const id = p.pick.split(',')[choice - 1]; if (id) { h.held = !p.bot; this.take(p, i, id); h.think = undefined; } }
-        }
         if (!p.alive) return;
         h.safe += dt;
         p.calm = h.safe > RULES.calm ? 60 : 0;   // armour comes back when nothing hurt you, fighting or not
-        // Faster hands: this mode's pace for the hero, times the talent.
-        const quick = 1 + 0.2 * this.count(p, 'nhanh'), pace = (tune.haste || 1) * quick - 1, load = (tune.load || 1) * quick - 1;
+        const pace = (tune.haste || 1) - 1, load = (tune.load || 1) - 1;   // this mode's pace for the hero
         if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt * pace);
         if (p.reload > 0) p.reload = Math.max(1e-4, p.reload - dt * load);
         if (p.charge > 0) p.charge += dt * pace;
-        if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt * (0.35 * this.count(p, 'chieu') + this.count(p, 'doi') + (this.meals[i] === 'tra' ? 0.3 : 0)));
-        Perks.tick(this, p, i, h, dt);
-        if (!this.mobs.length) return;
-        // Phi Dao: a knife at the nearest monster in sight.
-        const knives = this.count(p, 'phi');
-        if (knives && !p.air && (h.knife -= dt) <= 0) {
-          const m = this.nearest(p, 330, true);
-          h.knife = m ? 1.5 / knives : 0.2;
-          if (m) {
-            const a = Math.atan2(m.p.y - p.y, m.p.x - p.x);
-            s.bullets.push({id: ++e.serial, x: p.x, y: p.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, owner: i, age: 0, bounces: 0, maxBounces: 0, dmg: 14, life: 0.9, knife: true, auto: true});
-          }
-        }
-        for (let k = 0; k < p.orbs; k++) {
-          const q = orbAt(p, k, s.time);
-          for (const m of this.mobs) if (!m.up && gap(q, m.p) < m.r + 9 && this.clock >= (h.orb.get(m) || 0)) { h.orb.set(m, this.clock + 0.4); e.damage(m.slot, i, 15, {auto: true}); }
-        }
+        if (p.skillCd > 0 && this.meals[i] === 'tra') p.skillCd = Math.max(0, p.skillCd - dt * 0.3);
       });
-    }
-    // A bot's taste: its own talents and relics, then whatever goes with what it has.
-    fancy(p) {
-      const list = p.pick.split(','), worth = id => (TALENTS[id].kit || TALENTS[id].boss ? 2 : 0) + Perks.partners(id, p.perks).length + (id === 'manh' || id === 'mau' ? 0.8 : 0) + Math.random() * 1.6;
-      return list.map((id, k) => [worth(id), k]).sort((a, b) => b[0] - a[0])[0][1];
     }
     speedOf(p) { const h = this.hero[this.heroes.indexOf(p)]; return h ? {x: clamp(h.vx, -260, 260), y: clamp(h.vy, -260, 260)} : {x: 0, y: 0}; }
     standing() { return this.heroes.filter(h => h.alive); }
@@ -1080,24 +1027,17 @@
     // ---- Hooks from the engine
     // A blow on its way to player i: returns the damage that is left, or false for none at all.
     incoming(p, i, attacker, amount, opts) {
-      if (i < this.first) {
-        if (attacker >= this.first && Math.random() < 0.15 * this.count(p, 'ne')) { this.e.emit('ne', p, i); p.invuln = Math.max(p.invuln, 0.3); return false; }
-        return amount;
-      }
+      if (i < this.first) return amount;
       const m = this.mobs.find(q => q.slot === i);
       if (!m) return false;
       if (m.up || m.guarded && attacker >= 0) return false;
-      const auto = opts.auto || opts.shot?.auto, by = attacker >= 0 && attacker < this.first ? this.s.players[attacker] : null;
+      const by = attacker >= 0 && attacker < this.first ? this.s.players[attacker] : null;
       if (m.stone > 0) {   // Nghê Đá as a stone: every blow counts the same, however hard
-        if (by && !opts.dot && !auto) { m.stone -= CHIP[by.tankId] || 1; this.e.emit('da', p, i); return 1; }
+        if (by && !opts.dot) { m.stone -= CHIP[by.tankId] || 1; this.e.emit('da', p, i); return 1; }
         return attacker >= 0 ? false : amount;
       }
-      if (m.parry && by && !opts.dot && !auto) { m.provoked = by; this.e.emit('block', p, i); return false; }
-      if (by && !opts.dot) {
-        amount *= Perks.factor(this, by, attacker, m, auto && !opts.auto ? {...opts, auto: true} : opts) * (this.meals[attacker] === 'ot' ? 1.2 : 1);
-        m.crit = !opts.auto && Math.random() < 0.2 * this.count(by, 'chi');
-        if (m.crit) amount *= 2;
-      }
+      if (m.parry && by && !opts.dot) { m.provoked = by; this.e.emit('block', p, i); return false; }
+      if (by && !opts.dot) amount *= this.hero[attacker].sharp;
       if (m.leader === 'day') amount *= 0.6;
       if (m.dazed) amount *= 1.5;
       else if (m.def.shell && !m.bare) amount *= m.def.shell;
@@ -1114,12 +1054,7 @@
         const h = this.hero[i];
         h.safe = 0;
         if (this.duel && !opts.dot) this.duel.hits++;
-        if (p.perks.includes('gian') && !opts.dot) h.rage = this.clock + 4;
         if (!opts.dot) p.invuln = Math.max(p.invuln, RULES.grace);
-        if (this.count(p, 'gai') && attacker >= this.first) {
-          this.e.emit('gai', p, i);
-          for (const m of [...this.mobs]) if (gap(m.p, p) < m.r + 78) this.e.damage(m.slot, i, 22);
-        }
         return;
       }
       p.invuln = 0;
@@ -1133,12 +1068,8 @@
         m.eased = 3;
         if (front && !m.fed) { m.fed = true; m.smart++; }
       }
-      if (m && !opts.dot && !opts.auto && !opts.shot?.auto) Perks.struck(this, h, attacker, m, opts);
       if (!m || opts.dot || !p.alive) return;
-      if (m.crit) { m.crit = false; this.e.emit('chi', p, i); }
-      if (this.count(h, 'doc')) { p.poisonTime = 3; p.poisonTick = Math.min(p.poisonTick || 0.5, 0.5); p.poisonBy = attacker; }
-      if (this.count(h, 'nang')) { p.slowTime = Math.max(p.slowTime || 0, 1.2); this.knock(m, Math.atan2(p.y - h.y, p.x - h.x), 260); }
-      else this.knock(m, opts.shot ? Math.atan2(opts.shot.vy, opts.shot.vx) : Math.atan2(p.y - h.y, p.x - h.x), 90);
+      this.knock(m, opts.shot ? Math.atan2(opts.shot.vy, opts.shot.vx) : Math.atan2(p.y - h.y, p.x - h.x), 90);
     }
     knock(m, a, v) { m.kx += Math.cos(a) * v * m.mass; m.ky += Math.sin(a) * v * m.mass; }
     // Player i is out of health.
@@ -1157,9 +1088,6 @@
       const killer = attacker >= 0 && attacker < this.first ? s.players[attacker] : null;
       if (killer) {
         this.stats[attacker].kills++;
-        if (this.count(killer, 'hut') && killer.alive) killer.hp = Math.min(killer.maxHp, killer.hp + 5 * this.count(killer, 'hut'));
-        if (this.count(killer, 'no') && !m.def.big) { const at = {x: p.x, y: p.y}; this.later.push({t: 0.09, run: () => this.burst(at.x, at.y, 84, 24, attacker, 'no')}); }
-        Perks.killed(this, killer, attacker, m);
         // One after another without a pause: a chain. Every eighth pays.
         this.ends.t = 2.6; s.dg.chain = Math.min(999, ++this.ends.n);
         if (this.ends.n % 8 === 0) { this.coins(p, 2 + this.floor); e.emit('chuoi', p, attacker, String(this.ends.n)); }
@@ -1172,7 +1100,7 @@
           this.later.push({t: 0.85, run: () => this.boom(at.x, at.y, 104, hurt, 60 * SCALE.hp[this.floor - 1])});
         }
       }
-      this.owing = (this.owing || 0) + (m.gold ?? m.def.gold) * RULES.pay / (1 + SCALE.partyCount * (this.party - 1)) * (killer && this.count(killer, 'xu') ? 2 : 1) * (this.pact === 'cuong' ? 2 : 1) * (m.leader ? 3 : 1);
+      this.owing = (this.owing || 0) + (m.gold ?? m.def.gold) * RULES.pay / (1 + SCALE.partyCount * (this.party - 1)) * (this.pact === 'cuong' ? 2 : 1) * (m.leader ? 3 : 1);
       const paid = Math.floor(this.owing);
       this.owing -= paid;
       this.coins(p, paid);
@@ -1180,8 +1108,8 @@
       if (m.kind === 'nhot') for (let q = 0; q < 2; q++) this.spawn('nhotcon', p.x + (q ? 16 : -16), p.y + 4);
       if (m.kind === 'uop' && Math.random() < 0.35) for (let q = 0; q < 2; q++) this.spawn('hung', p.x + (q ? 12 : -12), p.y);
       if (m.def.big === 2) this.bossDown(m);
-      if (m.def.big === 1 && this.fight?.k === 'elite') { this.owe(); this.loot(p, 1); this.loot(p, 1); }
-      if (m.kind === 'ruong') { this.owe(); this.loot(p, 1); }
+      if (m.def.big === 1 && this.fight?.k === 'elite') { this.loot(p, 1); this.loot(p, 1); }
+      if (m.kind === 'ruong') { this.loot(p, 1); this.coins(p, 8 + 4 * this.floor); }
     }
 
     // ---- The boss's stance
@@ -1216,33 +1144,12 @@
     slipped(p, i, m) {
       const h = this.hero[i];
       if (!p.alive || h.safe < 0.34 || this.clock < h.slip) return;
-      h.slip = this.clock + 0.6; h.eyes = this.clock + 4;
+      h.slip = this.clock + 0.6;
       p.skillCd = Math.max(0, p.skillCd - 0.8);
       this.e.emit('nesat', p, i);
       if (m.by?.def.big === 2 && !m.by.gone) { this.crack(m.by, STANCE.near * (m.by.kind === 'tuongquan' ? 2 : 1)); this.hint('nesat'); }
     }
 
-    // ---- What talents do to monsters
-    hurt(m, by, amount) { if (!m.gone) this.e.damage(m.slot, by, amount * GROW[this.floor - 1], {auto: true}); }
-    // Something of hero `by` goes off at a point. `look`: how it is drawn.
-    burst(x, y, r, amount, by, look = 'lua') {
-      this.e.emit('tl', {x, y}, by, look + ':' + Math.round(r));
-      for (const m of [...this.mobs]) if (!m.up && Math.hypot(m.p.x - x, m.p.y - y) < r + m.r * 0.6) this.hurt(m, by, amount);
-      this.crush(x, y, r * 0.6, by);
-      if ((look === 'lua' || look === 'no') && this.s.players[by]?.perks?.includes('dau')) this.fire(x, y, Math.min(66, r * 0.7), 3, by);
-    }
-    puff(look, at, r, by) { this.e.emit('tl', at, by, look + ':' + Math.round(r)); }
-    link(a, b, by) { this.e.emit('tia', a, by, Math.round(b.x) + ':' + Math.round(b.y)); }
-    daze(at, r, t, by) {
-      for (const m of this.mobs) {
-        if (m.up || gap(m.p, at) > r + m.r * 0.6) continue;
-        if (m.def.big) this.crack(m, 8); else m.p.recover = Math.max(m.p.recover || 0, t);
-      }
-    }
-    // Ground of the heroes: it only touches monsters.
-    zone(k, x, y, r, d, by) { if (this.s.marks.length < 46) { const m = this.mark({k, x, y, r, d}); Object.defineProperty(m, 'own', {value: by, enumerable: false}); } }
-    fire(x, y, r, d, by) { this.zone('than', x, y, r, d, by); }
-    slick(x, y, r, d, by) { this.zone('vet', x, y, r, d, by); }
     // Fire of a monster on the ground.
     burn(x, y, r, d, m) { this.mark({k: 'lua', x, y, r, d, by: m}); }
 
@@ -1257,13 +1164,6 @@
           this.hero[i].burnt = this.clock + 0.5;
           this.e.damage(i, m.by && !m.by.gone ? m.by.slot : -1, Math.round(6 * SCALE.damage[this.floor - 1] * this.fierce), {dot: true});
         });
-        else if (m.k === 'than' || m.k === 'vet') { for (const q of [...this.mobs]) {
-          if (q.up || q.gone || gap(q.p, m) > m.r + q.r * 0.6) continue;
-          if (m.k === 'vet') q.p.slowTime = Math.max(q.p.slowTime || 0, 0.3);
-          if (this.clock < (q[m.k] || 0)) continue;
-          q[m.k] = this.clock + 0.45;
-          this.hurt(q, m.own, m.k === 'vet' ? 4 : 7);
-        } }
         else if (m.by?.def.big && (m.k === 'circle' || m.k === 'lane' || m.k === 'cone' || m.k === 'spear')) {
           if (!m.peek && m.d > 0.3 && m.d - m.t <= 0.26) m.peek = this.heroes.filter(h => h.alive && !h.air && inMark(m, h, 3));
           if (m.t >= m.d && !m.off && m.peek?.length) this.later.push({t: 0.12, run: () => { for (const h of m.peek) if (!inMark(m, h, -8) || h.skillTime > 0 || h.dash) this.slipped(h, this.heroes.indexOf(h), m); }});
@@ -1545,7 +1445,6 @@
       }
       for (const q of [...this.mobs]) if (q !== m && Math.hypot(q.p.x - x, q.p.y - y) < r + q.r * 0.6) this.e.damage(q.slot, by, mob);
       this.crush(x, y, r * 0.85, by);
-      if (this.s.players[by]?.perks?.includes('dau')) this.fire(x, y, 62, 3, by);
     }
     // No more monster shots in the air.
     hush() { this.s.bullets = this.s.bullets.filter(b => !b.foe); }
@@ -1608,7 +1507,6 @@
     }
     // Swords break props too: which of a hero's moves do, and how far they reach.
     heard(type, at, i) {
-      if (this.plan && i >= 0 && i < this.first) Perks.heard(this, type, at, i);
       const r = {cut: 46, spin: 58, slash: 50, cleave: 64, excalibur: 60, slam: 80, drillSlam: 84, dashCut: 40, blast: 44, droneDown: 80, puppetSlash: 46, wave: 90, orbitFan: 60}[type];
       if (!r || i < 0 || i >= this.first || !this.plan) return;
       const p = this.s.players[i], reach = type === 'cut' || type === 'slash' || type === 'cleave' || type === 'puppetSlash';
@@ -1665,7 +1563,6 @@
         if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; }
       });
       this.setDoors(r, true);
-      this.heroes.forEach((p, i) => { if (p.alive && this.count(p, 'khien') && !p.power) { p.power = 'shield'; p.powerTime = 60; } });
       this.tokens = 1 + this.party + (this.floor > 1 ? 1 : 0);
       const look = FLOORS[this.floor - 1], depth = r.depth;
       this.waves = []; this.chief = -1;
@@ -1743,8 +1640,8 @@
       });
       this.sweep = 1;   // coins fly to the heroes
       // The pay: a chest after a trial, a captain, the boss and most fights.
-      if (r.k === 'trial') { this.owe(); this.chest(mid, 14 + 4 * this.floor); }
-      else if (r.k === 'elite') this.chest(mid, 10 + 4 * this.floor);
+      if (r.k === 'trial') this.chest(mid, 24 + 6 * this.floor);
+      else if (r.k === 'elite') this.chest(mid, 16 + 5 * this.floor);
       else if (r.k === 'fight' && Math.random() < 0.7) this.chest(mid, 6 + 3 * this.floor);
       else if (r.k === 'event' && this.plan.ev === 'tu') this.freed(mid);
     }
@@ -1753,22 +1650,29 @@
       const dg = this.s.dg, id = dg.folk;
       dg.saved = id;
       this.e.emit('cuunguoi', at, -1, id);
-      if (id === 'bep') this.heroes.forEach((p, i) => { this.hero[i].extraHp += 20; this.refit(p, i); if (p.alive) p.hp = p.maxHp; });
-      else if (id === 'tho') this.owe();
+      if (id === 'bep') { this.gift(20); for (const p of this.heroes) if (p.alive) p.hp = p.maxHp; }
+      else if (id === 'tho') this.gift(0, 20);
       else this.coins(at, 14 + 8 * this.floor);
       if (id === 'khach') { this.loot(at, 1); this.loot(at, 1); }
+    }
+    // More health and armour for everybody, for the rest of the trip.
+    gift(hp, armor = 0) {
+      this.heroes.forEach((p, i) => {
+        this.hero[i].extraHp += hp; this.hero[i].extraArmor += armor; this.refit(p, i);
+        this.e.emit('thuong', p, i, hp ? '+' + hp + ' MÁU TỐI ĐA' : '+' + armor + ' GIÁP TỐI ĐA');
+      });
     }
     // One of the stalls of an event room was touched by hero `by`.
     event(g, by) {
       const dg = this.s.dg, p = this.heroes[by], h = this.hero[by], kin = this.s.shop.filter(q => GOODS[q.id].event === GOODS[g.id].event);
       if (g.id === 'tay') {
-        h.traded = this.floor; h.thin *= 0.8; this.refit(p, by); h.owed++;
+        h.traded = this.floor; h.thin *= 0.8; this.refit(p, by); this.coins({x: g.x, y: g.y + 30}, 45);
         if (this.hero.every(q => q.traded === this.floor)) g.sold = true;
         return;
       }
       for (const q of kin) q.sold = true;   // one choice
       if (g.id === 'uong') this.heroes.forEach(q => { if (q.alive) { q.hp = q.maxHp; q.armor = q.maxArmor; } });
-      if (g.id === 'mang') this.heroes.forEach((q, i) => { this.hero[i].extraHp += 20; this.refit(q, i); });
+      if (g.id === 'mang') this.gift(20);
       if (g.id === 'yen') this.heroes.forEach(q => { if (q.alive) q.hp = Math.min(q.maxHp, Math.round(q.hp + q.maxHp * 0.3)); });
       if (g.id === 'cuong') { this.pact = dg.pact = 'cuong'; this.fierce = this.anger * 1.3; }
       if (g.id === 'dong') this.pact = dg.pact = 'dong';
@@ -1784,9 +1688,7 @@
       this.hush(); s.marks = [];
       this.e.emit('haboss', m.p, m.slot);
       if (this.floor >= s.target) { this.win = 3.2; return; }
-      this.owe(this.pact === 'dong' ? 2 : 1);
-      for (const h of this.hero) if (Object.values(TALENTS).some(q => q.boss === m.kind)) h.relic = m.kind;
-      for (const p of this.heroes) p.reroll = Math.min(3, p.reroll + 1);
+      if (this.pact === 'dong') this.gift(30);
       const mid = this.middleOf(this.fight);
       dg.stairs = {x: mid.x, y: mid.y, p: 0};
       this.loot(m.p, 1); this.loot(m.p, 1);
@@ -1825,13 +1727,12 @@
         const m = o.m;
         m.t += dt;
         let best = null, far = this.sweep && !o.k ? 1e9 : 120;
-        for (const h of this.heroes) { const g = gap(h, o); if (h.alive && g < far && !(o.k && h.hp >= h.maxHp && !(h.perks.includes('bung') && (this.hero[this.heroes.indexOf(h)].fat || 0) < 6))) { far = g; best = h; } }
+        for (const h of this.heroes) { const g = gap(h, o); if (h.alive && g < far && !(o.k && h.hp >= h.maxHp)) { far = g; best = h; } }
         if (best && m.t > 0.35) {
           const v = 260 + m.t * 160;
           if (far < 22) {
             if (o.k) {
-              const i = this.heroes.indexOf(best), h = this.hero[i];
-              if (best.perks.includes('bung') && (h.fat || 0) < 6) { h.fat = (h.fat || 0) + 1; h.extraHp += 8; this.refit(best, i); }
+              const i = this.heroes.indexOf(best);
               best.hp = Math.min(best.maxHp, best.hp + Math.round(best.maxHp * (this.meals[i] === 'chao' ? 0.1 : 0.2)));
               this.e.emit('tim', best, i);
             }
@@ -1863,7 +1764,7 @@
           break;
         }
         this.e.emit('chest', c, i);
-        if (c.k === 'tai') { this.owe(); this.coins(c, 8 + 4 * this.floor); }
+        if (c.k === 'kho') { this.coins(c, 16 + 6 * this.floor); this.loot(c, 1); }
         else this.coins(c, c.n || 8);
         if (Math.random() < 0.5) this.loot(c, 1);
         this.sweep = 1;
@@ -1885,19 +1786,15 @@
         if (GOODS[g.id].event) { this.e.emit('mua', g, by); this.event(g, by); if (this.fight) return; continue; }
         if (GOODS[g.id].once) g.sold = true; else g.price = Math.round(g.price * RULES.dearer);
         this.e.emit('mua', g, by);
-        this.heroes.forEach((p, i) => {
-          const h = this.hero[i];
-          if (g.id === 'thuoc' && p.alive) p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * 0.6));
-          if (g.id === 'ao') { h.extraArmor += 20; this.refit(p, i); }
-          if (g.id === 'com') { h.extraHp += 25; this.refit(p, i); }
-        });
-        if (g.id === 'tai') this.owe();
+        if (g.id === 'thuoc') for (const p of this.heroes) if (p.alive) p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * 0.6));
+        if (g.id === 'ao') this.gift(0, 20);
+        if (g.id === 'com') this.gift(25);
+        if (g.id === 'mai') this.heroes.forEach((p, i) => { this.hero[i].sharp += 0.1; this.e.emit('thuong', p, i, 'ĐÁNH ĐAU HƠN 10%'); });
         if (g.id === 'co') dg.flags++;
         if (g.id === 'hop') {
           const luck = Math.random(), out = {x: g.x, y: g.y + 30};
-          if (luck < 0.45) this.coins(out, roll(10, 36) * SCALE.price[this.floor - 1]);
-          else if (luck < 0.7) { this.loot(out, 1); this.loot(out, 1); }
-          else if (luck < 0.92) this.hero[by].owed++;
+          if (luck < 0.5) this.coins(out, roll(10, 36) * SCALE.price[this.floor - 1]);
+          else if (luck < 0.85) { this.loot(out, 1); this.loot(out, 1); }
           else this.coins(out, 1);
         }
       }
@@ -1917,17 +1814,13 @@
       let up = 0;
       this.heroes.forEach((p, i) => {
         if (p.alive) { up++; return; }
-        const h = this.hero[i];
         if (!p.down) p.down = true;
-        // Lì Đòn: back on their feet alone, once a floor.
-        if (h.second && this.count(p, 'lai')) { h.wake = (h.wake ?? 1.2) - dt; if (h.wake <= 0) { h.second = false; h.wake = undefined; this.getUp(p, i, 0.4); up++; } return; }
         const k = this.heroes.findIndex(q => q.alive && !q.air && gap(q, p) < RULES.helpReach);
         if (k < 0) { p.help = Math.max(0, p.help - dt * 0.3); return; }
-        const good = this.count(this.heroes[k], 'cuu');
-        p.help += dt / RULES.help * (good ? 2 : 1);
-        if (p.help >= 1) { this.stats[k].saves++; this.getUp(p, i, good ? 0.8 : RULES.helpHp); up++; }
+        p.help += dt / RULES.help;
+        if (p.help >= 1) { this.stats[k].saves++; this.getUp(p, i, RULES.helpHp); up++; }
       });
-      if (up || this.heroes.some((p, i) => p.down && this.hero[i].wake > 0)) { this.lost = 0; return; }
+      if (up) { this.lost = 0; return; }
       // Everybody is down: a flag gets the whole party up again, otherwise the run is over.
       this.lost = (this.lost || 0) + dt;
       if (this.lost < 1.6) return;
@@ -2019,7 +1912,7 @@
           if (miss < 14) v -= (miss < 3 ? 46 : 16) * (1.15 - t);
         }
         for (const m of s.marks) {
-          if (m.k === 'spawn' || m.k === 'puff' || m.k === 'than' || m.k === 'vet' || m.t < 0.12 && m.d > 0.5) continue;
+          if (m.k === 'spawn' || m.k === 'puff' || m.t < 0.12 && m.d > 0.5) continue;
           const lies = m.k === 'goo' || m.k === 'luoi' || m.k === 'lua', bad = m.k === 'lua' ? 40 : lies ? 5 : 58;
           if (inMark(m, q, lies ? 10 : 20)) v -= bad * (m.d - m.t < 0.55 || lies ? 1 : 0.6);
         }
@@ -2077,16 +1970,11 @@
     const g = Math.hypot(dx, dy);
     return m.k === 'cone' || m.k === 'hut' ? g < m.r + pad && Math.abs(turn(Math.atan2(dy, dx) - m.a)) < m.w + 0.15 : g < m.r + pad;
   }
-  // Bi Sắt: where ball k of a hero is.
-  function orbAt(p, k, time) {
-    const a = time * 2.9 + k / Math.max(1, p.orbs) * TAU;
-    return {x: p.x + Math.cos(a) * 58, y: p.y + Math.sin(a) * 58};
-  }
 
   // ---- On the wire -------------------------------------------------------------------------------
   // Monsters, their shots and the warnings go as flat lists of whole numbers: a full room would
   // be ten times bigger as objects. `unpack` checks every number and rebuilds the objects.
-  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi', 'than', 'vet'];
+  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi'];
   const n0 = Math.round;
   function pack(s) {
     const first = s.players.findIndex(p => p.team === 'mob'), out = {...s};
@@ -2143,8 +2031,7 @@
     if (!Array.isArray(dg.deeds) || dg.deeds.length > 3 || !dg.deeds.every(q => Array.isArray(q) && q.length === 3 && MOBS[q[0]]?.big === 2 && whole(q[1], 31) && whole(q[2], 1e5))) return false;
     if (dg.stats && !(Array.isArray(dg.stats) && dg.stats.length <= 8 && dg.stats.every(q => Array.isArray(q) && q.length === 4 && q.every(v => whole(v, 1e9))))) return false;
     if (!Array.isArray(s.shop) || s.shop.length > 8 || !s.shop.every(g => spot(g) && GOODS[g.id] && whole(g.price, 9999) && typeof g.sold === 'boolean' && typeof g.wait === 'boolean' && num(g.p))) return false;
-    if (!s.players.every(p => p.team === 'mob' || (Array.isArray(p.perks) && p.perks.length <= 60 && p.perks.every(id => TALENTS[id]) && typeof p.pick === 'string' && p.pick.length < 40 &&
-      (!p.pick || p.pick.split(',').every(id => TALENTS[id])) && num(p.swift) && p.swift > 0 && p.swift < 4 && whole(p.orbs, 9) && whole(p.reroll, 9) && num(p.help)))) return false;
+    if (!s.players.every(p => p.team === 'mob' || (num(p.swift) && p.swift > 0 && p.swift < 4 && num(p.help)))) return false;
     if (plan === undefined || plan === null) return true;
     // An open land (land.js, places.js) instead of rooms: what the picture needs of it.
     if (plan.land !== undefined && !(/^[a-z]{2,12}$/.test(plan.land) && (plan.view === undefined || Array.isArray(plan.view) && plan.view.length === 4 && plan.view.every(v => whole(v, 200))) && (plan.dry === undefined || /^[a-z]{0,6}$/.test(plan.dry)))) return false;
@@ -2154,7 +2041,7 @@
       Array.isArray(plan.spikes) && plan.spikes.length <= 200 && plan.spikes.every(c => Array.isArray(c) && c.length === 2 && c.every(v => whole(v, 200)));
   }
 
-  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, TALENTS, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, partners: Perks.partners, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark, orbAt});
+  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark});
   if (typeof window !== 'undefined') window.Dungeon = Dungeon;
   if (typeof global !== 'undefined') global.Dungeon = Dungeon;
 })();

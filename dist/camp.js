@@ -5,7 +5,7 @@
   'use strict';
   // Small on purpose: about two screens each way, something to look at in every one of them.
   const COLS = 18, ROWS = 11, T = 64, W = COLS * T, H = ROWS * T, WALL = 136, DOOR = 576;
-  const {DEFS} = globalThis.DungeonBosses, {TIERS} = globalThis.DungeonTalents;
+  const {DEFS} = globalThis.DungeonBosses, {TIERS} = globalThis.DungeonPrep;
   // Heroes are painted 42 px high for the big maps. At home they are as tall as the people here.
   const TALL = 4 / 3;
 
@@ -85,7 +85,7 @@
       {id: 'bang', x: 366, y: 300, r: 60, name: 'Cô Mận · Tiếp Tân', act: 'Nghe việc hôm nay'},
       {id: 'chu', x: FOLK.chu[0], y: FOLK.chu[1], r: 54, name: 'Bà Hai Chủ Quán', act: 'Nói chuyện'},
       {id: 'bep', x: 128, y: 358, r: 72, name: back('bep') ? 'Bác Bếp Mập' : 'Bếp nguội', act: back('bep') ? 'Gọi món' : 'Ngó vào', closed: !back('bep')},
-      {id: 'tho', x: 978, y: 350, r: 60, name: back('tho') ? 'Cô Thợ Rèn' : 'Lò tắt', act: back('tho') ? 'Vào xưởng' : 'Ngó vào', closed: !back('tho')},
+      {id: 'tho', x: 978, y: 350, r: 60, name: back('tho') ? 'Cô Thợ Rèn' : 'Lò tắt', act: back('tho') ? 'Nói chuyện' : 'Ngó vào', closed: !back('tho')},
       {id: 'thu', x: FOLK.thu[0], y: FOLK.thu[1] + 10, r: 56, name: back('thu') ? 'Thằng Bé Chăn Thú' : 'Chuồng trống', act: back('thu') ? 'Xem thú' : 'Ngó vào', closed: !back('thu')},
       {id: 'rua', x: 806, y: 584, r: 56, name: 'Quầy Cụ Rùa', act: 'Mua đồ'},
       {id: 'viec', x: 798, y: 226, r: 46, name: 'Việc Đang Treo', act: 'Xem ba việc'},
@@ -121,7 +121,7 @@
       ['c-nguoi', j => j.runs > 0 && !j.folk.length, 'Người của Hội đi săn mà chưa về. Thấy ai bị nhốt trong cũi thì cứu giúp tôi.'],
       ['c-thua', j => j.runs > 0 && !j.wins, 'Gục à? Ai đi lần đầu cũng vậy. Đồng Cổ nhặt được vẫn là của cậu.'],
       ['c-bep', j => j.folk.includes('bep'), 'Bếp đỏ lửa lại rồi. Trước khi đi thì ăn một món, nhớ đọc kỹ món đó lấy lại cái gì.'],
-      ['c-tho', j => j.folk.includes('tho'), 'Nghe tiếng búa chưa? Cô Thợ Rèn về rồi. Có Đồng Cổ thì đem cho cô ấy.'],
+      ['c-tho', j => j.folk.includes('tho'), 'Nghe tiếng búa chưa? Cô Thợ Rèn về rồi. Rảnh thì ghé xưởng chào một tiếng.'],
       ['c-thu', j => j.folk.includes('thu'), 'Thằng nhỏ về rồi, dắt theo mấy con thú. Con nào cũng được, miễn đừng leo lên bàn ăn.'],
       ['c-du', j => guest(j), 'Đủ người cả rồi. Tối nay tôi nấu, khỏi trả tiền.'],
       ['c-trum', j => Object.values(j.met).some(m => m.won), 'Hạ được trùm nào thì tượng của nó đứng bên phải nhà. Mỗi huy chương là một chấm vàng trên bệ.'],
@@ -130,16 +130,20 @@
       ['c-bac8', j => j.tier >= 8, 'Bậc 8. Tôi mở quán bốn mươi năm, thấy chừng năm người lên tới đó.']
     ],
     bep: [['b-ve', () => true, 'Cảm ơn đã đưa tôi ra. Ngồi trong lồng ba tuần, tôi soạn xong cả thực đơn.'], ['b-gia', j => j.runs > 3, 'Món nào cũng lấy lại một thứ. Ăn ớt thì đánh đau hơn, nhưng máu tối đa giảm.']],
-    tho: [['t-ve', () => true, 'Đưa Đồng Cổ đây, tôi rèn món mới. Rèn xong tôi gửi xuống hầm, chuyến sau cậu mới gặp.'], ['t-hop', j => j.open.length > 1, 'Đừng lấy món mạnh nhất. Lấy món hợp với món đang cầm.']],
+    tho: [
+      ['t-ve', () => true, 'Cảm ơn đã đưa tôi ra. Lò nguội lâu rồi, để tôi nhóm lại đã.'],
+      ['t-hoan', j => j.told.includes('hoan'), 'Đồ rèn lần trước tôi thu lại hết. Đồng Cổ cậu trả, tôi gửi lại đủ rồi đó.'],
+      ['t-cho', j => j.runs > 3, 'Tôi đang làm món mới, chưa xong. Có hàng thì tôi báo.']
+    ],
     thu: [['u-ve', () => true, 'Mấy con này theo em từ dưới hầm lên. Nuôi một con không? Nó không biết đánh nhau, chỉ đi theo thôi.'], ['u-con', j => j.pets.length > 0, 'Nó quen hơi rồi đó. Đi đâu nó cũng theo.']],
     khach: [['k-ve', () => true, 'Tôi cầm bản đồ này mười hai năm mới biết là cầm ngược.']],
     rua: [['r-ve', () => true, 'Ta bán đồ dưới hầm, cũng bán đồ trên này. Trên này thì cứ từ từ mà chọn.']]
   };
   const TALK = {
     chu: ['Ghế nào cũng ngồi được, trừ ghế của con mèo.', 'Đi đông thì dễ hơn. Ai gục thì đứng cạnh kéo dậy.', 'Vệt đỏ dưới đất là chỗ sắp trúng đòn. Thấy là bước ra.', 'Trùm có thanh Thế màu vàng dưới thanh máu. Đánh vỡ thanh đó là nó nằm một lúc.',
-      'Đánh lẻ tẻ thì Thế nó hồi. Dồn một lúc mới vỡ.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.', 'Hai Tài Lẻ hợp nhau thì thẻ có viền sáng. Nhớ để ý.'],
+      'Đánh lẻ tẻ thì Thế nó hồi. Dồn một lúc mới vỡ.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.'],
     bep: ['Trà đặc thì Q hồi nhanh, đổi lại không có giáp.', 'Không ăn cũng đi được. Chẳng được gì, chẳng mất gì.', 'Bánh mì kẹp xu thì cắn từ từ. Có người mẻ răng rồi.'],
-    tho: ['Bi Sắt đi với Nặng Đòn: quái văng xa.', 'Thuốc Nổ đi với Dầu Hỏa. Cháy lan rộng lắm.', 'Di vật của trùm chỉ rơi một lần mỗi chuyến. Chọn cho kỹ.'],
+    tho: ['Vũ khí cùn thì mua Đá Mài của Cụ Rùa dưới hầm. Một cục mài đủ cho cả đội.', 'Lùi ra ba giây không trúng đòn thì giáp tự hồi. Đừng cố đứng lại.', 'Bọ Giáp chỉ cứng đằng trước. Vòng ra sau lưng mà đánh.'],
     thu: ['Vịt quen đi hàng một. Có một con nó cũng đi hàng một.', 'Cóc kêu là trời sắp mưa. Dưới hầm nó vẫn kêu.', 'Hạ Vua Nhớt vài lần là có con nhớt nhỏ đi theo về.'],
     khach: ['Cho tôi hỏi đường ra chợ.', 'Ở đây có cơm, có chỗ ngủ. Tôi chưa tính đi tiếp.'],
     rua: ['Mua cái đèn lồng đi. Quán tối, ta đếm tiền không rõ.', 'Cứ lựa cho kỹ. Ta tám trăm tuổi rồi, không vội.'],
@@ -177,7 +181,7 @@
   function guide(j) {
     if (!j.quest) return 'bang';
     if (!j.runs) return 'cua';
-    if (j.folk.includes('tho') && j.dong >= 20 && !j.open.length) return 'tho';
+    if (j.folk.includes('tho') && !j.told.includes('t-ve')) return 'tho';
     if (j.folk.includes('bep') && !j.told.includes('b-ve')) return 'bep';
     if (j.folk.includes('thu') && !j.told.includes('u-ve')) return 'thu';
     if (j.dong >= 15 && !j.decor.length && j.runs > 1) return 'rua';

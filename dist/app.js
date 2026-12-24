@@ -284,9 +284,7 @@ function sound(type){
     case 'ren':[0,.2,.4].forEach(d=>{tone(2300,1700,.12,.045,d,'square');hiss(3200,1200,.08,.05,d)});[659,880,1319].forEach((v,i)=>tone(v,v,.2,.035,.6+i*.07,'triangle'));break;
     case 'trong':tone(150,70,.22,.12,0,'sine');hiss(500,160,.08,.07);tone(190,90,.16,.08,.2,'sine');break;
     case 'ca':tone(420,900,.07,.03,0,'sine');tone(700,1300,.06,.02,.08,'sine');hiss(1800,700,.1,.03);break;
-    case 'offer':[660,880,1100].forEach((v,i)=>tone(v,v*1.02,.1,.03,i*.07,'triangle'));break;
     case 'tai':[523,784,1047,1568].forEach((v,i)=>tone(v,v,.14,.035,i*.05,'triangle'));break;
-    case 'ne':tone(900,1800,.09,.025,0,'sine');break;
     case 'giapKeng':tone(2100,1700,.05,.022,0,'square');tone(3200,2600,.04,.012,.01,'sine');break;
     case 'no':tone(150,28,.45,.1,0,'sawtooth');hiss(1400,120,.4,.13);break;
     case 'choang':[1200,1500,1200,1500].forEach((v,i)=>tone(v,v,.05,.018,i*.07,'sine'));break;
@@ -312,7 +310,7 @@ function sound(type){
     case 'mua':tone(990,990,.06,.035,0,'square');tone(1320,1320,.06,.035,.07,'square');tone(1980,1980,.14,.03,.14,'triangle');break;
     case 'co':[262,392,523,784,1047].forEach((v,i)=>tone(v,v*1.01,.24,.045,i*.08,'triangle'));break;
     case 'xuong':[520,440,370,310].forEach((v,i)=>tone(v,v*.94,.13,.04,i*.11,'triangle'));break;
-    // Bosses with a stance, their weak spots, event rooms, talents that go off.
+    // Bosses with a stance, their weak spots, event rooms.
     case 'vothe':tone(2600,180,.5,.07,0,'square');tone(90,28,.8,.13,.03,'sawtooth');hiss(2400,160,.6,.15);[784,1047,1568].forEach((v,i)=>tone(v,v,.3,.035,.16+i*.05,'triangle'));break;
     case 'nutthe':tone(1500,420,.2,.05,0,'square');hiss(2600,500,.2,.07);tone(784,1180,.16,.03,.08,'triangle');break;
     case 'nesat':tone(700,1700,.12,.035,0,'sine');tone(1400,2300,.12,.02,.05,'triangle');break;
@@ -326,12 +324,10 @@ function sound(type){
     case 'hoada':tone(200,70,.6,.06,0,'square');hiss(420,110,.6,.09);break;
     case 'da':tone(1100,600,.05,.03,0,'square');hiss(2400,700,.07,.05);break;
     case 'voda':tone(240,40,.45,.09,0,'square');hiss(3000,240,.5,.15);break;
-    case 'doithe':[523,659].forEach((v,i)=>tone(v,v*1.02,.09,.03,i*.06,'triangle'));break;
     case 'haulanh':[523,698,880].forEach((v,i)=>tone(v,v,.13,.035,i*.05,'square'));break;
     case 'chuoi':[880,1175,1568].forEach((v,i)=>tone(v,v,.1,.026,i*.045,'triangle'));break;
     case 'cuunguoi':[392,523,659,784,1047].forEach((v,i)=>tone(v,v*1.01,.22,.04,i*.09,'triangle'));break;
     case 'ruongdoi':tone(180,60,.4,.08,0,'sawtooth');tone(900,300,.12,.04,.05,'square');break;
-    case 'tia':tone(2600,900,.08,.025,0,'sawtooth');hiss(4200,1600,.08,.035);break;
     case 'to':tone(500,900,.1,.02,0,'triangle');hiss(1800,2600,.12,.03);break;
     case 'thedat':tone(180,90,.5,.06,0,'triangle');[330,392,494].forEach((v,i)=>tone(v,v,.4,.025,.08+i*.07,'sine'));break;
     case 'win':[392,523,659,784,1047].forEach((v,i)=>tone(v,v,.25,.05,i*.105));break;
@@ -686,7 +682,7 @@ const GAME_MODES={
     id:'explore',name:'Hội Thợ Săn',shortName:'Hội Thợ Săn',
     badge:'1–4 NGƯỜI CÙNG ĐỘI · 17 CHUYẾN · 6 TRÙM',accent:'#ffcf40',
     desc:'Nhận việc ở bàn Cô Mận rồi bước qua cổng: săn trùm giữa đất hoang, hộ tống xe trâu, giữ làng, gặp cướp biển trên du thuyền, xuống Hầm Ngục ba tầng, nhảy dù xuống đảo. Cấp B một người đi được, cấp A cần hai người, cấp S cần bốn người. Thiếu người thì rủ bạn bè, hoặc rủ thợ săn trong Hội.',
-    // Rules: dist/dungeon.js (rooms, monsters, talents), hunt.js (open land), trek.js and tales.js (stories).
+    // Rules: dist/dungeon.js (rooms, monsters), hunt.js (open land), trek.js and tales.js (stories).
     opts:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS,zone:false,roundTime:0,speedMul:Dungeon.PACE,target:3}
   },
   quick:{
@@ -1064,7 +1060,7 @@ function wireInn(draw){
       case 'doi':ok=Journey.swap(journey,id);break;
     }
     if(!ok)return;
-    sound(b.dataset.do==='mua'?(b.dataset.kind==='tai'?'ren':'mua'):'pickup');
+    sound(b.dataset.do==='mua'?'mua':'pickup');
     saveJourney();
     if(b.dataset.do==='mua'&&b.dataset.kind==='do')refitInn();
     draw();modal.scrollTop=top;
@@ -1094,7 +1090,7 @@ function useSpot(spot=innSpot){
     case 'chu':case 'khach':talkTo(spot.id);break;
     // The first press says hello, the next one opens the counter.
     case 'bep':if(spot.closed||news('bep'))talkTo('bep');else innBoard('Bếp Của Bác Mập',CampUI.kitchen);break;
-    case 'tho':if(spot.closed||news('tho'))talkTo('tho');else innBoard('Xưởng Rèn',CampUI.forge);break;
+    case 'tho':talkTo('tho');if(!spot.closed)sound('ren');break;
     case 'thu':if(spot.closed||news('thu'))talkTo('thu');else innBoard('Chuồng Thú',CampUI.pets);break;
     case 'rua':if(news('rua'))talkTo('rua');else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
     case 'dau':openModePicker();paused=true;dismiss=()=>{hide();paused=false;lastTime=performance.now()};$('back').hidden=false;break;
@@ -1324,7 +1320,7 @@ let net,roomCode,mode,me,engine,state,arena,playing=false,paused=false,finished=
 let lastGround='';
 let previous,frame,lastFrame=0,lastSend=0,remoteInputs=[],inputAt=[],lastInput,clockKey='';
 const keys=new Set();
-let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false,pickTap=0;
+let moveA,touchAim,screenCursor,stickId,fireId,fireOrigin,trigger=false,tap=false,skillTap=false,reloadTap=false,manualRed=false;
 // Lao Thủ's dive from the Q button: dragging it picks direction and distance (skillAimA, skillReach).
 let skillOrigin,skillDrag,skillAimA,skillReach;
 // Hold-to-aim Q: holding Q (or the skill button) shows where the skill will go; letting go casts
@@ -1336,10 +1332,10 @@ let skillHold=null,skillCastKey=false;
 let padOn=false,stickAt=null,lockOn=-1,lockT=0,aimUntil=0,useHeld=false,steered=false,startedAt=0;
 const PAD={size:1,left:false,auto:true,buzz:true,float:true};
 try{Object.assign(PAD,JSON.parse(read('nut')||'{}'))}catch{}
-let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],remotePicks=[],ack=[],errorX=0,errorY=0;
+let historyInputs=[],seq=0,predicted=null,remoteTaps=[],remoteSkillTaps=[],remoteSkillA=[],remoteReloadTaps=[],ack=[],errorX=0,errorY=0;
 
 function release(){
-  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;pickTap=0;
+  keys.clear();moveA=touchAim=screenCursor=stickId=fireId=fireOrigin=undefined;trigger=tap=skillTap=reloadTap=false;
   skillOrigin=skillDrag=skillAimA=skillReach=undefined;
   skillHold=null;skillCastKey=false;$('skill-cancel').hidden=true;
   if(arena)arena.skillAim=null;
@@ -1482,7 +1478,7 @@ function slotRow(data,i){
   row.style.color=paints[ci][0];
   const short=data.gameMode==='team'||matchMedia('(max-width:640px)').matches;  // narrow columns: short tags
   const kit=data.gameMode==='explore'?data.kits?.[i]:null;
-  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':'',kit&&kit.meal!=='khong'?DungeonTalents.MEALS[kit.meal].name:'',kit?.pet?Journey.PETS[kit.pet].name:''].filter(Boolean).join(' · ');
+  row.querySelector('small').textContent=[!i?(short?'Chủ':'Chủ phòng'):'',i===data.me?'Bạn':'',kit&&kit.meal!=='khong'?DungeonPrep.MEALS[kit.meal].name:'',kit?.pet?Journey.PETS[kit.pet].name:''].filter(Boolean).join(' · ');
   if(i===data.me)row.classList.add('me');
   return row;
 }
@@ -1663,7 +1659,7 @@ function onNetwork(event,data){
         const tid=data.tanks?.[i]||(i===data.me?activeStarter().id:['red','green'][i%2]);
         return {name:n,bot:false,color:colorOfTankId(tid,i),tankId:tid,team:isExplore?'hero':isTeam?(data.teams?.[i]||'A'):'',...(isExplore?data.kits?.[i]:null)};
       });
-      if(isExplore&&net?.isHost)opts.trip=job?tripOf(job):Journey.trip(journey);   // the host's journey sets the level, the talents, who sits in the cage
+      if(isExplore&&net?.isHost)opts.trip=job?tripOf(job):Journey.trip(journey);   // the host's journey sets the level, who sits in the cage
       if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(job){
         // A trip of the guild: people first, then the hunters the machine plays (network.js: crewNow).
@@ -1700,7 +1696,6 @@ function onNetwork(event,data){
         remoteSkillTaps[data.index]=true;remoteSkillA[data.index]=data.input.skillA;
       }
       if(data.input.reload&&!remoteInputs[data.index]?.reload)remoteReloadTaps[data.index]=true;
-      if(data.input.pick)remotePicks[data.index]=data.input.pick;
       remoteInputs[data.index]=data.input;inputAt[data.index]=performance.now();
       ack[data.index]={seq:data.input.seq,elapsed:0};
       break;
@@ -1750,8 +1745,6 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();if(!e.repeat){unlock();if(!teller().use2())sound('click')}
   }else if(mapOpts.mode==='camp'&&(e.code==='KeyE'||e.code==='KeyF')){
     e.preventDefault();if(!e.repeat){unlock();useSpot()}
-  }else if(/^(Digit|Numpad)[1-4]$/.test(e.code)&&!$('talents').hidden){
-    if(!e.repeat){e.preventDefault();pickTap=Number(e.code.at(-1))}
   }else if(controls.includes(e.code)){
     e.preventDefault();
     if(e.code==='KeyQ'&&!e.repeat&&!skillHold)skillHold={key:true};
@@ -2117,7 +2110,6 @@ function input(i){
     }
     skillCastKey=false;
     command.reload=keys.has('KeyR')||reloadTap;
-    if(pickTap){command.pick=pickTap;pickTap=0}
     tap=false;
     skillTap=false;
     reloadTap=false;
@@ -2161,7 +2153,6 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   $('battle').classList.toggle('shared',mode==='shared');$('battle').classList.remove('mapped');
   $('battle').dataset.mode=opts.mode||'';$('battle').toggleAttribute('data-party',!!opts.story);startedAt=performance.now();gauge=fresh();
   $('banner').hidden=true;
-  $('talents').hidden=true;$('talents').dataset.offer='';
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
   arena.pets=roster.map(r=>r.pet||'');
@@ -2244,10 +2235,9 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
     if(r){
       const mx=(r.x0+r.x1+1)/2*64, my=(r.y0+r.y1+1)/2*64;
       const p=state.players[0];
-      p.x=mx;p.y=my+205;p.vx=p.vy=0;p.a=-Math.PI/2;p.pick='';p.invuln=2;
-      if(d.hero[0]){d.hero[0].prev=null;d.hero[0].owed=0;}
+      p.x=mx;p.y=my+205;p.vx=p.vy=0;p.a=-Math.PI/2;p.invuln=2;
+      if(d.hero[0])d.hero[0].prev=null;
       engine.step(1/60);engine.step(1/60);
-      p.pick='';
       arena.dungeonStart?.(state);
       if(arena.lit&&r.n>=0)arena.lit[r.n]=1;
     }
@@ -2456,7 +2446,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   }
   remoteInputs=[];inputAt=[];lastSend=0;lastInput=null;clockKey='';
   lastFrame=0;manualRed=false;errorX=errorY=seq=0;
-  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];remotePicks=[];ack=[];
+  predicted=null;historyInputs=[];remoteTaps=[];remoteSkillTaps=[];remoteReloadTaps=[];ack=[];
   lastTime=performance.now();
   frame=requestAnimationFrame(loop);
 }
@@ -2489,7 +2479,7 @@ function pause(){
   const cfg=GAME_MODES[mapOpts.mode||'royale']||GAME_MODES.royale;
   panel(job?(state.tale.rank&&job.parts?'Chương '+(state.tale.ch+1)+' · '+job.parts[state.tale.ch].part:job.title):net?'Trận trực tuyến':mapOpts.bossTest?'Tạm dừng · Test Quái Trùm':'Tạm dừng · '+cfg.shortName,
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
-      padOn&&run?'<p>Tài Lẻ đang có</p><span class="run-perks big">'+(perkIcons(state.players[me].perks)||'Chưa có')+'</span>':job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p><p class="note"><b>Mách:</b> '+Quests.at(job.id,state.tale.ch).hint+'</p>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
+      job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p><p class="note"><b>Mách:</b> '+Quests.at(job.id,state.tale.ch).hint+'</p>':'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
     (!net?run?'<button id="to-inn">'+(padOn?'Bỏ về Hội':'Bỏ dở, về Hội (vẫn giữ nhiệm vụ)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
@@ -2505,7 +2495,7 @@ let lastSlip=null;
 function tripResult(r){
   lastSlip=r;
   const q=r.quest,d=state.dg,far=q.parts?sagaOf(q.id).part:0;
-  $('talents').hidden=true;TaleUI.clear();
+  TaleUI.clear();
   panel(r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?' · khám phá '+d.cleared+' nơi'+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
     (!net?'<button class="yellow" id="to-inn">Về Hội</button>'+(r.won?'':'<button id="again">'+(far?'Đi tiếp từ chương '+(far+1):'Đi lại chuyến này')+'</button>'):
       net.isHost?'<button class="yellow" id="to-room">Chọn việc khác cùng nhau</button><button id="again">'+(far?'Đi tiếp từ chương '+(far+1):'Đi lại chuyến này')+'</button>':'<p id="guest-wait">Chờ chủ phòng chọn việc tiếp theo…</p>')+
@@ -2544,7 +2534,6 @@ function result(){
   const scoreLine=teamMode?'<p class="team-final"><b style="color:'+TEAM_COLORS.A+'">Xanh '+(state.teamScore?.A||0)+'</b> – <b style="color:'+TEAM_COLORS.B+'">'+(state.teamScore?.B||0)+' Đỏ</b>'+(state.overtime?' · hiệp phụ':'')+'</p>':'';
   const learned=engine&&!state.dg&&state.players.some(p=>p.bot)?'<p>Bot đã rút kinh nghiệm từ trận này (tổng '+Math.round(Engine.botExperience()).toLocaleString('vi-VN')+' lượt học).</p>':'';
   const receipt=state.dg&&!mapOpts.bossTest?bankRun():null;
-  $('talents').hidden=true;
   panel(title,(state.dg?dungeonSummary(won)+(receipt?CampUI.receipt(receipt,journey):''):scoreLine)+'<div id="list" class="'+(teamMode?'team-cols':state.players.length>4?'many':'')+'"></div>'+learned+
     (mapOpts.bossTest?'<button class="yellow" id="again">Test lại Trùm này</button><button id="switch-mode">Chọn Trùm khác</button>':
     state.dg&&!net?'<button class="yellow" id="to-inn">Về Hội</button><button id="again">Đi lại chuyến này</button>':
@@ -2582,7 +2571,7 @@ function result(){
   $('leave').onclick=quit;
 }
 
-// Hầm Ngục, after the run: how far and how long, then what each one did and which talents they took.
+// Hầm Ngục, after the run: how far and how long, then what each one did.
 const clock=secs=>Math.floor(secs/60)+':'+String(Math.floor(secs%60)).padStart(2,'0');
 function dungeonSummary(won){
   const d=state.dg, rooms=[...d.seen].filter(v=>v==='3').length;
@@ -2596,33 +2585,11 @@ function dungeonRows(list){
     const [kills=0,dealt=0,saves=0,falls=0]=state.dg.stats?.[i]||[], row=document.createElement('div');
     const praise=saves&&saves===best(2)?'Bạn tốt':dealt===best(1)?'Mạnh tay':kills===best(0)?'Dọn quái giỏi':falls===0?'Không gục lần nào':'';
     row.className='slot run-row'+(i===me?' me':'');row.style.color=paints[p.color%4][0];
-    row.innerHTML=tankDot(p.color%4)+'<div><strong></strong><span class="run-perks">'+perkIcons(p.perks)+'</span></div>'+
+    row.innerHTML=tankDot(p.color%4)+'<div><strong></strong></div>'+
       '<small>Hạ <b>'+kills+'</b> · Đánh <b>'+Math.round(dealt).toLocaleString('vi-VN')+'</b><br>Cứu <b>'+saves+'</b> · Gục <b>'+falls+'</b>'+(praise?'<em>'+praise+'</em>':'')+'</small>';
     row.querySelector('strong').textContent=p.name+(p.bot?' (máy)':'');
     list.append(row);
   });
-}
-function perkIcons(perks=[]){
-  const count={};
-  for(const id of perks)count[id]=(count[id]||0)+1;
-  return Object.entries(count).map(([id,n])=>'<span class="perk" title="'+Dungeon.TALENTS[id].name+': '+Dungeon.TALENTS[id].text+'"><img alt="'+Dungeon.TALENTS[id].name+'" src="'+Arena.talentIcon(id)+'">'+(n>1?'<i>'+n+'</i>':'')+'</span>').join('');
-}
-// The three talents on offer: cards over the picture; the fight goes on behind them. A card says
-// whose it is (your hero's own, a boss's relic) and which talent you hold it works with.
-function talentCards(s){
-  const box=$('talents'), p=s.players[me], offer=s.phase==='end'||!p?.pick||s.tale?.held?'':p.pick, key=offer&&offer+'|'+(p.reroll||0);
-  if((box.dataset.offer||'')===key)return;
-  box.dataset.offer=key;box.hidden=!offer;
-  if(!offer)return;
-  const ids=offer.split(','), relic=ids.every(id=>Dungeon.TALENTS[id].boss);
-  box.classList.toggle('relic',relic);
-  box.innerHTML='<h3>'+(relic?'Di vật của '+Dungeon.MOBS[Dungeon.TALENTS[ids[0]].boss].name+' · lấy một món':'Chọn 1 Tài Lẻ')+'</h3>'+ids.map((id,k)=>{
-    const t=Dungeon.TALENTS[id], n=(p.perks||[]).filter(q=>q===id).length, pair=Dungeon.partners(id,p.perks||[])[0];
-    return '<button type="button" data-pick="'+(k+1)+'" class="'+(t.boss?'boss':t.kit?'own':'')+(pair?' pair':'')+'"><kbd>'+(k+1)+'</kbd><img alt="" src="'+Arena.talentIcon(id)+'"><strong>'+t.name+(n?' <i>'+(n+1)+'/'+t.max+'</i>':'')+'</strong><span>'+t.text+'</span>'+
-      (pair?'<em>Hợp với '+Dungeon.TALENTS[pair.with].name+': <b>'+pair.name+'</b></em>':t.kit?'<em class="mine">Tài Lẻ riêng</em>':'')+'</button>';
-  }).join('')+(p.reroll>0&&!relic?'<button type="button" class="again" data-pick="4"><kbd>4</kbd>Đổi thẻ khác (còn '+p.reroll+')</button>':'');
-  for(const b of box.querySelectorAll('button'))press(b,()=>{unlock();pickTap=Number(b.dataset.pick);b.blur()});
-  sound('offer');
 }
 // What to do right now, when it is not simply fighting on.
 // The same while a story is told: how to read on, what the thing in front of you does.
@@ -2831,7 +2798,6 @@ function hud(s){
       el.classList.toggle('down',!p.alive);
     }
     put('coins',String(s.dg.coins));put('flags',String(s.dg.flags));
-    talentCards(s);
   }else if(s.mode==='camp'){
     syncScoreCard($('hud-me'),s.players[me],0,journey.runs);
     put('dong',String(journey.dong));
@@ -3082,8 +3048,7 @@ function turn(now){
         remoteSkillTaps[i]=false;
         remoteReloadTaps[i]=false;
         remoteSkillA[i]=undefined;
-        const pick=remotePicks[i];remotePicks[i]=0;
-        return {...v,fire,skill,reload,skillA,pick};
+        return {...v,fire,skill,reload,skillA};
       });
       inputs[0]=mine;
       if(mode==='shared')inputs[1]=input(1);
