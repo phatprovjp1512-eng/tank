@@ -117,57 +117,57 @@
   const lostTo = j => Object.keys(j.met).find(k => !j.met[k].won && DEFS[k]);
   const NEWS = {
     chu: [
-      ['c-chao', () => true, 'Chào mừng tới Hội Thợ Săn! Cô Mận ở bàn kia đọc việc trong ngày. Nhận việc nào, cổng đổi màu theo việc đó.'],
+      ['c-chao', () => true, 'Chào mừng tới Hội Thợ Săn. Cần việc thì ra bàn Cô Mận. Nhận việc nào, cổng đổi màu theo việc đó.'],
       ['c-nguoi', j => j.runs > 0 && !j.folk.length, 'Người của Hội đi săn mà chưa về. Thấy ai bị nhốt trong cũi thì cứu giúp tôi.'],
-      ['c-thua', j => j.runs > 0 && !j.wins, 'Gục à? Ai xuống lần đầu cũng thế. Đồng Cổ nhặt được vẫn là của cậu.'],
-      ['c-bep', j => j.folk.includes('bep'), 'Bếp đỏ lửa lại rồi! Ăn gì trước khi đi cũng được, món nào cũng có giá của nó.'],
-      ['c-tho', j => j.folk.includes('tho'), 'Nghe tiếng búa chưa? Cô Thợ Rèn về rồi đấy. Đem Đồng Cổ cho cổ.'],
-      ['c-thu', j => j.folk.includes('thu'), 'Thằng nhỏ về là quán có thêm lông mèo. Thôi, cũng vui.'],
-      ['c-du', j => guest(j), 'Đủ người cả rồi! Bữa nay quán mời. Mời nước lọc thôi.'],
-      ['c-trum', j => Object.values(j.met).some(m => m.won), 'Trùm hạ rồi thì tượng nó đứng bên phải nhà. Mỗi huy chương là một chấm vàng trên bệ.'],
-      ['c-thang', j => j.wins > 0, 'Hạ được rồi mà về ăn cơm như không! Bảng còn việc khó hơn đấy.'],
-      ['c-bac3', j => j.tier >= 3, 'Từ Bậc 3, trùm nó thuộc bài. Cậu cũng phải thuộc bài nó.'],
-      ['c-bac8', j => j.tier >= 8, 'Bậc 8. Tôi mở quán bốn mươi năm, đếm được một bàn tay.']
+      ['c-thua', j => j.runs > 0 && !j.wins, 'Gục à? Ai đi lần đầu cũng vậy. Đồng Cổ nhặt được vẫn là của cậu.'],
+      ['c-bep', j => j.folk.includes('bep'), 'Bếp đỏ lửa lại rồi. Trước khi đi thì ăn một món, nhớ đọc kỹ món đó lấy lại cái gì.'],
+      ['c-tho', j => j.folk.includes('tho'), 'Nghe tiếng búa chưa? Cô Thợ Rèn về rồi. Có Đồng Cổ thì đem cho cô ấy.'],
+      ['c-thu', j => j.folk.includes('thu'), 'Thằng nhỏ về rồi, dắt theo mấy con thú. Con nào cũng được, miễn đừng leo lên bàn ăn.'],
+      ['c-du', j => guest(j), 'Đủ người cả rồi. Tối nay tôi nấu, khỏi trả tiền.'],
+      ['c-trum', j => Object.values(j.met).some(m => m.won), 'Hạ được trùm nào thì tượng của nó đứng bên phải nhà. Mỗi huy chương là một chấm vàng trên bệ.'],
+      ['c-thang', j => j.wins > 0, 'Xong một chuyến rồi đó. Ở bàn còn việc khó hơn, chừng nào sẵn sàng thì nhận.'],
+      ['c-bac3', j => j.tier >= 3, 'Từ Bậc 3, mới vào trận trùm đã dùng đòn của giai đoạn hai. Đừng đánh kiểu cũ.'],
+      ['c-bac8', j => j.tier >= 8, 'Bậc 8. Tôi mở quán bốn mươi năm, thấy chừng năm người lên tới đó.']
     ],
-    bep: [['b-ve', () => true, 'Cảm ơn nha! Ngồi trong lồng ba tuần, tôi nghĩ ra được cả thực đơn.'], ['b-gia', j => j.runs > 3, 'Món nào ngon cũng có cái giá. Ớt của tôi đánh đau hơn, mà người thì mỏng đi.']],
-    tho: [['t-ve', () => true, 'Lò còn ấm này. Đưa tôi Đồng Cổ, tôi rèn thứ mới. Nó sẽ rơi ra dưới hầm, không phải trong tay cậu ngay đâu.'], ['t-hop', j => j.open.length > 1, 'Đừng lấy món mạnh nhất. Lấy món hợp với món đang cầm.']],
-    thu: [['u-ve', () => true, 'Anh ơi, mấy con này theo em từ dưới đó lên. Anh nuôi một con không? Nó không đánh nhau được đâu.'], ['u-con', j => j.pets.length > 0, 'Nó quý anh lắm. Nó quý ai cho nó ăn.']],
+    bep: [['b-ve', () => true, 'Cảm ơn đã đưa tôi ra. Ngồi trong lồng ba tuần, tôi soạn xong cả thực đơn.'], ['b-gia', j => j.runs > 3, 'Món nào cũng lấy lại một thứ. Ăn ớt thì đánh đau hơn, nhưng máu tối đa giảm.']],
+    tho: [['t-ve', () => true, 'Đưa Đồng Cổ đây, tôi rèn món mới. Rèn xong tôi gửi xuống hầm, chuyến sau cậu mới gặp.'], ['t-hop', j => j.open.length > 1, 'Đừng lấy món mạnh nhất. Lấy món hợp với món đang cầm.']],
+    thu: [['u-ve', () => true, 'Mấy con này theo em từ dưới hầm lên. Nuôi một con không? Nó không biết đánh nhau, chỉ đi theo thôi.'], ['u-con', j => j.pets.length > 0, 'Nó quen hơi rồi đó. Đi đâu nó cũng theo.']],
     khach: [['k-ve', () => true, 'Tôi cầm bản đồ này mười hai năm mới biết là cầm ngược.']],
-    rua: [['r-ve', () => true, 'Ta bán đồ dưới hầm, cũng bán đồ trên này. Trên này không phải chạy.']]
+    rua: [['r-ve', () => true, 'Ta bán đồ dưới hầm, cũng bán đồ trên này. Trên này thì cứ từ từ mà chọn.']]
   };
   const TALK = {
-    chu: ['Ghế nào cũng ngồi được, trừ ghế của con mèo.', 'Đi đông vui hơn. Ai gục thì đứng cạnh kéo dậy.', 'Vệt đỏ dưới đất là chỗ sắp ăn đòn. Bước ra là xong.', 'Trùm có thanh Thế màu vàng dưới thanh máu. Vỡ Thế là nó nằm, cứ thế mà đánh.',
-      'Đánh lẻ tẻ thì Thế nó hồi. Dồn một lúc mới vỡ.', 'Bàn thờ dưới hầm cho đồ tốt, mà lấy lại thứ khác. Đọc kỹ rồi hẵng đứng vào.', 'Hai Tài Lẻ hợp nhau thì thẻ có viền sáng. Để ý cái đó.'],
-    bep: ['Trà đặc thì Q hồi nhanh, mà áo giáp để ở nhà.', 'Bụng đói cũng xuống được. Đói quen rồi thì thôi.', 'Bánh mì kẹp xu: ăn xong nhớ nhả xu ra.'],
-    tho: ['Bi Sắt đi với Nặng Đòn: quái văng như bi-a.', 'Thuốc Nổ với Dầu Hỏa. Đứng xa ra là được.', 'Di vật của trùm chỉ rơi một lần mỗi chuyến. Chọn cho kỹ.'],
-    thu: ['Con vịt đi hàng một. Có mỗi nó cũng đi hàng một.', 'Con cóc kêu là mai mưa. Dưới hầm thì mưa gì.', 'Hạ Vua Nhớt vài lần, có con nhớt nhỏ nó đi theo đấy.'],
-    khach: ['Cho hỏi đường ra chợ?', 'Ở đây có cơm, tôi không lạc nữa. Tôi ở lại.'],
-    rua: ['Mua cái đèn lồng đi. Quán tối quá, ta đếm tiền không rõ.', 'Chậm mà chắc. Ta tám trăm tuổi rồi.'],
+    chu: ['Ghế nào cũng ngồi được, trừ ghế của con mèo.', 'Đi đông thì dễ hơn. Ai gục thì đứng cạnh kéo dậy.', 'Vệt đỏ dưới đất là chỗ sắp trúng đòn. Thấy là bước ra.', 'Trùm có thanh Thế màu vàng dưới thanh máu. Đánh vỡ thanh đó là nó nằm một lúc.',
+      'Đánh lẻ tẻ thì Thế nó hồi. Dồn một lúc mới vỡ.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.', 'Hai Tài Lẻ hợp nhau thì thẻ có viền sáng. Nhớ để ý.'],
+    bep: ['Trà đặc thì Q hồi nhanh, đổi lại không có giáp.', 'Không ăn cũng đi được. Chẳng được gì, chẳng mất gì.', 'Bánh mì kẹp xu thì cắn từ từ. Có người mẻ răng rồi.'],
+    tho: ['Bi Sắt đi với Nặng Đòn: quái văng xa.', 'Thuốc Nổ đi với Dầu Hỏa. Cháy lan rộng lắm.', 'Di vật của trùm chỉ rơi một lần mỗi chuyến. Chọn cho kỹ.'],
+    thu: ['Vịt quen đi hàng một. Có một con nó cũng đi hàng một.', 'Cóc kêu là trời sắp mưa. Dưới hầm nó vẫn kêu.', 'Hạ Vua Nhớt vài lần là có con nhớt nhỏ đi theo về.'],
+    khach: ['Cho tôi hỏi đường ra chợ.', 'Ở đây có cơm, có chỗ ngủ. Tôi chưa tính đi tiếp.'],
+    rua: ['Mua cái đèn lồng đi. Quán tối, ta đếm tiền không rõ.', 'Cứ lựa cho kỹ. Ta tám trăm tuổi rồi, không vội.'],
     // The heroes who stay behind: one line on how they fight, the others are just them.
-    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi kia bắn y hệt tôi. Cổ thì nói ngược lại.', 'Súng sạch, trà nóng. Còn thiếu mỗi con trùm.'],
-    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Anh ngồi bàn trà bắn giống tôi lắm. Ảnh học tôi chứ ai.', 'Ngồi đây ấm. Dưới hầm lạnh, nhớ mang áo.'],
-    hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến ba cây. Cây thứ tư này để khoe.', 'Q bay lên, nhìn cho kỹ, rồi Q nữa mới đâm xuống.'],
-    engineer: ['Lúc tôi lái drone là tôi đứng yên đấy. Đứng che cho tôi với.', 'Đừng sờ vào nó. Nó mới học bay hôm qua.', 'Nổ là tính năng, không phải lỗi.'],
-    blade: ['Nhát thứ ba xoay một vòng, đạn bay tới cũng rơi.', 'Cái cọc này là cái thứ mười một trong tháng.', 'Đánh sau lưng đau hơn. Không hèn, chỉ là nhanh.'],
-    puppeteer: ['Chưa có rối thì tôi né. Có rối rồi thì tới lượt tụi nó né.', 'Suỵt, đang diễn. Khán giả bữa nay hơi ít.', 'Dây rối thôi mà. Đừng nhìn lên trần, không có gì trên đó đâu.'],
-    knight: ['Giơ khiên hứng đạn đi. Hứng càng nhiều, lúc nổ càng to.', 'Cửa này tôi gác. Vào thì dễ, ra mới khó.', 'Hai nhát đầu là chào hỏi. Nhát thứ ba mới là chuyện chính.'],
-    chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng đứng chờ hết giờ, bấm Q ném luôn.', 'Ném đi thì nó tự về. Người thì tôi không dám chắc.', 'Vết xước trên sàn hả? Có từ trước rồi.']
+    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi kia bắn y hệt tôi. Hỏi cô ấy thì cô ấy nói ngược lại.', 'Súng tôi lau xong rồi. Có việc thì gọi.'],
+    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Anh ngồi bàn trà bắn y hệt tôi. Anh ấy học của tôi.', 'Dưới hầm lạnh lắm. Tôi sưởi trước cho ấm tay.'],
+    hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến tôi mang ba cây. Cây thứ tư để phòng gãy.', 'Bấm Q để bay lên, chọn chỗ đáp, rồi bấm Q nữa để đâm xuống.'],
+    engineer: ['Lúc lái drone tôi phải đứng yên. Có người che thì đỡ.', 'Đừng sờ vào nó, cánh quạt còn nóng.', 'Bốn quả một băng, chạm là nổ. Quái đứng chùm thì trúng hết.'],
+    blade: ['Nhát thứ ba xoay một vòng, đạn bay tới cũng rơi.', 'Cái cọc này là cái thứ mười một trong tháng.', 'Chém sau lưng đau hơn. Lướt qua nó rồi hãy chém.'],
+    puppeteer: ['Chưa gọi rối thì tôi né. Gọi rối ra rồi mới đánh.', 'Con này tôi tự gọt. Riêng cái mặt gọt lại bốn lần.', 'Dây rối tôi móc trên trần. Đi ngang nhớ cúi đầu.'],
+    knight: ['Giơ khiên hứng đạn đi. Hứng càng nhiều, lúc nổ càng to.', 'Cửa này tôi gác. Đi thì báo một tiếng, về cũng báo một tiếng.', 'Hai nhát đầu chém ngang. Nhát thứ ba bay thẳng, xa nhất.'],
+    chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng chờ hết giờ, bấm Q ném luôn.', 'Ném trượt cũng chưa sao. Lúc bay về nó cắt thêm một lượt.', 'Vết xước trên sàn là của tôi. Bà Hai biết rồi.']
   };
   // Asked to come along, and sent back to the corner.
   const JOIN = {
-    knight: 'Cửa để đó, có ai trộm đâu. Tôi đi trước, đứng sau lưng tôi.', red: 'Súng vừa lau xong. Đi thôi.', green: 'Đi chứ! Ngồi sưởi hoài cũng chán. Tôi bắn giỏi hơn anh kia nha.',
-    chakram: 'Đi. Nhớ cúi đầu lúc vòng bay về.', hunter: 'Ba cây lao, đủ rồi. Cây thứ tư để ở nhà.', blade: 'Cái cọc này sống thêm được một ngày. Đi.',
-    engineer: 'Chờ tôi gắn pin… Xong! Drone nó cũng đòi theo.', puppeteer: 'Con rối gật đầu rồi, vậy là tôi đi.'
-  }, STAY = ['Vậy tôi về chỗ. Cần thì gọi.', 'Ủa, đổi ý hả? Thôi, về làm tiếp việc dở.', 'Được. Chuyến sau nhớ rủ.'];
-  const MISSING = {bep: 'Bếp lạnh tanh, nồi úp từ lâu. Bác Bếp còn kẹt đâu đó dưới hầm.', tho: 'Búa nằm yên trên đe. Cô Thợ Rèn chưa về.', thu: 'Rơm còn mới, mà không có con nào. Thằng Bé Chăn Thú đi tìm chúng rồi mất hút.'};
+    knight: 'Được. Tôi đi trước, mấy người đi sau khiên.', red: 'Súng vừa lau xong. Đi thôi.', green: 'Đi. Ngồi sưởi từ sáng tới giờ rồi.',
+    chakram: 'Đi. Lúc vòng bay về nhớ cúi đầu.', hunter: 'Được. Để tôi lấy ba cây lao.', blade: 'Đi luôn. Cái cọc này mai chém tiếp.',
+    engineer: 'Chờ tôi gắn pin cho drone. Rồi, đi.', puppeteer: 'Để tôi cuốn dây rối lại. Đi được rồi.'
+  }, STAY = ['Vậy tôi về chỗ. Cần thì gọi.', 'Được. Tôi về làm tiếp việc đang dở.', 'Được. Chuyến sau cần thì gọi.'];
+  const MISSING = {bep: 'Bếp lạnh, nồi úp từ lâu. Bác Bếp còn kẹt đâu đó dưới hầm.', tho: 'Búa nằm yên trên đe. Cô Thợ Rèn chưa về.', thu: 'Rơm còn mới mà chuồng trống. Thằng Bé Chăn Thú đi tìm chúng, chưa thấy về.'};
   // {text, id}: id is '' for small talk. `turn` picks the small talk.
   function say(j, who, turn = 0) {
     if (MISSING[who] && !j.folk.includes(who)) return {text: MISSING[who], id: ''};
     const fresh = (NEWS[who] || []).find(([id, ok]) => !j.told.includes(id) && ok(j));
     if (fresh) return {text: fresh[2], id: fresh[0]};
     const all = [...(TALK[who] || [])], foe = lostTo(j);
-    if (who === 'chu' && foe) all.unshift(DEFS[foe].name + ' đánh cậu bầm dập hả? ' + DEFS[foe].tip);
-    if (who === 'chu' && j.lvl > 0) all.push('Bậc ' + j.lvl + ': ' + TIERS[j.lvl].text.toLowerCase() + '. Vẫn đi à?');
+    if (who === 'chu' && foe) all.unshift('Thua ' + DEFS[foe].name + ' à? ' + DEFS[foe].tip);
+    if (who === 'chu' && j.lvl > 0) all.push('Hầm đang để Bậc ' + j.lvl + ': ' + TIERS[j.lvl].text.toLowerCase() + '. Nặng quá thì hạ xuống.');
     return {text: all[turn % all.length], id: ''};
   }
   // Somebody has something new to tell: a mark over the head.

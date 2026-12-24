@@ -16,19 +16,19 @@ Tôi viết chuyện này ngay trong đêm, trước khi đi ngủ. Vì sao ph�
 
 Chuyện bắt đầu bằng một câu hỏi rất bình thường.
 
-– Anh Nam đi nghỉ về rồi hả? Vui không?
+– Anh Nam đi nghỉ mát về rồi à. Có vui không?
 
 Cô Mận hỏi vậy, mắt vẫn dán vào cuốn sổ. Đó là một buổi sáng đầu tháng bảy, tôi vừa bước xuống cầu thang quán trọ, tóc chưa chải, định kiếm ly trà.
 
 – Nghỉ gì?
 
-– Thì kỳ nghỉ mát đó. Ngủ nhà khách, bay ngắm biển. Bốn anh chị mới về chiều qua mà.
+– Nghỉ mát. Ngủ nhà khách một đêm, bay ngắm biển. Bốn người về hồi chiều hôm qua, tôi ghi giờ ở đây.
 
 Tôi đứng lại ở bậc cuối cùng.
 
 Tôi nhớ chiều hôm kia. Hôm kia tôi lau súng, lau xong thì tháo ra lau lại, vì không có việc gì làm. Tôi nhớ sáng nay. Giữa hôm kia với sáng nay phải có một ngày, và khi thò tay vào chỗ đó thì tôi không đụng được gì. Không phải mờ. Trống, như cái ngăn kéo người ta dọn đi rồi.
 
-– Chắc em ghi lộn sổ. – Tôi nói.
+– Chắc cô ghi lộn. – Tôi nói.
 
 Cô Mận xoay cuốn sổ lại. *Kỳ Nghỉ Mát Miễn Phí. Cấp B. Bốn người.* Bên dưới là bốn cái tên, và chữ ký của tôi. Tôi ký xấu lắm, không ai giả nổi.
 
@@ -48,17 +48,17 @@ Tới lượt tôi. Tôi đang mặc cái áo khoác vừa lấy từ dây phơi
 
 – *Đừng b… Tìm cái l…* – Tôi đọc. – Đừng bỏ. Tìm cái lược.
 
-– Tóc ông vậy mà còn phải dặn. – Song Kiếm nói.
+– Dặn vậy là đúng. – Song Kiếm nhìn tóc tôi.
 
 Cả bàn cười, tôi cũng cười. Bây giờ ngồi đây viết lại, tôi vẫn còn thấy lạnh gáy vì cái cười đó.
 
-– Mà nói tới nghỉ mát, – Cô Mận kéo ngăn bàn, – sáng nay lại có thêm nè.
+– Sáng nay hãng đó lại gửi vé tới. – Cô Mận kéo ngăn bàn.
 
 Cô đặt lên mặt gỗ bốn tấm vé. Giấy dày, in chữ xanh: *CHUYẾN BAY 07. 7 THÁNG 7. ĐỦ CHỖ*. Góc dưới, ai đó đã viết thêm bằng bút mực, nét chữ nhỏ, nghiêng nghiêng như người viết đang vội: *Đi cho đẹp nhé.*
 
 ![Bốn tấm vé, và một dòng viết tay](anh/ve.png)
 
-– Hãng Bay Mây Lành mời. Ngủ một đêm nhà khách, bay ngắm biển, ghi phiếu góp ý. Vé có đúng bốn chỗ, em xếp người đi cho đủ. – Cô Mận nhìn chúng tôi, hơi áy náy. – Nhưng mà anh chị vừa đi rồi, để em nhường người khác…
+– Hãng Bay Mây Lành mời. Ngủ một đêm nhà khách, bay ngắm biển, ghi phiếu góp ý. Vé có đúng bốn chỗ. – Cô Mận cầm bút lên. – Bốn người vừa đi rồi thì lần này tôi xếp người khác.
 
 – Không. – Kỹ Sư nói.
 
@@ -84,15 +84,15 @@ Trần nhà màu kem. Nắng vàng nằm một vệt trên tường. Chăn sạc
 
 Bên kia phòng, Lao Thủ ngồi bật dậy, tóc dựng một bên.
 
-– Tôi mơ hay là mình ngủ thiệt vậy?
+– Sao mình lại nằm ở đây?
 
 Phòng có bốn cái giường, bốn đứa. Một cái bàn nhỏ với chồng khăn còn bốc khói. Một cửa sổ nhìn ra biển. Một chậu cây. Một cái loa gắn trên tường, chỗ góc trần. Trên gối tôi có tờ giấy in: *PHIẾU GÓP Ý. Kính mời quý khách ghi ba mục trước khi ra ngắm biển.*
 
 – Mục một. – Tôi đọc. – *Khăn có đủ ấm không ạ?*
 
-Song Kiếm nhấc một cái khăn lên, áp vào mặt. Tôi cũng làm theo. Khăn ấm, mềm, thơm mùi hoa sữa. Hít một hơi mà nhẹ cả đầu.
+Song Kiếm nhấc một cái khăn lên, áp vào mặt. Tôi cũng làm theo. Khăn ấm, mềm, thơm mùi hoa sữa. Hít xong thấy nhẹ cả đầu.
 
-– Đủ ấm. – Song Kiếm nói, rồi dừng lại. – Mà hoa sữa đâu có nở mùa này.
+– Đủ ấm. – Song Kiếm nói, rồi dừng lại. – Mùa này hoa sữa đâu có nở.
 
 Tôi đánh dấu vào ô *Có*. Lúc đó tôi nghĩ là nhà khách người ta tốn tiền mua dầu thơm.
 
@@ -100,7 +100,7 @@ Tôi đánh dấu vào ô *Có*. Lúc đó tôi nghĩ là nhà khách người t
 
 Lao Thủ đã đứng ở cửa sổ từ nãy. Nắng vàng, biển xanh, một chiếc thuyền nhỏ. Lao Thủ đứng yên khá lâu, mà Lao Thủ thì không phải người hay đứng yên.
 
-– Nam. – Giọng Lao Thủ nhỏ hẳn đi. – Sóng nó không nhúc nhích.
+– Nam. – Giọng Lao Thủ nhỏ hẳn đi. – Sóng đứng yên.
 
 Tôi lại gần. Phải tới cách hai gang tay tôi mới thấy những vệt sáp. Biển là một lớp sáp màu xanh, tô đi tô lại, chỗ đậm chỗ nhạt, có chỗ người vẽ ấn mạnh tay tới gãy cả đầu bút. Đó là một bức tranh. Người ta dán nó lên tường, bên trong một cái khung cửa sổ, và treo hai mảnh rèm hai bên. Tôi gõ vào đó. Phía sau là gạch.
 
@@ -188,7 +188,7 @@ Tôi đã ngồi xuống mép giường. Tôi nhớ mình ngồi xuống, tay c�
 
 – Hôm qua thì sao giấy mục được.
 
-– Tôi không biết! Ông đừng hỏi tôi! Tôi chỉ biết đếm lao thôi!
+– Tôi không biết. Tôi chỉ biết tôi mất một cây lao.
 
 *Lẹp xẹp.*
 
@@ -216,13 +216,13 @@ Chờ cho tiếng dép đi hẳn, chúng tôi ngồi dậy, nhìn cái khay như
 
 Cái cây rũ xuống ngay. Không héo dần đâu. Nó gập người lại, như một người vừa nghe tin buồn, và lá rụng lộp độp xuống sàn.
 
-– Hú hồn. – Lao Thủ nói. – Xém nữa.
+– May là chưa uống. – Lao Thủ nói.
 
 Tôi bật cười. Cả bọn cười, cái kiểu cười của người vừa thoát nạn. Tờ giấy đã dặn đúng. Dù ai viết, dù người đó là tôi của hôm nào đi nữa, thì người đó đã cứu chúng tôi. Tôi đứng dậy, định bắt tay chính mình nếu có thể, và đầu gối tôi khuỵu xuống.
 
 Nó mềm ra. Chân tôi biến thành hai cái gối.
 
-– Ủa. – Tôi nói. – Mình đâu có uống.
+– Mình đâu có uống. – Tôi nói.
 
 Song Kiếm đã ngồi bệt xuống sàn, lưng dựa vào thành giường, hai mắt mở to và đang từ từ khép lại. Song Kiếm nhìn cái bàn. Tôi nhìn theo.
 
@@ -360,9 +360,9 @@ Cạnh tờ giấy vàng là cuốn nhật ký bay. Tôi lật ngược từ tra
 
 Phía đuôi máy bay, sau hàng ghế cuối, có một cánh cửa sắt với ổ khoá bốn số. Bốn đứa chen nhau trước nó. Còn mười chín phút nữa.
 
-– *Cái giờ mà đồng hồ nào cũng chỉ.* – Lao Thủ nhắc lại. – Dễ. Bảy giờ sáng! Cái loa ngày nào cũng gọi mình dậy lúc bảy giờ!
+– *Cái giờ mà đồng hồ nào cũng chỉ.* – Lao Thủ nhắc lại. – Bảy giờ sáng. Cái loa ngày nào cũng gọi mình dậy lúc bảy giờ.
 
-Tôi đang định nói *khoan*. Tôi thề là tôi đang định nói.
+Tôi đang định nói *khoan*.
 
 Lao Thủ quay *0-7-0-0*.
 
@@ -424,7 +424,7 @@ Phía sau, mười sáu người khách vẫn ngủ. Ngực họ lên xuống đ
 
 Lúc đó tôi mới hiểu một nửa. Chúng tôi nhớ được vì chúng tôi thức. Nổ không phải là ngủ. Còn họ, họ đã ngủ qua chuyện này không biết bao nhiêu lần.
 
-– Đi. – Lao Thủ đứng phắt dậy. Trên vé của Lao Thủ, cái lỗ vẫn còn đó. – Lần này tôi xin phép không đoán nữa.
+– Đi. – Lao Thủ đứng phắt dậy. Trên vé của Lao Thủ, cái lỗ vẫn còn đó. – Lần này tôi không đoán nữa.
 
 Chúng tôi làm lại, nhanh, không ai nói thừa một chữ. Kỹ Sư quay số. *1-8-0-6.* Ổ khoá mở ra dễ dàng như cái bắt tay.
 
@@ -472,11 +472,11 @@ Tôi bắt đầu từ ghế số năm. Một ông cụ, vai nhỏ như vai con 
 
 Ghế sáu. Ghế bảy, một chị bảo rằng mình mơ thấy cháy. Ghế tám. Tới ghế số chín, đứa bé gái mở mắt ra trước khi tôi kịp chạm vào, nhìn tôi một lượt từ đầu tới chân, rồi quay sang lay bà cụ bên cạnh bằng cả hai tay.
 
-– Ngoại ơi dậy! Mình sắp được coi biển thật rồi, khỏi coi tranh con vẽ nữa!
+– Ngoại ơi dậy! Sắp tới biển rồi, biển thật đó ngoại!
 
 Tôi đứng sững.
 
-– Con vẽ bức tranh trong phòng số bốn hả?
+– Bức tranh trong phòng số bốn là con vẽ à?
 
 – Phòng nào cũng có. – Nó nói, vẻ tự hào. – Tại phòng nào cũng không có cửa sổ. Con tên Na.
 
@@ -488,7 +488,7 @@ Bé Na nhíu mày, cái kiểu con nít nhíu mày khi người lớn hỏi mộ
 
 Phía bên kia lối đi có tiếng hắt xì to như tiếng súng. Ghế số mười hai. Một người đàn ông mũi đỏ ửng, tóc bù xù, vừa lau mũi vừa nhìn Song Kiếm chằm chằm.
 
-– Bạn đọc thẻ của tôi rồi hả? – Ông hỏi. – Tôi viết đó! Hắt xì! Tôi viết từ… – Ông ngừng lại, mặt đờ ra. – Tôi viết hồi nào ta?
+– Bốn dòng trên thẻ là tôi viết. – Ông nói. – Bạn đọc rồi thì tốt. Tôi viết từ hôm… – Ông ngừng lại, mặt đờ ra. – Tôi không nhớ là hôm nào.
 
 *Tính tong*, cái loa kêu, và lần này không ai buồn nhìn lên. Mười tám giờ không bốn. Người cuối cùng, ghế số hai mươi, vừa chạy vừa xỏ giày. Hai mươi người đứng nép vào hai bên vách ở đuôi máy bay, trong ánh đèn đỏ nhấp nháy.
 
@@ -496,11 +496,11 @@ Phía bên kia lối đi có tiếng hắt xì to như tiếng súng. Ghế số
 
 Tôi nắm một cái cần. Lao Thủ nắm cái kia. Chúng tôi nhìn nhau.
 
-– Đếm ba nha. – Lao Thủ nói. – Đếm ba, chứ đừng đếm tới hai mươi mốt.
+– Đếm tới ba. – Lao Thủ nói.
 
 Cửa bật ra. Gió giật lấy mọi thứ. Mây cam, biển đen, và ngay dưới chân, một hòn đảo, nhỏ xíu, nằm gọn trong một vòng sương.
 
-– Dù ở dưới ghế! – Có ai hét. – Ai cũng có! Tôi kiểm tra rồi! Hắt xì!
+– Dù ở dưới ghế! – Người đàn ông mũi đỏ hét. – Ai cũng có! Tôi kiểm tra rồi!
 
 Từng người một, họ nhảy. Bé Na nắm tay bà ngoại. Lúc nhảy, nó cười.
 
@@ -610,7 +610,7 @@ Cây cột loa kêu rẹt một tiếng.
 
 Bộ đàm bên hông tôi lách tách. Tôi không nhớ mình có mang bộ đàm.
 
-– A lô. – Vẫn cái giọng trẻ, hơi hụt hơi đó, nhưng lần này nó run. – Bốn bạn ở chỗ cột loa… đừng bắn nha. Tôi ra đó.
+– A lô. – Vẫn cái giọng trẻ, hơi hụt hơi đó, nhưng lần này nó run. – Bốn bạn ở chỗ cột loa, đừng bắn. Tôi ra đó.
 
 Người bước ra từ bụi cây đeo một cái tai nghe to sụ, ôm một cái ba lô cắm đầy ăng ten. Mười chín, hai mươi tuổi. Tôi nhận ra ngay. Người đứng nép sát mép tấm ảnh. Khuôn mặt duy nhất, trừ cái lưng của người khiêng thùng, không bị bấm lỗ.
 
@@ -622,7 +622,7 @@ Cái loa trên cột im một nhịp. Rồi nó nói, và lần này không ph�
 
 Bốn cặp mắt quay về phía Sáo.
 
-– Biết ngay. – Lao Thủ nắm chặt cây lao. – Người dư là đây chứ đâu.
+– Vậy ra người dư là đây. – Lao Thủ nắm chặt cây lao.
 
 Sáo không lùi lại, cũng không cãi. Sáo chỉ kéo cái tai nghe xuống cổ và nhìn tôi, nhìn rất lâu, cái kiểu nhìn của người gặp lại một ai đó mà biết chắc là người ta không nhận ra mình.
 
@@ -656,7 +656,7 @@ Tôi quay lại.
 
 Sáo ngồi xuống mép cầu, thả chân xuống nước. Phía xa trong rừng còn vài tiếng súng lẻ tẻ.
 
-– Bảy năm trước tôi mười chín. Tôi trông cái đài này một mình. Đảo có cái đài, có tôi, có hai chiếc thuyền, vậy thôi. Sáng hôm đó có máy bay đậu trên bãi cỏ sau lưng tháp, có khách tới chụp hình. Tôi vui quá, chạy ra xem. – Sáo cười một cái. – Nên tôi mới lọt vô ảnh.
+– Bảy năm trước tôi mười chín. Tôi trông cái đài này một mình. Đảo có cái đài, có tôi, có hai chiếc thuyền, vậy thôi. Sáng hôm đó có máy bay đậu trên bãi cỏ sau lưng tháp, có khách tới chụp hình. Tôi vui quá, chạy ra xem. – Sáo cười một cái. – Nên tôi mới lọt vào ảnh.
 
 – Rồi chiều?
 
@@ -672,7 +672,7 @@ Không ai nói gì. Sóng vỗ vào chân cầu.
 
 – Còn bốn tấm vé của bốn người đi rồi? – Kỹ Sư hỏi.
 
-– Nó trôi về. Trong cái túi thư kia. Trống tên. Tới chừng có bốn người khác cầm vào, tên họ tự hiện lên trong sổ, trên vali, như thể họ đã ở đây từ đầu. – Sáo ngập ngừng. – Lần đầu tiên nó trôi về, tôi mừng muốn chết. Tôi viết một lá thư, bỏ bốn tấm vé vô, thả thuyền ra ngoài sương. Tôi viết: *Cứu chúng tôi.*
+– Nó trôi về. Trong cái túi thư kia. Trống tên. Tới chừng có bốn người khác cầm vào, tên họ tự hiện lên trong sổ, trên vali, như thể họ đã ở đây từ đầu. – Sáo ngập ngừng. – Lần đầu tiên nó trôi về, tôi mừng lắm. Tôi viết một lá thư, bỏ bốn tấm vé vào, thả thuyền ra ngoài sương. Tôi viết: *Cứu chúng tôi.*
 
 – Rồi sao?
 
@@ -702,7 +702,7 @@ Vậy ra đó là cái ngày bị mất. Tôi đã hỏi cái ngăn kéo trống
 
 Sáng nay tôi đã đọc dòng chữ đó ra thành *cái lược*, rồi cười.
 
-– Thuyền ở ngay kia. – Sáo nói. – Vẫn vừa đúng bốn chỗ. Còn không thì… – Sáo nhìn lên tháp. – Tôi thử hết cách rồi. Chạy xuống bãi nói tận mặt thì đội này nghe, bốn đội kia đang bắn nhau. Sáng ra đội này cũng quên. Tôi hét vô micro bảy năm. Dưới bãi chỉ nghe cuộn băng. Cái micro đó là của ngày hôm ấy, mà không có vé thì ngày hôm ấy nó không nghe mình.
+– Thuyền ở ngay kia. – Sáo nói. – Vẫn vừa đúng bốn chỗ. Còn không thì… – Sáo nhìn lên tháp. – Tôi thử hết cách rồi. Chạy xuống bãi nói tận mặt thì đội này nghe, bốn đội kia đang bắn nhau. Sáng ra đội này cũng quên. Tôi hét vào micro bảy năm. Dưới bãi chỉ nghe cuộn băng. Cái micro đó là của ngày hôm ấy, mà không có vé thì ngày hôm ấy nó không nghe mình.
 
 Sáo nhìn tấm vé trong tay tôi.
 
@@ -758,7 +758,7 @@ Chúng tôi đánh. Tôi không giỏi tả chuyện đánh nhau. Lao của Lao 
 
 – Quy định là quy định. – Ông nói. Rồi ông đặt cây đèn xuống, đưa hai bàn tay găng trắng lên, bịt chặt hai bên tai. – Tôi không nghe. Tôi chỉ đếm.
 
-– Đánh không ăn thua đâu! – Sáo kêu lên. – Ông ấy không sợ đau! Ông ấy sợ nghe! Nói đi! Nói cái gì có thật vô micro đi!
+– Đánh không ăn thua đâu! – Sáo kêu lên. – Ông ấy không sợ đau! Ông ấy sợ nghe! Nói đi! Nói cái gì có thật vào micro đi!
 
 Tôi lùi về phía cái mái che. Trong túi áo Kỹ Sư còn tờ giấy gấp tư. Kỹ Sư ném nó cho tôi, rồi đổi ý, tự mình chạy tới, giật lấy micro.
 
@@ -774,13 +774,13 @@ Hai bàn tay găng trắng nới lỏng ra một chút.
 
 Dưới bãi, tiếng súng thưa đi.
 
-– Nghe kìa! – Sáo bấu lấy lan can. – Họ nghe được! Họ đang nghe bạn nói đó!
+– Ngoài bãi bớt súng rồi! – Sáo bấu lấy lan can. – Họ đang nghe bạn nói!
 
 Người Soát Vé gầm lên. Tôi không ngờ ông biết gầm. Đèn trên tháp tắt hết, ông bước đi trong bóng tối, và chỗ nào ngọn đèn bão rọi tới thì chỗ đó có tiếng *cách*. Tôi bị bấm một lần, vào vai. Lao Thủ nói đúng. Nó lạnh. Tôi quên mất tên con đường mà nhà tôi từng ở.
 
 – Tôi không nghe! Mỗi vé một chỗ! Thuyền có bốn chỗ!
 
-– Thuyền có bốn chỗ! – Lao Thủ hét vào micro. Tôi không biết Lao Thủ tới đó bằng cách nào. – Đúng rồi! Bốn chỗ! Mà nó biết quay lại! Chở bốn người, quay về, chở bốn người nữa! Con nít nó còn vẽ được! Ông làm toán đi! Hai mươi người, một chuyến bốn người, là mấy chuyến?
+– Thuyền có bốn chỗ! – Lao Thủ hét vào micro. Tôi không biết Lao Thủ tới đó bằng cách nào. – Đúng rồi! Bốn chỗ! Mà nó biết quay lại! Chở bốn người, quay về, chở bốn người nữa! Con nít còn vẽ được! Hai mươi người, mỗi chuyến bốn người, là mấy chuyến? Ông tính đi!
 
 Ngọn đèn bão ngừng đung đưa.
 
@@ -856,13 +856,13 @@ Rồi ông thấy cái góc vé.
 
 Sáo đứng trước micro. Tôi thấy Sáo hít vào, thở ra, hít vào.
 
-– Nói đi. – Tôi nói. – Lần này họ nghe được đó.
+– Nói đi. – Tôi nói. – Lần này họ nghe được.
 
 – Sao bạn biết?
 
 Tôi không biết. Nhưng quanh chân tháp, sương đang loãng ra, và qua chỗ rách, tôi thấy một ngôi sao.
 
-– A lô. – Sáo nói. Tiếng Sáo vang ra khắp đảo, sống, không rè, run bắn lên ở cuối câu. – A lô. Tôi là Sáo. Bảy năm trước tôi đọc cho mọi người nghe một tờ giấy của người khác. Tôi xin lỗi. Lần này tôi nói lời của mình.
+– A lô. – Sáo nói. Tiếng Sáo vang ra khắp đảo, sống, không rè, run bắn lên ở cuối câu. – A lô. Tôi là Sáo. Bảy năm trước tôi đọc cho mọi người nghe một tờ giấy của người khác. Tôi xin lỗi. Lần này không ai viết sẵn cho tôi đọc.
 
 Sáo nuốt nước bọt.
 
@@ -876,7 +876,7 @@ Trời hửng. Sương rút đi như người ta cuốn một tấm màn, và l�
 
 ![Buổi sáng mùng tám](anh/canh-sang.jpg)
 
-– Nó nhúc nhích! – Nó hét lên. – Ngoại ơi, nó nhúc nhích thiệt! Con nói mà!
+– Biển thật kìa ngoại! – Nó hét lên. – Có sóng nữa!
 
 Tôi đứng trên cầu gỗ, và tôi giơ tay lên. Tôi không vẫy chào. Tôi cũng không kêu thuyền quay lại. Tôi chỉ giơ tay lên thôi, cho giống trong tranh.
 
@@ -890,7 +890,7 @@ Phía sau chúng tôi, trên bãi cỏ sau lưng tháp, có một vòng sáng đ
 
 – Tụi tôi về lối đó được. – Song Kiếm nói.
 
-– Vậy đâu có được. Phải đủ năm chuyến. – Sáo nói, rất nghiêm. Sáo chạy lên tháp, rồi chạy xuống, lặc lè với bốn cái vali da, đặt mỗi cái lên một cái nệm. Trên thẻ hành lý vẫn còn tên chúng tôi. Sáo thắt dây cho chúng cẩn thận.
+– Vẫn phải đủ năm chuyến. – Sáo nói. Sáo chạy lên tháp, rồi chạy xuống, lặc lè với bốn cái vali da, đặt mỗi cái lên một cái nệm. Trên thẻ hành lý vẫn còn tên chúng tôi. Sáo thắt dây cho chúng cẩn thận.
 
 Tôi muốn cười mà không cười được. Bốn cái vali ngồi ngay ngắn, trôi ra khỏi đảo, giữa buổi sáng.
 
@@ -898,13 +898,13 @@ Khi Sáo quay về thì mặt trời đã lên cao. Sáo bước lên cầu, đ�
 
 Tóc Sáo đang dài ra. Tôi nhìn thấy tận mắt. Nó chảy xuống vai, xuống lưng, qua thắt lưng, đen nhánh, trong khoảng một hơi thở, và khuôn mặt bên dưới gầy đi một chút, cứng cáp lên một chút. Sáo nhìn mớ tóc trong tay mình.
 
-– Tôi hai mươi sáu tuổi rồi nè. – Sáo nói, ngơ ngác. – Họ có vé, họ sống hoài có một ngày. Còn tôi thì… tôi có sống thật. Bảy năm đó là của tôi thật.
+– Tôi hai mươi sáu tuổi rồi. – Sáo nói. – Họ có vé nên suốt bảy năm chỉ sống có một ngày. Tôi không có vé. Bảy năm đó là tôi sống thật.
 
 – Bạn thấy sao? – Kỹ Sư hỏi.
 
 Sáo nghĩ một lúc.
 
-– Nặng đầu. – Sáo nói, rồi bật cười, cười chảy cả nước mắt.
+– Nặng đầu. – Sáo nói, rồi bật cười.
 
 Ở đầu cầu, có một người khách nữa đang đứng đợi. Ông bỏ mũ ra, cầm trong tay. Ông vẫn còn cao, nhưng không cao lắm. Nắng rọi thẳng vào khuôn mặt mà tôi nghĩ là không có gì, và ở đó, còn mờ, như bức ảnh đang hiện dần lên trong chậu nước, tôi thấy một cái sống mũi, một bên lông mày bạc.
 
@@ -926,13 +926,13 @@ Tôi kể tới đoạn lá thư đầu tiên thì cô đứng dậy, đi vòng 
 
 *Cứu chúng tôi.*
 
-– Em xếp nó vô đây. – Cô nói. – Hồi đó em mới vô làm. Em đọc rồi em cười. Em xếp nó vô đây.
+– Hồi đó tôi mới vào làm. – Cô nói. – Tôi đọc, tôi tưởng thư đùa. Tôi cất vào đây.
 
 Tôi không biết nói gì, nên tôi kể cho cô nghe chuyện cái lược.
 
-Chiều hôm đó có người đưa thư tới, mang theo một gói giấy dầu và một lá thư, nét chữ nhỏ, nghiêng nghiêng, lần này không vội. Sáo viết rằng thuyền cập bến lúc gần trưa. Có đông người lắm, người nhà của mười sáu người kia, ai mà hay tin nhanh vậy. Bé Na đang dạy cho cả bến cảng biết sóng là gì.
+Chiều hôm đó có người đưa thư tới, mang theo một gói giấy dầu và một lá thư, nét chữ nhỏ, nghiêng nghiêng, lần này không vội. Sáo viết rằng thuyền cập bến lúc gần trưa. Có đông người lắm, người nhà của mười sáu người kia, không biết ai báo tin mà nhanh vậy. Bé Na dắt bà ngoại đi dọc bến, chỉ cho bà từng con sóng.
 
-*Ông ấy ngồi yên tới lúc mũi thuyền đụng bờ. Rồi ông ấy lấy cây bấm ra, xin phép tôi, tôi cũng không biết sao lại xin phép tôi, và bấm cái ô cuối cùng trên vé của mình. Kêu cách một cái. Bạn biết không, nghe hay lắm.*
+*Ông ấy ngồi yên tới lúc mũi thuyền đụng bờ. Rồi ông ấy lấy cây bấm ra, xin phép tôi, tôi cũng không biết sao lại xin phép tôi, và bấm cái ô cuối cùng trên vé của mình. Kêu cách một cái.*
 
 *Rồi ông ấy nhớ ra tên. Ông ấy nói cho tôi nghe. Ông ấy nói nhỏ, nên tôi nghĩ ông ấy muốn giữ cho mình trước đã.*
 
@@ -940,7 +940,7 @@ Chiều hôm đó có người đưa thư tới, mang theo một gói giấy d�
 
 Trong gói giấy dầu là bức tranh sáp màu. Biển xanh, nắng vàng. Bé Na đã vẽ thêm. Bây giờ có năm chiếc thuyền, chiếc nào cũng chật ních người, và một chiếc thứ sáu nhỏ xíu ở góc tranh, trên đó có một cái que rất cao đội mũ, giơ tấm vé lên. Trên bờ không còn ai.
 
-*Em nói giờ em khỏi cần cửa sổ giả nữa*, Sáo viết, *nên cho bạn đó.*
+*Con bé nói giờ nhìn được biển thật rồi*, Sáo viết, *nên tặng lại cho bạn.*
 
 ![Trên bờ không còn ai](anh/tranhthu.png)
 
@@ -970,7 +970,7 @@ Tôi nằm im một lúc, thò tay vào cái ngăn kéo. Tôi thấy cái lỗ t
 
 Đủ hết. Không thiếu ngày nào.
 
-Dưới nhà, cô Mận đang đọc việc của hôm nay. Có mùi bánh mì. Lao Thủ gào lên từ cuối hành lang, hỏi có ai còn nhớ không, tôi nhớ nè, tôi nhớ hết nè.
+Dưới nhà, cô Mận đang đọc việc của hôm nay. Có mùi bánh mì. Lao Thủ gõ cửa từng phòng dọc hành lang, hỏi có ai còn nhớ không.
 
 Tôi xuống ăn sáng.
 
@@ -986,13 +986,13 @@ Tháng sau đó, Hãng Tàu Hải Âu thuê Hội một việc cấp A: hộ t�
 
 Ra đón chúng tôi ở chân cầu thang là ông Thuyền Phó, áo trắng tinh, mặt xanh lè.
 
-– Ba chuyến trước đều gặp cướp. – Ông nói. – Khách thì không sao. Khách biết chạy. Nhưng mà ba lần, ba cái bánh, nát bét hết!
+– Ba chuyến trước đều gặp cướp. – Ông nói. – Khách biết chạy, cái bánh thì không. Ba cái bánh nát hết.
 
 – Bánh nào?
 
 Ông dắt chúng tôi ra giữa boong, và ở đó, trên một chiếc xe đẩy bằng đồng có trải khăn, là một cái bánh kem ba tầng. Nó cao gần bằng tôi. Kem hồng, kem trắng, một cây nến xanh trên chóp, và dâu tây.
 
-– Mười hai trái. – Thuyền Phó nói, giọng nghiêm trọng. – Tôi đếm rồi. Lát nữa tôi đếm lại đó.
+– Mười hai trái. – Thuyền Phó nói. – Tôi đếm rồi. Tới nơi tôi đếm lại.
 
 – Của ai vậy?
 
@@ -1002,56 +1002,56 @@ Trên bánh cắm một tấm thiệp, ghi đúng hai chữ: *C.N.*
 
 Lao Thủ đi dạo một vòng trên tàu, quen được ba người. Một bà cụ ngồi đan một cái khăn len dài ngoằng, nói là đan mười năm rồi mà chưa xong, và chuyến nào bà cũng đi, để chờ một đứa. Một anh nhạc công nói rằng ba lần trước, cướp biển lên tàu mà không thèm lấy vàng, chỉ hỏi đúng một câu: ai giữ tấm bản đồ? Và một cậu ấm mặc áo gấm, khoe tấm bản đồ mua ngoài chợ giá ba đồng.
 
-– Góc này có chữ ký nè. – Cậu ấm chỉ. – C.N. Chắc là *Cực Ngon*.
+– Góc này có chữ ký. – Cậu ấm chỉ. – C.N. Chắc là tên chủ cũ.
 
 – Trên bánh cũng ghi C.N. – Lao Thủ nói.
 
-– Thì bánh cực ngon!
+– Thì chắc cũng là của người đó.
 
-Nghe cũng có lý. Lao Thủ đứng cạnh cái bánh thêm một lúc. Tôi quay đi có mấy giây. Khi tôi quay lại thì ông Thuyền Phó đang rú lên:
+Nói vậy rồi thôi, không ai nghĩ thêm. Lao Thủ đứng cạnh cái bánh thêm một lúc. Tôi quay đi có mấy giây. Khi tôi quay lại thì ông Thuyền Phó đã đứng đó, ngón tay còn chỉ vào cái bánh.
 
-– Mười một?! Ai? Ai ăn? Đứng yên hết coi!
+– Mười một? Mới mất một trái. Ai vừa đứng đây?
 
 Lao Thủ nhìn ra biển, ngắm hải âu.
 
 Cướp biển tới lúc trăng lên. Đạn pháo rơi tõm xuống nước quanh tàu, dây thừng quăng sang, hai chục tên bịt khăn đỏ đu qua mạn. Tôi thề đó là trận đánh kỳ cục nhất đời tôi. Tên nào cũng hùng hổ nhảy xuống, giơ kiếm, rồi khựng lại.
 
-– Đại ca ơi! – Một tên gào về phía con tàu đen. – Trên này có bánh kem nè!
+– Đại ca! – Một tên gào về phía con tàu đen. – Trên này có bánh kem!
 
-– Bánh kem gì! – Có tiếng gầm vọng lại. – Tìm tấm bản đồ!
+– Kệ cái bánh! – Có tiếng gầm vọng lại. – Tìm tấm bản đồ!
 
-Tôi giữ một bên bánh, Lao Thủ giữ bên kia. Cứ ba tên thì có một tên chạy ngang, vừa đánh nhau vừa quệt một miếng kem. *Chín trái!* Thuyền Phó la từ trong cửa sổ. *Tám! Tôi thấy hết đó nha!* Chúng tôi vừa đỡ kiếm, vừa đỡ bánh, vừa chạy ra nạp hai khẩu pháo ở mạn tàu, bắn bốn phát thì cột buồm bên kia gãy.
+Tôi giữ một bên bánh, Lao Thủ giữ bên kia. Cứ ba tên thì có một tên chạy ngang, vừa đánh nhau vừa quệt một miếng kem. *Còn chín trái!* Thuyền Phó la từ trong cửa sổ. *Còn tám! Đừng để tụi nó lại gần cái bàn!* Chúng tôi vừa đỡ kiếm, vừa đỡ bánh, vừa chạy ra nạp hai khẩu pháo ở mạn tàu, bắn bốn phát thì cột buồm bên kia gãy.
 
-Rồi chúng tôi hạ ván, qua tận nơi hỏi cho ra lẽ.
+Rồi chúng tôi hạ ván, qua bên đó hỏi cho rõ.
 
 Thuyền trưởng cướp biển tên là Cá Nóc. Hắn to bằng cái tủ, bụng tròn xoe, râu xoăn tít, và khi chúng tôi chĩa vũ khí vào hắn, hắn giơ hai tay lên.
 
-– Khoan! Tao đâu có cần vàng. Tấm bản đồ đó vẽ đường về quê tao. Mẹ tao vẽ. Thằng ăn cắp nào nó bán có ba đồng.
+– Khoan. Tao không cần vàng. Tấm bản đồ đó vẽ đường về quê tao, mẹ tao vẽ. Tao nợ Phủ Bá Hộ tiền đóng tàu. Họ xiết luôn tấm bản đồ, đem ra chợ bán ba đồng.
 
-– Nó nói thiệt đó con. – Bà cụ đan len đã theo ván đi qua từ hồi nào, tay vẫn đan. – Hồi xưa nó là đứa rửa boong trên tàu của bà. Bà là thuyền trưởng Kim Đan. Giờ bà chỉ còn cầm được kim đan.
+– Nó nói thật đó con. – Bà cụ đan len đã theo ván đi qua từ hồi nào, tay vẫn đan. – Hồi xưa nó rửa boong trên tàu của bà. Bà từng làm thuyền trưởng. Giờ tay run, chỉ còn đan khăn được.
 
-– Tránh ra, tránh ra! – Có tiếng bánh xe lăn trên ván. – Bánh kem tới!
+– Tránh đường! – Có tiếng bánh xe lăn trên ván.
 
 Ông Thuyền Phó đẩy cái bánh tới trước mặt tên cướp biển. Còn tám trái dâu, một góc tầng dưới bị ai cắn một miếng, nhưng nó vẫn đứng.
 
 Tôi nhìn tấm thiệp. Tôi nhìn cái bụng tròn. Người nhận sẽ tự tới lấy.
 
-– Khoan. – Tôi nói. – C.N. là *Cá Nóc* hả?!
+– C.N. – Tôi nói. – Là *Cá Nóc*.
 
-– Mừng sinh nhật con. – Bà cụ nói. – Trễ nửa tháng. Tại lần nào con cũng bắn trước khi bà kịp nói.
+– Mừng sinh nhật con. – Bà cụ nói. – Bánh trễ nửa tháng, tại lần nào con cũng bắn trước khi bà kịp nói.
 
-Cá Nóc nhìn cái bánh. Môi dưới của hắn run lên.
+Cá Nóc nhìn cái bánh khá lâu.
 
-– Cho… cho tao hả? – Hắn hỏi. – Đẹp dữ. Mà ba cái trước đứa nào làm nát vậy?
+– Cái này của tao à? – Hắn hỏi. – Ba cái trước đứa nào làm nát vậy?
 
-– Ông đó! – Thuyền Phó nói.
+– Lính của ông. – Thuyền Phó nói.
 
-Chúng tôi đưa cho hắn tấm bản đồ, coi như quà sinh nhật. Tên phó của hắn nhân dịp đó làm phản, chê thuyền trưởng gì mà khóc vì bánh kem, và chúng tôi có thêm một trận nữa, lần này Cá Nóc đánh về phe mình, vừa đánh vừa hét đứa nào đụng cái bánh của tao là ăn đòn. Xong xuôi, hắn trả hết đồ đã cướp, ngồi ăn hết một tầng rưỡi, rồi về quê mở quán cá.
+Chúng tôi đưa cho hắn tấm bản đồ, coi như quà sinh nhật. Tên phó của hắn nhân dịp đó làm phản, đòi lấy luôn con tàu, và chúng tôi có thêm một trận nữa, lần này Cá Nóc đánh về phe mình, vừa đánh vừa quát tụi lính tránh xa cái bánh ra. Xong xuôi, hắn trả hết đồ đã cướp, ngồi ăn hết một tầng rưỡi, rồi về quê mở quán cá.
 
-– Để tôi đếm lại. – Thuyền Phó nói, cầm cuốn sổ. – Tám trái. Thiếu bốn. Mà khoan…
+– Để tôi đếm lại. – Thuyền Phó nói, cầm cuốn sổ. – Tám trái. Thiếu bốn.
 
 Ông nhìn chằm chằm vào mặt Lao Thủ.
 
-– Mép bạn còn dính kem kìa.
+– Mép bạn còn dính kem.
 
-Tháng rồi bà cụ nhận được lá thư đầu tiên. Bà đọc to cho cả Hội nghe. Sai chính tả đúng chín chỗ. Bà đếm, rồi bà gấp thư lại, cất vào giỏ len, và bắt đầu đan một cái khăn mới.
+Tháng rồi bà cụ nhận được lá thư đầu tiên. Bà đọc to cho cả Hội nghe. Chữ xấu, sai chính tả chín chỗ. Bà gấp thư lại, cất vào giỏ len, và bắt đầu đan một cái khăn mới.

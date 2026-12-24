@@ -22,7 +22,7 @@ const ok = m => console.log('ok   ' + m);
 { // Nobody lays a hand on it: all twelve. The two clues say the same two letters, and he comes for it himself.
   const r = play(3, 0, (e, t, cake, ward) => { if (ward) ward.hp = ward.max; });
   assert.deepEqual([r.e.state.dg.result, r.t.v.way, r.cake.n, r.cake.s], ['thang', 'tra', 12, 0]);
-  for (const s of ['Người nhận sẽ tự tới lấy', 'ký C.N. Chắc là “Cực Ngon”', 'ghi đúng hai chữ: C.N.', 'trên bánh cũng C.N.', 'C.N. là Cá Nóc hả', 'Mừng sinh nhật con', 'Đủ mười hai trái', 'đứa nào làm nát vậy', 'Ông đó!']) assert.ok(r.heard(s), 'never said: ' + s);
+  for (const s of ['Người nhận sẽ tự tới lấy', 'Góc này ký C.N., chắc là tên chủ cũ', 'ghi đúng hai chữ: C.N.', 'trên bánh cũng C.N.', '…C.N. là Cá Nóc', 'Mừng sinh nhật con', 'Đủ mười hai trái', 'đứa nào làm nát vậy', 'Lính của ông.']) assert.ok(r.heard(s), 'never said: ' + s);
   assert.ok(r.t.v.extra.some(q => q.text === 'Bánh kem còn 12 trái dâu' && q.dong === 12));
   assert.ok(Math.hypot(r.cake.x - r.e.dungeon.pt.noc.x, r.cake.y - r.e.dungeon.pt.noc.y) < 400, 'the cake crosses the plank'); assert.ok(r.cake.lit, 'and its candle burns');
   ok('all twelve strawberries: the cake reaches the one it is for');
@@ -30,7 +30,7 @@ const ok = m => console.log('ok   ' + m);
 { // Flat on its face: a joke, not a defeat. The other answer, the scarf.
   const r = play(5, 1, (e, t, cake, ward) => { if (ward && !ward.safe && ward.alive) e.dungeon.dent(ward, 99999); });
   assert.deepEqual([r.e.state.dg.result, r.t.v.way, r.cake.n, r.cake.s], ['thang', 'bat', 0, 2]);
-  for (const s of ['Bánh tôi ơi', 'xẹp lép vậy', 'Khăn ấm ghê bà', 'Không còn trái dâu nào']) assert.ok(r.heard(s), 'never said: ' + s);
+  for (const s of ['Xẹp rồi. Thôi, vẫn ăn được', 'Sao nó xẹp vậy', 'Khăn này bà đan cho con à', 'Không còn trái dâu nào']) assert.ok(r.heard(s), 'never said: ' + s);
   assert.ok(r.t.v.extra.some(q => q.text.startsWith('Bánh xẹp') && q.dong === 1));
   ok('a flat cake loses strawberries, not the trip');
 }
@@ -38,7 +38,7 @@ const ok = m => console.log('ok   ' + m);
   let bitten = false;
   const r = play(8, 0, (e, t, cake, ward) => { if (ward) ward.hp = ward.max; const q = t.v.spots.find(o => o.act === 'Ăn vụng một trái dâu' && !o.done && !o.off); if (q && !bitten) { const p = e.state.players[0]; p.x = q.x; p.y = q.y; if (!(t.v.busy || []).some(b => b.i === 0)) t.use2(0); } if (cake?.n === 11) bitten = true; });
   assert.ok(bitten, 'the strawberry can be stolen'); assert.equal(r.cake.n, 11); assert.equal(r.e.state.dg.result, 'thang');
-  assert.ok(r.heard('Mười một?!') && r.heard('mép ' + r.e.state.players[0].name + ' còn dính kem'), 'the thief is found out');
+  assert.ok(r.heard('Mười một? Mới mất một trái') && r.heard('Mép ' + r.e.state.players[0].name + ' còn dính kem'), 'the thief is found out');
   ok('a stolen strawberry is noticed, twice');
 }
 console.log('Tàu Hải Âu passed');

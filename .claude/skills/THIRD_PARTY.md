@@ -1,9 +1,10 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi hai skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi ba skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
+| Lời nói của nhân vật: giọng từng người, bỏ câu cringe, thông báo, câu kết | `tank-rush-dialogue` | `viet-nhu-nguoi`, `dialogue`, `dialogue-craft`, `joke-engineering`, `cliche-transcendence`, `character-sim`, `creative-writing-craft`, `writing-principles` |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
 | Vẽ tranh: vật chứng, thư, ảnh, bàn tay, chữ viết tay, không giống máy vẽ | `tank-rush-painting` | `drawing-observed`, `figure-drawing`, `illustration-styles`, `drawing-craft`, `color-expert`, `object-dossiers` |
 | Nhân vật chibi kiểu game bắn quái: tỉ lệ, hình bóng, ba dấu hiệu, động tác | `tank-rush-chibi` | `character-design`, `figure-drawing`, `creature-design`, `sprite-finish`, `pixel-craft`, `animation-principles` |
@@ -314,7 +315,7 @@ Ngày lấy về: 23/12/2026. Lý do: chủ dự án muốn mỗi nhiệm vụ c
 
 | Nguồn | Lý do |
 | --- | --- |
-| jwynia/agent-skills | Không có giấy phép |
+| jwynia/agent-skills | Lần này chưa lấy vì repo không có tệp LICENSE. Về sau thấy giấy phép MIT ghi trong từng SKILL.md: ba skill đã lấy ở mục "Skill viết lời thoại" |
 | thedivergentai/gd-agentic-skills | LGPL, gắn với Godot |
 | viewgum/rules-horror-story-skill | CC BY 4.0, viết truyện quy tắc bằng chữ; chỉ tham khảo ý "luật của nơi đó" |
 | zenstory-ai/oh-story-claudecode | Có trích đoạn truyện của người khác |
@@ -346,6 +347,38 @@ Mẫu tay `assets/art-src/chuyen-di/mau/ban-tay-phai.glb`: mô hình "generic-ha
 | svg-creator-skill, vocaloid-style-mv-pipeline | Biểu tượng và phim ngắn, không phải tranh |
 | sa-san10/rimochan-nyamuru-manga-forge, MangaFlow, ai-manga-drama | Cần máy tạo ảnh hoặc dịch vụ ngoài |
 | shanhai256/ink-wash-flat-poster, serenashenn3-art/watercolor-sketch-style | Viết lời nhắc cho máy tạo ảnh |
+
+## Skill viết lời thoại
+
+Ngày lấy về: 24/12/2026. Lý do: chủ dự án thấy nhân vật nói chuyện cringe, nhất là người giao việc, và muốn có thêm skill nhà văn.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `dialogue` | github.com/jwynia/agent-skills (`skills/creative/fiction/character/dialogue`) | MIT, ghi trong phần đầu SKILL.md; repo không có tệp LICENSE nên ghi lại ở `NOTICE.md` | `e02ec7e226a6` | SKILL.md. Bỏ mục nói về script, mục lưu kết quả ra tệp, mục chia việc cho agent khác |
+| `joke-engineering` | cùng repo (`skills/creative/humor/joke-engineering`) | như trên | `e02ec7e226a6` | như trên |
+| `cliche-transcendence` | cùng repo (`skills/creative/fiction/craft/cliche-transcendence`) | như trên | `e02ec7e226a6` | như trên |
+| `creative-writing-craft` | github.com/haowjy/creative-writing-skills | Apache 2.0 | `e8e9bfb615eb` | SKILL.md, 8 tệp `resources`, 4 thể loại (kỳ ảo, kinh dị, bí ẩn, giật gân). Bỏ phần bắt chước văn phong, văn học, tình cảm |
+| `writing-principles` | cùng repo | Apache 2.0 | `e8e9bfb615eb` | SKILL.md, `resources/ai-tells.md`. Bỏ phần văn không hư cấu |
+| `character-sim` | cùng repo | Apache 2.0 | `e8e9bfb615eb` | SKILL.md |
+| `dialogue-craft` | github.com/joellewis/skill-library (`plugins/narrative/skills/dialogue-craft`) | MIT | `fcb67f827c36` | SKILL.md. Bỏ mục gọi sang skill không chép |
+| `viet-nhu-nguoi` | github.com/anhnx000/viet-nhu-nguoi | MIT (`LICENSE`, `LICENSE-humanizer`) | `671d1fdd8338` | 6 tệp `references`, gỡ liên kết tới tệp không chép. SKILL.md viết gọn lại cho repo này. Không chép script |
+
+`tank-rush-dialogue` do Claude viết cho repo này.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò ký tự ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn. Không chép và không chạy script nào của các repo trên.
+
+Đã xem nhưng không tích hợp:
+
+| Repo | Vì sao |
+| --- | --- |
+| cuongducle/viet-humanize | Trùng với `viet-nhu-nguoi`; tự áp cho mọi câu trả lời |
+| bybren-llc/story-systems-template | Viết cho kịch bản phim định dạng Fountain |
+| danjdewhurst/story-skills (voice-style, line-editing) | Gắn với công cụ dòng lệnh riêng |
+| gsarig/publishing-house | Gắn với khung thư mục riêng, bắt gọi agent |
+| hardikpandya/stop-slop, blader/humanizer, aihxp/humanizer, gabelul/slopbuster, adewale/anti-slop-writing | Cho văn xuôi tiếng Anh, trùng với `writing-principles` |
+| rhavekost/author-toolkit, ckokoski/authorclaw, forsonny/Claude-Code-Novel-Writer | Nội dung mỏng hoặc giấy phép không rõ |
+| worldwonderer/oh-story-claudecode, Donchitos | Khung làm việc riêng, không tách skill thoại ra được |
+| jeffreytse/grimoire, caelandrayer/cagents | Không thấy skill nào về lời thoại |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

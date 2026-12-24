@@ -80,7 +80,7 @@ Mỗi máy tự giữ Đồng Cổ và hành trình của mình. Chủ phòng th
 
 Ô **Mở hết 17 việc (để thử)** ở bàn Cô Mận cho chơi thử mọi chuyến ngay; tắt đi thì mỗi ngày sáu việc.
 
-**Mã.** `dist/quests.js` (danh sách việc, cấp, việc từng ngày), `dist/tale.js` (khung kể chuyện), `dist/saga.js` (truyện nhiều chương), `dist/flight.js`, `dist/flight-art.js` (Chuyến Bay 07), `dist/tales.js`, `dist/tales-light.js`, `dist/hunts.js` (kịch bản từng chuyến), `dist/trek.js`, `dist/hunt.js`, `dist/squads.js` (luật), `dist/land.js`, `dist/places.js` (bản đồ), `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` (hình, khung thoại), `dist/wire.js` (gửi chuyến đi qua mạng). Cách thêm một chuyến: `.claude/skills/tank-rush-guild/SKILL.md`. Thiết kế và số đo lúc làm bản thử: `prototypes/hoi-tho-san/THIET-KE.md`.
+**Mã.** `dist/quests.js` (danh sách việc, cấp, việc từng ngày), `dist/tale.js` (khung kể chuyện), `dist/saga.js` (truyện nhiều chương), `dist/flight.js`, `dist/flight-art.js` (Chuyến Bay 07), `dist/tales.js`, `dist/tales-light.js`, `dist/hunts.js` (kịch bản từng chuyến), `dist/trek.js`, `dist/hunt.js`, `dist/squads.js` (luật), `dist/land.js`, `dist/places.js` (bản đồ), `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` (hình, khung thoại), `dist/wire.js` (gửi chuyến đi qua mạng). Cách thêm một chuyến: `.claude/skills/tank-rush-guild/SKILL.md`. Giọng của từng nhân vật và công cụ soát lời thoại (`lines.mjs --check`): `.claude/skills/tank-rush-dialogue/SKILL.md`. Thiết kế và số đo lúc làm bản thử: `prototypes/hoi-tho-san/THIET-KE.md`.
 
 ### Quán trọ của Hội: sảnh đi lại được
 

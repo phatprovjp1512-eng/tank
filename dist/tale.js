@@ -135,7 +135,7 @@
     // line in a hand one has seen somewhere. The backs of the three fit together (S.guong).
     *purple(text) {
       const n = this.pieces.length; yield* this.say('thu', text);
-      if (!this.pieces.includes(this.quest.id) && n < 3) yield* this.say('thu', ['Mặt sau có nửa dòng chữ. Nét chữ này… thấy ở đâu rồi.', 'Mặt sau cũng có chữ, cùng một nét. Ghép với mảnh trước thì khớp.', 'Mặt sau khớp với hai mảnh kia. Đọc được rồi: đó là một tờ nhiệm vụ.'][n]);
+      if (!this.pieces.includes(this.quest.id) && n < 3) yield* this.say('thu', ['Mặt sau có nửa dòng chữ. Nét chữ này thấy ở đâu rồi.', 'Mặt sau cũng có chữ, cùng một nét. Ghép với mảnh trước thì khớp.', 'Mặt sau khớp với hai mảnh kia. Đọc được rồi: đó là một tờ nhiệm vụ.'][n]);
       this.shard();
     }
     shard() { this.v.shard = true; this.e.emit?.('manhthu', this.me, 0); }

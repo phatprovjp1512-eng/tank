@@ -65,6 +65,8 @@ Một nhiệm vụ 12–18 phút: ba, bốn chương. Việc nhỏ cấp B thì 
 
 ## 5. Lời
 
+Đọc `tank-rush-dialogue` trước khi viết câu nào: bảng giọng từng nhân vật, dấu hiệu cringe, công cụ soát.
+
 - Tối đa hai câu ngắn, dưới 125 chữ cái; bấm một cái là qua. `tests/flight.cjs` đếm.
 - Nhân vật nói điều họ thấy, không giảng. Người chơi tự nối. Sau một phát hiện lớn chỉ nhắc lại một câu, bằng lời của "Bạn".
 - Mỗi người một giọng: loa thì kính thưa, Sáo thì nói nhanh và xin lỗi, Người Soát Vé chỉ biết quy định.

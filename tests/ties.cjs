@@ -55,9 +55,14 @@ CHECK.back = () => { // A purple piece: what is written on the front, then the b
   ok('the back of the purple paper goes on from piece to piece');
 };
 CHECK.shadow = () => { // The shadows behind the mirror: one for everybody who came, wearing their faces.
-  for (const n of [4, 8]) { const r = play('guong', n, 0, {ways: {}, shards: ['nhot', 'kinh', 'xe']}), so = {4: 'bốn', 8: 'tám'}[n]; assert.ok(r.text.includes(so + ' cái bóng nhập lại'), 'shadows for ' + n); assert.ok(r.goals.some(g => g.includes('/' + n + ' người'))); }
+  for (const n of [4, 8]) { const r = play('guong', n, 0, {ways: {}, shards: ['nhot', 'kinh', 'xe']}), so = {4: 'bốn', 8: 'tám'}[n]; assert.ok(r.text.toLowerCase().includes(so + ' cái bóng nhập lại'), 'shadows for ' + n); assert.ok(r.goals.some(g => g.includes('/' + n + ' người'))); }
   ok('a shadow for each of four, of eight');
 };
+// How they talk: nothing anybody says carries one of the signs of cringe (skill tank-rush-dialogue, part 3).
+if (!process.env.TIES) {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '../.claude/skills/tank-rush-dialogue/scripts/lines.mjs'), '--check', '--quiet'], {encoding: 'utf8'});
+  assert.equal(r.status, 0, r.stdout + r.stderr); ok('nobody coos, shouts twice or talks like a baby: ' + r.stdout.trim().split('\n').pop());
+}
 // Every job from its smallest party to the largest, four at a time.
 if (process.env.TIES) { const id = process.env.TIES; if (CHECK[id]) CHECK[id](); else sizes(id); }
 else {

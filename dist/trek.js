@@ -244,7 +244,7 @@
       for (;;) {
         const move = this.swear('phong') || this.choose({phong: 3, chem: this.far() < 220 ? 3.4 : 1.2, sung: 2.6, phao: 2, goi: this.stage > 1 && d.mobs.length < 4 ? 1.4 : 0});
         if (move === 'phong') {
-          d.shout?.('noc', pick(['Phồng lên nào!', 'Tránh ra, tao lăn!', 'Bụng tao, sàn tàu tao!']));
+          d.shout?.('noc', pick(['Dẹp ra!', 'Tao lăn tới đây!', 'Xuống khỏi tàu của tao!']));
           yield* this.pose(ACT.wind, 0.8); p.mode = 1; this.guarded = true;
           for (let k = 0, n = 2 + this.stage; k < n; k++) {
             const a = yield* this.aim(k ? 0.4 : 0.6, 900, this.r + 6, {wall: true});

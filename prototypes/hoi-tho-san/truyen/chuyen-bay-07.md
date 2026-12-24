@@ -11,7 +11,7 @@ Thế giới chung với các việc khác: `the-gioi.md`. Bản dưới đây k
 ## 1. Thẻ việc (lớp vỏ)
 
 - **Kỳ Nghỉ Mát Miễn Phí** · cấp B · một sao · từ một người · "10 phút" · người nhờ: Hãng Bay Mây Lành.
-- Cô Mận: "Việc nhẹ nè! Ngủ một đêm nhà khách, bay ngắm biển, ghi phiếu góp ý. Vé có bốn chỗ, em xếp người đi cho đủ."
+- Cô Mận: "Việc nhẹ nhất tuần: ngủ nhà khách một đêm, bay ngắm biển, ghi phiếu góp ý."
 - Ba việc: ngủ cho ngon, ngắm biển, ghi phiếu góp ý.
 - Thẻ việc và cổng ghi số vé theo số người đang đi, ít nhất bốn.
 - Dòng viết tay trên vé: "Đi cho đẹp nhé." (manh mối đầu tiên, nằm ngay trên thẻ)
@@ -39,10 +39,10 @@ Những con số **đi theo đội** (N là số người đi, ít nhất bốn)
 | Chỗ | 4 người | N người |
 | --- | --- | --- |
 | Phong bì | bốn vé: năm ngoái có bốn người về | N vé: bao nhiêu vé trôi về túi thư thì Sáo gửi bấy nhiêu |
-| Phòng Số 4 | bốn giường, đúng bốn đứa | kê thêm N − 4 giường xếp. "Ai đếm trước tụi mình vậy?" |
+| Phòng Số 4 | bốn giường, đúng bốn người | kê thêm N − 4 giường xếp. "Có người đếm trước rồi." |
 | Vali, tách trà | bốn | N |
 | Máy bay | mình ghế 1 tới 4, mười sáu khách ngủ | mình ghế 1 tới N, 20 − N khách ngủ |
-| Loa trên đảo | "Bốn chỗ, đúng bốn đứa mình." | "Đội N người. Thuyền bốn chỗ. Dư N − 4." Thắng hết đảo vẫn phải bỏ lại bạn mình |
+| Loa trên đảo | "Bốn chỗ, đúng bốn người mình." | "Đội N người. Thuyền bốn chỗ. Dư N − 4." Thắng hết đảo vẫn phải bỏ lại bạn mình |
 | Lên thuyền | bốn người về, quên sạch | phải bỏ lại N − 4 người. Hôm sau thuyền quay lại chở nốt: thuyền quay lại được, mà không ai còn nhớ để nhận ra |
 | Năm chuyến cuối | bốn chuyến chở mười sáu khách, chuyến năm chở bốn cái vali | 20 − N khách, N cái vali |
 
@@ -103,7 +103,7 @@ Quy tắc công bằng: mỗi kết luận có ít nhất hai manh mối khác c
 4. Cửa khoá từ ngoài, có một lỗ tròn. Nhìn qua: hành lang, một cái đèn. Rồi có một con mắt nhìn lại.
 5. Lục phòng: ảnh, thẻ hành lý (hai manh mối nữa, chọn thứ tự nào cũng được).
 6. **Giả ngủ.** Tiếng chân. "Về giường! Mỗi người một giường." Tám giây. Đủ người trên giường: ánh đèn quét qua, đi tiếp. Thiếu: ông dừng lại lâu hơn, "Phòng bốn… còn thức", và nhớ mặt (`nghi` +1, chương 2 đi tuần nhanh hơn).
-7. Khay trà đẩy qua khe cửa. Bốn tách. Uống hay đổ? Đổ vào chậu cây: cây héo ngay. Thở phào. Rồi chân vẫn mềm ra: **không phải trà. Là cái khăn.** Đổ trà thì ngủ nông hơn: chương 2 dậy sớm hơn nửa phút.
+7. Khay trà đẩy qua khe cửa. Bốn tách. Uống hay đổ? Đổ vào chậu cây: cây héo ngay. Thở phào. Rồi chân vẫn mềm ra: **không phải tại trà. Tại cái khăn.** Đổ trà thì ngủ nông hơn: chương 2 dậy sớm hơn nửa phút.
 8. Cửa mở. Bóng cao cúi xuống từng giường. "Một. Hai. Ba. Bốn. Đủ phòng bốn." Mí mắt đóng.
 
 ### Chương 2 · Chuyến 07 (3–4 phút)
@@ -160,7 +160,7 @@ Quy tắc công bằng: mỗi kết luận có ít nhất hai manh mối khác c
 
 | Kết | Phiếu ghi | Cô Mận | Kệ |
 | --- | --- | --- | --- |
-| `bon` (lên thuyền) | chưa xong việc | "Đi nghỉ vui không? …Ủa, sao không ai nhớ gì hết vậy. Mà sáng nay có bốn vé mới nè." | – |
-| `that` (đưa vé) | xong, con dấu tím | "Bảy năm trước có lá thư ghi 'Cứu chúng tôi'. Em xếp nó vô ngăn thư đùa. Em xin lỗi." Và cô giữ tờ hợp đồng có dấu Phủ Bá Hộ. | Bức tranh biển, có năm chiếc thuyền |
+| `bon` (lên thuyền) | chưa xong việc | "Về rồi à? Tôi hỏi ai cũng nói không nhớ gì. Sáng nay lại có một phong bì vé, giống hệt phong bì trước." | – |
+| `that` (đưa vé) | xong, con dấu tím | "Bảy năm trước, lá thư 'Cứu chúng tôi' có tới bàn này. Tôi tưởng là đùa nên cất đi, lỗi đó của tôi." Và cô giữ tờ hợp đồng có dấu Phủ Bá Hộ. | Bức tranh biển, có năm chiếc thuyền |
 
 Người mê truyện còn hai sợi dây dẫn đi chỗ khác. Con dấu Phủ Bá Hộ: việc *Cuốn Sổ Nợ* có một dòng "Phi công chuyến 07: mỗi tháng một túi bạc, để đừng nhớ gì." Và một mảnh thư tím kẹp sau bức tranh, chưa ai biết của ai.

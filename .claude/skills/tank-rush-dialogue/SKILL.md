@@ -1,0 +1,115 @@
+---
+name: tank-rush-dialogue
+description: Cầu nối cho mọi câu nói trong Tank Rush, gồm lời Cô Mận đọc việc, người trong Hội, thoại từng chuyến, câu trùm la lên, thông báo, kết truyện. Có bảng giọng của từng nhân vật, danh sách dấu hiệu cringe kèm câu trước và sau khi sửa, luật độ dài, và công cụ bóc mọi câu nói ra khỏi mã để đọc liền một mạch và tự soát. Dùng khi viết hay sửa bất cứ chữ nào nhân vật nói, thêm nhân vật mới, hoặc khi người dùng nói thoại cringe, sến, giả, trẻ con, ai nói cũng giống ai.
+---
+
+# Tank Rush: lời nói
+
+Chủ dự án từng chê thẳng: nhân vật "nói chuyện khá cringe", nhất là người giao việc. Skill này ghi lại vì sao nó cringe, và cách viết để không lặp lại.
+
+## 1. Skill nào cho việc gì
+
+| Việc | Skill | Lấy gì ở đó |
+| --- | --- | --- |
+| Tìm câu nghe như máy viết, câu chốt làm dáng, câu giả sâu sắc bằng tiếng Việt | `viet-nhu-nguoi` | `references/patterns.md` (danh mục dấu hiệu), `references/spoken.md` (lời nói), `references/chat-region.md` (tiếng miền). Đừng rắc từ đệm để "cho giống người" |
+| Ai nói cũng giống ai, thoại cứng, giảng giải, nói toạc cảm xúc | `dialogue` | Sáu bệnh D1–D6, mỗi bệnh có câu hỏi để tự khám |
+| Một câu phải làm được việc gì | `dialogue-craft` | Người nói muốn gì, cái gì cản; cảnh chạy được không cần lời thì bớt lời |
+| Câu đùa không buồn cười | `joke-engineering` | Đùa bị giải thích, đùa gắn thêm vào cuối câu |
+| Nhân vật, câu nói theo khuôn | `cliche-transcendence` | Liệt kê khuôn trước, rồi mới tìm cách khác |
+| Tìm giọng của người mới | `character-sim` | Cho người đó nói vài tình huống trước khi viết vào game |
+| Văn kể, cảnh, nhịp | `creative-writing-craft`, `writing-principles` | `resources/dialogue.md`, `resources/ai-tells.md` |
+| Cốt truyện, manh mối, chương | `tank-rush-story` | Lời là bước cuối: chuyện chưa vững thì sửa lời không cứu được |
+
+## 2. Luật cứng
+
+- Tối đa hai câu ngắn, **không quá 125 chữ cái** (`tests/ties.cjs`, `tests/flight.cjs`, `tests/tau.cjs` đếm). Lời người giao việc, câu kết, sổ mối nối được dài hơn.
+- Không đổi dữ kiện khi sửa lời: con số, tên, manh mối, đường nối trong `the-gioi.md`.
+- Số người đi thay đổi từ 1 tới 8: dùng `{một người|nhiều người}`, `{n}`, `{N}`, `t.so(k)`; hai ngoặc không lồng nhau.
+- Một câu đổi thì tìm nó ở `tests/`, ở `trip-shots.cjs` (chữ sau dấu `~`), ở truyện chữ và README.
+
+## 3. Dấu hiệu cringe
+
+Đây là những thứ thật sự đã có trong game và đã bỏ.
+
+| Dấu hiệu | Trước | Sau | Vì sao |
+| --- | --- | --- | --- |
+| **Người lớn làm nũng** | "Hãng tàu gửi thưởng nè. Em ăn trước một miếng rồi nha." | "Hãng Hải Âu trả đủ tiền, gửi kèm nửa ổ bánh kem. Tôi để trên bàn cho cả Hội." | Người giữ sổ việc nguy hiểm mà nói như đang xin quà thì không ai tin việc đó nguy hiểm |
+| **Rắc từ đệm** (nha, nè, nghen, ghê, hổng, lận) | "Tụi nó chạy hết trơn, sáu con!" | "Quay lại thì sáu con vịt chạy hết rồi." | Tiếng miền nằm ở cách xếp câu ("mà", "hồi hôm", "tui"), không nằm ở đuôi câu |
+| **Câu nào cũng gắn một cú chốt** | "Sai chính tả chín chỗ, em đếm rồi." | "Sai chính tả chín chỗ, nhưng đọc hiểu được." | Mười người cùng chốt kiểu đó là một người nói mười lần. Cho nhiều câu chỉ báo tin rồi thôi |
+| **Câu nghe ngầu, giả sâu sắc** | "Ném đi thì nó tự về. Người thì tôi không dám chắc." | "Ném trượt cũng chưa sao. Lúc bay về nó cắt thêm một lượt." | Thay bằng điều người đó biết về nghề của mình |
+| **Khẩu hiệu** | "Nổ là tính năng, không phải lỗi." | "Bốn quả một băng, chạm là nổ. Quái đứng chùm thì trúng hết." | Câu chép từ mạng |
+| **Con nít giả** | "Bé to rồi nè! Đứng sau lưng Bé đi!" | "Em lớn rồi. Để em đi trước cho." | Trẻ con thật nói thẳng điều mình muốn. Không tự gọi mình là "Bé" |
+| **Giật mình, ngập ngừng cho có** | "Khoan… C.N. là Cá Nóc hả?!" | "“Người nhận sẽ tự tới lấy.” …C.N. là Cá Nóc." | Dấu lửng chỉ dùng khi có người thật sự bị ngắt, kiệt sức, hoặc lỡ lời |
+| **Người chơi tự đóng vai hề** | "Thơm quá, đói bụng quá." | "Nóng lại rồi. Đi tiếp thôi." | "Bạn" là người đang cầm máy: chỉ nói điều người đó cũng thấy |
+| **Giảng ra cảm xúc, ý nghĩa** | "Em đọc hết, cho tụi nó đỡ buồn. Buồn nhiều quá là nó dâng lên." | "Lá nào tôi cũng đọc. Dồn nhiều quá thì nó dâng lên bên đó, thành sương." | Việc họ làm đã nói đủ |
+| **Kết bài sến** | "Không ai nói gì, mà vui." | "Ông Sáu rửa tô, bỏ vào đó một con ốc biển." | Dừng ở một hành động nhìn thấy được |
+| **Kẻ xấu nói ngớ ngẩn** | "Đường này của tao, cây này tao trồng! …Tao trồng cho nó đổ!" | "Cây này tụi tao đốn. Muốn qua thì trả tiền." | Cướp phải đáng để đánh |
+
+Giữ lại câu đùa **đến từ tình huống**: cái thùng "đồ khô" mà ngáy; Người Lạc Đường cầm ngược bản đồ mười hai năm; Cô Mận ghi vào sổ "hàng khô, thất lạc dọc đường". Người nói không biết mình đang buồn cười.
+
+## 4. Bảng giọng
+
+Đọc liền một mạch mọi câu của một người (`--who=`). Che tên đi mà vẫn đoán ra ai thì đạt.
+
+| Ai | Xưng hô | Cách nói | Không bao giờ |
+| --- | --- | --- | --- |
+| **Cô Mận** (`man`) | tôi – bạn, mấy bạn | Giữ sổ việc nhiều năm. Nói gọn, đúng: ai nhờ, mất gì, mấy người, nguy hiểm chỗ nào. Buồn cười vì cô ghi đúng y như nghe được. Lo cho ai thì làm một việc ("tôi ngồi ở bàn này tới khi mấy bạn về đủ"), không nói là lo | Em, nha, nè, ghê, khoe, làm mặt giận |
+| **Mận Bên Kia** (`manx`) | tôi – bạn | Cùng một người, cùng câu mở đầu, nhưng bảy ngàn ngày chưa ai trả lời: lịch sự, chậm hơn, nói về thư và giờ giấc | Than cô đơn |
+| Bà Hai (`chu`, `bahai`) | tôi – cậu | Chủ quán, cộc, thực tế, nói tới cơm và tiền | Triết lý |
+| Cô Thợ Rèn (`tho`) | tôi | Ít chữ nhất. Chuyện lửa, chuyện rèn | Kể tâm sự |
+| Bác Bếp (`bep`) | tôi | Món ăn được gì, mất gì | |
+| Cụ Rùa (`rua`) | ta – cậu, con | Chậm, hay quên, nhớ đúng một người. Không phân bua | "Rùa già này…" |
+| Chú Tư (`chutu`) | tui – cậu | Người chở hàng miền Nam, nói thật, ngại rắc rối | "nghen", "đó nghen" ở cuối câu |
+| Ông Sáu (`ong`) | ta – cậu | Bốn mươi năm một mình: ngắn, để ý thuyền và đèn | |
+| Trưởng Làng (`truonglang`) | tôi | Mệt, tính bằng rào và nợ | |
+| Bé Tí, Bé Nhớt, Thằng Bé Chăn Thú | em, con | Nói thẳng, câu ngắn, hay đúng | Tự gọi mình là "Bé", nói ngọng |
+| Thuyền Phó (`thuytruong`) | tôi | Đếm. Mọi chuyện quy ra số trái dâu | |
+| Cá Nóc (`noc`) | tao – mày, tụi bay | Cộc, không quen được cho | Khóc nhè |
+| Bà Cụ Đan Len (`bacu`) | bà – con | Từng làm thuyền trưởng: nhẹ nhưng ra lệnh | |
+| Sáo (`sao`) | tôi – bạn | Bảy năm không ai nghe: nói thẳng, có lỗi thì nhận | Kêu gọi thương hại |
+| Người Soát Vé, các loa | tôi – quý khách | Đúng quy định, lịch sự tới lạnh | Cười |
+| Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |
+| Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
+| Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
+
+Thêm nhân vật: thêm một dòng ở đây **trước** khi viết câu đầu tiên. Không tả được người đó khác những người trên chỗ nào thì chưa cần người đó.
+
+## 5. Cách làm
+
+1. Đọc cả cảnh, ghi mỗi câu **làm việc gì** (báo tin, xin, giấu, ra lệnh, cho manh mối). Câu không làm gì thì xoá, đừng sửa.
+2. Viết lại câu đó như người ấy nói với đồng nghiệp trong một ngày làm việc bình thường.
+3. Đọc to. Vấp chỗ nào sửa chỗ đó. Bỏ từ cuối câu thử: nghĩa không đổi thì bỏ luôn.
+4. Đọc liền mọi câu của người đó, rồi đọc liền cả cảnh: hai câu cạnh nhau không cùng kiểu kết.
+5. `--check`, rồi cho bot chạy cả chuyến và đọc như người chơi sẽ thấy.
+
+```bash
+node .claude/skills/tank-rush-dialogue/scripts/lines.mjs --who=man
+```
+
+```bash
+node .claude/skills/tank-rush-dialogue/scripts/lines.mjs --check
+```
+
+Báo "PHẢI SỬA" (thoát 1: từ đệm làm nũng, giọng con nít giả, dấu chồng, mốt trên mạng, Cô Mận xưng em) và "ĐỌC LẠI" (dấu lửng, chốt đối lập). Chữ trong “ngoặc” được bỏ qua: đó là lời trên vé, trên bảng. `tests/ties.cjs` chạy phần "phải sửa".
+
+```bash
+node .claude/skills/tank-rush-dialogue/scripts/lines.mjs --voices
+```
+
+Mỗi người một hàng: câu dài bao nhiêu, hay la, hay bỏ lửng, hay hỏi. Hai người giống hệt nhau ở cả ba cột thì đọc lại hai người đó.
+
+```bash
+node .claude/skills/tank-rush-guild/scripts/trip-bots.cjs lang 4 1 v
+```
+
+Cả chuyến đọc như kịch bản, đúng thứ tự người chơi thấy. Các cỡ đội và lựa chọn khác: skill `tank-rush-guild`.
+
+## 6. Chữ nằm ở đâu
+
+| Tệp trong `dist/` | Chữ |
+| --- | --- |
+| `quests.js` | Cô Mận đọc việc (`say`), tờ việc (`text`, `hint`, `todo`), câu đón về (`BACK`), sổ mối nối (`THREADS`), đồ trên kệ (`KEEP`) |
+| `camp.js` | Người trong quán (`NEWS` nói một lần, `TALK` nói xoay vòng), rủ đi và cho về (`JOIN`, `STAY`), người còn vắng (`MISSING`) |
+| `camp-ui.js`, `app.js` | Cô Mận ở bàn và ở cổng, câu khi về tay không (`FAIL`), thông báo |
+| `tales-light.js`, `tales.js`, `hunts.js`, `flight.js` | Thoại từng chuyến |
+| `trek.js`, `bosses.js` | Trùm la trong lúc đánh, danh xưng của trùm |

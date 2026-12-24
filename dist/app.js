@@ -824,7 +824,7 @@ function openQuests(){
     if(fresh){journey.guild.read=true;huntSave();sound('noi');const n=modal.querySelectorAll('.job-card').length;for(let k=0;k<n;k++)timers.push(setTimeout(()=>{if(modal.open)sound(k===n-1?'mocong':'the')},(.3+(k+1)*.17)*1000))}
     const says=$('man-says'),was=says.innerHTML;let on='';
     for(const b of modal.querySelectorAll('[data-job]')){
-      const id=b.dataset.job,q=Quests.get(id),shut=b.dataset.shut,read=()=>{if(on===id)return;on=id;says.innerHTML=CampUI.words(shut?'Cái này… em chưa đọc được. Giấy tím này rách làm ba, mà em chỉ thấy mỗi cái phong bì.':q.say)};
+      const id=b.dataset.job,q=Quests.get(id),shut=b.dataset.shut,read=()=>{if(on===id)return;on=id;says.innerHTML=CampUI.words(shut?'Tờ này tôi chưa đọc được. Giấy rách làm ba, ở đây chỉ còn cái phong bì.':q.say)};
       b.onpointerenter=e=>{if(e.pointerType==='mouse')read()};b.onfocus=read;
       b.onclick=()=>{if(shut){on='';read();sound('khoa');return}detail(id)};
     }
@@ -839,7 +839,7 @@ function openQuests(){
       const same=journey.quest===id;journey.quest=id;huntSave();close();
       if(same){openDungeon();return}
       const q=Quests.get(id),R=Quests.RANKS[q.rank];sound('mocong');buzz(20);
-      if(playing&&mapOpts.mode==='camp')innSay('man','Ghi tên bạn rồi nha! '+(R.need>1+crewIn().length?'Việc này phải đủ '+R.need+' người. Ai trong Hội cũng rủ được, hay ra cổng em gọi giùm cho.':R.word[0].toUpperCase()+R.word.slice(1)+' vừa mở đó, đi một mình cũng được.'),Camp.FOLK.man,8);
+      if(playing&&mapOpts.mode==='camp')innSay('man','Ghi tên bạn rồi. '+(R.need>1+crewIn().length?'Việc này phải đủ '+R.need+' người, rủ ai trong Hội cũng được. Ra cổng còn thiếu thì tôi gọi giúp.':R.word[0].toUpperCase()+R.word.slice(1)+' vừa mở, đi một mình cũng được.'),Camp.FOLK.man,8);
     };
   };
   draw(first);
@@ -878,12 +878,12 @@ function bankTrip(){
     more=Journey.stroll(journey,r);for(const o of more.paid)paid.push(o);
   }
   const held=journey.quest===q.id;   // a friend's job may be another one than the one you hold
-  if(won){if(held)journey.quest='';innHello=Quests.BACK[q.id]?.[v.way||'']||''}else innHello=v.way&&Quests.BACK[q.id]?.[v.way]||'Không sao, về được là tốt rồi.'+(held?' Việc “'+q.title+'” em vẫn giữ cho bạn.':'');
+  if(won){if(held)journey.quest='';innHello=Quests.BACK[q.id]?.[v.way||'']||''}else innHello=v.way&&Quests.BACK[q.id]?.[v.way]||'Về được là tốt rồi.'+(held?' Việc “'+q.title+'” tôi vẫn giữ tên bạn.':'');
   if(run)for(const o of run.paid)paid.push(o);
   saveJourney();huntSave();
   return {threads:Quests.threads(G).filter(o=>!knew.includes(o)),quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
 }
-const FAIL={hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn uống. Rồi cụ hỏi: “Ủa, mình đang tìm gì ta?”',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác rồi, mai bưng tiếp nghen.',vit:'Bé Tí ngồi trước chuồng, thổi sáo gọi vịt. Mai tìm tiếp nhé.',nhot:'Bé Nhớt dìu bạn về tới bàn cô Mận, rồi ngồi xuống đúng chỗ cũ, ướt sổ lần nữa.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy, như chưa có chuyện gì.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai lại có tiệc, lại có cướp.',lang:'Làng dọn lại từ đầu. Đêm mai chúng lại chạy ngang.',phu:'Lính khiêng bạn ra cổng, để xuống khá nhẹ tay. Sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Trang giấy còn ở dưới, chưa ai đọc.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
+const FAIL={hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn, rồi hỏi bạn đang đi tìm cái gì.',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác, mai bưng lại.',vit:'Chưa đủ sáu con. Bé Tí ngồi trước chuồng, thổi sáo gọi vịt.',nhot:'Bé Nhớt dìu bạn về tới bàn Cô Mận rồi ngồi lại chỗ cũ. Cuốn sổ lại ướt.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai tàu chạy lại chuyến khác.',lang:'Làng dựng lại rào từ đầu. Đêm mai thú rừng lại chạy ngang.',phu:'Lính khiêng bạn bỏ ra ngoài cổng. Cuốn sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Cuốn nhật ký còn nằm ở dưới.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
 let innHello='';
 // ids: the heroes who come along, each played by the machine until friends can.
 function startDungeon(ids){
@@ -920,7 +920,7 @@ function stepThrough(then){const R=Quests.RANKS[jobNow()?.rank||'B'];sound('warp
 // The gate, from the hall or from the list of modes: who comes along, then through.
 function openDungeon(){
   if(!playing||mapOpts.mode!=='camp'){startInn();return}
-  if(!jobNow()){innSay('man','Cổng chưa biết mở đi đâu hết. Lại bàn em nhận việc trước đã!',Camp.FOLK.man,5);openQuests();return}
+  if(!jobNow()){innSay('man','Cổng chỉ mở theo việc đã nhận. Lại bàn chọn việc trước đã.',Camp.FOLK.man,5);openQuests();return}
   const me=arena.inn.hero;
   const draw=()=>{
     const top=modal.scrollTop,R=Quests.RANKS[jobNow().rank],ids=crewIn();
@@ -1020,7 +1020,7 @@ function takeHero(id){
   layout();requestAnimationFrame(layout);
   newDay();
   const q=jobNow(),G=journey.guild,left=Quests.board(G).filter(o=>!G.done.includes(o)).length;
-  innSay('man',innHello||(!G.read?'Nhiệm vụ của ngày hôm nay tới rồi! Lại bàn em, em đọc cho nghe.':q?'Việc “'+q.title+'” đang đợi bạn. '+Quests.RANKS[q.rank].word[0].toUpperCase()+Quests.RANKS[q.rank].word.slice(1)+' mở sẵn rồi đó!':left?'Hôm nay còn '+left+' việc. Lại đây em đọc tiếp nha!':'Việc hôm nay hết sạch rồi! Ngồi chơi, hay đi lại việc nào cũng được.'),Camp.FOLK.man,innHello?8:6);
+  innSay('man',innHello||(!G.read?'Nhiệm vụ của ngày hôm nay có rồi. Lại bàn tôi đọc cho nghe.':q?'Việc “'+q.title+'” đang đợi bạn. '+Quests.RANKS[q.rank].word[0].toUpperCase()+Quests.RANKS[q.rank].word.slice(1)+' mở sẵn rồi.':left?'Hôm nay còn '+left+' việc. Lại bàn xem đi.':'Việc hôm nay xong hết rồi. Muốn đi lại việc nào cũng được.'),Camp.FOLK.man,innHello?8:6);
   innHello='';
 }
 // Keys while you choose. true: this one was ours.
@@ -1099,7 +1099,7 @@ function useSpot(spot=innSpot){
     case 'rua':if(news('rua'))talkTo('rua');else innBoard('Quầy Cụ Rùa',CampUI.stall);break;
     case 'dau':openModePicker();paused=true;dismiss=()=>{hide();paused=false;lastTime=performance.now()};$('back').hidden=false;break;
     case 'trong':arena.jolt.trong=.5;sound('trong');break;
-    case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Tủm! Ba con cùng nổi lên, há miệng chờ.',[spot.x,spot.y-60],3);break;
+    case 'ca':arena.jolt.ca=.2;sound('ca');innSay('ca','Ba con cùng nổi lên, há miệng chờ.',[spot.x,spot.y-60],3);break;
     case 'lan':arena.jolt.lan=4;sound('trong');setTimeout(()=>sound('trong'),420);setTimeout(()=>sound('trong'),840);break;
     case 'ban':{
       const id=spot.hero,at=[Camp.JOBS[id].x,Camp.JOBS[id].y],R=Quests.RANKS[jobNow()?.rank];
