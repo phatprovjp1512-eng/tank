@@ -42,12 +42,16 @@ const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html')
     const l = window.__c = [], make = Document.prototype.createElement; Document.prototype.createElement = function (n, ...a) { const e = make.call(this, n, ...a); if (/^canvas$/i.test(n)) l.push(new WeakRef(e)); return e; };
     window.__again = 0; const t = setInterval(() => { if (globalThis.Repaint) { clearInterval(t); Repaint.push(() => window.__again++); } }, 50);
     window.__lose = () => { for (const r of l) { const e = r.deref(); if (e) e.width = e.width; } };
-    window.__rich = () => { const area = c => { const r = c.getBoundingClientRect(); return r.width * r.height; }, c = [...document.querySelectorAll('canvas')].sort((a, b) => area(b) - area(a))[0]; return new Promise(ok => requestAnimationFrame(() => ok(c.toDataURL().length))); };
+    window.__rich = () => { const area = c => { const r = c.getBoundingClientRect(); return r.width * r.height; }, c = [...document.querySelectorAll('canvas')].sort((a, b) => area(b) - area(a))[0]; return new Promise(ok => requestAnimationFrame(() => {
+      // how much is drawn in each of 96 fields: sharp steps between neighbours. The red glow of a hit is all soft, so it does not count.
+      const o = Object.assign(document.createElement('canvas'), {width: c.width, height: c.height}).getContext('2d', {willReadFrequently: true}); o.drawImage(c, 0, 0); const d = o.getImageData(0, 0, c.width, c.height).data, n = Array(96).fill(0);
+      for (let i = 0; i < d.length - 8; i += 12) if (Math.abs(d[i] - d[i + 4]) + Math.abs(d[i + 1] - d[i + 5]) + Math.abs(d[i + 2] - d[i + 6]) > 14) n[Math.floor(i / 4 % c.width / c.width * 12) + 12 * Math.floor(i / 4 / c.width / c.height * 8)]++; ok(n);
+    })); };
   });
   const lose = async (p, mode) => {
     assertOk(!(await p.evaluate(() => window.__again)), mode + ': painted again with nothing lost'); const was = await p.evaluate(() => window.__rich());
     await p.evaluate(() => window.__lose()); await p.waitForTimeout(1900); const now = await p.evaluate(() => window.__rich());
-    assertOk(await p.evaluate(() => window.__again) > 0, mode + ': nobody noticed that the pictures were gone'); assertOk(now > was * .7, mode + ': ' + Math.round(now / was * 100) + '% of the picture came back');
+    assertOk(await p.evaluate(() => window.__again) > 0, mode + ': nobody noticed that the pictures were gone'); const full = was.filter(n => n > 40).length, holes = was.filter((n, k) => n > 40 && now[k] < n * .25).length; assertOk(full > 20 && holes <= full * .1, mode + ': ' + holes + ' of ' + full + ' fields did not come back');
     await p.screenshot({path: path.join(OUT, mode + '-lost.png')});
   };
   const assertOk = (ok, text) => { if (!ok) errors.push(text); };

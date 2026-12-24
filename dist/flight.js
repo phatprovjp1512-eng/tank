@@ -367,7 +367,7 @@
 
     // The lamps go out by themselves. Everybody jumps; only then does somebody say a word.
     yield* t.wait(0.9); room.night = 1; d.s.dg.hunt.dark = 0.66; d.e.emit('tatden', P.cua, -1); yield* t.wait(0.35);
-    t.emote('giat'); yield* t.wait(1.5);
+    t.emote('giat', undefined, 5); yield* t.wait(1.5);
     yield* t.say('ban', 'Chuyện gì xảy ra vậy?');
     d.e.emit('dep', P.cua, -1); yield* t.wait(1.1);
     yield* t.say('toi', 'Đèn tắt hết rồi. Ngoài hành lang có tiếng dép, đi tới trước cửa thì dừng.');

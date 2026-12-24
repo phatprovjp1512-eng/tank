@@ -31,8 +31,8 @@ const WAYS = id => id === 'dao' ? [
     await p.goto(GAME); await p.waitForFunction(() => window.Engine && window.Tale && window.TaleUI); await p.addStyleTag({content: '#tale,#bark,#battle *,.bubble *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}'}); await p.waitForTimeout(200);
     await p.evaluate(() => { const step = window.__step = Engine.prototype.step; Engine.prototype.step = function (...a) { window.__e = this; return window.__hold ? undefined : step.apply(this, a); };
       // the ground is painted square by square: a picture waits for all of it
-      const draw = Arena.prototype.draw; window.__rough = 0; Arena.prototype.draw = function (...a) { window.__a = this; const g = this.scenery; if (g?.sketch && !g.watched) { const s = g.sketch; g.watched = true; g.sketch = function (...q) { window.__rough = 3; return s.apply(this, q); }; } return draw.apply(this, a); };
-      window.__painted = () => new Promise(ok => { let n = 0; const look = () => { if (window.__rough > 0) window.__rough--; if (++n > 200 || n > 3 && !window.__rough) ok(); else requestAnimationFrame(look); }; requestAnimationFrame(look); }); });
+      const draw = Arena.prototype.draw; window.__rough = 0; Arena.prototype.draw = function (...a) { window.__a = this; if (window.__soon) a[2] = .25; const g = this.scenery; if (g?.sketch && !g.watched) { const s = g.sketch; g.watched = true; g.sketch = function (...q) { window.__rough = 3; return s.apply(this, q); }; } return draw.apply(this, a); };
+      window.__painted = () => new Promise(ok => { let n = 0; const look = () => { if (window.__rough > 0) window.__rough--; if (++n > 200 || n > 7 && !window.__rough) ok(); else requestAnimationFrame(look); }; requestAnimationFrame(look); }); });
     await p.click('#inn'); await p.waitForTimeout(500);
     for (let k = 0; k < 9 && !(await p.evaluate(() => /Nam Súng/.test(document.getElementById('pick').textContent) && !!document.querySelector('#pick [data-go=chon]'))); k++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(50); }
     await p.click('#pick [data-go=chon]'); await p.waitForTimeout(900); return {ctx, p};
@@ -44,7 +44,7 @@ const WAYS = id => id === 'dao' ? [
     const {ctx, p} = await boot(id, w); try {
       await p.evaluate(() => document.getElementById('menu').click()); await p.click('[data-spot="cua"]'); await p.waitForTimeout(700);
       for (let k = 1; k < (w.party || 0); k++) { const b = await p.$('[data-mate]:not(.on)'); if (!b) break; await b.click(); await p.waitForTimeout(40); }
-      if (await p.$('#call-mates')) { await p.click('#call-mates'); await p.waitForSelector('#go-trip'); } await p.click('#go-trip'); await p.waitForFunction(() => window.__e?.tale);
+      if (await p.$('#call-mates')) { await p.click('#call-mates'); await p.waitForSelector('#go-trip'); } await p.click('#go-trip'); await p.waitForFunction(() => window.__e?.tale && document.getElementById('warp').hidden);   // not through the gate any more
       await p.evaluate(seen => { window.__seen = new Set(seen); }, [...l.seen]);
       for (let k = 0, quiet = 0; k < 260; k++) {
         const r = await p.evaluate(w => {
@@ -63,8 +63,8 @@ const WAYS = id => id === 'dao' ? [
           return {got, end, clock: window.__clock, name: got.map(q => { const W = Tale.WHO[q.who]; return q.i !== undefined && q.i !== null && s.players[q.i] ? (q.i ? s.players[q.i].name : 'Bạn') : W ? W[0] || W.name || '' : ''; }), phase: s.phase, way: v.way, goal: v.goal};
         }, w);
         if (r.got.length) {
-          quiet = 0;   // two frames to put it up, the letters all at once, the world standing still
-          await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { window.__hold = true; const v = __e.tale.v, q = v.ask || v.line; if (q) { TaleUI.shown = q.text.length; TaleUI.type(q.text); } window.__painted().then(ok); }))));
+          quiet = 0;   // two frames to put it up, the letters all at once, the world standing still while what fades (lamps, fog, the camera) gets where it was going
+          await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { window.__hold = true; const v = __e.tale.v, q = v.ask || v.line; if (q) { TaleUI.shown = q.text.length; TaleUI.type(q.text); } window.__soon = true; window.__painted().then(() => { window.__soon = false; requestAnimationFrame(ok); }); }))));
           const file = await shoot(p, id, l); r.got.forEach((q, k) => { l.seen.add(q.text); l.rows.push({n: l.rows.length + 1, job: id, part: (w.part ?? 0) + 1, kind: q.kind, who: q.who, name: r.name[k], text: q.text, options: q.options, file, clock: Math.round(r.clock), goal: r.goal}); });
         } else if (r.end) {
           if (r.phase === 'end' && !l.seen.has('end:' + r.way + ':' + r.goal)) { await p.waitForTimeout(3800); const text = await p.evaluate(() => (document.querySelector('#panel, .panel, dialog, #result')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400)), key = 'end:' + r.way + ':' + r.goal; if (!l.seen.has(key)) { l.seen.add(key); l.rows.push({n: l.rows.length + 1, job: id, part: (w.part ?? 0) + 1, kind: 'end', who: '', name: 'Phiếu cuối chuyến', text, file: await shoot(p, id, l), clock: Math.round(r.clock)}); } }
