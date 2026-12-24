@@ -375,13 +375,14 @@ def baho(b, act, k):
 
 
 def phicong(b, act, k):
-    """The pilot: a cracked leather jacket, a cap with ear flaps, goggles pushed up, a scarf always in the wind."""
+    """The pilot: a cracked leather jacket, a cap with ear flaps, goggles pushed up, a white scarf that lifts behind."""
     r = Rig(b, act, k, tall=1.6)
     hx, hy = r.hx, r.hy
     r.legs(MOSS, LEATH, r=1.8)
     x, h, n = r.x, r.hip + r.y * 0.6, r.neck + r.y
     f = 1.4 * sin(k * 2 * pi)
-    b.put(b.limb([(x - 3, n + 1.6, 1.4), (x - 8.6, n + 2.4 + f, 1.5), (x - 13.6, n + 0.6 - f, 1.0)]), BRICK, 0.5, soft=1.1, edge=0.6, folds=[([(x - 4, n + 2), (x - 8.6, n + 2.8 + f), (x - 13, n + 1 - f)], 0.6, -0.2)])
+    tail = [(x - 2.6, n + 1.8, 1.2), (x - 6.6, n + 3.4 + f * 0.6, 1.7), (x - 9.0, n + 8.0 + f, 1.9), (x - 11.6, n + 11.4 - f * 0.6, 1.5)]
+    b.put(b.limb(tail), PAPER, 0.52, soft=1.1, form=0.4, edge=0.8, cast=0.2, folds=[([(p[0] + 0.3, p[1] + 0.5) for p in tail], 0.7, -0.22)])
     if act == 'work':
         r.arm(-1, (-6.0, 9.0), LEATH, lum=0.4, glove=SOOT)
     r.torso(LEATH, 0.44, w=1.04, hem=0.4, form=0.38, extra=[([(x + 1.0, n + 3), (x + 1.0, h + 1)], 0.7, -0.3), ([(x - 4.6, h - 1.2), (x + 4.8, h - 1.4)], 0.6, 0.18)])

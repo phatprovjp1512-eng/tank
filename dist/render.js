@@ -462,6 +462,8 @@ class Arena {
       this.areaName=name;
       if(name&&s.phase==='play')this.banner={text:name.toUpperCase(),ttl:2.6};
     }
+    // A picture held up to the light, or what was just understood, goes first: the name of the place waits.
+    if(s.tale&&(s.tale.line||this.labels.some(l=>l.text.startsWith('HIỂU RA'))))return;
     if(!this.banner||(this.banner.ttl-=dt)<=0)return;
     // Upright the cards and the map take the whole top row: the name goes under them.
     const c=this.ctx, X=this.top.x, Y=this.H>this.W*1.1&&s.party?78+100*this.ui:s.tale?.goal?124:78, a=Math.min(1,this.banner.ttl*2,(2.6-this.banner.ttl)*4);
@@ -3352,7 +3354,9 @@ class Arena {
     }
 
     // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
-    if(camp)this.minimapRect=null;
+    // One room or one cabin: a map in the corner would only hide a door. [M] still opens the large one.
+    const oneRoom=s.mapTheme==='nhakhach'||s.mapTheme==='maybay';
+    if(camp||oneRoom&&!this.showMap)this.minimapRect=null;
     else if(this.worldW>VW+1||this.worldH>VH+1){
       const mw=this.corner.w, mh=Math.round(mw*this.worldH/this.worldW);
       const mx=HW-mw-this.corner.r, my=this.corner.t, K=this.ui;

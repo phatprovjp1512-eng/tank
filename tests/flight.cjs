@@ -37,7 +37,7 @@ const ok = name => console.log('ok   ' + name);
   ok('pictures, people, things and 13 clues are all there');
 }
 { // Chapter 1. Asleep in time and the tea in the flower pot; or found awake, and drinking.
-  const good = play(0, {}, undefined, {lean: 0}); assert.equal(good.v.onto, 2); assert.deepEqual([good.bag.nghi, good.bag.tinh, good.v.rank], [0, 1, 'X']); assert.equal(good.v.clues, 6);
+  const good = play(0, {}, undefined, {lean: 0}); assert.equal(good.v.onto, 2); assert.ok(good.heard('“Tới nơi”') && good.heard('Không thấy phi công'), 'the last box of the ticket and the missing pilot are planted here'); assert.deepEqual([good.bag.nghi, good.bag.tinh, good.v.rank], [0, 1, 'X']); assert.equal(good.v.clues, 6);
   const bad = play(0, {}, (t, e) => { if (t.v.goal === 'Nằm yên. Đừng nhúc nhích') { const p = e.state.players[0]; p.x = 48 * 64; p.y = 25 * 64; } }, {lean: 1}); assert.deepEqual([bad.v.onto, bad.bag.nghi, bad.bag.tinh], [2, 1, 0]); assert.ok(bad.heard('còn thức'));
   const back = play(0, {lan: 1}); assert.ok(back.heard('chữ này là chữ mình'), 'somebody who has been here before reads their own hand');
   ok('Phòng Số 4: asleep or caught, tea or no tea, the second time');
@@ -56,8 +56,8 @@ const ok = name => console.log('ok   ' + name);
   // Nobody finds the number in time either.
   let first = 0; const lost = play(1, {}, (t, e) => { first = t.bag.lap || 0; if (!first && t.v.goal.startsWith('Ai đang lái')) for (let k = 0; k < 4; k++) { const q = seat(e, k + 1), p = e.state.players[k]; p.x = q.x; p.y = q.y; } }); assert.equal(lost.v.onto, 3); assert.equal(lost.bag.lap, 1);
   // Everybody woken: all four other parties know your face.
-  const kind = play(1, {tinh: 1}, (t, e) => { const o = t.v.spots.filter(o => o.act === 'Lay khách dậy' && !o.done && !o.off); if (!t.v.goal.startsWith('Gạt hai cần') || !o.length) return; for (let k = 0; k < 4; k++) { const p = e.state.players[k], q = o[k % o.length]; p.x = q.x; p.y = q.y; if (k < o.length && !(t.v.busy || []).some(b => b.i === k)) t.use2(k); } });
-  assert.deepEqual([kind.v.onto, kind.bag.ban, kind.bag.na], [3, 4, 1]); assert.ok(kind.heard('Dậy hết rồi'));
+  const calls = new Set(), kind = play(1, {tinh: 1}, (t, e) => { t.calls.forEach(q => calls.add(q.text)); const o = t.v.spots.filter(o => o.act === 'Lay khách dậy' && !o.done && !o.off); if (!t.v.goal.startsWith('Gạt hai cần') || !o.length) return; for (let k = 0; k < 4; k++) { const p = e.state.players[k], q = o[k % o.length]; p.x = q.x; p.y = q.y; if (k < o.length && !(t.v.busy || []).some(b => b.i === k)) t.use2(k); } });
+  assert.deepEqual([kind.v.onto, kind.bag.ban, kind.bag.na], [3, 4, 1]); assert.ok(kind.heard('Dậy hết rồi')); assert.ok([...calls].some(q => q.startsWith('Ngoại ơi dậy')) && [...calls].some(q => q.startsWith('Hắt xì')), 'Bé Na with Grandmother, and the guest of seat 12'); assert.ok(kind.heard('Không có ai lái') && kind.heard('17:30'), 'nobody flies this plane');
   ok('Chuyến 07: caught, blown up twice, too slow at the door, all sixteen awake (' + holes + ' holes)');
 }
 { // Chapter 3. The whole party in the fog: the same door again, one more flare. With every party a friend: nobody has to shoot.
@@ -73,7 +73,7 @@ const ok = name => console.log('ok   ' + name);
     const a = t.v.ask; t.lean = 0; if (a && a.who === 'sao' && a.options.some(o => [...told].some(k => o.t.startsWith(k)))) { const k = a.options.findIndex(o => ![...told].some(q => o.t.startsWith(q))); t.lean = k < 0 ? 0 : k; if (a.n !== seen) { seen = a.n; if (k >= 0) wrong++; } }
     const b = e.dungeon?.boss; if (b && !b.gone && !b.deaf && !b.yielded) { b.p.armor = 0; e.damage(b.slot, 0, 99999, {base: true, pierceArmor: true}); }
   });
-  assert.deepEqual([full.v.way, full.v.whole, full.s.dg.result], ['that', true, 'thang']); assert.equal(wrong, 6, 'each wrong answer is offered once and struck off'); assert.ok(full.v.shard); assert.ok(full.heard('Hai mươi mốt. …Là tôi.')); assert.ok(full.v.end.includes('Bé Na'));
+  assert.deepEqual([full.v.way, full.v.whole, full.s.dg.result], ['that', true, 'thang']); assert.equal(wrong, 6, 'each wrong answer is offered once and struck off'); assert.ok(full.v.shard); assert.ok(full.heard('Hai mươi mốt. …Là tôi.')); for (const text of ['ông phi công đi bộ tới', 'Tôi không có vé. Bạn thì có', 'Ít người về thì ít người kể', 'còn một ô chưa bấm', 'bốn cái vali', 'hai mươi sáu tuổi']) assert.ok(full.heard(text), 'never said: ' + text); assert.ok(full.v.end.includes('Bé Na'));
   // The party goes down in front of him: lost, and the story waits at this chapter.
   const lost = play(3, {}, (t, e) => { t.lean = 0; const d = e.dungeon; if (d?.boss) { e.state.dg.flags = 0; for (let k = 0; k < 4; k++) { const p = e.state.players[k]; if (p.alive && p.hp > 1) { p.invuln = 0; p.power = ''; p.armor = 0; e.damage(k, d.boss.slot, 99999, {base: true, pierceArmor: true}); } } } });
   assert.equal(lost.s.dg.result, 'thua'); assert.equal(lost.v.way, ''); assert.equal(lost.v.whole, false);

@@ -16,6 +16,7 @@ const DOOR = {x: 53 * T, y: 21 * T}, HOLE = {x: DOOR.x, y: DOOR.y - 66}, HATCH =
 const steam = (c, x, y, t, heat, n = 3, tone = '#ffffff') => { for (let k = 0; k < n; k++) { const u = (t * .55 + k / n) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .5 * heat; c.fillStyle = tone; c.fillRect(two(x + Math.sin(u * 7 + k * 2) * 6), two(y - u * 30), 4, 4); } c.globalAlpha = 1; };
 // Sound you can see: arcs that leave a loudspeaker.
 const waves = (c, x, y, a, t, big, color = '255, 214, 130') => { for (let k = 0; k < 3; k++) { const u = (t * 1.3 + k / 3) % 1; c.strokeStyle = `rgba(${color}, ${(1 - u) * .8 * big})`; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + u * 34 * big, a - .6, a + .6); c.stroke(); } };
+const speaks = s => [s.tale.bark?.who, s.tale.line?.who].some(k => k === 'loadao' || k === 'loasoat');
 // A soft round of mist, once; drawn large and often.
 const mist = () => once('suong 07', () => canvas(256, 128, c => { const g = c.createRadialGradient(128, 64, 4, 128, 64, 128); g.addColorStop(0, 'rgba(214, 210, 246, .55)'); g.addColorStop(.6, 'rgba(190, 190, 236, .2)'); g.addColorStop(1, 'rgba(190, 190, 236, 0)'); c.setTransform(1, 0, 0, .5, 0, 32); c.fillStyle = g; c.fillRect(0, -64, 256, 256); }));
 const cloud = k => once('may 07 ' + k, () => canvas(300, 110, c => {
@@ -69,7 +70,9 @@ function plane(A, s, q, t, dt) {
   c.fillStyle = 'rgba(8, 6, 16, .3)'; for (const [a, b, u] of [HOLD, CABIN, NOSE]) c.fillRect(a, b + 4, u - a, 9);
   // The back door and its two levers.
   goods(c, q.open ? 'cuabay1' : 'cuabay0', HATCH, y0 + 4, 48, 116);
-  LEVERS.forEach((x, k) => goods(c, 'can' + (q.open || s.tale.plates?.look === 'can' && s.tale.plates.list[k]?.on ? 1 : 0), x + (k ? 18 : -18), y0 + 12, 17, 58));
+  LEVERS.forEach((x, k) => goods(c, 'can' + (q.open || s.tale.plates?.look === 'can' && s.tale.plates.list[k]?.on ? 1 : 0), x + (k ? 26 : -26), y0 + 14, 25, 82));
+  // In the last minute a red lamp turns over them: that is where to go.
+  if (q.red && !q.open) { const on = A.reduced ? .8 : .5 + .5 * Math.sin(t * 9), b = boxAt(c, HATCH, y0 - 118); b(INK, -9, -7, 18, 13); b('#7a2a34', -7, -5, 14, 9); b(on > .5 ? '#ff6a4a' : '#c8463c', -5, -5, 10, 7); b('#ffd0b0', -3, -4, 3, 2); }
   goods(c, 'mui07', 66.5 * T, 22 * T, 0, 15);
   // Small lights along the aisle run towards the tail when it is dark.
   if (shut > .05) for (let k = 0, n = 30; k < n; k++) { const x = x0 + 30 + k * 66, on = ((k + Math.floor(t * 7)) % 6 + 6) % 6 === 0; for (const y of [24 * T - 5, 25 * T + 2]) { bar(INK, x - 1, y - 1, 10, 5); bar(on ? '#ff8a6a' : '#7a2a34', x, y, 8, 3); } }
@@ -118,17 +121,17 @@ Object.assign(P, {
       case 'xac': stand('xac07', 160, 186, 0, 0, 340); return;
       case 'trai': put(x, y, 260, () => { goods(c, 'trai12', x, y, 112, 128); flame(c, x + 86, y - 18, quiet ? 0 : t, .8); }); return;
       case 'cotloa': put(x, y, 260, () => {
-        goods(c, 'cotloa', x, y, 49, 190); const loud = s.tale.bark?.who === 'loadao' || s.tale.line?.who === 'loadao', on = q.on === undefined ? 1 : q.on;
+        goods(c, 'cotloa', x, y, 49, 190); const loud = speaks(s), on = q.on === undefined ? 1 : q.on;
         if (on) { const b = boxAt(c, x, y); if (Math.sin(t * 5) > 0) b('#ff6a4a', -6, -84, 4, 4); if (!quiet) { waves(c, x + 24, y - 142, 0, t, loud ? 1 : .35); waves(c, x - 26, y - 138, Math.PI, t, loud ? 1 : .35); } }
       }); return;
       case 'thap': put(x, y - 30, 420, () => {
         goods(c, 'thaploa' + (q.lit ? 1 : 0), x, y - 22, 136, 359); if (!q.lit) return; const b = boxAt(c, x, y - 22);
         if (Math.sin(t * 2.4) > .2) { b('#ff5a4a', -4, -357, 9, 9); b('#ffd0c0', -2, -355, 4, 4); }
-        const loud = s.tale.bark?.who === 'loadao' || s.tale.line?.who === 'loadao'; if (loud && !quiet) for (const [a, d, f] of [[-74, -204, Math.PI], [74, -204, 0], [-56, -262, Math.PI], [56, -254, 0]]) waves(c, x + a, y - 22 + d, f, t, 1);
+        const loud = speaks(s); if (loud && !quiet) for (const [a, d, f] of [[-74, -204, Math.PI], [74, -204, 0], [-56, -262, Math.PI], [56, -254, 0]]) waves(c, x + a, y - 22 + d, f, t, 1);
       }); return;
-      case 'mayghi': put(x, y, 110, () => { goods(c, 'mayghi', x, y, 47, 76); const turn = q.on && !quiet ? t * 2.6 : .4; for (const d of [-17, 17]) { c.save(); c.translate(Math.round(x + d), y - 57); c.rotate(Math.round(turn / (TAU / 24)) * (TAU / 24)); goods(c, 'cuonbang', 0, 0, 14, 14); c.restore(); } if (q.on) { const b = boxAt(c, x, y); b(Math.sin(t * 6) > 0 ? '#ff5a4a' : '#7a2a24', 30, -72, 4, 4); } }); return;
-      case 'micro': put(x, y + 12, 90, () => { if (q.on) { const g = c.createRadialGradient(x, y - 40, 4, x, y - 40, 80); g.addColorStop(0, 'rgba(255, 220, 120, .55)'); g.addColorStop(1, 'rgba(255, 220, 120, 0)'); c.fillStyle = g; c.fillRect(x - 80, y - 120, 160, 160); } goods(c, 'micro', x, y + 12, 17, 66); }); return;
-      case 'thuyen': put(x, y + 20, 160, () => { const up = quiet ? 0 : Math.round(Math.sin(t * 1.8) * 2); c.fillStyle = 'rgba(230, 246, 250, .55)'; for (let k = 0; k < 4; k++) { const u = (t * .3 + k / 4) % 1, w = 70 + u * 60; c.globalAlpha = (1 - u) * .8; c.fillRect(two(x - w), two(y + 30 + u * 16), two(20 + u * 16), 2); c.fillRect(two(x + w - 20), two(y + 30 + u * 16), two(20 + u * 16), 2); } c.globalAlpha = 1; goods(c, q.n ? 'thuyen4' : 'thuyen0', x, y + up, 92, 60); }); return;
+      case 'mayghi': put(x, y - 8, 160, () => goods(c, 'maiche1', x, y + 6, 70, 134)); put(x, y, 110, () => { goods(c, 'mayghi', x, y, 47, 76); const turn = q.on && !quiet ? t * 2.6 : .4; for (const d of [-17, 17]) { c.save(); c.translate(Math.round(x + d), y - 57); c.rotate(Math.round(turn / (TAU / 24)) * (TAU / 24)); goods(c, 'cuonbang', 0, 0, 14, 14); c.restore(); } if (q.on) { const b = boxAt(c, x, y); b(Math.sin(t * 6) > 0 ? '#ff5a4a' : '#7a2a24', 30, -72, 4, 4); } }); return;
+      case 'micro': put(x, y - 8, 160, () => goods(c, 'maiche0', x, y + 10, 70, 134)); put(x, y + 12, 90, () => { if (q.on) { const g = c.createRadialGradient(x, y - 40, 4, x, y - 40, 80); g.addColorStop(0, 'rgba(255, 220, 120, .55)'); g.addColorStop(1, 'rgba(255, 220, 120, 0)'); c.fillStyle = g; c.fillRect(x - 80, y - 120, 160, 160); } goods(c, 'micro', x, y + 12, 17, 66); }); return;
+      case 'thuyen': put(x, y + 20, 160, () => { const up = quiet ? 0 : Math.round(Math.sin(t * 1.8) * 2); c.fillStyle = 'rgba(230, 246, 250, .55)'; for (let k = 0; k < 4; k++) { const u = (t * .3 + k / 4) % 1, w = 70 + u * 60; c.globalAlpha = (1 - u) * .8; c.fillRect(two(x - w), two(y + 30 + u * 16), two(20 + u * 16), 2); c.fillRect(two(x + w - 20), two(y + 30 + u * 16), two(20 + u * 16), 2); } c.globalAlpha = 1; goods(c, q.n && q.n < 5 ? 'thuyen4' : 'thuyen0', x, y + up, 92, 60); if (q.n === 5) goods(c, 'vali4', x, y + up - 2, 99, 77); }); return;
     }
     old.trekThing.call(this, q, s, t, put, quiet);
   },
@@ -153,7 +156,7 @@ Object.assign(P, {
     for (const q of s.dg.trek.things) switch (q.k) {
       case 'phong': for (const x of [2746, 3053]) lamp(x, ROOM[1] - 60, 210, .8); if (q.open) lamp(DOOR.x, DOOR.y, 190, .8); if (q.eye) lamp(HOLE.x, HOLE.y, 90, .9); break;
       case 'bantiep': lamp(q.x - 50, q.y - 90, 230, .9); break;
-      case 'than': if (q.open) lamp(HATCH, CABIN[1] - 40, 420, 1); lamp(NOSE[2], CABIN[1] + 130, 330, .9); break;
+      case 'than': if (q.open) lamp(HATCH, CABIN[1] - 40, 420, 1); else if (q.red) lamp(HATCH, CABIN[1] - 20, 270, .82 + .14 * Math.sin(t * 9)); lamp(NOSE[2], CABIN[1] + 130, 330, .9); break;
       case 'thungno': lamp(q.x, q.y - 40, q.hot ? 330 : 90, q.hot ? 1 : .5); break;
       case 'thap': if (q.lit) { lamp(q.x - 78, q.y - 80, 190, .9); lamp(q.x + 72, q.y - 80, 190, .9); lamp(q.x, q.y - 370, 130, .7); } break;
       case 'mayghi': lamp(q.x, q.y - 40, 170, .8); break; case 'micro': lamp(q.x, q.y - 40, q.on ? 240 : 80, q.on ? 1 : .5); break;
@@ -178,9 +181,11 @@ Object.assign(P, {
     }
     // His lamp through the hole in the door: a beam that goes over the beds one after the other.
     if (q && q.eye === 2) {
-      const u = q.a || 0, X = v => (v - camX) * Z, Y = v => (v - camY) * Z, tx = 3180 - 560 * (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2), ty = 21.9 * T, R = 78; c.save(); c.globalCompositeOperation = 'lighter';
-      const g = c.createLinearGradient(X(HOLE.x), Y(HOLE.y), X(tx), Y(ty)); g.addColorStop(0, 'rgba(255, 226, 140, .75)'); g.addColorStop(1, 'rgba(255, 206, 110, .16)'); c.fillStyle = g; c.beginPath(); c.moveTo(X(HOLE.x), Y(HOLE.y - 5)); c.lineTo(X(tx), Y(ty - R)); c.lineTo(X(tx - 10), Y(ty + R)); c.lineTo(X(HOLE.x), Y(HOLE.y + 6)); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(255, 220, 130, .34)'; c.beginPath(); c.ellipse(X(tx), Y(ty), 46 * Z, R * Z, 0, 0, TAU); c.fill(); c.fillStyle = '#fff2c8'; c.beginPath(); c.arc(X(HOLE.x), Y(HOLE.y), 8 * Z, 0, TAU); c.fill(); c.restore();
+      const u = q.a || 0, X = v => (v - camX) * Z, Y = v => (v - camY) * Z, tx = 3180 - 560 * (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2), ty = 21.9 * T, R = 84, hx = X(HOLE.x), hy = Y(HOLE.y); c.save(); c.globalCompositeOperation = 'lighter';
+      for (const [wide, a] of [[1, .13], [.74, .15], [.46, .17]]) { const g = c.createLinearGradient(hx, hy, X(tx), Y(ty)); g.addColorStop(0, `rgba(255, 226, 140, ${a * 2.2})`); g.addColorStop(.75, `rgba(255, 206, 110, ${a * .7})`); g.addColorStop(1, 'rgba(255, 206, 110, 0)'); c.fillStyle = g; c.beginPath(); c.moveTo(hx, hy - 5); c.lineTo(X(tx), Y(ty - R * wide)); c.lineTo(X(tx - 10), Y(ty + R * wide)); c.lineTo(hx, hy + 6); c.closePath(); c.fill(); }
+      const pool = c.createRadialGradient(0, 0, 0, 0, 0, R * Z); pool.addColorStop(0, 'rgba(255, 228, 150, .62)'); pool.addColorStop(.45, 'rgba(255, 214, 124, .36)'); pool.addColorStop(1, 'rgba(255, 206, 110, 0)');
+      c.save(); c.translate(X(tx), Y(ty)); c.scale(.72, 1); c.fillStyle = pool; c.fillRect(-R * Z, -R * Z, R * Z * 2, R * Z * 2); c.restore();
+      const spark = c.createRadialGradient(hx, hy, 0, hx, hy, 26 * Z); spark.addColorStop(0, '#fff6d8'); spark.addColorStop(.3, 'rgba(255, 236, 170, .8)'); spark.addColorStop(1, 'rgba(255, 220, 130, 0)'); c.fillStyle = spark; c.fillRect(hx - 26 * Z, hy - 26 * Z, 52 * Z, 52 * Z); c.restore();
     }
     if (theme === 'thaploa' && dark < .3 && !this.reduced) { c.save(); c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 5; n++) { const x = this.W * (.1 + n * .22) + Math.sin(t * .2 + n) * 30; c.fillStyle = `rgba(255, 224, 150, ${.05 * (1 - dark / .3) * (1 + .4 * Math.sin(t * .7 + n * 2))})`; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 90, 0); c.lineTo(x - 160, this.H); c.lineTo(x - 330, this.H); c.closePath(); c.fill(); } c.restore(); }
     // It happened again.
@@ -221,6 +226,7 @@ Object.assign(P, {
       case 'manhmoi': play('manhmoi'); this.labels.push({x, y: y - 62, text: 'HIỂU RA THÊM ' + (item || ''), color: '#8fe3d0', ttl: 1.8}); bits(10, ['#8fe3d0', '#ffffff'], 70, 70, 3, .7); return true;
       case 'lodien': play('lodien'); shout('NHIỆM VỤ BÍ MẬT', '#d9b8ff'); shake(.4); bits(34, ['#b07cff', '#ead6ff', '#ffffff', '#5fd35a'], 200, 80, 4, 1); return true;
       case 'goi': if (player === -1) { play('goi'); return true; } break;
+      case 'vothe': case 'nutthe': { const n = this.labels.length, done = old.dungeonBurst.call(this, ev); for (const l of this.labels.slice(n)) l.y -= 46; return done; }   // he is tall: not across his face
     }
     return old.dungeonBurst.call(this, ev);
   }

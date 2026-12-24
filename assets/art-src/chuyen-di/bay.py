@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from brush import FINE, SOFT, Ramp
-from rig import (BONE, BRICK, EARTH, GOLD, IRON, LEATH, LINEN, NAVY, OCHRE, PAPER, PLUM, SKIN, SKY, SOOT, STEEL, STONEG, STRAW, TEAL, WINE, WOOD, INKH, BRNH)
+from rig import (SNOWH, TAN, OLD, BONE, BRICK, EARTH, GOLD, IRON, LEATH, LINEN, NAVY, OCHRE, PAPER, PLUM, SKIN, SKY, SOOT, STEEL, STONEG, STRAW, TEAL, WINE, WOOD, INKH, BRNH)
 from stuff import *  # noqa: F401,F403
 from stuff import Easel, rnd, step
 import brush
@@ -121,7 +121,15 @@ def frame(k):
     """The picture on the wall; k=1: gone, only the clean patch of paper it left."""
     e = Easel(46, 40)
     if k:
-        e.wash(e.rect(5, 6, 36, 28), '#fff2c4', 0.9, 0.4); e.al[:] = np.maximum(e.al, np.asarray(e.rect(5, 6, 36, 28), np.float32) / 255); e.put(e.ell(23, 5, 1.6, 1.6), IRON, 0.6, soft=0.5, form=0.5, edge=0.9); return e
+        m = e.poly([(4, 7, 1), (42, 6, 1), (43, 35, 1), (5, 36, 1)], False); e.put(m, HONEY, 0.90, soft=0.5, form=0, edge=0.35, cast=0)     # paper the sun never saw
+        for x in range(8, 44, 7):
+            e.wash(e.rect(x, 5, 2.6, 32), '#dcb06c', 0.75, 0.2, m)
+        for x, y in ((14.4, 14), (28.4, 14), (21.4, 25), (35.4, 25)):
+            e.wash(e.ell(x, y, 1.7, 2.2), '#c25a6c', 0.7, 0.2, m)
+        e.line([(4, 7), (42, 6), (43, 35), (5, 36), (4, 7)], 1.6, '#6e4a30', 0.75)                      # and seven years of dust round it
+        e.wash(e.poly([(7, 33), (24, 35), (41, 32), (43, 37), (5, 38)]), '#5a3a28', 0.5, 0.6)
+        e.put(e.ell(23, 4.4, 1.7, 1.7), IRON, 0.6, soft=0.5, form=0.5, edge=0.9); e.line([(23, 5), (17, 9), (15.6, 13.6)], 1.0, '#4a3428')
+        return e
     e.line([(11, 8), (23, 1), (35, 8)], 1, '#4a3428')
     e.put(e.rect(3, 6, 40, 30), WOOD, 0.36, soft=1.2, form=0.5, edge=1, cast=0.6); e.put(e.rect(7, 10, 32, 22), CREAM, 0.62, soft=1, form=0.1, edge=0.8, cast=0)
     e.wash(e.rect(7, 10, 32, 9), '#9ab0b8', 0.7, 0.4); e.put(e.poly([(9, 17), (33, 13), (37, 15), (35, 18), (12, 20)]), HULL, 0.7, soft=1, form=0.3, edge=0.7)
@@ -295,8 +303,78 @@ def cabin_wall(k):
     return e
 
 
+# Twenty guests, no two alike: hair, its cut, skin, top, blanket, how the head has fallen, what gives them away.
+ASLEEP = {1: (INKH, 'short', SKIN, WINE, TEAL, 4, 'moustache'), 2: (BRNH, 'long', SKIN, OCHRE, MINT, -5, ''), 3: (INKH, 'curls', TAN, MINT, OCHRE, 3, 'dribble'), 4: (SNOWH, 'bun', OLD, PLUM, PLUM, -7, 'glasses'),
+          5: (INKH, 'tails', SKIN, ROSE, CREAM, 6, 'drawing'), 7: (BRNH, 'bald', TAN, TEAL, WINE, -3, 'beard'), 8: (INKH, 'bob', SKIN, ROSE, SEA, 5, 'ring'), 9: (SNOWH, 'bald', OLD, NAVY, OCHRE, 6, 'white'), 10: (BRNH, 'short', SKIN, OCHRE, LINEN, -4, 'cold')}
+
+
+def sleeper(e, who):
+    hair, cut, skin, top, blanket, tilt, sign = ASLEEP[who]
+    kid = who == 5; cy, r = (33, 8.6) if kid else (25 + (who % 3 - 1) * 1.2, 9.4); hx = 30 + tilt * 0.6
+    e.put(e.poly([(14 + 5 * kid, cy + 13), (22, cy + 9), (38, cy + 9), (46 - 5 * kid, cy + 13), (48 - 4 * kid, 60), (12 + 4 * kid, 60)]), top, 0.52, soft=3, form=0.4, edge=1, cast=0.4)
+    e.spin(hx, cy + 8, tilt * 2.4)
+    if cut == 'long':
+        e.put(e.poly([(hx - r - 1.6, cy - 5), (hx - 4, cy - r - 3), (hx + 5, cy - r - 3), (hx + r + 1.6, cy - 4), (hx + r + 2.6, cy + 12), (hx + r - 1, cy + 19), (hx + 5, cy + 10), (hx - 5, cy + 10), (hx - r - 1, cy + 20), (hx - r - 3.4, cy + 10)]), hair, 0.40, soft=3, form=0.4, edge=1, cast=0.4)
+    elif cut == 'bun':
+        e.put(e.ell(hx + 1, cy - r - 4.6, 5.0, 4.2), hair, 0.62, soft=2, form=0.5, edge=1, cast=0.4)
+    elif cut == 'curls':
+        for q in range(9):
+            t = pi * (1.06 + q / 8 * 0.88 * 1.0); e.put(e.ell(hx + (r + 1.6) * cos(t), cy - 1 + (r + 2.4) * sin(t), 4.4, 4.2), hair, 0.40 + 0.03 * (q % 3), soft=1.6, form=0.5, edge=1, cast=0.3)
+    elif cut == 'tails':
+        for q in (-1, 1):
+            e.put(e.poly([(hx + q * 8, cy - 7), (hx + q * 14, cy - 8), (hx + q * 15.4, cy + 1), (hx + q * 11, cy + 7), (hx + q * 9.4, cy)]), hair, 0.5, soft=1.4, form=0.4, edge=1, cast=0.3); e.put(e.ell(hx + q * 8.8, cy - 5.6, 1.8, 1.8), SEA, 0.6, soft=0.6, edge=0.8)
+    elif cut == 'bob':
+        e.put(e.poly([(hx - r - 2, cy + 7, 1), (hx - r - 2.6, cy - 4), (hx - 4, cy - r - 3.4), (hx + 5, cy - r - 3.4), (hx + r + 2.6, cy - 4), (hx + r + 2, cy + 7, 1)]), hair, 0.40, soft=3, form=0.4, edge=1, cast=0.4)
+    for q in (-1, 1):
+        if cut in ('bald', 'short', 'bun'):
+            e.put(e.ell(hx + q * (r - 0.4), cy + 1.4, 2.0, 2.6), skin, 0.6, soft=0.8, form=0.3, edge=0.9, cast=0.2)
+    e.put(e.poly([(hx - r + 0.4, cy - 4), (hx - 4, cy - r + 0.2), (hx + 4, cy - r + 0.2), (hx + r - 0.4, cy - 4), (hx + r - 1, cy + 4), (hx + 4.4, cy + r - 0.4), (hx - 4.4, cy + r - 0.4), (hx - r + 1, cy + 4)]), skin, 0.72, soft=3, form=0.26, edge=0.95, cast=0.3)
+    if cut == 'bald':
+        e.wash(e.ell(hx - 2.4, cy - 6.4, 3.0, 1.4), '#fff2d8', 0.6, 0.4)
+        for q in (-1, 1):
+            e.put(e.poly([(hx + q * (r - 1.6), cy - 3), (hx + q * (r + 1.2), cy - 2), (hx + q * (r + 0.4), cy + 4), (hx + q * (r - 1.6), cy + 3)]), hair, 0.5, soft=1, form=0.3, edge=0.9, cast=0.2)
+    elif cut != 'curls':
+        e.put(e.poly([(hx - r - 0.4, cy - 1), (hx - r + 0.6, cy - 7), (hx - 3, cy - r - 2.4), (hx + 5, cy - r - 2), (hx + r + 0.4, cy - 5), (hx + r, cy - 1), (hx + 4, cy - 5.4), (hx - 2, cy - 3.6 if who % 2 else cy - 6)]), hair, 0.52, soft=2, form=0.4, edge=0.9, cast=0.35)
+    # the mask that came with the ticket
+    e.put(e.poly([(hx - r - 0.6, cy - 2.6), (hx, cy - 3.4), (hx + r + 0.6, cy - 2.6), (hx + r - 0.8, cy + 2.2), (hx + 2.6, cy + 2.8), (hx, cy + 1.0), (hx - 2.6, cy + 2.8), (hx - r + 0.8, cy + 2.2)]), LILAC, 0.62, soft=1.8, form=0.4, edge=1, cast=0.4)
+    for q in (-5.4, 1.4):
+        e.line([(hx + q, cy - 0.8), (hx + q + 2, cy + 0.6), (hx + q + 4, cy - 0.8)], 1.1, '#3a2458')
+    nose = '#d8584a' if sign == 'cold' else None
+    e.put(e.ell(hx + 0.2, cy + 3.2, 1.5, 1.3), REDP if nose else skin, 0.6 if nose else 0.8, soft=0.6, form=0.3, edge=0.6, cast=0.2)
+    if sign in ('beard', 'white'):
+        e.put(e.poly([(hx - 7, cy + 2.6), (hx - 3, cy + 4.6), (hx + 3, cy + 4.6), (hx + 7, cy + 2.6), (hx + 6, cy + 9.4), (hx + 1, cy + 14 if sign == 'white' else cy + 11.4), (hx - 5, cy + 9.6)]), hair, 0.56, soft=2, form=0.4, edge=0.95, cast=0.3); e.put(e.ell(hx + 0.4, cy + 6.6, 1.8, 1.2), WINE, 0.2, soft=0.5, edge=0.3)
+    elif sign == 'moustache':
+        e.put(e.poly([(hx - 5.4, cy + 6), (hx - 2, cy + 4.4), (hx + 2, cy + 4.4), (hx + 5.4, cy + 6), (hx + 2, cy + 6.4), (hx, cy + 5.8), (hx - 2, cy + 6.4)]), hair, 0.4, soft=0.8, form=0.3, edge=0.8); e.put(e.ell(hx + 0.4, cy + 7.6, 2.0, 1.3), WINE, 0.16, soft=0.5, edge=0.5)
+    elif sign == 'dribble':
+        e.put(e.ell(hx + 0.4, cy + 6.4, 2.4, 1.8), WINE, 0.16, soft=0.5, edge=0.5); e.line([(hx + 2.4, cy + 7), (hx + 3.4, cy + 11)], 1.1, '#cfe6ff', 0.95)
+    elif sign == 'cold':
+        e.put(e.ell(hx + 0.4, cy + 6.8, 2.6, 1.8), WINE, 0.16, soft=0.5, edge=0.5)
+    else:
+        e.line([(hx - 1.8, cy + 6.2), (hx + 0.4, cy + 7), (hx + 2.4, cy + 6.2)], 1.1, '#8a3c3a')
+    if sign == 'ring':
+        for q in (-1, 1):
+            e.put(e.ell(hx + q * (r + 0.6), cy + 5.4, 1.2, 1.6), GOLD, 0.7, soft=0.4, form=0.4, edge=0.8)
+    e.spin()
+    if sign == 'cold':                    # a scarf in July
+        e.put(e.limb([(18, cy + 11.4, 3.2), (30, cy + 13.4, 3.6), (42, cy + 11, 3.2)]), REDP, 0.6, soft=1.6, form=0.5, edge=1, cast=0.4); e.put(e.limb([(38, cy + 13, 2.6), (41, cy + 23, 2.8)]), REDP, 0.54, soft=1.4, form=0.5, edge=1, cast=0.3)
+    if sign == 'glasses':                 # hanging from a string
+        for q in (-3, 3):
+            e.put(e.ell(29 + q, cy + 16, 2.6, 2.3), PANE, 0.7, soft=0.6, form=0.3, edge=1)
+        e.line([(20, cy + 10), (24, cy + 15)], 0.9, '#e8c868'); e.line([(40, cy + 10), (34, cy + 15)], 0.9, '#e8c868')
+    low = 46 + (who * 5) % 5
+    e.put(e.poly([(11, low + 3), (22, low), (34, low + 2), (48, low + 1), (51, 62), (48, 70), (12, 70), (9, 62)]), blanket, 0.56, soft=4, form=0.4, edge=1, cast=0.5, folds=[([(20, low + 5), (18, 66)], 1.8, -0.16), ([(38, low + 4), (42, 66)], 1.8, -0.16), ([(29, low + 6), (31, 62)], 1.4, 0.12)])
+    e.wash(e.poly([(11, low + 5), (22, low + 2), (34, low + 4), (48, low + 3), (48, low + 5), (34, low + 6), (22, low + 4), (11, low + 7)]), '#fff6e0', 0.5, 0.3)
+    if kid:                               # the drawing she fell asleep over
+        e.spin(30, 58, -7); e.put(e.rect(20, 51, 20, 14), CREAM, 0.86, soft=0.6, form=0.1, edge=1, cast=0.5); e.wash(e.rect(21, 58, 18, 6), '#3a86cc', 0.95, 0.2); e.wash(e.ell(36, 54.4, 2, 2), '#ffb02e', 1, 0.1); e.line([(25, 58), (31, 57.6)], 1.2, '#c0502e'); e.spin()
+    elif sign == 'cold':
+        e.put(e.ell(24, low + 6, 3.4, 2.8), CREAM, 0.9, soft=1, form=0.4, edge=0.9, cast=0.4); e.put(e.ell(37, low + 9, 2.8, 2.4), CREAM, 0.86, soft=1, form=0.4, edge=0.9, cast=0.4)
+    elif who in (2, 9):                   # hands on top
+        for q in (25, 34):
+            e.put(e.ell(q, low + 4 + (q > 30), 3.4, 2.6), skin, 0.7, soft=1.2, form=0.3, edge=0.9, cast=0.4)
+
+
 def seat(who):
-    """0 empty. 1-4 somebody asleep under a blanket with a mask over the eyes; 5 a small girl. 6: only the near edge, laid over whoever sits."""
+    """0 empty. 6: only the near edge, laid over whoever sits. Any other number: that guest, asleep (ASLEEP; 5 is Bé Na, 4 the grandmother beside her, 10 the cold of seat 12)."""
     e = Easel(60, 76); X, Y = e.X, e.Y
     if who == 6:
         for x in (4, 47):
@@ -309,21 +387,7 @@ def seat(who):
     e.put(e.poly([(15, 18), (15, 8), (30, 5.4), (45, 8), (45, 18), (30, 20)]), CREAM, 0.80, soft=2, form=0.3, edge=0.9, cast=0.3)
     e.put(e.poly([(10, 46), (30, 43), (50, 46), (52, 62), (48, 69), (12, 69), (8, 62)]), SEAT, 0.62, soft=4, form=0.4, edge=1, cast=0.5)
     if who:
-        small_ = who == 5; cy = 25 if not small_ else 33; skin = SKIN; hair = [INKH, BRNH, INKH, STONEG, INKH][who - 1]; top = [WINE, OCHRE, MINT, PLUM, ROSE][who - 1]; tilt = [3, -4, 2, -3, 5][who - 1]; hx = 30 + tilt * 0.5; r = 9.4 if not small_ else 8.6
-        e.put(e.poly([(16 + 3 * small_, cy + 12), (30, cy + 8), (44 - 3 * small_, cy + 12), (47 - 3 * small_, 60), (13 + 3 * small_, 60)]), top, 0.52, soft=3, form=0.4, edge=1, cast=0.4)
-        e.put(e.poly([(hx - r - 2, cy + 3), (hx - r - 1, cy - 6), (hx - 4, cy - r - 3), (hx + 5, cy - r - 3), (hx + r + 1, cy - 5), (hx + r + 2, cy + 3), (hx + r - 2, cy + 6), (hx - r + 2, cy + 6)]), hair, 0.40, soft=3, form=0.4, edge=1, cast=0.4)
-        e.put(e.ell(hx, cy + 1, r - 0.6, r - 0.8), skin, 0.72, soft=3, form=0.24, edge=0.9, cast=0.3)
-        e.put(e.poly([(hx - r, cy - 2), (hx - r + 2, cy - 7), (hx - 2, cy - r - 1), (hx + 5, cy - r), (hx + r, cy - 4), (hx + 3, cy - 5), (hx - 3, cy - 3)]), hair, 0.52, soft=2, form=0.4, edge=0.9, cast=0.3)
-        e.put(e.poly([(hx - r - 0.4, cy - 1.6), (hx, cy - 2.6), (hx + r + 0.4, cy - 1.6), (hx + r - 0.6, cy + 3.4), (hx + 2.4, cy + 4), (hx, cy + 2), (hx - 2.4, cy + 4), (hx - r + 0.6, cy + 3.4)]), LILAC, 0.62, soft=1.8, form=0.4, edge=1, cast=0.4)
-        e.line([(hx - 5, cy + 0.2), (hx - 3, cy + 1.6), (hx - 1.4, cy + 0.2)], 1.1, '#3a2458'); e.line([(hx + 1.6, cy + 0.2), (hx + 3.4, cy + 1.6), (hx + 5, cy + 0.2)], 1.1, '#3a2458')
-        e.put(e.ell(hx + 0.4, cy + 6.4, 1.5, 1.1), WINE, 0.2, soft=0.5, edge=0.4)
-        if small_:
-            for q in (-1, 1):
-                e.put(e.ell(hx + q * 10.6, cy - 5, 3.6, 3.2), hair, 0.5, soft=1.2, form=0.4, edge=1, cast=0.3); e.put(e.ell(hx + q * 8.4, cy - 5.6, 1.6, 1.6), ROSE, 0.6, soft=0.6, edge=0.8)
-        B = [TEAL, MINT, SEAT, OCHRE, CREAM][who - 1]
-        e.put(e.poly([(12, 48), (30, 44), (48, 48), (51, 62), (48, 70), (12, 70), (9, 62)]), B, 0.56, soft=4, form=0.4, edge=1, cast=0.5, folds=[([(20, 50), (18, 66)], 1.8, -0.16), ([(38, 50), (42, 66)], 1.8, -0.16)])
-        if small_:            # the drawing she fell asleep over
-            e.spin(30, 56, -7); e.put(e.rect(20, 49, 20, 14), CREAM, 0.86, soft=0.6, form=0.1, edge=1, cast=0.5); e.wash(e.rect(21, 56, 18, 6), '#3a86cc', 0.95, 0.2); e.wash(e.ell(36, 52.4, 2, 2), '#ffb02e', 1, 0.1); e.spin()
+        sleeper(e, who)
     for x in (3, 48):
         e.put(e.poly([(x, 42), (x + 9, 42), (x + 9, 66), (x, 66)]), SEAT, 0.38, soft=2, form=0.44, edge=1, cast=0.4); e.put(e.poly([(x - 1, 39), (x + 10, 39), (x + 10, 45), (x - 1, 45)]), STEEL, 0.6, soft=1.2, form=0.5, edge=1, cast=0.4)
     return e
@@ -350,10 +414,18 @@ def hatch(open_):
 
 
 def lever(down):
-    e = Easel(34, 60)
-    e.put(e.poly([(6, 34), (28, 34), (30, 57), (4, 57)], False), STEEL, 0.44, soft=1.4, form=0.4, edge=1, cast=0.4); e.put(e.rect(14.4, 36, 5, 17), SOOT, 0.1, soft=1, edge=0.9, cast=0)
-    y = (12, 50)[down]
-    e.put(e.limb([(17, 42, 2.6), (17, y, 2.2)]), STEEL, 0.66, soft=1, form=0.5, edge=1, cast=0.4); e.put(e.ell(17, y, 5.6, 5.4), REDP, 0.62, soft=1.8, form=0.6, edge=1, cast=0.4); e.line([(14.6, y - 2.6), (16.6, y - 3.4)], 1.3, '#ffe0c8')
+    """One of the two handles of the back door: a striped plate, a slot, a red grip as large as a head."""
+    e = Easel(50, 84); X, Y = e.X, e.Y
+    e.lies([(4, 78), (25, 75), (46, 78), (46, 82), (4, 82)])
+    e.put(e.poly([(6, 30, 1), (44, 30, 1), (47, 80, 1), (3, 80, 1)], False), OCHRE, 0.66, soft=1.4, form=0.3, tex=(0.40 * (np.sin((X + Y) * 0.50) > 0) - 0.30).astype(np.float32), edge=1, cast=0.5)
+    e.put(e.poly([(12, 36, 1), (38, 36, 1), (40, 74, 1), (10, 74, 1)], False), STEEL, 0.36, soft=1.6, form=0.4, edge=1, cast=0.5); e.put(e.rect(21, 39, 8, 32), SOOT, 0.06, soft=1, edge=1, cast=0)
+    for x, y in ((14.6, 40), (35.4, 40), (13.6, 70), (36.4, 70)):
+        e.put(e.ell(x, y, 1.5, 1.5), STEEL, 0.76, soft=0.5, form=0.5, edge=0.9)
+    y = (16, 66)[down]
+    e.put(e.limb([(25, 52, 3.8), (25, y, 3.2)]), STEEL, 0.70, soft=1.2, form=0.6, edge=1, cast=0.5); e.put(e.limb([(14, y, 5.4), (36, y, 5.4)]), REDP, 0.66, soft=2, form=0.6, edge=1, cast=0.5)
+    e.line([(13, y - 2.8), (33, y - 3)], 1.8, '#ffd8c0', 0.95)
+    for x in (18, 25, 32):
+        e.line([(x, y - 1), (x, y + 3.6)], 1.1, '#55202c', 0.8)
     return e
 
 
@@ -420,19 +492,42 @@ def cargo(k):
 
 
 def cockpit(_=0):
-    """The nose from inside: panes with the evening in them, a desk full of dials that all say the same."""
+    """The nose from inside: panes with the evening in them, two chairs, one wheel; and a desk where every dial has
+    its own business but the clock, which stays at six minutes past six."""
     e = Easel(120, 350); X, Y = e.X, e.Y
     e.put(e.poly([(30, 6), (84, 30), (112, 90), (118, 175), (112, 260), (84, 322), (30, 346)]), HULL, 0.44, soft=3, form=0.3, edge=1, cast=0.4)
     for i, (y0, y1, x0, x1) in enumerate(((36, 92, 84, 100), (100, 170, 101, 107), (180, 250, 107, 101), (258, 314, 100, 84))):
-        m = e.put(e.poly([(62, y0), (x0, y0), (x1, y1), (62, y1)], False), DUSK, 0.52, soft=1, form=0, tex=e.slope(30, 320, 0.30, -0.10), edge=1, cast=0.3); e.wash(e.ell(92, 190, 13, 13), '#fff8dc', 1, 2, m); e.line([(68, y0 + 8), (78, y0 + 30)], 2, '#ffffff', 0.4, m)
-    e.put(e.poly([(14, 14), (60, 26), (66, 60), (66, 292), (60, 326), (14, 338)]), STEEL, 0.34, soft=3, form=0.4, tex=0.04 * e.at(FINE, X, Y, 5), edge=1, cast=0.6)
-    for y in range(46, 320, 34):
-        for x in (28, 50):
-            e.put(e.ell(x, y, 9, 9), CREAM, 0.80, soft=1.4, form=0.4, edge=1, cast=0.4); e.line([(x, y), (x, y - 6)], 1.4, '#c83a2e'); e.line([(x, y), (x + 1.4, y + 4)], 1.8, '#1c1216')
-    for y in range(62, 316, 34):
-        for i in range(4):
-            e.wash(e.ell(22 + i * 11, y, 2.2, 2.2), ('#6ad46a', '#ffcf40', '#ff6a4a', '#63b4e4')[(i + y // 34) % 4], 1, 0.3)
-    e.put(e.limb([(10, 150, 3), (10, 200, 3)]), IRON, 0.4, soft=1, form=0.5, edge=1, cast=0.4); e.put(e.limb([(4, 158, 3.4), (4, 192, 3.4)]), LEATH, 0.5, soft=1.2, form=0.5, edge=1, cast=0.4)
+        m = e.put(e.poly([(66, y0), (x0, y0), (x1, y1), (66, y1)], False), DUSK, 0.52, soft=1, form=0, tex=e.slope(30, 320, 0.30, -0.10), edge=1, cast=0.3); e.wash(e.ell(92, 190, 13, 13), '#fff8dc', 1, 2, m); e.line([(71, y0 + 8), (80, y0 + 30)], 2, '#ffffff', 0.4, m)
+    e.put(e.poly([(34, 14), (62, 26), (70, 60), (72, 175), (70, 292), (62, 326), (34, 338)]), STEEL, 0.30, soft=3, form=0.4, tex=0.04 * e.at(FINE, X, Y, 5), edge=1, cast=0.6)
+    e.put(e.poly([(36, 20), (43, 22), (46, 60), (46, 292), (43, 328), (36, 332)]), LEATH, 0.42, soft=2, form=0.4, edge=1, cast=0.4)
+    def dial(x, y, r, a, face=CREAM, lum=0.80, hand='#c83a2e'):
+        e.put(e.ell(x, y, r + 1.4, r + 1.4), IRON, 0.36, soft=1, form=0.5, edge=1, cast=0.4); e.put(e.ell(x, y, r, r), face, lum, soft=1.4, form=0.3, edge=0.8, cast=0)
+        for k in range(8):
+            t = k / 8 * 2 * pi; e.line([(x + cos(t) * r * 0.74, y + sin(t) * r * 0.74), (x + cos(t) * r * 0.92, y + sin(t) * r * 0.92)], 0.9, '#5a4650', 0.8)
+        if a is not None:
+            e.line([(x, y), (x + cos(radians(a)) * r * 0.7, y + sin(radians(a)) * r * 0.7)], 1.6, hand)
+    dial(57, 48, 6, 200); dial(56, 70, 8, -60); dial(58, 92, 5, 30, MINT)
+    # the horizon that is not level
+    e.put(e.ell(57, 122, 13, 14), IRON, 0.36, soft=1.4, form=0.5, edge=1, cast=0.4); m = e.put(e.ell(57, 122, 10.6, 11.6), SEA, 0.66, soft=1, form=0.1, edge=0.8, cast=0); e.wash(e.poly([(40, 124), (74, 116), (74, 140), (40, 140)], False), '#83603e', 1, 0.2, m); e.line([(44, 122), (52, 122), (57, 126), (62, 122), (70, 122)], 1.8, '#ffcf40')
+    # the clock
+    e.put(e.ell(57, 162, 15, 15.6), GOLD, 0.5, soft=1.6, form=0.6, edge=1, cast=0.5); e.put(e.ell(57, 162, 12, 12.6), CREAM, 0.90, soft=1.4, form=0.2, edge=0.9, cast=0)
+    for k in range(12):
+        t = k / 12 * 2 * pi; e.line([(57 + cos(t) * 9.4, 162 + sin(t) * 9.8), (57 + cos(t) * 11, 162 + sin(t) * 11.4)], 1.3, '#1c1216')
+    e.line([(57, 162), (56.6, 169.4)], 2.4, '#1c1216'); e.line([(57, 162), (62.4, 153.6)], 1.7, '#c83a2e'); e.put(e.ell(57, 162, 1.6, 1.6), SOOT, 0.3, soft=0.4, edge=0.6)
+    for i, y in enumerate((186, 196, 206, 216)):           # lamps: three sleep, one does not
+        e.put(e.ell(52, y, 3, 3), IRON, 0.4, soft=0.8, form=0.4, edge=0.9); e.wash(e.ell(52, y, 2, 2), ('#4c7d3e', '#7a2a34', '#ff6a4a', '#4c7d3e')[i], 1, 0.3); e.put(e.rect(58, y - 2.4, 8, 4.8), LINEN, 0.6, soft=0.8, form=0.4, edge=0.9, cast=0.3)
+    e.put(e.rect(48, 228, 21, 30), IRON, 0.30, soft=1.4, form=0.3, edge=1, cast=0.4)      # the radio, and its three knobs
+    for j in range(4):
+        e.line([(51, 232 + j * 3.4), (66, 232 + j * 3.4)], 1.1, '#72767c')
+    for q in (52, 59, 66):
+        e.put(e.ell(q - 0.5, 251, 2.6, 2.6), GOLD, 0.6, soft=0.7, form=0.5, edge=0.9, cast=0.3)
+    dial(58, 274, 7, 120); dial(55, 294, 5, -20, MINT); dial(56, 310, 5, 80)
+    for q, (y, L) in enumerate(((140, 12), (178, 16), (222, 9))):          # throttles
+        e.put(e.limb([(42, y, 1.8), (42 - L, y - 1, 1.8)]), STEEL, 0.7, soft=0.8, form=0.5, edge=1, cast=0.4); e.put(e.ell(42 - L, y - 1, 4, 3.6), (REDP, SOOT, SEA)[q], 0.6, soft=1, form=0.6, edge=1, cast=0.4)
+    for y0, gone in ((84, 0), (264, 1)):                    # the wheels; the second chair has none, a cable with nothing on it
+        if gone:
+            e.line([(42, y0), (34, y0 + 4), (30, y0 + 12)], 1.6, '#ff6a4a'); e.line([(42, y0 + 3), (36, y0 + 9), (36, y0 + 16)], 1.6, '#63b4e4'); continue
+        e.put(e.limb([(42, y0, 3), (28, y0, 3)]), IRON, 0.44, soft=1, form=0.5, edge=1, cast=0.4); e.put(e.limb([(30, y0 - 17, 3.4), (24, y0 - 12, 3.4), (24, y0 + 12, 3.4), (30, y0 + 17, 3.4)]), LEATH, 0.5, soft=1.4, form=0.6, edge=1, cast=0.5)
     return e
 
 
@@ -555,11 +650,21 @@ def boat(n):
     for i in range(4):
         x = 42 + i * 33; e.put(e.poly([(x - 9, 40), (x + 9, 41), (x + 9, 62), (x - 9, 61)], False), WOOD, 0.66, soft=1.4, form=0.3, tex=e.boards(X, Y, 5, i, vary=0.05), edge=1, cast=0.4)
         if n:
-            C = [WINE, TEAL, OCHRE, PLUM][i]; y = 33 - (i % 2) * 2
-            e.put(e.poly([(x - 9, y + 26), (x - 9, y + 10), (x - 3, y + 5), (x + 3, y + 5), (x + 9, y + 10), (x + 9, y + 26)]), C, 0.52, soft=3, form=0.44, edge=1, cast=0.5); e.put(e.ell(x, y - 3, 9, 9), INKH if i % 2 else BRNH, 0.44, soft=3, form=0.4, edge=1, cast=0.4); e.put(e.ell(x - 1, y - 1, 6.6, 6.4), SKIN, 0.72, soft=2, form=0.24, edge=0.8, cast=0.2)
-            for q in (-3.4, 1.6):
-                e.line([(x + q - 1, y), (x + q + 0.6, y - 1.4), (x + q + 1.6, y)], 1.1, '#1a1220')
-            e.line([(x - 2.4, y + 3), (x - 0.8, y + 4), (x + 1, y + 3)], 1, '#a8604e')
+            y = 31 - (0, 3, -5, 1)[i]; C = (WINE, OCHRE, ROSE, NAVY)[i]; hair = (INKH, SNOWH, BRNH, INKH)[i]; skin = (TAN, OLD, SKIN, SKIN)[i]; wide = (10, 9, 7, 9)[i]
+            e.put(e.poly([(x - wide, 62), (x - wide - 0.6, y + 13), (x - 4, y + 7), (x + 4, y + 7), (x + wide, y + 13), (x + wide, 62)]), C, 0.52, soft=3, form=0.44, edge=1, cast=0.5)
+            if i == 3:                                    # one waves
+                e.put(e.limb([(x + 7, y + 14, 3.0), (x + 14, y + 6, 2.6), (x + 15, y - 6, 2.2)]), C, 0.56, soft=1.4, form=0.4, edge=1, cast=0.4); e.put(e.ell(x + 15, y - 9, 3, 3.4), skin, 0.74, soft=1, form=0.3, edge=1, cast=0.2)
+            if i == 1:
+                e.put(e.ell(x + 1, y - 10, 4.6, 4), hair, 0.6, soft=1.6, form=0.5, edge=1, cast=0.3)
+            if i == 2:
+                for q in (-1, 1):
+                    e.put(e.ell(x + q * 8.4, y - 1, 3, 4.6), hair, 0.46, soft=1.2, form=0.4, edge=1, cast=0.3)
+            r = 6.6 if i == 2 else 7.6
+            e.put(e.ell(x, y, r + 1, r + 0.8), hair, 0.42, soft=3, form=0.4, edge=1, cast=0.4); e.put(e.poly([(x - r + 1.4, y - 2), (x + r - 0.6, y - 2), (x + r - 1.4, y + 4), (x + 1, y + r), (x - r + 2.4, y + 4)]), skin, 0.74, soft=2, form=0.24, edge=0.8, cast=0.2)
+            e.put(e.poly([(x - r - 0.4, y - 2.6), (x, y - 4), (x + r + 0.4, y - 2.6), (x + r - 0.6, y - 6), (x, y - 7.6), (x - r + 0.6, y - 6)]), LILAC, 0.66, soft=1.2, form=0.4, edge=0.9, cast=0.3)      # masks pushed up
+            for q in (-2.2, 2.6):
+                e.line([(x + q, y - 0.4), (x + q, y + 1.6)], 1.6, '#1a1220')
+            e.line([(x - 1.4, y + 4), (x + 0.4, y + 4.8), (x + 2.2, y + 4)], 1.1, '#a8604e')
         else:
             write(e, x, 51, str(i + 1), 12, '#3c271f', 0.9)
     e.put(e.poly([(6, 34), (20, 48), (52, 60), (92, 64), (132, 60), (164, 48), (178, 34), (170, 62), (142, 80), (42, 80), (14, 62)]), TEAL, 0.52, soft=4, form=0.4, fall=0.2, tex=e.boards(Y, X, 7, 6, vary=0.08), edge=1, cast=0.5)
@@ -575,6 +680,25 @@ def pier(_=0):
     e.put(e.poly([(6, 14), (214, 14), (216, 82), (4, 82)], False), GREYW, 0.58, soft=1.6, form=0.1, tex=e.boards(X, Y, 13, 5, vary=0.10, nails=0), edge=1, cast=0.4); e.put(e.rect(4, 80, 212, 9), WOOD, 0.34, soft=1.4, form=0.3, edge=1, cast=0.5)
     for x in (12, 200):
         e.put(e.limb([(x, 16, 5.4), (x, -2, 5)]), WOOD, 0.56, soft=1.8, form=0.5, edge=1, cast=0.4); e.put(e.limb([(x - 5, 8, 1.6), (x + 5, 9, 1.6)]), STRAW, 0.6, soft=0.6, form=0.4, edge=0.9)
+    return e
+
+
+def lean(side):
+    """A roof somebody made for a machine and not for herself: two posts, tin sheets, a rag against the rain. side: which way it leans."""
+    e = Easel(140, 138); X, Y = e.X, e.Y; f = (lambda x: 140 - x) if side else (lambda x: x)
+    e.put(e.poly([(f(12), 124, 1), (f(128), 124, 1), (f(134), 137, 1), (f(6), 137, 1)], False), GREYW, 0.50, soft=1.4, form=0.1, tex=e.boards(X, Y, 11, 3 + side, vary=0.12), edge=1, cast=0.4)
+    e.put(e.poly([(f(20), 46, 1), (f(120), 36, 1), (f(120), 124, 1), (f(20), 124, 1)], False), GREYW, 0.28, soft=2, form=0.1, tex=e.boards(Y, X, 12, 8 + side, vary=0.14), edge=0.9, cast=0.3)      # the back wall
+    e.put(e.poly([(f(84), 52, 1), (f(112), 50, 1), (f(112), 80, 1), (f(84), 82, 1)], False), CREAM, 0.66, soft=0.8, form=0.1, edge=0.9, cast=0.3)                       # a tide table, ticked off
+    for j in range(4):
+        for i in range(5):
+            x, y = f(88 + i * 5), 58 + j * 6 - i * 0.3; e.line([(x - 1.4, y), (x, y + 1.6), (x + 1.8, y - 1.6)], 0.9, '#b4513e' if (i + j) % 6 else '#4c5a72')
+    for x, y in ((18, 40), (122, 30)):
+        e.put(e.limb([(f(x), 132, 4.2), (f(x), y, 3.8)]), WOOD, 0.54, soft=1.8, form=0.5, edge=1, cast=0.5)
+    m = e.put(e.poly([(f(4), 34, 1), (f(134), 16, 1), (f(138), 30, 1), (f(6), 50, 1)], False), STEEL, 0.50, soft=2, form=0.3, tex=(0.16 * np.sin(X * 0.9)).astype(np.float32), edge=1, cast=0.7)
+    e.blot(m, 0.52, 9, 4 + side); e.wash(e.poly([(f(30), 32), (f(56), 28), (f(58), 40), (f(34), 44)]), '#a65436', 0.45, 1.6, m)
+    for x, y in ((40, 33), (88, 26)):
+        e.put(e.ell(f(x), y, 4.4, 3.2), ROCK, 0.56, soft=1.2, form=0.5, edge=1, cast=0.5)
+    e.put(e.poly([(f(6), 48), (f(26), 46), (f(24), 70), (f(18), 82), (f(12), 72), (f(8), 78)]), HONEY, 0.56, soft=2, form=0.4, edge=1, cast=0.4, folds=[([(f(13), 50), (f(14), 76)], 1.2, -0.16)])      # her other raincoat
     return e
 
 
@@ -609,6 +733,6 @@ def mike(_=0):
 
 THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua4mo': lambda: door4(1), 'giuong': lambda: bed(0), 'chan': lambda: bed(1), 'bantiep': guest_table, 'chaucay0': lambda: plant(0), 'chaucay1': lambda: plant(1), 'vali4': luggage,
           'thanbay': lambda: cabin_wall(0), 'cuabay0': lambda: hatch(0), 'cuabay1': lambda: hatch(1), 'vach1': lambda: bulkhead(1), 'vach0': lambda: bulkhead(0), 'thungno0': lambda: bomb(0), 'thungno1': lambda: bomb(1), **{'kien%d' % k: (lambda k=k: cargo(k)) for k in range(3)}, 'mui07': cockpit,
-          'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': lambda: boat(0), 'thuyen4': lambda: boat(4), 'caubien': pier, 'mayghi': recorder}
+          'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': lambda: boat(0), 'thuyen4': lambda: boat(4), 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
 SMALL = {'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, 'tra4': tea,
-         **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in range(7)}, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike}
+         **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in range(11)}, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike}

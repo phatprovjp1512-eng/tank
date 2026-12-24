@@ -46,7 +46,7 @@ def cloud(p, x, y, k, colour, w=1.4):
     p.line([(x - 9 * k, y), (x - 8 * k, y - 5 * k), (x - 3.4 * k, y - 4.6 * k), (x - 1 * k, y - 9 * k), (x + 5 * k, y - 7 * k), (x + 6 * k, y - 3.4 * k), (x + 10 * k, y - 2 * k), (x + 9 * k, y), (x - 9 * k, y)], w, colour, (.9, .9), None, .1)
 
 
-def ticket(p, x, y, w, rot, note=None, guest=None, flat='#f7dfae', dark='#d9ab68', cast=None, holes=()):
+def ticket(p, x, y, w, rot, note=None, guest=None, flat='#f7dfae', dark='#d9ab68', cast=None, holes=(), last=False):
     """A ticket of the 07, w wide, about (x, y)."""
     h = w * .5; x0, y0 = x - w / 2, y - h / 2; n = h * .10; q = [(x0, y0)]; T = lambda pts: spin(pts, x, y, rot)
     q += [(x0 + w, y0), (x0 + w, y - n), (x0 + w - n * .9, y - n * .5), (x0 + w - n * .9, y + n * .5), (x0 + w, y + n), (x0 + w, y0 + h), (x0, y0 + h), (x0, y + n), (x0 + n * .9, y + n * .5), (x0 + n * .9, y - n * .5), (x0, y - n)]
@@ -58,7 +58,11 @@ def ticket(p, x, y, w, rot, note=None, guest=None, flat='#f7dfae', dark='#d9ab68
     write(p, *at(.055, .205), 'CHUYẾN BAY 07', h * .135, '#fff3d6', PRINT, h * .026, rot); cloud(p, *at(.86, .20), h * .012, '#fff3d6', 1.1)
     for i in range(9):
         a, b = at(.755, .33 + i * .073), at(.755, .365 + i * .073); p.line([a, b], 1.1, dark, (1, 1), m, 0)
-    write(p, *at(.88, .70), '07', h * .26, '#c07a3c', PRINT, h * .05, rot, True); write(p, *at(.06, .43), '7 THÁNG 7 · GHẾ 1-4', h * .088, '#6a4634', PRINT, h * .018, rot)
+    if last:                              # the round field for the last punch
+        a = at(.862, .60); p.line(oval(*a, h * .20, h * .215), 1.5, '#c07a3c', (.9, .9)); write(p, *at(.862, .545), 'TỚI', h * .100, '#a85f2a', PRINT, h * .024, rot, True); write(p, *at(.862, .700), 'NƠI', h * .100, '#a85f2a', PRINT, h * .024, rot, True)
+    else:
+        write(p, *at(.88, .70), '07', h * .26, '#c07a3c', PRINT, h * .05, rot, True)
+    write(p, *at(.06, .43), '7 THÁNG 7 · GHẾ 1-4', h * .088, '#6a4634', PRINT, h * .018, rot)
     if note:
         write(p, *at(.075, .74), note, h * .160, BLUE, NOTE, h * .027, rot - 2); a, b, c = at(.08, .85), at(.34, .81), at(.62, .79); p.line([a, b, c], 1.5, BLUE, (.6, .05))
     if guest:
@@ -108,7 +112,7 @@ def ve():
         p.line(q, 1.7, '#1d4552', (.2, .05))
     for x, y in ((24, 20), (238, 60), (16, 92), (222, 14)):
         cloud(p, x, y, .8, '#5c9ea0', 1.2)
-    tay.grip(p, 176, 92, lambda: ticket(p, 116, 66, 186, -6, 'Đi cho đẹp nhé.', cast=(5, 7, '#1d4552')), 104, shade='#cf9a55')
+    tay.grip(p, 176, 92, lambda: ticket(p, 116, 66, 186, -6, 'Đi cho đẹp nhé.', cast=(5, 7, '#1d4552'), last=True), 104, shade='#cf9a55')
     return p
 
 
@@ -448,8 +452,63 @@ def nhatky():
         y = 45 + i * 18.4; p.line([at(24, y + 5), at(150, y + 5)], .8, '#c9b286', (1, 1), m); a = i / 6; hand = Hand(.10 - a * .3, .2 + a * a * .9, .92, .85, .35, 1.0, .1 + a * a * .9)
         write(p, *at(27, y), '7 tháng 7', 8.8, '#33406e', hand, 1.2, rot + a * a * 2, clip=m); write(p, *at(104, y), '18:06', 11.4, RED if i == 6 else '#33406e', hand, 1.8, rot + a * 1.5, clip=m)
     p.line([at(140, 153), at(147, 158), at(149, 170), at(160, 186)], 1.7, RED, (1, .1), None, .4)
-    p.thing(spin(loop([(178, 120, 1), (186, 116), (252, 116), (258, 120), (252, 124), (186, 124)]), 210, 120, 24), '#2a2238', '#120c1c', .1, 1.7, dx=0, dy=2); p.line(spin([(196, 118), (240, 118)], 210, 120, 24), 1.2, '#7c86a8', (.3, .3))
-    p.lay(p.mask(spin(box(224, 115.6, 5, 8.6), 210, 120, 24)), '#e8b84a')
+    p.thing(spin(loop([(222, 158, 1), (230, 154), (286, 154), (286, 162), (230, 162)]), 240, 158, -14), '#2a2238', '#120c1c', .1, 1.7, cast=(3, 5, '#1f2840'), dx=0, dy=2); p.lay(p.mask(spin(box(258, 153.6, 4, 8.6), 240, 158, -14)), '#e8b84a')
+    _, u = sheet(p, 170, 102, 88, 50, 4, '#ffe08a', '#e0b04e', cast=(4, 6, '#1f2840'), corner=9); k = 4                    # whoever flew it was told to get off
+    write(p, *u(6, 13), '17:30', 11.4, RED, NOTE, 1.9, k); write(p, *u(6, 27), 'Khoá tay lái.', 9.6, '#33406e', NOTE, 1.5, k); write(p, *u(6, 40), 'Tôi xuống trước.', 8.9, '#33406e', NOTE, 1.5, k)
+    return p
+
+
+def bunhin():
+    """Under the jacket of the pilot: straw, and a tape that is still turning. A glove is tied to the wheel."""
+    p = Page(W, H, '#c8703e', 23); p.lay(loop([(-6, -6, 1), (270, -6, 1), (270, 40), (120, 62), (-6, 44)]), '#f0a45a'); p.lay(oval(222, 30, 20, 20), '#ffe6b4')          # the evening behind it
+    for x in (62, 190):
+        p.lay([(x, -6), (x + 9, -6), (x + 13, 120), (x + 4, 120)], '#3a4862'); p.line([(x, -4), (x + 4, 120)], 1.7, INK, (1, 1)); p.line([(x + 9, -4), (x + 13, 120)], 1.7, INK, (1, 1))
+    straw = ('#f0cc62', '#d9a63e', '#fbe597', '#b47e2c'); r = p.r
+
+    def stalks(x, y, a, spread, n, L, clip=None, w=2.0):
+        for i in range(n):
+            t = radians(a + (r.random() - .5) * spread); l = L * (.6 + .5 * r.random()); x0, y0 = x + (r.random() - .5) * 9, y + (r.random() - .5) * 7; q = [(x0, y0), (x0 + cos(t) * l * .5 + 1, y0 + sin(t) * l * .5), (x0 + cos(t + .12) * l, y0 + sin(t + .12) * l)]
+            p.line(q, w + 1.5, INK, (.5, .2), clip); p.line(q, w, straw[i % 4], (.5, .2), clip)
+    # the wheel, and what holds it
+    p.line(oval(238, 122, 40, 44, a0=60, a1=330), 12.5, INK, (1, 1)); p.line(oval(238, 122, 40, 44, a0=60, a1=330), 9, '#4a3428', (1, 1)); p.line(oval(237, 120, 41, 45, a0=170, a1=290), 1.6, '#8c623c', (.3, .3))
+    # the jacket
+    coat = p.thing(loop([(-8, 178, 1), (-6, 104), (22, 78), (70, 62), (112, 58), (150, 62), (182, 76), (206, 104), (214, 178, 1)]), '#8a5630', '#5a3422', .42, 2.4, dx=4, dy=3)
+    sl = p.thing(loop([(176, 82), (204, 92), (222, 112), (218, 134), (204, 140), (186, 126), (170, 112)]), '#94602f', '#5a3422', .35, 2.2, dx=2, dy=5)
+    for q in ([(26, 92), (34, 120), (28, 160)], [(60, 74), (52, 100)], [(196, 104), (188, 116)]):
+        p.line(q, 1.5, '#4a2a1c', (.1, .1))
+    p.hatch(coat, '#4a2a1c', 64, 6.2, 1.0, (0, .2))
+    hole = p.thing(loop([(70, 74, 1), (112, 80), (152, 72, 1), (166, 112), (160, 178, 1), (62, 178, 1), (56, 116)]), '#6a4420', None, .2, 2.2)
+    for x, y, a in ((74, 92, 60), (90, 86, 95), (126, 84, 80), (146, 90, 110), (70, 124, 40), (158, 124, 150), (70, 160, -20), (152, 160, 200), (110, 88, 90), (84, 108, 70), (140, 108, 120)):
+        stalks(x, y, a, 70, 7, 32, hole)
+    for q in ([(70, 74), (60, 96), (56, 116), (62, 178)], [(152, 72), (166, 112), (160, 178)]):      # the lining, turned out
+        p.line(q, 6.4, INK, (1, 1), None, .2); p.line(q, 3.8, '#e8d2a0', (1, 1), None, .2)
+    # the tape recorder where a heart would be
+    R = -5; B = lambda q: spin(q, 112, 126, R)
+    p.thing(B(box(72, 100, 80, 52)), '#5c7c88', '#2f4656', .32, 2.2, cast=(4, 6, '#3c2410'), dx=2, dy=5); w = p.thing(B(box(80, 106, 64, 27)), '#26303e', None, .2, 1.6)
+    for x, k in ((95, 9.4), (128, 6.4)):
+        c = B([(x, 119.5)])[0]; p.thing(oval(*c, k + 2.4, k + 2.4), '#6a4030', None, .1, 1.3); p.thing(oval(*c, 4.6, 4.6), '#efe6d2', None, .1, 1.1)
+        for a in (20, 140, 260):
+            p.line([c, (c[0] + cos(radians(a)) * 4, c[1] + sin(radians(a)) * 4)], 1.3, INK, (1, 1), None, 0)
+        p.line(oval(*c, k + 5.4, k + 5.4, a0=200, a1=265), 1.3, '#9fd0d8', (.2, .1))
+    p.lay(p.mask(B(box(77, 137, 48, 11))), '#fff0c8'); p.line(B([(77, 137), (125, 137), (125, 148), (77, 148), (77, 137)]), 1.1, INK, (1, 1)); write(p, *B([(80, 143.2)])[0], 'NHÌN TRÁI', 6.6, RED, PRINT, 1.3, R)
+    for i, c in enumerate(('#d8483a', '#e8e0cc', '#e8e0cc')):
+        p.thing(B(box(128.4 + i * 7.2, 138.5, 5.4, 8)), c, None, .1, 1.1)
+    # the head: a sack of straw in a cap
+    stalks(92, 58, 105, 90, 7, 17); stalks(130, 58, 70, 90, 7, 17)
+    sack = p.thing(loop([(78, 20), (80, 44), (94, 62), (112, 66), (132, 61), (146, 42), (146, 16)]), '#e8cf9a', '#b8925a', .35, 2.2, dx=4, dy=3); p.line([(100, 56), (106, 58), (112, 56), (118, 58.6), (124, 56)], 1.7, '#7a4a2a', (1, 1))
+    for x in (102, 109, 116, 122):
+        p.line([(x, 54), (x + .6, 60)], 1.2, '#7a4a2a', (1, 1))
+    p.hatch(sack, '#c8a468', 0, 5, .8, (0, .1))
+    p.thing(loop([(74, 26), (112, 22), (150, 22), (149, 38), (126, 42), (112, 36), (98, 43), (76, 41)]), '#a892e0', '#6a54a8', .3, 2.0, dx=2, dy=4)
+    for x in (84, 122):
+        p.line([(x, 32), (x + 8, 37), (x + 16, 31.4)], 2, '#35245a', (.4, .4))
+    p.thing(loop([(68, 26), (70, -8), (156, -10), (156, 22), (112, 15)]), '#7a4a26', '#4a2a1c', .35, 2.3, dx=4, dy=5)
+    # the glove on the wheel, tied there with string
+    stalks(206, 128, 200, 60, 6, 15); g = p.thing(loop([(198, 110), (208, 100), (220, 101), (226, 110), (224, 124), (214, 130), (203, 126)]), '#3c3a4c', '#1f1c2c', .35, 2.2, dx=1, dy=4)
+    for i in range(3):
+        p.line([(207 + i * 5.6, 101 + i * .6), (209 + i * 5.4, 111)], 1.3, '#15121f', (.6, .2))
+    for k in (0, 5, 10):
+        p.line([(196, 113 + k), (212, 110 + k), (229, 115 + k)], 3.6, INK, (1, 1), None, .2); p.line([(196, 113 + k), (212, 110 + k), (229, 115 + k)], 2.0, '#f0dca8', (1, 1), None, .2)
     return p
 
 
@@ -620,9 +679,9 @@ def vetrao():
     p.thing(spin(loop([(116, 134), (120, 126), (146, 126), (152, 132), (152, 140), (146, 145), (120, 144)]), 134, 136, -12), '#b8c0cc', '#6c7690', .2, 1.8, dx=1, dy=4); p.line(spin([(120, 135.4), (150, 135.4)], 134, 136, -12), 1.4, INK, (1, 1)); p.thing(spin(oval(143, 136, 2.6, 2.6), 134, 136, -12), '#2a2848', None, 0, 1)
 
     def held():
-        m = ticket(p, 134, 62, 178, 2, guest='Người Soát Vé', flat='#fff1cc', dark='#e0b878', cast=(4, 7, '#3c4780')); return m
+        m = ticket(p, 134, 62, 178, 2, guest='Người Soát Vé', flat='#fff1cc', dark='#e0b878', cast=(4, 7, '#3c4780'), last=True); return m
     m = held(); p.clip = None
-    for x, y, f in ((206, 88, False), (62, 92, True)):
+    for x, y, f in ((213, 101, False), (62, 92, True)):
         tay.grip(p, x, y, m, 86, 8 if f else -8, f, tay.WHITE, coat, '#c8a070', thick=.028)
     return p
 
@@ -646,4 +705,4 @@ def tranhthu():
     return p
 
 
-NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'mat', 'anh', 'the', 'luat', 'nhatky', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu']
+NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'mat', 'anh', 'the', 'luat', 'nhatky', 'bunhin', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu']

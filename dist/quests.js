@@ -48,10 +48,10 @@
       todo: ['Dọn từng phòng, tìm trùm của tầng', 'Nhặt trang nhật ký', 'Tự quyết dừng ở tầng nào']},
     // A job in several parts (saga.js). The card is a lie, and stays one until somebody has brought the truth home: then `name` and `truth` show.
     // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every chapter.
-    {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', face: ['f', 'phicong'],
+    {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', face: ['f', 'phicong'], known: ['f', 'sao'],
       say: 'Việc này nhẹ nhất tuần nè! Ngủ một đêm nhà khách, bay ngắm biển, rồi ghi phiếu góp ý. Trên vé có ai viết tay: “Đi cho đẹp nhé”. Dễ thương ghê.', text: 'Hãng bay nhỏ mời khách đi thử đường bay mới. Bốn vé, bao ăn ngủ. Không cần mang vũ khí, họ ghi rõ như vậy.', hint: 'Thấy gì lạ thì lại gần xem. Nghỉ mát mà, cứ từ từ.',
       todo: ['Ngủ cho ngon ở nhà khách', 'Ngắm biển', 'Ghi phiếu góp ý cho hãng bay'],
-      truths: ['Bảy trang sổ, trang nào cũng một ngày', 'Hai mươi khách, một thuyền bốn chỗ', 'Ai là người dư?'],
+      truths: ['Bảy dòng trong sổ, dòng nào cũng một ngày', 'Hai mươi khách, một thuyền bốn chỗ', 'Ai là người dư?'],
       parts: [
         {kind: 'trek', land: 'nhakhach', part: 'Phòng Số 4', hint: 'Cửa sổ, khăn ấm, sổ khách. Rồi nhìn kỹ lại lần nữa.'},
         {kind: 'trek', land: 'maybay', part: 'Chuyến 07', hint: 'Đèn của người soát vé chỉ tìm ai rời ghế.'},
@@ -68,7 +68,7 @@
   // One chapter of a job in several parts, as if it were a job of its own; a job in one piece is itself.
   const at = (id, n = 0) => { const q = get(id); if (!q?.parts) return q; const k = Math.max(0, Math.min(q.parts.length - 1, n | 0)); return {...q, ...q.parts[k], ch: k}; };
   // A job with another face: how it looks to somebody who has been there and brought the truth home (G: journey.guild).
-  const seen = (id, G) => { const q = get(id); return q?.truth && G?.count?.[id] ? {...q, title: q.name, rank: q.truth, type: 'Đã phá · ' + q.parts.length + ' chương', todo: q.truths, bared: true} : q; };
+  const seen = (id, G) => { const q = get(id); return q?.truth && G?.count?.[id] ? {...q, title: q.name, rank: q.truth, face: q.known || q.face, type: 'Đã phá · ' + q.parts.length + ' chương', todo: q.truths, bared: true} : q; };
   const seatsOf = id => Math.max(get(id)?.seats || 1, needOf(id));
   const needOf = id => { const q = get(id); return q ? RANKS[q.rank].need : 1; };
   // Two of every rank a day, never two hunts at one rank (B has none: only light work). Same day, same board.
@@ -103,7 +103,7 @@
     cua: {va: 'Cụ Rùa đi phơi nắng với ai đó. Lần đầu em thấy cụ có bạn.', mai: 'Cái mai đẹp ghê! Mà sao Cụ Rùa thở dài hoài.'}, lo: {ve: 'Xưởng giờ hai người cãi nhau. Ồn mà vui.', gieng: 'Cô Thợ Rèn nhận được cái gàu, cổ treo ngay đầu giường.'},
     tau: {tra: 'Thuyền Trưởng Cá Nóc gửi thư cảm ơn. Sai chính tả bốn chỗ.', bat: 'Hãng tàu gửi thưởng nè. Kèm một phiếu giảm giá, em giữ nha?'}, lang: {mo: 'Trưởng Làng gửi rổ khoai. Có dấu răng thú trên hai củ.', dong: 'Làng Dưới yên rồi. Họ nói đêm nào cũng nghe tiếng đi ngoài rào.'},
     nghe: {nghi: 'Người Lạc Đường nói pho tượng đó cười. Em tin mà.', cong: 'Khách qua đầm khen có người chào lịch sự lắm.'}, tuong: {gac: 'Bạn thức cả đêm hả? Đi ngủ đi, em đóng sổ giùm cho.', chuong: 'Đêm qua chuông kêu một tiếng. Cụ Rùa ra xem rồi ngồi luôn ngoài đó.'},
-    ham: {len: 'Về được là tốt rồi. Cụ Rùa đang đọc lại lần thứ ba.', day: 'Cụ Rùa mời trà cả Hội. Cụ để dư một chén, đừng ai ngồi chỗ đó nha.'}, dao: {that: 'Bảy năm trước có lá thư ghi “Cứu chúng tôi”. Em tưởng đùa, em cất vô ngăn thư đùa. …Em xin lỗi họ rồi.', bon: 'Đi nghỉ vui không? …Ủa, sao không ai nhớ gì hết vậy. Mà sáng nay lại có thêm bốn vé mới nè.'},
+    ham: {len: 'Về được là tốt rồi. Cụ Rùa đang đọc lại lần thứ ba.', day: 'Cụ Rùa mời trà cả Hội. Cụ để dư một chén, đừng ai ngồi chỗ đó nha.'}, dao: {that: 'Bảy năm trước có lá thư “Cứu chúng tôi”, em cất vô ngăn thư đùa. …Em xin lỗi họ rồi. Tờ hợp đồng đóng dấu Phủ Bá Hộ em giữ kỹ, sẽ có lúc cần.', bon: 'Đi nghỉ vui không? …Ủa, sao không ai nhớ gì hết vậy. Mà sáng nay lại có thêm bốn vé mới nè.'},
     phu: {dot: 'Sổ cháy rồi? Sáng nay cả chợ ai cũng cười, không ai nói vì sao.', mang: 'Để em cất vô ngăn có khoá. Em chưa mở ra đâu… mới ngó bìa thôi.'}, guong: {dem: 'Ờ… chào. Hai đứa em chia ca rồi, em sáng, em kia tối.', o: 'Đêm qua em nghe trong gương có tiếng đọc việc. Đọc hay hơn em.'}
   };
   // What stays on the shelf of the hall afterwards: a word for it, by quest and answer.

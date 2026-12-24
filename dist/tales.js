@@ -538,6 +538,7 @@
     so.took = 1; d.rest({x: P.so.x, y: P.so.y + 60}, 'Phòng Sách'); d.owe();
     yield* t.say('nho', 'Trang nào cũng kín tên. “Mận, nợ: một con mèo chạy lạc vô vườn phủ. Phạt: mười năm.”');
     yield* t.say('nho', '“Lính cổng Tây, nợ: một bữa cơm. Phạt: gác tới già.” Trang nào cũng có tên lính.');
+    yield* t.say('nho', 'Trang này viết ngược: chủ phủ trả. “Phi công chuyến 07: mỗi tháng một túi bạc, để đừng nhớ gì.”');
     const peek = yield* t.ask('toi', 'Còn trang cuối bị dán lại.', [{t: 'Bóc trang cuối ra xem', s: 'Tốn thêm vài giây'}, {t: 'Cất sổ, đi ngay', s: ''}]);
     if (peek === 0) { yield* t.say('thu', 'Kẹp ở trang cuối là một mảnh thư tím. Nét chữ giống hệt chữ Cô Mận.'); t.shard(); }
     t.goal('Mang sổ ra Sân Trước', P.lo);

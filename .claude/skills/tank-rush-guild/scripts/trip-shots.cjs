@@ -1,6 +1,8 @@
 // Pictures of the guild and its trips in the one-file game, through the real buttons.
 //   node bundle.cjs releases/Tank-Rush.html && node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs <out> [--phone] [--tall] scene...
 //   scenes: pick hall board board2 detail:id portal:id trip:id:open,ask,20,45,end (seconds of bot play)
+//   @name: everybody to that named point of the map (places.js, flight.js: b.point), so that the bots go on from there
+//   ^words: everybody to the place whose button says these words; the other places are closed until the script opens them
 //   ~words: stop when somebody says these words or the line on top reads so. SAGA='{"dao":{"part":1,"bag":{}}}':
 //   a job in several parts begins at that chapter (counted from 0) with what is in the bag. ANSWER=k: bots answer k.
 const path=require('path'),fs=require('fs'),{chromium}=require('playwright');
@@ -36,6 +38,8 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
     const e=__e,s=e.state,t=e.tale,me=s.players[0];if(!t)return 'no tale';let time=at,guard=0;const asks=window.__asks??=0;
     me.bot=true;t.auto=true;if(lean!==null)t.lean=lean;const heard=()=>[t.v.line?.text,t.v.ask?.text,t.v.bark?.text,t.v.goal].some(q=>q&&q.includes(n.slice(1)));
     if(n==='card'){me.bot=false;t.auto=false;return 'card'}
+    if(n[0]==='^'){for(const q of t.v.spots)q.off=!q.act.includes(n.slice(1));const q=t.v.spots.find(o=>!o.off);if(q)for(const p of s.players)if(p.team==='hero'){p.x=q.x-10;p.y=q.y;p.dash=null}return time}
+    if(n[0]==='@'){const q=e.dungeon?.pt?.[n.slice(1)];if(q)for(const p of s.players)if(p.team==='hero'){p.x=q.x-20;p.y=q.y;p.dash=null}return time}   // everybody to a named point of the map
     const until=n[0]==='~'?()=>heard():n==='open'?()=>t.v.line:n==='ask'?()=>t.v.ask&&t.v.ask.n>window.__asks:n==='bark'?()=>t.v.bark:n==='spot'?()=>t.v.spots.length&&s.phase==='play'&&!t.held:n==='end'?()=>s.phase==='end':n==='gate'?()=>s.dg?.stairs:()=>time>=+n;
     while(!until()&&guard++<60*600&&s.phase!=='end'&&!t.v.onto){__step.call(e,1/60,[]);if(!t.held)time+=1/60}
     if(t.v.ask)window.__asks=t.v.ask.n;
@@ -44,7 +48,7 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
     return time;
    },[n,at,process.env.ANSWER?+process.env.ANSWER:null]).catch(e=>{bad.push(spec+' '+n+': '+e.message.split('\n').slice(0,4).join(' '));return at});
    if(typeof stop==='number')at=stop;
-   await p.waitForTimeout(n==='card'?700:n==='open'||n==='ask'?1700:n==='end'?4600:500);await snap(n.replace(/[~ …?!.“”]+/g,'-').slice(0,30)+(typeof stop==='number'&&!+n?'-'+Math.round(at)+'s':''));
+   await p.waitForTimeout(n==='card'?700:n==='open'||n==='ask'?1700:n==='end'?4600:500);if(!/^[@^]/.test(n))await snap(n.replace(/[~ …?!.“”]+/g,'-').slice(0,30)+(typeof stop==='number'&&!+n?'-'+Math.round(at)+'s':''));
   }
   await ctx.close()};
  const q=[...scenes];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const n=q.shift();try{await one(n)}catch(e){bad.push(n+': '+e.message.split('\n').slice(0,3).join(' '))}}}));

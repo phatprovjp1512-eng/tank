@@ -21,9 +21,10 @@ def _sao(b, act, k, long):
     r = Rig(b, act, k, tall=0.4)
     hx, hy = r.hx, r.hy
     x, h, n, sw = r.x, r.hip + r.y * 0.6, r.neck + r.y, r.sway
-    if long:                                       # seven years of hair, all at once
-        r.lock([(hx - 3.6, hy - 6, 3.4), (hx - 7.6, hy + 5, 3.8), (hx - 8.4 - sw, hy + 16, 3.2), (hx - 6.6 - sw * 2, hy + 24, 0.8)], INKH, 0.38)
-        r.lock([(hx - 1.6, hy - 5, 3.2), (hx - 4.6, hy + 9, 3.6), (hx - 4.4 - sw, hy + 20, 2.6), (hx - 2.6 - sw * 2, hy + 27, 0.6)], INKH, 0.44)
+    if long:                                       # seven years of hair, all at once: a cloak down to the knees
+        t = sw * 1.6
+        b.put(b.poly([(hx - 5.4, hy - 6), (hx - 8.8, hy + 2), (hx - 10.6 - t, hy + 14), (hx - 11.4 - t, hy + 25), (hx - 7.6 - t, hy + 27.4, 1), (hx - 5.6, hy + 24.6), (hx - 2.6 - t, hy + 28.4, 1), (hx + 1.0, hy + 25.0), (hx + 4.6 - t, hy + 28.0, 1), (hx + 8.8 - t, hy + 24.6), (hx + 9.6 - t, hy + 13), (hx + 7.8, hy + 2), (hx + 5.2, hy - 6)]),
+              INKH, 0.40, soft=2.4, form=0.3, fall=0.18, grain=0.08, tex='up', edge=0.8, cast=0.4, folds=[([(hx - 7.4, hy + 3), (hx - 8.8 - t, hy + 24)], 0.8, -0.2), ([(hx + 6.8, hy + 3), (hx + 7.4 - t, hy + 23)], 0.8, 0.2), ([(hx - 5.6, hy + 4), (hx - 6.6 - t, hy + 25)], 0.7, 0.16)])
     else:
         r.mop(INKH, 7.4, -9.8, 3.4, 0.34)
     # the set she carries: a box, an aerial, a lamp
@@ -45,6 +46,10 @@ def _sao(b, act, k, long):
     r.lock([(hx + 4.8, hy - 5, 1.2), (hx + 6.0, hy - 1, 1.2), (hx + 5.6, hy + (6.4 if long else 3.0), 0.3)], INKH, 0.40)
     b.put(b.poly([(hx - 5.8, hy - 1.6), (hx - 6.4, hy - 5.6), (hx - 3.4, hy - 9.6), (hx + 1.2, hy - 10.4), (hx + 5.0, hy - 8.2), (hx + 6.2, hy - 4.4), (hx + 5.4, hy - 1.6), (hx + 4.0, hy - 2.2), (hx + 2.6, hy - 3.4), (hx + 1.0, hy - 1.6), (hx - 0.8, hy - 3.2), (hx - 2.6, hy - 1.2), (hx - 4.0, hy - 2.8)]),
           INKH, 0.48, soft=2.0, form=0.32, fall=0.16, grain=0.08, tex='up', edge=0.65, cast=0.4, folds=[([(hx + 0.4, hy - 9.6), (hx + 0.8, hy - 4)], 0.7, -0.2), ([(hx - 2.0, hy - 9.0), (hx - 4.8, hy - 5.8, 0.4)], 1.0, 0.24)])
+    if long:                                       # and two locks in front of the shoulders, one gone grey
+        r.lock([(hx - 5.6, hy - 2, 1.8), (hx - 7.4, hy + 7, 2.3), (hx - 6.8 - sw, hy + 16, 2.0), (hx - 7.6 - sw * 2, hy + 22, 0.5)], INKH, 0.50)
+        r.lock([(hx + 5.6, hy - 2, 1.5), (hx + 7.0, hy + 7, 2.0), (hx + 6.4 - sw, hy + 15, 1.7), (hx + 7.0 - sw * 2, hy + 21, 0.5)], INKH, 0.46)
+        r.lock([(hx + 4.4, hy - 7, 0.8), (hx + 6.6, hy + 1, 1.0), (hx + 6.0 - sw, hy + 13, 0.7)], SNOWH, 0.52, part=False)
     # the headphones
     b.put(b.limb([(hx - 6.4, hy - 0.6, 0.9), (hx - 6.0, hy - 7.6, 1.0), (hx - 0.4, hy - 11.8, 1.1), (hx + 5.4, hy - 8.0, 1.0), (hx + 6.4, hy - 1.0, 0.9)]), BRICK, 0.56, soft=0.7, form=0.5, edge=0.8, cast=0.3)
     b.put(b.ell(hx - 6.4, hy + 0.6, 2.6, 3.1), BRICK, 0.60, soft=1.2, form=0.5, edge=0.85, cast=0.4); b.put(b.ell(hx - 6.6, hy + 0.6, 1.2, 1.6), SOOT, 0.4, soft=0.6, form=0.4, edge=0.5, cast=0)
@@ -150,16 +155,19 @@ GLOVE = Ramp('5a5668 8c8a9c b8b8c6 dcdce2 f2f2f2 ffffff')
 
 
 def soatve(b, act, k):
-    """Người Soát Vé: as tall as a door, thin as his own stick; a peaked cap with nothing under it but two punched
-    holes that let light through; a punch as long as his arm, a lamp, a sash of tickets, and house slippers."""
-    r = Foe(b, act, k, tall=11.0, wide=1.02, stride=3.6)
+    """Người Soát Vé: too tall for any cabin, so he has stooped for seven years: the shoulders stand higher than
+    the chin. A peaked cap pulled down over nothing but two punched holes that let light through; arms down to
+    the knees, a punch as long as a shin, a lamp, a sash of tickets, and house slippers."""
+    r = Foe(b, act, k, tall=19.0, wide=0.86, stride=3.4)
     x, h, n, sw = r.x, r.hip + r.y * 0.6, r.neck + r.y, r.sway
-    hx, hy = r.hx, r.hy
     deaf = act == 'stun'
-    r.legs(UNI, CREAM, r=1.7, lum=0.34)
+    hx, hy = r.hx + 1.7, r.hy + 5.0 + (1.2 if deaf else -1.0 if act == 'strike' else 0)
+    def at(*pts, s=0.86):                 # the head is small for such a body
+        return [(hx + p[0] * s, hy + p[1] * s, *p[2:]) for p in pts]
+    r.legs(UNI, CREAM, r=1.35, lum=0.30)
     for side in (-1, 1):          # the slippers: soft, checked, absurd
-        fx = side * 3.1 + (side * r.s * 3.6 if act == 'move' else (-1.6 if side < 0 else 2.0) if act in ('wind', 'strike') else 0)
-        b.put(b.poly([(fx - 3.0, -2.6), (fx + 1.4, -3.2), (fx + 5.0, -1.4), (fx + 5.2, 0.2, 1), (fx - 3.2, 0.2, 1)]), BRICK, 0.60 if side > 0 else 0.46, soft=1.2, form=0.4, edge=0.9, cast=0.3); b.line([(fx + 0.4, -2.8), (fx + 0.8, -0.2)], 0.8, '#f0c890'); b.line([(fx - 2.4, -1.2), (fx + 4.6, -1.0)], 0.8, '#f0c890')
+        fx = side * 2.8 + (side * r.s * 3.4 if act == 'move' else (-1.6 if side < 0 else 2.0) if act in ('wind', 'strike') else 0)
+        b.put(b.poly([(fx - 2.8, -2.6), (fx + 1.4, -3.2), (fx + 5.0, -1.4), (fx + 5.2, 0.2, 1), (fx - 3.0, 0.2, 1)]), BRICK, 0.60 if side > 0 else 0.46, soft=1.2, form=0.4, edge=0.9, cast=0.3); b.line([(fx + 0.4, -2.8), (fx + 0.8, -0.2)], 0.8, '#f0c890'); b.line([(fx - 2.4, -1.2), (fx + 4.6, -1.0)], 0.8, '#f0c890')
     def punch(px, py, rot, open_):       # two long jaws and a ring
         b.spin(px, py, rot)
         b.put(b.limb([(px - 5.0, py + 1.8, 1.1), (px + 2.0, py + 0.6, 1.2)]), STEEL, 0.44, soft=0.7, form=0.5, edge=0.95, cast=0.2); b.put(b.limb([(px - 5.0, py - 1.8, 1.1), (px + 2.0, py - 0.6, 1.2)]), STEEL, 0.60, soft=0.7, form=0.5, edge=0.95, cast=0.2)
@@ -171,43 +179,47 @@ def soatve(b, act, k):
         b.line([(lx - 2.0, ly + 2.6), (lx, ly), (lx + 2.0, ly + 2.6)], 0.8, '#8a93a0')
         b.put(b.poly([(lx - 2.6, ly + 2.4, 1), (lx + 2.6, ly + 2.4, 1), (lx + 3.4, ly + 4.0, 1), (lx - 3.4, ly + 4.0, 1)], False), GOLD, 0.5, soft=0.7, form=0.5, edge=1, cast=0.2); b.put(b.poly([(lx - 2.8, ly + 4.0, 1), (lx + 2.8, ly + 4.0, 1), (lx + 3.2, ly + 10.0, 1), (lx - 3.2, ly + 10.0, 1)], False), GLOW, 0.82, soft=1.4, form=0.1, edge=1, cast=0)
         b.put(b.ell(lx, ly + 7.4, 1.4, 2.0), GLOW, 1.0, soft=0.6, edge=0, cast=0); b.put(b.poly([(lx - 3.8, ly + 10.0, 1), (lx + 3.8, ly + 10.0, 1), (lx + 3.2, ly + 11.8, 1), (lx - 3.2, ly + 11.8, 1)], False), GOLD, 0.44, soft=0.7, form=0.5, edge=1, cast=0.3)
-    far = {'wind': (-8.6, 9.0), 'strike': (-9.6, 4.6), 'stun': (-3.8, -7.2)}.get(act, (-7.6 + r.s * 0.8, 11.0))
+    far = {'wind': (-10.0, 13.0), 'strike': (-12.0, 8.0)}.get(act, (-8.6 + r.s * 0.8, 17.6))
     if not deaf:
-        a = r.arm(-1, far, UNI, lum=0.38, bend=1.6, r=1.7, glove=GLOVE); lamp(a[0] - 0.4, a[1] + 1.0)
-    # a coat that reaches the knees, two rows of brass, everything buttoned
-    m = r.torso(UNI, 0.50, hem=9.6, flare=1.0, form=0.42, w=1.0, extra=[([(x + 0.6, n + 12), (x + 0.8 + sw, h + 10.4)], 1.0, -0.34)])
-    b.put(b.poly([(x - 1.6, n - 0.2), (x + 2.8, n - 0.2), (x + 0.8, n + 5.0)], False), CREAM, 0.72, soft=0.7, edge=0.7, cast=0.3); b.put(b.poly([(x + 0.0, n + 0.6, 1), (x + 1.4, n + 0.6, 1), (x + 1.8, n + 5.2, 1), (x + 0.7, n + 6.6, 1), (x - 0.4, n + 5.2, 1)], False), BRICK, 0.52, soft=0.5, edge=0.6, cast=0.2)
+        a = r.arm(-1, far, UNI, lum=0.36, bend=1.9, r=1.4, glove=GLOVE); lamp(a[0] - 0.4, a[1] + 1.0)
+    # the hump, then a coat that reaches the shins, everything buttoned
+    b.put(b.poly([(x - 5.6, n + 5.0), (x - 5.4, n + 0.4), (x - 2.6, n - 2.6), (x + 1.6, n - 3.0), (x + 4.8, n - 0.6), (x + 5.4, n + 4.0)]), UNI, 0.44, soft=2.4, form=0.5, edge=0.9, cast=0.3)
+    r.torso(UNI, 0.50, hem=11.0, flare=0.5, form=0.42, w=1.0, extra=[([(x + 0.6, n + 12), (x + 0.8 + sw, h + 11.4)], 1.0, -0.34)])
     for q in (-1, 1):
-        for i in range(4):
-            b.put(b.ell(x + 0.7 + q * 2.7, n + 7.4 + i * 3.4, 0.62, 0.62), GOLD, 0.68, soft=0.3, form=0.5, edge=0.5, cast=0.2)
-    for i in range(7):                    # the sash: every ticket he ever took, each with its hole
-        t = i / 6; tx, ty = lerp(x - 4.4, x + 5.2, t), lerp(n + 3.2, h + 1.0, t) + 1.4 * sin(t * pi)
-        b.spin(tx, ty, 58 + (i % 2) * 16); b.put(b.poly([(tx - 2.3, ty - 1.3, 1), (tx + 2.3, ty - 1.3, 1), (tx + 2.3, ty + 1.3, 1), (tx - 2.3, ty + 1.3, 1)], False), STUB, 0.74 - 0.06 * (i % 3), soft=0.5, form=0.3, edge=0.85, cast=0.45); b.put(b.ell(tx + 1.0, ty, 0.55, 0.55), SOOT, 0.05, soft=0.2, edge=0, cast=0); b.spin()
-    b.put(b.limb([(x - 4.9, h + 0.4, 1.0), (x, h + 0.9, 1.0), (x + 5.0, h + 0.3, 1.0)]), SOOT, 0.42, soft=0.8, form=0.4, edge=0.8, cast=0.3)
-    for q in (-1, 1):                     # epaulettes
-        b.put(b.poly([(x + 0.4 + q * 2.6, n + 0.8), (x + 0.4 + q * 6.0, n + 1.2), (x + 0.4 + q * 6.4, n + 3.0), (x + 0.4 + q * 3.0, n + 2.4)]), GOLD, 0.54, soft=0.7, form=0.5, edge=0.8, cast=0.3)
-    # the head: a high collar, a shadow, two round holes
-    b.put(b.poly([(hx - 4.3, hy + 3.4, 1), (hx + 4.9, hy + 3.4, 1), (hx + 4.4, hy + 7.0, 1), (hx - 3.6, hy + 7.0, 1)], False), UNI, 0.40, soft=0.9, form=0.4, edge=0.85, cast=0.4); b.line([(hx - 4.0, hy + 3.8), (hx + 4.6, hy + 3.8)], 0.7, '#cf9f3e')
-    b.put(b.poly([(hx - 5.0, hy - 5.0), (hx - 5.0, hy + 1.6), (hx - 2.8, hy + 5.2), (hx + 0.4, hy + 6.2), (hx + 3.6, hy + 5.2), (hx + 5.4, hy + 1.6), (hx + 5.4, hy - 5.0)]), Ramp('08060f 0f0c1a 1a1528 2a2440 3c3458 544a78'), 0.30, soft=2.0, form=0.4, edge=0.9, cast=0.4)
-    for e in (-2.2, 2.9):
+        for i in range(5):
+            b.put(b.ell(x + 0.9 + q * 2.2, n + 9.0 + i * 3.4, 0.6, 0.6), GOLD, 0.68, soft=0.3, form=0.5, edge=0.5, cast=0.2)
+    for i in range(8):                    # the sash: every ticket he ever took, each with its hole
+        t = i / 7; tx, ty = lerp(x - 3.8, x + 4.6, t), lerp(n + 3.4, h + 2.0, t) + 1.2 * sin(t * pi)
+        b.spin(tx, ty, 62 + (i % 2) * 16); b.put(b.poly([(tx - 2.1, ty - 1.2, 1), (tx + 2.1, ty - 1.2, 1), (tx + 2.1, ty + 1.2, 1), (tx - 2.1, ty + 1.2, 1)], False), STUB, 0.72 - 0.06 * (i % 3), soft=0.5, form=0.3, edge=0.85, cast=0.45); b.put(b.ell(tx + 0.9, ty, 0.55, 0.55), SOOT, 0.05, soft=0.2, edge=0, cast=0); b.spin()
+    b.put(b.limb([(x - 4.2, h + 0.4, 0.9), (x, h + 0.9, 0.9), (x + 4.3, h + 0.3, 0.9)]), SOOT, 0.42, soft=0.8, form=0.4, edge=0.8, cast=0.3)
+    for q in (-1, 1):                     # epaulettes, as high as the ears
+        b.put(b.poly([(x + 0.2 + q * 2.8, n - 1.2), (x + 0.2 + q * 5.6, n - 0.2), (x + 0.2 + q * 6.2, n + 2.0), (x + 0.2 + q * 3.4, n + 0.8)]), GOLD, 0.54, soft=0.7, form=0.5, edge=0.8, cast=0.3)
+    near = {'wind': (lerp(7.4, 9.6, k), lerp(9.0, -3.4, k)), 'strike': (13.4, 6.0) if k == 0 else (12.4, 9.0)}.get(act, (7.6 - r.s * 0.8, 16.4))
+    if not deaf:
+        a = r.arm(1, near, UNI, lum=0.52, bend=2.2 if act != 'wind' else 3.4, r=1.45, glove=GLOVE)
+    # the head, thrust forward: a high collar, a long shadow, two round holes
+    b.put(b.poly(at((-4.0, 4.0, 1), (4.6, 4.0, 1), (4.0, 8.2, 1), (-3.2, 8.2, 1)), False), UNI, 0.38, soft=0.9, form=0.4, edge=0.85, cast=0.5)
+    b.put(b.poly(at((-4.6, -5.0), (-4.7, 1.6), (-3.6, 6.6), (0.4, 9.6), (4.2, 6.6), (5.2, 1.6), (5.2, -5.0))), Ramp('08060f 0b0914 120e1e 1c172c 2c2540 40385c'), 0.24, soft=2.0, form=0.4, edge=0.9, cast=0.5)
+    for i, e in enumerate((-2.1, 2.8)):
+        ex, ey = hx + e * 0.86, hy + (3.6 if i else 3.0) * 0.86
         if deaf:
-            b.line([(hx + e - 1.3, hy + 0.9), (hx + e, hy + 0.1), (hx + e + 1.3, hy + 0.9)], 0.9, '#ffe9a8')
+            b.line([(ex - 1.2, ey + 0.5), (ex, ey - 0.2), (ex + 1.2, ey + 0.5)], 0.9, '#ffe9a8')
         else:
-            big = 1.75 if act in ('wind', 'strike') else 1.45
-            b.put(b.ell(hx + e, hy + 0.4, big, big), GLOW, 0.90, soft=0.4, form=0, edge=0, cast=0); b.put(b.ell(hx + e + 0.3, hy + 0.5, 0.5, 0.55), SOOT, 0.02, soft=0.2, edge=0, cast=0)
-    # the cap: high in front, a badge that is a hole too
-    b.put(b.poly([(hx - 5.4, hy - 3.6, 1), (hx - 8.2, hy - 8.4), (hx - 7.0, hy - 12.2), (hx - 1.0, hy - 13.8), (hx + 6.0, hy - 13.0), (hx + 9.2, hy - 9.6), (hx + 6.4, hy - 3.6, 1)]), UNI, 0.56, soft=2.4, form=0.46, fall=0.14, edge=0.95, cast=0.4, folds=[([(hx - 6.6, hy - 8.0), (hx + 0.4, hy - 7.2), (hx + 7.4, hy - 8.2)], 0.8, -0.16)])
-    b.put(b.limb([(hx - 5.6, hy - 4.4, 1.3), (hx + 0.4, hy - 3.9, 1.4), (hx + 6.4, hy - 4.4, 1.3)]), BRICK, 0.56, soft=0.7, form=0.4, edge=0.8, cast=0.3)
-    b.put(b.poly([(hx - 5.8, hy - 3.4), (hx + 0.6, hy - 3.6), (hx + 7.2, hy - 3.4), (hx + 8.6, hy - 1.4), (hx + 4.0, hy - 1.7), (hx + 0.4, hy - 1.9), (hx - 4.0, hy - 1.7), (hx - 7.4, hy - 1.5)]), SOOT, 0.44, soft=1.0, form=0.6, edge=1, cast=0.7)
-    b.put(b.ell(hx + 0.6, hy - 8.4, 2.3, 2.3), GOLD, 0.64, soft=0.8, form=0.5, edge=0.95, cast=0.4); b.put(b.ell(hx + 0.6, hy - 8.4, 1.0, 1.0), SOOT, 0.04, soft=0.3, edge=0.4, cast=0)
+            big = 1.25 if act in ('wind', 'strike') else 1.05
+            b.put(b.ell(ex, ey, big, big), GLOW, 0.96, soft=0.3, form=0, edge=0, cast=0)
+            if big < 1.2:
+                b.line([(ex, ey + 1.0), (ex + (0.4 if i else -0.2), ey + 3.4)], 0.5, '#6a5a3a', 0.9)      # the light runs down
+    # the cap: high in front, pulled low, a badge that is a hole too
+    b.put(b.poly(at((-5.2, -3.0, 1), (-7.8, -8.0), (-6.6, -12.0), (-0.6, -13.8), (6.4, -13.0), (9.0, -9.4), (6.2, -3.0, 1))), UNI, 0.54, soft=2.4, form=0.46, fall=0.14, edge=0.95, cast=0.4, folds=[(at((-6.4, -7.8), (0.4, -7.0), (7.2, -8.0)), 0.8, -0.16)])
+    b.put(b.limb([(hx - 4.7, hy - 3.5, 1.1), (hx + 0.4, hy - 3.0, 1.2), (hx + 5.4, hy - 3.5, 1.1)]), BRICK, 0.56, soft=0.7, form=0.4, edge=0.8, cast=0.3)
+    b.put(b.poly(at((-5.8, -3.0), (0.6, -3.2), (7.2, -3.0), (9.0, 0.0), (4.4, 0.1), (0.4, -0.2), (-4.0, -0.1), (-7.4, -0.2))), SOOT, 0.42, soft=1.0, form=0.6, edge=1, cast=0.8)
+    b.put(b.ell(hx + 0.5, hy - 7.0, 2.0, 2.0), GOLD, 0.64, soft=0.8, form=0.5, edge=0.95, cast=0.4); b.put(b.ell(hx + 0.5, hy - 7.0, 0.9, 0.9), SOOT, 0.04, soft=0.3, edge=0.4, cast=0)
     if deaf:                              # hands over where the ears would be
         for q in (-1, 1):
-            r.arm(q, (hx - x + q * 6.0 + (0.6 if q > 0 else 0), hy - r.sh + 0.4), UNI, lum=0.46 if q < 0 else 0.54, bend=3.6, r=1.7, glove=GLOVE)
+            r.arm(q, (hx - x + q * 5.4 + (0.6 if q > 0 else 0), hy - r.sh + 1.4), UNI, lum=0.44 if q < 0 else 0.54, bend=5.0, r=1.4, glove=GLOVE)
         return
-    near = {'wind': (lerp(6.8, 8.6, k), lerp(5.0, -8.4, k)), 'strike': (12.4, 2.4) if k == 0 else (11.4, 5.0)}.get(act, (6.8 - r.s * 0.8, 9.4))
-    rot = {'wind': lerp(20, -84, k), 'strike': 8 if k == 0 else 30}.get(act, 62)
-    a = r.arm(1, near, UNI, lum=0.52, bend=1.9 if act != 'wind' else 3.0, r=1.75, glove=GLOVE)
-    punch(a[0], a[1], rot, {'wind': k, 'strike': 0.0}.get(act, 0.25)); b.put(b.ell(a[0], a[1], 1.7, 1.6), GLOVE, 0.74, soft=0.7, form=0.4, edge=0.9, cast=0.3)
+    rot = {'wind': lerp(20, -80, k), 'strike': 8 if k == 0 else 30}.get(act, 70)
+    punch(a[0], a[1], rot, {'wind': k, 'strike': 0.0}.get(act, 0.25)); b.put(b.ell(a[0], a[1], 1.6, 1.5), GLOVE, 0.74, soft=0.7, form=0.4, edge=0.9, cast=0.3)
 
 
 PEOPLE = [sao, saodai, bena, khacha, khachb]
