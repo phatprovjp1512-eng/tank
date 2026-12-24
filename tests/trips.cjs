@@ -2,11 +2,11 @@
 // over the wire as dist/network.js sends them, the guests read, vote and work through their own link.
 // Fails if a trip never ends, is lost, a frame is refused, or a guest sees something the host does not.
 //   node tests/trips.cjs                    all 17, two people (about a minute and a half, four at a time)
-//   node tests/trips.cjs tau:4 dao vua:3    these, with so many people; ANSWER=1 takes the second answer everywhere
+//   node tests/trips.cjs tau:4 dao:8 vua:3  these, with so many people; ANSWER=1 takes the second answer everywhere
 'use strict';
 const {spawn} = require('child_process'), path = require('path');
 global.window = {addEventListener() {}, removeEventListener() {}};
-for (const f of ['wire', 'network', 'engine', 'bosses', 'talents', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'tales', 'tales-light', 'hunts']) require(path.join(__dirname, '../dist', f + '.js'));
+for (const f of ['wire', 'network', 'engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight']) require(path.join(__dirname, '../dist', f + '.js'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function play(id, people) {
@@ -15,22 +15,29 @@ async function play(id, people) {
   const join = l => new window.Net((type, data) => { l[type] = data; if (type === 'state') l.frames = (l.frames || 0) + 1; if (type === 'act') l.hears?.(data); });
   const at = {}, host = join(at), code = host.host('Host', 'red'), guests = [], seen = [];
   host.setMode('explore'); host.setQuest(id);
-  for (let k = 1; k < people; k++) { const l = {}, g = join(l); g.join(code, 'Guest ' + k, ['green', 'hunter', 'blade'][k - 1]); guests.push(g); seen.push(l); await wait(60); }
+  for (let k = 1; k < people; k++) { const l = {}, g = join(l); g.join(code, 'Guest ' + k, ['green', 'hunter', 'blade', 'engineer', 'puppeteer', 'knight', 'chakram'][k - 1]); guests.push(g); seen.push(l); await wait(60); }
+  // A story in several parts goes on in the same room: the host opens the next chapter, everybody follows.
+  let part = 0, bag = {}, total = 0, frames = 0, weight = 0, read = '', s, t;
+  for (let page = 0; page < 9; page++) {
+  const q = Quests.at(id, part); host.part = part;
   if (!host.start(1)) throw Error('the room does not start'); await wait(40);
+  if (at.start.part !== part) bad('chapter ' + at.start.part + ' instead of ' + part); seen.forEach((l, i) => { if (l.start.part !== part || l.start.quest !== id) bad('guest ' + (i + 1) + ' goes to chapter ' + l.start.part); });
   const info = at.start, side = q.kind === 'drop' ? 'hoi' : 'hero', HE = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   const roster = [...info.names.map((name, i) => ({name, bot: false, tankId: info.tanks[i], team: side})), ...info.crew.map(id => ({name: id, bot: true, tankId: id, team: side}))];
-  if (roster.length !== Math.max(Quests.needOf(id), people)) bad('a party of ' + roster.length);
-  if (q.kind === 'drop') for (let k = 0; roster.length < 20; k++) roster.push({name: 'B' + k, bot: true, tankId: HE[k % 8], team: 'd' + (1 + (k >> 2))});
-  const e = new Engine(roster, 1, 0, q.kind === 'drop' ? {mode: 'royale', cols: 200, rows: 100, zone: true, roundTime: 420, target: 1, lobby: 6, story: id, learn: false} : {mode: 'explore', trip: {quest: id}, learn: false, target: q.kind === 'dungeon' ? 3 : 1});
-  const t = Tale.attach(e, id), s = e.state; t.early = q.kind === 'drop'; s.tale.quest = id;
+  if (roster.length !== Math.max(Quests.needOf(id), q.seats || 0, people)) bad('a party of ' + roster.length);
+  if (q.kind === 'drop') for (let k = 0; roster.length < 20; k++) roster.push({name: 'B' + k, bot: true, tankId: HE[k % 8], team: 'd' + (1 + k % 4)});
+  const e = new Engine(roster, 1, 0, q.kind === 'drop' ? {mode: 'royale', cols: 200, rows: 100, zone: true, roundTime: 600, target: 1, lobby: 0, drop: true, story: id, learn: false} : {mode: 'explore', trip: {quest: id, part, bag}, learn: false, target: q.kind === 'dungeon' ? 3 : 1});
+  t = Tale.attach(e, id, part, bag); s = e.state; t.early = q.kind === 'drop'; s.tale.quest = id;
   at.hears = d => { if (d.k === 'use') t.use2(d.index); else t.next(d.k === 'pick' ? d.v : -1, d.index, d.n); };
   // A bot's hands move the people; for the story they stay people, who press their own keys.
   const tick = e.tick.bind(e); e.tick = (dt, inp) => { for (let i = 0; i < people; i++) s.players[i].bot = true; tick(dt, inp); for (let i = 0; i < people; i++) s.players[i].bot = false; };
-  const look = v => ({goal: v.tale.goal, line: v.tale.line?.text, ask: v.tale.ask?.text, bark: v.tale.bark?.text, folk: v.tale.folk.length, spots: v.tale.spots.length, things: v.dg?.trek?.things.length, wards: v.dg?.trek?.wards.length, ground: v.terrain, players: v.players.length,
+  // What a hero carries: the blanks stay at home (Wire.slim), a guest has to have them all the same.
+  const KIT = ['alive', 'down', 'pick', 'air', 'power', 'swift', 'skillTime', 'shadowTime', 'dashLeft', 'guard', 'orbit', 'swing', 'invuln', 'reload', 'help', 'combo', 'cleave'], kit = p => KIT.map(k => typeof p[k] === 'number' ? Math.round(p[k] * 1000) / 1000 : p[k] || 0).join();
+  const look = v => ({kit: v.players.filter(p => p.tankId !== 'mob').map(kit).join(' '), goal: v.tale.goal, line: v.tale.line?.text, ask: v.tale.ask?.text, bark: v.tale.bark?.text, page: v.tale.page, lids: Math.round((v.tale.lids || 0) * 20), clues: v.tale.clues || 0, pic: v.tale.line?.pic || '', rank: v.tale.rank || '', plates: v.tale.plates?.list.length || 0, folk: v.tale.folk.length, spots: v.tale.spots.length, things: v.dg?.trek?.things.length, wards: v.dg?.trek?.wards.length, ground: v.terrain, players: v.players.length,
     mobs: v.players.map((p, i) => p.alive && p.tankId === 'mob' ? [i, p.kind, p.mood || 0, p.hero || '', p.alias?.name || ''].join() : '').filter(Boolean).join(' ')});
   const bytes = [], T0 = Date.now(); let clock = 0, frame = 0, lost = 0, len = 0;
   for (const g of guests.slice(0, 1)) { const take = g.receive.bind(g); g.receive = (l, body) => { len += body.length; take(l, body); }; }
-  while (s.phase !== 'end' && clock < 800 && Date.now() - T0 < 100000 && lost < 20) {
+  while (s.phase !== 'end' && !s.tale.onto && clock < 800 && Date.now() - T0 < 100000 && lost < 20) {
     e.step(1 / 30, []); clock += 1 / 30; frame++;
     if (frame % 9 === 0) for (let i = 0; i < people; i++) { const k = Tale.within(s, i); if (k >= 0 && s.tale.spots[k].main) { if (i) guests[i - 1].sendAct('use'); else t.use2(0); } }
     // Something only people do (a cannon to load): whoever is near walks over.
@@ -45,11 +52,15 @@ async function play(id, people) {
     seen.forEach((l, i) => { if ((l.frames || 0) === before[i]) { lost++; bad('frame refused at ' + clock.toFixed(1) + ' s by guest ' + (i + 1)); return; } const got = look(l.state); for (const k in want) if (want[k] !== got[k] && !(k === 'players')) bad(k + ' at ' + clock.toFixed(1) + ' s: ' + String(want[k]).slice(0, 70) + ' | ' + String(got[k]).slice(0, 70)); });
     bytes.push(len);
   }
-  const won = q.kind === 'drop' ? s.phase === 'end' : s.dg.result === 'thang', mean = Math.round(bytes.reduce((n, v) => n + v, 0) / (bytes.length || 1));
-  if (s.phase !== 'end') bad('never ends: ' + s.tale.goal); else if (!won) bad('lost: ' + s.dg?.result);
-  if (mean > (q.kind === 'drop' ? 18000 : 8000)) bad('frames of ' + mean + ' bytes');
+  const mean = Math.round(bytes.reduce((n, v) => n + v, 0) / (bytes.length || 1)); total += clock; frames += bytes.length; weight = Math.max(weight, mean);
+  if (mean > (q.kind === 'drop' ? 18000 : 8000)) bad('frames of ' + mean + ' bytes' + (q.parts ? ' in chapter ' + (part + 1) : ''));
+  if (q.parts) read += ' ' + (part + 1) + ':' + Math.round(clock) + 's';
+  if (s.tale.onto) { part = s.tale.onto - 1; bag = Saga.clean(JSON.parse(JSON.stringify(t.bag))); await wait(20); if (page === 8) bad('the chapters go round in circles'); continue; }
+  if (s.phase !== 'end') bad('never ends: ' + s.tale.goal); else if (s.dg?.result !== 'thang') bad('lost: ' + s.dg?.result);
+  if (q.parts && !process.env.ANSWER && !s.tale.whole) bad('the truth is not told');
+  break; }
   host.close(); guests.forEach(g => g.close());
-  console.log((faults.length ? 'FAIL ' : 'ok   ') + id.padEnd(6) + people + ' people · ' + Math.floor(clock / 60) + ':' + String(Math.floor(clock % 60)).padStart(2, '0') + (s.tale.way ? ' · way ' + s.tale.way : '') + ' · ' + bytes.length + ' frames, mean ' + mean + ' bytes' + faults.map(m => '\n     ' + m).join(''));
+  console.log((faults.length ? 'FAIL ' : 'ok   ') + id.padEnd(6) + people + ' people · ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') + (s.tale.way ? ' · way ' + s.tale.way : '') + (read && ' · chapters' + read) + ' · ' + frames + ' frames, mean ' + weight + ' bytes' + faults.map(m => '\n     ' + m).join(''));
   process.exit(faults.length ? 1 : 0);
 }
 

@@ -2,11 +2,10 @@
 // The boards and counters of the inn as HTML, and the receipt after a run. Nothing here changes the
 // journey: buttons carry data-do="..." and app.js does it. See camp.js, journey.js.
 (() => {
-const {TALENTS, MEALS, TIERS, PAIRS} = DungeonTalents, {DEFS, FLOORS, DEEDS} = DungeonBosses, J = Journey;
-const NAMES = {bep: 'Bác Bếp Mập', tho: 'Cô Thợ Rèn', thu: 'Thằng Bé Chăn Thú'}, HOME = {bep: 'Bếp đỏ lửa lại: ăn một món trước khi đi.', tho: 'Xưởng mở cửa: rèn Tài Lẻ mới bằng Đồng Cổ.', thu: 'Chuồng thú mở cửa: nuôi một con đi theo bạn.'};
+const {MEALS, TIERS} = DungeonPrep, {DEFS, FLOORS, DEEDS} = DungeonBosses, J = Journey;
+const NAMES = {bep: 'Bác Bếp Mập', tho: 'Cô Thợ Rèn', thu: 'Thằng Bé Chăn Thú'}, HOME = {bep: 'Bếp đỏ lửa lại: ăn một món trước khi đi.', tho: 'Lò rèn đỏ lửa lại. Ghé xưởng nói chuyện với cô ấy.', thu: 'Chuồng thú mở cửa: nuôi một con đi theo bạn.'};
 const url = (key, make) => cache[key] ??= (make()?.toDataURL() || ''), cache = {};
 const pic = (src, cls = '') => src ? '<img alt="" class="px ' + cls + '" src="' + src + '">' : '';
-const icon = id => pic(Arena.talentIcon(id));
 const trophy = (kind, stone) => pic(url('t' + kind + stone, () => Arena.camp.statue(kind, stone)?.el), 'boss');
 const thing = name => pic(url('d' + name, () => Arena.camp.thing(name)?.el));
 function sheetCell(key, id, col) {
@@ -77,11 +76,11 @@ function levels(j) {
 
 function bosses(j) {
   return '<div class="inn-grid two">' + J.BOSSES.map(id => {
-    const m = j.met[id], d = DEFS[id], floor = FLOORS.findIndex(p => p.includes(id)) + 1, relics = Object.values(TALENTS).filter(t => t.boss === id);
-    if (!m) return card(trophy(id, true), '???', 'Ở tầng ' + floor + '. Chưa ai gặp mà về kể lại.', '', 'dim');
+    const m = j.met[id], d = DEFS[id], floor = FLOORS.findIndex(p => p.includes(id)) + 1;
+    if (!m) return card(trophy(id, true), '???', 'Ở tầng ' + floor + '. Bạn chưa gặp.', '', 'dim');
     const medals = '<span class="medals">' + DEEDS.slice(1).map((q, k) => '<i class="' + (m.bits >> k + 1 & 1 ? 'on' : '') + '" title="' + q.name + ': ' + q.text + '">' + q.name + '</i>').join('') + '</span>';
     return card(trophy(id, !m.won), d.name + ' <small>' + d.title + '</small>', '<b class="tip">Bài:</b> ' + d.tip,
-      (m.won ? '<p class="note">Hạ ' + m.won + ' lần · nhanh nhất ' + mmss(m.secs) + '</p>' + medals + '<p class="note">Di vật: ' + relics.map(t => '<b>' + t.name + '</b>').join(', ') + '</p>' : '<p class="note bad">Tầng ' + floor + ' · gặp ' + m.seen + ' lần, chưa hạ được</p>'));
+      (m.won ? '<p class="note">Hạ ' + m.won + ' lần · nhanh nhất ' + mmss(m.secs) + '</p>' + medals : '<p class="note bad">Tầng ' + floor + ' · gặp ' + m.seen + ' lần, chưa hạ được</p>'));
   }).join('') + '</div><p class="note">' + DEEDS.slice(1).map(q => '<b>' + q.name + '</b>: ' + q.text.toLowerCase()).join(' · ') + '</p>';
 }
 
@@ -98,13 +97,6 @@ function kitchen(j) {
     const open = J.mealOpen(j, id), on = j.meal === id;
     return card(dish(id), m.name, '<b class="good">' + m.good + '</b><br><b class="bad">' + m.bad + '</b>', open ? '<button type="button" data-do="an" data-id="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Đang chọn' : 'Ăn món này') + '</button>' : buy(j, 'mon', id, m.cost), (on ? 'on' : '') + ' plain');
   }).join('') + '</div>';
-}
-
-function forge(j) {
-  const list = Object.keys(TALENTS).filter(id => TALENTS[id].cost);
-  return purse(j) + '<p>Rèn xong thì Tài Lẻ đó có thể xuất hiện dưới hầm. Thêm cách chơi, không thêm máu.</p><div class="inn-grid two">' + list.map(id => { const t = TALENTS[id], got = j.open.includes(id), mates = PAIRS.filter(p => p.includes(id)).map(p => TALENTS[p[0] === id ? p[1] : p[0]].name);
-    return card(icon(id), t.name, t.text + (mates.length ? '<br><small>Hợp với ' + mates.join(', ') + '</small>' : ''), got ? '<em class="done">Đã rèn</em>' : buy(j, 'tai', id, t.cost), got ? 'on' : ''); }).join('') + '</div>' +
-    '<h3>Sổ tay: những cặp hợp nhau</h3><div class="pairs">' + PAIRS.map(([a, b, name]) => '<span title="' + TALENTS[a].name + ' + ' + TALENTS[b].name + '">' + icon(a) + icon(b) + '<b>' + name + '</b></span>').join('') + '</div>';
 }
 
 function pets(j) {
@@ -138,8 +130,9 @@ function receipt(r, j) {
   return tidings(r.news) + '<div class="receipt"><section><h3>Đồng Cổ mang về</h3><ul>' + (lines || '<li><span>Chưa dọn được phòng nào</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section><section><h3>Việc đang làm</h3><div class="jobs">' + goals + '</div></section></div>' + next;
 }
 // ---- Hội Thợ Săn: the desk of Cô Mận, a job in full, the gate, the slip after a trip ------------------
-const LOOK = {ho: ['#7fc0b0', '#3a6a5a'], mui: ['#8a98c8', '#2a3a68'], dong: ['#e0b860', '#6a8a3a'], rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633'], nhot: ['#8c86c0', '#bf5c84'], duong: ['#7aa858', '#5a4a30'], bien: ['#3d7fb0', '#102650'], lang: ['#d08a50', '#3a2e50'], phu: ['#4a5a8a', '#1b1a2c'], guong: ['#7a70b8', '#171332'], ham: ['#6a5a78', '#1c1630'], dao: ['#8fd0e8', '#3f8a5a']};
-const R_ = q => Quests.RANKS[q.rank], look = q => { const [a, b] = LOOK[q.land || q.id]; return '--rank:' + R_(q).color + ';--a:' + a + ';--b:' + b; };
+const LOOK = {ho: ['#7fc0b0', '#3a6a5a'], mui: ['#8a98c8', '#2a3a68'], dong: ['#e0b860', '#6a8a3a'], rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633'], nhot: ['#8c86c0', '#bf5c84'], duong: ['#7aa858', '#5a4a30'], bien: ['#3d7fb0', '#102650'], lang: ['#d08a50', '#3a2e50'], phu: ['#4a5a8a', '#1b1a2c'], guong: ['#7a70b8', '#171332'], ham: ['#6a5a78', '#1c1630'], nhakhach: ['#f2b880', '#b0586a']};
+// A story in parts looks like the job it pretends to be, until somebody has told it to the end (quests.js: seen).
+const R_ = q => Quests.RANKS[q.rank], sealOf = q => q.rank === 'X' ? '?' : q.rank, look = q => { const [a, b] = LOOK[q.land || q.id]; return '--rank:' + R_(q).color + ';--a:' + a + ';--b:' + b; };
 const artOf = q => q.kind === 'hunt' ? trophy(q.boss, false) : '<canvas width="64" height="64" data-face="' + q.face.join() + (q.shade ? ',1' : '') + '"></canvas>';
 // Pictures of people cannot go through innerHTML: fill them in once the panel is up.
 const faces = root => { for (const el of root.querySelectorAll('canvas[data-face]')) { const [sheet, kind, shade] = el.dataset.face.split(','); TaleUI.show(el, TaleUI.portrait([sheet, kind], !!shade, kind)); } };
@@ -147,62 +140,83 @@ const words = (html, on = true) => { let k = 0; return on ? html.split(/(<[^>]+>
 const talk = (html, shade) => '<div class="talk"><canvas width="64" height="64" data-face="f,man' + (shade ? ',1' : '') + '"></canvas><div class="bubble" id="man-says">' + html + '</div></div>';
 const LEVEL = {B: 'việc nhẹ', A: 'coi chừng', S: 'nguy hiểm'};
 // So many heads: solid for the ones a job needs.
-const heads = n => '<i class="heads">' + '<b></b>'.repeat(n) + '</i>', needs = R => R.need > 1 ? 'cần ' + R.need + ' người' : 'một mình cũng được';
+const heads = n => '<i class="heads">' + '<b></b>'.repeat(n) + '</i>', needs = R => R.need > 1 ? 'từ ' + R.need + ' người' : 'một mình cũng được';
+// The most a trip takes: said wherever the least is said, so a big party knows it can come whole.
+const upTo = n => n + ' tới ' + Quests.PARTY + ' người';
 function jobCard(j, q, k) {
   const G = j.guild, on = j.quest === q.id, done = G.done.includes(q.id);
-  return '<button type="button" class="job-card' + (on ? ' on' : '') + '" data-job="' + q.id + '" style="--k:' + k + ';' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + R_(q).pay + ' Đồng Cổ</small><small class="crowd">' + heads(R_(q).need) + needs(R_(q)) + '</small></span><b class="seal">' + q.rank + '</b>' + (on ? '<i class="stamp" style="border-color:#2b8a3e;color:#2b8a3e">ĐANG NHẬN</i>' : done ? '<i class="stamp">XONG</i>' : '') + '</button>';
+  return '<button type="button" class="job-card' + (on ? ' on' : '') + '" data-job="' + q.id + '" style="--k:' + k + ';' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + R_(q).pay + ' Đồng Cổ</small><small class="crowd">' + heads(q.seats || R_(q).need) + (q.seats ? 'vé từ ' + q.seats + ' người' : needs(R_(q))) + '</small></span><b class="seal">' + sealOf(q) + '</b>' + (on ? '<i class="stamp" style="border-color:#2b8a3e;color:#2b8a3e">ĐANG NHẬN</i>' : done ? '<i class="stamp">XONG</i>' : '') + '</button>';
 }
 // The jobs somebody can take now, ids: today's, the one already held, the purple one once it can be read.
 function jobsOf(j) {
-  const G = j.guild, ids = G.all ? Quests.LIST.map(q => q.id) : Quests.today();
+  const G = j.guild, ids = G.all ? Quests.LIST.map(q => q.id) : Quests.board(G);
   if (!G.all && G.shards.length >= Quests.NEED) ids.push('guong');
   if (j.quest && !ids.includes(j.quest)) ids.unshift(j.quest);
   return ids;
 }
 // In a room of friends: the job of the whole party; the host taps it for the others there are.
 function roomJob(j, id, host, open) {
-  const q = Quests.get(id), R = R_(q), tag = host ? 'button type="button" id="room-job"' : 'div';
-  return '<' + tag + ' class="job-card room' + (open ? ' open' : '') + '" style="' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + ' · ' + R.word + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + (R.need > 1 ? 'cần đủ ' + R.need + ' người, thiếu thì thợ săn máy đi thay' : 'từ 1 người') + '</small></span><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b>' + (host ? '<i class="more">' + (open ? 'Đóng' : 'Đổi việc') + '</i>' : '') + '</' + tag.split(' ')[0] + '>' +
-    (open ? '<div class="job-list">' + jobsOf(j).map(Quests.get).map(o => '<button type="button" data-job="' + o.id + '"' + (o === q ? ' class="on"' : '') + ' style="' + look(o) + '"><b class="seal">' + (o.rank === 'X' ? '?' : o.rank) + '</b><span><strong>' + o.title + '</strong><small>' + o.type + ' · ' + o.time + '</small></span></button>').join('') + '</div>' : '');
+  const q = Quests.seen(id, j.guild), R = R_(q), tag = host ? 'button type="button" id="room-job"' : 'div';
+  return '<' + tag + ' class="job-card room' + (open ? ' open' : '') + '" style="' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + ' · ' + R.word + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + (q.seats ? 'vé cho ' + upTo(q.seats) + ', thiếu thì thợ săn máy đi thay' : R.need > 1 ? upTo(R.need) + ', thiếu thì thợ săn máy đi thay' : upTo(1)) + '</small></span><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b>' + (host ? '<i class="more">' + (open ? 'Đóng' : 'Đổi việc') + '</i>' : '') + '</' + tag.split(' ')[0] + '>' +
+    (open ? '<div class="job-list">' + jobsOf(j).map(i => Quests.seen(i, j.guild)).map(o => '<button type="button" data-job="' + o.id + '"' + (o.id === id ? ' class="on"' : '') + ' style="' + look(o) + '"><b class="seal">' + (o.rank === 'X' ? '?' : o.rank) + '</b><span><strong>' + o.title + '</strong><small>' + o.type + ' · ' + o.time + '</small></span></button>').join('') + '</div>' : '');
+}
+// What ties the jobs together (Quests.THREADS): the ones you have seen both ends of, and where a loose end hangs.
+function ties(j) {
+  const G = j.guild, ways = G.ways || {}, got = Quests.threads(G), T = Quests.THREADS, name = id => Quests.seen(id, G).title; if (!Object.keys(ways).length) return '';
+  const loose = T.filter(o => !got.includes(o) && (o[0] in ways || o[1] in ways)).map(([a, b]) => a in ways ? a : b).filter((id, k, all) => all.indexOf(id) === k).slice(-3);
+  return '<details class="ties"><summary>Sổ mối nối <b>' + got.length + '/' + T.length + '</b><small>việc này dính với việc kia chỗ nào</small></summary><ul>' + got.map(([a, b, text]) => '<li><em>' + name(a) + ' <i></i> ' + name(b) + '</em>' + text + '</li>').join('') +
+    loose.map(id => '<li class="loose"><em>' + name(id) + ' <i></i> ?</em>' + (got.length ? 'Còn dính với một việc nữa, chưa rõ việc nào.' : 'Có chi tiết dính với một việc khác. Làm thêm vài việc sẽ rõ.') + '</li>').join('') + '</ul></details>';
 }
 // first: she has not read today's list to you yet: word by word, card by card.
 function counter(j, first) {
-  const G = j.guild, ids = G.all ? Quests.LIST.filter(q => q.rank !== 'X').map(q => q.id) : Quests.today(), jobs = ids.map(Quests.get), left = jobs.filter(q => !G.done.includes(q.id)).length, n = G.shards.length, open = n >= Quests.NEED || G.all; let k = 0;
-  const hello = first ? 'Chào bạn! Nhiệm vụ của ngày hôm nay, <b>' + Quests.dayName() + '</b>, là…' : !left ? 'Bạn làm hết việc hôm nay rồi đó! Muốn đi lại việc nào thì em vẫn mở cổng.' : j.quest ? 'Bạn đang nhận “<b>' + Quests.get(j.quest).title + '</b>”. Muốn đổi việc khác thì cứ chọn.' : 'Hôm nay còn <b>' + left + '</b> việc. Rê vào việc nào em đọc việc đó.';
+  const G = j.guild, ids = G.all ? Quests.LIST.filter(q => q.rank !== 'X').map(q => q.id) : Quests.board(G), jobs = ids.map(i => Quests.seen(i, G)), left = jobs.filter(q => !G.done.includes(q.id)).length, n = G.shards.length, open = n >= Quests.NEED || G.all; let k = 0;
+  const hello = first ? 'Chào bạn. Nhiệm vụ của ngày hôm nay, <b>' + Quests.dayName() + '</b>, là:' : !left ? 'Bạn làm hết việc hôm nay rồi. Muốn đi lại việc nào thì tôi vẫn mở cổng.' : j.quest ? 'Bạn đang nhận “<b>' + Quests.seen(j.quest, G).title + '</b>”. Muốn đổi thì chọn việc khác.' : 'Hôm nay còn <b>' + left + '</b> việc. Chọn tờ nào tôi đọc tờ đó.';
   const missing = Object.keys(Quests.SHARDS).filter(id => !G.shards.includes(id)), rumour = missing[(new Date().getDate() + n) % missing.length], X = Quests.get('guong');
   return '<div class="desk">' + talk(words(hello, first)) +
-    '<div class="board">' + ['B', 'A', 'S'].map(r => '<div class="col" style="--rank:' + Quests.RANKS[r].color + '"><h3>' + Quests.RANKS[r].name + '<small>' + LEVEL[r] + ' · ' + (r === 'S' ? 'đủ ' : 'từ ') + Quests.RANKS[r].need + ' người <i class="gate-dot"></i>' + '</small></h3>' + jobs.filter(q => q.rank === r).map(q => jobCard(j, q, first ? 1 + k++ : 0)).join('') + '</div>').join('') +
+    '<div class="board">' + ['B', 'A', 'S'].map(r => '<div class="col" style="--rank:' + Quests.RANKS[r].color + '"><h3>' + Quests.RANKS[r].name + '<small>' + LEVEL[r] + ' · ' + 'từ ' + Quests.RANKS[r].need + ' người <i class="gate-dot"></i>' + '</small></h3>' + jobs.filter(q => Quests.get(q.id).rank === r).map(q => jobCard(j, q, first ? 1 + k++ : 0)).join('') + '</div>').join('') +
     '<button type="button" class="job-card secret" data-job="guong"' + (open ? '' : ' data-shut="1"') + ' style="--k:' + (first ? 2 + k : 0) + ';' + look(X) + '"><span class="art">' + (open ? artOf(X) : '<b style="font-size:1.9rem;color:#c08bff">?</b>') + '</span><span><em>Bí mật · cổng tím</em><strong>' + (open ? X.title : '? ? ?') + '</strong><small>' +
-      (open ? 'Ba mảnh thư ghép lại rồi. Chữ này… giống chữ em.' : 'Cần ba mảnh thư tím' + (rumour ? '. Nghe đồn có một mảnh ' + Quests.SHARDS[rumour] + '.' : '.')) + '</small></span><span class="shards">' + [0, 1, 2].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span></button></div>' +
+      (open ? 'Ba mảnh thư ghép khớp rồi. Nét chữ này là của tôi, mà tôi không viết.' : 'Cần ba mảnh thư tím' + (rumour ? '. Nghe đồn có một mảnh ' + Quests.SHARDS[rumour] + '.' : '.')) + '</small></span><span class="shards">' + [0, 1, 2].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span></button></div>' + ties(j) +
     '<div class="foot-row"><label><input type="checkbox" id="all-jobs"' + (G.all ? ' checked' : '') + '>Mở hết ' + Quests.LIST.length + ' việc (để thử), kể cả việc bí mật</label>' + purse(j) + '</div></div>';
 }
 // At the gate: who is coming. me: your hero; crew: the others, ids; name(id).
 function party(j, id, me, crew, name) {
-  const q = Quests.get(id), R = R_(q), have = 1 + crew.length, short = Math.max(0, R.need - have), all = [me, ...crew], rest = Camp.ORDER.filter(h => h !== me);
-  const says = short ? 'Việc cấp ' + (q.rank === 'X' ? 'này' : q.rank) + ' phải đủ <b>' + R.need + '</b> người cổng mới mở hết. ' + (short === R.need - 1 ? 'Rủ ai, hay để em gọi giùm?' : 'Còn thiếu <b>' + short + '</b> người nữa thôi.') :
-    q.rank === 'X' ? 'Đi… cẩn thận nha. Em chờ. Cả hai đứa em chờ.' : R.need === 1 && have === 1 ? 'Việc này một mình cũng làm được. Buồn thì rủ thêm người cho vui.' : 'Đủ người rồi đó! ' + {B: 'Đi sớm về sớm nha.', A: 'Hai người nhớ đứng gần nhau nha.', S: 'Cái này em lo thiệt đó. Nhớ kéo nhau về đủ.'}[q.rank];
+  const q = Quests.seen(id, j.guild), R = Quests.RANKS[Quests.get(id).rank], have = 1 + crew.length, short = Math.max(0, R.need - have), all = [me, ...crew], rest = Camp.ORDER.filter(h => h !== me);
+  const says = short ? 'Việc cấp ' + (q.rank === 'X' ? 'này' : q.rank) + ' phải đủ <b>' + R.need + '</b> người cổng mới mở hết. ' + 'Còn thiếu <b>' + short + '</b> người' + (short === R.need - 1 ? ', bạn tự rủ hoặc tôi gọi giúp.' : '.') :
+    q.rank === 'X' ? 'Đi cẩn thận. Tôi ngồi ở bàn này tới khi mấy bạn về đủ.' : q.seats && have < q.seats ? 'Vé này ít nhất <b>' + q.seats + '</b> người mới bay. Thiếu thì hãng bay tự xếp người ngồi cho đủ. Họ ghi rõ chỗ đó.' : R.need === 1 && have === 1 ? 'Việc này đi một mình cũng được. Muốn rủ thêm thì chọn ở dưới.' : 'Đủ người rồi. ' + {B: 'Xong việc thì về bàn này tôi ghi sổ.', A: 'Đi sát nhau, đừng để ai lạc.', S: 'Việc này nguy hiểm thật. Đi mấy người thì về mấy người.'}[Quests.get(id).rank];
   const seat = k => { const h = all[k], must = k < R.need; return '<div class="seat' + (h ? ' on' : must ? ' must' : '') + '">' + (h ? '<canvas width="64" height="64" data-face="h,' + h + '"></canvas><strong>' + name(h) + '</strong><small>' + (k ? 'đi cùng' : 'bạn') + '</small>' : '<span>' + (must ? '!' : '+') + '</span><strong>' + (must ? 'Còn thiếu' : 'Trống') + '</strong><small>' + (must ? 'phải có người' : 'rủ thêm cũng được') + '</small>') + '</div>'; };
-  return '<div class="desk gate-desk" style="' + look(q) + '">' + talk(words(says)) + '<div class="party"><p class="kind"><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b><strong>' + q.title + '</strong><span>' + q.type + ' · ' + q.time + ' · ' + (short ? have + '/' + R.need : have) + ' người</span></p><div class="seats">' + [0, 1, 2, 3].map(seat).join('') + '</div>' +
+  return '<div class="desk gate-desk" style="' + look(q) + '">' + talk(words(says)) + '<div class="party"><p class="kind"><b class="seal">' + sealOf(q) + '</b><strong>' + q.title + '</strong><span>' + q.type + ' · ' + q.time + ' · ' + (short ? have + '/' + R.need : have) + ' người</span></p><div class="seats' + (have > 3 ? ' many' : '') + '">' + Array.from({length: Math.max(4, Math.min(Quests.PARTY, have + 1))}, (_, k) => seat(k)).join('') + '</div>' +
     (q.kind === 'dungeon' ? levels(j) : '') +
+    halfway(j, id) +
     '<p class="ask">Chạm vào ai để rủ, chạm lần nữa thì thôi:</p><div class="mates">' + rest.map(h => '<button type="button" data-mate="' + h + '" class="' + (crew.includes(h) ? 'on' : '') + '"' + (!crew.includes(h) && have >= Quests.PARTY ? ' disabled' : '') + ' aria-pressed="' + crew.includes(h) + '"><canvas width="64" height="64" data-face="h,' + h + '"></canvas><span>' + name(h) + '</span></button>').join('') + '</div></div>' +
     '<div class="go three">' + (short ? '<button type="button" class="yellow" id="call-mates">Nhờ Cô Mận gọi thêm ' + short + ' người</button>' : '<button type="button" class="yellow" id="go-trip">Bước qua cổng · ' + have + ' người</button>') + '<button type="button" id="call-friends">Mời bạn bè đi cùng</button><button type="button" id="other-quest">Đổi việc khác</button></div><p class="fine">Thợ săn trong Hội do máy chơi. Mời bạn bè thì mở một phòng, bạn vào bằng mã và thế chỗ máy.</p></div>';
 }
+// Somebody stopped in the middle of a story: they wake up where they left it, unless they want it told anew.
+function halfway(j, id) {
+  const q = Quests.get(id), at = j.guild.saga?.[id]; if (!q.parts || !at?.part) return '';
+  return '<p class="halfway"><span>Đang dở ở <b>chương ' + (at.part + 1) + ': ' + q.parts[at.part].part + '</b>. Qua cổng là đi tiếp từ đó.</span><button type="button" id="afresh">Kể lại từ đầu</button></p>';
+}
+// What a story had to be understood from: found, or where to look next time.
+function clues(r) {
+  if (!r.clues) return ''; const [got, all] = r.clues; if (!all?.length) return '';
+  return '<section class="clues"><h3>Manh mối <b>' + got.length + '/' + all.length + '</b></h3><ul>' + all.map(c => got.includes(c.id) ? '<li class="on">' + c.name + '</li>' : '<li><i>?</i> ' + c.where + '</li>').join('') + '</ul></section>';
+}
 // One job in full, at the desk.
 function sheet(j, id) {
-  const q = Quests.get(id), R = R_(q), on = j.quest === id, done = j.guild.done.includes(id), n = j.guild.count[id] || 0;
+  const q = Quests.seen(id, j.guild), R = R_(q), on = j.quest === id, done = j.guild.done.includes(id), n = j.guild.count[id] || 0;
   const go = '<div class="go"><button type="button" class="yellow" id="take-job">' + (on ? 'Tới cổng thôi' : 'Nhận việc này') + '</button><button type="button" id="other-quest">Xem việc khác</button></div>';
-  return '<div class="desk">' + talk(words(q.say)) + '<div class="sheet" style="' + look(q) + '"><h3>' + q.title + '</h3><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b><p class="kind">' + q.type + ' · người nhờ: ' + q.from + '</p><p>' + q.text + '</p><ul>' + q.todo.map(v => '<li>' + v + '</li>').join('') + '</ul><p class="hint"><b>Mách:</b> ' + q.hint + '</p>' +
-    '<div class="pay-row"><span><i class="dong"></i> ' + (done ? Math.round(R.pay / 2) + ' (làm lại trong ngày)' : R.pay + (n ? '' : ' +10 lần đầu')) + '</span><span>⏱ ' + q.time + '</span><span>' + heads(R.need) + (R.need > 1 ? 'Cần đủ ' + R.need + ' người' : 'Từ 1 người') + '</span><span><i class="gate-dot"></i>' + R.word + '</span>' + (Quests.SHARDS[id] && !j.guild.shards.includes(id) ? '<span style="color:#7a3cc0">Nghe đồn có thứ gì màu tím ' + Quests.SHARDS[id] + '</span>' : '') + '</div></div>' + go + '</div>';
+  return '<div class="desk">' + talk(words(q.say)) + '<div class="sheet" style="' + look(q) + '"><h3>' + q.title + '</h3><b class="seal">' + sealOf(q) + '</b><p class="kind">' + q.type + ' · người nhờ: ' + q.from + '</p><p>' + q.text + '</p><ul>' + q.todo.map(v => '<li>' + v + '</li>').join('') + '</ul><p class="hint"><b>Mách:</b> ' + q.hint + '</p>' +
+    '<div class="pay-row"><span><i class="dong"></i> ' + (done ? Math.round(R.pay / 2) + ' (làm lại trong ngày)' : R.pay + (n ? '' : ' +10 lần đầu')) + '</span><span>⏱ ' + q.time + '</span><span>' + heads(q.seats || R.need) + (q.seats ? 'Vé cho ' : 'Đi ') + upTo(q.seats || R.need) + '</span><span><i class="gate-dot"></i>' + R.word + '</span>' + (Quests.SHARDS[id] && !q.parts && !j.guild.shards.includes(id) ? '<span style="color:#7a3cc0">Nghe đồn có thứ gì màu tím ' + Quests.SHARDS[id] + '</span>' : '') + '</div></div>' + halfway(j, id) + go + '</div>';
 }
 // After a trip: how it ended, what it paid.
 function spoils(r, j) {
   if (!r) return '';
   const q = r.quest, need = Quests.NEED - j.guild.shards.length, wall = (r.goals || []).filter(g => g.to > g.from);
   return (r.end ? '<div class="ending" style="--rank:' + R_(q).color + '">' + (q.kind === 'hunt' ? '<canvas width="64" height="64" data-face="q,' + q.boss + '"></canvas>' : '<canvas width="64" height="64" data-face="' + q.face.join() + '"></canvas>') + '<div><p>' + r.end + '</p>' + (r.keep ? '<small>Lên kệ của Hội: ' + r.keep + '</small>' : '') + '</div></div>' : '') +
-    (r.shard ? '<div class="news violet"><div class="shards">' + [0, 1, 2].map(k => '<i class="' + (k < j.guild.shards.length ? 'on' : '') + '"></i>').join('') + '</div><div><strong>Một mảnh thư tím</strong><p>' + (need > 0 ? 'Còn ' + need + ' mảnh nữa là đọc được.' : 'Đủ ba mảnh! Đem cho Cô Mận xem đi.') + '</p></div></div>' : '') +
-    tidings(r.news || []) +
+    (r.shard ? '<div class="news violet"><div class="shards">' + [0, 1, 2].map(k => '<i class="' + (k < j.guild.shards.length ? 'on' : '') + '"></i>').join('') + '</div><div><strong>Một mảnh thư tím</strong><p>' + (need > 0 ? 'Còn ' + need + ' mảnh nữa là đọc được.' : 'Đủ ba mảnh. Đem cho Cô Mận xem.') + '</p></div></div>' : '') +
+    (r.threads || []).map(([a, b, text]) => '<div class="news tie"><div class="knot"></div><div><strong>Nối được: ' + Quests.seen(a, j.guild).title + ' và ' + Quests.seen(b, j.guild).title + '</strong><p>' + text + '</p></div></div>').join('') +
+    clues(r) + tidings(r.news || []) +
     (r.friend ? '<div class="news">' + sheetCell('nguoi', r.friend, 6) + '<div><strong>' + NAMES[r.friend] + ' đã về Hội!</strong><p>' + HOME[r.friend] + '</p></div></div>' : '') +
-    '<div class="receipt"' + (wall.length ? '' : ' style="grid-template-columns:1fr"') + '><section><h3>Đồng Cổ mang về</h3><ul>' + (r.paid.map((v, k) => '<li style="--k:' + k + '"><span>' + v.text + '</span><b>+' + v.n + '</b></li>').join('') || '<li><span>Chuyến này về tay không</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section>' + (wall.length ? '<section><h3>Việc đang treo</h3><div class="jobs">' + moved(wall) + '</div></section>' : '') + '</div>';
+    '<div class="receipt"' + (wall.length ? '' : ' style="grid-template-columns:1fr"') + '><section><h3>Đồng Cổ mang về</h3><ul>' + (r.paid.map((v, k) => '<li style="--k:' + k + '"><span>' + v.text + '</span><b>+' + v.n + '</b></li>').join('') || '<li><span>Chuyến này không có gì</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section>' + (wall.length ? '<section><h3>Việc đang treo</h3><div class="jobs">' + moved(wall) + '</div></section>' : '') + '</div>';
 }
-globalThis.CampUI = {jobsOf, roomJob, counter, sheet, party, spoils, faces, words, levels, bosses, jobs, kitchen, forge, pets, stall, receipt, NAMES, choose, hero};
+globalThis.CampUI = {jobsOf, roomJob, counter, sheet, party, spoils, faces, words, levels, bosses, jobs, kitchen, pets, stall, receipt, NAMES, choose, hero};
 })();

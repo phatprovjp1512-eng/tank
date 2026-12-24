@@ -1606,6 +1606,7 @@
         if (engine.squad && d2(p, q) < 320 ** 2) allies++;
         continue;
       }
+      if (engine.party?.truce(p.team, q.team)) continue;  // somebody they owe their life to
       const range = q.r > RADIUS ? Math.max(0, Math.sqrt(d2(p, q)) - q.r + RADIUS) ** 2 : d2(p, q);  // to a big monster's edge
       if (q.hidden && range > BUSH.sight ** 2) continue;  // lost in a bush
       const clear = q.power !== 'ghost' && range < 540 ** 2 &&
@@ -4027,7 +4028,7 @@
     // ---- Chiến Binh Vòng Đao -------------------------------------------------------------
     // Rings in her hand: two, less those out flying (the Q fan's rings do not count).
     ringsHeld(i) {
-      return Math.max(0, (this.state.players[i].perks?.includes('them') ? RING.count + 1 : RING.count) - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
+      return Math.max(0, RING.count - (this.state.rings || []).filter(r => r.owner === i && !r.extra).length);
     }
 
     // A chakram leaves her hand along angle a (extra: a Q fan or Tam Phát ring, gone once caught).
@@ -4937,6 +4938,7 @@
         const dt = Math.min(remaining, 1 / 90);
         if (!tale?.held) this.tick(dt, inputs);
         if (tale && this.state.phase !== 'end' && (tale.held || tale.early || this.state.phase === 'play')) tale.step(dt);
+        if (tale?.closing && this.state.phase === 'end') { tale.closing(); tale.closing = null; }   // the match closed itself: the story says what that means
         remaining -= dt;
       }
     }

@@ -220,14 +220,15 @@
         for (let k = 0; k < 4 + hard; k++) { this.shot(a + roll(-0.1, 0.1), 430, 9, 'ten', {rad: 4, life: 1.3, out: 24}); d.e.emit('ban', p, this.slot); yield* this.pose(ACT.strike, 0.09); }
       }
     },
-    // Your own shadow: it goes through the tricks of everybody you met, yours most of all.
+    // Your own shadow: it goes through the tricks of everybody you met, yours most of all. A party has one
+    // between them (faces: a hero for each): it wears the next one's face every time, and fights like that one.
     *bongchu() {
-      const p = this.p, d = this.d, mine = p.hero;
+      const p = this.p, d = this.d, faces = this.faces?.length ? this.faces : [p.hero]; let mine = p.hero, turn = 0;
       yield* this.intro(1.6);
       for (;;) {
         const move = this.swear('minh') || this.choose({minh: 5, muon: 3, soi: 2.2, goi: this.stage > 1 && d.mobs.length < 3 ? 2 : 0});
-        if (move === 'minh') { yield* this.kite(this.wants(), this.wants() + 90, 0.5); yield* this.trick(mine, 1 + (this.stage > 1 ? 1 : 0)); }
-        else if (move === 'muon') { p.hero = pick(['blade', 'hunter', 'engineer', 'chakram', 'knight', 'red'].filter(id => id !== mine)); d.e.emit('goi', p, this.slot); yield* this.pose(ACT.wind, 0.5); yield* this.trick(p.hero, 2); p.hero = mine; }
+        if (move === 'minh') { const next = faces[turn++ % faces.length]; if (next !== mine) { mine = p.hero = next; d.e.emit('goi', p, this.slot); yield* this.pose(ACT.wind, 0.4); } yield* this.kite(this.wants(), this.wants() + 90, 0.5); yield* this.trick(mine, 1 + (this.stage > 1 ? 1 : 0)); }
+        else if (move === 'muon') { p.hero = pick(['blade', 'hunter', 'engineer', 'chakram', 'knight', 'red', 'puppeteer'].filter(id => !faces.includes(id)).concat(faces.length > 1 ? faces.filter(id => id !== mine) : [])) || mine; d.e.emit('goi', p, this.slot); yield* this.pose(ACT.wind, 0.5); yield* this.trick(p.hero, 2); p.hero = mine; }
         else if (move === 'soi') {
           // It stands where you will be: your own steps, mirrored across the middle.
           const c = d.pt.san || p;
@@ -243,7 +244,7 @@
       for (;;) {
         const move = this.swear('phong') || this.choose({phong: 3, chem: this.far() < 220 ? 3.4 : 1.2, sung: 2.6, phao: 2, goi: this.stage > 1 && d.mobs.length < 4 ? 1.4 : 0});
         if (move === 'phong') {
-          d.shout?.('noc', pick(['Phồng lên nào!', 'Tránh ra, tao lăn!', 'Bụng tao, sàn tàu tao!']));
+          d.shout?.('noc', pick(['Dẹp ra!', 'Tao lăn tới đây!', 'Xuống khỏi tàu của tao!']));
           yield* this.pose(ACT.wind, 0.8); p.mode = 1; this.guarded = true;
           for (let k = 0, n = 2 + this.stage; k < n; k++) {
             const a = yield* this.aim(k ? 0.4 : 0.6, 900, this.r + 6, {wall: true});
@@ -305,7 +306,7 @@
     draw() { return Land.make(this.quest.land); }
     begin(plan) {
       const s = this.s;
-      this.blocked = null; this.noise = this.heroes.map(() => 0);
+      this.blocked = null; this.ring = null; this.noise = this.heroes.map(() => 0);
       Object.assign(this, {packs: [], traps: [], tracks: [], spots: [], wards: [], pads: [], eyes: [], bites: [], boss: null, stealth: false, alarmed: false, seenAt: 0});
       Dungeon.prototype.begin.call(this, plan);
       const dg = s.dg;
@@ -315,26 +316,25 @@
       this.camp = this.rooms.find(r => r.k === 'start');
       this.pt = plan.at;
       this.ghost = {slot: -1, power: 1, r: 20, gone: false, leader: '', def: {}, p: {x: 0, y: 0}};   // whoever fires from off the board
-      dg.hunt = {quest: this.quest.id, boss: '', trek: true, clue: 0, known: false, met: false, dark: 0, task: '', where: '', place: '', x: 0, y: 0, tracks: this.tracks, traps: this.traps, spots: this.spots, camp: null, lair: null, sneaks: 0, returns: dg.flags};
+      dg.hunt = {quest: this.quest.id, boss: '', trek: true, clue: 0, known: false, met: false, dark: 0, task: '', where: '', place: '', x: 0, y: 0, tracks: this.tracks, traps: this.traps, spots: this.spots, camp: null, lair: null, sneaks: 0, returns: dg.flags, ring: null};
       dg.trek = {things: [], wards: this.wards, pads: this.pads, eyes: this.eyes, ships: [], rest: {x: this.camp.x, y: this.camp.y}};
       dg.shut = '1'.repeat(plan.doors.length);
-      Dungeon.sync(s);
+      if (plan.ring && !plan.ring.told) this.bolt(plan.ring.doors, false);   // the arena stands open until its fight; every other door is the story's (told)
+      this.arm(plan.ring); Dungeon.sync(s);
       dg.room = 0; dg.seen = this.rooms.map((r, n) => n ? '0' : '3').join('');
     }
     get v() { return this.t?.v; }
     shout(who, text) { this.t?.bark(who, text); }
 
     // ---- The ground
-    cells() {
-      const key = this.s.dg.gone + this.s.dg.shut + (this.s.terrain === this.drawn ? '' : '!');
-      if (this.blocked && this.blockedKey2 === key) return this.blocked;
-      this.blocked = null; this.drawn = this.s.terrain; this.blockedKey2 = this.s.dg.gone + this.s.dg.shut;
-      const b = super.cells(), t = this.s.terrain, dry = this.plan.dry;
-      if (dry) for (let i = 0; i < b.length; i++) if (dry.includes(t[i])) b[i] = 1;
-      this.plan.doors.forEach((d, k) => { if (this.s.dg.shut[k] === '1') for (let y = Math.floor(d.y / T); y < (d.y + d.h) / T; y++) for (let x = Math.floor(d.x / T); x < (d.x + d.w) / T; x++) b[x + y * COLS] = 1; });
-      this.roomyKey = null;
-      return b;
+    gather(dt) { const all = super.gather(dt); this.t?.note(all ? '' : this.ring.text); return all; }
+    lock() {
+      if (!super.lock()) return false;
+      // Whoever walks behind somebody comes in with them.
+      for (const f of this.v?.folk || []) if (f.follow && !this.within(f)) { const q = this.openNear(this.closest(this.ring.door), 0, 110) || this.closest(this.ring.door); f.x = q.x; f.y = q.y; }
+      return true;
     }
+    unlock() { if (this.ring?.text) this.t?.note(''); super.unlock(); }
     // Change the letters of some cells: a ship arrives, a plank falls.
     relay(list, ch) { const t = [...this.s.terrain]; for (const i of list) t[i] = ch; this.s.terrain = t.join(''); this.blocked = null; }
     unbolt(k, shut = false) { const dg = this.s.dg, l = [...dg.shut]; l[k] = shut ? '1' : '0'; dg.shut = l.join(''); Dungeon.sync(this.s); this.blocked = null; }
@@ -394,12 +394,13 @@
     }
 
     // ---- Waves: a ring on the ground, then somebody stands in it
-    // at: where (one or many). o: {lo, hi, prey, leader, gap, each}
+    // at: where (one or many). o: {lo, hi, prey, leader, gap, each, exact: just these, however many the party is}
     wave(list, at, o = {}) {
       const out = {left: 0, mobs: []}, where = [at].flat();
       (this.waves ??= []).push(out);
-      const more = this.party > 1 ? list.filter((_, k) => k % 2 < this.party - 1 && k % 3 < this.party - 1) : [];   // friends bring more of them
-      [...list, ...more].forEach((kind, k) => {
+      // Friends bring more of them: twice as many for four, up to three times for eight. Never more than a screen can hold.
+      const n = o.exact ? 1 : this.party, more = n > 1 ? list.filter((_, k) => k % 2 < n - 1 && k % 3 < n - 1) : [], crowd = n > 4 ? list.filter((_, k) => k % 4 < n - 4) : [];
+      [...list, ...more, ...crowd].slice(0, Math.max(list.length, 20)).forEach((kind, k) => {
         const c = where[k % where.length]; out.left++;
         this.later.push({t: k * (o.gap ?? 0.12), run: () => {
           // On ground the party can walk to: never behind a door that is still locked.
@@ -412,6 +413,7 @@
             const m = this.spawn(kind, q.x, q.y, k === 0 && o.leader ? o.leader : '');
             if (!m) return;
             m.hot = true; m.prey = o.prey || null; out.mobs.push(m);
+            if (this.ring?.again) this.lurk(m);   // the party is still outside
             if (o.hero) m.p.hero = o.hero[k % o.hero.length];
             o.each?.(m, k);
           }});
@@ -429,9 +431,10 @@
       if (big) { this.boss = m; this.s.dg.boss = m.slot; this.s.dg.poise = 100; this.s.dg.stage = 1; this.duel ||= {start: this.clock, falls: 0, hits: 0}; }
       this.s.dg.intro = {t: big ? 1.9 : 1.6, name: alias?.name || def.name, title: alias?.title || def.title || '', k: kind, alias};
       this.e.emit('boss', m.p, -1);
+      if (this.ring?.again) this.lurk(m);
       return m;
     }
-    spawn(kind, x, y, leader = '') { const m = super.spawn(kind, x, y, leader); if (m) { m.p.alias = null; m.p.hero = ''; m.hot = !!this.boss && !this.boss.gone; m.prey = null; m.spare = false; m.yielded = false; } return m; }
+    spawn(kind, x, y, leader = '') { const m = super.spawn(kind, x, y, leader); if (m) { m.p.alias = null; m.p.hero = ''; m.hot = !!this.boss && !this.boss.gone; m.prey = null; m.spare = m.yielded = m.deaf = false; } return m; }
     forget(m) { if (m.hot || m.def.big) { m.bored = 0; return; } super.forget(m); }
     // Monsters that live here: {kinds, x, y, how}
     live(kinds, at, how = 1, o = {}) { const p = {x: at.x, y: at.y, how, left: [...kinds], leader: '', live: false, done: false, home: at, ...o}; this.packs.push(p); return p; }
@@ -590,6 +593,7 @@
     }
     stepRooms(dt) {
       const s = this.s, dg = s.dg, up = this.standing();
+      this.stepRing(dt);
       for (const p of up) {
         if (p.hop) continue;
         if ((p.air === 'down' || p.air === 'drillDown') && !this.free(p.leapX, p.leapY)) { const q = this.closest({x: p.leapX, y: p.leapY}); if (q) { p.leapX = q.x; p.leapY = q.y; } }
@@ -601,9 +605,9 @@
         if (Math.abs(p.x - r.x) > (r.x1 - r.x0) * T * 0.5 || Math.abs(p.y - r.y) > (r.y1 - r.y0) * T * 0.5) return;
         if (!r.visited) { r.visited = true; dg.cleared++; dg.seen = this.rooms.map(q => q.visited ? '3' : '0').join(''); this.e.emit('timra', {x: r.x, y: r.y}, -1, r.name); }
       });
-      dg.hunt.task = this.v?.goal || '';
+      dg.hunt.task = this.task();
     }
-    task() { return this.v?.goal || ''; }
+    task() { return this.ring?.text || this.v?.goal || ''; }
     shell(x, y, r = 70, t = 1.3, amount = 16) { this.ghost.power = this.anger; this.lob(this.ghost, x, y, r, t, amount, () => this.e.emit('boom', {x, y}, -1, '')); }
     openGate(at) { const q = this.inside(at.x, at.y, 40); this.s.dg.stairs = {x: q.x, y: q.y, p: 0}; this.e.emit('mocong2', q, -1); }
     fail(text) { if (this.s.dg.result) return; this.t?.end(text, 'thua'); this.finish('thua'); }
@@ -620,23 +624,27 @@
     }
     // Its own place when something takes several people. One is left for everybody who plays: the nearest, or the one they stand on.
     seat(p, i) {
-      const w = this.v?.plates; if (!w) return null;
+      const w = this.v?.plates; if (!w || this.rose(p)) return null;
       const kept = []; w.mine ??= [];
       this.heroes.forEach((h, k) => {
-        if (!h.alive || h.bot) { w.mine[k] = null; return; }
+        if (!h.alive || h.bot || this.rose(h)) { w.mine[k] = null; return; }
         const left = w.list.filter(q => !kept.includes(q)).sort((a, b) => gap(a, h) - gap(b, h)), by = left[0], old = w.mine[k]; if (!by) { w.mine[k] = null; return; }
         if (!left.includes(old) || gap(old, h) > gap(by, h) + 110 || by.on === h) w.mine[k] = by;
         kept.push(w.mine[k]);
       });
-      w.who = (w.who || []).map((k, n) => k !== null && k !== undefined && this.heroes[k]?.alive && this.heroes[k].bot && !kept.includes(w.list[n]) ? k : null);
+      w.who = (w.who || []).map((k, n) => k !== null && k !== undefined && this.heroes[k]?.alive && this.heroes[k].bot && !this.rose(this.heroes[k]) && !kept.includes(w.list[n]) ? k : null);
       let n = w.who.indexOf(i);
       if (n < 0) { n = w.list.map((q, k) => k).filter(k => (w.who[k] ?? null) === null && !kept.includes(w.list[k])).sort((a, b) => gap(w.list[a], p) - gap(w.list[b], p))[0] ?? -1; if (n >= 0) w.who[n] = i; }
       return n >= 0 ? w.list[n] : null;
     }
+    // Fewer places than people: whoever has sat for a moment (`sat`: seconds, by hero) gets up for the next one.
+    rose(h) { return this.sat?.get(h) >= Trek.SIT; }
     follow(p, i, h) {
       const people = this.heroes.filter(q => q.alive && !q.bot), lead = people[i % (people.length || 1)], down = this.heroes.find(q => q.down), seat = !down && this.seat(p, i);
       if (!seat && lead && !lead.air && !lead.hop && gap(lead, p) > 1300) { const q = this.openNear(lead, 60, 150) || lead; p.x = q.x; p.y = q.y; this.hero[i].prev = null; if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
       let goal = down || seat, near = down ? 30 : 9;
+      const jobs = !goal && this.v ? this.v.spots.filter(q => q.crew && !q.off && gap(q, p) < 1500) : [];   // work for everybody: each to another one
+      if (jobs.length) { const mine = this.heroes.filter(o => o.bot && o !== p).map(o => this.hero[this.heroes.indexOf(o)].goal), of = jobs.filter(q => !mine.includes(q)); goal = (of.length ? of : jobs).sort((a, b) => gap(a, p) - gap(b, p))[0]; near = 24; }
       if (!goal && lead) { goal = lead; near = 92 + 26 * i; }
       if (!goal) { goal = this.errand(p); near = 8; }
       if (goal && this.pads.length && this.piece(p) && this.piece(goal) && this.piece(goal) !== this.piece(p)) {
@@ -649,8 +657,9 @@
     // What a party without a player walks to: whatever the story points at.
     errand(p) {
       if (this.s.dg.stairs) return this.s.dg.stairs;
+      if (this.ring?.again) return this.ring.at;
       const v = this.v; if (!v) return null;
-      const foe = this.mobs.filter(m => m.hot && !m.calm && !m.yielded).sort((a, b) => gap(a.p, p) - gap(b.p, p))[0];
+      const foe = this.mobs.filter(m => m.hot && !m.calm && !m.yielded && !m.deaf).sort((a, b) => gap(a.p, p) - gap(b.p, p))[0];
       if (foe && gap(foe.p, p) < 1600) return foe.p;
       const stay = v.marks.find(q => q.guard && gap(q, p) < q.guard);
       if (stay) return null;
@@ -658,5 +667,6 @@
       return main || v.marks.filter(q => q.alive !== false).sort((a, b) => gap(a, p) - gap(b, p))[0] || null;
     }
   }
+  Trek.SIT = 0.4;
   globalThis.Trek = Trek;
 })();

@@ -41,7 +41,7 @@ license: MIT
 | Nửa trái phía dưới | `#stick-zone`, `#stick` | cần hiện ra chỗ ngón tay chạm |
 | Trên trái | mặt, máu, giáp có số; dưới đó là xu, cờ, đồng đội | mắt nhìn, tay không chạm |
 | Trên phải | tạm dừng, bản đồ nhỏ (chạm để mở) | xa ngón tay, khó bấm nhầm |
-| Dưới giữa | dòng nhắc, thẻ Tài Lẻ | giữa hai ngón cái |
+| Dưới giữa | dòng nhắc | giữa hai ngón cái |
 
 Mọi cỡ tính theo `--b` trong `#battle.pad`, nhân `--size` của người chơi. `#battle.pad.tall` đặt lại `--b`: giữ `#battle` ở đầu, nếu không sẽ thua độ ưu tiên và nút đè lên cần.
 
@@ -68,7 +68,7 @@ Một hàm cho cả hai kiểu, chạy mỗi khung, chỉ ghi khi đổi.
 | `.pips` khi giơ khiên | số viên đạn khiên đã hút, đủ 6 là nổ to nhất |
 | `low`, `empty`, `fixed` | còn một viên, đang nạp, không có gì để nạp (ẩn nút trên điện thoại) |
 
-`share(key, left)` nhớ giá trị lớn nhất kể từ lúc bắt đầu, nên không cần biết hồi chiêu gốc là mấy giây (Tài Lẻ làm nó đổi).
+`share(key, left)` nhớ giá trị lớn nhất kể từ lúc bắt đầu, nên không cần biết hồi chiêu gốc là mấy giây (món ăn làm nó đổi).
 
 **Thêm tướng mới:** thêm hình vào `ART` và một dòng `ATTACK` trong `dist/hud-art.js`; tên vào `GUN_NAMES`, `SKILL_NAMES`, `SKILL_TITLES`; câu nhắc cảm ứng trong `thumb`. Hình 24×24 vẽ bằng code, viền tối tự thêm. Xem phóng to trước khi chốt: hình đầu tiên thường không giống thứ nó phải là.
 

@@ -1,15 +1,20 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Mười tám skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi ba skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
+| Lời nói của nhân vật: giọng từng người, bỏ câu cringe, thông báo, câu kết | `tank-rush-dialogue` | `viet-nhu-nguoi`, `dialogue`, `dialogue-craft`, `joke-engineering`, `cliche-transcendence`, `character-sim`, `creative-writing-craft`, `writing-principles` |
+| Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
+| Vẽ tranh: vật chứng, thư, ảnh, bàn tay, chữ viết tay, không giống máy vẽ | `tank-rush-painting` | `drawing-observed`, `figure-drawing`, `illustration-styles`, `drawing-craft`, `color-expert`, `object-dossiers` |
+| Nhân vật chibi kiểu game bắn quái: tỉ lệ, hình bóng, ba dấu hiệu, động tác | `tank-rush-chibi` | `character-design`, `figure-drawing`, `creature-design`, `sprite-finish`, `pixel-craft`, `animation-principles` |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
+| Trùm, đầu lĩnh, quái lớn: thiết kế, nặn khối, 12 tư thế | `tank-rush-sculpt` | `creature-design`, `character-sculpting`, `sdf-modeling`, `procedural-creatures`, `sprite-finish`, `painting-in-code`, `enemy-design`, `character-design`, `animation-principles` |
 | Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
 | Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
 | Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
 | Nét riêng, cơ chế lõi mới, game thấy giống game khác | `tank-rush-identity` | `game-seed-expansion`, `game-design-brainstorming`, `game-loop-design`, `game-design-stress-test`, `team-combat-paradigms`, `prototype-fast`, `game-pitch-document`, `eval-driven-game-development` |
-| Chiều sâu lối chơi: Tài Lẻ, phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
+| Chiều sâu lối chơi: phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Trùm: thanh Thế, giai đoạn, điểm yếu, huy chương | `tank-rush-boss` | `boss-paradigms`, `game-bosses`, `enemy-design`, `combat-design` |
 | Hội Thợ Săn: việc, cấp, cổng, chuyến đi có truyện, đi cùng bạn qua mạng | `tank-rush-guild` | `level-design`, `environmental-mystery`, `team-combat-paradigms`, `game-loop-design`, `gamedev-craft-coop` |
@@ -168,7 +173,7 @@ Ngày lấy về: 22/12/2026.
 
 `tank-rush-boss` và `tank-rush-camp` do Claude viết cho repo này. Đã dò mọi tệp tìm lệnh cài đặt, lệnh mạng, chú thích ẩn và ký tự ẩn: không có. Đã xem nhưng không lấy: MengTo `design-game-encounters`, `design-action-combat` (trùng `game-bosses`, `arena-design`), omer-metin `creature-design`, `gamification-loops`, Donchitos Game Studios (quy trình nhiều vai), popey (đăng lại).
 
-`tank-rush-depth` và `tank-rush-visual-depth` do Claude viết cho repo này, kèm công cụ đo Tài Lẻ (`talent-report.cjs`) và công cụ chụp hiệu ứng từng khung (`fx-strip.cjs`).
+`tank-rush-depth` và `tank-rush-visual-depth` do Claude viết cho repo này, kèm công cụ chụp hiệu ứng từng khung (`fx-strip.cjs`).
 
 Mỗi tệp SKILL.md có dòng mô tả viết lại cho ngắn và một dòng ghi chú nguồn ngay sau phần đầu tệp.
 
@@ -261,6 +266,119 @@ Ngày lấy về: 23/12/2026. Lý do: chủ dự án chê tháp và nhân vật 
 | Vibeforge1111/vibeship-spawner-skills, cooksaw/claude-skills | Không có tệp giấy phép |
 | jeffreytse/grimoire, AbsolutelySkilled | Không thấy skill vẽ trong repo |
 | davincidreams, scenario-labs | Quy trình 3D hoặc cần dịch vụ trả phí |
+
+## Skill thiết kế và nặn nhân vật
+
+Ngày lấy về: 23/12/2026. Lý do: chủ dự án chê hình trùm và quái "rất xấu", muốn kiểu chibi khối to, nét đen, màu phẳng.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `creature-design` | github.com/omer-metin/skills-for-antigravity (`skills/creature-design`) | Apache 2.0 | `e8dcf4e87379` | Viết lại `SKILL.md` (bỏ phần đóng vai và câu bắt luôn nghe theo tài liệu); bỏ `validations.md` |
+| `sdf-modeling` | github.com/MiniMax-AI/skills (`skills/shader-dev`) | MIT | `02853d885acb` | Chép 9 trong số các tệp `techniques`; `SKILL.md` do Claude viết |
+| `character-sculpting` | github.com/arjun988/blender-skills | MIT | `7b6c2b12b00c` | 18 skill ngắn gộp thành ba tệp; bỏ phần điều khiển Blender |
+| `sprite-finish` | github.com/0x0funky/agent-sprite-forge | MIT | `7c9266a681eb` | Chỉ chép 8 tệp tài liệu; không chép script vì chúng gọi dịch vụ tạo ảnh |
+| `procedural-creatures` | github.com/linegel/threejs-complete-set-of-skill | ISC | `e3c9563a070b` | Chép 3 tệp tài liệu; `SKILL.md` do Claude viết |
+| `painting-in-code` | github.com/cloveric/claude-drawing-skill | MIT | `6af36dc717b6` | Chỉ chép `docs/PRINCIPLES.md`; không chép thư viện Python 83 phong cách |
+
+`tank-rush-sculpt` và bộ nặn khối `assets/art-src/nan/` do Claude viết cho repo này; công thức khối theo các tài liệu trên.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò lệnh cài đặt, lệnh mạng, `eval`, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: không có gì chạy được. Không chép script nào.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| anthropics/skills `canvas-design`, `algorithmic-art` | Áp phích và hình trừu tượng, không phải nhân vật |
+| hoainho/img2threejs | Quy trình dài, cần ảnh từ máy tạo ảnh |
+| Yuki001/game-dev-skills | Không có tệp giấy phép |
+| sorawit-w, inbharatai, jay6697117, riccardogrin (pixel art), tdimino sprite-forge | Cần máy tạo ảnh, hoặc nội dung mỏng, hoặc thiếu giấy phép |
+| sickn33/antigravity-awesome-skills | Đăng lại skill của người khác; đã lấy thẳng từ nguồn |
+| theneoai, Donchitos `art-bible`, crsolver/claude-pxl | Đóng vai, hoặc gắn chặt vào khung làm việc và ngôn ngữ riêng của họ |
+| Plugin SpriteCook | Vẽ bằng máy tạo ảnh trên dịch vụ ngoài, cần tài khoản riêng; để chủ dự án tự quyết |
+
+## Skill cốt truyện
+
+Ngày lấy về: 23/12/2026. Lý do: chủ dự án muốn mỗi nhiệm vụ có một cốt truyện riêng như phim, tiểu thuyết kinh dị.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `storycraft` | github.com/Murisixz/storycraft | MIT | `dee8c8f757fa` | Chỉ chép phần cần cho truyện trong game; bỏ phim tài liệu, nguồn tư liệu, tiếng Ả Rập, dịch thuật, nghiên cứu tiểu thuyết, truyện dài kỳ, bài kiểm. Dòng ghi chú đầu tệp kể những tệp không có |
+| `game-narrative` | github.com/mattstruble/skills | MIT | `1e9f5225a6d3` | SKILL.md và references; thêm dòng ghi chú |
+| `game-storytelling` | github.com/ericrisco/rsc-harness | MIT | `8b8d56fc3418` | SKILL.md và references; thêm dòng ghi chú |
+| `genre-craft` | github.com/danjdewhurst/story-skills | MIT | `b00bc6f24003` | Chỉ giữ năm thể loại: trinh thám, hồi hộp, kinh dị, hài, nhiều kỳ |
+
+`tank-rush-story` và truyện `prototypes/hoi-tho-san/truyen/` do Claude viết cho repo này. Không lấy cốt truyện, tên hay nhân vật của tác phẩm nào.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò lệnh cài đặt, lệnh mạng, `eval`, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: không có gì chạy được. Không chép script nào.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| jwynia/agent-skills | Lần này chưa lấy vì repo không có tệp LICENSE. Về sau thấy giấy phép MIT ghi trong từng SKILL.md: ba skill đã lấy ở mục "Skill viết lời thoại" |
+| thedivergentai/gd-agentic-skills | LGPL, gắn với Godot |
+| viewgum/rules-horror-story-skill | CC BY 4.0, viết truyện quy tắc bằng chữ; chỉ tham khảo ý "luật của nơi đó" |
+| zenstory-ai/oh-story-claudecode | Có trích đoạn truyện của người khác |
+| haowjy/creative-writing-skills | Apache 2.0, trùng với `storycraft` |
+| kreek/knot, YangsonHung, oceanswave | Cần chạy script, hoặc trùng nội dung |
+
+## Skill vẽ tranh, vẽ tay, vẽ người
+
+Ngày lấy về: 24/12/2026. Lý do: chủ dự án chê tranh trong truyện "rất AI", ngón tay kỳ và xấu.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `drawing-observed` | github.com/jchapuis/drawing-skill | MIT | `315ef79` | Chép 18 tệp trong `reference`; `SKILL.md` do Claude viết; không chép công cụ Python |
+| `figure-drawing` | github.com/2MeterScale/figure-drawing | MIT | `e8cf9a4` | Chín skill gộp thành một `SKILL.md` và 9 tệp `references`; không chép script |
+| `illustration-styles` | github.com/MengTo/Skills (`agent-skills/illustration`) | MIT | `e822e1e` | `craft.md` và 6 trong 15 kiểu; `SKILL.md` do Claude viết; không chép script, ví dụ; bỏ một câu cài đặt |
+
+Mẫu tay `assets/art-src/chuyen-di/mau/ban-tay-phai.glb`: mô hình "generic-hand" của github.com/immersive-web/webxr-input-profiles (`packages/assets`), MIT, commit `accf499`, giữ nguyên tệp gốc; giấy phép nằm cạnh tệp. Chỉ dùng để vẽ, không nằm trong game.
+
+`tank-rush-painting`, `tank-rush-chibi` và bộ cọ `net.py`, `chu.py`, `khop.py`, `tay.py` do Claude viết cho repo này. Phần cụm điểm ảnh và nhịp động tác trong `tank-rush-chibi` tóm lại từ bài học của Pedro Medeiros (Saint11, CC BY 4.0), viết bằng lời khác, không chép hình.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: không có gì chạy được.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| qianhua76123-pixel/pixel-game-art-director | Gộp tài liệu của nhiều giấy phép (CC BY, GFDL); chỉ tham khảo |
+| talvanes/character-turnaround-sheets, cartoon-from-design | Cần máy tạo ảnh |
+| svg-creator-skill, vocaloid-style-mv-pipeline | Biểu tượng và phim ngắn, không phải tranh |
+| sa-san10/rimochan-nyamuru-manga-forge, MangaFlow, ai-manga-drama | Cần máy tạo ảnh hoặc dịch vụ ngoài |
+| shanhai256/ink-wash-flat-poster, serenashenn3-art/watercolor-sketch-style | Viết lời nhắc cho máy tạo ảnh |
+
+## Skill viết lời thoại
+
+Ngày lấy về: 24/12/2026. Lý do: chủ dự án thấy nhân vật nói chuyện cringe, nhất là người giao việc, và muốn có thêm skill nhà văn.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `dialogue` | github.com/jwynia/agent-skills (`skills/creative/fiction/character/dialogue`) | MIT, ghi trong phần đầu SKILL.md; repo không có tệp LICENSE nên ghi lại ở `NOTICE.md` | `e02ec7e226a6` | SKILL.md. Bỏ mục nói về script, mục lưu kết quả ra tệp, mục chia việc cho agent khác |
+| `joke-engineering` | cùng repo (`skills/creative/humor/joke-engineering`) | như trên | `e02ec7e226a6` | như trên |
+| `cliche-transcendence` | cùng repo (`skills/creative/fiction/craft/cliche-transcendence`) | như trên | `e02ec7e226a6` | như trên |
+| `creative-writing-craft` | github.com/haowjy/creative-writing-skills | Apache 2.0 | `e8e9bfb615eb` | SKILL.md, 8 tệp `resources`, 4 thể loại (kỳ ảo, kinh dị, bí ẩn, giật gân). Bỏ phần bắt chước văn phong, văn học, tình cảm |
+| `writing-principles` | cùng repo | Apache 2.0 | `e8e9bfb615eb` | SKILL.md, `resources/ai-tells.md`. Bỏ phần văn không hư cấu |
+| `character-sim` | cùng repo | Apache 2.0 | `e8e9bfb615eb` | SKILL.md |
+| `dialogue-craft` | github.com/joellewis/skill-library (`plugins/narrative/skills/dialogue-craft`) | MIT | `fcb67f827c36` | SKILL.md. Bỏ mục gọi sang skill không chép |
+| `viet-nhu-nguoi` | github.com/anhnx000/viet-nhu-nguoi | MIT (`LICENSE`, `LICENSE-humanizer`) | `671d1fdd8338` | 6 tệp `references`, gỡ liên kết tới tệp không chép. SKILL.md viết gọn lại cho repo này. Không chép script |
+
+`tank-rush-dialogue` do Claude viết cho repo này.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò ký tự ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn. Không chép và không chạy script nào của các repo trên.
+
+Đã xem nhưng không tích hợp:
+
+| Repo | Vì sao |
+| --- | --- |
+| cuongducle/viet-humanize | Trùng với `viet-nhu-nguoi`; tự áp cho mọi câu trả lời |
+| bybren-llc/story-systems-template | Viết cho kịch bản phim định dạng Fountain |
+| danjdewhurst/story-skills (voice-style, line-editing) | Gắn với công cụ dòng lệnh riêng |
+| gsarig/publishing-house | Gắn với khung thư mục riêng, bắt gọi agent |
+| hardikpandya/stop-slop, blader/humanizer, aihxp/humanizer, gabelul/slopbuster, adewale/anti-slop-writing | Cho văn xuôi tiếng Anh, trùng với `writing-principles` |
+| rhavekost/author-toolkit, ckokoski/authorclaw, forsonny/Claude-Code-Novel-Writer | Nội dung mỏng hoặc giấy phép không rõ |
+| worldwonderer/oh-story-claudecode, Donchitos | Khung làm việc riêng, không tách skill thoại ra được |
+| jeffreytse/grimoire, caelandrayer/cagents | Không thấy skill nào về lời thoại |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

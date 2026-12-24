@@ -44,12 +44,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'releases', 'Tank-Rush.html')
     // Hội Thợ Săn is a place: the card opens the hall, the job starts at its gate.
     if (mode === 'explore') { await guild.choose(p); await guild.gate(p); await guild.through(p); }
     await p.waitForTimeout(3500);
-    if (mode === 'explore') {
-      await guild.listen(p);
-      await p.waitForSelector('#talents:not([hidden]) button', {timeout: 5000});
-      await p.keyboard.press('Digit2'); await p.waitForTimeout(300);
-      if (await p.isVisible('#talents')) errors.push('explore: the talent cards stay open after a choice');
-    }
+    if (mode === 'explore') await guild.listen(p);
     await play(p, 6000);
     if (mode !== 'quick') { await p.keyboard.press('KeyM'); await p.waitForTimeout(300); await p.keyboard.press('KeyM'); }
     await p.screenshot({path: path.join(OUT, mode + '.png')});

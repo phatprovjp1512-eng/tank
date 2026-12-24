@@ -47,6 +47,7 @@ Sáu trùm, mỗi tầng hai con, mỗi lượt gặp ba. Luật ở `dist/bosse
 - Trùm chưa dùng điểm yếu của nó thì phải dùng sớm: `this.swear('hut')` bảo đảm đòn đó xuất hiện trong mỗi giai đoạn.
 - Không phép thuật, không chép trùm của game khác, tên tiếng Việt, đồ vật có thật.
 - Chơi một mình phải thắng được. Đội bốn người không được đứng yên bắn mà thắng.
+- Đánh trong khu khoá kín, ở hầm lẫn ở ngoài đất (`tank-rush-guild` mục 5c). Đòn nào cũng phải né được **bên trong** khu đó: thêm đòn rộng thì thử ở sân nhỏ nhất.
 
 ## 4. Thêm một trùm
 
@@ -56,7 +57,7 @@ Sáu trùm, mỗi tầng hai con, mỗi lượt gặp ba. Luật ở `dist/bosse
 4. Trả lời đúng thì gọi `d.crack(this, n, true)`: trừ Thế và tính vào huy chương Đúng Bài. Đổi luật ở `*tenStage(stage)`.
 5. Hình: `assets/art-src/quai/art.py`, dựng bằng `python3 -B assets/art-src/quai/build.py`, xem phóng to bằng `--look`.
 6. Dáng và vệt riêng của nó trên sàn: `dist/boss-art.js`. Tiếng: thêm `case` trong `sound()` của `dist/app.js`. Nhạc trùm tự chạy (`dist/music.js`).
-7. Trùm tầng 1 và 2: hai di vật (`TALENTS` có `boss: 'ten'`). Mọi trùm: bệ thờ ở quán trọ.
+7. Mọi trùm: huy chương và bệ thờ ở quán trọ.
 8. Trạng thái mới phải đi qua mạng: `pack`, `valid`, và `tests/bosses.cjs`.
 
 ## 5. Đo và xem
@@ -77,7 +78,7 @@ Bot đấu từng trùm. Thêm `--boss nghe`, `--size 2`, `--tier 3`, `--heroes`
 node .claude/skills/tank-rush-boss/scripts/boss-shots.cjs /tmp/trum vua@hut cua@vothe+.3 nghe#3 phong-suoi --sheet
 ```
 
-Chụp đúng khoảnh khắc: `@` là lúc một sự kiện xảy ra, `#3` là giai đoạn ba, `phong-…` là phòng sự kiện, `tl-…` là hiệu ứng Tài Lẻ. `--strip` chụp sáu khung liền nhau. Chạy thẳng từ `dist/`, không cần dựng.
+Chụp đúng khoảnh khắc: `@` là lúc một sự kiện xảy ra, `#3` là giai đoạn ba, `phong-…` là phòng sự kiện. `--strip` chụp sáu khung liền nhau. Chạy thẳng từ `dist/`, không cần dựng.
 
 **Mốc đang có (22/12/2026, bot, 12 trận mỗi dòng, bậc 0):**
 

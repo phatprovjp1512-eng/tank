@@ -8,6 +8,8 @@ license: MIT
 
 Đọc tệp này trước khi dùng các skill khác trong `.claude/skills/`. Các skill kia viết cho game chung chung. Tệp này nói chúng khớp với game này ra sao.
 
+**Trùm, đầu lĩnh, quái lớn: đọc `tank-rush-sculpt` trước** (kiểu hình chủ dự án đã chọn và bộ nặn khối). Tệp này dành cho tướng 42 px và định dạng sheet.
+
 ## Skill nào cho việc gì
 
 | Việc | Skill | Ghi chú |

@@ -2,7 +2,7 @@
 //
 //   node .claude/skills/tank-rush-hud/scripts/hud-shots.cjs <out dir> [scene ...] [--on=phone,pc] [--hero=id] [--file=x.html] [--hold] [--map] [--hurt]
 //
-// Scenes: fight boss pick map (Hầm Ngục), inn, choose (who to be in the inn; with --hero= the card), royale, team, quick, yard (Test Nhân Vật), pause.
+// Scenes: fight boss map (Hầm Ngục), inn, choose (who to be in the inn; with --hero= the card), royale, team, quick, yard (Test Nhân Vật), pause.
 // Screens: phone 844x390, small 667x375, tall 390x844, tablet 1024x768, pc 1280x760, low 1024x600.
 // --map opens the big map. --hurt keeps the warning of an attack up. --hold keeps a finger on the stick and the attack button while the picture is taken.
 // Build first: node bundle.cjs releases/Tank-Rush.html
@@ -48,8 +48,7 @@ const scenes = only.length ? only : ['fight', 'inn', 'royale', 'team', 'quick', 
       const room = s.plan.rooms.find(r => r.k === (kind === 'boss' ? 'boss' : 'fight')), cx = (room.x0 + room.x1 + 1) / 2 * T, cy = (room.y0 + room.y1 + 1) / 2 * T;
       heroes().forEach((p, k) => { p.x = cx + (k - 1) * 60; p.y = Math.min(room.y1 * T, cy + 190); p.vx = p.vy = 0; });
       run(kind === 'boss' ? 460 : 260);
-      const me = s.players[0]; me.perks = ['chi', 'mau', 'mau', 'gai', 'nhanh']; me.hp = me.maxHp * .62; s.dg.coins = 34; me.skillCd = 3.2; me.ammo = Math.min(3, me.mag);
-      me.pick = kind === 'pick' ? 'manh,bi,doc' : ''; if (kind !== 'pick') e.dungeon.hero[0].owed = 0;
+      const me = s.players[0]; me.hp = me.maxHp * .62; s.dg.coins = 34; me.skillCd = 3.2; me.ammo = Math.min(3, me.mag);
       if (kind === 'map') s.dg.seen = s.plan.rooms.map((r, n) => n === s.plan.rooms.length - 1 ? '1' : '3').join('');
     }, kind);
     else if (kind !== 'inn' && kind !== 'choose') await page.evaluate(kind => { const e = __e; for (let f = 0; f < (kind === 'royale' ? 60 * 62 : 240); f++) { const p = e.state.players[0]; p.invuln = Math.max(p.invuln || 0, .05); __step.call(e, 1 / 60, [{fire: p.air === 'plane' && f % 40 < 20}]); } }, kind);

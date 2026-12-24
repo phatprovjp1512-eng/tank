@@ -15,7 +15,7 @@ Vào Hội, chọn tướng → tới bàn, Cô Mận nói "Nhiệm vụ của n
 | S | đỏ | 4 người | 45 | khó, sai là trả giá, có đoạn cả bốn người phải làm cùng lúc |
 | Bí mật | tím | 4 người | 60 | mở bằng ba mảnh thư tím giấu trong các chuyến khác |
 
-Đi nhiều hơn số tối thiểu thì được, tối đa bốn. Thiếu người thì cổng chưa mở: bấm vào từng tướng trong quán để rủ, hoặc bấm gọi giùm ở cổng. Người được rủ do máy chơi; mời bạn thật thì mở phòng.
+Đi nhiều hơn số tối thiểu thì được, tối đa tám; truyện, chỗ đứng, độ khó tính theo đúng số người đi. Mười bảy việc nối với nhau ra sao: `truyen/the-gioi.md`. Thiếu người thì cổng chưa mở: bấm vào từng tướng trong quán để rủ, hoặc bấm gọi giùm ở cổng. Người được rủ do máy chơi; mời bạn thật thì mở phòng.
 
 Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc săn trùm mỗi cấp. Không điểm danh, không đếm ngược: hôm sau việc cũ quay lại. Bản thử có thêm nút mở hết mười bảy việc để chơi cho nhanh.
 
@@ -32,7 +32,7 @@ Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc s
 | Tơ Giăng Kín Lối | A | săn trùm | | để lại một góc tơ / cắt hết |
 | Tiếng Động Dưới Đầm | A | săn trùm | | vá mai cho nó / đem mai về |
 | Ông Thợ Không Chịu Nguội | A | săn trùm | | đưa ông về / để ông ngồi bên giếng |
-| Đêm Tiệc Trên Tàu Hải Âu | A | du thuyền, cướp biển lên boong | giữ boong hay ra khẩu pháo? | đưa bản đồ / bắt hết |
+| Hộ Tống Tàu Hải Âu | A | hộ tống tàu, giữ cái bánh kem | đứng canh bánh hay ra khẩu pháo? | đưa bản đồ / bắt hết |
 | Đêm Ở Làng Dưới | A | ngày dựng rào, đêm giữ làng | gỗ có hạn, rào cổng nào? | mở cổng cho thú chạy nạn / đóng |
 | Tượng Đá Biết Đi | S | săn trùm | | nói dối cho nó ngủ / dựng lại cổng |
 | Người Canh Mộ | S | săn trùm | | gác thay một đêm / đem chuông về |
@@ -63,7 +63,25 @@ Luật của đoạn này (`*together` trong `dist/tale.js`): đứng đủ thì
 - Lời nói chặn màn hình chỉ có ở lúc an toàn; đang đánh thì chỉ nói vọng, không dừng tay.
 - Mỗi chuyến một chỗ ngoặt và một lựa chọn. Không có lựa chọn đúng: chọn gì cũng được một thứ, mất một thứ.
 - Gục hết thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu.
-- Đất mở của các chuyến săn giữ luật cũ: không cửa khoá, không đợt quái; trùm đi lại, để dấu chân, đau thì bỏ chạy.
+- Đất mở của các chuyến săn: không đợt quái, trùm để dấu chân dẫn tới ổ của nó.
+
+## Đánh trùm thì khoá cửa
+
+Bản đầu cho trùm đi khắp vùng đất và bỏ chạy khi đau. Chủ dự án không thích: "chạy loạn". Từ 24/12/2026 trùm nào cũng đánh trong một khu kín.
+
+Lấy gì ở các game lớn (chỉ lấy cách làm, không lấy hình, tên hay trùm):
+
+| Cách làm | Ở đây |
+| --- | --- |
+| Vào phòng trùm là cửa sập, thắng hoặc thua mới mở | y vậy, cho cả 13 chuyến có trùm |
+| Lồng chỉ hạ xuống sau khi người chơi đã nhận lời thách đấu | đi săn thì khoá lúc trùm thấy mình, không khoá lúc còn rình; vẫn đánh lén được |
+| Thua thì sống lại gần phòng trùm, khỏi đi bộ lại | dậy ngay trước cửa, trùm chờ ở giữa sân |
+| Chơi chung thì chờ đủ người rồi mới đóng | chờ tối đa 8 giây, rồi kéo người tới trễ vào |
+| Cửa khoá mà thế giới không giải thích thì người chơi bực | mỗi chỗ có người khoá và một lý do trong truyện |
+
+Bảng từng chỗ: ai khoá, khoá bằng gì, vì sao: `.claude/skills/tank-rush-guild/SKILL.md` mục 5c.
+
+Đã đo bằng bot, trước và sau khi có sàn đấu, 12 việc × đội 1, 2, 4 người × 6 lượt: thắng 210/216 rồi 209/216, số cờ hồi sinh còn lại 447 rồi 455. Độ khó không đổi, chuyến săn ngắn đi khoảng 50 giây vì hết cảnh đuổi theo. Trong 7 lượt thua sau khi đổi có 3 lượt là đồng đội máy đứng kẹt ở Làng Dưới; đã sửa.
 
 ## Giữ nếu
 
@@ -88,7 +106,7 @@ Mười sáu chuyến ngoài đảo: 314 lượt, nửa đi đúng số người
 | Sáu Con Vịt Con | 1,5 · 2,1 · 2,7 |
 | Chuyến Hàng Biết Ngáy | 2,7 · 3,1 · 3,7 |
 | Cụ Rùa Để Quên Đồ | 2,3 · 3,2 · 4,7 |
-| Đêm Tiệc Trên Tàu Hải Âu | 1,8 · 2,4 · 3,1 |
+| Hộ Tống Tàu Hải Âu | 1,8 · 2,4 · 3,1 |
 | Đêm Ở Làng Dưới | 2,7 · 3,4 · 4,1 |
 | Bốn chuyến săn cấp A | 2,1 · 4,0 · 5,8 |
 | Hai chuyến săn cấp S | 3,2 · 4,2 · 5,0 |

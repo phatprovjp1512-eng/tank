@@ -30,7 +30,7 @@ const frames = (opt.frames || '0,1,3,5,8,12,18,26,36,50').split(',').map(Number)
       const team = mode === 'explore' ? {team: 'hero'} : {}, e = new Engine([{name: 'A', tankId: hero, color: 0, ...team}, {name: 'B', tankId: 'knight', color: 1, ...team}], 3, 0, {mode, learn: false}), s = e.state;
       for (let k = 0; k < 900 && s.phase !== 'play'; k++) e.step(1 / 60, []);
       const p = s.players[0], q = s.players[1]; let cx = p.x, cy = p.y;
-      if (s.plan) { const r = s.plan.rooms.find(r => r.k === 'start'); cx = (r.x0 + r.x1 + 1) * 32; cy = (r.y0 + r.y1 + 1) * 32; p.pick = q.pick = ''; }
+      if (s.plan) { const r = s.plan.rooms.find(r => r.k === 'start'); cx = (r.x0 + r.x1 + 1) * 32; cy = (r.y0 + r.y1 + 1) * 32; }
       Object.assign(p, {x: cx, y: cy, a: 0, vx: 0, vy: 0, invuln: 0}); Object.assign(q, s.plan ? {x: cx + 900, y: cy} : {x: cx + 400, y: cy + 200});
       const el = document.createElement('canvas'); el.width = 960; el.height = 576;
       const a = new Arena(el, () => {}); s.events.length = 0;

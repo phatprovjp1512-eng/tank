@@ -39,7 +39,7 @@ node tests/rooms.cjs
 ```
 
 ```bash
-node tests/match.cjs && node tests/trips.cjs
+node tests/arenas.cjs && node tests/match.cjs && node tests/trips.cjs && node tests/trips.cjs dao:8 guong:8 tau:6 lang:5 && node tests/ties.cjs
 ```
 
 ```bash
@@ -63,7 +63,7 @@ Các công cụ dưới đây, chạy khi sửa đúng phần đó (không bắt
 | Tiếng, `sound()`, sự kiện mới | `node .claude/skills/tank-rush-feel-audio/scripts/sound-report.cjs` |
 | Trường đồng bộ, số người, cỡ bản đồ | `node .claude/skills/tank-rush-netcode/scripts/net-report.cjs` |
 | Nền, tường, bụi, ánh sáng | `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> --sheet`, rồi tự xem ảnh |
-| Số liệu, quái, Tài Lẻ trong hầm | `node tests/dungeon-run.cjs 20 --size 2` (chạy cả bốn cỡ đội cùng lúc) |
+| Số liệu, quái trong hầm | `node tests/dungeon-run.cjs 20 --size 2` (chạy cả bốn cỡ đội cùng lúc) |
 | Độ khó theo bậc | `node tests/dungeon-run.cjs 16 --size 1 --tier 8` |
 | Trùm | `node .claude/skills/tank-rush-boss/scripts/boss-report.cjs 12`; hình: `boss-shots.cjs` cùng thư mục |
 | Quán trọ | `node .claude/skills/tank-rush-camp/scripts/camp-shots.cjs <thư mục>` |
@@ -71,7 +71,6 @@ Các công cụ dưới đây, chạy khi sửa đúng phần đó (không bắt
 | Nhạc nền | `node .claude/skills/tank-rush-feel-audio/scripts/music-report.cjs` |
 | Chiêu của tướng | `node .claude/skills/tank-rush-visual-depth/scripts/skill-shots.cjs <thư mục> [tướng…] [--fire]` |
 | Hình trong hầm | `node .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs <thư mục> 1fight:4 2boss:6` |
-| Tài Lẻ: cái nào mạnh, cái nào vô dụng, hai cái có ăn khớp không | `node .claude/skills/tank-rush-depth/scripts/talent-report.cjs 12` (45 giây) |
 | Lối chơi trong hầm: quái chết vì đâu | `node .claude/skills/tank-rush-identity/scripts/kill-source.cjs 20` (40 giây) |
 | Một hiệu ứng, từng khung hình | `node .claude/skills/tank-rush-visual-depth/scripts/fx-strip.cjs <ảnh.png> boom dap --mode explore --grey` |
 | Vòng vẽ, hiệu ứng, bot | `node .claude/skills/tank-rush-performance/scripts/perf-report.cjs` (dựng bản một tệp trước) |
@@ -92,9 +91,11 @@ Lệnh cuối phải in `0`.
 | `tests/audit.cjs` | Soak test: trọn trận mọi chế độ (cả Hỗn Chiến), đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
 | `tests/rooms.cjs` | Phòng 12 người, đồng bộ qua BroadcastChannel. |
 | `tests/match.cjs` | Phòng Đấu Đội (chia đội, đổi đội, tối đa 4 mỗi đội, 8 người) và ghép trận 4v4 qua PeerJS giả lập: hai nhóm gặp nhau, vé, huỷ tìm, chỗ chờ bị chiếm. Dịch vụ PeerJS thật bị chặn trong môi trường phát triển, nên đây là phép thử duy nhất cho ghép trận. |
-| `tests/dungeon.cjs` | Luật Hầm Ngục từng cái một, dưới 1 giây. Tài Lẻ và đồ rơi là ngẫu nhiên: đổi luật xong thì chạy 30 lần, cái gì chỉ trượt thỉnh thoảng thường là bài thử quên xoá Tài Lẻ (Khiên Gỗ, Né Khéo, Lì Đòn) hoặc đọc máu của chỗ đã có quái khác dùng lại. |
+| `tests/dungeon.cjs` | Luật Hầm Ngục từng cái một, dưới 1 giây. Bản đồ và đồ rơi là ngẫu nhiên: đổi luật xong thì chạy 30 lần, cái gì chỉ trượt thỉnh thoảng thường là bài thử đếm xu khi xu còn đang bay, hoặc đọc máu của chỗ đã có quái khác dùng lại. |
 | `tests/dungeon-online.cjs` | Hai cửa sổ trình duyệt thật đi hầm cùng nhau, khoảng 15 giây. Chạy sau `bundle.cjs`. |
 | `tests/trips.cjs` | Cả 17 chuyến của Hội Thợ Săn, bot chơi trong phòng nhiều người qua mạng: chuyến nào không kết thúc, thua, khung bị từ chối, khách thấy khác chủ phòng. 20 giây, bốn tiến trình. |
+| `tests/arenas.cjs` | Sàn đấu trùm: 180 vùng đất bít được, luật khoá và mở, 13 chuyến do bot chơi với 1, 4, 8 người. Khoảng nửa phút, 4 nhân. |
+| `tests/ties.cjs` | Mối nối giữa 17 việc, giấy tím, câu nhớ lại; 15 việc chơi từ số người ít nhất tới 8, cả hai lựa chọn. Khoảng một phút, 4 nhân. Sửa một câu thoại nào cũng chạy bài này. |
 | `tests/trips-online.cjs` | Hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, thoại, bỏ phiếu, việc của khách, về phòng, đảo. 40 giây, chạy sau `bundle.cjs`. |
 | `tests/draw.cjs` | Mọi hiệu ứng vẽ thật trong trình duyệt: 121 loại sự kiện × 8 tướng × mọi quái, rồi trận nhanh ở mọi chế độ. Bắt lỗi vẽ làm đứng game (23/12/2026: cú khoan của Rối Sư). Khoảng 1 phút, chạy sau `bundle.cjs`. **Bắt buộc khi thêm sự kiện, hiệu ứng, màu hay tướng.** |
 | `tests/controls.cjs` | Nút trên điện thoại bằng chạm thật nhiều ngón, đủ 8 tướng, 12 cỡ màn hình không có gì đè nhau. Khoảng 30 giây, chạy sau `bundle.cjs`. |

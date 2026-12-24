@@ -6,9 +6,11 @@ Then run embed_sprites.mjs.
     python3 -B assets/art-src/chuyen-di/build.py nguoi dau         only these
     python3 -B assets/art-src/chuyen-di/build.py --look DIR        only big pictures to look at
 
-vat (things.py, small.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
+vat (things.py, small.py, gates.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
 nguoi (people, people.py), 56 x 62: idle0-1, walk0-3, work0-3, glad0-1, scared; looking right.
 giac (small foes, foes.py) and dau (captains, leaders.py): the twelve columns of the monsters.
+anh (bay_anh.py, noi_anh.py): the exhibits of the stories, truyen-anh.png.
+bay.py, bay_nguoi.py, bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
 import json
@@ -23,8 +25,13 @@ sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
+import bay  # noqa: E402
+import bay_anh  # noqa: E402
+import bay_nguoi  # noqa: E402
 import foes  # noqa: E402
+import gates  # noqa: E402
 import leaders  # noqa: E402
+import noi_anh  # noqa: E402
 import people  # noqa: E402
 import small  # noqa: E402
 import things  # noqa: E402
@@ -34,9 +41,9 @@ from brush import Brush, limit  # noqa: E402
 FOE_COLS = ['move0', 'move1', 'move2', 'move3', 'move4', 'move5', 'wind0', 'wind1', 'wind2', 'strike0', 'strike1', 'stun']
 FOLK_COLS = [n + str(i) for n, c in (('idle', 2), ('walk', 4), ('work', 4), ('glad', 2)) for i in range(c)] + ['scared']
 SHEETS = {   # cell, where the feet are, how large, colours in one row
-    'nguoi': (56, 62, 28, 58, 1.0, 44, people.PEOPLE, people.POSES, FOLK_COLS),
-    'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES, foes.COLUMNS, FOE_COLS),
-    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS, foes.COLUMNS, FOE_COLS),
+    'nguoi': (56, 62, 28, 58, 1.0, 44, people.PEOPLE + bay_nguoi.PEOPLE, people.POSES, FOLK_COLS),
+    'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES + bay_nguoi.FOES, foes.COLUMNS, FOE_COLS),
+    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + bay_nguoi.LEADERS, foes.COLUMNS, FOE_COLS),
 }
 
 
@@ -51,14 +58,24 @@ def row(job):
     return limit(strip, colours)
 
 
-THINGS = {**things.THINGS, **small.SMALL}
+FINER = {**small.SMALL, **bay.SMALL, **gates.GATES}
+# One sheet and one palette for the trips, one for each long story: a new story leaves the old colours alone.
+ATLAS = {'vat': {**things.THINGS, **small.SMALL, **gates.GATES}, 'bay': {**bay.THINGS, **bay.SMALL}}
+THINGS = {k: f for part in ATLAS.values() for k, f in part.items()}
 WIDE = 1200
 
 
 def thing(name):
-    brush.S = 8 if name in small.SMALL else 4          # small things need the finer brush
+    brush.S = 8 if name in FINER else 4          # small things need the finer brush
     im = THINGS[name]().finish()
     return limit(im, 56 if im.width * im.height > 12000 else 40)
+
+
+EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES]
+
+
+def exhibit(name):
+    return getattr(noi_anh if name in noi_anh.NAMES else bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
 
 
 def pack(pictures):
@@ -91,14 +108,16 @@ def main():
     args = sys.argv[1:]
     look = args[args.index('--look') + 1] if '--look' in args else ''
     manifest = os.path.join(OUT, 'manifest.json')
-    want = [a for a in args if a in SHEETS or a == 'vat'] or [*SHEETS, 'vat']
-    vat = 'vat' in want
-    want = [a for a in want if a != 'vat']
+    want = [a for a in args if a in SHEETS or a in ATLAS or a == 'anh'] or [*SHEETS, *ATLAS, 'anh']
+    parts, anh = [a for a in ATLAS if a in want], 'anh' in want and not look
+    want = [a for a in want if a in SHEETS]
     entry = {}
     with ProcessPoolExecutor() as pool:
         jobs = [(k, r) for k in want for r in range(len(SHEETS[k][6]))]
         done = dict(zip(jobs, pool.map(row, jobs)))
-        pictures = dict(zip(THINGS, pool.map(thing, THINGS))) if vat else {}
+        wanted = [k for a in parts for k in ATLAS[a]]
+        pictures = dict(zip(wanted, pool.map(thing, wanted)))
+        shown = list(pool.map(exhibit, EXHIBITS)) if anh else []
     for key in want:
         w, h, ax, ay, k, _, kinds, poses, names = SHEETS[key]
         sheet = Image.new('RGBA', (w * len(poses), h * len(kinds)))
@@ -115,23 +134,34 @@ def main():
         entry[key] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'cols': len(poses), 'rows': len(kinds), 'cellW': w, 'cellH': h,
                       'anchor': [ax, ay], 'rowOrder': [f.__name__ for f in kinds], 'colOrder': names}
         print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
-    if vat:
-        sheet, at = pack(pictures)
+    for part in parts:
+        sheet, at = pack({k: pictures[k] for k in ATLAS[part]})
         if look:
             big = Image.new('RGBA', sheet.size, '#5f7d56')
             big.alpha_composite(sheet)
-            big.convert('RGB').save(os.path.join(look, 'chuyen_vat.png'))
+            big.convert('RGB').save(os.path.join(look, 'chuyen_' + part + '.png'))
         else:
-            file = 'chuyen-vat.png'
+            file = 'chuyen-' + part + '.png'
             flat, clear = slim(sheet)
             flat.save(os.path.join(OUT, file), optimize=True, transparency=clear)
-            entry['vat'] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'items': at}
+            entry[part] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'items': at}
             print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
-    if entry:
+    if anh:             # what one holds up to the light (saga.js): one column, each picture with its own few colours
+        w, h = shown[0].size
+        sheet = Image.new('RGB', (w, h * len(shown)))
+        for r, im in enumerate(shown):
+            sheet.paste(im, (0, r * h))
+        file = 'truyen-anh.png'
+        sheet.save(os.path.join(OUT, file), optimize=True)      # each picture keeps its own 44 colours: one palette for all of them would turn the violet paper grey
+        book = {'file': file, 'w': w, 'h': h * len(shown), 'cols': 1, 'rows': len(shown), 'cellW': w, 'cellH': h, 'rowOrder': EXHIBITS}
+        print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
+    if entry or anh:
         with open(manifest, encoding='utf8') as f:
             text = f.read()
         data = json.loads(text)
         data['characters'].setdefault('chuyen', {'id': 'trip', 'name': 'Người Trên Đường'}).update(entry)
+        if anh:
+            data['characters'].setdefault('truyen', {'id': 'story', 'name': 'Vật Chứng'}).update({'anh': book})
         with open(manifest, 'w', encoding='utf8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             if text.endswith('\n'):

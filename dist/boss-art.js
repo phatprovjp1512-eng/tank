@@ -1,6 +1,6 @@
 // Hầm Ngục, the deep part of the picture: a boss's stance and hints, what its weakness looks like
-// on the ground, pack leaders, event rooms, and what talents do when they go off. Part of Arena;
-// loaded after dungeon-art.js and blast-art.js. Rules are in bosses.js and talents.js.
+// on the ground, pack leaders and event rooms. Part of Arena; loaded after dungeon-art.js and
+// blast-art.js. Rules are in bosses.js.
 //
 // Colours keep their meaning: red and orange hurt you, cyan and blue-white are yours, gold pays.
 (() => {
@@ -9,52 +9,11 @@ const {canvas, once, glyph, crown, sheetOf, BITS, OTHER, INK, T, TAU, clamp} = A
 const roll = (lo, hi) => lo + Math.random() * (hi - lo);
 const AURA = {nhanh: '#7fd6ff', day: '#c6dae6', nobung: '#ff8a3a', bay: '#d08cff', khat: '#ff4a5a'};
 
-// ---- Icons of the new talents (11 x 11, letters as in dungeon-art.js) ------------------------------
-Object.assign(Arena.TALENT_ART, {
-  hoi: ['..wwwwwww..', '.wwwwwwwww.', '.wkwkwkwkw.', '.wwkwwwkww.', '.wkwkwkwkw.', '.wwwwwwwww.', '..wwwkwww..', '...wwwww...', '...wkwkw...', '.g...g...g.', 'ggg.ggg.ggg'],
-  dich: ['....n......', '...nnn.....', '...nnn...n.', '..nwnnn.nnn', '..nwnnn.nnn', '..nnnnN.nnN', '...nnN...N.', '.n.........', 'nnn....n...', 'nnN...nnn..', '.N.....N...'],
-  gian: ['...rrrrr...', '..rrrrrrr..', '.rkrrrrrkr.', '.rrkrrrkrr.', '.rrwkrkwrr.', '.rrwwrwwrr.', '.rrrrrrrrR.', '.rrkkkkkrR.', '.rkwwwwwkR.', '..rkkkkkR..', '...RRRRR...'],
-  dau: ['.......o...', '......oo...', '......ogo..', '......ggo..', '.....SgSS..', '....SSSSS..', '.ss.sSSSSB.', '..sssSSSSB.', '...ssSSSSB.', '....SSSSBB.', '....BBBBBB.'],
-  loc: ['....hhh....', '.....r.....', '....hhH....', '...hhhhH...', '..hhgghhH..', '..hhghhhH..', '..hhgghhH..', 'gg.HHHHH...', 'GGg....ggg.', 'gggg..GGGGg', 'GGGG..ggggg'],
-  say: ['.ggggggggg.', '.grrrrrrrG.', '.grwrrrrrG.', '.ggrrrrrGG.', '..gggggGG..', '...gggGG...', '.....g.....', '.....G.....', '.....G.....', '...gggGG...', '..ggggGGG..'],
-  doi: ['..rr.....gg', '.rwrr...gg.', 'rwrrr..gg..', 'rrrrr.ggggg', 'rrrrR...gg.', '.rrrR..gg..', '..rR..gg...', '..R..gg....', '....gg.....', '....g......', '...........'],
-  gom: ['rrr.ggg.bbb', 'rrr.ggg.bbb', 'rrR.ggG.bbB', '...........', 'nnn.ooo.sss', 'nnn.ooo.sss', 'nnN.ooG.ssS', '...........', 'ttt.www.hhh', 'ttt.www.hhh', 'ttT.wws.hhH'],
-  lan: ['......o.g..', '.....h.o...', '....hh.....', '..SSSSS....', '.SsSSSSS...', '.SsSSSSB..b', '.SSSSSSB..b', '.SSSSSBB.bb', '..SSBBB.bb.', '.......bb..', 'bbbbbbbb...'],
-  nay: ['SSSSSSSSSSS', 'sssssssssss', '....gg.....', '...g..g....', '...g...g...', '..g.....g..', '..g......g.', '.g......ooo', '.g......owo', 'g.......ooo', '...........'],
-  vien: ['.....w.....', '....gwG....', '...ggwGG...', '...ggwGG...', '...ggwGG...', '...hhhHH...', '...ggwGG...', '...ggwGG...', '...ggwGG...', '...GGGGG...', '..RRRRRRR..'],
-  chan: ['....sss....', '....shS....', '.....h.....', '.....h.....', '..b..h..b..', '...b.w.b...', '....www....', '.hhhhwhhhh.', 'hkhkhwhkhkh', 'HHkHHkHHkHH', '.H.HkHkH.H.'],
-  san: ['.....r.....', '...rrrrr...', '..r..r..r..', '.r.......r.', '.r..www..r.', 'rrr.wkw.rrr', '.r..www..r.', '.r.......r.', '..r..r..r..', '...rrrrr...', '.....r.....'],
-  lao: ['.h...h...h.', '.h...h...h.', '.h...h...h.', '.h...h...h.', '.h..sss..h.', 'sss.sss.sss', 'sss.sws.sss', 'sws..w..sws', '.w.......w.', '...........', '.o.o.o.o.o.'],
-  che: ['sss.....sss', '.k.......k.', '.SSS...SSS.', '...SbbbS...', '..SbwbbBS..', '..SbbbbBS..', '...SBBBS...', '....rrr....', '...orrro...', '....ogo....', '.....o.....'],
-  sac: ['....sss....', '.sssssssss.', '.sSSSSSSSs.', '.sSnnnnnSs.', '.sSnngnnSs.', '.sSnggnnSs.', '.sSngggnSs.', '.sSnnggnSs.', '.sSnngnnSs.', '.sSSSSSSSs.', '.sssssssss.'],
-  tia: ['....bb.....', '...wb......', '..wbb......', '.wbbbbb....', '...wbb..b..', '..wbb..bb..', '..wb..wbbb.', '.wb....wb..', '.w....wb...', '......w....', '...........'],
-  loc3: ['...wwwww...', '.ww.....ww.', 'w..bbbbb..w', '..b.....b..', '.b..www..b.', '.b.w...w...', '.b.w.w.....', '..b.ww...b.', '...b...bb..', '.....bb....', '...........'],
-  bong: ['....PPP....', '...PPPPP...', '...PwPwP...', '...PPPPP...', '..PPPPPPP..', '.PPPPPPPPss', '.PPPPPPPhs.', '.P.PPPP.h..', '...PPPP....', '..PP..PP...', '..P....P...'],
-  lanh: ['.....b.....', '....bbb....', '....bbb....', '...bbbbb...', '..bwbbbbb..', '..bwbbbbB..', '.bbwbbbbBB.', '.bbbbbbbBB.', '..bbbbbBB..', '...bbBBB...', '...........'],
-  kim: ['..hhhhhhh..', '.hhhhhhhhH.', '.hwwhhwwhH.', '.hwkhhwkhH.', '.hhhhhhhhH.', '.hkkkkssssw', '.hkkkkssssw', '.hkkkkssssw', '..hhhhhhH..', '...HHHHH...', '...........'],
-  dai: ['.hhhhhhhhh.', '.HHHHhHHHH.', '..w..h..w..', '..w..w..w..', '..w..w..w..', '..w.rrr.w..', '..w.rwr.w..', '..wrrrrrw..', '....rRr....', '....r.r....', '....r.r....'],
-  khoan: ['...SSSSS...', '...sSSSS...', '..sssssss..', '...wsSSS...', '...SSwsS...', '....wsSS...', '....SSw....', '....wsS....', '.....S.....', '.h.h.w.h.h.', 'HHHHHkHHHHH'],
-  nut: ['..........g', '.........gg', 'hhhhhh..gg.', 'hhhhk..hhhh', 'HHHkoohhhhh', 'hhkoookhhhh', 'hhhkoookHHH', 'hhhhkookhhh', 'HHHhhkokhhh', 'hhhhhhkHHHH', 'HHHHHHHHHHH'],
-  gop: ['.sssssssss.', '.sSSSSSSSs.', '.sSSSgSSSs.', '.sSSSgSSSs.', '.sSgggggSs.', '.sSSSgSSSs.', '.sSSSgSSSs.', '..sSSSSSs..', '..sSSSSSs..', '...sSSSs...', '....sss....'],
-  hiep: ['..ggggggg..', '.gbbbbbbbG.', '.gbbbwbbbG.', '.gbbwwwbbG.', '.gbbbwbbbG.', '..gbbbbbG..', '...ggGGG...', '..t.....t..', '.ttt...ttt.', '.rrr...nnn.', '.rRr...nNn.'],
-  them: ['...ggg.....', '..g...g....', '..g...g....', '...ggg.....', '.......bbb.', '......b...b', '.nnn..b...b', 'n...n..bbb.', 'n...n......', '.nnn.......', '...........'],
-  ve: ['...........', '....gg.....', '...gg......', '..ggggggg..', '.ggggggggg.', '..ggg...ggG', '...gg....gG', '....gg...gG', '........ggG', '...ggggggG.', '...GGGGGG..'],
-  quay: ['...nnnnn.n.', '..nn...nnn.', '.nn....nnn.', '.n.........', 'n....g....n', 'n...ggg...n', 'n....g....n', '.........n.', '.NNN....nn.', '.NNN...nn..', '.N.NNNNN...'],
-  vet: ['..hhh......', '..hhH......', '..hhH......', '..hhhhh....', '..hhhhhH...', '..HHHHHH...', '.nnnnnnnnn.', 'nnwnnnnnnnn', 'nnnnnnNnnnN', '.nN.nN..nN.', '..n..n.....'],
-  bung: ['...nnnnn...', '..nwnnnnn..', '.nwnnnnnnn.', '.nnkknkknN.', 'nnnnnnnnnNN', 'nkkkkkkkkkN', 'nkrrwrrwrkN', 'nkrrrrrrrkN', '.nkrrrrrkN.', '..nkkkkkN..', '...NNNNN...'],
-  bua: ['...........', '.rrrrrrrrr.', '.roooooorR.', '.roggoorrR.', '.rrrrrrrRR.', '.RRRRRRRRR.', '....hhH....', '....hhH....', '....hhH....', '....hhH....', '....HHH....'],
-  than: ['...hhhh....', '...hhhH....', '...hhhH....', '...hhhhh...', '...hhhhhhh.', '...HHHHHHHH', '...kkkkkkkk', '.o.oogoogo.', 'oogoggoggoo', '.ogooogooo.', '..o..o..o..'],
-  mai: ['.....b.....', '..b..bb.b..', '..bb.bB.bB.', '..bBbbBbbB.', '..ooooooo..', '.ooggooooR.', '.ogoooooRR.', 'ooooooooRRR', '.RRRRRRRRR.', '...........', '...........'],
-  rinh: ['..rr...rr..', '.rr.....rr.', '.rr.....rrR', '.rrr...rrrR', '.rrrr.rrrRR', '..rrrrrrRR.', '..rwrrrrRR.', '...rrrrRR..', '....rrR....', '....rrR....', '....RRR....'],
-  to: ['w....w....w', '.w...w...w.', '..wwwwwww..', '..ww.w.ww..', '..w.www.w..', 'wwwwwwwwwww', '..w.www.w..', '..ww.w.ww..', '..wwwwwww..', '.w...w...w.', 'w....w....w'],
-  mat: ['...........', '.rr.....rr.', '.rw.....rw.', '...rr.rr...', '...rw.rw...', 'rr.......rr', 'rw.......rw', '..rrr.rrr..', '..rrw.rrw..', '..rrr.rrr..', '...........']
-});
-
 // ---- Things that lie on the ground ------------------------------------------------------------------
 // Pixel flames for a burning patch: 6 frames, seen from above and in front.
-const FLAME = {lua: ['#5e2028', '#b93a1c', '#ee6a1c', '#ffb53c', '#fff2b0'], than: ['#1b2f6b', '#2a6fd6', '#4fc4fa', '#b8f2ff', '#ffffff']};
-const tongue = (look, f, h) => once('flame ' + look + f + h, () => canvas(16, h + 3, (c, box) => {
-  const ramp = FLAME[look];
+const FLAME = ['#5e2028', '#b93a1c', '#ee6a1c', '#ffb53c', '#fff2b0'];
+const tongue = (f, h) => once('flame ' + f + '.' + h, () => canvas(16, h + 3, (c, box) => {
+  const ramp = FLAME;
   for (let y = 0; y < h; y++) {
     const u = y / h, wave = Math.sin(u * 5 + f * 1.05) * (1.8 * (1 - u)), w = Math.max(1, Math.round(6.4 * Math.sin(Math.min(1, u * 1.25 + .06) * Math.PI * .62)));
     const x = Math.round(8 + wave);
@@ -85,33 +44,24 @@ const web = r => once('web ' + r, () => canvas(r * 2 + 8, r * 2 + 8, c => {
 }));
 
 Object.assign(Arena.prototype, {
-  // Marks of the bosses and of talents. True when this one was drawn here.
+  // Marks of the bosses. True when this one was drawn here.
   bossMark(m, s, t, k) {
     const c = this.ctx, x = Math.round(m.x), y = Math.round(m.y);
-    if (m.k === 'lua' || m.k === 'than') {
+    if (m.k === 'lua') {
       const r = Math.round(m.r), fade = Math.min(1, m.t * 7), left = m.d - m.t, el = burnt(r);
       c.globalAlpha = .8 * Math.min(1, left * 2); c.drawImage(el, x - (el.width >> 1), y - (el.height >> 1)); c.globalAlpha = 1;
-      if (m.k === 'lua' && left > .3) {   // yours is safe to walk through, this one is not
+      if (left > .3) {
         c.save(); c.strokeStyle = 'rgba(255, 106, 74, .85)'; c.lineWidth = 2; c.setLineDash([8, 5]); c.lineDashOffset = -t * 22; c.beginPath(); c.ellipse(x, y, r + 2, (r + 2) * .82, 0, 0, TAU); c.stroke(); c.restore();
       }
       const n = Math.max(5, Math.round(r / 7));
       for (let q = 0; q < n; q++) {
         const a = q * 2.399 + m.id, d = r * .82 * Math.sqrt((q + .5) / n), h = Math.round((14 + 11 * ((q * 7 + m.id) % 5) / 4) * fade * Math.min(1, left * 2.4 + .15));
         if (h < 5) continue;
-        const f = Math.floor(t * 11 + q * 1.7) % 6, art = tongue(m.k, f, h);
+        const f = Math.floor(t * 11 + q * 1.7) % 6, art = tongue(f, h);
         c.drawImage(art, Math.round(x + Math.cos(a) * d) - 8, Math.round(y + Math.sin(a) * d * .8) - h + 2);
       }
-      if (!this.reduced && Math.random() < .16) this.particles.push({x: x + roll(-r, r) * .7, y: y + roll(-r, r) * .5, vx: roll(-14, 14), vy: -46, ttl: .5, life: .5, ramp: FLAME[m.k].slice().reverse(), color: '#fff', size: 3});
+      if (!this.reduced && Math.random() < .16) this.particles.push({x: x + roll(-r, r) * .7, y: y + roll(-r, r) * .5, vx: roll(-14, 14), vy: -46, ttl: .5, life: .5, ramp: FLAME.slice().reverse(), color: '#fff', size: 3});
       return true;
-    }
-    if (m.k === 'vet') {
-      const fade = Math.min(1, (m.d - m.t) * 1.6, m.t * 8), r = m.r;
-      c.save(); c.translate(x, y); c.globalAlpha = .8 * fade;
-      c.fillStyle = '#2a7658'; c.fillRect(-r, -6, r * 2, 14); c.fillRect(-r + 6, -11, r * 2 - 12, 23);
-      c.fillStyle = '#7fc75c'; c.fillRect(-r + 3, -5, r * 2 - 6, 10); c.fillRect(-r + 9, -9, r * 2 - 18, 18);
-      c.fillStyle = '#c0e97c'; for (let q = 0; q < 4; q++) { const u = Math.sin(m.id + q * 2.1); c.fillRect(Math.round(u * r * .6), -6 + q * 4, 6, 2); }
-      c.fillStyle = '#f2ffc8'; c.fillRect(-r + 10, -7, 6, 2);
-      c.restore(); return true;
     }
     if (m.k === 'luoi') {
       const el = web(Math.round(m.r)), grow = Math.min(1, m.t * 5);
@@ -339,8 +289,9 @@ Object.assign(Arena.prototype, {
   },
 
   // ---- Events ---------------------------------------------------------------------------------------
-  // Slashes, webs, boss skill choreography and falling spears: crisp pixel art drawn over ground.
+  // Slashes, webs, rings, and boss skill choreography: crisp pixel art drawn over ground.
   flash(look, x, y, r, extra = {}) { (this.flashes ??= []).push({look, x, y, r, t: 0, d: {chem: .34, to: .5, lao: .2, tia: .28, vong: .34, bosscut: .32, lance: .34, roar: .48, fissure: .65, xslash: .28, charge: .3}[look] || .3, seed: Math.random() * 9, ...extra}); if (this.flashes.length > 48) this.flashes.shift(); },
+  ringOut(x, y, r, {color = '#8df2ff'} = {}) { this.flash('vong', x, y, r, {color}); },
   drawFlashes(dt, inView) {
     const c = this.ctx;
     if (!this.flashes?.length) return;
@@ -435,7 +386,11 @@ Object.assign(Arena.prototype, {
         c.fillStyle = INK; c.fillRect(x - 3, y1 - 62, 6, 50); c.fillStyle = '#b7874f'; c.fillRect(x - 2, y1 - 62, 4, 50); c.fillStyle = INK; c.fillRect(x - 6, y1 - 16, 12, 12); c.fillStyle = '#c6dae6'; c.fillRect(x - 5, y1 - 15, 10, 8); c.fillRect(x - 3, y1 - 8, 6, 5); c.fillRect(x - 1, y1 - 4, 2, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 5, y1 - 15, 3, 7);
       } else if (f.look === 'tia') {   // lightning from one body to the next
         this.bolt(f.x, f.y - 12, f.x1, f.y1 - 12, 'dien', f.seed + Math.floor(f.t * 26), k < .5 ? 3 : 1);
-      } else if (f.look === 'vong') { const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5); c.fillStyle = f.color || '#8df2ff'; for (let q = 0; q < n; q++) { const a = q / n * TAU, w = Math.max(1, Math.round(4 * (1 - k))); c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); } }
+      } else {
+        const R = f.r * (.4 + .6 * (1 - (1 - k) ** 3)), n = Math.ceil(TAU * R / 5), w = Math.max(1, Math.round(4 * (1 - k)));
+        c.fillStyle = f.color || '#8df2ff';
+        for (let q = 0; q < n; q++) { const a = q / n * TAU; c.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * .86), w, w); }
+      }
     }
   },
   bossBurst({x, y, type, player, item}, p, mine) {
@@ -447,11 +402,11 @@ Object.assign(Arena.prototype, {
     switch (type) {
       case 'vothe':   // the big moment: everything stops, white, then it lies there
         play('vothe'); shake(1); this.halt = calm ? 0 : .12; this.white = calm ? 0 : .16;
-        this.blast('vo', x, y - 30, 120, {tone: ['#c6eaff', '#ffcf40']}); this.flash('vong', x, y, 210, {color: '#fff2c8'}); this.spawnBossRing(x, y + 8, 190, '#ffcf40', '#ffffff'); spray(26, ['#ffffff', '#c6eaff', '#ffcf40'], 330, 5, .8, 120, 480);
+        this.blast('vo', x, y - 30, 120, {tone: ['#c6eaff', '#ffcf40']}); this.ringOut(x, y, 210, {color: '#fff2c8'}); this.spawnBossRing(x, y + 8, 190, '#ffcf40', '#ffffff'); spray(26, ['#ffffff', '#c6eaff', '#ffcf40'], 330, 5, .8, 120, 480);
         say('VỠ THẾ!', '#fff2c8', 1.5, 120); return true;
-      case 'nutthe': play('nutthe'); shake(.45); this.flash('vong', x, y, 130, {color: '#c6eaff'}); spray(14, ['#ffffff', '#c6eaff', '#6fb7e8'], 260, 4, .5, 60, 380); say('ĐÚNG BÀI!', '#c6eaff', 1, 104); return true;
-      case 'nesat': if (mine) { play('nesat'); this.ghost = {x, y, t: .3}; } this.flash('vong', x, y, 46, {color: '#8df2ff'}); say('NÉ SÁT!', '#8df2ff', .8); return true;
-      case 'qday': if (mine) { play('qday'); say('Q SẴN SÀNG', '#ffe27a', .8, 48); } this.flash('vong', x, y, 34, {color: '#ffe27a'}); return true;
+      case 'nutthe': play('nutthe'); shake(.45); this.ringOut(x, y, 130, {color: '#c6eaff'}); spray(14, ['#ffffff', '#c6eaff', '#6fb7e8'], 260, 4, .5, 60, 380); say('ĐÚNG BÀI!', '#c6eaff', 1, 104); return true;
+      case 'nesat': if (mine) { play('nesat'); this.ghost = {x, y, t: .3}; } this.ringOut(x, y, 46, {color: '#8df2ff'}); say('NÉ SÁT!', '#8df2ff', .8); return true;
+      case 'qday': if (mine) { play('qday'); say('Q SẴN SÀNG', '#ffe27a', .8, 48); } this.ringOut(x, y, 34, {color: '#ffe27a'}); return true;
       case 'vomai':
         play('voda'); shake(.8); this.halt = calm ? 0 : .08;
         this.blast('dien', x, y - 24, 118); this.spawnBossRing(x, y + 12, 165, '#7fe8ff', '#ffffff');
@@ -460,33 +415,17 @@ Object.assign(Arena.prototype, {
       case 'hut': play('hut'); this.spawnBossRing(x, y + 10, 120, '#8af264', '#f4ffd8'); return true;
       case 'nuot': play('nuot'); spray(14, ['#c8f686', '#7fc75c', '#ffffff'], 220, 4, .45, 70, 320); return true;
       case 'xiu': play('xiu'); shake(.5); this.blast('gam', x, y, 130, {tone: ['#d6d9d8', '#a1f0f7']}); this.spawnBossRing(x, y + 10, 150, '#a1f0f7', '#ffffff'); for (let k = 0; k < (calm ? 6 : 26); k++) this.particles.push({x: x + roll(-46, 46), y: y - roll(0, 64), vx: roll(-34, 34), vy: -roll(65, 185), ttl: roll(.65, 1.15), life: 1, ramp: ['#ffffff', '#e8f4ff', '#b8c6da', '#8792ac'], color: '#fff', size: 7, drag: 1.4}); return true;
-      case 'thu': play('thu'); this.flash('vong', x, y, 88, {color: '#ffcf5a'}); this.spawnBossRing(x, y + 10, 96, '#ff5a3c', '#ffe8a8'); spray(12, ['#ffcf5a', '#ff6a4a', '#ffffff'], 190, 4, .4, 50, 260); return true;
+      case 'thu': play('thu'); this.ringOut(x, y, 88, {color: '#ffcf5a'}); this.spawnBossRing(x, y + 10, 96, '#ff5a3c', '#ffe8a8'); spray(12, ['#ffcf5a', '#ff6a4a', '#ffffff'], 190, 4, .4, 50, 260); return true;
       case 'cheo': play('cheo'); this.flash('to', x, y, 118); this.spawnBossRing(x, y + 12, 118, '#f5c2e7', '#ffffff'); return true;
       case 'dut': play('dut'); shake(.75); this.spawnBossRing(x, y + 10, 145, '#f5c2e7', '#ffffff'); spray(24, ['#ffffff', '#f5c2e7', '#d3d0de'], 270, 4, .75, 70, 280); return true;
       case 'hoada': play('hoada'); shake(.38); this.blast('bui', x, y + 10, 96, {tone: 'hamda'}); this.spawnBossRing(x, y + 12, 128, '#6ce8b0', '#d6d9d8'); spray(14, ['#6ce8b0', '#c8ffe8', '#a7abb2'], 180, 4, .55, 80, 220); return true;
       case 'da': play('da'); spray(8, ['#c8ffe8', '#6ce8b0', '#d6d9d8', '#575a6e'], 230, 4, .42, 90, 520); return true;
       case 'voda': play('voda'); shake(.8); this.blast('vo', x, y - 20, 116, {tone: ['#a7abb2', '#6ce8b0']}); this.spawnBossRing(x, y + 12, 168, '#6ce8b0', '#fff4b8'); spray(30, ['#d6d9d8', '#6ce8b0', '#a7abb2', '#fff4b8'], 350, 6, .85, 180, 560); return true;
       case 'nutdat': this.blast('bui', x, y, 44, {heavy: true}); this.flash('fissure', x, y, 54); spray(10, ['#fff2b0', '#ffb53c', '#ee6a1c', '#575a6e'], 210, 4, .48, 95, 420); return true;
-      case 'doithe': if (mine) play('doithe'); return true;
-      case 'datbom': (this.bombs ??= []).push({x, y, t: .55}); if (mine) play('dot'); return true;
       case 'haulanh': say('HẠ ĐẦU ĐÀN!', '#ffcf40', 1.1, 52); play('haulanh'); this.blast('vo', x, y - 6, 46, {tone: BITS[p?.kind] || BITS.cung}); return true;
       case 'chuoi': say('CHUỖI ×' + (+item || 8) + ' · thêm xu', '#ffcf40', 1.1, 52); play('chuoi'); return true;
       case 'cuunguoi': { const who = Dungeon.FOLK[item]; play('cuunguoi'); say((who?.name || 'Người lạ') + ': cảm ơn!', '#a9f59a', 3, 110); this.news = {t: 5, text: (who?.name || '') + ' ' + (who?.gift || '')}; this.blast('co', x, y, 90); return true; }
       case 'ruongdoi': play('ruongdoi'); shake(.4); say('RƯƠNG CÓ RĂNG!', '#ff9a7a', 1.4, 60); this.blast('bui', x, y, 60); return true;
-      case 'tia': { const [x1, y1] = String(item).split(':').map(Number); if (Number.isFinite(x1) && Number.isFinite(y1)) this.flash('tia', x, y, 60, {x1, y1}); play('tia'); return true; }
-      case 'tl': {
-        const [look, size] = String(item).split(':'), r = clamp(+size || 40, 10, 240);
-        if (look === 'lua' || look === 'no') { this.blast('lua', x, y, r); play('no'); shake(.16); }
-        else if (look === 'dien') { this.blast('dien', x, y, r); }
-        else if (look === 'chem') { this.flash('chem', x, y, r); play('spin'); }
-        else if (look === 'dat') { this.blast('bui', x, y, r, {heavy: true}); play('dap'); shake(.2); }
-        else if (look === 'lao') { this.flash('lao', x, y, r); this.blast('bui', x, y, r, {wait: .13, heavy: true}); play('roi'); }
-        else if (look === 'to') { this.flash('to', x, y, r); play('to'); }
-        else if (look === 'doc') { this.blast('tan', x, y, r, {tone: ['#7fc75c']}); }
-        else if (look === 'bui') { this.blast('bui', x, y, r, {heavy: true}); play('dap'); }
-        else if (look === 'co') { this.blast('trung', x, y - 6, 34, {color: '#ffcf40'}); this.flash('vong', x, y, 40, {color: '#ffcf40'}); shake(.2); }
-        return true;
-      }
       case 'mua': if (Dungeon.GOODS[item]?.event || this.s.shop.some(g => Dungeon.GOODS[g.id].event && Math.hypot(g.x - x, g.y - y) < 2)) {
         const g = this.s.shop.find(q => Math.hypot(q.x - x, q.y - y) < 2);
         if (g?.id === 'tay' && mine) this.traded = this.s.dg.run * 10 + this.s.dg.floor;
@@ -496,17 +435,6 @@ Object.assign(Arena.prototype, {
     }
     return false;
   },
-  // Bombs of Lăn Để Bom, ticking where the hero rolled from.
-  drawBombs(dt, t) {
-    if (!this.bombs?.length) return;
-    const c = this.ctx;
-    this.bombs = this.bombs.filter(b => (b.t -= dt) > 0);
-    for (const b of this.bombs) {
-      const x = Math.round(b.x), y = Math.round(b.y), on = Math.floor(b.t * 16) % 2;
-      c.fillStyle = 'rgba(8,6,16,.4)'; c.fillRect(x - 8, y + 6, 18, 5); c.fillStyle = INK; c.beginPath(); c.arc(x, y, 10, 0, TAU); c.fill(); c.fillStyle = on ? '#ff6a4a' : '#474c5e'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = on ? '#ffe0a0' : '#98a0b2'; c.fillRect(x - 5, y - 5, 4, 3);
-      c.fillStyle = '#b7874f'; c.fillRect(x + 4, y - 13, 3, 6); c.fillStyle = on ? '#ffffff' : '#ffcf40'; c.fillRect(x + 5, y - 17, 4, 4);
-    }
-  }
 });
 
 // The sheet of the people of the inn.

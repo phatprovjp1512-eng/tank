@@ -2,14 +2,16 @@
 //   1. sweep: every event the rules can send (read from the source), for all eight heroes and every monster,
 //      in the yard and in the dungeon, from its first to its last frame.
 //   2. rounds: whole rounds of every mode with bots, played fast, drawn every other step.
+//   2b. tales: every sound and sight the stories ask for (hunt-art, trek-art, flight-art), in the plane trip and on the ship.
 //   3. an effect that does break (made to here) costs one frame, not the match.
-// Run on the built single file: node bundle.cjs releases/Tank-Rush.html && node tests/draw.cjs [--only=sweep|rounds|mend] [--seed=7]
+// Run on the built single file: node bundle.cjs releases/Tank-Rush.html && node tests/draw.cjs [--only=sweep|tales|rounds|mend] [--seed=7]
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), {chromium} = require('playwright');
 const root = path.join(__dirname, '..'), arg = k => (process.argv.find(a => a.startsWith('--' + k + '=')) || '').split('=')[1], only = arg('only'), first = Number(arg('seed') || 7);
-const source = ['engine', 'dungeon', 'bosses', 'talents', 'render', 'dungeon-art', 'boss-art'].map(f => fs.readFileSync(path.join(root, 'dist', f + '.js'), 'utf8')).join('\n');
+const source = ['engine', 'dungeon', 'bosses', 'prep', 'render', 'dungeon-art', 'boss-art'].map(f => fs.readFileSync(path.join(root, 'dist', f + '.js'), 'utf8')).join('\n');
 // What is sent, what is chosen between two ('a' : 'b' inside emit), and what the drawing side asks for.
 const TYPES = [...new Set([...source.matchAll(/emit\(([^;{]*?)[,)]\s*(?:p|q|at|b|m|k|\{|this|muzzle|drop|o|room|d|t|h|x)\b/g)].flatMap(m => [...m[1].matchAll(/'([a-zA-Z0-9]+)'/g)].map(v => v[1])).concat([...source.matchAll(/type ?===? ?'([a-zA-Z0-9]+)'/g)].map(m => m[1]), ['laser', 'seeker', 'puppetDash1', 'puppetDash2', 'possessCut', 'dashCut', 'daggerSlash', 'slash', 'quaiha', 'guc', 'cong', 'mocong']))];
+const TALES = [...new Set(['hunt-art', 'trek-art', 'flight-art'].flatMap(f => { const t = fs.readFileSync(path.join(root, 'dist', f + '.js'), 'utf8'); return [...t.slice(t.indexOf('dungeonBurst(ev)')).matchAll(/case '([a-z0-9A-Z]+)'/g)].map(m => m[1]); }))];
 const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'], failed = [], bad = m => { if (failed.length < 25 && !failed.includes(m)) failed.push(m); };
 const click = (page, q) => page.evaluate(q => document.querySelector(q).click(), q);
 
@@ -18,7 +20,7 @@ async function open(browser, name, seed, how) {
   page.setDefaultTimeout(20000);
   page.on('pageerror', e => { if (!/on purpose/.test(e.message)) bad(name + ', on the page: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ').slice(0, 300)); });
   await page.addInitScript(seed => { let t = seed * 7919; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }, seed);
-  if (how === 'explore') await require('./guild.cjs').hold(page, 'ham');
+  const job = {explore: 'ham', dao: 'dao', tau: 'tau'}[how]; if (job) await require('./guild.cjs').hold(page, job);
   await page.goto('file://' + path.join(root, 'releases/Tank-Rush.html'));
   await page.waitForFunction(() => window.Engine && window.Dungeon);
   await page.evaluate(() => {
@@ -32,7 +34,7 @@ async function open(browser, name, seed, how) {
   });
   if (how === 'test') { await click(page, '#test-hero'); await page.waitForSelector('[data-test-hero]'); await click(page, '[data-test-hero]'); }
   else {
-    if (how === 'explore') await require('./guild.cjs').go(page);
+    if (job) await require('./guild.cjs').go(page);
     else { await click(page, '#offline'); await page.waitForSelector('.mode-card'); await click(page, '.mode-card[data-mode="' + how + '"]'); }
   }
   await page.waitForFunction(() => window.__e && window.__a && __e.gameMode !== 'camp');
@@ -69,6 +71,18 @@ async function sweep(browser, where, heroes) {
   return out.n;
 }
 
+async function tales(browser, job) {
+  const page = await open(browser, 'tales ' + job, first, job), out = await page.evaluate(types => {
+    const e = __e, s = e.state, a = __a, errs = []; let n = 0, serial = 9e6; __step(20); window.__still = true;
+    for (const type of types) for (const [player, item] of [[-1, undefined], [0, undefined], [0, 2], [-1, 'Thử chữ']]) {
+      const p = s.players[0]; n++; s.events = [{id: ++serial, type, x: p.x + 20, y: p.y, player, item}]; a.lastId = serial - 1;
+      const err = __try(() => { __draw(1 / 60); s.events = []; for (let k = 0; k < 6; k++) __draw(k < 3 ? .045 : .2); }); if (err) errs.push(type + ' (' + player + ', ' + item + '): ' + err);
+    }
+    return {n, errs: errs.slice(0, 12)};
+  }, TALES);
+  out.errs.forEach(v => bad('tales ' + job + ': ' + v)); await page.close(); return 'tales ' + job + ' ' + out.n;
+}
+
 async function round(browser, mode, seed, limit) {
   const page = await open(browser, mode + ' ' + seed, seed, mode), out = await page.evaluate(({limit, mode, heroes}) => {
     window.__still = true;
@@ -82,7 +96,7 @@ async function round(browser, mode, seed, limit) {
       if (mode !== 'test' && foe && near > 300 && f % 45 === 0 && me.alive && !me.air) { me.x = foe.x + 70; me.y = foe.y + 40; }
       if (mode === 'explore' && !foe && f % 200 === 0) { const r = s.plan.rooms[f / 200 % s.plan.rooms.length]; for (const p of s.players) if (p.team === 'hero' && p.alive) { p.x = (r.x0 + r.x1 + 1) * 32; p.y = (r.y0 + r.y1 + 1) * 32; } }
       const a = foe ? Math.atan2(foe.y - me.y, foe.x - me.x) : f / 50;
-      const err = __try(() => __run([{fire: me.air === 'plane' ? f % 40 < 20 : f % 70 < 45, skill: f % 90 < 3, reload: f % 500 === 0, right: f % 300 < 60, down: f % 300 > 200, a, pick: f % 100 === 0 ? 1 : 0}])); if (err) errs.add('the rules: ' + err);
+      const err = __try(() => __run([{fire: me.air === 'plane' ? f % 40 < 20 : f % 70 < 45, skill: f % 90 < 3, reload: f % 500 === 0, right: f % 300 < 60, down: f % 300 > 200, a}])); if (err) errs.add('the rules: ' + err);
       if (f % 2 === 0) { n++; const err = __try(() => __draw(1 / 30)); if (err) errs.add(err); }
       else for (const v of s.events) { const err = __try(() => __a.burst(v)); if (err) errs.add(v.type + ': ' + err); }
     }
@@ -111,6 +125,7 @@ async function mend(browser) {
 (async () => {
   const browser = await chromium.launch(), said = [], jobs = [];
   if (!only || only === 'sweep') jobs.push(async () => said.push(await sweep(browser, 'explore', HEROES)), async () => said.push(await sweep(browser, 'test', HEROES)));
+  if (!only || only === 'tales') for (const job of ['dao', 'tau']) jobs.push(async () => said.push(await tales(browser, job)));
   if (!only || only === 'rounds') for (const [mode, ms] of [['royale', 14000], ['explore', 14000], ['test', 14000], ['team', 9000], ['brawl', 8000], ['quick', 6000], ['royale', 9000]]) { const seed = first + jobs.length; jobs.push(async () => { const r = await round(browser, mode, seed, ms); said.push(mode + ' ' + r.secs + ' s'); }); }
   if (!only || only === 'mend') jobs.push(() => mend(browser));
   await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const job = jobs.shift(); try { await job(); } catch (e) { bad(e.message.split('\n')[0]); } } }));

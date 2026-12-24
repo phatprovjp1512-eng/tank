@@ -13,7 +13,6 @@ const mid=r=>({x:(r.x0+r.x1+1)/2*T,y:(r.y0+r.y1+1)/2*T});
 const enter=(e,r,dx=0,dy=0)=>{e.dungeon.heroes.forEach((p,i)=>{const m=mid(r);p.x=m.x+dx+i*50;p.y=m.y+dy;p.vx=p.vy=0;e.dungeon.hero[i].prev=null;});run(e,1/30);};
 const safe=e=>{for(const p of e.dungeon.heroes)p.invuln=9;};
 const kill=(e,sec=40)=>{for(let k=0;k<sec*60&&e.dungeon.fight;k++){safe(e);for(const m of [...e.dungeon.mobs])if(!m.up)e.damage(m.slot,0,1e5,{base:true,pierceArmor:true});e.step(1/60,[]);}};
-const take=e=>run(e,.05,[{pick:1},{pick:1},{pick:1},{pick:1}]);
 
 // ---- The map: big rooms, all joined, everything inside them
 for(let n=0;n<45;n++){
@@ -47,12 +46,6 @@ for(let n=0;n<45;n++){
 // ---- A fight: the gates shut behind you, the waves come, the gates open again
 {
   const e=game('red'),s=e.state;
-  assert(s.players[0].pick.split(',').length===3,'a run starts with a talent to choose');
-  assert.equal(new Set(s.players[0].pick.split(',')).size,3,'three different ones');
-  const first=s.players[0].pick.split(',')[1];
-  run(e,.05,[{pick:2}]);
-  assert.deepEqual(s.players[0].perks,[first],'taking the second gives the second');
-  assert.equal(s.players[0].pick,'');
   const r=room(e,'fight');
   assert.equal(s.dg.shut.includes('1'),false);
   enter(e,r);
@@ -98,37 +91,31 @@ for(let n=0;n<45;n++){
   }
   assert(tight>0,'no tight corner was tried ('+tried+')');
 }
-// ---- Chest, elite and trial pay a talent, to every hero
+// ---- Chest, elite and trial pay the party's purse and a heart
 {
-  const e=game('red','hunter'),s=e.state;take(e);
-  const chest=s.chests.find(c=>c.k==='tai');
+  const e=game('red','hunter'),s=e.state;
+  const chest=s.chests.find(c=>c.k==='kho');let had=s.dg.coins;
   Object.assign(s.players[0],{x:chest.x,y:chest.y});run(e,.1);
-  assert(chest.opened);
-  assert(s.players[0].pick&&s.players[1].pick,'one opens the chest, both choose');
-  take(e);
-  assert.equal(s.players[0].perks.length,2);assert.equal(s.players[1].perks.length,2);
+  assert(chest.opened);run(e,2);
+  assert(s.dg.coins>=had+20,'the chest pays '+(s.dg.coins-had));
   for(const kind of ['trial','elite']){
     s.shop=[];
-    enter(e,room(e,kind));
+    enter(e,room(e,kind),0,200);
     if(kind==='elite')assert(run(e,2)===undefined&&e.dungeon.mobs.some(m=>D.MOBS[m.kind].big===1),'an elite is there');
-    kill(e);run(e,1);
-    assert(s.players[1].pick,kind+' pays a talent');take(e);
+    kill(e);const paid=s.chests.find(c=>!c.opened&&e.dungeon.roomAt(c)===room(e,kind));assert(paid,kind+' leaves a chest');had=s.dg.coins;
+    Object.assign(s.players[0],{x:paid.x,y:paid.y});run(e,2);assert(s.dg.coins>=had+15,kind+' pays '+(s.dg.coins-had));
   }
 }
-// ---- Talents do what they say
+// ---- What the whole party gets for the rest of the trip: health, armour, sharper weapons
 {
-  const e=game('red'),s=e.state,p=s.players[0],d=e.dungeon;take(e);p.perks=[];d.refit(p,0);
-  const base=[p.maxHp,p.maxArmor];
-  for(const id of ['mau','giap','chay','bi'])d.take(p,0,id);
-  assert.deepEqual([p.maxHp,p.maxArmor],[base[0]+40,base[1]+30]);assert(p.swift>1.1);assert.equal(p.orbs,1);
-  assert(Object.values(D.TALENTS).every(t=>t.name&&t.text&&t.max>=1));
-  for(const id of Object.keys(D.TALENTS))for(let k=0;k<D.TALENTS[id].max;k++)d.take(p,0,id);
-  p.pick='';d.offer(p);
-  assert.equal(p.pick,'','nothing is offered beyond its limit');
+  const e=game('red','hunter'),s=e.state,d=e.dungeon,base=s.players.slice(0,2).map(p=>[p.maxHp,p.maxArmor]);
+  d.gift(30);d.gift(0,20);
+  assert.deepEqual(s.players.slice(0,2).map(p=>[p.maxHp,p.maxArmor]),base.map(([h,a])=>[h+30,a+20]),'for everybody');
+  e.newRound();assert.deepEqual(s.players.slice(0,2).map(p=>[p.maxHp,p.maxArmor]),base.map(([h,a])=>[h+30,a+20]),'and it lasts to the next floor');
 }
 // ---- The shop: stand at a stall, the party's purse pays
 {
-  const e=game('red'),s=e.state,p=s.players[0];take(e);
+  const e=game('red'),s=e.state,p=s.players[0];
   const goods=s.shop.filter(q=>!D.GOODS[q.id].event);
   assert.equal(goods.length,4);assert.equal(new Set(goods.map(q=>q.id)).size,4,'four different goods');
   const g=s.shop.find(q=>q.id==='thuoc');
@@ -140,16 +127,16 @@ for(let n=0;n<45;n++){
   assert.equal(s.dg.coins,5);assert(p.hp>30);assert(g.price>price&&!g.sold,'it comes back, dearer');
   p.hp=30;s.dg.coins=g.price;run(e,2);assert.equal(s.dg.coins,g.price,'standing there does not buy it twice');
   p.x-=69;run(e,.1);p.x+=69;run(e,1);assert.equal(s.dg.coins,0,'stepping away and back does');
-  const book=s.shop.find(q=>q.id==='tai');s.dg.coins=book.price;Object.assign(p,{x:book.x,y:book.y+20});run(e,1);
-  assert(book.wait&&s.dg.coins===0&&p.pick,'the book offers a talent');
+  const book=s.shop.find(q=>q.id==='mai');s.dg.coins=book.price;Object.assign(p,{x:book.x,y:book.y+20});run(e,1);
+  assert(book.wait&&s.dg.coins===0&&Math.abs(e.dungeon.hero[0].sharp-1.1)<1e-9,'the whetstone: a tenth more damage');
   const flag={...book,id:'co',price:3,sold:false,wait:false,p:0},box={...flag,id:'hop',x:book.x+500};s.shop=[flag];s.dg.coins=6;p.x+=100;run(e,.1);p.x=flag.x;run(e,1);
   assert(s.dg.flags===2&&flag.sold,'the flag is sold once');
-  s.shop=[box];s.dg.coins=60;box.price=20;Object.assign(p,{x:book.x,y:book.y+20});box.x=book.x;p.pick='';p.hp=20;p.invuln=9;e.dungeon.hero[0].owed=0;run(e,2);
-  assert(s.dg.coins>40||p.pick||s.loot.length||p.hp>20,'something is always in the box');
+  s.shop=[box];s.dg.coins=60;box.price=20;Object.assign(p,{x:book.x,y:book.y+20});box.x=book.x;p.hp=20;p.invuln=9;run(e,2);
+  assert(s.dg.coins>40||s.loot.length||p.hp>20,'something is always in the box');
 }
 // ---- Falling: a friend at your side gets you up; all down costs a flag, then the run
 {
-  const e=game('red','hunter'),s=e.state,[a,b]=s.players;take(e);a.perks=[];b.perks=[];
+  const e=game('red','hunter'),s=e.state,[a,b]=s.players;
   e.damage(0,-1,1e4,{base:true,pierceArmor:true});run(e,.1);
   assert(!a.alive&&a.down&&s.phase==='play','one hero down does not end the run');
   Object.assign(b,{x:a.x+300,y:a.y});run(e,3);assert(!a.alive,'too far to help');
@@ -168,7 +155,7 @@ for(let n=0;n<45;n++){
 }
 // ---- No hero is hurt by a hero; barrels hurt monsters more than heroes
 {
-  const e=game('red','hunter'),s=e.state,b=s.players[1];take(e);
+  const e=game('red','hunter'),s=e.state,b=s.players[1];
   const before=b.hp+b.armor;e.damage(1,0,50);
   assert.equal(b.hp+b.armor,before,'no friendly fire');
   const r=room(e,'fight');for(let k=0;k<150;k++){safe(e);k?e.step(1/60,[]):enter(e,r);}
@@ -181,8 +168,8 @@ for(let n=0;n<45;n++){
 {
   const e=game('knight','red'),s=e.state,bosses=[];
   for(let floor=1;floor<=3;floor++){
-    assert.equal(s.dg.floor,floor);assert.equal(s.round,floor);take(e);
-    const perks=s.players[0].perks.length,r=room(e,'boss');
+    assert.equal(s.dg.floor,floor);assert.equal(s.round,floor);
+    const r=room(e,'boss');
     enter(e,r,0,220);
     assert(s.dg.intro&&D.MOBS[s.dg.intro.k].big===2,'the boss is introduced');
     for(let k=0;k<60*5&&!e.dungeon.mobs.some(m=>D.MOBS[m.kind].big===2);k++){safe(e);e.step(1/60,[]);}
@@ -193,17 +180,16 @@ for(let n=0;n<45;n++){
     let threat=0;for(let k=0;k<60*12;k++){safe(e);e.step(1/60,[]);threat+=s.marks.length+s.bullets.filter(b=>b.foe).length>0;}
     assert(threat>60,'the boss attacks');
     e.damage(m.slot,0,m.p.hp-m.p.maxHp*.4,{base:true,pierceArmor:true});
-    // A talent (thorns, bombs) may finish it by itself: stop there, before the two walk down the stairs they stand on.
+    // It may end by itself (its own barrels): stop there, before the two walk down the stairs they stand on.
     for(let k=0;k<60*8&&!s.dg.stairs;k++){safe(e);e.step(1/60,[]);}
     kill(e);
     assert(s.players.every(p=>p.team!=='mob'||!p.alive),'its helpers go with it');
     if(floor===3)break;
     run(e,.5);
-    assert(s.dg.stairs,'the stairs open');assert(s.players[0].pick,'and a talent is offered');take(e);
+    assert(s.dg.stairs,'the stairs open');
     for(const p of s.players.slice(0,2))Object.assign(p,{x:s.dg.stairs.x,y:s.dg.stairs.y});
     run(e,1.4);assert.equal(s.phase,'round');
     run(e,6);assert.equal(s.phase,'play');
-    assert(s.players[0].perks.length>perks,'talents go down with you');
     assert.equal(s.players[0].hp,s.players[0].maxHp,'a new floor starts fresh');
   }
   run(e,4);
@@ -212,7 +198,7 @@ for(let n=0;n<45;n++){
 }
 // ---- Things left on the ground for minutes stay where they are
 {
-  const e=game('red'),s=e.state;take(e);s.players[0].hp=s.players[0].maxHp;
+  const e=game('red'),s=e.state;s.players[0].hp=s.players[0].maxHp;
   const at=mid(room(e,'shop'));e.dungeon.loot(at,1);run(e,2);
   const o=s.loot[0],x=o.x;run(e,240);
   assert(s.loot[0]===o&&o.x===x,'a heart lies still');assert(Dungeon.unpack(JSON.parse(JSON.stringify(Dungeon.pack(s)))),'and guests can read the frame');
@@ -224,4 +210,4 @@ for(let n=0;n<45;n++){
   assert(four[0]>one[0]*1.4&&four[1]>one[1]*1.8,'a room for four has more in it: '+one+' and '+four);
   assert.deepEqual([D.spikePhase(0),D.spikePhase(D.SPIKE.warn+.01),D.spikePhase(D.SPIKE.up+.01)],[0,1,2]);
 }
-console.log('Hầm Ngục: maps, gates, waves, talents, shop, rescue, bosses and stairs passed');
+console.log('Hầm Ngục: maps, gates, waves, chests, shop, rescue, bosses and stairs passed');

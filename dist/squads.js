@@ -15,10 +15,12 @@
       this.fell = {};        // team: the place it took
       this.up = this.s.players.map(() => true); this.wait = this.s.players.map(() => 0); this.at = {}; this.jumped = {}; this.orders = new Map();
       this.hear = 800;       // how far the machine-played ones know about a foe they cannot see
+      this.kin = new Set();  // teams that leave ours alone, and we them (the story: those we shook awake)
       this.called = '';      // the loudspeaker reads out where this team is: everybody comes
       this.v = this.s.party = {flares: RULES.flares, left: this.names.length, all: this.names.length, back: 0, mine: '', place: 0, wait: []};
     }
     of(team) { return this.s.players.filter(p => p.team === team); }
+    truce(a, b) { return this.kin.size > 0 && a !== b && (this.kin.has(a) && b === this.v.mine || this.kin.has(b) && a === this.v.mine); }
     left() { return new Set(this.s.players.filter(p => p.alive && p.team).map(p => p.team)).size; }
     place(team) { return this.of(team).some(p => p.alive) ? this.left() : this.fell[team] || this.left() + 1; }
     // Who the others keep to: the person playing, else the first one standing.

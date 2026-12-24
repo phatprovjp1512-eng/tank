@@ -517,7 +517,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* Hầm Ngục: purse, party cards, talent cards over the picture, the summary of a run */
+/* Hầm Ngục: purse, party cards, the summary of a run */
 .purse{display:flex;gap:12px;align-items:center}
 .purse span{display:inline-flex;align-items:center;gap:5px}
 .purse .coin{width:14px;height:14px;border-radius:50%;background:#f7d76d;border:2px solid var(--ink);box-shadow:inset -2px -2px 0 #af7625,inset 1px 1px 0 #fff4b8}
@@ -526,32 +526,13 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 #scores .mate{padding:3px 8px;font-size:.86em}
 #scores .mate .vbar{height:8px}
 #scores .down{outline:3px solid #ff5a4f;opacity:1!important;filter:saturate(.35)}
-#talents{position:absolute;left:50%;bottom:3.5%;translate:-50% 0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(68%,680px)}
-#talents[hidden]{display:none}
-#talents h3{grid-column:1/-1;margin:0;text-align:center;font-size:clamp(.8rem,2.1dvh,1.1rem);color:var(--gold);text-shadow:0 2px 0 var(--ink),0 0 6px #000;font-weight:900}
-#talents button{
-  position:relative;display:grid;justify-items:center;align-content:start;gap:2px;min-height:0;height:auto;white-space:normal;padding:8px 8px 10px;font-size:clamp(.66rem,1.7dvh,.86rem);
-  background:#28223ff2;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #d6961e,0 4px 0 var(--ink);text-shadow:none;animation:deal .22s ease-out backwards}
-#talents button:nth-of-type(2){animation-delay:.05s}
-#talents button:nth-of-type(3){animation-delay:.1s}
-#talents button:hover{background:#3a3158}
-#talents img{width:clamp(26px,6dvh,44px);aspect-ratio:1;image-rendering:pixelated}
-#talents strong{color:#ffe9a8;font-size:1.12em;line-height:1.15}
-#talents strong i{font-style:normal;color:#a9f59a;font-size:.86em}
-#talents button span{color:#d8d2f0;font-weight:700;line-height:1.25}
-#talents kbd{position:absolute;left:6px;top:6px;font-size:.8em}
-#talents button em{font-style:normal;font-size:.92em;line-height:1.2;color:#8df2ff;margin-top:2px}
-#talents button em b{color:#fff}
-#talents button em.mine{color:#ffb27a}
-#talents button.own{box-shadow:inset 0 0 0 2px #e07a3a,0 4px 0 var(--ink)}
-#talents button.pair{box-shadow:inset 0 0 0 2px #52c2e2,0 4px 0 var(--ink)}
-#talents.relic{grid-template-columns:repeat(2,minmax(0,1fr));width:min(54%,520px)}
-#talents.relic h3{color:#ffb0c8}
-#talents button.boss{background:#3a1c34f2;box-shadow:inset 0 0 0 2px #e0608a,0 4px 0 var(--ink)}
-#talents button.again{grid-column:1/-1;justify-self:center;display:flex;gap:8px;align-items:center;padding:4px 14px 5px 8px;color:#d8d2f0;box-shadow:inset 0 0 0 2px #6d6480,0 3px 0 var(--ink)}
-#talents button.again kbd{position:static}
-@keyframes deal{from{transform:translateY(26px);opacity:0}}
-@media (prefers-reduced-motion:reduce){#talents button{animation:none}}
+/* A party of five to eight: a name and a bar each, no more. */
+[data-crowd] #scores{gap:5px}
+[data-crowd] #scores .mate{padding:2px 6px 3px;font-size:.68em;gap:4px;min-width:0;border-width:2px;border-bottom-width:3px}
+[data-crowd] #scores .mate :is(.tank-dot,.pts){display:none}
+[data-crowd] #scores .mate b{display:block;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-crowd] #scores .mate .vitals{width:74px}
+[data-crowd] #scores .mate .vbar{height:6px}
 .dungeon-how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left;width:100%}
 .dungeon-go{display:grid;grid-template-columns:1.25fr 1.15fr .8fr;gap:10px;width:100%}
 @media (max-width:700px){.dungeon-how,.dungeon-go{grid-template-columns:1fr;gap:6px}}
@@ -563,13 +544,6 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .run-row small{line-height:1.5;text-align:right;color:var(--muted)}
 .run-row small b{color:var(--white)}
 .run-row small em{display:block;font-style:normal;color:var(--gold);font-weight:900}
-.run-perks{display:flex;flex-wrap:wrap;gap:3px}
-.perk{position:relative;width:24px;height:24px;background:#14101d;border-radius:3px;display:grid;place-items:center}
-.run-perks.big{width:100%;justify-content:center;gap:6px}
-.run-perks.big .perk{width:36px;height:36px}
-.run-perks.big .perk img{width:32px;height:32px}
-.perk img{width:22px;height:22px;image-rendering:pixelated}
-.perk i{position:absolute;right:0;bottom:-3px;font:900 10px VN,Arial;color:#ffe27a;text-shadow:0 0 2px #000,0 1px 0 #000}
 
 /* Quán Trọ Miệng Hầm: the big door on the title screen, the E button, the boards of the inn, the receipt */
 .inn-btn{min-height:clamp(66px,10.4dvh,92px);font-size:clamp(1.3rem,min(2.1vw,3.3dvh),1.95rem);gap:.5em}
@@ -604,9 +578,6 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .medals i{font-style:normal;font-weight:900;font-size:.72rem;padding:2px 7px 3px;border-radius:3px;background:#17131f;color:#6d6480}
 .medals i.on{background:#7a5518;color:#ffe9a0;box-shadow:inset 0 1px 0 #d9a441}
 .rug{width:66px;height:40px;border-radius:50%;background:radial-gradient(ellipse at center,#7a2432 0 34%,#d9a441 35% 40%,#23305e 41% 52%,#e7cf9a 53% 57%,#8c2836 58%)}
-.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;width:100%}
-.pairs span{display:flex;align-items:center;gap:5px;background:#1c182b;border-radius:4px;padding:5px 8px;font-size:.8rem;text-align:left}
-.pairs .px{width:24px;height:24px}
 .route{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
 .route span{display:flex;align-items:center;justify-content:center;gap:2px;background:#171326;border:2px solid var(--ink);border-radius:5px;padding:17px 4px 3px;position:relative;min-height:74px}
 .route small{position:absolute;top:3px;left:8px;color:var(--muted);font-weight:900;font-size:.72rem}
@@ -738,6 +709,14 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .pad.lefty:not(.tall):is([data-mode=explore],[data-party]) #scores{display:grid;grid-template-columns:auto auto;justify-content:start;justify-items:start;align-items:start}
 .pad.lefty:not(.tall):is([data-mode=explore],[data-party]) #scores>.mine{grid-column:1/-1}
 .pad.lefty:not(.tall):is([data-mode=explore],[data-party]) #scores>:not(.mine,.mate){order:4}
+/* Five to eight: two columns under your own card, whichever side the buttons are on; upright three. */
+.pad[data-crowd]:not(.tall) #scores{display:grid!important;grid-template-columns:auto auto;justify-content:start;justify-items:start;align-items:start;gap:3px 4px}
+.pad[data-crowd]:not(.tall) #scores>:not(.mate){grid-column:1/-1}
+.pad[data-crowd] #scores .mate{padding:0 5px 1px!important;font-size:.58rem!important}
+.pad[data-crowd] #scores .mate b{max-width:62px}
+.pad[data-crowd] #scores .mate .vitals{width:62px}
+.pad[data-crowd] #scores .mate .vbar{height:5px}
+.pad[data-crowd] #scores .mate .vbar.armor{height:3px}
 .pad[data-mode=explore] .pts,.pad[data-mode=camp] .pts,.pad[data-mode=royale] .pts,.pad[data-mode=team] .pts,.pad[data-mode=test] .pts{display:none}
 .pad #clock{
   position:absolute;z-index:3;top:calc(var(--st) + 66px);left:calc(var(--sl) + 10px);display:flex;gap:8px;align-items:center;height:25px;min-width:0;padding:0 10px;
@@ -806,20 +785,7 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 @keyframes beckon{50%{box-shadow:inset 0 0 0 3px #fff3b8,0 0 0 6px rgba(255,207,64,.42),0 2px 0 rgba(10,8,18,.7)}}
 /* One line of help, and only when it matters. */
 .pad #keys{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:calc(var(--sb) + 10px);display:block;width:max-content;max-width:min(40vw,360px);padding:3px 11px 5px;border-radius:4px;background:rgba(20,16,29,.8);font-size:.72rem;text-align:center;pointer-events:none}
-.pad #keys.hush,.pad #keys:empty,.pad #stage:has(#talents:not([hidden]))~#bottom #keys,.pad.mapped #talents,.pad.mapped .test-bar{display:none}
-/* Cards to choose from: low in the middle, between the thumbs; the boss bar and the map stay in sight. */
-.pad #talents{bottom:calc(var(--sb) + 10px);z-index:5;gap:6px;font-size:.7rem;
-  translate:none;width:auto;max-width:460px;margin:auto;left:calc(var(--sl) + var(--b)*1.36 + 32px);right:calc(var(--sr) + var(--ex) + var(--b)*1.88 + 10px)}
-.pad.lefty #talents{left:calc(var(--sl) + var(--ex) + var(--b)*1.88 + 10px);right:calc(var(--sr) + var(--b)*1.36 + 32px)}
-.pad #talents h3{grid-column:1/3;order:-2;text-align:left;align-self:end;font-size:.9rem}
-.pad #talents button.again{order:-1;grid-column:3;justify-self:end;font-size:.66rem;min-height:30px;padding:2px 9px 4px;white-space:nowrap}
-.pad #talents:not(:has(.again)) h3{grid-column:1/-1;text-align:center}
-.pad #talents button:not(.again){padding:5px 6px 7px;font-size:.68rem;min-height:92px}
-.pad #talents kbd{display:none}
-.pad #talents img{width:28px}
-.pad:not(.tall) #talents button:not(.again){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:3px 6px;align-items:center;justify-items:start;text-align:left;padding:5px 8px 7px;min-height:74px}
-.pad:not(.tall) #talents button:not(.again) span,.pad:not(.tall) #talents button:not(.again) em{grid-column:1/-1;align-self:start;margin:0}
-.pad:not(.tall) #talents img{width:24px}
+.pad #keys.hush,.pad #keys:empty,.pad.mapped .test-bar{display:none}
 .pad .test-bar{position:absolute;z-index:4;top:calc(var(--st) + 8px);left:calc(var(--sl) + 200px);right:calc(var(--sr) + 224px);width:auto;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:5px;touch-action:pan-x;scrollbar-width:none;padding-bottom:4px}
 .pad .test-bar>*{flex:none}
 .pad .test-swap,.pad .test-tool,.pad .test-speed{min-height:36px;padding-inline:9px}
@@ -840,7 +806,6 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 /* A narrow phone: the card keeps to its column and the name gives way. */
 @media (max-width:374px){.pad.tall:is([data-mode=explore],[data-party]) #scores .mate{padding-inline:4px;max-width:100%;min-width:0}.pad.tall:is([data-mode=explore],[data-party]) #scores .mate .score-info{min-width:0;max-width:100%}.pad.tall:is([data-mode=explore],[data-party]) #scores .mate b{display:block;max-width:100%}}
 @media (max-width:380px){.pad.tall .score.mine .face{width:34px;height:34px}.pad.tall .alive-pill{font-size:.62rem;gap:5px;padding-inline:6px}}
-.pad.tall #talents{left:8px;right:8px}
 .pad.tall[data-mode=test] #turn{display:none!important}
 .pad.tall .test-bar{top:auto;bottom:calc(var(--ph) + var(--sb) - 48px);left:8px;right:8px}
 .pad.tall #turn:not([hidden]){display:flex;position:absolute;z-index:4;left:50%;translate:-50% 0;bottom:calc(var(--sb) + var(--ph) - 46px);min-height:34px;padding:0 12px 3px;font-size:.76rem;background:#3b345c;box-shadow:inset 0 2px 0 #6e659c,0 3px 0 var(--ink)}
@@ -917,7 +882,6 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .pad #bark{bottom:46px;max-width:min(52%,440px)}
 .pad.tall #tale,.pad.tall #tale.live{width:96%}
 .pad.tall #bark{max-width:92%;bottom:58px}
-#talents:not([hidden])~#bark{bottom:auto;top:max(104px,29%)}
 .pad #tale .next kbd{display:none}
 #warp{position:absolute;inset:0;width:100%;height:100%;z-index:30;image-rendering:pixelated;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#tale,#bark,#tale .next{animation:none!important}}
@@ -991,6 +955,8 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 .seat strong{font-size:.86rem;line-height:1.15;color:inherit}.seat small{font-size:.72rem;font-weight:800;color:inherit;opacity:.9}
 .seat.on{border:3px solid var(--ink);background:#fff6df;color:#33233f;box-shadow:inset 0 0 0 2px var(--rank)}
 .seat.must{border:3px dashed #c5233a;color:#c5233a;background:#fff0dc}
+/* From the fourth on: two rows, each head smaller. */
+.seats.many{gap:6px}.seats.many .seat{padding:4px 3px 5px}.seats.many .seat canvas,.seats.many .seat span{width:40px;height:40px;font-size:1.2rem}.seats.many .seat strong{font-size:.76rem}.seats.many .seat small{display:none}
 #body .party .ask{margin:0;color:#7a4a28;font-weight:900;font-size:.86rem}
 .mates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mates button{min-width:0;height:auto;min-height:0;padding:5px 2px 6px;display:grid;justify-items:center;gap:3px;background:#efd9a8;color:#33233f;border:2px solid var(--ink);border-radius:4px;box-shadow:0 3px 0 var(--ink);font-size:.68rem;line-height:1.1;font-weight:800;white-space:normal;text-shadow:none;-webkit-text-stroke:0}
@@ -1033,3 +999,50 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #body .party .levels :is(.rules,.note){color:#5b3a22}
 #body .party .levels .rules b{color:#9a3d17}
 #job-box .levels{margin-top:9px}
+/* A story in parts: eyelids, the name of a chapter on the dark, a thing held up to the light, what was understood */
+#lids{position:absolute;inset:0;z-index:5;pointer-events:none}
+#lids[hidden],#exhibit[hidden]{display:none}
+#lids canvas{position:absolute;inset:0;width:100%!important;height:100%!important;image-rendering:pixelated}
+#lids p{position:absolute;left:50%;top:41%;translate:-50% -50%;margin:0;width:90%;text-align:center;animation:page-in 1.1s both}
+#lids p[hidden]{display:none}
+#lids small{display:block;font-size:clamp(.8rem,2.2dvh,1.05rem);font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#8d80b4}
+#lids strong{display:block;margin-top:.25em;font-size:clamp(1.6rem,6.4dvh,3.1rem);line-height:1.1;color:#fff2c8;text-shadow:0 4px 0 #1c1430}
+@keyframes page-in{from{opacity:0;letter-spacing:.12em}}
+#top,#bottom,#touch{transition:opacity .25s}
+#battle.blind #top,#battle.blind #bottom,#battle.blind #touch{opacity:0}
+#exhibit{position:absolute;z-index:5;left:50%;top:5%;translate:-50% 0;padding:7px;background:#fff3d0;border:4px solid var(--ink);box-shadow:0 0 0 3px #6d5a9a,0 10px 0 #0a081288;pointer-events:none;animation:shown .26s cubic-bezier(.2,1.5,.5,1)}
+#exhibit canvas{display:block;width:min(74vw,calc(52dvh*1.571))!important;height:auto!important;aspect-ratio:264/168;image-rendering:pixelated}
+@keyframes shown{from{transform:translateY(22px) rotate(-3deg) scale(.86);opacity:0}}
+/* The job slip that turns violet in the hand: it trembles, then burns and lights up the room */
+#exhibit.viec0{box-shadow:0 0 0 3px #6d5a9a,0 10px 0 #0a081288,0 0 34px 6px #ff9a3a99}
+#exhibit.viec1{box-shadow:0 0 0 3px #7a48d0,0 10px 0 #0a081288,0 0 60px 14px #8f4cf0aa}
+#exhibit.viec2{border-color:#3a1470;background:#d9b8ff;box-shadow:0 0 0 4px #9a58f4,0 10px 0 #0a081288,0 0 100px 34px #8f4cf0cc}
+#exhibit.viec3{border-color:#2a0d58;background:#b98cff;box-shadow:0 0 0 5px #d4acff,0 10px 0 #0a081288,0 0 160px 70px #7a2cf0ee}
+#exhibit.viec0{animation:shown .26s cubic-bezier(.2,1.5,.5,1),tremble .5s .3s 2 linear}
+#exhibit.chay{animation:tremble .34s 3 linear}
+#exhibit.viec3.chay{animation:burst .5s cubic-bezier(.2,1.6,.4,1),tremble .3s .5s 2 linear}
+@keyframes tremble{0%,100%{transform:none}20%{transform:translate(-5px,2px) rotate(-1.1deg)}45%{transform:translate(5px,-3px) rotate(1.2deg)}70%{transform:translate(-3px,-2px) rotate(-.7deg)}}
+@keyframes burst{from{transform:scale(1.28) rotate(3deg);filter:brightness(3) saturate(2)}}
+.pad #exhibit{top:max(6px,env(safe-area-inset-top));z-index:9}
+.pad #exhibit canvas{width:min(74vw,calc(50dvh*1.571))!important}
+.pad.tall #exhibit{top:16%}
+#body .halfway{margin:0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#2c1650;color:#e6d8ff;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #b07cff;border-radius:4px;padding:8px 12px 9px;font-weight:800;font-size:.92rem}
+#body .halfway b{color:#fff2c8}
+#body .halfway button{min-height:34px;height:auto;padding:4px 12px 7px;font-size:.84rem;width:auto}
+.ties{width:100%;background:#1d1732;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #a83a4c;border-radius:4px;padding:0 14px;text-align:left}
+.ties summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;font-weight:900;color:#ffb0a8;list-style:none}
+.ties summary::-webkit-details-marker{display:none}.ties summary::after{content:'▾';margin-left:auto;color:#ff6a72}.ties[open] summary::after{content:'▴'}
+.ties summary b{color:#fff}.ties summary small{color:#9a90b8;font-weight:700;font-size:.8rem}
+@media (max-width:560px){.ties summary small{display:none}}
+.ties ul{margin:0;padding:2px 0 13px;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:11px 20px;font-size:.88rem;line-height:1.45;color:#efe4d2}
+.ties em{display:block;font-style:normal;font-weight:900;font-size:.8rem;color:#ff9a94;margin-bottom:2px}
+.ties i,.news .knot{display:inline-block;width:26px;height:0;border-top:3px dotted #ff6a72;vertical-align:4px}
+.ties .loose{color:#9a90b8}.ties .loose em{color:#b98a94}
+.news.tie{background:#2a1626;box-shadow:inset 0 0 0 2px #d8344a}.news.tie strong{color:#ffb0a8}.news.tie p{color:#efd6d2}
+.news .knot{position:relative;flex:none;width:40px}.news .knot::before,.news .knot::after{content:'';position:absolute;top:-9px;width:10px;height:10px;border:3px solid var(--ink);background:#ff6a72;border-radius:50%}.news .knot::before{left:-7px}.news .knot::after{right:-7px}
+.clues{width:100%;text-align:left;background:#1d1732;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #6d5a9a;border-radius:4px;padding:10px 14px 12px}
+.clues h3{margin:0 0 7px;font-size:.98rem;color:var(--gold)}.clues h3 b{color:#fff;margin-left:6px}
+.clues ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px;font-size:.86rem;font-weight:700;color:#9a90b8}
+.clues li.on{color:#f6eccb}.clues li.on::before{content:'◆ ';color:#b07cff}
+.clues li i{font-style:normal;font-weight:900;color:#6d5a9a;margin-right:3px}
+@media (prefers-reduced-motion:reduce){#lids p,#exhibit,#exhibit[class]{animation:none}}

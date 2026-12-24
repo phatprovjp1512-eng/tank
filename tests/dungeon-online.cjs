@@ -1,5 +1,5 @@
 // Two people in Hầm Ngục (the job Xuống Tận Đáy of the guild, with two hunters the machine plays), in
-// two tabs of one real browser: a room, the start, the opening lines, talents by key, a
+// two tabs of one real browser: a room, the start, the opening lines, a
 // fight, a guest who falls and is helped up, the next floor, the page at the end. The tabs find each
 // other without a network (dist/network.js, BroadcastChannel), so no server is needed.
 //   node bundle.cjs releases/Tank-Rush.html && node tests/dungeon-online.cjs [folder for pictures]
@@ -53,13 +53,6 @@ fs.mkdirSync(OUT, {recursive: true});
     assert.equal(await guest.evaluate(() => __s.dg.tier), 2);
     // What Cụ Rùa has to say, read by both.
     for (let k = 0; k < 24 && await host.evaluate(() => __e.state.phase !== 'play' || !!__e.state.tale.held || __e.tale.said < 1); k++) { await Promise.all([host, guest].map(p => p.keyboard.press('KeyE'))); await host.waitForTimeout(240); }
-    // The guest takes the second talent with the key.
-    await guest.waitForSelector('#talents:not([hidden]) button');
-    const offer = await guest.evaluate(() => __s.players[1].pick.split(','));
-    await guest.keyboard.press('Digit2');
-    await guest.waitForFunction(() => __s.players[1].perks.length === 1);
-    assert.equal(await guest.evaluate(() => __s.players[1].perks[0]), offer[1]);
-    await host.keyboard.press('Digit1');
     // Into the first fight: both see the same gates and monsters.
     await host.evaluate(() => { const e = __e, r = e.state.plan.rooms.find(q => q.k === 'fight'); e.state.players.slice(0, 2).forEach((p, i) => { p.x = (r.x0 + r.x1 + 1) * 32 + i * 60; p.y = (r.y0 + r.y1 + 1) * 32 + 60; p.hp = p.maxHp = 900; }); });
     await guest.waitForFunction(() => __s.dg.shut.includes('1') && __s.players.filter(p => p.tankId === 'mob' && p.alive).length > 1, null, {timeout: 8000});
@@ -68,9 +61,8 @@ fs.mkdirSync(OUT, {recursive: true});
     assert(await guest.evaluate(at => Math.hypot(__s.players[1].x - at.x, __s.players[1].y - at.y), at) > 40, 'the guest walks');
     await guest.screenshot({path: path.join(OUT, '2-guest-fight.png')});
     assert.deepEqual(await guest.evaluate(() => __s.dg.shut), await host.evaluate(() => __e.state.dg.shut));
-    // The guest falls; the host stands next to them. Their random talent may be the one that stops
-    // a blow (khien) or gets them up again (lai): take it away first.
-    await host.evaluate(() => { const e = __e, s = e.state; for (const p of s.players) if (p.tankId === 'mob' && p.alive) p.hp = 1; const g = s.players[1]; g.perks = g.perks.filter(q => q !== 'khien' && q !== 'lai'); g.power = ''; e.damage(1, -1, 1e5, {base: true, pierceArmor: true}); s.players[0].x = s.players[1].x + 24; s.players[0].y = s.players[1].y; s.players[0].invuln = 9; });
+    // The guest falls; the host stands next to them.
+    await host.evaluate(() => { const e = __e, s = e.state; for (const p of s.players) if (p.tankId === 'mob' && p.alive) p.hp = 1; s.players[1].power = ''; e.damage(1, -1, 1e5, {base: true, pierceArmor: true}); s.players[0].x = s.players[1].x + 24; s.players[0].y = s.players[1].y; s.players[0].invuln = 9; });
     await guest.waitForFunction(() => __s.players[1].down);
     await guest.waitForTimeout(500);
     await guest.screenshot({path: path.join(OUT, '3-guest-down.png')});
@@ -97,7 +89,7 @@ fs.mkdirSync(OUT, {recursive: true});
     assert.deepEqual(await guest.evaluate(() => __s.plan), await host.evaluate(() => JSON.parse(JSON.stringify(__e.state.plan))));
     await guest.screenshot({path: path.join(OUT, '5-guest-floor-2.png')});
     // Everybody down, no flag left: the end on both pages.
-    await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 4)) { p.perks = p.perks.filter(q => q !== 'lai'); p.power = ''; } for (const i of [0, 1, 2, 3]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
+    await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 4)) p.power = ''; for (const i of [0, 1, 2, 3]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
     for (const p of [host, guest]) await p.waitForFunction(() => /Chưa xong: Xuống Tận Đáy/.test(document.querySelector('dialog[open]')?.innerText || '') && /tầng 2/.test(document.querySelector('.run-line').innerText), null, {timeout: 15000});
     // Each page writes its own receipt and has its own way back to the inn.
     for (const p of [host, guest]) { assert.match(await p.textContent('.receipt'), /Đồng Cổ mang về/); assert(await p.isVisible('#to-inn')); }
@@ -109,5 +101,5 @@ fs.mkdirSync(OUT, {recursive: true});
   }
   await browser.close(); server.close();
   if (errors.length) { console.error([...new Set(errors)].join('\n')); process.exit(1); }
-  console.log('Hầm Ngục online passed: two tabs, a job, talents, a fight, a rescue, a boss, the next floor, the end. Pictures: ' + OUT);
+  console.log('Hầm Ngục online passed: two tabs, a job, a fight, a rescue, a boss, the next floor, the end. Pictures: ' + OUT);
 })();

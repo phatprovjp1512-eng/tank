@@ -9,8 +9,8 @@
   const cleanName = value => String(typeof value === 'string' ? value : '')
     .normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '')
     .trim().slice(0, 18) || 'Người chơi';
-  // What somebody brings from the inn: a meal (rules in talents.js) and an animal (journey.js).
-  const cleanKit = kit => ({ meal: Object.hasOwn(globalThis.DungeonTalents?.MEALS || {}, kit?.meal) ? kit.meal : 'khong', pet: Object.hasOwn(globalThis.Journey?.PETS || {}, kit?.pet) ? kit.pet : '' });
+  // What somebody brings from the inn: a meal (rules in prep.js) and an animal (journey.js).
+  const cleanKit = kit => ({ meal: Object.hasOwn(globalThis.DungeonPrep?.MEALS || {}, kit?.meal) ? kit.meal : 'khong', pet: Object.hasOwn(globalThis.Journey?.PETS || {}, kit?.pet) ? kit.pet : '' });
   const messages = {
     full: 'Phòng đã đủ người chơi.',
     busy: 'Trận đấu đã bắt đầu. Hãy thử lại sau.',
@@ -31,8 +31,8 @@
   const TEAMS = ['A', 'B'], TEAM_SIZE = 4;
   // The parties of the island trip (squads.js), and what a trip looks like on the wire (wire.js).
   const SQUADS = globalThis.Wire?.TEAMS || [];
-  // Hầm Ngục: at most PARTY heroes go down together.
-  const PARTY = 4;
+  // A trip of the guild: at most PARTY heroes go together (Quests.PARTY; Wire's MANY).
+  const PARTY = 8;
   // Matchmaking without a server: a party that finds nobody waits on one of these PeerJS ids
   // (MATCH + slot); a party looking for a match tries them in turn and joins the one waiting.
   const MATCH = PREFIX + 'match-team-', SLOTS = 3;
@@ -43,6 +43,7 @@
   const HEROES = ['red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram'];
   // Hội Thợ Săn: the job the party goes on (quests.js) and the heroes the machine plays along with them.
   const cleanQuest = id => typeof id === 'string' && globalThis.Quests?.get(id) ? id : '';
+  const cleanPart = n => Number.isInteger(n) && n >= 0 && n < 9 ? n : 0;   // a story in chapters (saga.js): the one being played
   const cleanCrew = l => [...new Set(Array.isArray(l) ? l : [])].filter(id => HEROES.includes(id)).slice(0, PARTY - 1);
   const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
   const validZone = z => z === undefined || (z && point(z) && Number.isFinite(z.r) && z.r >= 0 && z.r <= 18000 &&
@@ -147,6 +148,7 @@
       this.match = 0;
       this.played = 0;      // host: matches so far, so that no two have the same number
       this.quest = '';      // Hội Thợ Săn: the job (host)
+      this.part = 0;        // and its chapter
       this.extra = 0;       // host: how many hunters of the guild come along, beyond what the job asks
       this.mates = [];      // host: which ones first
       this.guests = [];
@@ -334,7 +336,6 @@
           if (Number.isFinite(packet.moveA)) input.moveA = packet.moveA % (2 * Math.PI);
           if (Number.isFinite(packet.skillA)) input.skillA = packet.skillA % (2 * Math.PI);  // hold-to-aim Q
           if (Number.isFinite(packet.reach)) input.reach = Math.max(0, Math.min(1000, packet.reach));  // Lao Thủ landing distance
-          if ([1, 2, 3, 4].includes(packet.pick)) input.pick = packet.pick;  // Hầm Ngục: the talent taken
           if (Number.isSafeInteger(packet.seq) && packet.seq >= 0) input.seq = packet.seq;
           this.emit('input', { index: link.index, input });
         } else if (packet.type === 'act' && this.match && this.match === packet.match && this.guests.includes(link) && ['use', 'go', 'pick'].includes(packet.k)) {
@@ -361,7 +362,7 @@
         this.search = ['searching', 'waiting', 'found'].includes(packet.search) ? packet.search : '';
         const kits = this.names.map((_, i) => cleanKit(Array.isArray(packet.kits) ? packet.kits[i] : null)), tier = Number.isInteger(packet.tier) ? Math.max(0, Math.min(8, packet.tier)) : 0;
         const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: packet.me,
-          quest: this.gameMode === 'explore' ? cleanQuest(packet.quest) : '', crew: cleanCrew(packet.crew).slice(0, Math.max(0, PARTY - this.names.length)) };
+          quest: this.gameMode === 'explore' ? cleanQuest(packet.quest) : '', part: cleanPart(packet.part), crew: cleanCrew(packet.crew).slice(0, Math.max(0, PARTY - this.names.length)) };
         if (packet.type === 'roster' && packet.match === 0) this.match = 0, info.open = true;   // back in the room
         if (packet.type === 'start') {
           this.match = packet.match;
@@ -379,6 +380,7 @@
         if (packet.scene !== undefined && !(this.scene ??= new Wire.Scene()).take(packet.scene)) return;
         if (!s || typeof s !== 'object') return;
         delete s.tale; delete s.party; if (s.dg) { delete s.dg.hunt; delete s.dg.trek; }
+        if (packet.scene !== undefined) Wire.fatten(s.players);   // a trip leaves out what is blank
         if (crawl && !Dungeon.unpack(s)) return;
         if (!validFrame(s, this.names.length, !!this.scene)) return;
         const fresh = Array.isArray(s.walls);
@@ -431,7 +433,7 @@
     // Who the machine plays: as many as the job still needs or the host wants, heroes nobody has.
     crewNow() {
       if (this.gameMode !== 'explore' || !cleanQuest(this.quest)) return [];
-      const taken = [this, ...this.guests].map(p => p.tankId || 'green'), many = Math.min(PARTY - this.count, Math.max(globalThis.Quests.needOf(this.quest) - this.count, this.extra));
+      const taken = [this, ...this.guests].map(p => p.tankId || 'green'), many = Math.min(PARTY - this.count, Math.max(globalThis.Quests.seatsOf(this.quest) - this.count, this.extra));
       const from = this.room ? this.room.charCodeAt(this.room.length - 1) % HEROES.length : 0, rest = HEROES.map((_, k) => HEROES[(k + from) % HEROES.length]);
       return [...new Set([...this.mates, ...rest])].filter(id => HEROES.includes(id) && !taken.includes(id)).slice(0, Math.max(0, many));
     }
@@ -765,7 +767,7 @@
       this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
       this.teams = [this.team, ...this.guests.map(p => p.team || 'A')];
       const kits = [this, ...this.guests].map(p => cleanKit(p.kit)), tier = this.kit?.tier || 0;
-      const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0, quest: this.gameMode === 'explore' ? cleanQuest(this.quest) : '', crew: this.crewNow(), open: !this.match };
+      const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0, quest: this.gameMode === 'explore' ? cleanQuest(this.quest) : '', part: cleanPart(this.part), crew: this.crewNow(), open: !this.match };
       if (type === 'start') Object.assign(info, { target, match: this.match });
       this.guests.forEach((p, i) => {
         p.index = i + 1;

@@ -307,7 +307,7 @@ class Map2D{
       this.under[x+y*cols]=CODE(ch==='b'?theme.ground:ch||'o');
     }
     this.pieces=pieces||this.cutWalls(walls,land);
-    this.torches=rooms&&!theme.open?this.placeTorches():[];
+    this.torches=rooms&&!theme.open&&!theme.bare?this.placeTorches():[];
     this.store=new Map();this.bushArt=new Map();
     textures();
     if(helper)this.hire(land);
@@ -378,7 +378,7 @@ class Map2D{
       if(!Map2D.worker)return;
       this.id=Map2D.count=(Map2D.count||0)+1;this.asked=new Set();
       Map2D.live=this;
-      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road,open}}});
+      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road,open,bare:this.theme.bare}}});
     }catch{Map2D.worker=null}
   }
   receive({bush,x,y,r}){
@@ -976,7 +976,7 @@ class Map2D{
       }
       pix[i]=r[Math.max(0,Math.min(6,Math.round(l)))];
     }
-    if(!this.theme.open)this.hangings(x0,y0,pix);
+    if(!this.theme.open&&!this.theme.bare)this.hangings(x0,y0,pix);
   }
   // The tops of the hills round an open land: treetops or bare rock, a square that repeats.
   roof(){

@@ -6,7 +6,8 @@
 const {canvas, once, glyph, sheetOf, INK, T, TAU, clamp, BITS} = Arena.dungeonKit, {base, goods, piece, flame, COLD, awake, night, boxAt} = HuntArt, {ACT, MOBS} = Dungeon, P = Arena.prototype, hunt = {};
 for (const k of ['dungeonStart', 'dungeonFocus', 'dungeonGround', 'dungeonActors', 'dungeonLight', 'dungeonHud', 'dungeonArrows', 'dungeonBurst', 'dungeonMob', 'tank']) hunt[k] = P[k];
 const rnd = (x, y, s = 0) => { let h = (Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177)) | 0; h = Math.imul(h ^ h >>> 15, 2246822519); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-const rankOf = s => Quests.RANKS[Quests.get(s.dg?.hunt?.quest || s.tale?.quest)?.rank] || Quests.RANKS.B;
+// A story in parts: the rank it turned out to have, once it has (saga.js: reveal).
+const rankOf = s => Quests.RANKS[s.tale?.rank || Quests.get(s.dg?.hunt?.quest || s.tale?.quest)?.rank] || Quests.RANKS.B;
 
 // ---- Ships -----------------------------------------------------------------------------------------
 // Seen from above and a little from the south: the deck, a rail round it, and the side of the hull.
@@ -95,12 +96,21 @@ globalThis.TrekArt = {person, shadeOf, shadowHero};
 const small = {
   giot: (c, q, t) => goods(c, 'giot', q.x, q.y - Math.round(Math.abs(Math.sin(t * 4 + q.x)) * 3), 10, 12),
   gio: (c, q) => goods(c, 'gio', q.x, q.y, 28, 44),
+  // The cake on its trolley: every strawberry is a real one and goes when it is gone.
+  kem: (c, q, t, quiet) => {
+    goods(c, 'banhkem' + (q.s || 0), q.x, q.y, 54, 118);
+    BERRY.slice(0, q.n).forEach(([x, y]) => goods(c, 'dautay', q.x + x + (q.s === 1 && y < -88 ? 5 : 0), q.y + y, 8, 12));
+    if (q.lit) flame(c, q.x + (q.s === 2 ? 22 : q.s ? 12 : 0), q.y - (q.s === 2 ? 68 : 113), quiet ? 1 : t, .5);
+  },
   khoa: (c, q, t) => { const y = Math.round(Math.sin(t * 3) * 3) - 16; c.fillStyle = 'rgba(8,6,16,.35)'; c.beginPath(); c.ellipse(q.x, q.y + 4, 15, 4, 0, 0, TAU); c.fill(); goods(c, 'khoa', q.x, q.y + y, 22, 12); },
   so: (c, q, t) => { goods(c, q.took ? 'so1' : 'so0', q.x, q.y, 46, 52); if (!q.took && Math.floor(t * 2) % 3 === 0) { const b = boxAt(c, q.x, q.y); b('#ffffff', 9, -40, 2, 6); b('#ffffff', 7, -38, 6, 2); } },
   vang: (c, q) => goods(c, q.took ? 'vang1' : 'vang0', q.x, q.y, 44, 46),
   giaytim: (c, q, t) => { const g = c.createRadialGradient(q.x, q.y - 26, 2, q.x, q.y - 26, 40); g.addColorStop(0, 'rgba(168, 92, 255, .4)'); g.addColorStop(1, 'rgba(168, 92, 255, 0)'); c.fillStyle = g; c.fillRect(q.x - 40, q.y - 66, 80, 80); goods(c, 'giaytim', q.x, q.y - 24 + Math.round(Math.sin(t * 2.4) * 2), 14, 17); },
   lua: (c, q, t, quiet) => { goods(c, 'lua', q.x, q.y, 10, 34); flame(c, q.x, q.y - 26, quiet ? 1 : t + q.x * .1, .95); }
 };
+
+// Where the twelve sit, the first one stays longest: the top, the middle, the foot of the cake.
+const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [19, -75], [-32, -56], [2, -48], [12, -49], [23, -52], [32, -56]];
 
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 
@@ -128,8 +138,13 @@ Object.assign(P, {
       c.strokeStyle = `rgba(${edge}, .8)`; c.lineWidth = 2.5; c.stroke();
     }
     for (const q of tr.things) if (q.k === 'lua' && inView(q.x, q.y, 80)) { const g = c.createRadialGradient(q.x, q.y - 30, 4, q.x, q.y - 30, 90); g.addColorStop(0, 'rgba(255, 150, 50, .4)'); g.addColorStop(1, 'rgba(255, 150, 50, 0)'); c.fillStyle = g; c.fillRect(q.x - 90, q.y - 120, 180, 180); }
-    // Places where something can be done.
-    const v = s.tale;
+    this.taleGround(s, t, inView);
+    hunt.dungeonGround.call(this, s, t, dt, inView);
+  },
+
+  // Places where something can be done: a dashed ring on the ground each.
+  taleGround(s, t, inView) {
+    const c = this.ctx, v = s.tale;
     if (v) (v.spots || []).forEach((q, k) => { if (q.off || !inView(q.x, q.y, 100)) return; const near = v.near === k, r = Math.min(46, q.r * .6) + (near ? 4 : 0); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.strokeStyle = near ? '#ffffff' : q.main ? '#ffcf40' : '#a9f0ff'; c.lineWidth = 3; c.setLineDash([12, 8]); c.lineDashOffset = -t * 26; c.beginPath(); c.ellipse(q.x, q.y + 6, r, r * .5, 0, 0, TAU); c.stroke(); c.setLineDash([]); });
     // Places for several people at once: a ring each, filled by whoever stands in it, and how far the work is.
     if (v?.plates) { const w = v.plates; for (const q of w.list) {
@@ -140,7 +155,12 @@ Object.assign(P, {
       const ring = (a, color, wide) => { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.ellipse(q.x, q.y + 6, r + beat, (r + beat) * .5, 0, -Math.PI / 2, -Math.PI / 2 + a); c.stroke(); };
       ring(TAU, INK, 7); ring(TAU, on ? '#3f7a3a' : '#ffcf40', 3); if (w.p > 0) ring(TAU * w.p, '#c8f58a', 4);
     } }
-    hunt.dungeonGround.call(this, s, t, dt, inView);
+  },
+  // The island of Chạy Bo, which has no trek: what the story put there, and its people.
+  taleStand(s, me, t, inView, row) {
+    this.taleGround(s, t, inView); const put = (x, y, pad, draw) => { if (inView(x, y, pad)) row.push([y, draw]); };
+    for (const q of s.tale.things || []) this.trekThing(q, s, t, put, this.reduced);
+    for (const f of s.tale.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, s.players[me]));
   },
 
   // ---- What stands
@@ -152,7 +172,7 @@ Object.assign(P, {
     for (const q of tr.pads) put(q.x, q.y + 10, 90, () => { const u = q.jolt > 0 ? Math.sin(q.jolt * 26) * q.jolt * .7 : quiet ? 0 : Math.sin(t * 3 + q.x) * .02; c.save(); c.translate(q.x, q.y + 22); c.scale(1 + u, 1 - u); goods(c, q.off ? 'nam1' : 'nam0', 0, 0, 60, 70); c.restore(); if (!q.off && (!meP || Math.hypot(meP.x - q.x, meP.y - q.y) < 420)) { const k = Math.round(Math.abs(Math.sin(t * 4)) * 6), b = boxAt(c, q.x, q.y - 62 - k); for (let i = 0; i < 6; i++) { b(INK, -i * 2 - 2, i * 2 - 1, i * 4 + 4, 4); } for (let i = 0; i < 5; i++) b('#fff2c8', -i * 2, i * 2 + 1, i * 4 + 1, 2); } });
     // Things nobody can walk through, drawn here instead of by the scenery.
     for (const w of s.walls) if (w.k === 'h') this.trekBlock(w, s, t, put);
-    for (const w of tr.wards) put(w.x, w.y + (w.wide ? w.tall / 2 : w.r * .7) + 1, 200, () => { const top = w.wide ? w.tall / 2 + 74 : w.id === 'dinh' ? 150 : w.id === 'man' ? 62 : 108, f = clamp(w.hp / w.max, 0, 1), W = w.id === 'man' ? 52 : 96, X = Math.round(w.x - W / 2), Y = Math.round(w.y - top); c.fillStyle = INK; c.fillRect(X - 3, Y - 3, W + 6, 12); c.fillStyle = w.hurt > 0 ? '#ffffff' : '#3a3457'; c.fillRect(X - 1, Y - 1, W + 2, 8); c.fillStyle = f > .5 ? '#5fd35a' : f > .25 ? '#ffcf40' : '#ff5a4a'; c.fillRect(X, Y, Math.round(W * f), 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(X, Y, Math.round(W * f), 2); this.outlined(w.name, w.x, Y - 6, '#f6eccb', 11); });
+    for (const w of tr.wards) put(w.x, w.y + (w.wide ? w.tall / 2 : w.r * .7) + 1, 200, () => { const top = w.wide ? w.tall / 2 + 74 : w.id === 'dinh' ? 150 : w.id === 'kem' ? 124 : w.id === 'man' ? 62 : 108, f = clamp(w.hp / w.max, 0, 1), W = w.id === 'man' ? 52 : 96, X = Math.round(w.x - W / 2), Y = Math.round(w.y - top); c.fillStyle = INK; c.fillRect(X - 3, Y - 3, W + 6, 12); c.fillStyle = w.hurt > 0 ? '#ffffff' : '#3a3457'; c.fillRect(X - 1, Y - 1, W + 2, 8); c.fillStyle = f > .5 ? '#5fd35a' : f > .25 ? '#ffcf40' : '#ff5a4a'; c.fillRect(X, Y, Math.round(W * f), 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(X, Y, Math.round(W * f), 2); this.outlined(w.name, w.x, Y - 6, '#f6eccb', 11); });
     for (const f of s.tale?.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, meP));
     const had = this.trekMix; this.trekMix = add;
     // The gate home and everybody else, in the order they stand.
@@ -249,7 +269,7 @@ Object.assign(P, {
   // Words and arrows over everything that stands.
   trekOver(s, me, t, inView) {
     const c = this.ctx, v = s.tale, meP = s.players[me]; if (!v) return;
-    for (const e of s.dg.trek?.eyes || []) if (e.doubt > .04 && inView(e.x, e.y, 80)) { const y = e.y - 62; if (e.doubt < .98) { c.fillStyle = INK; c.fillRect(e.x - 17, y - 3, 34, 9); c.fillStyle = '#3a3457'; c.fillRect(e.x - 15, y - 1, 30, 5); c.fillStyle = e.doubt > .6 ? '#ff5a4a' : '#ffcf40'; c.fillRect(e.x - 15, y - 1, 30 * e.doubt, 5); } this.outlined(e.doubt > .6 ? '!' : '?', e.x, y - 8, e.doubt > .6 ? '#ff5a4a' : '#ffcf40', 18); }
+    for (const e of s.dg?.trek?.eyes || []) if (e.doubt > .04 && inView(e.x, e.y, 80)) { const y = e.y - 62; if (e.doubt < .98) { c.fillStyle = INK; c.fillRect(e.x - 17, y - 3, 34, 9); c.fillStyle = '#3a3457'; c.fillRect(e.x - 15, y - 1, 30, 5); c.fillStyle = e.doubt > .6 ? '#ff5a4a' : '#ffcf40'; c.fillRect(e.x - 15, y - 1, 30 * e.doubt, 5); } this.outlined(e.doubt > .6 ? '!' : '?', e.x, y - 8, e.doubt > .6 ? '#ff5a4a' : '#ffcf40', 18); }
     if (v.held) return;
     const bounce = Math.round(Math.abs(Math.sin(t * 4)) * -7);
     const pin = (x, y, color) => { const b = boxAt(c, x, y + bounce); for (let k = 0; k < 9; k++) b(INK, -10 + k, -20 + k * 2, 21 - k * 2, 4); b(INK, -11, -24, 23, 7); b(color, -9, -22, 19, 5); for (let k = 0; k < 7; k++) b(color, -8 + k, -17 + k * 2, 17 - k * 2, 2); b('rgba(255,255,255,.6)', -7, -21, 6, 3); };
@@ -307,7 +327,7 @@ Object.assign(P, {
   },
   // The first thing you read: what kind of trip, how hard, what it is called.
   taleCard(s, t) {
-    const q = Quests.get(s.tale?.quest || s.dg?.hunt?.quest) || Quests.get(s.quest); if (!q) return;
+    const q = Quests.get(s.tale?.quest || s.dg?.hunt?.quest) || Quests.get(s.quest); if (!q || q.parts) return;   // a chapter has its name on the dark (tale-ui.js: eyes)
     const c = this.ctx, R = Quests.RANKS[q.rank], HW = this.hudW, X = HW / 2, low = this.hudH - 576;
     c.fillStyle = 'rgba(12, 8, 22, .78)'; c.fillRect(0, low + 366, HW, 104); c.fillStyle = R.color; c.fillRect(0, low + 366, HW, 3); c.fillRect(0, low + 467, HW, 3);
     this.outlined(R.name.toUpperCase() + ' · ' + q.type.toUpperCase(), X, low + 392, R.color, this.fit(15)); this.outlined(q.title.toUpperCase(), X, low + 428, '#fff2c8', this.fit(32)); this.outlined(q.hint || '', X, low + 454, '#cfe0ff', this.fit(13));
@@ -340,10 +360,11 @@ Object.assign(P, {
     this.edgeArrows(goals, meP, t);
   },
   edgeArrows(goals, meP, t) {
-    const c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH;
-    for (const [x, y, color, mark] of goals) {
+    const c = this.ctx, Z = this.zoom / this.ui, W = this.hudW, H = this.hudH, seen = [], far = q => Math.hypot(q[0] - meP.x, q[1] - meP.y);
+    for (const [x, y, color, mark] of goals.sort((a, b) => far(a) - far(b))) {
       const px = (x - this.camX) * Z, py = (y - this.camY) * Z; if (px > 24 && px < W - 24 && py > 24 && py < H - 24) continue;
       const a = Math.atan2(py - H / 2, px - W / 2), k = Math.min((W / 2 - 40) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 44) / Math.abs(Math.sin(a) || 1e-6)), ax = Math.round(W / 2 + Math.cos(a) * k), ay = Math.max(this.top.y + 92, Math.round(H / 2 + Math.sin(a) * k)), push = Math.sin(t * 6) * 3;
+      if (seen.some(q => q[2] === color && q[3] === mark && Math.hypot(q[0] - ax, q[1] - ay) < 44)) continue; seen.push([ax, ay, color, mark]);   // four beds in one room: one arrow, to the nearest
       c.save(); c.translate(ax + Math.cos(a) * push, ay + Math.sin(a) * push); c.rotate(a); c.fillStyle = INK; c.beginPath(); c.moveTo(21, 0); c.lineTo(-10, -16); c.lineTo(-5, 0); c.lineTo(-10, 16); c.closePath(); c.fill(); c.fillStyle = color; c.beginPath(); c.moveTo(16, 0); c.lineTo(-6, -11); c.lineTo(-2, 0); c.lineTo(-6, 11); c.closePath(); c.fill(); c.restore();
       if (mark) this.outlined(mark, ax - Math.cos(a) * 18, ay - Math.sin(a) * 18 + 6, color, 16); this.outlined(Math.round(Math.hypot(x - meP.x, y - meP.y) / 64) + ' bước', ax - Math.cos(a) * 44, ay - Math.sin(a) * 34 + 4, '#f6eccb', 11);
     }

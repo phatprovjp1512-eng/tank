@@ -226,6 +226,12 @@ const RECIPES = {
     if (!few) around(5, a => { const long = r * roll(.8, .98); for (let q = 0; q < 4; q++) puffOf(b, .02 + q * .028, (.34 + .07 * (3 - q)) * s, a, long * (.52 + .16 * q), r * (.15 - .024 * q), [1, 2, 3, 4, 5, 6], 26, r * .2, .6); });
     b.sparks = [few ? 5 : 16, ['#fffbe0', '#ffd35a', '#f28a2c', '#a8341f'], r * 3.3, 3];
   },
+  // Only the smoke of something that has already gone up: thick, dark, slow, climbing away.
+  khoi(b, few) {
+    const {r} = b;
+    around(few ? 5 : 10, a => puffOf(b, roll(0, .1), roll(.9, 1.5), a, r * roll(.3, .7), r * roll(.16, .27), [3, 4, 4, 5, 5, 6, 6], 64, r * .1, .5));
+    around(few ? 2 : 5, a => puffOf(b, roll(.12, .3), roll(1.1, 1.7), a, r * roll(.08, .3), r * roll(.2, .28), [4, 4, 5, 5, 6, 6], 90, r * .04, .45));
+  },
   // Kỹ Sư's orb: the same burst in her own light, quick, no smoke, small bolts instead.
   dien(b, few) {
     const {r} = b;

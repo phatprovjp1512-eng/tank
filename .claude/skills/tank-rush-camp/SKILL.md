@@ -15,7 +15,7 @@ Bốn lý do vào lại, mỗi lý do nằm ở một chỗ nhìn thấy đượ
 | Lý do | Ở đâu |
 | --- | --- |
 | "Còn một việc nữa là xong" | Bảng Việc Đang Treo: ba mục tiêu, không hết hạn, đổi được một cái mỗi lượt |
-| "Lần sau thử cách khác" | Xưởng Rèn mở thêm Tài Lẻ; Bếp bán món có cả lợi lẫn hại; mỗi lần vào quán lại được chọn một trong tám tướng |
+| "Lần sau thử cách khác" | Bếp bán món có cả lợi lẫn hại; mỗi lần vào quán lại được chọn một trong tám tướng |
 | "Trùm đó tôi chưa thắng đẹp" | Bảng Truy Nã và sáu bệ thờ giữ huy chương từng trùm; bậc khó mở dần |
 | "Quán này là của tôi" | Ba người được cứu mở ba góc quán; thú nuôi; tám món trang trí |
 
@@ -26,10 +26,12 @@ Quán **đổi theo người chơi**: lần đầu vào bếp lạnh tanh, xư�
 Chủ dự án muốn game cuốn. Ta làm bằng cách cho người chơi có việc **muốn** làm, không bằng cách bắt họ quay lại:
 
 - Lượt thua vẫn được Đồng Cổ. Bỏ giữa chừng vẫn được tính phần đã đi. Chưa dọn phòng nào thì không tính là một lượt.
-- Đồng Cổ mở **thêm lựa chọn** (Tài Lẻ mới vào vòng mời, món ăn có giá phải trả, đồ trang trí). Không mua được máu hay sát thương: người mới và người cũ vào hầm mạnh như nhau.
+- Đồng Cổ mở **thêm lựa chọn** (món ăn có giá phải trả, thú, đồ trang trí). Không mua được máu hay sát thương: người mới và người cũ vào hầm mạnh như nhau.
 - Không điểm danh, không đếm ngược, không quay thưởng, không tiền thật, không mất thứ đã có.
-- Mỗi bậc khó thêm **một luật** (`TIERS` trong `dist/talents.js`), không chỉ thêm máu.
+- Mỗi bậc khó thêm **một luật** (`TIERS` trong `dist/prep.js`), không chỉ thêm máu.
 - Không bao giờ có hơn ba mục tiêu cùng lúc.
+
+**Xưởng Rèn đang để trống.** Trước 24/12/2026 xưởng bán Tài Lẻ; chủ dự án bỏ Tài Lẻ vì không hấp dẫn, sau này sẽ thêm tính năng khác vào chỗ đó. Hiện Cô Thợ Rèn chỉ nói chuyện. Bản lưu cũ có `open` thì `load()` trả lại đủ Đồng Cổ (bảng `GONE` trong `journey.js`), một lần. Bớt chỗ tiêu nên mua hết mọi thứ mất khoảng 11 lượt: tính năng mới nên có chỗ tiêu Đồng Cổ.
 
 Đọc thêm khi cần: `retention-strategy` (chỗ người chơi rời đi), `reward-moments` (một khoảnh khắc thưởng), `game-design-patterns`, `save-systems`.
 
@@ -70,7 +72,7 @@ Chủ dự án muốn chọn người như chọn trong phòng khách: ở ngoà
 ## 6. Thêm một thứ
 
 - **Mục tiêu**: một dòng trong `GOALS`: `need`, `dong`, `add(run)` trả về số cộng thêm của một lượt. Lượt bình thường phải xong trong 1–3 lần. Cần một thứ chưa mở thì thêm `ok(j)`.
-- **Món ăn**: `MEALS` trong `dist/talents.js`. Luôn có cả lợi lẫn hại; lợi hơn hại rõ ràng thì ai cũng chọn một món.
+- **Món ăn**: `MEALS` trong `dist/prep.js`. Luôn có cả lợi lẫn hại; lợi hơn hại rõ ràng thì ai cũng chọn một món.
 - **Thú, đồ trang trí**: `PETS`, `DECOR`. Chỉ để nhìn. Vẽ ở `assets/art-src/quan-tro/art.py`.
 - **Tướng mới**: thêm một góc vào `JOBS` và một `case` trong `campWorker`, ba câu trong `TALK` (`camp.js`), một dòng trong `KIT` (`camp-ui.js`); thiếu thì `tests/journey.cjs` hoặc `tests/inn.cjs` báo.
 - **Quầy mới**: chỗ đứng trong `Camp.spots`, bảng HTML trong `camp-ui.js`, một `case` trong `useSpot`, và lối tắt trong bảng tạm dừng (cho ai lười đi bộ).

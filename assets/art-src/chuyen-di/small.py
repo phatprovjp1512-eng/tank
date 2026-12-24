@@ -265,6 +265,88 @@ def footprints(lit):
     return e
 
 
+KEM = Ramp('6a4a4c a8807a d8b8a4 f2dcc6 fdf1e0 ffffff')
+HONG = Ramp('4a1c34 86365a c85c84 ee8cac ffb8cc ffe4ea')
+XOP = Ramp('3a2016 6a3e22 9c6a38 c8964e e4bc78 f6dca4')
+DAU = Ramp('3a0a18 78142a b8242e e2443a f57a5c ffc0a0')
+
+
+def berry(_=0):
+    e = Easel(16, 16)
+    e.put(e.poly([(3.4, 5.6), (8, 4.2), (12.8, 5.6), (12, 10), (8, 14.4), (4, 10)]), DAU, 0.56, soft=2, form=0.5, edge=1, cast=0)
+    for x, y in ((6.2, 7.6), (9.6, 7.4), (8, 10), (10.6, 9.6), (6, 10.4)):
+        e.line([(x, y), (x + 0.1, y + 0.7)], 0.8, '#ffe08a')
+    for a in (-1, 0, 1):
+        e.put(e.poly([(7.2 + a, 5.4), (8 + a * 3.8, 2.4 + abs(a) * 1.4), (8.8 + a, 5.4)], False), Ramp('12301c 1f5a2c 358a3a 5fb64e 9ada74 d4f4b0'), 0.6, soft=0.7, form=0.4, edge=0.8, cast=0.2)
+    return e
+
+
+def tier(e, x, y, rx, ry, h, ramp, drip, lean=0.0, seed=0, bite=None):
+    """One round of the cake: the side, the cream that ran down over it, the top. (x, y): middle of the top."""
+    X, Y = e.X, e.Y; low = y + h
+    side = e.poly([(x - rx, y), (x - rx + lean, low), (x - rx * .72 + lean, low + ry * .7), (x + lean, low + ry), (x + rx * .72 + lean, low + ry * .7), (x + rx + lean, low), (x + rx, y)], False)
+    if bite:
+        side = e.cut(side, e.join(*[e.ell(*b) for b in bite]))
+        for b in bite:
+            e.put(e.cut(e.ell(b[0], b[1] + 1, b[2] * .96, b[3] * .96), e.poly([(x - rx, y), (x - rx + lean, low), (x + lean, low + ry), (x + rx + lean, low), (x + rx, y)], False), True), XOP, 0.36, soft=1.4, form=0.16, tex=(0.16 * e.at(FINE, X, Y, 3) + 0.24 * (np.abs(Y - b[1] - 1) < 1.1)).astype(np.float32), edge=0.7, cast=0)
+    e.put(side, ramp, 0.60, soft=1.6, form=0.10, tex=(e.round_(np.clip((X - x) / rx, -1, 1), 0.42) + 0.04 * e.at(SOFT, X, Y, 7)).astype(np.float32), edge=1, cast=0.5)
+    # a rope of cream round the foot of it
+    n = max(7, int(rx / 3.1))
+    for i in range(n + 1):
+        a = pi * i / n; bx, by = x + lean - (rx + .6) * cos(a), low + ry * sin(a) * .96
+        if not bite or all(np.hypot(bx - b[0], by - b[1]) > b[2] + 1 for b in bite):
+            e.put(e.ell(bx, by, 2.9, 2.5), KEM, 0.62 - 0.1 * (i / n), soft=1.4, form=0.5, edge=0.7, cast=0.3)
+    # the icing on top, running down in tongues of different length
+    pts = [(x - rx - .8, y)]
+    for i in range(drip * 2 + 1):
+        u = i / (drip * 2); a = pi * u; long = (3.4 + h * .42 * float(rnd(i, 5, seed))) if i % 2 else 1.6
+        pts.append((x - (rx + .6) * cos(a), y + ry * sin(a) + long))
+    pts += [(x + rx + .8, y), (x + rx * .7, y - ry * .72), (x, y - ry), (x - rx * .7, y - ry * .72)]
+    icing = e.poly(pts)
+    if bite:
+        icing = e.cut(icing, e.join(*[e.ell(*b) for b in bite]))
+    e.put(icing, KEM, 0.70, soft=1.8, form=0.28, tex=(e.round_(np.clip((X - x) / rx, -1, 1), 0.2) + 0.03 * e.at(SOFT, X, Y, 6)).astype(np.float32), edge=0.9, cast=0.5)
+    e.put(e.ell(x, y - ry * .08, rx * .86, ry * .78), KEM, 0.86, soft=1.4, form=0.08, edge=0.12, cast=0)
+
+
+def cake(state):
+    """Three tiers on a tea trolley with brass wheels. 0: whole, 1: knocked about, 2: flat on its face."""
+    e = Easel(108, 128); X, Y = e.X, e.Y
+    e.lies([(8, 116), (54, 112), (100, 115), (106, 119), (60, 125), (12, 123)])
+    for x in (18, 90):
+        e.put(e.limb([(x, 90, 1.9), (x, 112, 1.7)]), GOLD, 0.48, soft=0.9, form=0.5, edge=1, cast=0.3)
+        e.put(e.ell(x, 114, 6, 6), IRON, 0.42, soft=1.2, form=0.4, edge=1, cast=0.3); e.put(e.ell(x, 114, 2.4, 2.4), GOLD, 0.6, soft=0.8, form=0.5, edge=0.8, cast=0.2)
+    e.put(e.rect(16, 104, 76, 4), GOLD, 0.44, soft=1, form=0.4, edge=0.95, cast=0.4)
+    e.put(e.limb([(96, 88, 1.8), (102, 78, 1.8), (104, 68, 2)]), GOLD, 0.56, soft=0.9, form=0.5, edge=1, cast=0.3)
+    cloth = e.poly([(6, 83), (102, 83), (102, 95), (96, 100), (88, 95), (79, 101), (70, 95), (61, 101), (52, 95), (43, 101), (34, 95), (25, 101), (16, 95), (8, 99)])
+    e.put(cloth, Ramp('2a2c4c 4c5a86 8094bc b4c6de deeaf4 ffffff'), 0.68, soft=1.6, form=0.2, folds=[([(x, 86), (x + 1, 98)], 2.4, -0.4) for x in (17, 35, 53, 71, 89)], edge=1, cast=0.5)
+    e.put(e.poly([(4, 82), (14, 76), (94, 76), (104, 82), (102, 86), (6, 86)], False), Ramp('2a2c4c 4c5a86 8094bc b4c6de deeaf4 ffffff'), 0.80, soft=1.2, form=0.14, edge=0.9, cast=0.3)
+    e.put(e.ell(54, 80, 43, 5), STEEL, 0.76, soft=1.4, form=0.4, edge=0.95, cast=0.4)
+    if state == 2:
+        e.put(e.poly([(12, 78), (16, 66), (28, 62), (40, 54), (52, 60), (66, 55), (80, 63), (92, 66), (98, 77), (84, 83), (54, 85), (24, 84)]), HONG, 0.56, soft=5, form=0.36, tex=(0.10 * e.at(SOFT, X, Y, 8)).astype(np.float32), edge=1, cast=0.5)
+        e.put(e.poly([(18, 70), (30, 61), (41, 53), (53, 59), (66, 54), (82, 63), (91, 70), (80, 70), (74, 76), (66, 68), (56, 74), (47, 66), (38, 73), (30, 68)]), KEM, 0.72, soft=3, form=0.4, edge=0.9, cast=0.5)
+        for x, y, r in ((24, 77, 6), (76, 78, 7), (50, 79, 5)):
+            e.put(e.poly([(x - r, y + r * .3), (x - r * .4, y - r * .7), (x + r * .7, y - r * .5), (x + r, y + r * .4), (x, y + r * .6)]), XOP, 0.5, soft=1.4, form=0.4, tex=(0.2 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=0.9, cast=0.3)
+        e.put(e.limb([(66, 58, 1.6), (76, 49, 1.5)]), Ramp('1c2c50 2f5a8c 5a94c8 92c4e8 c8e6f8 ffffff'), 0.62, soft=0.7, form=0.4, tex=(0.3 * (np.sin((X + Y) * 1.2) > 0)).astype(np.float32), edge=0.95, cast=0.2)
+        return e
+    hurt = state == 1
+    tier(e, 54, 60, 37, 6.4, 16, HONG, 9, 0, 2, [(84, 70, 9, 8)] if hurt else None)
+    tier(e, 54 + (2 if hurt else 0), 41, 26, 4.8, 15, Ramp('4a3a52 7e6a92 b09ac4 d2c0e2 eadff4 fbf6ff'), 7, 0, 4, [(31, 50, 6, 7)] if hurt else None)
+    tier(e, 54 + (6 if hurt else 0), 24, 16, 3.4, 13, HONG, 5, -3 if hurt else 0, 7)
+    # one candle, not yet lit
+    x, d = (62, 4) if hurt else (54, 0)
+    e.put(e.limb([(x, 21, 1.6), (x + d, 7, 1.5)]), Ramp('1c2c50 2f5a8c 5a94c8 92c4e8 c8e6f8 ffffff'), 0.62, soft=0.7, form=0.4, tex=(0.34 * (np.sin((X + Y * 1.2) * 1.3) > 0)).astype(np.float32), edge=1, cast=0.2)
+    e.line([(x + d, 6), (x + d + .4, 3.6)], 0.9, '#3a2a30')
+    # the card on it: two letters
+    e.spin(40, 66, -4); e.put(e.rect(26, 60, 24, 14), PAPER, 0.74, soft=0.8, form=0.12, edge=1, cast=0.5)
+    for a, b in (((36, 64.4), (33, 63.8)), ((33, 63.8), (31.6, 67)), ((31.6, 67), (33.2, 70.2)), ((33.2, 70.2), (36, 69.4)), ((40, 70.4), (40, 64)), ((40, 64), (44.4, 70.4)), ((44.4, 70.4), (44.4, 64))):
+        e.line([a, b], 1.3, '#a02a3c')
+    for x in (38, 46.6):
+        e.line([(x, 70), (x, 70.5)], 1.4, '#a02a3c')
+    e.spin()
+    return e
+
+
 SMALL = {'dauchan0': lambda: footprints(False), 'dauchan1': lambda: footprints(True), 'giot': drop, 'gio': basket, 'khoa': key, **{'so%d' % k: (lambda k=k: desk(k)) for k in (0, 1)}, **{'vang%d' % k: (lambda k=k: goldbox(k)) for k in (0, 1)}, 'giaytim': note, 'lua': torch,
          **{'to%d' % k: (lambda k=k: noodles(k)) for k in (0, 1)}, **{'bay%d' % k: (lambda k=k: jaws(k)) for k in (0, 1)}, 'xuong': bones, **{'cui%d' % k: (lambda k=k: cage(k)) for k in (0, 1)},
-         **{n + '_' + k: (lambda f=f, k=k: f(k)) for n, f in (('mantau', hull), ('cuatron', port), ('lancan', gunwale)) for k in ('khach', 'cuop')}, 'sannhay': parquet, 'cauvan': gangway}
+         **{n + '_' + k: (lambda f=f, k=k: f(k)) for n, f in (('mantau', hull), ('cuatron', port), ('lancan', gunwale)) for k in ('khach', 'cuop')}, 'sannhay': parquet, 'cauvan': gangway, **{'banhkem%d' % k: (lambda k=k: cake(k)) for k in range(3)}, 'dautay': berry}
