@@ -1,10 +1,12 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi hai skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
+| Vẽ tranh: vật chứng, thư, ảnh, bàn tay, chữ viết tay, không giống máy vẽ | `tank-rush-painting` | `drawing-observed`, `figure-drawing`, `illustration-styles`, `drawing-craft`, `color-expert`, `object-dossiers` |
+| Nhân vật chibi kiểu game bắn quái: tỉ lệ, hình bóng, ba dấu hiệu, động tác | `tank-rush-chibi` | `character-design`, `figure-drawing`, `creature-design`, `sprite-finish`, `pixel-craft`, `animation-principles` |
 | Vẽ và thiết kế nhân vật, skin, hiệu ứng | `tank-rush-character-art` | `hero-design`, `skill-design`, `enemy-design`, `design-principles`, `pixel-art-studio`, `pixel-art`, `codixel`, `pixelfx`, `spritefx` |
 | Trùm, đầu lĩnh, quái lớn: thiết kế, nặn khối, 12 tư thế | `tank-rush-sculpt` | `creature-design`, `character-sculpting`, `sdf-modeling`, `procedural-creatures`, `sprite-finish`, `painting-in-code`, `enemy-design`, `character-design`, `animation-principles` |
 | Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
@@ -318,6 +320,32 @@ Ngày lấy về: 23/12/2026. Lý do: chủ dự án muốn mỗi nhiệm vụ c
 | zenstory-ai/oh-story-claudecode | Có trích đoạn truyện của người khác |
 | haowjy/creative-writing-skills | Apache 2.0, trùng với `storycraft` |
 | kreek/knot, YangsonHung, oceanswave | Cần chạy script, hoặc trùng nội dung |
+
+## Skill vẽ tranh, vẽ tay, vẽ người
+
+Ngày lấy về: 24/12/2026. Lý do: chủ dự án chê tranh trong truyện "rất AI", ngón tay kỳ và xấu.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `drawing-observed` | github.com/jchapuis/drawing-skill | MIT | `315ef79` | Chép 18 tệp trong `reference`; `SKILL.md` do Claude viết; không chép công cụ Python |
+| `figure-drawing` | github.com/2MeterScale/figure-drawing | MIT | `e8cf9a4` | Chín skill gộp thành một `SKILL.md` và 9 tệp `references`; không chép script |
+| `illustration-styles` | github.com/MengTo/Skills (`agent-skills/illustration`) | MIT | `e822e1e` | `craft.md` và 6 trong 15 kiểu; `SKILL.md` do Claude viết; không chép script, ví dụ; bỏ một câu cài đặt |
+
+Mẫu tay `assets/art-src/chuyen-di/mau/ban-tay-phai.glb`: mô hình "generic-hand" của github.com/immersive-web/webxr-input-profiles (`packages/assets`), MIT, commit `accf499`, giữ nguyên tệp gốc; giấy phép nằm cạnh tệp. Chỉ dùng để vẽ, không nằm trong game.
+
+`tank-rush-painting`, `tank-rush-chibi` và bộ cọ `net.py`, `chu.py`, `khop.py`, `tay.py` do Claude viết cho repo này. Phần cụm điểm ảnh và nhịp động tác trong `tank-rush-chibi` tóm lại từ bài học của Pedro Medeiros (Saint11, CC BY 4.0), viết bằng lời khác, không chép hình.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn, chú thích ẩn, ký tự Unicode ẩn: không có gì chạy được.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| qianhua76123-pixel/pixel-game-art-director | Gộp tài liệu của nhiều giấy phép (CC BY, GFDL); chỉ tham khảo |
+| talvanes/character-turnaround-sheets, cartoon-from-design | Cần máy tạo ảnh |
+| svg-creator-skill, vocaloid-style-mv-pipeline | Biểu tượng và phim ngắn, không phải tranh |
+| sa-san10/rimochan-nyamuru-manga-forge, MangaFlow, ai-manga-drama | Cần máy tạo ảnh hoặc dịch vụ ngoài |
+| shanhai256/ink-wash-flat-poster, serenashenn3-art/watercolor-sketch-style | Viết lời nhắc cho máy tạo ảnh |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 
