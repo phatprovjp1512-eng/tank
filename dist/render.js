@@ -1699,12 +1699,13 @@ class Arena {
     const dashProg=p.dash&&p.skillTime>0?Math.max(0,Math.min(0.999,1-p.skillTime/dashDur)):0;
     const summoning=p.tankId==='puppeteer'&&!!(p.puppet&&p.puppet.rise>0);
     if(tr.redHit>0)tr.redHit=Math.max(0,tr.redHit-dt);
+    const isMoving=(dt>1e-5&&(moved/dt)>14)||moved>0.08;
     const drawHero=(progOverride,showShadow=true,ox=0,oy=0)=>{
       if(isSheet){
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll + craft!
         const heroOpts={
           aimAngle:p.tankId==='chakram'&&p.fan>0&&Number.isFinite(p.castA)?p.castA:knight&&p.bash>0&&Number.isFinite(p.waveA)?p.waveA:knight&&p.guard>0&&Number.isFinite(p.guardA)?p.guardA:p.a,
-          moveAngle:body, walk:tr.dist*0.095, moving:moved>0.08,
+          moveAngle:body, walk:tr.dist*0.095, moving:isMoving,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
@@ -1761,7 +1762,7 @@ class Arena {
         const heroScale=1.3;
         c.scale(heroScale,heroScale);
         window.HeroArt.drawHeroSprite(c, skinKey, {
-          aimAngle:p.a, walk:tr.dist*0.22, moving:moved>0.08,
+          aimAngle:p.a, walk:tr.dist*0.22, moving:isMoving,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow
         });
@@ -1950,6 +1951,7 @@ class Arena {
     }else{
       const gA=knight&&p.guard>0?(Number.isFinite(p.guardA)?p.guardA:p.a):0;
       if(knight&&p.guard>0&&Math.sin(gA)<-0.10)this.drawKnightShield(p,tr,t);
+      if(this.heroCutsBack)this.heroCutsBack(p,tr);
       drawHero();
     }
     if(p.poisonTime>0&&!this.reduced){

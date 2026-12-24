@@ -24,7 +24,7 @@ const once = (key, make) => { let v = made.get(key); if (!v) made.set(key, v = m
 const WOOD = ['#b7874f', '#6b4428', '#dcb277'];
 // Bits that fly off a monster when it is hit or falls.
 const BITS = {
-  nhot: ['#7fc75c', '#c0e97c', '#2a7658'], nhotcon: ['#7fc75c', '#c0e97c'], vua: ['#7fc75c', '#c0e97c', '#2a7658'],
+  nhot: ['#7fc75c', '#c0e97c', '#2a7658'], nhotcon: ['#7fc75c', '#c0e97c'], vua: ['#6ef264', '#d0ff8c', '#238a56'],
   cung: ['#fcf6e0', '#c2b09c', '#e4c176'], huc: ['#d46f39', '#712b24', '#f3a85c'], doi: ['#906fb1', '#483366'],
   nam: ['#ab77d8', '#eddebe', '#7f4eba'], me: ['#ab77d8', '#eddebe', '#7f4eba'], nhen: ['#947680', '#4a3949'], giap: ['#6f7fa6', '#c6dae6'],
   no: ['#f6a53c', '#ffdf80', '#ab3e17'], uop: ['#decda8', '#8c7a69'], giao: ['#d2905e', '#86452f'], truong: ['#d2905e', '#b93636', '#f7d76d'],
@@ -119,35 +119,63 @@ const spikes = phase => once('spikes ' + phase, () => canvas(64, 64, (c, box) =>
     if (h) box(phase === 1 ? '#ff8a5a' : '#ffffff', x - 1, y + 1 - h, 1, 2);
   }
 }));
-// One shot of a monster; drawn pointing right.
+// One shot of a monster; drawn pointing right. High-contrast Soul Knight pixel readability.
 const foeShot = (style, r) => once(style + r, () => {
-  const s = 2 * r + 14, m = s / 2;
-  return canvas(s + 24, s, (c, box) => {
-    const x = m + 12, disc = (color, rad, dx = 0, dy = 0) => {
+  const s = 2 * r + 16, m = s / 2;
+  return canvas(s + 26, s, (c, box) => {
+    const x = m + 13, disc = (color, rad, dx = 0, dy = 0) => {
       c.fillStyle = color;
       for (let y = -Math.ceil(rad); y <= rad; y++) { const w = Math.sqrt(Math.max(0, rad * rad - y * y)); if (w > .4) c.fillRect(Math.round(x + dx - w), Math.round(m + dy + y), Math.max(1, Math.round(w * 2)), 1); }
     };
     if (style === 'ten' || style === 'giao') {
-      const long = style === 'giao' ? 15 : 11;
-      box(INK, x - long - 1, m - 3, long * 2 + 4, 6); box(style === 'giao' ? '#ff8a5a' : '#ffb27a', x - long, m - 1, long * 2 - 4, 2);
-      box(INK, x + long - 7, m - 5, 8, 10); box('#ffffff', x + long - 6, m - 1, 9, 2); box('#ffe6d0', x + long - 6, m - 3, 5, 6); box('#ffffff', x + long - 6, m - 2, 6, 3);
-      box('#ff5a4a', x - long, m - 2, 5, 4); box('#ffd0c0', x - long, m - 1, 2, 2);
+      const long = style === 'giao' ? 16 : 11;
+      box(INK, x - long - 2, m - 3, long * 2 + 6, 6);
+      box(style === 'giao' ? '#d98f32' : '#ffb27a', x - long, m - 1, long * 2 - 4, 2);
+      if (style === 'giao') box('#ffe69a', x - long + 2, m - 1, long * 2 - 8, 1);
+      box(INK, x + long - 8, m - 6, 10, 12);
+      box(style === 'giao' ? '#ffcf5a' : '#ffe6d0', x + long - 7, m - 4, 6, 8);
+      box('#ffffff', x + long - 6, m - 2, 8, 4);
+      box('#ffffff', x + long, m - 1, 4, 2);
+      box('#d6363c', x - long - 1, m - 3, 6, 6); box('#ff8a6a', x - long, m - 2, 4, 4); box('#fff0d8', x - long, m - 1, 2, 2);
       return;
     }
     if (style === 'xuong') {
-      box(INK, x - 9, m - 3, 18, 6); disc(INK, 4.5, -7, -3); disc(INK, 4.5, -7, 3); disc(INK, 4.5, 7, -3); disc(INK, 4.5, 7, 3);
-      box('#fcf6e0', x - 7, m - 2, 14, 4); disc('#fcf6e0', 3.2, -7, -3); disc('#fcf6e0', 3.2, -7, 3); disc('#fcf6e0', 3.2, 7, -3); disc('#fcf6e0', 3.2, 7, 3); box('#ff9a7a', x - 5, m + 1, 10, 1);
+      box(INK, x - 9, m - 3, 18, 6); disc(INK, 4.6, -7, -3); disc(INK, 4.6, -7, 3); disc(INK, 4.6, 7, -3); disc(INK, 4.6, 7, 3);
+      box('#fff6dc', x - 7, m - 2, 14, 4); disc('#fff6dc', 3.4, -7, -3); disc('#fff6dc', 3.4, -7, 3); disc('#fff6dc', 3.4, 7, -3); disc('#fff6dc', 3.4, 7, 3);
+      box('#ffcf6a', x - 5, m - 2, 10, 1); box('#d8785c', x - 5, m + 1, 10, 1);
       return;
     }
     if (style === 'manh') {
-      for (let k = -r - 3; k <= r + 5; k++) { const w = k < 0 ? (k + r + 4) * .9 : (r + 6 - k) * .7; box(INK, x + k, m - w - 1, 1, 2 * w + 2); }
-      for (let k = -r - 2; k <= r + 4; k++) { const w = k < 0 ? (k + r + 3) * .9 : (r + 5 - k) * .7; box('#52c2e2', x + k, m - w, 1, 2 * w); box('#eeffff', x + k, m - w, 1, w); }
+      for (let k = -r - 4; k <= r + 6; k++) { const w = k < 0 ? (k + r + 5) * .92 : (r + 7 - k) * .72; box(INK, x + k, m - w - 1, 1, 2 * w + 2); }
+      for (let k = -r - 3; k <= r + 5; k++) { const w = k < 0 ? (k + r + 4) * .92 : (r + 6 - k) * .72; box('#2784b7', x + k, m - w, 1, 2 * w); box('#78e8ff', x + k, m - w, 1, Math.ceil(w * 1.15)); box('#ffffff', x + k, m - Math.ceil(w * .45), 1, Math.max(1, Math.ceil(w * .5))); }
       return;
     }
-    const [rim, body, core] = {nhot: ['#2a7658', '#8fe05c', '#f6ffd0'], bao: ['#573697', '#d08cff', '#fff0ff'], to: ['#4a3949', '#e8dfe8', '#ffffff'], bong: ['#184b7d', '#6fd6ee', '#eeffff'], lua: ['#a8341f', '#ff8a2a', '#fff2b0']}[style] || ['#841e2d', '#ff8a5a', '#fff2d0'];
-    disc(INK, r + 2.5); disc(rim, r + 1.2); disc(body, r);
-    if (style === 'bong') { disc(rim, r - 2.4); disc('#2784b7', r - 3.4, 1, 1); disc(core, 2.6, -r * .4, -r * .42); box(core, x + r * .3, m + r * .45, 3, 2); } else { disc(core, r * .55, -r * .12, -r * .16); }
-    if (style === 'to') { c.fillStyle = '#947680'; for (let k = -r + 1; k < r; k += 3) { c.fillRect(x + k, m - 1, 1, 2); c.fillRect(x - 1, m + k, 2, 1); } }
+    const [rim, body, core] = {nhot: ['#1f6848', '#8af25c', '#f8ffd8'], bao: ['#573697', '#d08cff', '#fff0ff'], to: ['#483652', '#e8dff2', '#ffffff'], bong: ['#184b7d', '#6fd6ee', '#eeffff'], lua: ['#9c281c', '#ff8624', '#fff6bc']}[style] || ['#841e2d', '#ff8a5a', '#fff2d0'];
+    if (style === 'lua') {
+      // Crisp trailing pixel flame tongue behind fireballs
+      box(INK, x - r - 10, m - 4, 12, 8);
+      box('#d9461e', x - r - 9, m - 3, 10, 6);
+      box('#ffb83c', x - r - 6, m - 2, 7, 4);
+      box('#fff6bc', x - r - 3, m - 1, 4, 2);
+    } else if (style === 'nhot') {
+      box(INK, x - r - 7, m - 3, 8, 6);
+      box('#2a7658', x - r - 6, m - 2, 7, 4);
+      box('#8af25c', x - r - 4, m - 1, 5, 2);
+    }
+    disc(INK, r + 2.6); disc(rim, r + 1.3); disc(body, r);
+    if (style === 'bong') {
+      disc('#2784b7', r - 2.2); disc('#52c2e2', r - 3.4, -1, -1);
+      disc('#ffffff', Math.max(2.4, r * .28), -r * .38, -r * .38);
+      box('#d8faff', x + r * .25, m + r * .36, 3, 2);
+    } else {
+      disc(core, r * .58, -r * .14, -r * .16);
+      box('#ffffff', x - Math.round(r * .35), m - Math.round(r * .35), 2, 2);
+    }
+    if (style === 'to') {
+      c.fillStyle = '#786688';
+      for (let k = -r + 1; k < r; k += 3) { c.fillRect(x + k, m - 1, 1, 2); c.fillRect(x - 1, m + k, 2, 1); }
+      box('#ffffff', x - 1, m - 1, 2, 2);
+    }
   });
 });
 const coin = frame => once('coin' + frame, () => canvas(14, 14, (c, box) => {
@@ -212,7 +240,7 @@ Object.assign(Arena.prototype, {
   dungeonStart(s) {
     this.lit = s.plan.rooms.map((_, n) => n ? 0 : 1);
     this.gate = s.plan.doors.map((_, k) => s.dg.shut[k] === '1' ? 1 : 0);
-    this.dgTime = s.time; this.clearText = 0; this.dying = null; this.bossRings = [];
+    this.dgTime = s.time; this.clearText = 0; this.dying = null; this.bossRings = []; this._bossGamStage = 1;
   },
   spawnBossRing(x, y, maxR, col1, col2 = '#ffffff') {
     if (this.reduced) return;
@@ -252,12 +280,16 @@ Object.assign(Arena.prototype, {
         const rg = this.bossRings[k];
         rg.t += dt;
         if (rg.t >= rg.d) { this.bossRings.splice(k, 1); continue; }
-        const u = rg.t / rg.d, e = 1 - (1 - u) * (1 - u), rad = rg.maxR * (.25 + .75 * e);
-        c.save(); c.globalAlpha = (1 - u) * .85;
-        c.strokeStyle = rg.col1; c.lineWidth = Math.max(2, Math.round(7 * (1 - u)));
-        c.beginPath(); c.ellipse(Math.round(rg.x), Math.round(rg.y), rad, rad * .44, 0, 0, TAU); c.stroke();
+        const u = rg.t / rg.d, e = 1 - (1 - u) * (1 - u), rad = rg.maxR * (.22 + .78 * e);
+        const rx = Math.round(rg.x), ry = Math.round(rg.y);
+        c.save(); c.globalAlpha = (1 - u) * .9;
+        // Crisp dark ink shadow rim for Soul Knight pixel readability against bright/dark tiles
+        c.strokeStyle = INK; c.lineWidth = Math.max(4, Math.round(10 * (1 - u)));
+        c.beginPath(); c.ellipse(rx, ry, rad, rad * .44, 0, 0, TAU); c.stroke();
+        c.strokeStyle = rg.col1; c.lineWidth = Math.max(2, Math.round(6 * (1 - u)));
+        c.beginPath(); c.ellipse(rx, ry, rad, rad * .44, 0, 0, TAU); c.stroke();
         c.strokeStyle = rg.col2; c.lineWidth = Math.max(1, Math.round(3 * (1 - u)));
-        c.beginPath(); c.ellipse(Math.round(rg.x), Math.round(rg.y), rad * .86, rad * .36, 0, 0, TAU); c.stroke();
+        c.beginPath(); c.ellipse(rx, ry, rad * .86, rad * .36, 0, 0, TAU); c.stroke();
         c.restore();
       }
     }
@@ -286,10 +318,16 @@ Object.assign(Arena.prototype, {
     c.save(); c.translate(Math.round(m.x), Math.round(m.y));
     if (m.k === 'goo') {
       const fade = Math.min(1, (m.d - m.t) * 1.5, m.t * 6);
-      c.globalAlpha = .82 * fade; c.scale(1, .8);
-      c.fillStyle = '#1a4f4c'; c.beginPath(); c.arc(0, 4, m.r, 0, TAU); c.fill();
-      c.fillStyle = '#479f5b'; c.beginPath(); c.arc(0, 0, m.r - 3, 0, TAU); c.fill();
-      c.fillStyle = '#7fc75c'; for (let q = 0; q < 6; q++) { const a = q * 2.4 + m.id, d = m.r * (.25 + .1 * q); c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, 5 + 3 * Math.sin(t * 2.4 + q), 0, TAU); c.fill(); }
+      c.globalAlpha = .86 * fade; c.scale(1, .8);
+      c.fillStyle = INK; c.beginPath(); c.arc(0, 4, m.r + 3, 0, TAU); c.fill();
+      c.fillStyle = '#1a5a44'; c.beginPath(); c.arc(0, 3, m.r, 0, TAU); c.fill();
+      c.fillStyle = '#47aa5c'; c.beginPath(); c.arc(0, 0, m.r - 4, 0, TAU); c.fill();
+      for (let q = 0; q < 7; q++) {
+        const a = q * 2.4 + m.id, d = m.r * (.22 + .1 * q), br = 5 + 3 * Math.sin(t * 3.4 + q);
+        const bx = Math.round(Math.cos(a) * d), by = Math.round(Math.sin(a) * d);
+        c.fillStyle = '#8ef264'; c.beginPath(); c.arc(bx, by, br, 0, TAU); c.fill();
+        c.fillStyle = '#f2ffd0'; c.fillRect(bx - 2, by - 2, 2, 2);
+      }
       c.restore(); return;
     }
     if (m.k === 'puff') {
@@ -316,13 +354,27 @@ Object.assign(Arena.prototype, {
       c.restore(); return;
     }
     const fill = a => 'rgba(' + COLD.fill + ', ' + a + ')';
-    c.lineWidth = 2; c.strokeStyle = late ? '#fff2d0' : COLD.line;
+    const edge = late ? '#fff4c8' : COLD.line;
     if (m.k === 'circle') {
-      c.fillStyle = fill(.16); c.beginPath(); c.arc(0, 0, m.r, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = fill(late ? .42 : .3); c.beginPath(); c.arc(0, 0, m.r * k, 0, TAU); c.fill();
-      if (m.l && k > .35) {   // what falls, and its shadow
+      // Crisp Soul Knight dark-rimmed impact zone + closing pixel lock-on brackets!
+      c.fillStyle = fill(.16); c.beginPath(); c.arc(0, 0, m.r, 0, TAU); c.fill();
+      c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+      c.lineWidth = 2; c.strokeStyle = edge; c.setLineDash([10, 6]); c.lineDashOffset = -t * 36; c.stroke(); c.setLineDash([]);
+      c.fillStyle = fill(late ? .46 : .30); c.beginPath(); c.arc(0, 0, m.r * k, 0, TAU); c.fill();
+      if (k > .08) { c.lineWidth = 2; c.strokeStyle = late ? '#ffffff' : '#ffb880'; c.beginPath(); c.arc(0, 0, m.r * k, 0, TAU); c.stroke(); }
+      // 4 pixel lock-on corner hooks converging cleanly to exact outer rim as k -> 1
+      const br = Math.round(m.r * (1.16 - .16 * k)), hl = Math.min(12, Math.max(6, Math.round(m.r * .14)));
+      c.fillStyle = late ? '#ffffff' : '#ffd08a';
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const px = Math.round(sx * br * .72), py = Math.round(sy * br * .72);
+        c.fillRect(px - (sx > 0 ? hl : 0), py - 1, hl, 2);
+        c.fillRect(px - 1, py - (sy > 0 ? hl : 0), 2, hl);
+      }
+      c.fillStyle = late ? '#ffffff' : '#ff9a7a'; c.fillRect(-4, -1, 8, 2); c.fillRect(-1, -4, 2, 8);
+      if (m.l && k > .35) {   // what falls, its speed streaks, and its shadow
         const u = (k - .35) / .65, y = -260 * (1 - u) * (1 - u * .3);
-        c.fillStyle = 'rgba(10, 8, 18, ' + (.2 + .35 * u) + ')'; c.beginPath(); c.ellipse(0, 0, 8 + 10 * u, 4 + 5 * u, 0, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(10, 8, 18, ' + (.24 + .38 * u) + ')'; c.beginPath(); c.ellipse(0, 0, 8 + 11 * u, 4 + 5 * u, 0, 0, TAU); c.fill();
+        if (!this.reduced) { c.fillStyle = 'rgba(255, 240, 210, .45)'; c.fillRect(-2, y - 34, 4, 24); }
         const f = s.dg.floor;
         c.translate(0, y);
         if (f === 3) { c.rotate(t * 9); c.drawImage(crate('langmo'), -14, -16, 28, 32); }
@@ -331,20 +383,39 @@ Object.assign(Arena.prototype, {
       }
     } else if (m.k === 'cone') {
       const sector = r => { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, m.a - m.w, m.a + m.w); c.closePath(); };
-      c.fillStyle = fill(.16); sector(m.r); c.fill(); c.stroke();
-      c.fillStyle = fill(late ? .42 : .3); sector(m.r * k); c.fill();
+      c.fillStyle = fill(.16); sector(m.r); c.fill();
+      c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+      c.lineWidth = 2; c.strokeStyle = edge; c.stroke();
+      c.fillStyle = fill(late ? .46 : .30); sector(m.r * k); c.fill();
+      // Crisp bright crest along expanding cone wave + radial chevrons
+      c.lineWidth = 2.5; c.strokeStyle = late ? '#ffffff' : '#ffcf80';
+      c.beginPath(); c.arc(0, 0, m.r * k, m.a - m.w, m.a + m.w); c.stroke();
+      c.save(); c.rotate(m.a);
+      c.fillStyle = late ? '#ffffff' : 'rgba(255, 206, 130, .8)';
+      for (let u = (t * 110) % 52; u < m.r - 18; u += 52) for (let q = 0; q < 6; q++) { c.fillRect(Math.round(u + q), -q - 1, 2, 1); c.fillRect(Math.round(u + q), q, 2, 1); }
+      c.restore();
     } else {
       c.rotate(m.a);
-      c.fillStyle = fill(m.r < 8 ? .3 : .15); c.fillRect(0, -m.r, m.l, m.r * 2);
-      c.fillStyle = fill(late ? .45 : .3); c.fillRect(0, -m.r, m.l * k, m.r * 2);
+      c.fillStyle = fill(m.r < 8 ? .32 : .16); c.fillRect(0, -m.r, m.l, m.r * 2);
+      c.fillStyle = fill(late ? .48 : .32); c.fillRect(0, -m.r, m.l * k, m.r * 2);
+      // Bright leading wave edge sweeping across charge/fissure lane
+      if (k > .05 && m.r > 7) { c.fillStyle = late ? '#ffffff' : '#ffcf80'; c.fillRect(Math.round(m.l * k) - 2, -m.r, 3, m.r * 2); }
       if (m.r > 7) {
-        c.strokeRect(0, -m.r, m.l, m.r * 2);
-        c.fillStyle = late ? '#fff2d0' : 'rgba(255, 150, 110, .75)';   // arrows running along it
-        for (let u = (t * 90) % 46; u < m.l - 12; u += 46) for (let q = 0; q < 6; q++) { c.fillRect(u + q, -q - 1, 3, 1); c.fillRect(u + q, q, 3, 1); }
+        c.lineWidth = 4; c.strokeStyle = INK; c.strokeRect(0, -m.r, m.l, m.r * 2);
+        c.lineWidth = 2; c.strokeStyle = edge; c.strokeRect(0, -m.r, m.l, m.r * 2);
+        c.fillStyle = late ? '#ffffff' : 'rgba(255, 190, 120, .85)';   // bold Soul Knight chevrons running along lane
+        for (let u = (t * 115) % 44; u < m.l - 14; u += 44) for (let q = 0; q < 7; q++) { c.fillRect(Math.round(u + q), -q - 1, 3, 2); c.fillRect(Math.round(u + q), q, 3, 2); }
       }
-      if (m.k === 'spear' && k > .86) {   // the spears come out of the wall
-        const u = m.l * Math.min(1, (k - .86) / .12);
-        for (const v of [-m.r * .5, m.r * .5]) { c.fillStyle = INK; c.fillRect(0, v - 4, u, 8); c.fillStyle = '#b7874f'; c.fillRect(0, v - 2, u - 16, 4); c.fillStyle = '#dcb277'; c.fillRect(0, v - 2, u - 16, 1); c.fillStyle = '#c6dae6'; c.fillRect(u - 20, v - 3, 18, 6); c.fillStyle = '#ffffff'; c.fillRect(u - 14, v - 1, 14, 2); }
+      if (m.k === 'spear' && k > .84) {   // gleaming gold-bronze halberd spears bursting from wall slots
+        const u = m.l * Math.min(1, (k - .84) / .13);
+        for (const v of [-m.r * .5, m.r * .5]) {
+          c.fillStyle = INK; c.fillRect(0, v - 5, u + 4, 10);
+          c.fillStyle = '#8c5a2b'; c.fillRect(0, v - 3, Math.max(0, u - 18), 6);
+          c.fillStyle = '#f2c278'; c.fillRect(0, v - 2, Math.max(0, u - 18), 2);
+          c.fillStyle = '#d6363c'; c.fillRect(Math.max(0, u - 26), v - 4, 7, 8);
+          c.fillStyle = '#ffcf5a'; c.fillRect(Math.max(0, u - 22), v - 4, 18, 8);
+          c.fillStyle = '#ffffff'; c.fillRect(Math.max(0, u - 18), v - 2, 20, 4);
+        }
       }
     }
     c.restore();
@@ -385,7 +456,7 @@ Object.assign(Arena.prototype, {
     });
     // The animal you brought from the inn. It sits down next to you when you fall.
     this.pets?.forEach((id, i) => { const p = s.players[i]; if (id && p && !p.away && p.team === 'hero') this.petFollow(p, id, t, dt, list, i); });
-    if (this.dying) { const q = this.dying; q.t += dt; if (q.t > .44) this.dying = null; else list.push([q.y + 42, () => this.dungeonDying(q)]); }
+    if (this.dying) { const q = this.dying; q.t += dt; if (q.t > .64) this.dying = null; else list.push([q.y + 42, () => this.dungeonDying(q)]); }
     list.sort((a, b) => a[0] - b[0]);
     for (const [, draw] of list) draw();
     for (const o of s.loot) if (inView(o.x, o.y, 20)) this.dungeonLoot(o, t);
@@ -456,14 +527,15 @@ Object.assign(Arena.prototype, {
     }
   },
 
-  // A boss that has just lost: it stands there shaking and flashing until it bursts.
+  // A boss that has just lost: dramatic Soul Knight multi-beat stun shake & white-gold flash before final burst (1:1 solid scale).
   dungeonDying(q) {
     const art = sheetOf(q.kind), c = this.ctx;
     if (!art) return;
-    const {cellW, cellH, anchor} = art.info, beat = Math.floor(q.t * 16), bs = (MOBS[q.kind]?.big === 2 ? BOSS_SCALE : 1) * art.zoom;
-    c.save(); c.translate(Math.round(q.x) + (Math.floor(q.t * 30) % 2 ? 3 : -3), Math.round(q.y) + (bs > 1 ? 42 : 26));
+    const {cellW, cellH, anchor} = art.info, beat = Math.floor(q.t * 20), bs = (MOBS[q.kind]?.big === 2 ? BOSS_SCALE : 1) * art.zoom;
+    const amp = 3 + Math.round(q.t * 7), jx = (Math.floor(q.t * 42) % 2 ? amp : -amp);
+    c.save(); c.translate(Math.round(q.x) + jx, Math.round(q.y) + (bs > 1 ? 42 : 26));
     c.scale((q.left ? -1 : 1) * bs, bs);
-    c.drawImage(beat % 3 ? art.img : art.white, 0, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
+    c.drawImage(beat % 3 ? art.img : art.white, 11 * cellW, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
     c.restore();
   },
 
@@ -477,7 +549,7 @@ Object.assign(Arena.prototype, {
     const speed = tr && dt > 0 ? Math.hypot(p.x - tr.x, p.y - tr.y) / dt : 0;
     const initLeft = Math.cos(p.a) < 0;
     if (!tr || tr.kind !== p.kind || p.act === ACT.rise && tr.act !== ACT.rise || Math.hypot(p.x - tr.x, p.y - tr.y) > 260 && p.act !== ACT.air) {
-      tr = this.tracks[i] = {kind: p.kind, x: p.x, y: p.y, dist: 0, walk: 0, hp: p.hp, flash: 0, left: initLeft, flip: initLeft ? -1 : 1, sqX: 1, sqY: 1, ghosts: [], ghostCd: 0, act: p.act};
+      tr = this.tracks[i] = {kind: p.kind, x: p.x, y: p.y, dist: 0, walk: 0, hp: p.hp, flash: 0, hitX: 0, hitT: 0, hitDir: 1, left: initLeft, flip: initLeft ? -1 : 1, flipCd: 0, landT: 0, ghosts: [], ghostCd: 0, act: p.act};
     }
     const prevAct = tr.act;
     const moved = Math.hypot(p.x - tr.x, p.y - tr.y);
@@ -487,83 +559,126 @@ Object.assign(Arena.prototype, {
     const big = def.big === 2, grown = (big ? BOSS_SCALE : p.lead ? 1.25 : 1) * art.zoom, high = grown / art.zoom;
     if (lost > .5) {
       this.dungeonNumber(tr, p, lost, art.top * high);
-      if (big) { tr.sqX = Math.max(tr.sqX, 1.08); tr.sqY = Math.min(tr.sqY, .93); }
+      if (big) {
+        // Solid heavyweight horizontal micro-recoil knock (NEVER shrinks or squashes sprite size!)
+        tr.hitDir = -(tr.hitDir || 1);
+        tr.hitX = tr.hitDir * 3;
+        tr.hitT = .085;
+      }
     }
     tr.flash = Math.max(0, tr.flash - dt);
+    tr.hitT = Math.max(0, (tr.hitT || 0) - dt);
+    tr.flipCd = Math.max(0, (tr.flipCd || 0) - dt);
+    tr.landT = Math.max(0, (tr.landT || 0) - dt);
     const cos = Math.cos(p.a);
-    if (Math.abs(cos) > .18) tr.left = cos < 0;
-    // Smooth Soul Knight facing turn for bosses (eliminates harsh instant mirror snaps!)
-    const targetFlip = tr.left ? -1 : 1;
+    // Crisp ±1 facing flip with angle deadzone + short hysteresis cooldown for bosses (ZERO cardboard horizontal squash!)
     if (big) {
-      tr.flip += (targetFlip - tr.flip) * Math.min(1, dt * 22);
-      if (Math.abs(tr.flip) < .2) tr.flip = targetFlip * .2;
-    } else tr.flip = targetFlip;
+      const wantLeft = cos < 0, forceFace = prevAct !== ACT.wind && p.act === ACT.wind;
+      if (Math.abs(cos) > (forceFace ? .18 : .28) && wantLeft !== tr.left && (forceFace || tr.flipCd <= 0)) {
+        tr.left = wantLeft;
+        tr.flipCd = .15;
+      }
+      tr.flip = tr.left ? -1 : 1;
+    } else {
+      if (Math.abs(cos) > .18) tr.left = cos < 0;
+      tr.flip = tr.left ? -1 : 1;
+    }
 
     const {cellW, cellH, anchor} = art.info, at = clamp(p.at || 0, 0, 1), r = p.r;
     const hop = p.kind === 'nhot' || p.kind === 'nhotcon' || p.kind === 'nhotto', foot = Math.round(p.y + (big ? Math.min(44, r * .85) : Math.min(26, r * .9)));
 
-    // Spring-damped Soul Knight squash & stretch on landing and strike launch!
-    if (big) {
-      if (prevAct === ACT.air && p.act !== ACT.air) {
-        tr.sqX = 1.24; tr.sqY = .78;
-        const bits = BITS[p.kind] || ['#ffcf40', '#ffffff'];
-        this.spawnBossRing(Math.round(p.x), foot - 2, r * 2.2, bits[0], bits[1] || '#ffffff');
-        if (!this.reduced) {
-          for (let q = 0; q < 10; q++) {
-            const qa = q / 10 * TAU + Math.random() * .3, qv = 80 + Math.random() * 110;
-            this.particles.push({x: p.x + Math.cos(qa) * r * .5, y: foot - 4, vx: Math.cos(qa) * qv, vy: Math.sin(qa) * qv * .5 - 40, ttl: .36, life: .36, color: bits[q % bits.length], size: 4});
-          }
+    // Grounded impact ring & dust burst on boss landing (ZERO rubber balloon squash!)
+    if (big && prevAct === ACT.air && p.act !== ACT.air) {
+      tr.landT = .14;
+      const bits = BITS[p.kind] || ['#ffcf40', '#ffffff'];
+      this.spawnBossRing(Math.round(p.x), foot - 2, r * 2.2, bits[0], bits[1] || '#ffffff');
+      if (!this.reduced) {
+        for (let q = 0; q < 10; q++) {
+          const qa = q / 10 * TAU + Math.random() * .3, qv = 80 + Math.random() * 110;
+          this.particles.push({x: p.x + Math.cos(qa) * r * .5, y: foot - 4, vx: Math.cos(qa) * qv, vy: Math.sin(qa) * qv * .5 - 40, ttl: .36, life: .36, color: bits[q % bits.length], size: 4});
         }
-      } else if (prevAct === ACT.wind && p.act === ACT.strike) {
-        tr.sqX = 1.16; tr.sqY = .88;
       }
-      const sp = Math.min(1, dt * 13);
-      tr.sqX += (1 - tr.sqX) * sp; tr.sqY += (1 - tr.sqY) * sp;
     }
 
-    let col = 0, lift = 0, sx = 1, sy = 1, sink = 0;
+    let col = 0, lift = 0, sx = 1, sy = 1, sink = 0, breathY = 0;
     if (p.act === ACT.idle) {
-      sy = 1 + (big ? .026 : .02) * Math.sin(t * (big ? 4.8 : 4) + i); sx = 2 - sy;
-      if (big) col = [0, 1, 2, 1][Math.floor(t * 4.5 + i) % 4];
-      else if (hop || p.kind === 'o' || p.kind === 'doi') col = Math.floor(t * (p.kind === 'doi' ? 12 : 4) + i) % 6;
+      if (big) {
+        if (tr.landT > 0) col = p.kind === 'vua' ? 5 : 1;
+        else if (p.kind === 'vua') col = [0, 1, 0, 5][Math.floor(t * 3 + i) % 4];
+        else if (p.kind === 'nhenchua' && p.mode) col = Math.floor(t * 4.5 + i) % 6;
+        else { col = 0; breathY = Math.round(Math.sin(t * 3.4 + i) * .85); }
+      } else {
+        sy = 1 + .02 * Math.sin(t * 4 + i); sx = 2 - sy;
+        if (hop || p.kind === 'o' || p.kind === 'doi') col = Math.floor(t * (p.kind === 'doi' ? 12 : 4) + i) % 6;
+      }
     } else if (p.act === ACT.move) {
       if (big) {
-        tr.walk = (tr.walk || 0) + moved * .065 + dt * 2.4;
-        col = Math.floor(tr.walk) % 6;
-        sy = 1 + .02 * Math.sin(tr.walk * 2); sx = 2 - sy;
+        if (p.kind === 'nhenchua' && p.mode) {
+          tr.walk = (tr.walk || 0) + dt * 5.2;
+        } else if (moved > .04) {
+          // Displacement-locked stride rate calibrated per boss speed (ZERO foot-sliding or stutter!)
+          const rate = p.kind === 'vua' ? .14 : p.kind === 'cua' || p.kind === 'lo' ? .095 : .082;
+          tr.walk = (tr.walk || 0) + Math.min(moved * rate, dt * 11.5);
+        }
+        col = tr.landT > 0 ? (p.kind === 'vua' ? 5 : 1) : Math.floor(tr.walk) % 6;
       } else col = p.kind === 'doi' ? Math.floor(t * 14 + i) % 6 : Math.floor(tr.dist * (def.big ? .085 : .12) + i) % 6;
     } else if (p.act === ACT.wind) {
-      col = 6 + Math.min(2, Math.floor(at * 3));
-      if (big) { sy = 1 - .07 * at; sx = 1 + .07 * at; }
+      col = p.kind === 'nghe' ? (6 + Math.min(1, Math.floor(at * 2))) : (6 + Math.min(2, Math.floor(at * 3)));
     } else if (p.act === ACT.strike) {
       col = at < .5 ? 9 : 10;
     } else if (p.act === ACT.stun) {
       col = 11;
-      if (big) { sy = .97 + .02 * Math.sin(t * 10); sx = 2 - sy; }
     } else if (p.act === ACT.air) {
       col = at < .5 ? 9 : 10;
       lift = Math.sin(at * Math.PI) * (p.kind === 'vua' ? 250 : big ? 130 : hop ? 26 : 84);
-      if (big && !(p.kind === 'nhenchua' && p.mode)) {
-        const stretch = Math.sin(at * Math.PI) * .12;
-        sy = 1 + stretch; sx = 1 - stretch * .7;
-      }
       if (p.kind === 'nhenchua' && p.mode) col = 9;
     } else if (p.act === ACT.rise) {
       sink = (1 - at) * art.top * high;
     }
-    const x = Math.round(p.x) + (p.act === ACT.wind && at > .7 && !this.reduced ? Math.round(Math.sin(t * 60)) : 0);
-    // Shadow, smaller the higher it flies.
+    const bx = Math.round(p.x);
+    const hitOff = big && tr.hitT > 0 && !this.reduced ? Math.round(tr.hitX * (tr.hitT / .085)) : 0;
+    const windOff = p.act === ACT.wind && at > .72 && !this.reduced ? Math.round(Math.sin(t * 58)) : 0;
+    const x = bx + hitOff + windOff;
+    // Shadow stays cleanly anchored on floor position bx (smaller the higher it flies).
     const small = 1 - Math.min(.55, lift / 400);
-    c.fillStyle = 'rgba(8, 6, 16, .42)'; c.beginPath(); c.ellipse(x, foot - 1, r * (big ? 1.48 : 1.12) * small, r * (big ? .54 : .4) * small, 0, 0, TAU); c.fill();
-    if (p.act === ACT.stun && def.big) { c.strokeStyle = 'rgba(255, 207, 64, .85)'; c.lineWidth = big ? 3 : 2; c.setLineDash([7, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(x, foot - 1, r * (big ? 1.68 : 1.35), r * (big ? .62 : .5), 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+    c.fillStyle = 'rgba(8, 6, 16, .42)'; c.beginPath(); c.ellipse(bx, foot - 1, r * (big ? 1.48 : 1.12) * small, r * (big ? .54 : .4) * small, 0, 0, TAU); c.fill();
+    // Nghê Đá petrified granite emerald-rune seal drawn cleanly UNDER his paws!
+    if (big && p.mode && p.kind === 'nghe') {
+      const rad = Math.round(64 * BOSS_SCALE);
+      c.save(); c.translate(bx, foot - 2);
+      c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 0, rad, rad * .44, 0, 0, TAU); c.stroke();
+      c.strokeStyle = p.at > .6 ? '#fff2b0' : '#6ce8b0'; c.lineWidth = 2.5; c.setLineDash([10, 6]); c.lineDashOffset = -t * 36;
+      c.beginPath(); c.ellipse(0, 0, rad, rad * .44, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+      for (let q = 0; q < 6; q++) {
+        const qa = q / 6 * TAU + t * 1.8;
+        c.fillStyle = q % 2 ? '#c8ffe8' : '#6ce8b0';
+        c.fillRect(Math.round(Math.cos(qa) * rad) - 2, Math.round(Math.sin(qa) * rad * .44) - 2, 5, 5);
+      }
+      c.restore();
+    }
+    // Phase 3 (LIỀU MẠNG) grounded pulsing crimson-gold Soul Knight enrage rune ring!
+    if (big && this.s.dg.stage === 3 && p.act !== ACT.stun && lift < 30) {
+      const er = r * 1.72 + Math.sin(t * 8) * 3;
+      c.save(); c.translate(bx, foot - 1);
+      c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 0, er, er * .38, 0, 0, TAU); c.stroke();
+      c.strokeStyle = Math.floor(t * 10) % 2 ? '#ff5a4a' : '#ffcf5a'; c.lineWidth = 2.5; c.setLineDash([12, 7]); c.lineDashOffset = -t * 48;
+      c.beginPath(); c.ellipse(0, 0, er, er * .38, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+      if (!this.reduced) for (let q = 0; q < 6; q++) {
+        const qa = q / 6 * TAU + t * 2.6;
+        c.fillStyle = q % 2 ? '#fff2b0' : '#ff5a4a';
+        c.fillRect(Math.round(Math.cos(qa) * er) - 2, Math.round(Math.sin(qa) * er * .38) - 2, 4, 4);
+      }
+      c.restore();
+    }
+    if (p.act === ACT.stun && def.big) { c.strokeStyle = 'rgba(255, 207, 64, .85)'; c.lineWidth = big ? 3 : 2; c.setLineDash([7, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(bx, foot - 1, r * (big ? 1.68 : 1.35), r * (big ? .62 : .5), 0, 0, TAU); c.stroke(); c.setLineDash([]); }
 
-    // Crisp Soul Knight dash / charge / leap pixel-art afterimage trails!
+    // Crisp Soul Knight dash / charge / leap pixel-art afterimage trails (1:1 uniform scale)!
     if (big && !this.reduced) {
       tr.ghostCd = Math.max(0, (tr.ghostCd || 0) - dt);
       const fastMove = speed > 235 || (p.act === ACT.air && !(p.kind === 'nhenchua' && p.mode));
       if (fastMove && tr.ghostCd <= 0) {
         tr.ghostCd = .042;
-        tr.ghosts.push({x, y: foot - Math.round(lift), col, row: art.row, flip: tr.flip, sx: sx * tr.sqX, sy: sy * tr.sqY, t: 0, d: .22, tint: (BITS[p.kind]?.[0]) || '#ffffff'});
+        tr.ghosts.push({x: bx, y: foot - Math.round(lift), col: (p.kind === 'nghe' && !p.mode && p.act === ACT.strike && speed > 330) ? 8 : col, row: art.row, flip: tr.flip, t: 0, d: .22, tint: (BITS[p.kind]?.[0]) || '#ffffff'});
         if (tr.ghosts.length > 5) tr.ghosts.shift();
       }
       for (let k = tr.ghosts.length - 1; k >= 0; k--) {
@@ -571,7 +686,7 @@ Object.assign(Arena.prototype, {
         gh.t += dt;
         if (gh.t >= gh.d) { tr.ghosts.splice(k, 1); continue; }
         const img = art.tint(gh.tint);
-        c.save(); c.translate(gh.x, gh.y); c.scale(gh.flip * gh.sx * grown, gh.sy * grown);
+        c.save(); c.translate(gh.x, gh.y); c.scale(gh.flip * grown, grown);
         c.globalAlpha = (1 - gh.t / gh.d) * .36;
         c.drawImage(img, gh.col * cellW, gh.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH);
         c.restore();
@@ -579,26 +694,33 @@ Object.assign(Arena.prototype, {
       c.globalAlpha = 1;
     }
 
+    const rollingBall = p.kind === 'nghe' && !p.mode && p.act === ACT.strike && speed > 330;
     c.save();
-    if (sink) { c.beginPath(); c.rect(x - cellW * grown, foot - cellH * 2 * grown, cellW * 2 * grown, cellH * 2 * grown); c.clip(); }
-    c.translate(x, foot - Math.round(lift) + Math.round(sink));
-    // Nghê Đá runs people over as a ball.
-    if (p.kind === 'nghe' && !p.mode && p.act === ACT.strike && speed > 330) { col = 8; tr.spin = (tr.spin || 0) + dt * 15; c.translate(0, -44 * grown); c.rotate(tr.spin * (tr.left ? -1 : 1)); c.translate(0, 44 * grown); } else tr.spin = 0;
-    c.scale(tr.flip * sx * (big ? tr.sqX : 1) * grown, sy * (big ? tr.sqY : 1) * grown);
+    if (sink) { c.beginPath(); c.rect(bx - cellW * grown, foot - cellH * 2 * grown, cellW * 2 * grown, cellH * 2 * grown); c.clip(); }
+    c.translate(x, foot - Math.round(lift) + Math.round(sink) + breathY);
+    // Nghê Đá runs people over as a spinning emerald-gold guardian ball!
+    if (rollingBall) { col = 8; tr.spin = (tr.spin || 0) + dt * 16; c.translate(0, -44 * grown); c.rotate(tr.spin * (tr.left ? -1 : 1)); c.translate(0, 44 * grown); } else tr.spin = 0;
+    c.scale(tr.flip * (big ? 1 : sx) * grown, (big ? 1 : sy) * grown);
     if (p.lead) this.leaderGlow(p, art, col, t);
     const blit = (img, alpha) => { c.globalAlpha = alpha; c.drawImage(img, col * cellW, art.row * cellH, cellW, cellH, -anchor[0], -anchor[1], cellW, cellH); };
     blit(art.img, 1);
-    // A boss is hit all the time: a lighter flash, or you would never see its face.
-    if (tr.flash > 0) blit(art.white, big ? .3 : .82);
-    else if (p.act === ACT.wind && at > .5) blit(art.red, .16 + .2 * Math.sin(t * 34) ** 2);
+    // A boss is hit all the time: a crisp light flash keeps its silhouette & face completely solid and readable.
+    if (tr.flash > 0) blit(art.white, big ? .34 : .82);
+    else if (p.act === ACT.wind && at > .5) blit(p.kind === 'vua' ? art.tint('#fff06a') : art.red, .16 + .2 * Math.sin(t * 34) ** 2);
     else if (p.poisonTime > 0) { c.globalCompositeOperation = 'source-over'; blit(art.white, .07 + .07 * Math.sin(t * 9)); }
     c.restore();
+    // Swirling emerald-jade speed-vortex trail orbiting Nghê Đá while spinning as a boulder!
+    if (rollingBall && !this.reduced) {
+      const cy = foot - Math.round(44 * grown), dir = tr.left ? -1 : 1;
+      this.trail?.(x, cy, Math.round(48 * grown), tr.spin * dir, 2.2, 6, 'ngoc', {hand: dir});
+      this.trail?.(x, cy, Math.round(48 * grown), tr.spin * dir + Math.PI, 1.8, 5, 'vang', {hand: dir});
+    }
     c.globalAlpha = 1;
     this.bossExtra(p, tr, art, x, foot, lift, t, dt);
     if (!this.reduced) {
-      if (sink && Math.random() < dt * 40) this.particles.push({x: x + (Math.random() - .5) * r * 2, y: foot, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 50, ttl: .3, color: Math.random() < .5 ? '#a89a90' : '#6d5d69', size: 3});
-      if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: x + (Math.random() - .5) * r, y: foot - art.top * high * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
-      if (p.slowTime > 0 && Math.random() < dt * 7) this.particles.push({x: x + (Math.random() - .5) * r * 1.4, y: foot - 6, vx: 0, vy: 14, ttl: .35, color: '#8fd3ff', size: 2});
+      if (sink && Math.random() < dt * 40) this.particles.push({x: bx + (Math.random() - .5) * r * 2, y: foot, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 50, ttl: .3, color: Math.random() < .5 ? '#a89a90' : '#6d5d69', size: 3});
+      if (p.poisonTime > 0 && Math.random() < dt * 9) this.particles.push({x: bx + (Math.random() - .5) * r, y: foot - art.top * high * .7, vx: 0, vy: -26, ttl: .5, color: '#a9f05c', size: 3});
+      if (p.slowTime > 0 && Math.random() < dt * 7) this.particles.push({x: bx + (Math.random() - .5) * r * 1.4, y: foot - 6, vx: 0, vy: 14, ttl: .35, color: '#8fd3ff', size: 2});
     }
     if (!def.big && p.hp < p.maxHp && p.act !== ACT.rise) {
       const w = Math.max(22, Math.round(r * 1.5)), y = foot - Math.round(art.top * high) - 9 - Math.round(lift);
@@ -634,9 +756,15 @@ Object.assign(Arena.prototype, {
 
   drawFoeShot(b, t) {
     const style = Dungeon.STYLES[b.foe - 1], art = foeShot(style, Math.round(b.rad)), c = this.ctx, x = Math.round(b.x), y = Math.round(b.y);
+    const a = Math.atan2(b.vy, b.vx);
     c.fillStyle = 'rgba(8, 6, 16, .3)'; c.fillRect(x - b.rad, y + 13, b.rad * 2, 4);
+    if (!this.reduced && (style === 'lua' || style === 'manh' || style === 'giao' || style === 'nhot')) {
+      const wx = Math.round(x - Math.cos(a) * (b.rad + 7)), wy = Math.round(y - Math.sin(a) * (b.rad + 7));
+      c.fillStyle = style === 'lua' ? '#ffcf5a' : style === 'manh' ? '#9ef4ff' : style === 'giao' ? '#ffe08a' : '#c8ff8a';
+      c.fillRect(wx - 1, wy - 1, 3, 3);
+    }
     c.save(); c.translate(x, y);
-    if (style === 'ten' || style === 'giao' || style === 'manh') c.rotate(Math.atan2(b.vy, b.vx)); else if (style === 'xuong') c.rotate(t * 12 + b.id);
+    if (style === 'ten' || style === 'giao' || style === 'manh' || style === 'lua' || style === 'nhot') c.rotate(a); else if (style === 'xuong') c.rotate(t * 12 + b.id);
     c.drawImage(art, -art.width / 2, -art.height / 2);
     c.restore();
   },
@@ -824,28 +952,129 @@ Object.assign(Arena.prototype, {
       case 'boom': this.blast('lua', x, y, item === 'thung' ? Dungeon.RULES.barrel.radius : 84); if (item === 'thung') spray(12, WOOD, 230, 5, .55, 90, 520); play('no'); shake(item === 'thung' ? .45 : .3); return true;
       case 'choang': play('choang'); if (MOBS[p?.kind]?.big) say('CHOÁNG!', '#ffcf40', 1); return true;
       case 'goi': play('goi'); return true;
-      case 'phun': play('phun'); return true;
+      case 'phun': {
+        play('phun');
+        if (MOBS[p?.kind]?.big === 2 && !calm) {
+          const a = p.a || 0, mx = x + Math.cos(a) * 44, my = y + Math.sin(a) * 32 - 14, cols = BITS[p.kind] || ['#fff'];
+          for (let k = 0; k < 8; k++) {
+            const pa = a + (Math.random() - .5) * 1.1, v = 120 + Math.random() * 140;
+            this.particles.push({x: mx, y: my, vx: Math.cos(pa) * v, vy: Math.sin(pa) * v - 20, ttl: .28 + Math.random() * .16, color: cols[k % cols.length], size: 4});
+          }
+        }
+        return true;
+      }
       case 'ban': play('banTen'); return true;
-      case 'huc': play('huc'); return true;
-      case 'dap': this.blast('bui', x, y + 6, MOBS[p?.kind]?.big === 2 ? 96 : 60, {heavy: MOBS[p?.kind]?.big === 2}); play('dap'); shake(MOBS[p?.kind]?.big === 2 ? .4 : .2); return true;
-      case 'dam': play('dam'); return true;
-      case 'vung': play('vung'); return true;
+      case 'huc': {
+        play('huc');
+        if (MOBS[p?.kind]?.big === 2) {
+          const cols = BITS[p.kind] || ['#ffcf5a', '#ffffff'];
+          this.flash('charge', x, y + 6, 86, {a: p.a || 0, color: cols[0]});
+          this.spawnBossRing(x, y + 10, 96, cols[0], cols[1] || '#ffffff');
+          spray(12, cols, 220, 4, .38, 45, 220);
+        }
+        return true;
+      }
+      case 'dap': {
+        const big = MOBS[p?.kind]?.big === 2, k = p?.kind;
+        play('dap'); shake(big ? .48 : .2);
+        if (!big) { this.blast('bui', x, y + 6, 60, {heavy: false}); return true; }
+        if (k === 'vua') {
+          this.blast('bui', x, y + 6, 102, {heavy: true});
+          this.blast('tan', x, y, 82, {tone: BITS.vua});
+          this.spawnBossRing(x, y + 10, 146, '#8af264', '#f4ffd8');
+          spray(20, ['#8af264', '#c8ff8a', '#2a7658', '#ffffff'], 270, 5, .62, 130, 460);
+        } else if (k === 'lo') {
+          this.blast('bui', x, y + 6, 114, {heavy: true});
+          this.blast('lua', x, y, 78);
+          this.spawnBossRing(x, y + 10, 152, '#ff8624', '#fff2b0');
+          spray(18, ['#fff2b0', '#ffb53c', '#ee6a1c', '#98a0b2'], 280, 5, .6, 140, 440);
+        } else if (k === 'cua') {
+          this.blast('bui', x, y + 6, 108, {heavy: true});
+          this.spawnBossRing(x, y + 10, 148, '#6ce6ff', '#ffffff');
+          spray(18, ['#a1f0f7', '#52c2e2', '#ffffff', '#ec8d57'], 290, 5, .62, 140, 480);
+        } else if (k === 'nhenchua') {
+          this.blast('bui', x, y + 6, 104, {heavy: true});
+          this.flash('to', x, y, 86);
+          this.spawnBossRing(x, y + 10, 142, '#f26a9a', '#ffe0f2');
+          spray(16, ['#f5c2e7', '#c4566a', '#ffffff', '#f7d76d'], 250, 4, .55, 110, 380);
+        } else if (k === 'tuongquan') {
+          this.blast('bui', x, y + 6, 112, {heavy: true});
+          this.spawnBossRing(x, y + 10, 150, '#ffcf5a', '#ff6a4a');
+          spray(18, ['#fff2b0', '#ffcf5a', '#b93636'], 270, 5, .58, 130, 420);
+        } else if (k === 'nghe') {
+          this.blast('bui', x, y + 6, 118, {heavy: true});
+          this.spawnBossRing(x, y + 10, 158, '#6ce8b0', '#fff4b8');
+          spray(20, ['#6ce8b0', '#f7d76d', '#d6d9d8', '#ffffff'], 290, 5, .65, 145, 480);
+        } else {
+          this.blast('bui', x, y + 6, 96, {heavy: true});
+        }
+        return true;
+      }
+      case 'dam': {
+        play('dam');
+        this.flash('xslash', x, y - 6, 46, {color: p?.kind === 'nhenchua' ? '#ff5e8a' : '#ffcf5a'});
+        spray(10, p?.kind === 'nhenchua' ? ['#ff9ec0', '#ffffff', '#c4566a'] : ['#ffe27a', '#ffffff'], 190, 4, .36, 45, 220);
+        return true;
+      }
+      case 'vung': {
+        play('vung');
+        if (MOBS[p?.kind]?.big === 2) {
+          const a = p.a || 0, hand = (this._bossSwing = -(this._bossSwing || 1));
+          if (p.kind === 'cua') {
+            this.flash('bosscut', x, y - 10, 148, {a, half: .92, tone: 'dien', hand});
+            spray(14, ['#a1f0f7', '#52c2e2', '#ffffff'], 260, 4, .42, 60, 300);
+            shake(.24);
+          } else if (p.kind === 'tuongquan') {
+            this.flash('bosscut', x, y - 14, 138, {a, half: .82, tone: 'vang', hand});
+            this.flash('lance', x, y - 14, 175, {a, tone: 'do'});
+            spray(14, ['#fff2b0', '#ffcf5a', '#df483c'], 280, 4, .42, 60, 260);
+            shake(.26);
+          } else {
+            this.flash('bosscut', x, y - 12, 128, {a, half: .9, tone: 'do', hand});
+          }
+        }
+        return true;
+      }
       case 'roi': this.blast('bui', x, y, 54); play('roi'); shake(.12); return true;
-      case 'gam': play('gam'); shake(.7); this.blast('gam', x, y, 170); say(MOBS[p?.kind]?.big === 2 && this.s.dg.stage === 3 ? 'LIỀU MẠNG!' : 'NỔI ĐIÊN!', '#ff8a5a', 1.2); return true;
+      case 'gam': {
+        play('gam'); shake(.72); this.blast('gam', x, y, 174);
+        const big = MOBS[p?.kind]?.big === 2, cols = BITS[p?.kind] || ['#ff8a5a', '#fff2b0'];
+        const stageNow = this.s.dg.stage || 1;
+        const isStageUp = big && this._bossGamStage !== stageNow && stageNow > 1;
+        if (big) this._bossGamStage = stageNow;
+        if (p?.kind === 'nghe' && !isStageUp) {
+          // Nghê Đá's directional golden-jade sonic roar wave cone!
+          this.flash('roar', x, y - 14, 270, {a: p.a || 0, w: .62});
+          this.spawnBossRing(x, y + 10, 128, '#6ce8b0', '#fff4b8');
+          spray(18, ['#6ce8b0', '#fff4b8', '#d6d9d8'], 320, 5, .52, 60, 240);
+        } else {
+          if (big) {
+            this.spawnBossRing(x, y + 10, 210, cols[0], '#fff4c8');
+            this.spawnBossRing(x, y + 10, 145, '#ff5a4a', '#ffffff');
+          }
+          say(big && stageNow === 3 ? 'LIỀU MẠNG!' : 'NỔI ĐIÊN!', '#ff8a5a', 1.2);
+        }
+        return true;
+      }
       case 'boss': play('trumRa'); shake(.35); return true;
       case 'dot': play('dot'); return true;
       case 'cong': play('cong'); shake(.18); return true;
       case 'mocong': play('mocong'); return true;
       case 'keo': spray(14, ['#8df2ff', '#ffffff'], 110, 3, .35); return true;
       case 'sach': play('sach'); this.clearText = 1.5; return true;
-      case 'haboss': play('haBoss'); shake(.9); {
-        // It cracks open in a few small bursts, then all of it goes at once.
+      case 'haboss': play('haBoss'); shake(.95); {
+        // Dramatic multi-beat Soul Knight chained explosions before final boss shatter + gold confetti!
         const tone = BITS[p?.kind] || BITS.cung;
         if (p && !calm) this.dying = {kind: p.kind, x, y, left: !!this.tracks[player]?.left, t: 0};
-        const mid = y - (sheetOf(p?.kind)?.top || 60) * .4;
-        if (!calm) for (let k = 0; k < 4; k++) this.blast('tan', x + [-34, 30, -12, 24][k], mid + [-18, 6, 30, -30][k], 46, {tone, wait: .1 * k});
-        this.blast('bui', x, y + 18, 170, {wait: calm ? 0 : .44, heavy: true}); this.blast('vo', x, mid, 130, {tone, wait: calm ? 0 : .42});
-        spray(24, ['#ffcf40', '#ffffff', '#ffe27a'], 260, 5, .9, 160, 420);
+        const mid = y - (sheetOf(p?.kind)?.top || 60) * .55;
+        if (!calm) {
+          const pts = [[-44, -28], [38, 8], [-18, 32], [32, -38], [-32, 12], [10, -14]];
+          for (let k = 0; k < pts.length; k++) this.blast(k % 2 ? 'lua' : 'tan', x + pts[k][0], mid + pts[k][1], 52, {tone, wait: .095 * k});
+        }
+        this.spawnBossRing(x, y + 12, 220, '#ffcf5a', '#ffffff');
+        this.blast('bui', x, y + 18, 185, {wait: calm ? 0 : .62, heavy: true});
+        this.blast('vo', x, mid, 148, {tone, wait: calm ? 0 : .60});
+        spray(34, ['#ffcf40', '#ffffff', '#ffe27a', tone[0]], 310, 5, 1.0, 190, 440);
         return true;
       }
       case 'chong': play('chong'); return true;

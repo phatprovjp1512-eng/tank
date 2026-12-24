@@ -18,7 +18,8 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bayer = (x
 // dark, body, light, white
 const TONES = {
   thep: ['#4a546e', '#97a5bf', '#dfe8f5', '#ffffff'], lam: ['#164785', '#3d93ea', '#a3dcff', '#ffffff'], tim: ['#4c1d95', '#9a4be0', '#dcaeff', '#fff4d2'],
-  vang: ['#7d4a1a', '#d9a13c', '#fbe08e', '#ffffff'], dong: ['#5b301c', '#c4763a', '#ffd29a', '#ffffff'], dien: ['#1f4fae', '#2f86e4', '#7fe0ff', '#ffffff'], do: ['#5e1a24', '#c2402f', '#ff9a78', '#fff0dc']
+  vang: ['#7d4a1a', '#d9a13c', '#fbe08e', '#ffffff'], dong: ['#5b301c', '#c4763a', '#ffd29a', '#ffffff'], dien: ['#1f4fae', '#2f86e4', '#7fe0ff', '#ffffff'], do: ['#5e1a24', '#c2402f', '#ff9a78', '#fff0dc'],
+  nhot: ['#1f5e42', '#64c852', '#c8f686', '#f4ffd8'], ngoc: ['#1e5e4e', '#46b88e', '#9ef0c8', '#fff4c8']
 };
 const rgba = hex => { const n = parseInt(hex.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 const inks = {}, inkOf = tone => inks[tone] ??= [...TONES[tone], INK].map(rgba);
@@ -122,7 +123,32 @@ Object.assign(Arena.prototype, {
     for (let q = (this.reduced ? 0 : t * 24 % step); q < d; q += step) c.fillRect(Math.round(x0 + (x1 - x0) * q / d) - 1, Math.round(y0 + (y1 - y0) * q / d) - 1, 2, 2);
   },
 
-  // ---- Every hero's blow. Called with the hero's feet at (0, 16), before the health bar ------------------
+  // ---- Every hero's blow. Back pass (y <= 6, behind hero's head/body) & front pass (y > 6) -------------
+  _drawBladeCuts(p, tr, halfSide) {
+    const E = window.Engine, c = this.ctx, body = BODY;
+    if (!(tr.cut > 0 || tr.spin > 0)) return;
+    const M = E?.MELEE?.[p.tankId], hand = tr.cutDir || 1, at = Number.isFinite(tr.cutA) ? tr.cutA : p.a;
+    c.save();
+    c.beginPath();
+    // Clip cleanly at y = 6 (above ankles / below waist): upper/back arc sweeps BEHIND Song Kiếm,
+    // lower/front arc sweeps IN FRONT of her boots — never covering her face, hair, or chest!
+    if (halfSide === 'back') c.rect(-140, -140, 280, 146);
+    else c.rect(-140, 6, 280, 140);
+    c.clip();
+    if (tr.spin > 0) {
+      const left = tr.spin / .38, r = body + (M?.spin?.reach || 54), sweep = at + (1 - left) * TAU * 1.15;
+      for (const off of [0, Math.PI]) this.cut(0, 2, sweep + off - .9, left, {r, thick: 17, half: 1.25, turn: 1, tone: 'lam'});
+      for (const off of [0, Math.PI]) this.trail(0, 2, r - 20, sweep + off - .3, 1.5, 3, 'lam', {squash: .84});
+    } else {
+      const left = tr.cut / .25, r = body + (M?.reach || 46), half = (M?.arc || 1.05) * 1.12;
+      this.cut(0, 2, at, left, {r: r - 12, thick: 6, half: half * .86, hand, tone: 'lam', star: false, wind: false});
+      this.cut(0, 2, at, left, {r, thick: 17, half, hand, tone: 'lam'});
+    }
+    c.restore();
+  },
+  heroCutsBack(p, tr) {
+    if (tr.cut > 0 || tr.spin > 0) this._drawBladeCuts(p, tr, 'back');
+  },
   heroCuts(p, tr, t, dt) {
     const E = window.Engine, body = BODY;
     if (tr.slash > 0) {   // Lao Thủ: the long blade of the spear, red cloth in its wake
@@ -137,19 +163,10 @@ Object.assign(Arena.prototype, {
       this.trail(0, 1, r - 12, at + hand * half * (1 - 2 * tr.dSlash / .21), half * 1.2, 2, 'vang', {hand, squash: .82});
       tr.dSlash = Math.max(0, tr.dSlash - dt);
     }
-    if (tr.cut > 0 || tr.spin > 0) {   // Song Kiếm: two blades one after the other, then a full turn with both
-      const M = E?.MELEE?.[p.tankId], hand = tr.cutDir || 1, at = Number.isFinite(tr.cutA) ? tr.cutA : p.a;
-      if (tr.spin > 0) {
-        const left = tr.spin / .38, r = body + (M?.spin?.reach || 54), sweep = at + (1 - left) * TAU * 1.15;
-        for (const off of [0, Math.PI]) this.cut(0, 2, sweep + off - .9, left, {r, thick: 17, half: 1.25, turn: 1, tone: 'lam'});
-        for (const off of [0, Math.PI]) this.trail(0, 2, r - 22, sweep + off - .3, 1.5, 3, 'lam', {squash: .84});
-        tr.spin = Math.max(0, tr.spin - dt);
-      } else {
-        const left = tr.cut / .25, r = body + (M?.reach || 46), half = (M?.arc || 1.05) * 1.12;
-        this.cut(0, 2, at, left, {r: r - 15, thick: 6, half: half * .86, hand, tone: 'lam', star: false, wind: false});
-        this.cut(0, 2, at, left, {r, thick: 17, half, hand, tone: 'lam'});
-        tr.cut = Math.max(0, tr.cut - dt);
-      }
+    if (tr.cut > 0 || tr.spin > 0) {   // Song Kiếm: front half (y > 6) drawn over boots; back half drawn before hero!
+      this._drawBladeCuts(p, tr, 'front');
+      if (tr.spin > 0) tr.spin = Math.max(0, tr.spin - dt);
+      else tr.cut = Math.max(0, tr.cut - dt);
     }
   },
   // Hiệp Sĩ: side cuts, and the third from above, straight down in front of him.
