@@ -96,12 +96,21 @@ globalThis.TrekArt = {person, shadeOf, shadowHero};
 const small = {
   giot: (c, q, t) => goods(c, 'giot', q.x, q.y - Math.round(Math.abs(Math.sin(t * 4 + q.x)) * 3), 10, 12),
   gio: (c, q) => goods(c, 'gio', q.x, q.y, 28, 44),
+  // The cake on its trolley: every strawberry is a real one and goes when it is gone.
+  kem: (c, q, t, quiet) => {
+    goods(c, 'banhkem' + (q.s || 0), q.x, q.y, 54, 118);
+    BERRY.slice(0, q.n).forEach(([x, y]) => goods(c, 'dautay', q.x + x + (q.s === 1 && y < -88 ? 5 : 0), q.y + y, 8, 12));
+    if (q.lit) flame(c, q.x + (q.s === 2 ? 22 : q.s ? 12 : 0), q.y - (q.s === 2 ? 68 : 113), quiet ? 1 : t, .5);
+  },
   khoa: (c, q, t) => { const y = Math.round(Math.sin(t * 3) * 3) - 16; c.fillStyle = 'rgba(8,6,16,.35)'; c.beginPath(); c.ellipse(q.x, q.y + 4, 15, 4, 0, 0, TAU); c.fill(); goods(c, 'khoa', q.x, q.y + y, 22, 12); },
   so: (c, q, t) => { goods(c, q.took ? 'so1' : 'so0', q.x, q.y, 46, 52); if (!q.took && Math.floor(t * 2) % 3 === 0) { const b = boxAt(c, q.x, q.y); b('#ffffff', 9, -40, 2, 6); b('#ffffff', 7, -38, 6, 2); } },
   vang: (c, q) => goods(c, q.took ? 'vang1' : 'vang0', q.x, q.y, 44, 46),
   giaytim: (c, q, t) => { const g = c.createRadialGradient(q.x, q.y - 26, 2, q.x, q.y - 26, 40); g.addColorStop(0, 'rgba(168, 92, 255, .4)'); g.addColorStop(1, 'rgba(168, 92, 255, 0)'); c.fillStyle = g; c.fillRect(q.x - 40, q.y - 66, 80, 80); goods(c, 'giaytim', q.x, q.y - 24 + Math.round(Math.sin(t * 2.4) * 2), 14, 17); },
   lua: (c, q, t, quiet) => { goods(c, 'lua', q.x, q.y, 10, 34); flame(c, q.x, q.y - 26, quiet ? 1 : t + q.x * .1, .95); }
 };
+
+// Where the twelve sit, the first one stays longest: the top, the middle, the foot of the cake.
+const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [19, -75], [-32, -56], [2, -48], [12, -49], [23, -52], [32, -56]];
 
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 
@@ -163,7 +172,7 @@ Object.assign(P, {
     for (const q of tr.pads) put(q.x, q.y + 10, 90, () => { const u = q.jolt > 0 ? Math.sin(q.jolt * 26) * q.jolt * .7 : quiet ? 0 : Math.sin(t * 3 + q.x) * .02; c.save(); c.translate(q.x, q.y + 22); c.scale(1 + u, 1 - u); goods(c, q.off ? 'nam1' : 'nam0', 0, 0, 60, 70); c.restore(); if (!q.off && (!meP || Math.hypot(meP.x - q.x, meP.y - q.y) < 420)) { const k = Math.round(Math.abs(Math.sin(t * 4)) * 6), b = boxAt(c, q.x, q.y - 62 - k); for (let i = 0; i < 6; i++) { b(INK, -i * 2 - 2, i * 2 - 1, i * 4 + 4, 4); } for (let i = 0; i < 5; i++) b('#fff2c8', -i * 2, i * 2 + 1, i * 4 + 1, 2); } });
     // Things nobody can walk through, drawn here instead of by the scenery.
     for (const w of s.walls) if (w.k === 'h') this.trekBlock(w, s, t, put);
-    for (const w of tr.wards) put(w.x, w.y + (w.wide ? w.tall / 2 : w.r * .7) + 1, 200, () => { const top = w.wide ? w.tall / 2 + 74 : w.id === 'dinh' ? 150 : w.id === 'man' ? 62 : 108, f = clamp(w.hp / w.max, 0, 1), W = w.id === 'man' ? 52 : 96, X = Math.round(w.x - W / 2), Y = Math.round(w.y - top); c.fillStyle = INK; c.fillRect(X - 3, Y - 3, W + 6, 12); c.fillStyle = w.hurt > 0 ? '#ffffff' : '#3a3457'; c.fillRect(X - 1, Y - 1, W + 2, 8); c.fillStyle = f > .5 ? '#5fd35a' : f > .25 ? '#ffcf40' : '#ff5a4a'; c.fillRect(X, Y, Math.round(W * f), 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(X, Y, Math.round(W * f), 2); this.outlined(w.name, w.x, Y - 6, '#f6eccb', 11); });
+    for (const w of tr.wards) put(w.x, w.y + (w.wide ? w.tall / 2 : w.r * .7) + 1, 200, () => { const top = w.wide ? w.tall / 2 + 74 : w.id === 'dinh' ? 150 : w.id === 'kem' ? 124 : w.id === 'man' ? 62 : 108, f = clamp(w.hp / w.max, 0, 1), W = w.id === 'man' ? 52 : 96, X = Math.round(w.x - W / 2), Y = Math.round(w.y - top); c.fillStyle = INK; c.fillRect(X - 3, Y - 3, W + 6, 12); c.fillStyle = w.hurt > 0 ? '#ffffff' : '#3a3457'; c.fillRect(X - 1, Y - 1, W + 2, 8); c.fillStyle = f > .5 ? '#5fd35a' : f > .25 ? '#ffcf40' : '#ff5a4a'; c.fillRect(X, Y, Math.round(W * f), 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(X, Y, Math.round(W * f), 2); this.outlined(w.name, w.x, Y - 6, '#f6eccb', 11); });
     for (const f of s.tale?.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, meP));
     const had = this.trekMix; this.trekMix = add;
     // The gate home and everybody else, in the order they stand.

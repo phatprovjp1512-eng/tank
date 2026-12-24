@@ -31,7 +31,7 @@ Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) �
 | `chu.py` | `write(trang, x, y, chữ, cỡ, màu, kiểu, nét)` đủ dấu tiếng Việt. Kiểu có sẵn: `PRINT` (in), `NOTE` (viết vội), `FIRM` (chắc tay), `KID` (trẻ con); `Hand(...)` tự pha kiểu khác. Thiếu F, W hoa |
 | `khop.py` | Mẫu tay: đọc `mau/ban-tay-phai.glb`, gập khớp, xoay, nhìn |
 | `tay.py` | Đi nét và tô bàn tay. `hand()`, `grip()` (cầm vật phẳng), `writing()` (cầm bút), `pencil()` |
-| `bay_anh.py` | 19 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
+| `bay_anh.py` | 20 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
 
 Tranh cỡ 264 × 168, mỗi bức 44 màu. Trong game hiện bằng `t.look('ten', ...)` (xem `tank-rush-story`).
 

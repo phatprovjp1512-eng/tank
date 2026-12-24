@@ -56,7 +56,7 @@ Chuyến nào cũng đi được tối đa bốn người. **Thiếu người th
 | Sáu Con Vịt Con | B | Nghe tiếng cạp cạp, dắt cả đàn về chuồng |
 | Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Truyện bốn chương, khoảng 15 phút, bốn người. Ngủ một đêm nhà khách rồi bay ngắm biển |
 | Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu, đánh lén, đuổi khi nó chạy |
-| Đêm Tiệc Trên Tàu Hải Âu | A | Giữ boong tàu, bắn pháo, đánh sang tàu cướp biển |
+| Hộ Tống Tàu Hải Âu | A | Theo tàu qua vịnh cướp biển, giữ một cái bánh kem ba tầng mười hai trái dâu, bắn pháo, đánh sang tàu cướp. Người nhận bánh sẽ tự tới lấy |
 | Đêm Ở Làng Dưới | A | Ngày gom gỗ dựng rào, đêm giữ làng |
 | Tượng Đá Biết Đi, Người Canh Mộ | S | Săn hai trùm khó nhất |
 | Xuống Tận Đáy | S | Hầm Ngục ba tầng, dừng ở tầng nào cũng được |
@@ -551,7 +551,7 @@ node tests/rooms.cjs
 node tests/match.cjs
 node tests/dungeon.cjs
 node tests/dungeon-online.cjs
-node tests/flight.cjs
+node tests/flight.cjs && node tests/tau.cjs
 node tests/trips.cjs
 node tests/trips-online.cjs
 node build.mjs
@@ -585,6 +585,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |
 | `node tests/music.cjs` | Nhạc nền viết đủ phách, nốt trong tầm, bài nào game gọi cũng có. |
 | `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai cửa sổ trình duyệt cùng đi Xuống Tận Đáy với hai đồng đội máy: vào phòng, bậc khó, chọn Tài Lẻ, gục và cứu, trùm, đọc nhật ký, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
+| `node tests/tau.cjs` | Hộ Tống Tàu Hải Âu: giữ bánh nguyên vẹn, bánh xẹp mà vẫn thắng, ăn vụng một trái thì bị phát hiện. Khoảng 2 giây. |
 | `node tests/flight.cjs` | Chuyến Bay 07 từng chương: hình, người, manh mối gọi tên đều có thật; bị bắt, nổ máy bay, cả đội gục, trả lời sai đều đi tiếp được; hai kết. Khoảng 3 giây. |
 | `node tests/trips.cjs [việc:số người…]` | Cả 17 chuyến của Hội chơi tới hết với một phòng 2 người, câu chuyện đi qua mạng đúng như game gửi: báo lỗi nếu chuyến không kết thúc, thua, có khung hình bị từ chối, hoặc khách thấy khác chủ phòng. Khoảng 20 giây. Ví dụ `node tests/trips.cjs tau:4 dao`; `ANSWER=1` chọn câu trả lời thứ hai. |
 | `node tests/trips-online.cjs [thư mục ảnh]` | Hai người trong hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, đổi việc, cùng nghe thoại, bỏ phiếu, khách làm việc, trang kết, về phòng, truyện bốn chương (cùng thức dậy, cùng xem vật chứng, sang chương, cả đội gục, trang kết). Chạy trên bản một tệp. Cần Playwright. Khoảng 40 giây. |

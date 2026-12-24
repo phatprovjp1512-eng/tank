@@ -127,7 +127,7 @@
       b.block(29, 30, 4, 4, 'h', 4); b.block(56, 30, 3, 4, 'h', 4); b.block(44, 32, 1, 1, 'h', 14); b.block(44, 12, 1, 1, 'h', 14); b.block(31, 11, 3, 3, 'h', 4);
       const planks = [b.door(33, 19, 2, 6), b.door(51, 19, 2, 6)];
       b.room('Boong Tàu Hải Âu', 'start', 25, 32, 3, 5).room('Sàn Nhảy', 'glade', 44, 34, 9, 4).room('Mũi Tàu', 'glade', 63, 32, 5, 5).room('Tàu Cá Nóc', 'lair', 48, 12, 12, 6);
-      b.point('bacu', 38, 36).point('cauam', 50, 29).point('nhac', 44, 36).point('pho', 26, 29).point('phao0', 40, 26).point('phao1', 58, 27).point('van0', 33.5, 25.4).point('van1', 51.5, 25.4).point('noc', 54, 12).point('cotco', 38, 12).point('giua', 44, 30).point('sang0', 33.5, 17).point('sang1', 51.5, 17).point('do0', 36, 28).point('do1', 48, 27).point('do2', 62, 30).point('do3', 38, 35).point('do4', 53, 36).point('gio', 40, 37);
+      b.point('bacu', 38, 36).point('cauam', 50, 29).point('nhac', 44, 36).point('pho', 26, 29).point('phao0', 40, 26).point('phao1', 58, 27).point('van0', 33.5, 25.4).point('van1', 51.5, 25.4).point('noc', 54, 12).point('cotco', 38, 12).point('giua', 44, 30).point('sang0', 33.5, 17).point('sang1', 51.5, 17).point('do0', 36, 28).point('do1', 48, 27).point('do2', 62, 30).point('do3', 38, 35).point('do4', 53, 36).point('gio', 40, 37).point('kem', 50, 33);
       for (const [x, y] of [[36, 9], [40, 16], [58, 9], [50, 15]]) b.prop('barrel', x, y);
       for (const [x, y] of [[35, 37], [36, 37], [63, 35], [48, 9], [41, 9], [42, 9]]) b.prop('crate', x, y);
       const m = b.finish({name: 'Vịnh Hải Âu', theme: 'bien', land: 'bien', view: [16, 3, 74, 43], dry: 'w'});

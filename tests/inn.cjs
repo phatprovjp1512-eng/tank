@@ -110,7 +110,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await stand(p, 'cua'); await p.keyboard.press('KeyE');
     // The gate opens nowhere yet: to the desk. She reads today's list; a job is read, taken, held.
     await p.waitForSelector('.desk .job-card'); await p.waitForTimeout(2600); await shot(p, '04-desk-new');
-    const today = await p.evaluate(() => [Quests.today(), [...document.querySelectorAll('.board .col [data-job]')].map(b => b.dataset.job)].map(l => [...l].sort().join())); if (today[0] !== today[1]) bad('new: the board does not show the jobs of today: ' + today.join(' | '));
+    const today = await p.evaluate(() => [Quests.board(), [...document.querySelectorAll('.board .col [data-job]')].map(b => b.dataset.job)].map(l => [...l].sort().join())); if (today[0] !== today[1]) bad('new: the board does not show the jobs of today: ' + today.join(' | '));
     await p.click('#all-jobs'); await p.waitForSelector('[data-job="ham"]'); if (await p.$$eval('.board .col [data-job]', l => l.length) !== await p.evaluate(() => Quests.LIST.filter(q => q.rank !== 'X').length)) bad('new: not every job on the board');
     await p.click('[data-job="ham"]'); await p.waitForSelector('#take-job'); await p.waitForTimeout(300); await shot(p, '04-job-new'); await p.click('#take-job'); await p.waitForTimeout(400);
     if (await p.evaluate(() => JSON.parse(localStorage.getItem('rush-san')).quest) !== 'ham') bad('new: the job is not kept');

@@ -6,7 +6,7 @@ license: MIT
 
 # Cốt truyện của một nhiệm vụ
 
-Mẫu đang chạy: **Chuyến Bay 07** (việc `dao`). Truyện đầy đủ: `prototypes/hoi-tho-san/truyen/chuyen-bay-07.md`. Đọc nó trước khi viết truyện thứ hai. Luật của chuyến đi nói chung, chơi mạng, cấp: `tank-rush-guild`.
+Mẫu đang chạy: **Chuyến Bay 07** (việc `dao`). Truyện đầy đủ: `prototypes/hoi-tho-san/truyen/chuyen-bay-07.md` (bản thiết kế) và `chuyen-bay-07-tieu-thuyet.md` (kể như tiểu thuyết). Đọc nó trước khi viết truyện thứ hai. Luật của chuyến đi nói chung, chơi mạng, cấp: `tank-rush-guild`.
 
 ## 1. Chủ dự án muốn gì
 
@@ -27,6 +27,19 @@ Chưa xong bước trước thì chưa làm bước sau. Cả bảy bước nằ
 5. **Từng chương**: một dòng *tin gì lúc đầu, biết gì lúc cuối*. Chương nào hai vế giống nhau thì cắt.
 6. **Tay làm gì** ở mỗi chương, không chương nào giống chương nào. Bí ẩn phải nằm trong việc làm: giả ngủ, ngồi đúng ghế, mở khoá bằng con số vừa đọc được. Đọc chữ rồi đi tiếp thì chưa phải chơi.
 7. **Lời**, sau cùng.
+
+## 2b. Việc nào cần truyện sâu
+
+Chủ dự án chốt: **chỉ một số việc cấp S và Bí Mật cần truyện sâu; còn lại là đi khám phá cho vui, nhưng vẫn phải hay.** Bảy bước ở trên dành cho truyện sâu. Truyện nhẹ (cấp B, A) chỉ cần bốn dòng, viết xong trong một buổi:
+
+1. **Lý do có mặt**, nói trong một câu ai cũng hiểu: *hãng tàu mướn mình hộ tống tàu và giữ một cái bánh kem*.
+2. **Một món đồ buồn cười phải giữ, mang hay tìm**, thấy được trên màn hình suốt chuyến và đổi theo việc người chơi làm (mười hai trái dâu, rớt từng trái).
+3. **Một câu nói thật mà ai cũng hiểu nhầm**, trả ở cuối: “Người nhận sẽ tự tới lấy.” Người nhận là tên cướp biển.
+4. **Một chuyện đùa lặp ba lần**: nói lần đầu ở boong tàu, nhắc giữa lúc đánh, trả ở câu cuối (ông Thuyền Phó đếm dâu; ai ăn vụng thì bị phát hiện).
+
+Truyện nhẹ thì hỏng món đồ không phải là thua: bánh xẹp thì có câu đùa khác và ít Đồng Cổ hơn. Không quá mười câu dừng cả thế giới. Mẫu: `S.tau` trong `dist/tales.js`, bài thử `tests/tau.cjs`.
+
+## 2c. Truyện sâu dài bao nhiêu
 
 Một nhiệm vụ 12–18 phút: ba, bốn chương. Việc nhỏ cấp B thì một chương hai phần là đủ; không phải việc nào cũng đổi thành Bí Mật, đổi hoài thì hết bất ngờ.
 
@@ -96,7 +109,20 @@ SAGA='{"dao":{"part":1,"bag":{"tinh":1}}}' node .claude/skills/tank-rush-guild/s
 
 Chụp đúng lúc có người nói câu đó, bắt đầu từ chương 2.
 
-## 8. Bẫy đã dính
+## 8. Soi lỗ hổng
+
+Làm khi truyện đã chạy trọn. Viết truyện ra thành văn xuôi từ đầu tới cuối: chỗ nào phải viết "không hiểu sao" là một lỗ hổng. Hỏi từng câu:
+
+- **Ai làm chuyện đó lúc đó?** (Máy bay nổ lúc 18:06 thì phi công ở đâu? Đã nhảy dù từ 17:30.)
+- **Vì sao không ai làm điều dễ nhất?** (Sao Sáo không nói lên loa? Có nói bảy năm: không có vé thì không ai nghe.)
+- **Ai biết điều này, và biết bằng cách nào?** (Ngủ dậy là quên, chỉ có chữ là còn: nên mọi lời khuyên đều là chữ viết.)
+- **Con số có khớp không?** Đếm người, ghế, chuyến thuyền, năm tuổi.
+- **Kẻ xấu được lợi gì?** Ở đây: ít người về thì ít người kể.
+- **Người phụ này từ đâu tới, sau đó đi đâu?** (Đứa bé chín tuổi đi một mình? Có bà ngoại ghế 10.)
+
+Vá bằng cách **suy ra từ luật đã có**, cho người chơi thấy ở ít nhất một vật hay một câu, rồi thêm câu đó vào bài thử. Phải thêm luật mới để vá thì nghĩ lại.
+
+## 9. Bẫy đã dính
 
 - Bot chơi trọn mà người không hiểu: bot không đọc. Đọc bản chữ, tự hỏi ở từng mục tiêu "mình biết vì sao phải làm việc này chưa?".
 - Đáp án sai mà còn để đó thì hai người bấm hoài: câu trả lời sai phải bị gạch đi.

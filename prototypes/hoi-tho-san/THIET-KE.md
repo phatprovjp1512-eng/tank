@@ -32,7 +32,7 @@ Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc s
 | Tơ Giăng Kín Lối | A | săn trùm | | để lại một góc tơ / cắt hết |
 | Tiếng Động Dưới Đầm | A | săn trùm | | vá mai cho nó / đem mai về |
 | Ông Thợ Không Chịu Nguội | A | săn trùm | | đưa ông về / để ông ngồi bên giếng |
-| Đêm Tiệc Trên Tàu Hải Âu | A | du thuyền, cướp biển lên boong | giữ boong hay ra khẩu pháo? | đưa bản đồ / bắt hết |
+| Hộ Tống Tàu Hải Âu | A | hộ tống tàu, giữ cái bánh kem | đứng canh bánh hay ra khẩu pháo? | đưa bản đồ / bắt hết |
 | Đêm Ở Làng Dưới | A | ngày dựng rào, đêm giữ làng | gỗ có hạn, rào cổng nào? | mở cổng cho thú chạy nạn / đóng |
 | Tượng Đá Biết Đi | S | săn trùm | | nói dối cho nó ngủ / dựng lại cổng |
 | Người Canh Mộ | S | săn trùm | | gác thay một đêm / đem chuông về |
@@ -88,7 +88,7 @@ Mười sáu chuyến ngoài đảo: 314 lượt, nửa đi đúng số người
 | Sáu Con Vịt Con | 1,5 · 2,1 · 2,7 |
 | Chuyến Hàng Biết Ngáy | 2,7 · 3,1 · 3,7 |
 | Cụ Rùa Để Quên Đồ | 2,3 · 3,2 · 4,7 |
-| Đêm Tiệc Trên Tàu Hải Âu | 1,8 · 2,4 · 3,1 |
+| Hộ Tống Tàu Hải Âu | 1,8 · 2,4 · 3,1 |
 | Đêm Ở Làng Dưới | 2,7 · 3,4 · 4,1 |
 | Bốn chuyến săn cấp A | 2,1 · 4,0 · 5,8 |
 | Hai chuyến săn cấp S | 3,2 · 4,2 · 5,0 |

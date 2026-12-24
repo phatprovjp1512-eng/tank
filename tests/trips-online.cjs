@@ -44,12 +44,12 @@ fs.mkdirSync(OUT, {recursive: true});
     await host.evaluate(() => document.getElementById('menu').click()); await host.click('[data-spot="cua"]');
     await host.waitForSelector('#call-friends'); await shot(host, '1-gate');
     await host.click('#call-friends'); await host.waitForSelector('#room-job');
-    assert.match(await host.textContent('#room-job'), /Đêm Tiệc Trên Tàu Hải Âu/);
+    assert.match(await host.textContent('#room-job'), /Hộ Tống Tàu Hải Âu/);
     assert.match(await host.textContent('#start'), /1 người \+ 1 máy/, 'rank A takes two: the machine plays the second');
     const code = (await host.textContent('#invite')).trim().slice(0, 6);
     await guest.click('#create'); await guest.click('#switch-join'); await guest.fill('#code', code); await guest.press('#code', 'Enter');
     await host.waitForFunction(() => /2 người$/.test(document.getElementById('start')?.textContent || ''), null, {timeout: 8000});
-    assert.match(await guest.textContent('#job-box'), /Đêm Tiệc Trên Tàu Hải Âu/);
+    assert.match(await guest.textContent('#job-box'), /Hộ Tống Tàu Hải Âu/);
     // A third along, played by the machine; then another job, then this one again.
     await host.click('[data-crew="1"]');
     await guest.waitForFunction(() => document.querySelectorAll('#list .hunter').length === 1);
