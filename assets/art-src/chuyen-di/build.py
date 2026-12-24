@@ -11,7 +11,7 @@ The people themselves (chuyen-nguoi.png) are placed point by point in ../dang an
 come also the guests asleep in the seats of the plane, the pilot's empty chair and Người Soát Vé.
 giac (small foes, foes.py) and dau (captains, leaders.py): the twelve columns of the monsters.
 anh (bay_anh.py, noi_anh.py): the exhibits of the stories, truyen-anh.png.
-bay.py, bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
+bay.py, ks.py (the whole guesthouse), bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
 import json
@@ -32,6 +32,7 @@ import bay_nguoi  # noqa: E402
 import foes  # noqa: E402
 import ghe  # noqa: E402
 import gates  # noqa: E402
+import ks  # noqa: E402
 import leaders  # noqa: E402
 import noi_anh  # noqa: E402
 import small  # noqa: E402
@@ -62,9 +63,9 @@ def row(job):
     return limit(strip, colours)
 
 
-FINER = {**small.SMALL, **bay.SMALL, **gates.GATES}
+FINER = {**small.SMALL, **bay.SMALL, **gates.GATES, **ks.SMALL}
 # One sheet and one palette for the trips, one for each long story: a new story leaves the old colours alone.
-ATLAS = {'vat': {**things.THINGS, **small.SMALL, **gates.GATES}, 'bay': {**bay.THINGS, **bay.SMALL}}
+ATLAS = {'vat': {**things.THINGS, **small.SMALL, **gates.GATES}, 'bay': {**bay.THINGS, **bay.SMALL}, 'ks': {**ks.THINGS, **ks.SMALL}}
 THINGS = {k: f for part in ATLAS.values() for k, f in part.items()}
 WIDE = 1200
 

@@ -13,7 +13,7 @@ const boxAt = (c, x, y) => (color, a, b, w, h) => { c.fillStyle = color; c.fillR
 // ---- The things of the land -----------------------------------------------------------------------------
 // They are painted by assets/art-src/chuyen-di and lie on sheets: chuyen-vat.png, and one for each long story (chuyen-bay.png).
 // goods(c, name, x, y, ax, ay): the picture with its point (ax, ay) at (x, y). piece(name): it alone, for patterns.
-const SHEETS = ['vat', 'bay'], find = name => { const all = window.SpriteSheets?.manifest.characters.chuyen; for (const k of SHEETS) { const v = all?.[k], q = v?.items[name]; if (q) return SpriteSheets.ready(v.file) ? [SpriteSheets.images[v.file], q] : null; } return null; };
+const SHEETS = ['vat', 'bay', 'ks'], find = name => { const all = window.SpriteSheets?.manifest.characters.chuyen; for (const k of SHEETS) { const v = all?.[k], q = v?.items[name]; if (q) return SpriteSheets.ready(v.file) ? [SpriteSheets.images[v.file], q] : null; } return null; };
 const goods = (c, name, x, y, ax = 0, ay = 0) => { const f = find(name); if (f) { const [img, q] = f; c.drawImage(img, q[0], q[1], q[2], q[3], Math.round(x - ax), Math.round(y - ay), q[2], q[3]); } };
 const piece = name => { const f = find(name); return f ? once('vat ' + name, () => canvas(f[1][2], f[1][3], c => c.drawImage(f[0], -f[1][0], -f[1][1]))) : canvas(1, 1, () => {}); };
 const flag = (box, t) => {

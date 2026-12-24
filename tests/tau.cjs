@@ -4,7 +4,7 @@
 // steals a strawberry is found out; both answers get home; nobody speaks longer than two short sentences.
 'use strict';
 const assert = require('assert'), path = require('path');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight']) require(path.join(__dirname, '../dist', f + '.js'));
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(path.join(__dirname, '../dist', f + '.js'));
 const play = (seed, lean, each = () => {}) => {
   Math.random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const e = new Engine(['red', 'hunter'].map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: 'hero', color: k})), 1, 0, {mode: 'explore', trip: {quest: 'tau', part: 0, bag: {}}, learn: false, target: 1}), t = Tale.attach(e, 'tau', 0, {});

@@ -7,7 +7,7 @@
 //   tale.v.rank    the rank the job turned out to have ('' until the story says so)
 //   tale.v.onto    the part to go to now (counted from 1; 0: stay here). app.js turns the page.
 //   tale.v.known   what has been understood so far, by id ('ve,khan'): the notebook of whoever plays (app.js: J)
-//   tale.bag       what goes along from one part to the next: small whole numbers, nothing else
+//   tale.bag       what goes along from one part to the next: small whole numbers, and `x`: the words of a house (explore.js)
 (() => {
   'use strict';
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -15,7 +15,7 @@
   // somebody who missed it should look.
   const CLUES = {};
   // Only small numbers under short names get through: a save edited by hand cannot break a story.
-  const clean = bag => { const out = {}; if (bag && typeof bag === 'object') for (const k of Object.keys(bag).slice(0, 40)) if (/^[a-z]\w{0,11}$/.test(k) && Number.isFinite(bag[k])) out[k] = clamp(Math.floor(bag[k]), 0, 9999); return out; };
+  const clean = bag => { const out = {}; if (bag && typeof bag === 'object') { for (const k of Object.keys(bag).slice(0, 90)) if (/^[a-z]\w{0,11}$/.test(k) && Number.isFinite(bag[k])) out[k] = clamp(Math.floor(bag[k]), 0, 9999); if (typeof bag.x === 'string' && bag.x.length <= 4000 && /^[a-z0-9_,]*$/.test(bag.x)) out.x = bag.x; } return out; };
   const found = (quest, bag) => (CLUES[quest] || []).filter(c => bag?.['m_' + c.id]);
 
   Object.assign(Tale.prototype, {

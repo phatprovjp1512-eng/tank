@@ -21,9 +21,10 @@
     if (v) {
       out.tale = {quest: v.quest || '', goal: v.goal, why: v.why || '', note: v.note, title: v.title, end: v.end, way: v.way, shard: !!v.shard, held: !!v.held, left: v.left || 0, wood: v.wood || 0, part: v.part || 0, boat: !!v.boat, pair: !!v.pair, look: at(v.look)};
       if (v.lids || v.ch || v.rank || v.clues || v.onto || v.whole) out.saga = {lids: n2(v.lids), known: v.known || '', scare: v.scare || '', rank: v.rank, ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
+      if (v.x) out.x = {id: v.x.id, now: v.x.now, f: v.x.f, lock: v.x.lock, g: Math.round(v.x.g * 20) / 20, gr: v.x.gr};   // a house one searches (explore.js)
       if (v.things?.length) out.sights = v.things.map(q => ({...plain(q), x: n0(q.x), y: n0(q.y), t: undefined}));
       out.line = v.line && {...words(v.line), got: v.line.got || 0, of: v.line.of || 1};
-      out.ask = v.ask && {...words(v.ask), all: v.ask.all || 0, left: Math.round((v.ask.left || 0) * 5) / 5, got: v.ask.got || 0, of: v.ask.of || 1, options: v.ask.options.map(o => ({t: o.t, s: o.s || ''})), votes: v.ask.votes || []};
+      out.ask = v.ask && {...words(v.ask), all: v.ask.all || 0, left: Math.round((v.ask.left || 0) * 5) / 5, got: v.ask.got || 0, of: v.ask.of || 1, options: v.ask.options.map(o => ({t: o.t, s: o.s || ''})), votes: v.ask.votes || [], ...(v.ask.dial ? {dial: v.ask.dial} : {})};
       out.bark = v.bark && words(v.bark);
       out.marks = v.marks.filter(m => m && m.alive !== false).flatMap(m => [n0(m.x), n0(m.y)]);
       out.spots = v.spots.map(q => [n0(q.x), n0(q.y), n0(q.r), q.act, (q.main ? 1 : 0) + (q.off ? 2 : 0) + (q.live ? 4 : 0), q.lit || '']);
@@ -105,10 +106,11 @@
   const said = v => ({who: who(v.who), text: str(v.text, 400), n: whole(v.n, 0, 1e5), got: whole(v.got ?? 0, 0, MANY), of: whole(v.of ?? 1, 0, MANY), ...(v.pic ? {pic: word(v.pic)} : {}), ...(v.i === undefined ? {} : {i: whole(v.i, 0, 19)})});
   const READ = {
     tale: v => ({quest: globalThis.Quests.get(v.quest) ? v.quest : bad(), goal: str(v.goal, 200), why: str(v.why ?? '', 200), note: str(v.note, 200), title: str(v.title, 80), end: str(v.end, 500), way: word(v.way), shard: flag(v.shard), held: flag(v.held), left: num(v.left), wood: num(v.wood), part: num(v.part, 0, 1), boat: flag(v.boat), pair: flag(v.pair), look: spot(v.look)}),
-    saga: v => ({lids: num(v.lids, 0, 1), known: str(v.known ?? '', 200), scare: word(v.scare ?? ''), rank: ['', 'B', 'A', 'S', 'X'].includes(v.rank) ? v.rank : bad(), ch: whole(v.ch, 0, 9), onto: whole(v.onto, 0, 9), clues: whole(v.clues, 0, 40), whole: flag(v.whole)}),
+    saga: v => ({lids: num(v.lids, 0, 1), known: str(v.known ?? '', 700), scare: word(v.scare ?? ''), rank: ['', 'B', 'A', 'S', 'X'].includes(v.rank) ? v.rank : bad(), ch: whole(v.ch, 0, 9), onto: whole(v.onto, 0, 9), clues: whole(v.clues, 0, 90), whole: flag(v.whole)}),
+    x: v => v && {id: globalThis.Explore?.HOUSES[v.id] ? v.id : bad(), now: whole(v.now, 0, 1), f: typeof v.f === 'string' && v.f.length <= 4000 && /^[a-z0-9_,]*$/.test(v.f) ? v.f : bad(), lock: word(v.lock ?? ''), g: num(v.g, 0, 1), gr: word(v.gr ?? '')},
     sights: v => list(v, 40, placed),
     line: v => v && said(v),
-    ask: v => v && {...said(v), all: num(v.all, 0, 99), left: num(v.left, 0, 99), options: list(v.options, 4, o => ({t: str(o.t, 80), s: str(o.s, 120)})), votes: list(v.votes, 4, q => whole(q, 0, MANY))},
+    ask: v => v && {...said(v), all: num(v.all, 0, 99), left: num(v.left, 0, 99), options: list(v.options, 4, o => ({t: str(o.t, 80), s: str(o.s, 120)})), votes: list(v.votes, 4, q => whole(q, 0, MANY)), ...(v.dial ? {dial: whole(v.dial, 1, 4)} : {})},
     bark: v => v && said(v),
     marks: v => flat(v, 2, 40).map(([x, y]) => ({x, y})),
     spots: v => list(v, 48, q => ({x: num(q[0]), y: num(q[1]), r: num(q[2], 0, 600), act: str(q[3], 80), main: !!(q[4] & 1), off: !!(q[4] & 2), live: !!(q[4] & 4), lit: word(q[5] ?? '')})),
@@ -158,7 +160,7 @@
     fill(s) {
       const R = this.rows, now = Date.now(), age = k => (now - (this.born[k] || now)) / 1000;
       if (R.tale) {
-        s.tale = {...R.tale, lids: 0, known: '', scare: '', rank: '', ch: 0, onto: 0, clues: 0, whole: false, ...R.saga, things: (R.sights || []).map(q => ({...q, t: age('sights')})), line: R.line || null, ask: R.ask || null, bark: R.bark || null, marks: R.marks || [], spots: R.spots || [], pops: R.heads || [], emos: R.emos || [], busy: R.busy || [], plates: R.plates || null, bars: R.bars || [], extra: R.extra || [], near: -1,
+        s.tale = {...R.tale, lids: 0, known: '', scare: '', rank: '', ch: 0, onto: 0, clues: 0, whole: false, ...R.saga, x: R.x || null, things: (R.sights || []).map(q => ({...q, t: age('sights')})), line: R.line || null, ask: R.ask || null, bark: R.bark || null, marks: R.marks || [], spots: R.spots || [], pops: R.heads || [], emos: R.emos || [], busy: R.busy || [], plates: R.plates || null, bars: R.bars || [], extra: R.extra || [], near: -1,
           folk: (R.folk || []).filter(q => R['f' + q[0]]).map(([id, x, y, a, jump]) => ({...R['f' + id], n: id, x, y, a: a / 100, jump: jump / 100, t: id * 1.7 % 9 + age('f' + id)}))};
       }
       if (s.dg && R.hunt) {

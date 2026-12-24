@@ -3,7 +3,7 @@
 // STUCK=1 tells where somebody has stood for 100 seconds. PAST=nhot:tra,xe:mo (or all): jobs done before this one, and how they ended.
 // PIECES=nhot,xe: purple pieces held already. A story in chapters (dao): story-bots.cjs.
 const R=require('path').join(__dirname,'../../../../dist')+'/';globalThis.window=globalThis;delete globalThis.window;
-for(const f of ['engine','bosses','prep','journey','dungeon','land','quests','hunt','places','trek','tale','saga','tales','tales-light','hunts','flight'])require(R+f+'.js');
+for(const f of ['engine','bosses','prep','journey','dungeon','land','quests','hunt','places','trek','tale','saga','tales','tales-light','hunts','flight','explore','hotel','landing'])require(R+f+'.js');
 const past={ways:process.env.PAST==='all'?Object.fromEntries(Object.entries(Quests.BACK).map(([k,o])=>[k,Object.keys(o)[0]])):Object.fromEntries((process.env.PAST||'').split(',').filter(Boolean).map(o=>o.split(':'))),shards:(process.env.PIECES||'').split(',').filter(Boolean)};
 const [quest,size='1',runs='2',lean='r',verbose='']=process.argv.slice(2),q=Quests.get(quest);
 const H=['red','hunter','engineer','blade','puppeteer','knight','chakram','green'];

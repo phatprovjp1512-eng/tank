@@ -4637,7 +4637,7 @@
         for (let j = i + 1; j < s.players.length; j++) {
           const q = s.players[j];
           if (!q.alive || q.air || q.kind || d2(p, q) >= (2 * RADIUS) ** 2) continue;
-          if (p.dash || q.dash) continue;  // Ảnh Bộ & Nhập Xác slip through players
+          if (p.dash || q.dash || this.dungeon?.thin && p.team === q.team) continue;  // Ảnh Bộ & Nhập Xác slip through players; so do friends in the small rooms of a house (explore.js)
           const dx = q.x - p.x, dy = q.y - p.y;
           const correction = RADIUS / (Math.hypot(dx, dy) || 1) - 0.5;
           // Wall-aware nudge: a big overlap must never push a centre across a thin wall.

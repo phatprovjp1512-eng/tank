@@ -118,7 +118,7 @@ const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [
 
 // Scenery that a story keeps among its things: never what somebody reaches for.
 // Two small places: one looks for oneself, and the map says nothing.
-const INDOORS = new Set(['nhakhach', 'maybay']);
+const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan']);
 const SCENE = new Set(['phong', 'than', 'caubien', 'buonglai', 'lua', 'hoi', 'giot']);
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 

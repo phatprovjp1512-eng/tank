@@ -2,7 +2,7 @@
 //   node .claude/skills/tank-rush-guild/scripts/story-bots.cjs <quest> <chapter 1-4 or all> [seed] [v]
 // v: every goal and every line. SIZE=6: a party of six (four without it). ANSWER=k: take answer k everywhere. BAG='{"tinh":1}': start with that in the bag. PAST=pho:an: jobs done before.
 const R=require('path').join(__dirname,'../../../../dist')+'/';
-for(const f of ['engine','bosses','prep','journey','dungeon','land','quests','hunt','places','squads','trek','tale','saga','tales','tales-light','hunts','flight'])require(R+f+'.js');
+for(const f of ['engine','bosses','prep','journey','dungeon','land','quests','hunt','places','squads','trek','tale','saga','tales','tales-light','hunts','flight','explore','hotel','landing'])require(R+f+'.js');
 const [id='dao',what='all',seed='1',v]=process.argv.slice(2),H=['red','hunter','engineer','blade','puppeteer','knight','chakram','green'];
 let z=+seed*7919;Math.random=()=>{z+=0x6D2B79F5;let r=Math.imul(z^z>>>15,1|z);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296};
 const past={ways:Object.fromEntries((process.env.PAST||'').split(',').filter(Boolean).map(o=>o.split(':'))),shards:[]};

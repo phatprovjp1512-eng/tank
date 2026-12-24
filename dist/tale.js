@@ -164,7 +164,7 @@
     // they saw: a press that comes late over the network does not skip the next one.
     next(k = -1, i = this.people()[0] ?? 0, n = null) {
       const now = this.v.ask || this.v.line; if (!now || n !== null && n !== now.n) return false;
-      if (this.v.ask && !(k >= 0 && k < this.v.ask.options.length)) return false;
+      if (this.v.ask && !(k >= 0 && k < (this.v.ask.dial ? 10 ** this.v.ask.dial + 1 : this.v.ask.options.length))) return false;   // dial: 0 leaves it, 1 + the number tries it
       this.heard.set(i, this.v.ask ? k : 0); return true;
     }
 

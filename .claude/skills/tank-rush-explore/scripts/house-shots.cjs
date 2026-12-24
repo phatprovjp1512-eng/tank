@@ -1,0 +1,34 @@
+// Pictures of the rooms of a house (dist/explore.js) in the one-file game: everybody is put into the room, nothing is played.
+//   node bundle.cjs releases/Tank-Rush.html && node .claude/skills/tank-rush-explore/scripts/house-shots.cjs <out> <house> [--phone] [--tall] room[:0|1][:flag+flag][@x,y][!t]...
+//   room:1  seven years later;  p1:0:w_tin+i_k1  with these flags;  @3.5,2 where the leader stands (cells of the room);  !8 after 8 s of play
+//   all: every room in both layers.   PART: which part of the story the house belongs to (counted from 0).  *id: the page of a paper, =n: the number lock
+const path = require('path'), fs = require('fs'), {chromium} = require('playwright'), S = path.join(__dirname, '../../../../releases/Tank-Rush.html');
+const args = process.argv.slice(2), phone = args.includes('--phone'), tall = args.includes('--tall'), [out, house, ...list] = args.filter(a => !a.startsWith('--')), PART = +(process.env.PART || {khachsan: 4, dao6: 5}[house] || 4), tag = phone ? '-phone' : tall ? '-tall' : '';
+fs.mkdirSync(out, {recursive: true});
+(async () => {
+  const b = await chromium.launch(), bad = [];
+  const open = async () => {
+    const ctx = await b.newContext(phone ? {viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true, deviceScaleFactor: 2} : tall ? {viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 2} : {viewport: {width: 1280, height: 800}}), p = await ctx.newPage();
+    p.on('pageerror', e => bad.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' '))); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) bad.push(m.text()); });
+    await p.goto('file://' + S); await p.waitForFunction(() => window.Engine && window.Tale && window.TaleUI, null, {timeout: 8000});
+    await p.evaluate(([part]) => { const j = Journey.load ? Journey.load(null) : null; localStorage.setItem('rush-san', JSON.stringify({quest: 'dao', hunts: {}, guild: {day: '2020-1-1', saga: {dao: {part, bag: {}}}, ways: {}, shards: []}})); }, [PART]); await p.reload(); await p.waitForFunction(() => window.Engine && window.TaleUI, null, {timeout: 8000}); await p.waitForTimeout(300);
+    await p.evaluate(() => { const step = Engine.prototype.step; window.__step = step; Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; });
+    await p.click('#inn'); await p.waitForTimeout(700); for (let k = 0; k < 9 && !(await p.evaluate(() => /Nam Súng/.test(document.getElementById('pick').textContent) && !!document.querySelector('#pick [data-go=chon]'))); k++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(260); }
+    await p.click('#pick [data-go=chon]'); await p.waitForTimeout(1300); await p.evaluate(() => document.getElementById('menu').click()); await p.click('[data-spot="cua"]'); await p.waitForTimeout(700); if (await p.$('#call-mates')) { await p.click('#call-mates'); await p.waitForSelector('#go-trip', {timeout: 5000}); } await p.click('#go-trip'); await p.waitForFunction(() => window.__e?.tale, null, {timeout: 6000});
+    // The opening is played by bots until the house is open to walk in.
+    await p.evaluate(() => { const e = __e, s = e.state, t = e.tale; let n = 0; s.players[0].bot = true; t.auto = true; while (!(t.house && !t.house.busy && !t.held && t.v.goal) && n++ < 60 * 200) __step.call(e, 1 / 60, []); s.players[0].bot = false; t.auto = false; });
+    return p;
+  };
+  const rooms = list.includes('all') ? null : list, first = await open(), names = rooms || await first.evaluate(h => { const H = Explore.HOUSES[h]; return Object.keys(H.rooms).flatMap(k => [k + ':0', k + ':1']); }, house);
+  const work = async p => {
+    while (names.length) {
+      const spec = names.shift(), m = spec.match(/^([a-z0-9]*)(?::([01]))?(?::([a-z0-9_+]+))?(?:@([\d.]+),([\d.]+))?(?:!([\d.]+))?(?:\*(\w+))?(?:=(\d))?$/i); if (!m) { bad.push('?? ' + spec); continue; } const [, room, now = '0', set = '', x, y, play, paper, dial] = m;
+      const err = await p.evaluate(([room, now, set, x, y, play, paper, dial]) => {
+        const e = __e, s = e.state, t = e.tale, h = t.house, r = h.H.rooms[room || h.room()]; if (!r) return 'no room ' + room; h.out(); h.sweep(); h.now = +now; h.lock = ''; if (set) h.set(...set.split('+')); for (const S of h.H.scenes || []) h.f.add('e_' + S.id); h.rest = 1e9; h.gather(r.id, x ? +x : r.w / 2, y ? +y : r.h * .7); if (x) h.put(t.me, r.X0 + x * 64, r.Y0 + y * 64); h.write();
+        for (let k = 0; k < 20; k++) __step.call(e, 1 / 60, []); if (play) { s.players[0].bot = true; t.auto = true; for (let k = 0; k < play * 60; k++) __step.call(e, 1 / 60, []); s.players[0].bot = false; t.auto = false; } if (paper) { t.v.pic = 'doc_' + paper; t.pic = 'doc_' + paper; t.also(t.say('toi', 'Đọc thử xem.')); } if (dial) t.also(t.dial('toi', 'Ổ khoá có mấy vòng số. Thử số nào?', +dial, 77)); for (const q of s.players) q.invuln = 0; return '';
+      }, [room, now, set, x, y, play, paper, dial]); if (err) { bad.push(spec + ': ' + err); continue; }
+      await p.waitForTimeout(paper || dial ? 1500 : 650); await p.screenshot({path: path.join(out, spec.replace(/[:@!,*=+]/g, '_') + tag + '.png')});
+    }
+  };
+  await Promise.all([work(first), open().then(work), open().then(work)]); await b.close(); console.log(bad.length ? [...new Set(bad)].slice(0, 12).join('\n') : 'no errors');
+})();

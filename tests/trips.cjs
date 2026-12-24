@@ -6,7 +6,7 @@
 'use strict';
 const {spawn} = require('child_process'), path = require('path');
 global.window = {addEventListener() {}, removeEventListener() {}};
-for (const f of ['wire', 'network', 'engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight']) require(path.join(__dirname, '../dist', f + '.js'));
+for (const f of ['wire', 'network', 'engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(path.join(__dirname, '../dist', f + '.js'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function play(id, people) {

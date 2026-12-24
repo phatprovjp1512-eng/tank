@@ -44,6 +44,7 @@ const MAP_THEMES = {
   // Chuyến Bay 07 (flight-art.js). bare: a room somebody else furnishes, no torches and nothing on the walls.
   nhakhach: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   maybay: {ground: 'm', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
+  khachsan: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // explore-art.js paints its rooms
   thaploa: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'},
@@ -3380,7 +3381,7 @@ class Arena {
 
     // Screen-space Corner Minimap & Full M Tactical Map (when the map is bigger than the view)
     // One room or one cabin: a map in the corner would only hide a door. [M] still opens the large one.
-    const oneRoom=s.mapTheme==='nhakhach'||s.mapTheme==='maybay';
+    const oneRoom=s.mapTheme==='nhakhach'||s.mapTheme==='maybay'||!!s.tale?.x;
     if(camp||oneRoom&&!this.showMap)this.minimapRect=null;
     else if(this.worldW>VW+1||this.worldH>VH+1){
       const mw=this.corner.w, mh=Math.round(mw*this.worldH/this.worldW);
