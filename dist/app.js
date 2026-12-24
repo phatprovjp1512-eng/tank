@@ -2648,7 +2648,7 @@ function dungeonTip(s,p){
     if(calm&&s.players.some(q=>q.alive&&q.mood===2&&near(q,330)))return ['Con kia đang ngủ · lại gần nhẹ thôi, nhát đầu đau gấp ba','#cfe6ff'];
     if(calm&&s.players.some(q=>q.alive&&q.mood&&q.mood<4&&near(q,330)))return ['Nó chưa thấy bạn · nấp trong bụi, đánh lén đau gấp đôi','#ffe27a'];
     if(!d.hunt.known)return ['Đi theo dấu chân và mũi tên vàng để tìm con trùm'+(touch.matches?'':' · M xem bản đồ'),''];
-    if(d.hunt.where==='chay')return ['Nó bị thương và bỏ chạy · lần theo vết chân đỏ','#ffb0a0'];
+    if(!d.hunt.met)return ['Ổ của nó chỉ có một lối vào · đánh rồi là lối đó bị bít, chuẩn bị xong hãy vào',''];
     return null;
   }
   const lone=s.shop.find(g=>!g.sold&&Dungeon.GOODS[g.id].event&&near(g,340));

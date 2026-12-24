@@ -79,14 +79,17 @@
       const b = new Places.Board(), way = [[14, 32], [22, 31], [30, 27], [38, 28], [46, 25], [56, 24], [68, 24]];
       b.blob(15, 31, 8, 6); b.blob(34, 27, 6, 4.4); b.blob(68, 25, 11.6, 8.2, '.', 0.06);
       const line = b.road(way, 3, 'r'); b.smooth(3); for (const [x, y] of line) b.hold(x, y, 1);
+      b.rect(55, 12, 56, 38, 'v'); b.rect(55, 23, 56, 26, 'r'); const san = [b.gateOf([56, 23, 1, 4], 'thaploa')];   // one way into the yard: past the ticket barrier
       for (const [x, y, rx, ry] of [[10, 37.8, 11, 3.9], [25, 36, 5, 3], [30, 33, 4, 2], [45, 31, 5, 2.4], [7, 28, 2.4, 5]]) b.blob(x, y, rx, ry, 'w', 0.08, '.v');
       b.shore('s'); b.hold(68, 25, 7); b.hold(13, 31.6, 2.3);
       b.room('Bến Thuyền', 'start', 14, 31, 6, 4).room('Đường Dây Loa', 'glade', 36, 27, 7, 4).room('Chân Tháp', 'lair', 68, 25, 11, 8);
       b.block(66, 17, 4, 2, 'h', 6);
-      b.point('ben', 13, 33).point('thuyen', 13, 36).point('sao', 16, 31).point('duong', 35, 27).point('san', 68, 26).point('thap', 68, 18).point('may', 71.5, 19.6).point('mic', 64.6, 19.6).point('cong', 60, 25);
+      b.point('ben', 13, 33).point('thuyen', 13, 36).point('sao', 16, 31).point('duong', 35, 27).point('san', 68, 26).point('thap', 68, 18).point('may', 71.5, 19.6).point('mic', 64.6, 19.6).point('cong', 51.6, 24.6);
       b.point('cot0', 22, 28.6).point('cot1', 32, 24.6).point('cot2', 43, 22.8).point('cot3', 53, 21.4);
       b.bushes(9); b.rocks(7);
-      return b.finish({name: 'Tháp Loa', theme: 'thaploa', land: 'thaploa', view: [2, 14, 82, 41]});
+      const m = b.finish({name: 'Tháp Loa', theme: 'thaploa', land: 'thaploa', view: [2, 14, 82, 41]});
+      m.plan.ring = {doors: san, at: b.points.san, out: b.points.cong, name: 'Chân Tháp', look: 'thaploa'};
+      return m;
     }
   };
   const NAMES = {nhakhach: 'Nhà Khách Mây Lành', maybay: 'Chuyến Bay 07', thaploa: 'Tháp Loa'};
@@ -628,12 +631,13 @@
     yield* t.say('dep', 'Ai tắt loa của hành khách?');
 
     // Three rounds. What ends each of them is a sentence, not a bullet.
+    yield* t.seal('soatve', 'Cửa đã đóng. Mời quý khách ổn định chỗ ngồi.');
     const boss = d.chief('soatve', P.san.x, P.san.y - 90); boss.spare = true; let n = 0;
     // However hard he is hit: a round ends at its line, and only a sentence opens the next one.
     // And he does not fall before the party has once shared too few seats: what they told him, done.
     t.also((function* () { while (!boss.gone && !boss.yielded && !(n >= 2 && boss.shared)) { boss.p.hp = Math.max(boss.p.hp, Math.ceil(boss.p.maxHp * [0.655, 0.322, 0.12][Math.min(n, 2)])); yield; } })());
     const mic = d.things('micro')[0]; hunt.dark = 0.8; t.goal('Chặn Người Soát Vé'); t.note('Vòng có số trên sàn là ghế: mỗi người một ghế');
-    d.onWipe = () => { if (t.v.plates?.look === 'ghe') t.v.plates = null; };
+    d.onWipe = () => { if (t.v.plates?.look === 'ghe') t.v.plates = null; t.bark('sao', 'Tôi nâng được thanh chắn rồi. Vào lại đi, tôi giữ micro!'); };
     const speech = function* () {
       const q = TRUTHS[n], list = q.say.map((text, i) => ({t: text, s: i ? '' : t.knows(q.proof) ? 'Bằng chứng: ' + q.by : '', i})); mic.on = 1;
       if (Math.random() < 0.5) list.push(list.shift()); else list.splice(1, 0, list.shift());   // the true one is never first
@@ -654,6 +658,7 @@
     }
     yield* t.until(() => boss.yielded || boss.gone);
     while (n < 3) yield* speech();
+    d.unlock(); d.onWipe = null;
     // He kneels in the middle of the yard and counts from the beginning.
     const at = boss.gone ? P.san : {x: boss.p.x, y: boss.p.y}; if (!boss.gone) { d.boss = null; d.s.dg.boss = -1; d.remove(boss); } d.mobs.filter(m => !m.gone).forEach(m => d.remove(m)); d.hush(); d.s.marks = []; t.goal(''); t.note('');
     const man = t.folk('soatve', at.x, at.y, {sheet: 'q', kind: 'soatve', name: 'Người Soát Vé', act: 'so', big: true, speed: 90});

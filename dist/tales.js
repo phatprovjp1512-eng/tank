@@ -111,7 +111,8 @@
       yield* t.say('be', 'Mẹ! Con đây!');
       yield* t.say('menhot', 'Con đi đâu mấy bữa nay? Mẹ tìm khắp xứ.', 'Thợ bắt nhớt tới tận cửa, mẹ phải nuốt cả xóm vào bụng để giấu.');
       yield* t.say('mut', 'Cảm ơn đã dẫn đường. Phủ đặt một trăm hũ cho lính ăn khỏi nhớ nhà, ta mới nấu được chín chục.');
-      const m = d.chief('lo', P.cua.x + 120, P.cua.y, {name: 'Lão Nấu Mứt', title: 'Nấu thuê cho Phủ Bá Hộ'}, 0.7);
+      yield* t.seal('mut', 'Đóng cửa lại! Sổng một con là thiếu một hũ!'); d.onWipe = () => t.bark('be', 'Em mở được cửa rồi! Vô lại giúp mẹ em với!');
+      const m = d.chief('lo', P.trong.x, P.trong.y, {name: 'Lão Nấu Mứt', title: 'Nấu thuê cho Phủ Bá Hộ'}, 0.7);
       t.goal('Cùng hai mẹ con Vua Nhớt hạ Lão Nấu Mứt');
       t.also((function* () {   // the queen comes down on him whenever she has got her breath back
         yield* t.wait(5);
@@ -124,7 +125,7 @@
           yield* t.wait(roll(5, 7.5));
         }
       })());
-      yield* t.until(() => m.gone);
+      yield* t.until(() => m.gone); d.unlock(); d.onWipe = null;
       yield* t.wait(1.6);
       yield* t.say('menhot', 'Ra hết đi. Không còn ai bắt nữa.');
       freed(throne, 9);
@@ -135,11 +136,12 @@
       t.goal('Đưa Bé Nhớt đi chào mẹ', throne);
       yield* t.arrive(throne, 330);
       yield* t.say('menhot', 'Buông con ta ra!');
+      yield* t.seal('menhot', 'Chưa trả con thì không ai được ra!'); d.onWipe = () => t.bark('menhot', 'Đi về đi. Để con ta lại.');
       const m = d.chief('vua', throne.x, throne.y, null, 0.72);
       m.spare = true;
       t.goal('Vua Nhớt không chịu nghe. Đánh cho bà dừng lại');
       t.also((function* () { yield* t.wait(9); if (!m.yielded) t.bark('be', 'Mẹ, con tự muốn đi! Không ai bắt con hết!'); yield* t.wait(16); if (!m.yielded) t.bark('be', 'Đừng đánh nữa! Nghe con nói đã!'); })());
-      yield* t.until(() => m.yielded || m.gone);
+      yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
       yield* t.wait(0.8);
       const at = {x: m.p.x, y: m.p.y}; d.remove(m); const me = beast(t, 'vua', at.x, at.y, {scale: 1.62, name: 'Vua Nhớt'});
       yield* t.say('be', 'Con đi rồi con về thăm. Con lớn rồi mà mẹ.');
@@ -251,6 +253,7 @@
       yield* drive(R.last.slice(3));
       yield* t.say('xam', 'Tôi đã dặn là đừng mở.', 'Phủ gom hết nghê canh cổng, trả bằng vàng. Biết vậy là đủ rồi. Bắt nó lại!');
       khach.to = {x: P.khach.x + 120, y: P.khach.y - 60};
+      yield* t.seal('xam', 'Khoá cổng bến! Con nghê không được ra khỏi đây!'); d.onWipe = reopened;
       t.goal('Đánh tan bọn buôn thú');
       const boss = d.wave(['cuop', 'cuopna', 'cuop', 'cuop', 'cuopna', 'cuop'], round(4, 330), {hi: 60});
       yield* t.wait(5);
@@ -260,7 +263,7 @@
       yield* t.clear(cai);
       const last = d.wave(['cuop', 'cuop', 'cuopna'], round(3, 330), {hi: 60, leader: 'nhanh'});
       yield* t.count('Toán cuối cùng', last);
-      khach.act = 'so'; const me = beast(t, 'nghe', P.ben.x - 520, P.ben.y - 120, {scale: 1.62, name: 'Nghê Mẹ', speed: 170, wing: true});
+      d.unlock(); d.onWipe = null; khach.act = 'so'; const me = beast(t, 'nghe', P.ben.x - 520, P.ben.y - 120, {scale: 1.62, name: 'Nghê Mẹ', speed: 170, wing: true});
       d.e.emit('gam', me, -1); me.to = {x: xe.x - 130, y: xe.y - 60}; con.follow = me; con.near = 70;
       yield* t.until(() => !me.to, 6);
       yield* t.say('xam', 'Đừng lại gần! Hàng đó tôi không lấy nữa!'); khach.to = {x: P.khach.x + 300, y: P.khach.y + 160}; khach.pace = 300;
@@ -275,13 +278,14 @@
       yield* t.say('thung', 'Nghé! Nghé!');
       d.e.emit('gam', {x: xe.x - 500, y: xe.y}, -1);
       yield* t.say('chutu', 'Có tiếng gầm. Nó đi theo xe từ sáng tới giờ. Trong thùng là con của nó!');
-      khach.to = {x: P.khach.x + 300, y: P.khach.y + 160}; khach.pace = 320;
-      w.safe = true;
+      khach.to = {x: P.khach.x + 230, y: P.khach.y + 160}; khach.pace = 320;
+      w.safe = true; yield* t.seal('xam', 'Khoá cổng bến! Đừng cho nó vào!'); d.onWipe = reopened;
+      yield* t.wait(1.4); t.bark('chutu', 'Nó nhảy qua cổng rồi! Giờ mình bị nhốt chung với nó!');
       const m = d.chief('nghe', P.ben.x - 480, P.ben.y - 80, {name: 'Nghê Mẹ', title: 'Đi theo tiếng khóc'}, 0.66);
       m.spare = true;
       t.goal('Nghê Mẹ nổi giận. Đánh cho nó dừng lại để trả con');
       t.also((function* () { yield* t.wait(12); if (!m.yielded) t.bark('chutu', 'Khoá thùng kẹt rồi! Giữ nó một chút!'); })());
-      yield* t.until(() => m.yielded || m.gone);
+      yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
       const at = {x: m.p.x, y: m.p.y}; d.remove(m); const me = beast(t, 'nghe', at.x, at.y, {scale: 1.62, name: 'Nghê Mẹ', speed: 150, wing: true});
       xe.open = 1; xe.sound = ''; d.e.emit('vohu', xe, -1);
       const con = t.folk('nghecon', xe.x + 40, xe.y + 40, {sheet: 't', kind: 'nghecon', name: 'Nghê Con', follow: me, near: 74, speed: 170, scale: 1.25});
@@ -290,6 +294,7 @@
       yield* t.say('chutu', 'Con đây. Lúc nhận hàng tui không biết là nó.', 'Hồi xưa cổng làng nào cũng có nghê ngồi. Người ta gom hết đi, hèn gì sương vào tới trong nhà.', 'Tiền này tui trả lại ông khách. Tui không lấy.'); bottom();
       t.home({x: P.ben.x - 60, y: P.ben.y + 150}, 'Chú Tư trả lại tiền, nhận về một vết cào trên nóc xe. Chú nói vậy là rẻ.', 'giao');
     }
+    function reopened() { t.bark('chutu', 'Tui gỡ được then cổng rồi. Đỡ đau thì vô lại phụ tui!'); }
   };
 
   // ==== Tàu Hải Âu · A ====================================================================================
@@ -341,7 +346,7 @@
     t.bar('TÀU CƯỚP', () => 1 - hits / need, '#ff6a4a');
     t.bark('thuytruong', 'Có hai khẩu pháo ở mạn trên! Nạp đạn, bắn trả đi!');
     const lay = guns.map(g => t.put({x: g.x, y: g.y + 44, act: 'Nạp và bắn pháo', secs: 1.3, r: 66, stay: true, main: true, live: true, run: function* (q) {
-      q.off = true; q.p = 0; g.jolt = 0.4; g.load = 0; hits++; ship.hurt = 0.5; d.e.emit('phaono', {x: g.x, y: g.y - 30}, 0); d.e.emit('boom', {x: g.x + roll(-60, 60), y: 17 * T}, -1, '');
+      q.off = true; q.p = 0; g.jolt = 0.4; g.load = 0; hits++; ship.hurt = 0.5; d.e.emit('phaono', {x: g.x, y: g.y - 30}, 0); d.e.emit('boom', {x: Math.min(53 * T, g.x + roll(-60, 60)), y: 17 * T}, -1, '');
       yield* t.wait(7); g.load = 1; if (hits < need) q.off = false;
     }}));
     const crew = [];
@@ -357,6 +362,8 @@
     const toi = winches(d, [{x: P.van0.x + 150, y: P.van0.y + 92}, {x: P.van1.x + 150, y: P.van1.y + 92}]);
     yield* t.together('Quay hai cái tời, hạ ván', toi.at, {secs: 1.8, note: t.many > 2 ? 'Chia nhau đứng hai bên tời' : 'Mỗi người một tời', each: (w, by) => { toi.turn(w, by); ship.planks = Math.max(0.01, w.p); }});
     ship.planks = 1; d.plan.planks.forEach(k => d.unbolt(k)); d.e.emit('dap', P.van0, -1); d.e.emit('dap', P.van1, -1);
+    // Whoever holds that deck can pull the planks in; the Captain of ours lays them again.
+    t.also((function* () { for (;;) { ship.planks = Math.max(0, Math.min(1, ship.planks + (d.ring.on ? -1 : 1) * t.dt / 0.7)); yield; } })());
     t.goal('Chạy qua ván, lên tàu cướp', P.sang0, P.sang1);
     yield* t.until(() => t.heroes().some(h => h.alive && h.y < 18.4 * T));
     d.rest({x: P.sang0.x, y: P.sang0.y - 20}, 'Tàu Cá Nóc');
@@ -380,27 +387,30 @@
     if (k === 0) {
       yield* t.say('noc', '{Mày|Tụi bay} đưa thật à? Trước giờ tao toàn phải giật.');
       yield* t.say('phonhi', 'Cầm được bản đồ là đòi về quê, bỏ anh em! Từ giờ tàu này của tao!');
+      yield* t.seal('phonhi', 'Rút ván! Tấm bản đồ không được rời tàu này!'); d.onWipe = again;
       d.bite(noc, {dmg: 26, every: 1.3, range: 420, reach: 60, speed: 120});
       const boss = d.chief('phonhi', P.cotco.x - 60, P.cotco.y - 60, null, 1); w = d.wave(['haitac', 'haitac', 'haisung', 'haipao'], [P.cotco], {hi: 180});
       t.goal('Cá Nóc về phe mình. Hạ Phó Nhì!');
       t.also((function* () { while (!boss.gone) { yield* t.wait(roll(7, 11)); if (!boss.gone) t.bark('noc', pick(['Nghề đi biển của mày là tao dạy!', 'Đứa nào còn theo tao thì buông kiếm!', 'Tránh xa cái bánh ra!'])); } })());
-      yield* t.until(() => boss.gone); t.goal('Dọn nốt đám làm phản'); yield* t.clear(w);
+      yield* t.until(() => boss.gone); t.goal('Dọn nốt đám làm phản'); yield* t.clear(w); d.unlock(); d.onWipe = null;
       yield* t.wait(0.8);
       yield* t.say('noc', 'Đồ cướp ở dưới khoang, lấy hết đi. Ăn xong cái bánh tao về nhà.');
       yield* t.say('bacu', 'Về tới thì viết thư cho bà. Chữ xấu cũng được.');
       yield* finish('Cá Nóc trả hết đồ, chỉ xin giữ tấm bản đồ và cái mâm bánh. Hắn về quê mở quán cá, tháng nào cũng gửi cho bà cụ một lá thư.', 'tra');
     } else {
       yield* t.say('noc', 'Biết ngay mà. Đứa nào nghe xong cũng gật đầu rồi rút kiếm!');
+      yield* t.seal('noc', 'Rút ván lên! Bản đồ chưa trả thì không ai được về!'); d.onWipe = again;
       t.gone(noc); const m = d.chief('noc', P.noc.x, P.noc.y, null, 1); m.spare = true;
       bacu.to = {x: P.sang1.x, y: P.sang1.y}; bacu.pace = 160;
       t.goal('Hạ Cá Nóc. Dụ hắn lăn vào cột buồm cho xì hơi');
-      yield* t.until(() => m.yielded || m.gone);
+      yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
       const at = {x: m.p.x, y: m.p.y}; d.remove(m); const f = t.folk('noc', at.x, at.y, {name: 'Thuyền Trưởng Cá Nóc', big: 1, act: 'so'});
       bacu.to = {x: at.x - 60, y: at.y + 34}; bacu.pace = 300; yield* t.until(() => !bacu.to, 5); f.tied = 1;
       yield* t.say('bacu', 'Đứng yên. Bà đan xong cái khăn rồi, dài vừa đủ cột con.');
       yield* t.say('noc', 'Khăn này bà đan cho con à? …Con ăn miếng bánh rồi con đi.');
       yield* finish('Bà cụ cột Cá Nóc bằng cái khăn mười năm mới đan xong. Hắn ăn hết miếng bánh, khai hết, rồi xin bà mỗi tuần một cuộn len.', 'bat');
     }
+    function again() { t.bark('thuytruong', 'Vớt được ' + (t.many > 1 ? 'đủ ' + t.so(t.many) + ' người' : 'bạn') + ' rồi. Ván hạ lại rồi đó, đỡ đau thì qua.'); }
     function* finish(text, way) {
       t.v.look = {x: kem.x, y: kem.y - 10}; yield* t.wait(0.5);
       yield* t.say('thuytruong', kem.n === DAU ? 'Để tôi đếm. …Mười hai. Đủ mười hai trái. Bốn chuyến rồi mới được một lần.' : kem.n ? 'Để tôi đếm. …' + kem.n + ' trái. Thiếu ' + (DAU - kem.n) + '.' + (ate ? ' Mép ' + (ate > 1 ? t.so(ate) + ' đứa' : t.many > 1 ? biters[0].name : 'bạn') + ' còn dính kem.' : '') : 'Không còn trái dâu nào. Ít ra cũng có người ăn.');
@@ -485,7 +495,7 @@
       jobs.forEach(q => t.drop(q)); yield* t.together('Mở cổng Tây và cổng Đông cùng một lúc', t.spread([d.inside(west.x + 84, west.y, 20), d.inside(east.x - 84, east.y, 20)], {wide: 74}), {secs: 0.9, r: 62, note: 'Chia nhau: người cổng Tây, người cổng Đông'});
       for (const g of ['tay', 'dong']) { const f = fences[g]; if (f) { f.alive = false; d.unward(f); } } for (const q of d.things('rao')) if (!q.side) q.up = 0;
       dinh.safe = true; t.goal('Đứng nép vào, để chúng chạy qua'); d.e.emit('gam', P.ra0, -1);
-      for (let n = 0; n < 12; n++) { const f = beast(t, pick(['huc', 'huc', 'nhen', 'giap', 'doi']), P.ra0.x - 40, P.ra0.y + roll(-120, 120), {speed: 260, wing: true, y0: 0}); t.also((function* () { yield* t.walk(f, 47 * T, 30.5 * T + roll(-60, 90), 300); yield* t.walk(f, P.ra1.x, P.ra1.y + roll(-100, 100), 300); t.gone(f); })()); yield* t.wait(0.32); }
+      for (let n = 0; n < 12; n++) { const f = beast(t, pick(['huc', 'huc', 'nhen', 'giap', 'doi']), P.ra0.x - 40, P.ra0.y + roll(-120, 120), {speed: 260, wing: true, y0: 0}); t.also((function* () { yield* t.walk(f, 25 * T, 24 * T + roll(-90, 90), 300); yield* t.walk(f, 47 * T, 30.5 * T + roll(-60, 90), 300); yield* t.walk(f, P.ra1.x, P.ra1.y + roll(-100, 100), 300); t.gone(f); })()); yield* t.wait(0.32); }
       yield* t.wait(3.4);
       yield* t.say('beti', 'Không con nào húc nhà hết!');
       yield* t.say('truonglang', 'Vậy chúng chạy trốn cái gì?');
@@ -508,15 +518,19 @@
       yield* breather(12);
       yield* night(3, 'Cả ba cổng!', [['tay', ['huc', 'giap', 'huc']], ['dong', ['huc', 'nhen', 'huc']], ['bac', ['doi', 'doi', 'nhen']]]);
       d.e.emit('gam', P.ra0, -1);
-      yield* t.say('truonglang', 'Nền nhà rung. Con này lớn hơn mấy con trước.');
-      const m = d.chief('hucchua', P.ra0.x + 120, P.ra0.y, null, 1); m.spare = true;
-      t.goal('Bọ Húc Chúa! Dụ nó húc vào đá, vào bẫy'); d.rest(d.rooms[0], 'Sân Đình');
+      yield* t.say('truonglang', 'Nền nhà rung. Con này lớn hơn mấy con trước.', 'Nó vô tới nhà chung là sập. Ra bìa rừng chặn nó, tôi kêu người chặn đường phía sau.');
+      for (const q of jobs) q.main = false;   // nobody stays behind to mend a fence
+      t.goal('Ra Rìa Rừng Tây, chặn nó ở ngoài làng', P.ra0); yield* t.until(() => t.heroes().some(h => h.alive && d.within(h)));
+      yield* t.seal('truonglang', 'Đẩy xe ra chặn đường! Không cho nó vô làng!'); d.onWipe = () => t.bark('truonglang', 'Kéo được mấy người về rồi. Nó chưa đi đâu, đỡ đau thì ra lại.'.replace('mấy người', t.many > 1 ? 'mấy người' : 'cậu'));
+      const m = d.chief('hucchua', P.ra0.x - 420, P.ra0.y, null, 1); m.spare = true;
+      t.goal('Bọ Húc Chúa! Dụ nó húc vào đá, vào bẫy');
       t.also((function* () { yield* t.wait(15); if (!m.yielded) t.bark('beti', 'Đừng đánh nó mạnh quá! Nó đang tìm cái gì đó!'); })());
-      yield* t.until(() => m.yielded || m.gone);
+      yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
       const at = {x: m.p.x, y: m.p.y}; d.remove(m); beast(t, 'huc', at.x, at.y, {scale: 3, name: 'Bọ Húc Chúa'});
-      const con = beast(t, 'huc', P.dinh.x, P.dinh.y + 20, {scale: 0.8, name: 'Bọ Húc Con', speed: 150});
+      const con = beast(t, 'huc', P.ngoaicong.x + 40, P.ngoaicong.y + 30, {scale: 0.8, name: 'Bọ Húc Con', speed: 210}); ti.x = P.ngoaicong.x; ti.y = P.ngoaicong.y; ti.pace = 210; ti.follow = null;
+      ti.to = {x: at.x + 90, y: at.y + 50}; con.to = {x: at.x + 60, y: at.y + 40}; yield* t.wait(1.6);
       yield* t.say('beti', 'Con xin lỗi. Nó tìm con này. Con thấy bị phỏng chân nên giấu trong nhà.');
-      ti.to = {x: at.x + 90, y: at.y + 50}; con.to = {x: at.x + 60, y: at.y + 40}; yield* t.until(() => !con.to, 9);
+      yield* t.until(() => !con.to, 9);
       yield* t.say('thurung', 'Ụt ịt!');
       yield* t.say('truonglang', 'Vậy là đêm nào nó cũng chạy ngang làng để tìm con.');
       yield* morning(); yield* torch(); hang();
@@ -544,7 +558,7 @@
     for (const [n, from] of posts) d.guard(beats[n], from);
     // Everybody down: they think it is over, and go back to their rounds. A new try is a quiet one.
     d.onWipe = () => {
-      if (d.over) return;
+      if (d.over) { if (so.burn) t.bark('linh', 'Tụi tôi mở cổng cho rồi. Vào lại đi, còn mỗi ông Đội Trưởng.'); else t.bark('baho', 'Cuốn sổ còn trong tay {nó|chúng nó}! Mở cổng, lôi vào đây!'); return; }
       for (const m of [...d.mobs]) if (!m.calm) d.remove(m);
       d.later = []; d.waiting = []; for (const w of d.waves || []) w.left = 0;
       for (const [n, from] of posts) if (!d.mobs.some(m => m.round === beats[n]) && gap(beats[n][from], d.camp) > 420 && d.mobs.length < 9) d.guard(beats[n], from);
@@ -593,7 +607,8 @@
     const ho = t.folk('baho', P.lo.x + 150, P.lo.y - 30, {name: 'Bá Hộ'}); d.stealth = false; d.over = true;
     const quiet = !d.alarmed && d.s.dg.flags >= flags0; for (const m of [...d.mobs]) d.remove(m); d.eyes.length = 0; d.waiting = []; d.later = []; d.waves = []; d.s.marks = [];
     const row = Array.from({length: 8}, (_, n) => t.folk('linh', P.lo.x + Math.cos(n / 8 * TAU + 0.2) * 250, P.lo.y + Math.sin(n / 8 * TAU + 0.2) * 118, {sheet: 'm', kind: 'linh', a: n / 8 * TAU + 0.2 + Math.PI, name: ''}));
-    pot.lit = 1; d.e.emit('dem', P.lo, -1, 'CẢ SÂN SÁNG ĐÈN'); d.rest({x: P.lo.x, y: P.lo.y + 70}, 'Sân Trước');
+    pot.lit = 1; d.e.emit('dem', P.lo, -1, 'CẢ SÂN SÁNG ĐÈN');
+    yield* t.seal('baho', 'Đóng cổng! Không cho đứa nào ra khỏi sân!');
     yield* t.say('baho', 'Đứng lại! Cuốn đó là của ta. Cả vùng này nợ ta, ghi hết trong đó!');
     const k = yield* t.ask('toi', 'Lính vây kín sân. Lò than cháy ngay trước mặt. Cuốn sổ nằm trong tay {bạn|mấy bạn}.', [{t: 'Ném sổ vào lò', s: 'Đốt trước mặt lính'}, {t: 'Ôm sổ xông ra cổng', s: 'Về Hội trả lại cho từng người'}]);
     if (k === 0) {
@@ -602,9 +617,9 @@
       yield* t.say('linh', 'Cháy rồi thì tôi hết nợ. Vậy tôi về nhà ăn cơm được chưa?');
       row.forEach((f, n) => { f.act = 'vui'; if (n < 3) d.bite(f, {dmg: 13, every: 1.2, range: 420, reach: 60, speed: 170}); });
       yield* t.say('baho', 'Đội Trưởng! Bắt {nó|chúng nó}! Ta trả ngươi gấp đôi!');
-      const m = d.chief('truong', P.lo.x + 220, P.lo.y - 40, {name: 'Đội Trưởng Gác', title: 'Người duy nhất có lương'}, 1.25);
+      const m = d.chief('truong', P.lo.x + 260, P.lo.y - 40, {name: 'Đội Trưởng Gác', title: 'Người duy nhất có lương'}, 1.25);
       t.goal('Hạ Đội Trưởng Gác. Lính cũ đứng về phe {bạn|mấy bạn}');
-      yield* t.until(() => m.gone); ho.act = 'so';
+      yield* t.until(() => m.gone); d.unlock(); ho.act = 'so';
       yield* t.wait(0.6); yield* t.say('baho', 'Không có sổ thì làm sao ta biết ai nợ ta?'); yield* t.say('linh', 'Không ai nợ ông hết. Tụi tôi về ăn cơm đây.');
       done('Cả vùng ngủ dậy không còn nợ ai. Mười ba người lính về nhà ăn cơm. Con mèo của Cô Mận được đi lại tự do.', 'dot');
     } else {
@@ -612,8 +627,8 @@
       row.forEach(f => t.gone(f));
       let w = d.wave(['linh', 'linh', 'linh', 'linh', 'linh'], P.lo, {lo: 170, hi: 260, gap: 0.12});
       const m = d.chief('truong', P.ra.x - 190, P.ra.y - 30, {name: 'Đội Trưởng Gác', title: 'Chặn ngay cổng'}, 1.1);
-      t.goal('Đánh mở đường ra cổng'); yield* t.wait(8); const w2 = d.wave(['linh', 'linh', 'linh'], P.lo, {lo: 120, hi: 300}); yield* t.until(() => m.gone);
-      t.goal('Dọn nốt lính canh'); yield* t.clear(w, w2); ho.act = 'so';
+      t.goal('Hạ Đội Trưởng, lấy chìa mở cổng'); yield* t.wait(8); const w2 = d.wave(['linh', 'linh', 'linh'], P.lo, {lo: 120, hi: 300}); yield* t.until(() => m.gone);
+      t.goal('Dọn nốt lính canh'); yield* t.clear(w, w2); d.unlock(); ho.act = 'so';
       yield* t.say('baho', 'Trả đây! {Ngươi|Các ngươi} muốn bao nhiêu? Ta cho vay!');
       done('Cuốn sổ nằm trên bàn Cô Mận. Mỗi ngày một người tới, tự tay xé trang của mình. Người xé đầu tiên là Cô Mận.', 'mang');
     }
@@ -670,12 +685,13 @@
     t.goal('Ra Mặt Gương', P.san); yield* t.arrive(P.san, 330);
     if (t.many > 1) yield* t.say('ban', '{N} cái bóng nhập lại làm một rồi.');
     yield* t.say('bong', '{Tôi|Tụi tôi} đi sau lưng {bạn từ lúc bạn|mấy bạn từ lúc mấy bạn} mới biết đi.', '{Bạn đi đâu tôi|Mấy bạn đi đâu tụi tôi} đi đó. Chưa ai hỏi {tôi|tụi tôi} muốn đi đâu.');
+    yield* t.seal('bong', 'Gương khép lại rồi. Gặp {tôi|tụi tôi} xong mới về được.'); d.onWipe = () => t.bark('manx', 'Đứng dậy được không? Gương còn mở, {bóng của bạn|cái bóng} vẫn đứng đó chờ.');
     // It wears the face of everybody in turn (trek.js: bongchu), and fights the way that face does.
     const m = d.chief('bongchu', P.guong.x - 60, P.guong.y + 90, null, 1); m.p.hero = mine(); m.faces = t.party.map(p => p.tankId); m.spare = true;
     if (t.many > 1) t.note('Nó mang mặt ai thì đánh y như người đó');
     t.goal(k ? 'Đánh bại {bóng của bạn|cái bóng chung}. Mỗi lần Mận đọc tên nó là nó khựng lại' : 'Đánh bại {bóng của bạn|cái bóng chung}, che cho Mận');
     if (k) t.also((function* () { while (!m.yielded && !m.gone) { yield* t.wait(roll(9, 12)); if (m.yielded || m.gone) return; t.bark('manx', pick(['Nhiệm vụ của ngày hôm nay. Người nhận: Bóng.', 'Bóng, cấp S. Có người chọn bạn rồi.', 'Tôi đọc tên bạn đây. Bóng!'])); yield* t.wait(0.8); if (!m.gone) { d.crack(m, 30, true); d.e.damage(m.slot, -1, 30, {base: true}); } } })());
-    yield* t.until(() => m.yielded || m.gone);
+    yield* t.until(() => m.yielded || m.gone); d.unlock(); d.onWipe = null;
     const at = {x: m.p.x, y: m.p.y}, hero = m.p.hero || mine(); d.remove(m); d.things('guong')[0].crack = 1; const bong = t.folk('bong', at.x, at.y, {sheet: 'h', kind: hero, shade: true, name: 'Bóng Của Bạn'}); safe = null; t.v.bars = [];
     t.note(''); yield* t.wait(0.8);
     yield* t.say('bong', 'Lần đầu có người đọc tên {tôi|tụi tôi}.', '{Bạn|Mấy bạn} về đi. {Tôi|Tụi tôi} không chặn nữa.');

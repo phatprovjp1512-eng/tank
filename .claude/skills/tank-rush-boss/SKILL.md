@@ -47,6 +47,7 @@ Sáu trùm, mỗi tầng hai con, mỗi lượt gặp ba. Luật ở `dist/bosse
 - Trùm chưa dùng điểm yếu của nó thì phải dùng sớm: `this.swear('hut')` bảo đảm đòn đó xuất hiện trong mỗi giai đoạn.
 - Không phép thuật, không chép trùm của game khác, tên tiếng Việt, đồ vật có thật.
 - Chơi một mình phải thắng được. Đội bốn người không được đứng yên bắn mà thắng.
+- Đánh trong khu khoá kín, ở hầm lẫn ở ngoài đất (`tank-rush-guild` mục 5c). Đòn nào cũng phải né được **bên trong** khu đó: thêm đòn rộng thì thử ở sân nhỏ nhất.
 
 ## 4. Thêm một trùm
 

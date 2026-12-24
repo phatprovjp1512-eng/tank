@@ -13,7 +13,7 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 - Có người đứng ở bàn đọc việc; việc hiện ra theo cấp. Cổng: B xanh lá, A xanh dương, S đỏ, bí mật tím.
 - Số người tối thiểu: B 1 (việc đơn giản: hộ tống, tìm đồ…), A 2, S 4. Thiếu người thì chưa đi. Tối đa 8 (`Quests.PARTY`). Số đó phải **có lý do trong chuyến**: mỗi chuyến A, S có truyện có đoạn mỗi người một chỗ cùng lúc.
 - Truyện phải đúng với đúng số người đang đi (mục 5b), và mọi việc dính vào nhau (`prototypes/hoi-tho-san/truyen/the-gioi.md`).
-- Trùm ở đất mở: không cửa khoá, không đợt quái theo phòng. Chỉ Xuống Tận Đáy giữ lối cũ.
+- Đường đi thì mở, **chỗ đánh trùm thì khoá**: trùm nào cũng đánh trong một khu kín, không ai chạy ra được, trùm cũng không. Phải có người trong truyện khoá nó, và có lý do (mục 5c). Không đợt quái theo phòng; chỉ Xuống Tận Đáy giữ lối đó.
 - Không phép thuật cho tướng. Không chép nhân vật, tên, hình của game khác; không ghi tên game khác trong game.
 - Hình phải có chất liệu, không "nhựa": `tank-rush-material`.
 
@@ -35,7 +35,7 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 | `flight.js`, `flight-art.js` | Chuyến Bay 07 (việc `dao`): bốn chương, ba bản đồ, trùm Người Soát Vé, hình |
 | `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
 | `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
-| `hunt.js` | Đi săn: quái ngủ, đi bầy, trùm đi lại, để dấu, bỏ chạy, về hang |
+| `hunt.js` | Đi săn: quái ngủ, đi bầy, dấu vết dẫn tới ổ trùm. Luật sàn đấu khoá kín cho mọi chuyến (mục 5c) |
 | `squads.js` | Đảo chơi theo năm đội (đội mình 4–8 người): nhảy chung, pháo hiệu gọi về, xếp hạng đội |
 | `land.js`, `places.js` | Vùng đất. `places.js` vẽ tay từng nơi, đặt tên điểm trong `points`; kịch bản đọc `d.pt.<tên>` |
 | `trek-art.js`, `hunt-art.js`, `light-art.js` | Hình |
@@ -95,7 +95,46 @@ Không lồng được: trong `{…\|…}` không có `{n}`; cần thì ghép b�
 
 **Nhớ việc đã làm.** `t.past('nhot')` trả về lựa chọn lần đó (hay `''`), theo hành trình của chủ phòng. Chỉ để **thêm** một câu. Việc săn thì khai `back: ['nhot', 'ban', 'câu']` trong `hunts.js`. Giấy tím: `yield* t.purple('câu ở mặt trước')`, mặt sau tự nối theo số mảnh đã có.
 
+## 5c. Sàn đấu trùm
+
+Chủ dự án muốn: đánh trùm là bị nhốt trong một vùng, cửa khoá hết, không chạy loạn; và truyện phải giải thích được vì sao. Cướp biển thì chỉ đánh trên chiếc tàu đó.
+
+| Chuyến | Chỗ đánh | Ai khoá, khoá bằng gì | Vì sao |
+| --- | --- | --- | --- |
+| `tau` | tàu Cá Nóc | Phó Nhì (hay Cá Nóc) cho rút ván | tấm bản đồ không được rời tàu; dưới là biển |
+| `nhot` | Cung Vua Nhớt | Lão Nấu Mứt, hay chính Vua Nhớt, tuỳ câu trả lời | sổng một con là thiếu một hũ / chưa trả con thì chưa được ra |
+| `xe` | Bến Đá | Khách Áo Xám sai khoá cổng bến | giữ con nghê lại; Nghê Mẹ nhảy qua cổng, thế là bị nhốt chung |
+| `lang` | Rìa Rừng Tây | Trưởng Làng đẩy xe chặn đường | không cho nó vô làng. Đội ở ngoài với nó |
+| `phu` | Sân Trước | Bá Hộ sai đóng cổng | đang cầm cuốn sổ nợ trên tay |
+| `guong` | Mặt Gương | gương khép | gặp cái bóng của mình xong mới về được |
+| `dao` chương 4 | Chân Tháp | Người Soát Vé hạ thanh chắn số 4 | "Cửa đã đóng. Mời quý khách ổn định chỗ ngồi." |
+| `vua` | Vũng Nhớt Lớn | Vua Nhớt nhả nhớt bít lối | bầy con đang ở ngoài, không cho chạy vào |
+| `nhen` | Vòm Tơ | Bà Chúa Tơ giăng tơ | để hở là sương vào chỗ dê ngủ |
+| `cua` | Bãi Đá Rỗng | cua kéo đá bít cửa | nó đang kiếm chỗ ở, như con ốc đóng nắp |
+| `lo` | Lò Không Tắt | cát chảy thành kính | ông nóng quá, nguội xuống thì mới ra được |
+| `nghe` | Sân Cổng Đổ | Nghê Đá dựng cổng lại | đã vào thì trả lời xong mới được ra |
+| `tuong` | Sân Đền | Tướng Quân đóng cổng đền | không để thứ ở dưới theo ai ra ngoài |
+
+**Luật** (`hunt.js`, từ `arm` tới `stepRing`; `trek.js` thêm người đi theo):
+
+- `plan.ring = {doors, at, out, look}` do `land.js` hay `places.js` khai: số cửa trong `plan.doors`, giữa sân, chỗ đứng trước cửa. Vẽ tay thì `Board.yard(...)` rào sẵn một sân hai lớp đá.
+- Trong chuyến có truyện: `yield* t.seal('ai', 'câu')`. Người đầu tiên vào thì chờ người tới trễ, tối đa `HUNT.late` (8 giây), rồi khoá và kéo ai còn ngoài vào. Đi săn thì khoá ngay lúc trùm thấy mình; câu giải thích nằm ở `shut` trong `hunts.js`.
+- Đang khoá thì mọi ô ngoài sân coi như tường (`cells`): không ai đi, nhảy, đáp hay hiện ra ở đó được. Lỡ văng ra thì được kéo vào.
+- Cả đội gục: cửa mở, dậy ngay trước cửa, trùm về giữa sân chờ và giữ số máu còn lại (hồi 10 %). Vào lại thì khoá lại. `d.onWipe` để ai đó nói một câu.
+- Hạ xong: `d.unlock()`. Trùm chịu thua chứ không chết thì kịch bản phải tự gọi.
+- Đất có thể đổi trước khi khoá (tàu cập vào, cổng mở): `lock` đo lại sân mỗi lần.
+
+**Hình** (`GATES` trong `hunt-art.js`, tranh ở `assets/art-src/chuyen-di/gates.py`): cửa mọc lên từ đất trong nửa giây, một dòng chữ, bụi và tiếng riêng. Máy quay không ra khỏi sân, bản đồ nhỏ phóng vào sân, cửa tô đỏ. Sân mới cần: một hàng trong `GATES`, hai hình `chan_<look>0/1`.
+
+Sân đi săn rộng khoảng 21 × 13 ô: đứng giữa thì thấy gần hết, vẫn đủ chỗ né. Nhỏ hơn 100 ô là chật với đội tám người.
+
 ## 6. Đo và xem
+
+```bash
+node tests/arenas.cjs
+```
+
+Mọi sàn đấu: 180 vùng đất ngẫu nhiên có đúng một lối vào và bít được; luật chờ, kéo vào, gục, vào lại; rồi từng chuyến do bot chơi, không ai và không con gì ra ngoài lúc khoá. Dưới một phút. `node tests/arenas.cjs lang:4:1` cho một chuyến (việc:số người:lựa chọn).
 
 ```bash
 node tests/ties.cjs
@@ -122,7 +161,7 @@ node .claude/skills/tank-rush-guild/scripts/check-places.cjs
 Mọi điểm có tên có đi tới được không. Sáu điểm bên kia sông ở Xứ Nhớt phải nhảy nấm nên luôn bị nêu tên.
 
 ```bash
-node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs /tmp/hoi board portal:tau trip:tau:open,ask,60,end
+node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs /tmp/hoi board portal:tau trip:tau:open,ask,60,end trip:vua:1,+cua,+khoa
 ```
 
 Chụp qua nút thật. `PARTY=8` cho đội tám, cảnh `ties` là Sổ mối nối. `--phone`, `--tall` cho điện thoại. `--bare` chỉ chụp khung cảnh, gấp đôi cỡ, không chữ và bảng, để làm tranh minh hoạ. Trong danh sách: `~chữ` là dừng khi có ai nói câu đó, `@tên` đưa cả đội tới một điểm của bản đồ, `^chữ` đưa cả đội tới chỗ có nút mang chữ đó (các chỗ khác đóng lại). Nhớ `bundle.cjs` trước: chụp từ `releases/Tank-Rush.html`. Câu không bao giờ tới thì chụp trang kết quả.

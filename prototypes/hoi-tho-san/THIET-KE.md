@@ -63,7 +63,25 @@ Luật của đoạn này (`*together` trong `dist/tale.js`): đứng đủ thì
 - Lời nói chặn màn hình chỉ có ở lúc an toàn; đang đánh thì chỉ nói vọng, không dừng tay.
 - Mỗi chuyến một chỗ ngoặt và một lựa chọn. Không có lựa chọn đúng: chọn gì cũng được một thứ, mất một thứ.
 - Gục hết thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu.
-- Đất mở của các chuyến săn giữ luật cũ: không cửa khoá, không đợt quái; trùm đi lại, để dấu chân, đau thì bỏ chạy.
+- Đất mở của các chuyến săn: không đợt quái, trùm để dấu chân dẫn tới ổ của nó.
+
+## Đánh trùm thì khoá cửa
+
+Bản đầu cho trùm đi khắp vùng đất và bỏ chạy khi đau. Chủ dự án không thích: "chạy loạn". Từ 24/12/2026 trùm nào cũng đánh trong một khu kín.
+
+Lấy gì ở các game lớn (chỉ lấy cách làm, không lấy hình, tên hay trùm):
+
+| Cách làm | Ở đây |
+| --- | --- |
+| Vào phòng trùm là cửa sập, thắng hoặc thua mới mở | y vậy, cho cả 13 chuyến có trùm |
+| Lồng chỉ hạ xuống sau khi người chơi đã nhận lời thách đấu | đi săn thì khoá lúc trùm thấy mình, không khoá lúc còn rình; vẫn đánh lén được |
+| Thua thì sống lại gần phòng trùm, khỏi đi bộ lại | dậy ngay trước cửa, trùm chờ ở giữa sân |
+| Chơi chung thì chờ đủ người rồi mới đóng | chờ tối đa 8 giây, rồi kéo người tới trễ vào |
+| Cửa khoá mà thế giới không giải thích thì người chơi bực | mỗi chỗ có người khoá và một lý do trong truyện |
+
+Bảng từng chỗ: ai khoá, khoá bằng gì, vì sao: `.claude/skills/tank-rush-guild/SKILL.md` mục 5c.
+
+Đã đo bằng bot, trước và sau khi có sàn đấu, 12 việc × đội 1, 2, 4 người × 6 lượt: thắng 210/216 rồi 209/216, số cờ hồi sinh còn lại 447 rồi 455. Độ khó không đổi, chuyến săn ngắn đi khoảng 50 giây vì hết cảnh đuổi theo. Trong 7 lượt thua sau khi đổi có 3 lượt là đồng đội máy đứng kẹt ở Làng Dưới; đã sửa.
 
 ## Giữ nếu
 

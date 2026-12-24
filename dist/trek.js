@@ -306,7 +306,7 @@
     draw() { return Land.make(this.quest.land); }
     begin(plan) {
       const s = this.s;
-      this.blocked = null; this.noise = this.heroes.map(() => 0);
+      this.blocked = null; this.ring = null; this.noise = this.heroes.map(() => 0);
       Object.assign(this, {packs: [], traps: [], tracks: [], spots: [], wards: [], pads: [], eyes: [], bites: [], boss: null, stealth: false, alarmed: false, seenAt: 0});
       Dungeon.prototype.begin.call(this, plan);
       const dg = s.dg;
@@ -316,26 +316,25 @@
       this.camp = this.rooms.find(r => r.k === 'start');
       this.pt = plan.at;
       this.ghost = {slot: -1, power: 1, r: 20, gone: false, leader: '', def: {}, p: {x: 0, y: 0}};   // whoever fires from off the board
-      dg.hunt = {quest: this.quest.id, boss: '', trek: true, clue: 0, known: false, met: false, dark: 0, task: '', where: '', place: '', x: 0, y: 0, tracks: this.tracks, traps: this.traps, spots: this.spots, camp: null, lair: null, sneaks: 0, returns: dg.flags};
+      dg.hunt = {quest: this.quest.id, boss: '', trek: true, clue: 0, known: false, met: false, dark: 0, task: '', where: '', place: '', x: 0, y: 0, tracks: this.tracks, traps: this.traps, spots: this.spots, camp: null, lair: null, sneaks: 0, returns: dg.flags, ring: null};
       dg.trek = {things: [], wards: this.wards, pads: this.pads, eyes: this.eyes, ships: [], rest: {x: this.camp.x, y: this.camp.y}};
       dg.shut = '1'.repeat(plan.doors.length);
-      Dungeon.sync(s);
+      if (plan.ring && !plan.ring.told) this.bolt(plan.ring.doors, false);   // the arena stands open until its fight; every other door is the story's (told)
+      this.arm(plan.ring); Dungeon.sync(s);
       dg.room = 0; dg.seen = this.rooms.map((r, n) => n ? '0' : '3').join('');
     }
     get v() { return this.t?.v; }
     shout(who, text) { this.t?.bark(who, text); }
 
     // ---- The ground
-    cells() {
-      const key = this.s.dg.gone + this.s.dg.shut + (this.s.terrain === this.drawn ? '' : '!');
-      if (this.blocked && this.blockedKey2 === key) return this.blocked;
-      this.blocked = null; this.drawn = this.s.terrain; this.blockedKey2 = this.s.dg.gone + this.s.dg.shut;
-      const b = super.cells(), t = this.s.terrain, dry = this.plan.dry;
-      if (dry) for (let i = 0; i < b.length; i++) if (dry.includes(t[i])) b[i] = 1;
-      this.plan.doors.forEach((d, k) => { if (this.s.dg.shut[k] === '1') for (let y = Math.floor(d.y / T); y < (d.y + d.h) / T; y++) for (let x = Math.floor(d.x / T); x < (d.x + d.w) / T; x++) b[x + y * COLS] = 1; });
-      this.roomyKey = null;
-      return b;
+    gather(dt) { const all = super.gather(dt); this.t?.note(all ? '' : this.ring.text); return all; }
+    lock() {
+      if (!super.lock()) return false;
+      // Whoever walks behind somebody comes in with them.
+      for (const f of this.v?.folk || []) if (f.follow && !this.within(f)) { const q = this.openNear(this.closest(this.ring.door), 0, 110) || this.closest(this.ring.door); f.x = q.x; f.y = q.y; }
+      return true;
     }
+    unlock() { if (this.ring?.text) this.t?.note(''); super.unlock(); }
     // Change the letters of some cells: a ship arrives, a plank falls.
     relay(list, ch) { const t = [...this.s.terrain]; for (const i of list) t[i] = ch; this.s.terrain = t.join(''); this.blocked = null; }
     unbolt(k, shut = false) { const dg = this.s.dg, l = [...dg.shut]; l[k] = shut ? '1' : '0'; dg.shut = l.join(''); Dungeon.sync(this.s); this.blocked = null; }
@@ -414,6 +413,7 @@
             const m = this.spawn(kind, q.x, q.y, k === 0 && o.leader ? o.leader : '');
             if (!m) return;
             m.hot = true; m.prey = o.prey || null; out.mobs.push(m);
+            if (this.ring?.again) this.lurk(m);   // the party is still outside
             if (o.hero) m.p.hero = o.hero[k % o.hero.length];
             o.each?.(m, k);
           }});
@@ -431,6 +431,7 @@
       if (big) { this.boss = m; this.s.dg.boss = m.slot; this.s.dg.poise = 100; this.s.dg.stage = 1; this.duel ||= {start: this.clock, falls: 0, hits: 0}; }
       this.s.dg.intro = {t: big ? 1.9 : 1.6, name: alias?.name || def.name, title: alias?.title || def.title || '', k: kind, alias};
       this.e.emit('boss', m.p, -1);
+      if (this.ring?.again) this.lurk(m);
       return m;
     }
     spawn(kind, x, y, leader = '') { const m = super.spawn(kind, x, y, leader); if (m) { m.p.alias = null; m.p.hero = ''; m.hot = !!this.boss && !this.boss.gone; m.prey = null; m.spare = m.yielded = m.deaf = false; } return m; }
@@ -592,6 +593,7 @@
     }
     stepRooms(dt) {
       const s = this.s, dg = s.dg, up = this.standing();
+      this.stepRing(dt);
       for (const p of up) {
         if (p.hop) continue;
         if ((p.air === 'down' || p.air === 'drillDown') && !this.free(p.leapX, p.leapY)) { const q = this.closest({x: p.leapX, y: p.leapY}); if (q) { p.leapX = q.x; p.leapY = q.y; } }
@@ -603,9 +605,9 @@
         if (Math.abs(p.x - r.x) > (r.x1 - r.x0) * T * 0.5 || Math.abs(p.y - r.y) > (r.y1 - r.y0) * T * 0.5) return;
         if (!r.visited) { r.visited = true; dg.cleared++; dg.seen = this.rooms.map(q => q.visited ? '3' : '0').join(''); this.e.emit('timra', {x: r.x, y: r.y}, -1, r.name); }
       });
-      dg.hunt.task = this.v?.goal || '';
+      dg.hunt.task = this.task();
     }
-    task() { return this.v?.goal || ''; }
+    task() { return this.ring?.text || this.v?.goal || ''; }
     shell(x, y, r = 70, t = 1.3, amount = 16) { this.ghost.power = this.anger; this.lob(this.ghost, x, y, r, t, amount, () => this.e.emit('boom', {x, y}, -1, '')); }
     openGate(at) { const q = this.inside(at.x, at.y, 40); this.s.dg.stairs = {x: q.x, y: q.y, p: 0}; this.e.emit('mocong2', q, -1); }
     fail(text) { if (this.s.dg.result) return; this.t?.end(text, 'thua'); this.finish('thua'); }
@@ -655,6 +657,7 @@
     // What a party without a player walks to: whatever the story points at.
     errand(p) {
       if (this.s.dg.stairs) return this.s.dg.stairs;
+      if (this.ring?.again) return this.ring.at;
       const v = this.v; if (!v) return null;
       const foe = this.mobs.filter(m => m.hot && !m.calm && !m.yielded && !m.deaf).sort((a, b) => gap(a.p, p) - gap(b.p, p))[0];
       if (foe && gap(foe.p, p) < 1600) return foe.p;

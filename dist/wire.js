@@ -35,7 +35,7 @@
       out.folk = v.folk.flatMap(f => { const id = idOf(f); out['f' + id] = plain(f, 'x', 'y', 'a', 't', 'jump', 'speed', 'pace', 'near', 'id', 'legs'); return [id, n0(f.x), n0(f.y), n0((f.a || 0) * 100), n0((f.jump || 0) * 100)]; });
     }
     if (h) {
-      out.hunt = {quest: h.quest, boss: h.boss, trek: !!h.trek, clue: h.clue, known: !!h.known, met: !!h.met, dark: n2(h.dark), task: h.task || '', where: h.where || '', place: h.place || '', x: n0(h.x), y: n0(h.y), sneaks: h.sneaks || 0, returns: h.returns || 0, camp: at(h.camp), lair: at(h.lair), gate: at(h.gate)};
+      out.hunt = {quest: h.quest, boss: h.boss, trek: !!h.trek, clue: h.clue, known: !!h.known, met: !!h.met, dark: n2(h.dark), task: h.task || '', where: h.where || '', place: h.place || '', x: n0(h.x), y: n0(h.y), sneaks: h.sneaks || 0, returns: h.returns || 0, camp: at(h.camp), lair: at(h.lair), gate: at(h.gate), ring: h.ring || null};
       out.tracks = h.tracks.flatMap(q => [n0(q[0]), n0(q[1]), n0(q[2] * 100), n0(q[3] * 10), q[4] ? 1 : 0, q[5] ? 1 : 0]);
       out.traps = h.traps.flatMap(q => [n0(q.x), n0(q.y), Math.ceil(q.off || 0)]);
       out.finds = h.spots.map(q => plain(q));
@@ -115,7 +115,7 @@
     bars: v => list(v, 6, q => ({name: str(q[0], 40), v: num(q[1], 0, 1), color: tint(q[2])})),
     extra: v => list(v, 12, q => ({text: str(q[0], 80), dong: num(q[1], 0, 100)})),
     folk: v => flat(v, 5, 60),
-    hunt: v => ({quest: globalThis.Quests.get(v.quest) ? v.quest : bad(), boss: v.boss === '' || Dungeon.MOBS[v.boss] ? v.boss : bad(), trek: flag(v.trek), clue: whole(v.clue, 0, 99), known: flag(v.known), met: flag(v.met), dark: num(v.dark, 0, 1.2), task: str(v.task, 200), where: word(v.where), place: str(v.place, 40), x: num(v.x), y: num(v.y), sneaks: whole(v.sneaks, 0, 999), returns: whole(v.returns, 0, 99), camp: spot(v.camp), lair: spot(v.lair), gate: spot(v.gate)}),
+    hunt: v => ({quest: globalThis.Quests.get(v.quest) ? v.quest : bad(), boss: v.boss === '' || Dungeon.MOBS[v.boss] ? v.boss : bad(), trek: flag(v.trek), clue: whole(v.clue, 0, 99), known: flag(v.known), met: flag(v.met), dark: num(v.dark, 0, 1.2), task: str(v.task, 200), where: word(v.where), place: str(v.place, 40), x: num(v.x), y: num(v.y), sneaks: whole(v.sneaks, 0, 999), returns: whole(v.returns, 0, 99), camp: spot(v.camp), lair: spot(v.lair), gate: spot(v.gate), ring: v.ring && (q => q.length === 4 ? q : bad())(list(v.ring, 4, n => whole(n, 0, 200)))}),
     tracks: v => flat(v, 6, 120).map(([x, y, a, t, run, read]) => [x, y, a / 100, t / 10, run, read]),
     traps: v => flat(v, 3, 40).map(([x, y, off]) => ({x, y, off})),
     finds: v => list(v, 40, placed),

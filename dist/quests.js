@@ -16,7 +16,7 @@
   const KINDS = {hunt: 'Săn trùm', trek: 'Chuyến kể', dungeon: 'Hầm ngục', drop: 'Sinh tồn'};
   // say: how Cô Mận reads it out. type: the words on the seal. todo: three lines on the card.
   const hunt = (id, rank, star, land, boss, title, from, say, text, hint) => ({id, kind: 'hunt', rank, star, land, boss, title, from, say, text, hint, type: 'Săn trùm', time: '4–8 phút',
-    todo: ['Tìm 3 dấu vết để biết nó ở đâu', 'Đánh lén lúc nó ngủ hay uống nước', 'Nó chạy thì đuổi, dụ nó giẫm bẫy']});
+    todo: ['Tìm 3 dấu vết để biết ổ của nó', 'Vào ổ thật khẽ, đánh lén lúc nó ngủ', 'Nó bít lối ra rồi thì dụ nó giẫm bẫy']});
   const LIST = [
     {id: 'nhot', kind: 'trek', rank: 'B', star: 1, land: 'nhot', title: 'Nhớt Con Lạc Mẹ', from: 'Một con nhớt con', type: 'Thế giới lạ', time: '5 phút', face: ['t', 'nhotcon'],
       say: 'Sáng mở cửa đã thấy một con nhớt con ngồi trên bàn, ướt hết sổ. Nó lạc mẹ, cần người đưa về Xứ Nhớt.', text: 'Xứ Nhớt nằm bên kia hồ mứt. Gần đây dân ở đó mất tích dần, chưa ai biết vì sao.', hint: 'Hai con nhớt đứng gần nhau sẽ gộp làm một. Phải tách chúng ra.',
@@ -33,7 +33,7 @@
     {id: 'vit', kind: 'trek', rank: 'B', star: 1, land: 'dong', title: 'Sáu Con Vịt Con', from: 'Bé Tí', type: 'Dắt đàn', time: '4 phút', face: ['t', 'vit'],
       say: 'Chuồng vịt nhà Bé Tí mở toang, sáu con vịt con chạy hết ra đồng. Phải tìm về trước khi tối.', text: 'Vịt con nghe động là chui vào bụi. Đứng yên nghe tiếng cạp cạp thì biết nó ở đâu. Con nào thấy bạn thì tự đi theo.', hint: 'Vịt sợ quái. Dẹp quái trước rồi hãy dắt đàn đi qua.',
       todo: ['Nghe tiếng cạp cạp, tìm đủ sáu con', 'Đi trước cho cả đàn theo sau', 'Dắt về chuồng, đếm lại cho đủ']},
-    hunt('vua', 'A', 2, 'rung', 'vua', 'Con Nhớt Nuốt Xe Hàng', 'Bà Hai Chủ Quán', 'Bà Hai mất ba xe gạo trong rừng. Không thấy xác xe, chỉ thấy vệt nhớt.', 'Ba xe gạo đi qua rừng, không xe nào ra. Trên đường có vệt nhớt to bằng cái ao.', 'Nó hay ra hồ uống nước.'),
+    hunt('vua', 'A', 2, 'rung', 'vua', 'Con Nhớt Nuốt Xe Hàng', 'Bà Hai Chủ Quán', 'Bà Hai mất ba xe gạo trong rừng. Không thấy xác xe, chỉ thấy vệt nhớt.', 'Ba xe gạo đi qua rừng, không xe nào ra. Trên đường có vệt nhớt to bằng cái ao.', 'Nó nhảy lên cao thì nhìn bóng dưới đất mà né.'),
     hunt('nhen', 'A', 2, 'rung', 'nhenchua', 'Tơ Giăng Kín Lối', 'Thằng Bé Chăn Thú', 'Thằng Bé lùa mười hai con dê đi ăn, về không còn con nào. Nó nói trên cây toàn tơ.', 'Đàn dê chui vào bụi rồi không về. Trên cây toàn tơ.', 'Lúc bà ta treo mình, phá hết chốt tơ dưới đất.'),
     hunt('cua', 'A', 2, 'dam', 'cua', 'Tiếng Động Dưới Đầm', 'Cụ Rùa', 'Cụ Rùa báo dưới đầm có thứ gì húc vỡ đá, đêm nào cũng nghe. Cụ xin cái mai của nó.', 'Đêm nào cũng có thứ gì đi ngang đầm, sáng ra đá vỡ tan. Mai nó đẹp, đem về cho ta.', 'Né cho nó đâm đầu vào đá.'),
     hunt('lo', 'A', 2, 'samac', 'lo', 'Ông Thợ Không Chịu Nguội', 'Cô Thợ Rèn', 'Cô Thợ Rèn nhờ tìm thầy cũ. Cô ấy dặn mang theo nước.', 'Ông là thầy cũ của tôi. Người ông nóng tới mức cháy cả đồng cát.', 'Lão đỏ rực thì dụ lão đạp xuống nước.'),

@@ -214,6 +214,9 @@
 
     // ---- People: they stand, walk, follow. Nothing hurts them.
     // sheet and kind: which picture; act: 'dung' | 'di' | 'vui' | 'so'.
+    // The fight with a boss is for one closed place (hunt.js: lock). Everybody comes in first, then the way out shuts
+    // and `who` says why. A party that falls wakes up in front of it and may go back in. d.unlock() when it is over.
+    *seal(who = '', line = '') { const d = this.d; if (!d?.ring) return; yield* this.until(() => d.gather(this.dt), 14); d.lock(); this.note(''); if (who) this.bark(who, line); }
     folk(id, x, y, o = {}) { const f = {id, x, y, a: 0, act: 'dung', speed: 92, to: null, line: null, follow: null, hop: 0, scale: 1, sheet: 'f', kind: id, name: '', shade: false, hide: false, t: Math.random() * 9, ...o}; this.v.folk.push(f); return f; }
     gone(f) { this.v.folk = this.v.folk.filter(o => o !== f); }
     *walk(f, x, y, speed = f.speed) { f.to = {x, y}; f.pace = speed; while (f.to) yield; }

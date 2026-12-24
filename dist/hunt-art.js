@@ -4,7 +4,7 @@
 'use strict';
 const {canvas, once, glyph, crown, sheetOf, INK, T, TAU, clamp} = Arena.dungeonKit, {MOBS} = Dungeon, P = Arena.prototype, old = {};
 const COLS = Land.COLS, ROWS = Land.ROWS;
-for (const k of ['dungeonStart', 'dungeonZoom', 'dungeonFocus', 'dungeonGround', 'dungeonActors', 'dungeonMob', 'dungeonLight', 'dungeonHud', 'dungeonStairs', 'dungeonArrows', 'dungeonMap', 'dungeonBurst', 'roomFloors', 'roomThings', 'areaBanner']) old[k] = P[k];
+for (const k of ['dungeonStart', 'dungeonZoom', 'dungeonFocus', 'dungeonGround', 'dungeonActors', 'dungeonMob', 'dungeonLight', 'dungeonHud', 'dungeonStairs', 'dungeonArrows', 'dungeonMap', 'dungeonBurst', 'dungeonGate', 'roomFloors', 'roomThings', 'areaBanner']) old[k] = P[k];
 // Only those who are awake count for the camera, the bars and the arrows.
 const awake = s => ({...s, players: s.players.map(p => p.tankId === 'mob' && p.mood ? {...p, alive: false} : p)});
 const night = s => clamp((s.dg.hunt.dark - 0.55) / 0.45, 0, 1), dusk = s => clamp(1 - Math.abs(s.dg.hunt.dark - 0.72) / 0.24, 0, 1);
@@ -61,7 +61,69 @@ swirl(c, x, y - 44, 36, 50, t, hues); c.restore();
   return word && {word, x, y: y - 136, color};
 }
 
+// ---- What shuts a boss's arena (assets/art-src/chuyen-di/gates.py) ------------------------------------------
+// nx, ny: how far apart they stand in a gate that runs across, or away from you. way: how they come: 'len' out of
+// the ground, 'phinh' swelling, 'lan' pushed in from the sides. post: what stands at both ends all day.
+// word, back: what is called out when it shuts and when it opens. noise: its sounds.
+const GATES = {
+  vua: {nx: 52, ny: 34, way: 'phinh', soft: 1, word: 'NHỚT BÍT LỐI RA', back: 'NHỚT TAN RỒI', noise: ['nuot', 'roi'], floor: ['#63b852', '#36894a'], bits: ['#9edc6c', '#63b852', '#dcf5a6']},
+  nhenchua: {nx: 46, ny: 32, way: 'len', word: 'TƠ GIĂNG KÍN LỐI RA', back: 'TƠ ĐỨT, LỐI RA TRỐNG', noise: ['xiu', 'vung'], floor: ['#d4d2de', '#aeabc0'], bits: ['#ffffff', '#d4d2de', '#aeabc0']},
+  cua: {nx: 58, ny: 36, way: 'lan', word: 'ĐÁ LẤP LỐI RA', back: 'ĐÁ DẠT RA RỒI', noise: ['hoada', 'dap'], floor: ['#47606a', '#2b3a4a'], bits: ['#a0b4ac', '#6e8a8c', '#47606a']},
+  lo: {nx: 46, ny: 42, way: 'len', glow: '#ff8a3a', word: 'CÁT CHẢY THÀNH KÍNH', back: 'KÍNH NGUỘI, VỠ RA RỒI', noise: ['xiu', 'da'], floor: ['#8a1c1c', '#3a0c16'], bits: ['#fdc850', '#f68a2a', '#fff6c4']},
+  nghe: {nx: 54, ny: 46, way: 'len', post: 'cong_tru', word: 'CỔNG ĐÁ DỰNG LẠI', back: 'CỔNG ĐÁ HẠ XUỐNG', noise: ['hoada', 'dap'], bits: ['#bcbbab', '#767680', '#53535f']},
+  tuongquan: {nx: 42, ny: 43, way: 'len', post: 'cong_tru', word: 'CỔNG ĐỀN ĐÓNG LẠI', back: 'CỔNG ĐỀN MỞ', noise: ['hoada', 'dap'], bits: ['#ecd68e', '#bcbbab', '#767680']},
+  nhot: {nx: 52, ny: 40, way: 'phinh', soft: 1, word: 'CỬA CUNG ĐÔNG LẠI', back: 'CỬA CUNG TAN RA', noise: ['nuot', 'roi'], floor: ['#d9607a', '#ab3450'], bits: ['#f09aa8', '#92d4e8', '#ffffff']},
+  xe: {nx: 40, ny: 40, way: 'len', post: 'chan_xep', word: 'CỔNG BẾN KHOÁ RỒI', back: 'CỔNG BẾN MỞ', noise: ['khoacua', 'cong'], bits: ['#a57d55', '#5b3c2b', '#c7a578']},
+  lang: {nx: 70, ny: 42, way: 'lan', word: 'XE ĐẨY CHẶN ĐƯỜNG VỀ LÀNG', back: 'XE ĐẨY DẠT RA', noise: ['thung', 'dap'], bits: ['#a57d55', '#5b3c2b', '#e2d6b8']},
+  phu: {nx: 42, ny: 43, way: 'len', post: 'chan_phup', word: 'CỔNG PHỦ ĐÓNG RỒI', back: 'CỔNG PHỦ MỞ', noise: ['cong', 'dap'], bits: ['#b4513e', '#ecd68e', '#55202c']},
+  guong: {nx: 52, ny: 42, way: 'len', glow: '#a9b8ff', word: 'GƯƠNG KHÉP LẠI', back: 'GƯƠNG MỞ RA', noise: ['manhmoi', 'da'], bits: ['#ffffff', '#b4c8e4', '#7e8cba']},
+  thaploa: {nx: 46, ny: 40, way: 'len', post: 'chan_thaploap', word: 'CỬA ĐÃ ĐÓNG', back: 'THANH CHẮN ĐÃ NÂNG', noise: ['chuongbao', 'khoacua'], bits: ['#faeabc', '#b4513e', '#ffffff']},
+  van: {word: 'VÁN ĐÃ RÚT', back: 'VÁN HẠ LẠI RỒI', noise: ['vung', 'thung'], bits: ['#b7874f', '#6b4428', '#dcb277']}
+};
+// The places of a gate: its feet, from the back to the front, and how early each one comes (the ends first).
+const gateRow = d => {
+  const g = GATES[d.look], flat = d.w > d.h, n = Math.max(2, Math.round((flat ? d.w / g.nx : d.h / g.ny)));
+  return Array.from({length: n}, (_, i) => ({
+    x: flat ? d.x + (i + .5) * d.w / n : d.x + d.w / 2 + (g.post ? 0 : i % 2 ? 5 : -5), y: flat ? d.y + d.h - 8 - (g.post ? 0 : i % 2 * 6) : d.y + (i + .8) * d.h / n,
+    k: i % 2, late: 1 - Math.abs(i - (n - 1) / 2) / ((n - 1) / 2), dx: flat ? (i < n / 2 ? -1 : 1) : 0, dy: flat ? 0 : i < n / 2 ? -1 : 1
+  }));
+};
+
 Object.assign(P, {
+  dungeonGate(d, k, list, shut, t) {
+    const g = GATES[d.look];
+    if (!g || !g.way) { old.dungeonGate.call(this, d, k, list, shut, t); return; }
+    const c = this.ctx, flat = d.w > d.h;
+    if (g.post) for (const [x, y] of flat ? [[d.x - 6, d.y + d.h - 4], [d.x + d.w + 6, d.y + d.h - 4]] : [[d.x + d.w / 2, d.y - 2], [d.x + d.w / 2, d.y + d.h + 14]]) {
+      const [, q] = find(g.post) || [0, [0, 0, 48, 124]]; list.push([y, () => goods(c, g.post, x, y, q[2] / 2, q[3] - 9)]);
+    }
+    if (k <= 0) return;
+    const wake = this.reduced ? 0 : 1;
+    for (const q of gateRow(d)) {
+      const u = clamp(k * 1.5 - q.late * .5, 0, 1); if (u <= 0) continue;
+      list.push([q.y, () => {
+        const f = find('chan_' + d.look + q.k); if (!f) return;
+        const [img, [sx, sy, w, h]] = f, foot = 7, x = Math.round(q.x), y = Math.round(q.y), e = 1 - (1 - u) ** 3;
+        if (g.glow) { const a = .22 + .08 * Math.sin(t * 5 + q.y) * wake, r = c.createRadialGradient(x, y - 26, 4, x, y - 26, 62); r.addColorStop(0, g.glow); r.addColorStop(1, g.glow + '00'); c.save(); c.globalAlpha = a * u; c.fillStyle = r; c.fillRect(x - 62, y - 88, 124, 124); c.restore(); }
+        if (g.way === 'len') {      // out of the ground: only what is above it is drawn
+          const up = Math.round((h - foot) * e + (u < 1 ? 0 : foot)); c.drawImage(img, sx, sy, w, up, x - Math.round(w / 2), y + foot - (u < 1 ? foot : 0) - up, w, up);
+        } else if (g.way === 'phinh') {
+          const over = u < 1 ? Math.sin(u * Math.PI) * .22 : 0, sway = Math.sin(t * 2.4 + q.y * .05 + q.x * .03) * .025 * wake, ww = Math.round(w * (.5 + .5 * e + over - sway)), hh = Math.round(h * (e + sway * 1.4)); c.drawImage(img, sx, sy, w, h, x - Math.round(ww / 2), y + foot - hh, ww, hh);
+        } else {                    // rolled or pushed in from the nearer end
+          const off = Math.round((1 - e) * 150), hop = wake * Math.round(Math.abs(Math.sin(e * 9)) * 7 * (1 - e)); c.save(); c.globalAlpha = Math.min(1, u * 4); c.drawImage(img, sx, sy, w, h, x + q.dx * off - Math.round(w / 2), y + q.dy * off + foot - h - hop, w, h); c.restore();
+        }
+      }]);
+    }
+  },
+  // Where it will stand: a groove in the ground, or a little of what it is made of.
+  gateFloor(d) {
+    const g = GATES[d.look], c = this.ctx; if (!g?.way) return;
+    const flat = d.w > d.h, line = (color, o, w) => { c.fillStyle = color; if (flat) c.fillRect(d.x - 4, d.y + d.h - 14 + o, d.w + 8, w); else c.fillRect(d.x + d.w / 2 - 6 + o, d.y - 4, w, d.h + 12); };
+    if (g.floor) { for (const q of gateRow(d)) { c.save(); c.globalAlpha = .34; c.fillStyle = g.floor[1]; c.beginPath(); c.ellipse(q.x + (q.k ? 9 : -6), q.y - 2, 25 - q.k * 6, 10, 0, 0, TAU); c.fill(); c.fillStyle = g.floor[0]; c.beginPath(); c.ellipse(q.x + (q.k ? 7 : -9), q.y - 4, 15 - q.k * 4, 6, 0, 0, TAU); c.fill(); c.restore(); } return; }
+    if (g.way === 'lan') { for (const o of [-16, 12]) { line('rgba(42, 26, 22, .3)', o, 6); line('rgba(255, 240, 210, .14)', o + 6, 2); } return; }
+    line('rgba(14, 10, 22, .62)', 0, 12); line('rgba(255, 240, 210, .2)', 12, 2); line('rgba(0, 0, 0, .4)', 0, 3);
+    for (const q of gateRow(d)) { c.fillStyle = '#0b0a14'; c.fillRect(Math.round(q.x) - 7, Math.round(q.y) - 5, 14, 8); }
+  },
   dungeonStart(s) {
     old.dungeonStart.call(this, s);
     this.hunt = s.dg.hunt ? {fog: new Uint8Array(COLS * ROWS), pops: [], task: '', taskAt: 0, clueAt: 0} : null;
@@ -78,7 +140,12 @@ Object.assign(P, {
     const boss = s.dg.boss >= 0 && s.players[s.dg.boss]?.alive;
     return (this.pad ? boss ? 1.02 : 1.12 : boss ? 1.04 : 1.14) * this.near;
   },
-  dungeonFocus(s, target) { return old.dungeonFocus.call(this, s.dg.hunt ? awake(s) : s, target); },
+  // In a shut arena the picture stays inside it: what lies behind the gate is nobody's business now.
+  dungeonFocus(s, target) {
+    const at = old.dungeonFocus.call(this, s.dg.hunt ? awake(s) : s, target), r = s.dg.hunt?.ring; if (!r || !at) return at;
+    const Z = this.dungeonZoom(s), w = this.W / Z / 2, h = this.H / Z / 2, hold = (v, a, b, q) => b - a < q * 2 ? (a + b) / 2 : clamp(v, a + q, b - q);
+    return {...at, x: hold(at.x, (r[0] - 2) * T, (r[2] + 3) * T, w), y: hold(at.y, (r[1] - 3) * T, (r[3] + 3) * T, h)};
+  },
   roomFloors(s, ...a) { if (!s.dg.hunt) old.roomFloors.call(this, s, ...a); },
   roomThings(s, ...a) { if (!s.dg.hunt) old.roomThings.call(this, s, ...a); },
 
@@ -93,6 +160,7 @@ Object.assign(P, {
       const art = print(h.boss, run), age = now - at;
       c.save(); c.globalAlpha = clamp(1.05 - age / 110, .3, 1); c.translate(x, y + 12); c.rotate(a); c.drawImage(art, -26, -20); c.restore();
     }
+    for (const d of s.plan.doors) if (d.look && !d.bare && inView(d.x + d.w / 2, d.y + d.h / 2, 200)) this.gateFloor(d);
     // The nearest line of them glints, so an eye that is looking finds it.
     const meP = s.players[this.me];
     if (meP && !h.met) for (const [x, y, , , , read] of h.tracks) if (!read && inView(x, y, 0)) { const u = (t * .8 + x * .013) % 1; c.fillStyle = `rgba(255, 226, 122, ${.5 * Math.sin(u * Math.PI)})`; c.fillRect(Math.round(x) - 2, Math.round(y - 4 - u * 16), 3, 3); }
@@ -181,7 +249,7 @@ Object.assign(P, {
       c.fillStyle = 'rgba(12, 8, 22, .72)'; c.fillRect(0, low + 372, HW, 96); c.fillStyle = '#ffcf40'; c.fillRect(0, low + 372, HW, 3); c.fillRect(0, low + 465, HW, 3);
       this.outlined(q.title.toUpperCase(), X, low + 412, '#ffcf40', this.fit(30));
       this.outlined(Land.LANDS[q.land].name + ' · hạ ' + MOBS[q.boss].name, X, low + 436, '#f6eccb', this.fit(15));
-      this.outlined('Nó sống đâu đó trong vùng này. Tìm dấu chân, lần theo.', X, low + 456, '#b9f0c4', this.fit(13));
+      this.outlined('Dấu chân dẫn tới ổ của nó. Vào ổ rồi thì đánh tới cùng.', X, low + 456, '#b9f0c4', this.fit(13));
       return;
     }
     if (s.phase !== 'play' || s.dg.intro) return;
@@ -192,12 +260,12 @@ Object.assign(P, {
     if (!fight && h.task) {
       const size = this.fit(15), y = TY + 6; c.font = '900 ' + size + 'px VN, sans-serif';
       const w = Math.min(TW, c.measureText(h.task).width + 54), hot = this.hunt.taskAt > 0 && Math.floor(t * 10) % 2;
-      c.fillStyle = 'rgba(16, 12, 26, .84)'; c.fillRect(TX - w / 2, y, w, 28); c.fillStyle = hot ? '#ffffff' : h.where === 'san' ? '#ff5a4a' : '#ffcf40'; c.fillRect(TX - w / 2, y, w, 2); c.fillRect(TX - w / 2, y + 26, w, 2);
+      c.fillStyle = 'rgba(16, 12, 26, .84)'; c.fillRect(TX - w / 2, y, w, 28); c.fillStyle = hot ? '#ffffff' : '#ffcf40'; c.fillRect(TX - w / 2, y, w, 2); c.fillRect(TX - w / 2, y + 26, w, 2);
       glyph(c, crown, TX - w / 2 + 18, y + 14, '#ffcf40', 2);
-      c.save(); c.beginPath(); c.rect(TX - w / 2 + 30, y, w - 34, 28); c.clip(); this.outlined(h.task, TX + 12, y + 14 + size * .36, h.where === 'san' ? '#ffb0a0' : '#f6eccb', size); c.restore();
+      c.save(); c.beginPath(); c.rect(TX - w / 2 + 30, y, w - 34, 28); c.clip(); this.outlined(h.task, TX + 12, y + 14 + size * .36, '#f6eccb', size); c.restore();
       // Sun or moon: how far the day has gone.
       const bw = Math.min(150, w - 40), u = clamp(h.dark, 0, 1), bx = TX - bw / 2; c.fillStyle = INK; c.fillRect(bx - 1, y + 32, bw + 2, 6); c.fillStyle = '#ffcf40'; c.fillRect(bx, y + 33, bw * u, 4); c.fillStyle = u < 1 ? '#ffe27a' : '#cfe0ff'; c.beginPath(); c.arc(bx + bw * u, y + 35, 6, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
-      if (u > .8 && u < 1) this.outlined('Sắp tối. Đêm xuống là nó đi tìm bạn', TX, y + 56, '#ffb27a', this.fit(12));
+      if (u > .8 && u < 1) this.outlined('Sắp tối. Đêm xuống là nó thức cả đêm', TX, y + 56, '#ffb27a', this.fit(12));
     }
   },
   // Arrows: a friend down, the gate home, the quarry once you know where it is, or the nearest sign.
@@ -231,9 +299,10 @@ Object.assign(P, {
   dungeonMap(s, me, t, rx, ry, rw, rh, full) {
     const h = s.dg.hunt;
     if (!h) { old.dungeonMap.call(this, s, me, t, rx, ry, rw, rh, full); return; }
-    const c = this.ctx, H = this.hunt, [a0, b0, a1, b1] = s.plan.view || [0, 0, COLS, ROWS], wide = Math.max(a1 - a0, (b1 - b0) * rw / rh), tall = wide * rh / rw, u0 = (a0 + a1 - wide) / 2, v0 = (b0 + b1 - tall) / 2;
+    const c = this.ctx, H = this.hunt, r0 = !full && h.ring, [a0, b0, a1, b1] = r0 ? [r0[0] - 2, r0[1] - 2, r0[2] + 3, r0[3] + 3] : s.plan.view || [0, 0, COLS, ROWS], wide = Math.max(a1 - a0, (b1 - b0) * rw / rh), tall = wide * rh / rw, u0 = (a0 + a1 - wide) / 2, v0 = (b0 + b1 - tall) / 2;
     const k = rw / wide, X = x => rx + (x / T - u0) * k, Y = y => ry + (y / T - v0) * k;
     let fresh = false;
+    if (h.ring && !H.ringSeen) { H.ringSeen = fresh = true; for (let y = h.ring[1] - 1; y <= h.ring[3] + 1; y++) for (let x = h.ring[0] - 1; x <= h.ring[2] + 1; x++) if (x >= 0 && y >= 0 && x < COLS && y < ROWS) H.fog[x + y * COLS] = 1; }
     for (const p of s.players) if (p.team === 'hero' && !p.away) { const cx = Math.floor(p.x / T), cy = Math.floor(p.y / T); if (p.fogAt === cx + cy * COLS) continue; for (let y = cy - 7; y <= cy + 7; y++) for (let x = cx - 10; x <= cx + 10; x++) if (x >= 0 && y >= 0 && x < COLS && y < ROWS && ((x - cx) / 10) ** 2 + ((y - cy) / 7) ** 2 <= 1 && !H.fog[x + y * COLS]) { H.fog[x + y * COLS] = 1; fresh = true; } }
     if (fresh || !H.drawn) { H.drawn = true; const v = H.veil.getContext('2d'); v.clearRect(0, 0, COLS, ROWS); v.fillStyle = 'rgba(16, 13, 26, .8)'; for (let i = 0; i < H.fog.length; i++) if (!H.fog[i]) v.fillRect(i % COLS, Math.floor(i / COLS), 1, 1); }
     const seen = (x, y) => H.fog[Math.floor(x / T) + Math.floor(y / T) * COLS];
@@ -246,7 +315,9 @@ Object.assign(P, {
     for (const q of h.traps) if (seen(q.x, q.y)) dot(X(q.x), Y(q.y), q.off > 0 ? '#5b6278' : '#d5dbe8', u * 1.5);
     for (const q of s.chests) if (!q.opened && seen(q.x, q.y)) dot(X(q.x), Y(q.y), '#ffcf40', u * 2);
     for (const q of h.spots) if (!q.done && seen(q.x, q.y)) dot(X(q.x), Y(q.y), q.k === 'cu' ? '#5fd35a' : '#ffe27a', u * 2);
-    if (h.camp) dot(X(h.camp.x), Y(h.camp.y), '#ff9a3a', u * 2.5); this.trekMap?.(s, X, Y, dot, t, u, full);
+    // The gate of an arena: red while it is shut.
+    s.plan.doors.forEach((d, n) => { if (!d.look || !(s.dg.shut[n] === '1' || seen(d.x + d.w / 2, d.y + d.h / 2) && full)) return; const on = s.dg.shut[n] === '1', x = X(d.x), y = Y(d.y), w = Math.max(3, d.w / T * k), hh = Math.max(3, d.h / T * k); c.save(); c.beginPath(); c.rect(rx, ry, rw, rh); c.clip(); c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, hh + 2); c.fillStyle = on ? Math.floor(t * 3) % 2 ? '#ff7a5a' : '#ff5a4a' : '#dda83b'; c.fillRect(x, y, w, hh); c.restore(); });
+    if (h.camp && !r0) dot(X(h.camp.x), Y(h.camp.y), '#ff9a3a', u * 2.5); this.trekMap?.(s, X, Y, dot, t, u, full);
     if (full) s.plan.rooms.forEach((r, n) => { if (s.dg.seen[n] === '3') this.outlined(r.name, X(r.x * (r.x < COLS ? T : 1)), Y(r.y * (r.y < ROWS ? T : 1)) - 8, '#f6eccb', 11); });
     s.players.forEach((p, i) => {
       if (p.tankId === 'mob' || p.away) return;
@@ -273,11 +344,20 @@ Object.assign(P, {
     switch (type) {
       case 'giatminh': if (close) { pop('!', '#ff5a4a', 26, .6); play('dot'); } return true;
       case 'lenlut': pop(p?.kind && MOBS[p.kind].big === 2 ? 'ĐÁNH LÉN! ×3' : 'ĐÁNH LÉN!', '#ffcf40', 16, 1); play('nesat'); return true;
-      case 'bochay': shout('NÓ BỎ CHẠY!', '#ff9a7a'); play('gam'); return true;
+      case 'khoasan': case 'mosan': {      // the arena shuts, and opens again
+        const g = GATES[item] || GATES.van, on = type === 'khoasan', back = on ? 0 : 1; shout(on ? g.word : g.back, on ? '#ffb27a' : '#8dffb0');
+        if (on) for (const n of g.noise) play(n); else play('mocong');
+        if (!this.reduced && on) this.shake = Math.max(this.shake, .5);
+        for (const d of this.s.plan.doors) if (d.look === item) {
+          const row = g.way ? gateRow(d) : [{x: d.x + d.w / 2, y: d.y + d.h / 2}];
+          for (const q of row) { if (q.k !== back) this.blast('bui', q.x, q.y - 4, 54, {heavy: on, wait: this.reduced ? 0 : (q.late || 0) * .18}); for (let n = 0; n < (this.reduced ? 1 : 4); n++) this.particles.push({x: q.x, y: q.y - 20, vx: (Math.random() - .5) * 190, vy: -50 - Math.random() * 130, g: 420, ttl: .6, life: .6, size: 4, color: g.bits[n % g.bits.length]}); }
+        }
+        return true;
+      }
       case 'mathoi': if (close) pop('?', '#cfe6ff', 24, 1.2); return true;
       case 'sapbay': say('SẬP BẪY!', '#8df2ff', 1.6); play('cong'); this.blast('bui', x, y, 70, {heavy: true}); if (!this.reduced) this.shake = Math.max(this.shake, .5); return true;
-      case 'dem': shout('ĐÊM XUỐNG · NÓ ĐANG TÌM BẠN', '#cfe0ff'); play('trumRa'); return true;
-      case 'vetrai': shout('TỈNH DẬY Ở TRẠI', '#8dffb0'); play('co'); return true;
+      case 'dem': shout('ĐÊM XUỐNG · NÓ THỨC RỒI', '#cfe0ff'); play('trumRa'); return true;
+      case 'vetrai': shout(item === 'cua' ? 'TỈNH DẬY TRƯỚC CỬA' : 'TỈNH DẬY Ở TRẠI', '#8dffb0'); play('co'); return true;
       case 'timra': shout(String(item).toUpperCase(), '#ffcf40'); play('qday'); return true;
       case 'dauvet': say(item === 'du' ? 'ĐÃ BIẾT NÓ Ở ĐÂU!' : 'DẤU VẾT ' + item, '#ffe27a', 1.6); play(item === 'du' ? 'sach' : 'nutthe'); return true;
       case 'cuunguoi2': say('CẢM ƠN! NÓ Ở ĐẰNG KIA KÌA!', '#8dffb0', 2.2); play('sach'); this.blast('bui', x, y, 60); return true;
@@ -288,7 +368,7 @@ Object.assign(P, {
   areaBanner(s, meP, dt) {
     if (!s.dg?.hunt) { old.areaBanner.call(this, s, meP, dt); return; }
     if (!this.banner || (this.banner.ttl -= dt) <= 0) return;
-    const c = this.ctx, X = this.top.x, Y = this.top.y + (s.dg.boss >= 0 ? 96 : 74), a = Math.min(1, this.banner.ttl * 2, (2.6 - this.banner.ttl) * 6), size = this.fit(24);
+    const c = this.ctx, X = this.top.x, Y = this.top.y + (s.dg.boss >= 0 ? s.tale?.goal ? 132 : 96 : 74), a = Math.min(1, this.banner.ttl * 2, (2.6 - this.banner.ttl) * 6), size = this.fit(24);
     c.save(); c.globalAlpha = a; c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(this.banner.text).width;
     c.fillStyle = 'rgba(20, 16, 29, .6)'; c.fillRect(X - w / 2 - 46, Y, w + 92, 38); c.fillStyle = this.bannerColor; c.fillRect(X - w / 2 - 38, Y + 18, 24, 2); c.fillRect(X + w / 2 + 14, Y + 18, 24, 2);
     this.outlined(this.banner.text, X, Y + 19 + size * .36, this.bannerColor, size); c.restore();

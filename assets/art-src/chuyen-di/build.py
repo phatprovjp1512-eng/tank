@@ -6,7 +6,7 @@ Then run embed_sprites.mjs.
     python3 -B assets/art-src/chuyen-di/build.py nguoi dau         only these
     python3 -B assets/art-src/chuyen-di/build.py --look DIR        only big pictures to look at
 
-vat (things.py, small.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
+vat (things.py, small.py, gates.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
 nguoi (people, people.py), 56 x 62: idle0-1, walk0-3, work0-3, glad0-1, scared; looking right.
 giac (small foes, foes.py) and dau (captains, leaders.py): the twelve columns of the monsters.
 anh (bay_anh.py, noi_anh.py): the exhibits of the stories, truyen-anh.png.
@@ -29,6 +29,7 @@ import bay  # noqa: E402
 import bay_anh  # noqa: E402
 import bay_nguoi  # noqa: E402
 import foes  # noqa: E402
+import gates  # noqa: E402
 import leaders  # noqa: E402
 import noi_anh  # noqa: E402
 import people  # noqa: E402
@@ -57,9 +58,9 @@ def row(job):
     return limit(strip, colours)
 
 
-FINER = {**small.SMALL, **bay.SMALL}
+FINER = {**small.SMALL, **bay.SMALL, **gates.GATES}
 # One sheet and one palette for the trips, one for each long story: a new story leaves the old colours alone.
-ATLAS = {'vat': {**things.THINGS, **small.SMALL}, 'bay': {**bay.THINGS, **bay.SMALL}}
+ATLAS = {'vat': {**things.THINGS, **small.SMALL, **gates.GATES}, 'bay': {**bay.THINGS, **bay.SMALL}}
 THINGS = {k: f for part in ATLAS.values() for k, f in part.items()}
 WIDE = 1200
 

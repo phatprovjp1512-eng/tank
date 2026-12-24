@@ -87,7 +87,18 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 - Trong đội, người nói thay nhau. Không để một người nói hết.
 - Bốn bóng hay tám bóng thì cuối cùng vẫn nhập làm một: cái bóng đó mang mặt từng người.
 
-## 7. Thêm một việc mới
+## 7. Chỗ nào cũng có người đóng cửa
+
+Đánh trùm thì bị nhốt lại. Người đóng cửa là người trong truyện, và cách họ đóng nói về họ:
+
+- **Phủ Bá Hộ và người làm thuê** đóng để giữ của: Lão Nấu Mứt, Khách Áo Xám, Bá Hộ. Ba cánh cửa, một kiểu ra lệnh: sai người khác khoá.
+- **Mấy con thú** đóng để che cho con: Vua Nhớt để bầy con ở ngoài, Bà Chúa Tơ bít sương cho đàn dê, Vua Nhớt ở cung đòi con mình.
+- **Người canh** đóng vì đó là việc của họ: Nghê Đá, Tướng Quân, Người Soát Vé. Cả ba đều nói câu của nghề mình.
+- **Phó Nhì** rút ván vì tấm bản đồ. Đây là chiếc tàu, hết ván thì chỉ còn biển.
+- **Trưởng Làng** là người duy nhất đóng cửa để người ở *ngoài* chịu trận thay mình, và ông nói thẳng như vậy.
+- **Lão Thợ Rèn, con cua** không định nhốt ai: một người nóng tới chảy cát, một con bít cửa theo thói quen.
+
+## 8. Thêm một việc mới
 
 1. Ai gọi? Trước đó sao không ai trả lời?
 2. Việc này dính tới ai ở mục 2 hay mục 3? Không dính tới ai thì chưa xong.

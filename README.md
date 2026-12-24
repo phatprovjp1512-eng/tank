@@ -55,7 +55,7 @@ Chuyến nào cũng đi được tối đa **tám người**. Truyện đi theo 
 | Tô Phở Còn Nóng | B | Bưng tô phở qua mũi gió, đừng để nguội |
 | Sáu Con Vịt Con | B | Nghe tiếng cạp cạp, dắt cả đàn về chuồng |
 | Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Truyện bốn chương, khoảng 15 phút, bốn tới tám người. Ngủ một đêm nhà khách rồi bay ngắm biển |
-| Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu, đánh lén, đuổi khi nó chạy |
+| Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu tới ổ của nó, đánh lén, rồi đánh tới cùng trong ổ đã bít lối ra |
 | Hộ Tống Tàu Hải Âu | A | Theo tàu qua vịnh cướp biển, giữ một cái bánh kem ba tầng mười hai trái dâu, bắn pháo, đánh sang tàu cướp. Người nhận bánh sẽ tự tới lấy |
 | Đêm Ở Làng Dưới | A | Ngày gom gỗ dựng rào, đêm giữ làng |
 | Tượng Đá Biết Đi, Người Canh Mộ | S | Săn hai trùm khó nhất |
@@ -64,6 +64,8 @@ Chuyến nào cũng đi được tối đa **tám người**. Truyện đi theo 
 | Hội Ở Bên Kia | Bí Mật | Thế giới gương, đánh với cái bóng của mình |
 
 Mỗi chuyến có người nói chuyện (bấm **E** hoặc nút đánh để qua), một chỗ ngoặt và một lựa chọn; chọn gì cũng được một thứ và mất một thứ. Về Hội có phiếu nhận Đồng Cổ, một món để trên kệ, và Cô Mận nhắc lại chuyện bạn đã chọn. Cả đội gục thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu. Không điểm danh, không đếm ngược: việc hôm nay không làm thì hôm khác lại có.
+
+**Đánh trùm thì khoá cửa.** Trùm nào cũng đánh trong một khu kín, và người trong truyện là người đóng nó: cướp biển rút ván nên chỉ đánh được trên chiếc tàu đó, Vua Nhớt nhả nhớt bít lối, Bá Hộ sai đóng cổng phủ, Trưởng Làng đẩy xe chặn đường về làng. Ai tới trễ được chờ 8 giây rồi được kéo vào. Cả đội gục thì cửa mở, dậy ngay trước cửa, trùm đứng chờ bên trong. Máy quay và bản đồ nhỏ giữ trong sân lúc đang khoá.
 
 **Các việc nối với nhau.** Mười bảy việc là mười bảy góc của một câu chuyện: con dấu đỏ trên hũ mứt, cái chuông kêu một tiếng mỗi đêm, tờ giấy tím dưới đáy giếng đều có lý do. Làm xong hai việc dính nhau thì Cô Mận ghi một dòng vào **Sổ mối nối** (20 mối, mở ở bàn), và trên kệ có sợi chỉ đỏ nối hai món. Việc nào cũng nhớ việc bạn đã làm trước đó, mà làm theo thứ tự nào cũng được. Sự thật phía sau: `prototypes/hoi-tho-san/truyen/the-gioi.md` (lộ hết truyện).
 
@@ -555,6 +557,7 @@ node tests/dungeon.cjs
 node tests/dungeon-online.cjs
 node tests/flight.cjs && node tests/tau.cjs
 node tests/ties.cjs
+node tests/arenas.cjs
 node tests/trips.cjs
 node tests/trips-online.cjs
 node build.mjs
@@ -590,6 +593,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai cửa sổ trình duyệt cùng đi Xuống Tận Đáy với hai đồng đội máy: vào phòng, bậc khó, chọn Tài Lẻ, gục và cứu, trùm, đọc nhật ký, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
 | `node tests/tau.cjs` | Hộ Tống Tàu Hải Âu: giữ bánh nguyên vẹn, bánh xẹp mà vẫn thắng, ăn vụng một trái thì bị phát hiện. Khoảng 2 giây. |
 | `node tests/flight.cjs` | Chuyến Bay 07 từng chương: hình, người, manh mối gọi tên đều có thật; bị bắt, nổ máy bay, cả đội gục, trả lời sai đều đi tiếp được; hai kết. Khoảng 3 giây. |
+| `node tests/arenas.cjs [việc:số người:lựa chọn…]` | Sàn đấu trùm: 180 vùng đất ngẫu nhiên có một lối vào và bít được, luật chờ người, kéo vào, gục, vào lại, mở cửa; rồi 13 chuyến do bot chơi với 1, 4, 8 người, không ai ra ngoài lúc khoá. Khoảng nửa phút. |
 | `node tests/ties.cjs` | Mối nối giữa các việc và số người đi: 20 mối nối thành một khối, con dấu đỏ và giấy tím có thật trong chuyến, câu nhớ lại chỉ nói khi đã làm việc kia; rồi 15 việc chơi từ số người ít nhất tới 8, cả hai lựa chọn: không câu nào gọi sai một người hay nhiều người, không chỗ trống nào chưa điền. Khoảng một phút, dùng 4 nhân. |
 | `node tests/trips.cjs [việc:số người…]` | Cả 17 chuyến của Hội chơi tới hết với một phòng 2 người, câu chuyện đi qua mạng đúng như game gửi: báo lỗi nếu chuyến không kết thúc, thua, có khung hình bị từ chối, hoặc khách thấy khác chủ phòng. Khoảng 20 giây. Ví dụ `node tests/trips.cjs tau:4 dao`; `ANSWER=1` chọn câu trả lời thứ hai. |
 | `node tests/trips-online.cjs [thư mục ảnh]` | Hai người trong hai cửa sổ trình duyệt đi một chuyến: mời từ cổng, đổi việc, cùng nghe thoại, bỏ phiếu, khách làm việc, trang kết, về phòng, truyện bốn chương (cùng thức dậy, cùng xem vật chứng, sang chương, cả đội gục, trang kết). Chạy trên bản một tệp. Cần Playwright. Khoảng 40 giây. |
