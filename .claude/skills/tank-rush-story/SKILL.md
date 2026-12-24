@@ -52,6 +52,7 @@ Một nhiệm vụ 12–18 phút: ba, bốn chương. Việc nhỏ cấp B thì 
 | Người chơi tự suy ra | `game-narrative` | `deduction-mechanics.md`: hỏi đáp án, đừng đọc đáp án |
 | Lựa chọn, ghi nhớ, kể bằng đồ vật | `game-storytelling` | `branching-and-state.md`, `environmental-storytelling.md` |
 | Một câu đố trong phòng | `environmental-mystery` | cả tệp |
+| Mở chương, nối cảnh, lý do của từng việc | `tank-rush-continuity` | cả tệp; chạy `mach.cjs` sau mỗi lần đổi truyện |
 
 ## 4. Nhịp đáng sợ dùng được ở đây
 
@@ -137,9 +138,10 @@ Làm khi truyện đã chạy trọn. Viết truyện ra thành văn xuôi từ 
 
 - **Ai làm chuyện đó lúc đó?** (Máy bay nổ lúc 18:06 thì phi công ở đâu? Đã nhảy dù từ 17:30.)
 - **Vì sao không ai làm điều dễ nhất?** (Sao Sáo không nói lên loa? Có nói bảy năm: không có vé thì không ai nghe.)
-- **Ai biết điều này, và biết bằng cách nào?** (Ngủ dậy là quên, chỉ có chữ là còn: nên mọi lời khuyên đều là chữ viết.)
+- **Ai biết điều này, và biết bằng cách nào?** (Qua một đêm là quên, chỉ có chữ là còn: nên mọi lời khuyên đều là chữ viết.)
 - **Con số có khớp không?** Đếm người, ghế, chuyến thuyền, năm tuổi.
 - **Kẻ xấu được lợi gì?** Ở đây: ít người về thì ít người kể.
+- **Mới tới một chỗ, đã ai hỏi "đây là đâu, nãy mình còn ở…" chưa?** Thứ tự và cách soát ở `tank-rush-continuity`.
 - **Người phụ này từ đâu tới, sau đó đi đâu?** (Đứa bé chín tuổi đi một mình? Có bà ngoại ghế 10.)
 
 Vá bằng cách **suy ra từ luật đã có**, cho người chơi thấy ở ít nhất một vật hay một câu, rồi thêm câu đó vào bài thử. Phải thêm luật mới để vá thì nghĩ lại.

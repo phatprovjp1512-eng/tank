@@ -1,9 +1,10 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi ba skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Hai mươi bốn skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
+| Mạch truyện: mở chương, vì sao làm việc này, cảnh trước dẫn sang cảnh sau, ai biết gì lúc nào | `tank-rush-continuity` | `scene-architecture`, `scene-craft`, `continuity-editor`, `developmental-editor`, `reader-panel`, `storycraft` |
 | Lời nói của nhân vật: giọng từng người, bỏ câu cringe, thông báo, câu kết | `tank-rush-dialogue` | `viet-nhu-nguoi`, `dialogue`, `dialogue-craft`, `joke-engineering`, `cliche-transcendence`, `character-sim`, `creative-writing-craft`, `writing-principles` |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
 | Vẽ tranh: vật chứng, thư, ảnh, bàn tay, chữ viết tay, không giống máy vẽ | `tank-rush-painting` | `drawing-observed`, `figure-drawing`, `illustration-styles`, `drawing-craft`, `color-expert`, `object-dossiers` |
@@ -379,6 +380,31 @@ Ngày lấy về: 24/12/2026. Lý do: chủ dự án thấy nhân vật nói chu
 | rhavekost/author-toolkit, ckokoski/authorclaw, forsonny/Claude-Code-Novel-Writer | Nội dung mỏng hoặc giấy phép không rõ |
 | worldwonderer/oh-story-claudecode, Donchitos | Khung làm việc riêng, không tách skill thoại ra được |
 | jeffreytse/grimoire, caelandrayer/cagents | Không thấy skill nào về lời thoại |
+
+## Skill mạch truyện
+
+Ngày lấy về: 24/12/2026. Lý do: chủ dự án thấy mạch truyện chưa logic (nhân vật tới chỗ lạ mà không hỏi mình đang ở đâu) và muốn có thêm skill viết tiểu thuyết.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `scene-craft` | github.com/danjdewhurst/story-skills | MIT (`LICENSE`) | `61a09e4b5126` | 8 tệp `references` lấy từ nhiều skill của repo: phản ứng sau biến cố, thử và hỏng, thẻ cảnh, nhảy thời gian, mở chương, báo tin, góc nhìn gần, việc bỏ dở. Bỏ mọi lệnh `story …`. SKILL.md viết mới làm mục lục |
+| `reader-panel` | cùng repo | MIT (`LICENSE`) | `61a09e4b5126` | 3 người đọc trong `references`. Bỏ phần chia việc cho agent. SKILL.md viết mới |
+| `scene-architecture` | github.com/Calliope-Editor/writing-skills | MIT (`LICENSE`) | `2fad031982cb` | SKILL.md. Bỏ phần luyện tập, phần nối vào ứng dụng Calliope |
+| `continuity-editor` | cùng repo | MIT (`LICENSE`) | `2fad031982cb` | SKILL.md. Bỏ phần nối vào ứng dụng Calliope |
+| `developmental-editor` | cùng repo | MIT (`LICENSE`) | `2fad031982cb` | SKILL.md. Bỏ giá dịch vụ, số chữ theo thể loại sách in, phần nối vào ứng dụng |
+
+`tank-rush-continuity` do Claude viết cho repo này; bảng bảy sợi dây gợi ý từ github.com/tance-mang/chinese-webnovel-skills (MIT, `c172292f2622`), không chép tệp nào.
+
+Đã kiểm tra trước khi chép: đọc từng tệp, dò ký tự ẩn, ghi chú HTML, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn. Không chép và không chạy script nào của các repo trên.
+
+Đã xem nhưng không tích hợp:
+
+| Repo | Vì sao |
+| --- | --- |
+| worldwonderer/oh-story-claudecode, PenglongHuang/chinese-novelist-skill | Khung viết truyện mạng dài kỳ, gắn thư mục và quy trình riêng |
+| tance-mang/chinese-webnovel-skills | Viết cho truyện mạng tiếng Trung nhiều trăm chương; chỉ lấy ý bảy sợi dây |
+| danjdewhurst/story-skills (phần còn lại) | Trùng với `writing-principles`, `dialogue-craft`, `character-sim`, hoặc gắn với công cụ dòng lệnh |
+| jwynia/agent-skills (phần cảnh và nhịp), leapwithluvi/storycraft-skills | Không tải được trong phiên này, chưa đọc |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

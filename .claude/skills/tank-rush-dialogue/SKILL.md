@@ -18,6 +18,7 @@ Chủ dự án từng chê thẳng: nhân vật "nói chuyện khá cringe", nh�
 | Nhân vật, câu nói theo khuôn | `cliche-transcendence` | Liệt kê khuôn trước, rồi mới tìm cách khác |
 | Tìm giọng của người mới | `character-sim` | Cho người đó nói vài tình huống trước khi viết vào game |
 | Văn kể, cảnh, nhịp | `creative-writing-craft`, `writing-principles` | `resources/dialogue.md`, `resources/ai-tells.md` |
+| Câu đúng mà đứng sai chỗ: chưa biết mình ở đâu đã tả chi tiết, việc mới không ai nói vì sao | `tank-rush-continuity` | Sửa thứ tự trước, sửa chữ sau |
 | Cốt truyện, manh mối, chương | `tank-rush-story` | Lời là bước cuối: chuyện chưa vững thì sửa lời không cứu được |
 
 ## 2. Luật cứng

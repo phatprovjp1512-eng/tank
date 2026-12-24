@@ -342,15 +342,35 @@ Và khi mí mắt tôi khép lại, giọng nói đó, vẫn lễ phép như v�
 
 Tôi tỉnh dậy vì tiếng động cơ.
 
-Tôi thấy trước hết là chữ KHĂN trên tay áo mình. Rồi cái đồng hồ treo trên vách: năm giờ ba mươi mốt phút. Rồi mây, sát bên cửa kính, màu cam.
+Mắt mở rồi mà trước mặt vẫn tối. Có một miếng vải buộc quanh đầu. Tôi giật nó xuống.
 
-Khoang máy bay hẹp, thảm đỏ, mỗi bên hai ghế. Tôi ngồi ghế số một. Song Kiếm ngồi ghế số hai, đang tháo cái bịt mắt vải tím ra khỏi đầu và nhìn nó như nhìn một con côn trùng. Phía sau chúng tôi là mười sáu người nữa, thắt dây an toàn, đeo bịt mắt, ngủ.
+Tôi đang ngồi. Nãy tôi còn nằm trên giường ở phòng số bốn, chăn kéo tới cằm, có người đếm tới bốn. Bây giờ lưng tôi dựa vào một cái ghế nệm, sàn rung đều đều dưới đế giày, và sát bên vai trái có một ô cửa kính tròn. Tôi đưa tay sờ thử. Kính thật. Ngoài kia là mây, màu cam, đang trôi ngược về phía sau.
+
+– Mình đang ở đâu vậy? – Tôi hỏi, không biết là hỏi ai.
+
+– Trên máy bay.
+
+Song Kiếm ngồi ghế số hai, ngay cạnh tôi, cũng vừa tháo xong cái bịt mắt vải tím, đang nhìn nó như nhìn một con côn trùng.
+
+– Hai đứa kia đâu? Cũng ở đây hết sao?
+
+– Đây. – Lao Thủ thò đầu qua khe ghế phía sau, tóc bẹp một bên. – Kỹ Sư cũng đây. Còn đang đếm ngón tay.
+
+– Đủ mười. – Giọng Kỹ Sư nói.
+
+Đủ bốn đứa. Tôi thở ra được một hơi, rồi hỏi có ai nhớ mình lên đây bằng cách nào không. Lao Thủ nhớ tới lúc cái cây rụng lá. Song Kiếm nhớ cái sàn phòng, rồi hết. Kỹ Sư nhớ lơ mơ một khoảng sân, gió lạnh, có ai bế mình đi rất êm. Còn tôi nhớ một câu nói sát bên tai: *Quý khách của chuyến 07. Xe đang chờ.*
+
+– Xe. – Song Kiếm gõ gõ lên vách sắt. – Nó đây.
+
+Trên tay áo tôi có chữ KHĂN, mực còn mới. Trên vách có một cái đồng hồ, năm giờ ba mươi mốt phút chiều. Chúng tôi đã ngủ gần hết một ngày.
+
+Giờ tôi mới nhìn ra phía sau. Khoang máy bay hẹp, thảm đỏ, mỗi bên hai ghế. Sau lưng Lao Thủ và Kỹ Sư là mười sáu người nữa, thắt dây an toàn, đeo bịt mắt, ngủ.
 
 – Kính chào quý khách đang có mặt trên chuyến bay 07. Chúng ta sẽ tới nơi lúc mười tám giờ không sáu phút.
 
-Tới nơi là tới đâu, cái loa không nói.
+Tới nơi là tới đâu, cái loa không nói. Mà cả khoang, ngoài bốn đứa tôi ra, không có ai thức để hỏi.
 
-Trong túi lưng ghế trước mặt có tấm thẻ an toàn, vẽ hình người thổi áo phao. Tôi lật mặt sau. Tới lúc này tôi đã có thói quen lật mặt sau mọi thứ. Bốn dòng, viết bằng bút bi xanh, nét chữ to và cẩn thận, không phải chữ tôi:
+Trong túi lưng ghế trước mặt có tấm thẻ an toàn. Mặt trước vẽ một cái dù gấp vuông vức nằm dưới đệm ghế, kèm một mũi tên. Tôi lật mặt sau. Tới lúc này tôi đã có thói quen lật mặt sau mọi thứ. Bốn dòng, viết bằng bút bi xanh, nét chữ to và cẩn thận, không phải chữ tôi:
 
 *1. Chuông kêu thì về đúng ghế. Không kịp thì nấp sau lưng ghế người khác.*
 
@@ -402,6 +422,8 @@ Tôi quay lại đếm. Tôi đếm hai lần, Song Kiếm đếm một lần, v
 
 ## 7. Quý khách nhìn bên trái
 
+Không ai trả lời được câu đó, nên chúng tôi đi tìm người duy nhất trên chuyến bay này chắc chắn còn thức: người lái.
+
 Cửa buồng lái không khoá.
 
 Phi công ngồi quay lưng lại, mũ da, khăn quàng, hai tay đặt đúng chỗ trên vô lăng. Trước mặt ông ta là cả bầu trời. Mặt trời to và rất gần.
@@ -439,6 +461,10 @@ Cạnh tờ giấy vàng là cuốn nhật ký bay. Tôi lật ngược từ tra
 – Mà chuyến bay nào cũng dừng lại ở mười tám giờ không sáu.
 
 ![Ngày nào cũng tới 18:06 là hết](anh/nhatky.png)
+
+– Vậy mười tám giờ không sáu có chuyện gì? – Lao Thủ hỏi.
+
+Kỹ Sư nhắc tới tấm ảnh ở phòng số bốn. Trong ảnh có một người quay lưng, đang khiêng một cái thùng lên đúng chiếc máy bay này. Mà dòng cuối trên tấm thẻ an toàn thì nói tới khoang hàng.
 
 Phía đuôi máy bay, sau hàng ghế cuối, có một cánh cửa sắt với ổ khoá bốn số. Bốn đứa chen nhau trước nó. Còn mười chín phút nữa.
 
@@ -672,7 +698,7 @@ Cái trại nằm cách đó một quãng, dưới một mỏm đá: tấm dù c
 
 *Thuyền chở bốn người đi. Tới khuya thuyền trôi về, trống không. Nó đi được nhiều chuyến mà! Tôi chạy đi nói với cả năm đội. Đội nào cũng gật. Rồi đội nào cũng sợ đội kia lên trước.*
 
-*Sáng mai tôi lại quên hết. Ngủ dậy là quên, chỉ có chữ là còn. Nên tôi viết.*
+*Sáng mai tôi lại quên hết. Qua một đêm là quên, chỉ có chữ là còn. Nên tôi viết.*
 
 ![Cuốn vở của ghế số mười hai](anh/ghe12.png)
 
@@ -822,7 +848,7 @@ Trên đỉnh tháp là một cái sàn gỗ tròn, có mái che. Một cái mic
 
 – Bạn tắt giùm tôi đi. – Sáo nói. – Tôi thử rồi. Tay tôi đi xuyên qua nó.
 
-Tôi gạt cái công tắc. Hai cuộn băng chậm lại, giọng nói kéo dài ra, trầm xuống, *chơi… cho… đẹp…*, rồi thôi.
+Tôi gạt cái công tắc. Hai cuộn băng chậm lại, giọng nói kéo dài ra, trầm xuống, *chơi… vui… vẻ…*, rồi thôi.
 
 Tôi chưa bao giờ biết một hòn đảo có thể im tới vậy. Phải một lúc sau mới có tiếng gì đó. Rì rào. Xa, rồi gần.
 
@@ -997,6 +1023,12 @@ Sáo nghĩ một lúc.
 – Chuyến thứ sáu, – Sáo nói, – chỉ có một khách. Để tôi chở ông ấy về.
 
 Người Soát Vé bước xuống thuyền, chân dò dẫm, như người chưa đi thuyền bao giờ. Ông ngồi lên cái nệm thứ nhất. Ông đưa tấm vé ra. Sáo không biết làm gì với nó, bèn gật đầu, và ông có vẻ hài lòng.
+
+– Khách của mấy chuyến trước còn đợi trên bờ. – Sáo nói. – Vé của họ cũng còn một ô.
+
+Người Soát Vé sờ cây bấm vé bên hông.
+
+– Vậy tôi bấm cho từng người. – Ông nói. – Vé của tôi bấm sau cùng.
 
 Trước khi mái chèo chạm nước, ông quay lại nhìn chúng tôi.
 

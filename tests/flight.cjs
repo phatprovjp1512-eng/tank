@@ -79,7 +79,7 @@ const ok = name => console.log('ok   ' + name);
   assert.equal(slow.v.onto, 3); assert.ok(slow.bag.lap >= 2 && slow.bag.lap <= 4, slow.bag.lap + ' laps');      // held at their seats twice; what his light costs after that is up to the bots
    assert.equal(slow.v.clues, 4); assert.ok(slow.heard('nổ tung') && slow.heard('Lần nữa'));
   // Nobody finds the number in time either.
-  let first = 0; const lost = play(1, {}, (t, e) => { first = t.bag.lap || 0; if (!first && t.v.goal.startsWith('Ai đang lái')) for (let k = 0; k < 4; k++) { const q = seat(e, k + 1), p = e.state.players[k]; p.x = q.x; p.y = q.y; } }); assert.equal(lost.v.onto, 3); assert.equal(lost.bag.lap, 1);
+  let first = 0; const lost = play(1, {}, (t, e) => { first = t.bag.lap || 0; if (!first && t.v.goal.startsWith('Hỏi phi công')) for (let k = 0; k < 4; k++) { const q = seat(e, k + 1), p = e.state.players[k]; p.x = q.x; p.y = q.y; } }); assert.equal(lost.v.onto, 3); assert.equal(lost.bag.lap, 1);
   // Everybody woken: all four other parties know your face.
   const calls = new Set(), kind = play(1, {tinh: 1}, (t, e) => { t.calls.forEach(q => calls.add(q.text)); const o = t.v.spots.filter(o => o.act === 'Lay khách dậy' && !o.done && !o.off); if (!t.v.goal.startsWith('Gạt hai cần') || !o.length) return; for (let k = 0; k < 4; k++) { const p = e.state.players[k], q = o[k % o.length]; p.x = q.x; p.y = q.y; if (k < o.length && !(t.v.busy || []).some(b => b.i === k)) t.use2(k); } });
   assert.deepEqual([kind.v.onto, kind.bag.ban, kind.bag.na], [3, 4, 1]); assert.ok(kind.heard('Dậy hết rồi')); assert.ok([...calls].some(q => q.startsWith('Ngoại ơi dậy')) && [...calls].some(q => q.startsWith('Hắt xì')), 'Bé Na with Grandmother, and the guest of seat 12'); assert.ok(kind.heard('Không có ai lái') && kind.heard('17:30'), 'nobody flies this plane');
@@ -98,11 +98,23 @@ const ok = name => console.log('ok   ' + name);
     const a = t.v.ask; t.lean = 0; if (a && a.who === 'sao' && a.options.some(o => [...told].some(k => o.t.startsWith(k)))) { const k = a.options.findIndex(o => ![...told].some(q => o.t.startsWith(q))); t.lean = k < 0 ? 0 : k; if (a.n !== seen) { seen = a.n; if (k >= 0) wrong++; } }
     const b = e.dungeon?.boss; if (b && !b.gone && !b.deaf && !b.yielded) { b.p.armor = 0; e.damage(b.slot, 0, 99999, {base: true, pierceArmor: true}); }
   });
-  assert.deepEqual([full.v.way, full.v.whole, full.s.dg.result], ['that', true, 'thang']); assert.equal(wrong, 6, 'each wrong answer is offered once and struck off'); assert.ok(full.v.shard); assert.ok(full.heard('Hai mươi mốt. …Là tôi.')); for (const text of ['ông phi công đi bộ tới', 'Tôi không có vé. Bạn thì có', 'Ít người về thì ít người kể', 'còn một ô chưa bấm', 'bốn cái vali', 'hai mươi sáu tuổi']) assert.ok(full.heard(text), 'never said: ' + text); assert.ok(full.v.end.includes('Bé Na'));
+  assert.deepEqual([full.v.way, full.v.whole, full.s.dg.result], ['that', true, 'thang']); assert.equal(wrong, 6, 'each wrong answer is offered once and struck off'); assert.ok(full.v.shard); assert.ok(full.heard('Hai mươi mốt. …Là tôi.')); for (const text of ['ông ta đi bộ tới đây', 'Tôi không có vé. Bạn thì có', 'Ít người về thì ít người kể', 'còn một ô chưa bấm', 'bốn cái vali', 'hai mươi sáu tuổi']) assert.ok(full.heard(text), 'never said: ' + text); assert.ok(full.v.end.includes('Bé Na'));
   // The party goes down in front of him: lost, and the story waits at this chapter.
   const lost = play(3, {}, (t, e) => { t.lean = 0; const d = e.dungeon; if (d?.boss) { e.state.dg.flags = 0; for (let k = 0; k < 4; k++) { const p = e.state.players[k]; if (p.alive && p.hp > 1) { p.invuln = 0; p.power = ''; p.armor = 0; e.damage(k, d.boss.slot, 99999, {base: true, pierceArmor: true}); } } } });
   assert.equal(lost.s.dg.result, 'thua'); assert.equal(lost.v.way, ''); assert.equal(lost.v.whole, false);
   ok('Tháp Loa: the boat, six wrong answers and three true ones, a party that falls');
+}
+{ // Whoever wakes up somewhere new asks where they are before they look at anything else, and a chapter opens where the last one closed.
+  const inOrder = (r, name, ...lines) => { let at = -1; for (const l of lines) { const k = r.said.findIndex((q, n) => n > at && q.includes(l)); assert.ok(k > at, name + ': “' + l + '” ' + (r.heard(l) ? 'comes too early' : 'is not said')); at = k; } };
+  for (const [size, tinh] of [[4, 0], [4, 1], [7, 1]]) {
+    const bay = play(1, {tinh}, undefined, {size}); inOrder(bay, 'chapter 2', 'Mình đang ở đâu vậy? Nãy mình còn', 'Đây là trong máy bay', 'Mọi người cũng ở đây hết sao', tinh ? 'có người bế từng đứa' : 'không nhớ gì nữa', 'Xe là chiếc máy bay này', 'chuyến bay 07', 'Tới nơi là tới đâu', 'thẻ an toàn');
+    assert.ok(bay.said[0].includes('Mình đang ở đâu vậy'), 'something is said before they know where they are'); inOrder(bay, 'the parachutes', 'Dù để dưới ghế', 'Dưới ghế có dù');
+  }
+  inOrder(play(0, {}), 'chapter 1', 'Đây là đâu?', 'nhà khách ghi trong tờ nhiệm vụ', 'phiếu góp ý');
+  for (const bag of [{}, {ban: 4}]) { const dao = play(2, bag); inOrder(dao, 'chapter 3', 'Đứng ở mép cửa', bag.ban ? 'ai cũng đeo dù' : 'vớ lấy dù dưới ghế', 'Kính chào quý khách đã xuống đảo');
+    const sao = dao.said.findIndex(q => /Tôi là Sáo|tên là Sáo|tên tôi là Sáo/i.test(q)), ben = dao.said.findIndex(q => q.includes('tôi chờ ở bến') || q.includes('gặp nhau ở bến')); assert.ok(sao >= 0, 'Sáo is spoken of and never says who they are'); assert.ok(ben < 0 || sao < ben, 'an appointment with a stranger'); }
+  inOrder(play(3, {}, undefined, {lean: 0}), 'chapter 4', 'mới ra tới bến', 'Giọng trong cuộn băng là của Sáo', 'Tới tháp thì tắt giùm', 'Mời quý khách ra bến');
+  ok('where am I, who else is here, what now: four openings, four seams');
 }
 { // However many go: every chapter leads on, the numbers in it are theirs, and all twenty seats are somebody's.
   const SO = ['', '', '', '', 'bốn', 'năm', 'sáu', 'bảy', 'tám'], bag = {tinh: 1, m_hopdong: 1, ban: 4, na: 1};

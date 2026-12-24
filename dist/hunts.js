@@ -25,7 +25,7 @@
       ends: [['Bà Hai đếm thiếu một xe, nhìn {bạn|mấy bạn}, rồi không hỏi gì. Sáng hôm sau trước cửa quán có một hũ mứt, nắp dính đầy nhớt.', 'chia'], ['Gạo về đủ tám mươi bao. Cả Hội ăn no ba ngày. Từ hôm đó trong rừng không còn nghe tiếng nhớt nữa.', 'het']]
     },
     nhen: {
-      open: [['chanthu', 'Mất hết mười hai con. Con đầu đàn tên Cám, nó sợ tối.', 'Nghe tiếng “be” nhỏ thì là nó. Đừng la lớn, nó giật mình là chạy.']],
+      open: [['chanthu', 'Mất hết mười hai con dê. Con đầu đàn tên Cám, nó sợ tối.', 'Nghe tiếng “be” nhỏ thì là nó. Đừng la lớn, nó giật mình là chạy.']],
       clues: [['toi', 'Lông dê dính trên tơ. Không có giọt máu nào.'], ['toi', 'Tơ quấn dày, ấm, tròn như cái nôi. Bẫy thì không ai làm êm vậy.'], ['toi', 'Có tiếng “be” rất nhỏ. Ở trên cây.']],
       met: ['nhen', 'SUỴT! Chúng nó vừa ngủ.'], shut: ['nhen', 'Ta giăng kín cửa rồi. Để hở là sương vào.'], low: ['nhen', 'Ngoài kia có sương… Đừng đem chúng đi…'],
       down: [['toi', 'Mười hai cái võng tơ, mười hai con dê đang ngủ. Con nhỏ nhất được đắp thêm một lớp.']],
@@ -33,7 +33,7 @@
       ends: [['Dê về đủ mười hai con. Tối trời lạnh, chúng tự đi vào rừng ngủ, sáng tự về. Thằng Bé để cửa chuồng mở.', 'to'], ['Đường rừng thông, dê về đủ. Đêm nào con Cám cũng nhìn lên cây, kêu một tiếng.', 'cat']]
     },
     cua: {
-      open: [['rua', 'Mấy hòn đá dưới đầm là chỗ ta phơi nắng tám trăm năm nay. Giờ còn có sỏi.', 'Nó chưa hại ai. Nhưng cứ vậy thì ta hết chỗ nằm.']],
+      open: [['rua', 'Mấy hòn đá dưới đầm là chỗ ta phơi nắng tám trăm năm nay. Giờ còn có sỏi.', 'Thứ đập đá đó chưa hại ai. Nhưng cứ vậy thì ta hết chỗ nằm.']],
       clues: [['toi', 'Đá vỡ theo một hàng thẳng. Nó không đập bừa, nó đang tìm gì đó.'], ['toi', 'Một cái mai cũ bỏ lại. Nó lớn quá, mặc không vừa nữa.'], ['toi', 'Hòn nào nó cũng thử chui vào trước rồi mới đập. Nó đang kiếm chỗ ở.']],
       met: ['cua', 'CHẬT! CHẬT! TRÁNH RA!'], shut: ['toi', 'Nó kéo đá bít cửa, giống con ốc đóng nắp.'], low: ['cua', 'Hòn nào cũng chật…'],
       down: [['toi', 'Cái mai nứt ra một đường. Con cua cựa thử, rồi nằm yên.'], ['cua', 'Nứt rồi. …Rộng hơn thật.']],
