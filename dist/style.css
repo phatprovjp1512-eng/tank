@@ -1013,6 +1013,16 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #exhibit{position:absolute;z-index:5;left:50%;top:5%;translate:-50% 0;padding:7px;background:#fff3d0;border:4px solid var(--ink);box-shadow:0 0 0 3px #6d5a9a,0 10px 0 #0a081288;pointer-events:none;animation:shown .26s cubic-bezier(.2,1.5,.5,1)}
 #exhibit canvas{display:block;width:min(74vw,calc(52dvh*1.571))!important;height:auto!important;aspect-ratio:264/168;image-rendering:pixelated}
 @keyframes shown{from{transform:translateY(22px) rotate(-3deg) scale(.86);opacity:0}}
+/* The job slip that turns violet in the hand: it trembles, then burns and lights up the room */
+#exhibit.viec0{box-shadow:0 0 0 3px #6d5a9a,0 10px 0 #0a081288,0 0 34px 6px #ff9a3a99}
+#exhibit.viec1{box-shadow:0 0 0 3px #7a48d0,0 10px 0 #0a081288,0 0 60px 14px #8f4cf0aa}
+#exhibit.viec2{border-color:#3a1470;background:#d9b8ff;box-shadow:0 0 0 4px #9a58f4,0 10px 0 #0a081288,0 0 100px 34px #8f4cf0cc}
+#exhibit.viec3{border-color:#2a0d58;background:#b98cff;box-shadow:0 0 0 5px #d4acff,0 10px 0 #0a081288,0 0 160px 70px #7a2cf0ee}
+#exhibit.viec0{animation:shown .26s cubic-bezier(.2,1.5,.5,1),tremble .5s .3s 2 linear}
+#exhibit.chay{animation:tremble .34s 3 linear}
+#exhibit.viec3.chay{animation:burst .5s cubic-bezier(.2,1.6,.4,1),tremble .3s .5s 2 linear}
+@keyframes tremble{0%,100%{transform:none}20%{transform:translate(-5px,2px) rotate(-1.1deg)}45%{transform:translate(5px,-3px) rotate(1.2deg)}70%{transform:translate(-3px,-2px) rotate(-.7deg)}}
+@keyframes burst{from{transform:scale(1.28) rotate(3deg);filter:brightness(3) saturate(2)}}
 .pad #exhibit{top:max(6px,env(safe-area-inset-top));z-index:9}
 .pad #exhibit canvas{width:min(74vw,calc(50dvh*1.571))!important}
 .pad.tall #exhibit{top:16%}
@@ -1035,4 +1045,4 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 .clues ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px;font-size:.86rem;font-weight:700;color:#9a90b8}
 .clues li.on{color:#f6eccb}.clues li.on::before{content:'◆ ';color:#b07cff}
 .clues li i{font-style:normal;font-weight:900;color:#6d5a9a;margin-right:3px}
-@media (prefers-reduced-motion:reduce){#lids p,#exhibit{animation:none}}
+@media (prefers-reduced-motion:reduce){#lids p,#exhibit,#exhibit[class]{animation:none}}

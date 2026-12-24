@@ -346,7 +346,7 @@ Object.assign(Arena.prototype, {
     if (stalls.length > 2) { const at = {x: (stalls[1].x + stalls[2].x) / 2, y: stalls[1].y}; if (inView(at.x, at.y, 160)) list.push([at.y - 82, () => this.dungeonKeeper(at, s, t)]); }
     s.players.forEach((p, i) => {
       const isBossMob = p.tankId === 'mob' && MOBS[p.kind]?.big === 2;
-      if (p.away || !inView(p.x, p.y, isBossMob ? 290 : 150)) return;
+      if (p.away || this.abed?.has(i) || !inView(p.x, p.y, isBossMob ? 290 : 150)) return;   // abed: whoever lies in a bed is drawn with it (flight-art.js)
       if (p.tankId === 'mob') { if (p.alive) list.push([p.y + (isBossMob ? Math.min(44, p.r * .85) : Math.min(26, p.r * .9)), () => this.dungeonMob(p, i, t, dt)]); return; }
       if (!p.alive) { list.push([p.y + 10, () => this.dungeonFallen(p, i, me, t)]); return; }
       list.push([p.y + 17, () => {

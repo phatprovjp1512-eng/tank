@@ -77,7 +77,8 @@ const UI = {
   // Something held up to the light while one reads what there is to see on it.
   hold(v) {
     const box = $('exhibit'), pic = (v?.ask || v?.line)?.pic || '', art = pic ? exhibit(pic) : null; if (!art) { if (!box.hidden) { box.hidden = true; this.pic = ''; } return; }
-    if (this.pic === pic) return; this.pic = pic; show(box.querySelector('canvas'), art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
+    if (this.pic === pic) return; const burns = /^viec[1-3]$/.test(pic) && /^viec/.test(this.pic || ''); this.pic = pic; box.className = /^viec/.test(pic) ? pic + (burns ? ' chay' : '') : '';   // the slip that changes in the hand: it does not come up again, it shakes
+     show(box.querySelector('canvas'), art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
   },
   open(q, w, press, pick) {
     const box = $('tale'), key = q.who + w.name, same = !box.hidden && this.who === key;

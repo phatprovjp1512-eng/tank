@@ -28,10 +28,10 @@ Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) �
 | Tệp | Việc |
 | --- | --- |
 | `net.py` | `Page(264, 168, nền, hạt)`: vẽ to gấp 5 rồi thu lại. `thing()` là một vật (màu, bóng, viền, bóng đổ), `rim`, `line`, `hatch` (gạch bóng), `specks` (đốm), `wax` (sáp màu của trẻ con), `lay` (một mảng). `loop` uốn đường qua các điểm, điểm có số thứ ba là 1 thì là góc |
-| `chu.py` | `write(trang, x, y, chữ, cỡ, màu, kiểu, nét)` đủ dấu tiếng Việt. Kiểu có sẵn: `PRINT` (in), `NOTE` (viết vội), `FIRM` (chắc tay), `KID` (trẻ con); `Hand(...)` tự pha kiểu khác. Thiếu F, W hoa |
+| `chu.py` | `write(trang, x, y, chữ, cỡ, màu, kiểu, nét)` đủ dấu tiếng Việt. Kiểu có sẵn: `PRINT` (in), `NOTE` (viết vội), `FIRM` (chắc tay), `KID` (trẻ con); `Hand(...)` tự pha kiểu khác. `fit(chữ, cỡ, bề ngang, kiểu, nét)` trả về cỡ chữ lớn nhất còn nằm trong tờ giấy: chữ nào nằm trên giấy, vé, bảng cũng phải qua nó, nếu không thì tràn ra ngoài mép. Thiếu F, W hoa |
 | `khop.py` | Mẫu tay: đọc `mau/ban-tay-phai.glb`, gập khớp, xoay, nhìn |
 | `tay.py` | Đi nét và tô bàn tay. `hand()`, `grip()` (cầm vật phẳng), `writing()` (cầm bút), `pencil()` |
-| `bay_anh.py` | 20 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
+| `bay_anh.py` | 25 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
 | `noi_anh.py` | Sáu vật chứng của các việc khác (nhãn hũ mứt, biên lai, bản đồ, cán đuốc, trang sổ nợ, ba mảnh giấy tím) và `seal()`: con dấu đỏ Phủ Bá Hộ. Vật nào do phủ làm thì đóng dấu này |
 
 Tranh cỡ 264 × 168, mỗi bức 44 màu. Trong game hiện bằng `t.look('ten', ...)` (xem `tank-rush-story`).

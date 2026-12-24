@@ -138,8 +138,8 @@ def frame(k):
     return e
 
 
-def door4(open_):
-    """A room door with a 4 on it, and a hole as round as a punched ticket."""
+def door4(open_, n='4'):
+    """A room door with its number on it, and a hole as round as a punched ticket. All the doors of the corridor are this one."""
     e = Easel(76, 116); X, Y = e.X, e.Y
     e.put(e.rect(4, 6, 68, 110), WOOD, 0.34, soft=1.6, form=0.4, tex=0.05 * e.at(FINE, X, Y, 5), edge=1, cast=0.6)
     inner = e.rect(11, 13, 54, 103); e.put(inner, SOOT, 0.10, soft=4, form=0, fall=0, edge=0.8, cast=0)
@@ -152,10 +152,126 @@ def door4(open_):
     e.put(e.rect(12, 14, 52, 102), TEAL, 0.50, soft=1.4, form=0.2, fall=0.1, tex=0.05 * e.at(SOFT, X, Y, 9), edge=1, cast=0.3)
     for y, h in ((66, 20), (90, 20)):
         e.put(e.rect(18, y, 40, h), TEAL, 0.42, soft=1.2, form=-0.34, edge=0.9, cast=0)
-    e.put(e.poly([(24, 20), (52, 20), (52, 38), (24, 38)], False), GOLD, 0.52, soft=1, form=0.4, edge=1, cast=0.5); write(e, 38, 29, '4', 17, '#3a2016')
+    e.put(e.poly([(24, 20), (52, 20), (52, 38), (24, 38)], False), GOLD, 0.52, soft=1, form=0.4, edge=1, cast=0.5); write(e, 38, 29, n, 17, '#3a2016')
     e.put(e.ell(38, 51, 8.6, 8.6), GOLD, 0.44, soft=1.2, form=0.5, edge=1, cast=0.5); e.put(e.ell(38, 51, 5.8, 5.8), SOOT, 0.02, soft=1, form=0, edge=0.9, cast=0)
     e.put(e.ell(56, 63, 3.4, 3.4), GOLD, 0.62, soft=1, form=0.6, edge=1, cast=0.5); e.put(e.rect(54.4, 67, 3.2, 6), GOLD, 0.4, soft=0.6, form=0.4, edge=0.9, cast=0.3)
     e.wash(e.rect(12, 108, 52, 8), '#0c0812', 0.6, 1.4)
+    return e
+
+
+# ---- The corridor behind the door: plum paper, a red runner, every door alike.
+RED = Ramp('2a0c14 5c1620 9a2430 d8443c ff8a5a ffd8b0'); JADE = Ramp('0c241e 1c5442 2f8a64 52c486 a0f0b0 e8ffe0')
+
+
+def corridor_wall(_=0):
+    """Two cells of its north wall: plum paper in stripes, now and then a small punched ticket, a dado of nearly black boards."""
+    e = Easel(128, 116); X, Y = e.X, e.Y
+    e.put(e.rect(0, 0, 128, 116), PLUM, 0.40, soft=1, form=0, fall=-0.12, tex=(0.05 * e.at(SOFT, X, Y, 26) + 0.09 * (np.sin(X * 2 * pi / 32) > 0.0)).astype(np.float32), edge=0, cast=0)
+    for j in range(4):
+        for i in range(4):
+            x, y = 16 + i * 32 - (j % 2) * 16, 18 + j * 16
+            e.wash(e.rect(x - 5, y - 3, 10, 6), '#a87ab0', 0.62, 0.2); e.wash(e.ell(x, y, 1.7, 1.7), '#3a2146', 0.9, 0.1)
+    e.put(e.rect(0, 0, 128, 9), WOOD, 0.24, soft=1.4, form=0.3, tex=e.boards(Y, X, 4.5, 3), edge=0.9, cast=0.6); e.wash(e.rect(0, 9, 128, 8), '#180c1e', 0.42, 2)
+    e.put(e.rect(0, 80, 128, 36), WOOD, 0.26, soft=1, form=0.1, fall=0.14, tex=e.boards(X, Y, 16, 5, vary=0.10, bevel=0.2), edge=0.9, cast=0.4); e.put(e.rect(0, 77, 128, 6), WOOD, 0.44, soft=1.2, form=0.4, tex=0.05 * e.at(FINE, X, Y, 5), edge=0.9, cast=0.6)
+    e.wash(e.rect(0, 106, 128, 10), '#100814', 0.55, 2)
+    return e
+
+
+def doorway(_=0):
+    """The frame of door 4 seen from the room when it stands open: two jambs, a lintel, the leaf folded against the wall. Its middle is empty."""
+    e = Easel(96, 126); X, Y = e.X, e.Y
+    e.put(e.poly([(8, 12), (22, 8), (22, 122), (8, 126)], False), TEAL, 0.40, soft=1, form=0.3, tex=0.05 * e.at(SOFT, X, Y, 9), edge=1, cast=0.3)      # the leaf, seen from its edge
+    e.put(e.ell(12, 70, 2.4, 3), GOLD, 0.62, soft=1, form=0.6, edge=1, cast=0.4)
+    for x in (18, 78):
+        e.put(e.rect(x, 6, 10, 118), WOOD, 0.38, soft=1.4, form=0.5, tex=0.06 * e.at(FINE, X, Y, 5), edge=1, cast=0.5)
+    e.put(e.rect(14, 0, 78, 14), WOOD, 0.46, soft=1.4, form=0.4, tex=e.boards(Y, X, 7, 2, vary=0.05), edge=1, cast=0.7)
+    e.put(e.poly([(42, 1), (64, 1), (64, 13), (42, 13)], False), GOLD, 0.52, soft=1, form=0.4, edge=1, cast=0.4); write(e, 53, 7.4, '4', 11, '#3a2016')
+    return e
+
+
+def painted_door(_=0):
+    """At the end of the corridor, under a sign that is lit: a door of paper and wax crayon, taped to the wall."""
+    e = Easel(88, 116); X, Y = e.X, e.Y
+    paper = e.rect(6, 10, 76, 106)
+    for x, y, r in ((6, 9, -1.4), (43, 8, 1.2), (7, 62, 0.8), (43, 61, -1.0)):
+        e.spin(x + 19, y + 26, r); e.put(e.rect(x, y, 39, 54), CREAM, 0.78, soft=1, form=0.06, tex=0.04 * e.at(FINE, X, Y, 3), edge=0.8, cast=0.4); e.spin()
+    r = lambda i, q: rnd(i, q, 77) - 0.5
+    for i in range(24):
+        x = 14 + i * 2.6; e.line([(x + 1.6 * r(i, 1), 15 + 3 * r(i, 2)), (x + 2 * r(i, 3), 64), (x + 1.6 * r(i, 4), 110 + 4 * r(i, 5))], 1.9, ('#3f9a8a', '#2f7f72', '#52b09a')[i % 3], 0.92, paper)
+    for k in (0, 1.4):
+        e.line([(12 + k, 113), (11 + k, 13), (77 - k, 13), (76 - k, 113)], 2.6, '#6a3a22', 0.95, paper)
+    e.wash(e.rect(22, 24, 44, 28), '#f6eedc', 1, 0.2, paper)
+    for i in range(7):
+        e.line([(23, 26 + i * 2.6), (44, 25.4 + i * 2.6 + r(i, 6)), (65, 26 + i * 2.6)], 1.8, '#8fd4f0', 0.8, paper)
+    for i in range(3):
+        e.line([(23, 46 + i * 2.2), (65, 46 + i * 2.2)], 1.8, '#7cba5a', 0.95, paper)
+    e.wash(e.ell(57, 31, 3.8, 3.8), '#ff9d1e', 1, 0.2, paper); e.line([(29, 46), (29, 38), (35, 32), (41, 38), (41, 46), (29, 46)], 1.7, '#c8302e', 1, paper)
+    e.line([(22, 24), (66, 24), (66, 52), (22, 52), (22, 24)], 2.0, '#6a3a22', 0.95, paper); e.line([(44, 24), (44, 52)], 1.4, '#6a3a22', 0.9, paper)
+    e.wash(e.ell(66, 72, 4.4, 4.4), '#f2b134', 1, 0.3, paper); e.line([(62, 69), (68, 68), (70, 75), (64, 76), (62, 69)], 1.2, '#a8621e', 0.95, paper)
+    write(e, 36, 70, 'NHÀ', 13, '#fff6dc', 0.95, 5, 'dam', True, paper); e.line([(22, 82), (50, 80)], 2.2, '#fff6dc', 0.95, paper); e.line([(44, 75), (51, 80), (45, 86)], 2.0, '#fff6dc', 0.95, paper)
+    write(e, 25, 104, 'NA', 9, '#5a1f92', 0.95, 6, 'dam', True, paper)
+    for x, y, a in ((8, 12, -42), (80, 11, 42), (8, 112, 42), (80, 111, -42), (6, 62, 86), (82, 62, 88)):
+        e.spin(x, y, a); e.put(e.rect(x - 6, y - 2.2, 12, 4.4), OCHRE, 0.76, soft=0.5, form=0.1, edge=0.6, cast=0.3); e.spin()
+    return e
+
+
+def staff_door(open_):
+    """The one real door besides the rooms': grey, a brass sign, a pane of rough glass. Behind it stands somebody's lamp."""
+    e = Easel(84, 120); X, Y = e.X, e.Y
+    e.put(e.rect(4, 6, 76, 114), IRON, 0.36, soft=1.6, form=0.4, tex=0.05 * e.at(FINE, X, Y, 5), edge=1, cast=0.6)
+    inner = e.rect(11, 13, 62, 107); e.put(inner, SOOT, 0.06, soft=4, form=0, fall=0, edge=0.8, cast=0)
+    if open_:
+        e.wash(e.ell(44, 66, 24, 46), '#7a2a1c', 0.6, 6, inner); e.wash(e.ell(44, 74, 13, 26), '#ffb45a', 0.75, 5, inner); e.wash(e.ell(44, 76, 6, 12), '#fff0c0', 0.9, 3, inner)
+        e.put(e.poly([(73, 13), (62, 20), (62, 113), (73, 120)], False), STEEL, 0.40, soft=1, form=0.3, edge=1, cast=0.3); return e
+    e.put(e.rect(12, 14, 60, 106), STEEL, 0.42, soft=1.4, form=0.2, fall=0.1, tex=0.05 * e.at(SOFT, X, Y, 9), edge=1, cast=0.3)
+    e.put(e.rect(22, 22, 40, 28), SKY, 0.30, soft=1, form=-0.3, tex=0.10 * (np.sin(X * 1.4) * np.sin(Y * 1.4) > 0.2), edge=1, cast=0); e.line([(26, 46), (40, 26)], 2, '#a8d0e0', 0.5)
+    e.put(e.rect(17, 57, 50, 13), GOLD, 0.52, soft=1, form=0.4, edge=1, cast=0.5); write(e, 42, 63.6, 'NHÂN VIÊN', 6.8, '#3a2016')
+    e.put(e.ell(62, 82, 3.4, 3.4), GOLD, 0.62, soft=1, form=0.6, edge=1, cast=0.5)
+    e.put(e.rect(16, 100, 52, 14), IRON, 0.5, soft=1, form=0.4, edge=0.9, cast=0.3); e.wash(e.rect(12, 113, 60, 7), '#0c0812', 0.6, 1.4)
+    return e
+
+
+def exit_sign(lit):
+    e = Easel(76, 30)
+    for x in (16, 60):
+        e.line([(x, 0), (x, 6)], 1.6, '#1b171d')
+    e.put(e.rect(3, 5, 70, 22), SOOT, 0.22, soft=1, form=0.4, edge=1, cast=0.5); e.put(e.rect(6, 8, 64, 16), JADE if lit else SOOT, 0.52 if lit else 0.3, soft=1.4, form=0.16, edge=0.8, cast=0)
+    write(e, 34, 16, 'LỐI RA', 10.5, '#f6fff0' if lit else '#6a6470'); e.line([(58, 16), (66, 16)], 1.8, '#f6fff0' if lit else '#6a6470'); e.line([(63, 12.6), (67, 16), (63, 19.4)], 1.6, '#f6fff0' if lit else '#6a6470')
+    return e
+
+
+def beacon(on):
+    """An alarm lamp under the ceiling, in a cage."""
+    e = Easel(30, 28)
+    e.put(e.rect(8, 1, 14, 6), IRON, 0.4, soft=1, form=0.4, edge=1); e.put(e.poly([(6, 7, 1), (24, 7, 1), (23, 17), (15, 24), (7, 17)]), RED, 0.80 if on else 0.30, soft=2.4, form=0.4, edge=1, cast=0.3)
+    e.wash(e.ell(12, 12, 2.6, 3.4), '#fff0d8' if on else '#d8443c', 0.95 if on else 0.4, 0.8)
+    for x in (10, 15, 20):
+        e.line([(x, 7), (15 + (x - 15) * 0.6, 22)], 1, '#1b171d', 0.9)
+    e.line([(6, 13), (24, 13)], 1, '#1b171d', 0.9)
+    return e
+
+
+def trolley(k):
+    """What the maids left standing: towels below, cups above (k=1: a sack of sheets)."""
+    e = Easel(84, 86); X, Y = e.X, e.Y
+    e.lies([(6, 74), (42, 70), (78, 74), (80, 80), (42, 84), (4, 80)])
+    for x in (12, 72):
+        e.put(e.ell(x, 77, 5, 5), SOOT, 0.4, soft=1.4, form=0.5, edge=1, cast=0.3); e.put(e.ell(x, 77, 1.8, 1.8), STEEL, 0.7, soft=0.6, form=0.4, edge=0.6)
+    if k:
+        e.put(e.poly([(10, 34), (24, 27), (42, 30), (60, 26), (74, 34), (72, 72, 1), (12, 72, 1)]), LINEN, 0.52, soft=5, form=0.4, tex=0.06 * e.at(SOFT, X, Y, 8), edge=1, cast=0.5, folds=[([(24, 38), (20, 66)], 2.4, -0.16), ([(44, 38), (44, 68)], 2.4, -0.14), ([(62, 38), (64, 66)], 2.4, -0.16)])
+        for x, y, r, R in ((26, 26, 11, CREAM), (48, 22, 13, CREAM), (62, 29, 8, MINT)):
+            e.put(e.ell(x, y, r, r * 0.72), R, 0.76, soft=3, form=0.5, edge=1, cast=0.5)
+        e.put(e.rect(8, 33, 68, 5), STEEL, 0.56, soft=1, form=0.5, edge=1, cast=0.4); write(e, 42, 54, '07', 13, '#8a6a4c', 0.8); return e
+    for x in (10, 70):
+        e.put(e.rect(x, 18, 4.6, 56), STEEL, 0.5, soft=0.8, form=0.6, edge=1, cast=0.2)
+    e.put(e.rect(8, 62, 68, 8), WOOD, 0.44, soft=1.2, form=0.4, tex=e.boards(Y, X, 8, 2, vary=0.05), edge=1, cast=0.5)
+    for i in range(4):
+        for j in range(2 if i % 3 else 1):
+            e.put(e.rect(14 + i * 14.6, 54 - j * 8, 13, 8), CREAM if (i + j) % 2 else MINT, 0.78, soft=1.6, form=0.5, edge=1, cast=0.4)
+    e.put(e.poly([(6, 26), (78, 26), (80, 38), (4, 38)], False), WOOD, 0.56, soft=1.4, form=0.3, tex=e.boards(Y, X, 6, 4, vary=0.05), edge=1, cast=0.6)
+    for x in (18, 34, 50):
+        e.put(e.poly([(x - 5, 20), (x + 5, 20), (x + 4, 29), (x - 4, 29)]), CREAM, 0.84, soft=1.4, form=0.5, edge=1, cast=0.4); e.put(e.ell(x, 20, 5, 1.8), OCHRE, 0.4, soft=0.6, edge=0.7, cast=0); e.line([(x - 3.6, 25), (x + 3.6, 25)], 1, '#4f9384')
+    e.put(e.poly([(60, 14), (72, 14), (75, 24), (72, 31), (60, 31), (57, 24)]), STEEL, 0.62, soft=2, form=0.6, edge=1, cast=0.4); e.put(e.limb([(74, 20, 1.6), (79, 16, 1.2)]), STEEL, 0.5, soft=0.7, form=0.4, edge=0.9)
     return e
 
 
@@ -768,8 +884,8 @@ def mike(_=0):
     return e
 
 
-THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua4mo': lambda: door4(1), 'giuong': lambda: bed(0), 'chan': lambda: bed(1), 'giuongxep': lambda: cot(0), 'chanxep': lambda: cot(1), 'bantiep': guest_table, 'chaucay0': lambda: plant(0), 'chaucay1': lambda: plant(1), **{'vali%d' % k: (lambda k=k: luggage(k)) for k in range(4, 9)},
+THINGS = {'tuongvai': wallpaper, 'cuaso': window, 'cua4': lambda: door4(0), 'cua4mo': lambda: door4(1), **{'cua%d' % k: (lambda k=k: door4(0, str(k))) for k in (1, 2, 3, 5)}, 'tuonghanh': corridor_wall, 'khungcua': doorway, 'cuave': painted_door, 'cuanv0': lambda: staff_door(0), 'cuanv1': lambda: staff_door(1), 'xeday0': lambda: trolley(0), 'xeday1': lambda: trolley(1), 'giuong': lambda: bed(0), 'chan': lambda: bed(1), 'giuongxep': lambda: cot(0), 'chanxep': lambda: cot(1), 'bantiep': guest_table, 'chaucay0': lambda: plant(0), 'chaucay1': lambda: plant(1), **{'vali%d' % k: (lambda k=k: luggage(k)) for k in range(4, 9)},
           'thanbay': lambda: cabin_wall(0), 'cuabay0': lambda: hatch(0), 'cuabay1': lambda: hatch(1), 'vach1': lambda: bulkhead(1), 'vach0': lambda: bulkhead(0), 'thungno0': lambda: bomb(0), 'thungno1': lambda: bomb(1), **{'kien%d' % k: (lambda k=k: cargo(k)) for k in range(3)}, 'mui07': cockpit,
           'xac07': wreck, 'trai12': camp, 'cotloa': pole, 'thaploa0': lambda: tower(0), 'thaploa1': lambda: tower(1), 'thuyen0': lambda: boat(0), 'thuyen4': lambda: boat(4), **{'thuyen%d' % k: (lambda k=k: boat(k % 5, True)) for k in (1, 2, 3, 5)}, 'caubien': pier, 'mayghi': recorder, 'maiche0': lambda: lean(0), 'maiche1': lambda: lean(1)}
-SMALL = {'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, **{'tra%d' % k: (lambda k=k: tea(k)) for k in range(4, 9)},
+SMALL = {'loira0': lambda: exit_sign(0), 'loira1': lambda: exit_sign(1), 'coi0': lambda: beacon(0), 'coi1': lambda: beacon(1), 'khunganh0': lambda: frame(0), 'khunganh1': lambda: frame(1), 'loatuong': speaker, 'dentuong0': lambda: sconce(0), 'dentuong1': lambda: sconce(1), 'khaykhan': towels, **{'tra%d' % k: (lambda k=k: tea(k)) for k in range(4, 9)},
          **{'ghe07%d' % k: (lambda k=k: seat(k)) for k in range(11)}, 'can0': lambda: lever(0), 'can1': lambda: lever(1), 'cuonbang': reel, 'micro': mike}

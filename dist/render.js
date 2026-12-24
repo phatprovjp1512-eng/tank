@@ -3256,7 +3256,7 @@ class Arena {
     }
     for(let i=0;i<s.players.length;i++){
       const p=s.players[i];
-      if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play'&&!(camp&&!this.inYard(p)))this.guide(p,s.walls);
+      if(p.alive&&!p.air&&!p.piloting&&(i===me||me===-1)&&s.phase==='play'&&!this.abed?.has(i)&&!(camp&&!this.inYard(p)))this.guide(p,s.walls);
     }
     if(this.skillAim&&me>=0&&s.phase==='play')this.drawSkillAim(s.players[me],this.skillAim,t);
     this.drawWaves(dt);

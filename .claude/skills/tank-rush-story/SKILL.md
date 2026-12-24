@@ -58,6 +58,8 @@ Một nhiệm vụ 12–18 phút: ba, bốn chương. Việc nhỏ cấp B thì 
 - **Tử tế quá mức.** "Kính chào quý khách" nói lúc cửa khoá ngoài. Giọng không bao giờ gằn.
 - **Con số sai một.** Đếm hai mươi ghế ra hai mươi mốt người.
 - **Thứ đã xảy ra rồi.** Cái thùng không kêu tích tắc: nó nổ từ lâu lắm rồi.
+- **Đứng ở chỗ xa nhất mới bị gọi về.** Cú lật chỉ đáng sợ khi người chơi đang ở sai chỗ. Tờ việc hoá tím lúc cả đội đứng cuối hành lang, cách giường năm căn phòng, ngay sau khi tưởng mình thoát được. Bản đầu cho nó đổi màu trong phòng, giường cách ba bước: chủ dự án chơi xong nói không thấy sợ.
+- **Bạn bè sợ trước mình.** Khoảnh khắc lớn thì cả đội phải phản ứng bằng thân người (chạy loạn, la lên bằng `d.e.emit('het', …)`), không chỉ một câu thoại. Rồi **im hẳn một nhịp** (`imlang`, đèn tắt từng bóng), rồi mới hú còi.
 - **Tên mình ở chỗ không thể có.** Sổ khách, thẻ hành lý ố vàng.
 - **Nghe trước, thấy sau.** Tiếng dép, ánh đèn, con mắt trong lỗ khoá. Tới cuối chương mới thấy người.
 - **Tránh được bẫy mà vẫn mắc.** Đổ trà đi rồi vẫn ngủ, vì thuốc ở cái khăn từ đầu. Dùng một lần thôi, và manh mối phải nằm đó từ trước.

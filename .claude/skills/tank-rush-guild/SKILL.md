@@ -164,7 +164,7 @@ Mọi điểm có tên có đi tới được không. Sáu điểm bên kia sôn
 node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs /tmp/hoi board portal:tau trip:tau:open,ask,60,end trip:vua:1,+cua,+khoa
 ```
 
-Chụp qua nút thật. `PARTY=8` cho đội tám, cảnh `ties` là Sổ mối nối. `--phone`, `--tall` cho điện thoại. `--bare` chỉ chụp khung cảnh, gấp đôi cỡ, không chữ và bảng, để làm tranh minh hoạ. Trong danh sách: `~chữ` là dừng khi có ai nói câu đó, `@tên` đưa cả đội tới một điểm của bản đồ, `^chữ` đưa cả đội tới chỗ có nút mang chữ đó (các chỗ khác đóng lại). Nhớ `bundle.cjs` trước: chụp từ `releases/Tank-Rush.html`. Câu không bao giờ tới thì chụp trang kết quả.
+Chụp qua nút thật. `PARTY=8` cho đội tám, cảnh `ties` là Sổ mối nối. `--phone`, `--tall` cho điện thoại. `--bare` chỉ chụp khung cảnh, gấp đôi cỡ, không chữ và bảng, để làm tranh minh hoạ. Trong danh sách: `~chữ` là dừng khi có ai nói câu đó, `*6x1.5` là sáu hình cách nhau một giây rưỡi trong lúc bot vẫn chơi (cảnh rượt đuổi, báo động), `@tên` đưa cả đội tới một điểm của bản đồ, `^chữ` đưa cả đội tới chỗ có nút mang chữ đó (các chỗ khác đóng lại). Nhớ `bundle.cjs` trước: chụp từ `releases/Tank-Rush.html`. Câu không bao giờ tới thì chụp trang kết quả.
 
 Mốc thời gian từng chuyến (bot): `prototypes/hoi-tho-san/THIET-KE.md`.
 
@@ -174,5 +174,6 @@ Mốc thời gian từng chuyến (bot): `prototypes/hoi-tho-san/THIET-KE.md`.
 - Đất mở có phòng với toạ độ âm, `plan.view` trống: `Dungeon.valid` phải cho qua, nếu không khách đứng hình ngay khung đầu.
 - `t.also` chạy song song: việc nào trong đó hỏi `d.floor`, `s.phase` phải tự dừng khi chuyến kết thúc.
 - Số trong câu mục tiêu đổi mỗi khung thì tiếng "việc mới" kêu liên tục: chữ đổi liên tục để ở `t.note`, không ở `t.goal`.
+- Ai cũng nằm xuống, ngồi xuống được một món đồ: `bunks` trong `flight.js` (giường). Đồ là đồ: đứng lên trên thì bị đẩy ra; `open` thì bước vào chỗ trống là nằm; đẩy phím một lúc mới ngồi dậy. Lúc đang nằm hay ngồi thì `flight-art.js` vẽ người **bên trong** món đồ (`sleeper`, `sitter`) và `this.abed` tắt hình đứng, đừng vẽ người đứng chồng lên giường.
 - `v.busy` là danh sách `[{i, x, y, p}]` (mỗi người một đôi tay), không phải một vật.
 - Vịt trong ruộng, vật giấu: bot không tự tìm, bài thử phải dắt người tới.

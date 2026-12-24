@@ -51,7 +51,7 @@
     // A job in several parts (saga.js). The card is a lie, and stays one until somebody has brought the truth home: then `name` and `truth` show.
     // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every chapter.
     {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', face: ['f', 'phicong'], known: ['f', 'sao'],
-      say: 'Việc nhẹ nhất tuần: ngủ nhà khách một đêm, bay ngắm biển, ghi phiếu góp ý. Trên vé có người viết tay: “Đi cho đẹp nhé”.', text: 'Hãng bay nhỏ mời khách đi thử đường bay mới, bao ăn ngủ. Đi mấy người, mở phong bì ra đúng bấy nhiêu vé. Không cần mang vũ khí, họ ghi rõ như vậy.', hint: 'Thấy gì lạ thì lại gần xem.',
+      say: 'Việc nhẹ nhất tuần: ngủ nhà khách một đêm, bay ngắm biển, ghi phiếu góp ý. Trên vé có người viết tay: “Đi chơi vui vẻ nhé”.', text: 'Hãng bay nhỏ mời khách đi thử đường bay mới, bao ăn ngủ. Đi mấy người, mở phong bì ra đúng bấy nhiêu vé. Không cần mang vũ khí, họ ghi rõ như vậy.', hint: 'Thấy gì lạ thì lại gần xem.',
       todo: ['Ngủ cho ngon ở nhà khách', 'Ngắm biển', 'Ghi phiếu góp ý cho hãng bay'],
       truths: ['Bảy dòng trong sổ, dòng nào cũng một ngày', 'Hai mươi khách, một thuyền bốn chỗ', 'Ai là người dư?'],
       parts: [

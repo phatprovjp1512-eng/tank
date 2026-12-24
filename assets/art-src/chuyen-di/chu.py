@@ -142,3 +142,10 @@ def scrawl(page, x, y, w, size, colour=INK, hand=NOTE, thick=None, rot=0, clip=N
         if t + L > w:
             break
         a = radians(rot); write(page, x + t * cos(a), y + t * sin(a), word, size, colour, hand, thick, rot, clip=clip); t += L + size * .42
+
+
+def fit(text, size, room, hand=NOTE, nib=0.0):
+    """The largest size up to `size` at which the line still ends on the paper: `room` wide, the pen `nib` thick.
+    Every line that stands on something with an edge asks this first; a word that runs off the sheet was a bug once."""
+    w = width(text, size, hand) * 1.04 + nib
+    return size if w <= room else size * room / w

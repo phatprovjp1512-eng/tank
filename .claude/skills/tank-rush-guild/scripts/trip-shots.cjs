@@ -5,6 +5,7 @@
 //   @name: everybody to that named point of the map (places.js, flight.js: b.point), so that the bots go on from there
 //   ^words: everybody to the place whose button says these words; the other places are closed until the script opens them
 //   +cua: everybody just inside the gate of the boss's arena; +khoa: the same, and the gate shuts
+//   *6x1.5: six pictures, a second and a half apart, while the bots play on in real time (chases, alarms, things that move)
 //   ~words: stop when somebody says these words or the line on top reads so. SAGA='{"dao":{"part":1,"bag":{}}}':
 //   a job in several parts begins at that chapter (counted from 0) with what is in the bag. ANSWER=k: bots answer k.
 //   PARTY=6: so many go along. WAYS='{"phu":"dot"}': jobs done before and how they ended (the notebook of ties, the red threads)
@@ -44,8 +45,9 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
   if(await p.$('#call-mates')){await p.click('#call-mates');await p.waitForSelector('#go-trip',{timeout:5000})}await p.click('#go-trip');
   if(list.includes('warp')){await p.waitForTimeout(420);await snap('warp')}
   await p.waitForFunction(()=>window.__e?.tale,null,{timeout:6000});
-  let at=0;
+  let at=0,live;
   for(const n of list.split(',').filter(n=>n!=='warp')){
+   if(n[0]==='*'){const [many,gap]=n.slice(1).split('x').map(Number);await p.evaluate(()=>{__e.state.players[0].bot=true;__e.tale.auto=true});for(let k=0;k<many;k++){await p.waitForTimeout(gap*1000);await shoot('live'+String.fromCharCode(97+(live=(live??-1)+1)))}await p.evaluate(()=>{__e.state.players[0].bot=false;__e.tale.auto=false});continue}
    const stop=await p.evaluate(([n,at,lean])=>{
     const e=__e,s=e.state,t=e.tale,me=s.players[0];if(!t)return 'no tale';let time=at,guard=0;const asks=window.__asks??=0;
     me.bot=true;t.auto=true;if(lean!==null)t.lean=lean;const heard=()=>[t.v.line?.text,t.v.ask?.text,t.v.bark?.text,t.v.goal].some(q=>q&&q.includes(n.slice(1)));

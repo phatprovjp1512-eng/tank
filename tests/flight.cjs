@@ -7,7 +7,7 @@ for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'ques
 let seed = 1; Math.random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const HE = ['red', 'hunter', 'engineer', 'knight', 'blade', 'green', 'puppeteer', 'chakram'], gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-// One chapter (from 0), played by bots until it leads on or ends. each(t, e, time): what this party does otherwise.
+// One chapter (from 0), played by bots until it leads on or ends. each(t, e, time): what this party does otherwise (it may give back the keys held down).
 // size: how many of the twenty in the plane are the party; past: jobs done before.
 function play(part, bag, each = () => {}, {most = 900, lean, size = 4, past} = {}) {
   seed = 77 + part; const q = Quests.at('dao', part), drop = q.kind === 'drop', ro = HE.slice(0, size).map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: drop ? 'hoi' : 'hero', color: k}));
@@ -15,7 +15,7 @@ function play(part, bag, each = () => {}, {most = 900, lean, size = 4, past} = {
   const e = new Engine(ro, 1, 0, drop ? {mode: 'royale', cols: 129, rows: 89, zone: true, roundTime: 600, target: 1, lobby: 0, drop: true, story: 'dao', learn: false} : {mode: 'explore', trip: {quest: 'dao', part, bag}, learn: false, target: 1});
   const t = Tale.attach(e, 'dao', part, bag, past), s = e.state, said = []; let clock = 0, n = -1; t.auto = true; t.early = drop; if (lean !== undefined) t.lean = lean;
   for (; s.phase !== 'end' && !t.v.onto && clock < most; clock += 1 / 30) {
-    each(t, e, clock); e.step(1 / 30, []);
+    e.step(1 / 30, each(t, e, clock) || []);
     for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; said.push(l.text); }
     assert.ok(s.players.every(p => Number.isFinite(p.x + p.y)), 'somebody is nowhere');
   }
@@ -42,6 +42,29 @@ const ok = name => console.log('ok   ' + name);
   const bad = play(0, {}, (t, e) => { if (t.v.goal === 'Nằm yên. Đừng nhúc nhích') { const p = e.state.players[0]; p.x = 48 * 64; p.y = 25 * 64; } }, {lean: 1}); assert.deepEqual([bad.v.onto, bad.bag.nghi, bad.bag.tinh], [2, 1, 0]); assert.ok(bad.heard('còn thức'));
   const back = play(0, {lan: 1}); assert.ok(back.heard('chữ này là chữ mình'), 'somebody who has been here before reads their own hand');
   ok('Phòng Số 4: asleep or caught, tea or no tea, the second time');
+}
+{ // The beds: furniture to everybody who walks, a place to lie down once the siren says so, and a child can get up again.
+  const lying = (e, i) => e.state.dg.trek.things.find(q => q.k === 'giuong' && q.in === i + 1), over = (q, p) => Math.abs(p.x - q.x) < 47 && p.y > q.y - 53 && p.y < q.y + 55;
+  for (const size of [4, 8]) { let red = 0, away = 0, shouts = 0, coi = 0, least = 99; const beds = new Set(), r = play(0, {}, (t, e) => {
+    const room = e.state.dg.trek.things.find(q => q.k === 'phong') || {}, l = e.state.dg.trek.things.filter(q => q.k === 'giuong'), P = e.state.players.slice(0, size);
+    for (const p of P) for (const q of l) if (over(q, p) && !e.state.dg.trek.things.some(o => o.in === P.indexOf(p) + 1)) assert.fail(size + ' people: somebody stands on a blanket · ' + t.v.goal);
+    for (const q of l) if (q.in) beds.add(q.n); if (new Set(l.filter(q => q.in).map(q => q.in)).size !== l.filter(q => q.in).length) assert.fail('one person in two beds');
+    for (const ev of e.state.events || []) { shouts += ev.type === 'het'; coi += ev.type === 'coi'; }
+    if (room.red) { if (!red) { red = 1; away = Math.min(...P.map(p => Math.min(...l.map(q => gap(p, q))))); assert.equal(t.v.rank, 'X', 'the alarm comes after the slip has turned'); } least = Math.min(least, room.sec || 99); assert.ok(P.every(p => p.hp >= 1 && p.alive), 'the walk back kills nobody'); }
+  }, {size}); assert.ok(red, 'no alarm'); assert.ok(away > 1500, 'the bed is ' + Math.round(away) + ' px away when the siren starts: that is no run'); assert.equal(beds.size, size); assert.ok(least < 15, 'the seconds do not run'); assert.ok(r.heard('Đây là nhiệm vụ cấp B mà') && r.heard('Mời quý khách về giường ngay')); }
+  // Somebody who stays out there is brought back, and has been seen.
+  const slow = play(0, {}, (t, e) => { if (e.state.dg.trek.things.some(q => q.k === 'phong' && q.red)) { const p = e.state.players[0]; p.bot = false; } else e.state.players[0].bot = true; }); assert.deepEqual([slow.v.onto, slow.bag.nghi], [2, 1]); assert.ok(slow.heard('Tôi đưa về giường rồi'));
+  // By hand: walked into the bed with the key still down, let go, a short push (stays), a long one (up).
+  let phase = 0, since = 0; const man = play(0, {}, (t, e, clock) => {
+    const p = e.state.players[0], room = e.state.dg.trek.things.find(q => q.k === 'phong'); if (!room?.red || phase > 5) { p.bot = true; return; }
+    p.bot = false; const bed = e.state.dg.trek.things.find(q => q.k === 'giuong' && q.n === 3); let keys = [];
+    if (!phase) { p.x = bed.x + 80; p.y = bed.y; phase = 1; } const go = a => { keys = [{moveA: a, pace: 1}]; }, next = () => { phase++; since = clock; };
+    if (phase === 1) { go(Math.PI); if (lying(e, 0)) next(); } else if (phase === 2) { go(Math.PI); if (clock - since > .8) { assert.ok(lying(e, 0), 'the key they came with threw them out again'); next(); } }
+    else if (phase === 3) { if (clock - since > .3) next(); } else if (phase === 4) { if (clock - since < .15) go(0); else if (clock - since > .5) { assert.ok(lying(e, 0), 'a twitch is not getting up'); next(); } }
+    else if (phase === 5) { go(0); if (!lying(e, 0)) { assert.ok(clock - since < .7, 'it takes too long to get up'); assert.ok(p.x > bed.x + 45, 'out on the side one pushes to'); phase = 6; } }
+    return keys;
+  }); assert.equal(man.v.onto, 2); assert.equal(phase, 6, 'stuck in step ' + phase);
+  ok('beds: nobody stands on one, everybody finds one, a push gets up, who is late is carried');
 }
 { // Chapter 2. Out of the seat in his light: a hole in the ticket, back to the seat, never dead.
   let holes = 0, low = 1; const seat = (e, n) => e.dungeon.pt['ghe' + n];

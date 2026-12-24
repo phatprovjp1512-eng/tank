@@ -275,7 +275,19 @@ function sound(type){
     case 'tatbang':tone(620,34,1.1,.05,0,'sawtooth');hiss(1600,120,.9,.04);tone(200,120,.06,.06,1.1,'square');break;
     case 'loi':tone(1250,1760,.28,.018,0,'sine');[392,523,659].forEach((v,i)=>tone(v,v,.55,.045,.16+i*.07,'triangle'));hiss(500,1900,.3,.05,.1);break;
     case 'manhmoi':tone(880,880,.14,.026,0,'sine');tone(1319,1319,.3,.026,.11,'sine');break;
-    case 'lodien':tone(73,55,2,.09,0,'sawtooth');[466,440,349,311].forEach((v,i)=>tone(v,v*.99,.5,.035,.1+i*.22,'triangle'));hiss(300,2200,.7,.05);break;
+    case 'lodien':tone(73,38,2.4,.12,0,'sawtooth');tone(110,52,1.6,.09,.02,'square');[466,440,349,311,233].forEach((v,i)=>{tone(v,v*.99,.5,.04,.1+i*.2,'triangle');tone(v*1.06,v*1.05,.5,.022,.1+i*.2,'square')});hiss(300,2600,.8,.08);hiss(2600,120,1.4,.06,.5);break;
+    // Phòng Số 4: the slip burns, people shout, the lamps go, then the siren, the staff door, a heart under a blanket.
+    case 'nong':hiss(5200,2600,.5,.035);tone(880,990,.3,.02,0,'sine');break;
+    case 'chaygiay':hiss(1800,5200,.45,.05);hiss(700,300,.35,.05,.08);tone(196,185,.6,.04,0,'sawtooth');tone(207,196,.6,.03,.02,'triangle');break;
+    case 'het':{const v=300+Math.random()*260;tone(v,v*1.7,.12,.035,0,'sawtooth');tone(v*1.6,v*.9,.16,.025,.1,'square');break}
+    case 'dentat':tone(150,48,.22,.09,0,'square');hiss(2400,500,.07,.05);tone(3100,1900,.08,.012,.02,'sine');break;
+    case 'imlang':tone(52,50,2.2,.05,0,'sine');break;
+    case 'coi':tone(420,880,.75,.05,0,'sawtooth');tone(880,420,.75,.05,.75,'sawtooth');tone(424,888,.75,.03,.01,'square');tone(888,424,.75,.03,.76,'square');break;
+    case 'sapcua':tone(120,32,.5,.13,0,'square');hiss(900,90,.3,.13);tone(300,90,.09,.06,0,'sawtooth');hiss(2600,700,.06,.05,.12);break;
+    case 'timdap':tone(62,44,.13,.13,0,'sine');tone(56,40,.16,.1,.2,'sine');break;
+    case 'gocua':[0,.17,.34].forEach(d=>{tone(210,120,.07,.07,d,'square');hiss(800,300,.04,.05,d)});break;
+    case 'giay':hiss(3800,1600,.12,.045);hiss(2600,4400,.16,.04,.1);hiss(4200,1500,.2,.035,.26);break;
+    case 'chan':hiss(1100,420,.2,.035);break;
     case 'trang':[523,659,784,988,1319].forEach((v,i)=>tone(v,v,.9,.03,i*.13,'sine'));hiss(400,1300,1.6,.03);break;
     case 'chu':tone(520+Math.random()*90,500,.028,.009,0,'triangle');break;
     case 'the':tone(900,520,.07,.03,0,'triangle');tone(1500,1900,.05,.014,.05,'sine');break;
@@ -367,6 +379,9 @@ function conduct(){
       if(dg.boss>=0&&state.players[dg.boss]?.alive){name='trum';up=[-2,0,3][floor-1]||0;level=dg.intro?0:dg.stage>2?2:1}
       else if(state.tale?.quest==='dao'){   // a music box that has played too often; the morning after it
         const free=state.mapTheme==='thaploa'&&dg.hunt.dark<.2;name=free?'quan':'ve07';loud*=free?.6:.9;
+        const inn=(dg.trek?.things||[]).find(q=>q.k==='phong');
+        if(inn?.red){band.ask(audio,'trum',{level:2,up:2,loud:loud*.85});return}   // back to bed, now
+        if(inn?.im&&inn.hall||inn?.eye){band.ask(audio,name,{level:0,up:0,loud:.03});return}   // nobody snores, nobody breathes
         level=free?0:(dg.trek?.eyes||[]).length||state.tale.plates||(dg.trek?.things||[]).some(q=>q.hot)||state.players.some(p=>p.alive&&p.tankId==='mob')?1:0;
       }
       else if(dg.hunt){name='tran';loud*=.7;level=state.players.some(p=>p.alive&&p.tankId==='mob'&&!p.mood)?1:0}
@@ -2583,7 +2598,7 @@ function dungeonRows(list){
   state.players.forEach((p,i)=>{
     if(p.tankId==='mob')return;
     const [kills=0,dealt=0,saves=0,falls=0]=state.dg.stats?.[i]||[], row=document.createElement('div');
-    const praise=saves&&saves===best(2)?'Bạn tốt':dealt===best(1)?'Mạnh tay':kills===best(0)?'Dọn quái giỏi':falls===0?'Không gục lần nào':'';
+    const praise=saves&&saves===best(2)?'Bạn tốt':dealt&&dealt===best(1)?'Mạnh tay':kills&&kills===best(0)?'Dọn quái giỏi':falls===0?'Không gục lần nào':'';
     row.className='slot run-row'+(i===me?' me':'');row.style.color=paints[p.color%4][0];
     row.innerHTML=tankDot(p.color%4)+'<div><strong></strong></div>'+
       '<small>Hạ <b>'+kills+'</b> · Đánh <b>'+Math.round(dealt).toLocaleString('vi-VN')+'</b><br>Cứu <b>'+saves+'</b> · Gục <b>'+falls+'</b>'+(praise?'<em>'+praise+'</em>':'')+'</small>';
@@ -2600,6 +2615,10 @@ function taleTip(s,p){
   if(!p.alive)return null;
   if(taleBusy())return ['Đứng yên một chút…','#ffe27a'];
   if(spot)return [(touch.matches?'Nút lớn: ':'E: ')+spot.act.toLowerCase(),'#ffe27a'];
+  const beds=(s.dg?.trek?.things||[]).find(o=>o.k==='phong'),mine=beds&&s.dg.trek.things.some(o=>o.k==='giuong'&&o.in===me+1);   // Phòng Số 4: how a bed works
+  if(mine&&(beds.red||beds.eye||s.dg.trek.things.some(o=>o.hide)))return[touch.matches?'Nằm yên, đừng đẩy cần':'Nằm yên, đừng bấm phím đi','#ffcf40'];
+  if(beds?.red)return['Đi vào một cái giường trống là nằm xuống','#ffcf40'];
+  if(beds?.so)return['Việc thật: về được tới nhà','#d9b8ff'];
   return s.dg?.hunt?.trek&&!s.dg.stairs?[q.hint,'']:null;
 }
 function dungeonTip(s,p){

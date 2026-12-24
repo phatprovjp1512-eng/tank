@@ -54,7 +54,7 @@ Cả bàn cười, tôi cũng cười. Bây giờ ngồi đây viết lại, tô
 
 – Sáng nay hãng đó lại gửi vé tới. – Cô Mận kéo ngăn bàn.
 
-Cô đặt lên mặt gỗ bốn tấm vé. Giấy dày, in chữ xanh: *CHUYẾN BAY 07. 7 THÁNG 7. ĐỦ CHỖ*. Góc dưới, ai đó đã viết thêm bằng bút mực, nét chữ nhỏ, nghiêng nghiêng như người viết đang vội: *Đi cho đẹp nhé.*
+Cô đặt lên mặt gỗ bốn tấm vé. Giấy dày, in chữ xanh: *CHUYẾN BAY 07. 7 THÁNG 7. ĐỦ CHỖ*. Góc dưới, ai đó đã viết thêm bằng bút mực, nét chữ nhỏ, nghiêng nghiêng như người viết đang vội: *Đi chơi vui vẻ nhé.*
 
 ![Bốn tấm vé, và một dòng viết tay](anh/ve.png)
 
@@ -76,7 +76,7 @@ Tôi đã định quay lại nói với cô Mận.
 
 *Tính tong.*
 
-– Kính chào quý khách. Bây giờ là bảy giờ sáng. Chúc quý khách một ngày thật đẹp nhé.
+– Kính chào quý khách. Bây giờ là bảy giờ sáng. Chúc quý khách đi chơi vui vẻ nhé.
 
 Tôi mở mắt.
 
@@ -142,15 +142,15 @@ Mặt sau không có chữ in. Chỉ có một dòng bút mực, viết vội, n
 
 Không ai nói gì. Cái loa trên góc trần kêu rè rè.
 
-Tôi cho tay vào túi áo, chẳng để làm gì, chỉ vì tay tôi cần một chỗ để. Trong túi, tờ nhiệm vụ nóng ran. Tôi rút nó ra. Con dấu chữ B màu xanh lá đang chảy, như sáp gặp lửa, nó loang xuống mép giấy rồi đông lại. Đông thành màu tím.
+Rồi đèn tắt. Tắt hết một lượt, đánh *phụp*. Căn phòng chỉ còn đúng một chỗ sáng: ô cửa sổ vẽ bằng sáp, nắng vẫn vàng, biển vẫn xanh, sóng vẫn đứng yên.
 
-*BÍ MẬT*, tờ giấy bây giờ ghi. *Việc thật: về được tới nhà.*
+– Tôi muốn đi về. – Lao Thủ nói.
 
 ## 3. Cái lỗ tròn
 
-Cửa khoá từ bên ngoài. Song Kiếm thử bằng vai, bằng chân, rồi bằng đao. Cửa gỗ mà đao chém vào chỉ kêu cạch một tiếng, không để lại vết nào.
+Cửa cài then ở bên ngoài. Song Kiếm thử bằng vai, bằng chân, rồi bằng đao. Đao chém vào gỗ chỉ kêu cạch một tiếng, không để lại vết nào.
 
-– Nó không hỏng được. – Song Kiếm nói, và lần đầu tiên từ khi quen nhau tôi nghe trong giọng đó có một chút bực. – Giống như nó đã quyết định là hôm nay nó không hỏng.
+– Nó không chịu hỏng. – Song Kiếm nói, và lần đầu tiên từ khi quen nhau tôi nghe trong giọng đó có một chút bực.
 
 Ngang tầm mắt, trên cánh cửa, có một cái lỗ. Rất tròn, mép rất gọn. Nó không giống mắt thần, cũng không giống lỗ mọt. Tôi lấy tấm vé ra, ướm cái góc mà người ta hay bấm khi soát vé. Vừa khít.
 
@@ -168,7 +168,7 @@ Tiếng dép lê xa dần. *Lẹp xẹp. Lẹp xẹp.*
 
 Chúng tôi lục phòng. Không ai bảo ai, ai cũng nhẹ tay, như những người khách lịch sự đang ăn trộm.
 
-Song Kiếm tìm được tấm ảnh, úp mặt vào tường. Một đoàn người đứng trước một chiếc máy bay nhỏ, đuôi sơn số 07. Tôi đếm: hai mươi người khách, xếp ba hàng, người nào cũng giơ tay chào. Chỗ đáng lẽ là khuôn mặt thì là một cái lỗ tròn. Hai mươi khuôn mặt, hai mươi cái lỗ, mép rất gọn.
+Trên tường, cạnh cửa, có treo một tấm ảnh. Một đoàn người đứng trước một chiếc máy bay nhỏ, đuôi sơn số 07. Tôi đếm: hai mươi người khách, xếp ba hàng, người nào cũng giơ tay chào. Chỗ đáng lẽ là khuôn mặt thì là một cái lỗ tròn. Hai mươi khuôn mặt, hai mươi cái lỗ, mép rất gọn.
 
 – Bấm vé. – Kỹ Sư thì thầm. – Người ta bấm mặt họ như bấm vé.
 
@@ -190,29 +190,111 @@ Tôi đã ngồi xuống mép giường. Tôi nhớ mình ngồi xuống, tay c�
 
 – Tôi không biết. Tôi chỉ biết tôi mất một cây lao.
 
-*Lẹp xẹp.*
+Kỹ Sư nãy giờ không nghe ai nói. Kỹ Sư đang lật cái khung ảnh lại, ngắm phía sau, nơi người ta buộc dây để treo. Đó là một sợi thép. Nó dài hơn mức cần thiết rất nhiều, và có một đầu đã bị bẻ thành cái móc.
 
-Song Kiếm giơ tay. Cả phòng im bặt.
+– Có người bẻ sẵn. – Kỹ Sư nói.
 
-*Lẹp xẹp. Lẹp xẹp.* Từ cuối hành lang. Càng lúc càng gần.
+Sợi thép đút lọt qua lỗ. Kỹ Sư nhắm mắt lại mà mò, lưỡi thè ra một chút, như mọi khi làm việc khó. Bên ngoài có tiếng sắt cạ vào gỗ, từng chút, từng chút. Rồi cái then rớt xuống sàn. Giữa căn nhà im như vậy, nghe nó như một cái chuông.
+
+Cả bốn đứa đứng im, chờ có ai tới mắng.
+
+Không có ai tới.
+
+## 4. Giấy tím
+
+Hành lang dài hơn tôi thấy qua cái lỗ. Ngọn đèn bão ở cuối đã tắt, nên chỉ còn mấy bóng đèn trần, bóng nọ cách bóng kia một quãng tối. Thảm dày, bước không nghe tiếng chân. Bên tay trái lần lượt là Phòng Số Năm, Phòng Số Ba, Phòng Số Hai, Phòng Số Một. Trước mỗi phòng có một đôi dép xếp ngay ngắn, mũi quay ra ngoài.
+
+Phòng nào cũng có tiếng ngáy.
+
+Tôi định gõ cửa. Tay đã giơ lên rồi thì Song Kiếm nắm lấy cổ tay tôi, lắc đầu, và chỉ vào tai mình. Tôi nghe. Phòng Năm hít vào thì Phòng Ba cũng hít vào. Phòng Ba thở ra thì cả bốn phòng cùng thở ra.
+
+– Đi. – Song Kiếm nói bằng miệng, không ra tiếng.
+
+Ở cuối dãy có tấm bảng xanh *LỐI RA*, và dưới tấm bảng là một cánh cửa màu xanh lá, có ô kính nhỏ, có tay nắm vàng óng. Trong ô kính là trời nắng. Lao Thủ chạy tới trước, mừng tới mức suýt cười thành tiếng, chụp lấy cái tay nắm.
+
+Bàn tay Lao Thủ trượt trên một mặt phẳng.
+
+Lao Thủ đứng đó xoè tay ra nhìn. Lòng bàn tay dính sáp vàng.
+
+Cánh cửa là một tờ giấy, to bằng cánh cửa, bốn góc dán băng keo. Ở xa, dưới bóng đèn tối, nó giống y như thật. Trong ô kính có một căn nhà mái đỏ, một ông mặt trời, và hai người nắm tay nhau, một lớn một nhỏ. Giữa cửa là một chữ to tướng, *NHÀ*, và một mũi tên. Kỹ Sư lách móng tay vào mép, gỡ lên một góc, và phía sau là gạch. Dưới cùng, chỗ người lớn phải cúi xuống mới thấy, có hai chữ cái viết nắn nót: *Na*.
+
+![Cánh cửa vẽ bằng sáp màu](anh/cuave.png)
+
+– Con nít. – Tôi nói. – Có đứa con nít nào đó muốn ở đây có một cái cửa.
+
+Đúng lúc đó túi áo tôi nóng lên.
+
+Nóng thật, nóng như có ai bỏ vào đó một củ khoai vừa lùi. Tôi thò tay lôi ra thì là tờ nhiệm vụ. Tôi phải chuyền nó từ tay này qua tay kia. Con dấu chữ B màu xanh lá đang chảy, như sáp gặp lửa, nó loang xuống mép giấy rồi đông lại. Đông thành màu tím. Mấy chữ *Nghỉ Mát Miễn Phí* cháy từ trong ra, từng nét một, và dưới lớp chữ cháy có một lớp chữ khác.
+
+*BÍ MẬT*, tờ giấy bây giờ ghi. *Việc thật: về được tới nhà.*
+
+![Con dấu chữ B chảy ra, đông thành màu tím](anh/viec3.png)
+
+– Nó hoá tím rồi. – Lao Thủ nói. – Sao nó tím? Đây là nhiệm vụ cấp B mà!
+
+– Nhỏ tiếng thôi.
+
+– Trên bàn cô Mận ghi rõ là cấp B! Đi nghỉ mát! – Lao Thủ không nhỏ tiếng được nữa. – Tôi còn đem theo khăn tắm!
+
+Ở Hội ai cũng biết giấy tím là gì. Người mới vô được dặn đúng một lần. Đó là lời kêu cứu có người gửi tới mà không ai trả lời, để lâu ngày thì giấy đổi màu. Việc tím không có trong cuốn sổ của cô Mận. Người ta đi việc tím thì đi cho đủ đội, có thuốc, có dây, có người ở nhà chờ tin. Chúng tôi có bốn đứa và mấy tờ phiếu góp ý.
+
+– Mình cầm nhầm. – Kỹ Sư lật tờ giấy tới lui, giọng cao lên từng chút. – Có ai đó đưa nhầm. Mình về đổi lại là được. Đúng không? Mình về đổi lại.
+
+– Im. – Song Kiếm nói.
+
+Song Kiếm nói rất nhỏ, và chúng tôi im ngay.
+
+– Mấy phòng kia hết ngáy rồi.
+
+Tôi chưa bao giờ nghe một sự im lặng nào đông người như vậy.
+
+Ở đầu hành lang bên kia, bóng đèn xa nhất tắt. Rồi tới bóng kế. Rồi bóng kế nữa. Chúng tắt thong thả, cách đều nhau, về phía chúng tôi. Bóng ngay trên đầu tôi là bóng cuối cùng. Nó rè lên, sáng thêm một chút, rồi thôi.
+
+Tôi đếm được ba nhịp tim.
+
+Hành lang đỏ rực.
+
+Còi hụ. Đèn xoay trên trần quét những vệt đỏ dài qua tường, qua thảm, qua mặt ba người bạn của tôi, và trong ánh đó ai cũng như người khác.
+
+![Mời quý khách về giường ngay](anh/canh-bao-dong.jpg)
+
+– Phòng bốn có khách rời giường. – Cái loa nói, nhã nhặn hệt như lúc hỏi khăn có đủ ấm không. – Mời quý khách về giường ngay.
+
+Chúng tôi chạy.
+
+Lúc đi ra, tôi không để ý đường xa. Bây giờ tôi mới biết từ cái cửa giả về Phòng Số Bốn phải qua bốn căn phòng, ba cái xe đẩy chăn, và một tấm thảm cứ chực cuốn lấy chân người ta. Phòng Một. Ổ khoá của nó đang tự xoay. Phòng Hai. Lao Thủ tông trúng một xe đẩy, khăn trắng bay tung ra, thơm mùi hoa sữa.
+
+Sau lưng tôi có ánh đèn. Đèn bão, màu vàng, đung đưa.
+
+– Xin quý khách đừng chạy trong hành lang.
+
+*Lẹp xẹp. Lẹp xẹp.* Người đó không chạy. Tôi thề là người đó đi bộ, thong thả, như đi thăm vườn. Vậy mà cái quầng sáng vàng cứ gần thêm, cho tới khi tôi thấy bóng của chính mình đổ dài ra trước mặt, có hai cái chân đang cuống quýt.
+
+– Mười giây nữa điểm danh phòng bốn. – Cái loa nói.
+
+Phòng Ba. Phòng Năm. Song Kiếm tới cửa trước, đứng giữ cánh cửa, túm cổ áo từng đứa ném vào. Tôi vào sau cùng. Cánh cửa sập lại sau gót chân tôi, mạnh tới mức cái khung ảnh trên tường lại rơi xuống.
 
 – Lên giường. – Song Kiếm nói. – Mỗi người một giường. Nhắm mắt.
 
-## 4. Ngủ ngoan
+Tôi chui vào chăn với nguyên đôi giày.
 
-Hồi nhỏ ai cũng từng giả ngủ. Cái khó là hơi thở. Người ngủ thật thở chậm, mà bạn càng ráng thở chậm thì tim càng đập mạnh.
+## 5. Ngủ ngoan
 
-Tiếng dép dừng ngay trước cửa. Ánh đèn lọt qua cái lỗ tròn, thành một đốm sáng to bằng đồng xu. Qua mí mắt, tôi thấy nó đỏ. Nó đậu trên tường. Nó bò xuống giường Lao Thủ, dừng lại, bò qua giường Song Kiếm. Qua giường Kỹ Sư. Tới tôi. Nó ở trên mặt tôi lâu bằng cả một mùa đông.
+Hồi nhỏ ai cũng từng giả ngủ. Cái khó là hơi thở. Người ngủ thật thở chậm, mà bạn càng ráng thở chậm thì tim càng đập mạnh. Nhất là khi bạn vừa chạy hết một cái hành lang.
+
+Còi tắt. Ánh đỏ dưới khe cửa cũng tắt.
+
+Tiếng dép dừng ngay trước cửa. Ánh đèn lọt qua cái lỗ tròn, thành một đốm sáng to bằng đồng xu. Qua mí mắt, tôi thấy nó đỏ. Nó đậu trên tường. Nó bò xuống giường Lao Thủ, dừng lại, bò qua giường Song Kiếm. Qua giường Kỹ Sư. Tới tôi. Nó ở trên mặt tôi lâu bằng cả một mùa đông. Tôi nhớ ra là một chiếc giày của mình đang thò khỏi chăn.
 
 – Phòng bốn. – Giọng nói hài lòng. – Ngủ ngoan.
 
-Đốm sáng tắt.
+Đốm sáng tắt. Bên ngoài, cái then được cài lại. Sau đó là tiếng một ổ khoá bấm vào, *tách*, thứ mà hồi nãy chưa có.
 
 Khe dưới cửa mở ra. Một cái khay được đẩy vào, rất êm, bốn cái tách không cái nào sóng sánh.
 
 – Trà của quý khách đây. Uống lúc còn nóng.
 
-Chờ cho tiếng dép đi hẳn, chúng tôi ngồi dậy, nhìn cái khay như nhìn một con rắn. Trà màu hổ phách, thơm. Kỹ Sư bưng cả khay lại chỗ chậu cây, đổ hết bốn tách vào gốc.
+Chờ cho tiếng dép đi hẳn, chúng tôi mới dám ngồi dậy, nhìn cái khay như nhìn một con rắn. Trà màu hổ phách, thơm. Kỹ Sư bưng cả khay lại chỗ chậu cây, đổ hết bốn tách vào gốc.
 
 Cái cây rũ xuống ngay. Không héo dần đâu. Nó gập người lại, như một người vừa nghe tin buồn, và lá rụng lộp độp xuống sàn.
 
@@ -256,7 +338,7 @@ Và khi mí mắt tôi khép lại, giọng nói đó, vẫn lễ phép như v�
 
 ![Hai mươi cái ghế, ghế nào cũng có người](anh/canh-soat-ve.jpg)
 
-## 5. Dư một
+## 6. Dư một
 
 Tôi tỉnh dậy vì tiếng động cơ.
 
@@ -318,7 +400,7 @@ Tôi quay lại đếm. Tôi đếm hai lần, Song Kiếm đếm một lần, v
 
 – Vậy, – Song Kiếm nói khẽ, – người dư ngồi ở đâu?
 
-## 6. Quý khách nhìn bên trái
+## 7. Quý khách nhìn bên trái
 
 Cửa buồng lái không khoá.
 
@@ -372,7 +454,7 @@ Lao Thủ quay *0-7-0-0*.
 
 Đèn tắt.
 
-## 7. Mười tám giờ không sáu
+## 8. Mười tám giờ không sáu
 
 Dòng thứ nhất trên tấm thẻ an toàn: *Chuông kêu thì về đúng ghế.* Ghế của chúng tôi ở đầu bên kia, cách hai chục bước chân, và ngọn đèn bão đang ở chính giữa.
 
@@ -450,7 +532,7 @@ Tôi đọc hai lần. Tôi muốn có một chữ nào đó mà mình đọc nh
 
 – Người ta mua chiếc máy bay này để nó rơi. – Tôi nói. – Và người ta mời hai mươi người nghỉ mát miễn phí cho nó giống thật.
 
-## 8. Lay vai
+## 9. Lay vai
 
 Còn mười một phút. Hai cái cần, bốn đứa chúng tôi, thời gian dư dả để nhảy.
 
@@ -479,6 +561,10 @@ Tôi đứng sững.
 – Bức tranh trong phòng số bốn là con vẽ à?
 
 – Phòng nào cũng có. – Nó nói, vẻ tự hào. – Tại phòng nào cũng không có cửa sổ. Con tên Na.
+
+– Còn cái cửa ở cuối hành lang?
+
+– Cái đó con vẽ lâu nhất. – Nó cúi xuống nhìn mấy ngón tay còn dính sáp xanh. – Mà con chưa mở được.
 
 – Con vẽ cái thuyền chở bốn người. Còn mấy người trên bờ thì đang vẫy tay?
 
@@ -514,13 +600,13 @@ Trên đầu tôi, mười tám giờ không sáu, bầu trời trắng xoá.
 
 ![Hòn đảo nằm gọn trong một vòng sương](anh/canh-du.jpg)
 
-## 9. Chơi cho đẹp nhé
+## 10. Đi chơi vui vẻ nhé
 
 Dù của tôi mắc vào một cây dừa. Tôi còn đang cắt dây thì nghe cái loa.
 
 Nó gắn trên một cây cột giữa bãi cỏ, hai cái phễu sắt quay về hai hướng, và nó nói bằng giọng một người trẻ, hơi hụt hơi:
 
-– Kính chào quý khách đã xuống đảo. Thuyền về có bốn chỗ. Đội cuối cùng được lên. Chơi cho đẹp nhé.
+– Kính chào quý khách đã xuống đảo. Thuyền về có bốn chỗ. Đội cuối cùng được lên. Đi chơi vui vẻ nhé.
 
 Phải mất một lúc tôi mới hiểu hết câu đó.
 
@@ -556,7 +642,7 @@ Người đứng đầu bên kia là chị ngồi ghế số bảy, người mơ
 
 Tôi nghe câu đó thêm ba lần nữa trước khi trời tối, từ ba đội khác, gần như từng chữ một. *Tôi tin bạn. Tôi không tin bọn họ.*
 
-## 10. Người ngồi ghế mười hai
+## 11. Người ngồi ghế mười hai
 
 Theo dây loa mà đi, chúng tôi gặp chiếc máy bay trước.
 
@@ -600,13 +686,13 @@ Song Kiếm không nói tiếp. Không ai nói tiếp. Nhưng tôi thấy cả b
 
 Cây cột loa kêu rẹt một tiếng.
 
-– Đội cuối cùng được lên. Chơi cho đẹp nhé. – Rẹt. – Đội cuối cùng được lên.
+– Đội cuối cùng được lên. Đi chơi vui vẻ nhé. – Rẹt. – Đội cuối cùng được lên.
 
 – Nghe không? – Kỹ Sư nghiêng đầu. – Lần nào cũng rè đúng chỗ đó. Hụt hơi đúng chỗ đó. Đây là băng thu sẵn. Không có ai đang nói hết.
 
-– *Cho đẹp nhé.* – Song Kiếm lặp lại, rồi rút tấm vé trong túi ra.
+– *Đi chơi vui vẻ nhé.* – Song Kiếm lặp lại, rồi rút tấm vé trong túi ra.
 
-*Đi cho đẹp nhé.*
+Trên vé cũng năm chữ đó. Cũng dấu chấm đó.
 
 Bộ đàm bên hông tôi lách tách. Tôi không nhớ mình có mang bộ đàm.
 
@@ -634,7 +720,7 @@ Sáo không lùi lại, cũng không cãi. Sáo chỉ kéo cái tai nghe xuống
 
 ![Ra tới bến thì trời đã tối hẳn](anh/canh-ben.jpg)
 
-## 11. Người mời
+## 12. Người mời
 
 Trời tối hẳn khi chúng tôi ra tới bến. Sương đã khép kín quanh đảo, trắng và đứng thẳng như tường.
 
@@ -646,7 +732,7 @@ Sau lưng chúng tôi, trên đỉnh đồi, một cái tháp đứng đen sì v
 
 Rồi, từ bên cạnh tôi, Sáo thì thầm theo, trùng khít từng chỗ hụt hơi:
 
-– *Chơi cho đẹp nhé.*
+– *Đi chơi vui vẻ nhé.*
 
 Tôi quay lại.
 
@@ -664,7 +750,7 @@ Sáo ngồi xuống mép cầu, thả chân xuống nước. Phía xa trong rừ
 
 – Và bạn đọc.
 
-– Tôi thấy hai mươi cái dù. – Sáo nói. – Tôi tưởng tôi đang cứu người. Trên tờ giấy ghi là thuyền có bốn chỗ, thì tôi đọc là thuyền có bốn chỗ. Tôi đọc cho rõ, cho dễ nghe. Câu cuối cũng là ông ta viết. *Chơi cho đẹp nhé.* – Sáo nhìn xuống nước. – Tôi còn thu băng lại, cho nó chạy hoài, để ai cũng nghe được. Lúc đó tôi thấy mình chu đáo lắm.
+– Tôi thấy hai mươi cái dù. – Sáo nói. – Tôi tưởng tôi đang cứu người. Trên tờ giấy ghi là thuyền có bốn chỗ, thì tôi đọc là thuyền có bốn chỗ. Tôi đọc cho rõ, cho dễ nghe. Câu cuối cũng là ông ta viết. *Đi chơi vui vẻ nhé.* – Sáo nhìn xuống nước. – Tôi còn thu băng lại, cho nó chạy hoài, để ai cũng nghe được. Lúc đó tôi thấy mình chu đáo lắm.
 
 Không ai nói gì. Sóng vỗ vào chân cầu.
 
@@ -682,7 +768,7 @@ Tôi thấy tay mình siết chặt tấm vé.
 
 – Người mời tụi tôi tới đây, – tôi nói, – là bạn.
 
-– Ừ. Năm nào cũng là tôi. Tôi viết thêm *Đi cho đẹp nhé*, là vì tôi mong có ai nghe cái loa rồi nhớ ra mình đọc chữ đó ở đâu. – Sáo ngước lên. – Có người nhớ ra. Rồi họ nhìn thấy cái thuyền. Bốn người, bốn chỗ. Lên là về được liền. Mà ra khỏi sương thì quên sạch, nên có ai kể lại được đâu. Tôi không có vé, nên tôi không quên được gì.
+– Ừ. Năm nào cũng là tôi. Tôi viết thêm *Đi chơi vui vẻ nhé*, là vì tôi mong có ai nghe cái loa rồi nhớ ra mình đọc chữ đó ở đâu. – Sáo ngước lên. – Có người nhớ ra. Rồi họ nhìn thấy cái thuyền. Bốn người, bốn chỗ. Lên là về được liền. Mà ra khỏi sương thì quên sạch, nên có ai kể lại được đâu. Tôi không có vé, nên tôi không quên được gì.
 
 Tôi biết mình phải hỏi. Tôi còn biết cả câu trả lời.
 
@@ -698,7 +784,7 @@ Sáo không trả lời ngay. Sáo nhìn tôi, và trong cái nhìn đó không 
 
 Lao Thủ lảng mắt đi. Song Kiếm nhìn mũi giày của mình, chỗ hôm qua đã đổ ra một dòng cát.
 
-Vậy ra đó là cái ngày bị mất. Tôi đã hỏi cái ngăn kéo trống ấy suốt từ sáng, và bây giờ nó mở ra. Tôi đã ngồi xuống cái nệm thứ nhất. Tôi đã nghe Người Soát Vé đếm *một, hai, ba, bốn, đủ bốn*, đã nghe ông chúc *đi cho đẹp nhé*. Trên bờ có mười sáu người giơ tay. Có một đứa bé chín tuổi giơ tay. Và tôi đã ngồi viết vội lên tay áo, *Đừng bắn. Tìm cái loa*, vì tôi biết mình sẽ quên, và vì tôi muốn thấy mình đỡ tệ hơn một chút.
+Vậy ra đó là cái ngày bị mất. Tôi đã hỏi cái ngăn kéo trống ấy suốt từ sáng, và bây giờ nó mở ra. Tôi đã ngồi xuống cái nệm thứ nhất. Tôi đã nghe Người Soát Vé đếm *một, hai, ba, bốn, đủ bốn*, đã nghe ông chúc *đi chơi vui vẻ nhé*. Trên bờ có mười sáu người giơ tay. Có một đứa bé chín tuổi giơ tay. Và tôi đã ngồi viết vội lên tay áo, *Đừng bắn. Tìm cái loa*, vì tôi biết mình sẽ quên, và vì tôi muốn thấy mình đỡ tệ hơn một chút.
 
 Sáng nay tôi đã đọc dòng chữ đó ra thành *cái lược*, rồi cười.
 
@@ -718,7 +804,7 @@ Kỹ Sư bật công tắc, chiếc drone cất mình lên khỏi vai, nhấp nh
 
 – Nó vừa bay một vòng quanh cái tháp. – Kỹ Sư nói. – Không cần tôi lái. Hình như nó biết đường.
 
-## 12. Chỗ của quý khách ở đâu
+## 13. Chỗ của quý khách ở đâu
 
 Lối lên tháp trải đầy vé.
 
@@ -796,7 +882,7 @@ Rồi ông nói tiếp, bằng một giọng mà tôi chưa nghe bao giờ, gi�
 
 – Rồi họ quên luôn cả tôi.
 
-## 13. Vé của tôi
+## 14. Vé của tôi
 
 Tôi bước tới micro. Không phải để nói với hòn đảo.
 
@@ -852,7 +938,7 @@ Rồi ông thấy cái góc vé.
 
 ![Còn một ô chưa bấm](anh/vetrao.png)
 
-## 14. Sáu chuyến thuyền
+## 15. Sáu chuyến thuyền
 
 Sáo đứng trước micro. Tôi thấy Sáo hít vào, thở ra, hít vào.
 
