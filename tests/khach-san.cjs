@@ -1,5 +1,6 @@
 // Chuyến Bay 07, the big house (dist/explore.js, dist/hotel.js, dist/landing.js) without a screen: every thing stands where one can
-// get at it, no key lies behind its own door, and a party of bots walks the whole way from the first bed to the last clock.
+// get at it, no key lies behind its own door, and a party of bots walks the whole way from the first bed to the last clock,
+// once straight on and once looking into everything they pass (to-mo.cjs).
 //   node tests/khach-san.cjs [house] [seed] [v]
 //   ORDER=6 node tests/khach-san.cjs dao6 1      six more parties, each doing things in an order of its own
 'use strict';
@@ -35,6 +36,12 @@ for (const id of Object.keys(Explore.HOUSES)) {
       assert.ok(clock - since < 420, id + ' party ' + round + ': nothing leads on any more after ' + Math.round(clock) + ' s; left: ' + H.path.filter(w => !done(w)).join(' ') + ' | ' + [...h.f].filter(k => k.startsWith('i_') || k.startsWith('c_')).join());
     }
     assert.ok(t.v.onto || s.dg.result === 'thang', id + ' party ' + round + ' never got out: ' + Math.round(clock) + ' s, ' + s.phase + ' ' + s.dg.result + ' ' + t.v.goal + ', at ' + h.room() + ' for ' + aim + '; left: ' + H.path.filter(w => !done(w)).join(' ')); console.log('     ' + id + ' lộn xộn ' + round + ': ' + Math.round(clock) + ' s, ' + turns + ' lần đổi việc');
+  }
+  { // Somebody curious looks into everything on the way, and still gets out. How much there was to read that the straight way never shows.
+    const {e, t} = start(part, {}), s = e.state, seen = new Set(); let clock = 0, on = false;
+    while (!t.v.onto && s.phase !== 'end' && clock < 2400) { if (t.house && !on) { on = true; require('./to-mo.cjs')(t.house); } e.step(1 / 30, []); if (!t.held) clock += 1 / 30; for (const l of [t.v.line, t.v.ask, t.v.bark, ...t.v.pops]) if (l) seen.add(l.text); }
+    assert.ok(t.v.onto || s.dg.result === 'thang', id + ': somebody curious is stuck in ' + t.house?.room() + ': ' + t.v.goal); const used = Object.keys(H.ids).filter(k => t.house.f.has('u_' + k)).length;
+    ok(id + ': somebody curious looked into ' + used + ' things, met ' + seen.size + ' lines, and got out after ' + Math.round(clock) + ' s');
   }
   { // The whole way, by bots.
     // im: at the end of the island they take the keys and go home; the job stays open, with everything in the pocket.

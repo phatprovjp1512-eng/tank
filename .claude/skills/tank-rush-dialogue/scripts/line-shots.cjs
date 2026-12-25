@@ -9,6 +9,7 @@
 const path = require('path'), fs = require('fs'), {chromium} = require('playwright');
 const GAME = 'file://' + path.join(__dirname, '../../../../releases/Tank-Rush.html'), args = process.argv.slice(2), phone = args.includes('--phone'), [out, ...only] = args.filter(a => !a.startsWith('--'));
 for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests']) require(path.join(__dirname, '../../../../dist', f + '.js'));
+const CURIOUS = require(path.join(__dirname, '../../../../tests/to-mo.cjs')).toString();   // looks into everything it passes
 const T0 = Date.now(), log = (...a) => console.log(((Date.now() - T0) / 1000 | 0) + 's', ...a);
 // How often each job is played, and as whom. ans: which answer is taken; party: how many go; bag, ways: what is known.
 const FULL = {pho: 'an', phu: 'tra', kinh: 'that', tau: 'that', vit: 'coc', lang: 'mo'};
@@ -16,7 +17,8 @@ const WAYS = id => id === 'dao' ? [
   {part: 0, ans: 0}, {part: 0, ans: 1, party: 6}, {part: 0, ans: 0, bag: {lan: 1}, party: 8, caught: 1}, {part: 0, ans: 1, late: 1},
   {part: 1, bag: {tinh: 1, m_anh: 1, m_so: 1}}, {part: 1, bag: {quen: 3}}, {part: 1, bag: {tinh: 1, lan: 1}, party: 7, stand: 1}, {part: 1, bag: {tinh: 1}, slow: 1},
   {part: 2, ans: 0, bag: {tinh: 1, ban: 4, na: 1}}, {part: 2, ans: 1, bag: {ban: 0}}, {part: 2, ans: 0, bag: {ban: 2, loops: 1, lan: 1}},
-  {part: 3, ans: 0, bag: {ban: 4, na: 1, m_hopdong: 1}, ways: FULL}, {part: 3, ans: 1}, {part: 3, ans: 1, party: 6}, {part: 3, ans: 2, bag: {lan: 1, ban: 1}, party: 5}, {part: 3, wrong: 1}
+  {part: 3, ans: 0, bag: {ban: 4, na: 1, m_hopdong: 1}, ways: FULL}, {part: 3, ans: 1}, {part: 3, ans: 1, party: 6}, {part: 3, ans: 2, bag: {lan: 1, ban: 1}, party: 5}, {part: 3, wrong: 1},
+  {part: 4, curious: 1, most: 2400}, {part: 5, curious: 1, most: 1500}, {part: 5, ans: 1, most: 1500}, {part: 6, ans: 0}, {part: 6, ans: 1, party: 6}
 ] : [{ans: 0}, {ans: 1}, {ans: 2, party: 5, ways: FULL}, {ans: 0, ways: FULL, seed: 9}, {ans: 1, party: 3, seed: 23}];
 
 (async () => {
@@ -28,7 +30,7 @@ const WAYS = id => id === 'dao' ? [
       let t = 4242 + seed * 977; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
       const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); localStorage.setItem('rush-san', JSON.stringify({quest: q, hunts: {}, guild: {day, read: true, done: [], shards: [], ways, all: false, saga}}));
     }, [id === 'quan' ? '' : id, w.ways || {}, w.part === undefined ? {} : {[id]: {part: w.part, bag: w.bag || {}}}, w.seed || 1]);
-    await p.goto(GAME); await p.waitForFunction(() => window.Engine && window.Tale && window.TaleUI); await p.addStyleTag({content: '#tale,#bark,#battle *,.bubble *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}'}); await p.waitForTimeout(200);
+    await p.goto(GAME); await p.waitForFunction(() => window.Engine && window.Tale && window.TaleUI); await p.evaluate('window.__toMo = ' + CURIOUS); await p.addStyleTag({content: '#tale,#bark,#battle *,.bubble *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}'}); await p.waitForTimeout(200);
     await p.evaluate(() => { const step = window.__step = Engine.prototype.step; Engine.prototype.step = function (...a) { window.__e = this; return window.__hold ? undefined : step.apply(this, a); };
       // the ground is painted square by square: a picture waits for all of it
       const draw = Arena.prototype.draw; window.__rough = 0; Arena.prototype.draw = function (...a) { window.__a = this; if (window.__soon) a[2] = .25; const g = this.scenery; if (g?.sketch && !g.watched) { const s = g.sketch; g.watched = true; g.sketch = function (...q) { window.__rough = 3; return s.apply(this, q); }; } return draw.apply(this, a); };
@@ -40,22 +42,22 @@ const WAYS = id => id === 'dao' ? [
   const shoot = async (p, id, l, clock, part) => {
     const n = l.shots.length + 1, file = id + '/' + String(n).padStart(3, '0') + '.jpg'; await p.screenshot({path: path.join(out, file), type: 'jpeg', quality: 74}); l.shots.push(file); return file;
   };
-  const trip = async (id, w0, l) => { const w = {...w0, most: id === 'ham' ? 2700 : 900};
+  const trip = async (id, w0, l) => { const w = {most: id === 'ham' ? 2700 : 900, ...w0};
     const {ctx, p} = await boot(id, w); try {
       await p.evaluate(() => document.getElementById('menu').click()); await p.click('[data-spot="cua"]'); await p.waitForTimeout(700);
       for (let k = 1; k < (w.party || 0); k++) { const b = await p.$('[data-mate]:not(.on)'); if (!b) break; await b.click(); await p.waitForTimeout(40); }
       if (await p.$('#call-mates')) { await p.click('#call-mates'); await p.waitForSelector('#go-trip'); } await p.click('#go-trip'); await p.waitForFunction(() => window.__e?.tale && document.getElementById('warp').hidden);   // not through the gate any more
       await p.evaluate(seen => { window.__seen = new Set(seen); }, [...l.seen]);
-      for (let k = 0, quiet = 0; k < 260; k++) {
+      for (let k = 0, quiet = 0; k < (w.most > 900 ? 900 : 260); k++) {
         const r = await p.evaluate(w => {
-          const e = __e, s = e.state, t = e.tale, v = t.v, me = s.players[0], seen = window.__seen, T1 = performance.now(); window.__hold = false; me.bot = true; t.auto = true; if (w.ans !== undefined) t.lean = w.ans; window.__clock ??= 0;
+          const e = __e, s = e.state, t = e.tale, v = t.v, me = s.players[0], seen = window.__seen, T1 = performance.now(); window.__hold = false; me.bot = true; t.auto = true; if (w.ans !== undefined) t.lean = w.ans; window.__clock ??= 0; if (w.curious && t.house && !window.__curious) { window.__curious = 1; window.__toMo(t.house); }
           const news = () => { const l = []; for (const [kind, q] of [['line', v.line], ['ask', v.ask], ['bark', !v.held && v.bark], ...v.pops.map(q => ['pop', q])]) if (q && !seen.has(q.text)) l.push({kind, who: q.who || '', i: q.i, text: q.text, options: q.options?.map(o => o.t)}); return l; };
           let got = news(); while (!got.length && s.phase !== 'end' && !v.onto && window.__clock < w.most && performance.now() - T1 < 5000) {
             // the other ways through: somebody who leaves the seat, stays out too long, or never comes to the levers
-            if (w.stand && v.folk.some(f => f.kind === 'soatve') && s.mapTheme === 'maybay') { const f = v.folk.find(f => f.kind === 'soatve'); if (Math.random() < .02 && !me.hop && f.x > 33 * 64 && f.x < 60 * 64) { me.bot = false; me.x = f.x + Math.cos(f.a) * 110; me.y = Math.max(22.6 * 64, Math.min(26.4 * 64, f.y + Math.sin(f.a) * 110)); } }
+            if (w.stand && (t.bag.lap || 0) < 2 && v.folk.some(f => f.kind === 'soatve') && s.mapTheme === 'maybay') { const f = v.folk.find(f => f.kind === 'soatve'); if (Math.random() < .02 && !me.hop && f.x > 33 * 64 && f.x < 60 * 64) { me.bot = false; me.x = f.x + Math.cos(f.a) * 110; me.y = Math.max(22.6 * 64, Math.min(26.4 * 64, f.y + Math.sin(f.a) * 110)); } }
             if (w.slow && v.goal.startsWith('Gạt hai cần') && (t.bag.lap || 0) < 2 && !v.lids) for (let k = 0; k < 4; k++) { const p = s.players[k]; p.x = (52 + k) * 64; p.y = 24.5 * 64; }
             if (w.caught && v.goal === 'Nằm yên. Đừng nhúc nhích') { me.x = 48 * 64; me.y = 25 * 64; }
-            if (w.late && s.dg?.trek?.things.some(q => q.k === 'phong' && q.red)) me.bot = false; else if (!w.stand) me.bot = true;
+            if (w.late && s.dg?.trek?.things.some(q => q.k === 'phong' && q.red)) me.bot = false; else if (!w.stand || t.bag.lap >= 2) me.bot = true;   // the day has begun again twice: enough
             if (w.wrong && v.ask) { const true3 = ['Để rơi', 'Không phải giành', 'Là ông'], j = v.ask.options.findIndex(o => !true3.some(q => o.t.startsWith(q))); t.lean = j < 0 || v.ask.options.length < 3 && /tháp/.test(v.ask.options[0].t) ? 0 : j; }
             __step.call(e, 1 / 30, []); if (!t.held) window.__clock += 1 / 30; got = news();
           }

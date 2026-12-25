@@ -68,6 +68,8 @@ Mọi chuyện đã xảy ra là một tập chữ ngắn `h.f`: `u_` đã dùng
 node tests/khach-san.cjs khachsan 7 v
 ```
 
+Trong bài này có cả một người tò mò (`tests/to-mo.cjs`): với tới cái gì là bấm cái đó trước, rồi mới lo việc chính. Người chơi thật đi như vậy, nên thêm phòng hay món mới thì để người này đi hết một lượt. `line-shots.cjs` cũng dùng chính người này để chụp lời thoại phần 5, 6, 7.
+
 Bot đi hết nhà, in từng bước. Trước đó bài thử kiểm mọi món với tới được, mọi tờ giấy, món đồ, câu hỏi có thật, và đi thử nhiều thứ tự để chắc lúc nào cũng còn đường. Thay `khachsan` bằng `dao6` cho hòn đảo.
 
 ```bash
