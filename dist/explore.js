@@ -101,7 +101,7 @@
     people() { const l = this.d.heroes.filter(h => !h.bot); return l.length ? l : [this.t.me]; }
 
     // ---- From room to room
-    put(p, x, y) { const d = this.d, i = d.heroes.indexOf(p), q = d.free(x, y) ? {x, y} : d.closest({x, y}) || {x, y}; p.x = q.x; p.y = q.y; p.dash = null; p.hop = null; if (d.hero[i]) { d.hero[i].prev = null; d.hero[i].wp = null; } if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
+    put(p, x, y) { const d = this.d, i = d.heroes.indexOf(p), q = d.free(x, y) ? {x, y} : d.closest({x, y}) || {x, y}; this.stood?.set(p, roomAt(this.H, q)); delete p.leapX; delete p.leapY; if (p.air) { p.air = ''; p.skillTime = 0; } p.x = q.x; p.y = q.y; p.dash = null; p.hop = null; if (d.hero[i]) { d.hero[i].prev = null; d.hero[i].wp = null; } if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
     // Everybody round one place of one room.
     gather(room, x, y, who = this.d.heroes) {
       const c = this.pt(room, x, y), d = this.d, home = d.piece(d.closest(c) || c), out = [];
@@ -111,6 +111,16 @@
     go(p, D, side) {
       const to = side === 'A' ? D.B : D.A, [a, b] = DIR[to.dir]; this.put(p, to.x - a * 22, to.y - b * 22); this.past.set(p, this.t.clock + 0.4);
       this.d.e.emit('quacua', p, this.d.heroes.indexOf(p)); if (p === this.t.me) this.came = {x: p.x, y: p.y, t: this.t.clock};
+    }
+    // A leap, a dive or a dash never ends behind a wall: the doors are the only way from one room to the next.
+    walls() {
+      const d = this.d; this.stood ||= new Map();
+      for (const p of d.heroes) {
+        const was = this.stood.get(p), r = was && this.H.rooms[was]; if (!r || !p.alive || p.away) { const k = this.room(p); if (k && d.free(p.x, p.y)) this.stood.set(p, k); continue; }
+        const back = q => { const a = {x: Math.max(r.X0 + 40, Math.min(r.X1 - 40, q.x)), y: Math.max(r.Y0 + 40, Math.min(r.Y1 - 40, q.y))}; return d.free(a.x, a.y) ? a : d.closest(a) || a; };
+        if (Number.isFinite(p.leapX) && roomAt(this.H, {x: p.leapX, y: p.leapY}) !== was) { const q = back({x: p.leapX, y: p.leapY}); p.leapX = q.x; p.leapY = q.y; }
+        if (!p.air && this.room(p) !== was) { const q = back(p); p.x = q.x; p.y = q.y; p.dash = null; }
+      }
     }
     // Whoever walks against a door that is open goes through it.
     doors() {
@@ -192,9 +202,10 @@
       this.lock = room; this.fell = false; this.write(); d.e.emit('dongcua', c, -1); t.goal(text); t.why(why);
       const m = chief ? d.chief(chief[0], c.x, c.y - 30, chief[1] || null, chief[2] || 1) : null, waves = kinds.length ? [d.wave(kinds, c, {lo: 70, hi: Math.min(r.w, r.h * 1.6) * T * 0.45, gap: every})] : [];
       if (m) m.hot = true;
-      while (!this.fell && (waves.some(w => !d.done(w)) || m && !m.gone)) yield;
+      // What it calls may land behind a wall: nobody could reach it there, so it is put back into the room.
+      while (!this.fell && (waves.some(w => !d.done(w)) || m && !m.gone)) { for (const o of d.mobs) if (!o.gone && o.p && this.room(o.p) !== room) { const a = {x: Math.max(r.X0 + 44, Math.min(r.X1 - 44, o.p.x)), y: Math.max(r.Y0 + 44, Math.min(r.Y1 - 44, o.p.y))}, q = d.free(a.x, a.y) ? a : d.closest(a) || c; o.p.x = q.x; o.p.y = q.y; } yield; }
       this.lock = ''; if (this.fell) { this.sweep(); this.d.s.dg.flags = 3; yield* this.bed('nga'); return false; }
-      this.up(); this.write(); d.e.emit('mocua', c, -1); d.heal(0.5); t.prize?.(); return true;
+      this.sweep(); this.up(); this.write(); d.e.emit('mocua', c, -1); d.heal(0.5); t.prize?.(); return true;
     }
     // Whoever lies on the floor is helped up: nobody is left behind in a room the others have gone out of.
     up() { this.d.heroes.forEach((p, i) => { if (p.down) this.d.getUp(p, i, 0.5); }); }
@@ -239,7 +250,7 @@
     step(dt) {
       const t = this.t; this.stay = Math.max(0, this.stay - dt);
       for (const [p, q] of this.tucked) { p.x = q.sx; p.y = q.sy; p.fire = false; }
-      this.doors(); this.along(); const k = this.room(); if (k && !this.f.has('r_' + k)) this.set('r_' + k);
+      this.walls(); this.doors(); this.along(); const k = this.room(); if (k && !this.f.has('r_' + k)) this.set('r_' + k);
       this.scenes(); this.spots();
       const G = this.H.goal?.call(this, this); if (G && !this.lock && !t.v.plates) { if (t.v.goal !== t.fill(G[0])) t.goal(G[0]); t.why(G[1]); }
       this.d.s.dg.hunt.dark = this.now ? this.H.dark ?? 0.62 : this.H.dim ?? 0;

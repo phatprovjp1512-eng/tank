@@ -21,16 +21,18 @@ for (const id of Object.keys(Explore.HOUSES)) {
     assert.deepEqual(bad, []); ok(id + ': ' + Object.keys(H.rooms).length + ' rooms, ' + Object.keys(H.ids).length + ' things, all within reach');
   }
   { // The whole way, by bots.
-    for (const size of [4]) {
+    // im: at the end of the island they take the keys and go home; the job stays open, with everything in the pocket.
+    for (const [size, im] of id === 'dao6' ? [[4, 0], [4, 1]] : [[4, 0]]) {
       const {e, t, d} = start(part, {}, size), s = e.state; let clock = 0, n = -1, words = 0, last = '', aim = '', since = 0, caught = 0; const log = (...l) => loud && console.log(...l);
       while (!t.v.onto && s.phase !== 'end' && clock < 2400) {
-        e.step(1 / 30, []); clock += 1 / 30; const h = t.house;
+        if (im && t.v.ask?.options.some(o => o.t.startsWith('Cầm chìa khoá'))) t.lean = 1; e.step(1 / 30, []); clock += 1 / 30; const h = t.house;
         for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; words += l.text.split(/\s+/).length; log('      ' + l.who + (l.pic ? ' [' + l.pic + ']' : '') + ': ' + l.text); }
         for (const q of t.v.pops) if (q.n > n) { n = q.n; words += q.text.split(/\s+/).length; log('      (' + q.text + ')'); }
         if (t.v.goal !== last) { last = t.v.goal; log(Math.round(clock) + 's ▸ ' + last + ' — ' + t.v.why); }
         if (h) { const nx = h.next(), k = nx ? nx.q?.id || nx.D?.id || nx.room : ''; if (k !== aim) { log(Math.round(clock) + 's   → ' + k + ' (' + h.room() + (h.now ? ', bây giờ' : ', ngày 7/7') + ')'); aim = k; since = clock; } assert.ok(clock - since < 200, 'stuck at ' + k + ' in ' + h.room() + (h.now ? ' now' : ' by day') + (h.lost ? ', no way there' : '') + ' ' + [...h.f].join()); if ((t.bag.bat || 0) > caught) { caught = t.bag.bat; log(Math.round(clock) + 's   bị bắt ở lần ' + caught); } }
       }
       assert.ok(t.v.onto || s.dg.result === 'thang', 'not through after ' + Math.round(clock) + ' s: ' + aim + ' ' + s.dg.result + ' ' + t.v.end);
+      if (im) { const kept = Saga.clean({...t.keeps, ...t.bag}); assert.deepEqual([t.v.onto, t.v.way, t.v.whole], [0, 'im', false]); assert.ok(kept.x.includes('mocap') && kept.x.includes('i_') && !kept.x.includes('gaplam')); ok(id + ': or home with the keys, and it all begins again at seven'); continue; }
       const open = [...t.house.f].filter(k => k.startsWith('q_') && !t.house.has('a_' + k.slice(2))).map(k => k.slice(2)); console.log('     ' + id + ', ' + size + ' người máy: ' + Math.round(clock) + ' s, ' + words + ' chữ, bị bắt ' + caught + ' lần, túi ' + t.bag.x.length + ' chữ cái, còn hỏi: ' + open.join()); ok(id + ': from the first bed to the last clock');
     }
   }

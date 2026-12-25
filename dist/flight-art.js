@@ -91,11 +91,14 @@ function afloat(c, q, x, y, t) {
 }
 // ==== The plane ==============================================================================================
 // The evening outside goes by from right to left; 18:06 never comes nearer or farther.
-function sky(A, t) {
+function sky(A, t, still = 0, fog = 0) {
   const c = A.ctx, W = A.W / A.zoom, H = A.H / A.zoom, L = A.camX - 40, U = A.camY - 40, tones = ['#2e1f52', '#4a2c68', '#73397a', '#a34a78', '#d3646a', '#f08a5c', '#ffb46a'], y0 = 17.5 * T, step = 118;
   tones.forEach((tone, k) => { c.fillStyle = tone; const a = k ? y0 + k * step - step : U; c.fillRect(L, a, W + 80, k === tones.length - 1 ? 2000 : k ? step + 1 : y0 - U + 1); });
   c.fillStyle = 'rgba(255, 246, 214, .95)'; const sx = A.camX + W * .72, sy = 28.6 * T; c.beginPath(); c.arc(sx, sy, 34, 0, TAU); c.fill(); c.fillStyle = 'rgba(255, 226, 150, .25)'; c.beginPath(); c.arc(sx, sy, 56, 0, TAU); c.fill();
-  const go = A.reduced ? 0 : t; for (let k = 0; k < 9; k++) { const deep = .4 + rnd(k, 5) * .8, span = 5200, x = ((rnd(k, 6) * span - go * 150 * deep) % span + span) % span + 16 * T - 700, y = (k % 2 ? 17.2 + rnd(k, 7) * 1.6 : 27.6 + rnd(k, 7) * 2) * T; c.globalAlpha = .5 + deep * .35; c.drawImage(cloud(k % 4), Math.round(x), Math.round(y)); } c.globalAlpha = 1;
+  const go = A.reduced ? 0 : still || t; for (let k = 0; k < 9; k++) { const deep = .4 + rnd(k, 5) * .8, span = 5200, x = ((rnd(k, 6) * span - go * 150 * deep) % span + span) % span + 16 * T - 700, y = (k % 2 ? 17.2 + rnd(k, 7) * 1.6 : 27.6 + rnd(k, 7) * 2) * T; c.globalAlpha = .5 + deep * .35; c.drawImage(cloud(k % 4), Math.round(x), Math.round(y)); } c.globalAlpha = 1;
+  if (fog > .01) { c.fillStyle = `rgba(190, 200, 218, ${fog * .9})`; c.fillRect(L, U, W + 80, H + 80); for (let k = 0; k < 14; k++) { const span = 5200, x = ((rnd(k, 6) * span - go * (60 + k * 9)) % span + span) % span + 16 * T - 700, y = (k % 2 ? 17 + rnd(k, 7) * 2.4 : 27.4 + rnd(k, 7) * 2.6) * T; c.fillStyle = `rgba(${k % 3 ? '222, 228, 240' : '160, 172, 194'}, ${fog * .5})`; c.fillRect(two(x), two(y), 260 + rnd(k, 8) * 300, 12 + two(rnd(k, 9) * 16)); } }
+  // On the ground: the runway along the side of the plane, its lamps, dry grass behind it.
+  if (still) { const y = 28.4 * T, b = (tone, x, v, w, h) => { c.fillStyle = tone; c.fillRect(two(x), two(v), two(w), h); }; b('#6d7c42', L, y - 14, W + 80, 26); for (let x = Math.floor(L / 12) * 12; x < L + W + 80; x += 12) b(rnd(x, 3) > .5 ? '#a8ae5c' : '#8a944c', x, y - 18 - rnd(x, 4) * 8, 4, 14); b('#8b8894', L, y + 10, W + 80, 700); b('#6c6976', L, y + 10, W + 80, 4); for (let x = Math.floor(L / 160) * 160; x < L + W + 80; x += 160) { b('#6c6976', x, y + 14, 2, 400); b('#f4f0e4', x + 40, y + 74, 84, 12); b(INK, x + 14, y + 22, 18, 12); b('#fff2b0', x + 16, y + 20, 14, 8); } }
 }
 const hull = () => once('than 07', () => {   // the skin of the plane and the thickness of its walls, everything but the rooms
   const x0 = 20.2 * T, y0 = 19.9 * T, x1 = 71 * T, y1 = 27.9 * T;
@@ -135,12 +138,22 @@ const own07 = (c, x, y, n) => {
 };
 // Somebody who sits there and is not asleep (part 7): the seat, whoever it is, then the arm of the seat over them.
 const awake = (c, q, x, y, t) => { c.save(); c.translate(x + 2, y + 13); TrekArt.person(c, {sheet: 'f', kind: q.kind, a: 0, act: 'ngoi', look: 'ben'}, t + q.n * .7); c.restore(); goods(c, 'ghe076', x, y, 34, 42); };
+// The crate before it has blown up: whole, strapped, a clock in the lid, a bolt at each corner while it still is where it was put.
+const crated = (c, x, y) => c.drawImage(once('thung con nguyen', () => canvas(152, 112, g => {
+  const b = (tone, u, v, w, h) => { g.fillStyle = tone; g.fillRect(u, v, w, h); }; b('rgba(6, 5, 14, .35)', 6, 98, 144, 12); b(INK, 8, 8, 136, 96); b('#6d4a2c', 11, 11, 130, 90); b('#b98650', 11, 11, 130, 26); for (let k = 0; k < 4; k++) { b('#cb9a60', 13, 12 + k * 6, 126, 4); b('#8a5f38', 13, 16 + k * 6, 126, 2); } b('#5a3a22', 11, 36, 130, 3);
+  for (let k = 0; k < 6; k++) { const u = 13 + k * 21, tone = ['#9a6a3e', '#a87646', '#8f6038'][k % 3]; b(tone, u, 40, 20, 58); b('#c08c54', u, 40, 3, 58); b('#6d4626', u + 17, 40, 3, 58); for (let j = 0; j < 4; j++) b('#7d5430', u + 6 + j % 2 * 5, 44 + j * 14, 2, 9); }
+  for (const u of [26, 112]) { b(INK, u - 2, 9, 16, 94); b('#59636e', u, 11, 12, 90); b('#94a0ac', u, 11, 4, 90); for (const v of [18, 46, 84]) b('#dfe6ec', u + 4, v, 4, 4); }
+  b(INK, 56, 46, 40, 40); b('#f0e2bc', 59, 49, 34, 34); b('#c8463c', 59, 49, 34, 8); b('#3a2a34', 66, 62, 4, 14); b('#3a2a34', 72, 62, 8, 4); b('#3a2a34', 76, 66, 4, 10); b('#3a2a34', 64, 62, 2, 14);
+  b(INK, 58, 12, 36, 22); b('#eef2f6', 61, 14, 30, 18); b('#c8463c', 75, 16, 3, 9); b('#2a2438', 76, 23, 9, 3); b('#2a2438', 63, 22, 3, 2); b('#2a2438', 86, 22, 3, 2);
+})), Math.round(x - 76), Math.round(y - 100));
 function plane(A, s, q, t, dt) {
   const c = A.ctx, el = hull(), shut = soft(A, 'cabin', q.dark ? 1 : 0, dt, 2.4), W = A.W / A.zoom, bar = (tone, x, y, w, h) => { c.fillStyle = tone; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   // The rooms are holes in the hull: what is painted there already stays.
-  c.save(); c.beginPath(); c.rect(A.camX - 40, A.camY - 40, W + 80, A.H / A.zoom + 80); for (const [a, b, u, v] of [HOLD, CABIN, NOSE, ...AISLE]) { c.moveTo(a, b); c.lineTo(a, v); c.lineTo(u, v); c.lineTo(u, b); c.closePath(); } c.clip(); sky(A, t); c.drawImage(el, Math.round(el.at[0]), Math.round(el.at[1])); c.restore();
+  c.save(); c.beginPath(); c.rect(A.camX - 40, A.camY - 40, W + 80, A.H / A.zoom + 80); for (const [a, b, u, v] of [HOLD, CABIN, NOSE, ...AISLE]) { c.moveTo(a, b); c.lineTo(a, v); c.lineTo(u, v); c.lineTo(u, b); c.closePath(); } c.clip(); if (q.still) A.landed ??= t; else A.landed = undefined; const fog = soft(A, 'suong', q.fog ? 1 : 0, dt, .8); sky(A, t, A.landed || 0, fog); c.drawImage(el, Math.round(el.at[0]), Math.round(el.at[1])); c.restore();
   const [x0, y0, x1, y1] = CABIN, top = y0 + 2;
-  c.save(); c.beginPath(); c.rect(x0, y0 - 114, x1 - x0, 120); c.clip(); for (let x = x0 + 64; x < x1; x += 192) goods(c, 'thanbay', x, top - 112); goods(c, 'thanbay', x0 - 128, top - 112); c.restore();
+  c.save(); c.beginPath(); c.rect(x0, y0 - 114, x1 - x0, 120); c.clip(); for (let x = x0 + 64; x < x1; x += 192) goods(c, 'thanbay', x, top - 112); goods(c, 'thanbay', x0 - 128, top - 112);
+  if (fog > .01) for (let x = x0 + 112; x < x1; x += 96) { c.save(); c.beginPath(); c.ellipse(x, y0 - 54, 15, 17, 0, 0, TAU); c.clip(); bar(`rgba(176, 188, 208, ${fog})`, x - 16, y0 - 72, 32, 36); for (let k = 0; k < 4; k++) bar(`rgba(${k % 2 ? '214, 222, 236' : '146, 158, 182'}, ${fog * .8})`, x - 16 + ((t * 30 + k * 13 + x) % 40) - 20, y0 - 68 + k * 9, 22, 4); c.restore(); }
+  c.restore();
   for (const [a, b] of [[HOLD[0], HOLD[2]], [NOSE[0], NOSE[2]]]) { bar(INK, a, y0 - 78, b - a, 82); bar('#7d8da2', a, y0 - 75, b - a, 74); bar('#aab8c6', a, y0 - 75, b - a, 5); bar('#5c6c82', a, y0 - 12, b - a, 12); for (let x = a + 20; x < b; x += 64) { bar('rgba(16,14,32,.3)', x, y0 - 70, 4, 58); bar('rgba(255,255,255,.2)', x + 4, y0 - 70, 2, 58); } }
   // The evening falls in through the windows and lies on the floor, until somebody turns it off.
   if (shut < .98) for (let x = x0 + 64 + 48; x < x1; x += 96) { c.fillStyle = `rgba(255, 176, 96, ${.15 * (1 - shut)})`; c.beginPath(); c.moveTo(x - 17, y0 + 4); c.lineTo(x + 17, y0 + 4); c.lineTo(x - 24, y0 + 150); c.lineTo(x - 70, y0 + 150); c.closePath(); c.fill(); }
@@ -236,7 +249,7 @@ Object.assign(P, {
           if (down < 1) { const u = 1 - (1 - down) * (1 - down); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, aimAngle: 0, footX: x + 2 + from.x * (1 - u), footY: y + 13 + from.y * (1 - u) + 10 * (1 - u) - Math.sin(down * Math.PI) * 9}); }
           else { HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, aimAngle: 0, footX: x + 2, footY: y + 13}); goods(c, 'ghe076', x, y, 34, 42); }
           this.outlined(seat === this.me ? 'BẠN' : p.name, x, y + 46, seat === this.me ? '#ffe27a' : '#a9f0ff', 9); }); return; }
-      case 'thungno': put(x, y + 6, 150, () => { if (q.hot) { const g = c.createRadialGradient(x, y - 44, 8, x, y - 44, 150); g.addColorStop(0, `rgba(255, 170, 60, ${.5 + .16 * Math.sin(t * 9)})`); g.addColorStop(1, 'rgba(255, 120, 40, 0)'); c.fillStyle = g; c.fillRect(x - 150, y - 194, 300, 300); } goods(c, 'thungno' + (q.hot ? 1 : 0), x, y + 6, 70, 94); if (q.hot) steam(c, x, y - 60, quiet ? 1 : t * 1.4, 1, 5, '#ffb45a'); }); return;
+      case 'thungno': put(x, y + 6, 150, () => { if (q.hot) { const g = c.createRadialGradient(x, y - 44, 8, x, y - 44, 150); g.addColorStop(0, `rgba(255, 170, 60, ${.5 + .16 * Math.sin(t * 9)})`); g.addColorStop(1, 'rgba(255, 120, 40, 0)'); c.fillStyle = g; c.fillRect(x - 150, y - 194, 300, 300); } if (q.whole) crated(c, x, y + 6); else goods(c, 'thungno' + (q.hot ? 1 : 0), x, y + 6, 70, 94); if (q.hot) steam(c, x, y - 60, quiet ? 1 : t * 1.4, 1, 5, '#ffb45a'); }); return;
       case 'kienhang': stand('kien' + (q.look || 0) % 3, 40, 70, 5); return;
       case 'vach': put(x, y + 34, 160, () => goods(c, 'vach' + (q.shut ? 1 : 0), x, y + 34, 75, 122)); return;
       // ---- The island, and the tower
@@ -379,6 +392,7 @@ Object.assign(P, {
       case 'caycua': play('caycua'); shake(.25); bits(10, ['#c8d0d8', '#8d97a2', '#ffe27a'], 130, 50, 4, .5); return true;
       case 'mokhoa': play('mokhoa'); say('CẠCH!', '#ffe27a'); return true;
       case 'keotu': play('keotu'); shake(.5); return true;
+      case 'nghieng': play('rung'); shake(.7); return true;
       case 'cuoinho': play('cuoinho'); return true;
       case 'sup': play('sup'); shake(.2); return true;
       case 'chop': play('chop'); if (!calm) this.white = Math.max(this.white || 0, .16); return true;

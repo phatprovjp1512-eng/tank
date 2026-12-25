@@ -2,7 +2,7 @@
 // out just when they should sit, rush past every line, or leave in the middle; and only then somebody plays properly.
 // Fails when the story can no longer be finished, when nobody is told what to do, when it stays dark, when somebody
 // stands inside a wall or nowhere, and when a line has a hole in it.
-//   node tests/monkey.cjs                    Chuyến Bay 07, all four parts, every manner, 1 and 2 people (about two minutes, four at a time)
+//   node tests/monkey.cjs                    Chuyến Bay 07, all seven parts, every manner, 1 and 2 people (about two minutes, four at a time)
 //   node tests/monkey.cjs dao:2 kinh vit     these; dao:2 is one part of it. LOI=lang,dung MANY=1,3,8 SEEDS=3 FREE=200 (seconds of nonsense) V=1 (all goals)
 'use strict';
 const {spawn} = require('child_process'), path = require('path');
@@ -26,12 +26,12 @@ function play(id, part, manner, people, seed, bag = {}) {
   const t = Tale.attach(e, id, part, bag), s = e.state, v = s.tale; t.early = drop; const rnd = (a, b) => a + Math.random() * (b - a);
   const who = Array.from({length: people}, (_, i) => ({i, a: 0, until: 0, at: null, press: 0, read: 0, seen: new Map(), left: false}));
   // Hands: good ones are those of a bot, for the story they stay people who press their own keys.
-  let good = false; const tick = e.tick.bind(e); e.tick = (dt, inp) => { if (good) for (const w of who) s.players[w.i].bot = true; tick(dt, inp); if (good) for (const w of who) if (!w.left) s.players[w.i].bot = false; };
+  let good = false; const tick = e.tick.bind(e); e.tick = (dt, inp) => { if (good) for (const w of who) s.players[w.i].bot = true; tick(dt, inp); if (good && !t.auto) for (const w of who) if (!w.left) s.players[w.i].bot = false; };
   let clock = 0, frame = 0, dark = 0, idle = 0, fixed = 0, blockedFor = 0, at0 = 0, goals = [], lastGoal = '', laps = 0;
   const go = (w, p, to) => { const d = e.dungeon; return {moveA: d?.way ? d.way(w.m ??= {p, r: 16}, to) : Math.atan2(to.y - p.y, to.x - p.x), pace: 1}; };
   const LONG = drop ? 760 : 900;
   while (s.phase !== 'end' && !v.onto && clock < FREE + LONG) {
-    if (!good && clock > FREE) { good = true; at0 = clock; }
+    if (!good && clock > FREE) { good = true; at0 = clock; if (part > 3 && id === 'dao') t.auto = true; }   // a house and a number lock: the bots know what to look for, and it has to be possible from wherever the nonsense left it
     const inputs = [];
     for (const w of who) {
       const p = s.players[w.i]; if (w.left) continue; if (manner === 'roi' && w.i === people - 1 && people > 1 && clock > FREE * 0.4) { w.left = true; p.bot = true; continue; }

@@ -157,7 +157,7 @@
       p5: {name: 'Phòng Số 5', w: 9, h: 6, look: 'phong', things: [
         ['dau', 1.5, 1.2, {pop: 'Bốn vết chân giường trên sàn. Giường bị khiêng qua phòng mình rồi.'}], ['tuao', 8, 1, {hide: 1, act: 'Núp vào tủ', n: {hide: 0, act: 'Mở tủ', pop: 'Trong tủ có cây nấm to bằng cái ghế.'}}],
         ['bangve2', 4.5, 0, {id: 've5', act: 'Xem hình trên tường', d: {say: [['toi', 'Trẻ con vẽ lên giấy dán tường, thấp ngang đầu gối. Một ông cao thật cao, bên cạnh ghi “ba”.', 'Mặt ông ta để trống, không vẽ mắt mũi. Con bé không nhớ mặt ba nó sao?']], again: 'Người cao thật cao, ghi “ba”, không có mặt.'}, n: {say: [['toi', 'Vẫn hình đó, giờ mốc xanh. Mà bên cạnh có thêm nhiều hình khác, vẽ khéo hơn hẳn.']], again: 'Mấy hình vẽ sau khéo hơn hình đầu nhiều.'}}],
-        ['thungrac', 0, 4, {d: {pop: 'Đầy vỏ sáp màu. Xanh, đỏ, tím, không có vỏ vàng.'}, n: {pop: 'Chuột làm tổ rồi.'}}], ['tunuoc', 7, 5, {pop: 'Có dấu tay nhỏ xíu trên lớp bụi.', d: {pop: 'Ly nước uống dở. Vành ly có dấu môi trẻ con.'}}], ['giogiat', 3, 5, {hide: 1, act: 'Chui vào giỏ giặt', n: {hide: 0, act: 'Xem giỏ giặt', pop: 'Khăn mục thành một cục.'}}]
+        ['thungrac', 0, 4, {d: {pop: 'Đầy vỏ sáp màu. Xanh, đỏ, tím, không có vỏ vàng.'}, n: {pop: 'Chuột làm tổ rồi.'}}], ['tunuoc', 7, 5, {pop: 'Trên lớp bụi có dấu tay con nít.', d: {pop: 'Ly nước uống dở. Vành ly có dấu môi trẻ con.'}}], ['giogiat', 3, 5, {hide: 1, act: 'Chui vào giỏ giặt', n: {hide: 0, act: 'Xem giỏ giặt', pop: 'Khăn mục thành một cục.'}}]
       ]},
       p3: {name: 'Phòng Số 3', w: 10, h: 6, look: 'phong', things: [
         ['giuong', 0, 0, {id: 'giuong9', gia: 1, d: {act: 'Lật chăn giường số 9', say: [['toi', 'Không có ai. Chỉ là cái gối đắp chăn cho giống người nằm.'], ['ban', 'Giường này nhỏ, có ghi số 9. Vậy là giường của Bé Na.']], doc: 'giayna', again: 'Vẫn chỉ có cái gối dưới chăn.'}, n: {gia: 0, act: 'Xem giường số 9', pop: 'Nệm mục rồi. Dưới gối còn một cái kẹp tóc.'}}],
@@ -187,7 +187,7 @@
         ['locker', 7, 0, {id: 'tu2', so: 2, d: {act: 'Mở tủ số 2', once: true, need: 'the2', no: 'Tủ số 2, mở bằng thẻ.', say: [['toi', 'Tủ của Người Soát Vé. Ông ấy nhặt lại thanh sắt mình bỏ rơi, cất vào đây.']], doc: 'lovea', get: 'sat'}, n: {act: 'Xem tủ số 2', pop: 'Tủ rỉ hết. Vụn giấy tròn đổ đầy sàn.'}}],
         ['locker', 8, 0, {id: 'tu1', so: 1, d: {act: 'Mở tủ số 1', once: true, need: 'knv', no: 'Tủ số 1. Ổ khoá này dày quá, thanh sắt cũng chịu. Phải có đúng chìa.', say: [['ban', 'Trong tủ toàn mặt nạ dưỡng khí, loại phi công hay đeo.'], ['toi', 'Người cầm đèn đeo cái này để khỏi ngửi mùi hoa sữa. Mình lấy đủ cho cả đội luôn.']], get: 'matna'}, n: {act: 'Xem tủ số 1', pop: 'Khoá rỉ chết cứng. Bên trong lọc cọc gì đó.'}}],
         ['caudao', 6.4, 0, {id: 'cau', d: {act: 'Gạt cầu dao', secs: 1, run: CAUDAO}, n: {pop: 'Cầu dao cháy đen, dây đứt hết.'}}],
-        ['banviec', 1, 3, {d: {act: 'Xem bàn', pop: 'Hộp cơm còn nóng, có hai đôi đũa: một đôi lớn, một đôi nhỏ xíu.'}, n: {act: 'Xem bàn', pop: 'Hộp cơm rỉ sét. Đôi đũa nhỏ xíu vẫn nằm bên cạnh.'}}], ['ghean', 4, 3.6, {pop: 'Lưng ghế có thêu tên, mà bị tháo chỉ hết rồi.'}], ['lich', 8.4, 0, {if: 'never'}], ['thungrac', 8, 4, {d: {pop: 'Toàn tờ lịch xé ra. Tờ nào cũng là ngày 7 tháng 7.'}, n: {pop: 'Lịch mục thành bùn.'}}]
+        ['banviec', 1, 3, {d: {act: 'Xem bàn', pop: 'Hộp cơm còn nóng, có hai đôi đũa: một đôi của người lớn, một đôi của con nít.'}, n: {act: 'Xem bàn', pop: 'Hộp cơm rỉ sét. Đôi đũa con nít vẫn nằm bên cạnh.'}}], ['ghean', 4, 3.6, {pop: 'Lưng ghế có thêu tên, mà bị tháo chỉ hết rồi.'}], ['lich', 8.4, 0, {if: 'never'}], ['thungrac', 8, 4, {d: {pop: 'Toàn tờ lịch xé ra. Tờ nào cũng là ngày 7 tháng 7.'}, n: {pop: 'Lịch mục thành bùn.'}}]
       ]},
       hln: {name: 'Hành Lang Nhân Viên', w: 16, h: 4, look: 'nhanvien', things: [
         ['ongnuoc', 5.6, 0, {pop: 'Ống nước chạy dọc xuống hầm. Áp tai vào nghe ù ù.', n: {pop: 'Ống vỡ rồi, nước rỉ từng giọt.'}}], ['guongtuong', 10.6, 0, {d: {act: 'Soi gương', pop: 'Dưới gương có bảng: “Nhân viên nhớ cười”.'}, n: {act: 'Soi gương', pop: 'Gương nứt. Nhìn trong gương thấy thiếu mất ai đó. À không, tại tối quá.'}}],
@@ -230,7 +230,7 @@
         ['khung', 3, 0, {d: {act: 'Xem khung hình', pop: 'Khung hình úp mặt vào tường. Sau lưng ghi: “Sáu tuổi”.'}, n: {gone: 1, pop: 'Khung hình bị lấy đi rồi.'}}], ['tuao', 8, 3, {d: {act: 'Mở tủ', pop: 'Áo choàng dài, ủng cao su, một cây đèn bão dự phòng.'}, n: {act: 'Mở tủ', pop: 'Móc áo trống không.'}}], ['ghean', 4.2, 4, {}], ['thungrac', 0, 5, {d: {pop: 'Thư của Phủ Bá Hộ, xé làm tư: “…đừng quên phần của ông…”'}, n: {pop: 'Chỉ còn tro giấy.'}}]
       ]},
       loa: {name: 'Phòng Loa', w: 8, h: 5, look: 'nhanvien', things: [
-        ['loahop', 2, 0, {id: 'loahop', lay: 1, act: 'Mở băng', run: BANG}], ['micro2', 5.4, 1.6, {pop: 'Micro còn dấu tay, mà nhỏ xíu. Con bé từng leo lên đây chơi.'}], ['ghean', 3, 1.7, {pop: 'Áo vắt trên ghế, cầu vai có bốn vạch. Chỉ cơ trưởng mới có bốn vạch.'}], ['bangtruc', 6.6, 0, {act: 'Đọc giấy trên tường', say: [['toi', '“7:00 chào khách. 12:00 mời dùng bữa. 17:30 không nói gì. 18:06 đừng nhìn ra biển.”']], again: '“18:06 đừng nhìn ra biển.”'}], ['kien2', 7, 3, {pop: 'Cả thùng băng. Cuộn nào cũng ghi “Chào buổi sáng”.'}]
+        ['loahop', 2, 0, {id: 'loahop', lay: 1, act: 'Mở băng', run: BANG}], ['micro2', 5.4, 1.6, {pop: 'Trên micro có dấu tay con nít. Con bé từng leo lên đây chơi.'}], ['ghean', 3, 1.7, {pop: 'Áo vắt trên ghế, cầu vai có bốn vạch. Chỉ cơ trưởng mới có bốn vạch.'}], ['bangtruc', 6.6, 0, {act: 'Đọc giấy trên tường', say: [['toi', '“7:00 chào khách. 12:00 mời dùng bữa. 17:30 không nói gì. 18:06 đừng nhìn ra biển.”']], again: '“18:06 đừng nhìn ra biển.”'}], ['kien2', 7, 3, {pop: 'Cả thùng băng. Cuộn nào cũng ghi “Chào buổi sáng”.'}]
       ]},
       doc: {name: 'Phòng Đọc', w: 10, h: 6, look: 'phong', things: [
         ['mayin', 1, 0, {id: 'mayin', d: {act: 'Xem máy in', once: true, doc: 'thutrung', get: 'mucin'}, n: {act: 'Xem máy in', pop: 'Máy in kẹt giấy. Tờ kẹt bên trong ghi “Chúc mừng quý khách”.'}}], ['mayin', 1, 0, {d: {if: 'u_mayin', act: 'Xem máy in', pop: 'Khuôn chữ vẫn còn: “Chúc mừng quý khách”.'}, n: false}],
@@ -344,8 +344,8 @@
         yield* t.say('toi', 'Khoan đoán đã. Phải có gì chắc chắn rồi hãy tin.'); }},
       {id: 'kinh1', in: 'kinh', lay: 1, *run(t, h) { yield* t.say('toi', 'Kính vỡ hết mà hoa sữa vẫn mọc đầy.'); return yield* h.fight('kinh', ['khanuot', 'khanuot', 'khanuot', 'validoi', 'validoi'], {text: 'Dọn nhà kính', why: 'Có thứ đang bò dưới luống cây'}); }},
       {id: 'ham1', in: 'ham', lay: 1, *run(t, h) { yield* t.say('ban', 'Tối quá. Dưới này nhiều vali hơn trên kia nữa.'); return yield* h.fight('ham', ['validoi', 'validoi', 'validoi', 'validoi', 'khanuot', 'khanuot'], {text: 'Dọn tầng hầm', why: 'Chúng ngồi chặn trước mấy cánh cửa'}); }},
-      {id: 'ham0', in: 'ham', lay: 0, *run(t) { yield* t.say('bena', 'Con mở rồi đó! Thôi con đi trốn tiếp đây, đừng nói ba con ở đâu nha.'); yield* t.say('ban', 'Chạy mất rồi. Con bé thuộc khách sạn này hơn cả nhân viên.'); }},
-      {id: 'dien', if: 'dien', lay: 1, *run(t) { yield* t.say('bodam', 'Ủa, bên khách sạn có đèn kìa! Từ đài nhìn qua thấy sáng một góc.', 'Có điện thì cửa cuốn với phòng loa chạy được đó.'); }},
+      {id: 'ham0', in: 'ham', lay: 0, *run(t) { yield* t.say('bena', 'Con mở rồi đó! Thôi con đi trốn tiếp đây, đừng nói ba biết con ở đâu.'); yield* t.say('ban', 'Chạy mất rồi. Con bé thuộc khách sạn này hơn cả nhân viên.'); }},
+      {id: 'dien', if: 'dien', lay: 1, *run(t) { yield* t.say('bodam', 'Bên khách sạn có đèn kìa! Từ đài nhìn qua thấy sáng một góc.', 'Có điện thì cửa cuốn với phòng loa chạy được đó.'); }},
       {id: 'kho', in: 'kho', lay: 1, *run(t, h) {
         yield* t.say('ban', 'Vali của khách chất thành núi luôn.'); yield* t.say('toi', 'Núi này có mắt.'); t.d.e.emit('goi', t.me, -1);
         if (!(yield* h.fight('kho', ['validoi', 'validoi'], {text: 'Hạ Chồng Vali', why: 'Đồ của khách nằm hết trong bụng nó', chief: ['chongvali', null, 1]}))) return false;
@@ -360,7 +360,7 @@
   // ==== The scenes that are longer than a line ===========================================================
   function* TIN(t, h, by) {
     if (h.has('w_tin')) { yield* t.say('tin', pick(['Đừng nói lớn. Tôi còn phải ngủ tiếp.', 'Mùi quen ở nhà. Nhớ chưa? Đi kiếm đi.'])); return; }
-    h.set('w_tin'); yield* t.say('ban', 'Người này không ngáy. Mí mắt còn giật giật kìa.'); yield* t.say('tin', 'Suỵt! Cúi xuống, ông cầm đèn mới đi ngang.', 'Tôi giả bộ ngủ thôi. Mũi tôi nghẹt từ nhỏ, hoa sữa không ăn thua gì với tôi.');
+    h.set('w_tin'); yield* t.say('ban', 'Người này không ngáy. Mí mắt còn giật giật kìa.'); yield* t.say('tin', 'Cúi xuống! Ông cầm đèn mới đi ngang.', 'Tôi giả bộ ngủ thôi. Mũi tôi nghẹt từ nhỏ, hoa sữa không ăn thua gì với tôi.');
     yield* t.say('toi', 'Vậy sáng nào anh cũng tỉnh? Anh nhớ được mấy ngày rồi?'); yield* t.say('tin', 'Không nhớ. Tôi có vé, sáng ra là quên sạch. Nhưng tôi viết giấy để dành cho tôi.'); yield* h.read('nktin'); t.find('mui');
     yield* t.say('ban', 'Anh có biết người cầm đèn là ai không?'); yield* t.say('tin', 'Không. Mặt ông ta che kín, đi tới đâu có mùi sáp màu tới đó.', 'Lạ một chỗ: giường số 9 trống trơn, mà đêm nào ông ta cũng đứng đó, kéo cái chăn lên.');
     yield* t.say('toi', 'Hai mươi người trên chuyến này là ai vậy?'); yield* t.say('tin', 'Tôi làm bảo hiểm. Hợp đồng của chuyến 07 đi qua tay tôi, rồi tuần sau tôi trúng thưởng.', 'Ghế 14 là chú Bảy thợ máy. Ghế 17 cô Thu viết báo. Ghế 19 ông Quý bán thuốc, ghế 20 cậu Phát chụp hình.', 'Kêu được ai dậy thì hỏi người đó. Tôi nghĩ mỗi người biết một mẩu.'); h.ask('trung');
@@ -461,7 +461,7 @@
     yield* t.say('ban', 'Nhưng hai mươi người kia cũng kẹt theo. Họ quên hết mỗi ngày.'); yield* t.say('lamx', 'Họ ăn, họ ngủ, họ không đau ở đâu hết. Ra khỏi ngày này thì họ chết rồi.', 'Hôm qua mấy người đưa họ lên thuyền. Thuyền ra khỏi sương là trống trơn. Tôi đứng trên bờ, tôi thấy.'); h.ask('chethet');
     yield* t.say('toi', 'Ông có chắc không? Ông mới tìm thấy có cái ba lô thôi mà.'); yield* t.say('lamx', 'Tôi không dám chắc. Vì vậy tôi không để cho ngày này hết.', 'Xin lỗi quý khách. Ngủ một giấc, sáng mai sẽ không nhớ gì.'); t.d.e.emit('xihoi', t.me, -1);
     if (!h.got('matna')) { yield* t.say('ban', 'Mùi hoa sữa… xì ra từ khe cửa… Che mũi lại…'); h.clear('mo6', 'c_cp6'); h.set('biethoi'); yield* h.bed('hoasua'); yield* t.say('toi', 'Vậy mà mình vẫn nhớ hết. Vé vẽ bằng sáp thật là được việc.'); return false; }
-    yield* t.say('ban', 'Đeo mặt nạ vào! Bình hơi nhỏ xíu, không được bao lâu đâu!'); h.set('kin'); t.also(GAS(t, h));
+    yield* t.say('ban', 'Đeo mặt nạ vào! Bình hơi nhỏ lắm, không được bao lâu đâu!'); h.set('kin'); t.also(GAS(t, h));
   }
   function* GAS(t, h) {
     const secs = 75; let left = secs; const b = t.bar('Hơi trong mặt nạ', () => left / secs, '#8fd8ff'); h.hoi = true;
@@ -486,14 +486,14 @@
     } else {
       h.give('vesap', t.me, true); d.e.emit('chuong', t.me, -1); yield* t.say('loaphong', 'Kính chào quý khách. Bây giờ là bảy giờ sáng.', 'Chúc quý khách đi chơi vui vẻ nhé.'); yield* t.wake();
       yield* t.say('toi', 'Khoan đã. Mình vừa bước qua cổng để về Hội mà. Sao lại nằm trên cái giường này?'); yield* t.say('ban', 'Chắc là khách sạn trong tờ nhiệm vụ. Mình ghi phiếu góp ý ở đây, rồi lên máy bay với khách.');
-      yield* t.say('toi', 'Bạn nói y chang câu hôm qua. Hôm qua mình đưa hết mọi người về rồi, bạn không nhớ sao?'); yield* t.say('ban', 'Hôm qua nào? Mình mới tới mà. Phòng này mình có thấy bao giờ đâu.');
+      yield* t.say('toi', 'Hôm qua bạn cũng nói đúng câu đó. Hôm qua mình đưa hết mọi người về rồi, bạn không nhớ sao?'); yield* t.say('ban', 'Hôm qua nào? Mình mới tới mà. Phòng này mình có thấy bao giờ đâu.');
       yield* t.say('toi', 'Mở sổ tay của bạn ra coi đi. Chữ trong đó là chữ của ai?'); yield* t.say('ban', '…Là chữ mình. Cái tháp, chiếc thuyền, người soát vé. Mình viết hết ở đây, mà mình không nhớ gì.', 'Vậy là tụi mình cũng bị đưa về đầu ngày, giống như khách.');
       yield* t.say('toi', 'Thuyền chở đủ hai mươi người đi rồi. Vậy mà hôm nay vẫn là ngày 7 tháng 7.'); h.ask('hetngay'); h.ask('minhnho'); yield* t.wait(0.4); d.e.emit('ngaykho', t.me, -1); t.emote('hoi'); yield* t.wait(1); yield* t.say('ban', 'Có tiếng ngáy. Trong phòng này còn người khác nữa.');
       const q = h.H.ids.soatngu; t.v.look = {x: q.x, y: q.y - 30}; yield* t.wait(0.9); t.emote('giat'); yield* t.say('toi', 'Người Soát Vé! Ông ấy nằm ngủ ngay giường của mình, tay còn cầm tấm vé.'); yield* t.say('soatve', 'Mười chín… Hai mươi… Quý khách ngồi yên giùm tôi…'); t.v.look = null;
       yield* t.say('ban', 'Lay cỡ nào cũng không dậy. Hôm qua ông ấy còn canh cả khách sạn, theo như trong sổ.'); yield* t.look('vetrao', 'toi', 'Tấm vé đó là vé của mình, hôm qua mình đưa cho ông ấy.', 'Có vé thì thành khách. Mà khách thì sáng ra quên hết.'); yield* h.read('vesap'); h.answer('minhnho');
       // Somebody goes by outside.
       yield* t.wait(0.5); h.x.gr = 'p4'; for (let u = 0, beat = 0; u < 4.4; u += t.dt) { h.x.g = Math.sin(u / 4.4 * Math.PI) * 0.9 + 0.06; if ((beat -= t.dt) <= 0) { beat = 0.62; d.e.emit('ungcop', t.me, -1, String(Math.round(h.x.g * 100))); } yield; } h.x.g = 0; t.emote('im');
-      yield* t.say('ban', 'Suỵt. Vừa có người đi ngang. Có vệt đèn dưới khe cửa.'); yield* t.say('toi', 'Người Soát Vé nằm ngủ ở đây mà.', 'Vậy ai đang cầm đèn ngoài kia?'); h.ask('camden'); h.set('day1');
+      yield* t.say('ban', 'Vừa có người đi ngang. Có vệt đèn dưới khe cửa.'); yield* t.say('toi', 'Người Soát Vé nằm ngủ ở đây mà.', 'Vậy ai đang cầm đèn ngoài kia?'); h.ask('camden'); h.set('day1');
     }
     yield* h.run();
   };

@@ -84,7 +84,7 @@ export function lines(names = FILES) {
 const word = l => new RegExp('(?<![\\p{L}])(?:' + l + ')(?![\\p{L}])', 'iu'), TALK = new Set(['say', 'bark', 'ask', 'look', 'purple', '']);
 const HARD = [
   ['tiểu từ làm nũng', word('nha|nghen|nè|ghê|lận|hen|nhen')],
-  ['giả giọng con nít', word('hổng|hông|hem|hum|bự|chút xíu|nhỏ xíu|dễ thương')],
+  ['giả giọng con nít', word('hổng|(?<!bên )hông|hem|hum|bự|chút xíu|nhỏ xíu|dễ thương')],
   ['giật mình cho vui', /^(?:Khoan…|Ủa|Á[,! ]|Ơ[,…! ]|Hú hồn|Suỵt|Trời ơi)|Hu hu…? Ngh/u],
   ['hét chồng dấu', /[!?]{2,}/],
   ['cười, khóc viết ra chữ', /(?:ha|hi|hu|hề) (?:ha|hi|hu|hề) (?:ha|hi|hu|hề)/iu],
