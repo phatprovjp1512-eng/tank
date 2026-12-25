@@ -240,7 +240,7 @@
   }
   // The bus has never turned round, and there he is in front of it.
   function* COT(t, h) {
-    const d = t.d, p = h.pt('xe', 14.6, 1.8); yield* t.say('khoa', 'Phía trước có cái gì treo trên cột điện kìa.'); t.v.look = {x: p.x, y: p.y}; yield* t.wait(1.2); t.emote('hoi', [t.me], 1); yield* t.wait(0.7);
+    const d = t.d, p = h.pt('xe', 14.6, 1.8); t.goal(''); yield* t.say('khoa', 'Phía trước có cái gì treo trên cột điện kìa.'); t.v.look = {x: p.x, y: p.y}; yield* t.wait(1.2); t.emote('hoi', [t.me], 1); yield* t.wait(0.7);
     yield* t.look('cotdien', 'toi', 'Trên cột điện có người. Người đó đeo cà vạt.', 'Mấy cột phía sau cũng có người nữa. Cột nào cũng có.'); d.e.emit('batgap', t.me, -1); yield* t.look('matkinh', 'toi', 'Là ông lúc nãy. Tay ông ấy vẫn còn xách cái cặp.'); feel(t, 'giat', 1.5); t.emote('giat', undefined, 1.2); d.e.emit('ngado', t.me, -1); yield* t.wait(1); t.v.look = null;
     // He is beside her at once, with a hand over her eyes.
     const A = hero(t, 'anh'), U = hero(t, 'ut'), by = t.beside(A, U, 18, 3); yield* t.say('hanh', 'Không phải đâu! Anh ấy mới nói chuyện với tụi mình đây mà!'); t.pin(U, 12); t.closeUp({x: U.x, y: U.y + 10}, 1.5); yield* t.run(A, by.x, by.y, 300); t.grip(A, 'cao', U); yield* t.wait(0.3);

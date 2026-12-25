@@ -60,6 +60,12 @@ fs.mkdirSync(OUT, {recursive: true});
       await host.evaluate(() => { window.__hold = __fast; __fast = 0; }); await guest.waitForTimeout(350);
       const look = p => p.evaluate(() => { const v = __s.tale, h = __s.players.filter(p => p.team === 'hero'); return {part: v.ch, goal: v.goal, line: (v.line || v.ask)?.text || '', dark: v.lids, at: h.map(p => [Math.round(p.x / 40), Math.round(p.y / 40)]), theme: __s.mapTheme, phase: __s.phase}; });
       let [a, b] = await Promise.all(both.map(look)); for (let k = 0; k < 12 && a.theme !== b.theme; k++) { await guest.waitForTimeout(300); [a, b] = await Promise.all(both.map(look)); }   // between two parts
+      // Whoever goes through a door is followed a moment later: caught in that moment the two pages may differ, but not for long.
+      const apart = () => a.phase === 'play' && b.phase === 'play' && a.at.some((q, k) => Math.hypot(q[0] - b.at[k][0], q[1] - b.at[k][1]) >= 6);
+      for (let k = 0; k < 3 && apart(); k++) {
+        const door = await host.evaluate(() => { const h = __e.tale.house; return h ? (h.t.clock - Math.max(0, ...h.past.values())).toFixed(2) + ' s after the last door, in ' + h.room() : ''; }); console.log('  looked again, part ' + part + ': ' + JSON.stringify([a.at, b.at]) + ' ' + door);
+        await guest.waitForTimeout(300); [a, b] = await Promise.all(both.map(look));
+      }
       if (a.phase === 'play' && b.phase === 'play') {
         assert.equal(b.theme, a.theme, 'the same land'); assert.equal(b.goal, a.goal, 'the same goal in part ' + part); seen.add(a.theme + ' ' + a.goal);
         for (let k = 0; k < a.at.length; k++) assert(Math.hypot(a.at[k][0] - b.at[k][0], a.at[k][1] - b.at[k][1]) < 6, 'the guest sees hero ' + k + ' elsewhere in part ' + part + ': ' + JSON.stringify([a, b]));
