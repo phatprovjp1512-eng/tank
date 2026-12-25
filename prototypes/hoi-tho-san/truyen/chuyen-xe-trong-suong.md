@@ -12,6 +12,7 @@ Không lấy của truyện khác: xe **có** người lái, không có biệt t
 
 - Mười hai năm trước, điện thoại nhà reo lúc nửa đêm. Anh Hai tám tuổi, sợ, trùm mền không nghe.
 - Đêm nay, số của má gọi. Anh Hai úp máy xuống, nói với Út là số lạ.
+- Cũng năm đó, Cô Diệu trực tổng đài. Đường dây nhà sáng đèn: con trai cô gọi vì nước lên tới cửa. Trong ca không được nghe điện thoại nhà, cô để đó. Từ đêm đó cô ngồi chờ tiếng chuông ấy reo lại, tới giờ.
 - Dưới hầm, một đứa nhỏ gọi suốt chín đêm. Ai xuống cũng nghe, ai cũng làm theo luật, không ai trả lời.
 - Hai anh em trả lời.
 
@@ -20,22 +21,39 @@ Câu trả lời, viết tay ở cuối bảng luật rồi bị người sau d�
 ## 2. Sự thật, theo thứ tự thời gian
 
 1. Ba má của Anh Hai và Út là thợ săn của Hội. Ban ngày họ dắt một quầy bắn bong bóng đi theo hội chợ. Súng ở quầy bắn đạn cao su, chạm tường thì nảy.
-2. Mười hai năm trước, 23 giờ 40, có đứa nhỏ kêu ngoài Cầu Số 9. Ba má nhận việc rồi ra đó. Dọc đường má gọi về nhà. Anh Hai (8 tuổi) không dám nghe. Má để lại một lời nhắn.
-3. Đứa nhỏ kêu ngoài cầu là tiếng của **Kẻ Nhại**. Ba má đi vào trong sương. Sáng ra người ta vớt được chiếc xe, không thấy người. Hai đứa nhỏ lớn lên với bà con, rồi tự nuôi nhau bằng cái quầy bắn cũ. Anh Hai chưa bao giờ kể chuyện cuộc gọi.
+2. **Mười hai năm trước, đêm lụt ở Cầu Số 9.** Cô **Diệu** trực ca đêm ở tổng đài. Đường 11 là số nhà cô. Đèn đường 11 sáng, tổ trưởng nhắc luật: trong ca không nghe điện thoại nhà. Hết ca cô mới bật băng lên nghe: “Má ơi, nước lên tới cửa rồi. Má về đi.” Nhà đã trôi. Cô ngồi lại bàn, bật đi bật lại cuộn băng, nhắc theo từng tiếng một, chờ đường 11 sáng thêm lần nữa. Sương lên tới tổng đài thì cô không còn là người nữa.
+   Con trai cô là **Khoa**, bảy tuổi. Khoa leo lên mái nhà, có ghe tới chở đi. Không ai báo cho cô, vì tổng đài đêm đó đã nằm trong sương. Khoa lớn lên, chỉ nhớ là mình gọi hoài mà má không bắt máy.
+   Ba đêm sau trận lụt, 23 giờ 40, có đứa nhỏ kêu ngoài Cầu Số 9. Ba má nhận việc rồi ra đó. Dọc đường má gọi về nhà. Anh Hai (8 tuổi) không dám nghe. Má để lại một lời nhắn.
+3. Đứa nhỏ kêu ngoài cầu là **Kẻ Nhại** đang nhắc lại câu của con mình. Ba má đi vào trong sương. Sáng ra người ta vớt được chiếc xe, không thấy người. Hai đứa nhỏ lớn lên với bà con, rồi tự nuôi nhau bằng cái quầy bắn cũ. Anh Hai chưa bao giờ kể chuyện cuộc gọi.
 4. Ba má không chết ở cầu. Họ đi bộ trong sương, từ chỗ này sang chỗ kia, trả lời từng tiếng gọi. Họ từng đi ngang Hầm Tổng Đài, viết dòng cuối trên bảng luật, đứng ở hành lang gọi thử “Hai ơi. Út ơi. Má đây.” Kẻ Nhại nghe được câu đó. **Sau đó họ ở đâu thì chưa ai biết. Đây là mối để ngỏ cho cả game, đừng trả lời.**
 5. Cuộc gọi không ai trả lời thì rơi xuống, nằm trong sương. Lâu thật lâu nó gọi lại một lần. Ai bỏ lỡ một cuộc gọi rồi ngủ thiếp đi ngay lúc đó thì sương kéo người đó vào.
 6. **Bác Tài** từng bị kéo vào như vậy. Bác có trả lời Kẻ Nhại một câu, thoát được mà mất tiếng. Từ đó bác lái xe vòng trong sương để đón người lạc, vì ở ngoài một mình thì không sống nổi. Bác chỉ viết, không nói. Chữ thì Kẻ Nhại không nhại được.
-7. **Chuyến 32**, chín đêm trước: có một đứa nhỏ tên **Đậu**, bảy tuổi. Đèn tắt, mọi người chạy, Đậu chui xuống hầm cáp trốn. Sáng cửa mở, đếm thiếu một, không ai quay lại. Đậu gọi lên bằng máy số 09. Hội Chép Luật ghi: chuông reo thì đừng nhấc.
+7. **Chuyến 32**, chín đêm trước: có một đứa nhỏ tên **Đậu**, bảy tuổi. Đèn tắt, mọi người chạy, Đậu chui xuống hầm cáp trốn. Sáng cửa mở, đếm thiếu một, không ai quay lại. Đậu gọi lên bằng máy số 09. Hội Chép Luật ghi: chuông reo thì đừng nhấc. Đêm nào Kẻ Nhại cũng để bánh quy ở miệng hầm cho Đậu. Cô tưởng con bé là con mình.
 8. Bác Tài đếm thiếu một đứa. Từ đêm đó, chuyến nào bác cũng ghé đúng trạm này, mong có người đem con bé lên. Bác viết một tờ phiếu tím gửi lên Hội Thợ Săn.
 9. Đêm nay là **chuyến 41**. Mười bốn người lên xe.
 
-## 3. Kẻ Nhại
+## 3. Kẻ Nhại, tên thật là Diệu
 
-- Sinh ra trong bàn tổng đài cũ, từ những cuộc gọi không ai nghe. Thân là một đống máy điện thoại, tay là dây xoắn. **Nó không có mắt, chỉ có tai.**
-- **Nó chỉ nói lại được câu nó đã nghe.** Nguyên văn, nguyên giọng. Đây là chìa khoá của mọi câu đố trong hầm.
-- Ai trả lời nó thì nó giữ lấy tiếng người đó. Mất tiếng rồi thì bị dây kéo vào trong.
-- Nó nghe tiếng chân chạy, tiếng súng. Đứng yên thì nó đi ngang qua mặt.
-- Khi đánh: nó **lắng tai** một lúc. Bắn lúc đó thì nó nhại lại đúng những phát đạn ấy. Ngừng bắn thì nó không có gì để nhại, tai mở ra, bắn vào là đau.
+“Kẻ Nhại” là tên Hội Chép Luật đặt. Người ta gặp cô chỉ kịp chạy, không ai hỏi cô là ai.
+
+**Hình dáng.** Cao gần gấp ba người thường. Áo dài nhân viên tổng đài đã cũ, bảng tên đồng, gấu áo ướt nước lụt. Tóc xoã tới đất. Mặt trắng, chỗ hai con mắt là da lõm vào. Miệng khâu bằng dây điện thoại đỏ. Tai nghe tổng đài dính vào đầu. Sau lưng là sáu sợi dây cắm, đầu mỗi sợi treo một ống nghe.
+
+**Luật của cô (đúng từ đầu tới cuối, người chơi dùng được):**
+1. Không thấy, chỉ nghe. Đứng yên thì cô đi ngang qua mặt.
+2. Chỉ nói được câu đã nghe, nguyên văn, nguyên giọng.
+3. Ai thưa thì cô giữ lại. Cô tưởng đó là con mình. Ông Cà Vạt chết vì vậy: dây quấn lấy ông mà kéo về, chứ cô không định giết.
+4. Cô đi tới đâu đèn tắt tới đó, vì cô chạy bằng điện của đường dây.
+5. Cô chừa Khoa ra. Lần nào đi ngang Khoa cô cũng dừng một chút rồi đi. Không ai hiểu vì sao, cho tới lúc biết Khoa là ai.
+
+**Cô không chỉ có ác.** Bánh quy cho Đậu. Không đụng tới Khoa. Bàn tổng đài mười hai năm vẫn sạch bụi.
+
+**Đánh cô** không phải để giết. Bắn lúc cô lắng tai thì cô ném trả đúng những phát đạn đó. Ngừng bắn thì cô không có gì để nhại, tai hở ra. Đánh hết ba chặng thì tai nghe rớt xuống, dây đứt bớt, cô ngồi nhắc câu của đứa nhỏ. Lúc đó đường 11 sáng đèn. Phải có người trả lời: Khoa. “Má, con đây. Con leo lên mái nhà, người ta chở con đi rồi.” Khoa đã mất tiếng thì cô dùng tay nhận mặt con.
+
+**Sau đó** cô ngồi vào bàn làm nốt ca trực mười hai năm trước: cắm từng đường dây, nối từng cuộc gọi kẹt về nhà. Câu đầu tiên cô nói bằng giọng của chính mình là câu nghề: “Tổng đài xin nghe.” Người chơi đã nghe đúng giọng này trong cuộn băng tập nghề. Cuộc cuối cùng cô nối là lời nhắn của má Anh Hai với Út.
+
+**Chuông gieo trước:** Khoa ghét tiếng chuông, đeo tai nghe suốt; về quê giỗ má; “hồi nhỏ em gọi cho má, chuông reo hoài mà không ai bắt máy”; tấm ảnh ở Quầy có đứa nhỏ đội tai nghe rộng thùng thình; cuộn băng ca cuối; câu con nít lẫn trong các giọng cô nhại; cô đi ngang Khoa mà không đụng.
+
+**Dùng tiếp cho cả game:** chỗ nào có một cuộc gọi không ai trả lời thì chỗ đó có người ngồi chờ. Mỗi hầm cấp S và Bí Mật có thể có một người như vậy, với luật riêng và một chuyện riêng.
 
 ## 4. Mười bốn người trên xe
 
@@ -46,7 +64,7 @@ Câu trả lời, viết tay ở cuối bảng luật rồi bị người sau d�
 | Ông Cà Vạt | đi làm về trễ | vợ gọi, nói đang họp | bước xuống xe. Nghe “vợ” gọi ngoài sương thì trả lời. Chết trên cột điện. |
 | Chị Hạnh | nhân viên văn phòng | mẹ hỏi có về ăn cơm không | đọc luật trước lúc đèn tắt thì giữ được tiếng; không thì lỡ miệng trả lời, bị kéo vào dây, về được mà mất tiếng |
 | Bà Năm | bán vé số, bảy mươi | cháu gọi, bà không biết bấm nút nào | sống. Bà biết câu “ban đêm ai kêu tên thì đừng thưa” |
-| Khoa | sinh viên, đeo tai nghe | bạn cùng phòng gọi ba lần | cản đúng cách thì giữ được tiếng; không thì nhấc máy, mất tiếng |
+| Khoa | 19 tuổi, sinh viên, đeo tai nghe suốt. **Con trai Cô Diệu** | bạn cùng phòng gọi ba lần. Khoa ghét chuông điện thoại nên không nghe | cản đúng cách thì giữ được tiếng; không thì nhấc máy, mất tiếng. Khoa là người gỡ được cho má mình |
 | Chú Thành | bảo vệ, nói nhiều, giành quyền chỉ huy | con gái gọi, đang giận nên không nghe | khoá cửa bỏ người ngoài hành lang. Sau đó nghe tiếng con gái, mở cửa ra trả lời. Về được mà mất tiếng. |
 | Tú | giao hàng, hay nói giỡn, tốt bụng | khách gọi ba cuộc, đang chạy xe | sống. Khách đó là Cô Mận, gói hàng là hũ mực |
 | Chị Đắp Mền | đi xe này ba đêm rồi, không chịu xuống | quên rồi | ở lại trên xe |
@@ -72,14 +90,14 @@ Câu trả lời, viết tay ở cuối bảng luật rồi bị người sau d�
 **Phần 2, Hầm Tổng Đài** (nhà `tongdai`, mười phòng, đồng hồ đi từ 1 giờ tới 6 giờ).
 1. *1 giờ.* Sảnh. Bảng luật bốn điều, sổ các chuyến trước, đồng hồ, cửa ra khoá tới 6 giờ.
 2. *2 giờ.* Đèn tắt lần một. Tiếng Ông Cà Vạt ngoài cửa, đúng nguyên câu ông nói trước khi xuống xe.
-3. Đi bật điện: hành lang, tổ Tiếng Vọng, tìm cầu chì trong phòng nghỉ. Ở đó có bánh quy bị cắn, đôi dép nhỏ.
+3. Đi bật điện: Quầy (danh sách trực, tấm ảnh hai má con), hành lang, tổ Tiếng Vọng, tìm cầu chì trong phòng nghỉ. Ở đó có bánh quy bị cắn, đôi dép nhỏ.
 4. Khoa nghe chuông của mình, đi vào Kho Điện Thoại. Máy reo mà màn hình không sáng. Máy của Anh Hai thì sáng: Má, một cuộc gọi nhỡ, một lời nhắn. Hai anh em cãi nhau rồi làm hoà.
-5. Phòng băng: ba cuộn băng. Nó chỉ nói lại. Lấy thẻ trực.
-6. *4 giờ.* Đèn tắt lần hai. Chú Thành khoá cửa sảnh. Kẻ Nhại đi dọc hành lang, nói bằng giọng từng người, rồi bằng giọng má.
+5. Phòng băng: ba cuộn băng. Cuộn tập nghề (giọng thật của Cô Diệu), cuộn ca cuối (đường 11), cuộn chín đêm trước (Đậu). Hiểu ra nó chỉ nói lại, và nó từng là người. Lấy thẻ trực.
+6. *4 giờ.* Đèn tắt lần hai. Chú Thành khoá cửa sảnh. Kẻ Nhại đi dọc hành lang, nói bằng giọng từng người, rồi giọng con nít, rồi giọng má. Đi ngang Khoa thì dừng lại một chút.
 7. Phòng Tổng Đài: đường 09 với đường 10, cùng một giọng con nít. Hỏi một câu chưa ai từng nói ra thì biết đường nào thật. Trả lời.
 8. Hầm cáp. Đậu không chịu ra: con bé cũng cần biết mình có phải người thật không. Lần này tới lượt mình nói một câu chưa ai nói.
-9. Lên lại thì cửa sập. Trùm Kẻ Nhại.
-10. *6 giờ.* Mọi cuộc gọi kẹt trong bàn chạy hết về nhà. Lời nhắn của má. Bóc tờ giấy trên bảng luật, thấy dòng cuối.
+9. Lên lại thì cửa sập. Trùm Kẻ Nhại. Đường 11 sáng. Khoa trả lời.
+10. *6 giờ.* Cô Diệu ngồi vào bàn, nối hết những cuộc gọi kẹt về nhà. Lời nhắn của má. Bóc tờ giấy trên bảng luật, thấy dòng cuối.
 
 **Phần 3, Bến Sương** (nhà `ben`: bến xe, chợ, dãy máy điện thoại). Người ghi sổ: vô bảy mà ra tám. Hỏi người ta để biết mình đang ở đâu, làm sao về, hội nhóm là gì. Chuông điện thoại ở bến reo cho từng người có người nhà chờ: họ nghe máy rồi về. Máy của hai anh em không reo. Bốn hội mời hoặc từ chối. Cô Mận tới lấy mực, nhìn tờ phiếu tím: “Ai trả lời vậy?”. Sổ của Hội có chữ má. Vào Hội.
 
@@ -97,6 +115,10 @@ Câu trả lời, viết tay ở cuối bảng luật rồi bị người sau d�
 | `chinhai` | Nó chỉ nói lại câu nó đã nghe | phòng băng | hỏi đường 09, đánh trùm |
 | `magoi` | Má từng đứng dưới này gọi hai anh em | đèn tắt lần hai + `chinhai` | sổ của Hội |
 | `dieu5` | Điều cuối bảng luật bị dán giấy che | sảnh (thấy mép giấy) | sau trùm |
+| `badieu` | Kẻ Nhại từng là Cô Diệu, trực ca đêm | ảnh ở Quầy, cuộn băng ca cuối | lúc đánh xong |
+| `duong11` | Có đứa nhỏ gọi về đường 11 mà không ai nghe | cuộn băng ca cuối | Khoa trả lời |
+| `chuakhoa` | Nó đi ngang Khoa mà không đụng | đèn tắt lần hai | cuộn băng, đánh xong |
+| `banh` | Có người đêm nào cũng để bánh cho Đậu | phòng nghỉ | Đậu kể: “cô tóc dài, không có mắt” |
 | `muc` | Gói hàng của Tú ghi “Quán Trọ Miệng Hầm” | trên xe | Cô Mận tới bến |
 
 ## 8. Hai anh em nói với nhau thế nào
@@ -110,4 +132,5 @@ Câu trả lời, viết tay ở cuối bảng luật rồi bị người sau d�
 - `the-gioi.md` mục 1: “tiếng gọi không ai trả lời thì rơi xuống đáy”. Truyện này là lần người chơi học luật đó.
 - Khách Áo Xám của Phủ Bá Hộ có mặt ở bến, mời ký giấy vay để về nhà ngay.
 - Trong Hội, Anh Hai với Út là hai người ngồi hai góc. Câu nói của họ trong quán phải là anh em, không phải người lạ.
+- Người ngồi chờ ở chỗ có cuộc gọi không ai trả lời (mục 3) là khuôn cho trùm của các việc cấp S và Bí Mật về sau.
 - Hai câu còn để ngỏ, không việc nào được trả lời: ba má đang ở đâu; ai viết dòng cuối trên các bảng luật khác.

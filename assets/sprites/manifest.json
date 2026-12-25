@@ -2069,9 +2069,9 @@
       "dau": {
         "file": "chuyen-dau.png",
         "w": 1440,
-        "h": 648,
+        "h": 540,
         "cols": 12,
-        "rows": 6,
+        "rows": 5,
         "cellW": 120,
         "cellH": 108,
         "anchor": [
@@ -2083,8 +2083,7 @@
           "phonhi",
           "soatve",
           "chongvali",
-          "xelam",
-          "nhai"
+          "xelam"
         ],
         "colOrder": [
           "move0",
@@ -4186,6 +4185,36 @@
             34
           ]
         }
+      },
+      "quy": {
+        "file": "chuyen-quy.png",
+        "w": 2112,
+        "h": 176,
+        "cols": 12,
+        "rows": 1,
+        "cellW": 176,
+        "cellH": 176,
+        "anchor": [
+          88,
+          166
+        ],
+        "rowOrder": [
+          "nhai"
+        ],
+        "colOrder": [
+          "move0",
+          "move1",
+          "move2",
+          "move3",
+          "move4",
+          "move5",
+          "wind0",
+          "wind1",
+          "wind2",
+          "strike0",
+          "strike1",
+          "stun"
+        ]
       }
     },
     "truyen": {
@@ -4194,9 +4223,9 @@
       "anh": {
         "file": "truyen-anh.png",
         "w": 264,
-        "h": 9072,
+        "h": 9576,
         "cols": 1,
-        "rows": 54,
+        "rows": 57,
         "cellW": 264,
         "cellH": 168,
         "rowOrder": [
@@ -4253,7 +4282,10 @@
           "bensuong",
           "quaybong",
           "chuma",
-          "somo"
+          "somo",
+          "apmat",
+          "mecon",
+          "codieu"
         ]
       }
     }

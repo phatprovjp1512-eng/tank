@@ -9,7 +9,7 @@ Then run embed_sprites.mjs.
 vat (things.py, small.py, gates.py): one picture that holds every thing and building; "items" says where: x, y, w, h.
 The people themselves (chuyen-nguoi.png) are placed point by point in ../dang and have their own build.py; from there
 come also the guests asleep in the seats of the plane, the pilot's empty chair and Người Soát Vé.
-giac (small foes, foes.py) and dau (captains, leaders.py): the twelve columns of the monsters.
+giac (small foes, foes.py) and dau (captains, leaders.py) and quy (ghosts, suong_quy.py): the twelve columns of the monsters.
 anh (bay_anh.py, noi_anh.py): the exhibits of the stories, truyen-anh.png.
 bay.py, ks.py (the whole guesthouse), dao.py (the island seven years later), bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
@@ -44,6 +44,7 @@ import ks_anh  # noqa: E402
 import ks_quai  # noqa: E402
 import suong_anh  # noqa: E402
 import suong_quai  # noqa: E402
+import suong_quy  # noqa: E402
 import things  # noqa: E402
 import brush  # noqa: E402
 from brush import Brush, limit  # noqa: E402
@@ -51,7 +52,8 @@ from brush import Brush, limit  # noqa: E402
 FOE_COLS = ['move0', 'move1', 'move2', 'move3', 'move4', 'move5', 'wind0', 'wind1', 'wind2', 'strike0', 'strike1', 'stun']
 SHEETS = {   # cell, where the feet are, how large, colours in one row
     'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES + bay_nguoi.FOES + ks_quai.GIAC + dao_quai.GIAC + suong_quai.GIAC, foes.COLUMNS, FOE_COLS),
-    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + [soatve.soatve] + ks_quai.DAU + dao_quai.DAU + suong_quai.DAU, foes.COLUMNS, FOE_COLS),
+    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + [soatve.soatve] + ks_quai.DAU + dao_quai.DAU, foes.COLUMNS, FOE_COLS),
+    'quy': (suong_quy.W, suong_quy.H, suong_quy.AX, suong_quy.AY, 1.0, 64, [suong_quy.nhai], foes.COLUMNS, FOE_COLS),      # the ghosts of the deep stories: nearly three times as tall as a hero
 }
 
 
@@ -59,11 +61,11 @@ def row(job):
     key, r = job
     w, h, ax, ay, k, colours, kinds, poses, _ = SHEETS[key]
     strip = Image.new('RGBA', (w * len(poses), h))
-    ready = {soatve.soatve: soatve.image, dao_quai.xelam: dao_quai.xelam, suong_quai.nhai: suong_quai.nhai}.get(kinds[r])      # these come as finished pictures
+    ready = {soatve.soatve: soatve.image, dao_quai.xelam: dao_quai.xelam, suong_quy.nhai: suong_quy.nhai}.get(kinds[r])      # these come as finished pictures
     if ready:
         for c in range(len(poses)):
             strip.paste(ready(c), (c * w, 0))
-        return limit(strip, 56) if kinds[r] is suong_quai.nhai else strip
+        return limit(strip, 64) if kinds[r] is suong_quy.nhai else strip
     for c, (act, q) in enumerate(poses):
         b = Brush(w, h, ax, ay, k)
         kinds[r](b, act, q)

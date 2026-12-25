@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id), {WHO} = Tale, faces = {}, SPEED = 52;
-const HOW = {f: ['chuyen', ['nguoi', 'giac', 'dau']], n: ['quantro', ['nguoi']], t: ['quantro', ['thu']], q: ['quai', ['nho', 'lon', 'trum', 'trumhai']], m: ['chuyen', ['giac', 'dau']]};
+const HOW = {f: ['chuyen', ['nguoi', 'giac', 'dau', 'quy']], n: ['quantro', ['nguoi']], t: ['quantro', ['thu']], q: ['quai', ['nho', 'lon', 'trum', 'trumhai']], m: ['chuyen', ['giac', 'dau', 'quy']]};
 (globalThis.Repaint ??= []).push(() => { for (const k in faces) delete faces[k]; });
 const make = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
 const ICONS = {

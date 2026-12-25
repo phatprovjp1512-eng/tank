@@ -47,7 +47,7 @@ const ALIKE = {nhotto: ['nhot', 1.6], hucchua: ['huc', 1.7], bong: ['haitac', 1]
 function sheetOf(name) {
   const [kind, zoom] = ALIKE[name] || [name, 1], cast = window.SpriteSheets?.manifest.characters;
   let info = null;
-  for (const [who, sizes] of [['quai', ['nho', 'lon', 'trum', 'trumhai']], ['chuyen', ['giac', 'dau']]]) for (const k of sizes) if (!info && cast?.[who]?.[k]?.rowOrder.includes(kind)) info = cast[who][k];
+  for (const [who, sizes] of [['quai', ['nho', 'lon', 'trum', 'trumhai']], ['chuyen', ['giac', 'dau', 'quy']]]) for (const k of sizes) if (!info && cast?.[who]?.[k]?.rowOrder.includes(kind)) info = cast[who][k];
   if (!info || !SpriteSheets.ready(info.file)) return null;
   const size = info.file, sheet = once('sheet ' + size, () => {
     const img = SpriteSheets.images[info.file], tint = color => canvas(img.naturalWidth, img.naturalHeight, c => {
