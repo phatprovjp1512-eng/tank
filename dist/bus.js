@@ -283,5 +283,9 @@
   // Three things looked at, or a while gone by: then somebody calls.
   function* LOOK(t, h) { let k = 0; for (;;) { const n = ['balo', 'hoa', 'anhquay', 'kinhtau'].filter(w => h.has('u_' + w)).length; if (h.has('nghegoi')) return; if (!h.busy && ((k += t.dt) > 60 || n >= 3)) break; yield; } yield* t.wait(1.2); h.set('xemdu'); }
 
-  globalThis.Opening = {lead, hero, talk, begin, person, pick, roll, gap, WAIT, NAME};
+  // From one part to the next: what was read and wondered goes along, and what is kept as a memory. What happened in the last house stays there
+  // (or the next one would be over before it began: 'het'). mark: this part has been begun, so whoever comes back to it keeps everything.
+  const KEPT = ['kepcavat', 'phieugui'];
+  const carry = (t, mark) => { const had = String(t.bag.x || '').split(',').filter(Boolean); if (!had.includes(mark)) t.bag.x = [...had.filter(w => /^[adq]_/.test(w) || w.startsWith('i_') && KEPT.includes(w.slice(2))), mark].join(); };
+  globalThis.Opening = {lead, hero, talk, begin, person, pick, roll, gap, carry, WAIT, NAME};
 })();

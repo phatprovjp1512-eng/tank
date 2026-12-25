@@ -2637,7 +2637,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
     const v = s.tale, dg = s.dg, h = dg?.hunt, tr = dg?.trek, out = {};
     if (v) {
       out.tale = {quest: v.quest || '', goal: v.goal, why: v.why || '', note: v.note, title: v.title, end: v.end, way: v.way, shard: !!v.shard, held: !!v.held, left: v.left || 0, wood: v.wood || 0, part: v.part || 0, boat: !!v.boat, pair: !!v.pair, look: at(v.look)};
-      if (v.lids || v.ch || v.rank || v.clues || v.onto || v.whole) out.saga = {lids: n2(v.lids), known: v.known || '', scare: v.scare || '', rank: v.rank, ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
+      if (v.lids || v.ch || v.rank || v.clues || v.onto || v.whole) out.saga = {lids: n2(v.lids), known: v.known || '', scare: v.scare || '', rank: v.rank || '', ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
       if (v.x) out.x = {id: v.x.id, now: v.x.now, f: v.x.f, lock: v.x.lock, g: Math.round(v.x.g * 20) / 20, gr: v.x.gr};   // a house one searches (explore.js)
       if (v.things?.length) out.sights = v.things.map(q => ({...plain(q), x: n0(q.x), y: n0(q.y), t: undefined}));
       out.line = v.line && {...words(v.line), got: v.line.got || 0, of: v.line.of || 1};
@@ -11717,7 +11717,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // ---- On the wire -------------------------------------------------------------------------------
   // Monsters, their shots and the warnings go as flat lists of whole numbers: a full room would
   // be ten times bigger as objects. `unpack` checks every number and rebuilds the objects.
-  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi'];
+  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi', 'nghe'];
   const n0 = Math.round;
   function pack(s) {
     const first = s.players.findIndex(p => p.team === 'mob'), out = {...s};
@@ -18165,7 +18165,11 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // Three things looked at, or a while gone by: then somebody calls.
   function* LOOK(t, h) { let k = 0; for (;;) { const n = ['balo', 'hoa', 'anhquay', 'kinhtau'].filter(w => h.has('u_' + w)).length; if (h.has('nghegoi')) return; if (!h.busy && ((k += t.dt) > 60 || n >= 3)) break; yield; } yield* t.wait(1.2); h.set('xemdu'); }
 
-  globalThis.Opening = {lead, hero, talk, begin, person, pick, roll, gap, WAIT, NAME};
+  // From one part to the next: what was read and wondered goes along, and what is kept as a memory. What happened in the last house stays there
+  // (or the next one would be over before it began: 'het'). mark: this part has been begun, so whoever comes back to it keeps everything.
+  const KEPT = ['kepcavat', 'phieugui'];
+  const carry = (t, mark) => { const had = String(t.bag.x || '').split(',').filter(Boolean); if (!had.includes(mark)) t.bag.x = [...had.filter(w => /^[adq]_/.test(w) || w.startsWith('i_') && KEPT.includes(w.slice(2))), mark].join(); };
+  globalThis.Opening = {lead, hero, talk, begin, person, pick, roll, gap, carry, WAIT, NAME};
 })();
 
 </script>
@@ -18176,7 +18180,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
 // What is true: prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md, 3 and 6. Part 1: bus.js. How it looks: bus-art.js.
 (() => {
   'use strict';
-  const T = 64, S = Tale.SCRIPTS, {KINDS, ITEMS, DOCS} = Explore, {MOBS, ACT, Mob} = Dungeon, {lead, hero, talk, begin, person, pick, roll, gap, WAIT} = Opening;
+  const T = 64, S = Tale.SCRIPTS, {KINDS, ITEMS, DOCS} = Explore, {MOBS, ACT, Mob} = Dungeon, {lead, hero, talk, begin, person, pick, roll, gap, carry, WAIT} = Opening;
   const say = (...l) => l, self = t => lead(t) === 'anh' ? 'anh' : 'chị', Self = t => lead(t) === 'anh' ? 'Anh' : 'Chị';
   Object.assign(Tale.WHO, {
     nhai: {name: 'Tiếng Ngoài Hành Lang', pic: ['m', 'nhai'], shade: true, color: '#cfd6e4'}, kenhai: {name: 'Kẻ Nhại', pic: ['m', 'nhai'], color: '#ff9f9f'}, oanhquy: {name: 'Cô Dạ Oanh', pic: ['m', 'nhai'], color: '#cfeee0'}, cooanh: {name: 'Cô Dạ Oanh', pic: ['f', 'oanh'], color: '#cfeee0'},
@@ -18612,7 +18616,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // ==== The ground, and part 2 ==========================================================================
   Places.MAKE.yvien = () => Explore.board('yvien', 'yvien'); Land.LANDS.yvien = {name: 'Dạ Vọng Y Viện', theme: 'yvien', trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true};
   S.mo2 = function* (t, d) {
-    begin(t); const h = new Explore.House(t, d, 'yvien'); d.s.dg.flags = 3; const back = h.has('vao');
+    begin(t); carry(t, 'phan2'); const h = new Explore.House(t, d, 'yvien'); d.s.dg.flags = 3; const back = h.has('vao');
     // Whoever comes back starts in the hall; what was in the middle of happening happens again.
     h.clear('tat', 'morem', 'mo10', 'sang11'); if (h.has('mosanh') && !h.has('dienlai')) h.set('tat'); if (h.has('e_lon') && !h.has('traloi09')) h.set('sang09', 'sang10'); if (h.has('khoadi') && !h.has('e_benh2')) h.clear('e_benh1', 'dubenh'); people(t, h); h.gather('sanh', 5.4, 2.6);
     if (!back) { h.busy++; yield* VAO(t, h); h.busy--; } else { yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* t.say('toi', 'Mình vẫn còn ở trong Dạ Vọng Y Viện. Phải làm cho xong việc đang dở.'); if (!h.has('dutoi')) t.also(TOI(t, h)); if (h.has('xongbenh') && !h.has('xongdi')) t.also(WITH(t, h, 'khoa', 'Khoa', 'xongdi')); }
@@ -18628,7 +18632,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
 // What is true: prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md, 4, 5 and 6. Part 2: ward.js. How it looks: bus-art.js.
 (() => {
   'use strict';
-  const S = Tale.SCRIPTS, {KINDS, DOCS} = Explore, {hero, talk, begin, person} = Opening;
+  const S = Tale.SCRIPTS, {KINDS, DOCS} = Explore, {hero, talk, begin, person, carry} = Opening;
   Object.assign(Tale.WHO, {
     kyluc: {name: 'Cô Ký Lục', pic: ['f', 'chepluat'], color: '#c9b8ff'}, gac: {name: 'Người Gác Cổng', pic: ['f', 'gaccong'], color: '#b8d8b0'}, laibuon: {name: 'Lái Buôn Sương', pic: ['f', 'laibuon'], color: '#ffc27a'}, dichao: {name: 'Dì Ba Cháo', pic: ['f', 'bachao'], color: '#ffb8a0'},
     benbo: {name: 'Cô Đội Nón Lá', pic: ['f', 'benbo'], color: '#a8d8ff'}, bencha: {name: 'Anh Áo Nâu', pic: ['f', 'bencha'], color: '#e0c0a0'}, bengia: {name: 'Bà Áo Tím', pic: ['f', 'bengia'], color: '#d8c0f0'}, tiengden: {name: 'Tiếng Gọi Bên Kia Sông', pic: ['x', 'den'], color: '#ffd9a0'}
@@ -18831,7 +18835,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
 
   Places.MAKE.bensuong = () => Explore.board('ben', 'bensuong'); Land.LANDS.bensuong = {name: 'Bến Tàn Canh', theme: 'bensuong', trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true};
   S.mo3 = function* (t, d) {
-    begin(t); const h = new Explore.House(t, d, 'ben'); d.s.dg.flags = 3; const back = h.has('toiben');
+    begin(t); carry(t, 'phan3'); const h = new Explore.House(t, d, 'ben'); d.s.dg.flags = 3; const back = h.has('toiben');
     if (h.has('mocong') && !h.has('vaoso')) h.clear('mocong', 've_tu'); if (h.has('goi6') && !h.has('den6')) h.clear('goi6'); if (!back) h.clear('goi1', 'goi2', 'goi3', 'goi4', 'goi5'); else DEN.forEach((o, i) => { if (!h.has('ve_' + o.who)) h.set('goi' + (i + 1)); }); people(t, h); h.gather('benxe', 8.6, 3.2);
     if (!back) { h.busy++; yield* VAO(t, h); h.busy--; } else { yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* t.say('toi', 'Mình vẫn còn ở Bến Tàn Canh. Trời sắp sáng hẳn rồi.'); }
     yield* h.run(); yield* t.wait(0.6); QUATCONG(t); d.finish('thang');
@@ -27212,9 +27216,9 @@ Object.assign(P, {
     const ids = v.known ? v.known.split(',') : [], was = this.known; this.known = ids; if (!was || was.quest !== v.quest) { this.known.quest = v.quest; this.notes = []; }
     else { this.known.quest = v.quest; for (const id of ids) if (!was.includes(id)) { const q = (Saga.CLUES[v.quest] || []).find(o => o.id === id); if (q) { (this.notes ??= []).push({q, t: 0}); const el = document.getElementById('book'); if (el) { el.classList.remove('new'); el.offsetWidth; el.classList.add('new'); } } } }
     const note = this.notes?.[0]; if (!note) return; note.t += dt; const last = this.notes.length > 1 ? 3.2 : 5.4; if (note.t > last) { this.notes.shift(); return; }
-    const c = this.ctx, tall = this.hudH > this.hudW, size = this.fit(13), tiny = this.fit(11.5), room = Math.min(tall ? this.hudW - 40 : 290, this.hudW * .42), lines = this.taleLines(note.q.means, tiny, room - 20), h = size + 14 + lines.length * (tiny + 4) + 18, slide = clamp(Math.min(note.t * 4, (last - note.t) * 4), 0, 1), x = Math.round(this.pad || tall ? this.hudW - (room + 14) * slide : (room + 16) * slide - room), y = Math.round(tall ? Math.max(this.top.y + 112, (this.goalEnd || 0) + 8) : Math.max(this.top.y + (this.pad ? 100 : 74), (this.goalEnd || 0) + 6));   // a phone: under the corner map and the two buttons
-    c.fillStyle = INK; c.fillRect(x - 3, y - 3, room + 6, h + 6); c.fillStyle = '#f3e6c4'; c.fillRect(x, y, room, h); c.fillStyle = '#d8c494'; for (let k = y + size + 20; k < y + h - 4; k += tiny + 4) c.fillRect(x + 8, k + 2, room - 16, 1); c.fillStyle = '#b4452f'; c.fillRect(x, y, 4, h);
-    c.textAlign = 'left'; c.fillStyle = '#9a5a2a'; c.font = '900 ' + tiny + 'px VN, sans-serif'; c.fillText('Ghi vào sổ', x + 12, y + tiny + 4); c.fillStyle = '#2c1c18'; c.font = '900 ' + size + 'px VN, sans-serif'; c.fillText(this.taleLines(note.q.name, size, room - 20)[0], x + 12, y + tiny + size + 9); c.fillStyle = '#4c3a34'; c.font = '700 ' + tiny + 'px VN, sans-serif'; lines.forEach((l, k) => c.fillText(l, x + 12, y + tiny + size + 11 + (k + 1) * (tiny + 4)));
+    const c = this.ctx, tall = this.hudH > this.hudW, size = this.fit(13), tiny = this.fit(11.5), room = Math.min(tall ? this.hudW - 40 : 290, this.hudW * (tall ? .56 : .42)), name = this.taleLines(note.q.name, size, room - 20, 2), lines = this.taleLines(note.q.means, tiny, room - 20, 7), more = (name.length - 1) * (size + 3), h = size + 14 + more + lines.length * (tiny + 4) + 18, slide = clamp(Math.min(note.t * 4, (last - note.t) * 4), 0, 1), x = Math.round(this.pad || tall ? this.hudW - (room + 14) * slide : (room + 16) * slide - room), y = Math.round(tall ? Math.max(this.top.y + 112, (this.goalEnd || 0) + 8) : Math.max(this.top.y + (this.pad ? 100 : 74), (this.goalEnd || 0) + 6));   // a phone: under the corner map and the two buttons
+    c.fillStyle = INK; c.fillRect(x - 3, y - 3, room + 6, h + 6); c.fillStyle = '#f3e6c4'; c.fillRect(x, y, room, h); c.fillStyle = '#d8c494'; for (let k = y + size + more + 20; k < y + h - 4; k += tiny + 4) c.fillRect(x + 8, k + 2, room - 16, 1); c.fillStyle = '#b4452f'; c.fillRect(x, y, 4, h);
+    c.textAlign = 'left'; c.fillStyle = '#9a5a2a'; c.font = '900 ' + tiny + 'px VN, sans-serif'; c.fillText('Ghi vào sổ', x + 12, y + tiny + 4); c.fillStyle = '#2c1c18'; c.font = '900 ' + size + 'px VN, sans-serif'; name.forEach((l, k) => c.fillText(l, x + 12, y + tiny + size + 9 + k * (size + 3))); c.fillStyle = '#4c3a34'; c.font = '700 ' + tiny + 'px VN, sans-serif'; lines.forEach((l, k) => c.fillText(l, x + 12, y + tiny + size + more + 11 + (k + 1) * (tiny + 4)));
   },
   dungeonArrows(s, me, t) {
     const tr = s.dg.hunt?.trek && s.dg.trek;
@@ -29261,7 +29265,7 @@ Object.assign(Arena.prototype, {
     for (const d of [-40, -4]) { b('rgba(10, 6, 20, .34)', -98, d + 7, 200, 5); b(INK, -101, d - 1, 202, 9); b('#8a5a34', -99, d + 1, 198, 5); b('#c48a50', -99, d + 1, 198, 2); for (const q of [-84, 76]) { b(INK, q, d + 7, 8, 8); b('#6b4227', q + 2, d + 7, 4, 6); } }
     // Two jobs that turned out to be one matter: somebody has tied their souvenirs together with red thread,
     // which runs behind them on the wall.
-    const ids = Object.keys(Quests.KEEP), spot = k => k < 10 ? [-90 + k * 20, -41] : [-90 + (k - 10) * 19, -5], peg = id => { const [px, py] = spot(ids.indexOf(id)); return [px, py - 17]; };      // (the bookcase stands before the end of the lower board)
+    const ids = Object.keys(Quests.KEEP), spot = k => ids[k] === 'mo' ? [44, -18] : k < 10 ? [-90 + k * 20, -41] : [-90 + (k - 10) * 19, -5], peg = id => { const [px, py] = spot(ids.indexOf(id)); return [px, py - 17]; };      // (the bookcase stands before the end of the lower board: the last one is on top of it)
     for (const [p, q] of Quests.threads(this.inn.j.guild)) {
       const [ax, ay] = peg(p), [bx, by] = peg(q), n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay))), sag = Math.min(13, 3 + Math.abs(bx - ax) * .09);
       for (let k = 0; k <= n; k++) { const u = k / n; b('#b43350', ax + (bx - ax) * u, ay + (by - ay) * u + sag * 4 * u * (1 - u) + Math.sin(t * .9 + ax) * u * (1 - u) * 2, 1, 1); }
@@ -29367,7 +29371,7 @@ const mmss = v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
 // ten: the name one was given and what it means (skill tank-rush-names).
 const KIT = {
   red: {ten: ['Hoài Nam', 'nhớ về phương Nam'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Súng lục', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
-  green: {ten: ['Hoài An', 'luôn được bình yên'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Tiểu liên', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
+  green: {ten: ['Hoài An', 'mong được bình yên'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Tiểu liên', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
   hunter: {ten: ['Vân Thương', 'ngọn thương từ trên mây'], tag: 'Chém gần, ném xa', kit: [['javelin', 'Lao', 'Nhấp để chém. Giữ để gồng, thả ra là ném.'], ['leap', 'Thiên Thương Giáng', 'Bay lên trời, bấm Q nữa để đâm xuống.']]},
   engineer: {ten: ['Thiết Yến', 'chim én bằng sắt'], tag: 'Nổ diện rộng', kit: [['orb', 'Cầu điện', 'Bốn quả một băng, chạm là nổ.'], ['drone', 'Lái Drone', 'Đứng yên lái drone bắn, bấm Q nữa cho nó nổ.']]},
   blade: {ten: ['Nguyệt Ảnh', 'bóng trăng'], tag: 'Áp sát', kit: [['swords', 'Song kiếm', 'Ba nhát liền, nhát ba xoay tròn chém rơi đạn.'], ['dash', 'Ảnh Bộ', 'Lướt hai lần, lần ba về lại chỗ cũ.']]},
@@ -30874,7 +30878,7 @@ const GAME_MODES={
   },
   explore:{
     id:'explore',name:'Hội Thợ Săn',shortName:'Hội Thợ Săn',
-    badge:'1–4 NGƯỜI CÙNG ĐỘI · 17 CHUYẾN · 6 TRÙM',accent:'#ffcf40',
+    badge:'1–8 NGƯỜI CÙNG ĐỘI · 17 CHUYẾN · 6 TRÙM',accent:'#ffcf40',
     desc:'Nhận việc ở bàn Cô Mận rồi bước qua cổng: săn trùm giữa đất hoang, hộ tống xe trâu, giữ làng, gặp cướp biển trên du thuyền, xuống Hầm Ngục ba tầng, nhảy dù xuống đảo. Cấp B một người đi được, cấp A cần hai người, cấp S cần bốn người. Thiếu người thì rủ bạn bè, hoặc rủ thợ săn trong Hội.',
     // Rules: dist/dungeon.js (rooms, monsters), hunt.js (open land), trek.js and tales.js (stories).
     opts:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS,zone:false,roundTime:0,speedMul:Dungeon.PACE,target:3}
@@ -31721,7 +31725,7 @@ function renderRoster(data){
       list.append(col);
     }
   }else{
-    const trip=data.gameMode==='explore',cap=trip?Quests.PARTY:12, slots=trip?Math.min(cap,Math.max(4,data.names.length+(data.crew?.length||0)+1)):Math.max(6,Math.min(cap,data.names.length+2));
+    const trip=data.gameMode==='explore',two=trip&&!!Quests.get(data.quest)?.pair,cap=two?2:trip?Quests.PARTY:12, slots=trip?Math.min(cap,Math.max(4,data.names.length+(data.crew?.length||0)+1)):Math.max(6,Math.min(cap,data.names.length+2));
     for(let i=0;i<slots;i++){
       if(i<data.names.length){list.append(slotRow(data,i));continue}
       const row=document.createElement('div'),mate=data.quest&&data.crew?.[i-data.names.length],n=data.crew?.length||0;row.className='slot';
@@ -31731,7 +31735,7 @@ function renderRoster(data){
         row.classList.add('hunter');row.style.color=paints[m.colorIndex][0];
         row.innerHTML=tankDot(m.colorIndex)+'<strong>'+m.name+'</strong><small>máy chơi'+(must?' · việc này cần':'')+'</small>'+(net?.isHost&&!must&&i===data.names.length+n-1?'<button type="button" class="tiny" data-crew="'+(n-1)+'">Thôi</button>':'');
       }else{
-        row.innerHTML='<strong>Trống ('+(i+1)+'/'+cap+')</strong>'+(data.quest&&net?.isHost&&i===data.names.length+n?'<button type="button" class="tiny" data-crew="'+(n+1)+'">Rủ thợ săn máy</button>':'');
+        row.innerHTML='<strong>Trống ('+(i+1)+'/'+cap+')</strong>'+(data.quest&&!two&&net?.isHost&&i===data.names.length+n?'<button type="button" class="tiny" data-crew="'+(n+1)+'">Rủ thợ săn máy</button>':'');
       }
       for(const b of row.querySelectorAll('[data-crew]'))b.onclick=()=>net?.setCrew(Number(b.dataset.crew));
       list.append(row);

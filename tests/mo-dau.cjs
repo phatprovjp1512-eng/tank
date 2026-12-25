@@ -1,6 +1,6 @@
 // "Chuyến Xe Không Điểm Đến", the opening (dist/bus.js, dist/ward.js, dist/wharf.js) without a screen: a brother and a sister go the
 // whole way by themselves, each of them once as the one who leads, with every answer there is to give, alone or two together.
-//   node tests/mo-dau.cjs [part] [seed] [v]      v: every line that is said
+//   node tests/mo-dau.cjs [part, or 'lien': all of them on end] [seed] [v]      v: every line that is said
 'use strict';
 const assert = require('node:assert/strict'), path = require('path'), R = path.join(__dirname, '../dist/');
 for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf']) require(R + f + '.js');
@@ -41,10 +41,15 @@ function cuts(part, crew) {
   for (const bag of list) { const r = play(part, {crew, bag, quiet: true}); through(r, part, 'taken up again at ' + bag.x); n++; } return n;
 }
 const through = (r, part, what) => assert.ok(r.t.v.onto === part + 1 || part === 3 && r.t.s.dg.result === 'thang', 'part ' + part + ' ' + what + ' not through: ' + r.t.s.dg.result + ' ' + r.t.v.end);
+// All three parts in one go, as the game does it: what is in the pocket of one part is what the next one starts with.
+function whole(crew, lean) {
+  let bag = {}, secs = 0; for (const part of [1, 2, 3]) { const r = play(part, {crew, lean, bag, quiet: true}); through(r, part, 'after the one before, ' + crew); assert.ok(r.clock > 60, 'part ' + part + ' is over as soon as it begins'); secs += r.clock; bag = Saga.clean(JSON.parse(JSON.stringify(r.t.bag))); } return secs;
+}
 module.exports = {start, play, within, cuts, beds, ok, log, HOUSE};
 if (require.main === module) {
+  if (!only || only === 'lien') { let secs = 0; for (const [crew, lean] of [[['red', 'green'], 0], [['green', 'red'], 1], [['red'], 2]]) secs += whole(crew, lean); ok('all three parts one after another, 3 times: ' + Math.round(secs / 3) + ' s each'); }
   for (const part of [1, 2, 3]) {
-    if (only && +only !== part || !Tale.SCRIPTS['mo' + part]) continue; within(part);
+    if (only && +only !== part || only === 'lien' || !Tale.SCRIPTS['mo' + part]) continue; within(part);
     for (const crew of [['red', 'green'], ['green', 'red']]) for (const lean of [0, 1, 2]) {
       const r = play(part, {crew, lean, quiet: lean > 0 || crew[0] === 'green'}); through(r, part, crew[0] + ' ' + lean);
       ok('part ' + part + ', ' + crew[0] + ' leads, answer ' + lean + ': ' + Math.round(r.clock) + ' s, ' + r.words + ' words, clues ' + (r.t.v.known || r.t.known || '') + ', ' + JSON.stringify({...r.t.bag, x: ''}).replace(/"m_\w+":1,?/g, ''));

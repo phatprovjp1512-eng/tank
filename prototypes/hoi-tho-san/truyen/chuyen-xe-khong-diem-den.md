@@ -1,0 +1,142 @@
+# Chuyến Xe Không Điểm Đến (mở đầu game)
+
+Phần mở đầu, chơi trước khi vào Hội. Đi 1 hoặc 2 người, khoảng 25–35 phút, nghỉ giữa chừng được, bỏ qua được. Mã việc: `mo`, không nằm trên bảng của Cô Mận.
+
+| Phần | Nơi | Mã | Nhà (phòng) |
+| --- | --- | --- | --- |
+| 1 | Toa tàu đêm, rồi chuyến xe trong sương | `dist/bus.js` | `xesuong` (`toa`, `xe`) |
+| 2 | Dạ Vọng Y Viện | `dist/ward.js` | `yvien` |
+| 3 | Bến Tàn Canh | `dist/wharf.js` | `ben` (`benxe`, `cho`, `cau`) |
+
+Hình: `dist/bus-art.js`, `assets/art-src/chuyen-di/suong_*.py`, người: `assets/art-src/dang/suong.py`. Bài thử: `node tests/mo-dau.cjs [phần]`.
+
+**Yêu cầu gốc của chủ dự án.** Hai anh em (Tiểu Liên với Súng Lục), cha mẹ mất sớm, nương tựa nhau; đang đi tàu, chợp mắt, tỉnh dậy trên một chiếc xe đông người, ngoài toàn sương; trên xe ghi bước ra sẽ chết; ai cũng đòi ra, có người định gọi cảnh sát mới biết mất hết điện thoại; nhân vật chính khuyên bình tĩnh; có người không tin bước ra, một lúc sau xe chạy ngang thấy xác ở trên cột điện; mọi người hoảng sợ; tới một nơi phải sống sót; sống rồi thì qua cổng, gặp nhiều người cũng sống sót, nhiều hội nhóm, được giải thích luật và được chọn vào Hội. Trùm phải đáng sợ và có chiều sâu. **Không** làm chủ đề điện thoại: điện thoại chỉ có mặt ở một câu, lúc mọi người thấy máy mình biến mất.
+
+**Không lấy của truyện khác.** Xe **có** người lái; không có biệt thự, không có cửa máu, không có lá thư bí ẩn, không có đồ vật ma. Tên nơi chốn đều tự đặt (skill `tank-rush-names`).
+
+## 1. Câu hỏi của cả truyện
+
+**Có người gọi mình, có nên thưa không?**
+
+- Mười hai năm trước, đêm ba má đi, má gọi trước cửa buồng. Anh Hai tám tuổi giả bộ ngủ, không thưa.
+- Cũng năm đó, cô y tá Dạ Oanh nghe con mình đứng bên kia sông gọi. Cô còn chín người bệnh, không bỏ đi được. Từ đêm đó cô vẫn trực, chờ nghe lại tiếng gọi ấy.
+- Dưới sàn bệnh viện, một đứa nhỏ gọi suốt chín đêm. Ai xuống cũng nghe, ai cũng làm theo nội quy, không ai thưa.
+- Hai anh em thưa.
+
+Câu trả lời viết tay ở cuối bảng nội quy, bị người sau dán giấy che đi: **“Có người gọi thật thì phải trả lời.”** Đó là chữ của má. Chữ “Dạ” là chữ chưa ai kịp nói: Khoa nói với má mình, rồi hai anh em nói với má mình.
+
+## 2. Sự thật, theo thứ tự thời gian
+
+1. Ba má của Anh Hai (Hoài Nam) và Út (Hoài An) là thợ săn của Hội. Ban ngày họ dắt quầy **bắn bong bóng** đi theo hội chợ: súng bắn đạn cao su, chạm tường thì nảy. Hai anh em bắn giỏi và đạn nảy tường là từ đó.
+2. **Mười hai năm trước, đêm nước lụt.** Cô **Dạ Oanh** trực ca đêm một mình. Nhà cô bên kia sông, đứng ở cửa sổ sau rèm 11 thì thấy. Con cô là **Khoa**, bảy tuổi, đứng gọi: “Má ơi, nước lên tới cửa rồi. Má về đi.” Trong ca không được gặp người nhà, mà bệnh viện còn chín người không tự đi được. Sáu giờ sáng, đủ chín người lên được chỗ cao. Nhà thì ngập hết. Cô đi về phía đó rồi không quay lại. Khoa đã được ghe chở đi, cô không biết.
+3. Sương lên tới bệnh viện. Cô vẫn trực: không còn thấy gì, chỉ nghe. Cô nhắc lại câu của con mình, từng chữ một. Người ta nghe có “đứa nhỏ kêu” ngoài Cầu Số 9.
+4. Ba má nhận việc đó ở Hội: “Cầu Số 9. Có đứa nhỏ kêu. Hai người đi.” Họ đi vào sương. Sáng ra người ta vớt được chiếc xe, không thấy người. Mộ ở quê chỉ chôn hai bộ đồ.
+5. Ba má không chết ở cầu. Họ đi ngang Dạ Vọng Y Viện, viết dòng thứ năm lên bảng nội quy, gửi cô Oanh một lời nhắn cho Hai với Út, đứng ở hành lang gọi thử “Hai ơi. Út ơi. Má đây.” **Sau đó họ ở đâu thì chưa ai biết. Đây là mối để ngỏ cho cả game, không việc nào được trả lời.**
+6. Tiếng gọi không ai trả lời thì rơi xuống sương. Ai bỏ lỡ một tiếng gọi rồi ngủ thiếp đi ngay sau đó thì sương kéo người đó vào theo.
+7. **Bác Tài** từng thưa cô Oanh một câu, tám năm trước, và mất tiếng. Bác lái xe vòng trong sương đón người lạc, có gì thì viết ra giấy: chữ thì Kẻ Nhại không nhại được.
+8. **Chuyến 32**, chín đêm trước: bé **Đậu**, bảy tuổi, bị bỏ quên ở giường số 09. Đậu trốn dưới sàn. Đêm nào cô Oanh cũng để bánh quy cho con bé; cô tưởng đó là con mình. Bác Tài đếm thiếu một đứa, đêm nào cũng quay lại đúng trạm đó.
+9. Đêm nay là **chuyến 41**. Mười ba người trên xe.
+
+## 3. Kẻ Nhại, tên thật là Dạ Oanh
+
+“Kẻ Nhại” là tên Luật Thư Các đặt. Ai gặp cô cũng chỉ kịp chạy, không ai hỏi cô là ai. `Dạ oanh` 夜鶯 là chim họa mi hót ban đêm: con chim chỉ nghe tiếng, không thấy mặt.
+
+**Hình dáng.** Cao gần gấp ba người thường, áo y tá cũ ướt nước lụt, bảng tên còn đọc được. Tóc xoã tới đất, trong tóc treo những khuôn mặt của ai đã thưa cô. Mặt trắng, chỗ hai con mắt là da liền.
+
+**Luật của cô (đúng từ đầu tới cuối, người chơi dùng được):**
+
+1. Không thấy, chỉ nghe. Đứng yên thì cô đi ngang qua mặt.
+2. Chỉ nói được câu đã nghe, nguyên văn, nguyên giọng.
+3. Ai thưa thì cô giữ giọng và mặt người đó. Cô tưởng đó là con mình. Ông Đeo Cà Vạt chết vì vậy.
+4. Cô đi tới đâu đèn tắt tới đó.
+5. Cô chừa Khoa ra: dừng lại, nghe tiếng cái đồng hồ cài áo (đồng hồ của cô, Khoa giữ), rồi đi.
+
+**Cô không chỉ có ác.** Bánh quy cho Đậu. Không đụng tới Khoa. Bàn trực mười hai năm vẫn sạch. Sổ trực ngày nào cũng ghi.
+
+**Đánh cô** không phải để giết. Bắn lúc cô đang lắng tai thì cô ném trả đúng những phát đạn đó. Ngừng bắn thì cô không có gì để nhại, và hở ra. Hết ba chặng, cô ngồi xuống nhắc câu của đứa nhỏ. Phải có người thưa, mà thưa cho **người** chứ không phải cho tiếng vọng: Khoa. “Dạ, con đây má.”
+
+**Sau đó** cô thành người lại, nói bằng giọng của mình, làm nốt ca trực: đưa từng tiếng gọi về cho người nhà. Món cuối cùng cô trả là lời nhắn của má Hai với Út.
+
+**Gieo trước:** Khoa đeo tai nghe không cắm dây, về quê giỗ má, “hồi nhỏ có một đêm mình đứng gọi má hoài”; tấm ảnh hai má con; cái đồng hồ; câu con nít lẫn trong các giọng; cô đi ngang Khoa mà không đụng.
+
+## 4. Mười ba người trên xe
+
+| Ai | Là ai | Tiếng gọi bỏ lỡ | Về sau |
+| --- | --- | --- | --- |
+| Anh Hai | 20 tuổi, súng lục | má gọi trước cửa buồng, mười hai năm trước | vào Hội |
+| Út | 16 tuổi, tiểu liên | (đi cùng anh, không biết chuyện đó) | vào Hội |
+| Ông Đeo Cà Vạt | đi làm về trễ | vợ chờ cửa, ông nói đang họp | bước xuống xe, thưa “vợ” ngoài sương, chết trên cột điện |
+| Chị Hạnh | kế toán | mẹ gọi xuống ăn cơm | mẹ gọi lại ở bến, về nhà |
+| Bà Năm | bán vé số | cháu nội ra bến xe đón | về nhà |
+| Khoa | 19 tuổi. **Con trai cô Dạ Oanh** | dì gọi theo lúc ra cổng | thưa được má, rồi về với dì |
+| Chú Thành | bảo vệ, giành quyền chỉ huy | con gái đứng ngoài cổng | về mở cổng cho con |
+| Tú | giao hàng, hay giỡn, tốt bụng | một chị bên đường kêu gói hàng | người đó là Cô Mận, gói hàng là hũ mực; đưa xong thì về |
+| Chị Đắp Mền | đi xe này nhiều đêm, không chịu xuống | người đứng ngoài cửa kêu tên | tối nay chị sẽ xuống xe |
+| Bốn người khách khác | | | ở lại trên xe cùng chị ấy |
+
+**Đếm:** 13 lên xe, 1 người chết, 5 người không xuống, 7 người vào bệnh viện, **8 người ra** (thêm Đậu). Xe về tới bến đủ 13 người: đủ số, mà có một người không phải người cũ.
+
+## 5. Vì sao mọi người làm như vậy
+
+- **Bảng ghi “BƯỚC RA SẼ CHẾT”.** Bác Tài viết. Bảng không đủ chỗ giải thích, mà bác không nói được.
+- **Tới trạm thì bác đưa giấy: xuống được.** Lúc nãy ai cũng đòi ra, giờ không ai chịu xuống. Anh Hai suy ra: tờ trước nói đúng thì tờ này chắc cũng đúng.
+- **Vì sao phải xuống.** Trong bệnh viện có tiếng gọi của người nhà từng người.
+- **Vì sao không ngồi yên ở sảnh tới sáng.** Đèn tắt lâu thì nó vào tới sảnh. Hai anh em có súng nên đi bật lại đèn.
+- **Vì sao phải lo giường 09.** Phiếu gửi đồ ghi: “Nhận ở phòng bệnh lớn, lúc không còn ai gọi.” Giường 09 gọi suốt chín đêm.
+- **Vì sao Hội chọn họ.** Phiếu “Giường số 09, có đứa nhỏ kêu” nằm trên bàn Cô Mận chín đêm, chưa ai nhận. Hai người chưa biết Hội là gì đã làm xong việc đó.
+- **Vì sao Cô Mận có mặt ở bến.** Hết mực ba ngày, không ghi được ai ra ai vào nên phải đóng cổng. Nghe có người trả lời ngọn đèn thứ sáu, cô mở cổng ra coi.
+- **Vì sao các hội khác không nhận họ.** Ai đã thưa trong sương thì sương biết đường đi theo. Hội nào cũng dặn “đừng thưa”, chỉ Hội Thợ Săn thì “có người gọi là đi”.
+
+## 6. Từng phần
+
+**Phần 1.** Tàu đêm về quê giỗ ba má. Ngủ. Tỉnh dậy trên xe. Hỏi từng người, tìm ra điểm chung: tối nay ai cũng vừa có người gọi mà không thưa. Ông Đeo Cà Vạt xuống xe. Cột điện. Có người mở cửa sổ la cứu, tay thò vào: đóng cửa sổ, đánh lần đầu. Xe dừng.
+
+**Phần 2** (từ 1 giờ tới 6 giờ sáng).
+
+1. Sảnh chờ: nội quy bốn điều (điều năm bị dán giấy), sổ các chuyến, cửa cuốn khoá từ ngoài.
+2. Đèn tắt. Ngoài cửa là giọng Ông Đeo Cà Vạt, đúng nguyên câu ông nói trước khi chết.
+3. Đi bật đèn: phòng điện thiếu cầu chì, cái cuối cùng nằm trong ấm nước ở phòng nghỉ. Ở đó có bánh quy và đôi dép nhỏ.
+4. Khoa nghe giọng má, chạy vào phòng bệnh nhỏ. Rèm sáng đèn mà không có bóng người. Phiếu gửi đồ cho Hai với Út. Hai anh em nói ra chuyện Anh Hai đã giấu.
+5. Kẻ Nhại đi dọc hành lang, nói bằng giọng từng người, rồi giọng má. Dừng trước Khoa.
+6. Phòng hồ sơ: sổ dặn y tá, sổ đêm nước lụt, sổ chín đêm trước. Hiểu ra nó là ai.
+7. Phòng bệnh lớn: giường 09 với giường 10, cùng một giọng con nít. Hỏi một câu chưa ai từng nói ra thì biết giường nào có người thật.
+8. Dưới sàn: Đậu cũng cần biết mình có phải người thật không. Lần này tới lượt mình nói một câu chưa ai nói.
+9. Trùm. Khoa thưa má.
+10. Sáu giờ. Lời nhắn của má. Bóc tờ giấy trên bảng nội quy.
+
+**Phần 3.** Trời gần sáng, xe qua cổng tới bến. Bác Tài nói lại được. Cô Ký Lục giải thích luật. Năm ngọn đèn: gió thổi mất tên, chỉ nghe được câu nói, phải biết câu nào là của ai (đã hỏi chuyện họ ở phần 1). Không có đèn nào cho hai anh em. Ba sạp: Trấn Môn Đường từ chối, Sương Thương Hội đòi mua lời nhắn của má, Khách Áo Xám mời ký giấy vay. Ngọn đèn thứ sáu sáng lên, cả chợ đóng cửa trốn. Hai anh em ra trả lời: đó là vợ của Ông Đeo Cà Vạt. Cổng Hội mở. Cô Mận. Sổ của ba má: “Cầu Số 9” chưa có dấu xong.
+
+Kết `that`: nói thật với người vợ. Kết `cho`: im lặng hoặc nói dối trước, đám Vong Âm quay lại, rồi mới nói thật.
+
+## 7. Sổ manh mối (thấy ở đâu, hiểu ra ở đâu)
+
+| Mã | Manh mối | Thấy lần đầu | Có nghĩa khi |
+| --- | --- | --- | --- |
+| `bangviet` | Bác Tài chỉ viết, không nói | trên xe | bến (`bactainoi`) |
+| `goinho` | Ai trên xe cũng có người gọi mà không thưa | hỏi khách trên xe | bến (`luatsuong`), năm ngọn đèn |
+| `traloi` | Ông Đeo Cà Vạt trả lời ai đó ngoài sương | trên xe | phòng hồ sơ, ngọn đèn thứ sáu |
+| `muc` | Gói hàng của Tú ghi “Quán Trọ Miệng Hầm” | trên xe | Cô Mận tới bến |
+| `nguyencau` | Tiếng ngoài cửa nói đúng nguyên câu cũ | đèn tắt | phòng hồ sơ (`chinhai`) |
+| `dieu5` | Điều cuối nội quy bị dán giấy che | sảnh chờ | sáu giờ sáng |
+| `rem09` | Chuyến 32 bỏ lại một đứa nhỏ | sổ ở sảnh | phòng bệnh lớn |
+| `chinhotro`, `banh` | Có đứa nhỏ ở đây, có người cho nó ăn | phòng nghỉ | Đậu kể về “cô tóc dài” |
+| `remtrong` | Rèm sáng mà không có bóng ai | phòng bệnh nhỏ | giường 09 hay 10 |
+| `chuakhoa` | Nó đi ngang Khoa mà không đụng | hành lang | sổ đêm nước lụt, sau trùm |
+| `demlut`, `chinhai` | Đêm nước lụt; nó chỉ nói lại | phòng hồ sơ | đánh trùm |
+| `magoi` | Má từng đứng dưới này gọi hai anh em | hành lang | lời nhắn, sổ của Hội |
+| `baoanh` | Kẻ Nhại là cô Dạ Oanh | phòng bệnh lớn | |
+| `cau9` | Việc cuối của ba má chưa có dấu xong | sổ của Cô Mận | **để ngỏ cho cả game** |
+
+## 8. Hai anh em nói với nhau thế nào
+
+- Anh Hai: “anh – em”, gọi “Út”. Lo xa, nói ít, chuyện khó thì giấu.
+- Út: “em – anh Hai”. Để ý chi tiết, hỏi thẳng, nói ra điều mình thấy.
+- Người chơi chọn vai nào thì điều khiển người đó, người kia là máy hoặc bạn cùng chơi. Câu nào của ai thì người đó nói.
+- Trong quán về sau họ vẫn là anh em (`KIN` trong `dist/camp.js`).
+
+## 9. Nối với phần còn lại
+
+- `the-gioi.md` mục 1: “tiếng gọi không ai trả lời thì rơi xuống đáy”. Truyện này là lần người chơi học luật đó.
+- Khách Áo Xám của Phủ Bá Hộ có mặt ở bến với tờ giấy vay “con cháu trả tiếp”.
+- **Khuôn cho trùm cấp S và Bí Mật về sau:** chỗ nào có tiếng gọi không ai trả lời thì chỗ đó có người ngồi chờ. Mỗi người chờ có luật riêng, một câu chưa ai nói với họ, và người duy nhất nói được câu đó.
+- Hai câu để ngỏ, không việc nào được trả lời: ba má đang ở đâu; ai viết dòng cuối trên các bảng nội quy khác.

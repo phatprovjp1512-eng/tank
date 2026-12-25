@@ -98,9 +98,19 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 - **Trưởng Làng** là người duy nhất đóng cửa để người ở *ngoài* chịu trận thay mình, và ông nói thẳng như vậy.
 - **Lão Thợ Rèn, con cua** không định nhốt ai: một người nóng tới chảy cát, một con bít cửa theo thói quen.
 
-## 8. Thêm một việc mới
+## 8. Phần mở đầu và người ngồi chờ
+
+*Chuyến Xe Không Điểm Đến* (`mo`, truyện đầy đủ ở `chuyen-xe-khong-diem-den.md`) là lần đầu người chơi học luật ở mục 1, và cho thêm bốn điều dùng được ở mọi việc:
+
+- **Người bỏ lỡ tiếng gọi cũng bị sương kéo vào.** Trả lời đúng người gọi mình thì về được nhà, chuyện trong sương chỉ còn nhớ như nằm mơ.
+- **Bến Tàn Canh** là chỗ xe nào ra khỏi sương cũng về tới. Ở đó có nhiều hội, hội nào cũng có một cổng đi hai bên: Luật Thư Các (chép luật, ghi sổ), Trấn Môn Đường (giữ cổng, không cho ai đã thưa vào), Sương Thương Hội (mua bán lời nhắn), người cho vay của Phủ Bá Hộ. Hội nào cũng dặn “đừng thưa”, chỉ Hội Thợ Săn thì có người gọi là đi.
+- **Người ngồi chờ.** Chỗ nào có tiếng gọi không ai trả lời thì chỗ đó có người ngồi chờ, lâu quá thì không còn là người nữa. Cô Dạ Oanh là người đầu tiên. Trùm cấp S và Bí Mật viết thêm về sau nên theo khuôn này: luật riêng của họ, câu họ đang chờ, và người duy nhất nói được câu đó.
+- **Cầu Số 9.** Việc cuối của ba má Hai với Út, chưa có dấu xong. Không việc nào được trả lời ba má đang ở đâu.
+
+## 9. Thêm một việc mới
 
 1. Ai gọi? Trước đó sao không ai trả lời?
 2. Việc này dính tới ai ở mục 2 hay mục 3? Không dính tới ai thì chưa xong.
 3. Ít nhất một dòng trong `THREADS`, có thứ thấy được ở cả hai đầu.
-4. Chạy `node tests/ties.cjs`: việc mới tự được chơi từ số người ít nhất tới tám người.
+4. Tên việc đặt theo skill `tank-rush-names`.
+5. Chạy `node tests/ties.cjs`: việc mới tự được chơi từ số người ít nhất tới tám người.

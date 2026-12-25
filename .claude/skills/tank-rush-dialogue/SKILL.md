@@ -102,6 +102,24 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |
 | Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
 | Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
+| Anh Hai (`anh`, tên Hoài Nam) | anh – em, gọi "Út"; với người lạ: tôi, tụi em | Hai mươi tuổi, ít nói, lo xa, chuyện khó thì giấu rồi nói sau | Lên giọng dạy đời |
+| Út (`ut`, tên Hoài An) | em – anh Hai; với người lớn: con, em | Để ý chi tiết nhỏ, thấy lạ là hỏi thẳng | Nhõng nhẽo |
+| Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
+| Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
+| Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |
+| Chú Thành (`thanh`) | tôi | Bảo vệ hai mươi năm, thích ra lệnh, sợ thì nói to hơn | |
+| Tú (`tu`) | tui – chị, bạn | Giao hàng, giỡn nhẹ, lo gói hàng, tốt bụng | |
+| Ông Đeo Cà Vạt (`cavat`) | tôi | Vội, chuyện gì cũng quy ra giờ họp | |
+| Chị Đắp Mền (`men`) | tôi | Mệt, bình thản, đi xe này nhiều đêm rồi | |
+| Bác Tài (`bactai`) | chỉ viết giấy; tới bến mới nói: tôi – hai đứa | Đếm người, lo thiếu một đứa | Giải thích dài |
+| Cô Dạ Oanh; Kẻ Nhại (`nhai`) | Kẻ Nhại chỉ nói lại câu đã nghe, nguyên văn; cô Oanh: tôi, với Khoa: má – con | Giọng nghề y tá: thưa liền, nhẹ, rõ | Kẻ Nhại không bao giờ có câu mới |
+| Bé Đậu (`dau`) | con – anh chị | Bảy tuổi, kể đúng thứ mình thấy | Nói ngọng |
+| Cô Ký Lục (`kyluc`) | tôi – hai em | Câu nào cũng có con số hoặc điều luật | |
+| Người Gác Cổng (`gac`) | tôi – hai đứa | Hỏi như khám xét, sợ cho bốn mươi người trong nhà | |
+| Lái Buôn Sương (`laibuon`) | tôi – hai cô cậu | Mời mua, trả giá, không bao giờ giận | |
+| Khách Áo Xám (`xam`) | tôi – hai người | Lịch sự, giục ký | |
+| Dì Ba Cháo (`dichao`) | dì – con | Chuyện gì cũng quay về bữa ăn | |
+| Vong Âm, Tiếng Gọi Bên Kia Sông (`tiengden`) | theo đúng người đang gọi | Câu người nhà nói ở cửa, trong bếp | Câu bí hiểm |
 
 Thêm nhân vật: thêm một dòng ở đây **trước** khi viết câu đầu tiên. Không tả được người đó khác những người trên chỗ nào thì chưa cần người đó.
 

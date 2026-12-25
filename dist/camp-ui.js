@@ -45,7 +45,7 @@ const mmss = v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
 // ten: the name one was given and what it means (skill tank-rush-names).
 const KIT = {
   red: {ten: ['Hoài Nam', 'nhớ về phương Nam'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Súng lục', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
-  green: {ten: ['Hoài An', 'luôn được bình yên'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Tiểu liên', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
+  green: {ten: ['Hoài An', 'mong được bình yên'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Tiểu liên', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
   hunter: {ten: ['Vân Thương', 'ngọn thương từ trên mây'], tag: 'Chém gần, ném xa', kit: [['javelin', 'Lao', 'Nhấp để chém. Giữ để gồng, thả ra là ném.'], ['leap', 'Thiên Thương Giáng', 'Bay lên trời, bấm Q nữa để đâm xuống.']]},
   engineer: {ten: ['Thiết Yến', 'chim én bằng sắt'], tag: 'Nổ diện rộng', kit: [['orb', 'Cầu điện', 'Bốn quả một băng, chạm là nổ.'], ['drone', 'Lái Drone', 'Đứng yên lái drone bắn, bấm Q nữa cho nó nổ.']]},
   blade: {ten: ['Nguyệt Ảnh', 'bóng trăng'], tag: 'Áp sát', kit: [['swords', 'Song kiếm', 'Ba nhát liền, nhát ba xoay tròn chém rơi đạn.'], ['dash', 'Ảnh Bộ', 'Lướt hai lần, lần ba về lại chỗ cũ.']]},

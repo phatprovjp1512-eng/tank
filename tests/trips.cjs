@@ -71,7 +71,7 @@ async function play(id, people) {
 
 if (process.env.TRIP) { const [id, people] = process.env.TRIP.split(':'); play(id, Number(people || 2)).catch(e => { console.log('FAIL ' + process.env.TRIP + ' ' + e.stack.split('\n').slice(0, 4).join('\n')); process.exit(1); }); }
 else {
-  const asked = process.argv.slice(2).filter(a => !a.startsWith('-')), jobs = asked.length ? asked : ['dao', 'ham', 'nghe', 'vua', 'nhen', ...Quests.LIST.map(q => q.id).filter(id => !['dao', 'ham', 'nghe', 'vua', 'nhen'].includes(id))];
+  const asked = process.argv.slice(2).filter(a => !a.startsWith('-')), jobs = asked.length ? asked : ['dao', 'ham', 'nghe', 'vua', 'nhen', ...Quests.LIST.map(q => q.id).filter(id => !['dao', 'ham', 'nghe', 'vua', 'nhen'].includes(id)), 'mo:2'];
   let failed = 0; const total = jobs.length, one = () => new Promise(done => { const job = jobs.shift(); if (!job) return done(false); const c = spawn(process.execPath, [__filename], {env: {...process.env, TRIP: job}, stdio: ['ignore', 'inherit', 'inherit']}); c.on('exit', n => { if (n) failed++; done(true); }); });
   Promise.all([0, 1, 2, 3].map(async () => { while (await one()); })).then(() => { console.log(failed ? failed + ' of ' + total + ' trips failed' : total + ' trips played to the end over the wire'); process.exit(failed ? 1 : 0); });
 }

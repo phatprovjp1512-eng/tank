@@ -34,6 +34,7 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 | `saga.js` | Truyện dài nhiều phần: mí mắt, vật chứng, manh mối, sổ tay, đổi cấp, sang phần sau |
 | `flight.js`, `flight-art.js` | Chuyến Bay 07 (việc `dao`), phần 1–4: ba bản đồ, trùm Người Soát Vé, hình |
 | `explore.js`, `explore-art.js`, `hotel.js`, `landing.js` | Khu nhiều phòng để tự khám phá và Chuyến Bay 07 phần 5–8. Đọc skill `tank-rush-explore` |
+| `bus.js`, `ward.js`, `wharf.js`, `bus-art.js` | Phần mở đầu của game (việc `mo`, không nằm trên bảng Cô Mận): chuyến xe, Dạ Vọng Y Viện, Bến Tàn Canh. Nút vào, nút bỏ qua, chơi lại ở `app.js` (`G.mo`: chưa có gì, `bo` là bỏ qua, `xong`). Hai người chơi là hai anh em, `t.cast` cho biết ai là Anh Hai, ai là Út; người kia do máy chơi. Bài thử: `tests/mo-dau.cjs`, `tests/inn.cjs --only=opening` |
 | `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
 | `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
 | `hunt.js` | Đi săn: quái ngủ, đi bầy, dấu vết dẫn tới ổ trùm. Luật sàn đấu khoá kín cho mọi chuyến (mục 5c) |
@@ -179,4 +180,9 @@ Mốc thời gian từng chuyến (bot): `prototypes/hoi-tho-san/THIET-KE.md`.
 - Số trong câu mục tiêu đổi mỗi khung thì tiếng "việc mới" kêu liên tục: chữ đổi liên tục để ở `t.note`, không ở `t.goal`.
 - Ai cũng nằm xuống, ngồi xuống được một món đồ: `bunks` trong `flight.js` (giường). Đồ là đồ: đứng lên trên thì bị đẩy ra; `open` thì bước vào chỗ trống là nằm; đẩy phím một lúc mới ngồi dậy. Lúc đang nằm hay ngồi thì `flight-art.js` vẽ người **bên trong** món đồ (`sleeper`, `sitter`) và `this.abed` tắt hình đứng, đừng vẽ người đứng chồng lên giường.
 - `v.busy` là danh sách `[{i, x, y, p}]` (mỗi người một đôi tay), không phải một vật.
+- Chuyến có truyện chỉ kết khi gọi `t.close(…)` rồi `d.finish('thang')`, hoặc mở cổng `d.openGate`. Quên là đứng mãi ở cảnh cuối.
+- Bài thử nào vào thẳng quán phải đặt `mo: 'bo'` trong `rush-san`, nếu không phần mở đầu hiện ra che mất.
+- Túi `t.bag.x` đi theo sang phần sau. Cờ `het` của phần trước còn trong túi thì `h.run()` phần sau dừng ngay, cả đội đứng im. Phần mở đầu dọn túi bằng `Opening.carry(t, 'phan2')` ở đầu mỗi phần; truyện mới nhiều phần cũng phải dọn, và phải có bài thử chơi **liền** mọi phần (`node tests/mo-dau.cjs lien`), không chỉ từng phần.
+- Dấu mới trên nền (`d.marks`) phải thêm tên vào `MARKS` trong `dungeon.js`, trường mới của `t.v` phải có giá trị chữ rỗng khi chưa dùng (`wire.js`). Thiếu thì chơi một mình vẫn đúng, còn bạn bè đứng hình. `node tests/trips.cjs mo:2` và `node tests/mo-dau-online.cjs` bắt được.
+- Việc dành cho đúng hai người đặt `pair: ['red', 'green']` (hai tướng của hai vai) trong `quests.js`: phòng chỉ mở hai chỗ, không mời thợ săn máy.
 - Vịt trong ruộng, vật giấu: bot không tự tìm, bài thử phải dắt người tới.

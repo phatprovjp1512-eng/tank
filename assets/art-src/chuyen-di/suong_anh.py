@@ -1,4 +1,4 @@
-"""What one looks at closely in the opening (prototypes/hoi-tho-san/truyen/chuyen-xe-trong-suong.md): the window of the
+"""What one looks at closely in the opening (prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md): the window of the
 night train, the pole in the fog, the child under the floor of the ward, the wharf at dawn, the family's stall, and two lines in
 one handwriting. Drawn like bay_anh.py: line, flat colour, 264 x 168."""
 from math import cos, pi, sin

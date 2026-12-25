@@ -4,7 +4,7 @@
 // What is true: prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md, 4, 5 and 6. Part 2: ward.js. How it looks: bus-art.js.
 (() => {
   'use strict';
-  const S = Tale.SCRIPTS, {KINDS, DOCS} = Explore, {hero, talk, begin, person} = Opening;
+  const S = Tale.SCRIPTS, {KINDS, DOCS} = Explore, {hero, talk, begin, person, carry} = Opening;
   Object.assign(Tale.WHO, {
     kyluc: {name: 'Cô Ký Lục', pic: ['f', 'chepluat'], color: '#c9b8ff'}, gac: {name: 'Người Gác Cổng', pic: ['f', 'gaccong'], color: '#b8d8b0'}, laibuon: {name: 'Lái Buôn Sương', pic: ['f', 'laibuon'], color: '#ffc27a'}, dichao: {name: 'Dì Ba Cháo', pic: ['f', 'bachao'], color: '#ffb8a0'},
     benbo: {name: 'Cô Đội Nón Lá', pic: ['f', 'benbo'], color: '#a8d8ff'}, bencha: {name: 'Anh Áo Nâu', pic: ['f', 'bencha'], color: '#e0c0a0'}, bengia: {name: 'Bà Áo Tím', pic: ['f', 'bengia'], color: '#d8c0f0'}, tiengden: {name: 'Tiếng Gọi Bên Kia Sông', pic: ['x', 'den'], color: '#ffd9a0'}
@@ -207,7 +207,7 @@
 
   Places.MAKE.bensuong = () => Explore.board('ben', 'bensuong'); Land.LANDS.bensuong = {name: 'Bến Tàn Canh', theme: 'bensuong', trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true};
   S.mo3 = function* (t, d) {
-    begin(t); const h = new Explore.House(t, d, 'ben'); d.s.dg.flags = 3; const back = h.has('toiben');
+    begin(t); carry(t, 'phan3'); const h = new Explore.House(t, d, 'ben'); d.s.dg.flags = 3; const back = h.has('toiben');
     if (h.has('mocong') && !h.has('vaoso')) h.clear('mocong', 've_tu'); if (h.has('goi6') && !h.has('den6')) h.clear('goi6'); if (!back) h.clear('goi1', 'goi2', 'goi3', 'goi4', 'goi5'); else DEN.forEach((o, i) => { if (!h.has('ve_' + o.who)) h.set('goi' + (i + 1)); }); people(t, h); h.gather('benxe', 8.6, 3.2);
     if (!back) { h.busy++; yield* VAO(t, h); h.busy--; } else { yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* t.say('toi', 'Mình vẫn còn ở Bến Tàn Canh. Trời sắp sáng hẳn rồi.'); }
     yield* h.run(); yield* t.wait(0.6); QUATCONG(t); d.finish('thang');

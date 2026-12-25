@@ -1976,7 +1976,7 @@
   // ---- On the wire -------------------------------------------------------------------------------
   // Monsters, their shots and the warnings go as flat lists of whole numbers: a full room would
   // be ten times bigger as objects. `unpack` checks every number and rebuilds the objects.
-  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi'];
+  const MARKS = ['spawn', 'circle', 'lane', 'cone', 'puff', 'spin', 'goo', 'spear', 'hut', 'lua', 'luoi', 'nghe'];
   const n0 = Math.round;
   function pack(s) {
     const first = s.players.findIndex(p => p.team === 'mob'), out = {...s};

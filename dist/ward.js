@@ -4,7 +4,7 @@
 // What is true: prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md, 3 and 6. Part 1: bus.js. How it looks: bus-art.js.
 (() => {
   'use strict';
-  const T = 64, S = Tale.SCRIPTS, {KINDS, ITEMS, DOCS} = Explore, {MOBS, ACT, Mob} = Dungeon, {lead, hero, talk, begin, person, pick, roll, gap, WAIT} = Opening;
+  const T = 64, S = Tale.SCRIPTS, {KINDS, ITEMS, DOCS} = Explore, {MOBS, ACT, Mob} = Dungeon, {lead, hero, talk, begin, person, pick, roll, gap, carry, WAIT} = Opening;
   const say = (...l) => l, self = t => lead(t) === 'anh' ? 'anh' : 'chị', Self = t => lead(t) === 'anh' ? 'Anh' : 'Chị';
   Object.assign(Tale.WHO, {
     nhai: {name: 'Tiếng Ngoài Hành Lang', pic: ['m', 'nhai'], shade: true, color: '#cfd6e4'}, kenhai: {name: 'Kẻ Nhại', pic: ['m', 'nhai'], color: '#ff9f9f'}, oanhquy: {name: 'Cô Dạ Oanh', pic: ['m', 'nhai'], color: '#cfeee0'}, cooanh: {name: 'Cô Dạ Oanh', pic: ['f', 'oanh'], color: '#cfeee0'},
@@ -440,7 +440,7 @@
   // ==== The ground, and part 2 ==========================================================================
   Places.MAKE.yvien = () => Explore.board('yvien', 'yvien'); Land.LANDS.yvien = {name: 'Dạ Vọng Y Viện', theme: 'yvien', trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true};
   S.mo2 = function* (t, d) {
-    begin(t); const h = new Explore.House(t, d, 'yvien'); d.s.dg.flags = 3; const back = h.has('vao');
+    begin(t); carry(t, 'phan2'); const h = new Explore.House(t, d, 'yvien'); d.s.dg.flags = 3; const back = h.has('vao');
     // Whoever comes back starts in the hall; what was in the middle of happening happens again.
     h.clear('tat', 'morem', 'mo10', 'sang11'); if (h.has('mosanh') && !h.has('dienlai')) h.set('tat'); if (h.has('e_lon') && !h.has('traloi09')) h.set('sang09', 'sang10'); if (h.has('khoadi') && !h.has('e_benh2')) h.clear('e_benh1', 'dubenh'); people(t, h); h.gather('sanh', 5.4, 2.6);
     if (!back) { h.busy++; yield* VAO(t, h); h.busy--; } else { yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* t.say('toi', 'Mình vẫn còn ở trong Dạ Vọng Y Viện. Phải làm cho xong việc đang dở.'); if (!h.has('dutoi')) t.also(TOI(t, h)); if (h.has('xongbenh') && !h.has('xongdi')) t.also(WITH(t, h, 'khoa', 'Khoa', 'xongdi')); }

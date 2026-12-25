@@ -1,4 +1,4 @@
-"""The small one of the opening (prototypes/hoi-tho-san/truyen/chuyen-xe-trong-suong.md): a Vong Am is the voice of somebody
+"""The small one of the opening (prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md): a Vong Am is the voice of somebody
 who called and got no answer. It has caught one sentence and says it over and over. The one it belongs to is in suong_quy.py."""
 from math import cos, pi, sin
 

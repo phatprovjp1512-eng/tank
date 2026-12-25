@@ -28,6 +28,10 @@ Chưa xong bước trước thì chưa làm bước sau. Cả bảy bước nằ
 6. **Tay làm gì** ở mỗi phần, không phần nào giống phần nào. Bí ẩn phải nằm trong việc làm: giả ngủ, ngồi đúng ghế, mở khoá bằng con số vừa đọc được. Đọc chữ rồi đi tiếp thì chưa phải chơi.
 7. **Lời**, sau cùng.
 
+Tên việc và tên nơi chốn đặt theo skill `tank-rush-names`, sau khi xong bước 2: tên phải nói đúng một điều có thật trong truyện.
+
+**Khuôn có sẵn cho trùm của việc cấp S và Bí Mật:** chỗ nào có tiếng gọi không ai trả lời thì chỗ đó có người ngồi chờ. Viết ra ba thứ: luật riêng của người đó, câu họ đang chờ, người duy nhất nói được câu đó. Mẫu đầy đủ: cô Dạ Oanh trong `chuyen-xe-khong-diem-den.md`.
+
 ## 2b. Việc nào cần truyện sâu
 
 Chủ dự án chốt: **chỉ một số việc cấp S và Bí Mật cần truyện sâu; còn lại là đi khám phá cho vui, nhưng vẫn phải hay.** Bảy bước ở trên dành cho truyện sâu. Truyện nhẹ (cấp B, A) chỉ cần bốn dòng, viết xong trong một buổi:

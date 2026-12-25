@@ -6,6 +6,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | --- | --- | --- |
 | Mạch truyện: mở cảnh, vì sao làm việc này, cảnh trước dẫn sang cảnh sau, ai biết gì lúc nào | `tank-rush-continuity` | `scene-architecture`, `scene-craft`, `continuity-editor`, `developmental-editor`, `reader-panel`, `storycraft` |
 | Lời nói của nhân vật: giọng từng người, bỏ câu cringe, thông báo, câu kết | `tank-rush-dialogue` | `viet-nhu-nguoi`, `dialogue`, `dialogue-craft`, `joke-engineering`, `cliche-transcendence`, `character-sim`, `creative-writing-craft`, `writing-principles` |
+| Đặt tên việc, nơi chốn, hội nhóm, nhân vật, trùm | `tank-rush-names` | (không có) |
 | Bí ẩn dài vài tiếng: chuỗi câu hỏi, sổ điều chưa biết, móc câu mỗi vài phút, kết giả, sơ đồ chìa khoá | `tank-rush-long-mystery` | `fair-play-mystery`, `serial-suspense`, `environmental-mystery`, `game-narrative` |
 | Khu lớn để tự khám phá: phòng, khoá, túi đồ, giấy tờ, ổ số, kẻ rượt đuổi, lưu giữa chừng | `tank-rush-explore` | `level-design`, `save-systems`, `environmental-mystery` |
 | Phòng để lục, câu đố, ổ khoá, chỗ giấu đồ, không chỉ đường | `tank-rush-room-puzzle` | `environmental-mystery`, `level-design`, `gamedev-craft-onboarding` |
@@ -372,7 +373,7 @@ Ngày lấy về: 24/12/2026. Lý do: chủ dự án thấy nhân vật nói chu
 | `dialogue-craft` | github.com/joellewis/skill-library (`plugins/narrative/skills/dialogue-craft`) | MIT | `fcb67f827c36` | SKILL.md. Bỏ mục gọi sang skill không chép |
 | `viet-nhu-nguoi` | github.com/anhnx000/viet-nhu-nguoi | MIT (`LICENSE`, `LICENSE-humanizer`) | `671d1fdd8338` | 6 tệp `references`, gỡ liên kết tới tệp không chép. SKILL.md viết gọn lại cho repo này. Không chép script |
 
-`tank-rush-dialogue` do Claude viết cho repo này.
+`tank-rush-dialogue`, `tank-rush-names` do Claude viết cho repo này.
 
 Đã kiểm tra trước khi chép: đọc từng tệp, dò ký tự ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn. Không chép và không chạy script nào của các repo trên.
 

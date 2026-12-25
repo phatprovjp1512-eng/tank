@@ -752,7 +752,7 @@ const GAME_MODES={
   },
   explore:{
     id:'explore',name:'Hội Thợ Săn',shortName:'Hội Thợ Săn',
-    badge:'1–4 NGƯỜI CÙNG ĐỘI · 17 CHUYẾN · 6 TRÙM',accent:'#ffcf40',
+    badge:'1–8 NGƯỜI CÙNG ĐỘI · 17 CHUYẾN · 6 TRÙM',accent:'#ffcf40',
     desc:'Nhận việc ở bàn Cô Mận rồi bước qua cổng: săn trùm giữa đất hoang, hộ tống xe trâu, giữ làng, gặp cướp biển trên du thuyền, xuống Hầm Ngục ba tầng, nhảy dù xuống đảo. Cấp B một người đi được, cấp A cần hai người, cấp S cần bốn người. Thiếu người thì rủ bạn bè, hoặc rủ thợ săn trong Hội.',
     // Rules: dist/dungeon.js (rooms, monsters), hunt.js (open land), trek.js and tales.js (stories).
     opts:{mode:'explore',cols:Dungeon.COLS,rows:Dungeon.ROWS,zone:false,roundTime:0,speedMul:Dungeon.PACE,target:3}
@@ -1599,7 +1599,7 @@ function renderRoster(data){
       list.append(col);
     }
   }else{
-    const trip=data.gameMode==='explore',cap=trip?Quests.PARTY:12, slots=trip?Math.min(cap,Math.max(4,data.names.length+(data.crew?.length||0)+1)):Math.max(6,Math.min(cap,data.names.length+2));
+    const trip=data.gameMode==='explore',two=trip&&!!Quests.get(data.quest)?.pair,cap=two?2:trip?Quests.PARTY:12, slots=trip?Math.min(cap,Math.max(4,data.names.length+(data.crew?.length||0)+1)):Math.max(6,Math.min(cap,data.names.length+2));
     for(let i=0;i<slots;i++){
       if(i<data.names.length){list.append(slotRow(data,i));continue}
       const row=document.createElement('div'),mate=data.quest&&data.crew?.[i-data.names.length],n=data.crew?.length||0;row.className='slot';
@@ -1609,7 +1609,7 @@ function renderRoster(data){
         row.classList.add('hunter');row.style.color=paints[m.colorIndex][0];
         row.innerHTML=tankDot(m.colorIndex)+'<strong>'+m.name+'</strong><small>máy chơi'+(must?' · việc này cần':'')+'</small>'+(net?.isHost&&!must&&i===data.names.length+n-1?'<button type="button" class="tiny" data-crew="'+(n-1)+'">Thôi</button>':'');
       }else{
-        row.innerHTML='<strong>Trống ('+(i+1)+'/'+cap+')</strong>'+(data.quest&&net?.isHost&&i===data.names.length+n?'<button type="button" class="tiny" data-crew="'+(n+1)+'">Rủ thợ săn máy</button>':'');
+        row.innerHTML='<strong>Trống ('+(i+1)+'/'+cap+')</strong>'+(data.quest&&!two&&net?.isHost&&i===data.names.length+n?'<button type="button" class="tiny" data-crew="'+(n+1)+'">Rủ thợ săn máy</button>':'');
       }
       for(const b of row.querySelectorAll('[data-crew]'))b.onclick=()=>net?.setCrew(Number(b.dataset.crew));
       list.append(row);

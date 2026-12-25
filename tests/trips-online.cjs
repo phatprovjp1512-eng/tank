@@ -142,7 +142,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await turn(4);
     for (const p of both) await p.waitForFunction(() => window.__s?.mapTheme === 'thaploa' && __s.tale.ch === 3 && __s.dg.trek.things.some(q => q.k === 'thap'), null, {timeout: 12000});
     await host.evaluate(() => { const t = __e.tale; t.held = false; t.v.lids = 0; t.close('Ai cũng về.', 'that', true); __e.dungeon.finish('thang'); });
-    for (const p of both) { await p.waitForSelector('.ending', {timeout: 15000}); assert.match(await p.textContent('#modal h2, #modal h1'), /Chuyến Bay 07/); }
+    for (const p of both) { await p.waitForSelector('.ending', {timeout: 15000}); assert.match(await p.textContent('#modal h2, #modal h1'), /Chuyến Bay Không Khứ Hồi/); }
     assert.equal(await guest.evaluate(() => JSON.parse(__mine['rush-san']).guild.done.includes('dao')), true, 'the story is solved for the guest too');
     assert.equal(await host.evaluate(() => JSON.parse(__mine['rush-san']).guild.saga?.dao), undefined, 'a solved story leaves no bookmark');
     await shot(guest, '10-story-end-guest');

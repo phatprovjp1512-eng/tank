@@ -594,7 +594,7 @@ Object.assign(Arena.prototype, {
     for (const d of [-40, -4]) { b('rgba(10, 6, 20, .34)', -98, d + 7, 200, 5); b(INK, -101, d - 1, 202, 9); b('#8a5a34', -99, d + 1, 198, 5); b('#c48a50', -99, d + 1, 198, 2); for (const q of [-84, 76]) { b(INK, q, d + 7, 8, 8); b('#6b4227', q + 2, d + 7, 4, 6); } }
     // Two jobs that turned out to be one matter: somebody has tied their souvenirs together with red thread,
     // which runs behind them on the wall.
-    const ids = Object.keys(Quests.KEEP), spot = k => k < 10 ? [-90 + k * 20, -41] : [-90 + (k - 10) * 19, -5], peg = id => { const [px, py] = spot(ids.indexOf(id)); return [px, py - 17]; };      // (the bookcase stands before the end of the lower board)
+    const ids = Object.keys(Quests.KEEP), spot = k => ids[k] === 'mo' ? [44, -18] : k < 10 ? [-90 + k * 20, -41] : [-90 + (k - 10) * 19, -5], peg = id => { const [px, py] = spot(ids.indexOf(id)); return [px, py - 17]; };      // (the bookcase stands before the end of the lower board: the last one is on top of it)
     for (const [p, q] of Quests.threads(this.inn.j.guild)) {
       const [ax, ay] = peg(p), [bx, by] = peg(q), n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay))), sag = Math.min(13, 3 + Math.abs(bx - ax) * .09);
       for (let k = 0; k <= n; k++) { const u = k / n; b('#b43350', ax + (bx - ax) * u, ay + (by - ay) * u + sag * 4 * u * (1 - u) + Math.sin(t * .9 + ax) * u * (1 - u) * 2, 1, 1); }
