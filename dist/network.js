@@ -76,7 +76,7 @@
       (s.landmarks === undefined || (Array.isArray(s.landmarks) && s.landmarks.length <= 48 && s.landmarks.every(m => point(m) &&
         typeof m.name === 'string' && m.name.length <= 32 && Number.isFinite(m.r) && m.r >= 0 && m.r <= 9000))) &&
       (s.mapName === undefined || (typeof s.mapName === 'string' && s.mapName.length <= 40)) &&
-      (s.mapTheme === undefined || (typeof s.mapTheme === 'string' && /^[a-z]{0,12}$/.test(s.mapTheme))) &&
+      (s.mapTheme === undefined || (typeof s.mapTheme === 'string' && /^[a-z0-9]{0,12}$/.test(s.mapTheme))) &&
       (s.portals === undefined || (Array.isArray(s.portals) && s.portals.length <= 8 &&
         s.portals.every(g => point(g) && point({x: g.tx, y: g.ty})))) &&
       (s.chests === undefined || (Array.isArray(s.chests) && s.chests.length <= 32 && s.chests.every(c => point(c) && typeof c.opened === 'boolean'))) &&

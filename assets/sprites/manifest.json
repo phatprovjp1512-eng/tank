@@ -4176,9 +4176,9 @@
       "anh": {
         "file": "truyen-anh.png",
         "w": 264,
-        "h": 7728,
+        "h": 7896,
         "cols": 1,
-        "rows": 46,
+        "rows": 47,
         "cellW": 264,
         "cellH": 168,
         "rowOrder": [
@@ -4223,6 +4223,7 @@
           "cha",
           "lam",
           "tranh7",
+          "banve07",
           "haimuoidu",
           "dentrai",
           "dentruoc",

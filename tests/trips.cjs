@@ -7,6 +7,8 @@
 const {spawn} = require('child_process'), path = require('path');
 global.window = {addEventListener() {}, removeEventListener() {}};
 for (const f of ['wire', 'network', 'engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(path.join(__dirname, '../dist', f + '.js'));
+// A number lock: everybody sends the number that opens it.
+const dial = Tale.prototype.dial; Tale.prototype.dial = function* (who, text, n, right) { this.want = right; return yield* dial.call(this, who, text, n, right); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function play(id, people) {
@@ -32,7 +34,8 @@ async function play(id, people) {
   t = Tale.attach(e, id, part, bag); s = e.state; t.early = q.kind === 'drop'; s.tale.quest = id;
   at.hears = d => { if (d.k === 'use') t.use2(d.index); else t.next(d.k === 'pick' ? d.v : -1, d.index, d.n); };
   // A bot's hands move the people; for the story they stay people, who press their own keys.
-  const tick = e.tick.bind(e); e.tick = (dt, inp) => { for (let i = 0; i < people; i++) s.players[i].bot = true; tick(dt, inp); for (let i = 0; i < people; i++) s.players[i].bot = false; };
+  // In a house (explore.js) they know where to look: there is no other way to play three hours in a minute. What is asked there is still put to everybody.
+  const tick = e.tick.bind(e), house = () => !!t.house && !s.tale.ask && !s.tale.line; e.tick = (dt, inp) => { for (let i = 0; i < people; i++) s.players[i].bot = true; if (t.house || id === 'dao' && part > 3) t.auto = !s.tale.ask?.dial; tick(dt, inp); for (let i = 0; i < people; i++) s.players[i].bot = house(); };
   // What a hero carries: the blanks stay at home (Wire.slim), a guest has to have them all the same.
   const KIT = ['alive', 'down', 'pick', 'air', 'power', 'swift', 'skillTime', 'shadowTime', 'dashLeft', 'guard', 'orbit', 'swing', 'invuln', 'reload', 'help', 'combo', 'cleave'], kit = p => KIT.map(k => typeof p[k] === 'number' ? Math.round(p[k] * 1000) / 1000 : p[k] || 0).join();
   const look = v => ({kit: v.players.filter(p => p.tankId !== 'mob').map(kit).join(' '), goal: v.tale.goal, line: v.tale.line?.text, ask: v.tale.ask?.text, bark: v.tale.bark?.text, why: v.tale.why, known: v.tale.known, lids: Math.round((v.tale.lids || 0) * 20), clues: v.tale.clues || 0, pic: v.tale.line?.pic || '', rank: v.tale.rank || '', plates: v.tale.plates?.list.length || 0, scare: v.tale.scare || '', heads: (v.tale.pops || []).map(q => q.i + q.text).join('|'), emos: (v.tale.emos || []).map(q => q.i + q.k).join(' '), lit: v.tale.spots.map(q => q.lit || '').join(), folk: v.tale.folk.length, spots: v.tale.spots.length, things: v.dg?.trek?.things.length, wards: v.dg?.trek?.wards.length, ground: v.terrain, players: v.players.length,
@@ -47,7 +50,7 @@ async function play(id, people) {
     // Ducks in the rice are found by ear.
     if (frame % 150 === 0 && s.tale.goal.startsWith('Tìm vịt')) { const f = s.tale.folk.find(f => f.kind === 'vit' && f.state === 'tron'), p = s.players.find((p, i) => i < people && p.alive); if (f && p) { p.x = f.x; p.y = f.y + 20; } }
     const now = s.tale.ask || s.tale.line;
-    if (now && frame % 4 === 0) { const k = s.tale.ask ? Number(process.env.ANSWER || 0) % s.tale.ask.options.length : -1; t.next(k, 0); guests.forEach((g, i) => { const v = seen[i].state?.tale, m = v?.ask || v?.line; if (m && m.n === now.n) g.sendAct(v.ask ? 'pick' : 'go', m.n, k); }); }
+    if (now && frame % 4 === 0) { const k = s.tale.ask?.dial ? 1 + t.want : s.tale.ask && t.auto && t.lean != null ? t.lean : s.tale.ask ? Number(process.env.ANSWER || 0) % s.tale.ask.options.length : -1; t.next(k, 0); guests.forEach((g, i) => { const v = seen[i].state?.tale, m = v?.ask || v?.line; if (m && m.n === now.n) g.sendAct(v.ask ? 'pick' : 'go', m.n, k); }); }
     if (frame % 2 || !guests.length) continue;
     const before = seen.map(l => l.frames || 0), want = look(s); len = 0; host.sendState(s);
     for (let w = 0; w < 60 && seen.some((l, i) => (l.frames || 0) === before[i]); w++) await (w < 3 ? new Promise(r => setImmediate(r)) : wait(1));

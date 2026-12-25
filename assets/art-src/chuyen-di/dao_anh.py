@@ -121,4 +121,37 @@ def chupchung():
     return p
 
 
-NAMES = ['haimuoidu', 'dentrai', 'dentruoc', 'denphai', 'chupchung']
+def banve07():
+    """The plan the captain drew of the small plane in the hangar: white lines on blue, his doubts in red pencil."""
+    W1, W2, RED, YEL = '#e8f2fa', '#8fb4d4', '#f07a62', '#ffd77a'
+    p = Page(W, H, '#6a4a34', 77); boards(p, '#74523a', '#4e3426', 40, True, 2); p.lay(spin(box(17, 11, 238, 154), 134, 88, -1), '#3a261c')
+    m, at = sheet(p, 13, 5, 238, 156, -1, '#2f5f92', '#234a76', None, .6, 1.9, 0); page = p.clip; p.clip = m
+    for i in range(14): p.line([(12 + i * 18, 4), (15 + i * 18, 166)], .5, '#3d6fa4', (1, 1), m)
+    for i in range(10): p.line([(8, 10 + i * 17), (256, 6 + i * 17)], .5, '#3d6fa4', (1, 1), m)
+    # seen from the side, nose to the left
+    body = loop([(48, 72), (58, 58), (84, 52), (120, 52), (168, 62), (206, 64), (206, 74), (160, 84), (100, 92), (64, 90), (50, 84)])
+    p.lay(body, '#3a6da2', m); p.rim(body, 1.7, W1, .4, m)
+    p.rim(loop([(194, 65, 1), (206, 38), (220, 36, 1), (214, 66, 1)]), 1.6, W1, .4, m); p.rim(loop([(182, 70, 1), (222, 67, 1), (222, 73, 1), (184, 77, 1)]), 1.4, W1, .4, m)
+    glass = loop([(80, 53, 1), (90, 40), (118, 38), (132, 54, 1)]); p.lay(glass, '#4a82b8', m); p.rim(glass, 1.6, W1, .4, m); p.line([(106, 39), (107, 53)], 1.3, W1, (1, 1), m)
+    wing = loop([(88, 74, 1), (146, 72, 1), (152, 78), (96, 82)]); p.lay(wing, '#5a90c4', m); p.rim(wing, 1.5, W1, .4, m)
+    p.thing(oval(48, 78, 5, 6), W1, W2, .2, 1.1, clip=m, ink='#1e4068'); p.line([(46, 50), (49, 78), (46, 106)], 2.6, W1, (.4, .4), m)
+    # two people fit in: a cap, and two buns
+    p.lay(oval(95, 48, 4.6, 4.8), W1, m); p.line([(89, 44.6), (101, 44.6)], 2.6, YEL, (1, 1), m)
+    p.lay(oval(119, 50, 3.6, 3.8), W1, m); p.lay(oval(115.4, 46.6, 1.7, 1.7), YEL, m); p.lay(oval(122.8, 46.6, 1.7, 1.7), YEL, m)
+    # the wheels, and what is wrong with them
+    for x in (78, 152): p.line([(x, 90 if x < 100 else 85), (x, 104)], 2, W1, (1, 1), m); p.rim(oval(x, 108, 6.4, 6.4), 1.8, W1, .4, m); p.lay(oval(x, 108, 1.8, 1.8), W1, m)
+    p.rim(oval(78, 104, 15, 14), 1.8, RED, .7, m, .7); p.line([(92, 107), (98, 107)], 1.5, RED, (.8, .5), m)
+    # the crank he has not got: drawn, and crossed out with a question
+    p.line([(184, 91), (184, 102), (202, 102), (202, 112)], 2.4, W2, (1, 1), m); p.line([(179, 90), (189, 90)], 3, W2, (1, 1), m); write(p, 210, 97, '?', 15, RED, KID, 2, 6, clip=m)
+    # measures, as on every plan
+    p.line([(46, 32), (222, 29)], 1, W2, (1, 1), m)
+    for x, y in ((46, 32), (222, 29)): p.line([(x, y - 4), (x, y + 4)], 1.2, W2, (1, 1), m)
+    write(p, 134, 21, 'CHO CON BAY MỘT VÒNG', 7.6, YEL, PRINT, 1.1, -1, True, clip=m)
+    write(p, 24, 131, 'Máy: nổ được. Chỗ ngồi: hai.', 7.8, W1, PRINT, 1.1, -1, clip=m); write(p, 100, 107, 'Càng: kẹt', 7.8, RED, PRINT, 1.2, -1, clip=m); write(p, 161, 124, 'Không có tay quay', 7.4, RED, PRINT, 1.1, -1, clip=m)
+    write(p, 24, 146, 'Bay một vòng thôi. Trước 18:06 thì xuống.', 8, YEL, PRINT, 1.2, -1, clip=m)
+    p.clip = page
+    p.thing(spin(box(204, 152, 50, 6.4), 224, 154, 10), '#c8302e', '#8f2020', .3, 1.5, dx=1, dy=2); p.thing(spin(loop([(204, 152, 1), (195, 155.2), (204, 158.4, 1)]), 224, 154, 10), '#f4dcb8', None, .2, 1.1)
+    return p
+
+
+NAMES = ['banve07', 'haimuoidu', 'dentrai', 'dentruoc', 'denphai', 'chupchung']
