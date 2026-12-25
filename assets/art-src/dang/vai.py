@@ -891,3 +891,6 @@ def colam(view, act, k):
 
 
 PEOPLE = [man, chutu, aoxam, bacu, cauam, nhaccong, thuypho, truonglang, beti, baho, phicong, gacden, sao, saodai, bena, khacha, khachb, khachc, khachd, khache, khachf, khachg, camden, colam]
+
+import suong  # noqa: E402  the people of the bus in the fog
+PEOPLE += suong.PEOPLE

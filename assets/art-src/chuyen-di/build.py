@@ -42,14 +42,16 @@ import small  # noqa: E402
 import soatve  # noqa: E402
 import ks_anh  # noqa: E402
 import ks_quai  # noqa: E402
+import suong_anh  # noqa: E402
+import suong_quai  # noqa: E402
 import things  # noqa: E402
 import brush  # noqa: E402
 from brush import Brush, limit  # noqa: E402
 
 FOE_COLS = ['move0', 'move1', 'move2', 'move3', 'move4', 'move5', 'wind0', 'wind1', 'wind2', 'strike0', 'strike1', 'stun']
 SHEETS = {   # cell, where the feet are, how large, colours in one row
-    'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES + bay_nguoi.FOES + ks_quai.GIAC + dao_quai.GIAC, foes.COLUMNS, FOE_COLS),
-    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + [soatve.soatve] + ks_quai.DAU + dao_quai.DAU, foes.COLUMNS, FOE_COLS),
+    'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES + bay_nguoi.FOES + ks_quai.GIAC + dao_quai.GIAC + suong_quai.GIAC, foes.COLUMNS, FOE_COLS),
+    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + [soatve.soatve] + ks_quai.DAU + dao_quai.DAU + suong_quai.DAU, foes.COLUMNS, FOE_COLS),
 }
 
 
@@ -57,11 +59,11 @@ def row(job):
     key, r = job
     w, h, ax, ay, k, colours, kinds, poses, _ = SHEETS[key]
     strip = Image.new('RGBA', (w * len(poses), h))
-    ready = {soatve.soatve: soatve.image, dao_quai.xelam: dao_quai.xelam}.get(kinds[r])      # these come as finished pictures
+    ready = {soatve.soatve: soatve.image, dao_quai.xelam: dao_quai.xelam, suong_quai.nhai: suong_quai.nhai}.get(kinds[r])      # these come as finished pictures
     if ready:
         for c in range(len(poses)):
             strip.paste(ready(c), (c * w, 0))
-        return strip
+        return limit(strip, 56) if kinds[r] is suong_quai.nhai else strip
     for c, (act, q) in enumerate(poses):
         b = Brush(w, h, ax, ay, k)
         kinds[r](b, act, q)
@@ -86,11 +88,11 @@ def thing(name):
     return limit(im, 56 if im.width * im.height > 12000 else 40)
 
 
-EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES, *ks_anh.NAMES, *dao_anh.NAMES]
+EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES, *ks_anh.NAMES, *dao_anh.NAMES, *suong_anh.NAMES]
 
 
 def exhibit(name):
-    return getattr(dao_anh if name in dao_anh.NAMES else noi_anh if name in noi_anh.NAMES else ks_anh if name in ks_anh.NAMES else bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
+    return getattr(suong_anh if name in suong_anh.NAMES else dao_anh if name in dao_anh.NAMES else noi_anh if name in noi_anh.NAMES else ks_anh if name in ks_anh.NAMES else bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
 
 
 def pack(pictures):

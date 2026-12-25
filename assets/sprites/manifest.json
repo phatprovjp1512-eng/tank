@@ -1938,9 +1938,9 @@
       "nguoi": {
         "file": "chuyen-nguoi.png",
         "w": 1848,
-        "h": 1488,
+        "h": 2480,
         "cols": 33,
-        "rows": 24,
+        "rows": 40,
         "cellW": 56,
         "cellH": 62,
         "anchor": [
@@ -1971,7 +1971,23 @@
           "khachf",
           "khachg",
           "camden",
-          "colam"
+          "colam",
+          "cavat",
+          "hanh",
+          "banam",
+          "khoa",
+          "thanh",
+          "tu",
+          "men",
+          "bactai",
+          "bedau",
+          "chepluat",
+          "gaccong",
+          "laibuon",
+          "hka",
+          "hkb",
+          "hkc",
+          "hkd"
         ],
         "colOrder": [
           "idle0",
@@ -2012,9 +2028,9 @@
       "giac": {
         "file": "chuyen-giac.png",
         "w": 864,
-        "h": 704,
+        "h": 768,
         "cols": 12,
-        "rows": 11,
+        "rows": 12,
         "cellW": 72,
         "cellH": 64,
         "anchor": [
@@ -2032,7 +2048,8 @@
           "cuongve",
           "khanuot",
           "validoi",
-          "duhoang"
+          "duhoang",
+          "vong"
         ],
         "colOrder": [
           "move0",
@@ -2052,9 +2069,9 @@
       "dau": {
         "file": "chuyen-dau.png",
         "w": 1440,
-        "h": 540,
+        "h": 648,
         "cols": 12,
-        "rows": 5,
+        "rows": 6,
         "cellW": 120,
         "cellH": 108,
         "anchor": [
@@ -2066,7 +2083,8 @@
           "phonhi",
           "soatve",
           "chongvali",
-          "xelam"
+          "xelam",
+          "nhai"
         ],
         "colOrder": [
           "move0",
@@ -4176,9 +4194,9 @@
       "anh": {
         "file": "truyen-anh.png",
         "w": 264,
-        "h": 7896,
+        "h": 9072,
         "cols": 1,
-        "rows": 47,
+        "rows": 54,
         "cellW": 264,
         "cellH": 168,
         "rowOrder": [
@@ -4228,7 +4246,14 @@
           "dentrai",
           "dentruoc",
           "denphai",
-          "chupchung"
+          "chupchung",
+          "maygoi",
+          "cotdien",
+          "duoiban",
+          "bensuong",
+          "quaybong",
+          "chuma",
+          "somo"
         ]
       }
     }
