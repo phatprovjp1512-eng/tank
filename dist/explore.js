@@ -286,7 +286,7 @@
       for (const [p, q] of this.tucked) { p.x = q.sx; p.y = q.sy; p.fire = false; }
       this.walls(); this.doors(); this.along(); const k = this.room(); if (k && !this.f.has('r_' + k)) this.set('r_' + k);
       this.scenes(); this.spots();
-      const G = this.H.goal?.call(this, this); if (G && !this.lock && !this.own && !t.v.plates) { if (t.v.goal !== t.fill(G[0])) t.goal(G[0]); t.why(G[1]); }
+      const G = this.H.goal?.call(this, this); if (G && !this.lock && !this.own && !this.busy && !t.v.plates) { if (t.v.goal !== t.fill(G[0])) t.goal(G[0]); t.why(G[1]); }
       this.d.s.dg.hunt.dark = this.now ? this.H.dark ?? 0.62 : this.H.dim ?? 0;
       if (this.t.me.bot) this.hand();
     }

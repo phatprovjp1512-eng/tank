@@ -163,6 +163,7 @@
       lastRing = false,    // Chiến Binh Vòng Đao: this throw sends her last chakram (no spare in the other hand)
       casting = false,     // Chiến Binh Vòng Đao: flinging the Q fan
       castProgress = 0,    // 0..1 through the 3-frame Jade Chakram fan-release cast
+      reach = '', reachLeft = false,
       bare = false         // Nam / Nữ: nothing in the hands (the story before they find their guns; explore.js: bare)
     } = opts;
 
@@ -213,9 +214,10 @@
     let addChargeGleam = false;
     let flashRow = aimRow;
 
-    if (bare && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
+    if ((bare || reach) && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
       // Empty hands: the running rows, and one row of standing figures (S, SE, SW, N). Rolled up there is no gun to be seen either.
-      if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
+      if (reach) { spec = cfg.taykhong; row = 9; col = ({thang: 0, keo: 1, cao: 2}[reach] ?? 0) + (reachLeft ? 3 : 0); }   // an arm out to somebody (tale.js: grip)
+      else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
         spec = cfg.roll4dir; row = Math.round((Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg) / 90) & 3;
         col = 1 + Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6) % 3;
       } else {

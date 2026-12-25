@@ -82,9 +82,9 @@
       "taykhong": {
         "file": "nam-sung-luc-tay-khong.png",
         "w": 336,
-        "h": 432,
+        "h": 480,
         "cols": 6,
-        "rows": 9,
+        "rows": 10,
         "cellW": 56,
         "cellH": 48,
         "anchor": [
@@ -100,7 +100,8 @@
           "SW",
           "W",
           "NW",
-          "yen"
+          "yen",
+          "voi"
         ]
       }
     },
@@ -197,9 +198,9 @@
       "taykhong": {
         "file": "nu-tieu-lien-tay-khong.png",
         "w": 336,
-        "h": 432,
+        "h": 480,
         "cols": 6,
-        "rows": 9,
+        "rows": 10,
         "cellW": 56,
         "cellH": 48,
         "anchor": [
@@ -215,7 +216,8 @@
           "SW",
           "W",
           "NW",
-          "yen"
+          "yen",
+          "voi"
         ]
       }
     },

@@ -44,7 +44,30 @@ Cả đội cùng một dấu chỉ hợp cho khoảnh khắc đầu. Sau đó m
 
 **Ai đang nói thì người đó phải ở trong hình.** Trước mỗi câu của người trong truyện, hỏi: người đó đang đứng ở phòng nào, có ai che không, máy quay (`t.v.look`) có đang nhìn tới không. Nói về bức tường thì máy quay phải thấy bức tường. Câu "mọi người lại đây" thì mọi người phải đi lại thật (cảnh chụp hình cuối Chuyến Bay 07).
 
-## 5. Chụp lại mọi câu
+## 5. Người chơi chọn làm gì thì phải thấy mình làm việc đó
+
+Chủ dự án, về câu "Níu áo ông ấy lại": "phải có cảnh nhân vật chính lao tới níu nữa chứ, trên khung hình đang đứng yên chỉ có trò chuyện". Câu trả lời nào là một **động tác** (níu, bịt miệng, nắm tay, che mắt) thì diễn động tác đó trước, rồi người kia mới nói. Câu trả lời là lời nói thì nhân vật cũng phải đi lại gần người mình nói với.
+
+| Hàm trong `dist/tale.js` | Làm gì |
+| --- | --- |
+| `t.beside(h, f, xa, thấp)` | Chỗ đứng cạnh `f`, phía `h` đang ở |
+| `yield* t.run(h, x, y, tốc)` | Nhân vật tự chạy tới đó, tới nơi thì đứng yên chờ |
+| `t.grip(h, kiểu, ai)` | Đưa tay ra: `niu` kéo áo, `nam` nắm tay, `cao` đưa tay lên mặt, `cam` nhìn món đồ vừa lấy được |
+| `t.shove(h, dx, dy)` | Bị hất ngược ra |
+| `t.let(h)` | Buông ra. **Luôn phải gọi**, không thì người chơi không đi được |
+| `t.closeUp(chỗ, z)`, `t.backOff()` | Máy quay lại gần 1,3–1,6 lần, rồi trả về. Người bật "giảm chuyển động" thì máy quay không phóng |
+
+- Một động tác đủ bốn nhịp: chạy tới, chụp lấy, giằng co **trong lúc** người kia đang nói, rồi kết quả (tuột tay, ngã ra, cầm được món gì). Mẫu: `NIU` trong `dist/bus.js`, `NAMTAY` và `TAT1` trong `dist/ward.js`.
+- Người bị kéo cũng phải diễn: `f.act = 'giang'`, `f.pull = 1` hoặc `-1`.
+- Đồng đội máy cũng chạy tới, đứng cách một bước, không đứng chồng lên ai.
+- Đừng để chuyện xảy ra ở phần dưới của phòng: khung thoại nằm ở đó và che mất.
+- Quay lại mà xem, đừng đoán. Công cụ này chơi tới đúng câu, chọn một câu trả lời rồi chụp liên tục khoảng bảy tấm mỗi giây:
+
+```bash
+NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-staging/scripts/film.cjs <thư mục> 1 red "kéo cần mở cửa" 0 8
+```
+
+## 6. Chụp lại mọi câu
 
 ```bash
 node bundle.cjs releases/Tank-Rush.html

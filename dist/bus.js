@@ -207,6 +207,17 @@
   // Something happens after a while, whatever anybody does. The clock stands still while people talk.
   function* WAIT(t, h, secs, flag) { for (let k = 0; k < secs && !h.has(flag); k += h.busy ? 0 : t.dt) yield; h.set(flag); }
 
+  // Across the bus and on to his coat, just as he turns to the open door. He strains to get out, is pulled back, and tears himself loose.
+  function* NIU(t, h, f) {
+    const d = t.d, me = t.me, q = t.beside(me, f, 31, 5); t.bag.giu = 1; f.act = 'dung'; f.look = 'sau'; f.a = -Math.PI / 2; t.also(function* () { yield* t.wait(0.15); f.to = {x: f.x, y: f.y - 7}; f.pace = 40; }());
+    const o = d.heroes.find(p => p !== me && p.bot && p.alive); if (o) t.also(t.run(o, q.x + (q.x < f.x ? -12 : 12), q.y + 50, 250));   // the other one comes running too, a step behind
+    t.closeUp({x: f.x - (me.x < f.x ? 16 : -16), y: f.y + 20}); yield* t.run(me, q.x, q.y, 330); f.to = null; f.look = undefined; f.a = -Math.PI / 2; f.pull = me.x < f.x ? 1 : -1; f.act = 'giang'; f.pace = 130; t.grip(me, 'niu', f); d.e.emit('niuao', me, -1); t.emote('giat', f, 1); feel(t, 'giat', 1.2); yield* t.wait(1.7);
+    d.e.emit('niuao', me, -1); yield* t.say('cavat', 'Buông ra! Áo này tôi mặc đi họp đó.'); yield* t.wait(0.9);
+    // One hard pull: he is free, and whoever held him sits down two steps further back with what came off in the hand.
+    f.act = 'dung'; f.a = Math.PI / 2; d.e.emit('xeao', me, -1); t.shove(me, -f.pull * 40, 14); yield* t.until(() => !me.hop, 1); d.e.emit('ngado', me, -1); t.emote('giat', me, 1); yield* t.wait(0.9); t.let(me);
+    h.give('kepcavat', me, true); t.grip(me, 'cam'); yield* t.wait(0.5); yield* t.say('toi', 'Ông ấy giật mạnh quá. Cái kẹp cà vạt đứt ra, nằm lại trong tay mình.'); t.let(me); if (o) t.let(o); t.v.look = {x: f.x, y: f.y + 30}; yield* t.wait(0.3);
+  }
+
   // He has read the sign. He has a meeting at eight.
   function* CAVAT(t, h) {
     const d = t.d, f = who(t, 'cavat'), p = h.pt('xe', 13, 0.7); t.goal(''); f.act = 'dung'; yield* t.walk(f, p.x, p.y, 96); f.a = Math.PI / 2; t.v.look = {x: p.x, y: p.y + 30}; yield* t.wait(0.4);
@@ -217,9 +228,10 @@
     else yield* talk(t, [['toi', 'Khoan đã chú. Mình chưa biết ngoài đó có gì mà.'], ['cavat', 'Có đường, có cột điện. Vậy là đủ rồi.']]);
     d.e.emit('keotu', p, -1); yield* t.wait(0.5); h.set('cuamo'); d.e.emit('mocua', p, -1); feel(t, 'giat', 1.2); yield* t.wait(0.8);
     const k = yield* t.ask('toi', 'Ông ấy kéo cần mở cửa rồi. Làm gì bây giờ?', ['Níu áo ông ấy lại', 'Kêu ông ấy nghĩ lại đi', 'Để ông ấy tự quyết định'], 7);
-    if (k === 0) { t.bag.giu = 1; t.emote('giat', f, 1); yield* t.say('cavat', 'Buông ra! Áo này tôi mặc đi họp đó.'); h.give('kepcavat', t.me, true); yield* t.say('toi', 'Ông ấy giật mạnh quá. Cái kẹp cà vạt đứt ra, nằm lại trong tay mình.'); }
-    else if (k === 1) yield* talk(t, [['toi', 'Chú chờ tới trạm rồi hẵng xuống, có được không?'], ['cavat', 'Tám giờ là tám giờ. Không ai chờ tôi hết.']]);
-    else yield* t.say('cavat', 'Vậy đi. Ai sợ thì cứ ngồi lại.');
+    if (k === 0) yield* NIU(t, h, f);
+    else if (k === 1) { const q = t.beside(t.me, f, 46, 8); yield* t.run(t.me, q.x, q.y); t.let(t.me); }
+    if (k === 1) yield* talk(t, [['toi', 'Chú chờ tới trạm rồi hẵng xuống, có được không?'], ['cavat', 'Tám giờ là tám giờ. Không ai chờ tôi hết.']]);
+    if (k === 2) yield* t.say('cavat', 'Vậy đi. Ai sợ thì cứ ngồi lại.');
     f.to = {x: p.x, y: p.y - 40}; yield* t.wait(0.5); t.gone(f, true); yield* t.wait(0.9); h.clear('cuamo'); d.e.emit('dongcua', p, -1); t.v.look = null; yield* t.wait(0.8); for (let k = 0; k < 3; k++) { d.e.emit('buocxa', p, -1); yield* t.wait(0.4); }
     yield* t.say('cavatn', 'Thấy chưa? Có chết chóc gì đâu. Đường đi đàng hoàng.'); yield* t.wait(1.4); d.e.emit('goixa', p, -1); yield* t.wait(1.5); yield* t.say('ut', 'Ngoài sương có tiếng phụ nữ gọi ai đó.'); yield* t.wait(0.8);
     yield* t.say('cavatn', 'Em hả? Anh đang họp mà.'); h.set('dentat'); d.e.emit('dentat', t.me, -1); yield* t.wait(1.5); h.clear('dentat', 'cham'); d.e.emit('xechay', t.me, -1); feel(t, 'im', 1.8); yield* t.wait(1.2);
@@ -230,7 +242,9 @@
   function* COT(t, h) {
     const d = t.d, p = h.pt('xe', 14.6, 1.8); yield* t.say('khoa', 'Phía trước có cái gì treo trên cột điện kìa.'); t.v.look = {x: p.x, y: p.y}; yield* t.wait(1.2); t.emote('hoi', [t.me], 1); yield* t.wait(0.7);
     yield* t.look('cotdien', 'toi', 'Trên cột điện có người. Người đó đeo cà vạt.', 'Mấy cột phía sau cũng có người nữa. Cột nào cũng có.'); d.e.emit('batgap', t.me, -1); yield* t.look('matkinh', 'toi', 'Là ông lúc nãy. Tay ông ấy vẫn còn xách cái cặp.'); feel(t, 'giat', 1.5); t.emote('giat', undefined, 1.2); d.e.emit('ngado', t.me, -1); yield* t.wait(1); t.v.look = null;
-    yield* talk(t, [['hanh', 'Không phải đâu! Anh ấy mới nói chuyện với tụi mình đây mà!'], ['anh', 'Út, quay mặt lại đây. Đừng nhìn ra đó nữa.'], ['thanh', 'Xe mình chạy thẳng từ nãy tới giờ. Sao ổng lại ở phía trước được?'], ['banam', 'Bà nói rồi mà không ai nghe. Ban đêm có ai kêu thì đừng có thưa.']]);
+    // He is beside her at once, with a hand over her eyes.
+    const A = hero(t, 'anh'), U = hero(t, 'ut'), by = t.beside(A, U, 18, 3); yield* t.say('hanh', 'Không phải đâu! Anh ấy mới nói chuyện với tụi mình đây mà!'); t.pin(U, 12); t.closeUp({x: U.x, y: U.y + 10}, 1.5); yield* t.run(A, by.x, by.y, 300); t.grip(A, 'cao', U); yield* t.wait(0.3);
+    yield* t.say('anh', 'Út, quay mặt lại đây. Đừng nhìn ra đó nữa.'); yield* t.wait(1.1); t.let(A); t.let(U); t.backOff(); yield* talk(t, [['thanh', 'Xe mình chạy thẳng từ nãy tới giờ. Sao ổng lại ở phía trước được?'], ['banam', 'Bà nói rồi mà không ai nghe. Ban đêm có ai kêu thì đừng có thưa.']]);
     if (h.got('kepcavat')) yield* t.say('toi', 'Cái kẹp cà vạt của ông ấy vẫn còn trong tay mình.');
     for (const f of all(t)) if (!['men', 'thanh'].includes(f.kind)) f.act = 'so'; feel(t, 'run', 6); yield* talk(t, [['hka', 'Tôi không muốn chết trên cái xe này! Có ai cứu tôi không?'], ['thanh', 'Phải có người nghe thấy mình chứ. Mở hết cửa sổ ra, la lên!']]);
     // The one time she raises her voice. What stands outside may lean against the glass: it cannot come in by itself.

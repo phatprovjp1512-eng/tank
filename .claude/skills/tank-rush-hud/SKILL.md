@@ -55,7 +55,7 @@ Mọi cỡ tính theo `--b` trong `#battle.pad`, nhân `--size` của người c
 6. Mỗi nút nhớ `pointerId` của mình. Mọi trạng thái giữ mới phải được xoá trong `release()` (mất màn hình, mở bản đồ, tạm dừng).
 7. Đừng đo trang (`getBoundingClientRect`) mỗi khung. Nút bản đồ chỉ đo khi `minimapRect` đổi.
 8. **Ô việc của chuyến có truyện** (`trek-art.js`): việc đang làm, dòng vì sao, nhãn VIỆC MỚI khi vừa đổi. Mọi thứ khác ở giữa trên (đếm ngược, bảng tên vùng, câu nhắc trùm) đứng dưới `this.goalEnd`, không đứng ở số cố định.
-9. **Giấy "Ghi vào sổ"**: máy tính trượt từ trái, điện thoại từ phải và nằm dưới bản đồ nhỏ. Nút cuốn sổ (`#book`, phím J) chỉ hiện trong chuyến có truyện và nhấp nháy khi có manh mối mới; trên điện thoại nó nằm dưới nút tạm dừng.
+9. **Không có giấy "Ghi vào sổ"**: chủ dự án bảo bỏ, vì nó che cảnh đang diễn. Có manh mối mới thì chỉ nút cuốn sổ nhấp nháy (`taleNotes`). Nút cuốn sổ (`#book`, phím J) chỉ hiện trong chuyến có truyện; trên điện thoại nó nằm dưới nút tạm dừng.
 
 ## 4. Thanh chiêu: `slots(s, player)`
 

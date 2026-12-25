@@ -32,7 +32,7 @@
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.cast = null;        // who the heroes are, by hero, in a story that is about them (the opening): {red: 'anh', green: 'ut'}
       this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], naps: [], plates: null, title: '', extra: [], left: 0,
-        why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: ''};
+        why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: '', acts: []};
       this.whose = new WeakMap(); this.mouth = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
     }
@@ -142,6 +142,26 @@
       for (const h of [who].flat().filter(Boolean)) { const i = this.s.players.indexOf(h); if (i < 0) { h.emo = k; h.emoT = secs; continue; } this.v.emos = this.v.emos.filter(q => q.i !== i); if (h.alive) this.v.emos.push({i, k, n: ++this.said, t: secs}); }
       this.e.emit?.('camxuc', [who].flat().find(Boolean) || this.me, 0, k);
     }
+    // ---- The heroes act too, not only the people of the story: whoever is told to do something is seen doing it.
+    // While they are led they cannot walk off: they are held where the story has them (hop, as on a pad, never lifted).
+    pin(h, secs = 20) { h.dash = null; h.hop = {t: 0, d: secs, x0: h.x, y0: h.y, x1: h.x, y1: h.y, high: 0, lift: 0, soft: 1}; }
+    // Runs up to a place, round whatever stands in the way.
+    *run(h, x, y, pace = 270) {
+      const legs = {p: h, r: 14, wayTime: 0}, to = {x, y}; let u = 0;
+      for (; u < 4 && gap(h, to) > Math.max(5, pace * this.dt); u += this.dt) { const a = this.d?.way && gap(h, to) > 60 ? this.d.way(legs, to) : Math.atan2(y - h.y, x - h.x); h.x += Math.cos(a) * pace * this.dt; h.y += Math.sin(a) * pace * this.dt; this.pin(h); yield; }
+      h.x = x; h.y = y; this.pin(h);
+    }
+    // Beside somebody, on the side one comes from, if there is room.
+    beside(h, f, far = 30, low = 4) { const s = h.x < f.x ? -1 : 1, l = [s, -s].map(k => ({x: f.x + k * far, y: f.y + low})); return l.find(q => !this.d || this.d.free(q.x, q.y)) || l[0]; }
+    // An arm out to somebody: 'niu' tugs at their coat, 'nam' takes their hand, 'cao' reaches up to their face. 'cam': looks at what is in the hand.
+    // to: somebody who plays, or one of the people. Until let(h).
+    grip(h, k, to = null) { const i = this.s.players.indexOf(h), j = this.s.players.indexOf(to); this.v.acts = [...this.v.acts.filter(q => q.i !== i), {i, k, to: to ? j < 0 ? to.kind : String(j) : '', l: to ? to.x < h.x : false}]; this.pin(h); }
+    let(h) { const i = this.s.players.indexOf(h); this.v.acts = this.v.acts.filter(q => q.i !== i); h.hop = null; }
+    // Thrown back: they land a little way off, on their feet.
+    shove(h, dx, dy) { this.let(h); const q = this.d?.closest({x: h.x + dx, y: h.y + dy}) || {x: h.x + dx, y: h.y + dy}; this.v.acts.push({i: this.s.players.indexOf(h), k: 'nga', to: '', l: dx > 0}); h.hop = {t: 0, d: 0.34, x0: h.x, y0: h.y, x1: q.x, y1: q.y, high: 14, lift: 0, soft: 1}; }
+    // The picture goes to a place, and closer to it (z), so that what somebody does there can be seen. backOff(): back to whoever plays.
+    closeUp(q, z = 1.6) { this.v.look = {x: q.x, y: q.y, z}; }
+    backOff() { this.v.look = null; }
     calm() { this.v.emos = []; for (const f of this.v.folk) f.emo = ''; }
     heads(dt) {
       const v = this.v; if (v.pops.length && v.pops.some(q => (q.t -= dt) <= 0)) v.pops = v.pops.filter(q => q.t > 0);
@@ -149,7 +169,7 @@
       for (const f of v.folk) if (f.emo && (f.emoT -= dt) <= 0) f.emo = '';
     }
     // What to do now, and where: marks are things with x and y (they may move).
-    goal(text, ...marks) { this.v.goal = this.fill(text); if (!text) this.v.why = ''; this.v.marks = marks.flat().filter(Boolean); if (this.v.goal !== this.told) { this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
+    goal(text, ...marks) { this.v.goal = this.fill(text); if (!text) this.v.why = ''; this.v.marks = marks.flat().filter(Boolean); if (this.v.goal && this.v.goal !== this.told) { this.told = this.v.goal; this.e.emit?.('viecmoi', this.me, 0); } }
     // Why one does it. Nobody should have to guess what a job is for: it stands under the goal until the next one.
     why(text) { this.v.why = this.fill(text); }
     note(text) { this.v.note = this.fill(text); }

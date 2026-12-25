@@ -23,7 +23,7 @@ function within(part) {
 // From one end of a part to the other. lean: which answer is given to a question that has no right one.
 const beds = {}; { const P = Explore.House.prototype, bed = P.bed; P.bed = function (why) { beds[why] = (beds[why] || 0) + 1; return bed.call(this, why); }; }
 function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip = 0, nosy = false} = {}) {
-  const {e, t, d} = start(part, bag, crew), s = e.state, seen = new Map(); let clock = 0, n = -1, words = 0, last = '', aim = '', since = 0, looks = false;
+  const {e, t, d} = start(part, bag, crew), s = e.state, seen = new Map(); let clock = 0, n = -1, words = 0, last = '', aim = '', since = 0, looks = false, stood = 0; const deeds = {}, from = d.heroes.map(p => ({x: p.x, y: p.y}));
   while (!t.v.onto && s.phase !== 'end' && clock < 2400) {
     if (t.leans !== lean) { t.leans = t.lean = lean; t.slip = slip; }
     if (nosy && t.house && !looks) { looks = true; require('./to-mo.cjs')(t.house); }   // looks into everything before it does what has to be done
@@ -32,9 +32,14 @@ function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip 
     for (const q of t.v.pops) if (q.n > n) { n = q.n; words += q.text.split(/\s+/).length; seen.set(q.text, 'pop'); if (!quiet) log('      (' + q.text + ')'); }
     if (t.v.goal !== last) { last = t.v.goal; if (!quiet) log(Math.round(clock) + 's ▸ ' + last + ' — ' + t.v.why); }
     if (h) { const nx = h.next(), k = nx ? nx.q?.id || nx.D?.id || nx.room : ''; if (k !== aim) { if (!quiet) log(Math.round(clock) + 's   → ' + k + ' (' + h.room() + ')'); aim = k; since = clock; } assert.ok(clock - since < 240, 'stuck at ' + k + ' in ' + h.room() + (h.lost ? ', no way there' : '') + ' busy ' + h.busy + ' lock ' + h.lock + ' ' + [...h.f].join()); }
+    // What a hero does with their own hands (tale.js: run, grip): they went there first, and are free to walk again afterwards.
+    d.heroes.forEach((p, i) => { if (!p.hop) from[i] = {x: p.x, y: p.y}; });
+    for (const q of t.v.acts) { const i = d.heroes.indexOf(s.players[q.i]); deeds[q.k] ??= Math.round(Math.hypot(d.heroes[i].x - from[i].x, d.heroes[i].y - from[i].y)); }
+    stood = !t.held && d.heroes.some(p => p.hop && p.hop.d >= 12) ? stood + 1 / 30 : 0; assert.ok(stood < 12, 'a hero is held fast for ' + Math.round(stood) + ' s in part ' + part + ', after "' + [...seen.keys()].pop() + '"');
     if (stop && stop(t, h, clock)) break;
   }
-  return {e, t, d, clock, words, seen};
+  if (!stop) assert.deepEqual(t.v.acts, [], 'hands still held at the end of part ' + part);
+  return {e, t, d, clock, words, seen, deeds};
 }
 // Every place where one may stop and come back: the bag as it is written then, and the rest of the part from there.
 function cuts(part, crew) {
@@ -53,7 +58,9 @@ if (require.main === module) {
     if (only && +only !== part || only === 'lien' || !Tale.SCRIPTS['mo' + part]) continue; within(part);
     for (const crew of [['red', 'green'], ['green', 'red']]) for (const lean of [0, 1, 2]) {
       const r = play(part, {crew, lean, quiet: lean > 0 || crew[0] === 'green'}); through(r, part, crew[0] + ' ' + lean);
-      ok('part ' + part + ', ' + crew[0] + ' leads, answer ' + lean + ': ' + Math.round(r.clock) + ' s, ' + r.words + ' words, clues ' + (r.t.v.known || r.t.known || '') + ', ' + JSON.stringify({...r.t.bag, x: ''}).replace(/"m_\w+":1,?/g, ''));
+      // (part 2, what is done about Chị Hạnh: the machine picks that one itself)
+      const did = {1: [['niu', 'cam', 'cao'], ['cao'], ['cao']], 2: [[], [], ['nam']], 3: [[], [], []]}[part][lean]; for (const k of did) assert.ok(k in r.deeds, 'part ' + part + ', ' + crew[0] + ', answer ' + lean + ': nobody is seen doing "' + k + '", only ' + JSON.stringify(r.deeds)); if (part === 1 && !lean) assert.ok(r.deeds.niu > 40, 'took hold of the coat without running up: ' + r.deeds.niu);
+      ok('part ' + part + ', ' + crew[0] + ' leads, answer ' + lean + ': ' + Math.round(r.clock) + ' s, ' + r.words + ' words, hands ' + (Object.keys(r.deeds).join() || '-') + ', clues ' + (r.t.v.known || r.t.known || '') + ', ' + JSON.stringify({...r.t.bag, x: ''}).replace(/"m_\w+":1,?/g, ''));
     }
     { let secs = 0, n = 0; for (const crew of [['red', 'green'], ['green', 'red']]) for (const lean of [0, 1, 2]) { const r = play(part, {crew, lean, quiet: true, nosy: true, bag: part > 1 ? {giu: 1, x: 'i_kepcavat'} : {}}); through(r, part, crew[0] + ' looking into everything ' + lean); secs += r.clock; n++; } ok('part ' + part + ', looking into everything: ' + n + ' times through, ' + Math.round(secs / n) + ' s each'); }
     // With wrong answers, alone, and taken up again wherever one may have stopped.

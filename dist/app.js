@@ -283,6 +283,8 @@ function sound(type){
     case 'rotnuoc':for(let k=0;k<7;k++)tone(420+k*60+Math.random()*80,700+k*60,.06,.022,k*.07,'sine');hiss(1600,2600,.6,.03);break;
     case 'caycua':tone(140,360,.5,.05,0,'sawtooth');hiss(400,1700,.45,.07);tone(120,50,.24,.12,.5,'square');hiss(3000,400,.3,.12,.5);break;
     case 'maykhau':for(let k=0;k<12;k++){tone(300,240,.02,.03,k*.07,'square');hiss(2400,1800,.02,.03,k*.07+.03)}break;
+    case 'niuao':hiss(1500,700,.1,.09);tone(150,95,.1,.08,0,'sine');hiss(2400,1300,.22,.045,.1);break;   // a hand closes on a coat
+    case 'xeao':hiss(3400,900,.2,.11);for(let k=0;k<6;k++)hiss(2800-k*240,1700,.03,.05,k*.032);tone(1760,2640,.1,.03,.2,'triangle');tone(170,60,.2,.1,.06,'sine');break;   // it is torn out of it, and something small of metal rings
     case 'keotu':hiss(300,480,.8,.08);tone(92,80,.8,.05,0,'sawtooth');hiss(900,300,.14,.08,.8);break;
     case 'xihoi':hiss(5200,3600,.9,.08);hiss(2600,1600,.7,.04,.1);break;
     case 'khanrot':hiss(1200,300,.16,.1);tone(240,110,.1,.05,0,'sine');break;

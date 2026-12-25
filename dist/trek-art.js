@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const {canvas, once, glyph, sheetOf, INK, T, TAU, clamp, BITS} = Arena.dungeonKit, {base, goods, piece, flame, COLD, awake, night, boxAt} = HuntArt, {ACT, MOBS} = Dungeon, P = Arena.prototype, hunt = {};
-for (const k of ['dungeonStart', 'dungeonFocus', 'dungeonGround', 'dungeonActors', 'dungeonLight', 'dungeonHud', 'dungeonArrows', 'dungeonBurst', 'dungeonMob', 'tank']) hunt[k] = P[k];
+for (const k of ['dungeonStart', 'dungeonZoom', 'dungeonFocus', 'dungeonGround', 'dungeonActors', 'dungeonLight', 'dungeonHud', 'dungeonArrows', 'dungeonBurst', 'dungeonMob', 'tank']) hunt[k] = P[k];
 const rnd = (x, y, s = 0) => { let h = (Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177)) | 0; h = Math.imul(h ^ h >>> 15, 2246822519); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 // A story in parts: the rank it turned out to have, once it has (saga.js: reveal).
 const rankOf = s => Quests.RANKS[s.tale?.rank || Quests.get(s.dg?.hunt?.quest || s.tale?.quest)?.rank] || Quests.RANKS.B;
@@ -67,7 +67,7 @@ const ACTS = {dung: [0, 2, 1.4], di: [2, 6, 10], lam: [8, 4, 5], vui: [12, 2, 4]
 const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look = f.look || (act === 'di' ? (x > .5 ? 'ben' : Math.sin(a) < 0 ? 'sau' : '') : ''); return look === 'ben' ? SIDE : look === 'sau' ? REAR : ACTS; };
 // One picture of somebody, their feet at (0, 0). Returns how tall they are.
 function person(c, f, t) {
-  const cast = window.SpriteSheets?.manifest.characters, act = f.act || 'dung';
+  const cast = window.SpriteSheets?.manifest.characters, act = f.act === 'giang' ? 'di' : f.act || 'dung';
   if (f.sheet === 'h' && act === 'ngoi') return seatedHero(c, f, t);
   if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
@@ -145,6 +145,7 @@ const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe',
 Object.assign(P, {
   dungeonStart(s) { hunt.dungeonStart.call(this, s); if (s.dg.hunt?.trek) { this.goalAt = 0; this.goalText = ''; this.noteAt = 0; } this.headAt = null; if (this.rim) this.rim.key = ''; },
   propOff(p, s) { const sh = s.dg.trek?.ships.length ? s.dg.trek.ships.find(q => p.y / T < q.y1 + 1 && p.y / T >= q.y0) : null, sp = sh || s.plan.ships?.find(q => p.y / T < q.y1 + 1 && p.y / T >= q.y0); return !sp || sp.k === 'khach' ? [0, 0] : sp.on === false ? null : shipAt(sp, this.artTime || 0); },
+  dungeonZoom(s) { return hunt.dungeonZoom.call(this, s) * (this.reduced ? 1 : s.tale?.look?.z || 1); },   // closer while somebody does something with their hands (tale.js: closeUp)
   dungeonFocus(s, target) { const q = s.tale?.look; return q ? {x: q.x, y: q.y} : hunt.dungeonFocus.call(this, s, target); },
 
   // ---- Flat on the ground
@@ -189,6 +190,7 @@ Object.assign(P, {
     this.taleGround(s, t, inView); const put = (x, y, pad, draw) => { if (inView(x, y, pad)) row.push([y, draw]); };
     for (const q of s.tale.things || []) this.trekThing(q, s, t, put, this.reduced);
     for (const f of s.tale.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, s.players[me]));
+    this.taleGrips(s, t, put);
     this.touched(s, me, t, row);
   },
   // ---- What is in reach lights up: a yellow line round the thing itself, the way small adventure games do it, and
@@ -229,6 +231,7 @@ Object.assign(P, {
     for (const w of s.walls) if (w.k === 'h') this.trekBlock(w, s, t, put);
     for (const w of tr.wards) put(w.x, w.y + (w.wide ? w.tall / 2 : w.r * .7) + 1, 200, () => { const top = w.wide ? w.tall / 2 + 74 : w.id === 'dinh' ? 150 : w.id === 'kem' ? 124 : w.id === 'man' ? 62 : 108, f = clamp(w.hp / w.max, 0, 1), W = w.id === 'man' ? 52 : 96, X = Math.round(w.x - W / 2), Y = Math.round(w.y - top); c.fillStyle = INK; c.fillRect(X - 3, Y - 3, W + 6, 12); c.fillStyle = w.hurt > 0 ? '#ffffff' : '#3a3457'; c.fillRect(X - 1, Y - 1, W + 2, 8); c.fillStyle = f > .5 ? '#5fd35a' : f > .25 ? '#ffcf40' : '#ff5a4a'; c.fillRect(X, Y, Math.round(W * f), 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(X, Y, Math.round(W * f), 2); this.outlined(w.name, w.x, Y - 6, '#f6eccb', 11); });
     for (const f of s.tale?.folk || []) if (!f.hide) put(f.x, f.y + 12, 90, () => this.trekFolk(f, t, meP));
+    this.taleGrips(s, t, put);
     this.touched(s, me, t, add);
     const had = this.trekMix; this.trekMix = add;
     // The gate home and everybody else, in the order they stand.
@@ -303,7 +306,9 @@ Object.assign(P, {
   trekFolk(f, t, meP) {
     const c = this.ctx, up = f.jump > 0 ? Math.sin(clamp(f.jump / (f.leap || .35), 0, 1) * Math.PI) * (f.leap ? 90 : 16) : 0;
     if (f.act !== 'nam') { c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill(); }
-    c.save(); c.translate(Math.round(f.x), Math.round(f.y + 14 - up)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
+    // Held by the coat, and straining to get away (act 'giang'): which way he is dragged is told by where the one who holds him stands (acts: niu), on every screen alike.
+    const d = f.act === 'giang' ? this.tug(t) : 0, side = d && this.s?.tale?.acts?.find(q => q.k === 'niu' && q.to === f.kind)?.l ? -1 : 1;
+    c.save(); c.translate(Math.round(f.x + d * 3 * side), Math.round(f.y + 14 - up - d * 4)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
     empty = !!globalThis.Explore?.bare(this.s?.tale); const tall = person(c, f, (f.t || 0) + t); empty = false;
     if (f.tied) { const b = boxAt(c, 0, 0); for (const y of [-34, -26, -18]) { b(INK, -25, y - 1, 50, 6); b('#e4c396', -24, y, 48, 4); b('#a07048', -24, y + 3, 48, 1); } }
     c.restore();
@@ -396,6 +401,28 @@ Object.assign(P, {
     if (big) this.bossExtra(p, tr, {top: 46, zoom: 1}, Math.round(p.x), foot, lift, t, dt);
     else if (p.hp < p.maxHp && p.act !== ACT.rise) { const y = foot - 60 - Math.round(lift); c.fillStyle = INK; c.fillRect(p.x - 16, y - 1, 32, 5); c.fillStyle = '#c08bff'; c.fillRect(p.x - 15, y, Math.max(1, Math.round(30 * p.hp / p.maxHp)), 3); }
   },
+  // ---- One holds on to another (tale.js: grip)
+  // The tug between them, -1…1: the other strains away, is let have a step, and is pulled back hard. It goes on while a line is read.
+  tug(t) { if (this.reduced) return 0; const u = t % 1.15 / 1.15; return u < .6 ? -1 + 2 * Math.sin(u / .6 * Math.PI / 2) : 1 - 2 * Math.min(1, (u - .6) / .16) + Math.sin(Math.max(0, u - .76) * 40) * .16; },
+  gripOf(i, t) {
+    const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam') return null; const w = q.l ? -1 : 1;
+    if (q.k !== 'niu') return {l: q.l, pose: q.k === 'cao' ? 'cao' : q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
+    const d = this.tug(t); return {l: q.l, pose: t % 1.15 / 1.15 < .6 ? 'thang' : 'keo', x: Math.round(d * 3 * w), y: Math.round(-d * 2)};
+  },
+  // What is stretched between the two, the dust under the feet that slide, and what somebody looks at in their hand.
+  taleGrips(s, t, put) {
+    for (const q of s.tale?.acts || []) {
+      const p = s.players[q.i]; if (!p) continue; const c = this.ctx, w = q.l ? -1 : 1;
+      if (q.k === 'niu') { const f = s.tale.folk.find(o => o.kind === q.to), g = this.gripOf(q.i, t); if (!f) continue; put(p.x, Math.max(p.y, f.y) + 30, 90, () => {
+        const d = this.tug(t), x = Math.round(p.x + w * (g.pose === 'keo' ? 7 : 11) + g.x), y = Math.round(p.y - 1 + g.y), X = Math.round(f.x - w * 7 + d * 3 * w), Y = Math.round(f.y - 6 - d * 4), n = Math.max(3, Math.ceil(Math.abs(X - x) / 2));
+        for (const [grow, tone] of [[2, INK], [0, '#2b3a78']]) { c.fillStyle = tone; for (let k = 0; k <= n; k++) { const u = k / n, h = 4 + u * 9 + grow * 2; c.fillRect(Math.round(x + (X - x) * u) - 1 - grow / 2, Math.round(y + (Y - y) * u - h / 2 + u * 3), 3 + grow, Math.round(h)); } }
+        c.fillStyle = '#5570bd'; for (let k = 1; k < n; k++) c.fillRect(Math.round(x + (X - x) * k / n) - 1, Math.round(y + (Y - y) * k / n - 1 - k / n * 2), 3, 1);   // a fold drawn tight
+        const b = boxAt(c, x, y); b(INK, -4, -3, 8, 7); b(p.tankId === 'green' ? '#fdf0de' : '#ffd9a4', -3, -2, 6, 5); b(p.tankId === 'green' ? '#e9c8bc' : '#cf9a7c', -3, 1, 6, 2);
+        if (!this.reduced) for (const [ox, oy, back] of [[p.x, p.y + 15, w], [f.x, f.y + 14, w]]) for (let k = 0; k < 3; k++) { const u = (t * 2.2 + k / 3) % 1; c.globalAlpha = (1 - u) * .7; c.fillStyle = k % 2 ? '#cfc4b4' : '#9c9088'; const r = 2 + u * 4; c.fillRect(Math.round(ox - back * (4 + u * 14) + (k - 1) * 3), Math.round(oy - u * 5), r, r); c.globalAlpha = 1; }
+      }); }
+      if (q.k === 'cam') put(p.x, p.y + 40, 90, () => { const y = Math.round(p.y - 47 + (this.reduced ? 0 : Math.sin(t * 3) * 1.5)), b = boxAt(c, Math.round(p.x), y), g = t * .8 % 1; b(INK, -13, -4, 26, 9); b('#c98a1e', -11, -2, 22, 5); b('#ffcf40', -11, -2, 22, 3); b('#fff3b8', -11, -2, 22, 1); b(INK, 6, 3, 7, 5); b('#c98a1e', 7, 2, 5, 4); if (g < .4) { b('#ffffff', -10 + g * 46, -3, 3, 7); } });
+    }
+  },
   // A hero in the air after a bounce.
   tank(p, i, ...a) {
     // Trembling, or shaking with sobs: from the feet up, never the feet themselves.
@@ -447,9 +474,9 @@ Object.assign(P, {
   taleHud(s, me, t, dt) {
     this.goalEnd = 0; const v = s.tale; if (!v || s.phase !== 'play' || s.dg?.intro || !s.dg && s.players[me]?.air) return;
     const c = this.ctx, {x: TX, w: TW, y: TY} = this.top, chief = s.dg && s.players.some(p => p.alive && p.tankId === 'mob' && !p.mood && MOBS[p.kind]?.big), R = rankOf(s);
-    this.taleNotes(v, dt);
+    this.taleNotes(v);
     // The counter behind the dot may change; a new job is one whose words are new. It is only new once somebody can see it.
-    const stem = v.goal.split(' · ')[0]; if (!v.held && stem !== this.goalText) { this.goalText = stem; this.goalAt = 3.4; } if (!v.held) this.goalAt = Math.max(0, (this.goalAt || 0) - dt);
+    const stem = v.goal.split(' · ')[0]; if (!v.held && stem && stem !== this.goalText) { this.goalText = stem; this.goalAt = 3.4; } if (!v.held) this.goalAt = Math.max(0, (this.goalAt || 0) - dt);
     let y = TY + (chief ? 64 : s.dg?.hunt ? 6 : 34) + (v.goal && !v.held ? this.fit(12) + 5 : 0);   // the tag of a new job sits on top of the box
     if (v.goal && !v.held && !(s.party && !s.players[me]?.alive)) {
       // What to do in large, why in small, in one box. Long words get a second line rather than being cut off.
@@ -473,14 +500,10 @@ Object.assign(P, {
     for (const q of words) { const next = line ? line + ' ' + q : q; if (line && c.measureText(next).width > room || line && !all.length && c.measureText(line).width >= want) { all.push(line); line = q; } else line = next; }
     all.push(line); return all.slice(0, most);
   },
-  // Something new for the notebook (saga.js: find): its name and what it tells, in the corner, long enough to be read.
-  taleNotes(v, dt) {
-    const ids = v.known ? v.known.split(',') : [], was = this.known; this.known = ids; if (!was || was.quest !== v.quest) { this.known.quest = v.quest; this.notes = []; }
-    else { this.known.quest = v.quest; for (const id of ids) if (!was.includes(id)) { const q = (Saga.CLUES[v.quest] || []).find(o => o.id === id); if (q) { (this.notes ??= []).push({q, t: 0}); const el = document.getElementById('book'); if (el) { el.classList.remove('new'); el.offsetWidth; el.classList.add('new'); } } } }
-    const note = this.notes?.[0]; if (!note) return; note.t += dt; const last = this.notes.length > 1 ? 3.2 : 5.4; if (note.t > last) { this.notes.shift(); return; }
-    const c = this.ctx, tall = this.hudH > this.hudW, size = this.fit(13), tiny = this.fit(11.5), room = Math.min(tall ? this.hudW - 40 : 290, this.hudW * (tall ? .56 : .42)), name = this.taleLines(note.q.name, size, room - 20, 2), lines = this.taleLines(note.q.means, tiny, room - 20, 7), more = (name.length - 1) * (size + 3), h = size + 14 + more + lines.length * (tiny + 4) + 18, slide = clamp(Math.min(note.t * 4, (last - note.t) * 4), 0, 1), x = Math.round(this.pad || tall ? this.hudW - (room + 14) * slide : (room + 16) * slide - room), y = Math.round(tall ? Math.max(this.top.y + 112, (this.goalEnd || 0) + 8) : Math.max(this.top.y + (this.pad ? 100 : 74), (this.goalEnd || 0) + 6));   // a phone: under the corner map and the two buttons
-    c.fillStyle = INK; c.fillRect(x - 3, y - 3, room + 6, h + 6); c.fillStyle = '#f3e6c4'; c.fillRect(x, y, room, h); c.fillStyle = '#d8c494'; for (let k = y + size + more + 20; k < y + h - 4; k += tiny + 4) c.fillRect(x + 8, k + 2, room - 16, 1); c.fillStyle = '#b4452f'; c.fillRect(x, y, 4, h);
-    c.textAlign = 'left'; c.fillStyle = '#9a5a2a'; c.font = '900 ' + tiny + 'px VN, sans-serif'; c.fillText('Ghi vào sổ', x + 12, y + tiny + 4); c.fillStyle = '#2c1c18'; c.font = '900 ' + size + 'px VN, sans-serif'; name.forEach((l, k) => c.fillText(l, x + 12, y + tiny + size + 9 + k * (size + 3))); c.fillStyle = '#4c3a34'; c.font = '700 ' + tiny + 'px VN, sans-serif'; lines.forEach((l, k) => c.fillText(l, x + 12, y + tiny + size + more + 11 + (k + 1) * (tiny + 4)));
+  // Something new for the notebook (saga.js: find): the button of the book lights up, and nothing covers the picture.
+  taleNotes(v) {
+    const ids = v.known ? v.known.split(',') : [], was = this.known; this.known = ids; ids.quest = v.quest;
+    if (was?.quest === v.quest && ids.some(id => !was.includes(id))) { const el = document.getElementById('book'); if (el) { el.classList.remove('new'); el.offsetWidth; el.classList.add('new'); } }
   },
   dungeonArrows(s, me, t) {
     const tr = s.dg.hunt?.trek && s.dg.trek;

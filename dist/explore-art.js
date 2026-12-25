@@ -265,6 +265,8 @@ Object.assign(P, {
       case 'batgap': play('batgap'); say('!', '#ff5a48', 1, 66); shake(.5); return true;
       case 'gachlo': play('gachlo'); shake(.6); bits(22, ['#8a4a3a', '#ad5846', '#c8b08a'], 170, 30, 5, .8); return true;
       case 'cuoinho': case 'thangchay': case 'moket': case 'maykhau': case 'xihoi': case 'ngaykho': case 'keotu': case 'rotnuoc': play(type); if (type === 'xihoi') bits(16, ['#eef6ff', '#cfe0ea'], 120, 50, 6, .8); if (type === 'rotnuoc') bits(9, ['#86c8cc', '#c4ecdc'], 60, 30, 3, .5); if (type === 'keotu') shake(.25); return true;
+      case 'niuao': play('niuao'); shake(.3); bits(8, ['#e8e0d0', '#b9b0a4'], 90, 24, 4, .4); return true;
+      case 'xeao': play('xeao'); shake(.6); bits(14, ['#ffe27a', '#ffcf40', '#5570bd', '#2b3a78'], 170, 60, 4, .6); return true;
       case 'dao': play('dao'); bits(20, ['#5f4430', '#70523a', '#8a8690'], 130, 80, 5, .8); return true;
       case 'mayno': play('mayno'); shake(.5); return true;
       case 'khackhoi': play('khackhoi'); bits(18, ['#2d2833', '#5a535e', '#1c1822'], 70, 70, 7, 1); return true;

@@ -3,7 +3,8 @@
     python3 -B assets/art-src/chuyen-di/tay_khong.py [--look out.png]
 
 It reads the sheets of the two heroes (assets/sprites, drawn by somebody else and never written here), takes the gun away and
-closes the hand: one sheet each, eight rows of walking (N NE E SE S SW W NW, six frames) and a ninth of standing (S SE SW N)."""
+closes the hand: one sheet each, eight rows of walking (N NE E SE S SW W NW, six frames), a ninth of standing (S SE SW N) and a tenth of reaching for somebody
+(tale.js: grip): thrown forward with the arm out, leaning back and pulling, the hand up to a face; to the right, then the left."""
 import json
 import sys
 from pathlib import Path
@@ -13,7 +14,7 @@ from PIL import Image
 
 OUT = Path(__file__).resolve().parents[2] / 'sprites'
 CW, CH = 56, 48
-ROWS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'yen']
+ROWS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'yen', 'voi']
 
 
 class Cell:
@@ -79,6 +80,41 @@ def nu(q, d):
     elif d == 'yN': q.gone(34, 28, 40, 33)
 
 
+# The arm by itself: sleeve or skin from the shoulder on, and the hand (light, middle, dark). x: where it leaves the body.
+ARM = {'nam': (31, 38, ('#a9693f', '#8a5230', '#5a2420'), ('#ffd9a4', '#ffd9a4', '#cf9a7c')), 'nu': (27, 37, ('#fdf0de', '#d9b8b0'), ('#fdf0de', '#e9c8bc'))}      # hers is thin and bare, with a band at the wrist
+
+
+def reach(q, who, up):
+    """Stretched out from the shoulder; up: how steep it goes."""
+    x0, x1, sleeve, hand = ARM[who]; y0 = 29
+    if up: x1 += 3
+    for x in range(x0, x1 + 1):
+        y = y0 - round((x - x0) * up); tone = hand if x > x1 - 3 else sleeve
+        for k, t in enumerate((DARK, *tone, DARK)):
+            if k in (0, len(tone) + 1) and x < x0 + 2: continue
+            q.set('#3a3560' if who == 'nu' and x == x1 - 3 and t != DARK else t, (x, y - 1 + k))
+    for k in range(1 if up else 0, len(ARM[who][3]) + 1): q.set(DARK, (x1 + 1, y0 - round((x1 - x0) * up) + k - (1 if up else 0)))
+
+
+def lean(f, by):
+    """The feet stay where they are, the head goes `by` pixels ahead."""
+    o = np.zeros_like(f)
+    for y in range(CH):
+        k = round(max(0, 45 - y) / 36 * by); o[y] = np.roll(f[y], k, 0)
+    return o
+
+
+def reaching(a, r, who):
+    """Three pictures to the right: thrown forward, pulling, and the hand up."""
+    out = []
+    for by, up in ((3, 0), (-4, 0), (1, .72)):
+        f = a[r * CH:(r + 1) * CH, :CW].copy(); q = Cell(f)
+        for y in range(24, 34):
+            for x in range(34 if y < 33 else 36, 48): f[y, x] = 0
+        reach(q, who, up); out.append(lean(f, by))
+    return out
+
+
 def clean(f):
     """Whatever hangs in the air by itself after that is a crumb of the gun."""
     seen = np.zeros(f.shape[:2], bool)
@@ -104,7 +140,7 @@ def sheet(name, hand):
     man = json.loads((OUT / 'manifest.json').read_text())['characters'][name]
     mv, ps = man['move8dir'], man['poses']
     a = np.asarray(Image.open(OUT / mv['file']).convert('RGBA')).copy(); p = np.asarray(Image.open(OUT / ps['file']).convert('RGBA')).copy()
-    out = np.zeros((9 * CH, 6 * CW, 4), np.uint8)
+    out = np.zeros((10 * CH, 6 * CW, 4), np.uint8)
     for d in ('N', 'NE', 'E', 'SE', 'S'):
         r = mv['rowOrder'].index(d); row = [a[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW].copy() for c in range(6)]
         for c, (f, up) in enumerate(zip(row, ups(row))):
@@ -114,11 +150,13 @@ def sheet(name, hand):
             if m: k = ROWS.index(m); g = np.zeros_like(f); g[:, 1:] = f[:, ::-1][:, :-1]; out[k * CH:(k + 1) * CH, c * CW:(c + 1) * CW] = g
     off = (ps['cellW'] - CW) // 2
     for c, d in enumerate(('S', 'SE', 'SW', 'N')):
-        x = ps['colOrder'].index('idle_' + d) * ps['cellW'] + off; f = p[:CH, x:x + CW].copy(); hand(Cell(f), 'y' + d); clean(f); out[8 * CH:, c * CW:(c + 1) * CW] = f
+        x = ps['colOrder'].index('idle_' + d) * ps['cellW'] + off; f = p[:CH, x:x + CW].copy(); hand(Cell(f), 'y' + d); clean(f); out[8 * CH:9 * CH, c * CW:(c + 1) * CW] = f
+    for c, f in enumerate(reaching(np.asarray(Image.open(OUT / mv['file']).convert('RGBA')), mv['rowOrder'].index('E'), hand.__name__)):
+        g = np.zeros_like(f); g[:, 1:] = f[:, ::-1][:, :-1]; out[9 * CH:, c * CW:(c + 1) * CW] = f; out[9 * CH:, (c + 3) * CW:(c + 4) * CW] = g
     return Image.fromarray(out)
 
 
-def entry(file, im): return {'file': file, 'w': im.width, 'h': im.height, 'cols': 6, 'rows': 9, 'cellW': CW, 'cellH': CH, 'anchor': [28, 46], 'rowOrder': ROWS}
+def entry(file, im): return {'file': file, 'w': im.width, 'h': im.height, 'cols': 6, 'rows': 10, 'cellW': CW, 'cellH': CH, 'anchor': [28, 46], 'rowOrder': ROWS}
 
 
 if __name__ == '__main__':
@@ -126,7 +164,7 @@ if __name__ == '__main__':
     made = {}
     for key, hand in (('nam-sung-luc', nam), ('nu-tieu-lien', nu)): made[key] = sheet(key, hand)
     if look:
-        k = 4; w = 6 * CW * k; o = Image.new('RGB', (w * 2, 9 * CH * k), '#6f8792')
+        k = 4; w = 6 * CW * k; o = Image.new('RGB', (w * 2, 10 * CH * k), '#6f8792')
         for i, im in enumerate(made.values()): q = im.resize((im.width * k, im.height * k), 0); o.paste(q, (i * w, 0), q)
         o.save(look)
     else:

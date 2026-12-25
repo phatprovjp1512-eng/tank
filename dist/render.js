@@ -1733,6 +1733,7 @@ class Arena {
     const dashProg=p.dash&&p.skillTime>0?Math.max(0,Math.min(0.999,1-p.skillTime/dashDur)):0;
     const summoning=p.tankId==='puppeteer'&&!!(p.puppet&&p.puppet.rise>0);
     if(tr.redHit>0)tr.redHit=Math.max(0,tr.redHit-dt);
+    const grip=this.gripOf?.(i,t);   // the story has this one hold on to somebody (trek-art.js)
     const isMoving=(dt>1e-5&&(moved/dt)>14)||moved>0.08;
     const drawHero=(progOverride,showShadow=true,ox=0,oy=0)=>{
       if(isSheet){
@@ -1755,8 +1756,8 @@ class Arena {
           ringsHeld:p.tankId==='chakram'?(p.ammo??2):2, ringThrow:p.tankId==='chakram'&&p.swing>0?1-p.swing/.24:0,
           lastRing:p.lastRings===1, casting:p.tankId==='chakram'&&p.fan>0,
           castProgress:p.tankId==='chakram'&&p.fan>0?Math.max(0,Math.min(0.999,1-p.fan/.28)):0,
-          bare:!!window.Explore?.bare(this.s?.tale),
-          scale:1, footX:ox, footY:16-lift+oy
+          bare:!!window.Explore?.bare(this.s?.tale), reach:grip?.pose||'', reachLeft:!!grip?.l,
+          scale:1, footX:ox+(grip?.x||0), footY:16-lift+oy+(grip?.y||0)
         };
         window.HeroArt.drawHeroSprite(c, skinKey, heroOpts);
         // Kỹ Sư Drone active RC piloting: crisp pulsing cyan pixel radio-signal arcs above controller!
