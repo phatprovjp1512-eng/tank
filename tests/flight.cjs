@@ -3,7 +3,7 @@
 //   node tests/flight.cjs
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf']) require(R + f + '.js');
 let seed = 1; Math.random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const HE = ['red', 'hunter', 'engineer', 'knight', 'blade', 'green', 'puppeteer', 'chakram'], gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 

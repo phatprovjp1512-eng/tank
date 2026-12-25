@@ -953,7 +953,7 @@ function bankTrip(){
     more=Journey.stroll(journey,r);for(const o of more.paid)paid.push(o);
   }
   const held=journey.quest===q.id;   // a friend's job may be another one than the one you hold
-  if(won){if(held)journey.quest='';innHello=Quests.BACK[q.id]?.[v.way||'']||''}else innHello=v.way&&Quests.BACK[q.id]?.[v.way]||'Về được là tốt rồi.'+(held?' Việc “'+q.title+'” tôi vẫn giữ tên bạn.':'');
+  if(won){if(held)journey.quest='';innHello=Quests.BACK[q.id]?.[v.way||'']||''}else innHello=q.opening?'':v.way&&Quests.BACK[q.id]?.[v.way]||'Về được là tốt rồi.'+(held?' Việc “'+q.title+'” tôi vẫn giữ tên bạn.':'');
   if(run)for(const o of run.paid)paid.push(o);
   saveJourney();huntSave();
   return {threads:Quests.threads(G).filter(o=>!knew.includes(o)),quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
@@ -1106,7 +1106,7 @@ function takeHero(id){
   chooseHero(id);
   engine.switchHero(0,id);
   Object.assign(p,{x,y,a:Math.PI/2,color:st.colorIndex});
-  arena.tracks[0]={x,y,dist:0,kick:0};
+  (arena.tracks||=[])[0]={x,y,dist:0,kick:0};
   arena.inn.hero=id;arena.inn.pick=null;arena.campLeave(home.x,home.y);
   endPick();release();
   $('hud-me').replaceWith(dressMine(buildScoreCard({name:activeName()},st.colorIndex,'hud-me')));
@@ -1173,7 +1173,7 @@ function refitInn(){
 function innBoard(title,make){const draw=()=>{innPanel(title,make(journey));wireInn(draw)};draw()}
 function innSay(who,text,at,secs=6){innTalk={who,text,at,until:performance.now()+secs*1000};sound('noi')}
 function talkTo(who,at){
-  const q=Camp.say(journey,who,innTurn++);
+  const q=Camp.say(journey,who,innTurn++,state.players[me].tankId);
   if(q.id){journey.told.push(q.id);saveJourney()}
   innSay(who,q.text,at,4+q.text.length*.05);
   return q;

@@ -42,7 +42,7 @@ Con dấu tròn đỏ "PHỦ BÁ HỘ" là manh mối lặp lại. Thấy nó �
 | Hợp đồng bảo hiểm Chuyến 07 | `dao` | mua máy bay cho rơi, trả bạc cho phi công để ông ta quên |
 | Bốn sợi xích | `phu`, `lo` | giữ phòng sách. Thầy của Cô Thợ Rèn cố ý rèn sao cho một mình ông chủ mở không nổi |
 
-*Cuốn Sổ Nợ* là chỗ mọi đường gặp nhau: trong sổ có dòng của Làng Dưới, Chú Tư, Cá Nóc, ông Thợ Lò, Lão Nấu Mứt và phi công. Người chơi thấy dòng nào là tuỳ đã làm việc nào.
+*Món Nợ Không Trả Hết* là chỗ mọi đường gặp nhau: trong sổ có dòng của Làng Dưới, Chú Tư, Cá Nóc, ông Thợ Lò, Lão Nấu Mứt và phi công. Người chơi thấy dòng nào là tuỳ đã làm việc nào.
 
 ## 4. Tám mảnh giấy tím
 

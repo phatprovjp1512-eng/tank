@@ -1938,9 +1938,9 @@
       "nguoi": {
         "file": "chuyen-nguoi.png",
         "w": 1848,
-        "h": 2542,
+        "h": 2790,
         "cols": 33,
-        "rows": 41,
+        "rows": 45,
         "cellW": 56,
         "cellH": 62,
         "anchor": [
@@ -1988,7 +1988,11 @@
           "hkb",
           "hkc",
           "hkd",
-          "oanh"
+          "oanh",
+          "bachao",
+          "benbo",
+          "bencha",
+          "bengia"
         ],
         "colOrder": [
           "idle0",

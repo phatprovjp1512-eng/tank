@@ -42,24 +42,25 @@ const card = (art, title, text, foot, cls = '') => '<div class="inn-card ' + cls
 const mmss = v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
 
 // Choosing who to be. kit: [picture, name, what it does] for the attack and for Q, in plain words.
+// ten: the name one was given and what it means (skill tank-rush-names).
 const KIT = {
-  red: {tag: 'Bắn xa, lăn né', kit: [['gun', 'Súng lục', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
-  green: {tag: 'Bắn xa, lăn né', kit: [['gun', 'Tiểu liên', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
-  hunter: {tag: 'Chém gần, ném xa', kit: [['javelin', 'Lao', 'Nhấp để chém. Giữ để gồng, thả ra là ném.'], ['leap', 'Thiên Thương Giáng', 'Bay lên trời, bấm Q nữa để đâm xuống.']]},
-  engineer: {tag: 'Nổ diện rộng', kit: [['orb', 'Cầu điện', 'Bốn quả một băng, chạm là nổ.'], ['drone', 'Lái Drone', 'Đứng yên lái drone bắn, bấm Q nữa cho nó nổ.']]},
-  blade: {tag: 'Áp sát', kit: [['swords', 'Song kiếm', 'Ba nhát liền, nhát ba xoay tròn chém rơi đạn.'], ['dash', 'Ảnh Bộ', 'Lướt hai lần, lần ba về lại chỗ cũ.']]},
-  puppeteer: {tag: 'Gọi rối', kit: [['knife', 'Dao', 'Nhấp để chém gần. Giữ rồi thả để ném.'], ['puppet', 'Lên Dây', 'Gọi rối đánh cùng 20 giây. Q nữa để lao vào.']]},
-  knight: {tag: 'Chắn đạn', kit: [['sword', 'Kiếm khí', 'Ba nhát, nhát ba chém ra một luồng thẳng.'], ['guard', 'Khiên', 'Hứng đạn 4 giây, hứng càng nhiều nổ càng to.']]},
-  chakram: {tag: 'Ném rồi bay về', kit: [['rings', 'Vòng đao', 'Hai vòng, ném đi tự quay về, khỏi nạp.'], ['orbit', 'Hộ Thân', 'Ba vòng xoay chặn đạn, bấm Q nữa để ném ra.']]}
+  red: {ten: ['Hoài Nam', 'nhớ về phương Nam'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Súng lục', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
+  green: {ten: ['Hoài An', 'luôn được bình yên'], tag: 'Bắn xa, lăn né', kit: [['gun', 'Tiểu liên', 'Giữ để bắn, đạn nảy tường. Năm viên một băng.'], ['roll', 'Lăn Né', 'Lăn xuyên qua đạn, lăn xong súng đầy lại.']]},
+  hunter: {ten: ['Vân Thương', 'ngọn thương từ trên mây'], tag: 'Chém gần, ném xa', kit: [['javelin', 'Lao', 'Nhấp để chém. Giữ để gồng, thả ra là ném.'], ['leap', 'Thiên Thương Giáng', 'Bay lên trời, bấm Q nữa để đâm xuống.']]},
+  engineer: {ten: ['Thiết Yến', 'chim én bằng sắt'], tag: 'Nổ diện rộng', kit: [['orb', 'Cầu điện', 'Bốn quả một băng, chạm là nổ.'], ['drone', 'Lái Drone', 'Đứng yên lái drone bắn, bấm Q nữa cho nó nổ.']]},
+  blade: {ten: ['Nguyệt Ảnh', 'bóng trăng'], tag: 'Áp sát', kit: [['swords', 'Song kiếm', 'Ba nhát liền, nhát ba xoay tròn chém rơi đạn.'], ['dash', 'Ảnh Bộ', 'Lướt hai lần, lần ba về lại chỗ cũ.']]},
+  puppeteer: {ten: ['Mộc Linh', 'linh hồn trong gỗ'], tag: 'Gọi rối', kit: [['knife', 'Dao', 'Nhấp để chém gần. Giữ rồi thả để ném.'], ['puppet', 'Lên Dây', 'Gọi rối đánh cùng 20 giây. Q nữa để lao vào.']]},
+  knight: {ten: ['Kiên Sơn', 'ngọn núi vững'], tag: 'Chắn đạn', kit: [['sword', 'Kiếm khí', 'Ba nhát, nhát ba chém ra một luồng thẳng.'], ['guard', 'Khiên', 'Hứng đạn 4 giây, hứng càng nhiều nổ càng to.']]},
+  chakram: {ten: ['Hồi Phong', 'cơn gió quay về'], tag: 'Ném rồi bay về', kit: [['rings', 'Vòng đao', 'Hai vòng, ném đi tự quay về, khỏi nạp.'], ['orbit', 'Hộ Thân', 'Ba vòng xoay chặn đạn, bấm Q nữa để ném ra.']]}
 };
 const go = (id, text, cls = '', more = '') => '<button type="button" data-go="' + id + '"' + (cls ? ' class="' + cls + '"' : '') + more + '>' + text + '</button>';
 // Everybody in sight: what to do, and a short cut to whoever you were last time.
 const choose = (last, touch, runs) => go('truoc', '‹', 'turn', ' aria-label="Tướng bên trái"') + '<p><b>' + (touch ? 'Chạm' : 'Bấm') + ' vào một tướng để chọn</b><small>' + (runs ? 'Chuyến thứ ' + (runs + 1) + ' · mọi người vẫn đợi' : 'Mỗi người đánh một kiểu, cứ xem hết đã') + '</small><small class="drag">Kéo ngang để xem hết quán</small></p>' + go('sau', '›', 'turn', ' aria-label="Tướng bên phải"') + (last ? go('cu', 'Vẫn đi với ' + last, 'same') : '');
 // One of them, close up. st: name and colour; body: the numbers of the engine; open: can be taken.
 function hero(j, st, body, open = true) {
-  const {tag, kit} = KIT[st.id] || {tag: '', kit: []}, h = j.heroes[st.id], move = body.move || 1, r = J.rank(j, st.id);
+  const {ten, tag, kit} = KIT[st.id] || {tag: '', kit: []}, h = j.heroes[st.id], move = body.move || 1, r = J.rank(j, st.id);
   const row = (name, share, value, color) => '<div><span>' + name + '</span><i class="gauge"><i style="width:' + Math.round(Math.min(1, share) * 100) + '%;background:' + color + '"></i></i><b>' + value + '</b></div>';
-  return '<div class="head">' + go('truoc', '‹', 'turn', ' aria-label="Tướng bên trái"') + '<div><h3 style="color:' + st.accent + '">' + st.name + '</h3><small>' + tag + ' · đang ' + Camp.JOBS[st.id].job + '</small></div>' + go('sau', '›', 'turn', ' aria-label="Tướng bên phải"') + '</div>' +
+  return '<div class="head">' + go('truoc', '‹', 'turn', ' aria-label="Tướng bên trái"') + '<div><h3 style="color:' + st.accent + '">' + st.name + '</h3>' + (ten ? '<small class="ten">Tên <b>' + ten[0] + '</b>, nghĩa là ' + ten[1] + '</small>' : '') + '<small>' + tag + ' · đang ' + Camp.JOBS[st.id].job + '</small></div>' + go('sau', '›', 'turn', ' aria-label="Tướng bên phải"') + '</div>' +
     '<div class="body">' + row('Máu', body.hp / 120, body.hp, '#5fd35a') + row('Giáp', body.armor / 60, body.armor, '#8fd3ff') + row('Chạy', (move - .6) / .5, move > 1.04 ? 'nhanh' : move < .96 ? 'chậm' : 'vừa', '#ffcf40') + '</div>' +
     '<ul>' + kit.map(([icon, name, text], k) => '<li><canvas width="24" height="24" data-art="' + icon + '"></canvas><div><strong>' + (k ? '<kbd>Q</kbd>' : '') + name + '</strong><span>' + text + '</span></div></li>').join('') + '</ul>' +
     '<p class="past"><b>' + r.name + '</b>' + (h?.runs ? ' · ' + h.runs + ' chuyến' + (h.wins ? ', ' + h.wins + ' lần tới đáy' : '') : ' · chưa đi chuyến nào') + '</p>' +
@@ -117,7 +118,7 @@ function stall(j) {
 function tidings(news) {
   return news.filter(n => n.k !== 'chuong').map(n => n.k === 'nguoi' ? sheetCell('nguoi', n.id, 6) + '<div><strong>' + NAMES[n.id] + ' đã về Hội!</strong><p>' + HOME[n.id] + '</p></div>' :
     n.k === 'thu' ? sheetCell('thu', n.id, 0) + '<div><strong>' + n.text + '</strong><p>Tới chuồng thú để dắt đi.</p></div>' :
-    n.k === 'bac' ? '<span class="rank">' + n.id + '</span><div><strong>Mở ' + n.text + '</strong><p>' + TIERS[+n.id].text + '. Chọn ở cổng, khi nhận việc Xuống Tận Đáy.</p></div>' :
+    n.k === 'bac' ? '<span class="rank">' + n.id + '</span><div><strong>Mở ' + n.text + '</strong><p>' + TIERS[+n.id].text + '. Chọn ở cổng, khi nhận việc U Minh Địa Lao.</p></div>' :
     '<span class="rank">★</span><div><strong>' + J.heroName(n.id) + ': ' + n.text + '</strong><p>Danh hiệu mới, ghi dưới tên trong Hội.</p></div>').map(h => '<div class="news">' + h + '</div>').join('');
 }
 const moved = goals => goals.map(g => '<div class="job' + (g.done ? ' done' : g.to > g.from ? ' moved' : '') + '"><div><strong>' + g.name + '</strong><p>' + g.text + '</p>' + bar(g.from, g.to, g.need) + '</div><span class="pay">' + (g.done ? 'Xong!' : g.to + '/' + g.need) + '</span></div>').join('');

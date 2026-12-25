@@ -3,7 +3,7 @@
 //   node tests/arenas.cjs tau:4 lang:2:1  these trips only, quest:people:answer
 'use strict';
 const {spawn} = require('child_process'), path = require('path');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'wire']) require(path.join(__dirname, '../dist', f + '.js'));
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'wire']) require(path.join(__dirname, '../dist', f + '.js'));
 const T = 64, COLS = 96, ROWS = 48, HUNTS = ['vua', 'nhen', 'cua', 'lo', 'nghe', 'tuong'], HE = ['red', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram', 'green'];
 let faults = 0; const bad = m => { if (faults++ < 12) console.log('FAIL ' + m); };
 const seeded = n => { Math.random = () => { n += 0x6D2B79F5; let r = Math.imul(n ^ n >>> 15, 1 | n); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; };

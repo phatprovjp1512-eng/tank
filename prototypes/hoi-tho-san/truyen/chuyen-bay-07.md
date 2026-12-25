@@ -27,7 +27,7 @@ Thế giới chung với các việc khác: `the-gioi.md`. Bản dưới đây k
 4. Người khiêng thùng là **Người Soát Vé**. Ông không biết trong đó có gì. Người ta chỉ dặn: bấm vé cho đủ, đếm cho đủ, chép nhật ký cho đủ ngày.
 5. 17:30: phi công biết trong thùng có gì. Ông ta khoá tay lái, đặt vào ghế một con bù nhìn có máy quay băng trong ngực ("Quý khách nhìn bên trái sẽ thấy biển"), rồi nhảy dù xuống trước.
 6. 18:06: thùng nổ. Khách ghế 12 không ngửi được mùi (nghẹt mũi) nên tỉnh, đánh thức mọi người. Hai mươi người nhảy dù kịp, xuống hòn đảo ngay dưới.
-7. Hai mươi người còn sống là hai mươi nhân chứng. Hãng đã tính trước: phi công vác dù đi bộ tới đài phát thanh, đưa một tờ giấy, dặn *thấy dù bung thì đọc y nguyên*: "Thuyền về có bốn chỗ. Đội cuối cùng được lên. Đi chơi vui vẻ nhé." Ít người về thì ít người kể, mà bốn người về được cũng không dám kể. Trên đảo có hai chiếc thuyền, ông ta lấy một chiếc đi mất. Từ đó Phủ Bá Hộ trả bạc cho ông ta mỗi tháng (một dòng trong *Cuốn Sổ Nợ*).
+7. Hai mươi người còn sống là hai mươi nhân chứng. Hãng đã tính trước: phi công vác dù đi bộ tới đài phát thanh, đưa một tờ giấy, dặn *thấy dù bung thì đọc y nguyên*: "Thuyền về có bốn chỗ. Đội cuối cùng được lên. Đi chơi vui vẻ nhé." Ít người về thì ít người kể, mà bốn người về được cũng không dám kể. Trên đảo có hai chiếc thuyền, ông ta lấy một chiếc đi mất. Từ đó Phủ Bá Hộ trả bạc cho ông ta mỗi tháng (một dòng trong *Món Nợ Không Trả Hết*).
 8. Người đọc là **Sáo**, mười chín tuổi, trông đài. Sáo tưởng mình đang cứu người. Trời vừa tối thì ngoài bãi có ba tiếng nổ; Sáo tưởng họ bắn nhau giành bốn chỗ, trốn dưới gầm bàn tới sáng. Sự thật (phần 6): đó là pháo hiệu gọi tàu, hai mươi người đã trả dù, ký tên lúc 19:10. Từ những ngày sau, nghe cuộn băng hoài, năm nhóm mới đánh nhau thật.
 9. Hãng dặn Người Soát Vé canh đúng bốn chỗ trên thuyền. Rồi họ quên luôn ông.
 10. Không vé nào được bấm ô cuối cùng, **"Tới nơi"**. Sương xuống đảo và giữ ngày hôm đó lại.
@@ -177,4 +177,4 @@ Vì sao giấy hoá tím ở cuối hành lang chứ không phải trong phòng:
 | `bon` (lên thuyền) | chưa xong việc | "Về rồi à? Tôi hỏi ai cũng nói không nhớ gì. Sáng nay lại có một phong bì vé, giống hệt phong bì trước." | – |
 | `that` (đưa vé) | xong, con dấu tím | "Bảy năm trước, lá thư 'Cứu chúng tôi' có tới bàn này. Tôi tưởng là đùa nên cất đi, lỗi đó của tôi." Và cô giữ tờ hợp đồng có dấu Phủ Bá Hộ. | Bức tranh biển, có năm chiếc thuyền |
 
-Người mê truyện còn hai sợi dây dẫn đi chỗ khác. Con dấu Phủ Bá Hộ: việc *Cuốn Sổ Nợ* có một dòng "Phi công chuyến 07: mỗi tháng một túi bạc, để đừng nhớ gì." Và một mảnh thư tím kẹp sau bức tranh, chưa ai biết của ai.
+Người mê truyện còn hai sợi dây dẫn đi chỗ khác. Con dấu Phủ Bá Hộ: việc *Món Nợ Không Trả Hết* có một dòng "Phi công chuyến 07: mỗi tháng một túi bạc, để đừng nhớ gì." Và một mảnh thư tím kẹp sau bức tranh, chưa ai biết của ai.

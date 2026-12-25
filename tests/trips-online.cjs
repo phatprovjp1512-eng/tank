@@ -17,7 +17,7 @@ fs.mkdirSync(OUT, {recursive: true});
     const p = await context.newPage();
     p.on('pageerror', e => errors.push(name + ': ' + e.message));
     await p.addInitScript(quest => {
-      const mine = {'rush-san': JSON.stringify({quest, hunts: {}, guild: {all: true, read: true}}), 'rush-hanhtrinh': null, 'rush-name': null};
+      const mine = {'rush-san': JSON.stringify({quest, hunts: {}, guild: {all: true, read: true, mo: 'bo'}}), 'rush-hanhtrinh': null, 'rush-name': null};
       const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
       Storage.prototype.getItem = function (k) { return k in mine ? mine[k] : get.call(this, k); };
       Storage.prototype.setItem = function (k, v) { if (k in mine) mine[k] = String(v); else set.call(this, k, v); };
@@ -44,12 +44,12 @@ fs.mkdirSync(OUT, {recursive: true});
     await host.evaluate(() => document.getElementById('menu').click()); await host.click('[data-spot="cua"]');
     await host.waitForSelector('#call-friends'); await shot(host, '1-gate');
     await host.click('#call-friends'); await host.waitForSelector('#room-job');
-    assert.match(await host.textContent('#room-job'), /Hộ Tống Tàu Hải Âu/);
+    assert.match(await host.textContent('#room-job'), /Chuyến Tàu Bị Cướp Ba Lần/);
     assert.match(await host.textContent('#start'), /1 người \+ 1 máy/, 'rank A takes two: the machine plays the second');
     const code = (await host.textContent('#invite')).trim().slice(0, 6);
     await guest.click('#create'); await guest.click('#switch-join'); await guest.fill('#code', code); await guest.press('#code', 'Enter');
     await host.waitForFunction(() => /2 người$/.test(document.getElementById('start')?.textContent || ''), null, {timeout: 8000});
-    assert.match(await guest.textContent('#job-box'), /Hộ Tống Tàu Hải Âu/);
+    assert.match(await guest.textContent('#job-box'), /Chuyến Tàu Bị Cướp Ba Lần/);
     // A third along, played by the machine; then another job, then this one again.
     await host.click('[data-crew="1"]');
     await guest.waitForFunction(() => document.querySelectorAll('#list .hunter').length === 1);

@@ -5,7 +5,7 @@
 //   ORDER=6 node tests/khach-san.cjs dao6 1      six more parties, each doing things in an order of its own
 'use strict';
 const assert = require('node:assert/strict'), path = require('path'), R = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf']) require(R + f + '.js');
 const [only = '', seed0 = '1', loud] = process.argv.slice(2); let z = +seed0 * 7919; Math.random = () => { z += 0x6D2B79F5; let r = Math.imul(z ^ z >>> 15, 1 | z); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const HE = ['red', 'hunter', 'engineer', 'knight', 'blade', 'green', 'puppeteer', 'chakram'], T = 64, PART = {khachsan: 4, dao6: 5, sang: 6}, ok = t => console.log('ok   ' + t);
 const start = (part, bag, size = 4) => { const e = new Engine(HE.slice(0, size).map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: 'hero', color: k % 4})), 1, 0, {mode: 'explore', trip: {quest: 'dao', part, bag}, learn: false, target: 1}), t = Tale.attach(e, 'dao', part, bag); t.auto = true; return {e, t, d: e.dungeon}; };

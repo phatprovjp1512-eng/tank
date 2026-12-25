@@ -1,4 +1,4 @@
-// Two people in Hầm Ngục (the job Xuống Tận Đáy of the guild, with two hunters the machine plays), in
+// Two people in Hầm Ngục (the job U Minh Địa Lao of the guild, with two hunters the machine plays), in
 // two tabs of one real browser: a room, the start, the opening lines, a
 // fight, a guest who falls and is helped up, the next floor, the page at the end. The tabs find each
 // other without a network (dist/network.js, BroadcastChannel), so no server is needed.
@@ -38,7 +38,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await host.click('#create');
     await host.click('.mode-tab[data-mode="explore"]');
     // The job the host holds; its level is the host's (another tap would change it here).
-    await host.waitForSelector('#room-job'); assert.match(await host.textContent('#room-job'), /Xuống Tận Đáy/); assert.equal((await host.textContent('#job-box .levels .on')).trim(), '2');
+    await host.waitForSelector('#room-job'); assert.match(await host.textContent('#room-job'), /U Minh Địa Lao/); assert.equal((await host.textContent('#job-box .levels .on')).trim(), '2');
     const code = (await host.textContent('#invite')).trim().slice(0, 6);
     await guest.click('#create'); await guest.click('#switch-join');
     await guest.fill('#code', code); await guest.press('#code', 'Enter');
@@ -90,7 +90,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await guest.screenshot({path: path.join(OUT, '5-guest-floor-2.png')});
     // Everybody down, no flag left: the end on both pages.
     await host.evaluate(() => { const e = __e, s = e.state; s.dg.flags = 0; for (const p of s.players.slice(0, 4)) p.power = ''; for (const i of [0, 1, 2, 3]) e.damage(i, -1, 1e6, {base: true, pierceArmor: true}); });
-    for (const p of [host, guest]) await p.waitForFunction(() => /Chưa xong: Xuống Tận Đáy/.test(document.querySelector('dialog[open]')?.innerText || '') && /tầng 2/.test(document.querySelector('.run-line').innerText), null, {timeout: 15000});
+    for (const p of [host, guest]) await p.waitForFunction(() => /Chưa xong: U Minh Địa Lao/.test(document.querySelector('dialog[open]')?.innerText || '') && /tầng 2/.test(document.querySelector('.run-line').innerText), null, {timeout: 15000});
     // Each page writes its own receipt and has its own way back to the inn.
     for (const p of [host, guest]) { assert.match(await p.textContent('.receipt'), /Đồng Cổ mang về/); assert(await p.isVisible('#to-inn')); }
     await guest.screenshot({path: path.join(OUT, '6-guest-end.png')});

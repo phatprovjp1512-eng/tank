@@ -3,7 +3,7 @@
 //   await guild.go(page, {hero: 'blade'});   from the front page: the hall, who you are, the gate, through
 'use strict';
 // job: an id from dist/quests.js; '': none yet. more: other fields of what the desk remembers.
-const text = (job, more = {}) => JSON.stringify({quest: job, hunts: {}, guild: {all: true, read: true, ...more}});
+const text = (job, more = {}) => JSON.stringify({quest: job, hunts: {}, guild: {all: true, read: true, mo: 'bo', ...more}});
 exports.text = text;
 exports.hold = (page, job, more) => page.addInitScript(t => { if (!localStorage.getItem('rush-san')) localStorage.setItem('rush-san', t); }, text(job, more));
 // Buttons of a panel by their id, the way a click finds them, wherever they are on the screen.

@@ -6,7 +6,7 @@
 //   node tests/monkey.cjs dao:2 kinh vit     these; dao:2 is one part of it. LOI=lang,dung MANY=1,3,8 SEEDS=3 FREE=200 (seconds of nonsense) V=1 (all goals)
 'use strict';
 const {spawn} = require('child_process'), path = require('path');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(path.join(__dirname, '../dist', f + '.js'));
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf']) require(path.join(__dirname, '../dist', f + '.js'));
 const T = 64, HE = ['red', 'hunter', 'engineer', 'knight', 'blade', 'green', 'puppeteer', 'chakram'], gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const MANNERS = {
   lang: 'wanders about, presses whatever is near',

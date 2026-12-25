@@ -28,18 +28,18 @@ Mỗi ngày hai việc B, hai việc A, hai việc S, không quá một việc s
 | Cụ Rùa Để Quên Đồ | B | tìm đồ theo câu đố | câu này tả chỗ nào? | nói thật / lén lấy xuống cho cụ vui |
 | Tô Phở Còn Nóng | B | giao đồ | chạy cho nóng hay nép gió? | ăn chung / về ngay |
 | Sáu Con Vịt Con | B | tìm và dắt đàn | gom hết rồi về, hay về từng đợt? | con cóc lạc bầy: cho ở chung / dắt ra ao |
-| Con Nhớt Nuốt Xe Hàng | A | săn trùm trong đất mở | nó đang ở đâu? | để lại một xe gạo / chở hết về |
-| Tơ Giăng Kín Lối | A | săn trùm | | để lại một góc tơ / cắt hết |
-| Tiếng Động Dưới Đầm | A | săn trùm | | vá mai cho nó / đem mai về |
-| Ông Thợ Không Chịu Nguội | A | săn trùm | | đưa ông về / để ông ngồi bên giếng |
-| Hộ Tống Tàu Hải Âu | A | hộ tống tàu, giữ cái bánh kem | đứng canh bánh hay ra khẩu pháo? | đưa bản đồ / bắt hết |
-| Đêm Ở Làng Dưới | A | ngày dựng rào, đêm giữ làng | gỗ có hạn, rào cổng nào? | mở cổng cho thú chạy nạn / đóng |
-| Tượng Đá Biết Đi | S | săn trùm | | nói dối cho nó ngủ / dựng lại cổng |
-| Người Canh Mộ | S | săn trùm | | gác thay một đêm / đem chuông về |
-| Xuống Tận Đáy | S | Hầm Ngục ba tầng của thiết kế cũ | dừng ở đâu? | lên với từng này / xuống tiếp |
+| Rừng Có Vào Không Ra | A | săn trùm trong đất mở | nó đang ở đâu? | để lại một xe gạo / chở hết về |
+| Thiên Ti Cổ Lâm | A | săn trùm | | để lại một góc tơ / cắt hết |
+| Hắc Thủy Đàm | A | săn trùm | | vá mai cho nó / đem mai về |
+| Lò Rèn Không Tắt | A | săn trùm | | đưa ông về / để ông ngồi bên giếng |
+| Chuyến Tàu Bị Cướp Ba Lần | A | hộ tống tàu, giữ cái bánh kem | đứng canh bánh hay ra khẩu pháo? | đưa bản đồ / bắt hết |
+| Ngôi Làng Không Ngủ | A | ngày dựng rào, đêm giữ làng | gỗ có hạn, rào cổng nào? | mở cổng cho thú chạy nạn / đóng |
+| Bệ Đá Không Tượng | S | săn trùm | | nói dối cho nó ngủ / dựng lại cổng |
+| Dạ Tuần Cổ Mộ | S | săn trùm | | gác thay một đêm / đem chuông về |
+| U Minh Địa Lao | S | Hầm Ngục ba tầng của thiết kế cũ | dừng ở đâu? | lên với từng này / xuống tiếp |
 | Đội Cuối Cùng Trên Đảo | S | máy bay, nhảy dù, năm đội bốn người | cho người lạ đi ké không? | giữ Sáo lại, cả đảo kéo tới / để Sáo ra bến |
-| Cuốn Sổ Nợ | S | lẻn vào phủ, tránh tầm nhìn | đi vòng hay hạ lính? | ném sổ vào lò / ôm sổ xông ra |
-| Hội Ở Bên Kia | Bí mật | thế giới gương, đánh bóng của mình | nó đánh y như mình | đưa cô về / hẹn quay lại |
+| Món Nợ Không Trả Hết | S | lẻn vào phủ, tránh tầm nhìn | đi vòng hay hạ lính? | ném sổ vào lò / ôm sổ xông ra |
+| Kính Trung Hội Quán | Bí mật | thế giới gương, đánh bóng của mình | nó đánh y như mình | đưa cô về / hẹn quay lại |
 
 ## Đoạn cả đội cùng làm
 
@@ -49,8 +49,8 @@ Số người tối thiểu phải có lý do trong chuyến, không chỉ là c
 | --- | --- | --- |
 | Tàu Hải Âu | quay tời hạ ván sang tàu cướp | 2 tời |
 | Làng Dưới | kéo cột cái nhà chung cho thẳng; mở hai cổng cùng lúc | 2 tời; cổng tây và cổng đông |
-| Cuốn Sổ Nợ | kéo bốn dây xích mở phòng sách | 4 góc đại sảnh |
-| Hội Ở Bên Kia | đứng vào bốn dấu chân đối diện bốn cái bóng | 4 dấu chân |
+| Món Nợ Không Trả Hết | kéo bốn dây xích mở phòng sách | 4 góc đại sảnh |
+| Kính Trung Hội Quán | đứng vào bốn dấu chân đối diện bốn cái bóng | 4 dấu chân |
 | Đảo | đi chung một đội, gọi nhau về bằng hai quả pháo hiệu | cả trận |
 
 Luật của đoạn này (`*together` trong `dist/tale.js`): đứng đủ thì chạy, thiếu thì tụt lại; ai gục thì khỏi chờ; máy tự vào chỗ và chừa chỗ gần người chơi nhất; đứng thiếu mỗi mình người chơi thì nhắc.
@@ -97,7 +97,7 @@ Tệp nào giữ gì, cách thêm một chuyến, cách chạy bot và chụp h�
 
 ## Đã đo (23/12/2026, bot tự chơi, không phải người)
 
-Mười sáu chuyến ngoài đảo: 314 lượt, nửa đi đúng số người tối thiểu, nửa đi bốn người, cả hai lựa chọn, đủ bảy tướng. Thắng 312, thua 1 (Song Kiếm đi với Hiệp Sĩ, chuyến Ông Thợ Không Chịu Nguội), kẹt 1. Lượt kẹt là đồng đội máy phân vân giữa hai mục tiêu khi không có người chơi dẫn; đã sửa, chạy lại đúng lượt đó và 38 lượt săn khác đều thắng.
+Mười sáu chuyến ngoài đảo: 314 lượt, nửa đi đúng số người tối thiểu, nửa đi bốn người, cả hai lựa chọn, đủ bảy tướng. Thắng 312, thua 1 (Song Kiếm đi với Hiệp Sĩ, chuyến Lò Rèn Không Tắt), kẹt 1. Lượt kẹt là đồng đội máy phân vân giữa hai mục tiêu khi không có người chơi dẫn; đã sửa, chạy lại đúng lượt đó và 38 lượt săn khác đều thắng.
 
 | Chuyến | Phút trong game: nhanh nhất · thường · lâu nhất |
 | --- | --- |
@@ -106,13 +106,13 @@ Mười sáu chuyến ngoài đảo: 314 lượt, nửa đi đúng số người
 | Sáu Con Vịt Con | 1,5 · 2,1 · 2,7 |
 | Chuyến Hàng Biết Ngáy | 2,7 · 3,1 · 3,7 |
 | Cụ Rùa Để Quên Đồ | 2,3 · 3,2 · 4,7 |
-| Hộ Tống Tàu Hải Âu | 1,8 · 2,4 · 3,1 |
-| Đêm Ở Làng Dưới | 2,7 · 3,4 · 4,1 |
+| Chuyến Tàu Bị Cướp Ba Lần | 1,8 · 2,4 · 3,1 |
+| Ngôi Làng Không Ngủ | 2,7 · 3,4 · 4,1 |
 | Bốn chuyến săn cấp A | 2,1 · 4,0 · 5,8 |
 | Hai chuyến săn cấp S | 3,2 · 4,2 · 5,0 |
-| Cuốn Sổ Nợ | 1,8 · 2,4 · 2,9 |
-| Hội Ở Bên Kia | 1,8 · 2,1 · 2,5 |
-| Xuống Tận Đáy | 14–19 cả ba tầng, khoảng 5 nếu lên sau tầng một |
+| Món Nợ Không Trả Hết | 1,8 · 2,4 · 2,9 |
+| Kính Trung Hội Quán | 1,8 · 2,1 · 2,5 |
+| U Minh Địa Lao | 14–19 cả ba tầng, khoảng 5 nếu lên sau tầng một |
 | Đội Cuối Cùng Trên Đảo | 4,4–6,9 |
 
 Bot không đọc thoại, người chơi sẽ lâu hơn. Chuyến đảo: 27 trận năm đội bốn máy, đội mình nhất 9, nhì 7 (qua chuyến), còn lại hạng ba tới năm.

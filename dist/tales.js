@@ -710,7 +710,7 @@
     }
   };
 
-  // ==== Xuống Tận Đáy · S · the old Hầm Ngục, three floors ========================================================
+  // ==== U Minh Địa Lao · S · the old Hầm Ngục, three floors ========================================================
   const DIARY = [
     ['Ngày 1. Ai cũng nói dưới này có vàng. Mới tầng đầu đã có xương biết đi.', 'Ngày 2. Bọn quái không đi lên. Cửa mở toang mà không con nào ra.'],
     ['Ngày 9. Con nào cũng đứng quay lưng ra cửa, mặt nhìn xuống dưới. Chúng canh cho thứ ở dưới khỏi lên.', 'Ngày 12. Tay đau, chữ xấu. Cụ Rùa, con hứa đi một ngày mà chưa về được.'],

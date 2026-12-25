@@ -6,14 +6,14 @@ license: MIT
 
 # Hội Thợ Săn
 
-Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc → nhận việc → đủ người → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội nhận phiếu, một món lên kệ. Sảnh và thứ giữ lại: `tank-rush-camp`. Chuyến Xuống Tận Đáy là Hầm Ngục ba tầng: `tank-rush-dungeon`. Viết truyện dài, tỉnh dậy ở chỗ lạ, manh mối: `tank-rush-story`.
+Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc → nhận việc → đủ người → cổng sáng màu của cấp → chuyến đi có truyện và một lựa chọn → về Hội nhận phiếu, một món lên kệ. Sảnh và thứ giữ lại: `tank-rush-camp`. Chuyến U Minh Địa Lao là Hầm Ngục ba tầng: `tank-rush-dungeon`. Viết truyện dài, tỉnh dậy ở chỗ lạ, manh mối: `tank-rush-story`.
 
 ## 1. Luật của chủ dự án
 
 - Có người đứng ở bàn đọc việc; việc hiện ra theo cấp. Cổng: B xanh lá, A xanh dương, S đỏ, bí mật tím.
 - Số người tối thiểu: B 1 (việc đơn giản: hộ tống, tìm đồ…), A 2, S 4. Thiếu người thì chưa đi. Tối đa 8 (`Quests.PARTY`). Số đó phải **có lý do trong chuyến**: mỗi chuyến A, S có truyện có đoạn mỗi người một chỗ cùng lúc.
 - Truyện phải đúng với đúng số người đang đi (mục 5b), và mọi việc dính vào nhau (`prototypes/hoi-tho-san/truyen/the-gioi.md`).
-- Đường đi thì mở, **chỗ đánh trùm thì khoá**: trùm nào cũng đánh trong một khu kín, không ai chạy ra được, trùm cũng không. Phải có người trong truyện khoá nó, và có lý do (mục 5c). Không đợt quái theo phòng; chỉ Xuống Tận Đáy giữ lối đó.
+- Đường đi thì mở, **chỗ đánh trùm thì khoá**: trùm nào cũng đánh trong một khu kín, không ai chạy ra được, trùm cũng không. Phải có người trong truyện khoá nó, và có lý do (mục 5c). Không đợt quái theo phòng; chỉ U Minh Địa Lao giữ lối đó.
 - Không phép thuật cho tướng. Không chép nhân vật, tên, hình của game khác; không ghi tên game khác trong game.
 - Hình phải có chất liệu, không "nhựa": `tank-rush-material`.
 

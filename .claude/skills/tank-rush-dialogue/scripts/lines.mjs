@@ -10,7 +10,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const FILES = ['quests', 'camp', 'camp-ui', 'tale-ui', 'tale', 'tales-light', 'tales', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'saga', 'journey', 'prep', 'bosses', 'dungeon', 'trek', 'hunt', 'squads', 'app', 'network'];
+const FILES = ['quests', 'camp', 'camp-ui', 'tale-ui', 'tale', 'tales-light', 'tales', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'saga', 'journey', 'prep', 'bosses', 'dungeon', 'trek', 'hunt', 'squads', 'app', 'network'];
 const VN = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 
 // The string literals of one file, comments and regular expressions left out.
@@ -40,7 +40,7 @@ export function literals(src) {
 
 // Everybody with a name: the WHO tables of the scripts, and the people of the inn (camp.js).
 const PEOPLE = new Set(['chu', 'bep', 'tho', 'thu', 'khach', 'rua', 'red', 'green', 'hunter', 'engineer', 'blade', 'puppeteer', 'knight', 'chakram']);
-for (const f of ['tale', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) { const p = path.join(ROOT, 'dist', f + '.js'); if (fs.existsSync(p)) for (const [, id] of fs.readFileSync(p, 'utf8').matchAll(/(\w+): \{name: '/g)) PEOPLE.add(id); }
+for (const f of ['tale', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf']) { const p = path.join(ROOT, 'dist', f + '.js'); if (fs.existsSync(p)) for (const [, id] of fs.readFileSync(p, 'utf8').matchAll(/(\w+): \{name: '/g)) PEOPLE.add(id); }
 
 // Who is talking: the call the words stand in, the first word of the list they are in, or the name of the field.
 function owner(src, l, all, k, file) {

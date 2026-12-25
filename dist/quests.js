@@ -33,25 +33,25 @@
     {id: 'vit', kind: 'trek', rank: 'B', star: 1, land: 'dong', title: 'Sáu Con Vịt Con', from: 'Bé Tí', type: 'Dắt đàn', time: '4 phút', face: ['t', 'vit'],
       say: 'Chuồng vịt nhà Bé Tí mở toang, sáu con vịt con chạy hết ra đồng. Phải tìm về trước khi tối.', text: 'Sáu con mới nở được mấy hôm, chưa biết đường về. Nghe động là chui vào lúa trốn.', 
       todo: ['Nghe tiếng cạp cạp, tìm đủ sáu con', 'Đi trước cho cả đàn theo sau', 'Dắt về chuồng, đếm lại cho đủ']},
-    hunt('vua', 'A', 2, 'rung', 'vua', 'Con Nhớt Nuốt Xe Hàng', 'Bà Hai Chủ Quán', 'Bà Hai mất ba xe gạo trong rừng. Không thấy xác xe, chỉ thấy vệt nhớt.', 'Ba xe gạo đi qua rừng, không xe nào ra. Trên đường có vệt nhớt to bằng cái ao.', 'Bà Hai đếm lại thì mất đúng tám mươi bao gạo.'),
-    hunt('nhen', 'A', 2, 'rung', 'nhenchua', 'Tơ Giăng Kín Lối', 'Thằng Bé Chăn Thú', 'Thằng Bé lùa mười hai con dê đi ăn, về không còn con nào. Nó nói trên cây toàn tơ.', 'Đàn dê chui vào bụi rồi không về. Trên cây toàn tơ.', 'Thằng Bé gọi cả buổi mà không nghe con dê nào kêu.'),
-    hunt('cua', 'A', 2, 'dam', 'cua', 'Tiếng Động Dưới Đầm', 'Cụ Rùa', 'Cụ Rùa báo dưới đầm có thứ gì húc vỡ đá, đêm nào cũng nghe. Cụ xin cái mai của nó.', 'Đêm nào cũng có con gì đó đi ngang đầm, sáng ra thì đá vỡ hết. Hình như nó có cái mai rất đẹp, đem về cho ta.', 'Nửa đêm qua Cụ Rùa lại nghe một tiếng rầm ngoài đầm.'),
-    hunt('lo', 'A', 2, 'samac', 'lo', 'Ông Thợ Không Chịu Nguội', 'Cô Thợ Rèn', 'Cô Thợ Rèn nhờ tìm thầy cũ. Cô ấy dặn mang theo nước.', 'Ông là thầy cũ của tôi. Người ông nóng tới mức cháy cả đồng cát.', 'Có người đứng từ xa thấy một đốm đỏ đi qua đi lại trong cát.'),
-    {id: 'tau', kind: 'trek', rank: 'A', star: 2, land: 'bien', title: 'Hộ Tống Tàu Hải Âu', from: 'Hãng Tàu Hải Âu', type: 'Hộ tống tàu', time: '7 phút', face: ['f', 'noc'],
+    hunt('vua', 'A', 2, 'rung', 'vua', 'Rừng Có Vào Không Ra', 'Bà Hai Chủ Quán', 'Bà Hai mất ba xe gạo trong rừng. Không thấy xác xe, chỉ thấy vệt nhớt.', 'Ba xe gạo đi qua rừng, không xe nào ra. Trên đường có vệt nhớt to bằng cái ao.', 'Bà Hai đếm lại thì mất đúng tám mươi bao gạo.'),
+    hunt('nhen', 'A', 2, 'rung', 'nhenchua', 'Thiên Ti Cổ Lâm', 'Thằng Bé Chăn Thú', 'Thằng Bé lùa mười hai con dê đi ăn, về không còn con nào. Nó nói trên cây toàn tơ.', 'Đàn dê chui vào bụi rồi không về. Trên cây toàn tơ.', 'Thằng Bé gọi cả buổi mà không nghe con dê nào kêu.'),
+    hunt('cua', 'A', 2, 'dam', 'cua', 'Hắc Thủy Đàm', 'Cụ Rùa', 'Cụ Rùa báo dưới đầm có thứ gì húc vỡ đá, đêm nào cũng nghe. Cụ xin cái mai của nó.', 'Đêm nào cũng có con gì đó đi ngang đầm, sáng ra thì đá vỡ hết. Hình như nó có cái mai rất đẹp, đem về cho ta.', 'Nửa đêm qua Cụ Rùa lại nghe một tiếng rầm ngoài đầm.'),
+    hunt('lo', 'A', 2, 'samac', 'lo', 'Lò Rèn Không Tắt', 'Cô Thợ Rèn', 'Cô Thợ Rèn nhờ tìm thầy cũ. Cô ấy dặn mang theo nước.', 'Ông là thầy cũ của tôi. Người ông nóng tới mức cháy cả đồng cát.', 'Có người đứng từ xa thấy một đốm đỏ đi qua đi lại trong cát.'),
+    {id: 'tau', kind: 'trek', rank: 'A', star: 2, land: 'bien', title: 'Chuyến Tàu Bị Cướp Ba Lần', from: 'Hãng Tàu Hải Âu', type: 'Hộ tống tàu', time: '7 phút', face: ['f', 'noc'],
       say: 'Hãng Hải Âu thuê người đi theo tàu qua vịnh cướp biển. Hợp đồng ghi: giữ tàu, giữ khách, giữ một cái bánh kem.', text: 'Ba chuyến trước đều bị cướp chặn, ba cái bánh nát hết. Chuyến này phải giữ cho cái bánh còn nguyên. Người nhận sẽ tự tới lấy.', 
       todo: ['Dạo boong, nói chuyện với khách', 'Giữ boong và cái bánh kem', 'Bắn pháo, bắc ván, đánh qua tàu chúng']},
-    {id: 'lang', kind: 'trek', rank: 'A', star: 2, land: 'lang', title: 'Đêm Ở Làng Dưới', from: 'Trưởng Làng', type: 'Thủ làng', time: '7 phút', face: ['f', 'truonglang'],
+    {id: 'lang', kind: 'trek', rank: 'A', star: 2, land: 'lang', title: 'Ngôi Làng Không Ngủ', from: 'Trưởng Làng', type: 'Thủ làng', time: '7 phút', face: ['f', 'truonglang'],
       say: 'Làng Dưới cần người tới giữ làng ngay đêm nay. Rào trong làng bị húc đổ hết rồi.', text: 'Tối nào thú rừng cũng chạy ngang làng, húc đổ hết rào. Chưa ai biết chúng chạy vì cái gì.', 
       todo: ['Ban ngày gom gỗ, dựng rào, gài bẫy', 'Ban đêm giữ nhà chung', 'Tìm hiểu xem thú rừng chạy vì cái gì']},
-    hunt('nghe', 'S', 3, 'dam', 'nghe', 'Tượng Đá Biết Đi', 'Người Lạc Đường', 'Người Lạc Đường ngồi nghỉ trên một pho tượng. Pho tượng đứng dậy đi.', 'Tôi tưởng là tượng nên leo lên lưng nó ngồi. Được một lúc thì nó đứng dậy.', 'Sáng nay bệ đá ngoài đầm lại trống, không ai thấy pho tượng đâu.'),
-    hunt('tuong', 'S', 3, 'samac', 'tuongquan', 'Người Canh Mộ', 'Bà Hai Chủ Quán', 'Đoàn buôn báo có một viên tướng đêm nào cũng đi vòng quanh đền. Theo sổ thì ông ta chết lâu rồi.', 'Đoàn buôn thấy một tướng cầm giáo đi vòng quanh đền, đêm nào cũng vậy.', 'Cổng đền mở sẵn, hình như bên trong có tiếng chân.'),
-    {id: 'ham', kind: 'dungeon', rank: 'S', star: 3, title: 'Xuống Tận Đáy', from: 'Cụ Rùa', type: 'Hầm ngục 3 tầng', time: '10–15 phút', face: ['q', 'tuongquan'],
+    hunt('nghe', 'S', 3, 'dam', 'nghe', 'Bệ Đá Không Tượng', 'Người Lạc Đường', 'Người Lạc Đường ngồi nghỉ trên một pho tượng. Pho tượng đứng dậy đi.', 'Tôi tưởng là tượng nên leo lên lưng nó ngồi. Được một lúc thì nó đứng dậy.', 'Sáng nay bệ đá ngoài đầm lại trống, không ai thấy pho tượng đâu.'),
+    hunt('tuong', 'S', 3, 'samac', 'tuongquan', 'Dạ Tuần Cổ Mộ', 'Bà Hai Chủ Quán', 'Đoàn buôn báo có một viên tướng đêm nào cũng đi vòng quanh đền. Theo sổ thì ông ta chết lâu rồi.', 'Đoàn buôn thấy một tướng cầm giáo đi vòng quanh đền, đêm nào cũng vậy.', 'Cổng đền mở sẵn, hình như bên trong có tiếng chân.'),
+    {id: 'ham', kind: 'dungeon', rank: 'S', star: 3, title: 'U Minh Địa Lao', from: 'Cụ Rùa', type: 'Hầm ngục 3 tầng', time: '10–15 phút', face: ['q', 'tuongquan'],
       say: 'Cái hầm nằm ngay dưới quán này. Người thợ săn đầu tiên của Hội xuống đó, tới giờ chưa lên.', text: 'Ba tầng, ba trùm, phòng nào cũng khoá cửa khi có quái. Cụ Rùa chỉ xin mang về cuốn nhật ký.', 
       todo: ['Dọn từng phòng, tìm trùm của tầng', 'Nhặt trang nhật ký', 'Tự quyết dừng ở tầng nào']},
     // A job in several parts (saga.js). The card is a lie, and stays one until somebody has brought the truth home: then `name` and `truth` show.
     // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every part;
     // at: where one is then, soFar: what has happened up to there, for somebody who comes back to it (the gate, the notebook).
-    {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', long: '2–3 tiếng', face: ['f', 'phicong'], known: ['f', 'sao'],
+    {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay Không Khứ Hồi', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', long: '2–3 tiếng', face: ['f', 'phicong'], known: ['f', 'sao'],
       say: 'Việc nhẹ nhất tuần: ngủ khách sạn một đêm, ghi phiếu góp ý, rồi theo máy bay dã ngoại trông chừng hành khách.', text: 'Ghi phiếu góp ý về khách sạn, rồi tham gia chuyến bay dã ngoại và bảo vệ an toàn cho hành khách. Hãng bay bao ăn ở. Đi mấy người, mở phong bì ra đúng bấy nhiêu vé.', 
       todo: ['Ghi phiếu góp ý về khách sạn', 'Lên chuyến bay dã ngoại', 'Bảo vệ an toàn cho hành khách'],
       truths: ['Đi được rồi, sao sáng ra vẫn ở phòng số 4?', 'Ai trám lại lỗ bấm trên vé mỗi đêm?', 'Hai mươi người đó giờ ở đâu?'],
@@ -72,10 +72,10 @@
           soFar: 'Hai mươi người vẫn còn sống. Họ kẹt lại vì chuyến 07 chưa bao giờ hạ cánh. Ông Lâm chịu lái lại chuyến đó. Trước hết phải gọi mọi người dậy và nói cho họ biết sự thật.'},
         {kind: 'trek', land: 'maybay', part: 'Hạ Cánh', at: 'trên chuyến 07, ông Lâm cầm lái', 
           soFar: 'Khách đã nghe hết sự thật và tự bước lên máy bay. Ông Lâm ngồi vào ghế lái. Phải đẩy cái thùng xuống biển trước 18:06, rồi đưa chuyến 07 hạ cánh.'}]},
-    {id: 'phu', kind: 'trek', rank: 'S', star: 3, land: 'phu', title: 'Cuốn Sổ Nợ', from: 'Không ai dám nhận là người nhờ', type: 'Đột nhập', time: '6 phút', face: ['f', 'linh'],
+    {id: 'phu', kind: 'trek', rank: 'S', star: 3, land: 'phu', title: 'Món Nợ Không Trả Hết', from: 'Không ai dám nhận là người nhờ', type: 'Đột nhập', time: '6 phút', face: ['f', 'linh'],
       say: 'Việc này tôi chỉ dám đọc nhỏ thôi. Phủ Bá Hộ giữ một cuốn sổ nợ, người cả vùng này đều bị ghi tên trong đó.', text: 'Tường cao, lính cầm đèn đi tuần cả đêm. Vào bằng cửa sau, lấy cuốn sổ, ra trước khi trời sáng.', 
       todo: ['Né ánh đèn của lính tuần', 'Lấy chìa khoá, mở phòng sách', 'Mang sổ ra. Bị thấy thì cả phủ thức']},
-    {id: 'guong', kind: 'trek', rank: 'X', star: 3, land: 'guong', title: 'Hội Ở Bên Kia', from: '…', type: 'Bí mật', time: '8 phút', face: ['f', 'man'], shade: true,
+    {id: 'guong', kind: 'trek', rank: 'X', star: 3, land: 'guong', title: 'Kính Trung Hội Quán', from: '…', type: 'Bí mật', time: '8 phút', face: ['f', 'man'], shade: true,
       say: 'Tờ nhiệm vụ này không phải tôi viết. Vậy mà nhìn kỹ thì đúng là chữ của tôi.', text: 'Ba mảnh thư tím ghép lại thành một tờ nhiệm vụ. Người nhờ ký tên Mận. Ngày ghi trên thư là ngày mai.', 
       todo: ['Bước vào một Hội giống hệt, chỉ khác là vắng', 'Gặp bóng của từng tướng', 'Đưa người viết thư về']}
   ];
@@ -83,7 +83,7 @@
   // hall leads through it, and the main screen has a button for it (app.js: openOpening). Two seats, and both are taken: red is the
   // brother, green the sister, whoever nobody plays is played by the machine.
   const OPENING = {id: 'mo', kind: 'trek', rank: 'B', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Mở đầu', type: 'Mở đầu', time: '25–35 phút', face: ['h', 'red'],
-    say: 'Chuyện hai anh em lạc vào sương, trước khi hai người đó tới Hội.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
+    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
     todo: ['Tìm hiểu chiếc xe này chạy đi đâu', 'Đừng bước ra ngoài', 'Sống sót tới sáng'],
     parts: [{kind: 'trek', land: 'xesuong', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang ở trên chuyến xe trong sương.'}, {kind: 'trek', land: 'yvien', part: 2, at: 'Trong Dạ Vọng Y Viện', soFar: 'Xe dừng trước một bệnh viện bỏ hoang. Bảy người đã xuống, sáu giờ sáng cửa mới mở.'}, {kind: 'trek', land: 'bensuong', part: 3, at: 'Ở bến', soFar: 'Trời sáng rồi. Chuyến xe về tới Bến Tàn Canh, đủ mười ba người.'}]};
   const get = id => LIST.find(q => q.id === id) || (id === OPENING.id ? OPENING : null);
@@ -118,6 +118,7 @@
   const SHARDS = {nhot: 'trong hũ mứt thứ ba', kinh: 'dưới đáy cái giếng', tau: 'trong giỏ len của bà cụ', ham: 'giữa trang nhật ký', dao: 'sau một bức tranh biển', xe: 'dưới đáy thùng', lang: 'treo trên cổng làng', phu: 'kẹp trong sổ nợ'};
   // What Cô Mận says when you are back, by what you decided there (tale.js: v.way).
   const BACK = {
+    mo: {that: 'Cô ở ngọn đèn thứ sáu gửi lời cảm ơn hai bạn đã nói thật. Tối nay cô ấy tắt đèn đi ngủ rồi.', cho: 'Đám Vong Âm ngoài cầu tàu tan hết rồi. Cô ở ngọn đèn thứ sáu cũng không còn gọi nữa.'},
     vua: {chia: 'Bà Hai nhận lại được hai xe gạo, còn thiếu một xe. Tôi hỏi có bắt đền không thì bà nói khỏi.', het: 'Gạo về đủ tám mươi bao rồi. Bà Hai nói tháng này cả Hội khỏi trả tiền cơm.'}, nhot: {tra: 'Vậy là nó về với mẹ rồi. Sổ của tôi cũng khô rồi.', giu: 'Nó ở lại Hội à? Vậy tháng này tôi mua thêm giấy thấm.'},
     kinh: {that: 'Cụ Rùa xin tôi sợi dây để đeo kính. Chuyện đó cụ kể lại ba lần rồi.', gia: 'Cụ Rùa khen bạn tinh mắt. Tôi thấy bạn nín cười nên không hỏi thêm.'}, pho: {an: 'Ông Sáu gửi trả cái tô, rửa sạch rồi. Trong tô có con ốc biển, chắc là cho bạn.', ve: 'Đèn ngoài Mũi Gió sáng lại rồi. Đứng ở cửa sổ này cũng thấy.'},
     vit: {coc: 'Bé Tí nói chuồng nhà nó có một con vịt biết bắt ruồi. Tôi chưa hỏi thêm.', ao: 'Đêm qua ngoài ao có tiếng cóc kêu ồm ộp. Bé Tí nói mấy con vịt cũng chạy ra đó chơi với nó.'},
@@ -155,7 +156,7 @@
   ];
   const threads = G => THREADS.filter(([a, b]) => a in (G?.ways || {}) && b in (G?.ways || {}));
   // What stays on the shelf of the hall afterwards: a word for it, by quest and answer.
-  const KEEP = {vua: 'Hũ mứt dính nhớt', nhot: 'Cái lá đội đầu của Bé Nhớt', xe: 'Ổ khoá của cái thùng', kinh: 'Gói trà sen của Cụ Rùa', pho: 'Con ốc biển của ông gác đèn', vit: 'Cái chuông gọi vịt', nhen: 'Cuộn tơ ấm', cua: 'Hòn đá phẳng', lo: 'Cái gàu múc nước', tau: 'Mũ thuyền trưởng', lang: 'Củ khoai có dấu răng', nghe: 'Cái chổi quét lá', tuong: 'Cái chuông gác đêm', ham: 'Cuốn nhật ký', dao: 'Bức tranh biển', phu: 'Tàn tro của sổ nợ', guong: 'Mảnh gương tím'};
+  const KEEP = {vua: 'Hũ mứt dính nhớt', nhot: 'Cái lá đội đầu của Bé Nhớt', xe: 'Ổ khoá của cái thùng', kinh: 'Gói trà sen của Cụ Rùa', pho: 'Con ốc biển của ông gác đèn', vit: 'Cái chuông gọi vịt', nhen: 'Cuộn tơ ấm', cua: 'Hòn đá phẳng', lo: 'Cái gàu múc nước', tau: 'Mũ thuyền trưởng', lang: 'Củ khoai có dấu răng', nghe: 'Cái chổi quét lá', tuong: 'Cái chuông gác đêm', ham: 'Cuốn nhật ký', dao: 'Bức tranh biển', phu: 'Tàn tro của sổ nợ', guong: 'Mảnh gương tím', mo: 'Cái bánh quy của Đậu'};
   // The rules of a trip: which class runs it (engine.js asks).
   const rulesOf = id => { const q = get(id); return !q ? globalThis.Dungeon : q.kind === 'hunt' ? globalThis.Hunt : q.kind === 'trek' ? globalThis.Trek : globalThis.Dungeon; };
   globalThis.Quests = {RANKS, PARTY, KINDS, LIST, OPENING, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};

@@ -4,7 +4,7 @@
 // Bots walk and fight the whole way (measured), then what bots do not do is added: reading, looking into things, wondering
 // where to go. The three kinds of player below are assumptions, not measurements: change them when real people have been timed.
 const R = require('path').join(__dirname, '../../../../dist') + '/';
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf']) require(R + f + '.js');
 const PLAYERS = {
   // words a second, how much longer the ways and fights take than for a bot, share of the other things looked into, seconds to find each next step
   'chơi vội': {read: 4.6, move: 1.2, look: 0.25, find: 18}, 'chơi thường': {read: 3.4, move: 1.45, look: 0.55, find: 38}, 'xem kỹ': {read: 2.7, move: 1.7, look: 0.9, find: 58}

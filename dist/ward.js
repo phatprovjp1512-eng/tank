@@ -105,8 +105,8 @@
         ['loctoc', 12.2, 2.6, {id: 'loctoc', act: 'Xem lọn tóc', at: [12.2, 2.7], if: '!tat', pop: 'Tóc người, thả từ trần xuống gần tới sàn. Mình đưa tay lại gần thì nó rút lên một chút.'}]
       ]},
       nghi: {name: 'Phòng Nghỉ', w: 8, h: 6, look: 'yvphong', things: [
-        ...lamps(5.8), ...red(2.4), ['giuongtang', 0, 1, {}], ['giuongtang', 2, 1, {id: 'giuong', act: 'Xem gầm giường', at: [2.5, 2.5], d: {say: ['Dưới gầm giường có người trải mền nằm. Chỗ nằm nhỏ xíu, chỉ vừa một đứa con nít.']}, find: 'chinhotro'}], ['dep', 3.5, 2.3, {id: 'dep', act: 'Xem đôi dép', at: [3.5, 2.6], pop: 'Đôi dép con nít xếp ngay ngắn. Nó bỏ dép lại đây, chắc là để đi cho khỏi có tiếng.', find: 'chinhotro'}],
-        ['bannuoc', 5, 2, {id: 'amnuoc', act: 'Xem ấm nước', at: [5.4, 3.3], run: AMNUOC}], ['diabanh', 6.72, 2.22, {id: 'diabanh', act: 'Xem đĩa bánh', at: [6.8, 3.3], d: {say: ['Đĩa bánh quy vẫn còn giòn. Có một cái bị cắn dở, vết cắn nhỏ xíu.', 'Hộp bánh thì để tuốt trên nóc tủ, con nít với không tới. Vậy ai lấy bánh ra đĩa cho nó?'], again: 'Có người lấy bánh ra đĩa cho đứa nhỏ, mà chưa biết là ai.'}, find: 'banh'}]
+        ...lamps(5.8), ...red(2.4), ['giuongtang', 0, 1, {}], ['giuongtang', 2, 1, {id: 'giuong', act: 'Xem gầm giường', at: [2.5, 2.5], d: {say: ['Dưới gầm giường có người trải mền nằm. Chỗ nằm hẹp lắm, chỉ vừa cho một đứa trẻ.']}, find: 'chinhotro'}], ['dep', 3.5, 2.3, {id: 'dep', act: 'Xem đôi dép', at: [3.5, 2.6], pop: 'Đôi dép con nít xếp ngay ngắn. Nó bỏ dép lại đây, chắc là để đi cho khỏi có tiếng.', find: 'chinhotro'}],
+        ['bannuoc', 5, 2, {id: 'amnuoc', act: 'Xem ấm nước', at: [5.4, 3.3], run: AMNUOC}], ['diabanh', 6.72, 2.22, {id: 'diabanh', act: 'Xem đĩa bánh', at: [6.8, 3.3], d: {say: ['Đĩa bánh quy vẫn còn giòn. Có một cái bị cắn dở, vết cắn rất nhỏ.', 'Hộp bánh thì để tuốt trên nóc tủ, con nít với không tới. Vậy ai lấy bánh ra đĩa cho nó?'], again: 'Có người lấy bánh ra đĩa cho đứa nhỏ, mà chưa biết là ai.'}, find: 'banh'}]
       ]},
       benh: {name: 'Phòng Bệnh Nhỏ', w: 9, h: 6, look: 'yvphong', things: [
         ...lamps(2.6, 6.8), ...red(4.5), ['remnho', 0, 0, {}], ['remnho', 3, 0, {}], ['remnho', 6, 0, {id: 'remnho', act: 'Xem dãy rèm', pop: 'Rèm nào cũng có tiếng người gọi ở trong. Vén hé ra thì chỉ thấy giường trống.'}], ['tudau', 6, 2, {}],
@@ -175,7 +175,7 @@
     for (let k = 0; k < 3; k++) { d.e.emit('kele', p, -1); yield* t.wait(0.8); } feel(t, 'im', 2); yield* t.say('khoa', 'Ngoài hành lang có cái gì kéo lê dưới sàn. Nó đang tới gần cửa.'); d.e.emit('kele', p, -1); yield* t.wait(1.6); d.e.emit('giongnhai', p, -1); yield* t.wait(0.5);
     yield* t.say('nhai', 'Thấy chưa? Có chết chóc gì đâu. Đường đi đàng hoàng.'); feel(t, 'giat', 1.2); yield* t.wait(0.7);
     yield* talk(t, [['tu', 'Giọng của ông đeo cà vạt! Ổng còn sống hả?'], ['ban', 'Không thể nào. Mình thấy ông ấy trên cột điện rồi mà.']]); d.e.emit('giongnhai', p, -1); yield* t.wait(0.6);
-    yield* talk(t, [['nhai', 'Ủa, em hả? Anh đang họp mà.'], ['toi', 'Hai câu này ông ấy nói lúc vừa bước xuống xe. Nó nói lại đúng từng chữ, đúng cả giọng.']]); t.find('nguyencau');
+    yield* talk(t, [['nhai', 'Em hả? Anh đang họp mà.'], ['toi', 'Hai câu này ông ấy nói lúc vừa bước xuống xe. Nó nói lại đúng từng chữ, đúng cả giọng.']]); t.find('nguyencau');
     if (h.has('d_noiquy')) yield* talk(t, [['hanh', 'Chị suýt nữa thì thưa rồi. May mà nhớ điều ba trên bảng: “Ai gọi tên mình cũng đừng thưa.”']]);
     else {
       t.bag.hanh = 1; const q = h.pt('sanh', 8.2, 1.5); yield* t.walk(hn, q.x, q.y, 150); yield* t.say('hanh', HANH_THUA); yield* t.wait(1.5); d.e.emit('giongnhai', p, -1); yield* t.wait(0.5); yield* t.say('nhai', HANH_THUA); t.emote('run', hn, 5); t.emote('giat', undefined, 1.2); yield* t.wait(0.8);
@@ -319,7 +319,7 @@
 
   // ==== Kẻ Nhại =========================================================================================
   const CON = 'Má ơi, nước lên tới cửa rồi. Má về đi.', DEM = {name: 'Dạ Oanh', title: 'Ca đêm, mười hai năm chưa về'};
-  const NOILAI = ['Thấy chưa? Có chết chóc gì đâu. Đường đi đàng hoàng.', 'Ủa, em hả? Anh đang họp mà.', 'Hạnh ơi, xuống ăn cơm đi con!', 'Ba ơi, ba còn giận con hả?', 'Út, đi sát vào anh.', 'Sao gọi hoài mà không ai trả lời?'];
+  const NOILAI = ['Thấy chưa? Có chết chóc gì đâu. Đường đi đàng hoàng.', 'Em hả? Anh đang họp mà.', 'Hạnh ơi, xuống ăn cơm đi con!', 'Ba ơi, ba còn giận con hả?', 'Út, đi sát vào anh.', 'Sao gọi hoài mà không ai trả lời?'];
   function* TRUM(t, h) {
     const d = t.d, c = h.pt('lon', 6.6, 4.4), first = !h.has('gaptrum'); h.own = true; ALL(t, h, 'lon', h.people().find(p => h.room(p) === 'lon') || t.me); t.goal(''); h.set('gaptrum'); yield* t.wait(0.4); d.e.emit('sapcua', h.pt('lon', 7, 8.6), -1); t.emote('giat', undefined, 1); yield* t.wait(0.5); h.set('tat'); d.e.emit('dentat', t.me, -1); yield* t.wait(0.8);
     const f = t.folk('nhai', c.x, c.y, {sheet: 'm', kind: 'nhai', big: true, fade: 0}); t.v.look = {x: c.x, y: c.y - 50}; d.e.emit('kele', c, -1); yield* t.wait(1); f.act = 'nghe';

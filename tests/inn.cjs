@@ -1,7 +1,7 @@
 // Quán Trọ Miệng Hầm in the real page (releases/Tank-Rush.html, headless Chromium): the door on the
 // title screen, choosing a hero by tapping one in the hall (mouse, keys, finger), that nothing inside
 // changes that choice, walking, every counter with the E key, buying, going down, the receipt, back. Fails on a page error, a console error or a step that does not work.
-//   node tests/inn.cjs [screenshot-folder] [--only=choosing|newcomer|regular|phones|fork]
+//   node tests/inn.cjs [screenshot-folder] [--only=choosing|newcomer|regular|phones|fork|opening]
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 let chromium, devices;
@@ -15,7 +15,7 @@ fs.mkdirSync(OUT, {recursive: true});
     const p = await (await browser.newContext(opts)).newPage(); p.setDefaultTimeout(9000);
     p.on('pageerror', e => bad(tag + ': ' + e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type())) bad(tag + ': console ' + m.text()); });
     await p.addInitScript(j => { if (j && !localStorage.getItem('rush-hanhtrinh')) localStorage.setItem('rush-hanhtrinh', JSON.stringify(j)); }, journey);
-    if (job) await guild.hold(p, job, more);
+    if (job !== null) await guild.hold(p, job || '', job ? more : {all: false, read: false, ...more});   // null: somebody who has never been here
     await p.goto(URL); await p.waitForTimeout(500);
     await p.evaluate(() => { const ask = TankMusic.Music.prototype.ask; TankMusic.Music.prototype.ask = function (ctx, name, how) { window.__tune = name + how.level; return ask.call(this, ctx, name, how); }; });
     // The running match, to put the hero somewhere and to end a run without playing it.
@@ -207,8 +207,26 @@ fs.mkdirSync(OUT, {recursive: true});
     await p.close();
   } };
   // Three pages at a time; one that gets stuck is a fault like any other.
+  // ---- The very first time: the way into the hall leads through the opening, which can be put off, taken up again and seen to its end
+  const opening = async () => {
+    const p = await open('opening', {viewport: {width: 1280, height: 760}}, undefined, null), kept = () => p.evaluate(() => JSON.parse(localStorage.getItem('rush-san')).guild);
+    await p.click('#inn'); await p.waitForSelector('#open-go'); await shot(p, '50-opening'); await p.click('[data-vai="green"]'); await p.click('#open-go');
+    await p.waitForFunction(() => window.__e?.tale?.v.line, null, {timeout: 20000});
+    const who = await p.evaluate(() => ({me: __e.state.players[0].tankId, other: __e.state.players[1].tankId, bot: __e.state.players[1].bot, quest: __e.state.tale.quest}));
+    if (who.me !== 'green' || who.other !== 'red' || !who.bot || who.quest !== 'mo') bad('opening: ' + JSON.stringify(who)); await shot(p, '51-train');
+    // Put off: straight to the hall, as the one she was, and the hall no longer asks.
+    await p.keyboard.press('Escape'); await p.waitForSelector('#to-inn'); await p.click('#to-inn'); await p.waitForFunction(() => window.__a?.inn && !document.querySelector('dialog[open] #to-inn'), null, {timeout: 9000}); await p.waitForTimeout(700);
+    if ((await kept()).mo !== 'bo') bad('opening: not put off, ' + (await kept()).mo); if (await p.evaluate(() => __e.state.players[0].tankId) !== 'green') bad('opening: came in as somebody else'); await shot(p, '52-hall');
+    // The last part, and its end: Cô Mận knows how it went.
+    await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('rush-san')); j.guild.saga = {mo: {part: 2, bag: {}}}; localStorage.setItem('rush-san', JSON.stringify(j)); }); await p.reload(); await p.waitForTimeout(500);
+    await p.evaluate(() => { const step = Engine.prototype.step; Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; const draw = Arena.prototype.draw; Arena.prototype.draw = function (...a) { window.__a = this; return draw.apply(this, a); }; });
+    await p.click('#story'); await p.waitForSelector('#open-go'); await shot(p, '53-half-way'); await p.click('#open-go'); await p.waitForFunction(() => window.__e?.tale?.v.line, null, {timeout: 20000});
+    await p.evaluate(() => { const t = __e.tale; t.shush(); t.close('Hai anh em bước qua cổng.', 'that', true); t.d.finish('thang'); }); await p.waitForSelector('#to-inn'); await shot(p, '54-through'); await p.click('#to-inn'); await p.waitForFunction(() => window.__a?.inn && __e.mode !== 'explore', null, {timeout: 9000}).catch(() => {}); await p.waitForTimeout(900);
+    const g = await kept(); if (g.mo !== 'xong' || g.ways.mo !== 'that' || g.vai !== 'green') bad('opening: kept ' + JSON.stringify([g.mo, g.ways, g.vai]));
+    await shot(p, '55-man');
+  };
   const part = async f => { if (!only || only === f.name) await f().catch(e => bad(f.name + ': ' + e.message.split('\n').slice(0, 3).join(' '))); };
-  await Promise.all([part(choosing), part(newcomer).then(() => part(phones)), part(regular).then(() => part(fork))]);
+  await Promise.all([part(choosing), part(newcomer).then(() => part(phones)), part(regular).then(() => part(fork)), part(opening)]);
   await browser.close();
   for (const e of [...new Set(errors)].slice(0, 12)) console.log('FAIL', e);
   console.log(errors.length ? errors.length + ' problems' : 'inn: eight heroes to tap and one to be; every counter opens, buys, closes; run, receipt and way back work; a story left halfway is found again', '·', OUT);

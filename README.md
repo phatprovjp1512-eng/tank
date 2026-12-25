@@ -55,13 +55,13 @@ Chuyến nào cũng đi được tối đa **tám người**. Truyện đi theo 
 | Tô Phở Còn Nóng | B | Bưng tô phở qua mũi gió, đừng để nguội |
 | Sáu Con Vịt Con | B | Nghe tiếng cạp cạp, dắt cả đàn về chuồng |
 | Kỳ Nghỉ Mát Miễn Phí | B, ghi trên thẻ là vậy | Một truyện dài, khoảng 18 phút, bốn tới tám người. Ghi phiếu góp ý về khách sạn, rồi theo chuyến bay dã ngoại bảo vệ an toàn cho hành khách |
-| Con Nhớt Nuốt Xe Hàng, Tơ Giăng Kín Lối, Tiếng Động Dưới Đầm, Ông Thợ Không Chịu Nguội | A | Săn trùm trong đất mở: lần dấu tới ổ của nó, đánh lén, rồi đánh tới cùng trong ổ đã bít lối ra |
-| Hộ Tống Tàu Hải Âu | A | Theo tàu qua vịnh cướp biển, giữ một cái bánh kem ba tầng mười hai trái dâu, bắn pháo, đánh sang tàu cướp. Người nhận bánh sẽ tự tới lấy |
-| Đêm Ở Làng Dưới | A | Ngày gom gỗ dựng rào, đêm giữ làng |
-| Tượng Đá Biết Đi, Người Canh Mộ | S | Săn hai trùm khó nhất |
-| Xuống Tận Đáy | S | Hầm Ngục ba tầng, dừng ở tầng nào cũng được |
-| Cuốn Sổ Nợ | S | Lẻn vào phủ, né ánh đèn của lính tuần |
-| Hội Ở Bên Kia | Bí Mật | Thế giới gương, đánh với cái bóng của mình |
+| Rừng Có Vào Không Ra, Thiên Ti Cổ Lâm, Hắc Thủy Đàm, Lò Rèn Không Tắt | A | Săn trùm trong đất mở: lần dấu tới ổ của nó, đánh lén, rồi đánh tới cùng trong ổ đã bít lối ra |
+| Chuyến Tàu Bị Cướp Ba Lần | A | Theo tàu qua vịnh cướp biển, giữ một cái bánh kem ba tầng mười hai trái dâu, bắn pháo, đánh sang tàu cướp. Người nhận bánh sẽ tự tới lấy |
+| Ngôi Làng Không Ngủ | A | Ngày gom gỗ dựng rào, đêm giữ làng |
+| Bệ Đá Không Tượng, Dạ Tuần Cổ Mộ | S | Săn hai trùm khó nhất |
+| U Minh Địa Lao | S | Hầm Ngục ba tầng, dừng ở tầng nào cũng được |
+| Món Nợ Không Trả Hết | S | Lẻn vào phủ, né ánh đèn của lính tuần |
+| Kính Trung Hội Quán | Bí Mật | Thế giới gương, đánh với cái bóng của mình |
 
 Mỗi chuyến có người nói chuyện (bấm **E** hoặc nút đánh để qua), một chỗ ngoặt và một lựa chọn; chọn gì cũng được một thứ và mất một thứ. Về Hội có phiếu nhận Đồng Cổ, một món để trên kệ, và Cô Mận nhắc lại chuyện bạn đã chọn. Cả đội gục thì dậy ở chỗ nghỉ gần nhất, không phải nghe lại từ đầu. Không điểm danh, không đếm ngược: việc hôm nay không làm thì hôm khác lại có.
 
@@ -101,7 +101,7 @@ Trang chủ → **Vào Hội Thợ Săn**. Một căn quán 18 × 11 ô, nhỏ m
 | Chỗ | Làm gì |
 | --- | --- |
 | Bàn Cô Mận | Nghe việc hôm nay, nhận việc |
-| Cổng dịch chuyển | Xem ai đi cùng, nhờ gọi thêm người, mời bạn bè, chọn bậc khó (chỉ việc Xuống Tận Đáy), rồi bước qua |
+| Cổng dịch chuyển | Xem ai đi cùng, nhờ gọi thêm người, mời bạn bè, chọn bậc khó (chỉ việc U Minh Địa Lao), rồi bước qua |
 | Tám tướng, mỗi người một góc một việc | Hiệp Sĩ gác cổng, Nam Súng Lục lau súng ở bàn trà, Nữ Tiểu Liên sưởi lửa, Vòng Đao tung hứng, Lao Thủ đẽo lao, Kỹ Sư sửa drone, Song Kiếm tập chém cọc gỗ, Rối Sư diễn rối. Lại gần thì họ dừng tay nhìn bạn; bấm để nghe họ mách cách đánh của mình, hoặc rủ đi cùng khi đang có việc. Sân cát phía dưới có bù nhìn để thử chiêu |
 | Bếp Của Bác Mập | Ăn một món trước khi đi. Món nào cũng có lợi và có hại (Ớt Chỉ Thiên: đánh đau hơn 20%, máu tối đa ít hơn 20%) |
 | Xưởng Rèn | Nói chuyện với Cô Thợ Rèn. Xưởng chưa bán gì, để dành cho tính năng sau |
@@ -112,11 +112,11 @@ Trang chủ → **Vào Hội Thợ Săn**. Một căn quán 18 × 11 ô, nhỏ m
 
 Bếp, xưởng và chuồng ban đầu bỏ không: ba người chủ còn kẹt dưới hầm. Gặp họ trong Phòng Giam, cứu ra thì góc quán đó mở.
 
-**Giữ lại sau mỗi lượt.** Lượt nào cũng được **Đồng Cổ**, thua hay bỏ giữa chừng cũng được tính phần đã đi. Đồng Cổ mở thêm lựa chọn, không mua được máu hay sát thương. Không điểm danh, không đếm ngược, không quay thưởng, không tiền thật. Tám **bậc khó** của Xuống Tận Đáy mở dần, mỗi bậc thêm một luật (Quái Khỏe, Đầu Đàn, Trùm Thuộc Bài, Đói, Cờ Rách, Vững Như Đá, Đuốc Tàn, Vua Trở Về). Mọi thứ lưu trong trình duyệt (`rush-hanhtrinh`).
+**Giữ lại sau mỗi lượt.** Lượt nào cũng được **Đồng Cổ**, thua hay bỏ giữa chừng cũng được tính phần đã đi. Đồng Cổ mở thêm lựa chọn, không mua được máu hay sát thương. Không điểm danh, không đếm ngược, không quay thưởng, không tiền thật. Tám **bậc khó** của U Minh Địa Lao mở dần, mỗi bậc thêm một luật (Quái Khỏe, Đầu Đàn, Trùm Thuộc Bài, Đói, Cờ Rách, Vững Như Đá, Đuốc Tàn, Vua Trở Về). Mọi thứ lưu trong trình duyệt (`rush-hanhtrinh`).
 
 **Mã.** `dist/journey.js` (luật), `dist/camp.js` (quán), `dist/camp-art.js`, `dist/camp-ui.js` (hình, quầy). Hình vẽ bằng `assets/art-src/quan-tro/build.py`. Cách thêm món, việc, quầy: `.claude/skills/tank-rush-camp/SKILL.md`.
 
-### Xuống Tận Đáy: Hầm Ngục ba tầng
+### U Minh Địa Lao: Hầm Ngục ba tầng
 
 Một trong 17 việc của Hội (cấp S, **bốn người**, máy lấp chỗ trống), đánh theo từng phòng. Ba tầng, mỗi tầng một trùm, cả lượt khoảng 15–18 phút. Không ai đấu với ai: đạn của đồng đội không làm bạn đau.
 
@@ -157,7 +157,7 @@ Dơi, Bọ Nổ và Bọ Hung còn chui ra từ **Ổ Quái**: phá ổ trước
 
 **Gục và cứu.** Hết máu thì gục chứ chưa chết: đồng đội đứng cạnh 2,4 giây là bạn dậy. Sạch phòng thì ai gục cũng tự dậy. Cả đội cùng gục thì **Cờ Hồi Sinh** dựng cả đội lên (có sẵn một lá, mua thêm ở quầy); hết cờ là thua, bấm một nút để vào lượt mới. Xu là của chung cả đội.
 
-**Cách vào.** Nhận việc **Xuống Tận Đáy** ở bàn Cô Mận, chọn bậc khó ở cổng, đi với máy hoặc mời bạn. Có thêm cuốn nhật ký nhặt từng trang; dọn xong tầng 1 và tầng 2 thì cả đội được chọn: lên với phần thưởng đang có, hay xuống tiếp. Camera phóng gần và nghiêng về phía quái, mũi tên ở mép màn hình chỉ bạn đang gục, quái cuối cùng và cửa kế tiếp. Bản đồ phòng ở góc phải.
+**Cách vào.** Nhận việc **U Minh Địa Lao** ở bàn Cô Mận, chọn bậc khó ở cổng, đi với máy hoặc mời bạn. Có thêm cuốn nhật ký nhặt từng trang; dọn xong tầng 1 và tầng 2 thì cả đội được chọn: lên với phần thưởng đang có, hay xuống tiếp. Camera phóng gần và nghiêng về phía quái, mũi tên ở mép màn hình chỉ bạn đang gục, quái cuối cùng và cửa kế tiếp. Bản đồ phòng ở góc phải.
 
 **Mã.** Luật ở `dist/dungeon.js` (bảng số ở đầu tệp: `SCALE` là độ khó theo tầng và số người, `RULES`, `GOODS`, `MOBS`), trùm ở `dist/bosses.js`, món ăn và bậc khó ở `dist/prep.js`, hình ở `dist/dungeon-art.js`, `dist/boss-art.js`, `dist/room-art.js`, hình quái vẽ bằng `assets/art-src/quai/build.py`. Cách thêm quái, phòng, món hàng: `.claude/skills/tank-rush-dungeon/SKILL.md`; trùm: `.claude/skills/tank-rush-boss/SKILL.md`.
 
@@ -207,7 +207,7 @@ Mỗi sân có thể có chủ đề hình vẽ riêng: **trạm không gian** (
 | Bắn Nhau Nhanh | 8 sân đối xứng qua tâm (**Pháo Đài**, **Ngã Tư**, **Hai Bờ Sông**, **Ba Hành Lang**, **Lô Cốt**, **Trạm Dịch Chuyển**, **Phế Tích Hai Cổng**, **Mê Cung Gương**) và mê cung ngẫu nhiên như trước. **Trạm Dịch Chuyển**: lõi tường giữa sân có bụi, hai cặp cổng nối chéo qua lõi. **Phế Tích Hai Cổng** (chủ đề phế tích): cổng ở mép trái nối mép phải, đi ra mép này vào mép kia. Mỗi vòng đổi sân, không lặp sân vừa chơi. Mật độ tường gần bằng mê cung cũ để đạn nảy vẫn là chính. Mê Cung Gương đào ngẫu nhiên một phần tư rồi lật ra ba phần còn lại. |
 | Đấu Đội 4v4 | Mỗi trận một trong bốn sân (không trùng sân trận trước), đều đối xứng cả trái phải lẫn trên dưới nên hai đội như nhau. **Thung Lũng Ba Đường**: ba đường từ căn cứ này sang căn cứ kia (Đường Trên, Giữa, Dưới), giữa các đường là rừng có bụi cỏ (Rừng Xanh, Rừng Đỏ), dòng sông chạy dọc giữa bản đồ với ba cây cầu. **Pháo Đài Giữa**: một pháo đài tường đá ở giữa có bốn cổng, giữa pháo đài là một bụi cỏ chỉ vào được từ trên hoặc dưới; hai bên là đồng cỏ có bụi rậm và tường thấp. **Đầm Lầy Sương**: hồ nước lớn ở giữa (đi chậm, đạn bay qua) có cầu gỗ hình chữ thập, đảo nhỏ có bụi cỏ để phục kích và hàng rào gỗ dọc cầu; muốn tránh nước thì đi vòng Đường Trên hoặc Dưới. **Trạm Không Gian** (chủ đề trạm không gian): lò phản ứng có tường chắn ngang đường giữa, một cặp cổng đi xuyên lò; mỗi bên có một cặp cổng nối Hành Lang Trên với Hành Lang Dưới để đổi đường nhanh. |
 | Hỗn Chiến 7 Tướng | Đấu trường đối xứng bốn phía, mỗi vòng ngẫu nhiên một trong năm kiểu: **Đấu Trường Cát** (sân gạch giữa và phế tích), **Ốc Đảo** (hồ giữa và ao nhỏ), **Rừng Gai** (nhiều bụi), **Phế Tích Cổng Đá** (chủ đề phế tích, cổng ở bốn góc nối sang góc đối diện) và **Trạm Năng Lượng** (chủ đề trạm không gian, lò phản ứng giữa sân có bốn cửa và bụi ở giữa, cổng nối mép trên với mép dưới, mép trái với mép phải). Một phần tư được dựng ngẫu nhiên rồi lật ra bốn phía, nên không chỗ xuất phát nào lợi hơn. |
-| Xuống Tận Đáy (Hầm Ngục) | Phòng lớn trên bảng 4 × 3, nối bằng hành lang ngắn có song sắt: một đường chính tới trùm, quầy hàng, kho báu và phòng thử thách rẽ nhánh. Ba chủ đề: tầng 1 **Hầm Đá**, tầng 2 **Hang Nấm**, tầng 3 **Lăng Mộ Cổ**. Xem mục **Thám Hiểm Hầm Ngục** ở trên. |
+| U Minh Địa Lao (Hầm Ngục) | Phòng lớn trên bảng 4 × 3, nối bằng hành lang ngắn có song sắt: một đường chính tới trùm, quầy hàng, kho báu và phòng thử thách rẽ nhánh. Ba chủ đề: tầng 1 **Hầm Đá**, tầng 2 **Hang Nấm**, tầng 3 **Lăng Mộ Cổ**. Xem mục **Thám Hiểm Hầm Ngục** ở trên. |
 | Chạy Bo Sinh Tồn | **Đảo lớn 129 × 89** (gấp 4 lần đảo cũ): bờ biển lượn có vịnh, **Sân Bay** có tường rào, đường băng, nhà chứa máy bay và tháp canh (cũng là sảnh chờ), 2 **thị trấn** có phố lớn, quảng trường và giếng, khoảng 15 làng, nông trại, rừng, phế tích, **Hồ Lớn** có đảo và cầu tàu, Thành Cổ, sông lớn có cầu, tới 6 cặp cổng dịch chuyển; khoảng 40 địa danh có tên. Nền đảo vẽ theo từng mảnh 512 px khi camera tới gần, nên đảo lớn vẫn chạy 60 khung hình/giây. Khi bản đồ nhỏ hơn (65 × 45, dùng trong thử nghiệm): **Đảo Gió Lộng**: biển nông và bãi cát quanh đảo, một con sông lớn chảy từ bắc xuống nam (có cầu), **Thành Cổ** có tường bao, sân gạch và nhà giữa, 4–5 làng có tên (nhà gỗ có cửa, quảng trường, đường đất), nông trại có ruộng và hàng rào, rừng nhiều bụi, phế tích, **Hồ Sen** viền lau sậy, **Bến Tàu** gỗ từ làng gần biển nhất, và tường thấp rải khắp đồng cỏ. Ba cặp cổng dịch chuyển nối những nơi xa nhau (đặt trên đường hoặc quảng trường) để chạy bo nhanh. Mỗi trận một hòn đảo mới. |
 
 Tường mang chất liệu của nơi nó đứng: gạch ở nhà, đá xám ở thành, hàng rào gỗ ở ruộng, bờ cây ở đồng cỏ và rừng, đá cát ở đấu trường, thép viền đèn ở Bắn Nhanh, đá hầm hoặc đá hang ở Thám Hiểm. Bản đồ nhỏ tô màu theo địa hình.
@@ -595,8 +595,8 @@ node bundle.cjs Tank-Rush.html
 | `node tests/draw.cjs` | Vẽ thật mọi hiệu ứng trong trình duyệt: mọi sự kiện của luật (đọc từ mã nguồn) với đủ 8 tướng và mọi quái, rồi nhiều trận nhanh ở mọi chế độ. Một lệnh vẽ lỗi là trượt. Cũng thử rằng một hiệu ứng hỏng chỉ mất một khung hình, không làm đứng trận. Chạy trên bản một tệp. Cần Playwright. Khoảng 1 phút. |
 | `node tests/controls.cjs [thư mục ảnh]` | Nút trên điện thoại bằng chạm thật nhiều ngón: cần nổi, vừa đi vừa bắn, tự ngắm và ngắm tay, huỷ Q, nạp đạn và mở bản đồ khi ngón kia đang giữ, mất màn hình, bảng Chỉnh nút, đủ 8 tướng, và 12 cỡ màn hình không có gì đè nhau. Chạy trên bản một tệp. Cần Playwright. Khoảng 30 giây. |
 | `node tests/music.cjs` | Nhạc nền viết đủ phách, nốt trong tầm, bài nào game gọi cũng có. |
-| `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai cửa sổ trình duyệt cùng đi Xuống Tận Đáy với hai đồng đội máy: vào phòng, bậc khó, gục và cứu, trùm, đọc nhật ký, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
-| `node tests/tau.cjs` | Hộ Tống Tàu Hải Âu: giữ bánh nguyên vẹn, bánh xẹp mà vẫn thắng, ăn vụng một trái thì bị phát hiện. Khoảng 2 giây. |
+| `node tests/dungeon-online.cjs [thư mục ảnh]` | Hai cửa sổ trình duyệt cùng đi U Minh Địa Lao với hai đồng đội máy: vào phòng, bậc khó, gục và cứu, trùm, đọc nhật ký, xuống tầng, trang kết quả. Chạy trên bản một tệp. Cần Playwright. Khoảng 15 giây. |
+| `node tests/tau.cjs` | Chuyến Tàu Bị Cướp Ba Lần: giữ bánh nguyên vẹn, bánh xẹp mà vẫn thắng, ăn vụng một trái thì bị phát hiện. Khoảng 2 giây. |
 | `node tests/flight.cjs` | Chuyến Bay 07 từng phần: hình, người, manh mối gọi tên đều có thật; giường nằm được và không ai đứng lên trên, lúc báo động thì đang ở xa; bị bắt, nổ máy bay, cả đội gục, trả lời sai đều đi tiếp được; hai kết; tỉnh dậy phải hỏi mình đang ở đâu trước, phần sau mở đúng chỗ phần trước khép; việc nào cũng có dòng vì sao, manh mối nào cũng có câu giải thích, không chỗ nào hiện chữ Chương. Khoảng 15 giây. |
 | `node tests/khach-san.cjs [khachsan\|dao6\|sang] [số]` | Khách sạn, hòn đảo và buổi sáng cuối của Chuyến Bay 07: món nào cũng đi tới được, giấy nào cũng có thật, đội 4 và 8 người qua mọi cửa mà không ai đứng chồng lên ai, núp trong tủ thì không bắn ra được, bốn người máy đi từ giường tới cuối, bị bắt rồi vẫn đi tiếp, bản lưu vừa giới hạn. `ORDER=4` cho bốn đội làm việc theo thứ tự xáo trộn, lúc nào cũng phải còn đường đi. Có thêm một người tò mò (`tests/to-mo.cjs`): với tới cái gì là xem cái đó trước rồi mới đi tiếp, để không câu nào làm truyện kẹt lại. Khoảng nửa phút. |
 | `node .claude/skills/tank-rush-long-mystery/scripts/gio-choi.cjs dao` | Không phải test: tính một lần chơi đầu mất bao lâu cho ba kiểu người (chơi vội, chơi thường, xem kỹ), và bao lâu thì có một điều mới. |

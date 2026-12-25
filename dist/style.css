@@ -508,7 +508,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (max-height:590px) and (orientation:landscape){
   :root{--unit:38px;--edge:12px}
   .hero-brand{width:46dvh;top:5%}
-  nav{top:39%;width:clamp(270px,76dvh,400px);gap:7px}
+  nav{top:36.5%;width:clamp(270px,76dvh,400px);gap:7px}
   .inn-btn{min-height:14dvh;font-size:clamp(1.05rem,4.6dvh,1.5rem)}
   nav .shop-btn{min-height:9dvh;font-size:clamp(.78rem,2.9dvh,.95rem)}
   .duo button{min-height:9.6dvh;font-size:clamp(.8rem,3dvh,.98rem)}
@@ -1102,5 +1102,6 @@ nav .story-btn:hover{filter:brightness(1.09)}
 .sibs strong{display:block;font-size:1.2rem}
 .sibs small{display:block;font-size:.84rem;font-weight:700;margin-top:3px}
 @media (max-width:620px){.sibs{grid-template-columns:1fr;gap:9px}.sibs canvas{width:62px;height:62px}}
+@media (orientation:portrait) and (max-width:520px){nav{grid-template-columns:minmax(0,1fr)}nav .duo button{min-width:0;white-space:normal;line-height:1.15;padding-inline:.4em}nav .duo:last-child button{font-size:clamp(.76rem,3.15vw,1rem)}nav .story-btn{font-size:clamp(.74rem,3.3vw,1rem)}dialog h2{margin-inline:44px}}
 @media (max-height:590px) and (orientation:landscape){nav .story-btn{min-height:9dvh;font-size:clamp(.74rem,2.8dvh,.95rem)}}
 @media (max-height:460px){.sibs canvas{width:52px;height:52px}.sibs button{padding:5px 8px 8px;gap:8px}.sibs small{font-size:.74rem}.sibs strong{font-size:1rem}#body .opening p{font-size:.86rem;line-height:1.35}}

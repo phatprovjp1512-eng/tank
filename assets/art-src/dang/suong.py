@@ -499,4 +499,41 @@ def oanh(view, act, k):
     return p
 
 
-PEOPLE = [cavat, hanh, banam, khoa, thanh, tu, men, bactai, bedau, chepluat, gaccong, laibuon, hka, hkb, hkc, hkd, oanh]
+# ---- Those who stayed at the wharf ----------------------------------------------------------------------------------------------------------
+def nonla(p, x, y):
+    """A cone of palm leaves, a ribbon under the chin."""
+    p.shave(x, y, 5)
+    if p.view == 'ben':
+        p.put(['.......TT.......', '......TTTR......', '.....TTRRRE.....', '...TTTRRRREE....', '..TTRRRRRREEEE..', '.TTRRRRRRREEEEW.', 'WWWWWWWWWWWWWWWW'], x + 3, y - 4, seam=True)
+    else:
+        p.put(['.........TT.........', '........TTRR........', '......TTTRRREE......', '....TTTRRRRREEEE....', '..TTTRRRRRRRREEEEW..', '.TTRRRRRRRRRREEEEEW.', 'WWWWWWWWWWWWWWWWWWWW'], x + 2, y - 4, seam=True)
+
+
+def bachao(view, act, k):
+    def more(p, x, y):
+        khan(p, x, y)
+    p = _khach(view, act, k, 'bui', look('bactoc', 'gia', iris='#5a4a3a', a='luc', b='kem', c='dentoc', d='da', e='gach'), 13, more, than=10, chan=9, rong=6.4)
+    if view == 'truoc':
+        p.lay({(at(p.c - 4 + i), p.n + 6 + j): ('b', 4 if j == 0 else 3 if i < 6 else 2) for i in range(9) for j in range(9)}, True)
+    return p
+
+
+def khan(p, x, y):
+    """A cloth knotted over the hair, the way cooks wear it."""
+    p.shave(x, y, 5)
+    p.put(['.....TTRRR......', '...TTRRRREEE....', '..TTRRRREEEEE...', '.TRRRRREEEEEEW..', '.WWWWWWWWWWWWWW.'] if p.view != 'ben' else ['....TTRRR.....', '..TTRRRREEE...', '.TRRRRREEEEW..', '.WWWWWWWWWWWWW'], x + 4, y - 1, seam=True)
+
+
+def benbo(view, act, k):
+    return _khach(view, act, k, 'dai', look('dentoc', iris='#4a4a6a', a='duong', b='kem', c='navy', d='da', e='kim'), 11, nonla, chan=11, rong=5.2)
+
+
+def bencha(view, act, k):
+    return _khach(view, act, k, 'ngan', look('dentoc', 'nau', iris='#4a5a4a', a='ung', b='kem', c='reu', d='dentoc', e='gach'), 12, None, chan=13, rong=6.4)
+
+
+def bengia(view, act, k):
+    return _khach(view, act, k, 'bui', look('bactoc', 'gia', iris='#5a4a5a', a='tim', b='kem', c='dentoc', d='da', e='vang'), 17, None, than=10, chan=9)
+
+
+PEOPLE = [cavat, hanh, banam, khoa, thanh, tu, men, bactai, bedau, chepluat, gaccong, laibuon, hka, hkb, hkc, hkd, oanh, bachao, benbo, bencha, bengia]

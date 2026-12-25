@@ -5,7 +5,7 @@ description: Cầu nối cho chế độ Hầm Ngục (Thám Hiểm) của Tank 
 
 # Hầm Ngục
 
-Một trong 17 việc của Hội Thợ Săn (`tank-rush-guild`): **Xuống Tận Đáy**, cấp S, bốn tới tám người, máy lấp cho đủ bốn. 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm; hết tầng 1, 2 được chọn lên hay xuống tiếp. Một lượt khoảng 15 phút. Luật đánh nhau ở đây (quái, trùm, cứu) cũng là luật của mọi chuyến khác. Cuốn nhật ký và lời Cụ Rùa: `S.ham` trong `dist/tales.js`. Trùm có skill riêng: `tank-rush-boss`.
+Một trong 17 việc của Hội Thợ Săn (`tank-rush-guild`): **U Minh Địa Lao**, cấp S, bốn tới tám người, máy lấp cho đủ bốn. 3 tầng, mỗi tầng một chuỗi phòng rộng và một trùm; hết tầng 1, 2 được chọn lên hay xuống tiếp. Một lượt khoảng 15 phút. Luật đánh nhau ở đây (quái, trùm, cứu) cũng là luật của mọi chuyến khác. Cuốn nhật ký và lời Cụ Rùa: `S.ham` trong `dist/tales.js`. Trùm có skill riêng: `tank-rush-boss`.
 
 ## 1. Trải nghiệm phải giữ
 

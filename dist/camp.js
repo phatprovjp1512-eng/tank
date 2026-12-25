@@ -148,14 +148,19 @@
     khach: ['Cho tôi hỏi đường ra chợ.', 'Ở đây có cơm, có chỗ ngủ. Tôi chưa tính đi tiếp.'],
     rua: ['Mua cái đèn lồng đi. Quán tối, ta đếm tiền không rõ.', 'Cứ lựa cho kỹ. Ta tám trăm tuổi rồi, không vội.'],
     // The heroes who stay behind: one line on how they fight, the others are just them.
-    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi kia bắn y hệt tôi. Mà cô ấy lại nói là tôi bắt chước cô ấy.', 'Súng tôi lau xong rồi. Có việc thì gọi.'],
-    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Người ngồi bàn trà bắn y hệt tôi. Chắc là lén học theo tôi đó.', 'Dưới hầm lạnh lắm. Tôi sưởi trước cho ấm tay.'],
+    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi sưởi lửa là em gái tôi. Tôi dạy nó bắn nên hai anh em bắn giống nhau.', 'Súng tôi lau xong rồi. Có việc thì gọi.'],
+    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Người ngồi lau súng là anh Hai tôi. Anh lau súng thì kỹ, mà nấu cơm lần nào cũng khét.', 'Dưới hầm lạnh lắm. Tôi sưởi trước cho ấm tay.'],
     hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến tôi mang ba cây lao, thêm một cây nữa để phòng gãy.', 'Bấm Q để bay lên, chọn chỗ đáp, rồi bấm Q lần nữa để đâm xuống.'],
     engineer: ['Lúc lái drone tôi phải đứng yên. Có người che thì đỡ.', 'Đừng sờ vào nó, cánh quạt còn nóng.', 'Bốn quả một băng, chạm là nổ. Quái đứng chùm thì trúng hết.'],
     blade: ['Nhát thứ ba xoay một vòng, đạn bay tới cũng rơi.', 'Cái cọc này là cái thứ mười một trong tháng.', 'Chém sau lưng đau hơn. Lướt qua nó rồi hãy chém.'],
     puppeteer: ['Chưa gọi rối thì tôi né. Gọi rối ra rồi mới đánh.', 'Con này tôi tự gọt. Riêng cái mặt gọt lại bốn lần.', 'Dây rối tôi móc trên trần. Đi ngang nhớ cúi đầu.'],
     knight: ['Giơ khiên hứng đạn đi. Hứng càng nhiều, lúc nổ càng to.', 'Cửa này tôi gác. Đi thì báo một tiếng, về cũng báo một tiếng.', 'Hai nhát đầu chém ngang. Nhát thứ ba bay thẳng, xa nhất.'],
     chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng chờ hết giờ, bấm Q ném luôn.', 'Ném trượt cũng chưa sao. Lúc bay về nó cắt thêm một lượt.', 'Mấy vết xước trên sàn là do tôi tập ném vòng. Tôi xin lỗi Bà Hai rồi.']
+  };
+  // Brother and sister to each other (the opening of the game: bus.js).
+  const KIN = {
+    red: {green: ['Anh Hai ăn gì chưa? Em có để phần cơm cho anh trong bếp.', 'Cô Mận nói trong sổ chưa có ai nhận việc “Cầu Số 9”. Khi nào có thì hai anh em mình nhận liền.', 'Anh Hai đi một mình thì nhớ báo cho em biết đi đâu.']},
+    green: {red: ['Út lại sưởi cho ấm rồi hãy đi. Dưới đó lạnh lắm.', 'Anh hỏi mấy người ở đây rồi, chưa ai gặp ba má. Để anh hỏi tiếp.', 'Có việc thì kêu anh đi cùng. Đừng đi một mình đó.']}
   };
   // Asked to come along, and sent back to the corner.
   const JOIN = {
@@ -165,11 +170,11 @@
   }, STAY = ['Vậy tôi về chỗ. Cần thì gọi.', 'Được. Tôi về làm tiếp việc đang dở.', 'Được. Chuyến sau cần thì gọi.'];
   const MISSING = {bep: 'Bếp lạnh, nồi úp từ lâu. Bác Bếp còn kẹt đâu đó dưới hầm.', tho: 'Búa nằm yên trên đe. Cô Thợ Rèn chưa về.', thu: 'Rơm còn mới mà chuồng trống. Thằng Bé Chăn Thú đi tìm chúng, chưa thấy về.'};
   // {text, id}: id is '' for small talk. `turn` picks the small talk.
-  function say(j, who, turn = 0) {
+  function say(j, who, turn = 0, me = '') {
     if (MISSING[who] && !j.folk.includes(who)) return {text: MISSING[who], id: ''};
     const fresh = (NEWS[who] || []).find(([id, ok]) => !j.told.includes(id) && ok(j));
     if (fresh) return {text: fresh[2], id: fresh[0]};
-    const all = [...(TALK[who] || [])], foe = lostTo(j);
+    const all = [...(KIN[me]?.[who] || TALK[who] || [])], foe = lostTo(j);
     if (who === 'chu' && foe) all.unshift('Thua ' + DEFS[foe].name + ' à? ' + DEFS[foe].tip);
     if (who === 'chu' && j.lvl > 0) all.push('Hầm đang để Bậc ' + j.lvl + ': ' + TIERS[j.lvl].text.toLowerCase() + '. Nặng quá thì hạ xuống.');
     return {text: all[turn % all.length], id: ''};
