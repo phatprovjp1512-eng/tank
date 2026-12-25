@@ -39,7 +39,7 @@
         q.r = o.r || 54 + Math.max(0, q.w - 1) * 26; if (H.ids[q.id]) throw Error('two things called ' + q.id); H.ids[q.id] = q; return q;
       });
     }
-    H.doors = H.doors.map(([did, a, ax, b, bx, way, o = {}]) => { const D = {id: did, a, b, ax, bx, way, ...o}; for (const [s, k, c, dir] of [['A', a, ax, way], ['B', b, bx, BACK[way]]]) { const r = H.rooms[k]; if (!r) throw Error('no room ' + k); D[s] = {room: k, dir, ...place(r, dir, c)}; r.doors.push(D); } return D; });
+    H.doors = H.doors.map(([did, a, ax, b, bx, way, o = {}]) => { const D = {id: did, a, b, ax, bx, way, ...o}; for (const [s, k, c, dir] of [['A', a, ax, way], ['B', b, bx, BACK[way]]]) { const r = H.rooms[k]; if (!r) throw Error('no room ' + k); D[s] = {room: k, dir, ...place(r, dir, c)}; if (o.low && s === 'A') D.A.y += o.low; r.doors.push(D); } return D; });   // low: the way in is not in the wall but under something that stands before it
     return H;
   }
   const place = (r, dir, c) => dir === 'n' ? {x: r.X0 + c * T, y: r.Y0 + R0 + 8} : dir === 's' ? {x: r.X0 + c * T, y: r.Y1 - R0 - 8} : dir === 'e' ? {x: r.X1 - R0 - 8, y: r.Y0 + c * T} : {x: r.X0 + R0 + 8, y: r.Y0 + c * T};
@@ -132,7 +132,7 @@
     }
     walkOn(p, i, h, follow) {
       const d = this.d, me = this.t.me, real = d.heroes.some(q => !q.bot && q.alive);
-      if (d.heroes.some(q => q.down) || d.mobs.some(m => m.hot && !m.calm && !m.yielded)) return follow.call(d, p, i, h);
+      if (this.t.v.plates || d.heroes.some(q => q.down) || d.mobs.some(m => m.hot && !m.calm && !m.yielded)) return follow.call(d, p, i, h);
       const lead = p === me && !real ? null : me, goal = lead || this.guide(p), near = lead ? 88 + 22 * i : 7;
       if (!goal || gap(p, goal) < near || this.room(p) !== this.room(goal)) return {moveA: undefined, pace: 0, fire: false};
       if (h.goal !== goal || !h.wp || gap(p, h.wp) < 10 || (h.route = (h.route || 0) - 0.1) <= 0) { h.goal = goal; h.wp = d.leg(p, goal); h.route = 0.8; }
@@ -242,7 +242,7 @@
       this.doors(); this.along(); const k = this.room(); if (k && !this.f.has('r_' + k)) this.set('r_' + k);
       this.scenes(); this.spots();
       const G = this.H.goal?.call(this, this); if (G && !this.lock && !t.v.plates) { if (t.v.goal !== t.fill(G[0])) t.goal(G[0]); t.why(G[1]); }
-      this.d.s.dg.hunt.dark = this.now ? this.H.dark ?? 0.62 : 0;
+      this.d.s.dg.hunt.dark = this.now ? this.H.dark ?? 0.62 : this.H.dim ?? 0;
       if (this.t.me.bot) this.hand();
     }
     *run() { if (this.H.guard) this.t.also(this.patrol()); while (!this.has('het')) { this.step(this.t.dt); yield; } }

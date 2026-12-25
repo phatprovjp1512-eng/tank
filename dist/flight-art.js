@@ -133,6 +133,8 @@ const own07 = (c, x, y, n) => {
   else if (k === 4) { b(INK, -14, -10, 28, 13); b('#ece4cf', -12, -8, 24, 9); b('#c9bda0', -1, -8, 2, 9); for (const u of [-10, 3]) { b('#4a4458', u, -6, 7, 2); b('#8f8798', u, -3, 7, 1); b('#8f8798', u, -1, 7, 1); } }
   else { shade(22); b(INK, -13, -18, 26, 20); b('#8d6bb0', -11, -12, 22, 12); b('#b392d4', -13, -16, 26, 5); b('#6a4a8c', -11, -3, 22, 3); b('#f2d26a', -2, -16, 4, 16); }
 };
+// Somebody who sits there and is not asleep (part 7): the seat, whoever it is, then the arm of the seat over them.
+const awake = (c, q, x, y, t) => { c.save(); c.translate(x + 2, y + 13); TrekArt.person(c, {sheet: 'f', kind: q.kind, a: 0, act: 'ngoi', look: 'ben'}, t + q.n * .7); c.restore(); goods(c, 'ghe076', x, y, 34, 42); };
 function plane(A, s, q, t, dt) {
   const c = A.ctx, el = hull(), shut = soft(A, 'cabin', q.dark ? 1 : 0, dt, 2.4), W = A.W / A.zoom, bar = (tone, x, y, w, h) => { c.fillStyle = tone; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   // The rooms are holes in the hull: what is painted there already stays.
@@ -226,7 +228,7 @@ Object.assign(P, {
       // ---- The plane
       case 'ghe': { if (!q.own && q.n > 4) own07(c, x + 6, y, q.n);   // every seat looks at the cockpit: one sees them from the side
         const seat = q.own ? sitter(s, q) : -1, p = s.players[seat];
-        put(x, y - 8, 90, () => { goods(c, 'ghe07' + (q.who || 0), x, y, 34, 42); if (q.who && !quiet) for (let k = 0; k < 2; k++) { const u = (t * .32 + k / 2 + rnd(q.n) * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; this.outlined('z', x + 20 + u * 12, y - 36 - u * 20, '#cfe6ff', 9 + Math.round(u * 5)); c.globalAlpha = 1; } });
+        put(x, y - 8, 90, () => { goods(c, 'ghe07' + (q.who || 0), x, y, 34, 42); if (q.kind) awake(c, q, x, y, quiet ? 0 : t); if (q.who && !quiet) for (let k = 0; k < 2; k++) { const u = (t * .32 + k / 2 + rnd(q.n) * 9) % 1; c.globalAlpha = Math.sin(u * Math.PI) * .9; this.outlined('z', x + 20 + u * 12, y - 36 - u * 20, '#cfe6ff', 9 + Math.round(u * 5)); c.globalAlpha = 1; } });
         // Sitting down takes a moment: turn round, sink into it from where one stood, then the belt over the lap.
         const sat = this.sat ??= new Map(), was = sat.get(q.n); if (!p || p.hop) { sat.delete(q.n); if (!p) return; } else if (was?.i !== seat) sat.set(q.n, {i: seat, t, x: p.x - x, y: p.y - y}); const down = p.hop ? 0 : quiet ? 1 : clamp((t - sat.get(q.n).t) / .26, 0, 1), from = sat.get(q.n);
         if (p.hop) return;
@@ -374,6 +376,12 @@ Object.assign(P, {
       case 'dubam': play('bamlo'); say(item || '', '#ff8a6a', 1.5, 52); bits(12, PAPER, 170, 50, 4); if (player === this.me) shake(.3); return true;
       case 'no07': play('noxa'); if (item !== 1) { this.white = .4; this.blast('lua', x, y, 170); this.blast('khoi', x, y - 40, 150); shake(.9); bits(40, ['#ffcf6a', '#ff8a3a', '#fff0c0', '#5a3a30'], 420, 60, 6, 1); } return true;
       case 'laydong': play('lay'); say('DẬY!', '#fff2c8', 1); return true;
+      case 'caycua': play('caycua'); shake(.25); bits(10, ['#c8d0d8', '#8d97a2', '#ffe27a'], 130, 50, 4, .5); return true;
+      case 'mokhoa': play('mokhoa'); say('CẠCH!', '#ffe27a'); return true;
+      case 'keotu': play('keotu'); shake(.5); return true;
+      case 'cuoinho': play('cuoinho'); return true;
+      case 'sup': play('sup'); shake(.2); return true;
+      case 'chop': play('chop'); if (!calm) this.white = Math.max(this.white || 0, .16); return true;
       case 'cuabay': play('gio'); play('rung'); shout('CỬA MỞ RỒI!', '#ffd08a'); shake(.6); return true;
       case 'gio': play('gio'); shake(.3); return true;
       case 'tatden': play('tatden'); shake(.2); return true;

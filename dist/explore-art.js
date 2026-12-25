@@ -58,9 +58,9 @@ const LOOKS = {
 const TINT = {p3: '#4a7ac8', p2: '#c85a72', p1: '#5a9a62', p5: '#b86ac0', vp: '#2f7a6c', doc: '#b0402e', an: '#e07a2e', p6: '#6a58c8'}, RUG = {p3: '#3f62a8', p2: '#a84058', p1: '#4a8452', vp: '#7a3a44', doc: '#3f6a62', an: '#a8503a', p6: '#5646a0', sanh: '#8a2e3a', p5: '#8a4a98', p4: '#4a8a7c'};
 
 // A door in the north wall, its middle at x. leaf: the picture of it; open: one looks through it.
-const LEAF = {cuago: [42, 120], cuasat: [42, 120], cuakinh: [42, 120], cuakinhnho: [42, 120], cuacuon: [58, 120], cuanv: [42, 120]}, leafOf = look => LEAF[look] || [38, 116], art = look => look === 'cuanv' ? 'cuanv0' : look;
+const LEAF = {cuago: [42, 120], cuasat: [42, 120], cuakinh: [42, 120], cuakinhnho: [42, 120], cuacuon: [58, 120], cuanv: [42, 120], cuanha: [130, 136]}, WIDE = {cuacuon: 92, cuanha: 216}, leafOf = look => LEAF[look] || [38, 116], art = look => look === 'cuanv' ? 'cuanv0' : look;
 function door(c, x, y0, D, open, now) {
-  const b = px(c), [ax, ay] = leafOf(D.look), wide = D.look === 'cuacuon' ? 92 : 50, hole = (w, h) => { b('#0d0913', x - w / 2, y0 - h, w, h + 6); b(now ? '#1d2624' : '#3a2820', x - w / 2, y0 - 22, w, 28); b(now ? '#141c1c' : '#2a1c1a', x - w / 2, y0 - 30, w, 8); };
+  const b = px(c), [ax, ay] = leafOf(D.look), wide = WIDE[D.look] || 50, hole = (w, h) => { b('#0d0913', x - w / 2, y0 - h, w, h + 6); b(now ? '#1d2624' : '#3a2820', x - w / 2, y0 - 22, w, 28); b(now ? '#141c1c' : '#2a1c1a', x - w / 2, y0 - 30, w, 8); };
   if (!D.look) {   // a hole somebody made: bricks out of the wall, or boards pushed aside
     hole(54, 96); for (let k = 0; k < 26; k++) { const s = k % 2 ? 1 : -1, y = y0 - 96 + (k >> 1) * 8, w = 6 + rnd(k, 3) * 12; b(rnd(k, 4) > .5 ? '#8a4a3a' : '#6e3a30', s > 0 ? x + 27 - w * .4 : x - 27 - w * .6, y, w, 7); } for (let k = 0; k < 7; k++) b(k % 2 ? '#8a4a3a' : '#6e3a30', x - 27 + k * 8, y0 - 102 + rnd(k, 6) * 8, 7, 8); return;
   }
@@ -68,7 +68,8 @@ function door(c, x, y0, D, open, now) {
   // Its frame, the dark behind, the leaf turned against the wall.
   hole(wide, 104); const el = piece(now ? aged(art(D.look)) : art(D.look)), edge = (ax * 2 - wide) / 2; if (el.width < 2) return;
   c.drawImage(el, 0, 0, edge, ay, Math.round(x - ax), y0 + 5 - ay, edge, ay); c.drawImage(el, ax * 2 - edge, 0, edge, ay, Math.round(x + ax - edge), y0 + 5 - ay, edge, ay); c.drawImage(el, 0, 0, ax * 2, 14, Math.round(x - ax), y0 + 5 - ay, ax * 2, 14);
-  if (D.look === 'cuacuon') { c.drawImage(el, 10, 100, 96, 18, x - 48, y0 - 103, 96, 18); return; } c.drawImage(el, edge, 14, wide, ay - 14, Math.round(x - wide / 2), y0 + 19 - ay, 13, ay - 14); c.fillStyle = 'rgba(12, 8, 20, .3)'; c.fillRect(Math.round(x - wide / 2) + 11, y0 + 19 - ay, 3, ay - 14);
+  if (D.look === 'cuacuon') { c.drawImage(el, 10, 100, 96, 18, x - 48, y0 - 103, 96, 18); return; }
+  if (D.look === 'cuanha') { c.drawImage(el, 22, 112, 216, 22, x - 108, y0 - 108, 216, 22); for (let k = 0; k < 5; k++) b(`rgba(255, 214, 130, ${.1 + k * .05})`, x - 108 + k * 14, y0 - 60 + k * 12, 216 - k * 28, 66 - k * 12); return; } c.drawImage(el, edge, 14, wide, ay - 14, Math.round(x - wide / 2), y0 + 19 - ay, 13, ay - 14); c.fillStyle = 'rgba(12, 8, 20, .3)'; c.fillRect(Math.round(x - wide / 2) + 11, y0 + 19 - ay, 3, ay - 14);
 }
 // A picture seven years later: `name` + '~'. The colour is gone, dust on top, moss at the foot. find() asks here for it.
 const aged = name => { if (!OLDER.has(name)) { const el = piece(name); if (el.width < 2) return name; OLDER.set(name, canvas(el.width, el.height, c => wear(c, el))); } return name + '~'; }, OLDER = new Map();
@@ -93,9 +94,12 @@ const STAND = {   // things that take up cells: the picture; its foot is the sou
 const LOOSE = {   // things one walks over or that lie on others: [picture, how far up, how much nearer to the eye]
   xeday: q => ['xeday' + (q.look || 0), 0, 4], ghean: () => ['ghean', 0, 0], ghenho: () => ['ghenho', 0, 0], hopchi: () => ['hopchi', -18, 40], micro2: () => ['micro2', 0, 0], chuongban: () => ['chuongban', 34, 60], soky: () => ['soky', 0, 0], gamgiuong: () => ['gamgiuong', 0, -30], chiaroi: () => ['chiaroi', 0, -30], giaydat: () => ['giaydat', 0, -30], datbang: () => ['datbang', 0, -40], hopsap: () => ['hopsap', 0, 0], canxang: () => ['canxang', 0, 0], xengdung: () => ['xengdung', 0, 0], dau: () => null, giengtroi: () => null
 };
+// What another file draws itself (landing-art.js): ODD a thing on the floor (b: a box counted from its foot), HANG one on the wall, LIVE what moves on a picture, GLOW how far a kind of thing gives light.
+const ODD = {}, HANG = {}, LIVE = {}, GLOW = {};
 const sizeOf = name => { const el = name.endsWith('~') ? OLDER.get(name.slice(0, -1)) || piece(name.slice(0, -1)) : piece(name); return [el.width, el.height]; };
 // The picture of a thing as it is now, with the point its foot is at.
 function lookOf(q, v, f, now) {
+  if (ODD[q.k]) return null;
   if (q.wall) { const h = HUNG[q.k]?.(v, f); if (!h) return null; const name = now && q.k !== 'gachvo' ? aged(h[0]) : h[0], [w, H] = sizeOf(name); return {name, x: q.x, y: q.y - h[1], ax: w / 2, ay: H, foot: q.y}; }
   if (q.k === 'giuong') return {bed: true, name: now ? aged('giuong') : 'giuong', x: q.x, y: q.y - 62, ax: 37, ay: 47, foot: q.y - 40};
   if (q.w) { const n = STAND[q.k]?.(v, f, now) || q.k, name = now ? aged(n) : n, [w, H] = sizeOf(name); return {name, x: q.x, y: q.y - 4, ax: w / 2, ay: H - 6, foot: q.y - 6}; }
@@ -123,14 +127,16 @@ function target(s, H, n) {
 // ==== A room =================================================================================================
 const PAD = 44, UP = 142, LOW = 60;
 // Everything about a room that changes how its shell looks.
-function shellKey(r, f, now) { return r.id + now + r.doors.map(D => opened(D, f, now) ? 1 : 0).join('') + things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => HUNG[q.k]?.(v, f)?.[0] || '').join('.') + (window.SpriteSheets?.ready?.('chuyen-ks.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-bay.png') ? 1 : 0); }
+function shellKey(r, f, now) { return r.id + now + r.doors.map(D => opened(D, f, now) ? 1 : 0).join('') + things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => HUNG[q.k]?.(v, f)?.[0] || '').join('.') + (window.SpriteSheets?.ready?.('chuyen-ks.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-bay.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-dao.png') ? 1 : 0) + (LOOKS[r.look]?.key?.(f) || ''); }
 function lampsOf(r, f, now) {
-  if (r.look === 'san' || r.look === 'kinh' || r.look === 'dat' || r.look === 'do') return []; const out = [], taken = [...r.doors.filter(D => (D.A.room === r.id ? D.A : D.B).dir === 'n').map(D => [(D.A.room === r.id ? D.A : D.B).x, 62]), ...things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => [q.x, (sizeOf(HUNG[q.k]?.(v, f)?.[0] || 'khung')[0] || 60) / 2 + 20]), ...r.things.filter(q => q.w && !q.cy && /tuao|kebep|kesach|tulon|locker|lohoi/.test(q.k)).map(q => [q.x, q.w * 32 + 16])];
+  if (r.look === 'san' || r.look === 'kinh' || r.look === 'dat' || r.look === 'do' || LOOKS[r.look]?.unlit) return []; const out = [], taken = [...r.doors.filter(D => (D.A.room === r.id ? D.A : D.B).dir === 'n').map(D => [(D.A.room === r.id ? D.A : D.B).x, 62]), ...things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => [q.x, (sizeOf(HUNG[q.k]?.(v, f)?.[0] || 'khung')[0] || 60) / 2 + 20]), ...r.things.filter(q => q.w && !q.cy && /tuao|kebep|kesach|tulon|locker|lohoi/.test(q.k)).map(q => [q.x, q.w * 32 + 16])];
   for (let x = r.X0 + 40, last = -999; x < r.X1 - 30; x += 16) if (x - last > 250 && taken.every(([a, g]) => Math.abs(a - x) > g)) { out.push(x); last = x; } return out;
 }
+const hung = (c, r, f, now) => { for (const [q, v] of things(r, f, now)) if (q.wall) { const l = lookOf(q, v, f, now); if (l) show(c, l.name, l.x, l.y, l.ax, l.ay); else HANG[q.k]?.(px(c), q.x, q.y, v, f, c); } };
 function shell(r, f, now) {
   const L = LOOKS[r.look] || LOOKS.phong, W = r.X1 - r.X0, H = r.Y1 - r.Y0, x0 = PAD, y0 = UP;
   return canvas(W + PAD * 2, H + UP + LOW, c => {
+    if (L.wild) { L.wild(c, px(c), {r, f, x0, y0, W, H, L, door, hang: () => { c.save(); c.translate(x0 - r.X0, y0 - r.Y0); hung(c, r, f, now); c.restore(); }}); return; }
     const b = px(c), wall = WALLS[L.wall](), tint = TINT[r.id] || L.tint;
     c.save(); c.beginPath(); c.rect(x0, y0 - 104, W, 116); c.clip(); for (let x = 0; x < W; x += 128) c.drawImage(wall, x0 + x, y0 - 104);
     if (tint) { c.globalCompositeOperation = 'color'; c.globalAlpha = .72; c.fillStyle = tint; c.fillRect(x0, y0 - 104, W, 78); } c.restore();
@@ -142,7 +148,7 @@ function shell(r, f, now) {
     if (now) ruin(c, b, r, L, x0, y0, W, H);
     // Doors, and what hangs between them.
     for (const D of r.doors) { const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now); if (E.dir === 'n' && (open || !D.secret)) door(c, E.x - r.X0 + x0, y0, D, open, now); }
-    c.save(); c.translate(x0 - r.X0, y0 - r.Y0); for (const [q, v] of things(r, f, now)) if (q.wall) { const l = lookOf(q, v, f, now); if (l) show(c, l.name, l.x, l.y, l.ax, l.ay); } c.restore();
+    c.save(); c.translate(x0 - r.X0, y0 - r.Y0); hung(c, r, f, now); c.restore();
     for (const x of lampsOf(r, f, now)) goods(c, 'dentuong' + (now && !f.has('dien') ? 0 : 1), x - r.X0 + x0, y0 - 92, 13, 0);
     // The edges of the cut: a beam over the wall, thin side walls, a low front wall; gaps where doors are.
     const m = L.beam, hi = shade(m, .5), lo = shade(m, -.35), bar = (x, y, w, h) => { b(INK, x, y, w, h); };
@@ -151,7 +157,7 @@ function shell(r, f, now) {
     bar(x0 - 18, y0 + H - 12, W + 36, 32); b(hi, x0 - 16, y0 + H - 10, W + 32, 5); b(shade(m, .2), x0 - 16, y0 + H - 5, W + 32, 6); b(m, x0 - 16, y0 + H + 1, W + 32, 17);
     for (const D of r.doors) {
       const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now), x = E.x - r.X0 + x0, y = E.y - r.Y0 + y0; if (D.secret && !open) continue;
-      if (E.dir === 's') { const w = D.look === 'cuacuon' ? 100 : 60; b(INK, x - w / 2 - 6, y0 + H - 14, w + 12, 36); b(hi, x - w / 2 - 4, y0 + H - 12, 4, 32); b(lo, x + w / 2, y0 + H - 12, 4, 32); if (open) { b(now ? '#1a2220' : '#4a3626', x - w / 2, y0 + H - 14, w, 12); b(now ? '#141a1a' : '#33251e', x - w / 2, y0 + H - 2, w, 12); b('#0d0913', x - w / 2, y0 + H + 10, w, 14); b(now ? '#3c4a40' : '#a8804c', x - w / 2 + 8, y0 + H - 24, w - 16, 9); b(now ? '#4c5c4e' : '#c89c60', x - w / 2 + 8, y0 + H - 24, w - 16, 2); } else { const t = /^cua\d/.test(D.look) ? '#3f7f86' : D.look === 'cuasat' || D.look === 'cuanv' ? '#59627a' : D.look === 'cuakinhnho' ? '#4a9a72' : '#8a5a38'; b(t, x - w / 2, y0 + H - 12, w, 32); b(shade(t, .35), x - w / 2, y0 + H - 12, w, 4); b(shade(t, -.3), x - w / 2, y0 + H + 14, w, 6); b(shade(t, -.18), x - w / 2 + 8, y0 + H - 2, w - 16, 10); b('#e8c060', x + w / 2 - 9, y0 + H - 6, 5, 5); b('#fff0b0', x + w / 2 - 9, y0 + H - 6, 2, 2); } }
+      if (E.dir === 's') { const w = D.look === 'cuacuon' ? 100 : D.look === 'cuanha' ? 224 : 60; b(INK, x - w / 2 - 6, y0 + H - 14, w + 12, 36); b(hi, x - w / 2 - 4, y0 + H - 12, 4, 32); b(lo, x + w / 2, y0 + H - 12, 4, 32); if (open) { b(now ? '#1a2220' : '#4a3626', x - w / 2, y0 + H - 14, w, 12); b(now ? '#141a1a' : '#33251e', x - w / 2, y0 + H - 2, w, 12); b('#0d0913', x - w / 2, y0 + H + 10, w, 14); b(now ? '#3c4a40' : '#a8804c', x - w / 2 + 8, y0 + H - 24, w - 16, 9); b(now ? '#4c5c4e' : '#c89c60', x - w / 2 + 8, y0 + H - 24, w - 16, 2); } else { const t = /^cua\d/.test(D.look) ? '#3f7f86' : D.look === 'cuasat' || D.look === 'cuanv' ? '#59627a' : D.look === 'cuakinhnho' ? '#4a9a72' : '#8a5a38'; b(t, x - w / 2, y0 + H - 12, w, 32); b(shade(t, .35), x - w / 2, y0 + H - 12, w, 4); b(shade(t, -.3), x - w / 2, y0 + H + 14, w, 6); b(shade(t, -.18), x - w / 2 + 8, y0 + H - 2, w - 16, 10); b('#e8c060', x + w / 2 - 9, y0 + H - 6, 5, 5); b('#fff0b0', x + w / 2 - 9, y0 + H - 6, 2, 2); } }
       if (E.dir === 'e' || E.dir === 'w') { const e = E.dir === 'e', X = e ? x0 + W - 12 : x0 - 18; if (open) { b(now ? '#1a2220' : '#4a3626', X, y - 34, 30, 68); b(now ? '#141a1a' : '#2c201a', e ? X + 14 : X, y - 34, 16, 68); b('#0d0913', e ? X + 22 : X, y - 34, 8, 68); } else { b('#6a4a34', X + 4, y - 34, 22, 68); b('#8c6646', X + 4, y - 34, 4, 68); for (let k = -28; k < 30; k += 9) { b(INK, X + 1, y + k - 1, 28, 6); b('#a8b0bc', X + 2, y + k, 26, 4); b('#e4e8ee', X + 2, y + k, 26, 1); } } for (const d of [-40, 34]) { b(INK, X - 2, y + d, 34, 8); b(hi, X, y + d + 1, 30, 3); b(m, X, y + d + 4, 30, 3); } }
     }
   });
@@ -188,7 +194,6 @@ Object.assign(P, {
     c.drawImage(el, r.X0 - PAD, r.Y0 - UP);
     // Whoever is in another room is not to be seen from here.
     this.abed = new Set(s.players.map((p, i) => i).filter(i => i !== this.me && roomAt(houseOf(s), s.players[i]) !== r.id)); const H0 = houseOf(s); this.houseAwake = q => f.has('w_' + q.id) || f.has('w_' + (H0.names?.[q.id] || ''));
-    if (r.look === 'hanhlang' && !now && s.tale.line?.who === 'loaphong') { }
     old.dungeonGround.call(this, s, t, dt, inView);
   },
   trekFolk(f, t, me) { const r = houseOf(this.s) && own(this, this.s); if (r && roomAt(houseOf(this.s), f) !== r.id) return; old.trekFolk.call(this, f, t, me); },
@@ -199,7 +204,7 @@ Object.assign(P, {
   },
   // What is not a picture: wet footprints of a child, light from the sky.
   houseOdd(q, v, now, t, put) {
-    const c = this.ctx; if (q.k === 'dau') put(q.x, q.y - 60, 200, () => { for (let k = 0; k < 7; k++) { c.fillStyle = now ? 'rgba(20, 26, 24, .5)' : 'rgba(120, 190, 220, .5)'; const x = q.x + k * 26, y = q.y + (k % 2) * 14 + Math.sin(k) * 6; c.beginPath(); c.ellipse(x, y, 5, 3, .1, 0, TAU); c.fill(); for (let j = 0; j < 3; j++) c.fillRect(two(x + 5), two(y - 4 + j * 3), 2, 2); } });
+    const c = this.ctx; if (ODD[q.k]) { const o = ODD[q.k]; put(q.x, q.y + (o.near || 0), o.pad || 160, () => o(boxAt(c, q.x, q.y), v, t, c, this)); return; } if (q.k === 'dau') put(q.x, q.y - 60, 200, () => { for (let k = 0; k < 7; k++) { c.fillStyle = now ? 'rgba(20, 26, 24, .5)' : 'rgba(120, 190, 220, .5)'; const x = q.x + k * 26, y = q.y + (k % 2) * 14 + Math.sin(k) * 6; c.beginPath(); c.ellipse(x, y, 5, 3, .1, 0, TAU); c.fill(); for (let j = 0; j < 3; j++) c.fillRect(two(x + 5), two(y - 4 + j * 3), 2, 2); } });
   },
   // Small things that move.
   houseLive(q, v, now, f, t) {
@@ -210,31 +215,32 @@ Object.assign(P, {
     else if (q.k === 'maygiat' && !now && q.id === 'may2' && !f.has('i_k2') && !calm) { const a = t * 5; b('#ffd76a', Math.cos(a) * 9 - 2, -31 + Math.sin(a) * 9, 5, 5); }
     else if (q.k === 'xichdu' && now && !calm && Math.sin(t * .5) > .2) puff(0, -40, 1, '#dfe8ff', 8);
     else if (q.k === 'denbao') { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(q.x, q.y - 40, 2, q.x, q.y - 40, 60); g.addColorStop(0, 'rgba(255, 190, 90, .5)'); g.addColorStop(1, 'rgba(255, 150, 50, 0)'); c.fillStyle = g; c.fillRect(q.x - 60, q.y - 100, 120, 120); c.globalCompositeOperation = 'source-over'; }
-    else if (q.k === 'canxang' && now && false) { }
+    else if (LIVE[q.k]) LIVE[q.k](this, c, b, q, v, f, calm ? 1 : t, puff);
   },
 
   // ---- Light
   dungeonLight(s, target, Z, camX, camY, t, dt) {
     const r = own(this, s); if (!r) { old.dungeonLight.call(this, s, target, Z, camX, camY, t, dt); return; }
-    const c = this.ctx, f = flags(s), now = nowOf(s), x = s.tale.x, power = now && f.has('dien'), dim = {ham: .5, dat: .74, do: .42, lanh: .16, kinh: 0, san: 0}[r.look] ?? .1, k = now ? power ? .4 : ({san: .34, kinh: .36}[r.look] ?? .7) : dim, tone = now ? '8, 18, 26' : r.look === 'do' ? '44, 4, 10' : r.look === 'lanh' ? '10, 30, 60' : '26, 10, 36';
+    const c = this.ctx, f = flags(s), now = nowOf(s), x = s.tale.x, power = now && f.has('dien'), dim = {ham: .5, dat: .74, do: .42, lanh: .16, kinh: 0, san: 0}[r.look] ?? LOOKS[r.look]?.dim ?? .1, k = now ? power ? .4 : ({san: .34, kinh: .36}[r.look] ?? .7) : dim, tone = now ? '8, 18, 26' : r.look === 'do' ? '44, 4, 10' : r.look === 'lanh' ? '10, 30, 60' : LOOKS[r.look]?.tone || '26, 10, 36';
     if (r.look === 'do' && !now) { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#ff6a5a'; c.fillRect(0, 0, this.W, this.H); c.restore(); }
-    else if (!now && k <= .16) { c.fillStyle = r.look === 'lanh' ? 'rgba(150, 214, 255, .1)' : r.look === 'san' || r.look === 'kinh' ? 'rgba(255, 240, 190, .06)' : 'rgba(255, 196, 110, .07)'; c.fillRect(0, 0, this.W, this.H); }
+    else if (!now && k <= .16 && !LOOKS[r.look]?.wild) { c.fillStyle = r.look === 'lanh' ? 'rgba(150, 214, 255, .1)' : r.look === 'san' || r.look === 'kinh' ? 'rgba(255, 240, 190, .06)' : 'rgba(255, 196, 110, .07)'; c.fillRect(0, 0, this.W, this.H); }
     if (now) { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(40, 110, 120, .5)'; c.fillRect(0, 0, this.W, this.H); c.restore(); }
-    const g = x.gr === r.id && !now ? x.g || 0 : 0;
-    if (k > .02 || g > 0) {
+    const g = x.gr === r.id && !now ? x.g || 0 : 0, near = !now && (s.tale.folk || []).some(o => o.guard && !o.hide && roomAt(houseOf(s), o) === r.id);
+    this.gloom = (this.gloom || 0) + ((near ? 1 : g * .8) - (this.gloom || 0)) * Math.min(1, dt * 4); const gloom = this.gloom < .02 ? 0 : this.gloom;
+    if (k > .02 || gloom > 0) {
       const w = Math.round(this.W / 4), h = Math.round(this.H / 4), q = w / this.W, el = this.dark ??= Object.assign(document.createElement('canvas'), {width: w, height: h}), d = el.getContext('2d');
-      d.globalCompositeOperation = 'copy'; d.fillStyle = `rgba(${tone}, ${Math.min(.86, k + g * .34)})`; d.fillRect(0, 0, w, h); d.globalCompositeOperation = 'destination-out';
+      d.globalCompositeOperation = 'copy'; d.fillStyle = `rgba(${tone}, ${Math.min(.86, k + gloom * .46)})`; d.fillRect(0, 0, w, h); d.globalCompositeOperation = 'destination-out';
       const lamp = (X, Y, R, a) => { const u = (X - camX) * Z * q, v = (Y - camY) * Z * q, p = R * Z * q; if (u < -p || v < -p || u > w + p || v > h + p) return; const e = d.createRadialGradient(u, v, p * .1, u, v, p); e.addColorStop(0, `rgba(0,0,0,${a})`); e.addColorStop(.5, `rgba(0,0,0,${a * .6})`); e.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = e; d.fillRect(u - p, v - p, p * 2, p * 2); };
       if (target) lamp(target.x, target.y - 10, now ? 380 : 260, .95); this.blastLight(lamp);
       for (const p of s.players) if (p.alive && p.team === 'hero' && p !== target && !p.away && roomAt(houseOf(s), p) === r.id) lamp(p.x, p.y, now ? 250 : 190, .8);
-      if (!now || power) for (const X of lampsOf(r, f, now)) lamp(X, r.Y0 - 60, 250, .9);
-      for (const [q2] of things(r, f, now)) { const l = {lohoi: now ? 0 : 230, denbao: 260, bepga: now ? 0 : 150, khayrua: now ? 0 : 200, maygiat: 0, loahop: power ? 150 : 0, mayphat: power ? 220 : 0, caycothu: 330, giengtroi: now ? 260 : 0, cuaso: now ? 150 : 0, dongho: now ? 90 : 60, mo: 150}[q2.k]; if (l) lamp(q2.x, q2.y - 40, l, .85); }
+      if (!now || power) for (const X of lampsOf(r, f, now)) lamp(X, r.Y0 - 60, 250, .9 - gloom * .6);
+      for (const [q2] of things(r, f, now)) { const l = {lohoi: now ? 0 : 230, denbao: 260, bepga: now ? 0 : 150, khayrua: now ? 0 : 200, maygiat: 0, loahop: power ? 150 : 0, mayphat: power ? 220 : 0, caycothu: 330, giengtroi: now ? 260 : 0, cuaso: now ? 150 : 0, dongho: now ? 90 : 60, mo: 150}[q2.k] || (GLOW[q2.k] ? GLOW[q2.k](q2, f) : 0); if (l) lamp(q2.x, q2.y - 40, l, .85); }
       for (const o of s.tale.folk || []) if (o.kind === 'camden') lamp(o.x, o.y - 10, 260, 1);
       c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
     }
     const X = v => (v - camX) * Z, Y = v => (v - camY) * Z;
     // The lamp of the one who goes his rounds: a warm ring that comes along with him.
-    for (const o of s.tale.folk || []) if (o.kind === 'camden' && !o.hide && roomAt(houseOf(s), o) === r.id) { c.save(); c.globalCompositeOperation = 'lighter'; const u = X(o.x), v = Y(o.y), R = 300 * Z, e = c.createRadialGradient(u, v - 20 * Z, 4, u, v, R); e.addColorStop(0, 'rgba(255, 206, 110, .5)'); e.addColorStop(.35, 'rgba(255, 180, 80, .2)'); e.addColorStop(1, 'rgba(255, 160, 60, 0)'); c.fillStyle = e; c.fillRect(u - R, v - R, R * 2, R * 2); c.restore(); }
+    for (const o of s.tale.folk || []) if (o.kind === 'camden' && !o.hide && roomAt(houseOf(s), o) === r.id) { c.save(); c.globalCompositeOperation = 'lighter'; const u = X(o.x), v = Y(o.y), R = 300 * Z, e = c.createRadialGradient(u, v - 20 * Z, 4, u, v, R); e.addColorStop(0, 'rgba(255, 196, 96, .3)'); e.addColorStop(.35, 'rgba(255, 170, 70, .12)'); e.addColorStop(1, 'rgba(255, 160, 60, 0)'); c.fillStyle = e; c.fillRect(u - R, v - R, R * 2, R * 2); c.restore(); }
     // Before that: light under the door, a little more with every step.
     if (g > 0) { const D = r.doors.find(o => opened(o, f, 0) && !o.secret), E = D && (D.A.room === r.id ? D.A : D.B); if (E) { const [a, b] = DIR[E.dir], beat = this.reduced ? 1 : .82 + .18 * Math.sin(t * 10), u = X(E.x + a * 20), v = Y(E.y + b * 20), R = (70 + 190 * g) * Z, e = c.createRadialGradient(u, v, 2, u, v, R); e.addColorStop(0, `rgba(255, 224, 140, ${.85 * beat * (.35 + .65 * g)})`); e.addColorStop(.4, `rgba(255, 190, 90, ${.3 * g})`); e.addColorStop(1, 'rgba(255, 170, 60, 0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.beginPath(); c.rect(X(r.X0 - 12), Y(r.Y0 - 100), (r.X1 - r.X0 + 24) * Z, (r.Y1 - r.Y0 + 112) * Z); c.clip(); c.fillStyle = e; c.fillRect(u - R, v - R, R * 2, R * 2); c.restore(); } }
     if (r.look === 'san' && !now && !this.reduced) { c.save(); c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 4; n++) { const u = this.W * (.15 + n * .25) + Math.sin(t * .2 + n) * 26; c.fillStyle = `rgba(255, 224, 150, ${.05 * (1 + .4 * Math.sin(t * .7 + n * 2))})`; c.beginPath(); c.moveTo(u, 0); c.lineTo(u + 90, 0); c.lineTo(u - 160, this.H); c.lineTo(u - 330, this.H); c.closePath(); c.fill(); } c.restore(); }
@@ -265,6 +271,8 @@ Object.assign(P, {
       case 'caycua': play('caycua'); say('RẮC!', '#ffe27a'); shake(.3); bits(12, ['#8c623c', '#c8b08a', '#ffffff'], 150, 50, 4, .6); return true;
       case 'khanrot': play('khanrot'); if (here) bits(8, ['#b2dec4', '#86c8cc'], 110, 20, 4, .4); return true;
       case 'ngoam': play('ngoam'); say('NGOẠM!', '#ffd0a0', .8, 44); return true;
+      case 'chuongsang': play('chuongbao'); return true;
+      case 'gioluat': play('gioluat'); return true;
       case 'tinhday': play('manhmoi'); say('!', '#fff2c8', 1.1, 70); return true;
     }
     return old.dungeonBurst.call(this, ev);
@@ -303,5 +311,5 @@ P.litPaint = Object.assign(P.litPaint || {}, {
     if (c) { show(c, L.name, L.x, L.y, L.ax, L.ay); if (L.bed) show(c, 'chan', L.x, L.y, 37, 7); } return {x: L.x, y: Math.max(L.foot, L.y)};
   }
 });
-globalThis.ExploreArt = {houseOf, own, lookOf, shell};
+globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, boxAt, flame, show, opened, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, UP, PAD}};
 })();

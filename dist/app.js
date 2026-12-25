@@ -269,6 +269,7 @@ function sound(type){
     case 'quacua':hiss(700,300,.12,.035);tone(170,120,.09,.03,.02,'triangle');break;
     case 'mokhoa':tone(900,700,.03,.05,0,'square');tone(420,640,.07,.05,.07,'square');hiss(2400,900,.09,.05,.08);tone(190,110,.14,.07,.16,'triangle');break;
     case 'dongho7':tone(240,120,.05,.08,0,'square');hiss(1800,500,.07,.09);tone(1980,1970,.5,.03,.1,'sine');tone(2640,2630,.4,.014,.1,'sine');hiss(160,60,1.4,.09,.25);tone(52,34,1.4,.08,.25,'sawtooth');break;
+    case 'chop':hiss(2600,900,.05,.07);tone(1400,700,.03,.03,0,'square');hiss(1800,3200,.09,.05,.11);tone(2200,3600,.5,.012,.14,'sine');break;
     case 'gioluat':hiss(240,900,1.3,.06);tone(131,124,1.5,.02,.1,'triangle');break;
     case 'tudong':tone(150,90,.12,.07,0,'square');hiss(900,260,.12,.06);tone(420,300,.2,.02,.05,'sawtooth');break;
     case 'batgap':tone(988,988,.14,.06,0,'square');tone(740,740,.3,.06,.13,'square');tone(110,70,.6,.09,0,'sawtooth');break;
@@ -902,7 +903,7 @@ function bankTrip(){
   const G=journey.guild,d=state.dg,h=d?.hunt,paid=[],pay=(text,n)=>{n=Math.round(n);if(n>0){paid.push({text,n});journey.dong+=n;journey.earned+=n}};
   let won=q.parts?!!v.whole:d?d.result==='thang':false,top=false,run=null,fresh=false;
   // A story: the truth closes it; anything else leaves a mark for the next time.
-  if(q.parts&&engine){if(won)delete G.saga[q.id];else if(v.way)G.saga[q.id]={part:0,bag:Saga.clean({...engine.tale.keeps})}}
+  if(q.parts&&engine){if(won)delete G.saga[q.id];else if(v.way&&v.way!=='im')G.saga[q.id]={part:0,bag:Saga.clean({...engine.tale.keeps})}}   // 'im': they went home and left it as it is; what is in the pocket stays there, and so does the place
   const R=Quests.RANKS[won&&v.rank||q.rank],again=G.done.includes(q.id),knew=Quests.threads(G);
   if(q.kind==='dungeon'&&(d.cleared||finished)){run=bankRun(true)}
   if(won){

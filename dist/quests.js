@@ -51,10 +51,10 @@
     // A job in several parts (saga.js). The card is a lie, and stays one until somebody has brought the truth home: then `name` and `truth` show.
     // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every part;
     // at: where one is then, soFar: what has happened up to there, for somebody who comes back to it (the gate, the notebook).
-    {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', face: ['f', 'phicong'], known: ['f', 'sao'],
+    {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay 07', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', long: '2–3 tiếng', face: ['f', 'phicong'], known: ['f', 'sao'],
       say: 'Việc nhẹ nhất tuần: ngủ khách sạn một đêm, ghi phiếu góp ý, rồi theo máy bay dã ngoại trông chừng hành khách.', text: 'Ghi phiếu góp ý về khách sạn, rồi tham gia chuyến bay dã ngoại và bảo vệ an toàn cho hành khách. Hãng bay bao ăn ở. Đi mấy người, mở phong bì ra đúng bấy nhiêu vé.', 
       todo: ['Ghi phiếu góp ý về khách sạn', 'Lên chuyến bay dã ngoại', 'Bảo vệ an toàn cho hành khách'],
-      truths: ['Bảy dòng trong sổ, dòng nào cũng một ngày', 'Hai mươi khách, một thuyền bốn chỗ', 'Ai là người dư?'],
+      truths: ['Đi được rồi, sao sáng ra vẫn ở phòng số 4?', 'Ai trám lại lỗ bấm trên vé mỗi đêm?', 'Hai mươi người đó giờ ở đâu?'],
       parts: [
         {kind: 'trek', land: 'nhakhach', part: 'Phòng Số 4', at: 'trong phòng số 4', 
           soFar: 'Bạn nhận việc ghi phiếu góp ý về khách sạn, rồi theo chuyến bay dã ngoại bảo vệ hành khách. Bước qua cổng thì tỉnh dậy trong phòng số 4.'},
@@ -65,7 +65,11 @@
         {kind: 'trek', land: 'thaploa', part: 'Tháp Loa', at: 'ở bến thuyền', 
           soFar: 'Loa trên đảo nói thuyền chỉ có bốn chỗ, nên năm đội bắn nhau để giành. Tiếng nói đó là băng thu sẵn. Cả đội đi theo dây loa tìm ra chỗ phát.'},
         {kind: 'trek', land: 'khachsan', part: 'Bảy Giờ Sáng', at: 'trong khách sạn Mây Lành', 
-          soFar: 'Thuyền chạy năm chuyến, đưa đủ hai mươi khách về bờ. Cả đội bước qua cổng để về Hội, vậy mà lại tỉnh dậy ở phòng số 4, bảy giờ sáng ngày 7 tháng 7.'}]},
+          soFar: 'Thuyền chạy năm chuyến, chở đủ hai mươi khách đi rồi. Cả đội bước qua cổng để về Hội, vậy mà lại tỉnh dậy ở phòng số 4, bảy giờ sáng ngày 7 tháng 7.'},
+        {kind: 'trek', land: 'dao6', part: 'Hòn Đảo, Bảy Năm Sau', at: 'ngoài vách đá, bảy năm sau', 
+          soFar: 'Người trám vé mỗi đêm là ông Lâm, cơ trưởng chuyến 07. Ông giữ hai mươi người trong một ngày vì tin rằng họ đã chết. Dưới phòng số 6 có đường hầm, dẫn ra hòn đảo bảy năm sau.'},
+        {kind: 'trek', land: 'maybay', part: 'Hạ Cánh', at: 'trên chuyến 07, ông Lâm cầm lái', 
+          soFar: 'Hai mươi người vẫn còn sống. Họ kẹt lại vì chuyến 07 chưa bao giờ hạ cánh. Lần này ông Lâm chịu quay lại ghế lái, trước hết phải đẩy cái thùng ra khỏi máy bay.'}]},
     {id: 'phu', kind: 'trek', rank: 'S', star: 3, land: 'phu', title: 'Cuốn Sổ Nợ', from: 'Không ai dám nhận là người nhờ', type: 'Đột nhập', time: '6 phút', face: ['f', 'linh'],
       say: 'Việc này tôi đọc nhỏ thôi. Phủ Bá Hộ giữ một cuốn sổ nợ, cả vùng này đều có tên trong đó.', text: 'Tường cao, lính cầm đèn đi tuần cả đêm. Vào bằng cửa sau, lấy cuốn sổ, ra trước khi trời sáng.', 
       todo: ['Né ánh đèn của lính tuần', 'Lấy chìa khoá, mở phòng sách', 'Mang sổ ra. Bị thấy thì cả phủ thức']},
@@ -77,7 +81,7 @@
   // One part of a job in several parts, as if it were a job of its own; a job in one piece is itself.
   const at = (id, n = 0) => { const q = get(id); if (!q?.parts) return q; const k = Math.max(0, Math.min(q.parts.length - 1, n | 0)); return {...q, ...q.parts[k], ch: k}; };
   // A job with another face: how it looks to somebody who has been there and brought the truth home (G: journey.guild).
-  const seen = (id, G) => { const q = get(id); return q?.truth && G?.count?.[id] ? {...q, title: q.name, rank: q.truth, face: q.known || q.face, type: 'Đã phá', todo: q.truths, bared: true} : q; };
+  const seen = (id, G) => { const q = get(id); return q?.truth && G?.count?.[id] ? {...q, title: q.name, rank: q.truth, face: q.known || q.face, type: 'Đã phá', time: q.long || q.time, todo: q.truths, bared: true} : q; };
   const seatsOf = id => Math.max(get(id)?.seats || 1, needOf(id));
   const needOf = id => { const q = get(id); return q ? RANKS[q.rank].need : 1; };
   // Two of every rank a day, never two hunts at one rank (B has none: only light work). Same day, same board.
@@ -112,7 +116,7 @@
     cua: {va: 'Cụ Rùa ra đầm phơi nắng với con cua đó. Tôi làm ở đây lâu rồi, giờ mới thấy cụ có bạn.', mai: 'Cái mai treo lên rồi. Cụ Rùa nhìn một lúc rồi đi vào, không nói gì.'}, lo: {ve: 'Hai thầy trò trong xưởng cãi nhau từ sáng. Búa thì vẫn gõ đều.', gieng: 'Cô Thợ Rèn nhận được cái gàu rồi. Cô ấy treo ngay đầu giường.'},
     tau: {tra: 'Thuyền Trưởng Cá Nóc gửi thư cảm ơn. Sai chính tả chín chỗ, nhưng đọc hiểu được.', bat: 'Hãng Hải Âu trả đủ tiền, gửi kèm nửa ổ bánh kem. Tôi để trên bàn cho cả Hội.'}, lang: {mo: 'Trưởng Làng gửi một rổ khoai. Hai củ có dấu răng thú, ông dặn cứ để nguyên.', dong: 'Làng Dưới yên rồi. Họ báo đêm nào cũng còn nghe tiếng chân ngoài rào.'},
     nghe: {nghi: 'Người Lạc Đường nói pho tượng đó cười. Tôi ghi lại đúng như vậy.', cong: 'Khách qua đầm báo ở đó có người gác cổng, chào hỏi đàng hoàng.'}, tuong: {gac: 'Bạn thức cả đêm rồi. Đi ngủ đi, sổ để tôi ghi.', chuong: 'Đêm qua chuông kêu một tiếng. Cụ Rùa ra xem, tới giờ còn ngồi ngoài đó.'},
-    ham: {len: 'Về được là tốt rồi. Cụ Rùa đang đọc cuốn nhật ký, đọc lại lần thứ ba.', day: 'Cụ Rùa mời trà cả Hội. Cụ rót dư một chén, chỗ đó đừng ngồi.'}, dao: {that: 'Bảy năm trước, lá thư “Cứu chúng tôi” có tới bàn này. Tôi tưởng là đùa nên cất đi, lỗi đó của tôi. Tờ hợp đồng có dấu Phủ Bá Hộ thì tôi giữ, sẽ có lúc cần.', bon: 'Về rồi à? Tôi hỏi ai cũng nói không nhớ gì. Sáng nay lại có một phong bì vé, giống hệt phong bì trước.'},
+    ham: {len: 'Về được là tốt rồi. Cụ Rùa đang đọc cuốn nhật ký, đọc lại lần thứ ba.', day: 'Cụ Rùa mời trà cả Hội. Cụ rót dư một chén, chỗ đó đừng ngồi.'}, dao: {that: 'Bảy năm trước, lá thư “Cứu chúng tôi” có tới bàn này. Tôi tưởng là đùa nên cất đi, lỗi đó của tôi. Hai mươi người, ai cũng ghé qua đây ăn một tô phở rồi mới về nhà.', bon: 'Về rồi à? Tôi hỏi ai cũng nói không nhớ gì. Sáng nay lại có một phong bì vé, giống hệt phong bì trước.', im: 'Bạn về mà không kể gì hết, vậy là chưa xong rồi. Phong bì của hãng bay vẫn nằm trên bàn, chờ bạn cầm lại.'},
     phu: {dot: 'Phủ báo cháy mất một cuốn sổ. Sáng nay chợ đông hơn mọi ngày.', mang: 'Tôi cất vào ngăn có khoá rồi. Tôi mới xem bìa, chưa mở ra.'}, guong: {dem: 'Từ nay bàn này có hai người. Tôi trực ngày, cô ấy trực đêm.', o: 'Đêm qua trong gương có tiếng đọc việc. Cô ấy đọc rõ hơn tôi.'}
   };
   // Where two jobs turn out to be one story: [one, the other, what Cô Mận writes in her notebook once both are

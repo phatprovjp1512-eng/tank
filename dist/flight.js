@@ -568,7 +568,7 @@
     yield* t.sleep(0.8); there = false; dim(d, lamp);
     yield* t.turn(1);
   };
-  Trek.HALL = HALL;
+  Trek.HALL = HALL; Trek.AIR = {lay, real, lampOf, shine, dim, hop, get ASLEEP() { return ASLEEP; }, get WAKES() { return WAKES; }};   // landing.js plays on the same plane
 
   // Who sleeps in seats 5 to 20, unless the party is there: nine faces (assets/art-src/dang/ghe.py: GUESTS), and who gets up is who sat there. 9 is Bé Na with Grandmother beside her, 12 has a cold.
   const ASLEEP = [1, 2, 7, 3, 5, 4, 8, 10, 9, 2, 3, 1, 8, 7, 1, 9], WAKES = {1: 'khachd', 2: 'khacha', 3: 'khachb', 4: 'bacu', 5: 'bena', 7: 'khache', 8: 'khachc', 9: 'khachf', 10: 'khachg'};
@@ -1030,10 +1030,11 @@
     t.goal(''); t.v.look = {x: sao.x, y: sao.y + 25}; yield* t.wait(0.9);   // everybody looks at Sáo
     yield* t.say('ban', 'Tờ nhiệm vụ ghi bảo vệ an toàn cho hành khách. Giờ mới là làm xong thật.'); yield* t.wait(0.4);
     sao.kind = 'saodai'; sao.a = Math.PI / 2; d.e.emit('lonlen', sao, -1); yield* t.wait(1.1);
-    yield* t.say('saodai', 'Tóc tôi dài ra rồi. Họ có vé nên suốt bảy năm chỉ sống có một ngày.', 'Tôi không có vé, nên tôi hai mươi sáu tuổi rồi.', 'Chuyến thứ sáu chỉ có một khách. Để tôi chở ông ấy về.');
-    yield* t.look('tranhthu', 'saodai', 'Bé Na gửi mấy bạn bức tranh. Con bé nói giờ nhìn được biển thật rồi.', 'Sau tranh có kẹp mảnh giấy tím. Không phải của con bé, cũng không phải của tôi.'); t.shard(); t.earn('Đưa đủ hai mươi mốt người về', 30); t.v.look = null;
-    tower.lit = 0;
-    t.close(bag.na ? 'Năm chuyến thuyền, không ai phải giành. Bé Na ngồi mũi thuyền cạnh bà ngoại, thò tay xuống nước suốt dọc đường. Chuyến thứ sáu chở một người soát vé. Tới bờ, ông bấm cho từng người, rồi bấm ô cuối cùng trên vé mình: Tới nơi.' : 'Năm chuyến thuyền, không ai phải giành. Chuyến thứ sáu chở một người soát vé, tay cầm chiếc vé đầu tiên trong đời. Tới bờ, ông bấm cho từng người, rồi bấm ô cuối cùng trên vé mình: Tới nơi.', 'that', true);
-    t.goal('Xong việc! Bước vào cổng để về Hội', P.san); d.openGate({x: P.san.x + 150, y: P.san.y + 20});
+    yield* t.say('saodai', 'Tóc tôi dài ra rồi. Họ có vé nên suốt bảy năm chỉ sống có một ngày.', 'Tôi không có vé, nên tôi hai mươi sáu tuổi rồi.');
+    yield* t.say('soatve', 'Còn tôi. Để tôi đi chuyến cuối, tới bờ thì bấm cho từng người.'); yield* t.say('saodai', 'Tôi ở lại canh máy đài. Có ai gọi cứu thì tôi trả lời.'); tower.lit = 0;
+    // The gate stands there as it always does after a job. Nobody has asked who closes the punched holes again every night (hotel.js).
+    yield* t.look('vesap', 'toi', 'Bé Na nhét vào túi mình tấm vé con bé tự vẽ. Nơi đến: NHÀ. Chưa ai bấm cho nó hết.'); t.v.look = null;
+    t.goal('Bước vào cổng để về Hội', P.san); t.why('Hai mươi khách đã lên thuyền, việc ở đây xong rồi'); d.openGate({x: P.san.x + 150, y: P.san.y + 20}); t.bark('ban', 'Về thôi. Tối nay mình ngủ nguyên một ngày.', 2.6);
+    const gate = d.s.dg.stairs; while (!(gate.p > 0.82)) yield; d.s.dg.stairs = null; d.e.emit('chuong', P.san, -1); yield* t.lids(1, 0.25); yield* t.wait(0.7); yield* t.turn(4);
   };
 })();

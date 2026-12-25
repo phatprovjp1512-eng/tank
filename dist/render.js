@@ -45,6 +45,7 @@ const MAP_THEMES = {
   nhakhach: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   maybay: {ground: 'm', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   khachsan: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // explore-art.js paints its rooms
+  dao6: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // landing-art.js
   thaploa: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
   quick: {ground: 'm', border: 'metal', bush: 'holo', road: 'cobble', walls: () => 'metal'},
   test: {ground: 'o', border: 'stone', bush: 'leaf', road: 'cobble', walls: () => 'stone'},
@@ -3408,7 +3409,7 @@ class Arena {
         if(!s.plan)this.drawLandmarks(s,fx,fy,fw/this.worldW,fh/this.worldH);
         c.font='700 12px VN, sans-serif';c.fillStyle='#b2aacf';
         const shut=this.pad?'Chạm để đóng':'Nhấn [M] hoặc nhấp bản đồ để đóng';
-        const legend=shut+(s.dg?.hunt?' · Ô cam: trại · Ô trắng: bẫy · Ô vàng: rương, dấu vết · Ô xanh: người bị nhốt · Vương miện: con trùm':s.plan
+        const legend=shut+(s.dg?.hunt?s.tale?.x?' · Ô vàng: chỗ bạn đứng · Dấu xanh: lối đi được · Dấu đỏ: còn khoá · Dấu ?: chưa vào':' · Ô cam: trại · Ô trắng: bẫy · Ô vàng: rương, dấu vết · Ô xanh: người bị nhốt · Vương miện: con trùm':s.plan
           ?' · Vương miện: trùm · Đầu lâu: tinh anh · Đồng xu: cửa hàng · Rương: kho báu · Dấu !: thử thách · Dấu ?: phòng lạ'
           :s.teamScore?' · Ô màu ở hai mép = căn cứ (hồi máu đội nhà, đốt máu địch)'
           :' · Vòng xanh = Vòng Bo · Vòng trắng = Khu an toàn tiếp theo');
