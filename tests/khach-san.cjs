@@ -1,6 +1,7 @@
 // Chuyến Bay 07, the big house (dist/explore.js, dist/hotel.js, dist/landing.js) without a screen: every thing stands where one can
 // get at it, no key lies behind its own door, and a party of bots walks the whole way from the first bed to the last clock.
 //   node tests/khach-san.cjs [house] [seed] [v]
+//   ORDER=6 node tests/khach-san.cjs dao6 1      six more parties, each doing things in an order of its own
 'use strict';
 const assert = require('node:assert/strict'), path = require('path'), R = path.join(__dirname, '../dist/');
 for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing']) require(R + f + '.js');
@@ -19,6 +20,21 @@ for (const id of Object.keys(Explore.HOUSES)) {
       for (const q of r.things) for (const o of [q, q.d, q.n]) if (o) { for (const i of (o.get || '').split(' ').concat((o.need || '').split(' ')).filter(Boolean)) if (!Explore.ITEMS[i]) bad.push('no item ' + i); if (o.doc && !Explore.DOCS[o.doc]) bad.push('no paper ' + o.doc); for (const a of [o.ask, o.tell]) if (a && !Explore.ASKS[a]) bad.push('no question ' + a); if (o.find && !Saga.CLUES.dao.some(c => c.id === o.find)) bad.push('no clue ' + o.find); }
     }
     assert.deepEqual(bad, []); ok(id + ': ' + Object.keys(H.rooms).length + ' rooms, ' + Object.keys(H.ids).length + ' things, all within reach');
+  }
+  // Any order. Each party shuffles the list of what there is to do, tries whatever it can walk to, and turns to something else
+  // when that needs a thing it has not got. However it goes about it, there is always something left that leads on.
+  for (let round = 0; round < +(process.env.ORDER || 0); round++) {
+    const {e, t} = start(part, {}), s = e.state; let clock = 0, h = null, know = 0, since = 0, aim = null, from = 0, turns = 0, near = 0; const tried = new Map(), order = H.path.map(w => [Math.random(), w]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+    const done = w => { const [k, till] = w.split(':'); return k[0] === '@' ? h.f.has('r_' + k.slice(1)) : till ? h.f.has(till) : h.f.has('u_' + k) || h.f.has('c_' + k); }, goal = w => { const k = w.split(':')[0]; return k[0] === '@' ? {room: k.slice(1)} : H.ids[k] ? {q: H.ids[k]} : {D: H.doors.find(D => D.id === k)}; };
+    const next = function () { if (aim && (done(aim) || clock - from > 90)) { if (loud && !done(aim)) console.log(Math.round(clock) + 's bỏ ' + aim + ' ở ' + this.room() + (this.now ? ' bây giờ ' : ' ngày ') + Math.round(t.me.x - this.here.X0) + ',' + Math.round(t.me.y - this.here.Y0) + ' ' + JSON.stringify(this.aim && {q: this.aim.q?.id, D: this.aim.D?.id, s: this.aim.s, turn: this.aim.turn})); tried.set(aim, know); aim = null; } if (!aim) { aim = order.find(w => !done(w) && tried.get(w) !== know && this.route(goal(w))) || null; if (!aim) { tried.clear(); return null; } from = clock; near = 0; turns++; } return goal(aim); };
+    while (!t.v.onto && s.phase !== 'end' && clock < 9000) {
+      e.step(1 / 30, []); clock += 1 / 30; if (!t.house) continue; if (h !== t.house) { h = t.house; h.next = next; } if (h.busy || h.lock) from += 1 / 30; const n = [...h.f].filter(k => !/^[rqe]_/.test(k)).length; if (n !== know) { know = n; since = clock; if (loud) console.log(Math.round(clock) + 's ' + [...h.f].pop() + (h.now ? ' (bây giờ)' : '') + ' bị bắt ' + (t.bag.bat || 0)); }
+      // Standing before it with nothing new for a few seconds: it wants something else first.
+      const g = aim && goal(aim), at = g && (g.q ? {x: g.q.sx, y: g.q.sy, room: g.q.room} : g.D ? [g.D.A, g.D.B].find(E => E.room === h.room()) : null); if (at && at.room === h.room() && Math.hypot(at.x - t.me.x, at.y - t.me.y) < 80 && !h.busy && !h.lock) near += 1 / 30;
+      if (near > 5) { near = 0; tried.set(aim, know); aim = null; }
+      assert.ok(clock - since < 420, id + ' party ' + round + ': nothing leads on any more after ' + Math.round(clock) + ' s; left: ' + H.path.filter(w => !done(w)).join(' ') + ' | ' + [...h.f].filter(k => k.startsWith('i_') || k.startsWith('c_')).join());
+    }
+    assert.ok(t.v.onto || s.dg.result === 'thang', id + ' party ' + round + ' never got out: ' + Math.round(clock) + ' s, ' + s.phase + ' ' + s.dg.result + ' ' + t.v.goal + ', at ' + h.room() + ' for ' + aim + '; left: ' + H.path.filter(w => !done(w)).join(' ')); console.log('     ' + id + ' lộn xộn ' + round + ': ' + Math.round(clock) + ' s, ' + turns + ' lần đổi việc');
   }
   { // The whole way, by bots.
     // im: at the end of the island they take the keys and go home; the job stays open, with everything in the pocket.

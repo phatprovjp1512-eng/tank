@@ -75,6 +75,11 @@ Giữ lại câu đùa **đến từ tình huống**: cái thùng "đồ khô" m
 | Bà Cụ Đan Len (`bacu`) | bà – con | Từng làm thuyền trưởng: nhẹ nhưng ra lệnh | |
 | Sáo (`sao`) | tôi – bạn | Bảy năm không ai nghe: nói thẳng, có lỗi thì nhận | Kêu gọi thương hại |
 | Người Soát Vé, các loa | tôi – quý khách | Đúng quy định, lịch sự tới lạnh | Cười |
+| Cơ trưởng Lâm (`lam`; lúc cầm đèn là `camdenn`) | tôi – quý khách; với Na: ba – con; với đội về sau: tôi – mấy bạn | Nói như thông báo trên máy bay, kể cả lúc đau: việc, giờ, con số. Càng sợ thì càng lịch sự | Than thân, đe dọa, giảng giải |
+| Bé Na (`bena`) | con – ba, bà; với bạn: con – bạn | Kể đúng thứ con bé thấy, hỏi câu người lớn không trả lời được | Gọi mình là "Bé", nói ngọng |
+| Bà Ngoại (`bangoai`) | tui; với Bé Na: bà – con | Lo ăn, lo ấm, bênh thằng rể mà cũng nói thẳng tật của nó | Trách móc dài dòng |
+| Chú Bảy (`bay`) | tôi – bạn | Thợ máy: nói bằng thứ tự việc phải làm, dầu trước rồi nước | Kể lể |
+| Tín, Thu (`nhabao`), Phát, Quý | tôi – bạn | Mỗi người một nghề, nói gì cũng dính nghề: hợp đồng, câu hỏi, tấm ảnh, chai dầu | Nói giống nhau |
 | Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |
 | Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
 | Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |

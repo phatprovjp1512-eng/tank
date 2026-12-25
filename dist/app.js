@@ -855,10 +855,16 @@ function guildOf(kept={}){
 // How far somebody is in a story of several chapters, and what they remember (saga.js).
 function sagasOf(kept){
   const out={};
-  for(const q of Quests.LIST){const k=q.parts&&kept&&typeof kept==='object'?kept[q.id]:null;if(k)out[q.id]={part:Math.max(0,Math.min(q.parts.length-1,Math.floor(+k.part)||0)),bag:Saga.clean(k.bag)}}
+  for(const q of Quests.LIST){const k=q.parts&&kept&&typeof kept==='object'?kept[q.id]:null;if(!k)continue;const at=o=>({part:Math.max(0,Math.min(q.parts.length-1,Math.floor(+o.part)||0)),bag:Saga.clean(o.bag)});out[q.id]=at(k);if(!out[q.id].part&&k.fork&&typeof k.fork==='object'&&k.fork.part>0)out[q.id].fork=at(k.fork)}   // fork: where the short way home was taken
   return out;
 }
 const sagaOf=id=>journey.guild.saga[id]||{part:0,bag:{}};
+// The two buttons of a story on its card: told from the beginning, or back to where the short way home was taken.
+function sagaButtons(id,draw){
+  const G=journey.guild,set=v=>{if(v)G.saga[id]=v;else delete G.saga[id];huntSave();sound('noi');draw()};
+  if($('afresh'))$('afresh').onclick=()=>set(null);
+  if($('tofork'))$('tofork').onclick=()=>set(G.saga[id].fork);
+}
 // What a story may look back on: how the other jobs ended, and which purple pieces are here already.
 const pastOf=()=>({ways:{...journey.guild.ways},shards:[...journey.guild.shards]});
 // A new morning: the list is another one.
@@ -885,7 +891,7 @@ function openQuests(){
     timers.forEach(clearTimeout);
     panel(Quests.RANKS[Quests.get(id).rank].name,CampUI.sheet(journey,id,'ban'),()=>draw(false),true);CampUI.faces(modal);sound('noi');
     $('other-quest').onclick=()=>draw(false);
-    if($('afresh'))$('afresh').onclick=()=>{delete journey.guild.saga[id];huntSave();detail(id)};
+    sagaButtons(id,()=>detail(id));
     $('take-job').onclick=()=>{
       const same=journey.quest===id;journey.quest=id;huntSave();close();
       if(same){openDungeon();return}
@@ -903,7 +909,7 @@ function bankTrip(){
   const G=journey.guild,d=state.dg,h=d?.hunt,paid=[],pay=(text,n)=>{n=Math.round(n);if(n>0){paid.push({text,n});journey.dong+=n;journey.earned+=n}};
   let won=q.parts?!!v.whole:d?d.result==='thang':false,top=false,run=null,fresh=false;
   // A story: the truth closes it; anything else leaves a mark for the next time.
-  if(q.parts&&engine){if(won)delete G.saga[q.id];else if(v.way&&v.way!=='im')G.saga[q.id]={part:0,bag:Saga.clean({...engine.tale.keeps})}}   // 'im': they went home and left it as it is; what is in the pocket stays there, and so does the place
+  if(q.parts&&engine){if(won)delete G.saga[q.id];else if(v.way&&v.way!=='im'){const keeps=engine.tale.keeps,here=mapOpts.part||0;G.saga[q.id]={part:0,bag:Saga.clean({...keeps}),...(here?{fork:{part:here,bag:Saga.clean({...engine.tale.bag,...keeps})}}:{})}}}   // 'im': they went home and left it as it is; what is in the pocket stays there, and so does the place
   const R=Quests.RANKS[won&&v.rank||q.rank],again=G.done.includes(q.id),knew=Quests.threads(G);
   if(q.kind==='dungeon'&&(d.cleared||finished)){run=bankRun(true)}
   if(won){
@@ -981,7 +987,7 @@ function openDungeon(){
     if($('call-mates'))$('call-mates').onclick=()=>{const free=Camp.HEROES.filter(id=>id!==me&&!crewIn().includes(id));while(crewIn().length<R.need-1&&free.length)crewAsk(free.splice(Math.floor(Math.random()*free.length),1)[0]);sound('goi');draw()};
     if($('go-trip'))$('go-trip').onclick=()=>stepThrough(()=>startDungeon(crewIn()));
     if($('call-friends'))$('call-friends').onclick=inviteTrip;
-    if($('afresh'))$('afresh').onclick=()=>{delete journey.guild.saga[journey.quest];huntSave();draw()};
+    sagaButtons(journey.quest,draw);
     $('other-quest').onclick=openQuests;wireInn(draw);
   };
   draw();

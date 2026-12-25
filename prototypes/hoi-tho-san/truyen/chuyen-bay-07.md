@@ -2,6 +2,8 @@
 
 Truyện của việc `dao`. Trên bàn Cô Mận nó là việc cấp B. Bên trong nó là Bí Mật.
 
+Truyện có **bảy phần**. Tệp này nói về bốn phần đầu; ba phần sau (khách sạn hai lớp thời gian, hòn đảo bảy năm sau, chuyến bay cuối) và sự thật cuối cùng ở `chuyen-bay-07-khach-san.md`. Hai tệp lệch nhau chỗ nào thì tệp kia đúng.
+
 Bản kể thành truyện để đọc: `chuyen-bay-07-tieu-thuyet.md`. Tệp này là bản thiết kế: sự thật, luật, manh mối.
 
 Câu hỏi của truyện: **ai là người dư?** Câu trả lời đổi ba lần: Sáo, rồi tụi mình, rồi chính người đang đếm.
@@ -26,8 +28,8 @@ Thế giới chung với các việc khác: `the-gioi.md`. Bản dưới đây k
 5. 17:30: phi công biết trong thùng có gì. Ông ta khoá tay lái, đặt vào ghế một con bù nhìn có máy quay băng trong ngực ("Quý khách nhìn bên trái sẽ thấy biển"), rồi nhảy dù xuống trước.
 6. 18:06: thùng nổ. Khách ghế 12 không ngửi được mùi (nghẹt mũi) nên tỉnh, đánh thức mọi người. Hai mươi người nhảy dù kịp, xuống hòn đảo ngay dưới.
 7. Hai mươi người còn sống là hai mươi nhân chứng. Hãng đã tính trước: phi công vác dù đi bộ tới đài phát thanh, đưa một tờ giấy, dặn *thấy dù bung thì đọc y nguyên*: "Thuyền về có bốn chỗ. Đội cuối cùng được lên. Đi chơi vui vẻ nhé." Ít người về thì ít người kể, mà bốn người về được cũng không dám kể. Trên đảo có hai chiếc thuyền, ông ta lấy một chiếc đi mất. Từ đó Phủ Bá Hộ trả bạc cho ông ta mỗi tháng (một dòng trong *Cuốn Sổ Nợ*).
-8. Người đọc là **Sáo**, mười chín tuổi, trông đài. Sáo tưởng mình đang cứu người. Dưới bãi, năm nhóm đánh nhau giành bốn chỗ.
-9. Bốn người về được. Hãng dặn Người Soát Vé canh đúng bốn. Rồi họ quên luôn ông.
+8. Người đọc là **Sáo**, mười chín tuổi, trông đài. Sáo tưởng mình đang cứu người. Trời vừa tối thì ngoài bãi có ba tiếng nổ; Sáo tưởng họ bắn nhau giành bốn chỗ, trốn dưới gầm bàn tới sáng. Sự thật (phần 6): đó là pháo hiệu gọi tàu, hai mươi người đã trả dù, ký tên lúc 19:10. Từ những ngày sau, nghe cuộn băng hoài, năm nhóm mới đánh nhau thật.
+9. Hãng dặn Người Soát Vé canh đúng bốn chỗ trên thuyền. Rồi họ quên luôn ông.
 10. Không vé nào được bấm ô cuối cùng, **"Tới nơi"**. Sương xuống đảo và giữ ngày hôm đó lại.
 
 ## 2b. Đội 4 tới 8 người

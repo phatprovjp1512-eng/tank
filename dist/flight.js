@@ -918,7 +918,7 @@
     // One question at a time, and each answer raises the next one.
     yield* t.say('sao', 'Ừ, là giọng tôi. Năm đó tôi mười chín, trông cái đài này một mình.');
     yield* t.say('ban', 'Vậy ai bảo bạn đọc câu đó?');
-    yield* t.say('sao', 'Ông phi công. Chiều đó ông ta đi bộ tới đây, một mình, dù còn vác trên vai.', 'Ông ta đưa tờ giấy, dặn thấy dù bung thì đọc y nguyên. Rồi lấy một chiếc thuyền đi mất.', 'Tôi đọc, tưởng mình đang cứu người. Dưới bãi họ bắn nhau giành bốn chỗ.');
+    yield* t.say('sao', 'Ông phi công. Chiều đó ông ta đi bộ tới đây, một mình, dù còn vác trên vai.', 'Ông ta đưa tờ giấy, dặn thấy dù bung thì đọc y nguyên. Rồi lấy một chiếc thuyền đi mất.', 'Tôi đọc, tưởng mình đang cứu người. Tối đó ngoài bãi có tiếng nổ, chắc là họ bắn nhau giành bốn chỗ.');
     yield* t.say('toi', 'Chuyện đó lâu rồi mà. Sao hôm nay người ta còn bắn nhau?');
     yield* t.look('ve', 'sao', 'Vì ngày hôm đó chưa hết. Không vé nào được bấm ô “Tới nơi”, nên sáng ra lại là 7 tháng 7.', 'Bảy năm rồi, sáng nào cũng vậy.');
     yield* t.say('ban', 'Nhưng tụi mình đâu phải khách của năm đó. Sao tụi mình có vé?');

@@ -319,7 +319,7 @@
         yield* t.say('toi', 'Vẫn là phòng này, vẫn cái đồng hồ này. Mà giống như bỏ hoang lâu lắm rồi.'); t.d.e.emit('goi', t.me, -1);
         yield* t.say('bodam', 'A lô? Có ai nghe không? Cả đêm nay tôi gọi mà không thấy trả lời.');
         yield* t.say('toi', 'Sáo hả? Bạn còn nhớ mình không?');
-        yield* t.say('bodam', 'Nhớ chứ. Tôi không có vé nên có quên gì đâu.', 'Đêm qua thuyền về tới bờ đủ hết. Vậy mà sáng ra sương dày lại, bến không còn một ai.');
+        yield* t.say('bodam', 'Nhớ chứ. Tôi không có vé nên có quên gì đâu.', 'Đêm qua tôi đếm đủ sáu chuyến thuyền ra khơi. Vậy mà sáng ra sương dày lại, thuyền không về, bến không còn ai.');
         yield* t.say('toi', 'Mọi người bị đưa về lại đầu ngày rồi. Mình đang ở trong khách sạn, mà nó mục nát hết.');
         yield* t.say('bodam', 'Thì nó mục thật mà. Khách sạn đó đóng cửa bảy năm nay rồi.');
         yield* t.say('ban', 'Vậy chỗ sáng đèn hồi nãy mình vừa đi là gì?');
@@ -341,6 +341,7 @@
       {id: 'mo', in: 'san', lay: 1, *run(t, h) {
         const q = h.H.ids.mo; t.v.look = {x: q.x, y: q.y - 20}; yield* t.wait(1); yield* t.say('ban', 'Dưới gốc cây có cái mộ nhỏ. Có cắm chong chóng giấy.'); yield* t.say('toi', '“Na. Ngày 7 tháng 7.”'); t.v.look = null; h.ask('mo'); yield* t.wait(0.5);
         yield* t.say('ban', 'Bé Na… chết rồi hả? Vậy con bé trong khách sạn là ai?'); yield* t.say('bodam', 'Ai đắp cái mộ đó vậy? Tôi ở đây bảy năm mà chưa từng nghe nói.'); yield* t.say('ban', 'Hay là hai mươi người đó cũng chết hết rồi? Mình đưa ai lên thuyền hôm qua vậy?'); h.ask('chethet');
+        if (t.knows('ghe12')) { yield* t.say('toi', 'Trong cuốn vở của ghế 12, anh Tín có ghi là không ai chết.'); yield* t.say('ban', 'Anh ấy viết ở trong ngày đó. Trong ngày đó thì ai cũng còn sống mà.'); }
         yield* t.say('toi', 'Khoan đoán đã. Phải có gì chắc chắn rồi hãy tin.'); }},
       {id: 'kinh1', in: 'kinh', lay: 1, *run(t, h) { yield* t.say('toi', 'Kính vỡ hết mà hoa sữa vẫn mọc đầy.'); return yield* h.fight('kinh', ['khanuot', 'khanuot', 'khanuot', 'validoi', 'validoi'], {text: 'Dọn nhà kính', why: 'Có thứ đang bò dưới luống cây'}); }},
       {id: 'ham1', in: 'ham', lay: 1, *run(t, h) { yield* t.say('ban', 'Tối quá. Dưới này nhiều vali hơn trên kia nữa.'); return yield* h.fight('ham', ['validoi', 'validoi', 'validoi', 'validoi', 'khanuot', 'khanuot'], {text: 'Dọn tầng hầm', why: 'Chúng ngồi chặn trước mấy cánh cửa'}); }},

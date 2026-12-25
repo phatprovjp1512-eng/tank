@@ -192,7 +192,9 @@ function party(j, id, me, crew, name) {
 }
 // Somebody stopped in the middle of a story: they wake up where they left it, unless they want it told anew.
 function halfway(j, id) {
-  const q = Quests.get(id), at = j.guild.saga?.[id]; if (!q.parts || !at?.part) return '';
+  const q = Quests.get(id), at = j.guild.saga?.[id]; if (!q.parts || !at) return '';
+  // They took the short way home once: the story begins at the bed again, but nobody has to walk the whole road twice.
+  if (!at.part) return at.fork ? '<p class="halfway"><span>Lần trước bạn về giữa chừng và quên hết. Qua cổng thì lại tỉnh dậy <b>' + q.parts[0].at + '</b>.</span><button type="button" id="tofork">Vào lại lúc ' + q.parts[at.fork.part].at + '</button></p>' : '';
   return '<p class="halfway"><span>Đang dở <b>' + q.parts[at.part].at + '</b>, qua cổng là đi tiếp từ đó. ' + q.parts[at.part].soFar + '</span><button type="button" id="afresh">Kể lại từ đầu</button></p>';
 }
 // What a story had to be understood from: found, or where to look next time.

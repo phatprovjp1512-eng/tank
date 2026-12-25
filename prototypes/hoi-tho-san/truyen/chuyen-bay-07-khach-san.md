@@ -1,13 +1,17 @@
 # Chuyến Bay 07, nửa sau: Khách Sạn Mây Lành
 
-Đọc sau `chuyen-bay-07.md`. Bốn phần đầu kể xong trong khoảng 40 phút và **tưởng là hết**: thuyền chở đủ người về, có cổng, có mảnh giấy tím. Từ đây là ba phần nữa. Mục tiêu của cả việc: một người chơi lần đầu mất 2–3 tiếng.
+Đọc sau `chuyen-bay-07.md`. Bốn phần đầu kể xong trong khoảng nửa tiếng và **tưởng là hết**: thuyền chở đủ người về, cổng mở ra. Từ đây là ba phần nữa. Mục tiêu của cả việc: một người chơi lần đầu mất 2–3 tiếng.
 
-| Phần | Nơi | Người chơi hỏi gì suốt phần đó | Phút (ước lượng, lần đầu) |
+Đã làm xong cả ba phần (25/12/2026). Mã: `dist/hotel.js` (phần 5), `dist/landing.js` (phần 6, 7), khung `dist/explore.js`. Cách làm: skill `tank-rush-long-mystery` và `tank-rush-explore`.
+
+| Phần | Nơi | Người chơi hỏi gì suốt phần đó | Phút, chơi thường (ước lượng) |
 | --- | --- | --- | --- |
-| 1–4 | phòng 4, máy bay, đảo, tháp loa | Ai đếm mình? Ai là người dư? | 40 |
-| 5 | cả khách sạn, hai lớp thời gian | Ai đang cầm đèn ngoài hành lang? Sao ngày chưa hết? | 70–80 |
-| 6 | hòn đảo của bảy năm sau | Mọi người chết hết rồi sao? | 20–25 |
-| 7 | chuyến bay cuối | Hai mươi hai người, ai không được xuống? | 15 |
+| 1–4 | phòng 4, máy bay, đảo, tháp loa | Ai đếm mình? Ai là người dư? | 34 |
+| 5 | cả khách sạn, hai lớp thời gian | Ai đang cầm đèn ngoài hành lang? Sao ngày chưa hết? | 83 |
+| 6 | hòn đảo của bảy năm sau, chín khu | Mọi người chết hết rồi sao? | 36 |
+| 7 | chuyến bay cuối | Lần này có hạ cánh được không? | 12 |
+
+Cộng lại khoảng 2 giờ 45 phút; chơi vội 1 giờ 40, xem kỹ gần 4 giờ. Số này do `gio-choi.cjs` tính (bot đi thật, cộng phần đọc và tìm theo giả định), chưa đo với người thật.
 
 ## 1. Sự thật (không ai nói ra cho tới khi có bằng chứng)
 
@@ -20,7 +24,8 @@
 7. Ông là *Nhân viên số 1*: giọng nói trong loa khách sạn, người cầm đèn, người bưng khăn. Đêm nào ông cũng đi từng giường, lấy sáp vàng trám lỗ bấm trên vé, để sáng ra vé nào cũng còn nguyên. Hộp sáp của Na mất cây vàng là vì vậy.
 8. Người Soát Vé (nhân viên số 2) và Sáo (số 3) không có vé nên không quên. Người Soát Vé không biết ai trám vé, chỉ biết sáng ra phải đếm lại từ đầu.
 9. Cuối phần 4 người dẫn đầu đưa vé mình cho Người Soát Vé. **Có vé là thành khách, khách thì quên.** Sáng ra ông nằm trong giường của người dẫn đầu. Còn người dẫn đầu giữ tấm vé Na vẽ bằng sáp: vé vẽ thì không tính, nên người đó nhớ.
-10. Vé ở bến được bấm thật. Đêm đó ông Lâm trám lại. Nên thuyền về tới bờ mà sáng ra vẫn ở phòng số 4.
+10. Vé ở bến được bấm thật. Đêm đó ông Lâm trám lại. Nên thuyền ra khơi đủ sáu chuyến mà sáng ra vẫn ở phòng số 4.
+11. **Ai đi thuyền mà về được, ai thì không.** Điều 8: đi chuyến nào thì xuống từ chuyến đó. Mấy đội được Sáo mời tới bằng cổng, không đi chuyến 07, nên lên thuyền là về được (và quên). Khách của chuyến 07 thì ra khỏi sương là biến mất, sáng ra lại ở đầu ngày. Bốn khách ghế 1–4 của bảy năm trước đi thuyền ngay đêm đầu, trước khi ngày lặp lại lần nào, nên họ đã về thật; từ đó ghế 1–4 là ghế của người được mời.
 
 **Câu "ai là người dư" có câu trả lời cuối:** không ai dư. Hai mươi vé là hai mươi khách; người thứ hai mươi mốt là người đi soát vé, người thứ hai mươi hai là người lái. Máy bay nào cũng phải có hai người đó.
 
@@ -51,8 +56,15 @@ Lúc nào cũng có ít nhất ba câu đang mở. Trả lời câu nào thì c�
 | mo | Mộ ai ngoài sân? | sân trong | đào lên | chỉ có cái ba lô cháy |
 | chethet | Mọi người chết hết rồi sao? | cái mộ | bãi dù | hai mươi cái dù đều đã bung |
 | bac | Ai trả bạc cho chuyện này? | sổ chi | két sắt | Phủ Bá Hộ, gửi mỗi tháng |
-| khongve | Ông ta đi được rồi, sao còn ở lại? | phòng 6 | nhà chứa máy bay | ở lại vì con |
-| ve2 | Làm sao cho hai mươi người ra khỏi ngày? | phòng 6 | chuyến bay cuối | hạ cánh, bấm "Tới nơi" lúc 18:06 |
+| olai | Ông ta đi được rồi, sao còn ở lại? | quầy, lúc biết có hai lớp | phòng 6 | tin là hết ngày thì mất con |
+| thoat | Làm sao cho hai mươi người ra khỏi ngày? | phòng 6 | hang biển | chuyến 07 phải hạ cánh rồi mới bấm được "Tới nơi" |
+| demdi | Đêm nào ông Lâm cũng ra khỏi khách sạn. Đi đâu? | vách đá | nhà chứa máy bay | ráp lại chiếc 07 |
+| thuyentrong | Khách lên thuyền, ra khỏi sương thì biến mất. Vì sao? | vách đá | hang biển (mặt sau tấm vé) | đi chuyến nào thì phải xuống từ chuyến đó |
+| mui | Mũi, cánh, động cơ của xác máy bay đâu rồi? | xác máy bay | nhà chứa | ông Lâm đem về ráp |
+| dayan | Hai mươi cái ghế trống. Người đi đâu? | khoang khách | dây an toàn | tự tháo dây, móc dù, nhảy |
+| kenhhai | Trang sổ bị xé ghi gì? | chòi đài | cuộn băng 18:03 | Bé Na gọi ba, và đã tới đất |
+| phao | Đêm đó ai bắn ai trên bãi? | Sáo kể | bãi dù | khách bắn pháo hiệu gọi tàu |
+| camqua | Bảng cấm ngoài bãi canh thứ gì? | bìa bãi | tấm bạt | hai mươi cái dù mà ông tưởng là mộ |
 
 **Lời giải sai ở giữa:** cái mộ "Na. 7/7". Ai thấy cũng nghĩ mọi người chết cả, khách trong ngày chỉ là bóng. Đào lên thì hết chắc. Tới bãi dù thì ngược hẳn lại.
 
@@ -72,7 +84,7 @@ hầm ← Na chui thang đồ ăn mở giùm
 đào mộ ← xẻng ← nhà kính ← sân trong ← sảnh
 ```
 
-Không chìa nào nằm sau cánh cửa của chính nó. `tests/khach-san.cjs` đi thử mọi thứ tự và đòi lúc nào cũng còn đường.
+Không chìa nào nằm sau cánh cửa của chính nó. `ORDER=4 node tests/khach-san.cjs khachsan` cho bốn đội máy làm việc theo thứ tự xáo trộn và đòi lúc nào cũng còn đường đi tiếp.
 
 **Mùi của ai:** Bảy dầu máy · Phát giấm · Thu mực in (con mực trong bếp không phải) · Quý gừng · Bà Ngoại dầu gió. Tín không uống trà được vì nghẹt mũi: ông nằm giả ngủ bảy năm nay.
 
@@ -83,15 +95,66 @@ Nghe tiếng ủng trước, rồi vệt đèn dưới khe cửa, rồi mới v�
 ## 6. Kết
 
 - `bon`: bốn người lên thuyền ở phần 4, quên sạch.
-- `im`: ở nhà chứa máy bay, ông Lâm đưa chìa chiếc thuyền thứ hai, xin để yên ngày này cho ông. Nhận là về, còn nhớ hết, và không ai dậy nữa.
+- `im`: ở nhà chứa máy bay, ông Lâm đưa chìa chiếc thuyền thứ hai, xin để yên ngày này cho ông. Nhận là về, còn nhớ hết, còn nguyên đồ; nhận việc lại thì đứng ngay trước cửa nhà chứa.
 - `that`: chuyến 07 hạ cánh lúc 18:06.
 
-## 7. Phần 6 và phần 7
+## 7. Phần 6: Hòn Đảo, Bảy Năm Sau
 
-**Phần 6.** Bãi cỏ (xác máy bay: chỗ ngồi nào dây an toàn cũng **tháo**, không cái nào đứt) → đài của Sáo (sổ trực: "17:58, đếm được 20 dù") → bãi dù (hai mươi cái dù gấp gọn, đánh số; dù 9 và 10 đã bung) → hang thuyền (thuyền thứ hai bị chẻ đôi) → nhà chứa máy bay: ông Lâm. Ông đang vá lại chiếc 07 suốt bảy năm "để chở con bé đi một vòng". Đánh ba hồi, hồi nào cũng khép lại bằng một **bằng chứng** chứ không phải bằng đạn: tranh của Na mỗi năm vẽ đẹp hơn (đầu thì quên, tay thì nhớ); sổ trực của Sáo; tờ giấy chính tay ông viết "thấy dù bung thì đọc", mà cái loa đọc suốt bảy năm nay.
+Người chơi đi theo dấu ủng của ông Lâm, và trong túi dần có đủ ba thứ để trả lời ba điều ông tin.
 
-**Phần 7.** Muốn hết ngày thì phải **hạ cánh trong ngày đó**. Bấm VÀO CA lần cuối, lên máy bay cùng hai mươi khách, Người Soát Vé, ông Lâm cầm lái. Gỡ cái thùng. 17:50 sương kín, đèn của ông Sáu ở Mũi Gió (việc `pho`) chỉ đường. Na chui ra hù ba. 18:06 bánh chạm đất. Người Soát Vé bấm ô "Tới nơi" cho từng tấm, kể cả tấm vẽ bằng sáp.
+| Khu | Thấy gì | Lấy được gì |
+| --- | --- | --- |
+| Vách Đá | dấu ủng mòn xuống cả tấc | xẻng (nếu chưa có) |
+| Chòi Đài | Sáo và ông Lâm ở cùng đảo bảy năm mà chưa nói chuyện; bức vẽ hai mươi cái dù; trang sổ bị xé dưới chân bàn | sạc ắc quy; **cuộn băng kênh hai** (mở đúng 18:03) |
+| Xác Chuyến 07 | mũi, cánh, máy bị tháo đi; đánh vali hoang | ắc quy |
+| Khoang Khách | dây an toàn nào cũng **tháo**, không cái nào đứt; ghế số 9 có chữ “Con lái. Ba ngồi kế.” | bình hơi |
+| Đường Băng Cũ | sạch trơn, có tiếng búa; cửa nhà chứa xích lại | |
+| Rừng Hoa Sữa | đi bằng bình hơi có hạn; nồi nấu hoa sữa (dập lửa, khoá ống, mở nước) | từ đây khách sạn hết hoa sữa |
+| Bãi Cát | bảng cấm; tấm bạt phủ hai mươi cái gò; **bảng nhận dù 19:10, đủ hai mươi chữ ký** | **xâu chốt dù**, dây dù |
+| Hang Biển | chiếc thuyền hôm qua, trống, vé nằm từng chỗ; **mặt sau vé: Điều 8** | **tấm vé**, lưỡi cưa |
+| Nhà Chứa Máy Bay | nguyên một chiếc 07 ráp tay | gặp ông Lâm |
 
-## 8. Chỗ nối với các việc khác
+```
+gặp ông Lâm ← cửa nhà chứa ← cưa xích (lưỡi cưa ← thuyền ← hang ← dây dù ← bãi dù ← rừng ← bình hơi ← khoang khách ← xẻng)
+                           ← mô tơ có điện ← ắc quy đã sạc ← nghe hết cuộn băng ← trang sổ bị xé
+```
+
+**Trùm: ông Lâm lái xe kéo máy bay.** Ông chỉ muốn đuổi mọi người ra. Ba hồi; cuối mỗi hồi ông bịt tai đứng lại, nói một điều ông tin, và người chơi phải đưa đúng thứ trong túi:
+
+| Ông tin | Thứ trả lời |
+| --- | --- |
+| “Họ chết hết rồi. Tôi thấy hai mươi cái gò.” | xâu hai mươi cái chốt dù |
+| “Thuyền ra khỏi sương là trống trơn.” | mặt sau tấm vé, Điều 8 |
+| “Hết ngày thì hết con bé.” | cuộn băng 18:03 |
+
+Đưa sai thì phải gỡ thêm mấy cái dù rớt từ trần rồi đưa lại. Cái tay quay ông tìm bảy năm nằm trong túi chú Bảy, cách phòng ông mười bước: ông không hỏi ai một câu, vì chính ông viết nội quy *không gọi khách dậy*.
+
+## 7b. Phần 7: Hạ Cánh
+
+Vào lại ngày 7 tháng 7 lần cuối, cùng chiếc 07 thật, ai cũng thức. Đồng hồ chạy thật từ 17:36.
+
+1. **Cái thùng**: khoá 1806, vặn ốc bằng tay quay, đẩy xuống biển trước 18:06. Trễ thì nổ, về lại 17:36, khoang hàng vẫn mở.
+2. **Sương 17:50**: nhìn cửa sổ tìm ngọn đèn Mũi Gió, cả đội chạy qua bên đó cho máy bay nghiêng theo. Năm lần, từ lần ba đèn chỉ loé một cái.
+3. **Bánh xe kẹt**: chú Bảy chỉ, quay nửa vòng rồi đổi bên, bốn lần.
+4. **Thiếu một người**: Người Soát Vé đếm mười chín. Bé Na trốn trong xe đẩy để hù ba. Câu “Con lái. Ba ngồi kế.” thành thật.
+5. **18:06 bánh chạm đất, 18:07 đồng hồ chạy tiếp.** Ông Sáu Gác Đèn mở cửa. Người Soát Vé bấm “Tới nơi” cho từng tấm, kể cả tấm vẽ bằng sáp ghi “Tới: NHÀ”.
+
+Người chơi thấy tận mắt: khách bắt tay mình thấy quen (đầu quên, tay nhớ), Thu có đủ bài báo, ông Lâm đem nộp 84 túi bạc và khai cả phần của mình.
+
+## 8. Bảng giờ (mọi tờ giấy chép từ đây)
+
+| Giờ | Chuyện gì | Biết từ đâu |
+| --- | --- | --- |
+| 17:30 | ông Lâm khoá tay lái, nhảy trước | tờ dán buồng lái, băng 1730 |
+| 17:50 | sương lên | sổ trông đài |
+| 17:58 | hai mươi cái dù bung | bức Sáo vẽ, băng 1758 |
+| 18:03 | Bé Na gọi ba trên kênh hai, lúc đang bay | trang sổ bị xé, băng 1803 |
+| 18:06 | cái thùng nổ, đồng hồ đứng | mọi đồng hồ |
+| khoảng 18:20 | “Con tới đất rồi. Ba đâu rồi?”; Sáo đã tắt máy | băng |
+| 19:10 | hai mươi người trả dù, ký tên | bảng nhận dù |
+| đêm | uống trà, ngủ; ông Lâm lặn tìm, chỉ thấy cái ba lô | nhật ký phòng số 6 |
+| 7:00 | Bé Na cười ngoài hành lang; ông Lâm bắt đầu trám vé | nhật ký phòng số 6 |
+
+## 9. Chỗ nối với các việc khác
 
 Sổ chi trong két ghi *Phủ Bá Hộ, mỗi tháng một túi bạc*: 84 túi, ông Lâm không mở túi nào (nối `phu`). Đèn biển: `pho`. Thư mời của Sáo: phần 1. Mảnh giấy tím dời về cuối phần 7.

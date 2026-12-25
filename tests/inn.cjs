@@ -1,7 +1,7 @@
 // Quán Trọ Miệng Hầm in the real page (releases/Tank-Rush.html, headless Chromium): the door on the
 // title screen, choosing a hero by tapping one in the hall (mouse, keys, finger), that nothing inside
 // changes that choice, walking, every counter with the E key, buying, going down, the receipt, back. Fails on a page error, a console error or a step that does not work.
-//   node tests/inn.cjs [screenshot-folder] [--only=choosing|newcomer|regular|phones]
+//   node tests/inn.cjs [screenshot-folder] [--only=choosing|newcomer|regular|phones|fork]
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 let chromium, devices;
@@ -11,11 +11,11 @@ const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7), O
 fs.mkdirSync(OUT, {recursive: true});
 (async () => {
   const browser = await chromium.launch(), errors = [], bad = m => errors.push(m);
-  const open = async (tag, opts, journey, job) => {
+  const open = async (tag, opts, journey, job, more) => {
     const p = await (await browser.newContext(opts)).newPage(); p.setDefaultTimeout(9000);
     p.on('pageerror', e => bad(tag + ': ' + e.message)); p.on('console', m => { if (['error', 'warning'].includes(m.type())) bad(tag + ': console ' + m.text()); });
     await p.addInitScript(j => { if (j && !localStorage.getItem('rush-hanhtrinh')) localStorage.setItem('rush-hanhtrinh', JSON.stringify(j)); }, journey);
-    if (job) await guild.hold(p, job);
+    if (job) await guild.hold(p, job, more);
     await p.goto(URL); await p.waitForTimeout(500);
     await p.evaluate(() => { const ask = TankMusic.Music.prototype.ask; TankMusic.Music.prototype.ask = function (ctx, name, how) { window.__tune = name + how.level; return ask.call(this, ctx, name, how); }; });
     // The running match, to put the hero somewhere and to end a run without playing it.
@@ -180,6 +180,22 @@ fs.mkdirSync(OUT, {recursive: true});
     if (await p.evaluate(() => window.__e.trip.tier) !== 3) bad('old: the level does not reach the run');
     await p.close();
   };
+  // ---- A long story left by the short way home: it begins at the bed again, and the card also leads back to the pier
+  const fork = async () => {
+    const p = await open('fork', {viewport: {width: 1280, height: 760}}, rich, 'dao', {saga: {dao: {part: 3, bag: {m_ve: 1}}}});
+    const kept = () => p.evaluate(() => JSON.parse(localStorage.getItem('rush-san')).guild.saga.dao), card = () => p.evaluate(() => document.querySelector('.halfway')?.textContent || '');
+    await p.click('#inn'); await take(p, 'red'); await stand(p, 'cua'); await p.keyboard.press('KeyE'); await p.waitForSelector('#call-friends');
+    if (!/ở bến thuyền/.test(await card())) bad('fork: the card does not say where the story stands: ' + await card());
+    await guild.through(p); await p.waitForFunction(() => window.__e.tale);
+    await p.evaluate(() => { const e = window.__e, t = e.tale; for (const q of e.state.players) q.bot = true; t.auto = true; t.lean = 1; for (let k = 0; k < 60 * 300 && e.state.phase !== 'end'; k++) e.step(1 / 60, []); });
+    if (await p.evaluate(() => window.__e.state.tale.way) !== 'bon') bad('fork: nobody got into the boat');
+    await p.waitForSelector('#to-inn', {timeout: 20000}); await p.click('#to-inn'); await p.waitForTimeout(1200);
+    let k = await kept(); if (k?.part !== 0 || k.bag.lan !== 1 || k.fork?.part !== 3 || !k.fork.bag.m_bang) bad('fork: not remembered: ' + JSON.stringify(k));
+    await take(p); await stand(p, 'cua'); await p.keyboard.press('KeyE'); await p.waitForSelector('#tofork'); await p.waitForTimeout(450); await shot(p, '50-fork');
+    if (!/Vào lại lúc ở bến thuyền/.test(await card())) bad('fork: the card says ' + await card());
+    await p.click('#tofork'); await p.waitForSelector('#afresh'); k = await kept(); if (k.part !== 3 || k.fork) bad('fork: the button does not lead back: ' + JSON.stringify(k)); await shot(p, '51-back-at-the-pier');
+    await p.click('#afresh'); await p.waitForTimeout(150); if (await kept()) bad('fork: from the beginning is not from the beginning');
+  };
   // ---- A phone, upright and on its side
   const phones = async () => { for (const [tag, opts] of [['tall', devices['iPhone 13']], ['wide', devices['iPhone 13 landscape']]]) {
     const p = await open(tag, opts, rich, 'ham');
@@ -192,9 +208,9 @@ fs.mkdirSync(OUT, {recursive: true});
   } };
   // Three pages at a time; one that gets stuck is a fault like any other.
   const part = async f => { if (!only || only === f.name) await f().catch(e => bad(f.name + ': ' + e.message.split('\n').slice(0, 3).join(' '))); };
-  await Promise.all([part(choosing), part(newcomer).then(() => part(phones)), part(regular)]);
+  await Promise.all([part(choosing), part(newcomer).then(() => part(phones)), part(regular).then(() => part(fork))]);
   await browser.close();
   for (const e of [...new Set(errors)].slice(0, 12)) console.log('FAIL', e);
-  console.log(errors.length ? errors.length + ' problems' : 'inn: eight heroes to tap and one to be; every counter opens, buys, closes; run, receipt and way back work', '·', OUT);
+  console.log(errors.length ? errors.length + ' problems' : 'inn: eight heroes to tap and one to be; every counter opens, buys, closes; run, receipt and way back work; a story left halfway is found again', '·', OUT);
   process.exit(errors.length ? 1 : 0);
 })();

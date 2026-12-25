@@ -17,8 +17,8 @@ a{color:var(--link);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--vang);outline-offset:3px;border-radius:3px}
 
 /* The ticket at the top: how far you are, one hole a chapter. */
-#lo{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:clamp(5px,1.6vw,14px);padding:9px 12px;background:var(--tim)}
-#lo i{width:12px;height:12px;border-radius:50%;border:2px solid #a98bdc;flex:none}
+#lo{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:clamp(3px,1vw,14px);padding:9px 12px;background:var(--tim)}
+#lo i{box-sizing:border-box;border-radius:50%;border:2px solid #a98bdc;flex:0 1 13px;min-width:0;aspect-ratio:1}
 #lo i.qua{background:var(--vang);border-color:var(--vang)}
 
 header{background:var(--tim);color:var(--tren-tim)}

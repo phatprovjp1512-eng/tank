@@ -22,7 +22,7 @@ Cô Mận hỏi vậy, mắt vẫn dán vào cuốn sổ. Đó là một buổi 
 
 – Nghỉ gì?
 
-– Nghỉ mát. Ngủ nhà khách một đêm, bay ngắm biển. Bốn người về hồi chiều hôm qua, tôi ghi giờ ở đây.
+– Nghỉ mát. Ngủ khách sạn một đêm, bay ngắm biển. Bốn người về hồi chiều hôm qua, tôi ghi giờ ở đây.
 
 Tôi đứng lại ở bậc cuối cùng.
 
@@ -96,7 +96,7 @@ Song Kiếm nhấc một cái khăn lên, áp vào mặt. Tôi cũng làm theo. 
 
 – Đủ ấm. – Song Kiếm nói, rồi dừng lại. – Mùa này hoa sữa đâu có nở.
 
-Tôi đánh dấu vào ô *Có*. Lúc đó tôi nghĩ là nhà khách người ta tốn tiền mua dầu thơm.
+Tôi đánh dấu vào ô *Có*. Lúc đó tôi nghĩ là khách sạn người ta tốn tiền mua dầu thơm.
 
 – Mục hai. *Cửa sổ nhìn ra biển có đẹp không ạ?*
 
@@ -390,7 +390,7 @@ Sao tay chân mình không cử động được vậy?
 
 Cửa mở. Nó mở nhẹ nhàng, không tiếng kẹt, như chưa từng bị khoá.
 
-Tôi chỉ còn thấy được đôi dép. Dép đi trong nhà của khách, loại nhà khách nào cũng phát, dưới gấu quần đồng phục xanh có viền vàng. Phía trên đôi dép là một cái gì rất cao, nó phải cúi đầu để qua khung cửa. Cái bóng cúi xuống từng chiếc giường.
+Tôi chỉ còn thấy được đôi dép. Dép đi trong nhà của khách, loại khách sạn nào cũng phát, dưới gấu quần đồng phục xanh có viền vàng. Phía trên đôi dép là một cái gì rất cao, nó phải cúi đầu để qua khung cửa. Cái bóng cúi xuống từng chiếc giường.
 
 – Một. – Nó đếm. – Hai. Ba.
 
@@ -638,7 +638,7 @@ Tôi đọc hai lần. Tôi muốn có một chữ nào đó mà mình đọc nh
 
 Lao Thủ nhìn xuống tờ nhiệm vụ. *Bảo vệ an toàn cho hành khách.* Bốn đứa là cái dòng viết tay đó.
 
-– Vậy thì cái ổ khoá ngoài cửa. – Song Kiếm nói. – Cái khăn. Lối ra bị xây bịt. Họ bắt cả nhà khách ngủ cho say, để đêm đó không ai thức mà thấy họ khiêng cái này lên.
+– Vậy thì cái ổ khoá ngoài cửa. – Song Kiếm nói. – Cái khăn. Lối ra bị xây bịt. Họ bắt cả khách sạn ngủ cho say, để đêm đó không ai thức mà thấy họ khiêng cái này lên.
 
 ## Lay vai
 
@@ -728,7 +728,7 @@ Phát súng đầu tiên nổ ở phía bên kia đồi. Rồi phát thứ hai. 
 
 – Gục thì ngủ. – Kỹ Sư nói sau lưng tôi. – Ngủ thì sáng mai…
 
-– …sáng mai lại dậy ở nhà khách, – tôi nói nốt, – có khăn thơm.
+– …sáng mai lại dậy ở khách sạn, – tôi nói nốt, – có khăn thơm.
 
 Bốn người từ sau lùm cây bước ra, súng chĩa về phía chúng tôi. Tôi giơ súng lên. Tôi không nghĩ gì hết, tay tôi tự làm. Mười năm trong nghề, tay tôi lúc nào cũng nhanh hơn đầu.
 
@@ -862,7 +862,7 @@ Sáo ngồi xuống mép cầu, thả chân xuống nước. Phía xa trong rừ
 
 Không ai nói gì. Sóng vỗ vào chân cầu.
 
-– Dưới bãi họ bắn nhau. Tôi chạy xuống la lên, mà bốn người đã lên thuyền rồi. Rồi sương xuống. Ông Soát Vé đi vòng vòng, đếm người. Vé nào cũng còn một ô chưa bấm. – Sáo chỉ vào góc tấm vé trong tay Song Kiếm. Một vòng tròn nhỏ, hai chữ *Tới nơi*, còn nguyên vẹn. – Chưa ai tới nơi hết. Nên ngày hôm đó nó không chịu hết. Sáng ra lại là sáng mùng bảy.
+– Tối đó dưới bãi có ba tiếng nổ. Tôi tưởng họ bắn nhau giành chỗ. Tôi chui xuống gầm bàn, tới sáng mới dám ra coi, thì bốn người đã lên thuyền đi rồi. Sương dày kín. Ông Soát Vé đi vòng vòng, đếm người. Vé nào cũng còn một ô chưa bấm. – Sáo chỉ vào góc tấm vé trong tay Song Kiếm. Một vòng tròn nhỏ, hai chữ *Tới nơi*, còn nguyên vẹn. – Chưa ai tới nơi hết. Nên ngày hôm đó nó không chịu hết. Sáng ra lại là sáng mùng bảy.
 
 – Còn bốn tấm vé của bốn người đi rồi? – Kỹ Sư hỏi.
 
@@ -920,9 +920,9 @@ Lúc đầu tôi tưởng là lá khô. Hàng trăm, hàng ngàn mẩu vé, dày
 
 – Vé của bảy năm đó. – Sáo nói. – Ngày nào ông ấy cũng bấm lại từ đầu.
 
-– Ông ấy ở nhà khách đếm giường. – Tôi nói. – Ở trên máy bay đếm ghế. Giờ lại ở đây. Rốt cuộc ông ấy là ai?
+– Ông ấy ở khách sạn đếm giường. – Tôi nói. – Ở trên máy bay đếm ghế. Giờ lại ở đây. Rốt cuộc ông ấy là ai?
 
-– Người của hãng bay. Họ dặn ông ấy đếm cho đủ hai mươi vé, rồi canh đúng bốn chỗ trên thuyền. Nhà khách, máy bay, bến thuyền, ngày nào ông ấy cũng làm đủ. – Sáo gạt một mẩu vé dính trên giày. – Hãng bay quên ông ấy ở đây lâu rồi. Không ai nhắn cho ông ấy là xong việc.
+– Người của hãng bay. Họ dặn ông ấy đếm cho đủ hai mươi vé, rồi canh đúng bốn chỗ trên thuyền. Khách sạn, máy bay, bến thuyền, ngày nào ông ấy cũng làm đủ. – Sáo gạt một mẩu vé dính trên giày. – Hãng bay quên ông ấy ở đây lâu rồi. Không ai nhắn cho ông ấy là xong việc.
 
 – Quý khách đi nhầm đường. – Cái loa nhắc. – Thuyền ở hướng ngược lại.
 
@@ -1068,17 +1068,29 @@ Sáo nuốt nước bọt.
 
 Lúc chúng tôi xuống tới bến thì họ đã ở đó. Mười sáu người, xếp hàng, súng vứt thành một đống trên bãi cỏ. Không ai chen. Có một lúc lộn xộn nhỏ, vì ai cũng nhường cho ai cũng nên không ai chịu lên trước, và cuối cùng ông mũi đỏ phải lấy cuốn vở ra ghi thứ tự.
 
+– Không cần chèo. – Sáo nói. – Nước rút thì thuyền trôi ra, nước lên thì thuyền trôi về. Bảy năm nay nó cứ đi một mình như vậy.
+
 Chuyến thứ nhất có bà ngoại và Bé Na.
 
-Trời hửng. Sương rút đi như người ta cuốn một tấm màn, và lần đầu tiên sau bảy năm, hòn đảo có một buổi sáng mùng tám. Bé Na ngồi ở mũi thuyền. Nó im thin thít. Nó nhìn cái mặt nước xanh mênh mông đang phập phồng, lấp lánh, xô tới, rút về, và nó thò một ngón tay xuống, rồi cả bàn tay.
+Trước khi xuống thuyền, con bé chạy ngược lại chỗ tôi, móc trong túi áo ra một miếng giấy gấp làm ba rồi nhét vào tay tôi. Nó thì thầm, vì đây là chuyện quan trọng:
 
-![Buổi sáng mùng tám](anh/canh-sang.jpg)
+– Chú cho ông kia vé rồi thì chú hết vé. Con vẽ cho chú cái khác.
+
+Đó là một tấm vé, vẽ bằng sáp màu, có đủ răng cưa hai đầu. *Cho người cao cao đã nhường vé. Tới: NHÀ.* Bên cạnh có vẽ một căn nhà mái đỏ, có khói, chắc để người soát vé khỏi lộn.
+
+![Tới: NHÀ](anh/vesap.png)
+
+Tôi cất nó vào túi áo ngực, chỗ hồi nãy để tấm vé thật.
+
+Trời hửng. Sương mỏng đi, lùi ra ngoài khơi, chừa lại một khoảng nước rộng mênh mông, và tôi nghĩ: đây là buổi sáng mùng tám đầu tiên trên đảo này sau bảy năm. Bé Na ngồi ở mũi thuyền, im thin thít. Nó nhìn cái mặt nước đang phập phồng, lấp lánh, xô tới, rút về. Nó thò một ngón tay xuống, rồi cả bàn tay.
+
+![Trời hửng](anh/canh-sang.jpg)
 
 – Biển thật kìa ngoại! – Nó hét lên. – Có sóng nữa!
 
 Tôi đứng trên cầu gỗ, và tôi giơ tay lên. Tôi không vẫy chào. Tôi cũng không kêu thuyền quay lại. Tôi chỉ giơ tay lên thôi, cho giống trong tranh.
 
-Thuyền đi, thuyền về. Chuyến thứ hai. Chuyến thứ ba, chị ghế số bảy ôm chầm lấy một anh ở cái đội mà chị nói là chị không tin. Chuyến thứ tư, ông mũi đỏ, người cuối cùng, vừa bước lên vừa đếm vừa hắt xì. Đủ mười sáu.
+Thuyền đi vào sương, một lúc lâu sau thì trôi về, trống không. Chuyến thứ hai. Chuyến thứ ba, chị ghế số bảy ôm chầm lấy một anh ở cái đội mà chị nói là chị không tin. Chuyến thứ tư, ông mũi đỏ, người cuối cùng, vừa bước lên vừa đếm vừa hắt xì. Đủ mười sáu.
 
 Tới chuyến thứ năm thì Sáo nhìn bốn đứa tôi.
 
@@ -1092,7 +1104,13 @@ Phía sau chúng tôi, trên bãi cỏ sau lưng tháp, có một vòng sáng đ
 
 Tôi muốn cười mà không cười được. Bốn cái vali ngồi ngay ngắn, trôi ra khỏi đảo, giữa buổi sáng.
 
-Khi Sáo quay về thì mặt trời đã lên cao. Sáo bước lên cầu, đưa tay gạt tóc, và ngừng lại.
+Khi thuyền về lại thì mấy cái vali cũng không còn trên đó.
+
+– Ai dỡ xuống hay vậy? – Lao Thủ hỏi.
+
+– Chắc người bên bờ. – Sáo nói. Lúc đó không ai nghĩ gì thêm. Tôi ghi lại câu này ở đây, vì sau này tôi đã nghĩ tới nó rất nhiều.
+
+Sáo đưa tay gạt tóc, và ngừng lại.
 
 Tóc Sáo đang dài ra. Tôi nhìn thấy tận mắt. Nó chảy xuống vai, xuống lưng, qua thắt lưng, đen nhánh, trong khoảng một hơi thở, và khuôn mặt bên dưới gầy đi một chút, cứng cáp lên một chút. Sáo nhìn mớ tóc trong tay mình.
 
@@ -1106,45 +1124,1037 @@ Sáo nghĩ một lúc.
 
 Ở đầu cầu, có một người khách nữa đang đứng đợi. Ông bỏ mũ ra, cầm trong tay. Ông vẫn còn cao, nhưng không cao lắm. Nắng rọi thẳng vào khuôn mặt mà tôi nghĩ là không có gì, và ở đó, còn mờ, như bức ảnh đang hiện dần lên trong chậu nước, tôi thấy một cái sống mũi, một bên lông mày bạc.
 
-– Chuyến thứ sáu, – Sáo nói, – chỉ có một khách. Để tôi chở ông ấy về.
+– Chuyến thứ sáu, – Sáo nói, – chỉ có một khách.
 
-Người Soát Vé bước xuống thuyền, chân dò dẫm, như người chưa đi thuyền bao giờ. Ông ngồi lên cái nệm thứ nhất. Ông đưa tấm vé ra. Sáo không biết làm gì với nó, bèn gật đầu, và ông có vẻ hài lòng.
+– Bạn không đi à? – Tôi hỏi.
 
-– Khách của mấy chuyến trước còn đợi trên bờ. – Sáo nói. – Vé của họ cũng còn một ô.
+– Tôi ở lại canh máy đài. Có ai gọi cứu thì tôi trả lời.
 
-Người Soát Vé sờ cây bấm vé bên hông.
+Người Soát Vé bước xuống thuyền, chân dò dẫm, như người chưa đi thuyền bao giờ. Ông ngồi lên cái nệm thứ nhất, hai tay giữ tấm vé trên đầu gối.
 
-– Vậy tôi bấm cho từng người. – Ông nói. – Vé của tôi bấm sau cùng.
+– Khách của mấy chuyến trước còn đợi trên bờ. – Ông nói. – Vé của họ còn một ô. Tới nơi tôi bấm cho từng người. Vé của tôi thì bấm sau cùng.
 
-Trước khi mái chèo chạm nước, ông quay lại nhìn chúng tôi.
+Thuyền bắt đầu trôi. Ông quay lại nhìn chúng tôi.
 
 – Quý khách, – ông nói, rồi sửa lại, – các bạn đi đường bình an.
+
+Chúng tôi chờ tới khi sương khép lại sau lưng ông. Rồi bốn đứa đi về phía cái vòng tím, không ai nói gì, ai cũng mệt tới mức chỉ muốn nghe người khác nói.
+
+– Tối nay tôi ngủ nguyên một ngày. – Lao Thủ nói, và biến mất vào vòng sáng.
+
+Tôi bước vào sau cùng. Cổng của Hội tôi đã bước qua cả trăm lần. Lần nào ở đầu bên kia cũng có mùi gỗ cháy với mùi bánh mì.
+
+Lần này tôi ngửi thấy mùi hoa sữa.
+
+---
+
+# Bảy Giờ Sáng
+
+## Hôm qua nào?
+
+*Tính tong.*
+
+– Kính chào quý khách. Bây giờ là bảy giờ sáng. Chúc quý khách đi chơi vui vẻ nhé.
+
+Tôi mở mắt.
+
+Trần nhà màu kem. Nắng vàng nằm một vệt trên tường.
+
+Tôi không nhúc nhích. Tôi nằm đó và ráng tìm một lời giải thích nào khác, bất cứ cái nào cũng được, và trong lúc tôi còn đang tìm thì bên kia phòng, Lao Thủ ngồi bật dậy, tóc dựng một bên.
+
+– Sao mình lại nằm ở đây?
+
+Đúng câu đó. Đúng cả cái kiểu dụi mắt bằng cườm tay.
+
+– Lao Thủ. – Tôi nói. – Hôm qua mình ở đâu?
+
+– Ở quán trọ chứ đâu. Mình mới bước qua cổng thôi mà. – Lao Thủ nhìn quanh, thấy tờ giấy in trên gối, và vươn vai. – Nhiệm vụ cấp B này dễ nhỉ. Ghi xong phiếu là xuống chờ máy bay được rồi.
+
+Song Kiếm nhấc cái khăn trên bàn lên.
+
+– Để xuống! – Tôi hét.
+
+Ba đứa nó nhìn tôi. Song Kiếm để cái khăn xuống, chậm, theo kiểu người ta làm khi đứng trước một con chó lạ.
+
+Tôi kể. Tôi kể tệ lắm, đầu đuôi lộn xộn, cái tháp trước cái máy bay, cái thùng sau cái thuyền. Kể tới đoạn Người Soát Vé quỳ xuống thì tôi thấy Kỹ Sư liếc Song Kiếm, và tôi biết cái liếc đó nghĩa là gì, vì hôm kia tôi cũng liếc như vậy.
+
+– Kỹ Sư. – Tôi nói. – Bạn coi trong túi áo khoác đi. Có tờ phiếu góp ý. Lật mặt sau.
+
+Trong túi Kỹ Sư có một tờ phiếu thật, nhàu nát, và mặt sau là một bản vẽ. Kỹ Sư có tật vẽ lại mọi thứ mình thấy, vẽ nhỏ và ngay ngắn, có ghi kích thước. Một cái tháp, mười hai cái loa. Một cái micro. Một chiếc thuyền, hai băng ghế, bốn cái nệm. Bên dưới là một dòng: *Năm chuyến. Lần sau nhớ hỏi: ai dỡ mấy cái vali?*
+
+Kỹ Sư đọc đi đọc lại dòng đó.
+
+– Chữ của tôi. – Kỹ Sư nói. – Mà tôi chưa viết.
+
+Có tiếng ngáy.
+
+Cả bốn đứa cùng quay lại. Trong phòng có một cái giường thứ năm mà hồi nãy tôi tưởng là đống chăn. Người nằm trên đó dài quá khổ, hai bàn chân thò ra khỏi thành giường, mang đôi dép đi trong nhà. Mũ úp trên ngực. Bàn tay đeo găng trắng cầm một tấm vé.
+
+– Mười chín… – Người Soát Vé lẩm bẩm. – Hai mươi… Quý khách ngồi yên giùm tôi…
+
+Tôi lay. Lao Thủ lay. Ông trở mình, và ngáy tiếp.
+
+– Trà. – Song Kiếm nhìn cái tách cạn trên đầu giường. Song Kiếm chỉ mới nghe tôi kể có một lần mà đã nhớ hết. – Ông này là cái ông đếm người, đúng không? Sao ông ấy lại ngủ như khách?
+
+Tôi nhìn tấm vé trong tay ông. Tên tôi bị gạch một đường thật thẳng. *Người Soát Vé.* Ba cái lỗ mà ông đã bấm cho tôi, giờ lành lặn. Tôi rờ thử thì thấy trơn, hơi dính, như có ai trét thứ gì vào.
+
+– Vì tôi đưa vé cho ông ấy. – Tôi nói. – Có vé thì thành khách. Mà khách thì sáng ra quên hết.
+
+Tôi móc túi áo ngực. Miếng giấy gấp ba của Bé Na vẫn còn đó.
+
+Vé của tôi vẽ bằng sáp. Không có trong sổ của ai hết. Cho nên trong cả cái khách sạn này, sáng nay chỉ có một mình tôi còn nhớ.
+
+Lúc đó tôi chưa thấy đó là chuyện may. Tôi nhìn ba đứa bạn mình, và nghĩ là sáng mai, nếu có sáng mai, tôi lại phải kể từ đầu.
+
+– Suỵt. – Lao Thủ nói.
+
+Một vệt sáng vàng đi ngang khe cửa. Nó dừng lại, bằng khoảng thời gian người ta đếm tới năm, rồi đi tiếp. Tiếng bước chân nặng, đế cứng, không phải tiếng dép.
+
+Tôi quay lại nhìn đôi dép. Đôi dép vẫn nằm trên giường, có chân ở trong.
+
+Vậy thì ai đang cầm đèn ngoài kia?
+
+## Nhân viên số một
+
+Trong túi áo khoác của Người Soát Vé có cái kìm bấm vé và một tấm thẻ cứng: *Nhân viên số 2.*
+
+– Có số hai thì phải có số một. – Kỹ Sư nói.
+
+Chúng tôi dùng cái kìm bấm một vòng quanh ổ khoá, hai mươi mấy lỗ sát nhau, và cái ổ khoá rớt ra như miếng bánh quy. Hành lang sáng trưng, thơm phức, trải thảm đỏ. Hôm trước tôi chỉ thấy nó trong bóng tối. Có năm cái cửa.
+
+Đi chưa được mười bước thì ánh vàng hiện ra ở khúc quanh. Chúng tôi chui cả bốn xuống gầm một chiếc xe đẩy trải khăn dài, đầu gối đứa này chọc vào sườn đứa kia. Tôi nằm sát sàn nên thấy rõ nhất: một đôi ủng da, cũ, mà đánh xi rất kỹ. Ủng dính cát. Người đó đi qua, và có một mùi đi theo sau, quen lắm, tôi phải nghĩ mãi mới ra. Mùi hộp bút chì màu hồi tôi học lớp một.
+
+Đôi ủng rẽ vào phòng số ba. Cửa mở hé.
+
+Từ chỗ tôi nằm, tôi thấy ông ta đi thẳng tới cái giường nhỏ kê sát tường. Tôi tưởng ông ta sẽ rọi đèn vào mặt khách mà đếm. Ông ta đặt cây đèn xuống sàn, cúi xuống, kéo tấm chăn lên cao một chút, vỗ vỗ hai cái cho phẳng. Rồi đứng đó.
+
+Lâu lắm. Tôi tê hết một chân.
+
+Lúc ông ta đi rồi, chúng tôi mò vào. Giường có ghi số 9. Dưới tấm chăn được đắp ngay ngắn là một cái gối ôm.
+
+– Không có ai hết. – Lao Thủ thì thầm. – Ông ta đắp chăn cho cái gối.
+
+– Cúi xuống đi, – cái giường bên cạnh nói, – ông ấy hay quay lại lắm.
+
+Đó là ông mũi đỏ. Ông nằm thẳng băng, hai tay đặt trên bụng, một mắt mở. Sáng nay ông không nhớ tôi, dĩ nhiên. Ông tự giới thiệu là Tín, làm bảo hiểm, ba mươi bảy tuổi, nên từ chỗ này tôi xin gọi là anh. Mũi anh nghẹt từ nhỏ. Hoa sữa không ăn thua gì với anh, trà thì sáng nào anh cũng đổ vào chậu cây, theo lời dặn của một tờ giấy giấu dưới gối.
+
+*Gửi tôi, sáng mai*, tờ giấy ghi, và có năm dòng. Dòng thứ ba nói rằng bà cụ giường số 10 từng dậy một lần, bữa có người làm đổ chai dầu gió của bà. Dòng thứ tư: *Mùi quen ở nhà thì gọi dậy được.* Dòng thứ năm viết đậm hơn mấy dòng kia.
+
+*Người cầm đèn KHÔNG phải người soát vé.*
+
+– Hợp đồng bảo hiểm của chuyến 07 đi qua tay tôi. – Anh Tín nói. – Tôi thấy ngày ký nó kỳ, tôi hỏi lại. Tuần sau thì tôi trúng thưởng một chuyến nghỉ mát.
+
+– Trúng xổ số hả anh? – Lao Thủ hỏi.
+
+– Tôi có mua vé số bao giờ đâu.
+
+Anh chỉ cho chúng tôi từng giường. Ghế 14 là chú Bảy, thợ máy. Ghế 17 là cô Thu, viết báo. Ghế 19 ông Quý bán thuốc bắc, ghế 20 cậu Phát chụp hình dạo.
+
+– Kêu ai dậy được thì hỏi người đó. – Anh nói. – Tôi nghĩ mỗi người biết một mẩu.
+
+Rồi anh nằm xuống, khép mắt lại, và bắt đầu ngáy, rất chuyên nghiệp.
+
+Phòng nhân viên nằm ở cuối hành lang, mở bằng tấm thẻ số 2. Hộp cơm trên bàn còn nóng. Trên tường có bảng phân công: số một, quản lý, đọc loa, đi tuần. Số hai, đếm khách, soát vé. Số ba, trông đài, nghỉ việc. Dòng số một không có tên. Bên dưới là một dãy móc treo chìa khoá, đánh số từ 1 tới 6.
+
+– Ngoài kia có năm phòng. – Song Kiếm nói.
+
+Kỹ Sư ra đếm lại. Năm.
+
+Chúng tôi đứng nhìn cái móc số 6. Nó trống trơn, và bóng loáng. Bốn cái móc còn lại đều phủ bụi.
+
+## Vào ca, tan ca
+
+Cạnh cửa phòng nhân viên có một cái đồng hồ chấm công. Hai cái khe. *VÀO CA. TAN CA.*
+
+– Đừng có đút… – Song Kiếm nói.
+
+Kỹ Sư đã đút tấm thẻ vào khe thứ hai. Để công bằng thì phải nói là lúc đó cả bốn đứa đang nắm áo nhau, vì chỗ này chật.
+
+*Cách.*
+
+Đèn tắt. Mùi hoa sữa tắt theo, đột ngột như người ta vặn vòi nước, và thay vào đó là mùi gỗ mục, mùi rêu, mùi muối. Tôi bật đèn pin. Vẫn căn phòng đó. Vẫn cái bàn, mà hộp cơm giờ là một hộp thiếc rỉ. Giấy dán tường bong ra từng mảng dài như lưỡi. Một rễ cây to bằng bắp tay tôi thò từ trần xuống, chui vào ngăn kéo, rồi chui ra.
+
+Bộ đàm bên hông tôi rẹt một tiếng.
+
+– A lô? Có ai nghe không? Tôi gọi cả đêm.
+
+– Sáo!
+
+– Bạn còn nhớ tôi hả? – Giọng Sáo nhẹ hẳn đi. – Tôi đếm đủ sáu chuyến thuyền ra khơi. Tới sáng thì sương dày lại, thuyền không về nữa, ngoài bến không có một ai. Mấy bạn đang ở đâu?
+
+– Ở khách sạn. Mà nó mục hết rồi.
+
+– Thì nó mục mà. – Sáo nói. – Khách sạn đó đóng cửa bảy năm nay rồi.
+
+Chúng tôi mất một lúc mới sắp xếp lại được chuyện này. Cái hành lang trải thảm sáng đèn là ngày bảy tháng bảy, của bảy năm trước. Cái đống gạch mốc mà chúng tôi đang đứng là hôm nay. Bấm *VÀO CA* thì vào ngày đó, bấm *TAN CA* thì ra. Khách cầm vé nên ở luôn trong đó. Còn người có thẻ nhân viên thì muốn ra vào lúc nào cũng được.
+
+– Vậy là số một ra được. – Lao Thủ nói. – Ra được mà bảy năm nay không chịu đi. Ông ta ở lại làm gì?
+
+Không ai trả lời. Song Kiếm thử bấm vào lại, rồi bấm ra, rồi đứng gật gù như người vừa mua được món đồ tốt.
+
+Cả ngày hôm đó, nếu gọi đó là một ngày, chúng tôi đi qua đi lại giữa hai bên. Tôi học được một điều: thứ gì bên này không làm được thì sang bên kia có khi lại dễ. Trong kho lạnh có một cái chìa khoá đông cứng giữa khối đá dày cả gang tay; bên kia mất điện bảy năm, đá tan từ đời nào, cái chìa nằm sẵn dưới sàn. Cửa hầm bên này cài trong; bên kia chốt đã mục, đẩy nhẹ là ngã. Bên đây có người cầm đèn đi tuần. Bên kia có mấy cái vali.
+
+Tôi phải nói về mấy cái vali. Bảy năm nằm trong sương, không ai tới nhận, chúng nó thành ra đói. Cái đầu tiên há miệng ra ngay lúc Lao Thủ cúi xuống đọc thẻ tên. Từ đó Lao Thủ không cúi xuống đọc thẻ tên nữa. Dưới tầng hầm có nguyên một núi vali chồng lên nhau, và cái núi đó có mắt. Trận đó chúng tôi đánh chừng nửa tiếng, bị ném trúng bởi một cái bàn ủi, hai đôi giày và một bộ cờ tướng.
+
+![Sảnh khách sạn, bảy năm sau](anh/canh-hoang.jpg)
+
+## Con trốn để hù ba
+
+Tờ giấy thì tôi đã thấy từ đầu, dán trên cái ống thông gió ở phòng chứa đồ, viết bằng sáp đỏ.
+
+*KHÔNG RA. Gấu mất một mắt rồi. Chừng nào Gấu có đủ hai mắt thì con ra. Na.*
+
+Con gấu nằm trong phòng số bốn của chúng tôi, dưới gầm giường. Cái cúc áo đen làm mắt thì nằm trong giỏ đồ may ở phòng giặt. Người khâu là Lao Thủ. Lao Thủ khâu đẹp lắm, mũi nào ra mũi đó, và dặn chúng tôi đừng kể với ai ở Hội.
+
+Tôi để con gấu trước miệng ống. Có tiếng sột soạt. Một bàn tay nhỏ thò ra, sờ con mắt mới, rồi tới cái đầu tóc hai bím.
+
+– Ai vá cho con vậy?
+
+– Cả đội vá đó. – Lao Thủ nói.
+
+– Con trốn trong này làm gì? – Tôi ngồi xuống cho bằng nó. – Con sợ ai hả?
+
+– Con đâu có sợ. – Bé Na nhìn tôi như nhìn người không biết chơi trốn tìm. – Con trốn để hù ba. Ba đi vào là con nhảy ra liền. Mà con đợi hoài, ba chưa tới.
+
+– Ba con trông như thế nào?
+
+– Ba cao bằng cái cửa. Giọng ba giống cái loa. – Nó xoay con mắt gấu cho ngay lại. – Ba hay đi lắm. Sinh nhật con ba cũng đi. Ba hứa năm sau ba ở nhà.
+
+– Sinh nhật con là bữa nào?
+
+– Hai mươi mốt tháng tư! Ba cho con hộp sáp mười hai màu. Mà ai lấy mất cây màu vàng của con rồi. Màu vàng là để vẽ mặt trời đó.
+
+Tôi không nói gì. Tôi đang nghĩ tới cái mùi hộp bút chì màu.
+
+Sáng nay nó đã quên bàn tay thò xuống nước. Quên con sóng. Nó lại là một đứa bé chưa thấy biển bao giờ, đang chờ để được đi coi biển.
+
+## Mùi ở nhà
+
+Mùi quen ở nhà thì gọi dậy được. Cho nên chiều hôm đó, bốn thợ săn có giấy phép của Hội đi loanh quanh một cái khách sạn ma, ôm theo gừng, giấm, dầu máy khâu và một con mực khô.
+
+Con mực không gọi được ai. Lao Thủ ăn.
+
+Chú Bảy dậy vì lọ dầu máy khâu. Bàn tay chú đen, vết đen ăn vào tận kẽ móng.
+
+– Ai để máy chạy khô dầu vậy… – Chú ngồi dậy, nhìn quanh. – Ủa. Đây là đâu?
+
+Hãng bay kêu chú ký một tờ giấy nói rằng máy bay còn tốt. Chú không ký. Tuần sau chú trúng thưởng. Đêm trước ngày bay, ông cơ trưởng tới gõ cửa phòng chú lúc nửa đêm, xin thêm dù, xin cho đủ hai mươi cái.
+
+– Người đàng hoàng lắm. – Chú Bảy nói. – Mà bữa đó ông ấy lạ lắm. Xin xong thì đứng hoài không đi. Tôi hỏi có chuyện gì không, ông ấy nói không có gì.
+
+Chú đưa cho chúng tôi cái tay quay để mở máy phát điện dưới hầm. Chú luôn đem nó theo người, chú nói, ngủ cũng để trong túi áo, vì ba thứ này hay bị người ta mượn rồi không trả.
+
+Ông Quý dậy vì củ gừng nướng. Ông ngửi cái tách trên đầu giường mình rồi thở ra.
+
+– Hoa sữa. Uống là tôi biết liền, mà biết thì đã trễ. – Ông có bán hoa sữa, một lần, cho một người rất cao, mua hai chục chai, trả bằng bạc. – Tôi hỏi mua chi nhiều vậy. Ông ấy nói: để người ta ngủ một giấc, khỏi phải sợ.
+
+Cậu Phát dậy vì giấm. Giấm là thứ cậu dùng để rửa ảnh. Đêm trước ngày bay cậu không ngủ được, ra hành lang, thấy một ông bưng khay khăn bước ra từ một căn phòng không có số, bèn chụp một tấm. Cuộn phim giấu trong vớ, vớ nhét trong vali.
+
+Cô Thu dậy vì mùi mực in. Cô nhìn chúng tôi, nhìn cây bút trên tai mình, rồi lấy nó xuống viết luôn, không hỏi chúng tôi là ai.
+
+– Hãng Mây Lành nợ Phủ Bá Hộ. Nợ rất nhiều. – Cô nói, tay vẫn viết. – Tôi hỏi tới đó thì có thư báo trúng thưởng. Lên xe tôi đi hỏi chuyện từng người. Hỏi được năm người thì cả năm đều biết một chuyện gì đó của hãng bay.
+
+Cô ngừng bút.
+
+– Không ai trúng thưởng hết. Người ta gom hết người biết chuyện lên một chuyến.
+
+Tôi nhớ tới cái máy in trong văn phòng, và tờ giấy còn kẹt trong đó. *Chúc mừng quý khách. Số in: 20 tờ. Người nhận: chọn sẵn.*
+
+– Trừ hai người. – Cô Thu nói. – Bà cụ ghế số 10 với đứa nhỏ ghế số 9. Họ mua lại vé của vợ chồng ông Tám. Hai người đó không biết gì hết. Bà cụ nói bà đi cho ba đứa nhỏ bất ngờ. Tôi chưa kịp hỏi ba nó là ai.
+
+## Hai mươi mốt tháng tư
+
+Người trả lời câu đó là bà ngoại.
+
+Chai dầu gió của bà nằm trong cái giỏ đan dở, dưới đáy núi vali, và sau bảy năm nó vẫn còn thơm. Bà ngửi một cái là mở mắt, thò tay sang giường bên cạnh, thấy trống.
+
+– Con Na đâu?
+
+– Nó đang trốn, bà ơi. Nó khoẻ lắm.
+
+– Trốn để hù ba nó. – Bà tặc lưỡi. – Năm nào ba nó cũng lái máy bay đi, sinh nhật con cũng không về kịp. Tui mới mua lại hai cái vé này, tính lên máy bay cho nó hết hồn. Nó có biết tui với con nhỏ đi chuyến này đâu.
+
+– Ba của Bé Na… – Tôi nói chậm, vì tôi muốn chắc là mình nghe đúng. – Ba của Bé Na lái chính chuyến này hả bà?
+
+– Ừ. Thằng Lâm. Nó hiền lắm. Có điều hay hứa.
+
+Chúng tôi đứng ngoài hành lang một lúc.
+
+– Ông ta khoá tay lái. – Song Kiếm nói. Cả bốn đứa cùng nhớ tờ giấy vàng, ba đứa nhớ qua lời tôi kể. *17:30. Khoá tay lái. Tôi xuống trước.* – Lúc đó con ông ta ngồi ghế số chín.
+
+– Bên phía hoang có một cái sân. – Kỹ Sư nói. – Hồi trưa tôi đi ngang. Trong sân có một thứ, mà tôi chưa kể, vì tôi mong là mình nhìn lầm.
+
+Kỹ Sư không nhìn lầm. Dưới gốc cây giữa sân có một cái mộ nhỏ, sạch cỏ, cắm một cái chong chóng giấy còn mới. Tấm bảng gỗ ghi hai dòng.
+
+*Na.*
+
+*Ngày 7 tháng 7.*
+
+Gió thổi, và cái chong chóng quay.
+
+– Vậy con bé trong ống thông gió… – Lao Thủ nói, rồi không nói hết.
+
+Tôi đã suýt để yên ở đó. Tôi muốn viết thật chuyện này: lúc đó tôi muốn quay về, khoá cửa cái sân lại, và không bao giờ biết. Người cầm lấy cái xẻng là Lao Thủ.
+
+– Nam kể là hôm qua anh Tín có viết trong vở: hai mươi người, không ai chết. – Lao Thủ nói. Vậy thì cuốn vở hay tấm bảng này, phải có một cái sai. Phải coi thử cái nào.
+
+Lao Thủ đào rất nhẹ, như sợ làm ai thức. Đất tơi. Xuống chừng hai gang tay thì lưỡi xẻng chạm vải.
+
+Đó là một cái ba lô. Ba lô trẻ con, cháy sém một bên. Trong đó có một hộp sáp chảy dính lại thành một cục, mười hai màu, và không có gì khác nữa.
+
+Tôi ngồi bệt xuống đất. Tôi nghe tiếng mình thở.
+
+– Người đắp cái mộ này chưa từng tìm thấy nó. – Song Kiếm nói. – Chỉ tìm được cái ba lô.
+
+Chúng tôi lấp lại, vỗ cho phẳng, cắm lại cái chong chóng. Có người vẫn ra đây mỗi ngày.
+
+Trong văn phòng ngoài sảnh có một cái két bốn số. Mẩu giấy trong ngăn bàn không ghi số. Nó ghi: *là cái ngày mình không được quên. Có bận mấy cũng không được quên nữa.*
+
+Tôi vặn hai, một, không, bốn.
+
+Két mở. Trong đó có một chìa khoá mang số 6, một danh sách khách mời mà cạnh mỗi tên đều có một lý do, một cuốn sổ nhận bạc của Phủ Bá Hộ, tám mươi tư tháng, tám mươi tư túi, *không mở túi nào*. Và một tấm ảnh. Một người đàn ông cõng một đứa nhỏ trên vai. Đứa nhỏ cười hở cả lợi. Mặt người đàn ông bị cào nát bằng vật gì nhọn, chỉ còn cái mũ có đôi cánh.
+
+![Tấm ảnh trong két](anh/cha.png)
+
+Người ta cào mặt người khác trong ảnh là vì ghét. Tôi nhìn những vết cào, và nhớ ra là cái két này của chính ông ta.
+
+Cuộn phim của Phát thì chúng tôi rửa trong một phòng tối đỏ lòm, theo lời cậu dặn, hiện trước, rồi dừng, rồi hãm. Hình hiện lên từ từ. Một người cao lớn, mặc áo cơ trưởng, bưng một chồng khăn còn bốc khói. Mặt ông ta mệt mỏi và bình thường. Ông ta đứng dưới tấm bảng *LỐI RA*, trước một ô cửa.
+
+Tôi nhớ chỗ có tấm bảng *LỐI RA* đó. Ở đó không có ô cửa nào. Ở đó là bức tường, dán giấy hoa.
+
+![Tấm ảnh Phát chụp lúc nửa đêm](anh/lam.png)
+
+## Phòng số 6
+
+Song Kiếm rạch lớp giấy dán tường một đường từ trên xuống. Bên dưới là gỗ, có tay nắm, có một con số 6 bằng đồng đánh bóng loáng.
+
+Chúng tôi đeo mặt nạ sẵn trên trán, loại của phi công, lấy trong tủ nhân viên số một. Tôi tra chìa vào ổ.
+
+– Khoan đã. – Giọng nói phát ra từ cái loa nhỏ trên khung cửa. Trầm, nhã nhặn. Tôi đã nghe nó chào buổi sáng, và đã nghe nó, qua một cái máy cát sét nhét trong bụng rơm, bảo tôi nhìn bên trái sẽ thấy biển. – Quý khách tìm ai?
+
+Trước đó chúng tôi đã bàn là sẽ nói dối. Phòng nhầm. Kiếm nước nóng. Tôi mở miệng ra thì lại nói thật.
+
+– Dạ, tôi tìm cơ trưởng Lâm.
+
+Cái loa rè rè, không ai nói gì trong đó.
+
+– Lâu rồi không ai gọi tên tôi. – Nó nói, rồi tắt.
+
+Cửa không khoá.
+
+Tôi đã chuẩn bị tinh thần cho nhiều thứ. Căn phòng có một cái giường xếp, chăn gấp vuông. Một cái bàn, một ngọn đèn. Và tranh. Tranh dán kín bốn bức tường từ sàn lên trần, tranh sáp màu, mỗi ngày một tấm, và tấm nào cũng vẽ một chiếc thuyền.
+
+– Hàng trên cùng là que. – Kỹ Sư nói nhỏ. Kỹ Sư đi dọc bức tường, đầu ngửa lên rồi cúi dần xuống. – Tới đây có tay. Tới đây tay có năm ngón. Đây, có bóng đổ dưới nước.
+
+Tấm thấp nhất, gần sàn, đẹp thật sự. Tôi treo được trong nhà.
+
+– Sáng nào nó cũng quên hết mà. – Lao Thủ nói. – Sao nó vẽ giỏi lên được?
+
+Tôi nhớ câu này. Hồi đó không ai trả lời được. Tôi chỉ thấy trong bụng ấm lên một chút, mà không biết vì sao.
+
+![Mỗi ngày một tấm](anh/tranh7.png)
+
+Trên bàn có cuốn nhật ký. Tôi chép lại hai trang.
+
+*Ngày 7 tháng 7, lần thứ nhất. Tôi nhảy xuống trước. Tôi tưởng ai cũng có dù là đủ rồi. Trên thuyền tôi thò tay vào túi áo. Có bức tranh. “Tặng ba. Con ngồi ghế 9.” Tôi quay lại không kịp.*
+
+*Ngày 7 tháng 7, lần thứ hai. Bảy giờ sáng con bé chạy ngoài hành lang, cười thành tiếng. Nó không nhớ gì hết. Hết ngày này là hết con bé. Vậy thì tôi không cho nó hết.*
+
+Cạnh cuốn nhật ký là một hộp thiếc đựng toàn sáp màu vàng, cây nào cũng mòn gần hết, và một xấp vé. Vé của hai mươi người khách. Lỗ nào cũng đã được trám lại, miết phẳng bằng đầu ngón tay.
+
+Tôi lật bàn tay mình ra. Cánh cửa bằng giấy hôm trước cũng dính sáp vàng. Một ông mặt trời, một chữ *NHÀ*.
+
+– Vậy đó. – Song Kiếm nói. – Bấm rồi trám. Bấm rồi trám. Chưa ai tới nơi, nên ngày không hết được. Ông kia chép sổ, đếm người, tưởng là quy định. Còn người giữ cái ngày này lại là ông này.
+
+Cửa đóng sầm. Ổ khoá xoay.
+
+– Quý khách đọc nhật ký của tôi rồi. – Cái loa nói.
+
+– Cơ trưởng Lâm. – Tôi nói với cái loa. – Bé Na là con gái ông.
+
+– Con bé ngồi ghế 9. Không ai nói cho tôi biết. – Ông nói đều đều, giọng của người đọc thông báo. – Máy bay nổ lúc 18:06. Tôi lặn tới sáng, chỉ tìm được cái ba lô. Rồi bảy giờ sáng, nó chạy ngoài hành lang, nó cười. Quý khách là tôi thì quý khách làm sao?
+
+Không đứa nào trong bốn đứa có con. Chúng tôi nhìn nhau.
+
+– Còn những người kia thì sao? – Song Kiếm hỏi. – Họ kẹt ở đây bảy năm. Họ có người chờ ở nhà.
+
+– Họ ăn, họ ngủ, họ không đau ở đâu hết. Ra khỏi ngày này thì họ chết rồi.
+
+– Hôm qua họ lên thuyền về…
+
+– Hôm qua mấy người đưa họ lên thuyền. – Lần đầu tiên giọng ông gãy đi. – Tôi đứng trên bờ, tôi thấy. Thuyền ra khỏi sương là trống trơn.
+
+Tôi nghĩ tới mấy cái vali. *Ai dỡ xuống hay vậy?*
+
+– Ông có chắc không? – Tôi nói. – Ông mới tìm thấy có cái ba lô thôi mà.
+
+Im lặng. Có tiếng xì nhẹ, từ đâu đó dưới sàn.
+
+– Tôi không dám chắc. – Ông Lâm nói. – Vì vậy tôi không để cho ngày này hết. Xin lỗi quý khách. Ngủ một giấc, sáng mai sẽ không nhớ gì.
+
+Khói trắng bò lên từ khe ván, thơm lừng. Chúng tôi kéo mặt nạ xuống. Bình hơi của loại mặt nạ này nhỏ bằng quả chanh, kim chỉ của tôi đang ở giữa và đi xuống thấy rõ. Cửa sắt. Tường gạch. Kỹ Sư bò quanh phòng, gõ từng chỗ, rồi dừng lại trước cái tủ áo.
+
+– Sàn bị cày. – Kỹ Sư chỉ hai cái rãnh dưới chân tủ. – Cái tủ này được đẩy qua đẩy lại cả ngàn lần.
+
+Bốn đứa cùng đẩy. Phía sau có một cái lỗ, vừa một người cúi, và gió từ trong đó thổi ra, mặn, lạnh, không có mùi gì hết.
+
+Đường hầm đào bằng tay. Tôi thấy dấu xẻng trên vách. Đi một quãng thì đèn pin của tôi gặp một đống túi vải, túi nào cũng đóng dấu Phủ Bá Hộ, miệng còn nguyên dây cột. Tám mươi tư túi bạc, vứt ở đó như người ta vứt giấy báo.
+
+Cuối đường hầm là một cái đồng hồ chấm công nữa. Tấm thẻ cắm trên đó đục kín lỗ, hai ngàn mấy trăm lỗ, hàng này nối hàng kia. Mỗi sáng một lần *VÀO CA*. Mỗi đêm một lần *TAN CA*.
+
+– Đêm nào cũng ra ngoài. – Lao Thủ nói. – Ra ngoài đó làm gì?
+
+Phía trước, ánh sáng đèn bão nhỏ xíu đang xa dần.
+
+– Đi theo thì biết. – Tôi nói.
+
+---
+
+# Hòn Đảo, Bảy Năm Sau
+
+## Dấu ủng
+
+Đường hầm mở ra vách đá. Trời sắp tối. Dưới chân chúng tôi là một lối mòn, và khi rọi đèn xuống thì tôi thấy nó toàn là dấu ủng, dấu này chồng lên dấu kia, lõm xuống cả tấc.
+
+– Hơn hai ngàn đêm. – Kỹ Sư tính. – Đi cùng một lối thì mới mòn được như vầy.
+
+Trên tảng đá đầu lối có những vạch gạch đếm, năm vạch một bó. Tôi đếm tới bốn trăm thì hết. Từ đó trở đi ông ta thôi không đếm nữa.
+
+Ngay phía trên vách đá là một cái chòi gỗ có cột ăng ten. Cửa mở trước khi chúng tôi gõ. Sáo đứng đó, tóc đã cột lên bằng một khúc dây điện.
+
+– Coi chừng cái chân bàn. – Sáo nói. – Bảy năm nay chưa có ai ghé chỗ này.
+
+Một cái giường, một cái chén, một đôi đũa. Trên vách treo một bức vẽ bằng bút chì: trời chiều, hai mươi cái dù. Bên dưới ghi 17:58.
+
+– Bạn nói ông phi công lấy thuyền đi mất rồi mà. – Tôi nói.
+
+– Tôi thấy ông ta đi thật. Tôi không biết là ông ta quay lại. – Sáo ngồi xuống giường. – Đêm nào ngoài vách đá cũng có đèn. Tôi tưởng người của hãng bay cho người canh, nên tôi tắt đèn, ngồi im. Bên nhà chứa máy bay có tiếng búa. Tôi cũng không dám qua coi.
+
+Song Kiếm nhìn ra cửa sổ, rồi nhìn xuống lối mòn dưới vách. Từ chòi tới lối mòn chừng ba chục bước chân.
+
+– Hai người ở chung một hòn đảo bảy năm, – Song Kiếm nói, – mà chưa từng nói với nhau một câu?
+
+– Chưa. – Sáo nói. – Giờ mới biết là ông ấy.
+
+Chúng tôi đi theo dấu ủng. Nó dẫn tới xác chiếc 07, vẫn cái cây to mọc xuyên qua thân, và lần này tôi mới để ý những thứ không có ở đó. Mũi máy bay không có. Hai cánh không có. Trên bãi cỏ, ốc vít xếp thành từng đống, cỡ nào ra cỡ đó, và có một vết kéo dài về phía đông.
+
+Kỹ Sư chui vào khoang khách, rồi gọi chúng tôi, bằng một giọng lạ.
+
+– Vô đây coi mấy sợi dây.
+
+Hai mươi cái ghế, lưng ghế mục, bông lòi ra. Dây an toàn trên từng cái ghế vắt gọn sang một bên. Khoá mở. Tôi đi dọc lối đi, cầm từng sợi lên coi. Không sợi nào đứt.
+
+Tôi ngẩng lên. Trên trần có hai mươi cái móc dù. Cái nào cũng trống.
+
+– Họ tự tháo. – Tôi nói. – Tháo xong rồi mới đứng dậy đi.
+
+Trong đó có một tờ giấy ghim vào vách, chữ ông Lâm, ghi những món đã gỡ đi. *Mũi, hai cánh: lấy rồi. Động cơ: lấy rồi, nổ được. Bánh xe: lấy rồi, bị kẹt.* Dòng cuối cùng cách ra một quãng.
+
+*Dây an toàn: chưa dám xem.*
+
+Ông ta đã vào đây, tôi nghĩ. Vào nhiều lần, đứng ngay chỗ này, tháo từng con ốc. Và lần nào cũng nhìn đi chỗ khác.
+
+Lưng ghế số 9 vẽ kín sáp màu. Một người lớn với một đứa nhỏ ngồi trước vô lăng, cả hai cùng cười. Con bé đã ghi chú thích cho khỏi ai hiểu lầm: *Con lái. Ba ngồi kế.*
+
+## Kênh hai
+
+Vết kéo dẫn tới một cái đường băng sạch trơn không có lấy một cọng cỏ, rồi tới một cái nhà chứa máy bay to tướng, cửa lớn quấn xích. Bên trong có ánh đèn và tiếng búa, gõ đều, như người ta gõ nhịp cho khỏi buồn ngủ.
+
+– Kêu ông ta ra? – Lao Thủ hỏi.
+
+– Kêu rồi nói gì? – Tôi nói. – Nói họ còn sống hả? Lấy gì mà nói.
+
+Chúng tôi đứng trước cánh cửa đó, và lần đầu tiên từ lúc thức dậy, tôi biết rõ mình phải làm gì. Phải kiếm cho được một thứ đặt vào tay ông ta. Thứ gì đó mà bịt tai lại cũng không hết.
+
+Kỹ Sư tìm được cái ắc quy của chiếc 07 dưới sàn khoang khách. Chúng tôi khiêng nó về chòi cho Sáo sạc nhờ, vì cái cửa kia kéo bằng mô tơ. Trong lúc chờ, Lao Thủ vấp vào chân bàn, đúng cái chân mà Sáo dặn coi chừng, và một miếng giấy gấp tư văng ra.
+
+Sáo nhìn miếng giấy. Sáo không giành lại.
+
+– Tôi biết là có ngày cũng có người thấy. – Sáo nói.
+
+Đó là một trang xé từ cuốn sổ trông đài. *18:03, kênh hai. Có tiếng con nít gọi ba. Tôi không biết phải trả lời sao. Rồi có tiếng nổ. Tôi tắt máy. Tôi không dám nghe hết.*
+
+– Kênh một là loa. – Sáo nói. – Kênh hai là bộ đàm của máy bay. Máy của tôi thu lại hết, cả ngày hôm đó. Cuộn băng vẫn còn trong kia. Bảy năm nay tôi chưa mở.
+
+– Sáo nghĩ là con bé…
+
+– Tôi mười chín tuổi. – Sáo nói. – Tôi vừa đọc loa kêu người ta giành nhau cái thuyền. Rồi có một đứa nhỏ gọi ba, rồi có tiếng nổ. Tôi tắt máy. Tôi kê nó dưới chân bàn.
+
+Có điện rồi. Cái đèn nhỏ trên máy thu băng sáng lên màu cam.
+
+– Mấy bạn ngồi đây với tôi được không? – Sáo hỏi.
+
+Chúng tôi ngồi xuống. Giường chỉ đủ ba người, nên tôi với Lao Thủ ngồi dưới sàn. Sáo vặn cái núm tới 18:03, và bấm.
+
+Tiếng gió. Rất nhiều gió. Rồi một cái giọng nhỏ xíu, hét cho át tiếng gió:
+
+– *Ba ơi, ba! Con mượn cái bộ đàm trong buồng lái đó. Trong đó đâu có ai.*
+
+*– Con đang bay! Cái dù to lắm. Bà ngoại bay ở dưới con.*
+
+*– Con xuống trước rồi đợi ba.*
+
+Một tiếng nổ. Nó làm cái loa rè lên, rồi chỉ còn tiếng gió. Tay Sáo đặt trên nút tắt.
+
+– Tới đây. – Sáo nói. – Tới đây là tôi tắt.
+
+– Đừng tắt. – Tôi nói.
+
+Tay Sáo run. Không ai đụng vào Sáo hết. Cuộn băng quay. Gió. Chúng tôi ngồi như vậy mười bốn phút, theo cái đồng hồ trên vách, và không ai đứng dậy. Rồi một tiếng *bịch*, tiếng vải sột soạt, tiếng ho.
+
+*– Con tới đất rồi.*
+
+Lao Thủ chụp lấy tay tôi.
+
+*– Có cát nữa. Ba đâu rồi?* – Một lúc lâu. – *Ba nghe con không?*
+
+Cuộn băng chạy thêm một quãng, chỉ có tiếng sóng, rồi hết.
+
+Sáo ngồi nhìn cái máy.
+
+– Mười bốn phút. – Sáo nói. – Tôi mà để nó chạy thêm mười bốn phút thì tôi đã biết rồi.
+
+Tôi muốn nói một câu gì đó cho Sáo đỡ, và tôi nghĩ không ra câu nào đúng. Lao Thủ thì không nghĩ. Lao Thủ đứng dậy, lấy cuộn băng ra khỏi máy, thổi bụi, bỏ vào hộp, và đưa cho Sáo.
+
+– Vậy đem cho ba nó nghe đi. – Lao Thủ nói.
+
+Sáo lắc đầu, đẩy cái hộp về phía tôi.
+
+– Bạn đem. Tôi ở lại giữ kênh hai. Lần này ai gọi thì tôi trả lời.
+
+## Hai mươi cái gò
+
+Từ chòi nhìn xuống, phía bắc hòn đảo trắng xoá. Tôi tưởng là sương. Tới bìa rừng mới biết đó là hoa, hoa sữa, nở kín từ gốc lên ngọn, nở sai mùa, nở bảy năm không nghỉ. Chúng tôi gắn cái bình hơi lấy được trong xác máy bay vào mặt nạ, thở bằng miệng, đi thật nhanh. Giữa rừng có một cái nồi chưng to bằng cái bồn tắm, dưới còn đỏ lửa, ống đồng chạy về phía khách sạn. Trên thân cây dán một tờ giấy, dặn cách tắt nồi. *Muốn nghỉ một đêm thì*, tờ giấy mở đầu như vậy. Chữ ông Lâm. Tôi không nghĩ là ông đã nghỉ đêm nào.
+
+Song Kiếm dập lửa, khoá ống, mở nước. Khói tan. Từ giờ khách sạn không còn gì để xông cho ai ngủ nữa.
+
+Bên kia rừng là bãi biển. Ngay chỗ hết bóng cây có một tấm bảng gỗ, đóng rất chắc.
+
+*ĐỪNG ĐI QUA CHỖ NÀY.*
+
+– Dấu ủng tới đây thì quay đầu. – Kỹ Sư rọi đèn. – Lần này cũng vậy. Lần kia cũng vậy. Lần nào cũng đứng đây, rồi quay đầu.
+
+Tôi rọi đèn ra bãi.
+
+Có một tấm bạt lớn, phủ cát, phồng lên từng chỗ. Bốn hàng. Mỗi hàng năm cái. Tôi không cần đếm.
+
+Không ai nói gì trong một lúc lâu.
+
+– Trong cuộn băng, – Lao Thủ nói, – nó nói tới đất rồi mà.
+
+– Tới đất rồi, – Song Kiếm nói, – còn sau đó nữa.
+
+Tôi bước qua tấm bảng. Tôi kể chuyện này không phải để khoe, vì chân tôi run tới mức Kỹ Sư phải đi sát bên cạnh. Trên cát có một cái thùng gỗ trống, vỏ pháo hiệu nằm rải rác. Ba cái. *Tối đó dưới bãi có ba tiếng nổ*, Sáo đã kể. Đó là pháo gọi tàu. Chưa có ai bắn ai hết, trong đêm đầu tiên đó.
+
+![Bốn hàng, mỗi hàng năm cái](anh/canh-bat.jpg)
+
+Tôi nắm một góc tấm bạt. Lao Thủ nắm góc kia. Chúng tôi nhìn nhau, y như lúc ở cửa máy bay.
+
+– Đếm tới ba. – Lao Thủ nói.
+
+Cát chảy xuống ào ào. Bên dưới là vải. Vải dù, cam và trắng, gấp vuông vức, xếp thành chồng, chồng nào cũng cột dây tử tế. Hai mươi chồng. Trên mỗi chồng có một miếng thẻ ghi số ghế.
+
+Lao Thủ ngồi thụp xuống cát và cười. Cười không ra tiếng, hai vai cứ rung lên.
+
+– Dù. – Lao Thủ nói. – Trời đất ơi. Họ gấp dù.
+
+Trong cái hộp thiếc cột ở chồng đầu tiên có một tờ giấy in sẵn, *Dù của hãng bay, xin quý khách trả lại sau khi dùng*. Phát ra: 20. Trả lại: 20. Giờ nhận: 19:10. Người nhận: nhân viên số 2. Dĩ nhiên rồi. Máy bay nổ, khách rơi xuống giữa biển đảo, trời tối, và Người Soát Vé đi vòng vòng, xin lại từng cái dù, bắt từng người ký tên.
+
+Hai mươi chữ ký. Tôi rọi đèn xuống từng dòng. Chữ của anh Tín ngả về một bên. Chữ chú Bảy có dấu tay dầu. Ở dòng số 9 là hai chữ cái to đùng, viết bằng sáp đỏ, tràn ra khỏi ô.
+
+*NA.*
+
+Một tiếng sau vụ nổ, con bé đã đứng ở ngay chỗ này, trên cát, và ký tên mình.
+
+![Hai mươi cái dù, Sáo vẽ lúc 17:58](anh/haimuoidu.png)
+
+– Ông ta đứng ở bìa rừng. – Tôi nói. – Trời tối. Ông ta thấy hai mươi cái gò, bốn hàng, mỗi hàng năm cái. Rồi ông ta quay đầu.
+
+– Rồi ông ta cắm bảng. – Song Kiếm nói. – Cấm người ta đi qua. Mà bảy năm nay trên đảo này có ai đi qua đâu.
+
+Mấy cái chốt kéo dù được ai đó xâu lại thành một xâu, để khỏi lạc. Hai mươi cái. Chốt chỉ rời ra khi dù đã bung. Tôi bỏ cái xâu vào túi áo. Nó nặng, và kêu leng keng theo từng bước chân.
+
+## Điều 8
+
+Cuối bãi có một cái hang. Chúng tôi thả dây dù xuống. Trong hang, mắc giữa hai tảng đá, là chiếc thuyền.
+
+Tôi nhận ra nó ngay. Hai băng ghế, bốn cái nệm. Trên mỗi cái nệm có một xấp vé, ướt nhẹp, nằm đúng chỗ người ta ngồi.
+
+![Người thì đi đâu mất, vé thì ở lại](anh/canh-hang.jpg)
+
+– Người thì đi đâu mất, – Kỹ Sư nói, – còn vé thì ở lại.
+
+Vậy là ông Lâm nói thật. Thuyền ra khỏi sương là trống trơn. Ông đã đứng trên bờ mà nhìn thấy cái đó, sáu lần, chỉ trong một buổi sáng.
+
+Tôi ngồi xuống mạn thuyền, cầm một tấm vé lên. Tôi đã coi mặt trước của nó không biết bao nhiêu lần. Tên khách. Số ghế. Ba cái ô, một cái chưa bấm. Hồi nhỏ, tôi chợt nhớ, có ai đó dạy tôi là cầm vật gì lên thì phải coi cả hai mặt. Cả cái đời tôi từ hôm qua tới giờ toàn là mặt sau của giấy tờ. Vậy mà tôi chưa lật tấm vé lại lần nào.
+
+Tôi lật nó lại.
+
+Mặt sau in chữ nhỏ xíu, màu xám, loại chữ in ra để đừng ai đọc.
+
+*Điều 8. Khách đi chuyến nào thì xuống từ chuyến đó. Ô “Tới nơi” chỉ được bấm khi bánh xe chạm đất.*
+
+Tôi đọc to lên. Đọc xong, cả bọn đứng nghe nước nhỏ giọt từ trần hang.
+
+– Họ không chết. – Kỹ Sư nói chậm, từng chữ một, như đang đi trên ván mỏng. – Họ đi thuyền, mà đi thuyền thì không tính. Chuyến 07 cất cánh rồi, mà chưa bao giờ hạ cánh. Nên họ còn đang đi. Cho nên cứ sáng ra là họ lại ở chỗ bắt đầu.
+
+– Khoan. – Lao Thủ nói. – Nam kể lần trước mình lên thuyền là về được luôn. Sao mình được mà họ không được?
+
+– Mình tới đây bằng cổng. – Song Kiếm nói. – Mình có đi chuyến 07 đâu.
+
+– Còn bốn người đầu tiên?
+
+– Họ đi ngay đêm đó. Đêm đó chưa có sáng hôm sau.
+
+Tôi nhìn cái chữ in màu xám. Ông Lâm nhìn thấy thuyền trống là thấy đúng. Ông chỉ đoán sai lý do. Bảy năm trời, lý do nằm ở mặt sau hai mươi tấm vé mà đêm nào ông cũng cầm lên trám lại, tấm này xong tới tấm kia.
+
+– Vậy muốn đưa họ về, – tôi nói, – thì chuyến 07 phải hạ cánh.
+
+– Ngay trong ngày đó. – Kỹ Sư nói.
+
+– Mà chiếc 07 thì gãy làm đôi, có cái cây mọc xuyên qua. – Lao Thủ nói.
+
+Dưới băng ghế thuyền có một hộp đồ nghề, trong đó có một lưỡi cưa sắt, còn bén. Phía trên đầu chúng tôi, xa xa, vẫn nghe tiếng búa gõ đều.
+
+## Con lái, ba ngồi kế
+
+Chúng tôi cưa đứt sợi xích, gắn ắc quy vào mô tơ. Đèn hai bên đường băng sáng lên một lượt, và cánh cửa lớn kêu ken két kéo lên.
+
+Bên trong là chiếc 07.
+
+Nguyên một chiếc. Mũi lấy từ xác cũ, móp một bên. Cánh gò bằng mái tôn, từng miếng tán đinh chồng lên nhau như vảy cá. Số 07 được sơn lại, nắn nót. Trong buồng lái có hai cái ghế, một cái cao, một cái thấp, và trên cái ghế thấp có kê thêm một cái gối cho người ngồi thấy được phía trước.
+
+![Bản vẽ của ông Lâm](anh/banve07.png)
+
+Ông Lâm đứng dưới cánh máy bay, tay cầm búa. Không có mặt nạ, không có đèn bão, ông là một người đàn ông ngoài bốn mươi, cao, gầy, tóc bạc sớm, nhìn như người đã đánh xi ủng cả đêm vì không ngủ được. Trên các đầu ngón tay ông có sáp vàng.
+
+– Quý khách đi xa quá rồi. – Ông nói. – Chỗ này không có trong chương trình tham quan.
+
+– Ông ráp nó để làm gì? – Tôi hỏi.
+
+– Để đẩy nó qua cái đồng hồ kia, vào lại ngày đó. Cho con bé bay một vòng với tôi. – Ông đưa tay sờ lên lớp tôn. – Trước 18:06 thì xuống. Bay một vòng thôi. Tôi hứa với nó mấy năm rồi.
+
+– Còn hai mươi người kia?
+
+– Họ chết rồi. – Ông Lâm nói, giọng rất mệt. – Ở trong ngày đó thì họ còn được ăn sáng. Quý khách muốn về thì về. Ngoài kia tôi còn một chiếc thuyền.
+
+Ông chìa ra một chùm chìa khoá.
+
+Tôi thú thật là tôi có nhìn cái chùm chìa đó. Chỉ cần cầm lấy. Tôi có vé sáp, tôi sẽ nhớ hết, tôi sẽ về nhà, ngủ trong phòng mình, và trên đảo này bảy giờ sáng mai có một đứa bé chạy ngoài hành lang, cười, và không ai đau ở đâu hết.
+
+– Hai mươi người đó còn sống. – Tôi nói.
+
+Mặt ông đanh lại.
+
+– Ai cũng nói vậy. Rồi thuyền nào cũng trống. – Ông quay lưng, leo lên cái xe kéo máy bay đậu trong góc. Cái xe to như cái nhà, đèn pha bật lên trắng xoá. – Tôi mời quý khách ra khỏi đây.
+
+Cửa sập xuống sau lưng chúng tôi.
+
+Tôi xin kể ngắn đoạn này. Cái xe đó nặng năm tấn, và người lái thì đang khóc. Nó húc đổ hai cái giàn giáo. Quạt gió thổi Kỹ Sư lăn vào đống lốp. Dù cũ mắc trên trần rơi xuống, chụp lên đầu chúng tôi. Song Kiếm chém đứt dây ga một lần, ông nối lại, tay không thèm run. Chúng tôi không đánh ông được. Đúng hơn là không ai muốn đánh trúng.
+
+– Họ chết hết rồi! – Ông Lâm hét. – Tôi nghe tiếng nổ! Tôi thấy hai mươi cái gò ngoài bãi!
+
+Tôi móc cái xâu ra khỏi túi, ném lên nắp máy xe. Nó rơi xuống, leng keng, ngay trước mặt ông. Hai mươi cái chốt.
+
+Cái xe khựng lại.
+
+– Cái này… – Ông nhặt lên một cái. Phi công nào cũng biết nó là cái gì. – Cái này chỉ rời ra khi…
+
+– Khi dù bung. – Tôi nói. – Mấy cái gò đó là dù. Họ gấp lại, họ ký tên trả. Mười chín giờ mười. Tôi đếm rồi, đủ hai mươi.
+
+– Tôi đứng ở bìa rừng. – Ông Lâm nói. – Tôi chưa bao giờ dám đi tới gần.
+
+– Ông cắm bảng cấm, – Song Kiếm nói, – mà cấm có mình ông.
+
+Ông nhìn xâu chốt trên tay. Rồi ông lắc đầu, lắc mạnh, như người ta đuổi một con ong.
+
+– Vậy sao thuyền ra khỏi sương thì trống? Chính mắt tôi thấy! Sáu lần!
+
+Xe chồm lên. Tôi nhảy qua một bên, Lao Thủ nhảy lên bậc xe, và nhét vào tay ông một tấm vé ướt, lật ngửa mặt sau.
+
+– Đọc đi! – Lao Thủ hét vào tai ông. – Ông cầm nó mỗi đêm mà!
+
+Tôi thấy môi ông mấp máy theo từng chữ. *Khách đi chuyến nào. Thì xuống. Từ chuyến đó.*
+
+– Chuyến đó chưa xong. – Ông Lâm nói.
+
+Tay ông rời khỏi cần số. Đèn pha vẫn sáng, bụi bay trong đó, vàng như phấn hoa.
+
+– Tôi bỏ chuyến đó lúc 17:30. – Ông nói. – Tôi là người lái, mà tôi xuống trước.
+
+Tôi tưởng tới đó là xong. Ông ngồi im lâu lắm. Rồi ông nói, rất nhỏ, và lần này không hét, cho nên câu đó mới khó nghe:
+
+– Hết ngày thì hết con bé. Mấy người kia thì tôi tin bạn. Còn nó thì tôi chỉ tìm được cái ba lô. Tôi lặn tới sáng.
+
+Tôi đặt cái hộp nhỏ lên nắp máy, cạnh xâu chốt. Kỹ Sư đã đem theo cái máy cát sét, chính là cái máy moi trong bụng con bù nhìn. Tôi bỏ cuộn băng vào, và bấm.
+
+Gió.
+
+*– Ba ơi, ba! Con mượn cái bộ đàm trong buồng lái đó. Trong đó đâu có ai.*
+
+Ông Lâm đưa hai tay lên bịt tai. Rồi ông bỏ xuống.
+
+Ông nghe cho tới hết. Nghe tiếng nổ, nghe cái quãng chỉ có gió. Tôi thấy ông nhắm mắt ở quãng đó. *Con tới đất rồi. Có cát nữa. Ba đâu rồi?* Và khi cuộn băng chỉ còn tiếng sóng, ông vẫn ngồi nghe tiếng sóng.
+
+– Tôi ở ngay trên đảo này. – Ông nói. – Nó gọi tôi. Nó đứng cách tôi có một cánh rừng.
+
+Bộ đàm bên hông tôi rẹt lên. Tôi quên là nó vẫn mở.
+
+– Tôi cũng có lỗi. – Giọng Sáo nói. – Tôi có cuộn băng đó, mà tôi chỉ dám nghe một nửa.
+
+Ông Lâm quay qua nhìn cái bộ đàm, như nhìn một người mới bước vào phòng.
+
+– Còn tôi có hai mươi cái dù. – Ông nói. – Mà tôi không dám lại gần.
+
+Lao Thủ sụt sịt. Song Kiếm quay mặt đi coi cái cánh máy bay. Tôi kể cho ông nghe Điều 8, kể cái điều chúng tôi định làm, và khi tôi nói xong thì trước mặt tôi không còn người cầm đèn nào nữa. Trước mặt tôi là một ông cơ trưởng đang nghĩ.
+
+– Lái được. – Ông nói. – Bảy năm tôi tháo ra ráp lại, con ốc nào tôi cũng thuộc. Chỉ có cái càng. Nó kẹt, phải quay bằng tay. Mà cái tay quay thì tôi tìm bảy năm rồi không ra.
+
+Tôi nhìn Kỹ Sư. Kỹ Sư thò tay vào túi, lôi ra cái tay quay của chú Bảy, cái mà chúng tôi dùng để mở máy phát điện hồi trưa.
+
+Ông Lâm há miệng ra.
+
+– Ở đâu ra vậy?
+
+– Trong túi áo chú Bảy, ghế 14. – Kỹ Sư nói. – Chú nói cái này hay bị người ta mượn rồi không trả.
+
+– Anh Bảy ngủ cách phòng tôi có mười bước. – Ông Lâm nói. Ông cầm lấy cái tay quay, và tôi thấy ông không biết nên cười hay nên làm gì. – Nội quy là do tôi viết. *Không gọi khách dậy.* Bảy năm, tôi không hỏi ai một câu.
+
+Trong góc nhà chứa có một cái đồng hồ chấm công, cái thứ ba. Chiếc máy bay hai chỗ ngồi vẫn đứng đó, đẹp và móp một bên. Nó chở được hai người thôi.
+
+– Phải là chiếc 07 thật. – Ông Lâm nói. – Chiều nào nó cũng bay, có người rơm cầm lái. Lần này tôi ngồi vào chỗ đó. – Ông xoay cái mũ có đôi cánh trong tay, rồi đội lên. – Năm đó tôi nhảy trước. Lần này tôi không nhảy.
+
+– Tôi không có vé nên không vào được. – Bộ đàm nói. – Tôi mở kênh hai chờ ở đây. Lần này tôi nghe tới cuối.
+
+Năm người đứng sát vào nhau, nắm áo nhau.
+
+– Bảy năm nay tôi bấm cái này một mình. – Ông Lâm nói.
+
+*Cách.*
+
+---
+
+# Hạ Cánh
+
+## Không ai ngủ hết
+
+Lần này chúng tôi vào lại lúc bảy giờ sáng. Có hơn mười tiếng đồng hồ, và nội quy số một của khách sạn bị phá trước bữa sáng.
+
+Chúng tôi gõ cửa từng phòng. Khăn thì gom lại, bỏ hết vô máy giặt. Trà đổ xuống bồn, hai mươi mấy tách, Lao Thủ đứng rửa tách. Ai còn ngủ thì chúng tôi đem mùi nhà người ta tới trước mũi. Ai dậy rồi thì ngồi xuống giường nghe tôi kể, và tới người thứ sáu thì tôi kể cũng khá rồi, đầu ra đầu, đuôi ra đuôi.
+
+Phần khó nhất là phần ông Lâm. Tôi đề nghị để tôi nói giùm. Ông lắc đầu. Ông đứng giữa sảnh khách sạn, bỏ mũ ra cầm trong tay, và nói cho mười mấy con người đó biết chuyện gì sẽ xảy ra với họ chiều nay, ai trả tiền, ai cầm lái. *Người khoá tay lái là tôi*, ông nói. Ông không nói thêm câu nào để bào chữa.
+
+Không ai lên tiếng. Rồi chú Bảy đứng dậy, đi tới trước mặt ông.
+
+– Bữa đó anh xin tôi thêm dù. – Chú nói. – Tôi hỏi có chuyện gì không. Anh nói không có gì.
+
+– Ừ.
+
+– Lần sau có chuyện thì nói có chuyện.
+
+Rồi chú đi kiếm đồ nghề. Tôi nghĩ có người sẽ không tha cho ông Lâm, và tôi nghĩ họ có quyền. Nhưng chiều nay chỉ có ông biết lái, nên chuyện đó để mai tính. Ai cũng đồng ý là sẽ có ngày mai.
+
+Chỉ có một người không có mặt ở sảnh. Con bé vẫn đang trốn đâu đó. Bà ngoại nói cứ để nó trốn, tới giờ ra xe là nó ra, nó mê máy bay lắm. Ông Lâm ngó cái miệng ống thông gió trên tường, ngó đi, rồi lại ngó lên.
+
+– Ông không gọi nó ra à? – Tôi hỏi.
+
+– Nó đang trốn để hù tôi. – Ông nói. – Phải để nó hù.
+
+Nó chui ra đúng giờ thật, tóc đầy mạng nhện, nắm tay bà ngoại đi lên thang. Lúc đó ông Lâm đã ở trong buồng lái, cửa đóng. Con bé nhìn cánh cửa đó, rồi đặt một ngón tay lên miệng, nhìn khắp cả khoang, bắt từng người một phải hứa.
+
+Mười bảy giờ ba mươi sáu phút. Tôi ngồi ở ghế số một, dây an toàn thắt ngay ngắn, và quanh tôi hai mươi cái ghế rì rầm tiếng nói chuyện. Tôi đã ngồi trong khoang này, và đã đứng trong cái xác của nó. Đây là lần đầu tiên tôi nghe nó ồn.
+
+*Tính tong.*
+
+– Đây là cơ trưởng. – Cái loa nói. Có tiếng hắng giọng. – Không phải băng ghi âm đâu. Hôm nay tôi ngồi ở đây cho tới khi bánh xe chạm đất.
+
+Người Soát Vé đứng giữa lối đi. Sáng nay ông dậy vì mùi mực dấu, là do cô Thu nghĩ ra. Ông vẫn cầm tấm vé có tên mình. Ông đang đọc mặt sau, đọc tới lần thứ tư.
+
+– Tôi soát vé cả đời, – ông nói, – mà chưa lật lại lần nào.
+
+Ông gấp nó lại, cất đi, đứng thẳng lên.
+
+– Mời quý khách rời ghế. – Ông nói. – Hôm nay được phép.
+
+## Bốn con ốc
+
+Ổ khoá khoang hàng có bốn số. Lao Thủ quay *1-8-0-6*, rồi liếc tôi.
+
+– Tôi nghe kể là lần trước có đứa quay bảy giờ. – Lao Thủ nói.
+
+Tôi không nói đứa đó là ai.
+
+Cái thùng nằm đúng chỗ cũ, bốn con ốc bắt chặt xuống sàn, tích tắc nho nhỏ như một cái đồng hồ để bàn. Tay quay của chú Bảy vặn vừa khít. Mỗi con ốc là một người giữ, một người quay, một người đếm phút. Con thứ ba bị trờn. Chú Bảy nói một câu mà tôi không chép vào đây được, rồi gõ cho nó một cái, và nó chịu ra.
+
+Sáu người đẩy. Cửa sau mở, gió ùa vào. Cái thùng trượt đi, lật một vòng giữa trời, nhỏ dần, nhỏ dần, rồi trên mặt biển nở ra một chấm trắng xíu xiu.
+
+– Tôi thấy nó chìm. – Loa nói. Rồi, sau một lúc: – Bảy năm tôi không nghĩ ra. Chỉ cần đẩy nó xuống.
+
+Cả khoang vỗ tay. Người Soát Vé nhìn quanh, không rõ quy định về vỗ tay ra sao, rồi vỗ theo hai cái.
+
+Mười bảy giờ năm mươi. Cửa sổ trắng xoá.
+
+– Sương lên rồi. – Giọng ông Lâm thấp xuống. – La bàn quay vòng vòng. Tôi không thấy gì phía trước hết.
+
+Máy bay rung nhẹ. Không ai vỗ tay nữa. Tôi áp mặt vào kính, và chỉ thấy một màu trắng đứng yên, giống hệt cái hôm ở bến thuyền.
+
+Rồi có một đốm sáng. Nó loé lên, bên phải, xa lắm, và tắt.
+
+– Đèn. – Tôi nói.
+
+– Ở đâu ra đèn?
+
+– Mũi Gió! – Cô Thu lục trong xấp giấy của mình. Sáng nay cô đã đọc hết mấy tờ báo bảy năm mà ông Lâm cất trong thư viện. – Người gác đèn ở Mũi Gió, đêm nào cũng xoay đèn một vòng cho chuyến này. Người ta hỏi vì sao, ông ấy nói: *Chưa thấy xuống thì còn chờ.*
+
+![Đốm sáng trong sương](anh/dentruoc.png)
+
+– Bánh lái nặng quá. – Loa nói. – Tôi kéo không nổi một mình. Tôi rẽ bên nào thì mọi người chạy hết qua bên đó giùm tôi.
+
+Tôi đã kể với bạn nhiều chuyện lạ trong mấy ngày này rồi. Chuyện lạ nhất vẫn là hai mươi người lớn bé chạy rầm rập từ đầu này sang đầu kia một cái máy bay, vừa chạy vừa la *Bên phải! Bên phải!*, trong đó có ông Quý bảy mươi mốt tuổi và một người nắm chặt cái mũ kiểm soát viên.
+
+– Quý khách không được chạy trong khoang… – Người Soát Vé vừa chạy vừa nói. – Thôi. Chạy đi.
+
+Phải. Trước. Phải. Đèn loé ngắn dần, mỗi lần chỉ bằng một cái chớp mắt, và chúng tôi học cách nhìn mà không chớp. Trái. Trước.
+
+Sương rách ra.
+
+Trời ở bên ngoài đang chiều, một buổi chiều thật, mây hồng, có chim. Dưới kia là một dải đất dài, một ngọn hải đăng quét vòng sáng qua mặt biển, và bên cạnh nó, hai hàng đèn nhỏ xíu thẳng tắp.
+
+– Kênh hai đây! – Bộ đàm của tôi hét lên, và tiếng Sáo to tới mức cả khoang nghe thấy. – Tôi nghe được mấy bạn! Đừng ai tắt máy hết!
+
+## Mười chín
+
+Cái càng kẹt. Dĩ nhiên.
+
+Chú Bảy lật nắp sàn giữa lối đi, chỉ xuống cái trục. Quay nửa vòng thì nhả ra, đổi bên, quay tiếp. Quay một mạch là gãy. Bốn đứa tôi bám vào cái tay quay mà ông Lâm đã tìm bảy năm, và chú Bảy đứng trên đầu la: *Nhả ra! Đổi bên! Được rồi, nửa vòng nữa!* Tới nửa vòng thứ tư thì có tiếng *cạch* nặng trịch dưới bụng máy bay, và cả chiếc 07 nhún xuống một cái.
+
+– Đèn xanh. – Loa nói. – Ba bánh ra đủ rồi.
+
+Người Soát Vé bắt đầu đếm. Sắp tới nơi thì phải đếm, đó là quy định, và lần này không ai cãi. Ông đi từ đuôi lên đầu, chạm nhẹ ngón tay vào từng lưng ghế.
+
+– Một. Hai. Ba.
+
+Tôi ngồi thở, tay đỏ rát. Ngoài cửa sổ, ngọn hải đăng đang lớn dần.
+
+– Mười bảy. Mười tám. Mười chín.
+
+Ông dừng lại.
+
+Ông đếm lại từ đầu. Tôi chưa từng thấy ông đếm nhanh như vậy.
+
+– Mười chín. – Người Soát Vé nói. – Thiếu một.
+
+Bảy năm nay ông toàn đếm dư.
+
+– Na đâu rồi? – Bà ngoại đứng bật dậy. – Nó mới ngồi ngay cạnh tui đây mà!
+
+Cái loa kêu *rẹt*. Người trong buồng lái đã nghe hết.
+
+– Thiếu nó thì tôi không đáp. – Ông Lâm nói. Giọng ông rất bình tĩnh, và tôi biết người ta phải siết chặt tay tới mức nào mới có được cái giọng đó. – Tôi bay vòng thêm. Tìm giùm tôi với.
+
+Chúng tôi tìm. Dưới ghế, trong nhà vệ sinh, trong khoang hàng trống trơn còn gió lùa. Anh Tín bò dọc lối đi. Cậu Phát mở từng ngăn hành lý trên đầu. Mười tám giờ một phút. Tôi nghe tim mình đập trong lỗ tai, và một ý nghĩ xấu xí mò tới: hay là ngày này không cho nó đi.
+
+Rồi tôi nhớ ra. Từ đầu tới giờ nó đã nói với chúng tôi rồi, nói rõ ràng, nói hai lần.
+
+*Con trốn để hù ba. Ba đi vào là con nhảy ra liền.*
+
+Nó chờ ông Lâm, đâu có chờ chúng tôi. Vậy thì nó phải ở chỗ nào mà ông Lâm đi vào.
+
+Tôi chạy lên buồng lái. Ông Lâm ngồi quay lưng lại, hai vai cứng như gỗ. Ngay sau lưng ghế lái, cách ông có một bước chân, là một chiếc xe đẩy chất đầy khăn trắng, loại xe của khách sạn, có sơn số 07. Tôi đã đi ngang nó ba lần. Đống khăn đang rung rung. Từ dưới đó thò ra một cái đuôi bím tóc.
+
+Tôi mở miệng định la lên. Rồi tôi khép miệng lại, khều vai ông, chỉ vào cái bím tóc, và đặt một ngón tay lên môi.
+
+Ông Lâm nhìn. Tôi không biết phải tả cái mặt ông lúc đó ra sao, nên tôi không tả. Ông đưa tay lên vuốt mặt một cái, từ trán xuống cằm. Rồi ông quay lại nhìn thẳng ra phía trước, và nói, to và rõ, bằng giọng đọc loa:
+
+– Không biết con Na trốn ở đâu ta? Ba tìm hoài không ra.
+
+Đống khăn tung lên.
+
+– HÙ! BA!
+
+Ông Lâm nhảy dựng trên ghế, tay ôm ngực. Tôi đã xem nhiều người đóng kịch. Chưa thấy ai đóng dở như vậy, và chưa thấy ai đóng hay hơn.
+
+Bé Na cười tới ngồi bệt xuống sàn.
+
+– Ba hết hồn chưa? Con trốn giỏi không?
+
+– …Giỏi lắm. – Ông Lâm để một bàn tay lên đầu nó, rất nhẹ, như sợ nó tan ra. Tay kia vẫn giữ vô lăng. – Ba tìm bảy năm mới ra.
+
+– Bảy năm là mấy ngày vậy ba?
+
+Ông suy nghĩ đàng hoàng trước khi trả lời.
+
+– Một ngày thôi. – Ông nói. – Mà dài.
+
+– Ngoại nói ba không biết con đi chuyến này. Con bỏ tranh trong túi áo ba rồi mà.
+
+– Ba có thấy. – Ông Lâm nói. – Ba thấy trễ quá. Ba xin lỗi con.
+
+Nó nhìn mặt ông, thấy có gì đó cần phải dỗ, bèn đưa con gấu ra.
+
+– Con ngồi đây với ba được không? Con biết lái mà.
+
+Ông chỉ cái ghế bên phải. Tôi gài dây cho nó, và ông với tay qua kéo lại lần nữa cho chắc. Nó nắm vô lăng bằng cả hai tay.
+
+– Ba đọc, – ông nói, – con giữ thẳng.
+
+Y như hình vẽ trên lưng ghế số 9.
+
+– Hai mươi. – Sau lưng tôi, Người Soát Vé nói, và tôi nghe ông thở ra. – Đủ rồi. Mời quý khách về ghế.
+
+![Con lái. Ba ngồi kế](anh/canh-lai.jpg)
+
+## Mười tám giờ lẻ bảy
+
+– Mũi Gió, đây là chuyến 07. – Giọng ông Lâm vang trong khoang. – Trên máy bay có hai mươi khách. Xin được hạ cánh.
+
+Không ai trả lời. Ngọn hải đăng dừng quay. Nó đứng yên, rọi thẳng một vệt sáng dài xuống đầu đường băng.
+
+– Đèn kìa ba! – Bé Na nói.
+
+– Ừ. Con giữ thẳng nghe.
+
+Tôi nhìn cái đồng hồ trên vách. Tôi đã nhìn nó nhiều tới mức nhắm mắt cũng vẽ lại được. Kim phút chạm vào vạch số sáu.
+
+Ngoài khơi, xa phía sau chúng tôi, mặt biển phồng lên một cái, trắng xoá. Rồi tiếng nổ mới tới, ì ầm, giống tiếng sấm của ai đó khác.
+
+Bánh xe chạm đất.
+
+Nó nẩy lên. Cả khoang nẩy theo. Nó chạm xuống lần nữa, nghiến ken két, đèn đường băng chạy vùn vụt qua cửa sổ, chậm lại, chậm lại nữa. Và dừng.
+
+Không ai nhúc nhích. Có lẽ ai cũng chờ một tiếng *tính tong*.
+
+Người Soát Vé nâng cái đồng hồ quả quýt lên sát mắt. Tôi thấy tay ông run.
+
+– Mười tám giờ… – Ông nói. Ông nuốt nước bọt. – Lẻ bảy.
+
+Kim giây vẫn chạy.
+
+– Đồng hồ của tôi chưa bao giờ chạy tới số này. – Ông nói.
+
+Có tiếng gõ vào thân máy bay. Cửa mở ra, gió biển thổi vào, có mùi cá khô, mùi dầu đèn, mùi của một ngày bình thường. Đứng dưới chân thang là một ông cụ râu bạc, choàng áo mưa, tay xách đèn. Ông nhìn con số sơn trên thân máy bay. Rồi nhìn chúng tôi.
+
+– Chuyến 07 phải không? – Ông Sáu Gác Đèn nói. – Xuống trễ quá.
+
+Đó là tháng bảy của bảy năm sau. Tôi biết là vì râu ông Sáu dài hơn trong báo, và vì tôi thấy cái đèn trong tay ông mòn quai.
+
+Người ta bắt đầu đứng dậy, lấy đồ, chen ra cửa, khóc và cười lẫn lộn.
+
+– Khoan đã. – Người Soát Vé nói. – Chưa ai được xuống hết.
+
+Cả khoang quay lại nhìn ông.
+
+Ông tháo cây bấm vé bên hông ra. Ông lau nó vào tay áo, lau kỹ, cả hai mặt.
+
+– Còn một ô chưa bấm. – Ông nói.
+
+Ông đứng ở cửa. Từng người đi qua, đưa vé. *Cách.* Chúc quý khách đi đường bình an. *Cách.* Chúc quý khách đi đường bình an. Ông nói câu đó hai mươi lần, và lần nào cũng nhìn vào mặt người ta. Tôi không thấy ai rùng mình vì lạnh. Chị ghế số bảy đưa vé xong thì đứng lại một chút, ngơ ngác, nói: *Ủa, nhà tôi ở đường Bến Cũ mà.* Rồi chị vừa cười vừa chạy xuống thang.
+
+Tới lượt tôi. Tôi đưa cho ông tấm vé gấp ba, vẽ bằng sáp màu.
+
+Ông cầm lên coi. Lật mặt sau. Mặt sau có vẽ một con gấu.
+
+– Vé này không có trong sổ. – Ông nói.
+
+Tôi chờ.
+
+– Nhưng có ghi nơi đến. – Ông chỉ vào chữ *NHÀ*. – Có nơi đến thì tôi bấm được.
+
+*Cách.*
+
+Nhẹ hều. Và tôi nhớ ra tên con đường nhà tôi. Đường Cây Khế, số mười bốn, có cái cổng xanh mà bản lề bên trái kêu. Tôi đứng đó với cái tên đường trong miệng như người ta ngậm một viên kẹo. Phía sau có người giục.
+
+Ông bấm cho ông cơ trưởng. Sau cùng, khi trong khoang không còn ai, ông lấy tấm vé của mình ra. Tôi đứng dưới chân thang nên chỉ nghe tiếng, không thấy mặt ông.
+
+*Cách.*
+
+Ông đi xuống từng bậc, mũ cầm trong tay. Có đủ hết: lông mày bạc, cái mũi hơi lệch, hai con mắt nâu. Một ông già bình thường, hơi cao.
+
+– Tôi nhớ ra tên rồi. – Ông nói với tôi.
+
+– Ông tên gì?
+
+– Để tôi giữ một bữa đã. – Ông nói. – Lâu quá mới có.
+
+## Tay nhớ
+
+Anh Tín tới bắt tay tôi. Anh bắt rất chặt, rồi cúi xuống nhìn hai bàn tay, nhíu mày.
+
+– Lạ thật. – Anh nói. – Tôi mới gặp bạn hồi sáng. Mà sao tay tôi bắt tay bạn quen quá.
+
+Tôi nhìn xuống. Tay tôi cũng vậy.
+
+Lúc đó tôi mới hiểu bức tường tranh trong phòng số 6. Sáng nào con bé cũng quên. Nó quên biển, quên gấu, quên chúng tôi. Mà sáng nào nó cũng cầm cây sáp lên, và cái tay thì nhớ. Que, rồi người. Bàn tay ba ngón, rồi năm ngón. Hơn hai ngàn bức vẽ nằm hết trong đó, không ai trám lại được.
+
+Tôi nhìn qua ba đứa bạn. Hai hôm nay chúng nó quên tôi là ai trong câu chuyện này, và vẫn đứng đúng chỗ. Song Kiếm lúc nào cũng ở bên trái tôi. Lao Thủ đếm tới ba.
+
+Sáo tới lúc trời nhá nhem. Sương quanh đảo tan rồi, Sáo chèo một mạch vào bờ, hai bàn tay phồng rộp. Sáo đứng trước mặt ông Lâm, và cả hai không biết phải bắt đầu ra sao. Ở cách nhau một cánh rừng bảy năm, bây giờ còn có hai bước chân.
+
+– Cảm ơn Sáo đã giữ cuộn băng. – Ông Lâm nói.
+
+– Tôi mà nghe hết sớm hơn thì ông đã biết từ bảy năm trước.
+
+– Tôi mà kéo tấm bạt lên thì cũng vậy.
+
+Bé Na ngồi giữa hai người, chân đung đưa. Nó nhìn Sáo từ đầu xuống chân rồi hỏi:
+
+– Sao tóc dài vậy?
+
+– Tại chờ lâu. – Sáo nói.
+
+Cô Thu đã viết kín một cuốn sổ. Hãng bay ký tên. Phủ Bá Hộ trả tiền. Tám mươi tư túi bạc còn nguyên dây cột.
+
+– Mai tôi đem nộp. – Ông Lâm nói. – Rồi khai hết. Khai cả phần của tôi.
+
+– Người ta sẽ bắt ông đó. – Lao Thủ nói.
+
+– Ừ. – Ông Lâm nhìn con gái đang ngủ gục trên vai bà ngoại. – Chắc cũng mất một thời gian. Lần này nó biết ba nó ở đâu.
+
+– Khoan, khoan! – Cậu Phát chạy lùi, ôm cái máy ảnh, vấp phải cái vali. – Đứng sát vô! Lần này tôi chụp ban ngày!
+
+– Trời tối rồi. – Cô Thu nói.
+
+– Thì chụp chiều! Ai cao đứng sau! Ông Soát Vé ngồi xuống giùm con! Một, hai, ba!
+
+Tôi có tấm ảnh đó, kẹp trong xấp giấy này. Hồi ở phòng số bốn, tôi từng thấy một tấm giống như vậy, hai mươi người đứng trước máy bay, mặt nào cũng bị bấm một lỗ tròn. Tấm này không ai bị sao hết. Dưới mép, Phát ghi bằng bút chì: *Chuyến 07. Tới nơi 18:06. Đủ hết!*
+
+![Chuyến 07. Tới nơi 18:06. Đủ hết!](anh/chupchung.png)
+
+Bé Na dậy đúng lúc cổng của Hội mở ra trên bãi cỏ. Nó chạy theo tôi, dúi vào tay tôi một cuộn giấy.
+
+– Con tặng chú. Con vẽ lại đó. Lần này biển có sóng, tại con mới thấy sóng thật.
+
+Nó ngó cái vòng tím, rồi ngó tôi.
+
+– Chú về nhà hả?
+
+– Ừ.
+
+– Đi chơi vui vẻ nhé. – Bé Na nói.
+
+Tôi đã nghe câu đó từ một cái loa, từ một người đang bấm vé, từ một cuộn băng chạy bảy năm trời. Tôi không biết là nói cho đàng hoàng thì nghe nó như vậy.
 
 ---
 
 # Đoạn kết: Chỉ có chữ là còn
 
-Cô Mận khóc.
+Bên kia cổng có mùi gỗ cháy, và mùi bánh mì.
 
-Tôi kể tới đoạn lá thư đầu tiên thì cô đứng dậy, đi vòng ra sau quầy, kéo cái ngăn dưới cùng, cái ngăn mà cả Hội gọi là ngăn thư đùa. Trong đó có thư xin mượn một con rồng, có thư của ông khách nào đó đòi truy nã con muỗi. Cô lục tới tận đáy. Phong bì ố vàng, dấu bưu điện của bảy năm trước. Bên trong là một tờ giấy với bốn tấm vé trắng.
+Cô Mận còn ngồi ở quầy, ngọn đèn vặn nhỏ. Cô nhìn tờ giấy trong tay tôi. Con dấu tím đã phai gần hết. Cô hỏi có chuyện gì, và tôi kể. Lần này tôi kể một mạch, không vấp chỗ nào.
+
+Tôi kể tới đoạn lá thư đầu tiên của Sáo thì cô đứng dậy, đi vòng ra sau quầy, kéo cái ngăn dưới cùng, cái ngăn mà cả Hội gọi là ngăn thư đùa. Trong đó có thư xin mượn một con rồng, có thư của ông khách nào đó đòi truy nã con muỗi. Cô lục tới tận đáy. Phong bì ố vàng, dấu bưu điện của bảy năm trước. Bên trong là một tờ giấy với bốn tấm vé trắng.
 
 *Cứu chúng tôi.*
+
+Cô Mận khóc.
 
 – Hồi đó tôi mới vào làm. – Cô nói. – Tôi đọc, tôi tưởng thư đùa. Tôi cất vào đây.
 
 Tôi không biết nói gì, nên tôi kể cho cô nghe chuyện cái lược.
 
-Chiều hôm đó có người đưa thư tới, mang theo một gói giấy dầu và một lá thư, nét chữ nhỏ, nghiêng nghiêng, lần này không vội. Sáo viết rằng thuyền cập bến lúc gần trưa. Có đông người lắm, người nhà của mười sáu người kia, không biết ai báo tin mà nhanh vậy. Bé Na dắt bà ngoại đi dọc bến, chỉ cho bà từng con sóng.
+Rồi tôi mở cuộn giấy của Bé Na ra trên quầy. Biển xanh, có sóng thật. Trên biển có năm chiếc thuyền, chiếc nào cũng chật ních người, và một chiếc thứ sáu nhỏ xíu ở góc tranh, trên đó có một người rất cao đội mũ, giơ tấm vé lên. Trên bờ không còn ai.
 
-*Ông ấy ngồi yên tới lúc mũi thuyền đụng bờ. Rồi ông ấy lấy cây bấm ra, xin phép tôi, tôi cũng không biết sao lại xin phép tôi, và bấm cái ô cuối cùng trên vé của mình. Kêu cách một cái.*
-
-*Rồi ông ấy nhớ ra tên. Ông ấy nói cho tôi nghe. Ông ấy nói nhỏ, nên tôi nghĩ ông ấy muốn giữ cho mình trước đã.*
-
-*Tái bút: trên bãi có cây lao của ai cắm lút cán. Tôi rút không nổi.*
-
-Trong gói giấy dầu là bức tranh sáp màu. Biển xanh, nắng vàng. Bé Na đã vẽ thêm. Bây giờ có năm chiếc thuyền, chiếc nào cũng chật ních người, và một chiếc thứ sáu nhỏ xíu ở góc tranh, trên đó có một cái que rất cao đội mũ, giơ tấm vé lên. Trên bờ không còn ai.
-
-*Con bé nói giờ nhìn được biển thật rồi*, Sáo viết, *nên tặng lại cho bạn.*
+Tôi nhìn nó mãi. Sáu chuyến thuyền là chuyện của hôm kia, và sáng hôm qua Bé Na đã quên sạch. Lúc nó đưa cho tôi, tôi có hỏi sao lại vẽ thuyền, mình đi máy bay mà. Nó nhún vai. *Con đâu có biết. Tay con nó vẽ vậy đó.*
 
 ![Trên bờ không còn ai](anh/tranhthu.png)
 
@@ -1152,13 +2162,13 @@ Chúng tôi treo nó lên tường của Hội, ở chỗ có nhiều nắng.
 
 Còn hai chuyện nữa, tôi ghi ra đây cho khỏi quên.
 
-Chuyện thứ nhất là tờ hợp đồng. Cô Mận hong khô nó, ép phẳng, khoá vào ngăn trên cùng. Con dấu đỏ của Phủ Bá Hộ vẫn còn rất rõ. Người ký tờ giấy đó đang ngủ ngon trong một căn nhà lớn, cách đây hai ngày đường. Còn ông phi công, chắc tháng nào cũng có người gửi bạc cho ông ta để ông ta đừng nhớ gì. Song Kiếm đã mài lại thanh đao còn lại từ chiều tới giờ. Không ai hỏi để làm gì.
+Chuyện thứ nhất là tờ hợp đồng. Cô Mận hong khô nó, ép phẳng, khoá vào ngăn trên cùng, để ngày mai đưa cho cô Thu. Con dấu đỏ của Phủ Bá Hộ vẫn còn rất rõ. Người ký tờ giấy đó đang ngủ ngon trong một căn nhà lớn, cách đây hai ngày đường. Song Kiếm đã mài lại thanh đao còn lại từ lúc về tới giờ. Không ai hỏi để làm gì.
 
-Chuyện thứ hai là khi gỡ bức tranh ra khỏi giấy gói, có một mảnh giấy rơi xuống. Giấy tím, mép xé nham nhở, chỉ là một góc của một lá thư nào đó lớn hơn. Tôi hỏi Sáo rồi. Không phải của Sáo, cũng không phải của Bé Na. Tôi kẹp nó vào cuối tập giấy này.
+Chuyện thứ hai là khi gỡ sợi dây cột bức tranh, có một mảnh giấy rơi xuống. Giấy tím, mép xé nham nhở, chỉ là một góc của một lá thư nào đó lớn hơn. Tôi đã hỏi Sáo qua bộ đàm. Không phải của Sáo, cũng không phải của Bé Na. Tôi kẹp nó vào cuối tập giấy này.
 
 Bây giờ là hai giờ sáng.
 
-Tôi viết xong rồi, vậy mà tôi cứ ngồi đây. Nói thật là tôi sợ. Lao Thủ đã đi ngủ, sau khi dặn tôi bốn lần là sáng mai nhớ nhắc. Kỹ Sư ngủ gục trên bàn thợ, chiếc drone cũng tắt đèn. Trên tay áo tôi còn chữ KHĂN và mấy chữ ngả về bên trái. Tôi đã nói với bà giặt là cái áo này thôi khỏi giặt nữa.
+Tôi viết xong rồi, vậy mà tôi cứ ngồi đây. Nói thật là tôi sợ. Vé đã bấm, bánh xe đã chạm đất, tôi biết chứ. Nhưng tôi đã thức dậy trong căn phòng đó hai lần rồi. Lao Thủ đã đi ngủ, sau khi dặn tôi bốn lần là sáng mai nhớ nhắc, phần nào Lao Thủ quên thì kể cho kỹ vào, nhất là phần khâu con gấu thì khỏi kể. Kỹ Sư ngủ gục trên bàn thợ, chiếc drone cũng tắt đèn. Trên tay áo tôi còn chữ KHĂN và mấy chữ ngả về bên trái. Tôi đã nói với bà giặt là cái áo này thôi khỏi giặt nữa.
 
 Nếu sáng mai tôi thức dậy, cầm mấy trang này lên và không nhớ gì, thì ít ra tôi cũng biết phải lật mặt sau.
 
@@ -1170,7 +2180,7 @@ Tôi tắt đèn đây.
 
 Bảy giờ sáng. Không có cái loa nào gọi.
 
-Tôi nằm im một lúc, thò tay vào cái ngăn kéo. Tôi thấy cái lỗ tròn trên cánh cửa. Tôi thấy mây màu cam. Tôi thấy một bàn tay nhỏ xíu thò xuống nước.
+Tôi nằm im một lúc, thò tay vào cái ngăn kéo. Tôi thấy cái lỗ tròn trên cánh cửa. Tôi thấy mây màu cam. Tôi thấy một bàn tay nhỏ xíu thò xuống nước. Tôi thấy kim giây chạy qua số sáu.
 
 Đủ hết. Không thiếu ngày nào.
 

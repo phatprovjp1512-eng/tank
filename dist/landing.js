@@ -173,7 +173,7 @@
   // ---- The hut: the paper under the leg of the desk, the charger, the tape Sáo never heard to the end
   function* HOISAO(t, h) {
     const l = ['Đêm đó ngoài bãi có chuyện gì?', 'Trong rừng có gì?', 'Thuyền chở khách giờ ở đâu?', 'Không, vậy thôi']; const k = yield* h.pick('saodai', h.has('u_sao6x') ? 'Bạn muốn hỏi gì nữa?' : 'Bạn hỏi đi. Tôi biết gì thì nói đó.', l, 3); h.set('u_sao6x');
-    if (k === 0) { yield* t.say('saodai', 'Trời vừa tối thì ngoài bãi có tiếng nổ. Một tiếng, rồi thêm hai tiếng nữa.', 'Tôi tưởng người ta bắn nhau. Tôi chui xuống gầm bàn tới sáng, không dám ra coi.'); h.ask('phao'); yield* t.say('toi', h.has('a_phao') ? 'Không phải súng đâu. Là pháo hiệu, họ bắn để gọi tàu.' : 'Vậy là chưa ai biết chắc ngoài bãi có chuyện gì.'); if (h.has('a_phao')) yield* t.say('saodai', 'Pháo hiệu… Vậy là họ gọi cứu, mà tôi thì trốn.'); }
+    if (k === 0) { yield* t.say('saodai', 'Trời vừa tối thì ngoài bãi có tiếng nổ. Một tiếng, rồi thêm hai tiếng nữa.', 'Tôi tưởng họ bắn nhau giành chỗ. Tôi chui xuống gầm bàn tới sáng, không dám ra coi.'); h.ask('phao'); yield* t.say('toi', h.has('a_phao') ? 'Không phải súng đâu. Là pháo hiệu, họ bắn để gọi tàu.' : 'Vậy là chưa ai biết chắc ngoài bãi có chuyện gì.'); if (h.has('a_phao')) yield* t.say('saodai', 'Pháo hiệu… Vậy là họ gọi cứu, mà tôi thì trốn.'); }
     else if (k === 1) yield* t.say('saodai', h.has('hethoa') ? 'Hết mùi rồi. Tối nay chắc tôi mở cửa sổ ngủ được.' : 'Cây hoa sữa, trồng để nấu tinh dầu. Đêm nào khói cũng bay qua đây, tôi phải nhét giẻ kín cửa.', ...(h.has('hethoa') ? [] : ['Có mặt nạ mà không có bình hơi thì cũng ngủ như thường.']));
     else if (k === 2) yield* t.say('saodai', 'Nước quanh đảo chảy vòng. Thứ gì trôi ra ngoài sương rồi cũng dạt về cái hang dưới bãi cát.', 'Tôi thả cả chục cái chai có thư ở trong. Cái nào cũng quay về đó.');
   }
@@ -245,6 +245,7 @@
   function* THUYEN(t, h, by) {
     if (h.got('luoicua') || h.has('cuaxich')) { t.pop(by, 'Vé vẫn nằm đúng trên từng chỗ ngồi.'); return; }
     yield* t.say('toi', 'Mỗi chỗ ngồi một tấm vé. Người thì đi đâu mất, vé thì ở lại.', 'Vé nào cũng dính sáp vàng. Lật thử mặt sau coi.'); yield* h.read('vesau'); h.give('vesau', by, true);
+    yield* t.say('ban', 'Sáo nói mấy đội tới trước lên thuyền là về được luôn mà. Sao khách thì không?'); yield* t.say('toi', 'Mấy đội đó tới đây bằng cổng, giống mình. Khách thì tới bằng chuyến 07.');
     yield* t.say('ban', 'Vậy ông Lâm thấy thuyền trống là thấy thật. Mà ông ấy đoán sai lý do.'); yield* t.say('toi', 'Muốn đưa họ về thì chuyến 07 phải hạ cánh, ngay trong ngày đó.', 'Mà chiếc 07 thì gãy làm đôi ngoài bãi rồi…'); yield* t.say('ban', 'Dưới ghế thuyền có hộp đồ nghề. Có cái lưỡi cưa sắt, còn bén.'); h.give('luoicua', by); h.set('u_thuyen');
   }
   // ---- The hangar: a chain, a motor, and what the motor wakes up
