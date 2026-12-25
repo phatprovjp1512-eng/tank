@@ -16,8 +16,8 @@
   // down: what you find then, and the question. ends: what comes of each answer, and what it is called.
   const STORY = {
     vua: {
-      open: [['chu', 'Ba xe gạo, tám mươi bao. Không đem về được thì từ mai cả Hội hết cơm.', 'Vệt nhớt to bằng cái ao, cứ theo đó mà đi. Nó chở nặng, chắc chưa đi xa.']],
-      clues: [['toi', 'Vệt nhớt dính hạt gạo. Đúng nó rồi.'], ['toi', 'Bao gạo bị mở miệng, không bị nhai. Nó đổ gạo đem đi chỗ khác.'], ['toi', 'Có nhiều dấu nhỏ chạy quanh dấu to, dấu nào cũng dính tro. Cả bầy chạy ra từ khu rừng cháy.']],
+      open: [['chu', 'Tôi mất ba xe gạo, tổng cộng tám mươi bao. Không đem về được thì từ mai cả Hội hết cơm ăn.', 'Vệt nhớt to bằng cái ao, cứ theo đó mà đi. Nó chở nặng, chắc chưa đi xa.']],
+      clues: [['toi', 'Vệt nhớt này có dính hạt gạo. Vậy đúng là nó lấy gạo rồi.'], ['toi', 'Bao gạo chỉ bị mở miệng chứ không bị nhai. Hình như nó đổ gạo ra rồi đem đi chỗ khác.'], ['toi', 'Có nhiều dấu nhỏ chạy quanh dấu to, dấu nào cũng dính tro. Cả bầy chạy ra từ khu rừng cháy.']],
       met: ['vuanhot', 'BLỤP! GẠO NÀY CỦA TỤI NHỎ!'], shut: ['vuanhot', 'Blụp! Tụi nhỏ ở ngoài đó, không đứa nào được vô!'], low: ['vuanhot', 'Blụp… gạo chưa chia xong…'],
       down: [['toi', 'Cửa nhớt tan ra. Hơn chục con nhớt con chạy vào, xếp hàng trước đống gạo, mỗi con đội một cái lá.']],
       back: ['nhot', 'ban', 'Khoan đánh. Đây là mẹ của Bé Nhớt. Cả xóm đang đứng sau lưng bà.'],
@@ -25,8 +25,8 @@
       ends: [['Bà Hai đếm thiếu một xe, nhìn {bạn|mấy bạn}, rồi không hỏi gì. Sáng hôm sau trước cửa quán có một hũ mứt, nắp dính đầy nhớt.', 'chia'], ['Gạo về đủ tám mươi bao. Cả Hội ăn no ba ngày. Từ hôm đó trong rừng không còn nghe tiếng nhớt nữa.', 'het']]
     },
     nhen: {
-      open: [['chanthu', 'Mất hết mười hai con dê. Con đầu đàn tên Cám, nó sợ tối.', 'Nghe tiếng “be” nhỏ thì là nó. Đừng la lớn, nó giật mình là chạy.']],
-      clues: [['toi', 'Lông dê dính trên tơ. Không có giọt máu nào.'], ['toi', 'Tơ quấn dày, ấm, tròn như cái nôi. Bẫy thì không ai làm êm vậy.'], ['toi', 'Có tiếng “be” rất nhỏ. Ở trên cây.']],
+      open: [['chanthu', 'Em mất hết mười hai con dê rồi. Con đầu đàn tên là Cám, nó sợ tối lắm.', 'Nghe tiếng “be” nhỏ nhỏ thì là nó đó. Đừng la lớn, nó giật mình là chạy mất.']],
+      clues: [['toi', 'Có lông dê dính trên tơ. Vậy mà không thấy giọt máu nào.'], ['toi', 'Tơ quấn dày mà ấm, tròn như cái nôi. Nếu là bẫy thì đâu cần làm êm như vậy.'], ['toi', 'Có tiếng “be” rất nhỏ. Hình như nó phát ra từ trên cây.']],
       met: ['nhen', 'SUỴT! Chúng nó vừa ngủ.'], shut: ['nhen', 'Ta giăng kín cửa rồi. Để hở là sương vào.'], low: ['nhen', 'Ngoài kia có sương… Đừng đem chúng đi…'],
       down: [['toi', 'Mười hai cái võng tơ, mười hai con dê đang ngủ. Con nhỏ nhất được đắp thêm một lớp.']],
       ask: ['nhen', 'Đêm nào sương cũng xuống. Đứa nào đứng trong sương là quên đường về. Ta quấn lại để giữ.', [{t: 'Để lại một góc tơ', s: 'Mùa đông dê có chỗ trú, đường thì hẹp'}, {t: 'Cắt hết tơ', s: 'Đường thông, không ai lạc nữa'}]],
@@ -34,19 +34,19 @@
     },
     cua: {
       open: [['rua', 'Mấy hòn đá dưới đầm là chỗ ta phơi nắng tám trăm năm nay. Giờ còn có sỏi.', 'Thứ đập đá đó chưa hại ai. Nhưng cứ vậy thì ta hết chỗ nằm.']],
-      clues: [['toi', 'Đá vỡ theo một hàng thẳng. Nó không đập bừa, nó đang tìm gì đó.'], ['toi', 'Một cái mai cũ bỏ lại. Nó lớn quá, mặc không vừa nữa.'], ['toi', 'Hòn nào nó cũng thử chui vào trước rồi mới đập. Nó đang kiếm chỗ ở.']],
+      clues: [['toi', 'Đá vỡ theo một hàng thẳng. Nó không đập bừa, nó đang tìm gì đó.'], ['toi', 'Đây là một cái mai cũ bị bỏ lại. Có lẽ nó lớn quá nên chui vào không vừa nữa.'], ['toi', 'Hòn nào nó cũng thử chui vào trước rồi mới đập. Nó đang kiếm chỗ ở.']],
       met: ['cua', 'CHẬT! CHẬT! TRÁNH RA!'], shut: ['toi', 'Nó kéo đá bít cửa, giống con ốc đóng nắp.'], low: ['cua', 'Hòn nào cũng chật…'],
       down: [['toi', 'Cái mai nứt ra một đường. Con cua cựa thử, rồi nằm yên.'], ['cua', 'Nứt rồi. …Rộng hơn thật.']],
-      ask: ['rua', 'Miếng mai rơi ra kia đẹp thật. {Cậu|Mấy cậu} đem về cho ta, hay vá lại cho nó ở?', [{t: 'Vá lại cho nó', s: 'Cụ Rùa không có mai để treo'}, {t: 'Đem mai về', s: 'Đúng thứ Cụ Rùa xin'}]],
+      ask: ['rua', 'Miếng mai rớt ra kia đẹp thật. {Cậu|Mấy cậu} đem nó về cho ta, hay vá lại cho con cua ở?', [{t: 'Vá lại cho nó', s: 'Cụ Rùa không có mai để treo'}, {t: 'Đem mai về', s: 'Đúng thứ Cụ Rùa xin'}]],
       ends: [['Cua vá xong mai thì ngừng đập đá. Nó lăn về cho Cụ Rùa một hòn thật phẳng. Sáng nào hai bên cũng ra đó phơi nắng.', 'va'], ['Cụ Rùa treo miếng mai lên quầy, rồi chiều nào cũng gánh ra đầm một hòn đá rỗng ruột. Có người hỏi, cụ nói là đi dạo.', 'mai']]
     },
     lo: {
-      open: [['tho', 'Thầy dạy tôi câu đầu tiên: rèn xong phải tắt lò. Ba năm nay thầy không tắt.', 'Đưa ông về được thì đưa. Không được thì làm cho ông nguội lại giùm tôi.']],
-      clues: [['toi', 'Một cây búa bỏ giữa đường, cán cháy đen.'], ['toi', 'Cát chảy thành kính, in nguyên dấu chân. Ông vừa qua đây đêm qua.'], ['toi', 'Dấu chân lần nào cũng dừng cách chỗ có nước ba bước. Ông sợ nước.']],
+      open: [['tho', 'Thầy dạy tôi câu đầu tiên: rèn xong phải tắt lò. Ba năm nay thầy không tắt.', 'Đưa thầy về được thì tốt. Không được thì {bạn|mấy bạn} làm cho thầy nguội lại giùm tôi.']],
+      clues: [['toi', 'Có một cây búa bị bỏ giữa đường, cái cán cháy đen rồi.'], ['toi', 'Cát ở đây chảy thành kính, còn in nguyên dấu chân. Chắc đêm qua ông ấy có đi ngang đây.'], ['toi', 'Lần nào dấu chân cũng dừng cách chỗ có nước ba bước. Hình như ông ấy sợ nước.']],
       met: ['lo', 'NÓNG QUÁ! AI TẮT GIÙM ĐI!'], shut: ['toi', 'Cát ở lối vào chảy thành kính rồi. Ông nguội xuống thì mới ra được.'], low: ['lo', 'Con nhỏ học trò… nó dặn mang theo nước phải không…'],
       back: ['phu', 'ban', 'Bốn sợi xích đó tụi mình kéo rồi. Đúng là một người mở không nổi.'],
-      down: [['lo', 'Mát rồi. Ba năm nay mới thấy mát.', 'Phủ Bá Hộ đặt bốn sợi xích, trả công bằng cái lò. Rèn xong tắt không được, nó cứ bắt ta rèn tiếp.']],
-      ask: ['tho', 'Hỏi thầy giùm tôi: về xưởng, hay ở lại?', [{t: 'Đưa ông về Hội', s: 'Xưởng sẽ có hai thợ'}, {t: 'Để ông ngồi lại bên giếng', s: 'Ông cần yên một thời gian'}]],
+      down: [['lo', 'Ta thấy mát rồi. Ba năm nay ta mới được mát như vậy.', 'Phủ Bá Hộ đặt bốn sợi xích, trả công bằng cái lò. Rèn xong tắt không được, nó cứ bắt ta rèn tiếp.']],
+      ask: ['tho', '{Bạn|Mấy bạn} hỏi thầy giùm tôi đi. Thầy muốn về xưởng, hay muốn ở lại đó?', [{t: 'Đưa ông về Hội', s: 'Xưởng sẽ có hai thợ'}, {t: 'Để ông ngồi lại bên giếng', s: 'Ông cần yên một thời gian'}]],
       ends: [['Xưởng giờ có hai cái búa. Sáng nào hai thầy trò cũng cãi nhau về cách nhóm lò. Tối nào lò cũng tắt đúng giờ.', 've'], ['Ông ở lại bên giếng, chỉ rèn một thứ: cái gàu múc nước. Ông gửi về cho học trò, kèm hai chữ: “Mát rồi.”', 'gieng']]
     },
     nghe: {
@@ -60,7 +60,7 @@
     },
     tuong: {
       open: [['chu', 'Đoàn buôn sợ, không ai dám hỏi. Tôi thấy ông ấy chỉ đi vòng quanh, chưa đụng tới ai.', 'Tôi có gói cơm nắm. Xong việc mà ông ấy chịu ngồi xuống thì đưa giùm.']],
-      clues: [['toi', 'Đường quanh đền mòn thành rãnh. Ông đi vòng này cả ngàn năm rồi.'], ['toi', 'Trước thềm có chén trà sen mới rót. Vẫn có người tới thăm ông.'], ['toi', 'Kẽ gạch dưới thềm có gió thổi lên. Bên dưới sâu lắm.']],
+      clues: [['toi', 'Đường quanh đền mòn thành rãnh luôn rồi. Có lẽ ông ấy đi vòng này cả ngàn năm nay.'], ['toi', 'Trước thềm có chén trà sen mới rót. Vậy là vẫn có người tới thăm ông ấy.'], ['toi', 'Có gió thổi lên từ kẽ gạch dưới thềm. Hình như bên dưới sâu lắm.']],
       met: ['tuong', 'Dừng bước. Dưới này không có gì cho người sống.'], shut: ['tuong', 'Đóng cổng đền. Không để thứ ở dưới theo ai ra ngoài.'], low: ['tuong', 'Nếu ta ngã… ai gác?'],
       back: ['ham', 'ban', 'Người đó không ngủ quên đâu. Tụi mình đọc nhật ký của người đó rồi.'],
       down: [['tuong', 'Được. {Ngươi|Các ngươi} đủ sức nghe chuyện này.', 'Ta không canh mộ. Ta canh thứ ở dưới, không cho nó lên.', 'Có người xuống gác thay, ta mới ra được tới đây. Lâu quá rồi, ta sợ người đó ngủ quên.']],

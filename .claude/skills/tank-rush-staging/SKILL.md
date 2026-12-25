@@ -42,6 +42,8 @@ Cả đội cùng một dấu chỉ hợp cho khoảnh khắc đầu. Sau đó m
 - Có mục tiêu mới thì chờ người chơi đọc xong rồi đồng hồ mới chạy. Báo động cũng vậy: thế giới dừng, nói ai tới, để làm gì, mình làm được gì; **rồi** mới đếm giây.
 - Trước khi vào đoạn có đồng hồ, cho một quãng đi dạo không ai giục.
 
+**Ai đang nói thì người đó phải ở trong hình.** Trước mỗi câu của người trong truyện, hỏi: người đó đang đứng ở phòng nào, có ai che không, máy quay (`t.v.look`) có đang nhìn tới không. Nói về bức tường thì máy quay phải thấy bức tường. Câu "mọi người lại đây" thì mọi người phải đi lại thật (cảnh chụp hình cuối Chuyến Bay 07).
+
 ## 5. Chụp lại mọi câu
 
 ```bash

@@ -33,7 +33,7 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 | `tale.js` | Khung kể chuyện: `say`, `ask`, `bark`, `goal`, `put`, `use`, `together`, `folk`, `walk`, `bar`. Không có màn hình |
 | `saga.js` | Truyện dài nhiều phần: mí mắt, vật chứng, manh mối, sổ tay, đổi cấp, sang phần sau |
 | `flight.js`, `flight-art.js` | Chuyến Bay 07 (việc `dao`), phần 1–4: ba bản đồ, trùm Người Soát Vé, hình |
-| `explore.js`, `explore-art.js`, `hotel.js`, `landing.js` | Khu nhiều phòng để tự khám phá và Chuyến Bay 07 phần 5–7. Đọc skill `tank-rush-explore` |
+| `explore.js`, `explore-art.js`, `hotel.js`, `landing.js` | Khu nhiều phòng để tự khám phá và Chuyến Bay 07 phần 5–8. Đọc skill `tank-rush-explore` |
 | `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
 | `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
 | `hunt.js` | Đi săn: quái ngủ, đi bầy, dấu vết dẫn tới ổ trùm. Luật sàn đấu khoá kín cho mọi chuyến (mục 5c) |

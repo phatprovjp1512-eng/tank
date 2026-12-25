@@ -141,27 +141,27 @@
   };
   const TALK = {
     chu: ['Ghế nào cũng ngồi được, trừ ghế của con mèo.', 'Đi đông thì dễ hơn. Ai gục thì đứng cạnh kéo dậy.', 'Vệt đỏ dưới đất là chỗ sắp trúng đòn. Thấy là bước ra.', 'Trùm có thanh Thế màu vàng dưới thanh máu. Đánh vỡ thanh đó là nó nằm một lúc.',
-      'Đánh lẻ tẻ thì Thế nó hồi. Dồn một lúc mới vỡ.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.'],
-    bep: ['Trà đặc thì Q hồi nhanh, đổi lại không có giáp.', 'Không ăn cũng đi được. Chẳng được gì, chẳng mất gì.', 'Bánh mì kẹp xu thì cắn từ từ. Có người mẻ răng rồi.'],
-    tho: ['Vũ khí cùn thì mua Đá Mài của Cụ Rùa dưới hầm. Một cục mài đủ cho cả đội.', 'Lùi ra ba giây không trúng đòn thì giáp tự hồi. Đừng cố đứng lại.', 'Bọ Giáp chỉ cứng đằng trước. Vòng ra sau lưng mà đánh.'],
-    thu: ['Vịt quen đi hàng một. Có một con nó cũng đi hàng một.', 'Cóc kêu là trời sắp mưa. Dưới hầm nó vẫn kêu.', 'Hạ Vua Nhớt vài lần là có con nhớt nhỏ đi theo về.'],
+      'Đánh lẻ tẻ thì thanh Thế của nó tự hồi lại. Phải dồn đánh một lúc mới vỡ được.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.'],
+    bep: ['Trà đặc thì Q hồi nhanh, đổi lại không có giáp.', 'Không ăn thì bạn vẫn đi được. Có điều chẳng được thêm gì, mà cũng chẳng mất gì.', 'Bánh mì kẹp xu thì cắn từ từ. Có người mẻ răng rồi.'],
+    tho: ['Vũ khí cùn thì mua Đá Mài của Cụ Rùa dưới hầm. Một cục mài đủ cho cả đội.', 'Bạn lùi ra ba giây mà không trúng đòn thì giáp tự hồi. Đau quá thì đừng cố đứng lại.', 'Bọ Giáp chỉ cứng đằng trước. Vòng ra sau lưng mà đánh.'],
+    thu: ['Vịt quen đi theo hàng một. Lúc chỉ có một con, nó cũng đi thẳng y như vậy.', 'Cóc kêu là trời sắp mưa. Vậy mà ở dưới hầm nó cũng kêu hoài, em không hiểu sao.', 'Hạ Vua Nhớt vài lần là có con nhớt nhỏ đi theo về.'],
     khach: ['Cho tôi hỏi đường ra chợ.', 'Ở đây có cơm, có chỗ ngủ. Tôi chưa tính đi tiếp.'],
     rua: ['Mua cái đèn lồng đi. Quán tối, ta đếm tiền không rõ.', 'Cứ lựa cho kỹ. Ta tám trăm tuổi rồi, không vội.'],
     // The heroes who stay behind: one line on how they fight, the others are just them.
-    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi kia bắn y hệt tôi. Hỏi cô ấy thì cô ấy nói ngược lại.', 'Súng tôi lau xong rồi. Có việc thì gọi.'],
-    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Anh ngồi bàn trà bắn y hệt tôi. Anh ấy học của tôi.', 'Dưới hầm lạnh lắm. Tôi sưởi trước cho ấm tay.'],
-    hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến tôi mang ba cây. Cây thứ tư để phòng gãy.', 'Bấm Q để bay lên, chọn chỗ đáp, rồi bấm Q nữa để đâm xuống.'],
+    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi kia bắn y hệt tôi. Mà cô ấy lại nói là tôi bắt chước cô ấy.', 'Súng tôi lau xong rồi. Có việc thì gọi.'],
+    green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Người ngồi bàn trà bắn y hệt tôi. Chắc là lén học theo tôi đó.', 'Dưới hầm lạnh lắm. Tôi sưởi trước cho ấm tay.'],
+    hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến tôi mang ba cây lao, thêm một cây nữa để phòng gãy.', 'Bấm Q để bay lên, chọn chỗ đáp, rồi bấm Q lần nữa để đâm xuống.'],
     engineer: ['Lúc lái drone tôi phải đứng yên. Có người che thì đỡ.', 'Đừng sờ vào nó, cánh quạt còn nóng.', 'Bốn quả một băng, chạm là nổ. Quái đứng chùm thì trúng hết.'],
     blade: ['Nhát thứ ba xoay một vòng, đạn bay tới cũng rơi.', 'Cái cọc này là cái thứ mười một trong tháng.', 'Chém sau lưng đau hơn. Lướt qua nó rồi hãy chém.'],
     puppeteer: ['Chưa gọi rối thì tôi né. Gọi rối ra rồi mới đánh.', 'Con này tôi tự gọt. Riêng cái mặt gọt lại bốn lần.', 'Dây rối tôi móc trên trần. Đi ngang nhớ cúi đầu.'],
     knight: ['Giơ khiên hứng đạn đi. Hứng càng nhiều, lúc nổ càng to.', 'Cửa này tôi gác. Đi thì báo một tiếng, về cũng báo một tiếng.', 'Hai nhát đầu chém ngang. Nhát thứ ba bay thẳng, xa nhất.'],
-    chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng chờ hết giờ, bấm Q ném luôn.', 'Ném trượt cũng chưa sao. Lúc bay về nó cắt thêm một lượt.', 'Vết xước trên sàn là của tôi. Bà Hai biết rồi.']
+    chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng chờ hết giờ, bấm Q ném luôn.', 'Ném trượt cũng chưa sao. Lúc bay về nó cắt thêm một lượt.', 'Mấy vết xước trên sàn là do tôi tập ném vòng. Tôi xin lỗi Bà Hai rồi.']
   };
   // Asked to come along, and sent back to the corner.
   const JOIN = {
-    knight: 'Được. Tôi đi trước, mấy người đi sau khiên.', red: 'Súng vừa lau xong. Đi thôi.', green: 'Đi. Ngồi sưởi từ sáng tới giờ rồi.',
-    chakram: 'Đi. Lúc vòng bay về nhớ cúi đầu.', hunter: 'Được. Để tôi lấy ba cây lao.', blade: 'Đi luôn. Cái cọc này mai chém tiếp.',
-    engineer: 'Chờ tôi gắn pin cho drone. Rồi, đi.', puppeteer: 'Để tôi cuốn dây rối lại. Đi được rồi.'
+    knight: 'Được. Tôi đi trước, mấy người đi sau khiên.', red: 'Súng vừa lau xong. Đi thôi.', green: 'Đi thôi. Tôi ngồi sưởi từ sáng tới giờ, chán lắm rồi.',
+    chakram: 'Được, tôi đi với bạn. Lúc vòng bay về thì nhớ cúi đầu.', hunter: 'Được, chờ tôi lấy ba cây lao đã.', blade: 'Đi luôn. Cái cọc này để mai tôi chém tiếp.',
+    engineer: 'Chờ tôi gắn pin cho drone chút. Xong rồi, mình đi.', puppeteer: 'Để tôi cuốn dây rối lại. Đi được rồi.'
   }, STAY = ['Vậy tôi về chỗ. Cần thì gọi.', 'Được. Tôi về làm tiếp việc đang dở.', 'Được. Chuyến sau cần thì gọi.'];
   const MISSING = {bep: 'Bếp lạnh, nồi úp từ lâu. Bác Bếp còn kẹt đâu đó dưới hầm.', tho: 'Búa nằm yên trên đe. Cô Thợ Rèn chưa về.', thu: 'Rơm còn mới mà chuồng trống. Thằng Bé Chăn Thú đi tìm chúng, chưa thấy về.'};
   // {text, id}: id is '' for small talk. `turn` picks the small talk.

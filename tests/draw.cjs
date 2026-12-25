@@ -78,6 +78,14 @@ async function tales(browser, job) {
       const p = s.players[0]; n++; s.events = [{id: ++serial, type, x: p.x + 20, y: p.y, player, item}]; a.lastId = serial - 1;
       const err = __try(() => { __draw(1 / 60); s.events = []; for (let k = 0; k < 6; k++) __draw(k < 3 ? .045 : .2); }); if (err) errs.push(type + ' (' + player + ', ' + item + '): ' + err);
     }
+    // The longest thing anybody may say (125 letters) over a head: it is there to its last word.
+    if (s.tale) {
+      const long = 'Trên đá có mấy trăm cái vạch. Hình như ông Lâm đếm từng đêm, rồi có lúc ông ấy bỏ không đếm nữa vì mỏi tay quá rồi.', got = [], put = a.ctx.fillText, p = s.players[0]; s.tale.pops = [{i: 0, text: long, n: 9e6, t: 9}]; s.tale.look = null; s.tale.lids = 0; s.tale.scare = ''; s.phase = 'play'; p.alive = true;
+      a.ctx.fillText = function (q, ...o) { got.push(q); return put.call(this, q, ...o); }; for (let k = 0; k < 40; k++) __draw(.05); a.ctx.fillText = put; if (!got.some(q => q.endsWith('quá rồi.'))) errs.push('a long line over a head is cut off: ' + (got.filter(q => long.includes(q) && q.length > 9).pop() || 'nothing drawn'));
+      // The box with the job hangs far down (a small phone): the words keep clear of it, and of the face of whoever says them.
+      const hud = a.taleHud; a.taleHud = function () { this.goalEnd = (p.y - 100 - this.camY) * this.zoom / this.ui; }; for (let k = 0; k < 4; k++) __draw(.05); const o = a.popRects[0], lid = a.camY + a.goalEnd * a.ui / a.zoom; a.taleHud = hud;
+      if (!o || o.y < lid - 4 || o.y < p.y - 30 && o.y + o.h > p.y - 40) errs.push('a line over a head lies under the box with the job, or on the face: ' + JSON.stringify([o, lid, p.y]));
+    }
     return {n, errs: errs.slice(0, 12)};
   }, TALES);
   out.errs.forEach(v => bad('tales ' + job + ': ' + v)); await page.close(); return 'tales ' + job + ' ' + out.n;

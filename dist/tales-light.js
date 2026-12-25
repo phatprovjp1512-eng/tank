@@ -56,7 +56,7 @@
       else if (n === 1) {
         t.bark('toi', 'Gói trà đây, mà bị bầy nhớt vây rồi.'); t.goal('Giành lại gói trà từ lũ nhớt', at);
         yield* t.fight(['nhot', 'nhot', 'nhot', 'nam', 'nhot'], at, {lo: 60, hi: 190});
-        d.e.emit('go', at, 0, shout); t.bark('toi', 'Gói trà chưa rách. Hơi dính nhớt.');
+        d.e.emit('go', at, 0, shout); t.bark('toi', 'Gói trà chưa bị rách, chỉ hơi dính nhớt thôi.');
       } else {
         d.e.emit('go', at, 0, shout);
         yield* t.say('toi', 'Có cái bao mà không có kính. Trong bao kẹp một tờ giấy.');
@@ -71,12 +71,12 @@
     }
     const home = {x: P.rua.x + 10, y: P.rua.y + 60};
     t.goal('Mang đồ về cho Cụ Rùa', home); yield* t.arrive(home, 170);
-    yield* t.say('rua', 'Gậy đủ, trà đủ. Còn cặp kính đâu? Không có nó ta chẳng thấy gì.');
+    yield* t.say('rua', 'Cây gậy có rồi, gói trà cũng có rồi. Còn cặp kính của ta đâu? Không có nó ta chẳng thấy gì.');
     const k = yield* t.ask('toi', 'Cặp kính đang nằm trên trán Cụ Rùa.', [{t: 'Nói thật: “Kính ở trên trán cụ”', s: 'Cụ sẽ hơi quê'}, {t: 'Lén lấy xuống, coi như vừa tìm ra', s: 'Cụ khỏi quê'}]);
     rua.act = 'vui';
-    if (k === 0) yield* t.say('rua', 'Trên trán ta? …Ờ. Đúng là có đây.', 'Ta còn viết giấy dặn mình nữa mà vẫn quên. Chuyện này đừng kể ai nghe.');
+    if (k === 0) yield* t.say('rua', 'Trên trán ta hả? Để ta sờ thử… Ờ, đúng là nó ở đây thật.', 'Ta còn viết giấy dặn mình nữa mà vẫn quên. Chuyện này đừng kể ai nghe.');
     else yield* t.say('rua', 'Tìm ra rồi à? Chắc ta làm rớt xuống hồ. {Cậu|Mấy cậu} lặn giỏi thật.');
-    yield* t.say('rua', t.many > 1 ? 'Đeo vào thấy rõ rồi. {N} người, đủ cả. Còn bầy nhớt sau lưng là đi chung với mấy cậu à?' : 'Đeo vào thấy rõ rồi. Còn bầy nhớt sau lưng là đi chung với cậu à?'); rua.act = 'dung';
+    yield* t.say('rua', t.many > 1 ? 'Đeo vào thấy rõ rồi. {N} người vẫn đủ cả. Còn bầy nhớt sau lưng là đi chung với mấy cậu à?' : 'Đeo vào thấy rõ rồi. Còn bầy nhớt sau lưng là đi chung với cậu à?'); rua.act = 'dung';
     if (k === 0) { d.bite(rua, {dmg: 26, every: 1, reach: 76, range: 380, speed: 120}); t.bark('rua', 'Đưa ta cây gậy.'); }
     const w = d.wave(['nhot', 'nhot', 'nam', 'nhot', 'nam', 'doi', 'nhot'], home, {lo: 170, hi: 320, gap: 0.16});
     yield* t.count(k === 0 ? 'Cùng Cụ Rùa đuổi bầy nhớt' : 'Đuổi bầy nhớt đi', w, home); rua.act = 'vui';
@@ -133,9 +133,9 @@
     yield* t.until(() => t.near(P.ong, 150));
     carry = false; for (const q of warmers) t.drop(q); hot = heat > 0.55; const warm = heat > 0.2; t.unbar(bar); Object.assign(bowl, {x: P.ong.x + 58, y: P.ong.y + 14, up: 20, table: 1});
     d.rest({x: P.san.x, y: P.san.y + 40}, 'Mũi Gió'); d.heal(0.5); ong.act = 'vui';
-    yield* t.say('ong', hot ? 'Còn bốc khói à? Bốn mươi năm nay ta toàn ăn phở nguội.' : warm ? 'Còn ấm. Vậy là đi nhanh lắm rồi.' : 'Nguội rồi. Không sao, ta ăn quen phở nguội.');
+    yield* t.say('ong', hot ? 'Còn bốc khói à? Bốn mươi năm nay ta toàn ăn phở nguội.' : warm ? 'Tô phở vẫn còn ấm. Đường xa vậy mà {cậu|mấy cậu} đi nhanh thật.' : 'Phở nguội rồi. Không sao đâu, bốn mươi năm nay ta ăn quen phở nguội.');
     t.earn(hot ? 'Phở còn bốc khói' : warm ? 'Phở còn âm ấm' : 'Phở nguội, ông vẫn khen ngon', hot ? 10 : warm ? 5 : 1); ong.act = 'dung';
-    yield* t.say('ong', 'Khoan ăn đã. Đèn tắt từ chiều, ngoài kia còn thuyền chưa về.', 'Đèn tắt là hải tặc mò tới. {Cậu|Mấy cậu} giữ sân, để ta thắp lại.');
+    yield* t.say('ong', 'Mà chưa ăn được đâu. Đèn biển bị tắt từ chiều tới giờ, ngoài kia còn thuyền chưa về.', 'Đèn tắt là hải tặc mò tới. {Cậu|Mấy cậu} giữ sân, để ta thắp lại.');
     // The yard, until the lamp is lit.
     ong.act = 'lam'; let lit = 0; const yard = {x: P.san.x, y: P.san.y, guard: 420}, near = () => d.standing().some(h => gap(h, yard) < 560), lamp = t.bar('THẮP ĐÈN', () => lit, '#ffe27a'), WAVES = [[0, ['haitac', 'haitac', 'haitac']], [9, ['haisung', 'haitac', 'haipao']], [19, ['haitac', 'haisung', 'haitac', 'haitac']]], sent = [];
     t.goal('Giữ sân cho ông Sáu thắp đèn', yard);
@@ -147,7 +147,7 @@
     yield* t.say('ong', 'Ba đốm sáng ngoài kia là thuyền đang về. Cảm ơn {cậu|mấy cậu}.');
     yield* t.say('ong', t.past('dao') === 'that' ? 'Hôm rồi có chiếc thuyền nhỏ ra khỏi sương, đi về năm chuyến, nhắm đúng đèn của ta. Ta chờ bảy năm rồi.' : 'Bảy năm trước có chiếc máy bay vào vùng sương đằng kia, không thấy ra. Đêm nào ta cũng quét đèn qua đó một vòng.');
     const k = yield* t.ask('ong', 'Tô này nhiều, một mình ta ăn không hết. Ở lại ăn với ta không?', [{t: 'Ngồi xuống ăn chung', s: 'Lâu rồi ông mới có người ăn cùng'}, {t: '“Ông ăn đi, {con|tụi con} còn phải về”', s: 'Ông gói cho chút quà đi đường'}]);
-    if (k === 0) { yield* t.say('ong', 'Để ta lấy thêm {đôi đũa|' + t.so(t.many) + ' đôi đũa}. Đũa trong tủ lâu không dùng, chờ ta rửa lại.'); d.heal(1); } else { yield* t.say('ong', 'Ừ, đường xa. Cầm theo gói này, thuyền về hay cho ta.'); t.earn('Quà của ông Sáu', 6); }
+    if (k === 0) { yield* t.say('ong', 'Để ta lấy thêm {đôi đũa|' + t.so(t.many) + ' đôi đũa}. Đũa trong tủ lâu không dùng, chờ ta rửa lại.'); d.heal(1); } else { yield* t.say('ong', 'Ừ, đường về còn xa. Cầm gói này theo đi, mấy người đi thuyền về hay cho ta.'); t.earn('Quà của ông Sáu', 6); }
     t.home({x: P.san.x - 90, y: P.san.y + 70}, k === 0 ? '{Hai người|Cả đám} ăn chung một tô, {ngồi|mỗi người được hai đũa, ngồi} nhìn ba chiếc thuyền cập bến. Ông Sáu rửa tô, bỏ vào đó một con ốc biển.' : 'Đi tới cổng quay lại nhìn, đèn vẫn quét đều. Ông Sáu ngồi ăn bên cửa sổ, mắt vẫn nhìn ra biển.', k === 0 ? 'an' : 've');
   };
 

@@ -2,7 +2,7 @@
 // out just when they should sit, rush past every line, or leave in the middle; and only then somebody plays properly.
 // Fails when the story can no longer be finished, when nobody is told what to do, when it stays dark, when somebody
 // stands inside a wall or nowhere, and when a line has a hole in it.
-//   node tests/monkey.cjs                    Chuyến Bay 07, all seven parts, every manner, 1 and 2 people (about two minutes, four at a time)
+//   node tests/monkey.cjs                    Chuyến Bay 07, all eight parts, every manner, 1 and 2 people (about two minutes, four at a time)
 //   node tests/monkey.cjs dao:2 kinh vit     these; dao:2 is one part of it. LOI=lang,dung MANY=1,3,8 SEEDS=3 FREE=200 (seconds of nonsense) V=1 (all goals)
 'use strict';
 const {spawn} = require('child_process'), path = require('path');

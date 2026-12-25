@@ -1,22 +1,23 @@
 # Chuyến Bay 07, nửa sau: Khách Sạn Mây Lành
 
-Đọc sau `chuyen-bay-07.md`. Bốn phần đầu kể xong trong khoảng nửa tiếng và **tưởng là hết**: thuyền chở đủ người về, cổng mở ra. Từ đây là ba phần nữa. Mục tiêu của cả việc: một người chơi lần đầu mất 2–3 tiếng.
+Đọc sau `chuyen-bay-07.md`. Bốn phần đầu kể xong trong khoảng nửa tiếng và **tưởng là hết**: thuyền chở đủ người về, cổng mở ra. Từ đây là bốn phần nữa. Mục tiêu của cả việc: một người chơi lần đầu mất 2–3 tiếng.
 
-Đã làm xong cả ba phần (25/12/2026). Mã: `dist/hotel.js` (phần 5), `dist/landing.js` (phần 6, 7), khung `dist/explore.js`. Cách làm: skill `tank-rush-long-mystery` và `tank-rush-explore`.
+Đã làm xong cả bốn phần (25/12/2026). Mã: `dist/hotel.js` (phần 5), `dist/landing.js` (phần 6, 7, 8), khung `dist/explore.js`. Cách làm: skill `tank-rush-long-mystery` và `tank-rush-explore`.
 
 | Phần | Nơi | Người chơi hỏi gì suốt phần đó | Phút, chơi thường (ước lượng) |
 | --- | --- | --- | --- |
-| 1–4 | phòng 4, máy bay, đảo, tháp loa | Ai đếm mình? Ai là người dư? | 34 |
-| 5 | cả khách sạn, hai lớp thời gian | Ai đang cầm đèn ngoài hành lang? Sao ngày chưa hết? | 83 |
-| 6 | hòn đảo của bảy năm sau, chín khu | Mọi người chết hết rồi sao? | 36 |
-| 7 | chuyến bay cuối | Lần này có hạ cánh được không? | 12 |
+| 1–4 | phòng 4, máy bay, đảo, tháp loa | Ai đếm mình? Ai là người dư? | 36 |
+| 5 | cả khách sạn, hai lớp thời gian | Ai đang cầm đèn ngoài hành lang? Sao ngày chưa hết? | 86 |
+| 6 | hòn đảo của bảy năm sau, chín khu | Mọi người chết hết rồi sao? | 39 |
+| 7 | khách sạn, buổi sáng cuối cùng | Làm sao gọi mọi người dậy và nói thật với họ? | 23 |
+| 8 | chuyến bay cuối | Lần này có hạ cánh được không? | 13 |
 
-Cộng lại khoảng 2 giờ 45 phút; chơi vội 1 giờ 40, xem kỹ gần 4 giờ. Số này do `gio-choi.cjs` tính (bot đi thật, cộng phần đọc và tìm theo giả định), chưa đo với người thật.
+Cộng lại khoảng 3 giờ 15 phút; chơi vội 2 giờ, xem kỹ hơn 4 giờ rưỡi. Số này do `gio-choi.cjs` tính (bot đi thật, cộng phần đọc và tìm theo giả định), chưa đo với người thật.
 
 ## 1. Sự thật (không ai nói ra cho tới khi có bằng chứng)
 
-1. **Cơ trưởng Lâm** lái chuyến 07. Hãng bay nợ, thuê thả cái thùng để lấy tiền bảo hiểm; tiền mặt là bạc của Phủ Bá Hộ. Ông nhận làm vì tưởng máy bay chỉ có hàng, tới sáng mới biết có hai mươi khách. Ông gỡ được một chuyện: đổi cho ai cũng có dù.
-2. Hai mươi người "trúng thưởng" không ai trúng gì. Ai cũng biết một mẩu của chuyện này nên mới bị mời: Tín (ghế 12) giữ hồ sơ bảo hiểm, Bảy (ghế 14) thợ máy không chịu ký, Thu (ghế 17) nhà báo, Quý (ghế 19) bán tinh dầu hoa sữa, Phát (ghế 20) chụp được cái thùng.
+1. **Cơ trưởng Lâm** lái chuyến 07. Hãng bay nợ, thuê thả cái thùng để lấy tiền bảo hiểm; tiền mặt là bạc của Phủ Bá Hộ. Ông vay Phủ ba trăm đồng bạc mua thuốc cho vợ (má của Na); vợ mất lúc Na ba tuổi mà nợ vẫn còn, và Phủ hứa bay xong chuyến này thì xoá nợ. Ông nhận làm vì tưởng máy bay chỉ có hàng. **Đêm trước ngày bay** ông mới biết có hai mươi khách, và nửa đêm đó ông tới xin chú Bảy đủ hai mươi cái dù. Ông tự nhủ có dù thì không ai chết, rồi vẫn cất cánh.
+2. Hai mươi người "trúng thưởng" không ai trúng gì. Ai cũng biết một mẩu của chuyện này nên mới bị mời: Tín (ghế 12) giữ hồ sơ bảo hiểm và là người viết dòng “Hãy cẩn thận với hắn” sau tờ phiếu góp ý (nước chanh, gặp khăn ấm thì hiện; “hắn” là người cầm đèn), Bảy (ghế 14) thợ máy không chịu ký, Thu (ghế 17) nhà báo, Quý (ghế 19) bán tinh dầu hoa sữa, Phát (ghế 20) chụp được cái thùng.
 3. Ghế 9 và 10 là vé của hai vợ chồng kế toán họ Lê. Họ bán lại vé. Người cầm vé đó là **Bé Na và Bà Ngoại**: con gái và mẹ vợ của ông Lâm. Hai bà cháu đi để làm ông bất ngờ. Na trốn dưới khăn bàn "để hù ba".
 4. 17:30 ông nhảy dù trước, đưa Sáo tờ giấy, dặn **thấy dù bung mới đọc**, rồi chèo thuyền đi. Tới nửa đường, 17:50, ông thò tay vào túi áo và gặp một bức tranh sáp màu: "Tặng ba. Con ngồi ghế 9". Ông quay lại. 18:06 máy bay nổ trên trời. Ông chỉ tìm được cái ba lô cháy của Na.
 5. Cả hai mươi người đã nhảy kịp. Ông không biết, vì lúc đó ông đang úp mặt vào khoang thuyền.
@@ -49,6 +50,7 @@ Lúc nào cũng có ít nhất ba câu đang mở. Trả lời câu nào thì c�
 | camden | Người Soát Vé nằm đây, vậy ai cầm đèn ngoài kia? | đèn dưới khe cửa | ảnh rửa ra | Cơ trưởng Lâm |
 | so1 | Nhân viên số 1 là ai? | bảng trực | ảnh rửa ra | cũng ông ấy |
 | phong6 | Bảng chìa khoá có móc số 6. Phòng 6 ở đâu? | bảng chìa | sau giấy dán tường | cạnh Lối Ra |
+| dan | Ai viết dòng “Hãy cẩn thận với hắn”? | thức dậy | giường của Tín | Tín. “Hắn” là người cầm đèn |
 | dungday | Uống trà rồi thì gọi dậy bằng cách nào? | phòng 3 | nhật ký của Tín | mùi quen |
 | trung | Hai mươi người này trúng thưởng thiệt không? | danh sách | Thu, két sắt | được chọn vì biết chuyện |
 | na | Bé Na trốn ai? | giường trống | Na kể | trốn để hù ba |
@@ -129,7 +131,23 @@ gặp ông Lâm ← cửa nhà chứa ← cưa xích (lưỡi cưa ← thuyền 
 
 Đưa sai thì phải gỡ thêm mấy cái dù rớt từ trần rồi đưa lại. Cái tay quay ông tìm bảy năm nằm trong túi chú Bảy, cách phòng ông mười bước: ông không hỏi ai một câu, vì chính ông viết nội quy *không gọi khách dậy*.
 
-## 7b. Phần 7: Hạ Cánh
+## 7a. Phần 7: Buổi Sáng Cuối Cùng
+
+Vì sao có phần này: trước đó ông Lâm vừa được khuyên giải ở nhà chứa thì đã ngồi vào ghế lái, và hai mươi khách tự nhiên ai cũng biết chuyện. Người gây ra chuyện chưa nói thật với ai, khách chưa được chọn. Phần này cho ông trả món đó, và cho người chơi thấy khách sạn bị làm ngược lại từng thứ một.
+
+| Bước | Làm gì | Ngược lại với |
+| --- | --- | --- |
+| 1 | Bảy giờ sáng, loa im. Đem chai dầu gió gọi Bà Ngoại; ông Lâm đứng ngoài cửa, rồi vào gặp má vợ. Bà hỏi “con ăn gì chưa?” | mỗi sáng ông đem giấu chai dầu |
+| 2 | Tìm gạo, hành tím, mỡ; đổ nồi trà hoa sữa, nấu cháo hành (mùi mà nhà nào cũng có) | mỗi sáng ông nấu trà trong nồi đó |
+| 3 | Mở van cho mùi cháo đi theo ống đồng vào từng phòng | mỗi đêm ống đó dẫn hoa sữa |
+| 4 | Người Soát Vé không tỉnh vì mùi. Nói vào tai ông: “Thiếu một” | ông ngủ được vì đếm đủ |
+| 5 | Phòng ăn: ông Lâm bỏ mũ, khai hết. Khách đòi ở lại; đưa **tấm vé có Điều 8** cho họ xem. Họ tự chọn lên máy bay | bảy năm không ai được hỏi |
+| 6 | Bé Na trong thang đồ ăn: để cho con bé hù ba | nội quy “gặp con bé thì tránh đi” |
+| 7 | Đập bức tường có vẽ cánh cửa, đi bộ ra xe | mỗi sáng ông bế từng người ra xe |
+
+Trả lời sai ở bước 4, bước 5 thì có người nói vì sao sai rồi hỏi lại. Không ai tha cho ông Lâm ở đây: chú Bảy nói thẳng là chưa tha, cô Thu ghi lại để đăng báo.
+
+## 7b. Phần 8: Hạ Cánh
 
 Vào lại ngày 7 tháng 7 lần cuối, cùng chiếc 07 thật, ai cũng thức. Đồng hồ chạy thật từ 17:36.
 
@@ -138,6 +156,8 @@ Vào lại ngày 7 tháng 7 lần cuối, cùng chiếc 07 thật, ai cũng th�
 3. **Bánh xe kẹt**: chú Bảy chỉ, quay nửa vòng rồi đổi bên, bốn lần.
 4. **Thiếu một người**: Người Soát Vé đếm mười chín. Bé Na trốn trong xe đẩy để hù ba. Câu “Con lái. Ba ngồi kế.” thành thật.
 5. **18:06 bánh chạm đất, 18:07 đồng hồ chạy tiếp.** Ông Sáu Gác Đèn mở cửa. Người Soát Vé bấm “Tới nơi” cho từng tấm, kể cả tấm vẽ bằng sáp ghi “Tới: NHÀ”.
+
+Cuối cùng Phát kêu mọi người đứng dậy chụp chung một tấm: hai hàng, đủ mặt. (Tấm ảnh ở phòng số 4 cũng là hai mươi người đứng trước máy bay, mà mặt ai cũng bị bấm lỗ.)
 
 Người chơi thấy tận mắt: khách bắt tay mình thấy quen (đầu quên, tay nhớ), Thu có đủ bài báo, ông Lâm đem nộp 84 túi bạc và khai cả phần của mình.
 
@@ -153,8 +173,9 @@ Người chơi thấy tận mắt: khách bắt tay mình thấy quen (đầu qu
 | khoảng 18:20 | “Con tới đất rồi. Ba đâu rồi?”; Sáo đã tắt máy | băng |
 | 19:10 | hai mươi người trả dù, ký tên | bảng nhận dù |
 | đêm | uống trà, ngủ; ông Lâm lặn tìm, chỉ thấy cái ba lô | nhật ký phòng số 6 |
+| nửa đêm hôm trước | ông Lâm biết có khách, tới xin chú Bảy hai mươi cái dù | chú Bảy, ông Lâm |
 | 7:00 | Bé Na cười ngoài hành lang; ông Lâm bắt đầu trám vé | nhật ký phòng số 6 |
 
 ## 9. Chỗ nối với các việc khác
 
-Sổ chi trong két ghi *Phủ Bá Hộ, mỗi tháng một túi bạc*: 84 túi, ông Lâm không mở túi nào (nối `phu`). Đèn biển: `pho`. Thư mời của Sáo: phần 1. Mảnh giấy tím dời về cuối phần 7.
+Sổ chi trong két ghi *Phủ Bá Hộ, mỗi tháng một túi bạc*: 84 túi, ông Lâm không mở túi nào (nối `phu`). Đèn biển: `pho`. Thư mời của Sáo: phần 1. Mảnh giấy tím dời về cuối phần 8. Giấy nợ trong két: ba trăm đồng bạc, Phủ Bá Hộ.

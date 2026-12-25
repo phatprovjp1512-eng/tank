@@ -1252,6 +1252,14 @@ Anh chỉ cho chúng tôi từng giường. Ghế 14 là chú Bảy, thợ máy.
 
 – Kêu ai dậy được thì hỏi người đó. – Anh nói. – Tôi nghĩ mỗi người biết một mẩu.
 
+– Khoan đã. – Tôi nói. Tôi nhớ ra cái giường mình nằm, và dòng chữ hiện lên sau tờ phiếu. – *Hãy cẩn thận với hắn.* Anh viết phải không?
+
+– Phải. Viết bằng nước chanh. Giấy nguội thì không thấy gì, để gần khăn ấm chữ mới hiện lên. – Anh Tín nhìn tôi kỹ hơn. – Đêm nào tôi cũng nhét vào từng phòng, mà khách nào cũng uống trà ngủ hết. Bạn là người đầu tiên đọc được đó.
+
+– Hắn là người cầm đèn?
+
+– Là người cầm đèn. – Anh nói.
+
 Rồi anh nằm xuống, khép mắt lại, và bắt đầu ngáy, rất chuyên nghiệp.
 
 Phòng nhân viên nằm ở cuối hành lang, mở bằng tấm thẻ số 2. Hộp cơm trên bàn còn nóng. Trên tường có bảng phân công: số một, quản lý, đọc loa, đi tuần. Số hai, đếm khách, soát vé. Số ba, trông đài, nghỉ việc. Dòng số một không có tên. Bên dưới là một dãy móc treo chìa khoá, đánh số từ 1 tới 6.
@@ -1330,7 +1338,7 @@ Sáng nay nó đã quên bàn tay thò xuống nước. Quên con sóng. Nó l�
 
 ## Mùi ở nhà
 
-Mùi quen ở nhà thì gọi dậy được. Cho nên chiều hôm đó, bốn thợ săn có giấy phép của Hội đi loanh quanh một cái khách sạn ma, ôm theo gừng, giấm, dầu máy khâu và một con mực khô.
+Mùi quen ở nhà thì gọi dậy được. Cho nên chiều hôm đó, bốn thợ săn có giấy phép của Hội đi loanh quanh một cái khách sạn không có cửa ra, ôm theo gừng, giấm, dầu máy khâu và một con mực khô.
 
 Con mực không gọi được ai. Lao Thủ ăn.
 
@@ -1412,7 +1420,7 @@ Trong văn phòng ngoài sảnh có một cái két bốn số. Mẩu giấy tro
 
 Tôi vặn hai, một, không, bốn.
 
-Két mở. Trong đó có một chìa khoá mang số 6, một danh sách khách mời mà cạnh mỗi tên đều có một lý do, một cuốn sổ nhận bạc của Phủ Bá Hộ, tám mươi tư tháng, tám mươi tư túi, *không mở túi nào*. Và một tấm ảnh. Một người đàn ông cõng một đứa nhỏ trên vai. Đứa nhỏ cười hở cả lợi. Mặt người đàn ông bị cào nát bằng vật gì nhọn, chỉ còn cái mũ có đôi cánh.
+Két mở. Trong đó có một chìa khoá mang số 6, một danh sách khách mời mà cạnh mỗi tên đều có một lý do, một cuốn sổ nhận bạc của Phủ Bá Hộ, tám mươi tư tháng, tám mươi tư túi, *không mở túi nào*. Có một tờ giấy nợ, ba trăm đồng bạc, *mua thuốc cho vợ*, tên người vay bị bôi đen, và ở dưới cùng là một dòng đóng dấu đỏ: *Bay xong chuyến 07 thì xoá nợ*. Và một tấm ảnh. Một người đàn ông cõng một đứa nhỏ trên vai. Đứa nhỏ cười hở cả lợi. Mặt người đàn ông bị cào nát bằng vật gì nhọn, chỉ còn cái mũ có đôi cánh.
 
 ![Tấm ảnh trong két](anh/cha.png)
 
@@ -1834,41 +1842,273 @@ Năm người đứng sát vào nhau, nắm áo nhau.
 
 ---
 
+# Buổi Sáng Cuối Cùng
+
+## Chai dầu gió
+
+Bảy giờ sáng, phòng nhân viên. Đèn trần sáng, hộp cơm trên bàn còn nóng. Chỉ có cái loa là im.
+
+– Sao hôm nay loa không đọc câu chào? – Tôi hỏi.
+
+– Câu đó là tôi đọc. – Ông Lâm nói. – Hôm nay tôi đứng ở đây với mấy bạn, nên không ai đọc hết.
+
+Ông mở cái tủ số một, treo áo choàng vào, rồi treo cái mặt nạ lên trên. Ông đóng cửa tủ lại, đóng rất nhẹ, như sợ đánh thức ai.
+
+– Lỡ khách thấy mặt ông thì sao? – Lao Thủ hỏi.
+
+– Thì để họ thấy. Bảy năm nay tôi chỉ dám tới gần họ lúc họ ngủ.
+
+Chiều nay máy bay cất cánh. Trước giờ đó phải có người nói cho hai mươi con người kia biết chuyện gì đang chờ họ, và người đó phải là ông. Khổ nỗi hai mươi con người kia đã uống trà tối hôm qua. Chúng tôi gõ cửa từng phòng, lay từng cái vai, và chỉ nghe tiếng ngáy.
+
+Anh Tín thì dậy sẵn rồi. Anh vén chăn lên, nhìn tôi, rồi nhìn ra cái người tóc bạc ngoài hành lang.
+
+– Ai vậy?
+
+– Người cầm đèn đó anh. Hôm nay ông ấy không bắt ai ngủ nữa.
+
+Anh Tín mở cuốn vở của mình ra tra. Trong đó anh có dặn anh phải coi chừng một người. Trong đó anh cũng có ghi tên tôi, và bên cạnh có hai chữ *Tin được*. Anh nghĩ một hồi, rồi gấp vở lại.
+
+– Vậy tôi nằm đây chờ. – Anh nói. – Có gì lạ thì kêu tôi liền.
+
+Ông Lâm móc trong túi ra một chai dầu gió.
+
+– Của má tôi. – Ông nói. – Sáng nào tôi cũng đem giấu nó dưới kho. Tôi sợ má ngửi thấy rồi tỉnh dậy, nhìn thấy tôi. – Ông đưa chai dầu cho tôi. – Phòng số 3 ở đằng kia. Mấy bạn vào gọi má giùm. Tôi đứng ngoài này.
+
+– Sao ông không vào? – Song Kiếm hỏi. – Bà là má vợ của ông mà.
+
+– Vì là má nên tôi mới không dám vào.
+
+Tôi mở nắp chai dầu, đưa tới gần mũi bà. Bà mở mắt, sờ sang giường bên cạnh. *Con Na đâu? Nó mới nằm đây với tui.* Bà nói y như hôm trước, không sai một chữ nào.
+
+– Bé Na chỉ trốn trong khách sạn thôi, bà đừng lo. – Tôi nói. – Bà ơi, có người này muốn gặp bà.
+
+– Ai vậy? Sao không vô đây mà đứng ngoài cửa?
+
+Ngoài cửa im một lúc.
+
+– Dạ, con đây má.
+
+Ông Lâm bước vô. Ông phải cúi đầu vì khung cửa thấp. Bà ngoại nhìn ông từ dưới lên trên, và dừng lại ở mái tóc.
+
+– Thằng Lâm? – Bà nói. – Sao tóc con bạc hết rồi? Hôm qua má mới gặp con mà.
+
+– Dạ… Với má là hôm qua. – Ông Lâm nói. – Với con thì bảy năm rồi.
+
+Bà không hiểu. Tôi thấy rõ là bà không hiểu một chữ nào. Bà ngồi dậy, xỏ dép, kéo tay áo ông lên coi cổ tay.
+
+– Sao con ốm dữ vậy? Con ăn gì chưa?
+
+Người đã giữ một ngày đứng yên suốt bảy năm đứng giữa phòng, hai tay buông thõng, và trả lời câu đó mất một lúc lâu.
+
+– Dạ chưa.
+
+## Nồi cháo hành
+
+Mỗi người phải ngửi đúng một mùi quen thì mới tỉnh. Hôm trước chúng tôi gọi năm người dậy mất cả một ngày. Hôm nay còn mười mấy người, và máy bay cất cánh buổi chiều.
+
+– Chừng đó người mà kiếm từng mùi thì tới chiều cũng chưa xong. – Bà ngoại nói. – Nhà ai mà không có bữa phi hành? Nấu một nồi cháo hành đi. Nghe mùi đó là ai cũng nhớ nhà.
+
+Bốn đứa tôi nhìn nhau. Hai hôm chạy khắp khách sạn, ôm gừng ôm giấm, mà không đứa nào nghĩ ra.
+
+Trong bếp chỉ có một cái nồi đủ lớn, và nó đang đầy trà hoa sữa. Sáng nào ông Lâm cũng nấu trong cái nồi đó. Kỹ Sư định bưng đi đổ thì ông chặn lại.
+
+– Để tôi phụ. Nồi này tôi nấu thì tôi phải tự đổ.
+
+Hai người khiêng. Trà chảy xuống bồn rửa, vàng óng, thơm lừng, chảy rất lâu.
+
+– Bảy năm nay sáng nào tôi cũng nấu nồi này. – Ông Lâm nói. – Tôi cứ nghĩ làm vậy là tốt cho họ.
+
+Không ai trả lời ông. Bà ngoại đưa cho ông cái giẻ, và ông cọ nồi.
+
+Gạo trong kho. Hành tím trong phòng nhân viên, nguyên một rổ. Mỡ thì phải vô phòng lạnh, và trong phòng lạnh, sau mấy gói thịt ghi ngày 7 tháng 7, có một cái bánh kem. *Đừng ăn. Của Na.* Sáu cây nến.
+
+– Sinh nhật nó tôi không về kịp. – Ông Lâm đứng sau lưng tôi hồi nào không biết. – Tôi mua bù. Mà ngày nào cũng không dám đem ra.
+
+Bà ngoại chia việc. Đứa vo gạo, đứa xắt hành, đứa canh lửa. Lao Thủ xắt hành, khóc ròng, và nói với tất cả mọi người là tại hành.
+
+– Lửa nhỏ thôi, vàng đều mới thơm. – Bà ngoại nói. – Hồi má con Na bệnh, má cũng nấu món này. Con nhớ không Lâm?
+
+– Dạ nhớ. Bữa đó con ăn được nửa chén rồi phải đi bay.
+
+![Bà ngoại đứng bếp](anh/canh-chao.jpg)
+
+Mùi hành phi bốc lên. Tôi không biết phải tả cho bạn làm sao. Nó là cái mùi mà bạn nghe từ ngoài ngõ, lúc đi học về, và bạn biết ngay là nhà mình hay nhà hàng xóm.
+
+Chúng tôi chờ. Ngoài hành lang vẫn chỉ có tiếng ngáy.
+
+– Phòng nào cũng đóng cửa. – Kỹ Sư nói. – Mùi chỉ quanh quẩn trong bếp thôi. – Rồi Kỹ Sư ngửa đầu lên, nhìn cái ống đồng chạy sát trần nhà. Nó còn thơm mùi hoa sữa, và nó chạy ra phía mấy phòng khách. – Hoa sữa vào phòng bằng đường này hả?
+
+– Phải. – Ông Lâm nói. – Đêm nào tôi cũng mở cái van đó.
+
+Song Kiếm úp cái nắp nồi vào miệng ống. Ông Lâm đưa tay lên, và mở van.
+
+Phòng gần bếp nhất dậy đầu tiên.
+
+– Ai phi hành thơm quá vậy? – Tiếng cô Thu. – Nhà tôi sáng nào cũng có mùi này.
+
+– Tôi cứ tưởng vợ tôi đang nấu. – Tiếng chú Bảy. – …Khoan. Đây đâu phải nhà mình?
+
+– Bụng tôi kêu quá trời. – Tiếng cậu Phát. – Cháo ở phía nào vậy?
+
+Cửa mở. Hết cửa này tới cửa kia. Bảy năm, hai ngàn mấy trăm buổi sáng, và đây là lần đầu tiên cái hành lang đó có tiếng dép của nhiều người đi cùng một lúc.
+
+– Đó. – Bà ngoại nói. – Má nói có sai đâu.
+
+Còn thiếu phòng số 4.
+
+Người Soát Vé vẫn nằm trong giường của tôi, chăn kéo tới cằm. Mùi hành đã vô tới tận gối mà ông không nhúc nhích. Môi ông mấp máy. Tôi cúi xuống nghe.
+
+– Mười tám… mười chín… Hai mươi. Đủ rồi. – Ông nói trong lúc ngủ. – Một… hai… ba…
+
+– Có lẽ ông ấy không có nhà để mà nhớ mùi. – Lao Thủ nói nhỏ.
+
+Tôi nghĩ một chút. Rồi tôi ghé vào tai ông, nói hai chữ.
+
+– Thiếu một.
+
+Người Soát Vé ngồi bật dậy.
+
+– Thiếu ai? Khách ghế số mấy chưa về? – Ông nhìn tôi, nhìn cái giường, nhìn cây kìm bấm vé trên tay tôi. – Quý khách là ai? Sao quý khách lại cầm kìm của tôi?
+
+Tôi trả lại cho ông cây kìm với tấm thẻ. Ông xin lỗi vì đã ngủ trong giờ làm. Ông xếp chăn lại, xếp rất vuông, rồi đứng thẳng lên hỏi lại, vì câu đó chưa ai trả lời.
+
+– Vậy rốt cuộc là thiếu ai?
+
+– Thiếu tôi. – Ông Lâm nói từ ngoài cửa. – Hôm đó tôi rời ghế lái lúc 17:30, rồi không quay lại.
+
+Người Soát Vé giở cuốn sổ ra, dò từ trên xuống dưới. Dò xong ông gấp lại.
+
+– Cơ trưởng… Ông không có vé nên tôi không đếm ông. – Ông nói. – Tôi đếm sót ông bảy năm rồi.
+
+## Không phải băng ghi âm
+
+Hai mươi bộ chén đũa trong phòng ăn vẫn xếp sẵn từ hồi nào tới giờ, và bữa đó là bữa đầu tiên có người ngồi xuống ăn.
+
+Ông Lâm chờ mọi người ăn được nửa tô. Rồi ông đứng lên phía đầu phòng, bỏ mũ ra cầm trong tay.
+
+– Kính chào quý khách. – Ông nói. – Tôi là Lâm, cơ trưởng chuyến 07. Hôm nay không phải là băng ghi âm. Mời quý khách nghe tôi nói hết đã. Sau đó quý khách muốn làm gì tôi cũng được.
+
+Người ta ngẩng lên. Giọng đó ai cũng quen, mà mặt thì chưa ai thấy.
+
+![Hôm nay không phải là băng ghi âm](anh/canh-khai.jpg)
+
+– Đúng 18:06 chiều nay, máy bay của quý khách sẽ nổ. Trong khoang hàng có một cái thùng. Tôi biết trước chuyện đó. Người ta trả tiền cho tôi để tôi im lặng.
+
+Có một cái muỗng rớt xuống sàn.
+
+– Ông vừa nói gì? – Cô Thu đứng dậy, bút đã cầm sẵn. – Ai trả tiền cho ông?
+
+– Phủ Bá Hộ. Tôi vay họ ba trăm đồng bạc mua thuốc cho vợ. Vợ tôi mất rồi mà nợ vẫn còn. – Ông Lâm nói đều đều, từng câu một. – Họ nói bay xong chuyến này là xoá hết nợ. Tôi chỉ cần nhảy xuống trước, lúc 17:30.
+
+– Nửa đêm qua ông tới xin tôi hai mươi cái dù. – Chú Bảy nói. – Tôi hỏi có chuyện gì không. Ông nói không có gì.
+
+– Phải. Tới đêm qua tôi mới biết trên máy bay có khách. Trước đó họ nói chỉ chở hàng. – Ông xoay cái mũ trong tay. – Tôi tự nói với mình là có dù thì không ai chết. Rồi tôi vẫn cất cánh.
+
+Tôi để ý là ông không nói thêm câu nào sau chữ đó.
+
+– Hèn gì ông mua của tôi nhiều hoa sữa quá. – Ông Quý nói.
+
+– Biết vậy rồi thì ai mà dám lên máy bay nữa? – Cậu Phát đẩy ghế ra. – Tôi ở lại đây. Tôi không đi đâu hết!
+
+Cả phòng ồn lên. Ai cũng muốn ở lại. Tôi mà là họ thì tôi cũng vậy: có cháo, có giường, có mái nhà, và ngoài kia là một cái máy bay sắp nổ. Tôi thò tay vô túi, lấy ra tấm vé nhặt trong hang biển, đưa cho cô Thu, lật mặt sau.
+
+Cô đọc lớn lên.
+
+– *Khách đi chuyến nào thì xuống từ chuyến đó.* – Cô nhìn tôi. – Vậy là chuyến này chưa hạ cánh thì tụi tôi chưa về nhà được?
+
+– Mọi người đã nhảy dù xuống được hết rồi. – Tôi nói. – Đủ hai mươi người, không ai bị gì. Mà sáng ra thì lại thức dậy ở đây. Bảy năm rồi. Mọi người chỉ không nhớ thôi.
+
+Không ai tin. Tôi biết là không ai tin. Rồi anh Tín đứng dậy ở bàn cuối, giơ cuốn vở lên.
+
+– Tôi tin. – Anh nói. – Vở của tôi ghi kín hết rồi. Chữ của tôi, mà tôi không nhớ mình viết lúc nào.
+
+Cuốn vở đi từ bàn này sang bàn kia. Người ta lật, và lật, và thôi không lật nữa.
+
+– Bảy năm… – Ông Quý nói. – Vậy là bà nhà tôi chờ cơm tôi bảy năm rồi.
+
+Lúc đó phòng ăn mới thật sự im.
+
+– Sao mình không quăng cái thùng đó đi trước khi bay? – Cậu Phát hỏi, nhỏ hơn hồi nãy nhiều.
+
+– Tôi thử rồi. Khoang hàng chỉ mở được khi máy bay đã ở trên trời. Họ làm vậy để không ai gỡ nó ra. – Ông Lâm nói. – Lên tới nơi, mấy bạn này sẽ đẩy nó xuống biển trước 18:06. Còn tôi thì giữ tay lái.
+
+– Lần trước ông bỏ đi rồi mà. Làm sao tụi tôi tin ông được?
+
+Ông Lâm không trả lời được câu đó. Người trả lời là bà ngoại, và bà vừa nói vừa múc thêm cháo.
+
+– Nó vay tiền là để mua thuốc cho con gái tui. Tui không nói nó đúng. – Bà đặt tô cháo xuống. – Mà con Na, con gái nó, cũng ngồi trên chuyến này. Nó không bỏ con nó đâu.
+
+Chú Bảy đứng dậy. Chú đi tới trước mặt ông Lâm, hai bàn tay đen dầu máy đút trong túi áo.
+
+– Tôi chưa tha cho ông đâu. – Chú nói. – Mà chiếc đó thì ngoài ông ra, không ai lái được. Ông ngồi ghế lái, tôi ngồi gần đó canh máy cho ông.
+
+– Tôi ghi lại hết từng chữ rồi đó. – Cô Thu nói. – Về tới đất liền là tôi đăng báo.
+
+– Cô cứ đăng. – Ông Lâm nói. – Nhớ ghi tên tôi lên đầu.
+
+Người Soát Vé hắng giọng. Ông mời quý khách giữ vé cho kỹ. Ông nói lần này ông sẽ bấm được ô *Tới nơi*, và nói xong ông tự nhìn cây kìm của mình một lúc.
+
+## Tường tôi xây thì để tôi đập
+
+Lúc dọn chén thì có tiếng con nít cười, trong tường.
+
+– Con nghe mùi cháo của bà rồi! – Cái thang đồ ăn nói. – Mà con chưa ra được đâu. Ba con chưa tới.
+
+– Ba con đứng ngay… – Lao Thủ nói, và bị ông Lâm nắm tay lại.
+
+– Đừng nói. – Ông thì thầm. Ông đã núp ra sau cái tủ từ hồi nào. Một người đàn ông cao như cái cửa, núp sau một cái tủ thấp hơn mình. – Nó chờ hù tôi từ sáng tới giờ. Để cho nó hù.
+
+Tôi ngồi xổm xuống trước cửa thang.
+
+– Bé Na ơi, chiều nay ba con lái máy bay đó. Lên đó rồi con hù ba.
+
+– Thật hả? – Trong thang có tiếng gì đổ. – Vậy con phải kiếm chỗ trốn cho kỹ. Đừng ai nói cho ba con biết!
+
+– Ăn hết tô cháo này rồi hãy trốn. – Bà ngoại nói. – Mà lúc cất cánh phải gài dây cho bà đó.
+
+– Dạ!
+
+Trong nội quy của khách sạn có một điều mà tôi đọc hoài không hiểu: *gặp con bé thì tránh đi*. Tôi cứ tưởng là viết cho nhân viên. Tôi nhìn ông Lâm bước ra từ sau cái tủ, phủi bụi trên vai áo, và lúc đó thì tôi hiểu là khách sạn này có đúng một người cần được dặn như vậy.
+
+– Gặp nó rồi thì tôi không nỡ để nó lên máy bay nữa. – Ông nói. – Hôm nay thì khác. Hôm nay tôi chờ nó hù.
+
+Người Soát Vé mời quý khách ra xe. Hai mươi người khách đi theo ông tới cuối hành lang, và dừng lại, vì cuối hành lang là một bức tường gạch. Trên tường có vẽ một cánh cửa.
+
+– Cửa này chỉ là hình vẽ thôi. – Cậu Phát sờ lên tay nắm. – Mở kiểu gì được?
+
+– Tường này tôi xây để khách không thấy đường ra. – Ông Lâm nói. Ông vác cây búa trên vai, cây búa ông dùng để ráp máy bay. – Tôi xây thì để tôi đập.
+
+Nhát đầu tiên chỉ rớt có một miếng vữa.
+
+– Một mình ông đập tới chiều cũng chưa xong. – Chú Bảy nói. – Tránh qua cho tôi phụ.
+
+Rồi Kỹ Sư, rồi Song Kiếm, rồi anh Tín với cái chân ghế. Tôi nhớ tiếng gạch lăn trên sàn. Tôi nhớ có một vệt nắng thò qua cái lỗ, chiếu ngay lên mặt ông Quý, và ông Quý đứng yên cho nó chiếu.
+
+– Nãy giờ tôi cứ tưởng khách sạn này không có cửa ra. – Ông nói. – Té ra là bị xây bít lại.
+
+![Té ra là bị xây bít lại](anh/canh-tuong.jpg)
+
+Bên kia là sảnh. Bên kia sảnh là cửa kính, là sân, là chiếc xe chở khách ra đường băng.
+
+Họ đi ngang qua ông Lâm, từng người một, vé cầm trên tay. Ông đứng nép vào mép tường cho họ đi.
+
+– Trước giờ tôi phải bế từng người ra xe lúc họ ngủ. – Ông nói với tôi. – Hôm nay ai cũng tự đi.
+
+---
+
 # Hạ Cánh
 
 ## Không ai ngủ hết
 
-Lần này chúng tôi vào lại lúc bảy giờ sáng. Có hơn mười tiếng đồng hồ, và nội quy số một của khách sạn bị phá trước bữa sáng.
-
-Chúng tôi gõ cửa từng phòng. Khăn thì gom lại, bỏ hết vô máy giặt. Trà đổ xuống bồn, hai mươi mấy tách, Lao Thủ đứng rửa tách. Ai còn ngủ thì chúng tôi đem mùi nhà người ta tới trước mũi. Ai dậy rồi thì ngồi xuống giường nghe tôi kể, và tới người thứ sáu thì tôi kể cũng khá rồi, đầu ra đầu, đuôi ra đuôi.
-
-Phần khó nhất là phần ông Lâm. Tôi đề nghị để tôi nói giùm. Ông lắc đầu. Ông đứng giữa sảnh khách sạn, bỏ mũ ra cầm trong tay, và nói cho mười mấy con người đó biết chuyện gì sẽ xảy ra với họ chiều nay, ai trả tiền, ai cầm lái. *Người khoá tay lái là tôi*, ông nói. Ông không nói thêm câu nào để bào chữa.
-
-Không ai lên tiếng. Rồi chú Bảy đứng dậy, đi tới trước mặt ông.
-
-– Bữa đó anh xin tôi thêm dù. – Chú nói. – Tôi hỏi có chuyện gì không. Anh nói không có gì.
-
-– Ừ.
-
-– Lần sau có chuyện thì nói có chuyện.
-
-Rồi chú đi kiếm đồ nghề. Tôi nghĩ có người sẽ không tha cho ông Lâm, và tôi nghĩ họ có quyền. Nhưng chiều nay chỉ có ông biết lái, nên chuyện đó để mai tính. Ai cũng đồng ý là sẽ có ngày mai.
-
-Chỉ có một người không có mặt ở sảnh. Con bé vẫn đang trốn đâu đó. Bà ngoại nói cứ để nó trốn, tới giờ ra xe là nó ra, nó mê máy bay lắm. Ông Lâm ngó cái miệng ống thông gió trên tường, ngó đi, rồi lại ngó lên.
-
-– Ông không gọi nó ra à? – Tôi hỏi.
-
-– Nó đang trốn để hù tôi. – Ông nói. – Phải để nó hù.
-
-Nó chui ra đúng giờ thật, tóc đầy mạng nhện, nắm tay bà ngoại đi lên thang. Lúc đó ông Lâm đã ở trong buồng lái, cửa đóng. Con bé nhìn cánh cửa đó, rồi đặt một ngón tay lên miệng, nhìn khắp cả khoang, bắt từng người một phải hứa.
+Con bé đi ra xe sau cùng, tóc đầy mạng nhện, nắm tay bà ngoại đi lên thang máy bay. Lúc đó ông Lâm đã ở trong buồng lái, cửa đóng. Con bé nhìn cánh cửa đó, rồi đặt một ngón tay lên miệng, nhìn khắp cả khoang, bắt từng người một phải hứa.
 
 Mười bảy giờ ba mươi sáu phút. Tôi ngồi ở ghế số một, dây an toàn thắt ngay ngắn, và quanh tôi hai mươi cái ghế rì rầm tiếng nói chuyện. Tôi đã ngồi trong khoang này, và đã đứng trong cái xác của nó. Đây là lần đầu tiên tôi nghe nó ồn.
 
 *Tính tong.*
 
-– Đây là cơ trưởng. – Cái loa nói. Có tiếng hắng giọng. – Không phải băng ghi âm đâu. Hôm nay tôi ngồi ở đây cho tới khi bánh xe chạm đất.
+– Đây là cơ trưởng. – Cái loa nói. Có tiếng hắng giọng. – Hôm nay tôi ngồi ở đây cho tới khi bánh xe chạm đất.
 
-Người Soát Vé đứng giữa lối đi. Sáng nay ông dậy vì mùi mực dấu, là do cô Thu nghĩ ra. Ông vẫn cầm tấm vé có tên mình. Ông đang đọc mặt sau, đọc tới lần thứ tư.
+Người Soát Vé đứng giữa lối đi. Ông vẫn cầm tấm vé có tên mình. Ông đang đọc mặt sau, đọc tới lần thứ tư.
 
 – Tôi soát vé cả đời, – ông nói, – mà chưa lật lại lần nào.
 

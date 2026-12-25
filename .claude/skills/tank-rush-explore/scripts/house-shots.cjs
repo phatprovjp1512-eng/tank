@@ -5,7 +5,7 @@
 //   --bare: only the place itself, twice as large, without panels, words and names: a picture for the novel
 //   ~2  whoever walks the rounds comes in, 2 s ago, and the leader hides if there is a place;  ~-0.4  he is still on his way, his lamp under the door
 const path = require('path'), fs = require('fs'), {chromium} = require('playwright'), S = path.join(__dirname, '../../../../releases/Tank-Rush.html');
-const args = process.argv.slice(2), phone = args.includes('--phone'), tall = args.includes('--tall'), bare = args.includes('--bare'), [out, house, ...list] = args.filter(a => !a.startsWith('--')), PART = +(process.env.PART || {khachsan: 4, dao6: 5}[house] || 4), tag = phone ? '-phone' : tall ? '-tall' : '';
+const args = process.argv.slice(2), phone = args.includes('--phone'), tall = args.includes('--tall'), bare = args.includes('--bare'), [out, house, ...list] = args.filter(a => !a.startsWith('--')), PART = +(process.env.PART || {khachsan: 4, dao6: 5, sang: 6}[house] || 4), tag = phone ? '-phone' : tall ? '-tall' : '';
 fs.mkdirSync(out, {recursive: true});
 (async () => {
   const b = await chromium.launch(), bad = [];

@@ -43,7 +43,7 @@ Viết từ cửa cuối ngược lên: cửa này cần gì, thứ đó nằm s
 - **Rẽ nhánh rồi chụm lại**: ở bất cứ lúc nào cũng có 2–4 việc làm được. Kẹt một chỗ thì đi chỗ khác, không ngồi nhìn tường. Chụm lại ở một cửa, rồi mới rẽ tiếp.
 - Không chìa nào nằm sau cửa của chính nó. Không thứ gì mất hẳn.
 - Câu đố hỏi về **người**, không hỏi về số: mùi nào gọi ai dậy, két khoá bằng ngày nào mà ông ta không được quên. Giải được là hiểu thêm nhân vật.
-- Một thứ dùng hai lần thì quý gấp đôi: cái tay quay của chú Bảy lấy từ phần 5, thành thứ ông Lâm tìm suốt bảy năm ở phần 6, và hạ được bánh xe ở phần 7.
+- Một thứ dùng hai lần thì quý gấp đôi: cái tay quay của chú Bảy lấy từ phần 5, thành thứ ông Lâm tìm suốt bảy năm ở phần 6, và hạ được bánh xe ở phần 8.
 - Đánh nhau chen vào giữa, khoá trong một phòng, có lý do trong truyện. Không quá hai trận liền nhau.
 - Trùm cuối thua vì **bằng chứng**: mỗi hồi ông ấy nói một điều mình tin, người chơi đưa đúng thứ trong túi để trả lời.
 

@@ -45,7 +45,7 @@ CHECK.seal = () => { // The same red seal is really held up in the jobs of the h
   ok('the seal of Phủ Bá Hộ is found in five jobs');
 };
 CHECK.past = () => { // What was done before is remembered: a line more, never a line less.
-  const pairs = [['vua', 'nhot', 'mẹ của Bé Nhớt'], ['nghe', 'xe', 'mùi nghê con'], ['lo', 'phu', 'tụi mình kéo rồi'], ['tuong', 'ham', 'không ngủ quên đâu'], ['phu', 'dao', 'Mình từng ngồi trên đó'], ['phu', 'nhot', 'Lão Nấu Mứt: một trăm hũ'], ['phu', 'xe', 'gom nghê canh cổng'], ['lang', 'phu', 'Sổ nợ'], ['pho', 'dao', 'đi về năm chuyến']];
+  const pairs = [['vua', 'nhot', 'mẹ của Bé Nhớt'], ['nghe', 'xe', 'mùi nghê con'], ['lo', 'phu', 'tụi mình kéo rồi'], ['tuong', 'ham', 'không ngủ quên đâu'], ['phu', 'dao', 'Mình từng ngồi trên chiếc máy bay đó'], ['phu', 'nhot', 'Lão Nấu Mứt: một trăm hũ'], ['phu', 'xe', 'gom nghê canh cổng'], ['lang', 'phu', 'Sổ nợ'], ['pho', 'dao', 'đi về năm chuyến']];
   for (const [id, old, text] of pairs) { const n = Quests.seatsOf(id), ways = {[old]: old === 'dao' ? 'that' : ENDS[old]?.[0] || 'xong'}, was = play(id, n, 0, {ways, shards: []}), never = play(id, n, 0); assert.ok(was.text.includes(text), id + ' forgets ' + old + ': ' + text); assert.ok(!never.text.includes(text), id + ' remembers what never was: ' + text); }
   ok(pairs.length + ' jobs remember another one');
 };

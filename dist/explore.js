@@ -151,6 +151,17 @@
       return {moveA: Math.atan2(h.wp.y - p.y, h.wp.x - p.x), pace: 1, fire: false};
     }
 
+    // The world stands still while somebody talks, also for the one who was just passing through a friend:
+    // whoever is played by the computer still takes the last steps out from under them.
+    part(dt) {
+      const d = this.d, all = d.heroes.filter(q => q.alive && !q.away && !q.down && !this.tucked.has(q));
+      all.forEach((p, i) => {
+        if (!p.bot) return; const o = all.filter((q, k) => q !== p && (k < i || !q.bot) && gap(q, p) < 30).sort((a, b) => gap(a, p) - gap(b, p))[0]; if (!o) return;
+        const a = gap(o, p) < 2 ? i * 2.1 : Math.atan2(p.y - o.y, p.x - o.x), s = 90 * dt;
+        for (const k of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) if (d.free(p.x + Math.cos(a + k) * 18, p.y + Math.sin(a + k) * 18)) { p.x += Math.cos(a + k) * s; p.y += Math.sin(a + k) * s; return; }
+      });
+    }
+
     // Nobody stands inside somebody else: whoever comes later in the list takes a step to the side.
     aside(p, i, h) {
       const d = this.d, t = this.t.clock; if (t < (h.off || 0)) return h.offA;

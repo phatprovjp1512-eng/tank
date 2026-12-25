@@ -2035,7 +2035,9 @@ function layout(){
   const css=w/r.width,ui=Math.max(1,Math.min(1.7,.95*css)),k=css/ui;   // k: a screen pixel in the units of the words
   const cards=$('scores').getBoundingClientRect(),stop=$('menu').getBoundingClientRect(),mapW=Math.round(k*Math.max(96,Math.min(150,r.width*.165)));
   const corner={r:Math.round((r.right-stop.left+8)*k),t:Math.round((stop.top-r.top+3)*k),w:mapW},maps=!$('map-btn').hidden;
-  arena.view({w,h,ui,pad:true,corner,free:tall?{l:6,r:6,t:Math.round((Math.max(cards.bottom,stop.bottom)-r.top)*k)+(maps?22:6)}:
+  // The cards of the friends down the left edge: words over a head keep out of them (trek-art.js: taleHeads).
+  const mate=[...document.querySelectorAll('#scores .mate')].map(q=>q.getBoundingClientRect()).filter(q=>q.width),side=mate.length&&!tall?{r:Math.round((Math.max(...mate.map(q=>q.right))-r.left+5)*k),b:Math.round((Math.max(...mate.map(q=>q.bottom))-r.top+4)*k)}:null;
+  arena.view({w,h,ui,pad:true,corner,side,free:tall?{l:6,r:6,t:Math.round((Math.max(cards.bottom,stop.bottom)-r.top)*k)+(maps?22:6)}:
     {l:Math.round((cards.right-r.left+8)*k),r:corner.r+(maps?mapW+12:0),t:0}});
 }
 addEventListener('resize',()=>{layout();requestAnimationFrame(layout)});
@@ -2589,7 +2591,7 @@ function tripResult(r){
   lastSlip=r;
   const q=r.quest,d=state.dg,far=q.parts?sagaOf(q.id).part:0;
   TaleUI.clear();
-  panel(r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?' · khám phá '+d.cleared+' nơi'+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
+  panel(r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?(d.cleared?' · khám phá '+d.cleared+' nơi':'')+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
     (!net?'<button class="yellow" id="to-inn">Về Hội</button>'+(r.won?'':'<button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>'):
       net.isHost?'<button class="yellow" id="to-room">Chọn việc khác cùng nhau</button><button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>':'<p id="guest-wait">Chờ chủ phòng chọn việc tiếp theo…</p>')+
     '<div id="list"></div>'+(net?'<button id="to-inn">Rời phòng, về Hội</button>':'')+'<button id="leave">Về màn hình chính</button>',null,true);

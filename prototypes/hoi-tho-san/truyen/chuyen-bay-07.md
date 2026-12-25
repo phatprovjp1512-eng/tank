@@ -2,7 +2,7 @@
 
 Truyện của việc `dao`. Trên bàn Cô Mận nó là việc cấp B. Bên trong nó là Bí Mật.
 
-Truyện có **bảy phần**. Tệp này nói về bốn phần đầu; ba phần sau (khách sạn hai lớp thời gian, hòn đảo bảy năm sau, chuyến bay cuối) và sự thật cuối cùng ở `chuyen-bay-07-khach-san.md`. Hai tệp lệch nhau chỗ nào thì tệp kia đúng.
+Truyện có **tám phần**. Tệp này nói về bốn phần đầu; bốn phần sau (khách sạn hai lớp thời gian, hòn đảo bảy năm sau, buổi sáng cuối cùng, chuyến bay cuối) và sự thật cuối cùng ở `chuyen-bay-07-khach-san.md`. Hai tệp lệch nhau chỗ nào thì tệp kia đúng.
 
 Bản kể thành truyện để đọc: `chuyen-bay-07-tieu-thuyet.md`. Tệp này là bản thiết kế: sự thật, luật, manh mối.
 

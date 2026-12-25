@@ -70,7 +70,7 @@
       this.dt = dt; this.clock += dt;
       // While a line is up only the one who says it goes on.
       const run = g => { this.now = g; const done = g.next().done; this.now = null; return done; };
-      if (this.held) { if (run(this.holder)) { this.held = false; if (this.holder === this.main) this.main = null; this.side = this.side.filter(g => g !== this.holder); } }
+      if (this.held) { if (run(this.holder)) { this.held = false; if (this.holder === this.main) this.main = null; this.side = this.side.filter(g => g !== this.holder); } this.house?.part(dt); }
       else {
         if (this.main && run(this.main)) this.main = null;
         for (const g of [...this.side]) if (!this.held && run(g)) this.side = this.side.filter(o => o !== g);

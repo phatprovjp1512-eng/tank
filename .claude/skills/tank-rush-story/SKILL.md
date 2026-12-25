@@ -43,7 +43,7 @@ Truyện nhẹ thì hỏng món đồ không phải là thua: bánh xẹp thì c
 
 | Việc | Dài | Ghi chú |
 | --- | --- | --- |
-| Bí Mật (Chuyến Bay 07) | **2–3 tiếng**, bảy phần, lưu được giữa chừng | Chủ dự án đã chê bản 40 phút là ngắn. Cách viết: `tank-rush-long-mystery`, khung khám phá: `tank-rush-explore` |
+| Bí Mật (Chuyến Bay 07) | **2–3 tiếng**, tám phần, lưu được giữa chừng | Chủ dự án đã chê bản 40 phút là ngắn. Cách viết: `tank-rush-long-mystery`, khung khám phá: `tank-rush-explore` |
 | S có truyện sâu | 15–25 phút, hai tới bốn phần | |
 | A, B | một phần | Vui và gọn. Không phải việc nào cũng đổi thành Bí Mật, đổi hoài thì hết bất ngờ |
 

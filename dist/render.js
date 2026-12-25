@@ -124,7 +124,7 @@ class Arena {
   view(o={}){
     const {w=960,h=576,ui=1,pad=false}=o, el=this.ctx.canvas;
     this.W=w;this.H=h;this.ui=ui;this.pad=pad;this.near=pad?1.15:1;
-    this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};
+    this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};this.side=o.side||null;
     if(el.width!==w||el.height!==h){el.width=w;el.height=h;this.ctx.imageSmoothingEnabled=false;}
     this.dark=null;
   }

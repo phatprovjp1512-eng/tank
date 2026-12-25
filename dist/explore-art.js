@@ -127,7 +127,7 @@ function target(s, H, n) {
 // ==== A room =================================================================================================
 const PAD = 44, UP = 142, LOW = 60;
 // Everything about a room that changes how its shell looks.
-function shellKey(r, f, now) { return r.id + now + r.doors.map(D => opened(D, f, now) ? 1 : 0).join('') + things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => HUNG[q.k]?.(v, f)?.[0] || '').join('.') + (window.SpriteSheets?.ready?.('chuyen-ks.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-bay.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-dao.png') ? 1 : 0) + (LOOKS[r.look]?.key?.(f) || ''); }
+function shellKey(r, f, now) { return r.id + now + r.doors.map(D => opened(D, f, now) ? 1 : 0).join('') + things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => HUNG[q.k]?.(v, f)?.[0] || (v.look ? v.look + (v.open ? 1 : 0) : '')).join('.') + (window.SpriteSheets?.ready?.('chuyen-ks.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-bay.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-dao.png') ? 1 : 0) + (LOOKS[r.look]?.key?.(f) || ''); }
 function lampsOf(r, f, now) {
   if (r.look === 'san' || r.look === 'kinh' || r.look === 'dat' || r.look === 'do' || LOOKS[r.look]?.unlit) return []; const out = [], taken = [...r.doors.filter(D => (D.A.room === r.id ? D.A : D.B).dir === 'n').map(D => [(D.A.room === r.id ? D.A : D.B).x, 62]), ...things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => [q.x, (sizeOf(HUNG[q.k]?.(v, f)?.[0] || 'khung')[0] || 60) / 2 + 20]), ...r.things.filter(q => q.w && !q.cy && /tuao|kebep|kesach|tulon|locker|lohoi/.test(q.k)).map(q => [q.x, q.w * 32 + 16])];
   for (let x = r.X0 + 40, last = -999; x < r.X1 - 30; x += 16) if (x - last > 250 && taken.every(([a, g]) => Math.abs(a - x) > g)) { out.push(x); last = x; } return out;
@@ -280,7 +280,8 @@ Object.assign(P, {
   // The name of a room, small, for a moment.
   areaBanner(s, me, dt) {
     const r = own(this, s); if (!r) { old.areaBanner.call(this, s, me, dt); return; } if (!(this.houseAt > 0) || s.phase !== 'play' || s.tale.held || s.tale.lids > .5) return;
-    this.houseAt -= dt; const c = this.ctx, a = clamp(Math.min(2.6 - this.houseAt, this.houseAt) * 3, 0, 1); c.save(); c.globalAlpha = a; this.outlined(r.name, this.top.x, Math.max(this.top.y + 40, (this.goalEnd || 0) + 26), nowOf(s) ? '#bfe0d0' : '#ffe9b8', this.fit(17)); c.restore();
+    this.houseAt -= dt; const c = this.ctx, a = clamp(Math.min(2.6 - this.houseAt, this.houseAt) * 3, 0, 1); const size = this.fit(17), Y = Math.max(this.top.y + 40, (this.goalEnd || 0) + 26); c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(r.name).width; if (this.onWords(this.top.x - w / 2, Y - size, w, size + 6)) return;
+    c.save(); c.globalAlpha = a; this.outlined(r.name, this.top.x, Y, nowOf(s) ? '#bfe0d0' : '#ffe9b8', size); c.restore();
   },
 
   // ---- The plan: rooms one has been in, and doors one has seen
@@ -311,5 +312,5 @@ P.litPaint = Object.assign(P.litPaint || {}, {
     if (c) { show(c, L.name, L.x, L.y, L.ax, L.ay); if (L.bed) show(c, 'chan', L.x, L.y, 37, 7); } return {x: L.x, y: Math.max(L.foot, L.y)};
   }
 });
-globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, boxAt, flame, show, opened, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, UP, PAD}};
+globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, UP, PAD}};
 })();

@@ -367,7 +367,7 @@ Object.assign(P, {
     if (!this.banner || (this.banner.ttl -= dt) <= 0) return;
     const c = this.ctx, X = this.top.x, Y = Math.max(this.top.y + (s.dg.boss >= 0 ? 96 : 74), s.tale ? (this.goalEnd || 0) + 4 : 0),   // under whatever the story has written up there
       a = Math.min(1, this.banner.ttl * 2, (2.6 - this.banner.ttl) * 6), size = this.fit(24);
-    c.save(); c.globalAlpha = a; c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(this.banner.text).width;
+    c.save(); c.globalAlpha = a; c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(this.banner.text).width; if (s.tale && this.onWords(X - w / 2 - 46, Y, w + 92, 38)) { c.restore(); return; }
     c.fillStyle = 'rgba(20, 16, 29, .6)'; c.fillRect(X - w / 2 - 46, Y, w + 92, 38); c.fillStyle = this.bannerColor; c.fillRect(X - w / 2 - 38, Y + 18, 24, 2); c.fillRect(X + w / 2 + 14, Y + 18, 24, 2);
     this.outlined(this.banner.text, X, Y + 19 + size * .36, this.bannerColor, size); c.restore();
   }

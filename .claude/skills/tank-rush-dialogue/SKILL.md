@@ -54,6 +54,25 @@ Chủ dự án từng chê thẳng: nhân vật "nói chuyện khá cringe", nh�
 
 Giữ lại câu đùa **đến từ tình huống**: cái thùng "đồ khô" mà ngáy; Người Lạc Đường cầm ngược bản đồ mười hai năm; Cô Mận ghi vào sổ "hàng khô, thất lạc dọc đường". Người nói không biết mình đang buồn cười.
 
+## 3b. Chủ dự án sửa câu như thế nào
+
+Đọc bảng này trước khi viết câu nào. Cột phải là chữ của chính chủ dự án (hoặc sát ý). Đây là mẫu, hơn mọi luật khác trong tệp này.
+
+| Câu cũ | Chủ dự án sửa thành | Rút ra |
+| --- | --- | --- |
+| "Góc vé có một ô tròn ghi “Tới nơi”. Ô đó chưa ai bấm." | "Ô đó chưa ai bấm là gì? Câu này không có nghĩa." | Câu chỉ có nghĩa với người đã biết truyện thì bỏ, hoặc nói rõ ra |
+| "Biển xanh, nắng vàng. Sóng đứng yên." | "Đây chỉ là tranh sáp màu dán lên tường gạch thôi mà? Phòng này không có cửa sổ, có gì đó rất kì." | Nói **nó là cái gì** trước, rồi nó lạ ở chỗ nào. Không tả kiểu thơ |
+| "Việc này dễ…" | "Nhiệm vụ cấp B này dễ nhỉ, ghi xong phiếu là xuống chờ máy bay được rồi." | Câu đủ chủ ngữ, có việc cụ thể sắp làm |
+| "Đừng uống trà." | "Hãy cẩn thận với hắn!" rồi "Tờ giấy này đang nói tới ai vậy?" | Lời cảnh báo mở ra một câu hỏi, không chỉ đường |
+| "Đèn tắt hết rồi…" | "Ngoài hành lang có tiếng động, rồi thêm một lần nữa. Hình như tiếng đó dừng lại rồi." | Kể đúng thứ nghe thấy, theo thứ tự |
+| "Nhưng tên đó khoá cửa rồi." | "Lúc nãy có tiếng cạch, có lẽ cánh cửa đã bị tên đó khoá rồi." | Muốn đoán thì nối với một điều vừa nghe, vừa thấy; dùng "có lẽ, hình như" |
+| "Mình chỉ định đi chơi thôi mà." | "Mình muốn về nhà, mình chỉ muốn kiếm thêm một ít vật phẩm thôi mà." | Lý do thật của nhân vật |
+| "Quý khách rời giường. Bấm một lỗ." | "Phát hiện có kẻ rời giường!" | Bỏ chi tiết riêng của truyện mà lúc đó chưa ai hiểu |
+| "Có người bế mình ra xe." | "Có người đang bế mình, nhưng mình không cử động được, phải làm gì đây?" | Có chuyện gì, mình thấy sao, giờ làm gì |
+| "Có con mắt!" (cả nhóm có dấu `!`) | Chỉ người nhìn có dấu `!`, và người đó bị đẩy lùi ra | Diễn bằng động tác của đúng một người |
+
+Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hiểu không? Có chủ ngữ chưa? Đã nói nó là cái gì chưa? Có nối với điều vừa xảy ra không? Có đang giấu nghĩa cho nghe hay không? Câu cụt hai ba chữ đứng cạnh nhau ("Trống trơn. Không ai." ) gần như luôn phải nối lại thành một câu.
+
 ## 4. Bảng giọng
 
 Đọc liền một mạch mọi câu của một người (`--who=`). Che tên đi mà vẫn đoán ra ai thì đạt.
@@ -75,9 +94,9 @@ Giữ lại câu đùa **đến từ tình huống**: cái thùng "đồ khô" m
 | Bà Cụ Đan Len (`bacu`) | bà – con | Từng làm thuyền trưởng: nhẹ nhưng ra lệnh | |
 | Sáo (`sao`) | tôi – bạn | Bảy năm không ai nghe: nói thẳng, có lỗi thì nhận | Kêu gọi thương hại |
 | Người Soát Vé, các loa | tôi – quý khách | Đúng quy định, lịch sự tới lạnh | Cười |
-| Cơ trưởng Lâm (`lam`; lúc cầm đèn là `camdenn`) | tôi – quý khách; với Na: ba – con; với đội về sau: tôi – mấy bạn | Nói như thông báo trên máy bay, kể cả lúc đau: việc, giờ, con số. Càng sợ thì càng lịch sự | Than thân, đe dọa, giảng giải |
+| Cơ trưởng Lâm (`lam`; lúc cầm đèn là `camdenn`) | tôi – quý khách; với Na: ba – con; với Bà Ngoại: con – má (có “dạ”); với đội về sau: tôi – mấy bạn | Nói như thông báo trên máy bay, kể cả lúc đau: việc, giờ, con số. Càng sợ thì càng lịch sự | Than thân, đe dọa, giảng giải |
 | Bé Na (`bena`) | con – ba, bà; với bạn: con – bạn | Kể đúng thứ con bé thấy, hỏi câu người lớn không trả lời được | Gọi mình là "Bé", nói ngọng |
-| Bà Ngoại (`bangoai`) | tui; với Bé Na: bà – con | Lo ăn, lo ấm, bênh thằng rể mà cũng nói thẳng tật của nó | Trách móc dài dòng |
+| Bà Ngoại (`bangoai`) | tui; với Bé Na: bà – con; với ông Lâm: má – con | Lo ăn, lo ấm, bênh thằng rể mà cũng nói thẳng tật của nó | Trách móc dài dòng |
 | Chú Bảy (`bay`) | tôi – bạn | Thợ máy: nói bằng thứ tự việc phải làm, dầu trước rồi nước | Kể lể |
 | Tín, Thu (`nhabao`), Phát, Quý | tôi – bạn | Mỗi người một nghề, nói gì cũng dính nghề: hợp đồng, câu hỏi, tấm ảnh, chai dầu | Nói giống nhau |
 | Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |

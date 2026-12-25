@@ -18,7 +18,7 @@ const WAYS = id => id === 'dao' ? [
   {part: 1, bag: {tinh: 1, m_anh: 1, m_so: 1}}, {part: 1, bag: {quen: 3}}, {part: 1, bag: {tinh: 1, lan: 1}, party: 7, stand: 1}, {part: 1, bag: {tinh: 1}, slow: 1},
   {part: 2, ans: 0, bag: {tinh: 1, ban: 4, na: 1}}, {part: 2, ans: 1, bag: {ban: 0}}, {part: 2, ans: 0, bag: {ban: 2, loops: 1, lan: 1}},
   {part: 3, ans: 0, bag: {ban: 4, na: 1, m_hopdong: 1}, ways: FULL}, {part: 3, ans: 1}, {part: 3, ans: 1, party: 6}, {part: 3, ans: 2, bag: {lan: 1, ban: 1}, party: 5}, {part: 3, wrong: 1},
-  {part: 4, curious: 1, most: 2400}, {part: 5, curious: 1, most: 1500}, {part: 5, ans: 1, most: 1500}, {part: 6, ans: 0}, {part: 6, ans: 1, party: 6}
+  {part: 4, curious: 1, most: 2400}, {part: 5, curious: 1, most: 1500}, {part: 5, ans: 1, most: 1500}, {part: 6, curious: 1, most: 900}, {part: 6, ans: 1, party: 6}, {part: 7, ans: 0}, {part: 7, ans: 1, party: 6}
 ] : [{ans: 0}, {ans: 1}, {ans: 2, party: 5, ways: FULL}, {ans: 0, ways: FULL, seed: 9}, {ans: 1, party: 3, seed: 23}];
 
 (async () => {

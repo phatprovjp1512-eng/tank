@@ -25,7 +25,7 @@ Từ một luật đó suy ra hết:
 | Cụ Rùa | miệng giếng bên hồ | chiều nào cũng cúi xuống giếng gọi tên người đó; để dư một chén trà | `kinh`, `ham`, `tuong`, `cua` |
 | Mận Bên Kia | sau tấm gương của Hội | đọc to từng lá thư không ai trả lời, kể cả khi không có ai nghe. Mặt sau thư là giấy duy nhất cô có, nên cô viết lời nhờ của mình lên đó | `guong`; nét chữ sau mỗi mảnh giấy tím |
 | Nghê Đá, Nghê Con | trước cổng | không cho sương vào nhà | `nghe`, `xe` |
-| Ông Sáu gác đèn | Mũi Gió | đêm nào cũng chừa một vòng đèn cho chiếc máy bay mất tích | `pho`, chỉ đường và mở cửa máy bay ở phần 7 của `dao` |
+| Ông Sáu gác đèn | Mũi Gió | đêm nào cũng chừa một vòng đèn cho chiếc máy bay mất tích | `pho`, chỉ đường và mở cửa máy bay ở phần 8 của `dao` |
 
 ## 3. Ai sống nhờ sương: Phủ Bá Hộ
 

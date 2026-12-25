@@ -323,10 +323,14 @@ Object.assign(P, {
     // The button: over the thing that is lit. While one is at it, it fills up.
     const n = this.rimTop?.n; if (!n?.act) { if (own) bar(own); return; }
     const key = this.pad ? 'ĐÁNH' : 'E', kw = this.pad ? 46 : 20; c.font = '900 13px VN, sans-serif'; const w = Math.ceil(c.measureText(n.act).width) + kw + 18, x = Math.round(clamp(this.rimTop.x - w / 2, this.camX + 8, this.camX + this.W / this.zoom - w - 8));
-    let y = Math.round(Math.max(Math.min(this.rimTop.y - 20, n.y - 50), n.y - 176, this.camY + 40)); for (const o of this.popRects || []) if (x < o.x + o.w + 4 && x + w > o.x - 4 && y - 20 < o.y + o.h && y + 18 > o.y) y = o.y - 22;
+    let y = Math.round(Math.max(Math.min(this.rimTop.y - 20, n.y - 50), n.y - 176, this.camY + 40, this.lidAt() + 18)); for (const o of this.popRects || []) if (x < o.x + o.w + 4 && x + w > o.x - 4 && y - 20 < o.y + o.h && y + 18 > o.y) { y = o.y - 22; if (y - 18 < this.lidAt()) return; }   // no room for both: first what is said
     c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillRect(x + w / 2 - 5, y + 11, 10, 5); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); if (own) { c.fillStyle = '#a8741c'; c.fillRect(x - 1, y - 15, Math.round((w + 2) * clamp(own.p, 0, 1)), 24); }
     c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, kw, 18); c.fillStyle = '#fff0b0'; c.fillRect(x + 2, y - 12, kw, 2); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(key, x + 2 + kw / 2, y + 2); c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + kw + 8, y + 2);
   },
+  // Where the picture is free, in the world: under the box that says what to do (taleHud, the frame before).
+  lidAt() { return Math.round(this.camY + (this.goalEnd ? this.goalEnd * this.ui / this.zoom + 6 : 8)); },
+  // Does this box of the screen lie on something somebody says? The name of a place waits then.
+  onWords(x, y, w, h) { const z = this.zoom / this.ui; return (this.popRects || []).some(o => { const u = (o.x - this.camX) * z, v = (o.y - this.camY) * z; return x < u + o.w * z && x + w > u && y < v + o.h * z && y + h > v; }); },
   // Over the heads of people: what they feel (tale.js: emote) and what they say while the world goes on (pop).
   // Both also show while a conversation goes on: somebody who cries does not stop because somebody else talks.
   taleHeads(s, me, t, inView) {
@@ -347,10 +351,14 @@ Object.assign(P, {
       c.restore();
     }
     const put = this.popRects = []; for (const q of talks) {
-      const p = s.players[q.i]; if (!p.alive || !inView(p.x, p.y, 140)) continue; const size = 13, lines = this.taleLines(q.text, size, 196); c.font = '900 ' + size + 'px VN, sans-serif';
-      const w = Math.ceil(Math.max(...lines.map(l => c.measureText(l).width))) + 20, h = lines.length * 17 + 11, W = this.W / this.zoom, x = Math.round(clamp(p.x - w / 2, this.camX + 8, this.camX + W - w - 8)); let y = Math.round(p.y - 72 - h - (p.hop?.lift || 0)); for (const o of put) if (x < o.x + o.w && x + w > o.x && y < o.y + o.h + 6 && y + h > o.y) y = o.y - h - 8; put.push({x, y, w, h});
-      const k = pop(age(q.n)), px = Math.round(clamp(p.x, x + 14, x + w - 14)); c.save(); c.translate(px, y + h); c.scale(k, k); c.translate(-px, -y - h);
-      c.fillStyle = INK; c.fillRect(x - 3, y, w + 6, h); c.fillRect(x, y - 3, w, h + 6); c.fillRect(px - 7, y + h, 14, 8); c.fillRect(px - 4, y + h + 7, 8, 4); c.fillStyle = '#fff8e4'; c.fillRect(x, y, w, h); c.fillRect(px - 4, y + h, 8, 5); c.fillRect(px - 2, y + h + 4, 4, 3); c.fillStyle = '#e3d3b0'; c.fillRect(x, y + h - 2, px - x - 4, 2); c.fillRect(px + 4, y + h - 2, x + w - px - 4, 2);
+      const p = s.players[q.i]; if (!p.alive || !inView(p.x, p.y, 140)) continue; const size = 13, lines = this.taleLines(q.text, size, q.text.length > 90 ? 232 : 196, 9);   // whatever is said is shown to its last word
+      c.font = '900 ' + size + 'px VN, sans-serif';
+      const w = Math.ceil(Math.max(...lines.map(l => c.measureText(l).width))) + 20, h = lines.length * 17 + 11, W = this.W / this.zoom; let x = Math.round(clamp(p.x - w / 2, this.camX + 8, this.camX + W - w - 8)), y = Math.round(p.y - 72 - h - (p.hop?.lift || 0)); for (const o of put) if (x < o.x + o.w && x + w > o.x && y < o.y + o.h + 6 && y + h > o.y) y = o.y - h - 8; const lid = this.lidAt(); let below = false;
+      // No room between the head and the box with the job: the words go under the feet instead.
+      if (y < lid) { y = lid; if (y + h > p.y - 50 && p.y + 34 + h < this.camY + this.H / this.zoom - 12) { y = Math.round(p.y + 36); below = true; } } const S = this.side, u = this.ui / this.zoom; if (S && y < this.camY + S.b * u) x = Math.max(x, Math.min(Math.round(this.camX + S.r * u), Math.round(p.x - 16))); put.push({x, y, w, h});
+      const k = pop(age(q.n)), px = Math.round(clamp(p.x, x + 14, x + w - 14)); const at = below ? y : y + h; c.save(); c.translate(px, at); c.scale(k, k); c.translate(-px, -at);
+      c.fillStyle = INK; c.fillRect(x - 3, y, w + 6, h); c.fillRect(x, y - 3, w, h + 6); if (below) { c.fillRect(px - 7, y - 8, 14, 8); c.fillRect(px - 4, y - 11, 8, 4); } else { c.fillRect(px - 7, y + h, 14, 8); c.fillRect(px - 4, y + h + 7, 8, 4); }
+      c.fillStyle = '#fff8e4'; c.fillRect(x, y, w, h); if (below) { c.fillRect(px - 4, y - 5, 8, 5); c.fillRect(px - 2, y - 7, 4, 3); } else { c.fillRect(px - 4, y + h, 8, 5); c.fillRect(px - 2, y + h + 4, 4, 3); } c.fillStyle = '#e3d3b0'; if (below) c.fillRect(x, y + h - 2, w, 2); else { c.fillRect(x, y + h - 2, px - x - 4, 2); c.fillRect(px + 4, y + h - 2, x + w - px - 4, 2); }
       c.textAlign = 'center'; c.fillStyle = '#2a2033'; lines.forEach((l, i) => c.fillText(l, x + w / 2, y + 18 + i * 17)); c.textAlign = 'left'; c.restore();
     }
     for (const n of from.keys()) if (!live.has(n)) from.delete(n);
@@ -439,11 +447,11 @@ Object.assign(P, {
     this.goalEnd = y;
   },
   // Words in lines no wider than there is room for, two at most, the second as long as the first if it can be.
-  taleLines(text, size, room) {
+  taleLines(text, size, room, most = 3) {
     const c = this.ctx; c.font = '900 ' + size + 'px VN, sans-serif'; const long = c.measureText(text).width; if (long <= room) return [text];
     const words = text.split(' '), all = []; let line = ''; const want = long / 2 <= room * .96 ? Math.max(long / 2, room * .5) : room;
     for (const q of words) { const next = line ? line + ' ' + q : q; if (line && c.measureText(next).width > room || line && !all.length && c.measureText(line).width >= want) { all.push(line); line = q; } else line = next; }
-    all.push(line); return all.slice(0, 3);
+    all.push(line); return all.slice(0, most);
   },
   // Something new for the notebook (saga.js: find): its name and what it tells, in the corner, long enough to be read.
   taleNotes(v, dt) {

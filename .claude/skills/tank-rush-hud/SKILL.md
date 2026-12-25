@@ -80,6 +80,13 @@ Trên điện thoại `#keys` có lớp `hush` (ẩn), trừ 9 giây đầu và 
 
 Dòng đỏ **Bị tấn công** (`attackAlertBanner` trong `dist/render.js`, do Antigravity thêm) nằm trên canvas: máy tính ở mép trên; điện thoại và Hầm Ngục ở giữa phía dưới, trên dòng nhắc, để không che thanh máu trùm, thẻ và bản đồ.
 
+## 5b. Bong bóng chữ trên đầu (`taleHeads` trong `trek-art.js`)
+
+- Chữ dài thì vẽ hết, tối đa chín dòng. Trước đây chỉ vẽ ba dòng và câu dài bị cụt mà không ai báo.
+- Không nằm dưới khung mục tiêu, không che mặt người nói: hết chỗ phía trên thì bong bóng xuống dưới chân, mũi nhọn quay lên. Trên điện thoại còn tránh cột thẻ đồng đội (`side` trong `arena.view`).
+- Tên khu vực và tên nút nhường chỗ cho bong bóng (`onWords`).
+- `node tests/draw.cjs --only=tales` vẽ một câu dài và đòi thấy đủ tới chữ cuối.
+
 ## 6. Kiểm tra
 
 ```bash

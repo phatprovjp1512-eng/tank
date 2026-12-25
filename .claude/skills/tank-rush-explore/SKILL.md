@@ -12,7 +12,7 @@ Luật với người chơi (không chỉ đường, đồ dùng được thì v
 | `dist/explore.js` | Luật: phòng, cửa, đồ, giấy, câu hỏi, hai lớp thời gian, núp, đi tuần, đánh, giường. Không màn hình |
 | `dist/explore-art.js` | Vẽ tường, sàn, đồ (`KINDS`), giấy tờ, sổ tay, bản đồ, cửa |
 | `dist/hotel.js` | Khách sạn Mây Lành (`khachsan`, phần 5) |
-| `dist/landing.js` | Hòn đảo bảy năm sau (`dao6`, phần 6) và chuyến bay cuối (phần 7) |
+| `dist/landing.js` | Hòn đảo bảy năm sau (`dao6`, phần 6), buổi sáng cuối cùng ở khách sạn (`sang`, phần 7) và chuyến bay cuối (phần 8) |
 
 ## 1. Khai một ngôi nhà
 
@@ -68,9 +68,9 @@ Mọi chuyện đã xảy ra là một tập chữ ngắn `h.f`: `u_` đã dùng
 node tests/khach-san.cjs khachsan 7 v
 ```
 
-Trong bài này có cả một người tò mò (`tests/to-mo.cjs`): với tới cái gì là bấm cái đó trước, rồi mới lo việc chính. Người chơi thật đi như vậy, nên thêm phòng hay món mới thì để người này đi hết một lượt. `line-shots.cjs` cũng dùng chính người này để chụp lời thoại phần 5, 6, 7.
+Trong bài này có cả một người tò mò (`tests/to-mo.cjs`): với tới cái gì là bấm cái đó trước, rồi mới lo việc chính. Người chơi thật đi như vậy, nên thêm phòng hay món mới thì để người này đi hết một lượt. `line-shots.cjs` cũng dùng chính người này để chụp lời thoại phần 5 tới 8.
 
-Bot đi hết nhà, in từng bước. Trước đó bài thử kiểm mọi món với tới được, mọi tờ giấy, món đồ, câu hỏi có thật, và đi thử nhiều thứ tự để chắc lúc nào cũng còn đường. Thay `khachsan` bằng `dao6` cho hòn đảo.
+Bot đi hết nhà, in từng bước. Trước đó bài thử kiểm mọi món với tới được, mọi tờ giấy, món đồ, câu hỏi có thật, và đi thử nhiều thứ tự để chắc lúc nào cũng còn đường. Thay `khachsan` bằng `dao6` cho hòn đảo, `sang` cho buổi sáng cuối cùng.
 
 ```bash
 node bundle.cjs releases/Tank-Rush.html && node .claude/skills/tank-rush-explore/scripts/house-shots.cjs /tmp/nha khachsan all
@@ -91,3 +91,5 @@ Bấm bừa một phút rồi xem có đi tiếp tới hết được không.
 - Tên nền có chữ số và nhà hơn 16 phòng làm máy khách từ chối mọi khung hình: người chơi cùng thấy màn hình đứng im mà không ai báo lỗi. Thêm giới hạn mới thì chạy `trips.cjs`.
 - Bot đi được không có nghĩa là người đi được: bot biết `path`. Luôn chơi thử một phần bằng mắt qua ảnh.
 - Đồ có tên giống nhau ở hai phòng: khung báo "two things called …".
+- Dùng lại một ngôi nhà vào ngày khác (`sang` là khách sạn `khachsan`): mọi câu của món đồ phải viết lại theo điều người chơi đã biết. Câu cũ ("Phòng này của ai vậy?") đọc lần hai là sai.
+- Người trong nhà không va chạm: chỗ đứng cố định dễ trùng người chơi. Gọi `spare(t, p)` (`landing.js`) để lấy chỗ trống gần đó. Đang nói chuyện thì thế giới đứng yên, nên `House.part` tự cho đồng đội máy bước ra khỏi người khác.
