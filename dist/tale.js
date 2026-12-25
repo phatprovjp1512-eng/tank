@@ -30,6 +30,7 @@
       this.auto = false;       // tests and parties without a player: nobody has to press anything
       this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = []; this.bag = {...bag}; this.pic = '';
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
+      this.cast = null;        // who the heroes are, by hero, in a story that is about them (the opening): {red: 'anh', green: 'ut'}
       this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0,
         why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: ''};
       this.whose = new WeakMap(); this.mouth = null; this.turnOf = 0;
@@ -62,6 +63,11 @@
       const P = this.s.players, by = this.mouth || this.whose.get(this.now) || this.me;
       if (who === 'toi') return P.indexOf(by);
       const all = this.party.filter(p => p !== by && !p.away); return all.length ? P.indexOf(all[this.turnOf++ % all.length]) : null;
+    }
+    // In a story about two people of its own the words are theirs, whoever plays them: 'toi' is the one who leads the party, 'ban' the other one.
+    role(who) {
+      if (!this.cast || who !== 'toi' && who !== 'ban') return who;
+      const by = this.mouth || this.whose.get(this.now) || this.me, me = this.cast[by.tankId]; return who === 'toi' ? me || who : Object.values(this.cast).find(w => w !== me) || who;
     }
     // Whom the next line of 'ban' comes from; k: the one so many after that. For what somebody feels while they say it (emote).
     friend(k = 0) { const all = this.party.filter(p => p !== this.me && !p.away); return all.length ? all[(this.turnOf + k) % all.length] : null; }
@@ -104,7 +110,7 @@
     *until(test, max = Infinity) { for (let t = 0; !test() && t < max; t += this.dt) yield; }
     // Lines that stop the world until somebody has read them.
     *say(who, ...lines) {
-      const i = this.voice(who);
+      who = this.role(who); const i = this.voice(who);
       for (const text of lines) {
         this.v.line = {who, text: this.fill(text), n: ++this.said, pic: this.pic, ...(i === null ? {} : {i})}; this.held = true; this.holder = this.now; this.heard.clear(); this.since = 0;
         yield;
@@ -114,7 +120,7 @@
     }
     // A choice. live: the world goes on, and after `live` seconds the last answer is taken.
     *ask(who, text, options, live = 0) {
-      this.v.ask = {who, text: this.fill(text), pic: this.pic, options: options.map(o => typeof o === 'string' ? {t: this.fill(o)} : {...o, t: this.fill(o.t), s: this.fill(o.s)}), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
+      who = this.role(who); this.v.ask = {who, text: this.fill(text), pic: this.pic, options: options.map(o => typeof o === 'string' ? {t: this.fill(o)} : {...o, t: this.fill(o.t), s: this.fill(o.s)}), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
       yield;
       for (let t = 0; this.picked < 0; t += this.dt) {
         if (this.auto && t > 0.05) this.picked = this.lean ?? Math.floor(Math.random() * options.length);
@@ -127,7 +133,7 @@
       return k;
     }
     // Something called out while the fight goes on. It stays long enough to be read by somebody who is busy.
-    bark(who, text, secs = 2.4 + text.length * 0.064) { const i = this.voice(who); text = this.fill(text); this.calls.push({who, text, t: Math.max(secs, 1.1 + text.length * 0.045), n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
+    bark(who, text, secs = 2.4 + text.length * 0.064) { who = this.role(who); const i = this.voice(who); text = this.fill(text); this.calls.push({who, text, t: Math.max(secs, 1.1 + text.length * 0.045), n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
     // ---- Over somebody's head, while the world goes on: words nobody has to press away (pop), and what they
     // feel, the way it is shown in small games (emote): 'giat' startled, 'hoi' puzzled, 'im' lost for words,
     // 'run' trembling, 'khoc' in tears. who: one, or a list; of the party or people of the story. secs: Infinity until calm().

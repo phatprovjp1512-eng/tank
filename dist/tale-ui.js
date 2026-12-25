@@ -11,11 +11,13 @@ const ICONS = {
   giay(b) { b('#8a6a48', 8, 4, 18, 26); b('#f6eccb', 9, 5, 16, 24); b('#d9c594', 9, 26, 16, 3); for (let k = 0; k < 5; k++) b('#7d5232', 12, 9 + k * 3, 10 - k % 2 * 3, 1); b('#c5233a', 19, 23, 4, 4); },
   thu(b) { b('#4a2a78', 6, 8, 22, 18); b('#b07cff', 7, 9, 20, 16); b('#ead6ff', 7, 9, 20, 2); for (let k = 0; k < 9; k++) { b('#7a4cb0', 7 + k, 10 + k, 2, 1); b('#7a4cb0', 25 - k, 10 + k, 2, 1); } b('#ffd84a', 15, 18, 4, 4); },
   loa(b) { b('#474c5e', 6, 12, 8, 10); b('#98a0b2', 7, 13, 4, 8); for (let k = 0; k < 8; k++) b(k > 5 ? '#c5233a' : '#d6d9d8', 14 + k, 12 - k * .8, 1, 10 + k * 1.6); b('#6b4428', 9, 22, 4, 8); b('#ffd84a', 25, 16, 4, 1); b('#ffd84a', 24, 11, 4, 1); b('#ffd84a', 24, 21, 4, 1); },
+  rem(b) { b('#2a2430', 3, 4, 28, 3); b('#c4d0d4', 4, 5, 26, 1); b('#2a2430', 5, 7, 24, 23); for (let k = 0; k < 11; k++) b(['#c89c5c', '#e4bf7c', '#fff0c4', '#f4d89c'][k % 4], 6 + k * 2, 8, 2, 21); b('#2a2430', 14, 29, 6, 1); },
   thung(b) { b('#45291b', 5, 8, 24, 20); b('#8a5c35', 6, 9, 22, 18); for (let k = 0; k < 4; k++) b('#b7874f', 7 + k * 5.4, 10, 4, 16); b('#5a3823', 6, 16, 22, 2); b('#98a0b2', 15, 14, 5, 6); b('#ffffff', 10, 21, 2, 2); b('#ffffff', 22, 21, 2, 2); }
 };
 // The head and shoulders of whoever speaks, 64 x 64. A shadow of somebody is that somebody, dark.
 const face = (id, hero = 'green') => { const w = WHO[id] || WHO.nhatky; return portrait(w.pic, w.shade, hero); };
 function portrait([sheet, kind], shade = false, hero = 'green') {
+  if (sheet === 'h' && kind) hero = kind;   // somebody of the story who has a hero's face (the brother and the sister of the opening)
   const key = sheet + kind + (shade ? '*' : '') + (sheet === 'h' ? hero : '');
   if (faces[key]) return faces[key];
   const el = make(64, 64), c = el.getContext('2d'); c.imageSmoothingEnabled = false;
@@ -69,7 +71,7 @@ const UI = {
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
-    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && q.i !== undefined && q.i !== me ? s.players[q.i] : null; return p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
+    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null; return p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
     this.eyes(s?.tale, dt); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
@@ -111,7 +113,7 @@ const UI = {
   peep(v, dt, sound) {
     const el = $('scare'), what = v?.scare || '', art = what ? exhibit(what === 'lo' ? 'hanhlang' : what) : null;
     if (!art) { if (!el.hidden) el.hidden = true; this.peeps = ''; return; }
-    if (this.peeps !== what) { if (what === 'mat2') sound('giatminh'); if (!/^mat/.test(what) || !/^mat/.test(this.peeps || '')) this.peepT = 0; this.peeps = what; }
+    if (this.peeps !== what) { if (what === 'mat2' || what === 'apmat') sound('giatminh'); if (!/^mat/.test(what) || !/^mat/.test(this.peeps || '')) this.peepT = 0; this.peeps = what; }
     this.peepT += dt; const t = this.peepT, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, W = 264, box = el.parentElement, H = Math.max(110, Math.min(560, Math.round(W * box.clientHeight / Math.max(1, box.clientWidth))));
     if (el.height !== H) el.height = H; el.hidden = false; el.className = $('lids').className = what === 'namim' ? 'duoi' : '';   // lying down, the eyelids are over it
     const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, W, H);

@@ -39,7 +39,7 @@
         q.r = o.r || 54 + Math.max(0, q.w - 1) * 26; if (H.ids[q.id]) throw Error('two things called ' + q.id); H.ids[q.id] = q; return q;
       });
     }
-    H.doors = H.doors.map(([did, a, ax, b, bx, way, o = {}]) => { const D = {id: did, a, b, ax, bx, way, ...o}; for (const [s, k, c, dir] of [['A', a, ax, way], ['B', b, bx, BACK[way]]]) { const r = H.rooms[k]; if (!r) throw Error('no room ' + k); D[s] = {room: k, dir, ...place(r, dir, c)}; if (o.low && s === 'A') D.A.y += o.low; r.doors.push(D); } return D; });   // low: the way in is not in the wall but under something that stands before it
+    H.doors = H.doors.map(([did, a, ax, b, bx, way, o = {}]) => { const D = {id: did, a, b, ax, bx, way, ...o}; for (const [s, k, c, dir] of [['A', a, ax, way], ['B', b, bx, BACK[way]]]) { const r = H.rooms[k]; if (!r) throw Error('no room ' + k); D[s] = {room: k, dir, ...place(r, dir, c)}; if (o.low && s === 'A') D.A.y += o.low; if (o.up && s === 'B') D.B.y -= o.up; r.doors.push(D); } return D; });   // low: the way in is not in the wall but under something that stands before it; up: the other end is a hole in the floor, that far from the front wall
     return H;
   }
   const place = (r, dir, c) => dir === 'n' ? {x: r.X0 + c * T, y: r.Y0 + R0 + 8} : dir === 's' ? {x: r.X0 + c * T, y: r.Y1 - R0 - 8} : dir === 'e' ? {x: r.X1 - R0 - 8, y: r.Y0 + c * T} : {x: r.X0 + R0 + 8, y: r.Y0 + c * T};
@@ -268,13 +268,14 @@
       if (this.busy || this.lock) return; const rooms = this.people().map(p => this.room(p));
       for (const S of this.H.scenes || []) { if (this.f.has('e_' + S.id) || S.lay !== undefined && S.lay !== this.now || S.in && !rooms.includes(S.in) || !this.on(S.if)) continue; this.busy++; this.t.also(this.play(S)); return; }
     }
-    *play(S) { const ok = yield* S.run.call(this, this.t, this); this.busy--; if (ok !== false) this.set('e_' + S.id); }
+    *play(S) { const ok = yield* S.run.call(this, this.t, this); this.busy--; this.own = false;   // own: the scene says itself what there is to do
+      if (ok !== false) this.set('e_' + S.id); }
     step(dt) {
       const t = this.t; this.stay = Math.max(0, this.stay - dt);
       for (const [p, q] of this.tucked) { p.x = q.sx; p.y = q.sy; p.fire = false; }
       this.walls(); this.doors(); this.along(); const k = this.room(); if (k && !this.f.has('r_' + k)) this.set('r_' + k);
       this.scenes(); this.spots();
-      const G = this.H.goal?.call(this, this); if (G && !this.lock && !t.v.plates) { if (t.v.goal !== t.fill(G[0])) t.goal(G[0]); t.why(G[1]); }
+      const G = this.H.goal?.call(this, this); if (G && !this.lock && !this.own && !t.v.plates) { if (t.v.goal !== t.fill(G[0])) t.goal(G[0]); t.why(G[1]); }
       this.d.s.dg.hunt.dark = this.now ? this.H.dark ?? 0.62 : this.H.dim ?? 0;
       if (this.t.me.bot) this.hand();
     }
@@ -282,7 +283,7 @@
 
     // ---- What a party without a player does (tests): the list of the house, one thing after another
     // 'x': until x was used or unlocked; 'x:y': go on with x until y has happened; '@room': go there.
-    next() { for (const w of this.path || this.H.path) { const [id, till] = w.split(':'); if (id[0] === '@') { if (!this.f.has('r_' + id.slice(1))) return {room: id.slice(1)}; continue; } if (till ? !this.f.has(till) : !this.f.has('u_' + id) && !this.f.has('c_' + id)) return this.H.ids[id] ? {q: this.H.ids[id]} : {D: this.H.doors.find(D => D.id === id)}; } return null; }
+    next() { for (const w of this.path || this.H.path) { const [id, till] = w.split(':'); if (id[0] === '@') { if (!this.f.has(till || 'r_' + id.slice(1))) return {room: id.slice(1)}; continue; } if (till ? !this.f.has(till) : !this.f.has('u_' + id) && !this.f.has('c_' + id)) return this.H.ids[id] ? {q: this.H.ids[id]} : {D: this.H.doors.find(D => D.id === id)}; } return null; }
     // The way there through doors that are open and the clocks: a list of [door side or clock].
     route(goal) {
       const start = this.room() + this.now, seen = new Map([[start, null]]), line = [[this.room(), this.now]];

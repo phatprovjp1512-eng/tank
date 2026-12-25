@@ -419,7 +419,7 @@
 
     // Hội Thợ Săn: the job for the whole party, and how many of the guild's own hunters come along.
     setQuest(id) {
-      if (this.closed || !this.isHost || this.match || !cleanQuest(id)) return false;
+      if (this.closed || !this.isHost || this.match || !cleanQuest(id) || globalThis.Quests.get(id).pair && this.count > 2) return false;
       this.quest = id;
       this.roster();
       return true;
@@ -433,14 +433,21 @@
     // Who the machine plays: as many as the job still needs or the host wants, heroes nobody has.
     crewNow() {
       if (this.gameMode !== 'explore' || !cleanQuest(this.quest)) return [];
+      const two = this.pair(); if (two) return this.count > 1 ? [] : [two[1]];
       const taken = [this, ...this.guests].map(p => p.tankId || 'green'), many = Math.min(PARTY - this.count, Math.max(globalThis.Quests.seatsOf(this.quest) - this.count, this.extra));
       const from = this.room ? this.room.charCodeAt(this.room.length - 1) % HEROES.length : 0, rest = HEROES.map((_, k) => HEROES[(k + from) % HEROES.length]);
       return [...new Set([...this.mates, ...rest])].filter(id => HEROES.includes(id) && !taken.includes(id)).slice(0, Math.max(0, many));
     }
 
+    // A story about two people (the opening): whoever sits here is one of them, the host the one they already look like.
+    pair() {
+      const two = this.gameMode === 'explore' && cleanQuest(this.quest) && globalThis.Quests.get(this.quest).pair; if (!two) return null;
+      const mine = two.includes(this.tankId) ? this.tankId : this.guests[0] && two.includes(this.guests[0].tankId) ? two.find(id => id !== this.guests[0].tankId) : two[0]; return [mine, two.find(id => id !== mine)];
+    }
+
     // Most players this room takes in its mode.
     capacity() {
-      return this.gameMode === 'team' ? TEAM_SIZE * 2 : this.gameMode === 'explore' ? PARTY : this.maxPlayers;
+      return this.gameMode === 'team' ? TEAM_SIZE * 2 : this.gameMode === 'explore' ? this.pair() ? 2 : PARTY : this.maxPlayers;
     }
 
     teamCount(team) {
@@ -764,7 +771,7 @@
 
     roster(type = 'roster', target) {
       this.names = [this.name, ...this.guests.map(p => p.name)];
-      this.tanks = [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
+      this.tanks = this.pair()?.slice(0, 1 + this.guests.length) || [this.tankId || 'red', ...this.guests.map(p => p.tankId || 'green')];
       this.teams = [this.team, ...this.guests.map(p => p.team || 'A')];
       const kits = [this, ...this.guests].map(p => cleanKit(p.kit)), tier = this.kit?.tier || 0;
       const info = { names: this.names, tanks: this.tanks, teams: this.teams, kits, tier, search: this.search, gameMode: this.gameMode, me: 0, quest: this.gameMode === 'explore' ? cleanQuest(this.quest) : '', part: cleanPart(this.part), crew: this.crewNow(), open: !this.match };

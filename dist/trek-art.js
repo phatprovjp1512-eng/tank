@@ -68,11 +68,12 @@ const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look
 // One picture of somebody, their feet at (0, 0). Returns how tall they are.
 function person(c, f, t) {
   const cast = window.SpriteSheets?.manifest.characters, act = f.act || 'dung';
+  if (f.sheet === 'h' && act === 'ngoi') return seatedHero(c, f, t);
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
   let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
   if (f.sheet === 'q' || f.sheet === 'm' || f.kind === 'noc') {
     const art = sheetOf(f.kind); if (!art) return 0;
-    info = art.info; row = art.row; scale *= art.zoom * (f.kind === 'noc' ? 1.3 : 1); col = act === 'di' ? Math.floor(t * 9) % 6 : act === 'so' ? 11 : act === 'vui' ? 9 + Math.floor(t * 3) % 2 : Math.floor(t * 1.6) % 2; foot = art.top * scale;
+    info = art.info; row = art.row; scale *= art.zoom * (f.kind === 'noc' ? 1.3 : 1); col = act === 'di' ? Math.floor(t * (f.kind === 'nhai' ? 6 : 9)) % 6 : act === 'nghe' ? 6 + Math.floor(t * 2) % 3 : act === 'so' ? 11 : act === 'vui' ? 9 + Math.floor(t * 3) % 2 : Math.floor(t * 1.6) % 2; foot = art.top * scale;
   } else if (f.sheet === 'n') { info = cast?.quantro?.nguoi; row = info?.rowOrder.indexOf(f.kind); col = act === 'vui' ? 6 + Math.floor(t * 4) % 2 : act === 'so' ? 8 : act === 'lam' || act === 'di' ? Math.floor(t * 7) % 6 : 0; foot = 46 * scale; }   // those who live in the hall
   else if (f.sheet === 't') { info = cast?.quantro?.thu; row = info?.rowOrder.indexOf(f.kind); col = act === 'di' ? 2 + Math.floor(t * 10) % 4 : act === 'vui' ? 7 : act === 'lam' ? 6 : Math.floor(t * 1.6) % 2; foot = 30 * scale; }
   else { info = cast?.chuyen?.nguoi; row = info?.rowOrder.indexOf(f.kind); const side = sideOf(f, act), [a, n, v] = side[act] || ACTS[act] || ACTS.dung; col = a + Math.floor(t * (act === 'di' ? clamp((f.pace || f.speed || 92) / 11, 8, 15) : v)) % n; foot = 46 * scale; }
@@ -82,6 +83,14 @@ function person(c, f, t) {
   c.drawImage(img, col * info.cellW, row * info.cellH, info.cellW, info.cellH, -ax, -ay, info.cellW, info.cellH); c.restore();
   return foot;
 }
+// A hero in a seat, from the side: the upper half as it always is, the legs over the edge of the seat.
+const LEGS = {red: ['#2e2228', '#1c1418', '#e8b48a'], green: ['#23263e', '#141629', '#f0d2bc']};
+function seatedHero(c, f, t) {
+  const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, back = Math.cos(f.a || 0) < -.05; c.save(); if (back) c.scale(-1, 1);
+  const b = boxAt(c, 0, 0); b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1);
+  c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); shadowHero(c, f.kind, 0, false, t, f.scale || 1, f.shade); c.restore(); return 48;
+}
+const shadeTone = hex => { const n = parseInt(hex.slice(1), 16), up = v => Math.min(255, Math.round(v * 1.45 + 14)); return 'rgb(' + up(n >> 16) + ',' + up(n >> 8 & 255) + ',' + up(n & 255) + ')'; };
 const shadeOf = file => once('toi ' + file, () => { const img = SpriteSheets.images[file]; return canvas(img.naturalWidth, img.naturalHeight, c => { c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(34, 14, 74, .62)'; c.fillRect(0, 0, img.naturalWidth, img.naturalHeight); }); });
 // Somebody's shadow: the hero, dark, with a violet edge.
 function shadowHero(c, id, a, moving, t, scale = 1, shade = true, o = {}) {
@@ -118,7 +127,7 @@ const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [
 
 // Scenery that a story keeps among its things: never what somebody reaches for.
 // Two small places: one looks for oneself, and the map says nothing.
-const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6']);
+const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6', 'xesuong', 'yvien', 'bensuong']);
 const SCENE = new Set(['phong', 'than', 'caubien', 'buonglai', 'lua', 'hoi', 'giot']);
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 

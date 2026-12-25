@@ -95,7 +95,7 @@ const LOOSE = {   // things one walks over or that lie on others: [picture, how 
   xeday: q => ['xeday' + (q.look || 0), 0, 4], ghean: () => ['ghean', 0, 0], ghenho: () => ['ghenho', 0, 0], hopchi: () => ['hopchi', -18, 40], micro2: () => ['micro2', 0, 0], chuongban: () => ['chuongban', 34, 60], soky: () => ['soky', 0, 0], gamgiuong: () => ['gamgiuong', 0, -30], chiaroi: () => ['chiaroi', 0, -30], giaydat: () => ['giaydat', 0, -30], datbang: () => ['datbang', 0, -40], hopsap: () => ['hopsap', 0, 0], canxang: () => ['canxang', 0, 0], xengdung: () => ['xengdung', 0, 0], dau: () => null, giengtroi: () => null
 };
 // What another file draws itself (landing-art.js): ODD a thing on the floor (b: a box counted from its foot), HANG one on the wall, LIVE what moves on a picture, GLOW how far a kind of thing gives light.
-const ODD = {}, HANG = {}, LIVE = {}, GLOW = {};
+const ODD = {}, HANG = {}, LIVE = {}, GLOW = {}, LAMPS = {camden: () => true};   // LAMPS: who carries a light, and when
 const sizeOf = name => { const el = name.endsWith('~') ? OLDER.get(name.slice(0, -1)) || piece(name.slice(0, -1)) : piece(name); return [el.width, el.height]; };
 // The picture of a thing as it is now, with the point its foot is at.
 function lookOf(q, v, f, now) {
@@ -142,12 +142,12 @@ function shell(r, f, now) {
     if (tint) { c.globalCompositeOperation = 'color'; c.globalAlpha = .72; c.fillStyle = tint; c.fillRect(x0, y0 - 104, W, 78); } c.restore();
     c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip(); FLOORS[L.floor](c, b, x0, y0, W, H, L, {...r, doors: r.doors.map(D => ({...D, A: {...D.A, x: D.A.x - r.X0 + x0, y: D.A.y - r.Y0 + y0}, B: {...D.B, x: D.B.x - r.X0 + x0, y: D.B.y - r.Y0 + y0}}))}); c.restore();
     // A rug where nobody has put anything.
-    if (RUG[r.id]) { const t = RUG[r.id], w = Math.min(W - 160, r.id === 'sanh' ? 420 : 300), h = Math.min(H - 170, 150), x = x0 + (W - w) / 2, y = y0 + (r.id === 'sanh' ? 150 : H * .5 - h / 2 + 26); if (h > 60) { b('rgba(8, 6, 16, .3)', x + 4, y + 6, w, h); b(INK, x - 2, y - 2, w + 4, h + 4); b(t, x, y, w, h); b(shade(t, .28), x + 6, y + 6, w - 12, h - 12); b(t, x + 10, y + 10, w - 20, h - 20); b('#e8c878', x + 14, y + 14, w - 28, 2); b('#e8c878', x + 14, y + h - 16, w - 28, 2); b('#e8c878', x + 14, y + 14, 2, h - 28); b('#e8c878', x + w - 16, y + 14, 2, h - 28); for (let k = 0; k < w / 40 - 1; k++) { const u = x + 32 + k * 40, v = y + h / 2; for (const [d, e] of [[0, 8], [4, 5], [7, 2]]) b(shade(t, .45), u - e, v - d - 1, e * 2, d * 2 + 2); b('#e8c878', u - 2, v - 2, 4, 4); } for (let k = 0; k < h; k += 8) { b('#e8d6a8', x - 8, y + k, 6, 3); b('#e8d6a8', x + w + 2, y + k, 6, 3); } } }
+    if (RUG[r.id] && !L.norug) { const t = RUG[r.id], w = Math.min(W - 160, r.id === 'sanh' ? 420 : 300), h = Math.min(H - 170, 150), x = x0 + (W - w) / 2, y = y0 + (r.id === 'sanh' ? 150 : H * .5 - h / 2 + 26); if (h > 60) { b('rgba(8, 6, 16, .3)', x + 4, y + 6, w, h); b(INK, x - 2, y - 2, w + 4, h + 4); b(t, x, y, w, h); b(shade(t, .28), x + 6, y + 6, w - 12, h - 12); b(t, x + 10, y + 10, w - 20, h - 20); b('#e8c878', x + 14, y + 14, w - 28, 2); b('#e8c878', x + 14, y + h - 16, w - 28, 2); b('#e8c878', x + 14, y + 14, 2, h - 28); b('#e8c878', x + w - 16, y + 14, 2, h - 28); for (let k = 0; k < w / 40 - 1; k++) { const u = x + 32 + k * 40, v = y + h / 2; for (const [d, e] of [[0, 8], [4, 5], [7, 2]]) b(shade(t, .45), u - e, v - d - 1, e * 2, d * 2 + 2); b('#e8c878', u - 2, v - 2, 4, 4); } for (let k = 0; k < h; k += 8) { b('#e8d6a8', x - 8, y + k, 6, 3); b('#e8d6a8', x + w + 2, y + k, 6, 3); } } }
     if (L.runner) { const y = y0 + 1.05 * T, u = x0 + 40, w = W - 80; b('rgba(8, 6, 16, .3)', u, y + 4, w, 118); b('#6a2438', u, y, w, 112); b('#8a3246', u, y + 6, w, 100); b('#c59a4e', u, y + 9, w, 3); b('#c59a4e', u, y + 100, w, 3); b('#a24658', u, y + 34, w, 40); for (let x = u; x < u + w - 40; x += 48) { b('#74283c', x, y + 22, 10, 10); b('#74283c', x + 24, y + 78, 10, 10); b('#d8b468', x + 3, y + 25, 4, 4); b('#d8b468', x + 27, y + 81, 4, 4); } }
     b('rgba(8, 6, 16, .3)', x0, y0, W, 10); b('rgba(8, 6, 16, .18)', x0, y0 + 10, W, 6); b('rgba(8, 6, 16, .2)', x0, y0 + 10, 8, H - 10);
     if (now) ruin(c, b, r, L, x0, y0, W, H);
     // Doors, and what hangs between them.
-    for (const D of r.doors) { const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now); if (E.dir === 'n' && (open || !D.secret)) door(c, E.x - r.X0 + x0, y0, D, open, now); }
+    for (const D of r.doors) { const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now); if (E.dir === 'n' && D.look !== 'ham' && (open || !D.secret)) door(c, E.x - r.X0 + x0, y0, D, open, now); }
     c.save(); c.translate(x0 - r.X0, y0 - r.Y0); hung(c, r, f, now); c.restore();
     for (const x of lampsOf(r, f, now)) goods(c, 'dentuong' + (now && !f.has('dien') ? 0 : 1), x - r.X0 + x0, y0 - 92, 13, 0);
     // The edges of the cut: a beam over the wall, thin side walls, a low front wall; gaps where doors are.
@@ -156,7 +156,7 @@ function shell(r, f, now) {
     for (const [x, left] of [[x0 - 18, 1], [x0 + W - 12, 0]]) { bar(x, y0 - 112, 30, H + 130); b(m, x + 2, y0 - 110, 26, H + 124); b(hi, x + (left ? 2 : 24), y0 - 110, 4, H + 124); b(lo, x + (left ? 22 : 2), y0 - 110, 6, H + 124); }
     bar(x0 - 18, y0 + H - 12, W + 36, 32); b(hi, x0 - 16, y0 + H - 10, W + 32, 5); b(shade(m, .2), x0 - 16, y0 + H - 5, W + 32, 6); b(m, x0 - 16, y0 + H + 1, W + 32, 17);
     for (const D of r.doors) {
-      const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now), x = E.x - r.X0 + x0, y = E.y - r.Y0 + y0; if (D.secret && !open) continue;
+      const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now), x = E.x - r.X0 + x0, y = E.y - r.Y0 + y0; if (D.secret && !open || D.look === 'ham') continue;
       if (E.dir === 's') { const w = D.look === 'cuacuon' ? 100 : D.look === 'cuanha' ? 224 : 60; b(INK, x - w / 2 - 6, y0 + H - 14, w + 12, 36); b(hi, x - w / 2 - 4, y0 + H - 12, 4, 32); b(lo, x + w / 2, y0 + H - 12, 4, 32); if (open) { b(now ? '#1a2220' : '#4a3626', x - w / 2, y0 + H - 14, w, 12); b(now ? '#141a1a' : '#33251e', x - w / 2, y0 + H - 2, w, 12); b('#0d0913', x - w / 2, y0 + H + 10, w, 14); b(now ? '#3c4a40' : '#a8804c', x - w / 2 + 8, y0 + H - 24, w - 16, 9); b(now ? '#4c5c4e' : '#c89c60', x - w / 2 + 8, y0 + H - 24, w - 16, 2); } else { const t = /^cua\d/.test(D.look) ? '#3f7f86' : D.look === 'cuasat' || D.look === 'cuanv' ? '#59627a' : D.look === 'cuakinhnho' ? '#4a9a72' : '#8a5a38'; b(t, x - w / 2, y0 + H - 12, w, 32); b(shade(t, .35), x - w / 2, y0 + H - 12, w, 4); b(shade(t, -.3), x - w / 2, y0 + H + 14, w, 6); b(shade(t, -.18), x - w / 2 + 8, y0 + H - 2, w - 16, 10); b('#e8c060', x + w / 2 - 9, y0 + H - 6, 5, 5); b('#fff0b0', x + w / 2 - 9, y0 + H - 6, 2, 2); } }
       if (E.dir === 'e' || E.dir === 'w') { const e = E.dir === 'e', X = e ? x0 + W - 12 : x0 - 18; if (open) { b(now ? '#1a2220' : '#4a3626', X, y - 34, 30, 68); b(now ? '#141a1a' : '#2c201a', e ? X + 14 : X, y - 34, 16, 68); b('#0d0913', e ? X + 22 : X, y - 34, 8, 68); } else { b('#6a4a34', X + 4, y - 34, 22, 68); b('#8c6646', X + 4, y - 34, 4, 68); for (let k = -28; k < 30; k += 9) { b(INK, X + 1, y + k - 1, 28, 6); b('#a8b0bc', X + 2, y + k, 26, 4); b('#e4e8ee', X + 2, y + k, 26, 1); } } for (const d of [-40, 34]) { b(INK, X - 2, y + d, 34, 8); b(hi, X, y + d + 1, 30, 3); b(m, X, y + d + 4, 30, 3); } }
     }
@@ -198,7 +198,7 @@ Object.assign(P, {
   },
   trekFolk(f, t, me) { const r = houseOf(this.s) && own(this, this.s); if (r && roomAt(houseOf(this.s), f) !== r.id) return; old.trekFolk.call(this, f, t, me); },
   trekBlock(w, s, t, put) {
-    const r = own(this, s); if (!r) { old.trekBlock.call(this, w, s, t, put); return; } if (this.housePut) return; this.housePut = true;
+    const r = own(this, s); if (!r) { old.trekBlock.call(this, w, s, t, put); return; } if (this.housePut) return; this.housePut = true; stage = this;
     const c = this.ctx, f = flags(s), now = nowOf(s);
     for (const [q, v] of things(r, f, now)) { if (q.wall) continue; const L = lookOf(q, v, f, now); if (!L) { this.houseOdd(q, v, now, t, put); continue; } put(L.x, L.foot, 220, () => { show(c, L.name, L.x, L.y, L.ax, L.ay); this.houseLive(q, v, now, f, t); }); if (L.bed) put(L.x, L.y + 24, 160, () => bed(this, c, q, v, L, t)); }
   },
@@ -235,12 +235,12 @@ Object.assign(P, {
       for (const p of s.players) if (p.alive && p.team === 'hero' && p !== target && !p.away && roomAt(houseOf(s), p) === r.id) lamp(p.x, p.y, now ? 250 : 190, .8);
       if (!now || power) for (const X of lampsOf(r, f, now)) lamp(X, r.Y0 - 60, 250, .9 - gloom * .6);
       for (const [q2] of things(r, f, now)) { const l = {lohoi: now ? 0 : 230, denbao: 260, bepga: now ? 0 : 150, khayrua: now ? 0 : 200, maygiat: 0, loahop: power ? 150 : 0, mayphat: power ? 220 : 0, caycothu: 330, giengtroi: now ? 260 : 0, cuaso: now ? 150 : 0, dongho: now ? 90 : 60, mo: 150}[q2.k] || (GLOW[q2.k] ? GLOW[q2.k](q2, f) : 0); if (l) lamp(q2.x, q2.y - 40, l, .85); }
-      for (const o of s.tale.folk || []) if (o.kind === 'camden') lamp(o.x, o.y - 10, 260, 1);
+      for (const o of s.tale.folk || []) if (LAMPS[o.kind]?.(f)) lamp(o.x, o.y - 10, 260, 1);
       c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
     }
     const X = v => (v - camX) * Z, Y = v => (v - camY) * Z;
     // The lamp of the one who goes his rounds: a warm ring that comes along with him.
-    for (const o of s.tale.folk || []) if (o.kind === 'camden' && !o.hide && roomAt(houseOf(s), o) === r.id) { c.save(); c.globalCompositeOperation = 'lighter'; const u = X(o.x), v = Y(o.y), R = 300 * Z, e = c.createRadialGradient(u, v - 20 * Z, 4, u, v, R); e.addColorStop(0, 'rgba(255, 196, 96, .3)'); e.addColorStop(.35, 'rgba(255, 170, 70, .12)'); e.addColorStop(1, 'rgba(255, 160, 60, 0)'); c.fillStyle = e; c.fillRect(u - R, v - R, R * 2, R * 2); c.restore(); }
+    for (const o of s.tale.folk || []) if (LAMPS[o.kind]?.(f) && !o.hide && roomAt(houseOf(s), o) === r.id) { c.save(); c.globalCompositeOperation = 'lighter'; const u = X(o.x), v = Y(o.y), R = 300 * Z, e = c.createRadialGradient(u, v - 20 * Z, 4, u, v, R); e.addColorStop(0, 'rgba(255, 196, 96, .3)'); e.addColorStop(.35, 'rgba(255, 170, 70, .12)'); e.addColorStop(1, 'rgba(255, 160, 60, 0)'); c.fillStyle = e; c.fillRect(u - R, v - R, R * 2, R * 2); c.restore(); }
     // Before that: light under the door, a little more with every step.
     if (g > 0) { const D = r.doors.find(o => opened(o, f, 0) && !o.secret), E = D && (D.A.room === r.id ? D.A : D.B); if (E) { const [a, b] = DIR[E.dir], beat = this.reduced ? 1 : .82 + .18 * Math.sin(t * 10), u = X(E.x + a * 20), v = Y(E.y + b * 20), R = (70 + 190 * g) * Z, e = c.createRadialGradient(u, v, 2, u, v, R); e.addColorStop(0, `rgba(255, 224, 140, ${.85 * beat * (.35 + .65 * g)})`); e.addColorStop(.4, `rgba(255, 190, 90, ${.3 * g})`); e.addColorStop(1, 'rgba(255, 170, 60, 0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.beginPath(); c.rect(X(r.X0 - 12), Y(r.Y0 - 100), (r.X1 - r.X0 + 24) * Z, (r.Y1 - r.Y0 + 112) * Z); c.clip(); c.fillStyle = e; c.fillRect(u - R, v - R, R * 2, R * 2); c.restore(); } }
     if (r.look === 'san' && !now && !this.reduced) { c.save(); c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 4; n++) { const u = this.W * (.15 + n * .25) + Math.sin(t * .2 + n) * 26; c.fillStyle = `rgba(255, 224, 150, ${.05 * (1 + .4 * Math.sin(t * .7 + n * 2))})`; c.beginPath(); c.moveTo(u, 0); c.lineTo(u + 90, 0); c.lineTo(u - 160, this.H); c.lineTo(u - 330, this.H); c.closePath(); c.fill(); } c.restore(); }
@@ -304,13 +304,17 @@ Object.assign(P, {
 const joint = (p, q) => { const x0 = Math.max(p[0], q[0]), x1 = Math.min(p[0] + p[2], q[0] + q[2]), y0 = Math.max(p[1], q[1]), y1 = Math.min(p[1] + p[3], q[1] + q[3]); return [(x0 + x1) / 2, (y0 + y1) / 2]; };
 
 // The gold line round what one can reach (trek-art.js: touched). Without a canvas: only where its foot is.
+let stage = null;   // the picture that is being drawn: a thing another file draws itself asks it for the time and the light
 P.litPaint = Object.assign(P.litPaint || {}, {
   nha(c, s, t, n) {
     const H = houseOf(s), g = H && target(s, H, n); if (!g) return n;
     if (g.D) { const {E, D, now} = g; if (c) { if (E.dir === 'n') { const [ax, ay] = leafOf(D.look); show(c, now ? aged(art(D.look)) : art(D.look), E.x, g.r.Y0 + 5, ax, ay); } else { c.fillStyle = '#fff'; if (E.dir === 's') c.fillRect(E.x - 32, g.r.Y1 - 12, 64, 32); else c.fillRect(E.dir === 'e' ? g.r.X1 - 12 : g.r.X0 - 18, E.y - 36, 30, 72); } } return {x: E.x, y: E.dir === 'n' ? g.r.Y0 : E.y}; }
+    // ai: a place where somebody of the story sits or stands: it is they who light up.
+    const f = g.v?.ai && s.tale.folk.find(o => o.kind === g.v.ai && !o.hide); if (f) { if (c) { c.save(); c.translate(Math.round(f.x), Math.round(f.y + 14)); TrekArt.person(c, f, (f.t || 0) + t); c.restore(); } return {x: f.x, y: f.y + 14}; }
+    if (stage && g.v && (ODD[g.q.k] && !(ODD[g.q.k].pad > 200) || HANG[g.q.k])) { if (c) { if (ODD[g.q.k]) ODD[g.q.k](boxAt(c, g.q.x, g.q.y), g.v, t, c, stage); else HANG[g.q.k](px(c), g.q.x, g.q.y, g.v, g.f, c); } return {x: g.q.x, y: g.q.y}; }
     const L = lookOf(g.q, g.v, g.f, g.now); if (!L) { if (c) { c.fillStyle = '#fff'; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { c.fillRect(g.q.x + i * 30 - (i > 0 ? 12 : 0), g.q.y + j * 14 - 2, 12, 4); c.fillRect(g.q.x + i * 30 - (i > 0 ? 4 : 0), g.q.y + j * 14 - (j > 0 ? 10 : 2), 4, 12); } } return {x: g.q.x, y: g.q.y}; }
     if (c) { show(c, L.name, L.x, L.y, L.ax, L.ay); if (L.bed) show(c, 'chan', L.x, L.y, 37, 7); } return {x: L.x, y: Math.max(L.foot, L.y)};
   }
 });
-globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, UP, PAD}};
+globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, LAMPS, UP, PAD}};
 })();

@@ -5,7 +5,8 @@
 //   --bare: only the place itself, twice as large, without panels, words and names: a picture for the novel
 //   ~2  whoever walks the rounds comes in, 2 s ago, and the leader hides if there is a place;  ~-0.4  he is still on his way, his lamp under the door
 const path = require('path'), fs = require('fs'), {chromium} = require('playwright'), S = path.join(__dirname, '../../../../releases/Tank-Rush.html');
-const args = process.argv.slice(2), phone = args.includes('--phone'), tall = args.includes('--tall'), bare = args.includes('--bare'), [out, house, ...list] = args.filter(a => !a.startsWith('--')), PART = +(process.env.PART || {khachsan: 4, dao6: 5, sang: 6}[house] || 4), tag = phone ? '-phone' : tall ? '-tall' : '';
+const args = process.argv.slice(2), phone = args.includes('--phone'), tall = args.includes('--tall'), bare = args.includes('--bare'), [out, house, ...list] = args.filter(a => !a.startsWith('--')), PART = +(process.env.PART ?? {khachsan: 4, dao6: 5, sang: 6, xesuong: 0, yvien: 1, ben: 2}[house] ?? 4), open1 = ['xesuong', 'yvien', 'ben'].includes(house),   // the opening: its own button on the front page
+   tag = phone ? '-phone' : tall ? '-tall' : '';
 fs.mkdirSync(out, {recursive: true});
 (async () => {
   const b = await chromium.launch(), bad = [];
@@ -13,10 +14,12 @@ fs.mkdirSync(out, {recursive: true});
     const ctx = await b.newContext(phone ? {viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true, deviceScaleFactor: 2} : tall ? {viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 2} : {viewport: {width: 1280, height: 800}, deviceScaleFactor: bare ? 2 : 1}), p = await ctx.newPage();
     p.on('pageerror', e => bad.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' '))); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) bad.push(m.text()); });
     await p.goto('file://' + S); await p.waitForFunction(() => window.Engine && window.Tale && window.TaleUI, null, {timeout: 8000});
-    await p.evaluate(([part]) => { const j = Journey.load ? Journey.load(null) : null; localStorage.setItem('rush-san', JSON.stringify({quest: 'dao', hunts: {}, guild: {day: '2020-1-1', saga: {dao: {part, bag: {}}}, ways: {}, shards: []}})); }, [PART]); await p.reload(); await p.waitForFunction(() => window.Engine && window.TaleUI, null, {timeout: 8000}); await p.waitForTimeout(300);
+    await p.evaluate(([part, open1]) => { const j = Journey.load ? Journey.load(null) : null; localStorage.setItem('rush-san', JSON.stringify({quest: 'dao', hunts: {}, guild: {day: '2020-1-1', mo: 'bo', saga: {[open1 ? 'mo' : 'dao']: {part, bag: {}}}, ways: {}, shards: []}})); }, [PART, open1]); await p.reload(); await p.waitForFunction(() => window.Engine && window.TaleUI, null, {timeout: 8000}); await p.waitForTimeout(300);
     await p.evaluate(() => { const step = Engine.prototype.step; window.__step = step; Engine.prototype.step = function (...a) { window.__e = this; return step.apply(this, a); }; });
+    if (open1) { await p.click('#story'); await p.click('#open-go'); } else {
     await p.click('#inn'); await p.waitForTimeout(700); for (let k = 0; k < 9 && !(await p.evaluate(() => /Nam Súng/.test(document.getElementById('pick').textContent) && !!document.querySelector('#pick [data-go=chon]'))); k++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(260); }
-    await p.click('#pick [data-go=chon]'); await p.waitForTimeout(1300); await p.evaluate(() => document.getElementById('menu').click()); await p.click('[data-spot="cua"]'); await p.waitForTimeout(700); if (await p.$('#call-mates')) { await p.click('#call-mates'); await p.waitForSelector('#go-trip', {timeout: 5000}); } await p.click('#go-trip'); await p.waitForFunction(() => window.__e?.tale, null, {timeout: 6000});
+    await p.click('#pick [data-go=chon]'); await p.waitForTimeout(1300); await p.evaluate(() => document.getElementById('menu').click()); await p.click('[data-spot="cua"]'); await p.waitForTimeout(700); if (await p.$('#call-mates')) { await p.click('#call-mates'); await p.waitForSelector('#go-trip', {timeout: 5000}); } await p.click('#go-trip'); }
+    await p.waitForFunction(() => window.__e?.tale, null, {timeout: 6000});
     // The opening is played by bots until the house is open to walk in.
     await p.evaluate(() => { const e = __e, s = e.state, t = e.tale; let n = 0; s.players[0].bot = true; t.auto = true; while (!(t.house && !t.house.busy && !t.held && t.v.goal) && n++ < 60 * 200) __step.call(e, 1 / 60, []); s.players[0].bot = false; t.auto = false; });
     return p;

@@ -1,4 +1,4 @@
-"""The people of the bus in the fog (prototypes/hoi-tho-san/truyen/chuyen-xe-trong-suong.md): who sat in it, who waits at
+"""The people of the bus in the fog (prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md): who sat in it, who waits at
 the wharf. Read at the end of vai.py, which lends the cloth and the hats."""
 import math
 
@@ -469,4 +469,34 @@ def hkd(view, act, k):
     return _khach(view, act, k, 'bob', look('nautoc', iris='#6a4a6a', a='vang', b='kem', c='xanh', d='trang', e='kim'), 11, None, chan=11, rong=5.2)
 
 
-PEOPLE = [cavat, hanh, banam, khoa, thanh, tu, men, bactai, bedau, chepluat, gaccong, laibuon, hka, hkb, hkc, hkd]
+# ---- Dạ Oanh as she was before that night: white, clean, her hair tied back under the cap --------------------------------------
+def oanh(view, act, k):
+    p = Person({'toc': 'dai', 'rong': 5.2, 'paint': look('dentoc', iris='#4a3a5a', a='trang', b='duong', c='trang', d='trang', e='tuoi', f='kim')}, view, act, k)
+    c, n = p.c, p.n
+    x, y = p.spot()
+    s = swing(p)
+    if view == 'ben':
+        p.arm(1, m='a')
+    p.legs('c', 'd', bare=6, r=4)
+    p.cloth('a', n + 1, 16, (lambda j: (4.0 + max(0, j - 7) * 0.22 + s * 0.4, 4.2 + max(0, j - 7) * 0.22 - s * 0.4)) if view == 'ben' else (lambda j: (5.2 + max(0, j - 7) * 0.24, 5.2 + max(0, j - 7) * 0.24)),
+            folds=[(-3, 9, 16, 2), (3, 9, 16, 1)] + ([(0, 2, 16, 1)] if view == 'truoc' else []))
+    p.cloth('b', n + 8, 2, [(4.2, 4.4)] if view == 'ben' else [(5.4, 5.4)])
+    if view == 'truoc':
+        p.put(['uuu', 'fff'], c + 1.5, n + 3)
+        p.dots([(c - 3, n + 3), (c - 4, n + 4), (c - 3, n + 4), (c - 2, n + 4), (c - 3, n + 5)], ('e', 3))
+    if view != 'ben':
+        p.arms(m='a')
+    p.head()
+    p.shave(x, y, 4)
+    if view == 'truoc':                                                                                                 # a folded cap with a red cross on it
+        p.put(['..ttttttrr..', '.ttttEErrre.', 'ttttEEEErrre', 'ttrrrEErrree', '.QQQQQQQQQQ.'], x + 6, y - 1, seam=True)
+    elif view == 'sau':
+        p.put(['..ttttttrr..', '.tttttrrrre.', 'tttttrrrrree', 'ttrrrrrrreee', '.QQQQQQQQQQ.'], x + 6, y - 1, seam=True)
+    else:
+        p.put(['.tttttrr..', 'ttttEErrre', 'tttEEEErre', 'ttrrEErree', '.QQQQQQQQQ'], x + 6, y - 1, seam=True)
+    if view == 'ben':
+        p.arm(-1, m='a')
+    return p
+
+
+PEOPLE = [cavat, hanh, banam, khoa, thanh, tu, men, bactai, bedau, chepluat, gaccong, laibuon, hka, hkb, hkc, hkd, oanh]

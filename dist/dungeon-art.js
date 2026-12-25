@@ -149,6 +149,10 @@ const foeShot = (style, r) => once(style + r, () => {
       box(INK, x - 11, m - 7, 22, 14); box('#ff8a5a', x - 10, m - 6, 20, 12); box('#faeabc', x - 9, m - 5, 18, 10); box('#ecd08c', x - 9, m + 3, 18, 2); box('#94683c', x - 6, m - 3, 7, 1); box('#94683c', x - 6, m, 5, 1); box(INK, x + 3, m - 2, 4, 4);
       return;
     }
+    if (style === 'tieng') {   // a voice thrown back: two bows of sound, one behind the other (Chuyến Xe Không Điểm Đến)
+      for (const [dx, h, tone] of [[-7, 6, '#c23a48'], [1, 9, '#ff8a7a'], [8, 11, '#fff2e0']]) for (let v = -h; v <= h; v++) { const w = Math.round(Math.sqrt(Math.max(0, h * h - v * v)) * .5); box(INK, x + dx + w - 1, m + v, 5, 1); box(tone, x + dx + w, m + v, 3, 1); }
+      return;
+    }
     if (style === 'manh') {
       for (let k = -r - 4; k <= r + 6; k++) { const w = k < 0 ? (k + r + 5) * .92 : (r + 7 - k) * .72; box(INK, x + k, m - w - 1, 1, 2 * w + 2); }
       for (let k = -r - 3; k <= r + 5; k++) { const w = k < 0 ? (k + r + 4) * .92 : (r + 6 - k) * .72; box('#2784b7', x + k, m - w, 1, 2 * w); box('#78e8ff', x + k, m - w, 1, Math.ceil(w * 1.15)); box('#ffffff', x + k, m - Math.ceil(w * .45), 1, Math.max(1, Math.ceil(w * .5))); }
@@ -724,7 +728,7 @@ Object.assign(Arena.prototype, {
       c.fillRect(wx - 1, wy - 1, 3, 3);
     }
     c.save(); c.translate(x, y);
-    if (style === 'ten' || style === 'giao' || style === 'manh' || style === 'lua' || style === 'nhot') c.rotate(a); else if (style === 'xuong') c.rotate(t * 12 + b.id); else if (style === 've') c.rotate(a + Math.sin(t * 20 + b.id) * .3);
+    if (style === 'ten' || style === 'giao' || style === 'manh' || style === 'lua' || style === 'nhot' || style === 'tieng') c.rotate(a); else if (style === 'xuong') c.rotate(t * 12 + b.id); else if (style === 've') c.rotate(a + Math.sin(t * 20 + b.id) * .3);
     c.drawImage(art, -art.width / 2, -art.height / 2);
     c.restore();
   },

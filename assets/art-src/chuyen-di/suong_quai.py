@@ -1,74 +1,52 @@
-"""The small ones in the fog of the opening (prototypes/hoi-tho-san/truyen/chuyen-xe-trong-suong.md): a Tieng Vong is a scrap
-of fog that has caught one sentence. It has no eyes. The one they belong to is painted in suong_quy.py."""
+"""The small one of the opening (prototypes/hoi-tho-san/truyen/chuyen-xe-trong-suong.md): a Vong Am is the voice of somebody
+who called and got no answer. It has caught one sentence and says it over and over. The one it belongs to is in suong_quy.py."""
 from math import cos, pi, sin
 
 from brush import Ramp
 from ks_quai import stars
 from rig import *  # noqa: F401,F403
-from rig import DARK
 
-FOG = Ramp('3c4a6a 6a86a8 98b8cc c4dee2 e6f4ee ffffff')
-REDP = Ramp('3a0c18 7c1a26 b82c30 e24c3c fa8058 ffc09a')
-MOUTH = Ramp('1c0a18 38142a 5a2038 84304a b04a5e dc7c80')
-
-
-def handset(b, x, y, rot=0, s=1.0, ramp=REDP):
-    """A telephone's handset, lying: two cups and the grip between them."""
-    b.spin(x, y, rot)
-    b.put(b.limb([(x - 9 * s, y + 0.6 * s, 2.6 * s), (x, y - 2.6 * s, 2.3 * s), (x + 9 * s, y + 0.6 * s, 2.6 * s)]), ramp, 0.62, soft=1.4 * s, form=0.4, edge=1, cast=0.35)
-    for q in (-1, 1):
-        b.put(b.poly([(x + q * 12.6 * s, y - 0.6 * s), (x + q * 11.4 * s, y - 3.2 * s), (x + q * 7.4 * s, y - 2.8 * s), (x + q * 6.4 * s, y + 2 * s), (x + q * 6.8 * s, y + 4.6 * s), (x + q * 12.8 * s, y + 4.6 * s)]), ramp, 0.56, soft=1.4 * s, form=0.42, edge=1, cast=0.3)
-        b.line([(x + q * 7.2 * s, y + 4.0 * s), (x + q * 12.2 * s, y + 4.0 * s)], 1.5 * s, '#2a0a14')
-    b.line([(x - 5 * s, y - 3.4 * s), (x + 3 * s, y - 4.2 * s)], 1.0 * s, '#ffd8b8')
-    b.spin()
-
-
-def curl(b, a, z, n=6, r=2.4, w=1.7, colour='#2e283c', light='#8c849a'):
-    """A coiled cord from a to z."""
-    (x0, y0), (x1, y1) = a, z
-    pts = []
-    for i in range(n * 8 + 1):
-        t = i / (n * 8)
-        q = t * n * 2 * pi
-        pts.append((x0 + (x1 - x0) * t + r * cos(q) * 0.8 * min(1, 6 * t, 6 * (1 - t)), y0 + (y1 - y0) * t + r * sin(q) * min(1, 6 * t, 6 * (1 - t))))
-    b.line(pts, w + 1.2, '#14101e')
-    b.line(pts, w, colour)
-    b.line(pts, 0.5, light, a=0.6)
+MOUTH = Ramp('07040c 160810 2c0e1c 5a1a2c 8a2c38 b8504c')
+DARK2 = Ramp('020208 06060f 0c0c1a 14142a 20203c 343458')
+HAIR = Ramp('08070f 100e1a 1a1829 2b2a44 4a4d74 8b93bd')
+MASK = Ramp('323a56 6c7694 a6b0bc d6dad4 f2f0e2 fffdf4')
 
 
 def vong(b, act, k):
-    """A scrap of fog with a handset for ears. It has a mouth, and says what it has heard."""
-    u = sin(k * 2 * pi) if act == 'move' else 0
-    lift = {'move': 5 + 1.6 * u, 'wind': 6 + 5 * k, 'strike': 3, 'stun': 0}[act]
-    wide = {'move': 13 - 0.8 * u, 'wind': 13 - 2.6 * k, 'strike': 16 if k else 15, 'stun': 15}[act]
-    tall = {'move': 21 + 1.6 * u, 'wind': 23 + 5 * k, 'strike': 18, 'stun': 14}[act]
-    lean = {'wind': -4 * k, 'strike': 5}.get(act, 0)
-    y = -lift
-    # wisps behind it
-    for i, (dx, r) in enumerate(((-wide * .8, 5), (-wide * 1.2, 3.6), (-wide * 1.5, 2.2))):
-        b.put(b.ell(dx + (1.4 * u if i % 2 else -u), y - 3 + i * 1.6, r, r * .8), FOG, 0.4 - i * .04, soft=2, form=0.4, edge=0.9, cast=0.2)
-    # the body: a drop with a ragged foot
-    foot = [(wide * (0.95 - i * .38), y + (3.4 if i % 2 else -0.6) + (0.8 * u if i % 2 else 0)) for i in range(6)]
-    m = b.put(b.poly([(lean - wide * .5, y - tall + 1), (lean, y - tall - 1.6), (lean + wide * .56, y - tall + 1), (lean * .6 + wide * 1.02, y - tall * .5)] + foot + [(lean * .5 - wide * 1.02, y - tall * .46)]), FOG, 0.72, soft=3.6, form=0.42, fall=0.24, edge=1, cast=0.3)
-    b.wash(b.ell(lean + 3, y - 4, wide * .8, 4), '#5a7ca4', 0.34, blur=2, clip=m)
-    # the mouth, open as wide as what it says
-    mx, my = lean + 2.6, y - tall * .42
-    o = {'move': 3.0 + 1.2 * (k * 6 % 2), 'wind': 2.0 + 3.4 * k, 'strike': 7.0, 'stun': 1.6}[act]
-    if act == 'stun':
-        b.line([(mx - 5, my), (mx - 2, my - 1.4), (mx + 1, my + .6), (mx + 5, my - 1)], 1.6, DARK)
-    else:
-        q = b.put(b.ell(mx, my, 6.6 if act != 'strike' else 8, o), MOUTH, 0.12, soft=1, form=0.3, edge=1, cast=0)
-        b.put(b.ell(mx + 1, my + o * .7, 4.4, o * .5), MOUTH, 0.74, soft=0.8, form=0.3, edge=0.4, cast=0, clip=q)
-    # the handset over its head, and its cord
-    hy = y - tall + (1.6 if act != 'stun' else 5)
-    curl(b, (lean - 11, hy + 5), (-wide * 1.05, y - 1), 4, 2.0, 1.3)
-    handset(b, lean + 0.4, hy, {'move': 4 * u, 'wind': -10 * k, 'strike': 9, 'stun': 16}[act], 1.12)
-    if act in ('wind', 'strike'):                                          # rings of sound out of the mouth
-        for i in range(1 + (act == 'strike') * 2):
-            r = 5 + i * 3.4
-            b.line([(mx + 8 + i * 3.4 + r * .3 * cos(t) - r * .3, my + r * sin(t)) for t in (-0.9, -0.45, 0, 0.45, 0.9)], 1.4, '#ffffff')
-    if act == 'stun':
-        stars(b, 0, y - tall - 7)
+    """The face of a voice nobody answered, and the hair it goes about on: six long locks set down like the legs of a spider.
+    There is nothing behind the holes. The mouth never closes."""
+    u = sin(k * 2 * pi) if act == 'move' else 0; w2 = cos(k * 2 * pi) if act == 'move' else 0
+    lift = {'move': 15 + 1.4 * abs(u), 'wind': 15 + 7 * k, 'strike': 11, 'stun': 6}[act]
+    lean = {'wind': -5 * k, 'strike': 6}.get(act, 1.2 * u)
+    cx, cy = lean, -lift - 11
+    # the legs: up from the crown, a knee in the air, a point on the floor
+    legs = [(q, i) for i in (2, 0, 1) for q in (-1, 1)]
+    for q, i in legs:
+        ph = (u if (i + (q > 0)) % 2 else -u); far = (27, 20, 12)[i] + {'strike': 4, 'stun': 5}.get(act, 0); knee = cy - (3, 11, -4)[i] - {'wind': 5 * k, 'stun': -13}.get(act, 0)
+        X = q * far + 3.4 * ph; Y = (0, -5, 2)[i] - max(0, 3.6 * (w2 if ph == u else -w2)) * (act == 'move')
+        L = [(cx + q * 3, cy - 7, 3.0), (cx + q * far * .5, knee - 4, 2.7), (X * .94, knee + 5, 2.0), (X + q * 1.2, (knee + Y) / 2 + 4, 1.5), (X, Y, .6)]
+        b.put(b.limb(L), HAIR, (.34, .3, .42)[i], soft=1, form=.5, grain=.2, tex='up', edge=1, cast=.3)
+        b.line([(x - .8, y - .8) for x, y, _ in L[:-1]], .8, '#5a6292', a=.85)
+        b.line([(X * .94, knee + 6), (X * .94 + q * 4.4, knee + 12)], .6, '#14131f')
+    b.spin(cx, cy, {'wind': -16 * k, 'strike': 6, 'stun': 26}.get(act, 5 * u - 4))
+    # hair behind and round the face
+    b.put(b.poly([(cx - 8, cy - 10), (cx, cy - 14.6), (cx + 8, cy - 10), (cx + 10.4, cy + 2), (cx + 8.6, cy + 14), (cx + 5, cy + 8), (cx - 5, cy + 8), (cx - 8.6, cy + 14), (cx - 10.4, cy + 2)]), HAIR, .4, soft=2.4, form=.42, grain=.2, tex='up', edge=1, cast=.4)
+    o = {'move': 3.6 + .8 * (k * 6 % 2), 'wind': 3.0 + 2.4 * k, 'strike': 7.6, 'stun': 2.2}[act]
+    f = b.put(b.poly([(cx - 7.4, cy - 5.6), (cx - 4, cy - 10.4), (cx + 4, cy - 10.4), (cx + 7.4, cy - 5.6), (cx + 7.0, cy + 3), (cx + 4.6, cy + 7.6 + o * .55), (cx, cy + 9.4 + o * .8), (cx - 4.6, cy + 7.6 + o * .55), (cx - 7.0, cy + 3)]), MASK, .82, soft=2.4, form=.36, fall=.18, edge=1, cast=.5)
+    for q in (-1, 1):
+        b.wash(b.ell(cx + q * 3.4, cy - 2.4, 3.2, 3.6), '#4c5878', .85, .6, clip=f)
+        b.put(b.ell(cx + q * 3.4, cy - 2.6, 2.3, 2.8 if act != 'stun' else 1.0), DARK2, .06, soft=.5, form=.1, edge=1, cast=0)
+        b.line([(cx + q * 3.6, cy + 1), (cx + q * 3.8, cy + 6)], 1.0, '#4c5878', a=.9, clip=f)
+    m = b.put(b.ell(cx, cy + 5.2 + o * .3, 2.4 + (act == 'strike') * 1.4 + (act == 'wind') * k, o), MOUTH, .1, soft=.6, form=.3, edge=1, cast=0)
+    b.wash(b.ell(cx, cy + 5.4 + o * .8, 1.8, o * .4), '#8a2434', .8, .6, clip=m)
+    b.line([(cx - 4.4, cy - 9), (cx + 1, cy - 9.4)], 1.1, '#fffef6', a=.9)
+    b.put(b.limb([(cx + 1, cy - 12, 2.0), (cx + 4.6, cy - 6, 1.5), (cx + 5.6, cy + 1, 1.1), (cx + 5, cy + 7, .5)]), HAIR, .4, soft=.8, form=.4, edge=.9, cast=.4)
+    b.spin()
+    if act == 'strike':                                                    # rings of sound out of the mouth
+        for i in range(3):
+            r = 5 + i * 3.4; mx, my = cx + 7, cy + 7
+            b.line([(mx + 5 + i * 3.8 + r * .3 * cos(t) - r * .3, my + r * sin(t)) for t in (-0.9, -0.45, 0, 0.45, 0.9)], 1.4, '#ffffff')
+    if act == 'stun': stars(b, cx, cy - 18)
 
 
 GIAC = [vong]

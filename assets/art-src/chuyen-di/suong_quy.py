@@ -1,6 +1,6 @@
-"""Ke Nhai, the boss of the opening: the woman who sat at the switchboard on the last night shift. Tall, bent, hair down to the
-floor. Where her eyes were there is only skin. The cords of the exchange have grown into her hair and hang from it like the legs
-of a spider, every receiver on them holds a voice she has taken. She hears, she does not see.
+"""Da Oanh (Ke Nhai until one knows her name), the boss of the opening: the nurse of the last night shift. Tall, bent, hair down to the floor. Where her eyes were
+there is only skin. Her hair has gone on growing for twelve years; it stands behind her like the legs of a spider, and in every
+tress hangs the face of somebody who once answered her, with the voice she took. She hears, she does not see.
 Cell 176 x 176, the feet at (88, 166): she is nearly three times as tall as anybody who fights her."""
 from math import cos, pi, sin
 
@@ -10,30 +10,45 @@ from foes import COLUMNS
 HAIR = Ramp('08070f 100e1a 1a1829 2b2a44 4a4d74 8b93bd')
 SKIN = Ramp('2c3350 5a6684 8f9db2 bfc9d2 e4e9e6 fbfcf4')
 DRESS = Ramp('1e2438 3f4c64 6f7f94 a3b2bc d0d8d6 f0f2e8')
-CORD = Ramp('1c0610 460c1a 7c1626 b0262e d8483e f58a68')
-PHONE = Ramp('0c0a12 1c1824 302a3c 4c4458 7a7088 b6acbc')
+MASK = Ramp('323a56 6c7694 a6b0bc d6dad4 f2f0e2 fffdf4')
+CAP = Ramp('2a3048 5c6a84 98a6b4 cdd6d6 eef0e6 ffffff')
 BRASS = Ramp('2a1810 5e3a1c 9a6a2a d0a040 f0d070 fff2b4')
 MOUTH = Ramp('050308 0c060e 1c0a16 3a1022 6a1c30 a03a44')
 W, H, AX, AY = 176, 176, 88, 166
 
 
-def cord(b, pts, w=2.6):
-    """One cord of the switchboard: dark red cloth round a wire, a light on its upper side."""
-    b.put(b.limb([(x, y, w * (1 - .3 * i / (len(pts) - 1))) for i, (x, y) in enumerate(pts)]), CORD, .5, soft=1.2, form=.5, edge=1, cast=.35)
-    line = spline(pts, False, 10)
-    for i in range(2, len(line) - 1, 3):                                   # the turns of the cloth
-        (x0, y0), (x1, y1) = line[i], line[i + 1]
-        b.line([(x0 - (y1 - y0) * .22, y0 + (x1 - x0) * .22), (x1 + (y1 - y0) * .22, y1 - (x1 - x0) * .22)], .7, '#2a0812', a=.8)
+def tress(b, pts, w=4.2, lum=.4):
+    """A long lock of hair: many strands lying side by side, none of them quite the same way, loose hairs standing off."""
+    line = spline(pts, False, 10); n = len(line)
+    def lie(off, amp, ph, a=0, z=1.0):                                      # one strand: beside the middle, wavering, thinner to the end
+        out = []
+        for i in range(a, int(n * z), 3):
+            t = i / n; x, y = line[i]; u, v = line[min(n - 1, i + 3)]; p, q = line[max(0, i - 3)]; dx, dy = u - p, v - q; h = max(.01, (dx * dx + dy * dy) ** .5)
+            d = off * w * (1 - .62 * t) + amp * sin(t * 9 + ph); out.append((x - dy / h * d, y + dx / h * d, max(.5, w * .5 * (1 - .72 * t))))
+        return out
+    for off, amp, ph, k in ((-.62, 1.3, 0, lum - .16), (.66, 1.5, 2.1, lum - .1), (.02, .9, 4.0, lum + .06)):
+        b.put(b.limb(lie(off, amp, ph)), HAIR, k, soft=1.1, form=.42, grain=.22, tex='up', edge=1, cast=.3)
+    for off, amp, ph, c, q in ((-.7, 1.4, .3, '#5a6292', .8), (-.1, 1.2, 3.6, '#7e88b8', .75), (.5, 1.5, 2.4, '#3a3e62', .8), (.9, 1.7, 1.2, '#14131f', .9)):
+        b.line([(x, y) for x, y, _ in lie(off, amp, ph, 5, .93)], .75, c, a=q)
+    for i in range(7, n - 6, 9):                                            # what has come loose
+        x, y = line[i]; q = 1 if i % 2 else -1; b.line([(x, y), (x + q * (w * .8 + 1.6), y + 3.4), (x + q * (w * .8 + .6), y + 8.4)], .6, '#14131f', a=.95)
 
 
-def receiver(b, x, y, rot=0, s=1.0):
-    """The black receiver that hangs at the end of a cord."""
+def face(b, x, y, rot=0, s=1.0, kind=0, awake=0):
+    """The face of one she has kept, no more than a mask: white, the lids shut, the mouth still saying what it said last."""
     b.spin(x, y, rot)
-    b.put(b.limb([(x, y - 9 * s, 2.6 * s), (x + 2.4 * s, y, 2.3 * s), (x, y + 9 * s, 2.6 * s)]), PHONE, .56, soft=1.2, form=.5, edge=1, cast=.35)
+    for q in (-1, 1):                                                       # it hangs in the hair, not on it
+        b.put(b.limb([(x + q * 1.5 * s, y - 13 * s, 2.2 * s), (x + q * 7.4 * s, y - 5 * s, 2.0 * s), (x + q * 7.8 * s, y + 5 * s, 1.5 * s), (x + q * (6 + kind) * s, y + 15 * s, .5)]), HAIR, .4, soft=1, form=.5, edge=1, cast=.35)
+    f = b.put(b.poly([(x - 6.4 * s, y - 5.4 * s), (x - 3 * s, y - 9.6 * s), (x + 3 * s, y - 9.6 * s), (x + 6.4 * s, y - 5.4 * s), (x + 6.4 * s, y + 1.6 * s), (x + 3.6 * s, y + 8.8 * s), (x, y + 10.8 * s), (x - 3.6 * s, y + 8.8 * s), (x - 6.4 * s, y + 1.6 * s)]), MASK, .8, soft=2, form=.34, fall=.16, edge=1, cast=.4)
     for q in (-1, 1):
-        b.put(b.poly([(x - 5.4 * s, y + q * 5.6 * s), (x - 5.8 * s, y + q * 12 * s), (x + 1.6 * s, y + q * 12.6 * s), (x + 3 * s, y + q * 7 * s)]), PHONE, .6, soft=1.2, form=.5, edge=1, cast=.3)
-        b.put(b.ell(x - 5.6 * s, y + q * 8.8 * s, 1.5 * s, 3.0 * s), MOUTH, .1, soft=.4, edge=.8, cast=0)
-    b.line([(x + 1.4 * s, y - 7 * s), (x + 3.4 * s, y), (x + 1.4 * s, y + 5 * s)], .9 * s, '#c8bccc', a=.8)
+        b.wash(b.ell(x + q * 3.0 * s, y - 2.6 * s, 2.3 * s, 1.9 * s), '#3c4668', .9, .5, clip=f)
+        b.line([(x + q * 4.9 * s, y - 2.4 * s, .6), (x + q * 3.0 * s, y - (1.2 if kind != 1 else 2.6) * s, 1), (x + q * 1.1 * s, y - 2.2 * s, .6)], 1.0 * s, '#0c0c1c')
+        b.line([(x + q * 5 * s, y - (6.4 if kind != 2 else 5) * s), (x + q * 1.6 * s, y - (5 if kind != 2 else 6.6) * s)], .7 * s, '#5a6684', a=.8)
+    o = (3.6, 2.4, 4.4)[kind] + awake * 1.6
+    m = b.put(b.ell(x, y + 4.6 * s, (2.2, 3.0, 2.5)[kind] * s, o * .82 * s), MOUTH, .1, soft=.5, form=.3, edge=.9, cast=0)
+    b.wash(b.ell(x, y + (4.6 + o * .4) * s, 1.3 * s, o * .3 * s), '#6a1c30', .7, .6, clip=m)
+    b.line([(x - 2.6 * s, y - 8.2 * s), (x + 1.4 * s, y - 8.4 * s)], .9 * s, '#fffef6', a=.9)
+    b.line([(x - 3.4 * s, y - 10.6 * s), (x + 3.4 * s, y - 10 * s)], 1.5 * s, '#8c1a28')                       # the red thread it is tied up with
     b.spin()
 
 
@@ -95,7 +110,7 @@ def nhai_(b, act, k):
     sx, sy = lean * .7, y0 - 88                                             # the middle of the shoulders
     hx, hy = lean + (2 if not hit else 5), y0 - (117 if not limp else 103)              # the middle of the face
 
-    # ---- The cords behind her: out of her back, over her shoulders, down again, a receiver at each end
+    # ---- The hair that stands behind her: up over her shoulders and down again, a face at each end
     for i, (far, high, low, lag) in enumerate(((66, 128, 58, 0), (52, 142, 92, 1.1), (74, 102, 24, 2.2))):
         for q in (-1, 1):
             s = 3.2 * sin(k * 2 * pi + lag + q) if act == 'move' else 0
@@ -107,8 +122,8 @@ def nhai_(b, act, k):
             if hit and k:                                                   # they come down in front of her
                 X, end = q * (far * .98) + 8, y0 - low * .8 + 12
                 end = min(end, -15)
-            cord(b, [(sx + q * 5, sy + 8), (sx + q * far * .42, top + 16), (X * .86, top), (X + q * 3, (top + end) / 2), (X, end - 12)], 2.7 - i * .25)
-            receiver(b, X, end, {'strike': q * 18, 'stun': 78 * q}.get(act, q * 6 + s * 2), .98 - i * .06)
+            tress(b, [(sx + q * 5, sy + 6), (sx + q * far * .42, top + 16), (X * .86, top), (X + q * 3, (top + end) / 2), (X, end - 11)], 4.8 - i * .4, .42 - i * .03)
+            face(b, X, end, {'strike': q * 18, 'stun': 62 * q}.get(act, q * 6 + s * 2), 1.06 - i * .07, (i + (q > 0) * 2) % 3, 1 if hit else .4 * abs(s) / 3.2)
 
     # ---- The hair behind: a black cloak down to the floor, its ends lie on it
     sway = 3 * u
@@ -131,16 +146,18 @@ def nhai_(b, act, k):
     else:
         arm(b, (sx + 13, sy + 5), (sx + 22 + u, sy + 28), (sx + 23 + 2 * u, sy + 54)); hand(b, sx + 23.4 + 2 * u, sy + 58, 1.5, .17, 20, .1)
 
-    # ---- The dress of the exchange: pale, narrow, wet at the hem
+    # ---- The white dress of the night shift: narrow, wet at the hem
     hem = [(20 + sway * .7, -7, 1), (15 + sway * .7, -13), (11 + sway * .7, -3, 1), (5 + sway * .5, -10), (0 + sway * .5, -2, 1), (-6 + sway * .5, -11), (-12 + sway * .7, -3, 1), (-15 + sway * .7, -12), (-21 + sway * .7, -6, 1)]
     d = b.put(b.poly([(sx - 5, sy - 5), (sx + 5, sy - 5), (sx + 15, sy + 1), (sx + 12, sy + 18), (sx * .6 + 9, y0 - 56), (sx * .3 + 15, y0 - 32)] + hem + [(sx * .3 - 15, y0 - 32), (sx * .6 - 9, y0 - 56), (sx - 12, sy + 18), (sx - 15, sy + 1)]), DRESS, .62, soft=4.4, form=.46, fall=.34, grain=.07, edge=1, cast=.5,
               folds=[([(sx * .6 - 3, y0 - 54), (-5 + sway * .4, y0 - 26), (-8 + sway * .6, -10)], 1.5, -.24), ([(sx * .6 + 5, y0 - 54), (8 + sway * .4, y0 - 26), (10 + sway * .6, -10)], 1.5, -.22), ([(sx - 7, sy + 8), (sx * .6 - 6, y0 - 58)], 1.1, -.16), ([(sx * .4 + 1, y0 - 44), (1 + sway * .5, -10)], 1.1, .14)])
     for x, y, rx, ry, a in ((-8, -12, 10, 12, .62), (9, -14, 9, 13, .6), (0, -7, 20, 6, .7), (sx * .6 + 4, y0 - 60, 5, 8, .22)):          # damp that has climbed up it
         b.wash(b.ell(x, y, rx, ry), '#2a3a52', a, 2.2, clip=d)
-    b.line([(sx + 1, sy - 3), (sx + 6, sy + 4), (sx + 9, sy + 14), (sx * .6 + 7.4, y0 - 58)], .9, '#5a6a80', a=.8, clip=d)       # the seam of the ao dai
-    for i in range(4):
-        t = i / 3
-        b.put(b.ell(sx + 5.6 + 3.6 * t, sy + 3 + 13 * t, 1.1, 1.1), BRASS, .5, soft=.4, edge=.8, cast=0)
+    for i in range(4): b.put(b.ell(sx + .8 - i * .1, sy + 5 + 6.4 * i, 1.0, 1.0), SKIN, .3, soft=.4, edge=.8, cast=0)        # buttons down the front
+    b.put(b.poly([(sx * .6 - 10, y0 - 59), (sx * .6 + 10, y0 - 59), (sx * .6 + 10.6, y0 - 54.6), (sx * .6 - 10.6, y0 - 54.6)]), DRESS, .44, soft=.8, form=.3, edge=1, cast=.3)              # the belt of the apron
+    ap = b.put(b.poly([(sx * .6 - 8.6, y0 - 54), (sx * .6 + 8.6, y0 - 54), (sx * .4 + 12.6, y0 - 30), (sx * .3 + 13 + sway * .4, -23), (sx * .3 - 13 + sway * .4, -22), (sx * .4 - 12.6, y0 - 30)]), CAP, .7, soft=2.4, form=.34, fall=.24, grain=.05, edge=1, cast=.35, folds=[([(sx * .5 - 4, y0 - 50), (-7 + sway * .4, -25)], 1.2, -.18)])
+    b.wash(b.ell(sx * .3 - 4 + sway * .3, -28, 9, 7), '#54607a', .6, 1.8, clip=ap); b.wash(b.ell(sx * .4 + 5, y0 - 34, 4, 6), '#6a4a4e', .4, 1.2, clip=ap)
+    b.put(b.poly([(sx * .4 + 2.6, y0 - 49), (sx * .4 + 8.0, y0 - 51), (sx * .4 + 9.2, y0 - 43), (sx * .4 + 3.6, y0 - 42)], False), BRASS, .9, soft=.6, form=.2, edge=1, cast=.2)          # a letter in the pocket, for twelve years
+    b.put(b.poly([(sx * .4 + 1.4, y0 - 45), (sx * .4 + 10.4, y0 - 45), (sx * .4 + 10.2, y0 - 37), (sx * .4 + 1.8, y0 - 37)], False), CAP, .56, soft=.8, form=.3, edge=1, cast=.3)
     b.put(b.poly([(sx - 11, sy + 12), (sx - 3, sy + 11.4), (sx - 2.8, sy + 15.6), (sx - 10.8, sy + 16.4)], False), BRASS, .7, soft=.6, form=.2, edge=1, cast=.2)                         # her badge
     b.line([(sx - 9.4, sy + 14.2), (sx - 4.4, sy + 13.7)], .9, '#5e3a1c')
 
@@ -190,16 +207,10 @@ def nhai_(b, act, k):
     lock(b, [(hx + 2, hy - 14), (hx + 9.0 + fly * .3, hy - 6), (hx + 10.4 + fly, hy + 9), (hx + 9.0 + fly * 1.4, hy + 25)], 2.5)
     lock(b, [(hx - 3, hy - 14), (hx - 9.6, hy - 6), (hx - 10.8 - fly, hy + 9), (hx - 9.4 - fly * 1.4, hy + 22)], 2.3)
     lock(b, [(hx + 1, hy - 14), (hx + 2.4, hy - 8), (hx + 1.6 + fly * .4, hy - 2), (hx + 2.6, hy + 5)], 1.1, light=False)
-    # the headset: a brass band, a black cup, the arm with the mouthpiece
-    b.line([(hx - 14.4, hy - 2), (hx - 13.6, hy - 11), (hx - 7, hy - 19), (hx, hy - 21), (hx + 7, hy - 19), (hx + 13.6, hy - 11), (hx + 14.4, hy - 2)], 3.2, '#14101c')
-    b.line([(hx - 14.2, hy - 3), (hx - 13.4, hy - 11), (hx - 7, hy - 18.8), (hx, hy - 20.8), (hx + 7, hy - 18.8), (hx + 13.4, hy - 11), (hx + 14.2, hy - 3)], 1.7, '#a8802f')
-    b.line([(hx - 12.6, hy - 12.4), (hx - 6.6, hy - 19.2), (hx, hy - 21)], .7, '#fff0b0')
-    for q in (-1, 1):
-        b.put(b.ell(hx + q * 14, hy + .6, 4.2, 5.8), PHONE, .56, soft=1.4, form=.5, edge=1, cast=.4); b.put(b.ell(hx + q * 14.6, hy + .4, 2.1, 3.2), BRASS, .4, soft=.8, form=.4, edge=.8, cast=.1)
-    b.spin()
-    b.spin(hx, hy + 12, tilt)
-    if not (hit and k):
-        b.line([(hx - 14, hy + 5), (hx - 14, hy + 13), (hx - 8, hy + 17)], 2.2, '#14101c'); b.line([(hx - 14, hy + 5), (hx - 14, hy + 13), (hx - 8, hy + 17)], 1.0, '#a07a34'); b.put(b.ell(hx - 6.6, hy + 17.4, 2.7, 2.2), PHONE, .5, soft=.8, form=.4, edge=1, cast=.3)
+    # the cap of a nurse, still pinned on, gone grey
+    cp = b.put(b.poly([(hx - 12.4, hy - 13.6, 1), (hx - 10.6, hy - 23.4), (hx - 3, hy - 25.4), (hx + 6, hy - 24.6), (hx + 11.4, hy - 20.6), (hx + 12.4, hy - 12.6, 1), (hx + 5, hy - 16.4), (hx - 4, hy - 17)]), CAP, .7, soft=2, form=.4, fall=.2, grain=.06, edge=1, cast=.45)
+    b.line([(hx - 11.4, hy - 16.6), (hx - 4, hy - 19.8), (hx + 5, hy - 19.4), (hx + 11.6, hy - 15.8)], 1.5, '#8c2a34', clip=cp)
+    b.wash(b.ell(hx + 6, hy - 20, 4, 3.4), '#5a6076', .55, 1.0, clip=cp); b.line([(hx - 9, hy - 22), (hx - 3, hy - 24), (hx + 2, hy - 23.8)], .9, '#ffffff', a=.8)
     b.spin()
     b.k, b.dx, b.dy = keep
 
@@ -217,10 +228,10 @@ def nhai_(b, act, k):
         for q in (-1, 1):
             wx, wy = hx + q * 20 + 5, hy + 12 + q * 7
             arm(b, (sx + q * 12, sy + 6), (sx + q * 31, sy + 20), (wx + q * 2, wy + 4)); hand(b, wx + q, wy, -pi / 2 - q * .3, .22, 14, -.24 * q)
-    else:                                                                   # a receiver held out: this one is for you
-        wx, wy = sx - 20 - u, sy + 50 + u
-        cord(b, [(wx + 4, wy + 14), (wx + 16, wy + 30), (wx + 2, -4), (wx - 14, -3)], 1.9)
-        arm(b, (sx - 13, sy + 5), (sx - 27 - u, sy + 27), (wx, wy)); receiver(b, wx + 3, wy + 7, 62, 1.12); hand(b, wx, wy + 2, 1.05, .2, 13, .5)
+    else:                                                                   # one of the faces held out by its hair: does anybody know this voice?
+        wx, wy = sx - 20 - u, sy + 47 + u
+        face(b, wx - 4, wy + 25 + .6 * u, 5 + 4 * u, 1.08, 0, .6)
+        arm(b, (sx - 13, sy + 5), (sx - 27 - u, sy + 27), (wx, wy)); tress(b, [(wx + 1, wy + 3), (wx - 2, wy + 8), (wx - 4, wy + 15)], 3.0, .44); hand(b, wx, wy + 2, 1.35, .2, 13, .5)
 
 
 def nhai(c):
