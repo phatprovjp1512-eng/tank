@@ -36,7 +36,31 @@ function portrait([sheet, kind], shade = false, hero = 'green') {
   return faces[key] = el;
 }
 // The pictures of things held up to the light (saga.js: look), by name: one sheet, one below the other.
-const exhibit = name => { const q = SpriteSheets.manifest.characters.truyen?.anh, k = q ? q.rowOrder.indexOf(name) : -1; if (k < 0 || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -k * q.cellH); return el; })(); };
+const exhibit = name => { if (name.startsWith('doc_')) return paper(name.slice(4)); const q = SpriteSheets.manifest.characters.truyen?.anh, k = q ? q.rowOrder.indexOf(name) : -1; if (k < 0 || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -k * q.cellH); return el; })(); };
+// A paper out of a drawer (explore.js: DOCS): written by hand, typed, a page of a ledger, a cutting from a newspaper. What a child
+// drew and what somebody photographed are painted pictures like the others.
+const NIGHT = '#241d38', LOOKS = {tay: ['#f3e6c6', '#2a3f7a', '#d9c69a'], may: ['#eee8d8', '#2b2530', '#cfc6ae'], so: ['#efe2bc', '#33405c', '#d3bf8c'], bao: ['#e3dcc8', '#1f1a22', '#c2b99e'], be: ['#fdf6e4', '#7a3aa8', '#e0d2ac']};
+function paper(id) {
+  const D = globalThis.Explore?.DOCS[id]; if (!D) return null; if (D.pic) return exhibit(D.pic); if (faces['giay ' + id]) return faces['giay ' + id];
+  const W = 792, H = 504, el = make(W, H), c = el.getContext('2d'), [flat, ink, dark] = LOOKS[D.k] || LOOKS.tay, b = (t, x, y, w, h) => { c.fillStyle = t; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, rnd = k => { const v = Math.sin(k * 91.7 + id.length * 13.1) * 43758.5; return v - Math.floor(v); };
+  b(NIGHT, 0, 0, W, H); for (let x = 0; x < W; x += 66) b('#2a2242', x, 0, 33, H);
+  const wide = D.k === 'bao' ? 700 : D.k === 'so' ? 680 : 600, x0 = (W - wide) / 2, y0 = 15, high = H - 33;
+  c.save(); c.translate(W / 2, H / 2); c.rotate((rnd(3) - .5) * .024); c.translate(-W / 2, -H / 2);
+  b('rgba(8, 5, 18, .5)', x0 + 9, y0 + 12, wide, high); b('#14101d', x0 - 6, y0 - 6, wide + 12, high + 12); b(flat, x0, y0, wide, high); b(dark, x0, y0 + high - 9, wide, 9); b('#fffaf0', x0, y0, wide, 3);
+  for (let k = 0; k < 46; k++) b(k % 2 ? 'rgba(120, 90, 50, .1)' : 'rgba(255, 255, 255, .3)', x0 + rnd(k) * (wide - 30), y0 + rnd(k + 60) * (high - 9), 9 + rnd(k + 90) * 36, 3);
+  for (let k = 0; k < 14; k++) b(NIGHT, x0 + (k % 2 ? wide - 3 : 0), y0 + rnd(k + 7) * high, 3, 6 + rnd(k) * 12);   // its edge is not whole any more
+  const fit = (text, size, room, weight = 700, slant = '') => { do c.font = slant + weight + ' ' + size + 'px VN, sans-serif'; while (c.measureText(text).width > room && size-- > 14); return size; };
+  const l = D.l || [], top = y0 + (D.k === 'bao' ? 176 : D.k === 'may' ? 148 : 128), step = Math.min(D.k === 'bao' ? 44 : 50, (high - (top - y0) - 30) / Math.max(1, l.length)); c.textBaseline = 'alphabetic';
+  if (D.k === 'tay') { for (let y = top + 9; y < y0 + high - 24; y += step) b('#cdd6e0', x0 + 30, y, wide - 60, 2); b('#e59a90', x0 + 66, y0, 3, high - 9); }
+  if (D.k === 'so') { for (let y = top + 9; y < y0 + high - 24; y += step) b('#c9b684', x0 + 24, y, wide - 48, 2); for (const x of [96, wide - 126]) { b('#c86a5a', x0 + x, y0 + 84, 3, high - 100); } b('#8a6a48', x0 - 6, y0 - 6, 21, high + 12); for (let k = 0; k < 9; k++) b('#e8d8ac', x0 + 3, y0 + 20 + k * 52, 6, 15); }
+  if (D.k === 'may') { b(ink, x0 + 36, y0 + 96, wide - 72, 3); b(ink, x0 + 36, y0 + 102, wide - 72, 1.5); for (const x of [24, wide - 36]) { b('#8d99ae', x0 + x, y0 + 15, 12, 12); b('#f2f6fa', x0 + x, y0 + 15, 6, 6); } }
+  if (D.k === 'bao') { b(ink, x0 + 24, y0 + 60, wide - 48, 3); b(ink, x0 + 24, y0 + 66, wide - 48, 1.5); c.fillStyle = ink; c.textAlign = 'center'; fit('TIN TỨC BUỔI SÁNG', 30, wide - 60, 900); c.fillText('TIN TỨC BUỔI SÁNG', W / 2, y0 + 48); b('#8f8874', x0 + wide - 222, top - 24, 192, 150); b('#6a6456', x0 + wide - 222, top + 66, 192, 60); b('#c9c1aa', x0 + wide - 198, top - 6, 48, 9); b('#4a4640', x0 + wide - 180, top + 42, 105, 15); b('#4a4640', x0 + wide - 93, top + 12, 18, 33); for (let k = 0; k < 6; k++) b('#a89f88', x0 + wide - 222, top + 141 + k * 15, 150 + rnd(k) * 42, 5); }
+  c.textAlign = D.k === 'may' || D.k === 'bao' ? 'center' : 'left'; c.fillStyle = D.k === 'tay' ? '#8a2f3a' : ink; const left = x0 + (D.k === 'tay' ? 87 : D.k === 'so' ? 114 : D.k === 'bao' ? 30 : 54), room = wide - (left - x0) - (D.k === 'bao' ? 246 : D.k === 'so' ? 140 : 36), T = D.t || '';
+  fit(T, D.k === 'bao' ? 50 : 42, D.k === 'so' ? wide - 150 : wide - (D.k === 'tay' ? 123 : 84), 900); c.fillText(T, c.textAlign === 'center' ? W / 2 : left, y0 + (D.k === 'bao' ? 126 : 78));
+  c.textAlign = 'left'; c.fillStyle = ink; let size = 32; for (const t of l) size = Math.min(size, fit(t, 32, room, 700, D.k === 'tay' ? 'italic ' : '')); c.font = (D.k === 'tay' ? 'italic ' : '') + '700 ' + size + 'px VN, sans-serif';
+  l.forEach((t, k) => { const dent = /^ */.exec(t)[0].length * 7, y = top + k * step; c.save(); if (D.k === 'tay') { c.translate(left, y); c.rotate((rnd(k + 20) - .5) * .012); c.translate(-left, -y); } c.fillText(t.trim(), left + dent, y); c.restore(); });
+  c.restore(); return faces['giay ' + id] = el;
+}
 const UI = {
   log: [],   // the last things said, for the notebook (app.js: openBook)
   keep(w, text) { this.log.push({name: w.name, color: w.color, text}); if (this.log.length > 24) this.log.shift(); },
@@ -109,21 +133,38 @@ const UI = {
     if (this.pic === pic) { if (this.rise) this.rise(); return; }
     // The words that come up from behind: the slip stays where it is, and they grow out of the paper for two seconds.
     this.rise = null; if (pic === 'phieumo' && this.pic === 'phieu') {
-      const el = box.querySelector('canvas'), was = exhibit('phieu'), t0 = performance.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.pic = pic; box.className = 'hien'; box.hidden = false;
+      const el = box.querySelector('canvas'), was = exhibit('phieu'); el.width = art.width; el.height = art.height; const t0 = performance.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.pic = pic; box.className = 'hien'; box.hidden = false;
       this.rise = () => { const t = (performance.now() - t0) / 1000, k = Math.max(0, Math.min(1, (t - .35) / 1.9)); show(el, was); const c = el.getContext('2d'); c.globalAlpha = calm ? 1 : k * k * (3 - 2 * k); c.drawImage(art, 0, 0, el.width, el.height); c.globalAlpha = 1; if (k >= 1) this.rise = null; }; this.rise(); return;
     }
     const burns = /^viec[1-3]$/.test(pic) && /^viec/.test(this.pic || ''); this.pic = pic; box.className = /^viec/.test(pic) ? pic + (burns ? ' chay' : '') : '';   // the slip that changes in the hand: it does not come up again, it shakes
-     show(box.querySelector('canvas'), art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
+    const el = box.querySelector('canvas'); el.width = art.width; el.height = art.height; box.classList.toggle('chu', pic.startsWith('doc_')); show(el, art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
   },
   open(q, w, press, pick) {
     const box = $('tale'), key = q.who + w.name, same = !box.hidden && this.who === key;
     this.id = q.n; this.shown = 0; this.who = key; this.keep(w, q.text); this.at = performance.now() + (box.hidden ? 200 : 0);
     show(box.querySelector('canvas'), w.face); const n = box.querySelector('.name'); n.textContent = w.name; n.style.color = w.color;
     box.classList.toggle('live', !!q.all); box.classList.toggle('asking', !!q.options);
-    const picks = box.querySelector('.picks'); picks.innerHTML = '';
-    (q.options || []).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<kbd>' + (k + 1) + '</kbd><strong></strong><small></small>'; b.querySelector('strong').textContent = o.t; b.querySelector('small').textContent = o.s || ''; press?.(b, () => pick(k)); picks.append(b); });
+    const picks = box.querySelector('.picks'); picks.innerHTML = ''; picks.classList.toggle('dial', !!q.dial); this.wheels = null; if (q.dial) this.lock(picks, q.dial, press, pick);
+    else (q.options || []).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<kbd>' + (k + 1) + '</kbd><strong></strong><small></small>'; b.querySelector('strong').textContent = o.t; b.querySelector('small').textContent = o.s || ''; press?.(b, () => pick(k)); picks.append(b); });
     box.hidden = false; if (!same) { box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; }
     this.type(q.text);
+  },
+  // A lock with number wheels: tap the arrows, or type the number.
+  lock(picks, n, press, pick) {
+    const W = this.wheels = {at: 0, d: Array(n).fill(0), draw: () => row.querySelectorAll('.wheel').forEach((el, k) => { el.querySelector('output').textContent = W.d[k]; el.classList.toggle('on', k === W.at); }), turn: (k, by) => { W.at = k; W.d[k] = (W.d[k] + by + 10) % 10; W.draw(); }, value: () => +W.d.join('')};
+    const row = document.createElement('div'); row.className = 'wheels';
+    for (let k = 0; k < n; k++) { const el = document.createElement('div'); el.className = 'wheel'; el.innerHTML = '<button type="button" aria-label="Lên">▲</button><output>0</output><button type="button" aria-label="Xuống">▼</button>'; const [up, down] = el.querySelectorAll('button'); press?.(up, () => W.turn(k, 1)); press?.(down, () => W.turn(k, -1)); row.append(el); }
+    const ops = document.createElement('div'); ops.className = 'ops'; for (const [t, go] of [['Thử số này', () => pick(1 + W.value())], ['Thôi', () => pick(0)]]) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<strong></strong>'; b.firstChild.textContent = t; press?.(b, go); ops.append(b); }
+    picks.append(row, ops); W.draw();
+  },
+  // Keys at such a lock. True: it was one of them.
+  dialKey(e, pick) {
+    const W = this.wheels, d = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (!W) return false;
+    if (d) { W.d[W.at] = +d[1]; W.at = Math.min(W.d.length - 1, W.at + 1); W.draw(); }
+    else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'Backspace') { W.at = Math.max(0, W.at - 1); W.draw(); } else if (e.code === 'ArrowRight' || e.code === 'KeyD') { W.at = Math.min(W.d.length - 1, W.at + 1); W.draw(); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') W.turn(W.at, 1); else if (e.code === 'ArrowDown' || e.code === 'KeyS') W.turn(W.at, -1);
+    else if (['Enter', 'NumpadEnter', 'KeyE'].includes(e.code)) { if (!e.repeat) pick(1 + W.value()); } else if (e.code === 'KeyQ') { if (!e.repeat) pick(0); } else return false;
+    return true;
   },
   type(text) { const p = $('tale').querySelector('p'), k = this.shown | 0; p.children[0].textContent = text.slice(0, k); p.children[1].textContent = text.slice(k); },
   // E, Space, a tap: the first finishes the sentence, the next goes on. k: which answer.
@@ -131,7 +172,7 @@ const UI = {
     const v = tale?.v, now = v?.ask || v?.line; if (!now) return false;
     if (performance.now() - this.at < 160) return true;   // the press that ended the fight is not an answer
     if (this.id === now.n && this.shown < now.text.length && (k < 0 || !v.ask)) { this.at = performance.now(); this.shown = now.text.length; this.type(now.text); return true; }
-    if (v.ask) { if (k < 0 && v.ask.options.length > 1) return true; k = Math.max(0, k); }
+    if (v.ask) { if (k < 0 && (v.ask.dial || v.ask.options.length > 1)) return true; k = Math.max(0, k); }
     this.mine = now.n; tale.next(k); return true;
   },
   clear() { $('tale').hidden = $('bark').hidden = $('lids').hidden = $('exhibit').hidden = $('scare').hidden = true; this.pic = this.peeps = ''; this.rise = null; this.popped = 0; this.lid = -1; $('battle').classList.remove('blind'); this.id = this.barkId = this.mine = 0; },
@@ -156,5 +197,5 @@ const UI = {
   }
 };
 const show = (el, art) => { const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, el.width, el.height); c.drawImage(art, 0, 0, el.width, el.height); };
-globalThis.TaleUI = Object.assign(UI, {face, portrait, show, exhibit});
+globalThis.TaleUI = Object.assign(UI, {face, portrait, show, exhibit, paper});
 })();

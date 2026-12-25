@@ -820,4 +820,74 @@ def gacden(view, act, k):
     return p
 
 
-PEOPLE = [man, chutu, aoxam, bacu, cauam, nhaccong, thuypho, truonglang, beti, baho, phicong, gacden, sao, saodai, bena, khacha, khachb, khachc, khachd, khache, khachf, khachg]
+# ---- the captain of flight 07, and who he is at night ----------------------------------------------------------
+def _lam(view, act, k, night):
+    """A long navy coat, four gold stripes on each sleeve, a peaked cap. At night: an oxygen mask over the mouth and a storm lamp in the hand."""
+    p = Person({'toc': 'ngan', 'than': 11, 'rong': 6.2, 'chan': 11, 'paint': look('bactoc' if not night else 'xanhtoc', iris='#5a7a9a', a='cham', b='cham', c='kim', d='xam', e='trang', f='thep', g='kem')}, view, act, k)
+    c, n, h, s = p.c, p.n, p.h, swing(p)
+    x, y = p.spot()
+
+    def cuffs(hx, hy, q=1):
+        p.dots([(hx + i, hy - 3 + j) for j in (0, 2) for i in (-1, 0, 1)], ('c', 3))
+    if view == 'ben':
+        p.arm(1, m='a')
+    p.legs('d', 'd', r=4)
+    p.cloth('a', n + 1, 17, (lambda j: (5 + max(0, j - 8) * 0.22 + s * 0.8 * (j > 9), 5.2 + max(0, j - 8) * 0.22 - s * 0.8 * (j > 9))) if view == 'ben' else (lambda j: (6.6 + max(0, j - 8) * 0.22, 6.6 + max(0, j - 8) * 0.22)), folds=[(0 if view == 'truoc' else 99, 5, 17, 0), (-4, 9, 17, 2), (4, 9, 17, 1)])
+    if view == 'truoc':                                                                 # shirt, tie, two rows of buttons
+        p.lay({(round(c - 1.5) + i, n + 1 + j): ('g', 4 if i < 2 else 3) for j in range(4) for i in range(4) if abs(i - 1.5) <= 2 - j * 0.45}, True)
+        p.dots([(c - 0.5 + (0 if j else i), n + 2 + j) for j in range(3) for i in (0, 1)], ('d', 1))
+        p.dots([(c + q * 3, n + j) for q in (-1, 1) for j in (6, 9, 12)], ('c', 3))
+        p.dots([(c + 4, n + 4), (c + 5, n + 4), (c + 3, n + 4)], ('c', 4))                                          # the wings on his chest
+    lamp = night and view == 'truoc' and act not in ('ngoi',)
+    if lamp:
+        a = p.arm(-1, m='a')
+        cuffs(*a)
+    elif view != 'ben':
+        for q in (-1, 1):
+            a = p.arm(q, m='a')
+            cuffs(*a)
+    p.head(eyes='nham' if act == 'ngu' else None)
+    if night and view == 'truoc':                                                       # the mask, its hose down to the coat
+        p.lay(limb([(x + 11, y + 17), (x + 13, n + 6), (x + 15, n + 10)], 2, 'f', 1), True)
+        p.put(['.SDFFFDS.', 'SDFGGFFDS', 'SDFFFFFDS', '.SDDDDDS.', '..SAAAS..'], x + 7, y + 13, seam=True) if False else p.lay({(x + 7 + i, y + 13 + j): ('f', (3 if j == 0 else 2) + (1 if 2 < i < 5 and j < 3 else 0) - (1 if i > 6 or j > 3 else 0)) for j in range(5) for i in range(10) if not (j in (0, 4) and i in (0, 9)) and not (j == 4 and i in (1, 8))}, True)
+        p.dots([(x + 10, y + 15), (x + 13, y + 15), (x + 10, y + 16), (x + 13, y + 16)], ('f', 0))
+    elif night and view == 'ben':
+        p.lay({(x + 13 + i, y + 13 + j): ('f', 3 - (1 if j > 2 else 0) - (1 if i < 1 else 0)) for j in range(5) for i in range(5) if not (j in (0, 4) and i == 4)}, True)
+        p.lay(limb([(x + 15, y + 18), (x + 14, n + 6), (x + 10, n + 9)], 2, 'f', 1), True)
+    # the cap: a wide crown, a white band when he is himself, a dark peak
+    band = 'e' if not night else 'd'
+    if view == 'ben':
+        p.put(['....iioooiiuu......', '..iioooooiiiiuuu...', '.iiooooiiiiiiiuuuu.', '.uiiiiiiiiiiiiiuuuu', '..uuuuuuuuuuuuuuuy.'], x + 1, y + 1, seam=True)
+        p.lay({(x + 3 + i, y + 6 + j): (band, 3 - j) for j in range(2) for i in range(15)}, True)
+        p.lay({(x + 14 + i, y + 8 + j): ('d', 1 - j) for j in range(2) for i in range(7 - j)}, True)
+        p.dots([(x + 16, y + 4), (x + 17, y + 4), (x + 16, y + 5)], ('c', 3))
+    elif view == 'truoc':
+        p.put(['......iiooooiiiu......', '...iiiooooooiiiiuuu...', '.iiioooooiiiiiiiiuuuu.', 'iiiooooiiiiiiiiiiiuuuu', '.uuiiiiiiiiiiiiiiiuuy.', '...uuuuuuuuuuuuuuuu...'], x + 1, y + 0, seam=True)
+        p.lay({(x + 4 + i, y + 6 + j): (band, 3 - j) for j in range(2) for i in range(16)}, True)
+        p.lay({(x + 4 + i, y + 8 + j): ('d', (1, 0)[j]) for j in range(2) for i in range(16) if not (j and i in (0, 1, 14, 15))}, True)
+        p.dots([(x + 9 + i, y + 3 + abs(i - 2.5) // 2) for i in range(6)], ('c', 3)); p.dots([(x + 11, y + 4), (x + 12, y + 4)], ('c', 4))
+    else:
+        p.put(['......iiooooiiiu......', '...iiiooooooiiiiuuu...', '.iiioooooiiiiiiiiuuuu.', 'iiiooooiiiiiiiiiiiuuuu', '.uuiiiiiiiiiiiiiiiuuy.', '...uuuuuuuuuuuuuuuu...'], x + 1, y + 0, seam=True)
+        p.lay({(x + 4 + i, y + 6 + j): (band, 3 - j) for j in range(2) for i in range(16)}, True)
+    if lamp:
+        u = (0, 1, 1, 0)[k % 4] if act in ('lam', 'di') else 0
+        hx, hy = p.arm(1, (9.6, 1.2) if act == 'lam' else (9.0, 7.0), m='a', bend=1.4)
+        cuffs(hx - 1, hy)
+        lx = hx + u
+        p.lay({(round(lx + i), round(hy + 1 + j)): ('f', q) for i, j, q in ((-2, 2, 1), (-1, 1, 2), (0, 0, 2), (1, 1, 2), (2, 2, 1))}, True)
+        p.put(['.QWWWQ.', '.cbbcc.', '.cbbbc.', '.cbbcc.', '.ccccv.', 'QWEEWQQ'], lx - 3, hy + 4, seam=True)
+    if view == 'ben':
+        a = p.arm(-1, m='a')
+        cuffs(*a)
+    return p
+
+
+def camden(view, act, k):
+    return _lam(view, act, k, True)
+
+
+def colam(view, act, k):
+    return _lam(view, act, k, False)
+
+
+PEOPLE = [man, chutu, aoxam, bacu, cauam, nhaccong, thuypho, truonglang, beti, baho, phicong, gacden, sao, saodai, bena, khacha, khachb, khachc, khachd, khache, khachf, khachg, camden, colam]

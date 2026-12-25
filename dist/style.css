@@ -864,6 +864,18 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 #tale .picks button:hover{background:#4c3e78}
 #tale .picks kbd{grid-row:span 2}
 #tale .picks strong,#tale .picks small{white-space:normal}
+/* A lock with number wheels */
+#tale.asking .picks.dial{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+#tale .wheels{display:flex;gap:9px;padding:9px 12px 11px;background:#59627a;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #98a0b2;border-radius:5px}
+#tale .wheel{display:grid;gap:4px;justify-items:center}
+#tale .picks .wheel button{grid-template-columns:none;place-items:center;text-align:center;min-height:44px;width:58px;height:44px;padding:0;display:grid;place-items:center;font-size:1rem;color:#ffe9a8}
+#tale .wheel output{width:58px;line-height:1.28;text-align:center;font-size:2.1rem;font-weight:900;color:#241f3a;background:linear-gradient(#b9ad90,#fff6dc 34%,#fff6dc 66%,#b9ad90);border:3px solid var(--ink);border-radius:3px}
+#tale .wheel.on output{outline:3px solid var(--gold);outline-offset:-1px}
+#tale .ops{display:grid;gap:9px;min-width:150px}
+#tale .ops button{display:block;text-align:center}
+.pad #tale .picks .wheel button{min-height:40px;height:40px}
+.pad:not(.tall) #tale .wheel output{font-size:1.5rem}
+.pad:not(.tall) #tale .wheels{padding:5px 8px 7px}
 #tale .picks strong{color:#ffe9a8;line-height:1.2}
 #tale .picks small{color:#cfc6e8;font-size:.84em;font-weight:700;line-height:1.25}
 #tale .left{position:absolute;left:0;bottom:0;height:5px;background:#ffcf40}
@@ -1028,11 +1040,19 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #body .book ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:.92rem;line-height:1.4;color:#cfc6e8}
 #body .book li strong{display:block;color:#fff2c8}
 #body .book .said li b{margin-right:5px}
+#body .book .hoi li{padding-left:22px;position:relative}
+#body .book .hoi li::before{content:'?';position:absolute;left:3px;font-weight:900;color:#ffb45a}
+#body .book .docs{display:flex;flex-wrap:wrap;gap:8px}
+#body .book .docs button{width:auto;min-height:44px;height:auto;padding:5px 12px 8px;font-size:.86rem;background:#efe2bc;color:#2b2530;box-shadow:inset 0 0 0 2px #c9b684,0 3px 0 var(--ink);text-shadow:none}
+#body .book .docs button.on{background:#ffcf6a}
+#body .book #doc-view{display:block;width:min(100%,560px)!important;height:auto!important;aspect-ratio:264/168;margin:11px auto 0;border:4px solid var(--ink)}
+#body .book #doc-view[hidden]{display:none}
 #lids canvas{position:absolute;inset:0;width:100%!important;height:100%!important;image-rendering:pixelated}
 @keyframes page-in{from{opacity:0;letter-spacing:.12em}}
 #top,#bottom,#touch{transition:opacity .25s}
 #battle.blind #top,#battle.blind #bottom,#battle.blind #touch{opacity:0}
 #exhibit{position:absolute;z-index:5;left:50%;top:5%;translate:-50% 0;padding:7px;background:#fff3d0;border:4px solid var(--ink);box-shadow:0 0 0 3px #6d5a9a,0 10px 0 #0a081288;pointer-events:none;animation:shown .26s cubic-bezier(.2,1.5,.5,1)}
+#exhibit.chu canvas{image-rendering:auto}
 #exhibit canvas{display:block;width:min(74vw,calc(52dvh*1.571))!important;height:auto!important;aspect-ratio:264/168;image-rendering:pixelated}
 @keyframes shown{from{transform:translateY(22px) rotate(-3deg) scale(.86);opacity:0}}
 /* The job slip that turns violet in the hand: it trembles, then burns and lights up the room */

@@ -241,6 +241,34 @@ Object.assign(P, {
     if (now && !this.reduced) { c.fillStyle = '#dfe8d0'; for (let n = 0; n < 26; n++) { const u = (rnd(n, 1) * this.W + t * (4 + rnd(n, 2) * 8)) % this.W, v = (rnd(n, 3) * this.H + Math.sin(t * .4 + n) * 18 + this.H) % this.H; c.globalAlpha = .1 + .16 * Math.abs(Math.sin(t * .5 + n * 1.7)); c.fillRect(two(u), two(v), 2, 2); } c.globalAlpha = 1; }
     if (this.houseFade > 0) { this.houseFade = Math.max(0, this.houseFade - dt * (this.reduced ? 6 : 3.2)); c.fillStyle = `rgba(13, 9, 19, ${Math.min(1, this.houseFade * 1.4)})`; c.fillRect(0, 0, this.W, this.H); }
   },
+  // ---- What can be heard and what flies about in the house
+  dungeonBurst(ev) {
+    if (!houseOf(this.s)) return old.dungeonBurst.call(this, ev); const {x, y, type, player, item} = ev, calm = this.reduced, r = own(this, this.s), here = roomAt(houseOf(this.s), ev) === r?.id;
+    const play = n => { const now = performance.now(), last = this.played ??= {}; if (now - (last[n] || 0) > 70) { last[n] = now; this.sound(n); } }, shake = v => { if (!calm) this.shake = Math.max(this.shake, v); }, say = (text, color, ttl = 1.2, up = 50) => here && this.labels.push({x, y: y - up, text, color, ttl});
+    const bits = (n, tones, v, up = 60, size = 4, ttl = .6) => { if (here) for (let k = 0; k < (calm ? n / 3 : n); k++) { const a = Math.random() * TAU, w = v * (.35 + Math.random() * .65); this.particles.push({x, y: y - 14, vx: Math.cos(a) * w, vy: Math.sin(a) * w - up, ttl: ttl * (.6 + Math.random() * .4), color: tones[k % tones.length], size}); } };
+    switch (type) {
+      case 'nhatdo': play('nhatdo'); bits(9, ['#ffe27a', '#ffffff', '#ffcf40'], 80, 60, 3, .6); return true;
+      case 'quacua': play('quacua'); return true;
+      case 'mokhoa': play('mokhoa'); say('CẠCH!', '#ffe27a'); return true;
+      case 'khoacua': play('khoacua'); shake(.1); return true;
+      case 'chamcong': play('dongho7'); shake(.5); this.white = 0; return true;
+      case 'chuitu': case 'tudong': play('tudong'); return true;
+      case 'dongcua': play('sapcua'); shake(.4); return true;
+      case 'mocua': play('cong'); return true;
+      case 'ungcop': play('chan'); say(typeof item === 'number' && item > 1 ? 'Ồn quá!' : 'cộp', '#ffd0a0', .8, 36); return true;
+      case 'batgap': play('batgap'); say('!', '#ff5a48', 1, 66); shake(.5); return true;
+      case 'gachlo': play('gachlo'); shake(.6); bits(22, ['#8a4a3a', '#ad5846', '#c8b08a'], 170, 30, 5, .8); return true;
+      case 'cuoinho': case 'thangchay': case 'moket': case 'maykhau': case 'xihoi': case 'ngaykho': case 'keotu': case 'rotnuoc': play(type); if (type === 'xihoi') bits(16, ['#eef6ff', '#cfe0ea'], 120, 50, 6, .8); if (type === 'rotnuoc') bits(9, ['#86c8cc', '#c4ecdc'], 60, 30, 3, .5); if (type === 'keotu') shake(.25); return true;
+      case 'dao': play('dao'); bits(20, ['#5f4430', '#70523a', '#8a8690'], 130, 80, 5, .8); return true;
+      case 'mayno': play('mayno'); shake(.5); return true;
+      case 'khackhoi': play('khackhoi'); bits(18, ['#2d2833', '#5a535e', '#1c1822'], 70, 70, 7, 1); return true;
+      case 'caycua': play('caycua'); say('RẮC!', '#ffe27a'); shake(.3); bits(12, ['#8c623c', '#c8b08a', '#ffffff'], 150, 50, 4, .6); return true;
+      case 'khanrot': play('khanrot'); if (here) bits(8, ['#b2dec4', '#86c8cc'], 110, 20, 4, .4); return true;
+      case 'ngoam': play('ngoam'); say('NGOẠM!', '#ffd0a0', .8, 44); return true;
+      case 'tinhday': play('manhmoi'); say('!', '#fff2c8', 1.1, 70); return true;
+    }
+    return old.dungeonBurst.call(this, ev);
+  },
   // The name of a room, small, for a moment.
   areaBanner(s, me, dt) {
     const r = own(this, s); if (!r) { old.areaBanner.call(this, s, me, dt); return; } if (!(this.houseAt > 0) || s.phase !== 'play' || s.tale.held || s.tale.lids > .5) return;
@@ -255,7 +283,11 @@ Object.assign(P, {
     const known = new Set(l.filter(([k]) => seen(k)).map(([k]) => k)); for (const D of H.doors) if (!D.secret || opened(D, f, 0) || opened(D, f, 1)) for (const [a, b] of [[D.a, D.b], [D.b, D.a]]) if (seen(a) && !seen(b)) known.add(b + '?');
     for (const [k, [x, y, w, h]] of l) { const sure = known.has(k), guess = known.has(k + '?'); if (!sure && !guess) continue; const a = ox + x * u, b = oy + y * u, W = w * u, V = h * u; c.fillStyle = '#5a4028'; c.fillRect(a, b, W, V); c.fillStyle = k === here ? '#ffcf6a' : sure ? '#fbf0d0' : '#cdbb92'; c.fillRect(a + 2, b + 2, W - 4, V - 4);
       const words = sure ? H.rooms[k].name.split(' ') : ['?'], size = clamp(Math.min(V / 3.2, W / 5.4), 7, 15); c.font = `800 ${size}px VN, sans-serif`; c.textAlign = 'center'; c.fillStyle = sure ? '#3a2418' : '#7a6444'; const rows = []; for (const o of words) { const last = rows[rows.length - 1]; if (last && c.measureText(last + ' ' + o).width < W - 8) rows[rows.length - 1] = last + ' ' + o; else rows.push(o); } rows.forEach((o, i) => c.fillText(o, a + W / 2, b + V / 2 + size * .36 + (i - (rows.length - 1) / 2) * size * 1.1)); }
-    for (const D of H.doors) { const p = H.plan[D.a], q = H.plan[D.b]; if (!p || !q || !(seen(D.a) || seen(D.b)) || D.secret && !opened(D, f, 0) && !opened(D, f, 1)) continue; const free = opened(D, f, now), [a, b] = joint(p, q); c.fillStyle = '#3a2418'; c.fillRect(ox + a * u - 5, oy + b * u - 5, 10, 10); c.fillStyle = free ? '#7cba5a' : '#d8584a'; c.fillRect(ox + a * u - 3, oy + b * u - 3, 6, 6); }
+    for (const D of H.doors) {
+      const p = H.plan[D.a], q = H.plan[D.b]; if (!p || !q || !(seen(D.a) || seen(D.b)) || D.secret && !opened(D, f, 0) && !opened(D, f, 1)) continue; const free = opened(D, f, now), [a, b] = joint(p, q);
+      // A way between two rooms that do not touch: a dotted line.
+      const gx = Math.max(p[0], q[0]) - Math.min(p[0] + p[2], q[0] + q[2]), gy = Math.max(p[1], q[1]) - Math.min(p[1] + p[3], q[1] + q[3]); if (gy > .5 && gx < 0) { c.fillStyle = '#8a4a3a'; for (let y = -gy / 2; y < gy / 2; y += .5) c.fillRect(ox + a * u - 2, oy + (b + y) * u, 4, Math.max(2, u * .26)); }
+       c.fillStyle = '#3a2418'; c.fillRect(ox + a * u - 5, oy + b * u - 5, 10, 10); c.fillStyle = free ? '#7cba5a' : '#d8584a'; c.fillRect(ox + a * u - 3, oy + b * u - 3, 6, 6); }
     c.textAlign = 'left'; c.restore();
   }
 });

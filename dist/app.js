@@ -264,6 +264,29 @@ function sound(type){
     case 'chuongbao':[784,659,523].forEach((v,i)=>{tone(v,v,.7,.045,i*.3,'sine');tone(v*2,v*2,.4,.012,i*.3,'sine')});break;
     case 'dep':[0,.42,.84,1.26].forEach((d,i)=>{hiss(900,420,.1,.03+i*.014,d);hiss(620,300,.16,.03+i*.014,d+.16)});break;
     case 'lat':hiss(1700,3200,.09,.05);hiss(3000,1400,.1,.04,.07);break;
+    // A house one searches: into the pocket, a door, a lock that gives, a card in the clock, his steps, a wardrobe, a safe, an engine.
+    case 'nhatdo':tone(660,990,.09,.03,0,'triangle');tone(1320,1320,.12,.018,.08,'sine');hiss(2200,3400,.08,.03);break;
+    case 'quacua':hiss(700,300,.12,.035);tone(170,120,.09,.03,.02,'triangle');break;
+    case 'mokhoa':tone(900,700,.03,.05,0,'square');tone(420,640,.07,.05,.07,'square');hiss(2400,900,.09,.05,.08);tone(190,110,.14,.07,.16,'triangle');break;
+    case 'dongho7':tone(240,120,.05,.08,0,'square');hiss(1800,500,.07,.09);tone(1980,1970,.5,.03,.1,'sine');tone(2640,2630,.4,.014,.1,'sine');hiss(160,60,1.4,.09,.25);tone(52,34,1.4,.08,.25,'sawtooth');break;
+    case 'gioluat':hiss(240,900,1.3,.06);tone(131,124,1.5,.02,.1,'triangle');break;
+    case 'tudong':tone(150,90,.12,.07,0,'square');hiss(900,260,.12,.06);tone(420,300,.2,.02,.05,'sawtooth');break;
+    case 'batgap':tone(988,988,.14,.06,0,'square');tone(740,740,.3,.06,.13,'square');tone(110,70,.6,.09,0,'sawtooth');break;
+    case 'gachlo':[0,.1,.17,.3].forEach((d,i)=>{hiss(800-i*90,180,.16,.1,d);tone(130-i*12,60,.12,.08,d,'square')});break;
+    case 'cuoinho':[0,.13,.25,.42].forEach((d,i)=>{const w=880+[0,120,60,180][i];tone(w,w*1.12,.09,.026,d,'triangle')});break;
+    case 'thangchay':tone(74,92,1.5,.06,0,'sawtooth');hiss(400,700,1.5,.035);tone(1046,1046,.5,.03,1.4,'sine');break;
+    case 'moket':for(let k=0;k<6;k++)tone(1500,1300,.02,.04,k*.09,'square');tone(220,90,.3,.09,.62,'square');hiss(500,1400,.5,.05,.7);break;
+    case 'dao':[0,.42,.84].forEach(d=>{hiss(1300,400,.18,.09,d);tone(160,90,.1,.05,d+.02,'triangle');hiss(700,300,.2,.05,d+.2)});break;
+    case 'mayno':for(let k=0;k<9;k++){tone(70+k*4,48+k*3,.12,.09,k*(.2-k*.012),'sawtooth');hiss(500,200,.08,.05,k*(.2-k*.012))}tone(98,98,1.6,.05,1.1,'sawtooth');tone(196,196,1.6,.02,1.1,'square');break;
+    case 'khackhoi':[0,.16,.38].forEach(d=>{tone(110,46,.12,.09,d,'sawtooth');hiss(900,200,.16,.09,d)});break;
+    case 'rotnuoc':for(let k=0;k<7;k++)tone(420+k*60+Math.random()*80,700+k*60,.06,.022,k*.07,'sine');hiss(1600,2600,.6,.03);break;
+    case 'caycua':tone(140,360,.5,.05,0,'sawtooth');hiss(400,1700,.45,.07);tone(120,50,.24,.12,.5,'square');hiss(3000,400,.3,.12,.5);break;
+    case 'maykhau':for(let k=0;k<12;k++){tone(300,240,.02,.03,k*.07,'square');hiss(2400,1800,.02,.03,k*.07+.03)}break;
+    case 'keotu':hiss(300,480,.8,.08);tone(92,80,.8,.05,0,'sawtooth');hiss(900,300,.14,.08,.8);break;
+    case 'xihoi':hiss(5200,3600,.9,.08);hiss(2600,1600,.7,.04,.1);break;
+    case 'khanrot':hiss(1200,300,.16,.1);tone(240,110,.1,.05,0,'sine');break;
+    case 'ngoam':tone(520,200,.05,.07,0,'square');hiss(1800,600,.06,.08);tone(170,90,.08,.06,.03,'square');break;
+    case 'ngaykho':[0,.7,1.5].forEach((d,i)=>{hiss(320,180,.5,.035,d);tone(92-i*4,76-i*4,.45,.03,d,'sawtooth')});break;
     case 'khoacua':[0,.09,.24,.33].forEach(d=>{tone(320,210,.05,.05,d,'square');hiss(1500,500,.05,.04,d)});break;
     case 'rung':tone(58,41,1.5,.1,0,'sawtooth');tone(61,44,1.5,.07,.02,'triangle');tone(1470,1390,1.1,.012,.05,'sine');tone(1555,1500,1.1,.01,.05,'sine');break;
     case 'tach':[0,.11,.19].forEach((d,i)=>tone(2300+i*260,2200+i*200,.08,.022,d,'sine'));hiss(500,260,.22,.03);break;
@@ -933,6 +956,7 @@ function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
   }
   begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'?3:1,part,bag,past:pastOf(),trip:{...(opts.trip||tripOf(q)),part}});
 }
+let keptAt=0,keptWhen=0;
 // This part is over (tale.js: v.onto): write down where we are, and go on in the dark behind closed eyes.
 function turnPage(){
   const v=state.tale,id=v.quest;
@@ -1915,6 +1939,7 @@ const guestTale={
 const teller=()=>engine?engine.tale||null:net&&!net.isHost&&state?.tale?guestTale:null;
 const taleHeld=()=>!!(engine?engine.tale?.held:state?.tale?.held);
 function taleKey(e){
+  if(state.tale.ask?.dial&&TaleUI.wheels){if(TaleUI.shown<state.tale.ask.text.length&&['KeyE','Enter','Space'].includes(e.code)){if(!e.repeat)TaleUI.go(teller());return true}if(TaleUI.dialKey(e,answer)){if(!e.repeat)sound('chu');return true}}
   const n=/^(Digit|Numpad)[1-4]$/.test(e.code)?Number(e.code.at(-1))-1:-1;
   if(n>=0&&state.tale.ask){if(!e.repeat)answer(n);return true}
   if(!taleHeld()||!['KeyE','KeyF','Space','Enter','NumpadEnter'].includes(e.code))return false;
@@ -2505,10 +2530,22 @@ function openBook(){
   panel('Sổ tay','<div class="book">'+
     part('Đang làm','<p class="now">'+plainText(v.goal||'Nghe mọi người nói đã.')+'</p>'+(v.why?'<p class="why"><b>Vì sao?</b> '+plainText(v.why)+'</p>':'')+(v.note?'<p class="why"><b>Cách làm:</b> '+plainText(v.note)+'</p>':''))+
     part('Chuyện tới giờ','<p>'+plainText(at.soFar||job.text)+'</p>')+
+    houseNotes(v,part)+
     part('Đã biết'+(known.length?' <b>'+known.length+'</b>':''),known.length?'<ul>'+known.map(c=>'<li><strong>'+c.name+'</strong> '+c.means+'</li>').join('')+'</ul>':job.parts?'<p>Chưa ghi được gì.</p>':'')+
     part('Vừa nghe',TaleUI.log.length?'<ul class="said">'+TaleUI.log.slice(-8).map(l=>'<li><b style="color:'+l.color+'">'+plainText(l.name)+'</b> '+plainText(l.text)+'</li>').join('')+'</ul>':'')+
     '</div><button class="yellow" id="resume">Đóng sổ, chơi tiếp</button>',()=>{hide();paused=false;lastTime=performance.now()});
   modal.scrollTop=0;$('resume').onclick=()=>dismiss();
+  for(const b of modal.querySelectorAll('[data-doc]'))b.onclick=()=>{const box=$('doc-view'),same=box.dataset.doc===b.dataset.doc&&!box.hidden;box.hidden=same;box.dataset.doc=b.dataset.doc;for(const o of modal.querySelectorAll('[data-doc].on'))o.classList.remove('on');if(same)return;b.classList.add('on');const art=TaleUI.exhibit('doc_'+b.dataset.doc);if(!art){box.hidden=true;return}box.width=art.width;box.height=art.height;box.getContext('2d').drawImage(art,0,0);sound('giay');box.scrollIntoView({block:'nearest'})};
+}
+// What a house one searches has given so far (explore.js): in the pocket, not understood yet, understood, papers to read again.
+function houseNotes(v,part){
+  const X=v.x&&globalThis.Explore;if(!X)return '';
+  const f=(v.x.f||'').split(','),has=p=>f.filter(k=>k.startsWith(p)).map(k=>k.slice(2)),bag=has('i_').filter(k=>X.ITEMS[k]),told=new Set(has('a_')),open=has('q_').filter(k=>X.ASKS[k]&&!told.has(k)),shut=[...told].filter(k=>X.ASKS[k]),docs=has('d_').filter(k=>X.DOCS[k]);
+  const list=l=>'<ul>'+l.map(([a,b])=>'<li><strong>'+plainText(a)+'</strong> '+plainText(b)+'</li>').join('')+'</ul>',n=l=>' <b>'+l.length+'</b>';
+  return (bag.length?part('Trong túi'+n(bag),list(bag.map(k=>[X.ITEMS[k].name,X.ITEMS[k].means]))):'')+
+    (open.length?part('Chưa biết'+n(open),'<ul class="hoi">'+open.map(k=>'<li>'+plainText(X.ASKS[k].q)+'</li>').join('')+'</ul>'):'')+
+    (docs.length?part('Giấy tờ'+n(docs),'<div class="docs">'+docs.map(k=>'<button type="button" data-doc="'+k+'">'+plainText(X.DOCS[k].name)+'</button>').join('')+'</div><canvas id="doc-view" hidden></canvas>'):'')+
+    (shut.length?part('Đã hiểu ra'+n(shut),list(shut.map(k=>[X.ASKS[k].q,X.ASKS[k].a]))):'');
 }
 function pause(){
   if(!playing||finished||modal.open)return;
@@ -3122,6 +3159,8 @@ function turn(now){
       hud(state);
       if(state.tale){
         TaleUI.sync(state,{dt,sound:n=>{sound(n==='noi'?'chu':n);if(n==='giatminh')buzz(180)},hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
+        // A long search is written down as it goes: whoever stops in the middle opens the same drawers only once.
+        if(engine&&state.tale.save&&state.tale.save!==keptAt&&now-keptWhen>1500&&!finished&&state.phase==='play'&&!state.tale.onto){keptAt=state.tale.save;keptWhen=now;journey.guild.saga[state.tale.quest]={part:mapOpts.part||0,bag:Saga.clean(engine.tale.bag)};huntSave()}
         if(engine&&state.tale.onto&&!finished){turnPage();return true}
       }
       // A rustle stepping into a bush, a splash stepping into water (your own hero only).

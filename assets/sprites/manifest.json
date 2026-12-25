@@ -1938,9 +1938,9 @@
       "nguoi": {
         "file": "chuyen-nguoi.png",
         "w": 1848,
-        "h": 1364,
+        "h": 1488,
         "cols": 33,
-        "rows": 22,
+        "rows": 24,
         "cellW": 56,
         "cellH": 62,
         "anchor": [
@@ -1969,7 +1969,9 @@
           "khachd",
           "khache",
           "khachf",
-          "khachg"
+          "khachg",
+          "camden",
+          "colam"
         ],
         "colOrder": [
           "idle0",
@@ -2010,9 +2012,9 @@
       "giac": {
         "file": "chuyen-giac.png",
         "w": 864,
-        "h": 512,
+        "h": 640,
         "cols": 12,
-        "rows": 8,
+        "rows": 10,
         "cellW": 72,
         "cellH": 64,
         "anchor": [
@@ -2027,7 +2029,9 @@
           "cuopna",
           "thobat",
           "linh",
-          "cuongve"
+          "cuongve",
+          "khanuot",
+          "validoi"
         ],
         "colOrder": [
           "move0",
@@ -2047,9 +2051,9 @@
       "dau": {
         "file": "chuyen-dau.png",
         "w": 1440,
-        "h": 324,
+        "h": 432,
         "cols": 12,
-        "rows": 3,
+        "rows": 4,
         "cellW": 120,
         "cellH": 108,
         "anchor": [
@@ -2059,7 +2063,8 @@
         "rowOrder": [
           "noc",
           "phonhi",
-          "soatve"
+          "soatve",
+          "chongvali"
         ],
         "colOrder": [
           "move0",
@@ -3970,9 +3975,9 @@
       "anh": {
         "file": "truyen-anh.png",
         "w": 264,
-        "h": 6048,
+        "h": 6888,
         "cols": 1,
-        "rows": 36,
+        "rows": 41,
         "cellW": 264,
         "cellH": 168,
         "rowOrder": [
@@ -4011,7 +4016,12 @@
           "bando",
           "duoc",
           "sono",
-          "thutim"
+          "thutim",
+          "vesap",
+          "gau",
+          "cha",
+          "lam",
+          "tranh7"
         ]
       }
     }

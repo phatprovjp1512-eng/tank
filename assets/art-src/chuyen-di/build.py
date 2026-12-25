@@ -37,14 +37,16 @@ import leaders  # noqa: E402
 import noi_anh  # noqa: E402
 import small  # noqa: E402
 import soatve  # noqa: E402
+import ks_anh  # noqa: E402
+import ks_quai  # noqa: E402
 import things  # noqa: E402
 import brush  # noqa: E402
 from brush import Brush, limit  # noqa: E402
 
 FOE_COLS = ['move0', 'move1', 'move2', 'move3', 'move4', 'move5', 'wind0', 'wind1', 'wind2', 'strike0', 'strike1', 'stun']
 SHEETS = {   # cell, where the feet are, how large, colours in one row
-    'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES + bay_nguoi.FOES, foes.COLUMNS, FOE_COLS),
-    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + [soatve.soatve], foes.COLUMNS, FOE_COLS),
+    'giac': (72, 64, 36, 58, 1.0, 44, foes.FOES + bay_nguoi.FOES + ks_quai.GIAC, foes.COLUMNS, FOE_COLS),
+    'dau': (120, 108, 56, 100, leaders.K, 60, leaders.LEADERS + [soatve.soatve] + ks_quai.DAU, foes.COLUMNS, FOE_COLS),
 }
 
 
@@ -80,11 +82,11 @@ def thing(name):
     return limit(im, 56 if im.width * im.height > 12000 else 40)
 
 
-EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES]
+EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES, *ks_anh.NAMES]
 
 
 def exhibit(name):
-    return getattr(noi_anh if name in noi_anh.NAMES else bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
+    return getattr(noi_anh if name in noi_anh.NAMES else ks_anh if name in ks_anh.NAMES else bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
 
 
 def pack(pictures):
