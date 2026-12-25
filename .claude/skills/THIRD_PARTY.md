@@ -1,6 +1,6 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Ba mươi mốt skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Ba mươi hai skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
 | Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
 | Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
-| Nét riêng, cơ chế lõi mới, game thấy giống game khác | `tank-rush-identity` | `game-seed-expansion`, `game-design-brainstorming`, `game-loop-design`, `game-design-stress-test`, `team-combat-paradigms`, `prototype-fast`, `game-pitch-document`, `eval-driven-game-development` |
+| Nét riêng, cơ chế lõi mới, game thấy giống game khác | `tank-rush-identity` | `game-seed-expansion`, `game-design-brainstorming`, `game-loop-design`, `game-design-stress-test`, `team-combat-paradigms`, `prototype-fast`, `game-pitch-document`, `eval-driven-game-development`, `adhd` |
 | Chiều sâu lối chơi: phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
 | Trùm: thanh Thế, giai đoạn, điểm yếu, huy chương | `tank-rush-boss` | `boss-paradigms`, `game-bosses`, `enemy-design`, `combat-design` |
@@ -33,7 +33,8 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Chơi mạng, ghép trận | `tank-rush-netcode` | `game-networking`, `gamedev-craft-coop` |
 | Giật, tụt khung hình | `tank-rush-performance` | `gamedev-craft-frame-pacing`, `gamedev-craft-movement` |
 | HUD trong trận, nút cảm ứng, thanh chiêu | `tank-rush-hud` | `game-ui`, `game-ui-patterns`, `game-ui-design`, `hud-design`, `auditing-game-screen-readability` |
-| Menu, bảng, phím, người mới | `tank-rush-ui` | `gamedev-craft-controls`, `gamedev-craft-visual-readability`, `gamedev-craft-onboarding`, `motion-design`, `auditing-game-screen-readability` |
+| Menu, bảng, phím, người mới | `tank-rush-ui` | `gamedev-craft-controls`, `gamedev-craft-visual-readability`, `gamedev-craft-onboarding`, `motion-design`, `auditing-game-screen-readability`, `frontend-design` |
+| Đưa game ra cho người chơi: mời ai trước, đủ sẵn sàng chưa, thông báo, lập nhóm | `tank-rush-launch` | `launch`, `community-marketing`, `frontend-design` |
 | Kiểm thử, cân bằng, đẩy code, soát cả game | `tank-rush-qa` | `gamedev-craft-playtesting`, `gamedev-craft-audit`, `evaluating-gameplay-balance`, `refining-game-prototypes` |
 
 ## Nguồn
@@ -383,7 +384,7 @@ Ngày lấy về: 24/12/2026. Lý do: chủ dự án thấy nhân vật nói chu
 | bybren-llc/story-systems-template | Viết cho kịch bản phim định dạng Fountain |
 | danjdewhurst/story-skills (voice-style, line-editing) | Gắn với công cụ dòng lệnh riêng |
 | gsarig/publishing-house | Gắn với khung thư mục riêng, bắt gọi agent |
-| hardikpandya/stop-slop, blader/humanizer, aihxp/humanizer, gabelul/slopbuster, adewale/anti-slop-writing | Cho văn xuôi tiếng Anh, trùng với `writing-principles` |
+| hardikpandya/stop-slop, blader/humanizer (xem lại ngày 25/12/2026, mục cuối), aihxp/humanizer, gabelul/slopbuster, adewale/anti-slop-writing | Cho văn xuôi tiếng Anh, trùng với `writing-principles` |
 | rhavekost/author-toolkit, ckokoski/authorclaw, forsonny/Claude-Code-Novel-Writer | Nội dung mỏng hoặc giấy phép không rõ |
 | worldwonderer/oh-story-claudecode, Donchitos | Khung làm việc riêng, không tách skill thoại ra được |
 | jeffreytse/grimoire, caelandrayer/cagents | Không thấy skill nào về lời thoại |
@@ -449,6 +450,31 @@ Ngày 24/12/2026, khi việc Bí mật "Chuyến Bay 07" được kéo dài thà
 Đã xem nhưng không tích hợp: `thedivergentai/gd-agentic-skills` (commit `db004d74c406`, giấy phép LGPL-3.0, viết cho Godot). Không chép dòng nào từ đó.
 
 Muốn xem thêm nhưng phiên này không được cấp quyền đọc: omer-metin/skills-for-antigravity, gamedev-skills/awesome-gamedev-agent-skills (bản mới).
+
+## Sáu bộ skill chủ dự án gửi
+
+Ngày lấy về: 25/12/2026. Chủ dự án gửi hình sáu bộ skill nhiều sao và hỏi bộ nào hợp với game. Cả sáu được phép đọc, đã tải về đọc ngoài repo.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `frontend-design` | github.com/anthropics/skills (`skills/frontend-design`) | Apache 2.0 (`LICENSE.txt`) | `719bc4d77075` | SKILL.md giữ nguyên thân bài. Viết lại mô tả, thêm khung ghi chú nói luật nào của game thắng |
+| `adhd` | github.com/UditAkhourii/adhd (`skills/adhd`) | MIT (`LICENSE`) | `2323530f91cf` | SKILL.md viết lại quá nửa: 9 góc nhìn và danh sách bẫy của game, cách chạy từng trang kín thay cho 10 agent (chỉ dùng agent khi chủ dự án đồng ý), mẫu trình bày cho chủ dự án. Bỏ công cụ `npm install -g adhd-agent` |
+| `launch` | github.com/coreyhaines31/marketingskills (`skills/launch`) | MIT (`LICENSE`) | `52e78c716af7` | SKILL.md rút gọn cho game, `references/launch-day.md` lấy từ `launch-week.md`. Bỏ Product Hunt, thư điện tử, trang so sánh, ví dụ công ty kèm số liệu |
+| `community-marketing` | cùng repo (`skills/community-marketing`) | MIT (`LICENSE`) | `52e78c716af7` | SKILL.md rút gọn cho game, thêm mục giữ an toàn cho người chơi nhỏ tuổi. Bỏ chương trình đại sứ, mô hình cộng đồng của công ty phần mềm |
+
+`tank-rush-launch` do Claude viết cho repo này.
+
+Đã kiểm tra trước khi chép: đọc hết từng tệp sẽ chép, dò ký tự ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn. Không chép và không chạy script nào của sáu kho.
+
+Đã xem nhưng không tích hợp:
+
+| Bộ | Vì sao |
+| --- | --- |
+| blader/humanizer (MIT, `772ddef05eac`, bản 5.0.2) | Sửa văn tiếng Anh. Bản tiếng Việt dựng từ nó đã có trong repo là `viet-nhu-nguoi`; đã so 26 mục của bản mới với 68 mục đang có, chỉ thiếu mục dấu gạch nối là chuyện riêng của tiếng Anh |
+| heygen-com/hyperframes (Apache 2.0, `f2bb82f406e3`) | Dựng video từ HTML, không phải làm game. Phải cài công cụ riêng, mặc định gửi thông tin sử dụng về hãng. Có thể xem lại khi cần làm phim giới thiệu |
+| openmontageinc/openmontage (AGPL 3.0, `cdf36a075870`) | Hệ thống sản xuất video, giấy phép AGPL kéo theo ràng buộc cho mã chép vào |
+| anthropics/skills, phần còn lại | `webapp-testing` viết bằng Python, repo đã có bộ thử trình duyệt riêng bằng Node; `skill-creator` đã có sẵn trong Claude Code; các skill Word, Excel, PDF, PowerPoint, GIF cho Slack, thương hiệu Anthropic không dính tới game |
+| coreyhaines31/marketingskills, 51 skill còn lại | Quảng cáo, SEO, bán hàng, thư, bảng giá: cho công ty phần mềm. `onboarding` trùng `gamedev-craft-onboarding`. `aso` để dành khi game lên App Store hoặc Google Play |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

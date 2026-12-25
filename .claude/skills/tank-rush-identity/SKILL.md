@@ -15,6 +15,7 @@ Câu hỏi của tệp này: **che tên game đi, mười giây chơi có còn n
 | Việc | Đọc |
 | --- | --- |
 | Mở một ý thành nhiều hướng khác hẳn nhau | `game-seed-expansion`, rồi `exploring-game-design-space` |
+| Nghĩ mãi vẫn ra ý quen, hoặc chủ dự án thấy ý đưa ra chưa hay | `adhd`: năm góc nhìn lạ, viết riêng từng góc, chấm sau, gọi tên bẫy |
 | Tìm động tác chính, trụ cột, một cơ chế làm nhiều việc | `game-design-brainstorming` (mục Pillar Definition, Mechanic Generation) |
 | Viết vòng 30 giây, 30 phút, 30 giờ và khoảnh khắc gánh cả vòng | `game-loop-design` |
 | "Sao không gọi luôn là game kia?", cách chơi tối ưu có vui không | `game-design-stress-test`, rồi `stress-testing-game-concepts` cho luật và số |

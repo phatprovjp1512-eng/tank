@@ -16,6 +16,7 @@ license: MIT
 | Dạy người mới qua chơi, gợi ý đúng lúc, phát hiện người chơi bị kẹt | `gamedev-craft-onboarding` |
 | Độ trễ và cảm giác điều khiển | `control-feel` |
 | Soát lại thiết kế tổng thể | `design-principles`, `gamedev-craft-audit` |
+| Bảng, thẻ, màn kết quả, trang giới thiệu trông chung chung hoặc rẻ tiền | `frontend-design`: lập ý màu, chữ, bố cục trước, soát dấu "máy làm", rồi mới viết CSS |
 | Bảng, thẻ, nút hiện ra và biến mất: thời lượng, đường cong, lệch nhịp | `motion-design` |
 | Chữ đè nhau, bị cắt, mờ, tắt quá nhanh | `auditing-game-screen-readability` |
 
