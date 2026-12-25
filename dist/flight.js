@@ -244,6 +244,8 @@
 
   // ==== What the parts share =============================================================================
   const lay = (d, h, q) => { h.x = q.x; h.y = q.y; h.dash = null; d.hero[d.heroes.indexOf(h)].prev = null; if (h.puppet) { h.puppet.x = q.x; h.puppet.y = q.y; } };
+  // Belted into a seat (Trek.noHands).
+  const belt = (d, seats) => d.heroes.forEach((h, k) => { lay(d, h, seats[k]); d.noHands(h, k); });
   // Whoever plays, on their feet. Nobody at all plays: everybody (tests).
   const real = d => { const l = d.heroes.filter(h => h.alive && !h.down), p = l.filter(h => !h.bot); return p.length ? p : l; };
   // The Inspector's lamp in the hands of a person of the story: a cone that somebody can stand in.
@@ -286,7 +288,7 @@
       if (q && h.hop) return;   // still on the way in
       if (q && !q.thing.in) { B.under(h, q); lay(d, h, q); return; }   // landed: whether the key is still down is seen from the next step on
       if (q) {
-        const g = gap(h, q), dx = h.x - q.x, dy = h.y - q.y; if (!h.bot) d.e.waitRelease[i] = true; h.skillCd = Math.max(h.skillCd || 0, 0.2);   // nobody shoots, rolls or jumps from under a blanket
+        const g = gap(h, q), dx = h.x - q.x, dy = h.y - q.y; d.noHands(h, i);   // nobody shoots, rolls or jumps from under a blanket
         if (!B.tied) {
           if (g > 40) { q.by = null; q.thing.in = q.thing.hide = 0; out.add(h); return; }
           if (g < 0.6) { rest.add(h); push.set(h, 0); } else if (rest.has(h)) push.set(h, push.get(h) + t.dt);
@@ -568,7 +570,7 @@
     yield* t.sleep(0.8); there = false; dim(d, lamp);
     yield* t.turn(1);
   };
-  Trek.HALL = HALL; Trek.AIR = {lay, real, lampOf, shine, dim, hop, get ASLEEP() { return ASLEEP; }, get WAKES() { return WAKES; }};   // landing.js plays on the same plane
+  Trek.HALL = HALL; Trek.AIR = {lay, belt, real, lampOf, shine, dim, hop, get ASLEEP() { return ASLEEP; }, get WAKES() { return WAKES; }};   // landing.js plays on the same plane
 
   // Who sleeps in seats 5 to 20, unless the party is there: nine faces (assets/art-src/dang/ghe.py: GUESTS), and who gets up is who sat there. 9 is Bé Na with Grandmother beside her, 12 has a cold.
   const ASLEEP = [1, 2, 7, 3, 5, 4, 8, 10, 9, 2, 3, 1, 8, 7, 1, 9], WAKES = {1: 'khachd', 2: 'khacha', 3: 'khachb', 4: 'bacu', 5: 'bena', 7: 'khache', 8: 'khachc', 9: 'khachf', 10: 'khachg'};
@@ -583,7 +585,7 @@
     for (const [x, y, look] of [[22.5, 22.9, 0], [23, 26.9, 1], [28, 22.9, 2]]) d.thing('kienhang', x * T, y * T, {look});
     d.s.dg.hunt.dark = 0.5;
 
-    let shut = true; const strap = () => { shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k])); yield; } })()); }; strap();
+    let shut = true; const strap = () => { shut = true; t.also((function* () { while (shut) { belt(d, mine); yield; } })()); }; strap();
     // Whoever drank the tea has slept through the first flight, is weak, and nods off now and then (bag.tinh: 1, they poured it away).
     const drunk = !bag.tinh, MIN = 12;
     // The time: twelve seconds are a minute on every watch, and none pass while somebody talks. In the last stretch it is 18:05 all along.

@@ -104,8 +104,8 @@
     put(p, x, y) { const d = this.d, i = d.heroes.indexOf(p), q = d.free(x, y) ? {x, y} : d.closest({x, y}) || {x, y}; this.stood?.set(p, roomAt(this.H, q)); delete p.leapX; delete p.leapY; if (p.air) { p.air = ''; p.skillTime = 0; } p.x = q.x; p.y = q.y; p.dash = null; p.hop = null; if (d.hero[i]) { d.hero[i].prev = null; d.hero[i].wp = null; } if (p.puppet) { p.puppet.x = q.x; p.puppet.y = q.y; } }
     // Everybody round one place of one room.
     gather(room, x, y, who = this.d.heroes) {
-      const c = this.pt(room, x, y), d = this.d, home = d.piece(d.closest(c) || c), out = [];
-      for (let ring = 0; out.length < who.length && ring < 9; ring++) for (let k = 0; k < (ring ? 8 : 1) && out.length < who.length; k++) { const a = k / 8 * Math.PI * 2 + ring * 0.4, q = {x: c.x + Math.cos(a) * ring * 34, y: c.y + Math.sin(a) * ring * 28}; if (d.free(q.x, q.y) && d.piece(q) === home && out.every(o => gap(o, q) > 38)) out.push(q); }
+      const c = this.pt(room, x, y), d = this.d, home = d.piece(d.closest(c) || c), out = [], here = d.heroes.filter(o => !who.includes(o) && o.alive && !o.away && this.room(o) === room);
+      for (let ring = 0; out.length < who.length && ring < 9; ring++) for (let k = 0; k < (ring ? 8 : 1) && out.length < who.length; k++) { const a = k / 8 * Math.PI * 2 + ring * 0.4, q = {x: c.x + Math.cos(a) * ring * 34, y: c.y + Math.sin(a) * ring * 28}; if (d.free(q.x, q.y) && d.piece(q) === home && out.every(o => gap(o, q) > 38) && here.every(o => gap(o, q) > 38)) out.push(q); }
       who.forEach((p, k) => { const q = out[k] || out[0] || c; this.put(p, q.x, q.y); });
     }
     go(p, D, side) {
@@ -144,9 +144,20 @@
       const d = this.d, me = this.t.me, real = d.heroes.some(q => !q.bot && q.alive);
       if (this.t.v.plates || d.heroes.some(q => q.down) || d.mobs.some(m => m.hot && !m.calm && !m.yielded)) return follow.call(d, p, i, h);
       const lead = p === me && !real ? null : me, goal = lead || this.guide(p), near = lead ? 88 + 22 * i : 7;
-      if (!goal || gap(p, goal) < near || this.room(p) !== this.room(goal)) return {moveA: undefined, pace: 0, fire: false};
+      // Whoever has stopped stays, though pushed a step away: no walking to and fro in a full room.
+      const near2 = near + (lead && h.halt ? 64 : 0); h.halt = !!goal && gap(p, goal) < near2;
+      if (!goal || h.halt || this.room(p) !== this.room(goal)) return {moveA: lead ? this.aside(p, i, h) : undefined, pace: 0.6, fire: false};
       if (h.goal !== goal || !h.wp || gap(p, h.wp) < 10 || (h.route = (h.route || 0) - 0.1) <= 0) { h.goal = goal; h.wp = d.leg(p, goal); h.route = 0.8; }
       return {moveA: Math.atan2(h.wp.y - p.y, h.wp.x - p.x), pace: 1, fire: false};
+    }
+
+    // Nobody stands inside somebody else: whoever comes later in the list takes a step to the side.
+    aside(p, i, h) {
+      const d = this.d, t = this.t.clock; if (t < (h.off || 0)) return h.offA;
+      const o = d.heroes.filter((q, k) => q !== p && (k < i || !q.bot) && q.alive && !q.away && gap(q, p) < 34).sort((a, b) => gap(a, p) - gap(b, p))[0]; if (!o) return undefined;
+      const a = gap(o, p) < 2 ? i * 2.1 : Math.atan2(p.y - o.y, p.x - o.x);
+      for (const k of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) if (d.free(p.x + Math.cos(a + k) * 30, p.y + Math.sin(a + k) * 30)) { h.off = t + 0.16; return h.offA = a + k; }
+      return undefined;
     }
 
     // ---- What can be reached: the things and shut doors of every room somebody is in
@@ -233,7 +244,7 @@
         f.to = {...to}; while (f.to && !got && !this.now) { look(); yield; }
         if (!long && !got && !this.now) { for (let k = 0; k < 4 && !got; k++) { f.a = [0.3, 2.8, 1.57, -1.57][k]; for (let u = 0; u < 0.8 && !got; u += t.dt) { look(); yield; } } this.t.bark('camdenn', this.H.guard.words[Math.floor(Math.random() * this.H.guard.words.length)]); f.to = {x: E.x, y: E.y}; while (f.to && !got && !this.now) { look(); yield; } }
         this.x.g = 0; this.rest = roll(...(G.every || [75, 115]));
-        if (got && !this.now) { f.to = {x: got.x, y: got.y}; f.pace = 260; t.emote('giat', [got], 1); d.e.emit('batgap', got, -1); for (let u = 0; u < 0.7; u += t.dt) yield; t.gone(f); this.t.bag.bat = (this.t.bag.bat || 0) + 1; yield* this.bed('bat'); }
+        if (got && !this.now && !this.busy) { this.busy++; f.to = {x: got.x, y: got.y}; f.pace = 260; t.emote('giat', [got], 1); d.e.emit('batgap', got, -1); for (let u = 0; u < 0.7; u += t.dt) yield; t.gone(f); this.t.bag.bat = (this.t.bag.bat || 0) + 1; yield* this.bed('bat'); this.busy--; }   // caught is caught: no paper is opened and no door is gone through any more
         else t.gone(f, true);
       }
     }

@@ -79,6 +79,14 @@ const ok = name => console.log('ok   ' + name);
   }); assert.equal(man.v.onto, 2); assert.equal(phase, 6, 'stuck in step ' + phase);
   ok('beds: nobody stands on one, everybody finds one, a push gets up, who is late is carried');
 }
+{ // Belted in, on both flights: no shot, no skill and no step out of the seat, whoever one plays.
+  for (const part of [1, 6]) for (const tankId of ['red', 'hunter', 'engineer', 'knight', 'blade', 'green', 'puppeteer', 'chakram']) {
+    const e = new Engine([{name: 'A', bot: false, tankId, team: 'hero', color: 0}, {name: 'B', bot: true, tankId: 'red', team: 'hero', color: 1}, {name: 'C', bot: true, tankId: 'green', team: 'hero', color: 2}, {name: 'D', bot: true, tankId: 'red', team: 'hero', color: 3}], 1, 0, {mode: 'explore', trip: {quest: 'dao', part, bag: {}}, learn: false, target: 1}), t = Tale.attach(e, 'dao', part, {}), s = e.state, p = s.players[0]; while (s.phase !== 'play') e.step(1 / 60, []);
+    const x = p.x, y = p.y, ammo = p.ammo;
+    for (let k = 0; k < 60; k++) { e.step(1 / 60, [{fire: k % 20 < 14, skill: k % 30 < 5, moveA: 0, pace: 1, angle: 1}]); assert.ok(!t.held, 'somebody talks before it could be tried'); assert.ok(!s.missiles.length && !s.bullets.length && !p.dash && !p.air && !(p.skillTime > 0) && p.ammo === ammo && Math.hypot(p.x - x, p.y - y) < 4, tankId + ' does something from the seat, part ' + (part + 1) + ': ' + [s.missiles.length, p.ammo, !!p.dash, p.air, p.skillTime]); }
+  }
+  ok('belted in: nobody shoots, rolls or jumps out of a seat');
+}
 { // Chapter 2. Out of the seat in his light: a hole in the ticket, back to the seat, never dead.
   let holes = 0, low = 1; const seat = (e, n) => e.dungeon.pt['ghe' + n];
   const out = play(1, {tinh: 1}, (t, e) => {

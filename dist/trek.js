@@ -463,10 +463,13 @@
         return;
       }
     }
+    // Not to be seen (in a cupboard, gone with the boat) or belted in: no shot and no skill, and a button that is still down afterwards has to be let go first.
+    noHands(p, i) { if (!p.bot) this.e.waitRelease[i] = true; p.charge = 0; p.skillCd = Math.max(p.skillCd || 0, 0.2); }
     // ---- Every tick
     step(dt, inputs) {
       super.step(dt, inputs);
       if (this.s.phase !== 'play') return;
+      this.heroes.forEach((p, i) => { if (p.away) this.noHands(p, i); });
       if (this.fuse) this.stepFuse(dt);
       // When nobody is fighting, a fallen friend gets up without help, only slower.
       if (!this.mobs.some(m => m.hot && !m.calm && !m.yielded)) this.heroes.forEach((p, i) => { if (p.down && this.standing().length && (p.help += dt * 0.3 + dt / 7) >= 1) this.getUp(p, i, 0.4); });

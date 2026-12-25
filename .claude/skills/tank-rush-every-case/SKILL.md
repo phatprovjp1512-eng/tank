@@ -18,6 +18,9 @@ Bot chơi đúng kịch bản nên không bao giờ thấy lỗi mà người th
 | Lướt hết chữ, giữ phím E? | Trôi mất câu vừa hiện |
 | Quay lại lần hai, lần ba? | Lời chào "Mình đang ở đâu vậy?" lặp lại như chưa từng tới |
 | Một người, hai, bốn, tám? | Tám người chặn cửa, bạn máy kẹt giữa hai hàng ghế |
+| Bấm **bắn, chiêu Q** lúc đang nằm, ngồi thắt dây, núp trong tủ, đã lên thuyền? | Đạn bay ra từ gầm bàn, Lao Thủ nhảy khỏi ghế máy bay lên trời |
+| Bấm một món **đúng lúc bị bắt**, đúng lúc qua cửa? | Vừa bị bồng về giường vừa đọc tờ giấy ở phòng kia |
+| Cả đội cùng qua một cửa thì **đứng ở đâu**? | Bạn máy hiện ra đúng một chỗ, bốn người thành một |
 | Một người **thoát** giữa lúc hai người phải cùng làm? | Chờ mãi người không còn đó |
 | Gục đúng lúc chuyển cảnh? | Người nằm lại bản đồ cũ |
 | Máy **mất hình** đã vẽ sẵn (card đồ hoạ khởi động lại, máy ngủ)? | Sàn máy bay đen thui, lộ trời |
@@ -57,6 +60,8 @@ Trình duyệt được quyền xoá mọi canvas đã vẽ mà không báo. Gam
 
 | Dấu hiệu | Chỗ nhìn |
 | --- | --- |
+| Bắn được từ chỗ không nên bắn | Gọi `d.noHands(p, i)` (`trek.js`) mỗi nhịp khi người đó bị giữ yên. Ai có `away` thì đã tự được giữ |
+| Đồng đội đứng chồng lên nhau trong nhà | Trong nhà bạn bè đi xuyên qua nhau (`d.thin`), nên chỗ đứng do `gather` và `aside` trong `explore.js` lo |
 | Bạn máy đi tới đi lui một chỗ | `Trek.leg` tìm đường quanh đồ đạc; đừng dùng `Engine.kit.waypoint` trong phòng có ghế, tủ |
 | Mọi thứ đứng yên mãi | `d.still` hoặc `t.held` chưa trả lại |
 | Vòng chờ không bao giờ xong | `t.until` chờ một người đã gục hoặc đã thoát: lọc `!p.away` |

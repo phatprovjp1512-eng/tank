@@ -396,13 +396,13 @@
   // The same plane (flight.js: maybay), everybody awake, a real pilot in the chair. No monsters: a crate that has to go, a
   // lamp to be found in the fog, wheels that are stuck, a child who hides, and a minute no watch in this day has ever shown.
   S.dao7 = function* (t, d) {
-    const {lay, ASLEEP, WAKES} = Trek.AIR, P = d.pt, n = Math.max(4, t.many), mine = Array.from({length: n}, (_, k) => P['ghe' + (k + 1)]), lock = d.plan.locks[0], mid = P.than.y + 2 * T, at = (x, y) => ({x: x * T, y: y * T});
+    const {lay, belt, ASLEEP, WAKES} = Trek.AIR, P = d.pt, n = Math.max(4, t.many), mine = Array.from({length: n}, (_, k) => P['ghe' + (k + 1)]), lock = d.plan.locks[0], mid = P.than.y + 2 * T, at = (x, y) => ({x: x * T, y: y * T});
     d.plan.seats.slice(0, n - 4).forEach(k => d.unbolt(k));
     const cabin = d.thing('than', P.than.x, P.than.y, {open: 0, dark: 0, shake: 0, red: 0}), crate = d.thing('thungno', P.thung.x - 32, P.thung.y + 26, {hot: 0, whole: 1}), bulk = d.thing('vach', 30 * T, 24.5 * T, {shut: 1}), home = crate.x;
     const seats = Array.from({length: 20}, (_, k) => d.thing('ghe', P['ghe' + (k + 1)].x, P['ghe' + (k + 1)].y, {n: k + 1, own: k < n ? 1 : 0, who: 0, kind: k < n ? '' : WAKES[ASLEEP[k - 4]] || 'khacha'})), na9 = seats[8];
     d.thing('buonglai', 66.5 * T, 22 * T); d.thing('xeday', P.xeday.x, P.xeday.y, {look: 1}); for (const [x, y, look] of [[22.5, 22.9, 0], [23, 26.9, 1], [28, 22.9, 2]]) d.thing('kienhang', x * T, y * T, {look});
     const lam = t.folk('colam', 66.5 * T + 14, 22 * T + 71, {kind: 'colam', name: 'Cơ Trưởng Lâm', act: 'ngoi', look: 'ben'}); lam.a = 0; const man = t.folk('soatve', 33.2 * T, mid, {sheet: 'q', kind: 'soatve', name: 'Người Soát Vé', big: true, speed: 120}); d.s.dg.hunt.dark = 0.24;
-    let shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k])); yield; } })());
+    let shut = true; t.also((function* () { while (shut) { belt(d, mine); yield; } })());
 
     // The time. It stands still while somebody talks, and it never gets past what has to be done first.
     let now = 17 * 60 + 36, cap = 18 * 60 + 6, run = false, pace = 9, gone = false; const face = () => { const m = Math.floor(now); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }, jump = (h, m) => { now = Math.max(now, h * 60 + m); };
@@ -467,7 +467,7 @@
 
     // ---- Down
     jump(18, 5); cap = 18 * 60 + 5; d.e.emit('chuongbay', P.than, -1); t.bark('soatve', 'Hai mươi. Đủ rồi. Mời quý khách về ghế, sắp tới nơi.', 3); t.also(t.walk(man, 34 * T, mid, 260)); t.why('Bánh xe sắp chạm đất');
-    yield* t.together('Về ghế, thắt dây an toàn', mine, {secs: 0.8, r: 46, look: 'ghengoi'}); shut = true; t.also((function* () { while (shut) { d.heroes.forEach((h, k) => lay(d, h, mine[k])); yield; } })()); t.goal('Hạ cánh'); yield* t.say('lam', 'Mũi Gió, đây là chuyến 07. Trên máy bay có hai mươi khách, xin được hạ cánh.'); yield* t.say('bena', 'Ba ơi, đèn kìa! Đèn quay kìa ba!'); yield* t.wait(0.6);
+    yield* t.together('Về ghế, thắt dây an toàn', mine, {secs: 0.8, r: 46, look: 'ghengoi'}); shut = true; t.also((function* () { while (shut) { belt(d, mine); yield; } })()); t.goal('Hạ cánh'); yield* t.say('lam', 'Mũi Gió, đây là chuyến 07. Trên máy bay có hai mươi khách, xin được hạ cánh.'); yield* t.say('bena', 'Ba ơi, đèn kìa! Đèn quay kìa ba!'); yield* t.wait(0.6);
     cap = 18 * 60 + 9; now = 18 * 60 + 6; d.e.emit('no07', P.thung, -1, 1); lurch(1); yield* t.wait(0.5); t.bark('ban', '18:06! Cái thùng nổ rồi, tít ngoài khơi!', 2.6); yield* t.wait(1.8); lurch(1); cabin.still = 1; d.e.emit('keotu', P.than, -1); d.e.emit('sapcua', P.than, -1); yield* t.wait(1.2); lurch(0.5); yield* t.wait(1.4); t.unbar(watch); const late = t.bar('Đồng hồ 18:06', () => 1, '#8be08a'); yield* t.wait(1.6);
     yield* t.say('ban', 'Dừng rồi. Bánh xe chạm đất rồi…'); late.name = 'Đồng hồ 18:07'; d.e.emit('chuong', P.than, -1); t.v.look = {x: man.x, y: man.y - 20}; yield* t.wait(1.2); yield* t.say('soatve', 'Mười tám giờ… lẻ bảy.', 'Đồng hồ của tôi chưa bao giờ chạy tới số này.'); t.v.look = null; t.emote('vui', undefined, 2);
 

@@ -22,6 +22,32 @@ for (const id of Object.keys(Explore.HOUSES)) {
     }
     assert.deepEqual(bad, []); ok(id + ': ' + Object.keys(H.rooms).length + ' rooms, ' + Object.keys(H.ids).length + ' things, all within reach');
   }
+  // One person with the machine's heroes. `ready`: the opening is over, the scenes of the rooms are done, somebody holds the keys.
+  const ready = size => { const {e, t} = start(part, {}, size), s = e.state; for (let n = 0; !(t.house && !t.house.busy && !t.held && t.v.goal) && n < 30000; n++) e.step(1 / 60, []); s.players[0].bot = false; for (const S of H.scenes || []) t.house.f.add('e_' + S.id); return {e, t, h: t.house, P: s.players.slice(0, size)}; };
+  for (const size of [4, 8]) { // Through every door, both ways: they all come along, and nobody stays inside somebody else (walking past one another is all right).
+    const {e, h, P} = ready(size); h.rest = 1e9; let least = 1e9;
+    for (const D of H.doors) for (const side of ['A', 'B']) {
+      h.put(P[0], D[side].x, D[side].y); h.go(P[0], D, side); const far = new Map(); for (let k = 0; k < 340; k++) { e.step(1 / 60, []); if (k >= 280) P.forEach((a, i) => P.slice(i + 1).forEach((b, j) => { const id = i + '+' + (i + 1 + j); far.set(id, Math.max(far.get(id) || 0, Math.hypot(a.x - b.x, a.y - b.y))); })); }
+      const room = h.room(P[0]); assert.ok(P.every(p => h.room(p) === room), 'somebody of ' + size + ' was left behind at door ' + D.id);
+      for (const [who, g] of far) { least = Math.min(least, g); assert.ok(g > 18, who + ' of ' + size + ' in one place behind door ' + D.id + ' in ' + room + ': ' + Math.round(g)); }
+    }
+    ok(id + ': ' + size + ' through ' + H.doors.length + ' doors both ways, for a second never closer than ' + Math.round(least));
+  }
+  if (H.guard) { // Caught is caught: whoever reaches for a paper in that very moment does not get to read it on the way to bed.
+    const {e, t, h, P} = ready(4), room = Object.keys(H.rooms).find(k => !H.guard.safe?.includes(k) && h.gate(H.rooms[k]) && H.rooms[k].things.some(q => { const v = Explore.view(q, h.f, 0); return v && v.doc && !v.need && !v.secs; })), q = H.rooms[room].things.find(q => { const v = Explore.view(q, h.f, 0); return v && v.doc && !v.need && !v.secs; });
+    h.f.add(...H.guard.if.split(' ')); h.put(P[0], q.sx, q.sy); h.now = 0; h.stay = 0; h.rest = 0.1; let hit = 0, k = 0;
+    for (; k < 3600 && !(hit && !h.busy); k++) { e.step(1 / 60, []); if (!hit && t.v.folk.some(f => f.guard && f.pace === 260)) { hit = k; const o = t.v.spots.find(o => o.nha === q.id); if (o) t.start(o, P[0]); h.use(q, P[0]).next(); } }
+    assert.ok(hit && h.room(P[0]) === H.bed.room && !h.has('d_' + Explore.view(q, h.f, 0).doc), 'caught in ' + room + ', and still reading'); assert.equal(h.busy, 0); ok(id + ': caught in ' + room + ', straight to bed');
+  }
+  if (Object.values(H.rooms).some(r => r.things.some(q => q.hide))) { // Hidden is hidden: no shot, no skill, whoever one plays. Out again, both work.
+    for (const tankId of ['red', 'hunter', 'engineer', 'knight', 'blade', 'puppeteer', 'chakram']) {
+      const {e, t, h, P} = ready(4), s = e.state, p = P[0], q = Object.values(H.rooms).flatMap(r => r.things).find(q => q.hide); p.tankId = tankId; p.ammo = Engine.WEAPONS?.[tankId]?.mag ?? p.ammo; h.rest = 1e9; h.now = q.n && !q.d ? 1 : 0; h.put(p, q.sx, q.sy); e.step(1 / 60, []);
+      const press = k => [{fire: k % 20 < 14, skill: k % 30 < 5, angle: 1}], busy = () => s.bullets.length + s.missiles.length + s.spears.length + s.rings.length + (p.dash || p.air || p.skillTime > 0 || p.cooldown > 0 ? 1 : 0);
+      h.tuck(p, q); for (let k = 0; k < 90; k++) { e.step(1 / 60, k < 3 ? [] : press(k)); assert.ok(h.tucked.has(p) && !busy(), tankId + ' does something out of ' + q.id); }
+      h.tuck(p, q); let did = 0; for (let k = 0; k < 400 && !did; k++) { e.step(1 / 60, press(k)); did += busy() ? 1 : 0; } assert.ok(did, tankId + ' does nothing any more after ' + q.id);
+    }
+    ok(id + ': nobody shoots or jumps out of a hiding place');
+  }
   // Any order. Each party shuffles the list of what there is to do, tries whatever it can walk to, and turns to something else
   // when that needs a thing it has not got. However it goes about it, there is always something left that leads on.
   for (let round = 0; round < +(process.env.ORDER || 0); round++) {
