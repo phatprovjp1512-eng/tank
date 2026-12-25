@@ -30,9 +30,14 @@ const carriage = (name, tones) => () => once('tuong ' + name, () => stripe((c, b
   for (const x of [3, 121]) for (const y of [8, 88, 100]) { b(shade(main, -.4), x, y, 4, 4); b(shade(main, .3), x, y, 2, 2); }
   b(INK, WIN.x - 7, WIN.y - 7, WIN.w + 14, WIN.h + 14); b(frame, WIN.x - 5, WIN.y - 5, WIN.w + 10, WIN.h + 10); b(shade(frame, .35), WIN.x - 5, WIN.y - 5, WIN.w + 10, 2); b(shade(frame, -.3), WIN.x - 5, WIN.y + WIN.h + 3, WIN.w + 10, 2); b('#131a2c', WIN.x, WIN.y, WIN.w, WIN.h);
 }));
-Object.assign(WALLS, {toa: carriage('toa', ['#c9a878', '#7c3f3a', '#e0b45c', '#8a5c3c']), xe: carriage('xe', ['#5c7c86', '#3f5660', '#c9b25c', '#9aa8b0'])});
+// A sleeping carriage: cream above, red-brown panels below, a brass rail between them. The window of a compartment is a thing of its own.
+const sleeper = (name, panel) => () => once('tuong ' + name, () => stripe((c, b) => {
+  b('#cfb283', 0, 0, 128, 116); b('#e2c898', 0, 0, 128, 4); for (let k = 0; k < 30; k++) b(rnd(k, 1) > .5 ? '#d6ba8c' : '#c6a878', two(rnd(k, 2) * 118), 8 + two(rnd(k, 3) * 54), 6 + two(rnd(k, 4) * 14), 2);
+  b('#7c3f3a', 0, 74, 128, 42); b('#e0b45c', 0, 70, 128, 5); b('#f6d88c', 0, 70, 128, 1); b('#9a7434', 0, 74, 128, 1); for (let x = 4; x < 128; x += panel) { b('#5e2c2a', x, 80, panel - 8, 28); b('#8e4c44', x + 2, 82, panel - 12, 24); b('#a86258', x + 2, 82, panel - 12, 2); b('#6c3430', x + 2, 103, panel - 12, 3); } b('#4a2222', 0, 111, 128, 5);
+}));
+Object.assign(WALLS, {khoang: sleeper('khoang', 32), hanhtau: sleeper('hanhtau', 64), xe: carriage('xe', ['#5c7c86', '#3f5660', '#c9b25c', '#9aa8b0'])});
 Object.assign(FLOORS, {
-  // Long boards from one end to the other, a runner down the middle.
+  // Long boards from one end to the other, a runner down the middle; past the joint of the two carriages there is no runner any more.
   toa(c, b, x0, y0, w, h) {
     b('#5a3a2c', x0, y0, w, h); for (let y = 0, r = 0; y < h; y += 12, r++) { b(r % 2 ? '#6b4634' : '#634030', x0, y0 + y, w, 11); b('#7c5440', x0, y0 + y, w, 1); for (let x = rnd(r, 3) * 160; x < w; x += 150 + rnd(r, x | 0) * 60) b('#4a2e24', x0 + x, y0 + y, 2, 11); }
     const y = y0 + h * .42, k = h * .3; b('rgba(8,6,16,.3)', x0, y + k, w, 4); b('#7a2438', x0, y, w, k); b('#8e3448', x0, y + 4, w, k - 8); b('#d8a850', x0, y + 6, w, 2); b('#d8a850', x0, y + k - 8, w, 2); for (let x = 10; x < w; x += 40) { b('#a24a58', x0 + x, y + k / 2 - 3, 6, 6); b('#d8a850', x0 + x + 2, y + k / 2 - 1, 2, 2); }
@@ -44,7 +49,7 @@ Object.assign(FLOORS, {
     blob(b, x0 + w - 230, y0 + 34, 50, 12, '#2c3b48'); blob(b, x0 + w - 236, y0 + 32, 30, 6, '#5c7486');
   }
 });
-Object.assign(LOOKS, {toatau: {wall: 'toa', floor: 'toa', beam: '#5a3426', unlit: 1, dim: .3, tone: '24, 12, 34'}, xesuong: {wall: 'xe', floor: 'xe', beam: '#3a4a54', unlit: 1, dim: .42, tone: '10, 18, 34'}});
+Object.assign(LOOKS, {khoangtau: {wall: 'khoang', floor: 'toa', beam: '#5a3426', unlit: 1, dim: .34, tone: '24, 12, 34'}, hanhtau: {wall: 'hanhtau', floor: 'toa', beam: '#5a3426', unlit: 1, dim: .58, tone: '14, 10, 34'}, xesuong: {wall: 'xe', floor: 'xe', beam: '#3a4a54', unlit: 1, dim: .42, tone: '10, 18, 34'}});
 
 // How far the vehicle has come. It stands still where the story says so.
 const run = (A, t, v) => { const q = A.busRun ??= {t, x: 0, v}, dt = Math.max(0, Math.min(.1, t - q.t)); q.t = t; q.v += (v - q.v) * Math.min(1, dt * 1.2); q.x += q.v * dt; return q.x; };
@@ -53,33 +58,58 @@ const windows = (b, v, c, A, draw, skip = []) => {
   const r = A.s && Explore.HOUSES[A.s.tale.x.id].rooms[v.room], w = r.X1 - r.X0, top = -104;
   for (let k = 0; k * 128 < w; k++) { if (skip.includes(k)) continue; const x = r.X0 + k * 128 + WIN.x, y = r.Y0 + top + WIN.y; clip(c, x, y, WIN.w, WIN.h, () => draw(x - v.x, y - v.y, k)); }
 };
+// The window of the compartment, wide, with the night going by behind it, and its two curtains.
+const NIGHT = {x: -84, y: -96, w: 168, h: 62};
 ODD.canhtau = (b, v, t, c, A) => {
-  const go = run(A, t, calm(A) ? 0 : 340); windows(b, v, c, A, (x, y, k) => {
-    for (let i = 0; i < WIN.h; i += 4) b(['#141c34', '#1a2442', '#223050', '#2c3c5e'][Math.min(3, i / 13 | 0)], x, y + i, WIN.w, 4); const W = 1100, X = x + v.x;
-    for (let j = 0; j < 9; j++) b('#c8d4f0', x + rnd(j, k) * 92, y + rnd(j, k, 1) * 16, 2, 2);
-    const at = (u, s) => ((u * W - go * s + X) % W + W) % W - 90;
-    for (let j = 0; j < 14; j++) { const u = at(rnd(j, 1), .1); blob(b, x + u - (X % 1), y + 36, 40 + rnd(j, 2) * 30, 9 + rnd(j, 3) * 8, '#18243c'); }
-    b('#101828', x, y + 38, WIN.w, 12); for (let j = 0; j < 8; j++) { const u = at(rnd(j, 5), .45), h = 3 + rnd(j, 6) * 5; b(j % 3 ? '#ffd88a' : '#f7a85e', x + u, y + 36 - h, 3, 3); b('rgba(255,216,138,.35)', x + u - 5, y + 37 - h, 12, 1); }
-    { const u = ((-go * 1.7 + X * 1.0) % 900 + 900) % 900 - 60; b('#0a0f1c', x + u, y, 5, WIN.h); b('#0a0f1c', x + u - 14, y + 8, 34, 3); } b('#0a0f1c', x, y + 6 + Math.sin((go + k * 60) * .012) * 3, WIN.w, 1);
-    b('rgba(255,214,140,.10)', x, y, WIN.w, WIN.h); b('rgba(255,240,200,.16)', x + 10, y, 6, WIN.h); b('rgba(255,240,200,.08)', x + 22, y, 3, WIN.h);   // the lamps of the carriage in the pane
+  const go = run(A, t, calm(A) ? 0 : 340), {x, y, w, h} = NIGHT, W = 1100; b(INK, x - 9, y - 9, w + 18, h + 18); b('#8a5c3c', x - 7, y - 7, w + 14, h + 14); b('#b88050', x - 7, y - 7, w + 14, 3); b('#5e3c28', x - 7, y + h + 4, w + 14, 3);
+  clip(c, v.x + x, v.y + y, w, h, () => {
+    for (let i = 0; i < h; i += 4) b(['#141c34', '#1a2442', '#223050', '#2c3c5e'][Math.min(3, i / 16 | 0)], x, y + i, w, 4); for (let j = 0; j < 17; j++) b('#c8d4f0', x + rnd(j, 1) * (w - 4), y + rnd(j, 2) * 22, 2, 2); blob(b, x + 128, y + 13, 8, 8, '#f4ecc8'); blob(b, x + 124, y + 11, 6, 6, '#1c2746');
+    const at = (u, s) => ((u * W - go * s) % W + W) % W - 100;
+    for (let j = 0; j < 14; j++) blob(b, x + at(rnd(j, 1), .1), y + 46, 40 + rnd(j, 2) * 30, 9 + rnd(j, 3) * 9, '#18243c');
+    b('#101828', x, y + 48, w, 16); for (let j = 0; j < 9; j++) { const u = at(rnd(j, 5), .45), q = 3 + rnd(j, 6) * 5; b(j % 3 ? '#ffd88a' : '#f7a85e', x + u, y + 46 - q, 3, 3); b('rgba(255,216,138,.35)', x + u - 5, y + 47 - q, 12, 1); }
+    { const u = ((-go * 1.7) % 900 + 900) % 900 - 60; b('#0a0f1c', x + u, y, 6, h); b('#0a0f1c', x + u - 16, y + 9, 38, 3); } b('#0a0f1c', x, y + 7 + Math.sin(go * .012) * 3, w, 1);
+    b('rgba(255,214,140,.10)', x, y, w, h); b('rgba(255,240,200,.16)', x + 34, y, 8, h); b('rgba(255,240,200,.08)', x + 48, y, 3, h);
   });
+  b(INK, x + w / 2 - 3, y, 6, h); b('#8a5c3c', x + w / 2 - 1, y, 2, h); b(INK, x - 20, y - 13, w + 40, 6); b('#e0b45c', x - 18, y - 12, w + 36, 2);
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const X = s < 0 ? x - 16 + k * 6 : x + w + 10 - k * 6, sway = calm(A) ? 0 : Math.round(Math.sin(t * 2.1 + k * .6) * 1.2); b(INK, X - 1 + sway, y - 9, 8, h + 20 - k * 3); b(['#a8434a', '#8a3038', '#b8545a'][k % 3], X + sway, y - 8, 6, h + 17 - k * 3); }
 };
-ODD.canhtau.near = -120; ODD.canhtau.pad = 900;
+ODD.canhtau.near = -120; ODD.canhtau.pad = 260;
+// A berth from its foot end: the pillow under the window, a blanket turned down, a drawer in the board.
+ODD.giuongtau = (b, v) => {
+  b('rgba(8,6,16,.35)', -31, -4, 66, 9); b(INK, -31, -132, 62, 134); b('#6a4030', -29, -130, 58, 130); b('#94603f', -29, -130, 58, 10); b('#c08a5c', -29, -130, 58, 3);
+  b(INK, -27, -120, 54, 104); b('#e9e2d0', -25, -118, 50, 100); b('#ffffff', -25, -118, 50, 2); b('#cfc6b0', -25, -92, 50, 2); b(INK, -20, -116, 40, 24); b('#fbf6e8', -18, -114, 36, 20); b('#ffffff', -18, -114, 36, 3); b('#d4cbb8', -18, -98, 36, 4);
+  b(INK, -26, -80, 52, 64); b('#4c6a8c', -24, -78, 48, 60); b('#e8ecf0', -24, -78, 48, 9); b('#b9c4d0', -24, -71, 48, 2); b('#6d8db0', -24, -69, 48, 3); for (const x of [-14, 4]) { b('#5b7b9e', x, -62, 4, 42); b('#3c5878', x + 4, -62, 2, 42); }
+  b(INK, -31, -18, 62, 20); b('#7a4a34', -29, -16, 58, 16); b('#a46c48', -29, -16, 58, 3); b('#5a3426', -29, -3, 58, 3); b(INK, -18, -11, 36, 8); b('#8a5840', -16, -10, 32, 5); b('#e0b45c', -4, -9, 8, 2);
+}; ODD.giuongtau.near = -70; ODD.giuongtau.pad = 200;
+// The small table under the window: a lamp with a shade, a flask, two cups.
+ODD.bantau = (b, v, t, c, A) => {
+  b('rgba(8,6,16,.35)', -50, -4, 102, 8); b(INK, -6, -34, 12, 34); b('#8a5c3c', -4, -34, 8, 32); b(INK, -54, -44, 108, 13); b('#a06c44', -52, -42, 104, 9); b('#c88f5c', -52, -42, 104, 3); b('#6c442c', -52, -35, 104, 2);
+  b(INK, -44, -66, 20, 13); b('#ffdf9a', -42, -64, 16, 9); b('#fff6d8', -42, -64, 16, 2); b(INK, -36, -54, 5, 12); b('#e0b45c', -35, -54, 3, 11); b(INK, 16, -64, 11, 22); b('#3f7a58', 18, -62, 7, 18); b('#6aa883', 18, -62, 2, 18); b('#d8d4c4', 18, -66, 7, 4); for (const x of [30, 40]) { b(INK, x, -52, 8, 10); b('#f4ecda', x + 1, -51, 6, 8); b('#c8bfa8', x + 5, -51, 2, 8); }
+  if (!calm(A)) halo(c, v, -34, -58, 60, '255,214,130', .22);
+}; ODD.bantau.near = -20; GLOW.bantau = () => 300;
+// The other compartments: a shut door, a number, the light of whoever is still awake under it.
+HANG.cuakhoang = (b, x, y, v, f, c) => { HuntArt.goods(c, 'cuago', x, y + 5, 42, 120); b(INK, x - 13, y - 84, 26, 17); b('#e0b45c', x - 11, y - 82, 22, 13); b('#f6d88c', x - 11, y - 82, 22, 2); words(c, String(v.so || ''), x, y - 71, 11, '#5a2c1c'); if (v.sang) { b('rgba(255,220,140,.9)', x - 24, y - 3, 48, 3); b('rgba(255,214,130,.30)', x - 28, y, 56, 8); b('rgba(255,214,130,.14)', x - 34, y + 8, 68, 10); } };
+// Where this carriage ends and the last one begins: rubber folds in a frame, a plate of steel to step over, and no lamp behind it.
+ODD.khoptoa = (b, v, t, c, A) => {
+  const sway = calm(A) ? 0 : Math.round(Math.sin(t * 2.4) * 1.5); b(INK, -40, -104, 80, 108); for (let k = 0; k < 9; k++) b(k % 2 ? '#2a2632' : '#1c1924', -38 + k * 8.4, -102 + sway * (k % 2), 8, 106); b(INK, -46, -116, 92, 15); b('#8a5c3c', -44, -114, 88, 11); b('#b88050', -44, -114, 88, 2); words(c, 'TOA CUỐI', 0, -105, 9, '#ffe9b8');
+  b(INK, -40, 2, 80, 188); b('#565264', -38, 2, 76, 186); for (let y = 6; y < 186; y += 10) for (let x = y / 10 % 2 | 0 ? -34 : -26; x < 34; x += 16) { b('#6c687c', x, y, 8, 3); b('#403c4c', x, y + 3, 8, 1); } for (const x of [-46, 38]) { b(INK, x, -104, 9, 296); b('#7a4a34', x + 2, -102, 5, 292); b('#b0744c', x + 2, -102, 1, 292); }
+}; ODD.khoptoa.near = -200; ODD.khoptoa.pad = 320;
+// A light with no lamp, behind whoever stands there.
+ODD.sangcuoi = (b, v, t, c, A) => { if (has(A, 'bong')) halo(c, v, 0, -34, 120, '170,200,235', calm(A) ? .5 : .46 + .08 * Math.sin(t * 7)); }; ODD.sangcuoi.near = -40; ODD.sangcuoi.pad = 240; GLOW.sangcuoi = (q, f) => f.has('bong') ? 190 : 0;
 ODD.canhxe = (b, v, t, c, A) => {
-  const still = has(A, 'dung'), go = run(A, t, still || calm(A) ? 0 : 210), open = ['mo1', 'mo2', 'mo3', 'mo4'];
+  const still = has(A, 'dung'), go = run(A, t, still || calm(A) ? 0 : has(A, 'cham') ? 46 : 210);
   windows(b, v, c, A, (x, y, k) => {
     const X = x + v.x; fog(b, x, y, WIN.w, WIN.h, go, t, k);
     // The poles go by. After the sixth one the player knows what may hang there.
     if (!still) { const u = ((X - go * 1.5) % 1500 + 1500) % 1500 - 80; b('#26324a', x + u, y, 6, WIN.h); b('#3a4a62', x + u, y, 2, WIN.h); b('#26324a', x + u - 16, y + 9, 38, 4); b('#26324a', x + u - 14, y + 5, 4, 4); b('#26324a', x + u + 14, y + 5, 4, 4); b('rgba(38,50,74,.7)', x, y + 12 + Math.sin((go + X) * .006) * 3, WIN.w, 1); }
     else { b('#5a6a76', x, y + 14, WIN.w, 36); b('#6e808a', x, y + 14, WIN.w, 3); for (let j = 0; j < 4; j++) b('#48565f', x + j * 26 + 6, y + 20, 2, 30); if (k % 3 === 1) { b('#ffdf9a', x + 34, y + 6, 26, 7); b('rgba(255,223,154,.3)', x + 20, y + 13, 54, 20); } }
-    // An open one: the pane is pushed down, white comes in over the edge.
-    const n = [1, 2, 4, 5].indexOf(k); if (n >= 0 && has(A, open[n])) { b('#dfe8ea', x, y, WIN.w, 26); for (let j = 0; j < 8; j++) blob(b, x + 8 + j * 12, y + 24 + Math.sin(t * 2 + j) * 3, 10, 7, j % 2 ? '#f4f8f6' : '#c8d6da'); } else { b('rgba(220,232,236,.18)', x + 12, y, 7, WIN.h); b('rgba(220,232,236,.1)', x + 24, y, 3, WIN.h); b('rgba(16,22,36,.4)', x, y + 24, WIN.w, 2); }
+    b('rgba(220,232,236,.18)', x + 12, y, 7, WIN.h); b('rgba(220,232,236,.1)', x + 24, y, 3, WIN.h); b('rgba(16,22,36,.4)', x, y + 24, WIN.w, 2);
+    // Somebody has breathed on them from outside: a hand, wiped away again by the drops.
+    if (has(A, 'aplen') && k > 0 && k < 7) { const u = x + 30 + rnd(k, 8) * 30, z = y + 16 + rnd(k, 9) * 10, up = calm(A) ? 1 : Math.max(0, Math.sin(t * .9 + k * 1.9)); if (up > .1) { c.globalAlpha = up * .75; b('#dbe6ea', u, z, 13, 12); for (let j = 0; j < 4; j++) b('#dbe6ea', u + j * 3.6, z - 11 + (j % 3 ? 0 : 3), 2.6, 11); b('#dbe6ea', u - 5, z + 1, 6, 3); for (let j = 0; j < 3; j++) b('rgba(219,230,234,.5)', u + 2 + j * 4, z + 12, 1.5, 6 + rnd(j, k) * 12); c.globalAlpha = 1; } }
   });
-  // It comes over the sill and falls into the bus.
-  const r = Explore.HOUSES.xesuong.rooms.xe; [1, 2, 4, 5].forEach((k, n) => { if (!has(A, open[n])) return; for (let j = 0; j < 7; j++) { const u = calm(A) ? .5 : (t * .35 + j / 7 + k * .1) % 1; c.globalAlpha = (1 - u) * .8; blob(b, r.X0 + k * 128 + 64 - v.x + (rnd(j, k) - .5) * 70 + Math.sin(t + j) * 6, r.Y0 - 40 - v.y + u * 90, 16 + u * 22, 6 + u * 8, j % 2 ? '#e8f0f0' : '#c6d4da'); } c.globalAlpha = 1; });
 };
 ODD.canhxe.near = -120; ODD.canhxe.pad = 1000;
-for (const f of [ODD.canhtau, ODD.canhxe]) f.near = -90;
+ODD.canhtau.near = ODD.canhxe.near = -90;
 
 // A seat from the side, its back to the left: everybody looks where the bus is going. Its front edge is a thing of its own, so that who sits is in it.
 const seat = (tone, metal) => (b, v, t, c, A) => {
@@ -93,10 +123,8 @@ ODD.ghetau = seat('#a8434a', '#c8a060'); ODD.ghetruoc = lap('#a8434a', '#c8a060'
 ODD.ghetau2 = ODD.ghetau; ODD.ghexe2 = ODD.ghexe; ODD.ghetautruoc = ODD.ghetruoc; ODD.nguoi = () => {};
 // The frame of a window: it lights up when one can look out, or shut it.
 HANG.khungkinh = (b, x, y) => { b(INK, x - 55, y - 91, 110, 7); b(INK, x - 55, y - 34, 110, 7); b(INK, x - 55, y - 91, 7, 64); b(INK, x + 48, y - 91, 7, 64); };
-// The photograph, stuck in the corner of the pane.
-HANG.anhquay = (b, x, y) => { b(INK, x - 17, y - 66, 34, 28); b('#fdf6e4', x - 15, y - 64, 30, 24); b('#3a4a80', x - 12, y - 61, 24, 15); b('#ffd05a', x - 9, y - 61, 18, 4); b('#d8403c', x - 7, y - 54, 5, 8); b('#5a9a52', x + 2, y - 53, 5, 7); };
 ODD.gia = (b, v, t, c) => { b('rgba(8,6,16,.3)', -70, 12, 140, 6); b(INK, -72, 0, 144, 6); b('#b88a4a', -70, 1, 140, 3); for (const x of [-70, 66]) { b(INK, x - 1, -8, 6, 14); b('#e0b45c', x, -7, 3, 12); } };
-ODD.balo = (b, v, t, c, A) => { box(b, -17, -36, 34, 32, '#5a7a4a'); b('#46623a', -13, -22, 26, 16); b('#7a9a62', -13, -22, 26, 2); b('#c9a05c', -4, -26, 8, 6); b(INK, -11, -42, 4, 8); b(INK, 7, -42, 4, 8); b('#d8403c', -10, -46, 5, 12); b('#8a2230', -10, -37, 5, 3); b('#3fa060', 6, -46, 5, 12); b('#246a40', 6, -37, 5, 3); };
+ODD.balo = (b, v, t, c, A) => { box(b, -17, -36, 34, 32, '#5a7a4a'); b('#46623a', -13, -22, 26, 16); b('#7a9a62', -13, -22, 26, 2); b('#c9a05c', -4, -26, 8, 6); b(INK, -7, -41, 14, 5); b('#46623a', -5, -40, 10, 2); b('#7a9a62', -17, -36, 34, 2); };
 ODD.balo.near = 24;
 ODD.hoa = (b) => { b('#f2e8d4', -6, -22, 14, 20); b('#d8c8a8', 4, -22, 4, 20); for (const [x, y, t] of [[-8, -30, '#fff6e0'], [2, -34, '#ffe27a'], [9, -28, '#fff6e0'], [-2, -27, '#ffd05a'], [5, -24, '#fff6e0']]) { b('#4a7a4a', x + 1, y + 3, 2, 8); b(INK, x - 4, y - 4, 10, 9); b(t, x - 3, y - 3, 8, 7); b('#e0962e', x, y - 1, 3, 3); } b('#c23a48', -7, -14, 16, 3); };
 ODD.hoa.near = 24;
@@ -107,11 +135,15 @@ ODD.tayvin = (b, v, t, c, A) => { const go = has(A, 'dung') || calm(A) ? 0 : 1; 
 // What the passengers have with them.
 ODD.goihang = b => { b('rgba(8,6,16,.3)', -15, -2, 32, 5); box(b, -14, -22, 28, 22, '#b98a54'); b('#d8b07a', -12, -20, 24, 3); b('#8a5f34', -2, -20, 4, 18); b('#f6ecd2', 3, -14, 8, 6); b('#4a3a4a', 4, -13, 6, 1); b('#4a3a4a', 4, -11, 4, 1); };
 ODD.giovai = b => { b('rgba(8,6,16,.3)', -14, -2, 30, 5); box(b, -13, -18, 26, 18, '#8a4a5c'); b('#a8647a', -11, -16, 22, 3); b(INK, -8, -27, 3, 10); b(INK, 6, -27, 3, 10); b(INK, -8, -28, 17, 3); b('#f2e6c0', -7, -22, 14, 6); b('#d8403c', -5, -20, 3, 2); b('#3f7ac0', 0, -20, 3, 2); };
-// The driver: a wheel, a dashboard with small lights, the windscreen at the very front.
+// Where a driver should sit: a dashboard with small lights, and a wheel that turns by itself. On the seat lies a paper.
 ODD.voilai = (b, v, t, c, A) => {
-  b(INK, 2, -84, 34, 88); b('#3c4a56', 4, -82, 30, 84); b('#536472', 4, -82, 30, 4); b('#2a3540', 28, -78, 6, 80); for (let k = 0; k < 4; k++) b(k === 1 && Math.sin(t * 3) > 0 ? '#ff6a4a' : ['#ffd76a', '#7a3a30', '#7ad08a', '#6ab4e0'][k], 8, -72 + k * 12, 5, 5); b('#dfe8ea', 17, -70, 8, 8); b(INK, 20, -68, 2, 4);
-  c.save(); const q = Math.sin(t * .8) * .16; b(INK, -8, -50, 14, 5); b('#8a98a4', -6, -49, 12, 2); b(INK, -14, -68 + q * 8, 8, 40); b('#1f2832', -12, -66 + q * 8, 4, 36); b('#5a6a78', -12, -66 + q * 8, 1, 36); c.restore();
+  b(INK, 2, -84, 34, 88); b('#3c4a56', 4, -82, 30, 84); b('#536472', 4, -82, 30, 4); b('#2a3540', 28, -78, 6, 80); for (let k = 0; k < 4; k++) b(k === 1 && Math.sin(t * 3) > 0 ? '#ff6a4a' : ['#ffd76a', '#7a3a30', '#7ad08a', '#6ab4e0'][k], 8, -72 + k * 12, 5, 5); b('#dfe8ea', 17, -70, 8, 8); b(INK, 20, -68, 2, 4); b(INK, -8, -48, 14, 6); b('#8a98a4', -6, -47, 12, 3);
+  // Half round one way, a rest, half round the other way, the way one drives through a bend. It stands still when the bus does.
+  const stop = has(A, 'dung') || calm(A), a = stop ? .4 : Math.sin(t * .55) * 2.6 + Math.sin(t * 1.7) * .5, X = -12, Y = -45, rx = 8, ry = 24, dot = (q, r, tone, w) => b(tone, X + Math.sin(q) * rx * r - w / 2, Y - Math.cos(q) * ry * r - w / 2, w, w);
+  for (let q = 0; q < TAU; q += .16) dot(q, 1, INK, 7); for (let k = 0; k < 3; k++) for (let r = .1; r < 1; r += .14) dot(a + k * TAU / 3, r, INK, 5); for (let q = 0; q < TAU; q += .16) dot(q, 1, '#3a4654', 4); for (let k = 0; k < 3; k++) for (let r = .1; r < 1; r += .12) dot(a + k * TAU / 3, r, '#8a98a4', 3); dot(a, 1, '#ffcf40', 5); b('#aab6c0', X - 3, Y - 4, 6, 8);
 };
+ODD.voilai.near = 6;
+ODD.giayghe = (b, v, t, c, A) => { b(INK, -10, -26, 21, 8); b('#f6efda', -8, -25, 17, 5); b('#ffffff', -8, -25, 17, 1); b('#8a8494', -6, -23, 11, 1); b('#8a8494', -6, -21, 8, 1); }; ODD.giayghe.near = 16;
 ODD.kinhtruoc = (b, v, t, c, A) => { const go = A.busRun?.x || 0; clip(c, v.x - 6, v.y - 210, 20, 270, () => { for (let k = 0; k < 270; k += 6) b(FOG[2 + (k / 6 % 3)], -6, -210 + k, 20, 6); for (let j = 0; j < 8; j++) { const u = (rnd(j, 1) * 300 + go * .2) % 300; blob(b, 4, -210 + u, 14, 10, '#c2d0d4'); } if (!has(A, 'dung')) { b('rgba(255,236,170,.5)', -6, -40, 20, 40); } }); };
 ODD.kinhtruoc.pad = 400; ODD.kinhtruoc.near = -90;
 // The door at the front: two leaves of glass and rubber, what stands behind it is fog.
@@ -127,7 +159,7 @@ ODD.bangxe = (b, v, t, c, A) => {
 };
 ODD.bangxe.near = 40; ODD.bangxe.pad = 160;
 ODD.denxe = (b, v, t, c, A) => { const on = !has(A, 'dentat') && (calm(A) || Math.sin(t * 13 + v.x) + Math.sin(t * 3.1 + v.x) > -1.7); b(INK, -22, -4, 44, 9); b(on ? '#fff2c4' : '#6a6a5c', -20, -2, 40, 5); if (on) b('#ffffff', -20, -2, 40, 2); }; ODD.denxe.near = -60; GLOW.denxe = (q, f) => f.has('dentat') ? 0 : 250;
-ODD.dentau = (b) => { b(INK, -9, -12, 18, 20); b('#e0b45c', -7, -10, 14, 4); b('#ffeab0', -6, -6, 12, 12); b('#ffffff', -4, -5, 4, 7); }; ODD.dentau.near = -60; GLOW.dentau = () => 300; GLOW.cuaxe = () => 150; GLOW.voilai = () => 130;
+ODD.dentau = (b) => { b(INK, -9, -12, 18, 20); b('#e0b45c', -7, -10, 14, 4); b('#ffeab0', -6, -6, 12, 12); b('#ffffff', -4, -5, 4, 7); }; ODD.dentau.near = -60; GLOW.dentau = () => 300; ODD.dentoa = (b, v, t, c, A) => { const on = !has(A, 'bong') || !calm(A) && Math.sin(t * 23 + v.x) + Math.sin(t * 5.1) > .7; b(INK, -9, -12, 18, 20); b('#e0b45c', -7, -10, 14, 4); b(on ? '#ffeab0' : '#6a5a48', -6, -6, 12, 12); if (on) b('#ffffff', -4, -5, 4, 7); }; ODD.dentoa.near = -60; GLOW.cuaxe = () => 150; GLOW.dentoa = (q, f) => f.has('bong') ? 110 : 260; GLOW.voilai = () => 130;
 
 // ==== Dạ Vọng Y Viện =========================================================================================
 const TILE = ['#7f9a92', '#8ea89e', '#74908a'];
@@ -164,6 +196,25 @@ HANG.bangluat = (b, x, y, v, f, c) => {
   b(INK, x - 74, y - 100, 148, 88); b('#7a5a3a', x - 72, y - 98, 144, 84); b('#a07c50', x - 72, y - 98, 144, 3); b('#efe6cc', x - 66, y - 92, 132, 72); words(c, 'NỘI QUY', x, y - 80, 11, '#8a2430'); for (let k = 0; k < 4; k++) { b('#8a2430', x - 60, y - 73 + k * 9, 4, 4); b('#4a4650', x - 53, y - 72 + k * 9, 60 + rnd(k, 3) * 46, 2); b('#4a4650', x - 53, y - 69 + k * 9, 30 + rnd(k, 4) * 40, 1); }
   if (v.look === 'boc') { words(c, 'Có người gọi thật', x - 60, y - 30, 8, '#2f3f8a', 'left'); words(c, 'thì phải trả lời.', x - 60, y - 22, 8, '#2f3f8a', 'left'); } else { b('#c9bd9c', x - 62, y - 38, 124, 17); b('#dcd2b4', x - 62, y - 38, 124, 2); b('#a89a78', x + 50, y - 26, 12, 5); b('#8a7c5c', x + 54, y - 23, 8, 2); }
 };
+// The lamp over the rules. It is dark when they come in, and goes on by itself.
+ODD.denbang = (b, v, t, c, A) => {
+  const on = has(A, 'sangbang') && !has(A, 'tat'); b(INK, -3, -12, 7, 10); b('#5a6664', -1, -11, 3, 9); b(INK, -20, -4, 41, 11); b('#3f5a54', -18, -2, 37, 7); b('#6a8a82', -18, -2, 37, 2); b(on ? '#fff2c0' : '#6a6a5c', -14, 5, 29, 3);
+  if (on) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, v.y + 6, 0, v.y + 108); g.addColorStop(0, 'rgba(255,238,170,.42)'); g.addColorStop(1, 'rgba(255,230,150,.04)'); c.fillStyle = g; c.beginPath(); c.moveTo(v.x - 15, v.y + 8); c.lineTo(v.x + 15, v.y + 8); c.lineTo(v.x + 74, v.y + 104); c.lineTo(v.x - 74, v.y + 104); c.fill(); c.restore(); }
+};
+ODD.denbang.near = -46; ODD.denbang.pad = 120; GLOW.denbang = (q, f) => f.has('sangbang') && !f.has('tat') ? 190 : 0;
+// What their father made, behind a wire door: a red one and a green one. Somebody has left them here to be kept.
+const SUNG = {
+  do(b, x, y) { b(INK, x - 1, y - 1, 30, 10); b(INK, x - 1, y + 7, 13, 13); b('#d8403c', x + 1, y + 1, 26, 6); b('#ff8a72', x + 1, y + 1, 26, 2); b('#8a2430', x + 1, y + 6, 26, 1); b('#7a4a2c', x + 1, y + 9, 9, 9); b('#a86c40', x + 1, y + 9, 3, 9); b('#ffe27a', x + 22, y + 3, 4, 2); b(INK, x + 13, y + 8, 5, 4); },
+  xanh(b, x, y) { b(INK, x - 1, y - 1, 40, 12); b(INK, x + 5, y + 9, 10, 12); b(INK, x + 18, y + 9, 9, 15); b('#3f9a5c', x + 1, y + 1, 36, 8); b('#8ade8c', x + 1, y + 1, 36, 2); b('#26643e', x + 1, y + 8, 36, 1); b('#7a4a2c', x + 7, y + 10, 6, 9); b('#2c3e44', x + 20, y + 10, 5, 12); b('#c4d0d8', x + 30, y + 4, 9, 3); b('#f4ecd4', x + 6, y + 4, 9, 3); }
+};
+ODD.tusung = (b, v, t, c, A) => {
+  const open = has(A, 'motu'), gone = has(A, 'cosung'); b('rgba(8,6,16,.4)', -32, -5, 68, 9); b(INK, -32, -104, 64, 106); b('#5a6e78', -30, -102, 60, 102); b('#8aa0aa', -30, -102, 60, 3); b('#3e505a', 24, -99, 6, 99);
+  b(INK, -26, -92, 50, 78); b('#1c242c', -24, -90, 46, 74); b('#2c3842', -24, -90, 46, 3); b('#4a3a30', -24, -56, 46, 3);
+  if (!gone) { SUNG.do(b, -16, -82); SUNG.xanh(b, -21, -46); }
+  if (open) { b(INK, -44, -94, 16, 82); b('#6a808a', -42, -92, 12, 78); b('#9ab0ba', -42, -92, 2, 78); b('#f4e6c0', -41, -70, 10, 14); b('#8a2430', -39, -66, 6, 2); b('#8a2430', -39, -62, 6, 2); }
+  else { for (let k = 0; k < 6; k++) b('rgba(170,196,206,.55)', -24 + k * 9, -90, 1, 74); for (let k = 0; k < 9; k++) b('rgba(170,196,206,.55)', -24, -84 + k * 9, 46, 1); b('#c9a05c', 16, -56, 5, 9); b(INK, 17, -53, 2, 3); b(INK, -13, -28, 28, 14); b('#f4e6c0', -11, -26, 24, 10); b('#8a2430', -8, -23, 18, 2); b('#8a2430', -8, -20, 12, 2); }
+};
+ODD.tusung.near = 30; GLOW.tusung = (q, f) => f.has('cosung') ? 0 : 90;
 // A clock with two hands. 1, 2, 4, 5, 6: whatever hour the story has come to.
 ODD.donghotd = (b, v, t, c, A) => { const h = [6, 5, 4, 2, 1].find(k => has(A, 'gio' + k)) || 1, stop = A.vongGan; b(INK, -23, -24, 46, 46); b('#3a4a48', -21, -22, 42, 42); blob(b, 0, -1, 18, 18, '#f2ecd8'); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; b(INK, Math.sin(a) * 15 - 1, -1 - Math.cos(a) * 15 - 1, k % 3 ? 2 : 3, k % 3 ? 2 : 3); } c.save(); c.strokeStyle = INK; c.lineCap = 'round'; const hand = (a, l, w) => { c.lineWidth = w; c.beginPath(); c.moveTo(v.x, v.y - 1); c.lineTo(v.x + Math.sin(a) * l, v.y - 1 - Math.cos(a) * l); c.stroke(); }; hand(h / 12 * TAU, 9, 4); hand(0, 14, 3); if (!stop) { c.strokeStyle = '#d8403c'; hand(Math.floor(t) / 60 * TAU, 14, 1); } c.restore(); };
 ODD.donghotd.near = -56;

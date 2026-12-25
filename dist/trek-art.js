@@ -69,6 +69,7 @@ const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look
 function person(c, f, t) {
   const cast = window.SpriteSheets?.manifest.characters, act = f.act || 'dung';
   if (f.sheet === 'h' && act === 'ngoi') return seatedHero(c, f, t);
+  if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
   let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
   if (f.sheet === 'q' || f.sheet === 'm' || f.kind === 'noc') {
@@ -83,6 +84,8 @@ function person(c, f, t) {
   c.drawImage(img, col * info.cellW, row * info.cellH, info.cellW, info.cellH, -ax, -ay, info.cellW, info.cellH); c.restore();
   return foot;
 }
+// Somebody of the story who has a hero's face carries nothing while the heroes themselves go with empty hands (explore.js: bare).
+let empty = false;
 // A hero in a seat, from the side: the upper half as it always is, the legs over the edge of the seat.
 const LEGS = {red: ['#2e2228', '#1c1418', '#e8b48a'], green: ['#23263e', '#141629', '#f0d2bc']};
 function seatedHero(c, f, t) {
@@ -90,13 +93,21 @@ function seatedHero(c, f, t) {
   const b = boxAt(c, 0, 0); b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1);
   c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); shadowHero(c, f.kind, 0, false, t, f.scale || 1, f.shade); c.restore(); return 48;
 }
+// A hero in a berth, head up on the pillow, the blanket to the chin. It rises and sinks slowly.
+const WRAP = {red: ['#4c6a8c', '#6d8db0', '#33496a'], green: ['#4c6a8c', '#6d8db0', '#33496a']};
+function lyingHero(c, f, t) {
+  const [flat, hi, low] = WRAP[f.kind] || WRAP.red, up = Math.round(Math.sin(t * 1.3 + (f.kind === 'red' ? 1 : 0)) * .8), b = boxAt(c, 0, 0);
+  c.save(); c.beginPath(); c.rect(-40, -120, 80, 44); c.clip(); c.translate(0, -58); shadowHero(c, f.kind, Math.PI / 2, false, 0, f.scale || 1, f.shade, {shut: true}); c.restore();
+  b(INK, -24, -82 - up, 48, 78 + up); b(flat, -22, -80 - up, 44, 74 + up); b('#e8ecf0', -22, -80 - up, 44, 8); b('#b9c4d0', -22, -73 - up, 44, 2); b(hi, -22, -71 - up, 44, 3); b(low, -22, -10, 44, 4);
+  b(hi, -12, -60 - up, 4, 40); b(low, -8, -60 - up, 2, 42); b(hi, 6, -56 - up, 4, 34); b(low, 10, -56 - up, 2, 36); b(hi, -16, -22, 14, 6); b(hi, 3, -22, 14, 6); b(low, -16, -16, 14, 2); b(low, 3, -16, 14, 2); return 90;
+}
 const shadeTone = hex => { const n = parseInt(hex.slice(1), 16), up = v => Math.min(255, Math.round(v * 1.45 + 14)); return 'rgb(' + up(n >> 16) + ',' + up(n >> 8 & 255) + ',' + up(n & 255) + ')'; };
 const shadeOf = file => once('toi ' + file, () => { const img = SpriteSheets.images[file]; return canvas(img.naturalWidth, img.naturalHeight, c => { c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(34, 14, 74, .62)'; c.fillRect(0, 0, img.naturalWidth, img.naturalHeight); }); });
 // Somebody's shadow: the hero, dark, with a violet edge.
 function shadowHero(c, id, a, moving, t, scale = 1, shade = true, o = {}) {
   const el = once('bong', () => canvas(96, 96, () => {})), g = el.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 96, 96);
-  window.HeroArt?.drawHeroSprite(g, id || 'green', {aimAngle: a, moveAngle: a, walk: t * 9, moving, frame: Math.floor(t * 7), recoil: o.recoil || 0, time: t, shield: 0, showShadow: false, ringsHeld: 2, footX: 48, footY: 72, scale: 1, ...o});
+  window.HeroArt?.drawHeroSprite(g, id || 'green', {aimAngle: a, moveAngle: a, walk: t * 9, moving, frame: Math.floor(t * 7), recoil: o.recoil || 0, time: t, shield: 0, showShadow: false, ringsHeld: 2, footX: 48, footY: 72, scale: 1, bare: empty, ...o});
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (shade) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.white ? '#ffffff' : o.red ? 'rgba(200, 40, 90, .7)' : 'rgba(30, 12, 66, .74)'; g.fillRect(0, 0, 96, 96); g.globalCompositeOperation = 'source-over'; }
   if (shade) { const rim = once('bong vien', () => canvas(96, 96, () => {})), r = rim.getContext('2d'); r.globalCompositeOperation = 'copy'; r.drawImage(el, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#b07cff'; r.fillRect(0, 0, 96, 96); for (const [x, y] of [[-1, 0], [1, 0], [0, -1]]) c.drawImage(rim, -48 * scale + x, -72 * scale + y, 96 * scale, 96 * scale); }
@@ -291,9 +302,9 @@ Object.assign(P, {
   },
   trekFolk(f, t, meP) {
     const c = this.ctx, up = f.jump > 0 ? Math.sin(clamp(f.jump / (f.leap || .35), 0, 1) * Math.PI) * (f.leap ? 90 : 16) : 0;
-    c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill();
+    if (f.act !== 'nam') { c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill(); }
     c.save(); c.translate(Math.round(f.x), Math.round(f.y + 14 - up)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
-    const tall = person(c, f, (f.t || 0) + t);
+    empty = !!globalThis.Explore?.bare(this.s?.tale); const tall = person(c, f, (f.t || 0) + t); empty = false;
     if (f.tied) { const b = boxAt(c, 0, 0); for (const y of [-34, -26, -18]) { b(INK, -25, y - 1, 50, 6); b('#e4c396', -24, y, 48, 4); b('#a07048', -24, y + 3, 48, 1); } }
     c.restore();
     if (f.name && meP && Math.hypot(meP.x - f.x, meP.y - f.y) < 210) this.outlined(f.name, Math.round(f.x), Math.round(f.y + 28), f.shade ? '#d9b8ff' : '#ffe9b8', 10);

@@ -100,9 +100,11 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 
 ## 8. Phần mở đầu và người ngồi chờ
 
-*Chuyến Xe Không Điểm Đến* (`mo`, truyện đầy đủ ở `chuyen-xe-khong-diem-den.md`) là lần đầu người chơi học luật ở mục 1, và cho thêm bốn điều dùng được ở mọi việc:
+*Chuyến Xe Không Điểm Đến* (`mo`, truyện đầy đủ ở `chuyen-xe-khong-diem-den.md`) là lần đầu người chơi học luật ở mục 1, và cho thêm sáu điều dùng được ở mọi việc:
 
 - **Người bỏ lỡ tiếng gọi cũng bị sương kéo vào.** Trả lời đúng người gọi mình thì về được nhà, chuyện trong sương chỉ còn nhớ như nằm mơ.
+- **Chiếc xe không có ai lái.** Có người bị kéo vào sương là nó tự chạy đi đón, tới trạm thì dừng, sáng thì về bến. Ngồi yên trên xe thì an toàn; xe đang chạy mà bước ra thì chết. Mỗi trạm có một bảng quy tắc do Luật Thư Các treo: điều nào cũng có người chết rồi mới biết mà ghi.
+- **Ai bị kéo vào cũng khoẻ lại.** Thứ trong sương không thích bắt người không chạy được: người bệnh nặng, người không đi nổi, vào đây đều đứng dậy đi được. Đổi lại, ngồi trên xe lâu thì quên dần.
 - **Bến Tàn Canh** là chỗ xe nào ra khỏi sương cũng về tới. Ở đó có nhiều hội, hội nào cũng có một cổng đi hai bên: Luật Thư Các (chép luật, ghi sổ), Trấn Môn Đường (giữ cổng, không cho ai đã thưa vào), Sương Thương Hội (mua bán lời nhắn), người cho vay của Phủ Bá Hộ. Hội nào cũng dặn “đừng thưa”, chỉ Hội Thợ Săn thì có người gọi là đi.
 - **Người ngồi chờ.** Chỗ nào có tiếng gọi không ai trả lời thì chỗ đó có người ngồi chờ, lâu quá thì không còn là người nữa. Cô Dạ Oanh là người đầu tiên. Trùm cấp S và Bí Mật viết thêm về sau nên theo khuôn này: luật riêng của họ, câu họ đang chờ, và người duy nhất nói được câu đó.
 - **Cầu Số 9.** Việc cuối của ba má Hai với Út, chưa có dấu xong. Không việc nào được trả lời ba má đang ở đâu.

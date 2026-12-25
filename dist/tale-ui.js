@@ -16,15 +16,16 @@ const ICONS = {
   thung(b) { b('#45291b', 5, 8, 24, 20); b('#8a5c35', 6, 9, 22, 18); for (let k = 0; k < 4; k++) b('#b7874f', 7 + k * 5.4, 10, 4, 16); b('#5a3823', 6, 16, 22, 2); b('#98a0b2', 15, 14, 5, 6); b('#ffffff', 10, 21, 2, 2); b('#ffffff', 22, 21, 2, 2); }
 };
 // The head and shoulders of whoever speaks, 64 x 64. A shadow of somebody is that somebody, dark.
+let empty = false;   // the heroes have nothing in their hands just now (explore.js: bare)
 const face = (id, hero = 'green') => { const w = WHO[id] || WHO.nhatky; return portrait(w.pic, w.shade, hero); };
 function portrait([sheet, kind], shade = false, hero = 'green') {
   if (sheet === 'h' && kind) hero = kind;   // somebody of the story who has a hero's face (the brother and the sister of the opening)
-  const key = sheet + kind + (shade ? '*' : '') + (sheet === 'h' ? hero : '');
+  const key = sheet + kind + (shade ? '*' : '') + (sheet === 'h' ? hero + (empty ? '-' : '') : '');
   if (faces[key]) return faces[key];
   const el = make(64, 64), c = el.getContext('2d'); c.imageSmoothingEnabled = false;
   if (sheet === 'x') { c.save(); c.translate(-2, -2); c.scale(2, 2); (ICONS[kind] || ICONS.giay)((color, x, y, a, b) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); }); c.restore(); return faces[key] = el; }
   let one = null;
-  if (sheet === 'h') { one = make(96, 96); window.HeroArt?.drawHeroSprite(one.getContext('2d'), hero, {aimAngle: .9, walk: 0, moving: false, frame: 0, recoil: 0, time: 0, shield: 0, showShadow: false, ringsHeld: 2, footX: 48, footY: 72, scale: 1}); }
+  if (sheet === 'h') { one = make(96, 96); window.HeroArt?.drawHeroSprite(one.getContext('2d'), hero, {aimAngle: .9, walk: 0, moving: false, frame: 0, recoil: 0, time: 0, shield: 0, showShadow: false, ringsHeld: 2, footX: 48, footY: 72, scale: 1, bare: empty}); }
   else {
     const [who, sizes] = HOW[sheet] || HOW.f, all = SpriteSheets.manifest.characters[who], info = sizes.map(k => all?.[k]).find(q => q?.rowOrder.includes(kind));
     if (!info || !SpriteSheets.ready(info.file)) return el;
@@ -72,7 +73,8 @@ const UI = {
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
-    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null; return p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
+    empty = !!globalThis.Explore?.bare(s?.tale);
+    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null, own = q.who === 'anh' || q.who === 'ut' ? s.players.find(o => !o.bot && o.team === 'hero' && o.tankId === w.pic[1]) : null;   /* brother and sister: whoever is played by a person goes by the name they gave */ return own ? {name: Tale.called(own), color: w.color, face: face(q.who, hero)} : p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
     this.eyes(s?.tale, dt, me); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }

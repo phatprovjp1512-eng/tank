@@ -29,76 +29,106 @@ def _finger(p, pts, w, m=None):
     x, y = P[-1]; q, r = P[-6]; p.line([(q + (x - q) * .4, r + (y - r) * .4), (x + (x - q) * .3, y + (y - r) * .3)], w * .74, '#241a34', (1, .5), m, 0, False)
 
 
-def bongkinh():
-    """The window of the night train. In the glass: the two of them, and somebody who stands at the end of the carriage. Turn round, and there is nobody."""
-    p = Page(W, H, '#1a2238', 101); r = p.r
-    pane = p.mask(box(14, 10, 236, 128)); p.lay(box(0, 0, W, H), '#16203a'); p.lay(loop([(0, 96), (70, 84), (150, 92), (264, 80), (264, 150), (0, 150)]), '#111930')
-    for x, y, c in ((34, 98, '#ffd98a'), (66, 104, '#f7b45e'), (206, 94, '#ffd98a'), (232, 102, '#f59a5a')): p.line([(x - 17, y + 1), (x + 8, y - 1)], 2.6, c, (.1, .8), pane); p.lay(oval(x + 7, y - 1, 2, 1.9), '#fff4d0', pane)
-    # what the glass gives back: the carriage behind them, going away, one lamp still on at the end
-    A, B, C = '#2b3a58', '#23304c', '#3d5474'
-    p.lay(loop([(84, 138, 1), (114, 44, 1), (156, 44, 1), (186, 138, 1)]), A, pane); p.lay(loop([(114, 44, 1), (156, 44, 1), (152, 24, 1), (118, 24, 1)]), C, pane)
-    for i in range(4):
-        t = (i / 4) ** 1.4; y = 52 + 66 * t; k = .5 + 1.5 * t
-        for q in (-1, 1): x = 135 + q * (24 + 44 * t); p.lay(box(x - 9 * k, y - 11 * k, 18 * k, 17 * k), B, pane); p.lay(box(x - 9 * k, y - 11 * k, 18 * k, 3 * k), C, pane)
-    p.lay(oval(135, 28, 30, 15), '#4d6480', pane); p.lay(oval(135, 24, 15, 7), '#a8a88c', pane); p.lay(box(124, 19, 22, 4.4), '#ffeab0', pane)
-    # her: a woman in the light of that lamp. The face is where the light does not reach
-    F, F2 = '#0c1020', '#1d2740'
-    p.lay(loop([(126, 82, 1), (127, 56), (129, 46), (135, 43), (141, 46), (143, 56), (144, 82, 1)]), F, pane); p.lay(loop([(129, 47), (128.6, 38), (131, 32.6), (135, 31), (139, 32.6), (141.4, 38), (141, 47), (142.6, 60), (138.6, 53), (131.4, 53), (127.4, 60)]), F, pane)
-    p.line([(142, 50), (147, 58), (150, 47), (149, 40)], 3, F, (1, .7), pane)                                 # one hand is up, as when one calls somebody
-    for i in range(3): p.line([(148.4 + i * .9, 41), (147.4 + i * 1.6, 36.4)], 1, F, (.9, .5), pane)
-    p.line([(128.4, 40), (129.6, 34.6), (134, 31.8)], 1, '#7c8ca4', (.6, .3), pane); p.line([(126.6, 58), (126.4, 78)], 1, '#4d6480', (.5, .3), pane); p.lay(oval(135, 84, 15, 3), F2, pane)
-    # the two of them, near the glass: she sleeps on his shoulder, he looks up
-    for x, y, h, hd, c, cd in ((196, 116, '#6a4230', '#3e2a2c', '#3f7a5a', '#2b5648'), (160, 104, '#4a3434', '#2c2230', '#a84a48', '#6e3040')):
-        p.thing(loop([(x - 25, 150, 1), (x - 22, y + 22), (x - 9, y + 13), (x + 9, y + 13), (x + 22, y + 22), (x + 25, 150, 1)]), c, cd, .3, 1.8, clip=pane, dx=4, dy=1)
-        rot = -16 if x > 180 else 0; sp = lambda q: spin(q, x, y, rot)
-        f = p.thing(sp(oval(x, y, 14, 15)), '#c89c88', '#8e6e74', .3, 1.7, clip=pane, dx=4, dy=2)
-        p.thing(sp(loop([(x - 15, y + (12 if x > 180 else 2)), (x - 15, y - 8), (x - 7, y - 17), (x + 7, y - 17), (x + 15, y - 8), (x + 15, y + (12 if x > 180 else 2)), (x + 10, y - 4), (x, y - 7), (x - 10, y - 4)])), h, hd, .3, 1.7, clip=pane, dx=3, dy=2)
-        for q in (-1, 1):
-            if x > 180: p.line(sp([(x + q * 5.4 - 3, y + 1), (x + q * 5.4, y + 2.8), (x + q * 5.4 + 3, y + 1)]), 1.6, INK, (.4, .4), pane, 0)
-            else: p.lay(oval(x + q * 5.4, y + .6, 3.2, 3.8), '#e6e2d4', f); p.lay(oval(x + q * 5.4 - .8, y - .2, 1.7, 2.2), INK, f); p.line([(x + q * 8.6, y - 5.6), (x + q * 2.6, y - 6.4)], 1.4, hd, (.5, .5), pane)
-        p.line(sp([(x - 2.6, y + 8), (x + 2.6, y + 8)]), 1.4, '#7a4048', (.6, .6), pane, 0)
-    # the glass itself: streaks of its light, a little damp
-    for x, w in ((40, 15), (62, 5)): p.line([(x + 26, 8), (x - 18, 142)], w * .18, '#41567a', (.9, .9), pane, 0)
-    for i in range(7): x, y = 24 + 214 * r.random(), 14 + 40 * r.random(); L = 10 + 20 * r.random(); p.line([(x, y), (x + .6, y + L * .5), (x - .4, y + L)], .9, '#5a7090', (.2, .9), pane)
-    for q in (box(-6, -6, 276, 17), box(-6, 137, 276, 42), box(-6, 0, 21, 170), box(249, 0, 30, 170)): p.lay(q, '#5a7a84')
-    p.rim(box(14, 10, 236, 128), 3, INK, .8); p.line([(12, 7), (252, 7)], 1.7, '#8ab0b4', (1, 1)); p.thing(box(-6, 148, 276, 8), '#3f5c68', '#2c4350', .2, 1.5, dx=0, dy=3)
-    for x in (7, 257): p.lay(oval(x, 22, 2.2, 2.2), '#33505c'); p.lay(oval(x, 128, 2.2, 2.2), '#33505c')
-    return p
+def _hung(p, x, y, k, F, F2, tie=None, m=None, ink='#04050c', case=False):
+    """Somebody who hangs head down from a bar at (x, y), k times life size: the legs together, the arms fallen past the head."""
+    q = lambda pts: [(x + a * k, y + b * k, *c) for a, b, *c in pts]
+    for a in (-7, -2, 3, 8): p.line(q([(a * 1.6, -7), (a, 6), (a * .4, 18), (a * .9, 27)]), 2.6 * k, ink, (1, .4), m, .1)
+    p.thing(loop(q([(-7, 4, 1), (7, 4, 1), (8, 24), (6.4, 46), (-6.4, 46), (-8, 24)])), F, F2, .3, 1.5 * k, clip=m, ink=ink, dx=2 * k, dy=0)
+    p.line(q([(0, 8), (.6, 40)]), 1.2 * k, ink, (.8, .6), m)
+    for A, c in (([(-10, 70), (-17, 90), (-15, 111)], F), ([(10, 70), (18, 86), (21, 106)], F2)): p.line(q(A), 8.4 * k, ink, (1, .8), m, .1); p.line(q(A), 5.6 * k, c, (1, .8), m, .1); p.lay(oval(x + A[2][0] * k, y + (A[2][1] + 1) * k, 2.8 * k, 3 * k), BONE if case else c, m)
+    p.thing(loop(q([(-7, 42), (7, 42), (12, 58), (13.4, 72), (8, 79), (-8, 79), (-13.4, 72), (-12, 58)])), F, F2, .3, 1.5 * k, clip=m, ink=ink, dx=3 * k, dy=0)
+    if case: p.thing(box(x - 27 * k, y + 117 * k, 24 * k, 15 * k), '#5a3a40', '#2c1c28', .3, 1.5 * k, clip=m, ink=ink); p.line(q([(-20, 117), (-19, 113), (-11, 113), (-10, 117)]), 1.8 * k, ink, (1, 1), m, 0)
+    f = p.thing(loop(q([(-6.6, 80), (6.6, 80), (9.4, 90), (7, 100), (0, 103.6), (-7, 100), (-9.4, 90)])), BONE if case else F, BONED if case else F2, .3, 1.5 * k, clip=m, ink=ink, dx=3 * k, dy=0)
+    if case:
+        p.lay(loop(q([(-9.4, 95), (-4, 97), (4, 94.6), (9.6, 96), (7, 103), (3, 108), (0, 105), (-4, 109), (-7, 103)])), '#0a0c1a', m)
+        for a in (-3.8, 3.8): p.lay(oval(x + a * k, y + 92 * k, 2.2 * k, 2.4 * k), '#0a0c1a', f)
+        p.lay(oval(x + .3 * k, y + 85 * k, 2.5 * k, 3.1 * k), '#0a0c1a', f)
+    if tie: p.thing(loop(q([(-1, 77, 1), (4, 76, 1), (11, 90), (13, 108), (15, 120), (11, 127), (7.6, 119), (8.6, 104), (5.6, 90)])), tie, mix(tie, INK, .45), .1, 1.2 * k, clip=m, ink='#3a0814', dx=1.4 * k, dy=0)
 
 
 def cotdien():
-    """Out of the window of the bus. It was there for as long as one pole takes to go by."""
-    p = Page(W, H, '#b4c6d0', 102); r = p.r
-    for y, c in ((0, '#8fa6b8'), (34, '#9db3c2'), (66, '#adc1cc'), (98, '#bccdd4'), (128, '#a9bcc6')): p.lay(box(0, y, W, 60), c)
-    pane = p.mask(box(20, 12, 224, 124))
-    # poles further back, each paler than the one before
-    for x, c, k in ((62, '#93aaba', .62), (28, '#a0b5c2', .42)):
-        p.line([(x, 140), (x, 140 - 124 * k)], 6 * k, c, (1, 1), pane, 0); p.line([(x - 26 * k, 140 - 112 * k), (x + 26 * k, 140 - 112 * k)], 4 * k, c, (1, 1), pane, 0)
-    # the pole
-    D, D2 = '#33415a', '#26314a'
-    p.line([(20, 26), (90, 38), (162, 28)], 1.3, D, (1, 1), pane); p.line([(162, 28), (210, 37), (250, 30)], 1.3, D, (1, 1), pane); p.line([(20, 34), (90, 45), (162, 34)], 1.1, D, (1, 1), pane); p.line([(162, 34), (210, 43), (250, 37)], 1.1, D, (1, 1), pane)
-    p.thing(loop([(155, 170, 1), (157, 14, 1), (167, 14, 1), (169, 170, 1)]), D, D2, .3, 1.6, clip=pane, ink='#1c2438'); p.thing(spin(box(112, 26, 100, 7), 162, 30, -2), D, D2, .3, 1.6, clip=pane, ink='#1c2438')
-    for x in (118, 134, 190, 206): p.thing(loop([(x - 3.4, 27), (x - 2.6, 19), (x + 2.6, 19), (x + 3.4, 27)]), '#54688a', D2, .1, 1.1, clip=pane, ink='#1c2438')
-    p.line([(136, 33), (158, 52)], 3, D, (1, 1), pane); p.line([(188, 33), (166, 52)], 3, D, (1, 1), pane)
-    # somebody sits up there, over the bar, the head down: a shape, a red tie, a case still in the hand
-    F, F2 = '#2a3450', '#1f2740'
-    p.line([(170, 72), (167, 87), (169, 103)], 7, F, (1, .8), pane); p.line([(181, 72), (184, 88), (181, 104)], 7, F, (1, .8), pane)
-    p.lay(loop([(164, 104), (169, 101), (175, 105), (174, 109), (165, 109)]), F2, pane); p.lay(loop([(177, 105), (182, 102), (188, 106), (187, 110), (178, 110)]), F2, pane)
-    p.thing(loop([(163, 76, 1), (164, 58), (161, 44), (167, 37), (178, 35), (189, 40), (191, 50), (187, 62), (188, 77, 1)]), F, F2, .3, 1.4, clip=pane, ink='#1a2136')
-    p.line([(188, 43), (199, 58), (198, 74)], 5.4, F, (1, .8), pane); p.line([(165, 42), (155, 53), (156, 67)], 5.4, F, (1, .8), pane)
-    p.thing(box(189, 76, 19, 14), F2, None, .3, 1.3, clip=pane, ink='#1a2136'); p.line([(194, 76), (195, 72.6), (202, 72.6), (203, 76)], 1.6, '#1a2136', (1, 1), pane, 0)
-    p.thing(oval(173, 29, 8.2, 9, 20), F, F2, .3, 1.4, clip=pane, ink='#1a2136')
-    p.thing([(171.6, 39), (177, 39), (176, 43.4), (179.4, 61), (176, 67), (172, 61), (172.8, 43.4)], '#e0303a', '#a01c30', .1, 1.2, clip=pane, ink='#4a1024', dx=1.2, dy=1.2); p.line([(172.6, 43), (176.2, 43)], 1, '#7a1828', (1, 1), pane, 0)
-    # fog in front of him, in bands
-    for i, (x, y, a, b) in enumerate(((96, 108, 70, 9), (214, 122, 76, 11), (60, 84, 58, 7), (240, 104, 30, 5), (140, 134, 120, 12), (30, 50, 46, 6))): p.lay(oval(x, y, a, b), ('#b6c8d1', '#c4d3d9', '#aabfca')[i % 3], pane)
-    p.lay(oval(116, 92, 38, 4.4), '#c4d3d9', pane)
-    for i in range(9):                                                                       # damp running down the glass
-        x, y = 26 + 114 * r.random() + (92 if i % 4 == 3 else 0), 14 + 60 * r.random(); L = 14 + 26 * r.random(); p.line([(x, y), (x + 1, y + L * .5), (x - .4, y + L)], 1.0, '#cddae1', (.2, .9), pane)
-    # the frame, somebody's hand flat on the glass
-    for q in (box(-6, -6, 276, 19), box(-6, 134, 276, 42), box(-6, 0, 27, 170), box(243, 0, 30, 170)): p.lay(q, '#3d7d78')
-    p.rim(box(20, 12, 224, 124), 3, INK, .8); p.line([(16, 9), (246, 9)], 1.8, '#74b8a4', (1, 1)); p.line([(17, 10), (17, 138)], 1.6, '#74b8a4', (1, 1)); p.thing(box(-6, 146, 276, 9), '#2f625f', '#234b4a', .2, 1.5, dx=0, dy=3)
-    for x in (10, 254): p.lay(oval(x, 26, 2.4, 2.4), '#234b4a'); p.lay(oval(x, 128, 2.4, 2.4), '#234b4a')
-    tay.hand(p, {**tay.FLAT, 'index': (6, 8, 4), 'middle': (4, 8, 4), 'ring': (6, 8, 4), 'pinky': (8, 10, 6)}, (8, 14, 18), 78, (62, 166), sleeve=('#58a878', '#2f7a5a', '#f0e0b0'), under=(4, 5, '#7f97a8'), arm=22)
+    """What the lamps of the bus find in the fog: a road with poles, and nobody has been taken down from any of them."""
+    p = Page(W, H, '#0d1322', 102); r = p.r; pane = p.mask(loop([(14, 8, 1), (250, 8, 1), (257, 130, 1), (7, 130, 1)]))
+    for k, c in ((150, '#16213a'), (118, '#22334e'), (90, '#334b66'), (64, '#4a677f'), (40, '#658496'), (20, '#86a3ae')): p.lay(oval(94, 78, k * 1.2, k * .72), c, pane)
+    # the road, and the light on it
+    p.lay(loop([(-20, 170, 1), (86, 86, 1), (100, 86, 1), (300, 170, 1)]), '#26364a', pane); p.lay(loop([(22, 170, 1), (84, 94, 1), (106, 94, 1), (236, 170, 1)]), '#4c6274', pane); p.lay(loop([(64, 170, 1), (88, 106, 1), (112, 106, 1), (190, 170, 1)]), '#6d8390', pane)
+    for y, w, h in ((101, 2, 3), (110, 3, 5), (122, 5, 8)): p.lay(loop([(93 + (y - 96) * .5 - w, y, 1), (93 + (y - 96) * .5 + w, y, 1), (93 + (y - 96) * .6 + w * 1.4, y + h, 1), (93 + (y - 96) * .6 - w * 1.2, y + h, 1)]), '#c6c08a', pane)
+    # pole after pole on both sides, each paler and smaller, and something hangs on every one of them
+    for x, foot, k, c, d in ((104, 92, .2, '#5f7c8e', '#587486'), (82, 92, .2, '#5f7c8e', '#587486'), (117, 98, .33, '#466076', '#3e566c'), (66, 99, .36, '#425c72', '#3a5268'), (138, 106, .54, '#2b405a', '#24364e'), (38, 111, .66, '#1f3049', '#18263c')):
+        top = foot - 150 * k; p.line([(x, foot), (x, top)], 8 * k, c, (1, 1), pane, 0); p.line([(x - 34 * k, top + 9 * k), (x + 34 * k, top + 9 * k)], 5 * k, c, (1, 1), pane, 0)
+        _hung(p, x + (17 if x > 93 else -17) * k, top + 13 * k, k * .92, c, d, m=pane, ink=d)
+    for a, b, c in (((16, 18), (4, 12), (-10, -2)), ((54, 49), (44, 40), (16, 18)), ((156, 31), (176, 24), (206, 8)), ((128, 52), (140, 46), (156, 31))): p.line([a, b, c], 1.1, '#22334a', (.8, 1), pane)
+    # the nearest one. The lamps are on him
+    P, P2 = '#3a3140', '#1c1a2a'
+    p.thing(loop([(214, 190, 1), (217, -20, 1), (232, -20, 1), (238, 190, 1)]), P, P2, .4, 2.2, clip=pane, dx=6, dy=0); p.thing(spin(box(140, 9, 130, 9), 224, 14, -2), P, P2, .3, 2, clip=pane, dx=0, dy=3)
+    for y in (46, 78, 109): p.line([(218, y), (221, y + 16)], 1.4, '#5a4c5a', (.8, .3), pane)
+    p.lay(loop([(126, 180, 1), (150, 40), (166, 14), (212, 14), (214, 180, 1)]), '#5d7a8c', p.less(p.less(pane, p.mask(loop([(213, 190, 1), (216, -20, 1), (300, -20, 1), (300, 190, 1)]))), p.mask(spin(box(136, 5, 140, 15), 224, 14, -2))))
+    _hung(p, 184, 13, .92, '#3a4a70', '#1a2340', '#e8323c', pane, case=True)
+    for x, d in ((174, -5), (178, -9), (192, 6), (196, 9)): _strand(p, [(x, 10), (x + d * .5, 30), (x + d * 1.3, 46), (184 - d * .8, 60)], 1.9, 0, pane)
+    for x, L in ((146, 40), (149, 54), (153, 30), (160, 22), (204, 34), (207, 48), (242, 58), (246, 84), (251, 66)): _strand(p, [(x, 10), (x - 2, 10 + L * .5), (x + 1, 10 + L)], 1.7, 0, pane)
+    # fog low over the road, and rain in the light
+    for x, y, a, b, c in ((30, 124, 56, 6, '#3a526a'), (228, 129, 50, 6, '#3a526a'), (120, 134, 80, 6, '#5a7484')): p.lay(oval(x, y, a, b), c, pane)
+    for i in range(16): x, y = 20 + 180 * r.random(), 14 + 96 * r.random(); p.line([(x, y), (x - 2, y + 8 + 6 * r.random())], .8, '#5a7086', (.2, .8), pane)
+    # inside: the edge of the windscreen, the wiper, and the top of a wheel nobody holds
+    for q in (loop([(-6, -6, 1), (276, -6, 1), (276, 9, 1), (-6, 9, 1)]), loop([(-6, -6, 1), (15, -6, 1), (8, 180, 1), (-6, 180, 1)]), loop([(249, -6, 1), (276, -6, 1), (276, 180, 1), (256, 180, 1)])): p.lay(q, '#1b3a3e')
+    p.rim(loop([(14, 8, 1), (250, 8, 1), (257, 130, 1), (7, 130, 1)]), 3, '#05060c', .8); p.line([(20, 5), (244, 5)], 1.4, '#3d7d78', (1, 1)); p.line([(150, 131), (112, 112), (62, 84)], 2.2, '#05060c', (1, .8), pane)
+    p.thing(box(-6, 128, 276, 50), '#17292f', '#0d171d', .3, 2.2, dx=0, dy=6); p.line([(0, 131), (264, 131)], 1.6, '#3d7d78', (1, 1))
+    p.line([(28 + 40 * (1 - cos(a * pi / 12)), 172 - 40 * sin(a * pi / 12)) for a in range(13)], 9, '#05060c', (1, 1), None, 0); p.line([(28 + 40 * (1 - cos(a * pi / 12)), 172 - 40 * sin(a * pi / 12)) for a in range(13)], 5.4, '#2b3a44', (1, 1), None, 0); p.line([(33 + 36 * (1 - cos(a * pi / 12)), 170 - 40 * sin(a * pi / 12)) for a in range(3, 8)], 1.4, '#6d8a90', (.5, .5), None, 0)
+    for x, c in ((150, '#e8b04a'), (164, '#d8403c'), (178, '#4fae7a')): p.lay(oval(x, 150, 4.6, 4.6), '#05060c'); p.lay(oval(x, 150, 3, 3), c)
+    return p
+
+
+def matkinh():
+    """The bus goes by right under him. For as long as one window takes to pass he looks in."""
+    p = Page(W, H, '#0a0d1a', 104); r = p.r; pane = p.mask(box(12, 8, 240, 140))
+    for k, c in ((150, '#10182a'), (112, '#17233a'), (82, '#20314a'), (58, '#2c425c')): p.lay(oval(122, 112, k * 1.15, k), c, pane)
+    p.thing(loop([(196, 190, 1), (204, -20, 1), (230, -20, 1), (236, 190, 1)]), '#2c2636', '#15131f', .4, 2.4, clip=pane, dx=9, dy=0)
+    for y in (24, 58, 92, 122): p.line([(206, y), (209, y + 22)], 1.6, '#4a4050', (.8, .3), pane)
+    cx, cy = 126, 92; R = 188; sp = lambda pts: spin(pts, cx, cy, R)                      # drawn the right way up, and then turned: he hangs by his feet
+    N, ND, NL = '#2c3656', '#151b30', '#4d5c86'
+    # the coat: the shoulders are up at the edge of the window, the arms have fallen past the head
+    p.thing(sp(loop([(56, 250, 1), (62, 172), (84, 156), (108, 148), (146, 148), (170, 156), (192, 172), (200, 250, 1)])), N, ND, .3, 2.6, clip=pane, dx=8, dy=-4)
+    p.thing(sp(loop([(106, 150), (126, 160), (146, 150), (140, 178), (126, 190), (112, 178)])), '#d8dfe2', '#8d9db0', .3, 2, clip=pane, dx=5, dy=-3)
+    # the neck is longer than a neck
+    p.thing(sp(loop([(111, 122), (112, 158), (126, 166), (141, 158), (142, 122)])), BONED, BONEDD, .3, 2.2, clip=pane, dx=9, dy=-2)
+    for x in (119, 127, 135): p.line(sp([(x, 134), (x + 1.4, 156)]), 1.8, BONEDD, (.4, .4), pane)
+    # the head
+    f = p.thing(sp(loop([(90, 70), (96, 50), (126, 42), (156, 50), (162, 70), (160, 96), (152, 124), (138, 142), (126, 145), (113, 142), (100, 124), (92, 96)])), BONE, BONED, .3, 2.6, clip=pane, dx=9, dy=-6)
+    p.lay(sp(loop([(148, 60), (158, 76), (157, 98), (150, 116), (153, 92)])), LIT, f)
+    for q in (-1, 1):
+        x = 126 + q * 16
+        p.lay(sp(loop([(x - 14, 84), (x - 7, 71), (x + 8, 71), (x + 14, 84), (x + 9, 98), (x - 8, 98)])), SINK, f); p.lay(sp(oval(x, 84, 11.4, 11.6)), '#0b0d1c', f)
+        p.lay(sp(oval(x, 84, 8.8, 9.4)), '#f2f5ea', f); p.lay(sp(oval(x - 1 * q, 85, 2.1, 2.3)), '#0b0d1c', f)
+        for a, b, c, d in ((-8, 80, -3.6, 82.6), (7.6, 79, 3.6, 82), (6.6, 91, 3, 88), (-6.8, 91, -3, 88.4)): p.line(sp([(x + a, b), (x + c, d)]), .8, '#b86a70', (.8, .2), f, 0)
+        p.line(sp([(x - 11, 69 - q * 2), (x, 65.6), (x + 11, 69 + q * 2)]), 2.6, '#141524', (.5, .5), f, 0)
+        for j in range(5): p.line(sp([(x - 8 + j * 4, 96 + (j % 2) * 2), (x - 7 + j * 3.6, 106 + (j * 7) % 9)]), 1, BONEDD, (.8, .1), f)
+        p.lay(sp(loop([(126 + q * 20, 104), (126 + q * 31, 96), (126 + q * 27, 118), (126 + q * 17, 130)])), BONED, f)
+    p.line(sp([(126, 86), (129, 101), (122, 104)]), 1.8, BONEDD, (.3, .6), f)
+    # the mouth has come open much too far; it is still calling back
+    p.lay(sp(oval(126, 124, 14.6, 17.4)), BONEDD, f); p.lay(sp(oval(126, 124, 12.4, 15.4)), '#06050c', f); m = p.mask(sp(oval(126, 124, 12.4, 15.4)))
+    for i in range(5): p.lay(sp(box(116.6 + i * 3.9, 107, 3.3, 6 - abs(i - 2) * .8)), '#cfd6cc', m)
+    p.lay(sp(oval(126, 136, 7, 5)), '#4a1a2c', m)
+    # his hair, combed for the meeting, falls the wrong way now
+    p.thing(sp(loop([(88, 74), (90, 50), (102, 34), (126, 28), (152, 33), (163, 50), (164, 76), (157, 62), (146, 54), (128, 58), (108, 52), (96, 60)])), BLACK, '#07060e', .3, 2.2, clip=pane, dx=4, dy=-3)
+    for i in range(11): x = 92 + i * 6.8; p.line(sp([(x, 52), (x + 1, 34), (x - 2 + (i % 3) * 2, 12 + (i * 5) % 11)]), 4.4, BLACK, (.9, .05), pane, .1); p.line(sp([(x - 1, 50), (x, 34), (x - 2 + (i % 3) * 2, 18 + (i * 5) % 9)]), 1.1, BLACKLL, (.4, .1), pane)
+    # the tie hangs down over the glass, as straight as a plumb line
+    p.thing(loop([(119, 24, 1), (129, 23, 1), (131, 33, 1), (121, 35, 1)]), '#c02834', '#7a1626', .2, 1.8, clip=pane, dx=3, dy=0)
+    p.thing(loop([(122, 34, 1), (130, 33, 1), (152, 52), (170, 78), (177, 112), (173, 126), (163, 116), (158, 86), (144, 62)]), '#e8323c', '#971c2c', .3, 2.2, clip=pane, dx=4, dy=0)
+    for k in range(4): x, y = 158 + k * 4.4, 70 + k * 13; p.line([(x - 6, y + 5), (x + 8, y - 5)], 2.2, '#f2a0a0', (.9, .9), p.mask(loop([(122, 34, 1), (130, 33, 1), (152, 52), (170, 78), (177, 112), (173, 126), (163, 116), (158, 86), (144, 62)])), 0)
+    # one arm, and he has not let go of the case
+    p.thing(loop([(52, -10, 1), (76, -10, 1), (70, 40), (60, 78), (42, 78), (46, 40)]), N, ND, .3, 2.6, clip=pane, dx=7, dy=0); p.line([(56, -6), (53, 38), (47, 74)], 1.4, NL, (.8, .4), pane); p.thing(loop([(43, 76, 1), (60, 77, 1), (59, 84, 1), (42, 83, 1)]), '#d8dfe2', '#8d9db0', .3, 1.8, clip=pane, dx=4, dy=0)
+    p.thing(loop([(43, 84), (58, 84), (62, 96), (57, 107), (46, 107), (39, 97)]), BONE, BONED, .3, 2, clip=pane, dx=5, dy=0)
+    for i in range(3): p.line([(44 + i * 4.6, 98), (44.6 + i * 4.4, 107)], 1.2, BONEDD, (.8, .8), pane)
+    p.line([(33, 116), (35, 106), (66, 106), (68, 116)], 4.6, '#0b0d1c', (1, 1), pane, 0); p.thing(loop([(14, 116, 1), (87, 114, 1), (89, 172, 1), (13, 172, 1)]), '#3b2a34', '#1d1520', .3, 2.6, clip=pane, dx=6, dy=0); p.line([(17, 120), (84, 118)], 1.4, '#6a4c58', (.8, .8), pane); p.lay(box(46, 122, 10, 7), '#c8a24a', pane)
+    # what holds him: hair that comes down out of the fog, round the arms, round the throat, and one lock across the face
+    LOCKS = (([(24, -8), (52, 14), (78, 22), (104, 18)], 9, 2), ([(238, -8), (196, 16), (160, 24), (136, 18)], 10, 2), ([(92, -8), (104, 30), (138, 44), (158, 34), (172, -8)], 7, 1), ([(30, 30), (58, 44), (80, 40)], 7, 1), ([(180, -8), (166, 40), (170, 92), (160, 150)], 6, 1), ([(84, -8), (86, 46), (100, 82), (96, 118), (104, 160)], 5.4, 2), ([(244, 20), (240, 70), (246, 124), (240, 160)], 8, 1), ([(18, -8), (22, 40), (17, 90)], 7, 1))
+    for n, (pts, w, l) in enumerate(LOCKS):
+        for i in range(4): d = (i - 1.5) * w * .42; k = (i * 7 + n * 5) % 5 - 2; _strand(p, [(x + d * (1 + .35 * j) + k * j * .8, y + (d if len(pts) > 3 and n < 4 else 0) + (k * 6 + 8 if j == len(pts) - 1 else 0)) for j, (x, y) in enumerate(pts)], w * .4, l if i == 1 else 0, pane)
+    # the window: rain that runs down, and breath on it from outside
+    for i in range(12): x, y = 20 + 224 * r.random(), 10 + 70 * r.random(); L = 14 + 30 * r.random(); p.line([(x, y), (x + 1, y + L * .5), (x - .4, y + L)], .9, '#7d95ac', (.2, .9), pane)
+    for q in (box(-6, -6, 276, 15), box(-6, 146, 276, 30), box(-6, 0, 19, 170), box(251, 0, 30, 170)): p.lay(q, '#24504f')
+    p.rim(box(12, 8, 240, 140), 3, '#05060c', .8); p.line([(12, 5), (250, 5)], 1.6, '#4f9088', (1, 1)); p.thing(box(-6, 153, 276, 20), '#1b3d3e', '#112a2c', .2, 1.8, dx=0, dy=3)
+    for x in (6, 258): p.lay(oval(x, 22, 2.4, 2.4), '#112a2c'); p.lay(oval(x, 134, 2.4, 2.4), '#112a2c')
     return p
 
 
@@ -382,4 +412,4 @@ def codieu():
     return p
 
 
-NAMES = ['bongkinh', 'cotdien', 'duoiban', 'bensuong', 'quaybong', 'chuma', 'somo', 'apmat', 'mecon', 'codieu']
+NAMES = ['cotdien', 'matkinh', 'duoiban', 'bensuong', 'quaybong', 'chuma', 'somo', 'apmat', 'mecon', 'codieu']

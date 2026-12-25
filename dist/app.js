@@ -108,7 +108,7 @@ function activeName(){
   const acc=getAccount();
   if(acc?.name)return acc.name;
   if(profileKey)return 'Tay lái '+profileKey.slice(0,4).toUpperCase();
-  return OPEN_TEST?guestName:'Tân binh';
+  return OPEN_TEST?journey.guild.ten||guestName:'Tân binh';   // a guest goes by the name given in the opening
 }
 // Nobody signs in while OPEN_TEST is on: a number tells guests apart in a room. New on each page
 // load, so two tabs of one browser differ too.
@@ -868,8 +868,9 @@ function guildOf(kept={}){
   const ways={},count={};
   for(const q of [...Quests.LIST,Quests.OPENING]){if(g.ways&&typeof g.ways[q.id]==='string')ways[q.id]=g.ways[q.id].slice(0,12);if(g.count&&g.count[q.id]>0)count[q.id]=Math.min(9999,Math.floor(g.count[q.id]))}
   return {day,read:g.day===day&&!!g.read,done:g.day===day?ids(g.done):[],shards:ids(g.shards).filter(id=>Quests.SHARDS[id]).slice(0,3),ways,count,all:!!g.all,saga:sagasOf(g.saga),
-    mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:''};   // mo: the opening was put off or seen to its end; vai: the brother or the sister
+    mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself
 }
+function heroName(v){return typeof v==='string'?v.normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,14):''}
 // How far somebody is in a story of several chapters, and what they remember (saga.js).
 function sagasOf(kept){
   const out={};
@@ -984,19 +985,19 @@ function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
 // The opening (quests.js: OPENING): who one is in it, the brother or the sister; from the start or where it was left; or straight to the guild.
 // It comes up by itself the first time somebody wants to go to the guild, and from its own button at any time.
 function openOpening(){
-  const G=journey.guild;let pick=G.vai||(activeStarter().id==='green'?'green':'red');
+  const G=journey.guild;let pick=G.vai||(activeStarter().id==='green'?'green':'red'),name=G.ten||heroName(getAccount()?.name);
   const draw=()=>{
-    panel(Quests.OPENING.title,CampUI.opening(journey,pick),hide,true);CampUI.faces(modal);
+    panel(Quests.OPENING.title,CampUI.opening(journey,pick,name),hide,true);CampUI.faces(modal);$('open-name').oninput=e=>{name=heroName(e.target.value)};$('open-name').onkeydown=e=>{if(e.key==='Enter')$('open-go').click()};
     for(const b of modal.querySelectorAll('[data-vai]'))b.onclick=()=>{pick=b.dataset.vai;sound('the');draw()};
     sagaButtons('mo',draw);
-    $('open-go').onclick=()=>{unlock();G.vai=pick;huntSave();hide();startOpening()};
+    $('open-go').onclick=()=>{unlock();G.vai=pick;G.ten=name;huntSave();hide();startOpening()};
     $('open-skip').onclick=()=>{G.mo||='bo';huntSave();hide();startInn()};
   };
   draw();
 }
 function startOpening(){
   const q=Quests.OPENING,me=journey.guild.vai||'red',ids=[me,q.pair.find(id=>id!==me)];lastCrew=[];TaleUI.log=[];
-  openTrip('solo',q,sagaOf(q.id).part,ids.map((id,k)=>({name:CampUI.SIBS[id].name,bot:k>0,color:starterById(id).colorIndex,tankId:id})),0,1);
+  openTrip('solo',q,sagaOf(q.id).part,ids.map((id,k)=>({name:k?CampUI.SIBS[id].name:journey.guild.ten||Tale.OWN[id],bot:k>0,color:starterById(id).colorIndex,tankId:id})),0,1);
 }
 // Whoever comes to the guild out of the opening is still the one they were in it.
 function innAs(q,back){startInn(back);if(q?.opening&&journey.guild.vai)takeHero(journey.guild.vai)}
@@ -1607,7 +1608,7 @@ function renderRoster(data){
         // A hunter of the guild, played by the machine until a friend takes the place.
         const m=starterById(mate),must=Quests.needOf(data.quest)>data.names.length+n-1;
         row.classList.add('hunter');row.style.color=paints[m.colorIndex][0];
-        row.innerHTML=tankDot(m.colorIndex)+'<strong>'+m.name+'</strong><small>máy chơi'+(must?' · việc này cần':'')+'</small>'+(net?.isHost&&!must&&i===data.names.length+n-1?'<button type="button" class="tiny" data-crew="'+(n-1)+'">Thôi</button>':'');
+        row.innerHTML=tankDot(m.colorIndex)+'<strong>'+(two?CampUI.SIBS[mate].name:m.name)+'</strong><small>máy chơi'+(must?' · việc này cần':'')+'</small>'+(net?.isHost&&!must&&i===data.names.length+n-1?'<button type="button" class="tiny" data-crew="'+(n-1)+'">Thôi</button>':'');
       }else{
         row.innerHTML='<strong>Trống ('+(i+1)+'/'+cap+')</strong>'+(data.quest&&!two&&net?.isHost&&i===data.names.length+n?'<button type="button" class="tiny" data-crew="'+(n+1)+'">Rủ thợ săn máy</button>':'');
       }
@@ -1763,7 +1764,7 @@ function onNetwork(event,data){
       if(isTeam)roster.push(...teamBots(roster,data.match||1));
       if(job){
         // A trip of the guild: people first, then the hunters the machine plays (network.js: crewNow).
-        const bots=(data.crew||[]).map(id=>{const m=starterById(id);return {name:m.name,bot:true,color:m.colorIndex,tankId:id,team:'hero'}});
+        const bots=(data.crew||[]).map(id=>{const m=starterById(id);return {name:Quests.get(data.quest)?.pair?CampUI.SIBS[id].name:m.name,bot:true,color:m.colorIndex,tankId:id,team:'hero'}});
         openTrip('online',job,data.part||0,[...roster,...bots],data.me,data.match||1,opts);
         break;
       }
@@ -2860,7 +2861,8 @@ function slots(s,player){
   }
   // The weapon: rounds left (or the blow of the chain that comes next), reloading, charging.
   const gun=player&&Engine.WEAPONS[player.tankId],id=player?.tankId;
-  ammoHud.hidden=!player||!HudArt.ATTACK[id]||(mode==='shared'&&!gun);
+  const bare=!!Explore.bare(s.tale);   // nothing in the hands yet: no rounds to count, and the button only takes and talks
+  ammoHud.hidden=!player||!HudArt.ATTACK[id]||bare||(mode==='shared'&&!gun);
   if(!ammoHud.hidden){
     const rings=!!gun?.rings,isPuppet=id==='puppeteer',puppetOn=isPuppet&&!!player.puppet,javelin=id==='hunter',orb=!!gun?.blast;
     const reloading=player.reload>0,ammo=player.ammo??gun?.mag??0,rest=!gun&&player.rest>0;
@@ -2886,6 +2888,11 @@ function slots(s,player){
       turnTo(fire.querySelector('.sweep'),use?0:wait);turnTo(fire.querySelector('.ring'),fill);
       put('fire-wait',!use&&(reloading||rest)&&!melee?(reloading?player.reload:player.rest).toFixed(1):'');
     }
+  }
+  if(bare&&padOn&&player){
+    const spot=taleSpot();fire.classList.toggle('use',!!spot);fire.classList.toggle('dry',!spot);fire.classList.remove('full');
+    HudArt.show(fire.querySelector('canvas'),'hand');fire.setAttribute('aria-label',spot?spot.act:'Tay không');
+    turnTo(fire.querySelector('.sweep'),0);turnTo(fire.querySelector('.ring'),0);put('fire-wait','');
   }
   if(padOn){
     // The unseen map button lies over the small map, wherever this map's shape puts it.
@@ -2977,9 +2984,10 @@ function hud(s){
   const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
-  const keysHint=chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const bare=!!Explore.bare(s.tale);   // no weapon in the hand: nothing to aim, nothing to load
+  const keysHint=bare?'WASD để đi · E để xem, hỏi, mở · Giữ Q ngắm, thả để lăn né':chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
-  const thumb='Kéo bên trái để đi · '+(chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
+  const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở · Q lăn né':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
     hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
   let hint=touch.matches?thumb:
     keysHint+(hasMap?' · M bản đồ':'');

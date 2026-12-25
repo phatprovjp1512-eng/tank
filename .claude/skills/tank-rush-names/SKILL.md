@@ -53,7 +53,7 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 
 | Mã | Tên | Đúng chỗ nào |
 | --- | --- | --- |
-| `mo` | Chuyến Xe Không Điểm Đến | xe chạy vòng trong sương để đón người, không phải để tới đâu |
+| `mo` | Chuyến Xe Không Điểm Đến | xe không có ai lái, chạy vòng trong sương để đón người, không phải để tới đâu |
 | | · Dạ Vọng Y Viện | bệnh viện có người chờ một tiếng gọi suốt mười hai năm; "Dạ" cũng là chữ chưa ai kịp thưa |
 | | · Bến Tàn Canh | xe về tới lúc gần sáng, tiếng gọi được trả lời ở đó |
 | `dao` | Chuyến Bay Không Khứ Hồi (chỉ hiện khi đã phá xong; trên thẻ là *Kỳ Nghỉ Mát Miễn Phí*) | hai mươi người bay đi mà chưa bao giờ hạ cánh. Trong lời thoại và tài liệu vẫn gọi là "chuyến 07" |
@@ -77,7 +77,7 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 | Ai | Tên riêng | Nghĩa |
 | --- | --- | --- |
 | Nam Súng Lục | Hoài Nam 懷南 | nhớ về phương Nam |
-| Nữ Tiểu Liên | Hoài An 懷安 | mong được bình yên |
+| Nữ Tiểu Liên | Hoài An 懷安 | mong được bình yên. Hai tên này chỉ ở thẻ tướng; trong phần mở đầu người chơi tự đặt tên (để trống: Nam, An), người còn lại là “Anh Hai” hoặc “Út” |
 | Lao Thủ | Vân Thương 雲槍 | ngọn thương từ trên mây (chiêu Q) |
 | Kỹ Sư Drone | Thiết Yến 鐵燕 | chim én bằng sắt |
 | Song Kiếm | Nguyệt Ảnh 月影 | bóng trăng (chiêu Ảnh Bộ) |

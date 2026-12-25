@@ -71,6 +71,14 @@ Giữ lại câu đùa **đến từ tình huống**: cái thùng "đồ khô" m
 | "Có người bế mình ra xe." | "Có người đang bế mình, nhưng mình không cử động được, phải làm gì đây?" | Có chuyện gì, mình thấy sao, giờ làm gì |
 | "Có con mắt!" (cả nhóm có dấu `!`) | Chỉ người nhìn có dấu `!`, và người đó bị đẩy lùi ra | Diễn bằng động tác của đúng một người |
 
+| Người lạ trên xe: "Sao ai cũng ở đây hết vậy?" | "Các người là ai vậy?" | Chưa quen thì nói như chưa quen: hỏi là ai, xưng "tôi", ô tên ghi "Hành Khách" cho tới lúc họ tự nói tên |
+| "Người đó là tôi." (giành chỉ huy) | "Hãy để tôi làm người đó." | Xin vai chứ không tự phong |
+| "Số của tôi là số 52." | "Tôi bị bệnh nặng, không còn di chuyển được, đang nằm chờ khám bệnh thì ngủ gục." | Chi tiết phải cho biết người đó đang khổ chuyện gì, không phải một con số vô nghĩa |
+| "Tôi phải về trước khi nó dậy." | "Tôi phải về nấu cho nó ăn." | Lý do là một việc phải làm, ai nghe cũng hiểu |
+| "Bác tài không trả lời, chỉ đưa tay chỉ lên cái bảng." | Không có bác tài, xe tự chạy | Trước khi viết, hỏi: người thật ở đó sẽ làm gì? Mười ba người đang sợ thì sẽ xúm vào người lái xe |
+| "Đó không phải người đâu. Út, lấy súng ra!" ở ngay trên xe | Trên xe an toàn, tới nơi mới có quái, súng tự nhặt | Đừng cho đồ, cho đánh trước khi truyện có lý do |
+| Tấm ảnh hai anh em treo sẵn trên tàu | Khoang hai giường nằm, ảnh cất trong ba lô, bóng người ở toa cuối, dụi mắt thì mất | Đồ trong phòng phải là đồ có thật ở nơi đó |
+
 Bản kiểm tra ngày 25/12 gọt thêm vài câu trong bảng, chủ dự án bảo sửa: bỏ chữ "kỳ lạ" lặp lại trong cùng một cảnh; "thôi mà?" thành "thôi mà!" vì đó không phải câu hỏi; "chúng ta" thành "tụi mình" khi nói với bạn; "vật phẩm" thành đúng tên món trong game (Đồng Cổ). Loa và giấy in của hãng bay vẫn nói "chúng ta", "quý khách". Máy bộ đàm luôn viết "A lô".
 
 Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hiểu không? Có chủ ngữ chưa? Đã nói nó là cái gì chưa? Có nối với điều vừa xảy ra không? Có đang giấu nghĩa cho nghe hay không? Câu cụt hai ba chữ đứng cạnh nhau ("Trống trơn. Không ai." ) gần như luôn phải nối lại thành một câu.
@@ -104,16 +112,16 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |
 | Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
 | Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
-| Anh Hai (`anh`, tên Hoài Nam) | anh – em, gọi "Út"; với người lạ: tôi, tụi em | Hai mươi tuổi, ít nói, lo xa, chuyện khó thì giấu rồi nói sau | Lên giọng dạy đời |
-| Út (`ut`, tên Hoài An) | em – anh Hai; với người lớn: con, em | Để ý chi tiết nhỏ, thấy lạ là hỏi thẳng | Nhõng nhẽo |
+| Anh Hai (`anh`; người chơi vai này thì ô tên là tên họ đặt) | anh – em, gọi "Út"; với người lạ: tôi, tụi em | Hai mươi tuổi, ít nói, lo xa, chuyện khó thì giấu rồi nói sau | Lên giọng dạy đời |
+| Út (`ut`; như trên) | em – anh Hai; với người lớn: con, em | Để ý chi tiết nhỏ, thấy lạ là hỏi thẳng | Nhõng nhẽo |
 | Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
 | Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
 | Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |
 | Chú Thành (`thanh`) | tôi | Bảo vệ hai mươi năm, thích ra lệnh, sợ thì nói to hơn | |
 | Tú (`tu`) | tui – chị, bạn | Giao hàng, giỡn nhẹ, lo gói hàng, tốt bụng | |
 | Ông Đeo Cà Vạt (`cavat`) | tôi | Vội, chuyện gì cũng quy ra giờ họp | |
-| Chị Đắp Mền (`men`) | tôi | Mệt, bình thản, đi xe này nhiều đêm rồi | |
-| Bác Tài (`bactai`) | chỉ viết giấy; tới bến mới nói: tôi – hai đứa | Đếm người, lo thiếu một đứa | Giải thích dài |
+| Chị Đắp Mền (`men`) | tôi – mấy người, hai em; với Đậu: cô – con | Mệt, bình thản, biết luật trên xe. Quên gần hết chuyện của mình; tới bến nhớ ra Đậu thì nói nhanh hơn, tự trách | Doạ người mới |
+| Hành Khách (`hka` … `hkd`, và ai chưa nói tên) | tôi | Mỗi người lo đúng một chuyện ở nhà: con chưa ăn, bệnh chưa khám | Nói như đã quen nhau |
 | Cô Dạ Oanh; Kẻ Nhại (`nhai`) | Kẻ Nhại chỉ nói lại câu đã nghe, nguyên văn; cô Oanh: tôi, với Khoa: má – con | Giọng nghề y tá: thưa liền, nhẹ, rõ | Kẻ Nhại không bao giờ có câu mới |
 | Bé Đậu (`dau`) | con – anh chị | Bảy tuổi, kể đúng thứ mình thấy | Nói ngọng |
 | Cô Ký Lục (`kyluc`) | tôi – hai em | Câu nào cũng có con số hoặc điều luật | |

@@ -4,14 +4,14 @@
 // What is true: prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md, 4, 5 and 6. Part 2: ward.js. How it looks: bus-art.js.
 (() => {
   'use strict';
-  const S = Tale.SCRIPTS, {KINDS, DOCS} = Explore, {hero, talk, begin, person, carry} = Opening;
+  const S = Tale.SCRIPTS, {KINDS, DOCS} = Explore, {lead, hero, talk, begin, person, carry, pair, one} = Opening;
   Object.assign(Tale.WHO, {
     kyluc: {name: 'Cô Ký Lục', pic: ['f', 'chepluat'], color: '#c9b8ff'}, gac: {name: 'Người Gác Cổng', pic: ['f', 'gaccong'], color: '#b8d8b0'}, laibuon: {name: 'Lái Buôn Sương', pic: ['f', 'laibuon'], color: '#ffc27a'}, dichao: {name: 'Dì Ba Cháo', pic: ['f', 'bachao'], color: '#ffb8a0'},
     benbo: {name: 'Cô Đội Nón Lá', pic: ['f', 'benbo'], color: '#a8d8ff'}, bencha: {name: 'Anh Áo Nâu', pic: ['f', 'bencha'], color: '#e0c0a0'}, bengia: {name: 'Bà Áo Tím', pic: ['f', 'bengia'], color: '#d8c0f0'}, tiengden: {name: 'Tiếng Gọi Bên Kia Sông', pic: ['x', 'den'], color: '#ffd9a0'}
   });
   Saga.CLUES.mo.push(
     {id: 'luatsuong', name: 'Luật của sương', means: 'Ai bỏ lỡ một tiếng gọi thì bị sương kéo vào. Trả lời được tiếng gọi đó thì về nhà được.', where: 'Quầy ghi sổ ở bến'},
-    {id: 'bactainoi', name: 'Vì sao Bác Tài chỉ viết', means: 'Bác từng thưa cô Oanh một câu nên mất tiếng. Cô tan ca rồi thì bác nói lại được.', where: 'Bến Tàn Canh'},
+    {id: 'caimen', name: 'Cái mền của Đậu', means: 'Chị đắp mền đi chung chuyến 32 với Đậu, sáng ra lên xe trước nên bỏ sót con bé. Đêm nào chị cũng quay lại tìm, mà ngồi xe lâu quá nên quên mất.', where: 'Bến Tàn Canh'},
     {id: 'cau9', name: 'Cầu Số 9, chưa xong', means: 'Ba má là thợ săn của Hội. Việc cuối cùng hai người nhận tới giờ vẫn chưa có dấu xong.', where: 'Sổ của Cô Mận'}
   );
   Object.assign(DOCS, {
@@ -21,7 +21,7 @@
 
   // ==== Who calls whom from the other side =============================================================
   // The wind takes the name away: only the sentence comes over. no: what they say to a voice that is not theirs. ve: what they answer, and what they leave the two.
-  const NAMES = {khoa: 'Khoa', hanh: 'Chị Hạnh', dau: 'Bé Đậu', thanh: 'Chú Thành', banam: 'Bà Năm', tu: 'Tú', cavat: 'Ông Đeo Cà Vạt', bactai: 'Bác Tài'};
+  const NAMES = {khoa: 'Khoa', hanh: 'Chị Hạnh', dau: 'Bé Đậu', thanh: 'Chú Thành', banam: 'Bà Năm', tu: 'Tú', cavat: 'Ông Đeo Cà Vạt', men: 'Chị Đắp Mền'};
   const DEN = [
     {who: 'khoa', call: 'Có đem áo ấm theo không con? Dì chạy ra tới cổng mà con đi mất rồi.', ve: [['khoa', 'Dì mình đó! Dạ, con có đem áo ấm rồi dì ơi!', 'Tối nào mình cũng sẽ lên dây cái đồng hồ này. Cảm ơn hai bạn đã đưa mình tới gặp má.']]},
     {who: 'hanh', call: 'Xuống ăn cơm đi con! Mẹ hâm lại hai lần rồi.', ve: [['hanh', 'Đúng giọng mẹ chị rồi! Dạ, con xuống liền mẹ ơi!', 'Hai em về được nhà thì nhớ ăn cơm cho đàng hoàng. Đừng để cơm khét nữa.']]},
@@ -36,7 +36,7 @@
   const CAU = {khoa: [2.3, 3.7], hanh: [4.1, 4.3], dau: [5.6, 3.6], thanh: [7.4, 4.2], banam: [9.1, 3.7], tu: [10.6, 4.5]}, OF = {khoa: 'Khoa', hanh: 'Hạnh', dau: 'Đậu', thanh: 'Chú Thành', banam: 'Bà Năm', tu: 'Tú'}, KIND = k => k === 'dau' ? 'bedau' : k;
   function people(t, h) {
     for (const f of [...t.v.folk]) t.gone(f); const at = (room, kind, x, y, name, o = {}) => person(t, h, room, kind, x, y, {name, a: Math.PI / 2, ...o});
-    at('benxe', 'bactai', 7.6, 1.8, 'Bác Tài'); at('benxe', 'men', 3, 5.06, 'Chị Đắp Mền', {act: 'ngoi'}); at('benxe', 'hkb', 4.9, 3.1, 'Hành khách'); at('benxe', 'chepluat', 11.5, 0.72, 'Cô Ký Lục', {act: 'lam'});
+    at('benxe', 'men', 3, 5.06, 'Chị Đắp Mền', {act: 'ngoi'}); at('benxe', 'hkb', 4.9, 3.1, 'Hành khách'); at('benxe', 'chepluat', 11.5, 0.72, 'Cô Ký Lục', {act: 'lam'});
     at('cho', 'gaccong', 2.4, 0.72, 'Người Gác Cổng'); at('cho', 'laibuon', 6.4, 0.72, 'Lái Buôn Sương'); at('cho', 'aoxam', 10.4, 0.72, 'Ông Khách Áo Xám'); at('cho', 'bachao', 14.2, 0.72, 'Dì Ba Cháo', {act: 'lam'});
     at('cho', 'benbo', 4.7, 4.5, 'Cô đội nón lá'); at('cho', 'bengia', 12, 5.66, 'Bà áo tím', {act: 'ngoi'}); const w = at('cho', 'bencha', 8.4, 3.4, ''); if (!h.walks) { h.walks = true; t.also(STROLL(t, h)); }
     if (!h.has('toiben')) return; for (const k of HOME) if (!h.has('ve_' + k)) at('cau', KIND(k), ...CAU[k], OF[k]);
@@ -51,21 +51,26 @@
   function* VAO(t, h) {
     const d = t.d; people(t, h); d.e.emit('xechay', t.me, -1); yield* t.wait(1.2);
     yield* talk(t, [['khoa', 'Trước đầu xe có một cánh cổng, sáng lắm. Xe đang chạy thẳng vào đó!'], ['men', 'Qua cổng đó là hết sương. Sáng nào xe cũng chạy về cái bến này.']]); d.e.emit('phanhxe', t.me, -1); yield* t.wait(1); yield* t.look('bensuong', 'ut', 'Ra khỏi sương rồi anh Hai ơi! Ngoài này đông người quá trời.');
-    const kh = HOME.map((k, i) => person(t, h, 'benxe', KIND(k), 3.6 + i * 1.15, 2.2 + i % 2 * 0.7, {name: OF[k], a: 0})), tu = person(t, h, 'benxe', 'tu', 9.3, 2.5, {name: 'Tú', a: 0}); yield* t.lids(0, 1.1); yield* t.wait(0.6);
-    yield* t.say('bactai', 'Tới bến rồi! Bến Tàn Canh!'); feel(t, 'giat', 1.4); yield* t.wait(0.6); yield* talk(t, [['tu', 'Bác tài nói được rồi hả? Cả đêm bác toàn viết giấy mà!'], ['bactai', 'Tám năm trước tôi có thưa cô y tá đó một câu, từ đó mất luôn tiếng nói.', 'Sáng nay tự nhiên tôi nói lại được. Vậy là cô ấy được nghỉ rồi.']]); t.find('bactainoi');
-    yield* talk(t, [['dau', 'Con nhớ bác này. Hôm lên xe bác cho con cái kẹo.'], ['bactai', 'Chín đêm trước tôi chạy về bến mới biết là thiếu con. Đêm nào tôi cũng quay lại trạm đó chờ.', 'Cảm ơn hai đứa đã đi tìm nó. Chín đêm nay tôi ăn ngủ không yên.']]); yield* t.wait(0.5);
-    yield* talk(t, [['kyluc', 'Chuyến 41, lại đây cho tôi ghi sổ. Xuống bảy người, lên được…', 'Tám người? Tôi ghi sổ ở đây mười năm, chưa thấy chuyến nào lên nhiều hơn xuống.'], ['banam', 'Bé Đậu đó cô. Nó bị bỏ quên dưới đó chín đêm, hai anh em này đi tìm nó lên.'], ['kyluc', 'Vậy là có người trả lời giường số 09 rồi. Hai em muốn hỏi gì thì hỏi đi.']]);
+    const kh = HOME.map((k, i) => person(t, h, 'benxe', KIND(k), 3.6 + i * 1.15, 2.2 + i % 2 * 0.7, {name: OF[k], a: 0})), tu = person(t, h, 'benxe', 'tu', 9.3, 2.5, {name: 'Tú', a: 0}), men = who(t, 'men'), dau = who(t, 'bedau'); { const q = h.pt('benxe', 7.1, 1.9); Object.assign(men, {x: q.x, y: q.y, act: 'dung', a: Math.PI}); } yield* t.lids(0, 1.1); yield* t.wait(0.6);
+    // The one with the blanket has forgotten whose it is, and whom she gets on this bus for every night. Somebody small has not.
+    { const q = {x: men.x - 46, y: men.y + 10}; yield* t.walk(dau, q.x, q.y, 130); dau.a = 0; } t.emote('hoi', dau, 1.2); yield* t.wait(0.8); yield* talk(t, [['dau', 'Cô ơi, cái mền này là của con mà.']]); t.emote('giat', men, 1.6); feel(t, 'hoi', 1.2); yield* t.wait(0.9);
+    yield* talk(t, [['men', 'Của con hả? Mấy đêm nay cô nghĩ hoài mà không nhớ ra nó là của ai.'], ['dau', 'Bữa đó con lạnh nên cô với con đắp chung. Rồi xe tới trạm, con đi lạc mất cô.']]); t.emote('im', men, 2.2); yield* t.wait(1.6);
+    yield* talk(t, [['men', 'Đậu… Con tên Đậu. Cô nhớ ra rồi!', 'Sáng đó tôi chạy lên xe trước, ngồi xuống rồi mới thấy thiếu con bé. Lúc đó xe chạy mất rồi.', 'Đêm nào tôi cũng lên xe quay lại tìm nó. Mà ngồi xe lâu quá, tôi quên luôn là mình đi tìm ai.']]); t.emote('khoc', men, 4); t.find('caimen'); yield* t.wait(0.8);
+    if (h.has('d_giaytai')) yield* talk(t, [['toi', 'Vậy tờ giấy trên ghế lái là chị viết hả? Trong đó dặn “đếm cho đủ” tới hai lần.'], ['men', 'Chắc là tôi viết. Tôi sợ người lên sau cũng bỏ sót ai giống như tôi.']]); else yield* talk(t, [['toi', 'Nó gọi chín đêm rồi mới có người trả lời.'], ['men', 'Chín đêm rồi sao? Tôi cứ tưởng mình mới đi có ba đêm.']]);
+    yield* talk(t, [['men', 'Cô trả mền lại cho con. Cảm ơn hai em đã đi tìm nó.'], ['dau', 'Cô giữ đi, cô còn phải đi xe nữa. Về nhà con có mền rồi.']]); yield* t.wait(0.5);
+    yield* talk(t, [['kyluc', 'Tới Bến Tàn Canh rồi, mọi người xuống hết đi. Chuyến 41, lại đây cho tôi ghi sổ.', 'Xuống bảy người, lên được…', 'Tám người? Tôi ghi sổ ở đây mười năm, chưa thấy chuyến nào lên nhiều hơn xuống.'], ['banam', 'Bé Đậu đó cô. Nó bị bỏ quên dưới đó chín đêm, hai anh em này đi tìm nó lên.'], ['kyluc', 'Vậy là có người trả lời giường số 09 rồi. Hai em muốn hỏi gì thì hỏi đi.']]);
     yield* HOI(t, h); for (let n = 1; n <= 5; n++) h.set('goi' + n); d.e.emit('goiten', h.pt('benxe', 14, 3), -1); yield* t.wait(0.7);
     yield* talk(t, [['kyluc', 'Đèn ngoài cầu tàu sáng rồi đó. Ngoài đó gió lớn, nghe được câu nói chứ không nghe được tên.'], ['hanh', 'Tụi chị sợ thưa nhầm giống ông đeo cà vạt lắm. Hai em ra nghe giùm coi tiếng nào gọi ai.']]);
-    const q = h.pt('benxe', 14.6, 3); for (const f of [...kh, tu]) { f.to = {x: q.x, y: q.y}; f.pace = 190; } yield* t.wait(1.8); h.set('toiben'); people(t, h);
+    const q = h.pt('benxe', 14.6, 3); for (const f of [...kh, tu]) { f.to = {x: q.x, y: q.y}; f.pace = 190; } yield* t.wait(1.8); { const q = h.pt('benxe', 3, 5.06); men.to = q; men.pace = 160; } h.set('toiben'); people(t, h);
   }
   // Three questions, in whatever order one likes: the law everything here runs on.
   const HOICAU = [
     ['“Đây là đâu vậy chị?”', [['kyluc', 'Đây là Bến Tàn Canh. Xe nào ra khỏi được sương thì sáng sớm cũng về đây.', 'Tiếng gọi mà không ai trả lời thì rơi xuống sương. Người bỏ lỡ nó cũng bị sương kéo vào theo.'], ['ban', 'Vậy nên ai trên xe cũng vừa có người gọi mà không thưa.']]],
     ['“Làm sao để về nhà?”', [['kyluc', 'Trời sáng thì đèn ngoài cầu tàu sáng lên. Mỗi ngọn đèn là một người nhà đang gọi lại.', 'Trả lời đúng người gọi mình thì về được nhà. Về rồi thì chuyện ở đây chỉ còn nhớ như nằm mơ.'], ['tu', 'Lỡ không có ai gọi thì sao?'], ['kyluc', 'Thì tối nay lên xe đi tiếp, hoặc là xin vào một hội.']]],
-    ['“Mấy người ở bến này là ai?”', [['kyluc', 'Họ cũng sống sót từ mấy chuyến trước. Ở nhà không còn ai gọi họ nữa nên họ ở lại đây.', 'Đông người quá nên chia ra thành nhiều hội. Hội nào cũng có một cái cổng riêng để đi về hai bên.', 'Tôi là người của Luật Thư Các, chuyên chép luật và ghi sổ. Mấy hội kia có sạp ở trong chợ.']]]
+    ['“Mấy người ở bến này là ai?”', [['kyluc', 'Họ cũng sống sót từ mấy chuyến trước. Ở nhà không còn ai gọi họ nữa nên họ ở lại đây.', 'Đông người quá nên chia ra thành nhiều hội. Hội nào cũng có một cái cổng riêng để đi về hai bên.', 'Tôi là người của Luật Thư Các, chuyên chép luật và ghi sổ. Mấy hội kia có sạp ở trong chợ.']]],
+    ['“Sao chiếc xe đó không có ai lái vậy chị?”', [['kyluc', 'Từ đầu tới giờ chưa ai thấy người lái. Có người bị kéo vào sương là nó tự chạy đi đón.', 'Tới trạm nào thì đọc bảng của trạm đó. Điều nào trên bảng cũng có người chết rồi tụi tôi mới biết mà ghi.'], ['toi', 'Trên xe cũng vậy. Ông đeo cà vạt không tin nên bước ra.'], ['kyluc', 'Vậy là chuyến 41 mất một người. Để tôi ghi thêm vào.']]]
   ];
-  function* HOI(t, h) { const l = [0, 1, 2]; while (l.length) { const k = l.splice(yield* t.ask('toi', l.length > 2 ? 'Có nhiều chuyện muốn hỏi quá. Hỏi chuyện gì trước đây?' : 'Hỏi thêm chuyện gì nữa?', l.map(i => HOICAU[i][0])), 1)[0]; yield* talk(t, HOICAU[k][1]); } t.find('luatsuong'); }
+  function* HOI(t, h) { const l = HOICAU.map((_, i) => i); while (l.length) { const k = l.splice(yield* t.ask('toi', l.length === HOICAU.length ? 'Có nhiều chuyện muốn hỏi quá. Hỏi chuyện gì trước đây?' : 'Hỏi thêm chuyện gì nữa?', l.map(i => HOICAU[i][0])), 1)[0]; yield* talk(t, HOICAU[k][1]); } t.find('luatsuong'); }
 
   // ==== 2 · The lamps on the pier =======================================================================
   const HOIDEN = ['Gió thổi mất cái tên rồi. Câu này là gọi ai?', 'Tiếng này là của người nhà ai?', 'Còn ngọn đèn này đang gọi ai đây?', 'Ngọn này cũng không nghe được tên. Gọi ai vậy?', 'Còn ngọn đèn cuối cùng. Đang gọi ai đây?'];
@@ -122,7 +127,7 @@
   function* TRALOI(t, h, by) {
     const d = t.d, p = h.pt('cau', ...LAMP(6)); d.e.emit('goixa', p, -1); yield* t.wait(0.5); yield* t.say('tiengden', HOP);
     if (!h.has('biet6')) {
-      const l = ['tu', 'cavat', 'bactai'], k = yield* h.pick('toi', 'Trên cầu không còn ai hết. Cô ấy đang gọi ai vậy?', l.map(o => NAMES[o]), 1); if (k !== 1) { t.bag.nham = (t.bag.nham || 0) + 1; yield* t.say('ban', k ? 'Bác tài chạy xe suốt đêm, đâu có đi họp.' : 'Anh Tú đi giao hàng, đâu có họp hành gì.'); d.e.emit('gio', p, -1); yield* t.wait(1); return; }
+      const l = ['tu', 'cavat', 'men'], k = yield* h.pick('toi', 'Trên cầu không còn ai hết. Cô ấy đang gọi ai vậy?', l.map(o => NAMES[o]), 1); if (k !== 1) { t.bag.nham = (t.bag.nham || 0) + 1; yield* t.say('ban', k ? 'Chị đắp mền ngồi trên xe suốt đêm, đâu có đi họp.' : 'Anh Tú đi giao hàng, đâu có họp hành gì.'); d.e.emit('gio', p, -1); yield* t.wait(1); return; }
       h.set('biet6'); yield* talk(t, [['ut', 'Cô ấy gọi ông đeo cà vạt. Mà ông ấy mất rồi, còn ai đâu mà trả lời.'], ['anh', 'Không ai trả lời thì cô ấy sẽ đứng gọi hoài, giống như cô Oanh.']]);
     }
     const k = yield* h.pick('toi', 'Phải làm sao với cô ấy bây giờ?', ['“Chị ơi, ông ấy không về được nữa.”', 'Đứng im, chờ đèn tự tắt', '“Anh đang họp. Em ngủ trước đi.”'], 0);
@@ -135,6 +140,9 @@
     yield* t.say('tiengden', 'Cảm ơn em đã nói cho tôi biết. Vậy là tôi khỏi phải chờ cửa nữa.'); d.e.emit('yen', p, -1); yield* t.wait(1.2); h.clear('goi6'); h.set('daptra'); yield* t.wait(0.9); yield* t.say('ban', 'Đèn tắt rồi. Lần này không có cái bóng nào hiện ra nữa.');
   }
 
+  // What the two are called: the one who plays by the name they gave, the other by what they are at home.
+  const TEN = t => { const A = one(t, 'anh'), U = one(t, 'ut'), two = pair(t); return lead(t) === 'anh' ? [['anh', two ? `Dạ, em tên ${Tale.called(A)}. Em gái em tên ${Tale.called(U)}.` : `Dạ, em tên ${Tale.called(A)}. Còn đây là em gái em.`]] : [['ut', two ? `Dạ, em tên ${Tale.called(U)}. Anh của em tên ${Tale.called(A)}.` : `Dạ, em tên ${Tale.called(U)}. Còn đây là anh của em.`]]; };
+
   // ==== 5 · The guild that goes =========================================================================
   function* MAN(t, h) {
     const d = t.d, g = h.pt('cau', 12.6, 1.4); t.goal(''); yield* t.wait(0.9); h.set('mocong'); d.e.emit('mocua', g, -1); t.v.look = {x: g.x, y: g.y}; t.emote('giat', undefined, 1.3); yield* t.wait(1); yield* t.say('ban', 'Cái cổng ở cuối cầu sáng lên rồi. Có người đi ra kìa!'); const f = who(t, 'man') || person(t, h, 'cau', 'man', 12.6, 1.5, {name: 'Cô Mận', fade: 0}); const q = h.pt('cau', 11.6, 2.3); yield* t.walk(f, q.x, q.y, 100); f.a = Math.PI; t.v.look = null;
@@ -142,11 +150,11 @@
     const door = [0.8, 3], gc = person(t, h, 'cau', 'gaccong', ...door, {name: 'Người Gác Cổng', fade: 0, a: 0}), kl = person(t, h, 'cau', 'chepluat', 0.6, 3.5, {name: 'Cô Ký Lục', fade: 0, a: 0}); for (const o of t.v.folk.filter(o => o.kind === 'tu')) t.gone(o); const tu = person(t, h, 'cau', 'tu', 0.7, 2.6, {name: 'Tú', fade: 0, a: 0});
     for (const [o, x, y] of [[gc, 7.2, 3], [kl, 5.9, 2.7], [tu, 8.7, 2.8]]) { const e = h.pt('cau', x, y); o.to = {x: e.x, y: e.y}; o.pace = 260; } yield* t.wait(1.9);
     yield* talk(t, [['gac', 'Cô Mận, hai đứa này một đêm mà thưa mấy lần liền. Thứ trong sương sẽ theo tụi nó về đây.'], ['man', 'Thứ nào? Cô Oanh tan ca rồi, còn ngọn đèn này thì vừa tắt.']]); t.emote('im', gc, 1.6); yield* t.wait(0.8);
-    yield* talk(t, [['man', 'Trên bàn tôi có một tờ giấy treo chín đêm rồi: “Giường số 09, có đứa nhỏ kêu.” Chưa ai nhận.', 'Hai bạn chưa vào Hội mà đã làm xong việc của Hội.']]);
+    yield* talk(t, [['man', 'Trên bàn tôi có một tờ giấy treo chín đêm rồi: “Giường số 09, có đứa nhỏ kêu.”', 'Tờ đó do một cô đắp mền hồng nhờ tôi ghi, mà tới giờ chưa ai nhận.', 'Hai bạn chưa vào Hội mà đã làm xong việc của Hội.']]);
     yield* talk(t, [['tu', 'Khoan đã, giọng này tui nhớ! Chị là người đứng bên đường kêu tui phải không?'], ['man', 'Đúng rồi. Cậu đang giữ hũ mực của tôi, mà tôi kêu thì cậu chạy luôn.'], ['tu', 'Tui xin lỗi, tui tưởng chị kêu người khác. Mực còn nguyên, không đổ giọt nào hết!'], ['man', 'Còn nguyên thật. Vậy là cậu trả lời tôi rồi, về nhà được rồi đó.'], ['tu', 'Chị nhớ chấm cho tui năm sao. Hai bạn ở lại mạnh giỏi, tui về trước!']]);
     tu.act = 'vui'; yield* t.wait(0.7); tu.act = 'dung'; yield* t.walk(tu, g.x, g.y + 6, 200); t.gone(tu, true); h.set('ve_tu'); d.e.emit('yen', g, -1); yield* t.wait(0.8);
     const k = yield* t.ask('man', 'Có mực rồi thì tôi ghi tên được. Hai bạn muốn vào Hội Thợ Săn không?', ['“Dạ muốn.”', '“Vào Hội thì phải làm gì vậy chị?”']);
-    yield* talk(t, [...(k ? [] : [['man', 'Vậy nghe tôi nói luật của Hội trước đã.']]), ['man', 'Mấy hội kia dặn đừng thưa. Hội Thợ Săn thì có người gọi là đi.', 'Sáng nào tôi cũng đọc việc. Mỗi việc là một tiếng gọi chưa có ai trả lời.', 'Việc cấp B đi cổng xanh lá, một người đi cũng được. Cấp A đi cổng xanh dương, phải đủ hai người.', 'Cấp S đi cổng đỏ, phải đủ bốn người. Còn cổng tím thì tôi cũng không biết trước bên trong có gì.'], ['anh', 'Tụi em đang về quê giỗ ba má. Vào Hội rồi thì có về quê được không chị?'], ['man', 'Được. Cổng này đi về hai bên, hôm nào muốn đi thì nói tôi ghi sổ.', 'Hai bạn tên gì?'], ['anh', 'Dạ, em là Hoài Nam. Em gái em là Hoài An.'], ['ut', 'Còn ở nhà thì kêu là Hai với Út.'], ['man', 'Tôi ghi tên là để còn kêu người ta về. Ở nhà kêu sao thì tôi ghi vậy.']]);
+    yield* talk(t, [...(k ? [] : [['man', 'Vậy nghe tôi nói luật của Hội trước đã.']]), ['man', 'Mấy hội kia dặn đừng thưa. Hội Thợ Săn thì có người gọi là đi.', 'Sáng nào tôi cũng đọc việc. Mỗi việc là một tiếng gọi chưa có ai trả lời.', 'Việc cấp B đi cổng xanh lá, một người đi cũng được. Cấp A đi cổng xanh dương, phải đủ hai người.', 'Cấp S đi cổng đỏ, phải đủ bốn người. Còn cổng tím thì tôi cũng không biết trước bên trong có gì.'], ['anh', 'Tụi em đang về quê giỗ ba má. Vào Hội rồi thì có về quê được không chị?'], ['man', 'Được. Cổng này đi về hai bên, hôm nào muốn đi thì nói tôi ghi sổ.', 'Hai bạn tên gì?'], ...TEN(t), ['ut', 'Còn ở nhà thì kêu tụi em là Hai với Út.'], ['man', 'Tôi ghi tên là để còn kêu người ta về. Ở nhà kêu sao thì tôi ghi vậy.']]);
     d.e.emit('giay', f, -1); yield* t.wait(0.7); yield* t.look('somo', 'man', 'Xong rồi. Trang bên phải là của hai bạn, trang bên trái là của mười hai năm trước.'); t.emote('giat', undefined, 1.5); yield* talk(t, [['ut', 'Anh Hai nhìn trang bên trái đi! Đây là chữ của má, giống y dòng thứ năm trên bảng nội quy!'], ['anh', '“Cầu Số 9. Có đứa nhỏ kêu. Hai người đi.”']]); t.emote('im', undefined, 1.4); yield* t.wait(1);
     yield* talk(t, [['man', 'Hai người đó là ba má của hai bạn sao? Hồi đó tôi chưa giữ sổ, chỉ biết họ là thợ săn của Hội.'], ['anh', 'Mộ ở quê chỉ chôn hai bộ đồ thôi. Người ta vớt được chiếc xe mà không thấy ba má đâu.'], ['man', 'Việc nào làm xong thì có dấu. Ô của họ vẫn còn trống, vậy là việc đó chưa xong.'], ['ut', 'Có lẽ ba má vẫn còn đang đi đâu đó trong sương.']]); t.find('cau9'); yield* t.wait(0.8);
     yield* talk(t, [['anh', 'Út, mình vào Hội đi. Việc của ba má thì để hai anh em mình làm cho xong.'], ['ut', 'Dạ.']]); yield* t.wait(0.9); yield* t.say('man', 'Vậy tôi về thắp đèn trước. Qua cổng thì hai bạn nắm tay nhau cho khỏi lạc.'); yield* t.walk(f, g.x, g.y + 6, 110); t.gone(f, true); yield* t.wait(0.5); h.set('vaoso'); people(t, h);
@@ -161,10 +169,9 @@
 
   // ==== What people say while one walks about ===========================================================
   const NOI = {
-    bactai: h => h.has('vaoso') ? [['bactai', 'Hội Thợ Săn à? Vậy đêm nào tôi thấy ai bị bỏ lại thì tôi nhắn cho hai đứa.']] : [['bactai', 'Lâu quá không nói, giờ tôi muốn nói hoài luôn. Đi đường cẩn thận, hai đứa.']],
-    men: h => h.has('ve5') ? [['men', 'Tôi thấy năm người kia về được nhà rồi. Tối nay tới trạm thì tôi cũng xuống.', 'Có người đứng ngoài cửa kêu tên tôi, tôi phải biết đó là ai mới được.']] : [['men', 'Đừng lo cho tôi. Mấy người ra cầu tàu đi, trễ là đèn tắt đó.']],
-    hkb: h => h.has('ve5') ? [['hkb', 'Mấy người đi xuống đó rồi về được thật. Biết vậy tối qua tôi cũng xuống.']] : [['hkb', 'Tụi tôi ngồi trên xe nên không được gọi lại. Tối nay phải đi thêm một vòng nữa rồi.']],
-    kyluc: h => h.has('vaoso') ? [['kyluc', 'Tờ giấy che dòng thứ năm là do Luật Thư Các dán. Tôi sẽ cho người xuống gỡ ra.']] : h.has('ve5') ? [['kyluc', 'Trong sổ, chuyến 41 có mười ba người khách mà tôi mới đếm được mười hai. Còn một người nữa ở đâu?']] : [['kyluc', 'Đèn ngoài cầu tàu chỉ sáng tới lúc mặt trời lên. Hai em ra giúp mọi người đi.']],
+    men: h => h.has('vaoso') ? [['men', 'Hai em vào Hội Thợ Săn rồi hả? Trên xe mà có ai bị bỏ lại thì tôi ra nhắn cho hai em liền.']] : h.has('ve5') ? [['men', 'Đậu về được nhà rồi, vậy là tôi yên tâm. Tối nay tới trạm thì tôi cũng xuống.', 'Có người đứng ngoài cửa kêu tên tôi, tôi phải biết đó là ai mới được.']] : [['men', 'Tôi ngồi đây thôi. Hai em ra cầu tàu coi giùm con bé Đậu, trễ là đèn tắt đó.']],
+    hkb: h => h.has('ve5') ? [['hkb', 'Mấy người đi xuống đó rồi về được thật. Tối nay chân tôi còn đi được thì tôi cũng xuống.']] : [['hkb', 'Tụi tôi ngồi trên xe nên không được gọi lại. Tối nay phải đi thêm một vòng nữa rồi.']],
+    kyluc: h => h.has('vaoso') ? [['kyluc', 'Tờ giấy che dòng thứ năm là do Luật Thư Các dán. Tôi sẽ cho người xuống gỡ ra.']] : h.has('ve5') ? [['kyluc', 'Chuyến 41 lên xe mười ba người, giờ chỉ còn mười hai. Người thứ mười ba chắc cũng có người nhà đang chờ.']] : [['kyluc', 'Đèn ngoài cầu tàu chỉ sáng tới lúc mặt trời lên. Hai em ra giúp mọi người đi.']],
     dichao: h => h.has('vaoso') ? [['dichao', 'Ăn chén cháo rồi đi con. Qua bên Quán Trọ thì có Bà Hai nấu, dì khỏi lo.']] : h.has('ve5') ? [['dichao', 'Quán Trọ Miệng Hầm hả? Cô Mận bên đó hay ra đây ăn cháo, mà ba bữa nay không thấy.', 'Cổng của Hội Thợ Săn ở cuối cầu tàu. Hết mực ghi sổ nên cô ấy đóng cổng rồi.']] : [['dichao', 'Người mới tới thì dì không lấy tiền. Ăn chén cháo cho ấm bụng đã, hai đứa.']],
     benbo: h => h.has('vaoso') ? [['benbo', 'Nãy tôi trốn dưới gầm sạp mà vẫn nghe hai bạn trả lời cô ấy. Tôi cũng muốn vào Hội quá.']] : [['benbo', 'Tôi ở đây hai năm rồi. Đêm nào cũng có xe về, có đêm xe về mà không còn người nào.']],
     bengia: h => h.has('vaoso') ? [['bengia', 'Hồi xưa Hội Thợ Săn đông lắm. Họ nghe tiếng gọi là đi, nên người về ít dần.']] : [['bengia', 'Hội nào ở đây cũng dặn đừng thưa. Chỉ có Hội Thợ Săn là làm ngược lại thôi.']],
@@ -181,7 +188,7 @@
     name: 'Bến Tàn Canh', start: 'benxe', bed: {room: 'cho', x: 13.4, y: 2.5, *say(t) { yield* talk(t, [['dichao', 'Hai đứa bị ngã ngoài cầu, dì với cậu giao hàng khiêng vào đây. Ăn chén cháo đi rồi tính tiếp.'], ['ut', 'Cô ấy vẫn còn đang gọi ngoài đó. Mình ra lại đi anh Hai.']]); }},
     rooms: {
       benxe: {name: 'Bến Xe', w: 15, h: 6, look: 'benxe', things: [
-        ['xedo', 1.2, 0, {}], speak('bactai', 'bactai', 7.6, 1.8, 'Nói chuyện với bác tài', 'bactai', {at: [7.9, 2.5]}), ['quayso', 10.5, 0.9, {id: 'quayso', at: [11.5, 2.4], ai: 'chepluat', act: 'Hỏi cô Ký Lục', run: NOIAI('kyluc')}], ['bangben', 13.4, 0, {id: 'bangben', act: 'Xem bảng tên bến', pop: 'Bến Tàn Canh. Tàn canh là lúc đêm sắp hết, trời sắp sáng.'}],
+        ['xedo', 1.2, 0, {id: 'xedo', act: 'Xem chiếc xe', pop: 'Xe vẫn nổ máy mà ghế lái không có ai. Chắc tối nay nó lại tự chạy đi đón người.'}], ['quayso', 10.5, 0.9, {id: 'quayso', at: [11.5, 2.4], ai: 'chepluat', act: 'Hỏi cô Ký Lục', run: NOIAI('kyluc')}], ['bangben', 13.4, 0, {id: 'bangben', act: 'Xem bảng tên bến', pop: 'Bến Tàn Canh. Tàn canh là lúc đêm sắp hết, trời sắp sáng.'}],
         ['ghego', 2, 4, {}], speak('men', 'men', 3, 5.06, 'Nói chuyện với chị đắp mền', 'men', {at: [3, 5.6]}), speak('hkb', 'hkb', 4.9, 3.1, 'Hỏi thăm', 'hkb'), ['denlong', 0.6, 5.4, {}], ['kien1', 12.4, 4.7, {}], ['kien0', 13.3, 4.6, {}], ['denlong', 9.4, 5.5, {}], ['denlong', 14.4, 1.4, {}], ['denlong', 14.4, 5.4, {}]
       ]},
       cho: {name: 'Chợ Trên Bến', w: 16, h: 7, look: 'bencho', things: [

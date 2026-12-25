@@ -162,7 +162,8 @@
       ringThrow = 0,       // Chiến Binh Vòng Đao: 0..1 through a throw (0 = not throwing)
       lastRing = false,    // Chiến Binh Vòng Đao: this throw sends her last chakram (no spare in the other hand)
       casting = false,     // Chiến Binh Vòng Đao: flinging the Q fan
-      castProgress = 0     // 0..1 through the 3-frame Jade Chakram fan-release cast
+      castProgress = 0,    // 0..1 through the 3-frame Jade Chakram fan-release cast
+      bare = false         // Nam / Nữ: nothing in the hands (the story before they find their guns; explore.js: bare)
     } = opts;
 
     const s = Math.max(1, Math.round(scale));
@@ -212,7 +213,16 @@
     let addChargeGleam = false;
     let flashRow = aimRow;
 
-    if (charKey === 'lao-thu' && (leaping || recover > 0) &&
+    if (bare && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
+      // Empty hands: the running rows, and one row of standing figures (S, SE, SW, N). Rolled up there is no gun to be seen either.
+      if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
+        spec = cfg.roll4dir; row = Math.round((Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg) / 90) & 3;
+        col = 1 + Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6) % 3;
+      } else {
+        spec = cfg.taykhong; const still = {2: 0, 1: 1, 3: 2, 6: 3}[aimOct];
+        if (moving) { row = moveRow; col = walkCol; } else if (still !== undefined) { row = 8; col = still; } else { row = aimRow; col = 2; }
+      }
+    } else if (charKey === 'lao-thu' && (leaping || recover > 0) &&
         ((cfg.leap8dir && ss.ready(cfg.leap8dir.file)) || (cfg.leap4dir && ss.ready(cfg.leap4dir.file)))) {
       // Thiên Thương Giáng: crouch, jump, apex, meteor dive while in the air; stab, then stand up on landing.
       const deg = Number.isFinite(leapAngle) ? normDeg(leapAngle) : aimDeg;

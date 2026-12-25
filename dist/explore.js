@@ -21,6 +21,7 @@
   // A thing: act (the word on the button) and what it gives: pop (a word over the head), say (lines), doc (a paper), get (an item),
   // need + no (an item, and what one hears without it), set, ask, tell (answers a question), run (a script), once, secs, hide, clock.
   // d: {…} and n: {…}: what is different by day (0) and seven years later (1); false: it is not there. if: words that must be there, '!' must not.
+  // bare: '' or words: while they hold, nobody has anything in their hands in this house: no shooting, and one sees it (showcase.js: bare).
   // doors: [id, a, ax, b, bx, way, {day, now, key, no}]: way 'n': up through the north wall of a into the south side of b. 'e': from the east side of a.
   function house(id, H) {
     H.id = id; HOUSES[id] = H; H.ids = {};
@@ -58,6 +59,9 @@
   const opened = (D, f, now) => { const w = now ? D.now : D.day; return w !== 'x' && (f.has('c_' + D.id) || holds(f, w)); };
   // More than a word over the head: where a thing says something in one layer and does something in the other, the other one is meant.
   const deep = v => !!(v.run || v.doc || v.get || v.say || v.ask || v.set || v.tell || v.clock);
+  // Do the heroes of this story go with empty hands just now? Asked by the rules and by every picture of a hero, also at a guest's.
+  let bareF = null, bareId = '', bareIs = false;
+  const bare = v => { const x = v?.x, H = x && HOUSES[x.id]; if (!H || H.bare === undefined) return false; if (bareF !== x.f || bareId !== x.id) { bareF = x.f; bareId = x.id; bareIs = holds(new Set(String(x.f || '').split(',')), H.bare); } return bareIs; };
   // The board of a house: floors, and what one walks round.
   function board(id, theme) {
     const H = HOUSES[id], b = new Places.Board();
@@ -135,10 +139,11 @@
         }
       });
     }
+    // apart: who has stayed behind for the sake of the story, asleep in another room.
     // The machine's heroes are where the leader is: they come in through the same door a moment later.
     along() {
       const me = this.t.me, room = this.room(me); if (!room) return;
-      this.d.heroes.forEach((p, k) => { if (p === me || !p.bot) return; p.away = me.away; if (this.room(p) === room || !p.alive || this.came && this.t.clock < this.came.t + 0.25 + k * 0.12) return; const c = this.came || me; this.gather(room, (c.x - this.H.rooms[room].X0) / T, (c.y - this.H.rooms[room].Y0) / T, [p]); });
+      this.d.heroes.forEach((p, k) => { if (p === me || !p.bot || this.apart?.has(p)) return; p.away = me.away; if (this.room(p) === room || !p.alive || this.came && this.t.clock < this.came.t + 0.25 + k * 0.12) return; const c = this.came || me; this.gather(room, (c.x - this.H.rooms[room].X0) / T, (c.y - this.H.rooms[room].Y0) / T, [p]); });
     }
     walkOn(p, i, h, follow) {
       const d = this.d, me = this.t.me, real = d.heroes.some(q => !q.bot && q.alive);
@@ -263,6 +268,12 @@
     // Something was loud: he comes sooner.
     noise(secs = 5) { if (this.rest !== undefined) this.rest = Math.min(this.rest, secs); this.stay = 0; }
 
+    // Nobody shoots with empty hands. Once they have something in them, the machine's heroes need not let go first.
+    empty() {
+      const w = this.d.e.waitRelease, now = bare(this.t.v); if (!now && !this.wasBare) return; this.wasBare = now;
+      for (const p of this.d.heroes) { const i = this.t.s.players.indexOf(p); if (now) { w[i] = true; p.charge = 0; } else if (p.bot) w[i] = false; }
+    }
+
     // ---- Every tick
     scenes() {
       if (this.busy || this.lock) return; const rooms = this.people().map(p => this.room(p));
@@ -271,7 +282,7 @@
     *play(S) { const ok = yield* S.run.call(this, this.t, this); this.busy--; this.own = false;   // own: the scene says itself what there is to do
       if (ok !== false) this.set('e_' + S.id); }
     step(dt) {
-      const t = this.t; this.stay = Math.max(0, this.stay - dt);
+      const t = this.t; this.stay = Math.max(0, this.stay - dt); this.empty();
       for (const [p, q] of this.tucked) { p.x = q.sx; p.y = q.sy; p.fire = false; }
       this.walls(); this.doors(); this.along(); const k = this.room(); if (k && !this.f.has('r_' + k)) this.set('r_' + k);
       this.scenes(); this.spots();
@@ -321,5 +332,5 @@
     for (let t = 0; ; t += this.dt) { if (this.auto && t > 0.05) break; if (this.settled(this.dt)) break; yield; }
     const k = this.auto ? this.slip && Math.random() < this.slip ? 708 : 1 + right : this.choice(); this.v.ask = null; this.held = false; this.free(); return k - 1;
   };
-  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, view, live, opened, holds, roomAt, DIR};
+  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, view, live, opened, holds, bare, roomAt, DIR};
 })();

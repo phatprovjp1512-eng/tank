@@ -66,7 +66,7 @@
     }
     // In a story about two people of its own the words are theirs, whoever plays them: 'toi' is the one who leads the party, 'ban' the other one.
     role(who) {
-      if (!this.cast || who !== 'toi' && who !== 'ban') return who;
+      if (!this.cast || who !== 'toi' && who !== 'ban') return this.mask?.[who] || who;   // mask: whoever has not told their name yet is only a passenger (bus.js)
       const by = this.mouth || this.whose.get(this.now) || this.me, me = this.cast[by.tankId]; return who === 'toi' ? me || who : Object.values(this.cast).find(w => w !== me) || who;
     }
     // Whom the next line of 'ban' comes from; k: the one so many after that. For what somebody feels while they say it (emote).
@@ -277,6 +277,8 @@
   }
   // Every script by quest id; the files of the trips add theirs.
   const SCRIPTS = {};
+  // What the story calls somebody who plays: the name they have given themselves; a name the game has made up for a guest is none.
+  const OWN = {red: 'Nam', green: 'An'}, called = p => /^(Tân binh|Tay lái|Người chơi)( |$)/.test(p.name) || !p.name ? OWN[p.tankId] || p.name : p.name;
   // A story in parts has one script a part: SCRIPTS[id + '1'], '2' … (saga.js). part counts from 0.
   function attach(engine, id, part = 0, bag = {}, past = {}) {
     const quest = globalThis.Quests.at(id, part), script = SCRIPTS[id + (quest?.parts ? quest.ch + 1 : '')];
@@ -286,5 +288,5 @@
     if (engine.dungeon) engine.dungeon.t = engine.tale;
     return engine.tale;
   }
-  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, within, so, So, GRACE: 7, PATIENCE: 14});
+  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, within, called, OWN, so, So, GRACE: 7, PATIENCE: 14});
 })();

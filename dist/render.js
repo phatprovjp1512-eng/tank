@@ -1551,6 +1551,7 @@ class Arena {
     c.restore();
   }
   guide(p,walls){
+    if(window.Explore?.bare(this.s?.tale))return;   // nothing in the hands: nothing to aim
     const c=this.ctx;
     c.save();
     if(p.power==='laser'){
@@ -1754,6 +1755,7 @@ class Arena {
           ringsHeld:p.tankId==='chakram'?(p.ammo??2):2, ringThrow:p.tankId==='chakram'&&p.swing>0?1-p.swing/.24:0,
           lastRing:p.lastRings===1, casting:p.tankId==='chakram'&&p.fan>0,
           castProgress:p.tankId==='chakram'&&p.fan>0?Math.max(0,Math.min(0.999,1-p.fan/.28)):0,
+          bare:!!window.Explore?.bare(this.s?.tale),
           scale:1, footX:ox, footY:16-lift+oy
         };
         window.HeroArt.drawHeroSprite(c, skinKey, heroOpts);

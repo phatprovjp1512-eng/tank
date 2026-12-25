@@ -150,9 +150,9 @@ function jobCard(j, q, k) {
 }
 // The opening: a brother and a sister, and which of them one is.
 const SIBS = {red: {name: 'Anh Hai', words: 'Hai mươi tuổi. Ít nói, lo xa, chuyện khó thì hay giấu một mình.'}, green: {name: 'Út', words: 'Mười sáu tuổi. Để ý từng chi tiết nhỏ, thấy lạ là hỏi liền.'}};
-function opening(j, me) {
+function opening(j, me, name = '') {
   const q = Quests.OPENING, seen = j.guild.mo === 'xong';
-  return '<div class="desk opening" style="' + look(q) + '"><p>' + q.text + '</p><p class="ask">Bạn vào vai ai? Người còn lại do máy chơi.</p><div class="sibs">' + q.pair.map(id => '<button type="button" data-vai="' + id + '" class="' + (id === me ? 'on' : '') + '" aria-pressed="' + (id === me) + '"><canvas width="96" height="96" data-face="h,' + id + '"></canvas><span><strong>' + SIBS[id].name + '</strong><small>' + SIBS[id].words + '</small></span></button>').join('') + '</div>' + halfway(j, q.id).replace('qua cổng là đi tiếp từ đó', 'bấm chơi là đi tiếp từ đó') +
+  return '<div class="desk opening" style="' + look(q) + '"><p>' + q.text + '</p><p class="ask">Bạn vào vai ai? Người còn lại do máy chơi.</p><div class="sibs">' + q.pair.map(id => '<button type="button" data-vai="' + id + '" class="' + (id === me ? 'on' : '') + '" aria-pressed="' + (id === me) + '"><canvas width="96" height="96" data-face="h,' + id + '"></canvas><span><strong>' + SIBS[id].name + '</strong><small>' + SIBS[id].words + '</small></span></button>').join('') + '</div><label class="called"><span>Tên của bạn trong truyện</span><input id="open-name" maxlength="14" autocomplete="off" spellcheck="false" value="' + name + '" placeholder="' + Tale.OWN[me] + '"></label>' + halfway(j, q.id).replace('qua cổng là đi tiếp từ đó', 'bấm chơi là đi tiếp từ đó') +
     '<div class="go"><button type="button" class="yellow" id="open-go">' + (j.guild.saga?.[q.id]?.part || j.guild.saga?.[q.id]?.bag?.x ? 'Chơi tiếp' : seen ? 'Chơi lại từ đầu' : 'Bắt đầu câu chuyện') + '</button><button type="button" id="open-skip">' + (seen ? 'Vào Hội luôn' : 'Để sau, vào Hội luôn') + '</button></div><p class="fine">Khoảng ' + q.time + ', tự lưu giữa chừng. Muốn chơi hai người thì tạo phòng, chọn Hội Thợ Săn rồi đổi việc sang “' + q.title + '”.</p></div>';
 }
 // The jobs somebody can take now, ids: today's, the one already held, the purple one once it can be read.

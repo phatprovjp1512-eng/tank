@@ -78,6 +78,30 @@
           "N"
         ],
         "frames": 24
+      },
+      "taykhong": {
+        "file": "nam-sung-luc-tay-khong.png",
+        "w": 336,
+        "h": 432,
+        "cols": 6,
+        "rows": 9,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW",
+          "yen"
+        ]
       }
     },
     "nu-tieu-lien": {
@@ -169,6 +193,30 @@
           "N"
         ],
         "frames": 24
+      },
+      "taykhong": {
+        "file": "nu-tieu-lien-tay-khong.png",
+        "w": 336,
+        "h": 432,
+        "cols": 6,
+        "rows": 9,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW",
+          "yen"
+        ]
       }
     },
     "lao-thu": {
@@ -4281,8 +4329,8 @@
           "dentruoc",
           "denphai",
           "chupchung",
-          "bongkinh",
           "cotdien",
+          "matkinh",
           "duoiban",
           "bensuong",
           "quaybong",
