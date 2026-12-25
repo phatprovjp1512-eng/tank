@@ -67,5 +67,10 @@ Trình duyệt được quyền xoá mọi canvas đã vẽ mà không báo. Gam
 | Vòng chờ không bao giờ xong | `t.until` chờ một người đã gục hoặc đã thoát: lọc `!p.away` |
 | Chữ và hình nói hai chuyện | Đọc `line-shots.cjs` (skill `tank-rush-dialogue`) kèm hình |
 | Bấm vào không ăn | Có `spot` khác nằm gần hơn; xem `r` và thứ tự |
+| Đang chờ đủ người mà chỗ đứng biến mất | Cảnh khác (nổ, ngủ, bị bắt) xoá `t.v.plates`. `t.together` tự đặt lại khi mắt đã mở; đừng xoá bằng tay rồi chờ |
+| Đồ đẩy được trượt quá chỗ | Vị trí tính từ tiến độ cao nhất (`Math.max(cũ, gốc + tiến độ × quãng)`), không cộng dồn mỗi nhịp. Khối chặn đường gỡ bằng `d.unbolt(khối)`, dựng lại bằng `d.unbolt(khối, true)` |
+| Một người ngủ mà cả màn hình tối | `t.v.lids` là mắt của cả đội; một người thì dùng `t.v.naps` (số thứ tự người đó) cộng `lay` và `d.noHands` mỗi nhịp |
+| Lại gần chỗ này mà chỗ khác sáng viền | `lit` ở `t.use`, `look` ở `t.put`, `t.together` phải là đồ có thật ngay đó. Bảng đổi tên `look` sang đồ nằm trong hàm vẽ viền vàng của `trek-art.js` |
+| Việc bám vào một ghế có sẵn khách | Đội 7, 8 người ngồi lấn sang ghế đó: chọn ghế theo số người, và bỏ việc đi khi không còn đúng lúc |
 
 Skill cùng nhóm: `tank-rush-qa` (thang kiểm tra trước khi đẩy), `tank-rush-continuity`, `gamedev-craft-playtesting`.

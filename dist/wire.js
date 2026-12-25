@@ -31,6 +31,7 @@
       out.heads = v.pops.map(q => [q.i, q.text, q.n]);
       out.emos = v.emos.map(q => [q.i, q.k, q.n]);
       out.busy = (v.busy || []).map(q => [q.i, n0(q.x), n0(q.y), n2(q.p)]);
+      out.naps = (v.naps || []).slice();
       out.plates = v.plates && {p: n2(v.plates.p), n: v.plates.n, need: v.plates.need, r: v.plates.r, look: v.plates.look || '', on: !!v.plates.on, list: v.plates.list.flatMap(q => [n0(q.x), n0(q.y), q.on ? 1 : 0])};
       out.bars = v.bars.map(b => [b.name, n2(b.v), b.color]);
       out.extra = v.extra.map(o => [o.text, o.dong]);
@@ -117,6 +118,7 @@
     heads: v => list(v, MANY, q => ({i: whole(q[0], 0, 19), text: str(q[1], 200), n: whole(q[2], 0, 1e5)})),
     emos: v => list(v, MANY, q => ({i: whole(q[0], 0, 19), k: word(q[1]), n: whole(q[2], 0, 1e5)})),
     busy: v => list(v, MANY, q => ({i: whole(q[0], 0, MANY - 1), x: num(q[1]), y: num(q[2]), p: num(q[3], 0, 1)})),
+    naps: v => list(v, MANY, q => whole(q, 0, MANY - 1)),
     plates: v => v && {p: num(v.p, 0, 1), n: whole(v.n, 0, MANY), need: whole(v.need, 0, MANY), r: num(v.r, 0, 400), look: word(v.look), on: flag(v.on), list: flat(v.list, 3, 12).map(([x, y, on]) => ({x, y, on: !!on}))},
     bars: v => list(v, 6, q => ({name: str(q[0], 40), v: num(q[1], 0, 1), color: tint(q[2])})),
     extra: v => list(v, 12, q => ({text: str(q[0], 80), dong: num(q[1], 0, 100)})),
@@ -160,7 +162,7 @@
     fill(s) {
       const R = this.rows, now = Date.now(), age = k => (now - (this.born[k] || now)) / 1000;
       if (R.tale) {
-        s.tale = {...R.tale, lids: 0, known: '', scare: '', rank: '', ch: 0, onto: 0, clues: 0, whole: false, ...R.saga, x: R.x || null, things: (R.sights || []).map(q => ({...q, t: age('sights')})), line: R.line || null, ask: R.ask || null, bark: R.bark || null, marks: R.marks || [], spots: R.spots || [], pops: R.heads || [], emos: R.emos || [], busy: R.busy || [], plates: R.plates || null, bars: R.bars || [], extra: R.extra || [], near: -1,
+        s.tale = {...R.tale, lids: 0, known: '', scare: '', rank: '', ch: 0, onto: 0, clues: 0, whole: false, ...R.saga, x: R.x || null, things: (R.sights || []).map(q => ({...q, t: age('sights')})), line: R.line || null, ask: R.ask || null, bark: R.bark || null, marks: R.marks || [], spots: R.spots || [], pops: R.heads || [], emos: R.emos || [], busy: R.busy || [], naps: R.naps || [], plates: R.plates || null, bars: R.bars || [], extra: R.extra || [], near: -1,
           folk: (R.folk || []).filter(q => R['f' + q[0]]).map(([id, x, y, a, jump]) => ({...R['f' + id], n: id, x, y, a: a / 100, jump: jump / 100, t: id * 1.7 % 9 + age('f' + id)}))};
       }
       if (s.dg && R.hunt) {

@@ -186,7 +186,7 @@ Object.assign(P, {
   touched(s, me, t, list) {
     this.rimTop = null; const v = s.tale, p = s.players[me]; if (!v || v.held || !p?.alive) return;
     let n = v.spots?.[v.near], far = 130; if (n?.off) n = null;
-    if (!n && v.plates && !v.plates.list.some(q => q.on && Math.hypot(q.x - p.x, q.y - p.y) < 34)) { far = 90; const at = v.plates.list.filter(q => !q.on && Math.hypot(q.x - p.x, q.y - p.y) < 130).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (at) n = {x: at.x, y: at.y, act: '', lit: {giuong: 'giuong', ghengoi: 'ghe', can: 'can'}[v.plates.look] || ''}; }
+    if (!n && v.plates && !v.plates.list.some(q => q.on && Math.hypot(q.x - p.x, q.y - p.y) < 34)) { far = 90; const at = v.plates.list.filter(q => !q.on && Math.hypot(q.x - p.x, q.y - p.y) < 130).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (at) n = {x: at.x, y: at.y, act: '', lit: {giuong: 'giuong', ghengoi: 'ghe', can: 'can', nap: 'napsan', thung: 'thungno', cho: 'cho'}[v.plates.look] || ''}; }
     if (!n) return;
     const paint = n.lit && this.litPaint?.[n.lit], tr = s.dg?.hunt?.trek && s.dg.trek, off = g => Math.hypot(g.x - n.x, g.y - 20 - n.y), order = (a, b) => off(a) - off(b);
     let g = null, folk = false; if (!paint) {

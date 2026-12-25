@@ -397,7 +397,7 @@
   }
   function* MAYGIAT(t, h, by) {
     if (h.got('k2') || h.has('c_c2')) { t.pop(by, 'Máy giặt trống rồi.'); return; }
-    if (!h.has('tatdien')) { yield* t.say('toi', 'Đang chạy thì cửa máy khoá cứng. Đồng hồ trên máy ghi còn 18:06 phút.', 'Ngồi chờ thì không bao giờ xong. Phải làm cho nó mất điện.'); return; }
+    if (!h.has('tatdien')) { yield* t.say('toi', 'Đang chạy thì cửa máy khoá cứng. Đồng hồ trên máy ghi còn 18 phút 06 giây.', 'Ngồi chờ thì không bao giờ xong. Phải làm cho nó mất điện.'); return; }
     h.set('u_may2x'); h.give('k2', by, true); yield* t.say('ban', 'Mất điện nên cửa máy tự mở ra. Trong túi áo choàng có chìa phòng số 2!'); h.clear('tatdien');
   }
   function* KHAU(t, h, by) {

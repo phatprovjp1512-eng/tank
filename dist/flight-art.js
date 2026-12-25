@@ -138,6 +138,16 @@ const own07 = (c, x, y, n) => {
 };
 // Somebody who sits there and is not asleep (part 7): the seat, whoever it is, then the arm of the seat over them.
 const awake = (c, q, x, y, t) => { c.save(); c.translate(x + 2, y + 13); TrekArt.person(c, {sheet: 'f', kind: q.kind, a: 0, act: 'ngoi', look: 'ben'}, t + q.n * .7); c.restore(); goods(c, 'ghe076', x, y, 34, 42); };
+// The hatch in the aisle and the shaft under it that lets the wheels down by hand (part 8). turn: eighths of a half turn so far.
+const hatch07 = (c, x, y, q) => {
+  const b = boxAt(c, x, y);
+  if (!q.open) { b(INK, -40, -24, 80, 46); b('#8a97a6', -37, -21, 74, 40); b('#c3ced8', -37, -21, 74, 3); b('#5d6b7c', -37, 16, 74, 3); for (let k = 0; k < 9; k++) { b(k % 2 ? '#2a2438' : '#e8b83c', -34 + k * 8, -17, 8, 4); b(k % 2 ? '#e8b83c' : '#2a2438', -34 + k * 8, 11, 8, 4); } b(INK, -9, -7, 18, 12); b('#5d6b7c', -7, -5, 14, 8); b('#dfe6ec', -7, -5, 14, 2); b(INK, -4, -1, 8, 3); for (const [i, j] of [[-32, -9], [29, -9], [-32, 5], [29, 5]]) b('#4a5666', i, j, 3, 3); return; }
+  // open: the lid leans back, below it a cogwheel, the handle and what it turns
+  b(INK, -40, -46, 80, 24); b('#6b7888', -37, -43, 74, 18); b('#8a97a6', -37, -43, 74, 3); for (let k = 0; k < 9; k++) b(k % 2 ? '#2a2438' : '#e8b83c', -34 + k * 8, -38, 8, 4);
+  b(INK, -40, -24, 80, 46); b('#16121f', -36, -20, 72, 38); b('#2a2438', -36, -20, 72, 5); const a = (q.turn || 0) * Math.PI / 8;
+  for (let k = 0; k < 8; k++) { const u = a + k * Math.PI / 4; b('#59636e', Math.round(Math.cos(u) * 15) - 3, Math.round(Math.sin(u) * 12) - 3, 6, 6); } b(INK, -13, -11, 26, 22); b('#94a0ac', -11, -9, 22, 18); b('#dfe6ec', -11, -9, 22, 3); b('#59636e', -4, -3, 8, 6);
+  for (let k = 0; k <= 6; k++) { const i = Math.round(Math.cos(a) * k * 4.4), j = Math.round(Math.sin(a) * k * 3); b(INK, i - 3, j - 3, 7, 7); } for (let k = 0; k <= 6; k++) b(k > 4 ? '#c8463c' : '#c9b06a', Math.round(Math.cos(a) * k * 4.4) - 1, Math.round(Math.sin(a) * k * 3) - 1, 4, 4);
+};
 // The crate before it has blown up: whole, strapped, a clock in the lid, a bolt at each corner while it still is where it was put.
 const crated = (c, x, y) => c.drawImage(once('thung con nguyen', () => canvas(152, 112, g => {
   const b = (tone, u, v, w, h) => { g.fillStyle = tone; g.fillRect(u, v, w, h); }; b('rgba(6, 5, 14, .35)', 6, 98, 144, 12); b(INK, 8, 8, 136, 96); b('#6d4a2c', 11, 11, 130, 90); b('#b98650', 11, 11, 130, 26); for (let k = 0; k < 4; k++) { b('#cb9a60', 13, 12 + k * 6, 126, 4); b('#8a5f38', 13, 16 + k * 6, 126, 2); } b('#5a3a22', 11, 36, 130, 3);
@@ -248,8 +258,10 @@ Object.assign(P, {
         put(x, y + 24, 90, () => {   // sitting: no legs to be seen
           if (down < 1) { const u = 1 - (1 - down) * (1 - down); HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, aimAngle: 0, footX: x + 2 + from.x * (1 - u), footY: y + 13 + from.y * (1 - u) + 10 * (1 - u) - Math.sin(down * Math.PI) * 9}); }
           else { HeroArt.drawHeroSprite(c, p.tankId, {...FRONT, aimAngle: 0, footX: x + 2, footY: y + 13}); goods(c, 'ghe076', x, y, 34, 42); }
+          if (s.tale.naps?.includes(seat) && !quiet) for (let k = 0; k < 3; k++) { const u = (t * .5 + k / 3) % 1; c.globalAlpha = Math.sin(u * Math.PI); this.outlined('z', x + 20 + u * 16, y - 40 - u * 26, '#cfe6ff', 11 + Math.round(u * 7)); c.globalAlpha = 1; }   // his third hole: put to sleep
           this.outlined(seat === this.me ? 'BẠN' : p.name, x, y + 46, seat === this.me ? '#ffe27a' : '#a9f0ff', 9); }); return; }
       case 'thungno': put(x, y + 6, 150, () => { if (q.hot) { const g = c.createRadialGradient(x, y - 44, 8, x, y - 44, 150); g.addColorStop(0, `rgba(255, 170, 60, ${.5 + .16 * Math.sin(t * 9)})`); g.addColorStop(1, 'rgba(255, 120, 40, 0)'); c.fillStyle = g; c.fillRect(x - 150, y - 194, 300, 300); } if (q.whole) crated(c, x, y + 6); else goods(c, 'thungno' + (q.hot ? 1 : 0), x, y + 6, 70, 94); if (q.hot) steam(c, x, y - 60, quiet ? 1 : t * 1.4, 1, 5, '#ffb45a'); }); return;
+      case 'napsan': put(x, y - 40, 90, () => hatch07(c, x, y, q)); return;
       case 'kienhang': stand('kien' + (q.look || 0) % 3, 40, 70, 5); return;
       case 'vach': put(x, y + 34, 160, () => goods(c, 'vach' + (q.shut ? 1 : 0), x, y + 34, 75, 122)); return;
       // ---- The island, and the tower

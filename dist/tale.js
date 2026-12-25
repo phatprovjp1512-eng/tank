@@ -31,7 +31,7 @@
       this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = []; this.bag = {...bag}; this.pic = '';
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.cast = null;        // who the heroes are, by hero, in a story that is about them (the opening): {red: 'anh', green: 'ut'}
-      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], plates: null, title: '', extra: [], left: 0,
+      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], naps: [], plates: null, title: '', extra: [], left: 0,
         why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: ''};
       this.whose = new WeakMap(); this.mouth = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
@@ -227,6 +227,8 @@
     *together(text, places, {secs = 1.2, r = 46, look = '', note = '', each = null} = {}) {
       const w = this.v.plates = {list: places.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 1, r, look};
       for (let still = 0, idle = 0; w.p < 1;) {
+        // Everything started over in the middle of it (18:06, a fall in front of a boss) and took the places away: they are back once everybody can see again.
+        if (!this.v.plates && this.v.lids < 0.5) { this.v.plates = w; w.p = w.spare = 0; still = idle = 0; }
         const all = this.stand(w), real = this.people(), alone = real.length === 1, late = (alone ? this.heroes() : real.map(i => this.s.players[i])).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
         this.goal(text + ' · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on));
         // Everybody is waiting for one person: say so, kindly.

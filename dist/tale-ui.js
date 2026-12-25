@@ -73,7 +73,7 @@ const UI = {
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
     const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null; return p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
-    this.eyes(s?.tale, dt); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
+    this.eyes(s?.tale, dt, me); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
     else {
@@ -91,9 +91,10 @@ const UI = {
     else if (this.barkId !== b.n) { this.barkId = b.n; const w = by(b); this.keep(w, b.text); show(bark.querySelector('canvas'), w.face); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
     bark.classList.toggle('up', !box.hidden);
   },
-  // Eyelids over the picture.
-  eyes(v, dt = 0) {
-    const box = $('lids'), k = v?.lids || 0, on = k > .005; if (box.hidden === on) box.hidden = !on;
+  // Eyelids over the picture: everybody's (tale.v.lids), or only those of who has been put to sleep (tale.v.naps).
+  eyes(v, dt = 0, me = 0) {
+    const nod = v?.naps?.includes(me); this.nod = Math.max(0, Math.min(1, (this.nod || 0) + (nod ? dt / 0.35 : -dt / 0.9)));
+    const box = $('lids'), k = Math.max(v?.lids || 0, v ? this.nod * this.nod * (3 - 2 * this.nod) : 0), on = k > .005; if (box.hidden === on) box.hidden = !on;
     $('battle').classList.toggle('blind', k > .55 || !!v?.scare); if (!on) { this.lid = -1; return; }
     const q = Math.round(k * 90); if (q === this.lid) return; this.lid = q;
     const el = box.querySelector('canvas'), c = el.getContext('2d'), W = el.width, H = el.height, open = 1 - q / 90; c.clearRect(0, 0, W, H);

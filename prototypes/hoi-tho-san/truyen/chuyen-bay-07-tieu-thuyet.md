@@ -148,7 +148,7 @@ Lúc nãy mặt sau trắng trơn. Tôi nhớ chắc như vậy, vì cầm lên 
 
 ![Mặt sau tờ phiếu](anh/phieusau.png)
 
-– Tờ giấy này đang nói tới ai vậy? – Kỹ Sư hỏi. – Nhiệm vụ cấp B lần này thật sự rất kỳ lạ.
+– Tờ giấy này đang nói tới ai vậy? – Kỹ Sư hỏi. – Đọc mà thấy rợn quá.
 
 Không ai nói gì. Cái loa trên góc trần kêu rè rè.
 
@@ -198,7 +198,7 @@ Song Kiếm kéo tôi dậy. Tay Song Kiếm lạnh ngắt.
 
 – Tên đó là ai vậy? – Lao Thủ thì thào. – Nhiệm vụ cấp B mà sao đáng sợ quá vậy?
 
-– Có lẽ tờ giấy đó nói tới tên này. – Song Kiếm nói. – Mình phải tìm cách thoát ra khỏi đây thôi.
+– Chắc tờ giấy đó nói tới hắn rồi. – Song Kiếm nói. – Mình phải tìm đường ra khỏi đây thôi.
 
 – Lúc nãy có tiếng cạch. – Kỹ Sư nói. – Có lẽ cánh cửa đã bị tên đó khoá rồi.
 
@@ -294,7 +294,7 @@ Tôi chưa bao giờ nghe một sự im lặng nào đông người như vậy.
 
 Chúng tôi đứng sát vào nhau lúc nào không hay. Vai Kỹ Sư rung. Tôi nhìn xuống thì thấy tờ giấy cũng rung, và người đang cầm nó là tôi.
 
-– Tôi muốn về nhà. – Kỹ Sư nói, mắt ướt. – Tôi chỉ muốn kiếm thêm một ít vật phẩm thôi mà.
+– Tôi muốn về nhà. – Kỹ Sư nói, mắt ướt. – Tôi chỉ muốn kiếm thêm ít Đồng Cổ thôi mà.
 
 – *Về được tới nhà.* – Lao Thủ đọc lại dòng chữ tím. – Người ta ghi vậy, tức là có người không về được. Đúng không?
 
@@ -354,7 +354,7 @@ Khe dưới cửa mở ra. Một cái khay được đẩy vào, rất êm, bố
 
 Chờ cho tiếng dép đi hẳn, chúng tôi mới dám ngồi dậy, nhìn cái khay như nhìn một con rắn. Trà màu hổ phách, thơm.
 
-– Có nên uống không? – Lao Thủ hỏi.
+– Mình có nên uống không? – Lao Thủ hỏi.
 
 – Tờ giấy dặn cẩn thận với hắn. – Kỹ Sư nói. – Mà trà này là của hắn đưa.
 
@@ -450,15 +450,15 @@ Trong túi lưng ghế trước mặt có tấm thẻ an toàn. Mặt trước v
 
 *2. Thiếu một người là ông ấy đi tìm khắp máy bay.*
 
-*3. Đừng gọi tên ai đang ngủ: lay vai thôi.*
+*3. Khách ngủ thì lay vai, đừng gọi lớn: ông ấy nghe là tới.*
 
 *4. Khoang hàng khoá bằng cái giờ mà đồng hồ nào cũng chỉ.*
 
 ![Bốn dòng viết thêm bằng bút bi](anh/luat.png)
 
-– Sao lại đừng gọi tên? – Lao Thủ hỏi, cằm gác lên lưng ghế tôi.
+– Ông ấy là ai? – Lao Thủ hỏi, cằm gác lên lưng ghế tôi.
 
-– Gọi tên là điểm danh. – Kỹ Sư nói chậm rãi. – Mà điểm danh thì…
+– Người đếm khách. – Kỹ Sư nói chậm rãi. – Mà mình nói chuyện nãy giờ thì…
 
 *Tính tong.*
 
@@ -652,9 +652,9 @@ Tôi nhìn dãy ghế.
 
 – Tôi chỉ nói cho đúng thôi. – Song Kiếm tháo găng tay ra. – Tôi lấy dãy bên phải.
 
-*Đừng gọi tên. Lay vai thôi.*
+*Lay vai, đừng gọi lớn.*
 
-Tôi bắt đầu từ ghế số năm. Một ông cụ, vai nhỏ như vai con chim. Ông tháo bịt mắt, nhìn quanh, hỏi:
+Họ uống trà từ sáng, giờ này thuốc chắc cũng sắp tan. Lay mạnh thì được. Tôi bắt đầu từ ghế số năm. Một ông cụ, vai nhỏ như vai con chim. Ông tháo bịt mắt, nhìn quanh, hỏi:
 
 – Tới nơi chưa cháu?
 

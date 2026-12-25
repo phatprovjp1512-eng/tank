@@ -447,7 +447,7 @@ def luat():
     p.lay(p.mask(spin(box(22, 4, 206, 26), 125, 80, rot)), '#c8383a', m); p.rim(spin(box(22, 4, 206, 152), 125, 80, rot), 1.7); write(p, *at(12, 19), 'THẺ AN TOÀN', 12.5, '#fff3dc', PRINT, 2.4, rot)
     x, y = at(180, 13); p.thing(spin(box(x - 9, y - 9, 18, 18), x, y, rot), '#f8f3e6', None, .1, 1.3); p.line([(x - 4, y - 4), (x + 4.6, y + 4.6)], 2.2, '#c8383a', (1, 1)); p.lay(oval(x - .6, y - 4.4, 2, 2), INK); p.line([(x - 1, y - 1), (x - .4, y + 6)], 2.2, INK, (1, 1))
     pen = Hand(.12, .30, .95, .88, .3, 1.0, .25)
-    for i, (t, c) in enumerate((('1. Chuông kêu: VỀ GHẾ.', BLUE), ('2. Thiếu người: đi tìm khắp nơi.', BLUE), ('3. Đừng gọi tên. Lay vai thôi.', BLUE), ('4. Khoá = giờ đồng hồ nào cũng chỉ', RED))):
+    for i, (t, c) in enumerate((('1. Chuông kêu: VỀ GHẾ.', BLUE), ('2. Thiếu người: đi tìm khắp nơi.', BLUE), ('3. Lay vai. Đừng gọi lớn.', BLUE), ('4. Khoá = giờ đồng hồ nào cũng chỉ', RED))):
         write(p, *at(11, 54 + i * 24), t, 11.6 if i < 3 else 10.2, c, pen, 1.7, rot - .8 + (i % 2) * .8, clip=m)
     p.line([at(24, 131), at(90, 129.6), at(194, 126)], 1.9, RED, (.7, .1)); p.line([at(100, 59), at(126, 57), at(152, 57.6)], 1.4, BLUE, (.6, .1))
     # the net of the seat pocket, in front of it

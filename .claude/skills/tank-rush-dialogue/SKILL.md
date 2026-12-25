@@ -71,6 +71,8 @@ Giữ lại câu đùa **đến từ tình huống**: cái thùng "đồ khô" m
 | "Có người bế mình ra xe." | "Có người đang bế mình, nhưng mình không cử động được, phải làm gì đây?" | Có chuyện gì, mình thấy sao, giờ làm gì |
 | "Có con mắt!" (cả nhóm có dấu `!`) | Chỉ người nhìn có dấu `!`, và người đó bị đẩy lùi ra | Diễn bằng động tác của đúng một người |
 
+Bản kiểm tra ngày 25/12 gọt thêm vài câu trong bảng, chủ dự án bảo sửa: bỏ chữ "kỳ lạ" lặp lại trong cùng một cảnh; "thôi mà?" thành "thôi mà!" vì đó không phải câu hỏi; "chúng ta" thành "tụi mình" khi nói với bạn; "vật phẩm" thành đúng tên món trong game (Đồng Cổ). Loa và giấy in của hãng bay vẫn nói "chúng ta", "quý khách". Máy bộ đàm luôn viết "A lô".
+
 Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hiểu không? Có chủ ngữ chưa? Đã nói nó là cái gì chưa? Có nối với điều vừa xảy ra không? Có đang giấu nghĩa cho nghe hay không? Câu cụt hai ba chữ đứng cạnh nhau ("Trống trơn. Không ai." ) gần như luôn phải nối lại thành một câu.
 
 ## 4. Bảng giọng
