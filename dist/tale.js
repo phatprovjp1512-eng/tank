@@ -222,17 +222,18 @@
     // ---- Work for several at once: a place for each, and it only moves while enough of them stand there.
     // Whoever is down is not waited for, so nobody gets stuck. Bots take their places (Trek.follow) and leave one for the player.
     // A big party is never held up by one who went to get a drink: once half of them have stood there for
-    // Tale.PATIENCE seconds the work needs one fewer, then one fewer every few seconds.
+    // Tale.PATIENCE seconds the work needs one fewer, then one fewer every few seconds. With only machines for friends it takes
+    // twice as long: they do come, unless one of them is caught somewhere.
     *together(text, places, {secs = 1.2, r = 46, look = '', note = '', each = null} = {}) {
       const w = this.v.plates = {list: places.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 1, r, look};
       for (let still = 0, idle = 0; w.p < 1;) {
-        const all = this.stand(w), late = this.people().map(i => this.s.players[i]).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
+        const all = this.stand(w), real = this.people(), alone = real.length === 1, late = (alone ? this.heroes() : real.map(i => this.s.players[i])).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
         this.goal(text + ' · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on));
         // Everybody is waiting for one person: say so, kindly.
         still = !all && w.n === w.need - 1 && late.length ? still + this.dt : 0;
-        const real = this.people(), here = real.some(i => w.list.some(q => q.on === this.s.players[i]));
-        idle = !all && real.length > 1 && here && w.n * 2 >= w.need ? idle + this.dt : all ? idle : 0;
-        if (!all && idle > Tale.PATIENCE + (w.spare || 0) * 4) w.spare = (w.spare || 0) + 1;
+        const here = real.some(i => w.list.some(q => q.on === this.s.players[i]));
+        idle = !all && here && w.n * 2 >= w.need ? idle + this.dt : all ? idle : 0;
+        if (!all && idle > Tale.PATIENCE * (alone ? 2 : 1) + (w.spare || 0) * 4) w.spare = (w.spare || 0) + 1;
         this.note(w.spare && late.length ? (late.length > 1 ? 'Mấy người kia đang bận' : late[0].name + ' đang bận') + '. Ai có mặt thì làm luôn' : still > 1.5 && real.length > 1 ? 'Còn chờ ' + late[0].name : note);
         yield;
       }

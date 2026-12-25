@@ -22,10 +22,11 @@ function within(part) {
 
 // From one end of a part to the other. lean: which answer is given to a question that has no right one.
 const beds = {}; { const P = Explore.House.prototype, bed = P.bed; P.bed = function (why) { beds[why] = (beds[why] || 0) + 1; return bed.call(this, why); }; }
-function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip = 0} = {}) {
-  const {e, t, d} = start(part, bag, crew), s = e.state, seen = new Map(); let clock = 0, n = -1, words = 0, last = '', aim = '', since = 0;
+function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip = 0, nosy = false} = {}) {
+  const {e, t, d} = start(part, bag, crew), s = e.state, seen = new Map(); let clock = 0, n = -1, words = 0, last = '', aim = '', since = 0, looks = false;
   while (!t.v.onto && s.phase !== 'end' && clock < 2400) {
     if (t.leans !== lean) { t.leans = t.lean = lean; t.slip = slip; }
+    if (nosy && t.house && !looks) { looks = true; require('./to-mo.cjs')(t.house); }   // looks into everything before it does what has to be done
     e.step(1 / 30, []); clock += 1 / 30; const h = t.house;
     for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; words += l.text.split(/\s+/).length; seen.set(l.text, l.who); if (!quiet) log('      ' + l.who + (l.pic ? ' [' + l.pic + ']' : '') + ': ' + l.text + (l.options ? '  {' + l.options.map(o => o.t).join(' | ') + '}' : '')); }
     for (const q of t.v.pops) if (q.n > n) { n = q.n; words += q.text.split(/\s+/).length; seen.set(q.text, 'pop'); if (!quiet) log('      (' + q.text + ')'); }
@@ -54,6 +55,7 @@ if (require.main === module) {
       const r = play(part, {crew, lean, quiet: lean > 0 || crew[0] === 'green'}); through(r, part, crew[0] + ' ' + lean);
       ok('part ' + part + ', ' + crew[0] + ' leads, answer ' + lean + ': ' + Math.round(r.clock) + ' s, ' + r.words + ' words, clues ' + (r.t.v.known || r.t.known || '') + ', ' + JSON.stringify({...r.t.bag, x: ''}).replace(/"m_\w+":1,?/g, ''));
     }
+    { let secs = 0, n = 0; for (const crew of [['red', 'green'], ['green', 'red']]) for (const lean of [0, 1, 2]) { const r = play(part, {crew, lean, quiet: true, nosy: true, bag: part > 1 ? {giu: 1, x: 'i_kepcavat'} : {}}); through(r, part, crew[0] + ' looking into everything ' + lean); secs += r.clock; n++; } ok('part ' + part + ', looking into everything: ' + n + ' times through, ' + Math.round(secs / n) + ' s each'); }
     // With wrong answers, alone, and taken up again wherever one may have stopped.
     for (const k in beds) delete beds[k]; let secs = 0, n = 0; for (const crew of [['red'], ['green'], ['red', 'green'], ['green', 'red']]) for (const lean of [0, 1, 2]) { const r = play(part, {crew, lean, quiet: true, slip: 0.7}); through(r, part, crew + ' answering wrong ' + lean); secs += r.clock; n++; }
     ok('part ' + part + ', wrong answers, alone or two: ' + n + ' times through, ' + Math.round(secs / n) + ' s each, woke up again: ' + JSON.stringify(beds)); ok('part ' + part + ', taken up again at ' + cuts(part, ['red', 'green']) + ' places');

@@ -31,6 +31,17 @@ function sizes(id) {
   for (const m of bad.slice(0, 8)) console.log('FAIL ' + m); process.exit(bad.length ? 1 : 0);
 }
 const CHECK = {};
+// Four chains for four people, one player and three machines, one of them caught somewhere: the work goes on without it.
+CHECK.caught = () => {
+  let seed = 5; Math.random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const e = new Engine(HE.slice(0, 4).map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: 'hero', color: k})), 1, 0, {mode: 'explore', trip: {quest: 'phu', part: 0, bag: {}}, learn: false, target: 1}), t = Tale.attach(e, 'phu', 0, {}), s = e.state, me = s.players[0], lost = s.players[3]; t.auto = true; t.lean = 1;
+  let clock = 0, at = 0, spot = null; for (; clock < 900; clock += 1 / 30) {
+    const w = t.v.goal.startsWith('Kéo bốn') && t.v.plates; if (!w && at) break;
+    if (w) { at ||= clock; me.bot = false; me.x = w.list[0].x; me.y = w.list[0].y; spot ||= {x: lost.x, y: lost.y}; lost.x = spot.x; lost.y = spot.y; for (const p of s.players.slice(0, 4)) p.hp = Math.max(p.hp, 80); }
+    e.step(1 / 30, []);
+  }
+  assert.ok(at && clock < 900, 'the chains wait for ever for the one who is caught'); ok('four chains, one friend caught: done after ' + Math.round(clock - at) + ' s');
+};
 CHECK.threads = () => { // The threads: real jobs, no pair twice, every job hangs on at least one, and all of them are one cloth.
   const seen = new Set(), ids = Quests.LIST.map(q => q.id), touch = {};
   for (const [a, b, text] of Quests.THREADS) { assert.ok(ids.includes(a) && ids.includes(b) && a !== b, a + '-' + b); const k = [a, b].sort().join(); assert.ok(!seen.has(k), 'twice: ' + k); seen.add(k); (touch[a] ??= []).push(b); (touch[b] ??= []).push(a); assert.ok(text.length > 40 && text.length < 160 && /[.…]$/.test(text), text); }

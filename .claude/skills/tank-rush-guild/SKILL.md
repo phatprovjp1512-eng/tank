@@ -186,3 +186,5 @@ Mốc thời gian từng chuyến (bot): `prototypes/hoi-tho-san/THIET-KE.md`.
 - Dấu mới trên nền (`d.marks`) phải thêm tên vào `MARKS` trong `dungeon.js`, trường mới của `t.v` phải có giá trị chữ rỗng khi chưa dùng (`wire.js`). Thiếu thì chơi một mình vẫn đúng, còn bạn bè đứng hình. `node tests/trips.cjs mo:2` và `node tests/mo-dau-online.cjs` bắt được.
 - Việc dành cho đúng hai người đặt `pair: ['red', 'green']` (hai tướng của hai vai) trong `quests.js`: phòng chỉ mở hai chỗ, không mời thợ săn máy.
 - Vịt trong ruộng, vật giấu: bot không tự tìm, bài thử phải dắt người tới.
+- `t.together` không được chờ mãi một thợ săn máy: đứng đủ một nửa chỗ quá `Tale.PATIENCE` giây thì bớt một người (đi một mình với ba máy thì chờ gấp đôi). `TIES=caught node tests/ties.cjs` giữ chân một máy lại và đòi việc vẫn xong.
+- Công cụ thử chơi đặt `t.lean` **một lần** cho mỗi câu hỏi. Đặt lại từng khung hình là bắt người chơi chọn sai hoài, trông như bị kẹt mà không phải.

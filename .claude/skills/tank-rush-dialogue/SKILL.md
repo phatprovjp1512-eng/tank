@@ -157,6 +157,7 @@ Cả chuyến đọc như kịch bản, đúng thứ tự người chơi thấy.
 
 ```bash
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> dao:1 xe quan
+NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> mo   # phần mở đầu, cả ba phần, cả hai vai
 ```
 
 Mỗi việc một thư mục hình và một tệp `<việc>.json` (số thứ tự, phần, loại, ai nói, câu, các câu trả lời, đồng hồ, mục tiêu lúc đó). Không ghi việc nào thì chụp hết, khoảng 6 phút. Đây là cách duy nhất bắt được câu nói một đằng, hình một nẻo.

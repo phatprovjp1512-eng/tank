@@ -16,7 +16,7 @@
   );
   Object.assign(DOCS, {
     giayvay: {k: 'may', name: 'Giấy vay của Phủ Bá Hộ', t: 'GIẤY VAY', l: ['Cho vay:     hai chỗ về nhà', 'Người vay:   …………………', 'Trả bằng:    công việc', 'Thời hạn:    tới khi trả hết', '', 'Ký tên là về được ngay.', '', 'người vay trả không hết', 'thì con cháu trả tiếp'], note: ['Giấy vay của Phủ Bá Hộ. Chỗ “trả bao nhiêu” thì không thấy ghi.', 'Dòng cuối viết rất nhỏ: người vay trả không hết thì con cháu trả tiếp.']},
-    giayhoi: {k: 'may', name: 'Bảng tin ở chợ', t: 'CÁC HỘI Ở BẾN', l: ['LUẬT THƯ CÁC', '    chép luật, ghi sổ xe', 'TRẤN MÔN ĐƯỜNG', '    giữ cổng, gác đêm', 'SƯƠNG THƯƠNG HỘI', '    mua bán tiếng gọi', 'PHỦ BÁ HỘ', '    cho vay', 'HỘI THỢ SĂN', '    (hết mực, viết sau)'], note: ['Bảng tin ghi tên các hội ở bến, hội nào làm việc gì.', 'Hội Thợ Săn thì chỉ ghi “hết mực, viết sau”. Vậy là họ chưa kịp ghi họ làm gì.']}
+    giayhoi: {k: 'may', name: 'Bảng tin ở chợ', t: 'CÁC HỘI Ở BẾN', l: ['Luật Thư Các: chép luật, ghi sổ xe', 'Trấn Môn Đường: giữ cổng, gác đêm', 'Sương Thương Hội: mua bán tiếng gọi', 'Phủ Bá Hộ: cho vay', 'Hội Thợ Săn: (hết mực, viết sau)'], note: ['Bảng tin ghi tên các hội ở bến, hội nào làm việc gì.', 'Hội Thợ Săn thì chỉ ghi “hết mực, viết sau”. Vậy là họ chưa kịp ghi họ làm gì.']}
   });
 
   // ==== Who calls whom from the other side =============================================================

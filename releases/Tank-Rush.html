@@ -14098,17 +14098,18 @@ nav .story-btn:hover{filter:brightness(1.09)}
     // ---- Work for several at once: a place for each, and it only moves while enough of them stand there.
     // Whoever is down is not waited for, so nobody gets stuck. Bots take their places (Trek.follow) and leave one for the player.
     // A big party is never held up by one who went to get a drink: once half of them have stood there for
-    // Tale.PATIENCE seconds the work needs one fewer, then one fewer every few seconds.
+    // Tale.PATIENCE seconds the work needs one fewer, then one fewer every few seconds. With only machines for friends it takes
+    // twice as long: they do come, unless one of them is caught somewhere.
     *together(text, places, {secs = 1.2, r = 46, look = '', note = '', each = null} = {}) {
       const w = this.v.plates = {list: places.map(q => ({x: q.x, y: q.y, on: null})), p: 0, n: 0, need: 1, r, look};
       for (let still = 0, idle = 0; w.p < 1;) {
-        const all = this.stand(w), late = this.people().map(i => this.s.players[i]).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
+        const all = this.stand(w), real = this.people(), alone = real.length === 1, late = (alone ? this.heroes() : real.map(i => this.s.players[i])).filter(p => p.alive && !w.list.some(q => q.on === p)), was = w.p; w.p = clamp(w.p + (all ? this.dt / secs : -this.dt * 0.5), 0, 1); w.on = all; each?.(w, w.p - was);
         this.goal(text + ' · ' + w.n + '/' + w.need + ' người', ...w.list.filter(q => !q.on));
         // Everybody is waiting for one person: say so, kindly.
         still = !all && w.n === w.need - 1 && late.length ? still + this.dt : 0;
-        const real = this.people(), here = real.some(i => w.list.some(q => q.on === this.s.players[i]));
-        idle = !all && real.length > 1 && here && w.n * 2 >= w.need ? idle + this.dt : all ? idle : 0;
-        if (!all && idle > Tale.PATIENCE + (w.spare || 0) * 4) w.spare = (w.spare || 0) + 1;
+        const here = real.some(i => w.list.some(q => q.on === this.s.players[i]));
+        idle = !all && here && w.n * 2 >= w.need ? idle + this.dt : all ? idle : 0;
+        if (!all && idle > Tale.PATIENCE * (alone ? 2 : 1) + (w.spare || 0) * 4) w.spare = (w.spare || 0) + 1;
         this.note(w.spare && late.length ? (late.length > 1 ? 'Mấy người kia đang bận' : late[0].name + ' đang bận') + '. Ai có mặt thì làm luôn' : still > 1.5 && real.length > 1 ? 'Còn chờ ' + late[0].name : note);
         yield;
       }
@@ -18047,7 +18048,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
     const k = yield* t.ask('toi', 'Cả xe đang la hét đòi xuống. Nói gì với mọi người bây giờ?', ['“Khoan đã, xem xe này chạy đi đâu trước.”', '“Ai đó treo cái bảng này lên thì phải có lý do.”', '“Xe đang chạy, nhảy xuống là gãy chân đó.”']); t.bag.khuyen = k + 1;
     yield* talk(t, [[['banam', 'Nói phải đó. Ngoài kia trắng xoá, xuống rồi biết đường nào mà đi.']], [['tu', 'Ừ, treo ngay chỗ ai cũng thấy. Chắc là muốn dặn mình thật.']], [['thanh', 'Đúng rồi. Xe đang chạy, ngồi yên hết đi.']]][k]);
     yield* t.say('cavat', 'Tám giờ sáng tôi có cuộc họp. Tôi chờ thêm mười phút, xe không dừng thì tôi tự xuống.'); for (const f of all(t)) if (f.act === 'so') f.act = 'ngoi';
-    rise(t, h); t.shush(); h.set('day'); t.also(WAIT(t, h, 150, 'du1'));
+    rise(t, h); t.shush(); h.set('day', 'u_balo', 'u_hoa', 'u_anhquay');   /* the train is behind them: nothing there is waited for */ t.also(WAIT(t, h, 150, 'du1'));
   }
   // Something happens after a while, whatever anybody does. The clock stands still while people talk.
   function* WAIT(t, h, secs, flag) { for (let k = 0; k < secs && !h.has(flag); k += h.busy ? 0 : t.dt) yield; h.set(flag); }
@@ -18644,7 +18645,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   );
   Object.assign(DOCS, {
     giayvay: {k: 'may', name: 'Giấy vay của Phủ Bá Hộ', t: 'GIẤY VAY', l: ['Cho vay:     hai chỗ về nhà', 'Người vay:   …………………', 'Trả bằng:    công việc', 'Thời hạn:    tới khi trả hết', '', 'Ký tên là về được ngay.', '', 'người vay trả không hết', 'thì con cháu trả tiếp'], note: ['Giấy vay của Phủ Bá Hộ. Chỗ “trả bao nhiêu” thì không thấy ghi.', 'Dòng cuối viết rất nhỏ: người vay trả không hết thì con cháu trả tiếp.']},
-    giayhoi: {k: 'may', name: 'Bảng tin ở chợ', t: 'CÁC HỘI Ở BẾN', l: ['LUẬT THƯ CÁC', '    chép luật, ghi sổ xe', 'TRẤN MÔN ĐƯỜNG', '    giữ cổng, gác đêm', 'SƯƠNG THƯƠNG HỘI', '    mua bán tiếng gọi', 'PHỦ BÁ HỘ', '    cho vay', 'HỘI THỢ SĂN', '    (hết mực, viết sau)'], note: ['Bảng tin ghi tên các hội ở bến, hội nào làm việc gì.', 'Hội Thợ Săn thì chỉ ghi “hết mực, viết sau”. Vậy là họ chưa kịp ghi họ làm gì.']}
+    giayhoi: {k: 'may', name: 'Bảng tin ở chợ', t: 'CÁC HỘI Ở BẾN', l: ['Luật Thư Các: chép luật, ghi sổ xe', 'Trấn Môn Đường: giữ cổng, gác đêm', 'Sương Thương Hội: mua bán tiếng gọi', 'Phủ Bá Hộ: cho vay', 'Hội Thợ Săn: (hết mực, viết sau)'], note: ['Bảng tin ghi tên các hội ở bến, hội nào làm việc gì.', 'Hội Thợ Săn thì chỉ ghi “hết mực, viết sau”. Vậy là họ chưa kịp ghi họ làm gì.']}
   });
 
   // ==== Who calls whom from the other side =============================================================
@@ -29815,7 +29816,7 @@ function paper(id) {
   if (D.k === 'bao') { b(ink, x0 + 24, y0 + 60, wide - 48, 3); b(ink, x0 + 24, y0 + 66, wide - 48, 1.5); c.fillStyle = ink; c.textAlign = 'center'; fit('TIN TỨC BUỔI SÁNG', 30, wide - 60, 900); c.fillText('TIN TỨC BUỔI SÁNG', W / 2, y0 + 48); b('#8f8874', x0 + wide - 222, top - 24, 192, 150); b('#6a6456', x0 + wide - 222, top + 66, 192, 60); b('#c9c1aa', x0 + wide - 198, top - 6, 48, 9); b('#4a4640', x0 + wide - 180, top + 42, 105, 15); b('#4a4640', x0 + wide - 93, top + 12, 18, 33); for (let k = 0; k < 6; k++) b('#a89f88', x0 + wide - 222, top + 141 + k * 15, 150 + rnd(k) * 42, 5); }
   c.textAlign = D.k === 'may' || D.k === 'bao' ? 'center' : 'left'; c.fillStyle = D.k === 'tay' ? '#8a2f3a' : ink; const left = x0 + (D.k === 'tay' ? 87 : D.k === 'so' ? 114 : D.k === 'bao' ? 30 : 54), room = wide - (left - x0) - (D.k === 'bao' ? 246 : D.k === 'so' ? 140 : 36), T = D.t || '';
   fit(T, D.k === 'bao' ? 50 : 42, D.k === 'so' ? wide - 150 : wide - (D.k === 'tay' ? 123 : 84), 900); c.fillText(T, c.textAlign === 'center' ? W / 2 : left, y0 + (D.k === 'bao' ? 126 : 78));
-  c.textAlign = 'left'; c.fillStyle = ink; let size = 32; for (const t of l) size = Math.min(size, fit(t, 32, room, 700, D.k === 'tay' ? 'italic ' : '')); c.font = (D.k === 'tay' ? 'italic ' : '') + '700 ' + size + 'px VN, sans-serif';
+  c.textAlign = 'left'; c.fillStyle = ink; const tall = Math.min(32, Math.floor(step * .76)); let size = tall; for (const t of l) size = Math.min(size, fit(t, tall, room, 700, D.k === 'tay' ? 'italic ' : '')); c.font = (D.k === 'tay' ? 'italic ' : '') + '700 ' + size + 'px VN, sans-serif';
   l.forEach((t, k) => { const dent = /^ */.exec(t)[0].length * 7, y = top + k * step; c.save(); if (D.k === 'tay') { c.translate(left, y); c.rotate((rnd(k + 20) - .5) * .012); c.translate(-left, -y); } c.fillText(t.trim(), left + dent, y); c.restore(); });
   c.restore(); return faces['giay ' + id] = el;
 }

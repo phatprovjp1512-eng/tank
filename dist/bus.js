@@ -165,7 +165,7 @@
     const k = yield* t.ask('toi', 'Cả xe đang la hét đòi xuống. Nói gì với mọi người bây giờ?', ['“Khoan đã, xem xe này chạy đi đâu trước.”', '“Ai đó treo cái bảng này lên thì phải có lý do.”', '“Xe đang chạy, nhảy xuống là gãy chân đó.”']); t.bag.khuyen = k + 1;
     yield* talk(t, [[['banam', 'Nói phải đó. Ngoài kia trắng xoá, xuống rồi biết đường nào mà đi.']], [['tu', 'Ừ, treo ngay chỗ ai cũng thấy. Chắc là muốn dặn mình thật.']], [['thanh', 'Đúng rồi. Xe đang chạy, ngồi yên hết đi.']]][k]);
     yield* t.say('cavat', 'Tám giờ sáng tôi có cuộc họp. Tôi chờ thêm mười phút, xe không dừng thì tôi tự xuống.'); for (const f of all(t)) if (f.act === 'so') f.act = 'ngoi';
-    rise(t, h); t.shush(); h.set('day'); t.also(WAIT(t, h, 150, 'du1'));
+    rise(t, h); t.shush(); h.set('day', 'u_balo', 'u_hoa', 'u_anhquay');   /* the train is behind them: nothing there is waited for */ t.also(WAIT(t, h, 150, 'du1'));
   }
   // Something happens after a while, whatever anybody does. The clock stands still while people talk.
   function* WAIT(t, h, secs, flag) { for (let k = 0; k < secs && !h.has(flag); k += h.busy ? 0 : t.dt) yield; h.set(flag); }
