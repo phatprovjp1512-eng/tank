@@ -112,11 +112,11 @@ def _nhai(i): a, b = NHAI[i]; return nhai(*a, seed=i, **b)
 #   nhai0-7      Kẻ Nhại: far, nearer, near and silent, the head on one side, then the four frames of the lunge
 #   mu1-4        the cap rises before the hole in the door until there is nothing else
 #   mi, mat, matphai, mattrai    the lid behind the hole, the eye, and the eye that looks about
-#   kinh0, kinh1 the window of the bus with nothing behind it, and with something
+#   kinh0-3      the window of the bus: nothing behind it, something, a face that hits the glass, and its head as it goes over
 #   ...2, namim3 the second look at a picture: something in it is not where it was
 FRAMES = {**{'nhai%d' % i: (lambda i=i: _nhai(i)) for i in range(8)},
           **{'mu%d' % (i + 1): (lambda up=up: anh.hanhlang(up)) for i, up in enumerate((13, 28, 46, 68))},
           'mi': lambda: anh.eye(shut=1, red=0, w=0), 'mat': anh.eye, 'matphai': lambda: anh.eye((.55, .1, .8), pupil=.1), 'mattrai': lambda: anh.eye((-.7, .05, .75), pupil=.1),
-          'kinh0': lambda: anh.matkinh(dim=0), 'kinh1': lambda: anh.matkinh(dim=.2), 'matkinh2': lambda: anh.matkinh((-.12, .02, 1)),
+          'kinh0': lambda: anh.matkinh(dim=0), 'kinh1': lambda: anh.matkinh(dim=.2), 'kinh2': lambda: anh.matkinh(loll=5), 'kinh3': lambda: anh.matkinh(loll=30), 'matkinh2': lambda: anh.matkinh((-.06, .1, 1)),
           'cotdien2': lambda: anh.cotdien(1), 'duoiban2': lambda: anh.duoiban(1), 'namim2': lambda: anh.namim(1), 'namim3': anh.cuixuong}
 NAMES = [*FRAMES]

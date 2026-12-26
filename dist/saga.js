@@ -23,7 +23,7 @@
     lomat: [['mu1', 0.5, 'nhomlen', 'lo'], ['mu2', 0.32, '', 'lo'], ['mu3', 0.32, '', 'lo'], ['mu4', 0.4, '', 'lo'], ['', 0.6, 'tatca'], ['mi', 1, '', 'lo'], ['mat', 0.5, 'giatminh', 'lao'], ['matphai', 0.13], ['mattrai', 0.16], ['mat', 0.45, '', 'rung'], ['', 0.25, 'utai']],
     nhai: [['', 0.55, 'tatca'], ['nhai0', 0.26], ['', 0.13], ['nhai1', 0.22], ['', 0.13], ['nhai2', 0.8], ['nhai3', 0.36, 'rangchi'], ['nhai4', 0.05, 'giatminh', 'lao'], ['nhai5', 0.13, '', 'rung'], ['nhai6', 0.16, '', 'rung'], ['nhai7', 0.5, '', 'rung'], ['', 0.8, 'utai']],
     nhaigan: [['', 0.4, 'tatca'], ['nhai2', 0.34], ['nhai5', 0.12, 'giatminh', 'lao'], ['nhai6', 0.12, '', 'rung'], ['nhai7', 0.5, '', 'rung'], ['', 0.6, 'utai']],      // whoever is caught again knows her: it is over sooner
-    kinh: [['kinh0', 1.2, 'tatca'], ['kinh1', 0.15], ['kinh0', 1], ['matkinh', 0.8, 'dapkinh', 'lao']],
+    kinh: [['kinh0', 1.2, 'tatca'], ['kinh1', 0.15], ['kinh0', 1], ['kinh2', 0.32, 'dapkinh', 'lao'], ['kinh3', 0.07], ['matkinh', 0.7, '', 'rung']],
   };
   const found = (quest, bag) => (CLUES[quest] || []).filter(c => bag?.['m_' + c.id]);
 

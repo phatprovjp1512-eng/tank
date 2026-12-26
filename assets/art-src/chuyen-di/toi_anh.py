@@ -33,52 +33,61 @@ def _case(p, q, lamp, r=8):
     m = p.mask(q); x, y = plane(p); pour(p, relief(m, r, lamp, .02, folds=.35 * noise(x.shape, 30, 6)), m, ['#04050b', '#0a080d', '#171014', '#2a1b20', '#472e2f', '#7d5846'], [.14, .34, .56, .74, .9], .03); return m
 
 
-def matkinh(gaze=(.62, .3, .72), dim=1.0):
-    """The lamp is the one inside the bus: it reaches the glass and one arm's length beyond it, from below. The tie covers what one would rather not see.
-    gaze: where his eyes are. dim: 0, there is nothing but rain on the glass; .2, something hangs there and has no face yet."""
-    p = Page(W, H, NIGHT, 104); r = p.r; x, y = plane(p); lamp = [((-.42, .62, .62), 1.12, .5)]
+def _lolled(him, loll, turn=(2, 5), **shot):
+    """The neck still points down and the head has given up: it lies over on one side by loll degrees, further than a neck goes. Returns what shoot
+    returns, 'own' (each pixel's place on the head as if it were upright) and 'on_head' (from a place on the upright head to the picture)."""
+    c = np.array([0, 5.95, .1]); a = radians(loll)
+    def over(q, t=1.0): k = a * t; u, v = q[..., 0] - c[0], q[..., 1] - c[1]; return np.stack([c[0] + u * np.cos(k) - v * np.sin(k), c[1] + u * np.sin(k) + v * np.cos(k), q[..., 2]], -1)
+    t = np.clip((him.P[:, 1] - 5.55) / .75, 0, 1); t = t * t * (3 - 2 * t); t = np.where(him.P[:, 2] > .55, np.maximum(t, np.clip((him.P[:, 1] - 5.75) / .25, 0, 1)), t); him.eyes = [over(np.asarray(e)) for e in him.eyes]; him.move(lambda P: over(P, t))
+    s = him.shoot(turn=(*turn, 0), pivot=(*over(np.array([0, 7.28, .45]))[:2], .45), **shot); s['own'] = over(s['rest'], -1.0); s['on_head'] = lambda q: s['at'](over(np.array(q, float))); return s
+
+
+def _him(**more): return Dau(nam=.9, namom=.5, namgia=.12, daugay=1, mahopl=1.25, mahopr=1.25, matsaul=.8, matsaur=.8, mouth_compression=.5, eyebrows_left_inner_up=.7, eyebrows_right_inner_up=.7, codai=2.2, cogay=.9, **more)
+
+
+def matkinh(gaze=(.75, .5, .45), dim=1.0, loll=48):
+    """The lamp is the one inside the bus, low on the right: half of him is not there. A face the right way up, so that it is read at once; what is wrong
+    is the neck, and that he is so quiet about it.
+    gaze: where his eyes are. dim: 0, there is nothing but rain on the glass; .2, something hangs there and has no face yet.
+    loll: how far the head has gone over; the collar stays where it is."""
+    p = Page(W, H, NIGHT, 104); r = p.r; x, y = plane(p); lamp = [((.92, .2, .33), .86, .5)]; HAIR = ['#020307', '#0f1a2a', '#1d2f42', '#2f4858']
     # the fog behind him is hardly there
-    pour(p, .1 * np.clip(1.25 - np.hypot((x - 150) / 150, (y - 120) / 90), 0, 1) + .012 * noise(x.shape, 150, 4), np.ones_like(x), ['#04050b', '#070b15', '#0b121f', '#0f1928'], [.035, .068, .098])
+    pour(p, .1 * np.clip(1.25 - np.hypot((x - 150) / 150, (y - 60) / 90), 0, 1) + .012 * noise(x.shape, 150, 4), np.ones_like(x), ['#04050b', '#070b15', '#0b121f', '#0f1928'], [.035, .068, .098])
     if dim:
-        lamp = [(d, k * dim, *o) for d, k, *o in lamp]
-        # his head, the neck too long, and the mouth that is still calling back
-        him = Dau(nam=1, namom=1, daugay=.8, mahopl=.7, mahopr=.7, mouth_open=1.35, eye_left_opened_up=1.1, eye_right_opened_up=1.1, codai=2.2, cogay=.6)
-        s = him.shoot((W, H), (-4, 16, 171), 54, (156, 85), lamp, rough=.05, still=.035, deep=1.35, swell=lambda q: np.where(q[:, 1] < 5.35, .12, 0)); look_at(s, gaze, .36, .13, 1.25, .3, .98)
-        coat = s['on'] & (s['rest'][..., 1] < 5.35 + .25 * np.abs(s['rest'][..., 0])); skin = s['on'] & ~coat & (s['part'] < 2)
-        pour(p, s['tone'], skin, COLD, CUTS, .03); pour(p, s['tone'], coat, CLOTH, CLOTHCUTS, .03); pour(p, s['tone'] * .8, s['part'] == 2, COLD, CUTS); pour(p, s['tone'], s['part'] == 3, RED, REDCUTS)
-        # hair that was combed for a meeting, and falls the wrong way now
-        top = scalp(s, 8.02, .9); pour(p, s['tone'] * (.16 + .34 * np.clip(noise(x.shape, 7, 5, 2, 9) + .3, 0, 1)), top, COLD[:5], CUTS[:4]); X = [q for q in range(116, 188, 5)]
-        for i, q in enumerate(X):
-            a = s['at']((( q - 152) / 58 * -.9, 8.3, .7)); lock(p, [(q, 146 - abs(q - 152) * .55), (q + 1.5 * sin(i * 2.1), 156 - abs(q - 152) * .4), (q + 3 * sin(i * 1.3), 168 + 5 * sin(i * 2.7))], 7, 6, COLD[:5], i, tail=.3, shine=[(.05, .5)] if q < 160 else (), thin=1.2)
-        # the tie: straight down, over one eye
-        _tie(p, [(166, -8), (166, 26), (163, 60), (167, 100), (171, 136)], (8, 17), lamp)
-        # the arm that hangs down, and what it has not let go of
-        a = p.mask(loop([(40, -10, 1), (72, -10, 1), (68, 26), (62, 60), (43, 60), (42, 24)])); fold = 2.4 * np.sin((y + x * .7) / 5.5 + 2 * noise(x.shape, 60, 9)) * .8; pour(p, relief(a, 11, lamp, .02, folds=fold), a, CLOTH, CLOTHCUTS, .03)
-        a = p.mask(loop([(44, 56, 1), (62, 57, 1), (61, 66), (46, 65)])); pour(p, relief(a, 7, lamp, .03), a, COLD[:7], CUTS[:6], .03)
-        g = hand(HOOK, (W, H), (6, 184, 180), 56, (54, 60), True, lamp, still=.03, deep=1.2)
-        _case(p, loop([(10, 113, 1), (95, 108, 1), (99, 180, 1), (10, 180, 1)]), lamp); p.line([(31, 113), (33, 98), (40, 92.4), (68, 91.6), (75, 97), (77, 110)], 4.6, '#0c0a10', (1, 1), None, 0); p.line([(31, 111), (33, 98), (40, 92.6)], 1.3, '#8a6450' if dim > .5 else '#1f1a22', (.3, .6), None, 0); pour(p, g['tone'], g['on'], COLD, CUTS, .03)
-        if dim > .5: p.lay(box(49, 111, 9, 6), '#8a6450'); p.lay(box(49.6, 111.6, 4, 2.4), '#f0d8a0')
-        # what holds him comes down out of the fog, over the light and not under it
-        for i, (q, w, n) in enumerate((([(96, -8), (116, 10), (142, 22), (168, 12), (186, -8)], 7, 9), ([(214, -8), (208, 30), (212, 74), (206, 112)], 13, 12), ([(26, -8), (44, 26), (64, 38), (82, 30)], 6, 8), ([(232, -8), (236, 50), (230, 98)], 16, 13))): lock(p, q, w, n, ['#030409', '#152235', '#263b4e'], 20 + i, tail=.5, shine=[(.2, .8)], thin=1.3)
+        k = 52; a = radians(loll); s = _lolled(_him(mouth_open=.16, eye_left_opened_up=1.4, eye_right_opened_up=1.4, mattol=1, mattor=1), loll, size=(W, H), k=k, at=(165.4 - 1.33 * k * sin(a), 110.3 - 1.33 * k * cos(a)), lamps=lamp, rough=.06, still=.03, deep=1.5, near=.06); own = s['own']; at = s['on_head']
+        eye = s['part'] == 1; s['tone'][eye] = np.maximum(s['tone'][eye] * .6, .95 * np.clip(s['ao'][eye] * 1.15 - .1, 0, 1)); look_at(s, gaze, .25, .085, 1.1, .3, .98)
+        # nothing on him is as light as his eyes: not the neck, not the lips
+        skin = s['on'] & (s['part'] == 0); t = s['tone'] * (1 + .12 * noise(x.shape, 10, 21, 3)); lips = np.clip(3.2 - 2.5 * np.hypot(own[..., 0] / .36, (own[..., 1] - 6.5) / .2), 0, 1); t = t * (1 - .38 * lips) * np.clip(.5 + .5 * (own[..., 1] - 5.9) / .3, .5, 1)
+        pour(p, t * dim, skin, COLD, CUTS, .03); pour(p, s['tone'] * dim, eye, COLD, CUTS); pour(p, t * 0, s['part'] > 1, ['#020206', '#020206'], [1])
+        # hair that the rain has stuck to him, and that leaves both eyes free
+        top = scalp({**s, 'rest': own}, 8.0, .9); pour(p, s['tone'] * dim * (.1 + .3 * np.clip(noise(x.shape, 7, 5, 2, 9) + .3, 0, 1)), top, COLD[:4], CUTS[:3])
+        for i, (u, v, w, n, l) in enumerate(((-.62, -.8, 10, 9, 6.7), (-.42, -.6, 6, 6, 7.0), (-.12, -.06, 7, 7, 7.55), (.06, .14, 6, 6, 7.3), (.5, .64, 8, 8, 6.7), (.66, .84, 10, 9, 6.5))):
+            a, b, c = at((u * .8, 8.45, .8)), at((u, 7.95, 1.15)), at((v, l, 1.3)); lock(p, [a, b, ((b[0] + c[0]) / 2 + 1.5 * sin(i * 2), (b[1] + c[1]) / 2), c], w, n, COLD[:5] if dim > .5 else COLD[:2], i, tail=.12, shine=[(.05, .5)], thin=1.2)
+        # a man who was on his way to a meeting: the coat is guessed, the tie is not
+        X, Y = s['at']((0, 5.3, .2)); u = k; coat = p.mask(loop([(X - 1.5 * u, Y + .8 * u), (X - .62 * u, Y + .2 * u), (X - .34 * u, Y + .02 * u), (X, Y + .4 * u), (X + .34 * u, Y + .02 * u), (X + .64 * u, Y + .2 * u), (X + 1.5 * u, Y + .85 * u), (X + 1.6 * u, Y + 4 * u, 1), (X - 1.6 * u, Y + 4 * u, 1)])); pour(p, relief(coat, 12, lamp, .02, folds=2 * np.sin((y + x * .6) / 5 + 2 * noise(x.shape, 60, 9))) * .7 * dim, coat, CLOTH, CLOTHCUTS, .03)
+        for g in (-1, 1): m = p.mask([(X + g * .37 * u, Y - .04 * u), (X + g * .06 * u, Y + .2 * u), (X + g * .2 * u, Y + .46 * u), (X + g * .46 * u, Y + .16 * u)]); pour(p, relief(m, 2.4, lamp, .05) * (.5 if g < 0 else .62) * dim, m, COLD, CUTS)
+        _tie(p, [(X + .01 * u, Y + .3 * u), (X + .03 * u, Y + .8 * u), (X, Y + 1.6 * u), (X, Y + 2.6 * u)], (.15 * u, .34 * u), [(d, q * dim, *o) for d, q, *o in lamp], knot=[(X - .1 * u, Y + .1 * u), (X + .12 * u, Y + .1 * u), (X + .07 * u, Y + .36 * u), (X - .05 * u, Y + .36 * u)])
+        # what holds him comes down out of the fog, behind his head and over his shoulder: long hair, and none of it is his
+        X, Y = s['at']((0, 5.9, .2))
+        for i, (a, b, w, n, l, c) in enumerate(((X + 26, X + 9, 9, 9, Y + 6, HAIR), (X + 44, X + 30, 8, 8, Y + 30, HAIR), (26, 40, 8, 9, 96, HAIR[:3]), (238, 232, 15, 14, 150, HAIR), (60, 52, 5, 6, 46, HAIR[:3]))): lock(p, [(a, -6), ((a + b) / 2 + 3 * sin(i), l * .45), (b, l)], w, n, c if dim > .5 else HAIR[:2], 20 + i, tail=.5, shine=[(.15, .8)], thin=1.3)
     # the window: a black frame, one cold edge, and what runs down the glass
-    away = p.less(p.mask(box(0, 0, W, H)), mask(soft(s['on'].astype(np.float32), 9) > .02)) if dim > .5 else p.mask(box(0, 0, W, H))
-    for i in range(9): a, b = 20 + 224 * r.random(), 8 + 80 * r.random(); L = 12 + 26 * r.random(); p.line([(a, b), (a + 1, b + L * .5), (a - .4, b + L)], .8, '#33485a', (.1, .9), away)
+    away = p.less(p.mask(box(9, 5, 246, 152)), mask(soft(s['on'].astype(np.float32), 9) > .02)) if dim > .5 else p.mask(box(9, 5, 246, 152))
+    for i in range(9): a, b = 20 + 224 * r.random(), 8 + 80 * r.random(); l = 12 + 26 * r.random(); p.line([(a, b), (a + 1, b + l * .5), (a - .4, b + l)], .8, '#263b4e', (.1, .9), away)
     for q in (box(-6, -6, 276, 11), box(-6, 157, 276, 20), box(-6, 0, 15, 170), box(255, 0, 30, 170)): p.lay(q, '#030408')
     p.line([(9, 157), (255, 157)], 1.3, '#466271', (.1, .4), None, 0); p.line([(9, 157), (9, 40)], 1.1, '#263b4e', (1, .1), None, 0); return p
 
 
-def _hung(p, x, y, u, tone=None, lamp=None, clip=None, case=True, lean=0, tie=None):
-    """Somebody who hangs by the feet at (x, y), u pixels a metre. tone: one flat colour, or lamp: painted."""
-    q = lambda pts: spin([(x + a * u, y + b * u, *m) for a, b, *m in pts], x, y, lean); arm = lambda s, d: loop(q([(s * .17, 1.30), (s * .24, 1.42), (s * (.25 + d), 1.7), (s * (.22 + d), 1.98), (s * (.15 + d), 1.98), (s * (.15 + d), 1.7), (s * .1, 1.45)]))
-    legs = [loop(q([(s * .02, 0), (s * .12, .02), (s * .125, .5), (s * .16, .92), (0, .96), (s * .015, .5)])) for s in (-1, 1)]; body = loop(q([(-.17, .86), (.17, .86), (.19, 1.1), (.23, 1.38), (.1, 1.47), (-.1, 1.47), (-.23, 1.38), (-.19, 1.1)])); flap = [loop(q([(s * .02, .98), (s * .2, .9), (s * .27, 1.2), (s * .33, 1.52), (s * .19, 1.62), (s * .1, 1.36)])) for s in (-1, 1)]; head = loop(q([(-.05, 1.44), (.05, 1.44), (.09, 1.56), (.08, 1.7), (0, 1.75), (-.08, 1.7), (-.09, 1.56)])); hands = [loop(q([(s * .15, 1.96), (s * .23, 1.96), (s * .24, 2.08), (s * .19, 2.16), (s * .15, 2.08)])) for s in (-1, 1)]
-    if tone: p.lay(p.mask(*legs, body, *flap, head, *hands, arm(-1, .02), arm(1, .05)), tone, clip); return q
+def _hung(p, x, y, u, tone=None, lamp=None, clip=None, side=1, lean=0, loll=38):
+    """Somebody who is held up by the shoulders, feet off the ground: (x, y) is the nape of the neck, u pixels a metre, side: to which side the head
+    lies. tone: one flat colour, or lamp: painted (then the head is somebody else's work). Returns where a place on the body is in the picture."""
+    q = lambda pts: spin([(x + side * a * u, y + b * u, *m) for a, b, *m in pts], x, y, lean); arm = lambda s, d: loop(q([(s * .15, -.05), (s * .225, .01), (s * (.25 + d), .3), (s * (.27 + d), .6), (s * (.215 + d), .61), (s * (.175 + d), .3), (s * .1, .14)]))
+    body = loop(q([(-.05, .0), (.05, .0), (.2, -.05), (.19, .2), (.15, .46), (.165, .66), (-.165, .66), (-.15, .46), (-.19, .2), (-.2, -.05)])); legs = [loop(q([(s * .0, .6), (s * .165, .6), (s * .135, 1.02), (s * .1, 1.4), (s * .045, 1.4), (s * .015, 1.0)])) for s in (-1, 1)]
+    feet = [loop(q([(s * .045, 1.36), (s * .105, 1.36), (s * .115, 1.5), (s * .085, 1.64), (s * .05, 1.54)])) for s in (-1, 1)]; hands = [loop(q([(s * .22, .6), (s * .275, .6), (s * .285, .7), (s * .25, .79), (s * .215, .7)])) for s in (-1, 1)]
+    head = loop(spin(q([(-.045, .05), (.045, .05), (.045, -.12), (.1, -.2), (.09, -.33), (0, -.375), (-.09, -.33), (-.1, -.2), (-.045, -.12)]), x, y, loll * side))
+    if tone: p.lay(p.mask(body, *legs, *feet, *hands, head, arm(-1, .0), arm(1, .03)), tone, clip); return q
     X, Y = plane(p); fold = .5 * np.sin((Y * .8 + X * .5) / 2.6 + 2 * noise(X.shape, 40, 3))
-    for m, r in ((arm(1, .05), 4), (legs[1], 6), (legs[0], 6), (flap[1], 4), (body, 9), (flap[0], 4), (arm(-1, .02), 4)): m = p.mask(m); pour(p, relief(m, r, lamp, .02, folds=fold), m, CLOTH, CLOTHCUTS, .03, clip=clip)
+    for m, r in ((feet[1], 2), (feet[0], 2), (legs[1], 5), (legs[0], 5), (arm(1, .03), 4), (body, 9), (arm(-1, .0), 4)): m = p.mask(m); pour(p, relief(m, r, lamp, .02, folds=fold), m, CLOTH, CLOTHCUTS, .03, clip=clip)
     return q
-
-
-def _glint(p, s, on):
-    for a in (-1, 1) if on else (): u, v = s['at']((a * .31, 7.28, 1.3)); p.lay(oval(u, v, 1.7, 1.3), '#fff4c4')
 
 
 def cotdien(eyes=0):
@@ -90,20 +99,26 @@ def cotdien(eyes=0):
     # the road: only where the two lamps lie on it, and the line in its middle
     d = np.clip(y - vy, .01, None); road = (y > vy) & (np.abs(x - vx - (y - vy) * .16) < d * 1.75 + 4); beam = np.maximum(np.exp(-((x - vx - d * .9) / (d * .62 + 3)) ** 2), np.exp(-((x - vx + d * .6) / (d * .62 + 3)) ** 2)); pour(p, (fog * .34 + .34 * beam * np.clip(1.1 - d / 52, 0, 1)) * (.86 + .5 * noise(x.shape, 34, 12, 3, .4)), p.both(pane, mask(road)), FOG, FC, .012); dash = (np.abs(x - vx - d * .16) < d * .03 + .5) & ((np.log(d + 1) * 5.2) % 1 < .5) & (y > vy + 4); pour(p, .5 + .3 * beam, p.both(pane, mask(dash)), FOG, FC)
     # one pole after the other, and none of them empty
-    for px, foot, k, c in ((106, 95, .13, '#5f7f86'), (92, 96, .15, '#58777f'), (114, 98, .22, '#4a6773'), (82, 100, .26, '#425e6b'), (127, 104, .37, '#2f4757'), (66, 107, .46, '#273d4d'), (36, 118, .82, '#121d2c')):
-        top = foot - 128 * k; p.line([(px, foot), (px, top - 4 * k)], 6.4 * k, c, (1, 1), pane, 0); s = 1 if px > vx else -1; p.line([(px - 30 * k, top + 6 * k), (px + 30 * k, top + 6 * k)], 3.6 * k, c, (1, 1), pane, 0); q = _hung(p, px + 19 * k * s, top + 7 * k, 33 * k, c, clip=pane, lean=3 * s)
+    for px, foot, k, c in ((106, 95, .13, '#5f7f86'), (92, 96, .15, '#58777f'), (114, 98, .22, '#4a6773'), (82, 100, .26, '#425e6b'), (127, 104, .37, '#2f4757'), (66, 107, .46, '#273d4d'), (52, 118, .8, '#0f1826')):
+        top = foot - 128 * k; p.line([(px, foot), (px, top - 4 * k)], 6.4 * k, c, (1, 1), pane, 0); o = 1 if px > vx else -1; p.line([(px - 30 * k, top + 6 * k), (px + 30 * k, top + 6 * k)], 3.6 * k, c, (1, 1), pane, 0); hx, hy = px + 21 * k * o, top + 49 * k
+        for a in (-1, 1): p.line([(hx + a * 6 * k, top + 6 * k), (hx + a * 6.5 * k, hy - 1 * k)], max(.5, 1.6 * k), c, (1, 1), pane, 0)
+        _hung(p, hx, hy, 40 * k, c, clip=pane, side=o, lean=2 * o)
         if eyes and k > .12:
-            for a in (-1, 1): u, v = q([(a * .085, 1.68)])[0]; p.lay(oval(u, v, max(.55, 2.1 * k), max(.5, 1.7 * k)), '#fff4c4')
+            for a in (-1, 1): u, v = spin([(hx + a * 1.6 * k, hy - 10 * k)], hx, hy, 38 * o)[0]; p.lay(oval(u, v, max(.45, 1.05 * k), max(.45, .95 * k)), '#fff4c4')
     for a, b, c in (((12, 6), (24, 16), (31, 14)), ((40, 14), (56, 44), (62, 49)), ((180, 6), (150, 40), (134, 57)), ((206, 8), (150, 48), (130, 58))): p.line([a, b, c], .8, '#0a111d', (1, 1), pane)
     # the nearest
-    pole = p.mask(loop([(214, 190, 1), (217, -20, 1), (231, -20, 1), (236, 190, 1)]), spin(box(138, 10, 122, 7), 224, 13, -2)); pour(p, relief(pole, 7, lamp, .02, folds=.7 * noise(x.shape, 12, 7, 2, 9)), pole, CLOTH, [.12, .3, .52, .74, .95], .03, clip=pane)
-    u = 50; bx, by = 183, 11; q = _hung(p, bx, by, u, None, lamp, pane, lean=2); hx, hy = q([(0, 1.6)])[0]
-    s = Dau(nam=1, namom=1, daugay=1, mouth_open=1.3, eye_left_opened_up=1).shoot((W, H), (0, 20, 176), 8.6, (hx - 1, hy + 2), [((-.6, .5, .6), 1.2)], finer=0, still=.05, wrap=.2); m = s['on'] & (s['rest'][..., 1] > 5.7); pour(p, s['tone'] * 1.1, m, COLD, CUTS, clip=pane); pour(p, s['tone'] * .3, scalp(s, 7.9, .9, 0), COLD, CUTS, clip=pane)
-    _tie(p, [q([(.05, 1.45)])[0], q([(.13, 1.6)])[0], q([(.15, 1.85)])[0], q([(.13, 2.08)])[0]], (3, 5.4), [((-.6, .4, .6), .9)], clip=pane)
-    for a in (-1, 1): h = q([(a * (.19 + (.02 if a < 0 else .05)), 1.95)])[0]; g = hand(HOOK if a < 0 else tay.OPEN, (W, H), (4, 184 if a < 0 else 210, 180), 14, h, a < 0, lamp, still=.05); pour(p, g['tone'], g['on'], COLD, CUTS, clip=pane)
-    _glint(p, s, eyes); hx, hy = q([(-.19, 2.1)])[0]; _case(p, spin([(hx - 13, hy + 6), (hx + 13, hy + 5), (hx + 13.5, hy + 24), (hx - 13.5, hy + 24)], hx, hy, 3), [((-.6, .5, .6), .72)], 3); p.line([(hx - 6, hy + 6), (hx - 5, hy + 1), (hx + 5, hy + 1), (hx + 6, hy + 6)], 1.5, '#0c0a10', (1, 1), pane, 0); p.lay(box(hx - 1.5, hy + 6, 3, 2.4), '#c89a70')
-    # what let the rope be: long hair, out of the fog above, round his ankles
-    for i, (a, b, w, n, L) in enumerate(((174, 180, 5, 6, 34), (192, 186, 5, 6, 30), (150, 146, 7, 9, 58), (206, 208, 8, 9, 84), (244, 246, 12, 12, 96), (24, 20, 8, 8, 52))): lock(p, [(a, -6), ((a + b) / 2 + 2, L * .4), (b, L)], w, n, ['#030409', '#121d2d', '#2a4051'], 70 + i, pane, shine=[(.3, .9)], tail=.35, thin=1.2)
+    pole = p.mask(loop([(222, 190, 1), (225, -20, 1), (239, -20, 1), (244, 190, 1)]), spin(box(140, 9, 122, 7), 224, 12, -2)); pour(p, relief(pole, 7, lamp, .02, folds=.7 * noise(x.shape, 12, 7, 2, 9)), pole, CLOTH, [.12, .3, .52, .74, .95], .03, clip=pane)
+    u, bx, by = 50, 186, 42; HAIR = ['#030409', '#121d2d', '#2a4051']
+    for i, (a, b, w, n, l) in enumerate(((172, 177, 5, 6, by + 1), (198, 195, 5, 6, by + 2))): lock(p, [(a, -6), ((a + b) / 2 + 1, l * .5), (b, l)], w, n, HAIR, 70 + i, pane, shine=[(.3, .9)], tail=.5, thin=1.2)
+    q = _hung(p, bx, by, u, None, [(lamp[0][0], .66)], pane, side=-1, lean=-2)
+    s = _lolled(_him(mouth_open=.3), 46, (-4, 12), size=(W, H), k=6.4, at=(bx - 7, by - 8.5), lamps=[((-.75, .45, .45), .7)], finer=0, still=.04, wrap=.1); m = s['on'] & (s['own'][..., 1] > 5.75); hole = np.minimum.reduce([np.hypot((s['own'][..., 0] - e) / .2, (s['own'][..., 1] - 7.26) / .15) for e in (-.31, .31)] + [np.hypot(s['own'][..., 0] / .2, (s['own'][..., 1] - 6.5) / .11)]); pour(p, s['tone'] * np.where((hole < 1) & (s['own'][..., 2] > .8), .08, 1), m, COLD, CUTS, clip=pane); pour(p, s['tone'] * .3, scalp({**s, 'rest': s['own']}, 7.9, .9, 0), COLD, CUTS, clip=pane)
+    _tie(p, [q([(0, .1)])[0], q([(.01, .3)])[0], q([(-.02, .52)])[0], q([(0, .66)])[0]], (2, 3.6), [((-.6, .4, .6), .7)], clip=pane)
+    for a in (-1, 1): h = q([(a * .245, .6)])[0]; g = hand(HOOK if a > 0 else tay.OPEN, (W, H), (4, 184 if a > 0 else 200, 180), 10, h, a > 0, lamp, still=.05); pour(p, g['tone'] * .7, g['on'], COLD, CUTS, clip=pane)
+    if eyes:
+        for a in (-.31, .31): h = s['on_head']((a, 7.27, 1.3)); p.lay(oval(*h, 1.1, .95), '#fff4c4')
+    hx, hy = q([(.25, .72)])[0]; _case(p, spin([(hx - 9.5, hy + 5), (hx + 9.5, hy + 4.4), (hx + 10, hy + 18), (hx - 10, hy + 18)], hx, hy, 4), [((-.6, .5, .6), .62)], 3); p.line([(hx - 4.4, hy + 5), (hx - 3.6, hy + 1), (hx + 3.6, hy + 1), (hx + 4.4, hy + 5)], 1.3, '#0c0a10', (1, 1), pane, 0); p.lay(box(hx - 1.2, hy + 5, 2.4, 1.8), '#a87a58')
+    # long hair, out of the fog above: some of it holds somebody, the rest is still looking
+    for i, (a, b, w, n, l) in enumerate(((150, 146, 7, 9, 58), (210, 212, 8, 9, 84), (246, 248, 12, 12, 96), (24, 20, 8, 8, 40))): lock(p, [(a, -6), ((a + b) / 2 + 2, l * .4), (b, l)], w, n, HAIR, 74 + i, pane, shine=[(.3, .9)], tail=.35, thin=1.2)
     for i in range(16): a, b = 16 + 190 * r.random(), 12 + 90 * r.random(); p.line([(a, b), (a - 2.5, b + 7 + 6 * r.random())], .7, '#5f7f86', (.1, .7), pane)
     # inside: nothing but the edge of things, and a wheel that nobody holds
     p.lay(p.less(p.mask(box(-2, -2, W + 4, H + 4)), pane), '#030408'); p.line([(12, 7), (252, 7)], 1, '#1c2c3e', (.2, .2), None, 0); p.line([(6, 133), (120, 134.2), (258, 133)], 1.5, '#3f5b68', (.1, .1), None, 0)

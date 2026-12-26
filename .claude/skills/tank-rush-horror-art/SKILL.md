@@ -15,6 +15,7 @@ license: MIT
 | "Bức cô oanh và khoa nhìn cringe quá, nhìn AI rõ" | Hai mặt khóc y như nhau, đốm sáng lung linh | Tấm cảm động cũng phải là **một việc đang làm** (mục 6) |
 | "Vẫn hơi xấu" | Lối phẳng | Phẳng thì hết sợ, và cũng không đẹp hơn |
 | **"Thôi… vẽ ảnh 3D đáng sợ như cũ đi, làm sao thật đáng sợ, tham khảo các game lớn"** | | **Hướng đang dùng.** Câu này thay cho câu về trẻ con |
+| "Cái phần mặt treo cổ nhìn dị quá, không kinh dị nhưng nhìn dị hợm" | Mặt 3D **lộn ngược**, sáng trắng cả mặt, cà vạt đỏ vắt ngang, miệng bị khung cắt | Mặt phải đọc ra **trong nửa giây** rồi mới sợ được. Mặt đứng đúng chiều, nửa mặt chìm trong tối, chỉ sai một chỗ (cổ gập quá mức), mắt là chỗ sáng nhất |
 
 Vẫn giữ: không máu, không vết thương hở, không nội tạng, không ai bị hành hạ. Màu đỏ là chỉ khâu, cà vạt, vành mũ, lòng miệng.
 
@@ -27,10 +28,10 @@ Mỗi tấm một ý, nói được bằng một câu:
 | **Gần giống người mà sai một chỗ** | Kẻ Nhại: mặt người thật, hai hốc mắt trống, miệng khâu chỉ (`nhai2`) |
 | **Quá gần** | Người Soát Vé cúi sát giường, trong mũ chỉ có hai con mắt (`namim3`) |
 | **Sai cỡ** | Con mắt to bằng cả màn hình (`mat`) |
-| **Sai chiều** | Mặt lộn ngược ngoài kính xe đang chạy (`matkinh`) |
+| **Sai một góc** | Đầu gục hẳn sang vai trên cái cổ quá dài, mà mặt thì bình thản (`matkinh`, `_lolled`) |
 | **Lặp lại mãi** | Cột nào cũng có một người treo (`cotdien`) |
 | **Có mặt từ đầu mà không ai để ý** | Vành mũ nằm sẵn ở mép dưới lỗ cửa, rồi mới nhổm lên (`hanhlang` → `mu1…mu4`) |
-| **Đổi lúc không ai nhìn** | Ông treo ngoài kính liếc sang mình (`matkinh` → `matkinh2`) |
+| **Đổi lúc không ai nhìn** | Ông treo ngoài kính đang trắng dã, nhìn lâu thì tròng mắt quay lại nhìn mình (`matkinh` → `matkinh2`) |
 
 Mặt người có xương thì mắt người xem tự tin là người thật, và chỗ sai mới lạnh gáy. Con ma vẽ phẳng thì họ biết là hình vẽ.
 
@@ -55,6 +56,10 @@ Mặt người có xương thì mắt người xem tự tin là người thật,
 | Mắt đen thui, mất hồn | Đèn không tới tròng mắt | Đặt `tone` của mắt khoảng .6 rồi mới `look_at` |
 | Người nhìn như ma-nơ-canh | Vẽ cả thân, đứng thẳng | Tới gần, chỉ lấy đầu và một bàn tay |
 | Vầng xám quanh đèn | Cộng thêm quầng sáng | Bỏ quầng. Đèn chỉ hiện trên vật nó rọi tới |
+| Mặt lộn ngược thành mặt khác: bóng mũi hoá miệng mếu, trán hoá cằm | Mắt người chỉ đọc nhanh được mặt đứng đúng chiều | Không lộn ngược mặt nhìn gần. Muốn sai thì nghiêng 30–50 độ, giữ cổ áo đứng yên (`_lolled`) |
+| Miệng há to thành đang ngáp, đang hát | Mặt người thường mà há hết cỡ | `mouth_open` .15–.3, môi tối hơn da. Há hết cỡ chỉ dành cho con ma (`nhai`) |
+| Cả mặt sáng đều, hết sợ | Đèn chiếu thẳng | Đèn sát ngang (`(.92, .2, .33)`), cổ và môi giảm còn 60 % để mắt sáng nhất |
+| Người treo nhìn như búp bê | Đầu to bằng một phần ba người | Người thật cao gấp 7 lần rưỡi cái đầu; ở xa chỉ cần bóng đen, chân thõng khỏi mặt đường |
 | Hình nói ngược truyện | Vẽ mắt cho Kẻ Nhại, thứ "không có mắt, nó chỉ nghe thôi" | Đọc lời thoại trước khi vẽ |
 
 ## 4. Chuỗi khung của một cú hù
@@ -78,7 +83,7 @@ Tranh đổi khi nhìn lâu: vẽ bằng đúng hàm đó với một tham số 
 | Qua lỗ cửa (`'lo'`) | Chỉ còn hình tròn giữa tranh, bán kính khoảng 64 |
 | Cầm lên xem (`t.look`) | Thấy trọn 264 × 168 |
 
-Tranh phải khớp lời nhân vật nói lúc đang xem ("Tay ông ấy vẫn còn xách cái cặp" thì phải thấy cái cặp), và khớp hình nhỏ trong trận (`suong_quy.py`): sửa bên này thì nhìn lại bên kia.
+Tranh phải khớp lời nhân vật nói lúc đang xem ("Mắt ông ấy vẫn còn mở" thì phải thấy mắt, và mắt là chỗ sẽ đổi), và khớp hình nhỏ trong trận (`suong_quy.py`): sửa bên này thì nhìn lại bên kia.
 
 ## 6. Tấm cảm động
 

@@ -47,6 +47,8 @@ Ví dụ là lỗ cửa ở Phòng Số 4 (`lomat`).
 
 Bỏ bước 5 tới 8 thì còn lại một tấm hình to đột ngột: giật mình mà không sợ.
 
+Cú hù phải có **chuyện xảy ra trong hình**, không phải một tấm phóng to. Ở kính xe (`kinh`): mặt đập vào kính còn thẳng (`kinh2`), rồi cái đầu gục rớt sang vai (`kinh3`, `matkinh`), mắt trắng dã; tới lúc nhân vật nói "Mắt ông ấy vẫn còn mở" thì tròng mắt quay lại nhìn mình (`matkinh2`).
+
 Sợ mà **không** hù cũng phải có: nằm liệt trên giường, chớp mắt một cái thì cửa đã mở và có người đứng đó (`namim2`), chớp cái nữa thì hắn đã cúi sát mặt mình, nói rất lịch sự (`namim3`). Không có tiếng thét nào ở đó.
 
 ## 4. Đe doạ thì phải làm
