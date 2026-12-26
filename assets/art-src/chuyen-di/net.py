@@ -227,4 +227,7 @@ class Page:
     def image(self, colours=44):
         """Averaged, then every pixel goes to one of a few colours: the line keeps a clean edge and nothing glows."""
         im = self.im.resize((self.w, self.h), Image.BOX)
-        return im.quantize(getattr(self, 'colours', colours), Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE).convert('RGB')
+        out = im.quantize(getattr(self, 'colours', colours), Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE).convert('RGB')
+        for c in getattr(self, 'keep', ()):                                                                         # a colour that is on twenty pixels only would be given to its neighbour
+            near = np.abs(np.asarray(im, np.int16) - rgb(c)).max(2) < 40; out.paste(rgb(c), None, Image.fromarray((near * 255).astype(np.uint8)))
+        return out

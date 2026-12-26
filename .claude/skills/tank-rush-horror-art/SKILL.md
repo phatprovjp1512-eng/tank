@@ -6,12 +6,13 @@ license: MIT
 
 # Vẽ rùng rợn cho mọi người xem
 
-## 1. Hai lần bị chê, và chỗ đứng ở giữa
+## 1. Ba lần bị chê, và chỗ đứng ở giữa
 
 | Chủ dự án nói | Bản lúc đó | Bài học |
 | --- | --- | --- |
 | "ảnh bạn vẽ không kinh dị lắm" | Nét viền đen, màu phẳng như ban ngày, chỉ đổi nền thành màu tối | Đêm không phải là ban ngày tô đậm. Phải đổi **cách dựng**: tối trước, đèn sau |
 | "Vẽ như này hơi kinh dị quá… tôi muốn tiếp cận với đại chúng kể cả trẻ con" | Mặt người nặn 3D, một ngọn đèn rọi dưới lên, da và hốc mắt như thật | Càng giống người thật càng quá tay. Bỏ hẳn, đừng làm lại |
+| "Bức cô oanh và khoa nhìn cringe quá, nhìn AI rõ" (tấm sáng `codieu`) | Hai cái mặt cận cảnh, khóc y như nhau, hai tay ôm má, đốm sáng lung linh trên nền cam | Tấm cảm động cũng phải là **một việc đang làm**. Xem mục 3b |
 | Hướng đang dùng: "lối vẽ 2d mà kinh dị" | Như truyện tranh ma kể trước giờ ngủ: phẳng, có màu, hình bóng to | Sợ bằng **ý**, không bằng thịt |
 
 Câu để tự hỏi: *một đứa bảy tuổi có dám nhìn tấm này rồi đòi lật trang tiếp không?* Nhìn mà quay mặt đi là quá. Nhìn mà không thấy gì lạ là chưa tới.
@@ -39,7 +40,17 @@ Mỗi tấm chọn **một** ý, nói được bằng một câu. Có hai ý th�
 | **Dấu vết của người chưa vào** | Hai chiếc bóng giày ở khe cửa (`namim`) |
 | **Cười đúng lúc không nên cười** | Ông cơ trưởng bưng khăn, hai mắt chỉ là hai chấm trắng (`lam`) |
 
-Đặt cạnh một thứ **dễ thương**: đứa nhỏ mặt tròn cầm bánh quy, má hồng, cà vạt đỏ, hoa trắng. Có chỗ dễ thương thì chỗ tối mới tối, và trẻ con có chỗ để bám vào. Hết chuyện thì cho một tấm sáng (`codieu`): cùng người đó, giờ là một người mẹ.
+Đặt cạnh một thứ **dễ thương**: đứa nhỏ mặt tròn cầm bánh quy, má hồng, cà vạt đỏ, hoa trắng. Có chỗ dễ thương thì chỗ tối mới tối, và trẻ con có chỗ để bám vào. Hết chuyện thì cho một tấm dịu lại (`codieu`): cùng người đó, giờ là một người mẹ.
+
+## 3b. Tấm cảm động: vẽ việc họ làm, đừng vẽ nước mắt
+
+Người xem gọi một tấm là "AI" khi nó vẽ **cảm xúc chung chung**: ai buồn cũng vẽ y vậy được. Vẽ thứ chỉ hai người này mới có.
+
+1. Đọc câu đang nói rồi tìm một động tác nói đúng câu đó. "Con lớn như vậy rồi sao?" thành: cô giơ tay ngang chỗ đầu con hồi nhỏ, còn con giờ cao hơn cô, cúi xuống nhìn bàn tay.
+2. Lùi máy ra, thấy trọn người và căn phòng của cảnh đó: rèm 11, cửa sổ, con sông, cái bến bên kia. Che chữ đi vẫn biết là chỗ nào trong truyện.
+3. Người trong tranh phải khớp hình nhỏ trong game: Khoa tóc nâu cam, tai nghe xanh, áo xám, ba lô xanh lá. Bản cũ vẽ tóc đen áo xanh dương nên nhìn như một người khác.
+4. Mặt nghiêng, nhỏ, hai ba nét. Bàn tay là một khối với ngón cái.
+5. Không: nước mắt chảy hai hàng, tay ôm má, hai người khóc giống nhau, đốm sáng lấp lánh, nền cam rực, mặt đối xứng chính giữa.
 
 ## 4. Dựng một tấm, theo đúng thứ tự
 
@@ -53,7 +64,7 @@ Mỗi tấm chọn **một** ý, nói được bằng một câu. Có hai ý th�
 6. **Một màu gắt.** Đỏ cho đúng một thứ mỗi tấm (cà vạt, đường chỉ, thảm). Vàng cam là đèn. Còn lại im.
 7. **Chữ vẽ sau cùng**, sau mọi bóng đổ (`chu.write`), nếu không bóng sẽ đè lên chữ.
 
-`p.colours = 60..84` khi có vật nhỏ và mờ: mặc định 44 màu thì vật nhỏ bị hút về màu nền.
+`p.colours = 60..110` khi có vật nhỏ và mờ: mặc định 44 màu thì vật nhỏ bị hút về màu nền. Màu chỉ nằm trên vài chục điểm ảnh (chữ thập đỏ trên mũ) thì ghi vào `p.keep`, nếu không nó biến thành cam.
 
 Mỗi tấm của một cảnh đổi cỡ và góc nhìn: `shot-language`. Hai tấm liền nhau cùng cỡ, cùng màu thì tấm sau hết sợ.
 
