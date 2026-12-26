@@ -10,8 +10,8 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Bí ẩn dài vài tiếng: chuỗi câu hỏi, sổ điều chưa biết, móc câu mỗi vài phút, kết giả, sơ đồ chìa khoá | `tank-rush-long-mystery` | `fair-play-mystery`, `serial-suspense`, `environmental-mystery`, `game-narrative` |
 | Khu lớn để tự khám phá: phòng, khoá, túi đồ, giấy tờ, ổ số, kẻ rượt đuổi, lưu giữa chừng | `tank-rush-explore` | `level-design`, `save-systems`, `environmental-mystery` |
 | Phòng để lục, câu đố, ổ khoá, chỗ giấu đồ, không chỉ đường | `tank-rush-room-puzzle` | `environmental-mystery`, `level-design`, `gamedev-craft-onboarding` |
-| Cảnh sợ, giật mình, kẻ đi tìm, hình phạt cho lời dặn | `tank-rush-horror` | `genre-craft`, `storycraft`, `building-era-authentic-game-audio` |
-| Vẽ hình đáng sợ (đầu 3D, một ngọn đèn), khung của cú hù: con ma, con mắt, căn phòng tối | `tank-rush-horror-art` | `horror-design`, `shot-language`, `tonal-painting`, `illustration-styles`, `color-expert` |
+| Cảnh sợ, giật mình, kẻ đi tìm, hình phạt cho lời dặn | `tank-rush-horror` | `dread-playbook`, `genre-craft`, `storycraft`, `building-era-authentic-game-audio` |
+| Vẽ hình đáng sợ (đầu 3D, một ngọn đèn), khung của cú hù: con ma, con mắt, căn phòng tối | `tank-rush-horror-art` | `horror-design`, `face-lighting`, `shot-language`, `tonal-painting`, `illustration-styles`, `color-expert` |
 | Cho nhân vật diễn: dấu trên đầu, ai đứng đâu, ai nói, nhịp chữ, chụp lại mọi lời thoại | `tank-rush-staging` | `animation-principles`, `scene-architecture`, `dialogue-craft` |
 | Người chơi không theo kịch bản, tìm lỗi mọi trường hợp | `tank-rush-every-case` | `gamedev-craft-playtesting`, `implementing-gameplay-invariants` |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
@@ -487,12 +487,16 @@ Ngày lấy về: 26/12/2026. Chủ dự án chê hình "không kinh dị lắm"
 | `horror-design` | github.com/62656456/ai-film-skills (`skills/horror-design`) | Apache 2.0 (`LICENSE`) | `5fda57408539` | Dịch từ tiếng Trung sang tiếng Anh và rút gọn: sáu câu hỏi cho một khung hình, bảng màu theo nơi chốn, cách sợ mà không cho thấy, lỗi hay gặp. Bỏ phần viết lời nhắc cho máy tạo ảnh, tiêu cự, nhiệt độ màu, video, kho ảnh ví dụ |
 | `shot-language` | github.com/frzxw/supercharger (`plugins/cinematography/skills`: `shot-size`, `camera-angle`, `motivated-light`) | MIT (`LICENSE`) | `2c1023f6c3f9` | Ba skill do chính tác giả viết, gộp thành một tệp. Không lấy các skill mà bộ đó chép lại từ nơi khác |
 | `tonal-painting` | github.com/claude-after-claude/porch-works (`.claude/skills/painting/SKILL.md`) | CC BY 4.0, ghi công "fable52, the porch" (`LICENSE`) | `55b756fa7c03` | Chỉ lấy mục "A way of working that is not a diagram", viết gọn lại cho tranh vẽ bằng mã. Bỏ chương trình giá vẽ, sơn dầu, nhật ký từng bức |
+| `dread-playbook` | github.com/marwanfarid3/ps1-horror-games (`skills/ps1-horror-games/references/horror-playbook.md`) | MIT (`LICENSE`) | `8d721b890ea6` | Rút gọn: công thức ý tưởng, năm nấc của nỗi sợ, cách dựng nỗi sợ, danh sách kiểm tra (thêm một câu của mình, có ghi). Bỏ phần chào hàng, giá bán, cửa hàng, Godot, và mọi thứ riêng của game tác giả |
+| `face-lighting` | github.com/imagine-universe-ai/plugin (`skills/lighting-for-drama` và `references/schemes.md`) | MIT (`LICENSE`) | `2d82fcd65630` | Rút gọn: ba ngọn đèn, bốn kiểu sáng trên mặt, đèn theo tâm trạng, vài cách đặt đèn. Bỏ cách viết lời nhắc cho máy tạo ảnh, nhiệt độ màu, video dọc |
 
 `tank-rush-horror-art` và `tank-rush-horror` do Claude viết cho repo này, kèm công cụ soi tranh (`soi-tranh.py`) và chụp từng khung cú hù, đo tiếng thét (`scare-strip.cjs`). Bài báo và bài phỏng vấn về game kinh dị chỉ được trích ý bằng lời mình, có ghi đường dẫn.
 
 Dữ liệu: `assets/art-src/chuyen-di/mau/dau-nguoi.npz` là phần đầu của lưới gốc và vài chục dáng của github.com/makehumancommunity/makehuman, commit `a8bc2d54ff0a`, **CC0** (`mau/LICENSE-dau-nguoi`). Không dùng mã của kho đó (AGPL 3).
 
-Đã kiểm tra trước khi chép: đọc hết từng tệp sẽ chép, dò ký tự ẩn, chú thích ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn: sạch. Không chép và không chạy script nào của ba kho.
+Đã kiểm tra trước khi chép: đọc hết từng tệp sẽ chép, dò ký tự ẩn, chú thích ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn: sạch. Không chép và không chạy script nào của các kho đó.
+
+Hai skill `dread-playbook`, `face-lighting` lấy về cùng ngày, sau khi chủ dự án chê "ghê quá, kinh dị chứ không ghê". Đã đọc mà không lấy: `AustinZ21/cinematic-skills` (MIT, chuyển động máy quay cho phim), `mromidev/opus-5.6-workflow` (MIT, danh sách công cụ của tác giả).
 
 Đã xem nhưng không tích hợp:
 

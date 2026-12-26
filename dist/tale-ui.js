@@ -46,7 +46,7 @@ const TURNS = {matkinh: 'matkinh2', cotdien: 'cotdien2', duoiban: 'duoiban2'};
 // Where nothing may leap at one (prefers-reduced-motion): the last picture that stood still goes on standing there.
 const STILL = {nhai: 'nhai3', nhaigan: 'nhai2', kinh: 'matkinh'};
 // The row of a frame that has to stay in the picture on a low, wide screen (out of 168).
-const EYE = {nhai0: 70, nhai1: 70, nhai2: 74, nhai3: 76, nhai4: 82, nhai5: 72, nhai6: 68, nhai7: 92, kinh2: 56, kinh3: 56, matkinh: 56, namim3: 82};
+const EYE = {nhai0: 70, nhai1: 70, nhai2: 74, nhai3: 76, nhai4: 66, nhai5: 74, nhai6: 72, nhai7: 84, kinh2: 66, kinh3: 60, matkinh: 60, namim3: 82};
 // A paper out of a drawer (explore.js: DOCS): written by hand, typed, a page of a ledger, a cutting from a newspaper. What a child
 // drew and what somebody photographed are painted pictures like the others.
 const NIGHT = '#241d38', LOOKS = {tay: ['#f3e6c6', '#2a3f7a', '#d9c69a'], may: ['#eee8d8', '#2b2530', '#cfc6ae'], so: ['#efe2bc', '#33405c', '#d3bf8c'], bao: ['#e3dcc8', '#1f1a22', '#c2b99e'], be: ['#fdf6e4', '#7a3aa8', '#e0d2ac']};

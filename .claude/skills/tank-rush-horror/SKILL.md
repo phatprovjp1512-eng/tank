@@ -14,7 +14,7 @@ Chủ dự án: "cho nó jump scare bùm 1 cái kinh dị đi… chứ nói vậ
 | Outlast kéo căng tới khi người chơi gần như muốn nó xảy ra, rồi mới đánh. Người làm Amnesia: mối đe doạ mới là phần chính, cú hù chỉ là một chút gia vị | [người làm game kinh dị nói về jump scare](https://www.pcgamer.com/uk/what-horror-game-creators-think-about-jump-scares) | Trước mỗi cú có 0,7–3 giây không có gì xảy ra |
 | Thả lỏng, không hù, rồi vài giây sau mới hù | [nhịp căng trong game kinh dị](https://gamedev.net/blogs/entry/2274395-how-to-use-pacing-and-build-tension-in-a-horror-game) | "Có một ngọn đèn, mà không thấy ai hết." Rồi vành mũ mới nhổm lên |
 | P.T.: nó ở đó từ đầu, sau lưng, mà mình không biết; hành lang y cũ mà sai một chỗ | [thứ đáng sợ nhất trong P.T.](https://kotaku.com/the-scariest-thing-in-p-t-was-following-you-all-along-1837985295), [phân tích](https://press-start.gla.ac.uk/press-start/article/view/121) | Vành mũ có sẵn trong hình lỗ cửa. Hình đang cầm tự đổi sau 2,4 giây (`TURNS`), không tiếng, không ai nhắc |
-| Five Nights at Freddy's: im rồi ồn đột ngột, lao thẳng vào máy quay làm mắt phải chỉnh tiêu cự; lặp nhiều thì chán | [tâm lý của jump scare](https://withaterriblefate.com/2017/01/09/from-pax-aus-the-psychology-and-neuroscience-of-jump-scares/) | Bốn khung lao tới, mỗi khung to hơn một lần rưỡi. Bị bắt lần hai thì chuỗi ngắn lại (`nhaigan`) |
+| Five Nights at Freddy's: im rồi ồn đột ngột, lao thẳng vào máy quay làm mắt phải chỉnh tiêu cự; lặp nhiều thì chán | [tâm lý của jump scare](https://withaterriblefate.com/2017/01/09/from-pax-aus-the-psychology-and-neuroscience-of-jump-scares/) | Bốn khung lao tới, mỗi khung to hơn một lần rưỡi, miệng vẫn khâu kín, khung cuối rơi vào hốc mắt. Bị bắt lần hai thì chuỗi ngắn lại (`nhaigan`) |
 | Tiếng thét làm người ta sợ vì **thô**: to nhỏ rung 30–150 lần mỗi giây, đánh thẳng vào vùng báo nguy của não | [nghiên cứu năm 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4562283) | `scream()` trong `app.js` gãy khoảng 70 lần mỗi giây |
 | Đạo diễn Alan Wake 2 tự nhận đã hù hơi nhiều | [phỏng vấn](https://gamesradar.com/games/survival-horror/alan-wake-2-overdid-it-a-little-bit-with-its-jump-scares-admits-game-director-kyle-rowley) | Mỗi phần truyện nhiều nhất **một** cú |
 
@@ -47,7 +47,7 @@ Ví dụ là lỗ cửa ở Phòng Số 4 (`lomat`).
 
 Bỏ bước 5 tới 8 thì còn lại một tấm hình to đột ngột: giật mình mà không sợ.
 
-Cú hù phải có **chuyện xảy ra trong hình**, không phải một tấm phóng to. Ở kính xe (`kinh`): mặt đập vào kính còn thẳng (`kinh2`), rồi cái đầu gục rớt sang vai (`kinh3`, `matkinh`), mắt trắng dã; tới lúc nhân vật nói "Mắt ông ấy vẫn còn mở" thì tròng mắt quay lại nhìn mình (`matkinh2`).
+Cú hù phải có **chuyện xảy ra trong hình**, không phải một tấm phóng to. Ở kính xe (`kinh`): một bóng đầu nghiêng hiện rồi mất (`kinh1`), mặt áp vào kính nhìn thẳng (`kinh2`), cái đầu từ từ đổ sang vai (`kinh3`), mắt trắng dã (`matkinh`); tới lúc nhân vật nói "Mắt ông ấy vẫn còn mở" thì tròng mắt quay lại nhìn mình (`matkinh2`).
 
 Sợ mà **không** hù cũng phải có: nằm liệt trên giường, chớp mắt một cái thì cửa đã mở và có người đứng đó (`namim2`), chớp cái nữa thì hắn đã cúi sát mặt mình, nói rất lịch sự (`namim3`). Không có tiếng thét nào ở đó.
 
@@ -94,4 +94,6 @@ NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-staging/scripts/film.cjs 
 
 Hỏi ba câu: thu nhỏ còn 25% có đọc ra không? Tắt hết chữ đi còn rùng rợn không? Lần thứ hai gặp có thấy phiền không?
 
-Skill cùng nhóm: `tank-rush-horror-art` (vẽ), `genre-craft`, `tank-rush-feel-audio`, `tank-rush-staging`.
+Chủ dự án: "kinh dị chứ không ghê". Hù mà người ta nhăn mặt vì gớm là hỏng, xem mục 2 của `tank-rush-horror-art`.
+
+Skill cùng nhóm: `tank-rush-horror-art` (vẽ), `dread-playbook` (năm nấc của nỗi sợ), `genre-craft`, `tank-rush-feel-audio`, `tank-rush-staging`.

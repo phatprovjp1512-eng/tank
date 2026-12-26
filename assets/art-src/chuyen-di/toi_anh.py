@@ -8,13 +8,14 @@ import numpy as np
 
 import tay
 from chu import PRINT, write
-from net import Page, box, loop, mix, oval, spin
-from toi import Dau, bulb, fade, flat, grain, lock, look_at, mask, noise, plane, pour, relief, room, scalp, soft
+from net import Page, box, loop, oval, spin
+from toi import Dau, bulb, clean, fade, flat, grain, lock, look_at, mask, noise, plane, pour, relief, room, scalp, soft
 from toi import tay as hand
 
 W, H = 264, 168
 NIGHT = '#04050b'
 COLD = ['#04050b', '#0a101d', '#152235', '#263b4e', '#466271', '#7b9896', '#bccdbb', '#edf2dd']; CUTS = [.05, .12, .22, .35, .5, .68, .87]
+SKIN = ['#03050c', '#081020', '#12203a', '#263c5a', '#4d6b88', '#8ea9bd', '#d9e6ec', '#f6fbfb']; SKINCUTS = [.045, .11, .21, .34, .52, .74, .93]          # cold, and never green: green is what a sick man is
 RED = ['#12040a', '#2c0712', '#560d1c', '#8c1524', '#c3222c', '#ee4a3e']; REDCUTS = [.07, .16, .3, .48, .72]
 HOOK = {'index': (62, 74, 30), 'middle': (64, 78, 32), 'ring': (66, 80, 34), 'pinky': (66, 80, 36), 'thumb': (24, 30), 'root': {'thumb': (30, 10, 0)}}         # round the handle of a case
 CLOTH = ['#04050b', '#080c18', '#101a2c', '#1d2d45', '#33486a', '#587094']; CLOTHCUTS = [.1, .22, .4, .62, .88]
@@ -42,39 +43,46 @@ def _lolled(him, loll, turn=(2, 5), **shot):
     s = him.shoot(turn=(*turn, 0), pivot=(*over(np.array([0, 7.28, .45]))[:2], .45), **shot); s['own'] = over(s['rest'], -1.0); s['on_head'] = lambda q: s['at'](over(np.array(q, float))); return s
 
 
-def _him(**more): return Dau(nam=.9, namom=.5, namgia=.12, daugay=1, mahopl=1.25, mahopr=1.25, matsaul=.8, matsaur=.8, mouth_compression=.5, eyebrows_left_inner_up=.7, eyebrows_right_inner_up=.7, codai=2.2, cogay=.9, **more)
+def _him(**more): return Dau(**{'nam': 1, 'codai': 1.6, 'cogay': .8, 'daugay': .25, 'matsaul': .25, 'matsaur': .25, 'eye_left_opened_up': 1, 'eye_right_opened_up': 1, **more})          # an ordinary man, and nothing is the matter with his skin
 
 
-def matkinh(gaze=(.75, .5, .45), dim=1.0, loll=48):
-    """The lamp is the one inside the bus, low on the right: half of him is not there. A face the right way up, so that it is read at once; what is wrong
-    is the neck, and that he is so quiet about it.
-    gaze: where his eyes are. dim: 0, there is nothing but rain on the glass; .2, something hangs there and has no face yet.
-    loll: how far the head has gone over; the collar stays where it is."""
-    p = Page(W, H, NIGHT, 104); r = p.r; x, y = plane(p); lamp = [((.92, .2, .33), .86, .5)]; HAIR = ['#020307', '#0f1a2a', '#1d2f42', '#2f4858']
-    # the fog behind him is hardly there
-    pour(p, .1 * np.clip(1.25 - np.hypot((x - 150) / 150, (y - 60) / 90), 0, 1) + .012 * noise(x.shape, 150, 4), np.ones_like(x), ['#04050b', '#070b15', '#0b121f', '#0f1928'], [.035, .068, .098])
-    if dim:
-        k = 52; a = radians(loll); s = _lolled(_him(mouth_open=.16, eye_left_opened_up=1.4, eye_right_opened_up=1.4, mattol=1, mattor=1), loll, size=(W, H), k=k, at=(165.4 - 1.33 * k * sin(a), 110.3 - 1.33 * k * cos(a)), lamps=lamp, rough=.06, still=.03, deep=1.5, near=.06); own = s['own']; at = s['on_head']
-        eye = s['part'] == 1; s['tone'][eye] = np.maximum(s['tone'][eye] * .6, .95 * np.clip(s['ao'][eye] * 1.15 - .1, 0, 1)); look_at(s, gaze, .25, .085, 1.1, .3, .98)
-        # nothing on him is as light as his eyes: not the neck, not the lips
-        skin = s['on'] & (s['part'] == 0); t = s['tone'] * (1 + .12 * noise(x.shape, 10, 21, 3)); lips = np.clip(3.2 - 2.5 * np.hypot(own[..., 0] / .36, (own[..., 1] - 6.5) / .2), 0, 1); t = t * (1 - .38 * lips) * np.clip(.5 + .5 * (own[..., 1] - 5.9) / .3, .5, 1)
-        pour(p, t * dim, skin, COLD, CUTS, .03); pour(p, s['tone'] * dim, eye, COLD, CUTS); pour(p, t * 0, s['part'] > 1, ['#020206', '#020206'], [1])
-        # hair that the rain has stuck to him, and that leaves both eyes free
-        top = scalp({**s, 'rest': own}, 8.0, .9); pour(p, s['tone'] * dim * (.1 + .3 * np.clip(noise(x.shape, 7, 5, 2, 9) + .3, 0, 1)), top, COLD[:4], CUTS[:3])
-        for i, (u, v, w, n, l) in enumerate(((-.62, -.8, 10, 9, 6.7), (-.42, -.6, 6, 6, 7.0), (-.12, -.06, 7, 7, 7.55), (.06, .14, 6, 6, 7.3), (.5, .64, 8, 8, 6.7), (.66, .84, 10, 9, 6.5))):
-            a, b, c = at((u * .8, 8.45, .8)), at((u, 7.95, 1.15)), at((v, l, 1.3)); lock(p, [a, b, ((b[0] + c[0]) / 2 + 1.5 * sin(i * 2), (b[1] + c[1]) / 2), c], w, n, COLD[:5] if dim > .5 else COLD[:2], i, tail=.12, shine=[(.05, .5)], thin=1.2)
+FOG, FOGCUTS = ['#050914', '#091121', '#0f1b30', '#182840', '#243a54', '#35506a', '#4c6b83'], [.1, .2, .32, .46, .62, .8]
+HELD = ((-1.5, -1.05, 13, 9, .44, .25), (.55, .86, 12, 9, .3, .2), (1.75, 1.3, 15, 11, .56, .25), (2.35, 2.5, 9, 7, -.6, .1), (-2.3, -2.55, 8, 6, -1.1, .1))          # from where to where, how wide, strands, how far down, how much of it is left there
+
+
+def matkinh(gaze=None, there=1, loll=30, k=45, at=(146, 48)):
+    """The lamp is the one inside the bus, straight from the side: half of his face is simply not there, and one eye is, in the middle of the black.
+    It is a face one could meet anywhere, dry-eyed, clean, quite calm. What is wrong: how the neck goes over, and that he looks.
+    gaze: where he looks; None: nowhere, the eyes are white. there: 0, only fog and what comes down out of it; .5, a man's shape before the fog.
+    loll: how far the head has gone over; the collar stays where it is. at: between his eyes, if he held it straight."""
+    p = Page(W, H, NIGHT, 104); r = p.r; x, y = plane(p); a = radians(loll); p.keep = ['#d9e6ec', '#f6fbfb', '#c3222c']; lamp = [((.97, -.05, -.05), .98, .5)]; HAIR = ['#050914', '#0f1b30', '#182840']
+    pour(p, .69 * np.exp(-(np.hypot((x - 120 + 26 * noise(x.shape, 300, 3, 3)) / 104, (y - 56 + 18 * noise(x.shape, 260, 8, 3)) / 80)) ** 2.2), np.ones_like(x), FOG, FOGCUTS, .015)
+    # the next pole, a long way off, and the next one of them
+    p.line([(203, 170), (202, 30)], 2.6, '#12203a', (1, 1), None, 0); p.line([(186, 40), (216, 39)], 1.6, '#12203a', (1, 1), None, 0); _hung(p, 192, 58, 17, '#12203a', side=-1, lean=-2)
+    for i in (-3, 3): p.line([(192 + i, 40), (192 + i, 58)], .7, '#12203a', (1, 1), None, 0)
+    s = _lolled(_him(), loll, (4, 4), size=(W, H), k=k, at=(at[0] - 1.33 * k * sin(a), at[1] + 1.33 * k * (1 - cos(a))), lamps=lamp, still=.012, deep=.8, near=.05); own, put = s['own'], s['on_head']; X, Y = s['at']((0, 5.3, .2)); u = k; K = k / 40
+    # what holds him comes down out of the fog, behind him: long hair, and none of it is his
+    hx, hy, hu = 144, 143, 45
+    for i, (a0, a1, w, n, l, tail) in enumerate(HELD): lock(p, [(hx + a0 * hu, -6), (hx + (a0 * .62 + a1 * .38) * hu + 3.5 * sin(i * 2.3 + 1), (hy + l * hu) * .38), (hx + (a0 * .2 + a1 * .8) * hu - 2.4 * sin(i * 2.3 + 1), (hy + l * hu) * .74), (hx + a1 * hu, hy + l * hu)], w * 1.1, n, HAIR, 20 + i, tail=tail, shine=[(.05, .8)], thin=.95, loose=1.5)
+    if there:
+        whole = there == 1; eye = s['part'] == 1; skin = s['on'] & (s['part'] == 0); q = lambda t: t if whole else t * 0
+        s['tone'][eye] = np.clip(s['ao'][eye] * 2.6 - .35, .3, .99); look_at(s, gaze, .3, .12, 1, .22, 0) if gaze else None
+        pour(p, q(np.minimum(clean(s), .72) * np.clip(.3 + .7 * (own[..., 1] - 5.9) / .3, .3, 1)), skin, SKIN, SKINCUTS); pour(p, q(s['tone']), eye, SKIN, SKINCUTS); pour(p, s['tone'] * 0, s['part'] > 1, ['#020206', '#020206'], [1])
+        pour(p, q(clean(s, 3)) * .42, scalp({**s, 'rest': own}, 8.0, .9, .03), SKIN[:4], [.1, .24, .4])
+        # his own hair: cut for the office, and wet; it hangs towards the ground, not towards his chin
+        for i, (a0, b0, c0, w, n, l, e) in enumerate(((-.62, 8.0, .9, 9, 10, 26, -3), (-.36, 8.2, 1.05, 8, 9, 25, 0), (-.1, 8.18, 1.12, 6, 7, 17, 2), (-.78, 7.6, .6, 8, 9, 24, -3))):
+            b = put((a0, b0, c0)); lock(p, [put((a0 * .75 + .1, b0 + .28, c0 - .45)), b, (b[0] + e * .4 * K, b[1] + l * .5 * K), (b[0] + e * K, b[1] + l * K)], w * K, n, SKIN[:3], i, tail=.12, shine=[(.1, .5)] if whole else (), thin=1.15)
+        for i, (a0, b0, c0, v, l, w, n) in enumerate(((.02, 8.42, .72, .2, 7.72, 7, 8), (.24, 8.4, .7, .42, 7.78, 7, 8), (.46, 8.25, .6, .6, 7.72, 6, 7))): lock(p, [put((a0, b0, c0)), put(((a0 + v) / 2 + .03, 8.12, 1.02)), put((v, l, 1.12))], w * K, n, SKIN[:4], 50 + i, tail=.1, shine=[(.05, .5)] if whole else (), thin=1.05)
         # a man who was on his way to a meeting: the coat is guessed, the tie is not
-        X, Y = s['at']((0, 5.3, .2)); u = k; coat = p.mask(loop([(X - 1.5 * u, Y + .8 * u), (X - .62 * u, Y + .2 * u), (X - .34 * u, Y + .02 * u), (X, Y + .4 * u), (X + .34 * u, Y + .02 * u), (X + .64 * u, Y + .2 * u), (X + 1.5 * u, Y + .85 * u), (X + 1.6 * u, Y + 4 * u, 1), (X - 1.6 * u, Y + 4 * u, 1)])); pour(p, relief(coat, 12, lamp, .02, folds=2 * np.sin((y + x * .6) / 5 + 2 * noise(x.shape, 60, 9))) * .7 * dim, coat, CLOTH, CLOTHCUTS, .03)
-        for g in (-1, 1): m = p.mask([(X + g * .37 * u, Y - .04 * u), (X + g * .06 * u, Y + .2 * u), (X + g * .2 * u, Y + .46 * u), (X + g * .46 * u, Y + .16 * u)]); pour(p, relief(m, 2.4, lamp, .05) * (.5 if g < 0 else .62) * dim, m, COLD, CUTS)
-        _tie(p, [(X + .01 * u, Y + .3 * u), (X + .03 * u, Y + .8 * u), (X, Y + 1.6 * u), (X, Y + 2.6 * u)], (.15 * u, .34 * u), [(d, q * dim, *o) for d, q, *o in lamp], knot=[(X - .1 * u, Y + .1 * u), (X + .12 * u, Y + .1 * u), (X + .07 * u, Y + .36 * u), (X - .05 * u, Y + .36 * u)])
-        # what holds him comes down out of the fog, behind his head and over his shoulder: long hair, and none of it is his
-        X, Y = s['at']((0, 5.9, .2))
-        for i, (a, b, w, n, l, c) in enumerate(((X + 26, X + 9, 9, 9, Y + 6, HAIR), (X + 44, X + 30, 8, 8, Y + 30, HAIR), (26, 40, 8, 9, 96, HAIR[:3]), (238, 232, 15, 14, 150, HAIR), (60, 52, 5, 6, 46, HAIR[:3]))): lock(p, [(a, -6), ((a + b) / 2 + 3 * sin(i), l * .45), (b, l)], w, n, c if dim > .5 else HAIR[:2], 20 + i, tail=.5, shine=[(.15, .8)], thin=1.3)
-    # the window: a black frame, one cold edge, and what runs down the glass
-    away = p.less(p.mask(box(9, 5, 246, 152)), mask(soft(s['on'].astype(np.float32), 9) > .02)) if dim > .5 else p.mask(box(9, 5, 246, 152))
-    for i in range(9): a, b = 20 + 224 * r.random(), 8 + 80 * r.random(); l = 12 + 26 * r.random(); p.line([(a, b), (a + 1, b + l * .5), (a - .4, b + l)], .8, '#263b4e', (.1, .9), away)
+        coat = p.mask(loop([(X - 1.75 * u, Y + 1.25 * u), (X - 1.5 * u, Y + .66 * u), (X - 1.1 * u, Y + .42 * u), (X - .62 * u, Y + .2 * u), (X - .34 * u, Y + .02 * u), (X, Y + .4 * u), (X + .34 * u, Y + .02 * u), (X + .64 * u, Y + .2 * u), (X + 1.1 * u, Y + .42 * u), (X + 1.5 * u, Y + .66 * u), (X + 1.75 * u, Y + 1.25 * u), (X + 1.8 * u, Y + 4 * u, 1), (X - 1.8 * u, Y + 4 * u, 1)])); pour(p, q(relief(coat, 9, lamp, .01)) * .55, coat, ['#03050c', '#070d1a', '#0f1a2e', '#1c2d48'], [.12, .3, .6])
+        if whole:
+            for g in (-1, 1): m = p.mask([(X + g * .37 * u, Y - .04 * u), (X + g * .06 * u, Y + .2 * u), (X + g * .2 * u, Y + .46 * u), (X + g * .46 * u, Y + .16 * u)]); pour(p, relief(m, 2.4, lamp, .05) * (.3 if g < 0 else .55), m, SKIN, SKINCUTS)
+            _tie(p, [(X + .01 * u, Y + .3 * u), (X + .03 * u, Y + .8 * u), (X, Y + 1.6 * u), (X, Y + 2.6 * u)], (.15 * u, .34 * u), [((.7, -.1, .5), .72)], knot=[(X - .1 * u, Y + .1 * u), (X + .12 * u, Y + .1 * u), (X + .07 * u, Y + .36 * u), (X - .05 * u, Y + .36 * u)])
+    # the window: a black frame, one cold edge, and what runs down the glass; never over his face, or he seems to weep
+    away = p.less(p.mask(box(9, 5, 246, 152)), mask(soft(s['on'].astype(np.float32), 8) > .02)) if there else p.mask(box(9, 5, 246, 152))
+    for i in range(16): a, b = 20 + 224 * r.random(), 8 + 90 * r.random(); l = 10 + 26 * r.random(); p.line([(a, b), (a + 1, b + l * .5), (a - .4, b + l)], .7, '#4c6b83', (.1, .9), away, 0)
     for q in (box(-6, -6, 276, 11), box(-6, 157, 276, 20), box(-6, 0, 15, 170), box(255, 0, 30, 170)): p.lay(q, '#030408')
-    p.line([(9, 157), (255, 157)], 1.3, '#466271', (.1, .4), None, 0); p.line([(9, 157), (9, 40)], 1.1, '#263b4e', (1, .1), None, 0); return p
+    p.line([(9, 157), (255, 157)], 1.3, '#35506a', (.1, .4), None, 0); p.line([(9, 157), (9, 40)], 1.1, '#182840', (1, .1), None, 0); return p
 
 
 def _hung(p, x, y, u, tone=None, lamp=None, clip=None, side=1, lean=0, loll=38):
@@ -111,9 +119,9 @@ def cotdien(eyes=0):
     u, bx, by = 50, 186, 42; HAIR = ['#030409', '#121d2d', '#2a4051']
     for i, (a, b, w, n, l) in enumerate(((172, 177, 5, 6, by + 1), (198, 195, 5, 6, by + 2))): lock(p, [(a, -6), ((a + b) / 2 + 1, l * .5), (b, l)], w, n, HAIR, 70 + i, pane, shine=[(.3, .9)], tail=.5, thin=1.2)
     q = _hung(p, bx, by, u, None, [(lamp[0][0], .66)], pane, side=-1, lean=-2)
-    s = _lolled(_him(mouth_open=.3), 46, (-4, 12), size=(W, H), k=6.4, at=(bx - 7, by - 8.5), lamps=[((-.75, .45, .45), .7)], finer=0, still=.04, wrap=.1); m = s['on'] & (s['own'][..., 1] > 5.75); hole = np.minimum.reduce([np.hypot((s['own'][..., 0] - e) / .2, (s['own'][..., 1] - 7.26) / .15) for e in (-.31, .31)] + [np.hypot(s['own'][..., 0] / .2, (s['own'][..., 1] - 6.5) / .11)]); pour(p, s['tone'] * np.where((hole < 1) & (s['own'][..., 2] > .8), .08, 1), m, COLD, CUTS, clip=pane); pour(p, s['tone'] * .3, scalp({**s, 'rest': s['own']}, 7.9, .9, 0), COLD, CUTS, clip=pane)
+    s = _lolled(_him(), 40, (-4, 8), size=(W, H), k=6.4, at=(bx - 7, by - 8.5), lamps=[((-.75, .45, .45), .7)], finer=0, still=.04, wrap=.1); m = s['on'] & (s['own'][..., 1] > 5.75); hole = np.minimum.reduce([np.hypot((s['own'][..., 0] - e) / .2, (s['own'][..., 1] - 7.26) / .13) for e in (-.31, .31)]); pour(p, np.minimum(s['tone'], .72) * np.where((hole < 1) & (s['own'][..., 2] > .8), .08, 1), m, SKIN, SKINCUTS, clip=pane); pour(p, s['tone'] * .2, scalp({**s, 'rest': s['own']}, 7.9, .9, 0), SKIN, SKINCUTS, clip=pane)
     _tie(p, [q([(0, .1)])[0], q([(.01, .3)])[0], q([(-.02, .52)])[0], q([(0, .66)])[0]], (2, 3.6), [((-.6, .4, .6), .7)], clip=pane)
-    for a in (-1, 1): h = q([(a * .245, .6)])[0]; g = hand(HOOK if a > 0 else tay.OPEN, (W, H), (4, 184 if a > 0 else 200, 180), 10, h, a > 0, lamp, still=.05); pour(p, g['tone'] * .7, g['on'], COLD, CUTS, clip=pane)
+    for a in (-1, 1): h = q([(a * .245, .6)])[0]; g = hand(HOOK if a > 0 else tay.OPEN, (W, H), (4, 184 if a > 0 else 200, 180), 10, h, a > 0, lamp, still=.05); pour(p, g['tone'] * .6, g['on'], SKIN, SKINCUTS, clip=pane)
     if eyes:
         for a in (-.31, .31): h = s['on_head']((a, 7.27, 1.3)); p.lay(oval(*h, 1.1, .95), '#fff4c4')
     hx, hy = q([(.25, .72)])[0]; _case(p, spin([(hx - 9.5, hy + 5), (hx + 9.5, hy + 4.4), (hx + 10, hy + 18), (hx - 10, hy + 18)], hx, hy, 4), [((-.6, .5, .6), .62)], 3); p.line([(hx - 4.4, hy + 5), (hx - 3.6, hy + 1), (hx + 3.6, hy + 1), (hx + 4.4, hy + 5)], 1.3, '#0c0a10', (1, 1), pane, 0); p.lay(box(hx - 1.2, hy + 5, 2.4, 1.8), '#a87a58')

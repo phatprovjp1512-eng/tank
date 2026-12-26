@@ -140,6 +140,12 @@ def scalp(s, front=8.0, side=.95, rag=.07, seed=4, size=5):
     e = s['rest']; line = np.where(e[..., 2] > .95, front, front - (.95 - e[..., 2]) * side); return (s['on'] & (s['part'] == 0) & (e[..., 1] > line + rag * noise(e.shape[:2], size * S, seed, 2))).astype(np.float32)
 
 
+def clean(s, r=4):
+    """The light on a skin without a mark on it: smoothed within the face, so that it falls into a few large shapes. Spots, pores and folds
+    make a face disgusting, not frightening."""
+    m = (s['on'] & (s['part'] == 0)).astype(np.float32); return soft(s['tone'] * m, r) / np.maximum(soft(m, r), 1e-3)
+
+
 def look_at(s, gaze=(0, 0, 1), iris=.46, pupil=.2, white=1.0, dark=.32, glint=.95, which=(0, 1), wet=0.0):
     """The eyes of a head that was shot: where they look (in the picture: x right, y down, z to us), how wide the iris and the
     pupil are (radians on the ball). Small irises in much white: something that has forgotten how to look at people."""
