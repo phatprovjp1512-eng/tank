@@ -214,6 +214,27 @@ ODD.tusung = (b, v, t, c, A) => {
   if (open) { b(INK, -44, -94, 16, 82); b('#6a808a', -42, -92, 12, 78); b('#9ab0ba', -42, -92, 2, 78); b('#f4e6c0', -41, -70, 10, 14); b('#8a2430', -39, -66, 6, 2); b('#8a2430', -39, -62, 6, 2); }
   else { for (let k = 0; k < 6; k++) b('rgba(170,196,206,.55)', -24 + k * 9, -90, 1, 74); for (let k = 0; k < 9; k++) b('rgba(170,196,206,.55)', -24, -84 + k * 9, 46, 1); b('#c9a05c', 16, -56, 5, 9); b(INK, 17, -53, 2, 3); b(INK, -13, -28, 28, 14); b('#f4e6c0', -11, -26, 24, 10); b('#8a2430', -8, -23, 18, 2); b('#8a2430', -8, -20, 12, 2); }
 };
+// What the party of Chuyến Bay 07 brought along, seven years later in the staff room (hotel.js: TUGIU): everything a hero of the guild
+// fights with, behind the wire of a locker that is new in a room that has rotted.
+const GIAO = (b, x, y, up) => { for (let k = 0; k < up; k += 2) b(INK, x - 2 + (k >> 4), y - k, 6, 3); for (let k = 0; k < up; k += 2) b('#8a5a34', x + (k >> 4), y - k, 2, 2); const h = x + (up >> 4); b(INK, h - 4, y - up - 14, 10, 16); b('#dfe8ee', h - 2, y - up - 12, 6, 12); b('#9fb0bc', h + 2, y - up - 10, 2, 10); };
+const KIEM = (b, x, y) => { b(INK, x - 2, y - 40, 7, 42); b('#e4eef4', x, y - 38, 3, 28); b('#a8bac6', x + 2, y - 38, 1, 28); b(INK, x - 5, y - 13, 13, 6); b('#d8a850', x - 3, y - 11, 9, 2); b('#7a2438', x, y - 8, 3, 9); };
+const KHIEN = (b, x, y) => { blob(b, x, y, 15, 17, INK); blob(b, x, y, 13, 15, '#4a78b8'); blob(b, x - 1, y - 2, 9, 11, '#6d9ad4'); b('#e8c45c', x - 2, y - 13, 4, 26); b('#e8c45c', x - 11, y - 3, 22, 4); };
+const VONG = (b, x, y) => { blob(b, x, y, 10, 10, INK); blob(b, x, y, 8, 8, '#3fae7c'); blob(b, x, y, 5, 5, INK); blob(b, x, y, 3, 3, '#1c242c'); b('#a4f0c8', x - 5, y - 7, 5, 2); };
+ODD.tugiu = (b, v, t, c, A) => {
+  const open = has(A, 'motugiu'), gone = has(A, 'cosung'); b('rgba(8,6,16,.4)', -34, -5, 72, 9); b(INK, -34, -112, 68, 114); b('#4c7f86', -32, -110, 64, 110); b('#7fb6ba', -32, -110, 64, 3); b('#7fb6ba', -32, -110, 2, 110); b('#2f585e', 26, -107, 6, 107); b('#2f585e', -32, -9, 64, 6);
+  b(INK, -28, -100, 54, 86); b('#182127', -26, -98, 50, 82); b('#26323a', -26, -98, 50, 3); b('#3a2f28', -26, -58, 50, 3);
+  if (!gone) { SUNG.do(b, -22, -90); VONG(b, 17, -80); GIAO(b, 17, -18, 24); KIEM(b, -18, -16); KIEM(b, -8, -16); KHIEN(b, 7, -34); }
+  if (open) { b(INK, -48, -102, 18, 90); b('#5c9298', -46, -100, 14, 86); b('#9ccccf', -46, -100, 2, 86); b('#f4ecd4', -44, -78, 10, 16); b('#8a2430', -42, -74, 6, 2); b('#8a2430', -42, -70, 6, 2); }
+  else { for (let k = 0; k < 7; k++) b('rgba(190,220,226,.5)', -26 + k * 8, -98, 1, 82); for (let k = 0; k < 10; k++) b('rgba(190,220,226,.5)', -26, -92 + k * 8, 50, 1); b('#e8c45c', 18, -60, 5, 9); b(INK, 19, -57, 2, 3); b(INK, -14, -30, 28, 14); b('#f4ecd4', -12, -28, 24, 10); b('#8a2430', -9, -25, 18, 2); b('#8a2430', -9, -22, 12, 2); }
+};
+ODD.tugiu.near = 30; GLOW.tugiu = (q, f) => f.has('cosung') ? 0 : 90;
+// A crate on the beach where nobody lives, its lid beside it, full to the rim (flight.js: S.dao3).
+K.thungvk = (b, taken) => {
+  b('rgba(8,6,16,.35)', -46, -6, 96, 11); b(INK, 34, -26, 34, 30); b('#a87646', 36, -24, 30, 26); b('#c08c54', 36, -24, 30, 3); b('#6d4626', 36, -8, 30, 2); b('#6d4626', 50, -24, 2, 26);
+  GIAO(b, -30, -34, 34); KIEM(b, 20, -34); KIEM(b, 28, -30); SUNG.xanh(b, -24, -54); SUNG.do(b, 0, -48); VONG(b, -14, -40); KHIEN(b, 10, -36);
+  b(INK, -42, -40, 78, 44); b('#a87646', -40, -38, 74, 40); b('#c9985c', -40, -38, 74, 4); for (const v of [-24, -11]) { b('#6d4626', -40, v, 74, 2); b('#bb8650', -40, v + 2, 74, 2); } for (const u of [-40, 26]) { b('#7d5430', u, -38, 8, 40); b('#94683e', u, -38, 2, 40); b('#dfe6ec', u + 3, -33, 2, 2); b('#dfe6ec', u + 3, -4, 2, 2); }
+  b(INK, -27, -27, 48, 17); b('#f4ecd4', -25, -25, 44, 13);
+};
 ODD.tusung.near = 30; GLOW.tusung = (q, f) => f.has('cosung') ? 0 : 90;
 // A clock with two hands. 1, 2, 4, 5, 6: whatever hour the story has come to.
 ODD.donghotd = (b, v, t, c, A) => { const h = [6, 5, 4, 2, 1].find(k => has(A, 'gio' + k)) || 1, stop = A.vongGan; b(INK, -23, -24, 46, 46); b('#3a4a48', -21, -22, 42, 42); blob(b, 0, -1, 18, 18, '#f2ecd8'); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; b(INK, Math.sin(a) * 15 - 1, -1 - Math.cos(a) * 15 - 1, k % 3 ? 2 : 3, k % 3 ? 2 : 3); } c.save(); c.strokeStyle = INK; c.lineCap = 'round'; const hand = (a, l, w) => { c.lineWidth = w; c.beginPath(); c.moveTo(v.x, v.y - 1); c.lineTo(v.x + Math.sin(a) * l, v.y - 1 - Math.cos(a) * l); c.stroke(); }; hand(h / 12 * TAU, 9, 4); hand(0, 14, 3); if (!stop) { c.strokeStyle = '#d8403c'; hand(Math.floor(t) / 60 * TAU, 14, 1); } c.restore(); };

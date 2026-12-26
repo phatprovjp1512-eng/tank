@@ -19,7 +19,7 @@
   function rows(s) {
     const v = s.tale, dg = s.dg, h = dg?.hunt, tr = dg?.trek, out = {};
     if (v) {
-      out.tale = {quest: v.quest || '', goal: v.goal, why: v.why || '', note: v.note, title: v.title, end: v.end, way: v.way, shard: !!v.shard, held: !!v.held, left: v.left || 0, wood: v.wood || 0, part: v.part || 0, boat: !!v.boat, pair: !!v.pair, look: v.look?.z ? {...at(v.look), z: n2(v.look.z)} : at(v.look)};
+      out.tale = {quest: v.quest || '', goal: v.goal, why: v.why || '', note: v.note, title: v.title, end: v.end, way: v.way, shard: !!v.shard, held: !!v.held, left: v.left || 0, wood: v.wood || 0, part: v.part || 0, boat: !!v.boat, pair: !!v.pair, bare: !!v.bare, look: v.look?.z ? {...at(v.look), z: n2(v.look.z)} : at(v.look)};
       if (v.lids || v.ch || v.rank || v.clues || v.onto || v.whole) out.saga = {lids: n2(v.lids), known: v.known || '', scare: v.scare || '', rank: v.rank || '', ch: v.ch || 0, onto: v.onto || 0, clues: v.clues || 0, whole: !!v.whole};   // a story in parts (saga.js)
       if (v.x) out.x = {id: v.x.id, now: v.x.now, f: v.x.f, lock: v.x.lock, g: Math.round(v.x.g * 20) / 20, gr: v.x.gr};   // a house one searches (explore.js)
       if (v.things?.length) out.sights = v.things.map(q => ({...plain(q), x: n0(q.x), y: n0(q.y), t: undefined}));
@@ -107,7 +107,7 @@
   const placed = o => { const q = simple(o); num(q.x); num(q.y); return q; };
   const said = v => ({who: who(v.who), text: str(v.text, 400), n: whole(v.n, 0, 1e5), got: whole(v.got ?? 0, 0, MANY), of: whole(v.of ?? 1, 0, MANY), ...(v.pic ? {pic: word(v.pic)} : {}), ...(v.i === undefined ? {} : {i: whole(v.i, 0, 19)})});
   const READ = {
-    tale: v => ({quest: globalThis.Quests.get(v.quest) ? v.quest : bad(), goal: str(v.goal, 200), why: str(v.why ?? '', 200), note: str(v.note, 200), title: str(v.title, 80), end: str(v.end, 500), way: word(v.way), shard: flag(v.shard), held: flag(v.held), left: num(v.left), wood: num(v.wood), part: num(v.part, 0, 1), boat: flag(v.boat), pair: flag(v.pair), look: v.look?.z === undefined ? spot(v.look) : {...spot(v.look), z: num(v.look.z, 1, 3)}}),
+    tale: v => ({quest: globalThis.Quests.get(v.quest) ? v.quest : bad(), goal: str(v.goal, 200), why: str(v.why ?? '', 200), note: str(v.note, 200), title: str(v.title, 80), end: str(v.end, 500), way: word(v.way), shard: flag(v.shard), held: flag(v.held), left: num(v.left), wood: num(v.wood), part: num(v.part, 0, 1), boat: flag(v.boat), pair: flag(v.pair), bare: flag(v.bare ?? false), look: v.look?.z === undefined ? spot(v.look) : {...spot(v.look), z: num(v.look.z, 1, 3)}}),
     saga: v => ({lids: num(v.lids, 0, 1), known: str(v.known ?? '', 700), scare: word(v.scare ?? ''), rank: ['', 'B', 'A', 'S', 'X'].includes(v.rank) ? v.rank : bad(), ch: whole(v.ch, 0, 9), onto: whole(v.onto, 0, 9), clues: whole(v.clues, 0, 90), whole: flag(v.whole)}),
     x: v => v && {id: globalThis.Explore?.HOUSES[v.id] ? v.id : bad(), now: whole(v.now, 0, 1), f: typeof v.f === 'string' && v.f.length <= 4000 && /^[a-z0-9_,]*$/.test(v.f) ? v.f : bad(), lock: word(v.lock ?? ''), g: num(v.g, 0, 1), gr: word(v.gr ?? '')},
     sights: v => list(v, 40, placed),

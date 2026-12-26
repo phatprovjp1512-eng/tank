@@ -86,6 +86,10 @@ Bên kia phòng, Lao Thủ ngồi bật dậy, tóc dựng một bên.
 
 – Sao mình lại nằm ở đây?
 
+Rồi Lao Thủ đưa tay ra sau lưng đếm lao, và đếm lại lần nữa. Không còn cây nào. Khẩu súng của tôi, cặp đao của Song Kiếm, chiếc drone của Kỹ Sư cũng không thấy đâu.
+
+– Chắc khách sạn cất giùm rồi. – Kỹ Sư nói.
+
 Phòng có bốn cái giường, bốn đứa. Một cái bàn nhỏ với chồng khăn còn bốc khói. Một cửa sổ nhìn ra biển. Một chậu cây. Một cái loa gắn trên tường, chỗ góc trần. Trên gối tôi có tờ giấy in: *PHIẾU GÓP Ý. Xin mời quý khách nêu một số góp ý về căn phòng này.*
 
 – Nhiệm vụ cấp B này dễ nhỉ. – Lao Thủ vươn vai. – Ghi xong phiếu là xuống chờ máy bay được rồi.
@@ -206,7 +210,7 @@ Song Kiếm kéo tôi dậy. Tay Song Kiếm lạnh ngắt.
 
 – Lúc nãy có tiếng cạch. – Kỹ Sư nói. – Có lẽ cánh cửa đã bị tên đó khoá rồi.
 
-Song Kiếm thử bằng vai, rồi bằng chân, rồi bằng đao. Lưỡi đao chỉ trượt trên gỗ. Cả ba quay lại nhìn tôi, dù tôi là người vừa mới ngã chổng vó. Hình như người ta hay nhìn người vừa thấy điều tệ nhất.
+Song Kiếm thử bằng vai, rồi bằng chân. Cánh cửa không nhúc nhích. Có đao thì còn cạy được, mà đao thì không biết đang ở đâu. Cả ba quay lại nhìn tôi, dù tôi là người vừa mới ngã chổng vó. Hình như người ta hay nhìn người vừa thấy điều tệ nhất.
 
 – Vậy thì mình tìm thứ gì đó để cạy nó ra. – Tôi nói.
 
@@ -524,7 +528,7 @@ Vẫn giọng đó, vẫn chỗ lên giọng ở chữ *trái*, vẫn một ti�
 
 ![Phi công của chuyến 07](anh/bunhin.png)
 
-Kỹ Sư ngồi xuống ghế phụ, và tôi thấy Kỹ Sư làm một việc mà tôi chưa từng thấy: đặt chiếc drone lên đùi rồi lấy tay che mắt nó lại.
+Kỹ Sư ngồi xuống ghế phụ, và tôi thấy Kỹ Sư làm một việc mà tôi chưa từng thấy: kéo lại cái bịt mắt của con bù nhìn cho ngay ngắn.
 
 Trên bảng đồng hồ có dán một tờ giấy nhỏ màu vàng. Chữ viết nhanh, chắc tay, của người quen ghi sổ: *17:30. Khoá tay lái. Tôi xuống trước.*
 
@@ -566,7 +570,7 @@ Dòng thứ nhất trên tấm thẻ an toàn: *Chuông kêu thì về đúng gh
 
 Ông tìm thật. Ông dừng ở từng hàng ghế, cúi xuống, soi bên trái, soi bên phải, rồi mới bước tiếp. Ông ghé vào buồng lái, và tôi nghe ông chào con bù nhìn.
 
-Song Kiếm canh đúng lúc đó mà lướt về ghế. Kỹ Sư ngồi thụp sau cái xe đẩy khăn. Tôi nằm rạp sau ghế mười chín. Còn Lao Thủ thì cao một mét tám lăm, vác ba cây lao, đứng giữa lối đi.
+Song Kiếm canh đúng lúc đó mà lướt về ghế. Kỹ Sư ngồi thụp sau cái xe đẩy khăn. Tôi nằm rạp sau ghế mười chín. Còn Lao Thủ thì cao một mét tám lăm, đứng giữa lối đi, không có cái ghế nào đủ to để trốn.
 
 Ánh đèn quét tới và dừng lại.
 
@@ -620,7 +624,7 @@ Chúng tôi làm lại, nhanh, không ai nói thừa một chữ. Kỹ Sư quay 
 
 Khoang hàng nhỏ hơn tôi tưởng. Giữa sàn, dưới một ngọn đèn vàng, là cái thùng trong tấm ảnh. Tôi đã chờ nghe tiếng tích tắc. Không có tiếng nào cả.
 
-Lao Thủ dùng mũi lao cạy nắp, và cái nắp rụng ra, vì bản lề đã gỉ hết.
+Lao Thủ nắm mép nắp, kéo mạnh. Cái nắp rụng ra, vì bản lề đã gỉ hết.
 
 Bên trong cháy đen. Ván gỗ xoè ra như cánh hoa, đai sắt gỉ nát. Giữa đám lò xo có một cái đồng hồ, kim đứng im, và có con nhện nào đó từng giăng tơ từ kim ngắn sang kim dài rồi bỏ đi.
 
@@ -722,7 +726,7 @@ Nó gắn trên một cây cột giữa bãi cỏ, hai cái phễu sắt quay v�
 
 Phải mất một lúc tôi mới hiểu hết câu đó.
 
-Hai mươi người vừa thoát chết cùng nhau. Mới cách đây mấy phút họ còn nắm tay nhau. Bây giờ, rải rác trên bãi biển, tôi thấy họ đứng khựng lại, tay còn cầm dù, và nhìn nhau. Có những cái thùng gỗ xếp thành hàng dọc theo mép cỏ, sơn chữ *HÀNG CỨU TRỢ*. Ai đó đã mở một thùng ra. Bên trong, trên lớp rơm, là súng.
+Hai mươi người vừa thoát chết cùng nhau. Mới cách đây mấy phút họ còn nắm tay nhau. Bây giờ, rải rác trên bãi biển, tôi thấy họ đứng khựng lại, tay còn cầm dù, và nhìn nhau. Có những cái thùng gỗ xếp thành hàng dọc theo mép cỏ, sơn chữ *HÀNG CỨU TRỢ*. Ai đó đã mở một thùng ra. Bên trong, trên lớp rơm, là súng. Dưới lớp súng có hai thanh đao, ba cây lao và một chiếc drone: đúng những món chúng tôi đã mất từ lúc thức dậy ở khách sạn.
 
 Kẻ nào xếp sẵn súng lên một bãi biển vắng thì kẻ đó không định chở ai về.
 

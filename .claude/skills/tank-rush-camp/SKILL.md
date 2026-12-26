@@ -69,6 +69,16 @@ Chủ dự án muốn chọn người như chọn trong phòng khách: ở ngoà
 - `takeHero` gọi `endPick`, đặt người đó ở `Camp.out(id)`; từ đây **không chỗ nào trong quán được đổi tướng**: bảng chế độ mở trong quán không có hàng tướng, bảng tạm dừng chỉ mời về màn hình chính. Thêm quầy mới thì giữ luật này. `tests/inn.cjs` nói chuyện với cả bảy người còn lại và đòi tướng phải giữ nguyên.
 - Sân tập Test Nhân Vật và phòng chờ chơi mạng (trước khi vào trận) vẫn đổi được.
 
+## 5b. Lần đầu vào Hội: được đón và nhận súng
+
+Ai chơi **xong** phần mở đầu thì lần kế tiếp vào Hội gặp cảnh này, đúng một lần (`Tale.SCRIPTS.don` ở cuối `dist/wharf.js`). Bỏ qua phần mở đầu thì không gặp, chọn tướng như thường.
+
+- Cờ `journey.guild.don = 'cho'` đặt trong `bankTrip` khi thắng; `startInn` thấy cờ thì vào thẳng bằng vai vừa chơi, `takeHero` đặt người đó trước cổng rồi gọi `Tale.scene(engine, 'don')`. Xong mới xoá cờ, nên thoát giữa chừng thì lần sau gặp lại từ đầu.
+- `Tale.scene` là cách diễn một cảnh **ngay trong quán**, không có chuyến, không có hầm (`t.d` rỗng). Trong lúc đó `innStep` chỉ đưa ra chỗ của cảnh (`state.tale.spots`), không quầy nào dùng được; mọi người quay lại nhìn (`stare` trong `campActors`); máy quay theo `v.look`.
+- Người của cảnh là `t.folk(id, x, y, {sheet: 'h', kind: 'red', scale: Camp.TALL, straight: true})`. `straight`: đi thẳng, không dò đường, nên tự đặt vài điểm vòng qua đồ đạc.
+- Từ lúc cầm súng lên (`v.bare = false`) mới có nút Q. Cú lăn đầu tiên do kịch bản làm (`t.e.useSkill`), cú thứ hai là của người chơi.
+- Xem cả cảnh: `NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-camp/scripts/welcome-shots.cjs <thư mục> [red|green] [--phone]`; kiểm thử: `tests/inn.cjs --only=opening`.
+
 ## 6. Thêm một thứ
 
 - **Mục tiêu**: một dòng trong `GOALS`: `need`, `dong`, `add(run)` trả về số cộng thêm của một lượt. Lượt bình thường phải xong trong 1–3 lần. Cần một thứ chưa mở thì thêm `ok(j)`.

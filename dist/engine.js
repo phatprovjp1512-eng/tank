@@ -3221,6 +3221,7 @@
     // Q skill entry point: every character skill starts here.
     useSkill(p, i, input = {}) {
       const skill = SKILLS[p.tankId];
+      if (globalThis.Explore?.unskilled(this.state.tale)) return false;   // empty hands, or not in the guild yet (explore.js)
       if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0 || p.piloting) return false;
       if (skill === 'leap') return this.leap(p, i, input);
       if (skill === 'drone') return this.launchDrone(p, i, input);

@@ -214,15 +214,16 @@
     let addChargeGleam = false;
     let flashRow = aimRow;
 
-    if ((bare || reach) && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
+    const can = cfg.taykhong ? cfg.taykhong.rowOrder.indexOf('voi') : -1;   // only the two of the opening ever hold on to somebody
+    if ((bare || reach && can > 0) && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
       // Empty hands: the running rows, and one row of standing figures (S, SE, SW, N). Rolled up there is no gun to be seen either.
-      if (reach) { spec = cfg.taykhong; row = 9; col = ({thang: 0, keo: 1, cao: 2}[reach] ?? 0) + (reachLeft ? 3 : 0); }   // an arm out to somebody (tale.js: grip)
+      if (reach && can > 0) { spec = cfg.taykhong; row = can; col = ({thang: 0, keo: 1, cao: 2}[reach] ?? 0) + (reachLeft ? 3 : 0); }   // an arm out to somebody (tale.js: grip)
       else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
         spec = cfg.roll4dir; row = Math.round((Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg) / 90) & 3;
         col = 1 + Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6) % 3;
       } else {
         spec = cfg.taykhong; const still = {2: 0, 1: 1, 3: 2, 6: 3}[aimOct];
-        if (moving) { row = moveRow; col = walkCol; } else if (still !== undefined) { row = 8; col = still; } else { row = aimRow; col = 2; }
+        if (moving) { row = moveRow; col = walkCol; } else if (can < 0) { row = aimOct === 5 || aimOct === 7 ? 9 : 8; col = [4, 1, 0, 2, 5, 1, 3, 0][aimOct]; } else if (still !== undefined) { row = 8; col = still; } else { row = aimRow; col = 2; }
       }
     } else if (charKey === 'lao-thu' && (leaping || recover > 0) &&
         ((cfg.leap8dir && ss.ready(cfg.leap8dir.file)) || (cfg.leap4dir && ss.ready(cfg.leap4dir.file)))) {
@@ -344,7 +345,7 @@
     } else if (charKey === 'vong-dao') {
       // Chiến Binh Vòng Đao: 3-frame Q fan-release (cast8dir), throw (throw8dir: wind-up, release, follow-through;
       // cols 3-5 when it is her last chakram), running and standing blocks by chakrams in hand.
-      const block = Math.max(0, Math.min(2, 2 - (ringsHeld | 0)));
+      const block = Math.max(0, Math.min(2, 2 - (bare ? 0 : ringsHeld | 0)));
       if (casting && cfg.cast8dir && ss.ready(cfg.cast8dir.file)) {
         spec = cfg.cast8dir; row = aimRow;
         const cp = Math.max(0, Math.min(0.999, castProgress));

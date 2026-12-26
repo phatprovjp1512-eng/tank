@@ -265,6 +265,7 @@ Object.assign(P, {
       case 'kienhang': stand('kien' + (q.look || 0) % 3, 40, 70, 5); return;
       case 'vach': put(x, y + 34, 160, () => goods(c, 'vach' + (q.shut ? 1 : 0), x, y + 34, 75, 122)); return;
       // ---- The island, and the tower
+      case 'thungvk': put(x, y + 4, 200, () => { ExploreArt.kit.thungvk(boxAt(c, x, y)); c.save(); c.font = '900 9px VN, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#a8303a'; c.fillText('CỨU TRỢ', x - 3, y - 15); c.restore(); }); return;
       case 'xac': stand('xac07', 160, 186, 0, 0, 340); return;
       case 'trai': put(x, y, 260, () => { goods(c, 'trai12', x, y, 112, 128); flame(c, x + 86, y - 18, quiet ? 0 : t, .8); }); return;
       case 'cotloa': put(x, y, 260, () => {

@@ -20,14 +20,18 @@ function within(part) {
   assert.deepEqual(bad, []); ok(id + ': ' + Object.keys(H.rooms).length + ' rooms, ' + Object.keys(H.ids).length + ' things, all within reach');
 }
 
+// Nobody rolls in the opening, not even with the gun in the hand: the skill comes in the hall (wharf.js: S.don; explore.js: unskilled).
+let rolls = 0; { const P = Engine.prototype, use = P.useSkill; P.useSkill = function (...a) { const did = use.apply(this, a); if (did) rolls++; return did; }; }
 // From one end of a part to the other. lean: which answer is given to a question that has no right one.
 const beds = {}; { const P = Explore.House.prototype, bed = P.bed; P.bed = function (why) { beds[why] = (beds[why] || 0) + 1; return bed.call(this, why); }; }
 function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip = 0, nosy = false} = {}) {
-  const {e, t, d} = start(part, bag, crew), s = e.state, seen = new Map(); let clock = 0, n = -1, words = 0, last = '', aim = '', since = 0, looks = false, stood = 0; const deeds = {}, from = d.heroes.map(p => ({x: p.x, y: p.y}));
+  const {e, t, d} = start(part, bag, crew), s = e.state, seen = new Map(); let clock = 0, n = -1, words = 0, last = '', aim = '', since = 0, looks = false, stood = 0; const deeds = {}, hands = [], from = d.heroes.map(p => ({x: p.x, y: p.y}));
   while (!t.v.onto && s.phase !== 'end' && clock < 2400) {
     if (t.leans !== lean) { t.leans = t.lean = lean; t.slip = slip; }
     if (nosy && t.house && !looks) { looks = true; require('./to-mo.cjs')(t.house); }   // looks into everything before it does what has to be done
     e.step(1 / 30, []); clock += 1 / 30; const h = t.house;
+    // Empty hands or not, in the order it happens; nothing flies out of empty ones.
+    { const no = Explore.bare(t.v); if (clock > 0.2 && no !== hands[hands.length - 1]) hands.push(no); if (Math.round(clock * 30) % 60 === 0) e.useSkill(d.heroes[0], s.players.indexOf(d.heroes[0]), {}); assert.equal(rolls, 0, 'somebody has a skill in part ' + part); if (no) assert.ok(!s.bullets.some(b => d.heroes.includes(s.players[b.owner])), 'a shot out of empty hands in part ' + part); }
     for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; words += l.text.split(/\s+/).length; seen.set(l.text, l.who); if (!quiet) log('      ' + l.who + (l.pic ? ' [' + l.pic + ']' : '') + ': ' + l.text + (l.options ? '  {' + l.options.map(o => o.t).join(' | ') + '}' : '')); }
     for (const q of t.v.pops) if (q.n > n) { n = q.n; words += q.text.split(/\s+/).length; seen.set(q.text, 'pop'); if (!quiet) log('      (' + q.text + ')'); }
     if (t.v.goal !== last) { last = t.v.goal; if (!quiet) log(Math.round(clock) + 's ▸ ' + last + ' — ' + t.v.why); }
@@ -39,7 +43,7 @@ function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip 
     if (stop && stop(t, h, clock)) break;
   }
   if (!stop) assert.deepEqual(t.v.acts, [], 'hands still held at the end of part ' + part);
-  return {e, t, d, clock, words, seen, deeds};
+  return {e, t, d, clock, words, seen, deeds, hands};
 }
 // Every place where one may stop and come back: the bag as it is written then, and the rest of the part from there.
 function cuts(part, crew) {
@@ -59,6 +63,7 @@ if (require.main === module) {
     for (const crew of [['red', 'green'], ['green', 'red']]) for (const lean of [0, 1, 2]) {
       const r = play(part, {crew, lean, quiet: lean > 0 || crew[0] === 'green'}); through(r, part, crew[0] + ' ' + lean);
       // (part 2, what is done about Chị Hạnh: the machine picks that one itself)
+      assert.deepEqual(r.hands, {1: [true], 2: [true, false], 3: [false, true, false, true]}[part], 'part ' + part + ': what is in the hands');
       const did = {1: [['niu', 'cam', 'cao'], ['cao'], ['cao']], 2: [[], [], ['nam']], 3: [[], [], []]}[part][lean]; for (const k of did) assert.ok(k in r.deeds, 'part ' + part + ', ' + crew[0] + ', answer ' + lean + ': nobody is seen doing "' + k + '", only ' + JSON.stringify(r.deeds)); if (part === 1 && !lean) assert.ok(r.deeds.niu > 40, 'took hold of the coat without running up: ' + r.deeds.niu);
       ok('part ' + part + ', ' + crew[0] + ' leads, answer ' + lean + ': ' + Math.round(r.clock) + ' s, ' + r.words + ' words, hands ' + (Object.keys(r.deeds).join() || '-') + ', clues ' + (r.t.v.known || r.t.known || '') + ', ' + JSON.stringify({...r.t.bag, x: ''}).replace(/"m_\w+":1,?/g, ''));
     }

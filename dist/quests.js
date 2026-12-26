@@ -50,17 +50,18 @@
       todo: ['Dọn từng phòng, tìm trùm của tầng', 'Nhặt trang nhật ký', 'Tự quyết dừng ở tầng nào']},
     // A job in several parts (saga.js). The card is a lie, and stays one until somebody has brought the truth home: then `name` and `truth` show.
     // seats: how many go, whoever is missing is found on the way. parts: the kind and the land of every part;
+    // bare: nobody has a weapon there, nor a skill, until the script says something was found (tale.js: v.bare; explore.js: bare).
     // at: where one is then, soFar: what has happened up to there, for somebody who comes back to it (the gate, the notebook).
     {id: 'dao', kind: 'trek', rank: 'B', truth: 'X', seats: 4, star: 1, land: 'nhakhach', title: 'Kỳ Nghỉ Mát Miễn Phí', name: 'Chuyến Bay Không Khứ Hồi', from: 'Hãng Bay Mây Lành', type: 'Du lịch', time: '10–15 phút', long: '2–3 tiếng', face: ['f', 'phicong'], known: ['f', 'sao'],
       say: 'Việc nhẹ nhất tuần: ngủ khách sạn một đêm, ghi phiếu góp ý, rồi theo máy bay dã ngoại trông chừng hành khách.', text: 'Ghi phiếu góp ý về khách sạn, rồi tham gia chuyến bay dã ngoại và bảo vệ an toàn cho hành khách. Hãng bay bao ăn ở. Đi mấy người, mở phong bì ra đúng bấy nhiêu vé.', 
       todo: ['Ghi phiếu góp ý về khách sạn', 'Lên chuyến bay dã ngoại', 'Bảo vệ an toàn cho hành khách'],
       truths: ['Đi được rồi, sao sáng ra vẫn ở phòng số 4?', 'Ai trám lại lỗ bấm trên vé mỗi đêm?', 'Hai mươi người đó giờ ở đâu?'],
       parts: [
-        {kind: 'trek', land: 'nhakhach', part: 'Phòng Số 4', at: 'trong phòng số 4', 
+        {kind: 'trek', land: 'nhakhach', bare: 1, part: 'Phòng Số 4', at: 'trong phòng số 4', 
           soFar: 'Bạn nhận việc ghi phiếu góp ý về khách sạn, rồi theo chuyến bay dã ngoại bảo vệ hành khách. Bước qua cổng thì tỉnh dậy trong phòng số 4.'},
-        {kind: 'trek', land: 'maybay', part: 'Chuyến 07', at: 'trên chuyến bay 07', 
+        {kind: 'trek', land: 'maybay', bare: 1, part: 'Chuyến 07', at: 'trên chuyến bay 07', 
           soFar: 'Khách sạn không có lối ra, ngoài cửa có người canh. Tờ nhiệm vụ hoá tím: nhiệm vụ là về được tới nhà. Cả đội ngủ mê rồi bị đưa đi trong đêm.'},
-        {kind: 'drop', land: 'dao', part: 'Bốn Chỗ', at: 'trên đảo', 
+        {kind: 'drop', land: 'dao', bare: 1, part: 'Bốn Chỗ', at: 'trên đảo', 
           soFar: 'Máy bay không có người lái. Cái thùng trong khoang hàng ngày nào cũng nổ lúc 18:06, vì có người muốn máy bay rơi. Cả đội mở cửa sau, nhảy dù xuống đảo.'},
         {kind: 'trek', land: 'thaploa', part: 'Tháp Loa', at: 'ở bến thuyền', 
           soFar: 'Loa trên đảo nói thuyền chỉ có bốn chỗ, nên năm đội bắn nhau để giành. Tiếng nói đó là băng thu sẵn. Cả đội đi theo dây loa tìm ra chỗ phát.'},
@@ -68,9 +69,9 @@
           soFar: 'Thuyền chạy năm chuyến, chở đủ hai mươi khách đi rồi. Cả đội bước qua cổng để về Hội, vậy mà lại tỉnh dậy ở phòng số 4, bảy giờ sáng ngày 7 tháng 7.'},
         {kind: 'trek', land: 'dao6', part: 'Hòn Đảo, Bảy Năm Sau', at: 'ngoài vách đá, bảy năm sau', 
           soFar: 'Người trám vé mỗi đêm là ông Lâm, cơ trưởng chuyến 07. Ông giữ hai mươi người trong một ngày vì tin rằng họ đã chết. Dưới phòng số 6 có đường hầm, dẫn ra hòn đảo bảy năm sau.'},
-        {kind: 'trek', land: 'sang', part: 'Buổi Sáng Cuối Cùng', at: 'trong khách sạn, sáng ngày 7 tháng 7', 
+        {kind: 'trek', land: 'sang', bare: 1, part: 'Buổi Sáng Cuối Cùng', at: 'trong khách sạn, sáng ngày 7 tháng 7', 
           soFar: 'Hai mươi người vẫn còn sống. Họ kẹt lại vì chuyến 07 chưa bao giờ hạ cánh. Ông Lâm chịu lái lại chuyến đó. Trước hết phải gọi mọi người dậy và nói cho họ biết sự thật.'},
-        {kind: 'trek', land: 'maybay', part: 'Hạ Cánh', at: 'trên chuyến 07, ông Lâm cầm lái', 
+        {kind: 'trek', land: 'maybay', bare: 1, part: 'Hạ Cánh', at: 'trên chuyến 07, ông Lâm cầm lái', 
           soFar: 'Khách đã nghe hết sự thật và tự bước lên máy bay. Ông Lâm ngồi vào ghế lái. Phải đẩy cái thùng xuống biển trước 18:06, rồi đưa chuyến 07 hạ cánh.'}]},
     {id: 'phu', kind: 'trek', rank: 'S', star: 3, land: 'phu', title: 'Món Nợ Không Trả Hết', from: 'Không ai dám nhận là người nhờ', type: 'Đột nhập', time: '6 phút', face: ['f', 'linh'],
       say: 'Việc này tôi chỉ dám đọc nhỏ thôi. Phủ Bá Hộ giữ một cuốn sổ nợ, người cả vùng này đều bị ghi tên trong đó.', text: 'Tường cao, lính cầm đèn đi tuần cả đêm. Vào bằng cửa sau, lấy cuốn sổ, ra trước khi trời sáng.', 

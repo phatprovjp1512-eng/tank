@@ -18,6 +18,7 @@
     linh: {name: 'Lính Gác', pic: ['f', 'linh'], color: '#ffd27a'}, doitruong: {name: 'Đội Trưởng Gác', pic: ['q', 'truong'], color: '#ff9a7a'}, baho: {name: 'Bá Hộ', pic: ['f', 'baho'], color: '#ffcf40'},
     rua: {name: 'Cụ Rùa', pic: ['q', 'rua'], color: '#9ff0c8'}, nhatky: {name: 'Trang Nhật Ký', pic: ['x', 'giay'], color: '#f6eccb'}, chedo: {name: 'Trùm', pic: ['q', 'vua'], color: '#ff9a7a'},
     phicong: {name: 'Phi Công', pic: ['f', 'phicong'], color: '#a8e4ff'}, doithu: {name: 'Người Lạ Trên Bộ Đàm', pic: ['f', 'phicong'], shade: true, color: '#ff9ad0'}, radio: {name: 'Loa Trên Đảo', pic: ['x', 'loa'], color: '#ff9a7a'},
+    ke: {name: 'Người Dẫn Truyện', pic: ['x', ''], color: '#e9d9a8', tells: true},   // no face, no place in the story: what can be seen and heard, and how time goes by
     toi: {name: 'Bạn', pic: ['h', ''], color: '#64f4ff'}, ban: {name: 'Bạn', pic: ['h', ''], color: '#9fdcff'}, bong: {name: 'Bóng Của Bạn', pic: ['h', ''], shade: true, color: '#c08bff'}, thu: {name: 'Mảnh Thư Tím', pic: ['x', 'thu'], color: '#d9b8ff'}, nho: {name: 'Mảnh Giấy Không Ký Tên', pic: ['x', 'giay'], color: '#f6eccb'}, thung: {name: 'Cái Thùng', pic: ['x', 'thung'], color: '#dcb277'}, bang: {name: 'Bảng Nhiệm Vụ', pic: ['x', 'giay'], color: '#d9b8ff'}, phonhi: {name: 'Phó Nhì Mắt Chột', pic: ['f', 'phonhi'], color: '#ff9a5a'}
   };
 
@@ -32,7 +33,7 @@
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.cast = null;        // who the heroes are, by hero, in a story that is about them (the opening): {red: 'anh', green: 'ut'}
       this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], naps: [], plates: null, title: '', extra: [], left: 0,
-        why: '', known: '', lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: '', acts: []};
+        why: '', known: '', bare: !!quest.bare || !!globalThis.Explore?.empty(quest.land, bag), lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: '', acts: []};
       this.whose = new WeakMap(); this.mouth = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
     }
@@ -73,7 +74,7 @@
     friend(k = 0) { const all = this.party.filter(p => p !== this.me && !p.away); return all.length ? all[(this.turnOf + k) % all.length] : null; }
     // ---- The clock. The engine calls this once a step, also while the world stands still.
     step(dt) {
-      this.dt = dt; this.clock += dt;
+      this.dt = dt; this.clock += dt; this.empty();
       // While a line is up only the one who says it goes on.
       const run = g => { this.now = g; const done = g.next().done; this.now = null; return done; };
       if (this.held) { if (run(this.holder)) { this.held = false; if (this.holder === this.main) this.main = null; this.side = this.side.filter(g => g !== this.holder); } this.house?.part(dt); }
@@ -89,6 +90,11 @@
       this.stepFolk(dt); this.reach(dt);
     }
     also(gen) { this.side.push(gen); }
+    // Nobody shoots with empty hands (explore.js: bare). Once there is something in them, the machine's heroes need not let go first.
+    empty() {
+      const w = this.e.waitRelease, now = !!globalThis.Explore?.bare(this.v); if (!w || !now && !this.wasBare) return; this.wasBare = now;
+      for (const p of this.party) { const i = this.s.players.indexOf(p); if (now) { w[i] = true; p.charge = 0; } else if (p.bot) w[i] = false; }
+    }
     get me() { return this.s.players.find(p => !p.bot && p.team !== 'mob') || this.s.players[0]; }
     heroes() { return this.d ? this.d.heroes : [this.me]; }
     // Everybody who plays, by number: friends in the same room read and choose together.
@@ -281,7 +287,7 @@
         if (g < Math.max(6, pace * dt)) { if (f.to) { f.x = to.x; f.y = to.y; } f.to = null; f.act = 'dung'; continue; }
         let a = Math.atan2(to.y - f.y, to.x - f.x);
         if (this.d?.way && !f.wing) a = this.d.way(f.legs ??= {p: f, r: 12, wayTime: 0}, to);
-        else if (!this.d && !f.wing && g > 90) { const l = f.legs ??= {t: 0, q: null}; if ((l.t -= dt) <= 0) { l.t = 0.4; l.q = globalThis.Engine.kit.waypoint(this.e, f, to); } if (l.q) a = Math.atan2(l.q.y - f.y, l.q.x - f.x); }   // Chạy Bo: the ways between the houses
+        else if (!this.d && !f.wing && !f.straight && g > 90) { const l = f.legs ??= {t: 0, q: null}; if ((l.t -= dt) <= 0) { l.t = 0.4; l.q = globalThis.Engine.kit.waypoint(this.e, f, to); } if (l.q) a = Math.atan2(l.q.y - f.y, l.q.x - f.x); }   // Chạy Bo: the ways between the houses
         f.x += Math.cos(a) * pace * dt; f.y += Math.sin(a) * pace * dt; f.a = a; f.act = 'di';
       }
     }
@@ -297,6 +303,8 @@
   }
   // Every script by quest id; the files of the trips add theirs.
   const SCRIPTS = {};
+  // A scene in the hall itself, between two trips (app.js: welcome). It is over when its script has come to its end.
+  function scene(engine, id, past = {}) { engine.tale = new Tale(engine, {id}, SCRIPTS[id], {}, past); engine.state.tale.quest = id; return engine.tale; }
   // What the story calls somebody who plays: the name they have given themselves; a name the game has made up for a guest is none.
   const OWN = {red: 'Nam', green: 'An'}, called = p => /^(Tân binh|Tay lái|Người chơi)( |$)/.test(p.name) || !p.name ? OWN[p.tankId] || p.name : p.name;
   // A story in parts has one script a part: SCRIPTS[id + '1'], '2' … (saga.js). part counts from 0.
@@ -308,5 +316,5 @@
     if (engine.dungeon) engine.dungeon.t = engine.tale;
     return engine.tale;
   }
-  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, within, called, OWN, so, So, GRACE: 7, PATIENCE: 14});
+  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, scene, within, called, OWN, so, So, GRACE: 7, PATIENCE: 14});
 })();

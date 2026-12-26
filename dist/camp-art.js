@@ -234,13 +234,16 @@ Object.assign(Arena.prototype, {
         if (name === 'bepnau' && !cold) { this.campFlame(x - 2, y - 4, 30, 15, t, 3); this.campSteam(x - 2, y - 74, t); }
         if (name === 'loren' && !cold) this.campFlame(x - 5, y - 12, 42, 26, t, 7);
         if (name === 'cua') { const R = Quests.RANKS[Quests.get(j.quest)?.rank], have = 1 + (this.inn.crew || []).filter(q => q.there && !q.back).length; this.campPortal(x, y - 74, t, !!R, R?.gate, R ? Math.min(1, have / R.need) : 1); if (R && !pick && spot?.id !== 'cua') this.campCount(x, y - 36, have, R, t); }
-        if (name === 'banle') this.campDesk(x, y, t);
+        if (name === 'banle') { this.campDesk(x, y, t); if (s.tale?.sung) this.campGuns(x, y); }
         if (name === 'ke') this.campShelf(x, y, t);
         if (name === 'bang') this.campPosters(x, y);
         if (name === 'viec') this.campJobs(x, y);
         if (name === 'ca') this.campBubbles(x, y, t);
       }]);
     }
+    // Somebody new comes in (wharf.js: S.don): everybody stops and looks. Whoever comes along with them has no corner here yet.
+    const stare = !!s.tale, also = id => stare && (s.tale.folk.some(f => f.kind === id) || s.players[me].tankId === id);
+    for (const f of s.tale?.folk || []) if (!f.hide) list.push([f.y + 12, () => this.trekFolk(f, t, s.players[me])]);
     // The people.
     for (const id of ['chu', 'bep', 'tho', 'thu', 'khach']) {
       if (id !== 'chu' && (id === 'khach' ? !C.guest(j) : !home(id))) continue;
@@ -248,7 +251,7 @@ Object.assign(Arena.prototype, {
       if (!inView(x, y, 90)) continue;
       list.push([y, () => {
         const top = this.drawFolk(id, x, y, t + x, party ? 'vui' : '', meP && meP.x < x - 6 && id !== 'tho') || 44;
-        if (C.waiting(j, id) && !(this.inn.talk?.who === id)) this.campMark(x, y - top - 14, t);
+        if (C.waiting(j, id) && !stare && !(this.inn.talk?.who === id)) this.campMark(x, y - top - 14, t);
       }]);
     }
     this.campGuests(j, t, list, inView, s.players[me]);
@@ -257,9 +260,9 @@ Object.assign(Arena.prototype, {
     const meP = s.players[me];
     for (const id of C.HEROES) {
       const p = C.JOBS[id];
-      if (id === this.inn.hero || !inView(p.x, p.y, 110) || this.inn.crew?.some(q => q.id === id)) continue;
+      if (id === this.inn.hero || also(id) || !inView(p.x, p.y, 110) || this.inn.crew?.some(q => q.id === id)) continue;
       const on = pick ? pick.on === id || pick.hover === id : spot?.id === 'ban' && spot.hero === id;
-      list.push([p.y, () => { if (pick) this.campRingOn(p, t, on, pick.on); this.campWorker(id, p, t, dt, on && (pick ? {x: p.x, y: p.y + 40} : meP), party, pick?.on === id ? pick.since += dt : 0); }]);
+      list.push([p.y, () => { if (pick) this.campRingOn(p, t, on, pick.on); this.campWorker(id, p, t, dt, stare ? meP : on && (pick ? {x: p.x, y: p.y + 40} : meP), party, pick?.on === id ? pick.since += dt : 0); }]);
     }
     for (const q of this.inn.crew || []) if (inView(q.x, q.y, 110)) list.push([q.y, () => { if (spot?.crew && spot.hero === q.id) this.campRingOn(q, t, true, true); this.campMate(q, t, meP, party); }]);
     s.players.forEach((p, i) => {
@@ -525,7 +528,7 @@ Object.assign(Arena.prototype, {
     if (!this.pad && this.goalsAt > .04) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
     if (spot) {
       // Things have their name above them, people below your own feet: a face is never covered.
-      const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id], [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 150, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
+      const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id] || s.tale, [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 150, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
       const rank = hero ? Journey.rank(j, hero).name + ' · ' + C.JOBS[hero].job : '', line = (touch ? '' : '[E] ') + spot.act, wide = this.campWidth(name, 15), w = Math.max(wide, this.campWidth(line, 12), this.campWidth(rank, 11)) + 22, h = hero ? 54 : 40, x0 = clamp(Math.round(x - w / 2), 6, W - 6 - w), y0 = clamp(person ? y : y - h, 8, H - h - 6);
       c.fillStyle = 'rgba(20, 16, 29, .84)'; c.fillRect(x0, y0, w, h); c.fillStyle = '#ffcf40'; c.fillRect(x0, y0, w, 2);
       this.outlined(name, x0 + w / 2, y0 + 18, '#fff0c8', 15);
@@ -588,6 +591,8 @@ Object.assign(Arena.prototype, {
     b(INK, -57, -64, 14, 20); b('#ffb84a', -55, -60, 10, 13); b('#fff2c0', -53, -58, 5, 8); b(INK, -53, -68, 6, 5); if (!this.reduced && Math.sin(t * 11) > .4) b('#ffffff', -52, -56, 3, 4);
     for (let k = 0; k < Math.min(3, G.shards?.length || 0); k++) { b(INK, -40 + k * 3, -47 + k, 9, 8); b('#b07cff', -39 + k * 3, -46 + k, 7, 6); b('#ead6ff', -39 + k * 3, -46 + k, 7, 1); }
   },
+  // The two guns of the opening on the desk, before they are handed over.
+  campGuns(x, y) { const c = this.ctx; for (const [k, tone, lit, dark] of [[0, '#c8443c', '#f08a70', '#7c2430'], [1, '#4f9a4a', '#8ed07a', '#2c5c3c']]) { const b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + 2 + k * 5 + a), Math.round(y - 60 + k * 10 + d), w, h); }; b(INK, -2, -2, 30, 9); b(INK, 0, 4, 10, 10); b('#39414f', 0, 0, 26, 5); b('#8794a8', 0, 0, 26, 2); b(tone, 2, 4, 6, 8); b(lit, 2, 4, 2, 7); b(dark, 7, 5, 1, 7); b(tone, 10, 0, 8, 4); b(lit, 10, 0, 8, 1); } },
   // One small thing of every trip you have finished.
   campShelf(x, y, t) {
     const c = this.ctx, ways = this.inn.j.guild?.ways || {}, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); };
@@ -607,7 +612,7 @@ Object.assign(Arena.prototype, {
     const c = this.ctx, ways = j.guild?.ways || {}, P = globalThis.TrekArt?.person, stand = (x, y, f, S = C.TALL) => { if (inView(x, y, 90)) list.push([y, () => { c.fillStyle = 'rgba(8, 6, 16, .36)'; c.beginPath(); c.ellipse(x, y, 17 * (f.scale || 1), 6 * (f.scale || 1), 0, 0, TAU); c.fill(); c.save(); c.translate(x, y); c.scale(S, S); P?.(c, f, t + x); c.restore(); }]); };
     const [mx, my] = C.FOLK.man, says = this.inn.talk?.who === 'man', near = meP?.alive && !this.inn.pick && Math.hypot(meP.x - mx, meP.y - my) < 150;
     stand(mx, my, {sheet: 'f', kind: 'man', act: this.inn.cheer > 0 || says && Math.sin(t * 2.6) > -.2 ? 'vui' : near ? 'dung' : Math.sin(t * .5) > -.3 ? 'lam' : 'dung', a: near && meP.x < mx - 20 ? Math.PI : 0});
-    if (!j.quest && !says && !this.inn.pick) list.push([my + 1, () => this.campMark(mx, my - 74, t)]);
+    if (!j.quest && !says && !this.inn.pick && !this.s?.tale) list.push([my + 1, () => this.campMark(mx, my - 74, t)]);
     if (ways.guong === 'dem') stand(mx - 50, my + 6, {sheet: 'f', kind: 'man', shade: true, act: 'dung', a: 0});
     if (ways.nhot === 'giu') { const k = (t * .16) % 1, a = k * TAU, x = 650 + Math.cos(a) * 34, y = 360 + Math.sin(a) * 14; stand(x, y - Math.abs(Math.sin(t * 5)) * 9, {sheet: 't', kind: 'nhotcon', act: 'di', a: Math.sin(a) > 0 ? Math.PI : 0}, 1.2); }
   },

@@ -110,6 +110,7 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Chú Bảy (`bay`) | tôi – bạn | Thợ máy: nói bằng thứ tự việc phải làm, dầu trước rồi nước | Kể lể |
 | Tín, Thu (`nhabao`), Phát, Quý | tôi – bạn | Mỗi người một nghề, nói gì cũng dính nghề: hợp đồng, câu hỏi, tấm ảnh, chai dầu | Nói giống nhau |
 | Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |
+| Người Dẫn Truyện (`ke`) | không xưng; gọi người chơi là “bạn”, cả đội là “cả nhóm”; ở mở đầu gọi “hai anh em”, “Anh Hai”, “Út” | Ở ngoài câu chuyện. Chỉ kể thứ ai cũng thấy, cũng nghe được, thời gian trôi, và người không nói được thì đang làm gì. Câu bình thường, đủ chủ ngữ | Đoán, giải thích ý nghĩa, kể cảm xúc giùm, mách phải làm gì, nói “mình” |
 | Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
 | Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
 | Anh Hai (`anh`; người chơi vai này thì ô tên là tên họ đặt) | anh – em, gọi "Út"; với người lạ: tôi, tụi em | Hai mươi tuổi, ít nói, lo xa, chuyện khó thì giấu rồi nói sau | Lên giọng dạy đời |
@@ -130,6 +131,8 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Khách Áo Xám (`xam`) | tôi – hai người | Lịch sự, giục ký | |
 | Dì Ba Cháo (`dichao`) | dì – con | Chuyện gì cũng quay về bữa ăn | |
 | Vong Âm, Tiếng Gọi Bên Kia Sông (`tiengden`) | theo đúng người đang gọi | Câu người nhà nói ở cửa, trong bếp | Câu bí hiểm |
+
+**Câu nào của ai: người dẫn hay nhân vật?** Chủ dự án: “ở một số câu nên có người dẫn truyện”. Câu chỉ tả cảnh, tả việc người khác đang làm, hay báo thời gian trôi qua thì giao cho `ke`. Câu có phản ứng, thắc mắc, đoán, rủ nhau làm gì thì để nhân vật nói. Đang đánh nhau, đang bị đuổi thì không có người dẫn (chen vào là mất nhịp). Hai câu người dẫn không đứng liền nhau; cả cảnh khoảng một, hai câu là vừa.
 
 Thêm nhân vật: thêm một dòng ở đây **trước** khi viết câu đầu tiên. Không tả được người đó khác những người trên chỗ nào thì chưa cần người đó.
 

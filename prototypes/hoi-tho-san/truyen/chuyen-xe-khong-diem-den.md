@@ -88,6 +88,8 @@ Trên xe chưa ai quen ai nên ô tên của người lạ nào cũng là “Hà
 - **Vì sao phải xuống.** Trong bệnh viện có tiếng gọi của người nhà từng người.
 - **Vì sao không ngồi yên ở sảnh tới sáng.** Đèn tắt lâu thì nó vào tới sảnh. Hai anh em có súng nên đi bật lại đèn.
 - **Vì sao tới đây mới có súng.** Đi tàu về quê giỗ thì không ai đem súng. Hai cây trong tủ đồ gửi ở quầy tiếp nhận là của ba má gửi lại, thẻ ghi “Người trực đêm giữ”. Người chơi tự tìm ra, sớm thì lúc đang coi quanh sảnh, trễ thì lúc cửa sảnh đang bị đẩy.
+- **Vì sao tới bến thì phải nộp súng.** Luật của bến: không ai được cầm vũ khí. Cô Ký Lục giữ hai cây ở quầy, trả lại lúc sương tràn vào bến, tan sương thì phải cất đi. Cô Mận đem về Hội trước, nên hai anh em bước qua cổng cũng bằng tay không.
+- **Vì sao vào Hội rồi mới có chiêu.** Vũ khí nhớ tay của người cầm nó trước. Ai có tên trong sổ của Hội mà cầm vũ khí lên thì tay chân tự làm theo. Người cầm trước hai cây này là ba. Lần đầu Hiệp Sĩ Khiên cầm khiên, cái khiên kéo té luôn.
 - **Vì sao phải lo giường 09.** Phiếu gửi đồ ghi: “Nhận ở phòng bệnh lớn, lúc không còn ai gọi.” Giường 09 gọi suốt chín đêm.
 - **Vì sao Hội chọn họ.** Phiếu “Giường số 09, có đứa nhỏ kêu” nằm trên bàn Cô Mận chín đêm (Chị Đắp Mền nhờ ghi), chưa ai nhận. Hai người chưa biết Hội là gì đã làm xong việc đó.
 - **Vì sao Cô Mận có mặt ở bến.** Hết mực ba ngày, không ghi được ai ra ai vào nên phải đóng cổng. Nghe có người trả lời ngọn đèn thứ sáu, cô mở cổng ra coi.
@@ -95,7 +97,7 @@ Trên xe chưa ai quen ai nên ô tên của người lạ nào cũng là “Hà
 
 ## 6. Từng phần
 
-**Phần 1.** Tàu đêm về quê giỗ ba má, khoang hai giường nằm. Trong ba lô có tấm ảnh cả nhà ở quầy bắn bong bóng, trên bàn là hai cây súng của ba. Chợp mắt. Có tiếng gọi ngoài hành lang: ở toa cuối có bóng một người phụ nữ giơ tay gọi hai anh em, dụi mắt thì không còn ai. Ngủ lại. Tỉnh dậy trên xe. Hỏi từng người, tìm ra điểm chung: tối nay ai cũng vừa có người gọi mà không trả lời. Ông Đeo Cà Vạt xuống xe. Cột điện, rồi gương mặt ông ngay sát kính. Có người đòi mở cửa sổ la cứu, tay áp vào kính từ bên ngoài, Chị Đắp Mền cản lại: **không ai đánh gì trên xe**. Xe dừng, bảng tự lật, mọi người nói tên.
+**Phần 1.** Tàu đêm về quê giỗ ba má, khoang hai giường nằm. Trong ba lô có tấm ảnh cả nhà ở quầy bắn bong bóng. Chợp mắt. Có tiếng gọi ngoài hành lang: ở toa cuối có bóng một người phụ nữ giơ tay gọi hai anh em, dụi mắt thì không còn ai. Ngủ lại. Tỉnh dậy trên xe. Hỏi từng người, tìm ra điểm chung: tối nay ai cũng vừa có người gọi mà không trả lời. Ông Đeo Cà Vạt xuống xe. Cột điện, rồi gương mặt ông ngay sát kính. Có người đòi mở cửa sổ la cứu, tay áp vào kính từ bên ngoài, Chị Đắp Mền cản lại: **không ai đánh gì trên xe**. Xe dừng, bảng tự lật, mọi người nói tên.
 
 **Phần 2** (từ 1 giờ tới 6 giờ sáng).
 
@@ -111,6 +113,8 @@ Trên xe chưa ai quen ai nên ô tên của người lạ nào cũng là “Hà
 10. Sáu giờ. Lời nhắn của má. Bóc tờ giấy trên bảng nội quy.
 
 **Phần 3.** Trời gần sáng, xe qua cổng tới bến. Đậu nhận ra cái mền, Chị Đắp Mền nhớ lại mình đi tìm ai. Cô Ký Lục giải thích luật. Năm ngọn đèn: gió thổi mất tên, chỉ nghe được câu nói, phải biết câu nào là của ai (đã hỏi chuyện họ ở phần 1). Không có đèn nào cho hai anh em. Ba sạp: Trấn Môn Đường từ chối, Sương Thương Hội đòi mua lời nhắn của má, Khách Áo Xám mời ký giấy vay. Ngọn đèn thứ sáu sáng lên, cả chợ đóng cửa trốn. Hai anh em ra trả lời: đó là vợ của Ông Đeo Cà Vạt. Cổng Hội mở. Cô Mận. Sổ của ba má: “Cầu Số 9” chưa có dấu xong.
+
+**Vào Hội** (`S.don` trong `dist/wharf.js`, chỉ người chơi xong phần mở đầu mới gặp, một lần). Căn phòng ấm, ai cũng ngừng tay nhìn: “Lại có người mới à?”, “Lâu rồi mới có người mới sống sót qua được Dạ Vọng Y Viện đấy.” Thợ săn nào ở đây cũng từng lên chuyến xe đó, mỗi người một đêm khác nhau. Cô Mận để hai cây súng trên bàn. Vừa cầm lên thì chân tự lăn né. Bà Hai nhớ hai cây súng: ba của hai anh em gọt báng súng ở bàn bếp của bà. Bà cũng không biết ba má giờ ở đâu (vẫn là câu để ngỏ).
 
 Kết `that`: nói thật với người vợ. Kết `cho`: im lặng hoặc nói dối trước, đám Vong Âm quay lại, rồi mới nói thật.
 

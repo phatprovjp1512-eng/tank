@@ -61,7 +61,12 @@
   const deep = v => !!(v.run || v.doc || v.get || v.say || v.ask || v.set || v.tell || v.clock);
   // Do the heroes of this story go with empty hands just now? Asked by the rules and by every picture of a hero, also at a guest's.
   let bareF = null, bareId = '', bareIs = false;
-  const bare = v => { const x = v?.x, H = x && HOUSES[x.id]; if (!H || H.bare === undefined) return false; if (bareF !== x.f || bareId !== x.id) { bareF = x.f; bareId = x.id; bareIs = holds(new Set(String(x.f || '').split(',')), H.bare); } return bareIs; };
+  // A whole part can go that way (quests.js: a part with `bare`, tale.js: v.bare), a house can say when (`bare` of the house: words of its own).
+  const bare = v => { if (v?.bare) return true; const x = v?.x, H = x && HOUSES[x.id]; if (!H || H.bare === undefined) return false; if (bareF !== x.f || bareId !== x.id) { bareF = x.f; bareId = x.id; bareIs = holds(new Set(String(x.f || '').split(',')), H.bare); } return bareIs; };
+  // The same before the house stands (the first seconds of a part): what the bag of the story says about it.
+  const empty = (land, bag) => { const H = HOUSES[land]; return !!H && H.bare !== undefined && holds(new Set(String(bag?.x || '').split(',')), H.bare); };
+  // And nobody has a skill who has nothing in the hands, or who has not come to the guild yet (the opening): there is no Q at all then.
+  const unskilled = v => !!v && (bare(v) || !!globalThis.Quests?.get(v.quest)?.opening);
   // The board of a house: floors, and what one walks round.
   function board(id, theme) {
     const H = HOUSES[id], b = new Places.Board();
@@ -82,7 +87,8 @@
     constructor(t, d, id) {
       Object.assign(this, {t, d, id, H: HOUSES[id], now: 0, lock: '', busy: 0, keys: [], tucked: new Map(), past: new Map(), came: null, warn: 0, key: '', calm: 0, stay: 0, stuck: 0});
       this.f = new Set(String(t.bag.x || '').split(',').filter(Boolean));
-      t.house = this; this.x = t.v.x = {id, now: 0, f: '', lock: '', g: 0, gr: ''}; d.s.dg.flags = 3;
+      t.house = this; if (this.H.bare !== undefined) t.v.bare = false; this.x = t.v.x = {id, now: 0, f: '', lock: '', g: 0, gr: ''};   // from here on the house says who has something in the hands
+      d.s.dg.flags = 3;
       const step = d.step; d.step = (dt, keys) => { this.keys = keys || []; step.call(d, dt, keys); };
       const fall = d.onWipe; d.onWipe = () => { this.fell = true; fall?.(); };
       const follow = d.follow; d.follow = (p, i, h) => this.walkOn(p, i, h, follow);
@@ -135,7 +141,10 @@
         for (const D of r.doors) {
           const s = D.A.room === r.id ? 'A' : 'B', E = D[s], [dx, dy] = DIR[E.dir]; if (!opened(D, this.f, this.now)) continue;
           const side = dx ? Math.abs(p.y - E.y) : Math.abs(p.x - E.x), deep = dx ? (p.x - E.x) * dx : (p.y - E.y) * dy;
-          if (side < 34 && deep > -13 && (bot ? this.aim?.D === D : vx * dx + vy * dy > 0.35)) { this.go(p, D, s); return; }
+          if (side < 34 && deep > -13 && (bot ? this.aim?.D === D : vx * dx + vy * dy > 0.35)) {
+            const no = this.H.hold?.call(this, D, r.id); if (no) { this.past.set(p, this.t.clock + 1.6); this.t.pop(p, no); return; }   // open, and yet nobody dares go through
+            this.go(p, D, s); return;
+          }
         }
       });
     }
@@ -268,12 +277,6 @@
     // Something was loud: he comes sooner.
     noise(secs = 5) { if (this.rest !== undefined) this.rest = Math.min(this.rest, secs); this.stay = 0; }
 
-    // Nobody shoots with empty hands. Once they have something in them, the machine's heroes need not let go first.
-    empty() {
-      const w = this.d.e.waitRelease, now = bare(this.t.v); if (!now && !this.wasBare) return; this.wasBare = now;
-      for (const p of this.d.heroes) { const i = this.t.s.players.indexOf(p); if (now) { w[i] = true; p.charge = 0; } else if (p.bot) w[i] = false; }
-    }
-
     // ---- Every tick
     scenes() {
       if (this.busy || this.lock) return; const rooms = this.people().map(p => this.room(p));
@@ -282,7 +285,7 @@
     *play(S) { const ok = yield* S.run.call(this, this.t, this); this.busy--; this.own = false;   // own: the scene says itself what there is to do
       if (ok !== false) this.set('e_' + S.id); }
     step(dt) {
-      const t = this.t; this.stay = Math.max(0, this.stay - dt); this.empty();
+      const t = this.t; this.stay = Math.max(0, this.stay - dt);
       for (const [p, q] of this.tucked) { p.x = q.sx; p.y = q.sy; p.fire = false; }
       this.walls(); this.doors(); this.along(); const k = this.room(); if (k && !this.f.has('r_' + k)) this.set('r_' + k);
       this.scenes(); this.spots();
@@ -332,5 +335,5 @@
     for (let t = 0; ; t += this.dt) { if (this.auto && t > 0.05) break; if (this.settled(this.dt)) break; yield; }
     const k = this.auto ? this.slip && Math.random() < this.slip ? 708 : 1 + right : this.choice(); this.v.ask = null; this.held = false; this.free(); return k - 1;
   };
-  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, view, live, opened, holds, bare, roomAt, DIR};
+  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, view, live, opened, holds, bare, empty, unskilled, roomAt, DIR};
 })();

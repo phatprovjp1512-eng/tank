@@ -42,11 +42,28 @@ for (const id of Object.keys(Explore.HOUSES)) {
   if (Object.values(H.rooms).some(r => r.things.some(q => q.hide))) { // Hidden is hidden: no shot, no skill, whoever one plays. Out again, both work.
     for (const tankId of ['red', 'hunter', 'engineer', 'knight', 'blade', 'puppeteer', 'chakram']) {
       const {e, t, h, P} = ready(4), s = e.state, p = P[0], q = Object.values(H.rooms).flatMap(r => r.things).find(q => q.hide); p.tankId = tankId; p.ammo = Engine.WEAPONS?.[tankId]?.mag ?? p.ammo; h.rest = 1e9; h.now = q.n && !q.d ? 1 : 0; h.put(p, q.sx, q.sy); e.step(1 / 60, []);
+      if (!Explore.HOUSES[id].bare) t.v.bare = false; h.set('cosung', 'laysung');   // what one can do once there is something in the hands
       const press = k => [{fire: k % 20 < 14, skill: k % 30 < 5, angle: 1}], busy = () => s.bullets.length + s.missiles.length + s.spears.length + s.rings.length + (p.dash || p.air || p.skillTime > 0 || p.cooldown > 0 ? 1 : 0);
       h.tuck(p, q); for (let k = 0; k < 90; k++) { e.step(1 / 60, k < 3 ? [] : press(k)); assert.ok(h.tucked.has(p) && !busy(), tankId + ' does something out of ' + q.id); }
       h.tuck(p, q); let did = 0; for (let k = 0; k < 400 && !did; k++) { e.step(1 / 60, press(k)); did += busy() ? 1 : 0; } assert.ok(did, tankId + ' does nothing any more after ' + q.id);
     }
     ok(id + ': nobody shoots or jumps out of a hiding place');
+  }
+  { // Empty hands: nobody shoots and nobody has a skill, whoever one plays, until something was found in this very place.
+    const armed = !Quests.at('dao', part).bare && !H.bare; let n = 0;
+    for (const tankId of ['red', 'green', 'hunter', 'engineer', 'knight', 'blade', 'puppeteer', 'chakram']) {
+      const {e, h, P} = ready(4), s = e.state, p = P[0]; p.tankId = tankId; h.rest = 1e9; assert.equal(Explore.bare(s.tale), !armed, id + ': bare');
+      let did = 0; for (let k = 0; k < 200; k++) { e.step(1 / 60, k < 3 ? [] : [{fire: k % 20 < 14, skill: k % 30 < 5, angle: 1}]); did += s.bullets.length + s.missiles.length + s.spears.length + s.rings.length + (p.dash || p.air || p.skillTime > 0 ? 1 : 0); }
+      assert.equal(did > 0, armed, tankId + (armed ? ' has nothing to fight with in ' : ' fights with empty hands in ') + id); n++;
+    }
+    ok(id + ': ' + n + ' heroes ' + (armed ? 'carry what they brought' : 'go with empty hands'));
+  }
+  if (id === 'khachsan') { // Seven years later: out of the staff room only with something in the hands; the locker has it, once.
+    const {e, t, h, P} = ready(4); h.set('i_the2', 'lop1'); h.now = 1; h.gather('nv', 4.5, 3); h.write(); const walk = (D, n = 60) => { const E = D.A.room === 'nv' ? D.A : D.B, [dx, dy] = Explore.DIR[E.dir]; h.put(P[0], E.x, E.y); h.past.clear(); for (let k = 0; k < n; k++) e.step(1 / 60, [{moveA: Math.atan2(dy, dx)}]); return h.room(P[0]); };
+    h.f.add('c_cnv'); const doors = H.rooms.nv.doors; for (const D of doors) assert.equal(walk(D), 'nv', 'out of door ' + D.id + ' with empty hands');
+    const q = H.ids.tugiu, o = Explore.view(q, h.f, 1); assert.ok(o?.run && !Explore.view(q, h.f, 0), 'the locker stands there seven years later, and only then'); t.auto = true; h.busy++; const g = o.run(t, h, P[0]); t.also((function* () { yield* g; h.busy--; })()); for (let k = 0; k < 1200 && (h.busy || t.held); k++) e.step(1 / 60, []);
+    assert.ok(h.has('cosung') && !Explore.bare(e.state.tale), 'armed out of the locker'); for (const D of doors) if (!D.x) { h.gather('nv', 4.5, 3); assert.notEqual(walk(D, 40), 'nv', 'door ' + D.id + ' stays shut with weapons'); }
+    ok('khachsan: seven years later nobody leaves the staff room before the locker is open');
   }
   // Any order. Each party shuffles the list of what there is to do, tries whatever it can walk to, and turns to something else
   // when that needs a thing it has not got. However it goes about it, there is always something left that leads on.

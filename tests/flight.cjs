@@ -13,15 +13,18 @@ function play(part, bag, each = () => {}, {most = 900, lean, size = 4, past} = {
   seed = 77 + part; const q = Quests.at('dao', part), drop = q.kind === 'drop', ro = HE.slice(0, size).map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: drop ? 'hoi' : 'hero', color: k}));
   if (drop) for (let k = 0; k < 20 - size; k++) ro.push({name: 'B' + k, bot: true, tankId: HE[k % 4], team: 'd' + (1 + k % 4), color: k % 4});
   const e = new Engine(ro, 1, 0, drop ? {mode: 'royale', cols: 129, rows: 89, zone: true, roundTime: 600, target: 1, lobby: 0, drop: true, story: 'dao', learn: false} : {mode: 'explore', trip: {quest: 'dao', part, bag}, learn: false, target: 1});
-  const t = Tale.attach(e, 'dao', part, bag, past), s = e.state, said = []; let clock = 0, n = -1, bare = 0; t.auto = true; t.early = drop; if (lean !== undefined) t.lean = lean;
+  const t = Tale.attach(e, 'dao', part, bag, past), s = e.state, said = []; let clock = 0, n = -1, bare = 0; const hands = []; t.auto = true; t.early = drop; if (lean !== undefined) t.lean = lean;
   for (; s.phase !== 'end' && !t.v.onto && clock < most; clock += 1 / 30) {
     e.step(1 / 30, each(t, e, clock) || []);
     for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; said.push(l.text); }
     assert.ok(s.players.every(p => Number.isFinite(p.x + p.y)), 'somebody is nowhere');
+    // Nobody shoots or uses a skill with empty hands. hands: empty or not, in the order it happens.
+    { const no = Explore.bare(t.v), me = s.players[0]; if (clock > 0.2 && no !== hands[hands.length - 1]) hands.push(no); if (no) { if (Math.round(clock * 30) % 45 === 0) assert.ok(!e.useSkill(me, 0, {}), 'a skill with empty hands'); assert.ok(!s.bullets.some(b => s.players[b.owner]?.team === me.team), 'a shot out of empty hands'); } }
     // What to do never stands there alone: why comes with it.
     bare = t.v.goal && !t.v.goal.startsWith('Xong việc') && !t.v.why && !t.v.held && !t.v.lids ? bare + 1 : 0; assert.ok(bare < 45, 'part ' + (part + 1) + ': “' + t.v.goal + '” and nobody says what for');
   }
   assert.ok(clock < most, 'chapter ' + (part + 1) + ' never ends: ' + t.v.goal);
+  if ([0, 1, 2, 6, 7].includes(part)) assert.ok(hands[0] === true && hands.length <= (part === 2 ? 2 : 1), 'part ' + (part + 1) + ': a weapon nobody has found, ' + hands);   // only the crate on the island gives one
   return {t, e, v: t.v, s, clock, said, bag: Saga.clean(t.bag), heard: text => said.some(l => l.includes(text))};
 }
 const ok = name => console.log('ok   ' + name);
@@ -145,7 +148,7 @@ const inOrder = (r, name, ...lines) => { let at = -1; for (const l of lines) { c
   inOrder(play(0, {}), 'chapter 1', 'Đây là đâu?', 'khách sạn trong tờ nhiệm vụ', 'góp ý về căn phòng');
   for (const bag of [{}, {ban: 4}]) { const dao = play(2, bag); inOrder(dao, 'chapter 3', 'mình suýt bị hất ra ngoài', bag.ban ? 'ai cũng đeo dù' : 'vớ lấy dù dưới ghế', 'Kính chào quý khách đã xuống đảo');
     const sao = dao.said.findIndex(q => /Tôi là Sáo|tên là Sáo|tên tôi là Sáo/i.test(q)), ben = dao.said.findIndex(q => q.includes('tôi chờ ở bến') || q.includes('gặp nhau ở bến')); assert.ok(sao >= 0, 'Sáo is spoken of and never says who they are'); assert.ok(ben < 0 || sao < ben, 'an appointment with a stranger'); }
-  inOrder(play(3, {}, undefined, {lean: 0}), 'chapter 4', 'mới ra tới bến', 'giọng trong cuộn băng là của Sáo', 'Tới tháp thì mình tắt cuộn băng', 'Người của hãng bay', 'Mời quý khách ra bến');
+  inOrder(play(3, {}, undefined, {lean: 0}), 'chapter 4', 'thì ra tới bến', 'giọng trong cuộn băng là của Sáo', 'Tới tháp thì mình tắt cuộn băng', 'Người của hãng bay', 'Mời quý khách ra bến');
   ok('where am I, who else is here, what now: four openings, four seams');
 }
 { // However many go: every chapter leads on, the numbers in it are theirs, and all twenty seats are somebody's.
@@ -155,7 +158,7 @@ const inOrder = (r, name, ...lines) => { let at = -1; for (const l of lines) { c
     assert.deepEqual(all.map(o => o.v.onto || o.v.way), [2, 3, 4, 5], size + ' people');
     assert.ok(text.includes(SO[size]), 'nobody counts to ' + SO[size]); assert.ok(!/[{}|]/.test(text), 'a gap was not filled in'); assert.ok(!/undefined|NaN/.test(text));
     const seats = two.t.v.folk.filter(f => /^khach|^bena|^ngoai|^ghe/.test(f.kind)).length; assert.ok(seats <= 20 - size, 'more guests than seats: ' + seats);
-    assert.ok(four.heard('Hai mươi mốt. …Là tôi.') && four.heard('ngọn đèn cứ quét') && four.heard('Đèn của ông Sáu'));
+    assert.ok(four.heard('Hai mươi mốt. …Là tôi.') && four.heard('ngọn đèn cứ quét') && four.heard('đèn của ông Sáu'));
   }
   ok('five, six, eight go along: every chapter, every number');
 }
@@ -170,14 +173,14 @@ const inOrder = (r, name, ...lines) => { let at = -1; for (const l of lines) { c
   const told = new Set(); const slow = play(6, {}, t => { const a = t.v.ask; if (!a || a.n === t.toldAt) return; t.toldAt = a.n; const k = a.options.findIndex(o => !told.has(o.t) && /^(Hai mươi, đủ rồi|Hai mươi mốt|Xâu hai mươi cái chốt dù|Cuộn băng kênh hai)$/.test(o.t)); if (k >= 0) { told.add(a.options[k].t); t.lean = k; } });
   assert.equal(slow.v.onto, 8); assert.equal(told.size, 4); for (const text of ['Nghe nói đủ người thì ông ấy ngủ say hơn', 'ông ấy đếm lại từ đầu', 'nhảy dù thì ai cũng sống', 'tiếng của con bé ghế số 9']) assert.ok(slow.heard(text), 'nobody says: ' + text);
   // Called away in the middle: the porridge is still on the stove, she is still up, and nobody says good morning twice.
-  const again = play(6, {x: 'sang7,ngay7,nau,w_bangoai,dotra,chao,e_cuap3,e_bepmo,i_kim,i_the2,i_vesau'}); assert.equal(again.v.onto, 8); assert.ok(again.heard('chỗ còn dang dở') && !again.heard('Sao tóc con bạc'));
+  const again = play(6, {x: 'sang7,ngay7,nau,w_bangoai,dotra,chao,e_cuap3,e_bepmo,i_kim,i_the2,i_vesau'}); assert.equal(again.v.onto, 8); assert.ok(again.heard('vẫn còn dang dở') && !again.heard('Sao tóc con bạc'));
   ok('Buổi Sáng Cuối Cùng: four, six and eight; every wrong answer; taken up again in the middle');
 }
 { // The last part: the same plane, everybody awake. The crate has to be out before 18:06, the lamp shows the way, the wheels go down by hand, one is missing.
   for (const size of [4, 6, 8]) {
     let flying = null, up = 0, photo = false;   // who sat where in the last moment before the photograph, and who stands on it
     const down = play(7, size === 8 ? {x: 'd_bao7'} : {}, (t, e) => { const chairs = e.state.dg.trek.things.filter(q => q.k === 'ghe'); photo ||= !!t.v.line?.text.includes('chụp chung một tấm'); if (!photo) flying = chairs.map(q => ({n: q.n, full: !!(q.own || q.kind)})); if ((e.state.events || []).some(q => q.type === 'chop')) up = Math.max(up, (t.v.folk || []).filter(f => /^khach|^bacu/.test(f.kind || '')).length); }, {size, past: size === 6 ? {ways: {pho: 'an'}, shards: []} : undefined}); assert.deepEqual([down.v.onto, down.v.way, down.v.whole, !!down.v.shard, down.s.dg.result], [0, 'that', true, true, 'thang'], size + ' people');
-    for (const text of ['Đủ hai mươi khách rồi', 'xuống tới đất rồi', 'Bây giờ là 18:07', 'không dư ai hết', 'Đủ hết!', {4: 'canh theo ngọn đèn này', 6: 'đèn Mũi Gió của ông Sáu', 8: 'Trong tờ báo có ghi'}[size]]) assert.ok(down.heard(text), size + ' people never hear: ' + text); assert.equal(down.heard('Trong tờ báo có ghi'), size === 8, 'a newspaper nobody has read');
+    for (const text of ['Đủ hai mươi khách rồi', 'dừng hẳn trên đường băng', 'Bây giờ là 18:07', 'không dư ai hết', 'Đủ hết!', {4: 'canh theo ngọn đèn này', 6: 'đèn Mũi Gió của ông Sáu', 8: 'Trong tờ báo có ghi'}[size]]) assert.ok(down.heard(text), size + ' people never hear: ' + text); assert.equal(down.heard('Trong tờ báo có ghi'), size === 8, 'a newspaper nobody has read');
     const seats = down.s.dg.trek.things.filter(q => q.k === 'ghe'); assert.equal(seats.length, 20); assert.equal(seats.filter(q => q.own).length, size); assert.ok(flying.every(q => q.full || q.n === 9), 'an empty seat in the air'); assert.ok(seats.every(q => q.own || !q.kind), 'somebody stays in the chair for the photograph'); assert.ok(up >= 20 - size - 1, 'only ' + up + ' of ' + (20 - size) + ' on the photograph');
   }
   // Nobody touches the crate: it blows up, the day starts again at 17:36, the hold is open by now.

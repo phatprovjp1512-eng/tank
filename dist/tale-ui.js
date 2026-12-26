@@ -81,7 +81,7 @@ const UI = {
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
     empty = !!globalThis.Explore?.bare(s?.tale);
-    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null, own = q.who === 'anh' || q.who === 'ut' ? s.players.find(o => !o.bot && o.team === 'hero' && o.tankId === w.pic[1]) : null;   /* brother and sister: whoever is played by a person goes by the name they gave */ return own ? {name: Tale.called(own), color: w.color, face: face(q.who, hero)} : p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: face(q.who, hero)}; };
+    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null, own = q.who === 'anh' || q.who === 'ut' ? s.players.find(o => !o.bot && o.team === 'hero' && o.tankId === w.pic[1]) : null;   /* brother and sister: whoever is played by a person goes by the name they gave */ return own ? {name: Tale.called(own), color: w.color, face: face(q.who, hero)} : p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: w.tells ? null : face(q.who, hero)}; };
     this.eyes(s?.tale, dt, me); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
@@ -97,7 +97,7 @@ const UI = {
     }
     const b = v && !v.held ? v.bark : null;
     if (!b) { if (!bark.hidden) { bark.hidden = true; this.barkId = 0; } }
-    else if (this.barkId !== b.n) { this.barkId = b.n; const w = by(b); this.keep(w, b.text); show(bark.querySelector('canvas'), w.face); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
+    else if (this.barkId !== b.n) { this.barkId = b.n; const w = by(b); this.keep(w, b.text); bark.querySelector('canvas').hidden = !w.face; if (w.face) show(bark.querySelector('canvas'), w.face); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
     bark.classList.toggle('up', !box.hidden);
   },
   // Eyelids over the picture: everybody's (tale.v.lids), or only those of who has been put to sleep (tale.v.naps).
@@ -172,7 +172,8 @@ const UI = {
   open(q, w, press, pick) {
     const box = $('tale'), key = q.who + w.name, same = !box.hidden && this.who === key;
     this.id = q.n; this.shown = 0; this.who = key; this.keep(w, q.text); this.at = performance.now() + (box.hidden ? 200 : 0);
-    show(box.querySelector('canvas'), w.face); const n = box.querySelector('.name'); n.textContent = w.name; n.style.color = w.color;
+    const tells = !w.face, pic = box.querySelector('canvas'); box.classList.toggle('ke', tells); pic.hidden = tells; if (!tells) show(pic, w.face); const n = box.querySelector('.name');   // the one who tells the story has no face
+    n.textContent = w.name; n.style.color = w.color;
     box.classList.toggle('live', !!q.all); box.classList.toggle('asking', !!q.options);
     const picks = box.querySelector('.picks'); picks.innerHTML = ''; picks.classList.toggle('dial', !!q.dial); this.wheels = null; if (q.dial) this.lock(picks, q.dial, press, pick);
     else (q.options || []).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<kbd>' + (k + 1) + '</kbd><strong></strong><small></small>'; b.querySelector('strong').textContent = o.t; b.querySelector('small').textContent = o.s || ''; press?.(b, () => pick(k)); picks.append(b); });

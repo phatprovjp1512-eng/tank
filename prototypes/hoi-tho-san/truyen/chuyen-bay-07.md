@@ -52,6 +52,18 @@ Những con số **đi theo đội** (N là số người đi, ít nhất bốn)
 
 Ngọn đèn quét ngoài khơi lúc cuối là đèn của ông Sáu ở Mũi Gió (việc `pho`): đêm nào ông cũng chừa một vòng cho chuyến 07.
 
+## 2c. Vũ khí và chiêu
+
+Chủ dự án: “trong các map giải đố thì không được sử dụng skill hay vũ khí, trừ khi ở trong chính map đó nhặt được vũ khí.”
+
+| Phần | Trong tay |
+| --- | --- |
+| Phòng Số 4, Chuyến 07, Buổi Sáng Cuối Cùng, Hạ Cánh | tay không từ đầu tới cuối |
+| Bốn Chỗ (đảo) | tay không, tới khi mở **thùng hàng cứu trợ** ngay chỗ đáp; phần tháp đi tiếp với vũ khí đó |
+| Bảy Giờ Sáng (khách sạn) | tay không, tới khi mở **tủ giữ đồ**, chỉ có ở lớp bảy năm sau; vũ khí của chính mình nằm trong đó, dán số phòng 4. Hòn đảo bảy năm sau đi tiếp với vũ khí đó |
+
+Tay không thì không có chiêu, nút Q biến mất. Cánh cửa nào phía sau có quái thì chưa có vũ khí là không ai dám bước qua (`hold` trong nhà).
+
 ## 3. Luật của sương (không bao giờ phá)
 
 1. **Ai cầm vé là khách của ngày hôm đó.** Cầm vé là có tên trong sổ, có thẻ hành lý, có mặt trong ảnh, như thể đã ở đó từ bảy năm trước.

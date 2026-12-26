@@ -347,10 +347,12 @@ Object.assign(P, {
     for (const q of v.busy || []) if (q !== own && inView(q.x, q.y, 90)) bar(q);
     // The button: over the thing that is lit. While one is at it, it fills up.
     const n = this.rimTop?.n; if (!n?.act) { if (own) bar(own); return; }
-    const key = this.pad ? 'ĐÁNH' : 'E', kw = this.pad ? 46 : 20; c.font = '900 13px VN, sans-serif'; const w = Math.ceil(c.measureText(n.act).width) + kw + 18, x = Math.round(clamp(this.rimTop.x - w / 2, this.camX + 8, this.camX + this.W / this.zoom - w - 8));
+    // A keyboard is told which key. On a phone the big button already shows a hand, so only what one would do is written.
+    const kw = this.pad ? 0 : 20; c.font = '900 13px VN, sans-serif'; const w = Math.ceil(c.measureText(n.act).width) + (kw ? kw + 18 : 20), x = Math.round(clamp(this.rimTop.x - w / 2, this.camX + 8, this.camX + this.W / this.zoom - w - 8));
     let y = Math.round(Math.max(Math.min(this.rimTop.y - 20, n.y - 50), n.y - 176, this.camY + 40, this.lidAt() + 18)); for (const o of this.popRects || []) if (x < o.x + o.w + 4 && x + w > o.x - 4 && y - 20 < o.y + o.h && y + 18 > o.y) { y = o.y - 22; if (y - 18 < this.lidAt()) return; }   // no room for both: first what is said
     c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillRect(x + w / 2 - 5, y + 11, 10, 5); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); if (own) { c.fillStyle = '#a8741c'; c.fillRect(x - 1, y - 15, Math.round((w + 2) * clamp(own.p, 0, 1)), 24); }
-    c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, kw, 18); c.fillStyle = '#fff0b0'; c.fillRect(x + 2, y - 12, kw, 2); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(key, x + 2 + kw / 2, y + 2); c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + kw + 8, y + 2);
+    if (kw) { c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, kw, 18); c.fillStyle = '#fff0b0'; c.fillRect(x + 2, y - 12, kw, 2); c.fillStyle = INK; c.textAlign = 'center'; c.fillText('E', x + 2 + kw / 2, y + 2); }
+    c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + (kw ? kw + 8 : 10), y + 2);
   },
   // Where the picture is free, in the world: under the box that says what to do (taleHud, the frame before).
   lidAt() { return Math.round(this.camY + (this.goalEnd ? this.goalEnd * this.ui / this.zoom + 6 : 8)); },

@@ -383,7 +383,7 @@
     const had = String(t.bag.x || '').split(',').filter(Boolean); if (!had.includes('sang6')) t.bag.x = [...had.filter(w => /^[adq]_/.test(w) || w.startsWith('i_') && KEEP.includes(w.slice(2))), 'sang6'].join();
     const h = new Explore.House(t, d, 'dao6'), B = h.H.bed; for (const k of ['kim', 'the2', 'vesap', 'sat', 'tay', 'matna']) h.set('i_' + k); h.gather(B.room, B.x, B.y);
     const p = h.pt('dai', 6.2, 3.4), sao = t.folk('saodai', p.x, p.y - 4, {kind: 'saodai', name: 'Sáo', fade: 0}); sao.a = Math.PI / 2; t.also(HOI(t, h)); yield* t.wait(1.2); d.e.emit('gio', t.me, -1);
-    if (h.has('ngoai')) { yield* t.lids(0, 0.9); yield* t.say('toi', 'Mình vẫn đang ở ngoài vách đá. Đồ trong túi với cuốn sổ vẫn còn đủ.'); }
+    if (h.has('ngoai')) { yield* t.lids(0, 0.9); yield* t.say('ke', 'Vẫn là chỗ vách đá ngoài khách sạn. Đồ trong túi với cuốn sổ vẫn còn đủ.'); }
     else {
       yield* t.lids(0, 1.1); yield* t.say('ban', 'Ra tới ngoài rồi. Vậy là đường hầm này thông thẳng ra vách đá.'); yield* t.say('toi', 'Ngoài này là bảy năm sau rồi. Trời sắp tối, mà sao có ai thắp sẵn cây đèn bão ở đây vậy?'); yield* t.say('ban', 'Dưới đất có dấu ủng, chắc là của ông Lâm. Đêm nào ông ấy cũng đi lối này, mà ông ấy đi đâu vậy?'); h.ask('demdi');
       yield* t.say('bodam', 'A lô, nghe rõ không? Tôi ở trong chòi đài, ngay phía trên vách đá.'); yield* t.say('toi', 'Ông Lâm nói thuyền chở khách ra khỏi sương là trống trơn. Hôm qua bạn có thấy vậy không?'); yield* t.say('bodam', 'Tôi đứng trên tháp, chỉ thấy thuyền đi vào trong sương. Trong sương có gì thì tôi không thấy được.');
@@ -590,10 +590,11 @@
     if (!/(^|,)nau(,|$)/.test(t.bag.x)) t.bag.x = t.bag.x.split(',').filter(w => w !== 'daybangoai').join();   // called away while she was getting up
     const h = new Explore.House(t, d, 'sang'), B = h.H.bed; if (!h.has('w_soatve')) for (const k of ['kim', 'the2']) h.set('i_' + k); for (const k of ['vesap', 'tay', 'vesau', 'bang2', 'chot']) h.set('i_' + k); h.gather(B.room, B.x, B.y);
     h.sang = {set: [], ban: [], hold: 1, lam: person(t, h, 'nv', 'colam', 6.6, 2.4, {name: 'Cơ Trưởng Lâm', speed: 120, near: 92})}; XEP(t, h); t.also(THEO(t, h)); yield* t.wait(1); d.e.emit('chuongsang', t.me, -1);
-    if (h.has('ngay7')) { yield* t.lids(0, 0.9); yield* t.say('toi', 'Vẫn là buổi sáng ngày 7 tháng 7. Mình làm tiếp chỗ còn dang dở thôi.'); }
+    if (h.has('ngay7')) { yield* t.lids(0, 0.9); yield* t.say('ke', 'Vẫn là buổi sáng ngày 7 tháng 7. Việc đang làm vẫn còn dang dở.'); }
     else {
       yield* t.lids(0, 1.1); yield* t.say('ban', 'Đây là phòng nhân viên mà. Vậy là mình vào lại ngày 7 tháng 7 rồi.'); yield* t.say('toi', 'Đồng hồ ghi bảy giờ sáng. Mà sao hôm nay loa không đọc câu chào?'); yield* t.say('lam', 'Câu đó là tôi đọc. Hôm nay tôi ở đây với mấy bạn nên không ai đọc hết.'); yield* t.say('ban', 'Ông không đeo mặt nạ nữa sao? Lỡ khách thấy mặt ông thì sao?');
-      yield* t.say('lam', 'Thì để họ thấy. Bảy năm nay tôi chỉ dám tới gần họ lúc họ ngủ.', 'Chiều nay máy bay cất cánh. Trước giờ đó tôi phải nói thật với từng người.'); yield* t.say('toi', 'Mà tối qua ai cũng uống trà, giờ lay cỡ nào cũng không dậy. Phải gọi họ dậy trước đã.');
+      yield* t.say('lam', 'Thì để họ thấy. Bảy năm nay tôi chỉ dám tới gần họ lúc họ ngủ.', 'Chiều nay máy bay cất cánh. Trước giờ đó tôi phải nói thật với từng người.'); yield* t.say('ban', 'Vũ khí tụi mình để lại ngoài nhà chứa máy bay rồi. Khách mới tỉnh mà thấy thì họ sợ.');
+      yield* t.say('toi', 'Mà tối qua ai cũng uống trà, giờ lay cỡ nào cũng không dậy. Phải gọi họ dậy trước đã.');
       yield* t.say('lam', 'Mấy bạn gọi Bà Ngoại trước được không? Chai dầu gió của bà tôi giữ đây.', 'Sáng nào tôi cũng đem giấu nó dưới kho. Tôi sợ má ngửi thấy rồi tỉnh dậy, nhìn thấy tôi.'); h.give('daugio'); h.set('ngay7');
     }
     h.sang.hold = 0; yield* h.run();
@@ -676,7 +677,7 @@
     jump(18, 5); cap = 18 * 60 + 5; d.e.emit('chuongbay', P.than, -1); t.bark('soatve', 'Đủ hai mươi khách rồi. Mời quý khách về ghế, máy bay sắp hạ cánh.', 3); t.also(t.walk(man, 34 * T, mid, 260)); t.why('Bánh xe sắp chạm đất');
     yield* t.together('Về ghế, thắt dây an toàn', mine, {secs: 0.8, r: 46, look: 'ghengoi'}); shut = true; t.also((function* () { while (shut) { belt(d, mine); yield; } })()); t.goal('Hạ cánh'); yield* t.say('lam', 'Mũi Gió, đây là chuyến 07. Trên máy bay có hai mươi khách, xin được hạ cánh.'); yield* t.say('bena', 'Ba ơi, đèn kìa! Đèn quay kìa ba!'); yield* t.wait(0.6);
     cap = 18 * 60 + 9; now = 18 * 60 + 6; d.e.emit('no07', P.thung, -1, 1); lurch(1); yield* t.wait(0.5); t.bark('ban', '18:06 rồi! Cái thùng nổ ngoài khơi kìa!', 2.6); yield* t.wait(1.8); lurch(1); cabin.still = 1; d.e.emit('keotu', P.than, -1); d.e.emit('sapcua', P.than, -1); yield* t.wait(1.2); lurch(0.5); yield* t.wait(1.4); t.unbar(watch); const late = t.bar('Đồng hồ 18:06', () => 1, '#8be08a'); yield* t.wait(1.6);
-    yield* t.say('ban', 'Máy bay dừng rồi. Tụi mình xuống tới đất rồi…'); late.name = 'Đồng hồ 18:07'; d.e.emit('chuong', P.than, -1); t.v.look = {x: man.x, y: man.y - 20}; yield* t.wait(1.2); yield* t.say('soatve', 'Quý khách tới nơi lúc 18:06. Bây giờ là 18:07.', 'Bảy năm nay, đồng hồ của tôi chưa bao giờ chạy tới số này.'); t.v.look = null; t.emote('vui', undefined, 2);
+    yield* t.say('ke', 'Chiếc máy bay chạy chậm dần, rồi dừng hẳn trên đường băng.'); late.name = 'Đồng hồ 18:07'; d.e.emit('chuong', P.than, -1); t.v.look = {x: man.x, y: man.y - 20}; yield* t.wait(1.2); yield* t.say('soatve', 'Quý khách tới nơi lúc 18:06. Bây giờ là 18:07.', 'Bảy năm nay, đồng hồ của tôi chưa bao giờ chạy tới số này.'); t.v.look = null; t.emote('vui', undefined, 2);
 
     // ---- Whoever waited comes to the door, and every ticket is punched.
     cabin.open = 1; d.s.dg.hunt.dark = 0; d.e.emit('cuabay', P.cua, -1); const ong = t.folk('gacden', P.cua.x, P.cua.y + 6, {kind: 'gacden', name: 'Ông Sáu Gác Đèn', fade: 0, speed: 70}); ong.a = Math.PI / 2; t.v.look = {x: ong.x + 40, y: ong.y + 40}; yield* t.wait(1);

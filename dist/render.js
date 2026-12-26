@@ -3218,8 +3218,8 @@ class Arena {
       // In the sky, look at where the hero is drawn, not at the ground below; under the canopy a bit higher.
       const up=target.air==='chute'?Skydive.height(target.alt??0):0, open=target.air==='chute'?Math.max(0,Math.min(1,Skydive.opening(target.alt)*2)):0;
       const g=camGoal(target.air==='chute'?{x:target.x,y:target.y-Skydive.lift(up,target.y)-26*open*Math.min(1,up*12)}:
-        target.air==='plane'&&s.plane?{x:s.plane.x,y:s.plane.y-Skydive.lift(1,s.plane.y)}:s.plan?this.dungeonFocus(s,target):target);
-      const smooth=1-Math.exp(-dt*(s.plan?6:10));
+        target.air==='plane'&&s.plane?{x:s.plane.x,y:s.plane.y-Skydive.lift(1,s.plane.y)}:s.plan?this.dungeonFocus(s,target):camp&&s.tale?.look||target);
+      const smooth=1-Math.exp(-dt*(s.plan?6:camp&&s.tale?4:10));
       this.camX+=(g.x-this.camX)*smooth;
       this.camY+=(g.y-this.camY)*smooth;
     }else if(!target||Z===1){
@@ -3303,7 +3303,7 @@ class Arena {
     if(s.yard&&s.phase==='lobby')this.drawYard(s.yard,t);
     if(this.cloths.length)this.drawCloths(dt,inView);
     if(s.plan)this.dungeonActors(s,me,t,dt,inView);
-    else if(camp)this.campActors(s,me,t,dt,inView);
+    else if(camp){this.campActors(s,me,t,dt,inView);if(s.tale){this.rimTop=null;this.taleTop(s,me,t,inView);}}
     else{
       const one=(p,i)=>{
         if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)

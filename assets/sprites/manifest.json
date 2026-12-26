@@ -456,6 +456,31 @@
           "charged",
           "stuck"
         ]
+      },
+      "taykhong": {
+        "file": "lao-thu-tay-khong.png",
+        "w": 336,
+        "h": 480,
+        "cols": 6,
+        "rows": 10,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW",
+          "yen",
+          "yen2"
+        ]
       }
     },
     "ky-su-drone": {
@@ -788,6 +813,31 @@
           "SW",
           "W",
           "NW"
+        ]
+      },
+      "taykhong": {
+        "file": "song-kiem-tay-khong.png",
+        "w": 336,
+        "h": 480,
+        "cols": 6,
+        "rows": 10,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW",
+          "yen",
+          "yen2"
         ]
       }
     },
@@ -1269,6 +1319,31 @@
           "ready_glint"
         ],
         "frames": 4
+      },
+      "taykhong": {
+        "file": "hiep-si-tay-khong.png",
+        "w": 336,
+        "h": 480,
+        "cols": 6,
+        "rows": 10,
+        "cellW": 56,
+        "cellH": 48,
+        "anchor": [
+          28,
+          46
+        ],
+        "rowOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW",
+          "yen",
+          "yen2"
+        ]
       }
     },
     "vong-dao": {

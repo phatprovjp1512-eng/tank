@@ -310,6 +310,7 @@ function sound(type){
     case 'xeao':hiss(3400,900,.2,.11);for(let k=0;k<6;k++)hiss(2800-k*240,1700,.03,.05,k*.032);tone(1760,2640,.1,.03,.2,'triangle');tone(170,60,.2,.1,.06,'sine');break;   // it is torn out of it, and something small of metal rings
     case 'keotu':hiss(300,480,.8,.08);tone(92,80,.8,.05,0,'sawtooth');hiss(900,300,.14,.08,.8);break;
     case 'xihoi':hiss(5200,3600,.9,.08);hiss(2600,1600,.7,.04,.1);break;
+    case 'datxuong':[0,.16].forEach(d=>{tone(150,84,.1,.08,d,'square');hiss(700,240,.09,.06,d);tone(1500,1100,.05,.018,d+.01,'triangle')});break;   // two guns laid on a counter
     case 'khanrot':hiss(1200,300,.16,.1);tone(240,110,.1,.05,0,'sine');break;
     case 'ngoam':tone(520,200,.05,.07,0,'square');hiss(1800,600,.06,.08);tone(170,90,.08,.06,.03,'square');break;
     case 'ngaykho':[0,.7,1.5].forEach((d,i)=>{hiss(320,180,.5,.035,d);tone(92-i*4,76-i*4,.45,.03,d,'sawtooth')});break;
@@ -903,7 +904,7 @@ function guildOf(kept={}){
   const ways={},count={};
   for(const q of [...Quests.LIST,Quests.OPENING]){if(g.ways&&typeof g.ways[q.id]==='string')ways[q.id]=g.ways[q.id].slice(0,12);if(g.count&&g.count[q.id]>0)count[q.id]=Math.min(9999,Math.floor(g.count[q.id]))}
   return {day,read:g.day===day&&!!g.read,done:g.day===day?ids(g.done):[],shards:ids(g.shards).filter(id=>Quests.SHARDS[id]).slice(0,3),ways,count,all:!!g.all,saga:sagasOf(g.saga),
-    mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself
+    don:g.don==='cho'?'cho':'',mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself; don: out of the opening and not yet welcomed in the hall
 }
 function heroName(v){return typeof v==='string'?v.normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,14):''}
 // How far somebody is in a story of several chapters, and what they remember (saga.js).
@@ -970,7 +971,7 @@ function bankTrip(){
     pay(again?'Làm lại: '+q.title:'Xong việc: '+q.title,R.pay*(v.part||1)*(again?.5:1));
     if(!G.count[q.id])pay('Lần đầu làm việc này',10);
     for(const o of v.extra)pay(o.text,o.dong);
-    G.count[q.id]=(G.count[q.id]||0)+1;G.ways[q.id]=v.way||'';if(!again)G.done.push(q.id);if(q.opening){G.mo='xong';G.vai=state.players[me].tankId}
+    G.count[q.id]=(G.count[q.id]||0)+1;G.ways[q.id]=v.way||'';if(!again)G.done.push(q.id);if(q.opening){G.mo='xong';G.don='cho';G.vai=state.players[me].tankId}
     if(q.kind==='hunt'){journey.hunts[q.id]=(journey.hunts[q.id]||0)+1;fresh=!journey.met[q.boss]?.won}
     if(q.kind!=='dungeon')journey.wins++;
   }
@@ -1114,6 +1115,7 @@ function startInn(back={}){
   $('battle').classList.add('picking');
   layout();drawPick();
   sound('vaoquan');
+  if(journey.guild.don&&journey.guild.vai)takeHero(journey.guild.vai);   // straight out of the opening: who one is has been settled there
 }
 function drawPick(){
   const box=$('pick'),{on,last}=innPick;
@@ -1138,7 +1140,7 @@ function lookNext(step){
 function endPick(){innPick=pickPress=null;canvas.style.cursor='';$('pick').hidden=true;$('pick').innerHTML='';$('battle').classList.remove('picking')}
 function takeHero(id){
   if(!innPick||!PLAYABLE.some(q=>q.id===id))return;
-  const st=starterById(id),p=state.players[0],[x,y]=Camp.out(id),home=Camp.JOBS[id];
+  const isNew=!!journey.guild.don&&id===journey.guild.vai,st=starterById(id),p=state.players[0],[x,y]=isNew?[Camp.DOOR-22,250]:Camp.out(id),home=isNew?{x:Camp.DOOR,y:214}:Camp.JOBS[id];
   chooseHero(id);
   engine.switchHero(0,id);
   Object.assign(p,{x,y,a:Math.PI/2,color:st.colorIndex});
@@ -1150,6 +1152,11 @@ function takeHero(id){
   sound('pickup');buzz(20);
   layout();requestAnimationFrame(layout);
   newDay();
+  if(isNew){Tale.scene(engine,'don',pastOf());return}
+  greet();
+}
+// What Cô Mận calls over from her desk to whoever has come in.
+function greet(){
   const q=jobNow(),G=journey.guild,left=Quests.board(G).filter(o=>!G.done.includes(o)).length;
   innSay('man',innHello||(!G.read?'Nhiệm vụ của ngày hôm nay có rồi. Lại bàn tôi đọc cho nghe.':q?'Việc “'+q.title+'” đang đợi bạn. '+Quests.RANKS[q.rank].word[0].toUpperCase()+Quests.RANKS[q.rank].word.slice(1)+' mở sẵn rồi.':left?'Hôm nay còn '+left+' việc. Lại bàn xem đi.':'Việc hôm nay xong hết rồi. Muốn đi lại việc nào cũng được.'),Camp.FOLK.man,innHello?8:6);
   innHello='';
@@ -1216,6 +1223,7 @@ function talkTo(who,at){
 }
 function useSpot(spot=innSpot){
   if(!spot||!playing||mapOpts.mode!=='camp'||modal.open)return;
+  if(state.tale){engine.tale.use2();return}
   const news=who=>Camp.waiting(journey,who);
   switch(spot.id){
     case 'cua':openDungeon();break;
@@ -1244,7 +1252,9 @@ function useSpot(spot=innSpot){
 // Every frame in the inn: what is in reach, who is still talking, the button for a thumb.
 function innStep(now){
   crewStep(now);
-  const p=state.players[0], list=Camp.spots(journey,arena.inn.hero,crew);
+  const v=state.tale,p=state.players[0];
+  if(v&&!engine.tale.main&&!v.held){engine.tale=null;delete state.tale;journey.guild.don='';huntSave();greet()}   // the newcomers have been welcomed: an inn like any other
+  const list=state.tale?state.tale.held?[]:state.tale.spots:Camp.spots(journey,arena.inn.hero,crew);
   innSpot=p.alive&&!innPick?Camp.near(list,p.x,p.y):null;
   if(innTalk&&now>innTalk.until)innTalk=null;
   if(innTalk){const q=crew.find(o=>o.id===innTalk.who);if(q)innTalk.at=[q.x,q.y]}   // words go along with whoever says them
@@ -1901,7 +1911,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();if(!e.repeat){unlock();useSpot()}
   }else if(controls.includes(e.code)){
     e.preventDefault();
-    if(e.code==='KeyQ'&&!e.repeat&&!skillHold)skillHold={key:true};
+    if(e.code==='KeyQ'&&!e.repeat&&!skillHold&&(state?.players[me]?.air||!Explore.unskilled(state?.tale)))skillHold={key:true};
     if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
@@ -2652,8 +2662,8 @@ function pause(){
   function resume(){hide();paused=false;lastTime=performance.now()}
   if(mapOpts.mode==='camp'){
     // Every counter of the inn one tap away, for whoever does not feel like walking.
-    const list=innPick?[]:Camp.spots(journey,arena.inn.hero,crew).filter(q=>['bang','cua','viec','bep','tho','thu','rua'].includes(q.id)&&!q.closed);
-    panel('Hội Thợ Săn',(innPick?'<p>Chạm vào một tướng để chọn người đi cùng bạn.</p>':'<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p>')+'<div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
+    const list=innPick||state.tale?[]:Camp.spots(journey,arena.inn.hero,crew).filter(q=>['bang','cua','viec','bep','tho','thu','rua'].includes(q.id)&&!q.closed);
+    panel('Hội Thợ Săn',(innPick?'<p>Chạm vào một tướng để chọn người đi cùng bạn.</p>':state.tale?'<p>Người trong Hội đang nói chuyện với bạn.</p>':'<p>Không muốn đi bộ? Bấm thẳng vào chỗ cần tới.</p>')+'<div class="inn-jump">'+list.map(q=>'<button type="button" data-spot="'+q.id+'"'+(q.id==='cua'?' class="yellow"':'')+'>'+q.name+'</button>').join('')+'</div>'+
       '<button id="resume">Tiếp tục</button>'+padButtons()+'<button id="leave">'+(innPick?'Về màn hình chính':'Về màn hình chính (vào lại để chọn tướng khác)')+'</button>',resume);
     wirePad();
     for(const b of modal.querySelectorAll('[data-spot]'))b.onclick=()=>{resume();useSpot(list.find(q=>q.id===b.dataset.spot))};
@@ -2867,7 +2877,7 @@ const SKILL_TITLES={
   leap:'Thiên Thương Giáng: Q bay vút lên trời, hiện vòng tầm 4 ô; Q lần nữa cầm lao đâm xuống chỗ con trỏ (ngoài vòng thì xuống rìa vòng), trúng ai trong vòng đỏ. Trên trời đạn bay xuyên qua. Điện thoại: cần trái chọn chỗ hoặc kéo nút Q.',
   roll:'Lăn Né: lăn nhanh, đạn bay xuyên qua người, lăn xong súng đầy đạn'};
 function slots(s,player){
-  const skillBtn=$('skill-btn'),ammoHud=$('ammo-hud'),skill=player&&Engine.SKILLS?.[player.tankId],hide=!skill||mode==='shared';
+  const skillBtn=$('skill-btn'),ammoHud=$('ammo-hud'),skill=player&&Engine.SKILLS?.[player.tankId],hide=!skill||mode==='shared'||Explore.unskilled(s.tale);
   if(player&&gauge.hero!==player.tankId){   // a new hero in the same match (training yard, the inn)
     gauge=fresh();gauge.hero=player.tankId;
     const face=document.querySelector('.score.mine .face');
@@ -3035,14 +3045,14 @@ function hud(s){
   const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
-  const bare=!!Explore.bare(s.tale);   // no weapon in the hand: nothing to aim, nothing to load
-  const keysHint=bare?'WASD để đi · E để xem, hỏi, mở · Giữ Q ngắm, thả để lăn né':chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const bare=!!Explore.bare(s.tale),raw=Explore.unskilled(s.tale);   // no weapon in the hand: nothing to aim, nothing to load, and no Q; raw: not in the guild yet, so no Q either
+  const keysHint=bare?'WASD để đi · E để xem, hỏi, mở':raw?'WASD lái · Chuột ngắm, giữ để bắn · R nạp':chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
-  const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở · Q lăn né':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
+  const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở':raw?'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
     hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
   let hint=touch.matches?thumb:
     keysHint+(hasMap?' · M bản đồ':'');
-  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):s.tale&&(s.tale.held||s.tale.ask)?taleTip(s,player):innPick?[innPick.on?'Enter chọn · ← → xem người khác · Esc xem cả quán':'Bấm vào một tướng để xem, rồi chọn · ← → cũng được','#ffe27a']:isCamp&&!skillHold?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · Cô Mận giữ sổ việc, cổng mở theo màu của việc',innSpot?'#ffe27a':'']:null;
+  let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):s.tale&&(s.tale.held||s.tale.ask)?taleTip(s,player):innPick?[innPick.on?'Enter chọn · ← → xem người khác · Esc xem cả quán':'Bấm vào một tướng để xem, rồi chọn · ← → cũng được','#ffe27a']:isCamp&&!skillHold&&(!s.tale||innSpot)?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · Cô Mận giữ sổ việc, cổng mở theo màu của việc',innSpot?'#ffe27a':'']:null;
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(tip)[hint,color]=tip;
   else if(mode!=='shared'&&!player.alive)hint=s.mode==='team'&&player.wait>0&&s.phase==='play'?'Hồi sinh sau '+Math.ceil(player.wait)+'s ở căn cứ đội mình…':'Đang theo dõi trận đấu…';

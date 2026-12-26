@@ -47,17 +47,17 @@
   const HOI = [
     {hanh: say(['hanh', 'Mẹ chị vẫn gọi ở trong kia. Chị không trả lời thì chắc mẹ thức chờ tới sáng.']), banam: say(['banam', 'Đây là Dạ Vọng Y Viện. Sau trận lụt mười hai năm trước thì người ta bỏ hoang, đâu còn ai ở nữa.']),
       khoa: say(['khoa', 'Cái đồng hồ cài áo này là của má mình để lại. Tối nào mình cũng lên dây, chưa để nó đứng bữa nào.']), tu: say(['tu', 'Chị khách của tui cũng đang gọi ở trong đó. Giao hàng mà để khách phải đi tìm thì tui ngại quá.']), thanh: say(['thanh', 'Tôi canh cái cửa này. Tôi chưa cho thì đừng ai ra ngoài.'])},
-    {hanh: say(['hanh', 'Chị bịt miệng lại cho chắc. Hai em đi mau rồi về.']), hanh0: say(['toi', 'Chị Hạnh viết ra giấy: “Chị không sao. Hai em cẩn thận.”']), banam: say(['banam', 'Bà nghe có cái gì kéo lê ngoài cửa hoài. Đèn mà sáng thì nó không dám tới đâu.']),
+    {hanh: say(['hanh', 'Chị bịt miệng lại cho chắc. Hai em đi mau rồi về.']), hanh0: say(['ke', 'Chị Hạnh viết ra giấy: “Chị không sao. Hai em cẩn thận.”']), banam: say(['banam', 'Bà nghe có cái gì kéo lê ngoài cửa hoài. Đèn mà sáng thì nó không dám tới đâu.']),
       khoa: say(['khoa', 'Trong bóng tối mình nghe tiếng gọi rõ hơn. Có một giọng mình thấy quen lắm.']), tu: say(['tu', 'Đèn đội đầu của tui sắp hết pin rồi. Hai bạn đi mau mau giùm.']), thanh: say(['thanh', 'Phòng điện ở bên phải. Lúc về thì gõ ba tiếng, tôi mới mở cửa.'])},
-    {hanh: say(['hanh', 'Khoa chạy nhanh quá, chị kêu mà không kịp.']), hanh0: say(['toi', 'Chị Hạnh chỉ tay ra hành lang. Khoa vừa chạy về phía đó.']), banam: say(['banam', 'Thằng Khoa nghe giọng má nó là không nghĩ được gì nữa. Hai đứa theo coi chừng nó giùm bà.']),
+    {hanh: say(['hanh', 'Khoa chạy nhanh quá, chị kêu mà không kịp.']), hanh0: say(['ke', 'Chị Hạnh chỉ tay ra hành lang. Khoa vừa chạy về phía đó.']), banam: say(['banam', 'Thằng Khoa nghe giọng má nó là không nghĩ được gì nữa. Hai đứa theo coi chừng nó giùm bà.']),
       tu: say(['tu', 'Tui cũng muốn đi tìm chị khách lắm. Mà bảng luật dặn vậy thì tui ráng nhịn.']), thanh: say(['thanh', 'Ra ngoài thì đóng cửa lại. Có chuyện gì tôi không chịu trách nhiệm đâu.'])},
-    {hanh: say(['hanh', 'Lúc đó chú Thành khoá cửa lại. Chị xin hoài mà chú không chịu mở cho tụi em.']), hanh0: say(['toi', 'Chị Hạnh ngồi cạnh chú Thành. Hai người nhìn nhau mà không ai nói được tiếng nào.']), banam: say(['banam', 'Chú Thành nghe tiếng con mình là quên hết sợ. Làm cha làm mẹ ai cũng vậy thôi.']),
-      khoa: say(['khoa', 'Nó đứng ngay trước mặt mình mà mình không thấy sợ. Mình cũng không hiểu tại sao.']), khoa0: say(['toi', 'Khoa viết ra giấy: “Lúc nó đứng gần, mình không thấy sợ.”']), tu: say(['tu', 'Tui đưa giấy bút cho chú Thành rồi. Nãy giờ chú viết có mỗi hai chữ “xin lỗi”.']), thanh0: say(['toi', 'Chú Thành đưa tờ giấy ra. Trên đó ghi: “Tôi xin lỗi vì đã khoá cửa.”'])},
+    {hanh: say(['hanh', 'Lúc đó chú Thành khoá cửa lại. Chị xin hoài mà chú không chịu mở cho tụi em.']), hanh0: say(['ke', 'Chị Hạnh ngồi cạnh chú Thành. Hai người nhìn nhau mà không ai nói được tiếng nào.']), banam: say(['banam', 'Chú Thành nghe tiếng con mình là quên hết sợ. Làm cha làm mẹ ai cũng vậy thôi.']),
+      khoa: say(['khoa', 'Nó đứng ngay trước mặt mình mà mình không thấy sợ. Mình cũng không hiểu tại sao.']), khoa0: say(['ke', 'Khoa viết ra giấy: “Lúc nó đứng gần, mình không thấy sợ.”']), tu: say(['tu', 'Tui đưa giấy bút cho chú Thành rồi. Nãy giờ chú viết có mỗi hai chữ “xin lỗi”.']), thanh0: say(['ke', 'Chú Thành đưa tờ giấy ra. Trên đó ghi: “Tôi xin lỗi vì đã khoá cửa.”'])},
     {hanh: say(['hanh', 'Ra khỏi đây là chị về ăn cơm với mẹ liền. Chắc mẹ hâm lại cơm mấy lần rồi.']), banam: say(['banam', 'Bảy người đi xuống mà giờ bà đếm được tám. Bà bán vé số, đếm không có sai đâu.']),
       khoa: say(['khoa', 'Má mình tan ca rồi. Giờ mình không còn sợ nghe tiếng gọi nữa.']), tu: say(['tu', 'Sáng rồi. Gói hàng của khách vẫn còn nguyên, tui phải đi giao tiếp thôi.']), thanh: say(['thanh', 'Tôi xin lỗi vì đã khoá cửa. Để thằng nhỏ này ra trước, tôi đi sau cùng.']), dau: say(['dau', 'Ngoài đó có sáng thật không? Chín đêm rồi con chưa thấy trời sáng.'])}
   ];
   // While two of them hold the door and nobody has anything to fight with.
-  const GIU = {hanh: say(['hanh', 'Nó đẩy mạnh lắm. Hai em kiếm cái gì chống đỡ đi, chị giữ cửa phụ mọi người.']), hanh0: say(['toi', 'Chị Hạnh lấy lưng chặn cửa, vẫy tay kêu mình đi kiếm đồ.']), banam: say(['banam', 'Bà cầm sẵn cái nón lá đây. Mà nón lá thì đánh được ai đâu con.']), khoa: say(['khoa', 'Mình đếm được ba tiếng gọi khác nhau ở ngay ngoài cửa.']),
+  const GIU = {hanh: say(['hanh', 'Nó đẩy mạnh lắm. Hai em kiếm cái gì chống đỡ đi, chị giữ cửa phụ mọi người.']), hanh0: say(['ke', 'Chị Hạnh lấy lưng chặn cửa, vẫy tay kêu hai anh em đi kiếm đồ.']), banam: say(['banam', 'Bà cầm sẵn cái nón lá đây. Mà nón lá thì đánh được ai đâu con.']), khoa: say(['khoa', 'Mình đếm được ba tiếng gọi khác nhau ở ngay ngoài cửa.']),
     tu: say(['tu', 'Tui với chú Thành còn giữ được. Hai bạn kiếm lẹ giùm!']), thanh: say(['thanh', 'Kiếm được cái gì chưa? Tôi có mỗi cái đèn pin hết pin thôi!'])};
   const phase = h => h.has('nghema') ? 4 : h.has('xongdi') ? 3 : h.has('dienlai') ? 2 : h.has('tat') ? 1 : 0;
   const lost = (t, k) => k === 'hanh' ? t.bag.hanh : k === 'khoa' ? t.bag.khoa : k === 'thanh' ? t.bag.thanh : 0;
@@ -203,7 +203,7 @@
   }
   // Nobody brought anything to fight with. What lies here was their father's, and left for them.
   function* TUSUNG(t, h, by) {
-    const d = t.d, A = hero(t, 'anh'), U = hero(t, 'ut'); d.e.emit('mocua', by, -1); h.set('motu'); yield* t.wait(0.7); yield* t.say('toi', 'Trong tủ có hai cây súng, một cây đỏ, một cây xanh. Cán cây xanh có khắc chữ “Út”.'); t.emote('giat', [A, U], 1.4); yield* t.wait(0.9);
+    const d = t.d, A = hero(t, 'anh'), U = hero(t, 'ut'); d.e.emit('mocua', by, -1); h.set('motu'); yield* t.wait(0.7); yield* t.say('ke', 'Trong tủ có hai cây súng, một cây đỏ, một cây xanh. Cán cây xanh có khắc chữ “Út”.'); t.emote('giat', [A, U], 1.4); yield* t.wait(0.9);
     yield* talk(t, [['ut', 'Đây là súng của ba làm cho tụi mình mà! Anh nói hai cây này mất theo xe của ba má rồi.'], ['anh', 'Mất thật mà. Đêm đó người ta kéo xe lên, trong xe không còn gì hết.'], ['ut', 'Ngoài cửa tủ có tấm thẻ: “Đồ gửi. Người trực đêm giữ.” Vậy là có người đem tới đây gửi.']]); t.emote('hoi', [A], 1.6); yield* t.wait(0.7);
     d.e.emit('nhatdo', by, -1, 'sung'); h.set('cosung'); t.find('sung'); for (const p of d.heroes) if (p.mag) p.ammo = p.mag; yield* t.wait(0.5); yield* talk(t, [['anh', 'Anh chưa hiểu sao nó ở đây. Cứ cầm theo đã, cây xanh của em đó.'], ['ut', h.has('giucua') ? 'Dạ. Về sảnh lẹ đi anh, chú Thành đang kêu.' : 'Dạ. Vừa tay em y như hồi nhỏ.']]);
   }
@@ -256,7 +256,7 @@
     if (k === 1) { t.emote('im', f, 1.8); yield* t.wait(0.8); yield* talk(t, [['khoa', 'Ừ, không có bóng ai thật. Má mà đứng đó thì phải có bóng chứ.', 'Vậy là ở đây chỉ còn tiếng của má thôi. Má đi rồi.']]); t.find('remtrong'); }
     else {
       yield* t.say('khoa', k ? 'Mình chờ mười hai năm rồi. Mình không chờ thêm được nữa.' : 'Luật là ai đặt ra? Má mình đang chờ mà.'); h.set('morem'); d.e.emit('keorem', p, -1); yield* t.wait(0.6); yield* t.say('khoa', 'Dạ, má hả?'); yield* t.wait(1.5); d.e.emit('giongnhai', p, -1); yield* t.wait(0.4); yield* t.say('nhai', 'Dạ, má hả?'); t.bag.khoa = 1; t.emote('giat', f, 2); t.emote('giat', undefined, 1.2); yield* t.wait(0.8);
-      yield* talk(t, [['ut', 'Sau rèm có một lọn tóc dài treo xuống. Cuối lọn tóc là một gương mặt trắng, nó vừa nói bằng giọng của anh Khoa.'], ['toi', 'Khoa há miệng mà không ra tiếng nữa. Phải chi mình thấy trên rèm không có bóng ai sớm hơn.']]); t.find('remtrong');
+      yield* talk(t, [['ke', 'Sau rèm có một lọn tóc dài treo xuống. Cuối lọn tóc là một gương mặt trắng, nó vừa nói bằng giọng của Khoa.'], ['toi', 'Khoa há miệng mà không ra tiếng nữa. Phải chi mình thấy trên rèm không có bóng ai sớm hơn.']]); t.find('remtrong');
     }
     yield* t.wait(0.6); if (!h.got('phieugui')) { yield* t.say('ut', 'Anh Hai, trên tủ có tờ phiếu ghi tên hai đứa mình.'); h.set('d_phieugui'); h.give('phieugui', A, true); }
     yield* talk(t, t.bag.noi ? [['ut', 'Người gọi mình trên tàu có giọng của má. Có khi nào lời nhắn này là của má không anh?'], ['anh', 'Anh không biết. Anh sợ nhận rồi lại không phải là má.']] : [['ut', 'Lúc ở trên tàu em cũng nghe có người gọi. Anh giấu em chuyện gì phải không?'], ['anh', 'Anh xin lỗi. Người đó gọi bằng giọng của má. Anh sợ em mừng rồi lại thất vọng.']]);
@@ -321,7 +321,7 @@
 
   // ==== The great ward ==================================================================================
   function* LON(t, h) {
-    const d = t.d, p = h.pt('lon', 5.5, 2); h.set('sang09', 'sang10'); t.v.look = {x: p.x, y: p.y}; yield* t.wait(0.9); yield* talk(t, [['toi', 'Đây là phòng bệnh lớn. Giường nào cũng kéo rèm kín hết.'], ['ban', 'Cả bệnh viện đầy bụi mà phòng này sạch bóng. Chắc đêm nào cũng có người lau.']]); d.e.emit('goiten', h.pt('lon', 2.7, 1.2), -1); yield* t.wait(0.7); yield* t.say('toi', 'Chỉ có rèm 09 với rèm 10 là sáng đèn. Cả hai đều có tiếng con nít gọi.'); t.v.look = null;
+    const d = t.d, p = h.pt('lon', 5.5, 2); h.set('sang09', 'sang10'); t.v.look = {x: p.x, y: p.y}; yield* t.wait(0.9); yield* talk(t, [['ke', 'Đây là phòng bệnh lớn. Giường nào cũng kéo rèm kín hết.'], ['ban', 'Cả bệnh viện đầy bụi mà phòng này sạch bóng. Chắc đêm nào cũng có người lau.']]); d.e.emit('goiten', h.pt('lon', 2.7, 1.2), -1); yield* t.wait(0.7); yield* t.say('toi', 'Chỉ có rèm 09 với rèm 10 là sáng đèn. Cả hai đều có tiếng con nít gọi.'); t.v.look = null;
   }
   const HOICU = ['Có ai không? Con là Đậu, con đi lạc.', 'Con là Đậu.', 'Con ở chỗ tối lắm, có nhiều ống nước.'];
   function HOIREM(n) {
@@ -338,14 +338,14 @@
       const l = 'Đậu hả con?'; yield* t.say('toi', l); yield* t.wait(1.2); d.e.emit('giongnhai', by, -1); yield* t.wait(0.4); yield* t.say('dau10', l); t.emote('giat', undefined, 1.4); yield* t.wait(0.6); yield* t.say('ban', 'Sau rèm chỉ có một cái mặt treo trên lọn tóc. Nó vừa nói lại bằng giọng của mình!'); t.bag.saiduong = (t.bag.saiduong || 0) + 1; t.also(NOI(t, h, () => h.lock === 'lon'));
       if (yield* h.fight('lon', Array(3 + t.many).fill('vong'), {text: 'Đánh tan đám Vong Âm', why: 'Mở nhầm rèm rồi. Cả phòng đang vọng lại tiếng của mình', gap: 0.5})) yield* t.say('toi', 'Phải hỏi một câu mà Kẻ Nhại chưa nghe bao giờ. Đứa nhỏ thật thì sẽ trả lời được.'); h.clear('mo10'); return;
     }
-    yield* talk(t, [['ban', 'Giường 09 trống trơn. Dưới gầm giường có cái ống thông gió, tiếng gọi ở dưới đó vọng lên.'], ['toi', 'Đậu ơi, ' + self(t) + ' nghe đây. Con nói đi.']]); yield* t.wait(1.2); yield* talk(t, [['dau9', 'Có người trả lời thật hả? Con gọi hoài mà chưa có ai nói gì với con hết.'], ['toi', 'Con đang ở đâu? ' + Self(t) + ' tới đón con.'], ['dau9', 'Con ở dưới sàn. Trên đầu con có cái nắp sắt, con đẩy không nổi.']]);
+    yield* talk(t, [['ke', 'Giường 09 trống trơn. Dưới gầm giường có cái ống thông gió, tiếng gọi ở dưới đó vọng lên.'], ['toi', 'Đậu ơi, ' + self(t) + ' nghe đây. Con nói đi.']]); yield* t.wait(1.2); yield* talk(t, [['dau9', 'Có người trả lời thật hả? Con gọi hoài mà chưa có ai nói gì với con hết.'], ['toi', 'Con đang ở đâu? ' + Self(t) + ' tới đón con.'], ['dau9', 'Con ở dưới sàn. Trên đầu con có cái nắp sắt, con đẩy không nổi.']]);
     h.set('traloi09'); h.clear('sang09', 'sang10'); d.e.emit('yen', by, -1); person(t, h, 'duoi', 'bedau', 7.2, 1.9, {act: 'ngoi', name: 'Đậu'}); yield* t.wait(0.6); yield* t.say('ban', 'Đèn sau rèm 10 cũng tắt luôn. Đứa nhỏ thôi gọi thì nó cũng không còn gì để nhại.');
   }
 
   // ==== Under the floor =================================================================================
   function* GAPDAU(t, h) {
     if (!t.v.folk.some(f => f.kind === 'bedau')) person(t, h, 'duoi', 'bedau', 7.2, 1.9, {act: 'ngoi', name: 'Đậu'}); yield* t.wait(0.7);
-    yield* t.look('duoiban', 'toi', 'Dưới này tối thui, tóc dài thò xuống qua mấy khe ván. Có một đứa nhỏ ngồi ở góc, tay cầm cái bánh quy cắn dở.'); t.emote('giat', who(t, 'bedau'), 1.4);
+    yield* t.look('duoiban', 'ke', 'Dưới hầm tối thui, tóc dài thò xuống qua mấy khe ván. Có một đứa nhỏ ngồi ở góc, tay cầm cái bánh quy cắn dở.'); t.emote('giat', who(t, 'bedau'), 1.4);
     yield* talk(t, [['dau', 'Đứng lại đó! Mấy người là ai?'], ['toi', self(t) === 'anh' ? 'Anh là người vừa trả lời con đó.' : 'Chị là người vừa trả lời con đó.'], ['dau', 'Nó cũng nói vậy hoài. Có lần nó còn nói bằng giọng của má con nữa.', 'Mà nó chỉ biết nói lại thôi. Mấy người nói câu nào con chưa nghe bao giờ đi, thì con mới tin.']]);
   }
   function* DAU(t, h) {
@@ -394,7 +394,7 @@
   // After the second: a lamp behind curtain 11, the shadow of a child on it, and somebody at the door who knows whose words those are.
   function* CHANG2(t, h, boss, c) {
     const d = t.d, door = h.pt('lon', 7, 8.6), rem = h.pt('lon', 6.4, 1.2); h.set('sang11'); d.e.emit('goixa', rem, -1); t.v.look = rem; yield* t.wait(1); yield* t.say('kenhai', CON); yield* t.wait(0.6);
-    yield* t.say('ut', 'Đèn sau rèm 11 sáng lên, trên rèm có bóng một đứa nhỏ. Nó quay đầu lại nhìn liền.'); t.v.look = null; yield* talk(t, [['anh', 'Trên áo nó có bảng tên: “Y tá Dạ Oanh”. Là cô y tá ghi mấy cuốn sổ trực đó.']]); boss.p.alias = DEM; d.s.dg.intro = {t: 1.6, ...DEM, k: 'nhai', alias: DEM}; yield* t.wait(1.7);
+    yield* t.say('ke', 'Đèn sau rèm 11 sáng lên, trên rèm có bóng một đứa nhỏ. Kẻ Nhại quay đầu lại nhìn liền.'); t.v.look = null; yield* talk(t, [['anh', 'Trên áo nó có bảng tên: “Y tá Dạ Oanh”. Là cô y tá ghi mấy cuốn sổ trực đó.']]); boss.p.alias = DEM; d.s.dg.intro = {t: 1.6, ...DEM, k: 'nhai', alias: DEM}; yield* t.wait(1.7);
     for (let k = 0; k < 2; k++) { d.e.emit('gocua', door, -1); yield* t.wait(0.7); } t.emote('giat', undefined, 1);
     if (t.bag.khoa) yield* talk(t, [['tu', 'Mở cửa ra! Khoa đập cửa nãy giờ, tui cản không nổi!', 'Nó viết ra giấy: “Câu đó là mình nói. Người trong đó là má mình.”']]); else yield* talk(t, [['khoa', 'Mở cửa cho mình! Câu đó là mình nói mà!', 'Đêm nước lụt mình đứng bên kia sông gọi má đúng câu đó. Người ở trong đó là má mình!']]);
     t.emote('giat', undefined, 1.4); t.find('baoanh'); yield* t.wait(0.9); yield* t.say('toi', 'Khoa, đứng ngoài đó chờ! Để tụi mình làm cho cô dừng lại đã!');
@@ -403,18 +403,18 @@
   // ==== Curtain 11, and the end of the shift ============================================================
   function* XONG(t, h) {
     const d = t.d, at = h.x.at || h.pt('lon', 6.6, 4.6); let f = who(t, 'nhai') || t.folk('nhai', at.x, at.y, {sheet: 'm', kind: 'nhai', big: true, act: 'so'}); const door = h.pt('lon', 7, 8.3), line = h.pt('lon', 6.4, 1.75), mute = !!t.bag.khoa; h.set('gio5', 'sang11'); h.clear('gio4', 'tat'); f.act = 'so'; f.to = null; t.goal(''); t.v.look = {x: f.x, y: f.y - 40}; yield* t.wait(1.4);
-    yield* t.say('oanhquy', CON); yield* t.wait(0.8); d.e.emit('goixa', line, -1); yield* t.wait(0.7); yield* talk(t, [['toi', 'Cô quay mặt về phía rèm 11 mà không dám lại gần.'], ['ban', 'Chắc cô sợ kéo rèm ra rồi không còn ai ở đó.']]);
+    yield* t.say('oanhquy', CON); yield* t.wait(0.8); d.e.emit('goixa', line, -1); yield* t.wait(0.7); yield* talk(t, [['ke', 'Cô Dạ Oanh quay mặt về phía rèm 11 mà không dám lại gần.'], ['ban', 'Chắc cô sợ kéo rèm ra rồi không còn ai ở đó.']]);
     d.e.emit('mocua', door, -1); for (const k of ['khoa', 'tu']) { const o = who(t, k); if (o) t.gone(o); } h.set('khoadi'); h.clear('khoave'); const kh = person(t, h, 'lon', 'khoa', 7, 8.2, {fade: 0}), tu = person(t, h, 'lon', 'tu', 7.7, 8.3, {fade: 0}); t.v.look = null; yield* t.wait(0.7);
     if (mute) yield* t.say('tu', 'Khoa viết ra giấy cho tui coi rồi. Cô này là má của nó, đêm đó nó đứng bên kia sông gọi cô hoài.'); else yield* t.say('khoa', 'Má mình tên Dạ Oanh, trực đêm ở đây. Đêm đó mình đứng bên kia sông gọi má hoài.');
-    yield* t.walk(kh, line.x, line.y, 150); kh.a = -Math.PI / 2; d.e.emit('keorem', line, -1); h.set('mo11'); h.clear('sang11'); yield* t.wait(1); yield* t.say('ut', 'Sau rèm 11 không có giường. Chỉ có cái cửa sổ nhìn ra sông.');
-    if (!mute) yield* t.say('khoa', 'Má ơi, nước rút lâu rồi. Con đây.'); else { yield* t.wait(0.6); t.emote('khoc', kh, 3); yield* t.say('ut', 'Anh Khoa mở miệng gọi mà không ra tiếng.'); }
-    const q = {x: f.x + 54, y: f.y + 8}; yield* t.walk(kh, q.x, q.y, 130); kh.a = Math.PI; if (mute) { yield* t.say('toi', 'Khoa gỡ cái đồng hồ cài áo xuống, đặt vào tay cô.'); for (let k = 0; k < 3; k++) { d.e.emit('dongho', kh, -1); yield* t.wait(0.5); } } else yield* t.wait(0.8);
+    yield* t.walk(kh, line.x, line.y, 150); kh.a = -Math.PI / 2; d.e.emit('keorem', line, -1); h.set('mo11'); h.clear('sang11'); yield* t.wait(1); yield* t.say('ke', 'Sau rèm 11 không có giường. Chỉ có cái cửa sổ nhìn ra sông.');
+    if (!mute) yield* t.say('khoa', 'Má ơi, nước rút lâu rồi. Con đây.'); else { yield* t.wait(0.6); t.emote('khoc', kh, 3); yield* t.say('ke', 'Khoa mở miệng gọi má mà không ra tiếng.'); }
+    const q = {x: f.x + 54, y: f.y + 8}; yield* t.walk(kh, q.x, q.y, 130); kh.a = Math.PI; if (mute) { yield* t.say('ke', 'Khoa gỡ cái đồng hồ cài áo xuống, đặt vào tay cô Dạ Oanh.'); for (let k = 0; k < 3; k++) { d.e.emit('dongho', kh, -1); yield* t.wait(0.5); } } else yield* t.wait(0.8);
     f.act = 'dung'; d.e.emit('yen', f, -1); yield* t.wait(0.5); yield* t.say('oanhquy', 'Dạ, tôi nghe đây.'); t.emote('giat', undefined, 1.3); yield* t.say('ban', 'Câu này có trong cuốn sổ dặn y tá. Bây giờ cô mới nói bằng giọng của mình.'); yield* t.wait(0.5);
     if (mute) yield* t.say('oanhquy', 'Cái đồng hồ này của tôi mà. Ai lên dây cho nó vậy?'); yield* t.look('codieu', 'oanhquy', 'Khoa hả con?', 'Con lớn như vậy rồi sao? Má cứ tưởng con còn đứng chờ bên kia sông.'); t.emote('khoc', kh, 5);
-    if (mute) { t.bag.khoa = 0; d.e.emit('trave', f, -1); yield* t.wait(0.9); yield* t.say('toi', 'Một gương mặt trong tóc cô rơi xuống rồi tan ra như sương.'); }
+    if (mute) { t.bag.khoa = 0; d.e.emit('trave', f, -1); yield* t.wait(0.9); yield* t.say('ke', 'Một gương mặt trong tóc cô rơi xuống rồi tan ra như sương.'); }
     yield* talk(t, [['khoa', 'Dạ, con đây má.', 'Đêm đó có ghe tới chở con đi. Con cứ tưởng má không nghe con gọi.'], ['oanhquy', 'Má nghe hết. Mà má còn chín người bệnh, má không bỏ đi được. Má xin lỗi con.']]);
     // Everything she kept goes back to whom it belongs to.
-    yield* t.wait(1); yield* t.say('oanhquy', 'Mấy giọng này má giữ lâu quá rồi. Để má trả lại cho người ta.'); for (let k = 0; k < 4; k++) { d.e.emit('trave', f, -1); yield* t.wait(0.5); } t.v.look = {x: f.x, y: f.y - 30}; { const o = f; f = t.folk('oanh', o.x, o.y, {kind: 'oanh', name: 'Cô Dạ Oanh', fade: 0}); f.a = Math.PI / 2; t.gone(o, true); } d.e.emit('yen', f, -1); t.emote('giat', undefined, 1.3); yield* t.wait(1.2); yield* talk(t, [['ut', 'Mấy gương mặt trong tóc cô rơi xuống từng cái, tan ra hết rồi.'], ['ban', 'Giờ nhìn cô giống y như trong tấm ảnh ở quầy tiếp nhận.']]); t.v.look = null; const both = t.bag.hanh; t.bag.hanh = t.bag.thanh = 0;
+    yield* t.wait(1); yield* t.say('oanhquy', 'Mấy giọng này má giữ lâu quá rồi. Để má trả lại cho người ta.'); for (let k = 0; k < 4; k++) { d.e.emit('trave', f, -1); yield* t.wait(0.5); } t.v.look = {x: f.x, y: f.y - 30}; { const o = f; f = t.folk('oanh', o.x, o.y, {kind: 'oanh', name: 'Cô Dạ Oanh', fade: 0}); f.a = Math.PI / 2; t.gone(o, true); } d.e.emit('yen', f, -1); t.emote('giat', undefined, 1.3); yield* t.wait(1.2); yield* talk(t, [['ke', 'Mấy gương mặt trong tóc cô rơi xuống từng cái, tan ra hết rồi.'], ['ban', 'Giờ nhìn cô giống y như trong tấm ảnh ở quầy tiếp nhận.']]); t.v.look = null; const both = t.bag.hanh; t.bag.hanh = t.bag.thanh = 0;
     yield* talk(t, [['tu', both ? 'Nghe kìa! Chị Hạnh với chú Thành đang gọi tui ngoài sảnh. Hai người nói lại được rồi!' : 'Nghe kìa! Chú Thành đang gọi tui ngoài sảnh. Chú nói lại được rồi!']]);
     const b = h.pt('lon', 8.7, 2.2); yield* t.walk(f, b.x, b.y, 90); f.a = Math.PI / 2; yield* talk(t, [['cooanh', 'Sáng nay quý khách ra tới bến thì sẽ nghe người nhà gọi. Lần này nhớ trả lời.', 'Tôi còn giữ một lời nhắn, gửi cho Hai với Út. Ai có phiếu thì đưa cho tôi.']]); h.set('xongtrum');
   }
@@ -427,7 +427,7 @@
     yield* talk(t, [['anh', 'Mười hai năm nay anh cứ sợ má buồn vì anh không thưa.', 'Vậy mà má biết hết.'], ['ut', 'Anh làm đúng lời má dặn rồi. Ngày nào anh cũng nấu cơm cho em mà.']]); t.emote('khoc', [U], 4); yield* t.wait(1.4);
     yield* talk(t, [['cooanh', 'Đứa nhỏ kêu ngoài cầu đêm đó là tiếng của con tôi. Tôi nhắc lại, ba má hai đứa nghe thấy nên đi tìm.']]); t.emote('giat', undefined, 1.4); yield* t.wait(0.9); yield* talk(t, [['cooanh', 'Họ có xuống tới đây. Họ gửi tôi lời nhắn với hai cây súng, viết thêm một dòng lên bảng nội quy rồi đi tiếp.'], ['anh', 'Sao ba má con không đem súng theo?'], ['cooanh', 'Ba của con nói, hai đứa mà lỡ xuống tới đây thì hai đứa cần nó hơn.']]); t.emote('im', [A, U], 2); yield* t.wait(1.2); yield* talk(t, [['ut', 'Vậy lúc đó ba má con còn sống hả cô?'], ['cooanh', 'Lúc đó thì còn. Họ đi về phía có tiếng gọi khác, xa quá nên tôi không nghe được nữa.']]);
     yield* t.wait(0.7); h.set('gio6'); h.clear('gio5'); d.e.emit('chuongsang', by, -1); yield* t.wait(1); f.a = Math.PI / 2; yield* t.say('cooanh', 'Sáu giờ rồi. Đủ người hết, không thiếu ai. Hết ca.'); yield* t.say('khoa', 'Má về với con không?');
-    yield* t.say('cooanh', 'Hết ca má về với con liền. Má hứa rồi mà.'); yield* t.wait(0.8); t.gone(f, true); d.e.emit('yen', f, -1); yield* t.wait(1.4); yield* t.say('ut', 'Cô ấy đi rồi. Trên bàn chỉ còn lại cái bảng tên.'); t.emote('im', kh, 2); yield* t.say('khoa', 'Má mình tan ca rồi. Lần này mình gọi thì má có trả lời.');
+    yield* t.say('cooanh', 'Hết ca má về với con liền. Má hứa rồi mà.'); yield* t.wait(0.8); t.gone(f, true); d.e.emit('yen', f, -1); yield* t.wait(1.4); yield* t.say('ke', 'Cô Dạ Oanh đi rồi. Trên bàn chỉ còn lại cái bảng tên.'); t.emote('im', kh, 2); yield* t.say('khoa', 'Má mình tan ca rồi. Lần này mình gọi thì má có trả lời.');
     const p = h.pt('lon', 11.8, 7.4), dau = who(t, 'bedau') || t.folk('bedau', p.x, p.y, {kind: 'bedau', name: 'Đậu'}); Object.assign(dau, {x: p.x, y: p.y, act: 'dung', fade: 0}); yield* t.wait(0.7); yield* talk(t, [['dau', 'Cô tóc dài đi rồi hả? Cô quên đem bánh theo rồi.'], ['tu', 'Con là Đậu hả? Đi, tui dắt con với Khoa ra sảnh trước.']]);
     const door = h.pt('lon', 7, 8.3); for (const k of ['tu', 'khoa', 'bedau']) { const o = who(t, k); if (o) { o.to = {x: door.x, y: door.y}; o.pace = 200; } } yield* t.wait(1.6); h.set('nghema', 'khoave'); people(t, h);
   }
@@ -437,7 +437,7 @@
   }
   function* CUACUON(t, h, by) {
     if (!h.has('gio6')) { t.pop(by, 'Cửa cuốn khoá từ bên ngoài. Bảng ghi là sáu giờ sáng mới mở.'); return; } if (!h.has('boc')) { t.pop(by, 'Khoan ra đã. Dòng cuối trên bảng nội quy vẫn còn bị che.'); return; }
-    yield* talk(t, [['toi', 'Ngoài đó sáng rồi. Chiếc xe vẫn đậu chờ mình.'], ['banam', 'Đi thôi mấy đứa. Bám tay nhau, đừng để sót ai nữa.']]); t.d.e.emit('mocua', by, -1); yield* t.lids(1, 1); h.set('het'); yield* t.wait(0.4); yield* t.turn(2);
+    yield* talk(t, [['ke', 'Ngoài trời đã sáng. Chiếc xe vẫn đậu chờ trước cổng.'], ['banam', 'Đi thôi mấy đứa. Bám tay nhau, đừng để sót ai nữa.']]); t.d.e.emit('mocua', by, -1); yield* t.lids(1, 1); h.set('het'); yield* t.wait(0.4); yield* t.turn(2);
   }
 
   // ==== What she does when she fights ===================================================================
@@ -482,7 +482,7 @@
     begin(t); carry(t, 'phan2'); const h = new Explore.House(t, d, 'yvien'); d.s.dg.flags = 3; const back = h.has('vao');
     // Whoever comes back starts in the hall; what was in the middle of happening happens again.
     h.clear('tat', 'morem', 'mo10', 'sang11'); if (h.has('mosanh') || h.has('dienlai')) h.set('cosung'); if (h.has('giucua') && !h.has('dienlai')) h.set('tat'); if (h.has('mosanh') && !h.has('dienlai')) h.set('tat'); if (h.has('e_lon') && !h.has('traloi09')) h.set('sang09', 'sang10'); if (h.has('khoadi') && !h.has('e_benh2')) h.clear('e_benh1', 'dubenh'); people(t, h); h.gather('sanh', 5.4, 2.6);
-    if (!back) { h.busy++; yield* VAO(t, h); h.busy--; } else { yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* t.say('toi', 'Mình vẫn còn ở trong Dạ Vọng Y Viện. Phải làm cho xong việc đang dở.'); if (!h.has('dutoi')) t.also(TOI(t, h)); if (h.has('xongbenh') && !h.has('xongdi')) t.also(WITH(t, h, 'khoa', 'Khoa', 'xongdi')); }
+    if (!back) { h.busy++; yield* VAO(t, h); h.busy--; } else { yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* t.say('ke', 'Hai anh em vẫn còn ở trong Dạ Vọng Y Viện. Việc ở đây chưa làm xong.'); if (!h.has('dutoi')) t.also(TOI(t, h)); if (h.has('xongbenh') && !h.has('xongdi')) t.also(WITH(t, h, 'khoa', 'Khoa', 'xongdi')); }
     yield* h.run();
   };
 })();

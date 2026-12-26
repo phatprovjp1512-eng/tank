@@ -45,7 +45,12 @@ Mọi chuyện đã xảy ra là một tập chữ ngắn `h.f`: `u_` đã dùng
 
 ## 4. Người đi tuần, trận đánh, giường
 
-- `bare: '!cosung'`: khi các chữ đó còn đúng thì không ai cầm gì trong tay (không bắn được, ô súng ẩn đi, hình tướng là bộ `taykhong` trong `manifest.json`, chỉ có Nam và Nữ). `bare: ''` là cả ngôi nhà.
+- **Luật của chủ dự án: map giải đố thì không vũ khí, không chiêu, trừ khi nhặt được vũ khí ngay trong map đó.** Phần mới nào thiên về tìm đồ, giải đố thì mặc định là tay không.
+- `bare: '!cosung'` (của nhà): khi các chữ đó còn đúng thì không ai cầm gì trong tay (không bắn được, ô súng và nút Q ẩn đi, hình tướng là bộ `taykhong` trong `manifest.json`). `bare: ''` là cả ngôi nhà. Phần không có nhà thì ghi `bare: 1` ở dòng của phần đó trong `quests.js`; kịch bản cho vũ khí bằng `t.v.bare = false`.
+- Chiêu: `Explore.unskilled(v)` đúng khi tay không, hoặc khi còn trong phần mở đầu (chưa vào Hội thì chưa ai có chiêu, có súng cũng vậy).
+- Nhặt vũ khí thì phải **thấy** nhặt: đồ nằm ở một chỗ mở được (`tugiu`, `thungvk`), chạy tới, với tay, tiếng `nhatdo`, rồi mới đổi.
+- `hold(D, from)` (của nhà): trả về một câu thì chưa ai bước qua cửa đó dù cửa mở (ví dụ chưa có vũ khí mà bên kia có quái).
+- Tướng mới cầm đồ lúc đứng và chạy thì cần thêm bộ `taykhong`: `assets/art-src/chuyen-di/tay_khong.py`, `tay_khong_ba.py`.
 - `guard: {if, warn: 8, every: [75, 115], safe: [...], words: [...]}`. Tiếng ủng rồi vệt đèn dưới khe cửa trước khi vào 8 giây. Phòng nào ông ấy vào được cũng phải có chỗ núp.
 - `yield* h.fight('phong', ['validoi', …], {text, why, chief})` khoá phòng lại tới khi xong. Trả về `false` nếu cả đội gục.
 - Bị bắt, gục, ngất đều về `bed`: **không mất đồ, không mất manh mối**, chỉ mất đường đi. Luôn có một câu nói vì sao tỉnh dậy ở đó.

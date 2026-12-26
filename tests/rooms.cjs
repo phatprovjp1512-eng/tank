@@ -271,11 +271,12 @@ const wait = () => new Promise(resolve=>setTimeout(resolve, 40));
     assert.equal(h.start(1),true);await wait();
     assert.equal(h.setQuest('vua'),false,'not while the trip runs');
     const info=mates[0].events.start;assert.deepEqual([info.quest,info.crew.length,info.match],['nhot',0,1]);
-    const e=new Engine(info.names.map((name,i)=>({name,bot:false,tankId:info.tanks[i],team:'hero'})),1,0,{mode:'explore',trip:{quest:'nhot'},learn:false}),t=Tale.attach(e,'nhot'),s=e.state;s.tale.quest='nhot';
+    const e=new Engine(info.names.map((name,i)=>({name,bot:false,tankId:info.tanks[i],team:'hero'})),1,0,{mode:'explore',trip:{quest:'nhot'},learn:false}),t=Tale.attach(e,'nhot'),s=e.state;s.tale.quest='nhot';s.tale.bare=true;
     const show=async()=>{h.sendState(s);await wait();return mates.map(g=>g.events.state)};
     for(let k=0;k<400&&!s.tale.line;k++)e.step(1/60,[]);
     e.step(1/60,[]);
     let [g]=await show();
+    assert.equal(g.tale.bare,true,'the guest knows too that nobody has a weapon there');s.tale.bare=false;
     assert.equal(g.tale.line.text,s.tale.line.text);assert.equal(g.tale.line.of,3);assert.equal(g.tale.folk.length,s.tale.folk.length);assert.equal(g.dg.trek.things.length,s.dg.trek.things.length);
     // Keys of a guest reach the host with the right number on them; nonsense does not.
     let acts=0;const was=h.emit.bind(h);h.emit=(type,d)=>{if(type==='act'){acts++;if(d.k==='use')t.use2(d.index);else t.next(d.k==='pick'?d.v:-1,d.index,d.n)}was(type,d)};
