@@ -16,11 +16,13 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 BODY_HINTS = ("8dir", "4dir", "poses")
+# Rows that are shorter than the sheet on purpose, by sheet key and row name: how many cells they may fill, from the left.
+SHORT = {("taykhong", "yen"): (4, 6), ("taykhong", "yen2"): (2,)}
 
 
 def sheet_list(entry):
     for key, sheet in entry.items():
-        if isinstance(sheet, dict) and isinstance(sheet.get("file"), str):
+        if isinstance(sheet, dict) and isinstance(sheet.get("file"), str) and "items" not in sheet:  # items: things packed side by side, no grid to check
             yield key, sheet
 
 
@@ -51,7 +53,12 @@ def check(key, sheet, folder, px_height, errors, warns):
     anchor = sheet.get("anchor")
     rnames, cnames = labels(sheet)
     for r in range(rows):
-        for c in range(cols):
+        row, full = rnames[r] if r < len(rnames) else str(r), cols
+        if (key, row) in SHORT:
+            full = sum(1 for c in range(cols) if alpha.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)).getbbox())
+            if full not in SHORT[key, row]:
+                errors.append(f"{sheet['file']} [{row}]: {full} cells filled, wants {SHORT[key, row]}")
+        for c in range(full):
             cell = alpha.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))
             box = cell.point(lambda a: 255 if a >= 128 else 0).getbbox()
             name = f"{sheet['file']} [{rnames[r] if r < len(rnames) else r}/{cnames[c] if c < len(cnames) else c}]"

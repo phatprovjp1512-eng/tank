@@ -1133,14 +1133,14 @@ af45292036d887b67ed09b801dda21fee6ddee50fbec2ec1cf98789a2fca9adc  .claude/skills
 51cc16d9d1a757e8cfb896423f3358bce5cc335b0e3e4451d415a918a5487d56  .claude/skills/tank-rush-camp/scripts/camp-shots.cjs
 6fadbc40e264774978d3228f446332fd11ef98991394182889e3affc381827e8  .claude/skills/tank-rush-camp/scripts/welcome-shots.cjs
 6661ba5356466206d3fa154ad542763f8eee2c225e3580d3794379e99fdfb156  .claude/skills/tank-rush-character-art/SKILL.md
-dd54018a02edeb961ed0410bfe0b391f07abb9481390dbbbdc46267249ed9508  .claude/skills/tank-rush-character-art/scripts/check_sheets.py
+be1060153e0c92491031cfa7962a3dcf7b2c60e3764a306d7e983a966a292a74  .claude/skills/tank-rush-character-art/scripts/check_sheets.py
 e968b850ec79d6e89e764ba6b5fb24e61f28ca0f5c0920bcb1def3ad19b0962c  .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs
 40167e7f977c1a780092df08b0492d97df259f83ce7d008d2786576ff6f88b2b  .claude/skills/tank-rush-chibi/SKILL.md
 673d7a8da585d33a382ce0b44a7639208f99ffa5ba3ddb7bfe3ba9fbf4de54d7  .claude/skills/tank-rush-continuity/SKILL.md
 2437e54d06cb610c2bb850920f2efc220fcfa38af16b5da68b0838350df9c5e8  .claude/skills/tank-rush-continuity/scripts/mach.cjs
 beeb202d6f0ae74bce844e6cc30eec3f9c4df312a17b7e7edfe91531d182a06b  .claude/skills/tank-rush-depth/SKILL.md
-3672c675684d43e371ce27df30e45898ce256c2ea3bbebda14bce427f0bc46f2  .claude/skills/tank-rush-dialogue/SKILL.md
-2711b532cf2a201dd0aa16dbea2cb7ce5fdbe82f2c9b90696263d2cbb380ea0a  .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs
+4da6c9bcea660f77a1f653e5591240c095b43a39ce735a0dabfcaaf3b29ec3e6  .claude/skills/tank-rush-dialogue/SKILL.md
+bd50afd746caccef9a6cb4d363cafb64e2fa4b55e2ca8251d881d61a5ba803fc  .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs
 63b77f8c3e19c60b1c8f9473a438c8bcba226f26f52d9a7ddaceb14ba95ed825  .claude/skills/tank-rush-dialogue/scripts/lines.mjs
 c29e9b99dd8b2b906fd801d2eb9e22ae896a10090afc1fe24b2bdc483d4a1a1a  .claude/skills/tank-rush-dungeon/SKILL.md
 a181eff17c7c734812afdaaee232806778ac2286b6aa7046a94866cec96cc403  .claude/skills/tank-rush-dungeon/scripts/dungeon-shots.cjs
