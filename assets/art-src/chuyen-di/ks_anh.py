@@ -1,5 +1,5 @@
 """Things one finds in the guesthouse (dist/hotel.js: DOCS with `pic`): a ticket in wax crayon, a note with a bear on it,
-the photograph out of the safe, and a wall full of boats (the one that was taken at night: bong_anh.py). Drawn like bay_anh.py."""
+the photograph out of the safe, and a wall full of boats (the one that was taken at night: toi_anh.py). Drawn like bay_anh.py."""
 from math import cos, sin
 
 from bay_anh import H, SEPIA, W, _boat, boards, sheet

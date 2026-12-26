@@ -7,7 +7,7 @@
 //   +cua: everybody just inside the gate of the boss's arena; +khoa: the same, and the gate shuts
 //   %j: press that key (J: the notebook), take the picture, close it again
 //   *6x1.5: six pictures, a second and a half apart, while the bots play on in real time (chases, alarms, things that move)
-//   ~words: stop when somebody says these words or the line on top reads so. SAGA='{"dao":{"part":1,"bag":{}}}':
+//   ~words: stop when somebody says these words or the line on top reads so; ~=namim2: when that picture fills the screen. SAGA='{"dao":{"part":1,"bag":{}}}':
 //   a job in several parts begins at that part (counted from 0) with what is in the bag. ANSWER=k: bots answer k.
 //   PARTY=6: so many go along. WAYS='{"phu":"dot"}': jobs done before and how they ended (the notebook of ties, the red threads)
 //   SCALE=2: twice as many pixels, for a picture somebody else will look at
@@ -52,7 +52,7 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
    if(n[0]==='*'){const [many,gap]=n.slice(1).split('x').map(Number);await p.evaluate(()=>{__e.state.players[0].bot=true;__e.tale.auto=true});for(let k=0;k<many;k++){await p.waitForTimeout(gap*1000);await shoot('live'+String.fromCharCode(97+(live=(live??-1)+1)))}await p.evaluate(()=>{__e.state.players[0].bot=false;__e.tale.auto=false});continue}
    const stop=await p.evaluate(([n,at,lean])=>{
     const e=__e,s=e.state,t=e.tale,me=s.players[0];if(!t)return 'no tale';let time=at,guard=0;const asks=window.__asks??=0;
-    me.bot=true;t.auto=true;if(lean!==null)t.lean=lean;const heard=()=>[t.v.line?.text,t.v.ask?.text,t.v.bark?.text,t.v.goal].some(q=>q&&q.includes(n.slice(1)));
+    me.bot=true;t.auto=true;if(lean!==null)t.lean=lean;const heard=()=>[t.v.line?.text,t.v.ask?.text,t.v.bark?.text,t.v.goal].some(q=>q&&q.includes(n.slice(1)))||n[1]==='='&&t.v.scare===n.slice(2);
     if(n==='card'){me.bot=false;t.auto=false;return 'card'}
     if(n[0]==='^'){for(const q of t.v.spots)q.off=!q.act.includes(n.slice(1));const q=t.v.spots.find(o=>!o.off);if(q)for(const p of s.players)if(p.team==='hero'){p.x=q.x-10;p.y=q.y;p.dash=null}return time}
     if(n[0]==='@'){const q=e.dungeon?.pt?.[n.slice(1)];if(q)for(const p of s.players)if(p.team==='hero'){p.x=q.x-20;p.y=q.y;p.dash=null}return time}   // everybody to a named point of the map

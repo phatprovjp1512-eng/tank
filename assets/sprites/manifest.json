@@ -4278,9 +4278,9 @@
       "anh": {
         "file": "truyen-anh.png",
         "w": 264,
-        "h": 9576,
+        "h": 9072,
         "cols": 1,
-        "rows": 57,
+        "rows": 54,
         "cellW": 264,
         "cellH": 168,
         "rowOrder": [
@@ -4291,8 +4291,6 @@
           "phieusau",
           "so",
           "hanhlang",
-          "mat2",
-          "mat3",
           "thanhsat",
           "anh",
           "the",
@@ -4338,9 +4336,42 @@
           "quaybong",
           "chuma",
           "somo",
-          "apmat",
           "mecon",
           "codieu"
+        ]
+      },
+      "giat": {
+        "file": "truyen-giat.png",
+        "w": 264,
+        "h": 3864,
+        "cols": 1,
+        "rows": 23,
+        "cellW": 264,
+        "cellH": 168,
+        "rowOrder": [
+          "nhai0",
+          "nhai1",
+          "nhai2",
+          "nhai3",
+          "nhai4",
+          "nhai5",
+          "nhai6",
+          "nhai7",
+          "mu1",
+          "mu2",
+          "mu3",
+          "mu4",
+          "mi",
+          "mat",
+          "matphai",
+          "mattrai",
+          "kinh0",
+          "kinh1",
+          "matkinh2",
+          "cotdien2",
+          "duoiban2",
+          "namim2",
+          "namim3"
         ]
       }
     }

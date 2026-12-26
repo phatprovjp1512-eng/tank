@@ -1,0 +1,10 @@
+dau-nguoi.npz
+
+The head, neck and shoulders of the MakeHuman base mesh (makehuman/data/3dobjs/base.obj) and a selection of its shape
+targets (makehuman/data/targets), cut out and repacked by lay_dau.py. Nothing else of MakeHuman is in this repository.
+
+Source:   https://github.com/makehumancommunity/makehuman, commit a8bc2d54ff0a
+Licence:  CC0 1.0 Universal (public domain dedication), as stated in that repository's LICENSE.md and LICENSE.ASSETS.md
+          for the base mesh and the targets. https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+The program code of MakeHuman (AGPL 3) was not used: toi.py, which poses, lights and draws the head, was written for this game.

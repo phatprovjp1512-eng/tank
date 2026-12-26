@@ -10,8 +10,9 @@ vat (things.py, small.py, gates.py): one picture that holds every thing and buil
 The people themselves (chuyen-nguoi.png) are placed point by point in ../dang and have their own build.py; from there
 come also the guests asleep in the seats of the plane, the pilot's empty chair and Người Soát Vé.
 giac (small foes, foes.py) and dau (captains, leaders.py) and quy (ghosts, suong_quy.py): the twelve columns of the monsters.
-anh (bay_anh.py, noi_anh.py, ks_anh.py, dao_anh.py, suong_anh.py): the exhibits of the stories, truyen-anh.png. The spooky ones among
-them are drawn in bong_anh.py with bong.py (night, one light, plain shapes, nothing a child should not see).
+anh (bay_anh.py, noi_anh.py, ks_anh.py, dao_anh.py, suong_anh.py): the exhibits of the stories, truyen-anh.png. The frightening ones among
+them are in toi_anh.py, drawn with toi.py: a head in three dimensions and one lamp in the dark.
+giat (giat_anh.py): the frames of what jumps, and the second look at some of the pictures, truyen-giat.png.
 bay.py, ks.py (the whole guesthouse), dao.py (the island seven years later), bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
@@ -30,13 +31,13 @@ from PIL import Image  # noqa: E402
 import bay  # noqa: E402
 import bay_anh  # noqa: E402
 import bay_nguoi  # noqa: E402
-import bong_anh  # noqa: E402
 import dao  # noqa: E402
 import dao_anh  # noqa: E402
 import dao_quai  # noqa: E402
 import foes  # noqa: E402
 import ghe  # noqa: E402
 import gates  # noqa: E402
+import giat_anh  # noqa: E402
 import ks  # noqa: E402
 import leaders  # noqa: E402
 import noi_anh  # noqa: E402
@@ -48,6 +49,7 @@ import suong_anh  # noqa: E402
 import suong_quai  # noqa: E402
 import suong_quy  # noqa: E402
 import things  # noqa: E402
+import toi_anh  # noqa: E402
 import brush  # noqa: E402
 from brush import Brush, limit  # noqa: E402
 
@@ -93,11 +95,14 @@ def thing(name):
 
 
 EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES, *ks_anh.NAMES, *dao_anh.NAMES, *suong_anh.NAMES]
+COLUMN = {'anh': EXHIBITS, 'giat': giat_anh.NAMES}         # one picture below the other: truyen-anh.png, truyen-giat.png
 
 
 def exhibit(name):
-    """Drawn with net.py (line and flat colour) or, at night, with bong.py; not with brush."""
-    book = next(m for m in (bong_anh, suong_anh, dao_anh, noi_anh, ks_anh, bay_anh) if name in m.NAMES)      # bong_anh first: the older books only keep the place of those names
+    """Drawn with net.py (line and flat colour) or, at night, with toi.py; not with brush."""
+    if name in giat_anh.FRAMES:
+        return giat_anh.FRAMES[name]().image()
+    book = next(m for m in (toi_anh, suong_anh, dao_anh, noi_anh, ks_anh, bay_anh) if name in m.NAMES)      # toi_anh first: the older books only keep the place of those names
     return getattr(book, name)().image()
 
 
@@ -131,8 +136,8 @@ def main():
     args = sys.argv[1:]
     look = args[args.index('--look') + 1] if '--look' in args else ''
     manifest = os.path.join(OUT, 'manifest.json')
-    want = [a for a in args if a in SHEETS or a in ATLAS or a == 'anh'] or [*SHEETS, *ATLAS, 'anh']
-    parts, anh = [a for a in ATLAS if a in want], 'anh' in want and not look
+    want = [a for a in args if a in SHEETS or a in ATLAS or a in COLUMN] or [*SHEETS, *ATLAS, *COLUMN]
+    parts, columns = [a for a in ATLAS if a in want], {} if look else {a: COLUMN[a] for a in COLUMN if a in want}
     want = [a for a in want if a in SHEETS]
     entry = {}
     with ProcessPoolExecutor() as pool:
@@ -140,7 +145,7 @@ def main():
         done = dict(zip(jobs, pool.map(row, jobs)))
         wanted = [k for a in parts for k in ATLAS[a]]
         pictures = dict(zip(wanted, pool.map(thing, wanted)))
-        shown = list(pool.map(exhibit, EXHIBITS)) if anh else []
+        columns = {a: list(pool.map(exhibit, names)) for a, names in columns.items()}
     for key in want:
         w, h, ax, ay, k, _, kinds, poses, names = SHEETS[key]
         sheet = Image.new('RGBA', (w * len(poses), h * len(kinds)))
@@ -169,22 +174,23 @@ def main():
             flat.save(os.path.join(OUT, file), optimize=True, transparency=clear)
             entry[part] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'items': at}
             print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
-    if anh:             # what one holds up to the light (saga.js): one column, each picture with its own few colours
+    book = {}
+    for a, shown in columns.items():             # what one holds up to the light (saga.js), and what jumps: one column, each picture with its own few colours
         w, h = shown[0].size
         sheet = Image.new('RGB', (w, h * len(shown)))
         for r, im in enumerate(shown):
             sheet.paste(im, (0, r * h))
-        file = 'truyen-anh.png'
+        file = 'truyen-' + a + '.png'
         sheet.save(os.path.join(OUT, file), optimize=True)      # each picture keeps its own 44 colours: one palette for all of them would turn the violet paper grey
-        book = {'file': file, 'w': w, 'h': h * len(shown), 'cols': 1, 'rows': len(shown), 'cellW': w, 'cellH': h, 'rowOrder': EXHIBITS}
+        book[a] = {'file': file, 'w': w, 'h': h * len(shown), 'cols': 1, 'rows': len(shown), 'cellW': w, 'cellH': h, 'rowOrder': COLUMN[a]}
         print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
-    if entry or anh:
+    if entry or book:
         with open(manifest, encoding='utf8') as f:
             text = f.read()
         data = json.loads(text)
         data['characters'].setdefault('chuyen', {'id': 'trip', 'name': 'Người Trên Đường'}).update(entry)
-        if anh:
-            data['characters'].setdefault('truyen', {'id': 'story', 'name': 'Vật Chứng'}).update({'anh': book})
+        if book:
+            data['characters'].setdefault('truyen', {'id': 'story', 'name': 'Vật Chứng'}).update(book)
         with open(manifest, 'w', encoding='utf8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             if text.endswith('\n'):

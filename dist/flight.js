@@ -386,8 +386,9 @@
     const peep = yield* t.use({...P.cua, act: 'Nhìn qua lỗ cửa', lit: 'cua4', r: 66}), who = peep.by || t.me; t.goal(''); d.still = true;
     t.v.scare = 'lo'; yield* t.wait(0.7);
     t.mouth = who; yield* t.say('toi', 'Ngoài hành lang có một ngọn đèn, mà không thấy ai hết.'); t.mouth = null;
-    for (const s of [0.75, 0.55]) { d.e.emit('timdap', who, -1); yield* t.wait(s); }
-    room.eye = 1; t.v.scare = 'mat2'; yield* t.wait(0.5); t.v.scare = 'mat3'; t.v.look = {x: P.cua.x - 70, y: P.cua.y + 1.3 * T}; yield* t.wait(0.65); t.v.scare = '';   // everybody's eye is on the door now, whoever stood there
+    // Nobody is there; and then what stood in the corner of the picture all along, a cap, begins to rise (saga.js: SCARES).
+    for (const s of [0.9, 0.7]) { d.e.emit('timdap', who, -1); yield* t.wait(s); }
+    room.eye = 1; t.v.look = {x: P.cua.x - 70, y: P.cua.y + 1.3 * T}; yield* t.scare('lomat');   // everybody's eye is on the door now, whoever stood there
     // Whoever looked is thrown back from the door, lands, and pushes away from it once more. Only they saw it: nobody else jumps, they turn round and look at them.
     { const k = d.heroes.indexOf(who), clear = (x, ...ys) => { const y = ys.find(y => d.free(P.cua.x + x, P.cua.y + y * T)) ?? 1.2; return {x: P.cua.x + x, y: P.cua.y + y * T}; }, far = clear(-22, 2.7, 2.3, 1.8), away = clear(-44, 3.5, 3.1, 2.4);
       who.a = -Math.PI / 2; t.emote('giat', [who], 2.4); d.e.emit('batnga', P.cua, k); hop(who, far, 0.36, 58); yield* t.wait(0.4); d.e.emit('ngaxuong', who, k, 1);
@@ -556,8 +557,9 @@
     // On one's back in the dark, for some seconds, with nothing to do (tale-ui.js: peep, 'nam'). Then it turns out that one could not if one would.
     t.v.scare = 'namim'; yield* t.wait(0.5); yield* t.lids(0.24, 1.5); for (let k = 0; k < 3; k++) { d.e.emit('timdap', t.me, -1); yield* t.wait(1.05); }
     yield* t.say('toi', 'Mình đang mất dần ý thức.'); yield* t.lids(0.6, 0.9); yield* t.lids(0.4, 0.7); d.e.emit('timdap', t.me, -1); yield* t.wait(0.5);
-    yield* t.say('toi', 'Sao tay chân mình không cử động được vậy?'); yield* t.lids(1, 1.1); t.v.scare = '';
-    room.open = 1; d.e.emit('mocua', P.cua, -1);
+    yield* t.say('toi', 'Sao tay chân mình không cử động được vậy?'); yield* t.lids(1, 1.1);
+    room.open = 1; d.e.emit('mocua', P.cua, -1); yield* t.wait(0.9);
+    t.v.scare = 'namim2'; yield* t.lids(0.3, 0.8); yield* t.wait(1.3); yield* t.lids(1, 0.7); t.v.scare = '';   // the door is open, and there is what stood on those feet
     man = t.folk('soatve', P.cua.x, P.cua.y + 20, {sheet: 'q', kind: 'soatve', name: '', speed: 150, big: true}); lamp = lampOf(d, man, 170, 0.5); let there = true;   // behind closed eyes
     t.also((function* () { while (there) { shine(d, lamp, man); yield; } })());
     yield* t.wait(0.7); yield* t.lids(0.3, 1.1);
@@ -566,7 +568,9 @@
       const q = spots[round[k - 1]], end = k === round.length, wall = q.x > 53.5 * T; yield* t.walk(man, wall ? q.x - 74 : q.x + 48, wall ? q.y + 20 : q.y + 98, 130 + 10 * n); man.a = wall ? -0.3 : -Math.PI / 2;
       t.bark('soatve', !end ? t.So(k) + '.' : over > 0 ? '{N}. Đủ {n} vé.' : 'Bốn. Đủ phòng số 4.', end ? 2.4 : 0.8); d.e.emit('bamlo', man, -1); yield* t.wait(end ? 1.6 : 2.2 / n);
     }
-    yield* t.say('soatve', 'Quý khách của chuyến 07. Xe đang chờ.'); yield* t.wait(0.4); yield* t.say('toi', 'Có người đang bế mình, nhưng mình không cử động được. Phải làm gì đây?');
+    // The last bed is one's own. A blink, and he has bent down as low as one can.
+    yield* t.lids(1, 0.3); d.e.emit('imlang', t.me, -1); yield* t.wait(0.5); t.v.scare = 'namim3'; yield* t.lids(0.22, 0.45); d.e.emit('timdap', t.me, -1); yield* t.wait(1.1);
+    yield* t.say('soatve', 'Quý khách của chuyến 07. Xe đang chờ.'); yield* t.lids(1, 0.5); t.v.scare = ''; yield* t.lids(0.3, 0.6); yield* t.say('toi', 'Có người đang bế mình, nhưng mình không cử động được. Phải làm gì đây?');
     yield* t.sleep(0.8); there = false; dim(d, lamp);
     yield* t.turn(1);
   };

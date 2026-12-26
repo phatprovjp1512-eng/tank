@@ -178,7 +178,11 @@ Một hành lang dài. Mấy bóng đèn trần đã tắt hết. Ở giữa có
 
 Đáng lẽ tôi phải đứng thẳng dậy. Tôi nhìn thêm một lúc. Tôi nghe tim mình đập một cái. Rồi thêm một cái.
 
-Cái lỗ đen lại, rồi có một con mắt.
+Ở mép dưới cái lỗ có một vành cong, sẫm, viền đồng. Tôi cứ tưởng đó là mép lỗ.
+
+Cái vành đó nhổm lên. Nó lên chậm, che hết tấm thảm đỏ, che tới ngọn đèn, cho tới khi cái lỗ đen lại.
+
+Rồi có một con mắt.
 
 Nó ở ngay đó, cách mắt tôi chừng một đốt ngón tay, to, ướt, không chớp. Nó đã ở đó từ nãy. Tôi vừa nhìn vào nó mà tưởng là bóng tối.
 

@@ -94,7 +94,7 @@ class Music {
   // Everything goes through one volume; levels above 0 have a volume of their own that glides.
   open(ctx) {
     if (this.ctx === ctx) return;
-    this.ctx = ctx; this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(ctx.destination);
+    this.ctx = ctx; this.out = ctx.createGain(); this.out.gain.value = 0; this.out.connect(ctx.desk || ctx.destination);
     this.layer = [0, 1, 2].map(k => { const g = ctx.createGain(); g.gain.value = k ? 0 : 1; g.connect(this.out); return g; });
     this.echo = ctx.createDelay(1); this.echo.delayTime.value = .31; const back = ctx.createGain(), wet = ctx.createGain(), dull = ctx.createBiquadFilter(); back.gain.value = .34; wet.gain.value = .8; dull.type = 'lowpass'; dull.frequency.value = 1900;
     this.echo.connect(dull); dull.connect(back); back.connect(this.echo); dull.connect(wet); wet.connect(this.out);

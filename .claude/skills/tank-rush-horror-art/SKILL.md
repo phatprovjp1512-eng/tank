@@ -1,110 +1,118 @@
 ---
 name: tank-rush-horror-art
-description: Cầu nối cho việc vẽ hình rùng rợn của Tank Rush theo lối 2D phẳng, trẻ con cũng xem được - đêm có màu, một ngọn đèn, hình bóng to và trơn, tóc uốn, mắt tròn đồng tử bé xíu, mặt như quả trứng có hai ba dấu; sợ nhờ hình dáng, cỡ to nhỏ, thứ bị che, thứ dư ra, không nhờ da thịt, máu hay đầu lâu. Có bộ cọ bong.py, công thức cho từng loại hình, vùng bị điện thoại cắt, công cụ soi từng tấm. Dùng khi vẽ hay sửa một bức đáng sợ, một con ma, một căn phòng tối, hoặc khi người dùng chê hình không kinh dị, hay kinh dị quá.
+description: Cầu nối cho việc vẽ hình đáng sợ của Tank Rush - đầu người 3D có xương, một ngọn đèn, phần còn lại để cho bóng tối, rồi cắt thành pixel; và cách dựng một chuỗi khung lao vào mặt cho cú hù. Nói rõ bộ cọ toi.py, các bức trong toi_anh.py, các khung trong giat_anh.py, vì sao một tấm sợ hay không sợ, lỗi đã gặp (răng thành lưỡi, tay thành chân, mắt chìm mất), vùng bị điện thoại cắt, công cụ soi từng tấm. Dùng khi vẽ hay sửa một bức đáng sợ, một con ma, một căn phòng tối, một cú hù, hoặc khi người dùng chê hình không đáng sợ, giả, giống AI.
 license: MIT
 ---
 
-# Vẽ rùng rợn cho mọi người xem
+# Vẽ cho sợ thật
 
-## 1. Ba lần bị chê, và chỗ đứng ở giữa
+## 1. Chủ dự án đã nói gì, theo thứ tự
 
-| Chủ dự án nói | Bản lúc đó | Bài học |
+| Câu nói | Bản lúc đó | Bài học |
 | --- | --- | --- |
-| "ảnh bạn vẽ không kinh dị lắm" | Nét viền đen, màu phẳng như ban ngày, chỉ đổi nền thành màu tối | Đêm không phải là ban ngày tô đậm. Phải đổi **cách dựng**: tối trước, đèn sau |
-| "Vẽ như này hơi kinh dị quá… tôi muốn tiếp cận với đại chúng kể cả trẻ con" | Mặt người nặn 3D, một ngọn đèn rọi dưới lên, da và hốc mắt như thật | Càng giống người thật càng quá tay. Bỏ hẳn, đừng làm lại |
-| "Bức cô oanh và khoa nhìn cringe quá, nhìn AI rõ" (tấm sáng `codieu`) | Hai cái mặt cận cảnh, khóc y như nhau, hai tay ôm má, đốm sáng lung linh trên nền cam | Tấm cảm động cũng phải là **một việc đang làm**. Xem mục 3b |
-| Hướng đang dùng: "lối vẽ 2d mà kinh dị" | Như truyện tranh ma kể trước giờ ngủ: phẳng, có màu, hình bóng to | Sợ bằng **ý**, không bằng thịt |
+| "ảnh bạn vẽ không kinh dị lắm" | Nét viền đen, màu phẳng, chỉ đổi nền thành màu tối | Đêm không phải là ban ngày tô đậm. Phải đổi **cách dựng**: tối trước, đèn sau |
+| "Vẽ như này hơi kinh dị quá… 2d… kể cả trẻ con" | Đầu người 3D, một ngọn đèn | Thử lối phẳng kiểu sách tranh |
+| "Bức cô oanh và khoa nhìn cringe quá, nhìn AI rõ" | Hai mặt khóc y như nhau, đốm sáng lung linh | Tấm cảm động cũng phải là **một việc đang làm** (mục 6) |
+| "Vẫn hơi xấu" | Lối phẳng | Phẳng thì hết sợ, và cũng không đẹp hơn |
+| **"Thôi… vẽ ảnh 3D đáng sợ như cũ đi, làm sao thật đáng sợ, tham khảo các game lớn"** | | **Hướng đang dùng.** Câu này thay cho câu về trẻ con |
 
-Câu để tự hỏi: *một đứa bảy tuổi có dám nhìn tấm này rồi đòi lật trang tiếp không?* Nhìn mà quay mặt đi là quá. Nhìn mà không thấy gì lạ là chưa tới.
+Vẫn giữ: không máu, không vết thương hở, không nội tạng, không ai bị hành hạ. Màu đỏ là chỉ khâu, cà vạt, vành mũ, lòng miệng.
 
-## 2. Không bao giờ vẽ
+## 2. Vì sao sợ
 
-Máu, vết thương, gân, thịt, răng nhọn trong miệng há, hốc mắt trũng, mũi thành lỗ tam giác, ngón tay trơ xương, xác, đầu lâu, dây thòng lọng, trẻ con bị đau. Mặt người như thật cũng không.
-
-Bản đầu của `apmat` thành đầu lâu vì cộng dồn bốn thứ vô tình: hai hốc mắt tối, mũi tam giác, miệng đỏ há, ngón tay gầy. Sửa: hốc mắt chỉ là hai vệt lõm nhạt, mũi một nét ngắn, miệng mỏng khâu chỉ đỏ, má hồng, tóc mái, ngón tay có thịt.
-
-Cùng luật đó cho trùm trong trận: Kẻ Nhại (`suong_quy.py`) trước đây có mặt xương, răng nhọn, móng tay đen. Giờ mặt như giấy, miệng khâu chỉ đỏ; lúc la thì chỉ bung thành một chữ O tối, bên trong không vẽ gì. Tranh và hình trong trận của cùng một người phải khớp nhau: sửa bên này thì nhìn lại bên kia.
-
-## 3. Sợ từ đâu ra
-
-Mỗi tấm chọn **một** ý, nói được bằng một câu. Có hai ý thì bỏ một.
+Mỗi tấm một ý, nói được bằng một câu:
 
 | Ý | Trong game |
 | --- | --- |
-| **Thiếu một thứ** | Kẻ Nhại không có mắt mà nghiêng tai nghe (`apmat`) |
-| **Dư một thứ** | Đèn sáng, không có ai, mà có một cái bóng (`hanhlang`) |
-| **Sai cỡ** | Con mắt to bằng cả màn hình (`mat3`) |
-| **Sai chiều** | Khuôn mặt lộn ngược ngoài cửa kính xe đang chạy (`matkinh`) |
-| **Lặp lại mãi** | Cột nào cũng có một người cuộn tròn ngủ như dơi (`cotdien`) |
-| **Đồ quen làm chuyện lạ** | Tóc bò xuống qua khe ván (`duoiban`) |
-| **Dấu vết của người chưa vào** | Hai chiếc bóng giày ở khe cửa (`namim`) |
-| **Cười đúng lúc không nên cười** | Ông cơ trưởng bưng khăn, hai mắt chỉ là hai chấm trắng (`lam`) |
+| **Gần giống người mà sai một chỗ** | Kẻ Nhại: mặt người thật, hai hốc mắt trống, miệng khâu chỉ (`nhai2`) |
+| **Quá gần** | Người Soát Vé cúi sát giường, trong mũ chỉ có hai con mắt (`namim3`) |
+| **Sai cỡ** | Con mắt to bằng cả màn hình (`mat`) |
+| **Sai chiều** | Mặt lộn ngược ngoài kính xe đang chạy (`matkinh`) |
+| **Lặp lại mãi** | Cột nào cũng có một người treo (`cotdien`) |
+| **Có mặt từ đầu mà không ai để ý** | Vành mũ nằm sẵn ở mép dưới lỗ cửa, rồi mới nhổm lên (`hanhlang` → `mu1…mu4`) |
+| **Đổi lúc không ai nhìn** | Ông treo ngoài kính liếc sang mình (`matkinh` → `matkinh2`) |
 
-Đặt cạnh một thứ **dễ thương**: đứa nhỏ mặt tròn cầm bánh quy, má hồng, cà vạt đỏ, hoa trắng. Có chỗ dễ thương thì chỗ tối mới tối, và trẻ con có chỗ để bám vào. Hết chuyện thì cho một tấm dịu lại (`codieu`): cùng người đó, giờ là một người mẹ.
+Mặt người có xương thì mắt người xem tự tin là người thật, và chỗ sai mới lạnh gáy. Con ma vẽ phẳng thì họ biết là hình vẽ.
 
-## 3b. Tấm cảm động: vẽ việc họ làm, đừng vẽ nước mắt
+## 3. Dựng một tấm
 
-Người xem gọi một tấm là "AI" khi nó vẽ **cảm xúc chung chung**: ai buồn cũng vẽ y vậy được. Vẽ thứ chỉ hai người này mới có.
+`assets/art-src/chuyen-di/toi.py` là bộ cọ, `toi_anh.py` là các bức đứng yên, `giat_anh.py` là các khung của cú hù. Chép bức gần nhất rồi sửa.
 
-1. Đọc câu đang nói rồi tìm một động tác nói đúng câu đó. "Con lớn như vậy rồi sao?" thành: cô giơ tay ngang chỗ đầu con hồi nhỏ, còn con giờ cao hơn cô, cúi xuống nhìn bàn tay.
-2. Lùi máy ra, thấy trọn người và căn phòng của cảnh đó: rèm 11, cửa sổ, con sông, cái bến bên kia. Che chữ đi vẫn biết là chỗ nào trong truyện.
-3. Người trong tranh phải khớp hình nhỏ trong game: Khoa tóc nâu cam, tai nghe xanh, áo xám, ba lô xanh lá. Bản cũ vẽ tóc đen áo xanh dương nên nhìn như một người khác.
-4. Mặt nghiêng, nhỏ, hai ba nét. Bàn tay là một khối với ngón cái.
-5. Không: nước mắt chảy hai hàng, tay ôm má, hai người khóc giống nhau, đốm sáng lấp lánh, nền cam rực, mặt đối xứng chính giữa.
+1. **Đầu**: `Dau(nu=1, nuom=1, matsaul=1, …)` pha các dáng (già, gầy, trẻ con, má hóp, mắt sâu); `.move(f)` kéo riêng một chỗ (kéo hàm xuống).
+2. **Một ngọn đèn**: `.shoot(size, turn=…, k=…, at=…, lamps=[…])`. Đèn dưới lên hoặc xéo sau lưng. Thêm đèn thứ hai thì phải yếu hơn một nửa. Trả về từng mảng: da, mắt, răng, lưỡi.
+3. **Mắt**: `look_at(s, gaze, iris, pupil, …)`. Đồng tử nhỏ xíu trong tròng to là đáng sợ nhất; mắt nhìn thẳng vào máy.
+4. **Đổ lên giấy**: `pour(p, tone, on, ramp, cuts)`. `ramp` nhiều hơn `cuts` đúng một màu. 4–6 nấc, biên cứng, bóng gần như đen có pha chàm.
+5. **Tóc**: `lock(...)`, che một phần mặt. Che một mắt sợ hơn cho thấy cả hai.
+6. **Một màu gắt** mỗi tấm: đỏ hoặc vàng đèn. Ghi vào `p.keep` nếu nó nhỏ, không thì lúc giảm màu nó thành nâu.
+7. Không viền. Chỗ khuất gặp nền tối thì mất nét luôn.
 
-## 4. Dựng một tấm, theo đúng thứ tự
+### Lỗi đã gặp
 
-`assets/art-src/chuyen-di/bong.py` là bộ cọ, `bong_anh.py` là các bức. Chép bức gần nhất rồi sửa.
+| Thấy | Do | Sửa |
+| --- | --- | --- |
+| Há miệng chỉ có một cái gai to ở giữa | Lưỡi bị kéo giãn; môi che mất răng | Tô đen răng lưỡi của mẫu, tự vẽ lòng miệng và hàng răng theo đường môi (`_mouth`) |
+| Bàn tay thò xuống giống bàn chân | Nhìn từ mu, ngón khép | Xoè ngón, ngón dài (`long=1.6`), không độn thịt |
+| Mắt đen thui, mất hồn | Đèn không tới tròng mắt | Đặt `tone` của mắt khoảng .6 rồi mới `look_at` |
+| Người nhìn như ma-nơ-canh | Vẽ cả thân, đứng thẳng | Tới gần, chỉ lấy đầu và một bàn tay |
+| Vầng xám quanh đèn | Cộng thêm quầng sáng | Bỏ quầng. Đèn chỉ hiện trên vật nó rọi tới |
+| Hình nói ngược truyện | Vẽ mắt cho Kẻ Nhại, thứ "không có mắt, nó chỉ nghe thôi" | Đọc lời thoại trước khi vẽ |
 
-1. **Tối có màu.** Nền lấy trong `NIGHT` (chàm, tím) hoặc `MIST` (xanh két). Không xám, không đen tuyền.
-2. **Một ngọn đèn.** `reach(p, x, y, rx, ry)` là đèn tới đâu; `bands(...)` cắt nó thành 4–6 nấc phẳng. Biên giữa hai nấc vỡ thành từng điểm ảnh (`grit`): đó là độ mềm duy nhất.
-3. **Hình bóng to.** `body(p, điểm, màu, màu tối, dx, dy, viền sáng)`. Không viền đen quanh hình; chỗ khuất gặp nền tối thì mất nét luôn. Chỉ có `edge` mảnh ở phía đèn.
-4. **Tóc.** `curl(...)`: lọn thòng xuống, lắc một lần, cuộn ở đuôi. Tóc làm phần lớn việc doạ, và không có gì để trẻ con sợ thật.
-5. **Mặt.** `paper_face(...)`: quả trứng trắng, hai nét mắt nhắm, một miệng. `stare(...)`: mắt tròn mở quá to, đồng tử bé xíu. Mặt nằm trên nền trắng thì phải có vòng tối quanh mắt.
-6. **Một màu gắt.** Đỏ cho đúng một thứ mỗi tấm (cà vạt, đường chỉ, thảm). Vàng cam là đèn. Còn lại im.
-7. **Chữ vẽ sau cùng**, sau mọi bóng đổ (`chu.write`), nếu không bóng sẽ đè lên chữ.
+## 4. Chuỗi khung của một cú hù
 
-`p.colours = 60..110` khi có vật nhỏ và mờ: mặc định 44 màu thì vật nhỏ bị hút về màu nền. Màu chỉ nằm trên vài chục điểm ảnh (chữ thập đỏ trên mũ) thì ghi vào `p.keep`, nếu không nó biến thành cam.
+Phóng to một tấm hình thì ai cũng biết là một tấm hình. Cú hù là **nhiều khung 3D khác nhau**: đầu xoay, hàm rớt, tóc bay, mỗi khung một góc và một cỡ.
 
-Mỗi tấm của một cảnh đổi cỡ và góc nhìn: `shot-language`. Hai tấm liền nhau cùng cỡ, cùng màu thì tấm sau hết sợ.
+- Trước cú lao: 2–3 khung **đứng yên**, mỗi lần tối rồi sáng lại thì nó gần hơn (`nhai0`, `nhai1`, `nhai2`). Khung giữ lâu nhất là khung nhìn rõ mặt.
+- Một khung làm điềm: nghiêng đầu (`nhai3`).
+- Cú lao: 3–4 khung (`nhai4…nhai7`), mỗi khung to hơn khoảng một lần rưỡi. Khung thứ hai phải còn thấy **hốc mắt**: có mắt mới ra mặt, chỉ có miệng thì ra cái hang.
+- Khung cuối miệng nuốt cả màn hình, giữ nửa giây, rồi tối.
+
+Thời gian từng khung nằm ở `SCARES` trong `dist/saga.js` (nhịp: `tank-rush-horror`). Tên khung thêm vào `FRAMES` của `giat_anh.py`; `tests/flight.cjs` bắt khung nào vẽ mà không dùng, dùng mà không có.
+
+Tranh đổi khi nhìn lâu: vẽ bằng đúng hàm đó với một tham số khác (`matkinh(gaze)`, `cotdien(eyes)`, `duoiban(down)`), thêm vào `TURNS` trong `dist/tale-ui.js`. Chỉ đổi **một** chỗ, và chỗ đó phải là thứ người ta sẽ nhìn lại.
 
 ## 5. Hiện trong game ra sao
 
-| Kiểu | Tên | Bị cắt |
-| --- | --- | --- |
-| Choán màn hình (`TaleUI.peep` trong `dist/tale-ui.js`) | `mat2`, `mat3`, `apmat`, `namim` | Phóng 1,1 lần. Điện thoại nằm ngang mất phần trên và dưới: mắt, miệng, thứ quan trọng nằm trong **y 28–140** |
-| Qua lỗ cửa | `hanhlang` | Chỉ còn hình tròn giữa tranh, bán kính khoảng 64 |
-| Cầm lên xem (`t.look`) | `cotdien`, `matkinh`, `duoiban`, `lam`, `bunhin`, `codieu` | Thấy trọn 264 × 168 |
+| Kiểu | Bị cắt |
+| --- | --- |
+| Choán màn hình (`TaleUI.peep`) | Điện thoại nằm ngang mất phần trên và dưới. Hàng nào phải thấy thì ghi vào `EYE` (`dist/tale-ui.js`), hình tự trượt để giữ hàng đó |
+| Qua lỗ cửa (`'lo'`) | Chỉ còn hình tròn giữa tranh, bán kính khoảng 64 |
+| Cầm lên xem (`t.look`) | Thấy trọn 264 × 168 |
 
-Cả truyện chỉ có **một** cú giật mình cho mỗi phần, một chớp, không nháy; máy đặt giảm chuyển động thì hiện yên. Nhịp dựng cú đó: `tank-rush-horror`.
+Tranh phải khớp lời nhân vật nói lúc đang xem ("Tay ông ấy vẫn còn xách cái cặp" thì phải thấy cái cặp), và khớp hình nhỏ trong trận (`suong_quy.py`): sửa bên này thì nhìn lại bên kia.
 
-Tranh phải khớp lời nhân vật nói lúc đang xem. Đọc câu đó trước khi vẽ (`dist/ward.js`, `dist/bus.js`, `dist/flight.js`…): "Tay ông ấy vẫn còn xách cái cặp" thì phải thấy cái cặp.
+## 6. Tấm cảm động
 
-## 6. Soi trước khi đưa vào
+Người xem gọi một tấm là "AI" khi nó vẽ **cảm xúc chung chung**. Vẽ một việc chỉ người này mới làm: cô Oanh đứng bên cửa sổ rạng sáng, quanh miệng còn lỗ kim, đầu chỉ đỏ cuối cùng rớt xuống, một bàn tay đưa về phía mình (`codieu`). Không nước mắt hai hàng, không tay ôm má, không đốm sáng lấp lánh, không nền cam rực, không mặt đối xứng chính giữa.
+
+## 7. Soi trước khi đưa vào
 
 ```bash
-python3 -B .claude/skills/tank-rush-horror-art/scripts/soi-tranh.py /tmp/soi.png apmat mat3
+python3 -B .claude/skills/tank-rush-horror-art/scripts/soi-tranh.py /tmp/soi.png matkinh nhai2 mat
 ```
 
-Mỗi tấm một hàng: như vẽ, bỏ màu, bị điện thoại cắt, nhỏ bằng con tem. Kèm số phần trăm tối, vừa, sáng.
+Mỗi tấm một hàng: như vẽ, bỏ màu, bị điện thoại cắt, nhỏ bằng con tem.
 
-1. Con tem còn đọc ra ý của tấm hình không?
-2. Bỏ màu rồi, thứ cần thấy có còn tách khỏi nền không? Tối trên tối là chìm.
-3. Đưa cho người chưa biết truyện: họ nói ra đúng câu ở mục 3 không? Bóng ở `hanhlang` lần đầu trông như cái bóng đèn, lần hai như cái chuông; có tay, có chân, có vành mũ mới ra người.
-4. Có gì ở mục 2 lọt vào không, kể cả do vô tình?
-5. Che hết chỗ dễ thương đi, tấm hình có thành quá nặng không? Có thì giữ chỗ đó lại.
+1. Con tem còn đọc ra ý không?
+2. Bỏ màu rồi, chỗ sáng nhất có đúng là chỗ phải nhìn trước không?
+3. Có thứ nào nhìn thành thứ khác không (tay thành chân, bóng thành cái chuông)?
+4. Che cái miệng đi, còn sợ không? Còn thì tấm đó đứng được một mình.
 
-Rồi dựng bảng và nhúng như `tank-rush-painting` mục 5. Tên hình nằm trong `NAMES` của tệp cũ (`bay_anh`, `ks_anh`, `suong_anh`) để giữ chỗ trong bảng; `build.py` tìm trong `bong_anh.py` trước. Hình mới thì thêm tên vào `NAMES` của `bong_anh.py` và của tệp thuộc truyện đó.
+Dựng bảng rồi nhúng:
 
-## 7. Đọc thêm
+```bash
+python3 -B assets/art-src/chuyen-di/build.py anh giat && node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs
+```
+
+Tên hình đứng yên nằm trong `NAMES` của tệp thuộc truyện đó (`bay_anh`, `ks_anh`, `suong_anh`) để giữ chỗ trong bảng; `build.py` tìm trong `toi_anh.py` trước.
+
+## 8. Đọc thêm
 
 | Việc | Skill |
 | --- | --- |
+| Nhịp, tiếng, cú hù đặt ở đâu | `tank-rush-horror` |
 | Nghĩ một bức đáng sợ: nhìn gì trước, che gì, đèn từ đâu | `horror-design` |
 | Cỡ hình, góc nhìn, đèn có nguồn | `shot-language` |
 | Mảng sáng tối, chỗ nào mất nét | `tonal-painting` |
-| Màu phẳng có hạt, không viền | `illustration-styles` (`references/grainy-gouache.md`, `references/flat-with-black.md`) |
-| Nhịp của cảnh sợ, tiếng, phản ứng của nhân vật | `tank-rush-horror`, `genre-craft` |
 | Tay người, chữ viết tay, giấy tờ ban ngày | `tank-rush-painting` |
 
-Tham khảo ngoài: [sách tranh ma mà không quá sợ](https://www.scholastic.com/parents/books-and-reading/book-lists-and-recommendations/funny-scary/spooky-not-too-scary-picture-books.html), [mổ xẻ năm cuốn sách tranh rùng rợn cho trẻ](https://writersdigest.com/write-better-fiction/deconstructing-spooky-childrens-picture-books-spoiler-alert), [năm người vẽ sách thiếu nhi hơi ma quái](https://creativeboom.com/inspiration/spooky-and-kooky-five-childrens-illustrators-who-are-a-touch-mysterious). Chỉ học cách làm, không chép nhân vật hay hình của ai.
+Mẫu đầu người: phần đầu của lưới gốc MakeHuman, CC0 (`assets/art-src/chuyen-di/mau/LICENSE-dau-nguoi`). Muốn thêm dáng mới thì chạy lại `mau/lay_dau.py`.

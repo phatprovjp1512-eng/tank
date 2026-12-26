@@ -1,6 +1,6 @@
 """What one looks at closely in the opening (prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md): the wharf at
 dawn, the family's stall, two lines in one handwriting, a photograph. Drawn like bay_anh.py: line, flat colour, 264 x 168.
-What happens at night (the poles in the fog, the face at the window, the child under the floor, she) is in bong_anh.py."""
+What happens at night (the poles in the fog, the face at the window, the child under the floor, she) is in toi_anh.py."""
 from math import cos, sin
 
 from bay_anh import H, W, boards
@@ -159,4 +159,4 @@ def mecon():
     return p
 
 
-NAMES = ['cotdien', 'matkinh', 'duoiban', 'bensuong', 'quaybong', 'chuma', 'somo', 'apmat', 'mecon', 'codieu']
+NAMES = ['cotdien', 'matkinh', 'duoiban', 'bensuong', 'quaybong', 'chuma', 'somo', 'mecon', 'codieu']

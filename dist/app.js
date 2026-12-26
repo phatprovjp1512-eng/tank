@@ -141,10 +141,10 @@ function syncAccountUI(){
 syncAccountUI();
 
 // Synthesized arcade sounds. Only create an audio context after a gesture.
-let audio, audible=read('sound')!=='off';
+let audio, desk, past=null, audible=read('sound')!=='off';
 function unlock(){
   try{
-    if(audible && !audio) audio=new (window.AudioContext||window.webkitAudioContext)();
+    if(audible && !audio) {audio=new (window.AudioContext||window.webkitAudioContext)();desk=audio.desk=audio.createGain();desk.connect(audio.destination)}   // the desk: every sound and the music go through it, so that everything can fall silent at once
     if(audible && audio.state==='suspended')audio.resume().catch(()=>{});
   }catch{}
 }
@@ -153,7 +153,7 @@ function tone(from,to,seconds,vol=.04,delay=0,type='square'){
   const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay;
   osc.type=type;osc.frequency.setValueAtTime(from,t);osc.frequency.exponentialRampToValueAtTime(to,t+seconds);
   gain.gain.setValueAtTime(vol,t);gain.gain.exponentialRampToValueAtTime(.0001,t+seconds);
-  osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+seconds);
+  osc.connect(gain);gain.connect(past||desk);osc.start(t);osc.stop(t+seconds);
 }
 // Rushing air or cloth: filtered noise whose pitch slides from one frequency to another.
 let hissBuffer=null;
@@ -167,7 +167,29 @@ function hiss(from,to,seconds,vol=.03,delay=0,q=.8){
   src.buffer=hissBuffer;src.loop=true;filter.type='bandpass';filter.Q.value=q;
   filter.frequency.setValueAtTime(from,t);filter.frequency.exponentialRampToValueAtTime(to,t+seconds);
   gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(vol,t+Math.min(.08,seconds*.3));gain.gain.linearRampToValueAtTime(.0001,t+seconds);
-  src.connect(filter);filter.connect(gain);gain.connect(audio.destination);src.start(t,Math.random()*.5);src.stop(t+seconds);
+  src.connect(filter);filter.connect(gain);gain.connect(past||desk);src.start(t,Math.random()*.5);src.stop(t+seconds);
+}
+// Everything goes quiet, the music too, for some seconds at most; the next blow opens it again. past: the way for the one thing that may be heard in such a silence.
+function hush(seconds=3){
+  if(!audio)return;const t=audio.currentTime,g=desk.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.06);g.setValueAtTime(0,t+seconds);g.linearRampToValueAtTime(1,t+seconds+.8);
+}
+function unhush(){if(!audio)return;const t=audio.currentTime,g=desk.gain;g.cancelScheduledValues(t);g.setValueAtTime(1,t)}
+// A scream is not high, it is rough: its loudness breaks some seventy times a second, which no voice does that is all right.
+// Five voices that rise at once through a throat (two bands), driven until they tear.
+let torn=null;
+function scream(vol=.3,seconds=1.15){
+  if(!audio||!audible||audio.state!=='running')return;
+  const t=audio.currentTime,out=audio.createGain(),rough=audio.createGain(),beat=audio.createOscillator(),deep=audio.createGain(),drive=audio.createWaveShaper();
+  drive.curve=torn||=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*5));
+  beat.type='triangle';beat.frequency.setValueAtTime(62,t);beat.frequency.linearRampToValueAtTime(84,t+.25);beat.frequency.linearRampToValueAtTime(43,t+seconds);deep.gain.value=.55;rough.gain.value=.5;beat.connect(deep);deep.connect(rough.gain);
+  out.gain.setValueAtTime(vol,t);out.gain.setValueAtTime(vol,t+seconds*.55);out.gain.exponentialRampToValueAtTime(.0001,t+seconds);
+  for(const f of [900,1500,2900]){const band=audio.createBiquadFilter();band.type='bandpass';band.frequency.value=f;band.Q.value=1.1;drive.connect(band);band.connect(rough)}
+  rough.connect(out);out.connect(desk);
+  for(const [f,k] of [[523,.5],[587,.5],[831,.4],[1108,.34],[1244,.3]]){
+    const osc=audio.createOscillator(),g=audio.createGain();osc.type='sawtooth';g.gain.value=k;osc.frequency.setValueAtTime(f*.62,t);osc.frequency.exponentialRampToValueAtTime(f*1.18,t+.07);osc.frequency.linearRampToValueAtTime(f*1.05,t+seconds*.5);osc.frequency.exponentialRampToValueAtTime(f*.55,t+seconds);
+    osc.connect(g);g.connect(drive);osc.start(t);osc.stop(t+seconds);
+  }
+  beat.start(t);beat.stop(t+seconds);
 }
 function sound(type){
   switch(type){
@@ -312,8 +334,14 @@ function sound(type){
     case 'sapcua':tone(120,32,.5,.13,0,'square');hiss(900,90,.3,.13);tone(300,90,.09,.06,0,'sawtooth');hiss(2600,700,.06,.05,.12);break;
     case 'timdap':tone(62,44,.13,.13,0,'sine');tone(56,40,.16,.1,.2,'sine');break;
     // Something at the hole in the door: the breath before it, the blow. The gasp of whoever saw it. A sob. Something useless in a drawer.
-    case 'giatminh':if(matchMedia('(prefers-reduced-motion: reduce)').matches){tone(180,60,.5,.05,0,'sawtooth');break}
-      tone(96,24,1.3,.22,0,'sawtooth');hiss(5200,300,.5,.24);[1480,1571,1975,2093].forEach((v,i)=>{tone(v,v*1.06,.8,.04,.005*i,'sawtooth');tone(v*.5,v*.47,.9,.03,.01*i,'square')});tone(48,30,1.8,.16,.12,'sine');hiss(700,120,1.2,.1,.2);break;
+    case 'giatminh':if(matchMedia('(prefers-reduced-motion: reduce)').matches){unhush();tone(180,60,.5,.05,0,'sawtooth');break}
+      unhush();scream(.3);tone(96,24,1.1,.15,0,'sawtooth');tone(130,30,.5,.2,0,'sine');hiss(5200,300,.4,.16);hiss(700,120,1.2,.1,.2);break;
+    // Before it: everything stops, her threads creak, a cap rubs along the door. After it: a ringing in the ears, and the room comes back slowly.
+    case 'tatca':hush();break;
+    case 'nhomlen':hiss(420,760,1.5,.045);tone(49,55,1.6,.07,0,'sine');for(let k=0;k<5;k++)hiss(1500+k*160,900,.05,.02,.2+k*.27);break;
+    case 'rangchi':if(!audio)break;past=audio.destination;for(let k=0;k<7;k++){tone(210+k*34,150+k*30,.035,.035,k*.045,'sawtooth');hiss(2400,1600,.025,.03,k*.045)}past=null;break;
+    case 'dapkinh':unhush();tone(105,28,.45,.3,0,'sine');hiss(2600,240,.22,.26);[2217,2489,3322].forEach((v,i)=>tone(v,v*.98,.5,.022,.02+i*.03,'triangle'));if(!matchMedia('(prefers-reduced-motion: reduce)').matches)scream(.17,.6);break;
+    case 'utai':if(audio&&audible){tone(4100,4060,2.6,.012,0,'sine');const t=audio.currentTime,g=desk.gain;g.cancelScheduledValues(t);g.setValueAtTime(1,t);g.linearRampToValueAtTime(.3,t+.3);g.setValueAtTime(.3,t+1.4);g.linearRampToValueAtTime(1,t+3)}break;
     case 'hithot':hiss(700,2600,.2,.08);tone(420,820,.16,.02,0,'triangle');break;
     case 'nac':[0,.24,.6].forEach((d,i)=>{const v=520+Math.random()*120;tone(v*1.18,v*.82,.16,.022,d,'triangle');hiss(1500,700,.12,.02,d+.1)});break;
     case 'run':for(let k=0;k<7;k++)hiss(2100,1500,.03,.03,k*.06);break;
@@ -3215,7 +3243,7 @@ function turn(now){
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       if(state.tale){
-        TaleUI.sync(state,{dt,sound:n=>{sound(n==='noi'?'chu':n);if(n==='giatminh')buzz(180)},hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
+        TaleUI.sync(state,{dt,sound:n=>{sound(n==='noi'?'chu':n);if(n==='giatminh')buzz([40,20,260]);if(n==='dapkinh')buzz(120)},hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
         // A long search is written down as it goes: whoever stops in the middle opens the same drawers only once.
         if(engine&&state.tale.save&&state.tale.save!==keptAt&&now-keptWhen>1500&&!finished&&state.phase==='play'&&!state.tale.onto){keptAt=state.tale.save;keptWhen=now;journey.guild.saga[state.tale.quest]={part:mapOpts.part||0,bag:Saga.clean(engine.tale.bag)};huntSave()}
         if(engine&&state.tale.onto&&!finished){turnPage();return true}

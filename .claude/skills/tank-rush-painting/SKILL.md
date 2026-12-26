@@ -32,7 +32,7 @@ Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) �
 | `chu.py` | `write(trang, x, y, chữ, cỡ, màu, kiểu, nét)` đủ dấu tiếng Việt. Kiểu có sẵn: `PRINT` (in), `NOTE` (viết vội), `FIRM` (chắc tay), `KID` (trẻ con); `Hand(...)` tự pha kiểu khác. `fit(chữ, cỡ, bề ngang, kiểu, nét)` trả về cỡ chữ lớn nhất còn nằm trong tờ giấy: chữ nào nằm trên giấy, vé, bảng cũng phải qua nó, nếu không thì tràn ra ngoài mép. Thiếu F, W hoa |
 | `khop.py` | Mẫu tay: đọc `mau/ban-tay-phai.glb`, gập khớp, xoay, nhìn |
 | `tay.py` | Đi nét và tô bàn tay. `hand()`, `grip()` (cầm vật phẳng), `writing()` (cầm bút), `pencil()` |
-| `bong.py`, `bong_anh.py` | Bộ cọ và 11 bức vẽ ban đêm (con mắt, hành lang, Kẻ Nhại, người ngủ trên cột điện…): tối trước, đèn sau, không viền |
+| `toi.py`, `toi_anh.py`, `giat_anh.py` | Bộ cọ ban đêm: đầu người 3D trước một ngọn đèn, không viền; tám bức đứng yên và các khung của cú hù. Đọc `tank-rush-horror-art` |
 | `bay_anh.py` | 25 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
 | `noi_anh.py` | Sáu vật chứng của các việc khác (nhãn hũ mứt, biên lai, bản đồ, cán đuốc, trang sổ nợ, ba mảnh giấy tím) và `seal()`: con dấu đỏ Phủ Bá Hộ. Vật nào do phủ làm thì đóng dấu này |
 

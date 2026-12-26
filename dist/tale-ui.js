@@ -40,7 +40,13 @@ function portrait([sheet, kind], shade = false, hero = 'green') {
   return faces[key] = el;
 }
 // The pictures of things held up to the light (saga.js: look), by name: one sheet, one below the other.
-const exhibit = name => { if (name.startsWith('doc_')) return paper(name.slice(4)); const q = SpriteSheets.manifest.characters.truyen?.anh, k = q ? q.rowOrder.indexOf(name) : -1; if (k < 0 || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -k * q.cellH); return el; })(); };
+const exhibit = name => { if (name.startsWith('doc_')) return paper(name.slice(4)); const all = SpriteSheets.manifest.characters.truyen, q = [all?.anh, all?.giat].find(q => q?.rowOrder.includes(name)); if (!q || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -q.rowOrder.indexOf(name) * q.cellH); return el; })(); };
+// A picture that is not the same when one looks at it a little longer. Nobody says so and there is no sound: one is left to wonder.
+const TURNS = {matkinh: 'matkinh2', cotdien: 'cotdien2', duoiban: 'duoiban2'};
+// Where nothing may leap at one (prefers-reduced-motion): the last picture that stood still goes on standing there.
+const STILL = {nhai: 'nhai3', nhaigan: 'nhai2'};
+// The row of a frame that has to stay in the picture on a low, wide screen (out of 168).
+const EYE = {nhai0: 70, nhai1: 70, nhai2: 74, nhai3: 76, nhai4: 82, nhai5: 72, nhai6: 68, nhai7: 92, matkinh: 78, namim3: 82};
 // A paper out of a drawer (explore.js: DOCS): written by hand, typed, a page of a ledger, a cutting from a newspaper. What a child
 // drew and what somebody photographed are painted pictures like the others.
 const NIGHT = '#241d38', LOOKS = {tay: ['#f3e6c6', '#2a3f7a', '#d9c69a'], may: ['#eee8d8', '#2b2530', '#cfc6ae'], so: ['#efe2bc', '#33405c', '#d3bf8c'], bao: ['#e3dcc8', '#1f1a22', '#c2b99e'], be: ['#fdf6e4', '#7a3aa8', '#e0d2ac']};
@@ -111,27 +117,36 @@ const UI = {
   heads(s, me, sound) {
     for (const q of s?.tale?.pops || []) if (q.n > this.popped) { this.popped = q.n; const p = s.players[q.i]; if (p) this.keep({name: q.i === me ? 'Bạn' : p.name, color: '#9fdcff'}, q.text); sound('noi'); }
   },
-  // An eye at the hole in the door. 'lo': the corridor through a round hole, dark all around it, the picture never quite still.
-  // 'mat2', 'mat3': something looks in from the other side. It fills the screen in one blow, once, with its sound on the same frame;
-  // who asked for less movement gets the picture without the jump.
+  // Something fills the screen. Held as long as the story says: 'lo', the corridor through the hole in the door, and 'namim', what one
+  // sees lying on one's back. Everything else is a row of frames (saga.js: SCARES) that every machine plays by itself, with the
+  // sounds on the frames they belong to. Who asked for less movement gets the pictures that stay, without the lunge and the shaking.
   peep(v, dt, sound) {
-    const el = $('scare'), what = v?.scare || '', art = what ? exhibit(what === 'lo' ? 'hanhlang' : what) : null;
-    if (!art) { if (!el.hidden) el.hidden = true; this.peeps = ''; return; }
-    if (this.peeps !== what) { if (what === 'mat2' || what === 'apmat') sound('giatminh'); if (!/^mat/.test(what) || !/^mat/.test(this.peeps || '')) this.peepT = 0; this.peeps = what; }
-    this.peepT += dt; const t = this.peepT, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, W = 264, box = el.parentElement, H = Math.max(110, Math.min(560, Math.round(W * box.clientHeight / Math.max(1, box.clientWidth))));
-    if (el.height !== H) el.height = H; el.hidden = false; el.className = $('lids').className = what === 'namim' ? 'duoi' : '';   // lying down, the eyelids are over it
-    const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, W, H);
-    const cover = Math.max(W / art.width, H / art.height), at = (k, dx = 0, dy = 0) => { const w = Math.round(art.width * cover * k), h = Math.round(art.height * cover * k); c.drawImage(art, Math.round((W - w) / 2 + dx), Math.round((H - h) / 2 + dy), w, h); };
-    if (what === 'lo') {
-      const r = Math.min(W, H) * .43 * Math.min(1, .72 + t * .5), sx = calm ? 0 : Math.sin(t * 1.1) * 3, sy = calm ? 0 : Math.sin(t * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(1.06, sx, sy - Math.max(0, 66 - r) * .8); c.restore();   // a low screen: the shadow on the carpet is worth more than the ceiling
+    const el = $('scare'), what = v?.scare || '', rows = Saga.SCARES[what], lying = what.startsWith('namim');
+    if (!what || !rows && !exhibit(what === 'lo' ? 'hanhlang' : what)) { if (!el.hidden) el.hidden = true; this.peeps = ''; return; }
+    if (this.peeps !== what) { this.peeps = what; this.peepT = 0; this.peepK = -1; this.peepS = ''; }
+    this.peepT += dt; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t = this.peepT, all = t, name = what === 'lo' ? 'hanhlang' : what, how = what === 'lo' ? 'lo' : '';
+    if (rows) {
+      let k = 0; while (k < rows.length - 1 && t >= rows[k][1]) t -= rows[k++][1];
+      while (this.peepK < k) { const q = rows[++this.peepK]; if (q[2]) sound(q[2]); if (q[3] === 'lao') this.peepB = 0; }
+      [name, , , how = ''] = rows[k]; if (calm && name) name = how && STILL[what] || (rows[k][1] < .3 ? this.peepS : name); if (name) this.peepS = name;
+    }
+    const W = 264, box = el.parentElement, H = Math.max(110, Math.min(560, Math.round(W * box.clientHeight / Math.max(1, box.clientWidth))));
+    if (el.height !== H) el.height = H; el.hidden = false; el.className = $('lids').className = lying ? 'duoi' : '';   // lying down, the eyelids are over it
+    const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#030207'; c.fillRect(0, 0, W, H); const art = name && exhibit(name); if (!art) return;
+    // Large enough to fill the screen; what must be seen stays in it, whatever is cut off.
+    const cover = Math.max(W / art.width, H / art.height), at = (k, dx = 0, dy = 0) => { const w = Math.round(art.width * cover * k), h = Math.round(art.height * cover * k), e = EYE[name], y = e ? Math.max(H - h, Math.min(0, H * .48 - e * cover * k)) : (H - h) / 2; c.drawImage(art, Math.round((W - w) / 2 + dx), Math.round(y + dy), w, h); };
+    const edge = (from, tone) => { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * from, W / 2, H / 2, Math.hypot(W, H) * .56); g.addColorStop(0, 'rgba(' + tone + ', 0)'); g.addColorStop(.7, 'rgba(' + tone + ', .45)'); g.addColorStop(1, 'rgba(3, 2, 7, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
+    if (how === 'lo') {
+      const r = Math.min(W, H) * .43 * (rows ? 1 : Math.min(1, .72 + t * .5)), s = rows ? all + 3 : t, sx = calm ? 0 : Math.sin(s * 1.1) * 3, sy = calm ? 0 : Math.sin(s * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(1.06, sx, sy - Math.max(0, 66 - r) * .8); c.restore();   // a low screen: what is at the lower rim is worth more than the ceiling
       for (const [k, a] of [[0, .85], [3, .5], [7, .28], [12, .14]]) { c.strokeStyle = 'rgba(5, 3, 10, ' + a + ')'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, H / 2, Math.max(1, r - k), 0, Math.PI * 2); c.stroke(); }
-    } else if (what === 'namim') {   // on one's back: the room swims slowly, comes apart into two, and gets darker with every heartbeat
-      const go = Math.min(1, t / 9), sx = calm ? 0 : Math.sin(t * .8) * 5, sy = calm ? 0 : Math.sin(t * .55 + 1) * 3, k = 1.1 + (calm ? 0 : Math.sin(t * .4) * .02); at(k, sx, sy);
-      if (!calm) { c.globalAlpha = .18 + .3 * go; at(k + .02 * go, sx + (4 + 9 * go) * Math.sin(t * .9 + .6), sy - 2 * go); c.globalAlpha = 1; }
-      const beat = calm ? .5 : Math.pow(Math.max(0, Math.sin(t * 2.99)), 6), g = c.createRadialGradient(W / 2, H * .52, Math.min(W, H) * (.32 - .12 * go), W / 2, H * .52, Math.hypot(W, H) * .56); g.addColorStop(0, 'rgba(10, 6, 24, ' + (.05 + .2 * go) + ')'); g.addColorStop(.6, 'rgba(10, 6, 24, ' + (.4 + .25 * go + .12 * beat) + ')'); g.addColorStop(1, 'rgba(5, 3, 14, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    } else { const k = calm ? 1.06 : t < .1 ? .5 + t * 7.4 : 1.24 - Math.min(.14, (t - .1) * .5), q = calm ? 0 : Math.max(0, 1 - t * 1.1) * 11; at(k, Math.sin(t * 91) * q, Math.sin(t * 73 + 1) * q);
-      // Dark, with a little red in it, closes in from the edges.
-      const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .34, W / 2, H / 2, Math.hypot(W, H) * .54); g.addColorStop(0, 'rgba(40, 2, 12, 0)'); g.addColorStop(.6, 'rgba(34, 2, 12, .5)'); g.addColorStop(1, 'rgba(5, 2, 8, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    } else if (lying) {   // on one's back: the room swims slowly, comes apart into two, and gets darker with every heartbeat
+      const near = what === 'namim3', go = Math.min(1, near ? .2 : t / 9), sx = calm ? 0 : Math.sin(t * .8) * 5, sy = calm ? 0 : Math.sin(t * .55 + 1) * 3, k = 1.1 + (calm ? 0 : near ? Math.min(.16, t * .022) : Math.sin(t * .4) * .02); at(k, sx, sy);
+      if (!calm) { c.globalAlpha = near ? .12 : .18 + .3 * go; at(k + .02 * go, sx + (4 + 9 * go) * Math.sin(t * .9 + .6), sy - 2 * go); c.globalAlpha = 1; }
+      const beat = calm ? .5 : Math.pow(Math.max(0, Math.sin(t * 2.99)), 6), g = c.createRadialGradient(W / 2, H * .52, Math.min(W, H) * (.32 - .12 * go), W / 2, H * .52, Math.hypot(W, H) * .56); g.addColorStop(0, 'rgba(10, 6, 24, ' + (.05 + .2 * go) + ')'); g.addColorStop(.6, 'rgba(10, 6, 24, ' + ((near ? .12 : .4) + .25 * go + .12 * beat) + ')'); g.addColorStop(1, 'rgba(5, 3, 14, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    } else if (how) {     // it comes: large within a tenth of a second, and it does not stand still again
+      this.peepB += dt; const b = this.peepB, k = calm ? 1.04 : how === 'lao' && b < .1 ? .62 + b * 6 : 1.22 - Math.min(.1, Math.max(0, b - .1) * .16), q = calm ? 0 : 7 + 9 * Math.max(0, 1 - b * 2.2);
+      c.globalAlpha = calm ? Math.min(1, b * 2.5) : 1; at(k, Math.sin(all * 91) * q, Math.sin(all * 73 + 1) * q * .8); c.globalAlpha = 1; if (!calm && b < .5) { c.globalAlpha = .3 * (1 - b * 2); at(k + .09, Math.sin(all * 57) * q * 1.6, 0); c.globalAlpha = 1; } edge(.4, '34, 2, 12');
+    } else { const s = calm ? 0 : Math.min(.05, t * .05); at(1.02 + s, calm ? 0 : Math.sin(all * 1.3) * 1.6, 0); edge(.46, '4, 3, 10'); }
   },
   // Something held up to the light while one reads what there is to see on it.
   hold(v) {
@@ -144,6 +159,8 @@ const UI = {
     }
     const burns = /^viec[1-3]$/.test(pic) && /^viec/.test(this.pic || ''); this.pic = pic; box.className = /^viec/.test(pic) ? pic + (burns ? ' chay' : '') : '';   // the slip that changes in the hand: it does not come up again, it shakes
     const el = box.querySelector('canvas'); el.width = art.width; el.height = art.height; box.classList.toggle('chu', pic.startsWith('doc_')); show(el, art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
+    // The lamp fails for a moment, and in the picture somebody has moved.
+    const next = TURNS[pic] && exhibit(TURNS[pic]); if (next) { const t0 = performance.now(); this.rise = () => { const t = performance.now() - t0; if (t < 2400) return; const c = el.getContext('2d'); if (t < 2500) { c.fillStyle = 'rgba(3, 2, 7, .8)'; c.fillRect(0, 0, el.width, el.height); } else { show(el, next); this.rise = null; } }; }
   },
   open(q, w, press, pick) {
     const box = $('tale'), key = q.who + w.name, same = !box.hidden && this.who === key;

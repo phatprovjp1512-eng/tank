@@ -86,6 +86,8 @@ Mỗi máy tự giữ Đồng Cổ và hành trình của mình. Chủ phòng th
 
 Ô **Mở hết 17 việc (để thử)** ở bàn Cô Mận cho chơi thử mọi chuyến ngay; tắt đi thì mỗi ngày sáu việc.
 
+**Cảnh sợ.** Hình ban đêm dựng từ đầu người 3D trước một ngọn đèn rồi cắt thành pixel (`python3 -B assets/art-src/chuyen-di/build.py anh giat`; lưới đầu người của MakeHuman, CC0). Cú hù là một chuỗi khung có nhịp, ghi ở `SCARES` trong `dist/saga.js`: im, tắt hết tiếng, lao tới, tối. Mỗi phần truyện nhiều nhất một cú; không máu; máy đặt *giảm chuyển động* thì hình chỉ đậm dần lên và tiếng nhỏ. Có ba bức đang cầm xem mà tự đổi. Cách làm và nguồn tham khảo: `.claude/skills/tank-rush-horror/SKILL.md`, `.claude/skills/tank-rush-horror-art/SKILL.md`.
+
 **Mã.** `dist/quests.js` (danh sách việc, cấp, việc từng ngày), `dist/tale.js` (khung kể chuyện), `dist/saga.js` (truyện dài nhiều phần), `dist/explore.js`, `dist/explore-art.js` (nhà nhiều phòng để tự khám phá), `dist/flight.js`, `dist/flight-art.js`, `dist/hotel.js`, `dist/landing.js` (Chuyến Bay 07), `dist/tales.js`, `dist/tales-light.js`, `dist/hunts.js` (kịch bản từng chuyến), `dist/trek.js`, `dist/hunt.js`, `dist/squads.js` (luật), `dist/land.js`, `dist/places.js` (bản đồ), `dist/trek-art.js`, `dist/hunt-art.js`, `dist/light-art.js`, `dist/tale-ui.js` (hình, khung thoại), `dist/wire.js` (gửi chuyến đi qua mạng). Cách thêm một chuyến: `.claude/skills/tank-rush-guild/SKILL.md`. Giọng của từng nhân vật và công cụ soát lời thoại (`lines.mjs --check`): `.claude/skills/tank-rush-dialogue/SKILL.md`. Thiết kế và số đo lúc làm bản thử: `prototypes/hoi-tho-san/THIET-KE.md`.
 
 ### Quán trọ của Hội: sảnh đi lại được

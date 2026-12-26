@@ -28,7 +28,14 @@ const ok = name => console.log('ok   ' + name);
 
 { // Every picture, person, thing and clue the scripts name exists.
   const src = ['flight', 'hotel', 'landing'].map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n'), tales = src + ['tales', 'bus', 'ward', 'wharf'].map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n'), art = fs.readFileSync(R + 'flight-art.js', 'utf8'), all = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/sprites/manifest.json'), 'utf8')).characters;
-  const drawn = all.truyen.anh.rowOrder, shown = new Set([...[...tales.matchAll(/\bt\.look\('(\w+)', '(\w+)'/g)].map(m => m[1]).filter(k => !k.startsWith('doc_')), ...[...src.matchAll(/\['(den\w+)', '/g)].map(m => m[1]), ...Object.values(Explore.DOCS).map(q => q.pic).filter(Boolean), ...[...tales.matchAll(/\['\w+', '[^']+', '(\w+)'\]/g)].map(m => m[1]).filter(k => drawn.includes(k)), ...[...tales.matchAll(/v\.scare = '(\w+)'/g)].map(m => m[1] === 'lo' ? 'hanhlang' : m[1])]);
+  const drawn = [...all.truyen.anh.rowOrder, ...all.truyen.giat.rowOrder], ui = fs.readFileSync(R + 'tale-ui.js', 'utf8'), shown = new Set([...[...tales.matchAll(/\bt\.look\('(\w+)', '(\w+)'/g)].map(m => m[1]).filter(k => !k.startsWith('doc_')), ...[...src.matchAll(/\['(den\w+)', '/g)].map(m => m[1]), ...Object.values(Explore.DOCS).map(q => q.pic).filter(Boolean), ...[...tales.matchAll(/\['\w+', '[^']+', '(\w+)'\]/g)].map(m => m[1]).filter(k => drawn.includes(k)), ...[...tales.matchAll(/v\.scare = '(\w+)'/g)].map(m => m[1] === 'lo' ? 'hanhlang' : m[1]), ...[...ui.match(/const TURNS = \{(.*?)\}/)[1].matchAll(/'(\w+)'/g)].map(m => m[1])]);
+  // What jumps: every row of frames is played somewhere, its pictures exist, it is dark and silent before the blow, and no blow lasts.
+  const asked = [...tales.matchAll(/t\.scare\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(q => q[1]));
+  assert.deepEqual([...new Set(asked)].sort(), Object.keys(Saga.SCARES).sort(), 'a row of frames nobody plays, or a name without one');
+  for (const [k, rows] of Object.entries(Saga.SCARES)) {
+    for (const [pic, secs, , how] of rows) { if (pic) shown.add(pic); assert.ok(secs >= .05 && secs <= 1.3 && ['', 'lo', 'lao', 'rung', undefined].includes(how), k); }
+    const hit = rows.findIndex(r => r[3] === 'lao'), before = rows.slice(0, hit); assert.ok(hit > 0 && before.some(r => r[2] === 'tatca') && before.reduce((n, r) => n + r[1], 0) >= .7 && rows.slice(hit).reduce((n, r) => n + r[1], 0) <= 1.7 && rows.length < 14, k + ' has no breath before the blow');
+  }
   for (const k of shown) assert.ok(drawn.includes(k), 'no picture of ' + k); for (const k of drawn) assert.ok(shown.has(k), 'a picture nobody is shown: ' + k);
   for (const [, k] of src.matchAll(/\bh\.read\('(\w+)'/g)) assert.ok(Explore.DOCS[k], 'no paper ' + k); for (const [k, q] of Object.entries(Explore.DOCS)) assert.ok(q.k !== 'anh' || q.pic, 'a picture without a picture: ' + k);
   for (const [, , who] of src.matchAll(/\bt\.(look|say|bark|ask)\((?:'\w+', )?'(\w+)'/g)) assert.ok(Tale.WHO[who], 'nobody is called ' + who);

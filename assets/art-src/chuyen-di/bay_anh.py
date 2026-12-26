@@ -733,4 +733,4 @@ phieutrong, phieumo = (lambda: phieu(0)), (lambda: phieu(2))
 viec0, viec1, viec2, viec3 = (lambda: viec(0)), (lambda: viec(1)), (lambda: viec(2)), (lambda: viec(3))
 
 
-NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'mat2', 'mat3', 'thanhsat', 'anh', 'the', 'luat', 'nhatky', 'bunhin', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu', 'cuave', 'viec0', 'viec1', 'viec2', 'viec3', 'phieutrong', 'phieumo', 'namim']
+NAMES = ['ve', 'khan', 'tranh', 'phieu', 'phieusau', 'so', 'hanhlang', 'thanhsat', 'anh', 'the', 'luat', 'nhatky', 'bunhin', 'thung', 'hopdong', 'xac', 'ghe12', 'cotloa', 'vetrao', 'tranhthu', 'cuave', 'viec0', 'viec1', 'viec2', 'viec3', 'phieutrong', 'phieumo', 'namim']

@@ -1,5 +1,5 @@
 """One row for every picture: as drawn, in grey, on a wide phone (what TaleUI.peep leaves of it), and as small as a stamp.
-   python3 -B .claude/skills/tank-rush-horror-art/scripts/soi-tranh.py out.png apmat mat3 ...      (no names: all of bong_anh.py)
+   python3 -B .claude/skills/tank-rush-horror-art/scripts/soi-tranh.py out.png matkinh nhai2 ...      (no names: every still of toi_anh.py)
    Prints how much of each picture is dark, middle and light, and how far apart in lightness the middle of it is from its rim."""
 import os
 import sys
@@ -10,14 +10,15 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../assets/art-src/chuyen-di'))
-import bong_anh  # noqa: E402
+import giat_anh  # noqa: E402
+import toi_anh  # noqa: E402
 
-FULL = {'hanhlang': 1.06, 'mat2': 1.1, 'mat3': 1.1, 'apmat': 1.1, 'namim': 1.1}      # shown over the whole screen, this much larger; the others are held up whole
+FULL = {'hanhlang': 1.06, 'namim': 1.1, **{k: 1.02 for k in giat_anh.NAMES if not k.endswith('2') or k in ('nhai2', 'namim2')}}      # shown over the whole screen, this much larger; the others are held up whole
 
 
 def one(name):
     try:
-        return name, getattr(bong_anh, name)().image().convert('RGB')
+        return name, (giat_anh.FRAMES.get(name) or getattr(toi_anh, name))().image().convert('RGB')
     except Exception:
         traceback.print_exc()
         return name, Image.new('RGB', (264, 168), 'red')
@@ -36,7 +37,7 @@ def phone(name, im):
 if __name__ == '__main__':
     out, *names = sys.argv[1:]
     with Pool() as pool:
-        got = pool.map(one, names or bong_anh.NAMES, 1)
+        got = pool.map(one, names or toi_anh.NAMES, 1)
     rows = Image.new('RGB', (3 * (528 + 6) + 80, len(got) * (336 + 6)), '#666')
     for i, (name, im) in enumerate(got):
         g = np.asarray(im.convert('L'), np.float32) / 255

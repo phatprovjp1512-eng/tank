@@ -16,6 +16,15 @@
   const CLUES = {};
   // Only small numbers under short names get through: a save edited by hand cannot break a story.
   const clean = bag => { const out = {}; if (bag && typeof bag === 'object') { for (const k of Object.keys(bag).slice(0, 90)) if (/^[a-z]\w{0,11}$/.test(k) && Number.isFinite(bag[k])) out[k] = clamp(Math.floor(bag[k]), 0, 9999); if (typeof bag.x === 'string' && bag.x.length <= 4000 && /^[a-z0-9_,]*$/.test(bag.x)) out.x = bag.x; } return out; };
+  // What jumps out at one: [frame, seconds, sound, how], in order. '' is the dark. how: 'lo' through the hole in the door, 'lao' it comes
+  // at the glass, 'rung' it is there and shakes. The blow itself takes a third of a second; everything before it is there to make one wait.
+  // Every machine plays the row by itself (tale-ui.js: peep) from the name in tale.v.scare; the story only waits until it is over.
+  const SCARES = {
+    lomat: [['mu1', 0.5, 'nhomlen', 'lo'], ['mu2', 0.32, '', 'lo'], ['mu3', 0.32, '', 'lo'], ['mu4', 0.4, '', 'lo'], ['', 0.6, 'tatca'], ['mi', 1, '', 'lo'], ['mat', 0.5, 'giatminh', 'lao'], ['matphai', 0.13], ['mattrai', 0.16], ['mat', 0.45, '', 'rung'], ['', 0.25, 'utai']],
+    nhai: [['', 0.55, 'tatca'], ['nhai0', 0.26], ['', 0.13], ['nhai1', 0.22], ['', 0.13], ['nhai2', 0.8], ['nhai3', 0.36, 'rangchi'], ['nhai4', 0.05, 'giatminh', 'lao'], ['nhai5', 0.13, '', 'rung'], ['nhai6', 0.16, '', 'rung'], ['nhai7', 0.5, '', 'rung'], ['', 0.8, 'utai']],
+    nhaigan: [['', 0.4, 'tatca'], ['nhai2', 0.34], ['nhai5', 0.12, 'giatminh', 'lao'], ['nhai6', 0.12, '', 'rung'], ['nhai7', 0.5, '', 'rung'], ['', 0.6, 'utai']],      // whoever is caught again knows her: it is over sooner
+    kinh: [['kinh0', 1.2, 'tatca'], ['kinh1', 0.15], ['kinh0', 1], ['matkinh', 0.8, 'dapkinh', 'lao']],
+  };
   const found = (quest, bag) => (CLUES[quest] || []).filter(c => bag?.['m_' + c.id]);
 
   Object.assign(Tale.prototype, {
@@ -24,6 +33,7 @@
     // Three blinks, each a little longer: the way somebody wakes who did not mean to sleep.
     *wake(slow = 1) { for (const [to, secs, hold] of [[0.72, 0.7, 0.25], [1, 0.3, 0.35], [0.4, 0.7, 0.3], [0.9, 0.25, 0.2], [0, 0.9, 0]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
     *sleep(slow = 1) { for (const [to, secs, hold] of [[0.5, 0.8, 0.2], [0.25, 0.4, 0.3], [1, 1, 0.5]]) { yield* this.lids(to, secs * slow); yield* this.wait(hold * slow); } },
+    *scare(name) { this.v.scare = name; yield* this.wait(SCARES[name].reduce((n, r) => n + r[1], 0)); this.v.scare = ''; },
     // What was still to be called out no longer matters.
     shush() { this.calls.length = 0; this.v.bark = null; },
     // ---- A thing held up to the light: its picture large, and what one sees on it. The world waits.
@@ -48,5 +58,5 @@
       for (const k in this.bag) if (k.startsWith('m_')) this.keeps[k] = 1;
     }
   });
-  globalThis.Saga = {CLUES, clean, found};
+  globalThis.Saga = {CLUES, SCARES, clean, found};
 })();

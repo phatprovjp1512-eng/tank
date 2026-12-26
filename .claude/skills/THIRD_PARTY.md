@@ -11,7 +11,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Khu lớn để tự khám phá: phòng, khoá, túi đồ, giấy tờ, ổ số, kẻ rượt đuổi, lưu giữa chừng | `tank-rush-explore` | `level-design`, `save-systems`, `environmental-mystery` |
 | Phòng để lục, câu đố, ổ khoá, chỗ giấu đồ, không chỉ đường | `tank-rush-room-puzzle` | `environmental-mystery`, `level-design`, `gamedev-craft-onboarding` |
 | Cảnh sợ, giật mình, kẻ đi tìm, hình phạt cho lời dặn | `tank-rush-horror` | `genre-craft`, `storycraft`, `building-era-authentic-game-audio` |
-| Vẽ hình rùng rợn theo lối 2D, trẻ con cũng xem được: con ma, con mắt, căn phòng tối | `tank-rush-horror-art` | `horror-design`, `shot-language`, `tonal-painting`, `illustration-styles`, `color-expert` |
+| Vẽ hình đáng sợ (đầu 3D, một ngọn đèn), khung của cú hù: con ma, con mắt, căn phòng tối | `tank-rush-horror-art` | `horror-design`, `shot-language`, `tonal-painting`, `illustration-styles`, `color-expert` |
 | Cho nhân vật diễn: dấu trên đầu, ai đứng đâu, ai nói, nhịp chữ, chụp lại mọi lời thoại | `tank-rush-staging` | `animation-principles`, `scene-architecture`, `dialogue-craft` |
 | Người chơi không theo kịch bản, tìm lỗi mọi trường hợp | `tank-rush-every-case` | `gamedev-craft-playtesting`, `implementing-gameplay-invariants` |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
@@ -480,7 +480,7 @@ Ngày lấy về: 25/12/2026. Chủ dự án gửi hình sáu bộ skill nhiều
 
 ## Skill vẽ hình rùng rợn
 
-Ngày lấy về: 26/12/2026. Chủ dự án chê hình "không kinh dị lắm", rồi chê bản mặt người như thật là "kinh dị quá", muốn lối vẽ 2D mà trẻ con cũng xem được.
+Ngày lấy về: 26/12/2026. Chủ dự án chê hình "không kinh dị lắm". Đã thử lối 2D phẳng, rồi chủ dự án quyết định quay lại hình 3D đáng sợ.
 
 | Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
 | --- | --- | --- | --- | --- |
@@ -488,7 +488,9 @@ Ngày lấy về: 26/12/2026. Chủ dự án chê hình "không kinh dị lắm"
 | `shot-language` | github.com/frzxw/supercharger (`plugins/cinematography/skills`: `shot-size`, `camera-angle`, `motivated-light`) | MIT (`LICENSE`) | `2c1023f6c3f9` | Ba skill do chính tác giả viết, gộp thành một tệp. Không lấy các skill mà bộ đó chép lại từ nơi khác |
 | `tonal-painting` | github.com/claude-after-claude/porch-works (`.claude/skills/painting/SKILL.md`) | CC BY 4.0, ghi công "fable52, the porch" (`LICENSE`) | `55b756fa7c03` | Chỉ lấy mục "A way of working that is not a diagram", viết gọn lại cho tranh vẽ bằng mã. Bỏ chương trình giá vẽ, sơn dầu, nhật ký từng bức |
 
-`tank-rush-horror-art` do Claude viết cho repo này, kèm công cụ soi tranh (`soi-tranh.py`).
+`tank-rush-horror-art` và `tank-rush-horror` do Claude viết cho repo này, kèm công cụ soi tranh (`soi-tranh.py`) và chụp từng khung cú hù, đo tiếng thét (`scare-strip.cjs`). Bài báo và bài phỏng vấn về game kinh dị chỉ được trích ý bằng lời mình, có ghi đường dẫn.
+
+Dữ liệu: `assets/art-src/chuyen-di/mau/dau-nguoi.npz` là phần đầu của lưới gốc và vài chục dáng của github.com/makehumancommunity/makehuman, commit `a8bc2d54ff0a`, **CC0** (`mau/LICENSE-dau-nguoi`). Không dùng mã của kho đó (AGPL 3).
 
 Đã kiểm tra trước khi chép: đọc hết từng tệp sẽ chép, dò ký tự ẩn, chú thích ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn: sạch. Không chép và không chạy script nào của ba kho.
 
@@ -496,7 +498,7 @@ Ngày lấy về: 26/12/2026. Chủ dự án chê hình "không kinh dị lắm"
 
 | Nguồn | Lý do |
 | --- | --- |
-| makehumancommunity/makehuman | Đầu người 3D để dựng mặt như thật. Đã thử, chủ dự án thấy quá đáng sợ cho trẻ con, nên bỏ cả bản vẽ lẫn mẫu |
+| otohatouka/svg-character-redraw | MIT, commit `777716edd47c`. Vẽ lại nhân vật thành SVG phẳng theo ảnh mẫu; đã đọc, không hợp vì đã quay lại hình 3D |
 | FerroxLabs/wayland, murage | AGPL |
 | okou-ai/okou-skills, thedaomarketer/Eternal-Skills, baxatron-git/claude-game-design-suite, sonday205/ytb-book, nguyenduckhiem1002-dot/whimsical-storybook-style-motion-kit | Không có giấy phép |
 | Zeejay0/gathered-scenes-zine-skill | Giấy phép không rõ |
