@@ -44,9 +44,10 @@ const exhibit = name => { if (name.startsWith('doc_')) return paper(name.slice(4
 // A picture that is not the same when one looks at it a little longer. Nobody says so and there is no sound: one is left to wonder.
 const TURNS = {matkinh: 'matkinh2', cotdien: 'cotdien2', duoiban: 'duoiban2'};
 // Where nothing may leap at one (prefers-reduced-motion): the last picture that stood still goes on standing there.
+const STRIKE = ['lao', 'rung', 'vao', 'lac'], AFTER = {lomat: 'matno', nhai: 'nhai5', nhaigan: 'nhai5'};      // AFTER: what one still sees with one's eyes shut
 const STILL = {nhai: 'nhai3', nhaigan: 'nhai2', kinh: 'matkinh'};
-// The row of a frame that has to stay in the picture on a low, wide screen (out of 168).
-const EYE = {nhai0: 70, nhai1: 70, nhai2: 74, nhai3: 76, nhai4: 66, nhai5: 74, nhai6: 72, nhai7: 84, kinh2: 66, kinh3: 60, matkinh: 60, namim3: 82};
+// The row of a frame that has to stay in the picture on a low, wide screen (out of 168), and its column (out of 264) where one goes into it.
+const EYE = {nhai0: 70, nhai1: 70, nhai2: 74, nhai3: 76, nhai4: 66, nhai5: 74, nhai6: [101, 62], nhai7: [114, 76], kinhxa: [130, 62], kinhxa2: [130, 62], kinh2: 66, kinh3: 60, matkinh: 60, namim3: 82};
 // A paper out of a drawer (explore.js: DOCS): written by hand, typed, a page of a ledger, a cutting from a newspaper. What a child
 // drew and what somebody photographed are painted pictures like the others.
 const NIGHT = '#241d38', LOOKS = {tay: ['#f3e6c6', '#2a3f7a', '#d9c69a'], may: ['#eee8d8', '#2b2530', '#cfc6ae'], so: ['#efe2bc', '#33405c', '#d3bf8c'], bao: ['#e3dcc8', '#1f1a22', '#c2b99e'], be: ['#fdf6e4', '#7a3aa8', '#e0d2ac']};
@@ -123,29 +124,35 @@ const UI = {
   peep(v, dt, sound) {
     const el = $('scare'), what = v?.scare || '', rows = Saga.SCARES[what], lying = what.startsWith('namim');
     if (!what || !rows && !exhibit(what === 'lo' ? 'hanhlang' : what)) { if (!el.hidden) el.hidden = true; this.peeps = ''; return; }
-    if (this.peeps !== what) { this.peeps = what; this.peepT = 0; this.peepK = -1; this.peepS = ''; }
-    this.peepT += dt; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t = this.peepT, all = t, name = what === 'lo' ? 'hanhlang' : what, how = what === 'lo' ? 'lo' : '';
+    if (this.peeps !== what) { this.peeps = what; this.peepT = 0; this.peepK = -1; this.peepS = ''; this.peepB = 0; }
+    this.peepT += dt; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t = this.peepT, all = t, name = what === 'lo' ? 'hanhlang' : what, how = what === 'lo' ? 'lo' : '', from = 0, to = 0, u = 0;
     if (rows) {
       let k = 0; while (k < rows.length - 1 && t >= rows[k][1]) t -= rows[k++][1];
       while (this.peepK < k) { const q = rows[++this.peepK]; if (q[2]) sound(q[2]); if (q[3] === 'lao') this.peepB = 0; }
-      [name, , , how = ''] = rows[k]; if (calm && name) name = how && STILL[what] || (rows[k][1] < .3 ? this.peepS : name); if (name) this.peepS = name;
+      [name, , , how = '', [from, to] = [0, 0]] = rows[k]; u = Math.min(1, t / rows[k][1]); if (calm && name) name = STRIKE.includes(how) && STILL[what] || (rows[k][1] < .3 ? this.peepS : name); if (name) this.peepS = name;
+      if (!name && !calm && this.peepB > 0 && t < .6) { name = AFTER[what] || ''; how = 'du'; }
     }
     const W = 264, box = el.parentElement, H = Math.max(110, Math.min(560, Math.round(W * box.clientHeight / Math.max(1, box.clientWidth))));
     if (el.height !== H) el.height = H; el.hidden = false; el.className = $('lids').className = lying ? 'duoi' : '';   // lying down, the eyelids are over it
     const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#030207'; c.fillRect(0, 0, W, H); const art = name && exhibit(name); if (!art) return;
     // Large enough to fill the screen; what must be seen stays in it, whatever is cut off.
-    const cover = Math.max(W / art.width, H / art.height), at = (k, dx = 0, dy = 0) => { const w = Math.round(art.width * cover * k), h = Math.round(art.height * cover * k), e = EYE[name], y = e ? Math.max(H - h, Math.min(0, H * .48 - e * cover * k)) : (H - h) / 2; c.drawImage(art, Math.round((W - w) / 2 + dx), Math.round(y + dy), w, h); };
+    const cover = Math.max(W / art.width, H / art.height), at = (k, dx = 0, dy = 0) => { const w = Math.round(art.width * cover * k), h = Math.round(art.height * cover * k), [ex, ey] = [EYE[name]].flat().length > 1 ? EYE[name] : [0, EYE[name]], x = ex ? Math.max(W - w, Math.min(0, W / 2 - ex * cover * k)) : (W - w) / 2, y = ey ? Math.max(H - h, Math.min(0, H * .48 - ey * cover * k)) : (H - h) / 2; c.drawImage(art, Math.round(x + dx), Math.round(y + dy), w, h); };
     const edge = (from, tone) => { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * from, W / 2, H / 2, Math.hypot(W, H) * .56); g.addColorStop(0, 'rgba(' + tone + ', 0)'); g.addColorStop(.7, 'rgba(' + tone + ', .45)'); g.addColorStop(1, 'rgba(3, 2, 7, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
     if (how === 'lo') {
-      const r = Math.min(W, H) * .43 * (rows ? 1 : Math.min(1, .72 + t * .5)), s = rows ? all + 3 : t, sx = calm ? 0 : Math.sin(s * 1.1) * 3, sy = calm ? 0 : Math.sin(s * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(1.06, sx, sy - Math.max(0, 66 - r) * .8); c.restore();   // a low screen: what is at the lower rim is worth more than the ceiling
+      const r = Math.min(W, H) * .43 * (rows ? 1 : Math.min(1, .72 + t * .5)), s = rows ? all + 3 : t, sx = calm ? 0 : Math.sin(s * 1.1) * 3, sy = calm ? 0 : Math.sin(s * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(from && !calm ? from + (to - from) * u * u : 1.06, sx, sy - Math.max(0, 66 - r) * .8); c.restore();   // a low screen: what is at the lower rim is worth more than the ceiling
       for (const [k, a] of [[0, .85], [3, .5], [7, .28], [12, .14]]) { c.strokeStyle = 'rgba(5, 3, 10, ' + a + ')'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, H / 2, Math.max(1, r - k), 0, Math.PI * 2); c.stroke(); }
     } else if (lying) {   // on one's back: the room swims slowly, comes apart into two, and gets darker with every heartbeat
       const near = what === 'namim3', go = Math.min(1, near ? .2 : t / 9), sx = calm ? 0 : Math.sin(t * .8) * 5, sy = calm ? 0 : Math.sin(t * .55 + 1) * 3, k = 1.1 + (calm ? 0 : near ? Math.min(.16, t * .022) : Math.sin(t * .4) * .02); at(k, sx, sy);
       if (!calm) { c.globalAlpha = near ? .12 : .18 + .3 * go; at(k + .02 * go, sx + (4 + 9 * go) * Math.sin(t * .9 + .6), sy - 2 * go); c.globalAlpha = 1; }
       const beat = calm ? .5 : Math.pow(Math.max(0, Math.sin(t * 2.99)), 6), g = c.createRadialGradient(W / 2, H * .52, Math.min(W, H) * (.32 - .12 * go), W / 2, H * .52, Math.hypot(W, H) * .56); g.addColorStop(0, 'rgba(10, 6, 24, ' + (.05 + .2 * go) + ')'); g.addColorStop(.6, 'rgba(10, 6, 24, ' + ((near ? .12 : .4) + .25 * go + .12 * beat) + ')'); g.addColorStop(1, 'rgba(5, 3, 14, .96)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    } else if (how === 'du') { c.globalAlpha = .2 * (1 - t / .6) ** 2; at(1.14 - t * .05); c.globalAlpha = 1; edge(.3, '3, 2, 7');      // in the dark, for as long as one's eyes keep it
+    } else if (how === 'gan') { at(calm ? 1.04 : from + (to - from) * u * u, calm ? 0 : Math.sin(all * 1.3) * 1.2, 0); edge(.46 - (calm ? 0 : .2 * u * (to > 1.12 ? 1 : .5)), '4, 3, 10');      // one's own head goes forward, and there is nothing else in the world
     } else if (how) {     // it comes: large within a tenth of a second, and it does not stand still again
-      this.peepB += dt; const b = this.peepB, k = calm ? 1.04 : how === 'lao' && b < .1 ? .62 + b * 6 : 1.22 - Math.min(.1, Math.max(0, b - .1) * .16), q = calm ? 0 : 7 + 9 * Math.max(0, 1 - b * 2.2);
-      c.globalAlpha = calm ? Math.min(1, b * 2.5) : 1; at(k, Math.sin(all * 91) * q, Math.sin(all * 73 + 1) * q * .8); c.globalAlpha = 1; if (!calm && b < .5) { c.globalAlpha = .3 * (1 - b * 2); at(k + .09, Math.sin(all * 57) * q * 1.6, 0); c.globalAlpha = 1; } edge(.4, '34, 2, 12');
+      this.peepB += dt; const b = this.peepB, fall = how === 'vao', hang = how === 'lac', k = calm ? 1.04 : fall ? from + (to - from) * u * u : hang ? 1.1 : how === 'lao' && b < .1 ? .62 + b * 6 : 1.22 - Math.min(.1, Math.max(0, b - .1) * .16), q = calm || hang ? 0 : fall ? 3 : 7 + 9 * Math.max(0, 1 - b * 2.2);
+      const sx = hang && !calm ? Math.sin((b - .5) * 4.2) * 8 * Math.max(.3, 1.3 - b) : Math.sin(all * 91) * q, sy = hang && !calm ? Math.min(5, (b - .5) * 7) : Math.sin(all * 73 + 1) * q * .8;
+      c.globalAlpha = calm ? Math.min(1, b * 2.5) : 1; at(k, sx, sy); c.globalAlpha = 1;
+      // what moves this fast leaves itself behind: towards us, never sideways
+      if (!calm && (fall || !hang && b < .5)) for (const [g, a] of fall ? [[1.1, .4], [1.22, .25]] : [[1.07, .3 * (1 - b * 2)], [1.15, .18 * (1 - b * 2)]]) { c.globalAlpha = a; at(k * g, sx, sy); } c.globalAlpha = 1; edge(fall ? .5 : .4, hang ? '4, 3, 10' : '34, 2, 12');
     } else { const s = calm ? 0 : Math.min(.05, t * .05); at(1.02 + s, calm ? 0 : Math.sin(all * 1.3) * 1.6, 0); edge(.46, '4, 3, 10'); }
   },
   // Something held up to the light while one reads what there is to see on it.

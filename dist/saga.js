@@ -16,14 +16,15 @@
   const CLUES = {};
   // Only small numbers under short names get through: a save edited by hand cannot break a story.
   const clean = bag => { const out = {}; if (bag && typeof bag === 'object') { for (const k of Object.keys(bag).slice(0, 90)) if (/^[a-z]\w{0,11}$/.test(k) && Number.isFinite(bag[k])) out[k] = clamp(Math.floor(bag[k]), 0, 9999); if (typeof bag.x === 'string' && bag.x.length <= 4000 && /^[a-z0-9_,]*$/.test(bag.x)) out.x = bag.x; } return out; };
-  // What jumps out at one: [frame, seconds, sound, how], in order. '' is the dark. how: 'lo' through the hole in the door, 'lao' it comes
-  // at the glass, 'rung' it is there and shakes. The blow itself takes a third of a second; everything before it is there to make one wait.
+  // What jumps out at one: [frame, seconds, sound, how, [from, to]], in order. '' is the dark. how: 'lo' through the hole in the door,
+  // 'gan' one leans in to see (from .. to: how large it gets), 'lao' it comes, 'rung' it is there and shakes, 'vao' one falls into it,
+  // 'lac' it hangs and swings. The blow itself takes a third of a second; everything before it is there to make one wait and look closer.
   // Every machine plays the row by itself (tale-ui.js: peep) from the name in tale.v.scare; the story only waits until it is over.
   const SCARES = {
-    lomat: [['mu1', 0.5, 'nhomlen', 'lo'], ['mu2', 0.32, '', 'lo'], ['mu3', 0.32, '', 'lo'], ['mu4', 0.4, '', 'lo'], ['', 0.6, 'tatca'], ['mi', 1, '', 'lo'], ['mat', 0.5, 'giatminh', 'lao'], ['matphai', 0.13], ['mattrai', 0.16], ['mat', 0.45, '', 'rung'], ['', 0.25, 'utai']],
-    nhai: [['', 0.55, 'tatca'], ['nhai0', 0.26], ['', 0.13], ['nhai1', 0.22], ['', 0.13], ['nhai2', 0.8], ['nhai3', 0.36, 'rangchi'], ['nhai4', 0.06, 'giatminh', 'lao'], ['nhai5', 0.24, '', 'rung'], ['nhai6', 0.3, '', 'rung'], ['nhai7', 0.24, '', 'rung'], ['', 0.8, 'utai']],
-    nhaigan: [['', 0.4, 'tatca'], ['nhai2', 0.34], ['nhai5', 0.16, 'giatminh', 'lao'], ['nhai6', 0.24, '', 'rung'], ['nhai7', 0.24, '', 'rung'], ['', 0.6, 'utai']],      // whoever is caught again knows her: it is over sooner
-    kinh: [['kinh0', 1.2, 'tatca'], ['kinh1', 0.15], ['kinh0', 1], ['kinh2', 0.5, 'dapkinh', 'lao'], ['kinh3', 0.3], ['matkinh', 0.7, '', 'rung']],
+    lomat: [['mu1', 0.5, 'nhomlen', 'lo'], ['mu2', 0.32, '', 'lo'], ['mu3', 0.32, '', 'lo'], ['mu4', 0.4, '', 'lo'], ['', 0.6, 'tatca'], ['mi', 1.1, '', 'lo', [1.06, 1.24]], ['mat', 0.5, 'giatminh', 'lao'], ['matphai', 0.13], ['mattrai', 0.16], ['mat', 0.12, '', 'rung'], ['matno', 0.4, '', 'rung'], ['mi', 0.07], ['', 0.3, 'utai']],
+    nhai: [['', 0.55, 'tatca'], ['nhai0', 0.26], ['', 0.13], ['nhai1', 0.22], ['', 0.13], ['nhai2', 0.9, 'tim', 'gan', [1.02, 1.16]], ['nhai3', 0.36, 'rangchi', 'gan', [1.16, 1.2]], ['nhai4', 0.06, 'giatminh', 'lao'], ['nhai5', 0.24, '', 'rung'], ['nhai6', 0.3, '', 'rung'], ['nhai6', 0.14, '', 'vao', [1.16, 2.9]], ['nhai7', 0.16, '', 'vao', [1, 2.2]], ['', 0.75, 'utai']],
+    nhaigan: [['', 0.4, 'tatca'], ['nhai2', 0.34, '', 'gan', [1.02, 1.1]], ['nhai5', 0.16, 'giatminh', 'lao'], ['nhai6', 0.22, '', 'rung'], ['nhai6', 0.12, '', 'vao', [1.16, 2.9]], ['nhai7', 0.14, '', 'vao', [1, 2.2]], ['', 0.6, 'utai']],      // whoever is caught again knows her: it is over sooner
+    kinh: [['kinh0', 1, 'tatca'], ['kinh1', 0.15], ['kinh0', 0.6, 'cokinh'], ['kinhxa', 0.7, '', 'gan', [1.02, 1.14]], ['kinhxa2', 0.45, '', 'gan', [1.14, 1.3]], ['kinh2', 0.5, 'dapkinh', 'lao'], ['kinh3', 0.3, 'truotkinh', 'lac'], ['matkinh', 0.8, '', 'lac']],
   };
   const found = (quest, bag) => (CLUES[quest] || []).filter(c => bag?.['m_' + c.id]);
 

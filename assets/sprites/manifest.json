@@ -4343,9 +4343,9 @@
       "giat": {
         "file": "truyen-giat.png",
         "w": 264,
-        "h": 4200,
+        "h": 4704,
         "cols": 1,
-        "rows": 25,
+        "rows": 28,
         "cellW": 264,
         "cellH": 168,
         "rowOrder": [
@@ -4365,8 +4365,11 @@
           "mat",
           "matphai",
           "mattrai",
+          "matno",
           "kinh0",
           "kinh1",
+          "kinhxa",
+          "kinhxa2",
           "kinh2",
           "kinh3",
           "matkinh2",

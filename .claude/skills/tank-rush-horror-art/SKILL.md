@@ -100,7 +100,8 @@ Phóng to một tấm hình thì ai cũng biết là một tấm hình. Cú hù 
 - Trước cú lao: 2–3 khung **đứng yên**, mỗi lần tối rồi sáng lại thì nó gần hơn (`nhai0`, `nhai1`, `nhai2`). Khung giữ lâu nhất là khung nhìn rõ mặt.
 - Một khung làm điềm: nghiêng đầu (`nhai3`).
 - Cú lao: 3–4 khung (`nhai4…nhai7`), mỗi khung to hơn khoảng một lần rưỡi, khung nào cũng còn thấy **hốc mắt**.
-- Khung cuối là rơi vào trong hốc mắt đen, rồi tối.
+- Khung cuối là rơi vào trong hốc mắt đen, rồi tối. `nhai7` vẽ đúng cỡ mà `nhai6` phóng tới (124 × 2,9 ≈ 370), nên nhìn thành một mạch.
+- Con mắt ở lỗ cửa (`eye`) cũng theo mục 2: da sạch, lòng trắng lạnh, không gân máu. `matno`: con ngươi nở to.
 - Ở kính xe thì ngược lại, chậm dần: mặt áp sát nhìn thẳng (`kinh2`, nửa giây), đầu từ từ đổ (`kinh3`), rồi mắt trắng dã (`matkinh`). Đổ chậm rợn hơn đổ nhanh.
 
 Thời gian từng khung nằm ở `SCARES` trong `dist/saga.js` (nhịp: `tank-rush-horror`). Tên khung thêm vào `FRAMES` của `giat_anh.py`; `tests/flight.cjs` bắt khung nào vẽ mà không dùng, dùng mà không có.

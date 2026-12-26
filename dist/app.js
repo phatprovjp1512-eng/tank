@@ -175,18 +175,19 @@ function hush(seconds=3){
 }
 function unhush(){if(!audio)return;const t=audio.currentTime,g=desk.gain;g.cancelScheduledValues(t);g.setValueAtTime(1,t)}
 // A scream is not high, it is rough: its loudness breaks some seventy times a second, which no voice does that is all right.
-// Five voices that rise at once through a throat (two bands), driven until they tear.
+// Five voices that rise at once through a throat (two bands), driven until they tear. side, tune, late: one throat at each ear, not quite in tune
+// and not quite at once: then it is not in front of one, it is all around.
 let torn=null;
-function scream(vol=.3,seconds=1.15){
+function scream(vol=.3,seconds=1.15,side=0,tune=1,late=0){
   if(!audio||!audible||audio.state!=='running')return;
-  const t=audio.currentTime,out=audio.createGain(),rough=audio.createGain(),beat=audio.createOscillator(),deep=audio.createGain(),drive=audio.createWaveShaper();
+  const t=audio.currentTime+late,out=audio.createGain(),rough=audio.createGain(),ear=side&&audio.createStereoPanner?audio.createStereoPanner():null,beat=audio.createOscillator(),deep=audio.createGain(),drive=audio.createWaveShaper();
   drive.curve=torn||=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*5));
   beat.type='triangle';beat.frequency.setValueAtTime(62,t);beat.frequency.linearRampToValueAtTime(84,t+.25);beat.frequency.linearRampToValueAtTime(43,t+seconds);deep.gain.value=.55;rough.gain.value=.5;beat.connect(deep);deep.connect(rough.gain);
   out.gain.setValueAtTime(vol,t);out.gain.setValueAtTime(vol,t+seconds*.55);out.gain.exponentialRampToValueAtTime(.0001,t+seconds);
   for(const f of [900,1500,2900]){const band=audio.createBiquadFilter();band.type='bandpass';band.frequency.value=f;band.Q.value=1.1;drive.connect(band);band.connect(rough)}
-  rough.connect(out);out.connect(desk);
-  for(const [f,k] of [[523,.5],[587,.5],[831,.4],[1108,.34],[1244,.3]]){
-    const osc=audio.createOscillator(),g=audio.createGain();osc.type='sawtooth';g.gain.value=k;osc.frequency.setValueAtTime(f*.62,t);osc.frequency.exponentialRampToValueAtTime(f*1.18,t+.07);osc.frequency.linearRampToValueAtTime(f*1.05,t+seconds*.5);osc.frequency.exponentialRampToValueAtTime(f*.55,t+seconds);
+  rough.connect(out);if(ear){ear.pan.value=side;out.connect(ear);ear.connect(desk)}else out.connect(desk);
+  for(const [v,k] of [[523,.5],[587,.5],[831,.4],[1108,.34],[1244,.3]]){
+    const f=v*tune,osc=audio.createOscillator(),g=audio.createGain();osc.type='sawtooth';g.gain.value=k;osc.frequency.setValueAtTime(f*.62,t);osc.frequency.exponentialRampToValueAtTime(f*1.18,t+.07);osc.frequency.linearRampToValueAtTime(f*1.05,t+seconds*.5);osc.frequency.exponentialRampToValueAtTime(f*.55,t+seconds);
     osc.connect(g);g.connect(drive);osc.start(t);osc.stop(t+seconds);
   }
   beat.start(t);beat.stop(t+seconds);
@@ -335,12 +336,16 @@ function sound(type){
     case 'timdap':tone(62,44,.13,.13,0,'sine');tone(56,40,.16,.1,.2,'sine');break;
     // Something at the hole in the door: the breath before it, the blow. The gasp of whoever saw it. A sob. Something useless in a drawer.
     case 'giatminh':if(matchMedia('(prefers-reduced-motion: reduce)').matches){unhush();tone(180,60,.5,.05,0,'sawtooth');break}
-      unhush();scream(.3);tone(96,24,1.1,.15,0,'sawtooth');tone(130,30,.5,.2,0,'sine');hiss(5200,300,.4,.16);hiss(700,120,1.2,.1,.2);break;
+      unhush();scream(.29,1.15,-.85,.94);scream(.29,1.05,.85,1.06,.013);hiss(6800,1500,.05,.2);tone(96,24,1.1,.15,0,'sawtooth');tone(130,30,.5,.2,0,'sine');hiss(5200,300,.4,.16);hiss(700,120,1.2,.1,.2);break;
     // Before it: everything stops, her threads creak, a cap rubs along the door. After it: a ringing in the ears, and the room comes back slowly.
     case 'tatca':hush();break;
     case 'nhomlen':hiss(420,760,1.5,.045);tone(49,55,1.6,.07,0,'sine');for(let k=0;k<5;k++)hiss(1500+k*160,900,.05,.02,.2+k*.27);break;
     case 'rangchi':if(!audio)break;past=audio.destination;for(let k=0;k<7;k++){tone(210+k*34,150+k*30,.035,.035,k*.045,'sawtooth');hiss(2400,1600,.025,.03,k*.045)}past=null;break;
-    case 'dapkinh':unhush();tone(105,28,.45,.3,0,'sine');hiss(2600,240,.22,.26);[2217,2489,3322].forEach((v,i)=>tone(v,v*.98,.5,.022,.02+i*.03,'triangle'));if(!matchMedia('(prefers-reduced-motion: reduce)').matches)scream(.17,.6);break;
+    case 'dapkinh':unhush();tone(105,28,.45,.3,0,'sine');hiss(2600,240,.22,.26);tone(120,40,.16,.13,.13,'sine');hiss(1800,300,.09,.09,.13);[2217,2489,3322].forEach((v,i)=>tone(v,v*.98,.5,.022,.02+i*.03,'triangle'));if(!matchMedia('(prefers-reduced-motion: reduce)').matches){scream(.16,.6,-.85,.94);scream(.16,.55,.85,1.06,.013)}break;
+    // What may be heard while everything else is silent: one's own heart, something soft that is drawn over the glass; and, after the blow, a face that slides down it.
+    case 'tim':if(!audio)break;past=audio.destination;for(const [at,v] of [[0,1],[.46,1.15],[.84,1.3]]){tone(66,38,.13,.2*v,at,'sine');tone(132,70,.06,.035*v,at,'triangle');tone(56,34,.15,.13*v,at+.15,'sine')}past=null;break;
+    case 'cokinh':if(!audio)break;past=audio.destination;hiss(2100,3000,.75,.09,0,2);for(let k=0;k<4;k++)hiss(3800-k*300,3000,.06,.055,.12+k*.15,3);past=null;break;
+    case 'truotkinh':for(let k=0;k<11;k++)tone(1500-k*62+(k%3)*70,1380-k*62,.05,.03,k*.07+(k%2)*.012,'triangle');hiss(1500,600,.9,.05,0,2);break;
     case 'utai':if(audio&&audible){tone(4100,4060,2.6,.012,0,'sine');const t=audio.currentTime,g=desk.gain;g.cancelScheduledValues(t);g.setValueAtTime(1,t);g.linearRampToValueAtTime(.3,t+.3);g.setValueAtTime(.3,t+1.4);g.linearRampToValueAtTime(1,t+3)}break;
     case 'hithot':hiss(700,2600,.2,.08);tone(420,820,.16,.02,0,'triangle');break;
     case 'nac':[0,.24,.6].forEach((d,i)=>{const v=520+Math.random()*120;tone(v*1.18,v*.82,.16,.022,d,'triangle');hiss(1500,700,.12,.02,d+.1)});break;
@@ -3243,7 +3248,7 @@ function turn(now){
       arena.draw(engine?state:interpolate(now),mode==='shared'?-1:me,dt,inTest?simTime:now/1000);
       hud(state);
       if(state.tale){
-        TaleUI.sync(state,{dt,sound:n=>{sound(n==='noi'?'chu':n);if(n==='giatminh')buzz([40,20,260]);if(n==='dapkinh')buzz(120)},hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
+        TaleUI.sync(state,{dt,sound:n=>{sound(n==='noi'?'chu':n);if(n==='giatminh')buzz([40,20,260]);if(n==='dapkinh')buzz([90,45,30]);if(n==='tim')buzz([16,130,10,300,16,130,10])},hero:state.players[me].tankId,me,press,pick:answer,off:!!state.dg?.intro});
         // A long search is written down as it goes: whoever stops in the middle opens the same drawers only once.
         if(engine&&state.tale.save&&state.tale.save!==keptAt&&now-keptWhen>1500&&!finished&&state.phase==='play'&&!state.tale.onto){keptAt=state.tale.save;keptWhen=now;journey.guild.saga[state.tale.quest]={part:mapOpts.part||0,bag:Saga.clean(engine.tale.bag)};huntSave()}
         if(engine&&state.tale.onto&&!finished){turnPage();return true}

@@ -33,7 +33,7 @@ const ok = name => console.log('ok   ' + name);
   const asked = [...tales.matchAll(/t\.scare\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(q => q[1]));
   assert.deepEqual([...new Set(asked)].sort(), Object.keys(Saga.SCARES).sort(), 'a row of frames nobody plays, or a name without one');
   for (const [k, rows] of Object.entries(Saga.SCARES)) {
-    for (const [pic, secs, , how] of rows) { if (pic) shown.add(pic); assert.ok(secs >= .05 && secs <= 1.3 && ['', 'lo', 'lao', 'rung', undefined].includes(how), k); }
+    for (const [pic, secs, , how] of rows) { if (pic) shown.add(pic); assert.ok(secs >= .05 && secs <= 1.3 && ['', 'lo', 'gan', 'lao', 'rung', 'vao', 'lac', undefined].includes(how), k); }
     const hit = rows.findIndex(r => r[3] === 'lao'), before = rows.slice(0, hit); assert.ok(hit > 0 && before.some(r => r[2] === 'tatca') && before.reduce((n, r) => n + r[1], 0) >= .7 && rows.slice(hit).reduce((n, r) => n + r[1], 0) <= 1.7 && rows.length < 14, k + ' has no breath before the blow');
   }
   for (const k of shown) assert.ok(drawn.includes(k), 'no picture of ' + k); for (const k of drawn) assert.ok(shown.has(k), 'a picture nobody is shown: ' + k);

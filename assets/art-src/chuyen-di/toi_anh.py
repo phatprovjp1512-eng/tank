@@ -50,16 +50,22 @@ FOG, FOGCUTS = ['#050914', '#091121', '#0f1b30', '#182840', '#243a54', '#35506a'
 HELD = ((-1.5, -1.05, 13, 9, .44, .25), (.55, .86, 12, 9, .3, .2), (1.75, 1.3, 15, 11, .56, .25), (2.35, 2.5, 9, 7, -.6, .1), (-2.3, -2.55, 8, 6, -1.1, .1))          # from where to where, how wide, strands, how far down, how much of it is left there
 
 
-def matkinh(gaze=None, there=1, loll=30, k=45, at=(146, 48)):
+def matkinh(gaze=None, there=1, loll=30, k=45, at=(146, 48), far=0):
     """The lamp is the one inside the bus, straight from the side: half of his face is simply not there, and one eye is, in the middle of the black.
     It is a face one could meet anywhere, dry-eyed, clean, quite calm. What is wrong: how the neck goes over, and that he looks.
     gaze: where he looks; None: nowhere, the eyes are white. there: 0, only fog and what comes down out of it; .5, a man's shape before the fog.
+    far: he hangs in the fog, small, just where his face will be at the glass, so that one leans in to see; far=2: and his eyes are open.
     loll: how far the head has gone over; the collar stays where it is. at: between his eyes, if he held it straight."""
     p = Page(W, H, NIGHT, 104); r = p.r; x, y = plane(p); a = radians(loll); p.keep = ['#d9e6ec', '#f6fbfb', '#c3222c']; lamp = [((.97, -.05, -.05), .98, .5)]; HAIR = ['#050914', '#0f1b30', '#182840']
     pour(p, .69 * np.exp(-(np.hypot((x - 120 + 26 * noise(x.shape, 300, 3, 3)) / 104, (y - 56 + 18 * noise(x.shape, 260, 8, 3)) / 80)) ** 2.2), np.ones_like(x), FOG, FOGCUTS, .015)
     # the next pole, a long way off, and the next one of them
     p.line([(203, 170), (202, 30)], 2.6, '#12203a', (1, 1), None, 0); p.line([(186, 40), (216, 39)], 1.6, '#12203a', (1, 1), None, 0); _hung(p, 192, 58, 17, '#12203a', side=-1, lean=-2)
     for i in (-3, 3): p.line([(192 + i, 40), (192 + i, 58)], .7, '#12203a', (1, 1), None, 0)
+    if far:
+        for a, b, c in ((-8.5, -7, 1.0), (-5.5, -3, 1.0), (6, 4, 1.0), (9, 8, 1.0)): p.line([(134 + b * .6, -4), (134 + b, 30), (134 + a, 69)], c, '#0a1120', (1, 1), None, 0)
+        _hung(p, 134, 70, 44, '#0a1120', side=-1, loll=24)
+        for a, b in ((127.2, 60.2), (131.8, 58.2)) if far == 2 else (): p.lay(oval(a, b, .95, .75), '#d9e6ec')
+        p.line([(133, 72), (133.6, 78), (133.2, 88)], 1.5, '#8a1a26', (1, 1), None, 0)
     s = _lolled(_him(), loll, (4, 4), size=(W, H), k=k, at=(at[0] - 1.33 * k * sin(a), at[1] + 1.33 * k * (1 - cos(a))), lamps=lamp, still=.012, deep=.8, near=.05); own, put = s['own'], s['on_head']; X, Y = s['at']((0, 5.3, .2)); u = k; K = k / 40
     # what holds him comes down out of the fog, behind him: long hair, and none of it is his
     hx, hy, hu = 144, 143, 45
@@ -80,6 +86,7 @@ def matkinh(gaze=None, there=1, loll=30, k=45, at=(146, 48)):
             _tie(p, [(X + .01 * u, Y + .3 * u), (X + .03 * u, Y + .8 * u), (X, Y + 1.6 * u), (X, Y + 2.6 * u)], (.15 * u, .34 * u), [((.7, -.1, .5), .72)], knot=[(X - .1 * u, Y + .1 * u), (X + .12 * u, Y + .1 * u), (X + .07 * u, Y + .36 * u), (X - .05 * u, Y + .36 * u)])
     # the window: a black frame, one cold edge, and what runs down the glass; never over his face, or he seems to weep
     away = p.less(p.mask(box(9, 5, 246, 152)), mask(soft(s['on'].astype(np.float32), 8) > .02)) if there else p.mask(box(9, 5, 246, 152))
+    if far: away = p.less(away, p.mask(box(112, 40, 44, 110)))
     for i in range(16): a, b = 20 + 224 * r.random(), 8 + 90 * r.random(); l = 10 + 26 * r.random(); p.line([(a, b), (a + 1, b + l * .5), (a - .4, b + l)], .7, '#4c6b83', (.1, .9), away, 0)
     for q in (box(-6, -6, 276, 11), box(-6, 157, 276, 20), box(-6, 0, 15, 170), box(255, 0, 30, 170)): p.lay(q, '#030408')
     p.line([(9, 157), (255, 157)], 1.3, '#35506a', (.1, .4), None, 0); p.line([(9, 157), (9, 40)], 1.1, '#182840', (1, .1), None, 0); return p
@@ -136,19 +143,19 @@ def cotdien(eyes=0):
     return p
 
 
-def eye(g=(-.2, .02, 1), w=1.0, pupil=.085, shut=0.0, red=30, seed=8, dim=1.0):
+def eye(g=(-.2, .02, 1), w=1.0, pupil=.085, shut=0.0, red=0, seed=8, dim=1.0):
     """An eye at the other end of the hole, and the lamp he carries under it. His face is black in the game, so here the lamp finds the
     lids and nothing else. g: where it looks. w: how far it is open. shut: 1, the lids are closed: a pale thing, and one does not know yet what."""
     p = Page(W, H, NIGHT, seed); x, y = plane(p); r = p.r; lamp = [((-.5, .62, .7), 1.1, 1.0)]
-    him = Dau(namgia=.8, namgiaom=.4, eye_left_opened_up=w * 2.1, eye_right_opened_up=w * 2.1, eye_left_closure=shut, eye_right_closure=shut, mattol=1, mattor=1, bongmatl=1.4, bongmatr=1.4); c = him.eyes[1]
-    s = him.shoot((W, H), (0, -4, -5), 520, (150, 84), lamp, pivot=tuple(c), near=.05, finer=2, rough=.05, grain=90, still=.02, deep=1.2, seed=5)
-    pour(p, s['tone'] * (.78 + .2 * noise(x.shape, 11, 6, 3)) * dim * np.clip(1.5 - np.hypot((x - 146) / 118, (y - 86) / 74), .12, 1), s['on'] & (s['part'] == 0), COLD, [.06, .15, .27, .42, .62, .86, 1.2], .035)
+    him = Dau(namgia=.25, eye_left_opened_up=w * 2.1, eye_right_opened_up=w * 2.1, eye_left_closure=shut, eye_right_closure=shut, mattol=1, mattor=1, bongmatl=1.4, bongmatr=1.4); c = him.eyes[1]
+    s = him.shoot((W, H), (0, -4, -5), 520, (150, 84), lamp, pivot=tuple(c), near=.05, finer=2, still=.02, deep=1.2, seed=5)
+    pour(p, clean(s, 9) * dim * np.clip(1.5 - np.hypot((x - 146) / 118, (y - 86) / 74), .12, 1), s['on'] & (s['part'] == 0), SKIN, [.06, .15, .27, .42, .66, .95, 1.3])
     q = s['part'] == 1; d = s['rest'] - c; d /= np.maximum(np.linalg.norm(d, axis=2, keepdims=True), 1e-9); G = np.linalg.solve(s['M'], np.array(g) / np.linalg.norm(g)); a = np.arccos(np.clip(d @ G, -1, 1)); U = np.cross(G, (0, 1, 0)); V = np.cross(U, G); ph = np.arctan2(d @ V, d @ U); lid = np.clip((s['ao'] - .25) * 1.5, .12, 1); t = np.clip(s['each'][0], 0, 1)
-    pour(p, (.12 + t * 1.0) * lid * (1 + .12 * noise(x.shape, 20, 4)), q, ['#0c0a10', '#241c22', '#43363a', '#6e5f5c', '#9c9184', '#c9c3ae', '#eceadb'], [.1, .2, .34, .5, .68, .9])
+    pour(p, (.12 + t * 1.0) * lid * (1 + .03 * noise(x.shape, 40, 3)), q, ['#06070d', '#131824', '#273040', '#48566a', '#7f8d9c', '#b9c6cd', '#eef4f3'], [.1, .2, .34, .5, .68, .9])
     m = mask((q & (a > .5)).astype(np.float32)); cx, cy = s['at'](c + G * him.ball); rb = him.ball * 520
     for i in range(red):
         b = r.random() * 2 * pi; R0, R1 = 1.25 * rb, rb * (.62 + .3 * r.random()); w0 = r.random() * .3 - .15; P = [(cx + (R0 + (R1 - R0) * u) * cos(b + w0 * u + .05 * sin(u * 9 + i)), cy + (R0 + (R1 - R0) * u) * .8 * sin(b + w0 * u + .05 * sin(u * 9 + i))) for u in (0, .25, .5, .75, 1)]; p.line(P, 1.3, '#7a2630' if i % 3 else '#a8433f', (1, .1), m)
-    iris = q & (a < .5); ray = noise((8, 420 * 2), 5, 3, 2)[3][((ph + pi) / 2 / pi * 700).astype(int) % 700]; v = (.18 + .55 * t) * (1 + .75 * ray) * np.clip(1.25 - np.abs(a - .3) * 2.4, .2, 1.2) * (.5 + .5 * lid); v = np.where(a > .44, v * .3, v); pour(p, v, iris, ['#0a0608', '#22120c', '#46260f', '#7a4a14', '#b07a22', '#e0b04a'], [.06, .14, .25, .4, .6]); pour(p, a * 0, q & (a < pupil * (1 + .07 * np.sin(ph * 7))), ['#020206', '#020206'], [1])
+    iris = q & (a < .5); ray = noise((8, 420 * 2), 5, 3, 2)[3][((ph + pi) / 2 / pi * 700).astype(int) % 700]; v = (.18 + .55 * t) * (1 + .75 * ray) * np.clip(1.25 - np.abs(a - .3) * 2.4, .2, 1.2) * (.5 + .5 * lid); v = np.where(a > .44, v * .3, v); pour(p, v, iris, ['#0a0608', '#22120c', '#46260f', '#7a4a14', '#b07a22', '#e0b04a'], [.06, .14, .25, .4, .6]); pour(p, a * 0, q & (a < pupil * (1 + min(.07, .004 / pupil) * np.sin(ph * 7))), ['#020206', '#020206'], [1])
     b = np.linalg.solve(s['M'], np.array([-.36, .22, .9]) / np.linalg.norm([-.36, .22, .9])); e = np.arccos(np.clip(d @ b, -1, 1)); p.im.paste((250, 246, 220), (0, 0), mask((q & (e < .07)).astype(np.float32))); fade(p, np.hypot((x - 118) / 190, (y - 86) / 118) ** 3 * .9 - .12, '#04050b'); p.colours = 64; return p
 
 

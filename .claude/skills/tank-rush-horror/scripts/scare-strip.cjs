@@ -23,9 +23,9 @@ const args = process.argv.slice(2), out = path.resolve(args.find(a => !a.startsW
   // The scream by itself: loud enough, never torn by the machine, and rough (its loudness must break 40 to 90 times a second).
   const app = fs.readFileSync(path.resolve(__dirname, '../../../../dist/app.js'), 'utf8'), kit = app.slice(app.indexOf('function tone('), app.indexOf('function sound(type){')), blow = app.slice(app.indexOf("case 'giatminh':") + 16).split('\n').slice(0, 2).join('\n');
   const s = await page.evaluate(async ([kit, blow]) => {
-    const rate = 44100, off = new OfflineAudioContext(1, rate * 2, rate), desk = off.createGain(); Object.defineProperty(off, 'state', {value: 'running'}); desk.connect(off.destination);
-    new Function('audio', 'desk', 'let past = null, audible = true;' + kit + ';switch (1) { case 1: ' + blow + ' }')(off, desk); const d = (await off.startRendering()).getChannelData(0);
-    let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v)); const env = []; for (let i = 0; i + 110 < rate * .7; i += 110) { let e = 0; for (let k = 0; k < 110; k++) e += d[i + k] ** 2; env.push(Math.sqrt(e / 110)); }
+    const rate = 44100, off = new OfflineAudioContext(2, rate * 2, rate), desk = off.createGain(); Object.defineProperty(off, 'state', {value: 'running'}); desk.connect(off.destination);
+    new Function('audio', 'desk', 'let past = null, audible = true;' + kit + ';switch (1) { case 1: ' + blow + ' }')(off, desk); const got = await off.startRendering(), d = got.getChannelData(0), other = got.getChannelData(1);
+    let peak = 0; for (const v of other) peak = Math.max(peak, Math.abs(v)); for (const v of d) peak = Math.max(peak, Math.abs(v)); const env = []; for (let i = 0; i + 110 < rate * .7; i += 110) { let e = 0; for (let k = 0; k < 110; k++) e += d[i + k] ** 2; env.push(Math.sqrt(e / 110)); }
     const mean = env.reduce((a, b) => a + b) / env.length, hz = rate / 110; let best = [0, 0], all = 0; for (let f = 4; f < 190; f++) { let a = 0, c = 0; env.forEach((e, i) => { a += (e - mean) * Math.cos(6.2832 * f * i / hz); c += (e - mean) * Math.sin(6.2832 * f * i / hz); }); const m = Math.hypot(a, c) / env.length / mean * 2; if (f >= 30) all += m * m; if (f >= 30 && m > best[1]) best = [f, m]; }
     return {peak, mean, best, rough: Math.sqrt(all)};
   }, [kit, blow]);
