@@ -10,7 +10,8 @@ vat (things.py, small.py, gates.py): one picture that holds every thing and buil
 The people themselves (chuyen-nguoi.png) are placed point by point in ../dang and have their own build.py; from there
 come also the guests asleep in the seats of the plane, the pilot's empty chair and Người Soát Vé.
 giac (small foes, foes.py) and dau (captains, leaders.py) and quy (ghosts, suong_quy.py): the twelve columns of the monsters.
-anh (bay_anh.py, noi_anh.py): the exhibits of the stories, truyen-anh.png.
+anh (bay_anh.py, noi_anh.py, ks_anh.py, dao_anh.py, suong_anh.py): the exhibits of the stories, truyen-anh.png. The spooky ones among
+them are drawn in bong_anh.py with bong.py (night, one light, plain shapes, nothing a child should not see).
 bay.py, ks.py (the whole guesthouse), dao.py (the island seven years later), bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
@@ -29,6 +30,7 @@ from PIL import Image  # noqa: E402
 import bay  # noqa: E402
 import bay_anh  # noqa: E402
 import bay_nguoi  # noqa: E402
+import bong_anh  # noqa: E402
 import dao  # noqa: E402
 import dao_anh  # noqa: E402
 import dao_quai  # noqa: E402
@@ -94,7 +96,9 @@ EXHIBITS = [*bay_anh.NAMES, *noi_anh.NAMES, *ks_anh.NAMES, *dao_anh.NAMES, *suon
 
 
 def exhibit(name):
-    return getattr(suong_anh if name in suong_anh.NAMES else dao_anh if name in dao_anh.NAMES else noi_anh if name in noi_anh.NAMES else ks_anh if name in ks_anh.NAMES else bay_anh, name)().image()      # drawn with net.py: line and flat colour, not with brush.py
+    """Drawn with net.py (line and flat colour) or, at night, with bong.py; not with brush."""
+    book = next(m for m in (bong_anh, suong_anh, dao_anh, noi_anh, ks_anh, bay_anh) if name in m.NAMES)      # bong_anh first: the older books only keep the place of those names
+    return getattr(book, name)().image()
 
 
 def pack(pictures):

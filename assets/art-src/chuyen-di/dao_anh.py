@@ -2,7 +2,7 @@
 the lighthouse through the window of the cockpit (left, ahead, right), and the photograph at the end. Drawn like bay_anh.py."""
 from math import cos, pi, sin
 
-from bay_anh import H, PAPER, PAPERD, SEPIA, W, _hole, boards, sheet
+from bay_anh import H, PAPER, PAPERD, SEPIA, W, boards, sheet
 from chu import KID, PRINT, write
 from ks_anh import _wings
 from net import INK, Page, box, loop, mix, oval, spin

@@ -123,7 +123,7 @@ const UI = {
     const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#05030a'; c.fillRect(0, 0, W, H);
     const cover = Math.max(W / art.width, H / art.height), at = (k, dx = 0, dy = 0) => { const w = Math.round(art.width * cover * k), h = Math.round(art.height * cover * k); c.drawImage(art, Math.round((W - w) / 2 + dx), Math.round((H - h) / 2 + dy), w, h); };
     if (what === 'lo') {
-      const r = Math.min(W, H) * .43 * Math.min(1, .72 + t * .5), sx = calm ? 0 : Math.sin(t * 1.1) * 3, sy = calm ? 0 : Math.sin(t * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(1.06, sx, sy); c.restore();
+      const r = Math.min(W, H) * .43 * Math.min(1, .72 + t * .5), sx = calm ? 0 : Math.sin(t * 1.1) * 3, sy = calm ? 0 : Math.sin(t * 1.7) * 2; c.save(); c.beginPath(); c.arc(W / 2, H / 2, r, 0, Math.PI * 2); c.clip(); at(1.06, sx, sy - Math.max(0, 66 - r) * .8); c.restore();   // a low screen: the shadow on the carpet is worth more than the ceiling
       for (const [k, a] of [[0, .85], [3, .5], [7, .28], [12, .14]]) { c.strokeStyle = 'rgba(5, 3, 10, ' + a + ')'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, H / 2, Math.max(1, r - k), 0, Math.PI * 2); c.stroke(); }
     } else if (what === 'namim') {   // on one's back: the room swims slowly, comes apart into two, and gets darker with every heartbeat
       const go = Math.min(1, t / 9), sx = calm ? 0 : Math.sin(t * .8) * 5, sy = calm ? 0 : Math.sin(t * .55 + 1) * 3, k = 1.1 + (calm ? 0 : Math.sin(t * .4) * .02); at(k, sx, sy);

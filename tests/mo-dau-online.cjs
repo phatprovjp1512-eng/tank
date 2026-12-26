@@ -66,6 +66,8 @@ fs.mkdirSync(OUT, {recursive: true});
         const door = await host.evaluate(() => { const h = __e.tale.house; return h ? (h.t.clock - Math.max(0, ...h.past.values())).toFixed(2) + ' s after the last door, in ' + h.room() : ''; }); console.log('  looked again, part ' + part + ': ' + JSON.stringify([a.at, b.at]) + ' ' + door);
         await guest.waitForTimeout(300); [a, b] = await Promise.all(both.map(look));
       }
+      // The same for a goal that has just changed: the guest hears of it with the next frame.
+      for (let k = 0; k < 3 && a.phase === 'play' && b.phase === 'play' && a.goal !== b.goal; k++) { console.log('  looked again, part ' + part + ': ' + JSON.stringify([a.goal, b.goal])); await guest.waitForTimeout(300); [a, b] = await Promise.all(both.map(look)); }
       if (a.phase === 'play' && b.phase === 'play') {
         assert.equal(b.theme, a.theme, 'the same land'); assert.equal(b.goal, a.goal, 'the same goal in part ' + part); seen.add(a.theme + ' ' + a.goal);
         for (let k = 0; k < a.at.length; k++) assert(Math.hypot(a.at[k][0] - b.at[k][0], a.at[k][1] - b.at[k][1]) < 6, 'the guest sees hero ' + k + ' elsewhere in part ' + part + ': ' + JSON.stringify([a, b]));

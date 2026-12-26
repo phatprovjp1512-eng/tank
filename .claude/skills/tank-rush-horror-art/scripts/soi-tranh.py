@@ -1,0 +1,51 @@
+"""One row for every picture: as drawn, in grey, on a wide phone (what TaleUI.peep leaves of it), and as small as a stamp.
+   python3 -B .claude/skills/tank-rush-horror-art/scripts/soi-tranh.py out.png apmat mat3 ...      (no names: all of bong_anh.py)
+   Prints how much of each picture is dark, middle and light, and how far apart in lightness the middle of it is from its rim."""
+import os
+import sys
+import traceback
+from multiprocessing import Pool
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../assets/art-src/chuyen-di'))
+import bong_anh  # noqa: E402
+
+FULL = {'hanhlang': 1.06, 'mat2': 1.1, 'mat3': 1.1, 'apmat': 1.1, 'namim': 1.1}      # shown over the whole screen, this much larger; the others are held up whole
+
+
+def one(name):
+    try:
+        return name, getattr(bong_anh, name)().image().convert('RGB')
+    except Exception:
+        traceback.print_exc()
+        return name, Image.new('RGB', (264, 168), 'red')
+
+
+def phone(name, im):
+    """844 x 390: the picture is as wide as the screen and loses its top and bottom."""
+    if name not in FULL:
+        return im
+    k, h = FULL[name], round(264 * 390 / 844)
+    big = im.resize((round(264 * k), round(168 * k)), 0)
+    x, y = (big.width - 264) // 2, (big.height - h) // 2
+    return big.crop((x, y, x + 264, y + h))
+
+
+if __name__ == '__main__':
+    out, *names = sys.argv[1:]
+    with Pool() as pool:
+        got = pool.map(one, names or bong_anh.NAMES, 1)
+    rows = Image.new('RGB', (3 * (528 + 6) + 80, len(got) * (336 + 6)), '#666')
+    for i, (name, im) in enumerate(got):
+        g = np.asarray(im.convert('L'), np.float32) / 255
+        y, x = np.mgrid[0:168, 0:264]
+        mid = np.hypot((x - 132) / 80, (y - 84) / 52) < 1
+        print('%-9s dark %2d%%  middle %2d%%  light %2d%%   middle of the picture %+.2f against the rim' % (name, 100 * (g < .25).mean(), 100 * ((g >= .25) & (g < .6)).mean(), 100 * (g >= .6).mean(), g[mid].mean() - g[~mid].mean()))
+        X, Y = 0, i * 342
+        for v in (im, im.convert('L').convert('RGB'), phone(name, im)):
+            rows.paste(v.resize((v.width * 2, v.height * 2), 0), (X, Y))
+            X += 534
+        rows.paste(im.resize((66, 42), Image.LANCZOS), (X + 4, Y + 4))
+    rows.save(out)

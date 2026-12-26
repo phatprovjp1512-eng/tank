@@ -8,7 +8,7 @@ license: MIT
 
 Chủ dự án chê: "ảnh bạn vẽ nhìn nó rất AI, ngón tay các thứ nhìn nó quá AI và xấu". Tệp này ghi vì sao, và cách vẽ bây giờ.
 
-Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) ở đây. Người, nhà, đồ đứng trong cảnh: `tank-rush-material`. Tướng và quái: `tank-rush-character-art`, `tank-rush-sculpt`, `tank-rush-chibi`.
+Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) ở đây. Tranh đêm, tranh rùng rợn: `tank-rush-horror-art`. Người, nhà, đồ đứng trong cảnh: `tank-rush-material`. Tướng và quái: `tank-rush-character-art`, `tank-rush-sculpt`, `tank-rush-chibi`.
 
 ## 1. Vì sao trông như máy vẽ
 
@@ -32,6 +32,7 @@ Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) �
 | `chu.py` | `write(trang, x, y, chữ, cỡ, màu, kiểu, nét)` đủ dấu tiếng Việt. Kiểu có sẵn: `PRINT` (in), `NOTE` (viết vội), `FIRM` (chắc tay), `KID` (trẻ con); `Hand(...)` tự pha kiểu khác. `fit(chữ, cỡ, bề ngang, kiểu, nét)` trả về cỡ chữ lớn nhất còn nằm trong tờ giấy: chữ nào nằm trên giấy, vé, bảng cũng phải qua nó, nếu không thì tràn ra ngoài mép. Thiếu F, W hoa |
 | `khop.py` | Mẫu tay: đọc `mau/ban-tay-phai.glb`, gập khớp, xoay, nhìn |
 | `tay.py` | Đi nét và tô bàn tay. `hand()`, `grip()` (cầm vật phẳng), `writing()` (cầm bút), `pencil()` |
+| `bong.py`, `bong_anh.py` | Bộ cọ và 11 bức vẽ ban đêm (con mắt, hành lang, Kẻ Nhại, người ngủ trên cột điện…): tối trước, đèn sau, không viền |
 | `bay_anh.py` | 25 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
 | `noi_anh.py` | Sáu vật chứng của các việc khác (nhãn hũ mứt, biên lai, bản đồ, cán đuốc, trang sổ nợ, ba mảnh giấy tím) và `seal()`: con dấu đỏ Phủ Bá Hộ. Vật nào do phủ làm thì đóng dấu này |
 
@@ -70,7 +71,7 @@ Trước khi vẽ, viết ba câu cho mỗi bức: **mắt rơi vào đâu trư�
 - Hai bức liền nhau không cùng góc nhìn, không cùng màu nền.
 - Vùng đậm nhất đặt cạnh vùng sáng nhất ở đúng chỗ cần nhìn; chỗ khác giảm tương phản.
 - Chữ trong tranh phải đọc được ở cỡ hiện trên điện thoại (cao ít nhất 8 điểm ảnh tranh). Chữ dài để cho lời thoại.
-- Kinh dị không cần máu: một con mắt quá sát, một ngọn đèn không ai cầm, một nét chữ của chính mình.
+- Kinh dị không cần máu: một con mắt quá sát, một ngọn đèn không ai cầm, một nét chữ của chính mình. Cách dựng riêng: `tank-rush-horror-art`.
 
 ## 5. Vẽ, xem, sửa
 

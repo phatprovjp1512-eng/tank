@@ -1,8 +1,8 @@
-"""Five things one finds in the guesthouse (dist/hotel.js: DOCS with `pic`): a ticket in wax crayon, a note with a bear on it,
-the photograph out of the safe, the one that was taken at night, and a wall full of boats. Drawn like bay_anh.py."""
-from math import cos, pi, sin
+"""Things one finds in the guesthouse (dist/hotel.js: DOCS with `pic`): a ticket in wax crayon, a note with a bear on it,
+the photograph out of the safe, and a wall full of boats (the one that was taken at night: bong_anh.py). Drawn like bay_anh.py."""
+from math import cos, sin
 
-from bay_anh import H, PAPER, PAPERD, SEPIA, W, _boat, _child, _figure, _hole, boards, sheet
+from bay_anh import H, SEPIA, W, _boat, boards, sheet
 from chu import KID, PRINT, write
 from net import INK, Page, box, loop, mix, oval, spin
 
@@ -89,38 +89,6 @@ def cha():
     for i in range(34):
         a = -.9 + .5 * r.random() + (i % 2) * 1.7; L = 7 + 8 * r.random(); x, y = 132 + 13 * (r.random() - .5), 86 + 11 * (r.random() - .5); p.line([(x - L * cos(a), y - L * sin(a) * .7), (x + L * cos(a), y + L * sin(a) * .7)], .9 + .8 * r.random(), ('#fffdf2', '#f3e6c6', '#cdb98e')[i % 3], (.3, .3), ph, .4, False)
     p.clip = m; write(p, 72, 152, 'Tháng 5. Trước khi đi.', 8, '#5a4a7a', PRINT, 1.2, 3); p.clip = None
-    return p
-
-
-def lam():
-    """What the flash caught at night: a tray of towels, four gold stripes, and a sign over a wall."""
-    p = Page(W, H, '#3a0f14', 45); p.lay(loop([(-6, 120), (120, 108), (270, 124), (270, 180), (-6, 180)]), '#2a0a10')
-    for x in (40, 132, 224): p.line([(x, 0), (x + 2, 10)], 1.4, '#6a2028', (1, 1))
-    p.line([(-4, 9), (130, 13), (268, 8)], 1.8, '#7a2a30', (.5, .5)); p.lay(spin(box(28, 20, 214, 142), 134, 90, -2), '#1a060a')
-    m = p.thing(spin(box(24, 13, 214, 142), 132, 84, -2), '#e6e6ea', '#b4b8c4', .2, 2.0); p.clip = m; ph = p.thing(spin(box(32, 21, 198, 126), 132, 84, -2), '#2c3242', None, .2, 1.4); p.clip = ph
-    for x, y, a in ((56, 16, 0), (208, 11, 0)): p.thing(box(x - 9, y - 3, 18, 14), '#c8302e' if x < 99 else '#c8302e', '#8a1e26', .3, 1.5, dx=1, dy=2)
-    # the corridor, and the light of the flash on it
-    p.lay(loop([(20, 130), (130, 116), (246, 128), (246, 160), (20, 160)]), '#1b2030')
-    for i in range(9): p.line([(38 + i * 24, 16), (38 + i * 24, 124)], 5, '#333a4e', (1, 1))
-    p.lay(oval(134, 92, 78, 66), '#4a5468'); p.lay(oval(134, 92, 54, 52), '#66728a')
-    # wall paper with a seam, where there ought to be a door
-    p.thing(box(98, 44, 74, 78), '#7c88a0', '#66728a', .3, 1.0); p.line([(98, 40), (97, 124)], 1.6, '#3a4256', (.6, .6)); p.line([(172, 40), (173, 124)], 1.6, '#3a4256', (.6, .6))
-    for i in range(3):
-        for j in range(3): p.lay(oval(112 + i * 23, 56 + j * 26, 4, 5), '#939fb6')
-    p.thing(box(96, 25, 78, 17), '#2a8a4a', '#1c5c34', .3, 1.8, dx=1, dy=3); write(p, 135, 38.4, 'LỐI RA', 12.5, '#f2fff0', PRINT, 2.4, 0, True)
-    # he turns round, too late
-    c, d = '#c4ccdc', '#8a96ae'
-    p.thing(loop([(104, 152, 1), (103, 104), (110, 88), (126, 83), (144, 83), (158, 89), (166, 106), (168, 152, 1)]), '#46557e', '#2c3654', .3, 2.0, dx=5, dy=2); p.thing(loop([(127, 83), (135, 94), (143, 83)]), '#eef2fa', None, .2, 1.2); p.line([(135, 92), (134, 106)], 3.2, '#1b2030', (.8, .4)); _wings(p, 152, 99, .8, '#f0c25a')
-    p.thing(oval(135, 69, 13, 13.4), '#e8d4c8', '#b8a49c', .2, 1.7, dx=3, dy=2); p.thing(loop([(121, 70), (122, 78), (127, 84), (126, 74)]), '#8c93a6', None, .2, 1.1); p.thing(loop([(149, 70), (148, 78), (143, 84), (144, 74)]), '#8c93a6', None, .2, 1.1)
-    p.thing(loop([(112, 60), (116, 49), (135, 44), (154, 49), (159, 60), (135, 64)]), '#46557e', '#2c3654', .3, 1.9, dx=2, dy=3); p.thing(loop([(116, 60), (135, 64), (155, 60), (154, 65), (135, 69), (117, 65)]), '#1b2030', None, .1, 1.3); _wings(p, 135, 52, .9, '#f0c25a')
-    for q in (-1, 1): p.thing(oval(135 + q * 5.4, 72, 3, 2.6), '#ffffff', None, .1, .9); p.lay(oval(135 + q * 5.4 + .4, 72.2, 1.2, 1.4), INK)
-    p.line([(131, 79), (135, 78), (139, 79.4)], 1.5, '#7a4a4a', (.6, .6), None, 0)
-    for q in (-1, 1):
-        p.thing(loop([(135 + q * 25, 93), (135 + q * 37, 104), (135 + q * 34, 120), (135 + q * 22, 124), (135 + q * 21, 114), (135 + q * 26, 108)]), '#46557e', '#2c3654', .3, 1.7, dx=2, dy=2)
-        for i in range(4): p.line([(135 + q * (29.5 - i * 1.6) - 3, 113.4 + i * 2.6 - 2), (135 + q * (29.5 - i * 1.6) + 4, 115.4 + i * 2.6 - 1)], 1.5, '#f0c25a', (.8, .8))
-    p.thing(loop([(84, 122), (186, 120), (190, 127), (80, 129)]), c, d, .2, 1.9, dx=1, dy=4)
-    for i in range(5): p.thing(loop([(90 + i * 19, 121), (90 + i * 19, 111), (106 + i * 19, 110), (107 + i * 19, 121)]), '#f4f7ff', '#b8c4da', .3, 1.5, dx=2, dy=3); p.line([(95 + i * 19, 109), (97 + i * 19, 103), (95 + i * 19, 98)], 1.6, '#aab6cc', (.4, .1))
-    p.clip = None
     return p
 
 

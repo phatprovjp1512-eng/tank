@@ -297,68 +297,6 @@ def so():
     return p
 
 
-def _hole(p, x, y, r, seed=0):
-    """What is outside a hole punched through a door of dark boards: nearly black, with a raw, splintered edge."""
-    out = p.less(p.mask(box(-2, -2, W + 4, H + 4)), p.mask(p.shaky(oval(x, y, r, r), .7))); p.lay(out, '#120d18')
-    for i in range(4):
-        X = 14 + i * 78 + 8 * (i % 2); p.line([(X, -4), (X + 1.6, 80), (X - 1, 172)], 1.6, '#2a2032', (1, 1), out)
-    for a in (22, 71, 118, 164, 205, 248, 291, 333):
-        q = a + 14 * p.r.random(); c, s = cos(radians(q)), sin(radians(q)); k = 9 + 9 * p.r.random(); p.line([(x + c * (r + 1), y + s * (r + 1)), (x + c * (r + k), y + s * (r + k * .8))], 1.5, '#5a4640', (1, .05), out)
-    ring = p.less(p.mask(oval(x, y, r + 5, r + 5)), p.mask(p.shaky(oval(x, y, r, r), .6))); p.lay(ring, '#6a5044'); p.lay(p.both(ring, p.mask(box(-9, -9, W + 18, y + 9 - r * .1))), '#3a2a30'); p.rim(oval(x, y, r, r), 1.8, INK, 1); p.rim(oval(x, y, r + 5, r + 5), 1.2, INK, .8)
-
-
-def hanhlang():
-    """Through the hole: all the doors alike, and a lamp that nobody carries."""
-    p = Page(W, H, '#2a1c3c', 9); vx, vy = 148, 74; cx, cy, r = 124, 84, 79
-    f = lambda a, b, d: (vx + (a - vx) / d, vy + (b - vy) / d)              # d: how far away
-    p.lay([f(-40, -60, 1), f(330, -60, 1), f(330, -60, 9), f(-40, -60, 9)], '#1e1430'); p.lay([f(-40, 214, 1), f(330, 214, 1), f(330, 214, 9), f(-40, 214, 9)], '#4a2a40')
-    p.lay([f(-40, -60, 1), f(-40, -60, 9), f(-40, 214, 9), f(-40, 214, 1)], '#4a3452'); p.lay([f(330, -60, 1), f(330, -60, 9), f(330, 214, 9), f(330, 214, 1)], '#38284a')
-    p.lay([f(70, 214, 1), f(226, 214, 1), f(226, 214, 9), f(70, 214, 9)], '#8a2f44'); p.lay([f(84, 214, 1), f(96, 214, 1), f(96, 214, 9), f(84, 214, 9)], '#c98a3c'); p.lay([f(200, 214, 1), f(212, 214, 1), f(212, 214, 9), f(200, 214, 9)], '#c98a3c')
-    p.lay([f(-40, -60, 9), f(330, -60, 9), f(330, 214, 9), f(-40, 214, 9)], '#120c1c')
-    lx, ly = 158, 72                                                         # its light: three flat pools, the nearer the paler
-    for k, c, q in ((1.0, '#6a4650', 34), (.64, '#a86c44', 24), (.36, '#e0a24c', 15)):
-        p.lay(p.both(p.mask(loop([(lx - q, ly + 4), (lx - q * .7, ly - q * .8), (lx + 2, ly - q), (lx + q * .8, ly - q * .7), (lx + q, ly + 6), (lx + q * .7, ly + q), (lx - q * .6, ly + q)])), p.less(p.mask(box(0, 0, W, H)), p.mask([f(70, 214, 1), f(226, 214, 1), f(226, 214, 9), f(70, 214, 9)]))), c)
-    p.lay(loop([(lx - 16, 96), (lx + 2, 92), (lx + 18, 97), (lx + 4, 103), (lx - 12, 102)]), '#f0b45a')
-    for side, wall in ((0, -40), (1, 330)):
-        for i, (d0, d1) in enumerate(((1.45, 1.95), (2.35, 3.0), (3.6, 4.4), (5.2, 6.2))):
-            a, b, c, e = f(wall, 0, d0), f(wall, 0, d1), f(wall, 214, d1), f(wall, 214, d0); flat = ('#3a7a78', '#2f6468')[side]; ajar = side == 1 and i == 1
-            p.thing([a, b, c, e], '#0c0812' if ajar else flat, None if ajar else mix(flat, INK, .4), .15, 2.0 / (1 + i * .35), dx=(-1.5 if side else 1.5), dy=2)
-            if ajar:
-                p.thing([a, (a[0] - 5.5, a[1] + 4), (e[0] - 5.5, e[1] - 4), e], flat, None, .1, 1.3); continue
-            mx, my = (a[0] + b[0]) / 2, a[1] + (e[1] - a[1]) * .25; q = 4.6 / (d0 * .62); p.lay(oval(mx, my, q * .8, q), '#0c0812'); p.line(oval(mx, my, q * 1.05, q * 1.3), .9, '#c98a3c', (1, 1), None, 0)
-            k = f(wall, 118, d0 + (d1 - d0) * (.85 if side else .2)); p.lay(oval(*k, 2.8 / d0 + .5, 2.8 / d0 + .5), '#f0c25a')
-    p.line([(152, 48), (155, 58), (lx, 64)], 1.3, INK, (1, 1)); p.thing([(lx - 6.4, 68), (lx + 5, 66.4), (lx + 7, 81), (lx - 4.6, 82.4)], '#fff0b4', '#f0b440', .1, 1.6, dx=1.5, dy=1.5); p.thing([(lx - 5, 68), (lx + 4, 66.4), (lx, 61.6)], '#3a2a30', None, .1, 1.3); p.line([(lx - 2.6, 71), (lx - 1.4, 81)], 1, '#8a5a2a', (1, 1)); p.line([(lx + 2.6, 70), (lx + 3.6, 80.4)], 1, '#8a5a2a', (1, 1))
-    for a in (-26, -13):
-        p.line([(lx + 26 * sin(radians(a)) - 2, 70 + 20 * cos(radians(a)) * .5), (lx + 30 * sin(radians(a)) - 2, 58 + 10 * cos(radians(a)))], 1, '#a86c44', (.2, .2))
-    _hole(p, cx, cy, r); return p
-
-
-def _stare(k):
-    """Nothing but the eye, as large as the page. 2: it has just come up, the pupil still wide. 3: it has found who looks."""
-    p = Page(W, H, '#0d0a16', 60 + k); ex, ey = 136, 86; up = (0, 0, 4, -10)[k]; low = (0, 0, 150, 160)[k]; R = (0, 0, 50, 47)[k]
-    for q, c in (([(-20, 60), (40, 20), (132, -8), (226, 14), (290, 56), (290, -30), (-20, -30)], '#241f44'), ([(-20, 110), (52, 152), (134, 176), (216, 156), (290, 104), (290, 200), (-20, 200)], '#241f44')):
-        p.lay(loop(q), c)
-    for q, w in (([(-6, 48), (54, 10), (130, -10)], 2.4), ([(270, 44), (214, 6), (150, -10)], 2.4), ([(-6, 122), (54, 158), (120, 172)], 2.2), ([(270, 118), (212, 158), (150, 172)], 2.2), ([(10, 134), (60, 166)], 1.4), ([(256, 132), (210, 166)], 1.4)):
-        p.line(q, w, '#4c447c', (.1, .1), None, .4)
-    lid = loop([(-8, 90, 1), (36, 46 + up * .6), (92, 14 + up), (142, 8 + up), (196, 18 + up), (240, 50 + up * .6), (272, 88, 1), (232, low - 24), (182, low - 4), (134, low + 2), (78, low - 6), (32, low - 28)])
-    p.lay(p.less(p.mask(move(lid, -9, -6, 1.06)), p.mask(lid)), '#07050d'); e = p.thing(lid, '#efe4c4', None, .3, 0)
-    p.lay(p.less(e, p.slid(e, 0, 15)), '#9d8a92'); p.lay(p.less(e, p.slid(e, 0, -9)), '#cdb99e')
-    n = (0, 0, 20, 34)[k]                                       # the veins all run to the middle
-    for i in range(n):
-        a = 2 * pi * (i + .4 * p.r.random()) / n; c, s = cos(a), sin(a); r0 = R + 3 + 9 * p.r.random(); L = 96 + 40 * p.r.random(); b = (p.r.random() - .5) * 16
-        x = lambda t, d=0: (ex + c * (r0 + (L - r0) * t) * 1.25 - s * d, ey + s * (r0 + (L - r0) * t) + c * d); p.line([x(1), x(.66, b), x(.33, -b * .6), x(0)], 1.2 + 1.5 * p.r.random(), ('#c8323c', '#a82834', '#d8606a')[i % 3], (1, .05), e, .5)
-        if i % 2: p.line([x(.66, b), x(.5, b + 7), x(.3, b + 9)], .9, '#c8323c', (.9, .05), e, .4)
-    i = p.thing(oval(ex, ey, R, R), '#e0b44a', '#8c5a24', .5, 3.4, clip=e, dx=-4, dy=-8); p.lay(p.both(i, p.less(p.mask(oval(ex, ey, R, R)), p.mask(oval(ex, ey, R - 6, R - 6)))), '#6a3a1c')
-    for a in range(0, 360, 9):
-        c, s = cos(radians(a)), sin(radians(a)); r1 = (0, 0, 27, 12)[k] + 8 * p.r.random(); p.line([(ex + c * (R - 4), ey + s * (R - 4)), (ex + c * r1, ey + s * r1)], 1.7, ('#a8682a', '#f6dc84')[a // 9 % 2], (.9, .1), p.both(i, e), .2)
-    q = (0, 0, 25, 8.6)[k]; p.lay(p.shaky(oval(ex, ey, q, q * (1 if k == 2 else 1.25)), .4), '#050309'); p.lay(oval(ex - 17, ey - 20, 9, 7, -24), '#ffffff'); p.lay(oval(ex + 20, ey + 21, 3.4, 2.8), '#fff6d8')
-    p.line([(-8, 92), (36, 46 + up * .6), (92, 14 + up), (142, 8 + up), (196, 18 + up), (240, 50 + up * .6), (272, 90)], 10, '#050309', (.4, .4), None, .4); p.line([(-6, 92), (32, low - 28), (78, low - 6), (134, low + 2), (182, low - 4), (232, low - 24), (272, 90)], 5, '#050309', (.3, .3), None, .4)
-    return p
-
-
-mat2, mat3 = (lambda: _stare(2)), (lambda: _stare(3))
-
-
 def thanhsat():
     """An iron bar, flat at one end like a chisel: the rail of a wardrobe, the slat of a bed. It fits under any door."""
     p = Page(W, H, '#2c2a4c', 71); boards(p, '#3a3560', '#2c284e', 36, True, 3); bar = lambda u, v: (118 + u * .93 + v * .36, 86 - u * .36 + v * .93)
@@ -479,60 +417,6 @@ def nhatky():
     p.thing(spin(loop([(222, 158, 1), (230, 154), (286, 154), (286, 162), (230, 162)]), 240, 158, -14), '#2a2238', '#120c1c', .1, 1.7, cast=(3, 5, '#1f2840'), dx=0, dy=2); p.lay(p.mask(spin(box(258, 153.6, 4, 8.6), 240, 158, -14)), '#e8b84a')
     _, u = sheet(p, 170, 102, 88, 50, 4, '#ffe08a', '#e0b04e', cast=(4, 6, '#1f2840'), corner=9); k = 4                    # whoever flew it was told to get off
     write(p, *u(6, 13), '17:30', 11.4, RED, NOTE, 1.9, k); write(p, *u(6, 27), 'Khoá tay lái.', 9.6, '#33406e', NOTE, 1.5, k); write(p, *u(6, 40), 'Tôi xuống trước.', 8.9, '#33406e', NOTE, 1.5, k)
-    return p
-
-
-def bunhin():
-    """Under the jacket of the pilot: straw, and a tape that is still turning. A glove is tied to the wheel."""
-    p = Page(W, H, '#c8703e', 23); p.lay(loop([(-6, -6, 1), (270, -6, 1), (270, 40), (120, 62), (-6, 44)]), '#f0a45a'); p.lay(oval(222, 30, 20, 20), '#ffe6b4')          # the evening behind it
-    for x in (62, 190):
-        p.lay([(x, -6), (x + 9, -6), (x + 13, 120), (x + 4, 120)], '#3a4862'); p.line([(x, -4), (x + 4, 120)], 1.7, INK, (1, 1)); p.line([(x + 9, -4), (x + 13, 120)], 1.7, INK, (1, 1))
-    straw = ('#f0cc62', '#d9a63e', '#fbe597', '#b47e2c'); r = p.r
-
-    def stalks(x, y, a, spread, n, L, clip=None, w=2.0):
-        for i in range(n):
-            t = radians(a + (r.random() - .5) * spread); l = L * (.6 + .5 * r.random()); x0, y0 = x + (r.random() - .5) * 9, y + (r.random() - .5) * 7; q = [(x0, y0), (x0 + cos(t) * l * .5 + 1, y0 + sin(t) * l * .5), (x0 + cos(t + .12) * l, y0 + sin(t + .12) * l)]
-            p.line(q, w + 1.5, INK, (.5, .2), clip); p.line(q, w, straw[i % 4], (.5, .2), clip)
-    # the wheel, and what holds it
-    p.line(oval(238, 122, 40, 44, a0=60, a1=330), 12.5, INK, (1, 1)); p.line(oval(238, 122, 40, 44, a0=60, a1=330), 9, '#4a3428', (1, 1)); p.line(oval(237, 120, 41, 45, a0=170, a1=290), 1.6, '#8c623c', (.3, .3))
-    # the jacket
-    coat = p.thing(loop([(-8, 178, 1), (-6, 104), (22, 78), (70, 62), (112, 58), (150, 62), (182, 76), (206, 104), (214, 178, 1)]), '#8a5630', '#5a3422', .42, 2.4, dx=4, dy=3)
-    sl = p.thing(loop([(176, 82), (204, 92), (222, 112), (218, 134), (204, 140), (186, 126), (170, 112)]), '#94602f', '#5a3422', .35, 2.2, dx=2, dy=5)
-    for q in ([(26, 92), (34, 120), (28, 160)], [(60, 74), (52, 100)], [(196, 104), (188, 116)]):
-        p.line(q, 1.5, '#4a2a1c', (.1, .1))
-    p.hatch(coat, '#4a2a1c', 64, 6.2, 1.0, (0, .2))
-    hole = p.thing(loop([(70, 74, 1), (112, 80), (152, 72, 1), (166, 112), (160, 178, 1), (62, 178, 1), (56, 116)]), '#6a4420', None, .2, 2.2)
-    for x, y, a in ((74, 92, 60), (90, 86, 95), (126, 84, 80), (146, 90, 110), (70, 124, 40), (158, 124, 150), (70, 160, -20), (152, 160, 200), (110, 88, 90), (84, 108, 70), (140, 108, 120)):
-        stalks(x, y, a, 70, 7, 32, hole)
-    for q in ([(70, 74), (60, 96), (56, 116), (62, 178)], [(152, 72), (166, 112), (160, 178)]):      # the lining, turned out
-        p.line(q, 6.4, INK, (1, 1), None, .2); p.line(q, 3.8, '#e8d2a0', (1, 1), None, .2)
-    # the tape recorder where a heart would be
-    R = -5; B = lambda q: spin(q, 112, 126, R)
-    p.thing(B(box(72, 100, 80, 52)), '#5c7c88', '#2f4656', .32, 2.2, cast=(4, 6, '#3c2410'), dx=2, dy=5); w = p.thing(B(box(80, 106, 64, 27)), '#26303e', None, .2, 1.6)
-    for x, k in ((95, 9.4), (128, 6.4)):
-        c = B([(x, 119.5)])[0]; p.thing(oval(*c, k + 2.4, k + 2.4), '#6a4030', None, .1, 1.3); p.thing(oval(*c, 4.6, 4.6), '#efe6d2', None, .1, 1.1)
-        for a in (20, 140, 260):
-            p.line([c, (c[0] + cos(radians(a)) * 4, c[1] + sin(radians(a)) * 4)], 1.3, INK, (1, 1), None, 0)
-        p.line(oval(*c, k + 5.4, k + 5.4, a0=200, a1=265), 1.3, '#9fd0d8', (.2, .1))
-    p.lay(p.mask(B(box(77, 137, 48, 11))), '#fff0c8'); p.line(B([(77, 137), (125, 137), (125, 148), (77, 148), (77, 137)]), 1.1, INK, (1, 1)); write(p, *B([(80, 143.2)])[0], 'NHÌN TRÁI', 6.6, RED, PRINT, 1.3, R)
-    for i, c in enumerate(('#d8483a', '#e8e0cc', '#e8e0cc')):
-        p.thing(B(box(128.4 + i * 7.2, 138.5, 5.4, 8)), c, None, .1, 1.1)
-    # the head: a sack of straw in a cap
-    stalks(92, 58, 105, 90, 7, 17); stalks(130, 58, 70, 90, 7, 17)
-    sack = p.thing(loop([(78, 20), (80, 44), (94, 62), (112, 66), (132, 61), (146, 42), (146, 16)]), '#e8cf9a', '#b8925a', .35, 2.2, dx=4, dy=3); p.line([(100, 56), (106, 58), (112, 56), (118, 58.6), (124, 56)], 1.7, '#7a4a2a', (1, 1))
-    for x in (102, 109, 116, 122):
-        p.line([(x, 54), (x + .6, 60)], 1.2, '#7a4a2a', (1, 1))
-    p.hatch(sack, '#c8a468', 0, 5, .8, (0, .1))
-    p.thing(loop([(74, 26), (112, 22), (150, 22), (149, 38), (126, 42), (112, 36), (98, 43), (76, 41)]), '#a892e0', '#6a54a8', .3, 2.0, dx=2, dy=4)
-    for x in (84, 122):
-        p.line([(x, 32), (x + 8, 37), (x + 16, 31.4)], 2, '#35245a', (.4, .4))
-    p.thing(loop([(68, 26), (70, -8), (156, -10), (156, 22), (112, 15)]), '#7a4a26', '#4a2a1c', .35, 2.3, dx=4, dy=5)
-    # the glove on the wheel, tied there with string
-    stalks(206, 128, 200, 60, 6, 15); g = p.thing(loop([(198, 110), (208, 100), (220, 101), (226, 110), (224, 124), (214, 130), (203, 126)]), '#3c3a4c', '#1f1c2c', .35, 2.2, dx=1, dy=4)
-    for i in range(3):
-        p.line([(207 + i * 5.6, 101 + i * .6), (209 + i * 5.4, 111)], 1.3, '#15121f', (.6, .2))
-    for k in (0, 5, 10):
-        p.line([(196, 113 + k), (212, 110 + k), (229, 115 + k)], 3.6, INK, (1, 1), None, .2); p.line([(196, 113 + k), (212, 110 + k), (229, 115 + k)], 2.0, '#f0dca8', (1, 1), None, .2)
     return p
 
 
@@ -775,40 +659,6 @@ def _creep(p, cx, cy, r, seed, rag=.2, sx=1.25, sy=.9):
     """The front of a stain: a round that runs ahead here and hangs back there."""
     q = np.random.default_rng(seed).random(6) * 2 * pi
     return loop([(cx + sx * r * cos(a) * k, cy + sy * r * sin(a) * k) for i in range(30) for a in (i * 2 * pi / 30,) for k in (1 + rag * (.6 * sin(a * 3 + q[0]) + .5 * sin(a * 7 + q[1]) + .35 * sin(a * 11 + q[2])),)])
-
-
-def namim():
-    """On one's back in the bed, in the dark: the ceiling, the lamp that went out, the door past one's own feet. What comes in under it smells of flowers."""
-    p = Page(W, H, '#1a1430', 33); L, R, U, D = 82, 196, 46, 122
-    p.lay([(-30, -34), (294, -34), (R, U), (L, U)], '#2c2348'); p.lay([(-30, -34), (L, U), (L, D), (-30, 214)], '#231b3c'); p.lay([(294, -34), (R, U), (R, D), (294, 214)], '#1d1634')
-    for i in range(1, 9):                                     # ceiling boards run towards the door
-        a, b = -30 + 324 * i / 9, L + (R - L) * i / 9; p.line([(a, -34), (b, U)], 1.3, '#1c1532', (1, 1), None, .1)
-        if i % 3 == 1: p.lay([(a, -34), (a + 36, -34), (b + (R - L) / 9, U), (b, U)], '#342a54')
-    p.lay(box(L, U, R - L, D - U), '#3a2c56')
-    for x in range(L + 6, R, 12): p.lay(box(x, U, 5, D - U), '#43335f')
-    p.lay(box(L, U, R - L, 6), '#241b3e'); [p.line(q, 1.8, INK, (1, 1), None, .2) for q in ([(-30, -34), (L, U)], [(L, U), (L, D)], [(294, -34), (R, U)], [(R, U), (R, D)])]; p.line([(L, U), (R, U)], 1.8, INK, (1, 1), None, .2)
-    # The door, and light where a door lets light through.
-    p.lay(box(110, 119, 58, 9), '#6a4a6a'); p.thing(box(120, 60, 38, 66), '#2f6468', '#24484e', .2, 2.2, dx=2, dy=2)
-    p.lay(box(126, 86, 26, 14), '#28545a'); p.lay(box(126, 105, 26, 14), '#28545a'); p.lay(oval(139, 74, 8, 8), '#8a5a34'); p.lay(oval(139, 74, 5.2, 5.2), '#f0b45a'); p.lay(oval(139, 74, 2.8, 2.8), '#fff0b4'); p.lay(oval(152, 96, 2, 2), '#f0c25a')
-    p.lay(box(157.4, 62, 1.8, 62), '#c98a3c')
-    # The lamp over the bed: out.
-    p.line([(98, -8), (100, 8), (99, 20)], 1.8, INK, (1, 1)); s = p.thing(loop([(84, 36), (90, 22), (99, 17, 1), (108, 22), (115, 36), (99, 41)]), '#574a78', '#3a3058', .4, 2.0, dx=3, dy=2); p.line([(90, 26), (87, 34)], 1.6, '#8a7cb0', (.3, .3), s); p.lay(oval(99.5, 38, 7, 3), '#1a1430')
-    # What creeps in under the door.
-    for q, c in (([(60, 132), (92, 116), (124, 122), (150, 116), (190, 121), (222, 134), (150, 146)], '#5c4c84'), ([(84, 134), (112, 122), (138, 128), (168, 121), (200, 134), (140, 144)], '#7a6aa6')): p.lay(loop(q), c)
-    p.lay(box(114, 123, 50, 4), '#c98a3c'); p.lay(box(119, 123.6, 40, 3), '#ffdf90')
-    # The blanket: two feet that do not move.
-    q = [(-20, 190), (-14, 146), (36, 137), (74, 133), (90, 126), (97, 112), (108, 107), (118, 113), (127, 130), (139, 135), (151, 129), (160, 112), (170, 105), (181, 112), (190, 128), (228, 138), (284, 148), (284, 190)]
-    b = p.thing(loop(q), '#3c7a80', '#285a64', .32, 2.4, dx=-2, dy=5)
-    for a in (([(99, 116), (95, 136), (76, 160)]), ([(116, 118), (124, 140), (120, 166)]), ([(162, 116), (155, 138), (159, 166)]), ([(180, 116), (190, 138), (210, 162)]), ([(60, 138), (40, 156)]), ([(222, 142), (240, 158)])): p.line(a, 1.6, '#24505a', (.7, .1), b, .4)
-    for x, y in ((58, 150), (92, 146), (107, 125), (106, 150), (171, 123), (176, 149), (202, 150), (232, 154), (30, 158)): p.lay([(x - 4, y), (x, y - 3.4), (x + 4, y), (x, y + 3.4)], '#5a9c9a', b)
-    p.line([(100, 110.6), (109, 109)], 2, '#8cc4c0', (.4, .2), b); p.line([(163, 108.6), (171, 107.4)], 2, '#8cc4c0', (.4, .2), b)
-    m = p.thing(loop([(-20, 190), (-16, 160), (60, 155), (134, 160), (210, 154), (284, 162), (284, 190)]), '#b8acc8', '#8a7ea4', .3, 2.2, dx=0, dy=4)
-    for a in ([(40, 158), (52, 168)], [(120, 161), (112, 170)], [(188, 158), (198, 168)]): p.line(a, 1.5, '#7a6e96', (.5, .1), m, .3)
-    for x, y, g in ((94, 112, 3.2), (182, 108, 2.8), (74, 98, 2.4), (206, 92, 2.2), (128, 48, 2), (168, 58, 2.6), (62, 122, 2.6)):   # the flowers of the scent
-        for k in range(5):
-            a = k * 2 * pi / 5 + x; p.lay(oval(x + cos(a) * g, y + sin(a) * g, g * .72, g * .72), '#efe6ff')
-        p.lay(oval(x, y, g * .5, g * .5), '#e0b84a')
-    return p
 
 
 def viec(k):

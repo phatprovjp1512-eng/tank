@@ -9,7 +9,7 @@ Chủ dự án: "cho nó jump scare bùm 1 cái kinh dị đi, rồi nhân vật
 
 ## 1. Giới hạn
 
-- Không máu, không vết thương, không xác. Trẻ em cũng chơi. Sợ bằng sự lịch sự, sự im lặng, con số sai, ánh đèn.
+- Không máu, không vết thương, không xác, không mặt người như thật. Trẻ em cũng chơi (hình vẽ: `tank-rush-horror-art`). Sợ bằng sự lịch sự, sự im lặng, con số sai, ánh đèn.
 - **Một** cú giật mình cho cả chuyến. Cú thứ hai cùng kiểu là hết sợ và thành phiền.
 - Chỉ một chớp sáng, không nháy liên tục. Máy đặt "giảm chuyển động" thì hình hiện dần, không rung, không chớp (`this.reduced`).
 - Không khoá người chơi trong bóng tối quá 5 giây mà không có tiếng hay chữ.
@@ -57,4 +57,4 @@ Chụp ba khung quanh cú giật: 0,1 giây trước, đúng lúc, 0,3 giây sau
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-guild/scripts/trip-shots.cjs <thư mục> "trip:dao:~không thấy ai hết,*8x0.3"
 ```
 
-Đọc thêm: [người làm game kinh dị nói về jump scare](https://www.pcgamer.com/uk/what-horror-game-creators-think-about-jump-scares), [căng, giật, rượt](https://gamedeveloper.com/design/creating-horror-through-level-design-tension-jump-scares-and-chase-sequences), [dựng nhịp căng](https://gamedev.net/blogs/entry/2274395-how-to-use-pacing-and-build-tension-in-a-horror-game). Skill cùng nhóm: `genre-craft`, `tank-rush-feel-audio`, `tank-rush-staging`.
+Đọc thêm: [người làm game kinh dị nói về jump scare](https://www.pcgamer.com/uk/what-horror-game-creators-think-about-jump-scares), [căng, giật, rượt](https://gamedeveloper.com/design/creating-horror-through-level-design-tension-jump-scares-and-chase-sequences), [dựng nhịp căng](https://gamedev.net/blogs/entry/2274395-how-to-use-pacing-and-build-tension-in-a-horror-game). Skill cùng nhóm: `tank-rush-horror-art` (vẽ con mắt, căn phòng tối, con ma theo lối 2D trẻ con xem được), `genre-craft`, `tank-rush-feel-audio`, `tank-rush-staging`.

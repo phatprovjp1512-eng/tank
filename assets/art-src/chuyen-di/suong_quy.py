@@ -8,12 +8,12 @@ from brush import Brush, Ramp, spline
 from foes import COLUMNS
 
 HAIR = Ramp('08070f 100e1a 1a1829 2b2a44 4a4d74 8b93bd')
-SKIN = Ramp('2c3350 5a6684 8f9db2 bfc9d2 e4e9e6 fbfcf4')
+SKIN = Ramp('3c3868 7a74a8 aea8cc d6d0dc f1ebdc fffaf0')
 DRESS = Ramp('1e2438 3f4c64 6f7f94 a3b2bc d0d8d6 f0f2e8')
-MASK = Ramp('323a56 6c7694 a6b0bc d6dad4 f2f0e2 fffdf4')
+MASK = Ramp('3a3868 7a78a8 b0aecb dad6d8 f2eee0 fffdf4')
 CAP = Ramp('2a3048 5c6a84 98a6b4 cdd6d6 eef0e6 ffffff')
 BRASS = Ramp('2a1810 5e3a1c 9a6a2a d0a040 f0d070 fff2b4')
-MOUTH = Ramp('050308 0c060e 1c0a16 3a1022 6a1c30 a03a44')
+MOUTH = Ramp('0b0817 120c24 1c1434 2a2048 3a2e60 4c4078')
 W, H, AX, AY = 176, 176, 88, 166
 
 
@@ -41,21 +41,21 @@ def face(b, x, y, rot=0, s=1.0, kind=0, awake=0):
         b.put(b.limb([(x + q * 1.5 * s, y - 13 * s, 2.2 * s), (x + q * 7.4 * s, y - 5 * s, 2.0 * s), (x + q * 7.8 * s, y + 5 * s, 1.5 * s), (x + q * (6 + kind) * s, y + 15 * s, .5)]), HAIR, .4, soft=1, form=.5, edge=1, cast=.35)
     f = b.put(b.poly([(x - 6.4 * s, y - 5.4 * s), (x - 3 * s, y - 9.6 * s), (x + 3 * s, y - 9.6 * s), (x + 6.4 * s, y - 5.4 * s), (x + 6.4 * s, y + 1.6 * s), (x + 3.6 * s, y + 8.8 * s), (x, y + 10.8 * s), (x - 3.6 * s, y + 8.8 * s), (x - 6.4 * s, y + 1.6 * s)]), MASK, .8, soft=2, form=.34, fall=.16, edge=1, cast=.4)
     for q in (-1, 1):
-        b.wash(b.ell(x + q * 3.0 * s, y - 2.6 * s, 2.3 * s, 1.9 * s), '#3c4668', .9, .5, clip=f)
+        b.wash(b.ell(x + q * 3.0 * s, y - 2.6 * s, 2.3 * s, 1.9 * s), '#a9a3cc', .85, .5, clip=f)
         b.line([(x + q * 4.9 * s, y - 2.4 * s, .6), (x + q * 3.0 * s, y - (1.2 if kind != 1 else 2.6) * s, 1), (x + q * 1.1 * s, y - 2.2 * s, .6)], 1.0 * s, '#0c0c1c')
         b.line([(x + q * 5 * s, y - (6.4 if kind != 2 else 5) * s), (x + q * 1.6 * s, y - (5 if kind != 2 else 6.6) * s)], .7 * s, '#5a6684', a=.8)
     o = (3.6, 2.4, 4.4)[kind] + awake * 1.6
-    m = b.put(b.ell(x, y + 4.6 * s, (2.2, 3.0, 2.5)[kind] * s, o * .82 * s), MOUTH, .1, soft=.5, form=.3, edge=.9, cast=0)
-    b.wash(b.ell(x, y + (4.6 + o * .4) * s, 1.3 * s, o * .3 * s), '#6a1c30', .7, .6, clip=m)
+    b.put(b.ell(x, y + 4.8 * s, (1.9, 2.3, 2.0)[kind] * s, o * .62 * s), MOUTH, .1, soft=.5, form=.3, edge=.9, cast=0)
     b.line([(x - 2.6 * s, y - 8.2 * s), (x + 1.4 * s, y - 8.4 * s)], .9 * s, '#fffef6', a=.9)
     b.line([(x - 3.4 * s, y - 10.6 * s), (x + 3.4 * s, y - 10 * s)], 1.5 * s, '#8c1a28')                       # the red thread it is tied up with
     b.spin()
 
 
 def hand(b, x, y, a, spread=.24, long=17, curl=.3, ramp=SKIN):
-    """A hand with fingers that are too long. a: where it points, in radians."""
+    """A hand with fingers that are a little too long, and round: a glove more than a claw. a: where it points, in radians."""
+    long *= .84
     t = a + 2.6 * spread + .5
-    b.put(b.limb([(x, y, 1.8), (x + 5 * cos(t), y + 5 * sin(t), 1.5), (x + 9 * cos(t - .4), y + 9 * sin(t - .4), .6)]), ramp, .5, soft=1, form=.4, edge=1, cast=.3)
+    b.put(b.limb([(x, y, 1.8), (x + 5 * cos(t), y + 5 * sin(t), 1.9), (x + 8.4 * cos(t - .4), y + 8.4 * sin(t - .4), 1.5)]), ramp, .5, soft=1, form=.4, edge=1, cast=.3)
     b.put(b.limb([(x - 3 * cos(a), y - 3 * sin(a), 2.0), (x + 1.5 * cos(a), y + 1.5 * sin(a), 3.5), (x + 4 * cos(a), y + 4 * sin(a), 3.4)]), ramp, .62, soft=1.4, form=.36, edge=.8, cast=.3)
     for i in (0, 3, 1, 2):
         t = a + (i - 1.5) * spread
@@ -64,13 +64,12 @@ def hand(b, x, y, a, spread=.24, long=17, curl=.3, ramp=SKIN):
         x0, y0 = x + 3.4 * cos(a) - (i - 1.5) * 1.7 * sin(a), y + 3.4 * sin(a) + (i - 1.5) * 1.7 * cos(a)
         xm, ym = x0 + n * .5 * cos(t), y0 + n * .5 * sin(t)
         xe, ye = xm + n * .52 * cos(t + k), ym + n * .52 * sin(t + k)
-        b.put(b.limb([(x0, y0, 1.55), (xm, ym, 1.5), (xe, ye, .55)]), ramp, .7, soft=.9, form=.4, edge=1, cast=.3)
-        b.line([(xe - 3.2 * cos(t + k), ye - 3.2 * sin(t + k)), (xe + .8 * cos(t + k), ye + .8 * sin(t + k))], 1.2, '#2a1c34')            # nails
+        b.put(b.limb([(x0, y0, 2.0), (xm, ym, 2.05), (xe, ye, 1.55)]), ramp, .7, soft=.9, form=.4, edge=1, cast=.3)
 
 
 def arm(b, sh, el, wr, sleeve=5.6):
-    """The wide sleeve of an ao dai falls open at the elbow; out of it comes a forearm of skin and bone."""
-    b.put(b.limb([(el[0], el[1], 2.7), ((el[0] + wr[0]) / 2, (el[1] + wr[1]) / 2, 2.3), (wr[0], wr[1], 1.7)]), SKIN, .54, soft=1.4, form=.46, edge=1, cast=.4)
+    """The wide sleeve of an ao dai falls open at the elbow; out of it comes a long white forearm."""
+    b.put(b.limb([(el[0], el[1], 3.4), ((el[0] + wr[0]) / 2, (el[1] + wr[1]) / 2, 3.1), (wr[0], wr[1], 2.7)]), SKIN, .54, soft=1.4, form=.46, edge=1, cast=.4)
     dx, dy = wr[0] - el[0], wr[1] - el[1]
     L = (dx * dx + dy * dy) ** .5 or 1
     ux, uy = dx / L, dy / L
@@ -170,33 +169,25 @@ def nhai_(b, act, k):
     big = 1.24
     b.k, b.dx, b.dy = keep[0] * big, (hx + keep[1]) / big - hx, (hy + 12 + keep[2]) / big - hy - 12
     b.spin(hx, hy + 12, tilt)
-    jaw = 13 * open_
-    f = b.put(b.poly([(hx - 11.4, hy - 9), (hx - 5, hy - 15), (hx + 5, hy - 15), (hx + 11.4, hy - 9), (hx + 12, hy + 2), (hx + 9.4, hy + 10 + jaw * .4), (hx + 4, hy + 15.6 + jaw), (hx - 4, hy + 15.6 + jaw), (hx - 9.4, hy + 10 + jaw * .4), (hx - 12, hy + 2)]), SKIN, .74, soft=4, form=.36, fall=.18, grain=.03, edge=1, cast=.5)
-    for q in (-1, 1):                                                       # no eyes: skin sunk where they were
-        b.wash(b.ell(hx + q * 5.4, hy - .6, 4.2, 3.5, q * 8), '#2c3860', .9, 1.0, clip=f)
-        b.wash(b.ell(hx + q * 5.4, hy + .1, 3.0, 2.4), '#0e1228', .85, .6, clip=f)
-        b.line([(hx + q * 8.4, hy + .8, .5), (hx + q * 5.4, hy + 2.5, 1), (hx + q * 2.6, hy + 1.2, .5)], .7, '#1c2440', a=.8)               # the lid that has grown shut
-        for j in range(3):                                                 # what has run down from there
-            b.line([(hx + q * (4 + j * 1.5), hy + 3, 1), (hx + q * (4.2 + j * 1.6), hy + 6 + (j * 5 % 4), .6)], .55, '#34426a', a=.55)
-        b.wash(b.ell(hx + q * 8.4, hy + 8, 2.6, 4.6), '#5a6a88', .5, 1.2, clip=f)                 # hollow cheeks
-    b.line([(hx + .8, hy + .6, .4), (hx + 1.3, hy + 4.4, 1), (hx - .4, hy + 5, .6)], .7, '#6a7a96', a=.9)
-    # The mouth goes from ear to ear.
+    jaw = 2.4 * open_
+    f = b.put(b.poly([(hx - 11.4, hy - 9), (hx - 5, hy - 15), (hx + 5, hy - 15), (hx + 11.4, hy - 9), (hx + 12, hy + 2), (hx + 10, hy + 9 + jaw * .4), (hx + 4.6, hy + 15 + jaw), (hx - 4.6, hy + 15 + jaw), (hx - 10, hy + 9 + jaw * .4), (hx - 12, hy + 2)]), SKIN, .74, soft=4, form=.36, fall=.18, grain=.03, edge=1, cast=.5)
+    for q in (-1, 1):                                                       # no eyes: two shallow dents, as in a face of paper; and red cheeks
+        b.wash(b.ell(hx + q * 5.4, hy - .4, 3.9, 2.8, q * 8), '#a9a3cc', .8, 1.0, clip=f)
+        b.wash(b.ell(hx + q * 7.6, hy + 5.6, 2.9, 2.1), '#f0a0a4', .75, .8, clip=f)
+    b.line([(hx + .6, hy + 3.4, .5), (hx + 1.5, hy + 4.4, 1), (hx - .3, hy + 4.7, .5)], .8, '#7a74a8', a=.9)
+    # The mouth goes from ear to ear, and is only a line with a red thread through it. When she calls the thread comes loose: a round dark O, nothing in it.
     if open_ < .2:
-        b.line([(hx - 9.6, hy + 7.0, .5), (hx - 5, hy + 9.6, 1), (hx, hy + 10.3, 1), (hx + 5, hy + 9.6, 1), (hx + 9.6, hy + 7.0, .5)], 1.7, '#12060e')
-        for j in range(-3, 4):                                             # sewn once, with thread; it did not hold
-            x, y = hx + j * 2.5, hy + 10.2 - abs(j) * .75
-            b.line([(x, y - 1.7), (x + .5, y + 1.9)], .6, '#7c1626')
+        b.line([(hx - 9.2, hy + 6.6, .5), (hx - 5, hy + 9.6, 1), (hx, hy + 10.6, 1), (hx + 5, hy + 9.6, 1), (hx + 9.2, hy + 6.6, .5)], 1.4, '#2a1238')
+        for j in range(-3, 4):
+            x, y = hx + j * 2.6, hy + 10.4 - abs(j) * .85
+            b.line([(x - .3, y - 2.2), (x + .5, y + 2.1)], .95, '#e2404a')
     else:
-        g = 5 + 15 * open_
-        m = b.put(b.poly([(hx - 10, hy + 6.4), (hx - 4, hy + 8), (hx + 4, hy + 8), (hx + 10, hy + 6.4), (hx + 7.6, hy + 8 + g * .6), (hx + 2.6, hy + 7.4 + g), (hx - 2.6, hy + 7.4 + g), (hx - 7.6, hy + 8 + g * .6)]), MOUTH, .1, soft=1.4, form=.3, edge=1, cast=0)
-        b.wash(b.ell(hx, hy + 8 + g * .72, 4.6, g * .3), '#6a1c30', .8, 1, clip=m)
-        for j in range(-3, 4):                                             # teeth, small and many
-            x = hx + j * 2.5
-            b.put(b.poly([(x - 1.1, hy + 7.4 - abs(j) * .3), (x + 1.1, hy + 7.4 - abs(j) * .3), (x + .3, hy + 10.8 - abs(j) * .3, 1)], False), SKIN, .8, soft=.4, edge=.5, cast=0, clip=m)
-            b.put(b.poly([(x * .72 + hx * .28 - .9, hy + 7.2 + g - abs(j) * .7), (x * .72 + hx * .28 + .9, hy + 7.2 + g - abs(j) * .7), (x * .72 + hx * .28, hy + 4.6 + g - abs(j) * .7, 1)], False), SKIN, .66, soft=.4, edge=.5, cast=0, clip=m)
-        for q in (-1, 1):                                                  # the threads that have torn
-            b.line([(hx + q * 5, hy + 7.6), (hx + q * 4.4, hy + 7 + g * .75)], .6, '#a8262e', a=.9)
-            b.line([(hx + q * 8, hy + 7.4), (hx + q * 6.6, hy + 7 + g * .5)], .6, '#a8262e', a=.9)
+        g = 2.8 + 3.0 * open_
+        b.put(b.ell(hx, hy + 8.8 + g * .2, 2.9 + 1.5 * open_, g), MOUTH, .2, soft=1, form=.2, edge=.9, cast=0)
+        for q in (-1, 1):
+            b.line([(hx + q * 9.2, hy + 6.8, .5), (hx + q * (4 + 2 * open_), hy + 8.6, 1)], 1.2, '#2a1238')
+            for j in (0, 1): b.line([(hx + q * (6 + j * 2) - .3, hy + 5.8 - j * .5), (hx + q * (6 + j * 2) + .4, hy + 9.8 - j * .7)], .9, '#e2404a')
+            b.line([(hx + q * (3.4 + 1.8 * open_), hy + 7.4), (hx + q * (4.6 + 2.2 * open_), hy + 9 + g * .6), (hx + q * (3.6 + 2 * open_), hy + 10 + g * 1.2)], .9, '#e2404a')
 
     # ---- The hair in front: parted, one side over the face
     b.put(b.poly([(hx - 1, hy - 15.4), (hx - 9, hy - 14), (hx - 14, hy - 5), (hx - 14.6, hy + 8), (hx - 12, hy + 15), (hx - 10.4, hy + 2), (hx - 8, hy - 6), (hx - 2.6, hy - 11)]), HAIR, .46, soft=2.4, form=.5, grain=.12, tex='up', edge=1, cast=.45)

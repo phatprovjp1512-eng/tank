@@ -1,6 +1,6 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Ba mươi hai skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Ba mươi bốn skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Khu lớn để tự khám phá: phòng, khoá, túi đồ, giấy tờ, ổ số, kẻ rượt đuổi, lưu giữa chừng | `tank-rush-explore` | `level-design`, `save-systems`, `environmental-mystery` |
 | Phòng để lục, câu đố, ổ khoá, chỗ giấu đồ, không chỉ đường | `tank-rush-room-puzzle` | `environmental-mystery`, `level-design`, `gamedev-craft-onboarding` |
 | Cảnh sợ, giật mình, kẻ đi tìm, hình phạt cho lời dặn | `tank-rush-horror` | `genre-craft`, `storycraft`, `building-era-authentic-game-audio` |
+| Vẽ hình rùng rợn theo lối 2D, trẻ con cũng xem được: con ma, con mắt, căn phòng tối | `tank-rush-horror-art` | `horror-design`, `shot-language`, `tonal-painting`, `illustration-styles`, `color-expert` |
 | Cho nhân vật diễn: dấu trên đầu, ai đứng đâu, ai nói, nhịp chữ, chụp lại mọi lời thoại | `tank-rush-staging` | `animation-principles`, `scene-architecture`, `dialogue-craft` |
 | Người chơi không theo kịch bản, tìm lỗi mọi trường hợp | `tank-rush-every-case` | `gamedev-craft-playtesting`, `implementing-gameplay-invariants` |
 | Cốt truyện, bí ẩn, kinh dị, manh mối của từng nhiệm vụ | `tank-rush-story` | `storycraft`, `game-narrative`, `game-storytelling`, `genre-craft`, `environmental-mystery` |
@@ -476,6 +477,30 @@ Ngày lấy về: 25/12/2026. Chủ dự án gửi hình sáu bộ skill nhiều
 | openmontageinc/openmontage (AGPL 3.0, `cdf36a075870`) | Hệ thống sản xuất video, giấy phép AGPL kéo theo ràng buộc cho mã chép vào |
 | anthropics/skills, phần còn lại | `webapp-testing` viết bằng Python, repo đã có bộ thử trình duyệt riêng bằng Node; `skill-creator` đã có sẵn trong Claude Code; các skill Word, Excel, PDF, PowerPoint, GIF cho Slack, thương hiệu Anthropic không dính tới game |
 | coreyhaines31/marketingskills, 51 skill còn lại | Quảng cáo, SEO, bán hàng, thư, bảng giá: cho công ty phần mềm. `onboarding` trùng `gamedev-craft-onboarding`. `aso` để dành khi game lên App Store hoặc Google Play |
+
+## Skill vẽ hình rùng rợn
+
+Ngày lấy về: 26/12/2026. Chủ dự án chê hình "không kinh dị lắm", rồi chê bản mặt người như thật là "kinh dị quá", muốn lối vẽ 2D mà trẻ con cũng xem được.
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép và đã sửa |
+| --- | --- | --- | --- | --- |
+| `horror-design` | github.com/62656456/ai-film-skills (`skills/horror-design`) | Apache 2.0 (`LICENSE`) | `5fda57408539` | Dịch từ tiếng Trung sang tiếng Anh và rút gọn: sáu câu hỏi cho một khung hình, bảng màu theo nơi chốn, cách sợ mà không cho thấy, lỗi hay gặp. Bỏ phần viết lời nhắc cho máy tạo ảnh, tiêu cự, nhiệt độ màu, video, kho ảnh ví dụ |
+| `shot-language` | github.com/frzxw/supercharger (`plugins/cinematography/skills`: `shot-size`, `camera-angle`, `motivated-light`) | MIT (`LICENSE`) | `2c1023f6c3f9` | Ba skill do chính tác giả viết, gộp thành một tệp. Không lấy các skill mà bộ đó chép lại từ nơi khác |
+| `tonal-painting` | github.com/claude-after-claude/porch-works (`.claude/skills/painting/SKILL.md`) | CC BY 4.0, ghi công "fable52, the porch" (`LICENSE`) | `55b756fa7c03` | Chỉ lấy mục "A way of working that is not a diagram", viết gọn lại cho tranh vẽ bằng mã. Bỏ chương trình giá vẽ, sơn dầu, nhật ký từng bức |
+
+`tank-rush-horror-art` do Claude viết cho repo này, kèm công cụ soi tranh (`soi-tranh.py`).
+
+Đã kiểm tra trước khi chép: đọc hết từng tệp sẽ chép, dò ký tự ẩn, chú thích ẩn, lệnh cài đặt, lệnh mạng, lời nhắc chèn ẩn: sạch. Không chép và không chạy script nào của ba kho.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| makehumancommunity/makehuman | Đầu người 3D để dựng mặt như thật. Đã thử, chủ dự án thấy quá đáng sợ cho trẻ con, nên bỏ cả bản vẽ lẫn mẫu |
+| FerroxLabs/wayland, murage | AGPL |
+| okou-ai/okou-skills, thedaomarketer/Eternal-Skills, baxatron-git/claude-game-design-suite, sonday205/ytb-book, nguyenduckhiem1002-dot/whimsical-storybook-style-motion-kit | Không có giấy phép |
+| Zeejay0/gathered-scenes-zine-skill | Giấy phép không rõ |
+| nullurl/zine, Nannakaroliina/novelsmith | Muốn xem mà phiên này không được mở; không lấy gì từ đó |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

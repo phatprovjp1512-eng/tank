@@ -227,4 +227,4 @@ class Page:
     def image(self, colours=44):
         """Averaged, then every pixel goes to one of a few colours: the line keeps a clean edge and nothing glows."""
         im = self.im.resize((self.w, self.h), Image.BOX)
-        return im.quantize(colours, Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE).convert('RGB')
+        return im.quantize(getattr(self, 'colours', colours), Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE).convert('RGB')
