@@ -253,6 +253,12 @@ Công tắc `OPEN_TEST` ở đầu `dist/app.js` đang **bật**:
 
 Đặt `OPEN_TEST=false` rồi dựng lại là trở về như cũ: phòng trực tuyến cần đăng nhập, tướng "xem trước" chỉ có trong Test Nhân Vật.
 
+### Chơi lại từ đầu
+
+Nút **Chơi lại từ đầu** ở góc trái trên của màn hình chính xoá hết những gì đã chơi trên máy này: tên, tướng đã chọn, truyện mở đầu, việc đã làm, truyện đang kể dở, Đồng Cổ, người và thú trong Hội, và cả những gì máy đã học. Game hỏi lại một lần và ghi rõ đang có gì. Âm thanh, nhạc, cỡ nút và tài khoản (nếu đang đăng nhập) vẫn giữ. Không cần tải lại trang (`startOver` trong `dist/app.js`).
+
+Chỉ muốn nghe lại một truyện thì mở truyện đó, bấm **Kể lại từ đầu**.
+
 ### Test Nhân Vật
 
 Nút **TEST NHÂN VẬT** ở màn hình chính mở sân tập: chọn nhân vật (nhân vật mới đứng đầu, có nhãn MỚI) là vào chơi ngay, không đếm ngược, không tính vòng. Sân rộng thoáng, có 4 đoạn tường ngắn để thử lao cắm tường và đạn nảy. Có 2 Bia Tập (một đứng yên, một đi qua lại): bia không bắn, ngã thì 2,2 giây sau hồi sinh tại chỗ cũ. Thời gian hồi chiêu Q mặc định **đúng như trong trận thật**; thanh dưới có sẵn nút đổi tướng ngay trong sân, nút bật/tắt **∞ Hồi chiêu** (0 giây) và bộ chọn **Tốc độ** (`1x`, `0.5x`, `0.25x`, `0.1x`) để tua chậm đồng bộ cả vật lý lẫn hiệu ứng. Mã ở chế độ `test` trong `dist/engine.js` (`testArena`, `switchHero`, `setNoSkillCd`) và `GAME_MODES.test` trong `dist/app.js`.

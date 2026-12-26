@@ -71,6 +71,10 @@ header .tools{margin-left:auto}
 .tools,.duo,#top,#scores,.score,#bottom,.slot,.line,.row{display:flex;align-items:center;gap:10px}
 .tools button,#menu,#back{padding:0 0 2px}
 
+/* With somebody signed in there is only room for its picture. */
+#start-over{gap:.5em;margin-right:10px;flex:none}
+#start-over:has(+#account:not([hidden])){padding:0 0 2px}
+#start-over:has(+#account:not([hidden])) span{display:none}
 #account{display:flex;align-items:center;max-width:min(54vw,290px)}
 #profile{
   display:inline-flex;align-items:center;gap:8px;min-height:var(--unit);
@@ -496,7 +500,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (max-width:640px){
   :root{--unit:42px;--edge:12px}
   .tools{gap:6px}
-  #account{max-width:calc(100vw - 122px)}
+  #account{max-width:calc(100vw - 236px)}
   #profile{padding:4px 10px 4px 6px}
   #profile-tank{width:36px;height:30px}
   .tank-grid,.shop-grid,.mode-grid{grid-template-columns:1fr}
@@ -508,7 +512,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (max-height:590px) and (orientation:landscape){
   :root{--unit:38px;--edge:12px}
   .hero-brand{width:46dvh;top:5%}
-  nav{top:36.5%;width:clamp(270px,76dvh,400px);gap:7px}
+  nav{top:33.6%;width:clamp(270px,76dvh,400px);gap:6px}
   .inn-btn{min-height:14dvh;font-size:clamp(1.05rem,4.6dvh,1.5rem)}
   nav .shop-btn{min-height:9dvh;font-size:clamp(.78rem,2.9dvh,.95rem)}
   .duo button{min-height:9.6dvh;font-size:clamp(.8rem,3dvh,.98rem)}

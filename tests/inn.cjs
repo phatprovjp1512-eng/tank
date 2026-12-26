@@ -1,7 +1,7 @@
 // Quán Trọ Miệng Hầm in the real page (releases/Tank-Rush.html, headless Chromium): the door on the
 // title screen, choosing a hero by tapping one in the hall (mouse, keys, finger), that nothing inside
 // changes that choice, walking, every counter with the E key, buying, going down, the receipt, back. Fails on a page error, a console error or a step that does not work.
-//   node tests/inn.cjs [screenshot-folder] [--only=choosing|newcomer|regular|phones|fork|opening]
+//   node tests/inn.cjs [screenshot-folder] [--only=choosing|newcomer|regular|phones|fork|opening|again]
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
 let chromium, devices;
@@ -225,8 +225,37 @@ fs.mkdirSync(OUT, {recursive: true});
     const g = await kept(); if (g.mo !== 'xong' || g.ways.mo !== 'that' || g.vai !== 'green') bad('opening: kept ' + JSON.stringify([g.mo, g.ways, g.vai]));
     await shot(p, '55-man');
   };
+  // ---- From the very beginning: everything played is forgotten, at once and after a reload; settings stay; saying no keeps it all
+  const again = async () => {
+    const p = await open('again', {viewport: {width: 1280, height: 760}}, undefined, null), keys = () => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('rush-')).sort().join()), J = JSON.stringify(rich);
+    await p.evaluate(j => { const id = Quests.LIST.find(q => q.parts).id; localStorage.setItem('rush-hanhtrinh', j); localStorage.setItem('rush-guest-hero', 'blade'); localStorage.setItem('rush-sound', 'off'); localStorage.setItem('rush-music', 'off'); localStorage.setItem('rush-nut', '{"size":1.16}');
+      localStorage.setItem('rush-bot-memory', JSON.stringify({...Engine.botMemory(), memory: {}})); localStorage.setItem('rush-san', JSON.stringify({quest: 'ham', guild: {day: Quests.stamp(), mo: 'xong', ten: 'Bông', vai: 'green', read: true, count: {ham: 2}, ways: {ham: ''}, shards: Object.keys(Quests.SHARDS).slice(0, 2), saga: {[id]: {part: 1, bag: {}}}}})); }, J);
+    await p.reload(); await p.waitForTimeout(500); const all = await keys();
+    await p.click('#inn'); await p.waitForSelector('[data-go="cu"]'); await p.keyboard.press('Escape'); await p.click('#leave');   // been in the hall: what is kept in memory has to go too
+    await p.click('#start-over'); await p.waitForSelector('#over-yes'); const says = await p.textContent('#body'), dong = await p.evaluate(j => Journey.load(j).dong, J); await p.waitForTimeout(400); await shot(p, '60-start-over');
+    for (const w of ['Bông', '2 việc', '1 truyện', dong + ' Đồng Cổ', '3 người']) if (!says.includes(w)) bad('again: does not say what is there: ' + w);
+    await p.click('#over-no'); if (await keys() !== all) bad('again: “no” forgets something'); if (await p.evaluate(() => document.getElementById('modal').open)) bad('again: “no” does not close');
+    await p.click('#start-over'); await p.click('#over-yes'); await p.waitForTimeout(200); await shot(p, '61-forgotten');
+    for (const when of ['at once', 'after a reload']) {
+      const left = await keys(); if (left !== 'rush-music,rush-nut,rush-sound') bad('again: ' + when + ' there is still ' + left);
+      await p.click('#start-over'); if ((await p.textContent('#body')).includes('Đang có')) bad('again: ' + when + ' something is still there'); await p.click('#over-no');
+      await p.click('#inn'); await p.waitForSelector('#open-go'); const card = await p.evaluate(() => [document.getElementById('open-name').value, document.getElementById('open-go').textContent, document.querySelector('[data-vai].on')?.dataset.vai].join('|'));
+      if (card !== '|Bắt đầu câu chuyện|red') bad('again: ' + when + ' the opening says ' + card);
+      if (when === 'at once') { await p.click('#back'); await p.reload(); await p.waitForTimeout(500); }
+    }
+    await p.click('#open-skip'); await p.waitForFunction(() => window.__a?.inn?.pick || document.getElementById('pick').textContent, null, {timeout: 9000}); if (await p.$('[data-go="cu"]')) bad('again: the hall still knows who one was');
+    await p.close();
+    // The button lies clear of everything else on the title screen, and the card fits, on a phone held either way.
+    for (const [tag, opts, name] of [['tall', devices['iPhone 13']], ['tall-named', devices['iPhone 13'], 'Bông Lau Trắng'], ['wide-named', devices['iPhone 13 landscape'], 'Bông Lau Trắng'], ['small', {viewport: {width: 320, height: 568}, hasTouch: true, isMobile: true}], ['wide', devices['iPhone 13 landscape']]]) {
+      const q = await open('again-' + tag, opts, undefined, null);
+      if (name) { await q.evaluate(name => { localStorage.setItem('rush-accounts', JSON.stringify({'a@gmail.com': {name, tankId: 'red'}})); localStorage.setItem('rush-session', 'a@gmail.com'); }, name); await q.reload(); await q.waitForTimeout(400); }
+      await q.evaluate(() => { localStorage.setItem('rush-hanhtrinh', JSON.stringify({v: 1, dong: 4200, folk: ['bep', 'tho', 'thu']})); localStorage.setItem('rush-san', JSON.stringify({guild: {day: Quests.stamp(), mo: 'xong', ten: 'Bông Lau Trắng', count: {ham: 12}, saga: {[Quests.LIST.find(q => q.parts).id]: {part: 1, bag: {}}}}})); }); await q.reload(); await q.waitForTimeout(400); await shot(q, '62-' + tag);
+      const hit = await q.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('#start-over'); return ['header .tools', '.hero-brand', 'nav', '#account'].filter(s => { const b = box(s); return b.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).concat(a.left < 0 || a.right > innerWidth ? ['edge'] : [], innerWidth > innerHeight && box('nav').bottom > innerHeight ? ['nothing, but the menu runs off the screen'] : []); });
+      if (hit.length) bad('again: ' + tag + ' the button lies over ' + hit); await q.tap('#start-over'); await q.waitForSelector('#over-yes'); await q.waitForTimeout(400); await shot(q, '63-' + tag); if (await q.evaluate(() => { const m = document.getElementById('modal'); return m.scrollHeight > m.clientHeight + 1; })) bad('again: ' + tag + ' the card does not fit'); await q.tap('#over-yes'); await q.close();
+    }
+  };
   const part = async f => { if (!only || only === f.name) await f().catch(e => bad(f.name + ': ' + e.message.split('\n').slice(0, 3).join(' '))); };
-  await Promise.all([part(choosing), part(newcomer).then(() => part(phones)), part(regular).then(() => part(fork)), part(opening)]);
+  await Promise.all([part(choosing), part(newcomer).then(() => part(phones)), part(regular).then(() => part(fork)), part(opening).then(() => part(again))]);
   await browser.close();
   for (const e of [...new Set(errors)].slice(0, 12)) console.log('FAIL', e);
   console.log(errors.length ? errors.length + ' problems' : 'inn: eight heroes to tap and one to be; every counter opens, buys, closes; run, receipt and way back work; a story left halfway is found again', '·', OUT);

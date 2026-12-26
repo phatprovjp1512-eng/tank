@@ -1257,6 +1257,22 @@ function innStep(now){
 $('use-btn').onclick=()=>{unlock();useSpot();$('use-btn').blur()};
 $('inn').onclick=()=>journey.guild.mo?startInn():openOpening();
 $('story').onclick=()=>openOpening();
+// Từ đầu: this browser forgets everything one has played, as if nobody had ever been here. Settings stay (sound, music, buttons), and so does
+// an account. Done in memory as well as in the storage, which may be blocked, so that no reload is needed.
+function startOver(){
+  for(const key of ['hanhtrinh','san','guest-hero','bot-memory'])remove(key);
+  journey=Journey.load(null);journey.quest='';journey.guild=guildOf();journey.hunts={};
+  guestHero='';innHello='';crew=[];lastCrew=[];lastSlip=null;TaleUI.log=[];Camp.decor=journey.decor;Engine.resetBotMemory();
+}
+$('start-over').onclick=()=>{
+  const G=journey.guild,jobs=Object.values(G.count).reduce((a,n)=>a+n,0),half=Object.values(G.saga).filter(q=>q.part||q.bag?.x).length;
+  const got=[G.ten&&'tên “'+G.ten+'”',jobs&&jobs+' việc đã làm xong',half&&half+' truyện đang kể dở',journey.dong&&journey.dong+' Đồng Cổ',journey.folk.length&&journey.folk.length+' người đã về Hội'].filter(Boolean);
+  panel('Chơi lại từ đầu?','<p>Game sẽ quên hết những gì bạn đã chơi trên máy này, giống như mới vào lần đầu: truyện mở đầu, các nhiệm vụ, Đồng Cổ, người và thú trong Hội.</p>'+
+    (got.length?'<p class="note"><b>Đang có:</b> '+plainText(got.join(', '))+'.</p>':'')+'<p>Xoá rồi thì không lấy lại được. Âm thanh, nhạc và cỡ nút vẫn giữ nguyên.</p>'+
+    '<div class="pause-row"><button type="button" id="over-no">Thôi, giữ nguyên</button><button type="button" class="boss-btn" id="over-yes">Xoá hết, chơi lại từ đầu</button></div>');
+  $('over-no').onclick=hide;$('over-no').focus();
+  $('over-yes').onclick=()=>{startOver();hide();notice('Đã xoá hết. Giờ game giống như bạn mới vào lần đầu.')};
+};
 // The run is over (or left halfway): write it down once and give back the receipt.
 function bankRun(inner=false){
   if(state?.tale&&!inner)return bankTrip();

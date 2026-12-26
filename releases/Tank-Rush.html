@@ -80,6 +80,10 @@ header .tools{margin-left:auto}
 .tools,.duo,#top,#scores,.score,#bottom,.slot,.line,.row{display:flex;align-items:center;gap:10px}
 .tools button,#menu,#back{padding:0 0 2px}
 
+/* With somebody signed in there is only room for its picture. */
+#start-over{gap:.5em;margin-right:10px;flex:none}
+#start-over:has(+#account:not([hidden])){padding:0 0 2px}
+#start-over:has(+#account:not([hidden])) span{display:none}
 #account{display:flex;align-items:center;max-width:min(54vw,290px)}
 #profile{
   display:inline-flex;align-items:center;gap:8px;min-height:var(--unit);
@@ -505,7 +509,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (max-width:640px){
   :root{--unit:42px;--edge:12px}
   .tools{gap:6px}
-  #account{max-width:calc(100vw - 122px)}
+  #account{max-width:calc(100vw - 236px)}
   #profile{padding:4px 10px 4px 6px}
   #profile-tank{width:36px;height:30px}
   .tank-grid,.shop-grid,.mode-grid{grid-template-columns:1fr}
@@ -517,7 +521,7 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 @media (max-height:590px) and (orientation:landscape){
   :root{--unit:38px;--edge:12px}
   .hero-brand{width:46dvh;top:5%}
-  nav{top:36.5%;width:clamp(270px,76dvh,400px);gap:7px}
+  nav{top:33.6%;width:clamp(270px,76dvh,400px);gap:6px}
   .inn-btn{min-height:14dvh;font-size:clamp(1.05rem,4.6dvh,1.5rem)}
   nav .shop-btn{min-height:9dvh;font-size:clamp(.78rem,2.9dvh,.95rem)}
   .duo button{min-height:9.6dvh;font-size:clamp(.8rem,3dvh,.98rem)}
@@ -1145,11 +1149,13 @@ nav .story-btn:hover{filter:brightness(1.09)}
 <symbol id="copy" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 2h14v3H5v11H2zm6 6h14v14H8zm3 3v8h8v-8z"/></symbol>
 <symbol id="target" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 0h4v3h4v2h2v2h1v3h3v4h-3v3h-1v2h-2v2h-4v3h-4v-3H6v-2H4v-2H3v-3H0v-4h3V7h1V5h2V3h4zM8 6v2H6v8h2v2h8v-2h2V8h-2V6zm2 4h4v4h-4z"/></symbol>
 <symbol id="book-icon" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 4h8v2h4V4h8v15h-8v2h-4v-2H2zm3 3v9h5V8H8V7zm11 0v1h-2v8h5V7z"/></symbol>
+<symbol id="again-icon" viewBox="0 0 24 24"><path d="M7 3h9v2h2v2h1V3h3v10H12v-3h4V8h-1V6H8v2H6v8h2v2h8v-2h2v-1h3v3h-2v2h-2v2H7v-2H5v-2H3V7h2V5h2z"/></symbol>
 <symbol id="map-icon" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5l6-2 8 2 6-2v16l-6 2-8-2-6 2zm6 0v12l8 2V7z"/></symbol>
 </defs></svg>
 <main id="home">
   <canvas id="backdrop" aria-hidden="true"></canvas>
   <header>
+    <button id="start-over" class="small" title="Chơi lại từ đầu: game quên hết những gì đã chơi trên máy này"><svg><use href="#again-icon"/></svg><span>Chơi lại từ đầu</span></button>
     <div id="account" hidden>
       <button id="profile" aria-label="Hồ sơ người chơi"><canvas id="profile-tank" width="56" height="56" aria-hidden="true"></canvas><span class="profile-meta"><span id="name"></span><span id="account-sub" class="account-sub"></span></span><svg><use href="#pen"/></svg></button>
     </div>
@@ -31659,6 +31665,22 @@ function innStep(now){
 $('use-btn').onclick=()=>{unlock();useSpot();$('use-btn').blur()};
 $('inn').onclick=()=>journey.guild.mo?startInn():openOpening();
 $('story').onclick=()=>openOpening();
+// Từ đầu: this browser forgets everything one has played, as if nobody had ever been here. Settings stay (sound, music, buttons), and so does
+// an account. Done in memory as well as in the storage, which may be blocked, so that no reload is needed.
+function startOver(){
+  for(const key of ['hanhtrinh','san','guest-hero','bot-memory'])remove(key);
+  journey=Journey.load(null);journey.quest='';journey.guild=guildOf();journey.hunts={};
+  guestHero='';innHello='';crew=[];lastCrew=[];lastSlip=null;TaleUI.log=[];Camp.decor=journey.decor;Engine.resetBotMemory();
+}
+$('start-over').onclick=()=>{
+  const G=journey.guild,jobs=Object.values(G.count).reduce((a,n)=>a+n,0),half=Object.values(G.saga).filter(q=>q.part||q.bag?.x).length;
+  const got=[G.ten&&'tên “'+G.ten+'”',jobs&&jobs+' việc đã làm xong',half&&half+' truyện đang kể dở',journey.dong&&journey.dong+' Đồng Cổ',journey.folk.length&&journey.folk.length+' người đã về Hội'].filter(Boolean);
+  panel('Chơi lại từ đầu?','<p>Game sẽ quên hết những gì bạn đã chơi trên máy này, giống như mới vào lần đầu: truyện mở đầu, các nhiệm vụ, Đồng Cổ, người và thú trong Hội.</p>'+
+    (got.length?'<p class="note"><b>Đang có:</b> '+plainText(got.join(', '))+'.</p>':'')+'<p>Xoá rồi thì không lấy lại được. Âm thanh, nhạc và cỡ nút vẫn giữ nguyên.</p>'+
+    '<div class="pause-row"><button type="button" id="over-no">Thôi, giữ nguyên</button><button type="button" class="boss-btn" id="over-yes">Xoá hết, chơi lại từ đầu</button></div>');
+  $('over-no').onclick=hide;$('over-no').focus();
+  $('over-yes').onclick=()=>{startOver();hide();notice('Đã xoá hết. Giờ game giống như bạn mới vào lần đầu.')};
+};
 // The run is over (or left halfway): write it down once and give back the receipt.
 function bankRun(inner=false){
   if(state?.tale&&!inner)return bankTrip();

@@ -76,6 +76,7 @@ Chủ dự án muốn chọn người như chọn trong phòng khách: ở ngoà
 - **Thú, đồ trang trí**: `PETS`, `DECOR`. Chỉ để nhìn. Vẽ ở `assets/art-src/quan-tro/art.py`.
 - **Tướng mới**: thêm một góc vào `JOBS` và một `case` trong `campWorker`, ba câu trong `TALK` (`camp.js`), một dòng trong `KIT` (`camp-ui.js`); thiếu thì `tests/journey.cjs` hoặc `tests/inn.cjs` báo.
 - **Quầy mới**: chỗ đứng trong `Camp.spots`, bảng HTML trong `camp-ui.js`, một `case` trong `useSpot`, và lối tắt trong bảng tạm dừng (cho ai lười đi bộ).
+- **Khoá lưu mới** (`save('…')` trong `app.js`): nếu là thứ người chơi *đã chơi được* chứ không phải cài đặt thì thêm vào `startOver()`, cả khoá lẫn biến đang giữ trong bộ nhớ; thiếu là nút Chơi lại từ đầu còn sót. `tests/inn.cjs --only=again` soát chuyện này.
 - **Trường lưu mới**: thêm vào `fresh()` **và** `load()`; thiếu ở `load()` là mất sau khi tải lại trang.
 
 Đồng Cổ: một lượt cho khoảng 15–60. Giá 15–60 một món: mua được một thứ sau một, hai lượt.
