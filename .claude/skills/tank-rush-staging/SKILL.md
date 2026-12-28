@@ -64,7 +64,7 @@ Chủ dự án, về câu "Níu áo ông ấy lại": "phải có cảnh nhân v
 - Quay lại mà xem, đừng đoán. Công cụ này chơi tới đúng câu, chọn một câu trả lời rồi chụp liên tục khoảng bảy tấm mỗi giây:
 
 ```bash
-NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-staging/scripts/film.cjs <thư mục> 1 red "kéo cần mở cửa" 0 8
+STORY=mo NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-staging/scripts/film.cjs <thư mục> 1 red "kéo cần mở cửa" 0 8
 ```
 
 ## 6. Chụp lại mọi câu

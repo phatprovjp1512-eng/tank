@@ -80,14 +80,25 @@
       say: 'Tờ nhiệm vụ này không phải tôi viết. Vậy mà nhìn kỹ thì đúng là chữ của tôi.', text: 'Ba mảnh thư tím ghép lại thành một tờ nhiệm vụ. Người nhờ ký tên Mận. Ngày ghi trên thư là ngày mai.', 
       todo: ['Bước vào một Hội giống hệt, chỉ khác là vắng', 'Gặp bóng của từng tướng', 'Đưa người viết thư về']}
   ];
-  // The opening of the game: how a brother and a sister came to the guild. It is never on the desk of Cô Mận: the first way into the
-  // hall leads through it, and the main screen has a button for it (app.js: openOpening). Two seats, and both are taken: red is the
-  // brother, green the sister, whoever nobody plays is played by the machine.
-  const OPENING = {id: 'mo', kind: 'trek', rank: 'B', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Mở đầu', type: 'Mở đầu', time: '25–35 phút', face: ['h', 'red'],
-    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
+  // The opening of the game: a brother and a sister fall asleep on an ordinary night bus and wake up in another world (arrive.js). It is
+  // never on the desk of Cô Mận: the first way into the hall leads through it, and the main screen has a button for it (app.js: openOpening).
+  // Two seats, and both are taken: red is the brother, green the sister, whoever nobody plays is played by the machine.
+  // small: a floor of a few rooms only, with these waves in them, one after another, and no boss (dungeon.js: board).
+  const OPENING = {id: 'roi', kind: 'trek', rank: 'B', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'xedem', title: 'Rơi Sang Thế Giới Khác', from: 'Mở đầu', type: 'Mở đầu', time: '5–7 phút', face: ['h', 'red'],
+    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em đi xe đêm về quê làm giỗ ba má, ngủ gục trên xe. Lúc tỉnh dậy thì không còn xe, cũng không còn ở chỗ cũ nữa.',
+    todo: ['Xem mình đang ở đâu', 'Đi qua một cái hầm cấp B', 'Tìm tới Hội Thợ Săn'],
+    parts: [{kind: 'trek', land: 'xedem', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang trên đường về quê.'}, {kind: 'dungeon', land: 'ham', part: 2, at: 'Trong Hầm Đá', soFar: 'Hai anh em rơi sang một thế giới khác. Đi hết cái hầm này là tới Hội Thợ Săn.',
+      small: {names: ['', 'Trại Giam', 'Kho Vũ Khí'], rooms: ['bốn trụ', 'bãi chông'], waves: [[['nhot', 'nhot'], ['nhot', 'nhot', 'nhot']], [['doi', 'doi', 'nhot'], ['cung', 'nhot', 'nhot']], [['cai', 'nhot', 'nhot']]]}}]};
+  // The long, dark story of the same two, for later: they get leave to go home, and the train they take is not the only thing that calls.
+  // Frightening and full of puzzles, so nobody is sent into it: its card hangs under the others once somebody has done a few jobs (dark).
+  const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Hai và Út', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],
+    say: 'Cổng về bên kia mở rồi, tôi cho hai bạn nghỉ mấy ngày về làm giỗ. Đi tàu đêm thì nhớ cẩn thận.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
     todo: ['Tìm hiểu chiếc xe này chạy đi đâu', 'Đừng bước ra ngoài', 'Sống sót tới sáng'],
     parts: [{kind: 'trek', land: 'xesuong', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang ở trên chuyến xe trong sương.'}, {kind: 'trek', land: 'yvien', part: 2, at: 'Trong Dạ Vọng Y Viện', soFar: 'Xe dừng trước một bệnh viện bỏ hoang. Bảy người đã xuống, sáu giờ sáng cửa mới mở.'}, {kind: 'trek', land: 'bensuong', part: 3, at: 'Ở bến', soFar: 'Trời sáng rồi. Chuyến xe về tới Bến Tàn Canh, đủ mười ba người.'}]};
-  const get = id => LIST.find(q => q.id === id) || (id === OPENING.id ? OPENING : null);
+  // The stories about two people of their own: whoever plays them is one of the two. Not in LIST: neither is a job of the day.
+  const PAIR = [OPENING, NIGHT];
+  const NIGHT_AFTER = 3, dark = G => !!(G?.all || G?.count?.mo || G?.saga?.mo) || Object.entries(G?.count || {}).reduce((n, [id, k]) => n + (id === OPENING.id ? 0 : k), 0) >= NIGHT_AFTER;
+  const get = id => LIST.find(q => q.id === id) || PAIR.find(q => q.id === id) || null;
   // One part of a job in several parts, as if it were a job of its own; a job in one piece is itself.
   const at = (id, n = 0) => { const q = get(id); if (!q?.parts) return q; const k = Math.max(0, Math.min(q.parts.length - 1, n | 0)); return {...q, ...q.parts[k], ch: k}; };
   // A job with another face: how it looks to somebody who has been there and brought the truth home (G: journey.guild).
@@ -159,6 +170,6 @@
   // What stays on the shelf of the hall afterwards: a word for it, by quest and answer.
   const KEEP = {vua: 'Hũ mứt dính nhớt', nhot: 'Cái lá đội đầu của Bé Nhớt', xe: 'Ổ khoá của cái thùng', kinh: 'Gói trà sen của Cụ Rùa', pho: 'Con ốc biển của ông gác đèn', vit: 'Cái chuông gọi vịt', nhen: 'Cuộn tơ ấm', cua: 'Hòn đá phẳng', lo: 'Cái gàu múc nước', tau: 'Mũ thuyền trưởng', lang: 'Củ khoai có dấu răng', nghe: 'Cái chổi quét lá', tuong: 'Cái chuông gác đêm', ham: 'Cuốn nhật ký', dao: 'Bức tranh biển', phu: 'Tàn tro của sổ nợ', guong: 'Mảnh gương tím', mo: 'Cái bánh quy của Đậu'};
   // The rules of a trip: which class runs it (engine.js asks).
-  const rulesOf = id => { const q = get(id); return !q ? globalThis.Dungeon : q.kind === 'hunt' ? globalThis.Hunt : q.kind === 'trek' ? globalThis.Trek : globalThis.Dungeon; };
-  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, OPENING, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
+  const rulesOf = (id, part = 0) => { const q = at(id, part); return !q ? globalThis.Dungeon : q.kind === 'hunt' ? globalThis.Hunt : q.kind === 'trek' ? globalThis.Trek : globalThis.Dungeon; };
+  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, OPENING, NIGHT, PAIR, dark, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
 })();

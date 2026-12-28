@@ -68,7 +68,8 @@ const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look
 // One picture of somebody, their feet at (0, 0). Returns how tall they are.
 function person(c, f, t) {
   const cast = window.SpriteSheets?.manifest.characters, act = f.act === 'giang' ? 'di' : f.act || 'dung';
-  if (f.sheet === 'h' && act === 'ngoi') return seatedHero(c, f, t);
+  if (f.sheet === 'h' && (act === 'ngoi' || act === 'ngu')) return seatedHero(c, f, t);
+  if (f.sheet === 'h' && act === 'guc') return fallenHero(c, f, t);
   if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
   let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
@@ -91,8 +92,11 @@ const LEGS = {red: ['#2e2228', '#1c1418', '#e8b48a'], green: ['#23263e', '#14162
 function seatedHero(c, f, t) {
   const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, back = Math.cos(f.a || 0) < -.05; c.save(); if (back) c.scale(-1, 1);
   const b = boxAt(c, 0, 0); b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1);
-  c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); shadowHero(c, f.kind, 0, false, t, f.scale || 1, f.shade); c.restore(); return 48;
+  const nap = f.act === 'ngu'; c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); if (nap) { c.translate(0, -15); c.rotate(.13 + Math.sin(t * 1.1) * .035); c.translate(1, 16); }   // nodding: from the hips up, forward and back
+  shadowHero(c, f.kind, 0, false, nap ? 0 : t, f.scale || 1, f.shade, nap ? {shut: true} : undefined); c.restore(); return 48;
 }
+// Flat on the ground, eyes shut, head to the side they are turned to (a).
+function fallenHero(c, f, t) { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 20, -4 - Math.round(Math.sin(t * 1.6) * .6)); c.rotate(w * Math.PI / 2); shadowHero(c, f.kind, Math.PI / 2, false, 0, f.scale || 1, f.shade, {shut: true}); c.restore(); return 24; }
 // A hero in a berth, head up on the pillow, the blanket to the chin. It rises and sinks slowly.
 const WRAP = {red: ['#4c6a8c', '#6d8db0', '#33496a'], green: ['#4c6a8c', '#6d8db0', '#33496a']};
 function lyingHero(c, f, t) {
@@ -138,7 +142,7 @@ const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [
 
 // Scenery that a story keeps among its things: never what somebody reaches for.
 // Two small places: one looks for oneself, and the map says nothing.
-const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6', 'xesuong', 'yvien', 'bensuong']);
+const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6', 'xesuong', 'yvien', 'bensuong', 'xedem']);
 const SCENE = new Set(['phong', 'than', 'caubien', 'buonglai', 'lua', 'hoi', 'giot']);
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 
@@ -223,7 +227,7 @@ Object.assign(P, {
   // ---- What stands
   dungeonActors(s, me, t, dt, inView) {
     const tr = s.dg.hunt?.trek && s.dg.trek;
-    if (!tr) { hunt.dungeonActors.call(this, s, me, t, dt, inView); if (s.tale) this.talePages(s, me, t, inView); return; }
+    if (!tr) { if (s.tale) this.taleCast(s, me, t, inView); try { hunt.dungeonActors.call(this, s, me, t, dt, inView); } finally { delete this.roomThings; } if (s.tale) this.talePages(s, me, t, inView); return; }
     const c = this.ctx, add = [], put = (x, y, pad, draw) => { if (inView(x, y, pad)) add.push([y, draw]); }, quiet = this.reduced, meP = s.players[me];
     for (const q of tr.things) this.trekThing(q, s, t, put, quiet);
     for (const q of tr.pads) put(q.x, q.y + 10, 90, () => { const u = q.jolt > 0 ? Math.sin(q.jolt * 26) * q.jolt * .7 : quiet ? 0 : Math.sin(t * 3 + q.x) * .02; c.save(); c.translate(q.x, q.y + 22); c.scale(1 + u, 1 - u); goods(c, q.off ? 'nam1' : 'nam0', 0, 0, 60, 70); c.restore(); if (!q.off && (!meP || Math.hypot(meP.x - q.x, meP.y - q.y) < 420)) { const k = Math.round(Math.abs(Math.sin(t * 4)) * 6), b = boxAt(c, q.x, q.y - 62 - k); for (let i = 0; i < 6; i++) { b(INK, -i * 2 - 2, i * 2 - 1, i * 4 + 4, 4); } for (let i = 0; i < 5; i++) b('#fff2c8', -i * 2, i * 2 + 1, i * 4 + 1, 2); } });
@@ -243,10 +247,15 @@ Object.assign(P, {
     this.trekOver(s, me, t, inView);
     for (const q of this.hunt.pops) { q.t -= dt; if (q.t > 0 && q.p.alive) this.outlined(q.text, q.p.x, q.p.y - q.top - 14 - Math.min(1, (q.life - q.t) * 9) * 10, q.color, q.size); } this.hunt.pops = this.hunt.pops.filter(q => q.t > 0);
   },
+  // Somebody of a story in the old dungeon, and the green gate at its end (arrive.js), in the order they stand.
+  taleCast(s, me, t, inView) {
+    const v = s.tale, gates = (v.things || []).filter(q => q.k === 'congxanh'), folk = (v.folk || []).filter(f => !f.hide); this.xanh = gates.length ? Math.min(1, (this.xanh || 0) + (this.reduced ? 1 : .016)) : 0; if (!gates.length && !folk.length) return;
+    const c = this.ctx, plain = this.roomThings; this.roomThings = (q, w, view, list) => { plain.call(this, q, w, view, list); for (const g of gates) if (inView(g.x, g.y, 200)) list.push([g.y, () => { const R = Quests.RANKS.B, w8 = HuntArt.gate(c, g.x, g.y, t, this.xanh, 'HỘI THỢ SĂN', R.gate[3], R.gate); if (w8) this.outlined(w8.word, w8.x, w8.y + Math.sin(t * 4) * 2, w8.color, 14); }]); for (const f of folk) if (inView(f.x, f.y, 90)) list.push([f.y + 12, () => this.trekFolk(f, t, s.players[me])]); };
+  },
   // The old dungeon has no things of a story, only pages somebody left on its floor.
   talePages(s, me, t, inView) {
     const c = this.ctx, v = s.tale, page = (g, q) => { const b = boxAt(g, q.x, q.y); b('rgba(8, 6, 16, .35)', -13, 3, 28, 7); b(INK, -14, -12, 28, 20); b('#f3e6c4', -12, -10, 24, 16); b('#d9c594', -12, 4, 24, 2); b('#ffffff', -12, -10, 24, 2); for (const [d, w] of [[-6, 18], [-2, 14], [2, 17]]) b('#8a6a48', -9, d, w, 1); };
-    for (const q of v.spots || []) if (!q.off && inView(q.x, q.y, 60)) page(c, q);
+    for (const q of v.spots || []) if (!q.off && q.lit === 'trang' && inView(q.x, q.y, 60)) page(c, q);
     const row = []; this.litPaint = {...this.litPaint, trang(g, s) { const q = s.tale.spots[s.tale.near]; if (g) page(g, q); return q; }}; this.touched(s, me, t, row); for (const [, draw] of row) draw(); this.trekOver(s, me, t, inView);
   },
   trekThing(q, s, t, put, quiet) {
@@ -408,6 +417,7 @@ Object.assign(P, {
   tug(t) { if (this.reduced) return 0; const u = t % 1.15 / 1.15; return u < .6 ? -1 + 2 * Math.sin(u / .6 * Math.PI / 2) : 1 - 2 * Math.min(1, (u - .6) / .16) + Math.sin(Math.max(0, u - .76) * 40) * .16; },
   gripOf(i, t) {
     const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam') return null; const w = q.l ? -1 : 1;
+    if (q.k === 'om') return {l: q.l, pose: 'thang', x: (this.s.players[+q.to]?.tankId === 'red' ? 6 : 2) * w + (this.reduced ? 0 : Math.round(Math.sin(t * 5) * .8)), y: 0};   // both arms round somebody, sobbing a little
     if (q.k !== 'niu') return {l: q.l, pose: q.k === 'cao' ? 'cao' : q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
     const d = this.tug(t); return {l: q.l, pose: t % 1.15 / 1.15 < .6 ? 'thang' : 'keo', x: Math.round(d * 3 * w), y: Math.round(-d * 2)};
   },

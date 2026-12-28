@@ -131,9 +131,9 @@ function receipt(r, j) {
   return tidings(r.news) + '<div class="receipt"><section><h3>Đồng Cổ mang về</h3><ul>' + (lines || '<li><span>Chưa dọn được phòng nào</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section><section><h3>Việc đang làm</h3><div class="jobs">' + goals + '</div></section></div>' + next;
 }
 // ---- Hội Thợ Săn: the desk of Cô Mận, a job in full, the gate, the slip after a trip ------------------
-const LOOK = {mo: ['#5a6c96', '#8fa0c0'], ho: ['#7fc0b0', '#3a6a5a'], mui: ['#8a98c8', '#2a3a68'], dong: ['#e0b860', '#6a8a3a'], rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633'], nhot: ['#8c86c0', '#bf5c84'], duong: ['#7aa858', '#5a4a30'], bien: ['#3d7fb0', '#102650'], lang: ['#d08a50', '#3a2e50'], phu: ['#4a5a8a', '#1b1a2c'], guong: ['#7a70b8', '#171332'], ham: ['#6a5a78', '#1c1630'], nhakhach: ['#f2b880', '#b0586a']};
+const LOOK = {roi: ['#8ec8b0', '#2c4a7a'], mo: ['#5a6c96', '#8fa0c0'], ho: ['#7fc0b0', '#3a6a5a'], mui: ['#8a98c8', '#2a3a68'], dong: ['#e0b860', '#6a8a3a'], rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633'], nhot: ['#8c86c0', '#bf5c84'], duong: ['#7aa858', '#5a4a30'], bien: ['#3d7fb0', '#102650'], lang: ['#d08a50', '#3a2e50'], phu: ['#4a5a8a', '#1b1a2c'], guong: ['#7a70b8', '#171332'], ham: ['#6a5a78', '#1c1630'], nhakhach: ['#f2b880', '#b0586a']};
 // A story in parts looks like the job it pretends to be, until somebody has told it to the end (quests.js: seen).
-const R_ = q => Quests.RANKS[q.rank], sealOf = q => q.rank === 'X' ? '?' : q.rank, look = q => { const [a, b] = LOOK[q.opening ? q.id : q.land || q.id]; return '--rank:' + R_(q).color + ';--a:' + a + ';--b:' + b; };
+const R_ = q => Quests.RANKS[q.rank], sealOf = q => q.rank === 'X' ? '?' : q.rank, look = q => { const [a, b] = LOOK[q.pair ? q.id : q.land || q.id]; return '--rank:' + R_(q).color + ';--a:' + a + ';--b:' + b; };
 const artOf = q => q.kind === 'hunt' ? trophy(q.boss, false) : '<canvas width="64" height="64" data-face="' + q.face.join() + (q.shade ? ',1' : '') + '"></canvas>';
 // Pictures of people cannot go through innerHTML: fill them in once the panel is up.
 const faces = root => { for (const el of root.querySelectorAll('canvas[data-face]')) { const [sheet, kind, shade] = el.dataset.face.split(','); TaleUI.show(el, TaleUI.portrait([sheet, kind], !!shade, kind)); } };
@@ -148,12 +148,12 @@ function jobCard(j, q, k) {
   const G = j.guild, on = j.quest === q.id, done = G.done.includes(q.id);
   return '<button type="button" class="job-card' + (on ? ' on' : '') + '" data-job="' + q.id + '" style="--k:' + k + ';' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + R_(q).pay + ' Đồng Cổ</small><small class="crowd">' + heads(q.seats || R_(q).need) + (q.seats ? 'vé từ ' + q.seats + ' người' : needs(R_(q))) + '</small></span><b class="seal">' + sealOf(q) + '</b>' + (on ? '<i class="stamp" style="border-color:#2b8a3e;color:#2b8a3e">ĐANG NHẬN</i>' : done ? '<i class="stamp">XONG</i>' : '') + '</button>';
 }
-// The opening: a brother and a sister, and which of them one is.
+// A story of the two: a brother and a sister, and which of them one is. The opening, or the dark one from the desk.
 const SIBS = {red: {name: 'Anh Hai', words: 'Hai mươi tuổi. Ít nói, lo xa, chuyện khó thì hay giấu một mình.'}, green: {name: 'Út', words: 'Mười sáu tuổi. Để ý từng chi tiết nhỏ, thấy lạ là hỏi liền.'}};
-function opening(j, me, name = '') {
-  const q = Quests.OPENING, seen = j.guild.mo === 'xong';
-  return '<div class="desk opening" style="' + look(q) + '"><p>' + q.text + '</p><p class="ask">Bạn vào vai ai? Người còn lại do máy chơi.</p><div class="sibs">' + q.pair.map(id => '<button type="button" data-vai="' + id + '" class="' + (id === me ? 'on' : '') + '" aria-pressed="' + (id === me) + '"><canvas width="96" height="96" data-face="h,' + id + '"></canvas><span><strong>' + SIBS[id].name + '</strong><small>' + SIBS[id].words + '</small></span></button>').join('') + '</div><label class="called"><span>Tên của bạn trong truyện</span><input id="open-name" maxlength="14" autocomplete="off" spellcheck="false" value="' + name + '" placeholder="' + Tale.OWN[me] + '"></label>' + halfway(j, q.id).replace('qua cổng là đi tiếp từ đó', 'bấm chơi là đi tiếp từ đó') +
-    '<div class="go"><button type="button" class="yellow" id="open-go">' + (j.guild.saga?.[q.id]?.part || j.guild.saga?.[q.id]?.bag?.x ? 'Chơi tiếp' : seen ? 'Chơi lại từ đầu' : 'Bắt đầu câu chuyện') + '</button><button type="button" id="open-skip">' + (seen ? 'Vào Hội luôn' : 'Để sau, vào Hội luôn') + '</button></div><p class="fine">Khoảng ' + q.time + ', tự lưu giữa chừng. Muốn chơi hai người thì tạo phòng, chọn Hội Thợ Săn rồi đổi việc sang “' + q.title + '”.</p></div>';
+function opening(j, me, name = '', q = Quests.OPENING) {
+  const seen = !!j.guild.count?.[q.id] || q.opening && j.guild.mo === 'xong';
+  return '<div class="desk opening" style="' + look(q) + '"><p>' + q.text + '</p>' + (q.opening ? '' : '<p class="warn">Truyện này kinh dị, có cảnh hù giật mình và phải giải đố. Ai sợ ma thì cứ bỏ qua, không ảnh hưởng gì tới việc khác.</p>') + '<p class="ask">Bạn vào vai ai? Người còn lại do máy chơi.</p><div class="sibs">' + q.pair.map(id => '<button type="button" data-vai="' + id + '" class="' + (id === me ? 'on' : '') + '" aria-pressed="' + (id === me) + '"><canvas width="96" height="96" data-face="h,' + id + '"></canvas><span><strong>' + SIBS[id].name + '</strong><small>' + SIBS[id].words + '</small></span></button>').join('') + '</div><label class="called"><span>Tên của bạn trong truyện</span><input id="open-name" maxlength="14" autocomplete="off" spellcheck="false" value="' + name + '" placeholder="' + Tale.OWN[me] + '"></label>' + halfway(j, q.id).replace('qua cổng là đi tiếp từ đó', 'bấm chơi là đi tiếp từ đó') +
+    '<div class="go"><button type="button" class="yellow" id="open-go">' + (j.guild.saga?.[q.id]?.part || j.guild.saga?.[q.id]?.bag?.x ? 'Chơi tiếp' : seen ? 'Chơi lại từ đầu' : 'Bắt đầu câu chuyện') + '</button><button type="button" id="open-skip">' + (!q.opening ? 'Để sau' : seen ? 'Vào Hội luôn' : 'Để sau, vào Hội luôn') + '</button></div><p class="fine">Khoảng ' + q.time + ', tự lưu giữa chừng. Muốn chơi hai người thì tạo phòng, chọn Hội Thợ Săn rồi đổi việc sang “' + q.title + '”.</p></div>';
 }
 // The jobs somebody can take now, ids: today's, the one already held, the purple one once it can be read.
 function jobsOf(j) {
@@ -163,11 +163,11 @@ function jobsOf(j) {
   return ids;
 }
 // In a room of friends: the job of the whole party; the host taps it for the others there are.
-// The opening is for two: a room with more people does not get to see it.
+// The stories of the two are for two: a room with more people does not get to see them.
 function roomJob(j, id, host, open, n = 1) {
   const q = Quests.seen(id, j.guild), R = R_(q), tag = host ? 'button type="button" id="room-job"' : 'div';
-  return '<' + tag + ' class="job-card room' + (open ? ' open' : '') + '" style="' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + ' · ' + R.word + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + (q.opening ? 'hai người: Anh Hai và Út, thiếu thì máy đi thay' : q.seats ? 'vé cho ' + upTo(q.seats) + ', thiếu thì thợ săn máy đi thay' : R.need > 1 ? upTo(R.need) + ', thiếu thì thợ săn máy đi thay' : upTo(1)) + '</small></span><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b>' + (host ? '<i class="more">' + (open ? 'Đóng' : 'Đổi việc') + '</i>' : '') + '</' + tag.split(' ')[0] + '>' +
-    (open ? '<div class="job-list">' + [...(n <= Quests.OPENING.seats ? [Quests.OPENING.id] : []), ...jobsOf(j)].map(i => Quests.seen(i, j.guild)).map(o => '<button type="button" data-job="' + o.id + '"' + (o.id === id ? ' class="on"' : '') + ' style="' + look(o) + '"><b class="seal">' + (o.rank === 'X' ? '?' : o.rank) + '</b><span><strong>' + o.title + '</strong><small>' + o.type + ' · ' + o.time + '</small></span></button>').join('') + '</div>' : '');
+  return '<' + tag + ' class="job-card room' + (open ? ' open' : '') + '" style="' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + ' · ' + R.word + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + (q.pair ? 'hai người: Anh Hai và Út, thiếu thì máy đi thay' : q.seats ? 'vé cho ' + upTo(q.seats) + ', thiếu thì thợ săn máy đi thay' : R.need > 1 ? upTo(R.need) + ', thiếu thì thợ săn máy đi thay' : upTo(1)) + '</small></span><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b>' + (host ? '<i class="more">' + (open ? 'Đóng' : 'Đổi việc') + '</i>' : '') + '</' + tag.split(' ')[0] + '>' +
+    (open ? '<div class="job-list">' + [...(n <= 2 ? Quests.PAIR.map(o => o.id) : []), ...jobsOf(j)].map(i => Quests.seen(i, j.guild)).map(o => '<button type="button" data-job="' + o.id + '"' + (o.id === id ? ' class="on"' : '') + ' style="' + look(o) + '"><b class="seal">' + (o.rank === 'X' ? '?' : o.rank) + '</b><span><strong>' + o.title + '</strong><small>' + o.type + ' · ' + o.time + '</small></span></button>').join('') + '</div>' : '');
 }
 // What ties the jobs together (Quests.THREADS): the ones you have seen both ends of, and where a loose end hangs.
 function ties(j) {
@@ -175,6 +175,11 @@ function ties(j) {
   const loose = T.filter(o => !got.includes(o) && (o[0] in ways || o[1] in ways)).map(([a, b]) => a in ways ? a : b).filter((id, k, all) => all.indexOf(id) === k).slice(-3);
   return '<details class="ties"><summary>Sổ mối nối <b>' + got.length + '/' + T.length + '</b><small>việc này dính với việc kia chỗ nào</small></summary><ul>' + got.map(([a, b, text]) => '<li><em>' + name(a) + ' <i></i> ' + name(b) + '</em>' + text + '</li>').join('') +
     loose.map(id => '<li class="loose"><em>' + name(id) + ' <i></i> ?</em>' + (got.length ? 'Còn dính với một việc nữa, chưa rõ việc nào.' : 'Có chi tiết dính với một việc khác. Làm thêm vài việc sẽ rõ.') + '</li>').join('') + '</ul></details>';
+}
+// The dark story of the brother and the sister: under the others, once somebody has done a few jobs. Nobody has to take it.
+function night(j, k) {
+  const q = Quests.NIGHT, G = j.guild, at = G.saga?.[q.id]; if (!Quests.dark(G)) return '';
+  return '<button type="button" class="job-card secret night" data-job="' + q.id + '" style="--k:' + k + ';' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + '</em><strong>' + q.title + '</strong><small>Chuyện riêng của Hai và Út, ' + q.time + '. ' + (at?.part ? 'Đang dở ' + q.parts[at.part].at.toLowerCase() + '.' : 'Ai sợ ma thì cứ bỏ qua.') + '</small></span>' + (G.count?.[q.id] ? '<i class="stamp">XONG</i>' : '') + '</button>';
 }
 // first: she has not read today's list to you yet: word by word, card by card.
 function counter(j, first) {
@@ -184,7 +189,7 @@ function counter(j, first) {
   return '<div class="desk">' + talk(words(hello, first)) +
     '<div class="board">' + ['B', 'A', 'S'].map(r => '<div class="col" style="--rank:' + Quests.RANKS[r].color + '"><h3>' + Quests.RANKS[r].name + '<small>' + LEVEL[r] + ' · ' + 'từ ' + Quests.RANKS[r].need + ' người <i class="gate-dot"></i>' + '</small></h3>' + jobs.filter(q => Quests.get(q.id).rank === r).map(q => jobCard(j, q, first ? 1 + k++ : 0)).join('') + '</div>').join('') +
     '<button type="button" class="job-card secret" data-job="guong"' + (open ? '' : ' data-shut="1"') + ' style="--k:' + (first ? 2 + k : 0) + ';' + look(X) + '"><span class="art">' + (open ? artOf(X) : '<b style="font-size:1.9rem;color:#c08bff">?</b>') + '</span><span><em>Bí mật · cổng tím</em><strong>' + (open ? X.title : '? ? ?') + '</strong><small>' +
-      (open ? 'Ba mảnh thư ghép khớp rồi. Nét chữ này là của tôi, mà tôi không viết.' : 'Cần ba mảnh thư tím' + (rumour ? '. Nghe đồn có một mảnh ' + Quests.SHARDS[rumour] + '.' : '.')) + '</small></span><span class="shards">' + [0, 1, 2].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span></button></div>' + ties(j) +
+      (open ? 'Ba mảnh thư ghép khớp rồi. Nét chữ này là của tôi, mà tôi không viết.' : 'Cần ba mảnh thư tím' + (rumour ? '. Nghe đồn có một mảnh ' + Quests.SHARDS[rumour] + '.' : '.')) + '</small></span><span class="shards">' + [0, 1, 2].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span></button>' + night(j, first ? 3 + k : 0) + '</div>' + ties(j) +
     '<div class="foot-row"><label><input type="checkbox" id="all-jobs"' + (G.all ? ' checked' : '') + '>Mở hết ' + Quests.LIST.length + ' việc (để thử), kể cả việc bí mật</label>' + purse(j) + '</div></div>';
 }
 // At the gate: who is coming. me: your hero; crew: the others, ids; name(id).

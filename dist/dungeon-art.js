@@ -768,8 +768,8 @@ Object.assign(Arena.prototype, {
     if (s.phase === 'countdown') {
       const floor = Dungeon.FLOORS[dg.floor - 1];
       c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, low + 386, HW, 78);
-      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), X, low + 424, '#ffcf40', this.fit(28));
-      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, X, low + 449, '#d8d2f0', this.fit(13));
+      this.outlined((s.target > 1 ? 'TẦNG ' + dg.floor + ' · ' : '') + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), X, low + 424, '#ffcf40', this.fit(28));
+      this.outlined(s.target < 2 ? 'Hầm cấp B · dọn sạch từng phòng để đi tiếp' : dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, X, low + 449, '#d8d2f0', this.fit(13));
     }
     if (s.phase === 'play' && !dg.intro) this.dungeonArrows(s, me, t);
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
@@ -864,7 +864,7 @@ Object.assign(Arena.prototype, {
     if (dg.stairs) { c.fillStyle = Math.floor(t * 4) % 2 ? '#8df2ff' : '#2796b4'; c.fillRect(X(dg.stairs.x / T) - 3, Y(dg.stairs.y / T) - 3, 6, 6); }
     if (!full) {
       c.fillStyle = 'rgba(20, 16, 29, .88)'; c.fillRect(rx - 2, ry + rh + 4, rw + 4, 20); c.strokeStyle = '#d6961e'; c.lineWidth = 1.5; c.strokeRect(rx - 2, ry + rh + 4, rw + 4, 20);
-      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText('Tầng ' + dg.floor + '/' + s.target + ' · ' + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18, rw - (this.pad ? 8 : 34));
+      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText((s.target > 1 ? 'Tầng ' + dg.floor + '/' + s.target + ' · ' : '') + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18, rw - (this.pad ? 8 : 34));
       if (!this.pad) { c.textAlign = 'right'; c.fillStyle = '#7dd3fc'; c.fillText('[M]', rx + rw - 5, ry + rh + 18); }
     }
     c.restore();

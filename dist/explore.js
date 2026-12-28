@@ -66,7 +66,7 @@
   // The same before the house stands (the first seconds of a part): what the bag of the story says about it.
   const empty = (land, bag) => { const H = HOUSES[land]; return !!H && H.bare !== undefined && holds(new Set(String(bag?.x || '').split(',')), H.bare); };
   // And nobody has a skill who has nothing in the hands, or who has not come to the guild yet (the opening): there is no Q at all then.
-  const unskilled = v => !!v && (bare(v) || !!globalThis.Quests?.get(v.quest)?.opening);
+  const unskilled = v => !!v && (bare(v) || !!v.chua || !!globalThis.Quests?.get(v.quest)?.opening);
   // The board of a house: floors, and what one walks round.
   function board(id, theme) {
     const H = HOUSES[id], b = new Places.Board();

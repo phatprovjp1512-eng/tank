@@ -1175,7 +1175,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   </div>
   <nav aria-label="Menu chính">
     <button id="inn" class="yellow inn-btn" title="Hội Thợ Săn: chọn tướng, nhận nhiệm vụ rồi bước qua cổng"><svg><use href="#play"/></svg><span>VÀO HỘI THỢ SĂN<small>Nhận việc, qua cổng · một mình hoặc cùng bạn</small></span></button>
-    <button id="story" class="story-btn" title="Truyện mở đầu của Hai và Út"><svg><use href="#book-icon"/></svg>MỞ ĐẦU: CHUYẾN XE KHÔNG ĐIỂM ĐẾN</button>
+    <button id="story" class="story-btn" title="Truyện mở đầu của Hai và Út"><svg><use href="#book-icon"/></svg>MỞ ĐẦU: RƠI SANG THẾ GIỚI KHÁC</button>
     <div class="duo">
       <button id="create"><svg><use href="#plus"/></svg>TẠO PHÒNG</button>
       <button id="quick-match" class="match-btn" title="Tự tìm người chơi trên mạng: Chạy Bo 20 người hoặc Đấu Đội 4 đấu 4"><svg><use href="#join"/></svg>GHÉP TRẬN</button>
@@ -6159,7 +6159,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
       // Hầm Ngục: rooms, monsters and bosses live in dungeon.js; its floors have one size.
-      const dungeon = opts.mode !== 'explore' ? null : opts.trip?.quest ? globalThis.Quests.rulesOf(opts.trip.quest) : globalThis.Dungeon;
+      const dungeon = opts.mode !== 'explore' ? null : opts.trip?.quest ? globalThis.Quests.rulesOf(opts.trip.quest, opts.trip.part) : globalThis.Dungeon;
       if (dungeon) { this.cols = dungeon.COLS; this.rows = dungeon.ROWS; }
       this.worldW = this.cols * TILE;
       this.worldH = this.rows * TILE;
@@ -9911,7 +9911,9 @@ nav .story-btn:hover{filter:brightness(1.09)}
 
   // The order of the rooms on a 4 x 3 board: a path from the start to the boss with the shop,
   // the treasure and the trial hanging off it. Returns [{sx, sy, k, from, depth}].
-  function board() {
+  // small (quests.js: OPENING): one straight row of rooms and nothing beside it, the captain in the last one.
+  function board(small) {
+    if (small) return ['start', ...small.rooms.map(() => 'fight'), 'elite'].map((k, n) => ({sx: n, sy: 1, k, from: n - 1, depth: n}));
     for (let tries = 0; ; tries++) {
       const path = [[rand(SLOTS_X), rand(SLOTS_Y)]], used = new Set([path[0].join()]);
       const free = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b])
@@ -9940,14 +9942,14 @@ nav .story-btn:hover{filter:brightness(1.09)}
 
   // One floor. Everything but rooms and corridors is solid ('v'). `boss` and `ev` choose the boss
   // and the event; a random one of the floor otherwise.
-  function map(floor, boss = '', ev = '') {
+  function map(floor, boss = '', ev = '', small = null) {
     const kit = Engine.kit, look = FLOORS[(floor - 1) % FLOORS.length];
     if (!look.bosses.includes(boss)) boss = pick(look.bosses);
     if (!EVENTS[ev]) ev = pick(Object.keys(EVENTS));
     const g = kit.grid(COLS, ROWS, 'v');
     const at = (x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS ? 'v' : g.t[x + y * COLS];
     const names = shuffle([...look.rooms]);
-    const rooms = board().map(({sx, sy, k, from, depth}) => {
+    const rooms = board(small).map(({sx, sy, k, from, depth}) => {
       const [w0, w1, h0, h1] = ROOM_SIZE[k], w = w0 + rand(w1 - w0 + 1), h = h0 + rand(h1 - h0 + 1);
       const cx = sx * SLOT_W + (SLOT_W >> 1), cy = sy * SLOT_H + (SLOT_H >> 1);
       // Anywhere in its slot, as long as the middle of the slot stays well inside the room.
@@ -9997,7 +9999,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
       else if (r.k === 'elite') plan = {block: four(w, h, [[3, 2]]), crate: four(w, h, [[1, 1]]), barrel: four(w, h, [[1, 3]]).slice(0, 2)};
       else if (r.k === 'fight' || r.k === 'trial') {
         let choice;
-        do choice = rand(LAYOUTS.length); while (choice === last || (LAYOUTS[choice].pool && pools <= 0) || (r.depth < 2 && LAYOUTS[choice].name === 'khe chông'));
+        if (small) choice = LAYOUTS.findIndex(q => q.name === small.rooms[r.depth - 1]);
+        else do choice = rand(LAYOUTS.length); while (choice === last || (LAYOUTS[choice].pool && pools <= 0) || (r.depth < 2 && LAYOUTS[choice].name === 'khe chông'));
         last = choice;
         if (LAYOUTS[choice].pool) pools--;
         plan = LAYOUTS[choice].make(w, h);
@@ -10042,8 +10045,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
         taken.add(x + ',' + y);
         spikes.push([x, y]);
       }
-      r.d = ROOM_NAMES[r.k] || r.k === 'boss' || r.k === 'event' ? -1 : look.rooms.indexOf(names[n % names.length]);
-      const label = r.k === 'boss' ? MOBS[boss].room : r.k === 'event' ? EVENTS[ev].name : ROOM_NAMES[r.k] || names[n % names.length];
+      r.d = ROOM_NAMES[r.k] || r.k === 'boss' || r.k === 'event' ? -1 : look.rooms.indexOf(small?.names[n] || names[n % names.length]);
+      const label = r.k === 'boss' ? MOBS[boss].room : r.k === 'event' ? EVENTS[ev].name : ROOM_NAMES[r.k] || small?.names[n] || names[n % names.length];
       kit.mark(g, label, Math.floor(r.mx), Math.floor(r.my), w / 2);
     });
 
@@ -10669,7 +10672,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
       // What the party brings along (app.js, journey.js): the level, who is
       // still lost in the dungeon, which bosses to meet; every hero's own meal is in the roster.
       const trip = this.trip = {tier: 0, lost: [], bosses: [], ...engine.trip};
-      this.tier = clamp(trip.tier | 0, 0, TIERS.length - 1);
+      this.small = trip.quest && globalThis.Quests?.at(trip.quest, trip.part)?.small || null;   // a floor of a few rooms with waves of its own
+      this.tier = this.small ? 0 : clamp(trip.tier | 0, 0, TIERS.length - 1);
       this.meals = this.heroes.map((p, i) => MEALS[engine.roster?.[i]?.meal] ? engine.roster[i].meal : 'khong');
       const share = id => this.meals.filter(m => m === id).length / this.party;
       this.tough = (this.rule(1) ? 1.15 : 1) * (1 + 0.12 * share('lau'));
@@ -10693,7 +10697,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       const ev = floor === 1 && this.trip.lost.length ? 'tu' : this.trip.events?.[floor - 1] || pick(left.length ? left : Object.keys(EVENTS));
       this.events.push(ev);
       this.folk = ev !== 'tu' ? '' : FOLK[this.trip.lost[0]] ? this.trip.lost[0] : 'khach';
-      return map(floor, this.trip.bosses[floor - 1], ev);
+      return map(floor, this.trip.bosses[floor - 1], ev, this.small);
     }
     // A new floor (from Engine#newRound, after the heroes got their places and full health).
     begin(plan) {
@@ -11358,12 +11362,14 @@ nav .story-btn:hover{filter:brightness(1.09)}
         while (budget > 0.3) { const k = pick(kinds); list.push(k); budget -= MOBS[k].cost; if (k === 'hung') { list.push(k, k); budget -= 2 * MOBS[k].cost; } }
         return list;
       };
+      const set = this.small?.waves[depth - 1];
       if (ambush) this.waves = ambush.map(list => list.length ? list : compose(3 * many));
       else if (r.k === 'elite') {
-        this.waves.push([look.elite, ...compose(1.6 * many)]);
+        this.waves.push(...(set || [[look.elite, ...compose(1.6 * many)]]).map(l => [...l]));
         dg.intro = {t: 1.6, name: MOBS[look.elite].name, title: 'Tinh anh', k: look.elite};
         this.e.emit('boss', this.middleOf(r), -1);
-      } else {
+      } else if (set) this.waves = set.map(l => [...l]);
+      else {
         const trial = r.k === 'trial', waves = trial ? 3 : depth < 2 ? 2 : 3;
         for (let k = 0; k < waves; k++) this.waves.push(compose((3.2 + 0.4 * depth + 0.4 * k) * many * (trial ? 1.3 : 1)));
         // Sometimes the room is a nest: the sooner the two nests are broken, the fewer come out.
@@ -12084,14 +12090,25 @@ nav .story-btn:hover{filter:brightness(1.09)}
       say: 'Tờ nhiệm vụ này không phải tôi viết. Vậy mà nhìn kỹ thì đúng là chữ của tôi.', text: 'Ba mảnh thư tím ghép lại thành một tờ nhiệm vụ. Người nhờ ký tên Mận. Ngày ghi trên thư là ngày mai.', 
       todo: ['Bước vào một Hội giống hệt, chỉ khác là vắng', 'Gặp bóng của từng tướng', 'Đưa người viết thư về']}
   ];
-  // The opening of the game: how a brother and a sister came to the guild. It is never on the desk of Cô Mận: the first way into the
-  // hall leads through it, and the main screen has a button for it (app.js: openOpening). Two seats, and both are taken: red is the
-  // brother, green the sister, whoever nobody plays is played by the machine.
-  const OPENING = {id: 'mo', kind: 'trek', rank: 'B', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Mở đầu', type: 'Mở đầu', time: '25–35 phút', face: ['h', 'red'],
-    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
+  // The opening of the game: a brother and a sister fall asleep on an ordinary night bus and wake up in another world (arrive.js). It is
+  // never on the desk of Cô Mận: the first way into the hall leads through it, and the main screen has a button for it (app.js: openOpening).
+  // Two seats, and both are taken: red is the brother, green the sister, whoever nobody plays is played by the machine.
+  // small: a floor of a few rooms only, with these waves in them, one after another, and no boss (dungeon.js: board).
+  const OPENING = {id: 'roi', kind: 'trek', rank: 'B', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'xedem', title: 'Rơi Sang Thế Giới Khác', from: 'Mở đầu', type: 'Mở đầu', time: '5–7 phút', face: ['h', 'red'],
+    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em đi xe đêm về quê làm giỗ ba má, ngủ gục trên xe. Lúc tỉnh dậy thì không còn xe, cũng không còn ở chỗ cũ nữa.',
+    todo: ['Xem mình đang ở đâu', 'Đi qua một cái hầm cấp B', 'Tìm tới Hội Thợ Săn'],
+    parts: [{kind: 'trek', land: 'xedem', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang trên đường về quê.'}, {kind: 'dungeon', land: 'ham', part: 2, at: 'Trong Hầm Đá', soFar: 'Hai anh em rơi sang một thế giới khác. Đi hết cái hầm này là tới Hội Thợ Săn.',
+      small: {names: ['', 'Trại Giam', 'Kho Vũ Khí'], rooms: ['bốn trụ', 'bãi chông'], waves: [[['nhot', 'nhot'], ['nhot', 'nhot', 'nhot']], [['doi', 'doi', 'nhot'], ['cung', 'nhot', 'nhot']], [['cai', 'nhot', 'nhot']]]}}]};
+  // The long, dark story of the same two, for later: they get leave to go home, and the train they take is not the only thing that calls.
+  // Frightening and full of puzzles, so nobody is sent into it: its card hangs under the others once somebody has done a few jobs (dark).
+  const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Hai và Út', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],
+    say: 'Cổng về bên kia mở rồi, tôi cho hai bạn nghỉ mấy ngày về làm giỗ. Đi tàu đêm thì nhớ cẩn thận.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
     todo: ['Tìm hiểu chiếc xe này chạy đi đâu', 'Đừng bước ra ngoài', 'Sống sót tới sáng'],
     parts: [{kind: 'trek', land: 'xesuong', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang ở trên chuyến xe trong sương.'}, {kind: 'trek', land: 'yvien', part: 2, at: 'Trong Dạ Vọng Y Viện', soFar: 'Xe dừng trước một bệnh viện bỏ hoang. Bảy người đã xuống, sáu giờ sáng cửa mới mở.'}, {kind: 'trek', land: 'bensuong', part: 3, at: 'Ở bến', soFar: 'Trời sáng rồi. Chuyến xe về tới Bến Tàn Canh, đủ mười ba người.'}]};
-  const get = id => LIST.find(q => q.id === id) || (id === OPENING.id ? OPENING : null);
+  // The stories about two people of their own: whoever plays them is one of the two. Not in LIST: neither is a job of the day.
+  const PAIR = [OPENING, NIGHT];
+  const NIGHT_AFTER = 3, dark = G => !!(G?.all || G?.count?.mo || G?.saga?.mo) || Object.entries(G?.count || {}).reduce((n, [id, k]) => n + (id === OPENING.id ? 0 : k), 0) >= NIGHT_AFTER;
+  const get = id => LIST.find(q => q.id === id) || PAIR.find(q => q.id === id) || null;
   // One part of a job in several parts, as if it were a job of its own; a job in one piece is itself.
   const at = (id, n = 0) => { const q = get(id); if (!q?.parts) return q; const k = Math.max(0, Math.min(q.parts.length - 1, n | 0)); return {...q, ...q.parts[k], ch: k}; };
   // A job with another face: how it looks to somebody who has been there and brought the truth home (G: journey.guild).
@@ -12163,8 +12180,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // What stays on the shelf of the hall afterwards: a word for it, by quest and answer.
   const KEEP = {vua: 'Hũ mứt dính nhớt', nhot: 'Cái lá đội đầu của Bé Nhớt', xe: 'Ổ khoá của cái thùng', kinh: 'Gói trà sen của Cụ Rùa', pho: 'Con ốc biển của ông gác đèn', vit: 'Cái chuông gọi vịt', nhen: 'Cuộn tơ ấm', cua: 'Hòn đá phẳng', lo: 'Cái gàu múc nước', tau: 'Mũ thuyền trưởng', lang: 'Củ khoai có dấu răng', nghe: 'Cái chổi quét lá', tuong: 'Cái chuông gác đêm', ham: 'Cuốn nhật ký', dao: 'Bức tranh biển', phu: 'Tàn tro của sổ nợ', guong: 'Mảnh gương tím', mo: 'Cái bánh quy của Đậu'};
   // The rules of a trip: which class runs it (engine.js asks).
-  const rulesOf = id => { const q = get(id); return !q ? globalThis.Dungeon : q.kind === 'hunt' ? globalThis.Hunt : q.kind === 'trek' ? globalThis.Trek : globalThis.Dungeon; };
-  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, OPENING, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
+  const rulesOf = (id, part = 0) => { const q = at(id, part); return !q ? globalThis.Dungeon : q.kind === 'hunt' ? globalThis.Hunt : q.kind === 'trek' ? globalThis.Trek : globalThis.Dungeon; };
+  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, OPENING, NIGHT, PAIR, dark, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
 })();
 
 </script>
@@ -16504,7 +16521,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // The same before the house stands (the first seconds of a part): what the bag of the story says about it.
   const empty = (land, bag) => { const H = HOUSES[land]; return !!H && H.bare !== undefined && holds(new Set(String(bag?.x || '').split(',')), H.bare); };
   // And nobody has a skill who has nothing in the hands, or who has not come to the guild yet (the opening): there is no Q at all then.
-  const unskilled = v => !!v && (bare(v) || !!globalThis.Quests?.get(v.quest)?.opening);
+  const unskilled = v => !!v && (bare(v) || !!v.chua || !!globalThis.Quests?.get(v.quest)?.opening);
   // The board of a house: floors, and what one walks round.
   function board(id, theme) {
     const H = HOUSES[id], b = new Places.Board();
@@ -18031,7 +18048,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   Saga.CLUES.mo = [
     {id: 'khongai', name: 'Xe không có ai lái', means: 'Ghế lái trống không, vô lăng tự quay. Có người đi xe này trước mình để lại một tờ giấy dặn.', where: 'Ghế lái'},
     {id: 'khoelai', name: 'Lên xe thì khoẻ lại', means: 'Người đang bệnh nặng lên xe này cũng đứng dậy đi được. Thứ ở dưới trạm không thích bắt người không chạy được.', where: 'Hỏi người trên xe'},
-    {id: 'muc', name: 'Gói hàng của Tú', means: 'Địa chỉ ghi “Quán Trọ Miệng Hầm”. Tú tìm hoài mà không ra.', where: 'Hỏi anh giao hàng'},
+    {id: 'muc', name: 'Gói hàng của Tú', means: 'Địa chỉ ghi “Quán Trọ Miệng Hầm”, là chỗ hai anh em đang ở. Phải đi qua cổng nên Tú tìm hoài mà không ra.', where: 'Hỏi anh giao hàng'},
     {id: 'traloi', name: 'Tiếng gọi ngoài sương', means: 'Ông đeo cà vạt trả lời ai đó ngoài xe, rồi chết trên cột điện.', where: 'Trên xe'},
     {id: 'goinho', name: 'Tiếng gọi không ai trả lời', means: 'Ai trên xe cũng vừa có người thân gọi mà không trả lời, rồi ngủ quên ngay sau đó.', where: 'Hỏi người trên xe'}
   ];
@@ -18046,10 +18063,10 @@ nav .story-btn:hover{filter:brightness(1.09)}
       a2: [['hanh', 'Mẹ chị mà lên gác không thấy chị thì mẹ lo lắm. Chị phải về cho sớm.']], b: [['toi', 'Chị ơi, tối nay có ai gọi chị không?'], ['hanh', 'Có, mẹ chị đứng dưới nhà gọi: “Hạnh ơi, xuống ăn cơm đi con!” Lúc đó chị bận quá nên không trả lời.']], b2: [['hanh', 'Mẹ chị ăn cơm sớm lắm. Tối nay chắc mẹ dọn sẵn chén của chị rồi ngồi chờ.']]},
     banam: {a: [['banam', 'Bà bán vé số ở bến xe. Ngồi dựa cột nghỉ chân, ngủ quên lúc nào không hay.', 'Ở quê bà hay dặn: ban đêm nghe ai kêu tên mình thì đừng có thưa.'], ['toi', 'Sao lại không được thưa vậy bà?'], ['banam', 'Thưa một tiếng là nó biết mình ở đâu. Hồi nhỏ má bà nói vậy.']],
       a2: [['banam', 'Lưng bà đau mấy năm nay, lên xe này tự nhiên hết đau. Hai anh em đói không, bà còn nửa ổ bánh mì đây.']], b: [['toi', 'Bà ơi, tối nay có ai gọi bà không?'], ['banam', 'Có, thằng cháu nội ra bến xe đón bà. Nó kêu “Nội ơi, về thôi”, mà bà buồn ngủ quá nên không thưa.']], b2: [['banam', 'Nó mới có mười tuổi. Đêm nào nó cũng chờ bà về rồi mới chịu đi ngủ.']]},
-    khoa: {a: [['khoa', 'Mình đang đi xe về quê để giỗ má. Ngủ quên một chút, dậy thì thành xe này.'], ['ut', 'Tụi em cũng đang về giỗ ba má. Quê anh ở đâu?'], ['khoa', 'Ở gần Cầu Số 9. Má mình mất hồi mình bảy tuổi, năm có trận lụt lớn.'], ['ut', 'Xe của ba má em người ta cũng tìm thấy ở Cầu Số 9.']],
+    khoa: {a: [['khoa', 'Mình đang đi xe về quê để giỗ má. Ngủ quên một chút, dậy thì thành xe này.'], ['ut', 'Tụi em cũng đang về cúng ba má, trễ mất mấy ngày rồi. Quê anh ở đâu?'], ['khoa', 'Ở gần Cầu Số 9. Má mình mất hồi mình bảy tuổi, năm có trận lụt lớn.'], ['ut', 'Xe của ba má em người ta cũng tìm thấy ở Cầu Số 9.']],
       a2: [['toi', 'Sao bạn đeo tai nghe hoài vậy? Dây có cắm vào đâu đâu.'], ['khoa', 'Mình sợ nghe tiếng người gọi ban đêm. Đeo vậy thì đỡ nghe.']],
       b: [['toi', 'Bạn ơi, tối nay có ai gọi bạn không?'], ['khoa', 'Có dì mình. Mình ra tới cổng rồi thì dì gọi theo, mình nghe mà không quay lại.', 'Hồi nhỏ có một đêm mình đứng gọi má hoài mà má không trả lời. Từ đó mình sợ nghe tiếng gọi.']], b2: [['khoa', 'Đêm đó mình gọi tới khan cổ. Mình chỉ muốn má về thôi.']]},
-    tu: {a: [['tu', 'Tui đang chạy giao hàng, tấp vô lề nghỉ một chút. Mở mắt ra thì mất xe máy, còn mỗi gói hàng này.'], ['toi', 'Gói gì vậy anh?'], ['tu', 'Khách chỉ dặn đừng làm đổ. Địa chỉ ghi “Quán Trọ Miệng Hầm”, tui chạy ba vòng mà không thấy quán nào tên đó.']], find: 'muc',
+    tu: {a: [['tu', 'Tui đang chạy giao hàng, tấp vô lề nghỉ một chút. Mở mắt ra thì mất xe máy, còn mỗi gói hàng này.'], ['toi', 'Gói gì vậy anh?'], ['tu', 'Khách chỉ dặn đừng làm đổ. Địa chỉ ghi “Quán Trọ Miệng Hầm”, tui chạy ba vòng mà không thấy quán nào tên đó.'], ['ut', 'Quán đó là chỗ tụi em ở mà! Phải đi qua cổng mới tới được, chạy xe máy thì không thấy đâu.'], ['tu', 'Vậy ra khỏi đây hai bạn dẫn tui đi với. Tui phải giao cho xong gói này.']], find: 'muc',
       a2: [['tu', 'Giao trễ là khách cho một sao. Kiểu này chắc trễ tới sáng.']], b: [['toi', 'Anh ơi, tối nay có ai gọi anh không?'], ['tu', 'Có một chị đứng bên đường kêu: “Em ơi, gói hàng của chị đâu rồi?” Tui tưởng chị kêu người khác nên chạy luôn.']], b2: [['tu', 'Nghĩ lại thì chắc chị đó là người đặt gói hàng này. Tui thấy có lỗi quá.']]},
     thanh: {a: [['thanh', 'Tôi làm bảo vệ hai mươi năm rồi. Gặp chuyện thì phải có một người chỉ huy, hãy để tôi làm người đó.'], ['toi', 'Vậy theo chú thì giờ mình nên làm gì?'], ['thanh', 'Ngồi yên, chờ tôi nghĩ.']],
       a2: [['thanh', 'Tôi đang nghĩ. Hỏi hoài sao mà nghĩ được.']], b2: [['thanh', 'Con gái tôi lấy chồng xa, lâu lâu mới về được một lần. Vậy mà tôi để nó đứng ngoài cổng.']]},
@@ -18127,7 +18144,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   function* TAU(t, h) {
     const d = t.d; yield* t.wait(0.8); d.e.emit('tautoa', t.me, -1); yield* t.wait(1); yield* t.lids(0, 1.6);
     yield* t.say('ke', 'Đêm khuya, có một chuyến tàu đang chạy về quê. Trong khoang hai giường nằm chỉ có hai anh em.'); yield* t.wait(0.4);
-    yield* talk(t, [['ut', 'Anh Hai ơi, còn mấy trạm nữa mới tới quê mình?'], ['anh', 'Còn bốn trạm. Khoảng năm giờ sáng là tới.'], ['ut', 'Ngày mai là giỗ ba má lần thứ mười hai rồi đó anh.'], ['anh', 'Ừ. Lúc ba má mất em mới có bốn tuổi.'],
+    yield* talk(t, [['ut', 'Anh Hai ơi, còn mấy trạm nữa mới tới quê mình?'], ['anh', 'Còn bốn trạm. Khoảng năm giờ sáng là tới.'], ['ut', 'Chờ cổng mở mất mấy ngày, giờ mới được về. Đám giỗ qua rồi, chắc bà con cũng về hết.'], ['anh', 'Trễ thì mình cúng trễ. Cô Mận cho nghỉ là may rồi.'], ['ut', 'Súng để lại Hội rồi, đi tay không em thấy thiếu thiếu.'], ['anh', 'Về quê thăm mộ ba má thì đem súng theo làm gì.'],
       ['ut', 'Hồi đó anh Hai nấu cơm khét hoài, mà em vẫn ăn hết.'], ['anh', 'Thôi, nằm nghỉ một chút đi Út. Sáng mai mình phải ra mộ sớm.']]);
     h.set('tau');
   }
@@ -18187,8 +18204,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
   const who = (t, k) => t.v.folk.find(f => f.kind === k), feel = (t, k, secs = 1.6) => t.emote(k, all(t).filter(f => f.kind !== 'men'), secs);
   function* DAY(t, h) {
     const d = t.d; rise(t, h); people(t, h); sit(t, h); d.e.emit('xechay', t.me, -1); yield* t.wake(1); yield* t.wait(0.3); t.emote('hoi', [body(t, lead(t))], 1.6); yield* t.wait(0.6);
-    yield* talk(t, lead(t) === 'anh' ? [['anh', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Út, dậy đi em. Em có sao không?'], ['ut', 'Em không sao. Mình đổi qua đi xe hồi nào vậy anh Hai?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.']]
-      : [['ut', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Anh Hai, dậy đi! Mình đang ở trên xe nào vậy anh?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.', 'Em ngồi sát vào anh, đừng đi đâu hết.']]);
+    yield* talk(t, lead(t) === 'anh' ? [['anh', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Út, dậy đi em. Em có sao không?'], ['ut', 'Em không sao. Mình đổi qua đi xe hồi nào vậy anh Hai?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.'], ['ut', 'Giống lần mình rơi qua Hội quá. Mà lần này không thấy nấm, chỉ có sương thôi.']]
+      : [['ut', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Anh Hai, dậy đi! Mình đang ở trên xe nào vậy anh?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.', 'Em ngồi sát vào anh, đừng đi đâu hết.'], ['ut', 'Giống lần mình rơi qua Hội quá. Mà lần này không thấy nấm, chỉ có sương thôi.']]);
     yield* t.wait(0.5); feel(t, 'hoi', 2); yield* t.wait(0.7); d.e.emit('xechay', t.me, -1);
     yield* talk(t, [['tu', 'Sao tui ở đây? Tui đang chạy xe máy đi giao hàng mà. Xe của tui đâu rồi?'], ['hanh', 'Tôi đang ngồi trong phòng của mình mà. Các người là ai vậy?'], ['cavat', 'Bác tài! Xe này đi đâu đây? Dừng lại cho tôi xuống!']]);
     // There is nobody to be shouted at.
@@ -18827,7 +18844,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   );
   Object.assign(DOCS, {
     giayvay: {k: 'may', name: 'Giấy vay của Phủ Bá Hộ', t: 'GIẤY VAY', l: ['Cho vay:     hai chỗ về nhà', 'Người vay:   …………………', 'Trả bằng:    công việc', 'Thời hạn:    tới khi trả hết', '', 'Ký tên là về được ngay.', '', 'người vay trả không hết', 'thì con cháu trả tiếp'], note: ['Giấy vay của Phủ Bá Hộ. Chỗ “trả bao nhiêu” thì không thấy ghi.', 'Dòng cuối viết rất nhỏ: người vay trả không hết thì con cháu trả tiếp.']},
-    giayhoi: {k: 'may', name: 'Bảng tin ở chợ', t: 'CÁC HỘI Ở BẾN', l: ['Luật Thư Các: chép luật, ghi sổ xe', 'Trấn Môn Đường: giữ cổng, gác đêm', 'Sương Thương Hội: mua bán tiếng gọi', 'Phủ Bá Hộ: cho vay', 'Hội Thợ Săn: (hết mực, viết sau)'], note: ['Bảng tin ghi tên các hội ở bến, hội nào làm việc gì.', 'Hội Thợ Săn thì chỉ ghi “hết mực, viết sau”. Vậy là họ chưa kịp ghi họ làm gì.']}
+    giayhoi: {k: 'may', name: 'Bảng tin ở chợ', t: 'CÁC HỘI Ở BẾN', l: ['Luật Thư Các: chép luật, ghi sổ xe', 'Trấn Môn Đường: giữ cổng, gác đêm', 'Sương Thương Hội: mua bán tiếng gọi', 'Phủ Bá Hộ: cho vay', 'Hội Thợ Săn: (hết mực, viết sau)'], note: ['Bảng tin ghi tên các hội ở bến, hội nào làm việc gì.', 'Hội của mình thì chỉ ghi “hết mực, viết sau”. Cô Mận chưa kịp ghi gì hết.']}
   });
 
   // ==== Who calls whom from the other side =============================================================
@@ -18908,7 +18925,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   function* HET(t, h) {
     const d = t.d, q = h.pt('cau', 0.8, 3); t.goal(''); yield* t.wait(1.3); yield* t.say('ut', 'Năm ngọn đèn tắt hết rồi. Không có ngọn nào gọi tụi mình hả anh Hai?'); t.emote('im', undefined, 1.6); yield* t.wait(0.9);
     yield* talk(t, [['anh', 'Nhà mình chỉ có hai anh em, mà hai đứa đều ở đây rồi. Ở nhà đâu còn ai để gọi.'], ['tu', 'Cũng không ai gọi tui. Chị khách không biết còn chờ gói hàng này không nữa.']]);
-    const f = person(t, h, 'cau', 'chepluat', 0.8, 3, {name: 'Cô Ký Lục', fade: 0, a: 0}); yield* t.walk(f, q.x + 90, q.y + 10, 130); yield* talk(t, [['kyluc', 'Chuyến 41 về được năm người. Còn ba người thì phải xin đi nhờ cổng của một hội.', 'Hai em vào chợ hỏi thử đi. Ai đưa giấy cho ký thì nhớ đọc cho hết rồi mới ký.'], ['tu', 'Vậy tui vào chợ trước, hỏi luôn đường tới Quán Trọ Miệng Hầm.']]);
+    const f = person(t, h, 'cau', 'chepluat', 0.8, 3, {name: 'Cô Ký Lục', fade: 0, a: 0}); yield* t.walk(f, q.x + 90, q.y + 10, 130); yield* talk(t, [['kyluc', 'Chuyến 41 về được năm người. Còn ba người thì phải xin đi nhờ cổng của một hội.', 'Hai em vào chợ hỏi thử đi. Ai đưa giấy cho ký thì nhớ đọc cho hết rồi mới ký.'], ['tu', 'Hai bạn ở Quán Trọ Miệng Hầm mà. Hội đó cũng có cổng ở đây phải không?'], ['kyluc', 'Cổng của Hội Thợ Săn ở cuối cầu tàu, mà đóng ba ngày nay rồi. Vào chợ hỏi hội khác đi.'], ['tu', 'Vậy tui vào chợ hỏi trước.']]);
     h.set('ve5'); people(t, h);
   }
 
@@ -18916,8 +18933,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // before: while their people are still being called. again: when the matter is settled. last: when the two have a guild.
   const HOIDAP = {
     gac: {before: [['gac', 'Đứng lại. Trấn Môn Đường chỉ mở cổng cho người không còn ai gọi. Hai đứa ra cầu tàu coi trước đi.']], again: [['gac', 'Tôi nói rồi, người đã thưa thì tôi không cho qua cổng.']], last: [['gac', 'Lần sau có đèn sáng mà không ai ra, tôi sẽ mở cửa cho hai đứa đi. Còn tôi thì vẫn đứng đây gác.']]},
-    laibuon: {before: [['laibuon', 'Mời hai cô cậu xem hàng. Mỗi hũ là một tiếng gọi vớt ở dưới sương lên, giọng càng cũ càng đắt.']], again: [['laibuon', 'Lời nhắn đó tôi vẫn mua. Khi nào đổi ý thì hai cô cậu cứ tới đây.']], last: [['laibuon', 'Vào Hội Thợ Săn rồi thì ghé tôi thường xuyên. Mấy người đó hay đem về nhiều tiếng gọi lạ lắm.']]},
-    xam: {before: [['xam', 'Phủ Bá Hộ cho vay đủ thứ. Hai người chưa cần thì tôi chờ.']], again: [['xam', 'Giấy vẫn để đây. Khi nào túng quá thì hai người sẽ tự quay lại thôi.']], last: [['xam', 'Hội Thợ Săn à? Tên hai người tôi ghi nhớ rồi.']]}
+    laibuon: {before: [['laibuon', 'Mời hai cô cậu xem hàng. Mỗi hũ là một tiếng gọi vớt ở dưới sương lên, giọng càng cũ càng đắt.']], again: [['laibuon', 'Lời nhắn đó tôi vẫn mua. Khi nào đổi ý thì hai cô cậu cứ tới đây.']], last: [['laibuon', 'Hai cô cậu là người của Hội Thợ Săn thì ghé tôi thường xuyên. Mấy người bên đó hay đem về nhiều tiếng gọi lạ lắm.']]},
+    xam: {before: [['xam', 'Phủ Bá Hộ cho vay đủ thứ. Hai người chưa cần thì tôi chờ.']], again: [['xam', 'Giấy vẫn để đây. Khi nào túng quá thì hai người sẽ tự quay lại thôi.']], last: [['xam', 'Người của Hội Thợ Săn à? Tên hai người tôi ghi nhớ rồi.']]}
   };
   const SAP = (k, main) => function* (t, h) { const Q = HOIDAP[k]; if (!h.has('ve5')) yield* talk(t, Q.before); else if (h.has('vaoso')) yield* talk(t, Q.last); else if (h.has('w_' + k)) yield* talk(t, Q.again); else { yield* main(t, h); h.set('w_' + k); } };
   function* GAC(t, h) {
@@ -18962,24 +18979,20 @@ nav .story-btn:hover{filter:brightness(1.09)}
     yield* t.say('tiengden', 'Cảm ơn em đã nói cho tôi biết. Vậy là tôi khỏi phải chờ cửa nữa.'); d.e.emit('yen', p, -1); yield* t.wait(1.2); h.clear('goi6'); h.set('daptra'); yield* t.wait(0.9); yield* t.say('ke', 'Ngọn đèn tắt. Lần này không có cái bóng nào hiện ra nữa.');
   }
 
-  // What the two are called: the one who plays by the name they gave, the other by what they are at home.
-  const TEN = t => { const A = one(t, 'anh'), U = one(t, 'ut'), two = pair(t); return lead(t) === 'anh' ? [['anh', two ? `Dạ, em tên ${Tale.called(A)}. Em gái em tên ${Tale.called(U)}.` : `Dạ, em tên ${Tale.called(A)}. Còn đây là em gái em.`]] : [['ut', two ? `Dạ, em tên ${Tale.called(U)}. Anh của em tên ${Tale.called(A)}.` : `Dạ, em tên ${Tale.called(U)}. Còn đây là anh của em.`]]; };
-
   // ==== 5 · The guild that goes =========================================================================
   function* MAN(t, h) {
     const d = t.d, g = h.pt('cau', 12.6, 1.4); t.goal(''); yield* t.wait(0.9); h.set('mocong'); d.e.emit('mocua', g, -1); t.v.look = {x: g.x, y: g.y}; t.emote('giat', undefined, 1.3); yield* t.wait(1); yield* t.say('ban', 'Cái cổng ở cuối cầu sáng lên rồi. Có người đi ra kìa!'); const f = who(t, 'man') || person(t, h, 'cau', 'man', 12.6, 1.5, {name: 'Cô Mận', fade: 0}); const q = h.pt('cau', 11.6, 2.3); yield* t.walk(f, q.x, q.y, 100); f.a = Math.PI; t.v.look = null;
-    yield* talk(t, [['man', 'Tôi là Mận, giữ sổ của Hội Thợ Săn. Ba ngày nay hết mực, không ghi được ai ra ai vào nên tôi đóng cổng.', 'Nãy giờ tôi nghe có người trả lời ngọn đèn thứ sáu nên mở cổng ra coi. Là ai vậy?'], ['toi', 'Dạ, tụi em.']]);
+    yield* talk(t, [['man', 'Sao hai bạn lại ra tới Bến Tàn Canh? Tôi cho nghỉ về quê mà.'], ['toi', 'Tụi em ngủ quên trên tàu, dậy thì thấy mình ngồi trên chuyến xe đó. Sao cổng của Hội đóng vậy chị?'], ['man', 'Ba ngày nay hết mực, không ghi được ai ra ai vào nên tôi phải đóng.', 'Nãy tôi nghe có người trả lời ngọn đèn thứ sáu nên mới mở ra coi.']]);
     const door = [0.8, 3], gc = person(t, h, 'cau', 'gaccong', ...door, {name: 'Người Gác Cổng', fade: 0, a: 0}), kl = person(t, h, 'cau', 'chepluat', 0.6, 3.5, {name: 'Cô Ký Lục', fade: 0, a: 0}); for (const o of t.v.folk.filter(o => o.kind === 'tu')) t.gone(o); const tu = person(t, h, 'cau', 'tu', 0.7, 2.6, {name: 'Tú', fade: 0, a: 0});
     for (const [o, x, y] of [[gc, 7.2, 3], [kl, 5.9, 2.7], [tu, 8.7, 2.8]]) { const e = h.pt('cau', x, y); o.to = {x: e.x, y: e.y}; o.pace = 260; } yield* t.wait(1.9);
     yield* talk(t, [['gac', 'Cô Mận, hai đứa này một đêm mà thưa mấy lần liền. Thứ trong sương sẽ theo tụi nó về đây.'], ['man', 'Thứ nào? Cô Oanh tan ca rồi, còn ngọn đèn này thì vừa tắt.']]); t.emote('im', gc, 1.6); yield* t.wait(0.8);
-    yield* talk(t, [['man', 'Trên bàn tôi có một tờ giấy treo chín đêm rồi: “Giường số 09, có đứa nhỏ kêu.”', 'Tờ đó do một cô đắp mền hồng nhờ tôi ghi, mà tới giờ chưa ai nhận.', 'Hai bạn chưa vào Hội mà đã làm xong việc của Hội.']]);
-    yield* talk(t, [['tu', 'Khoan đã, giọng này tui nhớ! Chị là người đứng bên đường kêu tui phải không?'], ['man', 'Đúng rồi. Cậu đang giữ hũ mực của tôi, mà tôi kêu thì cậu chạy luôn.'], ['tu', 'Tui xin lỗi, tui tưởng chị kêu người khác. Mực còn nguyên, không đổ giọt nào hết!'], ['man', 'Còn nguyên thật. Vậy là cậu trả lời tôi rồi, về nhà được rồi đó.'], ['tu', 'Chị nhớ chấm cho tui năm sao. Hai bạn ở lại mạnh giỏi, tui về trước!']]);
+    yield* talk(t, [['man', 'Trên bàn tôi có một tờ giấy treo chín đêm rồi: “Giường số 09, có đứa nhỏ kêu.”', 'Tờ đó do một cô đắp mền hồng nhờ tôi ghi, mà tới giờ chưa ai nhận.', 'Hai bạn nghỉ phép mà vẫn làm xong một việc của Hội.']]);
+    yield* talk(t, [['tu', 'Khoan đã, giọng này tui nhớ! Chị là người đứng bên đường kêu tui phải không?'], ['man', 'Đúng rồi. Cậu đang giữ hũ mực của tôi, mà tôi kêu thì cậu chạy luôn.'], ['tu', 'Tui xin lỗi, tui tưởng chị kêu người khác. Mực còn nguyên, không đổ giọt nào hết!'], ['man', 'Còn nguyên thật. Vậy là cậu trả lời tôi rồi, về nhà được rồi đó.'], ['tu', 'Chị nhớ chấm cho tui năm sao. Hai bạn mạnh giỏi, tui về trước!']]);
     tu.act = 'vui'; yield* t.wait(0.7); tu.act = 'dung'; yield* t.walk(tu, g.x, g.y + 6, 200); t.gone(tu, true); h.set('ve_tu'); d.e.emit('yen', g, -1); yield* t.wait(0.8);
-    const k = yield* t.ask('man', 'Có mực rồi thì tôi ghi tên được. Hai bạn muốn vào Hội Thợ Săn không?', ['“Dạ muốn.”', '“Vào Hội thì phải làm gì vậy chị?”']);
-    yield* talk(t, [...(k ? [] : [['man', 'Vậy nghe tôi nói luật của Hội trước đã.']]), ['man', 'Mấy hội kia dặn đừng thưa. Hội Thợ Săn thì có người gọi là đi.', 'Sáng nào tôi cũng đọc việc. Mỗi việc là một tiếng gọi chưa có ai trả lời.', 'Việc cấp B đi cổng xanh lá, một người đi cũng được. Cấp A đi cổng xanh dương, phải đủ hai người.', 'Cấp S đi cổng đỏ, phải đủ bốn người. Còn cổng tím thì tôi cũng không biết trước bên trong có gì.'], ['anh', 'Tụi em đang về quê giỗ ba má. Vào Hội rồi thì có về quê được không chị?'], ['man', 'Được. Cổng này đi về hai bên, hôm nào muốn đi thì nói tôi ghi sổ.', 'Hai bạn tên gì?'], ...TEN(t), ['ut', 'Còn ở nhà thì kêu tụi em là Hai với Út.'], ['man', 'Tôi ghi tên là để còn kêu người ta về. Ở nhà kêu sao thì tôi ghi vậy.']]);
+    yield* talk(t, [['man', 'Có mực rồi, để tôi ghi tên hai bạn vào việc này.']]);
     d.e.emit('giay', f, -1); yield* t.wait(0.7); yield* t.look('somo', 'man', 'Xong rồi. Trang bên phải là của hai bạn, trang bên trái là của mười hai năm trước.'); t.emote('giat', undefined, 1.5); yield* talk(t, [['ut', 'Anh Hai nhìn trang bên trái đi! Đây là chữ của má, giống y dòng thứ năm trên bảng nội quy!'], ['anh', '“Cầu Số 9. Có đứa nhỏ kêu. Hai người đi.”']]); t.emote('im', undefined, 1.4); yield* t.wait(1);
     yield* talk(t, [['man', 'Hai người đó là ba má của hai bạn sao? Hồi đó tôi chưa giữ sổ, chỉ biết họ là thợ săn của Hội.'], ['anh', 'Mộ ở quê chỉ chôn hai bộ đồ thôi. Người ta vớt được chiếc xe mà không thấy ba má đâu.'], ['man', 'Việc nào làm xong thì có dấu. Ô của họ vẫn còn trống, vậy là việc đó chưa xong.'], ['ut', 'Có lẽ ba má vẫn còn đang đi đâu đó trong sương.']]); t.find('cau9'); yield* t.wait(0.8);
-    yield* talk(t, [['anh', 'Út, mình vào Hội đi. Việc của ba má thì để hai anh em mình làm cho xong.'], ['ut', 'Dạ.']]); yield* t.wait(0.9);
+    yield* talk(t, [['anh', 'Út, mình ở lại Hội đi. Việc của ba má thì để hai anh em mình làm cho xong.'], ['ut', 'Dạ. Vậy mai mình xin chị Mận coi lại cuốn sổ cũ.']]); yield* t.wait(0.9);
     // The law of the wharf again: the fog is gone. She takes the two along, and in the hall they are handed over (app.js: welcome).
     { const q = t.beside(t.me, f, 40, 2); yield* t.walk(f, q.x, q.y, 130); f.a = Math.atan2(t.me.y - f.y, t.me.x - f.x); } yield* t.say('man', 'Sương tan rồi thì ở bến không được cầm súng nữa. Hai cây đó đưa tôi đem về Hội trước.'); d.e.emit('nhatdo', f, -1, 'sung'); h.clear('laysung'); yield* t.wait(0.5); yield* t.say('anh', 'Dạ, chị giữ giùm tụi em.'); yield* t.say('man', 'Vậy tôi về thắp đèn trước. Qua cổng thì hai bạn nắm tay nhau cho khỏi lạc.'); yield* t.walk(f, g.x, g.y + 6, 110); t.gone(f, true); yield* t.wait(0.5); h.set('vaoso'); people(t, h);
   }
@@ -18988,16 +19001,16 @@ nav .story-btn:hover{filter:brightness(1.09)}
   }
   function QUATCONG(t) {
     t.earn('Đưa bé Đậu ra khỏi Dạ Vọng Y Viện', 10); t.earn('Trả lời ngọn đèn thứ sáu', 10);
-    t.close('Hai anh em bước qua cổng, tới Quán Trọ Miệng Hầm. Trong sổ của Cô Mận có thêm hai cái tên: Hai với Út. Ở trang bên trái, dòng “Cầu Số 9” vẫn chưa có dấu xong.', t.bag.im ? 'cho' : 'that', true);
+    t.close('Hai anh em bước qua cổng, về lại Quán Trọ Miệng Hầm. Trong sổ của Cô Mận, dòng “Cầu Số 9” vẫn chưa có dấu xong.', t.bag.im ? 'cho' : 'that', true);
   }
 
   // ==== What people say while one walks about ===========================================================
   const NOI = {
-    men: h => h.has('vaoso') ? [['men', 'Hai em vào Hội Thợ Săn rồi hả? Trên xe mà có ai bị bỏ lại thì tôi ra nhắn cho hai em liền.']] : h.has('ve5') ? [['men', 'Đậu về được nhà rồi, vậy là tôi yên tâm. Tối nay tới trạm thì tôi cũng xuống.', 'Có người đứng ngoài cửa kêu tên tôi, tôi phải biết đó là ai mới được.']] : [['men', 'Tôi ngồi đây thôi. Hai em ra cầu tàu coi giùm con bé Đậu, trễ là đèn tắt đó.']],
+    men: h => h.has('vaoso') ? [['men', 'Hai em là người của Hội Thợ Săn hả? Trên xe mà có ai bị bỏ lại thì tôi ra nhắn cho hai em liền.']] : h.has('ve5') ? [['men', 'Đậu về được nhà rồi, vậy là tôi yên tâm. Tối nay tới trạm thì tôi cũng xuống.', 'Có người đứng ngoài cửa kêu tên tôi, tôi phải biết đó là ai mới được.']] : [['men', 'Tôi ngồi đây thôi. Hai em ra cầu tàu coi giùm con bé Đậu, trễ là đèn tắt đó.']],
     hkb: h => h.has('ve5') ? [['hkb', 'Mấy người đi xuống đó rồi về được thật. Tối nay chân tôi còn đi được thì tôi cũng xuống.']] : [['hkb', 'Tụi tôi ngồi trên xe nên không được gọi lại. Tối nay phải đi thêm một vòng nữa rồi.']],
     kyluc: h => h.has('vaoso') ? [['kyluc', 'Tờ giấy che dòng thứ năm là do Luật Thư Các dán. Tôi sẽ cho người xuống gỡ ra.']] : h.has('ve5') ? [['kyluc', 'Chuyến 41 lên xe mười ba người, giờ chỉ còn mười hai. Người thứ mười ba chắc cũng có người nhà đang chờ.']] : [['kyluc', 'Đèn ngoài cầu tàu chỉ sáng tới lúc mặt trời lên. Hai em ra giúp mọi người đi.']],
-    dichao: h => h.has('vaoso') ? [['dichao', 'Ăn chén cháo rồi đi con. Qua bên Quán Trọ thì có Bà Hai nấu, dì khỏi lo.']] : h.has('ve5') ? [['dichao', 'Quán Trọ Miệng Hầm hả? Cô Mận bên đó hay ra đây ăn cháo, mà ba bữa nay không thấy.', 'Cổng của Hội Thợ Săn ở cuối cầu tàu. Hết mực ghi sổ nên cô ấy đóng cổng rồi.']] : [['dichao', 'Người mới tới thì dì không lấy tiền. Ăn chén cháo cho ấm bụng đã, hai đứa.']],
-    benbo: h => h.has('vaoso') ? [['benbo', 'Nãy tôi trốn dưới gầm sạp mà vẫn nghe hai bạn trả lời cô ấy. Tôi cũng muốn vào Hội quá.']] : [['benbo', 'Tôi ở đây hai năm rồi. Đêm nào cũng có xe về, có đêm xe về mà không còn người nào.']],
+    dichao: h => h.has('vaoso') ? [['dichao', 'Ăn chén cháo rồi hãy về. Về bên Quán Trọ thì có Bà Hai nấu, dì khỏi lo.']] : h.has('ve5') ? [['dichao', 'Hai đứa ở Quán Trọ Miệng Hầm hả? Cô Mận bên đó hay ra đây ăn cháo, mà ba bữa nay không thấy.', 'Cổng của Hội Thợ Săn ở cuối cầu tàu. Hết mực ghi sổ nên cô ấy đóng cổng rồi.']] : [['dichao', 'Người mới tới thì dì không lấy tiền. Ăn chén cháo cho ấm bụng đã, hai đứa.']],
+    benbo: h => h.has('vaoso') ? [['benbo', 'Nãy tôi trốn dưới gầm sạp mà vẫn nghe hai bạn trả lời cô ấy. Tôi cũng muốn vào Hội của hai bạn.']] : [['benbo', 'Tôi ở đây hai năm rồi. Đêm nào cũng có xe về, có đêm xe về mà không còn người nào.']],
     bengia: h => h.has('vaoso') ? [['bengia', 'Hồi xưa Hội Thợ Săn đông lắm. Họ nghe tiếng gọi là đi, nên người về ít dần.']] : [['bengia', 'Hội nào ở đây cũng dặn đừng thưa. Chỉ có Hội Thợ Săn là làm ngược lại thôi.']],
     tu: () => [['tu', 'Dì Ba chỉ rồi, Quán Trọ Miệng Hầm nằm sau cái cổng cuối cầu. Mà cổng đóng, tui chờ ở đây thôi.']],
     khoa: () => [['khoa', 'Mình nghe thấy nhiều giọng quá mà không dám chắc giọng nào là của dì.']], hanh: () => [['hanh', 'Lần này thì mẹ gọi là chị thưa liền. Hai em nghe giùm chị coi mẹ ở đèn nào.']], dau: () => [['dau', 'Má con có gọi con không? Con đi lạc lâu quá, chắc má giận con rồi.']], thanh: () => [['thanh', 'Tôi đứng đây chờ. Con tôi mà gọi thì hai đứa báo tôi liền, đừng để nó chờ.']], banam: () => [['banam', 'Tai bà lãng rồi. Hai đứa nghe thử coi có tiếng thằng cháu của bà không.']]
@@ -19023,16 +19036,16 @@ nav .story-btn:hover{filter:brightness(1.09)}
       cau: {name: 'Cầu Tàu', w: 14, h: 6, look: 'bencau', things: [
         ...[1, 2, 3, 4, 5].flatMap(n => [['dencau', ...LAMP(n), {so: n, id: 'den' + n, if: 'toiben goi' + n, act: 'Nghe tiếng gọi', run: NGHE(n), at: [LAMP(n)[0] + 0.2, 1.5]}], ['dencau', ...LAMP(n), {so: n, if: '!goi' + n}]]), ['dencau', ...LAMP(6), {so: 6, id: 'den6', if: 'goi6 vong6', act: 'Nghe tiếng gọi', run: TRALOI, at: [LAMP(6)[0] + 0.2, 1.5]}], ['dencau', ...LAMP(6), {so: 6, if: '!goi6'}], ['dencau', ...LAMP(6), {so: 6, if: 'goi6 !vong6'}],
         ...HOME.map(k => speak(k, KIND(k), ...CAU[k], 'Nói chuyện với ' + ({khoa: 'Khoa', hanh: 'chị Hạnh', dau: 'Đậu', thanh: 'chú Thành', banam: 'Bà Năm'})[k], k, {if: 'toiben !ve_' + k})),
-        ['congve', 11.6, 0.4, {id: 'cong0', if: '!mocong', at: [12.6, 1.8], act: 'Xem cánh cổng', pop: 'Trên cổng ghi “Hội Thợ Săn”. Bên trong tối thui, gõ hoài mà không ai mở.'}], ['congve', 11.6, 0.4, {if: 'mocong !vaoso'}], ['congve', 11.6, 0.4, {id: 'cong', if: 'vaoso', at: [12.6, 1.8], act: 'Bước qua cổng', run: RA}],
+        ['congve', 11.6, 0.4, {id: 'cong0', if: '!mocong', at: [12.6, 1.8], act: 'Xem cánh cổng', pop: 'Cổng của Hội mình đây rồi. Mà bên trong tối thui, gõ hoài không ai mở.'}], ['congve', 11.6, 0.4, {if: 'mocong !vaoso'}], ['congve', 11.6, 0.4, {id: 'cong', if: 'vaoso', at: [12.6, 1.8], act: 'Bước qua cổng', run: RA}],
         ['kien2', 12.2, 4.6, {}], ['kien0', 11.3, 4.8, {}], ['denlong', 0.5, 5.5, {}], ['denlong', 13.5, 5.5, {}]
       ]}
     },
     doors: [['dcho', 'benxe', 3.4, 'cho', 3.6, 'e', {}], ['dcau', 'cho', 3.6, 'cau', 3, 'e', {}]],
     plan: {benxe: [0, 1, 15, 6], cho: [16, 0.5, 16, 7], cau: [33, 1, 14, 6]},
     path: ['den1:ve_khoa', 'den2:ve_hanh', 'den3:ve_dau', 'den4:ve_thanh', 'den5:ve_banam', '@cau:ve5', 'sapgac:w_gac', 'sapsuong:w_laibuon', 'sapvay:w_xam', '@cau:vong6', 'den6:daptra', '@cau:vaoso', 'cong:het'],
-    goal: h => !h.has('toiben') ? null : h.has('vaoso') ? ['Bước qua cổng của Hội Thợ Săn', 'Cô Mận đã ghi tên hai anh em vào sổ và về thắp đèn trước.']
+    goal: h => !h.has('toiben') ? null : h.has('vaoso') ? ['Bước qua cổng của Hội Thợ Săn', 'Cô Mận đã mở cổng lại và về thắp đèn trước.']
       : h.has('vong6') ? ['Trả lời ngọn đèn thứ sáu', 'Có một cô gọi cả đêm mà không ai thưa. Sương lên là vì vậy.'] : h.has('den6') ? ['Ra cầu tàu coi ngọn đèn thứ sáu', 'Người trong chợ đóng cửa trốn hết. Không ai ra thì cô ấy cứ gọi hoài.']
-      : h.has('ve5') ? ['Vào chợ xin đi nhờ cổng của một hội', 'Không có ai gọi hai anh em mình. Muốn về thì phải nhờ một hội cho đi qua cổng.'] : ['Nghe giùm mấy ngọn đèn ngoài cầu tàu', 'Mỗi ngọn đèn là một người nhà đang gọi. Phải nghe đúng tiếng của mình thì mới về nhà được.'],
+      : h.has('ve5') ? ['Vào chợ xin đi nhờ cổng của một hội', 'Cổng của Hội Thợ Săn đang đóng. Muốn về thì phải nhờ một hội khác cho đi qua cổng.'] : ['Nghe giùm mấy ngọn đèn ngoài cầu tàu', 'Mỗi ngọn đèn là một người nhà đang gọi. Phải nghe đúng tiếng của mình thì mới về nhà được.'],
     scenes: [{id: 'het5', in: 'cau', if: HOME.map(k => 've_' + k).join(' '), run: HET}, {id: 'den6', in: 'cho', if: 've5 w_gac w_laibuon w_xam', run: DEN6}, {id: 'cau6', in: 'cau', if: 'den6', run: CAU6}, {id: 'man', in: 'cau', if: 'daptra', run: MAN}]
   });
 
@@ -19045,36 +19058,193 @@ nav .story-btn:hover{filter:brightness(1.09)}
     yield* h.run(); yield* t.wait(0.6); QUATCONG(t); d.finish('thang');
   };
 
-  // ==== 6 · In the hall (app.js: welcome) ================================================================
-  // The inn itself, no trip and no dungeon: the two come out of the gate with nothing in their hands. Newcomers only come out of a night like
-  // that one, and few of them do. The guns their father made lie on Cô Mận's desk. Whoever stands in the book of the guild and takes a weapon in
-  // the hand feels what the hand before knew: this is where the skill (Q) begins, for them as for every hero one may choose later.
+})();
+
+</script>
+<script>
+// Hội Thợ Săn: "Rơi Sang Thế Giới Khác", the opening of the game. A brother (red) and a sister (green) fall asleep on an ordinary night
+// bus, the bus has an accident, and they wake up in a clearing of giant mushrooms in broad daylight. Cụ Rùa finds them, lends them two old
+// guns, and an easy dungeon (rank B) is the way to the guild. Light and short: nobody is hurt, nothing has to be puzzled out. The dark story
+// of the same two comes later, for whoever wants it (bus.js). What is true: prototypes/hoi-tho-san/truyen/roi-sang-the-gioi-khac.md.
+// The rules of a place one searches: explore.js. How it looks: arrive-art.js.
+(() => {
+  'use strict';
+  const S = Tale.SCRIPTS, {KINDS} = Explore, {lead, hero, talk, begin, person, pair, one} = Opening, KID = {anh: 'red', ut: 'green'};
+  Object.assign(Tale.WHO, {taixe: {name: 'Bác Tài Xế', pic: ['f', 'bactai'], color: '#ffe0a0'}});
+  Saga.CLUES.roi = [];
+  for (const [w, h, l] of [[2, 1, 'namto ruongsung'], [1, 1, 'namnho']]) for (const k of l.split(' ')) KINDS[k] = {w, h};
+  KINDS.miengda = {wall: true};
+
+  // ==== The rooms: the bus, and the clearing on the other side ============================================
+  const seat = (x, y) => [['ghexe', x, y, {}], ['ghexetruoc', x + 0.5, y + 1, {}]], free = (x, y, o = {}) => [['ghexe2', x, y, o], ['ghexetruoc', x, y, {}]];
+  // Everybody else on the bus is awake: only the two of them sleep when it happens.
+  const SEATS = {hkc: [1, 0], khacha: [3, 0], hkb: [1, 4], hka: [3, 4], bacu: [5, 4], hkd: [9, 4], khache: [11, 4]};
+  const TALK = {
+    hkb: {act: 'Hỏi ông đội mũ nồi', pop: 'Ông ngồi xe này hoài mà. Đường khúc này xóc lắm, ngủ không được đâu.'}, bacu: {act: 'Hỏi bà cụ đan len', pop: 'Bà đan cho đứa cháu cái khăn. Tới nơi chắc là vừa xong.'},
+    hkd: {act: 'Hỏi cô áo vàng', pop: 'Còn sáu tiếng nữa mới tới bến. Hai em mệt thì ngủ đi, tới nơi cô gọi cho.'}
+  };
+  const SIT = {ut: [7.6, 1], anh: [9.7, 1]};
+  const people = Object.entries(SEATS).flatMap(([k, [x, y]]) => [...seat(x, y), ...(TALK[k] ? [['nguoi', x + 0.5, y + 1, {id: 'n' + k, at: [x + 0.5, 3.72], ...TALK[k]}]] : [])]);
+
+  Explore.house('xedem', {
+    name: 'Rơi Sang Thế Giới Khác', start: 'xe', bed: {room: 'xe', x: 8, y: 2.4}, bare: '!cosung',
+    rooms: {
+      xe: {name: 'Xe Khách Đêm', w: 16, h: 5, look: 'xedem', things: [
+        ['canhdem', 0, 0, {}], ['kinhdem', 16, 2.6, {}], ...[2, 6, 10].map(x => ['tayvin', x, -1.5, {}]), ...[2.55, 6.55, 10.6].map(x => ['cotvin', x, 1.12, {}]), ['giovai', 4.75, 4.7, {}], ...[3.4, 7.4, 11].map(x => ['denam', x, -1.62, {}]), ...people,
+        ...free(...SIT.ut, {id: 'choUt', at: [7.6, 1.9], act: 'Ngồi xuống chợp mắt', run: NGU}), ...free(...SIT.anh, {id: 'choHai', at: [9.7, 1.9], act: 'Ngồi xuống chợp mắt', run: NGU}), ['voilai', 15.2, 3, {id: 'taixe', at: [13.6, 3], act: 'Hỏi bác tài', d: {say: [['toi', 'Bác ơi, mấy giờ thì xe tới nơi?'], ['taixe', 'Khoảng năm giờ sáng. Con về ghế ngủ đi, đứng đây xe thắng là té đó.']], again: 'Bác tài đang nhìn đường. Đừng làm phiền bác.'}}], ...free(14.4, 3),
+        ['cuadem', 13, 0, {id: 'cua', at: [13, 0.5], act: 'Xem cửa xe', pop: 'Cửa đóng rồi. Ngoài kia là ruộng, lâu lâu mới có một căn nhà còn sáng đèn.'}],
+        ['balo', 8.62, 1.5, {id: 'balo', at: [8.64, 2.1], act: 'Mở ba lô', pop: 'Áo mặc sáng mai, bánh in với nhang để cúng ba má. Đủ hết rồi.'}], ['hoa', 8.64, 0.42, {id: 'hoa', at: [8.64, 1.2], act: 'Xem bó hoa', pop: 'Hoa cúc trắng. Mai đem ra mộ ba má.'}],
+        ...[3, 5].map((x, k) => ['khungkinh', x, 0, {id: 'kinh' + k, act: 'Nhìn ra ngoài', pop: ['Trăng tròn quá. Chỉ có một cái thôi, vậy mà sáng hết cả ruộng.', 'Có ngọn đèn đứng giữa ruộng. Chắc người ta đi soi ếch.'][k]}])
+      ]},
+      bai: {name: 'Bãi Nấm Khổng Lồ', w: 15, h: 8, look: 'bainam', things: [
+        ['miengda', 11.5, 0, {id: 'ham', at: [11.5, 0.7], if: 'gaprua !cosung', act: 'Nhìn xuống hầm', pop: 'Dưới đó có tiếng gì kêu lẹp bẹp. Phải lấy súng trước đã.'}], ['miengda', 11.5, 0, {id: 'ham0', at: [11.5, 0.7], if: '!gaprua', act: 'Nhìn xuống hầm', run: function* (t, h, by) { t.pop(by, 'Hầm có đốt đèn. Vậy là ở đây có người!'); h.set('thayham'); }}],
+        ['miengda', 11.5, 0, {id: 'ham1', at: [11.5, 0.7], if: 'cosung', act: 'Đi vào hầm', run: XUONG}],
+        ['ruongsung', 13, 0.5, {id: 'ruong0', if: '!gaprua', act: 'Xem cái thùng', pop: 'Thùng gỗ đóng dấu “HỘI THỢ SĂN”. Của người ta, mình đừng đụng vào.'}], ['ruongsung', 13, 0.5, {id: 'ruong', if: 'gaprua !cosung', act: 'Lấy súng', run: SUNG}], ['ruongsung', 13, 0.5, {id: 'ruong2', if: 'cosung', mo: 1}],
+        ['namto', 1.2, 1.2, {id: 'nam', mau: 0, at: [1.3, 2], act: 'Sờ thử cây nấm', pop: 'Mềm như bánh bông lan. Nấm gì mà cao hơn cả cái nhà!'}], ['namto', 5.4, 0.3, {mau: 1, nho: 1}], ['namnho', 9.2, 0.4, {mau: 2}], ['namnho', 0.4, 5.6, {mau: 2}], ['namto', 12.6, 5.6, {mau: 0, nho: 1}], ['namnho', 11.2, 6.6, {mau: 1}],
+        ['bangcau', 3.4, 5.3, {id: 'bang', at: [3.4, 5.7], act: 'Đọc tấm bảng', run: BANG}], ['balo', 9.7, 6.1, {id: 'balo2', at: [9.7, 6.6], act: 'Mở ba lô', pop: 'Bánh in không bể cái nào. Ba lô rơi từ trên xe xuống mà lạ thật.'}], ['hoa', 5.7, 3.7, {id: 'hoa2', at: [5.7, 4.2], act: 'Nhặt bó hoa', pop: 'Bó cúc vẫn còn tươi, không dập cánh nào.'}],
+        ...[[2.3, 3.7, 0], [10.2, 3, 1], [6.9, 6.9, 2], [13.8, 3.9, 0], [4.4, 7.3, 1]].map(([x, y, mau]) => ['hoala', x, y, {mau}])
+      ]}
+    },
+    doors: [], path: ['balo', 'taixe', 'choHai:sangbai', 'nam', 'bang', 'ham0:gaprua', 'ruong:cosung', 'ham1:het'],
+    goal: h => !h.has('sangbai') ? h.has('di') ? ['Về ghế ngồi chợp mắt', 'Năm giờ sáng xe mới tới nơi. Mai còn phải ra mộ sớm.'] : ['', ''] : !h.has('day') ? ['', '']
+      : h.has('cosung') ? ['Đi vào hầm', 'Đi hết cái hầm này là tới Hội Thợ Săn. Ở đó có cổng về nhà.'] : h.has('gaprua') ? ['Lấy súng trong thùng gỗ', 'Trong hầm có quái. Cụ Rùa cho mượn hai cây súng cũ của Hội.'] : ['Xem quanh đây có ai không', 'Xe mất rồi, đường cũng không có. Phải tìm người để hỏi.'],
+    scenes: [{id: 'rua', in: 'bai', if: 'day thayham', run: RUA}]
+  });
+
+  // ==== 1 · The night bus ================================================================================
+  // Who sits is somebody of the story, the hero is put aside (as in bus.js).
+  function sit(t, h, act = 'ngoi') { rise(t, h); for (const who of ['ut', 'anh']) { const p = one(t, who); if (!p) continue; const q = h.pt('xe', ...SIT[who]); h.put(p, q.x, q.y + 12); p.away = true; (h.sat ||= {})[who] = t.folk(KID[who], q.x, q.y - 14, {sheet: 'h', kind: KID[who], act, a: 0, name: ''}); } }
+  function rise(t, h) { for (const k in h.sat || {}) t.gone(h.sat[k]); h.sat = null; for (const p of t.d.heroes) p.away = false; }
+  function riders(t, h) { for (const f of [...t.v.folk]) t.gone(f); for (const k in SEATS) { const f = person(t, h, 'xe', k, SEATS[k][0] + 0.5, SEATS[k][1] + 1, {act: 'ngoi', look: 'ben', name: ''}); f.y -= 14; } const f = person(t, h, 'xe', 'bactai', 14.4, 3, {act: 'ngoi', look: 'ben', name: ''}); f.y -= 14; }
+  // Something happens after a while, whatever anybody does. The clock stands still while people talk.
+  function* later(t, h, secs, off, run) { for (let k = 0; k < secs; k += h.busy ? 0 : t.dt) { if (h.has(off)) return; yield; } run(); }
+
+  function* XE(t, h) {
+    const d = t.d; riders(t, h); sit(t, h); d.e.emit('xechay', t.me, -1); yield* t.wait(1.2); yield* t.lids(0, 1.4); yield* t.wait(0.6);
+    yield* t.say('ke', 'Đêm đó, hai anh em ngồi xe khách về quê. Ngày mai là giỗ ba má.'); yield* t.wait(0.6);
+    yield* talk(t, [['ut', 'Anh Hai ơi, còn bao lâu nữa mới tới quê mình?'], ['anh', 'Năm giờ sáng là tới. Giờ còn sớm, em ngủ một chút đi.'], ['ut', 'Em không buồn ngủ đâu. Em phải coi chừng bó hoa, xe xóc là dập hết.']]);
+    yield* t.wait(0.7); yield* t.say('taixe', 'Sắp qua Cầu Số 9. Đường chỗ này xấu lắm, bà con ngồi cho vững.');
+    const w = h.pt('xe', 6.6, 0.4); t.v.look = {x: w.x, y: w.y}; h.set('quacau'); d.e.emit('phanhnhe', t.me, -1); yield* t.wait(3.1); t.v.look = null; h.clear('quacau');
+    yield* talk(t, [['anh', 'Mười hai năm trước, người ta tìm thấy xe của ba má ở cây cầu này.'], ['ut', 'Hồi đó em mới bốn tuổi, em không nhớ gì hết.'], ['anh', 'Không sao. Mai ra mộ anh kể cho nghe.']]);
+    yield* t.wait(0.4); rise(t, h); h.set('di'); t.also(later(t, h, 26, 'ngu', () => t.bark('ut', 'Anh Hai ơi, em buồn ngủ rồi. Về ghế ngồi đi anh.')));
+  }
+  // Both of them nod off. She hears somebody call, he says there is nobody: neither of them answers.
+  function* NGU(t, h) {
+    if (h.has('ngu')) return; const d = t.d; h.set('ngu'); t.goal(''); yield* t.lids(1, 0.3); sit(t, h); yield* t.wait(0.3); yield* t.lids(0, 0.5); yield* t.wait(0.4);
+    yield* t.say('ut', 'Em chỉ chợp mắt một chút thôi. Gần tới thì anh gọi em dậy.'); h.sat.ut.act = 'ngu'; yield* t.wait(1.3); d.e.emit('goixa', t.me, -1); yield* t.wait(1.2);
+    yield* talk(t, [['ut', 'Hình như có ai gọi hai anh em mình.'], ['anh', 'Khuya rồi, đâu có ai. Em ngủ đi.']]); yield* t.wait(0.9); h.sat.anh.act = 'ngu'; yield* t.say('ke', 'Nói vậy thôi, một lát sau Anh Hai cũng ngủ gục theo.');
+    yield* t.sleep(1); yield* t.wait(0.7); d.e.emit('xechay', t.me, -1); yield* t.wait(0.8);
+    // The light comes first, then the horn, then the brakes, then nothing.
+    h.set('chop'); d.e.emit('coixe', t.me, -1); yield* t.lids(0.3, 0.25); yield* t.wait(0.4); h.sat.ut.act = h.sat.anh.act = 'ngoi'; t.emote('giat', Object.values(h.sat), 1.4); t.v.look = {x: h.pt('xe', 13, 2).x, y: h.pt('xe', 13, 2).y}; yield* t.lids(0, 0.15); yield* t.wait(0.3);
+    yield* t.say('taixe', 'Có xe chạy ngược chiều! Bám chặt vào ghế!'); d.e.emit('phanhxe', t.me, -1); yield* t.wait(0.95); d.e.emit('vacham', t.me, -1); yield* t.lids(1, 0.07); t.v.look = null; yield* t.wait(1.8);
+    yield* BAI(t, h);
+  }
+
+  // ==== 2 · The other side ===============================================================================
+  // On the grass, eyes shut; whoever plays may be either of them. She is up first, whoever plays her.
+  const LIE = {ut: [6.4, 4.6], anh: [8.1, 4.8]};
+  function lie(t, h) { for (const f of [...t.v.folk]) t.gone(f); h.sat = null; h.gather('bai', 7.4, 4.6); h.laid = {}; h.apart = new Set(t.d.heroes); for (const who of ['ut', 'anh']) { const p = one(t, who), q = h.pt('bai', ...LIE[who]); if (!p) continue; h.put(p, q.x, q.y); p.away = true; h.laid[who] = t.folk(KID[who], q.x, q.y, {sheet: 'h', kind: KID[who], act: 'guc', a: who === 'ut' ? 0 : Math.PI, name: ''}); } }
+  function up(t, h, who) { const p = one(t, who), f = h.laid?.[who]; if (f) { t.gone(f); delete h.laid[who]; } if (p) { p.away = false; h.apart.delete(p); const q = h.pt('bai', ...LIE[who]); h.put(p, q.x, q.y); p.aimAngle = p.a = Math.PI / 2; } }
+  function* BAI(t, h) {
+    const d = t.d; lie(t, h); h.clear('chop'); h.set('sangbai'); d.e.emit('chimhot', t.me, -1); yield* t.wait(1); yield* t.say('ke', 'Không còn nghe tiếng xe nữa. Chỉ có tiếng chim hót.'); yield* t.wait(0.5);
+    const U = one(t, 'ut'), A = one(t, 'anh'), a = h.pt('bai', ...LIE.anh); yield* t.wake(0.8); yield* t.wait(0.5); up(t, h, 'ut'); t.pin(U, 30); t.emote('hoi', U, 1.2); yield* t.wait(1.1);
+    t.emote('giat', U, 1.2); yield* t.wait(0.4); yield* t.run(U, a.x - 34, a.y + 2, 300); t.grip(U, 'nam', h.laid.anh); yield* t.wait(0.3); yield* t.say('ut', 'Anh Hai! Dậy đi, anh Hai ơi!'); yield* t.wait(0.9); t.let(U); t.pin(U, 20);
+    // He opens his eyes, gets to his feet, and has her round his neck.
+    up(t, h, 'anh'); h.put(A, a.x, a.y); t.pin(A, 30); t.emote('hoi', A, 1); yield* t.wait(0.7); t.closeUp({x: a.x - 10, y: a.y - 16}, 1.7); yield* t.run(U, a.x - 21, a.y + 1, 260); t.grip(U, 'om', A); d.e.emit('omnhau', U, -1); yield* t.wait(0.5); A.aimAngle = A.a = Math.PI; t.grip(A, 'om', U); yield* t.wait(0.7);
+    yield* t.say('ut', 'Anh có sao không?'); yield* t.wait(0.5); yield* t.say('anh', 'Anh không sao. Còn em, có đau chỗ nào không?'); yield* t.say('ut', 'Em không đau. Em gọi hoài mà anh không dậy, em sợ lắm.'); t.emote('khoc', U, 2.4); yield* t.wait(2.2); t.let(U); t.let(A); t.backOff(); t.v.emos = [];
+    yield* t.wait(0.5); t.pin(A, 20); t.pin(U, 20); A.aimAngle = -Math.PI / 2; A.a = -Math.PI / 2; const sky = h.pt('bai', 7.2, -0.6); t.v.look = {x: sky.x, y: sky.y}; yield* t.wait(1.8); t.emote('hoi', [A], 1.6);
+    yield* t.say('anh', 'Đây là đâu vậy?'); yield* talk(t, [['ut', 'Em không biết. Lúc nãy còn là ban đêm, sao giờ trời sáng trưng rồi?'], ['anh', 'Xe cũng mất, đường cũng mất. Chung quanh toàn là nấm.'], ['ut', 'Anh Hai nhìn lên trời kìa. Có tới hai mặt trăng!']]);
+    t.emote('giat', [A, U], 1.4); yield* t.wait(1.5); t.v.look = null;
+    const k = yield* t.ask('toi', 'Không có chỗ nào giống quê mình hết. Nói gì bây giờ?', ['“Hay là mình đang nằm mơ?”', '“Hình như hai anh em mình xuyên không rồi.”', '“Đi một vòng xem có ai không đã.”']);
+    yield* talk(t, [[['ban', 'Mình nhéo thử rồi, đau thật. Không phải nằm mơ đâu.']], [['ban', 'Xuyên không là chuyện trong truyện thôi mà! Nhưng hai mặt trăng kia thì đúng là có thật.']], [['ban', 'Ừ. Có người thì mới hỏi đường về được.']]][k]);
+    t.let(A); t.let(U); h.set('day'); t.also(later(t, h, 50, 'thayham', () => h.set('thayham')));
+  }
+  // It was new when they drove past it, a moment ago.
+  function* BANG(t, h, by, first) {
+    if (!first) { t.pop(by, 'Bảng ghi “CẦU SỐ 9”. Rỉ sét hết rồi.'); return; }
+    yield* talk(t, [['ut', 'Bảng này ghi “CẦU SỐ 9”. Lúc nãy xe mình mới chạy ngang nó mà.'], ['anh', 'Tấm lúc nãy còn mới tinh. Tấm này rỉ hết rồi, chắc nằm ở đây lâu lắm.']]);
+  }
+  // Somebody lives here after all, and has heard them come down.
+  function* RUA(t, h) {
+    const d = t.d, q = h.pt('bai', 11.5, 0.7), to = h.pt('bai', 11.3, 1.9); yield* t.wait(0.5); t.goal(''); const f = h.rua = t.folk('rua', q.x, q.y, {sheet: 'q', kind: 'rua', name: '', speed: 46, fade: 0, a: Math.PI / 2}); d.e.emit('buocxa', q, -1); t.v.look = {x: to.x, y: to.y}; t.emote('giat', t.party, 1.2); { const near = Math.hypot(t.me.x - to.x, t.me.y - to.y) < 130 ? t.beside(t.me, f, 62, 2) : to; yield* t.walk(f, near.x, near.y, 52); f.a = Math.atan2(t.me.y - f.y, t.me.x - f.x); } yield* t.wait(0.4);
+    yield* t.say('rua', 'Ta nghe cái rầm ngoài này nên lên coi. Lại có người rơi qua đây nữa rồi.'); f.name = 'Cụ Rùa'; yield* t.wait(0.4); t.v.look = null;
+    yield* talk(t, [['ut', 'Anh Hai, con rùa biết nói!'], ['toi', 'Dạ, cụ cho con hỏi. Đây là đâu vậy cụ?'], ['rua', 'Đây là đất của Hội Thợ Săn. Chỗ hai đứa ở thì bên này gọi là “bên kia”.', 'Lâu lâu lại có người ngủ gục trên đường, mở mắt ra thì nằm ở đây.']]); t.emote('im', t.party, 1.6); yield* t.wait(1);
+    yield* talk(t, [['anh', 'Vậy mấy người đi chung xe với tụi con đâu rồi cụ?'], ['rua', 'Ai còn thức thì ở lại bên đó, không rơi qua được. Con đừng lo cho họ.'], ['ut', 'Tụi con muốn về nhà thì phải làm sao?'], ['rua', 'Hội có một cái cổng về bên đó. Muốn tới Hội thì đi qua hầm này, ta dẫn đường cho.']]);
+    if (h.has('u_bang')) yield* talk(t, [['anh', 'Cụ ơi, tấm bảng cầu đằng kia rơi xuống đây hồi nào vậy?'], ['rua', 'Mười hai năm rồi. Đêm đó cũng có cái rầm y như vầy.']]), t.emote('im', hero(t, 'anh'), 2), yield* t.wait(1.2);
+    yield* talk(t, [['rua', 'Hầm này cấp B, dễ thôi. Mà trong đó có quái, đi tay không là không được.', 'Súng cũ của Hội nằm trong thùng gỗ cạnh cửa hầm. Hai đứa lấy mà dùng.']]); h.set('gaprua'); f.to = h.pt('bai', 10, 1.9); f.pace = 46;
+  }
+  function* SUNG(t, h, by) {
+    const d = t.d; t.grip(by, 'cao'); d.e.emit('keotu', by, -1); yield* t.wait(0.5); h.set('cosung'); d.e.emit('nhatdo', by, -1, 'sung'); t.let(by); for (const p of t.party) if (p.mag) p.ammo = p.mag; yield* t.wait(0.5);
+    yield* talk(t, [['ut', 'Một cây đỏ, một cây xanh. Nhìn giống súng ở quầy bắn bong bóng của ba má quá.'], ['anh', 'Ừ. Hồi đó tối nào anh cũng bắn ké vài phát, chắc giờ tay anh còn nhớ.'], ['rua', 'Bắn trúng bong bóng thì bắn trúng con nhớt. Nó cũng tròn y vậy.']]);
+  }
+  function* XUONG(t, h, by) { t.d.e.emit('buocxa', by, -1); yield* t.lids(1, 0.7); h.set('het'); yield* t.wait(0.3); yield* t.turn(1); }
+
+  // ==== The ground, and part 1 ==========================================================================
+  Places.MAKE.xedem = () => Explore.board('xedem', 'xedem'); Land.LANDS.xedem = {name: 'Rơi Sang Thế Giới Khác', theme: 'xedem', trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true};
+  S.roi1 = function* (t, d) {
+    begin(t); const h = new Explore.House(t, d, 'xedem'); d.s.dg.flags = 3; h.clear('quacau', 'chop', 'ngu', 'thayham', 'e_rua');
+    // Come back to it: from where they were.
+    if (h.has('day')) { h.gather('bai', 7.4, 4.6); if (h.has('gaprua')) { const q = h.pt('bai', 10, 1.9); t.folk('rua', q.x, q.y, {sheet: 'q', kind: 'rua', name: 'Cụ Rùa', a: Math.PI / 2}); h.set('e_rua'); } else t.also(later(t, h, 40, 'thayham', () => h.set('thayham'))); yield* t.wait(0.5); yield* t.lids(0, 0.9); }
+    else if (h.has('sangbai')) { h.busy++; yield* BAI(t, h); h.busy--; }
+    else { h.gather('xe', 8.6, 2.4); h.clear('di'); h.busy++; yield* XE(t, h); h.busy--; }
+    yield* h.run();
+  };
+
+  // ==== 3 · Hầm Đá, a dungeon of rank B: three rooms ======================================================
+  // The rooms, doors and waves are the dungeon's own (dungeon.js; quests.js: small); this only says what the two make of it.
+  S.roi2 = function* (t, d) {
+    const s = d.s; begin(t); s.dg.flags = 3; yield* t.until(() => d.rooms?.length && s.phase === 'play');
+    const [start, r1, r2, last] = d.rooms, a = d.middleOf(start), rua = t.folk('rua', a.x - 84, a.y - 50, {sheet: 'q', kind: 'rua', name: 'Cụ Rùa', speed: 50, a: 0}), alive = () => d.heroes.find(p => p.alive) || t.me;
+    yield* t.wait(0.4); yield* t.lids(0, 0.9); yield* t.wait(0.5);
+    yield* t.say('rua', 'Phòng nào có quái thì cửa tự khoá lại. Hạ hết quái là cửa mở ra.', 'Thấy vệt đỏ dưới đất thì né qua một bên. Ta đi chậm, hai đứa cứ đi trước đi.');
+    const go = () => { t.goal('Đi tới cuối hầm'); t.why('Cuối hầm có cổng qua Hội Thợ Săn. Muốn về nhà thì phải tới đó trước.'); }; go();
+    yield* t.until(() => d.fight === r1); t.goal('Hạ hết quái trong phòng'); t.bark('ut', 'Con gì tròn tròn mà biết nhảy kìa anh Hai!');
+    yield* t.until(() => r1.state === 'done'); go(); t.bark('anh', 'Cửa mở rồi. Bắn mấy con này cũng giống bắn bong bóng thôi.');
+    yield* t.until(() => d.fight === r2); t.goal('Hạ hết quái trong phòng'); t.bark('anh', 'Coi chừng dưới chân! Sàn phòng này có chông.');
+    yield* t.until(() => r2.state === 'done'); go(); t.bark('ut', 'Hết hai phòng rồi. Chắc còn một phòng nữa thôi.');
+    yield* t.until(() => d.fight === last); t.goal('Hạ Cai Ngục'); t.bark('anh', 'Con này to quá! Nó giơ tay lên là phải né liền đó Út.');
+    yield* t.until(() => last.state === 'done'); t.goal(''); yield* t.wait(1.6);
+    // He has come after them, at his own pace; the gate is his to open.
+    const m = d.middleOf(last), P = alive(), side = P.x < m.x ? 1 : -1, w = {x: m.x, y: m.y - 116}; Object.assign(rua, {x: m.x + side * 150, y: m.y - 20, a: side > 0 ? Math.PI : 0, fade: 0}); yield* t.wait(0.6);
+    yield* t.say('rua', 'Dọn sạch hết rồi hả? Lâu rồi ta mới thấy người mới bắn giỏi như vậy.'); yield* t.walk(rua, m.x + side * 74, m.y - 84, 80); rua.act = 'vui'; yield* t.wait(0.5);
+    t.v.things.push({k: 'congxanh', x: w.x, y: w.y}); d.e.emit('congmo', w, -1); t.emote('giat', t.party, 1.2); yield* t.wait(1.3); rua.act = 'dung';
+    yield* talk(t, [['rua', 'Cổng màu xanh lá là việc cấp B. Bước qua là tới Hội Thợ Săn.'], ['ut', 'Qua đó rồi tụi con về nhà được liền không cụ?'], ['rua', 'Cổng về bên kia mấy hôm nữa mới mở. Cứ vào Hội ăn cơm, nghỉ ngơi trước đã.']]);
+    t.goal('Bước qua cổng'); t.why('Bên kia cổng là Hội Thợ Săn. Muốn về nhà thì phải chờ ở đó.'); if (t.auto || t.me.bot) yield* t.run(t.me, w.x, w.y + 40, 260); yield* t.use({id: 'qua', x: w.x, y: w.y + 34, r: 70, act: 'Bước qua cổng'}); t.goal(''); yield* t.lids(1, 0.6);
+    t.close('Hai anh em bước qua cánh cổng xanh, tới Hội Thợ Săn. Cổng về nhà phải chờ mấy hôm nữa mới mở.', 'toi', true); d.finish('thang');
+  };
+
+  // ==== 4 · In the hall (app.js: welcome) ================================================================
+  // The inn itself, no trip and no dungeon. The old guns go into the book together with the two names; whoever stands in that book and takes a
+  // weapon in the hand feels what the hand before knew: this is where the skill (Q) begins, for them as for every hero one may choose later.
   Object.assign(Tale.WHO, {knight: {name: 'Hiệp Sĩ Khiên', pic: ['h', 'knight'], color: '#f2d27a'}, hunter: {name: 'Lao Thủ', pic: ['h', 'hunter'], color: '#8fe0d0'}});
+  // What the two are called: the one who plays by the name they gave, the other by what they are at home.
+  const TEN = t => lead(t) === 'anh' ? ['anh', `Dạ, em tên ${Tale.called(t.me)}. Còn đây là em gái em.`] : ['ut', `Dạ, em tên ${Tale.called(t.me)}. Còn đây là anh của em.`];
   S.don = function* (t) {
-    begin(t); const C = globalThis.Camp, me = t.me, v = t.v, hai = lead(t) === 'anh', kid = hai ? 'green' : 'red', NAME = hai ? 'Anh Hai' : 'Út', T = C.TALL; v.bare = true; v.sung = 2; v.lids = 1; t.v.look = null;
+    begin(t); const C = globalThis.Camp, me = t.me, v = t.v, hai = lead(t) === 'anh', kid = hai ? 'green' : 'red', NAME = hai ? 'Anh Hai' : 'Út', T = C.TALL; v.chua = true; v.lids = 1; t.v.look = null;
     const sib = t.folk(kid, C.DOOR + 34, 246, {sheet: 'h', kind: kid, a: Math.PI / 2, scale: T, name: '', straight: true}), at = (id, k = 0.55) => { const q = C.FOLK[id] || (id === 'rua' ? C.KEEPER : [C.JOBS[id].x, C.JOBS[id].y]); v.look = {x: me.x + (q[0] - me.x) * k, y: me.y + (q[1] - me.y) * k}; };
     const says = function* (id, ...l) { at(id); sib.a = Math.atan2((C.FOLK[id] || C.KEEPER)[1] - sib.y, (C.FOLK[id]?.[0] ?? C.JOBS[id]?.x ?? C.KEEPER[0]) - sib.x); yield* t.wait(0.45); yield* t.say(id === 'chu' ? 'bahai' : id, ...l); };
     yield* t.wait(0.5); yield* t.lids(0, 1.2); yield* t.wait(0.5);
     yield* t.say('ke', 'Sau cánh cổng là một căn phòng ấm, có bếp lửa. Mọi người trong phòng ngừng tay, quay lại nhìn hai anh em.'); yield* t.wait(0.4);
-    yield* says('knight', 'Lại có người mới à?'); yield* says('chu', 'Lâu rồi mới có người mới sống sót qua được Dạ Vọng Y Viện đấy.');
-    yield* says('hunter', 'Chuyến xe của tôi có mười bốn người, tới sáng còn hai.'); v.look = null; t.emote('giat', [me, sib], 1.3); yield* t.wait(0.7);
-    yield* t.say('ut', 'Ở đây ai cũng từng lên chuyến xe đó hết sao?'); yield* says('knight', 'Thợ săn nào ở đây cũng từng lên, mỗi người một đêm khác nhau. Qua được đêm đó thì mới tới được đây.');
-    yield* says('man', 'Súng của hai bạn tôi để sẵn trên bàn rồi. Lại đây nhận đi.'); v.look = null;
+    yield* says('knight', 'Lại có người mới à?'); yield* says('chu', 'Lâu lắm rồi mới có người mới tới đấy. Hai đứa đói chưa, để tôi múc canh.');
+    yield* says('hunter', 'Tôi cũng ngủ gục một cái rồi rơi qua đây. Hồi đó tôi rơi trúng bụi gai.'); v.look = null; t.emote('giat', [me, sib], 1.3); yield* t.wait(0.7);
+    yield* t.say('ut', 'Tụi em muốn về nhà. Cụ Rùa nói ở đây có cổng đi về bên kia.'); yield* says('man', 'Có, mà mấy hôm nữa cổng đó mới mở. Trong lúc chờ thì hai bạn ở lại đây, làm việc với Hội.', 'Lại bàn đi, tôi ghi tên cho.'); v.look = null;
     // Over to the desk, on one's own feet.
-    t.goal('Lại bàn Cô Mận nhận súng'); t.also((function* () { yield* t.wait(0.5); yield* t.walk(sib, 548, 326, 130); yield* t.walk(sib, 440, 326, 130); sib.a = Math.PI; })()); const [mx, my] = [C.FOLK.man[0], 300]; yield* t.use({id: 'bang', x: mx, y: my, r: 62, name: 'Cô Mận · Tiếp Tân', act: 'Nhận súng'}); t.goal('');
-    yield* t.until(() => Math.hypot(sib.x - 440, sib.y - 326) < 8, 3); sib.a = Math.PI; if (Math.hypot(me.x - mx, me.y - my) > 26) yield* t.run(me, mx, my, 170); me.a = -Math.PI / 2; me.aimAngle = -Math.PI / 2; t.grip(me, 'cao'); yield* t.wait(0.5);
-    yield* t.say('man', 'Một cây đỏ, một cây xanh, đủ hai cây. Cây của ai thì người đó cầm.'); v.sung = 0; t.e.emit('nhatdo', me, 0, 'sung'); if (me.mag) me.ammo = me.mag; t.let(me); v.bare = false; yield* t.wait(0.5);
+    t.goal('Lại bàn Cô Mận ghi tên'); t.also((function* () { yield* t.wait(0.5); yield* t.walk(sib, 548, 326, 130); yield* t.walk(sib, 440, 326, 130); sib.a = Math.PI; })()); const [mx, my] = [C.FOLK.man[0], 300]; yield* t.use({id: 'bang', x: mx, y: my, r: 62, name: 'Cô Mận · Tiếp Tân', act: 'Ghi tên'}); t.goal('');
+    yield* t.until(() => Math.hypot(sib.x - 440, sib.y - 326) < 8, 3); sib.a = Math.PI; if (Math.hypot(me.x - mx, me.y - my) > 26) yield* t.run(me, mx, my, 170); me.a = -Math.PI / 2; me.aimAngle = -Math.PI / 2; yield* t.wait(0.3);
+    yield* t.say('man', 'Hai bạn tên gì?'); yield* t.say(...TEN(t)); yield* t.say('ut', 'Còn ở nhà thì kêu tụi em là Hai với Út.'); t.e.emit('giay', me, 0); yield* t.wait(0.6); yield* t.say('man', 'Ở nhà kêu sao thì tôi ghi vậy. Súng mượn cũng để lên bàn, tôi ghi số luôn.');
+    t.grip(me, 'cao'); t.e.emit('datxuong', me, 0); v.bare = true; v.sung = 2; yield* t.wait(0.8); yield* t.say('man', 'Xong rồi. Từ giờ hai cây này là của hai bạn, cây của ai thì người đó cầm.'); v.sung = 0; t.e.emit('nhatdo', me, 0, 'sung'); if (me.mag) me.ammo = me.mag; t.let(me); v.bare = false; v.chua = false; yield* t.wait(0.5);
     // The hands have it, and the feet move by themselves: the first roll of the game is not the player's.
     t.e.emit('timdap', me, 0); yield* t.lids(0.45, 0.35); yield* t.wait(0.25); yield* t.lids(0, 0.2); me.skillCd = 0; me.recover = 0; t.e.useSkill(me, t.s.players.indexOf(me), {skillA: Math.PI / 2}); yield* t.wait(0.9); t.emote('giat', [me, sib], 1.5); yield* t.wait(0.8);
     yield* t.say('ke', 'Vừa cầm súng lên, ' + NAME + ' tự nhiên lăn một vòng ra sau, như đang né thứ gì.');
     yield* t.say('toi', hai ? 'Khoan, anh có định lăn đâu! Chân anh tự né trước khi anh kịp nghĩ.' : 'Khoan, em có định lăn đâu! Chân em tự né trước khi em kịp nghĩ.');
-    yield* t.say('ban', hai ? 'Em cũng thấy lạ lắm. Vẫn là cây súng hồi ở y viện, mà giờ cầm nhẹ hẳn.' : 'Anh cũng thấy lạ. Vẫn là cây súng hồi ở y viện, mà giờ cầm nhẹ hẳn.');
+    yield* t.say('ban', hai ? 'Em cũng thấy lạ lắm. Vẫn là cây súng lúc nãy, mà giờ cầm nhẹ hẳn.' : 'Anh cũng thấy lạ. Vẫn là cây súng lúc nãy, mà giờ cầm nhẹ hẳn.');
     yield* says('knight', 'Ai có tên trong sổ của Hội rồi mới cầm vũ khí thì cũng bị vậy. Lần đầu cầm khiên, tôi té luôn một cái.');
     yield* says('rua', 'Vũ khí nhớ tay của người cầm nó trước. Con cứ để nó chỉ cho.'); v.look = null; t.emote('im', [me, sib], 1.5); yield* t.wait(1.1);
-    yield* t.say('ut', 'Người cầm trước là ba mình mà, anh Hai.'); yield* t.wait(0.5);
-    yield* says('chu', 'Hai cây này tôi nhớ. Ba hai đứa ngồi gọt báng súng ở bàn bếp, mạt gỗ rơi đầy nồi canh của tôi.'); yield* t.say('anh', 'Bà có biết ba má tụi con giờ ở đâu không?'); yield* says('chu', 'Không. Mười hai năm rồi chưa thấy về trả tiền cơm. Có gặp thì nhắc giùm tôi.'); v.look = null; yield* t.wait(0.6);
+    // Bà Hai remembers who made them. The two do not know yet whom she is talking about (wharf.js: MAN).
+    yield* t.say('ut', 'Người cầm trước là ai vậy cụ?'); yield* says('chu', 'Hai cây này tôi nhớ. Có người ngồi gọt báng súng ở bàn bếp, mạt gỗ rơi đầy nồi canh của tôi.'); yield* t.say('anh', 'Người đó giờ ở đâu vậy bà?'); yield* says('chu', 'Không biết. Mười hai năm rồi chưa thấy về trả tiền cơm.'); v.look = null; yield* t.wait(0.6);
     // Once more, and this time because one wants to.
-    yield* says('knight', 'Giờ thử lại đi. Lần này tự mình lăn.'); v.look = null; me.skillCd = 0; t.goal('Thử Lăn Né một lần'); let done = false; yield* t.until(() => (done ||= me.skillTime > 0), t.auto ? 1 : 25); t.goal(''); if (done) { yield* t.wait(0.9); yield* says('knight', 'Được đó. Xuống dưới kia, thấy đạn bay tới thì cứ vậy mà né.'); }
+    yield* says('knight', 'Giờ thử lại đi. Lần này tự mình lăn.'); v.look = null; me.skillCd = 0; t.goal('Thử Lăn Né một lần'); let done = false; yield* t.until(() => (done ||= me.skillTime > 0), t.auto ? 1 : 25); t.goal(''); if (done) { yield* t.wait(0.9); yield* says('knight', 'Được đó. Đi làm việc mà thấy đạn bay tới thì cứ vậy mà né.'); }
+    yield* says('man', 'Sáng nào tôi cũng đọc việc trong ngày. Khi nào hai bạn sẵn sàng thì lại bàn tôi chọn.');
     // The other one finds a place of their own in the hall, and it is an inn like any other from here on.
     const home = C.JOBS[kid]; v.look = null; t.pop(me, hai ? 'Út đi đâu đó?' : 'Anh Hai đi đâu đó?', 1.6); for (const [x, y] of hai ? [[492, 380], [500, 500], [home.x, home.y - 12]] : [[290, 372], [214, 468], [home.x, home.y - 12]]) yield* t.walk(sib, x, y, 210); t.gone(sib);
   };
@@ -20873,6 +21043,7 @@ const MAP_THEMES = {
   khachsan: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // explore-art.js paints its rooms
   dao6: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // landing-art.js
   xesuong: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // bus-art.js: the opening
+  xedem: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // arrive-art.js: the opening
   yvien: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   bensuong: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   thaploa: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
@@ -22916,6 +23087,7 @@ class Arena {
     c.restore();
 
     if(this.mode==='camp'&&!this.inYard(p)&&!chargeFrac&&!(p.reload>0)){c.restore();return;}   // at home: nobody needs a health bar
+    if(this.s?.tale&&p.hp>=p.maxHp&&window.Explore?.bare(this.s.tale)){c.restore();return;}   // nor does anybody unhurt, in a story that goes on with empty hands
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=(p.y<54?32:-35)-lift;  // health rides up with a jumping Lao Thủ
@@ -24229,7 +24401,7 @@ class Arena {
         const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.plan){
-          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:'TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
+          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:(s.target>1?'TẦNG '+s.dg.floor+'/'+s.target+' · ':'')+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
         }else if(s.teamScore){
           c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
         }else{
@@ -25725,8 +25897,8 @@ Object.assign(Arena.prototype, {
     if (s.phase === 'countdown') {
       const floor = Dungeon.FLOORS[dg.floor - 1];
       c.fillStyle = 'rgba(12, 8, 22, .66)'; c.fillRect(0, low + 386, HW, 78);
-      this.outlined('TẦNG ' + dg.floor + ' · ' + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), X, low + 424, '#ffcf40', this.fit(28));
-      this.outlined(dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, X, low + 449, '#d8d2f0', this.fit(13));
+      this.outlined((s.target > 1 ? 'TẦNG ' + dg.floor + ' · ' : '') + floor.name.toUpperCase() + (dg.tier ? ' · BẬC ' + dg.tier : ''), X, low + 424, '#ffcf40', this.fit(28));
+      this.outlined(s.target < 2 ? 'Hầm cấp B · dọn sạch từng phòng để đi tiếp' : dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, X, low + 449, '#d8d2f0', this.fit(13));
     }
     if (s.phase === 'play' && !dg.intro) this.dungeonArrows(s, me, t);
     const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
@@ -25821,7 +25993,7 @@ Object.assign(Arena.prototype, {
     if (dg.stairs) { c.fillStyle = Math.floor(t * 4) % 2 ? '#8df2ff' : '#2796b4'; c.fillRect(X(dg.stairs.x / T) - 3, Y(dg.stairs.y / T) - 3, 6, 6); }
     if (!full) {
       c.fillStyle = 'rgba(20, 16, 29, .88)'; c.fillRect(rx - 2, ry + rh + 4, rw + 4, 20); c.strokeStyle = '#d6961e'; c.lineWidth = 1.5; c.strokeRect(rx - 2, ry + rh + 4, rw + 4, 20);
-      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText('Tầng ' + dg.floor + '/' + s.target + ' · ' + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18, rw - (this.pad ? 8 : 34));
+      c.font = '900 11px VN, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ffcf40'; c.fillText((s.target > 1 ? 'Tầng ' + dg.floor + '/' + s.target + ' · ' : '') + Dungeon.FLOORS[dg.floor - 1].name, rx + 5, ry + rh + 18, rw - (this.pad ? 8 : 34));
       if (!this.pad) { c.textAlign = 'right'; c.fillStyle = '#7dd3fc'; c.fillText('[M]', rx + rw - 5, ry + rh + 18); }
     }
     c.restore();
@@ -27058,7 +27230,8 @@ const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look
 // One picture of somebody, their feet at (0, 0). Returns how tall they are.
 function person(c, f, t) {
   const cast = window.SpriteSheets?.manifest.characters, act = f.act === 'giang' ? 'di' : f.act || 'dung';
-  if (f.sheet === 'h' && act === 'ngoi') return seatedHero(c, f, t);
+  if (f.sheet === 'h' && (act === 'ngoi' || act === 'ngu')) return seatedHero(c, f, t);
+  if (f.sheet === 'h' && act === 'guc') return fallenHero(c, f, t);
   if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
   let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
@@ -27081,8 +27254,11 @@ const LEGS = {red: ['#2e2228', '#1c1418', '#e8b48a'], green: ['#23263e', '#14162
 function seatedHero(c, f, t) {
   const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, back = Math.cos(f.a || 0) < -.05; c.save(); if (back) c.scale(-1, 1);
   const b = boxAt(c, 0, 0); b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1);
-  c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); shadowHero(c, f.kind, 0, false, t, f.scale || 1, f.shade); c.restore(); return 48;
+  const nap = f.act === 'ngu'; c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); if (nap) { c.translate(0, -15); c.rotate(.13 + Math.sin(t * 1.1) * .035); c.translate(1, 16); }   // nodding: from the hips up, forward and back
+  shadowHero(c, f.kind, 0, false, nap ? 0 : t, f.scale || 1, f.shade, nap ? {shut: true} : undefined); c.restore(); return 48;
 }
+// Flat on the ground, eyes shut, head to the side they are turned to (a).
+function fallenHero(c, f, t) { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 20, -4 - Math.round(Math.sin(t * 1.6) * .6)); c.rotate(w * Math.PI / 2); shadowHero(c, f.kind, Math.PI / 2, false, 0, f.scale || 1, f.shade, {shut: true}); c.restore(); return 24; }
 // A hero in a berth, head up on the pillow, the blanket to the chin. It rises and sinks slowly.
 const WRAP = {red: ['#4c6a8c', '#6d8db0', '#33496a'], green: ['#4c6a8c', '#6d8db0', '#33496a']};
 function lyingHero(c, f, t) {
@@ -27128,7 +27304,7 @@ const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [
 
 // Scenery that a story keeps among its things: never what somebody reaches for.
 // Two small places: one looks for oneself, and the map says nothing.
-const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6', 'xesuong', 'yvien', 'bensuong']);
+const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6', 'xesuong', 'yvien', 'bensuong', 'xedem']);
 const SCENE = new Set(['phong', 'than', 'caubien', 'buonglai', 'lua', 'hoi', 'giot']);
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 
@@ -27213,7 +27389,7 @@ Object.assign(P, {
   // ---- What stands
   dungeonActors(s, me, t, dt, inView) {
     const tr = s.dg.hunt?.trek && s.dg.trek;
-    if (!tr) { hunt.dungeonActors.call(this, s, me, t, dt, inView); if (s.tale) this.talePages(s, me, t, inView); return; }
+    if (!tr) { if (s.tale) this.taleCast(s, me, t, inView); try { hunt.dungeonActors.call(this, s, me, t, dt, inView); } finally { delete this.roomThings; } if (s.tale) this.talePages(s, me, t, inView); return; }
     const c = this.ctx, add = [], put = (x, y, pad, draw) => { if (inView(x, y, pad)) add.push([y, draw]); }, quiet = this.reduced, meP = s.players[me];
     for (const q of tr.things) this.trekThing(q, s, t, put, quiet);
     for (const q of tr.pads) put(q.x, q.y + 10, 90, () => { const u = q.jolt > 0 ? Math.sin(q.jolt * 26) * q.jolt * .7 : quiet ? 0 : Math.sin(t * 3 + q.x) * .02; c.save(); c.translate(q.x, q.y + 22); c.scale(1 + u, 1 - u); goods(c, q.off ? 'nam1' : 'nam0', 0, 0, 60, 70); c.restore(); if (!q.off && (!meP || Math.hypot(meP.x - q.x, meP.y - q.y) < 420)) { const k = Math.round(Math.abs(Math.sin(t * 4)) * 6), b = boxAt(c, q.x, q.y - 62 - k); for (let i = 0; i < 6; i++) { b(INK, -i * 2 - 2, i * 2 - 1, i * 4 + 4, 4); } for (let i = 0; i < 5; i++) b('#fff2c8', -i * 2, i * 2 + 1, i * 4 + 1, 2); } });
@@ -27233,10 +27409,15 @@ Object.assign(P, {
     this.trekOver(s, me, t, inView);
     for (const q of this.hunt.pops) { q.t -= dt; if (q.t > 0 && q.p.alive) this.outlined(q.text, q.p.x, q.p.y - q.top - 14 - Math.min(1, (q.life - q.t) * 9) * 10, q.color, q.size); } this.hunt.pops = this.hunt.pops.filter(q => q.t > 0);
   },
+  // Somebody of a story in the old dungeon, and the green gate at its end (arrive.js), in the order they stand.
+  taleCast(s, me, t, inView) {
+    const v = s.tale, gates = (v.things || []).filter(q => q.k === 'congxanh'), folk = (v.folk || []).filter(f => !f.hide); this.xanh = gates.length ? Math.min(1, (this.xanh || 0) + (this.reduced ? 1 : .016)) : 0; if (!gates.length && !folk.length) return;
+    const c = this.ctx, plain = this.roomThings; this.roomThings = (q, w, view, list) => { plain.call(this, q, w, view, list); for (const g of gates) if (inView(g.x, g.y, 200)) list.push([g.y, () => { const R = Quests.RANKS.B, w8 = HuntArt.gate(c, g.x, g.y, t, this.xanh, 'HỘI THỢ SĂN', R.gate[3], R.gate); if (w8) this.outlined(w8.word, w8.x, w8.y + Math.sin(t * 4) * 2, w8.color, 14); }]); for (const f of folk) if (inView(f.x, f.y, 90)) list.push([f.y + 12, () => this.trekFolk(f, t, s.players[me])]); };
+  },
   // The old dungeon has no things of a story, only pages somebody left on its floor.
   talePages(s, me, t, inView) {
     const c = this.ctx, v = s.tale, page = (g, q) => { const b = boxAt(g, q.x, q.y); b('rgba(8, 6, 16, .35)', -13, 3, 28, 7); b(INK, -14, -12, 28, 20); b('#f3e6c4', -12, -10, 24, 16); b('#d9c594', -12, 4, 24, 2); b('#ffffff', -12, -10, 24, 2); for (const [d, w] of [[-6, 18], [-2, 14], [2, 17]]) b('#8a6a48', -9, d, w, 1); };
-    for (const q of v.spots || []) if (!q.off && inView(q.x, q.y, 60)) page(c, q);
+    for (const q of v.spots || []) if (!q.off && q.lit === 'trang' && inView(q.x, q.y, 60)) page(c, q);
     const row = []; this.litPaint = {...this.litPaint, trang(g, s) { const q = s.tale.spots[s.tale.near]; if (g) page(g, q); return q; }}; this.touched(s, me, t, row); for (const [, draw] of row) draw(); this.trekOver(s, me, t, inView);
   },
   trekThing(q, s, t, put, quiet) {
@@ -27398,6 +27579,7 @@ Object.assign(P, {
   tug(t) { if (this.reduced) return 0; const u = t % 1.15 / 1.15; return u < .6 ? -1 + 2 * Math.sin(u / .6 * Math.PI / 2) : 1 - 2 * Math.min(1, (u - .6) / .16) + Math.sin(Math.max(0, u - .76) * 40) * .16; },
   gripOf(i, t) {
     const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam') return null; const w = q.l ? -1 : 1;
+    if (q.k === 'om') return {l: q.l, pose: 'thang', x: (this.s.players[+q.to]?.tankId === 'red' ? 6 : 2) * w + (this.reduced ? 0 : Math.round(Math.sin(t * 5) * .8)), y: 0};   // both arms round somebody, sobbing a little
     if (q.k !== 'niu') return {l: q.l, pose: q.k === 'cao' ? 'cao' : q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
     const d = this.tug(t); return {l: q.l, pose: t % 1.15 / 1.15 < .6 ? 'thang' : 'keo', x: Math.round(d * 3 * w), y: Math.round(-d * 2)};
   },
@@ -28521,6 +28703,7 @@ Object.assign(WALLS, {
   hang: () => once('tuong hang', () => stripe((c, b) => { b('#2f2d40', 0, 0, 128, 116); for (let k = 0; k < 34; k++) { const x = rnd(k, 1) * 128, y = rnd(k, 2) * 110, t = ['#4a475e', '#565270', '#3e3b52'][k % 3]; blob(b, x, y, 16 + rnd(k, 3) * 14, 9 + rnd(k, 4) * 9, '#262436'); blob(b, x, y - 2, 14 + rnd(k, 3) * 14, 7 + rnd(k, 4) * 9, t); blob(b, x - 5, y - 6, 8, 3, shade(t, .24)); } for (let x = 0; x < 128; x += 16) { const h = 10 + rnd(x, 9) * 26; for (let j = 0; j < h; j += 2) b('#262436', x + 2 + j * .12, j, Math.max(2, 12 - j * .3), 2); } for (let k = 0; k < 10; k++) { const x = rnd(k, 6) * 120; b('#7ac8c8', two(x), 70 + two(rnd(k, 7) * 36), 2, 6); } b('#262436', 0, 106, 128, 10); }))
 });
 
+Object.assign(K, {blob, rock, bush, tuft, ramp, outdoors: (...a) => open(...a), border: (...a) => row(...a)});   // for the other places under an open sky (arrive-art.js)
 // ---- A place without walls. at the back: what stands behind it; edge: what lies at its sides and in front.
 function open(back, edge, front) {
   return (c, b, {r, f, x0, y0, W, H, L, door, hang}) => {
@@ -29028,6 +29211,116 @@ P.dungeonLight = function (s, target, Z, camX, camY, t, dt) {
   light.call(this, s, target, Z, camX, camY, t, dt);
   // Outside, a little of the fog lies over everything.
   if (x?.id === 'ben' && !this.reduced) { const c = this.ctx; c.save(); for (let k = 0; k < 7; k++) { const u = (rnd(k, 1) * (this.W + 500) + t * (9 + k * 3)) % (this.W + 500) - 250, v = this.H * (.2 + rnd(k, 2) * .75), g = c.createRadialGradient(u, v, 10, u, v, 230); g.addColorStop(0, 'rgba(250,226,214,.13)'); g.addColorStop(1, 'rgba(250,226,214,0)'); c.fillStyle = g; c.fillRect(u - 230, v - 120, 460, 240); } c.restore(); }
+};
+K.bus = {run, windows, clip, words, halo, has, calm, WIN};   // the ordinary bus of the opening (arrive-art.js)
+})();
+
+</script>
+<script>
+// Rơi Sang Thế Giới Khác (the opening): how the ordinary night bus and the clearing of giant mushrooms look, and the green gate at the end of
+// the small dungeon. The rooms: arrive.js. The way a room is painted: explore-art.js. The bus itself is the one of bus-art.js, warm and lit.
+(() => {
+'use strict';
+const K = ExploreArt.kit, {INK, T, TAU, rnd, two, shade, FLOORS, LOOKS, ODD, HANG, GLOW, blob, rock, bush, tuft, ramp, outdoors, border} = K, {run, windows, clip, words, halo, has, calm, WIN} = K.bus, P = Arena.prototype;
+
+// ==== The bus ================================================================================================
+// Fields under the moon, a house with a light in it now and then. go: how far the bus has come.
+function night(b, x, y, w, h, go, t, seed) {
+  const X = seed * 128, W = 1500, at = (u, s) => ((u * W - go * s - X) % W + W) % W - 130; for (let i = 0; i < h; i += 4) b(['#1b2550', '#24306a', '#30407e', '#435592', '#5a6ea4'][Math.min(4, i / h * 5 | 0)], x, y + i, w, Math.min(4, h - i));
+  for (let j = 0; j < 9; j++) b(j % 3 ? '#aab8e8' : '#ffffff', x + rnd(j, seed) * (w - 4), y + rnd(j, seed, 2) * h * .4, 2, 2); { const u = 640 - X; if (u > -30 && u < w + 30) { blob(b, x + u, y + 14, 12, 12, '#fff4cc'); blob(b, x + u - 3, y + 11, 3, 3, '#e8d8a4'); blob(b, x + u + 4, y + 17, 2, 2, '#e8d8a4'); } }
+  for (let j = 0; j < 15; j++) { const u = at(rnd(j, 1), .08); if (u > -90 && u < w + 90) blob(b, x + u, y + h * .74, 46 + rnd(j, 2) * 30, 8 + rnd(j, 3) * 8, '#2a3868'); }
+  b('#22305a', x, y + h * .72, w, h * .3); for (let j = 0; j < 4; j++) b('#33457a', x, y + h * .76 + j * h * .06, w, 1);
+  for (let j = 0; j < 10; j++) { const u = at(rnd(j, 5), .5), q = y + h * .62 + rnd(j, 6) * 6; if (u < -24 || u > w + 24) continue; if (j % 3) { b('#18223f', x + u - 8, q - 6, 22, 13); b('#26345e', x + u - 11, q - 9, 28, 4); b('#ffd88a', x + u - 3, q - 2, 5, 5); b('rgba(255,216,138,.3)', x + u - 8, q + 7, 16, 2); } else { b('#141d38', x + u, q - 16, 4, 24); blob(b, x + u + 2, q - 20, 13, 10, '#1a2646'); } }
+  { const u = at(.5, 1.5); b('#0f1730', x + u, y, 5, h); b('#0f1730', x + u - 14, y + 8, 33, 3); }
+}
+ODD.canhdem = (b, v, t, c, A) => {
+  const go = run(A, t, calm(A) ? 0 : 230), sign = has(A, 'quacau'), chop = has(A, 'chop'), from = A.cauAt ??= {on: false, x: 0}; if (sign && !from.on) from.x = go; from.on = sign;
+  windows(b, v, c, A, (x, y, k) => {
+    night(b, x, y, WIN.w, WIN.h, go, t, k);
+    // The bridge: a rail along the road, and a road sign that comes by once, new and well lit.
+    if (sign) { const run = calm(A) ? 330 : (go - from.x) * 1.15, u = 1090 - run - k * 128; for (let j = -1; j < 5; j++) { const q = ((j * 40 - go * 2) % 40 + 40) % 40 + j * 40; b('#8a96b8', x + q, y + WIN.h - 15, 4, 15); } b('#c4cce4', x, y + WIN.h - 17, WIN.w, 3); b('#8a96b8', x, y + WIN.h - 9, WIN.w, 2); if (u > -90 && u < WIN.w + 20) { b('#c4cce4', x + u + 10, y + 34, 4, 20); b('#c4cce4', x + u + 56, y + 34, 4, 20); b(INK, x + u - 2, y + 7, 76, 30); b('#e8f4ea', x + u, y + 9, 72, 26); b('#2f8a5a', x + u + 2, y + 11, 68, 22); words(c, 'CẦU SỐ 9', v.x + x + u + 36, v.y + y + 27, 13, '#ffffff'); } }
+    b('rgba(255,226,170,.16)', x + 12, y, 7, WIN.h); b('rgba(255,226,170,.09)', x + 24, y, 3, WIN.h); if (chop) { b('rgba(255,250,224,.62)', x, y, WIN.w, WIN.h); }
+  });
+};
+ODD.canhdem.near = -90; ODD.canhdem.pad = 1000;
+ODD.kinhdem = (b, v, t, c, A) => {
+  const go = A.busRun?.x || 0; clip(c, v.x - 6, v.y - 210, 20, 270, () => { for (let k = 0; k < 270; k += 6) b(['#24306a', '#2a3868', '#1b2550'][k / 6 % 3], -6, -210 + k, 20, 6); for (let j = 0; j < 8; j++) { const u = (rnd(j, 1) * 300 + go * .5) % 300; b('#3c4c80', -6, -210 + u, 20, 5); } b('rgba(255,236,170,.5)', -6, -40, 20, 40); });
+  // Headlights, far too near.
+  if (has(A, 'chop')) { b('#ffffff', -6, -130, 20, 150); halo(c, v, -20, -60, 620, '255,246,214', .95); halo(c, v, 0, -84, 150, '255,255,255', .9); halo(c, v, 0, -30, 150, '255,255,255', .9); }
+};
+ODD.kinhdem.pad = 1300; ODD.kinhdem.near = 260;
+ODD.cuadem = (b, v, t, c, A) => {
+  const go = A.busRun?.x || 0; b(INK, -46, -112, 92, 120); b('#8e9ca6', -44, -110, 88, 116); b('#c3ced4', -44, -110, 88, 3);
+  for (const s of [-1, 1]) { const w = 37, x = s < 0 ? -38 : 38 - w; b(INK, x, -104, w, 106); b('#5a6a74', x + 1, -103, w - 2, 104); clip(c, v.x + x + 6, v.y - 96, w - 12, 60, () => night(b, x + 6, -96, w - 12, 60, go, t, 12)); b('rgba(255,226,170,.25)', x + 10, -96, 4, 60); b('#c9b25c', x + 2, -26, w - 4, 4); b('#1a2028', s < 0 ? x + w - 3 : x, -104, 3, 106); }
+  b(INK, -34, -133, 68, 17); b('#f4ecd4', -32, -131, 64, 13); words(c, 'CỬA LÊN XUỐNG', v.x, v.y - 121, 7, '#7a2430');
+};
+ODD.cuadem.near = -88; ODD.cuadem.pad = 200;
+ODD.denam = b => { b(INK, -24, -4, 48, 9); b('#ffe9b0', -22, -2, 44, 5); b('#fffbe8', -22, -2, 44, 2); }; ODD.denam.near = -60; GLOW.denam = () => 400;
+LOOKS.xedem = {wall: 'xe', floor: 'xe', beam: '#5a4a4a', unlit: 1, dim: .16, tone: '44, 24, 40'};
+
+// ==== The clearing ===========================================================================================
+const CAP = [['#c8403c', '#ec6a54', '#ff9a78', '#fff2e0'], ['#2f8a92', '#4ab8b4', '#86e0cc', '#f4fff4'], ['#d8902c', '#f4b848', '#ffdc80', '#fffbe8']];
+// A mushroom: x, y its foot, s how large (1: a house), tones of the cap.
+function shroom(b, x, y, s, tones, seed = 0, far = '') {
+  const [lo, main, hi, dot] = tones, H = 132 * s, R = 66 * s, w = 15 * s, stem = far ? [far, far, far] : ['#cbb896', '#efe2c4', '#fff8e4'];
+  if (!far) { blob(b, x + 6 * s, y + 1, R * .62, 8 * s, 'rgba(24,40,30,.32)'); } for (let v = 0; v < H * .62; v += 2) { const q = w * (1 + .5 * (1 - v / H) ** 3) + Math.sin(v * .06 + seed) * s; if (!far) b(INK, x - q - 3, y - v, q * 2 + 6, 2); b(stem[1], x - q, y - v, q * 2, 2); b(stem[0], x + q * .35, y - v, q * .65, 2); if (!far) b(stem[2], x - q, y - v, Math.max(2, q * .3), 2); }
+  const cy = y - H * .66; if (!far) { blob(b, x, cy + 6 * s, R + 3, 14 * s + 3, INK); } blob(b, x, cy + 6 * s, R, 14 * s, stem[0]); if (!far) for (let k = -5; k < 6; k++) b(shade('#cbb896', -.2), x + k * R * .17, cy + 4 * s, 2, 13 * s * Math.sqrt(1 - (k / 6) ** 2));
+  const cap = (g, tone, dx = 0, dy = 0, k = 1) => { for (let v = 0; v < R * .78 * k + g; v += 2) { const q = (R * k + g) * Math.sqrt(Math.max(0, 1 - (v / (R * .78 * k + g)) ** 2)); b(tone, two(x + dx - q), two(cy + 4 * s + dy - v), two(q * 2), 2); } }; if (!far) cap(3, INK, 0, 2); cap(0, lo); cap(0, main, -2 * s, -5 * s, .94); if (far) return; cap(0, hi, -R * .2, -R * .26, .52);
+  for (const [u, v, r] of [[-.5, .2, .13], [.06, .5, .16], [.52, .24, .12], [-.2, .12, .08], [.3, .06, .07], [-.34, .5, .08]]) { blob(b, x + u * R, cy - v * R, r * R + 1, r * R * .8 + 1, lo); blob(b, x + u * R - 1, cy - v * R - 1, r * R, r * R * .76, dot); }
+}
+const SKY = ['#4aa8d8', '#6cc0e0', '#94d6e6', '#bfe8e4', '#e8f4d8', '#fdf0cc'];
+// The sky at noon: two pale moons, an island that floats with water running off it, blue mushrooms as high as hills.
+function noon(b, x, y0, w, S) {
+  const top = y0 - 126; ramp(b, x, top, w, 126, SKY, S);
+  for (const [u, v, r] of [[.42, 30, 21], [.5, 52, 10]]) { const X = x + w * u, Y = top + v; blob(b, X, Y, r, r, '#d8ecf0'); blob(b, X - r * .16, Y - r * .16, r * .78, r * .78, '#f4fbf6'); for (const [a, c, q] of [[.3, .3, .2], [-.3, .36, .14], [.1, -.4, .16]]) blob(b, X + a * r, Y + c * r, q * r + 1, q * r + 1, '#c4dfe8'); }
+  { const X = x + w * .25, Y = top + 44; for (let v = 0; v < 34; v += 2) b(v % 8 < 4 ? '#8a7a94' : '#9c8ca2', X - (58 - v * 1.6) + Math.sin(v) * 3, Y + v, (58 - v * 1.6) * 2, 2); blob(b, X, Y, 62, 7, '#5a9a58'); blob(b, X - 4, Y - 3, 54, 5, '#8ac868'); shroom(b, X + 22, Y - 2, .2, CAP[0]); shroom(b, X - 26, Y, .15, CAP[2]); b('#f4e8c8', X - 4, Y - 17, 12, 14); b('#a85a48', X - 7, Y - 22, 18, 6); b('#5a4048', X, Y - 11, 4, 8); for (let v = 0; v < 44; v += 4) b(v % 8 ? '#e8fbff' : '#b4e4f4', X - 43 + v * .1, Y + 3 + v, 7 - v * .06, 4); b('rgba(255,255,255,.55)', X - 50, Y + 44, 20, 4); }
+  for (const [u, v, q] of [[.1, 30, 40], [.27, 20, 26], [.86, 26, 42]]) for (let k = 0; k < 4; k++) blob(b, x + w * u + (k - 1.5) * q * .6, top + v + (k % 2) * 4, q * .5, 7 + (k % 3) * 2, k % 2 ? '#ffffff' : '#f0fafa');
+  for (let k = 0; k < w / 74; k++) shroom(b, x + 20 + k * 78 + rnd(k, S) * 34, y0 - 14, .3 + rnd(k, S, 1) * .16, ['#7cb8c8', '#8cc8d0', '#9cd4d8', ''], k, '#a0d0d0');
+  for (let k = 0; k < w / 34; k++) blob(b, x + k * 34 + rnd(k, S, 5) * 14, y0 - 16, 30, 17 + rnd(k, S, 6) * 8, ['#5aa06a', '#4c9062', '#68ac6c'][k % 3]); for (let k = 0; k < w / 26; k++) blob(b, x + k * 26, y0 - 2, 22, 13, ['#3f7f52', '#4a8c56'][k % 2]);
+}
+FLOORS.conam = (c, b, x0, y0, w, h) => {
+  b('#6cb45c', x0, y0, w, h); for (let k = 0; k < w * h / 2400; k++) blob(b, x0 + rnd(k, 1) * w, y0 + rnd(k, 2) * h, 28 + rnd(k, 3) * 44, 9 + rnd(k, 4) * 14, k % 3 ? '#7cc264' : '#60a656');
+  // Trodden earth from the mouth of the dungeon down into the clearing.
+  const px = q => x0 + 20 + T * 11.5 - q * q * 330, py = q => y0 + 4 + q * h * .66; for (const [rx, tone, dy] of [[36, '#8a7a4c', 3], [31, '#c4a86c', 0], [22, '#d4bc80', -2]]) for (let q = 0; q <= 1; q += .03) blob(b, px(q) + Math.sin(q * 14) * 5, py(q) + dy, rx * (1 - q * .55), rx * .44 * (1 - q * .4), tone);
+  for (let k = 0; k < w * h / 330; k++) { const x = x0 + two(rnd(k, 5) * (w - 8)), y = y0 + two(rnd(k, 6) * (h - 8)), u = rnd(k, 7); if (u > .93) { b('#ffffff', x, y, 6, 2); b('#ffffff', x + 2, y - 2, 2, 6); b('#ffd76a', x + 2, y, 2, 2); } else if (u > .88) { b(['#ff9aa8', '#b49cf0'][k % 2], x, y, 4, 4); b('#ffe9a0', x + 1, y + 1, 2, 2); } else if (u > .5) b(u > .7 ? '#8ed072' : '#549a4e', x, y, 4 + two(rnd(k, 8) * 6), 2); else { b('#4c9048', x, y, 2, 6); b('#a0dc7c', x + 2, y - 2, 2, 6); } }
+};
+const green = ['#2f6a44', '#479258', '#6cb866', '#a4dc7c'], side = (b, x, y, w, h, k) => k % 3 === 1 ? shroom(b, x, y + h, .28 + rnd(k, 2) * .16, CAP[k % 3 === 1 ? (k / 3 | 0) % 3 : 0], k) : k % 5 === 3 ? rock(b, x, y, w * .8, h * .7, k, ['#6a7a80', '#8a9a9c', '#a8b8b4', '#d0dcd0']) : bush(b, x, y, w, h, k, green, k % 2 ? '#fff6ee' : '');
+LOOKS.bainam = {floor: 'conam', foot: ['#4c9048', '#6cb45c', '#a0dc7c'], wild: outdoors((b, x, y0, w, S) => noon(b, x, y0, w, S), side, border(side, 38, 12)), dim: 0, tone: '40, 60, 50', unlit: 1, open: true};
+
+// Things that stand in it.
+ODD.namto = (b, v, t) => shroom(b, 0, 0, v.nho ? .84 : 1.25, CAP[v.mau || 0], v.x); ODD.namto.pad = 240;
+ODD.namnho = (b, v) => { shroom(b, 12, 0, .3, CAP[v.mau || 0], v.x); shroom(b, -12, 3, .44, CAP[v.mau || 0], v.x + 2); }; ODD.namnho.pad = 90;
+ODD.hoala = (b, v, t, c, A) => { const s = calm(A) ? 0 : Math.round(Math.sin(t * 1.4 + v.x) * 1.5), tone = ['#ff9aa8', '#b49cf0', '#ffd05a'][v.mau || 0]; for (const [x, h] of [[-10, 16], [0, 24], [11, 14]]) { b('#3f7f46', x, -h, 2, h); b('#5aa056', x + 2, -h * .5, 6, 3); b(INK, x - 6 + s, -h - 9, 14, 11); b(tone, x - 5 + s, -h - 8, 12, 9); b(shade(tone, .3), x - 5 + s, -h - 8, 12, 3); b('#fff6d8', x - 1 + s, -h - 5, 4, 3); } }; ODD.hoala.near = 4;
+// The mouth of Hầm Đá: an arch of old stone in a green bank, steps that go down, a lamp on each side.
+HANG.miengda = (b, x, y, v, f, c) => {
+  for (const [u, w, h, tone] of [[0, 104, 62, '#3f7f52'], [-8, 92, 52, '#5aa05c'], [-20, 60, 34, '#7cc06a']]) blob(b, x + u, y - 40, w, h, tone); for (let k = 0; k < 16; k++) tuft(b, x - 90 + k * 12, y - 78 + Math.abs(k - 7.5) ** 2 * .9, 11 + rnd(k, 2) * 6, green);
+  b(INK, x - 56, y - 98, 112, 102); b('#0c0a18', x - 34, y - 78, 68, 80); for (let k = 0; k < 5; k++) { const w = 64 - k * 7; b(['#8a8698', '#6e6a80', '#524e66', '#3a364e', '#26223a'][k], x - w / 2, y - 6 - k * 9, w, 9); b(['#b4b0c0', '#8e8aa0', '#6a6680', '#4a4662', '#322e48'][k], x - w / 2, y - 6 - k * 9, w, 2); }
+  const stone = (X, Y, w, h, k) => { const t = ['#8f8b9c', '#a29eae', '#7f7b8e'][k % 3]; b(INK, X - 1, Y - 1, w + 2, h + 2); b(t, X, Y, w, h); b(shade(t, .24), X, Y, w, 3); b(shade(t, -.24), X, Y + h - 3, w, 3); }; for (const s of [-1, 1]) for (let k = 0; k < 4; k++) stone(x + (s < 0 ? -56 : 34), y - 18 - k * 20, 22, 18, k + (s > 0 ? 1 : 0)); for (let k = 0; k < 5; k++) stone(x - 57 + k * 23, y - 102 + Math.abs(k - 2) * 4, 21, 22, k); b(INK, x - 13, y - 110, 26, 30); b('#b4b0c0', x - 11, y - 108, 22, 26); b('#dcd8e4', x - 11, y - 108, 22, 3); b('#4aa86a', x - 5, y - 101, 10, 10); b('#a0f0b0', x - 5, y - 101, 4, 4); b('#7cc06a', x - 52, y - 103, 18, 4); b('#7cc06a', x + 30, y - 101, 22, 4);
+  for (const s of [-1, 1]) { const X = x + s * 69; b(INK, X - 3, y - 64, 6, 66); b('#7a5038', X - 1, y - 62, 3, 62); b(INK, X - 9, y - 84, 18, 22); b('#ffd27a', X - 7, y - 80, 14, 16); b('#fff6d8', X - 4, y - 78, 6, 10); b('#8a5c40', X - 9, y - 85, 18, 4); }
+};
+// The guild's own crate beside it, and what is left of a road sign that fell from the other side long ago.
+ODD.ruongsung = (b, v, t, c, A) => {
+  b('rgba(20,40,26,.35)', -46, -5, 96, 10); if (v.mo) { b(INK, -46, -74, 92, 30); b('#8a5c3c', -44, -72, 88, 26); b('#6d4626', -44, -52, 88, 6); b('#3a2a24', -40, -44, 80, 12); }
+  b(INK, -46, -42, 92, 44); b('#a87646', -44, -40, 88, 40); b('#c9985c', -44, -40, 88, 4); for (const y of [-26, -13]) { b('#6d4626', -44, y, 88, 2); b('#bb8650', -44, y + 2, 88, 2); } for (const x of [-44, 34]) { b('#5a6672', x, -40, 10, 40); b('#8a98a4', x, -40, 3, 40); } if (!v.mo) { b(INK, -48, -56, 96, 17); b('#b8844e', -46, -54, 92, 13); b('#dba868', -46, -54, 92, 4); b('#5a6672', -44, -54, 10, 13); b('#5a6672', 34, -54, 10, 13); b('#e0b45c', -5, -46, 10, 12); b(INK, -2, -42, 4, 4); } words(c, 'HỘI THỢ SĂN', v.x, v.y - 14, 9, '#4a2c18');
+}; ODD.ruongsung.near = 2; ODD.ruongsung.pad = 150;
+ODD.bangcau = (b, v, t, c) => { c.save(); c.translate(v.x, v.y); c.rotate(-.16); const d = K.px(c); d('rgba(20,40,26,.3)', -46, -2, 96, 7); for (const x of [-30, 22]) { d(INK, x - 1, -30, 8, 34); d('#7a5a4a', x + 1, -28, 4, 30); } d(INK, -50, -58, 100, 38); d('#8a5a40', -48, -56, 96, 34); d('#4a7a5c', -44, -52, 88, 26); words(c, 'CẦU SỐ 9', 0, -33, 17, '#c8c4a4'); for (const [x, y, w, h] of [[-46, -54, 22, 8], [18, -30, 30, 8], [30, -56, 16, 14], [-20, -30, 14, 5], [-4, -54, 10, 4]]) { d('#a8643c', x, y, w, h); d('#7a4430', x + 2, y + h - 2, w - 4, 2); } c.restore(); for (let k = 0; k < 8; k++) tuft(b, -46 + k * 13, 4, 12 + rnd(k, 3) * 8, green); }; ODD.bangcau.near = 2; ODD.bangcau.pad = 120;
+// Warm light on the bus; petals and spores in the air, all over the clearing.
+const over = P.dungeonLight;
+P.dungeonLight = function (s, ...a) { over.call(this, s, ...a); if (s?.tale?.x?.id !== 'xedem') return; const c = this.ctx, t = a[4];
+  if (this.houseRoom === 'xe') { c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255, 176, 96, .26)'; c.fillRect(0, 0, this.W, this.H); c.restore(); return; }   // lamps with yellow bulbs in them
+  if (this.reduced) return; c.save(); for (let k = 0; k < 26; k++) { const x = (rnd(k, 1) * this.W + t * (10 + k % 4 * 5)) % this.W, y = (rnd(k, 2) * this.H + Math.sin(t * .8 + k) * 18 + t * (6 + k % 3 * 4)) % this.H; c.globalAlpha = .5 + .4 * Math.sin(t * 1.7 + k); c.fillStyle = ['#ffffff', '#fff0b0', '#ffc4d0'][k % 3]; const q = k % 4 ? 2 : 3; c.fillRect(Math.round(x), Math.round(y), q, q); } c.restore(); };
+
+const burst = P.dungeonBurst;
+P.dungeonBurst = function (ev) {
+  if (this.s?.tale?.quest !== 'roi') return burst.call(this, ev); const {type, x, y} = ev, shake = v => { if (!this.reduced) this.shake = Math.max(this.shake, v); };
+  switch (type) {
+    case 'goixa': case 'xechay': case 'buocxa': case 'coixe': case 'chimhot': case 'omnhau': this.sound(type); return true;
+    case 'phanhnhe': this.sound('xechay'); shake(.1); return true;
+    case 'phanhxe': this.sound(type); shake(.7); return true;
+    case 'vacham': this.sound(type); shake(1); return true;
+    case 'congmo': this.sound('lodien'); shake(.15); return true;
+  }
+  return burst.call(this, ev);
 };
 })();
 
@@ -29826,9 +30119,9 @@ function receipt(r, j) {
   return tidings(r.news) + '<div class="receipt"><section><h3>Đồng Cổ mang về</h3><ul>' + (lines || '<li><span>Chưa dọn được phòng nào</span><b>0</b></li>') + '</ul><p class="sum"><i class="dong"></i>+' + r.total + ' <small>có ' + j.dong + '</small></p></section><section><h3>Việc đang làm</h3><div class="jobs">' + goals + '</div></section></div>' + next;
 }
 // ---- Hội Thợ Săn: the desk of Cô Mận, a job in full, the gate, the slip after a trip ------------------
-const LOOK = {mo: ['#5a6c96', '#8fa0c0'], ho: ['#7fc0b0', '#3a6a5a'], mui: ['#8a98c8', '#2a3a68'], dong: ['#e0b860', '#6a8a3a'], rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633'], nhot: ['#8c86c0', '#bf5c84'], duong: ['#7aa858', '#5a4a30'], bien: ['#3d7fb0', '#102650'], lang: ['#d08a50', '#3a2e50'], phu: ['#4a5a8a', '#1b1a2c'], guong: ['#7a70b8', '#171332'], ham: ['#6a5a78', '#1c1630'], nhakhach: ['#f2b880', '#b0586a']};
+const LOOK = {roi: ['#8ec8b0', '#2c4a7a'], mo: ['#5a6c96', '#8fa0c0'], ho: ['#7fc0b0', '#3a6a5a'], mui: ['#8a98c8', '#2a3a68'], dong: ['#e0b860', '#6a8a3a'], rung: ['#4d8a4a', '#1b3f2a'], dam: ['#3f7d6e', '#1a3b3c'], samac: ['#d0a860', '#8c5633'], nhot: ['#8c86c0', '#bf5c84'], duong: ['#7aa858', '#5a4a30'], bien: ['#3d7fb0', '#102650'], lang: ['#d08a50', '#3a2e50'], phu: ['#4a5a8a', '#1b1a2c'], guong: ['#7a70b8', '#171332'], ham: ['#6a5a78', '#1c1630'], nhakhach: ['#f2b880', '#b0586a']};
 // A story in parts looks like the job it pretends to be, until somebody has told it to the end (quests.js: seen).
-const R_ = q => Quests.RANKS[q.rank], sealOf = q => q.rank === 'X' ? '?' : q.rank, look = q => { const [a, b] = LOOK[q.opening ? q.id : q.land || q.id]; return '--rank:' + R_(q).color + ';--a:' + a + ';--b:' + b; };
+const R_ = q => Quests.RANKS[q.rank], sealOf = q => q.rank === 'X' ? '?' : q.rank, look = q => { const [a, b] = LOOK[q.pair ? q.id : q.land || q.id]; return '--rank:' + R_(q).color + ';--a:' + a + ';--b:' + b; };
 const artOf = q => q.kind === 'hunt' ? trophy(q.boss, false) : '<canvas width="64" height="64" data-face="' + q.face.join() + (q.shade ? ',1' : '') + '"></canvas>';
 // Pictures of people cannot go through innerHTML: fill them in once the panel is up.
 const faces = root => { for (const el of root.querySelectorAll('canvas[data-face]')) { const [sheet, kind, shade] = el.dataset.face.split(','); TaleUI.show(el, TaleUI.portrait([sheet, kind], !!shade, kind)); } };
@@ -29843,12 +30136,12 @@ function jobCard(j, q, k) {
   const G = j.guild, on = j.quest === q.id, done = G.done.includes(q.id);
   return '<button type="button" class="job-card' + (on ? ' on' : '') + '" data-job="' + q.id + '" style="--k:' + k + ';' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + R_(q).pay + ' Đồng Cổ</small><small class="crowd">' + heads(q.seats || R_(q).need) + (q.seats ? 'vé từ ' + q.seats + ' người' : needs(R_(q))) + '</small></span><b class="seal">' + sealOf(q) + '</b>' + (on ? '<i class="stamp" style="border-color:#2b8a3e;color:#2b8a3e">ĐANG NHẬN</i>' : done ? '<i class="stamp">XONG</i>' : '') + '</button>';
 }
-// The opening: a brother and a sister, and which of them one is.
+// A story of the two: a brother and a sister, and which of them one is. The opening, or the dark one from the desk.
 const SIBS = {red: {name: 'Anh Hai', words: 'Hai mươi tuổi. Ít nói, lo xa, chuyện khó thì hay giấu một mình.'}, green: {name: 'Út', words: 'Mười sáu tuổi. Để ý từng chi tiết nhỏ, thấy lạ là hỏi liền.'}};
-function opening(j, me, name = '') {
-  const q = Quests.OPENING, seen = j.guild.mo === 'xong';
-  return '<div class="desk opening" style="' + look(q) + '"><p>' + q.text + '</p><p class="ask">Bạn vào vai ai? Người còn lại do máy chơi.</p><div class="sibs">' + q.pair.map(id => '<button type="button" data-vai="' + id + '" class="' + (id === me ? 'on' : '') + '" aria-pressed="' + (id === me) + '"><canvas width="96" height="96" data-face="h,' + id + '"></canvas><span><strong>' + SIBS[id].name + '</strong><small>' + SIBS[id].words + '</small></span></button>').join('') + '</div><label class="called"><span>Tên của bạn trong truyện</span><input id="open-name" maxlength="14" autocomplete="off" spellcheck="false" value="' + name + '" placeholder="' + Tale.OWN[me] + '"></label>' + halfway(j, q.id).replace('qua cổng là đi tiếp từ đó', 'bấm chơi là đi tiếp từ đó') +
-    '<div class="go"><button type="button" class="yellow" id="open-go">' + (j.guild.saga?.[q.id]?.part || j.guild.saga?.[q.id]?.bag?.x ? 'Chơi tiếp' : seen ? 'Chơi lại từ đầu' : 'Bắt đầu câu chuyện') + '</button><button type="button" id="open-skip">' + (seen ? 'Vào Hội luôn' : 'Để sau, vào Hội luôn') + '</button></div><p class="fine">Khoảng ' + q.time + ', tự lưu giữa chừng. Muốn chơi hai người thì tạo phòng, chọn Hội Thợ Săn rồi đổi việc sang “' + q.title + '”.</p></div>';
+function opening(j, me, name = '', q = Quests.OPENING) {
+  const seen = !!j.guild.count?.[q.id] || q.opening && j.guild.mo === 'xong';
+  return '<div class="desk opening" style="' + look(q) + '"><p>' + q.text + '</p>' + (q.opening ? '' : '<p class="warn">Truyện này kinh dị, có cảnh hù giật mình và phải giải đố. Ai sợ ma thì cứ bỏ qua, không ảnh hưởng gì tới việc khác.</p>') + '<p class="ask">Bạn vào vai ai? Người còn lại do máy chơi.</p><div class="sibs">' + q.pair.map(id => '<button type="button" data-vai="' + id + '" class="' + (id === me ? 'on' : '') + '" aria-pressed="' + (id === me) + '"><canvas width="96" height="96" data-face="h,' + id + '"></canvas><span><strong>' + SIBS[id].name + '</strong><small>' + SIBS[id].words + '</small></span></button>').join('') + '</div><label class="called"><span>Tên của bạn trong truyện</span><input id="open-name" maxlength="14" autocomplete="off" spellcheck="false" value="' + name + '" placeholder="' + Tale.OWN[me] + '"></label>' + halfway(j, q.id).replace('qua cổng là đi tiếp từ đó', 'bấm chơi là đi tiếp từ đó') +
+    '<div class="go"><button type="button" class="yellow" id="open-go">' + (j.guild.saga?.[q.id]?.part || j.guild.saga?.[q.id]?.bag?.x ? 'Chơi tiếp' : seen ? 'Chơi lại từ đầu' : 'Bắt đầu câu chuyện') + '</button><button type="button" id="open-skip">' + (!q.opening ? 'Để sau' : seen ? 'Vào Hội luôn' : 'Để sau, vào Hội luôn') + '</button></div><p class="fine">Khoảng ' + q.time + ', tự lưu giữa chừng. Muốn chơi hai người thì tạo phòng, chọn Hội Thợ Săn rồi đổi việc sang “' + q.title + '”.</p></div>';
 }
 // The jobs somebody can take now, ids: today's, the one already held, the purple one once it can be read.
 function jobsOf(j) {
@@ -29858,11 +30151,11 @@ function jobsOf(j) {
   return ids;
 }
 // In a room of friends: the job of the whole party; the host taps it for the others there are.
-// The opening is for two: a room with more people does not get to see it.
+// The stories of the two are for two: a room with more people does not get to see them.
 function roomJob(j, id, host, open, n = 1) {
   const q = Quests.seen(id, j.guild), R = R_(q), tag = host ? 'button type="button" id="room-job"' : 'div';
-  return '<' + tag + ' class="job-card room' + (open ? ' open' : '') + '" style="' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + ' · ' + R.word + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + (q.opening ? 'hai người: Anh Hai và Út, thiếu thì máy đi thay' : q.seats ? 'vé cho ' + upTo(q.seats) + ', thiếu thì thợ săn máy đi thay' : R.need > 1 ? upTo(R.need) + ', thiếu thì thợ săn máy đi thay' : upTo(1)) + '</small></span><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b>' + (host ? '<i class="more">' + (open ? 'Đóng' : 'Đổi việc') + '</i>' : '') + '</' + tag.split(' ')[0] + '>' +
-    (open ? '<div class="job-list">' + [...(n <= Quests.OPENING.seats ? [Quests.OPENING.id] : []), ...jobsOf(j)].map(i => Quests.seen(i, j.guild)).map(o => '<button type="button" data-job="' + o.id + '"' + (o.id === id ? ' class="on"' : '') + ' style="' + look(o) + '"><b class="seal">' + (o.rank === 'X' ? '?' : o.rank) + '</b><span><strong>' + o.title + '</strong><small>' + o.type + ' · ' + o.time + '</small></span></button>').join('') + '</div>' : '');
+  return '<' + tag + ' class="job-card room' + (open ? ' open' : '') + '" style="' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + ' · ' + R.word + '</em><strong>' + q.title + '</strong><small>' + q.time + ' · ' + (q.pair ? 'hai người: Anh Hai và Út, thiếu thì máy đi thay' : q.seats ? 'vé cho ' + upTo(q.seats) + ', thiếu thì thợ săn máy đi thay' : R.need > 1 ? upTo(R.need) + ', thiếu thì thợ săn máy đi thay' : upTo(1)) + '</small></span><b class="seal">' + (q.rank === 'X' ? '?' : q.rank) + '</b>' + (host ? '<i class="more">' + (open ? 'Đóng' : 'Đổi việc') + '</i>' : '') + '</' + tag.split(' ')[0] + '>' +
+    (open ? '<div class="job-list">' + [...(n <= 2 ? Quests.PAIR.map(o => o.id) : []), ...jobsOf(j)].map(i => Quests.seen(i, j.guild)).map(o => '<button type="button" data-job="' + o.id + '"' + (o.id === id ? ' class="on"' : '') + ' style="' + look(o) + '"><b class="seal">' + (o.rank === 'X' ? '?' : o.rank) + '</b><span><strong>' + o.title + '</strong><small>' + o.type + ' · ' + o.time + '</small></span></button>').join('') + '</div>' : '');
 }
 // What ties the jobs together (Quests.THREADS): the ones you have seen both ends of, and where a loose end hangs.
 function ties(j) {
@@ -29870,6 +30163,11 @@ function ties(j) {
   const loose = T.filter(o => !got.includes(o) && (o[0] in ways || o[1] in ways)).map(([a, b]) => a in ways ? a : b).filter((id, k, all) => all.indexOf(id) === k).slice(-3);
   return '<details class="ties"><summary>Sổ mối nối <b>' + got.length + '/' + T.length + '</b><small>việc này dính với việc kia chỗ nào</small></summary><ul>' + got.map(([a, b, text]) => '<li><em>' + name(a) + ' <i></i> ' + name(b) + '</em>' + text + '</li>').join('') +
     loose.map(id => '<li class="loose"><em>' + name(id) + ' <i></i> ?</em>' + (got.length ? 'Còn dính với một việc nữa, chưa rõ việc nào.' : 'Có chi tiết dính với một việc khác. Làm thêm vài việc sẽ rõ.') + '</li>').join('') + '</ul></details>';
+}
+// The dark story of the brother and the sister: under the others, once somebody has done a few jobs. Nobody has to take it.
+function night(j, k) {
+  const q = Quests.NIGHT, G = j.guild, at = G.saga?.[q.id]; if (!Quests.dark(G)) return '';
+  return '<button type="button" class="job-card secret night" data-job="' + q.id + '" style="--k:' + k + ';' + look(q) + '"><span class="art">' + artOf(q) + '</span><span><em>' + q.type + '</em><strong>' + q.title + '</strong><small>Chuyện riêng của Hai và Út, ' + q.time + '. ' + (at?.part ? 'Đang dở ' + q.parts[at.part].at.toLowerCase() + '.' : 'Ai sợ ma thì cứ bỏ qua.') + '</small></span>' + (G.count?.[q.id] ? '<i class="stamp">XONG</i>' : '') + '</button>';
 }
 // first: she has not read today's list to you yet: word by word, card by card.
 function counter(j, first) {
@@ -29879,7 +30177,7 @@ function counter(j, first) {
   return '<div class="desk">' + talk(words(hello, first)) +
     '<div class="board">' + ['B', 'A', 'S'].map(r => '<div class="col" style="--rank:' + Quests.RANKS[r].color + '"><h3>' + Quests.RANKS[r].name + '<small>' + LEVEL[r] + ' · ' + 'từ ' + Quests.RANKS[r].need + ' người <i class="gate-dot"></i>' + '</small></h3>' + jobs.filter(q => Quests.get(q.id).rank === r).map(q => jobCard(j, q, first ? 1 + k++ : 0)).join('') + '</div>').join('') +
     '<button type="button" class="job-card secret" data-job="guong"' + (open ? '' : ' data-shut="1"') + ' style="--k:' + (first ? 2 + k : 0) + ';' + look(X) + '"><span class="art">' + (open ? artOf(X) : '<b style="font-size:1.9rem;color:#c08bff">?</b>') + '</span><span><em>Bí mật · cổng tím</em><strong>' + (open ? X.title : '? ? ?') + '</strong><small>' +
-      (open ? 'Ba mảnh thư ghép khớp rồi. Nét chữ này là của tôi, mà tôi không viết.' : 'Cần ba mảnh thư tím' + (rumour ? '. Nghe đồn có một mảnh ' + Quests.SHARDS[rumour] + '.' : '.')) + '</small></span><span class="shards">' + [0, 1, 2].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span></button></div>' + ties(j) +
+      (open ? 'Ba mảnh thư ghép khớp rồi. Nét chữ này là của tôi, mà tôi không viết.' : 'Cần ba mảnh thư tím' + (rumour ? '. Nghe đồn có một mảnh ' + Quests.SHARDS[rumour] + '.' : '.')) + '</small></span><span class="shards">' + [0, 1, 2].map(q => '<i class="' + (q < n ? 'on' : '') + '"></i>').join('') + '</span></button>' + night(j, first ? 3 + k : 0) + '</div>' + ties(j) +
     '<div class="foot-row"><label><input type="checkbox" id="all-jobs"' + (G.all ? ' checked' : '') + '>Mở hết ' + Quests.LIST.length + ' việc (để thử), kể cả việc bí mật</label>' + purse(j) + '</div></div>';
 }
 // At the gate: who is coming. me: your hero; crew: the others, ids; name(id).
@@ -30899,6 +31197,10 @@ function sound(type){
     case 'trave':[1319,988,784,587].forEach((v,i)=>tone(v,v*.94,.42,.02,i*.09,'triangle'));hiss(3200,900,.7,.02);break;
     // Two bumps behind walls. A body lands on its back. Writing comes up through paper. An iron bar on tiles, and the scrape of it being picked up. Seen by his lamp.
     case 'dongxa':[0,.52].forEach((d,i)=>{tone(92,52,.24,.12-i*.03,d,'sine');hiss(260,120,.3,.05,d)});hiss(420,240,.7,.025,.9);break;
+    case 'coixe':[0,.5].forEach(d=>{tone(392,388,.42,.07,d,'square');tone(494,489,.42,.06,d,'square');tone(196,194,.42,.05,d,'sawtooth')});break;
+    case 'vacham':tone(120,28,.8,.26,0,'sine');tone(76,30,.6,.12,.02,'square');hiss(3200,200,.5,.2);hiss(900,120,1.1,.12,.12);[1870,2360,3110].forEach((v,i)=>tone(v,v*.97,.4,.02,.05+i*.05,'triangle'));tone(90,40,.4,.1,.5,'sine');break;
+    case 'chimhot':[0,.16,.32,1.1,1.24,2,2.12,2.3].forEach((d,i)=>tone(2300+i%3*420,2900+i%2*500,.09,.02,d,'sine'));hiss(1200,1700,2.6,.012);break;
+    case 'omnhau':hiss(700,300,.24,.05);tone(262,330,.5,.035,.1,'triangle');tone(392,440,.7,.03,.3,'triangle');break;
     case 'ngado':tone(130,44,.22,.14,0,'sine');hiss(700,160,.26,.09);hiss(1300,500,.2,.04,.1);break;
     case 'hienchu':hiss(1800,4200,1.5,.022);[311,330,466].forEach((v,i)=>tone(v,v*1.03,1.5,.018,i*.32,'sine'));tone(74,70,1.8,.05,.1,'sine');break;
     case 'rotsat':[[0,.07],[.17,.045],[.29,.028],[.37,.016]].forEach(([d,v])=>{tone(2210,2150,.2,v,d,'triangle');tone(3340,3270,.13,v*.6,d,'square');tone(870,820,.16,v*.7,d,'triangle')});hiss(4200,1800,.08,.06);break;
@@ -31425,7 +31727,7 @@ function huntSave(){save('san',JSON.stringify({quest:journey.quest||'',hunts:jou
 function guildOf(kept={}){
   const g=kept&&typeof kept==='object'?kept:{},ids=l=>Array.isArray(l)?[...new Set(l.filter(id=>Quests.get(id)))]:[],day=Quests.stamp();
   const ways={},count={};
-  for(const q of [...Quests.LIST,Quests.OPENING]){if(g.ways&&typeof g.ways[q.id]==='string')ways[q.id]=g.ways[q.id].slice(0,12);if(g.count&&g.count[q.id]>0)count[q.id]=Math.min(9999,Math.floor(g.count[q.id]))}
+  for(const q of [...Quests.LIST,...Quests.PAIR]){if(g.ways&&typeof g.ways[q.id]==='string')ways[q.id]=g.ways[q.id].slice(0,12);if(g.count&&g.count[q.id]>0)count[q.id]=Math.min(9999,Math.floor(g.count[q.id]))}
   return {day,read:g.day===day&&!!g.read,done:g.day===day?ids(g.done):[],shards:ids(g.shards).filter(id=>Quests.SHARDS[id]).slice(0,3),ways,count,all:!!g.all,saga:sagasOf(g.saga),
     don:g.don==='cho'?'cho':'',mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself; don: out of the opening and not yet welcomed in the hall
 }
@@ -31433,7 +31735,7 @@ function heroName(v){return typeof v==='string'?v.normalize('NFC').replace(/[<>&
 // How far somebody is in a story of several chapters, and what they remember (saga.js).
 function sagasOf(kept){
   const out={};
-  for(const q of [...Quests.LIST,Quests.OPENING]){const k=q.parts&&kept&&typeof kept==='object'?kept[q.id]:null;if(!k)continue;const at=o=>({part:Math.max(0,Math.min(q.parts.length-1,Math.floor(+o.part)||0)),bag:Saga.clean(o.bag)});out[q.id]=at(k);if(!out[q.id].part&&k.fork&&typeof k.fork==='object'&&k.fork.part>0)out[q.id].fork=at(k.fork)}   // fork: where the short way home was taken
+  for(const q of [...Quests.LIST,...Quests.PAIR]){const k=q.parts&&kept&&typeof kept==='object'?kept[q.id]:null;if(!k)continue;const at=o=>({part:Math.max(0,Math.min(q.parts.length-1,Math.floor(+o.part)||0)),bag:Saga.clean(o.bag)});out[q.id]=at(k);if(!out[q.id].part&&k.fork&&typeof k.fork==='object'&&k.fork.part>0)out[q.id].fork=at(k.fork)}   // fork: where the short way home was taken
   return out;
 }
 const sagaOf=id=>journey.guild.saga[id]||{part:0,bag:{}};
@@ -31461,7 +31763,7 @@ function openQuests(){
     for(const b of modal.querySelectorAll('[data-job]')){
       const id=b.dataset.job,q=Quests.get(id),shut=b.dataset.shut,read=()=>{if(on===id)return;on=id;says.innerHTML=CampUI.words(shut?'Tờ này tôi chưa đọc được. Giấy rách làm ba, ở đây chỉ còn cái phong bì.':q.say)};
       b.onpointerenter=e=>{if(e.pointerType==='mouse')read()};b.onfocus=read;
-      b.onclick=()=>{if(shut){on='';read();sound('khoa');return}detail(id)};
+      b.onclick=()=>{if(shut){on='';read();sound('khoa');return}if(q.pair){timers.forEach(clearTimeout);sound('noi');openOpening(q,()=>draw(false));return}detail(id)};
     }
     $('all-jobs').onchange=e=>{journey.guild.all=e.target.checked;huntSave();draw(false)};
   };
@@ -31494,14 +31796,14 @@ function bankTrip(){
     pay(again?'Làm lại: '+q.title:'Xong việc: '+q.title,R.pay*(v.part||1)*(again?.5:1));
     if(!G.count[q.id])pay('Lần đầu làm việc này',10);
     for(const o of v.extra)pay(o.text,o.dong);
-    G.count[q.id]=(G.count[q.id]||0)+1;G.ways[q.id]=v.way||'';if(!again)G.done.push(q.id);if(q.opening){G.mo='xong';G.don='cho';G.vai=state.players[me].tankId}
+    G.count[q.id]=(G.count[q.id]||0)+1;G.ways[q.id]=v.way||'';if(!again)G.done.push(q.id);if(q.opening){G.mo='xong';G.don='cho'}if(q.pair)G.vai=state.players[me].tankId
     if(q.kind==='hunt'){journey.hunts[q.id]=(journey.hunts[q.id]||0)+1;fresh=!journey.met[q.boss]?.won}
     if(q.kind!=='dungeon')journey.wins++;
   }
   if(h){pay('Khám phá '+d.cleared+' nơi',h.trek?Math.min(8,d.cleared):d.cleared);pay('Đánh lén '+h.sneaks+' con',Math.min(8,h.sneaks))}
   // Everybody who works at the inn finds the way home, one with each of the first trips.
   let friend='';
-  if(h?.spots?.some(o=>o.k==='cu'&&o.done)||won&&!run&&!q.opening){friend=['bep','tho','thu'].find(k=>!journey.folk.includes(k))||'';if(friend)journey.folk.push(friend)}
+  if(h?.spots?.some(o=>o.k==='cu'&&o.done)||won&&!run&&!q.pair){friend=['bep','tho','thu'].find(k=>!journey.folk.includes(k))||'';if(friend)journey.folk.push(friend)}
   if(h?.spots?.some(o=>o.k==='cu'&&o.done))pay('Cứu người bị nhốt',5);
   const shard=won&&v.shard&&Quests.SHARDS[q.id]&&!G.shards.includes(q.id)&&G.shards.length<Quests.NEED;
   if(shard)G.shards.push(q.id);
@@ -31513,12 +31815,12 @@ function bankTrip(){
     more=Journey.stroll(journey,r);for(const o of more.paid)paid.push(o);
   }
   const held=journey.quest===q.id;   // a friend's job may be another one than the one you hold
-  if(won){if(held)journey.quest='';innHello=Quests.BACK[q.id]?.[v.way||'']||''}else innHello=q.opening?'':v.way&&Quests.BACK[q.id]?.[v.way]||'Về được là tốt rồi.'+(held?' Việc “'+q.title+'” tôi vẫn giữ tên bạn.':'');
+  if(won){if(held)journey.quest='';innHello=Quests.BACK[q.id]?.[v.way||'']||''}else innHello=q.opening?'':v.way&&Quests.BACK[q.id]?.[v.way]||(q.pair?'Hai bạn về được là tốt rồi.':'Về được là tốt rồi.')+(held?' Việc “'+q.title+'” tôi vẫn giữ tên bạn.':'');
   if(run)for(const o of run.paid)paid.push(o);
   saveJourney();huntSave();
   return {threads:Quests.threads(G).filter(o=>!knew.includes(o)),quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
 }
-const FAIL={hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn, rồi hỏi bạn đang đi tìm cái gì.',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác, mai bưng lại.',vit:'Chưa đủ sáu con. Bé Tí ngồi trước chuồng, thổi sáo gọi vịt.',nhot:'Bé Nhớt dìu bạn về tới bàn Cô Mận rồi ngồi lại chỗ cũ. Cuốn sổ lại ướt.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai tàu chạy lại chuyến khác.',lang:'Làng dựng lại rào từ đầu. Đêm mai thú rừng lại chạy ngang.',phu:'Lính khiêng bạn bỏ ra ngoài cổng. Cuốn sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Cuốn nhật ký còn nằm ở dưới.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
+const FAIL={roi:'Cụ Rùa kéo hai anh em ra ngoài cửa hầm, chờ khoẻ lại rồi cho vào tiếp.',mo:'Hai anh em tỉnh dậy trong Hội. Cô Mận nói hôm sau đi lại cũng được.',hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn, rồi hỏi bạn đang đi tìm cái gì.',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác, mai bưng lại.',vit:'Chưa đủ sáu con. Bé Tí ngồi trước chuồng, thổi sáo gọi vịt.',nhot:'Bé Nhớt dìu bạn về tới bàn Cô Mận rồi ngồi lại chỗ cũ. Cuốn sổ lại ướt.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai tàu chạy lại chuyến khác.',lang:'Làng dựng lại rào từ đầu. Đêm mai thú rừng lại chạy ngang.',phu:'Lính khiêng bạn bỏ ra ngoài cổng. Cuốn sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Cuốn nhật ký còn nằm ở dưới.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
 let innHello='';
 // ids: the heroes who come along, each played by the machine until friends can.
 function startDungeon(ids){
@@ -31539,27 +31841,28 @@ function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
     const roster=people.map(p=>({...p,team:'hoi'}));roster.push(...royaleBots(roster,seed).map((p,k)=>({...p,team:'d'+(1+k%4)})));
     begin(type,roster,index,{...GAME_MODES.royale.opts,lobby:q.parts?0:6,story:q.id,part,bag,past:pastOf()});return;
   }
-  begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0&&!q.opening?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'?3:1,part,bag,past:pastOf(),trip:{...(opts.trip||tripOf(q)),part}});
+  begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0&&!q.pair?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'&&!job.small?3:1,part,bag,past:pastOf(),trip:{...(opts.trip||tripOf(q)),part}});
 }
-// The opening (quests.js: OPENING): who one is in it, the brother or the sister; from the start or where it was left; or straight to the guild.
-// It comes up by itself the first time somebody wants to go to the guild, and from its own button at any time.
-function openOpening(){
+// A story about the brother and the sister (quests.js: PAIR): who one is in it; from the start or where it was left; or straight to the guild.
+// The opening comes up by itself the first time somebody wants to go to the guild, and from its own button at any time. The dark one is
+// taken from the desk (back: what is shown again when somebody would rather not).
+function openOpening(q=Quests.OPENING,back=null){
   const G=journey.guild;let pick=G.vai||(activeStarter().id==='green'?'green':'red'),name=G.ten||heroName(getAccount()?.name);
   const draw=()=>{
-    panel(Quests.OPENING.title,CampUI.opening(journey,pick,name),hide,true);CampUI.faces(modal);$('open-name').oninput=e=>{name=heroName(e.target.value)};$('open-name').onkeydown=e=>{if(e.key==='Enter')$('open-go').click()};
+    panel(q.title,CampUI.opening(journey,pick,name,q),back||hide,true);CampUI.faces(modal);$('open-name').oninput=e=>{name=heroName(e.target.value)};$('open-name').onkeydown=e=>{if(e.key==='Enter')$('open-go').click()};
     for(const b of modal.querySelectorAll('[data-vai]'))b.onclick=()=>{pick=b.dataset.vai;sound('the');draw()};
-    sagaButtons('mo',draw);
-    $('open-go').onclick=()=>{unlock();G.vai=pick;G.ten=name;huntSave();hide();startOpening()};
-    $('open-skip').onclick=()=>{G.mo||='bo';huntSave();hide();startInn()};
+    sagaButtons(q.id,draw);
+    $('open-go').onclick=()=>{unlock();G.vai=pick;G.ten=name;huntSave();hide();startOpening(q)};
+    $('open-skip').onclick=back||(()=>{G.mo||='bo';huntSave();hide();startInn()});
   };
   draw();
 }
-function startOpening(){
-  const q=Quests.OPENING,me=journey.guild.vai||'red',ids=[me,q.pair.find(id=>id!==me)];lastCrew=[];TaleUI.log=[];
+function startOpening(q=Quests.OPENING){
+  const me=journey.guild.vai||'red',ids=[me,q.pair.find(id=>id!==me)];lastCrew=[];TaleUI.log=[];
   openTrip('solo',q,sagaOf(q.id).part,ids.map((id,k)=>({name:k?CampUI.SIBS[id].name:journey.guild.ten||Tale.OWN[id],bot:k>0,color:starterById(id).colorIndex,tankId:id})),0,1);
 }
 // Whoever comes to the guild out of the opening is still the one they were in it.
-function innAs(q,back){startInn(back);if(q?.opening&&journey.guild.vai)takeHero(journey.guild.vai)}
+function innAs(q,back){startInn(back);if(q?.pair&&journey.guild.vai)takeHero(journey.guild.vai)}
 let keptAt=0,keptWhen=0;
 // This part is over (tale.js: v.onto): write down where we are, and go on in the dark behind closed eyes.
 function turnPage(){
@@ -33199,7 +33502,7 @@ function pause(){
     (net?'<p>Trận đấu vẫn tiếp tục.'+(net.isHost?' Nếu bạn rời trận, phòng sẽ đóng.':'')+'</p>':
       job?'<p><b>'+(state.tale.rank?Quests.RANKS[state.tale.rank].name:job.type)+'</b> · '+(state.tale.goal||job.text)+'</p>'+(state.tale.why?'<p class="note"><b>Vì sao?</b> '+plainText(state.tale.why)+'</p>':''):'<p><b>'+cfg.name+'</b> · '+cfg.desc+'</p>')+
     (padOn?'<div class="pause-row">':'')+'<button class="yellow" id="resume">Tiếp tục</button>'+
-    (!net?run?'<button id="to-inn">'+(job?.opening?'Để sau, vào Hội trước':padOn?'Bỏ về Hội':'Bỏ dở, về Hội (vẫn giữ nhiệm vụ)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
+    (!net?run?'<button id="to-inn">'+(job?.opening?'Để sau, vào Hội trước':job?.pair?'Để sau, về Hội':padOn?'Bỏ về Hội':'Bỏ dở, về Hội (vẫn giữ nhiệm vụ)')+'</button>':'<button id="switch-mode">'+(mapOpts.bossTest?'Chọn Quái Trùm khác':padOn?'Thoát, chọn trận khác':'Thoát ra chọn trận khác')+'</button>':'')+
     (padOn?'</div>':'')+padButtons()+'<button id="leave">Rời trận</button>',resume);
   wirePad();
   if($('to-inn'))$('to-inn').onclick=()=>{if(job?.opening){journey.guild.mo||='bo';huntSave()}const r=bankRun(),go=()=>{innAs(job,{fresh:r?.fresh});if(r?.total)notice('Mang về '+r.total+' Đồng Cổ.')};if(job)stepBack(job,go);else go()};
@@ -33214,7 +33517,7 @@ function tripResult(r){
   lastSlip=r;
   const q=r.quest,d=state.dg,far=q.parts?sagaOf(q.id).part:0;
   TaleUI.clear();
-  panel(q.opening&&r.won?'Hai anh em đã tới Hội':r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?(d.cleared?' · khám phá '+d.cleared+' nơi':'')+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
+  panel(q.opening&&r.won?'Hai anh em đã tới Hội':r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?(d.cleared?' · khám phá '+d.cleared+' nơi':'')+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):q.opening?'':' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
     (!net?'<button class="yellow" id="to-inn">'+(q.opening?'Vào Hội':'Về Hội')+'</button>'+(r.won?'':'<button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>'):
       net.isHost?'<button class="yellow" id="to-room">Chọn việc khác cùng nhau</button><button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>':'<p id="guest-wait">Chờ chủ phòng chọn việc tiếp theo…</p>')+
     '<div id="list"></div>'+(net?'<button id="to-inn">Rời phòng, về Hội</button>':'')+'<button id="leave">Về màn hình chính</button>',null,true);
@@ -33223,7 +33526,7 @@ function tripResult(r){
   if(r.shard)sound('tai');
   $('to-inn').onclick=()=>stepBack(q,()=>{if(net)quit();innAs(q,{cheer:r.won?7:0,fresh:r.fresh})});
   if($('to-room'))$('to-room').onclick=()=>net?.reopen();
-  if($('again'))$('again').onclick=net?()=>{net.part=far;net.start(1)}:()=>{if(q.opening){hide();startOpening();return}journey.quest=q.id;stepThrough(()=>startDungeon(lastCrew))};
+  if($('again'))$('again').onclick=net?()=>{net.part=far;net.start(1)}:()=>{if(q.pair){hide();startOpening(q);return}journey.quest=q.id;stepThrough(()=>startDungeon(lastCrew))};
   $('leave').onclick=quit;
 }
 const stepBack=(q,then)=>{sound('warp');hide();TaleUI.warp(Quests.RANKS[state?.tale?.rank||q.rank].gate,then)};
@@ -33546,7 +33849,7 @@ function hud(s){
   else if(mapOpts.bossTest)put('round','Test Trùm'+(testSpeed<1?' · '+testSpeed+'x':''));
   else if(isTest)put('round',testSpeed<1?'Sân Tập · '+testSpeed+'x':'Sân Tập');
   else if(s.mode==='team')put('round',s.overtime?'Hiệp phụ':'Chạm '+(s.goal||15));
-  else if(isExplore)put('round',s.dg.hunt?.trek?Quests.get(s.tale.quest).opening?'Mở đầu':Quests.RANKS[s.tale.rank||Quests.get(s.tale.quest).rank].name:s.dg.hunt?(s.dg.hunt.dark>=1?'Đêm':s.dg.hunt.dark>.6?'Chiều':'Ban ngày'):'Tầng '+s.round+'/'+(s.target||3));
+  else if(isExplore)put('round',Quests.get(s.tale?.quest)?.opening?'Mở đầu':s.dg.hunt?.trek?Quests.RANKS[s.tale.rank||Quests.get(s.tale.quest).rank].name:s.dg.hunt?(s.dg.hunt.dark>=1?'Đêm':s.dg.hunt.dark>.6?'Chiều':'Ban ngày'):'Tầng '+s.round+'/'+(s.target||3));
   else if(s.phase==='lobby')put('round','Sảnh chờ · '+Math.ceil(s.time)+'s');
   else if(s.zone)put('round',s.zone.shrinking?'Bo '+s.zone.stage+' ĐANG THU':'Bo '+s.zone.stage+' · '+Math.ceil(s.zone.wait)+'s');
   else put('round','Vòng '+s.round);
@@ -33614,7 +33917,7 @@ function hud(s){
       (player.air==='hover'?' · tự đâm sau '+Math.ceil(player.skillTime)+'s':'');
   }else if(player.reload>0&&player.alive&&!(puppeteer&&player.puppet)){
     color=engineer?'#5fd2ff':puppeteer?'#c084fc':'#fb923c';
-    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':puppeteer?'Đang rút & quấn chỉ dao mới · nhấp nhanh vẫn chém dao được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0?'':' · Q Lăn Né nạp ngay');
+    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':puppeteer?'Đang rút & quấn chỉ dao mới · nhấp nhanh vẫn chém dao được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0||raw?'':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     const pupDash=player.dash==='puppet1'||player.dash==='puppet2';
     color=pupDash?'#ffe39e':'#64f4ff';

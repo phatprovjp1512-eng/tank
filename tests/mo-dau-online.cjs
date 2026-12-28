@@ -1,11 +1,12 @@
-// The opening for two friends, in two tabs of one real browser: a room, the brother for one and the sister for the other, lines both
+// A story of the brother and the sister (quests.js: PAIR) for two friends, in two tabs of one real browser: a room, the brother for one and the sister for the other, lines both
 // have to read, a question both vote on, then the whole story at a run (both played by the machine on the host's page) with the page
-// of the guest shown the same thing all the way, over all three parts, to the slip at the end and the hall.
+// of the guest shown the same thing all the way, over all its parts, to the slip at the end and the hall.
 // The tabs find each other without a network (dist/network.js, BroadcastChannel).
-//   node bundle.cjs releases/Tank-Rush.html && node tests/mo-dau-online.cjs [folder for pictures]
+//   node bundle.cjs releases/Tank-Rush.html && node tests/mo-dau-online.cjs [folder for pictures] [roi, the opening | mo, the dark one: roi when left out]
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const {chromium} = require('playwright');
+const ID = process.argv[3] || 'roi', Q = {roi: ['Rơi Sang Thế Giới Khác', [[1, 'xedem'], [2, 'hamda']], 'xong'], mo: ['Chuyến Xe Không Điểm Đến', [[1, 'xesuong'], [2, 'yvien'], [3, 'bensuong']], 'bo']}[ID];
 const OUT = process.argv[2] || path.join(os.tmpdir(), 'tank-rush-mo-dau'), page = fs.readFileSync(path.join(__dirname, '../releases/Tank-Rush.html')), FAST = 14;
 fs.mkdirSync(OUT, {recursive: true});
 (async () => {
@@ -44,8 +45,8 @@ fs.mkdirSync(OUT, {recursive: true});
     const code = (await host.textContent('#invite')).trim().slice(0, 6);
     await guest.click('#create'); await guest.click('#switch-join'); await guest.fill('#code', code); await guest.press('#code', 'Enter');
     await host.waitForFunction(() => /2 người/.test(document.getElementById('start')?.textContent || ''));
-    await host.click('#room-job'); await host.click('.job-list [data-job="mo"]');
-    await guest.waitForFunction(() => /Chuyến Xe Không Điểm Đến/.test(document.getElementById('job-box').textContent)); assert.equal(await host.locator('#list .slot').count(), 2, 'two seats, no more'); assert.equal(await host.locator('[data-crew]').count(), 0); await shot(host, '1-room-host'); await shot(guest, '1-room-guest');
+    await host.click('#room-job'); await host.click('.job-list [data-job="' + ID + '"]');
+    await guest.waitForFunction(t => document.getElementById('job-box').textContent.includes(t), Q[0]); assert.equal(await host.locator('#list .slot').count(), 2, 'two seats, no more'); assert.equal(await host.locator('[data-crew]').count(), 0); await shot(host, '1-room-host'); await shot(guest, '1-room-guest');
     await host.click('#start');
     for (const p of both) await p.waitForFunction(() => window.__s?.tale?.line, null, {timeout: 15000});
     // A brother and a sister, nobody else, and each friend is one of them.
@@ -75,7 +76,7 @@ fs.mkdirSync(OUT, {recursive: true});
       await host.evaluate(() => { __fast = window.__hold; });
     };
     await host.evaluate(k => { __fast = k; }, FAST);
-    for (const [part, theme] of [[1, 'xesuong'], [2, 'yvien'], [3, 'bensuong']]) {
+    for (const [part, theme] of Q[1]) {
       for (const p of both) await p.waitForFunction(t => __s?.mapTheme === t && __s.phase === 'play', theme, {timeout: 20000});
       let shots = 0; const end = Date.now() + 75000;
       while (await host.evaluate(t => __s.mapTheme === t && __s.phase === 'play' && !document.querySelector('.ending'), theme)) {
@@ -85,7 +86,7 @@ fs.mkdirSync(OUT, {recursive: true});
     await host.evaluate(() => { __fast = 0; });
     for (const p of both) await p.waitForSelector('.ending', {timeout: 15000});
     await shot(guest, '6-end-guest'); await shot(host, '6-end-host');
-    for (const p of both) { assert.match(await p.textContent('.receipt'), /Đồng Cổ mang về/); const g = await p.evaluate(() => JSON.parse(__mine['rush-san']).guild); assert.equal(g.mo, 'xong', 'the opening is behind both'); assert(['red', 'green'].includes(g.vai)); }
+    for (const p of both) { assert.match(await p.textContent('.receipt'), /Đồng Cổ mang về/); const g = await p.evaluate(() => JSON.parse(__mine['rush-san']).guild); assert.equal(g.mo, Q[2], 'the opening is behind both, the dark one changes nothing about it'); assert(g.ways[ID], 'how it ended is kept'); assert(['red', 'green'].includes(g.vai)); }
     assert.notEqual(...await Promise.all(both.map(p => p.evaluate(() => JSON.parse(__mine['rush-san']).guild.vai))), 'one was the brother, the other the sister');
     await guest.click('#to-inn'); await guest.waitForTimeout(1500); await shot(guest, '7-hall-guest');
   } catch (e) {
@@ -93,5 +94,5 @@ fs.mkdirSync(OUT, {recursive: true});
   }
   await browser.close(); server.close();
   if (errors.length) { console.error([...new Set(errors)].join('\n')); process.exit(1); }
-  console.log('Opening online passed: two friends, brother and sister, three parts, ' + seen.size + ' goals seen alike. Pictures: ' + OUT);
+  console.log(ID + ' online passed: two friends, brother and sister, all parts, ' + seen.size + ' goals seen alike. Pictures: ' + OUT);
 })();

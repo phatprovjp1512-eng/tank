@@ -32,7 +32,7 @@
   Saga.CLUES.mo = [
     {id: 'khongai', name: 'Xe không có ai lái', means: 'Ghế lái trống không, vô lăng tự quay. Có người đi xe này trước mình để lại một tờ giấy dặn.', where: 'Ghế lái'},
     {id: 'khoelai', name: 'Lên xe thì khoẻ lại', means: 'Người đang bệnh nặng lên xe này cũng đứng dậy đi được. Thứ ở dưới trạm không thích bắt người không chạy được.', where: 'Hỏi người trên xe'},
-    {id: 'muc', name: 'Gói hàng của Tú', means: 'Địa chỉ ghi “Quán Trọ Miệng Hầm”. Tú tìm hoài mà không ra.', where: 'Hỏi anh giao hàng'},
+    {id: 'muc', name: 'Gói hàng của Tú', means: 'Địa chỉ ghi “Quán Trọ Miệng Hầm”, là chỗ hai anh em đang ở. Phải đi qua cổng nên Tú tìm hoài mà không ra.', where: 'Hỏi anh giao hàng'},
     {id: 'traloi', name: 'Tiếng gọi ngoài sương', means: 'Ông đeo cà vạt trả lời ai đó ngoài xe, rồi chết trên cột điện.', where: 'Trên xe'},
     {id: 'goinho', name: 'Tiếng gọi không ai trả lời', means: 'Ai trên xe cũng vừa có người thân gọi mà không trả lời, rồi ngủ quên ngay sau đó.', where: 'Hỏi người trên xe'}
   ];
@@ -47,10 +47,10 @@
       a2: [['hanh', 'Mẹ chị mà lên gác không thấy chị thì mẹ lo lắm. Chị phải về cho sớm.']], b: [['toi', 'Chị ơi, tối nay có ai gọi chị không?'], ['hanh', 'Có, mẹ chị đứng dưới nhà gọi: “Hạnh ơi, xuống ăn cơm đi con!” Lúc đó chị bận quá nên không trả lời.']], b2: [['hanh', 'Mẹ chị ăn cơm sớm lắm. Tối nay chắc mẹ dọn sẵn chén của chị rồi ngồi chờ.']]},
     banam: {a: [['banam', 'Bà bán vé số ở bến xe. Ngồi dựa cột nghỉ chân, ngủ quên lúc nào không hay.', 'Ở quê bà hay dặn: ban đêm nghe ai kêu tên mình thì đừng có thưa.'], ['toi', 'Sao lại không được thưa vậy bà?'], ['banam', 'Thưa một tiếng là nó biết mình ở đâu. Hồi nhỏ má bà nói vậy.']],
       a2: [['banam', 'Lưng bà đau mấy năm nay, lên xe này tự nhiên hết đau. Hai anh em đói không, bà còn nửa ổ bánh mì đây.']], b: [['toi', 'Bà ơi, tối nay có ai gọi bà không?'], ['banam', 'Có, thằng cháu nội ra bến xe đón bà. Nó kêu “Nội ơi, về thôi”, mà bà buồn ngủ quá nên không thưa.']], b2: [['banam', 'Nó mới có mười tuổi. Đêm nào nó cũng chờ bà về rồi mới chịu đi ngủ.']]},
-    khoa: {a: [['khoa', 'Mình đang đi xe về quê để giỗ má. Ngủ quên một chút, dậy thì thành xe này.'], ['ut', 'Tụi em cũng đang về giỗ ba má. Quê anh ở đâu?'], ['khoa', 'Ở gần Cầu Số 9. Má mình mất hồi mình bảy tuổi, năm có trận lụt lớn.'], ['ut', 'Xe của ba má em người ta cũng tìm thấy ở Cầu Số 9.']],
+    khoa: {a: [['khoa', 'Mình đang đi xe về quê để giỗ má. Ngủ quên một chút, dậy thì thành xe này.'], ['ut', 'Tụi em cũng đang về cúng ba má, trễ mất mấy ngày rồi. Quê anh ở đâu?'], ['khoa', 'Ở gần Cầu Số 9. Má mình mất hồi mình bảy tuổi, năm có trận lụt lớn.'], ['ut', 'Xe của ba má em người ta cũng tìm thấy ở Cầu Số 9.']],
       a2: [['toi', 'Sao bạn đeo tai nghe hoài vậy? Dây có cắm vào đâu đâu.'], ['khoa', 'Mình sợ nghe tiếng người gọi ban đêm. Đeo vậy thì đỡ nghe.']],
       b: [['toi', 'Bạn ơi, tối nay có ai gọi bạn không?'], ['khoa', 'Có dì mình. Mình ra tới cổng rồi thì dì gọi theo, mình nghe mà không quay lại.', 'Hồi nhỏ có một đêm mình đứng gọi má hoài mà má không trả lời. Từ đó mình sợ nghe tiếng gọi.']], b2: [['khoa', 'Đêm đó mình gọi tới khan cổ. Mình chỉ muốn má về thôi.']]},
-    tu: {a: [['tu', 'Tui đang chạy giao hàng, tấp vô lề nghỉ một chút. Mở mắt ra thì mất xe máy, còn mỗi gói hàng này.'], ['toi', 'Gói gì vậy anh?'], ['tu', 'Khách chỉ dặn đừng làm đổ. Địa chỉ ghi “Quán Trọ Miệng Hầm”, tui chạy ba vòng mà không thấy quán nào tên đó.']], find: 'muc',
+    tu: {a: [['tu', 'Tui đang chạy giao hàng, tấp vô lề nghỉ một chút. Mở mắt ra thì mất xe máy, còn mỗi gói hàng này.'], ['toi', 'Gói gì vậy anh?'], ['tu', 'Khách chỉ dặn đừng làm đổ. Địa chỉ ghi “Quán Trọ Miệng Hầm”, tui chạy ba vòng mà không thấy quán nào tên đó.'], ['ut', 'Quán đó là chỗ tụi em ở mà! Phải đi qua cổng mới tới được, chạy xe máy thì không thấy đâu.'], ['tu', 'Vậy ra khỏi đây hai bạn dẫn tui đi với. Tui phải giao cho xong gói này.']], find: 'muc',
       a2: [['tu', 'Giao trễ là khách cho một sao. Kiểu này chắc trễ tới sáng.']], b: [['toi', 'Anh ơi, tối nay có ai gọi anh không?'], ['tu', 'Có một chị đứng bên đường kêu: “Em ơi, gói hàng của chị đâu rồi?” Tui tưởng chị kêu người khác nên chạy luôn.']], b2: [['tu', 'Nghĩ lại thì chắc chị đó là người đặt gói hàng này. Tui thấy có lỗi quá.']]},
     thanh: {a: [['thanh', 'Tôi làm bảo vệ hai mươi năm rồi. Gặp chuyện thì phải có một người chỉ huy, hãy để tôi làm người đó.'], ['toi', 'Vậy theo chú thì giờ mình nên làm gì?'], ['thanh', 'Ngồi yên, chờ tôi nghĩ.']],
       a2: [['thanh', 'Tôi đang nghĩ. Hỏi hoài sao mà nghĩ được.']], b2: [['thanh', 'Con gái tôi lấy chồng xa, lâu lâu mới về được một lần. Vậy mà tôi để nó đứng ngoài cổng.']]},
@@ -128,7 +128,7 @@
   function* TAU(t, h) {
     const d = t.d; yield* t.wait(0.8); d.e.emit('tautoa', t.me, -1); yield* t.wait(1); yield* t.lids(0, 1.6);
     yield* t.say('ke', 'Đêm khuya, có một chuyến tàu đang chạy về quê. Trong khoang hai giường nằm chỉ có hai anh em.'); yield* t.wait(0.4);
-    yield* talk(t, [['ut', 'Anh Hai ơi, còn mấy trạm nữa mới tới quê mình?'], ['anh', 'Còn bốn trạm. Khoảng năm giờ sáng là tới.'], ['ut', 'Ngày mai là giỗ ba má lần thứ mười hai rồi đó anh.'], ['anh', 'Ừ. Lúc ba má mất em mới có bốn tuổi.'],
+    yield* talk(t, [['ut', 'Anh Hai ơi, còn mấy trạm nữa mới tới quê mình?'], ['anh', 'Còn bốn trạm. Khoảng năm giờ sáng là tới.'], ['ut', 'Chờ cổng mở mất mấy ngày, giờ mới được về. Đám giỗ qua rồi, chắc bà con cũng về hết.'], ['anh', 'Trễ thì mình cúng trễ. Cô Mận cho nghỉ là may rồi.'], ['ut', 'Súng để lại Hội rồi, đi tay không em thấy thiếu thiếu.'], ['anh', 'Về quê thăm mộ ba má thì đem súng theo làm gì.'],
       ['ut', 'Hồi đó anh Hai nấu cơm khét hoài, mà em vẫn ăn hết.'], ['anh', 'Thôi, nằm nghỉ một chút đi Út. Sáng mai mình phải ra mộ sớm.']]);
     h.set('tau');
   }
@@ -188,8 +188,8 @@
   const who = (t, k) => t.v.folk.find(f => f.kind === k), feel = (t, k, secs = 1.6) => t.emote(k, all(t).filter(f => f.kind !== 'men'), secs);
   function* DAY(t, h) {
     const d = t.d; rise(t, h); people(t, h); sit(t, h); d.e.emit('xechay', t.me, -1); yield* t.wake(1); yield* t.wait(0.3); t.emote('hoi', [body(t, lead(t))], 1.6); yield* t.wait(0.6);
-    yield* talk(t, lead(t) === 'anh' ? [['anh', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Út, dậy đi em. Em có sao không?'], ['ut', 'Em không sao. Mình đổi qua đi xe hồi nào vậy anh Hai?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.']]
-      : [['ut', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Anh Hai, dậy đi! Mình đang ở trên xe nào vậy anh?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.', 'Em ngồi sát vào anh, đừng đi đâu hết.']]);
+    yield* talk(t, lead(t) === 'anh' ? [['anh', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Út, dậy đi em. Em có sao không?'], ['ut', 'Em không sao. Mình đổi qua đi xe hồi nào vậy anh Hai?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.'], ['ut', 'Giống lần mình rơi qua Hội quá. Mà lần này không thấy nấm, chỉ có sương thôi.']]
+      : [['ut', 'Mình đang ở đâu vậy? Lúc nãy mình còn nằm trên giường tàu mà.', 'Anh Hai, dậy đi! Mình đang ở trên xe nào vậy anh?'], ['anh', 'Anh không biết. Anh chỉ vừa chợp mắt có một chút thôi.', 'Em ngồi sát vào anh, đừng đi đâu hết.'], ['ut', 'Giống lần mình rơi qua Hội quá. Mà lần này không thấy nấm, chỉ có sương thôi.']]);
     yield* t.wait(0.5); feel(t, 'hoi', 2); yield* t.wait(0.7); d.e.emit('xechay', t.me, -1);
     yield* talk(t, [['tu', 'Sao tui ở đây? Tui đang chạy xe máy đi giao hàng mà. Xe của tui đâu rồi?'], ['hanh', 'Tôi đang ngồi trong phòng của mình mà. Các người là ai vậy?'], ['cavat', 'Bác tài! Xe này đi đâu đây? Dừng lại cho tôi xuống!']]);
     // There is nobody to be shouted at.

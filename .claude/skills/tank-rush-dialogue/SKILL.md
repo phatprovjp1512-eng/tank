@@ -117,6 +117,7 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Út (`ut`; như trên) | em – anh Hai; với người lớn: con, em | Để ý chi tiết nhỏ, thấy lạ là hỏi thẳng | Nhõng nhẽo |
 | Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
 | Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
+| Bác Tài Xế (`taixe`, xe khách thường trong phần mở đầu) | tôi – bà con; với Hai, Út: bác – con | Người lái đường dài: nói về đường, giờ tới nơi, dặn ngồi cho vững. Lúc nguy thì la đúng một lệnh | Đùa, kể chuyện |
 | Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |
 | Chú Thành (`thanh`) | tôi | Bảo vệ hai mươi năm, thích ra lệnh, sợ thì nói to hơn | |
 | Tú (`tu`) | tui – chị, bạn | Giao hàng, giỡn nhẹ, lo gói hàng, tốt bụng | |
@@ -170,7 +171,7 @@ Cả chuyến đọc như kịch bản, đúng thứ tự người chơi thấy.
 
 ```bash
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> dao:1 xe quan
-NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> mo   # phần mở đầu, cả ba phần, cả hai vai, rồi lần đầu vào Hội (mo:4)
+NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> roi mo   # phần mở đầu (roi:3 là lần đầu vào Hội), rồi Chuyến Xe Không Điểm Đến, cả hai vai
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục 2> dao:5 --seed=3 --known=<thư mục>   # đi đường khác, chỉ chụp câu thư mục kia chưa có
 ```
 

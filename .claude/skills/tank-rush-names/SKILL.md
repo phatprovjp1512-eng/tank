@@ -53,6 +53,7 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 
 | Mã | Tên | Đúng chỗ nào |
 | --- | --- | --- |
+| `roi` | Rơi Sang Thế Giới Khác | nói đúng chuyện xảy ra: ngủ gục rồi rơi qua, ai đọc cũng hiểu |
 | `mo` | Chuyến Xe Không Điểm Đến | xe không có ai lái, chạy vòng trong sương để đón người, không phải để tới đâu |
 | | · Dạ Vọng Y Viện | bệnh viện có người chờ một tiếng gọi suốt mười hai năm; "Dạ" cũng là chữ chưa ai kịp thưa |
 | | · Bến Tàn Canh | xe về tới lúc gần sáng, tiếng gọi được trả lời ở đó |

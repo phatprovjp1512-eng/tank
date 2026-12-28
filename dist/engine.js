@@ -2430,7 +2430,7 @@
       this.cols = Math.max(9, Number.isInteger(opts.cols) ? opts.cols : 15);
       this.rows = Math.max(7, Number.isInteger(opts.rows) ? opts.rows : 9);
       // Hầm Ngục: rooms, monsters and bosses live in dungeon.js; its floors have one size.
-      const dungeon = opts.mode !== 'explore' ? null : opts.trip?.quest ? globalThis.Quests.rulesOf(opts.trip.quest) : globalThis.Dungeon;
+      const dungeon = opts.mode !== 'explore' ? null : opts.trip?.quest ? globalThis.Quests.rulesOf(opts.trip.quest, opts.trip.part) : globalThis.Dungeon;
       if (dungeon) { this.cols = dungeon.COLS; this.rows = dungeon.ROWS; }
       this.worldW = this.cols * TILE;
       this.worldH = this.rows * TILE;

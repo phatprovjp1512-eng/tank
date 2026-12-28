@@ -139,7 +139,9 @@
 
   // The order of the rooms on a 4 x 3 board: a path from the start to the boss with the shop,
   // the treasure and the trial hanging off it. Returns [{sx, sy, k, from, depth}].
-  function board() {
+  // small (quests.js: OPENING): one straight row of rooms and nothing beside it, the captain in the last one.
+  function board(small) {
+    if (small) return ['start', ...small.rooms.map(() => 'fight'), 'elite'].map((k, n) => ({sx: n, sy: 1, k, from: n - 1, depth: n}));
     for (let tries = 0; ; tries++) {
       const path = [[rand(SLOTS_X), rand(SLOTS_Y)]], used = new Set([path[0].join()]);
       const free = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b])
@@ -168,14 +170,14 @@
 
   // One floor. Everything but rooms and corridors is solid ('v'). `boss` and `ev` choose the boss
   // and the event; a random one of the floor otherwise.
-  function map(floor, boss = '', ev = '') {
+  function map(floor, boss = '', ev = '', small = null) {
     const kit = Engine.kit, look = FLOORS[(floor - 1) % FLOORS.length];
     if (!look.bosses.includes(boss)) boss = pick(look.bosses);
     if (!EVENTS[ev]) ev = pick(Object.keys(EVENTS));
     const g = kit.grid(COLS, ROWS, 'v');
     const at = (x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS ? 'v' : g.t[x + y * COLS];
     const names = shuffle([...look.rooms]);
-    const rooms = board().map(({sx, sy, k, from, depth}) => {
+    const rooms = board(small).map(({sx, sy, k, from, depth}) => {
       const [w0, w1, h0, h1] = ROOM_SIZE[k], w = w0 + rand(w1 - w0 + 1), h = h0 + rand(h1 - h0 + 1);
       const cx = sx * SLOT_W + (SLOT_W >> 1), cy = sy * SLOT_H + (SLOT_H >> 1);
       // Anywhere in its slot, as long as the middle of the slot stays well inside the room.
@@ -225,7 +227,8 @@
       else if (r.k === 'elite') plan = {block: four(w, h, [[3, 2]]), crate: four(w, h, [[1, 1]]), barrel: four(w, h, [[1, 3]]).slice(0, 2)};
       else if (r.k === 'fight' || r.k === 'trial') {
         let choice;
-        do choice = rand(LAYOUTS.length); while (choice === last || (LAYOUTS[choice].pool && pools <= 0) || (r.depth < 2 && LAYOUTS[choice].name === 'khe chông'));
+        if (small) choice = LAYOUTS.findIndex(q => q.name === small.rooms[r.depth - 1]);
+        else do choice = rand(LAYOUTS.length); while (choice === last || (LAYOUTS[choice].pool && pools <= 0) || (r.depth < 2 && LAYOUTS[choice].name === 'khe chông'));
         last = choice;
         if (LAYOUTS[choice].pool) pools--;
         plan = LAYOUTS[choice].make(w, h);
@@ -270,8 +273,8 @@
         taken.add(x + ',' + y);
         spikes.push([x, y]);
       }
-      r.d = ROOM_NAMES[r.k] || r.k === 'boss' || r.k === 'event' ? -1 : look.rooms.indexOf(names[n % names.length]);
-      const label = r.k === 'boss' ? MOBS[boss].room : r.k === 'event' ? EVENTS[ev].name : ROOM_NAMES[r.k] || names[n % names.length];
+      r.d = ROOM_NAMES[r.k] || r.k === 'boss' || r.k === 'event' ? -1 : look.rooms.indexOf(small?.names[n] || names[n % names.length]);
+      const label = r.k === 'boss' ? MOBS[boss].room : r.k === 'event' ? EVENTS[ev].name : ROOM_NAMES[r.k] || small?.names[n] || names[n % names.length];
       kit.mark(g, label, Math.floor(r.mx), Math.floor(r.my), w / 2);
     });
 
@@ -897,7 +900,8 @@
       // What the party brings along (app.js, journey.js): the level, who is
       // still lost in the dungeon, which bosses to meet; every hero's own meal is in the roster.
       const trip = this.trip = {tier: 0, lost: [], bosses: [], ...engine.trip};
-      this.tier = clamp(trip.tier | 0, 0, TIERS.length - 1);
+      this.small = trip.quest && globalThis.Quests?.at(trip.quest, trip.part)?.small || null;   // a floor of a few rooms with waves of its own
+      this.tier = this.small ? 0 : clamp(trip.tier | 0, 0, TIERS.length - 1);
       this.meals = this.heroes.map((p, i) => MEALS[engine.roster?.[i]?.meal] ? engine.roster[i].meal : 'khong');
       const share = id => this.meals.filter(m => m === id).length / this.party;
       this.tough = (this.rule(1) ? 1.15 : 1) * (1 + 0.12 * share('lau'));
@@ -921,7 +925,7 @@
       const ev = floor === 1 && this.trip.lost.length ? 'tu' : this.trip.events?.[floor - 1] || pick(left.length ? left : Object.keys(EVENTS));
       this.events.push(ev);
       this.folk = ev !== 'tu' ? '' : FOLK[this.trip.lost[0]] ? this.trip.lost[0] : 'khach';
-      return map(floor, this.trip.bosses[floor - 1], ev);
+      return map(floor, this.trip.bosses[floor - 1], ev, this.small);
     }
     // A new floor (from Engine#newRound, after the heroes got their places and full health).
     begin(plan) {
@@ -1586,12 +1590,14 @@
         while (budget > 0.3) { const k = pick(kinds); list.push(k); budget -= MOBS[k].cost; if (k === 'hung') { list.push(k, k); budget -= 2 * MOBS[k].cost; } }
         return list;
       };
+      const set = this.small?.waves[depth - 1];
       if (ambush) this.waves = ambush.map(list => list.length ? list : compose(3 * many));
       else if (r.k === 'elite') {
-        this.waves.push([look.elite, ...compose(1.6 * many)]);
+        this.waves.push(...(set || [[look.elite, ...compose(1.6 * many)]]).map(l => [...l]));
         dg.intro = {t: 1.6, name: MOBS[look.elite].name, title: 'Tinh anh', k: look.elite};
         this.e.emit('boss', this.middleOf(r), -1);
-      } else {
+      } else if (set) this.waves = set.map(l => [...l]);
+      else {
         const trial = r.k === 'trial', waves = trial ? 3 : depth < 2 ? 2 : 3;
         for (let k = 0; k < waves; k++) this.waves.push(compose((3.2 + 0.4 * depth + 0.4 * k) * many * (trial ? 1.3 : 1)));
         // Sometimes the room is a nest: the sooner the two nests are broken, the fewer come out.

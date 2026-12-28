@@ -1,9 +1,9 @@
-// "Chuyến Xe Không Điểm Đến", the opening (dist/bus.js, dist/ward.js, dist/wharf.js) without a screen: a brother and a sister go the
+// "Chuyến Xe Không Điểm Đến", the dark story of the two (dist/bus.js, dist/ward.js, dist/wharf.js) without a screen: a brother and a sister go the
 // whole way by themselves, each of them once as the one who leads, with every answer there is to give, alone or two together.
 //   node tests/mo-dau.cjs [part, or 'lien': all of them on end] [seed] [v]      v: every line that is said
 'use strict';
 const assert = require('node:assert/strict'), path = require('path'), R = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'arrive']) require(R + f + '.js');
 const [only = '', seed0 = '1', loud] = process.argv.slice(2); let z = +seed0 * 7919; Math.random = () => { z += 0x6D2B79F5; let r = Math.imul(z ^ z >>> 15, 1 | z); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const T = 64, HOUSE = {1: 'xesuong', 2: 'yvien', 3: 'ben'}, ok = t => console.log('ok   ' + t), log = (...l) => loud && console.log(...l);
 const start = (part, bag = {}, crew = ['red', 'green']) => { const e = new Engine(crew.map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: 'hero', color: k})), 1, 0, {mode: 'explore', trip: {quest: 'mo', part: part - 1, bag}, learn: false, target: 1}), t = Tale.attach(e, 'mo', part - 1, bag); t.auto = true; return {e, t, d: e.dungeon}; };
@@ -20,7 +20,7 @@ function within(part) {
   assert.deepEqual(bad, []); ok(id + ': ' + Object.keys(H.rooms).length + ' rooms, ' + Object.keys(H.ids).length + ' things, all within reach');
 }
 
-// Nobody rolls in the opening, not even with the gun in the hand: the skill comes in the hall (wharf.js: S.don; explore.js: unskilled).
+// Nobody rolls with empty hands: the skill comes back with the gun that is found in there (explore.js: unskilled).
 let rolls = 0; { const P = Engine.prototype, use = P.useSkill; P.useSkill = function (...a) { const did = use.apply(this, a); if (did) rolls++; return did; }; }
 // From one end of a part to the other. lean: which answer is given to a question that has no right one.
 const beds = {}; { const P = Explore.House.prototype, bed = P.bed; P.bed = function (why) { beds[why] = (beds[why] || 0) + 1; return bed.call(this, why); }; }
@@ -31,7 +31,7 @@ function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip 
     if (nosy && t.house && !looks) { looks = true; require('./to-mo.cjs')(t.house); }   // looks into everything before it does what has to be done
     e.step(1 / 30, []); clock += 1 / 30; const h = t.house;
     // Empty hands or not, in the order it happens; nothing flies out of empty ones.
-    { const no = Explore.bare(t.v); if (clock > 0.2 && no !== hands[hands.length - 1]) hands.push(no); if (Math.round(clock * 30) % 60 === 0) e.useSkill(d.heroes[0], s.players.indexOf(d.heroes[0]), {}); assert.equal(rolls, 0, 'somebody has a skill in part ' + part); if (no) assert.ok(!s.bullets.some(b => d.heroes.includes(s.players[b.owner])), 'a shot out of empty hands in part ' + part); }
+    { const no = Explore.bare(t.v); if (clock > 0.2 && no !== hands[hands.length - 1]) hands.push(no); if (no && Math.round(clock * 30) % 60 === 0) { const had = rolls; e.useSkill(d.heroes[0], s.players.indexOf(d.heroes[0]), {}); assert.equal(rolls, had, 'a skill out of empty hands in part ' + part); } if (no) assert.ok(!s.bullets.some(b => d.heroes.includes(s.players[b.owner])), 'a shot out of empty hands in part ' + part); }
     for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; words += l.text.split(/\s+/).length; seen.set(l.text, l.who); if (!quiet) log('      ' + l.who + (l.pic ? ' [' + l.pic + ']' : '') + ': ' + l.text + (l.options ? '  {' + l.options.map(o => o.t).join(' | ') + '}' : '')); }
     for (const q of t.v.pops) if (q.n > n) { n = q.n; words += q.text.split(/\s+/).length; seen.set(q.text, 'pop'); if (!quiet) log('      (' + q.text + ')'); }
     if (t.v.goal !== last) { last = t.v.goal; if (!quiet) log(Math.round(clock) + 's ▸ ' + last + ' — ' + t.v.why); }

@@ -97,7 +97,7 @@ ANSWER=0 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-guild/scripts/tr
 ```
 
 ```bash
-NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-staging/scripts/film.cjs <thư mục> 2 red "Đó là giọng của má. Làm" 0 7
+STORY=mo NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-staging/scripts/film.cjs <thư mục> 2 red "Đó là giọng của má. Làm" 0 7
 ```
 
 Hỏi ba câu: thu nhỏ còn 25% có đọc ra không? Tắt hết chữ đi còn rùng rợn không? Lần thứ hai gặp có thấy phiền không?

@@ -47,6 +47,7 @@ const MAP_THEMES = {
   khachsan: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // explore-art.js paints its rooms
   dao6: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // landing-art.js
   xesuong: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // bus-art.js: the opening
+  xedem: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // arrive-art.js: the opening
   yvien: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   bensuong: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   thaploa: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
@@ -2090,6 +2091,7 @@ class Arena {
     c.restore();
 
     if(this.mode==='camp'&&!this.inYard(p)&&!chargeFrac&&!(p.reload>0)){c.restore();return;}   // at home: nobody needs a health bar
+    if(this.s?.tale&&p.hp>=p.maxHp&&window.Explore?.bare(this.s.tale)){c.restore();return;}   // nor does anybody unhurt, in a story that goes on with empty hands
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=(p.y<54?32:-35)-lift;  // health rides up with a jumping Lao Thủ
@@ -3403,7 +3405,7 @@ class Arena {
         const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.plan){
-          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:'TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
+          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:(s.target>1?'TẦNG '+s.dg.floor+'/'+s.target+' · ':'')+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
         }else if(s.teamScore){
           c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
         }else{

@@ -1,6 +1,8 @@
-# Chuyến Xe Không Điểm Đến (mở đầu game)
+# Chuyến Xe Không Điểm Đến (chuyện riêng của Hai và Út)
 
-Phần mở đầu, chơi trước khi vào Hội. Đi 1 hoặc 2 người, khoảng 25–35 phút, nghỉ giữa chừng được, bỏ qua được. Mã việc: `mo`, không nằm trên bảng của Cô Mận.
+Truyện kinh dị, giải đố. Đi 1 hoặc 2 người, khoảng 25–35 phút, nghỉ giữa chừng được. Mã việc: `mo` (`Quests.NIGHT`). Không phải việc trong ngày: đó là một thẻ riêng trên bàn Cô Mận, hiện ra sau ba việc (`Quests.dark`), có dòng báo trước là có cảnh hù, không ai bị bắt phải chơi.
+
+**Từng là phần mở đầu của game.** Chủ dự án lo vào game mà gặp kinh dị liền thì kén người, nên dời ra sau. Mở đầu bây giờ là *Rơi Sang Thế Giới Khác* (`roi-sang-the-gioi-khac.md`). Vì vậy lúc truyện này bắt đầu, hai anh em **đã là người của Hội**: cổng về bên kia mở, Cô Mận cho nghỉ về làm giỗ, trễ mấy ngày; súng để lại Hội nên lên xe là tay không. Trong Y Viện tìm được hai cây súng ba làm cho thì có lại chiêu, vì tên đã nằm trong sổ. Cuối truyện là về lại Hội, không phải vào Hội.
 
 | Phần | Nơi | Mã | Nhà (phòng) |
 | --- | --- | --- | --- |
@@ -114,7 +116,7 @@ Trên xe chưa ai quen ai nên ô tên của người lạ nào cũng là “Hà
 
 **Phần 3.** Trời gần sáng, xe qua cổng tới bến. Đậu nhận ra cái mền, Chị Đắp Mền nhớ lại mình đi tìm ai. Cô Ký Lục giải thích luật. Năm ngọn đèn: gió thổi mất tên, chỉ nghe được câu nói, phải biết câu nào là của ai (đã hỏi chuyện họ ở phần 1). Không có đèn nào cho hai anh em. Ba sạp: Trấn Môn Đường từ chối, Sương Thương Hội đòi mua lời nhắn của má, Khách Áo Xám mời ký giấy vay. Ngọn đèn thứ sáu sáng lên, cả chợ đóng cửa trốn. Hai anh em ra trả lời: đó là vợ của Ông Đeo Cà Vạt. Cổng Hội mở. Cô Mận. Sổ của ba má: “Cầu Số 9” chưa có dấu xong.
 
-**Vào Hội** (`S.don` trong `dist/wharf.js`, chỉ người chơi xong phần mở đầu mới gặp, một lần). Căn phòng ấm, ai cũng ngừng tay nhìn: “Lại có người mới à?”, “Lâu rồi mới có người mới sống sót qua được Dạ Vọng Y Viện đấy.” Thợ săn nào ở đây cũng từng lên chuyến xe đó, mỗi người một đêm khác nhau. Cô Mận để hai cây súng trên bàn. Vừa cầm lên thì chân tự lăn né. Bà Hai nhớ hai cây súng: ba của hai anh em gọt báng súng ở bàn bếp của bà. Bà cũng không biết ba má giờ ở đâu (vẫn là câu để ngỏ).
+**Về lại Hội.** Cô Mận đóng cổng ba ngày vì hết mực; Tú trả hũ mực, cổng mở lại. Lần đầu vào Hội (được đón, ghi tên, có chiêu) nay nằm ở phần mở đầu: `S.don` trong `dist/arrive.js`.
 
 Kết `that`: nói thật với người vợ. Kết `cho`: im lặng hoặc nói dối trước, đám Vong Âm quay lại, rồi mới nói thật.
 
