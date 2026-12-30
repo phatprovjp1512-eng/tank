@@ -9,16 +9,17 @@ const [seed0 = '1', loud] = process.argv.slice(2); let z = +seed0 * 7919; Math.r
 const ok = t => console.log('ok   ' + t), log = (...l) => loud && console.log(...l), Q = 'nhapmon';
 const start = (part, bag, crew, bots = crew.map(() => true)) => { const e = new Engine(crew.map((tankId, k) => ({name: 'P' + k, bot: bots[k], tankId, team: 'hero', color: k})), 1, 0, {mode: 'explore', trip: {quest: Q, part: part - 1, bag}, learn: false, target: 1}), t = Tale.attach(e, Q, part - 1, bag); return {e, t, d: e.dungeon}; };
 function play(part, {bag = {}, crew = ['red', 'green'], lean = 0, quiet = false, stop = null, nosy = false} = {}) {
-  const {e, t, d} = start(part, bag, crew), s = e.state, seen = []; t.auto = true; let clock = 0, n = -1, aim = '', since = 0, looks = false;
+  const {e, t, d} = start(part, bag, crew), s = e.state, seen = []; t.auto = true; let hands = 0, clock = 0, n = -1, aim = '', since = 0, looks = false;
   while (!t.v.onto && s.phase !== 'end' && clock < 1500) {
     t.leans = t.lean = lean; if (nosy && t.house && !looks) { looks = true; require('./to-mo.cjs')(t.house); }
     e.step(1 / 30, []); clock += 1 / 30; const h = t.house;
     if (Explore.bare(t.v)) assert.ok(!s.bullets.length, 'a shot out of empty hands');
     for (const l of [t.v.line, t.v.ask, t.v.bark, ...t.v.pops]) if (l && l.n > n) { n = l.n; seen.push(l.text); if (!quiet) log(Math.round(clock) + 's  ' + (l.who || '·') + ': ' + l.text + (l.options ? '  {' + l.options.map(o => o.t).join(' | ') + '}' : '')); }
+    if (h) { const F = Object.values(h.dolls || {}).filter(f => f.act === 'roinam'); if (F.length) { assert.ok(F.length === 2 && Math.abs(Math.abs(F[0].x - F[1].x) - 34) <= 3 && Math.abs(F[0].y - F[1].y) < 3, 'they hold hands in the fall, but the hands do not meet'); hands++; } }
     if (h) { const nx = h.next(), k = (h.room() || '') + ':' + (nx ? nx.q?.id || nx.room : ''); if (k !== aim) { aim = k; since = clock; } assert.ok(clock - since < 240, 'stuck at ' + k + ' (' + [...h.f].join(' ') + ') goal: ' + t.v.goal); }
     if (stop && stop(t, h)) break;
   }
-  return {e, t, d, clock, seen};
+  return {e, t, d, clock, seen, hands};
 }
 // A pretended person at the keys: everything goes through what an app would send (inputs, tale.next, tale.use2). skill: 'giỏi' plays as one should,
 // 'lì' only walks and presses E, never shoots and never rolls. slow: how long a line stays up before the next one is asked for.
@@ -66,9 +67,10 @@ if (require.main !== module) return;
   }
   ok('everything in the rented room and in the school is within reach');
 }
+{ const C = JSON.parse(require('fs').readFileSync(path.join(__dirname, '../assets/sprites/manifest.json'), 'utf8')).characters; for (const id of ['nam-sung-luc', 'nu-tieu-lien']) assert.ok(C[id].roi?.rows === 2, id + ' has no picture for the fall'); }
 let k = 0; for (const [crew, lean] of [[['red', 'green'], 0], [['green', 'red'], 1], [['red', 'green'], 2]]) {
   const a = play(1, {crew, lean, nosy: k === 1, quiet: k > 0}); through(a, 1, crew + ' ' + lean); const b = play(2, {crew, lean, nosy: k === 1, bag: Saga.clean(JSON.parse(JSON.stringify(a.t.bag))), quiet: k > 0}); through(b, 2, crew + ' ' + lean); k++;
-  for (const must of ['Anh có sao không?', 'Đây là đâu vậy?']) assert.ok(a.seen.includes(must), 'never said: ' + must); assert.ok(b.t.v.end, 'no end');
+  for (const must of ['Anh có sao không?', 'Đây là đâu vậy?']) assert.ok(a.seen.includes(must), 'never said: ' + must); assert.ok(a.hands > 30, 'they never hold hands in the fall'); assert.ok(b.t.v.end, 'no end');
   ok(crew + ', answer ' + lean + ': ' + Math.round(a.clock) + ' s and ' + Math.round(b.clock) + ' s, ' + (b.t.v.way || '?'));
 }
 

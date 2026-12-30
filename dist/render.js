@@ -1741,8 +1741,8 @@ class Arena {
       if(isSheet){
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll + craft!
         const heroOpts={
-          aimAngle:p.tankId==='chakram'&&p.fan>0&&Number.isFinite(p.castA)?p.castA:knight&&p.bash>0&&Number.isFinite(p.waveA)?p.waveA:knight&&p.guard>0&&Number.isFinite(p.guardA)?p.guardA:p.a,
-          moveAngle:body, walk:tr.dist*0.095, moving:isMoving,
+          aimAngle:grip?.face??(p.tankId==='chakram'&&p.fan>0&&Number.isFinite(p.castA)?p.castA:knight&&p.bash>0&&Number.isFinite(p.waveA)?p.waveA:knight&&p.guard>0&&Number.isFinite(p.guardA)?p.guardA:p.a),
+          moveAngle:grip?.face??body, walk:tr.dist*0.095, moving:isMoving,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,

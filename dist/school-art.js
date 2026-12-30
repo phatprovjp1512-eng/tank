@@ -376,9 +376,19 @@ P.dungeonMob = function (p, i, t, dt) {
 };
 
 // What somebody carries: a bowl of noodles in front of the chest, one of the old weapons held up.
+// The bowl is as wide as the chest; the near hand lies round it, the far one holds the rim. From behind only its edge looks out past the body.
 P.handBowl = function (p, t, put) {
-  const a = p.body ?? p.a, was = this.bowlAt || p, go = Math.hypot(p.x - was.x, p.y - was.y) > .2 && !calm(this); this.bowlAt = {x: p.x, y: p.y}; if (Math.sin(a) < -.75) return;   // seen from behind it is hidden
-  const x = Math.round(p.x + Math.cos(a) * 9), y = Math.round(p.y + 1 + (go ? Math.sin(t * 17) : 0)); put(p.x, p.y + 17, 90, () => { const b = boxAt(this.ctx, x, y), hand = p.tankId === 'green' ? ['#fdf0de', '#e9c8bc'] : ['#ffd9a4', '#cf9a7c']; bowl(b, 0, 0, t, calm(this)); for (const s of [-1, 1]) { b(INK, s * 13 - 4, -10, 8, 9); b(hand[0], s * 13 - 3, -9, 6, 6); b(hand[1], s * 13 - 3, -4, 6, 2); } });
+  const f = this.gripOf(this.s.players.indexOf(p), t), w = f.l ? -1 : 1, back = Math.sin(f.face) < -.1, side = Math.abs(Math.sin(f.face)) < .1, was = this.bowlAt || p, go = Math.hypot(p.x - was.x, p.y - was.y) > .2 && !calm(this); this.bowlAt = {x: p.x, y: p.y};
+  put(p.x, p.y + (back ? 14 : 18), 60, () => {
+    const c = this.ctx, [hi, low] = p.tankId === 'green' ? ['#fdf0de', '#dcb4a8'] : ['#ffd9a4', '#cf9a7c'];
+    c.save(); c.translate(Math.round(p.x) + w * (back ? 9 : side ? 11 : 9), Math.round(p.y) + 4 + (go ? Math.round(Math.sin(t * 15) * .8) : 0)); c.scale(w, 1); const b = (col, ...r) => { c.fillStyle = col; c.fillRect(...r); };
+    b(INK, -8, -8, 16, 5); b(INK, -7, -3, 14, 2); b(INK, -5, -1, 10, 2);                                       // the rim, the belly, the foot
+    b('#e0a832', -6, -10, 12, 2); b('#ffd05a', -6, -9, 12, 2); b('#fff0a8', -5, -10, 4, 1); b('#fff0a8', 0, -9, 3, 1); b('#ffffff', 0, -11, 5, 2); b('#e4e0ea', 0, -9, 5, 1); b('#ff9a2e', 2, -11, 2, 1); b('#5fb85a', -5, -11, 2, 1); b('#5fb85a', -2, -10, 2, 1);
+    b('#fffaf0', -7, -7, 14, 1); b('#dfe6f6', -7, -6, 14, 2); b('#d8443c', -7, -5, 14, 1); b('#dfe6f6', -6, -4, 12, 1); b('#b9c6e0', -6, -3, 12, 1); b('#b9c6e0', -4, -2, 8, 1);
+    if (!back) { b(INK, -9, -5, 5, 5); b(hi, -8, -4, 3, 2); b(low, -8, -2, 3, 1); b(hi, -5, -4, 1, 1); b(hi, 6, -7, 2, 2); b(low, 6, -5, 2, 1); }
+    if (!calm(this)) for (let k = 0; k < 2; k++) { const u = (t * .6 + k / 2) % 1; b(`rgba(255, 255, 255, ${Math.sin(u * Math.PI) * .6})`, -3 + k * 5 + Math.round(Math.sin(u * 5 + k) * 2), -14 - Math.round(u * 9), 2, 3); }
+    c.restore();
+  });
 };
 P.handTool = function (p, name, w, t, put) {
   if (!PIECE[name]) return; const q = calm(this), [dx, dy, a, s] = {lao: [13, 30, .12, .82], khien: [13, 12, -.06, .9], kiem: [13, -2, .3, .82], roi: [15, 2, 0, .9], vong: [14, -4, 0, .9], drone: [16, -18, 0, .95]}[name], wob = q ? 0 : name === 'khien' ? Math.sin(t * 30) : name === 'drone' ? Math.sin(t * 7) * 3 : name === 'vong' ? Math.sin(t * 5) * 1.5 : Math.sin(t * 4) * .8;

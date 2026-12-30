@@ -103,6 +103,27 @@
           "yen",
           "voi"
         ]
+      },
+      "roi": {
+        "file": "nam-sung-luc-roi.png",
+        "w": 576,
+        "h": 144,
+        "cols": 8,
+        "rows": 2,
+        "cellW": 72,
+        "cellH": 72,
+        "anchor": [
+          36,
+          36
+        ],
+        "rowOrder": [
+          "roi",
+          "nam"
+        ],
+        "hand": [
+          18,
+          5
+        ]
       }
     },
     "nu-tieu-lien": {
@@ -218,6 +239,27 @@
           "NW",
           "yen",
           "voi"
+        ]
+      },
+      "roi": {
+        "file": "nu-tieu-lien-roi.png",
+        "w": 576,
+        "h": 144,
+        "cols": 8,
+        "rows": 2,
+        "cellW": 72,
+        "cellH": 72,
+        "anchor": [
+          36,
+          36
+        ],
+        "rowOrder": [
+          "roi",
+          "nam"
+        ],
+        "hand": [
+          18,
+          5
         ]
       }
     },

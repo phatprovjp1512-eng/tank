@@ -171,7 +171,7 @@
   }
   // The floor opens like a door. For one beat they hang in the air, and know it.
   function* ROI(t, h) {
-    const d = t.d, table = h.pt('phong', 5, 3.7), D = h.dolls; t.closeUp({x: table.x, y: table.y - 6}, 1.45); h.set('cuasan'); d.e.emit('cuasan', table, -1); for (const w in D) { D[w].act = 'roi'; D[w].wing = true; D[w].x += w === 'ut' ? 34 : -34; } t.emote('giat', Object.values(D), 1.3); yield* t.wait(1.05);
+    const d = t.d, table = h.pt('phong', 5, 3.7), D = h.dolls; t.closeUp({x: table.x, y: table.y - 6}, 1.45); h.set('cuasan'); d.e.emit('cuasan', table, -1); for (const w in D) { D[w].act = 'roi'; D[w].wing = true; D[w].x += w === 'ut' ? 34 : -34; D[w].a = D[w].x < table.x ? 0 : Math.PI; } t.emote('giat', Object.values(D), 1.3); yield* t.wait(1.05);
     const at = Object.values(D).map(f => ({f, x: f.x, y: f.y})); d.e.emit('rotxuong', table, -1);
     for (let u = 0; u < 0.42; u += t.dt) { const k = Math.min(1, u / 0.42), e = k * k; for (const o of at) { o.f.x = o.x + (table.x - o.x) * e * 0.8; o.f.y = o.y + (table.y - o.y) * e + 26 * e; o.f.scale = 1 - 0.72 * e; o.f.fade = 1 - e * 0.75; } yield; }
     yield* t.lids(1, 0.12); t.backOff(); yield* t.wait(0.5); yield* GIENG(t, h);
@@ -190,13 +190,17 @@
         // Whoever does nothing drifts there in the end; the machine comes to meet whoever plays.
         const pull = held ? 0 : (p ? u > 5 ? 0.9 : 0 : u > 1.6 ? 0.45 : 0) + (t.auto ? 0.8 : 0), ax = k.x + (o.x - f.x) / g * pull, ay = k.y + (o.y - f.y) / g * pull;
         v.x += (ax * 250 - v.x) * Math.min(1, t.dt * 3.2); v.y += (ay * 250 - v.y) * Math.min(1, t.dt * 3.2);
+        if (held) { v.x += ((R.X0 + R.X1) / 2 - f.x) * t.dt * 2; v.y += (R.Y0 + (R.Y1 - R.Y0) * 0.42 - f.y) * t.dt * 5; }   // back to the middle, clear of the card with what they say
       }
-      if (!held && Math.hypot(F.ut.x - F.anh.x, F.ut.y - F.anh.y) < 56) { held = 0.001; t.learnt(); d.e.emit('omnhau', F.ut, -1); const l = F.ut.x <= F.anh.x; F.ut.act = F.anh.act = 'roinam'; F.ut.a = l ? 0 : Math.PI; F.anh.a = l ? Math.PI : 0; t.shush(); t.bark('anh', 'Nắm được rồi. Đừng buông ra!', 1.8); }
-      if (held) { held += t.dt; const v = {x: (vel.ut.x + vel.anh.x) / 2, y: (vel.ut.y + vel.anh.y) / 2}, m = {x: (F.ut.x + F.anh.x) / 2, y: (F.ut.y + F.anh.y) / 2}, l = F.ut.x <= F.anh.x ? -1 : 1; vel.ut = {...v}; vel.anh = {...v}; F.ut.x += (m.x + l * 23 - F.ut.x) * 0.2; F.anh.x += (m.x - l * 23 - F.anh.x) * 0.2; F.ut.y += (m.y - F.ut.y) * 0.2; F.anh.y += (m.y - F.anh.y) * 0.2; }
+      if (!held && Math.abs(F.ut.x - F.anh.x) > 12) { const l = F.ut.x < F.anh.x; F.ut.a = l ? 0 : Math.PI; F.anh.a = l ? Math.PI : 0; }   // an arm out to the other one, whichever side they drift to
+      if (!held && Math.hypot(F.ut.x - F.anh.x, F.ut.y - F.anh.y) < 56) { held = 0.001; t.learnt(); d.e.emit('omnhau', F.ut, -1); const l = F.ut.x <= F.anh.x; F.ut.a = l ? 0 : Math.PI; F.anh.a = l ? Math.PI : 0; t.shush(); t.bark('anh', 'Nắm được rồi. Đừng buông ra!', 1.8); }
+      if (held) { held += t.dt; const v = {x: (vel.ut.x + vel.anh.x) / 2, y: (vel.ut.y + vel.anh.y) / 2}, m = {x: (F.ut.x + F.anh.x) / 2, y: (F.ut.y + F.anh.y) / 2}, l = F.ut.x <= F.anh.x ? -1 : 1; vel.ut = {...v}; vel.anh = {...v}; F.ut.x += (m.x + l * 17 - F.ut.x) * 0.2; F.anh.x += (m.x - l * 17 - F.anh.x) * 0.2; F.ut.y += (m.y - F.ut.y) * 0.2; F.anh.y += (m.y - F.anh.y) * 0.2; if (Math.abs(F.ut.x - F.anh.x) < 37 && Math.abs(F.ut.x - F.anh.x) > 31 && Math.abs(F.ut.y - F.anh.y) < 2) F.ut.act = F.anh.act = 'roinam'; }   // drawn holding on only once the two hands really meet
       for (const w of ['ut', 'anh']) { const f = F[w]; f.x = Math.max(R.X0 + 90, Math.min(R.X1 - 90, f.x + vel[w].x * t.dt)); f.y = Math.max(R.Y0 + 90, Math.min(R.Y1 - 70, f.y + vel[w].y * t.dt)); }
+      // The picture keeps both of them in it and comes closer as they do.
+      { const g = Math.hypot(F.ut.x - F.anh.x, F.ut.y - F.anh.y); t.closeUp({x: (F.ut.x + F.anh.x) / 2, y: (F.ut.y + F.anh.y) / 2 + 14}, held ? 1.7 : 1 + 0.4 * Math.max(0, Math.min(1, (300 - g) / 220))); }
       yield;
     }
-    t.lesson(); t.goal(''); yield* t.lids(1, 0.16); d.e.emit('roirom', t.me, -1); yield* t.wait(1.5); yield* KHO(t, h);
+    t.lesson(); t.goal(''); yield* t.lids(1, 0.16); t.backOff(); d.e.emit('roirom', t.me, -1); yield* t.wait(1.5); yield* KHO(t, h);
   }
 
   // ==== 3 · The storeroom =================================================================================
@@ -240,7 +244,7 @@
     const d = t.d, e = t.e, A = one(t, 'anh') || by, U = one(t, 'ut') || by, a = h.pt('kho', 6, 5.5), u = h.pt('kho', 7, 5.5), heap = h.pt('kho', 6.5, 4.6), P = [A, U].filter((p, k, l) => l.indexOf(p) === k); h.own = true; t.goal(''); for (const p of P) { t.let(p); h.apart.add(p); }
     t.also(t.run(U, u.x, u.y, 210)); yield* t.run(A, a.x, a.y, 210); yield* t.until(() => gap(U, u) < 4, 3); for (const p of P) { aim(p, -Math.PI / 2); t.pin(p, 60); } t.closeUp({x: heap.x, y: heap.y + 30}, 1.45); yield* t.wait(0.4);
     yield* talk(t, [['ut', 'Anh Hai, nhìn cái báng súng này đi. Giống y hệt súng ở quầy bắn bong bóng của ba má.'], ['anh', 'Hai khẩu luôn. Một đỏ, một xanh.']]);
-    for (const p of P) t.grip(p, 'keo'); d.e.emit('keotu', heap, -1); h.set('lac'); yield* t.wait(0.75); d.e.emit('keotu', heap, -1); yield* t.wait(0.55); for (const p of P) t.let(p); h.set('cosung'); for (const p of P) { full(p); t.pin(p, 60); aim(p, -Math.PI / 2); } d.e.emit('nhatdo', by, -1, 'sung'); yield* t.wait(0.7); t.emote('giat', P, 1); d.e.emit('dongdo', heap, -1); yield* t.wait(0.65);
+    for (const p of P) t.grip(p, 'keo', {kind: '', x: heap.x}); d.e.emit('keotu', heap, -1); h.set('lac'); yield* t.wait(0.75); d.e.emit('keotu', heap, -1); yield* t.wait(0.55); for (const p of P) t.let(p); h.set('cosung'); for (const p of P) { full(p); t.pin(p, 60); aim(p, -Math.PI / 2); } d.e.emit('nhatdo', by, -1, 'sung'); yield* t.wait(0.7); t.emote('giat', P, 1); d.e.emit('dongdo', heap, -1); yield* t.wait(0.65);
     // The heap comes down on them, and stops in mid-air: there is one key to press.
     h.set('biet', 'sap'); t.closeUp({x: heap.x, y: heap.y + 44}, 1.35); const was = new Set(), keys = () => { for (const p of P) if (!p.bot && t.keys?.[num(t, p)]?.skill) was.add(p); return real(t).length > 0 && real(t).every(p => was.has(p)); };
     d.e.emit('dungim', heap, -1); t.lesson('lan', {big: true}); yield* t.still(keys, 9); t.lesson(); t.free();

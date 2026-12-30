@@ -98,16 +98,11 @@ function seatedHero(c, f, t) {
 }
 // Flat on the ground, eyes shut, head to the side they are turned to (a).
 function fallenHero(c, f, t) { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 20, -4 - Math.round(Math.sin(t * 1.6) * .6)); c.rotate(w * Math.PI / 2); shadowHero(c, f.kind, Math.PI / 2, false, 0, f.scale || 1, f.shade, {shut: true}); c.restore(); return 24; }
-// Falling: head over heels, arms and legs out; once somebody has hold of the other's hand (roinam, a: which side the other one is on), side by side and nearly upright.
-const calmly = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Falling (assets/art-src/chuyen-di/roi.py): one arm flung back, the other out to whoever is on the side they look to (a); once that hand is held (roinam) it stays where it is, 18 to the side, and the rest swings (school.js puts them 34 apart).
 function droppingHero(c, f, t) {
-  const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, held = f.act === 'roinam', w = Math.cos(f.a || 0) < 0 ? -1 : 1, still = calmly(), k = still ? 0 : t, arm = f.kind === 'green' ? '#fdf0de' : '#c8403c', hand = f.kind === 'green' ? '#fdf0de' : '#ffd9a4';
-  c.save(); c.translate(0, -24); c.rotate(held ? w * -.12 + Math.sin(k * 2.4) * .1 : (f.kind === 'green' ? 1 : -1) * (.5 + Math.sin(k * 1.9) * .75)); const b = boxAt(c, 0, 0);
-  // Legs apart and kicking, then the body over them, then the arms: out to both sides, or one of them to the other's hand.
-  for (const s of [-1, 1]) { const x = s * 9 + Math.sin(k * 9 + s) * 2, y = 14 + Math.cos(k * 9 + s * 2) * 2; b(INK, x - 5, y - 6, 10, 15); b(f.kind === 'green' ? skin : leg, x - 3, y - 5, 6, 10); b(INK, x - 6 + s, y + 5, 12, 8); b(boot, x - 4 + s, y + 6, 8, 5); b(shadeTone(boot), x - 4 + s, y + 6, 8, 1); }
-  c.save(); c.beginPath(); c.rect(-40, -60, 80, 73); c.clip(); c.translate(0, 24); shadowHero(c, f.kind, Math.PI / 2, false, 0, 1, f.shade); c.restore();
-  for (const s of [-1, 1]) { const to = held && s === w, X = to ? s * 24 : s * 19, Y = to ? -4 : -14 + Math.sin(k * 11 + s * 2) * 4, n = 6; for (const [g, tone] of [[2, INK], [0, arm]]) for (let i = 0; i <= n; i++) b(tone, s * 9 + (X - s * 9) * i / n - 3 - g / 2, -4 + (Y + 4) * i / n - 3 - g / 2, 6 + g, 6 + g); b(INK, X - 5, Y - 5, 10, 9); b(hand, X - 4, Y - 4, 8, 7); }
-  c.restore(); return 52;
+  const info = window.SpriteSheets?.manifest.characters[f.kind === 'green' ? 'nu-tieu-lien' : 'nam-sung-luc']?.roi, s = f.scale || 1, held = f.act === 'roinam', still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; if (!info || !SpriteSheets.ready(info.file)) return 0;
+  const k = still ? 0 : Math.floor(t * (held ? 6 : 8) + (f.kind === 'green' ? 3 : 0)) % (held ? 6 : 8);
+  c.save(); c.translate(0, -24 * s); c.scale(Math.cos(f.a || 0) < 0 ? -s : s, s); c.drawImage(SpriteSheets.images[info.file], k * info.cellW, held ? info.cellH : 0, info.cellW, info.cellH, -info.anchor[0], -info.anchor[1], info.cellW, info.cellH); c.restore(); return 52 * s;
 }
 // A hero in a berth, head up on the pillow, the blanket to the chin. It rises and sinks slowly.
 const WRAP = {red: ['#4c6a8c', '#6d8db0', '#33496a'], green: ['#4c6a8c', '#6d8db0', '#33496a']};
@@ -423,7 +418,8 @@ Object.assign(P, {
   // The tug between them, -1…1: the other strains away, is let have a step, and is pulled back hard. It goes on while a line is read.
   tug(t) { if (this.reduced) return 0; const u = t % 1.15 / 1.15; return u < .6 ? -1 + 2 * Math.sin(u / .6 * Math.PI / 2) : 1 - 2 * Math.min(1, (u - .6) / .16) + Math.sin(Math.max(0, u - .76) * 40) * .16; },
   gripOf(i, t) {
-    const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam' || q.k === 'bung') return null; const w = q.l ? -1 : 1;
+    const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam') return null; const w = q.l ? -1 : 1;
+    if (q.k === 'bung') { const p = this.s.players[i], a = p.body ?? p.a, l = Math.cos(a) < -.01, up = Math.sin(a) < -.4, flat = Math.abs(Math.sin(a)) < .39; return {l, pose: '', x: 0, y: 0, face: flat ? l ? Math.PI : 0 : (up ? -1 : 1) * Math.PI * (l ? .75 : .25)}; }   // both arms are busy: never seen straight from the front, where they would hang down
     if (q.k === 'keo') return {l: q.l, pose: 'keo', x: this.reduced ? 0 : Math.round(Math.sin(t * 26) * 1.2), y: this.reduced ? 0 : Math.round(Math.sin(t * 9) * 1.5)};   // both hands on something that is stuck
     if (q.k.startsWith('vk_')) return {l: q.l, pose: 'cao', x: 0, y: 0};
     if (q.k === 'om') return {l: q.l, pose: 'thang', x: (this.s.players[+q.to]?.tankId === 'red' ? 6 : 2) * w + (this.reduced ? 0 : Math.round(Math.sin(t * 5) * .8)), y: 0};   // both arms round somebody, sobbing a little
@@ -438,7 +434,7 @@ Object.assign(P, {
         const d = this.tug(t), x = Math.round(p.x + w * (g.pose === 'keo' ? 7 : 11) + g.x), y = Math.round(p.y - 1 + g.y), X = Math.round(f.x - w * 7 + d * 3 * w), Y = Math.round(f.y - 6 - d * 4), n = Math.max(3, Math.ceil(Math.abs(X - x) / 2));
         for (const [grow, tone] of [[2, INK], [0, '#2b3a78']]) { c.fillStyle = tone; for (let k = 0; k <= n; k++) { const u = k / n, h = 4 + u * 9 + grow * 2; c.fillRect(Math.round(x + (X - x) * u) - 1 - grow / 2, Math.round(y + (Y - y) * u - h / 2 + u * 3), 3 + grow, Math.round(h)); } }
         c.fillStyle = '#5570bd'; for (let k = 1; k < n; k++) c.fillRect(Math.round(x + (X - x) * k / n) - 1, Math.round(y + (Y - y) * k / n - 1 - k / n * 2), 3, 1);   // a fold drawn tight
-        const b = boxAt(c, x, y); b(INK, -4, -3, 8, 7); b(p.tankId === 'green' ? '#fdf0de' : '#ffd9a4', -3, -2, 6, 5); b(p.tankId === 'green' ? '#e9c8bc' : '#cf9a7c', -3, 1, 6, 2);
+        const b = boxAt(c, x, y); const [hi, low] = p.tankId === 'green' ? ['#fdf0de', '#e9c8bc'] : ['#ffd9a4', '#cf9a7c']; b(INK, -3, -2, 7, 5); b(INK, -2, -3, 5, 7); b(hi, -2, -2, 5, 3); b(low, -2, 1, 4, 1); b(low, 1, -1, 1, 1); b(low, 1, 1, 2, 1);   // a fist, round at the corners
         if (!this.reduced) for (const [ox, oy, back] of [[p.x, p.y + 15, w], [f.x, f.y + 14, w]]) for (let k = 0; k < 3; k++) { const u = (t * 2.2 + k / 3) % 1; c.globalAlpha = (1 - u) * .7; c.fillStyle = k % 2 ? '#cfc4b4' : '#9c9088'; const r = 2 + u * 4; c.fillRect(Math.round(ox - back * (4 + u * 14) + (k - 1) * 3), Math.round(oy - u * 5), r, r); c.globalAlpha = 1; }
       }); }
       if (q.k === 'bung') this.handBowl?.(p, t, put); else if (q.k.startsWith('vk_')) this.handTool?.(p, q.k.slice(3), w, t, put);   // school-art.js: supper, and the old weapons

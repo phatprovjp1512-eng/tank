@@ -50,7 +50,8 @@ Mọi chuyện đã xảy ra là một tập chữ ngắn `h.f`: `u_` đã dùng
 - Chiêu: `Explore.unskilled(v)` đúng khi tay không, hoặc khi các chữ `green` của nhà còn đúng (`green: '!biet'` trong `school.js`: đã cầm súng mà chưa lăn lần nào thì chưa có nút Q).
 - Nhặt vũ khí thì phải **thấy** nhặt: đồ nằm ở một chỗ mở được (`tugiu`, `thungvk`), chạy tới, với tay, tiếng `nhatdo`, rồi mới đổi.
 - `hold(D, from)` (của nhà): trả về một câu thì chưa ai bước qua cửa đó dù cửa mở (ví dụ chưa có vũ khí mà bên kia có quái).
-- Tướng mới cầm đồ lúc đứng và chạy thì cần thêm bộ `taykhong`: `assets/art-src/chuyen-di/tay_khong.py`, `tay_khong_ba.py`.
+- Tướng mới cầm đồ lúc đứng và chạy thì cần thêm bộ `taykhong`: `assets/art-src/chuyen-di/tay_khong.py`, `tay_khong_ba.py`. Hai anh em lúc rơi có bộ `roi` riêng (`chuyen-di/roi.py`, hàng 0 rơi, hàng 1 nắm tay nhau, hai người cách nhau đúng 34 px).
+- **Tay phải vẽ trong sprite hoặc theo đúng cỡ bàn tay của sprite (3–4 px), nối từ vai.** Khối vuông ghép thêm trong mã từng ra cảnh tay mọc từ mặt, tô mì che cả người. Vẽ tư thế mới thì xem phóng to gấp 5 ở đủ các hướng, đừng chỉ xem ảnh cả màn hình.
 - `guard: {if, warn: 8, every: [75, 115], safe: [...], words: [...]}`. Tiếng ủng rồi vệt đèn dưới khe cửa trước khi vào 8 giây. Phòng nào ông ấy vào được cũng phải có chỗ núp.
 - `yield* h.fight('phong', ['validoi', …], {text, why, chief})` khoá phòng lại tới khi xong. Trả về `false` nếu cả đội gục.
 - Bị bắt, gục, ngất đều về `bed`: **không mất đồ, không mất manh mối**, chỉ mất đường đi. Luôn có một câu nói vì sao tỉnh dậy ở đó.
