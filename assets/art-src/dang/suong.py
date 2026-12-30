@@ -536,4 +536,33 @@ def bengia(view, act, k):
     return _khach(view, act, k, 'bui', look('bactoc', 'gia', iris='#5a4a5a', a='tim', b='kem', c='dentoc', d='da', e='vang'), 17, None, than=10, chan=9)
 
 
-PEOPLE = [cavat, hanh, banam, khoa, thanh, tu, men, bactai, bedau, chepluat, gaccong, laibuon, hka, hkb, hkc, hkd, oanh, bachao, benbo, bencha, bengia]
+# ---- Two who sell at the night market, pulled down below while they were loading their goods (ham-nhap-mon.md) ----------------------------------
+def _hangcho(p, m, long=9):
+    """The apron of a stall: a wide pocket for the small change, its strings round the neck."""
+    c, n = p.c, p.n
+    if p.view == 'truoc':
+        p.lay({(at(c - 4 + i), n + 4 + j): (m, 4 if j == 0 else 3 if i < 5 else 2) for i in range(9) for j in range(long)}, True)
+        p.dots([(c - 3, n + 2), (c - 3, n + 3), (c + 4, n + 2), (c + 4, n + 3)], (m, 3))
+        p.dots([(c - 3 + i, n + 9) for i in range(8)], (m, 1))
+    elif p.view == 'ben':
+        p.lay({(at(c + 1 + i), n + 4 + j): (m, 3 if i < 2 else 2) for i in range(4) for j in range(long)}, True)
+    else:
+        p.dots([(c - 5 + i, n + 8) for i in range(11)], (m, 2)); p.dots([(c, n + 9), (c - 1, n + 10), (c + 1, n + 10), (c + 1, n + 11)], (m, 3))
+
+
+def vinh(view, act, k):
+    def more(p, x, y):
+        if p.view != 'sau':
+            tache(p, x, y)
+    p = _khach(view, act, k, 'ngan', look('dentoc', 'nau', iris='#4a3a2a', a='vang', b='kem', c='cham', d='ung', e='reu'), 12, more, chan=12, rong=6.2)
+    _hangcho(p, 'e')
+    return p
+
+
+def hien(view, act, k):
+    p = _khach(view, act, k, 'dai', look('dentoc', iris='#6a4a3a', a='hong', b='kem', c='xam', d='ung', e='bacha'), 12, None, chan=11, rong=5.4)
+    _hangcho(p, 'e')
+    return p
+
+
+PEOPLE = [cavat, hanh, banam, khoa, thanh, tu, men, bactai, bedau, chepluat, gaccong, laibuon, hka, hkb, hkc, hkd, oanh, bachao, benbo, bencha, bengia, vinh, hien]

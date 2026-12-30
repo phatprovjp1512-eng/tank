@@ -1,4 +1,4 @@
-// "Hầm Nhập Môn", the opening (dist/school.js) without a screen: supper, the fall, the heap of weapons, and nine rooms that teach the game.
+// "Hầm Nhập Môn", the opening (dist/school.js) without a screen: supper, the fall, the heap of weapons, and nine rooms that teach the game while their lamps are lit again.
 // Both of the two once as the one who leads, every answer there is, played by the machine and by a pretended person (who only presses keys, or
 // presses none at all), alone or two together, and taken up again from wherever one may stop.
 //   node tests/nhap-mon.cjs [seed] [v]      v: every line that is said
@@ -41,6 +41,7 @@ function person(part, {bag = {}, crew = ['red', 'green'], bots = [false, true], 
         if (C === 'nay' || C === 'nay2') { const q = h.pt('chuong', C === 'nay' ? 5.75 : 8.25, 4.12); if (Math.hypot(q.x - p.x, q.y - p.y) > 9) Object.assign(I, toward(p, q, 5)); else { const a = (242 + (Math.random() - 0.5) * 9) * Math.PI / 180; I.a = C === 'nay' ? a : Math.PI - a; I.fire = true; } return; }
         if (C === 'lanqua' || C === 'lannap') { const R = h.H.rooms.ten, X = [4.5, 8.5, 12].map(x => R.X0 + x * 64), next = X.find(x => p.x < x + 24); if (next) { const y = R.Y0 + 3.6 * 64; if (next - 46 - p.x > 6) Object.assign(I, toward(p, {x: next - 46, y})); else { I.moveA = 0; I.forward = p.skillCd > 0 ? false : true; if (p.skillCd > 0) delete I.moveA; I.skill = !(p.skillCd > 0) && clock % 0.5 < 0.1; I.skillA = 0; } } return; }
         if (C === 'thung') { const c = h.pt('thung', 6.5, 3.5), q = h.pt('thung', 6.5, 6.6); if (Math.hypot(q.x - p.x, q.y - p.y) > 20) Object.assign(I, toward(p, q)); else { I.a = Math.atan2(c.y - p.y, c.x - p.x); I.fire = true; } return; }
+        if (C === 'cuu') { const q = h.pt('cuu', 3.7, 6); if (Math.hypot(q.x - p.x, q.y - p.y) > 14) Object.assign(I, toward(p, q)); return; }
         if (C === 'nap') { I.reload = clock % 1 < 0.1; return; }
       } else if (h?.has?.('dangroi')) return; else if (C === 'lanqua' || C === 'lannap') { I.moveA = 0; I.forward = true; return; }   // walks against the arrows, again and again
       const down = d.heroes.find(o => o !== p && o.down); if (down) { Object.assign(I, toward(p, down, 34)); return; }
@@ -65,7 +66,7 @@ if (require.main !== module) return;
     for (const k in H.rooms) { const r = H.rooms[k], home = d.piece(d.pt[k]); for (const q of r.things) if (Explore.live(q)) { let near = 1e9; for (let x = r.X0 + 20; x < r.X1; x += 12) for (let y = r.Y0 + 20; y < r.Y1; y += 12) if (d.free(x, y) && d.piece({x, y}) === home) near = Math.min(near, Math.hypot(x - q.sx, y - q.sy)); if (near > 44) bad.push(k + '.' + q.id + ' ' + Math.round(near)); } }
     assert.deepEqual(bad, []);
   }
-  ok('everything in the rented room and in the school is within reach');
+  ok('everything in the rented room and in the dungeon is within reach');
 }
 { const C = JSON.parse(require('fs').readFileSync(path.join(__dirname, '../assets/sprites/manifest.json'), 'utf8')).characters; for (const id of ['nam-sung-luc', 'nu-tieu-lien']) assert.ok(C[id].roi?.rows === 2, id + ' has no picture for the fall'); }
 let k = 0; for (const [crew, lean] of [[['red', 'green'], 0], [['green', 'red'], 1], [['red', 'green'], 2]]) {
@@ -84,10 +85,10 @@ for (const [kind, crew, bots] of [['giỏi', ['red', 'green'], [false, true]], [
   const two = []; last = ''; play(2, {quiet: true, stop: (t, h) => { const key = h && [...h.f].filter(f => /^xong_/.test(f)).sort().join(); if (key && key !== last) { last = key; two.push(JSON.parse(JSON.stringify(t.bag))); } }}); for (const bag of two) through(play(2, {bag: Saga.clean(bag), quiet: true}), 2, 'taken up again at ' + bag.x);
   ok('taken up again from ' + list.length + ' and ' + two.length + ' places');
 }
-{ // Knocked out, once in every room where that can happen: up again in the same room, and the teacher marks it.
+{ // Knocked out, once in every room where that can happen: up again in the same room, and the hall hears of it.
   for (const room of ['quai', 'vach', 'thung', 'thi', 'san']) {
     let fell = 0, wait = 0; const r = play(2, {quiet: true, stop: (t, h) => { const foes = t.d.mobs.some(m => m.hot && !m.gone && !m.deaf); if (h?.room() === room && !fell && !h.has('xong_' + room) && foes && !t.held && ++wait > 90) { for (const p of t.d.heroes) t.e.damage(t.s.players.indexOf(p), -1, 9999, {base: true, pierceArmor: true}); fell = t.clock; } if (fell && h && t.clock > fell + 6 && !h.has('xong_' + room)) assert.equal(h.room(), room, 'woke up somewhere else'); }});
     assert.ok(fell, 'nobody fell in ' + room); through(r, 2, 'after a fall in ' + room);
   }
-  ok('knocked out in a room: the same lesson once more');
+  ok('knocked out in a room: the same task once more');
 }

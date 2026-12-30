@@ -54,7 +54,7 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 
 | Mã | Tên | Đúng chỗ nào |
 | --- | --- | --- |
-| `nhapmon` | Hầm Nhập Môn 入門 | cái hầm là một ông thầy hình cánh cửa: bước qua cửa ấy cũng là học bài đầu tiên |
+| `nhapmon` | Hầm Nhập Môn 入門 | "nhập môn" là bước qua cửa: chỗ người mới rơi xuống đầu tiên, qua hết chín gian thì mới ra được |
 | `mo` | Chuyến Xe Không Điểm Đến | xe không có ai lái, chạy vòng trong sương để đón người, không phải để tới đâu |
 | | · Dạ Vọng Y Viện | bệnh viện có người chờ một tiếng gọi suốt mười hai năm; "Dạ" cũng là chữ chưa ai kịp thưa |
 | | · Bến Tàn Canh | xe về tới lúc gần sáng, tiếng gọi được trả lời ở đó |
@@ -87,7 +87,7 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 | Hiệp Sĩ Khiên | Kiên Sơn 堅山 | ngọn núi vững |
 | Vòng Đao | Hồi Phong 迴風 | cơn gió quay về |
 | Kẻ Nhại | Dạ Oanh 夜鶯 | chim hót ban đêm: chỉ nghe tiếng |
-| ông thầy ở Hầm Nhập Môn | Thầy Môn 門 | "môn" là cánh cửa, cũng là môn học: ông vừa là cửa vừa là thầy |
+| cánh cửa đá canh cuối Hầm Nhập Môn | Thạch Môn 石門 | cửa đá; không nói, tắt đèn thì không nhận ra ai là người |
 
 Tên riêng của tướng nằm ở `ten` trong `KIT` (`dist/camp-ui.js`), hiện trên thẻ lúc chọn. Tên gọi trong trận vẫn là tên nghề.
 

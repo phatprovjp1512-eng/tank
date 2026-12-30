@@ -7,7 +7,8 @@ module.exports = function curious(h) {
   h.next = function () {
     const t = this.t, me = t.me, far = q => Math.hypot(q.sx - me.x, q.sy - me.y);
     if (now && (tried.has(key(now)) || now.room !== this.room() || t.clock - since > 9)) { tried.add(key(now)); now = null; }
-    if (!now) {
+    // (in a doorway one is in no room at all)
+    if (!now && this.H.rooms[this.room()]) {
       // (route: a thing worth more on the other side of the clocks is looked at over there)
       const l = this.H.rooms[this.room()].things.filter(q => !q.clock && !tried.has(key(q)) && !this.f.has('u_' + q.id) && t.v.spots.some(o => o.nha === q.id) && this.route({q})?.length === 0).sort((a, b) => far(a) - far(b));
       if (l.length) { now = l[0]; since = t.clock; }

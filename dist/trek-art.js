@@ -72,6 +72,7 @@ function person(c, f, t) {
   if (f.sheet === 'h' && act === 'guc') return fallenHero(c, f, t);
   if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
   if (f.sheet === 'h' && (act === 'roi' || act === 'roinam')) return droppingHero(c, f, t);
+  if (act === 'nam' && (f.sheet || 'f') === 'f') { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 22, -3); c.rotate(w * Math.PI / 2); person(c, {...f, act: 'ngu', a: Math.PI / 2, look: ''}, 0); c.restore(); return 24; }   // flat on their back
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
   let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
   if (f.sheet === 'q' || f.sheet === 'm' || f.kind === 'noc') {
@@ -275,7 +276,7 @@ Object.assign(P, {
     else if (q.k === 'guong') put(q.x, q.y + 20, 180, () => { const g = c.createRadialGradient(q.x, q.y - 80, 20, q.x, q.y - 80, 170); g.addColorStop(0, 'rgba(176, 124, 255, .4)'); g.addColorStop(1, 'rgba(176, 124, 255, 0)'); c.fillStyle = g; c.fillRect(q.x - 170, q.y - 250, 340, 340); goods(c, q.crack ? 'guong1' : 'guong0', q.x, q.y, 75, 192); });
     else if (q.k === 'hoi') this.trekHall(q, t, put);
   },
-  // The ox cart: the box in the back breathes, and something looks out of it.
+  // The ox cart: the box in the back breathes, and something looks out of it. plain: no box, only the bed with straw and sacks on it, and a lantern (school.js).
   trekCart(q, t) {
     const c = this.ctx, left = Math.cos(q.a) < 0, step = q.go && !this.reduced ? Math.floor(q.dist / 14) % 4 : 0;
     c.save(); c.translate(Math.round(q.x), Math.round(q.y)); if (left) c.scale(-1, 1);
@@ -283,8 +284,14 @@ Object.assign(P, {
     b('rgba(8,6,16,.36)', -82, 30, 122, 10); b('rgba(8,6,16,.36)', -70, 40, 96, 4);
     goods(c, 'trau' + step, 34, -44);
     // The box is the upper part of the picture: it swells a little, the cart under it does not.
-    const el = piece(q.open ? 'xe1' : 'xe0'); if (el.width > 1) { c.drawImage(el, 0, 0, 176, 82, -88, -92 - puff, 176, 82 + puff); c.drawImage(el, 0, 82, 176, 46, -88, -10, 176, 46); }
-    if (!q.open && (q.sound === 'khoc' || Math.sin(t * .7) > -.6)) for (const x of [-54, -14]) for (const d of [-4, 2]) { b('#9ff0c8', x + d, -29 - puff, 3, 4); b('#eafff4', x + d, -29 - puff, 1, 2); }
+    if (q.plain) {
+      const el = piece('xe0'), sack = (x, y, w, h, tone, hi, low) => { b(INK, x - 2, y - 2, w + 4, h + 4); b(tone, x, y, w, h); b(hi, x, y, w, 3); b(low, x + w - 5, y + 3, 5, h - 3); b(INK, x + w / 2 - 3, y - 6, 6, 5); };
+      for (let k = 0; k < 26; k++) { const u = (k * 37 % 26) / 26, X = -76 + k * 3.7; b('#a8792c', X, -20 - u * 9, 3, 16); b(k % 2 ? '#f4d06c' : '#d9a840', X + 1, -22 - u * 10, 2, 15); }
+      sack(-84, -26, 18, 20, '#b89a74', '#dcc49c', '#8a6e50');
+      if (el.width > 1) c.drawImage(el, 0, 74, 176, 54, -88, -18, 176, 54); const sw = this.reduced ? 0 : Math.round(Math.sin(t * 3 + q.dist * .05) * 2); b(INK, 16, -58, 4, 50); b('#8a5c36', 17, -58, 2, 50); b(INK, 18, -58, 14, 4); b('#8a5c36', 18, -57, 12, 2); b(INK, 24 + sw, -53, 11, 15); b('#f0a040', 26 + sw, -51, 7, 11); b('#ffd27a', 27 + sw, -49, 5, 7); b('#fff0c0', 28 + sw, -47, 2, 4);
+    }
+    const el = piece(q.open ? 'xe1' : 'xe0'); if (!q.plain && el.width > 1) { c.drawImage(el, 0, 0, 176, 82, -88, -92 - puff, 176, 82 + puff); c.drawImage(el, 0, 82, 176, 46, -88, -10, 176, 46); }
+    if (!q.plain && !q.open && (q.sound === 'khoc' || Math.sin(t * .7) > -.6)) for (const x of [-54, -14]) for (const d of [-4, 2]) { b('#9ff0c8', x + d, -29 - puff, 3, 4); b('#eafff4', x + d, -29 - puff, 1, 2); }
     for (const [x, broke] of [[-56, !q.wheel], [8, false]]) { c.save(); c.translate(x, broke ? 26 : 20); c.rotate(broke ? .5 : Math.round(q.dist / 19 / (TAU / 32)) * (TAU / 32)); goods(c, broke ? 'banh1' : 'banh0', 0, 0, 24, 24); c.restore(); }
     c.restore();
     if (q.sound === 'ngay') for (let k = 0; k < 2; k++) { const u = (t * .4 + k / 2) % 1; c.globalAlpha = Math.sin(u * Math.PI); this.outlined('z', q.x + (left ? 30 : -30) + u * 16, q.y - 78 - u * 24, '#cfe6ff', 11 + Math.round(u * 6)); c.globalAlpha = 1; }
@@ -316,7 +323,7 @@ Object.assign(P, {
   },
   trekFolk(f, t, meP) {
     const c = this.ctx, up = f.jump > 0 ? Math.sin(clamp(f.jump / (f.leap || .35), 0, 1) * Math.PI) * (f.leap ? 90 : 16) : 0;
-    if (!['nam', 'roi', 'roinam'].includes(f.act)) { c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill(); }
+    if (!f.ride && !['nam', 'roi', 'roinam'].includes(f.act)) { c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill(); }
     // Held by the coat, and straining to get away (act 'giang'): which way he is dragged is told by where the one who holds him stands (acts: niu), on every screen alike.
     const d = f.act === 'giang' ? this.tug(t) : 0, side = d && this.s?.tale?.acts?.find(q => q.k === 'niu' && q.to === f.kind)?.l ? -1 : 1;
     c.save(); c.translate(Math.round(f.x + d * 3 * side), Math.round(f.y + 14 - up - d * 4)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
@@ -491,7 +498,7 @@ Object.assign(P, {
   // goalEnd: where all this ends, for whoever writes something under it (areaBanner, dungeonNotes, the seconds of an alarm).
   taleHud(s, me, t, dt) {
     this.goalEnd = 0; const v = s.tale; if (!v || s.phase !== 'play' || s.dg?.intro || !s.dg && s.players[me]?.air) return;
-    const c = this.ctx, {x: TX, w: TW, y: TY} = this.top, chief = s.dg && s.players.some(p => p.alive && p.tankId === 'mob' && !p.mood && MOBS[p.kind]?.big), R = rankOf(s);
+    const c = this.ctx, {x: TX, w: TW, y: TY} = this.top, chief = s.dg && s.players.some(p => p.alive && p.tankId === 'mob' && !p.mood && MOBS[p.kind]?.big && !(p.kind === 'thachmon' && p.guise > 5)), R = rankOf(s);
     this.taleNotes(v);
     // The counter behind the dot may change; a new job is one whose words are new. It is only new once somebody can see it.
     const stem = v.goal.split(' · ')[0]; if (!v.held && stem && stem !== this.goalText) { this.goalText = stem; this.goalAt = 3.4; } if (!v.held) this.goalAt = Math.max(0, (this.goalAt || 0) - dt);

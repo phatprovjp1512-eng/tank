@@ -1,5 +1,5 @@
-// Hầm Nhập Môn (the opening): how the rented room, the fall and the school under the floor look, and the teacher, who is a stone door with a
-// face. What happens there: school.js. The way a room is painted: explore-art.js. The card that says which key to press is at the end.
+// Hầm Nhập Môn (the opening): how the rented room, the fall, the dungeon with its lamps, the stop outside and the road in the mist look, and Thạch
+// Môn, the last door, who is somebody. What happens there: school.js. The way a room is painted: explore-art.js. The card with the keys is at the end.
 (() => {
 'use strict';
 const K = ExploreArt.kit, {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, boxAt, flame, WALLS, FLOORS, LOOKS, ODD, HANG, GLOW, blob} = K, {clip, words, halo, has, calm} = K.bus, P = Arena.prototype;
@@ -38,6 +38,8 @@ HANG.cuatro = (b, x, y, v, f, c) => {
 HANG.anhquay = (b, x, y) => {
   slab(b, x - 27, y - 94, 54, 42, ['#7a4a26', '#b8783e', '#e8b06a'], 2); b('#fff4d6', x - 23, y - 90, 46, 34); b('#5f9ac0', x - 21, y - 88, 42, 30); b('#3f6f9a', x - 21, y - 66, 42, 8); for (let k = 0; k < 5; k++) b(k % 2 ? '#fff6e0' : '#d8463e', x - 20 + k * 8, y - 88, 8, 5); for (let k = 0; k < 5; k++) for (let j = 0; j < 2; j++) blob(b, x - 16 + k * 8, y - 78 + j * 7, 3, 3, ['#ff7a6a', '#ffd84a', '#7fe08a', '#ff9ad0', '#8ac8ff'][(k + j * 2) % 5]);
   for (const [X, t, h] of [[-8, '#c8403c', 13], [8, '#3f9458', 12]]) { blob(b, x + X, y - 58 - h, 4, 4, '#f4c8a0'); b('#2a1c20', x + X - 4, y - 63 - h, 8, 4); b(t, x + X - 5, y - 55 - h, 10, h - 3); } b('#c98a4a', x - 21, y - 61, 42, 4);
+  // On the white below it a line in a hand that leans: the one to look for on the walls down there.
+  for (let k = 0; k < 13; k++) if (k !== 4 && k !== 8) b('#6a4a5a', x - 20 + k * 3 + (k % 2), y - 55 - (k % 3 === 0 ? 1 : 0), 2, 1);
 };
 HANG.cuamua = (b, x, y, v, f, c) => {
   slab(b, x - 40, y - 98, 80, 66, ['#6b8f86', '#a9c8bc', '#d8ece0'], 3); b(INK, x - 34, y - 92, 68, 54); for (let k = 0; k < 54; k += 6) b(['#1c2750', '#21305e', '#283a6c', '#304678'][Math.min(3, k / 14 | 0)], x - 32, y - 90 + k, 64, 6);
@@ -89,7 +91,7 @@ ODD.cuasan = (b, v, t, c, A) => {
 GLOW.cuasan = () => 330; GLOW.cuamua = () => 170; GLOW.bepnho = q => q.id === 'noimi' ? 150 : 0;
 
 // ==== Down the well ==========================================================================================
-// Its walls are doors, every kind of door: all the houses he has ever knocked at. They rush up, the far ones slower.
+// Its walls are doors, every kind of door, all of them shut: the houses that heard the knocking and did not answer. They rush up, the far ones slower.
 const DOORS = [[WOOD, 0], [['#2f6a86', '#4f9ab8', '#9cd4e4'], 1], [['#8a3a3a', '#c05a50', '#f09a80'], 0], [['#5a6a3a', '#87a052', '#c4d88a'], 2], [['#8a8f9c', '#c0c6d0', '#eef2f6'], 1], [['#7a5488', '#a87ab4', '#dcb4e0'], 2], [['#a87a2c', '#dcaa48', '#ffe08c'], 0]];
 function leaf(b, x, y, s, k, dark) {
   const [t, kind] = DOORS[k % DOORS.length], q = dark ? t.map(o => shade(o, -.52)) : t, w = 62 * s, h = 98 * s; b(dark ? '#0e0c1c' : INK, x - w / 2 - 6 * s, y - h - 6 * s, w + 12 * s, h + 8 * s); b(dark ? '#2a2740' : '#6a6680', x - w / 2 - 4 * s, y - h - 4 * s, w + 8 * s, h + 4 * s); b(q[1], x - w / 2, y - h, w, h); b(q[2], x - w / 2, y - h, w, 3 * s); b(q[0], x + w / 2 - 5 * s, y - h, 5 * s, h);
@@ -113,126 +115,147 @@ function shaft(A, r, t) {
 }
 LOOKS.gieng = {wild: (c, b, {x0, y0, W, H}) => { b('#1a1832', x0 - 20, y0 - 120, W + 40, H + 150); }, dim: 0, tone: '20, 16, 48', unlit: 1, open: true};
 
-// ==== The school =============================================================================================
-// Cut stone below ground, whitewashed yellow once and painted green up to the shoulder, like every school one has ever been to.
-WALLS.lop = () => once('tuong lop', () => stripe((c, b) => {
-  b('#4a4a52', 0, 0, 128, 116); const stone = (x, y, w, h, k) => { const u = rnd(k, y, 6), t = u > .66 ? '#b8b2a0' : u > .33 ? '#aaa492' : '#9d9786'; b(t, x + 1, y + 1, w - 2, h - 2); b(shade(t, .2), x + 1, y + 1, w - 2, 2); b(shade(t, -.24), x + 1, y + h - 4, w - 2, 3); if (u > .8) { b(shade(t, -.24), x + w * .4, y + 6, 2, h - 12); b(shade(t, -.24), x + w * .4 - 4, y + h * .5, 5, 2); } };
-  for (let y = 0, r = 0; y < 116; y += 20, r++) for (let x = r % 2 * -20, k = 0; x < 128; k++) { const w = 32 + ((r * 5 + k * 3) % 3) * 8, a = Math.max(0, x), e = Math.min(128, x + w); if (e > a) stone(a, y, e - a, 20, k + r * 9); x += w; }
-  // The coats of paint, and the places where they have come off.
-  const coat = (y0, y1, main, hi, lo, holes) => { for (let y = y0; y < y1; y += 2) for (let x = 0; x < 128; x += 2) { let bare = false; for (const [X, Y, R, Q] of holes) if (((x - X) / R) ** 2 + ((y - Y) / Q) ** 2 + Math.sin(x * .5 + y) * .12 < 1) bare = true; if (!bare) b(main, x, y, 2, 2); } for (let k = 0; k < 60; k++) { const x = two(rnd(k, y0, 1) * 122), y = y0 + 2 + two(rnd(k, y0, 2) * (y1 - y0 - 6)); if (holes.every(([X, Y, R, Q]) => ((x - X) / (R + 9)) ** 2 + ((y - Y) / (Q + 4)) ** 2 > 1)) b(k % 2 ? hi : lo, x, y, 4 + two(rnd(k, y0, 3) * 8), 2); } };
-  coat(6, 58, '#e8cf8a', '#f4e0a4', '#d8bc74', [[30, 20, 15, 9], [104, 40, 17, 10], [66, 6, 10, 6]]); coat(62, 108, '#4f9478', '#62a88a', '#417f66', [[78, 96, 17, 12], [8, 104, 14, 9]]); b('#2f5a4c', 0, 58, 128, 4); b('#8cc8a4', 0, 58, 128, 1); b('#3a3a42', 0, 108, 128, 8); b('#77746c', 0, 108, 128, 2);
+// ==== The dungeon ============================================================================================
+// Old blue-grey stone, wet, with moss where the water comes down; every lamp in it has gone out. What it is made of is cold, what somebody lights is warm:
+// that is all there is to its colours, so the red of a blow that is coming and the two coats of the children stand out from everything.
+const STONE = ['#4b5468', '#6b7589', '#8c97aa', '#b4bfcd'], MOSS = ['#35583f', '#4e7c50', '#7faa66'], ARCH = ['#3d4558', '#5c667b', '#8792a6'], DARK = '#141624', AMBER = ['#b8641c', '#f0a030', '#ffd878', '#fff6d0'];
+WALLS.hamda = () => once('tuong ham', () => stripe((c, b) => {
+  b('#262b3a', 0, 0, 128, 116); const stone = (x, y, w, h, k) => { const u = rnd(k, y, 6), t = u > .66 ? '#626c80' : u > .33 ? '#586276' : '#4f586c'; b(t, x + 1, y + 1, w - 2, h - 2); b(shade(t, .2), x + 1, y + 1, w - 2, 2); b(shade(t, .1), x + 1, y + 1, 2, h - 2); b(shade(t, -.28), x + 1, y + h - 4, w - 2, 3); if (u > .84) { line(b, x + w * .4, y + 4, x + w * .56, y + h - 6, 2, shade(t, -.34)); b(shade(t, -.34), x + w * .56, y + h * .5, 6, 2); } if (u < .12) { b('#262b3a', x + w - 8, y + 1, 7, 5); b('#262b3a', x + w - 4, y + 5, 3, 3); } };
+  for (const [y, h, off, ws] of [[0, 22, 0, [48, 32, 48]], [22, 26, -24, [56, 40, 32, 24]], [48, 24, 0, [32, 56, 40]], [72, 28, -16, [48, 48, 32, 16]]]) { let x = off; ws.forEach((w, k) => { const a = Math.max(0, x), e = Math.min(128, x + w); if (e > a) stone(a, y, e - a, h, k + y); x += w; }); }
+  // Water has come down here for a long time; what is green lives on it.
+  for (const [x, y, h] of [[36, 20, 52], [92, 46, 40], [116, 0, 34]]) for (let k = 0; k < h; k += 4) b(k % 8 ? 'rgba(20, 30, 44, .3)' : 'rgba(20, 30, 44, .2)', x + (k % 12 ? 0 : 2), y + k, 5, 4);
+  for (const [x, y, n] of [[30, 70, 8], [84, 20, 5], [4, 46, 6], [100, 98, 7], [60, 98, 5]]) for (let k = 0; k < n; k++) b(MOSS[k % 3], x + k * 4, y + (k * 5 % 4), 6, 3 + (k * 3 % 5));
+  b('#2b3142', 0, 100, 128, 16); for (let x = 0; x < 128; x += 64) { b('#444d61', x + 1, 101, 62, 13); b('#5d677c', x + 1, 101, 62, 2); b('#30374a', x + 1, 110, 62, 4); }
 }));
-// Chalk on the floor, half rubbed off by shoes. ch(…): one line of it.
-const dust = (b, x, y, X, Y, w = 3, a = .42) => { const n = Math.ceil(Math.hypot(X - x, Y - y) / 3); for (let k = 0; k <= n; k++) if (rnd(k, x + y, X) > .16) b(`rgba(240, 238, 226, ${a})`, x + (X - x) * k / n - w / 2, y + (Y - y) * k / n - w / 2, w, w); };
-const frame = (b, x, y, w, h, ...o) => { dust(b, x, y, x + w, y, ...o); dust(b, x + w, y, x + w, y + h, ...o); dust(b, x + w, y + h, x, y + h, ...o); dust(b, x, y + h, x, y, ...o); };
-const oval = (b, x, y, rx, ry, w = 3, a = .42) => { const n = Math.ceil((rx + ry) * 1.1); for (let k = 0; k < n; k++) if (rnd(k, x, y) > .16) b(`rgba(240, 238, 226, ${a})`, x + Math.cos(k / n * TAU) * rx - w / 2, y + Math.sin(k / n * TAU) * ry - w / 2, w, w); };
-const hop = (b, x, y) => { [[0, 0], [0, -1], [-.5, -2], [.5, -2], [0, -3], [-.5, -4], [.5, -4]].forEach(([i, j]) => frame(b, x + i * 34 - 17, y + j * 34 - 34, 34, 34)); dust(b, x - 34, y - 170, x - 24, y - 190); dust(b, x - 24, y - 190, x + 24, y - 190); dust(b, x + 24, y - 190, x + 34, y - 170); b('rgba(196, 84, 64, .9)', x - 6, y - 60, 12, 8); };
-const CHALKED = {
-  // The board of a game with pebbles: ten fields and a big one at each end.
-  bong: (b, w, h) => { const x = 86, y = h - 132; frame(b, x, y, 170, 68); dust(b, x, y + 34, x + 170, y + 34); for (let k = 1; k < 5; k++) dust(b, x + k * 34, y, x + k * 34, y + 68); for (const s of [0, 1]) for (let k = 0; k < 14; k++) { const a = (k / 13 - .5) * Math.PI + s * Math.PI; b('rgba(240, 238, 226, .42)', x + (s ? 0 : 170) + Math.cos(a) * 34 - 1, y + 34 + Math.sin(a) * 34 - 1, 3, 3); } for (let k = 0; k < 17; k++) b(k % 3 ? '#a49e8c' : '#c4bda8', x + 8 + (k * 41) % 160, y + 8 + (k * 23) % 54, 5, 4); },
-  quai: (b, w, h) => { const x = w / 2 - 74, y = h / 2 - 10; for (const [i, s] of [[0, 1], [1, 1]]) { oval(b, x + 34 + i * 82, y, 24, 20); dust(b, x + 24 + i * 82, y - 5, x + 26 + i * 82, y - 4, 4); dust(b, x + 42 + i * 82, y - 5, x + 44 + i * 82, y - 4, 4); dust(b, x + 26 + i * 82, y + 7, x + 42 + i * 82, y + 7); } },
-  cuu: (b, w, h) => { hop(b, 106, h - 138); },
-  thi: (b, w, h) => { frame(b, 40, 40, w - 80, h - 80, 4, .26); },
-  // The yard where they play ball in the break: lines round it, a line across, a ring in the middle.
-  san: (b, w, h) => { frame(b, 70, 76, w - 140, h - 150, 5, .34); dust(b, 70, h / 2, w - 70, h / 2, 5, .34); oval(b, w / 2, h / 2, 118, 104, 5, .34); for (const s of [0, 1]) { const x = s ? w - 70 : 70, k = s ? -1 : 1; dust(b, x, h / 2 - 108, x + k * 92, h / 2 - 108, 5, .34); dust(b, x + k * 92, h / 2 - 108, x + k * 92, h / 2 + 108, 5, .34); dust(b, x + k * 92, h / 2 + 108, x, h / 2 + 108, 5, .34); } }
-};
-// Flagstones, cut big and small and laid every which way, so that nobody takes the floor for another wall; a path worn pale from door to door; and
-// what children have chalked on it since there have been children here.
+// Flagstones, cut big and small and laid every which way, so that nobody takes the floor for another wall; a path worn pale from door to door.
 const LAID = [[0, 0, 2, 2], [2, 0, 2, 1], [2, 1, 1, 1], [3, 1, 1, 2], [0, 2, 1, 2], [1, 2, 2, 2], [3, 3, 1, 1]], LAID2 = [[0, 0, 1, 1], [1, 0, 3, 2], [0, 1, 1, 2], [1, 2, 1, 2], [2, 2, 2, 2], [0, 3, 1, 1]];
 const PAVED = {}; const paved = (x, y) => { const u = Math.floor(rnd(x, y, 5) * 16), id = u; return PAVED[id] ??= (u & 1 ? LAID : LAID2).map(([a, b, w, h]) => { if (u & 2) a = 4 - a - w; if (u & 4) b = 4 - b - h; if (u & 8) [a, b, w, h] = [b, a, h, w]; return [a, b, w, h]; }); };
-FLOORS.lop = (c, b, x0, y0, w, h, m, r) => {
-  const door = r.id === 'ten' ? null : (r.w || 0) / 2 * T; b('#4d4a45', x0, y0, w, h);
+FLOORS.hamda = (c, b, x0, y0, w, h, m, r) => {
+  const door = r.id === 'ten' ? null : (r.w || 0) / 2 * T, GAP = '#343a4a'; b(GAP, x0, y0, w, h);
   for (let j = 0; j < h; j += 128) for (let i = 0; i < w; i += 128) for (const [a, q, W, H] of paved(i / 128, j / 128 + r.x0)) {
-    const X = i + a * 32, Y = j + q * 32, E = Math.min(w, X + W * 32), F = Math.min(h, Y + H * 32); if (X >= w || Y >= h) continue; const u = rnd(X, Y, 3 + r.x0), worn = door !== null ? Math.abs((X + E) / 2 - door) < 56 : Math.abs((Y + F) / 2 - h * .55) < 44, t = shade(u > .72 ? '#8f8a7c' : u > .4 ? '#86816f' : u > .16 ? '#7e7a6c' : '#79786f', worn ? .1 : 0);
-    b(t, x0 + X + 1, y0 + Y + 1, E - X - 2, F - Y - 2); b(shade(t, .13), x0 + X + 1, y0 + Y + 1, E - X - 2, 2); b(shade(t, .08), x0 + X + 1, y0 + Y + 1, 2, F - Y - 2); b(shade(t, -.17), x0 + X + 1, y0 + F - 3, E - X - 2, 2); b(shade(t, -.12), x0 + E - 3, y0 + Y + 1, 2, F - Y - 2);
+    const X = i + a * 32, Y = j + q * 32, E = Math.min(w, X + W * 32), F = Math.min(h, Y + H * 32); if (X >= w || Y >= h) continue; const u = rnd(X, Y, 3 + r.x0), worn = door !== null ? Math.abs((X + E) / 2 - door) < 56 : Math.abs((Y + F) / 2 - h * .55) < 44, t = shade(u > .72 ? '#747d8e' : u > .4 ? '#6b7485' : u > .16 ? '#646c7d' : '#5f6a74', worn ? .1 : 0);
+    b(t, x0 + X + 1, y0 + Y + 1, E - X - 2, F - Y - 2); b(shade(t, .13), x0 + X + 1, y0 + Y + 1, E - X - 2, 2); b(shade(t, .07), x0 + X + 1, y0 + Y + 1, 2, F - Y - 2); b(shade(t, -.18), x0 + X + 1, y0 + F - 3, E - X - 2, 2); b(shade(t, -.12), x0 + E - 3, y0 + Y + 1, 2, F - Y - 2);
     // Corners that have broken off, a crack now and then, and what grows between.
-    if (u > .5) b('#4d4a45', x0 + X + 1, y0 + Y + 1, 4, 2); if (u < .4) b('#4d4a45', x0 + E - 5, y0 + F - 3, 4, 2);
+    if (u > .5) b(GAP, x0 + X + 1, y0 + Y + 1, 4, 2); if (u < .4) b(GAP, x0 + E - 5, y0 + F - 3, 4, 2);
     for (let k = 0; k < W * H; k++) if (rnd(k, X, Y) > .72) b(shade(t, k % 2 ? .07 : -.08), x0 + X + 6 + two(rnd(k, X, 2) * (E - X - 20)), y0 + Y + 6 + two(rnd(k, Y, 4) * Math.max(2, F - Y - 14)), 6, 2);
     if (u > .9 && W * H > 2) { const Q = x0 + X + 12 + u * 14, R = y0 + Y + 5; line(b, Q, R, Q + 11, R + 14, 2, shade(t, -.26)); line(b, Q + 11, R + 14, Q + 6, R + 30, 2, shade(t, -.26)); line(b, Q + 11, R + 14, Q + 20, R + 20, 2, shade(t, -.22)); }
-    if (u < .17) for (let k = 0; k < 6; k++) b(['#5f8a4c', '#77a45c', '#4c7040'][k % 3], x0 + X + two(rnd(k, X, 7) * Math.max(4, E - X - 8)), y0 + F - 3 - (k % 3) * 2, 6, 4);
+    if (u < .15) for (let k = 0; k < 6; k++) b(MOSS[k % 3], x0 + X + two(rnd(k, X, 7) * Math.max(4, E - X - 8)), y0 + F - 3 - (k % 3) * 2, 6, 4);
+    if (u > .3 && u < .36 && W * H > 2) { const Q = x0 + (X + E) / 2, R = y0 + (Y + F) / 2; blob(b, Q, R, 17, 9, shade(t, -.2)); blob(b, Q, R, 14, 7, '#4f6a86'); b('#8fb0cc', Q - 8, R - 3, 7, 2); b('#8fb0cc', Q + 2, R + 2, 5, 2); }   // where water stands
   }
-  CHALKED[r.id]?.((t, x, y, W, H) => b(t, x0 + x, y0 + y, W, H), w, h);
   // A hole nobody walks across: its edge, its depth, and far down the water that has collected there.
-  const pit = r.pit || [], cut = (i, j) => pit.some(([X, Y, W, H]) => i >= X && i < X + W && j >= Y && j < Y + H); if (!pit.length) return;
-  for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (cut(i, j)) b('#15161f', x0 + i * T, y0 + j * T, T, T); for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (cut(i, j)) { const x = x0 + i * T, y = y0 + j * T;
-    for (let k = 0; k < 3; k++) { const u = rnd(i * 3 + k, j, 9); b(u > .5 ? '#1f3040' : '#1a2632', x + two(u * 40), y + 10 + k * 20, 14 + two(u * 14), 2); }
-    if (!cut(i, j - 1)) { const tall = j ? 40 : 30; for (let k = 0; k < tall; k += 10) for (let q = (k / 10 % 2) * -16; q < T; q += 32) { const A = Math.max(0, q), E = Math.min(T, q + 32), t = shade('#6d695e', -k / tall * .8); b(t, x + A + 1, y + k, E - A - 2, 9); b(shade(t, .16), x + A + 1, y + k, E - A - 2, 2); } b('rgba(12, 10, 22, .5)', x, y + tall, T, 6); }
-    if (!cut(i - 1, j) && i) { b('#c0b9a4', x - 5, y, 5, T); b('#35333a', x, y, 8, T); b('#23222b', x + 8, y, 5, T); } if (!cut(i + 1, j) && i < r.w - 1) { b('#c0b9a4', x + T, y, 5, T); b('#4d4a45', x + T - 8, y, 8, T); b('#2b2a32', x + T - 13, y, 5, T); } if (!cut(i, j + 1)) { b('#c0b9a4', x, y + T, T, 5); b('#4d4a45', x, y + T - 3, T, 3); } }
-};
-LOOKS.nhapmon = {wall: 'lop', floor: 'lop', beam: '#5a5349', unlit: 1, dim: .16, tone: '20, 16, 44', lead: 110};   // lead: the lesson is always to the north of whoever comes in
-
-// ---- The teacher: two leaves of pale stone under an arch, brows of moss, a brass ring for a nose, a piece of chalk behind the ear -----------
-const STONE = ['#77836f', '#a3ae9c', '#c9d3c0', '#e6eddc'], MOSS = ['#4c7a40', '#6fa652', '#a0d070'], ARCH = ['#565b68', '#7f8592', '#aab0bb'];
-const bow = (hw, spring, H, v) => v < spring ? hw : hw * Math.sqrt(Math.max(0, 1 - ((v - spring) / (H - spring)) ** 2));
-const vault = (b, hw, spring, H, tone, dx = 0) => { for (let v = 0; v < H; v += 2) { const q = two(bow(hw, spring, H, v)); b(tone, dx - q, -v - 2, q * 2, 2); } };
-// His face, drawn once more whenever it changes. o: lid 0 (open) … 1 (shut), brow (-1 worried … 1 stern), talk 0 … 1, look [-1 … 1, -1 … 1], cross: eyes when he is dizzy, hot: about to strike.
-function face(b, o = {}) {
-  const {lid = 0, brow = 0, talk = 0, look = [0, 0], cross = 0, hot = 0} = o;
-  for (const s of [-1, 1]) {
-    const x = s * 25, y = -80; blob(b, x, y, 17, 16, INK); blob(b, x, y, 15, 14, STONE[0]); blob(b, x, y, 13, 12, hot ? '#ffe0a0' : '#fff8e2');
-    if (cross) { line(b, x - 7, y - 7, x + 7, y + 7, 4, INK); line(b, x + 7, y - 7, x - 7, y + 7, 4, INK); } else { const X = x + look[0] * 5 - s * 1.5, Y = y + look[1] * 4; blob(b, X, Y, 8, 8, '#8a5418'); blob(b, X, Y, 6, 6, '#e09a34'); blob(b, X, Y, 4, 4, INK); b('#ffffff', X - 4, Y - 5, 4, 4); }
-    if (lid > 0 && !cross) { const n = lid * 26; for (let v = 0; v < n; v += 2) { const q = 14 * Math.sqrt(Math.max(0, 1 - ((v - 12) / 14) ** 2)); b(v < 4 ? STONE[2] : STONE[1], x - q, y - 14 + v, q * 2, 2); } b(INK, x - 13, y - 14 + n, 26, 2); if (lid > .9) for (const k of [-8, 0, 8]) b(INK, x + k - 1, y - 12 + n, 2, 4); }
-    // The brow: moss that hangs over.
-    for (const [dx, r, dy] of [[-15, 6, 2], [-8, 7, -1], [0, 8, -3], [8, 7, -2], [14, 6, 1]]) { const Y = y - 18 + dy - brow * dx * s * -.42; blob(b, x + dx, Y, r + 2, r * .74 + 2, INK); } for (const [dx, r, dy] of [[-15, 6, 2], [-8, 7, -1], [0, 8, -3], [8, 7, -2], [14, 6, 1]]) { const Y = y - 18 + dy - brow * dx * s * -.42; blob(b, x + dx, Y, r, r * .74, MOSS[0]); blob(b, x + dx - 1, Y - 1, r - 1, r * .5, MOSS[1]); b(MOSS[2], x + dx - 3, Y - 4, 4, 2); }
+  const pit = r.pit || [], cut = (i, j) => pit.some(([X, Y, W, H]) => i >= X && i < X + W && j >= Y && j < Y + H); if (!pit.length) return; const RIM = '#a3afc0';
+  for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (cut(i, j)) b('#12141f', x0 + i * T, y0 + j * T, T, T); for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (cut(i, j)) { const x = x0 + i * T, y = y0 + j * T;
+    for (let k = 0; k < 3; k++) { const u = rnd(i * 3 + k, j, 9); b(u > .5 ? '#1f3044' : '#1a2636', x + two(u * 40), y + 10 + k * 20, 14 + two(u * 14), 2); }
+    if (!cut(i, j - 1)) { const tall = j ? 40 : 30; for (let k = 0; k < tall; k += 10) for (let q = (k / 10 % 2) * -16; q < T; q += 32) { const A = Math.max(0, q), E = Math.min(T, q + 32), t = shade('#535d71', -k / tall * .8); b(t, x + A + 1, y + k, E - A - 2, 9); b(shade(t, .16), x + A + 1, y + k, E - A - 2, 2); } b('rgba(10, 10, 22, .5)', x, y + tall, T, 6); }
+    if (!cut(i - 1, j) && i) { b(RIM, x - 5, y, 5, T); b('#282c3a', x, y, 8, T); b('#1d202d', x + 8, y, 5, T); } if (!cut(i + 1, j) && i < r.w - 1) { b(RIM, x + T, y, 5, T); b('#3a4154', x + T - 8, y, 8, T); b('#242938', x + T - 13, y, 5, T); } if (!cut(i, j + 1)) { b(RIM, x, y + T, T, 5); b('#3a4154', x, y + T - 3, T, 3); }
   }
-  // Nose: the plate and the ring one knocks with.
-  blob(b, 0, -64, 10, 9, INK); blob(b, 0, -64, 8, 7, BRASS[1]); b(BRASS[2], -5, -69, 7, 3); for (let a = 0; a < 26; a++) { const u = a / 26 * TAU; b(INK, Math.cos(u) * 12 - 3, -53 + Math.sin(u) * 11 - 3, 6, 6); } for (let a = 0; a < 26; a++) { const u = a / 26 * TAU; b(a > 13 && a < 21 ? BRASS[2] : BRASS[1], Math.cos(u) * 12 - 1.5, -53 + Math.sin(u) * 11 - 1.5, 3, 3); }
-  // Mouth: a slot in the stone, two square teeth.
-  const m = 4 + talk * 15, my = -33 - talk * 4; b(INK, -28, my - 2, 56, m + 4); b(INK, -31, my - 4 + (talk < .1 ? 2 : 0), 6, 6); b(INK, 25, my - 4 + (talk < .1 ? 2 : 0), 6, 6); if (m > 6) { b('#5c2530', -26, my, 52, m); b('#c8606a', -14, my + m - 5, 28, 5); b('#f4eedc', -12, my, 10, Math.min(7, m - 3)); b('#f4eedc', 2, my, 10, Math.min(7, m - 3)); } b(STONE[3], -28, my + m + 2, 56, 2);
-  // A small beard of moss under it.
-  for (const [dx, r, dy] of [[-10, 6, 0], [0, 8, 3], [10, 6, 0]]) blob(b, dx, -11 + dy, r + 2, r + 1, INK); for (const [dx, r, dy] of [[-10, 6, 0], [0, 8, 3], [10, 6, 0]]) { blob(b, dx, -11 + dy, r, r - 1, MOSS[0]); blob(b, dx - 1, -13 + dy, r - 2, r - 3, MOSS[1]); } b(MOSS[2], -5, -14, 5, 2);
-}
-// The two leaves without the arch, shut: 100 wide, 116 high, the foot in the middle at (54, 120).
-const LEAFW = 50, LEAFH = 116;
-function leaves(o) {
-  const el = once('la cua mon', () => canvas(108, 124, () => {})), c = el.getContext('2d'), b = boxAt(c, 54, 120); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 108, 124);
-  vault(b, LEAFW + 2, 66, LEAFH + 2, INK); vault(b, LEAFW, 66, LEAFH, STONE[1]); for (let v = 0; v < LEAFH; v += 2) { const q = two(bow(LEAFW, 66, LEAFH, v)); b(STONE[2], -q, -v - 2, 4, 2); b(STONE[0], q - 5, -v - 2, 5, 2); b(STONE[0], -3, -v - 2, 2, 2); b(STONE[2], 1, -v - 2, 2, 2); }
-  for (let k = 0; k < 34; k++) { const y = -two(rnd(k, 3) * 104) - 6, x = two((rnd(k, 4) - .5) * 84); if (Math.abs(x) < bow(LEAFW, 66, LEAFH, -y) - 10) b(k % 2 ? STONE[2] : STONE[0], x, y, 2 + two(rnd(k, 5) * 7), 2); } line(b, -40, -44, -33, -30, 2, STONE[0]); line(b, -33, -30, -37, -20, 2, STONE[0]); line(b, 38, -108 + 40, 42, -50, 2, STONE[0]); b(INK, -1, -LEAFH, 2, LEAFH);
-  for (const y of [-6, -2]) b(y === -6 ? STONE[2] : STONE[0], -LEAFW, y, LEAFW * 2, 2); face(b, o); return el;
-}
-// Whether he is speaking, where he looks, when he blinks: the same for the door in the wall and for the one that walks.
-function mood(A, x, y, t, own = {}) {
-  const v = A.s?.tale, q = calm(A), says = (v?.line?.who === 'thaymon' && !v.line.done) || v?.bark?.who === 'thaymon', me = A.s?.players?.[A.me], blink = !q && (t + x * .01) % 4.3 < .13 ? 1 : 0, dx = me ? me.x - x : 0, dy = me ? me.y - y : 1, g = Math.hypot(dx, dy) || 1;
-  return {lid: blink || .12, brow: .35, talk: says ? q ? .5 : Math.max(0, Math.sin(t * 17) * .5 + Math.sin(t * 11.3) * .5 + .15) : 0, look: [dx / g, dy / g * .8], ...own};
-}
-// The arch round him: stones, a sign on top. s: how high the whole.
-function arch(b, c, v, sign = true) {
-  b('rgba(20, 14, 34, .34)', -84, -3, 170, 10); vault(b, 78, 72, 146, INK); vault(b, 75, 72, 143, ARCH[1]); for (let v2 = 0; v2 < 142; v2 += 2) { const q = two(bow(75, 72, 143, v2)); b(ARCH[2], -q, -v2 - 2, 4, 2); b(ARCH[0], q - 5, -v2 - 2, 5, 2); }
-  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) b(INK, s < 0 ? -76 : 52, -18 - k * 19, 24, 2); for (let k = 0; k < 9; k++) { const a = Math.PI * (.08 + k * .105); line(b, Math.cos(a) * 55, -72 - Math.sin(a) * 50, Math.cos(a) * 74, -72 - Math.sin(a) * 68, 2, INK); } vault(b, 55, 66, 121, INK);
-  // Hinges, and the chalk behind his ear.
-  for (const s of [-1, 1]) for (const y of [-28, -92]) { slab(b, s < 0 ? -66 : 50, y, 16, 9, ['#4a4a54', '#74747f', '#a4a4b0'], 1); b(INK, s < 0 ? -60 : 56, y + 3, 3, 3); } c.save(); c.translate(v.x + 61, v.y - 104); c.rotate(-.5); const d = px(c); d(INK, -5, -13, 10, 26); d('#ffffff', -3, -11, 6, 22); d('#d8d4e0', 1, -11, 2, 22); c.restore();
-  if (sign) { slab(b, -45, -153, 90, 21, WOOD); b('#2f6450', -42, -150, 84, 15); words(c, 'NHẬP MÔN', v.x, v.y - 138, 12, '#fffdf0'); b('rgba(255, 255, 255, .25)', -38, -138, 20, 1); }
-}
-// Open: the leaves are turned inwards, half his face on each. What one sees between them: a passage, or the white gate.
-function way(b, c, v, t, A, o, u = 1) {
-  const q = calm(A), swing = ease(u); clip(c, v.x - 53, v.y - 119, 106, 119, () => {
-    vault(b, 53, 66, 119, '#171522');
-    if (v.cong) { const G = Quests.RANKS.C.gate, g = c.createRadialGradient(v.x, v.y - 58, 4, v.x, v.y - 58, 74); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, G[2]); g.addColorStop(1, G[0]); c.fillStyle = g; c.fillRect(v.x - 54, v.y - 120, 108, 120); for (let k = 0; k < 54; k++) { const f = k / 54, a = f * 13 + (q ? 0 : t * (2.6 - f * 1.4)) + (k % 2 ? Math.PI : 0), r = 6 + f * 62; b(k % 5 ? 'rgba(255, 255, 255, .85)' : G[1], Math.cos(a) * r * .86 - 3, -58 + Math.sin(a) * r - 2, 5 + f * 5, 3 + f * 2); } }
-    else { for (let k = 0; k < 5; k++) { const f = 1 - k * .16; c.save(); c.translate(0, 0); vault((n, x, y, w, h) => b(n, x, y - k * 4, w, h), 50 * f, 62 * f, 112 * f, ['#23202e', '#322e3c', '#46414c', '#5f584e', '#8c7a54'][k]); c.restore(); } vault((n, x, y, w, h) => b(n, x, y - 20, w, h), 17, 26, 42, '#ffdf9a'); vault((n, x, y, w, h) => b(n, x, y - 20, w, h), 11, 20, 34, '#fff6d8'); for (let k = 0; k < 6; k++) b(k % 2 ? 'rgba(255, 214, 140, .26)' : 'rgba(255, 214, 140, .14)', -18 - k * 5, -20 + k * 3.4, 36 + k * 10, 3.4); }
-  });
-  // Each leaf in slices: the free edge lies deeper, so it is lower at the top and higher at the foot.
-  const el = leaves(o), W = LEAFW * (1 - .52 * swing); for (const s of [-1, 1]) for (let k = 0; k < W; k++) { const f = k / W, sx = s < 0 ? 4 + f * LEAFW : 104 - f * LEAFW, deep = f * swing * 9, x = s < 0 ? -LEAFW - 1 + k : LEAFW - k; c.drawImage(el, Math.floor(sx), 0, 1, 124, Math.round(v.x + x), Math.round(v.y - 120 + deep * 1.3), 1, Math.round(124 - deep * 2.3)); c.fillStyle = `rgba(12, 8, 26, ${f * swing * .3})`; c.fillRect(Math.round(v.x + x), Math.round(v.y - 112 + deep * 1.4), 1, Math.round(110 - deep * 2)); }
-}
-ODD.thaymon = (b, v, t, c, A) => {
-  const key = v.id, was = A.thay ??= {}; if (was.k !== v.room) { was.k = v.room; was.open = v.mo || v.cong ? 1 : 0; } const goal = v.mo || v.cong ? 1 : 0; was.open += clamp(goal - was.open, -.03, calm(A) ? 1 : .028);
-  const asleep = v.room === 'kho' && !has(A, 'momat'), hi = v.cong ? .9 : 0, o = mood(A, v.x, v.y, t, asleep ? {lid: 1, talk: 0, brow: 0} : {}); if (hi && !o.talk) o.lid = Math.max(o.lid, .3);
-  arch(b, c, v); if (was.open > .02) way(b, c, v, t, A, o, was.open); else c.drawImage(leaves(o), Math.round(v.x - 54), Math.round(v.y - 120)); if (v.cong) halo(c, v, 0, -58, 210, '255, 255, 255', .5 * was.open); else if (was.open > .5) halo(c, v, 0, -30, 120, '255, 220, 150', .24);
-}; ODD.thaymon.near = -30; ODD.thaymon.pad = 220; GLOW.thaymon = q => q.cong ? 420 : 210;
-// Where he has got up and left: the empty arch, crumbs of stone.
-ODD.hocthay = (b, v, t, c) => { arch(b, c, v); clip(c, v.x - 53, v.y - 119, 106, 119, () => { vault(b, 53, 66, 119, '#15131e'); for (let k = 0; k < 4; k++) vault((n, x, y, w, h) => b(n, x, y - k * 4, w, h), 46 - k * 8, 58 - k * 9, 104 - k * 17, ['#201d2a', '#2a2634', '#332e3c', '#3c3642'][k]); }); for (let k = 0; k < 9; k++) { const x = -48 + k * 12, r = 3 + rnd(k, 4) * 4; blob(b, x, -1 + rnd(k, 2) * 5, r + 2, r, INK); blob(b, x, -2 + rnd(k, 2) * 5, r, r - 1, STONE[1 + k % 2]); } }; ODD.hocthay.near = -30; ODD.hocthay.pad = 220;
-// The way one has come: shut behind one, a plain stone slab between two posts in the front wall.
-ODD.cuasau = b => { b(INK, -40, -16, 80, 40); for (const x of [-40, 28]) { slab(b, x, -26, 12, 48, ARCH); b(ARCH[2], x + 2, -24, 3, 44); } slab(b, -26, -12, 52, 32, [STONE[0], STONE[1], STONE[2]]); b(INK, -1, -12, 2, 32); for (const x of [-20, 6]) { b(STONE[0], x, -5, 14, 2); b(STONE[0], x, 6, 14, 2); } }; ODD.cuasau.near = -70; ODD.cuasau.pad = 90;
-// ---- What is in the rooms -----------------------------------------------------------------------------------
-// Torches: the bracket belongs to the wall, the fire is drawn every frame (P.trekBlock below). In the storeroom they light up one by one.
-const LIT = {4: 'duoc1', 9: 'duoc2', 1.6: 'duoc3', 11.4: 'duoc4'}, burns = (A, q) => q.room !== 'kho' || has(A, LIT[q.cx]) || has(A, 'momat');
-HANG.duocda = (b, x, y) => { slab(b, x - 7, y - 62, 14, 22, ['#4a4a54', '#74747f', '#a4a4b0']); b(INK, x - 5, y - 76, 10, 18); b('#6b4528', x - 3, y - 75, 6, 34); b('#96643a', x - 3, y - 75, 2, 34); slab(b, x - 8, y - 78, 16, 8, BRASS); }; GLOW.duocda = (q, f) => q.room !== 'kho' || f.has('momat') || f.has(LIT[q.cx]) ? 240 : 0;
-// A blackboard: what is on it can be read. to: 0 … 3.
-HANG.bangphan = (b, x, y, v, f, c) => {
-  slab(b, x - 52, y - 98, 104, 60, ['#6b4528', '#a8713e', '#dba868'], 2); b(INK, x - 47, y - 93, 94, 50); b('#23483c', x - 46, y - 92, 92, 48); for (let k = 0; k < 16; k++) b('rgba(255, 255, 255, .07)', x - 44 + rnd(k, 3) * 74, y - 90 + rnd(k, 4) * 42, 12, 2); b('#c08a52', x - 50, y - 38, 100, 5); b('#ffffff', x - 30, y - 41, 10, 3); b('#ffb0a8', x - 16, y - 41, 7, 3); b('#4a4a5a', x + 24, y - 43, 14, 5);
-  const say = (l, size = 9) => l.forEach((o, k) => words(c, o, x, y - 76 + k * (size + 4), size, '#f4fbf0')); if (v.to === 1) say(['Dùng xong nhớ', 'trả lại chỗ cũ']); else if (v.to === 3) { say(['KIỂM TRA', '15 phút'], 11); b('#f4fbf0', x - 34, y - 70, 68, 1); } else if (v.to === 2) { say(['Còn một người đứng']); for (const [X, up] of [[-16, 0], [16, 1]]) { if (up) { blob(b, x + X, y - 62, 4, 4, '#f4fbf0'); b('#f4fbf0', x + X - 1, y - 58, 3, 10); line(b, x + X, y - 55, x + X - 9, y - 52, 2, '#f4fbf0'); } else { blob(b, x + X - 9, y - 51, 4, 4, '#f4fbf0'); b('#f4fbf0', x + X - 5, y - 52, 14, 3); } } b('#ffb0a8', x - 3, y - 60, 6, 2); b('#ffb0a8', x - 1, y - 62, 2, 6); }
-  else if (v.id === 'b_bong') { say(['Mỗi khẩu năm viên'], 8); for (let k = 0; k < 5; k++) { for (let a = 0; a < 14; a++) b('#f4fbf0', x - 32 + k * 16 + Math.cos(a / 14 * TAU) * 5 - 1, y - 60 + Math.sin(a / 14 * TAU) * 5 - 1, 2, 2); } } else if (v.id === 'b_quai') { say(['Quái không cắn trò', 'nào ngồi học ngoan'], 8); b('#ff9a90', x - 20, y - 79, 26, 2); } else say(['Khoá trước', 'còn 0 trò'], 10);
 };
-// The crate of straw they fall into: a low heap, wider than two people lying down.
+LOOKS.nhapmon = {wall: 'hamda', floor: 'hamda', beam: '#3c4457', unlit: 1, dim: .4, tone: '12, 14, 40', lead: 110};   // lead: what there is to do is always to the north of whoever comes in
+
+// ---- Lamps, writing, doors ----------------------------------------------------------------------------------
+const lit = (A, room) => has(A, 'den_' + room), amber = (b, x, y, s = 1) => { blob(b, x, y, 5 * s, 6 * s, AMBER[1]); blob(b, x, y + 1, 3 * s, 4 * s, AMBER[2]); b(AMBER[3], x - s, y - s, 2 * s, 4 * s); };
+// The lamp of a room: a bowl of stone in the wall under a cage of iron. nap_: the cage has sprung open, den_: it burns (the fire itself: P.trekBlock).
+HANG.denvach = (b, x, y, v, f) => {
+  const open = f.has('nap_' + v.room), on = f.has('den_' + v.room); b(INK, x - 21, y - 88, 42, 60); b(ARCH[1], x - 19, y - 86, 38, 56); b(ARCH[2], x - 19, y - 86, 38, 3); b(ARCH[0], x - 19, y - 34, 38, 4); b(INK, x - 14, y - 80, 28, 44); b(on ? '#5a3a22' : DARK, x - 12, y - 78, 24, 40); if (on) { b('#8a5626', x - 10, y - 72, 20, 34); b('#c07c30', x - 7, y - 64, 14, 26); }
+  blob(b, x, y - 42, 13, 5, INK); blob(b, x, y - 42, 11, 4, STONE[2]); blob(b, x, y - 44, 9, 2, on ? AMBER[2] : '#2a2230'); b(INK, x - 1, y - 50, 3, 7); b('#d8ccb0', x, y - 49, 1, 5);
+  slab(b, x - 24, y - 32, 48, 8, ARCH, 2); for (const X of [-18, 14]) b(MOSS[1], x + X, y - 26, 5, 5);
+  const bar = (X, Y, h) => { b(INK, X - 1, Y, 4, h); b(STEEL[1], X, Y, 2, h); };
+  if (!open) { for (const X of [-10, -3, 4, 11]) bar(x + X - 1, y - 80, 42); for (const Y of [-74, -58, -44]) { b(INK, x - 15, y + Y, 30, 4); b(STEEL[1], x - 14, y + Y + 1, 28, 2); } b(INK, x - 6, y - 62, 12, 13); b(BRASS[1], x - 5, y - 61, 10, 11); b(BRASS[2], x - 5, y - 61, 10, 2); b(INK, x - 1, y - 57, 2, 5); }
+  else { for (const s of [-1, 1]) { const X = s < 0 ? x - 34 : x + 22; for (const k of [0, 5, 10]) bar(X + k, y - 82 + (s < 0 ? k : 10 - k) * .4, 44); for (const Y of [-76, -46]) { b(INK, X - 1, y + Y, 15, 4); b(STEEL[1], X, y + Y + 1, 13, 2); } } }
+};
+GLOW.denvach = (q, f) => f.has('den_' + q.room) ? 460 : f.has('nap_' + q.room) ? 60 : 0;
+// Torches: they catch from the lamp, and go out with it. In the storeroom one after the other.
+const LIT = {3.6: 'duoc1', 9.9: 'duoc2', 1.6: 'duoc3', 11.9: 'duoc4'}, burns = (f, q) => q.room === 'kho' ? f.has(LIT[q.cx]) : f.has('den_' + q.room);
+HANG.duocda = (b, x, y, v, f) => { const on = burns(f, v); slab(b, x - 7, y - 62, 14, 22, ARCH); b(INK, x - 5, y - 76, 10, 18); b(WOOD[0], x - 3, y - 75, 6, 34); b(WOOD[1], x - 3, y - 75, 2, 34); slab(b, x - 8, y - 78, 16, 8, STEEL); if (!on) { blob(b, x, y - 81, 7, 4, INK); blob(b, x, y - 81, 5, 2, '#3a3440'); } }; GLOW.duocda = (q, f) => burns(f, q) ? 230 : 0;
+// Writing on the wall: rows of strokes in charcoal, his upright and hers leaning. While the lamp is out the lower half lies in the mist (P.dungeonLight).
+const hand = (b, x, y, w, k, slant, tone) => { for (let u = 0; u < w;) { const n = 5 + Math.floor(rnd(k, u, 3) * 4) * 2; for (let q = 0; q < n; q += 4) { const h = 4 + (rnd(u, q, k) > .7 ? 4 : 0); for (let j = 0; j < h; j += 2) b(tone, x + u + q + (slant ? (h - j) * .4 : 0), y + 6 - h + j, 2, 2); b(tone, x + u + q, y + 5, 4, 1); if (rnd(u, q, k + 1) > .6) b(tone, x + u + q + 1, y - 4, 3, 1); } u += n + 5; } };
+HANG.chuvach = (b, x, y, v, f) => {
+  const on = f.has('den_' + v.room);
+  if (v.dau) { blob(b, x, y - 62, 12, 14, '#2a2c3a'); blob(b, x, y - 62, 9, 11, '#626c80'); for (let k = 0; k < 9; k++) b('#2a2c3a', x + Math.sin(k * .8) * 2, y - 47 + k * 2, 2, 2); b('#2a2c3a', x - 3, y - 49, 6, 3); return; }
+  if (v.trong && !on) return; const slant = v.net === 'vachma'; b('rgba(222, 230, 240, .16)', x - 46, y - 88, 92, 58); b('rgba(222, 230, 240, .1)', x - 50, y - 82, 100, 46);
+  for (let r = 0; r < 4; r++) hand(b, x - 42, y - 82 + r * 13, r === 3 ? 48 : 82, r + v.cx * 3 | 0, slant, on ? '#1c1c28' : '#262836');
+  if (on) { const X = x + 30, Y = y - 38; blob(b, X, Y, 5, 6, '#1c1c28'); blob(b, X, Y, 3, 4, '#79849a'); b('#1c1c28', X, Y + 6, 1, 6); }   // the sign of whoever wrote it
+};
+// The slab with the law of the place: cut long ago, letters that somebody has gone over with a finger ever since.
+HANG.biada = (b, x, y, v, f) => {
+  const on = f.has('den_' + v.room); b('rgba(10, 10, 24, .4)', x - 33, y - 6, 70, 10); b(INK, x - 32, y - 96, 64, 98); b(INK, x - 26, y - 101, 52, 6); b(STONE[2], x - 30, y - 94, 60, 92); b(STONE[2], x - 24, y - 99, 48, 6); b(STONE[3], x - 24, y - 99, 48, 2); b(STONE[3], x - 30, y - 94, 3, 92); b(STONE[1], x + 25, y - 94, 5, 92); b(STONE[1], x - 30, y - 8, 60, 6); b(STONE[1], x - 24, y - 90, 46, 74); b(STONE[2], x - 22, y - 88, 42, 70);
+  blob(b, x - 1, y - 80, 7, 6, STONE[0]); blob(b, x - 1, y - 80, 4, 3, on ? AMBER[2] : STONE[2]); for (let r = 0; r < 5; r++) { const w = r === 4 ? 24 : 36; for (let u = 0; u < w; u += 6) if (rnd(u, r, 7) > .14) { b(STONE[0], x - 19 + u, y - 68 + r * 9, 4, 5); b(STONE[3], x - 19 + u, y - 63 + r * 9, 4, 1); } } hand(b, x - 18, y - 20, 34, 5, false, '#20222e'); for (let k = 0; k < 6; k++) b(MOSS[k % 3], x - 30 + k * 4, y - 6 - (k % 2) * 3, 6, 5);
+};
+HANG.daykeo = (b, x, y, v, f, c) => { slab(b, x - 12, y - 92, 24, 10, ARCH); lump(b, x, y - 80, 8, 8, BRASS); b(INK, x - 1, y - 81, 2, 2); for (let k = 0; k < 24; k++) b(k % 2 ? '#c9a878' : '#8a6a44', x - 2 + (k % 4 === 1 ? 1 : 0), y - 74 + k * 2, 4, 2); lump(b, x, y - 24, 6, 7, ['#8a6a44', '#c9a878', '#ecd8a8']); b(INK, x + 20, y - 92, 4, 12); b(STEEL[1], x + 21, y - 91, 2, 10); for (let k = 0; k < 6; k++) b(k % 2 ? '#c9a878' : '#8a6a44', x + 8 + k * 2, y - 82 - k, 3, 2); };
+
+// An arch of heavy blocks, and what stands in it.
+const bow = (hw, spring, H, v) => v < spring ? hw : hw * Math.sqrt(Math.max(0, 1 - ((v - spring) / (H - spring)) ** 2));
+const vault = (b, hw, spring, H, tone, dx = 0, dy = 0) => { for (let v = 0; v < H; v += 2) { const q = two(bow(hw, spring, H, v)); b(tone, dx - q, dy - v - 2, q * 2, 2); } };
+function arch(b) {
+  b('rgba(10, 10, 24, .4)', -84, -3, 170, 10); vault(b, 78, 72, 146, INK); vault(b, 75, 72, 143, ARCH[1]); for (let v = 0; v < 142; v += 2) { const q = two(bow(75, 72, 143, v)); b(ARCH[2], -q, -v - 2, 4, 2); b(ARCH[0], q - 6, -v - 2, 6, 2); }
+  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { b(INK, s < 0 ? -76 : 52, -18 - k * 19, 24, 2); b(ARCH[2], s < 0 ? -74 : 54, -16 - k * 19, 18, 2); } for (let k = 0; k < 9; k++) { const a = Math.PI * (.08 + k * .105); line(b, Math.cos(a) * 55, -72 - Math.sin(a) * 50, Math.cos(a) * 74, -72 - Math.sin(a) * 68, 2, INK); } vault(b, 55, 66, 121, INK);
+  for (const [x, y, n] of [[-76, -4, 5], [54, -6, 5], [-60, -108, 4], [36, -128, 3]]) for (let k = 0; k < n; k++) b(MOSS[k % 3], x + k * 4, y - (k * 3 % 4), 6, 5);
+}
+// What one sees when it is open: steps, and the dark that goes on behind them.
+const passage = (b, c, v, on) => clip(c, v.x - 53, v.y - 119, 106, 119, () => { vault(b, 53, 66, 119, '#0c0e18'); for (let k = 0; k < 5; k++) { const f = 1 - k * .17; vault(b, 50 * f, 62 * f, 112 * f, on ? ['#1c2032', '#262c42', '#343c56', '#46506c', '#5a6684'][k] : ['#12141f', '#161a28', '#1a1f30', '#1e2438', '#222940'][k], 0, -k * 5); } for (let k = 0; k < 4; k++) { b(shade('#4a546c', -k * .18), -46 + k * 8, -5 - k * 6, 92 - k * 16, 4); b(shade('#7c88a0', -k * .18), -46 + k * 8, -6 - k * 6, 92 - k * 16, 1); } });
+// One leaf of plain stone with a lamp cut into it; u: how far the two of them have slid into the wall.
+function slabs(b, c, v, u, on) {
+  if (u >= 1) return; clip(c, v.x - 53, v.y - 119, 106, 119, () => { for (const s of [-1, 1]) { const dx = two(s * u * 54); for (let q = 0; q < 119; q += 2) { const w = two(bow(53, 66, 119, q)), x0 = s < 0 ? -w : 0; if (w < 2) continue; b(STONE[1], x0 + dx, -q - 2, w, 2); b(s < 0 ? STONE[2] : STONE[0], (s < 0 ? x0 : w - 4) + dx, -q - 2, 4, 2); } b(INK, (s < 0 ? -2 : 0) + dx, -119, 2, 119); b(STONE[2], (s < 0 ? -5 : 2) + dx, -110, 2, 106); for (const Y of [-100, -30, -14]) { b(STONE[0], (s < 0 ? -48 : 6) + dx, Y, 42, 2); b(STONE[2], (s < 0 ? -48 : 6) + dx, Y + 2, 42, 1); }
+    // Half of the lamp in relief on each.
+    clip(c, v.x + dx + (s < 0 ? -53 : 0), v.y - 119, 53, 119, () => { const X = dx; vault(b, 24, 24, 48, STONE[0], X, -40); vault(b, 21, 22, 44, STONE[2], X, -41); vault(b, 17, 18, 37, STONE[1], X, -44); blob(b, X, -52, 13, 4, STONE[0]); blob(b, X, -53, 11, 3, STONE[3]); blob(b, X, -64, 6, 9, STONE[0]); blob(b, X, -64, 4, 7, on ? AMBER[1] : STONE[3]); if (on) blob(b, X, -62, 2, 4, AMBER[3]); }); } });
+}
+// Slides as the lamp of the room is lit, and only then. id cuakho…: the way in out of the storeroom.
+ODD.cuada = (b, v, t, c, A) => {
+  const was = A.thay ??= {}, key = v.room; if (was.k !== key) { was.k = key; was.open = v.mo ? 1 : 0; } was.open = clamp(was.open + clamp((v.mo ? 1 : 0) - was.open, -.05, calm(A) ? 1 : .016), 0, 1); const j = was.open > 0 && was.open < 1 && !calm(A) ? Math.round(Math.sin(t * 50)) : 0;
+  arch(b); passage(b, c, v, v.room !== 'kho'); slabs(b, c, v, ease(was.open), lit(A, v.room)); if (was.open > 0 && was.open < 1) for (let k = 0; k < 6; k++) b('rgba(180, 190, 206, .5)', -50 + rnd(k, Math.floor(t * 12)) * 96, -6 + j - rnd(k, 3) * 10, 4, 4);
+  // The stone over it: in the storeroom the name of the place, further in one notch for each room.
+  slab(b, -48, -154, 96, 20, ARCH); b(ARCH[0], -45, -151, 90, 14); if (v.room === 'kho') words(c, 'HẦM NHẬP MÔN', v.x, v.y - 139, 11, '#dfe6f0'); else { const n = ROOMS.indexOf(v.room) + 1; for (let k = 0; k < 9; k++) { const X = -40 + k * 10; b(INK, X - 1, -149, 6, 9); b(k < n - 1 || k === n - 1 && lit(A, v.room) ? AMBER[2] : '#2c3347', X, -148, 4, 7); } }
+}; ODD.cuada.near = -30; ODD.cuada.pad = 220;
+const ROOMS = ['bong', 'chuong', 'ten', 'quai', 'vach', 'thung', 'cuu', 'thi', 'san'];
+// The way one has come: shut behind one, a plain stone slab between two posts in the front wall.
+ODD.cuasau = b => { b(INK, -40, -16, 80, 40); for (const x of [-40, 28]) { slab(b, x, -26, 12, 48, ARCH); b(ARCH[2], x + 2, -24, 3, 44); } slab(b, -26, -12, 52, 32, STONE); b(INK, -1, -12, 2, 32); for (const x of [-20, 6]) { b(STONE[0], x, -5, 14, 2); b(STONE[0], x, 6, 14, 2); } for (let k = 0; k < 5; k++) b(MOSS[k % 3], -26 + k * 5, 16 - (k % 2) * 3, 6, 5); }; ODD.cuasau.near = -70; ODD.cuasau.pad = 90;
+
+// ---- Thạch Môn: the last door is somebody. Two leaves of pale stone with a grave face cut across them, and behind the bars in its chest a lamp that is
+// almost out. Cold eyes: it takes everybody for a beast. Amber eyes: the lamp burns, and it knows people again.
+const PALE_STONE = ['#56607a', '#7f8aa0', '#a9b4c6', '#d6deea'], COLD_EYE = '#a8d4ff';
+// Drawn once more whenever it changes. eye: 'cold' | 'warm' | 'shut', lamp: 0 (out) … 1 (burns), bars: the cage still over it, cracks: 0 … 3.
+function leaves({eye = 'cold', lamp = .25, bars = true, cracks = 0, t = 0, still = false} = {}) {
+  const el = once('la thach mon', () => canvas(124, 144, () => {})), c = el.getContext('2d'), b = boxAt(c, 62, 140), [lo, mid, hi, top] = PALE_STONE; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 124, 144);
+  vault(b, 58, 82, 138, INK); vault(b, 55, 82, 135, mid); for (let v = 0; v < 135; v += 2) { const q = two(bow(55, 82, 135, v)); b(hi, -q, -v - 2, 4, 2); b(lo, q - 6, -v - 2, 6, 2); }
+  // Courses of stone, worn; a border all round.
+  for (const y of [-14, -58, -116]) { b(lo, -52, y, 104, 2); b(hi, -52, y + 2, 104, 1); } for (let k = 0; k < 30; k++) { const y = -two(rnd(k, 3) * 122) - 6, x = two((rnd(k, 4) - .5) * 92); if (Math.abs(x) < bow(55, 82, 135, -y) - 10) b(k % 2 ? hi : lo, x, y, 2 + two(rnd(k, 5) * 6), 2); }
+  // The face: one long brow, the eyes far back in its shadow, a straight nose, a shut mouth.
+  b(lo, -40, -112, 80, 5); b(top, -40, -110, 80, 4); b(hi, -40, -106, 80, 5); b(lo, -40, -101, 80, 4); for (const s of [-1, 1]) { const x = s * 22; b(lo, x - 15, -99, 30, 15); b('#262c40', x - 13, -98, 26, 12); if (eye === 'shut') { b(hi, x - 11, -92, 22, 4); b(lo, x - 11, -88, 22, 2); } else { const e = eye === 'warm' ? AMBER[2] : COLD_EYE; b(eye === 'warm' ? AMBER[0] : '#4a6a96', x - 8, -95, 16, 7); b(e, x - 6, -94, 12, 5); b('#ffffff', x - 3, -93, 4, 2); } b(hi, x - 14, -83, 28, 3); b(lo, x - (s < 0 ? 12 : -2), -79, 10, 2); }
+  b(lo, 3, -102, 5, 30); b(top, -5, -102, 4, 28); b(hi, -1, -102, 5, 30); b(lo, -7, -74, 15, 3); b(hi, -8, -78, 4, 4); b('#262c40', -17, -67, 34, 3); b(hi, -14, -64, 28, 2); b(lo, -9, -61, 18, 2);
+  // The chest: a niche with the lamp.
+  b(INK, -21, -54, 42, 42); b(hi, -23, -56, 46, 3); b(lo, -23, -12, 46, 3); b(DARK, -19, -52, 38, 38); if (lamp > .05) { const a = .25 + lamp * .75; b(`rgba(150, 82, 30, ${a})`, -17, -50, 34, 36); b(`rgba(214, 132, 48, ${a * .8})`, -12, -44, 24, 30); b(`rgba(255, 200, 100, ${a * .6})`, -7, -38, 14, 24); }
+  blob(b, 0, -18, 12, 4, INK); blob(b, 0, -18, 10, 3, STONE[2]); if (lamp > .05) { const k = still ? 0 : Math.sin(t * (lamp > .6 ? 9 : 23)) + Math.sin(t * 13), h = (lamp > .6 ? 18 : 7) + k * (lamp > .6 ? 2 : 1.6); blob(b, k * .6, -21 - h / 2, 3 + lamp * 4, h / 2, AMBER[1]); blob(b, k * .4, -20 - h / 3, 2 + lamp * 2, h / 3, AMBER[2]); if (lamp > .5) b(AMBER[3], -2, -26, 4, 7); }
+  if (bars) for (const X of [-14, -5, 4, 13]) { b(INK, X - 2, -52, 5, 38); b('#6c7890', X - 1, -52, 3, 38); b('#a8b4c6', X - 1, -52, 1, 38); }
+  if (cracks > 0) for (const [k, pts] of [[1, [[-46, -76], [-34, -70], [-38, -58], [-28, -48]]], [2, [[40, -124], [32, -112], [44, -96], [36, -84]]], [3, [[-30, -128], [-36, -118], [-24, -108]]], [3, [[46, -50], [34, -40], [40, -26], [30, -14]]]]) if (k <= cracks) for (let j = 1; j < pts.length; j++) { line(b, ...pts[j - 1], ...pts[j], 3, '#262c40'); line(b, pts[j - 1][0] + 2, pts[j - 1][1], pts[j][0] + 2, pts[j][1], 1, hi); }
+  for (const [x, y, n] of [[-50, -4, 6], [22, -5, 7], [-34, -130, 6], [8, -134, 5], [-54, -72, 2]]) for (let k = 0; k < n; k++) b(MOSS[k % 3], x + k * 4, y - (k * 3 % 5), 6, 5); b(INK, -1, -138, 2, 138); b(INK, 0, -138, 1, 138); return el;
+}
+// The leaves turned inwards, half of the face on each; between them the dark, and the lamp by itself.
+function ajar(c, X, Y, el, u, lamp, t, still) {
+  const swing = ease(clamp(u, 0, 1)), v = {x: X, y: Y}, b = boxAt(c, X, Y); clip(c, X - 58, Y - 138, 116, 138, () => { vault(b, 57, 82, 137, '#0c0e18'); for (let k = 0; k < 4; k++) vault(b, 48 - k * 9, 74 - k * 10, 122 - k * 20, ['#151a2a', '#1c2338', '#242d46', '#2c3652'][k], 0, -k * 4); if (lamp > .05) { const r = 16 + lamp * 14, k = still ? 0 : Math.sin(t * 9) * 1.5; blob(b, 0, -46, r + 8, r + 8, 'rgba(255, 170, 70, .24)'); blob(b, 0, -46, r, r, 'rgba(255, 190, 90, .4)'); blob(b, 0, -30, 14, 5, INK); blob(b, 0, -30, 12, 4, STONE[2]); blob(b, 0, -42 - k, 8, 12 + k, AMBER[1]); blob(b, 0, -40 - k, 5, 8, AMBER[2]); b(AMBER[3], -2, -42, 4, 8); } });
+  const W = 58 * (1 - .56 * swing); for (const s of [-1, 1]) for (let k = 0; k < W; k++) { const f = k / W, sx = s < 0 ? 4 + f * 58 : 119 - f * 58, deep = f * swing * 9; c.drawImage(el, Math.floor(sx), 0, 1, 144, Math.round(X + (s < 0 ? -58 + k : 57 - k)), Math.round(Y - 140 + deep * 1.3), 1, Math.round(144 - deep * 2.3)); c.fillStyle = `rgba(8, 8, 24, ${f * swing * .42})`; c.fillRect(Math.round(X + (s < 0 ? -58 + k : 57 - k)), Math.round(Y - 132 + deep * 1.4), 1, Math.round(130 - deep * 2)); }
+}
+// In its place in the wall. am: it has been lit; mo: it lets one pass.
+const socket = b => { b('rgba(10, 10, 24, .4)', -96, -3, 194, 11); vault(b, 88, 86, 168, INK); vault(b, 85, 86, 165, ARCH[1]); for (let v = 0; v < 164; v += 2) { const q = two(bow(85, 86, 165, v)); b(ARCH[2], -q, -v - 2, 4, 2); b(ARCH[0], q - 6, -v - 2, 6, 2); } for (let k = 0; k < 5; k++) for (const s of [-1, 1]) b(INK, s < 0 ? -86 : 60, -18 - k * 18, 26, 2); for (let k = 0; k < 9; k++) { const a = Math.PI * (.08 + k * .105); line(b, Math.cos(a) * 62, -88 - Math.sin(a) * 54, Math.cos(a) * 84, -88 - Math.sin(a) * 74, 2, INK); } vault(b, 61, 82, 142, INK); };
+ODD.thachmon = (b, v, t, c, A) => {
+  const q = calm(A), was = A.thach ??= {open: v.mo ? 1 : 0}; was.open = clamp(was.open + clamp((v.mo ? 1 : 0) - was.open, -.05, q ? 1 : .014), 0, 1); socket(b); const el = leaves({eye: v.am ? 'warm' : 'shut', lamp: v.am ? 1 : .16, bars: !v.am, cracks: v.am ? 3 : 0, t, still: q}), lies = has(A, 'nap_san') || v.am;
+  if (was.open > .02) { ajar(c, v.x, v.y - 2, el, was.open, 0, t, q); halo(c, v, 0, -40, 150, '255, 210, 130', .3 * was.open); } else c.drawImage(el, Math.round(v.x - 62), Math.round(v.y - 142)); if (!lies && !q && t % 5 < .2) b(COLD_EYE, -24 + (t % 10 < 5 ? 44 : 0), -96, 4, 1);
+}; ODD.thachmon.near = -30; ODD.thachmon.pad = 260; GLOW.thachmon = q => q.am ? 380 : 90;
+// Where it has got up and left: the empty place, crumbs of stone.
+ODD.hocda = (b, v, t, c) => { socket(b); clip(c, v.x - 58, v.y - 138, 116, 138, () => { vault(b, 57, 82, 138, '#0c0e18'); for (let k = 0; k < 4; k++) vault(b, 50 - k * 8, 74 - k * 10, 124 - k * 18, ['#151a2a', '#1b2134', '#222a40', '#2a334c'][k], 0, -k * 4); }); for (let k = 0; k < 11; k++) { const x = -60 + k * 12, r = 3 + rnd(k, 4) * 5; blob(b, x, -1 + rnd(k, 2) * 6, r + 2, r, INK); blob(b, x, -2 + rnd(k, 2) * 6, r, r - 1, PALE_STONE[1 + k % 2]); } }; ODD.hocda.near = -30; ODD.hocda.pad = 260;
+
+// ---- What is in the rooms -----------------------------------------------------------------------------------
+// Jars and crates of those who used to keep the place; a bench cut out of one block; a log; a hearth.
+const CLAY = ['#6a4434', '#96604a', '#c08a68'], jar = (b, x, y, s, t = CLAY, lid = true) => { const w = 15 * s, h = 34 * s; for (let k = 0; k < h; k += 2) { const u = k / h, q = w * (.62 + .42 * Math.sin((u * .86 + .08) * Math.PI)); b(INK, x - q - 2, y - h + k, q * 2 + 4, 3); } b(INK, x - w * .7, y - 2, w * 1.4, 4); for (let k = 2; k < h - 2; k += 2) { const u = k / h, q = w * (.62 + .42 * Math.sin((u * .86 + .08) * Math.PI)); b(t[1], x - q, y - h + k, q * 2, 2); b(t[2], x - q + 2, y - h + k, Math.max(2, q * .34), 2); b(t[0], x + q * .5, y - h + k, q * .5, 2); } b(t[0], x - w * .84, y - h * .62, w * 1.68, 2); blob(b, x, y - h, w * .74 + 2, 5 * s + 1, INK); blob(b, x, y - h, w * .74, 4 * s, lid ? WOOD[1] : '#241c22'); if (lid) { blob(b, x - 1, y - h - 1, w * .6, 2 * s, WOOD[2]); b(INK, x - 2, y - h - 6, 5, 4); } };
+ODD.chumcu = (b, v) => { b('rgba(10, 10, 24, .34)', -28, -5, 60, 10); const k = Math.floor(v.cx * 3 + v.cy) % 3; jar(b, 12, -6, .9, ['#4c5a58', '#6f827c', '#9ab0a4'], k > 0); jar(b, -12, -1, 1.08, CLAY, k !== 1); if (k === 1) { blob(b, 13, 1, 9, 5, INK); blob(b, 13, 1, 7, 3, CLAY[1]); } }; ODD.chumcu.near = -4; ODD.chumcu.pad = 80;
+ODD.thungcu = (b, v) => { b('rgba(10, 10, 24, .34)', -28, -5, 60, 10); const old = ['#4f3a30', '#7a5a44', '#a07c5c']; slab(b, -23, -34, 46, 34, old); for (const y of [-24, -13]) b(old[0], -23, y, 46, 2); for (const x of [-21, 15]) { b(old[0], x, -34, 6, 34); b(old[2], x, -34, 2, 34); } line(b, -14, -5, 14, -30, 3, old[0]); if ((v.cx + v.cy) % 2 < 1) { slab(b, -14, -54, 30, 18, old); b(old[0], -14, -46, 30, 2); b(MOSS[1], -12, -56, 10, 3); } else { b(MOSS[1], 4, -36, 14, 3); b(MOSS[2], 6, -36, 6, 2); } }; ODD.thungcu.near = -4; ODD.thungcu.pad = 90;
+ODD.gheda = (b, v) => { b('rgba(10, 10, 24, .34)', -58, -5, 120, 10); for (const x of [-44, 26]) { slab(b, x, -20, 18, 20, ARCH); b(ARCH[0], x + 2, -14, 14, 3); } b(INK, -60, -36, 120, 18); b(STONE[2], -58, -34, 116, 9); b(STONE[3], -58, -34, 116, 2); b(STONE[1], -58, -25, 116, 5); for (let k = 0; k < 9; k++) b(k % 2 ? STONE[1] : STONE[3], -54 + rnd(k, v.cx) * 104, -32 + rnd(k, 2) * 5, 6, 1); for (let k = 0; k < 5; k++) b(MOSS[k % 3], 30 + k * 4, -36 + (k % 2) * 2, 6, 4); }; ODD.gheda.near = -6; ODD.gheda.pad = 90;
+ODD.khucgo = b => { b('rgba(10, 10, 24, .34)', -26, 4, 54, 9); b(INK, -26, -12, 52, 22); b(WOOD[1], -24, -10, 44, 18); b(WOOD[2], -24, -10, 44, 4); b(WOOD[0], -24, 2, 44, 6); for (const [x, w] of [[-18, 12], [-2, 16]]) b(WOOD[0], x, -3, w, 1); blob(b, 20, -1, 7, 11, INK); blob(b, 20, -1, 5, 9, PALE[1]); blob(b, 20, -1, 3, 5, PALE[2]); b(WOOD[0], 19, -2, 2, 3); }; ODD.khucgo.near = -30; ODD.khucgo.pad = 70;
+ODD.bepda = (b, v, t, c, A) => {
+  b('rgba(10, 10, 24, .34)', -54, -10, 112, 18); for (let k = 0; k < 13; k++) { const a = k / 13 * TAU, x = Math.cos(a) * 42, y = -20 + Math.sin(a) * 18; if (Math.sin(a) < 0) { blob(b, x, y, 10, 8, INK); blob(b, x, y, 8, 6, STONE[1 + k % 2]); blob(b, x - 2, y - 2, 4, 2, STONE[3]); } } blob(b, 0, -20, 32, 13, '#1c1a24'); blob(b, 0, -20, 26, 9, v.chay ? '#7a2c18' : '#2c2832');
+  for (const [x, y, X, Y] of [[-20, -14, 14, -26], [20, -14, -14, -26], [-4, -10, 4, -30]]) rod(b, x, y, X, Y, 6, WOOD); if (v.chay) flame(c, v.x, v.y - 18, calm(A) ? 1 : t, 1.7); for (let k = 0; k < 13; k++) { const a = k / 13 * TAU, x = Math.cos(a) * 42, y = -20 + Math.sin(a) * 18; if (Math.sin(a) >= 0) { blob(b, x, y, 10, 8, INK); blob(b, x, y, 8, 6, STONE[1 + k % 2]); blob(b, x - 2, y - 2, 4, 2, STONE[3]); } }
+}; ODD.bepda.near = -8; ODD.bepda.pad = 130; GLOW.bepda = q => q.chay ? 330 : 0;
+
+// ---- The storeroom, the bells, the arrows ---------------------------------------------------------------------
 ODD.dongrom = b => { b('rgba(20, 14, 34, .3)', -122, -12, 250, 18); const T3 = ['#a8792c', '#d9a840', '#f4d06c', '#ffe89a']; for (const [x, y, rx, ry] of [[-66, -14, 56, 15], [62, -14, 60, 15], [0, -22, 78, 22]]) blob(b, x, y, rx + 3, ry + 3, INK); for (const [x, y, rx, ry] of [[-66, -14, 56, 15], [62, -14, 60, 15], [0, -22, 78, 22]]) { blob(b, x, y, rx, ry, T3[0]); blob(b, x - 2, y - 3, rx - 4, ry - 3, T3[1]); } for (let k = 0; k < 150; k++) { const u = rnd(k, 1) * 2 - 1, x = u * 116, y = -4 - rnd(k, 2) * 34 * (1 - u * u * .75), w = 8 + rnd(k, 3) * 12, s = rnd(k, 4) - .5; line(b, x, y, x + w, y + s * 9, 2, T3[1 + k % 3]); if (k % 5 === 0) line(b, x, y + 2, x + w, y + 2 + s * 9, 2, T3[0]); } for (const [x, y, X, Y] of [[-118, -4, -132, -12], [118, -6, 134, -10], [-60, -28, -72, -38], [70, -26, 84, -36], [10, -44, 18, -54]]) line(b, x, y, X, Y, 2, T3[2]); }; ODD.dongrom.near = -80; ODD.dongrom.pad = 160;
 // One old weapon after the other. (x, y): where it stands, a: how it leans.
 const PIECE = {
@@ -276,12 +299,12 @@ ODD.vkcu = (b, v, t, c, A) => {
 const grip = (d, t) => { slab(d, -6, -20, 12, 22, t); d(t[0], -6, -8, 12, 2); blob(d, 0, -13, 3, 4, '#fff4d8'); d('#fff4d8', -1, -9, 1, 5); slab(d, -8, -27, 17, 8, STEEL); d(INK, 8, -20, 4, 7); };
 ODD.bangsung = (b, v, t, c, A) => { if (has(A, 'cosung')) return; for (const [x, a, k] of [[-17, -.5, RED], [17, .5, GREEN]]) { c.save(); c.translate(v.x + x, v.y - 10); c.rotate(a + Math.PI); grip(px(c), k); c.restore(); } if (!calm(A) && t % 2.4 < .5) { const u = t % 2.4 / .5, x = -17 + (Math.floor(t / 2.4) % 2) * 34, r = Math.sin(u * Math.PI) * 6; b('#ffffff', x - r, -14, r * 2, 2); b('#ffffff', x - 1, -13 - r, 2, r * 2); } }; ODD.bangsung.near = 16;
 
-// The bell room: partitions of stone, the bell on a post in the pit, what the teacher draws.
-const partition = (b, w, h) => { b('rgba(20, 14, 34, .3)', -w / 2, -4, w + 6, 10); b(INK, -w / 2 - 2, -h - 34, w + 4, h + 34); b('#8a8474', -w / 2, -30, w, 28); for (let k = 0; k < w; k += 32) { b('#a49e8c', -w / 2 + k + 1, -29, 30, 12); b('#a49e8c', -w / 2 + k - 15, -15, 30, 12); b('#beb8a4', -w / 2 + k + 1, -29, 30, 2); } b('#8f8977', -w / 2, -h - 32, w, h + 2); for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 64) { const u = rnd(x, y, 8), t = u > .6 ? '#d4cdb6' : u > .3 ? '#cac3ac' : '#c1baa4', X = -w / 2 + x, Y = -h - 32 + y; b(t, X + 1, Y + 1, 62, 30); b(shade(t, .16), X + 1, Y + 1, 62, 2); b(shade(t, -.14), X + 1, Y + 28, 62, 3); if (u > .7) line(b, X + 20, Y + 6, X + 34, Y + 20, 2, shade(t, -.24)); if (u < .2) for (let k = 0; k < 5; k++) b(MOSS[k % 3], X + 6 + k * 9, Y + 26 - (k % 2) * 2, 7, 4); } b('#eae4cf', -w / 2, -h - 32, w, 2); };
+// The bell room: partitions of stone, the bell on a post in the pit, what somebody drew for those who come after.
+const partition = (b, w, h) => { b('rgba(10, 10, 24, .4)', -w / 2, -4, w + 6, 10); b(INK, -w / 2 - 2, -h - 34, w + 4, h + 34); b(ARCH[0], -w / 2, -30, w, 28); for (let k = 0; k < w; k += 32) { b(ARCH[1], -w / 2 + k + 1, -29, 30, 12); b(ARCH[1], -w / 2 + Math.max(0, k - 15), -15, k ? 30 : 15, 12); b(ARCH[2], -w / 2 + k + 1, -29, 30, 2); } b(STONE[0], -w / 2, -h - 32, w, h + 2); for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 64) { const u = rnd(x, y, 8), t = u > .6 ? STONE[3] : u > .3 ? '#a2adbe' : STONE[2], X = -w / 2 + x, Y = -h - 32 + y; b(t, X + 1, Y + 1, 62, 30); b(shade(t, .16), X + 1, Y + 1, 62, 2); b(shade(t, -.16), X + 1, Y + 28, 62, 3); if (u > .7) line(b, X + 20, Y + 6, X + 34, Y + 20, 2, shade(t, -.26)); if (u < .2) for (let k = 0; k < 5; k++) b(MOSS[k % 3], X + 6 + k * 9, Y + 26 - (k % 2) * 2, 7, 4); } b('#cdd6e2', -w / 2, -h - 32, w, 2); };
 ODD.vachda = b => partition(b, 64, 192); ODD.vachda.near = -4; ODD.vachda.pad = 240; ODD.vachda2 = b => partition(b, 256, 64); ODD.vachda2.near = -4; ODD.vachda2.pad = 240;
 ODD.chuongdong = (b, v, t, c, A) => {
   const m = A.bells ??= {}, id = v.id.slice(0, 3); if (v.reng && !m[id]) m[id] = t; if (!v.reng) delete m[id]; const u = v.reng ? t - m[id] : 9, ring = u < 2.6 && !calm(A) ? Math.sin(u * 15) * Math.exp(-u * 1.3) * .6 : 0;
-  slab(b, -20, -6, 40, 60, ['#6c665a', '#a49e8c', '#d8d2bc']); b('#8a8474', -20, 14, 40, 3); b('#8a8474', -20, 34, 40, 3); rod(b, -25, -4, -25, -66, 6, WOOD); rod(b, 25, -4, 25, -66, 6, WOOD); rod(b, -32, -66, 32, -66, 7, WOOD);
+  slab(b, -20, -6, 40, 60, ARCH); b(ARCH[0], -20, 14, 40, 3); b(ARCH[0], -20, 34, 40, 3); rod(b, -25, -4, -25, -66, 6, WOOD); rod(b, 25, -4, 25, -66, 6, WOOD); rod(b, -32, -66, 32, -66, 7, WOOD);
   c.save(); c.translate(v.x, v.y - 62); c.rotate(ring); const d = px(c); for (let k = 0; k < 40; k += 2) { const w = 9 + (k < 8 ? k * .7 : 5 + (k / 40) ** 3 * 10); d(INK, -w - 2, k, w * 2 + 4, 3); } for (let k = 2; k < 38; k += 2) { const w = 8 + (k < 8 ? k * .7 : 5 + (k / 40) ** 3 * 10); d(BRASS[1], -w, k, w * 2, 2); d(BRASS[2], -w + 2, k, 4, 2); d(BRASS[0], w - 5, k, 5, 2); } d(BRASS[0], -13, 12, 26, 2); d(BRASS[0], -16, 30, 32, 2); lump(d, -ring * 16, 43, 4, 4, ['#4a4a54', '#74747f', '#a4a4b0'], 1); c.restore();
   if (u < 1.6) for (let k = 0; k < 3; k++) { const r = 24 + ((u * 1.4 + k * .3) % 1) * 46; c.save(); c.globalAlpha = Math.max(0, 1 - u / 1.6) * .8; c.strokeStyle = '#fff0a8'; c.lineWidth = 3; c.beginPath(); c.arc(v.x, v.y - 40, r, 0, TAU); c.stroke(); c.restore(); }
 }; ODD.chuongdong.near = 4; ODD.chuongdong.pad = 140;
@@ -289,7 +312,7 @@ HANG.dauxphan = (b, x, y) => { for (let a = 0; a < 40; a++) if (a % 5) b('#fffff
 ODD.dauchan = (b, v, t, c, A) => { const beat = calm(A) ? 1 : .75 + Math.sin(t * 4) * .25; c.globalAlpha = beat; for (const s of [-1, 1]) { const x = s * 9; for (let a = 0; a < 18; a++) { const u = a / 18 * TAU; b('#ffffff', x + Math.cos(u) * 6 - 1, Math.sin(u) * 11 - 1, 3, 3); } b('#ffffff', x - 4, 4, 8, 2); } const w = v.nguoc ? 1 : -1; for (let k = 0; k < 6; k++) { const u = (k + (calm(A) ? 0 : t * 2.4 % 1)) / 6; b('#ffffff', w * (24 + u * 58) - 2, -22 - u * 108, 5, 5); } c.globalAlpha = 1; }; ODD.dauchan.near = -60; ODD.dauchan.pad = 150;
 
 // The arrows: a slot in the wall, and what comes out of it without a pause.
-HANG.loten = (b, x, y) => { slab(b, x - 25, y - 60, 50, 34, ARCH); b('#15131e', x - 20, y - 54, 40, 22); for (const X of [-13, 0, 13]) { b('#4a4650', x + X - 4, y - 54, 8, 22); b('#c08a52', x + X - 1, y - 46, 3, 10); b(STEEL[2], x + X - 2, y - 38, 5, 6); } b(INK, x - 20, y - 32, 40, 2); for (const X of [-18, 12]) b('#d8443c', x + X, y - 72, 6, 9); };
+HANG.loten = (b, x, y) => { slab(b, x - 25, y - 60, 50, 34, ARCH); b(DARK, x - 20, y - 54, 40, 22); for (const X of [-13, 0, 13]) { b('#4a4650', x + X - 4, y - 54, 8, 22); b('#c08a52', x + X - 1, y - 46, 3, 10); b(STEEL[2], x + X - 2, y - 38, 5, 6); } b(INK, x - 20, y - 32, 40, 2); for (const X of [-18, 12]) b('#d8443c', x + X, y - 72, 6, 9); };
 ODD.manten = (b, v, t, c, A) => {
   const H = 6 * T, still = has(A, 'ngungten'); for (const x of [-34, 32]) for (let k = 0; k < H; k += 22) b('rgba(255, 255, 255, .8)', x, -H + k + 6, 3, 12); b('rgba(200, 60, 40, .13)', -30, -H, 62, H); for (let k = 0; k < 9; k++) b('rgba(30, 20, 16, .3)', -26 + rnd(k, v.so) * 48, -H + 20 + rnd(k, v.so, 2) * (H - 40), 10, 2);   // scratches in the floor
   A.arrows ??= {}; const m = A.arrows[v.so] ??= {t, y: 0}; const dt = clamp(t - m.t, 0, .1); m.t = t; if (!still) m.y += dt * 620; if (still && !m.gone) m.gone = t; if (!still) m.gone = 0; const fade = still ? Math.max(0, 1 - (t - m.gone) * 3) : 1; if (!fade) return;
@@ -298,81 +321,60 @@ ODD.manten = (b, v, t, c, A) => {
 
 ODD.vongphan = (b, v, t, c) => { for (const [r, w] of [[78, 3], [50, 2]]) for (let a = 0; a < 90; a++) if (a % 9 < 7) b('rgba(255, 255, 255, .8)', Math.cos(a / 90 * TAU) * r - 1, Math.sin(a / 90 * TAU) * r * .62 - 1, w, w); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; line(b, Math.cos(a) * 54, Math.sin(a) * 34, Math.cos(a) * 72, Math.sin(a) * 45, 2, 'rgba(255, 255, 255, .7)'); } }; ODD.vongphan.near = -90; ODD.vongphan.pad = 120;
 ODD.chieu = b => { b('rgba(20, 14, 34, .24)', -52, -20, 110, 44); b(INK, -54, -24, 108, 44); b('#d9b45c', -52, -22, 104, 40); for (let k = 0; k < 40; k += 4) b(k % 8 ? '#e8c87a' : '#c89c44', -52, -22 + k, 104, 2); for (const y of [-19, 13]) b('#c8464a', -48, y, 96, 3); for (const x of [-49, 46]) b('#c8464a', x, -19, 3, 35); for (let k = 0; k < 7; k++) b('#3f9458', -40 + k * 13, -4, 6, 6); }; ODD.chieu.near = -90; ODD.chieu.pad = 90;
-ODD.ghiday = (b, v) => { b('rgba(20, 14, 34, .3)', -30, -5, 64, 9); for (const x of [-26, 20]) { b(INK, x - 1, -28, 8, 28); b(WOOD[0], x + 1, -28, 4, 26); } b(INK, -30, -48, 60, 22); b(WOOD[2], -28, -46, 56, 12); b('#dcb078', -28, -46, 56, 3); b(WOOD[1], -28, -34, 56, 6); b(WOOD[0], -28, -29, 56, 2); b(INK, 12, -45, 7, 6); b('#3a4a8a', 13, -44, 5, 4); if ((v.cx * 7 + v.cy) % 3 !== 1) { slab(b, -20, -47, 18, 9, ['#c8c0ac', '#fffaf0', '#ffffff'], 1); b('#8a9ac0', -18, -44, 13, 1); b('#8a9ac0', -18, -41, 10, 1); } b(WOOD[0], -4, -33, 10, 2); }; ODD.ghiday.near = -6; ODD.ghiday.pad = 90;
-
-// What stands about in a school: benches of cast stone that an old class has given, the drum, books nobody has fetched, a tree in a pot.
-const GRANIT = ['#6f7480', '#a7adb8', '#d6dbe4'];
-ODD.ghetruong = (b, v, t, c) => {
-  b('rgba(20, 14, 34, .32)', -58, -6, 122, 11); for (const x of [-46, 32]) { slab(b, x, -18, 14, 18, GRANIT); b(GRANIT[0], x + 2, -14, 4, 10); } b(INK, -60, -62, 120, 32); b(GRANIT[1], -58, -60, 116, 28); b(GRANIT[2], -58, -60, 116, 3); b(GRANIT[0], -58, -35, 116, 3);
-  b(INK, -62, -34, 124, 19); b(GRANIT[2], -60, -32, 120, 10); b('#eef1f6', -60, -32, 120, 2); b(GRANIT[1], -60, -22, 120, 5); b(GRANIT[0], -60, -18, 120, 1); for (let k = 0; k < 34; k++) b(k % 3 ? '#8f95a2' : '#e8ecf2', -57 + rnd(k, v.cx, 1) * 112, rnd(k, 2) > .5 ? -30 + rnd(k, 3) * 7 : -57 + rnd(k, 3) * 20, 2, 2);
-  words(c, 'KHOÁ ' + (3 + Math.floor(v.cx * 7) % 6) + ' TẶNG', v.x, v.y - 41, 11, '#4a4f5c');
-}; ODD.ghetruong.near = -6; ODD.ghetruong.pad = 90;
-ODD.trong = (b, v, t, c, A) => {
-  const u = A.drumAt === undefined || A.drumAt === null ? 9 : t - A.drumAt, hits = [0, .42, .7, .94, 1.12, 1.26, 1.38], last = hits.filter(q => q <= u).pop(), beat = u < 2.4 && last !== undefined && !calm(A) ? Math.exp(-(u - last) * 9) : 0;
-  b('rgba(20, 14, 34, .32)', -50, -6, 104, 11); for (const x of [-46, 36]) { slab(b, x, -96, 10, 96, WOOD); b(WOOD[0], x - 5, -6, 20, 6); } slab(b, -54, -106, 108, 12, WOOD); for (const x of [-24, 22]) rod(b, x, -94, x * .8, -80, 2, ['#8a6a44', '#c9a878', '#e8d0a0']);
-  c.save(); c.translate(v.x, v.y - 50); c.scale(1 + beat * .07, 1 + beat * .07); const d = px(c); blob(d, 0, 0, 36, 36, INK); blob(d, 0, 0, 34, 34, RED[0]); blob(d, -1, -2, 32, 32, RED[1]); for (let k = 0; k < 18; k++) { const a = k / 18 * TAU; d(BRASS[2], Math.cos(a) * 30 - 2, Math.sin(a) * 30 - 2, 4, 4); } blob(d, 0, 0, 27, 27, INK); blob(d, 0, 0, 25, 25, '#d9b886'); blob(d, -2, -3, 22, 21, '#efd6a6'); blob(d, 0, 1, 9, 8, '#cfa874'); if (beat > .2) { c.globalAlpha = beat * .7; blob(d, 0, 0, 25, 25, '#fff6d8'); } c.restore();
-  const a = -.5 + (beat ? Math.sin(beat * Math.PI) * .9 : 0); c.save(); c.translate(v.x + 44, v.y - 40); c.rotate(a); const e = px(c); rod(e, 0, 0, -26, -14, 4, PALE); lump(e, -29, -16, 5, 5, RED, 1); c.restore();
-}; ODD.trong.near = -6; ODD.trong.pad = 130;
-ODD.chongsach = (b, v) => {
-  b('rgba(20, 14, 34, .3)', -26, -4, 56, 8); const all = [RED, GREEN, ['#3a4a8a', '#5a72c0', '#9ab0ec'], BRASS, ['#6a4a7a', '#9470a8', '#c8a4d8']], n = 4 + Math.floor(v.cx * 5) % 3; for (let k = 0; k < n; k++) { const w = 40 - (k * 7 + Math.floor(v.cx)) % 9, x = -w / 2 + ((k * 11 + Math.floor(v.cx) * 3) % 7) - 3, y = -9 - k * 9; b(INK, x - 2, y - 2, w + 4, 12); b(all[(k + Math.floor(v.cx)) % 5][1], x, y, w, 8); b(all[(k + Math.floor(v.cx)) % 5][2], x, y, w, 2); b('#f4ecd6', x + 4, y + 3, w - 4, 3); b('#c8bea2', x + 4, y + 5, w - 4, 1); }
-  const top = -9 - (n - 1) * 9; b(INK, -12, top - 7, 27, 8); b('#fffaf0', -10, top - 5, 23, 3); b('#8a9ac0', -7, top - 4, 9, 1); b('#8a9ac0', 4, top - 4, 7, 1);
-}; ODD.chongsach.near = -4;
-ODD.chaucay = (b, v, t, c, A) => {
-  b('rgba(20, 14, 34, .3)', -24, -5, 54, 9); b(INK, -21, -30, 42, 30); b('#8a5038', -19, -28, 38, 26); b('#b8704c', -19, -28, 28, 24); b('#dc9468', -19, -28, 8, 22); b(INK, -24, -36, 48, 10); b('#c88058', -22, -34, 44, 6); b('#eab088', -22, -34, 44, 2); rod(b, 0, -36, -2, -58, 4, WOOD);
-  const sway = calm(A) ? 0 : Math.sin(t * 1.3 + v.cx) * 1.6; for (const [x, y, rx, ry] of [[-17, -58, 13, 8], [16, -60, 14, 9], [-9, -72, 14, 10], [9, -76, 14, 10], [0, -64, 15, 10], [-1, -86, 11, 8]]) lump(b, x + sway * (-y - 50) / 26, y, rx, ry, MOSS, 2); for (const [x, y] of [[-12, -74], [12, -78], [2, -66]]) b('#e0584a', x + sway * (-y - 50) / 26, y, 5, 4);
-}; ODD.chaucay.near = -4; ODD.chaucay.pad = 100;
 
 // ---- Who one practises on -----------------------------------------------------------------------------------
-Object.assign(BITS, {bongbong: ['#ffffff', '#ff7a6a', '#ffd84a'], mocnhan: ['#96643a', '#c08a52', '#e4bf86'], thaymon: ['#c9d3c0', '#a3ae9c', '#ffffff']});
-const BALLOON = [['#b02a34', '#f0545a', '#ffb0a4'], ['#b87a10', '#ffca3a', '#fff0a4'], ['#1f7a48', '#4fcf7c', '#c0ffcc'], ['#2458a8', '#58a4f8', '#c8e6ff'], ['#a83a80', '#ff82c4', '#ffd6ee']];
-const star = (c, x, y, r, tone) => { const b = px(c); b(INK, x - r - 1, y - 2, r * 2 + 2, 4); b(INK, x - 2, y - r - 1, 4, r * 2 + 2); b(tone, x - r, y - 1, r * 2, 2); b(tone, x - 1, y - r, 2, r * 2); b('#ffffff', x - 1, y - 1, 2, 2); };
-const dizzy = (c, x, y, t, q, w = 24) => { for (let k = 0; k < 3; k++) { const a = (q ? 0 : t * 4.4) + k / 3 * TAU; star(c, Math.round(x + Math.cos(a) * w), Math.round(y + Math.sin(a) * w * .34), 5, k % 2 ? '#fff0a8' : '#ffcf40'); } };
+Object.assign(BITS, {bongbong: ['#c0935c', '#8f6a40', '#e4bf86'], mocnhan: ['#96643a', '#c08a52', '#e4bf86'], thachmon: ['#a9b4c6', '#7f8aa0', '#d6deea']});
+const PAINT = ['#d8564c', '#e8b040', '#4fa86a', '#4f8fd0', '#c868a0'];
 const OWN = {
+  // A round of wood on a rope; somebody has painted a balloon on each, as on the board of a stall.
   bongbong(A, p, tr, t) {
-    const c = A.ctx, q = calm(A), T3 = BALLOON[(p.guise || 0) % 5], tilt = q ? 0 : Math.sin(t * 2 + p.x * .02) * .08, x = Math.round(p.x), y = Math.round(p.y - 6); c.fillStyle = 'rgba(8, 6, 16, .3)'; c.beginPath(); c.ellipse(x, y + 42, 12, 5, 0, 0, TAU); c.fill();
-    c.save(); c.translate(x, y); c.rotate(tilt); const b = px(c); for (let k = 0; k < 11; k++) b(k % 2 ? '#d8d4e0' : '#f4f0ff', -1 + Math.sin(k * .7 + (q ? 0 : t * 3)) * 3, 20 + k * 2, 2, 2); b(INK, -4, 17, 8, 6); b(T3[0], -3, 17, 6, 4); blob(b, 0, 0, 19, 21, INK); blob(b, 0, 0, 17, 19, T3[0]); blob(b, -1, -2, 15, 16, T3[1]); blob(b, -6, -9, 5, 5, T3[2]); b('#ffffff', -9, -13, 4, 5); b('#ffffff', -10, -7, 2, 2); c.restore();
+    const c = A.ctx, q = calm(A), tone = PAINT[(p.guise || 0) % 5], sway = q ? 0 : Math.sin(t * 2 + p.x * .02) * .07, x = Math.round(p.x), y = Math.round(p.y - 6); c.fillStyle = 'rgba(8, 6, 16, .34)'; c.beginPath(); c.ellipse(x, y + 44, 14, 5, 0, 0, TAU); c.fill();
+    c.save(); c.translate(x, y - 150); c.rotate(sway * .5); c.translate(0, 150); const b = px(c); for (let k = 0; k < 64; k++) { c.globalAlpha = Math.min(1, k / 26); b(k % 2 ? '#8a6a44' : '#c9a878', -1, -146 + k * 2, 3, 2); } c.globalAlpha = 1; lump(b, 0, -20, 4, 4, STEEL, 1);
+    blob(b, 0, 0, 20, 20, INK); blob(b, 0, 0, 18, 18, WOOD[0]); blob(b, 0, 0, 16, 16, PALE[1]); blob(b, -2, -3, 12, 11, PALE[2]); for (const [X, Y, w] of [[-10, 7, 16], [-6, 11, 12], [-13, 2, 9]]) b(PALE[0], X, Y, w, 1); blob(b, 0, -2, 8, 9, shade(tone, -.3)); blob(b, 0, -2, 7, 8, tone); blob(b, -2, -5, 2, 3, shade(tone, .5)); b(tone, -1, 7, 3, 2); for (let k = 0; k < 3; k++) b(shade(tone, -.3), Math.round(Math.sin(k * 1.4)), 9 + k * 2, 1, 2); c.restore();
   },
-  // A man of wood on a post: straw hat, a red scarf, two arms that end in padded fists.
+  // A man of wood on a post, as people have trained with for hundreds of years: a straw hat, a plain face, two arms that end in padded fists.
   mocnhan(A, p, tr, t, dt) {
     const c = A.ctx, q = calm(A), at = clamp(p.at || 0, 0, 1), out = p.act === ACT.stun, wind = p.act === ACT.wind, hit = p.act === ACT.strike, x = Math.round(p.x), foot = Math.round(p.y + 20), left = Math.cos(p.a) < 0 ? -1 : 1; c.fillStyle = 'rgba(8, 6, 16, .42)'; c.beginPath(); c.ellipse(x, foot - 1, 34, 12, 0, 0, TAU); c.fill();
     const el = once('moc nhan', () => canvas(180, 170, () => {})), g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 180, 170); g.translate(90, 150); const b = px(g);
-    slab(b, -28, -9, 56, 9, ['#5a5648', '#8a8474', '#beb8a4']); b(INK, -8, -18, 16, 12); b(WOOD[0], -6, -18, 12, 11);
+    slab(b, -28, -9, 56, 9, ARCH); b(INK, -8, -18, 16, 12); b(WOOD[0], -6, -18, 12, 11);
     const turn = out ? (q ? .1 : Math.sin(t * 7) * .12) : wind ? -left * at * .16 : hit ? left * (1 - at) * .2 : q ? 0 : Math.sin(t * 2.2) * .02; g.save(); g.translate(0, -16); g.rotate(turn); g.translate(0, 16);
     // Arms: hanging; drawn back; out at whoever stands there.
     const arm = s => { const front = s === left, k = p.guise || 1; let X, Y; if (out) { X = s * 34; Y = -26; } else if (wind) { const u = ease(at); X = k === 1 ? s * (30 - u * 8) : s * (32 + u * 8) * (front ? -.2 + (1 - u) : 1); Y = k === 1 ? -44 - u * 54 : -44 - (front ? u * 10 : 0); if (k !== 1 && front) X = -left * (6 + u * 24); } else if (hit) { X = k === 1 ? s * 22 : front ? left * 58 : s * 30; Y = k === 1 ? -20 : -44; } else { X = s * 33; Y = -40 + (q ? 0 : Math.sin(t * 2.2 + s) * 2); } rod(b, s * 17, -54, X, Y, 7, WOOD); lump(b, X, Y, 11, 11, RED); b('#fff4d8', X - 6, Y + 5, 12, 3); };
     arm(-left); for (let k = 0; k < 62; k += 2) { const w = 20 + Math.sin(k / 62 * Math.PI) * 4; b(INK, -w - 2, -78 + k, w * 2 + 4, 3); } for (let k = 0; k < 60; k += 2) { const w = 19 + Math.sin(k / 62 * Math.PI) * 4; b(WOOD[1], -w, -77 + k, w * 2, 2); b(WOOD[2], -w, -77 + k, 5, 2); b(WOOD[0], w - 7, -77 + k, 7, 2); } for (const [X, Y, h] of [[-10, -40, 18], [4, -34, 14], [10, -44, 10], [-4, -28, 10]]) b(WOOD[0], X, Y, 2, h); for (const Y of [-30, -22]) { b(INK, -23, Y - 1, 46, 6); b(STEEL[1], -22, Y, 44, 4); b(STEEL[2], -22, Y, 44, 1); if (Y < -25) break; }
-    // The face somebody has painted on it.
-    for (const s of [-1, 1]) { blob(b, s * 9, -58, 7, 7, INK); blob(b, s * 9, -58, 5, 5, '#fff8e2'); if (out) { line(b, s * 9 - 4, -62, s * 9 + 4, -54, 2, INK); line(b, s * 9 + 4, -62, s * 9 - 4, -54, 2, INK); } else b(INK, s * 9 - 2 + left, -60, 4, 5); line(b, s * 3, -65 + (out ? -3 : 1), s * 15, -69 + (out ? 3 : 0), 4, INK); } b(INK, -9, -48, 18, out ? 8 : 5); b(out ? '#7a2a30' : '#fff8e2', -7, -47, 14, out ? 5 : 2); if (!out) for (const X of [-4, 0, 4]) b(INK, X - 1, -48, 1, 4);
+    // The face: cut with a small knife, eyes shut, as calm as whoever made it.
+    for (const s of [-1, 1]) { b(WOOD[0], s * 9 - 6, -66, 12, 2); b(INK, s * 9 - 5, -58, 10, 2); b(INK, s * 9 - (s < 0 ? 7 : -5), -60, 2, 2); b(WOOD[2], s * 9 - 5, -56, 10, 1); } b(WOOD[0], 1, -64, 3, 13); b(WOOD[2], -2, -64, 3, 12); b(INK, -6, -48, 12, 2); b(WOOD[2], -5, -46, 10, 1);
     b(INK, -23, -41, 46, 9); b(RED[1], -21, -40, 42, 6); b(RED[2], -21, -40, 42, 2); b(INK, left * -20 - 5, -38, 10, 18); b(RED[1], left * -20 - 3, -37, 6, 15); for (let k = 0; k < 18; k += 2) { const w = 4 + k * 1.8; b(INK, -w - 2, -96 + k, w * 2 + 4, 3); } for (let k = 2; k < 18; k += 2) { const w = 3 + k * 1.8; b(PALE[1], -w, -96 + k, w * 2, 2); b(PALE[2], -w, -96 + k, w * .8, 2); b(PALE[0], w * .4, -96 + k, w * .6, 1); } arm(left); g.restore();
     if (tr.flash > 0 || wind && at > .55) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tr.flash > 0 ? 'rgba(255, 255, 255, .8)' : `rgba(255, 74, 58, ${.14 + .2 * Math.sin(t * 34) ** 2})`; g.fillRect(0, 0, 180, 170); }
-    const j = wind && at > .75 && !q ? Math.round(Math.sin(t * 58)) : 0; c.drawImage(el, x - 90 + j, foot - 150); if (out) dizzy(c, x, foot - 104, t, q);
+    const j = wind && at > .75 && !q ? Math.round(Math.sin(t * 58)) : 0; c.drawImage(el, x - 90 + j, foot - 150); if (out) { c.strokeStyle = 'rgba(255, 207, 64, .85)'; c.lineWidth = 3; c.setLineDash([6, 5]); c.lineDashOffset = q ? 0 : -t * 30; c.beginPath(); c.ellipse(x, foot - 1, 40, 15, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     if (p.hp < p.maxHp) { const w = 58, y = foot - 118; c.fillStyle = INK; c.fillRect(x - w / 2 - 2, y - 2, w + 4, 8); c.fillStyle = '#3a3457'; c.fillRect(x - w / 2, y, w, 4); c.fillStyle = out ? '#ffcf40' : '#a89a90'; c.fillRect(x - w / 2, y, Math.max(1, Math.round(w * p.hp / p.maxHp)), 4); }
   },
-  // The teacher on his own two feet: the same leaves, two stone fists, chalk in one of them.
-  thaymon(A, p, tr, t, dt) {
-    const c = A.ctx, q = calm(A), at = clamp(p.at || 0, 0, 1), x = Math.round(p.x), foot = Math.round(p.y + 32), out = p.act === ACT.stun, wind = p.act === ACT.wind, hit = p.act === ACT.strike, go = p.act === ACT.move, k = p.guise || 0, side = Math.cos(p.a) < 0 ? -1 : 1, late = (A.s.dg?.stage || 1) > 1; tr.walk = (tr.walk || 0) + (go ? tr.step * .06 : 0);
-    // k: 1 shut, 2 open, 3 roll call, 4 straight across, 5 chalk (school.js: thaymon).
-    const want = out ? .3 : k === 2 && hit ? 1 : k === 2 && wind ? .12 + (q ? 0 : Math.sin(t * 40) * .04) : k === 1 && wind ? .55 * ease(at) : 0; tr.open = (tr.open || 0) + clamp(want - (tr.open || 0), -dt * (k === 1 ? 14 : 5), dt * 9); const open = clamp(tr.open, 0, 1);
-    const beat = go && !q ? Math.sin(tr.walk) : 0, lift = go ? Math.abs(Math.cos(tr.walk)) * 4 : 0, breath = q || go ? 0 : Math.round(Math.sin(t * 3) * 1.2), tilt = out ? (q ? .06 : Math.sin(t * 6) * .07) : k === 4 && hit ? side * .2 : k === 4 && wind ? -side * .16 * at : beat * .05, down = k === 1 && hit ? 5 * (1 - at) : wind ? 3 * at : 0;
-    c.fillStyle = 'rgba(8, 6, 16, .42)'; c.beginPath(); c.ellipse(x, foot - 1, 62, 20, 0, 0, TAU); c.fill(); if (out) { c.strokeStyle = 'rgba(255, 207, 64, .85)'; c.lineWidth = 3; c.setLineDash([7, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(x, foot - 1, 66, 24, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
-    const el = once('thay mon di', () => canvas(300, 220, () => {})), g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 300, 220); g.translate(150, 190); const b = px(g);
-    for (const s of [-1, 1]) { const up = go ? Math.max(0, Math.sin(tr.walk + (s > 0 ? Math.PI : 0))) * 9 : 0; slab(b, s * 24 - 15, -20 - up, 30, 20, ARCH); b(ARCH[0], s * 24 - 15, -6 - up, 30, 2); for (const X of [-7, 3]) b(INK, s * 24 + X, -6 - up, 2, 6); b(MOSS[1], s * 24 - 15, -20 - up, 12, 3); }
-    g.save(); g.translate(0, -14); g.rotate(tilt); g.translate(0, -lift + down + breath); const o = mood(A, p.x, p.y, t, out ? {cross: 1, talk: .35, brow: -1, lid: 0} : {brow: wind || late ? 1 : .4, hot: wind, ...(k === 3 && hit ? {talk: 1} : k === 1 && hit ? {lid: 1, talk: .1} : {})});
-    if (open > .02) way(px(g), g, {x: 0, y: 0, room: 'san'}, t, A, o, open); else g.drawImage(leaves(o), -54, -120); if (open > .3) { const v = {x: 0, y: 0}, a = q ? .8 : .7 + Math.sin(t * 9) * .2; halo(g, v, 0, -46, 62 * open, '255, 214, 120', a); lump(b, 0, -48, 13 * open, 15 * open, ['#d8902c', '#ffcf5a', '#fffbe0'], 0); }   // what is behind the door: the place to shoot at
-    for (const s of [-1, 1]) for (const y of [-28, -92]) slab(b, s < 0 ? -58 : 42, y, 16, 9, ['#4a4a54', '#74747f', '#a4a4b0'], 1); g.restore();
-    // Fists. The one on the side he turns to holds the chalk.
-    const fist = s => { const main = s === side; let X = s * 72, Y = -44 + (q ? 0 : Math.sin(t * 2.6 + s) * 3); if (go) Y += Math.sin(tr.walk + (s > 0 ? 0 : Math.PI)) * 7; if (out) { X = s * 60; Y = -16; } else if (k === 5 && main) { X = side * (wind ? 62 - at * 22 : 92); Y = wind ? -84 - at * 16 : -52; } else if (k === 3 && wind) { X = s * 58; Y = -70 - at * 40; } else if (k === 3 && hit) { X = s * 44; Y = -40; } else if (k === 1 && wind) { X = s * (72 + at * 18); Y = -58; } else if (k === 1 && hit) { X = s * 34; Y = -40; } else if (k === 2 && (wind || hit)) { X = s * (hit ? 84 : 60); Y = -62; } else if (k === 4) { X = s * 66 - side * (hit ? 26 : -12 * at); Y = -46; } if (main && !out) { g.save(); g.translate(X, Y); g.rotate(side * .7); const d = px(g); d(INK, -6, -30, 12, 34); d('#ffffff', -4, -28, 8, 30); d('#d8d4e0', 2, -28, 2, 30); g.restore(); } lump(b, X, Y, 16, 14, STONE); for (const u of [-7, 0, 7]) b(STONE[0], X + u - 1, Y + 1, 2, 8); b(INK, X - 9, Y + 9, 18, 1); };
+  // The door on its own two feet: the same two leaves, arms and fists of loose blocks. k: 1 slams shut, 2 stands open, 3 stamps, 4 straight across, 5 throws, 6 kneels, 7 kneels and its lamp burns.
+  thachmon(A, p, tr, t, dt) {
+    const c = A.ctx, q = calm(A), at = clamp(p.at || 0, 0, 1), x = Math.round(p.x), foot = Math.round(p.y + 32), k = p.guise || 0, knee = k > 5, warm = k === 7 || has(A, 'den_san'), out = !knee && p.act === ACT.stun, wind = !knee && p.act === ACT.wind, hit = !knee && p.act === ACT.strike, go = p.act === ACT.move, side = Math.cos(p.a) < 0 ? -1 : 1, stage = A.s.dg?.stage || 1; tr.walk = (tr.walk || 0) + (go ? tr.step * .06 : 0);
+    const want = knee ? .72 : out ? .22 : k === 2 && hit ? 1 : k === 2 && wind ? .12 + (q ? 0 : Math.sin(t * 40) * .04) : k === 1 && wind ? .6 * ease(at) : warm && go ? 0 : 0; tr.open = (tr.open || 0) + clamp(want - (tr.open || 0), -dt * (k === 1 ? 14 : 4), dt * (knee ? 1.6 : 9)); const open = clamp(tr.open, 0, 1), low = tr.low = (tr.low || 0) + clamp((knee && !go ? 1 : 0) - (tr.low || 0), -dt * 1.8, dt * 1.5);
+    const lift = go ? Math.abs(Math.cos(tr.walk)) * 4 : 0, breath = q || go ? 0 : Math.round(Math.sin(t * (knee ? 1.6 : 2.4)) * 1.2), tilt = out ? (q ? .05 : Math.sin(t * 5) * .05) : k === 4 && hit ? side * .2 : k === 4 && wind ? -side * .15 * at : go && !q ? Math.sin(tr.walk) * .04 : 0, down = (k === 1 && hit ? 5 * (1 - at) : wind ? 3 * at : 0) + ease(low) * 26;
+    c.fillStyle = 'rgba(8, 6, 16, .46)'; c.beginPath(); c.ellipse(x, foot - 1, 70, 21, 0, 0, TAU); c.fill(); if (out) { c.strokeStyle = 'rgba(255, 207, 64, .85)'; c.lineWidth = 3; c.setLineDash([7, 5]); c.lineDashOffset = -t * 30; c.beginPath(); c.ellipse(x, foot - 1, 74, 25, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+    const el = once('thach mon di', () => canvas(320, 240, () => {})), g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 320, 240); g.translate(160, 206); const b = px(g), lamp = warm ? 1 : knee ? .14 : [.42, .3, .18][stage - 1] ?? .3;
+    for (const s of [-1, 1]) { const up = go ? Math.max(0, Math.sin(tr.walk + (s > 0 ? Math.PI : 0))) * 9 : 0, wide = low * 8; slab(b, s * (27 + wide) - 18, -20 - up, 36, 20, PALE_STONE); b(PALE_STONE[0], s * (27 + wide) - 18, -7 - up, 36, 2); b(PALE_STONE[3], s * (27 + wide) - 18, -20 - up, 36, 2); b(MOSS[1], s * (27 + wide) - 16, -21 - up, 12, 3); }
+    // The body sinks behind its own knees when it goes down.
+    g.save(); if (low > .02) { g.beginPath(); g.rect(-160, -206, 320, 200); g.clip(); } g.translate(0, -12); g.rotate(tilt); g.translate(0, -lift + down + breath); const face = leaves({eye: warm ? 'warm' : knee ? 'shut' : 'cold', lamp, bars: !knee && !warm, cracks: knee ? 3 : stage, t, still: q}); if (open > .02) ajar(g, 0, 0, face, open, lamp + (k === 2 && hit ? .4 : 0), t, q); else g.drawImage(face, -62, -140);
+    if (open > .3) halo(g, {x: 0, y: 0}, 0, -46, (warm ? 120 : 66) * open, '255, 200, 110', q ? .6 : (warm ? .8 : .42) + Math.sin(t * (warm ? 5 : 19)) * .1);
+    for (const s of [-1, 1]) { slab(b, s * 60 - 15, -112, 30, 26, PALE_STONE); b(PALE_STONE[0], s * 60 - 15, -98, 30, 2); for (let n = 0; n < 4; n++) b(MOSS[n % 3], s * 60 - 13 + n * 5, -115 + (n % 2) * 2, 6, 5); } g.restore();
+    // An arm: the block at the elbow, the fist of four stones.
+    const fist = s => { const main = s === side; let X = s * 80, Y = -40 + (q ? 0 : Math.sin(t * 2.2 + s) * 3); if (go) Y += Math.sin(tr.walk + (s > 0 ? 0 : Math.PI)) * 7; if (knee) { X = s * (80 - low * 6); Y = -40 + low * 28; } else if (out) { X = s * 68; Y = -14; } else if (k === 5 && main) { X = side * (wind ? 66 - at * 20 : 102); Y = wind ? -90 - at * 22 : -54; } else if (k === 3 && wind) { X = s * 66; Y = -84 - at * 52; } else if (k === 3 && hit) { X = s * 56; Y = -12; } else if (k === 1 && wind) { X = s * (80 + at * 16); Y = -66 - at * 8; } else if (k === 1 && hit) { X = s * 40; Y = -40; } else if (k === 2 && (wind || hit)) { X = s * (hit ? 92 : 68); Y = -64; } else if (k === 4) { X = s * 74 - side * (hit ? 28 : -12 * at); Y = -46; }
+      const sx = s * 66, sy = -88 - lift + down + breath, ex = (sx + X) / 2 + s * 9, ey = (sy + Y) / 2 + 4; for (const f of [.3, .62]) lump(b, sx + (ex - sx) * (f + .2), sy + (ey - sy) * (f + .2), 8, 8, PALE_STONE); slab(b, ex - 11, ey - 10, 22, 20, PALE_STONE); if (k === 5 && main && wind) { blob(b, X, Y - 20, 13, 12, INK); blob(b, X, Y - 20, 11, 10, STONE[1]); blob(b, X - 3, Y - 24, 5, 3, STONE[3]); }
+      slab(b, X - 18, Y - 15, 36, 29, PALE_STONE); b(PALE_STONE[3], X - 18, Y - 15, 36, 2); for (const u of [-9, 0, 9]) b(PALE_STONE[0], X + u - 1, Y - 1, 2, 13); b(PALE_STONE[0], X - 18, Y - 3, 36, 2); };
     fist(-side); fist(side);
-    if (tr.flash > 0 || wind && at > .5) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tr.flash > 0 ? 'rgba(255, 255, 255, .34)' : `rgba(255, 74, 58, ${.1 + .16 * Math.sin(t * 34) ** 2})`; g.fillRect(0, 0, 300, 220); }
-    const j = tr.hitT > 0 && !q ? tr.hitX : wind && at > .72 && !q ? Math.round(Math.sin(t * 58)) : 0; c.drawImage(el, x - 150 + j, foot - 190); if (out) dizzy(c, x, foot - 150, t, q, 40);
-    if (open > .8 && k === 2 && !q) for (let n = 0; n < 9; n++) { const u = (t * 1.7 + n / 9) % 1, a = p.a + (rnd(n, 1) - .5) * 1.1, r = 40 + u * 260; c.globalAlpha = (1 - u) * .8; c.fillStyle = n % 3 ? '#ffffff' : '#e8f0ff'; c.save(); c.translate(x + Math.cos(a) * r, p.y + Math.sin(a) * r); c.rotate(a); c.fillRect(-14, -1, 28 - u * 10, 3); c.restore(); c.globalAlpha = 1; }
-    A.bossExtra(p, tr, {top: 100, zoom: 1}, x, foot, 0, t, dt);
+    if (tr.flash > 0 || wind && at > .5) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tr.flash > 0 ? 'rgba(255, 255, 255, .34)' : `rgba(255, 74, 58, ${.1 + .16 * Math.sin(t * 34) ** 2})`; g.fillRect(0, 0, 320, 240); }
+    const j = tr.hitT > 0 && !q ? tr.hitX : wind && at > .72 && !q ? Math.round(Math.sin(t * 58)) : 0; c.drawImage(el, x - 160 + j, foot - 206);
+    if (open > .8 && k === 2 && !q) for (let n = 0; n < 11; n++) { const u = (t * 1.7 + n / 11) % 1, a = p.a + (rnd(n, 1) - .5) * 1.1, r = 40 + u * 280; c.globalAlpha = (1 - u) * .7; c.fillStyle = n % 3 ? '#cfdcf0' : '#ffffff'; c.save(); c.translate(x + Math.cos(a) * r, p.y + Math.sin(a) * r); c.rotate(a); c.fillRect(-16, -1, 32 - u * 10, 3); c.restore(); c.globalAlpha = 1; }
+    if (!knee) A.bossExtra(p, tr, {top: 118, zoom: 1}, x, foot, 0, t, dt);
   }
 };
 const mob = P.dungeonMob;
 P.dungeonMob = function (p, i, t, dt) {
   const draw = OWN[p.kind]; if (!draw) return mob.call(this, p, i, t, dt); let tr = this.tracks[i]; if (!tr || tr.kind !== p.kind || Math.hypot(p.x - tr.x, p.y - tr.y) > 260) tr = this.tracks[i] = {kind: p.kind, x: p.x, y: p.y, dist: 0, hp: p.hp, flash: 0, left: false, ghosts: [], step: 0, act: p.act};
-  const lost = tr.hp - p.hp; tr.step = Math.hypot(p.x - tr.x, p.y - tr.y); tr.hp = p.hp; tr.x = p.x; tr.y = p.y; tr.act = p.act; tr.flash = Math.max(0, tr.flash - dt); tr.hitT = Math.max(0, (tr.hitT || 0) - dt); if (lost > .5 && p.kind !== 'bongbong') { this.dungeonNumber(tr, p, lost, p.kind === 'thaymon' ? 110 : 80); tr.hitX = -(tr.hitX || 3); tr.hitT = .085; } draw(this, p, tr, t, dt);
+  const lost = tr.hp - p.hp; tr.step = Math.hypot(p.x - tr.x, p.y - tr.y); tr.hp = p.hp; tr.x = p.x; tr.y = p.y; tr.act = p.act; tr.flash = Math.max(0, tr.flash - dt); tr.hitT = Math.max(0, (tr.hitT || 0) - dt); if (lost > .5 && p.kind !== 'bongbong') { this.dungeonNumber(tr, p, lost, p.kind === 'thachmon' ? 124 : 80); tr.hitX = -(tr.hitX || 3); tr.hitT = .085; } draw(this, p, tr, t, dt);
 };
 
 // What somebody carries: a bowl of noodles in front of the chest, one of the old weapons held up.
@@ -395,18 +397,88 @@ P.handTool = function (p, name, w, t, put) {
   put(p.x, p.y + 17, 130, () => lean(this.ctx, Math.round(p.x + dx * w), Math.round(p.y + dy + wob), (name === 'vong' && !q ? t * 6 : a) * w, name, s, t));
 };
 
+// ==== Outside: the stop with the lamp, and the road in the mist ===============================================
+const wrap = (v, n) => ((v % n) + n) % n, NIGHT = ['#131830', '#192040', '#212b50', '#2c3860', '#3a4870', '#4a5a82'];
+// Night over a land one cannot see: bands, two rows of trees, rolls of mist before them. off: how far one has come (0 when one stands).
+function sky(b, x, y0, w, h, S, off = 0) {
+  for (let v = 0; v < h; v += 4) { const u = v / h * 5, i = Math.min(4, u | 0), f = u - i; b(NIGHT[i], x, y0 - h + v, w, 4); if (f > .4) for (let k = (v / 4 % 2) * 4; k < w; k += f > .7 ? 8 : 16) b(NIGHT[i + 1], x + k, y0 - h + v, 4, 4); }
+  for (const [n, gap, tone, tall, go] of [[0, 58, '#202a4e', 62, .1], [1, 82, '#182040', 88, .22]]) { const all = Math.ceil((w + 200) / gap) * gap; for (let k = 0; k < all / gap; k++) { const X = x - 100 + wrap(k * gap + rnd(k, n, S) * 40 - off * go, all), H = tall * (.6 + rnd(k, n, S + 1) * .6); b(tone, X - 3, y0 - H * .5, 6, H * .5 + 20); for (let j = 0; j < 4; j++) blob(b, X + (rnd(k, j, 3) - .5) * 22, y0 - H * .55 - j * H * .12, 24 - j * 4, 11 - j, tone); } }
+  for (let r = 0; r < 3; r++) { const gap = 74, all = Math.ceil((w + 220) / gap) * gap; for (let k = 0; k < all / gap; k++) blob(b, x - 110 + wrap(k * gap + rnd(k, r, S) * 50 - off * (.16 + r * .1), all), y0 - 26 + r * 12, 58 + rnd(k, r, S + 1) * 30, 10 + r * 3, ['#33406a', '#425079', '#53628a'][r]); }
+}
+const tuft = (b, x, y, k, tones = ['#22403c', '#33584c', '#4a7560']) => { for (let j = 0; j < 5; j++) { const h = 8 + rnd(k, j) * 12; line(b, x + j * 4 - 8, y, x + j * 4 - 8 + (rnd(k, j, 2) - .5) * 10, y - h, 2, tones[j % 3]); } };
+// The road: packed earth, two ruts, pebbles.
+function road(b, x, y, w, h, S, off = 0) {
+  b('#2c3a44', x, y - 8, w, h + 16); b('#544a50', x, y, w, h); b('#655a5c', x, y + 4, w, h - 12); for (const v of [.34, .74]) { b('#403840', x, y + h * v, w, 9); b('#4a4148', x, y + h * v, w, 2); b('#766a68', x, y + h * v + 9, w, 2); } const n = Math.ceil(w / 30), all = n * 30; for (let k = 0; k < n * 2; k++) { const X = x + wrap(k * 15 + rnd(k, S) * 30 - off, all), Y = y + 6 + rnd(k, S, 2) * (h - 16), s = 3 + rnd(k, S, 3) * 5; b(INK, X, Y + 1, s + 2, s * .6 + 1); b(k % 2 ? '#8c8288' : '#7a7078', X, Y, s + 1, s * .6); } for (let k = 0; k < n; k++) { const X = x + wrap(k * 30 + rnd(k, 9) * 26 - off, all); tuft(b, X, y + 2, k + S); tuft(b, X + 14, y + h + 8, k + S + 40); }
+}
+LOOKS.tram = {dim: .46, tone: '12, 14, 42', unlit: 1, open: true, floor: 'hamda', wild: (c, b, {r, x0, y0, W, H}) => {
+  b('#2c3a44', 0, y0 - 130, W + 120, H + 260); sky(b, x0 - 60, y0 + 34, W + 120, 164, 3); b('#263840', x0 - 60, y0 + 34, W + 120, H + 60); for (let k = 0; k < 90; k++) { const X = x0 - 40 + rnd(k, 1) * (W + 80), Y = y0 + 44 + rnd(k, 2) * (H - 30); b(k % 2 ? '#2c4446' : '#213238', X, Y, 14 + two(rnd(k, 3) * 20), 4); if (k % 3 === 0) tuft(b, X, Y, k); } road(b, x0 - 60, y0 + 1.05 * T, W + 120, 104, 5);
+  // The platform: the same stone as inside, three steps of it standing free in the grass.
+  const X = x0 + 1.4 * T, Y = y0 + 3.15 * T, w = W - 2.8 * T, h = H - 3.15 * T + 6; b(INK, X - 4, Y - 4, w + 8, h + 14); c.save(); c.beginPath(); c.rect(X, Y, w, h); c.clip(); FLOORS.hamda(c, b, X, Y, w, h, {}, {id: 'ten', x0: 7, w: 13, h: 6}); c.restore(); b(STONE[3], X, Y, w, 3); b(ARCH[0], X, Y + h - 2, w, 10); for (let k = 0; k < 26; k++) { const s = k % 2; tuft(b, s ? X - 6 : X + w + 8, Y + 14 + k * h / 27, k); tuft(b, X + 10 + k * w / 26, Y + h + 12, k + 60); }
+}};
+LOOKS.duongsuong = {wild: (c, b, {x0, y0, W, H}) => { b('#2c3a44', x0 - 60, y0 - 130, W + 120, H + 190); }, dim: .2, tone: '12, 14, 42', unlit: 1, open: true};
+// The ride: everything goes by, the near things fast, the far ones hardly at all. thayquan: the lights of the inn.
+function drive(A, r, t) {
+  const c = A.ctx, b = px(c), x0 = r.X0 - 60, w = r.X1 - r.X0 + 120, y0 = r.Y0, off = A.s.dg?.trek?.things.find(q => q.k === 'xe')?.dist ?? 0, H = r.Y1 - r.Y0; c.save(); c.beginPath(); c.rect(x0, y0 - 130, w, H + 190); c.clip(); const mid = y0 + 190; sky(b, x0, mid, w, 320, 5, off);
+  if (has(A, 'thayquan')) { const at = A.quanAt ??= t, u = calm(A) ? 1 : ease(Math.min(1, (t - at) / 6)), X = x0 + w * (.86 - .1 * u), Y = mid - 14, g = c.createRadialGradient(X, Y - 26, 4, X, Y - 26, 130); g.addColorStop(0, `rgba(255, 190, 96, ${.5 * u})`); g.addColorStop(1, 'rgba(255, 190, 96, 0)'); c.globalAlpha = u; b('#141a32', X - 44, Y - 42, 88, 50); for (let k = 0; k < 26; k += 2) b('#0f1428', X - 54 + k * 1.6, Y - 42 - k, 108 - k * 3.2, 2); b('#0f1428', X + 20, Y - 82, 10, 30); for (const [i, j, W, h] of [[-34, -30, 14, 16], [-10, -30, 18, 34], [18, -30, 14, 16]]) { b(AMBER[1], X + i, Y + j, W, h); b(AMBER[2], X + i + 2, Y + j + 2, W - 4, h - 4); b('#141a32', X + i + W / 2 - 1, Y + j, 2, h); } b(AMBER[2], X - 58, Y - 34, 8, 10); b('#0f1428', X - 56, Y - 24, 3, 32); c.fillStyle = g; c.globalCompositeOperation = 'lighter'; c.fillRect(X - 130, Y - 156, 260, 260); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; } else A.quanAt = undefined;
+  b('#263840', x0, mid, w, H); for (let r2 = 0; r2 < 3; r2++) for (let k = 0; k < 16; k++) { const X = x0 - 40 + wrap(k * 74 + r2 * 31 - off * (.42 + r2 * .16), 16 * 74); tuft(b, X, mid + 12 + r2 * 14, k + r2 * 20); }
+  // Old lamp posts: none of them burns.
+  for (let k = 0; k < 3; k++) { const X = x0 - 60 + wrap(k * 430 - off * .62, 1290), Y = mid + 30; b('#10142a', X - 3, Y - 96, 6, 98); b('#10142a', X - 10, Y - 118, 20, 24); b('#26304e', X - 6, Y - 114, 12, 16); b('#10142a', X - 13, Y - 122, 26, 5); }
+  road(b, x0, y0 + 4.02 * T, w, 116, 5, off); for (let k = 0; k < 12; k++) { const X = x0 - 60 + wrap(k * 106 - off * 1.5, 12 * 106), Y = y0 + 6.7 * T + (k % 3) * 24; for (let j = 0; j < 3; j++) blob(b, X + j * 22 - 22, Y + 14 - j % 2 * 8, 30, 20, '#152030'); tuft(b, X, Y - 2, k, ['#152030', '#1c2a3a', '#24364a']); } c.restore();
+}
+// The lamp of the stop: a post with a small house on top, and a board on it that somebody has written on.
+ODD.dentram = (b, v, t, c, A) => {
+  const on = has(A, 'den_tram'), open = has(A, 'nap_tram'); b('rgba(10, 10, 24, .4)', -26, -6, 56, 11); slab(b, -20, -14, 40, 14, ARCH); slab(b, -14, -24, 28, 11, ARCH); b(INK, -7, -124, 14, 102); b(WOOD[0], -5, -124, 10, 100); b(WOOD[1], -5, -124, 6, 100); b(WOOD[2], -5, -124, 2, 100); for (const y of [-96, -40]) b(WOOD[0], -5, y, 10, 2);
+  slab(b, -22, -84, 44, 40, ['#6a4a34', '#a87e58', '#cba478']); for (let r = 0; r < 4; r++) hand(b, -18, -78 + r * 9, r === 3 ? 22 : 34, r + 3, r > 1, '#2a2028'); b(STEEL[1], -19, -82, 3, 3); b(STEEL[1], 16, -82, 3, 3);
+  b(INK, -20, -162, 40, 40); b(ARCH[1], -18, -160, 36, 36); b(on ? '#5a3a22' : DARK, -14, -156, 28, 28); if (on) { b('#a8662a', -11, -152, 22, 24); amber(b, 0, -140, 1.6); if (!calm(A)) b(AMBER[3], -1, -146 - Math.round(Math.sin(t * 11) * 1.5), 3, 6); } else if (!open) for (const x of [-8, 0, 8]) b(STEEL[0], x, -156, 2, 28); b(INK, -14, -143, 28, 2); for (let k = 0; k < 16; k += 2) { const w = 26 - k * 1.5; b(INK, -w - 2, -164 - k, w * 2 + 4, 3); b(ARCH[k < 4 ? 0 : 1], -w, -164 - k, w * 2, 2); b(ARCH[2], -w, -164 - k, w * .6, 2); } b(INK, -3, -186, 6, 8); if (on) halo(c, v, 0, -140, 170, '255, 190, 96', calm(A) ? .5 : .46 + Math.sin(t * 7) * .05);
+}; ODD.dentram.near = -4; ODD.dentram.pad = 240; GLOW.dentram = (q, f) => f.has('den_tram') ? 620 : 0;
+ODD.bientram = (b, v, t, c) => { b('rgba(10, 10, 24, .34)', -36, -4, 74, 8); for (const x of [-26, 20]) { b(INK, x - 1, -50, 8, 50); b(WOOD[0], x + 1, -50, 4, 48); b(WOOD[2], x + 1, -50, 1, 48); } slab(b, -36, -58, 72, 24, ['#6a4a34', '#a87e58', '#cba478']); words(c, 'TRẠM ĐÈN', v.x, v.y - 41, 12, '#2a2028'); b(MOSS[1], -34, -60, 16, 4); }; ODD.bientram.near = -4; ODD.bientram.pad = 90;
+// A door at the edge of the mist, with nothing round it: somebody at home has opened it. She stands there in her night things, one hand on the frame.
+ODD.cuanha = (b, v, t, c, A) => {
+  if (A.nhaAt?.s !== A.s.tale) A.nhaAt = {s: A.s.tale, t}; const u = calm(A) ? 1 : ease(Math.min(1, (t - A.nhaAt.t) / .8)); halo(c, v, 0, -50, 210 * u, '255, 206, 130', .55); c.save(); c.globalAlpha = u;
+  for (let k = 0; k < 44; k += 4) b(`rgba(255, 214, 140, ${.34 * (1 - k / 44)})`, -34 - k * .7, k, 68 + k * 1.4, 4); b(INK, -44, -118, 88, 120); b('#3f6a86', -42, -116, 84, 118); b('#6a9ab4', -42, -116, 84, 3); b(INK, -34, -108, 68, 110); b('#f0b45c', -32, -106, 64, 108); b('#ffd88a', -26, -100, 52, 100); b('#fff0c0', -18, -92, 36, 90); b('#d8944a', -32, -10, 64, 12);
+  // The leaf of the door, swung inwards; a shelf with bowls behind her.
+  b('#7a4a2c', -32, -106, 13, 106); b('#a06a40', -32, -106, 4, 106); b('#c98a52', 6, -84, 24, 4); for (let k = 0; k < 3; k++) b('#ffffff', 8 + k * 8, -90, 6, 6);
+  const X = 4, Y = -4, wave = calm(A) ? 0 : Math.round(Math.sin(t * 5) * 2); blob(b, X, Y - 34, 12, 12, INK); b(INK, X - 10, Y - 26, 20, 28); blob(b, X, Y - 33, 9, 9, '#f4c8a0'); for (let k = 0; k < 8; k += 2) b('#2a1c24', X - 10 + (k < 2 ? 2 : 0), Y - 44 + k, 20 - (k < 2 ? 4 : 0), 2); b('#2a1c24', X - 11, Y - 38, 4, 14); b('#2a1c24', X + 7, Y - 38, 4, 14); b(INK, X - 5, Y - 33, 2, 4); b(INK, X + 3, Y - 33, 2, 4); b('#d88a74', X - 2, Y - 27, 4, 1); b('#f0d060', X - 8, Y - 24, 16, 17); b('#fff0a8', X - 8, Y - 24, 4, 17); b('#d8a840', X - 8, Y - 9, 16, 2); b('#f4c8a0', X - 6, Y - 7, 4, 6); b('#f4c8a0', X + 2, Y - 7, 4, 6); b('#d8564c', X - 7, Y - 2, 5, 3); b('#d8564c', X + 2, Y - 2, 5, 3); rod(b, X - 8, Y - 20, X - 16, Y - 28 + wave, 3, ['#d8a080', '#f4c8a0', '#ffe0c0']); c.restore();
+}; ODD.cuanha.near = -30; ODD.cuanha.pad = 260; GLOW.cuanha = () => 420;
+
 // ==== What moves, what shines, what is heard =================================================================
-const SCHOOL = new Set(['nhatro', 'nhapmon']), mine = (A, s) => SCHOOL.has(s?.tale?.x?.id) ? ExploreArt.own(A, s) : null;
+const DEEP = new Set(['nhatro', 'nhapmon']), mine = (A, s) => DEEP.has(s?.tale?.x?.id) ? ExploreArt.own(A, s) : null;
 const block = P.trekBlock, ground = P.dungeonGround, light = P.dungeonLight, hud = P.dungeonHud, burst = P.dungeonBurst, start = P.dungeonStart;
-P.dungeonStart = function (s) { start.call(this, s); this.thay = this.sanAt = this.bells = this.arrows = this.fan = this.power = this.bowlAt = this.drumAt = null; };
+P.dungeonStart = function (s) { start.call(this, s); this.thay = this.thach = this.sanAt = this.nhaAt = this.bells = this.arrows = this.fan = this.power = this.bowlAt = this.ham = this.bongAt = null; this.quanAt = undefined; };
+// What changes a wall: which lamp burns, whose cage is open.
+LOOKS.nhapmon.key = f => [...f].filter(k => /^(nap_|den_|duoc\d)/.test(k)).join();
+ExploreArt.kit.LAMPS.red = f => f.has('lua') && f.has('cupdien') ? 'nho' : '';   // the lighter in his hand, at the table in the dark
 P.trekBlock = function (w, s, t, put) {
-  const first = !this.housePut; block.call(this, w, s, t, put); const r = first && mine(this, s); if (r?.look !== 'nhapmon') return; const q0 = calm(this);
-  for (const q of r.things) if (q.k === 'duocda' && burns(this, q)) put(q.x, q.y - 30, 160, () => { flame(this.ctx, q.x, q.y - 76, q0 ? 1 : t + q.x * .1, .95); });
+  const first = !this.housePut; block.call(this, w, s, t, put); const r = first && mine(this, s); if (r?.look !== 'nhapmon') return; const q0 = calm(this), f = {has: k => has(this, k)};
+  for (const q of r.things) if (q.k === 'duocda' && burns(f, q)) put(q.x, q.y - 30, 160, () => flame(this.ctx, q.x, q.y - 78, q0 ? 1 : t + q.x * .1, .85)); else if (q.k === 'denvach' && f.has('den_' + q.room)) put(q.x, q.y - 30, 160, () => flame(this.ctx, q.x, q.y - 45, q0 ? 1 : t + q.x * .1, 1.15));
 };
-P.dungeonGround = function (s, t, dt, inView) { this.schoolT = t; ground.call(this, s, t, dt, inView); const r = mine(this, s); if (r?.look === 'gieng') shaft(this, r, t); };
+P.dungeonGround = function (s, t, dt, inView) { this.schoolT = t; ground.call(this, s, t, dt, inView); const r = mine(this, s); if (r?.look === 'gieng') shaft(this, r, t); else if (r?.look === 'duongsuong') drive(this, r, t); };
+// The gold line round what one is asked to touch, when the story names it (tale.js: use, lit).
+for (const k of ['denvach', 'daykeo', 'bepda', 'dentram']) (P.litPaint ||= {})[k] = function (c, s, t, n) { const r = ExploreArt.own(stageOf, s), q = r?.things.filter(o => o.k === k).sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0]; if (!q) return n; if (c) { const f = {has: w => has(stageOf, w)}; if (HANG[k]) HANG[k](px(c), q.x, q.y, q, f, c); else if (k === 'dentram') { const b = boxAt(c, q.x, q.y); b('#fff', -20, -162, 40, 40); b('#fff', -7, -124, 14, 124); b('#fff', -28, -182, 56, 20); } else ODD[k](boxAt(c, q.x, q.y), q, 1, c, stageOf); } return {x: q.x, y: q.y}; };
+P.litPaint.thachmon = function (c, s, t, n) { if (c) { const b = boxAt(c, n.x, n.y); b('#fff', -20, -60, 40, 44); } return n; };
+let stageOf = null; const touched = P.touched; P.touched = function (...a) { stageOf = this; return touched.apply(this, a); };
+
+// Mist: one roll of it, in steps, drawn once and pushed about.
+const roll = () => once('cuon suong', () => canvas(260, 84, c => { const b = px(c); for (let k = 0; k < 26; k++) { const u = (k + .5) / 26, x = 26 + u * 208, bell = Math.sin(u * Math.PI), rx = 16 + bell * 20 + rnd(k, 1) * 10, ry = 6 + bell * 13 + rnd(k, 2) * 5, y = 50 - bell * 12 + (rnd(k, 3) - .5) * 16; blob(b, x, y, Math.min(rx, x - 2, 258 - x), ry, `rgba(170, 188, 216, ${.07 + bell * .07})`); } }));
 P.dungeonLight = function (s, ...a) {
-  const r = mine(this, s); if (!r) return light.call(this, s, ...a); const [, Z, camX, camY, t] = a, c = this.ctx, q = calm(this), X = v => (v - camX) * Z, Y = v => (v - camY) * Z, on = w => has(this, w);
-  LOOKS.nhatro.dim = on('cupdien') ? .8 : .06; LOOKS.nhapmon.dim = on('toi') ? .88 : .16; light.call(this, s, ...a);
+  const r = mine(this, s); if (!r) return light.call(this, s, ...a); const [, Z, camX, camY, t, dt] = a, c = this.ctx, q = calm(this), X = v => (v - camX) * Z, Y = v => (v - camY) * Z, on = w => has(this, w), burning = on('den_' + r.id), W0 = r.X1 - r.X0, H0 = r.Y1 - r.Y0;
+  // Dark and mist go back slowly once a lamp burns; in another room they start afresh.
+  const m = this.ham?.id === r.id ? this.ham : this.ham = {id: r.id, dim: null, mu: burning ? 0 : 1}, want = r.look === 'tram' ? burning ? .16 : .5 : r.id === 'kho' ? on('toi') ? .86 : .2 : burning ? .2 : r.id === 'thi' ? .46 : .42; m.dim = m.dim === null || q ? want : m.dim + (want - m.dim) * Math.min(1, dt * 2.2); m.mu += clamp((burning ? 0 : 1) - m.mu, -dt * .8, dt * .8);
+  LOOKS.nhatro.dim = on('cupdien') ? on('lua') ? .74 : .82 : .06; LOOKS.nhapmon.dim = LOOKS.tram.dim = m.dim; light.call(this, s, r.look === 'nhatro' && on('cupdien') ? null : a[0], ...a.slice(1));
+  const el = roll(), puff = (x, y, w, al) => { if (al < .02) return; c.globalAlpha = Math.min(1, al); c.drawImage(el, X(x - w / 2), Y(y - w * .16), w * Z, w * .32 * Z); c.globalAlpha = 1; }, drift = q ? 0 : t;
+  if (r.look === 'nhapmon' && !on('toi')) { const f = {has: on}; c.save(); c.globalCompositeOperation = 'lighter'; for (const w of r.things) { const big = w.k === 'denvach' ? burning ? 1.7 : 0 : w.k === 'duocda' && burns(f, w) ? 1 : 0; if (!big) continue; const x = X(w.x), y = Y(w.y - 10), R = 150 * big * Z, k = q ? 1 : 1 + Math.sin(t * 9 + w.x) * .05, g = c.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(255, 170, 74, ${.2 * k})`); g.addColorStop(.5, `rgba(255, 150, 60, ${.08 * k})`); g.addColorStop(1, 'rgba(255, 150, 60, 0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); } c.restore(); }
+  if (r.look === 'nhapmon' && !on('toi') && m.mu > 0) {
+    c.save(); c.beginPath(); c.rect(X(r.X0), Y(r.Y0 - 102), W0 * Z, (H0 + 102) * Z); c.clip(); const thick = r.id === 'thi' ? 1.25 : 1, n = Math.ceil(W0 / 110);
+    for (let k = 0; k < n; k++) puff(r.X0 - 120 + wrap(k * 122 + drift * (5 + k % 3 * 3), W0 + 240), r.Y0 - 18 + (k % 3) * 14, 250 + k % 2 * 50, .62 * m.mu * thick); for (let k = 0; k < n; k++) puff(r.X0 - 120 + wrap(k * 131 - drift * (6 + k % 2 * 4), W0 + 240), r.Y1 - 6 - (k % 2) * 16, 280, .5 * m.mu * thick);
+    for (let k = 0; k < H0 / 90; k++) for (const e of [0, 1]) puff(e ? r.X1 - 8 : r.X0 + 8, r.Y0 + 60 + k * 90 + Math.sin(drift * .4 + k + e) * 14, 220, .46 * m.mu * thick); if (r.id === 'thi') for (let k = 0; k < 8; k++) puff(r.X0 - 120 + wrap(k * 167 + drift * (9 + k % 3 * 4), W0 + 240), r.Y0 + 90 + (k * 97) % (H0 - 130), 270, .4 * m.mu);
+    // It lies on the lower half of what is written, over the second bell's marks, round whoever does not wake.
+    for (const w of r.things) if (w.k === 'chuvach' && !w.dau) for (let k = 0; k < 3; k++) puff(w.x - 24 + k * 24 + Math.sin(drift * .5 + k * 2) * 5, w.y - 42 + (k % 2) * 6, 150, 1.1 * m.mu); if (r.id === 'chuong' && !on('phan1')) for (const [x, y] of [[10.6, -.55], [10.6, -.35], [8.25, 4.05], [8.25, 4.3]]) puff(r.X0 + x * T + Math.sin(drift * .6 + y) * 5, r.Y0 + y * T, 130, 1); if (r.id === 'cuu') for (const [x, y] of [[2.9, 5.7], [3.6, 6.1], [2.6, 6.3]]) puff(r.X0 + x * T + Math.sin(drift * .5 + y) * 6, r.Y0 + y * T, 170, .66 * m.mu); c.restore();
+  } else if (r.look === 'tram') { for (let k = 0; k < 10; k++) for (const e of [0, 1]) puff((e ? r.X1 + 6 : r.X0 - 6) + Math.sin(drift * .3 + k * 1.7) * 22, r.Y0 - 40 + k * 70, 330, .62 + .3 * m.mu); for (let k = 0; k < 9; k++) puff(r.X0 - 150 + wrap(k * 148 + drift * (8 + k % 3 * 5), W0 + 300), r.Y0 + 10 + (k % 3) * 16, 300, .4 + .2 * m.mu); for (let k = 0; k < 8; k++) puff(r.X0 - 150 + wrap(k * 171 - drift * 7, W0 + 300), r.Y0 + 170 + (k * 83) % 330, 260, .14 + .24 * m.mu); }
+  else if (r.look === 'duongsuong') { for (let k = 0; k < 7; k++) puff(r.X0 - 200 + wrap(k * 190 - drift * (46 + k % 3 * 22), W0 + 400), r.Y0 + 200 + (k * 71) % 260, 330, .34); for (let k = 0; k < 5; k++) puff(r.X0 - 200 + wrap(k * 260 - drift * 120, W0 + 400), r.Y1 - 20 - k % 2 * 30, 420, .5); }
+  // The little flame of the lighter: at his hand at the table, later in the hand of whoever plays.
+  if (on('lua')) { const f = r.look === 'nhatro' ? (s.tale.folk || []).find(o => o.kind === 'red') : s.players[this.me]; if (f) { const l = r.look === 'nhatro' ? -1 : Math.cos(f.aimAngle ?? f.a ?? 0) < 0 ? -1 : 1, x = X(f.x + l * 17), y = Y(f.y - 9), g = c.createRadialGradient(x, y, 1, x, y, 90 * Z); g.addColorStop(0, `rgba(255, 190, 90, ${r.look === 'nhatro' ? .2 : .34})`); g.addColorStop(1, 'rgba(255, 170, 70, 0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - 90 * Z, y - 90 * Z, 180 * Z, 180 * Z); c.restore(); const b = (tone, i, j, w, h) => { c.fillStyle = tone; c.fillRect(Math.round(x + i * Z), Math.round(y + j * Z), Math.ceil(w * Z), Math.ceil(h * Z)); }, k = q ? 0 : Math.sin(t * 21) * .8; b(INK, -3, 0, 6, 9); b(STEEL[1], -2, 1, 4, 7); b('#d8564c', -2, 4, 4, 4); b(AMBER[1], -2, -8 + k, 4, 8 - k); b(AMBER[2], -1, -6 + k, 2, 6 - k); b(AMBER[3], -1, -3, 1, 2); } }
+  // Those who held the two guns before: pale, they roll out from under the heap first, again and again, while the world waits for one key.
+  if (on('hinhbong')) { const at = this.bongAt ??= t; s.players.forEach((p, i) => { if (p.team !== 'hero' || !p.alive || p.away) return; const u = q ? .4 : Math.max(0, t - at - .5) % 1.9, k = Math.min(1, u / .55), al = q ? .7 : u < 1 ? .85 : Math.max(0, .85 - (u - 1) * 1.6), w = Math.PI / 2 + (p.tankId === 'red' ? .42 : -.42); for (const [d, o] of [[k, al], [k - .16, al * .35], [k - .32, al * .16]]) { if (d < 0 || t - at < .5) continue; const g = once('hinh bong', () => canvas(96, 96, () => {})), G = g.getContext('2d'); G.setTransform(1, 0, 0, 1, 0, 0); G.globalCompositeOperation = 'source-over'; G.clearRect(0, 0, 96, 96); window.HeroArt?.drawHeroSprite(G, p.tankId, {aimAngle: w, moveAngle: w, walk: 0, moving: false, rolling: d < 1, rollProgress: d, rollAngle: w, time: t, shield: 0, showShadow: false, ringsHeld: 2, footX: 48, footY: 72, scale: 1}); G.setTransform(1, 0, 0, 1, 0, 0); G.globalCompositeOperation = 'source-in'; G.fillStyle = '#cfe2ff'; G.fillRect(0, 0, 96, 96); const e = d * (2 - d) * 150, S = 4 / 3; c.globalAlpha = o; c.imageSmoothingEnabled = false; c.drawImage(g, X(p.x + Math.cos(w) * e - 48 * S), Y(p.y + 16 + Math.sin(w) * e - 72 * S), 96 * S * Z, 96 * S * Z); c.globalAlpha = 1; } }); } else this.bongAt = null;
   if (r.look === 'nhatro') {
     // Rain behind the bars of the window; when everything else has gone quiet it stops as well.
     const w = r.things.find(o => o.k === 'cuamua'); c.save(); c.beginPath(); c.rect(X(w.x - 32), Y(w.y - 90), 64 * Z, 50 * Z); c.clip(); if (!on('imang')) for (let k = 0; k < 26; k++) { const u = ((q ? .4 : t * 1.9) + rnd(k, 1)) % 1; c.fillStyle = k % 3 ? 'rgba(170, 205, 255, .5)' : 'rgba(224, 240, 255, .8)'; c.fillRect(X(w.x - 36 + rnd(k, 2) * 74 - u * 9), Y(w.y - 100 + u * 66), Math.max(1, 1.4 * Z), 9 * Z); } c.restore();
@@ -456,43 +528,42 @@ P.dungeonHud = function (s, me, t, dt) {
 
 P.dungeonBurst = function (ev) {
   if (this.s?.tale?.quest !== 'nhapmon') return burst.call(this, ev);
-  const {type, x, y, item} = ev, q = this.reduced, shake = v => { if (!q) this.shake = Math.max(this.shake, v); }, say = (text, color, up = 54, ttl = 1.1) => this.labels.push({x, y: y - up, text, color, ttl}), bits = (n, tones, v, up = 60, size = 4, ttl = .6, wide = 0) => { for (let k = 0; k < (q ? n / 3 : n); k++) { const a = Math.random() * TAU, w = v * (.35 + Math.random() * .65); this.particles.push({x: x + (Math.random() - .5) * wide, y: y - 10, vx: Math.cos(a) * w, vy: Math.sin(a) * w - up, ttl: ttl * (.6 + Math.random() * .4), color: tones[k % tones.length], size}); } }, STRAW = ['#d9a840', '#f4d06c', '#ffe89a'], ROCK = ['#a3ae9c', '#c9d3c0', '#77836f'], CHALK = ['#ffffff', '#e8e4f0', '#d0ccd8'];
+  const {type, x, y, item} = ev, q = this.reduced, shake = v => { if (!q) this.shake = Math.max(this.shake, v); }, bits = (n, tones, v, up = 60, size = 4, ttl = .6, wide = 0) => { for (let k = 0; k < (q ? n / 3 : n); k++) { const a = Math.random() * TAU, w = v * (.35 + Math.random() * .65); this.particles.push({x: x + (Math.random() - .5) * wide, y: y - 10, vx: Math.cos(a) * w, vy: Math.sin(a) * w - up, ttl: ttl * (.6 + Math.random() * .4), color: tones[k % tones.length], size}); } }, ROCK = ['#8c97aa', '#b4bfcd', '#5c667b'], FIRE = ['#ffd27a', '#f0a040', '#fff0c0'], PALE2 = ['#cfdcf0', '#ffffff', '#a8b8d0'];
   switch (type) {
     // In the room.
-    case 'mualon': case 'noisoi': case 'hupmi': case 'imang': case 'sansang': case 'gioroi': case 'lepbep': case 'anno': case 'baihoc': case 'omnhau': case 'thoibong': case 'hachuong': case 'buocxa': this.sound(type); return true;
-    case 'trongtruong': this.sound(type); this.drumAt = this.schoolT || 0; shake(.12); return true;
-    case 'nhacto': this.sound('nhacto'); return true;
-    case 'cupdien': this.sound('cupdien'); return true;
+    case 'mualon': case 'noisoi': case 'hupmi': case 'imang': case 'sansang': case 'gioroi': case 'lepbep': case 'anno': case 'baihoc': case 'lamduoc': case 'omnhau': case 'buocxa': case 'nhacto': case 'cupdien': case 'rotxuong': case 'nhacvk': case 'dungim': case 'longcong': case 'xetoi': case 'goxa': case 'goixa': case 'dongnha': this.sound(type); return true;
     case 'gosan': this.sound('gosan'); shake(.3); bits(8, ['#e9dcc0', '#c9b896'], 50, 30, 3, .5, 150); return true;
     case 'cuasan': this.sound('cuasan'); shake(.6); bits(22, ['#e9dcc0', '#8fb8a8', '#c98a62', '#ffe08c'], 170, 90, 5, .8, 170); return true;
-    case 'rotxuong': this.sound('rotxuong'); return true;
+    // Fire: a lighter, a torch, a lamp that burns again after years.
+    case 'batlua': this.sound('batlua'); bits(4, FIRE, 40, 30, 2, .3); return true;
+    case 'chamduoc': this.sound('chamduoc'); bits(6, FIRE, 60, 50, 3, .5); return true;
+    case 'napden': this.sound('napden'); shake(.12); bits(7, ROCK, 50, 10, 3, .5, 40); return true;
+    case 'thapden': this.sound('thapden'); bits(18, FIRE, 90, 60, 3, .8, 20); return true;
+    case 'suongtan': case 'tinhlai': this.sound(type); bits(14, PALE2, 70, 20, 4, .9, 90); return true;
     // In the storeroom.
     case 'roirom': this.sound('roirom'); shake(.8); return true;
-    case 'chamduoc': this.sound('chamduoc'); return true;
-    case 'momat': this.sound('momat'); shake(.45); bits(18, ROCK, 90, 10, 4, .8, 120); return true;
-    case 'nhacvk': this.sound('nhacvk'); return true;
-    case 'thuvk': this.sound(item || 'keng'); if (item === 'keng') bits(8, ['#fff0a8', '#ffffff'], 130, 60, 3, .3); if (item === 'uych') { shake(.25); bits(6, ['#c2bba6', '#8a8474'], 70, 10, 4, .4); } if (item === 'xoet') bits(5, ['#4a2a2a', '#7a4a3a'], 30, 40, 2, .7); return true;
+    case 'gamxa': this.sound('gamxa'); shake(.25); return true;
+    case 'thuvk': this.sound(item || 'keng'); if (item === 'keng') bits(8, ['#fff0a8', '#ffffff'], 130, 60, 3, .3); if (item === 'uych') { shake(.25); bits(6, ROCK, 70, 10, 4, .4); } if (item === 'xoet') bits(5, ['#4a2a2a', '#7a4a3a'], 30, 40, 2, .7); return true;
     case 'dongdo': this.sound('dongdo'); shake(.5); return true;
-    case 'dungim': this.sound('dungim'); return true;
-    case 'dosap': this.sound('dosap'); shake(1); bits(40, ['#c2bba6', '#8a8474', '#dfe6ee', '#fff0a8'], 210, 60, 6, .9, 170); return true;
+    case 'dosap': this.sound('dosap'); shake(1); bits(40, ['#8c97aa', '#5c667b', '#dfe6ee', '#fff0a8'], 210, 60, 6, .9, 170); return true;
     case 'nangluc': this.power = {id: POWER[item] ? item : 'lan', t: 0}; this.sound('nangluc'); return true;
-    case 'cuathay': this.sound('cuathay'); shake(.25); bits(10, ROCK, 60, 10, 4, .6, 90); return true;
-    case 'lamduoc': this.sound('lamduoc'); return true;
-    // In the lessons.
-    case 'noibong': this.sound('noibong'); say('BÙM!', '#fff0a8', 40, .6); bits(12, ['#ff7a6a', '#ffd84a', '#58a4f8', '#ff82c4', '#ffffff'], 170, 30, 4, .45); return true;
-    case 'vephan': this.sound('vephan'); return true;
-    case 'reng': this.sound('reng'); say('RENG!', '#ffe27a', 118, 1); shake(.15); return true;
-    case 'trungten': this.sound('trungten'); say('ÚI!', '#ffb0a0', 46, .7); shake(.3); return true;
-    case 'moc': this.sound('moc'); shake(.35); bits(item === 'tron' ? 16 : 8, ['#c2bba6', '#d8d2bc', '#8a8474'], 160, 20, 5, .5); return true;
+    // In the nine rooms.
+    case 'keoday': this.sound('keoday'); shake(.12); return true;
+    case 'habia': this.sound('habia'); return true;
+    case 'noibong': this.sound('noibong'); bits(14, ['#e4bf86', '#c0935c', '#8f6a40', '#fff0d0'], 170, 40, 4, .5); return true;
+    case 'reng': this.sound('reng'); shake(.15); return true;
+    case 'trungten': this.sound('trungten'); shake(.3); return true;
+    case 'moc': this.sound('moc'); shake(.35); bits(item === 'tron' ? 16 : 8, ROCK, 160, 20, 5, .5); return true;
+    case 'dadong': this.sound('dadong'); shake(.4); bits(16, ROCK, 70, 10, 4, .9, 170); return true;
     case 'roituong': this.sound('roituong'); shake(.9); bits(34, ROCK, 200, 60, 6, .9, 140); return true;
     case 'vaotuong': this.sound('vaotuong'); shake(.6); bits(16, ROCK, 110, 30, 5, .7, 140); return true;
-    case 'dongcuada': this.sound('dongcuada'); say('RẦM!', '#fff0a8', 130, .7); shake(.7); bits(18, ROCK, 190, 30, 5, .6, 60); return true;
-    case 'mocuada': this.sound('mocuada'); shake(.3); return true;
-    case 'nem': this.sound('nem'); bits(4, CHALK, 60, 10, 3, .3); return true;
-    case 'congtrang': this.sound('congtrang'); shake(.3); bits(30, CHALK, 160, 40, 4, 1, 80); return true;
-    case 'quacong': this.sound('quacong'); return true;
+    case 'quyda': this.sound('quyda'); shake(.8); bits(26, ROCK, 150, 30, 6, .8, 150); return true;
+    case 'dongcuada': this.sound('dongcuada'); shake(.7); bits(18, ROCK, 190, 30, 5, .6, 60); return true;
+    case 'mocuada': this.sound('mocuada'); shake(.3); bits(8, ROCK, 40, 10, 4, .7, 110); return true;
+    case 'nem': this.sound('nem'); bits(4, ROCK, 60, 10, 3, .3); return true;
+    // At the stop.
+    case 'cuanha': this.sound('cuanha'); bits(10, FIRE, 40, 30, 3, .9, 60); return true;
   }
   return burst.call(this, ev);
 };
-globalThis.SchoolArt = {leaves, face};
 })();

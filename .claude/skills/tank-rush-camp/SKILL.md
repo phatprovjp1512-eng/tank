@@ -76,7 +76,7 @@ Ai chơi **xong** phần mở đầu thì lần kế tiếp vào Hội gặp c�
 - Cờ `journey.guild.don = 'cho'` đặt trong `bankTrip` khi thắng; `startInn` thấy cờ thì vào thẳng bằng vai vừa chơi, `takeHero` đặt người đó trước cổng rồi gọi `Tale.scene(engine, 'don')`. Xong mới xoá cờ, nên thoát giữa chừng thì lần sau gặp lại từ đầu.
 - `Tale.scene` là cách diễn một cảnh **ngay trong quán**, không có chuyến, không có hầm (`t.d` rỗng). Trong lúc đó `innStep` chỉ đưa ra chỗ của cảnh (`state.tale.spots`), không quầy nào dùng được; mọi người quay lại nhìn (`stare` trong `campActors`); máy quay theo `v.look`.
 - Người của cảnh là `t.folk(id, x, y, {sheet: 'h', kind: 'red', scale: Camp.TALL, straight: true})`. `straight`: đi thẳng, không dò đường, nên tự đặt vài điểm vòng qua đồ đạc.
-- Hai anh em đã học xong ở Hầm Nhập Môn nên vào Hội là có súng, có chiêu. Ở bàn, Cô Mận đọc điểm Thầy Môn chấm (`t.past('nhapmon')`: `muoi`, `chin`, `tam`), rồi bảo để súng lên bàn ghi số: `v.bare = true`, `v.sung = 2` (hai khẩu nằm trên bàn), xong trả lại.
+- Hai anh em đã đi hết Hầm Nhập Môn nên vào Hội là có súng, có chiêu. Lao Thủ kể hồi nhỏ được hai người giữ đèn dắt ra; Bà Hai nhớ hai khẩu súng mà không nhớ mặt chủ. Ở bàn, Cô Mận nói một câu theo số lần gục (`t.past('nhapmon')`: `muoi`, `chin`, `tam`; chữ ở `SO`), rồi bảo để súng lên bàn ghi số: `v.bare = true`, `v.sung = 2` (hai khẩu nằm trên bàn), xong trả lại.
 - Xem cả cảnh: `NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-camp/scripts/welcome-shots.cjs <thư mục> [red|green] [--phone]`; kiểm thử: `tests/inn.cjs --only=opening`.
 
 ## 6. Thêm một thứ

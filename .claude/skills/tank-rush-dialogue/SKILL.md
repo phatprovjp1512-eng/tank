@@ -115,7 +115,11 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
 | Anh Hai (`anh`; người chơi vai này thì ô tên là tên họ đặt) | anh – em, gọi "Út"; với người lạ: tôi, tụi em | Hai mươi tuổi, ít nói, lo xa, chuyện khó thì giấu rồi nói sau | Lên giọng dạy đời |
 | Út (`ut`; như trên) | em – anh Hai; với người lớn: con, em | Để ý chi tiết nhỏ, thấy lạ là hỏi thẳng | Nhõng nhẽo |
-| Thầy Môn (`thaymon`) | ta – trò, hai trò | Cánh cửa đá biết nói, ông thầy già mười hai năm không có học trò. Câu nào cũng như đang đứng lớp: điểm danh, thuộc bài, ra chơi, kiểm tra. Nói một câu rồi để học trò làm. Khen thì cho điểm. Nghiêm ngoài mặt, trong bụng mừng lắm | La mắng làm nhục, giảng đạo lý, đọc thơ, khoe mình giỏi |
+| Bia Đá (`bia`) | không xưng | Luật của Hầm Nhập Môn khắc từ xưa: trong hầm có gì, làm sao thì cửa mở. Mỗi câu một điều | Doạ, đánh đố |
+| Chữ Trên Vách (`vach` nét đứng, người chồng; `vachma` nét nghiêng, người vợ; trên thẻ là `the`, trên cột đèn là `cot`, `cotma`) | tụi tôi | Hai người giữ đèn viết cho người tới sau. Dòng trên là lời dặn dùng được ngay; dòng dưới là chuyện của họ, kể đúng một việc đã làm | Dặn dò triết lý, kể khổ, nói thẳng mình là ai |
+| Chú Vinh (`vinh`) | chú – con, hai đứa | Bán hàng ở chợ đêm, một đêm không ngủ canh vợ. Nói về việc đã làm và chưa làm được | Than thân, cảm ơn dài dòng |
+| Cô Hiền (`hien`) | cô – con | Lo cho con gái trước mình. Nhận lỗi bằng cách kể đúng lúc đó mình đang làm gì | Tự trách bằng câu to tát |
+| Bé Ngân (`bengan`) | con – ba má | Bảy tuổi, chỉ hỏi đúng một câu mỗi tối | Nói ngọng |
 | Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
 | Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
 | Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |

@@ -82,12 +82,12 @@
       todo: ['Bước vào một Hội giống hệt, chỉ khác là vắng', 'Gặp bóng của từng tướng', 'Đưa người viết thư về']}
   ];
   // The opening of the game: a brother and a sister at supper are called up by a voice under the floor, and land in a school for beginners
-  // (school.js), where the game teaches how it is played. It is never on the desk of Cô Mận: the first way into the hall leads through it, and the
+  // (school.js), where the game shows how it is played. It is never on the desk of Cô Mận: the first way into the hall leads through it, and the
   // main screen has a button for it (app.js: openOpening). Two seats, and both are taken: red is the brother, green the sister, whoever nobody plays is played by the machine.
   const OPENING = {id: 'nhapmon', kind: 'trek', rank: 'C', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'nhatro', title: 'Hầm Nhập Môn', from: 'Mở đầu', type: 'Học chơi', time: '10 phút', face: ['h', 'red'],
-    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em đang ngồi ăn mì trong phòng trọ thì dưới sàn nhà có tiếng người điểm danh. Út quen miệng thưa một tiếng, vậy là cả hai rơi xuống một cái hầm lạ.',
-    todo: ['Chọn vũ khí trong kho cũ', 'Học bắn, lăn né, cứu bạn', 'Thi đậu thì được tới Hội Thợ Săn'],
-    parts: [{kind: 'trek', land: 'nhatro', part: 1, at: 'Trong phòng trọ', soFar: 'Hai anh em đang ăn tối ở phòng trọ thì có tiếng gõ dưới sàn nhà.'}, {kind: 'trek', land: 'nhapmon', part: 2, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em đã chọn được hai khẩu súng, đang học bài trong Hầm Nhập Môn.'}]};
+    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Đêm mưa, phòng trọ cúp điện, dưới sàn nhà có tiếng người kêu cứu. Út trả lời một tiếng, vậy là cả hai anh em rơi xuống một cái hầm bỏ hoang mười hai năm.',
+    todo: ['Tìm người đang kêu cứu', 'Thắp lại đèn trong chín gian hầm', 'Ra tới Trạm Đèn, chỗ có xe đón'],
+    parts: [{kind: 'trek', land: 'nhatro', part: 1, at: 'Trong phòng trọ', soFar: 'Hai anh em đang ăn tối ở phòng trọ thì có người gọi ở dưới sàn nhà.'}, {kind: 'trek', land: 'nhapmon', part: 2, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em có hai khẩu súng rồi, đang thắp lại đèn trong Hầm Nhập Môn để tìm người gọi.'}]};
   // The long, dark story of the same two, for later: they get leave to go home, and the train they take is not the only thing that calls.
   // Frightening and full of puzzles, so nobody is sent into it: its card hangs under the others once somebody has done a few jobs (dark).
   const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Hai và Út', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],

@@ -232,7 +232,7 @@ Object.assign(Arena.prototype, {
     return (this.pad ? boss ? .98 : 1.18 : boss ? .96 : 1.22) * this.near;   // wider Soul Knight framing for towering bosses
   },
   dungeonFocus(s, target) {
-    const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
+    const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big && !(p.kind === 'thachmon' && p.guise > 5));   // a stone door on its knees is no foe any more
     let x = 0, y = 0, n = 0;
     if (s.dg.intro && chief) return {x: chief.x, y: chief.y + 50};
     if (chief) { x = chief.x - target.x; y = chief.y - target.y; n = 1; } else for (const p of s.players) if (p.alive && p.tankId === 'mob' && Math.hypot(p.x - target.x, p.y - target.y) < 620) { x += p.x - target.x; y += p.y - target.y; n++; }
@@ -772,7 +772,7 @@ Object.assign(Arena.prototype, {
       this.outlined(s.target < 2 ? 'Hầm cấp B · dọn sạch từng phòng để đi tiếp' : dg.floor === 1 ? 'Dọn sạch từng phòng, tìm trùm, xuống tầng dưới. Vệt đỏ trên đất: tránh ra!' : 'Trùm tầng này: ' + MOBS[s.plan.boss].name, X, low + 449, '#d8d2f0', this.fit(13));
     }
     if (s.phase === 'play' && !dg.intro) this.dungeonArrows(s, me, t);
-    const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big);
+    const chief = s.players.find(p => p.alive && p.tankId === 'mob' && MOBS[p.kind]?.big && !(p.kind === 'thachmon' && p.guise > 5));   // a stone door on its knees is no foe any more
     if (chief && s.phase !== 'end') {
       const def = MOBS[chief.kind], boss = def.big === 2, w = Math.round(Math.min(boss ? this.pad ? 340 : 420 : 280, TW - 24)), x = Math.round(TX - w / 2), y = TY + (this.pad ? 29 : 34), f = clamp(chief.hp / chief.maxHp, 0, 1);
       this.bossLag = this.bossWho === chief.kind ? Math.max(f, this.bossLag - dt * .35) : f; this.bossWho = chief.kind;

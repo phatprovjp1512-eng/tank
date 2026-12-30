@@ -416,9 +416,15 @@ function sound(type){
     case 'rotxuong':tone(980,110,.62,.06,0,'triangle');hiss(700,2200,.7,.1);break;
     case 'gioroi':hiss(420,1300,.6,.09);hiss(1300,900,7,.07,.5,.5);tone(74,60,7,.03,.4,'sine');break;
     case 'roirom':tone(110,38,.26,.18,0,'sine');hiss(1500,320,.32,.16);hiss(3200,1400,.5,.05,.14);break;
-    // The storeroom: a torch that catches, two eyelids of stone, and what each old weapon has to say.
+    // Fire, stone, and what each old weapon in the heap has to say.
     case 'chamduoc':hiss(300,1500,.3,.12);hiss(1200,500,.5,.05,.2);tone(120,190,.24,.04,0,'triangle');break;
-    case 'momat':tone(74,40,.9,.12,0,'sawtooth');hiss(420,140,.9,.12);[.05,.3,.6].forEach(d=>hiss(1500,500,.07,.05,d));tone(196,294,.5,.03,.7,'triangle');break;
+    case 'batlua':[0,.16].forEach(d=>{hiss(4200,2600,.05,.09,d,2);tone(1800,900,.03,.02,d,'square')});hiss(700,1700,.4,.05,.2);break;
+    case 'napden':tone(420,300,.06,.07,0,'square');tone(180,90,.2,.09,.05,'square');hiss(900,300,.5,.07,.08);[.2,.34].forEach(d=>tone(1300,1240,.12,.02,d,'triangle'));break;
+    case 'thapden':hiss(260,1900,.5,.14);tone(98,147,.9,.05,0,'triangle');[392,523,659].forEach((v,i)=>tone(v,v*1.004,1.3,.024,.14+i*.13,'sine'));break;
+    case 'suongtan':hiss(1800,300,1.1,.07,0,.5);tone(330,440,.7,.016,.1,'sine');break;
+    case 'tinhlai':hiss(500,1500,.5,.07,0,1.6);tone(262,330,.7,.02,.2,'sine');break;
+    case 'goxa':tone(150,70,.14,.09,0,'sine');tone(300,140,.05,.03,0,'square');tone(150,80,.3,.025,.16,'sine');break;
+    case 'gamxa':tone(92,58,1.3,.07,0,'sawtooth');hiss(320,130,1.2,.07,.05,.7);tone(88,52,1.4,.025,.4,'sawtooth');break;
     case 'nhacvk':hiss(700,1700,.12,.05);tone(420,620,.08,.03,0,'triangle');break;
     case 'keng':tone(1900,1840,.6,.05,0,'triangle');tone(2850,2800,.4,.025,0,'sine');hiss(3400,1800,.07,.08);break;
     case 'uych':tone(110,40,.24,.17,0,'sine');hiss(500,140,.18,.1);break;
@@ -430,28 +436,31 @@ function sound(type){
     case 'dungim':hiss(2600,120,.34,.1);tone(420,58,.5,.09,0,'sine');tone(58,57,1.6,.05,.3,'sine');break;
     case 'dosap':tone(120,28,.7,.22,0,'sine');hiss(1500,120,.8,.2);[0,.09,.2,.33,.5,.7].forEach((d,i)=>{tone(1500+i%3*500,1300+i%3*400,.22,.035,d,'triangle');hiss(2600,900,.08,.07,d)});break;
     case 'nangluc':[392,523,659,784,1047].forEach((v,i)=>{tone(v,v,.16,.05,i*.07,'square');tone(v*2,v*2,.3,.02,i*.07,'triangle')});tone(1568,1568,.6,.03,.36,'triangle');hiss(900,4200,.5,.07);break;
-    case 'cuathay':hiss(240,420,1,.12);tone(66,52,1,.09,0,'sawtooth');[.1,.4,.7].forEach(d=>tone(150,90,.08,.05,d,'square'));break;
-    // The lessons: a new card, one more done, balloons, chalk, bells, arrows.
+    // The nine rooms: a new card, one more done, wooden discs, bells, arrows.
     case 'baihoc':tone(784,784,.07,.03,0,'triangle');tone(1047,1047,.12,.03,.08,'triangle');break;
     case 'lamduoc':tone(988,988,.06,.035,0,'triangle');tone(1319,1319,.14,.035,.06,'triangle');break;
-    case 'thoibong':[0,.13,.26,.39,.52].forEach((d,i)=>{hiss(500+i*60,1300,.12,.06,d);tone(260+i*50,420+i*60,.1,.03,d,'sine')});break;
     case 'noibong':tone(900,120,.07,.12,0,'square');hiss(3600,900,.1,.15);break;
-    case 'vephan':[0,.12,.26,.4,.52].forEach((d,i)=>hiss(3800+i%2*900,4600,.09,.05,d,3));tone(2400,2450,.05,.008,.2,'sine');break;
+    case 'keoday':[0,.1,.2,.3].forEach((d,i)=>{tone(260+i*40,220+i*40,.06,.05,d,'square');hiss(1500,700,.06,.05,d)});tone(110,70,.4,.07,.36,'square');break;
+    case 'habia':[0,.12,.25,.38].forEach((d,i)=>{tone(340-i*30,280-i*30,.05,.04,d,'triangle');hiss(1900,900,.07,.05,d)});break;
     case 'reng':[0,.32,.64].forEach((d,i)=>{const v=.08/(i+1);tone(1047,1040,.9,v,d,'triangle');tone(2093,2080,.7,v*.5,d,'sine');tone(3136,3120,.4,v*.3,d,'sine')});break;
-    case 'hachuong':hiss(300,900,.3,.08);tone(140,230,.3,.05,0,'triangle');break;
     case 'trungten':tone(300,130,.1,.08,0,'square');hiss(1500,500,.09,.09);break;
     case 'lepbep':[0,.1,.18,.32].forEach(d=>hiss(2600,1500,.03,.08,d,2));break;
     case 'moc':tone(190,60,.18,.13,0,'square');tone(420,240,.06,.06,0,'square');hiss(900,200,.18,.1);break;
     case 'anno':[0,.45,.9].forEach(d=>hiss(900,2400,.26,.05,d,2.4));[523,659,784].forEach((v,i)=>tone(v,v,.2,.03,1.3+i*.1,'triangle'));break;
-    // The last lesson: the drum of a school, a door that gets up and walks, slams, throws chalk.
-    case 'trongtruong':[0,.42,.7,.94,1.12,1.26,1.38].forEach(d=>{tone(130,62,.4,.18,d,'sine');hiss(380,120,.1,.08,d)});break;
+    // The last room: a door that gets up and walks, slams, throws stones, and kneels.
     case 'roituong':tone(70,30,.9,.2,0,'sine');hiss(900,110,.9,.2);[.1,.24,.42,.6].forEach(d=>hiss(1700,400,.1,.09,d));break;
     case 'vaotuong':tone(90,34,.5,.17,0,'sine');hiss(600,120,.6,.13);tone(180,120,.1,.08,.42,'square');break;
     case 'dongcuada':tone(150,34,.4,.24,0,'sine');tone(300,80,.1,.1,0,'square');hiss(1300,140,.34,.2);break;
     case 'mocuada':hiss(260,1700,.7,.16);tone(88,130,.7,.07,0,'sawtooth');break;
+    case 'dadong':tone(58,46,1.1,.12,0,'sawtooth');hiss(240,520,1,.12);[.1,.34,.55,.8].forEach(d=>hiss(1700,400,.08,.09,d));break;
+    case 'quyda':tone(82,26,.8,.24,0,'sine');hiss(1100,100,.9,.2);[.12,.3,.5].forEach(d=>tone(160,60,.12,.08,d,'square'));tone(74,60,1.4,.05,.5,'triangle');break;
     case 'nem':hiss(1400,3000,.12,.07);tone(700,420,.09,.03,0,'triangle');break;
-    case 'congtrang':[523,659,784,1047,1319].forEach((v,i)=>{tone(v,v,1.1,.035,i*.1,'sine');tone(v*2,v*2,.6,.012,i*.1,'triangle')});hiss(600,3600,1.2,.05);break;
-    case 'quacong':tone(330,1320,.7,.04,0,'sine');hiss(900,4200,.8,.08);break;
+    // Outside: somebody far away calls, a door opens in the mist and shuts again, a cart comes, its axle and a wooden bell.
+    case 'goixa':tone(587,494,.34,.03,0,'triangle');tone(494,440,.5,.022,.36,'triangle');tone(587,494,.34,.01,.5,'sine');break;
+    case 'cuanha':tone(520,640,.22,.03,0,'triangle');hiss(900,2400,.4,.05);[392,494,587].forEach((v,i)=>tone(v,v,1.4,.018,.2+i*.1,'sine'));break;
+    case 'dongnha':tone(640,480,.2,.025,0,'triangle');tone(170,80,.16,.1,.24,'square');hiss(900,300,.2,.08,.24);break;
+    case 'xetoi':[0,.55,1.1,1.65].forEach((d,i)=>{tone(700,660,.12,.016+i*.006,d,'triangle');tone(210,260,.3,.01+i*.004,d+.2,'sawtooth')});hiss(300,420,2.2,.03);break;
+    case 'longcong':tone(698,660,.13,.03,0,'triangle');tone(560,530,.12,.022,.22,'triangle');tone(190,240,.26,.012,.5,'sawtooth');break;
     case 'gam':tone(150,62,.9,.1,0,'sawtooth');tone(97,45,.9,.07,.04,'square');hiss(500,180,.8,.07);break;
     case 'trumRa':tone(65,62,1.1,.07,0,'sawtooth');[196,185,165].forEach((v,i)=>tone(v,v*.98,.34,.04,.1+i*.3,'square'));break;
     case 'dot':tone(330,330,.09,.03,0,'square');tone(440,440,.12,.03,.1,'square');break;
@@ -1046,7 +1055,7 @@ function bankTrip(){
   saveJourney();huntSave();
   return {threads:Quests.threads(G).filter(o=>!knew.includes(o)),quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
 }
-const FAIL={nhapmon:'Hai anh em nghỉ giữa buổi. Thầy Môn để dành chỗ, quay lại thì học tiếp bài đang dở.',mo:'Hai anh em tỉnh dậy trong Hội. Cô Mận nói hôm sau đi lại cũng được.',hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn, rồi hỏi bạn đang đi tìm cái gì.',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác, mai bưng lại.',vit:'Chưa đủ sáu con. Bé Tí ngồi trước chuồng, thổi sáo gọi vịt.',nhot:'Bé Nhớt dìu bạn về tới bàn Cô Mận rồi ngồi lại chỗ cũ. Cuốn sổ lại ướt.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai tàu chạy lại chuyến khác.',lang:'Làng dựng lại rào từ đầu. Đêm mai thú rừng lại chạy ngang.',phu:'Lính khiêng bạn bỏ ra ngoài cổng. Cuốn sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Cuốn nhật ký còn nằm ở dưới.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
+const FAIL={nhapmon:'Hai anh em ngồi nghỉ trong Hầm Nhập Môn. Đèn đã thắp thì vẫn sáng, quay lại là đi tiếp từ gian đang dở.',mo:'Hai anh em tỉnh dậy trong Hội. Cô Mận nói hôm sau đi lại cũng được.',hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn, rồi hỏi bạn đang đi tìm cái gì.',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác, mai bưng lại.',vit:'Chưa đủ sáu con. Bé Tí ngồi trước chuồng, thổi sáo gọi vịt.',nhot:'Bé Nhớt dìu bạn về tới bàn Cô Mận rồi ngồi lại chỗ cũ. Cuốn sổ lại ướt.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai tàu chạy lại chuyến khác.',lang:'Làng dựng lại rào từ đầu. Đêm mai thú rừng lại chạy ngang.',phu:'Lính khiêng bạn bỏ ra ngoài cổng. Cuốn sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Cuốn nhật ký còn nằm ở dưới.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
 let innHello='';
 // ids: the heroes who come along, each played by the machine until friends can.
 function startDungeon(ids){

@@ -2,7 +2,7 @@
 
 Truyện kinh dị, giải đố. Đi 1 hoặc 2 người, khoảng 25–35 phút, nghỉ giữa chừng được. Mã việc: `mo` (`Quests.NIGHT`). Không phải việc trong ngày: đó là một thẻ riêng trên bàn Cô Mận, hiện ra sau ba việc (`Quests.dark`), có dòng báo trước là có cảnh hù, không ai bị bắt phải chơi.
 
-**Từng là phần mở đầu của game.** Chủ dự án lo vào game mà gặp kinh dị liền thì kén người, nên dời ra sau. Mở đầu bây giờ là *Hầm Nhập Môn* (`ham-nhap-mon.md`). Vì vậy lúc truyện này bắt đầu, hai anh em **đã là người của Hội**: cổng về bên kia mở, Cô Mận cho nghỉ về làm giỗ, trễ mấy ngày; súng để lại Hội nên lên xe là tay không. Trong Y Viện tìm được hai cây súng ba làm cho thì có lại chiêu, vì tên đã nằm trong sổ. Hai cây đó là cặp súng riêng của ba, khác với cặp súng cũ trong kho của Thầy Môn. Cuối truyện là về lại Hội, không phải vào Hội.
+**Từng là phần mở đầu của game.** Chủ dự án lo vào game mà gặp kinh dị liền thì kén người, nên dời ra sau. Mở đầu bây giờ là *Hầm Nhập Môn* (`ham-nhap-mon.md`). Vì vậy lúc truyện này bắt đầu, hai anh em **đã là người của Hội**: cổng về bên kia mở, Cô Mận cho nghỉ về làm giỗ, trễ mấy ngày; súng để lại Hội nên lên xe là tay không. Trong Y Viện tìm được hai cây súng ba làm cho thì có lại chiêu, vì vũ khí nhớ tay người cầm nó trước. Hai cây đó là cặp súng riêng của ba, làm theo cặp súng cũ ba má để lại trong kho của Hầm Nhập Môn. Cuối truyện là về lại Hội, không phải vào Hội.
 
 | Phần | Nơi | Mã | Nhà (phòng) |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ Trên xe chưa ai quen ai nên ô tên của người lạ nào cũng là “Hà
 - **Vì sao không ngồi yên ở sảnh tới sáng.** Đèn tắt lâu thì nó vào tới sảnh. Hai anh em có súng nên đi bật lại đèn.
 - **Vì sao tới đây mới có súng.** Đi tàu về quê giỗ thì không ai đem súng. Hai cây trong tủ đồ gửi ở quầy tiếp nhận là của ba má gửi lại, thẻ ghi “Người trực đêm giữ”. Người chơi tự tìm ra, sớm thì lúc đang coi quanh sảnh, trễ thì lúc cửa sảnh đang bị đẩy.
 - **Vì sao tới bến thì phải nộp súng.** Luật của bến: không ai được cầm vũ khí. Cô Ký Lục giữ hai cây ở quầy, trả lại lúc sương tràn vào bến, tan sương thì phải cất đi. Cô Mận đem về Hội trước, nên hai anh em bước qua cổng cũng bằng tay không.
-- **Vì sao tìm được súng thì có chiêu liền.** Vũ khí nhớ tay của người cầm nó trước. Ai có tên trong sổ mà cầm vũ khí lên thì tay chân tự làm theo. Người cầm trước hai cây này là ba. Lần đầu Hiệp Sĩ Khiên cầm khiên, cái khiên kéo té luôn.
+- **Vì sao tìm được súng thì có chiêu liền.** Vũ khí nhớ tay của người cầm nó trước. Ai cầm vũ khí để lại ở bên này lên thì tay chân tự làm theo. Người cầm trước hai cây này là ba. Lần đầu Hiệp Sĩ Khiên cầm khiên, cái khiên kéo té luôn.
 - **Vì sao phải lo giường 09.** Phiếu gửi đồ ghi: “Nhận ở phòng bệnh lớn, lúc không còn ai gọi.” Giường 09 gọi suốt chín đêm.
 - **Vì sao Hội chọn họ.** Phiếu “Giường số 09, có đứa nhỏ kêu” nằm trên bàn Cô Mận chín đêm (Chị Đắp Mền nhờ ghi), chưa ai nhận. Hai người chưa biết Hội là gì đã làm xong việc đó.
 - **Vì sao Cô Mận có mặt ở bến.** Hết mực ba ngày, không ghi được ai ra ai vào nên phải đóng cổng. Nghe có người trả lời ngọn đèn thứ sáu, cô mở cổng ra coi.
