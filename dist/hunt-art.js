@@ -240,7 +240,7 @@ Object.assign(P, {
     if (target) lamp(target.x, target.y, 400, 1);
     this.blastLight(lamp);
     for (const p of s.players) if (p.alive && p.team === 'hero' && p !== target) lamp(p.x, p.y, 230, .85);
-    if (h.camp) lamp(h.camp.x + 12, h.camp.y - 70, 340, 1); this.trekLamps?.(s, lamp, t); if (s.dg.stairs) lamp(s.dg.stairs.x, s.dg.stairs.y - 50, 260, 1);
+    if (h.camp) { lamp(h.camp.x + 12, h.camp.y - 70, 340, 1); this.lampAdd?.(h.camp.x + 12, h.camp.y - 34, 340, 1); } this.trekLamps?.(s, lamp, t); if (s.dg.stairs) lamp(s.dg.stairs.x, s.dg.stairs.y - 50, 260, 1);
     c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
   },
 

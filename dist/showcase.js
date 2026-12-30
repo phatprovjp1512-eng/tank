@@ -64,6 +64,7 @@
         }
       }
       cx.putImageData(data, 0, 0);
+      cv.rim = rgb;   // lamp-art.js lights the figure and leaves this line as it is
       rimCache[key] = cv;
       return cv;
     } catch {

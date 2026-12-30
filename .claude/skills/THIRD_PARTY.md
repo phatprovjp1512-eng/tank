@@ -1,6 +1,6 @@
 # Skill làm game của Tank Rush
 
-Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Ba mươi bốn skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
+Các skill trong thư mục này được Claude Code tự nạp khi làm việc trong repo. Ba mươi lăm skill `tank-rush-*` viết riêng cho game này: chúng nói game đang làm thế nào, luật phải giữ, và skill ngoài nào dùng cho việc gì. Luôn đọc skill `tank-rush-*` trước.
 
 | Việc | Bắt đầu từ | Skill ngoài đi kèm |
 | --- | --- | --- |
@@ -22,7 +22,8 @@ Các skill trong thư mục này được Claude Code tự nạp khi làm việc
 | Trùm, đầu lĩnh, quái lớn: thiết kế, nặn khối, 12 tư thế | `tank-rush-sculpt` | `creature-design`, `character-sculpting`, `sdf-modeling`, `procedural-creatures`, `sprite-finish`, `painting-in-code`, `enemy-design`, `character-design`, `animation-principles` |
 | Người phụ, nhà, tháp, đồ vật cho có chất liệu, không "nhựa" | `tank-rush-material` | `object-dossiers`, `material-studies`, `drawing-craft`, `pixel-craft`, `character-design` |
 | Cảnh: nền, tường, nước, bụi, màu | `tank-rush-graphics` | `pixelcore`, `game-art-direction`, `color-expert`, `gamedev-craft-visual-readability`, `visual-legibility`, `directing-game-visuals`, `game-visuals`, `shader-2d` |
-| Hiệu ứng, ánh sáng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
+| Đèn, bóng đổ, soi nước, nền ướt, phòng sáng lên khi thắp đèn | `tank-rush-light` | `wet-pixels`, `sprite-stacking`, `pixelcore`, `face-lighting`, `material-studies` |
+| Hiệu ứng, lớp, thời tiết, nhịp hoạt hình | `tank-rush-visual-depth` | `vfx-realtime`, `pixel-game`, `pixel-game-shaders`, `animated-pixel-backgrounds`, `animation-principles`, `pixelfx`, `spritefx`, `shader-2d` |
 | Nét riêng, cơ chế lõi mới, game thấy giống game khác | `tank-rush-identity` | `game-seed-expansion`, `game-design-brainstorming`, `game-loop-design`, `game-design-stress-test`, `team-combat-paradigms`, `prototype-fast`, `game-pitch-document`, `eval-driven-game-development`, `adhd` |
 | Chiều sâu lối chơi: phần thưởng, thứ giữ lại sau lượt | `tank-rush-depth` | `design-depth`, `roguelike-game-designer`, `reward-moments`, `exploring-game-design-space`, `stress-testing-game-concepts`, `implementing-gameplay-invariants`, `rpg-systems`, `save-systems` |
 | Viết code cho tướng, bot | `tank-rush-hero-kit` | `game-ai`, `gamedev-craft-encounters` |
@@ -507,6 +508,22 @@ Hai skill `dread-playbook`, `face-lighting` lấy về cùng ngày, sau khi ch�
 | okou-ai/okou-skills, thedaomarketer/Eternal-Skills, baxatron-git/claude-game-design-suite, sonday205/ytb-book, nguyenduckhiem1002-dot/whimsical-storybook-style-motion-kit | Không có giấy phép |
 | Zeejay0/gathered-scenes-zine-skill | Giấy phép không rõ |
 | nullurl/zine, Nannakaroliina/novelsmith | Muốn xem mà phiên này không được mở; không lấy gì từ đó |
+
+## Đợt 30/12/2026: ánh sáng và vật xoay được
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép | Đã sửa |
+| --- | --- | --- | --- | --- | --- |
+| `wet-pixels` | github.com/DeadInternetStudios/wet-pixels (`skills/pixel`, `docs/light.md`, `docs/weather.md`) | MIT (`LICENSE`) | `43d41088d260` | Hai tài liệu trong `references/` chép nguyên | SKILL.md rút gọn thành phương pháp. Bỏ bộ dựng hình, vì cần Godot 4.8 và card đồ hoạ. Phim và ảnh của họ không nằm trong giấy phép MIT nên không lấy |
+| `sprite-stacking` | github.com/danielwh2/ply2d (`skills/sprite-stacking`) | MIT (`LICENSE`) | `ff25a4222660` | Cách vẽ bốn mặt, vòng lặp vẽ, các con số, danh sách kiểm | Bỏ công cụ cắt lát, bộ xương, phần dùng máy tạo ảnh, phần cho Godot, Unity, Phaser |
+
+Hai kho được dò lệnh chèn ẩn bằng công cụ riêng: không có. Chưa chạy mã nào của họ. Mã ánh sáng trong `dist/lamp-art.js` viết mới cho Canvas 2D.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| seraseraqqq/vfxsmith-skill (MIT, `50c9cedaf597`) | Hai skill vẽ cảnh cần máy tạo ảnh trả phí; skill hiệu ứng cùng gốc với `pixelfx` đã có |
+| danieljan-design/noxe-pixel-engine (MIT, `d619d856398b`) | Bộ dựng cảnh 3D ra pixel bằng WebGL, không có skill; game vẽ bằng Canvas 2D |
 
 ## Đã kiểm tra trước khi chép (đợt đầu)
 

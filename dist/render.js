@@ -268,7 +268,7 @@ class Arena {
       if(ch==='w'&&!this.theme.sea)this.waterCells.push(cx+cy*this.cols);
       if(ch==='b')this.bushCells.push(cx+cy*this.cols);
     }
-    if(this.mode!=='camp')this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,helper:true});
+    if(this.mode!=='camp')this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,dry:state.plan?.spikes,helper:true});
     this.torches=this.mode==='camp'?[]:this.scenery.torches;
     this.areaName='';this.banner=null;
     if(state.plan){this.dungeonStart(state);return;}  // its map is drawn from the rooms (dungeon-art.js)

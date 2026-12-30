@@ -19,7 +19,7 @@ const canvas = (w, h, paint) => {
   return el;
 };
 const made = new Map(); (globalThis.Repaint ??= []).push(() => made.clear());
-const once = (key, make) => { let v = made.get(key); if (!v) made.set(key, v = make()); return v; };
+const once = (key, make) => { let v = made.get(key); if (!v) { made.set(key, v = make()); if (v instanceof HTMLCanvasElement) v.still = true; } return v; };   // still: never painted again (lamp-art.js)
 
 const WOOD = ['#b7874f', '#6b4428', '#dcb277'];
 // Bits that fly off a monster when it is hit or falls.
@@ -419,6 +419,12 @@ Object.assign(Arena.prototype, {
     for (const g of s.shop) if (inView(g.x, g.y, 100)) list.push([g.y + 14, () => Dungeon.GOODS[g.id].event ? this.dungeonStand(g, dg, t) : this.dungeonGood(g, dg, t)]);
     const stalls = s.shop.filter(g => !Dungeon.GOODS[g.id].event);
     if (stalls.length > 2) { const at = {x: (stalls[1].x + stalls[2].x) / 2, y: stalls[1].y}; if (inView(at.x, at.y, 160)) list.push([at.y - 82, () => this.dungeonKeeper(at, s, t)]); }
+    // Friends close together: their names go one under the other instead of over each other.
+    const names = [], under = p => {
+      const x = Math.round(p.x), w = p.name.length * 2.9; let y = Math.round(p.y) + 31;
+      for (let n = 0; n < 4 && names.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 10); n++) y += 10;
+      names.push({x, y, w}); return y;
+    };
     s.players.forEach((p, i) => {
       const isBossMob = p.tankId === 'mob' && MOBS[p.kind]?.big === 2;
       if (p.away || this.abed?.has(i) || !inView(p.x, p.y, isBossMob ? 290 : 150)) return;   // abed: whoever lies in a bed is drawn with it (flight-art.js)
@@ -426,7 +432,7 @@ Object.assign(Arena.prototype, {
       if (!p.alive) { list.push([p.y + 10, () => this.dungeonFallen(p, i, me, t)]); return; }
       list.push([p.y + 17, () => {
         this.tank(p, i, i === me, s.phase === 'countdown', t, dt);
-        if (i !== me && s.phase !== 'countdown') this.outlined(p.name, Math.round(p.x), Math.round(p.y) + 31, '#a9f0ff', 9);
+        if (i !== me && s.phase !== 'countdown') this.outlined(p.name, Math.round(p.x), under(p), '#a9f0ff', 9);
         if (!p.air && this.waterCells.length && this.landAt(Math.floor(p.x / T), Math.floor(p.y / T)) === 'w') this.wade(p, t);
       }]);
     });

@@ -68,6 +68,15 @@ const WALL={
   guongda: ramp('120f26 1f1a40 332c60 4c4486 6c64ac 978fd2 d2ccf4')
 };
 // rock and block: the walls of the dungeon, painted by `rock` and `block`.
+// Closed rooms under the ground are lit by lamps (lampLight). amb: what is left where no lamp reaches,
+// torch: the colour of a flame, wet: in how many rooms of ten water stands on the floor.
+const GLOW={
+  dungeon:{amb:[.80,.82,.94],torch:[1,.57,.18],wet:6,sky:[.92,1,.97]},
+  cave:{amb:[1.0,.96,1.14],torch:[1,.58,.24],wet:5,sky:[.74,1,.92]},
+  tomb:{amb:[.84,.79,.92],torch:[1,.68,.28],wet:0,sky:[1,.84,.50]}
+};
+const CYAN=[.22,.86,1], VIOLET=[.78,.50,1];
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const MATS=Object.keys(WALL).concat('hedge','rock','block');
 const HIGH=38, WALL_R=8, LIFT=12;   // height of the dungeon's walls, half their thickness, height of a block
 const LEAFY=new Set(['hedge']), ROCKY=new Set(['cave']);
@@ -291,11 +300,22 @@ const toCanvas=(px,w,h)=>{
   return canvas;
 };
 
+// What mirrors in a square: a canvas that knows, 8 px by 8 px, where it has something in it.
+const pond=(px,w,h)=>{
+  const canvas=toCanvas(px,w,h), some=new Uint8Array(256);
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(px[i])some[(x>>3)+(y>>3)*16]=1;
+  canvas.near=(x,y,bw,bh)=>{
+    for(let b=Math.max(0,y>>3);b<=Math.min(15,y+bh>>3);b++)for(let a=Math.max(0,x>>3);a<=Math.min(15,x+bw>>3);a++)if(some[a+b*16])return true;
+    return false;
+  };
+  return canvas;
+};
+
 class Map2D{
   // land(x, y): the terrain letter of a cell ('' off the map; bushes as 'b').
-  constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,rooms,helper}){
+  constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,rooms,dry,helper}){
     dress(theme.open);flats(theme.open);
-    Object.assign(this,{cols,rows,theme,mode,seed,stairs,rooms});   // rooms: the dungeon's, see Dungeon.map
+    Object.assign(this,{cols,rows,theme,mode,seed,stairs,rooms,dry:dry||[]});   // rooms: the dungeon's, see Dungeon.map; dry: its cells with spikes
     this.w=cols*T;this.h=rows*T;
     this.under=new Uint8Array(cols*rows);  // ground letter, a bush as the ground below it
     this.bushy=new Uint8Array(cols*rows);
@@ -310,6 +330,7 @@ class Map2D{
     this.torches=rooms&&!theme.open&&!theme.bare?this.placeTorches():[];
     this.store=new Map();this.bushArt=new Map();
     textures();
+    this.lamps=this.torches.length&&GLOW[theme.border]?this.placeLamps():null;
     if(helper)this.hire(land);
   }
 
@@ -354,6 +375,37 @@ class Map2D{
     }
     return out.slice(0,90);
   }
+  // Everything that gives light: the torches, bowls of fire on the stone blocks (in the cave
+  // mushrooms that glow), crystals at the foot of the cave's walls. The arena draws the bowls and
+  // lights the figures by the same list (lamp-art.js).
+  placeLamps(){
+    const mat=this.theme.border, g=GLOW[mat], cave=mat==='cave', home=(x,y)=>this.rooms.findIndex(r=>x>=r.x0*T-8&&x<=(r.x1+1)*T+8&&y>=r.y0*T-40&&y<=(r.y1+1)*T+8);
+    const out=this.torches.map(q=>({x:q.x,y:q.y,foot:q.y+22,r:cave?270:mat==='tomb'?300:330,p:cave?.9:mat==='tomb'?.95:1.15,c:g.torch,k:'duoc',room:home(q.x,q.y+24)}));
+    const own=(x,y,seed)=>cave?(hash(x,y,seed)<.62?CYAN:VIOLET):g.torch;
+    for(const p of this.pieces){
+      const pick=hash(p.x,p.y,this.seed+61), long=p.w>70||p.h>70;
+      if(p.name!=='block'&&p.name!=='cave'||pick>(cave?.85:long?.8:.7))continue;
+      // On a long one the lamp stands near one end, on a small one in the middle.
+      const end=hash(p.x,p.y,this.seed+64)<.5, x=p.w>70?(end?p.x+27:p.x+p.w-27):p.x+p.w/2, top=p.y-LIFT, deep=p.h-(cave?0:6), y=p.h>70?(end?top+24:top+deep-24):top+deep/2-(cave?4:2);
+      out.push({x:Math.round(x),y:Math.round(y)-12,foot:Math.round(y)+LIFT,r:cave?270:mat==='tomb'?235:300,p:cave?1.1:mat==='tomb'?.9:1.2,c:own(p.x,p.y,this.seed+62),k:cave?'nam':'chao',room:home(x,p.y+p.h/2),own:p});
+    }
+    for(const [n,r] of this.rooms.entries()){
+      const w=r.x1-r.x0+1,h=r.y1-r.y0+1, foot=r.y0*T+WALL_R;
+      // Torches on the walls at the sides, two or three to a side, not by a doorway.
+      if(r.k!=='shop')for(const left of [true,false])for(let k=1,m=Math.max(2,Math.round(h/4));k<m+1;k++){
+        const y=Math.round((r.y0+h*(k-.35)/m)*T), x=left?r.x0*T+WALL_R:(r.x1+1)*T-WALL_R, o=left?-26:26;
+        if([-44,-20,0,20,44].some(v=>!this.rockAt(x+o,y+v)))continue;
+        out.push({x:x+(left?7:-7),y:y-16,foot:y+6,r:cave?240:mat==='tomb'?235:290,p:cave?1:mat==='tomb'?.85:1.1,c:cave?own(x,y,this.seed+65):g.torch,k:cave?'moc':'vach',flip:!left,room:n});
+      }
+      if(cave)for(let k=1,m=Math.max(2,Math.round(w/5));k<m;k++){
+        const x=Math.round((r.x0+k*w/m)*T), blue=r.d>=0?r.d===2:hash(k,n,this.seed+31)<.5;
+        if(!this.open(x,foot-T,36)&&(r.d<0||r.d===0||r.d===2))out.push({x,y:foot-10,foot,r:210,p:.95,c:blue?CYAN:VIOLET,k:'chan',room:n});
+      }
+      // A hole in the ceiling: day falls through it onto the middle of the room.
+      if(r.k==='fight'||r.k==='elite'||r.k==='boss'||r.k==='start'||r.k==='trial')out.push({x:Math.round((r.x0+w/2)*T),y:(r.y0+h/2)*T|0,foot:(r.y0+h/2)*T|0,r:r.k==='boss'?430:330,p:.5,c:g.sky,k:'gieng',room:n,half:r.k==='boss'?150:112});
+    }
+    return out;
+  }
   // Whether there is floor at the height y anywhere from x-pad to x+pad.
   open(x,y,pad=0){
     const row=Math.floor(y/T)*this.cols;
@@ -366,11 +418,11 @@ class Map2D{
   // A worker paints squares and bushes ahead of the camera, off the main thread. Without one (the
   // page may forbid it) `ahead` does the same work here in small steps.
   hire(land){
-    const {cols,rows,mode,seed,stairs,rooms,pieces}=this, {ground,bush,border,road,open}=this.theme;
+    const {cols,rows,mode,seed,stairs,rooms,pieces,dry}=this, {ground,bush,border,road,open}=this.theme;
     let cells='';for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells+=land(x,y)||'o';
     try{
       if(!Map2D.worker&&Map2D.worker!==null){
-        const code='const Scenery=('+makeScenery+')();let map=null,id=0;onmessage=({data:q})=>{if(q.map){id=q.id;map=new Scenery.Map({...q.map,land:(x,y)=>q.map.cells[x+y*q.map.cols]||""});return}if(q.id!==id)return;const r=q.bush?map.leaves(q.x,q.y):map.pixels(q.x,q.y);postMessage({id,bush:q.bush,x:q.x,y:q.y,r},[r.px.buffer,...(r.water||[]).map(w=>w.buffer)])};';
+        const code='const Scenery=('+makeScenery+')();let map=null,id=0;onmessage=({data:q})=>{if(q.map){id=q.id;map=new Scenery.Map({...q.map,land:(x,y)=>q.map.cells[x+y*q.map.cols]||""});return}if(q.id!==id)return;const r=q.bush?map.leaves(q.x,q.y):map.pixels(q.x,q.y);postMessage({id,bush:q.bush,x:q.x,y:q.y,r},[r.px.buffer,...(r.water||[]).map(w=>w.buffer),...(r.mirror?[r.mirror.buffer]:[])])};';
         Map2D.worker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
         Map2D.worker.onerror=()=>{Map2D.worker=null};
         Map2D.worker.onmessage=({data})=>{if(Map2D.live?.id===data.id)Map2D.live.receive(data)};
@@ -378,7 +430,7 @@ class Map2D{
       if(!Map2D.worker)return;
       this.id=Map2D.count=(Map2D.count||0)+1;this.asked=new Set();
       Map2D.live=this;
-      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road,open,bare:this.theme.bare}}});
+      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,dry,theme:{ground,bush,border,road,open,bare:this.theme.bare}}});
     }catch{Map2D.worker=null}
   }
   receive({bush,x,y,r}){
@@ -396,7 +448,8 @@ class Map2D{
 
   // Every picture is gone (render.js: keepPictures): what is in view is painted at once, the rest as it comes.
   forget(){this.store.clear();this.bushArt.clear();this.spare=this.job=null;this.shown=false}
-  // One CHUNK px square: {canvas, water: [canvas...] or null}, painted now if it has to be.
+  // One CHUNK px square: {canvas, water: [canvas...] or null, mirror: a canvas that is solid where the
+  // floor gives a picture back, or null}, painted now if it has to be.
   chunk(kx,ky){
     const key=kx+ky*4096;
     let made=this.store.get(key);
@@ -407,7 +460,7 @@ class Map2D{
     for(let r=work.next();;r=work.next())if(r.done)return this.keep(key,this.canvases(r.value));
   }
   pixels(kx,ky){const work=this.paint(kx,ky);for(let r=work.next();;r=work.next())if(r.done)return r.value}
-  canvases({w,h,px,water}){return {canvas:toCanvas(px,w,h),water:water&&water.map(f=>toCanvas(f,w,h))}}
+  canvases({w,h,px,water,mirror}){return {canvas:toCanvas(px,w,h),water:water&&water.map(f=>toCanvas(f,w,h)),mirror:mirror&&pond(mirror,w,h)}}
   keep(key,made){
     this.store.set(key,made);
     while(this.store.size>260)this.store.delete(this.store.keys().next().value);
@@ -465,6 +518,7 @@ class Map2D{
       const code=this.under[(x>>6)+(y>>6)*this.cols];
       if(code!==own&&FLAT[code]){c.fillStyle=FLAT[code];c.fillRect(x,y,T,T);}
     }
+    if(this.lamps){c.fillStyle='rgba(18, 12, 44, .3)';c.fillRect(x0,y0,x1-x0,y1-y0);}
   }
 
   // What the ground is at every pixel of the square: natural kinds meet along soft, wavy lines
@@ -1197,11 +1251,171 @@ class Map2D{
     yield;
     this.shadows(x0,y0,kind,pix,wall,bush,near.length||shady);yield;
     this.walls(x0,y0,pix,wall,near);yield;
+    const mirror=this.lamps?this.lampLight(x0,y0,kind,pix,wall):null;if(this.lamps)yield;
     // Cut the middle out.
     const w=Math.min(CHUNK,this.w-kx*CHUNK),h=Math.min(CHUNK,this.h-ky*CHUNK);
     const px=new Uint32Array(w*h);
     for(let y=0;y<h;y++)px.set(pix.subarray(PAD+(y+PAD)*SIDE,PAD+(y+PAD)*SIDE+w),y*w);
-    return {w,h,px,water:this.waves(x0,y0,w,h,kind,deep,wall)};
+    return {w,h,px,water:this.waves(x0,y0,w,h,kind,deep,wall),mirror:mirror&&this.cut(mirror,w,h)};
+  }
+
+  cut(all,w,h){
+    const px=new Uint32Array(w*h);let some=false;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(all[PAD+x+(y+PAD)*SIDE]){px[x+y*w]=0xff000000;some=true}
+    return some?px:null;
+  }
+
+  // Water that stands on the floor of a room: 1 water, 2 wet stone round it. Round shapes that keep
+  // clear of walls, blocks, spikes and other kinds of floor.
+  puddles(x0,y0,kind,wall){
+    const wet=this.wetMask??=new Uint8Array(SIDE*SIDE), g=GLOW[this.theme.border], {n16b,n32b}=tex;
+    wet.fill(0);let some=false;
+    for(const [n,r] of this.rooms.entries()){
+      const ax=r.x0*T,bx=(r.x1+1)*T,ay=r.y0*T+WALL_R,by=(r.y1+1)*T;
+      if(ax>=x0+SIDE||bx<=x0||ay>=y0+SIDE||by<=y0||r.k==='boss'||r.k==='shop'||hash(n,5,this.seed+63)*10>=g.wet)continue;
+      const bar=158+hash(n,6,this.seed+63)*20;
+      const lie=this.pieces.filter(p=>p.x<bx&&p.x+p.w>ax&&p.y<by&&p.y+p.h>ay).map(p=>[p.x,p.y-LIFT,p.x+p.w,p.y+p.h]).concat(this.dry.map(([x,y])=>[x*T,y*T,x*T+T,y*T+T]))
+        .filter(q=>q[0]<x0+SIDE+40&&q[2]>x0-40&&q[1]<y0+SIDE+40&&q[3]>y0-40);
+      for(let cy=Math.floor((y0-40)/T);cy*T<y0+SIDE+40;cy++)for(let cx=Math.floor((x0-40)/T);cx*T<x0+SIDE+40;cx++){
+        const c=cx<0||cy<0||cx>=this.cols||cy>=this.rows?0:this.under[cx+cy*this.cols];
+        if(c&&c!==K&&c!==O&&c!==D&&c!==TILE)lie.push([cx*T,cy*T,cx*T+T,cy*T+T]);
+      }
+      for(let y=Math.max(ay,y0)&~1;y<Math.min(by,y0+SIDE);y+=2)for(let x=Math.max(ax,x0)&~1;x<Math.min(bx,x0+SIDE);x+=2){
+        const u=Math.round(x*.34)&M,v=Math.round(y*.68)&M;
+        let f=n32b[u+v*N]*.8+n16b[(x>>1&M)+(y&M)*N]*.2;
+        if(f<bar-12)continue;
+        let d=Math.min(x-ax,bx-x,y-ay,by-y);
+        for(const q of lie)d=Math.min(d,Math.max(q[0]-x,x-q[2],q[1]-y,y-q[3]));
+        if(d<30)f-=(30-Math.max(0,d))*2.6;
+        const what=f>bar?1:f>bar-9?2:0;
+        if(!what)continue;
+        for(let q=0;q<4;q++){const k=x+(q&1)-x0,j=y+(q>>1)-y0,i=k+j*SIDE;if(k<0||j<0||k>=SIDE||j>=SIDE||wall[i])continue;const c=kind[i];if(c===K||c===O||c===D||c===TILE){wet[i]=what;some=true}}
+      }
+    }
+    return some?wet:null;
+  }
+
+  // The light of the lamps on everything painted so far. Each lamp counts in steps with a grain
+  // between them, stones are brighter on the side that looks at it, blocks throw a shadow, and
+  // water shows it again as a broken streak. Returns what mirrors, or null.
+  lampLight(x0,y0,kind,pix,wall){
+    const g=GLOW[this.theme.border], [ra,ga,ba]=g.amb, size=SIDE*SIDE, up=SIDE, rock=MATS.indexOf('rock')+1, front=this.front;
+    const near=this.lamps.filter(l=>l.x+l.r>x0&&l.x-l.r<x0+SIDE&&l.foot+l.r>y0&&l.y-l.r<y0+SIDE);
+    const blocks=this.pieces.filter(p=>p.x<x0+SIDE+110&&p.x+p.w>x0-110&&p.y<y0+SIDE+110&&p.y+p.h>y0-110);
+    const lum=this.lum??=new Float32Array(size), lit=this.lit??=new Float32Array(size), mir=this.mir??=new Uint8Array(size), wet=g.wet?this.puddles(x0,y0,kind,wall):null;
+    mir.fill(0);let shine=false;const cave=this.theme.border==='cave', tint=this.theme.border==='tomb'?0:cave?18:27;
+    const pool=this.theme.border==='dungeon';
+    if(pool)this.pools(x0,y0,kind,pix,wall);
+    for(let i=0;i<size;i++){const c=pix[i];lum[i]=(c&255)*.3+(c>>>8&255)*.59+(c>>>16&255)*.11}
+    const reach=near.map(l=>{const r=this.rooms[l.room];return r?[r.x0*T-20,(r.x1+1)*T+20,r.y0*T-46,(r.y1+1)*T+30]:[-1e9,1e9,-1e9,1e9]});
+    const foot=cave?12:20;
+    // What reaches the 2 x 2 px at (x, y): from the lamps, from the hole above, and where most comes from.
+    // what: 0 floor, 1 front of the high wall, 2 its top, 3 top of a block, 4 front of a block.
+    let ar=0,ag=0,ab=0,sum=0,ux=0,uy=0,day=0,sky=null;
+    const gather=(x,y,what,block,grain)=>{
+      ar=ag=ab=sum=ux=uy=day=0;
+      for(let n=0;n<near.length;n++){
+        const l=near[n], q=reach[n], out=Math.max(q[0]-x,x-q[1],q[2]-y,y-q[3]);
+        if(out>70)continue;
+        const dx=l.x-x;
+        if(l.k==='gieng'){
+          // Panes of day on the floor with the shadow of the bars between them, and a soft pool round it.
+          const u=dx+(l.foot-y)*.32, h=l.half, z=Math.abs(u), e=Math.abs(l.foot-y)*1.3, d=Math.hypot(dx,(l.foot-y)*1.25);
+          if(d<l.r)day=(1-d/l.r)*(1-d/l.r)*.55;
+          if(what!==4){
+            if(cave){const q=Math.hypot(u,e)+(tex.n32[(x&M)+(y&M)*N]-128)*.34+(tex.n16[(x&M)+(y&M)*N]-128)*.12;if(q<h)day+=.46*(q>h-14?.55:1)}
+            else if(z<h&&e<h&&z>=5&&e>=6&&Math.abs(z-h/2)>=4)day+=.42*(z>h-7||e>h-8?.6:1);
+          }
+          day*=l.p;sky=l.c;
+          continue;
+        }
+        const hung=l.k==='duoc'||l.k==='chan';
+        if(hung&&!what&&y<l.foot-2)continue;
+        const dy=(what===1||what===2?l.y:what===3?l.foot-LIFT-8:l.foot+4)-y, d=Math.hypot(dx,what===1?dy:dy*1.18);
+        if(d>=l.r)continue;
+        let v=1-d/l.r;v*=Math.sqrt(v)*l.p;
+        if(out>0)v*=1-out/70;
+        if(what===4&&l.foot<block.y+block.h+6)v*=l.own===block?.3:.2;
+        else if(!what&&d>16){
+          // Low stones: the shadow is as long as the lamp is far, within reason.
+          const L=Math.min(d-8,22+d*.3),vx=dx/d*L,vy=(l.foot-y)/d*L;
+          for(const p of blocks){
+            if(p===l.own)continue;
+            let t0=0,t1=1;
+            if(vx){const a=(p.x-x)/vx,e=(p.x+p.w-x)/vx;if(a<e){if(a>t0)t0=a;if(e<t1)t1=e}else{if(e>t0)t0=e;if(a<t1)t1=a}}else if(x<p.x||x>p.x+p.w)continue;
+            if(t0>t1)continue;
+            if(vy){const a=(p.y+10-y)/vy,e=(p.y+p.h-y)/vy;if(a<e){if(a>t0)t0=a;if(e<t1)t1=e}else{if(e>t0)t0=e;if(a<t1)t1=a}}else if(y<p.y+10||y>p.y+p.h)continue;
+            if(t0<=t1){v*=.22;break}
+          }
+        }
+        v=Math.floor(v*7+grain*.8)/7;
+        if(v<=0)continue;
+        if(cave&&what>2)v*=.62;
+        sum+=v;ar+=v*l.c[0];ag+=v*l.c[1];ab+=v*l.c[2];ux+=v*dx/(d+1);uy+=v*dy/(d+1);
+      }
+      if(sum){
+        // Many lamps together do not burn the stones white.
+        const q=1.25*(1-Math.exp(-sum*.95))/sum;ar*=q;ag*=q;ab*=q;ux/=sum;uy/=sum;
+      }
+    };
+    const glass=near.filter(l=>l.k!=='gieng');
+    for(let J=PAD;J<PAD+CHUNK;J+=2)for(let K=PAD;K<PAD+CHUNK;K+=2){
+      const X=x0+K,Y=y0+J, grain=(BAYER[(Y>>1&3)*4+(X>>1&3)]+.5)/16;
+      let done=-1;
+      for(let z=0;z<4;z++){
+        const k=K+(z&1),j=J+(z>>1),i=k+j*SIDE,x=x0+k,y=y0+j,id=wall[i];
+        let c=pix[i],what=0,block=null;
+        if(!kind[i]&&!id)continue;
+        if(id===rock){if(front[i]<0){if((c&0xffffff)===0x140a0c)continue;what=2}else what=1}
+        else if(id){what=3;for(const p of blocks)if(x>=p.x&&x<p.x+p.w&&y>=p.y-LIFT&&y<p.y+p.h){block=p;if(y>=p.y+p.h-foot)what=4;break}}
+        const w=!id&&wet?wet[i]:0;
+        const sx=lum[k<PAD+CHUNK-1?i+1:i]-lum[k>PAD?i-1:i], sy=lum[j<PAD+CHUNK-1?i+up:i]-lum[j>PAD?i-up:i];   // inside the square only
+        if(w===1){                               // water: the stone below it, darker and bluer
+          const top=wet[i-up*2]!==1,low=wet[i+up*2]!==1;
+          c=top?shaded(c,.66):low&&hash(x>>4,y>>4,89)<.7?mixed(c,168,190,212,.3):mixed(shaded(c,.52),36,62,104,.4);
+          mir[i]=top?0:1;shine=true;
+        }else if(w===2)c=shaded(c,.2);
+        else if(!id&&kind[i]===W_&&kind[i-up*14]===W_){mir[i]=1;shine=true}
+        // Straight down from a lamp over water: its own picture, long and broken.
+        if(mir[i])for(const l of glass){
+          const s=y-l.foot;if(s<=0||s>=230||Math.abs(l.x-x)>18)continue;
+          const wob=Math.round(Math.sin(y*.42+l.x)*2.4+Math.sin(y*.17)*2), half=5+s*.035, a=Math.abs(l.x-x+wob);
+          if(a<half&&hash(y>>1,l.x|0,91)>.2){const v=Math.ceil((1-s/230)*(1-a/half*.7)*4)/4*l.p*.85;c=mixed(c,Math.min(255,l.c[0]*265),Math.min(255,l.c[1]*285),Math.min(255,l.c[2]*330),Math.min(.9,v))}
+        }
+        if(done!==what){gather(X,Y,what,block,grain);done=what}
+        let r=ra,gr=ga,b=ba,tr=0,tg=0,tb=0;
+        if(sum){
+          // Brighter on the side that looks at the lamp. Some of the lamp's own colour stays on a stone
+          // that is blue: a flame makes it warm, not grey.
+          const v=Math.max(.55,Math.min(1.6,1-(sx*ux+sy*uy)*.016));
+          tr=ar*v;tg=ag*v;tb=ab*v;r+=tr*1.12;gr+=tg*1.12;b+=tb*1.12;
+        }
+        if(day){
+          let v=Math.floor(day*(w===1?3.4:2)*9+grain*.8)/9;
+          if(v>0){if(!id)v*=Math.max(.7,Math.min(1.4,1+(sx+sy)*-.006));r+=v*sky[0];gr+=v*sky[1];b+=v*sky[2]}
+        }
+        lit[i]=(r+gr+b)/3;
+        pix[i]=pack(Math.min(255,(c&255)*Math.min(r,1.9)+tr*tint)|0,Math.min(255,(c>>>8&255)*Math.min(gr,1.9)+tg*tint)|0,Math.min(255,(c>>>16&255)*Math.min(b,1.9)+tb*tint)|0);
+      }
+    }
+    return shine?mir:null;
+  }
+  // A pool in a stone floor: a kerb round it, and its wall going down on the far side.
+  pools(x0,y0,kind,pix,wall){
+    const r=RAMP.stone, at=(k,j)=>k<0||j<0||k>=SIDE||j>=SIDE?W_:kind[k+j*SIDE];
+    for(let j=PAD;j<PAD+CHUNK;j++)for(let k=PAD;k<PAD+CHUNK;k++){
+      const i=k+j*SIDE;
+      if(kind[i]!==W_||wall[i])continue;
+      let n=0,w=0,e=0,s=0;
+      while(n<17&&at(k,j-n-1)===W_)n++;
+      while(w<7&&at(k-w-1,j)===W_)w++;
+      while(e<7&&at(k+e+1,j)===W_)e++;
+      while(s<7&&at(k,j+s+1)===W_)s++;
+      const x=x0+k,y=y0+j,d=Math.min(n,w,e,s);
+      if(d<5){const q=(n<5||s<5?x:y)%22;pix[i]=r[d===0?1:q===0?1:d===1||q===1?6:d===4?2:hash(Math.floor((n<5||s<5?x:y)/22),n<5?1:2,81)>.6?4:5];}
+      else if(n<17&&w>=5&&e>=5){const v=n-5,q=(x+(v>5?11:0))%22;pix[i]=v>10?pack(16,34,66):r[v===5||q===0?0:v<2?1:2];}
+      else if(w===5||e===5)pix[i]=shaded(pix[i],.4);
+    }
   }
 
   // Dark litter under the bushes; on a steel deck, a planter with soil.
@@ -1253,9 +1467,29 @@ class Map2D{
           out[x+y*w]=phase===f?glint:soft;
         }
       }
+      if(this.lamps)this.glints(out,w,h,x0,y0,f);
       frames.push(out);
     }
     return frames;
+  }
+
+  // Foam and glints of a pool in the rooms: as bright as the light there, and under a lamp they are its fire.
+  glints(out,w,h,x0,y0,f){
+    const lit=this.lit, mir=this.mir;
+    for(let y=0,o=0;y<h;y++)for(let x=0;x<w;x++,o++){
+      const i=PAD+x+(PAD+y)*SIDE, c=out[o];
+      if(!mir[i]){out[o]=0;continue}
+      if(c){const v=Math.min(1.1,lit[i]*.8);out[o]=pack((c&255)*v|0,(c>>>8&255)*v|0,(c>>>16&255)*v|0,c>>>24)}
+    }
+    for(const l of this.lamps){
+      if(l.k==='gieng'||l.x<x0-30||l.x>x0+SIDE+30||l.foot>y0+SIDE||l.foot+230<y0)continue;
+      for(let y=0;y<h;y++){
+        const Y=y+y0+PAD,s=Y-l.foot;
+        if(s<4||s>230||hash(Y>>1,f,l.x|0)>.34)continue;
+        const long=3+(hash(Y>>1,f+7,l.x|0)*7|0),x=Math.round(l.x-x0-PAD+(hash(Y>>1,f+3,l.x|0)-.5)*(10+s*.08));
+        for(let q=0;q<long;q++){const u=x+q;if(u>=0&&u<w&&mir[PAD+u+(PAD+y)*SIDE])out[u+y*w]=pack(Math.min(255,90+l.c[0]*165),Math.min(255,90+l.c[1]*165),Math.min(255,90+l.c[2]*165),200*(1-s/260)|0)}
+      }
+    }
   }
 
   // Thám Hiểm: the stairs the heroes came down.

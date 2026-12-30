@@ -497,6 +497,7 @@ Object.assign(Arena.prototype, {
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) lamps.push([x, y, 130, .55]);
     const {pick} = this.inn, face = C.JOBS[pick?.on], dim = this.spotOn = clamp((this.spotOn || 0) + (face ? 1 : -1) * (this.lastDt || 0) * 4, 0, 1);
     for (const l of lamps) l[3] *= 1 - .55 * dim;
+    for (const [x, y, r, a] of lamps) this.lampAdd?.(x, y, r, a);   // for the people who stand near them (lamp-art.js)
     if (face) lamps.push([face.x, face.y - 26, 130, 1]);
     else if (target && !pick) lamps.push([target.x, target.y, 150, .5]);
     const place = (x, y, r) => [(x - camX) * Z * k, (y - camY) * Z * k, r * Z * k];

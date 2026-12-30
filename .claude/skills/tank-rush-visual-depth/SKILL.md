@@ -22,6 +22,7 @@ Nền đất, tường, cây, bảng màu: `tank-rush-graphics`. Nhân vật và
 | Sóng xung kích bẻ hình, quầng sáng, sương động | `pixel-game-shaders` (cần WebGL2, xem mục 5) |
 | Nhân vật chìm vào nền, mọi thứ cùng gào lên | `visual-legibility`, `directing-game-visuals` |
 | Soát khung hình lúc đông | `auditing-game-screen-readability` |
+| Đèn, bóng đổ, soi nước, phòng ấm lên khi thắp đèn | `tank-rush-light`, rồi `wet-pixels` |
 
 ## 2. Công cụ: soi từng khung hình
 
@@ -66,7 +67,7 @@ Thứ tự trong `Arena.draw`: nền → bóng mây → cổng, căn cứ → v�
 - **Chém, vệt, sét, vòng ngắm**: `dist/skill-art.js`. `cut` (lưỡi chém: đuôi mảnh, đầu dày, tóc gió rời ra sau), `trail` (vệt theo cung), `streak` (vệt thẳng), `bolt` (sét gãy khúc), `dial` (chỗ sắp có thứ rơi xuống), `glint` (tia sáng ở mũi). Bảng màu `TONES`: mỗi vũ khí một màu. `cut` giữ sẵn tối đa 260 ảnh theo 32 hướng × 10 nhịp, nên gọi mỗi khung được.
 - **Nền phòng đặc biệt**: `dist/room-art.js`.
 - **Hạt**: `this.particles.push({x, y, vx, vy, ttl, color, size})`, vẽ trong `drawParticles`. Thêm được `g` (rơi), `drag` (cản gió), `ramp` + `life` (đổi màu theo tuổi), `tail` (vệt dài bao nhiêu giây).
-- **Ánh sáng Hầm Ngục**: tấm tối 240 × 144 bị khoét lỗ ở phòng đang đứng và quanh anh hùng. Chỉ có sáng và tối, không có màu. Đuốc có quầng cam riêng vẽ thẳng lên cảnh (`drawTorches`); vụ nổ rọi sáng chỗ tối (`blastLight`) và hắt một quầng màu lên nền; đạn thì chưa.
+- **Ánh sáng**: đèn rọi lên nền, người, bóng, nước ở `dist/lamp-art.js` và `lampLight()` trong `dist/scenery.js`, xem `tank-rush-light`. Trên cùng vẫn là tấm tối 240 × 144 bị khoét lỗ ở phòng đang đứng và quanh anh hùng; đuốc có quầng cam riêng (`drawTorches`); vụ nổ rọi sáng chỗ tối (`blastLight`) và hắt một quầng màu lên nền; đạn thì chưa.
 - Quái trúng đòn chớp trắng 0,09 giây (`tr.flash`).
 
 ## 4. Lỗi đã soi ra (22/12/2026)
@@ -76,9 +77,8 @@ Thứ tự trong `Arena.draw`: nền → bóng mây → cổng, căn cứ → v�
 Xếp theo mức đáng sửa. Hỏi người dùng trước khi làm cả loạt.
 
 1. Quái nhỏ chết tan thành cụm khói đúng màu, nhưng chưa có khung ngã.
-2. Tấm tối của Hầm Ngục chỉ một màu tím than, nên hang nấm, ngục đá và lăng mộ có cùng một không khí; nấm và pha lê không toả sáng.
-3. Bụi cỏ đứng im khi có người chạy qua.
-4. Khiên của Hiệp Sĩ và vòng gọi rối của Rối Sư còn dùng nét cong mịn; phần còn lại của tám tướng đã theo kiểu pixel (`skill-art.js`).
+2. Bụi cỏ đứng im khi có người chạy qua.
+3. Khiên của Hiệp Sĩ và vòng gọi rối của Rối Sư còn dùng nét cong mịn; phần còn lại của tám tướng đã theo kiểu pixel (`skill-art.js`).
 
 Làm mốc để so: `slam` của Lao Thủ (vòng dẹt theo mặt đất, vết nứt ở lại sau khi bụi tan) và nhát chém của Song Kiếm là hai hiệu ứng tốt nhất hiện có.
 

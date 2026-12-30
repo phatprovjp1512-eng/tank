@@ -575,6 +575,7 @@ node tests/audit.cjs
 node tests/scenery.cjs
 node tests/blast.cjs
 node tests/fx.cjs
+node tests/lamps.cjs
 node tests/browser-smoke.cjs
 node tests/rooms.cjs
 node tests/match.cjs
@@ -597,6 +598,7 @@ node bundle.cjs Tank-Rush.html
 | `node tests/scenery.cjs` | Hoạ sĩ nền chạy không cần trình duyệt, đúng như trong Worker: mọi chủ đề và sân vẽ kín từng điểm ảnh, vẽ theo thứ tự nào cũng ra một hình, bụi che đủ ô của nó. Khoảng 14 giây. |
 | `node tests/blast.cjs` | Vụ nổ, bụi và tia trúng đòn chạy không cần trình duyệt: mọi kiểu và màu đều chạy tới hết, không để lại gì, không văng quá tầm sát thương, khói không che người quá nửa giây. |
 | `node tests/fx.cjs` | Sáu hiệu ứng phát từ hình: hình đúng cỡ, không cắt lố ra ngoài, cái nào cũng tự hết, khói quái gục xuống dưới chân mọi người trước nửa chừng, đạn dội đúng phía của tường, rương chỉ mở một lần |
+| `node tests/lamps.cjs` | Ánh sáng: họa sĩ nền mới tinh mà gặp tầng nào trước cũng có đèn, đèn đứng đúng phòng, không rọi xuyên tường, người sáng ở phía có đèn, viền vàng của người chơi giữ nguyên màu, máy chậm thì bớt đèn từng phần, máy nhanh không bao giờ mất, lửa làm ấm đá mà không cháy sáng |
 | `node tests/audit.cjs` | Soak test: chạy trọn trận mọi chế độ với đủ 8 tướng do bot chơi (đội hình giống trong game). Báo lỗi nếu một khung hình chủ phòng gửi đi bị máy khách từ chối (`validFrame` trong `dist/network.js`, máy khách sẽ đứng hình), nếu khung đầy đủ (kèm bản đồ) quá 1 MB, nếu có giá trị NaN, hoặc có người kẹt trong tường hay ra ngoài bản đồ. Chạy Bo chạy đúng như trong game: đảo lớn, 20 người, sảnh chờ và máy bay (khung đầy đủ khoảng 60 KB). Chạy khoảng 5 giây; `N=10 NR=4` để chạy nhiều trận hơn, `VERBOSE=1` để in từng trận. |
 | `node tests/browser-smoke.cjs` | Mở bản một tệp `releases/Tank-Rush.html` trong Chromium không giao diện (cần Playwright, không có thì bỏ qua): chơi thử 5 chế độ, từng tướng ở sân tập, và Bắn Nhanh trên điện thoại cảm ứng. Xoá trắng mọi hình đã vẽ sẵn (như khi card đồ hoạ khởi động lại) rồi đòi game tự vẽ lại. Báo lỗi nếu trang có lỗi hay cảnh báo trong console. Chạy sau bước bundle. |
 | `node tests/train.cjs [đợt] [ván mỗi cặp] [--fresh] [--write]` | Không phải test: huấn luyện bot (mọi cặp tướng tự đấu, bot học sau mỗi vòng). Sau mỗi đợt in tỉ lệ bot đã học thắng bot dùng thói quen mặc định (50% là chưa học được gì). `--write` ghi kết quả vào khối `TRAINED` của `dist/engine.js` và tăng `TRAINED_VERSION`; `--fresh` học lại từ đầu. Ví dụ `node tests/train.cjs 16 250 --write` (khoảng 10 phút). `CHECK=80 node tests/train.cjs 0` chỉ đo, không học. Thêm `--brawl` để huấn luyện trận đông người: số thứ hai là số ván Hỗn Chiến mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của bot đã học và bot mặc định trong cùng ván (1 trên 7 là 14%). Ví dụ `node tests/train.cjs 30 400 --brawl --write`. Thêm `--team` để huấn luyện Đấu Đội 4v4: số thứ hai là số trận mỗi đợt, và sau mỗi đợt in tỉ lệ thắng của đội bot đã học khi gặp đội bot mặc định. Ví dụ `node tests/train.cjs 24 160 --team --write`. |
@@ -641,6 +643,7 @@ node bundle.cjs Tank-Rush.html
 | `node .claude/skills/tank-rush-feel-audio/scripts/music-report.cjs [--wav=thư mục]` | Không phải test: đo độ to và hoà âm từng bài nhạc. Cần Playwright. |
 | `node .claude/skills/tank-rush-visual-depth/scripts/skill-shots.cjs <thư mục> [tướng…] [--fire]` | Không phải test: chụp chiêu Q hoặc đòn đánh của từng tướng theo từng khung. Cần Playwright. |
 | `node .claude/skills/tank-rush-visual-depth/scripts/fx-strip.cjs <ảnh.png> <hiệu ứng…> [--mode explore] [--grey]` | Không phải test: chụp một hiệu ứng (nổ, chém, dậm…) theo từng khung hình trên một tấm. Chạy trên bản một tệp. Cần Playwright. |
+| `node .claude/skills/tank-rush-visual-depth/scripts/lamp-shots.cjs <thư mục> [tầng:hạt giống:phòng…] [--build bản-khác.html] [--plan]` | Không phải test: chụp các phòng Hầm Ngục như lúc chơi, không có HUD, để xem đèn, bóng, nước. `--build` chụp cùng căn phòng bằng một bản khác để so |
 | `node build.mjs` | Đọc `dist/`, `worker/index.mjs` và `.openai/hosting.json`. Ghi `dist/server/index.js` cùng `dist/.openai/hosting.json`. |
 | `node tests/worker.mjs` | Kiểm tra phản hồi tệp, cách tách hồ sơ và quy tắc bộ nhớ đệm bằng yêu cầu giả lập. Chạy sau bước build. |
 | `node bundle.cjs Tank-Rush.html` | Xuất bản chơi dạng khách vào một tệp ở thư mục gốc. Có thể đổi đường dẫn đầu ra. |
@@ -672,11 +675,12 @@ node bundle.cjs Tank-Rush.html
 | `dist/music.js` | Nhạc nền viết bằng code |
 | `dist/blast-art.js` | Vụ nổ, bụi, tia trúng đòn, khói và vết cháy, vẽ bằng điểm ảnh; mỗi thứ nổ ra đúng chất liệu của nó (thuốc nổ ra lửa, dậm chân ra bụi, trùm vỡ thành màu của nó) |
 | `dist/fx-art.js` | Sáu hiệu ứng phát từ hình vẽ sẵn: lửa đuốc và chảo lửa, lửa đầu súng, đạn trúng tường, mở rương, xu xoay, quái nhỏ tan thành khói. Hình nằm ở `assets/sprites/hieu-ung-*.png`, làm bằng `node assets/art-src/hieu-ung/build.mjs` từ thư viện [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, © 2026 Patch, có phần © 2026 Hugo Duprez) |
+| `dist/lamp-art.js` | Ánh sáng trên người và vật: chảo lửa, đuốc vách, nấm phát sáng, nắng rọi; người sáng về phía đèn, bóng đổ theo dáng người, soi hình dưới vũng nước, phòng ấm lên khi thắp đèn ở đoạn mở đầu. Máy chậm thì tự bớt. Đèn trên nền nằm ở `dist/scenery.js`. Cách thêm đèn: `.claude/skills/tank-rush-light/SKILL.md` |
 | `dist/skydive.js` | Cú nhảy dù nhìn thấy: độ cao và phối cảnh, dáng rơi sấp và dáng treo dưới dù của 8 tướng (ghép từ khung đứng của từng tướng, không đụng tới sheet) |
 | `dist/scenery.js` | Hoạ sĩ nền: mặt đất, tường, nước, bụi cỏ, đồ trang trí, bóng đổ, máy bay, dù và mây, vẽ từng điểm ảnh theo dải màu. Chạy trong Worker, trang cấm Worker thì chạy trên luồng chính |
 | `dist/render.js`, `dist/showcase.js` | Ghép nền, bụi, ánh sáng, đuốc, bóng mây, bản đồ nhỏ, vòng bo, hiệu ứng trong trận. Vẽ nhân vật từ sprite sheet cả trong trận lẫn màn hình chính |
 | `dist/sprites.js`, `assets/sprites/` | Sprite sheet 42 px của Nam Súng Lục, Nữ Tiểu Liên và Lao Thủ, nhúng dạng data URI. Tệp PNG gốc và `manifest.json` nằm trong `assets/sprites/`. Tạo lại `dist/sprites.js` bằng `node .claude/skills/tank-rush-character-art/scripts/embed_sprites.mjs` |
-| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, cốt truyện, mạch truyện, lời thoại, vẽ tranh, vẽ người, kiểm thử, đưa game ra cho người chơi. Ba mươi hai skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
+| `.claude/skills/` | Skill cho Claude Code, chia theo việc: vẽ nhân vật và hiệu ứng, đồ họa cảnh, viết code cho tướng, bản đồ, âm thanh và cảm giác đánh, chơi mạng, hiệu năng, giao diện, chiều sâu lối chơi, hiệu ứng và ánh sáng, cốt truyện, mạch truyện, lời thoại, vẽ tranh, vẽ người, kiểm thử, đưa game ra cho người chơi. Ba mươi lăm skill `tank-rush-*` viết riêng cho game này, phần còn lại lấy từ GitHub. Bảng chọn skill, nguồn và giấy phép: `.claude/skills/THIRD_PARTY.md` |
 | `dist/network.js`, `dist/peerjs.min.js` | Giao thức phòng, chia đội, ghép trận 4v4 và thư viện WebRTC |
 | `dist/*.png`, `dist/*.svg`, `dist/*.woff2` | Nền, logo, biểu tượng và phông chữ |
 | `worker/index.mjs`, `.openai/hosting.json` | Worker nguồn và cấu hình Sites |

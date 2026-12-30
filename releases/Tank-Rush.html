@@ -1342,6 +1342,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
         }
       }
       cx.putImageData(data, 0, 0);
+      cv.rim = rgb;   // lamp-art.js lights the figure and leaves this line as it is
       rimCache[key] = cv;
       return cv;
     } catch {
@@ -19789,6 +19790,15 @@ const WALL={
   guongda: ramp('120f26 1f1a40 332c60 4c4486 6c64ac 978fd2 d2ccf4')
 };
 // rock and block: the walls of the dungeon, painted by `rock` and `block`.
+// Closed rooms under the ground are lit by lamps (lampLight). amb: what is left where no lamp reaches,
+// torch: the colour of a flame, wet: in how many rooms of ten water stands on the floor.
+const GLOW={
+  dungeon:{amb:[.80,.82,.94],torch:[1,.57,.18],wet:6,sky:[.92,1,.97]},
+  cave:{amb:[1.0,.96,1.14],torch:[1,.58,.24],wet:5,sky:[.74,1,.92]},
+  tomb:{amb:[.84,.79,.92],torch:[1,.68,.28],wet:0,sky:[1,.84,.50]}
+};
+const CYAN=[.22,.86,1], VIOLET=[.78,.50,1];
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const MATS=Object.keys(WALL).concat('hedge','rock','block');
 const HIGH=38, WALL_R=8, LIFT=12;   // height of the dungeon's walls, half their thickness, height of a block
 const LEAFY=new Set(['hedge']), ROCKY=new Set(['cave']);
@@ -20012,11 +20022,22 @@ const toCanvas=(px,w,h)=>{
   return canvas;
 };
 
+// What mirrors in a square: a canvas that knows, 8 px by 8 px, where it has something in it.
+const pond=(px,w,h)=>{
+  const canvas=toCanvas(px,w,h), some=new Uint8Array(256);
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(px[i])some[(x>>3)+(y>>3)*16]=1;
+  canvas.near=(x,y,bw,bh)=>{
+    for(let b=Math.max(0,y>>3);b<=Math.min(15,y+bh>>3);b++)for(let a=Math.max(0,x>>3);a<=Math.min(15,x+bw>>3);a++)if(some[a+b*16])return true;
+    return false;
+  };
+  return canvas;
+};
+
 class Map2D{
   // land(x, y): the terrain letter of a cell ('' off the map; bushes as 'b').
-  constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,rooms,helper}){
+  constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,rooms,dry,helper}){
     dress(theme.open);flats(theme.open);
-    Object.assign(this,{cols,rows,theme,mode,seed,stairs,rooms});   // rooms: the dungeon's, see Dungeon.map
+    Object.assign(this,{cols,rows,theme,mode,seed,stairs,rooms,dry:dry||[]});   // rooms: the dungeon's, see Dungeon.map; dry: its cells with spikes
     this.w=cols*T;this.h=rows*T;
     this.under=new Uint8Array(cols*rows);  // ground letter, a bush as the ground below it
     this.bushy=new Uint8Array(cols*rows);
@@ -20031,6 +20052,7 @@ class Map2D{
     this.torches=rooms&&!theme.open&&!theme.bare?this.placeTorches():[];
     this.store=new Map();this.bushArt=new Map();
     textures();
+    this.lamps=this.torches.length&&GLOW[theme.border]?this.placeLamps():null;
     if(helper)this.hire(land);
   }
 
@@ -20075,6 +20097,37 @@ class Map2D{
     }
     return out.slice(0,90);
   }
+  // Everything that gives light: the torches, bowls of fire on the stone blocks (in the cave
+  // mushrooms that glow), crystals at the foot of the cave's walls. The arena draws the bowls and
+  // lights the figures by the same list (lamp-art.js).
+  placeLamps(){
+    const mat=this.theme.border, g=GLOW[mat], cave=mat==='cave', home=(x,y)=>this.rooms.findIndex(r=>x>=r.x0*T-8&&x<=(r.x1+1)*T+8&&y>=r.y0*T-40&&y<=(r.y1+1)*T+8);
+    const out=this.torches.map(q=>({x:q.x,y:q.y,foot:q.y+22,r:cave?270:mat==='tomb'?300:330,p:cave?.9:mat==='tomb'?.95:1.15,c:g.torch,k:'duoc',room:home(q.x,q.y+24)}));
+    const own=(x,y,seed)=>cave?(hash(x,y,seed)<.62?CYAN:VIOLET):g.torch;
+    for(const p of this.pieces){
+      const pick=hash(p.x,p.y,this.seed+61), long=p.w>70||p.h>70;
+      if(p.name!=='block'&&p.name!=='cave'||pick>(cave?.85:long?.8:.7))continue;
+      // On a long one the lamp stands near one end, on a small one in the middle.
+      const end=hash(p.x,p.y,this.seed+64)<.5, x=p.w>70?(end?p.x+27:p.x+p.w-27):p.x+p.w/2, top=p.y-LIFT, deep=p.h-(cave?0:6), y=p.h>70?(end?top+24:top+deep-24):top+deep/2-(cave?4:2);
+      out.push({x:Math.round(x),y:Math.round(y)-12,foot:Math.round(y)+LIFT,r:cave?270:mat==='tomb'?235:300,p:cave?1.1:mat==='tomb'?.9:1.2,c:own(p.x,p.y,this.seed+62),k:cave?'nam':'chao',room:home(x,p.y+p.h/2),own:p});
+    }
+    for(const [n,r] of this.rooms.entries()){
+      const w=r.x1-r.x0+1,h=r.y1-r.y0+1, foot=r.y0*T+WALL_R;
+      // Torches on the walls at the sides, two or three to a side, not by a doorway.
+      if(r.k!=='shop')for(const left of [true,false])for(let k=1,m=Math.max(2,Math.round(h/4));k<m+1;k++){
+        const y=Math.round((r.y0+h*(k-.35)/m)*T), x=left?r.x0*T+WALL_R:(r.x1+1)*T-WALL_R, o=left?-26:26;
+        if([-44,-20,0,20,44].some(v=>!this.rockAt(x+o,y+v)))continue;
+        out.push({x:x+(left?7:-7),y:y-16,foot:y+6,r:cave?240:mat==='tomb'?235:290,p:cave?1:mat==='tomb'?.85:1.1,c:cave?own(x,y,this.seed+65):g.torch,k:cave?'moc':'vach',flip:!left,room:n});
+      }
+      if(cave)for(let k=1,m=Math.max(2,Math.round(w/5));k<m;k++){
+        const x=Math.round((r.x0+k*w/m)*T), blue=r.d>=0?r.d===2:hash(k,n,this.seed+31)<.5;
+        if(!this.open(x,foot-T,36)&&(r.d<0||r.d===0||r.d===2))out.push({x,y:foot-10,foot,r:210,p:.95,c:blue?CYAN:VIOLET,k:'chan',room:n});
+      }
+      // A hole in the ceiling: day falls through it onto the middle of the room.
+      if(r.k==='fight'||r.k==='elite'||r.k==='boss'||r.k==='start'||r.k==='trial')out.push({x:Math.round((r.x0+w/2)*T),y:(r.y0+h/2)*T|0,foot:(r.y0+h/2)*T|0,r:r.k==='boss'?430:330,p:.5,c:g.sky,k:'gieng',room:n,half:r.k==='boss'?150:112});
+    }
+    return out;
+  }
   // Whether there is floor at the height y anywhere from x-pad to x+pad.
   open(x,y,pad=0){
     const row=Math.floor(y/T)*this.cols;
@@ -20087,11 +20140,11 @@ class Map2D{
   // A worker paints squares and bushes ahead of the camera, off the main thread. Without one (the
   // page may forbid it) `ahead` does the same work here in small steps.
   hire(land){
-    const {cols,rows,mode,seed,stairs,rooms,pieces}=this, {ground,bush,border,road,open}=this.theme;
+    const {cols,rows,mode,seed,stairs,rooms,pieces,dry}=this, {ground,bush,border,road,open}=this.theme;
     let cells='';for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cells+=land(x,y)||'o';
     try{
       if(!Map2D.worker&&Map2D.worker!==null){
-        const code='const Scenery=('+makeScenery+')();let map=null,id=0;onmessage=({data:q})=>{if(q.map){id=q.id;map=new Scenery.Map({...q.map,land:(x,y)=>q.map.cells[x+y*q.map.cols]||""});return}if(q.id!==id)return;const r=q.bush?map.leaves(q.x,q.y):map.pixels(q.x,q.y);postMessage({id,bush:q.bush,x:q.x,y:q.y,r},[r.px.buffer,...(r.water||[]).map(w=>w.buffer)])};';
+        const code='const Scenery=('+makeScenery+')();let map=null,id=0;onmessage=({data:q})=>{if(q.map){id=q.id;map=new Scenery.Map({...q.map,land:(x,y)=>q.map.cells[x+y*q.map.cols]||""});return}if(q.id!==id)return;const r=q.bush?map.leaves(q.x,q.y):map.pixels(q.x,q.y);postMessage({id,bush:q.bush,x:q.x,y:q.y,r},[r.px.buffer,...(r.water||[]).map(w=>w.buffer),...(r.mirror?[r.mirror.buffer]:[])])};';
         Map2D.worker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
         Map2D.worker.onerror=()=>{Map2D.worker=null};
         Map2D.worker.onmessage=({data})=>{if(Map2D.live?.id===data.id)Map2D.live.receive(data)};
@@ -20099,7 +20152,7 @@ class Map2D{
       if(!Map2D.worker)return;
       this.id=Map2D.count=(Map2D.count||0)+1;this.asked=new Set();
       Map2D.live=this;
-      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,theme:{ground,bush,border,road,open,bare:this.theme.bare}}});
+      Map2D.worker.postMessage({id:this.id,map:{cols,rows,cells,mode,seed,stairs,rooms,pieces,dry,theme:{ground,bush,border,road,open,bare:this.theme.bare}}});
     }catch{Map2D.worker=null}
   }
   receive({bush,x,y,r}){
@@ -20117,7 +20170,8 @@ class Map2D{
 
   // Every picture is gone (render.js: keepPictures): what is in view is painted at once, the rest as it comes.
   forget(){this.store.clear();this.bushArt.clear();this.spare=this.job=null;this.shown=false}
-  // One CHUNK px square: {canvas, water: [canvas...] or null}, painted now if it has to be.
+  // One CHUNK px square: {canvas, water: [canvas...] or null, mirror: a canvas that is solid where the
+  // floor gives a picture back, or null}, painted now if it has to be.
   chunk(kx,ky){
     const key=kx+ky*4096;
     let made=this.store.get(key);
@@ -20128,7 +20182,7 @@ class Map2D{
     for(let r=work.next();;r=work.next())if(r.done)return this.keep(key,this.canvases(r.value));
   }
   pixels(kx,ky){const work=this.paint(kx,ky);for(let r=work.next();;r=work.next())if(r.done)return r.value}
-  canvases({w,h,px,water}){return {canvas:toCanvas(px,w,h),water:water&&water.map(f=>toCanvas(f,w,h))}}
+  canvases({w,h,px,water,mirror}){return {canvas:toCanvas(px,w,h),water:water&&water.map(f=>toCanvas(f,w,h)),mirror:mirror&&pond(mirror,w,h)}}
   keep(key,made){
     this.store.set(key,made);
     while(this.store.size>260)this.store.delete(this.store.keys().next().value);
@@ -20186,6 +20240,7 @@ class Map2D{
       const code=this.under[(x>>6)+(y>>6)*this.cols];
       if(code!==own&&FLAT[code]){c.fillStyle=FLAT[code];c.fillRect(x,y,T,T);}
     }
+    if(this.lamps){c.fillStyle='rgba(18, 12, 44, .3)';c.fillRect(x0,y0,x1-x0,y1-y0);}
   }
 
   // What the ground is at every pixel of the square: natural kinds meet along soft, wavy lines
@@ -20918,11 +20973,171 @@ class Map2D{
     yield;
     this.shadows(x0,y0,kind,pix,wall,bush,near.length||shady);yield;
     this.walls(x0,y0,pix,wall,near);yield;
+    const mirror=this.lamps?this.lampLight(x0,y0,kind,pix,wall):null;if(this.lamps)yield;
     // Cut the middle out.
     const w=Math.min(CHUNK,this.w-kx*CHUNK),h=Math.min(CHUNK,this.h-ky*CHUNK);
     const px=new Uint32Array(w*h);
     for(let y=0;y<h;y++)px.set(pix.subarray(PAD+(y+PAD)*SIDE,PAD+(y+PAD)*SIDE+w),y*w);
-    return {w,h,px,water:this.waves(x0,y0,w,h,kind,deep,wall)};
+    return {w,h,px,water:this.waves(x0,y0,w,h,kind,deep,wall),mirror:mirror&&this.cut(mirror,w,h)};
+  }
+
+  cut(all,w,h){
+    const px=new Uint32Array(w*h);let some=false;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(all[PAD+x+(y+PAD)*SIDE]){px[x+y*w]=0xff000000;some=true}
+    return some?px:null;
+  }
+
+  // Water that stands on the floor of a room: 1 water, 2 wet stone round it. Round shapes that keep
+  // clear of walls, blocks, spikes and other kinds of floor.
+  puddles(x0,y0,kind,wall){
+    const wet=this.wetMask??=new Uint8Array(SIDE*SIDE), g=GLOW[this.theme.border], {n16b,n32b}=tex;
+    wet.fill(0);let some=false;
+    for(const [n,r] of this.rooms.entries()){
+      const ax=r.x0*T,bx=(r.x1+1)*T,ay=r.y0*T+WALL_R,by=(r.y1+1)*T;
+      if(ax>=x0+SIDE||bx<=x0||ay>=y0+SIDE||by<=y0||r.k==='boss'||r.k==='shop'||hash(n,5,this.seed+63)*10>=g.wet)continue;
+      const bar=158+hash(n,6,this.seed+63)*20;
+      const lie=this.pieces.filter(p=>p.x<bx&&p.x+p.w>ax&&p.y<by&&p.y+p.h>ay).map(p=>[p.x,p.y-LIFT,p.x+p.w,p.y+p.h]).concat(this.dry.map(([x,y])=>[x*T,y*T,x*T+T,y*T+T]))
+        .filter(q=>q[0]<x0+SIDE+40&&q[2]>x0-40&&q[1]<y0+SIDE+40&&q[3]>y0-40);
+      for(let cy=Math.floor((y0-40)/T);cy*T<y0+SIDE+40;cy++)for(let cx=Math.floor((x0-40)/T);cx*T<x0+SIDE+40;cx++){
+        const c=cx<0||cy<0||cx>=this.cols||cy>=this.rows?0:this.under[cx+cy*this.cols];
+        if(c&&c!==K&&c!==O&&c!==D&&c!==TILE)lie.push([cx*T,cy*T,cx*T+T,cy*T+T]);
+      }
+      for(let y=Math.max(ay,y0)&~1;y<Math.min(by,y0+SIDE);y+=2)for(let x=Math.max(ax,x0)&~1;x<Math.min(bx,x0+SIDE);x+=2){
+        const u=Math.round(x*.34)&M,v=Math.round(y*.68)&M;
+        let f=n32b[u+v*N]*.8+n16b[(x>>1&M)+(y&M)*N]*.2;
+        if(f<bar-12)continue;
+        let d=Math.min(x-ax,bx-x,y-ay,by-y);
+        for(const q of lie)d=Math.min(d,Math.max(q[0]-x,x-q[2],q[1]-y,y-q[3]));
+        if(d<30)f-=(30-Math.max(0,d))*2.6;
+        const what=f>bar?1:f>bar-9?2:0;
+        if(!what)continue;
+        for(let q=0;q<4;q++){const k=x+(q&1)-x0,j=y+(q>>1)-y0,i=k+j*SIDE;if(k<0||j<0||k>=SIDE||j>=SIDE||wall[i])continue;const c=kind[i];if(c===K||c===O||c===D||c===TILE){wet[i]=what;some=true}}
+      }
+    }
+    return some?wet:null;
+  }
+
+  // The light of the lamps on everything painted so far. Each lamp counts in steps with a grain
+  // between them, stones are brighter on the side that looks at it, blocks throw a shadow, and
+  // water shows it again as a broken streak. Returns what mirrors, or null.
+  lampLight(x0,y0,kind,pix,wall){
+    const g=GLOW[this.theme.border], [ra,ga,ba]=g.amb, size=SIDE*SIDE, up=SIDE, rock=MATS.indexOf('rock')+1, front=this.front;
+    const near=this.lamps.filter(l=>l.x+l.r>x0&&l.x-l.r<x0+SIDE&&l.foot+l.r>y0&&l.y-l.r<y0+SIDE);
+    const blocks=this.pieces.filter(p=>p.x<x0+SIDE+110&&p.x+p.w>x0-110&&p.y<y0+SIDE+110&&p.y+p.h>y0-110);
+    const lum=this.lum??=new Float32Array(size), lit=this.lit??=new Float32Array(size), mir=this.mir??=new Uint8Array(size), wet=g.wet?this.puddles(x0,y0,kind,wall):null;
+    mir.fill(0);let shine=false;const cave=this.theme.border==='cave', tint=this.theme.border==='tomb'?0:cave?18:27;
+    const pool=this.theme.border==='dungeon';
+    if(pool)this.pools(x0,y0,kind,pix,wall);
+    for(let i=0;i<size;i++){const c=pix[i];lum[i]=(c&255)*.3+(c>>>8&255)*.59+(c>>>16&255)*.11}
+    const reach=near.map(l=>{const r=this.rooms[l.room];return r?[r.x0*T-20,(r.x1+1)*T+20,r.y0*T-46,(r.y1+1)*T+30]:[-1e9,1e9,-1e9,1e9]});
+    const foot=cave?12:20;
+    // What reaches the 2 x 2 px at (x, y): from the lamps, from the hole above, and where most comes from.
+    // what: 0 floor, 1 front of the high wall, 2 its top, 3 top of a block, 4 front of a block.
+    let ar=0,ag=0,ab=0,sum=0,ux=0,uy=0,day=0,sky=null;
+    const gather=(x,y,what,block,grain)=>{
+      ar=ag=ab=sum=ux=uy=day=0;
+      for(let n=0;n<near.length;n++){
+        const l=near[n], q=reach[n], out=Math.max(q[0]-x,x-q[1],q[2]-y,y-q[3]);
+        if(out>70)continue;
+        const dx=l.x-x;
+        if(l.k==='gieng'){
+          // Panes of day on the floor with the shadow of the bars between them, and a soft pool round it.
+          const u=dx+(l.foot-y)*.32, h=l.half, z=Math.abs(u), e=Math.abs(l.foot-y)*1.3, d=Math.hypot(dx,(l.foot-y)*1.25);
+          if(d<l.r)day=(1-d/l.r)*(1-d/l.r)*.55;
+          if(what!==4){
+            if(cave){const q=Math.hypot(u,e)+(tex.n32[(x&M)+(y&M)*N]-128)*.34+(tex.n16[(x&M)+(y&M)*N]-128)*.12;if(q<h)day+=.46*(q>h-14?.55:1)}
+            else if(z<h&&e<h&&z>=5&&e>=6&&Math.abs(z-h/2)>=4)day+=.42*(z>h-7||e>h-8?.6:1);
+          }
+          day*=l.p;sky=l.c;
+          continue;
+        }
+        const hung=l.k==='duoc'||l.k==='chan';
+        if(hung&&!what&&y<l.foot-2)continue;
+        const dy=(what===1||what===2?l.y:what===3?l.foot-LIFT-8:l.foot+4)-y, d=Math.hypot(dx,what===1?dy:dy*1.18);
+        if(d>=l.r)continue;
+        let v=1-d/l.r;v*=Math.sqrt(v)*l.p;
+        if(out>0)v*=1-out/70;
+        if(what===4&&l.foot<block.y+block.h+6)v*=l.own===block?.3:.2;
+        else if(!what&&d>16){
+          // Low stones: the shadow is as long as the lamp is far, within reason.
+          const L=Math.min(d-8,22+d*.3),vx=dx/d*L,vy=(l.foot-y)/d*L;
+          for(const p of blocks){
+            if(p===l.own)continue;
+            let t0=0,t1=1;
+            if(vx){const a=(p.x-x)/vx,e=(p.x+p.w-x)/vx;if(a<e){if(a>t0)t0=a;if(e<t1)t1=e}else{if(e>t0)t0=e;if(a<t1)t1=a}}else if(x<p.x||x>p.x+p.w)continue;
+            if(t0>t1)continue;
+            if(vy){const a=(p.y+10-y)/vy,e=(p.y+p.h-y)/vy;if(a<e){if(a>t0)t0=a;if(e<t1)t1=e}else{if(e>t0)t0=e;if(a<t1)t1=a}}else if(y<p.y+10||y>p.y+p.h)continue;
+            if(t0<=t1){v*=.22;break}
+          }
+        }
+        v=Math.floor(v*7+grain*.8)/7;
+        if(v<=0)continue;
+        if(cave&&what>2)v*=.62;
+        sum+=v;ar+=v*l.c[0];ag+=v*l.c[1];ab+=v*l.c[2];ux+=v*dx/(d+1);uy+=v*dy/(d+1);
+      }
+      if(sum){
+        // Many lamps together do not burn the stones white.
+        const q=1.25*(1-Math.exp(-sum*.95))/sum;ar*=q;ag*=q;ab*=q;ux/=sum;uy/=sum;
+      }
+    };
+    const glass=near.filter(l=>l.k!=='gieng');
+    for(let J=PAD;J<PAD+CHUNK;J+=2)for(let K=PAD;K<PAD+CHUNK;K+=2){
+      const X=x0+K,Y=y0+J, grain=(BAYER[(Y>>1&3)*4+(X>>1&3)]+.5)/16;
+      let done=-1;
+      for(let z=0;z<4;z++){
+        const k=K+(z&1),j=J+(z>>1),i=k+j*SIDE,x=x0+k,y=y0+j,id=wall[i];
+        let c=pix[i],what=0,block=null;
+        if(!kind[i]&&!id)continue;
+        if(id===rock){if(front[i]<0){if((c&0xffffff)===0x140a0c)continue;what=2}else what=1}
+        else if(id){what=3;for(const p of blocks)if(x>=p.x&&x<p.x+p.w&&y>=p.y-LIFT&&y<p.y+p.h){block=p;if(y>=p.y+p.h-foot)what=4;break}}
+        const w=!id&&wet?wet[i]:0;
+        const sx=lum[k<PAD+CHUNK-1?i+1:i]-lum[k>PAD?i-1:i], sy=lum[j<PAD+CHUNK-1?i+up:i]-lum[j>PAD?i-up:i];   // inside the square only
+        if(w===1){                               // water: the stone below it, darker and bluer
+          const top=wet[i-up*2]!==1,low=wet[i+up*2]!==1;
+          c=top?shaded(c,.66):low&&hash(x>>4,y>>4,89)<.7?mixed(c,168,190,212,.3):mixed(shaded(c,.52),36,62,104,.4);
+          mir[i]=top?0:1;shine=true;
+        }else if(w===2)c=shaded(c,.2);
+        else if(!id&&kind[i]===W_&&kind[i-up*14]===W_){mir[i]=1;shine=true}
+        // Straight down from a lamp over water: its own picture, long and broken.
+        if(mir[i])for(const l of glass){
+          const s=y-l.foot;if(s<=0||s>=230||Math.abs(l.x-x)>18)continue;
+          const wob=Math.round(Math.sin(y*.42+l.x)*2.4+Math.sin(y*.17)*2), half=5+s*.035, a=Math.abs(l.x-x+wob);
+          if(a<half&&hash(y>>1,l.x|0,91)>.2){const v=Math.ceil((1-s/230)*(1-a/half*.7)*4)/4*l.p*.85;c=mixed(c,Math.min(255,l.c[0]*265),Math.min(255,l.c[1]*285),Math.min(255,l.c[2]*330),Math.min(.9,v))}
+        }
+        if(done!==what){gather(X,Y,what,block,grain);done=what}
+        let r=ra,gr=ga,b=ba,tr=0,tg=0,tb=0;
+        if(sum){
+          // Brighter on the side that looks at the lamp. Some of the lamp's own colour stays on a stone
+          // that is blue: a flame makes it warm, not grey.
+          const v=Math.max(.55,Math.min(1.6,1-(sx*ux+sy*uy)*.016));
+          tr=ar*v;tg=ag*v;tb=ab*v;r+=tr*1.12;gr+=tg*1.12;b+=tb*1.12;
+        }
+        if(day){
+          let v=Math.floor(day*(w===1?3.4:2)*9+grain*.8)/9;
+          if(v>0){if(!id)v*=Math.max(.7,Math.min(1.4,1+(sx+sy)*-.006));r+=v*sky[0];gr+=v*sky[1];b+=v*sky[2]}
+        }
+        lit[i]=(r+gr+b)/3;
+        pix[i]=pack(Math.min(255,(c&255)*Math.min(r,1.9)+tr*tint)|0,Math.min(255,(c>>>8&255)*Math.min(gr,1.9)+tg*tint)|0,Math.min(255,(c>>>16&255)*Math.min(b,1.9)+tb*tint)|0);
+      }
+    }
+    return shine?mir:null;
+  }
+  // A pool in a stone floor: a kerb round it, and its wall going down on the far side.
+  pools(x0,y0,kind,pix,wall){
+    const r=RAMP.stone, at=(k,j)=>k<0||j<0||k>=SIDE||j>=SIDE?W_:kind[k+j*SIDE];
+    for(let j=PAD;j<PAD+CHUNK;j++)for(let k=PAD;k<PAD+CHUNK;k++){
+      const i=k+j*SIDE;
+      if(kind[i]!==W_||wall[i])continue;
+      let n=0,w=0,e=0,s=0;
+      while(n<17&&at(k,j-n-1)===W_)n++;
+      while(w<7&&at(k-w-1,j)===W_)w++;
+      while(e<7&&at(k+e+1,j)===W_)e++;
+      while(s<7&&at(k,j+s+1)===W_)s++;
+      const x=x0+k,y=y0+j,d=Math.min(n,w,e,s);
+      if(d<5){const q=(n<5||s<5?x:y)%22;pix[i]=r[d===0?1:q===0?1:d===1||q===1?6:d===4?2:hash(Math.floor((n<5||s<5?x:y)/22),n<5?1:2,81)>.6?4:5];}
+      else if(n<17&&w>=5&&e>=5){const v=n-5,q=(x+(v>5?11:0))%22;pix[i]=v>10?pack(16,34,66):r[v===5||q===0?0:v<2?1:2];}
+      else if(w===5||e===5)pix[i]=shaded(pix[i],.4);
+    }
   }
 
   // Dark litter under the bushes; on a steel deck, a planter with soil.
@@ -20974,9 +21189,29 @@ class Map2D{
           out[x+y*w]=phase===f?glint:soft;
         }
       }
+      if(this.lamps)this.glints(out,w,h,x0,y0,f);
       frames.push(out);
     }
     return frames;
+  }
+
+  // Foam and glints of a pool in the rooms: as bright as the light there, and under a lamp they are its fire.
+  glints(out,w,h,x0,y0,f){
+    const lit=this.lit, mir=this.mir;
+    for(let y=0,o=0;y<h;y++)for(let x=0;x<w;x++,o++){
+      const i=PAD+x+(PAD+y)*SIDE, c=out[o];
+      if(!mir[i]){out[o]=0;continue}
+      if(c){const v=Math.min(1.1,lit[i]*.8);out[o]=pack((c&255)*v|0,(c>>>8&255)*v|0,(c>>>16&255)*v|0,c>>>24)}
+    }
+    for(const l of this.lamps){
+      if(l.k==='gieng'||l.x<x0-30||l.x>x0+SIDE+30||l.foot>y0+SIDE||l.foot+230<y0)continue;
+      for(let y=0;y<h;y++){
+        const Y=y+y0+PAD,s=Y-l.foot;
+        if(s<4||s>230||hash(Y>>1,f,l.x|0)>.34)continue;
+        const long=3+(hash(Y>>1,f+7,l.x|0)*7|0),x=Math.round(l.x-x0-PAD+(hash(Y>>1,f+3,l.x|0)-.5)*(10+s*.08));
+        for(let q=0;q<long;q++){const u=x+q;if(u>=0&&u<w&&mir[PAD+u+(PAD+y)*SIDE])out[u+y*w]=pack(Math.min(255,90+l.c[0]*165),Math.min(255,90+l.c[1]*165),Math.min(255,90+l.c[2]*165),200*(1-s/260)|0)}
+      }
+    }
   }
 
   // Thám Hiểm: the stairs the heroes came down.
@@ -21731,7 +21966,7 @@ class Arena {
       if(ch==='w'&&!this.theme.sea)this.waterCells.push(cx+cy*this.cols);
       if(ch==='b')this.bushCells.push(cx+cy*this.cols);
     }
-    if(this.mode!=='camp')this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,helper:true});
+    if(this.mode!=='camp')this.scenery=new Scenery.Map({cols:this.cols,rows:this.rows,land:(x,y)=>this.landAt(x,y),theme:this.theme,mode:this.mode,walls:state.walls,seed:this.bakeSeed,rooms:state.plan?.rooms,dry:state.plan?.spikes,helper:true});
     this.torches=this.mode==='camp'?[]:this.scenery.torches;
     this.areaName='';this.banner=null;
     if(state.plan){this.dungeonStart(state);return;}  // its map is drawn from the rooms (dungeon-art.js)
@@ -25743,7 +25978,7 @@ const canvas = (w, h, paint) => {
   return el;
 };
 const made = new Map(); (globalThis.Repaint ??= []).push(() => made.clear());
-const once = (key, make) => { let v = made.get(key); if (!v) made.set(key, v = make()); return v; };
+const once = (key, make) => { let v = made.get(key); if (!v) { made.set(key, v = make()); if (v instanceof HTMLCanvasElement) v.still = true; } return v; };   // still: never painted again (lamp-art.js)
 
 const WOOD = ['#b7874f', '#6b4428', '#dcb277'];
 // Bits that fly off a monster when it is hit or falls.
@@ -26143,6 +26378,12 @@ Object.assign(Arena.prototype, {
     for (const g of s.shop) if (inView(g.x, g.y, 100)) list.push([g.y + 14, () => Dungeon.GOODS[g.id].event ? this.dungeonStand(g, dg, t) : this.dungeonGood(g, dg, t)]);
     const stalls = s.shop.filter(g => !Dungeon.GOODS[g.id].event);
     if (stalls.length > 2) { const at = {x: (stalls[1].x + stalls[2].x) / 2, y: stalls[1].y}; if (inView(at.x, at.y, 160)) list.push([at.y - 82, () => this.dungeonKeeper(at, s, t)]); }
+    // Friends close together: their names go one under the other instead of over each other.
+    const names = [], under = p => {
+      const x = Math.round(p.x), w = p.name.length * 2.9; let y = Math.round(p.y) + 31;
+      for (let n = 0; n < 4 && names.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 10); n++) y += 10;
+      names.push({x, y, w}); return y;
+    };
     s.players.forEach((p, i) => {
       const isBossMob = p.tankId === 'mob' && MOBS[p.kind]?.big === 2;
       if (p.away || this.abed?.has(i) || !inView(p.x, p.y, isBossMob ? 290 : 150)) return;   // abed: whoever lies in a bed is drawn with it (flight-art.js)
@@ -26150,7 +26391,7 @@ Object.assign(Arena.prototype, {
       if (!p.alive) { list.push([p.y + 10, () => this.dungeonFallen(p, i, me, t)]); return; }
       list.push([p.y + 17, () => {
         this.tank(p, i, i === me, s.phase === 'countdown', t, dt);
-        if (i !== me && s.phase !== 'countdown') this.outlined(p.name, Math.round(p.x), Math.round(p.y) + 31, '#a9f0ff', 9);
+        if (i !== me && s.phase !== 'countdown') this.outlined(p.name, Math.round(p.x), under(p), '#a9f0ff', 9);
         if (!p.air && this.waterCells.length && this.landAt(Math.floor(p.x / T), Math.floor(p.y / T)) === 'w') this.wade(p, t);
       }]);
     });
@@ -27619,7 +27860,7 @@ Object.assign(P, {
     if (target) lamp(target.x, target.y, 400, 1);
     this.blastLight(lamp);
     for (const p of s.players) if (p.alive && p.team === 'hero' && p !== target) lamp(p.x, p.y, 230, .85);
-    if (h.camp) lamp(h.camp.x + 12, h.camp.y - 70, 340, 1); this.trekLamps?.(s, lamp, t); if (s.dg.stairs) lamp(s.dg.stairs.x, s.dg.stairs.y - 50, 260, 1);
+    if (h.camp) { lamp(h.camp.x + 12, h.camp.y - 70, 340, 1); this.lampAdd?.(h.camp.x + 12, h.camp.y - 34, 340, 1); } this.trekLamps?.(s, lamp, t); if (s.dg.stairs) lamp(s.dg.stairs.x, s.dg.stairs.y - 50, 260, 1);
     c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
   },
 
@@ -29113,7 +29354,7 @@ Object.assign(P, {
     const r = own(this, s); if (!r) { old.dungeonGround.call(this, s, t, dt, inView); return; }
     const c = this.ctx, f = flags(s), now = nowOf(s), key = shellKey(r, f, now), W = this.W / this.zoom, H = this.H / this.zoom; this.houseT = t; this.housePut = false;
     c.fillStyle = '#0d0913'; c.fillRect(this.camX - 60, this.camY - 60, W + 120, H + 120); this.shells ??= new Map();
-    let el = this.shells.get(key); if (!el) { if (this.shells.size > 7) this.shells.delete(this.shells.keys().next().value); this.shells.set(key, el = shell(r, f, now)); } else { this.shells.delete(key); this.shells.set(key, el); }
+    let el = this.shells.get(key); if (!el) { if (this.shells.size > 7) this.shells.delete(this.shells.keys().next().value); this.shells.set(key, el = shell(r, f, now)); const fires = LOOKS[r.look]?.fires?.(r, f); if (fires?.length) this.lampBake?.(el, fires.map(l => ({...l, x: l.x - r.X0 + PAD, y: l.y - r.Y0 + UP, foot: l.foot - r.Y0 + UP})), UP); } else { this.shells.delete(key); this.shells.set(key, el); }
     c.drawImage(el, r.X0 - PAD, r.Y0 - UP);
     // Whoever is in another room is not to be seen from here.
     this.abed = new Set(s.players.map((p, i) => i).filter(i => i !== this.me && roomAt(houseOf(s), s.players[i]) !== r.id)); const H0 = houseOf(s); this.houseAwake = q => f.has('w_' + q.id) || f.has('w_' + (H0.names?.[q.id] || ''));
@@ -29156,8 +29397,8 @@ Object.assign(P, {
       const lamp = (X, Y, R, a) => { const u = (X - camX) * Z * q, v = (Y - camY) * Z * q, p = R * Z * q; if (u < -p || v < -p || u > w + p || v > h + p) return; const e = d.createRadialGradient(u, v, p * .1, u, v, p); e.addColorStop(0, `rgba(0,0,0,${a})`); e.addColorStop(.5, `rgba(0,0,0,${a * .6})`); e.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = e; d.fillRect(u - p, v - p, p * 2, p * 2); };
       if (target) lamp(target.x, target.y - 10, now ? 380 : 260, .95); this.blastLight(lamp);
       for (const p of s.players) if (p.alive && p.team === 'hero' && p !== target && !p.away && roomAt(houseOf(s), p) === r.id) lamp(p.x, p.y, now ? 250 : 190, .8);
-      if (!now || power) for (const X of lampsOf(r, f, now)) lamp(X, r.Y0 - 60, 250, .9 - gloom * .6);
-      for (const [q2] of things(r, f, now)) { const l = {lohoi: now ? 0 : 230, denbao: 260, bepga: now ? 0 : 150, khayrua: now ? 0 : 200, maygiat: 0, loahop: power ? 150 : 0, mayphat: power ? 220 : 0, caycothu: 330, giengtroi: now ? 260 : 0, cuaso: now ? 150 : 0, dongho: now ? 90 : 60, mo: 150}[q2.k] || (GLOW[q2.k] ? GLOW[q2.k](q2, f) : 0); if (l) lamp(q2.x, q2.y - 40, l, .85); }
+      if (!now || power) for (const X of lampsOf(r, f, now)) { lamp(X, r.Y0 - 60, 250, .9 - gloom * .6); this.lampAdd?.(X, r.Y0 - 34, 330, .8 - gloom * .6); }
+      for (const [q2] of things(r, f, now)) { const l = {lohoi: now ? 0 : 230, denbao: 260, bepga: now ? 0 : 150, khayrua: now ? 0 : 200, maygiat: 0, loahop: power ? 150 : 0, mayphat: power ? 220 : 0, caycothu: 330, giengtroi: now ? 260 : 0, cuaso: now ? 150 : 0, dongho: now ? 90 : 60, mo: 150}[q2.k] || (GLOW[q2.k] ? GLOW[q2.k](q2, f) : 0); if (l) { lamp(q2.x, q2.y - 40, l, .85); if (l > 120) this.lampAdd?.(q2.x, q2.y - 34, l, .85); } }
       for (const o of s.tale.folk || []) { const l = LAMPS[o.kind]?.(f); if (l) lamp(o.x, o.y - 10, l === 'nho' ? 230 : 260, l === 'nho' ? .8 : 1); }
       c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
     }
@@ -30296,7 +30537,11 @@ const DEEP = new Set(['nhatro', 'nhapmon']), mine = (A, s) => DEEP.has(s?.tale?.
 const block = P.trekBlock, ground = P.dungeonGround, light = P.dungeonLight, hud = P.dungeonHud, burst = P.dungeonBurst, start = P.dungeonStart;
 P.dungeonStart = function (s) { start.call(this, s); this.thay = this.thach = this.sanAt = this.nhaAt = this.bells = this.arrows = this.fan = this.power = this.bowlAt = this.ham = this.bongAt = null; this.quanAt = undefined; };
 // What changes a wall: which lamp burns, whose cage is open.
-LOOKS.nhapmon.key = f => [...f].filter(k => /^(nap_|den_|duoc\d)/.test(k)).join();
+// What burns in a room, for the light on its stones (lamp-art.js).
+LOOKS.nhapmon.fires = (r, f) => f.has('toi') ? [] : r.things.flatMap(q => q.k === 'duocda' && burns(f, q) ? [{x: q.x, y: q.y - 78, foot: r.Y0 + 14, r: 290, p: .66}] : q.k === 'denvach' && f.has('den_' + q.room) ? [{x: q.x, y: q.y - 45, foot: r.Y0 + 14, r: 450, p: .9}] : []);
+LOOKS.tram.fires = (r, f) => { const q = f.has('den_tram') && r.things.find(q => q.k === 'dentram'); return q ? [{x: q.x, y: q.y - 90, foot: q.y + 6, r: 520, p: .95}] : []; };
+LOOKS.tram.key = f => f.has('den_tram') ? 'den' : '';
+LOOKS.nhapmon.key = f => (f.has('toi') ? 'toi' : '') + [...f].filter(k => /^(nap_|den_|duoc\d)/.test(k)).join();
 ExploreArt.kit.LAMPS.red = f => f.has('lua') && f.has('cupdien') ? 'nho' : '';   // the lighter in his hand, at the table in the dark
 P.trekBlock = function (w, s, t, put) {
   const first = !this.housePut; block.call(this, w, s, t, put); const r = first && mine(this, s); if (r?.look !== 'nhapmon') return; const q0 = calm(this), f = {has: k => has(this, k)};
@@ -30919,6 +31164,7 @@ Object.assign(Arena.prototype, {
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) lamps.push([x, y, 130, .55]);
     const {pick} = this.inn, face = C.JOBS[pick?.on], dim = this.spotOn = clamp((this.spotOn || 0) + (face ? 1 : -1) * (this.lastDt || 0) * 4, 0, 1);
     for (const l of lamps) l[3] *= 1 - .55 * dim;
+    for (const [x, y, r, a] of lamps) this.lampAdd?.(x, y, r, a);   // for the people who stand near them (lamp-art.js)
     if (face) lamps.push([face.x, face.y - 26, 130, 1]);
     else if (target && !pick) lamps.push([target.x, target.y, 150, .5]);
     const place = (x, y, r) => [(x - camX) * Z * k, (y - camY) * Z * k, r * Z * k];
@@ -31077,6 +31323,282 @@ function keep(c, id, x, y, way) {
   })[id]?.();
 }
 Arena.camp = {thing, statue, loaded, keep};
+})();
+
+</script>
+<script>
+// Light on things that move (part of Arena, render.js). The ground carries the light of the lamps
+// already, painted once into its squares (lampLight in scenery.js). Here, from the same list of lamps:
+//   - the lamps themselves: bowls of fire, torches at the sides, mushrooms that glow, day from a hole above;
+//   - every figure is brighter on the side of the lamp, with a rim in its colour, and throws a shadow
+//     away from it that has the figure's own shape;
+//   - water on the floor gives the figure back upside down.
+// A lit picture is made once for each frame of a sheet and direction of light and kept (LIT).
+// Rules, hit boxes and warnings know nothing about it. When a machine is slow the parts go one by
+// one (lampEase). Pictures of soft things (glow, smoke, fire) are left as they are.
+(() => {
+'use strict';
+const P = Arena.prototype, {canvas, once, INK, T, TAU, clamp} = Arena.dungeonKit;
+const DRAW = CanvasRenderingContext2D.prototype.drawImage;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], grain = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
+const cut = (x, y, s = 0) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+// The colours light comes in: fire, blue mushrooms, violet ones, day.
+const HUES = [[1, .64, .28], [.30, .88, 1], [.78, .48, 1], [.72, .92, 1]], WARM = 0;
+const hueOf = c => { let best = 0, far = 9; HUES.forEach((h, k) => { const d = Math.abs(h[0] - c[0]) + Math.abs(h[1] - c[1]) + Math.abs(h[2] - c[2]); if (d < far) { far = d; best = k; } }); return best; };
+const SUN = [{k: 'troi', c: [.96, .95, .8], hue: 3}];
+const TURNS = 8, STEPS = 3, KEEP = 1600, SPEND = 1.5;   // SPEND: ms a frame for new pictures
+
+// ---- The shape of a flat picture --------------------------------------------------------------------
+// A cushion from its outline plus what is painted bright gives every pixel a side it looks to.
+const shapes = new WeakMap(); let LIT = new Map();
+(globalThis.Repaint ??= []).push(() => { LIT = new Map(); });
+function shapeOf(img, sx, sy, w, h, late) {
+  let own = shapes.get(img);
+  if (!own) shapes.set(img, own = new Map());
+  const key = sx + ',' + sy + ',' + w + ',' + h, known = own.get(key);
+  if (known !== undefined) return known;
+  if (late) return null;
+  const el = Object.assign(document.createElement('canvas'), {width: w, height: h}), g = el.getContext('2d', {willReadFrequently: true});
+  DRAW.call(g, img, sx, sy, w, h, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, n = w * h, D = new Uint8Array(n), R = img.rim; let solid = 0, soft = 0, foot = 0;
+  for (let i = 0; i < n; i++) { const a = px[i * 4 + 3]; if (R && a && px[i * 4] === R[0] && px[i * 4 + 1] === R[1] && px[i * 4 + 2] === R[2]) continue; if (a > 200) { D[i] = 99; solid++; foot = i / w | 0; } else if (a > 8) soft++; }
+  if (solid < 40 || soft > solid * .35) { own.set(key, null); return null; }   // empty, or glow and smoke
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (D[i]) D[i] = Math.min(D[i], (x ? D[i - 1] : 0) + 1, (y ? D[i - w] : 0) + 1);
+  for (let y = h - 1, i = n - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) if (D[i]) D[i] = Math.min(D[i], (x < w - 1 ? D[i + 1] : 0) + 1, (y < h - 1 ? D[i + w] : 0) + 1);
+  const wide = clamp(Math.min(w, h) / 6, 6, 22), H = new Float32Array(n), N = new Int8Array(n * 2), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : H[y * w + x];
+  for (let i = 0; i < n; i++) if (D[i]) { const q = Math.min(D[i], wide) / wide; H[i] = Math.sqrt(1 - (1 - q) ** 2) * wide + (px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11) / 160; }
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (D[i]) { const u = (at(x + 1, y) - at(x - 1, y)) / 2, v = (at(x, y + 1) - at(x, y - 1)) / 2, m = Math.hypot(u, v, 1); N[i * 2] = -u / m * 127; N[i * 2 + 1] = -v / m * 127; }
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0716'; g.fillRect(0, 0, w, h);
+  const out = {w, h, px, D, N, foot, shade: el, lit: new Map()};
+  own.set(key, out); return out;
+}
+// The picture in the light: from: 0..7, an eighth of a turn each, power: 1..3, hue: HUES.
+function litOf(s, from, power, hue, flip) {
+  const key = (from + TURNS * (power + 8 * hue)) * 2 + (flip ? 1 : 0), known = s.lit.get(key);
+  if (known) return known;
+  const {w, h, px, D, N} = s, el = Object.assign(document.createElement('canvas'), {width: w, height: h}), g = el.getContext('2d'), im = g.createImageData(w, h), out = im.data;
+  const a = from / TURNS * TAU, lx = Math.cos(a) * (flip ? -1 : 1), ly = Math.sin(a), k = power / STEPS, C = HUES[hue], rim = w * h > 9000 ? 3 : 2;
+  for (let i = 0, n = w * h; i < n; i++) {
+    const o = i * 4; if (!px[o + 3]) continue;
+    if (!D[i]) { for (let z = 0; z < 4; z++) out[o + z] = px[o + z]; continue; }   // the line round whoever plays, and what is soft
+    const nx = N[i * 2] / 127, ny = N[i * 2 + 1] / 127, side = nx * lx + ny * ly, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    let v = Math.ceil(Math.max(0, side * .95 + nz * .3) * 4 - .5) / 4 * k * .95; const away = side < -.35 ? .16 * k : 0;
+    const edge = D[i] && D[i] <= rim && side > .5 ? (D[i] === 1 ? .8 : .45) * k * 205 : 0;
+    for (let z = 0; z < 3; z++) out[o + z] = Math.min(255, px[o + z] * ((z === 2 ? 1 : .95) - away + v * C[z]) + edge * C[z]);
+    out[o + 3] = px[o + 3];
+  }
+  g.putImageData(im, 0, 0);
+  s.lit.set(key, el); LIT.set(el, [s.lit, key]);
+  if (LIT.size > KEEP) { const [old, [map, k]] = LIT.entries().next().value; LIT.delete(old); map.delete(k); }
+  return el;
+}
+
+const SHINE = {from: Math.round((Math.atan2(-.8, -.6) / TAU + 1) * TURNS) % TURNS, power: 1, hue: 3, one: {ux: -.72, uy: -.62, d: 120, k: .42}, two: null};
+
+// ---- Which lamps reach a place -----------------------------------------------------------------------
+Object.assign(P, {
+  // In the dungeon they come with the map; elsewhere whoever clears the dark round a lamp says where it
+  // was (lampAdd, last frame); under the open sky by day there is the sun, from the upper left like
+  // the light the ground is painted in.
+  lampsHere() {
+    if (this.scenery?.lamps) return this.scenery.lamps;
+    if (this.lampList?.length) return this.lampList;
+    return this.mode !== 'camp' && this.theme && (this.theme.open || this.mode !== 'explore' && 'gs'.includes(this.theme.ground)) ? SUN : null;
+  },
+  lampAdd(x, y, r, a = 1, hue = WARM) { (this.lampNext ??= []).push({x, y, foot: y + 34, r, p: a, c: HUES[hue], k: 'den', room: -1}); },
+  // Two strongest lamps at (x, y), and all of them added up: where from, how strong, what colour.
+  lampAt(x, y) {
+    const lamps = this.lampsHere(); if (!lamps) return null;
+    const rooms = this.scenery?.rooms, home = this.scenery?.lamps ? rooms.findIndex(r => x > r.x0 * T - 8 && x < (r.x1 + 1) * T + 8 && y > r.y0 * T - 8 && y < (r.y1 + 1) * T + 8) : -1;
+    let vx = 0, vy = 0, all = 0, one = null, two = null; const C = [0, 0, 0];
+    for (const l of lamps) {
+      if (l.k === 'troi') return SHINE;
+      if (home >= 0 && l.room >= 0 && l.room !== home) continue;
+      const dx = l.x - x, dy = l.foot - y, d = Math.hypot(dx, dy * 1.18); if (d > l.r) continue;
+      const day = l.k === 'gieng', k = day ? (1 - d / l.r) * (Math.abs(dx - dy * .32) < l.half && Math.abs(dy) < l.half * .77 ? .8 : .25) : Math.min(1, (1 - d / l.r) ** 1.1 * l.p * 1.25);
+      // Day comes from above, and a lamp hangs higher than the feet it shines on.
+      const ux = day ? .35 : dx / (d + 1), uy = day ? -.94 : (dy - 16) / (d + 17);
+      vx += ux * k; vy += uy * k; all += k; for (let z = 0; z < 3; z++) C[z] += l.c[z] * k;
+      if (!day) { const q = {ux: dx / (d || 1), uy: dy / (d || 1), d, k}; if (!one || k > one.k) { two = one; one = q; } else if (!two || k > two.k) two = q; }
+    }
+    if (all < .06) return null;
+    const m = Math.hypot(vx, vy), power = Math.min(STEPS, Math.round(Math.min(1, m * .9 + all * .12) * STEPS));
+    return {from: (Math.round(Math.atan2(vy, vx) / TAU * TURNS) + TURNS) % TURNS, power, hue: hueOf(C.map(v => v / all)), one, two};
+  },
+
+  // Every picture of a figure goes through here while the actors are drawn.
+  lampDress(draw) {
+    const c = this.ctx; if (Object.hasOwn(c, 'drawImage')) return draw();
+    const ease = this.lampEase(); if (ease > 2 || !this.lampsHere()) return draw();
+    const B = c.getTransform(), k = B.a, me = this, fx = new Set(), book = globalThis.SpriteSheets?.manifest.characters.hieuung;
+    for (const q in book) if (book[q]?.file) fx.add(globalThis.SpriteSheets.images[book[q].file]);
+    const all = !!this.scenery?.lamps;   // crates and barrels too; elsewhere only people and beasts
+    let spent = 0;   // on new pictures in this frame; the others wait for the next one
+    c.drawImage = function (img, ...q) {
+      const still = img instanceof HTMLImageElement || img.rim || all && img.still;
+      if (!still || fx.has(img) || c.globalAlpha < .9 || c.globalCompositeOperation !== 'source-over') return DRAW.call(c, img, ...q);
+      let [sx, sy, sw, sh, dx, dy, dw, dh] = q.length === 8 ? q : [0, 0, img.width, img.height, q[0], q[1], q[2] ?? img.width, q[3] ?? img.height];
+      if (dw < 18 || dh < 18 || sw > 420 || sh > 420) return DRAW.call(c, img, ...q);
+      const m = c.getTransform(); if (Math.abs(m.b) > .01 || Math.abs(m.c) > .01) return DRAW.call(c, img, ...q);
+      const now = spent < SPEND ? performance.now() : 0, s = shapeOf(img, sx, sy, sw, sh, !now); if (now) spent += performance.now() - now;
+      if (!s) return DRAW.call(c, img, ...q);
+      const flip = m.a < 0, X = (m.a * (dx + dw / 2) + m.e - B.e) / k, Y = (m.d * (dy + dh * (s.foot + 1) / sh) + m.f - B.f) / k, W = dw * Math.abs(m.a) / k, H = dh * m.d / k, light = me.lampAt(X, Y);
+      if (!light) return DRAW.call(c, img, ...q);
+      const up = me.footY === undefined ? 0 : me.footY - Y, tall = H * (s.foot + 1) / sh;   // up: how far it is off the ground
+      if (up < 12 && W < 300) {
+        c.save();
+        for (const l of [light.one, ease < 1 ? light.two : null]) if (l && l.k > .1) {
+          const L = .4 + Math.min(.6, l.d / 330), down = l.uy < 0 ? -1 : 1;
+          c.setTransform(B); c.translate(X, Y); c.transform(flip ? -1 : 1, 0, l.ux * L, down * Math.max(.2, Math.abs(l.uy) * L * .72), 0, 0);
+          c.globalAlpha = Math.min(.55, l.k * .95); DRAW.call(c, s.shade, 0, 0, sw, s.foot + 1, -W / 2, -tall, W, tall);
+        }
+        c.restore();
+        if (!ease) me.lampMirror(img, sx, sy, sw, s.foot + 1, X, Y + up, W, tall, flip);
+      }
+      if (!light.power) return DRAW.call(c, img, ...q);
+      const key = (light.from + TURNS * (light.power + 8 * light.hue)) * 2 + (flip ? 1 : 0);
+      if (!s.lit.has(key)) {
+        if (spent >= SPEND) return DRAW.call(c, s.last || img, ...(s.last ? [dx, dy, dw, dh] : q));
+        const at = performance.now(); litOf(s, light.from, light.power, light.hue, flip); spent += performance.now() - at;
+      }
+      DRAW.call(c, s.last = s.lit.get(key), dx, dy, dw, dh);
+    };
+    try { return draw(); } finally { delete c.drawImage; }
+  },
+  // A figure upside down in the water at its feet, only where the ground says there is water. All of them
+  // share one sheet, cut out once a frame, and lie under everybody one frame later: nobody sees the frame,
+  // but a sheet of its own for each cost as much as the rest of the light together.
+  lampMirror(img, sx, sy, sw, sh, X, Y, W, H, flip) {
+    const map = this.scenery; if (!map?.lamps || W > 254 || H > 300) return;
+    const Q = Scenery.CHUNK, x = Math.floor(X - W / 2), y = Math.floor(Y - 2), w = Math.ceil(W), h = Math.ceil(H * .8), parts = [];
+    for (let ky = Math.floor(y / Q); ky * Q < y + h; ky++) for (let kx = Math.floor(x / Q); kx * Q < x + w; kx++) if (map.has(kx, ky)) { const m = map.chunk(kx, ky).mirror; if (m && m.near(x - kx * Q, y - ky * Q, w, h)) parts.push([m, kx * Q - x, ky * Q - y]); }
+    if (parts.length) (this.mirrored ??= []).push({img, sx, sy, sw, sh, x, y, w, h, flip, parts});
+  },
+  lampWater() {
+    const list = this.mirrored; if (!list?.length) return; this.mirrored = [];
+    const el = this.pond ??= Object.assign(document.createElement('canvas'), {width: 512, height: 512}), g = el.getContext('2d'), c = this.ctx; let u = 0, v = 0, row = 0;
+    for (const q of list) { if (u + q.w > 512) { u = 0; v += row; row = 0; } if (v + q.h > 512) { q.w = 0; continue; } q.u = u; q.v = v; u += q.w + 1; row = Math.max(row, q.h + 1); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 512, v + row);
+    for (const q of list) if (q.w) {
+      g.save(); g.beginPath(); g.rect(q.u, q.v, q.w, q.h); g.clip(); for (const [m, x, y] of q.parts) DRAW.call(g, m, q.u + x, q.v + y);
+      g.globalCompositeOperation = 'source-in'; g.setTransform(q.flip ? -1 : 1, 0, 0, -.8, q.u + (q.flip ? q.w : 0), q.v + q.h); DRAW.call(g, q.img, q.sx, q.sy, q.sw, q.sh, 0, 0, q.w, q.h / .8); g.restore();
+    }
+    c.save(); c.globalAlpha = .5; for (const q of list) if (q.w) DRAW.call(c, el, q.u, q.v, q.w, q.h, q.x, q.y, q.w, q.h); c.restore();
+  },
+  // Fire on a room that is one picture (the stone rooms of the opening): done once, when a lamp in it is
+  // lit or goes out. fires: [{x, y: the flame, foot: the floor under it, r, p}] in the picture's own pixels;
+  // floor: the line where the wall stands on the floor.
+  lampBake(el, fires, floor, amb = .86) {
+    const g = el.getContext('2d'), w = el.width, h = el.height, im = g.getImageData(0, 0, w, h), px = im.data, L = new Uint8Array(w * h), C = HUES[WARM];
+    for (let i = 0, o = 0; i < L.length; i++, o += 4) L[i] = px[o] * .3 + px[o + 1] * .59 + px[o + 2] * .11;
+    for (let Y = 0; Y < h - 1; Y += 2) for (let X = 0; X < w - 1; X += 2) {
+      const seed = grain(X >> 1, Y >> 1), wall = Y < floor; let sum = 0, ux = 0, uy = 0;
+      for (const l of fires) {
+        const dx = l.x - X, dy = (wall ? l.y : l.foot) - Y, d = Math.hypot(dx, wall ? dy : dy * 1.18); if (d >= l.r) continue;
+        let v = 1 - d / l.r; v = Math.floor(v * Math.sqrt(v) * l.p * 7 + seed * .8) / 7; if (v <= 0) continue;
+        sum += v; ux += v * dx / (d + 1); uy += v * dy / (d + 1);
+      }
+      const q = sum ? 1.25 * (1 - Math.exp(-sum * .95)) : 0; if (sum) { ux /= sum; uy /= sum; }
+      for (let z = 0; z < 4; z++) {
+        const x = X + (z & 1), y = Y + (z >> 1), i = y * w + x, o = i * 4; if (px[o + 3] < 200) continue;
+        const sx = x && x < w - 1 ? L[i + 1] - L[i - 1] : 0, sy = y && y < h - 1 ? L[i + w] - L[i - w] : 0, v = q * Math.max(.55, Math.min(1.6, 1 - (sx * ux + sy * uy) * .012));
+        for (let k = 0; k < 3; k++) px[o + k] = Math.min(255, px[o + k] * (amb + (k === 2 ? .05 : 0) + v * C[k] * .95) + v * C[k] * 16);
+      }
+    }
+    g.putImageData(im, 0, 0);
+  },
+  // 0 everything, 1 no water pictures and one shadow, 2 the same with half the pictures, 3 nothing: a step down
+  // after three seconds under 40 frames, for this round.
+  lampEase() {
+    const now = performance.now(), gap = now - (this.lampLast || 0); this.lampLast = now;
+    if (gap < 4) return this.lampStep || 0;   // another figure of the same frame
+    if (gap < 400) this.lampPace = (this.lampPace ?? 16) * .97 + gap * .03;
+    if (this.lampPace > 25) { this.lampSlow = (this.lampSlow || 0) + gap; if (this.lampSlow > 3000 && !this.lampHold) { this.lampStep = Math.min(3, (this.lampStep || 0) + 1); this.lampSlow = 0; } } else this.lampSlow = 0;
+    return this.lampStep || 0;
+  }
+});
+
+// ---- The lamps themselves ----------------------------------------------------------------------------
+const glow = hue => once('den glow ' + hue, () => canvas(96, 96, c => {
+  // Four flat rings with a grain between them, not a smooth blur.
+  const im = c.createImageData(96, 96), C = HUES[hue];
+  for (let y = 0, i = 0; y < 96; y += 1) for (let x = 0; x < 96; x++, i += 4) { const d = Math.hypot(x - 47.5, y - 47.5) / 48, v = d < 1 ? Math.floor((1 - d) ** 1.5 * 5 + grain(x >> 1, y >> 1) * .7) / 5 : 0; if (v > 0) { im.data[i] = C[0] * 255; im.data[i + 1] = C[1] * 235; im.data[i + 2] = C[2] * 235; im.data[i + 3] = v * 150; } }
+  c.putImageData(im, 0, 0);
+}));
+const bowl = gold => once('den chao ' + gold, () => canvas(28, 22, (c, box) => {
+  const [lo, mid, hi, top] = gold ? ['#5f3d1a', '#b07a2a', '#e8bd57', '#fff0b0'] : ['#23232f', '#4b4f61', '#868da0', '#c9d0dc'];
+  box('rgba(8, 5, 16, .45)', 3, 18, 22, 4);
+  box(INK, 9, 11, 10, 10); box(mid, 10, 12, 8, 7); box(hi, 10, 12, 2, 7); box(lo, 15, 12, 3, 7); box(INK, 6, 18, 16, 4); box(mid, 7, 18, 14, 2); box(hi, 7, 18, 6, 1);
+  box(INK, 1, 2, 26, 7); box(INK, 4, 8, 20, 4); box(mid, 2, 3, 24, 5); box(lo, 5, 8, 18, 3); box(hi, 2, 3, 24, 1); box(top, 3, 3, 6, 1); box(hi, 3, 4, 3, 3); box(lo, 20, 4, 6, 4);
+  box('#5a1d12', 5, 1, 18, 2); box('#e2571f', 7, 1, 4, 1); box('#ffb347', 13, 1, 5, 1);
+}));
+const arm = () => once('den vach', () => canvas(20, 20, (c, box) => {
+  box(INK, 0, 9, 12, 5); box('#4b4f61', 0, 10, 11, 3); box('#868da0', 0, 10, 11, 1); box(INK, 0, 6, 4, 12); box('#4b4f61', 0, 7, 3, 10); box('#868da0', 0, 7, 1, 10);
+  box(INK, 9, 3, 9, 14); box('#6b4428', 11, 7, 5, 9); box('#a06f3e', 11, 7, 2, 9); box('#4b4f61', 10, 4, 7, 4); box('#868da0', 10, 4, 7, 1);
+}));
+// Mushrooms that shine: a big one between two small ones. hue 1 blue, 2 violet.
+const shrooms = (hue, big) => once('den nam ' + hue + big, () => canvas(44, 38, (c, box) => {
+  const [dark, mid, light, dot] = hue === 1 ? ['#0f4a66', '#2592b8', '#6fe3f2', '#f2ffff'] : ['#4a2580', '#8a50c8', '#c79bf0', '#fff2ff'];
+  const one = (x, y, r, h) => {
+    box(INK, x - 3, y - h, 7, h); box('#cdb99c', x - 2, y - h, 5, h - 1); box('#f4e8cf', x - 2, y - h, 2, h - 1); box('#8d7763', x + 2, y - h, 1, h - 1);
+    for (let k = 0; k <= r; k++) { const w = Math.round(Math.sqrt(1 - (k / (r + 1)) ** 2) * (r + 3)); box(INK, x - w - 1, y - h - k - 1, w * 2 + 3, 2); }
+    for (let k = 0; k < r; k++) { const w = Math.round(Math.sqrt(1 - (k / r) ** 2) * (r + 2)); box(k < 2 ? dark : mid, x - w, y - h - k - 1, w * 2 + 1, 1); if (k > 1) box(light, x - w + 1, y - h - k - 1, Math.max(1, w), 1); }
+    box(dot, x - Math.round(r * .55), y - h - Math.round(r * .6), 3, 2); box(dot, x + 2, y - h - 3, 2, 2); if (r > 7) box(dot, x - 1, y - h - r + 2, 3, 2);
+  };
+  if (big) { one(9, 36, 5, 9); one(34, 35, 6, 11); one(22, 37, 9, 16); } else { one(14, 30, 6, 8); one(27, 34, 7, 11); }
+}));
+// Day falling through a hole: a slanted beam in flat steps.
+const beam = (hue, half, tall) => once('den nang ' + hue + half, () => canvas(half * 2 + 110, tall, c => {
+  const w = half * 2 + 110, im = c.createImageData(w, tall), C = HUES[hue];
+  for (let y = 0, i = 0; y < tall; y++) for (let x = 0; x < w; x++, i += 4) {
+    const u = (x - half - (tall - y) * .32) / half, a = Math.abs(u); if (a >= 1) continue;
+    const down = y / tall, slat = Math.floor((u + 1) * 5) % 2 ? .75 : 1, v = Math.floor((down * .9 + .1) * (1 - a * a) * slat * 5 + grain(x >> 1, y >> 1) * .8) / 5;
+    im.data[i] = C[0] * 255; im.data[i + 1] = C[1] * 255; im.data[i + 2] = C[2] * 255; im.data[i + 3] = v * 44;
+  }
+  c.putImageData(im, 0, 0);
+}));
+Object.assign(P, {
+  // What stands on (x, y) of the block or the wall, with its light. Goes into the list of what stands about.
+  lampThing(l, n, t) {
+    const c = this.ctx, x = Math.round(l.x), y = Math.round(l.y), at = this.reduced ? n * .3 : t + n * .37, hue = hueOf(l.c), beat = this.reduced ? 1 : 1 + .07 * Math.sin(t * 11 + n * 2) + .05 * Math.sin(t * 17.3 + n);
+    if (l.k === 'chao') { DRAW.call(c, bowl(this.scenery.theme.border === 'tomb'), x - 14, y - 6); FxArt.flame(c, x, y - 3, at, .85); }
+    else if (l.k === 'vach') { c.save(); c.translate(x + (l.flip ? 7 : -7), y); if (l.flip) c.scale(-1, 1); DRAW.call(c, arm(), 0, -2); c.restore(); FxArt.flame(c, x + (l.flip ? -7 : 7), y + 3, at, .62); }
+    else if (l.k === 'nam' || l.k === 'moc') DRAW.call(c, shrooms(hue, l.k === 'nam'), x - 22, y - 20);
+    const r = (hue === WARM ? 46 : 40) * beat; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5; DRAW.call(c, glow(hue), x - r, y - r - 4, r * 2, r * 2); c.restore();
+  }
+});
+const old = {}; for (const k of ['dungeonLight', 'campLight', 'trekLamps', 'dungeonActors', 'campActors', 'roomThings', 'dungeonMob', 'tank', 'dungeonStart']) old[k] = P[k];
+Object.assign(P, {
+  dungeonStart(s) { old.dungeonStart.call(this, s); this.mirrored = []; this.lampStep = Math.max(0, (this.lampStep || 0) - 1); this.lampSlow = 0; this.lampPace = 16; },
+  dungeonActors(s, me, t, dt, inView) {
+    this.lampWater(); this.lampDress(() => old.dungeonActors.call(this, s, me, t, dt, inView));
+    // Beams of day hang over everybody.
+    if (this.scenery?.lamps && this.lampStep !== 3) for (const l of this.scenery.lamps) if (l.k === 'gieng' && inView(l.x, l.y - 60, 300)) {
+      const c = this.ctx, hue = hueOf(l.c), tall = 250, el = beam(this.scenery.theme.border === 'tomb' ? WARM : hue, l.half, tall); c.save(); c.globalCompositeOperation = 'lighter';
+      c.drawImage(el, Math.round(l.x - l.half), Math.round(l.y + l.half * .5 - tall));
+      if (!this.reduced) for (let q = 0; q < 16; q++) {
+        const u = (t * (.02 + cut(q, 1) * .03) + cut(q, 2)) % 1, x = l.x + (cut(q, 3) - .5) * l.half * 1.7 + u * 60 + Math.sin(t * .7 + q * 2) * 7, y = l.y + l.half * .5 - u * 190, a = Math.sin(u * Math.PI) * (.35 + .4 * Math.sin(t * 1.7 + q * 3) ** 2);
+        c.fillStyle = `rgba(255, 246, 214, ${a.toFixed(2)})`; c.fillRect(Math.round(x), Math.round(y), 2, 2);
+      }
+      c.restore();
+    }
+  },
+  campActors(...a) { this.lampDress(() => old.campActors.call(this, ...a)); },
+  roomThings(s, t, inView, list) {
+    old.roomThings.call(this, s, t, inView, list);
+    this.scenery?.lamps?.forEach((l, n) => { if ((l.own || l.k === 'vach' || l.k === 'moc') && inView(l.x, l.y, 80)) list.push([l.own ? l.own.y + Math.min(l.own.h, 60) - 6 : l.foot, () => this.lampThing(l, n, t)]); });
+  },
+  // Where the ground is under somebody, for the shadow and the picture in the water.
+  dungeonMob(p, ...a) { this.footY = p.y + Math.min(44, p.r * .9); try { old.dungeonMob.call(this, p, ...a); } finally { this.footY = undefined; } },
+  tank(p, ...a) { this.footY = p.y + 17; try { this.lampDress(() => old.tank.call(this, p, ...a)); } finally { this.footY = undefined; } },
+  // Lamps of the stories, the hunts at night and the inn: kept as they are cut out of the dark.
+  dungeonLight(...a) { this.lampNext = []; old.dungeonLight.apply(this, a); this.lampList = this.lampNext; },
+  campLight(...a) { this.lampNext = []; old.campLight.apply(this, a); this.lampList = this.lampNext; },
+  trekLamps(s, lamp, t) {
+    const folk = s.tale?.folk || [];   // who only stands in a story is made visible, he carries no lamp
+    old.trekLamps.call(this, s, (x, y, r, a) => { lamp(x, y, r, a); if (r > 120 && !folk.some(f => f.x === x && f.y - 10 === y)) this.lampAdd(x, y, r, a); }, t);
+  },
+});
 })();
 
 </script>

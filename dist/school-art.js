@@ -446,7 +446,11 @@ const DEEP = new Set(['nhatro', 'nhapmon']), mine = (A, s) => DEEP.has(s?.tale?.
 const block = P.trekBlock, ground = P.dungeonGround, light = P.dungeonLight, hud = P.dungeonHud, burst = P.dungeonBurst, start = P.dungeonStart;
 P.dungeonStart = function (s) { start.call(this, s); this.thay = this.thach = this.sanAt = this.nhaAt = this.bells = this.arrows = this.fan = this.power = this.bowlAt = this.ham = this.bongAt = null; this.quanAt = undefined; };
 // What changes a wall: which lamp burns, whose cage is open.
-LOOKS.nhapmon.key = f => [...f].filter(k => /^(nap_|den_|duoc\d)/.test(k)).join();
+// What burns in a room, for the light on its stones (lamp-art.js).
+LOOKS.nhapmon.fires = (r, f) => f.has('toi') ? [] : r.things.flatMap(q => q.k === 'duocda' && burns(f, q) ? [{x: q.x, y: q.y - 78, foot: r.Y0 + 14, r: 290, p: .66}] : q.k === 'denvach' && f.has('den_' + q.room) ? [{x: q.x, y: q.y - 45, foot: r.Y0 + 14, r: 450, p: .9}] : []);
+LOOKS.tram.fires = (r, f) => { const q = f.has('den_tram') && r.things.find(q => q.k === 'dentram'); return q ? [{x: q.x, y: q.y - 90, foot: q.y + 6, r: 520, p: .95}] : []; };
+LOOKS.tram.key = f => f.has('den_tram') ? 'den' : '';
+LOOKS.nhapmon.key = f => (f.has('toi') ? 'toi' : '') + [...f].filter(k => /^(nap_|den_|duoc\d)/.test(k)).join();
 ExploreArt.kit.LAMPS.red = f => f.has('lua') && f.has('cupdien') ? 'nho' : '';   // the lighter in his hand, at the table in the dark
 P.trekBlock = function (w, s, t, put) {
   const first = !this.housePut; block.call(this, w, s, t, put); const r = first && mine(this, s); if (r?.look !== 'nhapmon') return; const q0 = calm(this), f = {has: k => has(this, k)};

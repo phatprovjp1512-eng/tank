@@ -210,7 +210,7 @@ Object.assign(P, {
     const r = own(this, s); if (!r) { old.dungeonGround.call(this, s, t, dt, inView); return; }
     const c = this.ctx, f = flags(s), now = nowOf(s), key = shellKey(r, f, now), W = this.W / this.zoom, H = this.H / this.zoom; this.houseT = t; this.housePut = false;
     c.fillStyle = '#0d0913'; c.fillRect(this.camX - 60, this.camY - 60, W + 120, H + 120); this.shells ??= new Map();
-    let el = this.shells.get(key); if (!el) { if (this.shells.size > 7) this.shells.delete(this.shells.keys().next().value); this.shells.set(key, el = shell(r, f, now)); } else { this.shells.delete(key); this.shells.set(key, el); }
+    let el = this.shells.get(key); if (!el) { if (this.shells.size > 7) this.shells.delete(this.shells.keys().next().value); this.shells.set(key, el = shell(r, f, now)); const fires = LOOKS[r.look]?.fires?.(r, f); if (fires?.length) this.lampBake?.(el, fires.map(l => ({...l, x: l.x - r.X0 + PAD, y: l.y - r.Y0 + UP, foot: l.foot - r.Y0 + UP})), UP); } else { this.shells.delete(key); this.shells.set(key, el); }
     c.drawImage(el, r.X0 - PAD, r.Y0 - UP);
     // Whoever is in another room is not to be seen from here.
     this.abed = new Set(s.players.map((p, i) => i).filter(i => i !== this.me && roomAt(houseOf(s), s.players[i]) !== r.id)); const H0 = houseOf(s); this.houseAwake = q => f.has('w_' + q.id) || f.has('w_' + (H0.names?.[q.id] || ''));
@@ -253,8 +253,8 @@ Object.assign(P, {
       const lamp = (X, Y, R, a) => { const u = (X - camX) * Z * q, v = (Y - camY) * Z * q, p = R * Z * q; if (u < -p || v < -p || u > w + p || v > h + p) return; const e = d.createRadialGradient(u, v, p * .1, u, v, p); e.addColorStop(0, `rgba(0,0,0,${a})`); e.addColorStop(.5, `rgba(0,0,0,${a * .6})`); e.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = e; d.fillRect(u - p, v - p, p * 2, p * 2); };
       if (target) lamp(target.x, target.y - 10, now ? 380 : 260, .95); this.blastLight(lamp);
       for (const p of s.players) if (p.alive && p.team === 'hero' && p !== target && !p.away && roomAt(houseOf(s), p) === r.id) lamp(p.x, p.y, now ? 250 : 190, .8);
-      if (!now || power) for (const X of lampsOf(r, f, now)) lamp(X, r.Y0 - 60, 250, .9 - gloom * .6);
-      for (const [q2] of things(r, f, now)) { const l = {lohoi: now ? 0 : 230, denbao: 260, bepga: now ? 0 : 150, khayrua: now ? 0 : 200, maygiat: 0, loahop: power ? 150 : 0, mayphat: power ? 220 : 0, caycothu: 330, giengtroi: now ? 260 : 0, cuaso: now ? 150 : 0, dongho: now ? 90 : 60, mo: 150}[q2.k] || (GLOW[q2.k] ? GLOW[q2.k](q2, f) : 0); if (l) lamp(q2.x, q2.y - 40, l, .85); }
+      if (!now || power) for (const X of lampsOf(r, f, now)) { lamp(X, r.Y0 - 60, 250, .9 - gloom * .6); this.lampAdd?.(X, r.Y0 - 34, 330, .8 - gloom * .6); }
+      for (const [q2] of things(r, f, now)) { const l = {lohoi: now ? 0 : 230, denbao: 260, bepga: now ? 0 : 150, khayrua: now ? 0 : 200, maygiat: 0, loahop: power ? 150 : 0, mayphat: power ? 220 : 0, caycothu: 330, giengtroi: now ? 260 : 0, cuaso: now ? 150 : 0, dongho: now ? 90 : 60, mo: 150}[q2.k] || (GLOW[q2.k] ? GLOW[q2.k](q2, f) : 0); if (l) { lamp(q2.x, q2.y - 40, l, .85); if (l > 120) this.lampAdd?.(q2.x, q2.y - 34, l, .85); } }
       for (const o of s.tale.folk || []) { const l = LAMPS[o.kind]?.(f); if (l) lamp(o.x, o.y - 10, l === 'nho' ? 230 : 260, l === 'nho' ? .8 : 1); }
       c.imageSmoothingEnabled = true; c.drawImage(el, 0, 0, this.W, this.H); c.imageSmoothingEnabled = false;
     }
