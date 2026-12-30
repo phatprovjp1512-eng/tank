@@ -210,6 +210,7 @@ fs.mkdirSync(OUT, {recursive: true});
   // ---- The very first time: the way into the hall leads through the opening, which can be put off, taken up again and seen to its end
   const opening = async () => {
     const p = await open('opening', {viewport: {width: 1280, height: 760}}, undefined, null), kept = () => p.evaluate(() => JSON.parse(localStorage.getItem('rush-san')).guild);
+    { const [says, name] = await p.evaluate(() => [document.getElementById('story').textContent.trim(), Quests.get('nhapmon').title]); if (says.toLowerCase() !== ('Mở đầu: ' + name).toLowerCase()) bad('opening: the button on the front page says ' + says); } await shot(p, '49-front');
     await p.click('#inn'); await p.waitForSelector('#open-go'); await shot(p, '50-opening'); await p.click('[data-vai="green"]'); await p.click('#open-go');
     await p.waitForFunction(() => window.__e?.tale?.v.line, null, {timeout: 20000});
     const who = await p.evaluate(() => ({me: __e.state.players[0].tankId, other: __e.state.players[1].tankId, bot: __e.state.players[1].bot, quest: __e.state.tale.quest}));
