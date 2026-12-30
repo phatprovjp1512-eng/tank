@@ -184,9 +184,18 @@ Object.assign(P, {
     const Z = this.dungeonZoom(s), w = this.W / Z / 2, h = this.H / Z / 2, hold = (v, a, b, q) => b - a < q * 2 ? (a + b) / 2 : clamp(v, a + q, b - q), box = [r.X0 - 34, r.Y0 - 112 - Math.max(this.top.y + 52, this.goalEnd || 0) * this.ui / Z, r.X1 + 34, r.Y1 + 44];   // what is written on top does not lie on the wall
     const lead = s.tale.look ? 0 : LOOKS[r.look]?.lead || 0, y = at.y - clamp((at.y - (r.Y0 + r.Y1) / 2) * .6, 0, lead);   // lead: from the south end of a room one looks a little further up it
     const to = {x: hold(at.x, box[0], box[2], w), y: hold(y, box[1], box[3], h)};
+    to.y += this.aboveWords(s, r, at, to.y, h, Z);
     // Another room: a blink of black, and the eye is there already.
     if (this.houseIs !== r.id + nowOf(s)) { if (this.houseIs) this.houseFade = 1; this.houseIs = r.id + nowOf(s); this.camX = to.x - w; this.camY = to.y - h; this.houseAt = 2.6; }
     return to;
+  },
+  // While somebody talks, the box with the words covers the south of the picture: the eye goes down far enough for the heroes to stand above it, as long as
+  // what it looks at stays in sight. It keeps that for a moment after a line, or it would nod between two of them.
+  aboveWords(s, r, at, y, h, Z) {
+    const q = s.tale.line || s.tale.ask, now = performance.now(), el = q && document.getElementById('tale'); if (el && !el.hidden && this.wordsOf !== q.n) { const a = document.getElementById('arena')?.getBoundingClientRect?.(), b = el.getBoundingClientRect?.(); if (b?.height && a?.height) { this.wordsOf = q.n; this.wordsPart = clamp((a.bottom - b.top) / a.height, 0, .5); } }
+    if (q) this.wordsAt = now; if (!(now - this.wordsAt < 900) || !this.wordsPart) return 0;
+    const H = houseOf(s), low = Math.max(...s.players.filter(p => p.team === 'hero' && p.alive && roomAt(H, p) === r.id).map(p => p.y)) + 16, top = (this.top.y + 60) * this.ui / Z;
+    return clamp(low - (y + h - this.wordsPart * h * 2), 0, Math.max(0, at.y - 60 - (y - h) - top));
   },
   dungeonGround(s, t, dt, inView) {
     const r = own(this, s); if (!r) { old.dungeonGround.call(this, s, t, dt, inView); return; }

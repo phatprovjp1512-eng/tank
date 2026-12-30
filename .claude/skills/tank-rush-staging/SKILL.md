@@ -56,6 +56,7 @@ Chủ dự án, về câu "Níu áo ông ấy lại": "phải có cảnh nhân v
 | `t.shove(h, dx, dy)` | Bị hất ngược ra |
 | `t.let(h)` | Buông ra. **Luôn phải gọi**, không thì người chơi không đi được |
 | `t.closeUp(chỗ, z)`, `t.backOff()` | Máy quay lại gần 1,3–1,6 lần, rồi trả về. Người bật "giảm chuyển động" thì máy quay không phóng |
+| (tự làm, `aboveWords` trong `explore-art.js`) | Trong nhà và trong hầm, khi có khung thoại thì máy quay tự hạ xuống để các nhân vật đứng phía trên khung. Người khác đang nói mà bị khung che thì vẫn phải tự đặt `t.v.look` |
 
 - Một động tác đủ bốn nhịp: chạy tới, chụp lấy, giằng co **trong lúc** người kia đang nói, rồi kết quả (tuột tay, ngã ra, cầm được món gì). Mẫu: `NIU` trong `dist/bus.js`, `NAMTAY` và `TAT1` trong `dist/ward.js`.
 - Người bị kéo cũng phải diễn: `f.act = 'giang'`, `f.pull = 1` hoặc `-1`.

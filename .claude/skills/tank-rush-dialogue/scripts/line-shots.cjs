@@ -33,7 +33,7 @@ const WAYS = id => id === 'dao' ? [
     await p.addInitScript(([q, ways, saga, seed, vai, hall]) => {
       let t = 4242 + seed * 977; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
       const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); localStorage.setItem('rush-san', JSON.stringify({quest: hall ? '' : q, hunts: {}, guild: {day, mo: hall ? 'xong' : 'bo', don: hall ? 'cho' : '', vai, read: true, done: [], shards: [], ways, all: false, saga}}));
-    }, [id === 'quan' ? '' : id, w.ways || {}, w.part === undefined ? {} : {[id]: {part: w.part, bag: w.bag || {}}}, (w.seed || 1) + more * 31, w.vai || '', id === 'nhapmon' && w.part === 2]);
+    }, [id === 'quan' ? '' : id, id === 'mo' ? {nhapmon: 'muoi', ...w.ways} : w.ways || {}, w.part === undefined ? {} : {[id]: {part: w.part, bag: w.bag || {}}}, (w.seed || 1) + more * 31, w.vai || '', id === 'nhapmon' && w.part === 2]);
     await p.goto(GAME); await p.waitForFunction(() => window.Engine && window.Tale && window.TaleUI); await p.evaluate('window.__toMo = ' + CURIOUS); await p.addStyleTag({content: '#tale,#bark,#battle *,.bubble *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}'}); await p.waitForTimeout(200);
     await p.evaluate(() => { const step = window.__step = Engine.prototype.step; Engine.prototype.step = function (...a) { window.__e = this; return window.__hold ? undefined : step.apply(this, a); };
       // the ground is painted square by square: a picture waits for all of it
