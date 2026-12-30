@@ -42,6 +42,7 @@ Chủ dự án muốn tên kiểu "Huyết Vân Thư Viện", "Biệt Thự Khô
 | hắc | 黑 | đen | | tuần | 巡 | đi tuần |
 | thủy | 水 | nước | | thương | 商 / 槍 | buôn bán / ngọn thương |
 | oanh | 鶯 | chim oanh; `dạ oanh` là họa mi, hót ban đêm | | ký lục | 記錄 | ghi chép |
+| nhập | 入 | vào; `nhập môn` 入門 là bước qua cửa, cũng là bài đầu tiên của một môn học | | mộc nhân | 木人 | người gỗ để tập võ |
 
 `Sương` trong tiếng Hán (霜) là sương giá; ở đây dùng theo nghĩa tiếng Việt, sương mù. Chữ nào không có trong bảng thì tra từ điển rồi thêm dòng, đừng đoán.
 
@@ -53,7 +54,7 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 
 | Mã | Tên | Đúng chỗ nào |
 | --- | --- | --- |
-| `roi` | Rơi Sang Thế Giới Khác | nói đúng chuyện xảy ra: ngủ gục rồi rơi qua, ai đọc cũng hiểu |
+| `nhapmon` | Hầm Nhập Môn 入門 | cái hầm là một ông thầy hình cánh cửa: bước qua cửa ấy cũng là học bài đầu tiên |
 | `mo` | Chuyến Xe Không Điểm Đến | xe không có ai lái, chạy vòng trong sương để đón người, không phải để tới đâu |
 | | · Dạ Vọng Y Viện | bệnh viện có người chờ một tiếng gọi suốt mười hai năm; "Dạ" cũng là chữ chưa ai kịp thưa |
 | | · Bến Tàn Canh | xe về tới lúc gần sáng, tiếng gọi được trả lời ở đó |
@@ -86,10 +87,11 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 | Hiệp Sĩ Khiên | Kiên Sơn 堅山 | ngọn núi vững |
 | Vòng Đao | Hồi Phong 迴風 | cơn gió quay về |
 | Kẻ Nhại | Dạ Oanh 夜鶯 | chim hót ban đêm: chỉ nghe tiếng |
+| ông thầy ở Hầm Nhập Môn | Thầy Môn 門 | "môn" là cánh cửa, cũng là môn học: ông vừa là cửa vừa là thầy |
 
 Tên riêng của tướng nằm ở `ten` trong `KIT` (`dist/camp-ui.js`), hiện trên thẻ lúc chọn. Tên gọi trong trận vẫn là tên nghề.
 
-**Quái:** Vong Âm 亡音, tiếng của người đã mất.
+**Quái:** Vong Âm 亡音, tiếng của người đã mất. Mộc Nhân 木人, người gỗ để học né đòn (Hầm Nhập Môn).
 
 ## 5. Cách làm
 

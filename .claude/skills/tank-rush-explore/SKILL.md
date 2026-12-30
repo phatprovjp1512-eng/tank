@@ -47,7 +47,7 @@ Mọi chuyện đã xảy ra là một tập chữ ngắn `h.f`: `u_` đã dùng
 
 - **Luật của chủ dự án: map giải đố thì không vũ khí, không chiêu, trừ khi nhặt được vũ khí ngay trong map đó.** Phần mới nào thiên về tìm đồ, giải đố thì mặc định là tay không.
 - `bare: '!cosung'` (của nhà): khi các chữ đó còn đúng thì không ai cầm gì trong tay (không bắn được, ô súng và nút Q ẩn đi, hình tướng là bộ `taykhong` trong `manifest.json`). `bare: ''` là cả ngôi nhà. Phần không có nhà thì ghi `bare: 1` ở dòng của phần đó trong `quests.js`; kịch bản cho vũ khí bằng `t.v.bare = false`.
-- Chiêu: `Explore.unskilled(v)` đúng khi tay không, khi còn trong phần mở đầu, hoặc khi chưa ghi tên ở Hội (`v.chua`): có súng cũng vậy.
+- Chiêu: `Explore.unskilled(v)` đúng khi tay không, hoặc khi các chữ `green` của nhà còn đúng (`green: '!biet'` trong `school.js`: đã cầm súng mà chưa lăn lần nào thì chưa có nút Q).
 - Nhặt vũ khí thì phải **thấy** nhặt: đồ nằm ở một chỗ mở được (`tugiu`, `thungvk`), chạy tới, với tay, tiếng `nhatdo`, rồi mới đổi.
 - `hold(D, from)` (của nhà): trả về một câu thì chưa ai bước qua cửa đó dù cửa mở (ví dụ chưa có vũ khí mà bên kia có quái).
 - Tướng mới cầm đồ lúc đứng và chạy thì cần thêm bộ `taykhong`: `assets/art-src/chuyen-di/tay_khong.py`, `tay_khong_ba.py`.

@@ -100,7 +100,7 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 
 ## 8. Phần mở đầu, chuyến xe, và người ngồi chờ
 
-*Rơi Sang Thế Giới Khác* (`roi`, truyện đầy đủ ở `roi-sang-the-gioi-khac.md`) là lần đầu người chơi qua bên này. Ai bỏ lỡ một tiếng gọi rồi ngủ gục trên đường thì **rơi** qua: phần lớn rơi xuống Bãi Nấm trước cửa Hầm Đá, nên Cụ Rùa hay ra đó coi. Người còn thức thì ở lại. **Cổng về bên kia** của Hội mấy hôm mới mở một lần.
+*Hầm Nhập Môn* (`nhapmon`, truyện đầy đủ ở `ham-nhap-mon.md`) là lần đầu người chơi qua bên này. **Thầy Môn**, cánh cửa đá biết nói, mỗi đêm điểm danh dưới nền một căn nhà khác nhau; ai nghe mà **thưa** thì thành học trò, rơi xuống Kho Vũ Khí của thầy. Học xong thì cổng cấp C mở thẳng tới Hội. **Cổng về bên kia** của Hội mấy hôm mới mở một lần.
 
 *Chuyến Xe Không Điểm Đến* (`mo`, truyện đầy đủ ở `chuyen-xe-khong-diem-den.md`) xảy ra sau đó, là lúc người chơi học kỹ luật ở mục 1, và cho thêm tám điều dùng được ở mọi việc:
 
@@ -109,8 +109,8 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 - **Ai bị kéo vào cũng khoẻ lại.** Thứ trong sương không thích bắt người không chạy được: người bệnh nặng, người không đi nổi, vào đây đều đứng dậy đi được. Đổi lại, ngồi trên xe lâu thì quên dần.
 - **Bến Tàn Canh** là chỗ xe nào ra khỏi sương cũng về tới. Ở đó có nhiều hội, hội nào cũng có một cổng đi hai bên: Luật Thư Các (chép luật, ghi sổ), Trấn Môn Đường (giữ cổng, không cho ai đã thưa vào), Sương Thương Hội (mua bán lời nhắn), người cho vay của Phủ Bá Hộ. Hội nào cũng dặn “đừng thưa”, chỉ Hội Thợ Săn thì có người gọi là đi.
 - **Người ngồi chờ.** Chỗ nào có tiếng gọi không ai trả lời thì chỗ đó có người ngồi chờ, lâu quá thì không còn là người nữa. Cô Dạ Oanh là người đầu tiên. Trùm cấp S và Bí Mật viết thêm về sau nên theo khuôn này: luật riêng của họ, câu họ đang chờ, và người duy nhất nói được câu đó.
-- **Có hai đường qua bên này**: rơi thẳng xuống Bãi Nấm (hai anh em, Lao Thủ), hoặc bị chuyến xe trong sương đón. Đường nào cũng vì bỏ lỡ một tiếng gọi rồi ngủ thiếp đi.
-- **Vũ khí nhớ tay của người cầm nó trước.** Có tên trong sổ của Hội rồi mới cảm được: đó là chiêu (Q) của mỗi tướng. Vì vậy chưa vào Hội thì có súng cũng không có chiêu, và ở đâu tay không thì cũng không có chiêu.
+- **Có hai đường qua bên này**: thưa một tiếng gọi (hai anh em, Lao Thủ: thưa lúc Thầy Môn điểm danh), hoặc bỏ lỡ một tiếng gọi rồi bị chuyến xe trong sương đón. Người trả lời thì được dạy, người bỏ lỡ thì phải tự tìm đường về.
+- **Vũ khí nhớ tay của người cầm nó trước.** Có tên trong sổ rồi mới cảm được, sổ điểm danh của Thầy Môn hay sổ của Hội đều được: đó là chiêu (Q) của mỗi tướng. Vì vậy ai chưa có tên trong sổ nào thì có vũ khí cũng không có chiêu, và ở đâu tay không thì cũng không có chiêu.
 - **Cầu Số 9.** Việc cuối của ba má Hai với Út, chưa có dấu xong. Không việc nào được trả lời ba má đang ở đâu.
 
 ## 9. Thêm một việc mới

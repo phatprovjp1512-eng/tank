@@ -126,6 +126,7 @@ function target(s, H, n) {
 
 // ==== A room =================================================================================================
 const PAD = 44, UP = 142, LOW = 60;
+const UNSEEN = new Set(['ham', 'nhapmon']);   // ways nobody draws here: a hole in the ground, a door that is somebody (school-art.js)
 // Everything about a room that changes how its shell looks.
 function shellKey(r, f, now) { return r.id + now + r.doors.map(D => opened(D, f, now) ? 1 : 0).join('') + things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => HUNG[q.k]?.(v, f)?.[0] || (v.look ? v.look + (v.open ? 1 : 0) : '')).join('.') + (window.SpriteSheets?.ready?.('chuyen-ks.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-bay.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-dao.png') ? 1 : 0) + (LOOKS[r.look]?.key?.(f) || ''); }
 function lampsOf(r, f, now) {
@@ -147,7 +148,7 @@ function shell(r, f, now) {
     b('rgba(8, 6, 16, .3)', x0, y0, W, 10); b('rgba(8, 6, 16, .18)', x0, y0 + 10, W, 6); b('rgba(8, 6, 16, .2)', x0, y0 + 10, 8, H - 10);
     if (now) ruin(c, b, r, L, x0, y0, W, H);
     // Doors, and what hangs between them.
-    for (const D of r.doors) { const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now); if (E.dir === 'n' && D.look !== 'ham' && (open || !D.secret)) door(c, E.x - r.X0 + x0, y0, D, open, now); }
+    for (const D of r.doors) { const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now); if (E.dir === 'n' && !UNSEEN.has(D.look) && (open || !D.secret)) door(c, E.x - r.X0 + x0, y0, D, open, now); }
     c.save(); c.translate(x0 - r.X0, y0 - r.Y0); hung(c, r, f, now); c.restore();
     for (const x of lampsOf(r, f, now)) goods(c, 'dentuong' + (now && !f.has('dien') ? 0 : 1), x - r.X0 + x0, y0 - 92, 13, 0);
     // The edges of the cut: a beam over the wall, thin side walls, a low front wall; gaps where doors are.
@@ -156,7 +157,7 @@ function shell(r, f, now) {
     for (const [x, left] of [[x0 - 18, 1], [x0 + W - 12, 0]]) { bar(x, y0 - 112, 30, H + 130); b(m, x + 2, y0 - 110, 26, H + 124); b(hi, x + (left ? 2 : 24), y0 - 110, 4, H + 124); b(lo, x + (left ? 22 : 2), y0 - 110, 6, H + 124); }
     bar(x0 - 18, y0 + H - 12, W + 36, 32); b(hi, x0 - 16, y0 + H - 10, W + 32, 5); b(shade(m, .2), x0 - 16, y0 + H - 5, W + 32, 6); b(m, x0 - 16, y0 + H + 1, W + 32, 17);
     for (const D of r.doors) {
-      const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now), x = E.x - r.X0 + x0, y = E.y - r.Y0 + y0; if (D.secret && !open || D.look === 'ham') continue;
+      const E = D.A.room === r.id ? D.A : D.B, open = opened(D, f, now), x = E.x - r.X0 + x0, y = E.y - r.Y0 + y0; if (D.secret && !open || UNSEEN.has(D.look)) continue;
       if (E.dir === 's') { const w = D.look === 'cuacuon' ? 100 : D.look === 'cuanha' ? 224 : 60; b(INK, x - w / 2 - 6, y0 + H - 14, w + 12, 36); b(hi, x - w / 2 - 4, y0 + H - 12, 4, 32); b(lo, x + w / 2, y0 + H - 12, 4, 32); if (open) { b(now ? '#1a2220' : '#4a3626', x - w / 2, y0 + H - 14, w, 12); b(now ? '#141a1a' : '#33251e', x - w / 2, y0 + H - 2, w, 12); b('#0d0913', x - w / 2, y0 + H + 10, w, 14); b(now ? '#3c4a40' : '#a8804c', x - w / 2 + 8, y0 + H - 24, w - 16, 9); b(now ? '#4c5c4e' : '#c89c60', x - w / 2 + 8, y0 + H - 24, w - 16, 2); } else { const t = /^cua\d/.test(D.look) ? '#3f7f86' : D.look === 'cuasat' || D.look === 'cuanv' ? '#59627a' : D.look === 'cuakinhnho' ? '#4a9a72' : '#8a5a38'; b(t, x - w / 2, y0 + H - 12, w, 32); b(shade(t, .35), x - w / 2, y0 + H - 12, w, 4); b(shade(t, -.3), x - w / 2, y0 + H + 14, w, 6); b(shade(t, -.18), x - w / 2 + 8, y0 + H - 2, w - 16, 10); b('#e8c060', x + w / 2 - 9, y0 + H - 6, 5, 5); b('#fff0b0', x + w / 2 - 9, y0 + H - 6, 2, 2); } }
       if (E.dir === 'e' || E.dir === 'w') { const e = E.dir === 'e', X = e ? x0 + W - 12 : x0 - 18; if (open) { b(now ? '#1a2220' : '#4a3626', X, y - 34, 30, 68); b(now ? '#141a1a' : '#2c201a', e ? X + 14 : X, y - 34, 16, 68); b('#0d0913', e ? X + 22 : X, y - 34, 8, 68); } else { b('#6a4a34', X + 4, y - 34, 22, 68); b('#8c6646', X + 4, y - 34, 4, 68); for (let k = -28; k < 30; k += 9) { b(INK, X + 1, y + k - 1, 28, 6); b('#a8b0bc', X + 2, y + k, 26, 4); b('#e4e8ee', X + 2, y + k, 26, 1); } } for (const d of [-40, 34]) { b(INK, X - 2, y + d, 34, 8); b(hi, X, y + d + 1, 30, 3); b(m, X, y + d + 4, 30, 3); } }
     }
@@ -181,7 +182,8 @@ Object.assign(P, {
   dungeonFocus(s, target) {
     const r = own(this, s), at = r ? s.tale.look || old.dungeonFocus.call(this, s, target) : old.dungeonFocus.call(this, s, target); if (!r) return at;
     const Z = this.dungeonZoom(s), w = this.W / Z / 2, h = this.H / Z / 2, hold = (v, a, b, q) => b - a < q * 2 ? (a + b) / 2 : clamp(v, a + q, b - q), box = [r.X0 - 34, r.Y0 - 112 - Math.max(this.top.y + 52, this.goalEnd || 0) * this.ui / Z, r.X1 + 34, r.Y1 + 44];   // what is written on top does not lie on the wall
-    const to = {x: hold(at.x, box[0], box[2], w), y: hold(at.y, box[1], box[3], h)};
+    const lead = s.tale.look ? 0 : LOOKS[r.look]?.lead || 0, y = at.y - clamp((at.y - (r.Y0 + r.Y1) / 2) * .6, 0, lead);   // lead: from the south end of a room one looks a little further up it
+    const to = {x: hold(at.x, box[0], box[2], w), y: hold(y, box[1], box[3], h)};
     // Another room: a blink of black, and the eye is there already.
     if (this.houseIs !== r.id + nowOf(s)) { if (this.houseIs) this.houseFade = 1; this.houseIs = r.id + nowOf(s); this.camX = to.x - w; this.camY = to.y - h; this.houseAt = 2.6; }
     return to;

@@ -3221,7 +3221,7 @@
     // Q skill entry point: every character skill starts here.
     useSkill(p, i, input = {}) {
       const skill = SKILLS[p.tankId];
-      if (globalThis.Explore?.unskilled(this.state.tale)) return false;   // empty hands, or not in the guild yet (explore.js)
+      if (globalThis.Explore?.unskilled(this.state.tale)) return false;   // empty hands, or before the first roll (explore.js)
       if (!skill || p.skillCd > 0 || p.skillTime > 0 || p.air || p.recover > 0 || p.piloting) return false;
       if (skill === 'leap') return this.leap(p, i, input);
       if (skill === 'drone') return this.launchDrone(p, i, input);
@@ -4934,7 +4934,7 @@
       if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return;
       let remaining = Math.min(dtSeconds, 0.25);
       // A story is being told (tale.js): the world waits until the line is read.
-      const tale = this.tale;
+      const tale = this.tale; if (tale) tale.keys = inputs;   // what everybody presses, also while the world waits (tale.js: still)
       while (remaining > 1e-9 && this.state.phase !== 'end') {
         const dt = Math.min(remaining, 1 / 90);
         if (!tale?.held) this.tick(dt, inputs);

@@ -33,7 +33,7 @@
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.cast = null;        // who the heroes are, by hero, in a story that is about them (the opening): {red: 'anh', green: 'ut'}
       this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], naps: [], plates: null, title: '', extra: [], left: 0,
-        why: '', known: '', bare: !!quest.bare || !!globalThis.Explore?.empty(quest.land, bag), lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: '', acts: []};
+        why: '', known: '', bare: !!quest.bare || !!globalThis.Explore?.empty(quest.land, bag), lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: '', acts: [], learn: null};
       this.whose = new WeakMap(); this.mouth = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
     }
@@ -138,6 +138,12 @@
       this.v.ask = null; this.held = false; this.free();
       return k;
     }
+    // The world stands still with something in mid-air, until test() is true or `secs` have gone by: there is one key to press (school.js: the first roll).
+    *still(test, secs = 8) { this.held = true; this.holder = this.now; yield; for (let t = 0; t < secs && !test() && !(this.auto && t > 0.3); t += this.dt) yield; this.held = false; }
+    // The card of what one is about to learn: which keys, what they do (Tale.CARDS), drawn where the goal stands (school-art.js).
+    // n: how often it has to be done, learnt() counts. big: in the middle of the picture, while the world stands still. lesson(): put away.
+    lesson(id = '', {n = 0, big = false} = {}) { this.v.learn = id ? {id, n, got: 0, big} : null; if (id) this.e.emit?.('baihoc', this.me, 0); }
+    learnt(k = 1) { const q = this.v.learn; if (q && q.got < q.n) { q.got = Math.min(q.n, q.got + k); this.e.emit?.('lamduoc', this.me, 0); } }
     // Something called out while the fight goes on. It stays long enough to be read by somebody who is busy.
     bark(who, text, secs = 2.4 + text.length * 0.064) { who = this.role(who); const i = this.voice(who); text = this.fill(text); this.calls.push({who, text, t: Math.max(secs, 1.1 + text.length * 0.045), n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
     // ---- Over somebody's head, while the world goes on: words nobody has to press away (pop), and what they
@@ -316,5 +322,7 @@
     if (engine.dungeon) engine.dungeon.t = engine.tale;
     return engine.tale;
   }
-  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, attach, scene, within, called, OWN, so, So, GRACE: 7, PATIENCE: 14});
+  // What can be learnt (lesson): keys at a keyboard, the button on a phone (hud-art.js; 'can': the stick), what it is for, and how, said for each of the two.
+  const CARDS = {};
+  globalThis.Tale = Object.assign(Tale, {WHO, SCRIPTS, CARDS, attach, scene, within, called, OWN, so, So, GRACE: 7, PATIENCE: 14});
 })();

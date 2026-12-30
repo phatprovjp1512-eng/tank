@@ -22,6 +22,8 @@
   // need + no (an item, and what one hears without it), set, ask, tell (answers a question), run (a script), once, secs, hide, clock.
   // d: {…} and n: {…}: what is different by day (0) and seven years later (1); false: it is not there. if: words that must be there, '!' must not.
   // bare: '' or words: while they hold, nobody has anything in their hands in this house: no shooting, and one sees it (showcase.js: bare).
+  // green: words again: while they hold, whoever has a weapon there does not know its skill yet (the opening, before the first roll).
+  // A room may also have  pit: [[x, y, w, h]]  a hole nobody walks across and every shot flies over;  spikes: [[x, y]];  props: [['barrel' | 'crate', x, y]].
   // doors: [id, a, ax, b, bx, way, {day, now, key, no}]: way 'n': up through the north wall of a into the south side of b. 'e': from the east side of a.
   function house(id, H) {
     H.id = id; HOUSES[id] = H; H.ids = {};
@@ -33,7 +35,7 @@
       if (y + r.h > ROWS - 2) throw Error(id + ': no room left for ' + k);
       Object.assign(r, {X0: r.x0 * T, Y0: r.y0 * T, X1: (r.x0 + r.w) * T, Y1: (r.y0 + r.h) * T, doors: []});
       let n = 0; r.things = (r.things || []).map(([kind, a, b, o = {}]) => {
-        const K = KINDS[kind] || {}, q = {k: kind, room: k, cx: a, cy: b, w: K.w || 0, h: K.h || 0, wall: !!K.wall, ...o}; q.id ||= k + (n++).toString(36); q.own = !!o.id;
+        const K = KINDS[kind] || {}, q = {k: kind, room: k, cx: a, cy: b, w: K.w || 0, h: K.h || 0, wall: !!K.wall, pad: K.pad ?? 7, ...o}; q.id ||= k + (n++).toString(36); q.own = !!o.id;
         q.x = r.X0 + (a + (q.w ? q.w / 2 : 0)) * T; q.y = q.wall ? r.Y0 : r.Y0 + (b + (q.w ? q.h : 0)) * T;
         // Where one stands for it: in front, a step below its foot; at the side for what stands against the front wall.
         const low = q.w && b + q.h >= r.h; q.sx = q.x; q.sy = q.wall ? r.Y0 + 26 : low ? q.y - q.h * T - 10 : q.y + (q.w ? 14 : 4); if (o.at) { q.sx = r.X0 + o.at[0] * T; q.sy = r.Y0 + o.at[1] * T; }
@@ -59,27 +61,30 @@
   const opened = (D, f, now) => { const w = now ? D.now : D.day; return w !== 'x' && (f.has('c_' + D.id) || holds(f, w)); };
   // More than a word over the head: where a thing says something in one layer and does something in the other, the other one is meant.
   const deep = v => !!(v.run || v.doc || v.get || v.say || v.ask || v.set || v.tell || v.clock);
+  // Words of a house that say how its people are just now (`bare`, `green`). Every picture of a hero asks, so the answer is kept until something happens.
+  const kept = {}, stands = (v, key) => { const x = v?.x, H = x && HOUSES[x.id]; if (!H || H[key] === undefined) return false; const m = kept[key] ||= {}; if (m.f !== x.f || m.id !== x.id) { m.f = x.f; m.id = x.id; m.is = holds(new Set(String(x.f || '').split(',')), H[key]); } return m.is; };
   // Do the heroes of this story go with empty hands just now? Asked by the rules and by every picture of a hero, also at a guest's.
-  let bareF = null, bareId = '', bareIs = false;
   // A whole part can go that way (quests.js: a part with `bare`, tale.js: v.bare), a house can say when (`bare` of the house: words of its own).
-  const bare = v => { if (v?.bare) return true; const x = v?.x, H = x && HOUSES[x.id]; if (!H || H.bare === undefined) return false; if (bareF !== x.f || bareId !== x.id) { bareF = x.f; bareId = x.id; bareIs = holds(new Set(String(x.f || '').split(',')), H.bare); } return bareIs; };
+  const bare = v => !!v?.bare || stands(v, 'bare');
   // The same before the house stands (the first seconds of a part): what the bag of the story says about it.
   const empty = (land, bag) => { const H = HOUSES[land]; return !!H && H.bare !== undefined && holds(new Set(String(bag?.x || '').split(',')), H.bare); };
-  // And nobody has a skill who has nothing in the hands, or who has not come to the guild yet (the opening): there is no Q at all then.
-  const unskilled = v => !!v && (bare(v) || !!v.chua || !!globalThis.Quests?.get(v.quest)?.opening);
+  // And nobody has a skill who has nothing in the hands, or whose hands have not learnt it yet (the opening): there is no Q at all then.
+  const unskilled = v => !!v && (bare(v) || stands(v, 'green'));
   // The board of a house: floors, and what one walks round.
   function board(id, theme) {
-    const H = HOUSES[id], b = new Places.Board();
+    const H = HOUSES[id], b = new Places.Board(), spikes = []; let pit = false;
     for (const k in H.rooms) {
       const r = H.rooms[k]; b.rect(r.x0, r.y0, r.x0 + r.w - 1, r.y0 + r.h - 1, 'f');
       const taken = new Set(); for (const q of r.things) if (q.w) for (let i = 0; i < q.w; i++) for (let j = 0; j < q.h; j++) taken.add((r.x0 + q.cx + i) + ',' + (r.y0 + q.cy + j));
-      for (const q of r.things) if (q.w) b.block(r.x0 + q.cx, r.y0 + q.cy, q.w, q.h, 'h', 7);
+      for (const q of r.things) if (q.w) b.block(r.x0 + q.cx, r.y0 + q.cy, q.w, q.h, 'h', q.pad);   // pad: how much smaller it is than its cells; 0 where no shot may slip between two of them
+      for (const [x, y, w, h] of r.pit || []) { pit = true; b.rect(r.x0 + x, r.y0 + y, r.x0 + x + w - 1, r.y0 + y + h - 1, 'x'); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) taken.add((r.x0 + x + i) + ',' + (r.y0 + y + j)); }
+      for (const [x, y] of r.spikes || []) spikes.push([r.x0 + x, r.y0 + y]); for (const [k, x, y] of r.props || []) { b.prop(k, r.x0 + x, r.y0 + y); taken.add((r.x0 + x) + ',' + (r.y0 + y)); }
       b.room(r.name, k === H.start ? 'start' : 'glade', r.x0 + (r.w - 1) / 2, r.y0 + (r.h - 1) / 2, (r.w - 1) / 2, (r.h - 1) / 2);
       // A free cell near the middle: finish() closes every pocket without a name.
       let best = null; for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (!taken.has((r.x0 + i) + ',' + (r.y0 + j))) { const g = Math.hypot(i - (r.w - 1) / 2, j - (r.h - 1) / 2); if (!best || g < best[0]) best = [g, r.x0 + i, r.y0 + j]; }
       b.point(k, best[1], best[2]);
     }
-    return b.finish({name: H.name, theme, land: theme, view: [0, 0, COLS, ROWS]});
+    const out = b.finish({name: H.name, theme, land: theme, view: [0, 0, COLS, ROWS], dry: pit ? 'x' : ''}); out.plan.spikes = spikes; return out;
   }
 
   // ==== A party in the house =============================================================================
@@ -233,21 +238,22 @@
     sweep() { const d = this.d; d.later = []; for (const w of d.waves || []) w.left = 0; for (const m of [...d.mobs]) if (!m.gone) d.remove(m); d.hush(); d.s.marks = []; }
 
     // ---- A fight: the doors of that room are shut until it is over. false: the party fell, and woke up in its beds.
-    *fight(room, kinds, {text = 'Dọn sạch căn phòng', why = 'Cửa kẹt cứng, chưa ra được', chief = null, gap: every = 0.35} = {}) {
+    // kinds: one wave, or a list of waves, each of them when the one before is gone. each(n): the n-th begins.
+    *fight(room, kinds, {text = 'Dọn sạch căn phòng', why = 'Cửa kẹt cứng, chưa ra được', chief = null, gap: every = 0.35, each = null} = {}) {
       const t = this.t, d = this.d, r = this.H.rooms[room], c = {x: (r.X0 + r.X1) / 2, y: (r.Y0 + r.Y1) / 2}; this.out(); for (const p of d.heroes) if (this.room(p) !== room) this.gather(room, r.w / 2, r.h / 2, [p]);
       this.lock = room; this.fell = false; this.write(); d.e.emit('dongcua', c, -1); t.goal(text); t.why(why);
-      const m = chief ? d.chief(chief[0], c.x, c.y - 30, chief[1] || null, chief[2] || 1) : null, waves = kinds.length ? [d.wave(kinds, c, {lo: 70, hi: Math.min(r.w, r.h * 1.6) * T * 0.45, gap: every})] : [];
+      const m = chief ? d.chief(chief[0], c.x, c.y - 30, chief[1] || null, chief[2] || 1) : null, rest = Array.isArray(kinds[0]) ? [...kinds] : kinds.length ? [kinds] : [], next = () => { each?.(waves.length); waves.push(d.wave(rest.shift(), c, {lo: 70, hi: Math.min(r.w, r.h * 1.6) * T * 0.45, gap: every})); }, waves = []; if (rest.length) next();
       if (m) m.hot = true;
       // What it calls may land behind a wall: nobody could reach it there, so it is put back into the room.
-      while (!this.fell && (waves.some(w => !d.done(w)) || m && !m.gone)) { for (const o of d.mobs) if (!o.gone && o.p && this.room(o.p) !== room) { const a = {x: Math.max(r.X0 + 44, Math.min(r.X1 - 44, o.p.x)), y: Math.max(r.Y0 + 44, Math.min(r.Y1 - 44, o.p.y))}, q = d.free(a.x, a.y) ? a : d.closest(a) || c; o.p.x = q.x; o.p.y = q.y; } yield; }
+      while (!this.fell && (waves.some(w => !d.done(w)) || rest.length || m && !m.gone)) { if (rest.length && waves.every(w => d.done(w))) next(); for (const o of d.mobs) if (!o.gone && o.p && this.room(o.p) !== room) { const a = {x: Math.max(r.X0 + 44, Math.min(r.X1 - 44, o.p.x)), y: Math.max(r.Y0 + 44, Math.min(r.Y1 - 44, o.p.y))}, q = d.free(a.x, a.y) ? a : d.closest(a) || c; o.p.x = q.x; o.p.y = q.y; } yield; }
       this.lock = ''; if (this.fell) { this.sweep(); this.d.s.dg.flags = 3; yield* this.bed('nga'); return false; }
       this.sweep(); this.up(); this.write(); d.e.emit('mocua', c, -1); d.heal(0.5); t.prize?.(); return true;
     }
     // Whoever lies on the floor is helped up: nobody is left behind in a room the others have gone out of.
     up() { this.d.heroes.forEach((p, i) => { if (p.down) this.d.getUp(p, i, 0.5); }); }
-    // Back in the beds of the first room: nothing is lost but the way.
+    // Back in the beds of the first room: nothing is lost but the way. nest: where that is now, in a house that has no beds (school.js: the room of the lesson).
     *bed(why) {
-      const t = this.t, S = this.H.bed; this.busy++; yield* t.lids(1, 0.35); this.out(); this.sweep(); for (const f of [...t.v.folk]) if (f.guard) t.gone(f); this.lock = ''; this.now = 0; this.warn = 0; this.x.g = 0; this.up(); this.d.heal(1);
+      const t = this.t, S = this.nest || this.H.bed; this.busy++; yield* t.lids(1, 0.35); this.out(); this.sweep(); for (const f of [...t.v.folk]) if (f.guard) t.gone(f); this.lock = ''; this.now = 0; this.warn = 0; this.x.g = 0; this.up(); this.d.heal(1);
       this.gather(S.room, S.x, S.y); this.write(); yield* t.wait(0.8); if (S.say) yield* S.say.call(this, t, this, why); yield* t.lids(0, 0.9); this.rest = 90; this.busy--;
     }
 

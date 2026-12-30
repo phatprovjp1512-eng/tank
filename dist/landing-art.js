@@ -86,7 +86,7 @@ Object.assign(WALLS, {
   hang: () => once('tuong hang', () => stripe((c, b) => { b('#2f2d40', 0, 0, 128, 116); for (let k = 0; k < 34; k++) { const x = rnd(k, 1) * 128, y = rnd(k, 2) * 110, t = ['#4a475e', '#565270', '#3e3b52'][k % 3]; blob(b, x, y, 16 + rnd(k, 3) * 14, 9 + rnd(k, 4) * 9, '#262436'); blob(b, x, y - 2, 14 + rnd(k, 3) * 14, 7 + rnd(k, 4) * 9, t); blob(b, x - 5, y - 6, 8, 3, shade(t, .24)); } for (let x = 0; x < 128; x += 16) { const h = 10 + rnd(x, 9) * 26; for (let j = 0; j < h; j += 2) b('#262436', x + 2 + j * .12, j, Math.max(2, 12 - j * .3), 2); } for (let k = 0; k < 10; k++) { const x = rnd(k, 6) * 120; b('#7ac8c8', two(x), 70 + two(rnd(k, 7) * 36), 2, 6); } b('#262436', 0, 106, 128, 10); }))
 });
 
-Object.assign(K, {blob, rock, bush, tuft, ramp, outdoors: (...a) => open(...a), border: (...a) => row(...a)});   // for the other places under an open sky (arrive-art.js)
+K.blob = blob;   // for the opening (school-art.js)
 // ---- A place without walls. at the back: what stands behind it; edge: what lies at its sides and in front.
 function open(back, edge, front) {
   return (c, b, {r, f, x0, y0, W, H, L, door, hang}) => {

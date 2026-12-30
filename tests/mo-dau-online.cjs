@@ -2,11 +2,11 @@
 // have to read, a question both vote on, then the whole story at a run (both played by the machine on the host's page) with the page
 // of the guest shown the same thing all the way, over all its parts, to the slip at the end and the hall.
 // The tabs find each other without a network (dist/network.js, BroadcastChannel).
-//   node bundle.cjs releases/Tank-Rush.html && node tests/mo-dau-online.cjs [folder for pictures] [roi, the opening | mo, the dark one: roi when left out]
+//   node bundle.cjs releases/Tank-Rush.html && node tests/mo-dau-online.cjs [folder for pictures] [nhapmon, the opening | mo, the dark one: nhapmon when left out]
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const {chromium} = require('playwright');
-const ID = process.argv[3] || 'roi', Q = {roi: ['Rơi Sang Thế Giới Khác', [[1, 'xedem'], [2, 'hamda']], 'xong'], mo: ['Chuyến Xe Không Điểm Đến', [[1, 'xesuong'], [2, 'yvien'], [3, 'bensuong']], 'bo']}[ID];
+const ID = process.argv[3] || 'nhapmon', Q = {nhapmon: ['Hầm Nhập Môn', [[1, 'nhatro'], [2, 'nhapmon']], 'xong'], mo: ['Chuyến Xe Không Điểm Đến', [[1, 'xesuong'], [2, 'yvien'], [3, 'bensuong']], 'bo']}[ID];
 const OUT = process.argv[2] || path.join(os.tmpdir(), 'tank-rush-mo-dau'), page = fs.readFileSync(path.join(__dirname, '../releases/Tank-Rush.html')), FAST = 14;
 fs.mkdirSync(OUT, {recursive: true});
 (async () => {

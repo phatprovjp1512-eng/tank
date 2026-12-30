@@ -376,9 +376,6 @@ function sound(type){
     case 'trave':[1319,988,784,587].forEach((v,i)=>tone(v,v*.94,.42,.02,i*.09,'triangle'));hiss(3200,900,.7,.02);break;
     // Two bumps behind walls. A body lands on its back. Writing comes up through paper. An iron bar on tiles, and the scrape of it being picked up. Seen by his lamp.
     case 'dongxa':[0,.52].forEach((d,i)=>{tone(92,52,.24,.12-i*.03,d,'sine');hiss(260,120,.3,.05,d)});hiss(420,240,.7,.025,.9);break;
-    case 'coixe':[0,.5].forEach(d=>{tone(392,388,.42,.07,d,'square');tone(494,489,.42,.06,d,'square');tone(196,194,.42,.05,d,'sawtooth')});break;
-    case 'vacham':tone(120,28,.8,.26,0,'sine');tone(76,30,.6,.12,.02,'square');hiss(3200,200,.5,.2);hiss(900,120,1.1,.12,.12);[1870,2360,3110].forEach((v,i)=>tone(v,v*.97,.4,.02,.05+i*.05,'triangle'));tone(90,40,.4,.1,.5,'sine');break;
-    case 'chimhot':[0,.16,.32,1.1,1.24,2,2.12,2.3].forEach((d,i)=>tone(2300+i%3*420,2900+i%2*500,.09,.02,d,'sine'));hiss(1200,1700,2.6,.012);break;
     case 'omnhau':hiss(700,300,.24,.05);tone(262,330,.5,.035,.1,'triangle');tone(392,440,.7,.03,.3,'triangle');break;
     case 'ngado':tone(130,44,.22,.14,0,'sine');hiss(700,160,.26,.09);hiss(1300,500,.2,.04,.1);break;
     case 'hienchu':hiss(1800,4200,1.5,.022);[311,330,466].forEach((v,i)=>tone(v,v*1.03,1.5,.018,i*.32,'sine'));tone(74,70,1.8,.05,.1,'sine');break;
@@ -405,6 +402,56 @@ function sound(type){
     case 'dam':tone(700,240,.09,.03,0,'sawtooth');break;
     case 'vung':hiss(700,1700,.16,.05);break;
     case 'roi':tone(260,70,.16,.04,0,'square');hiss(900,300,.12,.04);break;
+    // Hầm Nhập Môn (school-art.js), first the rented room: the rain on a tin roof, the pot, a bowl one slurps from, the light going, knuckles under a floor.
+    case 'mualon':hiss(2400,2100,2.2,.05,0,.4);hiss(5200,4600,2.2,.02,0,.5);[.2,.5,.9,1.3,1.6].forEach((d,i)=>tone(900+i*130,620,.03,.008,d,'sine'));break;
+    case 'noisoi':[0,.09,.2,.27,.4,.52].forEach((d,i)=>tone(180+i%3*60,320+i%2*90,.06,.03,d,'sine'));tone(2100,2060,.09,.012,.1,'triangle');tone(2100,2060,.09,.012,.36,'triangle');break;
+    case 'nhacto':tone(1760,1720,.09,.025,0,'triangle');hiss(1800,900,.1,.03);break;
+    case 'hupmi':[0,.5].forEach(d=>{hiss(900,2600,.32,.06,d,2.4);tone(420,900,.3,.01,d,'sine')});break;
+    case 'cupdien':tone(120,118,.12,.06,0,'square');tone(900,60,.9,.03,.02,'sawtooth');hiss(1600,120,1,.05,.05);break;
+    case 'gosan':[0,.24,.48].forEach(d=>{tone(120,52,.16,.2,d,'sine');tone(240,110,.06,.07,d,'square');hiss(420,120,.12,.09,d)});break;
+    case 'imang':hiss(1600,140,.5,.05,0,.5);tone(58,56,1.6,.05,.4,'sine');break;
+    case 'sansang':[392,494,587,784].forEach((v,i)=>tone(v,v*1.01,.9,.02,i*.09,'sine'));tone(98,147,1,.05,0,'triangle');break;
+    // The floor opens; the air on the way down; straw.
+    case 'cuasan':tone(180,42,.3,.2,0,'sine');tone(320,90,.12,.1,0,'square');hiss(1400,160,.34,.18);[.12,.2,.31].forEach(d=>hiss(2600,1200,.05,.05,d));break;
+    case 'rotxuong':tone(980,110,.62,.06,0,'triangle');hiss(700,2200,.7,.1);break;
+    case 'gioroi':hiss(420,1300,.6,.09);hiss(1300,900,7,.07,.5,.5);tone(74,60,7,.03,.4,'sine');break;
+    case 'roirom':tone(110,38,.26,.18,0,'sine');hiss(1500,320,.32,.16);hiss(3200,1400,.5,.05,.14);break;
+    // The storeroom: a torch that catches, two eyelids of stone, and what each old weapon has to say.
+    case 'chamduoc':hiss(300,1500,.3,.12);hiss(1200,500,.5,.05,.2);tone(120,190,.24,.04,0,'triangle');break;
+    case 'momat':tone(74,40,.9,.12,0,'sawtooth');hiss(420,140,.9,.12);[.05,.3,.6].forEach(d=>hiss(1500,500,.07,.05,d));tone(196,294,.5,.03,.7,'triangle');break;
+    case 'nhacvk':hiss(700,1700,.12,.05);tone(420,620,.08,.03,0,'triangle');break;
+    case 'keng':tone(1900,1840,.6,.05,0,'triangle');tone(2850,2800,.4,.025,0,'sine');hiss(3400,1800,.07,.08);break;
+    case 'uych':tone(110,40,.24,.17,0,'sine');hiss(500,140,.18,.1);break;
+    case 'xoet':hiss(2200,5200,.24,.09,0,2);tone(2400,3600,.2,.018,0,'sine');break;
+    case 'cach':tone(520,500,.04,.06,0,'square');tone(380,360,.05,.06,.16,'square');tone(300,280,.07,.05,.36,'square');break;
+    case 'vuvu':[0,.2,.4].forEach((d,i)=>hiss(600+i*160,1500+i*160,.16,.07,d,1.8));tone(700,1000,.55,.016,0,'sine');break;
+    case 'tittit':[0,.14,.28].forEach(d=>tone(1568,1568,.07,.03,d,'square'));tone(180,260,.9,.03,.1,'sawtooth');tone(1175,784,.2,.03,.95,'square');break;
+    case 'dongdo':[0,.16,.3,.44].forEach((d,i)=>{tone(300-i*40,120,.12,.06,d,'square');hiss(1800,500,.14,.07,d)});tone(1700,1600,.3,.02,.2,'triangle');break;
+    case 'dungim':hiss(2600,120,.34,.1);tone(420,58,.5,.09,0,'sine');tone(58,57,1.6,.05,.3,'sine');break;
+    case 'dosap':tone(120,28,.7,.22,0,'sine');hiss(1500,120,.8,.2);[0,.09,.2,.33,.5,.7].forEach((d,i)=>{tone(1500+i%3*500,1300+i%3*400,.22,.035,d,'triangle');hiss(2600,900,.08,.07,d)});break;
+    case 'nangluc':[392,523,659,784,1047].forEach((v,i)=>{tone(v,v,.16,.05,i*.07,'square');tone(v*2,v*2,.3,.02,i*.07,'triangle')});tone(1568,1568,.6,.03,.36,'triangle');hiss(900,4200,.5,.07);break;
+    case 'cuathay':hiss(240,420,1,.12);tone(66,52,1,.09,0,'sawtooth');[.1,.4,.7].forEach(d=>tone(150,90,.08,.05,d,'square'));break;
+    // The lessons: a new card, one more done, balloons, chalk, bells, arrows.
+    case 'baihoc':tone(784,784,.07,.03,0,'triangle');tone(1047,1047,.12,.03,.08,'triangle');break;
+    case 'lamduoc':tone(988,988,.06,.035,0,'triangle');tone(1319,1319,.14,.035,.06,'triangle');break;
+    case 'thoibong':[0,.13,.26,.39,.52].forEach((d,i)=>{hiss(500+i*60,1300,.12,.06,d);tone(260+i*50,420+i*60,.1,.03,d,'sine')});break;
+    case 'noibong':tone(900,120,.07,.12,0,'square');hiss(3600,900,.1,.15);break;
+    case 'vephan':[0,.12,.26,.4,.52].forEach((d,i)=>hiss(3800+i%2*900,4600,.09,.05,d,3));tone(2400,2450,.05,.008,.2,'sine');break;
+    case 'reng':[0,.32,.64].forEach((d,i)=>{const v=.08/(i+1);tone(1047,1040,.9,v,d,'triangle');tone(2093,2080,.7,v*.5,d,'sine');tone(3136,3120,.4,v*.3,d,'sine')});break;
+    case 'hachuong':hiss(300,900,.3,.08);tone(140,230,.3,.05,0,'triangle');break;
+    case 'trungten':tone(300,130,.1,.08,0,'square');hiss(1500,500,.09,.09);break;
+    case 'lepbep':[0,.1,.18,.32].forEach(d=>hiss(2600,1500,.03,.08,d,2));break;
+    case 'moc':tone(190,60,.18,.13,0,'square');tone(420,240,.06,.06,0,'square');hiss(900,200,.18,.1);break;
+    case 'anno':[0,.45,.9].forEach(d=>hiss(900,2400,.26,.05,d,2.4));[523,659,784].forEach((v,i)=>tone(v,v,.2,.03,1.3+i*.1,'triangle'));break;
+    // The last lesson: the drum of a school, a door that gets up and walks, slams, throws chalk.
+    case 'trongtruong':[0,.42,.7,.94,1.12,1.26,1.38].forEach(d=>{tone(130,62,.4,.18,d,'sine');hiss(380,120,.1,.08,d)});break;
+    case 'roituong':tone(70,30,.9,.2,0,'sine');hiss(900,110,.9,.2);[.1,.24,.42,.6].forEach(d=>hiss(1700,400,.1,.09,d));break;
+    case 'vaotuong':tone(90,34,.5,.17,0,'sine');hiss(600,120,.6,.13);tone(180,120,.1,.08,.42,'square');break;
+    case 'dongcuada':tone(150,34,.4,.24,0,'sine');tone(300,80,.1,.1,0,'square');hiss(1300,140,.34,.2);break;
+    case 'mocuada':hiss(260,1700,.7,.16);tone(88,130,.7,.07,0,'sawtooth');break;
+    case 'nem':hiss(1400,3000,.12,.07);tone(700,420,.09,.03,0,'triangle');break;
+    case 'congtrang':[523,659,784,1047,1319].forEach((v,i)=>{tone(v,v,1.1,.035,i*.1,'sine');tone(v*2,v*2,.6,.012,i*.1,'triangle')});hiss(600,3600,1.2,.05);break;
+    case 'quacong':tone(330,1320,.7,.04,0,'sine');hiss(900,4200,.8,.08);break;
     case 'gam':tone(150,62,.9,.1,0,'sawtooth');tone(97,45,.9,.07,.04,'square');hiss(500,180,.8,.07);break;
     case 'trumRa':tone(65,62,1.1,.07,0,'sawtooth');[196,185,165].forEach((v,i)=>tone(v,v*.98,.34,.04,.1+i*.3,'square'));break;
     case 'dot':tone(330,330,.09,.03,0,'square');tone(440,440,.12,.03,.1,'square');break;
@@ -999,7 +1046,7 @@ function bankTrip(){
   saveJourney();huntSave();
   return {threads:Quests.threads(G).filter(o=>!knew.includes(o)),quest:won&&q.truth?Quests.seen(q.id,{count:{[q.id]:1}}):q,clues:q.parts&&engine?[Saga.found(q.id,engine.tale.bag).map(c=>c.id),Saga.CLUES[q.id]]:null,paid,total:paid.reduce((n,o)=>n+o.n,0),friend,won,shard,end:v.end||(won?'':FAIL[q.id]||FAIL.hunt),keep:won?Quests.KEEP[q.id]:'',fresh:fresh?[q.boss]:run?.fresh||[],news:more.news,goals:more.goals};
 }
-const FAIL={roi:'Cụ Rùa kéo hai anh em ra ngoài cửa hầm, chờ khoẻ lại rồi cho vào tiếp.',mo:'Hai anh em tỉnh dậy trong Hội. Cô Mận nói hôm sau đi lại cũng được.',hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn, rồi hỏi bạn đang đi tìm cái gì.',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác, mai bưng lại.',vit:'Chưa đủ sáu con. Bé Tí ngồi trước chuồng, thổi sáo gọi vịt.',nhot:'Bé Nhớt dìu bạn về tới bàn Cô Mận rồi ngồi lại chỗ cũ. Cuốn sổ lại ướt.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai tàu chạy lại chuyến khác.',lang:'Làng dựng lại rào từ đầu. Đêm mai thú rừng lại chạy ngang.',phu:'Lính khiêng bạn bỏ ra ngoài cổng. Cuốn sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Cuốn nhật ký còn nằm ở dưới.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
+const FAIL={nhapmon:'Hai anh em nghỉ giữa buổi. Thầy Môn để dành chỗ, quay lại thì học tiếp bài đang dở.',mo:'Hai anh em tỉnh dậy trong Hội. Cô Mận nói hôm sau đi lại cũng được.',hunt:'Nó vẫn còn ngoài đó. Dấu chân sáng mai sẽ mới hơn.',kinh:'Cụ Rùa pha trà cho bạn, rồi hỏi bạn đang đi tìm cái gì.',pho:'Tô phở nguội ngắt. Bà Hai nấu tô khác, mai bưng lại.',vit:'Chưa đủ sáu con. Bé Tí ngồi trước chuồng, thổi sáo gọi vịt.',nhot:'Bé Nhớt dìu bạn về tới bàn Cô Mận rồi ngồi lại chỗ cũ. Cuốn sổ lại ướt.',xe:'Chú Tư quay xe về. Cái thùng vẫn ngáy.',tau:'Tàu Hải Âu quay mũi vào bờ. Tối mai tàu chạy lại chuyến khác.',lang:'Làng dựng lại rào từ đầu. Đêm mai thú rừng lại chạy ngang.',phu:'Lính khiêng bạn bỏ ra ngoài cổng. Cuốn sổ vẫn còn trong đó.',ham:'Cụ Rùa đỡ bạn lên. Cuốn nhật ký còn nằm ở dưới.',guong:'Bạn tỉnh dậy trước tấm gương của Hội. Trong gương có người vừa tắt đèn.'};
 let innHello='';
 // ids: the heroes who come along, each played by the machine until friends can.
 function startDungeon(ids){
@@ -1020,7 +1067,7 @@ function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
     const roster=people.map(p=>({...p,team:'hoi'}));roster.push(...royaleBots(roster,seed).map((p,k)=>({...p,team:'d'+(1+k%4)})));
     begin(type,roster,index,{...GAME_MODES.royale.opts,lobby:q.parts?0:6,story:q.id,part,bag,past:pastOf()});return;
   }
-  begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0&&!q.pair?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'&&!job.small?3:1,part,bag,past:pastOf(),trip:{...(opts.trip||tripOf(q)),part}});
+  begin(type,people.map((p,i)=>({...p,team:'hero',...(type==='solo'&&i===0&&!q.pair?{meal:journey.meal,pet:journey.pet}:null)})),index,{...opts,target:job.kind==='dungeon'?3:1,part,bag,past:pastOf(),trip:{...(opts.trip||tripOf(q)),part}});
 }
 // A story about the brother and the sister (quests.js: PAIR): who one is in it; from the start or where it was left; or straight to the guild.
 // The opening comes up by itself the first time somebody wants to go to the guild, and from its own button at any time. The dark one is
@@ -2696,7 +2743,7 @@ function tripResult(r){
   lastSlip=r;
   const q=r.quest,d=state.dg,far=q.parts?sagaOf(q.id).part:0;
   TaleUI.clear();
-  panel(q.opening&&r.won?'Hai anh em đã tới Hội':r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?(d.cleared?' · khám phá '+d.cleared+' nơi':'')+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):q.opening?'':' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
+  panel(q.opening&&r.won?'Hai anh em đã tới Hội':r.won?'Xong việc: '+q.title:'Chưa xong: '+q.title,(!d?'':'<p class="run-line"><b>'+clock(d.total)+'</b>'+(d.hunt?(d.cleared?' · khám phá '+d.cleared+' nơi':'')+(d.hunt.sneaks?' · đánh lén '+d.hunt.sneaks+' con':''):' · tầng '+d.floor)+'</p>')+CampUI.spoils(r,journey)+
     (!net?'<button class="yellow" id="to-inn">'+(q.opening?'Vào Hội':'Về Hội')+'</button>'+(r.won?'':'<button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>'):
       net.isHost?'<button class="yellow" id="to-room">Chọn việc khác cùng nhau</button><button id="again">'+(far?'Đi tiếp '+q.parts[far].at:'Đi lại chuyến này')+'</button>':'<p id="guest-wait">Chờ chủ phòng chọn việc tiếp theo…</p>')+
     '<div id="list"></div>'+(net?'<button id="to-inn">Rời phòng, về Hội</button>':'')+'<button id="leave">Về màn hình chính</button>',null,true);
@@ -2795,6 +2842,7 @@ function dungeonRows(list){
 // While a story is told only how to read on: what to look for, and where, is for the players to find out.
 function taleTip(s,p){
   const v=s.tale;
+  if(v.held&&!v.ask&&!v.line)return ['',''];   // the world waits for one key (tale.js: still): its card says which
   if(v.held)return [v.ask?(touch.matches?'Chạm để chọn':'Bấm 1, 2, 3 hoặc nhấp để chọn'):touch.matches?'Chạm để đọc tiếp':'E, Space hoặc nhấp chuột để đọc tiếp','#ffe27a'];
   if(v.ask)return [touch.matches?'Chạm một câu trả lời, trận vẫn tiếp tục':'Bấm phím số để trả lời, trận vẫn tiếp tục','#ffe27a'];
   if(!p.alive)return null;
@@ -3050,13 +3098,13 @@ function hud(s){
   const puppeteer=Engine.SKILLS?.[player?.tankId]==='puppet';
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
-  const bare=!!Explore.bare(s.tale),raw=Explore.unskilled(s.tale);   // no weapon in the hand: nothing to aim, nothing to load, and no Q; raw: not in the guild yet, so no Q either
-  const keysHint=bare?'WASD để đi · E để xem, hỏi, mở':raw?'WASD lái · Chuột ngắm, giữ để bắn · R nạp':chakram?'WASD lái · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD lái · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD lái · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD lái · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD lái · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
-    engineer?'WASD lái · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD lái · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
+  const bare=!!Explore.bare(s.tale),raw=Explore.unskilled(s.tale);   // no weapon in the hand: nothing to aim, nothing to load, and no Q; raw: the hands do not know its skill yet, so no Q either (school.js: before the first roll)
+  const keysHint=bare?'WASD để đi · E để xem, hỏi, mở':raw?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp':chakram?'WASD để đi · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD để đi · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD để đi · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD để đi · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD để đi · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+    engineer?'WASD để đi · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD để đi · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
   const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở':raw?'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
     hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
-  let hint=touch.matches?thumb:
-    keysHint+(hasMap?' · M bản đồ':'');
+  // The school names only the keys one has learnt there so far (school.js).
+  let hint=Opening.keys?.(s.tale,touch.matches)??(touch.matches?thumb:keysHint+(hasMap?' · M bản đồ':''));
   let color='', tip=s.dg&&s.phase==='play'?dungeonTip(s,player):s.tale&&(s.tale.held||s.tale.ask)?taleTip(s,player):innPick?[innPick.on?'Enter chọn · ← → xem người khác · Esc xem cả quán':'Bấm vào một tướng để xem, rồi chọn · ← → cũng được','#ffe27a']:isCamp&&!skillHold&&(!s.tale||innSpot)?[innSpot?(touch.matches?'Nút bàn tay: ':'Bấm E: ')+innSpot.act.toLowerCase()+(innSpot.name?' · '+innSpot.name:''):(touch.matches?'Kéo bên trái để đi':'WASD để đi')+' · tới gần đồ vật hay người là dùng được · Cô Mận giữ sổ việc, cổng mở theo màu của việc',innSpot?'#ffe27a':'']:null;
   const myDrone=player?.piloting?s.missiles.find(m=>m.drone&&m.owner===me):null;
   if(tip)[hint,color]=tip;

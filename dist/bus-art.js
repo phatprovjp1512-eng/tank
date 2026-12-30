@@ -421,5 +421,5 @@ P.dungeonLight = function (s, target, Z, camX, camY, t, dt) {
   // Outside, a little of the fog lies over everything.
   if (x?.id === 'ben' && !this.reduced) { const c = this.ctx; c.save(); for (let k = 0; k < 7; k++) { const u = (rnd(k, 1) * (this.W + 500) + t * (9 + k * 3)) % (this.W + 500) - 250, v = this.H * (.2 + rnd(k, 2) * .75), g = c.createRadialGradient(u, v, 10, u, v, 230); g.addColorStop(0, 'rgba(250,226,214,.13)'); g.addColorStop(1, 'rgba(250,226,214,0)'); c.fillStyle = g; c.fillRect(u - 230, v - 120, 460, 240); } c.restore(); }
 };
-K.bus = {run, windows, clip, words, halo, has, calm, WIN};   // the ordinary bus of the opening (arrive-art.js)
+K.bus = {clip, words, halo, has, calm};   // for the opening (school-art.js)
 })();

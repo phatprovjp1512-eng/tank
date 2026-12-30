@@ -3,7 +3,7 @@
 //   node tests/mo-dau.cjs [part, or 'lien': all of them on end] [seed] [v]      v: every line that is said
 'use strict';
 const assert = require('node:assert/strict'), path = require('path'), R = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'arrive']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'school']) require(R + f + '.js');
 const [only = '', seed0 = '1', loud] = process.argv.slice(2); let z = +seed0 * 7919; Math.random = () => { z += 0x6D2B79F5; let r = Math.imul(z ^ z >>> 15, 1 | z); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const T = 64, HOUSE = {1: 'xesuong', 2: 'yvien', 3: 'ben'}, ok = t => console.log('ok   ' + t), log = (...l) => loud && console.log(...l);
 const start = (part, bag = {}, crew = ['red', 'green']) => { const e = new Engine(crew.map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: 'hero', color: k})), 1, 0, {mode: 'explore', trip: {quest: 'mo', part: part - 1, bag}, learn: false, target: 1}), t = Tale.attach(e, 'mo', part - 1, bag); t.auto = true; return {e, t, d: e.dungeon}; };
@@ -17,7 +17,16 @@ function within(part) {
     for (const D of r.doors) { const E = D.A.room === k ? D.A : D.B; if (!d.free(E.x, E.y) || d.piece(E) !== home) bad.push('door ' + D.id + ' in ' + k); }
     for (const q of r.things) for (const o of [q, q.d, q.n]) if (o) { for (const i of (o.get || '').split(' ').concat((o.need || '').split(' ')).filter(Boolean)) if (!Explore.ITEMS[i]) bad.push('no item ' + i); if (o.doc && !Explore.DOCS[o.doc]) bad.push('no paper ' + o.doc); if (o.find && !Saga.CLUES.mo.some(c => c.id === o.find)) bad.push('no clue ' + o.find); }
   }
-  assert.deepEqual(bad, []); ok(id + ': ' + Object.keys(H.rooms).length + ' rooms, ' + Object.keys(H.ids).length + ' things, all within reach');
+  // Behind crates, where the square and all those beside it are taken: whoever can walk out of there by hand also does when the machine plays them.
+  let nooks = 0; for (const k in H.rooms) {
+    const r = H.rooms[k], f = d.fieldTo(d.pt[k]), G = 6, near = (x, y) => [-1, 0, 1].some(a => [-1, 0, 1].some(b => d.free(x + a * T, y + b * T))), done = new Set();
+    for (let x = r.X0 + G; x < r.X1; x += G) for (let y = r.Y0 + G; y < r.Y1; y += G) {
+      if (near(x, y) || done.has(x + ',' + y)) continue; const seen = new Set([x + ',' + y]), way = [[x, y]]; let out = false;
+      while (way.length) { const [a, b] = way.pop(); if (d.free(a, b)) out = true; else for (const [u, v] of [[G, 0], [-G, 0], [0, G], [0, -G]]) { const c = a + u + ',' + (b + v); if (!seen.has(c) && a + u > r.X0 && a + u < r.X1 && b + v > r.Y0 && b + v < r.Y1 && d.clear({x: a, y: b}, {x: a + u, y: b + v}, 18)) { seen.add(c); way.push([a + u, b + v]); } } }
+      for (const c of seen) done.add(c); if (!out) continue; nooks++; for (const c of seen) { const [a, b] = c.split(',').map(Number); const q = {x: a, y: b}, z = !near(a, b) && d.nook(q, f); if (z !== false && !(z && d.clear(q, z, 15))) { bad.push(k + ': no way out of ' + Math.round(a - r.X0) + ',' + Math.round(b - r.Y0)); break; } }
+    }
+  }
+  assert.deepEqual(bad, []); ok(id + ': ' + Object.keys(H.rooms).length + ' rooms, ' + Object.keys(H.ids).length + ' things, all within reach' + (nooks ? ', ' + nooks + ' corners behind crates to walk out of' : ''));
 }
 
 // Nobody rolls with empty hands: the skill comes back with the gun that is found in there (explore.js: unskilled).
@@ -35,7 +44,8 @@ function play(part, {bag = {}, crew, lean = 0, quiet = false, stop = null, slip 
     for (const l of [t.v.line, t.v.ask, t.v.bark]) if (l && l.n > n) { n = l.n; words += l.text.split(/\s+/).length; seen.set(l.text, l.who); if (!quiet) log('      ' + l.who + (l.pic ? ' [' + l.pic + ']' : '') + ': ' + l.text + (l.options ? '  {' + l.options.map(o => o.t).join(' | ') + '}' : '')); }
     for (const q of t.v.pops) if (q.n > n) { n = q.n; words += q.text.split(/\s+/).length; seen.set(q.text, 'pop'); if (!quiet) log('      (' + q.text + ')'); }
     if (t.v.goal !== last) { last = t.v.goal; if (!quiet) log(Math.round(clock) + 's ▸ ' + last + ' — ' + t.v.why); }
-    if (h) { const nx = h.next(), k = nx ? nx.q?.id || nx.D?.id || nx.room : ''; if (k !== aim) { if (!quiet) log(Math.round(clock) + 's   → ' + k + ' (' + h.room() + ')'); aim = k; since = clock; } assert.ok(clock - since < 240, 'stuck at ' + k + ' in ' + h.room() + (h.lost ? ', no way there' : '') + ' busy ' + h.busy + ' lock ' + h.lock + ' ' + [...h.f].join()); }
+    if (h) { const nx = h.next(), k = nx ? nx.q?.id || nx.D?.id || nx.room : ''; if (k !== aim) { if (!quiet) log(Math.round(clock) + 's   → ' + k + ' (' + h.room() + ')'); aim = k; since = clock; } if (t.v.ask) since = clock;   // asked once more, after a wrong answer and the fight it costs: slow, not stuck
+      assert.ok(clock - since < 240, 'stuck at ' + k + ' in ' + h.room() + (h.lost ? ', no way there' : '') + ' busy ' + h.busy + ' lock ' + h.lock + ' ' + [...h.f].join()); }
     // What a hero does with their own hands (tale.js: run, grip): they went there first, and are free to walk again afterwards.
     d.heroes.forEach((p, i) => { if (!p.hop) from[i] = {x: p.x, y: p.y}; });
     for (const q of t.v.acts) { const i = d.heroes.indexOf(s.players[q.i]); deeds[q.k] ??= Math.round(Math.hypot(d.heroes[i].x - from[i].x, d.heroes[i].y - from[i].y)); }

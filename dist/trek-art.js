@@ -71,6 +71,7 @@ function person(c, f, t) {
   if (f.sheet === 'h' && (act === 'ngoi' || act === 'ngu')) return seatedHero(c, f, t);
   if (f.sheet === 'h' && act === 'guc') return fallenHero(c, f, t);
   if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
+  if (f.sheet === 'h' && (act === 'roi' || act === 'roinam')) return droppingHero(c, f, t);
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
   let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
   if (f.sheet === 'q' || f.sheet === 'm' || f.kind === 'noc') {
@@ -97,6 +98,17 @@ function seatedHero(c, f, t) {
 }
 // Flat on the ground, eyes shut, head to the side they are turned to (a).
 function fallenHero(c, f, t) { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 20, -4 - Math.round(Math.sin(t * 1.6) * .6)); c.rotate(w * Math.PI / 2); shadowHero(c, f.kind, Math.PI / 2, false, 0, f.scale || 1, f.shade, {shut: true}); c.restore(); return 24; }
+// Falling: head over heels, arms and legs out; once somebody has hold of the other's hand (roinam, a: which side the other one is on), side by side and nearly upright.
+const calmly = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function droppingHero(c, f, t) {
+  const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, held = f.act === 'roinam', w = Math.cos(f.a || 0) < 0 ? -1 : 1, still = calmly(), k = still ? 0 : t, arm = f.kind === 'green' ? '#fdf0de' : '#c8403c', hand = f.kind === 'green' ? '#fdf0de' : '#ffd9a4';
+  c.save(); c.translate(0, -24); c.rotate(held ? w * -.12 + Math.sin(k * 2.4) * .1 : (f.kind === 'green' ? 1 : -1) * (.5 + Math.sin(k * 1.9) * .75)); const b = boxAt(c, 0, 0);
+  // Legs apart and kicking, then the body over them, then the arms: out to both sides, or one of them to the other's hand.
+  for (const s of [-1, 1]) { const x = s * 9 + Math.sin(k * 9 + s) * 2, y = 14 + Math.cos(k * 9 + s * 2) * 2; b(INK, x - 5, y - 6, 10, 15); b(f.kind === 'green' ? skin : leg, x - 3, y - 5, 6, 10); b(INK, x - 6 + s, y + 5, 12, 8); b(boot, x - 4 + s, y + 6, 8, 5); b(shadeTone(boot), x - 4 + s, y + 6, 8, 1); }
+  c.save(); c.beginPath(); c.rect(-40, -60, 80, 73); c.clip(); c.translate(0, 24); shadowHero(c, f.kind, Math.PI / 2, false, 0, 1, f.shade); c.restore();
+  for (const s of [-1, 1]) { const to = held && s === w, X = to ? s * 24 : s * 19, Y = to ? -4 : -14 + Math.sin(k * 11 + s * 2) * 4, n = 6; for (const [g, tone] of [[2, INK], [0, arm]]) for (let i = 0; i <= n; i++) b(tone, s * 9 + (X - s * 9) * i / n - 3 - g / 2, -4 + (Y + 4) * i / n - 3 - g / 2, 6 + g, 6 + g); b(INK, X - 5, Y - 5, 10, 9); b(hand, X - 4, Y - 4, 8, 7); }
+  c.restore(); return 52;
+}
 // A hero in a berth, head up on the pillow, the blanket to the chin. It rises and sinks slowly.
 const WRAP = {red: ['#4c6a8c', '#6d8db0', '#33496a'], green: ['#4c6a8c', '#6d8db0', '#33496a']};
 function lyingHero(c, f, t) {
@@ -142,7 +154,7 @@ const BERRY = [[-9, -94], [9, -94], [0, -90], [-19, -75], [-8, -71], [8, -71], [
 
 // Scenery that a story keeps among its things: never what somebody reaches for.
 // Two small places: one looks for oneself, and the map says nothing.
-const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6', 'xesuong', 'yvien', 'bensuong', 'xedem']);
+const INDOORS = new Set(['nhakhach', 'maybay', 'khachsan', 'dao6', 'xesuong', 'yvien', 'bensuong', 'nhatro', 'nhapmon']);
 const SCENE = new Set(['phong', 'than', 'caubien', 'buonglai', 'lua', 'hoi', 'giot']);
 const HALL = [['bang', -30, -200], ['ban', 230, -80], ['ghe', -200, 66], ['ghe', -210, -64], ['ghe', 180, 126]];
 
@@ -227,7 +239,7 @@ Object.assign(P, {
   // ---- What stands
   dungeonActors(s, me, t, dt, inView) {
     const tr = s.dg.hunt?.trek && s.dg.trek;
-    if (!tr) { if (s.tale) this.taleCast(s, me, t, inView); try { hunt.dungeonActors.call(this, s, me, t, dt, inView); } finally { delete this.roomThings; } if (s.tale) this.talePages(s, me, t, inView); return; }
+    if (!tr) { hunt.dungeonActors.call(this, s, me, t, dt, inView); if (s.tale) this.talePages(s, me, t, inView); return; }
     const c = this.ctx, add = [], put = (x, y, pad, draw) => { if (inView(x, y, pad)) add.push([y, draw]); }, quiet = this.reduced, meP = s.players[me];
     for (const q of tr.things) this.trekThing(q, s, t, put, quiet);
     for (const q of tr.pads) put(q.x, q.y + 10, 90, () => { const u = q.jolt > 0 ? Math.sin(q.jolt * 26) * q.jolt * .7 : quiet ? 0 : Math.sin(t * 3 + q.x) * .02; c.save(); c.translate(q.x, q.y + 22); c.scale(1 + u, 1 - u); goods(c, q.off ? 'nam1' : 'nam0', 0, 0, 60, 70); c.restore(); if (!q.off && (!meP || Math.hypot(meP.x - q.x, meP.y - q.y) < 420)) { const k = Math.round(Math.abs(Math.sin(t * 4)) * 6), b = boxAt(c, q.x, q.y - 62 - k); for (let i = 0; i < 6; i++) { b(INK, -i * 2 - 2, i * 2 - 1, i * 4 + 4, 4); } for (let i = 0; i < 5; i++) b('#fff2c8', -i * 2, i * 2 + 1, i * 4 + 1, 2); } });
@@ -246,11 +258,6 @@ Object.assign(P, {
     // Shots and light on top: masts' flags, words above heads, markers.
     this.trekOver(s, me, t, inView);
     for (const q of this.hunt.pops) { q.t -= dt; if (q.t > 0 && q.p.alive) this.outlined(q.text, q.p.x, q.p.y - q.top - 14 - Math.min(1, (q.life - q.t) * 9) * 10, q.color, q.size); } this.hunt.pops = this.hunt.pops.filter(q => q.t > 0);
-  },
-  // Somebody of a story in the old dungeon, and the green gate at its end (arrive.js), in the order they stand.
-  taleCast(s, me, t, inView) {
-    const v = s.tale, gates = (v.things || []).filter(q => q.k === 'congxanh'), folk = (v.folk || []).filter(f => !f.hide); this.xanh = gates.length ? Math.min(1, (this.xanh || 0) + (this.reduced ? 1 : .016)) : 0; if (!gates.length && !folk.length) return;
-    const c = this.ctx, plain = this.roomThings; this.roomThings = (q, w, view, list) => { plain.call(this, q, w, view, list); for (const g of gates) if (inView(g.x, g.y, 200)) list.push([g.y, () => { const R = Quests.RANKS.B, w8 = HuntArt.gate(c, g.x, g.y, t, this.xanh, 'HỘI THỢ SĂN', R.gate[3], R.gate); if (w8) this.outlined(w8.word, w8.x, w8.y + Math.sin(t * 4) * 2, w8.color, 14); }]); for (const f of folk) if (inView(f.x, f.y, 90)) list.push([f.y + 12, () => this.trekFolk(f, t, s.players[me])]); };
   },
   // The old dungeon has no things of a story, only pages somebody left on its floor.
   talePages(s, me, t, inView) {
@@ -314,7 +321,7 @@ Object.assign(P, {
   },
   trekFolk(f, t, meP) {
     const c = this.ctx, up = f.jump > 0 ? Math.sin(clamp(f.jump / (f.leap || .35), 0, 1) * Math.PI) * (f.leap ? 90 : 16) : 0;
-    if (f.act !== 'nam') { c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill(); }
+    if (!['nam', 'roi', 'roinam'].includes(f.act)) { c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill(); }
     // Held by the coat, and straining to get away (act 'giang'): which way he is dragged is told by where the one who holds him stands (acts: niu), on every screen alike.
     const d = f.act === 'giang' ? this.tug(t) : 0, side = d && this.s?.tale?.acts?.find(q => q.k === 'niu' && q.to === f.kind)?.l ? -1 : 1;
     c.save(); c.translate(Math.round(f.x + d * 3 * side), Math.round(f.y + 14 - up - d * 4)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
@@ -416,7 +423,9 @@ Object.assign(P, {
   // The tug between them, -1…1: the other strains away, is let have a step, and is pulled back hard. It goes on while a line is read.
   tug(t) { if (this.reduced) return 0; const u = t % 1.15 / 1.15; return u < .6 ? -1 + 2 * Math.sin(u / .6 * Math.PI / 2) : 1 - 2 * Math.min(1, (u - .6) / .16) + Math.sin(Math.max(0, u - .76) * 40) * .16; },
   gripOf(i, t) {
-    const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam') return null; const w = q.l ? -1 : 1;
+    const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam' || q.k === 'bung') return null; const w = q.l ? -1 : 1;
+    if (q.k === 'keo') return {l: q.l, pose: 'keo', x: this.reduced ? 0 : Math.round(Math.sin(t * 26) * 1.2), y: this.reduced ? 0 : Math.round(Math.sin(t * 9) * 1.5)};   // both hands on something that is stuck
+    if (q.k.startsWith('vk_')) return {l: q.l, pose: 'cao', x: 0, y: 0};
     if (q.k === 'om') return {l: q.l, pose: 'thang', x: (this.s.players[+q.to]?.tankId === 'red' ? 6 : 2) * w + (this.reduced ? 0 : Math.round(Math.sin(t * 5) * .8)), y: 0};   // both arms round somebody, sobbing a little
     if (q.k !== 'niu') return {l: q.l, pose: q.k === 'cao' ? 'cao' : q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
     const d = this.tug(t); return {l: q.l, pose: t % 1.15 / 1.15 < .6 ? 'thang' : 'keo', x: Math.round(d * 3 * w), y: Math.round(-d * 2)};
@@ -432,6 +441,7 @@ Object.assign(P, {
         const b = boxAt(c, x, y); b(INK, -4, -3, 8, 7); b(p.tankId === 'green' ? '#fdf0de' : '#ffd9a4', -3, -2, 6, 5); b(p.tankId === 'green' ? '#e9c8bc' : '#cf9a7c', -3, 1, 6, 2);
         if (!this.reduced) for (const [ox, oy, back] of [[p.x, p.y + 15, w], [f.x, f.y + 14, w]]) for (let k = 0; k < 3; k++) { const u = (t * 2.2 + k / 3) % 1; c.globalAlpha = (1 - u) * .7; c.fillStyle = k % 2 ? '#cfc4b4' : '#9c9088'; const r = 2 + u * 4; c.fillRect(Math.round(ox - back * (4 + u * 14) + (k - 1) * 3), Math.round(oy - u * 5), r, r); c.globalAlpha = 1; }
       }); }
+      if (q.k === 'bung') this.handBowl?.(p, t, put); else if (q.k.startsWith('vk_')) this.handTool?.(p, q.k.slice(3), w, t, put);   // school-art.js: supper, and the old weapons
       if (q.k === 'cam') put(p.x, p.y + 40, 90, () => { const y = Math.round(p.y - 47 + (this.reduced ? 0 : Math.sin(t * 3) * 1.5)), b = boxAt(c, Math.round(p.x), y), g = t * .8 % 1; b(INK, -13, -4, 26, 9); b('#c98a1e', -11, -2, 22, 5); b('#ffcf40', -11, -2, 22, 3); b('#fff3b8', -11, -2, 22, 1); b(INK, 6, 3, 7, 5); b('#c98a1e', 7, 2, 5, 4); if (g < .4) { b('#ffffff', -10 + g * 46, -3, 3, 7); } });
     }
   },
@@ -490,7 +500,8 @@ Object.assign(P, {
     // The counter behind the dot may change; a new job is one whose words are new. It is only new once somebody can see it.
     const stem = v.goal.split(' · ')[0]; if (!v.held && stem && stem !== this.goalText) { this.goalText = stem; this.goalAt = 3.4; } if (!v.held) this.goalAt = Math.max(0, (this.goalAt || 0) - dt);
     let y = TY + (chief ? 64 : s.dg?.hunt ? 6 : 34) + (v.goal && !v.held ? this.fit(12) + 5 : 0);   // the tag of a new job sits on top of the box
-    if (v.goal && !v.held && !(s.party && !s.players[me]?.alive)) {
+    if (v.learn && this.lessonCard) y = this.lessonCard(s, v.learn, t, dt, y);   // the card of a lesson stands where the goal stands
+    else if (v.goal && !v.held && !(s.party && !s.players[me]?.alive)) {
       // What to do in large, why in small, in one box. Long words get a second line rather than being cut off.
       const size = this.fit(15), tiny = this.fit(12), wide = (l, px) => { c.font = '900 ' + px + 'px VN, sans-serif'; return Math.max(...l.map(o => c.measureText(o).width)); }, room = Math.max(180, TW - 50);
       const what = this.taleLines(v.goal, size, room), why = v.why ? this.taleLines(v.why, tiny, room + 26) : [], fresh = this.goalAt > 0 && !this.reduced, hot = fresh && Math.floor(t * 6) % 2, in_ = this.goalAt > 3.15 ? (this.goalAt - 3.15) * 90 : 0;

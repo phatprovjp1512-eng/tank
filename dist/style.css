@@ -907,6 +907,11 @@ i.dong::after{content:'';position:absolute;inset:0;margin:auto;width:4px;height:
 .pad #tale .next kbd{display:none}
 #warp{position:absolute;inset:0;width:100%;height:100%;z-index:30;image-rendering:pixelated;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#tale,#bark,#tale .next{animation:none!important}}
+/* The button a lesson is about (tale-ui.js: teach) */
+.act.teach,.pad #fire.teach,.pad #stick.teach{animation:teach 1.1s steps(8) infinite}
+@keyframes teach{0%,100%{box-shadow:0 0 0 3px #ffe27a,0 0 0 5px #14101d}50%{box-shadow:0 0 0 6px #ffe27a,0 0 0 8px #14101d,0 0 22px 8px rgba(255,214,110,.6)}}
+.pad #stick.teach{opacity:.95}
+@media (prefers-reduced-motion:reduce){.act.teach,.pad #fire.teach,.pad #stick.teach{animation:none!important;box-shadow:0 0 0 5px #ffe27a,0 0 0 7px #14101d}}
 /* ---- Bàn tiếp tân ---- */
 .desk{width:100%;display:grid;gap:12px;text-align:left}
 .desk .talk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:end}

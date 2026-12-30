@@ -340,7 +340,20 @@
         const v = at(cx + dx, cy + dy) + (dx && dy ? 0.4 : 0);
         if (v < low && at(cx + dx, cy + dy) < 999) { low = v; best = [cx + dx, cy + dy]; }
       }
+      if (!best && at(cx, cy) === 999) { const q = this.nook(p, f); if (q) return Math.atan2(q.y - p.y, q.x - p.x); }
       return best ? Math.atan2((best[1] + 0.5) * T - p.y, (best[0] + 0.5) * T - p.x) : Math.atan2(t.y - p.y, t.x - p.x);
+    }
+    // Behind crates: this square is taken by what stands in it, and so are the ones beside it, yet there is a gap to walk out by, straight or
+    // round a corner. Felt out in small steps up to the first square that is on the way (f); gives the next point to walk to, or null.
+    nook(p, f) {
+      const G = 8, kept = this.nooks ??= new WeakMap(), was = kept.get(p); if (was && this.clock - was.t < 0.4 && this.clock >= was.t && was.f === f) return was.q;
+      const ways = [{x: p.x, y: p.y, from: -1}], seen = new Set(['0,0']); let q = null;
+      for (let n = 0; n < ways.length && n < 700 && !q; n++) {
+        const o = ways[n], i = Math.round((o.x - p.x) / G), j = Math.round((o.y - p.y) / G);
+        if (f[Math.floor(o.x / T) + Math.floor(o.y / T) * COLS] < 999) { const line = []; for (let k = n; k >= 0; k = ways[k].from) line.push(ways[k]); q = line.find(z => this.clear(p, z, 16)) || line[Math.max(0, line.length - 2)]; q = {x: q.x, y: q.y}; break; }
+        for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = (i + u) + ',' + (j + v), z = {x: p.x + (i + u) * G, y: p.y + (j + v) * G, from: n}; if (!seen.has(key)) { seen.add(key); if (this.clear(o, z, 17)) ways.push(z); } }
+      }
+      kept.set(p, {t: this.clock, f, q}); return q;
     }
     // A long walk for something big: cells with room on every side, corners cut.
     route(from, to) {

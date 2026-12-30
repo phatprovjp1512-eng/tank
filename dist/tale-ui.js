@@ -8,6 +8,10 @@ const HOW = {f: ['chuyen', ['nguoi', 'giac', 'dau', 'quy']], n: ['quantro', ['ng
 (globalThis.Repaint ??= []).push(() => { for (const k in faces) delete faces[k]; });
 const make = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
 const ICONS = {
+  // The door that teaches (school-art.js), and a voice under a floor.
+  thaymon(b) { const I = '#1a1424'; const arch = (tone, r, top, tall) => { for (let k = 0; k < tall; k++) { const w = Math.round(k >= r ? r : Math.sqrt(r * r - (r - k - .5) ** 2)); b(tone, 17 - w, top + k, w * 2, 1); } }; arch(I, 15, 1, 32); arch('#7f8592', 14, 2, 31); arch(I, 11, 5, 28); arch('#a9b4a2', 10, 6, 27); b('#c9d3c0', 9, 14, 2, 18); b(I, 17, 6, 1, 27);
+    for (const s of [-1, 1]) { const x = 17 + s * 5; b(I, x - 3, 14, 7, 7); b('#fff8e2', x - 2, 15, 5, 5); b('#e09a34', x - 1, 16, 3, 3); b(I, x, 17, 1, 1); b('#4c7a40', x - 4, 11, 8, 3); b('#6fa652', x - 4, 11, 8, 1); } b('#d39a34', 15, 21, 5, 1); b('#d39a34', 14, 22, 1, 3); b('#d39a34', 20, 22, 1, 3); b('#ffdc7c', 15, 25, 5, 1); b(I, 11, 27, 13, 2); b('#6fa652', 14, 30, 7, 3); b(I, 27, 5, 4, 10); b('#ffffff', 28, 6, 2, 8); },
+  tiengdat(b) { b('#4a3a44', 2, 14, 30, 18); b('#e9dcc0', 3, 15, 28, 5); b('#c9b896', 3, 19, 28, 1); for (const x of [10, 17, 24]) b('#a08a68', x, 15, 1, 5); b('#6b4a34', 3, 20, 28, 11); for (let k = 0; k < 4; k++) b('#ffd27a', 16 - k, 20 + k * 3, 3 + k * 2, 3); b('#fff6d8', 16, 16, 2, 8); for (const [x, y] of [[8, 9], [16, 5], [25, 9]]) { b('#ffcf5a', x, y, 2, 4); } b('#ffcf5a', 5, 12, 3, 1); b('#ffcf5a', 27, 12, 3, 1); },
   giay(b) { b('#8a6a48', 8, 4, 18, 26); b('#f6eccb', 9, 5, 16, 24); b('#d9c594', 9, 26, 16, 3); for (let k = 0; k < 5; k++) b('#7d5232', 12, 9 + k * 3, 10 - k % 2 * 3, 1); b('#c5233a', 19, 23, 4, 4); },
   thu(b) { b('#4a2a78', 6, 8, 22, 18); b('#b07cff', 7, 9, 20, 16); b('#ead6ff', 7, 9, 20, 2); for (let k = 0; k < 9; k++) { b('#7a4cb0', 7 + k, 10 + k, 2, 1); b('#7a4cb0', 25 - k, 10 + k, 2, 1); } b('#ffd84a', 15, 18, 4, 4); },
   loa(b) { b('#474c5e', 6, 12, 8, 10); b('#98a0b2', 7, 13, 4, 8); for (let k = 0; k < 8; k++) b(k > 5 ? '#c5233a' : '#d6d9d8', 14 + k, 12 - k * .8, 1, 10 + k * 1.6); b('#6b4428', 9, 22, 4, 8); b('#ffd84a', 25, 16, 4, 1); b('#ffd84a', 24, 11, 4, 1); b('#ffd84a', 24, 21, 4, 1); },
@@ -80,7 +84,7 @@ const UI = {
   // Every frame. sound: to tick while the words come; hero: whose face "Bạn" has.
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
-    empty = !!globalThis.Explore?.bare(s?.tale);
+    empty = !!globalThis.Explore?.bare(s?.tale); this.teach(off ? '' : Tale.CARDS[s?.tale?.learn?.id]?.btn || '');
     const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null, own = q.who === 'anh' || q.who === 'ut' ? s.players.find(o => !o.bot && o.team === 'hero' && o.tankId === w.pic[1]) : null;   /* brother and sister: whoever is played by a person goes by the name they gave */ return own ? {name: Tale.called(own), color: w.color, face: face(q.who, hero)} : p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: w.tells ? null : face(q.who, hero)}; };
     this.eyes(s?.tale, dt, me); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
@@ -100,6 +104,8 @@ const UI = {
     else if (this.barkId !== b.n) { this.barkId = b.n; const w = by(b); this.keep(w, b.text); bark.querySelector('canvas').hidden = !w.face; if (w.face) show(bark.querySelector('canvas'), w.face); const n = bark.querySelector('b'); n.textContent = w.name; n.style.color = w.color; bark.querySelector('span').textContent = b.text; bark.hidden = false; bark.style.animation = 'none'; bark.offsetWidth; bark.style.animation = ''; sound('noi'); }
     bark.classList.toggle('up', !box.hidden);
   },
+  // A lesson is on (tale.js: lesson): the button it is about lights up.
+  teach(id) { if (this.taught === id) return; if (this.taught) $(this.taught)?.classList.remove('teach'); this.taught = id; if (id) $(id)?.classList.add('teach'); },
   // Eyelids over the picture: everybody's (tale.v.lids), or only those of who has been put to sleep (tale.v.naps).
   eyes(v, dt = 0, me = 0) {
     const nod = v?.naps?.includes(me); this.nod = Math.max(0, Math.min(1, (this.nod || 0) + (nod ? dt / 0.35 : -dt / 0.9)));

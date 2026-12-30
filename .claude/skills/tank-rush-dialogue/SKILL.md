@@ -115,9 +115,9 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
 | Anh Hai (`anh`; người chơi vai này thì ô tên là tên họ đặt) | anh – em, gọi "Út"; với người lạ: tôi, tụi em | Hai mươi tuổi, ít nói, lo xa, chuyện khó thì giấu rồi nói sau | Lên giọng dạy đời |
 | Út (`ut`; như trên) | em – anh Hai; với người lớn: con, em | Để ý chi tiết nhỏ, thấy lạ là hỏi thẳng | Nhõng nhẽo |
+| Thầy Môn (`thaymon`) | ta – trò, hai trò | Cánh cửa đá biết nói, ông thầy già mười hai năm không có học trò. Câu nào cũng như đang đứng lớp: điểm danh, thuộc bài, ra chơi, kiểm tra. Nói một câu rồi để học trò làm. Khen thì cho điểm. Nghiêm ngoài mặt, trong bụng mừng lắm | La mắng làm nhục, giảng đạo lý, đọc thơ, khoe mình giỏi |
 | Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
 | Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
-| Bác Tài Xế (`taixe`, xe khách thường trong phần mở đầu) | tôi – bà con; với Hai, Út: bác – con | Người lái đường dài: nói về đường, giờ tới nơi, dặn ngồi cho vững. Lúc nguy thì la đúng một lệnh | Đùa, kể chuyện |
 | Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |
 | Chú Thành (`thanh`) | tôi | Bảo vệ hai mươi năm, thích ra lệnh, sợ thì nói to hơn | |
 | Tú (`tu`) | tui – chị, bạn | Giao hàng, giỡn nhẹ, lo gói hàng, tốt bụng | |
@@ -171,7 +171,7 @@ Cả chuyến đọc như kịch bản, đúng thứ tự người chơi thấy.
 
 ```bash
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> dao:1 xe quan
-NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> roi mo   # phần mở đầu (roi:3 là lần đầu vào Hội), rồi Chuyến Xe Không Điểm Đến, cả hai vai
+NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> nhapmon mo   # phần mở đầu (nhapmon:3 là lần đầu vào Hội), rồi Chuyến Xe Không Điểm Đến, cả hai vai
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục 2> dao:5 --seed=3 --known=<thư mục>   # đi đường khác, chỉ chụp câu thư mục kia chưa có
 ```
 

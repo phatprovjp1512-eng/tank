@@ -8,6 +8,7 @@
   // themselves (tale.js: many, fill), so nothing in them may take a party of four for granted.
   const PARTY = 8;
   const RANKS = {
+    C: {name: 'Cấp C', color: '#e9eef2', gate: ['#46515c', '#8b98a4', '#dbe3e8', '#ffffff'], word: 'cổng trắng', pay: 10, need: 1},   // for beginners: only the opening (school.js)
     B: {name: 'Cấp B', color: '#5fd35a', gate: ['#14532d', '#23883f', '#4fce5a', '#c4ffb8'], word: 'cổng xanh lá', pay: 16, need: 1},
     A: {name: 'Cấp A', color: '#4fb4ff', gate: ['#173f86', '#2368c8', '#4fa4ff', '#c2e4ff'], word: 'cổng xanh dương', pay: 30, need: 2},
     S: {name: 'Cấp S', color: '#ff5a4a', gate: ['#6b1020', '#b3202c', '#ff4a3d', '#ffc7ae'], word: 'cổng đỏ', pay: 45, need: 4},
@@ -80,15 +81,13 @@
       say: 'Tờ nhiệm vụ này không phải tôi viết. Vậy mà nhìn kỹ thì đúng là chữ của tôi.', text: 'Ba mảnh thư tím ghép lại thành một tờ nhiệm vụ. Người nhờ ký tên Mận. Ngày ghi trên thư là ngày mai.', 
       todo: ['Bước vào một Hội giống hệt, chỉ khác là vắng', 'Gặp bóng của từng tướng', 'Đưa người viết thư về']}
   ];
-  // The opening of the game: a brother and a sister fall asleep on an ordinary night bus and wake up in another world (arrive.js). It is
-  // never on the desk of Cô Mận: the first way into the hall leads through it, and the main screen has a button for it (app.js: openOpening).
-  // Two seats, and both are taken: red is the brother, green the sister, whoever nobody plays is played by the machine.
-  // small: a floor of a few rooms only, with these waves in them, one after another, and no boss (dungeon.js: board).
-  const OPENING = {id: 'roi', kind: 'trek', rank: 'B', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'xedem', title: 'Rơi Sang Thế Giới Khác', from: 'Mở đầu', type: 'Mở đầu', time: '5–7 phút', face: ['h', 'red'],
-    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em đi xe đêm về quê làm giỗ ba má, ngủ gục trên xe. Lúc tỉnh dậy thì không còn xe, cũng không còn ở chỗ cũ nữa.',
-    todo: ['Xem mình đang ở đâu', 'Đi qua một cái hầm cấp B', 'Tìm tới Hội Thợ Săn'],
-    parts: [{kind: 'trek', land: 'xedem', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang trên đường về quê.'}, {kind: 'dungeon', land: 'ham', part: 2, at: 'Trong Hầm Đá', soFar: 'Hai anh em rơi sang một thế giới khác. Đi hết cái hầm này là tới Hội Thợ Săn.',
-      small: {names: ['', 'Trại Giam', 'Kho Vũ Khí'], rooms: ['bốn trụ', 'bãi chông'], waves: [[['nhot', 'nhot'], ['nhot', 'nhot', 'nhot']], [['doi', 'doi', 'nhot'], ['cung', 'nhot', 'nhot']], [['cai', 'nhot', 'nhot']]]}}]};
+  // The opening of the game: a brother and a sister at supper are called up by a voice under the floor, and land in a school for beginners
+  // (school.js), where the game teaches how it is played. It is never on the desk of Cô Mận: the first way into the hall leads through it, and the
+  // main screen has a button for it (app.js: openOpening). Two seats, and both are taken: red is the brother, green the sister, whoever nobody plays is played by the machine.
+  const OPENING = {id: 'nhapmon', kind: 'trek', rank: 'C', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'nhatro', title: 'Hầm Nhập Môn', from: 'Mở đầu', type: 'Học chơi', time: '10 phút', face: ['h', 'red'],
+    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Hai anh em đang ngồi ăn mì trong phòng trọ thì dưới sàn nhà có tiếng người điểm danh. Út quen miệng thưa một tiếng, vậy là cả hai rơi xuống một cái hầm lạ.',
+    todo: ['Chọn vũ khí trong kho cũ', 'Học bắn, lăn né, cứu bạn', 'Thi đậu thì được tới Hội Thợ Săn'],
+    parts: [{kind: 'trek', land: 'nhatro', part: 1, at: 'Trong phòng trọ', soFar: 'Hai anh em đang ăn tối ở phòng trọ thì có tiếng gõ dưới sàn nhà.'}, {kind: 'trek', land: 'nhapmon', part: 2, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em đã chọn được hai khẩu súng, đang học bài trong Hầm Nhập Môn.'}]};
   // The long, dark story of the same two, for later: they get leave to go home, and the train they take is not the only thing that calls.
   // Frightening and full of puzzles, so nobody is sent into it: its card hangs under the others once somebody has done a few jobs (dark).
   const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Hai và Út', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],

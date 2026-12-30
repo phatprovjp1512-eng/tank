@@ -47,7 +47,8 @@ const MAP_THEMES = {
   khachsan: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // explore-art.js paints its rooms
   dao6: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // landing-art.js
   xesuong: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // bus-art.js: the opening
-  xedem: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // arrive-art.js: the opening
+  nhatro: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // school-art.js: the opening
+  nhapmon: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   yvien: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   bensuong: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   thaploa: {ground: 'g', border: 'muida', bush: 'shrub', road: 'dirt', open: 'mui', walls: () => 'muida'},
@@ -3405,7 +3406,7 @@ class Arena {
         const fx=Math.round((HW-fw)/2), fy=Math.round((HH-fh)/2)+(!this.pad?12:s.plan?2:6), over=fy-(this.pad&&s.plan?13:24);   // the grid's letters stand between the two
         c.font='900 16px VN, sans-serif';c.textAlign='center';c.fillStyle='#ffcf40';
         if(s.plan){
-          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:(s.target>1?'TẦNG '+s.dg.floor+'/'+s.target+' · ':'')+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
+          c.fillText(s.dg.hunt?Land.LANDS[s.plan.land].name.toUpperCase()+' · '+s.dg.hunt.task:'TẦNG '+s.dg.floor+'/'+s.target+' · '+Dungeon.FLOORS[s.dg.floor-1].name.toUpperCase(),X,over,HW-20);
         }else if(s.teamScore){
           c.fillText('BẢN ĐỒ ĐẤU ĐỘI · XANH '+s.teamScore.A+' – '+s.teamScore.B+' ĐỎ · CHẠM '+(s.goal||15)+' MẠNG THẮNG',X,over,HW-20);
         }else{

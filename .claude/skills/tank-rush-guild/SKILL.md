@@ -34,7 +34,7 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 | `saga.js` | Truyện dài nhiều phần: mí mắt, vật chứng, manh mối, sổ tay, đổi cấp, sang phần sau |
 | `flight.js`, `flight-art.js` | Chuyến Bay 07 (việc `dao`), phần 1–4: ba bản đồ, trùm Người Soát Vé, hình |
 | `explore.js`, `explore-art.js`, `hotel.js`, `landing.js` | Khu nhiều phòng để tự khám phá và Chuyến Bay 07 phần 5–8. Đọc skill `tank-rush-explore` |
-| `arrive.js`, `arrive-art.js` | Phần mở đầu của game (`roi`, `Quests.OPENING`): xe khách đêm, bãi nấm, hầm cấp B nhỏ (`small` trong `quests.js`: một dãy phòng, đợt quái viết sẵn), rồi lần đầu vào Hội |
+| `school.js`, `school-art.js` | Phần mở đầu của game (`nhapmon`, `Quests.OPENING`), cũng là chỗ dạy chơi: phòng trọ, giếng cửa, Kho Vũ Khí (nhà `nhatro`), Hầm Nhập Môn cấp C mỗi phòng một bài (nhà `nhapmon`), đấu với Thầy Môn, rồi lần đầu vào Hội. Bảng phím: `t.lesson`/`t.learnt` trong `tale.js`, chữ ở `Tale.CARDS` |
 | `bus.js`, `ward.js`, `wharf.js`, `bus-art.js` | Chuyến Xe Không Điểm Đến (`mo`, `Quests.NIGHT`): thẻ kinh dị, giải đố trên bàn Cô Mận, hiện sau ba việc (`Quests.dark`). Cả hai truyện nằm trong `Quests.PAIR`, không nằm trong `LIST`. Nút vào, nút bỏ qua, chơi lại ở `app.js` (`G.mo`: chưa có gì, `bo` là bỏ qua, `xong`). Hai người chơi là hai anh em, `t.cast` cho biết ai là Anh Hai, ai là Út; người kia do máy chơi. Tên người chơi đặt: `Tale.called(p)`; tên người lạ trước lúc làm quen: `t.mask`; tay không: `bare` của ngôi nhà trong `Explore.house`. Bài thử: `tests/roi.cjs`, `tests/mo-dau.cjs`, `tests/mo-dau-online.cjs`, `tests/inn.cjs --only=opening` |
 | `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
 | `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
@@ -64,7 +64,7 @@ Lưu ở `localStorage`: `rush-san` (việc đang nhận, đã làm hôm nay, m�
 
 - `t.people()` là những người thật, `t.heroes()` cả đội, `t.me` là người đầu tiên (chủ phòng). Ở gần thì dùng `t.near(chỗ, tầm)`: ai trong đội cũng tính.
 - **Không chỉ đường.** `t.goal` chỉ hiện chữ; điểm kèm theo là cho bot. Trên đất không có vòng tròn, mép màn hình không có mũi tên. Vật dùng được tự viền vàng khi có người tới gần (`lit`), chỗ phải cùng đứng là hai dấu chân. Chi tiết: `tank-rush-room-puzzle`.
-- Phòng có ghế, tủ, giường thì cho bạn máy tìm đường bằng `Trek.leg`, không phải `Engine.kit.waypoint` (đường tính theo ô lớn, kẹt ở chân ghế).
+- Phòng có ghế, tủ, giường thì cho bạn máy tìm đường bằng `Trek.leg`, không phải `Engine.kit.waypoint` (đường tính theo ô lớn, kẹt ở chân ghế). Đứng lọt vào khe sau mấy cái thùng, nơi ô nào quanh đó cũng bị chiếm, thì `Hunt.nook` dò từng bước nhỏ tới ô trống gần nhất; `tests/mo-dau.cjs` thử mọi khe trong ba khu của Chuyến Xe.
 - Bấm một vật thì `q.by` là người bấm. Hai người cùng làm một việc thì nhanh gấp đôi.
 - Lời gọi một người hay nhiều người: mục 5b.
 

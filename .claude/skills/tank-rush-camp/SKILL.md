@@ -71,12 +71,12 @@ Chủ dự án muốn chọn người như chọn trong phòng khách: ở ngoà
 
 ## 5b. Lần đầu vào Hội: được đón và ghi tên
 
-Ai chơi **xong** phần mở đầu thì lần kế tiếp vào Hội gặp cảnh này, đúng một lần (`Tale.SCRIPTS.don` ở cuối `dist/arrive.js`). Bỏ qua phần mở đầu thì không gặp, chọn tướng như thường.
+Ai chơi **xong** phần mở đầu thì lần kế tiếp vào Hội gặp cảnh này, đúng một lần (`Tale.SCRIPTS.don` ở cuối `dist/school.js`). Bỏ qua phần mở đầu thì không gặp, chọn tướng như thường.
 
 - Cờ `journey.guild.don = 'cho'` đặt trong `bankTrip` khi thắng; `startInn` thấy cờ thì vào thẳng bằng vai vừa chơi, `takeHero` đặt người đó trước cổng rồi gọi `Tale.scene(engine, 'don')`. Xong mới xoá cờ, nên thoát giữa chừng thì lần sau gặp lại từ đầu.
 - `Tale.scene` là cách diễn một cảnh **ngay trong quán**, không có chuyến, không có hầm (`t.d` rỗng). Trong lúc đó `innStep` chỉ đưa ra chỗ của cảnh (`state.tale.spots`), không quầy nào dùng được; mọi người quay lại nhìn (`stare` trong `campActors`); máy quay theo `v.look`.
 - Người của cảnh là `t.folk(id, x, y, {sheet: 'h', kind: 'red', scale: Camp.TALL, straight: true})`. `straight`: đi thẳng, không dò đường, nên tự đặt vài điểm vòng qua đồ đạc.
-- Hai anh em mang súng mượn vào Hội. Trước khi có tên trong sổ thì `v.chua = true`: có súng mà không có nút Q (`Explore.unskilled`). Ghi tên xong, cầm súng lại (`v.chua = false`) mới có. Cú lăn đầu tiên do kịch bản làm (`t.e.useSkill`), cú thứ hai là của người chơi.
+- Hai anh em đã học xong ở Hầm Nhập Môn nên vào Hội là có súng, có chiêu. Ở bàn, Cô Mận đọc điểm Thầy Môn chấm (`t.past('nhapmon')`: `muoi`, `chin`, `tam`), rồi bảo để súng lên bàn ghi số: `v.bare = true`, `v.sung = 2` (hai khẩu nằm trên bàn), xong trả lại.
 - Xem cả cảnh: `NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-camp/scripts/welcome-shots.cjs <thư mục> [red|green] [--phone]`; kiểm thử: `tests/inn.cjs --only=opening`.
 
 ## 6. Thêm một thứ
