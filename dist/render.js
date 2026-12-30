@@ -444,8 +444,9 @@ class Arena {
       g.addColorStop(0,'rgba(255, 170, 70, 0.30)');g.addColorStop(1,'rgba(255, 140, 40, 0)');
       c.fillStyle=g;c.beginPath();c.arc(tc.x,tc.y,70*flick,0,Math.PI*2);c.fill();
       const fx=Math.round(tc.x),fy=Math.round(tc.y);
-      c.fillStyle='#14101d';c.fillRect(fx-2,fy-1,5,6);
-      c.fillStyle='#6b5232';c.fillRect(fx-1,fy,3,4);
+      c.fillStyle='#14101d';c.fillRect(fx-3,fy-2,7,9);
+      c.fillStyle='#575a6e';c.fillRect(fx-2,fy-1,5,2);c.fillStyle='#6b5232';c.fillRect(fx-1,fy+1,3,5);
+      if(FxArt.flame(c,fx,fy,this.reduced?k*.3:t+k*.37,.75))continue;
       c.fillStyle='#ff8a2a';c.fillRect(fx-2,fy-5,5,4);
       c.fillStyle='#ffd15a';c.fillRect(fx-1,fy-6-Math.round(flick*2),3,4);
       c.fillStyle='#fff6c8';c.fillRect(fx,fy-4,1,2);
@@ -816,6 +817,7 @@ class Arena {
 
   // Handcrafted pixel-art Golden Treasure Chest for Hầm Ngục
   drawChest(ch,t){
+    if(this.fxChest(ch,t))return;
     const c=this.ctx;
     const x=Math.round(ch.x), y=Math.round(ch.y);
     c.save();
@@ -1426,8 +1428,10 @@ class Arena {
     if(boom&&!this.reduced)this.shake=.18;
     else if(hit&&!this.reduced)this.shake=.09;
     if(flash&&this.tracks[player])this.tracks[player].kick=.26;
+    const gunner=window.Engine?.WEAPONS?.[this.s?.players?.[player]?.tankId]?.bounceDamage;
     if(shoot){
-      // Clean subtle grey gunsmoke wisps (zero stray yellow squares around the hero!)
+      // The flash at the muzzle (fx-art.js), then two grey wisps of gunsmoke.
+      if(gunner)this.muzzleFlash(x,y,player);
       for(let i=0;i<2;i++){
         const a=Math.random()*6.28, sp=14+Math.random()*22;
         this.particles.push({x,y,vx:sp*Math.cos(a),vy:sp*Math.sin(a),ttl:.11+Math.random()*.06,color:i?'#d4d0e6':'#928ca8',size:2});
@@ -1435,6 +1439,7 @@ class Arena {
       return;
     }
     if(bounce){
+      if(gunner&&this.wallHit(x,y))return;  // a bullet on a wall: sparks thrown back off it, a hole that glows (fx-art.js)
       // Crisp tiny white-silver steel ricochet sparks
       for(let i=0;i<3;i++){
         const a=Math.random()*6.28, sp=45+Math.random()*60;
@@ -3201,7 +3206,8 @@ class Arena {
     // The height this zoom stands for: what is in the sky is drawn as seen from there.
     this.viewH=me===-1||s.plan||camp?0:Math.max(0,(CAMERA_ZOOM/Z-1)/Skydive.DEPTH);
     const VW=this.W/Z, VH=this.H/Z;
-    const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(0,Math.min(this.worldH-VH,p.y-VH/2))});
+    if(!s.plan)this.overTop=0;  // how far above the map one may look (explore-art.js)
+    const camGoal=p=>({x:Math.max(0,Math.min(this.worldW-VW,p.x-VW/2)),y:Math.max(-(this.overTop||0),Math.min(this.worldH-VH,p.y-VH/2))});
     if(this.round!==s.round){
       this.bake(s);this.round=s.round;this.particles.length=0;this.labels.length=0;this.blasts.length=0;this.waves.length=0;this.excaliburs.length=0;this.ghosts.length=0;this.dashFx.length=0;this.blinkFrom={};this.puppetPos={};this.jumpers={};this.cloths=[];this.flashes=[];this.halt=0;this.white=0;this.attackAlert=null;
       this.tracks=s.players.map(p=>({x:p.x,y:p.y,dist:0,kick:0}));
@@ -3230,7 +3236,7 @@ class Arena {
     }
     if(!lens){
       this.camX=Math.max(0,Math.min(Math.max(0,this.worldW-VW),this.camX));
-      this.camY=Math.max(0,Math.min(Math.max(0,this.worldH-VH),this.camY));
+      this.camY=Math.max(-(this.overTop||0),Math.min(Math.max(0,this.worldH-VH),this.camY));
     }
 
     // Snap the camera to whole screen pixels so the pixel art stays crisp while scrolling.

@@ -68,7 +68,7 @@ Ngày lấy về: 22/12/2026.
 
 Không tích hợp: `fcsouza/agent-skills` (`level-design`, `procedural-gen`; giấy phép MIT, nhưng trùng tên với hai skill trên và chủ yếu là mẫu tài liệu), `MengTo/Skills` `author-game-levels` (viết cho màn 3D Three.js), `Donchitos/Claude-Code-Game-Studios` `team-level` (quy trình điều phối nhiều agent, không phải kỹ thuật làm bản đồ).
 
-`pixelfx/NOTICE.md` ghi phần mã chuyển thể từ Sprite Fusion (Hugo Duprez, MIT) và Hollow Crown (rehan-remade, MIT).
+`pixelfx/NOTICE.md` ghi phần mã chuyển thể từ Sprite Fusion (Hugo Duprez, MIT) và Hollow Crown (rehan-remade, MIT). Sáu tờ hình `assets/sprites/hieu-ung-*.png` trong game vẽ bằng thư viện này (script `assets/art-src/hieu-ung/build.mjs`), nguồn ghi ở đầu `dist/fx-art.js` và trong README.
 
 ## Skill âm thanh, cảm giác đánh, mạng, hiệu năng, giao diện, AI
 

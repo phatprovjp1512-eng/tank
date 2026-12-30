@@ -180,14 +180,23 @@ function ruin(c, b, r, L, x0, y0, W, H) {
 Object.assign(P, {
   dungeonStart(s) { old.dungeonStart.call(this, s); this.houseRoom = ''; this.houseIs = ''; this.houseFade = 0; this.shells = new Map(); this.rounds = 0; },
   dungeonFocus(s, target) {
-    const r = own(this, s), at = r ? s.tale.look || old.dungeonFocus.call(this, s, target) : old.dungeonFocus.call(this, s, target); if (!r) return at;
+    const r = own(this, s), at = r ? s.tale.look || old.dungeonFocus.call(this, s, target) : old.dungeonFocus.call(this, s, target); this.overTop = 0; if (!r) return at;
     const Z = this.dungeonZoom(s), w = this.W / Z / 2, h = this.H / Z / 2, hold = (v, a, b, q) => b - a < q * 2 ? (a + b) / 2 : clamp(v, a + q, b - q), box = [r.X0 - 34, r.Y0 - 112 - Math.max(this.top.y + 52, this.goalEnd || 0) * this.ui / Z, r.X1 + 34, r.Y1 + 44];   // what is written on top does not lie on the wall
     const lead = s.tale.look ? 0 : LOOKS[r.look]?.lead || 0, y = at.y - clamp((at.y - (r.Y0 + r.Y1) / 2) * .6, 0, lead);   // lead: from the south end of a room one looks a little further up it
     const to = {x: hold(at.x, box[0], box[2], w), y: hold(y, box[1], box[3], h)};
     to.y += this.aboveWords(s, r, at, to.y, h, Z);
+    to.y -= this.underWords(s, r, to.y, h, Z); this.overTop = Math.max(0, h - to.y);   // a room at the edge of the map: black above it, as round every other
     // Another room: a blink of black, and the eye is there already.
     if (this.houseIs !== r.id + nowOf(s)) { if (this.houseIs) this.houseFade = 1; this.houseIs = r.id + nowOf(s); this.camX = to.x - w; this.camY = to.y - h; this.houseAt = 2.6; }
     return to;
+  },
+  // And the other way round: what is written at the top (the health of a boss, the job, the card of a lesson) must not lie on the face of a boss who stands far up,
+  // nor on the two who fall, on a phone held upright. The eye goes up as far as that takes, as long as whoever looks stays well inside the picture.
+  underWords(s, r, y, h, Z) {
+    const end = (this.goalEnd || 0) * this.ui / Z, me = s.players[this.me], H = houseOf(s); if (!end) return 0;
+    if (s.tale.look) return s.tale.learn && this.H > this.W ? end / 2 : 0;
+    const p = s.players.find(p => p.alive && p.tankId === 'mob' && !p.mood && window.Dungeon.MOBS[p.kind]?.big && !(p.kind === 'thachmon' && p.guise > 5) && roomAt(H, p) === r.id); if (!p || !me?.alive) return 0;
+    return clamp(y - h + end - (p.y - p.r * 2.6), 0, Math.max(0, y + h - 60 - me.y));
   },
   // While somebody talks, the box with the words covers the south of the picture: the eye goes down far enough for the heroes to stand above it, as long as
   // what it looks at stays in sight. It keeps that for a moment after a line, or it would nod between two of them.

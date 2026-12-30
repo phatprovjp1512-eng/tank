@@ -203,6 +203,7 @@ Object.assign(Arena.prototype, {
   // Tongues of fire on a 3 px grid.
   campFlame(x, y, w, h, t, seed = 0) {
     const c = this.ctx, half = Math.floor(w / 6);
+    if (FxArt.bed(c, x, y, w, h, this.reduced ? seed : t, seed)) return;
     for (const [k, color] of [[1, '#c7361f'], [.8, '#ff7a22'], [.56, '#ffc444'], [.3, '#fff3c0']]) {
       c.fillStyle = color;
       for (let q = -half; q <= half; q++) {

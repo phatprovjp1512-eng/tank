@@ -23,6 +23,7 @@ const flag = (box, t) => {
 // A flame in steps of two pixels: four colours inside each other, a tongue that splits, sparks above it.
 const FLAME = [['#8f2a1a', 1, 1], ['#d9521c', .8, .86], ['#f79a2e', .56, .66], ['#ffe08a', .32, .42], ['#fffbe6', .15, .2]], COLD = ['#2c2260', '#5a48b0', '#8a78e0', '#c8bcff', '#ffffff'];
 const flame = (c, x, y, t, big = 1, tones = null) => {
+  if (!tones && FxArt.flame(c, x, y, t, big)) return;   // a common fire is played from pictures (fx-art.js); this one below is for the others
   const f = Math.floor(t * 12), n = k => { const v = Math.sin(k * 127.1 + f * 311.7) * 43758.5; return v - Math.floor(v); }, H = Math.round(26 * big + n(1) * 5 * big), W = 9 * big, slow = t * 6;
   FLAME.forEach(([color, wide, tall], i) => {
     c.fillStyle = tones ? tones[i] : color;

@@ -340,6 +340,7 @@ Object.assign(Arena.prototype, {
         c.save(); c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = (1 - b.t / b.glow.life) ** 1.5;
         c.drawImage(glow(b.glow.color), x - R, y - R, R * 2, R * 2); c.restore();
       }
+      if (b.film) { this.filmDraw(b, true); continue; }   // pictures drawn beforehand (fx-art.js)
       if (b.low || b.sink) this.blastPuffs(b, this.blastMid(b), true);
       if (b.ring) for (let k = 0; k < (b.ring.more || 1); k++) this.blastRing(b, b.ring, b.t - k * b.ring.life * .3, b.r * (1 - .12 * k));
     }
@@ -360,6 +361,7 @@ Object.assign(Arena.prototype, {
   drawBlasts(inView) {
     for (const b of this.blasts) {
       if (b.t < 0 || !inView(b.x, b.y, b.r * 1.7)) continue;
+      if (b.film) { this.filmDraw(b, false); continue; }
       const mid = this.blastMid(b);
       this.blastPuffs(b, mid, false);
       if (b.star && b.t < b.star.life) this.blastPut(star(b.tones[0], Math.round(b.star.r * (b.t < b.star.life * .4 ? .8 : 1)), b.star.n, b.turn), b.x, mid);

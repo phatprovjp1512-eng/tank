@@ -489,7 +489,7 @@ Object.assign(Arena.prototype, {
     const c = this.ctx, x = Math.round(o.x), y = Math.round(o.y), bob = Math.round(Math.abs(Math.sin(t * 5 + o.id)) * -4);
     c.fillStyle = 'rgba(8,6,16,.4)'; c.fillRect(x - 5, y + 5, 10, 3);
     if (o.k) Arena.drawHeart(c, x, y + bob, true);
-    else c.drawImage(coin(Math.floor(t * 9 + o.id) % 4), x - 7, y - 7 + bob);
+    else if (!FxArt.coin(c, x, y + bob, t + o.id * .31)) c.drawImage(coin(Math.floor(t * 9 + o.id) % 4), x - 7, y - 7 + bob);
   },
   // A boss that has just lost: dramatic Soul Knight multi-beat stun shake & white-gold flash before final burst (1:1 solid scale).
   dungeonDying(q) {
@@ -884,7 +884,8 @@ Object.assign(Arena.prototype, {
       case 'quaiha': {
         const big = MOBS[p?.kind]?.big || 0;
         spray(big ? 46 : 14, BITS[p?.kind] || BITS.cung, big ? 260 : 150, big ? 6 : 4, big ? .8 : .4, 40);
-        this.blast(big ? 'vo' : 'tan', x, y - 4, big ? 64 : 12 + (MOBS[p?.kind]?.r || 14), {tone: BITS[p?.kind] || BITS.cung});
+        // A small one goes up in a puff of smoke (fx-art.js), a large one bursts.
+        if (big || !this.film('khoi', x, y + 14, {row: (x + y | 0) & 1})) this.blast(big ? 'vo' : 'tan', x, y - 4, big ? 64 : 12 + (MOBS[p?.kind]?.r || 14), {tone: BITS[p?.kind] || BITS.cung});
         play(big ? 'quaiToHa' : 'quaiHa'); if (big) shake(.55);
         return true;
       }

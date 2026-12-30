@@ -13,7 +13,7 @@ Nền đất, tường, cây, bảng màu: `tank-rush-graphics`. Nhân vật và
 | Việc | Đọc |
 | --- | --- |
 | Thiết kế một hiệu ứng: hình, nhịp, màu theo từng khung | `vfx-realtime` (`references/patterns.md`) |
-| Mẫu hiệu ứng pixel có sẵn mã để chuyển sang | `pixelfx`, `spritefx` |
+| Mẫu hiệu ứng pixel có sẵn mã để chuyển sang, hoặc nướng thành hình (mục 3) | `pixelfx`, `spritefx` |
 | Bảng rung, chớp, số bay, thứ tự lớp của game pixel nhìn đã tay | `pixel-game` (`references/combat.md`, `particles.md`) |
 | Cảnh như ảnh chết: mây, mưa, cỏ lay, nước phản chiếu, bụi trong nắng | `animated-pixel-backgrounds` |
 | "Làm cho nó mưa", "ấm cúng", "như phim" | `game-visuals` (`references/looks.md`) |
@@ -58,6 +58,11 @@ Thứ tự trong `Arena.draw`: nền → bóng mây → cổng, căn cứ → v�
 - **Nổ, bụi, tia trúng đòn**: `dist/blast-art.js`. Gọi `this.blast(kiểu, x, y, r, {tone, wait, heavy, color})`, `r` là bán kính gây sát thương thật. Kiểu nằm trong `RECIPES`: `lua` (thuốc nổ), `dien` (cầu của Kỹ Sư), `may` (drone), `bui` (dậm, đá rơi), `gam` (trùm gầm), `co` (cờ hồi sinh), `tan` (quái nhỏ chết), `vo` (quái lớn, trùm vỡ), `trung` (trúng đòn). Màu nằm trong `TONES`, hoặc đưa thẳng một danh sách màu.
   - `blastGround` vẽ thứ nằm trên đất (vết cháy, vết nứt, vòng xung kích, bụi, khói đã nguội) **trước** vệt báo, nên không bao giờ che vệt báo hay quái. `drawBlasts` vẽ thứ trong không trung.
   - Mỗi cụm khói hay lửa là một ảnh điểm ảnh, nặn hình một lần (`shape`) rồi tô màu theo từng nấc nguội dần. Hình được chuẩn bị sẵn trong khoảng một giây đầu trận; mỗi khung chỉ vẽ mới tối đa khoảng 2,5 ms.
+- **Hiệu ứng phát từ hình vẽ sẵn**: `dist/fx-art.js`, sáu tờ hình ở mục `hieuung` trong `assets/sprites/manifest.json`. Hình làm từ các bản mẫu của `pixelfx` bằng `node assets/art-src/hieu-ung/build.mjs` (thêm `--look <tệp.png>` để xem cả sáu trên nền đá), rồi chạy `embed_sprites.mjs`.
+  - `FxArt.flame(c, x, y, t, big)`: lửa đứng ở (x, y), `big` 1 là khoảng 28 px, tự chọn cỡ gần nhất trong năm cỡ. `flame()` của `hunt-art.js`, đuốc, nến, bếp, lò rèn đều đi qua đây. `FxArt.bed` là một hàng lửa trên bếp hay đống củi. `FxArt.coin` là xu xoay.
+  - `this.film(tên, x, y, {row, sink})`: phát một lần. `muzzleFlash` chọn hàng theo hướng súng (16 hướng), `wallHit` tự tìm phía tường, `fxChest` lo cả rương đóng, rung, mở, trống.
+  - Chỉ dùng cho thứ không gây sát thương theo vùng. Vụ nổ, cú dậm phải chỉ rõ bán kính nên vẫn là `blast`. Thứ gì che quái hay vệt báo lâu hơn 0,4 giây thì đặt `sink`.
+  - Hình chưa tải xong thì hàm trả về `false` và chỗ gọi vẽ kiểu cũ.
 - **Chém, vệt, sét, vòng ngắm**: `dist/skill-art.js`. `cut` (lưỡi chém: đuôi mảnh, đầu dày, tóc gió rời ra sau), `trail` (vệt theo cung), `streak` (vệt thẳng), `bolt` (sét gãy khúc), `dial` (chỗ sắp có thứ rơi xuống), `glint` (tia sáng ở mũi). Bảng màu `TONES`: mỗi vũ khí một màu. `cut` giữ sẵn tối đa 260 ảnh theo 32 hướng × 10 nhịp, nên gọi mỗi khung được.
 - **Nền phòng đặc biệt**: `dist/room-art.js`.
 - **Hạt**: `this.particles.push({x, y, vx, vy, ttl, color, size})`, vẽ trong `drawParticles`. Thêm được `g` (rơi), `drag` (cản gió), `ramp` + `life` (đổi màu theo tuổi), `tail` (vệt dài bao nhiêu giây).

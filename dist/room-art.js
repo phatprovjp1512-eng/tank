@@ -114,7 +114,7 @@ const THINGS = {
   chest: [['chan', -118, -14], ['chan', 118, -14]],
   trial: [['lo', -236, -70], ['lo', 236, -70], ['lo', -236, 76], ['lo', 236, 76]]
 };
-const flame = (box, x, y, t, k, big) => { const f = Math.floor(t * 9 + k * 3) % 4, h = (big ? 15 : 7) + [0, 2, 1, 3][f], w = big ? 9 : 4, lean = [0, 1, 0, -1][f]; box('#b93a1c', x - w / 2 - 1, y - h * .7, w + 2, h * .7); box('#ee6a1c', x - w / 2 + lean, y - h, w, h); box('#ffb53c', x - w / 2 + 1, y - h * .7, w - 2, h * .7); box('#fff2b0', x - 1, y - h * .4, 2, h * .4); };
+const flame = (box, x, y, t, k, big) => { if (box.fire(x, y, t + k * .37, big ? .8 : .45)) return; const f = Math.floor(t * 9 + k * 3) % 4, h = (big ? 15 : 7) + [0, 2, 1, 3][f], w = big ? 9 : 4, lean = [0, 1, 0, -1][f]; box('#b93a1c', x - w / 2 - 1, y - h * .7, w + 2, h * .7); box('#ee6a1c', x - w / 2 + lean, y - h, w, h); box('#ffb53c', x - w / 2 + 1, y - h * .7, w - 2, h * .7); box('#fff2b0', x - 1, y - h * .4, 2, h * .4); };
 const DRAW = {
   nen(box, t, k) { const h = 9 + Math.floor(cut(k, 2, 1) * 8); box('rgba(8,6,16,.4)', -7, -1, 15, 4); box(INK, -4, -h - 1, 8, h + 2); box('#e9dfc4', -3, -h, 6, h); box('#fffbea', -3, -h, 2, h); box('#e9dfc4', -5, -3, 10, 3); box('#b5a888', 1, -h + 2, 2, h - 2); flame(box, 0, -h, t, k); },
   chan(box, t, k) { box('rgba(8,6,16,.4)', -14, -2, 28, 6); box(INK, -9, -6, 18, 7); box('#b5872f', -8, -5, 16, 5); box(INK, -3, -46, 6, 42); box('#dda83b', -2, -46, 4, 42); box('#fff4b8', -2, -46, 1, 42); box(INK, -15, -50, 30, 6); box('#b5872f', -14, -49, 28, 4); box('#fff4b8', -14, -49, 28, 1); for (const a of [-11, 0, 11]) { box('#f6f0dc', a - 2, -57, 4, 8); flame(box, a, -57, t, k + a); } },
@@ -150,7 +150,7 @@ Object.assign(Arena.prototype, {
   roomThings(s, t, inView, list) {
     const c = this.ctx;
     for (const {things} of spots(this, s)) things.forEach(([kind, X, Y], n) => {
-      if (inView(X, Y, 70)) list.push([Y, () => DRAW[kind]((color, u, v, w, h) => { c.fillStyle = color; c.fillRect(Math.round(X + u), Math.round(Y + v), Math.round(w), Math.round(h)); }, this.reduced ? 0 : t, n)]);
+      if (inView(X, Y, 70)) list.push([Y, () => DRAW[kind](Object.assign((color, u, v, w, h) => { c.fillStyle = color; c.fillRect(Math.round(X + u), Math.round(Y + v), Math.round(w), Math.round(h)); }, {fire: (u, v, at, big) => FxArt.flame(c, X + u, Y + v, at, big)}), this.reduced ? 0 : t, n)]);
     });
   }
 });
