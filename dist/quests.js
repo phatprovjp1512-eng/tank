@@ -85,13 +85,13 @@
   // (school.js), where the game shows how it is played. It is never on the desk of Cô Mận: the first way into the hall leads through it, and the
   // main screen has a button for it (app.js: openOpening). Two seats, and both are taken: red is the brother, green the sister, whoever nobody plays is played by the machine.
   const OPENING = {id: 'nhapmon', kind: 'trek', rank: 'C', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'nhatro', title: 'Hầm Nhập Môn', from: 'Mở đầu', type: 'Học chơi', time: '10 phút', face: ['h', 'red'],
-    say: 'Chuyện của Hai và Út, trước khi hai người đó tới Hội.', text: 'Đêm mưa, phòng trọ cúp điện, dưới sàn nhà có tiếng người kêu cứu. Út trả lời một tiếng, vậy là cả hai anh em rơi xuống một cái hầm bỏ hoang mười hai năm.',
+    say: 'Chuyện của Nam và Út, trước khi hai người đó tới Hội.', text: 'Mười giờ đêm, trời mưa. Nam và Út đang ăn mì trong phòng trọ thì có người gõ dưới sàn nhà, kêu cứu.',
     todo: ['Tìm người đang kêu cứu', 'Thắp lại đèn trong chín gian hầm', 'Ra tới Trạm Đèn, chỗ có xe đón'],
-    parts: [{kind: 'trek', land: 'nhatro', part: 1, at: 'Trong phòng trọ', soFar: 'Hai anh em đang ăn tối ở phòng trọ thì có người gọi ở dưới sàn nhà.'}, {kind: 'trek', land: 'nhapmon', part: 2, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em có hai khẩu súng rồi, đang thắp lại đèn trong Hầm Nhập Môn để tìm người gọi.'}]};
+    parts: [{kind: 'trek', land: 'nhatro', part: 1, at: 'Trong phòng trọ', soFar: 'Hai anh em đang ở phòng trọ. Có người kêu cứu dưới sàn nhà.'}, {kind: 'trek', land: 'nhapmon', part: 2, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em có hai khẩu súng rồi, đang thắp lại đèn trong Hầm Nhập Môn để đi tìm người gọi.'}]};
   // The long, dark story of the same two, for later: they get leave to go home, and the train they take is not the only thing that calls.
   // Frightening and full of puzzles, so nobody is sent into it: its card hangs under the others once somebody has done a few jobs (dark).
   const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Hai và Út', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],
-    say: 'Cổng về bên kia mở rồi, tôi cho hai bạn nghỉ mấy ngày về làm giỗ. Đi tàu đêm thì nhớ cẩn thận.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
+    say: 'Cổng về bên kia mở rồi, cô cho hai đứa nghỉ mấy ngày về làm giỗ. Đi tàu đêm thì nhớ cẩn thận.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
     todo: ['Tìm hiểu chiếc xe này chạy đi đâu', 'Đừng bước ra ngoài', 'Sống sót tới sáng'],
     parts: [{kind: 'trek', land: 'xesuong', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang ở trên chuyến xe trong sương.'}, {kind: 'trek', land: 'yvien', part: 2, at: 'Trong Dạ Vọng Y Viện', soFar: 'Xe dừng trước một bệnh viện bỏ hoang. Bảy người đã xuống, sáu giờ sáng cửa mới mở.'}, {kind: 'trek', land: 'bensuong', part: 3, at: 'Ở bến', soFar: 'Trời sáng rồi. Chuyến xe về tới Bến Tàn Canh, đủ mười ba người.'}]};
   // The stories about two people of their own: whoever plays them is one of the two. Not in LIST: neither is a job of the day.
@@ -128,6 +128,8 @@
   // Three pieces of the purple letter: each lies in another kind of trip.
   const SHARDS = {nhot: 'trong hũ mứt thứ ba', kinh: 'dưới đáy cái giếng', tau: 'trong giỏ len của bà cụ', ham: 'giữa trang nhật ký', dao: 'sau một bức tranh biển', xe: 'dưới đáy thùng', lang: 'treo trên cổng làng', phu: 'kẹp trong sổ nợ'};
   // What Cô Mận says when you are back, by what you decided there (tale.js: v.way).
+  // The diary: what the two of the opening still wait for (G.nhat: '' nothing yet, 'go' somebody has knocked at the door of the inn, 'so' Chú Tư is in with his ledger).
+  const diary = G => !G?.nhat ? [] : [...(dark(G) ? [] : ['Chờ cổng Hội mở']), 'Cùng chú Tư xem sổ chuyến xe'];
   const BACK = {
     mo: {that: 'Cô ở ngọn đèn thứ sáu gửi lời cảm ơn hai bạn đã nói thật. Tối nay cô ấy tắt đèn đi ngủ rồi.', cho: 'Đám Vong Âm ngoài cầu tàu tan hết rồi. Cô ở ngọn đèn thứ sáu cũng không còn gọi nữa.'},
     vua: {chia: 'Bà Hai nhận lại được hai xe gạo, còn thiếu một xe. Tôi hỏi có bắt đền không thì bà nói khỏi.', het: 'Gạo về đủ tám mươi bao rồi. Bà Hai nói tháng này cả Hội khỏi trả tiền cơm.'}, nhot: {tra: 'Vậy là nó về với mẹ rồi. Sổ của tôi cũng khô rồi.', giu: 'Nó ở lại Hội à? Vậy tháng này tôi mua thêm giấy thấm.'},
@@ -170,5 +172,5 @@
   const KEEP = {vua: 'Hũ mứt dính nhớt', nhot: 'Cái lá đội đầu của Bé Nhớt', xe: 'Ổ khoá của cái thùng', kinh: 'Gói trà sen của Cụ Rùa', pho: 'Con ốc biển của ông gác đèn', vit: 'Cái chuông gọi vịt', nhen: 'Cuộn tơ ấm', cua: 'Hòn đá phẳng', lo: 'Cái gàu múc nước', tau: 'Mũ thuyền trưởng', lang: 'Củ khoai có dấu răng', nghe: 'Cái chổi quét lá', tuong: 'Cái chuông gác đêm', ham: 'Cuốn nhật ký', dao: 'Bức tranh biển', phu: 'Tàn tro của sổ nợ', guong: 'Mảnh gương tím', mo: 'Cái bánh quy của Đậu'};
   // The rules of a trip: which class runs it (engine.js asks).
   const rulesOf = (id, part = 0) => { const q = at(id, part); return !q ? globalThis.Dungeon : q.kind === 'hunt' ? globalThis.Hunt : q.kind === 'trek' ? globalThis.Trek : globalThis.Dungeon; };
-  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, OPENING, NIGHT, PAIR, dark, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
+  globalThis.Quests = {RANKS, PARTY, KINDS, LIST, OPENING, NIGHT, PAIR, dark, diary, SHARDS, BACK, KEEP, THREADS, threads, NEED: 3, get, at, seen, seatsOf, board, needOf, today, dayName, stamp, rulesOf};
 })();

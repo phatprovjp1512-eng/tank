@@ -2,105 +2,104 @@
 
 Phần đầu tiên người chơi gặp. Đi 1 hoặc 2 người, nghỉ giữa chừng được, bỏ qua được. Mã việc: `nhapmon` (`Quests.OPENING`), không nằm trên bảng của Cô Mận.
 
-| Phần | Nơi | Kịch bản | Bản đồ |
+**Lời và động tác: `kich-ban-mo-dau.md`**, chủ dự án tự viết. Tệp này chỉ ghi sự thật nằm dưới kịch bản, bài học của từng gian, và những gì game làm thêm ở chỗ kịch bản để trống.
+
+| Phần | Nơi | Mã | Bản đồ |
 | --- | --- | --- | --- |
 | 1 | Phòng trọ, giếng cửa, Kho Đồ Cũ | `S.nhapmon1` trong `dist/school.js` | nhà `nhatro` (`phong`, `gieng`, `kho`) |
 | 2 | Chín gian của hầm, Trạm Đèn, xe của Chú Tư | `S.nhapmon2` | nhà `nhapmon` |
 | – | Lần đầu vào Hội | `S.don` | quán trọ |
 
-Hình: `dist/school-art.js`. Bài thử: `node tests/nhap-mon.cjs`, `node tests/mo-dau-online.cjs <thư mục> nhapmon`, `node tests/inn.cjs <thư mục> --only=opening`.
+Hình: `dist/school-art.js`. Bài thử: `node tests/nhap-mon.cjs` (gồm cả phần soát từng câu của kịch bản), `node tests/mo-dau-online.cjs <thư mục> nhapmon`, `node tests/inn.cjs <thư mục> --only=opening`. Xem cảnh vào quán: `welcome-shots.cjs` của skill `tank-rush-camp`.
 
-**Yêu cầu của chủ dự án.**
-- "2 anh em tự nhiên bị biến vào hầm ngục đồng thời hướng dẫn cách chơi … kéo dài tầm 10 phút … cấp C … có 1 đống vũ khí thì nhân vật chính tự chọn khẩu súng rồi ra năng lực lăn."
-- "tôi muốn cốt truyện cs chiều sâu hơn ở đoạn mở đầu, nghe troll quá mức."
-- "tự nhiên bị đưa vào rồi thám hiểm hầm ngục mới được qua, rồi sau khi xong thì có chiếc xe chở đi về lại quán trọ." – "học theo thôi đừng đưa vào y chang."
+## 1. Truyện nói về chuyện gì
 
-Bản trước là một cái lớp học dưới đất, thầy giáo là cánh cửa biết nói. Bỏ: điểm danh, chấm điểm, ra chơi, bảng phấn làm cả hầm thành trò đùa.
+**Gõ lần đầu thì có người trả lời liền, hay phải đợi gõ lần hai?**
 
-## 1. Học gì, không lấy gì
+- Út cố nhớ giọng má gọi vào ăn, mà chỉ nghe ra giọng anh Hai.
+- Nam nhớ rất rõ một tiếng gõ cửa. Đêm đó anh nằm im đợi tiếng thứ hai, đợi tới sáng.
+- Đầu truyện, có tiếng gõ dưới sàn: Nam bảo đừng thưa. Gian Bốn: Nam tự thưa, bảo người kia gõ thêm cái nữa. Trạm Đèn: Nam kể cho Út nghe. Quán trọ: Nam đáp ngay từ tiếng đầu.
 
-Học **cách dựng** của truyện kinh dị nhiều phó bản: người thường bị kéo đi mà không ai báo trước; chỗ lạ có luật viết sẵn trên vách; phải làm xong mới ra được; ra tới nơi thì có xe tới đón; về một căn nhà có những người tới trước. Không lấy: xe không người lái, lá thư lạ, kẻ không tin nên chết, cửa máu, nhà đen, tên người, tên nơi. Ở đây xe có người đánh xe đàng hoàng (Chú Tư), và lý do bị kéo đi là luật của chính thế giới này.
-
-Vẫn giữ các bài học về dạy chơi: rải bài ra từng phòng, làm thay vì đọc (George Fan); mỗi phòng một điều mới; cầm thử món nào thấy ngay món đó; cú lăn đầu tiên lúc thời gian đứng yên; đời thường trước, chuyện lạ sau.
+Đừng thêm câu nào giải thích điều này. Người chơi thấy nó qua việc Nam làm.
 
 ## 2. Sự thật
 
-1. **Luật chung** (`the-gioi.md`): tiếng gọi không ai trả lời thì chìm xuống thành sương. Ai **thưa** thì được đưa tới chỗ người gọi. Ai **bỏ lỡ** tiếng gọi của người nhà thì bị sương kéo xuống.
-2. **Hầm Nhập Môn** 入門, "bước qua cửa". Hầm cấp C, chỗ người mới rơi xuống đầu tiên. Có một kho ở đầu hầm rồi tới chín gian. Gian nào cũng có một ngọn đèn đá bị khoá nắp; làm xong việc của gian đó thì nắp mở, thắp đèn thì cửa sang gian sau mở. Đèn còn sáng thì sương với quái không vào được.
-3. **Sương ăn chữ, ăn trí nhớ.** Vào gian nào cũng chỉ đọc được nửa trên của dòng chữ trên vách. Thắp đèn xong nửa dưới mới hiện ra.
-4. **Hai người giữ đèn.** Mười hai năm trước có hai thợ săn của Hội trông mấy ngọn đèn này. Bảy đêm vào một lần, dắt người mới ra, viết chữ lên vách cho người tới sau, đẽo Mộc Nhân cho người ta tập né, để vũ khí lại trong kho. Ký tên bằng một trái bong bóng nhỏ. Một đêm họ đi trả lời một tiếng gọi khác rồi không về. Không ai thắp lại thì đèn tắt dần, cửa đá cuối hầm đóng lại, bên ngoài không mở được. Mười hai năm không ai sống sót đi ra bằng đường này.
-5. Hai người đó là **ba má** của Hai với Út. Phần này **không được nói ra**; chỉ để người chơi (và hai anh em) đoán. Tới bến ở *Chuyến Xe Không Điểm Đến* mới được xác nhận, và lúc đó Anh Hai nhận là đã đoán từ Trạm Đèn.
-6. **Vũ khí nhớ tay của người cầm nó trước.** Hai khẩu súng dưới đáy đống là của hai người đó. Họ lăn qua màn tên mỗi bảy đêm một lần nên ai cầm súng này cũng lăn được. Ba làm hai cây súng nhỏ ở quầy cho con y theo hai khẩu này (hai cây nhỏ mất theo xe, thấy lại ở y viện).
-7. **Người gọi.** Chú Vinh với Cô Hiền, bán hàng ở chợ đêm. Tối hôm trước con gái đứng ngoài cửa hỏi "Ba má về chưa?", hai người lo bốc hàng nên không trả lời. Sương kéo cả hai xuống Gian Bảy. Cô ngất, chú không có lửa để thắp đèn, cũng không chịu bỏ vợ lại, nên gõ lên trần cả đêm. Nhà nào cũng im. Đêm mưa đó phòng trọ của hai anh em cúp điện nên mới nghe được.
-8. **Vì sao Út trả lời.** Ba má đi lúc Út bốn tuổi. Tối nào con bé cũng đứng ở cửa gọi mà không ai trả lời. Út biết cảm giác đó.
-9. **Vì sao Anh Hai im.** Đêm ba má đi, má có gọi ngoài cửa phòng, Anh Hai giả bộ ngủ. Chuyện này chỉ nói ra ở y viện. Ở đây chỉ có ba dấu: "Có chuyện anh chưa kể", dòng chữ "đứa lớn lần nào cũng giả bộ ngủ", và lúc Anh Hai đứng lặng trước dòng đó.
-10. **Ai về nhà bằng đường nào.** Hai vợ chồng bỏ lỡ tiếng gọi, nên nghe con gọi lại mà trả lời được thì về. Hai anh em không bỏ lỡ gì, mà ở nhà cũng không còn ai gọi, nên phải đi cổng của Hội, mấy hôm mới mở một lần.
-11. Lịch trong phòng trọ: còn năm ngày nữa là giỗ. Cổng mở trễ nên hai anh em về trễ: nối với lúc mở đầu của `mo`.
+1. **Luật dưới hầm** (`the-gioi.md`). Ai **đáp** một tiếng gọi dưới sàn thì sương kéo người đó xuống, **cùng những người đứng sát bên**. Tới trạm, thắp đèn, nghe người nhà gọi thì đáp; cửa chỉ mở cho **người được gọi**.
+2. **Người gọi.** Chú Vinh với Cô Hiền bán hàng ở chợ đêm. Tối hôm trước hai người còn dỡ hàng, con gái là Ngân đứng ngoài gọi, chú tính làm xong rồi ra mở cửa. Đúng lúc đó dưới gầm sạp có người kêu cứu; chú hỏi "Ai đó?" thì sương tràn vô. Người kêu cứu đó là ai thì **không ai biết**. Cô ngất vì sương, diêm ướt hết nên chú không thắp được đèn Gian Bảy, chỉ còn cách gõ vào vách.
+3. **Vì sao gõ vách mà nghe dưới sàn.** Người ở dưới gõ, người ở trên nghe như dưới chân mình. Ai đang ở chỗ tối và yên thì mới nghe được: đêm đó phòng trọ cúp điện.
+4. **Hầm Nhập Môn** 入門, "bước qua cửa". Hầm cấp C. Một kho rồi chín gian, gian nào cũng có một ngọn đèn đá khoá nắp. Xong việc trong gian thì nắp mở, thắp đèn thì cửa kế tiếp mở. **Quái chỉ tới được mép vòng sáng.** Sương ăn chữ, nên dòng dưới của chữ trên vách chỉ hiện khi đèn sáng.
+5. **Hai người giữ đèn.** Mười hai năm trước có hai vợ chồng, thợ săn của Hội, bảy đêm xuống coi đèn một lần: viết chữ cho người tới sau, đẽo Mộc Nhân bằng gỗ dư hồi đóng quầy, để đồ lại trong kho, khắc trái bong bóng lên báng súng. Đèn tắt từ cái đêm họ không về. Đó là ba má của Nam với Út. Kịch bản **không nói ra câu đó**; hai anh em thì hiểu dần, tới Trạm Đèn là cả hai đều hiểu. *Chuyến Xe Không Điểm Đến* mới có giấy tờ xác nhận.
+6. **Bữa cuối của họ.** Đang ăn ở Quán Trọ Miệng Hầm thì nghe có người kêu dưới hầm, hai người buông đũa, dặn Bà Hai cứ để đó, lát lên ăn tiếp. Tiếng kêu đó là "đứa nhỏ kêu" ở Cầu Số 9 (`chuyen-xe-khong-diem-den.md`). Trên đường đi họ ghé ngang nhà, **má gõ cửa một tiếng**, chưa kịp gõ tiếng thứ hai thì đứa nhỏ lại kêu.
+7. **Cái gì Nam biết, cái gì chưa.** Ở Trạm Đèn, Nam chỉ biết có người gõ một tiếng, anh nằm im. Anh **không biết đó là ai** ("Tưởng đâu ba gõ thêm cái nữa"). Ở y viện anh nói thêm là lúc đó đang giận má. Lời nhắn của má ở cuối phần y viện mới trả lời.
+8. **Vũ khí nhớ tay người cầm trước.** Hai khẩu súng đỏ và xanh là của hai người đó. Bảy đêm một lần họ lăn qua màn tên ở Gian Ba, riết rồi một người lăn là người kia lăn theo; ai cầm hai khẩu này cũng lăn được. Hiệp Sĩ Khiên kể chuyện y vậy về tấm khiên của mình. Ba làm hai cây súng **nhỏ** cho hai anh em theo hai khẩu này; hai cây nhỏ nằm trên xe đêm đó, thấy lại ở y viện.
+9. **Ai về nhà bằng đường nào.** Vinh với Hiền có con gọi, đáp lại thì cửa mở. Út thử bước lên bậc, cửa nhoà đi: cửa không gọi Út. Hai anh em ở nhà không còn ai gọi, nên phải đi cổng của Hội, mấy bữa nữa mới mở.
+10. Hôm đó là ngày 23, giỗ ba má ngày 28. Cổng mở trễ nên hai anh em về trễ: nối với lúc mở đầu của `mo`.
+11. **Cuốn sổ của Chú Tư.** Chuyến cuối chú chở hai người giữ đèn là ngày mấy, có ghi trong sổ, mà mấy trang đó ẩm, dính vào nhau. **Chưa viết trong đó có gì; chờ chủ dự án quyết.**
 
 ## 3. Dấu vết của hai người giữ đèn
 
-Nét đứng là của người chồng, nét nghiêng là của người vợ. Mỗi gian lộ thêm một chút; hai anh em lúc đầu gạt đi, về sau thì hết gạt được.
+Nét đứng là của người chồng (`vach`), nét nghiêng là của người vợ (`vachma`). Dấu nhận ra chữ má: nét ngang chữ t trong chữ "tối" kéo dài tới tận chữ i.
 
-| Chỗ | Đọc được ngay | Hiện ra khi đèn sáng | Hai anh em nghĩ gì |
-| --- | --- | --- | --- |
-| Phòng trọ | Dưới tấm ảnh ở quầy bong bóng má viết: “Cả nhà mình, tối khai trương.” | | Đây là nét chữ để so |
-| Kho Đồ Cũ | Bia đá khắc luật của hầm; bên dưới viết thêm bằng than: “Đi hai người thì phải ra đủ hai người.” | | Có người từng đi qua đây |
-| Hai khẩu súng | Báng khắc bong bóng, thẻ ghi “để đây cho ai cần” | | Giống súng ở quầy của ba má |
-| Gian Một | Mỗi khẩu năm viên | “Thở ra rồi hãy bắn” | Ba cũng hay nói câu này |
-| Gian Hai | Đạn nảy tường | Cái chuông thứ hai là vợ treo | Hai vợ chồng |
-| Gian Ba | Lăn xuyên màn tên | Bảy đêm vào một lần, riết rồi chân tự lăn | Súng này là của họ |
-| Gian Bốn | | Quái sợ tối, đèn tắt lâu thì gặp ai cũng cắn | Để hiểu Thạch Môn |
-| Gian Năm | Mộc Nhân đẽo cho người mới | Gỗ dư từ hồi đóng cái quầy ở hội chợ | Anh Hai nói lảng |
-| Gian Sáu | Nét nghiêng: thùng đỏ | Xếp thùng lại cho người tới sau | Út nhận ra nét chữ của má |
-| Gian Bảy | Ai ngất thì thắp đèn, đứng sát bên | Ai lỡ một tiếng gọi thì bị kéo xuống đây | Hiểu vì sao có người ở đây |
-| Gian Tám | Không có chữ nào | “Gian này tụi tôi cũng sợ. Đi hai người thì đỡ hơn.” | Đúng câu Anh Hai vừa nói |
-| Gian Chín | Thạch Môn giữ cửa cuối | Đèn sáng thì nó nhận ra người | |
-| Trạm Đèn | | Nhà có hai đứa nhỏ, đứa lớn lần nào cũng giả bộ ngủ để chờ | Anh Hai hiểu, không nói |
+| Chỗ | Dấu | Hai anh em làm gì |
+| --- | --- | --- |
+| Phòng trọ | Dưới tấm ảnh: “Cả nhà mình, tối khai trương.” | Người chơi thấy nét gạch từ đây |
+| Bia đá | Bên dưới, viết bằng than: “Vô hai người thì ráng ra đủ hai.” | |
+| Hai khẩu súng | Trái bong bóng khắc trên báng | Út: ba hay khắc hình này. Nam: ừ, giống |
+| Gian Một | “Thở ra rồi hãy bắn, đừng nín thở.” | Nam lẩm nhẩm câu đó **trước khi** chữ hiện ra. Út nhìn anh, anh thay băng, mắt vẫn nhìn bia |
+| Gian Hai | Chuông bên phải vợ treo, chồng bắn trật chín phát | |
+| Gian Ba | Hai chỗ đặt tay mòn nhẵn trên nền đá | Út: hai cái bóng hồi nãy cũng lăn vậy. Nam lật súng nhìn hình bong bóng |
+| Gian Bốn | “Tụi nó nghe động là xông tới. Cứ đứng trong vòng đèn.” | Nam tự thưa tiếng gọi |
+| Gian Năm | Gỗ dư hồi đóng quầy, vệt sơn đỏ trên cổ Mộc Nhân | Nam miết ngón tay, sơn dính, phủi đi |
+| Gian Sáu | Chữ nghiêng, có chữ “tối” | Nam bỏ đi, Út nói "Anh có nhìn đâu", Nam quay lại lần ngón tay theo nét ngang |
+| Gian Bảy | Luật của tiếng gọi | |
+| Gian Tám | Tưởng lạc vợ, kêu một tiếng, vợ thưa ngay sau lưng | Đúng y chuyện hai anh em vừa làm |
+| Gian Chín | Vợ hay chào Thạch Môn, có bữa nó gật đầu | |
+| Trạm Đèn | “Về tới nhà phải gõ hai lần. Gõ lần đầu, thằng lớn còn bận giả bộ ngủ.” | Nam kể |
 
-## 4. Từng cảnh
+Ở quán, mỗi người nhớ **một chi tiết riêng**, không ai kể chung chuyện quên mặt: Lao Thủ nhớ cô cầm cây súng xanh đổi tay để dắt mình; Bà Hai nhớ mạt gỗ rớt vô nồi canh; Chú Tư nhớ họ hay vẫy.
 
-**Phòng trọ.** Mưa, tô mì, giỗ ba má. Cúp điện, Anh Hai lấy bật lửa (ngọn lửa này thắp hết đèn về sau). Ba tiếng gõ dưới sàn: "Có ai ở trên đó không?". Anh Hai dặn đừng trả lời. Người chơi chọn hỏi lại hay im. Út tự mình trả lời. Sàn mở ra.
+## 4. Bài học trong từng gian
 
-**Giếng cửa.** Rơi qua một cái giếng toàn cửa đóng: những nhà mà người đó đã gõ. Người chơi lái được để nắm tay nhau.
-
-**Kho Đồ Cũ.** Đống rơm, "Anh có sao không?" – "Đây là đâu vậy?". Tối om. Người chơi cầm bật lửa đi tìm cây đèn, thắp lên: cả kho sáng dần, bia đá hiện ra. Cửa hầm mở, bên trong có tiếng gõ và tiếng gầm. Chọn vũ khí, sáu món có thẻ của người để lại. Hai khẩu súng. Đống đồ đổ xuống, thời gian đứng yên, có hai cái bóng lăn trước, người chơi lăn theo.
-
-**Chín gian.** Mỗi gian: vào, đọc nửa dòng chữ, làm việc của gian đó, nắp đèn mở, tự tay thắp đèn, chữ hiện ra, cửa mở. Tiếng gõ ở sâu bên trong gần dần.
-
-**Trạm Đèn.** Thắp ngọn đèn cuối. Bé Ngân gọi, hai vợ chồng trả lời, cánh cửa nhà họ mở ra trong sương. Hai anh em ở lại, không ai gọi. Đọc dòng cuối. Rồi có ánh đèn xe: Chú Tư thấy trạm sáng lại sau mười hai năm nên ghé vào.
-
-**Trên xe.** Chú Tư kể về hai người giữ đèn mà chú quên mất mặt. Tới quán trọ.
-
-## 5. Bài học trong từng gian
-
-Kẹt thì giúp từng bậc: người kia nhắc một câu, rồi làm mẫu, rồi trong gian có chuyện xảy ra cho qua (dây mục đứt, máy bắn tên kẹt). Lần đầu có bảng phím, lần sau không.
+Kẹt thì giúp từng bậc: người kia nhắc một câu, rồi làm mẫu, rồi trong gian có chuyện xảy ra cho qua (dây mục đứt, máy bắn tên kẹt). Lần đầu có bảng phím, lần sau không. Số đạn, giây hồi chiêu nằm trên HUD, không ai nói miệng.
 
 | Gian | Bài | Xong khi |
 | --- | --- | --- |
-| `bong` | Ngắm, bắn, nạp đạn | trúng 5 tấm bia đứng yên, 5 tấm lắc qua lắc lại |
-| `chuong` | Đạn nảy tường | rung hai cái chuông nối với nắp đèn |
-| `ten` | Lăn xuyên đòn, sáu giây hồi, lăn xong súng đầy | qua ba màn tên |
-| `quai` | Quái thật, cửa khoá, giáp và máu | hạ hai đợt |
-| `vach` | Vệt đỏ, đánh lúc choáng | hạ Mộc Nhân |
-| `thung` | Thùng nổ, chông | nổ một thùng, hạ một đợt |
-| `cuu` | Đứng cạnh để đỡ người gục dậy; nghỉ | Cô Hiền tỉnh, ăn bánh mì |
-| `thi` | Gộp hết, không ai nhắc | ba đợt |
-| `san` | Thạch Môn | nó quỳ xuống, thắp lại ngọn đèn trong người nó |
+| `bong` | Kéo dây hạ bia; ngắm, bắn, nạp đạn | trúng năm bia đứng yên, năm bia di chuyển |
+| `chuong` | Đạn nảy tường | rung hai chuông: chuông đầu có dấu chân và dấu X, chuông sau tự tìm góc |
+| `ten` | Lăn qua màn tên, sáu giây hồi, lăn xong súng đầy | qua ba màn |
+| `quai` | Quái thật, cửa khoá, giáp và máu | hạ hết quái |
+| `vach` | Vùng đỏ báo đòn, bắn lúc choáng | hạ Mộc Nhân |
+| `thung` | Thùng nổ, chông, con húc theo đường thẳng | hạ hết quái |
+| `cuu` | Thắp đèn, đứng cạnh người ngất trong vòng sáng | Cô Hiền tỉnh, ngồi nghe hai người kể |
+| `thi` | Gộp hết, không ai nhắc | hai đợt quái, rồi cảnh lạc nhau trong sương |
+| `san` | Thạch Môn | nó quỳ, châm lại đèn trong ngực |
 
-**Thạch Môn** 石門. Cánh cửa đá canh cuối hầm, có một ngọn đèn ở trong. Đèn gần tắt nên nó không nhận ra ai là người, ai là quái. Không nói. Nửa đầu trận người kia hô trước đòn nó sắp ra; nửa sau thì không. Bốn đòn: đập hai cánh (vòng tròn), mở toang (gió, bắn vào trong được), đá văng một vòng, lao thẳng. Thắp lại đèn thì mắt nó đổi từ đỏ sang vàng ấm, nó tự lùi về chỗ rồi mở cửa.
+**Thạch Môn** 石門. Cánh cửa đá canh cuối hầm, ngọn đèn trong ngực còn cháy thì nhận ra người. Đèn chập chờn, nó cúi nhìn hai anh em rồi nhích sang một bên; đèn vụt tắt, nó lao tới. Bốn đòn: đập hai cánh (vòng tròn), mở toang (gió, bắn vào trong được), đá văng một vòng, lao thẳng; Út hô theo đòn. Châm lại đèn thì nó cúi nhìn lần nữa, lùi hẳn sang bên, mở cửa. Không nói.
+
+## 5. Game làm thêm ở chỗ kịch bản để trống
+
+- **Gian Tám** trong kịch bản chỉ có cảnh, không có việc phải làm. Trước cảnh đó có hai đợt quái ngắn để người chơi tự dùng hết những gì đã học.
+- **Sáu món đồ trong kho.** Kịch bản nói lao, khiên, con rối, máy bay nhỏ. Cặp kiếm và vòng đao có hai câu tả trung tính ("Hai lưỡi kiếm va vào nhau.", "Vòng đao xoay một vòng rồi rơi xuống.").
+- **Người Dẫn Truyện** đọc những câu là chữ của kịch bản mà nhìn hình không đủ hiểu (tấm ảnh, tiếng gọi vợ dưới sàn).
+- **Sau tiếng "Ra liền!"** người chơi tự ra mở cửa: Chú Tư đem sổ vô, nói mấy trang mười hai năm trước ẩm dính vào nhau. Để dòng nhật ký “Cùng chú Tư xem sổ chuyến xe” có chỗ đi tới.
+- Giường và cửa ra vào của phòng trọ không bấm được.
 
 ## 6. Hai người chơi
 
-Mỗi người giữ một vai, chủ phòng là vai chính trong lời thoại. Bài nào cũng tính chung, trừ cú lăn đầu tiên (ai bấm thì người đó lăn). Chơi một mình thì người kia do máy điều khiển: làm mẫu, chờ, không giành bắn trước.
+Chơi một mình thì luôn là Nam, Út do máy điều khiển: làm mẫu, chờ, không giành bắn trước. Hai người thì chủ phòng chọn vai, mỗi người giữ một vai. Bài nào cũng tính chung, trừ cú lăn đầu tiên (ai bấm thì người đó lăn).
 
-## 7. Vào Hội (`S.don`)
+## 7. Nối với chuyện khác
 
-Giữ các câu chủ dự án đưa ("Lại có người mới à?", "Lâu lắm rồi mới có người mới tới đấy", lâu rồi mới có người sống sót qua hầm). Lao Thủ hồi nhỏ từng được hai người giữ đèn dắt ra, chỉ nhớ hai khẩu súng một đỏ một xanh. Bà Hai nhớ mạt gỗ rơi vào nồi canh mà không nhớ nổi mặt người. Hai anh em nhìn nhau, chưa nói gì. Cô Mận: có người gọi mà trả lời, vậy là làm được việc của Hội.
+`t.past('nhapmon')`: `muoi` không gục lần nào, `chin` gục một hai lần, `tam` nhiều hơn (tên khoá giữ từ bản cũ). `journey.guild.nhat`: `''`, `go` (có người gõ cửa quán), `so` (Chú Tư đã vô).
 
-`t.past('nhapmon')`: `muoi` không gục lần nào, `chin` gục một hai lần, `tam` nhiều hơn (tên khoá giữ từ bản cũ).
+- `mo`, toa tàu (`bus.js`): Út so chữ “tối” dưới ảnh với chữ trên vách hầm. Nam: "Lần này anh nhìn kỹ rồi."
+- `mo`, y viện (`ward.js`): Nam sợ người gõ cửa đêm đó là má. Lời nhắn của má: "Má mới gõ cửa một tiếng thì nó lại kêu. Má biết Hai chưa ngủ."
+- `mo`, bến (`wharf.js`): sổ của Hội ghi “Cầu Số 9. Có đứa nhỏ kêu. Hai người đi.” Đó là tiếng kêu làm hai người buông đũa ở quán.
+- `xe` (*Chuyến Hàng Biết Ngáy*): gặp lại Chú Tư.
 
-## 8. Nối với chuyện khác
+## 8. Những bản trước, và vì sao bỏ
 
-- `mo`, toa tàu: Út đem theo tấm ảnh và mấy dòng chép trong hầm để so nét chữ.
-- `mo`, bến: sổ của Hội xác nhận ba má là thợ săn; Anh Hai nhận là đã đoán từ Trạm Đèn.
-- `xe` (Đường Ra Bến Đá): gặp lại Chú Tư.
+- Lớp học dưới đất, thầy giáo là cánh cửa biết nói: "nghe troll quá mức".
+- Bản kéo người vì **bỏ lỡ** tiếng gọi: hai luật trái nhau (hai anh em thì vì trả lời, hai vợ chồng thì vì không trả lời). Bản này chỉ còn một luật. Bỏ lỡ tiếng gọi của người nhà là luật của *Chuyến Xe*.
+- Út luôn là người trả lời; bản này Nam quyết.
+- Học **cách dựng** của truyện kinh dị nhiều phó bản, không lấy tình tiết: người thường bị kéo đi, chỗ lạ có luật viết sẵn, xong mới ra được, có xe tới đón, về một căn nhà có người tới trước ("học theo thôi đừng đưa vào y chang").

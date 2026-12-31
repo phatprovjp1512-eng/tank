@@ -1,0 +1,11 @@
+# Câu do chính chủ dự án viết tay. lines.mjs --check bỏ qua đúng những câu này, dù có dấu hiệu nào ở mục 3 của SKILL.md.
+# Mỗi dòng một câu, giống từng chữ với câu trong dist/. Chỉ thêm câu có trong bản chủ dự án gửi; câu tự viết thì sửa câu đó, đừng ghi vào đây.
+# Kịch bản mở đầu (Hầm Nhập Môn, Quán Trọ), bản chỉnh sửa ngày 31/12/2026.
+Có ai trên đó không? Vợ tôi xỉu rồi. Làm ơn…
+Đằng này nè anh.
+Ủa, cái hình ba hay khắc nè. Anh coi.
+Anh coi lớp sơn nè. Cái quầy nhà mình cũng đỏ vầy.
+Anh coi chữ “tối” nè. Má cũng gạch một đường tới tận chữ i.
+Em đây, ngay sau anh nè.
+Út nè. Cái đêm ba má không về… anh có nghe tiếng gõ.
+Trái bong bóng này, hồi đó ổng ngồi khắc ngay bàn bếp của bà nè.

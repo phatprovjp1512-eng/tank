@@ -408,6 +408,30 @@ function sound(type){
     case 'nhacto':tone(1760,1720,.09,.025,0,'triangle');hiss(1800,900,.1,.03);break;
     case 'hupmi':[0,.5].forEach(d=>{hiss(900,2600,.32,.06,d,2.4);tone(420,900,.3,.01,d,'sine')});break;
     case 'cupdien':tone(120,118,.12,.06,0,'square');tone(900,60,.9,.03,.02,'sawtooth');hiss(1600,120,1,.05,.05);break;
+    // The opening (school.js), as the script has it: one knock at a time, and what two pairs of hands do.
+    case 'gomot':tone(118,46,.2,.22,0,'sine');tone(236,104,.07,.08,0,'square');hiss(420,110,.14,.1);tone(2100,1900,.16,.008,.03,'sine');break;        // under one's feet; the bowls ring a little
+    case 'gomot_xa':tone(190,92,.09,.07,0,'sine');tone(380,210,.03,.025,0,'square');hiss(900,400,.05,.03);break;                                    // somewhere by the door
+    case 'gomot_yeu':tone(112,54,.16,.07,0,'sine');hiss(320,110,.1,.03);break;
+    case 'gomot_vach':tone(170,74,.13,.15,0,'sine');tone(520,300,.04,.05,0,'triangle');hiss(1400,500,.06,.06);tone(150,76,.34,.03,.12,'sine');break;   // stone, and a room behind it
+    case 'gomot_cua':tone(210,104,.1,.17,0,'triangle');tone(420,230,.05,.07,0,'square');hiss(1100,420,.07,.07);break;                              // wood
+    case 'kyten':[0,.13,.24,.4,.52,.7,.86].forEach((d,i)=>hiss(3400-i*180,2300+(i%2)*900,.09,.03,d,1));tone(900,700,.03,.02,1.05,'square');break;
+    case 'dayot':hiss(2400,1300,.32,.045,0,1);hiss(3600,2800,.08,.03,.34);break;
+    case 'camdua':[0,.07].forEach(d=>{tone(1250,1050,.04,.035,d,'triangle');hiss(3000,1800,.03,.02,d)});break;
+    case 'datdua':[0,.05].forEach(d=>{tone(980,760,.05,.05,d,'triangle');hiss(2400,1100,.04,.03,d)});break;
+    case 'dattm':[0,.22].forEach(d=>{tone(620,540,.12,.045,d,'triangle');tone(1860,1780,.16,.014,d,'sine');hiss(700,240,.07,.05,d)});break;
+    case 'keoghe':hiss(520,760,.34,.09);tone(142,168,.34,.045,0,'sawtooth');tone(120,70,.08,.06,.36,'square');break;
+    case 'dungkhien':tone(150,66,.18,.12,0,'square');tone(740,690,.4,.035,.01,'triangle');tone(1180,1120,.34,.016,.02,'sine');hiss(800,220,.12,.08);break;
+    case 'dongcua':hiss(420,260,.3,.05);tone(120,58,.18,.14,.26,'square');hiss(900,200,.12,.1,.26);break;
+    case 'keotay':hiss(1200,500,.12,.06);[0.02,.12].forEach(d=>{tone(110,70,.06,.06,d,'square');hiss(600,260,.06,.05,d)});break;
+    case 'suongsan':hiss(260,900,1.7,.075,0,.6);hiss(1800,700,1.4,.03,.2);tone(98,92,1.8,.03,.1,'triangle');break;
+    case 'phuibui':[0,.17,.33].forEach((d,i)=>hiss(1500+i*300,700,.13,.055,d,1));break;
+    case 'caoson':[0,.2,.37].forEach((d,i)=>{hiss(2600-i*300,1500,.13,.05,d,2);tone(420-i*40,360,.05,.014,d,'sawtooth')});break;
+    case 'phuitay':[0,.14].forEach(d=>{hiss(1700,900,.06,.07,d);tone(210,140,.04,.03,d,'triangle')});break;
+    case 'keocung':for(let i=0;i<6;i++){tone(150+i*17,158+i*17,.07,.03,i*.11,'sawtooth');hiss(900+i*90,600,.04,.025,i*.11)}tone(300,340,.4,.02,.66,'triangle');break;
+    case 'ho':[0,.34].forEach((d,i)=>{hiss(1500-i*200,420,.16,.12,d,1);tone(330-i*40,190,.11,.05,d,'sawtooth');tone(660,380,.06,.02,d,'triangle')});hiss(500,1100,.6,.035,.66);break;
+    case 'khoaxoay':[0,.2,.3].forEach((d,i)=>{tone(1500-i*240,900,.03,.05,d,'square');hiss(3200,1600,.05,.05,d)});tone(260,130,.1,.09,.46,'square');hiss(1200,400,.08,.07,.46);break;
+    case 'nhoacua':tone(523,300,.9,.03,0,'triangle');tone(784,420,.8,.016,.05,'sine');hiss(2600,300,.9,.06,0,.6);break;
+    case 'lucdo':[0,.24,.52,.7,1.05,1.3].forEach((d,i)=>{hiss(900+i%3*500,400,.14,.055,d);tone(180+i%2*90,120,.05,.035,d,'square')});hiss(3600,2200,.2,.03,1.6);break;
     case 'gosan':[0,.24,.48].forEach(d=>{tone(120,52,.16,.2,d,'sine');tone(240,110,.06,.07,d,'square');hiss(420,120,.12,.09,d)});break;
     case 'imang':hiss(1600,140,.5,.05,0,.5);tone(58,56,1.6,.05,.4,'sine');break;
     case 'sansang':[392,494,587,784].forEach((v,i)=>tone(v,v*1.01,.9,.02,i*.09,'sine'));tone(98,147,1,.05,0,'triangle');break;
@@ -964,7 +988,7 @@ function guildOf(kept={}){
   const ways={},count={};
   for(const q of [...Quests.LIST,...Quests.PAIR]){if(g.ways&&typeof g.ways[q.id]==='string')ways[q.id]=g.ways[q.id].slice(0,12);if(g.count&&g.count[q.id]>0)count[q.id]=Math.min(9999,Math.floor(g.count[q.id]))}
   return {day,read:g.day===day&&!!g.read,done:g.day===day?ids(g.done):[],shards:ids(g.shards).filter(id=>Quests.SHARDS[id]).slice(0,3),ways,count,all:!!g.all,saga:sagasOf(g.saga),
-    don:g.don==='cho'?'cho':'',mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself; don: out of the opening and not yet welcomed in the hall
+    don:g.don==='cho'?'cho':'',nhat:['go','so'].includes(g.nhat)?g.nhat:'',mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself; don: out of the opening and not yet welcomed in the hall
 }
 function heroName(v){return typeof v==='string'?v.normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,14):''}
 // How far somebody is in a story of several chapters, and what they remember (saga.js).
@@ -1082,19 +1106,19 @@ function openTrip(type,q,part,people,index,seed,opts=GAME_MODES.explore.opts){
 // The opening comes up by itself the first time somebody wants to go to the guild, and from its own button at any time. The dark one is
 // taken from the desk (back: what is shown again when somebody would rather not).
 function openOpening(q=Quests.OPENING,back=null){
-  const G=journey.guild;let pick=G.vai||(activeStarter().id==='green'?'green':'red'),name=G.ten||heroName(getAccount()?.name);
+  const G=journey.guild,solo=q.opening;let pick=solo?'red':G.vai||(activeStarter().id==='green'?'green':'red'),name=G.ten||heroName(getAccount()?.name);
   const draw=()=>{
-    panel(q.title,CampUI.opening(journey,pick,name,q),back||hide,true);CampUI.faces(modal);$('open-name').oninput=e=>{name=heroName(e.target.value)};$('open-name').onkeydown=e=>{if(e.key==='Enter')$('open-go').click()};
+    panel(q.title,CampUI.opening(journey,pick,name,q),back||hide,true);CampUI.faces(modal);if($('open-name')){$('open-name').oninput=e=>{name=heroName(e.target.value)};$('open-name').onkeydown=e=>{if(e.key==='Enter')$('open-go').click()}}
     for(const b of modal.querySelectorAll('[data-vai]'))b.onclick=()=>{pick=b.dataset.vai;sound('the');draw()};
     sagaButtons(q.id,draw);
-    $('open-go').onclick=()=>{unlock();G.vai=pick;G.ten=name;huntSave();hide();startOpening(q)};
+    $('open-go').onclick=()=>{unlock();G.vai=pick;if(!solo)G.ten=name;huntSave();hide();startOpening(q)};
     $('open-skip').onclick=back||(()=>{G.mo||='bo';huntSave();hide();startInn()});
   };
   draw();
 }
 function startOpening(q=Quests.OPENING){
-  const me=journey.guild.vai||'red',ids=[me,q.pair.find(id=>id!==me)];lastCrew=[];TaleUI.log=[];
-  openTrip('solo',q,sagaOf(q.id).part,ids.map((id,k)=>({name:k?CampUI.SIBS[id].name:journey.guild.ten||Tale.OWN[id],bot:k>0,color:starterById(id).colorIndex,tankId:id})),0,1);
+  const me=q.opening?'red':journey.guild.vai||'red',ids=[me,q.pair.find(id=>id!==me)];lastCrew=[];TaleUI.log=[];
+  openTrip('solo',q,sagaOf(q.id).part,ids.map((id,k)=>({name:q.opening?{red:'Nam',green:'Út'}[id]:k?CampUI.SIBS[id].name:journey.guild.ten||Tale.OWN[id],bot:k>0,color:starterById(id).colorIndex,tankId:id})),0,1);
 }
 // Whoever comes to the guild out of the opening is still the one they were in it.
 function innAs(q,back){startInn(back);if(q?.pair&&journey.guild.vai)takeHero(journey.guild.vai)}
@@ -1201,14 +1225,14 @@ function lookNext(step){
 function endPick(){innPick=pickPress=null;canvas.style.cursor='';$('pick').hidden=true;$('pick').innerHTML='';$('battle').classList.remove('picking')}
 function takeHero(id){
   if(!innPick||!PLAYABLE.some(q=>q.id===id))return;
-  const isNew=!!journey.guild.don&&id===journey.guild.vai,st=starterById(id),p=state.players[0],[x,y]=isNew?[Camp.DOOR-22,250]:Camp.out(id),home=isNew?{x:Camp.DOOR,y:214}:Camp.JOBS[id];
+  const isNew=!!journey.guild.don&&id===journey.guild.vai,st=starterById(id),p=state.players[0],[x,y]=isNew?[Camp.GATE[0]+34,Camp.GATE[1]]:Camp.out(id),home=isNew?{x:Camp.GATE[0],y:Camp.GATE[1]}:Camp.JOBS[id];
   chooseHero(id);
   engine.switchHero(0,id);
   Object.assign(p,{x,y,a:Math.PI/2,color:st.colorIndex});
   (arena.tracks||=[])[0]={x,y,dist:0,kick:0};
   arena.inn.hero=id;arena.inn.pick=null;arena.campLeave(home.x,home.y);
   endPick();release();
-  $('hud-me').replaceWith(dressMine(buildScoreCard({name:activeName()},st.colorIndex,'hud-me')));
+  $('hud-me').replaceWith(dressMine(buildScoreCard({name:isNew&&id==='red'?'Nam':activeName()},st.colorIndex,'hud-me')));   // straight out of the opening he is still Nam
   gauge=fresh();
   sound('pickup');buzz(20);
   layout();requestAnimationFrame(layout);
@@ -1288,7 +1312,9 @@ function useSpot(spot=innSpot){
   const news=who=>Camp.waiting(journey,who);
   switch(spot.id){
     case 'cua':openDungeon();break;
-    case 'bang':openQuests();break;
+    case 'bang':if(news('man'))talkTo('man');else openQuests();break;
+    case 'hien':journey.guild.nhat='so';huntSave();sound('mocua');talkTo('chutu',Camp.CHUTU);break;   // whoever knocked: the ledger comes in out of the rain
+    case 'chutu':talkTo('chutu',Camp.CHUTU);break;
     case 'be':innBoard('Trùm Đã Gặp',CampUI.bosses);break;
     case 'viec':innBoard('Việc Đang Treo',CampUI.jobs);break;
     case 'chu':case 'khach':talkTo(spot.id);break;
@@ -1314,7 +1340,8 @@ function useSpot(spot=innSpot){
 function innStep(now){
   crewStep(now);
   const v=state.tale,p=state.players[0];
-  if(v&&!engine.tale.main&&!v.held){engine.tale=null;delete state.tale;journey.guild.don='';huntSave();greet()}   // the newcomers have been welcomed: an inn like any other
+  if(v?.nhat&&!journey.guild.nhat){journey.guild.nhat='go';journey.guild.don='';huntSave();sound('viecmoi');notice('Nhật ký: '+Quests.diary(journey.guild).join(' · '))}   // control is back: written down at once, whatever happens next
+  if(v&&!engine.tale.main&&!v.held){engine.tale=null;delete state.tale;journey.guild.don='';huntSave();if(!v.nhat)greet()}   // the newcomers have been welcomed: an inn like any other
   const list=state.tale?state.tale.held?[]:state.tale.spots:Camp.spots(journey,arena.inn.hero,crew);
   innSpot=p.alive&&!innPick?Camp.near(list,p.x,p.y):null;
   if(innTalk&&now>innTalk.until)innTalk=null;

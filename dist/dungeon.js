@@ -371,7 +371,7 @@
         stage: 1, due: 1, firm: 100, poise: 100, eased: 0, heat: 0, stone: 0, breaks: 0, smart: 0, leader: ''});
       const p = this.p = d.s.players[slot];
       Object.assign(p, {kind, x, y, r: def.r, a: Math.PI / 2, body: Math.PI / 2, alive: true, away: false, hp, maxHp: hp, armor: 0, maxArmor: 0,
-        invuln: 0, power: '', powerTime: 0, skillTime: 0, air: '', recover: 0, slowTime: 0, poisonTime: 0, act: ACT.rise, at: 0, big: def.big || 0, mode: 0, lead: 0, guise: 0});   // guise 0–7: for the picture only, which of its looks or blows this is (school-art.js)
+        invuln: 0, power: '', powerTime: 0, skillTime: 0, air: '', recover: 0, slowTime: 0, poisonTime: 0, act: ACT.rise, at: 0, big: def.big || 0, mode: 0, lead: 0, guise: 0});   // guise 0–15: for the picture only, which of its looks or blows this is (school-art.js)
       if (def.big === 2) { this.stage = this.due = 1; this.angry = d.rule(3); }
       this.gen = this.life();
     }
@@ -2006,7 +2006,7 @@
     for (const [k, kind, x, y, a, hp, maxHp, act, at, flags] of rows(s.mobs, 10)) {
       const def = MOBS[KINDS[kind]];
       const lead = flags >> 3 & 7, mood = flags >> 6 & 7, guise = flags >> 9;
-      if (k < 0 || k >= MOB_SLOTS || !def || hp < 0 || maxHp < 1 || act < 0 || act > 6 || flags < 0 || lead >= LEADERS.length || guise > 7) return false;
+      if (k < 0 || k >= MOB_SLOTS || !def || hp < 0 || maxHp < 1 || act < 0 || act > 6 || flags < 0 || lead >= LEADERS.length || guise > 15) return false;
       Object.assign(s.players[first + k], {kind: KINDS[kind], r: lead ? Math.round(def.r * 1.25) : def.r, big: def.big || 0, mode: flags & 4 ? 1 : 0, lead, mood, guise, x, y, a: a / 100, body: a / 100, hp, maxHp, act, at: at / 100, alive: true, away: false, slowTime: flags & 1 ? 0.2 : 0, poisonTime: flags & 2 ? 0.2 : 0});
     }
     for (const [id, x, y, vx, vy, foe, rad] of rows(s.foes, 7)) {

@@ -239,10 +239,10 @@
 
     // ---- A fight: the doors of that room are shut until it is over. false: the party fell, and woke up in its beds.
     // kinds: one wave, or a list of waves, each of them when the one before is gone. each(n): the n-th begins.
-    *fight(room, kinds, {text = 'Dọn sạch căn phòng', why = 'Cửa kẹt cứng, chưa ra được', chief = null, gap: every = 0.35, each = null} = {}) {
+    *fight(room, kinds, {text = 'Dọn sạch căn phòng', why = 'Cửa kẹt cứng, chưa ra được', chief = null, gap: every = 0.35, each = null, spots = null} = {}) {
       const t = this.t, d = this.d, r = this.H.rooms[room], c = {x: (r.X0 + r.X1) / 2, y: (r.Y0 + r.Y1) / 2}; this.out(); for (const p of d.heroes) if (this.room(p) !== room) this.gather(room, r.w / 2, r.h / 2, [p]);
       this.lock = room; this.fell = false; this.write(); d.e.emit('dongcua', c, -1); t.goal(text); t.why(why);
-      const m = chief ? d.chief(chief[0], c.x, c.y - 30, chief[1] || null, chief[2] || 1) : null, rest = Array.isArray(kinds[0]) ? [...kinds] : kinds.length ? [kinds] : [], next = () => { each?.(waves.length); waves.push(d.wave(rest.shift(), c, {lo: 70, hi: Math.min(r.w, r.h * 1.6) * T * 0.45, gap: every})); }, waves = []; if (rest.length) next();
+      const m = chief ? d.chief(chief[0], c.x, c.y - 30, chief[1] || null, chief[2] || 1) : null, rest = Array.isArray(kinds[0]) ? [...kinds] : kinds.length ? [kinds] : [], next = () => { each?.(waves.length); waves.push(spots && !waves.length ? d.wave(rest.shift(), spots, {lo: 0, hi: 20, gap: 0.9}) : d.wave(rest.shift(), c, {lo: 70, hi: Math.min(r.w, r.h * 1.6) * T * 0.45, gap: every})); }, waves = []; if (rest.length) next();
       if (m) m.hot = true;
       // What it calls may land behind a wall: nobody could reach it there, so it is put back into the room.
       while (!this.fell && (waves.some(w => !d.done(w)) || rest.length || m && !m.gone)) { if (rest.length && waves.every(w => d.done(w))) next(); for (const o of d.mobs) if (!o.gone && o.p && this.room(o.p) !== room) { const a = {x: Math.max(r.X0 + 44, Math.min(r.X1 - 44, o.p.x)), y: Math.max(r.Y0 + 44, Math.min(r.Y1 - 44, o.p.y))}, q = d.free(a.x, a.y) ? a : d.closest(a) || c; o.p.x = q.x; o.p.y = q.y; } yield; }

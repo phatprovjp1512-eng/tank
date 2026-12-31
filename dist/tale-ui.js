@@ -46,7 +46,7 @@ function portrait([sheet, kind], shade = false, hero = 'green') {
   return faces[key] = el;
 }
 // The pictures of things held up to the light (saga.js: look), by name: one sheet, one below the other.
-const exhibit = name => { if (name.startsWith('doc_')) return paper(name.slice(4)); const all = SpriteSheets.manifest.characters.truyen, q = [all?.anh, all?.giat].find(q => q?.rowOrder.includes(name)); if (!q || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -q.rowOrder.indexOf(name) * q.cellH); return el; })(); };
+const exhibit = name => { if (name.startsWith('doc_')) return paper(name.slice(4)); const drawn = globalThis.Pictures?.[name]; if (drawn) return faces['vat ' + name] ??= (() => { const el = make(792, 504); drawn(el.getContext('2d')); return el; })(); const all = SpriteSheets.manifest.characters.truyen, q = [all?.anh, all?.giat].find(q => q?.rowOrder.includes(name)); if (!q || !SpriteSheets.ready(q.file)) return null; return faces['vat ' + name] ??= (() => { const el = make(q.cellW, q.cellH); el.getContext('2d').drawImage(SpriteSheets.images[q.file], 0, -q.rowOrder.indexOf(name) * q.cellH); return el; })(); };
 // A picture that is not the same when one looks at it a little longer. Nobody says so and there is no sound: one is left to wonder.
 const TURNS = {matkinh: 'matkinh2', cotdien: 'cotdien2', duoiban: 'duoiban2'};
 // Where nothing may leap at one (prefers-reduced-motion): the last picture that stood still goes on standing there.
@@ -87,7 +87,7 @@ const UI = {
   // me: which player looks at this screen: what a friend says has the friend's name and face on it.
   sync(s, {dt = 1 / 60, sound = () => {}, hero = 'green', me = 0, pad = false, off = false, press = null, pick = null} = {}) {
     empty = !!globalThis.Explore?.bare(s?.tale); this.teach(off ? '' : Tale.CARDS[s?.tale?.learn?.id]?.btn || '');
-    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null, own = q.who === 'anh' || q.who === 'ut' ? s.players.find(o => !o.bot && o.team === 'hero' && o.tankId === w.pic[1]) : null;   /* brother and sister: whoever is played by a person goes by the name they gave */ return own ? {name: Tale.called(own), color: w.color, face: face(q.who, hero)} : p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: w.name, color: w.color, face: w.tells ? null : face(q.who, hero)}; };
+    const by = q => { const w = WHO[q.who] || WHO.nhatky, p = w.pic[0] === 'h' && !w.pic[1] && q.i !== undefined && q.i !== me ? s.players[q.i] : null, own = q.who === 'anh' || q.who === 'ut' ? s.players.find(o => !o.bot && o.team === 'hero' && o.tankId === w.pic[1]) : null;   /* brother and sister: whoever is played by a person goes by the name they gave */ return own ? {name: Tale.called(own), color: w.color, face: face(q.who, hero)} : p ? {name: w.shade ? 'Bóng của ' + p.name : p.name, color: w.shade ? w.color : '#9fdcff', face: face(q.who, p.tankId)} : {name: q.who === 'anh' && (s?.tale?.quest === 'nhapmon' || s?.mode === 'camp') ? 'Nam' : w.name, color: w.color, face: w.tells ? null : face(q.who, hero)}; };   /* in the opening he goes by his name */
     this.eyes(s?.tale, dt, me); this.hold(off ? null : s?.tale); this.peep(off ? null : s?.tale, dt, sound); this.heads(off ? null : s, me, sound);
     const v = off || s?.phase === 'end' ? null : s?.tale, box = $('tale'), bark = $('bark'), now = v?.ask || v?.line;
     if (!now) { if (!box.hidden) { box.hidden = true; this.id = 0; } }
@@ -173,7 +173,7 @@ const UI = {
       this.rise = () => { const t = (performance.now() - t0) / 1000, k = Math.max(0, Math.min(1, (t - .35) / 1.9)); show(el, was); const c = el.getContext('2d'); c.globalAlpha = calm ? 1 : k * k * (3 - 2 * k); c.drawImage(art, 0, 0, el.width, el.height); c.globalAlpha = 1; if (k >= 1) this.rise = null; }; this.rise(); return;
     }
     const burns = /^viec[1-3]$/.test(pic) && /^viec/.test(this.pic || ''); this.pic = pic; box.className = /^viec/.test(pic) ? pic + (burns ? ' chay' : '') : '';   // the slip that changes in the hand: it does not come up again, it shakes
-    const el = box.querySelector('canvas'); el.width = art.width; el.height = art.height; box.classList.toggle('chu', pic.startsWith('doc_')); show(el, art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
+    const el = box.querySelector('canvas'); el.width = art.width; el.height = art.height; box.classList.toggle('chu', pic.startsWith('doc_') || !!globalThis.Pictures?.[pic]); show(el, art); box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
     // The lamp fails for a moment, and in the picture somebody has moved.
     const next = TURNS[pic] && exhibit(TURNS[pic]); if (next) { const t0 = performance.now(); this.rise = () => { const t = performance.now() - t0; if (t < 2400) return; const c = el.getContext('2d'); if (t < 2500) { c.fillStyle = 'rgba(3, 2, 7, .8)'; c.fillRect(0, 0, el.width, el.height); } else { show(el, next); this.rise = null; } }; }
   },

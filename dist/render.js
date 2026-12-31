@@ -2098,6 +2098,7 @@ class Arena {
 
     if(this.mode==='camp'&&!this.inYard(p)&&!chargeFrac&&!(p.reload>0)){c.restore();return;}   // at home: nobody needs a health bar
     if(this.s?.tale&&p.hp>=p.maxHp&&window.Explore?.bare(this.s.tale)){c.restore();return;}   // nor does anybody unhurt, in a story that goes on with empty hands
+    if(this.s?.tale?.quest==='nhapmon'&&p.hp>=p.maxHp&&!(p.reload>0)&&!this.s.players.some(q=>q.team==='mob'&&q.alive&&!q.mood)){c.restore();return;}   // nor while the two of them only talk (school.js)
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=(p.y<54?32:-35)-lift;  // health rides up with a jumping Lao Thủ
@@ -3200,7 +3201,7 @@ class Arena {
     const sky=s.players[me]?.alive&&(s.players[me].air==='plane'||s.players[me].air==='chute')?s.players[me]:null;
     // It sinks with your hero: the island grows under you, fast in free fall, slowly under the canopy.
     const lens=camp&&this.inn?.pick?this.campLens(dt):null;   // choosing a hero in the inn: that picture has a mind of its own
-    const goalZ=me===-1?1:lens?1/lens.u:Skydive.zoom(s.plan?this.dungeonZoom(s):camp?this.campZoom():CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
+    const goalZ=me===-1?1:lens?1/lens.u:Skydive.zoom(s.plan?this.dungeonZoom(s):camp?this.campZoom(s):CAMERA_ZOOM,sky?.air==='plane'?1:sky?Skydive.height(sky.alt??1):0);
     this.zoomNow=this.round===s.round&&this.zoomNow&&!lens?this.zoomNow+(goalZ-this.zoomNow)*(1-Math.exp(-dt*(sky?.air==='chute'?14:camp?5:2.5))):goalZ;
     const Z=this.zoom=Math.abs(this.zoomNow-goalZ)<0.003?goalZ:this.zoomNow;
     // The height this zoom stands for: what is in the sky is drawn as seen from there.

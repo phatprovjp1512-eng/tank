@@ -69,14 +69,16 @@ Chủ dự án muốn chọn người như chọn trong phòng khách: ở ngoà
 - `takeHero` gọi `endPick`, đặt người đó ở `Camp.out(id)`; từ đây **không chỗ nào trong quán được đổi tướng**: bảng chế độ mở trong quán không có hàng tướng, bảng tạm dừng chỉ mời về màn hình chính. Thêm quầy mới thì giữ luật này. `tests/inn.cjs` nói chuyện với cả bảy người còn lại và đòi tướng phải giữ nguyên.
 - Sân tập Test Nhân Vật và phòng chờ chơi mạng (trước khi vào trận) vẫn đổi được.
 
-## 5b. Lần đầu vào Hội: được đón và ghi tên
+## 5b. Lần đầu vào Hội: ngồi xuống ăn, rồi có người gõ cửa
 
-Ai chơi **xong** phần mở đầu thì lần kế tiếp vào Hội gặp cảnh này, đúng một lần (`Tale.SCRIPTS.don` ở cuối `dist/school.js`). Bỏ qua phần mở đầu thì không gặp, chọn tướng như thường.
+Ai chơi **xong** phần mở đầu thì lần kế tiếp vào Hội gặp cảnh này, đúng một lần (`Tale.SCRIPTS.don` ở cuối `dist/school.js`). Lời là của chủ dự án: `prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md`, đoạn *Quán Trọ Miệng Hầm*. Bỏ qua phần mở đầu thì không gặp, chọn tướng như thường.
 
-- Cờ `journey.guild.don = 'cho'` đặt trong `bankTrip` khi thắng; `startInn` thấy cờ thì vào thẳng bằng vai vừa chơi, `takeHero` đặt người đó trước cổng rồi gọi `Tale.scene(engine, 'don')`. Xong mới xoá cờ, nên thoát giữa chừng thì lần sau gặp lại từ đầu.
-- `Tale.scene` là cách diễn một cảnh **ngay trong quán**, không có chuyến, không có hầm (`t.d` rỗng). Trong lúc đó `innStep` chỉ đưa ra chỗ của cảnh (`state.tale.spots`), không quầy nào dùng được; mọi người quay lại nhìn (`stare` trong `campActors`); máy quay theo `v.look`.
-- Người của cảnh là `t.folk(id, x, y, {sheet: 'h', kind: 'red', scale: Camp.TALL, straight: true})`. `straight`: đi thẳng, không dò đường, nên tự đặt vài điểm vòng qua đồ đạc.
-- Hai anh em đã đi hết Hầm Nhập Môn nên vào Hội là có súng, có chiêu. Lao Thủ kể hồi nhỏ được hai người giữ đèn dắt ra; Bà Hai nhớ hai khẩu súng mà không nhớ mặt chủ. Ở bàn, Cô Mận nói một câu theo số lần gục (`t.past('nhapmon')`: `muoi`, `chin`, `tam`; chữ ở `SO`), rồi bảo để súng lên bàn ghi số: `v.bare = true`, `v.sung = 2` (hai khẩu nằm trên bàn), xong trả lại.
+- Cờ `journey.guild.don = 'cho'` đặt trong `bankTrip` khi thắng; `startInn` thấy cờ thì vào thẳng bằng Nam, `takeHero` đặt người đó ở **cửa quán bên trái** (`Camp.GATE`) rồi gọi `Tale.scene(engine, 'don')`. Xong mới xoá cờ, nên thoát giữa chừng thì lần sau gặp lại từ đầu.
+- `Tale.scene` là cách diễn một cảnh **ngay trong quán**, không có chuyến, không có hầm (`t.d` rỗng). Trong lúc đó `innStep` chỉ đưa ra chỗ của cảnh (`state.tale.spots`), không quầy nào dùng được; máy quay theo `v.look` (có `z` là độ gần).
+- Người của cảnh là `t.folk(id, x, y, {sheet: 'h', kind: 'red', scale: Camp.TALL, straight: true})`. `straight`: đi thẳng, không dò đường, nên tự đặt vài điểm vòng qua đồ đạc. Ngồi ghế thì tướng của người chơi được cất đi (`away`), vẽ bằng một người của cảnh (`act: 'ngoi'`).
+- Người chơi tự làm hai việc: đặt súng lên bàn cho Cô Mận ghi số (`v.ban.sung`, `v.bare = true`), kéo ghế lại ngồi với Út. Đồ trên bàn vẽ ở `campMeal`, tấm khiên dựng bên bếp ở `campShield` (`camp-art.js`).
+- Hết cảnh: `journey.guild.nhat` từ `''` thành `go` (có người gõ cửa, chỗ `hien` ở cửa quán), mở cửa thì thành `so` (Chú Tư ngồi hơ sổ ở `Camp.CHUTU`). Ô NHẬT KÝ ở góc phải và trong bảng Việc Đang Treo lấy chữ từ `Quests.diary`.
+- Sau cảnh, câu đầu của Cô Mận và Hiệp Sĩ Khiên lấy ở `NEWS` (`camp.js`, điều kiện `j.guild.nhat`).
 - Xem cả cảnh: `NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-camp/scripts/welcome-shots.cjs <thư mục> [red|green] [--phone]`; kiểm thử: `tests/inn.cjs --only=opening`.
 
 ## 6. Thêm một thứ

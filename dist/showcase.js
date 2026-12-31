@@ -115,6 +115,8 @@
   // - foot anchor pinned cleanly to (footX, footY)
   // - angle convention: 0=E, 45=SE, 90=S, 135=SW, 180=W, 225=NW, 270=N, 315=NE
   // - cohesive whole-body RUN-AND-GUN (vừa đi vừa bắn): unbroken 8-dir running body facing aim + exact barrel flash!
+  // Empty hands, standing still or on the knees (assets/art-src/chuyen-di/tay_khong.py: rows gio and quy): an arm held out, a hand up, a finger on the lips, looking at one's own hand; a palm on the floor, something held out.
+  const HOLD = {dua: 1, len: 2, suyt: 3, ngam: 4, quy: 5, quytay: 6};
   function drawSheetHero(c, charKey, opts = {}) {
     const ss = window.SpriteSheets;
     const cfg = ss?.manifest?.characters?.[charKey];
@@ -218,7 +220,8 @@
     const can = cfg.taykhong ? cfg.taykhong.rowOrder.indexOf('voi') : -1;   // only the two of the opening ever hold on to somebody
     if ((bare || reach && can > 0) && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
       // Empty hands: the running rows, and one row of standing figures (S, SE, SW, N). Rolled up there is no gun to be seen either.
-      if (reach && can > 0) { spec = cfg.taykhong; row = can; col = ({thang: 0, keo: 1, cao: 2}[reach] ?? 0) + (reachLeft ? 3 : 0); }   // an arm out to somebody (tale.js: grip)
+      if (HOLD[reach] && can > 0 && cfg.taykhong.rowOrder.includes('gio')) { spec = cfg.taykhong; col = (HOLD[reach] - 1) % 3 + (reachLeft ? 3 : 0); row = can + 1 + Math.floor((HOLD[reach] - 1) / 3); }   // the same standing still, or on the knees
+      else if (reach && can > 0) { spec = cfg.taykhong; row = can; col = ({thang: 0, keo: 1, cao: 2}[reach] ?? 0) + (reachLeft ? 3 : 0); }   // an arm out to somebody (tale.js: grip)
       else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
         spec = cfg.roll4dir; row = Math.round((Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg) / 90) & 3;
         col = 1 + Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6) % 3;

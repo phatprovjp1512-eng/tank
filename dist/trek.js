@@ -574,7 +574,7 @@
       // A guard who has not seen you: one blow from the dark is enough.
       if (this.stealth && m && calm && left !== false && attacker >= 0 && attacker < this.first && !opts.dot) { left = Math.max(left, p.hp + 1); this.quiet = (this.quiet || 0) + 1; m.silent = true; }
       if (m?.spare && left !== false && left >= p.hp - 1) {
-        m.yielded = true; m.drop(); m.free(); this.hush(); this.e.emit('haboss', p, i);
+        m.yielded = true; m.drop(); m.free(); this.hush(); if (!m.mild) this.e.emit('haboss', p, i);
         m.gen = (function* () { for (;;) { this.vx = this.vy = 0; this.p.act = ACT.stun; yield; } }).call(m);
         for (const q of [...this.mobs]) if (q !== m && !q.calm) this.e.damage(q.slot, -1, 99999, {base: true, pierceArmor: true});
         return p.hp > 1 ? p.hp - 1 : false;

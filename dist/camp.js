@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   // Small on purpose: about two screens each way, something to look at in every one of them.
-  const COLS = 18, ROWS = 11, T = 64, W = COLS * T, H = ROWS * T, WALL = 136, DOOR = 576;
+  const COLS = 18, ROWS = 11, T = 64, W = COLS * T, H = ROWS * T, WALL = 136, DOOR = 576, GATE = [14, 384];   // DOOR: the gate down there. GATE: the door of the house, in the left wall
   const {DEFS} = globalThis.DungeonBosses, {TIERS} = globalThis.DungeonPrep;
   // Heroes are painted 42 px high for the big maps. At home they are as tall as the people here.
   const TALL = 4 / 3;
@@ -37,6 +37,7 @@
   const BLOCKS = [[0, 0, W, WALL], [0, 0, 14, H], [W - 14, 0, 14, H], [0, H - 14, W, 14], [DOOR - 120, WALL, 54, 70], [DOOR + 66, WALL, 54, 70], [DOOR - 66, WALL, 132, 34], [277, 680, 12, 12], [405, 680, 12, 12]];
   // The people, the fire, the straw men (the middle one runs on a rail).
   const FOLK = {man: [366, 236], chu: [484, 292], bep: [140, 296], tho: [1004, 318], thu: [222, 588], khach: [126, 414]}, KEEPER = [806, 492];
+  const CHUTU = [40, 392];   // out of the rain, with his ledger, once somebody has opened the door for him
   const FIRE = {x: DOOR, y: 434}, START = [DOOR, 300], DUMMIES = [[470, 644], [DOOR, 634], [682, 644]];
   const PEN = {x0: 44, y0: 556, x1: 236, y1: 676}, YARD = {x: 424, y: 600, w: 304, h: 90}, TROPHIES = {x: 890, y: 456, w: 248, h: 206};
   const ROOMS = {bep: {x: 14, y: WALL, w: 282, h: 222, name: 'BẾP'}, tho: {x: 884, y: WALL, w: 254, h: 276, name: 'XƯỞNG'}, thu: {x: 14, y: 500, w: 246, h: 190, name: 'CHUỒNG THÚ'}};
@@ -94,6 +95,7 @@
     if (j.decor.includes('trong')) list.push({id: 'trong', x: 338, y: 408, r: 46, name: 'Trống Cơm', act: 'Gõ'});
     if (j.decor.includes('ca')) list.push({id: 'ca', x: 838, y: 444, r: 48, name: 'Bể Cá Vàng', act: 'Cho ăn'});
     if (j.decor.includes('lan')) list.push({id: 'lan', x: 448, y: 574, r: 46, name: 'Đầu Lân', act: 'Múa'});
+    if (j.guild?.nhat === 'go') list.push({id: 'hien', x: GATE[0] + 34, y: GATE[1], r: 58, name: 'Cửa quán', act: 'Ra mở cửa'}); else if (j.guild?.nhat === 'so') list.push({id: 'chutu', x: CHUTU[0] + 8, y: CHUTU[1] + 6, r: 50, name: 'Chú Tư', act: 'Hỏi cuốn sổ'});   // the diary (quests.js: DIARY)
     if (guest(j)) list.push({id: 'khach', x: 126, y: 474, r: 36, name: 'Người Lạc Đường', act: 'Nói chuyện'});
     for (const [, x, y, , , o] of THINGS) if (o?.boss) list.push({id: 'be', boss: o.boss, x, y: y + 12, r: 42, name: j.met[o.boss]?.won ? DEFS[o.boss].name : 'Bệ còn trống', act: 'Xem'});
     for (const id of HEROES) if (id !== hero) {
@@ -116,8 +118,12 @@
   // First what is new (each once: its id goes to j.told), then small talk in turn.
   const lostTo = j => Object.keys(j.met).find(k => !j.met[k].won && DEFS[k]);
   const NEWS = {
+    // What one hears after the opening, whoever asks (school.js: S.don).
+    man: [['m-viec', j => !!j.guild?.nhat, 'Sáng nào cô cũng đọc việc ở đây. Chừng nào hai đứa muốn đi thì ghé cô.']],
+    knight: [['h-nho', j => !!j.guild?.nhat, 'Đồ ở đây nhớ tay chủ cũ. Bữa đầu đeo khiên, tay tôi tự giơ lên đỡ. Tới lúc nghe cái keng, tôi mới thấy mũi tên.']],
+    chutu: [['x-so', () => true, 'Tui đem sổ vô đây. Mà mấy trang mười hai năm trước bị ẩm, dính hết vô nhau rồi.'], ['x-go', () => true, 'Để tui hơ cho khô rồi gỡ từng tờ. Gỡ xong tui kêu hai đứa coi chung.']],
     chu: [
-      ['c-chao', () => true, 'Chào mừng tới Hội Thợ Săn. Cần việc thì ra bàn Cô Mận. Nhận việc nào, cổng đổi màu theo việc đó.'],
+      ['c-chao', j => !j.guild?.nhat, 'Chào mừng tới Hội Thợ Săn. Cần việc thì ra bàn Cô Mận. Nhận việc nào, cổng đổi màu theo việc đó.'],
       ['c-nguoi', j => j.runs > 0 && !j.folk.length, 'Người của Hội đi săn mà chưa về. Thấy ai bị nhốt trong cũi thì cứu giúp tôi.'],
       ['c-thua', j => j.runs > 0 && !j.wins, 'Gục à? Ai đi lần đầu cũng vậy. Đồng Cổ nhặt được vẫn là của cậu.'],
       ['c-bep', j => j.folk.includes('bep'), 'Bếp đỏ lửa lại rồi. Trước khi đi thì ăn một món, nhớ đọc kỹ món đó lấy lại cái gì.'],
@@ -140,6 +146,7 @@
     rua: [['r-ve', () => true, 'Ta bán đồ dưới hầm, cũng bán đồ trên này. Trên này thì cứ từ từ mà chọn.']]
   };
   const TALK = {
+    chutu: ['Chưa gỡ xong đâu. Gấp quá là rách hết chữ.', 'Hai đứa đi đâu thì đi đi. Tui còn ngồi đây.'],
     chu: ['Ghế nào cũng ngồi được, trừ ghế của con mèo.', 'Đi đông thì dễ hơn. Ai gục thì đứng cạnh kéo dậy.', 'Vệt đỏ dưới đất là chỗ sắp trúng đòn. Thấy là bước ra.', 'Trùm có thanh Thế màu vàng dưới thanh máu. Đánh vỡ thanh đó là nó nằm một lúc.',
       'Đánh lẻ tẻ thì thanh Thế của nó tự hồi lại. Phải dồn đánh một lúc mới vỡ được.', 'Bàn thờ dưới hầm cho đồ tốt nhưng lấy lại thứ khác. Đọc kỹ rồi hãy đứng vào.'],
     bep: ['Trà đặc thì Q hồi nhanh, đổi lại không có giáp.', 'Không ăn thì bạn vẫn đi được. Có điều chẳng được thêm gì, mà cũng chẳng mất gì.', 'Bánh mì kẹp xu thì cắn từ từ. Có người mẻ răng rồi.'],
@@ -148,7 +155,7 @@
     khach: ['Cho tôi hỏi đường ra chợ.', 'Ở đây có cơm, có chỗ ngủ. Tôi chưa tính đi tiếp.'],
     rua: ['Mua cái đèn lồng đi. Quán tối, ta đếm tiền không rõ.', 'Cứ lựa cho kỹ. Ta tám trăm tuổi rồi, không vội.'],
     // The heroes who stay behind: one line on how they fight, the others are just them.
-    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi sưởi lửa là em gái tôi. Tôi dạy nó bắn nên hai anh em bắn giống nhau.', 'Súng tôi lau xong rồi. Có việc thì gọi.'],
+    red: ['Hết đạn thì lăn một vòng. Lăn xong súng đầy lại, khỏi nạp.', 'Cô tóc bím ngồi sưởi lửa là em gái tôi. Hai khẩu súng là một cặp, nên hai anh em bắn giống nhau.', 'Súng tôi lau xong rồi. Có việc thì gọi.'],
     green: ['Đạn bay tới thì lăn xuyên qua nó, đừng quay lưng chạy.', 'Người ngồi lau súng là anh Hai tôi. Anh lau súng thì kỹ, mà nấu cơm lần nào cũng khét.', 'Dưới hầm lạnh lắm. Tôi sưởi trước cho ấm tay.'],
     hunter: ['Gồng cho đủ rồi hãy thả, lao mới bay xa. Vội là nó cắm ngay trước mặt.', 'Mỗi chuyến tôi mang ba cây lao, thêm một cây nữa để phòng gãy.', 'Bấm Q để bay lên, chọn chỗ đáp, rồi bấm Q lần nữa để đâm xuống.'],
     engineer: ['Lúc lái drone tôi phải đứng yên. Có người che thì đỡ.', 'Đừng sờ vào nó, cánh quạt còn nóng.', 'Bốn quả một băng, chạm là nổ. Quái đứng chùm thì trúng hết.'],
@@ -157,10 +164,10 @@
     knight: ['Giơ khiên hứng đạn đi. Hứng càng nhiều, lúc nổ càng to.', 'Cửa này tôi gác. Đi thì báo một tiếng, về cũng báo một tiếng.', 'Hai nhát đầu chém ngang. Nhát thứ ba bay thẳng, xa nhất.'],
     chakram: ['Ba vòng xoay quanh người thì đạn không vào được. Đừng chờ hết giờ, bấm Q ném luôn.', 'Ném trượt cũng chưa sao. Lúc bay về nó cắt thêm một lượt.', 'Mấy vết xước trên sàn là do tôi tập ném vòng. Tôi xin lỗi Bà Hai rồi.']
   };
-  // Brother and sister to each other (the opening of the game: bus.js).
+  // Brother and sister to each other: out of the opening (school.js), and once they have been to the wharf and read what the old book says (wharf.js).
   const KIN = {
-    red: {green: ['Anh Hai ăn gì chưa? Em có để phần cơm cho anh trong bếp.', 'Cô Mận nói trong sổ chưa có ai nhận việc “Cầu Số 9”. Khi nào có thì hai anh em mình nhận liền.', 'Anh Hai đi một mình thì nhớ báo cho em biết đi đâu.']},
-    green: {red: ['Út lại sưởi cho ấm rồi hãy đi. Dưới đó lạnh lắm.', 'Anh hỏi mấy người ở đây rồi, chưa ai gặp ba má. Để anh hỏi tiếp.', 'Có việc thì kêu anh đi cùng. Đừng đi một mình đó.']}
+    red: {green: j => ['Anh Hai ăn gì chưa? Em có để phần cơm cho anh trong bếp.', j.guild?.count?.mo ? 'Cô Mận nói trong sổ chưa có ai nhận việc “Cầu Số 9”. Khi nào có thì hai anh em mình nhận liền.' : 'Em chép lại mấy dòng chữ trên vách rồi. Bữa nào về nhà em đem ra so với chữ dưới tấm ảnh.', 'Anh Hai đi một mình thì nhớ báo cho em biết đi đâu.']},
+    green: {red: j => ['Út lại sưởi cho ấm rồi hãy đi. Dưới đó lạnh lắm.', j.guild?.count?.mo ? 'Anh hỏi mấy người ở đây rồi, từ đêm đó chưa ai gặp lại ba má. Để anh hỏi tiếp.' : 'Chú Tư còn đang hơ mấy trang sổ. Gỡ ra được tờ nào thì anh kêu em coi liền.', 'Có việc thì kêu anh đi cùng. Đừng đi một mình đó.']}
   };
   // Asked to come along, and sent back to the corner.
   const JOIN = {
@@ -174,7 +181,7 @@
     if (MISSING[who] && !j.folk.includes(who)) return {text: MISSING[who], id: ''};
     const fresh = (NEWS[who] || []).find(([id, ok]) => !j.told.includes(id) && ok(j));
     if (fresh) return {text: fresh[2], id: fresh[0]};
-    const all = [...(KIN[me]?.[who] || TALK[who] || [])], foe = lostTo(j);
+    const all = [...(KIN[me]?.[who]?.(j) || TALK[who] || [])], foe = lostTo(j);
     if (who === 'chu' && foe) all.unshift('Thua ' + DEFS[foe].name + ' à? ' + DEFS[foe].tip);
     if (who === 'chu' && j.lvl > 0) all.push('Hầm đang để Bậc ' + j.lvl + ': ' + TIERS[j.lvl].text.toLowerCase() + '. Nặng quá thì hạ xuống.');
     return {text: all[turn % all.length], id: ''};
@@ -182,5 +189,5 @@
   // Somebody has something new to tell: a mark over the head.
   const waiting = (j, who) => !(MISSING[who] && !j.folk.includes(who)) && (NEWS[who] || []).some(([id, ok]) => !j.told.includes(id) && ok(j));
 
-  globalThis.Camp = {COLS, ROWS, W, H, WALL, DOOR, PADS, JOIN, STAY, TALL, THINGS, FOLK, KEEPER, FIRE, START, DUMMIES, PEN, YARD, TROPHIES, ROOMS, JOBS, HEROES, ORDER, out, heroAt, map, spots, near, guest, say, waiting, MISSING, decor: []};
+  globalThis.Camp = {COLS, ROWS, W, H, WALL, DOOR, GATE, CHUTU, PADS, JOIN, STAY, TALL, THINGS, FOLK, KEEPER, FIRE, START, DUMMIES, PEN, YARD, TROPHIES, ROOMS, JOBS, HEROES, ORDER, out, heroAt, map, spots, near, guest, say, waiting, MISSING, decor: []};
 })();

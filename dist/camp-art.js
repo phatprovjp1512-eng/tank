@@ -113,6 +113,9 @@ function paintHall(decor) {
     for (let k = 0; k < 7; k++) shade(.30 - k * .042, 0, H + k * 4, C.W, 4);
     // The other three walls, seen from above.
     for (const [x, y, w, h] of [[0, H, 14, C.H - H], [C.W - 14, H, 14, C.H - H], [0, C.H - 14, C.W, 14]]) { box('#2c1914', x, y, w, h); box('#4a2a1f', x + (x ? 3 : 0), y + (y > H ? 3 : 0), w - 3, h); box('#6f412b', x + (x ? 4 : 0), y + (y > H ? 4 : 0), w > h ? w : 4, w > h ? 4 : h); }
+    // The door of the house, in the left wall: open on the night, a mat before it, a lantern beside it.
+    { const [, gy] = C.GATE; box('#2c1914', 0, gy - 44, 18, 72); box('#1a2140', 0, gy - 38, 14, 60); box('#2b3560', 0, gy - 38, 9, 60); box('#3d4a7c', 0, gy + 2, 6, 20); for (const y of [gy - 44, gy + 22]) { box('#2c1914', 0, y, 20, 8); box('#92603c', 0, y + 1, 18, 5); box('#b87e4e', 0, y + 1, 18, 1); } box('#2c1914', 14, gy - 42, 26, 7); box('#7a4a2e', 15, gy - 41, 24, 4); box('#a36c43', 15, gy - 41, 24, 1); box('#ffcf40', 35, gy - 40, 2, 2);
+      box('rgba(14, 8, 26, .3)', 20, gy - 9, 46, 28); box('#c7a05c', 18, gy - 12, 46, 28); box('#6d4a34', 20, gy - 10, 42, 24); for (let x = 22; x < 60; x += 4) box('#87603f', x, gy - 10, 2, 24); }
   });
 }
 // What a corner of the hall has on its boards: mats to stand on, and what falls off the work.
@@ -141,7 +144,7 @@ Object.assign(Arena.prototype, {
     this.sparks = []; this.petAt = null; this.campTime = this.campOut = 0; this.goalsAt = 1; this.jolt = {}; this.lens = this.stepOut = null; this.spotOn = 0;
   },
   inYard(p) { const q = C.YARD; return p.x > q.x - 14 && p.x < q.x + q.w + 14 && p.y > q.y - 16; },   // where you hit straw men
-  campZoom() { return 1.5; },   // with TALL a pixel of a hero is two pixels of the picture
+  campZoom(s) { return 1.5 * (this.reduced ? 1 : s?.tale?.look?.z || 1); },   // with TALL a pixel of a hero is two pixels of the picture
   // Choosing who to be: the hall with everybody in it, or one of them close up with room for the card
   // (beside them, or below on a phone held upright). The point in the middle and the width of the
   // view glide together, so on the way the picture shows nothing the two ends do not show.
@@ -220,10 +223,11 @@ Object.assign(Arena.prototype, {
     const {j, spot, pick} = this.inn, c = this.ctx, list = [], home = id => j.folk.includes(id), now = this.campTime, party = this.inn.cheer > 0;
     if (party) this.inn.cheer -= dt;
     const ROOM = {bepnau: 'bep', quay: 'bep', sach: 'bep', loren: 'tho', de: 'tho', giavk: 'tho', chuong: 'thu', rao: 'thu'};
-    for (const [name, x, y, , , o = {}] of C.THINGS) {
+    for (let [name, x, y, , , o = {}] of C.THINGS) {
+      if (name === 'ghe' && x === 82 && s.tale?.ban?.ghe) [x, y] = s.tale.ban.ghe;   // pulled up to the table
       if (o.flat || o.decor && !j.decor.includes(o.decor) || !inView(x, y - 40, 190)) continue;
       if (name === 'cumrua') list.push([y - 1, () => this.campKeeper(x, y, t)]);
-      const cold = ROOM[name] && !home(ROOM[name]);
+      const cold = ROOM[name] && !home(ROOM[name]) && !(ROOM[name] === 'bep' && (s.tale?.ban || j.guild?.nhat));   // Bà Hai keeps the stove going herself since the two came in
       if (name === 'be') { list.push([y, () => this.campTrophy(o.boss, x, y, t)]); continue; }
       list.push([o.hung ? -1 : name === 'cua' ? 172 : y, () => {
         if (!o.hung && name !== 'cua' && name !== 'banle' && name !== 'cot' && name !== 'dautruong') { c.fillStyle = 'rgba(10, 6, 20, .34)'; const a = thing(name); if (a) c.fillRect(Math.round(x - a.ax + 4), Math.round(y - 5), a.el.width - 4, 9); }
@@ -235,7 +239,8 @@ Object.assign(Arena.prototype, {
         if (name === 'bepnau' && !cold) { this.campFlame(x - 2, y - 4, 30, 15, t, 3); this.campSteam(x - 2, y - 74, t); }
         if (name === 'loren' && !cold) this.campFlame(x - 5, y - 12, 42, 26, t, 7);
         if (name === 'cua') { const R = Quests.RANKS[Quests.get(j.quest)?.rank], have = 1 + (this.inn.crew || []).filter(q => q.there && !q.back).length; this.campPortal(x, y - 74, t, !!R, R?.gate, R ? Math.min(1, have / R.need) : 1); if (R && !pick && spot?.id !== 'cua') this.campCount(x, y - 36, have, R, t); }
-        if (name === 'banle') { this.campDesk(x, y, t); if (s.tale?.sung) this.campGuns(x, y); }
+        if (name === 'banle') { this.campDesk(x, y, t); }
+        if (name === 'ban' && s.tale?.ban) this.campMeal(x, y, s.tale.ban, t);
         if (name === 'ke') this.campShelf(x, y, t);
         if (name === 'bang') this.campPosters(x, y);
         if (name === 'viec') this.campJobs(x, y);
@@ -244,9 +249,12 @@ Object.assign(Arena.prototype, {
     }
     // Somebody new comes in (wharf.js: S.don): everybody stops and looks. Whoever comes along with them has no corner here yet.
     const stare = !!s.tale, also = id => stare && (s.tale.folk.some(f => f.kind === id) || s.players[me].tankId === id);
+    if (s.tale?.khien) { const [x, y] = s.tale.khien; list.push([y + 1, () => this.campShield(x, y)]); }
+    if (j.guild?.nhat === 'so' && inView(...C.CHUTU, 90)) list.push([C.CHUTU[1] + 12, () => this.trekFolk({kind: 'chutu', x: C.CHUTU[0], y: C.CHUTU[1], a: 0, act: 'lam', t: 0, sheet: 'f'}, t, s.players[me])]);
     for (const f of s.tale?.folk || []) if (!f.hide) list.push([f.y + 12, () => this.trekFolk(f, t, s.players[me])]);
     // The people.
     for (const id of ['chu', 'bep', 'tho', 'thu', 'khach']) {
+      if (stare && s.tale.folk.some(f => f.kind === id)) continue;   // up and about in the scene
       if (id !== 'chu' && (id === 'khach' ? !C.guest(j) : !home(id))) continue;
       const [x, y] = C.FOLK[id], meP = s.players[me];
       if (!inView(x, y, 90)) continue;
@@ -268,7 +276,7 @@ Object.assign(Arena.prototype, {
     for (const q of this.inn.crew || []) if (inView(q.x, q.y, 110)) list.push([q.y, () => { if (spot?.crew && spot.hero === q.id) this.campRingOn(q, t, true, true); this.campMate(q, t, meP, party); }]);
     s.players.forEach((p, i) => {
       if (!inView(p.x, p.y, 110)) return;
-      if (i === me) { if (p.alive && !pick) list.push([p.y + 17, () => { const [dx, dy] = this.campStep(p, dt); c.save(); c.translate(p.x + dx, p.y + 16 + dy); c.scale(C.TALL, C.TALL); c.translate(-p.x, -p.y - 16); this.tank(p, i, true, false, t, dt); c.restore(); }]); return; }
+      if (i === me) { if (p.alive && !p.away && !pick) list.push([p.y + 17, () => { const [dx, dy] = this.campStep(p, dt); c.save(); c.translate(p.x + dx, p.y + 16 + dy); c.scale(C.TALL, C.TALL); c.translate(-p.x, -p.y - 16); this.tank(p, i, true, false, t, dt); c.restore(); }]); return; }
       const was = this.jolt['bu' + i] ?? p.hp;
       if (p.hp < was) this.jolt['hit' + i] = .18;
       this.jolt['bu' + i] = p.hp;
@@ -491,7 +499,7 @@ Object.assign(Arena.prototype, {
     d.globalCompositeOperation = 'destination-out';
     const {x: fx, y: fy} = C.FIRE, T = C.TROPHIES, Y = C.YARD, at = (name, dy, r, a) => [...footOf(name, 0, dy), r, a];
     const lamps = [[fx, fy - 10, 370, 1], [C.DOOR - 140, 182, 180, .8], [C.DOOR + 140, 182, 180, .8], at('bang', -50, 130, .5), at('viec', -50, 120, .5), at('cumrua', -60, 190, .85), at('dautruong', -60, 160, .7), at('sankhau', -46, 150, .8), at('banmay', -40, 130, .6), [Y.x + Y.w / 2, Y.y + 40, 210, .55], [T.x + T.w / 2, T.y + 90, 190, .6]];
-    if (home('bep')) lamps.push(at('bepnau', -10, 280, .95), at('ban', -30, 170, .6));
+    if (home('bep') || s.tale?.ban || j.guild?.nhat) lamps.push(at('bepnau', -10, 280, .95), at('ban', -30, 170, .6));
     if (home('tho')) lamps.push(at('loren', -16, 270, .95), at('giavk', 40, 160, .5));
     if (home('thu')) lamps.push([C.PEN.x0 + 90, C.PEN.y0 + 40, 210, .8]);
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) lamps.push([x, y, 130, .55]);
@@ -527,7 +535,7 @@ Object.assign(Arena.prototype, {
     if (this.inn.pick) { this.campNames(at, t); c.restore(); return; }
     // The list of jobs: when you come in and at the way down. After that the hall is there to be seen.
     this.goalsAt = clamp((this.goalsAt ?? 1) + (this.campOut < 9 && spot?.id !== 'viec' || spot?.id === 'cua' ? dt : -dt) * 4, 0, 1);
-    if (!this.pad && this.goalsAt > .04) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
+    if (!this.pad && this.goalsAt > .04 && (!s.tale || s.tale.nhat)) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
     if (spot) {
       // Things have their name above them, people below your own feet: a face is never covered.
       const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id] || s.tale, [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 150, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
@@ -566,8 +574,10 @@ Object.assign(Arena.prototype, {
     return once('wrap ' + wide + text, () => { const out = ['']; for (const word of text.split(' ')) { const next = (out.at(-1) + ' ' + word).trim(); if (this.campWidth(next, size) > wide && out.at(-1)) out.push(word); else out[out.length - 1] = next; } return out; });
   },
   campGoals(j) {
-    const q = Quests.get(j.quest); if (!q) return; const R = Quests.RANKS[q.rank];
-    const c = this.ctx, w = 236, x = this.hudW - w - 12, y = 12;
+    const q = Quests.get(j.quest), nhat = Quests.diary(j.guild), c = this.ctx, w = 236, x = this.hudW - w - 12, y = 12;
+    // The diary, under the job one has taken.
+    if (nhat.length) { const Y = y + (q ? 84 : 0), h = 26 + nhat.length * 16; c.fillStyle = 'rgba(20, 16, 29, .78)'; c.fillRect(x, Y, w, h); c.fillStyle = '#e4bf7c'; c.fillRect(x, Y, w, 3); this.outlined('NHẬT KÝ', x + 10, Y + 18, '#e4bf7c', 11, 'left'); nhat.forEach((l, k) => { c.fillStyle = '#e4bf7c'; c.fillRect(x + 10, Y + 27 + k * 16, 5, 5); this.outlined(l, x + 21, Y + 34 + k * 16, '#f6eccb', 12, 'left'); }); }
+    if (!q) return; const R = Quests.RANKS[q.rank];
     const have = 1 + (this.inn.crew || []).filter(o => !o.back).length, ok = have >= R.need;
     c.fillStyle = 'rgba(20, 16, 29, .78)'; c.fillRect(x, y, w, 76); c.fillStyle = R.color; c.fillRect(x, y, w, 3);
     this.outlined('ĐANG NHẬN · ' + R.name.toUpperCase(), x + 10, y + 18, R.color, 11, 'left');
@@ -593,8 +603,18 @@ Object.assign(Arena.prototype, {
     b(INK, -57, -64, 14, 20); b('#ffb84a', -55, -60, 10, 13); b('#fff2c0', -53, -58, 5, 8); b(INK, -53, -68, 6, 5); if (!this.reduced && Math.sin(t * 11) > .4) b('#ffffff', -52, -56, 3, 4);
     for (let k = 0; k < Math.min(3, G.shards?.length || 0); k++) { b(INK, -40 + k * 3, -47 + k, 9, 8); b('#b07cff', -39 + k * 3, -46 + k, 7, 6); b('#ead6ff', -39 + k * 3, -46 + k, 7, 1); }
   },
-  // The two guns of the opening on the desk, before they are handed over.
-  campGuns(x, y) { const c = this.ctx; for (const [k, tone, lit, dark] of [[0, '#c8443c', '#f08a70', '#7c2430'], [1, '#4f9a4a', '#8ed07a', '#2c5c3c']]) { const b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + 2 + k * 5 + a), Math.round(y - 60 + k * 10 + d), w, h); }; b(INK, -2, -2, 30, 9); b(INK, 0, 4, 10, 10); b('#39414f', 0, 0, 26, 5); b('#8794a8', 0, 0, 26, 2); b(tone, 2, 4, 6, 8); b(lit, 2, 4, 2, 7); b(dark, 7, 5, 1, 7); b(tone, 10, 0, 8, 4); b(lit, 10, 0, 8, 1); } },
+  // The table the two of the opening are fed at (school.js: S.don): two bowls of soup, the chilli that goes over to him, both guns for their numbers.
+  campMeal(x, y, m, t) {
+    const c = this.ctx, top = y - 43, P = (X, Y) => (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(X + a), Math.round(Y + d), w, h); };
+    if (m.sung) for (const [k, tone, lit, dark] of [[0, '#c8443c', '#f08a70', '#7c2430'], [1, '#4f9a4a', '#8ed07a', '#2c5c3c']]) {
+      if (k >= m.sung) continue; const b = P(x - (k ? 4 : 40), top + 5); b('rgba(20, 8, 20, .35)', 0, 8, 28, 2); b(INK, -1, -2, 31, 9); b(INK, 0, 5, 13, 12); b('#39414f', 1, 0, 27, 5); b('#8794a8', 1, 0, 27, 2); b('#c9d4e4', 3, 0, 9, 1); b(tone, 2, 5, 9, 10); b(lit, 2, 5, 2, 9); b(dark, 10, 6, 1, 9); b(tone, 13, 0, 8, 4); b(lit, 13, 0, 8, 1);
+      if (!k) { b('#fff0d8', 5, 7, 4, 4); b('#fff0d8', 6, 6, 2, 6); b('#e8b8a0', 7, 12, 1, 2); }   // the balloon he has carved
+    }
+    for (const X of m.canh) { const b = P(X, top + 1); b('rgba(20, 8, 20, .35)', -9, 5, 21, 2); b(INK, -10, -6, 20, 6); b(INK, -8, 0, 16, 4); b(INK, -5, 4, 10, 2); b('#f0c878', -8, -5, 16, 3); b('#fff0b0', -7, -5, 5, 1); b('#6fae54', 0, -5, 3, 1); b('#d8583c', 4, -4, 2, 1); b('#fffaf0', -9, -3, 18, 1); b('#dfe6f6', -8, -2, 16, 2); b('#4a7ab8', -7, 0, 14, 1); b('#b9c6e0', -7, 1, 14, 2); b('#8f9cba', -4, 4, 8, 1); if (!this.reduced) for (let k = 0; k < 3; k++) { const u = (t * .45 + k / 3 + X * .01) % 1; b(`rgba(255, 255, 255, ${Math.sin(u * Math.PI) * .5})`, -5 + k * 4 + Math.round(Math.sin(u * 5 + k) * 2), -9 - Math.round(u * 14), 2, 4); } }
+    if (m.ot) { const b = P(m.ot, top + 1); b(INK, -6, -4, 12, 5); b(INK, -4, 1, 8, 3); b('#e8e0d0', -5, -3, 10, 2); b('#d8342c', -4, -3, 8, 1); b('#ff7a4a', -2, -3, 2, 1); b('#b9b0a0', -4, -1, 8, 3); }
+  },
+  // The shield of the knight, stood against the counter of the kitchen.
+  campShield(x, y) { const c = this.ctx, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); }; c.save(); c.translate(x, y); c.rotate(-.07); c.translate(-x, -y); b(INK, -15, -46, 30, 34); b(INK, -12, -12, 24, 6); b(INK, -7, -6, 14, 5); b('#c8d2e2', -13, -44, 26, 31); b('#c8d2e2', -10, -13, 20, 5); b('#c8d2e2', -5, -8, 10, 5); b('#f4f8ff', -13, -44, 26, 2); b('#f4f8ff', -13, -44, 3, 30); b('#8794ae', 10, -42, 3, 29); b('#8794ae', 6, -13, 4, 5); b('#e0a93a', -3, -42, 6, 36); b('#e0a93a', -11, -32, 22, 6); b('#ffe08a', -3, -42, 2, 36); b('#ffe08a', -11, -32, 22, 2); b('#a8742a', 2, -26, 1, 20); c.restore(); },
   // One small thing of every trip you have finished.
   campShelf(x, y, t) {
     const c = this.ctx, ways = this.inn.j.guild?.ways || {}, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); };
@@ -613,7 +633,7 @@ Object.assign(Arena.prototype, {
   campGuests(j, t, list, inView, meP) {
     const c = this.ctx, ways = j.guild?.ways || {}, P = globalThis.TrekArt?.person, stand = (x, y, f, S = C.TALL) => { if (inView(x, y, 90)) list.push([y, () => { c.fillStyle = 'rgba(8, 6, 16, .36)'; c.beginPath(); c.ellipse(x, y, 17 * (f.scale || 1), 6 * (f.scale || 1), 0, 0, TAU); c.fill(); c.save(); c.translate(x, y); c.scale(S, S); P?.(c, f, t + x); c.restore(); }]); };
     const [mx, my] = C.FOLK.man, says = this.inn.talk?.who === 'man', near = meP?.alive && !this.inn.pick && Math.hypot(meP.x - mx, meP.y - my) < 150;
-    stand(mx, my, {sheet: 'f', kind: 'man', act: this.inn.cheer > 0 || says && Math.sin(t * 2.6) > -.2 ? 'vui' : near ? 'dung' : Math.sin(t * .5) > -.3 ? 'lam' : 'dung', a: near && meP.x < mx - 20 ? Math.PI : 0});
+    if (!this.s?.tale?.folk.some(f => f.kind === 'man')) stand(mx, my, {sheet: 'f', kind: 'man', act: this.inn.cheer > 0 || says && Math.sin(t * 2.6) > -.2 ? 'vui' : near ? 'dung' : Math.sin(t * .5) > -.3 ? 'lam' : 'dung', a: near && meP.x < mx - 20 ? Math.PI : 0});
     if (!j.quest && !says && !this.inn.pick && !this.s?.tale) list.push([my + 1, () => this.campMark(mx, my - 74, t)]);
     if (ways.guong === 'dem') stand(mx - 50, my + 6, {sheet: 'f', kind: 'man', shade: true, act: 'dung', a: 0});
     if (ways.nhot === 'giu') { const k = (t * .16) % 1, a = k * TAU, x = 650 + Math.cos(a) * 34, y = 360 + Math.sin(a) * 14; stand(x, y - Math.abs(Math.sin(t * 5)) * 9, {sheet: 't', kind: 'nhotcon', act: 'di', a: Math.sin(a) > 0 ? Math.PI : 0}, 1.2); }

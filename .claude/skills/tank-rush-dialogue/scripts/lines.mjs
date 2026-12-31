@@ -97,9 +97,12 @@ const SOFT = [
   ['chốt đối lập', l => /(?:không phải|chẳng phải)[^.]*\. ?(?:Là|Chỉ là|Mà là)/iu.test(l.text)],
   ['quá 125 chữ', l => ['say', 'ask', 'look', 'bark'].includes(l.how) && l.text.length > 125]
 ];
+// What the owner of the game has written with their own hand stays as it is, whatever sign it carries.
+const HIS = new Set(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../cau-chu-du-an.txt'), 'utf8').split('\n').map(l => l.trim()).filter(l => l && l[0] !== '#'));
 export function check(all) {
   const hard = [], soft = [];
   for (const l of all) {
+    if (HIS.has(l.text)) continue;
     const text = l.text.replace(/<[^>]*>/g, '').replace(/“[^”]*”/g, '“”'), talk = l.who || TALK.has(l.how);   // quoted: somebody else's words, a ticket, a sign
     for (const [name, re] of HARD) if (re.test(text)) (talk || name !== 'giật mình cho vui' ? hard : soft).push([name, l]);
     if ((l.who === 'man' || l.who === 'manx') && HERS[1].test(text)) hard.push([HERS[0], l]);

@@ -4,7 +4,8 @@
 
 It reads the sheets of the two heroes (assets/sprites, drawn by somebody else and never written here), takes the gun away and
 closes the hand: one sheet each, eight rows of walking (N NE E SE S SW W NW, six frames), a ninth of standing (S SE SW N) and a tenth of reaching for somebody
-(tale.js: grip): thrown forward with the arm out, leaning back and pulling, the hand up to a face; to the right, then the left."""
+(tale.js: grip): thrown forward with the arm out, leaning back and pulling, the hand up to a face; to the right, then the left. The eleventh: the same standing
+still (the arm out, the hand up, a finger on the lips), the twelfth: looking at one's own hand, kneeling with a hand on the floor, kneeling with something held out."""
 import json
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ from PIL import Image
 
 OUT = Path(__file__).resolve().parents[2] / 'sprites'
 CW, CH = 56, 48
-ROWS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'yen', 'voi']
+ROWS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'yen', 'voi', 'gio', 'quy']
 
 
 class Cell:
@@ -115,6 +116,54 @@ def reaching(a, r, who):
     return out
 
 
+# Standing still, three quarters towards us: the arm of the far side is taken off and put on again, bent another way.
+STAND = {'nam': (34, 28), 'nu': (33, 27)}      # the shoulder
+
+
+def limb(q, who, *pts, hand=3):
+    """An arm along these points, one pixel of outline round it; its last `hand` pixels are skin."""
+    dots = []
+    for (x, y), (X, Y) in zip(pts, pts[1:]):
+        n = max(abs(X - x), abs(Y - y)); dots += [(round(x + (X - x) * k / n), round(y + (Y - y) * k / n)) for k in range(n)]
+    dots.append(pts[-1]); sleeve, skin = ARM[who][2:]; thick = len(sleeve)
+    for x, y in dots: q.set(DARK, *[(x + i, y + j) for i in range(-1, 3) for j in range(-1, thick + 1)])
+    for k, (x, y) in enumerate(dots):
+        tone = skin if k > len(dots) - 1 - hand else sleeve
+        for j, t in enumerate(tone): q.set(t, (x, y + j), (x + 1, y + j))
+
+
+def gestures(p, a, r, who):
+    x, y = STAND[who]; out = []
+    def still():
+        f = p.copy(); q = Cell(f)
+        for v in range(y - 1, 38):
+            for u in range(x + 1, 46): f[v, u] = 0
+        for v in range(y + 1, 37): q.set(DARK, (x + 1, v)) if f[v, x][3] and v < 34 else None
+        return f, q
+    low = 2 if who == 'nam' else 1; lips = (31, 23) if who == 'nam' else (31, 22)
+    for pts in ([(x, y), (x + 9, y)], [(x, y), (x + 9, y - 8)], [(x, y + 1), (x + 3, y + 3), (lips[0] + 1, lips[1] + 2)], [(x, y), (x + 3, y + 4 + low), (x + 6, y + 2)]):
+        f, q = still(); limb(q, who, *pts); out.append(f)
+    # Kneeling: the upper half of the one who walks to the right, let down and bent forward; the legs folded under it.
+    for held in (False, True):
+        f = a[r * CH:(r + 1) * CH, :CW].copy(); f[33:] = 0
+        for v in range(24, 34): f[v, 34:] = 0
+        g = np.zeros_like(f); down = 7
+        for v in range(CH - down): g[v + down] = np.roll(f[v], round(max(0, 33 - v) / 26 * 5) - 2, 0)
+        q = Cell(g); leg, hi, low, boot, sole = ('#40333a', '#5c4a52', '#2e2228', '#2a1c20', '#6a5248') if who == 'nam' else ('#343859', '#4c527c', '#23263e', '#1c1e36', '#4a4e70')
+        # The thigh comes down from the hip to the knee in front; the shin lies flat behind it, the toes set on the floor.
+        shape = {39: (23, 30), 40: (22, 32), 41: (20, 33), 42: (16, 34), 43: (15, 35), 44: (15, 35), 45: (16, 34)}
+        for v, (l, r2) in shape.items():
+            for u in range(l - 1, r2 + 2): q.set(DARK, (u, v), (u, v + 1))
+        for v, (l, r2) in shape.items():
+            for u in range(l, r2 + 1): q.set(boot if v > 41 and u < 21 else hi if v == l - l + 40 and u > 24 or v == 41 and u > 29 or v == 42 and u > 31 else low if v > 44 or v == 43 and 21 <= u < 29 else leg, (u, v))
+        q.set(sole, (15, 43), (15, 44), (16, 42))
+        if who == 'nu':
+            for u in range(22, 27): q.set('#fdf0de', (u, 42)); q.set('#dcb4a8', (u, 43))
+            q.set(low, *[(u, 44) for u in range(21, 28)])
+        limb(q, who, *([(32, 35), (41, 34)] if held else [(33, 36), (37, 40), (40, 43)])); out.append(g)
+    return out
+
+
 def clean(f):
     """Whatever hangs in the air by itself after that is a crumb of the gun."""
     seen = np.zeros(f.shape[:2], bool)
@@ -140,7 +189,7 @@ def sheet(name, hand):
     man = json.loads((OUT / 'manifest.json').read_text())['characters'][name]
     mv, ps = man['move8dir'], man['poses']
     a = np.asarray(Image.open(OUT / mv['file']).convert('RGBA')).copy(); p = np.asarray(Image.open(OUT / ps['file']).convert('RGBA')).copy()
-    out = np.zeros((10 * CH, 6 * CW, 4), np.uint8)
+    out = np.zeros((12 * CH, 6 * CW, 4), np.uint8)
     for d in ('N', 'NE', 'E', 'SE', 'S'):
         r = mv['rowOrder'].index(d); row = [a[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW].copy() for c in range(6)]
         for c, (f, up) in enumerate(zip(row, ups(row))):
@@ -152,11 +201,14 @@ def sheet(name, hand):
     for c, d in enumerate(('S', 'SE', 'SW', 'N')):
         x = ps['colOrder'].index('idle_' + d) * ps['cellW'] + off; f = p[:CH, x:x + CW].copy(); hand(Cell(f), 'y' + d); clean(f); out[8 * CH:9 * CH, c * CW:(c + 1) * CW] = f
     for c, f in enumerate(reaching(np.asarray(Image.open(OUT / mv['file']).convert('RGBA')), mv['rowOrder'].index('E'), hand.__name__)):
-        g = np.zeros_like(f); g[:, 1:] = f[:, ::-1][:, :-1]; out[9 * CH:, c * CW:(c + 1) * CW] = f; out[9 * CH:, (c + 3) * CW:(c + 4) * CW] = g
+        g = np.zeros_like(f); g[:, 1:] = f[:, ::-1][:, :-1]; out[9 * CH:10 * CH, c * CW:(c + 1) * CW] = f; out[9 * CH:10 * CH, (c + 3) * CW:(c + 4) * CW] = g
+    raw = np.asarray(Image.open(OUT / mv['file']).convert('RGBA'))
+    for c, f in enumerate(gestures(out[8 * CH:9 * CH, CW:2 * CW].copy(), raw, mv['rowOrder'].index('E'), hand.__name__)):
+        r, c = 10 + c // 3, c % 3; g = np.zeros_like(f); g[:, 1:] = f[:, ::-1][:, :-1]; out[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW] = f; out[r * CH:(r + 1) * CH, (c + 3) * CW:(c + 4) * CW] = g
     return Image.fromarray(out)
 
 
-def entry(file, im): return {'file': file, 'w': im.width, 'h': im.height, 'cols': 6, 'rows': 10, 'cellW': CW, 'cellH': CH, 'anchor': [28, 46], 'rowOrder': ROWS}
+def entry(file, im): return {'file': file, 'w': im.width, 'h': im.height, 'cols': 6, 'rows': 12, 'cellW': CW, 'cellH': CH, 'anchor': [28, 46], 'rowOrder': ROWS}
 
 
 if __name__ == '__main__':
@@ -164,7 +216,7 @@ if __name__ == '__main__':
     made = {}
     for key, hand in (('nam-sung-luc', nam), ('nu-tieu-lien', nu)): made[key] = sheet(key, hand)
     if look:
-        k = 4; w = 6 * CW * k; o = Image.new('RGB', (w * 2, 10 * CH * k), '#6f8792')
+        k = 4; w = 6 * CW * k; o = Image.new('RGB', (w * 2, 12 * CH * k), '#6f8792')
         for i, im in enumerate(made.values()): q = im.resize((im.width * k, im.height * k), 0); o.paste(q, (i * w, 0), q)
         o.save(look)
     else:

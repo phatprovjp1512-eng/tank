@@ -22,7 +22,7 @@ Hình: `dist/bus-art.js`, `assets/art-src/chuyen-di/suong_*.py`, người: `asse
 
 **Có người gọi mình, có nên thưa không?**
 
-- Mười hai năm trước, đêm ba má đi, má gọi trước cửa buồng. Anh Hai tám tuổi giả bộ ngủ, không thưa.
+- Mười hai năm trước, đêm ba má không về, có người gõ cửa một tiếng. Anh Hai tám tuổi, đang giận má, giả bộ ngủ, đợi gõ thêm tiếng nữa. Tới cuối phần y viện mới biết đó là má. (Ai đã qua Hầm Nhập Môn thì nghe chuyện tiếng gõ ở Trạm Đèn rồi, ở đây Nam chỉ nói thêm phần giận má.)
 - Cũng năm đó, cô y tá Dạ Oanh nghe con mình đứng bên kia sông gọi. Cô còn chín người bệnh, không bỏ đi được. Từ đêm đó cô vẫn trực, chờ nghe lại tiếng gọi ấy.
 - Dưới sàn bệnh viện, một đứa nhỏ gọi suốt chín đêm. Ai xuống cũng nghe, ai cũng làm theo nội quy, không ai thưa.
 - Hai anh em thưa.
@@ -34,7 +34,7 @@ Câu trả lời viết tay ở cuối bảng nội quy, bị người sau dán 
 1. Ba má của Anh Hai và Út là thợ săn của Hội. (Tên riêng do người chơi đặt; để trống thì là Nam, An. Người còn lại trong nhà chỉ gọi là “Anh Hai” hoặc “Út”.) Ban ngày họ dắt quầy **bắn bong bóng** đi theo hội chợ: súng bắn đạn cao su, chạm tường thì nảy. Hai anh em bắn giỏi và đạn nảy tường là từ đó. Ba tự làm cho hai đứa hai cây súng, cây đỏ của Hai, cây xanh khắc chữ “Út”. Đêm ba má đi, hai cây nằm trên xe.
 2. **Mười hai năm trước, đêm nước lụt.** Cô **Dạ Oanh** trực ca đêm một mình. Nhà cô bên kia sông, đứng ở cửa sổ sau rèm 11 thì thấy. Con cô là **Khoa**, bảy tuổi, đứng gọi: “Má ơi, nước lên tới cửa rồi. Má về đi.” Trong ca không được gặp người nhà, mà bệnh viện còn chín người không tự đi được. Sáu giờ sáng, đủ chín người lên được chỗ cao. Nhà thì ngập hết. Cô đi về phía đó rồi không quay lại. Khoa đã được ghe chở đi, cô không biết.
 3. Sương lên tới bệnh viện. Cô vẫn trực: không còn thấy gì, chỉ nghe. Cô nhắc lại câu của con mình, từng chữ một. Người ta nghe có “đứa nhỏ kêu” ngoài Cầu Số 9.
-4. Ba má nhận việc đó ở Hội: “Cầu Số 9. Có đứa nhỏ kêu. Hai người đi.” Họ đi vào sương. Sáng ra người ta vớt được chiếc xe, không thấy người. Mộ ở quê chỉ chôn hai bộ đồ.
+4. Ba má đang ăn ở quán trọ thì nghe tiếng kêu đó, buông đũa, ghi vào sổ của Hội: “Cầu Số 9. Có đứa nhỏ kêu. Hai người đi.” Đi ngang nhà, má ghé gõ cửa một tiếng thì đứa nhỏ lại kêu. Họ đi vào sương. Sáng ra người ta vớt được chiếc xe, không thấy người. Mộ ở quê chỉ chôn hai bộ đồ.
 5. Ba má không chết ở cầu. Họ đi ngang Dạ Vọng Y Viện, viết dòng thứ năm lên bảng nội quy, gửi cô Oanh một lời nhắn với hai cây súng cho Hai với Út (“hai đứa mà lỡ xuống tới đây thì hai đứa cần nó hơn”), đứng ở hành lang gọi thử “Hai ơi. Út ơi. Má đây.” **Sau đó họ ở đâu thì chưa ai biết. Đây là mối để ngỏ cho cả game, không việc nào được trả lời.**
 6. Tiếng gọi không ai trả lời thì rơi xuống sương. Ai bỏ lỡ một tiếng gọi rồi ngủ thiếp đi ngay sau đó thì sương kéo người đó vào theo.
 7. **Chiếc xe không có ai lái.** Có người bị kéo vào sương là nó tự chạy đi đón, tới trạm thì dừng, sáng thì về bến. Chưa ai biết nó của ai. Các bảng quy tắc do Luật Thư Các treo: điều nào cũng có người chết rồi mới biết mà ghi. Xe đang chạy mà bước ra thì bị treo lên cột điện: cột nào cũng có người. Ngồi yên trên xe thì không gì đụng tới được.
@@ -68,7 +68,7 @@ Câu trả lời viết tay ở cuối bảng nội quy, bị người sau dán 
 
 | Ai | Là ai | Tiếng gọi bỏ lỡ | Về sau |
 | --- | --- | --- | --- |
-| Anh Hai | 20 tuổi, súng lục | má gọi trước cửa buồng, mười hai năm trước | vào Hội |
+| Anh Hai | 20 tuổi, súng lục | má gõ cửa một tiếng, mười hai năm trước | vào Hội |
 | Út | 16 tuổi, tiểu liên | (đi cùng anh, không biết chuyện đó) | vào Hội |
 | Ông Đeo Cà Vạt | đi làm về trễ | vợ chờ cửa, ông nói đang họp | bước xuống xe, thưa “vợ” ngoài sương, chết trên cột điện |
 | Chị Hạnh | kế toán | mẹ gọi xuống ăn cơm | mẹ gọi lại ở bến, về nhà |

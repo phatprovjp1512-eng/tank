@@ -71,6 +71,7 @@ function person(c, f, t) {
   if (f.sheet === 'h' && (act === 'ngoi' || act === 'ngu')) return seatedHero(c, f, t);
   if (f.sheet === 'h' && act === 'guc') return fallenHero(c, f, t);
   if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
+  if (f.sheet === 'h' && act === 'quy') return kneelingHero(c, f, t);
   if (f.sheet === 'h' && (act === 'roi' || act === 'roinam')) return droppingHero(c, f, t);
   if (act === 'nam' && (f.sheet || 'f') === 'f') { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 22, -3); c.rotate(w * Math.PI / 2); person(c, {...f, act: 'ngu', a: Math.PI / 2, look: ''}, 0); c.restore(); return 24; }   // flat on their back
   if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
@@ -80,13 +81,35 @@ function person(c, f, t) {
     info = art.info; row = art.row; scale *= art.zoom * (f.kind === 'noc' ? 1.3 : 1); col = act === 'di' ? Math.floor(t * (f.kind === 'nhai' ? 6 : 9)) % 6 : act === 'nghe' ? 6 + Math.floor(t * 2) % 3 : act === 'so' ? 11 : act === 'vui' ? 9 + Math.floor(t * 3) % 2 : Math.floor(t * 1.6) % 2; foot = art.top * scale;
   } else if (f.sheet === 'n') { info = cast?.quantro?.nguoi; row = info?.rowOrder.indexOf(f.kind); col = act === 'vui' ? 6 + Math.floor(t * 4) % 2 : act === 'so' ? 8 : act === 'lam' || act === 'di' ? Math.floor(t * 7) % 6 : 0; foot = 46 * scale; }   // those who live in the hall
   else if (f.sheet === 't') { info = cast?.quantro?.thu; row = info?.rowOrder.indexOf(f.kind); col = act === 'di' ? 2 + Math.floor(t * 10) % 4 : act === 'vui' ? 7 : act === 'lam' ? 6 : Math.floor(t * 1.6) % 2; foot = 30 * scale; }
-  else { info = cast?.chuyen?.nguoi; row = info?.rowOrder.indexOf(f.kind); const side = sideOf(f, act), [a, n, v] = side[act] || ACTS[act] || ACTS.dung; col = a + Math.floor(t * (act === 'di' ? clamp((f.pace || f.speed || 92) / 11, 8, 15) : v)) % n; foot = 46 * scale; }
+  else { info = cast?.chuyen?.nguoi; row = info?.rowOrder.indexOf(f.kind); const pose = act === 'cui' || act === 'vay' ? 'ngoi' : act === 'moi' ? 'dung' : act, side = act === 'cui' || act === 'vay' ? SIDE : sideOf(f, pose), [a, n, v] = side[pose] || ACTS[pose] || ACTS.dung; col = a + Math.floor(t * (act === 'di' ? clamp((f.pace || f.speed || 92) / 11, 8, 15) : v)) % n; foot = 46 * scale; }
   if (!info || row < 0 || !SpriteSheets.ready(info.file)) return 0;
   const img = f.shade ? shadeOf(info.file) : SpriteSheets.images[info.file], [ax, ay] = info.anchor;
   c.save(); if (Math.cos(f.a || 0) < -.05) c.scale(-1, 1); c.scale(scale, scale);
-  c.drawImage(img, col * info.cellW, row * info.cellH, info.cellW, info.cellH, -ax, -ay, info.cellW, info.cellH); c.restore();
-  return foot;
+  if (f.diu && f.kind === 'hien' && act !== 'nam') c.rotate(-.1 * (Math.cos(f.a || 0) < -.05 ? -1 : 1));      // she leans on him
+  const whole = () => c.drawImage(img, col * info.cellW, row * info.cellH, info.cellW, info.cellH, -ax, -ay, info.cellW, info.cellH);
+  if (act === 'cui') {
+    // Bent double over the edge of the seat: the legs stay, all above the hip comes forward and down, and feels about.
+    c.save(); c.beginPath(); c.rect(-40, -14, 80, 30); c.clip(); whole(); c.restore(); c.save(); c.translate(3, -12); c.rotate(1.12 + (Math.sin(t * 5) > 0 ? .05 : 0)); c.beginPath(); c.rect(-40, -60, 80, 60); c.clip(); c.translate(-1, 13); whole(); c.restore();
+  } else whole();
+  if (f.kind === 'vinh' || f.kind === 'hien' || f.kind === 'chutu') withHands(c, f, act, t);
+  c.restore(); return foot;
 }
+// What the people of the opening do with one hand while the rest of them sits or stands. [sleeve, its shade, skin, its shade]
+const ARMS = {vinh: ['#f0b030', '#b87820', '#e0a068', '#a8683c'], hien: ['#e8708c', '#a8405c', '#f8c8a0', '#c88c6c'], chutu: ['#c89058', '#8c5c34', '#d89058', '#a0623a']};
+function withHands(c, f, act, t) {
+  const b = boxAt(c, 0, 0), [cloth, dark, skin, low] = ARMS[f.kind], arm = (...pts) => { const dots = []; for (let k = 1; k < pts.length; k++) { const [x, y] = pts[k - 1], [X, Y] = pts[k], n = Math.max(Math.abs(X - x), Math.abs(Y - y)); for (let j = 0; j <= n; j++) dots.push([Math.round(x + (X - x) * j / n), Math.round(y + (Y - y) * j / n)]); } for (const [x, y] of dots) b(INK, x - 1, y - 1, 5, 5); dots.forEach(([x, y], k) => { const end = k > dots.length - 4; b(end ? skin : cloth, x, y, 3, 2); b(end ? low : dark, x, y + 2, 3, 1); }); };
+  if (f.da) { const y = f.da === 1 ? -39 : -20; arm([6, -24], [f.da === 1 ? 11 : 13, f.da === 1 ? -31 : -18], [f.da === 1 ? 11 : 12, y + 6]); b(INK, 7, y - 4, 12, 10); b('#8c97aa', 8, y - 3, 10, 7); b('#c4ccd8', 9, y - 3, 6, 2); b('#5c667b', 8, y + 2, 10, 2); b('#8c97aa', 11, y - 5, 5, 2); }   // a stone, raised; then let down
+  if (f.banh) { const y = -19; b(INK, -10, y - 2, 21, 10); b('#e8d8b0', -9, y - 1, 15, 8); b('#fff4d4', -9, y - 1, 15, 2); b('#c0a878', -9, y + 5, 15, 2); b('#c0a878', -3, y, 1, 7); b('#c0a878', 2, y + 1, 1, 6); b('#d8893c', 6, y, 4, 6); b('#f4b868', 6, y, 4, 2); b(INK, -12, y + 3, 6, 6); b(skin, -11, y + 4, 4, 3); b(low, -11, y + 7, 4, 1); b(INK, 3 + Math.round(Math.sin(t * 4) * 2), y + 2, 6, 6); b(skin, 4 + Math.round(Math.sin(t * 4) * 2), y + 3, 4, 3); b(low, 4 + Math.round(Math.sin(t * 4) * 2), y + 6, 4, 1); }   // bread in its paper, squeezed flat on one side; he smooths the paper
+  if (f.diu && f.kind === 'hien' && act !== 'nam') { const [, , s2, l2] = ARMS.vinh, w = Math.cos(f.a || 0) < -.05 ? -1 : 1; b(INK, 5 * w - 2, -25, 6, 6); b(s2, 5 * w - 1, -24, 4, 3); b(l2, 5 * w - 1, -21, 4, 1); }                                   // his hand, on the shoulder that is away from him
+  if (act === 'vay') { const k = Math.round(Math.sin(t * 9) * 3); arm([0, -25], [6, -31], [7 + k, -41]); }
+  if (act === 'moi') arm([7, -23], [18, -20]);
+}
+// On both knees, one palm on the floor and the face close to it (lua: a lighter held out instead).
+function kneelingHero(c, f, t) {
+  const s = f.scale || 1, l = Math.cos(f.a || 0) < -.05, w = l ? -1 : 1; shadowHero(c, f.kind, l ? Math.PI : 0, false, t, s, f.shade, {bare: true, reach: f.lua ? 'quytay' : 'quy', reachLeft: l});
+  if (f.lua) lighter(c, w * 15 * s, -13 * s, t); return 34 * s;
+}
+function lighter(c, x, y, t) { const b = boxAt(c, Math.round(x), Math.round(y)), k = Math.floor(t * 11) % 3; b(INK, -2, -2, 5, 8); b('#d8463e', -1, -1, 3, 6); b('#ff9a88', -1, -1, 1, 5); b('#dfe6ee', -1, -2, 3, 1); b('#ff9a2e', -2 + (k === 1 ? 1 : 0), -7, 4, 5); b('#ffd84a', -1, -8 - k % 2, 2, 6); b('#fff8d8', -1, -5, 2, 3); }
 // Somebody of the story who has a hero's face carries nothing while the heroes themselves go with empty hands (explore.js: bare).
 let empty = false;
 // A hero in a seat, from the side: the upper half as it always is, the legs over the edge of the seat.
@@ -95,7 +118,15 @@ function seatedHero(c, f, t) {
   const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, back = Math.cos(f.a || 0) < -.05; c.save(); if (back) c.scale(-1, 1);
   const b = boxAt(c, 0, 0); b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1);
   const nap = f.act === 'ngu'; c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); if (nap) { c.translate(0, -15); c.rotate(.13 + Math.sin(t * 1.1) * .035); c.translate(1, 16); }   // nodding: from the hips up, forward and back
-  shadowHero(c, f.kind, 0, false, nap ? 0 : t, f.scale || 1, f.shade, nap ? {shut: true} : undefined); c.restore(); return 48;
+  shadowHero(c, f.kind, 0, false, nap ? 0 : t, f.scale || 1, f.shade, nap ? {shut: true} : undefined); c.restore();
+  // At a table: the near arm out over it ('dua1'), or up before the chest with chopsticks in it ('dua'). The sleeve starts at the shoulder.
+  if (f.tay) {
+    const S = f.scale || 1, [cloth, dark, hi, low] = f.kind === 'green' ? ['#3f7a4a', '#2a5636', '#fdf0de', '#dcb4a8'] : ['#4a3034', '#2c1c22', '#ffd9a4', '#cf9a7c']; c.save(); if (back) c.scale(-1, 1); c.scale(S, S); const q = boxAt(c, 0, 0);
+    if (f.tay === 'dua1') { q(INK, -3, -22, 19, 6); q(cloth, -2, -21, 13, 3); q(dark, -2, -18, 13, 1); q(hi, 11, -21, 4, 3); q(low, 11, -18, 4, 1); }
+    else { const bob = Math.round(Math.max(0, Math.sin(t * 1.7)) * 2); q(INK, -3, -20, 12, 6); q(cloth, -2, -19, 9, 3); q(dark, -2, -16, 9, 1); q('#5a3422', 9, -25 - bob, 13, 1); q('#c88a52', 9, -26 - bob, 13, 1); q('#5a3422', 9, -22 - bob, 12, 1); q('#c88a52', 9, -23 - bob, 12, 1); q(INK, 6, -26 - bob, 6, 7); q(hi, 7, -25 - bob, 4, 3); q(low, 7, -22 - bob, 4, 2); }
+    c.restore();
+  }
+  return 48;
 }
 // Flat on the ground, eyes shut, head to the side they are turned to (a).
 function fallenHero(c, f, t) { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 20, -4 - Math.round(Math.sin(t * 1.6) * .6)); c.rotate(w * Math.PI / 2); shadowHero(c, f.kind, Math.PI / 2, false, 0, f.scale || 1, f.shade, {shut: true}); c.restore(); return 24; }
@@ -103,7 +134,7 @@ function fallenHero(c, f, t) { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save
 function droppingHero(c, f, t) {
   const info = window.SpriteSheets?.manifest.characters[f.kind === 'green' ? 'nu-tieu-lien' : 'nam-sung-luc']?.roi, s = f.scale || 1, held = f.act === 'roinam', still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; if (!info || !SpriteSheets.ready(info.file)) return 0;
   const k = still ? 0 : Math.floor(t * (held ? 6 : 8) + (f.kind === 'green' ? 3 : 0)) % (held ? 6 : 8);
-  c.save(); c.translate(0, -24 * s); c.scale(Math.cos(f.a || 0) < 0 ? -s : s, s); c.drawImage(SpriteSheets.images[info.file], k * info.cellW, held ? info.cellH : 0, info.cellW, info.cellH, -info.anchor[0], -info.anchor[1], info.cellW, info.cellH); c.restore(); return 52 * s;
+  c.save(); c.translate(0, -24 * s); c.scale(Math.cos(f.a || 0) < 0 ? -s : s, s); c.drawImage(SpriteSheets.images[info.file], k * info.cellW, held ? info.cellH : 0, info.cellW, info.cellH, -info.anchor[0], -info.anchor[1], info.cellW, info.cellH); if (f.lua) lighter(c, -21, -13 + Math.round(Math.sin(t * 9)), t); c.restore(); return 52 * s;
 }
 // A hero in a berth, head up on the pillow, the blanket to the chin. It rises and sinks slowly.
 const WRAP = {red: ['#4c6a8c', '#6d8db0', '#33496a'], green: ['#4c6a8c', '#6d8db0', '#33496a']};
@@ -113,6 +144,8 @@ function lyingHero(c, f, t) {
   b(INK, -24, -82 - up, 48, 78 + up); b(flat, -22, -80 - up, 44, 74 + up); b('#e8ecf0', -22, -80 - up, 44, 8); b('#b9c4d0', -22, -73 - up, 44, 2); b(hi, -22, -71 - up, 44, 3); b(low, -22, -10, 44, 4);
   b(hi, -12, -60 - up, 4, 40); b(low, -8, -60 - up, 2, 42); b(hi, 6, -56 - up, 4, 34); b(low, 10, -56 - up, 2, 36); b(hi, -16, -22, 14, 6); b(hi, 3, -22, 14, 6); b(low, -16, -16, 14, 2); b(low, 3, -16, 14, 2); return 90;
 }
+// How a hand is held (tale.js: grip) by those who have the rows for it (showcase.js: HOLD): up against something, a finger along a line, paint touched, pointing, a hand on a shoulder or round a wrist, a finger on the lips, looking at one's own hand.
+const HANDS = {cao: 'len', lan: 'len', son: 'len', chi: 'dua', vai: 'dua', nam: 'dua', suyt: 'suyt', ngam: 'ngam', ngo: 'ngam'};
 const shadeTone = hex => { const n = parseInt(hex.slice(1), 16), up = v => Math.min(255, Math.round(v * 1.45 + 14)); return 'rgb(' + up(n >> 16) + ',' + up(n >> 8 & 255) + ',' + up(n & 255) + ')'; };
 const shadeOf = file => once('toi ' + file, () => { const img = SpriteSheets.images[file]; return canvas(img.naturalWidth, img.naturalHeight, c => { c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(34, 14, 74, .62)'; c.fillRect(0, 0, img.naturalWidth, img.naturalHeight); }); });
 // Somebody's shadow: the hero, dark, with a violet edge.
@@ -289,6 +322,7 @@ Object.assign(P, {
       for (let k = 0; k < 26; k++) { const u = (k * 37 % 26) / 26, X = -76 + k * 3.7; b('#a8792c', X, -20 - u * 9, 3, 16); b(k % 2 ? '#f4d06c' : '#d9a840', X + 1, -22 - u * 10, 2, 15); }
       sack(-84, -26, 18, 20, '#b89a74', '#dcc49c', '#8a6e50');
       if (el.width > 1) c.drawImage(el, 0, 74, 176, 54, -88, -18, 176, 54); const sw = this.reduced ? 0 : Math.round(Math.sin(t * 3 + q.dist * .05) * 2); b(INK, 16, -58, 4, 50); b('#8a5c36', 17, -58, 2, 50); b(INK, 18, -58, 14, 4); b('#8a5c36', 18, -57, 12, 2); b(INK, 24 + sw, -53, 11, 15); b('#f0a040', 26 + sw, -51, 7, 11); b('#ffd27a', 27 + sw, -49, 5, 7); b('#fff0c0', 28 + sw, -47, 2, 4);
+      if (q.den) { b(INK, 66, -38, 4, 16); b(INK, 63 + sw, -26, 11, 14); b('#f0a040', 65 + sw, -24, 7, 10); b('#ffd27a', 66 + sw, -22, 5, 6); b('#fff0c0', 67 + sw, -20, 2, 3); }   // the second light, on the yoke
     }
     const el = piece(q.open ? 'xe1' : 'xe0'); if (!q.plain && el.width > 1) { c.drawImage(el, 0, 0, 176, 82, -88, -92 - puff, 176, 82 + puff); c.drawImage(el, 0, 82, 176, 46, -88, -10, 176, 46); }
     if (!q.plain && !q.open && (q.sound === 'khoc' || Math.sin(t * .7) > -.6)) for (const x of [-54, -14]) for (const d of [-4, 2]) { b('#9ff0c8', x + d, -29 - puff, 3, 4); b('#eafff4', x + d, -29 - puff, 1, 2); }
@@ -328,9 +362,14 @@ Object.assign(P, {
     const d = f.act === 'giang' ? this.tug(t) : 0, side = d && this.s?.tale?.acts?.find(q => q.k === 'niu' && q.to === f.kind)?.l ? -1 : 1;
     c.save(); c.translate(Math.round(f.x + d * 3 * side), Math.round(f.y + 14 - up - d * 4)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
     empty = !!globalThis.Explore?.bare(this.s?.tale); const tall = person(c, f, (f.t || 0) + t); empty = false;
+    if (f.canh) { const b = boxAt(c, Math.round(Math.cos(f.a || 0) * 4), -26); for (const q of [-11, 11]) { b(INK, q - 9, -5, 18, 5); b(INK, q - 7, 0, 14, 4); b('#f0c878', q - 7, -4, 14, 2); b('#fffaf0', q - 8, -2, 16, 1); b('#dfe6f6', q - 7, -1, 14, 2); b('#4a7ab8', q - 6, 1, 12, 1); b('#b9c6e0', q - 5, 2, 10, 1); } }   // two bowls of soup, on the way to a table
     if (f.tied) { const b = boxAt(c, 0, 0); for (const y of [-34, -26, -18]) { b(INK, -25, y - 1, 50, 6); b('#e4c396', -24, y, 48, 4); b('#a07048', -24, y + 3, 48, 1); } }
     c.restore();
-    if (f.name && meP && Math.hypot(meP.x - f.x, meP.y - f.y) < 210) this.outlined(f.name, Math.round(f.x), Math.round(f.y + 28), f.shade ? '#d9b8ff' : '#ffe9b8', 10);
+    if (f.name && meP && Math.hypot(meP.x - f.x, meP.y - f.y) < 210) {
+      // Two who stand close together have one line between them, in the order they stand.
+      const F = this.s?.tale?.folk || [], by = w => F.filter(o => o !== w && o.name && !o.hide && !o.shade === !w.shade && Math.abs(o.x - w.x) < 58 && Math.abs(o.y - w.y) < 15), near = by(f), g = near.length === 1 && by(near[0]).length === 1 ? near[0] : null, first = !g || f.x < g.x || f.x === g.x && F.indexOf(f) < F.indexOf(g);
+      if (first) this.outlined(g ? f.name + ' · ' + g.name : f.name, Math.round(g ? (f.x + g.x) / 2 : f.x), Math.round((g ? Math.max(f.y, g.y) : f.y) + 28), f.shade ? '#d9b8ff' : '#ffe9b8', 10);
+    }
     f.tall = tall;
   },
   // Flares: a ball of fire goes up on a crooked line of smoke, bursts, and hangs there glowing.
@@ -430,7 +469,8 @@ Object.assign(P, {
     if (q.k === 'keo') return {l: q.l, pose: 'keo', x: this.reduced ? 0 : Math.round(Math.sin(t * 26) * 1.2), y: this.reduced ? 0 : Math.round(Math.sin(t * 9) * 1.5)};   // both hands on something that is stuck
     if (q.k.startsWith('vk_')) return {l: q.l, pose: 'cao', x: 0, y: 0};
     if (q.k === 'om') return {l: q.l, pose: 'thang', x: (this.s.players[+q.to]?.tankId === 'red' ? 6 : 2) * w + (this.reduced ? 0 : Math.round(Math.sin(t * 5) * .8)), y: 0};   // both arms round somebody, sobbing a little
-    if (q.k !== 'niu') return {l: q.l, pose: q.k === 'cao' ? 'cao' : q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
+    if (HANDS[q.k]) return {l: q.l, pose: HANDS[q.k], x: 0, y: 0};
+    if (q.k !== 'niu') return {l: q.l, pose: q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
     const d = this.tug(t); return {l: q.l, pose: t % 1.15 / 1.15 < .6 ? 'thang' : 'keo', x: Math.round(d * 3 * w), y: Math.round(-d * 2)};
   },
   // What is stretched between the two, the dust under the feet that slide, and what somebody looks at in their hand.
@@ -444,6 +484,10 @@ Object.assign(P, {
         const b = boxAt(c, x, y); const [hi, low] = p.tankId === 'green' ? ['#fdf0de', '#e9c8bc'] : ['#ffd9a4', '#cf9a7c']; b(INK, -3, -2, 7, 5); b(INK, -2, -3, 5, 7); b(hi, -2, -2, 5, 3); b(low, -2, 1, 4, 1); b(low, 1, -1, 1, 1); b(low, 1, 1, 2, 1);   // a fist, round at the corners
         if (!this.reduced) for (const [ox, oy, back] of [[p.x, p.y + 15, w], [f.x, f.y + 14, w]]) for (let k = 0; k < 3; k++) { const u = (t * 2.2 + k / 3) % 1; c.globalAlpha = (1 - u) * .7; c.fillStyle = k % 2 ? '#cfc4b4' : '#9c9088'; const r = 2 + u * 4; c.fillRect(Math.round(ox - back * (4 + u * 14) + (k - 1) * 3), Math.round(oy - u * 5), r, r); c.globalAlpha = 1; }
       }); }
+      if (q.k === 'ngam') put(p.x, p.y + 17, 90, () => {      // what he looks at: the paint on his fingers, or the gun turned over to see the carving
+        const b = boxAt(c, Math.round(p.x + 12 * w), Math.round(p.y)); if (q.to === 'son') { b('#d8302a', -1, 0, 4, 2); b('#ff6a58', w > 0 ? 1 : -1, 0, 2, 1); return; }
+        const turn = this.reduced ? 1 : Math.min(1, Math.abs(Math.sin(t * 1.6)) * 1.6), n = Math.max(2, Math.round(9 * turn)), X = w > 0 ? 0 : -n; b(INK, X - 1, -9, n + 2, 7); b('#c8403c', X, -8, n, 5); b('#ff8a78', X, -8, n, 1); b(INK, w > 0 ? n - 1 : -n - 4, -7, 6, 4); b('#8c97aa', w > 0 ? n : -n - 3, -6, 4, 2); b(INK, -2, -4, 5, 6); b('#a86c46', -1, -3, 3, 4); if (turn > .7) { b('#ffd84a', X + 3, -7, 3, 3); b('#fff6c0', X + 3, -7, 1, 1); }
+      });
       if (q.k === 'bung') this.handBowl?.(p, t, put); else if (q.k.startsWith('vk_')) this.handTool?.(p, q.k.slice(3), w, t, put);   // school-art.js: supper, and the old weapons
       if (q.k === 'cam') put(p.x, p.y + 40, 90, () => { const y = Math.round(p.y - 47 + (this.reduced ? 0 : Math.sin(t * 3) * 1.5)), b = boxAt(c, Math.round(p.x), y), g = t * .8 % 1; b(INK, -13, -4, 26, 9); b('#c98a1e', -11, -2, 22, 5); b('#ffcf40', -11, -2, 22, 3); b('#fff3b8', -11, -2, 22, 1); b(INK, 6, 3, 7, 5); b('#c98a1e', 7, 2, 5, 4); if (g < .4) { b('#ffffff', -10 + g * 46, -3, 3, 7); } });
     }

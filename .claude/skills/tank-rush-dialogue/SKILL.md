@@ -89,13 +89,13 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 
 | Ai | Xưng hô | Cách nói | Không bao giờ |
 | --- | --- | --- | --- |
-| **Cô Mận** (`man`) | tôi – bạn, mấy bạn | Giữ sổ việc nhiều năm. Nói gọn, đúng: ai nhờ, mất gì, mấy người, nguy hiểm chỗ nào. Buồn cười vì cô ghi đúng y như nghe được. Lo cho ai thì làm một việc ("tôi ngồi ở bàn này tới khi mấy bạn về đủ"), không nói là lo | Em, nha, nè, ghê, khoe, làm mặt giận |
+| **Cô Mận** (`man`) | tôi – bạn, mấy bạn; riêng với Nam và Út: cô – hai đứa | Giữ sổ việc nhiều năm. Nói gọn, đúng: ai nhờ, mất gì, mấy người, nguy hiểm chỗ nào. Buồn cười vì cô ghi đúng y như nghe được. Lo cho ai thì làm một việc ("tôi ngồi ở bàn này tới khi mấy bạn về đủ"), không nói là lo | Em, nha, nè, ghê, khoe, làm mặt giận |
 | **Mận Bên Kia** (`manx`) | tôi – bạn | Cùng một người, cùng câu mở đầu, nhưng bảy ngàn ngày chưa ai trả lời: lịch sự, chậm hơn, nói về thư và giờ giấc | Than cô đơn |
-| Bà Hai (`chu`, `bahai`) | tôi – cậu | Chủ quán, cộc, thực tế, nói tới cơm và tiền | Triết lý |
+| Bà Hai (`chu`, `bahai`) | tôi – cậu; với Nam và Út: bà – con | Chủ quán, cộc, thực tế, nói tới cơm và tiền | Triết lý |
 | Cô Thợ Rèn (`tho`) | tôi | Ít chữ nhất. Chuyện lửa, chuyện rèn | Kể tâm sự |
 | Bác Bếp (`bep`) | tôi | Món ăn được gì, mất gì | |
 | Cụ Rùa (`rua`) | ta – cậu, con | Chậm, hay quên, nhớ đúng một người. Không phân bua | "Rùa già này…" |
-| Chú Tư (`chutu`) | tui – cậu | Người chở hàng miền Nam, nói thật, ngại rắc rối | "nghen", "đó nghen" ở cuối câu |
+| Chú Tư (`chutu`) | tui – cậu; với Nam và Út: tui – hai đứa | Người chở hàng miền Nam, nói thật, ngại rắc rối | "nghen", "đó nghen" ở cuối câu |
 | Ông Sáu (`ong`) | ta – cậu | Bốn mươi năm một mình: ngắn, để ý thuyền và đèn | |
 | Trưởng Làng (`truonglang`) | tôi | Mệt, tính bằng rào và nợ | |
 | Bé Tí, Bé Nhớt, Thằng Bé Chăn Thú | em, con | Nói thẳng, câu ngắn, hay đúng | Tự gọi mình là "Bé", nói ngọng |
@@ -112,14 +112,14 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |
 | Người Dẫn Truyện (`ke`) | không xưng; gọi người chơi là “bạn”, cả đội là “cả nhóm”; ở mở đầu gọi “hai anh em”, “Anh Hai”, “Út” | Ở ngoài câu chuyện. Chỉ kể thứ ai cũng thấy, cũng nghe được, thời gian trôi, và người không nói được thì đang làm gì. Câu bình thường, đủ chủ ngữ | Đoán, giải thích ý nghĩa, kể cảm xúc giùm, mách phải làm gì, nói “mình” |
 | Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
-| Tám tướng (`red` … `chakram`) | tôi | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
-| Anh Hai (`anh`; người chơi vai này thì ô tên là tên họ đặt) | anh – em, gọi "Út"; với người lạ: tôi, tụi em | Hai mươi tuổi, ít nói, lo xa, chuyện khó thì giấu rồi nói sau | Lên giọng dạy đời |
-| Út (`ut`; như trên) | em – anh Hai; với người lớn: con, em | Để ý chi tiết nhỏ, thấy lạ là hỏi thẳng | Nhõng nhẽo |
+| Tám tướng (`red` … `chakram`) | tôi; Lao Thủ với Nam và Út: anh – hai đứa | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
+| Nam, tức Anh Hai (`anh`; ở mở đầu và trong quán ô tên ghi “Nam”) | anh – em, gọi "Út"; với cô chú, bà: con, tụi con | Hai mươi tuổi. Nói ngắn, lo ăn lo đường về. Chuyện khó thì lảng ("Ừ, giống. Đi thôi em.") rồi tự quay lại | Lên giọng dạy đời, giải thích mình thấy gì |
+| Út (`ut`) | em – anh Hai; với cô chú, bà: con, tụi con | Để ý chi tiết nhỏ, nói thẳng thứ mình thấy ("Anh có nhìn đâu."), hỏi một câu rồi im | Nhõng nhẽo, đoán hộ người chơi |
 | Bia Đá (`bia`) | không xưng | Luật của Hầm Nhập Môn khắc từ xưa: trong hầm có gì, làm sao thì cửa mở. Mỗi câu một điều | Doạ, đánh đố |
 | Chữ Trên Vách (`vach` nét đứng, người chồng; `vachma` nét nghiêng, người vợ; trên thẻ là `the`, trên cột đèn là `cot`, `cotma`) | tụi tôi | Hai người giữ đèn viết cho người tới sau. Dòng trên là lời dặn dùng được ngay; dòng dưới là chuyện của họ, kể đúng một việc đã làm | Dặn dò triết lý, kể khổ, nói thẳng mình là ai |
-| Chú Vinh (`vinh`) | chú – con, hai đứa | Bán hàng ở chợ đêm, một đêm không ngủ canh vợ. Nói về việc đã làm và chưa làm được | Than thân, cảm ơn dài dòng |
-| Cô Hiền (`hien`) | cô – con | Lo cho con gái trước mình. Nhận lỗi bằng cách kể đúng lúc đó mình đang làm gì | Tự trách bằng câu to tát |
-| Bé Ngân (`bengan`) | con – ba má | Bảy tuổi, chỉ hỏi đúng một câu mỗi tối | Nói ngọng |
+| Chú Vinh (`vinh`; lúc chưa thấy mặt là `tiengdat`, `tienggo`) | chú – con, hai đứa; với vợ: anh – em; gọi vợ là "bả" | Bán hàng ở chợ đêm. Kể đúng việc theo thứ tự, tay lúc nào cũng làm gì đó cho vợ con | Than thân, cảm ơn dài dòng |
+| Cô Hiền (`hien`) | cô – con; với chồng: em – anh; với Ngân: má | Mở mắt ra là hỏi con | Tự trách bằng câu to tát |
+| Tiếng Ngân (`bengan`) | con – ba má | Chỉ có giọng, đúng một câu: "Ba má về chưa?" | Nói ngọng, nói thêm câu thứ hai |
 | Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
 | Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
 | Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |
@@ -157,7 +157,7 @@ node .claude/skills/tank-rush-dialogue/scripts/lines.mjs --who=man
 node .claude/skills/tank-rush-dialogue/scripts/lines.mjs --check
 ```
 
-Báo "PHẢI SỬA" (thoát 1: từ đệm làm nũng, giọng con nít giả, dấu chồng, mốt trên mạng, Cô Mận xưng em) và "ĐỌC LẠI" (dấu lửng, chốt đối lập). Chữ trong “ngoặc” được bỏ qua: đó là lời trên vé, trên bảng. `tests/ties.cjs` chạy phần "phải sửa".
+Báo "PHẢI SỬA" (thoát 1: từ đệm làm nũng, giọng con nít giả, dấu chồng, mốt trên mạng, Cô Mận xưng em) và "ĐỌC LẠI" (dấu lửng, chốt đối lập). Chữ trong “ngoặc” được bỏ qua: đó là lời trên vé, trên bảng. Câu do chính chủ dự án viết mà có dấu hiệu ở mục 3 ("nè", "Ủa") thì chép nguyên văn vào `cau-chu-du-an.txt` cạnh tệp này, công cụ sẽ để yên; câu tự viết thì không được ghi vào đó. `tests/ties.cjs` chạy phần "phải sửa".
 
 ```bash
 node .claude/skills/tank-rush-dialogue/scripts/lines.mjs --voices
