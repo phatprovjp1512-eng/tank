@@ -70,6 +70,7 @@ Nguồn đã tra: [khứ hồi](https://kaikki.org/dictionary/Vietnamese/meaning
 | `lo` | Lò Rèn Không Tắt | người ông thợ là cái lò, không nguội được |
 | `lang` | Ngôi Làng Không Ngủ | cả làng thức giữ rào |
 | `tau` | Chuyến Tàu Bị Cướp Ba Lần | ba chuyến trước đều bị chặn |
+| *(nháp)* | Tiếng Gõ Thứ Hai | cả truyện là đợi tiếng gõ thứ hai mười hai năm trước chưa kịp gõ; chưa vào game |
 | B | Nhớt Con Lạc Mẹ, Chuyến Hàng Biết Ngáy, Cụ Rùa Để Quên Đồ, Tô Phở Còn Nóng, Sáu Con Vịt Con | việc nhẹ, tên nhẹ |
 
 **Hội nhóm:** Hội Thợ Săn (của mình), Luật Thư Các 律書閣 (chép luật), Trấn Môn Đường 鎮門堂 (giữ cổng), Sương Thương Hội (buôn lời nhắn), Phủ Bá Hộ.

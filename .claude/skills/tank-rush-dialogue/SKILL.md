@@ -136,6 +136,12 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Khách Áo Xám (`xam`) | tôi – hai người | Lịch sự, giục ký | |
 | Dì Ba Cháo (`dichao`) | dì – con | Chuyện gì cũng quay về bữa ăn | |
 | Vong Âm, Tiếng Gọi Bên Kia Sông (`tiengden`) | theo đúng người đang gọi | Câu người nhà nói ở cửa, trong bếp | Câu bí hiểm |
+| *Nháp, chưa vào game (`kich-ban-tieng-go-thu-hai.md`):* Má; lúc trùm áo mưa là Người Cầm Đèn | với người lạ: cô – con, mấy cô cậu; với con: má – con | Lo trước, hỏi trước: có ăn chưa, có lạc không. Một câu một việc | Than, kể khổ, nói mình nhớ con |
+| Ba; lúc trùm áo mưa là Người Chống Sào | với người lạ: tui – cậu; với con: ba – con | Nói bằng việc của tay: đo, khắc, chống sào. Vui thì cười, không nói | Dạy đời |
+| Kẻ Giả Ngủ, rồi Thằng Nhỏ | không xưng; lúc thua thì em – anh | Câu của đứa tám tuổi dỗ em ngủ: ngắn, chắc như người lớn dặn | Doạ, nói bí hiểm, nhại lại người khác (đó là Kẻ Nhại) |
+| Cô Lụa | tui – không gọi ai | Bán cá: lo cá ươn trước rồi mới lo mình | |
+| Bác Trụ | tôi – cậu | Thợ săn đời trước: nói về cái khiên như nói về một người quen | Khoe chuyện xưa |
+| Anh Thức | tôi – mấy bạn | Người chép luật: chỉ lo tấm bảng viết xong chưa | Biết là tên mình buồn cười |
 
 **Câu nào của ai: người dẫn hay nhân vật?** Chủ dự án: “ở một số câu nên có người dẫn truyện”. Câu chỉ tả cảnh, tả việc người khác đang làm, hay báo thời gian trôi qua thì giao cho `ke`. Câu có phản ứng, thắc mắc, đoán, rủ nhau làm gì thì để nhân vật nói. Đang đánh nhau, đang bị đuổi thì không có người dẫn (chen vào là mất nhịp). Hai câu người dẫn không đứng liền nhau; cả cảnh khoảng một, hai câu là vừa.
 

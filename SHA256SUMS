@@ -1141,7 +1141,7 @@ e968b850ec79d6e89e764ba6b5fb24e61f28ca0f5c0920bcb1def3ad19b0962c  .claude/skills
 673d7a8da585d33a382ce0b44a7639208f99ffa5ba3ddb7bfe3ba9fbf4de54d7  .claude/skills/tank-rush-continuity/SKILL.md
 2437e54d06cb610c2bb850920f2efc220fcfa38af16b5da68b0838350df9c5e8  .claude/skills/tank-rush-continuity/scripts/mach.cjs
 beeb202d6f0ae74bce844e6cc30eec3f9c4df312a17b7e7edfe91531d182a06b  .claude/skills/tank-rush-depth/SKILL.md
-d2edc67759f2e4d636167099093b1188c68ff9df757761ed069f00bff4fbf78c  .claude/skills/tank-rush-dialogue/SKILL.md
+93354e48a658ad91f74c543676be9f15bbfdee1570fec4445fa678bc0a73035f  .claude/skills/tank-rush-dialogue/SKILL.md
 aaa96bdb76a605ddeb34638f70ea39c46cd2ab1bfceb5d0b0009108f1c5c939a  .claude/skills/tank-rush-dialogue/cau-chu-du-an.txt
 4f1146bf635c704489c1b94a48365348931307388f399620d5e0ae634dce461d  .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs
 8c7713022b27df0a5a27dc4fe26829f80a6b3da063a367b62fc7637223df5cdb  .claude/skills/tank-rush-dialogue/scripts/lines.mjs
@@ -1177,7 +1177,7 @@ b8f1cf955b5f54294bf6345c5ba96b539d569f16c64770f597ec72ad968ddb1e  .claude/skills
 587fcdf279f14f9ae88ef889e9ab982885635f526f093bfe828de65a282cd3a5  .claude/skills/tank-rush-map-design/SKILL.md
 76e983ad831b14173a2a5ecf9e59115d22bf9b5b88549996bb6060c8d7162d3c  .claude/skills/tank-rush-material/SKILL.md
 71e0656163d800a357ef53578e8fc2368ab7a6fb07e349d033b5793062b97857  .claude/skills/tank-rush-material/scripts/look.py
-d78d74d02491abf685017898a7d56659c8c250c6554f01dc431c1c71c4785921  .claude/skills/tank-rush-names/SKILL.md
+e2811fdc6b41e8de5c98592a12dfd9a356c527f1c28bfa7c993ec98b3274bb96  .claude/skills/tank-rush-names/SKILL.md
 fcbf5ebbe1e00f9eb835c3ac2f7168bac05a0abe5b90d4e94be20c89f5001004  .claude/skills/tank-rush-netcode/SKILL.md
 550d3e83d052632f2966db9c5e8ced0ff14c4939e57b8a6d683b92dd9292d44e  .claude/skills/tank-rush-netcode/scripts/net-report.cjs
 cf77799c8169fe22e30aee2f7ce0cbabf932219ee7a80d9b2a82b566e27291ee  .claude/skills/tank-rush-npc/SKILL.md
@@ -1547,7 +1547,9 @@ ef9ab48b5ec510a6d0e7947bae47e3233cd4fd9419cd2cabf10b2ca196a4a001  prototypes/hoi
 b48f9a650724f973596a0789750bfb83fe43ff8e0d5662cbd1d12386cd93dbe5  prototypes/hoi-tho-san/truyen/chuyen-xe-khong-diem-den.md
 fc4157e216feb9ad5832491e26937d9d9fd8b5cc1860f4ba201366c159c071c7  prototypes/hoi-tho-san/truyen/ham-nhap-mon.md
 20c267366cad6dca9bda3f2dd2dcec2eda2fb059503026ffef9aa4d12c99bbcf  prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md
+574668429d7abe7a957790d04ba5854c0572cd5c559c1766c38a9fe2b676b445  prototypes/hoi-tho-san/truyen/kich-ban-tieng-go-thu-hai.md
 acfcd721c0a67617db89a3b81a5c332d1337fd1f79d24432951dec46a59196cb  prototypes/hoi-tho-san/truyen/the-gioi.md
+e40bc8cc3b00c0f112b6d05182e58a174ad6e4b8a7e9a9f4fe378daa23dabda4  prototypes/hoi-tho-san/truyen/tieng-go-thu-hai.md
 32450c92ff6d0153bc56c6107a14f8eecb7cb9b7511eda6e4081451ca56fef68  releases/Tank-Rush.html
 cb15f3bd216ff4e0999dbf7c72d38962901497c0eea7783f91e5b02b0ad99751  tests/arenas.cjs
 f6149efe04e545f70d05ba391755b10c32c347e32226d596f48c92a031e70d35  tests/audit.cjs
