@@ -1233,7 +1233,11 @@
     const start = cellAt(p, cols, rows), goal = cellAt(destination, cols, rows);
     if (start === goal) return destination;
     const shut = engine.shutWays;   // steps that end in a thing or cross one (fence)
-    if (shut && d2(p, destination) < (TILE * 2.5) ** 2 && trace(engine.state.walls, p, destination.x - p.x, destination.y - p.y, clearance).fraction === 1) return destination;
+    // Near enough to walk straight at it. A thing that stands on the very spot is no wall then: one wants to lean on it.
+    if (shut && d2(p, destination) < (TILE * 2.5) ** 2) {
+      const at = destination, own = w => w.k === 't' && at.x > w.x - RADIUS && at.x < w.x + w.w + RADIUS && at.y > w.y - RADIUS && at.y < w.y + w.h + RADIUS;
+      if (trace(engine.state.walls.filter(w => !own(w)), p, at.x - p.x, at.y - p.y, clearance).fraction === 1) return destination;
+    }
     const previous = new Int16Array(cols * rows).fill(-1);
     previous[start] = start;
     const queue = [start];
@@ -1245,26 +1249,47 @@
         queue.push(next);
       }
     }
-    for (let k = goal; k >= 0 && k !== start; k = previous[k]) {
+    // Pressed against something there is no room to spare: then as much as the body itself needs will do.
+    const clear = (a, b, room) => trace(engine.state.walls, a, b.x - a.x, b.y - a.y, room).fraction === 1;
+    for (const room of shut ? [clearance, RADIUS - 1] : [clearance]) for (let k = goal; k >= 0 && k !== start; k = previous[k]) {
       const q = center(k, cols);
-      if (trace(engine.state.walls, p, q.x - p.x, q.y - p.y, clearance).fraction === 1) return q;
+      if (clear(p, q, room)) return q;
     }
     if (shut && previous[goal] < 0) {   // under something that stands there: as near as one gets, then straight at it
       let best = start, near = Infinity;
       for (const k of queue) { const d = d2(center(k, cols), destination); if (d < near) { near = d; best = k; } }
       return best === start ? destination : waypoint(engine, p, center(best, cols), clearance);
     }
+    // Squeezed in between two of them: one step aside, to where the way can be seen again.
+    if (shut) {
+      let aside = null, least = Infinity;
+      for (let n = 0; n < 32; n++) {
+        const far = n < 16 ? 26 : 52, q = {x: p.x + Math.cos(n * Math.PI / 8) * far, y: p.y + Math.sin(n * Math.PI / 8) * far};
+        if (!clear(p, q, RADIUS - 1)) continue;
+        for (let k = goal, left = 0; k >= 0 && k !== start; k = previous[k], left += TILE) {
+          const o = center(k, cols), cost = far + Math.sqrt(d2(q, o)) + left;
+          if (cost < least && clear(q, o, clearance)) { least = cost; aside = q; break; }
+        }
+      }
+      if (aside) return aside;
+    }
     return center(start, cols);
   }
   // Things have been put down in a land whose ways are already known (dungeon.js: settle): no step leads into one or across one.
+  // Asked every tick; true when the ways have changed.
   function fence(engine) {
+    const key = engine.state.walls._stand || '';
+    if (key === (engine.fenced || '')) return false;
+    engine.fenced = key;
     const walls = engine.state.walls.filter(w => w.k === 't' && w.x > -1000), {cols, rows} = engine, shut = new Set();
-    const inside = q => walls.some(w => q.x > w.x - RADIUS && q.x < w.x + w.w + RADIUS && q.y > w.y - RADIUS && q.y < w.y + w.h + RADIUS);
+    const inside = (q, r = RADIUS) => walls.some(w => q.x > w.x - r && q.x < w.x + w.w + r && q.y > w.y - r && q.y < w.y + w.h + r);
+    const ROOM = RADIUS + 2;   // as much as `waypoint` asks for, or it would promise a step it then refuses
     for (const w of walls) for (let y = Math.max(0, Math.floor(w.y / TILE) - 1); y <= Math.min(rows - 1, Math.floor((w.y + w.h) / TILE) + 1); y++) for (let x = Math.max(0, Math.floor(w.x / TILE) - 1); x <= Math.min(cols - 1, Math.floor((w.x + w.w) / TILE) + 1); x++) {
-      const k = x + y * cols, a = center(k, cols), stuck = inside(a);   // from under one (somebody has just been set down there) every way out is good
-      for (const n of engine.links[k]) { const b = center(n, cols); if (inside(b) || !stuck && trace(walls, a, b.x - a.x, b.y - a.y, RADIUS).fraction < 1) shut.add(k * 65536 + n); }
+      const k = x + y * cols, a = center(k, cols), stuck = inside(a, ROOM);   // from under one (somebody has just been set down there) every way out is good
+      for (const n of engine.links[k]) { const b = center(n, cols); if (inside(b) || !stuck && trace(walls, a, b.x - a.x, b.y - a.y, ROOM).fraction < 1) shut.add(k * 65536 + n); }
     }
     engine.shutWays = shut.size ? shut : null;
+    return true;
   }
 
   function laserPath(p, walls, distance = 3400, bounces = 18) {
@@ -2733,7 +2758,7 @@
       // Test Nhân Vật and the inn: an open yard, no countdown.
       const isTest = this.practice;
       const next = this.makeMap();
-      this.links = next.links; this.shutWays = null;
+      this.links = next.links; this.shutWays = null; this.fenced = '';
       this.spots = next.spots || {};
       // Gate pairs: cell -> partner cell for the bots' routes, and the gates in px for everyone.
       this.gateOf = new Map();

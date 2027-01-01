@@ -12,9 +12,13 @@ const boxAt = (c, x, y) => (color, a, b, w, h) => { c.fillStyle = color; c.fillR
 
 // ---- The things of the land -----------------------------------------------------------------------------
 // They are painted by assets/art-src/chuyen-di and lie on sheets: chuyen-vat.png, and one for each long story (chuyen-bay.png).
+// The things of Hầm Ngục are on chuyen-ham.png (ham.py); each of those knows the point that stands.
 // goods(c, name, x, y, ax, ay): the picture with its point (ax, ay) at (x, y). piece(name): it alone, for patterns.
-const SHEETS = ['vat', 'bay', 'ks', 'dao'], find = name => { const all = window.SpriteSheets?.manifest.characters.chuyen; for (const k of SHEETS) { const v = all?.[k], q = v?.items[name]; if (q) return SpriteSheets.ready(v.file) ? [SpriteSheets.images[v.file], q] : null; } return null; };
-const goods = (c, name, x, y, ax = 0, ay = 0) => { const f = find(name); if (f) { const [img, q] = f; c.drawImage(img, q[0], q[1], q[2], q[3], Math.round(x - ax), Math.round(y - ay), q[2], q[3]); } };
+// run(c, name, x, y, w, h): one that repeats, laid over w x h. rise(c, name, x, y, u): the upper part u (0..1) of it, coming out of the floor at (x, y).
+const SHEETS = ['vat', 'bay', 'ks', 'dao', 'ham'], find = name => { const all = window.SpriteSheets?.manifest.characters.chuyen; for (const k of SHEETS) { const v = all?.[k], q = v?.items[name]; if (q) return SpriteSheets.ready(v.file) ? [SpriteSheets.images[v.file], q] : null; } return null; };
+const goods = (c, name, x, y, ax, ay) => { const f = find(name); if (f) { const [img, q] = f; c.drawImage(img, q[0], q[1], q[2], q[3], Math.round(x - (ax ?? q[4] ?? 0)), Math.round(y - (ay ?? q[5] ?? 0)), q[2], q[3]); } };
+const run = (c, name, x, y, w, h) => { const f = find(name); if (!f) return; const [img, q] = f; for (let v = 0; v < h; v += q[3]) for (let u = 0; u < w; u += q[2]) { const a = Math.min(q[2], w - u), b = Math.min(q[3], h - v); c.drawImage(img, q[0], q[1], a, b, Math.round(x + u), Math.round(y + v), a, b); } };
+const rise = (c, name, x, y, u) => { const f = find(name); if (!f) return; const [img, q] = f, h = Math.round(q[5] * u); if (h > 0) c.drawImage(img, q[0], q[1], q[2], h, Math.round(x - q[4]), Math.round(y - h), q[2], h); };
 const piece = name => { const f = find(name); return f ? once('vat ' + name, () => canvas(f[1][2], f[1][3], c => c.drawImage(f[0], -f[1][0], -f[1][1]))) : canvas(1, 1, () => {}); };
 const flag = (box, t) => {
   box(INK, -4, -80, 7, 82); box('#6b4a30', -3, -79, 5, 80); box('#a57c4e', -3, -79, 2, 80); for (const y of [-60, -34, -12]) box('#c2a26c', -3, y, 5, 3); box('#dda83b', -4, -84, 7, 5); box('#ffe27a', -3, -84, 3, 2);
@@ -373,5 +377,5 @@ Object.assign(P, {
     this.outlined(this.banner.text, X, Y + 19 + size * .36, this.bannerColor, size); c.restore();
   }
 });
-globalThis.HuntArt = {gate, swirl, base: old, goods, piece, flame, COLD, fire, awake, night, boxAt};
+globalThis.HuntArt = {gate, swirl, base: old, goods, run, rise, piece, flame, COLD, fire, awake, night, boxAt};
 })();

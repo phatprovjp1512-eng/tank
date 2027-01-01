@@ -226,7 +226,8 @@ const beam = (hue, half, tall) => once('den nang ' + hue + half, () => canvas(ha
   const w = half * 2 + 110, im = c.createImageData(w, tall), C = HUES[hue];
   for (let y = 0, i = 0; y < tall; y++) for (let x = 0; x < w; x++, i += 4) {
     const u = (x - half - (tall - y) * .32) / half, a = Math.abs(u); if (a >= 1) continue;
-    const down = y / tall, slat = Math.floor((u + 1) * 5) % 2 ? .75 : 1, v = Math.floor((down * .9 + .1) * (1 - a * a) * slat * 5 + grain(x >> 1, y >> 1) * .8) / 5;
+    const down = y / tall, slat = Math.floor((u + 1) * 5) % 2 ? .75 : 1, land = Math.min(1, Math.max(0, (.8 + .2 * Math.sqrt(1 - a * a) - down) / .3));   // it lands softly, in a round
+    const v = Math.floor((down * .9 + .1) * (1 - a * a) * slat * land * 5 + grain(x >> 1, y >> 1) * .8) / 5;
     im.data[i] = C[0] * 255; im.data[i + 1] = C[1] * 255; im.data[i + 2] = C[2] * 255; im.data[i + 3] = v * 44;
   }
   c.putImageData(im, 0, 0);

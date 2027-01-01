@@ -67,58 +67,10 @@ function sheetOf(name) {
 }
 
 // ---- Small pictures drawn once --------------------------------------------------------------------
-const crate = theme => once('crate ' + theme, () => canvas(56, 64, (c, box) => {
-  box('rgba(8,6,16,.42)', 8, 50, 48, 10);
-  if (theme === 'langmo') {
-    // A big clay jar.
-    const rows = [[18, 20], [16, 24], [18, 20], [12, 32], [8, 40], [6, 44], [6, 44], [6, 44], [7, 42], [9, 38], [12, 32], [15, 26]];
-    rows.forEach(([x, w], k) => { box(INK, x - 1, 10 + k * 4, w + 2, 5); });
-    rows.forEach(([x, w], k) => {
-      const y = 11 + k * 4;
-      box('#86452f', x, y, w, 4); box('#d2905e', x + 1, y, Math.round(w * .55), 4); box('#efbf8d', x + 3, y, Math.round(w * .2), 4); box('#582a2c', x + w - 4, y, 4, 4);
-    });
-    box('#582a2c', 19, 12, 18, 3);
-    for (let x = 7; x < 49; x += 6) { box('#3a4d78', x, 32, 3, 3); box('#3a4d78', x + 3, 35, 3, 3); }
-    return;
-  }
-  // A wooden crate: the lid seen from above, the front below it.
-  box(INK, 5, 6, 46, 50);
-  box('#6b4428', 6, 7, 44, 18); box('#916339', 6, 7, 44, 2);
-  for (let k = 0; k < 4; k++) { box('#b7874f', 8 + k * 11, 10, 9, 13); box('#dcb277', 8 + k * 11, 10, 9, 1); box('#7a4e2c', 8 + k * 11, 21, 9, 2); }
-  box('#45291b', 6, 25, 44, 2);
-  box('#6b4428', 6, 27, 44, 28); box('#916339', 11, 31, 34, 19);
-  for (let k = 0; k < 3; k++) box('#7a4e2c', 11, 36 + k * 6, 34, 1);
-  for (let k = 0; k < 19; k++) { box('#b7874f', 11 + Math.round(k * 1.6), 31 + k, 5, 1); box('#45291b', 11 + Math.round(k * 1.6) + 5, 31 + k, 1, 1); }
-  box('#b7874f', 6, 27, 44, 4); box('#dcb277', 6, 27, 44, 1); box('#916339', 6, 51, 44, 4); box('#45291b', 6, 54, 44, 1);
-  box('#b7874f', 6, 27, 5, 28); box('#7a4e2c', 45, 27, 5, 28);
-  for (const [x, y] of [[8, 29], [47, 29], [8, 51], [47, 51]]) { box('#e9d8b0', x, y, 1, 1); box('#45291b', x, y + 1, 1, 1); }
-}));
-const barrel = () => once('barrel', () => canvas(48, 60, (c, box) => {
-  box('rgba(8,6,16,.42)', 8, 47, 40, 9);
-  const wide = [28, 32, 34, 36, 36, 36, 36, 34, 32, 28];
-  wide.forEach((w, k) => box(INK, 23 - w / 2, 10 + k * 4, w + 2, 5));
-  wide.forEach((w, k) => {
-    const x = 24 - w / 2, y = 11 + k * 4;
-    box('#841e2d', x, y, w, 4); box('#b93636', x + 1, y, Math.round(w * .66), 4); box('#df5e45', x + 3, y, Math.round(w * .28), 4); box('#f79f70', x + 5, y, 2, 4);
-  });
-  box('#501325', 10, 11, 28, 6); box('#841e2d', 12, 12, 24, 4); box('#f79f70', 12, 12, 10, 1);
-  for (const y of [21, 41]) { box('#253149', 7, y, 34, 4); box('#88a4bf', 7, y, 20, 1); box('#5e789a', 9, y + 1, 14, 2); }
-  // A flame: this one blows up.
-  box('#ffcf5a', 21, 28, 7, 9); box('#ffcf5a', 23, 25, 3, 4); box('#ffffff', 23, 32, 3, 4); box('#f6a53c', 20, 31, 2, 5); box('#f6a53c', 27, 31, 2, 5);
-}));
-const spikes = phase => once('spikes ' + phase, () => canvas(64, 64, (c, box) => {
-  box('rgba(10,8,18,.5)', 3, 3, 58, 58); box('#2b2d3d', 5, 5, 54, 54); box('#474c5e', 5, 5, 54, 2); box('#474c5e', 5, 5, 2, 54); box('#14141f', 5, 57, 54, 2);
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
-    const x = 14 + i * 18, y = 17 + j * 17;
-    box('#0b0a14', x - 5, y - 2, 10, 6); box('#14141f', x - 4, y + 3, 8, 1);
-    const h = phase === 2 ? 17 : phase === 1 ? 5 : 0;
-    for (let k = 0; k < h; k++) {
-      const w = Math.max(1, Math.round((k + 1) / h * 7)), top = y + 2 - h + k;
-      box(INK, x - w / 2 - 1, top, w + 2, 1); box('#6a7184', x - w / 2, top, w, 1); box('#d0d8e2', x - w / 2, top, Math.max(1, w * .4), 1);
-    }
-    if (h) box(phase === 1 ? '#ff8a5a' : '#ffffff', x - 1, y + 1 - h, 1, 2);
-  }
-}));
+// What stands in the rooms lies on chuyen-ham.png (assets/art-src/chuyen-di/ham.py); HuntArt is loaded after this file.
+const thing = (c, name, x, y) => HuntArt.goods(c, 'h_' + name, x, y);
+// Which of the crates or jars stands at (x, y): the same one every time.
+const crate = (theme, p) => { const k = Math.abs(Math.round(p.x * 7 + p.y * 13) >> 4); return theme === 'langmo' ? 'hu' + k % 3 : theme === 'hangnam' ? 'thungreu' + k % 2 : 'thung' + k % 3; };
 // One shot of a monster; drawn pointing right. High-contrast Soul Knight pixel readability.
 const foeShot = (style, r) => once(style + r, () => {
   const s = 2 * r + 16, m = s / 2;
@@ -192,15 +144,6 @@ const coin = frame => once('coin' + frame, () => canvas(14, 14, (c, box) => {
   box('#dda83b', x, 2, w, 10); box('#dda83b', x - 1, 4, w + 2, 6); box('#f7d76d', x, 2, Math.max(1, w - 2), 8); box('#fff4b8', x + 1, 3, Math.max(1, w / 3), 3);
   if (w > 5) box('#af7625', x + w / 2 - 1, 4, 2, 6);
 }));
-// What the shop sells, 26 px.
-const good = id => once('good ' + id, () => canvas(32, 32, (c, box) => {
-  if (id === 'thuoc') { box(INK, 4, 12, 24, 15); box(INK, 2, 14, 28, 5); box('#474c5e', 5, 13, 22, 13); box('#98a0b2', 6, 14, 8, 9); box('#6a7184', 3, 15, 26, 3); box('#ec8d57', 7, 10, 18, 4); box('#ffcf8f', 9, 10, 6, 2); for (const [x, y] of [[11, 3], [16, 1], [21, 4]]) { box('#e8f4ff', x, y, 2, 3); box('#e8f4ff', x + 1, y + 3, 2, 3); } }
-  if (id === 'ao') { box(INK, 6, 5, 20, 23); box(INK, 3, 6, 26, 9); box('#5e789a', 7, 6, 18, 21); box('#5e789a', 4, 7, 24, 7); box('#c6dae6', 8, 7, 7, 14); box('#3e5172', 19, 8, 6, 19); box(INK, 13, 4, 6, 5); box('#f7d76d', 14, 14, 4, 4); box('#253149', 7, 21, 18, 2); }
-  if (id === 'com') { box(INK, 9, 5, 14, 4); box(INK, 6, 8, 20, 6); box(INK, 4, 13, 24, 14); box('#ffffff', 10, 6, 12, 4); box('#ffffff', 7, 9, 18, 6); box('#f0ead6', 5, 14, 22, 12); box('#d6cdb8', 21, 12, 5, 13); box('#1d3a2a', 11, 17, 10, 9); box('#2f5a3e', 12, 17, 4, 8); }
-  if (id === 'mai') { box(INK, 3, 15, 26, 13); box('#575a6e', 4, 16, 24, 11); box('#7d8192', 4, 16, 24, 7); box('#a7abb2', 4, 16, 24, 2); box('#52c2e2', 7, 19, 7, 1); box('#a1f0f7', 16, 21, 5, 1); for (let k = 0; k < 11; k++) { box(INK, 5 + k * 2, 12 - k, 5, 6); } for (let k = 0; k < 11; k++) { box(k < 3 ? '#b7874f' : '#c6dae6', 6 + k * 2, 13 - k, 3, 4); if (k > 2) box('#ffffff', 6 + k * 2, 13 - k, 3, 1); } box('#ffcf40', 28, 2, 2, 2); box('#fff4b8', 25, 0, 1, 2); }
-  if (id === 'hop') { box(INK, 4, 11, 24, 18); box('#573697', 5, 12, 22, 16); box('#7f4eba', 5, 12, 22, 12); box('#ab77d8', 5, 12, 22, 2); box(INK, 2, 6, 28, 8); box('#7f4eba', 3, 7, 26, 6); box('#ab77d8', 3, 7, 26, 2); box('#dda83b', 14, 7, 4, 21); box('#fff4b8', 14, 7, 1, 21); box(INK, 8, 1, 7, 6); box('#dda83b', 9, 2, 5, 4); box(INK, 17, 1, 7, 6); box('#dda83b', 18, 2, 5, 4); box(INK, 14, 3, 4, 4); box('#f7d76d', 15, 4, 2, 3); box('#fff4b8', 7, 16, 4, 2); box('#fff4b8', 10, 17, 2, 3); box('#fff4b8', 8, 20, 2, 2); box('#fff4b8', 8, 24, 2, 2); }
-  if (id === 'co') { box(INK, 7, 3, 5, 27); box('#b7874f', 8, 4, 3, 25); box(INK, 11, 4, 18, 15); box('#5fd35a', 12, 5, 16, 13); box('#a9f59a', 12, 5, 16, 3); box('#2f8a4a', 12, 15, 16, 3); box('#ffffff', 17, 8, 5, 5); }
-}));
 const skull = [' ### ', '#####', '# # #', '#####', ' # # '], crown = ['#  #  #', '## # ##', '#######', '#######'];
 const glyph = (c, rows, x, y, color, k = 1) => { c.fillStyle = color; rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(x + (i - row.length / 2) * k, y + (j - rows.length / 2) * k, k, k); }); };
 const ICON = {
@@ -208,7 +151,7 @@ const ICON = {
   event: (c, x, y, k) => glyph(c, [' ### ', '#   #', '  ## ', '     ', '  #  '], x, y, '#8df2ff', k),
   shop: (c, x, y, k) => glyph(c, [' ### ', '## ##', '# # #', '## ##', ' ### '], x, y, '#ffe27a', k), chest: (c, x, y, k) => glyph(c, ['#####', '# # #', '#####', '#####'], x, y, '#ffcf40', k)
 };
-Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, crate, coin, BITS, OTHER, INK, T, TAU, clamp};
+Arena.dungeonKit = {canvas, once, sheetOf, glyph, crown, coin, BITS, OTHER, INK, T, TAU, clamp};
 const COLD = {rim: '#7c1f2e', line: '#ff6a4a', fill: '255, 74, 58'};
 const BOSS_SCALE = 1.62;
 
@@ -249,7 +192,7 @@ Object.assign(Arena.prototype, {
     if (Math.abs(this.dgTime - s.time) > .12) this.dgTime = s.time;
     const phase = Dungeon.spikePhase(this.dgTime, this.s?.dg?.beat);
     this.roomFloors(s, t, inView);
-    for (const [x, y] of s.plan.spikes) if (inView(x * T + 32, y * T + 32, 40)) c.drawImage(spikes(phase), x * T, y * T);
+    for (const [x, y] of s.plan.spikes) if (inView(x * T + 32, y * T + 32, 40)) thing(c, 'chong' + phase, x * T, y * T);
     if (dg.stairs) this.dungeonStairs(dg.stairs, t);
     for (const m of s.marks) if (inView(m.x, m.y, 620)) this.dungeonMark(m, s, t);
     if (this.bossRings?.length) {
@@ -277,9 +220,7 @@ Object.assign(Arena.prototype, {
     const g = c.createRadialGradient(x, y, 20, x, y, 120 + 8 * Math.sin(t * 3));
     g.addColorStop(0, 'rgba(120, 220, 255, .34)'); g.addColorStop(1, 'rgba(120, 220, 255, 0)');
     c.fillStyle = g; c.beginPath(); c.arc(x, y, 130, 0, TAU); c.fill();
-    box(INK, -50, -40, 100, 80); box('#7d8192', -48, -38, 96, 76); box('#d6d9d8', -48, -38, 96, 2); box('#575a6e', -44, -34, 88, 68);
-    for (let k = 0; k < 6; k++) { const v = 1 - k / 6; box(`rgb(${20 + 96 * v | 0}, ${24 + 104 * v | 0}, ${44 + 112 * v | 0})`, -40, 22 - k * 9, 80, 9); box(`rgba(230, 246, 255, ${.75 * v})`, -40, 22 - k * 9, 80, 1); }
-    box('#0b0a14', -40, -32, 80, 6);
+    thing(c, 'thang', x, y);
     if (st.p > 0) { c.strokeStyle = INK; c.lineWidth = 8; c.beginPath(); c.arc(x, y, 66, 0, TAU); c.stroke(); c.strokeStyle = '#8df2ff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 66, -Math.PI / 2, -Math.PI / 2 + TAU * st.p); c.stroke(); }
     this.outlined('XUỐNG TẦNG', x, y - 52 + Math.sin(t * 4) * 2, '#c9f7ff', 13);
   },
@@ -354,9 +295,9 @@ Object.assign(Arena.prototype, {
         if (!this.reduced) { c.fillStyle = 'rgba(255, 240, 210, .45)'; c.fillRect(-2, y - 34, 4, 24); }
         const f = s.dg.floor;
         c.translate(0, y);
-        if (f === 3) { c.rotate(t * 9); c.drawImage(crate('langmo'), -14, -16, 28, 32); }
+        if (f === 3) { c.rotate(t * 9); c.scale(.6, .6); thing(c, 'hu0', 0, 23); }
         else if (f === 2) c.drawImage(once('icicle', () => canvas(22, 40, (g, box) => { for (let q = 0; q < 36; q++) { const w = Math.max(1, Math.round((36 - q) * .5)); box(INK, 11 - w / 2 - 1, 2 + q, w + 2, 2); } for (let q = 0; q < 34; q++) { const w = Math.max(1, Math.round((34 - q) * .48)); box('#2784b7', 11 - w / 2, 3 + q, w, 1); box('#a1f0f7', 11 - w / 2, 3 + q, Math.ceil(w * .5), 1); } })), -11, -38);
-        else c.drawImage(crate('hamda'), -14, -20, 28, 32);
+        else { c.scale(.6, .6); thing(c, 'thung0', 0, 23); }
       }
     } else if (m.k === 'cone') {
       const sector = r => { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, m.a - m.w, m.a + m.w); c.closePath(); };
@@ -404,10 +345,10 @@ Object.assign(Arena.prototype, {
     this.roomThings(s, t, inView, list);
     plan.props.forEach((p, k) => {
       if (dg.gone[k] === '1' || !inView(p.x + 20, p.y + 20, 60)) return;
-      const art = p.k === 'barrel' ? barrel() : crate(theme), off = this.propOff?.(p, s);   // things on the deck of a ship come with it
+      const art = p.k === 'barrel' ? 'no' : crate(theme, p), off = this.propOff?.(p, s);   // things on the deck of a ship come with it
       if (off === null) return;
       const [ox, oy] = off || [0, 0];
-      list.push([p.y + p.h + oy, () => this.ctx.drawImage(art, Math.round(p.x + ox + p.w / 2 - art.width / 2), Math.round(p.y + oy + p.h - art.height + 7))]);
+      list.push([p.y + p.h + oy, () => thing(this.ctx, art, p.x + ox + p.w / 2, p.y + oy + p.h - 1)]);
     });
     plan.doors.forEach((d, k) => {
       if (d.bare) return;   // no gate at all: a thing in the way that the picture of the place shows itself
@@ -444,35 +385,31 @@ Object.assign(Arena.prototype, {
     for (const o of s.loot) if (inView(o.x, o.y, 20)) this.dungeonLoot(o, t);
   },
   dungeonGate(d, k, list, shut, t) {
-    const c = this.ctx, H = 40, box = (color, x, y, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-    const bar = (x, y, h) => { box(INK, x - 1, y - h - 1, 8, h + 2); box('#6a7184', x, y - h, 6, h); box('#d0d8e2', x, y - h, 2, h); box('#2b2d3d', x + 4, y - h, 2, h); if (h > 12) { box(INK, x, y - h - 5, 6, 5); box('#98a0b2', x + 1, y - h - 4, 4, 4); box('#ffffff', x + 1, y - h - 4, 1, 3); } };
+    const c = this.ctx, H = 46, {run, rise} = HuntArt;
     if (d.w > d.h) {
       list.push([d.y + d.h, () => {
-        box('#14141f', d.x - 6, d.y + 3, d.w + 12, 10); box('#2b2d3d', d.x - 6, d.y + 3, d.w + 12, 2);
-        for (let x = d.x + 1; x < d.x + d.w - 6; x += 15) { box('#0b0a14', x - 1, d.y + 6, 8, 5); if (k > .04) bar(x, d.y + 11, H * k); }
-        if (k > .5) for (const y of [14, 28]) { box(INK, d.x - 2, d.y + 11 - H * k + y - 1, d.w + 4, 6); box('#474c5e', d.x - 2, d.y + 11 - H * k + y, d.w + 4, 4); box('#98a0b2', d.x - 2, d.y + 11 - H * k + y, d.w + 4, 1); }
-        if (shut && k > .9) { box(INK, d.x + d.w / 2 - 9, d.y - 17, 18, 18); box('#dda83b', d.x + d.w / 2 - 8, d.y - 16, 16, 16); box('#fff4b8', d.x + d.w / 2 - 8, d.y - 16, 16, 2); box(INK, d.x + d.w / 2 - 2, d.y - 11, 4, 7); }
+        run(c, 'h_ranh', d.x - 6, d.y + 3, d.w + 12, 10);
+        if (k > .04) for (let x = d.x + 4; x < d.x + d.w - 3; x += 15) rise(c, 'h_song', x, d.y + 11, k);
+        if (k > .5) for (const y of [14, 30]) run(c, 'h_ngang', d.x - 2, d.y + 11 - H * k + y, d.w + 4, 6);
+        if (shut && k > .9) thing(c, 'khoa', d.x + d.w / 2, d.y - 7);
       }]);
       return;
     }
     // In a side wall the bars stand one behind the other.
-    list.push([d.y - 6, () => { box('#14141f', d.x + 3, d.y - 6, 10, d.h + 12); box('#2b2d3d', d.x + 3, d.y - 6, 2, d.h + 12); }]);
+    list.push([d.y - 6, () => run(c, 'h_ranhdoc', d.x + 3, d.y - 6, 10, d.h + 12)]);
     for (let y = d.y + 6; y < d.y + d.h + 6; y += 19) list.push([y, () => {
-      box('#0b0a14', d.x + 4, y - 3, 8, 5);
-      if (k > .04) { bar(d.x + 5, y, H * k); if (k > .5 && y + 19 < d.y + d.h + 6) for (const q of [12, 26]) { box(INK, d.x + 6, y - H * k + q, 5, 20); box('#474c5e', d.x + 7, y - H * k + q, 3, 20); } }
+      if (k <= .04) return;
+      rise(c, 'h_song', d.x + 8, y, k);
+      if (k > .5 && y + 19 < d.y + d.h + 6) for (const q of [14, 30]) run(c, 'h_doc', d.x + 6, y - H * k + q, 5, 19);
     }]);
   },
   dungeonGood(g, dg, t) {
     const c = this.ctx, x = Math.round(g.x), y = Math.round(g.y), box = (color, a, b, w, h) => { c.fillStyle = color; c.fillRect(x + a, y + b, w, h); };
-    box('rgba(8,6,16,.4)', -26, 10, 56, 9);
-    box(INK, -27, -9, 54, 25); box('#841e2d', -26, -8, 52, 12); box('#b93636', -26, -8, 52, 9); box('#f7d76d', -26, 0, 52, 2);
-    for (let q = 0; q < 6; q++) box(q % 2 ? '#841e2d' : '#df5e45', -26 + q * 9, 2, 8, 5);
-    box('#6b4428', -24, 7, 48, 8); box('#916339', -24, 7, 48, 2); box('#45291b', -24, 13, 48, 2);
+    thing(c, 'quay', x, y);
     const item = Dungeon.GOODS[g.id], rich = dg.coins >= g.price;
     if (g.sold) { this.outlined('ĐÃ BÁN', x, y - 14, '#8d88a6', 10); return; }
     if (g.wait) { this.outlined('CẢM ƠN!', x, y - 14, '#a9f59a', 10); return; }
-    const bob = Math.round(Math.sin(t * 3 + g.x) * 2);
-    c.drawImage(good(g.id), x - 16, y - 36 + bob);
+    thing(c, g.id, x, y - 4 - Math.round(1 + Math.sin(t * 3 + g.x)));
     const me = this.s.players[this.me], close = me?.alive && Math.hypot(me.x - g.x, me.y - g.y) < 86;
     if (close) this.outlined(rich ? item.text : item.text + ' · thiếu ' + (g.price - dg.coins) + ' xu', x, y - 59, rich ? '#c9f7ff' : '#ff9a8a', 11);
     this.outlined(item.name, x, y - 44, close ? '#ffe27a' : '#f6eccb', 11);

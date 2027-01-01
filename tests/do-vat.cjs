@@ -77,6 +77,14 @@ if (wanted('ham')) for (let n = 0; n < 12; n++) {
     const [x, y, w, h] = Dungeon.feet({k: s.chests.includes(q) ? 'ruongxu' : Dungeon.GOODS[q.id].event ? q.id : 'quay'})[0], box = {x: q.x + x, y: q.y + y, w, h};
     const ways = [[q.x, box.y + h + R + 2], [q.x, box.y - R - 2], [box.x - R - 2, box.y + h / 2], [box.x + w + R + 2, box.y + h / 2]].filter(([a, b]) => !s.walls.some(o => near({x: a, y: b}, o) < R));
     assert(ways.length, where + ': one can stand beside ' + (q.id || 'the chest'));
+    // And the computer finds the way there: following `waypoint` from all round it ends up leaning on the thing.
+    const r = d.rooms.find(r => q.x > r.x0 * T && q.x < (r.x1 + 1) * T && q.y > r.y0 * T && q.y < (r.y1 + 1) * T);
+    for (const [u, v] of [[.5, .85], [.5, .15], [.15, .5], [.85, .5], [.2, .8]]) {
+      const p = {x: (r.x0 + (r.x1 + 1 - r.x0) * u) * T, y: (r.y0 + (r.y1 + 1 - r.y0) * v) * T}; Engine.kit.separateFromWalls(p, s.walls);
+      let t = 0;
+      for (; t < 400 && near(p, box) > R + 6; t++) { const o = Engine.kit.waypoint(e, p, q), a = Math.atan2(o.y - p.y, o.x - p.x), g = Math.min(6, Math.hypot(o.x - p.x, o.y - p.y)); p.x += Math.cos(a) * g; p.y += Math.sin(a) * g; Engine.kit.separateFromWalls(p, s.walls); }
+      assert(t < 400, where + ': the way to ' + (q.id || 'the chest') + ' stops ' + Math.round(near(p, box)) + ' px short of it');
+    }
   }
   const chest = s.chests.find(c => c.k !== 'gia'), walls = s.walls.length;
   if (chest) { const k = s.chests.indexOf(chest); s.chests.splice(k, 1); e.step(1 / 30, []); look(s, where + ' (a chest gone)', deep); assert.equal(s.walls.length, walls, 'a thing that has gone leaves its place in the list'); s.chests.splice(k, 0, chest); e.step(1 / 30, []); look(s, where + ' (and back)', deep); }

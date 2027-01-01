@@ -228,45 +228,36 @@ Object.assign(Arena.prototype, {
   // ---- Event rooms: the thing you touch, not a stall --------------------------------------------------
   dungeonStand(g, dg, t) {
     const c = this.ctx, x = Math.round(g.x), y = Math.round(g.y), item = Dungeon.GOODS[g.id], box = (color, a, b, w, h) => { c.fillStyle = color; c.fillRect(x + a, y + b, w, h); };
-    const stone = (a, b, w, h) => { box(INK, a - 1, b - 1, w + 2, h + 2); box('#575a6e', a, b, w, h); box('#7d8192', a, b, w - 3, h - 4); box('#a7abb2', a, b, w - 4, 2); };
-    const bob = Math.round(Math.sin(t * 2.4 + g.x) * 2);
+    const bob = Math.round(Math.sin(t * 2.4 + g.x) * 2), put = (name, a = 0, b = 0) => HuntArt.goods(c, 'h_' + name, x + a, y + b);   // painted by assets/art-src/chuyen-di/ham.py
     let top = -64;
-    box('rgba(8,6,16,.4)', -36, 8, 76, 11);
     if (item.event === 'suoi') {
       if (g.id === 'uong') {   // a basin in the rock, water running in
-        stone(-36, -12, 72, 26); box('#184b7d', -30, -14, 60, 13); box('#2784b7', -28, -13, 56, 9); box('#a1f0f7', -20 + bob * 3, -11, 18, 2); box('#eeffff', 6 - bob * 2, -8, 10, 2);
-        stone(-9, -48, 18, 24); box('#0b0a14', -4, -36, 8, 6);
-        if (!g.sold) for (let k = 0; k < 6; k++) box(k % 2 ? '#a1f0f7' : '#52c2e2', -2 + (k + Math.floor(t * 12)) % 2, -30 + k * 3, 4, 3);
+        put('bon'); if (!g.sold) { for (let k = 0; k < 7; k++) box(k % 2 ? '#dcf6f4' : '#7fd8ea', -2 + (k + Math.floor(t * 12)) % 2, -30 + k * 3, 4, 3); box('#dcf6f4', -6 - bob, -10, 12 + bob * 2, 1); }
+        box('#a8ecf4', -22 + bob * 2, -12, 12, 1); box('#a8ecf4', 10 - bob * 2, -8, 10, 1);
       } else {   // gourds hung on a pole
-        box(INK, -31, -40, 62, 7); box('#916339', -30, -39, 60, 5); box('#dcb277', -30, -39, 60, 1); for (const a of [-27, 23]) { box(INK, a - 1, -34, 7, 46); box('#6b4428', a, -34, 5, 45); }
-        for (const a of [-14, 2, 16]) if (!g.sold) { box('#ab7a4a', a - 1, -34, 2, 6 + bob); box(INK, a - 7, -26 + bob, 14, 22); box('#d6882f', a - 6, -25 + bob, 12, 20); box('#f6b85c', a - 5, -23 + bob, 4, 14); box(INK, a - 4, -30 + bob, 8, 7); box('#d6882f', a - 3, -29 + bob, 6, 6); }
+        put('gia'); for (const a of [-14, 2, 16]) if (!g.sold) put('bau', a + Math.round(Math.sin(t * 1.7 + a)), -35);
       }
       top = -58;
-    } else if (item.event === 'mau') {
-      const open = g.sold ? 8 : 0;   // a great stone hand, palm up
-      stone(-20, -4, 40, 18); box(INK, -25, -31, 50, 30); box('#7d8192', -24, -30, 48, 28); box('#a7abb2', -24, -30, 44, 4); box('#575a6e', 10, -26, 14, 24);
-      for (let k = 0; k < 4; k++) { const h = [22, 28, 27, 20][k] - open, a = -24 + k * 12; box(INK, a - 1, -31 - h, 12, h + 2); box('#7d8192', a, -30 - h, 10, h); box('#a7abb2', a, -30 - h, 4, h); box('#575a6e', a + 2, -30 - h * .5, 7, 1); }
-      box(INK, 23, -26, 15, 12); box('#7d8192', 24, -25, 13, 10);
-      if (!g.sold) { box('#93263a', -9, -20 + bob, 18, 14); box('#df5e45', -7, -18 + bob, 14, 9); box('#ffb0a0', -5, -17 + bob, 4, 3); const u = t * 1.4 % 1; box('#df5e45', -4 + (g.x % 7), -8 + u * 18, 3, 5); }
+    } else if (item.event === 'mau') {   // a great stone hand, palm up; closed on what it got
+      put(g.sold ? 'tay1' : 'tay0');
+      if (!g.sold) put('ngoc', -2, -18 + bob);
       top = -76;
     } else if (item.event === 'the') {
-      const [glow, dark, rune] = {cuong: ['#ff6a4a', '#5a1c22', ['#   #', ' # # ', '  #  ', ' # # ', '#   #']], dong: ['#d08cff', '#3a1f55', ['# # #', '# # #', '     ', '# # #', '# # #']], yen: ['#8dffb0', '#1c4a38', ['  #  ', ' ### ', '#####', ' ### ', '  #  ']]}[g.id];
-      stone(-26, 0, 52, 14); box(INK, -19, -56, 38, 58); box('#36374b', -18, -55, 36, 56); box('#575a6e', -18, -55, 30, 54); box('#7d8192', -16, -57, 28, 3);
-      box(dark, -13, -46, 26, 34); c.globalAlpha = g.sold ? .3 : .7 + .3 * Math.sin(t * 4 + g.x); glyph(c, rune, x, y - 29, glow, 4); c.globalAlpha = 1;
-      for (const [a, b] of [[-17, -8], [8, -12], [-10, -3]]) box('#6c9c55', a, b, 7, 3);
-      top = -70;
+      const [glow, rune] = {cuong: ['#ff6a4a', ['#   #', ' # # ', '  #  ', ' # # ', '#   #']], dong: ['#d08cff', ['# # #', '# # #', '     ', '# # #', '# # #']], yen: ['#8dffb0', ['  #  ', ' ### ', '#####', ' ### ', '  #  ']]}[g.id];
+      put('the'); const on = g.sold ? .3 : .7 + .3 * Math.sin(t * 4 + g.x);
+      c.globalAlpha = on * .28; for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) glyph(c, rune, x + a, y - 29 + b, glow, 4);   // it lights the stone round it
+      c.globalAlpha = on; glyph(c, rune, x, y - 29, glow, 4); c.globalAlpha = 1;
+      top = -74;
     } else if (item.event === 'tu') {
       // The cage, with whoever is in it.
-      box(INK, -44, -4, 88, 22); box('#474c5e', -43, -3, 86, 20); box('#6a7184', -43, -3, 86, 3);
+      put('cui0');
       const free = dg.saved && g.sold;
       if (dg.folk) this.drawFolk(dg.folk, x, y + (free ? 34 : 4), t, free ? 'vui' : 'so');
       if (!free) {
-        for (let k = 0; k < 7; k++) { const a = -40 + k * 12; box(INK, a - 1, -70, 7, 80); box('#6a7184', a, -70, 5, 80); box('#d0d8e2', a, -70, 2, 80); }
-        box(INK, -45, -76, 90, 10); box('#474c5e', -44, -75, 88, 8); box('#98a0b2', -44, -75, 88, 2);
-        box(INK, -10, -34, 20, 20); box('#dda83b', -9, -33, 18, 18); box('#fff4b8', -9, -33, 18, 2); box(INK, -2, -27, 4, 8);
-        if (!g.sold) this.outlined(['CỨU TÔI VỚI!', 'CÓ AI KHÔNG?', 'NGOÀI NÀY!'][Math.floor(t / 2.2) % 3], x, y - 96 + bob, '#ffe0a0', 11);
+        put('cui1');
+        if (!g.sold) this.outlined(['CỨU TÔI VỚI!', 'CÓ AI KHÔNG?', 'NGOÀI NÀY!'][Math.floor(t / 2.2) % 3], x, y - 98 + bob, '#ffe0a0', 11);
       }
-      top = -84;
+      top = -86;
     }
     if (g.sold) return;
     const me = this.s.players[this.me], close = me?.alive && Math.hypot(me.x - g.x, me.y - g.y) < 92, used = g.id === 'tay' && this.traded === dg.run * 10 + dg.floor;

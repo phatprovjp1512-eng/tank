@@ -42,6 +42,7 @@ import foes  # noqa: E402
 import ghe  # noqa: E402
 import gates  # noqa: E402
 import giat_anh  # noqa: E402
+import ham  # noqa: E402
 import ks  # noqa: E402
 import leaders  # noqa: E402
 import noi_anh  # noqa: E402
@@ -144,9 +145,9 @@ def main():
     args = sys.argv[1:]
     look = args[args.index('--look') + 1] if '--look' in args else ''
     manifest = os.path.join(OUT, 'manifest.json')
-    want = [a for a in args if a in SHEETS or a in ATLAS or a in COLUMN or a in ('tay', 'quan')] or [*SHEETS, *ATLAS, *COLUMN, 'tay', 'quan']
+    want = [a for a in args if a in SHEETS or a in ATLAS or a in COLUMN or a in ('tay', 'quan', 'ham')] or [*SHEETS, *ATLAS, *COLUMN, 'tay', 'quan', 'ham']
     parts, columns = [a for a in ATLAS if a in want], {} if look else {a: COLUMN[a] for a in COLUMN if a in want}
-    hands, hall = 'tay' in want, 'quan' in want
+    hands, hall, deep = 'tay' in want, 'quan' in want, 'ham' in want
     want = [a for a in want if a in SHEETS]
     entry = {}
     with ProcessPoolExecutor() as pool:
@@ -157,6 +158,7 @@ def main():
         columns = {a: list(pool.map(exhibit, names)) for a, names in columns.items()}
         hands = hands and dict(zip(tay_anh.NAMES, pool.map(tay_anh.cut, tay_anh.NAMES)))
         inn = hall and [dict(zip(names, pool.map(f, names))) for f, names in ((quan.picture, list(quan.THINGS)), (quan_san.small, list(quan_san.SMALL)))] + [pool.submit(quan_san.hall).result()]
+        deep = deep and dict(zip(ham.THINGS, pool.map(ham.picture, list(ham.THINGS))))
     for key in want:
         w, h, ax, ay, k, _, kinds, poses, names = SHEETS[key]
         sheet = Image.new('RGBA', (w * len(poses), h * len(kinds)))
@@ -185,6 +187,17 @@ def main():
             flat.save(os.path.join(OUT, file), optimize=True, transparency=clear)
             entry[part] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'items': at}
             print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
+    if deep:                                     # the things of Hầm Ngục: x, y, w, h and the point that stands
+        sheet, at = pack({k: q[0] for k, q in deep.items()})
+        if look:
+            big = Image.new('RGBA', sheet.size, '#4a5378')
+            big.alpha_composite(sheet)
+            big.convert('RGB').save(os.path.join(look, 'chuyen_ham.png'))
+        else:
+            flat, clear = slim(sheet)
+            flat.save(os.path.join(OUT, 'chuyen-ham.png'), optimize=True, transparency=clear)
+            entry['ham'] = {'file': 'chuyen-ham.png', 'w': sheet.width, 'h': sheet.height, 'items': {k: [*at[k], round(deep[k][1]), round(deep[k][2])] for k in at}}
+            print('chuyen-ham.png', sheet.size, os.path.getsize(os.path.join(OUT, 'chuyen-ham.png')) // 1024, 'KB')
     book = {}
     for a, shown in columns.items():             # what one holds up to the light (saga.js), and what jumps: one column, each picture with its own few colours
         bands = {(COLUMN[a][r], i): q for r, (_, some) in enumerate(shown) for i, q in enumerate(some)}

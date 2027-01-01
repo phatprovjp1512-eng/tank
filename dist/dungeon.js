@@ -1026,7 +1026,7 @@
     // ---- Every tick of play, after the engine moved heroes and shots
     step(dt, inputs) {
       const s = this.s, dg = s.dg, e = this.e;
-      if (settle(s)) { this.blocked = null; this.solidKey = ''; Engine.kit.fence(e); }
+      settle(s); if (Engine.kit.fence(e)) { this.blocked = null; this.solidKey = ''; }
       this.dt = dt; this.clock += dt; dg.total = this.total += dt;
       if (dg.intro && (dg.intro.t -= dt) <= 0) dg.intro = null;
       if (dg.hint && (dg.hint.t -= dt) <= 0) dg.hint = null;
