@@ -818,7 +818,7 @@
       spots.push(best || {x: clamp(z.nextX + Math.cos(a0) * 500, 200, e.worldW - 200), y: clamp(z.nextY + Math.sin(a0) * 500, 200, e.worldH - 200)});
     }
     const [wreck, camp, pole] = spots; ['xac', 'trai', 'cotloa'].forEach((k, n) => t.v.things.push({k, x: Math.round(spots[n].x), y: Math.round(spots[n].y), t: 0, big: 1}));
-    t.also((function* () { for (;;) { for (const q of t.v.things) q.t += t.dt; yield; } })());
+    t.also((function* () { for (;;) { for (const q of t.v.things) q.t += t.dt; if (Dungeon.settle(s)) Engine.kit.fence(e); yield; } })());   // what stands is walked round (Dungeon.settle)
 
     // The eyes stay shut until there is a plane to be in: nobody sees a yard where one waits for a match to begin.
     yield* t.until(() => me.air === 'plane' || s.phase === 'play' && !me.away);

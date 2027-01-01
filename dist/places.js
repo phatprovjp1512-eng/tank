@@ -51,6 +51,9 @@
     }
     // Something you walk round. look: 'b' a rock drawn by scenery.js, 'h' drawn by trek-art.js.
     block(x, y, w = 1, h = 1, look = 'b', pad = 5) { this.blocks.push({x, y, w, h, look, pad}); this.hold(x, y, 1); if (w > 1) this.hold(x + w - 1, y, 1); }
+    // Something whose foot on the ground is known in px ({x, y, w, h} on the board): a stool, a lamp post, a trunk under a wide crown.
+    // cells: the squares it is counted to ([x, y, w, h]), or none for what is smaller than one.
+    stand(rect, cells = [0, 0, 0, 0]) { const [x, y, w, h] = cells; this.blocks.push({x, y, w, h, look: 'h', pad: 0, rect}); }
     rocks(count, over = '.') {
       for (let k = 0, tries = 0; k < count && tries < 2000; tries++) {
         const x = 2 + rand(COLS - 4), y = 2 + rand(ROWS - 4), w = 1 + rand(2); let ok = true;
@@ -97,7 +100,7 @@
       }
       const walls = kit.wallsFromGrid(COLS, ROWS, g.h, g.v), h = g.h.slice(), v = g.v.slice();
       const fence = (x, y) => { h[y * COLS + x] = h[(y + 1) * COLS + x] = 1; v[y * (COLS + 1) + x] = v[y * (COLS + 1) + x + 1] = 1; };
-      for (const b of this.blocks) { walls.push({x: b.x * T + b.pad, y: b.y * T + b.pad, w: b.w * T - b.pad * 2, h: b.h * T - b.pad * 2, k: b.look}); for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) fence(b.x + x, b.y + y); }
+      for (const b of this.blocks) { walls.push(b.rect ? {x: b.rect.x, y: b.rect.y, w: b.rect.w, h: b.rect.h, k: b.look} : {x: b.x * T + b.pad, y: b.y * T + b.pad, w: b.w * T - b.pad * 2, h: b.h * T - b.pad * 2, k: b.look}); for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) fence(b.x + x, b.y + y); }
       for (const p of this.props) fence(Math.floor((p.x + p.w / 2) / T), Math.floor((p.y + p.h / 2) / T));
       const base = walls.length;
       for (const d of this.doors) walls.push({x: d.x, y: d.y, w: d.w, h: d.h, k: 'd'});
@@ -265,7 +268,7 @@
       b.room('Bến Chợ', 'start', 8, 12, 5, 4).room('Bãi Phơi Lưới', 'glade', 30, 14, 5, 4).room('Dốc Gió', 'glade', 29, 33, 6, 5).room('Xóm Chài', 'glade', 50, 33, 6, 4).room('Eo Hải Âu', 'glade', 58, 14, 5, 4).room('Bãi Sò', 'glade', 75, 18, 5, 4).room('Mũi Gió', 'lair', 85, 33, 7, 6);
       b.point('ba', 10, 11).point('bep0', 31, 12).point('bep1', 48, 35).point('bep2', 73, 15).point('den', 87, 31).point('ong', 85, 34).point('san', 84, 35).point('doc', 30, 30).point('eo', 59, 15).point('so', 76, 22).point('luoi0', 27, 10).point('luoi1', 46, 31).point('luoi2', 61, 11);
       b.block(31, 11, 1, 1, 'h', 12); b.block(48, 34, 1, 1, 'h', 12); b.block(73, 14, 1, 1, 'h', 12);   // the braziers
-      b.block(86, 29, 3, 2, 'h', 4); b.block(26, 9, 3, 1, 'h', 10); b.block(45, 30, 3, 1, 'h', 10); b.block(60, 10, 3, 1, 'h', 10); b.block(4, 8, 3, 2, 'h', 6); b.block(54, 29, 3, 2, 'h', 6); b.block(43, 40, 3, 1, 'h', 8);
+      b.hold(87, 30, 2); b.block(26, 9, 3, 1, 'h', 10); b.block(45, 30, 3, 1, 'h', 10); b.block(60, 10, 3, 1, 'h', 10); b.block(4, 8, 3, 2, 'h', 6); b.block(54, 29, 3, 2, 'h', 6); b.block(43, 40, 3, 1, 'h', 8);
       for (const [x, y] of [[14, 9], [15, 9], [52, 35], [53, 35], [70, 13], [89, 36], [82, 30]]) b.prop('crate', x, y);
       for (const [x, y] of [[33, 32], [56, 16], [77, 16]]) b.prop('barrel', x, y);
       b.bushes(16); b.rocks(10);

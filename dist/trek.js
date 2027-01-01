@@ -27,6 +27,21 @@
 
   for (const k of Object.keys(MOBS)) if (!Dungeon.KINDS.includes(k)) Dungeon.KINDS.push(k);   // their numbers on the wire
 
+  // ---- What one walks round -----------------------------------------------------------------------
+  // The things a story puts on the ground (d.thing) have a picture and no weight: here is the foot of each that
+  // stands, in px from its point: x, y, w, h (dungeon.js makes walls of them). What lies flat, hangs, is picked up
+  // or swims is not in the list. Measured with do-vat.cjs of skill tank-rush-props.
+  const STANDS = Object.assign(Dungeon.STANDS, {
+    hu: [-20, -10, 40, 22], phao: [-27, -14, 54, 34], gio: [-22, -16, 44, 22], keng: [-33, -10, 66, 14], guong: [-60, -16, 120, 30],
+    go: q => q.n > 0 ? [-36, -18, 72, 20] : null, cay: q => q.cut ? null : [[-46, -40, 58, 62], [-22, 18, 60, 88]],
+    so: [-39, -26, 78, 32], vang: [-37, -24, 74, 34], lo: [-44, -12, 88, 26],
+    lancan: [[-230, -98, 460, 10], [-230, 88, 460, 10]], gieng: [-94, -66, 122, 44], cayda: [-132, -66, 216, 46], mieu: [-102, -62, 136, 34], thuyenup: [-104, -62, 208, 40], banda: [-35, -10, 70, 34],
+    bepthan: [-28, -56, 56, 34], den: [-60, -84, 122, 50], chuong: [-155, -62, 244, 42], dongrom: [-92, -66, 136, 46], traunam: [-114, -80, 158, 58],
+    bantiep: [-62, -72, 122, 44], khaykhan: [-28, -24, 58, 34], vali: [-92, -30, 184, 44], tuao: [-46, -46, 92, 44], tulanh: [-25, -40, 44, 36], giogiat: [-27, -34, 54, 32], xeday: [-36, -32, 72, 34],
+    kienhang: [-36, -38, 72, 40], mayghi: [-65, -50, 130, 56], micro: [-65, -50, 130, 58], cotloa: [-14, -12, 28, 18], thap: [-122, -86, 243, 66],
+    xac: [-150, -62, 300, 64], trai: [-100, -46, 208, 52], thungvk: [-42, -24, 78, 28]
+  });
+
   // ---- Brains --------------------------------------------------------------------------------------
   const {target, far, sees} = Mob.prototype;
   Object.assign(Mob.prototype, {
@@ -380,7 +395,10 @@
       const b = this.s.bullets;
       for (const w of this.wards) {
         w.hurt = Math.max(0, w.hurt - dt);
-        if (w.hard) for (const h of this.heroes) if (h.alive && !h.air && !h.hop) { const g = gap(h, w); if (g < w.r + 10) this.push(h, Math.atan2(h.y - w.y, h.x - w.x) || 0.1, w.r + 10 - g); }
+        if (w.hard) for (const h of this.heroes) if (h.alive && !h.air && !h.hop) {
+          if (w.hull) { this.aside(h, w, dt); continue; }
+          const g = gap(h, w); if (g < w.r + 10) this.push(h, Math.atan2(h.y - w.y, h.x - w.x) || 0.1, w.r + 10 - g);
+        }
         if (!w.alive) continue;
         for (let k = b.length - 1; k >= 0; k--) if (b[k].foe && edge(w, b[k].x, b[k].y) < 4) { this.dent(w, b[k].dmg); b.splice(k, 1); }
         for (const m of this.mobs) {
@@ -391,6 +409,13 @@
           if (!w.wide && !m.def.big) { const a = Math.atan2(m.p.y - w.y, m.p.x - w.x), k = (need - g) * Math.min(1, dt * 12); m.p.x += Math.cos(a) * k; m.p.y += Math.sin(a) * k; }
         }
       }
+    }
+
+    // A thing that moves and is longer than it is wide (hull: px from its point): out of it by the nearest side. One who walks by machine is helped along to the corner.
+    aside(h, w, dt) {
+      const [x, y, W, H] = w.hull, l = h.x - (w.x + x - HERO), r = w.x + x + W + HERO - h.x, u = h.y - (w.y + y - HERO), b = w.y + y + H + HERO - h.y; if (l <= 0 || r <= 0 || u <= 0 || b <= 0) return;
+      const m = Math.min(l, r, u, b), flat = m === u || m === b; this.push(h, m === l ? Math.PI : m === r ? 0 : m === u ? -Math.PI / 2 : Math.PI / 2, m);
+      if (h.bot) this.push(h, flat ? l < r ? Math.PI : 0 : u < b ? -Math.PI / 2 : Math.PI / 2, 130 * dt);
     }
 
     // ---- Waves: a ring on the ground, then somebody stands in it
@@ -621,7 +646,7 @@
       const b = this.cells();
       if (this.pieceOf !== b) {
         this.pieceOf = b; const l = this.pieces = new Int16Array(b.length); let n = 0;
-        for (let i = 0; i < b.length; i++) if (!b[i] && !l[i]) { l[i] = ++n; const f = [i]; for (const c of f) for (const d of [1, -1, COLS, -COLS]) if (!b[c + d] && !l[c + d]) { l[c + d] = n; f.push(c + d); } }
+        for (let i = 0; i < b.length; i++) if (!b[i] && !l[i]) { l[i] = ++n; const f = [i]; for (const c of f) for (const d of [1, -1, COLS, -COLS]) if (!b[c + d] && !l[c + d] && this.joins(c, d)) { l[c + d] = n; f.push(c + d); } }
       }
       return this.pieces[Math.floor(q.x / T) + Math.floor(q.y / T) * COLS] || 0;
     }
@@ -680,5 +705,5 @@
     }
   }
   Trek.SIT = 0.4;
-  globalThis.Trek = Trek;
+  globalThis.Trek = Object.assign(Trek, {STANDS});
 })();

@@ -317,11 +317,65 @@
     });
     if (fresh) {
       set(plan.doors, plan.base, () => false);
-      set(plan.props, plan.base + plan.doors.length, () => false);
+      set(plan.props, plan.base + plan.doors.length, () => false); globalThis.Explore?.stand(s, true);
       Engine.kit.indexWalls(s.walls, s.worldW, s.worldH);
     }
     set(plan.doors, plan.base, k => dg.shut[k] !== '1');
     set(plan.props, plan.base + plan.doors.length, k => dg.gone[k] === '1');
+    settle(s); globalThis.Explore?.stand(s);   // and the furniture of a house (explore.js): only what is there now
+  }
+
+  // ---- What stands in a room is walked round -----------------------------------------------------
+  // Candlesticks, braziers, mushrooms round the event, the treasure and the trial: [kind, x, y] from the middle of the
+  // room (room-art.js draws them). Worked out from the plan alone, so host and guests have the same.
+  const DRESS = {
+    suoi: [['nam', -216, -34], ['nam', 206, 66], ['nam', -150, 78], ['dalan', 226, -30]],
+    mau: [-2.75, -2.1, -1.05, -.4, .5, 1.57, 2.64].map(a => ['nen', Math.cos(a) * 176, Math.sin(a) * 99]),
+    the: [['lochan', -262, -4], ['lochan', 262, -4], ['nen', -120, 110], ['nen', 120, 110]],
+    tu: [['nen', -150, -44], ['nen', 160, -40], ['rom', -170, 30]],
+    ruong: [['chan', -224, -40], ['chan', 224, -40], ['nen', -60, -62], ['nen', 60, -66]],
+    chest: [['chan', -118, -14], ['chan', 118, -14]],
+    trial: [['lochan', -236, -70], ['lochan', 236, -70], ['lochan', -236, 76], ['lochan', 236, 76]]
+  }, dressed = new WeakMap();
+  const kindOf = (plan, r) => r.k === 'event' ? plan.ev : DRESS[r.k] ? r.k : '', middle = r => ({x: (r.x0 + r.x1 + 1) / 2 * T, y: (r.y0 + r.y1 + 1) / 2 * T});
+  // One entry a dressed room: {kind, x, y (its middle), free (is this spot open ground), things}.
+  function dress(s) {
+    const plan = s.plan; if (!plan?.rooms || s.dg?.hunt) return [];
+    let list = dressed.get(plan); if (list) return list;
+    const solid = [...(s.walls || []).filter(w => w.k !== 'd' && w.k !== 't' && w.k !== 'p'), ...plan.props];
+    const free = (x, y) => s.terrain?.[Math.floor(x / T) + Math.floor(y / T) * COLS] !== 'w' && !solid.some(w => x > w.x - 18 && x < w.x + w.w + 18 && y > w.y - 8 && y < w.y + w.h + 20);
+    list = plan.rooms.map(r => { const kind = kindOf(plan, r), {x, y} = middle(r); return DRESS[kind] ? {kind, x, y, free, things: DRESS[kind].map(([k, a, b]) => [k, Math.round(x + a), Math.round(y + b)]).filter(q => free(q[1], q[2]))} : null; }).filter(Boolean);
+    dressed.set(plan, list); return list;
+  }
+  // The foot of each thing that stands, in px from its point: x, y, w, h; a list of them, or a function of the thing
+  // (null: not there just now). trek.js adds the things of the lands.
+  const STANDS = {
+    nen: [-6, -7, 12, 8], chan: [-9, -9, 18, 11], lochan: [-15, -13, 30, 15], nam: [-12, -9, 27, 11], dalan: [-16, -13, 33, 15], rom: [-18, -13, 37, 15], ruongxu: [-17, -8, 34, 20], rua: [-26, -12, 52, 18],
+    quay: [-26, -3, 52, 19], uong: [-36, -6, 72, 20], mang: [-30, -4, 60, 16], tay: [-24, -12, 48, 26], cuong: [-26, -6, 52, 20], yen: [-26, -6, 52, 20], dong: [-26, -6, 52, 20], cui: [-44, -14, 88, 32]
+  };
+  const feet = q => { let l = STANDS[q.k]; if (typeof l === 'function') l = l(q); return !l ? [] : typeof l[0] === 'number' ? [l] : l; };
+  // Somebody leaning on it, from whichever side.
+  const beside = (p, q, k, far = 26) => feet({...q, k}).some(([x, y, w, h]) => Math.hypot(p.x - clamp(p.x, q.x + x, q.x + x + w), p.y - clamp(p.y, q.y + y, q.y + y + h)) < far);
+  function standing(s) {
+    const out = []; for (const l of [s.dg?.trek?.things, s.tale?.things]) if (l) for (const q of l) if (STANDS[q.k]) out.push(q);
+    if (!s.dg) return out;
+    for (const r of dress(s)) for (const [k, x, y] of r.things) out.push({k, x, y});
+    for (const c of s.chests || []) out.push({k: 'ruongxu', x: c.x, y: c.y});
+    const stalls = []; for (const g of s.shop || []) { const own = GOODS[g.id]?.event; out.push({k: own ? g.id : 'quay', x: g.x, y: g.y}); if (!own) stalls.push(g); }
+    if (stalls.length > 2) out.push({k: 'rua', x: (stalls[1].x + stalls[2].x) / 2, y: stalls[1].y - 84});
+    return out;
+  }
+  // Put them into the walls, as walls of their own kind ('t', at the end), on the host and on the guests alike: heroes,
+  // monsters, shots and every path know them. True when something has come, gone or moved.
+  function settle(s) {
+    const W = s.walls; if (!W) return false;
+    const want = []; for (const q of standing(s)) for (const [x, y, w, h] of feet(q)) want.push([Math.round(q.x + x), Math.round(q.y + y), w, h]);
+    const key = want.join('|'); if ((W._stand || '') === key) return false;
+    Object.defineProperty(W, '_stand', {value: key, configurable: true, enumerable: false, writable: true});
+    let k = W.findIndex(w => w.k === 't'); if (k < 0) k = W.length;
+    for (const [x, y, w, h] of want) { if (W[k]) Object.assign(W[k], {x, y, w, h}); else W.push({x, y, w, h, k: 't'}); Engine.kit.placeWall(W, k++); }
+    for (; k < W.length; k++) W[k].x = -9000;
+    return true;
   }
 
   // ---- Monsters ----------------------------------------------------------------------------------
@@ -972,6 +1026,7 @@
     // ---- Every tick of play, after the engine moved heroes and shots
     step(dt, inputs) {
       const s = this.s, dg = s.dg, e = this.e;
+      if (settle(s)) { this.blocked = null; this.solidKey = ''; Engine.kit.fence(e); }
       this.dt = dt; this.clock += dt; dg.total = this.total += dt;
       if (dg.intro && (dg.intro.t -= dt) <= 0) dg.intro = null;
       if (dg.hint && (dg.hint.t -= dt) <= 0) dg.hint = null;
@@ -1213,7 +1268,7 @@
       if (this.solidKey !== this.s.dg.gone + this.fight?.n) {
         this.solidKey = this.s.dg.gone + this.fight?.n;
         const r = this.fight, s = this.s;
-        this.solidList = r ? s.walls.filter(w => (w.k === 'b' || w.k === 'p') && w.x > r.x0 * T - 1 && w.x < (r.x1 + 1) * T && w.y > r.y0 * T - 1 && w.y < (r.y1 + 1) * T) : [];
+        this.solidList = r ? s.walls.filter(w => (w.k === 'b' || w.k === 'p' || w.k === 't') && w.x > r.x0 * T - 1 && w.x < (r.x1 + 1) * T && w.y > r.y0 * T - 1 && w.y < (r.y1 + 1) * T) : [];
         this.field.clear();
         this.openCells = null;
       }
@@ -1782,7 +1837,7 @@
       const dg = this.s.dg;
       for (const g of this.s.shop) {
         if (g.sold) continue;
-        const by = this.heroes.findIndex((h, i) => h.alive && gap(h, g) < RULES.buyReach && !(g.id === 'tay' && this.hero[i].traded === this.floor));
+        const by = this.heroes.findIndex((h, i) => h.alive && (gap(h, g) < RULES.buyReach || beside(h, g, GOODS[g.id].event ? g.id : 'quay')) && !(g.id === 'tay' && this.hero[i].traded === this.floor));
         if (by < 0) g.wait = false;
         // Step away before you buy the same thing again, so nobody empties the purse by standing.
         if (by < 0 || g.wait || dg.coins < g.price || this.fight) { g.p = Math.max(0, g.p - dt * 2); continue; }
@@ -2048,7 +2103,7 @@
       Array.isArray(plan.spikes) && plan.spikes.length <= 200 && plan.spikes.every(c => Array.isArray(c) && c.length === 2 && c.every(v => whole(v, 200)));
   }
 
-  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark});
+  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, STANDS, feet, dress, standing, settle, pack, unpack, valid, inMark});
   if (typeof window !== 'undefined') window.Dungeon = Dungeon;
   if (typeof global !== 'undefined') global.Dungeon = Dungeon;
 })();

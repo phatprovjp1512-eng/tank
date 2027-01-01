@@ -399,7 +399,7 @@
         s.portals = this.land?.portals;
         if (this.scene && !this.scene.fill(s)) return;
         s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : p.team === 'mob' ? '' : cleanName(p.name); });
-        if (crawl) Dungeon.sync(s, fresh);
+        if (crawl) Dungeon.sync(s, fresh); else if (s.tale) Dungeon.settle(s);
         this.emit('state', s);
       }
     }

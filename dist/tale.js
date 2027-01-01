@@ -147,6 +147,12 @@
     // Something called out while the fight goes on. It stays long enough to be read by somebody who is busy.
     bark(who, text, secs = 2.4 + text.length * 0.064) { who = this.role(who); const i = this.voice(who); text = this.fill(text); this.calls.push({who, text, t: Math.max(secs, 1.1 + text.length * 0.045), n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
     // ---- Over somebody's head, while the world goes on: words nobody has to press away (pop), and what they
+    // Nobody is led through a table. The last steps are free: the place they go to may be the chair itself. Whoever is held up too long goes straight on,
+    // or a scene would wait for them for ever.
+    round(p, to, far, pace, dt) {
+      const m = this.led ??= new WeakMap(), l = m.get(p) || {x: 0, y: 0, t: 0}; m.set(p, l); if (l.x !== to.x || l.y !== to.y) { l.x = to.x; l.y = to.y; l.t = far / pace * 1.8 + 1; } l.t -= dt;
+      if (this.d?.s.walls && !p.wing && far > 40 && l.t > 0) globalThis.Engine.kit.separateFromWalls(p, this.d.s.walls, 11);
+    }
     // feel, the way it is shown in small games (emote): 'giat' startled, 'hoi' puzzled, 'im' lost for words,
     // 'run' trembling, 'khoc' in tears. who: one, or a list; of the party or people of the story. secs: Infinity until calm().
     pop(h, text, secs = 1.8 + text.length * 0.058) { const i = this.s.players.indexOf(h); if (i < 0) return; this.v.pops = this.v.pops.filter(q => q.i !== i); this.v.pops.push({i, text: this.fill(text), n: ++this.said, t: secs}); }
@@ -160,7 +166,7 @@
     // Runs up to a place, round whatever stands in the way.
     *run(h, x, y, pace = 270) {
       const legs = {p: h, r: 14, wayTime: 0}, to = {x, y}; let u = 0;
-      for (; u < 4 && gap(h, to) > Math.max(5, pace * this.dt); u += this.dt) { const a = this.d?.way && gap(h, to) > 60 ? this.d.way(legs, to) : Math.atan2(y - h.y, x - h.x); h.x += Math.cos(a) * pace * this.dt; h.y += Math.sin(a) * pace * this.dt; this.pin(h); yield; }
+      for (; u < 4 && gap(h, to) > Math.max(5, pace * this.dt); u += this.dt) { const a = this.d?.way && gap(h, to) > 60 ? this.d.way(legs, to) : Math.atan2(y - h.y, x - h.x); h.x += Math.cos(a) * pace * this.dt; h.y += Math.sin(a) * pace * this.dt; this.round(h, to, gap(h, to), pace, this.dt); this.pin(h); yield; }
       h.x = x; h.y = y; this.pin(h);
     }
     // Beside somebody, on the side one comes from, if there is room.
@@ -295,7 +301,7 @@
         let a = Math.atan2(to.y - f.y, to.x - f.x);
         if (this.d?.way && !f.wing) a = this.d.way(f.legs ??= {p: f, r: 12, wayTime: 0}, to);
         else if (!this.d && !f.wing && !f.straight && g > 90) { const l = f.legs ??= {t: 0, q: null}; if ((l.t -= dt) <= 0) { l.t = 0.4; l.q = globalThis.Engine.kit.waypoint(this.e, f, to); } if (l.q) a = Math.atan2(l.q.y - f.y, l.q.x - f.x); }   // Chạy Bo: the ways between the houses
-        f.x += Math.cos(a) * pace * dt; f.y += Math.sin(a) * pace * dt; f.a = a; f.act = 'di';
+        f.x += Math.cos(a) * pace * dt; f.y += Math.sin(a) * pace * dt; this.round(f, to, g, pace, dt); f.a = a; f.act = 'di';
       }
     }
     // A bar on the screen: something to keep alive, or to fill.

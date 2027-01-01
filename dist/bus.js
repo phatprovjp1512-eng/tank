@@ -107,7 +107,7 @@
         ['cuaxe', 13, 0, {id: 'cua', at: [13, 0.5], d: {act: 'Xem cửa xe', if: '!xuong', pop: 'Cửa có cần kéo tay, ai cũng mở được. Vậy là không ai nhốt mình trên xe này hết.'}, n: false}],
         ['cuaxe', 13, 0, {id: 'xuongxe', at: [13, 0.5], if: 'xuong', act: 'Bước xuống xe', run: XUONG}],
         ['bangxe', 13, -1.35, {id: 'bang', at: [11.9, 0.5], act: 'Đọc cái bảng', run: function* (t, h) { if (h.has('dung')) { yield* t.say('toi', 'Bảng ghi: “TỚI TRẠM. XUỐNG ĐƯỢC.”'); return; } yield* talk(t, [['toi', 'Bảng viết tay bằng sơn: “BƯỚC RA SẼ CHẾT”. Sơn tróc hết rồi, chắc treo ở đây lâu lắm.'], ['ban', 'Cái bảng có hai mặt. Mặt kia cũng có chữ, mà nó úp vào cửa nên không đọc được.']]); }}],
-        ...[3, 5, 9].map((x, k) => ['khungkinh', x, 0, {id: 'kinh' + k, act: 'Nhìn ra ngoài', pop: ['Sương dày quá, không thấy đường sá gì hết.', 'Lâu lâu có một cây cột điện chạy ngang. Dây điện trên đó đứt hết rồi.', 'Kính lạnh ngắt. Bên ngoài có vệt nước chảy xuống, giống như ngón tay vuốt.'][k]}])
+        ...[3, 5, 9].map((x, k) => ['khungkinh', x, 0, {id: 'kinh' + k, r: 70, act: 'Nhìn ra ngoài', pop: ['Sương dày quá, không thấy đường sá gì hết.', 'Lâu lâu có một cây cột điện chạy ngang. Dây điện trên đó đứt hết rồi.', 'Kính lạnh ngắt. Bên ngoài có vệt nước chảy xuống, giống như ngón tay vuốt.'][k]}])
       ]}
     },
     doors: [['ckhoang', 'hanhtau', 4, 'khoang', 3, 'n', {look: 'cuago', day: 'tau'}]], plan: {xe: [0, 0, 16, 5]},

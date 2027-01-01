@@ -16,6 +16,25 @@
   const HOUSES = {}, KINDS = {}, ITEMS = {}, DOCS = {}, ASKS = {};
   const DIR = {n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0]}, BACK = {n: 's', s: 'n', e: 'w', w: 'e'};
 
+  // ==== What things take up on the floor ====================================================================
+  // kind: [x, y, w, h] in px from its foot point (the middle of its south side): nobody walks through it. Without a row here, what is
+  // counted in squares (KINDS: w, h) takes those up, less `pad`; what is not (a mat, tracks, a sheet of paper) is walked over.
+  // box: of a thing itself goes first; box: false: nothing to bump into. Measured from the pictures: tests/do-vat.cjs and do-vat.cjs of skill tank-rush-props.
+  const CHAIR = [-13, -22, 26, 14], POST = [-8, -16, 16, 13], wide = (w, h = 50, low = 7) => [-w / 2, -h - low, w, h];
+  const FOOT = {
+    // seats, tables, small furniture
+    ghean: [-15, -24, 30, 17], ghenho: CHAIR, ghequan: [-12, -20, 24, 13], ghedau: [-9, -12, 18, 9], ghecao: [-14, -14, 28, 10], ghecho: wide(74, 20, 4), ghebang: wide(84, 15, 4), ghexe: [-29, -50, 52, 44], ghexe2: [-29, -48, 52, 42], ghetruc: [-17, -46, 34, 38],
+    banan: wide(104, 22, 4), banphong: wide(84, 24, 4), banche: wide(54, 18, 4), banxep: wide(122, 28, 4), xeday: wide(74, 24), thungke: wide(44, 15, 4), ghego: wide(108, 22), ghedaitd: wide(108, 24), gheda: wide(118, 22), bacthem: [-46, -22, 92, 20],
+    tuao: wide(76, 47), tudau: wide(58, 32, 6), tugiu: wide(66, 48), tusung: wide(64, 48), tuthuoc: wide(62, 46), tukho: wide(192), tucua: wide(66), tuthap: wide(120), tulanh: [-25, -52, 44, 45], kebep: wide(58), kehoso: wide(192), bepquan: wide(192), quayquan: wide(192), quaydo: wide(258, 46), banquay: wide(192),
+    giuong: [-34, -106, 68, 98], giuongxep: [-35, -92, 70, 84], giuongrem: wide(128), remnho: wide(192), remlon: wide(600), odau: wide(88, 20, 4), cauthang: [-65, -121, 130, 114], giuongtang: [-30, -88, 60, 80],
+    // on the ground: crates, sacks, bags, bricks
+    kien0: wide(70, 42), kien1: wide(72, 42), kien2: wide(70, 46, 5), hopsap: wide(50, 22, 4), canxang: wide(28, 16, 4), sapvang: wide(28, 14, 4), capsach: wide(28, 14, 4), goihang: wide(30, 14, 4), giovai: wide(26, 12, 4), balo: wide(34, 14, 6), tuixach: wide(34, 14, 4), donggach: wide(64, 18, 4), thungrac: [-17, -28, 34, 22], banhmay: wide(56, 30), tangda0: wide(56, 26), vongsat: wide(42, 26, 12), hopphao: wide(56, 32, 10), thungcu: wide(50, 42), chumcu: [-30, -42, 58, 38],
+    thungphi: wide(54, 38, 6), thungdau: wide(54, 38, 6), denduong: wide(28, 18, 4), denbao: wide(40, 30), ongnuoc: wide(128, 44), mayghi: wide(72, 46), batdu: [-185, -106, 370, 98],
+    // things on one leg, trunks: the crown or the board is over one's head
+    denlong: POST, dencau: POST, dencua: [-7, -14, 14, 10], cotvin: [-6, -12, 12, 9], micro2: [-11, -16, 22, 12], choi07: [-12, -16, 24, 12], hopchi: wide(30, 10, 4), xengdung: [-9, -14, 20, 11], maychup: wide(32, 14, 4), biago: wide(34, 12, 3), chuongben: [-18, -16, 24, 12], bangbenxe: wide(60, 13, 4), bientram: wide(70, 20), bangcam: wide(24, 16), onggio: wide(20, 16), sochuyen: wide(40, 32), bangtin: wide(108, 24), dentram: wide(46, 36), quatdung: wide(38, 24, 3), ghemay: [-16, -30, 34, 24], cotben: [-20, -40, 40, 34],
+    cayhs: wide(44, 26), cayhoa: wide(46, 22), caycothu: [-84, -84, 168, 74], xichdu: wide(74, 24), chaucay: wide(46, 30, 5), lau07: wide(52, 30, 5), voilai: [-10, -52, 46, 46],
+    xeke: wide(84, 16, 4), xedap: wide(84, 16, 4), mo: wide(64, 40), nhaluoi: [-98, -106, 196, 136], xac07: [-158, -58, 236, 50], xekhach: [-159, -121, 318, 114], xedo: [-188, -57, 376, 50], vachla: [-7, -320, 14, 320],
+  };
   // ==== The tables =======================================================================================
   // rooms: {id: {name, w, h, look, things: [[kind, x, y, {…}]]}}; cells, counted inside the room.
   // A thing: act (the word on the button) and what it gives: pop (a word over the head), say (lines), doc (a paper), get (an item),
@@ -28,7 +47,7 @@
   function house(id, H) {
     H.id = id; HOUSES[id] = H; H.ids = {};
     // Rooms side by side on the board, a wall's width of nothing between them: nobody ever sees two at once.
-    let x = 2, y = 3, tall = 0;
+    let x = 2, y = 3, tall = 0; const solids = H.solids = [];   // whatever one cannot walk through, in the order board() builds it
     for (const k of Object.keys(H.rooms).sort((a, b) => H.rooms[b].h - H.rooms[a].h || H.rooms[b].w - H.rooms[a].w)) {
       const r = H.rooms[k]; r.id = k; if (x + r.w > COLS - 2) { x = 2; y += tall + 2; tall = 0; }
       r.x0 = x; r.y0 = y; x += r.w + 2; tall = Math.max(tall, r.h);
@@ -39,8 +58,16 @@
         q.x = r.X0 + (a + (q.w ? q.w / 2 : 0)) * T; q.y = q.wall ? r.Y0 : r.Y0 + (b + (q.w ? q.h : 0)) * T;
         // Where one stands for it: in front, a step below its foot; at the side for what stands against the front wall.
         const low = q.w && b + q.h >= r.h; q.sx = q.x; q.sy = q.wall ? r.Y0 + 26 : low ? q.y - q.h * T - 10 : q.y + (q.w ? 14 : 4); if (o.at) { q.sx = r.X0 + o.at[0] * T; q.sy = r.Y0 + o.at[1] * T; }
-        q.r = o.r || 54 + Math.max(0, q.w - 1) * 26; if (H.ids[q.id]) throw Error('two things called ' + q.id); H.ids[q.id] = q; return q;
+        const B = q.wall || q.box === false ? null : q.box || (o.w === undefined ? FOOT[kind] : null);
+        q.rect = B ? {x: q.x + B[0], y: q.y + B[1], w: B[2], h: B[3]} : q.w && !q.wall ? {x: q.x - q.w * T / 2 + q.pad, y: q.y - q.h * T + q.pad, w: q.w * T - q.pad * 2, h: q.h * T - q.pad * 2} : null; if (q.rect) solids.push(q);
+        q.r = o.r || Math.max(54 + Math.max(0, q.w - 1) * 26, B ? Math.max(B[3] + 44, B[2] / 2 + 26) : 0); if (H.ids[q.id]) throw Error('two things called ' + q.id); H.ids[q.id] = q; return q;
       });
+      // Nobody stands for a thing inside that thing, or inside its neighbour: in front of it, else behind it, else at one of its sides.
+      const here = solids.filter(q => q.room === k), fits = (x, y) => x > r.X0 + 18 && x < r.X1 - 18 && y > r.Y0 + 18 && y < r.Y1 - 18 && !here.some(({rect: w}) => x > w.x - 18 && x < w.x + w.w + 18 && y > w.y - 18 && y < w.y + w.h + 18);
+      for (const q of r.things) if (!q.at && !q.wall && (q.act || q.rect) && !fits(q.sx, q.sy)) {
+        const on = (x, y) => here.find(({rect: w}) => x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h)?.rect, w = q.rect || on(q.sx, q.sy); if (!w) continue;   // a book on a desk: one stands at the desk
+        const mx = clamp(q.sx, w.x, w.x + w.w), my = w.y + w.h / 2, at = [[mx, w.y + w.h + 20], [mx, w.y - 20], [w.x - 20, my], [w.x + w.w + 20, my], [w.x - 20, w.y + w.h + 4], [w.x + w.w + 20, w.y + w.h + 4]].find(p => fits(...p)); if (at) [q.sx, q.sy] = at;
+      }
     }
     H.doors = H.doors.map(([did, a, ax, b, bx, way, o = {}]) => { const D = {id: did, a, b, ax, bx, way, ...o}; for (const [s, k, c, dir] of [['A', a, ax, way], ['B', b, bx, BACK[way]]]) { const r = H.rooms[k]; if (!r) throw Error('no room ' + k); D[s] = {room: k, dir, ...place(r, dir, c)}; if (o.low && s === 'A') D.A.y += o.low; if (o.up && s === 'B') D.B.y -= o.up; r.doors.push(D); } return D; });   // low: the way in is not in the wall but under something that stands before it; up: the other end is a hole in the floor, that far from the front wall
     return H;
@@ -74,18 +101,27 @@
   // The board of a house: floors, and what one walks round.
   function board(id, theme) {
     const H = HOUSES[id], b = new Places.Board(), spikes = []; let pit = false;
+    for (const q of H.solids) b.stand(q.rect, q.w ? [H.rooms[q.room].x0 + q.cx, H.rooms[q.room].y0 + q.cy, q.w, q.h] : undefined);   // pad: how much smaller it is than its cells; 0 where no shot may slip between two of them
     for (const k in H.rooms) {
       const r = H.rooms[k]; b.rect(r.x0, r.y0, r.x0 + r.w - 1, r.y0 + r.h - 1, 'f');
       const taken = new Set(); for (const q of r.things) if (q.w) for (let i = 0; i < q.w; i++) for (let j = 0; j < q.h; j++) taken.add((r.x0 + q.cx + i) + ',' + (r.y0 + q.cy + j));
-      for (const q of r.things) if (q.w) b.block(r.x0 + q.cx, r.y0 + q.cy, q.w, q.h, 'h', q.pad);   // pad: how much smaller it is than its cells; 0 where no shot may slip between two of them
       for (const [x, y, w, h] of r.pit || []) { pit = true; b.rect(r.x0 + x, r.y0 + y, r.x0 + x + w - 1, r.y0 + y + h - 1, 'x'); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) taken.add((r.x0 + x + i) + ',' + (r.y0 + y + j)); }
       for (const [x, y] of r.spikes || []) spikes.push([r.x0 + x, r.y0 + y]); for (const [k, x, y] of r.props || []) { b.prop(k, r.x0 + x, r.y0 + y); taken.add((r.x0 + x) + ',' + (r.y0 + y)); }
       b.room(r.name, k === H.start ? 'start' : 'glade', r.x0 + (r.w - 1) / 2, r.y0 + (r.h - 1) / 2, (r.w - 1) / 2, (r.h - 1) / 2);
       // A free cell near the middle: finish() closes every pocket without a name.
-      let best = null; for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (!taken.has((r.x0 + i) + ',' + (r.y0 + j))) { const g = Math.hypot(i - (r.w - 1) / 2, j - (r.h - 1) / 2); if (!best || g < best[0]) best = [g, r.x0 + i, r.y0 + j]; }
+      let best = null; for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (!taken.has((r.x0 + i) + ',' + (r.y0 + j))) { const g = Math.hypot(i - (r.w - 1) / 2, j - (r.h - 1) / 2); if ((!best || g < best[0]) && !r.things.some(({rect: w}) => w && Math.abs(r.X0 + (i + 0.5) * T - w.x - w.w / 2) < w.w / 2 + 17 && Math.abs(r.Y0 + (j + 0.5) * T - w.y - w.h / 2) < w.h / 2 + 17)) best = [g, r.x0 + i, r.y0 + j]; }
       b.point(k, best[1], best[2]);
     }
     const out = b.finish({name: H.name, theme, land: theme, view: [0, 0, COLS, ROWS], dry: pit ? 'x' : ''}); out.plan.spikes = spikes; return out;
+  }
+
+  // Only what is there now stands in the way: a case that was carried off, a thing of the other layer is parked far away, as an open door is
+  // (dungeon.js: sync). Host and guest both ask, from the same words. all: everything back to its place. True when something changed.
+  function stand(s, all = false) {
+    const x = s.tale?.x, H = x && HOUSES[x.id], l = H?.solids; if (!l || !s.walls || s.plan?.name !== H.name) return false;
+    const f = new Set(String(x.f || '').split(',')), from = s.plan.base - l.length; let moved = false;
+    l.forEach((q, i) => { const w = s.walls[from + i], X = all || view(q, f, x.now || 0) ? q.rect.x : -9000; if (w && w.x !== X) { w.x = X; moved = true; } });
+    return moved;
   }
 
   // ==== A party in the house =============================================================================
@@ -110,7 +146,7 @@
     lose(item) { this.clear('i_' + item); }
     ask(id) { if (!this.f.has('a_' + id)) this.set('q_' + id); }
     answer(id) { this.set('q_' + id, 'a_' + id); }
-    write() { const x = [...this.f].join(); this.t.bag.x = x; this.x.f = x; this.x.now = this.now; this.x.lock = this.lock; this.key = ''; this.t.v.save = (this.t.v.save || 0) + 1; }
+    write() { const x = [...this.f].join(); this.t.bag.x = x; this.x.f = x; this.x.now = this.now; this.x.lock = this.lock; if (stand(this.d.s)) this.d.blockedKey = null; this.key = ''; this.t.v.save = (this.t.v.save || 0) + 1; }
     room(p = this.t.me) { return roomAt(this.H, p); }
     get here() { return this.H.rooms[this.room()] || this.H.rooms[this.H.start]; }
     pt(room, x, y) { const r = this.H.rooms[room]; return {x: r.X0 + x * T, y: r.Y0 + y * T}; }
@@ -342,5 +378,5 @@
     for (let t = 0; ; t += this.dt) { if (this.auto && t > 0.05) break; if (this.settled(this.dt)) break; yield; }
     const k = this.auto ? this.slip && Math.random() < this.slip ? 708 : 1 + right : this.choice(); this.v.ask = null; this.held = false; this.free(); return k - 1;
   };
-  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, view, live, opened, holds, bare, empty, unskilled, roomAt, DIR};
+  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, stand, FOOT, view, live, opened, holds, bare, empty, unskilled, roomAt, DIR};
 })();

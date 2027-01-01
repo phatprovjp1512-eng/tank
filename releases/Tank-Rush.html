@@ -3291,7 +3291,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
         s.portals = this.land?.portals;
         if (this.scene && !this.scene.fill(s)) return;
         s.players.forEach((p, i) => { p.name = i < this.names.length ? this.names[i] : p.team === 'mob' ? '' : cleanName(p.name); });
-        if (crawl) Dungeon.sync(s, fresh);
+        if (crawl) Dungeon.sync(s, fresh); else if (s.tale) Dungeon.settle(s);
         this.emit('state', s);
       }
     }
@@ -3834,6 +3834,13 @@ nav .story-btn:hover{filter:brightness(1.09)}
     const grid = {gw, gh, buckets, seen: new Uint32Array(walls.length), stamp: 0};
     Object.defineProperty(walls, '_grid', {value: grid, enumerable: false, configurable: true});
     return walls;
+  }
+  // One wall has been put somewhere (again): it is looked for there as well. Where it stood before, nobody finds it any more.
+  function placeWall(walls, i) {
+    const g = walls._grid, w = walls[i], pad = RADIUS + 8; if (!g || !w) return;
+    if (g.seen.length < walls.length) { const seen = new Uint32Array(walls.length + 32); seen.set(g.seen); g.seen = seen; }
+    const at = (v, n) => clamp(Math.floor(v / GRID_BUCKET), 0, n - 1);
+    for (let y = at(w.y - pad, g.gh); y <= at(w.y + w.h + pad, g.gh); y++) for (let x = at(w.x - pad, g.gw); x <= at(w.x + w.w + pad, g.gw); x++) { const l = g.buckets[y * g.gw + x]; if (!l.includes(i)) l.push(i); }
   }
 
   function wallsFromGrid(cols, rows, h, v) {
@@ -5005,13 +5012,15 @@ nav .story-btn:hover{filter:brightness(1.09)}
     const {cols, rows} = engine;
     const start = cellAt(p, cols, rows), goal = cellAt(destination, cols, rows);
     if (start === goal) return destination;
+    const shut = engine.shutWays;   // steps that end in a thing or cross one (fence)
+    if (shut && d2(p, destination) < (TILE * 2.5) ** 2 && trace(engine.state.walls, p, destination.x - p.x, destination.y - p.y, clearance).fraction === 1) return destination;
     const previous = new Int16Array(cols * rows).fill(-1);
     previous[start] = start;
     const queue = [start];
     for (let i = 0; i < queue.length && previous[goal] < 0; i++) {
       const hop = engine.gateOf?.get(queue[i]);
       for (const next of hop === undefined ? engine.links[queue[i]] : [...engine.links[queue[i]], hop]) {
-        if (previous[next] !== -1) continue;
+        if (previous[next] !== -1 || shut?.has(queue[i] * 65536 + next)) continue;
         previous[next] = queue[i];
         queue.push(next);
       }
@@ -5020,7 +5029,22 @@ nav .story-btn:hover{filter:brightness(1.09)}
       const q = center(k, cols);
       if (trace(engine.state.walls, p, q.x - p.x, q.y - p.y, clearance).fraction === 1) return q;
     }
+    if (shut && previous[goal] < 0) {   // under something that stands there: as near as one gets, then straight at it
+      let best = start, near = Infinity;
+      for (const k of queue) { const d = d2(center(k, cols), destination); if (d < near) { near = d; best = k; } }
+      return best === start ? destination : waypoint(engine, p, center(best, cols), clearance);
+    }
     return center(start, cols);
+  }
+  // Things have been put down in a land whose ways are already known (dungeon.js: settle): no step leads into one or across one.
+  function fence(engine) {
+    const walls = engine.state.walls.filter(w => w.k === 't' && w.x > -1000), {cols, rows} = engine, shut = new Set();
+    const inside = q => walls.some(w => q.x > w.x - RADIUS && q.x < w.x + w.w + RADIUS && q.y > w.y - RADIUS && q.y < w.y + w.h + RADIUS);
+    for (const w of walls) for (let y = Math.max(0, Math.floor(w.y / TILE) - 1); y <= Math.min(rows - 1, Math.floor((w.y + w.h) / TILE) + 1); y++) for (let x = Math.max(0, Math.floor(w.x / TILE) - 1); x <= Math.min(cols - 1, Math.floor((w.x + w.w) / TILE) + 1); x++) {
+      const k = x + y * cols, a = center(k, cols), stuck = inside(a);   // from under one (somebody has just been set down there) every way out is good
+      for (const n of engine.links[k]) { const b = center(n, cols); if (inside(b) || !stuck && trace(walls, a, b.x - a.x, b.y - a.y, RADIUS).fraction < 1) shut.add(k * 65536 + n); }
+    }
+    engine.shutWays = shut.size ? shut : null;
   }
 
   function laserPath(p, walls, distance = 3400, bounces = 18) {
@@ -6489,7 +6513,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       // Test Nhân Vật and the inn: an open yard, no countdown.
       const isTest = this.practice;
       const next = this.makeMap();
-      this.links = next.links;
+      this.links = next.links; this.shutWays = null;
       this.spots = next.spots || {};
       // Gate pairs: cell -> partner cell for the bots' routes, and the gates in px for everyone.
       this.gateOf = new Map();
@@ -8748,7 +8772,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
   Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, royaleMap, ARENA_KINDS};
   // Tools dungeon.js builds its floors and moves its monsters with.
-  Engine.kit = {grid, wallTop, wallLeft, paint, mark, buildLinks, wallsFromGrid, indexWalls, trace, separateFromWalls, waypoint, center};
+  Engine.kit = {grid, wallTop, wallLeft, paint, mark, buildLinks, wallsFromGrid, indexWalls, placeWall, fence, trace, separateFromWalls, waypoint, center};
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;
@@ -10150,11 +10174,65 @@ nav .story-btn:hover{filter:brightness(1.09)}
     });
     if (fresh) {
       set(plan.doors, plan.base, () => false);
-      set(plan.props, plan.base + plan.doors.length, () => false);
+      set(plan.props, plan.base + plan.doors.length, () => false); globalThis.Explore?.stand(s, true);
       Engine.kit.indexWalls(s.walls, s.worldW, s.worldH);
     }
     set(plan.doors, plan.base, k => dg.shut[k] !== '1');
     set(plan.props, plan.base + plan.doors.length, k => dg.gone[k] === '1');
+    settle(s); globalThis.Explore?.stand(s);   // and the furniture of a house (explore.js): only what is there now
+  }
+
+  // ---- What stands in a room is walked round -----------------------------------------------------
+  // Candlesticks, braziers, mushrooms round the event, the treasure and the trial: [kind, x, y] from the middle of the
+  // room (room-art.js draws them). Worked out from the plan alone, so host and guests have the same.
+  const DRESS = {
+    suoi: [['nam', -216, -34], ['nam', 206, 66], ['nam', -150, 78], ['dalan', 226, -30]],
+    mau: [-2.75, -2.1, -1.05, -.4, .5, 1.57, 2.64].map(a => ['nen', Math.cos(a) * 176, Math.sin(a) * 99]),
+    the: [['lochan', -262, -4], ['lochan', 262, -4], ['nen', -120, 110], ['nen', 120, 110]],
+    tu: [['nen', -150, -44], ['nen', 160, -40], ['rom', -170, 30]],
+    ruong: [['chan', -224, -40], ['chan', 224, -40], ['nen', -60, -62], ['nen', 60, -66]],
+    chest: [['chan', -118, -14], ['chan', 118, -14]],
+    trial: [['lochan', -236, -70], ['lochan', 236, -70], ['lochan', -236, 76], ['lochan', 236, 76]]
+  }, dressed = new WeakMap();
+  const kindOf = (plan, r) => r.k === 'event' ? plan.ev : DRESS[r.k] ? r.k : '', middle = r => ({x: (r.x0 + r.x1 + 1) / 2 * T, y: (r.y0 + r.y1 + 1) / 2 * T});
+  // One entry a dressed room: {kind, x, y (its middle), free (is this spot open ground), things}.
+  function dress(s) {
+    const plan = s.plan; if (!plan?.rooms || s.dg?.hunt) return [];
+    let list = dressed.get(plan); if (list) return list;
+    const solid = [...(s.walls || []).filter(w => w.k !== 'd' && w.k !== 't' && w.k !== 'p'), ...plan.props];
+    const free = (x, y) => s.terrain?.[Math.floor(x / T) + Math.floor(y / T) * COLS] !== 'w' && !solid.some(w => x > w.x - 18 && x < w.x + w.w + 18 && y > w.y - 8 && y < w.y + w.h + 20);
+    list = plan.rooms.map(r => { const kind = kindOf(plan, r), {x, y} = middle(r); return DRESS[kind] ? {kind, x, y, free, things: DRESS[kind].map(([k, a, b]) => [k, Math.round(x + a), Math.round(y + b)]).filter(q => free(q[1], q[2]))} : null; }).filter(Boolean);
+    dressed.set(plan, list); return list;
+  }
+  // The foot of each thing that stands, in px from its point: x, y, w, h; a list of them, or a function of the thing
+  // (null: not there just now). trek.js adds the things of the lands.
+  const STANDS = {
+    nen: [-6, -7, 12, 8], chan: [-9, -9, 18, 11], lochan: [-15, -13, 30, 15], nam: [-12, -9, 27, 11], dalan: [-16, -13, 33, 15], rom: [-18, -13, 37, 15], ruongxu: [-17, -8, 34, 20], rua: [-26, -12, 52, 18],
+    quay: [-26, -3, 52, 19], uong: [-36, -6, 72, 20], mang: [-30, -4, 60, 16], tay: [-24, -12, 48, 26], cuong: [-26, -6, 52, 20], yen: [-26, -6, 52, 20], dong: [-26, -6, 52, 20], cui: [-44, -14, 88, 32]
+  };
+  const feet = q => { let l = STANDS[q.k]; if (typeof l === 'function') l = l(q); return !l ? [] : typeof l[0] === 'number' ? [l] : l; };
+  // Somebody leaning on it, from whichever side.
+  const beside = (p, q, k, far = 26) => feet({...q, k}).some(([x, y, w, h]) => Math.hypot(p.x - clamp(p.x, q.x + x, q.x + x + w), p.y - clamp(p.y, q.y + y, q.y + y + h)) < far);
+  function standing(s) {
+    const out = []; for (const l of [s.dg?.trek?.things, s.tale?.things]) if (l) for (const q of l) if (STANDS[q.k]) out.push(q);
+    if (!s.dg) return out;
+    for (const r of dress(s)) for (const [k, x, y] of r.things) out.push({k, x, y});
+    for (const c of s.chests || []) out.push({k: 'ruongxu', x: c.x, y: c.y});
+    const stalls = []; for (const g of s.shop || []) { const own = GOODS[g.id]?.event; out.push({k: own ? g.id : 'quay', x: g.x, y: g.y}); if (!own) stalls.push(g); }
+    if (stalls.length > 2) out.push({k: 'rua', x: (stalls[1].x + stalls[2].x) / 2, y: stalls[1].y - 84});
+    return out;
+  }
+  // Put them into the walls, as walls of their own kind ('t', at the end), on the host and on the guests alike: heroes,
+  // monsters, shots and every path know them. True when something has come, gone or moved.
+  function settle(s) {
+    const W = s.walls; if (!W) return false;
+    const want = []; for (const q of standing(s)) for (const [x, y, w, h] of feet(q)) want.push([Math.round(q.x + x), Math.round(q.y + y), w, h]);
+    const key = want.join('|'); if ((W._stand || '') === key) return false;
+    Object.defineProperty(W, '_stand', {value: key, configurable: true, enumerable: false, writable: true});
+    let k = W.findIndex(w => w.k === 't'); if (k < 0) k = W.length;
+    for (const [x, y, w, h] of want) { if (W[k]) Object.assign(W[k], {x, y, w, h}); else W.push({x, y, w, h, k: 't'}); Engine.kit.placeWall(W, k++); }
+    for (; k < W.length; k++) W[k].x = -9000;
+    return true;
   }
 
   // ---- Monsters ----------------------------------------------------------------------------------
@@ -10805,6 +10883,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
     // ---- Every tick of play, after the engine moved heroes and shots
     step(dt, inputs) {
       const s = this.s, dg = s.dg, e = this.e;
+      if (settle(s)) { this.blocked = null; this.solidKey = ''; Engine.kit.fence(e); }
       this.dt = dt; this.clock += dt; dg.total = this.total += dt;
       if (dg.intro && (dg.intro.t -= dt) <= 0) dg.intro = null;
       if (dg.hint && (dg.hint.t -= dt) <= 0) dg.hint = null;
@@ -11046,7 +11125,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       if (this.solidKey !== this.s.dg.gone + this.fight?.n) {
         this.solidKey = this.s.dg.gone + this.fight?.n;
         const r = this.fight, s = this.s;
-        this.solidList = r ? s.walls.filter(w => (w.k === 'b' || w.k === 'p') && w.x > r.x0 * T - 1 && w.x < (r.x1 + 1) * T && w.y > r.y0 * T - 1 && w.y < (r.y1 + 1) * T) : [];
+        this.solidList = r ? s.walls.filter(w => (w.k === 'b' || w.k === 'p' || w.k === 't') && w.x > r.x0 * T - 1 && w.x < (r.x1 + 1) * T && w.y > r.y0 * T - 1 && w.y < (r.y1 + 1) * T) : [];
         this.field.clear();
         this.openCells = null;
       }
@@ -11615,7 +11694,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       const dg = this.s.dg;
       for (const g of this.s.shop) {
         if (g.sold) continue;
-        const by = this.heroes.findIndex((h, i) => h.alive && gap(h, g) < RULES.buyReach && !(g.id === 'tay' && this.hero[i].traded === this.floor));
+        const by = this.heroes.findIndex((h, i) => h.alive && (gap(h, g) < RULES.buyReach || beside(h, g, GOODS[g.id].event ? g.id : 'quay')) && !(g.id === 'tay' && this.hero[i].traded === this.floor));
         if (by < 0) g.wait = false;
         // Step away before you buy the same thing again, so nobody empties the purse by standing.
         if (by < 0 || g.wait || dg.coins < g.price || this.fight) { g.p = Math.max(0, g.p - dt * 2); continue; }
@@ -11881,7 +11960,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       Array.isArray(plan.spikes) && plan.spikes.length <= 200 && plan.spikes.every(c => Array.isArray(c) && c.length === 2 && c.every(v => whole(v, 200)));
   }
 
-  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, pack, unpack, valid, inMark});
+  Object.assign(Dungeon, {Mob, COLS, ROWS, PACE, MOB_SLOTS, FLOORS, MOBS, KINDS, LEADERS, LEADER_NAMES, EVENTS, FOLK, MEALS, TIERS, HINTS: Bosses.HINTS, DEEDS: Bosses.DEEDS, GOODS, ACT, STYLES, MARKS, RULES, SCALE, LAYOUTS, SPIKE, spikePhase, map, sync, STANDS, feet, dress, standing, settle, pack, unpack, valid, inMark});
   if (typeof window !== 'undefined') window.Dungeon = Dungeon;
   if (typeof global !== 'undefined') global.Dungeon = Dungeon;
 })();
@@ -12520,12 +12599,23 @@ nav .story-btn:hover{filter:brightness(1.09)}
       const b = this.blocked = new Uint8Array(COLS * ROWS), t = s.terrain, dry = this.plan.dry || '';
       this.blockedKey = key; this.drawn = t; this.roomyKey = null;
       for (let i = 0; i < b.length; i++) if (t[i] === 'v' || dry.includes(t[i])) b[i] = 1;
-      for (const w of s.walls) if ((w.k === 'b' || w.k === 'p' || w.k === 'h') && w.x > 0) for (let y = Math.floor(w.y / T); y <= Math.floor((w.y + w.h - 1) / T); y++) for (let x = Math.floor(w.x / T); x <= Math.floor((w.x + w.w - 1) / T); x++) b[x + y * COLS] = Math.max(b[x + y * COLS], w.k === 'p' ? 2 : 1);
+      // What is drawn by hand ('h') takes the squares nobody can stand in the middle of, and bars the way between two squares it lies across.
+      const cut = this.cut = new Uint8Array(COLS * ROWS), G = 15;   // 1: no way to the square on the right, 2: none to the one below
+      for (const w of s.walls) if ((w.k === 'h' || w.k === 't') && w.x > 0) {
+        const x0 = w.x - G, y0 = w.y - G, x1 = w.x + w.w + G, y1 = w.y + w.h + G;
+        for (let y = Math.max(0, Math.floor(y0 / T) - 1); y <= Math.min(ROWS - 1, Math.floor(y1 / T)); y++) for (let x = Math.max(0, Math.floor(x0 / T) - 1); x <= Math.min(COLS - 1, Math.floor(x1 / T)); x++) {
+          const mx = (x + 0.5) * T, my = (y + 0.5) * T, i = x + y * COLS, inX = mx > x0 && mx < x1, inY = my > y0 && my < y1;
+          if (inX && inY) b[i] = 1; if (inY && mx < x1 && mx + T > x0) cut[i] |= 1; if (inX && my < y1 && my + T > y0) cut[i] |= 2;
+        }
+      }
+      for (const w of s.walls) if ((w.k === 'b' || w.k === 'p') && w.x > 0) for (let y = Math.floor(w.y / T); y <= Math.floor((w.y + w.h - 1) / T); y++) for (let x = Math.floor(w.x / T); x <= Math.floor((w.x + w.w - 1) / T); x++) b[x + y * COLS] = Math.max(b[x + y * COLS], w.k === 'p' ? 2 : 1);
       this.plan.doors.forEach((d, k) => { if (dg.shut[k] === '1') this.under(d, i => { b[i] = 1; }); });
       if (this.ring?.on) for (let i = 0; i < b.length; i++) if (!this.ring.cells[i]) b[i] = 1;
       this.field.clear();
       return b;
     }
+    // May one step from a square to the one beside it (d: 1, -1, COLS, -COLS)?
+    joins(c, d) { const q = this.cut; return !(d === 1 ? q[c] & 1 : d === -1 ? q[c - 1] & 1 : d === COLS ? q[c] & 2 : q[c - COLS] & 2); }
     free(x, y) { const cx = Math.floor(x / T), cy = Math.floor(y / T); return cx > 0 && cy > 0 && cx < COLS && cy < ROWS && !this.cells()[cx + cy * COLS]; }
     solids() { return []; }
     inside(x, y, r) {
@@ -12574,7 +12664,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       for (let n = 0; n < queue.length; n++) {
         const c = queue[n];
         if (f[c] > (this.s.tale ? 80 : 26)) break;   // halls and walls: the way round can be long
-        for (const d of [1, -1, COLS, -COLS]) { const k = c + d; if (k < 0 || k >= f.length || b[k] || f[k] !== 999) continue; f[k] = f[c] + 1; queue.push(k); }
+        for (const d of [1, -1, COLS, -COLS]) { const k = c + d; if (k < 0 || k >= f.length || b[k] || f[k] !== 999 || !this.joins(c, d) && !b[c]) continue; f[k] = f[c] + 1; queue.push(k); }
       }
       this.field.set(key, f);
       return f;
@@ -12587,6 +12677,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       let best = null, low = at(cx, cy) === 999 ? 1000 : at(cx, cy) + 0.5;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy || dx && dy && (at(cx + dx, cy) === 999 || at(cx, cy + dy) === 999)) continue;
+        if (at(cx, cy) < 999 && (dx && !this.joins(cx + cy * COLS, dx) || dy && !this.joins(cx + cy * COLS, dy * COLS) || dx && dy && (!this.joins(cx + dx + cy * COLS, dy * COLS) || !this.joins(cx + (cy + dy) * COLS, dx)))) continue;
         const v = at(cx + dx, cy + dy) + (dx && dy ? 0.4 : 0);
         if (v < low && at(cx + dx, cy + dy) < 999) { low = v; best = [cx + dx, cy + dy]; }
       }
@@ -12958,6 +13049,9 @@ nav .story-btn:hover{filter:brightness(1.09)}
     }
     // Something you walk round. look: 'b' a rock drawn by scenery.js, 'h' drawn by trek-art.js.
     block(x, y, w = 1, h = 1, look = 'b', pad = 5) { this.blocks.push({x, y, w, h, look, pad}); this.hold(x, y, 1); if (w > 1) this.hold(x + w - 1, y, 1); }
+    // Something whose foot on the ground is known in px ({x, y, w, h} on the board): a stool, a lamp post, a trunk under a wide crown.
+    // cells: the squares it is counted to ([x, y, w, h]), or none for what is smaller than one.
+    stand(rect, cells = [0, 0, 0, 0]) { const [x, y, w, h] = cells; this.blocks.push({x, y, w, h, look: 'h', pad: 0, rect}); }
     rocks(count, over = '.') {
       for (let k = 0, tries = 0; k < count && tries < 2000; tries++) {
         const x = 2 + rand(COLS - 4), y = 2 + rand(ROWS - 4), w = 1 + rand(2); let ok = true;
@@ -13004,7 +13098,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       }
       const walls = kit.wallsFromGrid(COLS, ROWS, g.h, g.v), h = g.h.slice(), v = g.v.slice();
       const fence = (x, y) => { h[y * COLS + x] = h[(y + 1) * COLS + x] = 1; v[y * (COLS + 1) + x] = v[y * (COLS + 1) + x + 1] = 1; };
-      for (const b of this.blocks) { walls.push({x: b.x * T + b.pad, y: b.y * T + b.pad, w: b.w * T - b.pad * 2, h: b.h * T - b.pad * 2, k: b.look}); for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) fence(b.x + x, b.y + y); }
+      for (const b of this.blocks) { walls.push(b.rect ? {x: b.rect.x, y: b.rect.y, w: b.rect.w, h: b.rect.h, k: b.look} : {x: b.x * T + b.pad, y: b.y * T + b.pad, w: b.w * T - b.pad * 2, h: b.h * T - b.pad * 2, k: b.look}); for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) fence(b.x + x, b.y + y); }
       for (const p of this.props) fence(Math.floor((p.x + p.w / 2) / T), Math.floor((p.y + p.h / 2) / T));
       const base = walls.length;
       for (const d of this.doors) walls.push({x: d.x, y: d.y, w: d.w, h: d.h, k: 'd'});
@@ -13172,7 +13266,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       b.room('Bến Chợ', 'start', 8, 12, 5, 4).room('Bãi Phơi Lưới', 'glade', 30, 14, 5, 4).room('Dốc Gió', 'glade', 29, 33, 6, 5).room('Xóm Chài', 'glade', 50, 33, 6, 4).room('Eo Hải Âu', 'glade', 58, 14, 5, 4).room('Bãi Sò', 'glade', 75, 18, 5, 4).room('Mũi Gió', 'lair', 85, 33, 7, 6);
       b.point('ba', 10, 11).point('bep0', 31, 12).point('bep1', 48, 35).point('bep2', 73, 15).point('den', 87, 31).point('ong', 85, 34).point('san', 84, 35).point('doc', 30, 30).point('eo', 59, 15).point('so', 76, 22).point('luoi0', 27, 10).point('luoi1', 46, 31).point('luoi2', 61, 11);
       b.block(31, 11, 1, 1, 'h', 12); b.block(48, 34, 1, 1, 'h', 12); b.block(73, 14, 1, 1, 'h', 12);   // the braziers
-      b.block(86, 29, 3, 2, 'h', 4); b.block(26, 9, 3, 1, 'h', 10); b.block(45, 30, 3, 1, 'h', 10); b.block(60, 10, 3, 1, 'h', 10); b.block(4, 8, 3, 2, 'h', 6); b.block(54, 29, 3, 2, 'h', 6); b.block(43, 40, 3, 1, 'h', 8);
+      b.hold(87, 30, 2); b.block(26, 9, 3, 1, 'h', 10); b.block(45, 30, 3, 1, 'h', 10); b.block(60, 10, 3, 1, 'h', 10); b.block(4, 8, 3, 2, 'h', 6); b.block(54, 29, 3, 2, 'h', 6); b.block(43, 40, 3, 1, 'h', 8);
       for (const [x, y] of [[14, 9], [15, 9], [52, 35], [53, 35], [70, 13], [89, 36], [82, 30]]) b.prop('crate', x, y);
       for (const [x, y] of [[33, 32], [56, 16], [77, 16]]) b.prop('barrel', x, y);
       b.bushes(16); b.rocks(10);
@@ -13339,6 +13433,21 @@ nav .story-btn:hover{filter:brightness(1.09)}
   });
 
   for (const k of Object.keys(MOBS)) if (!Dungeon.KINDS.includes(k)) Dungeon.KINDS.push(k);   // their numbers on the wire
+
+  // ---- What one walks round -----------------------------------------------------------------------
+  // The things a story puts on the ground (d.thing) have a picture and no weight: here is the foot of each that
+  // stands, in px from its point: x, y, w, h (dungeon.js makes walls of them). What lies flat, hangs, is picked up
+  // or swims is not in the list. Measured with do-vat.cjs of skill tank-rush-props.
+  const STANDS = Object.assign(Dungeon.STANDS, {
+    hu: [-20, -10, 40, 22], phao: [-27, -14, 54, 34], gio: [-22, -16, 44, 22], keng: [-33, -10, 66, 14], guong: [-60, -16, 120, 30],
+    go: q => q.n > 0 ? [-36, -18, 72, 20] : null, cay: q => q.cut ? null : [[-46, -40, 58, 62], [-22, 18, 60, 88]],
+    so: [-39, -26, 78, 32], vang: [-37, -24, 74, 34], lo: [-44, -12, 88, 26],
+    lancan: [[-230, -98, 460, 10], [-230, 88, 460, 10]], gieng: [-94, -66, 122, 44], cayda: [-132, -66, 216, 46], mieu: [-102, -62, 136, 34], thuyenup: [-104, -62, 208, 40], banda: [-35, -10, 70, 34],
+    bepthan: [-28, -56, 56, 34], den: [-60, -84, 122, 50], chuong: [-155, -62, 244, 42], dongrom: [-92, -66, 136, 46], traunam: [-114, -80, 158, 58],
+    bantiep: [-62, -72, 122, 44], khaykhan: [-28, -24, 58, 34], vali: [-92, -30, 184, 44], tuao: [-46, -46, 92, 44], tulanh: [-25, -40, 44, 36], giogiat: [-27, -34, 54, 32], xeday: [-36, -32, 72, 34],
+    kienhang: [-36, -38, 72, 40], mayghi: [-65, -50, 130, 56], micro: [-65, -50, 130, 58], cotloa: [-14, -12, 28, 18], thap: [-122, -86, 243, 66],
+    xac: [-150, -62, 300, 64], trai: [-100, -46, 208, 52], thungvk: [-42, -24, 78, 28]
+  });
 
   // ---- Brains --------------------------------------------------------------------------------------
   const {target, far, sees} = Mob.prototype;
@@ -13693,7 +13802,10 @@ nav .story-btn:hover{filter:brightness(1.09)}
       const b = this.s.bullets;
       for (const w of this.wards) {
         w.hurt = Math.max(0, w.hurt - dt);
-        if (w.hard) for (const h of this.heroes) if (h.alive && !h.air && !h.hop) { const g = gap(h, w); if (g < w.r + 10) this.push(h, Math.atan2(h.y - w.y, h.x - w.x) || 0.1, w.r + 10 - g); }
+        if (w.hard) for (const h of this.heroes) if (h.alive && !h.air && !h.hop) {
+          if (w.hull) { this.aside(h, w, dt); continue; }
+          const g = gap(h, w); if (g < w.r + 10) this.push(h, Math.atan2(h.y - w.y, h.x - w.x) || 0.1, w.r + 10 - g);
+        }
         if (!w.alive) continue;
         for (let k = b.length - 1; k >= 0; k--) if (b[k].foe && edge(w, b[k].x, b[k].y) < 4) { this.dent(w, b[k].dmg); b.splice(k, 1); }
         for (const m of this.mobs) {
@@ -13704,6 +13816,13 @@ nav .story-btn:hover{filter:brightness(1.09)}
           if (!w.wide && !m.def.big) { const a = Math.atan2(m.p.y - w.y, m.p.x - w.x), k = (need - g) * Math.min(1, dt * 12); m.p.x += Math.cos(a) * k; m.p.y += Math.sin(a) * k; }
         }
       }
+    }
+
+    // A thing that moves and is longer than it is wide (hull: px from its point): out of it by the nearest side. One who walks by machine is helped along to the corner.
+    aside(h, w, dt) {
+      const [x, y, W, H] = w.hull, l = h.x - (w.x + x - HERO), r = w.x + x + W + HERO - h.x, u = h.y - (w.y + y - HERO), b = w.y + y + H + HERO - h.y; if (l <= 0 || r <= 0 || u <= 0 || b <= 0) return;
+      const m = Math.min(l, r, u, b), flat = m === u || m === b; this.push(h, m === l ? Math.PI : m === r ? 0 : m === u ? -Math.PI / 2 : Math.PI / 2, m);
+      if (h.bot) this.push(h, flat ? l < r ? Math.PI : 0 : u < b ? -Math.PI / 2 : Math.PI / 2, 130 * dt);
     }
 
     // ---- Waves: a ring on the ground, then somebody stands in it
@@ -13934,7 +14053,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       const b = this.cells();
       if (this.pieceOf !== b) {
         this.pieceOf = b; const l = this.pieces = new Int16Array(b.length); let n = 0;
-        for (let i = 0; i < b.length; i++) if (!b[i] && !l[i]) { l[i] = ++n; const f = [i]; for (const c of f) for (const d of [1, -1, COLS, -COLS]) if (!b[c + d] && !l[c + d]) { l[c + d] = n; f.push(c + d); } }
+        for (let i = 0; i < b.length; i++) if (!b[i] && !l[i]) { l[i] = ++n; const f = [i]; for (const c of f) for (const d of [1, -1, COLS, -COLS]) if (!b[c + d] && !l[c + d] && this.joins(c, d)) { l[c + d] = n; f.push(c + d); } }
       }
       return this.pieces[Math.floor(q.x / T) + Math.floor(q.y / T) * COLS] || 0;
     }
@@ -13993,7 +14112,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
     }
   }
   Trek.SIT = 0.4;
-  globalThis.Trek = Trek;
+  globalThis.Trek = Object.assign(Trek, {STANDS});
 })();
 
 </script>
@@ -14147,6 +14266,12 @@ nav .story-btn:hover{filter:brightness(1.09)}
     // Something called out while the fight goes on. It stays long enough to be read by somebody who is busy.
     bark(who, text, secs = 2.4 + text.length * 0.064) { who = this.role(who); const i = this.voice(who); text = this.fill(text); this.calls.push({who, text, t: Math.max(secs, 1.1 + text.length * 0.045), n: ++this.said, ...(i === null ? {} : {i})}); if (this.calls.length > 5) this.calls.shift(); }
     // ---- Over somebody's head, while the world goes on: words nobody has to press away (pop), and what they
+    // Nobody is led through a table. The last steps are free: the place they go to may be the chair itself. Whoever is held up too long goes straight on,
+    // or a scene would wait for them for ever.
+    round(p, to, far, pace, dt) {
+      const m = this.led ??= new WeakMap(), l = m.get(p) || {x: 0, y: 0, t: 0}; m.set(p, l); if (l.x !== to.x || l.y !== to.y) { l.x = to.x; l.y = to.y; l.t = far / pace * 1.8 + 1; } l.t -= dt;
+      if (this.d?.s.walls && !p.wing && far > 40 && l.t > 0) globalThis.Engine.kit.separateFromWalls(p, this.d.s.walls, 11);
+    }
     // feel, the way it is shown in small games (emote): 'giat' startled, 'hoi' puzzled, 'im' lost for words,
     // 'run' trembling, 'khoc' in tears. who: one, or a list; of the party or people of the story. secs: Infinity until calm().
     pop(h, text, secs = 1.8 + text.length * 0.058) { const i = this.s.players.indexOf(h); if (i < 0) return; this.v.pops = this.v.pops.filter(q => q.i !== i); this.v.pops.push({i, text: this.fill(text), n: ++this.said, t: secs}); }
@@ -14160,7 +14285,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
     // Runs up to a place, round whatever stands in the way.
     *run(h, x, y, pace = 270) {
       const legs = {p: h, r: 14, wayTime: 0}, to = {x, y}; let u = 0;
-      for (; u < 4 && gap(h, to) > Math.max(5, pace * this.dt); u += this.dt) { const a = this.d?.way && gap(h, to) > 60 ? this.d.way(legs, to) : Math.atan2(y - h.y, x - h.x); h.x += Math.cos(a) * pace * this.dt; h.y += Math.sin(a) * pace * this.dt; this.pin(h); yield; }
+      for (; u < 4 && gap(h, to) > Math.max(5, pace * this.dt); u += this.dt) { const a = this.d?.way && gap(h, to) > 60 ? this.d.way(legs, to) : Math.atan2(y - h.y, x - h.x); h.x += Math.cos(a) * pace * this.dt; h.y += Math.sin(a) * pace * this.dt; this.round(h, to, gap(h, to), pace, this.dt); this.pin(h); yield; }
       h.x = x; h.y = y; this.pin(h);
     }
     // Beside somebody, on the side one comes from, if there is room.
@@ -14295,7 +14420,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
         let a = Math.atan2(to.y - f.y, to.x - f.x);
         if (this.d?.way && !f.wing) a = this.d.way(f.legs ??= {p: f, r: 12, wayTime: 0}, to);
         else if (!this.d && !f.wing && !f.straight && g > 90) { const l = f.legs ??= {t: 0, q: null}; if ((l.t -= dt) <= 0) { l.t = 0.4; l.q = globalThis.Engine.kit.waypoint(this.e, f, to); } if (l.q) a = Math.atan2(l.q.y - f.y, l.q.x - f.x); }   // Chạy Bo: the ways between the houses
-        f.x += Math.cos(a) * pace * dt; f.y += Math.sin(a) * pace * dt; f.a = a; f.act = 'di';
+        f.x += Math.cos(a) * pace * dt; f.y += Math.sin(a) * pace * dt; this.round(f, to, g, pace, dt); f.a = a; f.act = 'di';
       }
     }
     // A bar on the screen: something to keep alive, or to fill.
@@ -14552,7 +14677,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   S.xe = function* (t, d) {
     const P = d.pt, R = d.plan.roads, at0 = R.main[0];
     const xe = d.thing('xe', at0.x + 90, at0.y + 20, {a: 0, go: 0, dist: 0, wheel: 1, open: 0, sound: 'ngay'});
-    const w = d.protect('xe', 'Xe Trâu', xe.x, xe.y, 420, {r: 46, hard: true});
+    const w = d.protect('xe', 'Xe Trâu', xe.x, xe.y, 420, {r: 46, hard: true, hull: [-82, -14, 218, 46]});
     t.bar('XE TRÂU', () => w.hp / w.max, '#ffcf40');
     const sit = () => { w.x = xe.x; w.y = xe.y; };
     w.lost = () => { if (d.setback('Xe đổ rồi. Chú Tư ngồi bên đường, cái thùng thì mất.')) { w.hp = Math.round(w.max * 0.7); w.alive = true; t.bark('chutu', 'Dựng lại được rồi. Thêm lần nữa là gãy trục, hết đi.'); } };
@@ -16297,7 +16422,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
       spots.push(best || {x: clamp(z.nextX + Math.cos(a0) * 500, 200, e.worldW - 200), y: clamp(z.nextY + Math.sin(a0) * 500, 200, e.worldH - 200)});
     }
     const [wreck, camp, pole] = spots; ['xac', 'trai', 'cotloa'].forEach((k, n) => t.v.things.push({k, x: Math.round(spots[n].x), y: Math.round(spots[n].y), t: 0, big: 1}));
-    t.also((function* () { for (;;) { for (const q of t.v.things) q.t += t.dt; yield; } })());
+    t.also((function* () { for (;;) { for (const q of t.v.things) q.t += t.dt; if (Dungeon.settle(s)) Engine.kit.fence(e); yield; } })());   // what stands is walked round (Dungeon.settle)
 
     // The eyes stay shut until there is a plane to be in: nobody sees a yard where one waits for a match to begin.
     yield* t.until(() => me.air === 'plane' || s.phase === 'play' && !me.away);
@@ -16555,6 +16680,25 @@ nav .story-btn:hover{filter:brightness(1.09)}
   const HOUSES = {}, KINDS = {}, ITEMS = {}, DOCS = {}, ASKS = {};
   const DIR = {n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0]}, BACK = {n: 's', s: 'n', e: 'w', w: 'e'};
 
+  // ==== What things take up on the floor ====================================================================
+  // kind: [x, y, w, h] in px from its foot point (the middle of its south side): nobody walks through it. Without a row here, what is
+  // counted in squares (KINDS: w, h) takes those up, less `pad`; what is not (a mat, tracks, a sheet of paper) is walked over.
+  // box: of a thing itself goes first; box: false: nothing to bump into. Measured from the pictures: tests/do-vat.cjs and do-vat.cjs of skill tank-rush-props.
+  const CHAIR = [-13, -22, 26, 14], POST = [-8, -16, 16, 13], wide = (w, h = 50, low = 7) => [-w / 2, -h - low, w, h];
+  const FOOT = {
+    // seats, tables, small furniture
+    ghean: [-15, -24, 30, 17], ghenho: CHAIR, ghequan: [-12, -20, 24, 13], ghedau: [-9, -12, 18, 9], ghecao: [-14, -14, 28, 10], ghecho: wide(74, 20, 4), ghebang: wide(84, 15, 4), ghexe: [-29, -50, 52, 44], ghexe2: [-29, -48, 52, 42], ghetruc: [-17, -46, 34, 38],
+    banan: wide(104, 22, 4), banphong: wide(84, 24, 4), banche: wide(54, 18, 4), banxep: wide(122, 28, 4), xeday: wide(74, 24), thungke: wide(44, 15, 4), ghego: wide(108, 22), ghedaitd: wide(108, 24), gheda: wide(118, 22), bacthem: [-46, -22, 92, 20],
+    tuao: wide(76, 47), tudau: wide(58, 32, 6), tugiu: wide(66, 48), tusung: wide(64, 48), tuthuoc: wide(62, 46), tukho: wide(192), tucua: wide(66), tuthap: wide(120), tulanh: [-25, -52, 44, 45], kebep: wide(58), kehoso: wide(192), bepquan: wide(192), quayquan: wide(192), quaydo: wide(258, 46), banquay: wide(192),
+    giuong: [-34, -106, 68, 98], giuongxep: [-35, -92, 70, 84], giuongrem: wide(128), remnho: wide(192), remlon: wide(600), odau: wide(88, 20, 4), cauthang: [-65, -121, 130, 114], giuongtang: [-30, -88, 60, 80],
+    // on the ground: crates, sacks, bags, bricks
+    kien0: wide(70, 42), kien1: wide(72, 42), kien2: wide(70, 46, 5), hopsap: wide(50, 22, 4), canxang: wide(28, 16, 4), sapvang: wide(28, 14, 4), capsach: wide(28, 14, 4), goihang: wide(30, 14, 4), giovai: wide(26, 12, 4), balo: wide(34, 14, 6), tuixach: wide(34, 14, 4), donggach: wide(64, 18, 4), thungrac: [-17, -28, 34, 22], banhmay: wide(56, 30), tangda0: wide(56, 26), vongsat: wide(42, 26, 12), hopphao: wide(56, 32, 10), thungcu: wide(50, 42), chumcu: [-30, -42, 58, 38],
+    thungphi: wide(54, 38, 6), thungdau: wide(54, 38, 6), denduong: wide(28, 18, 4), denbao: wide(40, 30), ongnuoc: wide(128, 44), mayghi: wide(72, 46), batdu: [-185, -106, 370, 98],
+    // things on one leg, trunks: the crown or the board is over one's head
+    denlong: POST, dencau: POST, dencua: [-7, -14, 14, 10], cotvin: [-6, -12, 12, 9], micro2: [-11, -16, 22, 12], choi07: [-12, -16, 24, 12], hopchi: wide(30, 10, 4), xengdung: [-9, -14, 20, 11], maychup: wide(32, 14, 4), biago: wide(34, 12, 3), chuongben: [-18, -16, 24, 12], bangbenxe: wide(60, 13, 4), bientram: wide(70, 20), bangcam: wide(24, 16), onggio: wide(20, 16), sochuyen: wide(40, 32), bangtin: wide(108, 24), dentram: wide(46, 36), quatdung: wide(38, 24, 3), ghemay: [-16, -30, 34, 24], cotben: [-20, -40, 40, 34],
+    cayhs: wide(44, 26), cayhoa: wide(46, 22), caycothu: [-84, -84, 168, 74], xichdu: wide(74, 24), chaucay: wide(46, 30, 5), lau07: wide(52, 30, 5), voilai: [-10, -52, 46, 46],
+    xeke: wide(84, 16, 4), xedap: wide(84, 16, 4), mo: wide(64, 40), nhaluoi: [-98, -106, 196, 136], xac07: [-158, -58, 236, 50], xekhach: [-159, -121, 318, 114], xedo: [-188, -57, 376, 50], vachla: [-7, -320, 14, 320],
+  };
   // ==== The tables =======================================================================================
   // rooms: {id: {name, w, h, look, things: [[kind, x, y, {…}]]}}; cells, counted inside the room.
   // A thing: act (the word on the button) and what it gives: pop (a word over the head), say (lines), doc (a paper), get (an item),
@@ -16567,7 +16711,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   function house(id, H) {
     H.id = id; HOUSES[id] = H; H.ids = {};
     // Rooms side by side on the board, a wall's width of nothing between them: nobody ever sees two at once.
-    let x = 2, y = 3, tall = 0;
+    let x = 2, y = 3, tall = 0; const solids = H.solids = [];   // whatever one cannot walk through, in the order board() builds it
     for (const k of Object.keys(H.rooms).sort((a, b) => H.rooms[b].h - H.rooms[a].h || H.rooms[b].w - H.rooms[a].w)) {
       const r = H.rooms[k]; r.id = k; if (x + r.w > COLS - 2) { x = 2; y += tall + 2; tall = 0; }
       r.x0 = x; r.y0 = y; x += r.w + 2; tall = Math.max(tall, r.h);
@@ -16578,8 +16722,16 @@ nav .story-btn:hover{filter:brightness(1.09)}
         q.x = r.X0 + (a + (q.w ? q.w / 2 : 0)) * T; q.y = q.wall ? r.Y0 : r.Y0 + (b + (q.w ? q.h : 0)) * T;
         // Where one stands for it: in front, a step below its foot; at the side for what stands against the front wall.
         const low = q.w && b + q.h >= r.h; q.sx = q.x; q.sy = q.wall ? r.Y0 + 26 : low ? q.y - q.h * T - 10 : q.y + (q.w ? 14 : 4); if (o.at) { q.sx = r.X0 + o.at[0] * T; q.sy = r.Y0 + o.at[1] * T; }
-        q.r = o.r || 54 + Math.max(0, q.w - 1) * 26; if (H.ids[q.id]) throw Error('two things called ' + q.id); H.ids[q.id] = q; return q;
+        const B = q.wall || q.box === false ? null : q.box || (o.w === undefined ? FOOT[kind] : null);
+        q.rect = B ? {x: q.x + B[0], y: q.y + B[1], w: B[2], h: B[3]} : q.w && !q.wall ? {x: q.x - q.w * T / 2 + q.pad, y: q.y - q.h * T + q.pad, w: q.w * T - q.pad * 2, h: q.h * T - q.pad * 2} : null; if (q.rect) solids.push(q);
+        q.r = o.r || Math.max(54 + Math.max(0, q.w - 1) * 26, B ? Math.max(B[3] + 44, B[2] / 2 + 26) : 0); if (H.ids[q.id]) throw Error('two things called ' + q.id); H.ids[q.id] = q; return q;
       });
+      // Nobody stands for a thing inside that thing, or inside its neighbour: in front of it, else behind it, else at one of its sides.
+      const here = solids.filter(q => q.room === k), fits = (x, y) => x > r.X0 + 18 && x < r.X1 - 18 && y > r.Y0 + 18 && y < r.Y1 - 18 && !here.some(({rect: w}) => x > w.x - 18 && x < w.x + w.w + 18 && y > w.y - 18 && y < w.y + w.h + 18);
+      for (const q of r.things) if (!q.at && !q.wall && (q.act || q.rect) && !fits(q.sx, q.sy)) {
+        const on = (x, y) => here.find(({rect: w}) => x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h)?.rect, w = q.rect || on(q.sx, q.sy); if (!w) continue;   // a book on a desk: one stands at the desk
+        const mx = clamp(q.sx, w.x, w.x + w.w), my = w.y + w.h / 2, at = [[mx, w.y + w.h + 20], [mx, w.y - 20], [w.x - 20, my], [w.x + w.w + 20, my], [w.x - 20, w.y + w.h + 4], [w.x + w.w + 20, w.y + w.h + 4]].find(p => fits(...p)); if (at) [q.sx, q.sy] = at;
+      }
     }
     H.doors = H.doors.map(([did, a, ax, b, bx, way, o = {}]) => { const D = {id: did, a, b, ax, bx, way, ...o}; for (const [s, k, c, dir] of [['A', a, ax, way], ['B', b, bx, BACK[way]]]) { const r = H.rooms[k]; if (!r) throw Error('no room ' + k); D[s] = {room: k, dir, ...place(r, dir, c)}; if (o.low && s === 'A') D.A.y += o.low; if (o.up && s === 'B') D.B.y -= o.up; r.doors.push(D); } return D; });   // low: the way in is not in the wall but under something that stands before it; up: the other end is a hole in the floor, that far from the front wall
     return H;
@@ -16613,18 +16765,27 @@ nav .story-btn:hover{filter:brightness(1.09)}
   // The board of a house: floors, and what one walks round.
   function board(id, theme) {
     const H = HOUSES[id], b = new Places.Board(), spikes = []; let pit = false;
+    for (const q of H.solids) b.stand(q.rect, q.w ? [H.rooms[q.room].x0 + q.cx, H.rooms[q.room].y0 + q.cy, q.w, q.h] : undefined);   // pad: how much smaller it is than its cells; 0 where no shot may slip between two of them
     for (const k in H.rooms) {
       const r = H.rooms[k]; b.rect(r.x0, r.y0, r.x0 + r.w - 1, r.y0 + r.h - 1, 'f');
       const taken = new Set(); for (const q of r.things) if (q.w) for (let i = 0; i < q.w; i++) for (let j = 0; j < q.h; j++) taken.add((r.x0 + q.cx + i) + ',' + (r.y0 + q.cy + j));
-      for (const q of r.things) if (q.w) b.block(r.x0 + q.cx, r.y0 + q.cy, q.w, q.h, 'h', q.pad);   // pad: how much smaller it is than its cells; 0 where no shot may slip between two of them
       for (const [x, y, w, h] of r.pit || []) { pit = true; b.rect(r.x0 + x, r.y0 + y, r.x0 + x + w - 1, r.y0 + y + h - 1, 'x'); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) taken.add((r.x0 + x + i) + ',' + (r.y0 + y + j)); }
       for (const [x, y] of r.spikes || []) spikes.push([r.x0 + x, r.y0 + y]); for (const [k, x, y] of r.props || []) { b.prop(k, r.x0 + x, r.y0 + y); taken.add((r.x0 + x) + ',' + (r.y0 + y)); }
       b.room(r.name, k === H.start ? 'start' : 'glade', r.x0 + (r.w - 1) / 2, r.y0 + (r.h - 1) / 2, (r.w - 1) / 2, (r.h - 1) / 2);
       // A free cell near the middle: finish() closes every pocket without a name.
-      let best = null; for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (!taken.has((r.x0 + i) + ',' + (r.y0 + j))) { const g = Math.hypot(i - (r.w - 1) / 2, j - (r.h - 1) / 2); if (!best || g < best[0]) best = [g, r.x0 + i, r.y0 + j]; }
+      let best = null; for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (!taken.has((r.x0 + i) + ',' + (r.y0 + j))) { const g = Math.hypot(i - (r.w - 1) / 2, j - (r.h - 1) / 2); if ((!best || g < best[0]) && !r.things.some(({rect: w}) => w && Math.abs(r.X0 + (i + 0.5) * T - w.x - w.w / 2) < w.w / 2 + 17 && Math.abs(r.Y0 + (j + 0.5) * T - w.y - w.h / 2) < w.h / 2 + 17)) best = [g, r.x0 + i, r.y0 + j]; }
       b.point(k, best[1], best[2]);
     }
     const out = b.finish({name: H.name, theme, land: theme, view: [0, 0, COLS, ROWS], dry: pit ? 'x' : ''}); out.plan.spikes = spikes; return out;
+  }
+
+  // Only what is there now stands in the way: a case that was carried off, a thing of the other layer is parked far away, as an open door is
+  // (dungeon.js: sync). Host and guest both ask, from the same words. all: everything back to its place. True when something changed.
+  function stand(s, all = false) {
+    const x = s.tale?.x, H = x && HOUSES[x.id], l = H?.solids; if (!l || !s.walls || s.plan?.name !== H.name) return false;
+    const f = new Set(String(x.f || '').split(',')), from = s.plan.base - l.length; let moved = false;
+    l.forEach((q, i) => { const w = s.walls[from + i], X = all || view(q, f, x.now || 0) ? q.rect.x : -9000; if (w && w.x !== X) { w.x = X; moved = true; } });
+    return moved;
   }
 
   // ==== A party in the house =============================================================================
@@ -16649,7 +16810,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
     lose(item) { this.clear('i_' + item); }
     ask(id) { if (!this.f.has('a_' + id)) this.set('q_' + id); }
     answer(id) { this.set('q_' + id, 'a_' + id); }
-    write() { const x = [...this.f].join(); this.t.bag.x = x; this.x.f = x; this.x.now = this.now; this.x.lock = this.lock; this.key = ''; this.t.v.save = (this.t.v.save || 0) + 1; }
+    write() { const x = [...this.f].join(); this.t.bag.x = x; this.x.f = x; this.x.now = this.now; this.x.lock = this.lock; if (stand(this.d.s)) this.d.blockedKey = null; this.key = ''; this.t.v.save = (this.t.v.save || 0) + 1; }
     room(p = this.t.me) { return roomAt(this.H, p); }
     get here() { return this.H.rooms[this.room()] || this.H.rooms[this.H.start]; }
     pt(room, x, y) { const r = this.H.rooms[room]; return {x: r.X0 + x * T, y: r.Y0 + y * T}; }
@@ -16881,7 +17042,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
     for (let t = 0; ; t += this.dt) { if (this.auto && t > 0.05) break; if (this.settled(this.dt)) break; yield; }
     const k = this.auto ? this.slip && Math.random() < this.slip ? 708 : 1 + right : this.choice(); this.v.ask = null; this.held = false; this.free(); return k - 1;
   };
-  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, view, live, opened, holds, bare, empty, unskilled, roomAt, DIR};
+  globalThis.Explore = {HOUSES, KINDS, ITEMS, DOCS, ASKS, House, house, board, stand, FOOT, view, live, opened, holds, bare, empty, unskilled, roomAt, DIR};
 })();
 
 </script>
@@ -18214,7 +18375,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
         ['cuaxe', 13, 0, {id: 'cua', at: [13, 0.5], d: {act: 'Xem cửa xe', if: '!xuong', pop: 'Cửa có cần kéo tay, ai cũng mở được. Vậy là không ai nhốt mình trên xe này hết.'}, n: false}],
         ['cuaxe', 13, 0, {id: 'xuongxe', at: [13, 0.5], if: 'xuong', act: 'Bước xuống xe', run: XUONG}],
         ['bangxe', 13, -1.35, {id: 'bang', at: [11.9, 0.5], act: 'Đọc cái bảng', run: function* (t, h) { if (h.has('dung')) { yield* t.say('toi', 'Bảng ghi: “TỚI TRẠM. XUỐNG ĐƯỢC.”'); return; } yield* talk(t, [['toi', 'Bảng viết tay bằng sơn: “BƯỚC RA SẼ CHẾT”. Sơn tróc hết rồi, chắc treo ở đây lâu lắm.'], ['ban', 'Cái bảng có hai mặt. Mặt kia cũng có chữ, mà nó úp vào cửa nên không đọc được.']]); }}],
-        ...[3, 5, 9].map((x, k) => ['khungkinh', x, 0, {id: 'kinh' + k, act: 'Nhìn ra ngoài', pop: ['Sương dày quá, không thấy đường sá gì hết.', 'Lâu lâu có một cây cột điện chạy ngang. Dây điện trên đó đứt hết rồi.', 'Kính lạnh ngắt. Bên ngoài có vệt nước chảy xuống, giống như ngón tay vuốt.'][k]}])
+        ...[3, 5, 9].map((x, k) => ['khungkinh', x, 0, {id: 'kinh' + k, r: 70, act: 'Nhìn ra ngoài', pop: ['Sương dày quá, không thấy đường sá gì hết.', 'Lâu lâu có một cây cột điện chạy ngang. Dây điện trên đó đứt hết rồi.', 'Kính lạnh ngắt. Bên ngoài có vệt nước chảy xuống, giống như ngón tay vuốt.'][k]}])
       ]}
     },
     doors: [['ckhoang', 'hanhtau', 4, 'khoang', 3, 'n', {look: 'cuago', day: 'tau'}]], plan: {xe: [0, 0, 16, 5]},
@@ -18555,7 +18716,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
         ...lamps(1.4, 9.8, 12.8), ...red(11.2), ['remlon', 1, 0, {}], ['tuthuoc', 1, 5, {}], ['tuthuoc', 12, 5, {}],
         ['mepr', 2.72, 1.02, {so: '09', id: 'hoi09', at: [2.72, 1.6], act: 'Hỏi người sau rèm 09', if: 'e_lon !traloi09', run: HOIREM('09')}], ['mepr', 4.56, 1.02, {so: '10', id: 'hoi10', at: [4.56, 1.6], act: 'Hỏi người sau rèm 10', if: 'e_lon !traloi09', run: HOIREM('10')}], ['mepr', 6.4, 1.02, {so: '11', id: 'xem11', at: [6.4, 1.6], act: 'Xem rèm 11', if: 'e_lon !haboss', pop: 'Rèm 11 tối thui, không có tiếng gì. Mép rèm sờn hết rồi, chắc có người kéo ra nhìn hoài.'}],
         ['dayrem', 8.2, 1.02, {id: 'keorem', at: [8.2, 1.6], act: 'Kéo dây mở rèm', if: 'u_hoi09 u_hoi10 !traloi09', run: KEOREM}],
-        ['bantruc', 9.5, 1.02, {id: 'bantruc0', at: [9.5, 1.6], act: 'Xem bàn trực', if: '!xongtrum', pop: 'Bàn của người trực đêm. Trên bàn có tấm biển: “Chỉ trả đồ gửi khi không còn ai gọi.”'}], ['bantruc', 9.5, 1.02, {id: 'bantruc', at: [9.5, 1.6], act: 'Đưa phiếu cho cô Oanh', if: 'xongtrum !nghema', run: NHANLOI}], ['bantruc', 9.5, 1.02, {if: 'nghema'}],
+        ['bantruc', 9.5, 1.02, {id: 'bantruc0', box: [-58, -40, 116, 34], at: [9.5, 1.6], act: 'Xem bàn trực', if: '!xongtrum', pop: 'Bàn của người trực đêm. Trên bàn có tấm biển: “Chỉ trả đồ gửi khi không còn ai gọi.”'}], ['bantruc', 9.5, 1.02, {id: 'bantruc', at: [9.5, 1.6], act: 'Đưa phiếu cho cô Oanh', if: 'xongtrum !nghema', run: NHANLOI}], ['bantruc', 9.5, 1.02, {if: 'nghema'}],
         ['miengham', 12, 8.12, {id: 'nap', at: [11.8, 7.5], act: 'Nhấc nắp hầm', if: 'traloi09 !moham', secs: 1.4, run: function* (t, h, by) { h.set('moham'); t.d.e.emit('rotsat', by, -1); yield* t.wait(0.4); yield* t.say('toi', 'Bên dưới có thang sắt. Đậu nói nó ở dưới sàn, chắc là chỗ này.'); }}], ['miengham', 12, 8.12, {if: '!traloi09', id: 'nap0', at: [11.8, 7.5], act: 'Xem cái nắp sắt', pop: 'Cái nắp sắt trên sàn. Hình như bên dưới còn một khoảng trống nữa.'}], ['miengham', 12, 8.12, {if: 'moham'}]
       ]},
       duoi: {name: 'Gầm Sàn', w: 10, h: 4, look: 'yvham', things: [
@@ -20766,6 +20927,7 @@ class Map2D{
   cutWalls(walls,land){
     const out=[];
     for(const wall of walls){
+      if(wall.k==='t')continue;   // the foot of a thing that stands there (trek.js: STANDS)
       if(this.rooms){
         // Gates and crates come and go, so the arena draws them; the outer walls are `rock`.
         if(wall.k==='b')out.push({x:wall.x,y:wall.y,w:wall.w,h:wall.h,horiz:true,name:this.theme.border==='cave'||this.theme.open?'cave':'block',near:'',border:false});
@@ -22723,6 +22885,7 @@ class Arena {
     }
     mc.fillStyle=this.land?'#cfc6e8':'#6c6591';
     for(const w of state.walls){
+      if(w.k==='t')continue;
       mc.fillRect(Math.floor(w.x*sx),Math.floor(w.y*sy),Math.max(1.5,Math.ceil(w.w*sx)),Math.max(1.5,Math.ceil(w.h*sy)));
     }
   }
@@ -28330,37 +28493,23 @@ const FLOORS = {
     return 0;
   }), box => { const w = [' ##### ', '#######', '#  #  #', '#  #  #', '#######', ' # # # ']; w.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#') box('rgba(207, 200, 222, .5)', -21 + i * 6, -17 + j * 6, 6, 6); })); })
 };
-// Things that stand: [kind, x, y] from the middle of the room. Flames flicker, so these are drawn live.
-const THINGS = {
-  suoi: [['nam', -216, -34], ['nam', 206, 66], ['nam', -150, 78], ['dalan', 226, -30]],
-  mau: [-2.75, -2.1, -1.05, -.4, .5, 1.57, 2.64].map(a => ['nen', Math.cos(a) * 176, Math.sin(a) * 99]),
-  the: [['lo', -262, -4], ['lo', 262, -4], ['nen', -120, 110], ['nen', 120, 110]],
-  tu: [['nen', -150, -44], ['nen', 160, -40], ['rom', -170, 30]],
-  ruong: [['chan', -224, -40], ['chan', 224, -40], ['nen', -60, -62], ['nen', 60, -66]],
-  chest: [['chan', -118, -14], ['chan', 118, -14]],
-  trial: [['lo', -236, -70], ['lo', 236, -70], ['lo', -236, 76], ['lo', 236, 76]]
-};
+// Things that stand are in dungeon.js (DRESS: where; STANDS: how much floor). Flames flicker, so they are drawn live.
 const flame = (box, x, y, t, k, big) => { if (box.fire(x, y, t + k * .37, big ? .8 : .45)) return; const f = Math.floor(t * 9 + k * 3) % 4, h = (big ? 15 : 7) + [0, 2, 1, 3][f], w = big ? 9 : 4, lean = [0, 1, 0, -1][f]; box('#b93a1c', x - w / 2 - 1, y - h * .7, w + 2, h * .7); box('#ee6a1c', x - w / 2 + lean, y - h, w, h); box('#ffb53c', x - w / 2 + 1, y - h * .7, w - 2, h * .7); box('#fff2b0', x - 1, y - h * .4, 2, h * .4); };
 const DRAW = {
   nen(box, t, k) { const h = 9 + Math.floor(cut(k, 2, 1) * 8); box('rgba(8,6,16,.4)', -7, -1, 15, 4); box(INK, -4, -h - 1, 8, h + 2); box('#e9dfc4', -3, -h, 6, h); box('#fffbea', -3, -h, 2, h); box('#e9dfc4', -5, -3, 10, 3); box('#b5a888', 1, -h + 2, 2, h - 2); flame(box, 0, -h, t, k); },
   chan(box, t, k) { box('rgba(8,6,16,.4)', -14, -2, 28, 6); box(INK, -9, -6, 18, 7); box('#b5872f', -8, -5, 16, 5); box(INK, -3, -46, 6, 42); box('#dda83b', -2, -46, 4, 42); box('#fff4b8', -2, -46, 1, 42); box(INK, -15, -50, 30, 6); box('#b5872f', -14, -49, 28, 4); box('#fff4b8', -14, -49, 28, 1); for (const a of [-11, 0, 11]) { box('#f6f0dc', a - 2, -57, 4, 8); flame(box, a, -57, t, k + a); } },
-  lo(box, t, k) { box('rgba(8,6,16,.4)', -18, -3, 37, 8); for (const a of [-12, 9]) { box(INK, a - 1, -20, 5, 21); box('#575a6e', a, -20, 3, 20); } box(INK, -17, -31, 34, 13); box('#474c5e', -16, -30, 32, 11); box('#98a0b2', -16, -30, 32, 2); box('#6a7184', -16, -28, 20, 3); box('#5e2028', -13, -33, 26, 4); for (const a of [-8, 0, 8]) flame(box, a, -31, t, k + a, true); },
+  lochan(box, t, k) { box('rgba(8,6,16,.4)', -18, -3, 37, 8); for (const a of [-12, 9]) { box(INK, a - 1, -20, 5, 21); box('#575a6e', a, -20, 3, 20); } box(INK, -17, -31, 34, 13); box('#474c5e', -16, -30, 32, 11); box('#98a0b2', -16, -30, 32, 2); box('#6a7184', -16, -28, 20, 3); box('#5e2028', -13, -33, 26, 4); for (const a of [-8, 0, 8]) flame(box, a, -31, t, k + a, true); },
   nam(box, t, k) { box('rgba(8,6,16,.35)', -12, -2, 26, 5); for (const [a, h, w] of [[-6, 13, 13], [6, 20, 17], [13, 8, 9]]) { box(INK, a - 3, -h, 6, h + 1); box('#cfc3e8', a - 2, -h, 4, h); box(INK, a - w / 2 - 1, -h - 7, w + 2, 8); box('#3f8fc9', a - w / 2, -h - 6, w, 6); box('#7fe0ff', a - w / 2 + 1, -h - 6, w - 5, 2); box('#eaffff', a - 2, -h - 4, 2, 2); } const b = t * .5 + k * .37, u = b % 1; box('rgba(160,240,255,' + (.8 * (1 - u)).toFixed(2) + ')', 6 + Math.sin(b * 9) * 5, -28 - u * 26, 2, 2); },
   dalan(box) { box('rgba(8,6,16,.4)', -18, -3, 38, 8); for (const [x, y, w, h] of [[-15, -11, 30, 12], [-11, -21, 22, 11], [-6, -29, 13, 9]]) stone((c, a, b, q, r) => box(c, a, b, q, r), x, y, w, h); box('#6c9c55', -14, -12, 12, 3); box('#6c9c55', 0, -22, 9, 3); },
   rom(box) { box('rgba(8,6,16,.35)', -20, -3, 42, 8); box(INK, -19, -17, 38, 18); box('#8f6a35', -18, -16, 36, 16); box('#c79a4c', -18, -16, 34, 9); for (let q = 0; q < 12; q++) box(q % 3 ? '#f0d089' : '#5d4326', -17 + q * 3, -18 + cut(q, 1, 1) * 11, 5, 1); }
 };
-const WARM = {nen: 34, chan: 70, lo: 92}, warm = () => once('room warm', () => canvas(96, 96, c => { const g = c.createRadialGradient(48, 48, 4, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,80,.5)'); g.addColorStop(.5, 'rgba(255,130,50,.16)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); }));
+const WARM = {nen: 34, chan: 70, lochan: 92}, warm = () => once('room warm', () => canvas(96, 96, c => { const g = c.createRadialGradient(48, 48, 4, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,80,.5)'); g.addColorStop(.5, 'rgba(255,130,50,.16)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); }));
 
-// Where things may stand, worked out once a floor: not in a wall, a crate or water.
 const spots = (scene, s) => {
   const plan = s.plan;
-  if (scene.roomSpots?.plan === plan) return scene.roomSpots.list;
-  const free = (x, y) => !scene.scenery?.wet(x, y) && ![...(s.walls || []), ...plan.props].some(w => x > w.x - 18 && x < w.x + w.w + 18 && y > w.y - 8 && y < w.y + w.h + 20);
-  const list = plan.rooms.map(r => { const kind = kindOf(s, r), [x, y] = middle(r); return FLOORS[kind] ? {kind, x, y, floor: kind !== 'trial' || [-150, -75, 0, 75, 150].every(a => free(x + a, y) && free(x + a, y - 60) && free(x + a, y + 60)), things: (THINGS[kind] || []).map(([k, a, b]) => [k, Math.round(x + a), Math.round(y + b)]).filter(q => free(q[1], q[2]))} : null; }).filter(Boolean);
-  scene.roomSpots = {plan, list};
-  return list;
+  if (scene.roomSpots?.plan !== plan) scene.roomSpots = {plan, list: Dungeon.dress(s).map(({kind, x, y, free, things}) => ({kind, x, y, things, floor: kind !== 'trial' || [-150, -75, 0, 75, 150].every(a => free(x + a, y) && free(x + a, y - 60) && free(x + a, y + 60))}))};
+  return scene.roomSpots.list;
 };
-const kindOf = (s, r) => r.k === 'event' ? s.plan.ev : FLOORS[r.k] ? r.k : '', middle = r => [(r.x0 + r.x1 + 1) / 2 * T, (r.y0 + r.y1 + 1) / 2 * T];
 Object.assign(Arena.prototype, {
   // Under everybody's feet, before spikes and warnings.
   roomFloors(s, t, inView) {

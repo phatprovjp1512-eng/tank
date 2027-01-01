@@ -104,37 +104,23 @@ const FLOORS = {
     return 0;
   }), box => { const w = [' ##### ', '#######', '#  #  #', '#  #  #', '#######', ' # # # ']; w.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#') box('rgba(207, 200, 222, .5)', -21 + i * 6, -17 + j * 6, 6, 6); })); })
 };
-// Things that stand: [kind, x, y] from the middle of the room. Flames flicker, so these are drawn live.
-const THINGS = {
-  suoi: [['nam', -216, -34], ['nam', 206, 66], ['nam', -150, 78], ['dalan', 226, -30]],
-  mau: [-2.75, -2.1, -1.05, -.4, .5, 1.57, 2.64].map(a => ['nen', Math.cos(a) * 176, Math.sin(a) * 99]),
-  the: [['lo', -262, -4], ['lo', 262, -4], ['nen', -120, 110], ['nen', 120, 110]],
-  tu: [['nen', -150, -44], ['nen', 160, -40], ['rom', -170, 30]],
-  ruong: [['chan', -224, -40], ['chan', 224, -40], ['nen', -60, -62], ['nen', 60, -66]],
-  chest: [['chan', -118, -14], ['chan', 118, -14]],
-  trial: [['lo', -236, -70], ['lo', 236, -70], ['lo', -236, 76], ['lo', 236, 76]]
-};
+// Things that stand are in dungeon.js (DRESS: where; STANDS: how much floor). Flames flicker, so they are drawn live.
 const flame = (box, x, y, t, k, big) => { if (box.fire(x, y, t + k * .37, big ? .8 : .45)) return; const f = Math.floor(t * 9 + k * 3) % 4, h = (big ? 15 : 7) + [0, 2, 1, 3][f], w = big ? 9 : 4, lean = [0, 1, 0, -1][f]; box('#b93a1c', x - w / 2 - 1, y - h * .7, w + 2, h * .7); box('#ee6a1c', x - w / 2 + lean, y - h, w, h); box('#ffb53c', x - w / 2 + 1, y - h * .7, w - 2, h * .7); box('#fff2b0', x - 1, y - h * .4, 2, h * .4); };
 const DRAW = {
   nen(box, t, k) { const h = 9 + Math.floor(cut(k, 2, 1) * 8); box('rgba(8,6,16,.4)', -7, -1, 15, 4); box(INK, -4, -h - 1, 8, h + 2); box('#e9dfc4', -3, -h, 6, h); box('#fffbea', -3, -h, 2, h); box('#e9dfc4', -5, -3, 10, 3); box('#b5a888', 1, -h + 2, 2, h - 2); flame(box, 0, -h, t, k); },
   chan(box, t, k) { box('rgba(8,6,16,.4)', -14, -2, 28, 6); box(INK, -9, -6, 18, 7); box('#b5872f', -8, -5, 16, 5); box(INK, -3, -46, 6, 42); box('#dda83b', -2, -46, 4, 42); box('#fff4b8', -2, -46, 1, 42); box(INK, -15, -50, 30, 6); box('#b5872f', -14, -49, 28, 4); box('#fff4b8', -14, -49, 28, 1); for (const a of [-11, 0, 11]) { box('#f6f0dc', a - 2, -57, 4, 8); flame(box, a, -57, t, k + a); } },
-  lo(box, t, k) { box('rgba(8,6,16,.4)', -18, -3, 37, 8); for (const a of [-12, 9]) { box(INK, a - 1, -20, 5, 21); box('#575a6e', a, -20, 3, 20); } box(INK, -17, -31, 34, 13); box('#474c5e', -16, -30, 32, 11); box('#98a0b2', -16, -30, 32, 2); box('#6a7184', -16, -28, 20, 3); box('#5e2028', -13, -33, 26, 4); for (const a of [-8, 0, 8]) flame(box, a, -31, t, k + a, true); },
+  lochan(box, t, k) { box('rgba(8,6,16,.4)', -18, -3, 37, 8); for (const a of [-12, 9]) { box(INK, a - 1, -20, 5, 21); box('#575a6e', a, -20, 3, 20); } box(INK, -17, -31, 34, 13); box('#474c5e', -16, -30, 32, 11); box('#98a0b2', -16, -30, 32, 2); box('#6a7184', -16, -28, 20, 3); box('#5e2028', -13, -33, 26, 4); for (const a of [-8, 0, 8]) flame(box, a, -31, t, k + a, true); },
   nam(box, t, k) { box('rgba(8,6,16,.35)', -12, -2, 26, 5); for (const [a, h, w] of [[-6, 13, 13], [6, 20, 17], [13, 8, 9]]) { box(INK, a - 3, -h, 6, h + 1); box('#cfc3e8', a - 2, -h, 4, h); box(INK, a - w / 2 - 1, -h - 7, w + 2, 8); box('#3f8fc9', a - w / 2, -h - 6, w, 6); box('#7fe0ff', a - w / 2 + 1, -h - 6, w - 5, 2); box('#eaffff', a - 2, -h - 4, 2, 2); } const b = t * .5 + k * .37, u = b % 1; box('rgba(160,240,255,' + (.8 * (1 - u)).toFixed(2) + ')', 6 + Math.sin(b * 9) * 5, -28 - u * 26, 2, 2); },
   dalan(box) { box('rgba(8,6,16,.4)', -18, -3, 38, 8); for (const [x, y, w, h] of [[-15, -11, 30, 12], [-11, -21, 22, 11], [-6, -29, 13, 9]]) stone((c, a, b, q, r) => box(c, a, b, q, r), x, y, w, h); box('#6c9c55', -14, -12, 12, 3); box('#6c9c55', 0, -22, 9, 3); },
   rom(box) { box('rgba(8,6,16,.35)', -20, -3, 42, 8); box(INK, -19, -17, 38, 18); box('#8f6a35', -18, -16, 36, 16); box('#c79a4c', -18, -16, 34, 9); for (let q = 0; q < 12; q++) box(q % 3 ? '#f0d089' : '#5d4326', -17 + q * 3, -18 + cut(q, 1, 1) * 11, 5, 1); }
 };
-const WARM = {nen: 34, chan: 70, lo: 92}, warm = () => once('room warm', () => canvas(96, 96, c => { const g = c.createRadialGradient(48, 48, 4, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,80,.5)'); g.addColorStop(.5, 'rgba(255,130,50,.16)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); }));
+const WARM = {nen: 34, chan: 70, lochan: 92}, warm = () => once('room warm', () => canvas(96, 96, c => { const g = c.createRadialGradient(48, 48, 4, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,80,.5)'); g.addColorStop(.5, 'rgba(255,130,50,.16)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 96, 96); }));
 
-// Where things may stand, worked out once a floor: not in a wall, a crate or water.
 const spots = (scene, s) => {
   const plan = s.plan;
-  if (scene.roomSpots?.plan === plan) return scene.roomSpots.list;
-  const free = (x, y) => !scene.scenery?.wet(x, y) && ![...(s.walls || []), ...plan.props].some(w => x > w.x - 18 && x < w.x + w.w + 18 && y > w.y - 8 && y < w.y + w.h + 20);
-  const list = plan.rooms.map(r => { const kind = kindOf(s, r), [x, y] = middle(r); return FLOORS[kind] ? {kind, x, y, floor: kind !== 'trial' || [-150, -75, 0, 75, 150].every(a => free(x + a, y) && free(x + a, y - 60) && free(x + a, y + 60)), things: (THINGS[kind] || []).map(([k, a, b]) => [k, Math.round(x + a), Math.round(y + b)]).filter(q => free(q[1], q[2]))} : null; }).filter(Boolean);
-  scene.roomSpots = {plan, list};
-  return list;
+  if (scene.roomSpots?.plan !== plan) scene.roomSpots = {plan, list: Dungeon.dress(s).map(({kind, x, y, free, things}) => ({kind, x, y, things, floor: kind !== 'trial' || [-150, -75, 0, 75, 150].every(a => free(x + a, y) && free(x + a, y - 60) && free(x + a, y + 60))}))};
+  return scene.roomSpots.list;
 };
-const kindOf = (s, r) => r.k === 'event' ? s.plan.ev : FLOORS[r.k] ? r.k : '', middle = r => [(r.x0 + r.x1 + 1) / 2 * T, (r.y0 + r.y1 + 1) / 2 * T];
 Object.assign(Arena.prototype, {
   // Under everybody's feet, before spikes and warnings.
   roomFloors(s, t, inView) {

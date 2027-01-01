@@ -38,7 +38,7 @@ for(let n=0;n<45;n++){
   const seen=new Set(),queue=[Math.floor(mid(p.rooms[0]).x/T)+Math.floor(mid(p.rooms[0]).y/T)*COLS];seen.add(queue[0]);
   while(queue.length){const c=queue.pop(),x=c%COLS,y=c/COLS|0;for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const q=a+b*COLS;
     if(seen.has(q)||e.state.terrain[q]==='v'||solid((x+a+1)/2*T,(y+b+1)/2*T,10)||solid((a+.5)*T,(b+.5)*T,10))continue;seen.add(q);queue.push(q);}}
-  for(const r of p.rooms){const c=mid(r);assert(seen.has(Math.floor(c.x/T)+Math.floor(c.y/T)*COLS),'the middle of the '+r.k+' room on floor '+floor+' can be reached');}
+  for(const r of p.rooms){const c=mid(r),at=Math.floor(c.x/T)+Math.floor(c.y/T)*COLS;assert([at,at+COLS,at+1,at-1].some(k=>seen.has(k)),'the middle of the '+r.k+' room on floor '+floor+' can be reached');}
   for(const c of p.props)assert(p.rooms[c.room]&&c.x>=p.rooms[c.room].x0*T&&c.x+c.w<=(p.rooms[c.room].x1+1)*T,'crates stand in their room');
   for(const [x,y] of p.spikes)assert(p.rooms.some(r=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1));
 }

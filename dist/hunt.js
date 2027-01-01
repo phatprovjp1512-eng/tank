@@ -270,12 +270,23 @@
       const b = this.blocked = new Uint8Array(COLS * ROWS), t = s.terrain, dry = this.plan.dry || '';
       this.blockedKey = key; this.drawn = t; this.roomyKey = null;
       for (let i = 0; i < b.length; i++) if (t[i] === 'v' || dry.includes(t[i])) b[i] = 1;
-      for (const w of s.walls) if ((w.k === 'b' || w.k === 'p' || w.k === 'h') && w.x > 0) for (let y = Math.floor(w.y / T); y <= Math.floor((w.y + w.h - 1) / T); y++) for (let x = Math.floor(w.x / T); x <= Math.floor((w.x + w.w - 1) / T); x++) b[x + y * COLS] = Math.max(b[x + y * COLS], w.k === 'p' ? 2 : 1);
+      // What is drawn by hand ('h') takes the squares nobody can stand in the middle of, and bars the way between two squares it lies across.
+      const cut = this.cut = new Uint8Array(COLS * ROWS), G = 15;   // 1: no way to the square on the right, 2: none to the one below
+      for (const w of s.walls) if ((w.k === 'h' || w.k === 't') && w.x > 0) {
+        const x0 = w.x - G, y0 = w.y - G, x1 = w.x + w.w + G, y1 = w.y + w.h + G;
+        for (let y = Math.max(0, Math.floor(y0 / T) - 1); y <= Math.min(ROWS - 1, Math.floor(y1 / T)); y++) for (let x = Math.max(0, Math.floor(x0 / T) - 1); x <= Math.min(COLS - 1, Math.floor(x1 / T)); x++) {
+          const mx = (x + 0.5) * T, my = (y + 0.5) * T, i = x + y * COLS, inX = mx > x0 && mx < x1, inY = my > y0 && my < y1;
+          if (inX && inY) b[i] = 1; if (inY && mx < x1 && mx + T > x0) cut[i] |= 1; if (inX && my < y1 && my + T > y0) cut[i] |= 2;
+        }
+      }
+      for (const w of s.walls) if ((w.k === 'b' || w.k === 'p') && w.x > 0) for (let y = Math.floor(w.y / T); y <= Math.floor((w.y + w.h - 1) / T); y++) for (let x = Math.floor(w.x / T); x <= Math.floor((w.x + w.w - 1) / T); x++) b[x + y * COLS] = Math.max(b[x + y * COLS], w.k === 'p' ? 2 : 1);
       this.plan.doors.forEach((d, k) => { if (dg.shut[k] === '1') this.under(d, i => { b[i] = 1; }); });
       if (this.ring?.on) for (let i = 0; i < b.length; i++) if (!this.ring.cells[i]) b[i] = 1;
       this.field.clear();
       return b;
     }
+    // May one step from a square to the one beside it (d: 1, -1, COLS, -COLS)?
+    joins(c, d) { const q = this.cut; return !(d === 1 ? q[c] & 1 : d === -1 ? q[c - 1] & 1 : d === COLS ? q[c] & 2 : q[c - COLS] & 2); }
     free(x, y) { const cx = Math.floor(x / T), cy = Math.floor(y / T); return cx > 0 && cy > 0 && cx < COLS && cy < ROWS && !this.cells()[cx + cy * COLS]; }
     solids() { return []; }
     inside(x, y, r) {
@@ -324,7 +335,7 @@
       for (let n = 0; n < queue.length; n++) {
         const c = queue[n];
         if (f[c] > (this.s.tale ? 80 : 26)) break;   // halls and walls: the way round can be long
-        for (const d of [1, -1, COLS, -COLS]) { const k = c + d; if (k < 0 || k >= f.length || b[k] || f[k] !== 999) continue; f[k] = f[c] + 1; queue.push(k); }
+        for (const d of [1, -1, COLS, -COLS]) { const k = c + d; if (k < 0 || k >= f.length || b[k] || f[k] !== 999 || !this.joins(c, d) && !b[c]) continue; f[k] = f[c] + 1; queue.push(k); }
       }
       this.field.set(key, f);
       return f;
@@ -337,6 +348,7 @@
       let best = null, low = at(cx, cy) === 999 ? 1000 : at(cx, cy) + 0.5;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy || dx && dy && (at(cx + dx, cy) === 999 || at(cx, cy + dy) === 999)) continue;
+        if (at(cx, cy) < 999 && (dx && !this.joins(cx + cy * COLS, dx) || dy && !this.joins(cx + cy * COLS, dy * COLS) || dx && dy && (!this.joins(cx + dx + cy * COLS, dy * COLS) || !this.joins(cx + (cy + dy) * COLS, dx)))) continue;
         const v = at(cx + dx, cy + dy) + (dx && dy ? 0.4 : 0);
         if (v < low && at(cx + dx, cy + dy) < 999) { low = v; best = [cx + dx, cy + dy]; }
       }

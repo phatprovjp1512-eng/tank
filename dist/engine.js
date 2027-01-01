@@ -55,6 +55,13 @@
     Object.defineProperty(walls, '_grid', {value: grid, enumerable: false, configurable: true});
     return walls;
   }
+  // One wall has been put somewhere (again): it is looked for there as well. Where it stood before, nobody finds it any more.
+  function placeWall(walls, i) {
+    const g = walls._grid, w = walls[i], pad = RADIUS + 8; if (!g || !w) return;
+    if (g.seen.length < walls.length) { const seen = new Uint32Array(walls.length + 32); seen.set(g.seen); g.seen = seen; }
+    const at = (v, n) => clamp(Math.floor(v / GRID_BUCKET), 0, n - 1);
+    for (let y = at(w.y - pad, g.gh); y <= at(w.y + w.h + pad, g.gh); y++) for (let x = at(w.x - pad, g.gw); x <= at(w.x + w.w + pad, g.gw); x++) { const l = g.buckets[y * g.gw + x]; if (!l.includes(i)) l.push(i); }
+  }
 
   function wallsFromGrid(cols, rows, h, v) {
     const width = cols * TILE, height = rows * TILE;
@@ -1225,13 +1232,15 @@
     const {cols, rows} = engine;
     const start = cellAt(p, cols, rows), goal = cellAt(destination, cols, rows);
     if (start === goal) return destination;
+    const shut = engine.shutWays;   // steps that end in a thing or cross one (fence)
+    if (shut && d2(p, destination) < (TILE * 2.5) ** 2 && trace(engine.state.walls, p, destination.x - p.x, destination.y - p.y, clearance).fraction === 1) return destination;
     const previous = new Int16Array(cols * rows).fill(-1);
     previous[start] = start;
     const queue = [start];
     for (let i = 0; i < queue.length && previous[goal] < 0; i++) {
       const hop = engine.gateOf?.get(queue[i]);
       for (const next of hop === undefined ? engine.links[queue[i]] : [...engine.links[queue[i]], hop]) {
-        if (previous[next] !== -1) continue;
+        if (previous[next] !== -1 || shut?.has(queue[i] * 65536 + next)) continue;
         previous[next] = queue[i];
         queue.push(next);
       }
@@ -1240,7 +1249,22 @@
       const q = center(k, cols);
       if (trace(engine.state.walls, p, q.x - p.x, q.y - p.y, clearance).fraction === 1) return q;
     }
+    if (shut && previous[goal] < 0) {   // under something that stands there: as near as one gets, then straight at it
+      let best = start, near = Infinity;
+      for (const k of queue) { const d = d2(center(k, cols), destination); if (d < near) { near = d; best = k; } }
+      return best === start ? destination : waypoint(engine, p, center(best, cols), clearance);
+    }
     return center(start, cols);
+  }
+  // Things have been put down in a land whose ways are already known (dungeon.js: settle): no step leads into one or across one.
+  function fence(engine) {
+    const walls = engine.state.walls.filter(w => w.k === 't' && w.x > -1000), {cols, rows} = engine, shut = new Set();
+    const inside = q => walls.some(w => q.x > w.x - RADIUS && q.x < w.x + w.w + RADIUS && q.y > w.y - RADIUS && q.y < w.y + w.h + RADIUS);
+    for (const w of walls) for (let y = Math.max(0, Math.floor(w.y / TILE) - 1); y <= Math.min(rows - 1, Math.floor((w.y + w.h) / TILE) + 1); y++) for (let x = Math.max(0, Math.floor(w.x / TILE) - 1); x <= Math.min(cols - 1, Math.floor((w.x + w.w) / TILE) + 1); x++) {
+      const k = x + y * cols, a = center(k, cols), stuck = inside(a);   // from under one (somebody has just been set down there) every way out is good
+      for (const n of engine.links[k]) { const b = center(n, cols); if (inside(b) || !stuck && trace(walls, a, b.x - a.x, b.y - a.y, RADIUS).fraction < 1) shut.add(k * 65536 + n); }
+    }
+    engine.shutWays = shut.size ? shut : null;
   }
 
   function laserPath(p, walls, distance = 3400, bounces = 18) {
@@ -2709,7 +2733,7 @@
       // Test Nhân Vật and the inn: an open yard, no countdown.
       const isTest = this.practice;
       const next = this.makeMap();
-      this.links = next.links;
+      this.links = next.links; this.shutWays = null;
       this.spots = next.spots || {};
       // Gate pairs: cell -> partner cell for the bots' routes, and the gates in px for everyone.
       this.gateOf = new Map();
@@ -4968,7 +4992,7 @@
   // Map builders, for tests and previews: each returns {walls, links, terrain, landmarks, name, spots}.
   Engine.maps = {TEAM_LAYOUTS, quickMap, mirrorMaze, teamMap, arenaMap, royaleMap, ARENA_KINDS};
   // Tools dungeon.js builds its floors and moves its monsters with.
-  Engine.kit = {grid, wallTop, wallLeft, paint, mark, buildLinks, wallsFromGrid, indexWalls, trace, separateFromWalls, waypoint, center};
+  Engine.kit = {grid, wallTop, wallLeft, paint, mark, buildLinks, wallsFromGrid, indexWalls, placeWall, fence, trace, separateFromWalls, waypoint, center};
   Engine.SKILLS = SKILLS;
   Engine.DRONE = DRONE;
   Engine.MELEE = MELEE;

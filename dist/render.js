@@ -319,6 +319,7 @@ class Arena {
     }
     mc.fillStyle=this.land?'#cfc6e8':'#6c6591';
     for(const w of state.walls){
+      if(w.k==='t')continue;
       mc.fillRect(Math.floor(w.x*sx),Math.floor(w.y*sy),Math.max(1.5,Math.ceil(w.w*sx)),Math.max(1.5,Math.ceil(w.h*sy)));
     }
   }

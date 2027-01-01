@@ -535,6 +535,30 @@ Hai kho được dò lệnh chèn ẩn bằng công cụ riêng: không có. Ch�
 
 Cả ba được dò lệnh chèn ẩn: không có. Dò mã của `paper-doll`: không gọi mạng, không chạy chương trình khác, không xoá tệp. Chưa chạy mã nào của họ. Hình và mã vẽ tay trong game viết mới, không lấy của ai.
 
+## Đợt 01/01/2027 (lần hai): đồ vật, cảnh, nền, ô gạch
+
+Chủ dự án đưa danh sách sáu mảng: vẽ tài sản 2D, đồ vật, cảnh, nền, ô gạch, sprite. Kho đã có sẵn `material-studies`, `object-dossiers` (đồ vật), `pixel-craft`, `sprite-finish` (sprite), `animated-pixel-backgrounds` (nền động). Lần này thêm:
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép | Đã sửa |
+| --- | --- | --- | --- | --- | --- |
+| `environment-art` | github.com/claude-dev-suite/claude-dev-suite (`skills/gamedev/2d-art/environment-design`, `palettes/quick-ref/hue-shift-recipes.md`, `lighting-art`) | MIT (`LICENSE`) | `01bc9328a26b` | SKILL.md, hai tài liệu | Viết lại phần đầu; bỏ phần cài đặt của Unity, Godot, công cụ vẽ |
+| `tileset-design` | claude-dev-suite (`tile-design`, `seamless-textures`) và github.com/suprmans/agent-skills-public (`plugins/game-2d/style/skills/pixel-tileset`, commit `0c03b0b400ad`) | MIT cả hai (`LICENSE`) | `01bc9328a26b` | SKILL.md, bốn tài liệu | Bỏ dốc cho game đi cảnh, lục giác, bảng so phần mềm, phần dùng máy tạo ảnh |
+| `background-painting` | github.com/codepawl/creator-generalist (`plugins/2d-generalist/skills/paint-stylized-backgrounds`) | MIT (`LICENSE`) | `f97bca7f009e` | SKILL.md, ba tài liệu | Viết gọn lại; bỏ các bước riêng của Blender, After Effects, phần mềm vẽ |
+
+Cả ba được dò lệnh chèn ẩn: không có. Chỉ chép chữ, không chép và không chạy mã nào của họ.
+
+Đã xem nhưng không tích hợp:
+
+| Nguồn | Lý do |
+| --- | --- |
+| fenre/skills (`adventure-game-art`, `game-graphics`; Apache-2.0, `e8371e9493c3`) | Nói theo tên và hình của một game có bản quyền, nửa còn lại là máy tạo ảnh và Godot; phần dùng được đã có ở ba skill trên |
+| creator-generalist `paint-with-code`, `draw-and-paint-art` | Cần cài thư viện ngoài để vẽ màu nước; phần khối và ánh sáng đã có trong `tonal-painting`, `drawing-craft` |
+| `generate2dsprite`, `generate2dmap` (0x0funky) | Cần máy tạo ảnh; phần hoàn thiện sprite đã nằm ở `sprite-finish` |
+| thedivergentai/gd-agentic-skills | LGPL |
+| 0xheycat/isometric-game-skills, xikhar/atlas | Cần máy tạo ảnh |
+| ProkStudio/skills | Giấy phép không rõ |
+| sloemo01/diorama | Three.js |
+
 ## Đã kiểm tra trước khi chép (đợt đầu)
 
 - Đọc SKILL.md của từng skill, dò các tài liệu tìm lệnh chèn ẩn, lệnh cài đặt và đường gửi dữ liệu ra ngoài.

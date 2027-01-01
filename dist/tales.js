@@ -154,7 +154,7 @@
   S.xe = function* (t, d) {
     const P = d.pt, R = d.plan.roads, at0 = R.main[0];
     const xe = d.thing('xe', at0.x + 90, at0.y + 20, {a: 0, go: 0, dist: 0, wheel: 1, open: 0, sound: 'ngay'});
-    const w = d.protect('xe', 'Xe Trâu', xe.x, xe.y, 420, {r: 46, hard: true});
+    const w = d.protect('xe', 'Xe Trâu', xe.x, xe.y, 420, {r: 46, hard: true, hull: [-82, -14, 218, 46]});
     t.bar('XE TRÂU', () => w.hp / w.max, '#ffcf40');
     const sit = () => { w.x = xe.x; w.y = xe.y; };
     w.lost = () => { if (d.setback('Xe đổ rồi. Chú Tư ngồi bên đường, cái thùng thì mất.')) { w.hp = Math.round(w.max * 0.7); w.alive = true; t.bark('chutu', 'Dựng lại được rồi. Thêm lần nữa là gãy trục, hết đi.'); } };

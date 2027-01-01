@@ -338,6 +338,7 @@ class Map2D{
   cutWalls(walls,land){
     const out=[];
     for(const wall of walls){
+      if(wall.k==='t')continue;   // the foot of a thing that stands there (trek.js: STANDS)
       if(this.rooms){
         // Gates and crates come and go, so the arena draws them; the outer walls are `rock`.
         if(wall.k==='b')out.push({x:wall.x,y:wall.y,w:wall.w,h:wall.h,horiz:true,name:this.theme.border==='cave'||this.theme.open?'cave':'block',near:'',border:false});
