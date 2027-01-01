@@ -15,7 +15,7 @@
   // somebody who missed it should look.
   const CLUES = {};
   // Only small numbers under short names get through: a save edited by hand cannot break a story.
-  const clean = bag => { const out = {}; if (bag && typeof bag === 'object') { for (const k of Object.keys(bag).slice(0, 90)) if (/^[a-z]\w{0,11}$/.test(k) && Number.isFinite(bag[k])) out[k] = clamp(Math.floor(bag[k]), 0, 9999); if (typeof bag.x === 'string' && bag.x.length <= 4000 && /^[a-z0-9_,]*$/.test(bag.x)) out.x = bag.x; } return out; };
+  const clean = bag => { const out = {}; if (bag && typeof bag === 'object') { for (const k of Object.keys(bag).slice(0, 90)) if (/^[a-z]\w{0,11}$/.test(k) && Number.isFinite(bag[k])) out[k] = clamp(Math.floor(bag[k]), 0, k.includes('gio') ? 99999 : 9999); for (const k of ['sung', 'sungnam', 'thu']) if (bag[k] === 'do' || bag[k] === 'xanh') out[k] = bag[k]; if (typeof bag.x === 'string' && bag.x.length <= 4000 && /^[a-z0-9_,]*$/.test(bag.x)) out.x = bag.x; } return out; };
   // What jumps out at one: [frame, seconds, sound, how, [from, to]], in order. '' is the dark. how: 'lo' through the hole in the door,
   // 'gan' one leans in to see (from .. to: how large it gets), 'lao' it comes, 'rung' it is there and shakes, 'vao' one falls into it,
   // 'lac' it hangs and swings. The blow itself takes a third of a second; everything before it is there to make one wait and look closer.

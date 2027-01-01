@@ -17,9 +17,11 @@
   // ---- What throws a shot back
   const steelOf = H => { const l = []; for (const r of Object.values(H.rooms)) for (const q of r.things) { const K = Explore.KINDS[q.k]; if (K?.thep) l.push([r.X0 + q.cx * T, r.Y0 + q.cy * T, K.w * T, K.h * T]); } return l; };
   const onSteel = (l, q, pad = 7) => l.some(([x, y, w, h]) => q.x > x - pad && q.x < x + w + pad && q.y > y - pad && q.y < y + h + pad);
+  // A counter one stands behind: shots go over it. What is left of the walls for them, worked out once.
+  const DA = new WeakMap(), thua = (walls, low) => { let l = DA.get(walls); if (!l || l.low !== low.length) { l = walls.filter(w => !low.some(([x, y]) => Math.abs(w.x - x) < 2 && Math.abs(w.y - y) < 2)); l.low = low.length; DA.set(walls, l); } return l; };
   // The way a shot of this gun would take: to the first wall, and off steel as far as the gun shows it.
   function path(s, p, steel, sight = p.gun?.sight || 128) {
-    const walls = s.walls, a = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)}, dx = Math.cos(p.a), dy = Math.sin(p.a), hit = Engine.kit.trace(walls, a, dx * 1500, dy * 1500, 4), b = {x: a.x + dx * 1500 * hit.fraction, y: a.y + dy * 1500 * hit.fraction}, out = {a, b, c: null, gone: false};
+    const walls = s.tale?.qua?.length ? thua(s.walls, s.tale.qua) : s.walls, a = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)}, dx = Math.cos(p.a), dy = Math.sin(p.a), hit = Engine.kit.trace(walls, a, dx * 1500, dy * 1500, 4), b = {x: a.x + dx * 1500 * hit.fraction, y: a.y + dy * 1500 * hit.fraction}, out = {a, b, c: null, gone: false};
     if (!hit.flipX && !hit.flipY || !onSteel(steel, b)) return out; const ex = hit.flipX ? -dx : dx, ey = hit.flipY ? -dy : dy, f = {x: b.x + ex * 0.5, y: b.y + ey * 0.5}, far = Engine.kit.trace(walls, f, ex * sight, ey * sight, 4); out.c = {x: f.x + ex * sight * far.fraction, y: f.y + ey * sight * far.fraction}; return out;
   }
   // Where a dash would come down.
@@ -87,7 +89,8 @@
     t.v.sung = nam; return U;
   }
   function begin(t, h, nam, luot) {
-    const d = t.d, s = d.s, U = gear(t, nam, luot), steel = steelOf(h.H), M = U ? new Mate(t, U) : null, lit = new Set(); d.rules = RULES; s.dg.beat = BEAT; t.v.thep = steel; d.mate = M; t.duo = {mate: M, steel, onHurt: null, onBeast: null}; if (t.bag.motminh && M) M.off = true;
+    const d = t.d, s = d.s, U = gear(t, nam, luot), steel = steelOf(h.H), M = U ? new Mate(t, U) : null, lit = new Set(); const low = []; for (const r of Object.values(h.H.rooms)) for (const q of r.things) if (Explore.KINDS[q.k]?.thap) low.push([r.X0 + q.cx * T, r.Y0 + q.cy * T]);   // what one stands behind and shoots over
+    t.v.qua = low; d.shotWalls = low.length ? thua(s.walls, low) : null; d.rules = RULES; s.dg.beat = BEAT; t.v.thep = steel; d.mate = M; t.duo = {mate: M, steel, onHurt: null, onBeast: null}; if (t.bag.motminh && M) M.off = true;
     d.soaks = b => !b.foe && (b.owner === M?.i || !onSteel(steel, b)) && (d.e.emit('ghim', b, b.owner), true);
     // What a blow takes: the sum is always the owner's, whatever the floor or the party.
     d.judge = (p, i, by, amount, o) => {

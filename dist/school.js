@@ -45,7 +45,7 @@
         ['cuamua', 5.9, 0, {id: 'xe', if: 'ranh !dattm', act: 'Nhìn ra hiên', pop: 'Chiếc xe đạp cũ. Yên đã nâng hết cỡ.'}], ['cuamua', 5.9, 0, {if: '!ranh'}], ['cuamua', 5.9, 0, {if: 'dattm'}],
         ['lichtuong', 7.25, 0, {id: 'lich', if: 'ranh !dattm', act: 'Xem tờ lịch', pop: 'Ngày 28 khoanh đỏ. Giỗ ba má, còn năm hôm nữa.'}], ['lichtuong', 7.25, 0, {if: '!ranh'}], ['lichtuong', 7.25, 0, {if: 'dattm'}],
         ['bepnho', 8, 0, {id: 'noimi', if: 'ranh !bung !dattm', at: [8.7, 1.4], act: 'Bưng hai tô mì', nau: 1, run: BUNG}], ['bepnho', 8, 0, {id: 'bep1', if: '!ranh', nau: 1}], ['bepnho', 8, 0, {id: 'bep2', if: 'bung'}],
-        ['banxep', 4, 3, {id: 'ban0', if: '!bung !dattm'}], ['banxep', 4, 3, {id: 'ban', if: 'bung !dattm', at: [5, 4.32], r: 70, act: 'Đặt hai tô mì xuống bàn', run: AN}], ['banxep', 4, 3, {id: 'ban2', if: 'dattm !cuasan', mi: 1}],
+        ['banxep', 4, 3, {id: 'ban0', if: '!bung !dattm'}], ['banxep', 4, 3, {id: 'ban', if: 'bung !dattm', at: [5, 4.32], r: 70, act: 'Đặt hai tô mì xuống bàn', run: function* (t, h, by) { yield* COI(t, h, (function* () { yield* AN(t, h, by); yield* GIENG(t, h); })(), roi(t, h), true); yield* KHO(t, h); }}], ['banxep', 4, 3, {id: 'ban2', if: 'dattm !cuasan', mi: 1}],
         ['dotrenban', 4.6, 3.86, {id: 'hove', if: 'ranh !bung !dattm', at: [4.35, 4.3], r: 38, act: 'Xem hai tấm vé', pop: 'Hai vé xe về quê, đi ngày 26.'}], ['dotrenban', 5.6, 3.86, {id: 'bop', if: 'ranh !bung !dattm', at: [5.7, 4.3], r: 38, act: 'Xem tấm ảnh trong bóp', run: function* (t) { t.pic = 'anhnha'; yield* t.say('ke', 'Trái bóng xanh có cái miệng má vẽ lên.'); t.pic = ''; }}],
         ['ghenho', ...SEAT.ut, {}], ['ghenho', ...SEAT.anh, {}], ['quatdung', 9, 3, {}], ['cuasan', 5, 3.86, {if: 'cuasan'}]
       ]},
@@ -92,6 +92,17 @@
   const sat = (t, h, room) => { const A = t.me, U = one(t, 'ut'); if (!U || U.away) return; const q = {x: A.x - 34, y: A.y + 22}; if (h.room(U) !== room || gap(U, A) > 5 * T) h.put(U, q.x, q.y); t.d.mate?.forget(); };
 
   // ==== 1 · The rented room ===============================================================================
+  // Seen before (the whole opening gone through once): the key that goes past it, held for a second. What the scene has begun ends with it, and xong() leaves
+  // the place as the scene would have. dark: the next one opens the eyes again.
+  function* COI(t, h, it, xong = null, dark = false) {
+    if (!t.past('nhapmon')) { yield* it; return false; } const side = [...t.side]; let held = 0, over = false; t.v.skip = true;
+    for (;;) {
+      if (it.next().done) break; held = t.over ? held + t.dt : 0; t.v.boqua = held / 1.1; if (held <= 1.1) { yield; continue; }
+      t.v.line = t.v.ask = null; t.held = false; t.side = t.side.filter(g => side.includes(g)); t.v.spots = []; t.hands.clear(); t.shush(); yield* t.lids(1, 0.25);
+      for (const w in h.dolls) t.gone(h.dolls[w]); h.dolls = {}; for (const p of t.d.heroes) { p.away = false; t.let(p); } h.apart = new Set(); Object.assign(t.v, {viet: null, moc: null, builuot: null, quacua: null, khe: null, bui: null, look: null, tay: ''}); t.pic = ''; t.backOff(); t.goal(''); t.lesson(); h.clear('lua'); xong?.(); if (!dark) yield* t.lids(0, 0.35); over = true; break;
+    } t.v.skip = false; t.v.boqua = 0; return over;
+  }
+  const roi = (t, h) => () => { t.bag.dap ||= 1; t.v.lids = 1; if (h.bowl) t.let(h.bowl); t.v.acts = []; h.clear('cupdien', 'suongsan', 'gon', 'cuasan', 'rungthen'); };   // fallen already
   function* PHONG(t, h) {
     const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'), table = h.pt('phong', 5, 3.5); h.apart = new Set(); h.f.clear(); h.write();
     doll(t, h, 'ut', 'phong', ...SEAT.ut, 'ngoi', 0, {seat: 1}); doll(t, h, 'anh', 'phong', ...SEAT.anh, 'ngoi', W, {seat: 1}); d.e.emit('keoghe', t.me, -1); t.v.moc = ['Thành phố', 'Mười hai năm sau đêm mất tích']; yield* t.wait(0.7); d.e.emit('mualon', t.me, -1); yield* t.wait(2.6); near(t, h, 'phong', 7.25, -0.6, 1.8); yield* t.lids(0, 1); t.v.moc = null; yield* t.wait(0.6);
@@ -135,7 +146,7 @@
     // For one beat they hang in the air, and know it.
     for (const w in D) { D[w].act = 'roi'; D[w].wing = true; D[w].a = D[w].x < table.x ? 0 : W; } yield* t.wait(0.95); const at = Object.values(D).map(f => ({f, x: f.x, y: f.y})); d.e.emit('rotxuong', table, -1);
     for (let u = 0; u < 0.42; u += t.dt) { const k = Math.min(1, u / 0.42), e = k * k; for (const o of at) { o.f.x = o.x + (table.x - o.x) * e * 0.8; o.f.y = o.y + (table.y - o.y) * e + 26 * e; o.f.scale = 1 - 0.72 * e; o.f.fade = 1 - e * 0.75; } yield; }
-    yield* t.lids(1, 0.12); t.backOff(); yield* t.wait(0.5); h.own = false; yield* GIENG(t, h);
+    yield* t.lids(1, 0.12); t.backOff(); yield* t.wait(0.5); h.own = false;
   }
 
   // ==== 2 · Falling =======================================================================================
@@ -159,7 +170,7 @@
       { const g = Math.hypot(F.ut.x - F.anh.x, F.ut.y - F.anh.y); t.closeUp({x: (F.ut.x + F.anh.x) / 2, y: (F.ut.y + F.anh.y) / 2 + 14}, held ? 1.7 : 1 + 0.4 * Math.max(0, Math.min(1, (300 - g) / 220))); }
       yield;
     }
-    t.goal(''); yield* t.lids(1, 0.16); t.backOff(); d.e.emit('roirom', t.me, -1); for (const w in h.dolls) t.gone(h.dolls[w]); h.dolls = {}; yield* t.wait(1.4); yield* KHO(t, h);
+    t.goal(''); yield* t.lids(1, 0.16); t.backOff(); d.e.emit('roirom', t.me, -1); for (const w in h.dolls) t.gone(h.dolls[w]); h.dolls = {}; yield* t.wait(1.4);
   }
 
   // ==== 3 · The storeroom =================================================================================
@@ -235,18 +246,18 @@
     for (let k = 0; k < 3; k++) { d.e.emit('goda', p, -1); yield* t.wait(0.62); } yield* t.wait(0.4); for (let u = 0; u < 2.4; u += t.dt) { t.v.khe = {m: Math.min(1, u / 2)}; yield; } yield* t.wait(0.9);
     yield* t.lids(1, 0.3); t.v.khe = null; t.gone(V); t.gone(H); A.away = U.away = false; h.put(A, was.x, was.y); { const o = h.pt('kho', 4.7, 1.2); h.put(U, o.x, o.y); } aim(A, N); aim(U, W); t.pin(A, 90); t.pin(U, 90); near(t, h, 'kho', 3.6, 0.3, 1.5); yield* t.wait(0.3); yield* t.lids(0, 0.4); aim(A, 0); yield* t.say('anh', 'Bên kia kìa. Có đường vòng không?');
     // The string of a bell runs out of the crack, along the wall and in over the door.
-    aim(A, W); h.set('lua'); t.grip(A, 'cao', {kind: '', x: A.x - 20}); d.e.emit('batlua', A, -1); yield* t.wait(0.7); h.set('daysang'); t.closeUp(h.pt('kho', 2.4, 0.2), 1.5); d.e.emit('reng', h.pt('kho', 2, 0), -1, 'xa'); yield* t.wait(1.1); h.clear('lua'); h.set('mokho'); d.e.emit('mocuada', h.pt('kho', 1.7, 0), -1); yield* t.wait(1.5); t.backOff(); tha(t, h, A, U);
+    aim(A, W); h.set('lua'); t.grip(A, 'cao', {kind: '', x: A.x - 20}); d.e.emit('batlua', A, -1); yield* t.wait(0.7); h.set('daysang'); t.closeUp(h.pt('kho', 2.4, 0.2), 1.5); d.e.emit('reng', h.pt('kho', 2, 0), -1, 'xa'); yield* t.wait(1.1); h.clear('lua'); h.set('bung', 'dattm', 'mokho'); d.e.emit('mocuada', h.pt('kho', 1.7, 0), -1); yield* t.wait(1.5); t.backOff(); tha(t, h, A, U);
   }
-  function* XUONG(t, h, by) { t.d.e.emit('buocxa', by, -1); yield* t.lids(1, 0.6); h.set('het'); yield* t.wait(0.3); yield* t.turn(2); }
+  function* XUONG(t, h, by) { t.d.e.emit('buocxa', by, -1); yield* t.lids(1, 0.6); h.set('het'); yield* t.wait(0.3); t.bag.x = ''; yield* t.turn(2); }
 
   const land = id => { Places.MAKE[id] = () => Explore.board(id, id); Land.LANDS[id] = {name: 'Hầm Nhập Môn', theme: id, trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true}; }; land('nhatro'); land('nhapmon');
   S.nhapmon2 = function* (t, d) {
     begin(t); const h = new Explore.House(t, d, 'nhatro'); d.s.dg.flags = 3; h.apart = new Set(); Duo.begin(t, h, t.bag.sung || '', !!t.bag.sung).quiet = true; t.v.tay = '';
     // Whoever comes back finds themselves where it matters: at the open door, in the straw, or at supper once more.
-    if (h.has('mokho')) { h.gather('kho', 3.6, 3.4); yield* t.wait(0.5); yield* t.lids(0, 0.9); }
+    if (h.has('mokho')) { h.set('bung', 'dattm'); h.gather('kho', 3.6, 3.4); yield* t.wait(0.5); yield* t.lids(0, 0.9); }
     else if (h.has('docbia')) { h.clear('nghiengdo'); h.gather('kho', 4.6, 5.4); h.busy++; yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* KHE(t, h); h.busy--; }
     else if (h.has('trongkho')) { t.bag.sung = ''; h.busy++; yield* KHO(t, h); h.busy--; }
-    else { h.busy++; yield* PHONG(t, h); h.busy--; }
+    else { h.busy++; if (yield* COI(t, h, PHONG(t, h), roi(t, h), true)) yield* KHO(t, h); h.busy--; }
     yield* h.run();
   };
 
@@ -260,7 +271,7 @@
     bong: {x: 4.6, l: ['Thở ra rồi hãy bắn.']}, chuong: {x: 11.3, l: ['Cái bên phải vợ tôi treo.', 'Tôi bắn trật chín phát, bả mới chịu chỉ chỗ đứng.']}, ten: {x: 11.1, l: ['Bảy đêm tụi tôi xuống coi đèn một lần.', 'Bả cứ hỏi sao tôi nhớ đường về mà quên hoài cái chỗ có chông.']},
     vach: {x: 9.7, l: ['Gỗ dư hồi đóng quầy. Đẽo chơi, ai dè xài được.']}, thung: {x: 9.8, who: 'vachma', l: ['Còn thùng nào thì đẩy sát vô vách giùm. Chỗ này tối, dễ vấp.']}, thi: {x: 7.6, l: ['Bữa trước tối quá, tôi tưởng lạc bả. Kêu một tiếng, bả thưa ngay sau lưng.']}, san: {x: 11.3, l: ['Vợ tôi hay chào nó lúc đi ngang. Có bữa nó gật đầu.']}
   };
-  for (const [w, h, l] of [[1, 1, 'coday trudon'], [2, 1, 'trunut mannap cotre'], [4, 1, 'quaybat vachgo4'], [5, 3, 'khoida'], [2, 1, 'bacthem bientram']]) for (const k of l.split(' ')) KINDS[k] = {w, h, pad: 0};
+  for (const [w, h, l] of [[1, 1, 'coday trudon'], [2, 1, 'trunut mannap cotre'], [4, 1, 'quaybat vachgo4'], [5, 3, 'khoida'], [2, 1, 'bacthem bientram']]) for (const k of l.split(' ')) KINDS[k] = {w, h, pad: 0}; KINDS.quaybat.thap = true;
   Object.assign(KINDS, {thepcao: {w: 1, h: 3, pad: 0, thep: true}, thepbo: {w: 1, h: 5, pad: 0, thep: true}});
   for (const k of 'gachbat hocben'.split(' ')) KINDS[k] = {wall: true};
   const doc = id => CHU[id] && ['chuvach', CHU[id].x, 0, {id: 'chu_' + id, net: CHU[id].who || 'vach', trong: 1, ...(id === 'thung' ? {toi: 1} : {}), if: 'den_' + id, act: 'Đọc chữ trên vách', run: function* (t) { yield* t.say(CHU[id].who || 'vach', ...CHU[id].l); }}];
@@ -291,7 +302,7 @@
     doors: [...['bong chuong', 'chuong ten', 'ten quai', 'quai vach', 'vach thung', 'thung cuu', 'cuu re', 'thi san', 'san tram'].map(l => { const [a, b] = l.split(' '); return ['d_' + a, a, AT[a], b, IN[b], 'n', {day: 'xong_' + a + ' !vao_' + b, hidden: true, look: 'nhapmon'}]; })],
     path: ['chuong', 'ten', 'quai', 'vach', 'thung', 'cuu', 're', 'thi', 'san'].map(r => '@' + r).concat('@tram:het'),
     goal: h => { const r = h.room(); return h.has('xong_' + r) ? r === 'san' ? ['Ra trạm', ''] : r === 'quai' ? ['Đi về phía tiếng gõ', ''] : ['Qua gian kế tiếp', ''] : ['', '']; },
-    scenes: [...[['bong', BONG], ['chuong', CHUONG], ['ten', TEN], ['quai', QUAI], ['vach', VACH], ['thung', THUNG], ['cuu', CUU], ['re', RE], ['thi', THI], ['san', SAN]].map(([id, run]) => ({id, in: id, if: '!xong_' + id, run: function* (t, h) { yield* GIAN(t, h, id, run); }})), {id: 'tram', in: 'tram', run: TRAM}]
+    scenes: [...[['bong', BONG], ['chuong', CHUONG], ['ten', TEN], ['quai', QUAI], ['vach', VACH], ['thung', THUNG], ['cuu', CUU], ['re', RE], ['thi', THI], ['san', SAN]].map(([id, run]) => ({id, in: id, if: '!xong_' + id, run: function* (t, h) { yield* GIAN(t, h, id, run); }})), {id: 'tram', in: 'tram', run: function* (t, h) { yield* COI(t, h, TRAM(t, h), () => { for (const q of [...t.d.things('xe')]) t.d.unthing(q); for (const f of Object.values(h.doi || {})) t.gone(f); h.doi = null; t.bag.gio = NGAY; t.bag.dau = t.bag.nhan = 1; t.v.gio = NGAY; t.v.dau = 1; h.safe = false; h.set('den_tram', 'laumuoi', 'chuviet', 'het'); }, true); }}]
   });
 
   // ---- What every room needs
@@ -321,7 +332,7 @@
     A.hp = Math.max(A.hp, 60); A.armor = A.maxArmor; full(A); h.nest = {room: id, x, y: R.h - 1.6}; d.camp = {...h.pt(id, x, R.h - 1.6)};
     for (; !(yield* run(t, h, n)); n++) { h.fell = false; d.s.dg.flags = 3; }
     t.lesson(); t.goal(''); t.v.look = null; if (d.mate) d.mate.quiet = true; t.duo.onBeast = null; for (const p of d.heroes) if (p.hop) t.let(p); h.apart = new Set(); h.up();
-    if (LAMP[id] && !h.has('den_' + id)) yield* THAP(t, h, id); if (SAU[id]) yield* SAU[id](t, h);
+    if (LAMP[id] && !h.has('den_' + id)) yield* THAP(t, h, id); if (SAU[id]) yield* COI(t, h, SAU[id](t, h));
     if (h.set('xong_' + id) && AT[id]) d.e.emit('mocuada', mouth(h, id), -1); for (const p of d.heroes) t.let(p); t.backOff(); t.v.look = null; h.apart = new Set(); h.own = false; h.write();
   }
   // He is down: dark, and once more from the door of this room.
@@ -366,7 +377,7 @@
     t.duo.onBeast = (m, by) => { if (m.lat !== undefined || by !== num(t, A)) return false; m.lat = 1; m.p.guise += 10; got++; h.set('chot' + got); d.e.emit('trungbia', m.p, -1); d.e.emit('chotbat', at(LAMP.bong, 0.2), -1); t.also((function* () { yield* t.wait(0.5); m.up = true; for (let u = 0; u < 0.4; u += t.dt) { m.p.y -= 420 * t.dt; yield; } if (!m.gone) d.remove(m); })()); return false; };
     const ha = (l, tone) => { d.e.emit('habia', at(7, 0.4), -1); return l.map((flow, k) => { const q = flow(0), m = d.spawn('bongbong', q.x, q.y); if (m) { m.flow = u => { const o = flow(Math.max(0, u - 0.7)), k = Math.min(1, u / 0.7), e = 1 - k * (2 - k); return {x: o.x, y: o.y - e * 150}; }; m.hot = true; m.p.guise = tone + k; } return m; }).filter(Boolean); };
     const sach = function* (L) { while (L.some(m => m.lat === undefined)) { if (!t.bag.nap && A.ammo === 0 && !t.v.learn) { t.lesson('nap', {n: 1}); t.also((function* () { yield* t.until(() => A.ammo > 0, 9); t.bag.nap = 1; t.learnt(); yield* t.wait(0.7); t.lesson(); })()); } if (auto(t)) { const m = L.find(q => q.lat === undefined); yield* shootAt(t, A, angle(A, m.flow ? {x: m.p.x, y: m.p.y - 4} : m.p)); yield* t.wait(0.5); } else yield; } };
-    if (auto(t)) { const q = at(7, 6.6); h.apart.add(A); yield* t.run(A, 4.6 * T + h.H.rooms.bong.X0, q.y - 60, 230); A.hop = null; }
+    if (auto(t)) { const q = at(7, 6.6); h.apart.add(A); yield* t.run(A, q.x, q.y, 230); A.hop = null; }
     t.goal('Bắn trúng sáu bia · {k}/6'.replace('{k}', 0)); t.why('Mỗi bia trúng, một móc trên nắp đèn tuột ra.'); let on = true; t.also((function* () { while (on) { t.goal('Bắn trúng sáu bia · ' + got + '/6'); yield; } })());
     yield* sach(ha([[5, 2.7], [7, 2.4], [9, 2.7]].map(([x, y]) => { const q = at(x, y); return u => ({x: q.x, y: q.y + Math.sin(u * 2 + x) * 4}); }), 0)); yield* t.wait(0.7);
     yield* sach(ha([[7, 2, 0.95, 0], [7, 3.3, 0.8, 2.4]].map(([x, y, v, o]) => { const q = at(x, y); return u => ({x: q.x + Math.sin(u * v + o) * 170, y: q.y}); }), 3)); yield* t.wait(0.8);
@@ -459,6 +470,7 @@
     t.also((function* () { yield* t.wait(0.4); yield* di(t, h, U, 'cuu', [[3.95, 1.5]], 150); aim(U, W); doll(t, h, 'ut', 'cuu', 3.9, 1.42, 'quy', W); yield* t.wait(0.5); h.set('kedau'); d.e.emit('giay', U, -1); })()); t.let(A); h.apart.delete(A); yield* THAP(t, h, 'cuu', {goal: 'Châm đèn'}); yield* t.until(() => h.has('kedau'), 5);
     // In the ring of light, until she breathes as people breathe. What has been stood is kept.
     t.goal('Ở lại với cô Hiền'); t.why('Đứng trong vòng sáng cạnh cô.'); h.set('nhiptho'); { let p = 0, was = 0; const trong = () => gap(A, lie) < 104; if (auto(t)) { yield* t.run(A, lie.x + 24, lie.y + 62, 200); A.hop = null; } while (p < 3) { if (trong() && !A.away) p += t.dt; const k = Math.floor(p); if (k > was) { was = k; h.set('tho' + k); d.e.emit('tho', lie, -1); } yield; } } t.goal(''); t.why('');
+    yield* COI(t, h, (function* () {
     h.apart.add(A); { const q = h.pt('cuu', 4.3, 2.35); yield* t.run(A, q.x, q.y, 170); } aim(A, angle(A, I)); t.pin(A, 90); t.closeUp({x: lie.x + 26, y: lie.y + 18}, 1.65); d.e.emit('ho', lie, -1); yield* t.wait(1); h.clear('nhiptho'); { const f = wakeUp(t, h, 'ut', W); h.apart.add(f); t.pin(f, 90); } I.act = 'ngoi'; I.a = W; I.x = lie.x + 6; h.clear('kedau'); d.e.emit('tinhlai', lie, -1); yield* t.wait(0.9);
     yield* t.say('hien', 'Anh… Ngân đâu rồi?'); yield* t.say('vinh', 'Con ở nhà. Để anh đỡ em dậy.'); V.act = 'dung'; h.set('loivan'); yield* t.walk(V, I.x + 26, I.y - 1, 60); V.act = 'ngoi'; V.a = I.a = SOUTH; V.diu = I.diu = 1; yield* t.wait(0.6); t.backOff(); t.let(A); h.apart.delete(A);
     // Where he has been sitting: a board with a hollow, and rain in it.
@@ -468,7 +480,8 @@
     V.banh = 1; d.e.emit('giay', V, -1); yield* t.wait(1); yield* t.say('vinh', 'Mua cho con Ngân. Hai đứa ăn đỡ đi.'); yield* t.say('ut', 'Dạ thôi. Chú để phần cho Ngân.'); V.banh = 0; yield* t.wait(0.4);
     near(t, h, 'cuu', 2.2, 1.1, 2); d.e.emit('cham', A, -1); yield* t.wait(0.5); yield* t.say('van', 'Gõ để tìm người nghe.', 'Ai đáp lời cầu cứu dưới sàn, sương kéo người đó cùng những ai đứng sát bên xuống.', 'Tới Trạm Đèn, người còn sống được nhìn về nhà.'); near(t, h, 'cuu', 3, 1.3, 1.6);
     I.diu = V.diu = 0; I.act = 'dung'; I.y += 8; yield* t.wait(0.8); d.e.emit('ngaquy', I, -1); t.emote('giat', I, 0.9); I.act = 'ngoi'; I.y -= 8; t.emote('giat', V, 0.9); V.diu = I.diu = 1; yield* t.wait(1.1);
-    { const q = h.pt('cuu', 4.5, 2.2); yield* t.run(A, q.x, q.y, 150); } aim(A, 0); t.grip(A, 'chi', {kind: '', x: A.x + 60}); yield* t.say('anh', 'Tụi con đi mở cửa trước. Cô đỡ rồi, chú cứ theo đèn mà đi.'); t.let(A); t.v.tay = ''; h.safe = false; d.heal(1); for (const p of d.heroes) { p.armor = p.maxArmor; full(p); } t.backOff(); return true;
+    { const q = h.pt('cuu', 4.5, 2.2); yield* t.run(A, q.x, q.y, 150); } aim(A, 0); t.grip(A, 'chi', {kind: '', x: A.x + 60}); yield* t.say('anh', 'Tụi con đi mở cửa trước. Cô đỡ rồi, chú cứ theo đèn mà đi.'); t.let(A);
+    })(), () => { h.clear('nhiptho', 'kedau'); h.set('loivan'); V.act = I.act = 'ngoi'; V.a = I.a = SOUTH; V.diu = I.diu = 1; V.to = I.to = null; V.x = lie.x + 32; V.y = I.y = lie.y; I.x = lie.x + 6; }); t.v.tay = ''; h.safe = false; d.heal(1); for (const p of d.heroes) { p.armor = p.maxArmor; full(p); } t.backOff(); return true;
   }
 
   // ---- 8. Two ways, and the same voice out of both. She is behind him and keeps still. Only the flame knows.
@@ -529,13 +542,17 @@
     while (X.chot < 2 && !m.gone && !nga(t, h)) { m.p.x = Math.max(R.X0 + 108, Math.min(R.X1 - 108, m.p.x)); m.p.y = Math.max(R.Y0 + 60, Math.min(R.Y1 - 40, m.p.y)); yield; }
     const xoa = () => { if (!m.gone) d.remove(m); if (d.boss === m) d.boss = null; Object.assign(d.s.dg, {boss: -1, hint: null}); d.duel = null; }; if (nga(t, h)) { xoa(); h.clear('roituong'); return yield* lai(t, h); }
     // It kneels. Nothing else is left in the room, and he lights what has gone out.
-    t.duo.onBeast = null; t.goal(''); h.lock = ''; h.write(); d.hush(); d.s.marks = []; for (const o of [...d.mobs]) if (o !== m) d.remove(o); d.heal(1); d.s.dg.boss = -1; m.p.guise = 6; m.guarded = true; m.gen = im.call(m); d.e.emit('quyda', m.p, -1); look(t, m.p, 0.7); yield* t.wait(1.6); t.v.look = null; h.set('nap_san');
-    { const p = m.p; if (p.y > P.y - 70 && p.y < P.y + 70 && Math.abs(p.x - P.x) < 110) p.y = P.y - 76; yield* THAP(t, h, 'san', {at: {x: p.x, y: p.y + 40}, act: 'Châm lại đèn', goal: 'Châm lại đèn trong ngực Thạch Môn', lit: 'thachmon'}); p.guise = 7; yield* t.wait(0.8);
+    t.duo.onBeast = null; t.goal(''); h.lock = ''; h.write(); d.hush(); d.s.marks = []; for (const o of [...d.mobs]) if (o !== m) d.remove(o); d.heal(1); d.s.dg.boss = -1; m.guarded = true;
+    // The last shot throws it back a step, clear of the pillar: whoever brings the flame has to get at its chest.
+    { const p = m.p, y0 = p.y, y1 = Math.abs(p.x - P.x) < 130 && y0 < P.y + 70 ? Math.min(y0, P.y - 176) : y0; if (y1 < y0) { d.e.emit('dadong', p, -1); canh(function* () { for (let u = 0; u < 0.5; u += this.dt) { const k = Math.min(1, u / 0.5); p.y = y0 + (y1 - y0) * k * (2 - k); p.act = ACT.stun; p.a = SOUTH; this.vx = this.vy = 0; yield; } p.y = y1; yield* im.call(this); }); yield* t.wait(0.6); } }
+    m.p.guise = 6; m.gen = im.call(m); d.e.emit('quyda', m.p, -1); look(t, m.p, 0.7); yield* t.wait(1.6); t.v.look = null; h.set('nap_san');
+    { const p = m.p; yield* THAP(t, h, 'san', {at: {x: p.x, y: p.y + 40}, act: 'Châm lại đèn', goal: 'Châm lại đèn trong ngực Thạch Môn', lit: 'thachmon'}); p.guise = 7; yield* COI(t, h, (function* () { yield* t.wait(0.8);
       const x = Math.max(R.X0 + 130, Math.min(R.X1 - 130, p.x)), y = Math.min(9.8, (p.y - R.Y0) / T + 1.55), k = (x - R.X0) / T; yield* PAIR(t, h, 'san', [k + 0.55, y], [k - 0.55, y + 0.05]); aim(A, N); aim(U, N); t.closeUp({x: p.x, y: p.y + 20}, 1.4); p.guise = 10; d.e.emit('dadong', p, -1); yield* t.wait(1.8);
       // She puts the gun down and nods. It nods as well, and makes way.
       t.v.tay = 'green'; yield* t.wait(0.5); U.gat = 1; t.emote('vui', U, 1); yield* t.wait(1.1); p.guise = 7; yield* t.wait(0.5); p.guise = 10; yield* t.wait(0.7); p.guise = 11; t.backOff();
       const x0 = p.x, y0 = p.y, GX = q.x + 2.35 * T, GY = q.y + 66; t.v.look = {x: q.x + 40, y: q.y + 110}; canh(function* () { for (let u = 0; u < 2.6; u += this.dt) { const k = u / 2.6, e = k * k * (3 - 2 * k); p.x = x0 + (GX - x0) * e; p.y = y0 + (GY - y0) * e; p.act = ACT.move; p.a = SOUTH; this.vx = this.vy = 0; yield; } p.x = GX; p.y = GY; yield* im.call(this); }); yield* t.wait(2.9); xoa(); h.clear('roituong'); h.set('tranh'); d.e.emit('mocuada', q, -1); yield* t.wait(1); t.v.tay = '';
-      const F = doi(t, h, 'san', [IN.san - 0.2, 10.3], [IN.san + 0.2, 10.4], {fade: 0}), a = h.pt('san', 9.6, 4.6), b = h.pt('san', 8, 0.8); t.also(PAIR(t, h, 'san', [6.4, 3.4], [5.6, 3.9])); t.v.look = {x: P.x, y: P.y - 60}; F.vinh.diu = F.hien.diu = 1; yield* DIU(t, F, h.pt('san', 10, 8).x, h.pt('san', 10, 8).y, 100); yield* DIU(t, F, a.x, a.y, 100); for (const p of [A, U]) aim(p, angle(p, F.vinh)); t.v.look = {x: q.x, y: q.y + 120}; yield* DIU(t, F, b.x, b.y, 96); for (const f of [F.vinh, F.hien]) t.gone(f, true); h.doi = null; }
+      const F = doi(t, h, 'san', [IN.san - 0.2, 10.3], [IN.san + 0.2, 10.4], {fade: 0}), a = h.pt('san', 9.6, 4.6), b = h.pt('san', 8, 0.8); t.also(PAIR(t, h, 'san', [6.4, 3.4], [5.6, 3.9])); t.v.look = {x: P.x, y: P.y - 60}; F.vinh.diu = F.hien.diu = 1; yield* DIU(t, F, h.pt('san', 10, 8).x, h.pt('san', 10, 8).y, 100); yield* DIU(t, F, a.x, a.y, 100); for (const p of [A, U]) aim(p, angle(p, F.vinh)); t.v.look = {x: q.x, y: q.y + 120}; yield* DIU(t, F, b.x, b.y, 96); for (const f of [F.vinh, F.hien]) t.gone(f, true); h.doi = null;
+      })(), () => { xoa(); h.clear('roituong'); h.set('tranh'); for (const f of Object.values(h.doi || {})) t.gone(f); h.doi = null; }); }
     yield* xem(t, h, 'san'); t.v.look = null; for (const p of [A, U]) t.let(p); h.apart = new Set(); return true;
   }
 
@@ -562,7 +579,7 @@
   // What their father has cut into the post with the point of a knife.
   const COT = ['Về khuya phải gõ hai lần. Gõ lần đầu, thằng lớn còn bận giả bộ ngủ.'], NGAY = 86400;
   // The clock of a life: one second is a minute, and it stands still while somebody talks (generators beside the story do).
-  function* DONGHO(t) { t.bag.gio ??= NGAY; for (;;) { t.bag.gio = Math.max(3661, t.bag.gio - t.dt * 60); t.v.gio = Math.round(t.bag.gio); yield; } }
+  function* DONGHO(t, h) { t.bag.gio ??= NGAY; for (;;) { if (!h.apart.has(t.me) && !t.me.away) t.bag.gio = Math.max(3661, t.bag.gio - t.dt * 60); t.v.gio = Math.round(t.bag.gio); yield; } }
   // The car and its driver move as one. q.lam: the little lorry with a windscreen (school-art.js: trekCart).
   function xeTu(t, x, y) { const d = t.d, q = d.thing('xe', x, y, {a: 0, go: 0, dist: 0, wheel: 1, open: 0, sound: '', plain: 1, lam: 1, tai: 1}); return {q, place(X) { q.dist += Math.abs(X - q.x); q.x = X; }}; }
   function* TRAM(t, h) {
@@ -571,7 +588,7 @@
     // Four wet hands on the step. One dries for every one of them who goes over it.
     { const s = h.pt('tram', 8, 7.3), q = [[A, 7.3, 6.5], [U, 6.5, 6.8]]; let k = 0; for (const [p, x, y] of q) { const o = h.pt('tram', x, y); yield* t.run(p, s.x - 20, s.y - 6, 150); h.set('kho' + ++k); d.e.emit('cham', p, -1); t.also(t.run(p, o.x, o.y, 150)); yield* t.wait(0.5); } const o = h.pt('tram', 6.1, 7.4); yield* DIU(t, F, s.x, s.y - 4, 84); h.set('kho3'); d.e.emit('cham', V, -1); yield* t.wait(0.35); h.set('kho4'); d.e.emit('cham', I, -1); yield* DIU(t, F, o.x, o.y, 84); V.a = I.a = 0; }
     for (const p of [A, U]) { aim(p, 0); t.pin(p, 90); } t.grip(A, 'ngo', {kind: '', x: A.x + 40}); t.grip(U, 'ngo', {kind: '', x: U.x + 40}); t.closeUp({x: A.x - 14, y: A.y - 4}, 1.5); yield* t.wait(0.7); yield* chop(t, 'vongtay', 2.6);
-    t.bag.gio = NGAY; t.bag.dau = 1; t.v.gio = NGAY; t.v.dau = 1; t.backOff(); d.e.emit('quacua', me, -1); t.v.quacua = {u: 0}; for (let u = 0; u < 4.4; u += t.dt) { t.v.quacua = {u}; yield; } t.v.quacua = null; t.also(DONGHO(t)); t.closeUp({x: (A.x + U.x) / 2, y: A.y - 14}, 1.7); yield* t.wait(0.4);
+    t.bag.gio = NGAY; t.bag.dau = 1; t.v.gio = NGAY; t.v.dau = 1; t.backOff(); d.e.emit('quacua', me, -1); t.v.quacua = {u: 0}; for (let u = 0; u < 4.4; u += t.dt) { t.v.quacua = {u}; yield; } t.v.quacua = null; t.also(DONGHO(t, h)); t.closeUp({x: (A.x + U.x) / 2, y: A.y - 14}, 1.7); yield* t.wait(0.4);
     aim(U, angle(U, A)); yield* t.say('ut', 'Anh, cái này có đau không?'); t.let(A); t.pin(A, 90); t.grip(A, 'keo', {kind: '', x: A.x + 20}); d.e.emit('giay', A, -1); yield* t.wait(0.7); yield* chop(t, 'sotay', 2.2); for (const p of [A, U]) t.let(p); t.backOff(); t.v.look = null; h.safe = false; h.write();
     yield* THAP(t, h, 'tram', {at: post, goal: 'Thắp đèn trạm', act: 'Thắp đèn', lit: 'dentram'}); yield* t.wait(0.5);
 
@@ -617,8 +634,8 @@
     const m = Duo.begin(t, h, mau, true); if (m) m.quiet = true; t.v.tay = ''; if (h.has('xong_ten')) { h.set('ngungten'); rut(t, h); } h.set(h.has('chot_san') ? 'bentrai' : 'benphai');
     // Whoever comes back begins in the room they had not finished.
     const id = [...ROOMS.slice(0, 7), h.has('vao_thi') ? 'thi' : 're', 'san'].find(k => !h.has('xong_' + k)) || 'tram', R = h.H.rooms[id]; for (const p of d.heroes) { full(p); aim(p, N); } h.gather(id, IN[id], R.h - 1.6); h.nest = {room: id, x: IN[id], y: R.h - 1.6}; for (const k of [...ROOMS.slice(0, 7), 're', 'thi', 'san']) { if (k === id) break; h.set('r_' + k); } if (id === 'tram') h.set('xong_san'); yield* t.wait(0.4); h.busy++; yield* t.lids(0, 0.9); h.busy--;
-    yield* h.run(); if (S.nhapmon4) yield* t.turn(3); else { t.close('Hai anh em thắp lại hết đèn trong Hầm Nhập Môn, rồi theo xe chú Tư về Quán Trọ Miệng Hầm.', h.way, true); d.finish('thang'); }
+    yield* h.run(); if (S.nhapmon4) { t.bag.x = ''; yield* t.turn(3); } else { t.close('Hai anh em thắp lại hết đèn trong Hầm Nhập Môn, rồi theo xe chú Tư về Quán Trọ Miệng Hầm.', h.way, true); d.finish('thang'); }
   };
   S.don = function* (t) { begin(t); yield* t.lids(0, 0.6); };
-  globalThis.School = {num, angle, aim, full, look, lam, near, auto, ut, doll, wakeUp, di, tha, chop, doi, DIU, shootAt, KID};   // gates.js goes on with the same hands
+  globalThis.School = {num, angle, aim, full, look, lam, near, auto, ut, doll, wakeUp, di, tha, chop, doi, DIU, shootAt, KID, KHO: {BIA, CHUONGNHO, GIA}, GOC: {BELL, FOOT, REN}};   // gates.js goes on with the same hands
 })();

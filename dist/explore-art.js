@@ -181,7 +181,7 @@ Object.assign(P, {
   dungeonStart(s) { old.dungeonStart.call(this, s); this.houseRoom = ''; this.houseIs = ''; this.houseFade = 0; this.shells = new Map(); this.rounds = 0; },
   dungeonFocus(s, target) {
     const r = own(this, s), at = r ? s.tale.look || old.dungeonFocus.call(this, s, target) : old.dungeonFocus.call(this, s, target); this.overTop = 0; if (!r) return at;
-    const Z = this.dungeonZoom(s), w = this.W / Z / 2, h = this.H / Z / 2, hold = (v, a, b, q) => b - a < q * 2 ? (a + b) / 2 : clamp(v, a + q, b - q), box = [r.X0 - 34, r.Y0 - 112 - Math.max(this.top.y + 52, this.goalEnd || 0) * this.ui / Z, r.X1 + 34, r.Y1 + 44];   // what is written on top does not lie on the wall
+    const Z = this.dungeonZoom(s), w = this.W / Z / 2, h = this.H / Z / 2, hold = (v, a, b, q) => b - a < q * 2 ? (a + b) / 2 : clamp(v, a + q, b - q), box = [r.X0 - 34, r.Y0 - (LOOKS[r.look]?.tall || 112) - Math.max(this.top.y + 52, this.goalEnd || 0) * this.ui / Z, r.X1 + 34, r.Y1 + 44];   // what is written on top does not lie on the wall
     const lead = s.tale.look ? 0 : LOOKS[r.look]?.lead || 0, y = at.y - clamp((at.y - (r.Y0 + r.Y1) / 2) * .6, 0, lead);   // lead: from the south end of a room one looks a little further up it
     const to = {x: hold(at.x, box[0], box[2], w), y: hold(y, box[1], box[3], h)};
     to.y += this.aboveWords(s, r, at, to.y, h, Z);
@@ -301,7 +301,7 @@ Object.assign(P, {
   },
   // The name of a room, small, for a moment.
   areaBanner(s, me, dt) {
-    const r = own(this, s); if (!r) { old.areaBanner.call(this, s, me, dt); return; } if (!(this.houseAt > 0) || s.phase !== 'play' || s.tale.held || s.tale.lids > .5) return;
+    const r = own(this, s); if (!r) { old.areaBanner.call(this, s, me, dt); return; } if (!(this.houseAt > 0) || s.phase !== 'play' || s.tale.held || s.tale.tranh || s.tale.lids > .5) return;
     this.houseAt -= dt; const c = this.ctx, a = clamp(Math.min(2.6 - this.houseAt, this.houseAt) * 3, 0, 1); const size = this.fit(17), Y = Math.max(this.top.y + 40, (this.goalEnd || 0) + 26); c.font = '900 ' + size + 'px VN, sans-serif'; const w = c.measureText(r.name).width; if (this.onWords(this.top.x - w / 2, Y - size, w, size + 6)) return;
     c.save(); c.globalAlpha = a; this.outlined(r.name, this.top.x, Y, nowOf(s) ? '#bfe0d0' : '#ffe9b8', size); c.restore();
   },

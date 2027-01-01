@@ -26,7 +26,7 @@
       ben: {name: '', w: 13, h: 6, look: 'benxeque', things: [['xekhach', 4, 0, {}], ['bangbenxe', 1.6, 1.2, {}], ['ghecho', 11.4, 1.2, {}], ['xedap', 5.4, 3.6, {thap: 1, if: 'xeut'}], ['tuixach', 7.6, 3.7, {if: 'tuidat'}]]},
       gac: {name: '', w: 8, h: 5, look: 'gactiem', things: [['kegac', 5.6, 0, {if: '!comxuong'}], ['kegac', 5.6, 0, {if: 'comxuong', trong: 1}], ['cuagac', 2.2, 0, {}], ['chieugac', 2.4, 2.9, {}], ['ghemay', 7, 1, {}], ['thungsam', 0, 0, {}], ['thungsam', 7, 3, {}], ['hopcom', 3.2, 3.5, {if: 'comxuong !como'}], ['hopcom', 3.2, 3.5, {if: 'comxuong como', mo: 1}]]}
     },
-    doors: [], path: [], goal: () => ['', ''], scenes: []
+    doors: [], path: [], goal: () => null, scenes: []
   });
   Places.MAKE.tuoitho = () => Explore.board('tuoitho', 'tuoitho'); Land.LANDS.tuoitho = {name: 'Hồi Còn Ở Quê', theme: 'tuoitho', trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true};
 
@@ -151,7 +151,7 @@
     yield* t.say('ke', 'Nam phụ ngoại dán giấy tìm người ở bến đò, ngoài chợ, rồi trước cửa nhà.', 'Đến lúc qua nhà ngoại, Út cứ ngồi lì trên bậc thềm.');
     t.goal('Viết dưới tờ giấy'); t.lesson('giu'); at(t, h, 'hien', 5.4, 1, 1.25); t.backOff(); yield* viet(t, h, 'hien', 5.5, 0.92, 'giaydan', {act: 'Giữ để viết', lit: 'nha'}); t.lesson(); t.goal(''); h.set('chunhan');
     act(t, 'dung', N, {look: 'sau'}); X.act = 'dung'; yield* di(t, h, X, 'hien', [[4.4, 2.6], [5.4, 3.2]], 130); X.look = 'sau'; yield* t.wait(0.9); X.look = ''; yield* di(t, h, X, 'hien', [[5.05, 1.5]], 150); turn(X, 0); X.giu = 'niuao'; act(t, 'dung', W); yield* t.say('utnho', 'Tối về sao đọc?'); X.giu = '';
-    t.goal('Châm bóng đèn hiên'); const b = yield* lam(t, h, 'hien', 6.8, 0.95, {act: 'Kéo ghế, vặn lại bóng đèn', lit: 'nha'}); t.goal(''); h.set('treoden'); d.e.emit('keoghe', b, -1); yield* t.run(me, b.x, b.y - 8, 150); act(t, 'dung', N, {look: 'sau', up: 22, giu: 'voitay'}); at(t, h, 'hien', 5.9, 0.4, 1.5); yield* t.wait(1); d.e.emit('cotden', b, -1); h.set('hienden'); yield* t.wait(1.8);
+    free(t); t.goal('Châm bóng đèn hiên'); const b = yield* lam(t, h, 'hien', 6.8, 0.95, {act: 'Kéo ghế, vặn lại bóng đèn', lit: 'nha'}); t.goal(''); h.set('treoden'); d.e.emit('keoghe', b, -1); yield* t.run(me, b.x, b.y - 8, 150); act(t, 'dung', N, {look: 'sau', up: 22, giu: 'voitay'}); at(t, h, 'hien', 5.9, 0.4, 1.5); yield* t.wait(1); d.e.emit('cotden', b, -1); h.set('hienden'); yield* t.wait(1.8);
   }
 
   // ==== 6 · The next year =================================================================================
@@ -201,7 +201,7 @@
   S.nhapmon1 = function* (t, d) {
     begin(t); const h = new Explore.House(t, d, 'tuoitho'); d.s.dg.flags = 3; h.apart = new Set(); h.set('tuoitho'); const U = one(t, 'ut'); if (U) { U.away = true; h.apart.add(U); }
     // Seen before: the key that goes past it (app.js: X, held).
-    t.v.yen = true; const seen = t.v.skip = !!(t.past?.ways?.nhapmon || t.bag.lai);
+    t.v.yen = true; const seen = t.v.skip = !!(t.past('nhapmon') || t.bag.lai);
     const it = (function* () { for (const [id, run] of SCENES) if (!h.has('s_' + id)) { yield* run(t, h); h.set('s_' + id); } h.set('het'); })(); t.also(it);
     let held = 0; t.also((function* () { while (seen && !h.has('het')) { held = t.over ? held + t.dt : 0; t.v.boqua = held / 1.1; if (held > 1.1) { t.v.line = t.v.ask = null; t.held = false; t.side = t.side.filter(g => g !== it); t.v.lids = 1; h.set('het'); } yield; } })());
     yield* h.run(); t.v.boqua = 0; t.v.skip = t.v.yen = false; t.v.viet = t.v.ngam = t.v.choxe = null; t.v.wear = null; t.v.folk = []; t.goal(''); if (t.v.lids < 1) yield* t.lids(1, 0.4); t.bag.x = NHO.join(); yield* t.turn(1);

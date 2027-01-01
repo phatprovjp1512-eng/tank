@@ -121,9 +121,9 @@ let empty = false;
 const LEGS = {red: ['#2e2228', '#1c1418', '#e8b48a'], green: ['#23263e', '#141629', '#f0d2bc']};
 function seatedHero(c, f, t) {
   const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, back = Math.cos(f.a || 0) < -.05; c.save(); if (back) c.scale(-1, 1);
-  const b = boxAt(c, 0, 0); b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1);
-  const nap = f.act === 'ngu'; c.beginPath(); c.rect(-40, -90, 80, 75); c.clip(); c.translate(-1, 0); if (nap) { c.translate(0, -15); c.rotate(.13 + Math.sin(t * 1.1) * .035); c.translate(1, 16); }   // nodding: from the hips up, forward and back
-  shadowHero(c, f.kind, 0, false, nap ? 0 : t, f.scale || 1, f.shade, nap ? {shut: true} : undefined); c.restore();
+  const b = boxAt(c, 0, 0); if (!f.ban) { b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1); }   // ban: behind a table, which hides all below the hips
+  const nap = f.act === 'ngu'; c.beginPath(); c.rect(-40, -90, 80, f.ban ? 96 : 75); c.clip(); c.translate(-1, 0); if (nap) { c.translate(0, -15); c.rotate(.13 + Math.sin(t * 1.1) * .035); c.translate(1, 16); }   // nodding: from the hips up, forward and back
+  shadowHero(c, f.kind, 0, false, nap ? 0 : t, f.scale || 1, f.shade, nap ? {shut: true} : f.ban ? {bare: true} : undefined); c.restore();
   // At a table: the near arm out over it ('dua1'), or up before the chest with chopsticks in it ('dua'). The sleeve starts at the shoulder.
   if (f.tay) {
     const S = f.scale || 1, [cloth, dark, hi, low] = f.kind === 'green' ? ['#3f7a4a', '#2a5636', '#fdf0de', '#dcb4a8'] : ['#4a3034', '#2c1c22', '#ffd9a4', '#cf9a7c']; c.save(); if (back) c.scale(-1, 1); c.scale(S, S); const q = boxAt(c, 0, 0);
@@ -411,7 +411,7 @@ Object.assign(P, {
     const n = this.rimTop?.n; if (!n?.act) { if (own) bar(own); return; }
     // A keyboard is told which key. On a phone the big button already shows a hand, so only what one would do is written.
     const kw = this.pad ? 0 : 20; c.font = '900 13px VN, sans-serif'; const w = Math.ceil(c.measureText(n.act).width) + (kw ? kw + 18 : 20), x = Math.round(clamp(this.rimTop.x - w / 2, this.camX + 8, this.camX + this.W / this.zoom - w - 8));
-    let y = Math.round(Math.max(Math.min(this.rimTop.y - 20, n.y - 50), n.y - 176, this.camY + 40, this.lidAt() + 18)); for (const o of this.popRects || []) if (x < o.x + o.w + 4 && x + w > o.x - 4 && y - 20 < o.y + o.h && y + 18 > o.y) { y = o.y - 22; if (y - 18 < this.lidAt()) return; }   // no room for both: first what is said
+    let y = Math.round(Math.max(Math.min(this.rimTop.y - 20, n.y - 50), n.y - 176, this.camY + 40, this.lidAt() + 18)); for (const o of this.popRects || []) if (x < o.x + o.w + 4 && x + w > o.x - 4 && y - 20 < o.y + o.h && y + 18 > o.y) { y = o.y - 22; if (y - 18 < this.lidAt()) return; } if (s.tale.tranh) y = Math.round(this.camY + this.H / this.zoom * .8);   // under a picture that is held up   // no room for both: first what is said
     c.fillStyle = INK; c.fillRect(x - 3, y - 17, w + 6, 28); c.fillRect(x + w / 2 - 5, y + 11, 10, 5); c.fillStyle = '#2a2140'; c.fillRect(x - 1, y - 15, w + 2, 24); if (own) { c.fillStyle = '#a8741c'; c.fillRect(x - 1, y - 15, Math.round((w + 2) * clamp(own.p, 0, 1)), 24); }
     if (kw) { c.fillStyle = '#ffcf40'; c.fillRect(x + 2, y - 12, kw, 18); c.fillStyle = '#fff0b0'; c.fillRect(x + 2, y - 12, kw, 2); c.fillStyle = INK; c.textAlign = 'center'; c.fillText('E', x + 2 + kw / 2, y + 2); }
     c.textAlign = 'left'; c.fillStyle = '#fff2c8'; c.fillText(n.act, x + (kw ? kw + 8 : 10), y + 2);

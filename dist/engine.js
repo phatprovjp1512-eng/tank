@@ -4401,7 +4401,7 @@
       b.age += dt;
       if (b.age > (b.life || (b.rapid ? 1.65 : 3.8))) return b.blast ? this.blast(b) : false;
       const dx = b.vx * dt, dy = b.vy * dt;
-      const hit = trace(walls, b, dx, dy, SHOT_RADIUS);
+      const hit = trace(this.dungeon?.shotWalls || walls, b, dx, dy, SHOT_RADIUS);
       b.x += dx * hit.fraction;
       b.y += dy * hit.fraction;
       if (this.state.portals?.length) this.warpShot(b);
