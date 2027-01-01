@@ -7,7 +7,7 @@
 // light. Marks are at least two pixels wide. See .claude/skills/tank-rush-graphics/SKILL.md.
 const makeScenery=()=>{
 'use strict';
-const T=64, CHUNK=128, PAD=24, SIDE=CHUNK+PAD*2;
+const TAU=Math.PI*2, T=64, CHUNK=128, PAD=24, SIDE=CHUNK+PAD*2;
 const FACE=9, RISE=5;           // wall front height, and how far a wall's top rises above its footprint
 const SHADOW=13;                // length of a wall's shadow
 const FRAMES=4;                 // water animation
@@ -198,6 +198,16 @@ function leafTile(){
   }
   return out;
 }
+// Blades of grass, 128 px tile: +1 the lit tip, -1 the foot in the shade, 0 nothing.
+function bladeTile(){
+  const S=128, out=new Int8Array(S*S);
+  for(let k=0;k<760;k++){
+    const x=hash(k,1,91)*S|0, y=hash(k,2,91)*S|0, tall=2+(hash(k,3,91)*3|0), lean=hash(k,4,91)<.5?1:-1, pair=hash(k,5,91)<.45;
+    const blade=(a,h,d)=>{for(let j=0;j<h;j++)out[(a+(j===0?d:0)+S&127)+((y+j+4-h)&127)*S]=1;out[(a+S&127)+((y+4)&127)*S]=-1;};
+    blade(x,tall,lean);if(pair)blade(x+2,tall-1,-lean);
+  }
+  return out;
+}
 // Floor boards, 256 px tile: levels into the wood ramp.
 function boardTile(){
   const S=256, out=new Uint8Array(S*S);
@@ -243,7 +253,7 @@ function textures(){
   return tex??={
     n8:valueNoise(8,11), n16:valueNoise(16,12), n16b:valueNoise(16,13), n32:valueNoise(32,14), n32b:valueNoise(32,15), n64:valueNoise(64,16),
     slab:slabTile([22,21,21],22,44,31), bigSlab:slabTile([32],30,54,32), crypt:slabTile([16,16,20,12],18,40,33),
-    cobble:cobbleTile(20,41), leaf:leafTile(), board:boardTile(), deck:deckTiles()
+    cobble:cobbleTile(20,41), leaf:leafTile(), blade:bladeTile(), board:boardTile(), deck:deckTiles()
   };
 }
 
@@ -272,11 +282,15 @@ const PROPS={
   carrot: {key:{d:'#2b5a38',m:'#4c8a46',h:'#7fb457',o:'#d8783a'}, art:[['h.m.h','.hmh.','.mhm.','..o..']]},
   leafdrop: {key:{a:'#b9853f',b:'#8c5a35'}, art:[['aa.','.ab'],['ab'],['.a','ab']]}
 };
+// Blades and tufts are cut from the grass they stand in: their colours are steps of its ramp.
+const GROWN={tuft:{d:0,m:3,h:5,t:6},blade:{m:4,h:5}};
 const stamps={};
-for(const [name,{key,art}] of Object.entries(PROPS)){
-  const colour={};for(const k in key)colour[k]=ink(key[k]);
+const sow=()=>{for(const [name,{key,art}] of Object.entries(PROPS)){
+  if(stamps[name]&&!GROWN[name])continue;
+  const colour={};for(const k in key)colour[k]=GROWN[name]?RAMP.grass[GROWN[name][k]]:ink(key[k]);
   stamps[name]=art.map(rows=>({w:rows[0].length,h:rows.length,px:rows.flatMap((row,y)=>[...row].map((ch,x)=>colour[ch]===undefined?null:[x,y,colour[ch]])).filter(Boolean)}));
-}
+}};
+sow();
 
 // ---- One map ------------------------------------------------------------------------------------------
 const NATURAL='gswdr', CODE=s=>s.charCodeAt(0);
@@ -314,7 +328,7 @@ const pond=(px,w,h)=>{
 class Map2D{
   // land(x, y): the terrain letter of a cell ('' off the map; bushes as 'b').
   constructor({cols,rows,land,theme,mode,walls,pieces,seed,stairs,rooms,dry,helper}){
-    dress(theme.open);flats(theme.open);
+    dress(theme.open);flats(theme.open);sow();
     Object.assign(this,{cols,rows,theme,mode,seed,stairs,rooms,dry:dry||[]});   // rooms: the dungeon's, see Dungeon.map; dry: its cells with spikes
     this.w=cols*T;this.h=rows*T;
     this.under=new Uint8Array(cols*rows);  // ground letter, a bush as the ground below it
@@ -586,7 +600,7 @@ class Map2D{
 
   // Ground colour before shadows and walls.
   shade(x0,y0,kind,deep,pix){
-    const {n8,n16,n16b,n32,n32b,n64,slab,bigSlab,crypt,cobble,board,deck}=tex, {cols}=this;
+    const {n8,n16,n16b,n32,n32b,n64,slab,bigSlab,crypt,cobble,board,deck,blade}=tex, {cols}=this;
     const seed=this.seed;
     for(let j=PAD;j<PAD+CHUNK;j++)for(let k=PAD,i=PAD+j*SIDE;k<PAD+CHUNK;k++,i++){
       const code=kind[i];
@@ -599,7 +613,11 @@ class Map2D{
         case G:{
           // Patches bent by a second noise, so no straight sides show.
           const q=(x+(n16[t]>>3)&M)+((y+(n16b[t]>>3))&M)*N, p=n64[q]*.42+n32[q]*.38+n8[t]*.2;
-          c=GRASS[p<100?0:p<131?1:p<161?2:3];
+          let s=p<100?0:p<131?1:p<161?2:3;
+          // Blades show where a patch ends and here and there on it; the rest stays calm.
+          const b=blade[(x&127)+(y&127)*128];
+          if(b&&(n32b[t]>136||Math.min(Math.abs(p-100),Math.abs(p-131),Math.abs(p-161))<7))s=Math.max(0,Math.min(3,s+b));
+          c=GRASS[s];
           break;
         }
         case R:case D: if(code===R&&this.soft[R]||code===D){
@@ -615,9 +633,13 @@ class Map2D{
             if(n8[t]>172&&l<4)l++;
             c=RAMP.soil[deep[i]<4?Math.min(2,l):l];break;
           }
-          let l=v<106?2:v<134?3:v<162?4:5;
-          if(deep[i]<5)l=Math.max(1,l-1);
-          if(n16b[t]>186&&deep[i]>8)l=Math.min(5,l+1);
+          // Trodden earth: two near tones, the sides of the path darker and looser, grit on top.
+          const loose=deep[i]+(n8[t]-128)*.05, grit=hash(x>>1,y,97);
+          let l=v<128?3:4;
+          if(loose<7)l=Math.max(2,l-1);else if(v>172&&deep[i]>14)l=5;
+          if(grit<(loose<9?.06:.022))l--;else if(grit>(loose<9?.955:.985))l++;
+          const crack=Math.abs(n16b[t]-128+(n8[t]-128)*.25);
+          if(crack<1.6&&n32b[t]>150&&deep[i]>10)l=Math.max(1,l-1);
           c=RAMP.dirt[l];break;
         }{
           const q=(x&255)+(y&255)*256, e=cobble.level[q], tone=hash(cobble.id[q],(x>>8)+(y>>8)*31,3);
@@ -627,7 +649,8 @@ class Map2D{
           break;
         }
         case S_:{
-          let l=v<98?2:v<134?3:v<168?4:5;
+          let l=v<104?3:v<164?4:5;
+          const grit=hash(x>>1,y,98);if(grit<.016)l--;else if(grit>.988)l=Math.min(6,l+1);
           // Wind ripples in drifts.
           const drift=n32b[t];
           if(drift>140&&n16[t]>104){
@@ -638,7 +661,8 @@ class Map2D{
         }
         case W_:{
           const d=deep[i]+(n16[t]-128)*.045;
-          let l=d<3.5?5:d<8?4:d<15?3:d<24?2:n32[t]>146?1:0;
+          const flat=(x+(n16b[t]>>3)&M)+((y*3)&M)*N;            // the deep lies in long level bands
+          let l=d<3.5?5:d<8?4:d<15?3:d<24?2:n32[flat]*.7+n16[flat]*.3>138?1:0;
           if(l>1&&l<5&&Math.abs(n16b[t]-128)<5&&n32b[t]>104)l++;
           else if(l<2){const f=(y+(n32b[t]>>3))%9;if(f<1&&hash(x>>4,y+(n32b[t]>>3),63)<.3)l++;}
           c=RAMP.water[l];
@@ -796,8 +820,80 @@ class Map2D{
     return k>.5||k>.34&&at(Math.floor(x/T),Math.floor(y/T))?k:0;
   }
 
-  // A round tuft of leaves (or a rock) into a w x h buffer, lit from the upper left.
-  clump(buf,w,h,cx,cy,r,colours,rock=false){
+  // A boulder into a w x h buffer: a solid cut by flat planes, so every face has one tone, a worn
+  // edge where two faces meet, a crack or two, moss on what looks at the sky. id: which boulder.
+  // calm: darker and with less contrast, for hills nobody walks on.
+  boulder(buf,w,h,cx,cy,r,colours,id,moss,calm=0){
+    const {n8,n16}=tex, ox=this.ox,oy=this.oy, rnd=s=>hash(id,s,611), n=5+(rnd(0)*3|0), planes=[];
+    const tall=.86+rnd(1)*.24, tip=(rnd(3)-.5)*.7, dip=-.16-rnd(4)*.34;
+    // The top, a little higher up because one looks down on it and never quite flat; a broken
+    // shoulder or two; then the steep sides, no two the same.
+    planes.push([tip,dip,1,.52+rnd(2)*.16,4.3-tip*.7]);
+    const side=(a,s,d)=>{const c=Math.cos(a), v=Math.sin(a), len=Math.hypot(s,.62);   // the lamp of the whole map: upper left
+      planes.push([c*s/.62,v*s/.62,1,d*s/.62,2.35+(-c*s*.62-v*s*.7+.62*.42)/len*3]);};
+    for(let k=0;k<2;k++)side(rnd(k+60)*TAU,.34+rnd(k+62)*.16,.74+rnd(k+64)*.2);
+    for(let k=0;k<n;k++){const a=(k+rnd(k+10)*.95)/n*TAU+.3;side(a,.7+rnd(k+30)*.7,.64+rnd(k+50)*.26+Math.max(0,Math.sin(a))*.08);}
+    const cut=(u,v)=>{let z=9,who=0,z2=9;for(let k=0;k<planes.length;k++){const p=planes[k],q=p[3]-p[0]*u-p[1]*v;if(q<z){z2=z;z=q;who=k}else if(q<z2)z2=q}return [z,who,z2]};
+    // One or two cracks: short broken lines from a side of the top down a face.
+    const cracks=[];
+    for(let k=0;k<(r>15?2:r>10?1:0);k++){
+      let u=(rnd(70+k)-.5)*.9,v=-.35+rnd(80+k)*.3;const line=[[u,v]];
+      for(let s=0;s<3;s++){u+=(rnd(90+k*9+s)-.5)*.34;v+=.16+rnd(100+k*9+s)*.16;line.push([u,v])}
+      cracks.push(line);
+    }
+    const near=(u,v)=>{for(const line of cracks)for(let s=0;s<line.length-1;s++){const [a,b]=line[s],[c,d]=line[s+1];if(v>=b&&v<d&&Math.abs(u-(a+(c-a)*(v-b)/(d-b)))*r<.75)return true}return false};
+    const R=r*1.28, xa=Math.max(0,Math.floor(cx-R)),xb=Math.min(w-1,Math.ceil(cx+R)),ya=Math.max(0,Math.floor(cy-R)),yb=Math.min(h-1,Math.ceil(cy+R));
+    for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){
+      const u=(x+.5-cx)/r,v=(y+.5-cy)/r/tall, [z,who,z2]=cut(u,v);
+      if(z<0)continue;
+      const wx=x+ox,wy=y+oy,t=(wx&M)+(wy&M)*N, e=1/r;
+      let l=planes[who][4];
+      const out=(a,b)=>cut(u+a*e,v+b*e/tall)[0]<0;
+      if(out(0,1)||out(1,0))l=0;                               // the outline, heavy on the dark side
+      else if(out(0,-1)||out(-1,0))l=Math.min(6,l+.9);
+      else if(out(0,2)||out(0,3))l=Math.min(l-1,1);            // dark where it meets the ground
+      else{
+        const g=n8[(wx*2&M)+(wy*2&M)*N];
+        if(z2-z<1.5*e*2.2){const o=cut(u+1.6*e,v+1.6*e);if(who===0||o[1]===who)l+=planes[who][4]>=planes[o[1]][4]?.8:0;}   // a worn edge
+        else if(g>190)l+=.55;else if(g<58)l-=.6;
+        if(near(u,v))l=Math.max(0,l-2.2);else if(near(u-1.5*e,v))l+=.6;
+        if(moss&&planes[who][4]>3.3&&n16[t]+v*-46+(g-128)*.16>152){buf[x+y*w]=moss[g>158?2:g>92?1:0];continue}
+      }
+      if(calm)l=Math.max(0,l*.72-.1);
+      l=Math.round(l);buf[x+y*w]=colours[l<0?0:l>colours.length-1?colours.length-1:l];
+    }
+  }
+  // The rocks that block the way on one spot: one or more big ones, smaller ones at their feet.
+  // Painted once, a canvas of their own: {px,w,h,x,y}.
+  pile(p){
+    const key=p.x+','+p.y, all=this.piles??=new Map(), old=all.get(key);
+    if(old)return old;
+    const B=14, w=p.w+B*2,h=p.h+B*2+6, buf=new Uint32Array(w*h), list=[], seed=Math.round(p.x*7+p.y*131);
+    const rnd=s=>hash(seed,s,621), colours=WALL[this.theme.open?this.theme.border:'cave'];
+    const green=this.theme.open?this.theme.ground==='g':false, moss=green?[RAMP.grass[2],RAMP.grass[4],RAMP.grass[5]]:null;
+    const long=p.w>=p.h, along=long?p.w:p.h, across=long?p.h:p.w, n=Math.max(1,Math.round(along/(across*.94)));
+    const at=(a,c)=>long?[a,c]:[c,a];
+    for(let k=0;k<n;k++){
+      const step=along/n, [x,y]=at((k+.5)*step+(rnd(k)-.5)*5,across/2+(rnd(k+20)-.5)*5);
+      list.push([x,y-2,Math.min(step,across)*(.52+rnd(k+40)*.07),k+1]);
+    }
+    // Corners the big ones leave open, and gaps between them.
+    const fill=Math.round((p.w+p.h)/26);
+    for(let k=0;k<fill;k++){
+      const side=k%4, q=rnd(k+60), x=side===0?7:side===1?p.w-8:q*(p.w-16)+8, y=side===2?p.h-9:side===3?9:q*(p.h-16)+8;
+      list.push([x,y,7+rnd(k+80)*5,k+40]);
+    }
+    for(let k=0;k<Math.max(2,Math.round(p.w/22));k++)list.push([rnd(k+100)*p.w,p.h-4+rnd(k+120)*4,3.6+rnd(k+140)*3,k+90]);
+    list.sort((a,b)=>a[1]+a[2]-b[1]-b[2]);
+    const keep=[this.ox,this.oy];this.ox=p.x-B;this.oy=p.y-B;
+    for(const [x,y,r,id] of list)this.boulder(buf,w,h,x+B,y+B,r,colours,seed%9973+id*17,moss);
+    [this.ox,this.oy]=keep;
+    const made={px:buf,w,h,x:p.x-B,y:p.y-B};all.set(key,made);return made;
+  }
+
+  // A round tuft of leaves into a w x h buffer, lit from the upper left. tilt: how light the whole
+  // tuft is, for the tufts of one big crown.
+  clump(buf,w,h,cx,cy,r,colours,rock=false,tilt=0){
     const {leaf,n8}=tex, ox=this.ox,oy=this.oy, last=colours.length-1, sy=rock?1.32:1.12, dark=1/r;
     const xa=Math.max(0,Math.ceil(cx-r-2)),xb=Math.min(w-1,Math.floor(cx+r+2)),ya=Math.max(0,Math.ceil(cy-r-2)),yb=Math.min(h-1,Math.floor(cy+r+2));
     for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){
@@ -808,7 +904,7 @@ class Map2D{
       let l;
       if(rock)l=rim?(light>.2?5:1):2.9+(Math.round(light*2.2)/2.2+(n8[(wx&M)+(wy&M)*N]-128)*.005)*2.3;
       else{
-        l=2.15+light*1.9+leaf[(wx&127)+(wy&127)*128]*.85;
+        l=2.15+tilt+light*1.9+leaf[(wx&127)+(wy&127)*128]*.85;
         if(rim)l=light>.35?l+.4:light<-.1?0:l-1;
       }
       buf[x+y*w]=colours[l<0?0:l>last?last:Math.round(l)];
@@ -818,9 +914,14 @@ class Map2D{
   // Which walls stand over the square: material + 1, + 64 when it runs along x.
   wallMask(x0,y0,wall){
     wall.fill(0);
-    const near=this.pieces.filter(p=>p.x<x0+SIDE&&p.x+p.w>x0&&p.y-LIFT<y0+SIDE&&p.y+p.h>y0);
+    const near=this.pieces.filter(p=>{const m=ROCKY.has(p.name)?20:0;return p.x-m<x0+SIDE&&p.x+p.w+m>x0&&p.y-LIFT-m<y0+SIDE&&p.y+p.h+m>y0});
     for(const p of near){
       const id=MATS.indexOf(p.name)+1+(p.horiz?64:0);
+      if(ROCKY.has(p.name)){
+        const q=this.pile(p);
+        for(let y=Math.max(0,q.y-y0);y<Math.min(SIDE,q.y+q.h-y0);y++)for(let x=Math.max(0,q.x-x0);x<Math.min(SIDE,q.x+q.w-x0);x++)if(q.px[x+x0-q.x+(y+y0-q.y)*q.w])wall[x+y*SIDE]=id;
+        continue;
+      }
       const xa=Math.max(0,p.x-x0),xb=Math.min(SIDE,p.x+p.w-x0),ya=Math.max(0,p.y-(p.name==='block'?LIFT:RISE)-y0),yb=Math.min(SIDE,p.y+p.h-y0);
       for(let y=ya;y<yb;y++)wall.fill(id,xa+y*SIDE,xb+y*SIDE);
     }
@@ -927,23 +1028,27 @@ class Map2D{
       this.rock(x0,y0,pix,wall);
       for(const p of near)if(p.name==='block')this.block(p,x0,y0,pix);
     }
-    // Hedges and rock walls: rows of clumps, back to front.
-    const soft=near.filter(p=>LEAFY.has(p.name)||ROCKY.has(p.name));
+    for(const p of near)if(ROCKY.has(p.name)){
+      const q=this.pile(p);
+      for(let y=Math.max(PAD,q.y-y0);y<Math.min(PAD+CHUNK,q.y+q.h-y0);y++)for(let x=Math.max(PAD,q.x-x0);x<Math.min(PAD+CHUNK,q.x+q.w-x0);x++){const c=q.px[x+x0-q.x+(y+y0-q.y)*q.w];if(c)pix[x+y*SIDE]=c}
+    }
+    // Hedges: rows of clumps, back to front.
+    const soft=near.filter(p=>LEAFY.has(p.name));
     if(!soft.length)return;
     this.ox=x0;this.oy=y0;
     const list=[];
     for(const p of soft){
-      const rock=ROCKY.has(p.name), g=rock?11:9, colours=rock?WALL[this.theme.open?this.theme.border:'cave']:LEAF.hedge;
+      const g=9, colours=LEAF.hedge;
       const gx0=Math.floor(p.x/g),gx1=Math.floor((p.x+p.w-1)/g),gy0=Math.floor(p.y/g),gy1=Math.floor((p.y+p.h-1)/g);
       for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){
         const a=hash(gx,gy,201),b=hash(gx,gy,202);
         const cx=Math.max(p.x+3,Math.min(p.x+p.w-4,gx*g+2+a*(g-4))),cy=Math.max(p.y+4,Math.min(p.y+p.h-5,gy*g+2+b*(g-4)));
-        list.push([cx,cy,(rock?8:7)+a*2,colours,rock]);
+        list.push([cx,cy,7+a*2,colours]);
       }
     }
     list.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
     for(const [cx,cy,r,colours] of list)this.clump(pix,SIDE,SIDE,cx-x0,cy-y0+3,r*.98,colours.subarray(0,3),false);
-    for(const [cx,cy,r,colours,rock] of list)this.clump(pix,SIDE,SIDE,cx-x0,cy-y0-4,r,colours,rock);
+    for(const [cx,cy,r,colours] of list)this.clump(pix,SIDE,SIDE,cx-x0,cy-y0-4,r,colours);
   }
   // ---- Dungeon walls ------------------------------------------------------------------------------
   // A cave's walls are ragged: every point is looked up a little to the side.
@@ -977,7 +1082,7 @@ class Map2D{
   // Fronts: courses of stone up to HIGH px, things hanging on them. Tops: a row of coping stones
   // along the edge, then the dark of the hill.
   rock(x0,y0,pix,wall){
-    const {n8,n16,n32}=tex, id=MATS.indexOf('rock')+1, front=this.front, mat=this.theme.border, r=WALL[mat], cave=mat==='cave'||!!this.theme.open, tomb=mat==='tomb', up=SIDE, roof=this.theme.open?this.roof():null;
+    const {n8,n16,n32,cobble}=tex, green=!!this.theme.open&&this.theme.ground==='g'&&!ROOF[this.theme.open]?.rock, id=MATS.indexOf('rock')+1, front=this.front, mat=this.theme.border, r=WALL[mat], cave=mat==='cave'||!!this.theme.open, tomb=mat==='tomb', up=SIDE, roof=this.theme.open?this.roof():null;
     const far=this.far??=new Uint8Array(SIDE*SIDE), size=SIDE*SIDE;
     // How far each point on top is from the edge.
     for(let i=0;i<size;i++){
@@ -996,8 +1101,17 @@ class Map2D{
       if(f>0){
         const g=HIGH-f;                       // 0 under the coping
         if(cave){
-          l=2.2+(n16[(x*2&M)+(y&M)*N]-128)*.013+(n8[(x*2&M)+(y>>1&M)*N]-128)*.011;
-          if(f<5)l-=1;else if(g<4)l-=.9;
+          // Split rock: uneven columns, each with a lit and a dark side, broken off at a ledge.
+          const wide=Math.floor(x/34), step=13+(hash(wide,y-j>>7,641)*13|0), up2=f>step, u=x+(up2?11:0)+((n16[(x&M)+(f*3+wide*40&M)*N]-128)*.028|0);
+          const k0=Math.floor(u/15), cut=k0*15+(hash(k0,up2?1:0,643)*9|0), col=u<cut?k0-1:k0, from=u<cut?(k0-1)*15+(hash(k0-1,up2?1:0,643)*9|0):cut, to=u<cut?cut:(k0+1)*15+(hash(k0+1,up2?1:0,643)*9|0);
+          const q=u-from, e=to-u, tone=hash(col,up2?1:0,645);
+          l=2.3+(tone-.5)*1.5+(up2?.25:0);
+          if(e<=1)l=.4;else if(e<=3)l-=.8;else if(q<2)l+=1.3;
+          if(f===step)l=Math.max(l,3)+1;else if(f===step-1)l=Math.min(l,1);else if(f===step-2)l-=.5;
+          const grain=n8[(x*2&M)+(f*5+col*37&M)*N];
+          if(grain>196)l+=.5;else if(grain<54)l-=.6;
+          if(f<4)l-=1.1;else if(g<5)l-=1;
+          if(green&&g<3+(n8[(x*3&M)+(7*N)]>>5)){pix[i]=RAMP.grass[g===0?5:hash(x>>1,0,647)>.5?3:2];continue}
         }else{
           const h=tomb?13:9,w=tomb?30:20,row=Math.floor((f-1)/h),q=(x+(row%2?w>>1:0))%w,tone=hash(Math.floor((x+(row%2?w>>1:0))/w),row+(y-j>>6),77);
           l=2.1+(tone>.66?.6:tone<.2?-.5:0)+(n8[t]>182?.5:0);
@@ -1014,10 +1128,20 @@ class Map2D{
         if(!cave&&n16[t]>176&&n8[t]>120&&!tomb){pix[i]=MOSS[n8[t]>160?1:0];continue}
       }else{
         const e=far[i];
-        if(roof&&e>(n16[t]>140?9:12)){pix[i]=e<17?shaded(roof[(x&511)+(y&511)*512],.35-(e-9)*.04):roof[(x&511)+(y&511)*512];continue}
+        const brim=roof?3+(n16[(x*2&M)+(y*2&M)*N]>>4)*.9:0;      // how wide the bare edge is here
+        if(roof&&e>brim){pix[i]=e<brim+6?shaded(roof[(x&511)+(y&511)*512],.42-(e-brim)*.06):roof[(x&511)+(y&511)*512];continue}
         if(e>30){pix[i]=pack(12,10,20);continue}
         const upper=front[i-up]>=0||wall[i-up]!==id,left=wall[i-1]!==id,right=wall[i+1]!==id||front[i+1]>0,lip=front[i+up]>0;
-        if(cave)l=e<4?4.6-(right?1.4:0):e<13?3.6+(n8[t]-128)*.012:3;
+        if(green){
+          // Turf right up to the edge: blades, lit where it turns over.
+          const b=hash(x>>1,y>>2,649);
+          pix[i]=RAMP.grass[e===1?(upper||left?6:lip?5:2):e===2&&(upper||left)?5:b>.84?5:b>.5?4:b>.16?3:2];continue;
+        }
+        if(roof){
+          // Bare rock: broken slabs, no two the same height.
+          const q=(x&255)+(y&255)*256, v=cobble.level[q], tone=hash(cobble.id[q],9,651);
+          l=v===0?2.2:3.1+tone*1.7+(v===3?.7:v===1?-.8:0)-(right?.8:0);
+        }else if(cave)l=e<4?4.6-(right?1.4:0):e<13?3.6+(n8[t]-128)*.012:3;
         else{
           const s=wall[i-up*12]!==id||front[i+up*12]>0||wall[i+up*12]!==id?x:y, q=(s+4)%24, tone=hash(Math.floor((s+4)/24),4,73);
           l=e<=13?(q===0?2:q===1?5:tone<.3?3.6:tone>.8?4.6:4)+(n8[t]>178?.6:n8[t]<74?-.7:0):e===14?1:3;
@@ -1046,7 +1170,17 @@ class Map2D{
     }
     list.sort((p,q)=>p[1]-q[1]||p[0]-q[0]);
     this.ox=0;this.oy=0;
-    for(const [x,y,r] of list){this.clump(buf,Q,Q,x+3,y+7,r,look.colours.subarray(0,2),false);this.clump(buf,Q,Q,x,y-3,r,look.colours,!!look.rock);}
+    for(const [x,y,r] of list){
+      const id=(Math.round(x+Q)%Q)*7+(Math.round(y+Q)%Q)*131, rnd=s=>hash(id,s,631);
+      if(look.rock){this.boulder(buf,Q,Q,x,y,r*1.06,look.colours,id,null,1);continue}
+      // A crown is a heap of smaller tufts, the low ones in the shade of the high ones.
+      this.clump(buf,Q,Q,x+2,y+6,r,look.colours.subarray(0,2),false);
+      const tufts=[];
+      for(let k=0;k<9;k++){const a=k/9*TAU+rnd(k)*.5, d=r*(k%3===0?.34:.62)*(.85+rnd(k+20)*.3);tufts.push([x+Math.cos(a)*d,y-3+Math.sin(a)*d*.86,r*(.36+rnd(k+40)*.14)])}
+      tufts.push([x-r*.16,y-3-r*.2,r*.46]);
+      tufts.sort((a,b)=>a[1]-b[1]);
+      for(const [a,b,q] of tufts)this.clump(buf,Q,Q,a,b,q,look.colours,false,-((a-x)*.5+(b-y+3)*.85)/r*1.15-.15);
+    }
     return this.roofed=buf;
   }
   // What stands along the high wall of a room that has a name (room.d, the place of its name in
@@ -1194,30 +1328,68 @@ class Map2D{
   }
   // Something standing in a room: a pillar on one cell, a low wall or a stone coffin on more.
   block(p,x0,y0,pix){
-    const r=WALL[this.theme.border]||WALL.stone, tomb=this.theme.border==='tomb', {n8}=tex, up=LIFT, face=up+8;
-    const w=p.w,h=p.h+up, single=p.w<70&&p.h<70, coffin=tomb&&!single;
+    const r=WALL[this.theme.border]||WALL.stone, tomb=this.theme.border==='tomb', {n8,n16}=tex, up=LIFT, face=up+8;
+    const w=p.w,h=p.h+up, single=p.w<70&&p.h<70, coffin=tomb&&!single, topH=h-face, seed=Math.round(p.x*3+p.y*71), rnd=s=>hash(seed,s,661);
+    const moss=tomb||this.theme.border==='castle'||this.theme.border==='metal'||this.theme.border==='brick'?null:[MOSS[2],MOSS[2],MOSS[0],MOSS[1],MOSS[1]];
+    // The cap is laid of dressed slabs in two courses; the face under it of stones in rows of ten.
+    const slabs=[], rows=topH>46?2:1;
+    for(let c=0;c<rows;c++){
+      const ya=Math.round(topH*c/rows), yb=Math.round(topH*(c+1)/rows);let x=0,k=0;
+      while(x<w){let n=26+(hash(seed+c*9,k,663)*18|0);if(w-x-n<16)n=w-x;slabs.push([x,ya,x+n,yb,hash(seed+c*9,k,665)]);x+=n;k++}
+    }
+    const slabAt=(u,v)=>{for(const s of slabs)if(u>=s[0]&&u<s[2]&&v>=s[1]&&v<s[3])return s;return slabs[0]};
+    // Corners knocked off, and a crack that runs across a slab and down the face.
+    const chip=(u,v)=>{const a=Math.min(u,w-1-u),b=v,c=(u<w/2?0:1);return a+b<2+rnd(c+1)*4||Math.min(u,w-1-u)+(h-1-v)<1.5};
+    const crackX=Math.round(w*(.24+rnd(9)*.52)), crack=v=>crackX+Math.round(Math.sin(v*.21+rnd(8)*9)*3+((v*7+seed)%5>2?1:0)), longCrack=rnd(7)>.35;
     for(let v=Math.max(0,PAD+y0-p.y+up);v<h&&p.y-up+v<y0+PAD+CHUNK;v++)for(let u=Math.max(0,PAD+x0-p.x);u<w&&p.x+u<x0+PAD+CHUNK;u++){
-      const i=p.x+u-x0+(p.y-up+v-y0)*SIDE, x=p.x+u,y=p.y+v, t=(x&M)+(y&M)*N;
-      const topH=h-face, edge=Math.min(u,w-1-u,v,topH-1-v);
-      let l;
+      if(!coffin&&chip(u,v))continue;
+      const i=p.x+u-x0+(p.y-up+v-y0)*SIDE, x=p.x+u,y=p.y+v, t=(x&M)+(y&M)*N, g=n8[(x*2&M)+(y*2&M)*N];
+      const edge=Math.min(u,w-1-u,v,topH-1-v);
+      let l,green=0;
       if(v>=topH){
-        const f=h-1-v, q=(x-p.x+(f>9?10:0))%20;
-        l=f===0?0:f<3?1:q===0||f===10?1:q===1||f===19||f===9?3:2;
-        if(coffin)l=f<3?0:f>face-4?4:(u%22<2)?1:(u%22<4)?4:f===8||f===9?5:2.6;
-        if(u===0||u===w-1)l=0;else if(u===1)l+=.8;
+        const f=h-1-v, c=Math.floor((v-topH)/10), q0=c%2?9:0;
+        if(coffin){
+          l=f<3?0:f>face-4?4:(u%22<2)?1:(u%22<4)?4:f===8||f===9?5:2.6;
+        }else{
+          // One stone: its own width, its own tone, a lit top edge and a dark foot.
+          let a=-q0,k=0,b;for(;;){b=a+14+(hash(seed+c*31,k,667)*11|0);if(u<b||b>=w)break;a=b;k++}
+          const inside=(v-topH)%10, tone=hash(seed+c*31,k,669);
+          l=2.3+(tone-.5)*1.3;
+          if(inside===0)l=v===topH?0:1;else if(u===a&&a>0)l=1;
+          else if(inside===1)l+=1.1;else if(inside===9)l-=.7;else if(u===a+1)l+=.6;
+          else if(g>192)l+=.6;else if(g<56)l-=.8;
+          if(v<topH+4&&v>topH)l-=1;                               // in the shade of the cap
+          if(f<2)l=f?1:0;
+          if(moss&&f<8&&n16[(x*2&M)+(97*N)]*.9+(8-f)*9>172)green=f<3?1:f>5?3:2;
+        }
+        if(u===0||u===w-1)l=0;else if(u===1)l+=.7;else if(u===w-2)l-=.6;
         if(v===topH)l=0;
-      }else if(edge===0)l=v===0||u===0?6:3;
-      else if(edge<4)l=v<4||u<4?5:3;
-      else if(edge===4)l=v===4||u===4?2:5;
-      else if(coffin){
-        // The lid: a ridge along it and carved bands.
-        const long=w>=p.h?v-topH/2:u-w/2, along=w>=p.h?u:v;
-        l=Math.abs(long)<1.5?6:Math.abs(long)<4?(long<0?5:3):along%26<2?2:along%26<4?5:4;
-      }else if(single){
-        const d=Math.hypot(u-w/2+.5,(v-topH/2+.5)*w/topH), lit=-(u-w/2)*.6-(v-topH/2)*.8;
-        l=d<w*.17?(tomb?5:3):d<w*.21?2:d<w*.33?(lit>4?5:lit<-6?3:4):d<w*.36?2:3.4;
-      }else l=(u+(v>topH/2?12:0))%24===0||Math.abs(v-topH/2)<.6?2:4+(n8[t]>170?.6:n8[t]<80?-.7:0);
-      pix[i]=r[Math.max(0,Math.min(6,Math.round(l)))];
+      }else if(coffin){
+        if(edge===0)l=v===0||u===0?6:3;
+        else if(edge<4)l=v<4||u<4?5:3;
+        else if(edge===4)l=v===4||u===4?2:5;
+        else{
+          // The lid: a ridge along it and carved bands.
+          const long=w>=p.h?v-topH/2:u-w/2, along=w>=p.h?u:v;
+          l=Math.abs(long)<1.5?6:Math.abs(long)<4?(long<0?5:3):along%26<2?2:along%26<4?5:4;
+          if(g<50)l-=.8;
+        }
+      }else{
+        const s=slabAt(u,v), e=Math.min(u-s[0],v-s[1]), e2=Math.min(s[2]-1-u,s[3]-1-v);
+        l=3.9+(s[4]-.5)*1.1;
+        if(edge===0)l=v===0||u===0?6:2;                           // the worn rim of the whole cap
+        else if(edge===1&&(v===1||u===1))l=5.2;
+        else if(e===0)l=1.6;else if(e===1)l+=1;else if(e2===0)l-=1;   // joints
+        else if(g>196)l+=.7;else if(g<48)l-=1;                       // pits and worn places
+        else if(single){
+          // A pillar: a round drum let into the cap.
+          const d=Math.hypot(u-w/2+.5,(v-topH/2+.5)*w/topH), lit=-(u-w/2)*.6-(v-topH/2)*.8;
+          if(d<w*.34)l=d>w*.31?1.4:d>w*.27?(lit>4?5.6:lit<-6?2.4:4):d>w*.24?2:tomb?4.6:3.6+(g>150?.5:0);
+        }
+        if(moss&&edge>1&&n16[t]*.8+n8[t]*.2>176-(v>topH-12?14:0)&&!(single&&Math.hypot(u-w/2,v-topH/2)<w*.3))green=g>150?3:g>84?2:1;
+      }
+      if(longCrack&&!coffin&&!single&&v>5&&v<h-6){const q=u-crack(v);if(q===0){l=Math.min(l,1);green=0}else if(q===1&&v<topH)l+=.8}
+      pix[i]=green?moss[green+1]:r[Math.max(0,Math.min(6,Math.round(l)))];
     }
   }
   // A ring set into the floor of the boss's room and of the hall the heroes start in.
@@ -1524,7 +1696,15 @@ class Map2D{
     }
     list.sort((p,q)=>p[1]-q[1]||p[0]-q[0]);
     for(const [x,y,r] of list)if(!this.leafy(x,y+16))this.clump(buf,w,h,x-x0,y-y0+4,r,colours.subarray(0,3));  // the dark underside, where the bush ends
-    for(const [x,y,r] of list)this.clump(buf,w,h,x-x0,y-y0-3,r,colours);
+    // Each clump is a heap of smaller tufts, the low ones in the shade of the high ones.
+    for(const [x,y,r,q] of list){
+      const a=x-x0,b=y-y0-3, tufts=[];
+      this.clump(buf,w,h,a,b,r*.9,colours,false,-.9);
+      for(let k=0;k<5;k++){const o=k/5*TAU+q*6,d=r*.56;tufts.push([a+Math.cos(o)*d,b+Math.sin(o)*d*.84,r*(.44+hash(k,Math.round(x),407)*.16)])}
+      tufts.push([a-r*.2,b-r*.26,r*.5]);
+      tufts.sort((m,n)=>m[1]-n[1]);
+      for(const [m,n,s] of tufts)this.clump(buf,w,h,m,n,s,colours,false,-((m-a)*.45+(n-b)*.85)/r*1.2-.1);
+    }
     // Dark leaves in the gaps, so nobody in a bush shows through it.
     // Only between the highest and lowest leaf of a column: the outline stays the clumps' own.
     for(let x=0;x<w;x++){

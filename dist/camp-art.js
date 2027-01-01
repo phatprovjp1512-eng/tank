@@ -1,6 +1,6 @@
 'use strict';
-// Draws Quán Trọ Miệng Hầm (rules and places: camp.js). The floor and the back wall are painted once
-// into one picture; what stands comes from the sheets of assets/art-src/quan-tro/build.py and is
+// Draws Quán Trọ Miệng Hầm (rules and places: camp.js). The floor, the walls and everything that stands are painted
+// by assets/art-src/chuyen-di/quan.py and quan_san.py; people, animals and statues by assets/art-src/quan-tro. What stands is
 // sorted by its foot; fire, steam, pets, light and labels are drawn every frame. app.js puts what it
 // knows into `arena.inn`: {j, hero, spot, talk, cheer, fresh, touch}.
 (() => {
@@ -22,6 +22,12 @@ function thing(name, cold) {
   }));
   return {el, ax, ay};
 }
+// One of the small things (quan-tro-nho.png), its foot at x, y.
+function small(c, name, x, y) {
+  const sheet = loaded('nho'), r = sheet?.info.rects[name];
+  if (r) c.drawImage(sheet.img, r[0], r[1], r[2], r[3], Math.round(x) - r[4], Math.round(y) - r[5], r[2], r[3]);
+  return !!r;
+}
 // A statue of a boss: in stone while it has not been beaten.
 function statue(kind, stone) {
   const sheet = loaded('tuong'), k = sheet?.info.colOrder.indexOf(kind) ?? -1;
@@ -34,107 +40,21 @@ function statue(kind, stone) {
 }
 
 // ---- The floor and the back wall, once ---------------------------------------------------------------
+// quan-tro-san.png, painted by assets/art-src/chuyen-di/quan_san.py from the places in camp.js. Over it: what may
+// or may not be there.
 function paintHall(decor) {
+  const san = loaded('san'); if (!san || !loaded('nho')) return null;
   return canvas(C.W, C.H, c => {
-    const box = (color, x, y, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-    const shade = (a, x, y, w, h) => box('rgba(14, 8, 26, ' + a + ')', x, y, w, h);
-    // Boards of the hall, laid in courses.
-    for (let y = C.WALL, row = 0; y < C.H; y += 18, row++) for (let x = -Math.floor(noise(row) * 120); x < C.W; ) {
-      const n = row * 91 + x, w = 84 + Math.floor(noise(n) * 88), base = pick(['#7b4b31', '#824f33', '#75462e', '#6f412b', '#7d4a2e'], n + 1);
-      box(base, x, y, w, 18); box('#92603c', x, y, w, 1); box('#4a2a1f', x, y + 17, w, 1); box('#4a2a1f', x + w - 1, y, 1, 18);
-      for (let k = 0; k < 4; k++) box(k % 2 ? '#693d29' : '#8a5637', x + 6 + noise(n + k * 7) * (w - 34), y + 3 + Math.floor(noise(n + k * 5) * 12), 9 + noise(n + k) * 22, 1);
-      if (noise(n + 40) < .13) { box('#5d3524', x + w * .4, y + 6, 8, 5); box('#8a5637', x + w * .4 + 2, y + 8, 4, 1); }
-      box('#3f241b', x + 3, y + 4, 1, 1); box('#3f241b', x + 3, y + 13, 1, 1); box('#3f241b', x + w - 5, y + 4, 1, 1); box('#3f241b', x + w - 5, y + 13, 1, 1);
-      x += w;
-    }
-    // Kitchen: fired clay tiles. Workshop: stone, black with soot near the forge.
-    const {bep, tho, thu} = C.ROOMS;
-    for (let y = 0; y < bep.h; y += 28) for (let x = 0; x < bep.w; x += 28) {
-      const w = Math.min(28, bep.w - x), h = Math.min(28, bep.h - y), n = x * 3 + y * 7, a = (x + y) / 28 % 2;
-      box(a ? '#97503a' : '#a95f40', bep.x + x, bep.y + y, w, h); box(a ? '#a85e43' : '#bb7350', bep.x + x, bep.y + y, w, 2); box('#5e3027', bep.x + x, bep.y + y + h - 1, w, 1); box('#5e3027', bep.x + x + w - 1, bep.y + y, 1, h);
-      if (noise(n) < .2) box('#7d4232', bep.x + x + 4 + noise(n + 1) * 12, bep.y + y + 6 + noise(n + 2) * 12, 7, 2);
-    }
-    for (let y = 0, row = 0; y < tho.h; y += 30, row++) for (let x = -(row % 2) * 24; x < tho.w; x += 48) {
-      const x0 = Math.max(0, x), w = Math.min(tho.w, x + 48) - x0, h = Math.min(30, tho.h - y), n = x * 5 + y * 3 + 9;
-      if (w < 2) continue;
-      box(pick(['#5f5c70', '#666378', '#585468', '#625e72'], n), tho.x + x0, tho.y + y, w, h); box('#7a778c', tho.x + x0, tho.y + y, w, 2); box('#353145', tho.x + x0, tho.y + y + h - 2, w, 2); box('#353145', tho.x + x0 + w - 2, tho.y + y, 2, h);
-      if (noise(n + 3) < .35) { box('#474356', tho.x + x0 + 8, tho.y + y + 12, 9, 1); box('#474356', tho.x + x0 + 16, tho.y + y + 13, 6, 1); }
-    }
-    for (let k = 0; k < 90; k++) { const a = noise(k) * TAU, d = noise(k + 200) ** .6; box('rgba(24, 18, 30, .3)', footOf('loren')[0] + Math.cos(a) * d * 86, footOf('loren', 0, 26)[1] + Math.sin(a) * d * 38, 5, 3); }
-    // The edge of both rooms: a worn sill.
-    for (const [x, y, w, h] of [[bep.x, bep.y + bep.h, bep.w, 6], [bep.x + bep.w, bep.y, 6, bep.h + 6], [tho.x - 6, tho.y + tho.h, tho.w + 6, 6], [tho.x - 6, tho.y, 6, tho.h]]) { box('#4a2a1f', x, y, w, h); box('#a36c43', x, y, w, Math.min(h, 3)); if (h > w) box('#a36c43', x, y, 3, h); }
-    // The pen: trodden earth, grass at the rim, straw.
-    for (let k = 0; k < 460; k++) {
-      const x = thu.x + noise(k) * thu.w, y = thu.y + noise(k + 900) * thu.h, rim = Math.min(thu.x + thu.w - x, y - thu.y, thu.y + thu.h - y);
-      if (rim < 12 && noise(k + 50) < .6) continue;
-      box(pick(['#6d4a2e', '#745033', '#664428'], k), x - 12, y - 6, 24 + noise(k + 3) * 16, 10);
-    }
-    for (let k = 0; k < 170; k++) { const x = thu.x + 6 + noise(k + 11) * (thu.w - 12), y = thu.y + 12 + noise(k + 77) * (thu.h - 24); box(k % 3 ? '#d6ad5e' : '#8a633c', x, y, 2 + noise(k) * 5, 1); }
-    for (let k = 0; k < 70; k++) { const side = k % 3, x = side ? thu.x + noise(k + 5) * thu.w : thu.x + thu.w - noise(k) * 14, y = side === 1 ? thu.y + 8 + noise(k + 8) * 8 : side ? thu.y + thu.h - noise(k + 8) * 12 : thu.y + noise(k + 8) * thu.h; box('#4f7a3c', x, y, 2, 5); box('#7fae4e', x + 2, y - 2, 1, 6); box('#3d6236', x + 4, y + 1, 2, 4); }
-    // The yard: sand in a frame of beams, rings under the straw men, the rail of the middle one.
-    const {x: yx, y: yy, w: yw, h: yh} = C.YARD;
-    box('#4a2a1f', yx - 7, yy - 7, yw + 14, yh + 14); box('#a36c43', yx - 7, yy - 7, yw + 14, 4); box('#6f412b', yx - 7, yy + yh, yw + 14, 6); box('#a36c43', yx - 7, yy - 7, 4, yh + 14); box('#6f412b', yx + yw, yy, 6, yh);
-    box('#b98f58', yx, yy, yw, yh); box('#8d673f', yx, yy, yw, 5); box('#8d673f', yx, yy, 4, yh);
-    for (let k = 0; k < 330; k++) box(pick(['#c69d64', '#ad824e', '#d2ad74', '#a57a48'], k), yx + 5 + noise(k + 1) * (yw - 14), yy + 6 + noise(k + 400) * (yh - 9), 2 + noise(k + 9) * 5, 1);
-    for (const [k, [x, y]] of C.DUMMIES.entries()) {
-      if (k === 1) { box('#6b4a30', x - 76, y + 18, 152, 7); box('#3a2620', x - 76, y + 21, 152, 2); box('#caa06a', x - 76, y + 18, 152, 1); for (const q of [-78, 72]) { box(INK, x + q, y + 14, 8, 14); box('#6a7184', x + q + 1, y + 15, 6, 12); } continue; }
-      for (let q = 0; q < 64; q++) for (const r of [26, 38]) { const a = q / 64 * TAU; if (noise(q + r) < .78) box(r > 30 ? '#e8cf9a' : '#a8402f', x + Math.cos(a) * r, y + 20 + Math.sin(a) * r * .42, 3, 2); }
-    }
-    // Where the statues stand: dark flags with a thread of gold.
-    const {x: sx, y: sy, w: sw, h: sh} = C.TROPHIES;
-    for (let y = 0, row = 0; y < sh; y += 34, row++) for (let x = -(row % 2) * 29; x < sw; x += 58) { const x0 = Math.max(0, x), w = Math.min(sw, x + 58) - x0, h = Math.min(34, sh - y); if (w < 2) continue; box(pick(['#45425c', '#4b4864', '#403d56'], x + row * 17), sx + x0, sy + y, w, h); box('#5d5a78', sx + x0, sy + y, w, 1); box('#2a2740', sx + x0, sy + y + h - 1, w, 1); box('#2a2740', sx + x0 + w - 1, sy + y, 1, h); }
-    for (const [x, y, w, h] of [[sx - 4, sy - 4, sw + 4, 4], [sx - 4, sy + sh, sw + 4, 4], [sx - 4, sy - 4, 4, sh + 8]]) { box('#2a2740', x, y, w, h); box('#caa04a', x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2)); }
-    // A ring of earth and stones for the fire; the rug goes round it when somebody has bought it.
+    c.drawImage(san.img, 0, 0);
     const {x: fx, y: fy} = C.FIRE;
-    if (decor.includes('tham')) rug(c, fx, fy);
-    for (let q = 0; q < 200; q++) { const a = noise(q) * TAU, d = noise(q + 60) ** .5; box(pick(['#4a332b', '#3f2b27', '#563b30'], q), fx + Math.cos(a) * d * 70 - 8, fy + Math.sin(a) * d * 34 - 3, 17, 7); }
-    // Under everybody's feet: straw where a hero lingers, shavings, sawdust.
-    mats(box);
-    // Trodden path from the fire to the way down.
-    for (let k = 0; k < 90; k++) box('rgba(214, 170, 116, .16)', C.DOOR - 44 + noise(k) * 80, 214 + noise(k + 300) * 160, 10 + noise(k + 7) * 18, 2);
-
-    // ---- The back wall: planks and plaster, the rock the inn is built against, stone for the forge.
-    const H = C.WALL;
-    box('#b28d68', 0, 0, C.W, H);
-    for (let k = 0; k < 700; k++) box(pick(['#bd9a74', '#a78360', '#b9946d', '#a07c5b'], k), noise(k + 21) * C.W, 16 + noise(k + 800) * 70, 5 + noise(k) * 16, 2);
-    for (let x = 0, k = 0; x < C.W; x += 26, k++) { box(pick(['#6c4029', '#744730', '#653a26'], k), x, 88, 26, H - 88); box('#8c5b3a', x, 88, 1, H - 88); box('#3f241b', x + 25, 88, 1, H - 88); box('#5a3423', x + 7 + noise(k) * 8, 96 + noise(k + 2) * 12, 1, 18); }
-    box('#3f241b', 0, 84, C.W, 7); box('#a36c43', 0, 84, C.W, 3);
-    for (let x = 40; x < C.W; x += 176) { box('#4a2a1f', x, 14, 14, 72); box('#835334', x + 1, 14, 10, 72); box('#9c6841', x + 1, 14, 2, 72); }
-    for (let row = 0, y = 14; y < H; y += 14, row++) for (let x = tho.x - (row % 2) * 13; x < C.W; x += 26) { const x0 = Math.max(tho.x, x), w = Math.min(C.W, x + 26) - x0; if (w < 2) continue; box(pick(['#5b586c', '#666378', '#514d61'], x + row * 31), x0, y, w - 1, 13); box('#78748a', x0, y, w - 1, 2); box('#2d293b', x0, y + 13, w, 1); box('#2d293b', x0 + w - 1, y, 1, 14); }
-    // rock round the arch
-    for (let k = 0; k < 420; k++) {
-      const u = noise(k + 1) * 2 - 1, v = noise(k + 500), half = 138 + 20 * noise(Math.floor(v * 9)), x = C.DOOR + u * half, y = v * H, r = 10 + noise(k + 9) * 15;
-      box(pick(['#474459', '#524e66', '#3d394e', '#5c5872'], k), x - r, y - r * .5, r * 2, r); box('#6f6b87', x - r, y - r * .5, r * 1.6, 2); box('#262235', x - r, y + r * .5 - 1, r * 2, 2);
+    if (decor.includes('tham')) {   // the rug has a hole for the fire: the earth shows through, with a ragged edge
+      small(c, 'tham', fx, fy);
+      for (let y = -36; y < 36; y += 2) { const w = Math.round(74 * Math.sqrt(1 - (y / 37) ** 2) + noise(y + 90) * 5 - 3); c.drawImage(san.img, fx - w, fy + y, w * 2, 2, fx - w, fy + y, w * 2, 2); }
     }
-    for (let k = 0; k < 40; k++) { const s = k % 2 ? 1 : -1, x = C.DOOR + s * (112 + noise(k) * 40), y = noise(k + 70) * 120; box('#3f6a3c', x, y, 6 + noise(k) * 10, 3); box('#6ea04c', x + 1, y - 1, 4 + noise(k) * 6, 1); }
-    box('#2c1914', 0, 0, C.W, 14); box('#5a3423', 0, 2, C.W, 8); box('#835334', 0, 2, C.W, 2);
-    for (let x = 18; x < C.W; x += 88) { box('#2c1914', x, 0, 20, 20); box('#6f412b', x + 2, 0, 16, 17); box('#92603c', x + 2, 0, 3, 17); }
-    box('#2c1914', 0, H - 4, C.W, 4);
-    for (let k = 0; k < 7; k++) shade(.30 - k * .042, 0, H + k * 4, C.W, 4);
-    // The other three walls, seen from above.
-    for (const [x, y, w, h] of [[0, H, 14, C.H - H], [C.W - 14, H, 14, C.H - H], [0, C.H - 14, C.W, 14]]) { box('#2c1914', x, y, w, h); box('#4a2a1f', x + (x ? 3 : 0), y + (y > H ? 3 : 0), w - 3, h); box('#6f412b', x + (x ? 4 : 0), y + (y > H ? 4 : 0), w > h ? w : 4, w > h ? 4 : h); }
-    // The door of the house, in the left wall: open on the night, a mat before it, a lantern beside it.
-    { const [, gy] = C.GATE; box('#2c1914', 0, gy - 44, 18, 72); box('#1a2140', 0, gy - 38, 14, 60); box('#2b3560', 0, gy - 38, 9, 60); box('#3d4a7c', 0, gy + 2, 6, 20); for (const y of [gy - 44, gy + 22]) { box('#2c1914', 0, y, 20, 8); box('#92603c', 0, y + 1, 18, 5); box('#b87e4e', 0, y + 1, 18, 1); } box('#2c1914', 14, gy - 42, 26, 7); box('#7a4a2e', 15, gy - 41, 24, 4); box('#a36c43', 15, gy - 41, 24, 1); box('#ffcf40', 35, gy - 40, 2, 2);
-      box('rgba(14, 8, 26, .3)', 20, gy - 9, 46, 28); box('#c7a05c', 18, gy - 12, 46, 28); box('#6d4a34', 20, gy - 10, 42, 24); for (let x = 22; x < 60; x += 4) box('#87603f', x, gy - 10, 2, 24); }
+    const {knight, chakram, blade, hunter, puppeteer} = C.JOBS, mat = (k, x, y, w, h) => small(c, 'chieu-' + k, x - w / 2, y - h / 2);
+    mat('knight', knight.x, knight.y - 1, 54, 24); mat('chakram', chakram.x, chakram.y - 1, 76, 32); mat('blade', blade.x + 22, blade.y + 2, 118, 38); mat('puppeteer', puppeteer.x, puppeteer.y - 1, 42, 24);
+    for (let k = 0; k < 90; k++) { const a = noise(k + 3) * TAU, d = noise(k + 70) ** .6; c.fillStyle = ['#a9824e', '#d9b878', '#efd9a6'][k % 3]; c.fillRect(Math.round(hunter.x + 16 + Math.cos(a) * d * 58), Math.round(hunter.y + 4 + Math.sin(a) * d * 20), 2 + Math.floor(noise(k) * 4), 1); }   // shavings
   });
-}
-// What a corner of the hall has on its boards: mats to stand on, and what falls off the work.
-function mats(box) {
-  const mat = (x, y, w, h, color, edge) => { box('rgba(14, 8, 26, .3)', x - w / 2 + 2, y - h / 2 + 3, w, h); box(edge, x - w / 2, y - h / 2, w, h); box(color, x - w / 2 + 3, y - h / 2 + 2, w - 6, h - 4); for (let q = 6; q < w - 6; q += 5) box('rgba(60, 30, 20, .28)', x - w / 2 + q, y - h / 2 + 2, 1, h - 4); };
-  const {knight, chakram, blade, hunter, puppeteer} = C.JOBS;
-  mat(knight.x, knight.y - 1, 54, 24, '#7a2f36', '#c79a4a');
-  mat(chakram.x, chakram.y - 1, 76, 32, '#3f7a5c', '#d2b36a');
-  mat(blade.x + 22, blade.y + 2, 118, 38, '#4a4f7c', '#9aa3c8');
-  mat(puppeteer.x, puppeteer.y - 1, 42, 24, '#5d3a63', '#b98fb4');
-  for (let k = 0; k < 90; k++) { const a = noise(k + 3) * TAU, d = noise(k + 70) ** .6; box(k % 3 ? '#d9b878' : '#a9824e', hunter.x + 16 + Math.cos(a) * d * 58, hunter.y + 4 + Math.sin(a) * d * 20, 2 + noise(k) * 4, 1); }
-}
-// Woven in bands, no picture of anything: reds, indigo and straw.
-function rug(c, x0, y0) {
-  const rx = 206, ry = 108, bands = [[1, '#3a1620'], [.965, '#9c7434'], [.93, '#632330'], [.80, '#1d2748'], [.77, '#a8916a'], [.74, '#713038'], [.52, '#1d2748'], [.49, '#9c7434'], [.46, '#55202c']];
-  for (const [k, color] of bands) { c.fillStyle = color; for (let y = -ry * k; y < ry * k; y += 4) { const w = Math.round(rx * k * Math.sqrt(1 - (y / (ry * k)) ** 2) / 4) * 4; c.fillRect(x0 - w, y0 + Math.round(y / 4) * 4, w * 2, 4); } }
-  for (let q = 0; q < 34; q++) { const a = q / 34 * TAU, x = x0 + Math.cos(a) * rx * .865, y = y0 + Math.sin(a) * ry * .865; c.fillStyle = q % 2 ? '#a8916a' : '#9a4a3a'; for (const [dx, dy, w] of [[-2, -6, 4], [-6, -2, 12], [-2, 2, 4]]) c.fillRect(Math.round(x + dx), Math.round(y + dy), w, 4); }
-  for (let q = 0; q < 20; q++) { const a = q / 20 * TAU, x = x0 + Math.cos(a) * rx * .63, y = y0 + Math.sin(a) * ry * .63; c.fillStyle = q % 2 ? '#9c7434' : '#a8916a'; c.fillRect(Math.round(x - 6), Math.round(y - 3), 12, 3); c.fillRect(Math.round(x - 3), Math.round(y), 6, 3); }
-  for (const s of [-1, 1]) for (let y = -45; y <= 45; y += 8) { c.fillStyle = '#a8916a'; const w = rx * Math.sqrt(1 - (y / ry) ** 2); c.fillRect(Math.round(x0 + s * w - (s < 0 ? 9 : -1)), Math.round(y0 + y), 9, 2); }
 }
 const LANTERNS = [[44, 48], [150, 58], [238, 46], [342, 58], [420, 44], [732, 44], [842, 58], [906, 46], [1000, 58], [1108, 48]];
 
@@ -168,13 +88,13 @@ Object.assign(Arena.prototype, {
   // ---- Flat on the floor ------------------------------------------------------------------------------
   campGround(s, t, dt, x, y, w, h) {
     const decor = this.inn.j.decor, key = decor.includes('tham') ? 'rug' : 'bare';
-    if (this.hallKey !== key) { this.hall = paintHall(decor); this.hallKey = key; }
+    if (this.hallKey !== key) { this.hall = paintHall(decor); this.hallKey = this.hall ? key : null; }
     this.campTime += dt; if (!this.inn.pick) this.campOut += dt;
     const c = this.ctx, right = this.camX + this.W / this.zoom, low = this.camY + this.H / this.zoom;
     c.fillStyle = '#0d0a1a';   // beside the hall: only behind the card
     if (right > C.W) c.fillRect(C.W, this.camY - 2, right - C.W + 4, low - this.camY + 4);
     if (low > C.H) c.fillRect(this.camX - 2, C.H, right - this.camX + 4, low - C.H + 4);
-    c.drawImage(this.hall, x, y, w, h, x, y, w, h);
+    if (this.hall) c.drawImage(this.hall, x, y, w, h, x, y, w, h); else { c.fillStyle = '#7b4b31'; c.fillRect(x, y, w, h); }
     this.campThing('rom', ...footOf('rom'), !this.inn.j.folk.includes('thu'));
     this.campPads(t, s.players[0]);
   },
@@ -229,7 +149,6 @@ Object.assign(Arena.prototype, {
       const cold = ROOM[name] && !home(ROOM[name]) && !(ROOM[name] === 'bep' && j.guild?.mo === 'xong');   // Bà Hai keeps the stove going herself since the two came in
       if (name === 'be') { list.push([y, () => this.campTrophy(o.boss, x, y, t)]); continue; }
       list.push([o.hung ? -1 : name === 'cua' ? 172 : y, () => {
-        if (!o.hung && name !== 'cua' && name !== 'banle' && name !== 'cot' && name !== 'dautruong') { c.fillStyle = 'rgba(10, 6, 20, .34)'; const a = thing(name); if (a) c.fillRect(Math.round(x - a.ax + 4), Math.round(y - 5), a.el.width - 4, 9); }
         const beat = this.jolt[name] > 0 ? (this.jolt[name] -= dt) : 0;
         if (name === 'lan') this.campLion(x, y, t, party || beat > 0);
         else this.campThing(name, x, y, cold, beat ? Math.round(Math.abs(Math.sin(beat * 30)) * 3) : 0);
@@ -392,7 +311,6 @@ Object.assign(Arena.prototype, {
   // The pedestals: the boss once it has been beaten, its shape in stone once it has been met.
   campTrophy(kind, x, y, t) {
     const c = this.ctx, met = this.inn.j.met[kind], won = met?.won > 0, isNew = this.inn.fresh?.includes(kind);
-    c.fillStyle = 'rgba(8, 6, 18, .4)'; c.fillRect(x - 34, y - 4, 70, 9);
     this.campThing('be', x, y);
     if (!met) return;
     const a = statue(kind, !won), drop = isNew ? Math.max(0, 1 - this.campTime * 1.6) : 0;
@@ -423,7 +341,6 @@ Object.assign(Arena.prototype, {
   campLion(x, y, t, dance) {
     const c = this.ctx, a = thing('lan');
     if (!a) return;
-    c.fillStyle = 'rgba(10, 6, 20, .34)'; c.fillRect(x - 32, y - 5, 64, 9);
     c.save(); c.translate(Math.round(x + (dance ? Math.sin(t * 6) * 12 : 0)), Math.round(y - 8 - (dance ? Math.abs(Math.sin(t * 9)) * 16 : 0))); c.rotate(dance ? Math.round(Math.sin(t * 6) * 4) / 18 : 0);
     c.drawImage(a.el, -a.ax, -a.ay); c.restore();
   },
@@ -589,21 +506,17 @@ Object.assign(Arena.prototype, {
   },
   // The desk of Cô Mận: ledger, bell, ink, a lamp; the pieces of the purple letter you have found so far.
   campDesk(x, y, t) {
-    const c = this.ctx, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); }, j = this.inn.j, G = j.guild || {};
-    b('rgba(10, 6, 20, .36)', -60, -4, 126, 9); b(INK, -64, -50, 128, 50);
-    b('#8a5a34', -62, -48, 124, 17); b('#a8713f', -62, -48, 124, 3); b('#c48a50', -62, -48, 124, 1); b('#6b4227', -62, -33, 124, 3);
-    b('#5a3520', -62, -30, 124, 28); for (let k = 0; k < 4; k++) { b('#72452a', -58 + k * 30, -27, 26, 21); b('#8a5836', -58 + k * 30, -27, 26, 2); b('#45291b', -58 + k * 30, -8, 26, 2); }
-    b(INK, -35, -26, 70, 17); b('#e8d3a4', -33, -24, 66, 13); b('#fff6df', -33, -24, 66, 2); c.font = '900 10px VN, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#7c2038'; c.fillText('TIẾP TÂN', x, y - 13.5); c.textAlign = 'left';
-    b(INK, -28, -51, 40, 15); b('#fff6df', -26, -49, 18, 11); b('#efe0bb', -7, -49, 17, 11); b('#a3845c', -8, -49, 1, 11); for (let k = 0; k < 3; k++) { b('#9a7a5a', -23, -46 + k * 3, 12, 1); b('#9a7a5a', -4, -46 + k * 3, 10, 1); }
-    const ring = this.inn.talk?.who === 'man' ? Math.round(Math.sin(t * 40)) : 0; b(INK, 21 + ring, -56, 16, 11); b('#dda83b', 23 + ring, -54, 12, 7); b('#ffe27a', 24 + ring, -53, 4, 3); b(INK, 27 + ring, -59, 4, 4); b(INK, 18, -46, 22, 4); b('#8a5a34', 20, -45, 18, 2);
-    b(INK, 44, -55, 10, 13); b('#33589a', 46, -50, 6, 6); b('#e8ecf6', 50, -66, 2, 14);
-    b(INK, -57, -64, 14, 20); b('#ffb84a', -55, -60, 10, 13); b('#fff2c0', -53, -58, 5, 8); b(INK, -53, -68, 6, 5); if (!this.reduced && Math.sin(t * 11) > .4) b('#ffffff', -52, -56, 3, 4);
-    for (let k = 0; k < Math.min(3, G.shards?.length || 0); k++) { b(INK, -40 + k * 3, -47 + k, 9, 8); b('#b07cff', -39 + k * 3, -46 + k, 7, 6); b('#ead6ff', -39 + k * 3, -46 + k, 7, 1); }
+    const c = this.ctx, j = this.inn.j, G = j.guild || {}, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); };
+    small(c, 'ban-so', x - 8, y - 35);
+    for (let k = 0; k < Math.min(3, G.shards?.length || 0); k++) small(c, 'ban-manh', x - 34 + k * 4, y - 36 + k * 2);
+    small(c, 'ban-chuong', x + 29 + (this.inn.talk?.who === 'man' ? Math.round(Math.sin(t * 40)) : 0), y - 35);
+    small(c, 'ban-muc', x + 50, y - 36); small(c, 'ban-den', x - 50, y - 36);
+    if (!this.reduced && Math.sin(t * 11) > .4) b('#fffbe2', -51, -50, 3, 4);
   },
   // One small thing of every trip you have finished.
   campShelf(x, y, t) {
     const c = this.ctx, ways = this.inn.j.guild?.ways || {}, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); };
-    for (const d of [-40, -4]) { b('rgba(10, 6, 20, .34)', -98, d + 7, 200, 5); b(INK, -101, d - 1, 202, 9); b('#8a5a34', -99, d + 1, 198, 5); b('#c48a50', -99, d + 1, 198, 2); for (const q of [-84, 76]) { b(INK, q, d + 7, 8, 8); b('#6b4227', q + 2, d + 7, 4, 6); } }
+    for (const d of [-40, -4]) this.campThing('keo', x, y + d);
     // Two jobs that turned out to be one matter: somebody has tied their souvenirs together with red thread,
     // which runs behind them on the wall.
     const ids = Object.keys(Quests.KEEP), spot = k => ids[k] === 'mo' ? [44, -18] : k < 10 ? [-90 + k * 20, -41] : [-90 + (k - 10) * 19, -5], peg = id => { const [px, py] = spot(ids.indexOf(id)); return [px, py - 17]; };      // (the bookcase stands before the end of the lower board: the last one is on top of it)
@@ -636,29 +549,7 @@ Object.assign(Arena.prototype, {
     HuntArt.swirl(c, x, y, Math.round(40 * big / 2) * 2, Math.round(52 * big / 2) * 2, on ? t : t * .3, hues); c.restore();
   }
 });
-// The souvenirs, 20 x 26 at most, feet at x, y.
-function keep(c, id, x, y, way) {
-  const b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(x + a, y + d, w, h); };
-  ({
-    vua() { b(INK, -8, -17, 16, 18); b(way === 'chia' ? '#e05878' : '#e0d2b4', -6, -13, 12, 12); b('#ffc2d0', -5, -12, 3, 8); b(INK, -7, -20, 14, 5); b('#7fc75c', -6, -19, 12, 3); b('#7fc75c', 3, -16, 3, 7); },
-    nhot() { b(INK, -9, -10, 18, 11); b('#3f8a46', -7, -8, 14, 7); b('#7ccf62', -7, -8, 9, 3); b('#2c6238', -1, -8, 1, 7); b(INK, 5, -14, 3, 6); if (way === 'giu') { b('#c0e97c', -4, -13, 6, 4); b(INK, -3, -12, 1, 2); b(INK, 0, -12, 1, 2); } },
-    xe() { b(INK, -7, -12, 14, 13); b('#dda83b', -5, -10, 10, 9); b('#ffe27a', -5, -10, 10, 2); b(INK, -1, -7, 3, 4); b(INK, -6, -19, 3, 8); b(INK, -6, -21, 12, 3); if (way !== 'mo') b(INK, 3, -19, 3, 8); },
-    kinh() { b(INK, -8, -15, 16, 16); b(way === 'gia' ? '#7ccf62' : '#f29ab2', -6, -13, 12, 12); b('#fff6df', -4, -10, 8, 5); b('#4a9a48', -1, -9, 2, 3); b('#ffffff', -6, -13, 12, 2); },
-    pho() { b(INK, -9, -9, 18, 10); b('#ffb89a', -7, -7, 14, 6); b('#ffe2cf', -7, -7, 5, 4); b('#d8735c', 1, -6, 1, 5); b('#d8735c', 4, -6, 1, 5); b(INK, -3, -14, 9, 6); b('#ffcdb4', -1, -12, 5, 4); },
-    vit() { b(INK, -7, -13, 14, 12); b('#dda83b', -5, -11, 10, 9); b('#ffe27a', -4, -11, 3, 7); b(INK, -9, -3, 18, 4); b('#af7625', -8, -3, 16, 2); b(INK, -2, -17, 4, 5); if (way === 'coc') b('#6fbf5c', 3, -9, 3, 3); },
-    nhen() { b(INK, -8, -15, 16, 16); b('#eeecf2', -6, -13, 12, 12); for (let k = 0; k < 4; k++) b('#aeaac2', -6, -11 + k * 3, 12, 1); b('#ffffff', -5, -13, 4, 10); },
-    cua() { b(INK, -9, -9, 18, 10); b(way === 'mai' ? '#6d8fb0' : '#98a0b2', -7, -7, 14, 6); b('#d6dbe6', -6, -7, 8, 2); },
-    lo() { b(INK, -8, -13, 16, 14); b('#8a5c35', -6, -11, 12, 10); b('#b8854f', -4, -11, 3, 10); b('#474c5e', -6, -8, 12, 2); b(INK, -8, -20, 16, 3); b(INK, -8, -18, 2, 6); b(INK, 6, -18, 2, 6); b('#52b0e2', -5, -12, 10, 2); },
-    tau() { b(INK, -10, -9, 20, 10); b('#2a2438', -8, -7, 16, 6); b(INK, -7, -16, 14, 8); b('#b0384a', -5, -14, 10, 6); b('#f7d76d', -8, -8, 16, 2); b('#ffffff', -2, -13, 4, 4); },
-    lang() { b(INK, -8, -11, 16, 12); b('#b06a3c', -6, -9, 12, 8); b('#d8935c', -5, -9, 6, 3); b('#f6e0b8', 3, -8, 3, 2); b('#f6e0b8', 3, -5, 3, 2); if (way === 'mo') { b('#4a9a48', -3, -15, 6, 5); b('#7ccf62', -2, -15, 2, 2); } },
-    nghe() { b(INK, -2, -24, 5, 18); b('#b8854f', -1, -23, 3, 16); b(INK, -7, -10, 15, 11); b('#d8b464', -5, -8, 11, 8); for (let k = 0; k < 4; k++) b('#8a6430', -4 + k * 3, -7, 1, 7); b('#c5233a', -5, -9, 11, 2); },
-    tuong() { b(INK, -7, -15, 14, 14); b('#af7625', -5, -13, 10, 10); b('#f7d76d', -4, -13, 3, 8); b(INK, -9, -4, 18, 4); b('#dda83b', -8, -3, 16, 2); b(INK, -2, -19, 4, 5); if (way === 'chuong') b('#ffffff', 3, -16, 2, 2); },
-    ham() { b(INK, -9, -14, 18, 15); b('#5a3823', -7, -12, 14, 11); b('#8c5c3c', -7, -12, 3, 11); b('#f6eccb', -2, -9, 7, 2); if (way === 'day') b('#ffd84a', 2, -5, 3, 3); },
-    dao() { b(INK, -9, -14, 13, 8); b('#c5233a', -7, -12, 9, 4); b(INK, 1, -14, 9, 6); b('#ff9a5a', 3, -12, 6, 2); b(INK, -7, -8, 6, 9); b('#6b4428', -5, -7, 3, 7); },
-    phu() { b(INK, -9, -6, 18, 7); b('#af7625', -7, -4, 14, 4); if (way === 'dot') { b('#474c5e', -5, -8, 10, 4); b('#ff8a3a', -1, -9, 2, 2); } else { b(INK, -7, -16, 14, 11); b('#7c2038', -5, -14, 10, 8); b('#f6eccb', -2, -12, 5, 2); } },
-    guong() { b(INK, -7, -20, 14, 21); b('#7a4cb0', -5, -18, 10, 17); b('#c9a4ff', -4, -17, 4, 9); b('#ffffff', -3, -16, 1, 5); },
-    mo() { b(INK, -8, -12, 16, 13); b(INK, -6, -14, 12, 16); b('#c98a4a', -6, -10, 12, 9); b('#c98a4a', -4, -12, 8, 13); b('#efbf7c', -5, -10, 8, 5); b('#efbf7c', -3, -12, 5, 3); b('#6b3f22', -3, -8, 2, 2); b('#6b3f22', 2, -9, 2, 2); b('#6b3f22', 0, -4, 2, 2); b('#6b3f22', -5, -4, 2, 2); }
-  })[id]?.();
-}
+// The souvenirs, 20 x 26 at most, feet at x, y; some remember how the job ended.
+function keep(c, id, x, y, way) { small(c, 'giu-' + id + '-' + way, x, y) || small(c, 'giu-' + id, x, y); }
 Arena.camp = {thing, statue, loaded, keep};
 })();

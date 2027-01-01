@@ -15,6 +15,8 @@ them are in toi_anh.py, drawn with toi.py: a head in three dimensions and one la
 giat (giat_anh.py): the frames of what jumps, and the second look at some of the pictures, truyen-giat.png.
 With anh goes truyen-chu.png (chu_anh.py): the words of those pictures, three times as fine, laid over them by the game.
 tay (tay_anh.py): the hands that lie over the pictures which the game paints itself, truyen-tay.png.
+quan (quan.py, quan_san.py): everything in Quán Trọ Miệng Hầm but its people, animals and statues: quan-tro-do.png, quan-tro-nho.png, quan-tro-san.png;
+quan_san.py asks node for the places in dist/camp.js.
 bay.py, ks.py (the whole guesthouse), dao.py (the island seven years later), bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
@@ -43,6 +45,8 @@ import giat_anh  # noqa: E402
 import ks  # noqa: E402
 import leaders  # noqa: E402
 import noi_anh  # noqa: E402
+import quan  # noqa: E402
+import quan_san  # noqa: E402
 import small  # noqa: E402
 import soatve  # noqa: E402
 import ks_anh  # noqa: E402
@@ -140,9 +144,9 @@ def main():
     args = sys.argv[1:]
     look = args[args.index('--look') + 1] if '--look' in args else ''
     manifest = os.path.join(OUT, 'manifest.json')
-    want = [a for a in args if a in SHEETS or a in ATLAS or a in COLUMN or a == 'tay'] or [*SHEETS, *ATLAS, *COLUMN, 'tay']
+    want = [a for a in args if a in SHEETS or a in ATLAS or a in COLUMN or a in ('tay', 'quan')] or [*SHEETS, *ATLAS, *COLUMN, 'tay', 'quan']
     parts, columns = [a for a in ATLAS if a in want], {} if look else {a: COLUMN[a] for a in COLUMN if a in want}
-    hands = 'tay' in want
+    hands, hall = 'tay' in want, 'quan' in want
     want = [a for a in want if a in SHEETS]
     entry = {}
     with ProcessPoolExecutor() as pool:
@@ -152,6 +156,7 @@ def main():
         pictures = dict(zip(wanted, pool.map(thing, wanted)))
         columns = {a: list(pool.map(exhibit, names)) for a, names in columns.items()}
         hands = hands and dict(zip(tay_anh.NAMES, pool.map(tay_anh.cut, tay_anh.NAMES)))
+        inn = hall and [dict(zip(names, pool.map(f, names))) for f, names in ((quan.picture, list(quan.THINGS)), (quan_san.small, list(quan_san.SMALL)))] + [pool.submit(quan_san.hall).result()]
     for key in want:
         w, h, ax, ay, k, _, kinds, poses, names = SHEETS[key]
         sheet = Image.new('RGBA', (w * len(poses), h * len(kinds)))
@@ -212,13 +217,37 @@ def main():
             flat.save(os.path.join(OUT, 'truyen-tay.png'), optimize=True, transparency=clear)
             book['tay'] = {'file': 'truyen-tay.png', 'w': sheet.width, 'h': sheet.height, 'items': at}
             print('truyen-tay.png', sheet.size, os.path.getsize(os.path.join(OUT, 'truyen-tay.png')) // 1024, 'KB')
-    if entry or book:
+    rooms = {}
+    if hall:                                     # the inn: things that stand (do), small things (nho), floor and walls (san); `rects`: x, y, w, h and the point that stands
+        for key, pictures in (('do', inn[0]), ('nho', inn[1])):
+            sheet, at = pack({k: q[0] for k, q in pictures.items()})
+            if look:
+                big = Image.new('RGBA', sheet.size, '#7d4a2e')
+                big.alpha_composite(sheet)
+                big.convert('RGB').save(os.path.join(look, 'quan_' + key + '.png'))
+                continue
+            file = 'quan-tro-' + key + '.png'
+            flat, clear = slim(sheet)
+            flat.save(os.path.join(OUT, file), optimize=True, transparency=clear)
+            rooms[key] = {'file': file, 'w': sheet.width, 'h': sheet.height, 'cols': 1, 'rows': 1, 'cellW': sheet.width, 'cellH': sheet.height, 'anchor': [0, 0], 'rowOrder': [key], 'rects': {k: [*at[k], round(pictures[k][1]), round(pictures[k][2])] for k in pictures}}
+            print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
+        if look:
+            inn[2].convert('RGB').save(os.path.join(look, 'quan_san.png'))
+        else:
+            flat, clear = slim(inn[2], 96)
+            flat.save(os.path.join(OUT, 'quan-tro-san.png'), optimize=True)
+            w, h = inn[2].size
+            rooms['san'] = {'file': 'quan-tro-san.png', 'w': w, 'h': h, 'cols': 1, 'rows': 1, 'cellW': w, 'cellH': h, 'anchor': [0, 0], 'rowOrder': ['san']}
+            print('quan-tro-san.png', (w, h), os.path.getsize(os.path.join(OUT, 'quan-tro-san.png')) // 1024, 'KB')
+    if entry or book or rooms:
         with open(manifest, encoding='utf8') as f:
             text = f.read()
         data = json.loads(text)
         data['characters'].setdefault('chuyen', {'id': 'trip', 'name': 'Người Trên Đường'}).update(entry)
         if book:
             data['characters'].setdefault('truyen', {'id': 'story', 'name': 'Vật Chứng'}).update(book)
+        if rooms:
+            data['characters']['quantro'].update(rooms)
         with open(manifest, 'w', encoding='utf8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             if text.endswith('\n'):

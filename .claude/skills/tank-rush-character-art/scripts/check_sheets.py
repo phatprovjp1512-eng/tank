@@ -47,7 +47,8 @@ def check(key, sheet, folder, px_height, errors, warns):
         errors.append(f"{sheet['file']}: manifest says {mw}x{mh}, PNG is {img.size[0]}x{img.size[1]}")
     alpha = img.getchannel("A")
     soft = sum(n for a, n in enumerate(alpha.histogram()) if 0 < a < 255)
-    if soft:
+    shade = {a for a, n in enumerate(alpha.histogram()) if n and 0 < a < 255}
+    if soft and not ("rects" in sheet and len(shade) == 1):   # a sheet of things: one flat tone for the shadow under them
         errors.append(f"{sheet['file']}: {soft} semi-transparent pixels (game wants binaryAlpha)")
     body = any(h in key for h in BODY_HINTS)
     anchor = sheet.get("anchor")
