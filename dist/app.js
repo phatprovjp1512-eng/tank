@@ -2458,7 +2458,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
   $('battle').classList.toggle('shared',mode==='shared');$('battle').classList.remove('mapped');
-  $('battle').dataset.mode=opts.mode||'';$('battle').toggleAttribute('data-party',!!opts.story);startedAt=performance.now();gauge=fresh();
+  $('battle').dataset.mode=opts.mode||'';$('battle').toggleAttribute('data-party',!!opts.story);$('battle').toggleAttribute('data-opening',!!Quests.get(opts.trip?.quest)?.opening);startedAt=performance.now();gauge=fresh();
   $('banner').hidden=true;
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
@@ -3034,7 +3034,7 @@ function slots(s,player){
     const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
     const droneOut=!!(myDrone&&player.piloting),droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
     const puppetUp=!!player.puppet,guardUp=player.guard>0,orbitUp=player.orbit>0;
-    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp,cd=player.skillCd||0,leap=skill==='leap';
+    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp,cd=s.tale&&player.skillCd<.21?0:player.skillCd||0,leap=skill==='leap';   // a story that holds the hands keeps the last fifth of a second running (trek.js: noHands): nothing to read there
     const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0,cooling=!busy&&!shadowReady&&cd>0;
     const pupLabel=()=>{
       if(player.air==='drillUp'||player.air==='drillDown')return 'Khoan Đất!';
@@ -3189,6 +3189,7 @@ function hud(s){
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
   const bare=!!Explore.bare(s.tale),raw=Explore.unskilled(s.tale);   // no weapon in the hand: nothing to aim, nothing to load, and no Q; raw: the hands do not know its skill yet, so no Q either (school.js: before the first roll)
+  $('battle').toggleAttribute('data-bare',bare);
   const keysHint=bare?'WASD để đi · E để xem, hỏi, mở':player?.gun&&player.roll?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp · Giữ hướng + Q để Lướt':raw?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp':chakram?'WASD để đi · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD để đi · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD để đi · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD để đi · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD để đi · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD để đi · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD để đi · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
   const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở':player?.gun&&player.roll?'giữ nút lớn bắn, tự ngắm · kéo cần rồi chạm Q để Lướt':raw?'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
@@ -3234,11 +3235,11 @@ function hud(s){
       (player.air==='hover'?' · tự đâm sau '+Math.ceil(player.skillTime)+'s':'');
   }else if(player.reload>0&&player.alive&&!(puppeteer&&player.puppet)){
     color=engineer?'#5fd2ff':puppeteer?'#c084fc':'#fb923c';
-    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':puppeteer?'Đang rút & quấn chỉ dao mới · nhấp nhanh vẫn chém dao được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0||raw?'':' · Q Lăn Né nạp ngay');
+    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':puppeteer?'Đang rút & quấn chỉ dao mới · nhấp nhanh vẫn chém dao được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0||raw?'':player.roll?' · Q Lướt là đầy lại':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     const pupDash=player.dash==='puppet1'||player.dash==='puppet2';
     color=pupDash?'#ffe39e':'#64f4ff';
-    hint=pupDash?(player.dash==='puppet1'?'Hợp Kích 1 · Rối & Chủ cùng bay chém! (Q lần nữa chém tiếp)':'Hợp Kích 2 · Rối & Chủ cùng bay chém! (Q lần 3 nhảy trời khoan đất)'):player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
+    hint=pupDash?(player.dash==='puppet1'?'Hợp Kích 1 · Rối & Chủ cùng bay chém! (Q lần nữa chém tiếp)':'Hợp Kích 2 · Rối & Chủ cùng bay chém! (Q lần 3 nhảy trời khoan đất)'):player.dash?'Ảnh Bộ · lướt xuyên qua địch!':(player.roll?'Lướt':'Lăn Né')+' · đạn bay xuyên qua người!';
   }else if(puppeteer&&player.alive&&player.puppet){
     const m=player.puppet, P=Engine.PUPPET;
     if(player.charge>0){

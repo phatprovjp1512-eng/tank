@@ -65,7 +65,8 @@
   const kept = {}, stands = (v, key) => { const x = v?.x, H = x && HOUSES[x.id]; if (!H || H[key] === undefined) return false; const m = kept[key] ||= {}; if (m.f !== x.f || m.id !== x.id) { m.f = x.f; m.id = x.id; m.is = holds(new Set(String(x.f || '').split(',')), H[key]); } return m.is; };
   // Do the heroes of this story go with empty hands just now? Asked by the rules and by every picture of a hero, also at a guest's.
   // A whole part can go that way (quests.js: a part with `bare`, tale.js: v.bare), a house can say when (`bare` of the house: words of its own).
-  const bare = v => !!v?.bare || stands(v, 'bare');
+  // Or the one who plays has put the gun down for a while (tay: ids, gates.js; only the opening does that, and there one plays Nam, 'red').
+  const bare = v => !!v?.bare || String(v?.tay || '').includes('red') || stands(v, 'bare');
   // The same before the house stands (the first seconds of a part): what the bag of the story says about it.
   const empty = (land, bag) => { const H = HOUSES[land]; return !!H && H.bare !== undefined && holds(new Set(String(bag?.x || '').split(',')), H.bare); };
   // And nobody has a skill who has nothing in the hands, or whose hands have not learnt it yet (the opening): there is no Q at all then.

@@ -210,4 +210,15 @@ for(let n=0;n<45;n++){
   assert(four[0]>one[0]*1.4&&four[1]>one[1]*1.8,'a room for four has more in it: '+one+' and '+four);
   assert.deepEqual([D.spikePhase(0),D.spikePhase(D.SPIKE.warn+.01),D.spikePhase(D.SPIKE.up+.01)],[0,1,2]);
 }
+// ---- A charge goes as far on every screen: a frame is cut into steps of unequal length (engine.js: step), and a short step is no wall
+{
+  for(const frame of [1/30,1/50,1/60,.016,1/75,1/90,1/144,1/240]){
+    const e=game('red'),d=e.dungeon,r=room(e,'start'),kind=Object.keys(D.MOBS).find(k=>!D.MOBS[k].big&&D.MOBS[k].speed),c=mid(r);
+    const go=(a,len)=>{const m=d.spawn(kind,c.x,c.y);m.up=0;let wall,from;m.gen=(function*(){from={x:this.p.x,y:this.p.y};wall=yield* this.dash(a,480,len,0);for(;;){this.vx=this.vy=0;yield;}}).call(m);
+      for(let k=0;wall===undefined&&k<3/frame;k++){safe(e);e.step(frame,[]);if(from&&wall===undefined&&!(k%50))safe(e);}const far=Math.hypot(m.p.x-from.x,m.p.y-from.y);d.remove(m);return [wall,far];};
+    for(const p of d.heroes){p.x=c.x;p.y=c.y+150;}
+    const [wall,far]=go(0,160);assert(!wall&&Math.abs(far-160)<16,'frames of '+(frame*1000).toFixed(1)+' ms: a charge of 160 went '+far.toFixed(0)+(wall?' and took the air for a wall':''));
+    assert(go(-Math.PI/2,2000)[0]===true,'and stops at a real wall');
+  }
+}
 console.log('Hầm Ngục: maps, gates, waves, chests, shop, rescue, bosses and stairs passed');

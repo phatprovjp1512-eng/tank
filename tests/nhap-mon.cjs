@@ -79,7 +79,7 @@ if (require.main !== module) return;
 
 const PART = process.env.NHAPMON, on = name => !PART || PART === name;
 if (!PART && !loud) {
-  const jobs = ['lai', 'nguoi', 'vung', 'may', 'mot', 'nga', 'gio', 'ut', 'boqua', 'toi', 'chu']; let failed = 0; const next = done => { const id = jobs.shift(); if (!id) return done(); require('child_process').spawn(process.execPath, [__filename, seed0], {env: {...process.env, NHAPMON: id}, stdio: ['ignore', 'inherit', 'inherit']}).on('exit', n => { if (n) { failed++; console.log('FAIL ' + id); } next(done); }); };
+  const jobs = ['lai', 'nguoi', 'vung', 'may', 'mot', 'nga', 'gio', 'ut', 'boqua', 'toi', 'tomo', 'chu']; let failed = 0; const next = done => { const id = jobs.shift(); if (!id) return done(); require('child_process').spawn(process.execPath, [__filename, seed0], {env: {...process.env, NHAPMON: id}, stdio: ['ignore', 'inherit', 'inherit']}).on('exit', n => { if (n) { failed++; console.log('FAIL ' + id); } next(done); }); };
   Promise.all([0, 1, 2, 3].map(() => new Promise(next))).then(() => process.exit(failed ? 1 : 0)); return;
 }
 const DAY = 86400, GUNS = ['do', 'xanh'], clues = b => ['gio', 'nha', 'so28', 'go', 've', 'xuong'].filter(k => !b['m_' + k]);
@@ -135,6 +135,12 @@ if (on('boqua')) { // 08: past everything that has been seen before; the book ho
 if (on('toi')) { // Within reach, and nothing in the way.
   const bad = []; let n = 0; for (const [id, part] of [['tuoitho', 1], ['nhatro', 2], ['nhapmon', 3], ['quandem', 4]]) { const H = Explore.HOUSES[id], {d} = start(part, {sung: 'do'}); for (const k in H.rooms) { const r = H.rooms[k], home = d.piece(d.pt[k]); for (const q of r.things) if (Explore.live(q)) { n++; let near = 1e9; for (let x = r.X0 + 20; x < r.X1; x += 12) for (let y = r.Y0 + 20; y < r.Y1; y += 12) if (d.free(x, y) && d.piece({x, y}) === home) near = Math.min(near, Math.hypot(x - q.sx, y - q.sy)); if (near > 44) bad.push(id + '.' + k + '.' + q.id + ' ' + Math.round(near)); } } }
   assert.deepEqual(bad, []); ok('everything is within reach: ' + n);
+}
+if (on('tomo')) { // Somebody who looks into everything that can be looked into, before every next thing: no thing is empty, none stops the story.
+  const curious = require('./to-mo.cjs'), at = new WeakSet(), used = new Set(); let n = 0;
+  for (const id of ['tuoitho', 'nhatro', 'nhapmon', 'quandem']) { const H = Explore.HOUSES[id]; for (const k in H.rooms) for (const q of H.rooms[k].things) for (const v of [q, q.day, q.now]) if (v && typeof v === 'object' && v.doc !== undefined) assert.ok(Explore.DOCS[v.doc], id + ' ' + k + ' ' + q.k + ': nothing is written under “' + v.doc + '”'); }
+  for (const [k, ans] of [['do', 0], ['xanh', 1]]) { const l = all(play, {lean: ans, quiet: true, stop: (t, h) => { if (h && !at.has(h)) { at.add(h); curious(h); const use = h.use; h.use = function (q, ...a) { used.add(q.id); return use.call(this, q, ...a); }; } }}, {thu: k}); whole(l, k); n += l.reduce((n, r) => n + r.clock, 0); }
+  ok('looks into everything: ' + used.size + ' things, ' + Math.round(n / 2) + ' s a time');
 }
 if (on('chu')) { // The owner's own script (prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md): every sentence of it is in the game, letter by letter.
   const fs = require('fs'), md = fs.readFileSync(path.join(__dirname, '../prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md'), 'utf8'), src = ['childhood', 'duo', 'school', 'gates', 'gates-art', 'childhood-art', 'school-art', 'camp', 'quests'].filter(f => fs.existsSync(R + f + '.js')).map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n').replace(/', '/g, ' ');   // what is written by hand is broken into lines

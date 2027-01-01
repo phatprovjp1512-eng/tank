@@ -84,6 +84,7 @@ Quái là "người chơi" có `tankId: 'mob'`, `team: 'mob'`, nằm ở `MOB_SL
 
 - **Đừng để số thực đi vào `pack`.** Vị trí NaN hoặc số lẻ làm khách từ chối khung hình và đứng hình. Đã gặp: trái tim nằm lâu, vận tốc về đúng 0, phép dò va chạm trả NaN.
 - Cửa mở và thùng vỡ được dời ra x = -9000 chứ không xoá khỏi `walls`: thứ tự tường phải giống nhau ở chủ và khách.
+- **Một khung hình bị cắt thành các bước không đều** (`engine.js`: `step`, tối đa 1/90 giây một bước, phần dư là một bước ngắn). Đo quãng đường của một bước thì so với `dt` của chính bước đó, không phải bước sau. Trước 01/01/2027 `dash` so nhầm: màn hình 75 Hz, hay khung 16 ms, thì con nào lao cũng tưởng đụng tường sau vài điểm ảnh. Bài thử chạy bằng bước 1/30 và 1/60 không thấy lỗi này, nên `tests/dungeon.cjs` thử lao ở tám cỡ khung.
 - Thùng vỡ phải nối lại đường đi (`smash`), nếu không quái đứng im.
 - Tướng biết lướt có thể ra khỏi phòng đang khoá: `stepFight` kéo về.
 - Ổ Quái phải có hạn số con, nếu không phòng không bao giờ sạch.

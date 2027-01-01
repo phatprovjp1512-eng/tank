@@ -93,6 +93,7 @@ Bấm bừa một phút rồi xem có đi tiếp tới hết được không.
 
 ## 8. Bẫy đã dính
 
+- **Chữ khoá của món đồ không phải chỗ ghi riêng.** `doc`, `act`, `pop`, `say`, `get`, `need`, `hide`, `clock`, `ask`, `tell` là chữ `explore.js` tự đọc. Vệt lướt ở Gian Ba từng ghi `doc: 1` để vẽ dọc: lại gần thì hiện nút "Đọc", bấm là hỏng game. Muốn truyền số cho hình vẽ thì đặt tên khác (`len`, `ngang`). `NHAPMON=tomo node tests/nhap-mon.cjs` bắt lỗi này.
 - Trùm gọi quái, quái rơi ra sau tường: đánh không tới, phòng không bao giờ mở. `fight` giờ kéo chúng về mỗi khung hình.
 - Tướng nhảy xa (Lao Thủ, lướt) bay qua tường sang phòng bên. `walls()` giữ họ lại.
 - Tên nền có chữ số và nhà hơn 16 phòng làm máy khách từ chối mọi khung hình: người chơi cùng thấy màn hình đứng im mà không ai báo lỗi. Thêm giới hạn mới thì chạy `trips.cjs`.

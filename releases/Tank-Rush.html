@@ -536,6 +536,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .purse .coin{width:14px;height:14px;border-radius:50%;background:#f7d76d;border:2px solid var(--ink);box-shadow:inset -2px -2px 0 #af7625,inset 1px 1px 0 #fff4b8}
 .purse .flag{width:13px;height:14px;background:linear-gradient(90deg,#b7874f 3px,transparent 3px),linear-gradient(#5fd35a,#5fd35a) 3px 0/10px 9px no-repeat;filter:drop-shadow(0 1px 0 var(--ink))}
 .purse .flags b{color:#a9f59a}
+/* The opening (childhood.js, school.js, gates.js) has no coins, no flags and no score, and no bars of life before there is a weapon in the hand. */
+[data-opening] .purse,[data-opening] .pts{display:none}
+[data-opening][data-bare] #scores{visibility:hidden}
 #scores .mate{padding:3px 8px;font-size:.86em}
 #scores .mate .vbar{height:8px}
 #scores .down{outline:3px solid #ff5a4f;opacity:1!important;filter:saturate(.35)}
@@ -10307,7 +10310,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
       p.act = ACT.strike; p.at = 0;
       this.face(a);
       for (let gone = 0; gone < distance;) {
-        const x = p.x, y = p.y;
+        // A frame is cut into steps of unequal length (engine.js: step): how far it should have got goes by the step it moved in, not the one after.
+        const x = p.x, y = p.y, dt = this.dt;
         this.vx = Math.cos(a) * speed; this.vy = Math.sin(a) * speed;
         this.charging = true;
         yield;
@@ -10317,8 +10321,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
           this.d.strike(h, this, damage, {knock, a});
         }
         const moved = Math.hypot(p.x - x, p.y - y);
-        gone += Math.max(moved, speed * this.dt * 0.5);
-        if (moved < speed * this.dt * 0.45) {
+        gone += Math.max(moved, speed * dt * 0.5);
+        if (moved < speed * dt * 0.45) {
           this.charging = false; this.vx = this.vy = 0;
           if (breaks) this.d.crush(p.x + Math.cos(a) * this.r, p.y + Math.sin(a) * this.r, this.r + 14);
           return true;  // ran into a wall
@@ -10900,7 +10904,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
         this.stats[attacker].kills++;
         // One after another without a pause: a chain. Every eighth pays.
         this.ends.t = 2.6; s.dg.chain = Math.min(999, ++this.ends.n);
-        if (this.ends.n % 8 === 0) { this.coins(p, 2 + this.floor); e.emit('chuoi', p, attacker, String(this.ends.n)); }
+        if (this.ends.n % 8 === 0 && !this.rules) { this.coins(p, 2 + this.floor); e.emit('chuoi', p, attacker, String(this.ends.n)); }
       }
       if (m.leader) {
         this.loot(p, 1); e.emit('haulanh', p, i);
@@ -16577,7 +16581,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
   const kept = {}, stands = (v, key) => { const x = v?.x, H = x && HOUSES[x.id]; if (!H || H[key] === undefined) return false; const m = kept[key] ||= {}; if (m.f !== x.f || m.id !== x.id) { m.f = x.f; m.id = x.id; m.is = holds(new Set(String(x.f || '').split(',')), H[key]); } return m.is; };
   // Do the heroes of this story go with empty hands just now? Asked by the rules and by every picture of a hero, also at a guest's.
   // A whole part can go that way (quests.js: a part with `bare`, tale.js: v.bare), a house can say when (`bare` of the house: words of its own).
-  const bare = v => !!v?.bare || stands(v, 'bare');
+  // Or the one who plays has put the gun down for a while (tay: ids, gates.js; only the opening does that, and there one plays Nam, 'red').
+  const bare = v => !!v?.bare || String(v?.tay || '').includes('red') || stands(v, 'bare');
   // The same before the house stands (the first seconds of a part): what the bag of the story says about it.
   const empty = (land, bag) => { const H = HOUSES[land]; return !!H && H.bare !== undefined && holds(new Set(String(bag?.x || '').split(',')), H.bare); };
   // And nobody has a skill who has nothing in the hands, or whose hands have not learnt it yet (the opening): there is no Q at all then.
@@ -19773,7 +19778,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
         ['vachgo4', 0, 3, {}], ['thepcao', 6, 2, {}], ['thepcao', 12, 2, {vet: 1}], ['vachgo4', 15, 3, {}],
         ['chuongnho', ...BELL[0], {id: 'ch0', if: '!reng0'}], ['chuongnho', ...BELL[0], {id: 'ch0r', if: 'reng0', reng: 1}], ['chuongnho', ...BELL[1], {id: 'ch1', if: '!reng1'}], ['chuongnho', ...BELL[1], {id: 'ch1r', if: 'reng1', reng: 1}], ['vachtruot', 17, 1.95, {}],
         ['daugiay', ...FOOT[0], {huong: 0}], ['loethep', 6, 3.62, {if: 'loe0'}], ['loethep', 13, 3.62, {if: 'loe1', trai: 1}], ['chumcu', 0, 8, {}], ['thungcu', 18, 8, {}]]},
-      ten: {name: 'Gian Ba · Màn tên', w: 15, h: 7, look: 'nhapmon', pit: [[2, 3, 13, 4]], spikes: [[10, 0], [10, 1], [10, 2]], things: [...day('ten'), ['loben', 0, 5, {}], ['manten2', 1, 5, {if: '!ngungten', so: 0, W: 2, H: 2, ngang: 1}], ['loten', 6.5, 0, {}], ['loten', 7.5, 0, {}], ['manten2', 7, 3, {if: '!ngungten', so: 1, W: 2, H: 3}], ['vetluot', 1, 5.55, {doc: 1}], ['vetluot', 5.5, 1.75, {}], ['daugiay', 9, 0.95, {id: 'giayte', if: 'den_ten !chamgiay', huong: -1, act: 'Chạm dấu giày', r: 50, run: GIAYTE}], ['daugiay', 9, 0.95, {if: 'den_ten chamgiay', huong: -1}]]},
+      ten: {name: 'Gian Ba · Màn tên', w: 15, h: 7, look: 'nhapmon', pit: [[2, 3, 13, 4]], spikes: [[10, 0], [10, 1], [10, 2]], things: [...day('ten'), ['loben', 0, 5, {}], ['manten2', 1, 5, {if: '!ngungten', so: 0, W: 2, H: 2, ngang: 1}], ['loten', 6.5, 0, {}], ['loten', 7.5, 0, {}], ['manten2', 7, 3, {if: '!ngungten', so: 1, W: 2, H: 3}], ['vetluot', 1, 5.55, {len: 1}], ['vetluot', 5.5, 1.75, {}], ['daugiay', 9, 0.95, {id: 'giayte', if: 'den_ten !chamgiay', huong: -1, act: 'Chạm dấu giày', r: 50, run: GIAYTE}], ['daugiay', 9, 0.95, {if: 'den_ten chamgiay', huong: -1}]]},
       quai: {name: 'Gian Bốn · Đèn đẩy lùi bóng tối', w: 14, h: 9, look: 'nhapmon', things: [...day('quai'), ['chanlo', AT.quai, 0, {if: 'thochan'}], ...duoc([1.6, 12.6]), ['thepdung', 0, 3, {}], ['vachgo2', 2, 4, {}], ['thungcu', 13, 0, {}], ['chumcu', 13, 6, {}], ['thungcu', 0, 0, {}], ['gheda', 11, 3, {}], ['goibang', 11.6, 3.62, {id: 'bang_quai', if: 'cobang', at: [11.6, 4.35], r: 52, act: 'Lấy gói băng', once: 1, run: BANG}]]},
       vach: {name: 'Gian Năm · Mộc Nhân', w: 14, h: 9, look: 'nhapmon', things: [...day('vach'), ...duoc([1.4, 4.4, 12.6]), ['ghethap', 5.1, 2.5, {k: 0}], ['ghethap', 9.3, 2.9, {k: 1}], ['ghethap', 8.6, 5.6, {k: 2}], ['ghethap', 4.4, 5.2, {k: 3}], ['mocdung', 7, 3.7, {id: 'mocthap', if: 'mocxong !den_vach'}], ['mocdung', 7, 3.7, {id: 'mocdo', if: 'den_vach !doso', at: [7.9, 4], r: 60, act: 'Quẹt lớp sơn đỏ trên vai', run: DOSO}], ['mocdung', 7, 3.7, {id: 'mocso', if: 'doso', so: 1}], ['thungcu', 0, 7, {}], ['chumcu', 13, 7, {}]]},
       thung: {name: 'Gian Sáu · Kho thùng', w: 14, h: 9, look: 'nhapmon', spikes: [[5, 3], [6, 3], [7, 3], [6, 6], [7, 6], [8, 6]], props: [['barrel', 2, 3], ['barrel', 12, 2]], things: [...day('thung'), ...duoc([1.4, 12.8]), ['trudon', 9, 4, {}], ['thungcu', 8, 0, {}], ['thungcu', 10, 0, {}], ['thungcu', 11, 0, {}], ['chumcu', 0, 7, {}], ['gachbat', 2.6, 0, {id: 'gb0', if: '!gachbat'}], ['gachbat', 2.6, 0, {id: 'gb1', if: 'gachbat', bat: 1}]]},
@@ -20028,8 +20033,8 @@ nav .story-btn:hover{filter:brightness(1.09)}
     const xoa = () => { if (!m.gone) d.remove(m); if (d.boss === m) d.boss = null; Object.assign(d.s.dg, {boss: -1, hint: null}); d.duel = null; }; if (nga(t, h)) { xoa(); h.clear('roituong'); return yield* lai(t, h); }
     // It kneels. Nothing else is left in the room, and he lights what has gone out.
     t.duo.onBeast = null; t.goal(''); h.lock = ''; h.write(); d.hush(); d.s.marks = []; for (const o of [...d.mobs]) if (o !== m) d.remove(o); d.heal(1); d.s.dg.boss = -1; m.guarded = true;
-    // The last shot throws it back a step, clear of the pillar: whoever brings the flame has to get at its chest.
-    { const p = m.p, y0 = p.y, y1 = Math.abs(p.x - P.x) < 130 && y0 < P.y + 70 ? Math.min(y0, P.y - 176) : y0; if (y1 < y0) { d.e.emit('dadong', p, -1); canh(function* () { for (let u = 0; u < 0.5; u += this.dt) { const k = Math.min(1, u / 0.5); p.y = y0 + (y1 - y0) * k * (2 - k); p.act = ACT.stun; p.a = SOUTH; this.vx = this.vy = 0; yield; } p.y = y1; yield* im.call(this); }); yield* t.wait(0.6); } }
+    // The last shot throws it back a step, clear of the pillar: whoever brings the flame has to get at its chest, and both must be seen when it nods.
+    { const p = m.p, y0 = p.y, y1 = Math.abs(p.x - P.x) < 170 && y0 < P.y + 70 ? Math.min(y0, P.y - 244) : y0; if (y1 < y0) { d.e.emit('dadong', p, -1); canh(function* () { for (let u = 0; u < 0.5; u += this.dt) { const k = Math.min(1, u / 0.5); p.y = y0 + (y1 - y0) * k * (2 - k); p.act = ACT.stun; p.a = SOUTH; this.vx = this.vy = 0; yield; } p.y = y1; yield* im.call(this); }); yield* t.wait(0.6); } }
     m.p.guise = 6; m.gen = im.call(m); d.e.emit('quyda', m.p, -1); look(t, m.p, 0.7); yield* t.wait(1.6); t.v.look = null; h.set('nap_san');
     { const p = m.p; yield* THAP(t, h, 'san', {at: {x: p.x, y: p.y + 40}, act: 'Châm lại đèn', goal: 'Châm lại đèn trong ngực Thạch Môn', lit: 'thachmon'}); p.guise = 7; yield* COI(t, h, (function* () { yield* t.wait(0.8);
       const x = Math.max(R.X0 + 130, Math.min(R.X1 - 130, p.x)), y = Math.min(9.8, (p.y - R.Y0) / T + 1.55), k = (x - R.X0) / T; yield* PAIR(t, h, 'san', [k + 0.55, y], [k - 0.55, y + 0.05]); aim(A, N); aim(U, N); t.closeUp({x: p.x, y: p.y + 20}, 1.4); p.guise = 10; d.e.emit('dadong', p, -1); yield* t.wait(1.8);
@@ -20360,7 +20365,7 @@ nav .story-btn:hover{filter:brightness(1.09)}
   TRUOC.go = TRUOC.ben; TRUOC.ve = {...TRUOC.ben, on: [...TRUOC.ben.on, 'ghesat', 'thedong']}; TRUOC.bua = {...TRUOC.ben, on: [...TRUOC.ben.on, 'ghesat']}; TRUOC.nguong = {on: ['quahai', 'den2', 'sungban', 'ghebe', 'ghesat', 'tanhmua2'], f: ['bahai', 'man', 'hunter', 'knight', 'chutu'], ngoi: 2, kia: 1};
   const CO = 'the4 lau4 sokhach bando haive khienban quaiban sungban anhban canh gat nap1 nap2 socho thedong dangky canhnong canhhet ghebe ghesat canhxua sungxua ngo2 rungchuong momo mohai khienbay khientu vaohai quahai den2 quaidut mua tanhmua2 thedoi giaybanh cotui hocmo cat1 cat2 reng0 reng1 vanha tayvin xemcua'.split(' ');
   function bay(t, h, id) {
-    const Q = TRUOC[id], room = Q.room || 'quan', d = t.d; t.v.folk = []; h.ai = {}; h.doi = null; h.cu = {}; h.apart = new Set(); h.clear(...CO); h.set(...Q.on); Object.assign(t.v, {wear: null, tranh: null, viet: null, look: null, xua: 0, tim: '', rung: 0, kyuc: 0, duongcu: null, tua: 0, khien: null, chop: null, xoay: 0, hetmap: null, moc: null, tay: Q.on.includes('sungban') ? 'red green' : ''}); t.pic = ''; t.goal(''); t.lesson?.();
+    const Q = TRUOC[id], room = Q.room || 'quan', d = t.d; t.v.folk = []; h.ai = {}; h.doi = null; h.cu = {}; h.apart = new Set(); h.clear(...CO); h.set(...Q.on); Object.assign(t.v, {wear: null, tranh: null, viet: null, look: null, xua: 0, tim: '', rung: 0, kyuc: 0, duongcu: null, tua: 0, khien: null, chop: null, xoay: 0, hetmap: null, moc: null, tay: room === 'quan' ? 'red green' : ''}); t.pic = ''; t.goal(''); t.lesson?.();
     if (id === 'day') h.set('quaidut'); for (const p of d.heroes) { p.away = false; p.hop = null; full(p); }
     for (const f of Q.f) { if (f === 'doi') { const F = doi(t, h, room, room === 'day' ? [0.9, 5] : [7.6, 8.5], room === 'day' ? [1.3, 5.05] : [8.1, 8.55]); F.vinh.diu = F.hien.diu = 1; F.vinh.a = F.hien.a = room === 'day' ? 0 : N; } else if (f === 'doi2') { const F = doi(t, h, 'quan', [10.78, 4.78], [11.45, 4.78]); for (const o of Object.values(F)) { o.act = 'ngoi'; o.a = SOUTH; o.giu = 'nuabanh'; } } else if (f === 'man') goi(t, h, 'man', room, ...(room === 'day' ? [INN, 0.8] : id === 'so' || id === 'dau' || id === 'nguoi' ? GHE.man : GHE.man), W, room === 'day' ? {hide: true} : id === 'so' || id === 'dau' ? {giu: 'quaida'} : id === 'nguoi' ? {} : {act: 'ngoi'}); else if (f === 'bahai') goi(t, h, 'bahai', 'quan', 1.6, 1.75); else if (f === 'hunter') goi(t, h, 'hunter', 'quan', ...(id === 'so' || id === 'dau' || id === 'nguoi' ? [12.7, 7.4] : [11.4, 7.6]), W); else if (f === 'knight') goi(t, h, 'knight', 'quan', 12.6, 7.2, W); else if (f === 'chutu') goi(t, h, 'chutu', 'quan', ...(id === 'nguong' ? [2.6, 7.2] : [3.9, 5.15]), 0, id === 'nguong' ? {} : id === 'bua' ? {} : {act: 'ngoi'}); }
     if (h.ai.hunter && h.ai.knight) { const p = h.pt('quan', 11.3, 7.9); h.ai.hunter.x = p.x; h.ai.hunter.y = p.y; }
@@ -27915,7 +27920,7 @@ Object.assign(Arena.prototype, {
       c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(X - w / 2, Y, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(X - w / 2, Y, 4, 32); c.fillRect(X + w / 2 - 4, Y, 4, 32);
       this.outlined(text, X + 10, Y + 22, '#eafcff', size); this.outlined('!', X - w / 2 + 20, Y + 23, '#8df2ff', 20); c.restore();
     }
-    if (dg.chain >= 5) {
+    if (dg.chain >= 5 && s.tale?.quest !== 'nhapmon') {   // the opening keeps no score
       if (this.chainSeen !== dg.chain) { this.chainSeen = dg.chain; this.chainPop = .18; }
       this.chainPop = Math.max(0, (this.chainPop || 0) - dt);
       const hot = dg.chain >= 20 ? '#ff6fb6' : dg.chain >= 12 ? '#ffcf40' : '#a9f0ff';
@@ -31739,7 +31744,7 @@ ODD.manten2 = (b, v, t, c, A) => {
   clip(c, v.x - w / 2, v.y - h - 6, w + (v.ngang ? 150 : 0), h + (v.ngang ? 12 : 150), () => { for (let k = 0; k < n * 3; k++) { const lane = k % n, sp = 760 + rnd(k, 3) * 160, L = (v.ngang ? w : h) + 190, u = ((q ? 0 : t * sp) + rnd(k, 1) * L) % L, off = (lane + .5) / n * (v.ngang ? h : w); if (v.ngang) { const x = -w / 2 - 30 + u, y = -h + off - 12, a = x > w / 2 ? Math.max(0, 1 - (x - w / 2) / 130) : 1; c.globalAlpha = a; b('rgba(8, 6, 16, .3)', x, y + 14, 30, 3); b(INK, x - 1, y - 2, 34, 5); b('#c9a878', x, y - 1, 26, 3); b(STEEL[2], x + 25, y - 2, 7, 5); b('#d8443c', x, y - 3, 6, 7); b('rgba(255, 255, 255, .35)', x - 24, y, 24, 1); } else { const x = -w / 2 + off, y = -h - 34 + u, a = y > -20 ? Math.max(0, 1 - (y + 20) / 130) : 1; c.globalAlpha = a; b(INK, x - 2, y - 1, 5, 34); b('#c9a878', x - 1, y, 3, 26); b(STEEL[2], x - 2, y + 25, 5, 7); b('#d8443c', x - 3, y, 7, 6); b('rgba(255, 255, 255, .35)', x, y - 24, 1, 24); } } c.globalAlpha = 1; });
 }; ODD.manten2.near = 40; ODD.manten2.pad = 330;
 ODD.loben = (b, v, t, c, A) => { for (const y of [-108, -66, -24]) { slab(b, -6, y - 22, 14, 34, ARCH); b(DARK, -2, y - 17, 10, 24); for (const k of [-12, -4, 4]) { b('#c08a52', 0, y + k, 6, 2); b(STEEL[2], 6, y + k - 1, 5, 4); } b('#d8443c', -6, y - 27, 14, 3); } }; ODD.loben.near = 60; ODD.loben.pad = 150;
-ODD.vetluot = (b, v, t, c, A) => { const L = 3 * T, up = v.doc, P2 = u => up ? [0, -u * L] : [u * L, 0]; for (let k = 0; k < 26; k++) { const u = k / 25, [x, y] = P2(u), a = .09 + Math.sin(u * Math.PI) * .13; blob(b, x + (up ? (rnd(k, 1) - .5) * 14 : 0), y + (up ? 0 : (rnd(k, 1) - .5) * 14), 8 + rnd(k, 2) * 6, 5 + rnd(k, 3) * 4, `rgba(214, 206, 188, ${a})`); } for (const u of [0, 1]) { const [x, y] = P2(u); for (const s of [-1, 1]) { blob(b, x + (up ? s * 8 : 0), y + (up ? 0 : s * 7), up ? 5 : 8, up ? 8 : 5, 'rgba(214, 208, 194, .5)'); } } }; ODD.vetluot.near = -200; ODD.vetluot.pad = 230;
+ODD.vetluot = (b, v, t, c, A) => { const L = 3 * T, up = v.len, P2 = u => up ? [0, -u * L] : [u * L, 0]; for (let k = 0; k < 26; k++) { const u = k / 25, [x, y] = P2(u), a = .09 + Math.sin(u * Math.PI) * .13; blob(b, x + (up ? (rnd(k, 1) - .5) * 14 : 0), y + (up ? 0 : (rnd(k, 1) - .5) * 14), 8 + rnd(k, 2) * 6, 5 + rnd(k, 3) * 4, `rgba(214, 206, 188, ${a})`); } for (const u of [0, 1]) { const [x, y] = P2(u); for (const s of [-1, 1]) { blob(b, x + (up ? s * 8 : 0), y + (up ? 0 : s * 7), up ? 5 : 8, up ? 8 : 5, 'rgba(214, 208, 194, .5)'); } } }; ODD.vetluot.near = -200; ODD.vetluot.pad = 230;
 // 4. A roll of bandage on a ledge.
 ODD.goibang = b => { slab(b, -24, -16, 48, 14, ARCH); slab(b, -13, -29, 26, 14, ['#c8c0ae', '#f4efe2', '#ffffff'], 2); b('#3f9458', -13, -24, 26, 4); blob(b, 0, -22, 6, 5, '#ffffff'); b('#3f9458', -1, -25, 3, 7); b('#3f9458', -3, -23, 7, 3); }; ODD.goibang.near = -4; ODD.goibang.pad = 60;
 // 5. Low stools: the club sends them flying.
@@ -31901,6 +31906,11 @@ const overlay = (A, s, t) => {
     const z = A.fit(34), y1 = top + 44 + z * .5; A.outlined('Cửa I đã qua', W / 2, y1, '#ffffff', z); A.outlined('Hầm Nhập Môn. Chín gian đã sáng.', W / 2, y1 + z * .5 + 14, '#ffe9b0', A.fit(17)); if (u > 1.5) { const g = Math.min(1, (u - 1.5) / .3), n = 86400 - Math.max(0, Math.floor((u - 2.2) * 60)), z2 = A.fit(26); c.globalAlpha = a * g; ['Nam', 'Út'].forEach((w, i) => { const x = W / 2 + (i ? 1 : -1) * Math.min(130, W * .2), y = y1 + z * .5 + 58; A.outlined(w, x, y - 12, '#c9c2da', A.fit(14)); A.outlined(clock(Math.min(86400, n)), x, y + z2 * .7, '#ffd878', z2); }); } }
   c.restore();
 };
+// Thạch Môn waits at the far end of its room while one stands behind the pillar: the eye draws back until both are in the picture, the whole of it below its own name.
+{ const zoomOf = P.dungeonZoom, focusOf = P.dungeonFocus, over = A => Math.max(A.top.y + 52, A.goalEnd || 0) * A.ui;
+  const canhCua = s => { const t = s.tale; if (t?.quest !== 'nhapmon' || t.look || s.dg?.intro) return null; const me = s.players[0], m = s.players.find(p => p.alive && p.tankId === 'mob' && p.kind === 'thachmon' && p.guise < 6); return m && me?.alive ? {me, m} : null; };
+  P.dungeonZoom = function (s) { const z = zoomOf.call(this, s), q = canhCua(s); return q ? Math.min(z, Math.max(z * .7, (this.H - over(this)) / (Math.abs(q.me.y - q.m.y) + 178))) : z; };
+  P.dungeonFocus = function (s, target) { const to = focusOf.call(this, s, target), q = canhCua(s); if (!q || !to) return to; const Z = this.dungeonZoom(s), h = this.H / Z / 2, y = Math.max(Math.min(to.y, Math.min(q.m.y, q.me.y) - 116 - over(this) / Z + h), Math.max(q.m.y, q.me.y) + 54 - h); this.overTop = Math.max(0, h - y); return {x: to.x, y}; }; }
 globalThis.SchoolArt = {chopIt, slab, lump, line, rod, sheet3, who5, glow3, oval3, forearm, cuff, stone3, wood3, lampMark, clock, marks, script, wide, tuft, leaf, tickets, brassBell, ringing, since, plate, planks, STONE, ARCH, AMBER, BRASS};   // gates-art.js paints with the same brushes
 
 // ==== What moves, what shines, what is heard =================================================================
@@ -36647,7 +36657,7 @@ function begin(type,rosterInput,index,opts=GAME_MODES.royale.opts){
   mode=type;me=index;mapOpts=opts;playing=true;paused=false;finished=false;
   $('home').hidden=true;$('battle').hidden=false;
   $('battle').classList.toggle('shared',mode==='shared');$('battle').classList.remove('mapped');
-  $('battle').dataset.mode=opts.mode||'';$('battle').toggleAttribute('data-party',!!opts.story);startedAt=performance.now();gauge=fresh();
+  $('battle').dataset.mode=opts.mode||'';$('battle').toggleAttribute('data-party',!!opts.story);$('battle').toggleAttribute('data-opening',!!Quests.get(opts.trip?.quest)?.opening);startedAt=performance.now();gauge=fresh();
   $('banner').hidden=true;
   document.activeElement?.blur();
   arena=new Arena($('arena'),sound);
@@ -37223,7 +37233,7 @@ function slots(s,player){
     const myDrone=skill==='drone'?s.missiles.find(m=>m.drone&&m.owner===me):null;
     const droneOut=!!(myDrone&&player.piloting),droneRem=myDrone?Math.max(0,(Engine.DRONE?.life||10)-(myDrone.age||0)):0;
     const puppetUp=!!player.puppet,guardUp=player.guard>0,orbitUp=player.orbit>0;
-    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp,cd=player.skillCd||0,leap=skill==='leap';
+    const busy=player.skillTime>0||!!player.air||droneOut||puppetUp||guardUp||orbitUp,cd=s.tale&&player.skillCd<.21?0:player.skillCd||0,leap=skill==='leap';   // a story that holds the hands keeps the last fifth of a second running (trek.js: noHands): nothing to read there
     const shadowReady=skill==='dash'&&!busy&&player.shadowTime>0,cooling=!busy&&!shadowReady&&cd>0;
     const pupLabel=()=>{
       if(player.air==='drillUp'||player.air==='drillDown')return 'Khoan Đất!';
@@ -37378,6 +37388,7 @@ function hud(s){
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
   const bare=!!Explore.bare(s.tale),raw=Explore.unskilled(s.tale);   // no weapon in the hand: nothing to aim, nothing to load, and no Q; raw: the hands do not know its skill yet, so no Q either (school.js: before the first roll)
+  $('battle').toggleAttribute('data-bare',bare);
   const keysHint=bare?'WASD để đi · E để xem, hỏi, mở':player?.gun&&player.roll?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp · Giữ hướng + Q để Lướt':raw?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp':chakram?'WASD để đi · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD để đi · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD để đi · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD để đi · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD để đi · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD để đi · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD để đi · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
   const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở':player?.gun&&player.roll?'giữ nút lớn bắn, tự ngắm · kéo cần rồi chạm Q để Lướt':raw?'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
@@ -37423,11 +37434,11 @@ function hud(s){
       (player.air==='hover'?' · tự đâm sau '+Math.ceil(player.skillTime)+'s':'');
   }else if(player.reload>0&&player.alive&&!(puppeteer&&player.puppet)){
     color=engineer?'#5fd2ff':puppeteer?'#c084fc':'#fb923c';
-    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':puppeteer?'Đang rút & quấn chỉ dao mới · nhấp nhanh vẫn chém dao được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0||raw?'':' · Q Lăn Né nạp ngay');
+    hint=hunter?'Đang vót & buộc lao mới · nhấp nhanh vẫn chém được':puppeteer?'Đang rút & quấn chỉ dao mới · nhấp nhanh vẫn chém dao được':engineer?'Đang thay lõi năng lượng'+(player.skillCd>0?'':' · Q vẫn lái drone được'):'Đang thay băng đạn'+(player.skillCd>0||raw?'':player.roll?' · Q Lướt là đầy lại':' · Q Lăn Né nạp ngay');
   }else if(player.skillTime>0){
     const pupDash=player.dash==='puppet1'||player.dash==='puppet2';
     color=pupDash?'#ffe39e':'#64f4ff';
-    hint=pupDash?(player.dash==='puppet1'?'Hợp Kích 1 · Rối & Chủ cùng bay chém! (Q lần nữa chém tiếp)':'Hợp Kích 2 · Rối & Chủ cùng bay chém! (Q lần 3 nhảy trời khoan đất)'):player.dash?'Ảnh Bộ · lướt xuyên qua địch!':'Lăn Né · đạn bay xuyên qua người!';
+    hint=pupDash?(player.dash==='puppet1'?'Hợp Kích 1 · Rối & Chủ cùng bay chém! (Q lần nữa chém tiếp)':'Hợp Kích 2 · Rối & Chủ cùng bay chém! (Q lần 3 nhảy trời khoan đất)'):player.dash?'Ảnh Bộ · lướt xuyên qua địch!':(player.roll?'Lướt':'Lăn Né')+' · đạn bay xuyên qua người!';
   }else if(puppeteer&&player.alive&&player.puppet){
     const m=player.puppet, P=Engine.PUPPET;
     if(player.charge>0){

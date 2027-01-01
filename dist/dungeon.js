@@ -499,7 +499,8 @@
       p.act = ACT.strike; p.at = 0;
       this.face(a);
       for (let gone = 0; gone < distance;) {
-        const x = p.x, y = p.y;
+        // A frame is cut into steps of unequal length (engine.js: step): how far it should have got goes by the step it moved in, not the one after.
+        const x = p.x, y = p.y, dt = this.dt;
         this.vx = Math.cos(a) * speed; this.vy = Math.sin(a) * speed;
         this.charging = true;
         yield;
@@ -509,8 +510,8 @@
           this.d.strike(h, this, damage, {knock, a});
         }
         const moved = Math.hypot(p.x - x, p.y - y);
-        gone += Math.max(moved, speed * this.dt * 0.5);
-        if (moved < speed * this.dt * 0.45) {
+        gone += Math.max(moved, speed * dt * 0.5);
+        if (moved < speed * dt * 0.45) {
           this.charging = false; this.vx = this.vy = 0;
           if (breaks) this.d.crush(p.x + Math.cos(a) * this.r, p.y + Math.sin(a) * this.r, this.r + 14);
           return true;  // ran into a wall
@@ -1092,7 +1093,7 @@
         this.stats[attacker].kills++;
         // One after another without a pause: a chain. Every eighth pays.
         this.ends.t = 2.6; s.dg.chain = Math.min(999, ++this.ends.n);
-        if (this.ends.n % 8 === 0) { this.coins(p, 2 + this.floor); e.emit('chuoi', p, attacker, String(this.ends.n)); }
+        if (this.ends.n % 8 === 0 && !this.rules) { this.coins(p, 2 + this.floor); e.emit('chuoi', p, attacker, String(this.ends.n)); }
       }
       if (m.leader) {
         this.loot(p, 1); e.emit('haulanh', p, i);

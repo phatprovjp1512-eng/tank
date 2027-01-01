@@ -215,7 +215,7 @@ Object.assign(Arena.prototype, {
       c.fillStyle = 'rgba(12, 10, 26, .86)'; c.fillRect(X - w / 2, Y, w, 32); c.fillStyle = '#8df2ff'; c.fillRect(X - w / 2, Y, 4, 32); c.fillRect(X + w / 2 - 4, Y, 4, 32);
       this.outlined(text, X + 10, Y + 22, '#eafcff', size); this.outlined('!', X - w / 2 + 20, Y + 23, '#8df2ff', 20); c.restore();
     }
-    if (dg.chain >= 5) {
+    if (dg.chain >= 5 && s.tale?.quest !== 'nhapmon') {   // the opening keeps no score
       if (this.chainSeen !== dg.chain) { this.chainSeen = dg.chain; this.chainPop = .18; }
       this.chainPop = Math.max(0, (this.chainPop || 0) - dt);
       const hot = dg.chain >= 20 ? '#ff6fb6' : dg.chain >= 12 ? '#ffcf40' : '#a9f0ff';

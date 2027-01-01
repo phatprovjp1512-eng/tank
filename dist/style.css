@@ -527,6 +527,9 @@ kbd{font:900 .82rem VN,Arial;background:#3a3457;display:inline-block;border-radi
 .purse .coin{width:14px;height:14px;border-radius:50%;background:#f7d76d;border:2px solid var(--ink);box-shadow:inset -2px -2px 0 #af7625,inset 1px 1px 0 #fff4b8}
 .purse .flag{width:13px;height:14px;background:linear-gradient(90deg,#b7874f 3px,transparent 3px),linear-gradient(#5fd35a,#5fd35a) 3px 0/10px 9px no-repeat;filter:drop-shadow(0 1px 0 var(--ink))}
 .purse .flags b{color:#a9f59a}
+/* The opening (childhood.js, school.js, gates.js) has no coins, no flags and no score, and no bars of life before there is a weapon in the hand. */
+[data-opening] .purse,[data-opening] .pts{display:none}
+[data-opening][data-bare] #scores{visibility:hidden}
 #scores .mate{padding:3px 8px;font-size:.86em}
 #scores .mate .vbar{height:8px}
 #scores .down{outline:3px solid #ff5a4f;opacity:1!important;filter:saturate(.35)}
