@@ -126,12 +126,12 @@
     }
     // A choice. live: the world goes on, and after `live` seconds the last answer is taken.
     *ask(who, text, options, live = 0) {
-      who = this.role(who); this.v.ask = {who, text: this.fill(text), pic: this.pic, options: options.map(o => typeof o === 'string' ? {t: this.fill(o)} : {...o, t: this.fill(o.t), s: this.fill(o.s)}), n: ++this.said, left: live || 0, all: live || 0}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
+      who = this.role(who); this.v.ask = {who, text: this.fill(text), pic: this.pic, options: options.map(o => typeof o === 'string' ? {t: this.fill(o)} : {...o, t: this.fill(o.t), s: this.fill(o.s)}), n: ++this.said, left: Math.max(0, live), all: Math.max(0, live)}; this.heard.clear(); this.since = 0; this.picked = -1; this.held = !live; this.holder = this.now;
       yield;
       for (let t = 0; this.picked < 0; t += this.dt) {
         if (this.auto && t > 0.05) this.picked = this.lean ?? Math.floor(Math.random() * options.length);
         else if (this.settled(this.dt)) this.picked = this.choice();
-        else if (live) { this.v.ask.left = Math.max(0, live - t); if (t >= live) this.picked = this.heard.size ? this.choice() : options.length - 1; }
+        else if (live > 0) { this.v.ask.left = Math.max(0, live - t); if (t >= live) this.picked = this.heard.size ? this.choice() : options.length - 1; }
         if (this.picked < 0) yield;
       }
       const k = clamp(this.picked, 0, options.length - 1);

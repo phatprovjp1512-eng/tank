@@ -620,4 +620,5 @@
     yield* h.run(); if (S.nhapmon4) yield* t.turn(3); else { t.close('Hai anh em thắp lại hết đèn trong Hầm Nhập Môn, rồi theo xe chú Tư về Quán Trọ Miệng Hầm.', h.way, true); d.finish('thang'); }
   };
   S.don = function* (t) { begin(t); yield* t.lids(0, 0.6); };
+  globalThis.School = {num, angle, aim, full, look, lam, near, auto, ut, doll, wakeUp, di, tha, chop, doi, DIU, shootAt, KID};   // gates.js goes on with the same hands
 })();

@@ -753,6 +753,7 @@ const overlay = (A, s, t) => {
     const z = A.fit(34), y1 = top + 44 + z * .5; A.outlined('Cửa I đã qua', W / 2, y1, '#ffffff', z); A.outlined('Hầm Nhập Môn. Chín gian đã sáng.', W / 2, y1 + z * .5 + 14, '#ffe9b0', A.fit(17)); if (u > 1.5) { const g = Math.min(1, (u - 1.5) / .3), n = 86400 - Math.max(0, Math.floor((u - 2.2) * 60)), z2 = A.fit(26); c.globalAlpha = a * g; ['Nam', 'Út'].forEach((w, i) => { const x = W / 2 + (i ? 1 : -1) * Math.min(130, W * .2), y = y1 + z * .5 + 58; A.outlined(w, x, y - 12, '#c9c2da', A.fit(14)); A.outlined(clock(Math.min(86400, n)), x, y + z2 * .7, '#ffd878', z2); }); } }
   c.restore();
 };
+globalThis.SchoolArt = {chopIt, slab, lump, line, rod, sheet3, who5, glow3, oval3, forearm, cuff, stone3, wood3, lampMark, clock, marks, script, wide, tuft, leaf, tickets, brassBell, ringing, since, plate, planks, STONE, ARCH, AMBER, BRASS};   // gates-art.js paints with the same brushes
 
 // ==== What moves, what shines, what is heard =================================================================
 const DEEP = new Set(['nhatro', 'nhapmon']), mine = (A, s) => DEEP.has(s?.tale?.x?.id) ? ExploreArt.own(A, s) : null;

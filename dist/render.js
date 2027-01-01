@@ -1785,7 +1785,7 @@ class Arena {
           ringsHeld:p.tankId==='chakram'?(p.ammo??2):2, ringThrow:p.tankId==='chakram'&&p.swing>0?1-p.swing/.24:0,
           lastRing:p.lastRings===1, casting:p.tankId==='chakram'&&p.fan>0,
           castProgress:p.tankId==='chakram'&&p.fan>0?Math.max(0,Math.min(0.999,1-p.fan/.28)):0,
-          bare:!!window.Explore?.bare(this.s?.tale)||this.s?.tale?.tay===p.tankId, reach:grip?.pose||'', reachLeft:!!grip?.l,
+          bare:!!window.Explore?.bare(this.s?.tale)||(this.s?.tale?.tay||'').includes(p.tankId), reach:grip?.pose||'', reachLeft:!!grip?.l,
           scale:1, footX:ox+(grip?.x||0), footY:16-lift+oy+(grip?.y||0)
         };
         window.HeroArt.drawHeroSprite(c, skinKey, heroOpts);

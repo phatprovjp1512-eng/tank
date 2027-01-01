@@ -74,7 +74,11 @@ function person(c, f, t) {
   if (f.sheet === 'h' && act === 'quy') return kneelingHero(c, f, t);
   if (f.sheet === 'h' && (act === 'roi' || act === 'roinam')) return droppingHero(c, f, t);
   if (act === 'nam' && (f.sheet || 'f') === 'f') { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 22, -3); c.rotate(w * Math.PI / 2); person(c, {...f, act: 'ngu', a: Math.PI / 2, look: ''}, 0); c.restore(); return 24; }   // flat on their back
-  if (f.sheet === 'h') { shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade); return 46 * (f.scale || 1); }
+  if (f.sheet === 'h') {
+    shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade, f.khong ? {bare: true} : undefined);   // khong: what they carry is somewhere else just now
+    if (f.giu) { c.save(); if (Math.cos(f.a || 0) < -.05) c.scale(-1, 1); c.scale(f.scale || 1, f.scale || 1); for (const k of f.giu.split(' ')) TrekArt.HELD[k]?.(boxAt(c, 0, 0), t, f, act, c); c.restore(); }
+    return 46 * (f.scale || 1);
+  }
   let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
   if (f.sheet === 'q' || f.sheet === 'm' || f.kind === 'noc') {
     const art = sheetOf(f.kind); if (!art) return 0;

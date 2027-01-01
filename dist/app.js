@@ -513,6 +513,11 @@ function sound(type){
     case 'roituong':tone(70,30,.9,.2,0,'sine');hiss(900,110,.9,.2);[.1,.24,.42,.6].forEach(d=>hiss(1700,400,.1,.09,d));break;
     case 'vaotuong':tone(90,34,.5,.17,0,'sine');hiss(600,120,.6,.13);tone(180,120,.1,.08,.42,'square');break;
     case 'dongcuada':tone(150,34,.4,.24,0,'sine');tone(300,80,.1,.1,0,'square');hiss(1300,140,.34,.2);break;
+    case 'mocua':tone(240,150,.05,.06,0,'square');hiss(300,620,.5,.05,.05);tone(130,96,.42,.035,.08,'sawtooth');hiss(900,240,.1,.07,.56);break;   // an old wooden door on its hinges
+    case 'batden':tone(1900,1200,.025,.05,0,'square');hiss(2600,900,.04,.05);tone(523,523,.5,.03,.07,'triangle');tone(784,784,.7,.03,.15,'triangle');break;   // one pane of the lantern
+    case 'gobang':tone(160,64,.16,.2,0,'sine');tone(430,210,.05,.08,0,'triangle');hiss(900,260,.09,.09);tone(150,70,.36,.045,.17,'sine');tone(140,66,.3,.02,.36,'sine');break;   // the stock of a gun on stone, and the stone after it
+    case 'tualai':tone(300,900,.44,.05,0,'sawtooth');hiss(400,2600,.46,.07);tone(1200,1700,.06,.03,.42,'triangle');break;   // what was seen runs back
+    case 'gomot_bua':tone(1320,1290,.5,.07,0,'triangle');tone(2210,2180,.3,.03,0,'sine');tone(190,80,.12,.18,0,'sine');hiss(1900,500,.05,.1);break;   // a small hammer on bronze
     case 'mocuada':hiss(260,1700,.7,.16);tone(88,130,.7,.07,0,'sawtooth');break;
     case 'dadong':tone(58,46,1.1,.12,0,'sawtooth');hiss(240,520,1,.12);[.1,.34,.55,.8].forEach(d=>hiss(1700,400,.08,.09,d));break;
     case 'quyda':tone(82,26,.8,.24,0,'sine');hiss(1100,100,.9,.2);[.12,.3,.5].forEach(d=>tone(160,60,.12,.08,d,'square'));tone(74,60,1.4,.05,.5,'triangle');break;
@@ -2031,6 +2036,8 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();unlock();teller().over=true;   // held: past what one has seen before (childhood.js)
   }else if(e.code==='KeyJ'&&state?.tale){
     if(!e.repeat){e.preventDefault();openBook()}
+  }else if(e.code==='KeyR'&&state?.tale?.xoay&&teller()){
+    e.preventDefault();unlock();teller().held2=true;   // held: a card or a ticket turns over in the hand (gates.js: XOAY)
   }else if(telling()&&taleKey(e)){
     e.preventDefault();
   }else if(teller()&&(e.code==='KeyE'||e.code==='KeyF')){
@@ -2050,6 +2057,7 @@ window.addEventListener('keyup',e=>{
   keys.delete(e.code);
   if((e.code==='KeyE'||e.code==='KeyF')&&teller())teller().held1=false;   // what is only done while the key is down (tale.js: giu)
   if(e.code==='KeyX'&&teller())teller().over=false;
+  if(e.code==='KeyR'&&teller())teller().held2=false;
   if(e.code==='KeyQ'&&skillHold?.key){
     if(playing&&!paused&&!modal.open){skillTap=true;skillCastKey=true}
     skillHold=null;
@@ -2058,7 +2066,10 @@ window.addEventListener('keyup',e=>{
 // Right click while aiming the Q skill calls it off.
 window.addEventListener('pointerdown',e=>{
   if(e.button===2&&skillHold?.key){e.preventDefault();skillHold=null;sound('click')}
+  if(state?.tale?.xoay&&teller()&&(e.button===2||e.target===canvas)){teller().held2=true;turning=e.pointerId}
 },true);
+// What is turned over in the hand goes back when the button, or the finger on the picture, is let go.
+let turning;for(const k of ['pointerup','pointercancel'])window.addEventListener(k,e=>{if(turning===e.pointerId){turning=undefined;if(teller())teller().held2=false}},true);
 window.addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{
   release();
