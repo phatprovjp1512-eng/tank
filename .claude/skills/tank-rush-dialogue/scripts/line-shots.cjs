@@ -31,6 +31,7 @@ const WAYS = id => id === 'dao' ? [
   const boot = async (id, w) => {
     const ctx = await browser.newContext(view), p = await ctx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => bad.push(id + ': ' + e.message));
     await p.addInitScript(([q, ways, saga, seed, vai, hall]) => {
+      { const C = CanvasRenderingContext2D.prototype, fill = C.fillText, seen = new Set(); C.fillText = function (q, ...a) { q = String(q); if (/undefined|NaN|\[object/.test(q) && !seen.has(q)) { seen.add(q); setTimeout(() => { throw new Error('words on the picture: ' + q); }); } return fill.call(this, q, ...a); }; }   // a word nobody filled in
       let t = 4242 + seed * 977; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
       const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); localStorage.setItem('rush-san', JSON.stringify({quest: hall ? '' : q, hunts: {}, guild: {day, mo: hall ? 'xong' : 'bo', don: hall ? 'cho' : '', vai, read: true, done: [], shards: [], ways, all: false, saga}}));
     }, [id === 'quan' ? '' : id, id === 'mo' ? {nhapmon: 'muoi', ...w.ways} : w.ways || {}, w.part === undefined ? {} : {[id]: {part: w.part, bag: w.bag || {}}}, (w.seed || 1) + more * 31, w.vai || '', false]);

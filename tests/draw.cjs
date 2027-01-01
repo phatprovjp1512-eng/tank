@@ -19,7 +19,9 @@ async function open(browser, name, seed, how) {
   const page = await browser.newPage({viewport: {width: 1040, height: 752}});
   page.setDefaultTimeout(20000);
   page.on('pageerror', e => { if (!/on purpose/.test(e.message)) bad(name + ', on the page: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ').slice(0, 300)); });
-  await page.addInitScript(seed => { let t = seed * 7919; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }, seed);
+  await page.addInitScript(seed => { let t = seed * 7919; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
+    { const C = CanvasRenderingContext2D.prototype, fill = C.fillText, seen = new Set(); C.fillText = function (q, ...a) { q = String(q); if (/undefined|NaN|\[object/.test(q) && !seen.has(q)) { seen.add(q); setTimeout(() => { throw new Error('words on the picture: ' + q); }); } return fill.call(this, q, ...a); }; }   // a word nobody filled in
+  }, seed);
   const job = {explore: 'ham', dao: 'dao', tau: 'tau'}[how]; if (job) await require('./guild.cjs').hold(page, job);
   await page.goto('file://' + path.join(root, 'releases/Tank-Rush.html'));
   await page.waitForFunction(() => window.Engine && window.Dungeon);
