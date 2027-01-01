@@ -1,11 +1,27 @@
 # Câu do chính chủ dự án viết tay. lines.mjs --check bỏ qua đúng những câu này, dù có dấu hiệu nào ở mục 3 của SKILL.md.
 # Mỗi dòng một câu, giống từng chữ với câu trong dist/. Chỉ thêm câu có trong bản chủ dự án gửi; câu tự viết thì sửa câu đó, đừng ghi vào đây.
-# Kịch bản mở đầu (Hầm Nhập Môn, Quán Trọ), bản chỉnh sửa ngày 31/12/2026.
+# Kịch bản mở đầu (Hầm Nhập Môn), bản ngày 01/01/2027.
 Có ai trên đó không? Vợ tôi xỉu rồi. Làm ơn…
-Đằng này nè anh.
-Ủa, cái hình ba hay khắc nè. Anh coi.
-Anh coi lớp sơn nè. Cái quầy nhà mình cũng đỏ vầy.
 Anh coi chữ “tối” nè. Má cũng gạch một đường tới tận chữ i.
-Em đây, ngay sau anh nè.
-Út nè. Cái đêm ba má không về… anh có nghe tiếng gõ.
-Trái bong bóng này, hồi đó ổng ngồi khắc ngay bàn bếp của bà nè.
+Suỵt. Để coi bữa nay ba nói gì.
+Chủ nhà ơi, còn chỗ ngủ hông?
+Má, gỡ ra coi mặt con được hông?
+Út ơi, vô ăn cơm! Hai, rửa tay cho em giùm má nghen.
+Để chú phóng hình ba má bự lên. Người ta nhìn mới nhận ra.
+Bảy giờ tối nay, em mượn điện thoại ngoại nghen. Anh gọi về.
+Ủa, anh nói mai anh mua mà.
+Hồi đó ba khắc hư một trái. Em nhớ hông?
+Suỵt.
+Má đây, Ngân ơi. Ngó qua đây nè con.
+Út nè. Cái đêm ba má không về… anh có nghe gõ cửa.
+Xe chú chạy ngang chợ Cầu Dừa hông? Cho vợ chồng tui xuống đó.
+Kịp hông con?
+Ủa… anh Phước với chị Hạnh. Hai đứa kiếm được tấm này ở đâu?
+Anh Tư, cho em coi chuyến đò bữa hai mươi tám.
+Ngay chỗ con ngồi. Tay cô băng tới đây nè.
+Em ngồi đây nghen.
+Má vẽ cái miệng đó hai lần lận. Lần đầu em chê ít răng quá.
+Ủa, trên thẻ có hình nhà con mà chú?
+Còn thấy hông?
+Ủa, sao anh ghi có mình anh vậy?
+Còn lướt được. Em theo anh nghen.

@@ -5,7 +5,7 @@
 //   --bare: only the place itself, twice as large, without panels, words and names: a picture for the novel
 //   ~2  whoever walks the rounds comes in, 2 s ago, and the leader hides if there is a place;  ~-0.4  he is still on his way, his lamp under the door
 const path = require('path'), fs = require('fs'), {chromium} = require('playwright'), S = path.join(__dirname, '../../../../releases/Tank-Rush.html');
-const args = process.argv.slice(2), phone = args.includes('--phone'), tall = args.includes('--tall'), bare = args.includes('--bare'), [out, house, ...list] = args.filter(a => !a.startsWith('--')), PART = +(process.env.PART ?? {khachsan: 4, dao6: 5, sang: 6, xesuong: 0, yvien: 1, ben: 2, nhatro: 0, nhapmon: 1}[house] ?? 4), open1 = ['nhatro', 'nhapmon'].includes(house) ? 'nhapmon' : ['xesuong', 'yvien', 'ben'].includes(house) ? 'mo' : '',   // the stories of the two: the opening has a button on the front page, the dark one a card on the desk
+const args = process.argv.slice(2), phone = args.includes('--phone'), tall = args.includes('--tall'), bare = args.includes('--bare'), [out, house, ...list] = args.filter(a => !a.startsWith('--')), PART = +(process.env.PART ?? {khachsan: 4, dao6: 5, sang: 6, xesuong: 0, yvien: 1, ben: 2, tuoitho: 0, nhatro: 1, nhapmon: 2, quandem: 3}[house] ?? 4), open1 = ['tuoitho', 'nhatro', 'nhapmon', 'quandem'].includes(house) ? 'nhapmon' : ['xesuong', 'yvien', 'ben'].includes(house) ? 'mo' : '',   // the stories of the two: the opening has a button on the front page, the dark one a card on the desk
    tag = phone ? '-phone' : tall ? '-tall' : '';
 fs.mkdirSync(out, {recursive: true});
 (async () => {

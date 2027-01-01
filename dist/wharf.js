@@ -164,7 +164,6 @@
     yield* talk(t, [['man', 'Có mực rồi, để cô ghi tên hai đứa vào việc này.']]);
     d.e.emit('giay', f, -1); yield* t.wait(0.7); yield* t.look('somo', 'man', 'Xong rồi. Trang bên phải là của hai đứa, trang bên trái là của mười hai năm trước.'); t.emote('giat', undefined, 1.5); yield* talk(t, [['ut', 'Anh Hai nhìn trang bên trái đi! Đây là chữ của má, giống y dòng thứ năm trên bảng nội quy!'], ['anh', '“Cầu Số 9. Có đứa nhỏ kêu. Hai người đi.”']]); t.emote('im', undefined, 1.4); yield* t.wait(1);
     yield* talk(t, [['man', 'Hai người đó là ba má của hai đứa sao? Hồi đó cô chưa giữ sổ, chỉ biết họ là thợ săn của Hội.'], ['anh', 'Mộ ở quê chỉ chôn hai bộ đồ thôi. Người ta vớt được chiếc xe mà không thấy ba má đâu.'], ['man', 'Việc nào làm xong thì có dấu. Ô của họ vẫn còn trống, vậy là việc đó chưa xong.'], ['ut', 'Có lẽ ba má vẫn còn đang đi đâu đó trong sương.']]);
-    if (t.past('nhapmon')) yield* talk(t, [['ut', 'Vậy hai người giữ đèn Bà Hai kể đúng là ba má mình. Họ bỏ đũa đi là vì tiếng kêu này.'], ['anh', 'Ừ. Đi ngang nhà còn ghé gõ cửa một tiếng.']]);   // the lamp keepers (school.js)
     t.find('cau9'); yield* t.wait(0.8);
     yield* talk(t, [['anh', 'Út, mình ở lại Hội đi. Việc của ba má thì để hai anh em mình làm cho xong.'], ['ut', 'Dạ. Vậy mai mình xin cô Mận coi lại cuốn sổ cũ.']]); yield* t.wait(0.9);
     // The law of the wharf again: the fog is gone. She takes the two along, and in the hall they are handed over (app.js: welcome).

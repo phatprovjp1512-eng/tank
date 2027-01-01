@@ -224,10 +224,9 @@ Object.assign(Arena.prototype, {
     if (party) this.inn.cheer -= dt;
     const ROOM = {bepnau: 'bep', quay: 'bep', sach: 'bep', loren: 'tho', de: 'tho', giavk: 'tho', chuong: 'thu', rao: 'thu'};
     for (let [name, x, y, , , o = {}] of C.THINGS) {
-      if (name === 'ghe' && x === 82 && s.tale?.ban?.ghe) [x, y] = s.tale.ban.ghe;   // pulled up to the table
       if (o.flat || o.decor && !j.decor.includes(o.decor) || !inView(x, y - 40, 190)) continue;
       if (name === 'cumrua') list.push([y - 1, () => this.campKeeper(x, y, t)]);
-      const cold = ROOM[name] && !home(ROOM[name]) && !(ROOM[name] === 'bep' && (s.tale?.ban || j.guild?.nhat));   // Bà Hai keeps the stove going herself since the two came in
+      const cold = ROOM[name] && !home(ROOM[name]) && !(ROOM[name] === 'bep' && j.guild?.mo === 'xong');   // Bà Hai keeps the stove going herself since the two came in
       if (name === 'be') { list.push([y, () => this.campTrophy(o.boss, x, y, t)]); continue; }
       list.push([o.hung ? -1 : name === 'cua' ? 172 : y, () => {
         if (!o.hung && name !== 'cua' && name !== 'banle' && name !== 'cot' && name !== 'dautruong') { c.fillStyle = 'rgba(10, 6, 20, .34)'; const a = thing(name); if (a) c.fillRect(Math.round(x - a.ax + 4), Math.round(y - 5), a.el.width - 4, 9); }
@@ -240,7 +239,6 @@ Object.assign(Arena.prototype, {
         if (name === 'loren' && !cold) this.campFlame(x - 5, y - 12, 42, 26, t, 7);
         if (name === 'cua') { const R = Quests.RANKS[Quests.get(j.quest)?.rank], have = 1 + (this.inn.crew || []).filter(q => q.there && !q.back).length; this.campPortal(x, y - 74, t, !!R, R?.gate, R ? Math.min(1, have / R.need) : 1); if (R && !pick && spot?.id !== 'cua') this.campCount(x, y - 36, have, R, t); }
         if (name === 'banle') { this.campDesk(x, y, t); }
-        if (name === 'ban' && s.tale?.ban) this.campMeal(x, y, s.tale.ban, t);
         if (name === 'ke') this.campShelf(x, y, t);
         if (name === 'bang') this.campPosters(x, y);
         if (name === 'viec') this.campJobs(x, y);
@@ -249,8 +247,6 @@ Object.assign(Arena.prototype, {
     }
     // Somebody new comes in (wharf.js: S.don): everybody stops and looks. Whoever comes along with them has no corner here yet.
     const stare = !!s.tale, also = id => stare && (s.tale.folk.some(f => f.kind === id) || s.players[me].tankId === id);
-    if (s.tale?.khien) { const [x, y] = s.tale.khien; list.push([y + 1, () => this.campShield(x, y)]); }
-    if (j.guild?.nhat === 'so' && inView(...C.CHUTU, 90)) list.push([C.CHUTU[1] + 12, () => this.trekFolk({kind: 'chutu', x: C.CHUTU[0], y: C.CHUTU[1], a: 0, act: 'lam', t: 0, sheet: 'f'}, t, s.players[me])]);
     for (const f of s.tale?.folk || []) if (!f.hide) list.push([f.y + 12, () => this.trekFolk(f, t, s.players[me])]);
     // The people.
     for (const id of ['chu', 'bep', 'tho', 'thu', 'khach']) {
@@ -499,7 +495,7 @@ Object.assign(Arena.prototype, {
     d.globalCompositeOperation = 'destination-out';
     const {x: fx, y: fy} = C.FIRE, T = C.TROPHIES, Y = C.YARD, at = (name, dy, r, a) => [...footOf(name, 0, dy), r, a];
     const lamps = [[fx, fy - 10, 370, 1], [C.DOOR - 140, 182, 180, .8], [C.DOOR + 140, 182, 180, .8], at('bang', -50, 130, .5), at('viec', -50, 120, .5), at('cumrua', -60, 190, .85), at('dautruong', -60, 160, .7), at('sankhau', -46, 150, .8), at('banmay', -40, 130, .6), [Y.x + Y.w / 2, Y.y + 40, 210, .55], [T.x + T.w / 2, T.y + 90, 190, .6]];
-    if (home('bep') || s.tale?.ban || j.guild?.nhat) lamps.push(at('bepnau', -10, 280, .95), at('ban', -30, 170, .6));
+    if (home('bep') || j.guild?.mo === 'xong') lamps.push(at('bepnau', -10, 280, .95), at('ban', -30, 170, .6));
     if (home('tho')) lamps.push(at('loren', -16, 270, .95), at('giavk', 40, 160, .5));
     if (home('thu')) lamps.push([C.PEN.x0 + 90, C.PEN.y0 + 40, 210, .8]);
     if (j.decor.includes('den')) for (const [x, y] of LANTERNS) lamps.push([x, y, 130, .55]);
@@ -535,7 +531,7 @@ Object.assign(Arena.prototype, {
     if (this.inn.pick) { this.campNames(at, t); c.restore(); return; }
     // The list of jobs: when you come in and at the way down. After that the hall is there to be seen.
     this.goalsAt = clamp((this.goalsAt ?? 1) + (this.campOut < 9 && spot?.id !== 'viec' || spot?.id === 'cua' ? dt : -dt) * 4, 0, 1);
-    if (!this.pad && this.goalsAt > .04 && (!s.tale || s.tale.nhat)) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
+    if (!this.pad && this.goalsAt > .04 && !s.tale) { c.save(); c.globalAlpha = this.goalsAt; this.campGoals(j); c.restore(); }
     if (spot) {
       // Things have their name above them, people below your own feet: a face is never covered.
       const hero = spot.id === 'ban' ? spot.hero : '', p = s.players[me], person = hero || C.FOLK[spot.id] || s.tale, [x, y] = person ? at(p.x, p.y + 30) : at(spot.x, spot.y - ({cua: 150, bang: 150, viec: 118, rua: 118, dau: 116, be: 120}[spot.id] || 82)), name = hero ? Journey.heroName?.(hero) || hero : spot.name;
@@ -603,18 +599,6 @@ Object.assign(Arena.prototype, {
     b(INK, -57, -64, 14, 20); b('#ffb84a', -55, -60, 10, 13); b('#fff2c0', -53, -58, 5, 8); b(INK, -53, -68, 6, 5); if (!this.reduced && Math.sin(t * 11) > .4) b('#ffffff', -52, -56, 3, 4);
     for (let k = 0; k < Math.min(3, G.shards?.length || 0); k++) { b(INK, -40 + k * 3, -47 + k, 9, 8); b('#b07cff', -39 + k * 3, -46 + k, 7, 6); b('#ead6ff', -39 + k * 3, -46 + k, 7, 1); }
   },
-  // The table the two of the opening are fed at (school.js: S.don): two bowls of soup, the chilli that goes over to him, both guns for their numbers.
-  campMeal(x, y, m, t) {
-    const c = this.ctx, top = y - 43, P = (X, Y) => (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(X + a), Math.round(Y + d), w, h); };
-    if (m.sung) for (const [k, tone, lit, dark] of [[0, '#c8443c', '#f08a70', '#7c2430'], [1, '#4f9a4a', '#8ed07a', '#2c5c3c']]) {
-      if (k >= m.sung) continue; const b = P(x - (k ? 4 : 40), top + 5); b('rgba(20, 8, 20, .35)', 0, 8, 28, 2); b(INK, -1, -2, 31, 9); b(INK, 0, 5, 13, 12); b('#39414f', 1, 0, 27, 5); b('#8794a8', 1, 0, 27, 2); b('#c9d4e4', 3, 0, 9, 1); b(tone, 2, 5, 9, 10); b(lit, 2, 5, 2, 9); b(dark, 10, 6, 1, 9); b(tone, 13, 0, 8, 4); b(lit, 13, 0, 8, 1);
-      if (!k) { b('#fff0d8', 5, 7, 4, 4); b('#fff0d8', 6, 6, 2, 6); b('#e8b8a0', 7, 12, 1, 2); }   // the balloon he has carved
-    }
-    for (const X of m.canh) { const b = P(X, top + 1); b('rgba(20, 8, 20, .35)', -9, 5, 21, 2); b(INK, -10, -6, 20, 6); b(INK, -8, 0, 16, 4); b(INK, -5, 4, 10, 2); b('#f0c878', -8, -5, 16, 3); b('#fff0b0', -7, -5, 5, 1); b('#6fae54', 0, -5, 3, 1); b('#d8583c', 4, -4, 2, 1); b('#fffaf0', -9, -3, 18, 1); b('#dfe6f6', -8, -2, 16, 2); b('#4a7ab8', -7, 0, 14, 1); b('#b9c6e0', -7, 1, 14, 2); b('#8f9cba', -4, 4, 8, 1); if (!this.reduced) for (let k = 0; k < 3; k++) { const u = (t * .45 + k / 3 + X * .01) % 1; b(`rgba(255, 255, 255, ${Math.sin(u * Math.PI) * .5})`, -5 + k * 4 + Math.round(Math.sin(u * 5 + k) * 2), -9 - Math.round(u * 14), 2, 4); } }
-    if (m.ot) { const b = P(m.ot, top + 1); b(INK, -6, -4, 12, 5); b(INK, -4, 1, 8, 3); b('#e8e0d0', -5, -3, 10, 2); b('#d8342c', -4, -3, 8, 1); b('#ff7a4a', -2, -3, 2, 1); b('#b9b0a0', -4, -1, 8, 3); }
-  },
-  // The shield of the knight, stood against the counter of the kitchen.
-  campShield(x, y) { const c = this.ctx, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); }; c.save(); c.translate(x, y); c.rotate(-.07); c.translate(-x, -y); b(INK, -15, -46, 30, 34); b(INK, -12, -12, 24, 6); b(INK, -7, -6, 14, 5); b('#c8d2e2', -13, -44, 26, 31); b('#c8d2e2', -10, -13, 20, 5); b('#c8d2e2', -5, -8, 10, 5); b('#f4f8ff', -13, -44, 26, 2); b('#f4f8ff', -13, -44, 3, 30); b('#8794ae', 10, -42, 3, 29); b('#8794ae', 6, -13, 4, 5); b('#e0a93a', -3, -42, 6, 36); b('#e0a93a', -11, -32, 22, 6); b('#ffe08a', -3, -42, 2, 36); b('#ffe08a', -11, -32, 22, 2); b('#a8742a', 2, -26, 1, 20); c.restore(); },
   // One small thing of every trip you have finished.
   campShelf(x, y, t) {
     const c = this.ctx, ways = this.inn.j.guild?.ways || {}, b = (color, a, d, w, h) => { c.fillStyle = color; c.fillRect(Math.round(x + a), Math.round(y + d), w, h); };

@@ -1031,7 +1031,7 @@ function guildOf(kept={}){
   const ways={},count={};
   for(const q of [...Quests.LIST,...Quests.PAIR]){if(g.ways&&typeof g.ways[q.id]==='string')ways[q.id]=g.ways[q.id].slice(0,12);if(g.count&&g.count[q.id]>0)count[q.id]=Math.min(9999,Math.floor(g.count[q.id]))}
   return {day,read:g.day===day&&!!g.read,done:g.day===day?ids(g.done):[],shards:ids(g.shards).filter(id=>Quests.SHARDS[id]).slice(0,3),ways,count,all:!!g.all,saga:sagasOf(g.saga),
-    don:g.don==='cho'?'cho':'',nhat:['go','so'].includes(g.nhat)?g.nhat:'',mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself; don: out of the opening and not yet welcomed in the hall
+    don:g.don==='cho'?'cho':'',mo:['bo','xong'].includes(g.mo)?g.mo:'',vai:Quests.OPENING.pair.includes(g.vai)?g.vai:'',ten:heroName(g.ten)};   // mo: the opening was put off or seen to its end; vai: the brother or the sister; ten: the name one has given oneself; don: out of the opening and not yet welcomed in the hall
 }
 function heroName(v){return typeof v==='string'?v.normalize('NFC').replace(/[<>&"'\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,14):''}
 // How far somebody is in a story of several chapters, and what they remember (saga.js).
@@ -1356,8 +1356,6 @@ function useSpot(spot=innSpot){
   switch(spot.id){
     case 'cua':openDungeon();break;
     case 'bang':if(news('man'))talkTo('man');else openQuests();break;
-    case 'hien':journey.guild.nhat='so';huntSave();sound('mocua');talkTo('chutu',Camp.CHUTU);break;   // whoever knocked: the ledger comes in out of the rain
-    case 'chutu':talkTo('chutu',Camp.CHUTU);break;
     case 'be':innBoard('Trùm Đã Gặp',CampUI.bosses);break;
     case 'viec':innBoard('Việc Đang Treo',CampUI.jobs);break;
     case 'chu':case 'khach':talkTo(spot.id);break;
@@ -1383,8 +1381,7 @@ function useSpot(spot=innSpot){
 function innStep(now){
   crewStep(now);
   const v=state.tale,p=state.players[0];
-  if(v?.nhat&&!journey.guild.nhat){journey.guild.nhat='go';journey.guild.don='';huntSave();sound('viecmoi');notice('Nhật ký: '+Quests.diary(journey.guild).join(' · '))}   // control is back: written down at once, whatever happens next
-  if(v&&!engine.tale.main&&!v.held){engine.tale=null;delete state.tale;journey.guild.don='';huntSave();if(!v.nhat)greet()}   // the newcomers have been welcomed: an inn like any other
+  if(v&&!engine.tale.main&&!v.held){engine.tale=null;delete state.tale;journey.guild.don='';huntSave();greet()}   // the newcomers have been welcomed: an inn like any other
   const list=state.tale?state.tale.held?[]:state.tale.spots:Camp.spots(journey,arena.inn.hero,crew);
   innSpot=p.alive&&!innPick?Camp.near(list,p.x,p.y):null;
   if(innTalk&&now>innTalk.until)innTalk=null;

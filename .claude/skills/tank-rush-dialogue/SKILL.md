@@ -119,7 +119,16 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Chữ Trên Vách (`vach` nét đứng, người chồng; `vachma` nét nghiêng, người vợ; trên thẻ là `the`, trên cột đèn là `cot`, `cotma`) | tụi tôi | Hai người giữ đèn viết cho người tới sau. Dòng trên là lời dặn dùng được ngay; dòng dưới là chuyện của họ, kể đúng một việc đã làm | Dặn dò triết lý, kể khổ, nói thẳng mình là ai |
 | Chú Vinh (`vinh`; lúc chưa thấy mặt là `tiengdat`, `tienggo`) | chú – con, hai đứa; với vợ: anh – em; gọi vợ là "bả" | Bán hàng ở chợ đêm. Kể đúng việc theo thứ tự, tay lúc nào cũng làm gì đó cho vợ con | Than thân, cảm ơn dài dòng |
 | Cô Hiền (`hien`) | cô – con; với chồng: em – anh; với Ngân: má | Mở mắt ra là hỏi con | Tự trách bằng câu to tát |
-| Tiếng Ngân (`bengan`) | con – ba má | Chỉ có giọng, đúng một câu: "Ba má về chưa?" | Nói ngọng, nói thêm câu thứ hai |
+| Ngân (`bengan`) | con – ba má | Con của Vinh với Hiền, ở nhà đợi. Nói đúng thứ con bé đang cần | Nói ngọng |
+| Nam lúc nhỏ (`namnho`, `namlon`) | con – ba má, ngoại; anh – em | Mười hai tuổi thì trả lời liền, hay giấu chuyện đáng lo. Lớn lên thì hứa ít, làm trước nói sau | Nói như người lớn triết lý |
+| Út lúc nhỏ (`utnho` năm tuổi, `utlop`, `utmuoimot` mười một) | con – ba má, ngoại; em – anh, Hai | Đòi thẳng, hỏi thẳng, nhớ dai chuyện nhỏ | Nói ngọng |
+| Ba, tên Phước (`bap`) | ba – con, Hai, Út; với vợ: em; với khách: chú | Nói bằng việc của tay: cúi thấp xuống, để đây mai ba làm. Giỡn một câu rồi quay lại làm tiếp | Dạy đời |
+| Má, tên Hạnh (`mah`) | má – con, Hai, Út; với người mắc kẹt: cô – em, con | Lo cái trước mắt: rửa tay, ăn cơm, băng vết trầy. Không hứa suông | Khóc, từ biệt |
+| Ngoại (`ngoai`) | ngoại – con; với Phước, Hạnh: má – con | Hỏi thẳng câu khó, rồi lo cho ăn. Một câu một chuyện | Trách dài |
+| Chú Thợ Ảnh (`thoanh`) | chú – con | Nghề ảnh: phóng bự, nhìn cho ra người | |
+| Mận mười chín tuổi (`mantre`) | em – anh, chị, cô | Sợ mà vẫn hỏi cho rõ. Lớn lên thành người giữ sổ | Nói giọng cô tiếp tân |
+| Người giữ đèn (`giuden`) | theo lời người đó | Chỉ nghe tiếng, chưa biết là ai | Xưng tên |
+| Thẻ của Hội (`thehoi`), Sổ chuyến (`sochuyen`), bảng cửa (`bangcua`) | không xưng | Đúng chữ ghi: tên, giờ, số người, kết quả. Không giải thích | Nhận xét, an ủi |
 | Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
 | Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
 | Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |
@@ -181,7 +190,7 @@ Cả chuyến đọc như kịch bản, đúng thứ tự người chơi thấy.
 
 ```bash
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> dao:1 xe quan
-NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> nhapmon mo   # phần mở đầu (nhapmon:3 là lần đầu vào Hội), rồi Chuyến Xe Không Điểm Đến, cả hai vai
+NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục> nhapmon mo   # phần mở đầu (nhapmon:0 … nhapmon:3 là từng phần), rồi Chuyến Xe Không Điểm Đến, cả hai vai
 NODE_PATH=$(npm root -g) node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <thư mục 2> dao:5 --seed=3 --known=<thư mục>   # đi đường khác, chỉ chụp câu thư mục kia chưa có
 ```
 

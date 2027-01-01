@@ -1,6 +1,6 @@
 // "Hầm Nhập Môn": how the two of them fight in the opening, and nowhere else (school.js). The numbers are the owner's own (prototypes/hoi-tho-san/truyen/
 // ham-nhap-mon.md): Nam is played, Út is a companion with a mind of her own. Nothing here changes the heroes of the main game: every number hangs on the
-// two players of this one trip (p.gun, p.roll, p.mend) or on this one place (d.rules, d.judge, d.mate).
+// two players of this one trip (p.gun, p.roll, p.mend) or on this one place (d.rules, d.weigh, d.mate).
 //
 //   gun     five shots, 0.3 s apart; red loads in 0.8 s and shows two cells of the way back off steel, green in 1.2 s and five
 //   roll    Lướt: three cells in 0.2 s, ready again 3 s after the key; passes arrows, blows and warnings, no wall
@@ -93,13 +93,13 @@
     t.v.qua = low; d.shotWalls = low.length ? thua(s.walls, low) : null; d.rules = RULES; s.dg.beat = BEAT; t.v.thep = steel; d.mate = M; t.duo = {mate: M, steel, onHurt: null, onBeast: null}; if (t.bag.motminh && M) M.off = true;
     d.soaks = b => !b.foe && (b.owner === M?.i || !onSteel(steel, b)) && (d.e.emit('ghim', b, b.owner), true);
     // What a blow takes: the sum is always the owner's, whatever the floor or the party.
-    d.judge = (p, i, by, amount, o) => {
+    d.weigh = (p, i, by, amount, o) => {
       if (i < d.first) { if (M && p === M.p) { if (!o.dot) M.hit(); return false; } if (h.safe) return false; t.duo.onHurt?.(p, amount); return amount; }
       const m = d.mobs.find(q => q.slot === i); if (!m) return false; const mate = by === M?.i; if (by >= 0 && by < d.first) { if (mate && (m.def.toy || m.def.big || m.guarded)) return false; const own = t.duo.onBeast?.(m, by, o); if (own !== undefined) return own; if (m.up || m.guarded) return false; if (!mate && M) M.last = m; m.met = true; return UNIT * (mate ? 0.4 : 1); }
       return m.guarded && by >= 0 ? false : amount;
     };
     // A red barrel: a ring for 0.6 s, then it goes; a pillar between keeps one safe.
-    d.fuse = k => {
+    d.slowFuse = k => {
       if (lit.has(k)) return true; const q = d.plan.props[k], F = RULES.fuse, mid = {x: q.x + q.w / 2, y: q.y + q.h / 2}; lit.add(k); d.mark({k: 'circle', x: mid.x, y: mid.y, r: F.r, d: F.t}); d.e.emit('ngoino', mid, -1);
       const seen = o => !(d.plan.solid || []).some(([x, y, w, hh]) => crosses(mid, o, x, y, w, hh)); d.later.push({t: F.t, run: () => { lit.delete(k); if (s.dg.gone[k] === '1') return; d.smash(k, -1, true); d.e.emit('boom', mid, -1, 'thung'); d.heroes.forEach((p, i) => { if (p.alive && !p.away && gap(p, mid) < F.r + 6 && !(p.skillTime > 0) && seen(p)) d.e.damage(i, -1, F.hero); }); for (const m of [...d.mobs]) if (!m.def.toy && gap(m.p, mid) < F.r + m.r * 0.5 && seen(m.p)) { m.met = true; d.e.damage(m.slot, -1, F.mob, {base: true}); } d.plan.props.forEach((o, n) => { if (n !== k && s.dg.gone[n] !== '1' && o.k !== 'barrel' && gap({x: o.x + o.w / 2, y: o.y + o.h / 2}, mid) < F.r * 0.8) d.smash(n); }); }}); return true;
     };

@@ -8,7 +8,7 @@
   // themselves (tale.js: many, fill), so nothing in them may take a party of four for granted.
   const PARTY = 8;
   const RANKS = {
-    C: {name: 'Cấp C', color: '#e9eef2', gate: ['#46515c', '#8b98a4', '#dbe3e8', '#ffffff'], word: 'cổng trắng', pay: 10, need: 1},   // for beginners: only the opening (school.js)
+    E: {name: 'Cấp E', color: '#e9eef2', gate: ['#46515c', '#8b98a4', '#dbe3e8', '#ffffff'], word: 'cổng trắng', pay: 10, need: 1},   // the first of the nine doors: only the opening (school.js)
     B: {name: 'Cấp B', color: '#5fd35a', gate: ['#14532d', '#23883f', '#4fce5a', '#c4ffb8'], word: 'cổng xanh lá', pay: 16, need: 1},
     A: {name: 'Cấp A', color: '#4fb4ff', gate: ['#173f86', '#2368c8', '#4fa4ff', '#c2e4ff'], word: 'cổng xanh dương', pay: 30, need: 2},
     S: {name: 'Cấp S', color: '#ff5a4a', gate: ['#6b1020', '#b3202c', '#ff4a3d', '#ffc7ae'], word: 'cổng đỏ', pay: 45, need: 4},
@@ -84,10 +84,10 @@
   // The opening of the game: a brother and a sister at supper are called up by a voice under the floor, and land in a school for beginners
   // (school.js), where the game shows how it is played. It is never on the desk of Cô Mận: the first way into the hall leads through it, and the
   // main screen has a button for it (app.js: openOpening). Two seats, and both are taken: red is the brother, green the sister, whoever nobody plays is played by the machine.
-  const OPENING = {id: 'nhapmon', kind: 'trek', rank: 'C', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'tuoitho', title: 'Hầm Nhập Môn', from: 'Mở đầu', type: 'Học chơi', time: '10 phút', face: ['h', 'red'],
-    say: 'Chuyện của Nam và Út, trước khi hai người đó tới Hội.', text: 'Mười giờ đêm, trời mưa. Nam và Út đang ăn mì trong phòng trọ thì có người gõ dưới sàn nhà, kêu cứu.',
-    todo: ['Tìm người đang kêu cứu', 'Thắp lại đèn trong chín gian hầm', 'Ra tới Trạm Đèn, chỗ có xe đón'],
-    parts: [{kind: 'trek', land: 'tuoitho', part: 1, at: 'Hồi còn ở quê', soFar: 'Nam đang nhớ lại hồi còn ở nhà ngoại, từ đêm ba má khai trương quầy bắn bong bóng.'}, {kind: 'trek', land: 'nhatro', part: 2, at: 'Trong phòng trọ', soFar: 'Hai anh em đang ở phòng trọ. Có người kêu cứu dưới sàn nhà.'}, {kind: 'trek', land: 'nhapmon', part: 3, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em có hai khẩu súng rồi, đang thắp lại đèn trong Hầm Nhập Môn để đi tìm người gọi.'}, {kind: 'trek', land: 'quandem', part: 4, at: 'Ở Quán Trọ Miệng Hầm', soFar: 'Hai anh em đã qua Cửa I. Đồng hồ trên tay đang chạy, còn tám cửa nữa mới về được nhà.'}]};
+  const OPENING = {id: 'nhapmon', kind: 'trek', rank: 'E', star: 1, opening: true, pair: ['red', 'green'], seats: 2, land: 'tuoitho', title: 'Hầm Nhập Môn', from: 'Mở đầu', type: 'Học chơi', time: '25–35 phút', face: ['h', 'red'],
+    say: 'Chuyện của Nam và Út, trước khi hai người đó tới Hội.', text: 'Mười hai năm trước, ba má của Nam và Út ra bến rồi không về nữa. Tối nay, trong phòng trọ của hai anh em, có người gõ dưới sàn nhà, kêu cứu.',
+    todo: ['Tìm người đang gõ dưới sàn', 'Thắp đèn đủ chín gian trong Hầm Nhập Môn', 'Theo xe chú Tư về Quán Trọ Miệng Hầm'],
+    parts: [{kind: 'trek', land: 'tuoitho', part: 1, at: 'Hồi còn ở quê', soFar: 'Hồi còn ở quê, Nam mười hai tuổi, Út lên năm.'}, {kind: 'trek', land: 'nhatro', part: 2, at: 'Trong phòng trọ', soFar: 'Mười hai năm sau đêm ba má mất tích, hai anh em ở trọ trên thành phố.'}, {kind: 'trek', land: 'nhapmon', part: 3, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em đã có hai khẩu súng gỗ, đang thắp đèn từng gian để tìm người gõ vách.'}, {kind: 'trek', land: 'quandem', part: 4, at: 'Ở Quán Trọ Miệng Hầm', soFar: 'Hai anh em đã qua Cửa I. Đồng hồ trên tay đang chạy, còn tám cửa nữa mới về được nhà.'}]};
   // The long, dark story of the same two, for later: they get leave to go home, and the train they take is not the only thing that calls.
   // Frightening and full of puzzles, so nobody is sent into it: its card hangs under the others once somebody has done a few jobs (dark).
   const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Hai và Út', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],
@@ -128,8 +128,8 @@
   // Three pieces of the purple letter: each lies in another kind of trip.
   const SHARDS = {nhot: 'trong hũ mứt thứ ba', kinh: 'dưới đáy cái giếng', tau: 'trong giỏ len của bà cụ', ham: 'giữa trang nhật ký', dao: 'sau một bức tranh biển', xe: 'dưới đáy thùng', lang: 'treo trên cổng làng', phu: 'kẹp trong sổ nợ'};
   // What Cô Mận says when you are back, by what you decided there (tale.js: v.way).
-  // The diary: what the two of the opening still wait for (G.nhat: '' nothing yet, 'go' somebody has knocked at the door of the inn, 'so' Chú Tư is in with his ledger).
-  const diary = G => !G?.nhat ? [] : [...(dark(G) ? [] : ['Chờ cổng Hội mở']), 'Cùng chú Tư xem sổ chuyến xe'];
+  // The diary: what the two of the opening have before them, once they are through the first door (gates.js). The second one is not built yet, and the line says so.
+  const diary = G => G?.mo === 'xong' ? ['Qua Xưởng Bờ Kênh. Còn tám cửa nữa', 'Cửa II chưa mở'] : [];
   const BACK = {
     mo: {that: 'Cô ở ngọn đèn thứ sáu gửi lời cảm ơn hai bạn đã nói thật. Tối nay cô ấy tắt đèn đi ngủ rồi.', cho: 'Đám Vong Âm ngoài cầu tàu tan hết rồi. Cô ở ngọn đèn thứ sáu cũng không còn gọi nữa.'},
     vua: {chia: 'Bà Hai nhận lại được hai xe gạo, còn thiếu một xe. Tôi hỏi có bắt đền không thì bà nói khỏi.', het: 'Gạo về đủ tám mươi bao rồi. Bà Hai nói tháng này cả Hội khỏi trả tiền cơm.'}, nhot: {tra: 'Vậy là nó về với mẹ rồi. Sổ của tôi cũng khô rồi.', giu: 'Nó ở lại Hội à? Vậy tháng này tôi mua thêm giấy thấm.'},

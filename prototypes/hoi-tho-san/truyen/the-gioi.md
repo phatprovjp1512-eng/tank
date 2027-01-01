@@ -100,7 +100,7 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 
 ## 8. Phần mở đầu, chuyến xe, và người ngồi chờ
 
-*Hầm Nhập Môn* (`nhapmon`, sự thật ở `ham-nhap-mon.md`, lời của chủ dự án ở `kich-ban-mo-dau.md`) là lần đầu người chơi qua bên này. Có người kẹt dưới hầm gõ lên sàn nhà hỏi "Có ai trên đó không?"; một trong hai anh em **đáp** nên sương kéo cả hai xuống. Hầm cấp C, chỗ người mới rơi xuống đầu tiên: chín gian, mỗi gian một ngọn đèn đá, quái chỉ tới được mép vòng sáng. Mười hai năm trước có hai thợ săn của Hội giữ mấy ngọn đèn này (ba má của hai anh em; phần mở đầu chỉ để lại dấu, tới bến ở *Chuyến Xe* mới có giấy tờ). Thắp lại hết đèn thì ra tới **Trạm Đèn**, xe của Chú Tư chở về Hội. **Cổng về bên kia** của Hội mấy hôm mới mở một lần.
+*Hầm Nhập Môn* (`nhapmon`, sự thật và luật ở `ham-nhap-mon.md`, lời của chủ dự án ở `kich-ban-mo-dau.md`) là lần đầu người chơi qua bên này. Có người kẹt dưới hầm gõ lên sàn nhà kêu cứu; hai anh em **đáp** nên sương kéo cả hai xuống. Nơi này là **Cõi Ác Mộng**: muốn về phải qua đủ chín cửa theo thứ tự, ở ngoài cửa thì đồng hồ sống chạy. Hầm Nhập Môn là Cửa I, cấp E. Ba má của Nam và Út từng qua đủ chín cửa, rồi nhận giữ đèn, và đã chết ở Bến Đò Chót (Cửa VI) mười hai năm trước.
 
 *Chuyến Xe Không Điểm Đến* (`mo`, truyện đầy đủ ở `chuyen-xe-khong-diem-den.md`) xảy ra sau đó, là lúc người chơi học kỹ luật ở mục 1, và cho thêm tám điều dùng được ở mọi việc:
 
@@ -110,8 +110,8 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 - **Bến Tàn Canh** là chỗ xe nào ra khỏi sương cũng về tới. Ở đó có nhiều hội, hội nào cũng có một cổng đi hai bên: Luật Thư Các (chép luật, ghi sổ), Trấn Môn Đường (giữ cổng, không cho ai đã thưa vào), Sương Thương Hội (mua bán lời nhắn), người cho vay của Phủ Bá Hộ. Hội nào cũng dặn “đừng thưa”, chỉ Hội Thợ Săn thì có người gọi là đi.
 - **Người ngồi chờ.** Chỗ nào có tiếng gọi không ai trả lời thì chỗ đó có người ngồi chờ, lâu quá thì không còn là người nữa. Cô Dạ Oanh là người đầu tiên. Trùm cấp S và Bí Mật viết thêm về sau nên theo khuôn này: luật riêng của họ, câu họ đang chờ, và người duy nhất nói được câu đó.
 - **Có hai đường qua bên này**: đáp một tiếng gọi dưới sàn thì bị kéo xuống cùng những người đứng sát bên (hai anh em, vợ chồng Chú Vinh, và Lao Thủ hồi nhỏ), hoặc bỏ lỡ một tiếng gọi của người nhà rồi ngủ thiếp đi thì bị chuyến xe trong sương đón (khách trên *Chuyến Xe*). Đường về thì giống nhau: nghe người nhà gọi mà đáp được thì cửa nhà mở ra ngay chỗ đó, và chỉ mở cho người được gọi; người không có ai gọi thì phải đi cổng của Hội.
-- **Một tiếng gõ.** Đêm ba má Nam với Út không về, có người gõ cửa nhà đúng một tiếng. Nam nằm im đợi tiếng thứ hai. Đó là má, đi ngang ghé về, chưa kịp gõ thêm thì đứa nhỏ ở Cầu Số 9 lại kêu. Nam kể chuyện này ở Trạm Đèn, tới y viện mới biết là ai.
-- **Vũ khí nhớ tay của người cầm nó trước.** Ai cầm vũ khí để lại ở bên này cũng cảm được, chân tay tự cử động theo: đó là chiêu (Q) của mỗi tướng. Hai khẩu súng của hai anh em nhớ cú lăn của ba má, vì bảy đêm một lần họ lăn qua màn tên ở Gian Ba. Ở đâu tay không thì không có chiêu.
+- **Một tiếng gõ.** Đêm ba má Nam với Út không về, có người gõ cửa nhà đúng một tiếng. Theo kịch bản mở đầu (01/01/2027) đó là búa báo tử của người giữ đèn, ngoài cửa không có ai. *Chuyến Xe* viết trước nên còn kể là má ghé về: **hai chỗ trái nhau, chờ chủ dự án quyết**.
+- **Vũ khí nhớ tay của người cầm nó trước.** Ai cầm vũ khí để lại ở bên này cũng cảm được, chân tay tự cử động theo: đó là chiêu (Q) của mỗi tướng. Hai khẩu súng gỗ của hai anh em là đồ ba má để lại trong Kho Đồ Cũ; chọn súng thì được Lướt. Ở đâu tay không thì không có chiêu.
 - **Cầu Số 9.** Việc cuối của ba má Hai với Út, chưa có dấu xong. Không việc nào được trả lời ba má đang ở đâu.
 
 ## 9. Thêm một việc mới

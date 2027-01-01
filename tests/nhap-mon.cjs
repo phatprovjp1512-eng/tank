@@ -137,7 +137,7 @@ if (on('toi')) { // Within reach, and nothing in the way.
   assert.deepEqual(bad, []); ok('everything is within reach: ' + n);
 }
 if (on('chu')) { // The owner's own script (prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md): every sentence of it is in the game, letter by letter.
-  const fs = require('fs'), md = fs.readFileSync(path.join(__dirname, '../prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md'), 'utf8'), src = ['childhood', 'duo', 'school', 'gates', 'gates-art', 'childhood-art', 'school-art', 'camp', 'quests'].filter(f => fs.existsSync(R + f + '.js')).map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n');
+  const fs = require('fs'), md = fs.readFileSync(path.join(__dirname, '../prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md'), 'utf8'), src = ['childhood', 'duo', 'school', 'gates', 'gates-art', 'childhood-art', 'school-art', 'camp', 'quests'].filter(f => fs.existsSync(R + f + '.js')).map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n').replace(/', '/g, ' ');   // what is written by hand is broken into lines
   const said = [...md.matchAll(/^\*\*.+?:\*\* (.+)$/gm)].flatMap(m => m[1].match(/[^.!?…]+[.!?…]+”?/g) || [m[1]]).map(l => l.trim()).filter(l => /\p{L}/u.test(l)); assert.ok(said.length > 250, 'the script is not read: ' + said.length);
   assert.deepEqual([...new Set(said.filter(l => !src.includes(l)))], []); ok('every sentence of the script is said as it is written: ' + said.length);
 }

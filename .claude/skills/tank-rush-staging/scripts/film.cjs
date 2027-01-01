@@ -1,5 +1,5 @@
 // One moment of the opening (or of the dark story: STORY=mo), filmed as the player sees it. The machine plays until the words are on the screen; then one answer is given and pictures are taken, about seven a second.
-//   NODE_PATH=$(npm root -g) node film.cjs <folder> <part 1-3> <red|green> "<words of the question or the line>" <answer 0, 1, 2 or - for none> <seconds> [--phone]
+//   NODE_PATH=$(npm root -g) node film.cjs <folder> <part 1-4> <red|green> "<words of the question or the line>" <answer 0, 1, 2 or - for none> <seconds> [--phone]
 const path=require('path'),fs=require('fs'),{chromium}=require('playwright');const STORY=process.env.STORY||'nhapmon',A=process.argv.slice(2),phone=A.includes('--phone'),[out,part,hero,words,ans,secs]=A.filter(a=>!a.startsWith('--'));fs.mkdirSync(out,{recursive:true});
 (async()=>{const b=await chromium.launch(),bad=[],ctx=await b.newContext(phone?{viewport:{width:844,height:390},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:800}}),p=await ctx.newPage();
  p.on('pageerror',e=>bad.push(e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' ')));

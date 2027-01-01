@@ -253,7 +253,7 @@
         for (const c of GHI[id] || []) t.find?.(c); if (id === 've') t.bag.ve = 1; h.set('x_' + id); if (id === 'bua') { t.bag.mocgio = Math.max(7200, t.bag.gio); t.bag.mocgioU = Math.max(7200, t.bag.gioU); } h.write(); k++;
       } h.set('het'); })(); t.also(main);
     yield* h.run(); t.v.skip = false; t.v.gio = undefined; h.lock = ''; t.bag.sungnam = t.bag.sung || 'do'; if (t.v.lids < 1) yield* t.lids(1, 0.3);
-    t.close('Nam và Út qua Cửa I, ăn hết bữa cơm ở Quán Trọ Miệng Hầm rồi bước vào Xưởng Bờ Kênh. Còn tám cửa nữa.', h.way, true); d.finish('thang');
+    t.close('Nam và Út qua Cửa I, ăn hết bữa cơm ở Quán Trọ Miệng Hầm rồi bước vào Xưởng Bờ Kênh. Còn tám cửa nữa. Phần mở đầu dừng ở đây, Cửa II chưa mở.', h.way, true); d.finish('thang');
   };
   // Nought on somebody's wrist: they are dead, and it has not happened. Back to the last place where there was time enough; what has been seen need not be seen again.
   function* HETGIO(t, h, side) {

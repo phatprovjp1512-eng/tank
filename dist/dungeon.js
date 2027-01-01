@@ -1026,9 +1026,9 @@
 
     // ---- Hooks from the engine
     // A blow on its way to player i: returns the damage that is left, or false for none at all.
-    // judge: a story with numbers of its own (duo.js) says what a blow takes; undefined leaves it to the rules here.
+    // weigh: a story with numbers of its own (duo.js) says what a blow takes; undefined leaves it to the rules here.
     incoming(p, i, attacker, amount, opts) {
-      if (this.judge) { const own = this.judge(p, i, attacker, amount, opts); if (own !== undefined) return own; }
+      if (this.weigh) { const own = this.weigh(p, i, attacker, amount, opts); if (own !== undefined) return own; }
       if (i < this.first) return amount;
       const m = this.mobs.find(q => q.slot === i);
       if (!m) return false;
@@ -1481,7 +1481,7 @@
     smash(k, by = -1, quiet = false) {
       const s = this.s, dg = s.dg, plan = this.plan, p = plan.props[k];
       if (dg.gone[k] === '1') return;
-      if (!quiet && p.k === 'barrel' && this.fuse?.(k, by)) return;   // a slow fuse: duo.js
+      if (!quiet && p.k === 'barrel' && this.slowFuse?.(k, by)) return;   // a slow fuse: duo.js
       dg.gone = dg.gone.slice(0, k) + '1' + dg.gone.slice(k + 1);
       sync(s);
       const mid = {x: p.x + p.w / 2, y: p.y + p.h / 2};

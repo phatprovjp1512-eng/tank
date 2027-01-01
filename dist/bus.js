@@ -91,8 +91,6 @@
           if (!first) { t.pop(by, 'Quần áo mặc sáng mai với tấm ảnh cả nhà. Đủ hết rồi.'); return; }
           yield* t.look('quaybong', 'ut', 'Ảnh cả nhà mình ở quầy bắn bong bóng. Lúc đó em mới ba tuổi.', 'Em chỉ nhớ mỗi cái quầy này. Mặt ba má thì em phải nhìn ảnh mới nhớ ra.');
           yield* talk(t, [['anh', 'Hai cây súng trên bàn là ba làm cho hai đứa mình. Cây đỏ của anh, cây xanh của em.'], ['ut', 'Giờ hai cây đó ở đâu rồi anh Hai?'], ['anh', 'Mất rồi. Hôm ba má đi, hai cây súng cũng nằm ở trên xe.']]);
-          // After Hầm Nhập Môn (school.js): the lines Út has copied down there, held against their mother's own hand.
-          if (t.past('nhapmon')) yield* talk(t, [['ut', 'Chữ “tối” dưới ảnh, má gạch một đường tới tận chữ i. Trên vách hầm cũng gạch y vậy.'], ['anh', 'Ừ. Lần này anh nhìn kỹ rồi.']]);
         }}]
       ]},
       hanhtau: {name: 'Hành Lang Toa Tàu', w: 18, h: 3, look: 'hanhtau', things: [

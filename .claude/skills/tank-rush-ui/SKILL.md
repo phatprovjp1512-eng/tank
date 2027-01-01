@@ -29,15 +29,15 @@ license: MIT
 - **Báo ngắn**: `notice(chữ)` hiện `#toast` 4 giây, có `role="status"`.
 - **Dòng gợi ý** `#keys` là chỗ chính dạy cách chơi trong trận, đổi theo tướng và tình huống. Mỗi gợi ý có hai bản: `touch.matches ? 'chạm…' : 'nhấn…'`. Thêm tướng hay trạng thái mới thì viết cả hai.
 
-### Dạy cách chơi: Hầm Nhập Môn (`dist/school.js`)
+### Dạy cách chơi: Hầm Nhập Môn (`dist/childhood.js`, `dist/school.js`)
 
 Phần mở đầu là chỗ duy nhất dạy phím. Chủ dự án muốn chỗ này "thuần hướng dẫn"; các việc khác vẫn giữ luật không mách nước.
 
 - Mỗi gian **một** điều mới. Người chơi thấy vật dùng để tập trước (bia gỗ, chuông, máy bắn tên), đọc nửa dòng chữ người trước để lại trên vách, rồi mới hiện thẻ phím. Bài học nằm trong truyện: không ai đứng lớp, không chấm điểm (bản cũ có thầy giáo thì chủ dự án thấy "troll quá mức").
 - `t.lesson(id, {n, big})` mở thẻ, `t.learnt()` đếm một lần làm được, `t.lesson()` cất thẻ. Chữ của thẻ ở `Tale.CARDS`: `keys` cho máy tính, `can` cho điện thoại, `btn` là nút sẽ sáng viền (`TaleUI.teach`, lớp `.teach`).
 - Dòng dưới cùng chỉ kể những phím **đã học** (`Opening.keys`), dài ra dần. Đừng đổ hết phím ra từ đầu.
-- `tries(…)` giúp từng bậc khi kẹt: hiện lại thẻ, người kia làm mẫu, rồi trong gian có chuyện xảy ra cho qua (dây mục đứt, máy bắn tên kẹt). Không phòng nào nhốt được ai: `tests/nhap-mon.cjs` có một người "lì" không bấm gì mà vẫn tới cuối.
-- `t.still(test, secs)` cho cả thế giới đứng lại, chỉ còn một phím để bấm (cú lăn đầu tiên). Dùng một lần thôi, dùng nhiều là hết hay.
+- `tries(…)` giúp từng bậc khi kẹt: hiện lại thẻ, người kia làm mẫu, rồi trong gian có chuyện xảy ra cho qua (dây mục đứt, máy bắn tên kẹt). Bắn trượt hết, nổ sai cả hai thùng vẫn qua được: `tests/nhap-mon.cjs` thử cả hai.
+- `t.still(test, secs)` cho cả thế giới đứng lại, chỉ còn một phím để bấm (cú Lướt đầu tiên). Dùng một lần thôi, dùng nhiều là hết hay.
 
 ## 2. Điều khiển
 

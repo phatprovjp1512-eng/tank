@@ -2,7 +2,7 @@
 // Every line the trips have, in the game, as a picture: bots play each job through, and whenever something new is said
 // (a line, a question, a call, words over a head, the closing slip) the game stands still for one shot.
 //   node bundle.cjs releases/Tank-Rush.html && node .claude/skills/tank-rush-dialogue/scripts/line-shots.cjs <out> [job…] [--phone]
-//   job: dao, dao:2 (one part), nhapmon (the opening; nhapmon:3 is the first time in the hall), mo (the dark story), quan (the hall); none: all of them, four at a time (about six minutes)
+//   job: dao, dao:2 (one part), nhapmon (the opening; nhapmon:0 … nhapmon:3 for one part), mo (the dark story), quan (the hall); none: all of them, four at a time (about six minutes)
 // <out>/<job>/NNN.jpg and <out>/<job>.json: [{n, job, part, kind, who, name, text, file, clock}], each text once.
 //   --seed=3: the same plays by other roads; --known=<earlier out>: leaves out what that folder has already (to fill in what the bots walked past)
 // A job is played several times: other answers, other sizes of party, other things in the bag (WAYS below), until little is new.
@@ -20,7 +20,7 @@ const WAYS = id => id === 'dao' ? [
   {part: 2, ans: 0, bag: {tinh: 1, ban: 4, na: 1}}, {part: 2, ans: 1, bag: {ban: 0}}, {part: 2, ans: 0, bag: {ban: 2, loops: 1, lan: 1}},
   {part: 3, ans: 0, bag: {ban: 4, na: 1, m_hopdong: 1}, ways: FULL}, {part: 3, ans: 1}, {part: 3, ans: 1, party: 6}, {part: 3, ans: 2, bag: {lan: 1, ban: 1}, party: 5}, {part: 3, wrong: 1},
   {part: 4, curious: 1, most: 2400}, {part: 5, curious: 1, most: 1500}, {part: 5, ans: 1, most: 1500}, {part: 6, curious: 1, most: 900}, {part: 6, ans: 1, party: 6}, {part: 7, ans: 0}, {part: 7, ans: 1, party: 6}
-] : id === 'nhapmon' ? [0, 1].flatMap(part => [{part, vai: 'red', ans: 0, curious: 1, most: 900}, {part, vai: 'green', ans: 1, curious: 1, most: 900}, {part, vai: 'red', ans: 2, most: 900}]).concat([{part: 2, vai: 'red', most: 200}, {part: 2, vai: 'green', most: 200}])
+] : id === 'nhapmon' ? [0, 1, 2, 3].flatMap(part => [0, 1].map(k => ({part, vai: 'red', ans: k, curious: 1, most: 1200, bag: part > 1 ? {sung: k ? 'xanh' : 'do', dap: 1 + k} : {}})))
 : id === 'mo' ? [0, 1, 2].flatMap(part => [
   {part, vai: 'red', ans: 0, curious: 1, most: 1500}, {part, vai: 'green', ans: 1, curious: 1, most: 1500, bag: part ? {giu: 1, x: 'i_kepcavat'} : {}}, {part, vai: 'red', ans: 2, slip: .8, most: 1500}, {part, vai: 'green', ans: 0, slip: .8, seed: 5, most: 1500, bag: part ? {giu: 1} : {}}
 ]) : [{ans: 0}, {ans: 1}, {ans: 2, party: 5, ways: FULL}, {ans: 0, ways: FULL, seed: 9}, {ans: 1, party: 3, seed: 23}];
@@ -33,13 +33,12 @@ const WAYS = id => id === 'dao' ? [
     await p.addInitScript(([q, ways, saga, seed, vai, hall]) => {
       let t = 4242 + seed * 977; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
       const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); localStorage.setItem('rush-san', JSON.stringify({quest: hall ? '' : q, hunts: {}, guild: {day, mo: hall ? 'xong' : 'bo', don: hall ? 'cho' : '', vai, read: true, done: [], shards: [], ways, all: false, saga}}));
-    }, [id === 'quan' ? '' : id, id === 'mo' ? {nhapmon: 'muoi', ...w.ways} : w.ways || {}, w.part === undefined ? {} : {[id]: {part: w.part, bag: w.bag || {}}}, (w.seed || 1) + more * 31, w.vai || '', id === 'nhapmon' && w.part === 2]);
+    }, [id === 'quan' ? '' : id, id === 'mo' ? {nhapmon: 'muoi', ...w.ways} : w.ways || {}, w.part === undefined ? {} : {[id]: {part: w.part, bag: w.bag || {}}}, (w.seed || 1) + more * 31, w.vai || '', false]);
     await p.goto(GAME); await p.waitForFunction(() => window.Engine && window.Tale && window.TaleUI); await p.evaluate('window.__toMo = ' + CURIOUS); await p.addStyleTag({content: '#tale,#bark,#battle *,.bubble *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}'}); await p.waitForTimeout(200);
     await p.evaluate(() => { const step = window.__step = Engine.prototype.step; Engine.prototype.step = function (...a) { window.__e = this; return window.__hold ? undefined : step.apply(this, a); };
       // the ground is painted square by square: a picture waits for all of it
       const draw = Arena.prototype.draw; window.__rough = 0; Arena.prototype.draw = function (...a) { window.__a = this; if (window.__soon) a[2] = .25; const g = this.scenery; if (g?.sketch && !g.watched) { const s = g.sketch; g.watched = true; g.sketch = function (...q) { window.__rough = 3; return s.apply(this, q); }; } return draw.apply(this, a); };
       window.__painted = () => new Promise(ok => { let n = 0; const look = () => { if (window.__rough > 0) window.__rough--; if (++n > 200 || n > 7 && !window.__rough) ok(); else requestAnimationFrame(look); }; requestAnimationFrame(look); }); });
-    if (id === 'nhapmon' && w.part === 2) { await p.click('#inn'); await p.waitForFunction(() => window.__e?.tale); return {ctx, p}; }   // out of the opening, into the hall (school.js: S.don)
     if (id === 'mo') { await require('../../tank-rush-explore/scripts/night.cjs')(p); await p.waitForTimeout(600); return {ctx, p}; }   // the dark one hangs on the desk
     if (id === 'nhapmon') { await p.click('#story'); await p.waitForTimeout(300); await p.click('#open-go'); await p.waitForTimeout(600); return {ctx, p}; }   // the opening has a door of its own
     await p.click('#inn'); await p.waitForTimeout(500);
