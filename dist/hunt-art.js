@@ -211,7 +211,7 @@ Object.assign(P, {
   huntCaged(q, t) {
     const c = this.ctx, box = boxAt(c, q.x, q.y);
     if (!q.done) {
-      const v = SpriteSheets.manifest.characters.chuyen.nguoi, k = Math.floor(t * 4) % 2; if (SpriteSheets.ready(v.file)) c.drawImage(SpriteSheets.images[v.file], (12 + k) * v.cellW, v.rowOrder.indexOf('phicong') * v.cellH, v.cellW, v.cellH, Math.round(q.x - v.anchor[0]), Math.round(q.y + 4 - v.anchor[1]), v.cellW, v.cellH);
+      const v = SpriteSheets.manifest.characters.chuyen.nguoi, k = Math.floor(t * 4) % 2; if (SpriteSheets.ready(v.file)) c.drawImage(SpriteSheets.images[v.file], (v.colOrder.indexOf('glad0') + k) * v.cellW, v.rowOrder.indexOf('phicong') * v.cellH, v.cellW, v.cellH, Math.round(q.x - v.anchor[0]), Math.round(q.y + 4 - v.anchor[1]), v.cellW, v.cellH);
       goods(c, 'cui0', q.x, q.y, 42, 58);
       this.outlined('CỨU VỚI!', q.x, q.y - 58 + Math.round(Math.sin(t * 5) * 2), '#8dffb0', 13);
       if (q.p > 0) { c.lineWidth = 8; c.strokeStyle = INK; c.beginPath(); c.arc(q.x, q.y - 18, 44, 0, TAU); c.stroke(); c.lineWidth = 4; c.strokeStyle = '#5fd35a'; c.beginPath(); c.arc(q.x, q.y - 18, 44, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); c.stroke(); }

@@ -407,7 +407,7 @@
         ['dongho', 5.2, 0, {act: 'Xem đồng hồ', pop: 'Đồng hồ chấm công ghi ngày 7 tháng 7. Mình vừa bấm VÀO CA ở nhà chứa máy bay.'}], ['locker', 7, 0, {so: 2, act: 'Xem tủ số 2', pop: 'Đây là tủ của Người Soát Vé. Bên trong toàn vụn giấy tròn, chắc là từ mấy cái lỗ bấm trên vé.'}],
         ['locker', 8, 0, {so: 1, act: 'Xem tủ số 1', pop: 'Ông Lâm treo áo choàng với mặt nạ vào tủ rồi. Hôm nay ông ấy không che mặt nữa.'}], ['caudao', 6.4, 0, {act: 'Xem cầu dao', pop: 'Cầu dao đang bật. Đừng đụng vào thì hơn.'}],
         ['banviec', 1, 3, {if: '!nau', act: 'Xem bàn', pop: 'Có hộp cơm chiên còn nóng với rổ hành tím. Hộp cơm này ông Lâm làm cho Bé Na.'}], ['banviec', 1, 3, {id: 'rohanh', if: 'nau !u_rohanh', act: 'Lấy rổ hành tím', get: 'hanh'}], ['banviec', 1, 3, {if: 'u_rohanh', act: 'Xem bàn', pop: 'Còn hộp cơm chiên với hai đôi đũa, một đôi của con nít.'}],
-        ['ghean', 4, 3.6, {}], ['thungrac', 8, 4, {act: 'Xem thùng rác', pop: 'Toàn tờ lịch ngày 7 tháng 7. Ông Lâm nói ngày mai sẽ không có tờ nào nữa.'}]
+        ['ghean', 3.6, 3.6, {quay: 'w'}], ['thungrac', 8, 4, {act: 'Xem thùng rác', pop: 'Toàn tờ lịch ngày 7 tháng 7. Ông Lâm nói ngày mai sẽ không có tờ nào nữa.'}]
       ]},
       hl: {name: 'Hành Lang', w: 30, h: 4, look: 'hanhlang', things: [
         ['cuaphong', 2.5, 0, {look: 'cua5', open: 1, act: 'Nhìn vào phòng số 5', pop: 'Phòng này không có giường. Bé Na hay vào đây vẽ lên tường.'}], ...phong(2, 12.5), ...phong(1, 17.5), ['khung', 5, 0, {act: 'Xem ảnh', pop: 'Người đứng đầu hàng nhân viên bị khoét mất mặt. Giờ mình biết đó là ông Lâm rồi.'}], ['tranhtau', 10, 0, {act: 'Xem tranh', pop: 'Tranh vẽ chiếc máy bay hai cánh quạt, bên dưới ghi số 07. Chiều nay mình lại lên chiếc này.'}],
@@ -440,7 +440,7 @@
         ['kien0', 6, 0, {id: 'banh7', act: 'Xem thùng bánh', run: function* (t, h, by) { t.pop(by, 'Bánh kem ghi “Đừng ăn. Của Na”. Có sáu cây nến.'); if (h.sang?.lam && h.room() === Explore.roomAt(h.H, h.sang.lam)) yield* t.say('lam', 'Sinh nhật nó tôi không về kịp. Tôi mua bù, mà ngày nào cũng không dám đem ra.'); }}], ['kien1', 6, 3, {}]
       ]},
       an: {name: 'Phòng Ăn', w: 12, h: 6, look: 'phong', things: [
-        ['bananai', 2, 2, {act: 'Xem bàn ăn', pop: 'Hai mươi bộ chén đũa xếp sẵn trên bàn. Mấy bữa trước không ai ngồi ăn hết.'}], ['bananai', 7, 2, {id: 'ban7', act: 'Xem thẻ tên', pop: 'Hai thẻ của ông bà Tám bị gạch, viết đè lên bằng bút sáp: “Na” với “Ngoại”.'}], ['ghean', 1.4, 2.8, {}], ['ghean', 5.6, 2.8, {}], ['ghean', 10.6, 2.8, {}],
+        ['bananai', 2, 2, {act: 'Xem bàn ăn', pop: 'Hai mươi bộ chén đũa xếp sẵn trên bàn. Mấy bữa trước không ai ngồi ăn hết.'}], ['bananai', 7, 2, {id: 'ban7', act: 'Xem thẻ tên', pop: 'Hai thẻ của ông bà Tám bị gạch, viết đè lên bằng bút sáp: “Na” với “Ngoại”.'}], ['ghean', 1.5, 2.8, {quay: 'e'}], ['ghean', 5.35, 2.8, {quay: 'w'}], ['ghean', 10.55, 2.8, {quay: 'w'}],
         ['khung', 3, 0, {act: 'Xem thực đơn', pop: 'Thực đơn ghi canh chua, cá kho, trà hoa sữa. Ai đó gạch món trà rồi.'}], ['tranhtau', 9, 0, {act: 'Xem đồng hồ', look: 'gio', pop: 'Đồng hồ vẫn chạy. Số 18:06 bị khoanh đỏ, là giờ cái thùng nổ.'}], ['chaucay', 0, 5, {}], ['tudau', 11, 5, {act: 'Xem khăn ăn', pop: 'Khăn ăn xếp hình chiếc thuyền. Có một cái xếp hình máy bay.'}]
       ]}
     },

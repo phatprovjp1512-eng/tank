@@ -2267,8 +2267,8 @@ function layout(){
   $('map-btn').style.cssText='';$('map-btn').dataset.at='';
   if(was&&!padOn)release();
   HudArt.show($('ammo-hud').querySelector('canvas'),'');   // the same button: your weapon on a computer, reload on a phone
-  if(!padOn){arena.view();return}
-  const r=canvas.getBoundingClientRect();
+  const r=canvas.getBoundingClientRect(),fine=w=>r.width*(devicePixelRatio||1)/w;   // render.js: view
+  if(!padOn){arena.view(r.width?{fine:fine(960)}:{});return}
   if(!r.width||!r.height)return;
   // As many pixels as 960 x 576, in the shape of the screen: nobody sees more of the map than others.
   const aspect=Math.max(.6,Math.min(2.4,r.width/r.height)),w=2*Math.round(Math.sqrt(960*576*aspect)/2),h=2*Math.round(960*576/w/2);
@@ -2277,7 +2277,7 @@ function layout(){
   const corner={r:Math.round((r.right-stop.left+8)*k),t:Math.round((stop.top-r.top+3)*k),w:mapW},maps=!$('map-btn').hidden;
   // The cards of the friends down the left edge: words over a head keep out of them (trek-art.js: taleHeads).
   const mate=[...document.querySelectorAll('#scores .mate')].map(q=>q.getBoundingClientRect()).filter(q=>q.width),side=mate.length&&!tall?{r:Math.round((Math.max(...mate.map(q=>q.right))-r.left+5)*k),b:Math.round((Math.max(...mate.map(q=>q.bottom))-r.top+4)*k)}:null;
-  arena.view({w,h,ui,pad:true,corner,side,free:tall?{l:6,r:6,t:Math.round((Math.max(cards.bottom,stop.bottom)-r.top)*k)+(maps?22:6)}:
+  arena.view({w,h,ui,fine:fine(w),most:1.7,pad:true,corner,side,free:tall?{l:6,r:6,t:Math.round((Math.max(cards.bottom,stop.bottom)-r.top)*k)+(maps?22:6)}:
     {l:Math.round((cards.right-r.left+8)*k),r:corner.r+(maps?mapW+12:0),t:0}});
 }
 addEventListener('resize',()=>{layout();requestAnimationFrame(layout)});
@@ -2782,7 +2782,7 @@ function openBook(){
     part('Chuyện tới giờ','<p>'+plainText(at.soFar||job.text)+'</p>')+
     houseNotes(v,part)+
     part('Đã biết'+(known.length?' <b>'+known.length+'</b>':''),known.length?'<ul>'+known.map(c=>'<li><strong>'+c.name+'</strong> '+c.means+'</li>').join('')+'</ul>':job.parts?'<p>Chưa ghi được gì.</p>':'')+
-    part('Vừa nghe',TaleUI.log.length?'<ul class="said">'+TaleUI.log.slice(-8).map(l=>'<li><b style="color:'+l.color+'">'+plainText(l.name)+'</b> '+plainText(l.text)+'</li>').join('')+'</ul>':'')+
+    part('Vừa nghe',TaleUI.log.length?'<ul class="said">'+TaleUI.log.slice(-8).map(l=>'<li>'+(l.name?'<b style="color:'+l.color+'">'+plainText(l.name)+'</b> ':'')+plainText(l.text)+'</li>').join('')+'</ul>':'')+
     '</div><button class="yellow" id="resume">Đóng sổ, chơi tiếp</button>',()=>{hide();paused=false;lastTime=performance.now()});
   modal.scrollTop=0;$('resume').onclick=()=>dismiss();
   for(const b of modal.querySelectorAll('[data-doc]'))b.onclick=()=>{const box=$('doc-view'),same=box.dataset.doc===b.dataset.doc&&!box.hidden;box.hidden=same;box.dataset.doc=b.dataset.doc;for(const o of modal.querySelectorAll('[data-doc].on'))o.classList.remove('on');if(same)return;b.classList.add('on');const art=TaleUI.exhibit('doc_'+b.dataset.doc);if(!art){box.hidden=true;return}box.width=art.width;box.height=art.height;box.getContext('2d').drawImage(art,0,0);sound('giay');box.scrollIntoView({block:'nearest'})};

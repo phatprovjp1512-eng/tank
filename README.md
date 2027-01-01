@@ -12,6 +12,10 @@ Game bắn súng mê cung trên trình duyệt với nhân vật chibi pixel, t�
 
 **Camera phóng to 1,5 lần** và luôn bám theo nhân vật của bạn ở mọi chế độ, nên nhân vật to rõ hơn và không thấy toàn bộ bản đồ cùng lúc. Bản đồ nhỏ ở góc phải và bản đồ lớn (phím **M**) có ở mọi chế độ. Khi chơi chung một màn hình (2 người) thì giữ góc nhìn toàn bản đồ. Mức phóng to chỉnh ở `CAMERA_ZOOM` đầu tệp `dist/render.js`.
 
+**Hình nét đều.** Khung hình được vẽ đúng cỡ điểm của màn hình: một điểm ảnh của nhân vật luôn là số nguyên điểm màn hình, nên người đi không bị méo theo từng bước. Máy yếu thì game tự vẽ thô lại để giữ tốc độ.
+
+**Lời kể chạy trên hình.** Trong các chuyện, câu không của ai nói (tả cảnh, báo thời gian trôi) hiện thành phụ đề chạy từng chữ ở mép dưới khung hình, không tên, không khung. Lời nhân vật vẫn ở trong ô có mặt người nói.
+
 ### Chạy Bo: sảnh chờ, máy bay, nhảy dù
 
 Theo lối quen thuộc của thể loại sinh tồn (không chép game nào):

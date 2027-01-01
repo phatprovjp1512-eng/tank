@@ -81,12 +81,12 @@
       },
       "taykhong": {
         "file": "nam-sung-luc-tay-khong.png",
-        "w": 336,
-        "h": 576,
-        "cols": 6,
-        "rows": 12,
+        "w": 448,
+        "h": 2496,
+        "cols": 8,
+        "rows": 48,
         "cellW": 56,
-        "cellH": 48,
+        "cellH": 52,
         "anchor": [
           28,
           46
@@ -101,9 +101,45 @@
           "W",
           "NW",
           "yen",
-          "voi",
-          "gio",
-          "quy"
+          "yen1",
+          "nham",
+          "thang",
+          "keo",
+          "cao",
+          "dua",
+          "len",
+          "suyt",
+          "ngam",
+          "quy",
+          "quytay",
+          "ngoi",
+          "ngu",
+          "ngu1",
+          "ban",
+          "an",
+          "an1",
+          "gap",
+          "cam",
+          "vay",
+          "vay1",
+          "om",
+          "so",
+          "bungN",
+          "bungNE",
+          "bungE",
+          "bungSE",
+          "bungS",
+          "bungSW",
+          "bungW",
+          "bungNW",
+          "chayN",
+          "chayNE",
+          "chayE",
+          "chaySE",
+          "chayS",
+          "chaySW",
+          "chayW",
+          "chayNW"
         ]
       },
       "roi": {
@@ -220,12 +256,12 @@
       },
       "taykhong": {
         "file": "nu-tieu-lien-tay-khong.png",
-        "w": 336,
-        "h": 576,
-        "cols": 6,
-        "rows": 12,
+        "w": 448,
+        "h": 2496,
+        "cols": 8,
+        "rows": 48,
         "cellW": 56,
-        "cellH": 48,
+        "cellH": 52,
         "anchor": [
           28,
           46
@@ -240,9 +276,45 @@
           "W",
           "NW",
           "yen",
-          "voi",
-          "gio",
-          "quy"
+          "yen1",
+          "nham",
+          "thang",
+          "keo",
+          "cao",
+          "dua",
+          "len",
+          "suyt",
+          "ngam",
+          "quy",
+          "quytay",
+          "ngoi",
+          "ngu",
+          "ngu1",
+          "ban",
+          "an",
+          "an1",
+          "gap",
+          "cam",
+          "vay",
+          "vay1",
+          "om",
+          "so",
+          "bungN",
+          "bungNE",
+          "bungE",
+          "bungSE",
+          "bungS",
+          "bungSW",
+          "bungW",
+          "bungNW",
+          "chayN",
+          "chayNE",
+          "chayE",
+          "chaySE",
+          "chayS",
+          "chaySW",
+          "chayW",
+          "chayNW"
         ]
       },
       "roi": {
@@ -2108,9 +2180,9 @@
       "name": "Người Trên Đường",
       "nguoi": {
         "file": "chuyen-nguoi.png",
-        "w": 1848,
+        "w": 2296,
         "h": 3720,
-        "cols": 33,
+        "cols": 41,
         "rows": 60,
         "cellW": 56,
         "cellH": 62,
@@ -2189,6 +2261,8 @@
           "walk3",
           "walk4",
           "walk5",
+          "walk6",
+          "walk7",
           "work0",
           "work1",
           "work2",
@@ -2205,6 +2279,8 @@
           "side-walk3",
           "side-walk4",
           "side-walk5",
+          "side-walk6",
+          "side-walk7",
           "side-sit0",
           "back-idle0",
           "back-idle1",
@@ -2213,7 +2289,11 @@
           "back-walk2",
           "back-walk3",
           "back-walk4",
-          "back-walk5"
+          "back-walk5",
+          "back-walk6",
+          "back-walk7",
+          "back-sit0",
+          "side-kneel0"
         ]
       },
       "giac": {
@@ -4080,98 +4160,122 @@
             46,
             62
           ],
-          "khung": [
+          "ghean-e": [
             958,
+            506,
+            46,
+            62
+          ],
+          "ghean-n": [
+            1006,
+            506,
+            46,
+            62
+          ],
+          "ghean-w": [
+            1054,
+            506,
+            46,
+            62
+          ],
+          "khung": [
+            1102,
             506,
             70,
             60
           ],
           "tranhtau": [
-            1030,
-            506,
+            0,
+            586,
             70,
             60
           ],
           "bangtruc": [
-            1102,
-            506,
+            72,
+            586,
             66,
             60
           ],
           "donghotreo": [
-            0,
+            140,
             586,
             58,
             60
           ],
           "ghenho": [
-            60,
+            200,
+            586,
+            40,
+            58
+          ],
+          "ghenho-e": [
+            242,
             586,
             40,
             58
           ],
           "lich": [
-            102,
+            284,
             586,
             44,
             54
           ],
           "dayanh": [
-            148,
+            330,
             586,
             150,
             52
           ],
           "hopsap": [
-            300,
+            482,
             586,
             58,
             50
           ],
           "giengtroi": [
-            360,
+            542,
             586,
             62,
             48
           ],
           "canxang": [
-            424,
+            606,
             586,
             38,
             42
           ],
           "hopchi": [
-            464,
+            646,
             586,
             42,
             40
           ],
           "soky": [
-            508,
+            690,
             586,
             46,
             30
           ],
           "giaydat": [
-            556,
+            738,
             586,
             36,
             26
           ],
           "datbang": [
-            594,
+            776,
             586,
             52,
             24
           ],
           "chiaroi": [
-            648,
+            830,
             586,
             34,
             20
           ],
           "chuongban": [
-            684,
+            866,
             586,
             26,
             20
@@ -4406,6 +4510,486 @@
           "strike1",
           "stun"
         ]
+      },
+      "nguoitay": {
+        "file": "chuyen-nguoi-tay.png",
+        "w": 2296,
+        "h": 868,
+        "cols": 41,
+        "rows": 14,
+        "cellW": 56,
+        "cellH": 62,
+        "anchor": [
+          28,
+          58
+        ],
+        "rowOrder": [
+          "ba",
+          "ma",
+          "ngoai",
+          "namnho",
+          "namlon",
+          "utnho",
+          "utlop",
+          "utmuoimot",
+          "thoanh",
+          "man",
+          "mantre",
+          "chutu",
+          "vinh",
+          "hien"
+        ],
+        "colOrder": [
+          "idle0",
+          "idle1",
+          "walk0",
+          "walk1",
+          "walk2",
+          "walk3",
+          "walk4",
+          "walk5",
+          "walk6",
+          "walk7",
+          "work0",
+          "work1",
+          "work2",
+          "work3",
+          "glad0",
+          "glad1",
+          "scared0",
+          "sit0",
+          "side-idle0",
+          "side-idle1",
+          "side-walk0",
+          "side-walk1",
+          "side-walk2",
+          "side-walk3",
+          "side-walk4",
+          "side-walk5",
+          "side-walk6",
+          "side-walk7",
+          "side-sit0",
+          "back-idle0",
+          "back-idle1",
+          "back-walk0",
+          "back-walk1",
+          "back-walk2",
+          "back-walk3",
+          "back-walk4",
+          "back-walk5",
+          "back-walk6",
+          "back-walk7",
+          "back-sit0",
+          "side-kneel0"
+        ],
+        "tay": {
+          "ba": {
+            "truoc": [
+              6.1,
+              -20
+            ],
+            "ao": [
+              "#351520",
+              "#943428",
+              "#cf5534",
+              "#ec8248"
+            ],
+            "da": [
+              "#3c2026",
+              "#a8643f",
+              "#d3935f",
+              "#ecbd87"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -20
+            ],
+            "sau": [
+              6.1,
+              -20
+            ]
+          },
+          "ma": {
+            "truoc": [
+              5.1,
+              -20
+            ],
+            "ao": [
+              "#1c1c23",
+              "#2a5038",
+              "#467a44",
+              "#6fa556"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -20
+            ],
+            "sau": [
+              5.1,
+              -20
+            ]
+          },
+          "ngoai": {
+            "truoc": [
+              5.1,
+              -15
+            ],
+            "ao": [
+              "#231227",
+              "#4c2758",
+              "#753f7c",
+              "#a062a0"
+            ],
+            "da": [
+              "#46282d",
+              "#c48a68",
+              "#ebbd97",
+              "#f8dcbd"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 7.8,
+            "ben": [
+              -1.0,
+              -15
+            ],
+            "sau": [
+              5.1,
+              -15
+            ]
+          },
+          "namnho": {
+            "truoc": [
+              5.1,
+              -16
+            ],
+            "ao": [
+              "#332b3d",
+              "#9298b0",
+              "#d0d4de",
+              "#f0f2f2"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 1,
+            "w": 3,
+            "dai": 6.8,
+            "ben": [
+              -1.0,
+              -16
+            ],
+            "sau": [
+              5.1,
+              -16
+            ]
+          },
+          "namlon": {
+            "truoc": [
+              5.5,
+              -20
+            ],
+            "ao": [
+              "#351520",
+              "#943428",
+              "#cf5534",
+              "#ec8248"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 1,
+            "w": 3,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -20
+            ],
+            "sau": [
+              5.5,
+              -20
+            ]
+          },
+          "utnho": {
+            "truoc": [
+              4.5,
+              -11
+            ],
+            "ao": [
+              "#1a252a",
+              "#24766a",
+              "#3fae92",
+              "#7cd8b4"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 1,
+            "w": 3,
+            "dai": 4.8,
+            "ben": [
+              -1.0,
+              -11
+            ],
+            "sau": [
+              4.5,
+              -11
+            ]
+          },
+          "utlop": {
+            "truoc": [
+              4.5,
+              -13
+            ],
+            "ao": [
+              "#332b3d",
+              "#9298b0",
+              "#d0d4de",
+              "#f0f2f2"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 1,
+            "w": 3,
+            "dai": 5.8,
+            "ben": [
+              -1.0,
+              -13
+            ],
+            "sau": [
+              4.5,
+              -13
+            ]
+          },
+          "utmuoimot": {
+            "truoc": [
+              4.7,
+              -16
+            ],
+            "ao": [
+              "#1d203c",
+              "#2b66a8",
+              "#3f95dc",
+              "#70c0f2"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 1,
+            "w": 3,
+            "dai": 6.8,
+            "ben": [
+              -1.0,
+              -16
+            ],
+            "sau": [
+              4.7,
+              -16
+            ]
+          },
+          "thoanh": {
+            "truoc": [
+              5.7,
+              -20
+            ],
+            "ao": [
+              "#2a1b23",
+              "#6a4c38",
+              "#9a7650",
+              "#c29c68"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -20
+            ],
+            "sau": [
+              5.7,
+              -20
+            ]
+          },
+          "man": {
+            "truoc": [
+              5.1,
+              -20
+            ],
+            "ao": [
+              "#412c33",
+              "#bd9a84",
+              "#ecd6b0",
+              "#fbeed0"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -20
+            ],
+            "sau": [
+              5.1,
+              -20
+            ]
+          },
+          "mantre": {
+            "truoc": [
+              5.1,
+              -19
+            ],
+            "ao": [
+              "#361e1f",
+              "#a4662a",
+              "#e0a23a",
+              "#f7cf60"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -19
+            ],
+            "sau": [
+              5.1,
+              -19
+            ]
+          },
+          "chutu": {
+            "truoc": [
+              5.9,
+              -20
+            ],
+            "ao": [
+              "#3c2026",
+              "#a8643f",
+              "#d3935f",
+              "#ecbd87"
+            ],
+            "da": [
+              "#3c2026",
+              "#a8643f",
+              "#d3935f",
+              "#ecbd87"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -20
+            ],
+            "sau": [
+              5.9,
+              -20
+            ]
+          },
+          "vinh": {
+            "truoc": [
+              5.9,
+              -20
+            ],
+            "ao": [
+              "#3c2020",
+              "#b06c2a",
+              "#e8a63a",
+              "#f9cc5e"
+            ],
+            "da": [
+              "#3c2026",
+              "#a8643f",
+              "#d3935f",
+              "#ecbd87"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -20
+            ],
+            "sau": [
+              5.9,
+              -20
+            ]
+          },
+          "hien": {
+            "truoc": [
+              5.1,
+              -19
+            ],
+            "ao": [
+              "#3c182c",
+              "#b04266",
+              "#e6708a",
+              "#f79aa4"
+            ],
+            "da": [
+              "#49262b",
+              "#cf8560",
+              "#f3b98a",
+              "#fbdcb0"
+            ],
+            "ngan": 0,
+            "w": 4,
+            "dai": 8.8,
+            "ben": [
+              -1.0,
+              -19
+            ],
+            "sau": [
+              5.1,
+              -19
+            ]
+          }
+        }
       }
     },
     "truyen": {

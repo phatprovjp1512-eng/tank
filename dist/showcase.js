@@ -115,8 +115,21 @@
   // - foot anchor pinned cleanly to (footX, footY)
   // - angle convention: 0=E, 45=SE, 90=S, 135=SW, 180=W, 225=NW, 270=N, 315=NE
   // - cohesive whole-body RUN-AND-GUN (vừa đi vừa bắn): unbroken 8-dir running body facing aim + exact barrel flash!
-  // Empty hands, standing still or on the knees (assets/art-src/chuyen-di/tay_khong.py: rows gio and quy): an arm held out, a hand up, a finger on the lips, looking at one's own hand; a palm on the floor, something held out.
-  const HOLD = {dua: 1, len: 2, suyt: 3, ngam: 4, quy: 5, quytay: 6};
+  // Nam and Út with empty hands come from one skeleton seen from eight sides (assets/art-src/chuyen-di/xuong.py): eight pictures to a step, every pose
+  // from all eight. act: a pose by its name there (ngoi, ban, an, ngu, quy, vay, om...); reach: what the hands do with somebody or something (tale.js: grip).
+  const EIGHT = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], LOOP = {an: [['an', 1.1], ['an1', 1.1], ['an', .5], ['gap', .8], ['ban', 1.6]], ngu: [['ngu', 1.5], ['ngu1', 1.5]], vay: [['vay', .16], ['vay1', .16]], yen: [['yen', 1.5], ['yen1', 1.5]]};
+  const turnOf = (name, time) => { const l = LOOP[name]; if (!l) return name; let u = time % l.reduce((n, q) => n + q[1], 0); for (const [q, d] of l) { if (u < d) return q; u -= d; } return name; };
+  function bonesAt(spec, o, aimRow, moveRow) {
+    const R = spec.rowOrder, at = q => R.indexOf(q);
+    if (o.reach === 'bung' && o.moving) return [at('bung' + EIGHT[aimRow]), o.step];                       // a bowl before the chest, walking
+    if (o.act || o.reach) {
+      // Somebody held, or a thing touched: seen from the side that faces it, never straight from before or behind, where the arm would be hidden.
+      let side = aimRow; if (o.reach && o.reach !== 'bung') { side = Math.sign(Math.sin(aimRow * Math.PI / 4)) === (o.reachLeft ? -1 : 1) ? aimRow : o.reachLeft ? 6 : 2; if (aimRow === 0) side = o.reachLeft ? 7 : 1; if (aimRow === 4) side = o.reachLeft ? 5 : 3; }
+      return [at(turnOf(o.act || (o.reach === 'bung' ? 'cam' : o.reach), o.time)), side];
+    }
+    if (o.moving) return [o.run ? at('chay' + EIGHT[moveRow]) : moveRow, o.step];
+    return [at(o.shut || (o.time + aimRow * .7) % 4.3 > 4.17 ? 'nham' : turnOf('yen', o.time)), aimRow];      // at ease: breathing, and a blink now and then
+  }
   function drawSheetHero(c, charKey, opts = {}) {
     const ss = window.SpriteSheets;
     const cfg = ss?.manifest?.characters?.[charKey];
@@ -166,7 +179,7 @@
       lastRing = false,    // Chiến Binh Vòng Đao: this throw sends her last chakram (no spare in the other hand)
       casting = false,     // Chiến Binh Vòng Đao: flinging the Q fan
       castProgress = 0,    // 0..1 through the 3-frame Jade Chakram fan-release cast
-      reach = '', reachLeft = false,
+      reach = '', reachLeft = false, act = '', run = false, shut = false, cycles,
       bare = false         // Nam / Nữ: nothing in the hands (the story before they find their guns; explore.js: bare)
     } = opts;
 
@@ -217,17 +230,18 @@
     let addChargeGleam = false;
     let flashRow = aimRow;
 
-    const can = cfg.taykhong ? cfg.taykhong.rowOrder.indexOf('voi') : -1;   // only the two of the opening ever hold on to somebody
-    if ((bare || reach && can > 0) && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
-      // Empty hands: the running rows, and one row of standing figures (S, SE, SW, N). Rolled up there is no gun to be seen either.
-      if (HOLD[reach] && can > 0 && cfg.taykhong.rowOrder.includes('gio')) { spec = cfg.taykhong; col = (HOLD[reach] - 1) % 3 + (reachLeft ? 3 : 0); row = can + 1 + Math.floor((HOLD[reach] - 1) / 3); }   // the same standing still, or on the knees
-      else if (reach && can > 0) { spec = cfg.taykhong; row = can; col = ({thang: 0, keo: 1, cao: 2}[reach] ?? 0) + (reachLeft ? 3 : 0); }   // an arm out to somebody (tale.js: grip)
-      else if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
+    const bones = cfg.taykhong?.cols === 8 && ss.ready(cfg.taykhong.file);   // only the two of the opening ever sit, hold on to somebody, kneel
+    if (bones && !(rolling && !act) && (bare || reach || act || shut)) {
+      const step = ((Math.floor((cycles ?? walk / 6) * 8) % 8) + 8) % 8;
+      spec = cfg.taykhong; [row, col] = bonesAt(spec, {reach, reachLeft, act, run, shut, moving, time, step}, aimRow, moveRow); if (row < 0) row = aimRow;
+    } else if (bare && cfg.taykhong && ss.ready(cfg.taykhong.file)) {
+      // Empty hands: the running rows, and two rows of standing figures. Rolled up there is no gun to be seen either.
+      if (rolling && cfg.roll4dir && ss.ready(cfg.roll4dir.file)) {
         spec = cfg.roll4dir; row = Math.round((Number.isFinite(rollAngle) ? normDeg(rollAngle) : moveDeg) / 90) & 3;
         col = 1 + Math.floor(Math.max(0, Math.min(0.999, rollProgress)) * 6) % 3;
       } else {
-        spec = cfg.taykhong; const still = {2: 0, 1: 1, 3: 2, 6: 3}[aimOct];
-        if (moving) { row = moveRow; col = walkCol; } else if (can < 0) { row = aimOct === 5 || aimOct === 7 ? 9 : 8; col = [4, 1, 0, 2, 5, 1, 3, 0][aimOct]; } else if (still !== undefined) { row = 8; col = still; } else { row = aimRow; col = 2; }
+        spec = cfg.taykhong;
+        if (moving) { row = moveRow; col = walkCol; } else { row = aimOct === 5 || aimOct === 7 ? 9 : 8; col = [4, 1, 0, 2, 5, 1, 3, 0][aimOct]; }
       }
     } else if (charKey === 'lao-thu' && (leaping || recover > 0) &&
         ((cfg.leap8dir && ss.ready(cfg.leap8dir.file)) || (cfg.leap4dir && ss.ready(cfg.leap4dir.file)))) {

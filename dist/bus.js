@@ -27,7 +27,7 @@
   const meet = (t, k) => { if (t.mask) delete t.mask[k]; const f = t.v.folk.find(o => o.kind === k); if (f) f.name = NAME[k]; };
   const NAME = {cavat: 'Ông Đeo Cà Vạt', hanh: 'Hạnh', banam: 'Bà Năm', khoa: 'Khoa', thanh: 'Chú Thành', tu: 'Tú', men: 'Chị Đắp Mền', hka: 'Hành khách', hkb: 'Hành khách', hkc: 'Hành khách', hkd: 'Hành khách'};
   // Somebody of the story in a room. x, y: cells.
-  const person = (t, h, room, kind, x, y, o = {}) => { const p = h.pt(room, x, y); return t.folk(kind, p.x, p.y, {kind, name: NAME[kind] || '', ...o}); };
+  const person = (t, h, room, kind, x, y, o = {}) => { const p = h.pt(room, x, y); return t.folk(kind, p.x, p.y, {kind, name: NAME[kind] || '', ...(o.act === 'ngoi' && !o.look ? {a: Math.PI / 2} : {}), ...o}); };   // who sits down looks at us unless told otherwise
 
   Saga.CLUES.mo = [
     {id: 'khongai', name: 'Xe không có ai lái', means: 'Ghế lái trống không, vô lăng tự quay. Có người đi xe này trước mình để lại một tờ giấy dặn.', where: 'Ghế lái'},

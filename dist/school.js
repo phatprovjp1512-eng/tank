@@ -33,7 +33,7 @@
   for (const [w, h, l] of [[2, 2, 'giuongtro'], [2, 1, 'bepnho banxep gheda'], [1, 1, 'quatdung thungcu chumcu dentram'], [3, 1, 'tukho']]) for (const k of l.split(' ')) KINDS[k] = {w, h};
   Object.assign(KINDS, {thepdung: {w: 1, h: 2, pad: 0, thep: true}, vachgo1: {w: 1, h: 1, pad: 0}, vachgo2: {w: 2, h: 1, pad: 0}});
   for (const k of 'cuatro cuamua lichtuong duocda chuvach denvach daykeo loten vachme khevach khienvach laovach sungvach'.split(' ')) KINDS[k] = {wall: true};
-  const SEAT = {ut: [3.42, 3.62], anh: [6.58, 3.62]};
+  const SEAT = {ut: [3.84, 3.62], anh: [6.16, 3.62]};   // at the two ends of the table, each on a chair that looks to it
   // The storeroom: where things hang, and the ground the wall comes down on.
   const GIA = {khien: 10.5, lao: 11.35, do: 15.75, xanh: 16.95}, VUNG = {x: 11.4, y: 0, w: 6.6, h: 4.7}, BIA = [5.2, 0.55], CHUONGNHO = [7.5, 0.35], TENSUNG = {do: 'súng đỏ', xanh: 'súng xanh'};
 
@@ -47,7 +47,7 @@
         ['bepnho', 8, 0, {id: 'noimi', if: 'ranh !bung !dattm', at: [8.7, 1.4], act: 'Bưng hai tô mì', nau: 1, run: BUNG}], ['bepnho', 8, 0, {id: 'bep1', if: '!ranh', nau: 1}], ['bepnho', 8, 0, {id: 'bep2', if: 'bung'}],
         ['banxep', 4, 3, {id: 'ban0', if: '!bung !dattm'}], ['banxep', 4, 3, {id: 'ban', if: 'bung !dattm', at: [5, 4.32], r: 70, act: 'Đặt hai tô mì xuống bàn', run: function* (t, h, by) { yield* COI(t, h, (function* () { yield* AN(t, h, by); yield* GIENG(t, h); })(), roi(t, h), true); yield* KHO(t, h); }}], ['banxep', 4, 3, {id: 'ban2', if: 'dattm !cuasan', mi: 1}],
         ['dotrenban', 4.6, 3.86, {id: 'hove', if: 'ranh !bung !dattm', at: [4.35, 4.3], r: 38, act: 'Xem hai tấm vé', pop: 'Hai vé xe về quê, đi ngày 26.'}], ['dotrenban', 5.6, 3.86, {id: 'bop', if: 'ranh !bung !dattm', at: [5.7, 4.3], r: 38, act: 'Xem tấm ảnh trong bóp', run: function* (t) { t.pic = 'anhnha'; yield* t.say('ke', 'Trái bóng xanh có cái miệng má vẽ lên.'); t.pic = ''; }}],
-        ['ghenho', ...SEAT.ut, {}], ['ghenho', ...SEAT.anh, {}], ['quatdung', 9, 3, {}], ['cuasan', 5, 3.86, {if: 'cuasan'}]
+        ['ghequan', SEAT.ut[0], SEAT.ut[1] + 0.2, {quay: 'E', mau: 'xanh'}], ['ghequan', SEAT.anh[0], SEAT.anh[1] + 0.2, {quay: 'W', mau: 'xanh'}], ['quatdung', 9, 3, {}], ['cuasan', 5, 3.86, {if: 'cuasan'}]
       ]},
       gieng: {name: '', w: 13, h: 8, look: 'gieng', things: []},
       kho: {name: 'Kho Đồ Cũ', w: 18, h: 9, look: 'nhapmon', things: [
@@ -606,10 +606,10 @@
     // Soot on the post, and a line under it.
     yield* lam(t, h, 'tram', 8.5, 5.5, {act: 'Giữ để lau muội đèn', lit: 'dentram', giu: true, moi: p => { t.v.viet = p > 0 ? {k: 'cotlau', p: Math.min(0.999, p)} : null; }}); h.set('laumuoi'); h.apart.add(A); aim(A, N); t.pin(A, 200); yield* t.wait(0.5); t.v.viet = null; t.pic = 'chucot'; yield* t.say('cot', ...COT); t.pic = ''; t.grip(A, 'cao', {kind: '', x: A.x + 10}); t.closeUp({x: post.x + 6, y: post.y - 30}, 1.7); t.emote('vui', A, 1.3); yield* t.wait(2.6);
     // He sits down on the step under it. What he has never told anybody.
-    t.let(A); { const s = h.pt('tram', 9.4, 6.1); yield* t.run(A, s.x, s.y + 8, 90); } const S0 = doll(t, h, 'anh', 'tram', 9.4, 6.1, 'ngoi', 0, {seat: 1}); h.apart.add(U); { const q = h.pt('tram', 10.5, 6.75); yield* t.run(U, q.x, q.y, 150); } aim(U, W); t.pin(U, 200); t.closeUp({x: S0.x + 26, y: S0.y - 8}, 1.6); yield* t.wait(1.1);
+    t.let(A); { const s = h.pt('tram', 9.85, 5.93); yield* t.run(A, s.x, s.y + 8, 90); } const S0 = doll(t, h, 'anh', 'tram', 9.85, 5.93, 'ngoi', 0, {seat: 1}); h.apart.add(U); { const q = h.pt('tram', 10.5, 6.75); yield* t.run(U, q.x, q.y, 150); } aim(U, W); t.pin(U, 200); t.closeUp({x: S0.x + 26, y: S0.y - 8}, 1.6); yield* t.wait(1.1);
     yield* t.say('anh', 'Út nè. Cái đêm ba má không về… anh có nghe gõ cửa.'); yield* t.wait(0.7); yield* t.say('ut', 'Em nhớ anh nói ba má về rồi. Em chạy xuống bếp kiếm hoài.'); yield* t.wait(0.4); yield* t.say('anh', 'Tay anh để trên cái then rồi. Anh chờ ba hỏi… “Chủ nhà ơi, còn chỗ ngủ hông?”'); yield* t.wait(1.3); yield* t.say('ut', 'Sao anh không kể với ngoại?'); yield* t.wait(0.5); yield* t.say('anh', 'Anh sợ ngoại hỏi… “Nghe rồi, sao con không mở?”'); yield* t.wait(1.2);
     // She sits down beside him, and wipes the soot off his hand with the tail of her shirt.
-    { const s = h.pt('tram', 10, 6.1); yield* t.run(U, s.x, s.y + 8, 80); } const S1 = doll(t, h, 'ut', 'tram', 10, 6.1, 'ngoi', W, {seat: 1}); t.closeUp({x: (S0.x + S1.x) / 2, y: S0.y - 14}, 1.9); yield* t.wait(0.8); S1.lau = 1; for (let k = 0; k < 3; k++) { d.e.emit('giay', S1, -1); yield* t.wait(0.4); } yield* t.say('anh', 'Dơ áo em.'); yield* t.say('ut', 'Anh để yên coi.'); yield* t.wait(1.6); S1.lau = 0;
+    { const s = h.pt('tram', 10.42, 5.93); yield* t.run(U, s.x, s.y + 8, 80); } const S1 = doll(t, h, 'ut', 'tram', 10.42, 5.93, 'ngoi', W, {seat: 1}); t.closeUp({x: (S0.x + S1.x) / 2, y: S0.y - 14}, 1.9); yield* t.wait(0.8); S1.lau = 1; for (let k = 0; k < 3; k++) { d.e.emit('giay', S1, -1); yield* t.wait(0.4); } yield* t.say('anh', 'Dơ áo em.'); yield* t.say('ut', 'Anh để yên coi.'); yield* t.wait(1.6); S1.lau = 0;
 
     // Two lights in the mist: somebody has seen the lamp burn. He bends down and looks up at it through the glass.
     const y = R.Y0 + 2.1 * T, X = R.X0 + 6.6 * T, C = xeTu(t, R.X0 - 360, y); t.backOff(); t.v.look = {x: X + 10, y: y + 120}; C.q.go = 1; d.e.emit('xemay', {x: R.X0, y}, -1); for (let u = 0; u < 4.6; u += t.dt) { const k = Math.min(1, u / 4.6), e = 1 - (1 - k) ** 2; C.place(R.X0 - 360 + (X - R.X0 + 360) * e); yield; } C.q.go = 0; d.e.emit('phanhtay', C.q, -1); C.q.cui = 1; yield* t.wait(0.7);

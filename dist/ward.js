@@ -62,7 +62,7 @@
   const phase = h => h.has('nghema') ? 4 : h.has('xongdi') ? 3 : h.has('dienlai') ? 2 : h.has('tat') ? 1 : 0;
   const lost = (t, k) => k === 'hanh' ? t.bag.hanh : k === 'khoa' ? t.bag.khoa : k === 'thanh' ? t.bag.thanh : 0;
   const HOI_AI = k => function* (t, h) { const Q = h.has('giucua') && !h.has('mosanh') ? GIU : HOI[phase(h)]; yield* talk(t, (lost(t, k) && Q[k + '0']) || Q[k] || Q[k + '0'] || [['toi', 'Khoan nói chuyện đã, ở đây còn việc phải làm.']]); };
-  const DUNG = {hanh: [4.1, 4.5], banam: [6.7, 4.06], khoa: [2.1, 5.7], tu: [9.6, 5.4], thanh: [7.2, 1.7], dau: [5.5, 5.9]}, WORD = {hanh: 'Nói chuyện với chị Hạnh', banam: 'Nói chuyện với Bà Năm', khoa: 'Nói chuyện với Khoa', tu: 'Nói chuyện với Tú', thanh: 'Nói chuyện với chú Thành', dau: 'Nói chuyện với Đậu'}, WHEN = {khoa: '!khoadi', dau: 'nghema'};
+  const DUNG = {hanh: [4.1, 4.5], banam: [6.7, 3.78], khoa: [2.1, 5.7], tu: [9.6, 5.4], thanh: [7.2, 1.7], dau: [5.5, 5.9]}, WORD = {hanh: 'Nói chuyện với chị Hạnh', banam: 'Nói chuyện với Bà Năm', khoa: 'Nói chuyện với Khoa', tu: 'Nói chuyện với Tú', thanh: 'Nói chuyện với chú Thành', dau: 'Nói chuyện với Đậu'}, WHEN = {khoa: '!khoadi', dau: 'nghema'};
   // Who is in the hall, as the night has left them.
   function people(t, h) {
     for (const f of [...t.v.folk]) t.gone(f); const at = (k, kind, o = {}) => person(t, h, 'sanh', kind, ...DUNG[k], o);
@@ -94,7 +94,7 @@
         ['denbang', 4.7, -1.66, {}], ['bangluat', 4.7, 0, {id: 'bangluat', if: '!boc', at: [4.7, 0.6], act: 'Đọc bảng nội quy', run: BANGLUAT}], ['bangluat', 4.7, 0, {look: 'boc', if: 'boc', at: [4.7, 0.6], act: 'Đọc bảng nội quy', pop: '“Có người gọi thật thì phải trả lời.” Đây là chữ của má.'}],
         ['sochuyen', 10, 1, {id: 'sochuyen', act: 'Đọc cuốn sổ', at: [9.7, 2.4], doc: 'sochuyen'}],
         ['ghedaitd', 3, 3, {}], ['ghedaitd', 6, 3, {}], ['ghedaitd', 3, 6, {}], ['ghedaitd', 7, 6, {}],
-        ...Object.entries(DUNG).map(([k, [x, y]]) => ['nguoi', x, y, {id: 'n' + k, at: k === 'banam' ? [6.7, 4.5] : undefined, ai: k === 'dau' ? 'bedau' : k, act: WORD[k], run: HOI_AI(k), if: WHEN[k]}]), ['nguoi', ...DUNG.khoa, {id: 'nkhoa2', ai: 'khoa', act: WORD.khoa, run: HOI_AI('khoa'), if: 'khoave'}]
+        ...Object.entries(DUNG).map(([k, [x, y]]) => ['nguoi', x, y, {id: 'n' + k, at: k === 'banam' ? [6.7, 4.6] : undefined, ai: k === 'dau' ? 'bedau' : k, act: WORD[k], run: HOI_AI(k), if: WHEN[k]}]), ['nguoi', ...DUNG.khoa, {id: 'nkhoa2', ai: 'khoa', act: WORD.khoa, run: HOI_AI('khoa'), if: 'khoave'}]
       ]},
       quay: {name: 'Quầy Tiếp Nhận', w: 8, h: 6, look: 'yvphong', things: [
         ...lamps(4), ...red(2.2), ['tusung', 0, 3, {id: 'tusung', at: [0.6, 4.5], act: 'Mở cái tủ sắt', d: {act: 'Mở cái tủ sắt'}, if: '!cosung', run: TUSUNG}], ['tusung', 0, 3, {id: 'tusung2', at: [0.6, 4.5], if: 'cosung', act: 'Xem cái tủ sắt', pop: 'Trên cửa tủ có tấm thẻ: “Đồ gửi. Người trực đêm giữ.” Trong tủ không còn gì nữa.'}], ['banquay', 2, 2, {id: 'banquay', act: 'Xem cái quầy', d: {say: ['Đây là quầy tiếp nhận người bệnh. Tờ lịch trên bàn dừng ở ngày có trận lụt mười hai năm trước.'], again: 'Tờ lịch dừng ở ngày nước lụt. Từ đó không ai xé thêm tờ nào nữa.'}}], ['ghetruc', 3, 1, {}],

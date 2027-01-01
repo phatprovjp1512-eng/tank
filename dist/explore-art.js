@@ -92,8 +92,33 @@ const STAND = {   // things that take up cells: the picture; its foot is the sou
   locker: q => q.id === 'tu1' ? 'locker1' : 'locker2', maygiat: (q, f, now) => 'maygiat' + (!now && q.id === 'may2' && !f.has('i_k2') ? 1 : 0), ghesofa: q => q.look === 'go' ? 'gheda' : 'ghesofa', loahop: q => q.look === 'cat' ? 'chungcat' : 'loahop', vali: () => 'valido', kehanhly: () => 'kehanhly'
 };
 const LOOSE = {   // things one walks over or that lie on others: [picture, how far up, how much nearer to the eye]
-  xeday: q => ['xeday' + (q.look || 0), 0, 4], ghean: () => ['ghean', 0, 0], ghenho: () => ['ghenho', 0, 0], hopchi: () => ['hopchi', -18, 40], micro2: () => ['micro2', 0, 0], chuongban: () => ['chuongban', 34, 60], soky: () => ['soky', 0, 0], gamgiuong: () => ['gamgiuong', 0, -30], chiaroi: () => ['chiaroi', 0, -30], giaydat: () => ['giaydat', 0, -30], datbang: () => ['datbang', 0, -40], hopsap: () => ['hopsap', 0, 0], canxang: () => ['canxang', 0, 0], xengdung: () => ['xengdung', 0, 0], dau: () => null, giengtroi: () => null
+  xeday: q => ['xeday' + (q.look || 0), 0, 4], ghean: q => ['ghean' + (q.quay ? '-' + q.quay : ''), 0, 0], ghenho: q => ['ghenho' + (q.quay ? '-' + q.quay : ''), 0, 0],   // quay: the way its sitter looks (e, w, n; nothing: towards us)
+  hopchi: () => ['hopchi', -18, 40], micro2: () => ['micro2', 0, 0], chuongban: () => ['chuongban', 34, 60], soky: () => ['soky', 0, 0], gamgiuong: () => ['gamgiuong', 0, -30], chiaroi: () => ['chiaroi', 0, -30], giaydat: () => ['giaydat', 0, -30], datbang: () => ['datbang', 0, -40], hopsap: () => ['hopsap', 0, 0], canxang: () => ['canxang', 0, 0], xengdung: () => ['xengdung', 0, 0], dau: () => null, giengtroi: () => null
 };
+// ---- Chairs -------------------------------------------------------------------------------------------
+// A chair stands the way its sitter looks: 'E' and 'W' from the side with its back behind them, 'S' towards us, 'N' away from us, so that its back is
+// in front of whoever sits there. b: a box counted from the point between its feet. T3: dark, middle, light. high: the seat over the floor, rise: the
+// back over the seat, cloth: what lies on the seat. The sitter's feet are at the same point (see seatAt).
+function chair(b, way = 'S', T3 = ['#6a4426', '#a0703e', '#cc9a5c'], {high = 9, rise = 14, cloth = null, arms = false, full = false} = {}) {   // full: somebody sits there and hides the seat
+  const [lo, mid, hi] = T3, top = -high - rise, w = way === 'W' ? -1 : 1, box = (x, y, W, H, t) => { b(INK, x - 1, y - 1, W + 2, H + 2); b(t, x, y, W, H); }, sit = cloth || [mid, hi];
+  b('rgba(10, 8, 18, .32)', -12, -3, 25, 6);
+  if (way === 'E' || way === 'W') {
+    const at = (x, W) => w > 0 ? x : -x - W, put = (x, y, W, H, t) => box(at(x, W), y, W, H, t), dot = (x, y, W, H, t) => b(t, at(x, W), y, W, H);
+    put(-10, -high - 4, 3, high, lo); put(5, -high - 4, 3, high + 1, lo);                          // the far legs
+    put(-13, top - 4, 4, rise + 5, lo); dot(-13, top - 4, 4, 4, hi);                               // the far post and the top of the back, seen a little from above
+    put(-10, -high - 5, 18, 6, sit[0]); dot(-10, -high - 5, 18, 2, sit[1]); put(-10, -high, 18, 2, lo);
+    put(-10, -high + 2, 3, high - 2, mid); put(5, -high + 2, 3, high - 2, mid);
+    put(-13, top, 4, rise + 2, mid); dot(-13, top, 1, rise + 2, hi); if (arms) { put(-9, -high - 10, 15, 2, mid); dot(-9, -high - 10, 15, 1, hi); put(4, -high - 8, 2, 7, mid); }
+  } else if (way === 'N') {
+    if (!full) { box(-9, -high - 5, 18, 6, sit[0]); b(sit[1], -9, -high - 5, 18, 1); } for (const x of [-10, 7]) { box(x, top, 3, high + rise, mid); b(hi, x, top, 1, high + rise); }
+    box(-10, top, 20, 5, mid); b(hi, -10, top, 20, 2); if (!full) box(-7, top + 9, 14, 2, mid); box(-7, -high + 1, 14, 2, lo);
+  } else {
+    for (const x of [-10, 7]) { box(x, top, 3, rise + 2, lo); b(mid, x, top, 1, rise + 2); } box(-10, top, 20, 5, mid); b(hi, -10, top, 20, 2); box(-7, top + 9, 14, 2, lo);
+    for (const x of [-9, 6]) box(x, -high + 2, 3, high - 2, mid); box(-10, -high - 5, 20, 6, sit[0]); b(sit[1], -10, -high - 5, 20, 2); box(-10, -high + 1, 20, 2, lo); if (arms) for (const x of [-12, 10]) { box(x, -high - 10, 2, 10, mid); b(hi, x, -high - 10, 2, 1); }
+  }
+}
+// A low stool, for whoever sits down where there is no chair (trek-art.js: don). high: its seat over the floor.
+const stool = (b, high = 9, [lo, mid, hi] = ['#6a4426', '#a0703e', '#cc9a5c'], x = -3) => { b('rgba(10, 8, 18, .32)', x - 9, -2, 20, 5); for (const k of [-7, 4]) { b(INK, x + k - 1, -high, 5, high + 1); b(mid, x + k, -high, 3, high); } b(INK, x - 9, -high - 5, 18, 8); b(mid, x - 8, -high - 4, 16, 6); b(hi, x - 8, -high - 4, 16, 2); b(lo, x - 8, -high, 16, 2); };
 // What another file draws itself (landing-art.js): ODD a thing on the floor (b: a box counted from its foot), HANG one on the wall, LIVE what moves on a picture, GLOW how far a kind of thing gives light.
 const ODD = {}, HANG = {}, LIVE = {}, GLOW = {}, LAMPS = {camden: () => true};   // LAMPS: who carries a light, and when ('nho': only a small flame, no ring of light round them)
 const sizeOf = name => { const el = name.endsWith('~') ? OLDER.get(name.slice(0, -1)) || piece(name.slice(0, -1)) : piece(name); return [el.width, el.height]; };
@@ -338,5 +363,5 @@ P.litPaint = Object.assign(P.litPaint || {}, {
     if (c) { show(c, L.name, L.x, L.y, L.ax, L.ay); if (L.bed) show(c, 'chan', L.x, L.y, 37, 7); } return {x: L.x, y: Math.max(L.foot, L.y)};
   }
 });
-globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, LAMPS, UP, PAD}};
+globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, chair, stool, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, LAMPS, UP, PAD}};
 })();

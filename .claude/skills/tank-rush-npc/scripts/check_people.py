@@ -2,7 +2,7 @@
 
     python3 -B .claude/skills/tank-rush-npc/scripts/check_people.py [names] [--shapes out.png]
 
-For each person: hard edges only, feet on the ground line, a head and body of the right size, six different steps in
+For each person: hard edges only, feet on the ground line, a head and body of the right size, eight different steps in
 each walk, no sliding from step to step, not too many tones, few lonely points (the heroes of the game measure 53 to 60 tones and 18 to 188 lonely points; small
 people stay below them), nothing cut off by the cell.
 Between people: whose black shape is too much like somebody else's. --shapes writes everybody as a black shape.
@@ -71,10 +71,10 @@ for r, who in enumerate(info['rowOrder']):
     if alone > 60:
         warn.append(f'{alone} điểm lẻ loi')
     for side in ('', 'side-', 'back-'):
-        steps = [cell(r, f'{side}walk{k}') for k in range(6)]
-        for a in range(6):
-            b = (a + 1) % 6
-            if len(set(steps[a].items()) ^ set(steps[b].items())) < 40:
+        steps = [cell(r, f'{side}walk{k}') for k in range(8)]
+        for a in range(8):
+            b = (a + 1) % 8
+            if who != 'men' and len(set(steps[a].items()) ^ set(steps[b].items())) < 30:   # men: a blanket down to the floor
                 err.append(f'{side}walk{a} và {side}walk{b} gần như một hình: bước bị khựng')
         top = [sum(x for x, y in s if y < box(s)[1] + 12) / max(1, sum(1 for x, y in s if y < box(s)[1] + 12)) for s in steps]
         if max(top) - min(top) > 1.6:

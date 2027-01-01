@@ -110,7 +110,7 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Chú Bảy (`bay`) | tôi – bạn | Thợ máy: nói bằng thứ tự việc phải làm, dầu trước rồi nước | Kể lể |
 | Tín, Thu (`nhabao`), Phát, Quý | tôi – bạn | Mỗi người một nghề, nói gì cũng dính nghề: hợp đồng, câu hỏi, tấm ảnh, chai dầu | Nói giống nhau |
 | Trùm (`vuanhot`, `nhen`, `cua`, `lo`, `nghelon`, `tuong`) | ta | La lên đúng cái nó đang muốn: chật, nóng, giữ con, canh cửa | Dọa suông |
-| Người Dẫn Truyện (`ke`) | không xưng; gọi người chơi là “bạn”, cả đội là “cả nhóm”; ở mở đầu gọi “hai anh em”, “Anh Hai”, “Út” | Ở ngoài câu chuyện. Chỉ kể thứ ai cũng thấy, cũng nghe được, thời gian trôi, và người không nói được thì đang làm gì. Câu bình thường, đủ chủ ngữ | Đoán, giải thích ý nghĩa, kể cảm xúc giùm, mách phải làm gì, nói “mình” |
+| Lời kể (`ke`; không tên, không khung: chữ chạy thẳng trên hình như phụ đề) | không xưng; gọi người chơi là “bạn”, cả đội là “cả nhóm”; ở mở đầu gọi “hai anh em”, “Anh Hai”, “Út” | Ở ngoài câu chuyện. Chỉ kể thứ ai cũng thấy, cũng nghe được, thời gian trôi, và người không nói được thì đang làm gì. Câu bình thường, đủ chủ ngữ | Đoán, giải thích ý nghĩa, kể cảm xúc giùm, mách phải làm gì, nói “mình” |
 | Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
 | Tám tướng (`red` … `chakram`) | tôi; Lao Thủ với Nam và Út: anh – hai đứa | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
 | Nam, tức Anh Hai (`anh`; ở mở đầu và trong quán ô tên ghi “Nam”) | anh – em, gọi "Út"; với cô chú, bà: con, tụi con | Hai mươi tuổi. Nói ngắn, lo ăn lo đường về. Chuyện khó thì lảng ("Ừ, giống. Đi thôi em.") rồi tự quay lại | Lên giọng dạy đời, giải thích mình thấy gì |
@@ -152,7 +152,7 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Bác Trụ | tôi – cậu | Thợ săn đời trước: nói về cái khiên như nói về một người quen | Khoe chuyện xưa |
 | Anh Thức | tôi – mấy bạn | Người chép luật: chỉ lo tấm bảng viết xong chưa | Biết là tên mình buồn cười |
 
-**Câu nào của ai: người dẫn hay nhân vật?** Chủ dự án: “ở một số câu nên có người dẫn truyện”. Câu chỉ tả cảnh, tả việc người khác đang làm, hay báo thời gian trôi qua thì giao cho `ke`. Câu có phản ứng, thắc mắc, đoán, rủ nhau làm gì thì để nhân vật nói. Đang đánh nhau, đang bị đuổi thì không có người dẫn (chen vào là mất nhịp). Hai câu người dẫn không đứng liền nhau; cả cảnh khoảng một, hai câu là vừa.
+**Câu nào của ai: người dẫn hay nhân vật?** Chủ dự án: “ở một số câu nên có người dẫn truyện”. Câu chỉ tả cảnh, tả việc người khác đang làm, hay báo thời gian trôi qua thì giao cho `ke`. Câu có phản ứng, thắc mắc, đoán, rủ nhau làm gì thì để nhân vật nói. Đang đánh nhau, đang bị đuổi thì không có người dẫn (chen vào là mất nhịp). Hai câu người dẫn không đứng liền nhau; cả cảnh khoảng một, hai câu là vừa. Trên hình, lời kể **không có tên và không có khung**: chữ chạy ra từng chữ ở mép dưới khung hình như phụ đề của game lớn (`#tale.ke` trong `dist/style.css`), nên câu kể phải đọc được một mình, không cần biết ai nói.
 
 Thêm nhân vật: thêm một dòng ở đây **trước** khi viết câu đầu tiên. Không tả được người đó khác những người trên chỗ nào thì chưa cần người đó.
 

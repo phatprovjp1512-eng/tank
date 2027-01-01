@@ -18,7 +18,7 @@
     linh: {name: 'Lính Gác', pic: ['f', 'linh'], color: '#ffd27a'}, doitruong: {name: 'Đội Trưởng Gác', pic: ['q', 'truong'], color: '#ff9a7a'}, baho: {name: 'Bá Hộ', pic: ['f', 'baho'], color: '#ffcf40'},
     rua: {name: 'Cụ Rùa', pic: ['q', 'rua'], color: '#9ff0c8'}, nhatky: {name: 'Trang Nhật Ký', pic: ['x', 'giay'], color: '#f6eccb'}, chedo: {name: 'Trùm', pic: ['q', 'vua'], color: '#ff9a7a'},
     phicong: {name: 'Phi Công', pic: ['f', 'phicong'], color: '#a8e4ff'}, doithu: {name: 'Người Lạ Trên Bộ Đàm', pic: ['f', 'phicong'], shade: true, color: '#ff9ad0'}, radio: {name: 'Loa Trên Đảo', pic: ['x', 'loa'], color: '#ff9a7a'},
-    ke: {name: 'Người Dẫn Truyện', pic: ['x', ''], color: '#e9d9a8', tells: true},   // no face, no place in the story: what can be seen and heard, and how time goes by
+    ke: {name: '', pic: ['x', ''], color: '#e9d9a8', tells: true},   // whoever tells it: no name, no face, no box, only words over the picture (tale-ui.js). What can be seen and heard, and how time goes by
     toi: {name: 'Bạn', pic: ['h', ''], color: '#64f4ff'}, ban: {name: 'Bạn', pic: ['h', ''], color: '#9fdcff'}, bong: {name: 'Bóng Của Bạn', pic: ['h', ''], shade: true, color: '#c08bff'}, thu: {name: 'Mảnh Thư Tím', pic: ['x', 'thu'], color: '#d9b8ff'}, nho: {name: 'Mảnh Giấy Không Ký Tên', pic: ['x', 'giay'], color: '#f6eccb'}, thung: {name: 'Cái Thùng', pic: ['x', 'thung'], color: '#dcb277'}, bang: {name: 'Bảng Nhiệm Vụ', pic: ['x', 'giay'], color: '#d9b8ff'}, phonhi: {name: 'Phó Nhì Mắt Chột', pic: ['f', 'phonhi'], color: '#ff9a5a'}
   };
 

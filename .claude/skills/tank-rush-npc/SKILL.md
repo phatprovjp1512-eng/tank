@@ -23,7 +23,7 @@ Bản trước dựng người bằng hình học: đầu là một hình tròn,
 | --- | --- |
 | `dang.py` | Khuôn chữ thành điểm ảnh (`stamp`), dải năm sắc quanh một màu (`ramp`), ống tay ống chân (`limb`), lớp chồng lớp có đường tối ở chỗ chạm (`Sheet.lay`), viền ngoài |
 | `dau.py` | Năm kiểu đầu × ba mặt: `bob` tóc ngang vai, `dai` tóc dài, `ngan` tóc ngắn, `bui` búi tóc già, `bun` búi có trâm. Mỗi mặt 24 cột × 18 hàng chữ |
-| `nguoi.py` | `Person`: chân, thân, tay, đầu; bảng sáu bước đi; ngồi, reo, sợ |
+| `nguoi.py` | `Person`: chân, thân, tay, đầu; bước đi tám khung (`gait`); ngồi, reo, sợ, quỳ một gối (`cui`) |
 | `vai.py` | Hai mươi hai người. Mỗi người một hàm `(view, act, k)` |
 | `ghe.py` | Khách ngủ trong ghế máy bay, đắp chăn |
 | `soatve.py` | Người Soát Vé: cao 100 điểm, bộ tư thế riêng |
@@ -55,15 +55,19 @@ Một nhóm người mặc giống nhau (khách nghỉ mát, dân làng, lính g
 
 `check_people.py --shapes` in ra bóng đen của cả đoàn. Hai bóng trùng trên 93 % là phải sửa, trừ khi truyện muốn vậy (Sáo và Sáo tóc dài là một người).
 
-## 5. Sáu bước đi
+## 5. Tám khung một vòng bước
 
-Nhìn thẳng, từ trước ra sau: hai chân thay nhau nhấc 2, 3, 4 điểm; chân đang ở sau tối hơn một sắc; người nhún xuống một điểm ở bước 1 và 4; tay ngược chân. Nhìn ngang: cổ chân đi theo bảng `NEAR` (chạm gót, đặt phẳng, đứng, đẩy mũi, nhấc, đưa tới), chân xa đi sau nửa vòng.
+`gait(u)` trong `nguoi.py` cho biết ở chỗ nào của vòng bước thì bàn chân ở đâu, nhấc bao nhiêu; hai chân lệch nhau đúng nửa vòng, tay ngược chân, người nhún theo chân trụ. Mọi hướng dùng chung một bảng đó, nên đi ngang hay đi tới cũng cùng một nhịp. Bản sáu khung trước đây bị chủ dự án chê "đi bị méo": các khung liền nhau lệch nhau quá nhiều, tay nhảy chỗ.
+
+**Tay phải có vai, khuỷu, cổ tay.** Đồ cầm trên tay không được kèm một thanh tay thẳng đè lên tay có sẵn. Người cầm đồ dùng bảng `chuyen-nguoi-tay.png` (cùng người, thiếu cánh tay gần), rồi `armOf` trong `trek-art.js` vẽ tay gập ở khuỷu tới đúng chỗ cầm (`grip` của món đồ). Nam và Út có bộ xương riêng: `assets/art-src/chuyen-di/xuong.py` (vai, khuỷu, cổ tay, hông, gối, cổ chân; tám hướng; mỗi tư thế một hàng).
+
+**Cúi xuống làm việc dưới đất là quỳ một gối** (`cui`), vẽ hẳn trong bảng hình. Đừng xoay nghiêng cả hình người: trông như nằm.
 
 Trong game, bước đi chạy theo **quãng đường**, không theo đồng hồ: người đi chậm thì chân chậm. Đổi tốc độ một người (`t.walk`, `folk.speed`) không phải vẽ lại gì. Người mờ dần thì dùng `t.gone(f, slow)`, đừng cho biến mất giữa khung hình.
 
 ## 6. Người ngồi, người ngủ, người quá khổ
 
-- **Ngồi** (`ngoi`): đầu gối đưa về phía người xem thành hai mảng sáng, ống chân ngắn lại. Vẽ ghế trước, người sau.
+- **Ngồi** (`ngoi`): đầu gối đưa về phía người xem thành hai mảng sáng, ống chân ngắn lại. Vẽ ghế trước, người sau. Người ngồi quay theo `f.a`: đông, tây là nhìn ngang; bắc là thấy lưng; nam là nhìn thẳng. **Ghế phải quay về cái bàn mà người đó ngồi**: xem mục ghế trong `tank-rush-explore`.
 - **Ngủ trong ghế** (`ghe.py`): đầu rơi lệch 1–2 điểm mỗi người một hướng, chăn phủ từ ngực, ba nếp rơi từ đầu gối không đều nhau, mỗi người một màu chăn. Mười người ngủ mà đầu thẳng hàng là búp bê.
 - **Quá khổ** (`soatve.py`): muốn cao và đáng sợ thì kéo dài **áo và tay**, giữ đầu nhỏ, để mặt là một khoảng tối có hai đốm. Gập lưng khi ở chỗ trần thấp. Đường gấu áo thấp nhất phải phẳng, nếu không trông như bay.
 

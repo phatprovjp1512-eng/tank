@@ -133,13 +133,29 @@ class Arena {
     const {w=960,h=576,ui=1,pad=false}=o, el=this.ctx.canvas;
     this.W=w;this.H=h;this.ui=ui;this.pad=pad;this.near=pad?1.15:1;
     this.free=o.free||{l:200,r:212,t:0};this.corner=o.corner||{r:14,t:14,w:184};this.side=o.side||null;
-    if(el.width!==w||el.height!==h){el.width=w;el.height=h;this.ctx.imageSmoothingEnabled=false;}
+    // fine: dots of the screen to one of those pixels. Drawn at the screen's own size, a picture dot of somebody is the same width all over them and
+    // does not change as they walk; stretched afterwards, other columns of dots would come out doubled at every step. Slow machines stay at 1 (tune).
+    this.shape=o;const q=o.fine||1,f0=q/(Math.max(1,Math.ceil(q/(o.most||2.6)-.03))+(this.slow||0)),f=this.fine=this.plain||f0<.8?1:Math.min(2.6,f0),W=Math.round(w*f),H=Math.round(h*f);
+    if(el.width!==W||el.height!==H){el.width=W;el.height=H;this.ctx.imageSmoothingEnabled=false;}
+    this.ground0();
     this.dark=null;
+  }
+  // How a canvas starts: one unit is one of the W x H pixels.
+  ground0(){const el=this.ctx.canvas;this.ctx.setTransform(el.width/this.W,0,0,el.height/this.H,0,0)}
+  // A place on the map moved to the nearest dot of the screen, so that whoever stands there is always drawn on the same dots.
+  px(v){const k=(this.zoom||1)*(this.fine||1);return Math.round(v*k)/k}
+  // The zoom nearby at which a picture dot is a whole number of screen dots, if there is one.
+  // Indoors, close up, it may come up to a fifth nearer for that; where there is fighting, what one sees of the field hardly changes.
+  even(z){const q=z*(this.fine||1),n=Math.round(q),k=n/q-1;return n&&k<=(z>=1.6?.19:.06)&&k>=(z>=1.6?-.12:-.06)?n/this.fine:z}
+  tune(){
+    const now=performance.now(),gap=now-(this.lastPaint||now);this.lastPaint=now;if(this.plain||this.fine<=1||gap>400)return;
+    this.pacePaint=(this.pacePaint??16)*.95+gap*.05;this.latePaint=this.pacePaint>26?(this.latePaint||0)+gap:0;
+    if(this.latePaint>2500){this.latePaint=0;this.pacePaint=16;if(this.fine>1.6)this.slow=(this.slow||0)+1;else this.plain=true;this.view(this.shape);}   // half as fine first, then as it was
   }
   // After a picture that broke off half way: a clean canvas (whatever was saved, moved or cut out is
   // forgotten) and no passing effects, so that the one that failed does not fail again.
   mend(){
-    const el=this.ctx.canvas;el.width=el.width;this.ctx.imageSmoothingEnabled=false;this.dark=null;
+    const el=this.ctx.canvas;el.width=el.width;this.ctx.imageSmoothingEnabled=false;this.ground0();this.dark=null;
     for(const list of [this.blasts,this.particles,this.labels,this.waves,this.excaliburs,this.ghosts,this.dashFx])list.length=0;
     this.cloths=[];this.flashes=[];this.halt=0;this.white=0;this.attackAlert=null;
   }
@@ -1636,7 +1652,7 @@ class Arena {
   tank(p,i,focus,countdown,t,dt){
     const ci=Number.isInteger(p.color)&&paints[p.color%4]?p.color%4:i%4;
     const c=this.ctx, [light]=paints[ci], ink='#14101d';
-    c.save(); c.translate(Math.round(p.x),Math.round(p.y));
+    c.save(); c.translate(this.px(p.x),this.px(p.y));
     if(!p.alive){
       c.fillStyle=ink;c.fillRect(-9,-6,18,12);c.fillRect(-6,-9,12,18);
       c.fillStyle='#5c557a';c.fillRect(-7,-4,14,8);c.fillRect(-4,-7,8,14);
@@ -1762,6 +1778,7 @@ class Arena {
     if(tr.redHit>0)tr.redHit=Math.max(0,tr.redHit-dt);
     const grip=this.gripOf?.(i,t);   // the story has this one hold on to somebody (trek-art.js)
     const isMoving=(dt>1e-5&&(moved/dt)>14)||moved>0.08;
+    if(dt>1e-5)tr.pace=(tr.pace||0)+(moved/dt-(tr.pace||0))*Math.min(1,dt*(isMoving?14:5));   // how fast they go: a walk or a run
     const wear=this.s?.tale?.wear?.[p.tankId];   // the story shows this one at another age (childhood.js)
     const drawHero=(progOverride,showShadow=true,ox=0,oy=0)=>{
       if(wear&&window.TrekArt){c.save();c.translate(ox,16+oy-(wear.up||0));c.globalAlpha*=wear.fade??1;TrekArt.person(c,{sheet:'f',...wear,act:wear.act||(isMoving?'di':'dung'),a:wear.a??(wear.nham?p.a:body),speed:130},t);c.restore();return}
@@ -1769,7 +1786,7 @@ class Arena {
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll + craft!
         const heroOpts={
           aimAngle:grip?.face??(p.tankId==='chakram'&&p.fan>0&&Number.isFinite(p.castA)?p.castA:knight&&p.bash>0&&Number.isFinite(p.waveA)?p.waveA:knight&&p.guard>0&&Number.isFinite(p.guardA)?p.guardA:p.a),
-          moveAngle:grip?.face??body, walk:tr.dist*0.095, moving:isMoving,
+          moveAngle:grip?.face??body, walk:tr.dist*0.095, cycles:tr.dist/(tr.pace>116?54:44), run:tr.pace>116, moving:isMoving,
           frame:Math.floor(t*7), recoil:tr.kick/0.26, time:t,
           shield:0, showShadow, rim,
           rolling, rollAngle:p.rollA, rollProgress:progOverride??rollProg,
@@ -1786,7 +1803,7 @@ class Arena {
           lastRing:p.lastRings===1, casting:p.tankId==='chakram'&&p.fan>0,
           castProgress:p.tankId==='chakram'&&p.fan>0?Math.max(0,Math.min(0.999,1-p.fan/.28)):0,
           bare:!!window.Explore?.bare(this.s?.tale)||(this.s?.tale?.tay||'').includes(p.tankId), reach:grip?.pose||'', reachLeft:!!grip?.l,
-          scale:1, footX:ox+(grip?.x||0), footY:16-lift+oy+(grip?.y||0)
+          act:grip?.act||'', scale:1, footX:ox+(grip?.x||0), footY:16-lift+oy+(grip?.y||0)
         };
         window.HeroArt.drawHeroSprite(c, skinKey, heroOpts);
         // Kỹ Sư Drone active RC piloting: crisp pulsing cyan pixel radio-signal arcs above controller!
@@ -3212,6 +3229,7 @@ class Arena {
   }
 
   draw(s,me,dt,t){
+    this.tune();this.ground0();
     this.keepPictures(s);
     this.me=me;
     this.s=s;
@@ -3265,7 +3283,7 @@ class Arena {
     }
 
     // Snap the camera to whole screen pixels so the pixel art stays crisp while scrolling.
-    const camX=Math.round(this.camX*Z)/Z, camY=Math.round(this.camY*Z)/Z;
+    const camX=this.px(this.camX), camY=this.px(this.camY);
     const inView=(x,y,pad=90)=>x>=camX-pad&&x<=camX+VW+pad&&y>=camY-pad&&y<=camY+VH+pad;
 
     c.save();

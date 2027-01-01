@@ -1,4 +1,5 @@
-"""Anh Hai and Út before they have found the guns (the opening): their own walking and standing pictures with nothing in the hands.
+"""The old way to Anh Hai and Út without guns. xuong.py draws those two sheets now, from a skeleton; what is left here is used by tay_khong_ba.py
+(CH, CW, OUT, clean, entry) for the other six heroes. Below is what this file did.
 
     python3 -B assets/art-src/chuyen-di/tay_khong.py [--look out.png]
 
@@ -212,15 +213,4 @@ def entry(file, im): return {'file': file, 'w': im.width, 'h': im.height, 'cols'
 
 
 if __name__ == '__main__':
-    look = sys.argv[sys.argv.index('--look') + 1] if '--look' in sys.argv else ''
-    made = {}
-    for key, hand in (('nam-sung-luc', nam), ('nu-tieu-lien', nu)): made[key] = sheet(key, hand)
-    if look:
-        k = 4; w = 6 * CW * k; o = Image.new('RGB', (w * 2, 12 * CH * k), '#6f8792')
-        for i, im in enumerate(made.values()): q = im.resize((im.width * k, im.height * k), 0); o.paste(q, (i * w, 0), q)
-        o.save(look)
-    else:
-        path = OUT / 'manifest.json'; man = json.loads(path.read_text())
-        for key, im in made.items():
-            file = key + '-tay-khong.png'; im.save(OUT / file, optimize=True); man['characters'][key]['taykhong'] = entry(file, im); print(file, im.size)
-        path.write_text(json.dumps(man, indent=2, ensure_ascii=False) + '\n')
+    sys.exit('Not run any more: the sheets of Nam and Út without weapons are drawn from the skeleton in xuong.py (python3 -B assets/art-src/chuyen-di/xuong.py).')

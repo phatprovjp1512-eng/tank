@@ -123,9 +123,9 @@ async function mend(browser) {
     const wait = ms => new Promise(r => setTimeout(r, ms)), was = Arena.prototype.drawBlasts, at = () => __e.clock;
     let calls = 0; Arena.prototype.drawBlasts = function (...a) { calls++; if (this.blasts.length) { this.ctx.save(); this.ctx.scale(3, 3); throw new Error('broken on purpose'); } return was.apply(this, a); };
     __a.blast('lua', 300, 300, 60); const c0 = at(); await wait(700);
-    const c = __a.ctx.getTransform(); return {ran: at() - c0, calls, left: __a.blasts.length, scale: c.a};
+    const c = __a.ctx.getTransform(); return {ran: at() - c0, calls, left: __a.blasts.length, scale: c.a / (__a.ctx.canvas.width / __a.W)};   // 1: the canvas as a frame starts (render.js: ground0)
   });
-  if (!(got.ran > .3 && got.calls > 5 && !got.left && got.scale === 1)) bad('a broken effect still stops the game: ' + JSON.stringify(got));
+  if (!(got.ran > .3 && got.calls > 5 && !got.left && Math.abs(got.scale - 1) < 1e-4)) bad('a broken effect still stops the game: ' + JSON.stringify(got));
   if (told !== 1) bad('a broken effect was told ' + told + ' times, not once');
   await page.close();
 }

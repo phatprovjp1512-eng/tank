@@ -62,9 +62,37 @@ const barricade = (c, x, y, w, h, up, side) => {
 
 // ---- People ---------------------------------------------------------------------------------------------
 // Three sides (assets/art-src/dang): towards us, from the side, from behind. first column, how many, how many a second.
-const ACTS = {dung: [0, 2, 1.4], di: [2, 6, 10], lam: [8, 4, 5], vui: [12, 2, 4], so: [14, 1, 1], ngoi: [15, 1, 1]}, SIDE = {dung: [16, 2, 1.4], di: [18, 6, 10], ngoi: [24, 1, 1]}, REAR = {dung: [25, 2, 1.4], di: [27, 6, 10]};
-// Walking they show the side they walk with; standing they turn to us, unless they have been told to look away (f.look).
-const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look = f.look || (act === 'di' ? (x > .5 ? 'ben' : Math.sin(a) < 0 ? 'sau' : '') : ''); return look === 'ben' ? SIDE : look === 'sau' ? REAR : ACTS; };
+const ACTS = {dung: [0, 2, 1.4], di: [2, 8, 15], lam: [10, 4, 5], vui: [14, 2, 4], so: [16, 1, 1], ngoi: [17, 1, 1]}, SIDE = {dung: [18, 2, 1.4], di: [20, 8, 15], ngoi: [28, 1, 1], cui: [40, 1, 1]}, REAR = {dung: [29, 2, 1.4], di: [31, 8, 15], ngoi: [39, 1, 1]};
+// Walking or sitting they show the side they are turned to; standing they turn to us, unless they have been told to look away (f.look).
+const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look = f.look || (act === 'di' || act === 'ngoi' ? (x > .5 ? 'ben' : Math.sin(a) < 0 ? 'sau' : '') : ''); return look === 'ben' ? SIDE : look === 'sau' ? REAR : ACTS; };
+// The arm of somebody who carries something, points at something or takes hold of it: from the shoulder over an elbow to the hand, in the
+// colours and with the rim of the rest of them. They are then drawn from a second sheet, where that arm is missing (assets/art-src/dang).
+const handsOf = f => { const info = SpriteSheets.manifest?.characters?.chuyen?.nguoitay; return (f.sheet || 'f') === 'f' && info?.tay[f.kind] && SpriteSheets.ready(info.file) ? info : null; };
+// Where a hand that wants to be at (X, Y) really gets to: nobody's arm grows. Feet at (0, 0), x to the side they look to.
+function handAt(f, X, Y) {
+  const d = handsOf(f)?.tay[f.kind]; if (!d) return {x: Math.round(X), y: Math.round(Y)};
+  const [sx, sy] = d[f.view || 'ben'] || d.ben, far = Math.hypot(X - sx, Y - sy), most = d.dai + .6, k = far > most ? most / far : 1; return {x: Math.round(sx + (X - sx) * k), y: Math.round(sy + (Y - sy) * k)};
+}
+function armOf(c, f, h) {
+  const d = handsOf(f)?.tay[f.kind]; if (!d) return; const view = f.view || 'ben';
+  const el = once(`tay ${f.kind} ${view} ${h.x} ${h.y}`, () => canvas(48, 60, q => {
+    const cells = new Map(), [sx, sy] = d[view] || d.ben, half = d.dai / 2, dx = h.x - sx, dy = h.y - sy, far = Math.min(Math.hypot(dx, dy) || 1, d.dai - .05), out = Math.sqrt(Math.max(0, half * half - far * far / 4)), L = Math.hypot(dx, dy) || 1;
+    // Of the two places the elbow can be at, the lower one; straight down, the one behind.
+    let [nx, ny] = [-dy / L, dx / L]; if (ny < -.05 || Math.abs(ny) <= .05 && (view === 'ben' ? nx > 0 : nx < 0)) { nx = -nx; ny = -ny; } const ex = sx + dx / 2 + nx * out, ey = sy + dy / 2 + ny * out;
+    const limb = (x0, y0, x1, y1, w, tone) => { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2)), flat = Math.abs(x1 - x0) > Math.abs(y1 - y0), r = (w - 1) / 2; for (let k = 0; k <= n; k++) for (let j = 0; j < w; j++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n, o = j - r, t = j === 0 ? 3 : j === w - 1 && w > 2 ? 1 : 2; cells.set(flat ? Math.floor(x + .5) + ',' + Math.floor(y + o + .5) : Math.floor(x + o + .5) + ',' + Math.floor(y + .5), tone[t]); } };
+    if (d.ngan) { limb(ex, ey, h.x, h.y, d.w - 1, d.da); limb(sx, sy, sx + (ex - sx) * .9, sy + (ey - sy) * .9, d.w + 1, d.ao); } else { limb(sx, sy, ex, ey, d.w, d.ao); limb(ex, ey, h.x, h.y, d.w, d.ao); }
+    for (const [i, j, k] of [[0, -1, 3], [1, -1, 2], [-1, 0, 3], [0, 0, 3], [1, 0, 2], [0, 1, 2], [1, 1, 1], [-1, 1, 2]]) cells.set((h.x + i) + ',' + (h.y + j), d.da[k]);
+    const at = key => key.split(',').map(Number), dot = (x, y, tone) => { q.fillStyle = tone; q.fillRect(x + 20, y + 52, 1, 1); };
+    for (const key of cells.keys()) { const [x, y] = at(key); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!cells.has((x + i) + ',' + (y + j)) && !(Math.hypot(x + i - sx, y + j - sy) < 2)) dot(x + i, y + j, d.ao[0]); }
+    for (const [key, tone] of cells) dot(...at(key), tone);
+  }));
+  c.drawImage(el, -20, -52);
+}
+// Something held in that hand: the hand wants to be at (X, Y), and the thing is drawn as if it were there; what is out of reach comes nearer, hand and all.
+// at: a number pair, or a function of (t, f) that gives one. Two things at once (giu: 'a b') share the arm of the first.
+const grip = (at, item) => { const fn = (b, t, f, act, c) => { const [X, Y] = typeof at === 'function' ? at(t, f) : at, h = handAt(f, X, Y); c.save(); c.translate(h.x - Math.round(X), h.y - Math.round(Y)); item?.(boxAt(c, 0, 0), t, f, act, c); c.restore(); if (!f.armed) armOf(c, f, h); f.armed = true; }; fn.tay = true; return fn; };
+const carried = (c, f, act, t) => { f.armed = false; for (const k of f.giu.split(' ')) TrekArt.HELD[k]?.(boxAt(c, 0, 0), t, f, act, c); };
+const busy = f => f.giu && f.giu.split(' ').some(k => TrekArt.HELD[k]?.tay);
 // One picture of somebody, their feet at (0, 0). Returns how tall they are.
 function person(c, f, t) {
   const cast = window.SpriteSheets?.manifest.characters, act = f.act === 'giang' ? 'di' : f.act || 'dung';
@@ -75,44 +103,50 @@ function person(c, f, t) {
   if (f.sheet === 'h' && (act === 'roi' || act === 'roinam')) return droppingHero(c, f, t);
   if (act === 'nam' && (f.sheet || 'f') === 'f') { const w = Math.cos(f.a || 0) < 0 ? -1 : 1; c.save(); c.translate(-w * 22, -3); c.rotate(w * Math.PI / 2); person(c, {...f, act: 'ngu', a: Math.PI / 2, look: ''}, 0); c.restore(); return 24; }   // flat on their back
   if (f.sheet === 'h') {
-    shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade, f.khong ? {bare: true} : undefined);   // khong: what they carry is somewhere else just now
-    if (f.giu) { c.save(); if (Math.cos(f.a || 0) < -.05) c.scale(-1, 1); c.scale(f.scale || 1, f.scale || 1); for (const k of f.giu.split(' ')) TrekArt.HELD[k]?.(boxAt(c, 0, 0), t, f, act, c); c.restore(); }
+    { const go = f.pace || f.speed || 92; shadowHero(c, f.kind, f.a || 0, act === 'di', t, f.scale || 1, f.shade, {cycles: t * go / (go > 150 ? 54 : 44), run: go > 150, act: POSED[act] || (busy(f) && act !== 'di' ? 'cam' : ''), ...(f.khong ? {bare: true} : {})}); }   // khong: what they carry is somewhere else just now
+    if (f.giu) { c.save(); if (Math.cos(f.a || 0) < -.05) c.scale(-1, 1); c.scale(f.scale || 1, f.scale || 1); carried(c, f, act, t); c.restore(); }
     return 46 * (f.scale || 1);
   }
-  let info = null, row = 0, col = 0, scale = f.scale || 1, foot = null;
+  let info = null, row = 0, col = 0, dip = 0, scale = f.scale || 1, foot = null;
   if (f.sheet === 'q' || f.sheet === 'm' || f.kind === 'noc') {
     const art = sheetOf(f.kind); if (!art) return 0;
     info = art.info; row = art.row; scale *= art.zoom * (f.kind === 'noc' ? 1.3 : 1); col = act === 'di' ? Math.floor(t * (f.kind === 'nhai' ? 6 : 9)) % 6 : act === 'nghe' ? 6 + Math.floor(t * 2) % 3 : act === 'so' ? 11 : act === 'vui' ? 9 + Math.floor(t * 3) % 2 : Math.floor(t * 1.6) % 2; foot = art.top * scale;
   } else if (f.sheet === 'n') { info = cast?.quantro?.nguoi; row = info?.rowOrder.indexOf(f.kind); col = act === 'vui' ? 6 + Math.floor(t * 4) % 2 : act === 'so' ? 8 : act === 'lam' || act === 'di' ? Math.floor(t * 7) % 6 : 0; foot = 46 * scale; }   // those who live in the hall
   else if (f.sheet === 't') { info = cast?.quantro?.thu; row = info?.rowOrder.indexOf(f.kind); col = act === 'di' ? 2 + Math.floor(t * 10) % 4 : act === 'vui' ? 7 : act === 'lam' ? 6 : Math.floor(t * 1.6) % 2; foot = 30 * scale; }
-  else { info = cast?.chuyen?.nguoi; row = info?.rowOrder.indexOf(f.kind); const pose = act === 'cui' || act === 'vay' ? 'ngoi' : act === 'moi' ? 'dung' : act, side = act === 'cui' || act === 'vay' ? SIDE : sideOf(f, pose), [a, n, v] = side[pose] || ACTS[pose] || ACTS.dung; col = a + Math.floor(t * (act === 'di' ? clamp((f.pace || f.speed || 92) / 11, 8, 15) : v)) % n; foot = 46 * scale; }
+  else {
+    // Eight steps are 46 pixels of ground, so the foot that stands stays where it is.
+    const pose = act === 'vay' || act === 'moi' ? 'dung' : act, side = act === 'cui' ? SIDE : sideOf(f, pose), [a, n, v] = side[pose] || ACTS[pose] || ACTS.dung, k = Math.floor(t * (act === 'di' ? clamp((f.pace || f.speed || 92) / 46 * 8, 9, 24) : v)) % n;
+    f.view = side === SIDE ? 'ben' : side === REAR ? 'sau' : 'truoc'; dip = act === 'di' ? +(k % 4 < 2) : pose === 'dung' || pose === 'lam' ? k % 2 : 0; info = (busy(f) || gesture(f, act)) && handsOf(f) || cast?.chuyen?.nguoi; row = info?.rowOrder.indexOf(f.kind); col = a + k; foot = 46 * scale;
+  }
   if (!info || row < 0 || !SpriteSheets.ready(info.file)) return 0;
   const img = f.shade ? shadeOf(info.file) : SpriteSheets.images[info.file], [ax, ay] = info.anchor;
   c.save(); if (Math.cos(f.a || 0) < -.05) c.scale(-1, 1); c.scale(scale, scale);
   if (f.diu && f.kind === 'hien' && act !== 'nam') c.rotate(-.1 * (Math.cos(f.a || 0) < -.05 ? -1 : 1));      // she leans on him
+  if (f.giu) for (const k of f.giu.split(' ')) TrekArt.HELD[k]?.sau?.(c, f, t);                                   // what stands on the far side of them
+  if (f.don && act === 'ngoi') globalThis.ExploreArt?.kit.stool(boxAt(c, 0, 0), f.don);                                            // on a stool, this high
   const whole = () => c.drawImage(img, col * info.cellW, row * info.cellH, info.cellW, info.cellH, -ax, -ay, info.cellW, info.cellH);
-  if (act === 'cui') {
-    // Bent double over the edge of the seat: the legs stay, all above the hip comes forward and down, and feels about.
-    c.save(); c.beginPath(); c.rect(-40, -14, 80, 30); c.clip(); whole(); c.restore(); c.save(); c.translate(3, -12); c.rotate(1.12 + (Math.sin(t * 5) > 0 ? .05 : 0)); c.beginPath(); c.rect(-40, -60, 80, 60); c.clip(); c.translate(-1, 13); whole(); c.restore();
-  } else whole();
-  if (f.kind === 'vinh' || f.kind === 'hien' || f.kind === 'chutu') withHands(c, f, act, t);
-  if (f.giu) for (const k of f.giu.split(' ')) TrekArt.HELD[k]?.(boxAt(c, 0, 0), t, f, act, c);   // what they carry, wear or push (childhood-art.js)
+  whole(); if (act === 'cui') c.translate(1, 6);   // down on one knee, and what they hold with them
+  c.translate(0, dip); if (f.kind === 'vinh' || f.kind === 'hien' || f.kind === 'chutu') withHands(c, f, act, t);
+  if (f.giu) carried(c, f, act, t);   // what they carry, wear or push (childhood-art.js)
   c.restore(); return foot;
 }
 // What the people of the opening do with one hand while the rest of them sits or stands. [sleeve, its shade, skin, its shade]
 const ARMS = {vinh: ['#f0b030', '#b87820', '#e0a068', '#a8683c'], hien: ['#e8708c', '#a8405c', '#f8c8a0', '#c88c6c'], chutu: ['#c89058', '#8c5c34', '#d89058', '#a0623a']};
+const gesture = (f, act) => ARMS[f.kind] && (f.da || act === 'vay' || act === 'moi');
 function withHands(c, f, act, t) {
-  const b = boxAt(c, 0, 0), [cloth, dark, skin, low] = ARMS[f.kind], arm = (...pts) => { const dots = []; for (let k = 1; k < pts.length; k++) { const [x, y] = pts[k - 1], [X, Y] = pts[k], n = Math.max(Math.abs(X - x), Math.abs(Y - y)); for (let j = 0; j <= n; j++) dots.push([Math.round(x + (X - x) * j / n), Math.round(y + (Y - y) * j / n)]); } for (const [x, y] of dots) b(INK, x - 1, y - 1, 5, 5); dots.forEach(([x, y], k) => { const end = k > dots.length - 4; b(end ? skin : cloth, x, y, 3, 2); b(end ? low : dark, x, y + 2, 3, 1); }); };
-  if (f.da) { const y = f.da === 1 ? -39 : -20; arm([6, -24], [f.da === 1 ? 11 : 13, f.da === 1 ? -31 : -18], [f.da === 1 ? 11 : 12, y + 6]); b(INK, 7, y - 4, 12, 10); b('#8c97aa', 8, y - 3, 10, 7); b('#c4ccd8', 9, y - 3, 6, 2); b('#5c667b', 8, y + 2, 10, 2); b('#8c97aa', 11, y - 5, 5, 2); }   // a stone, raised; then let down
-  if (f.banh) { const y = -19; b(INK, -10, y - 2, 21, 10); b('#e8d8b0', -9, y - 1, 15, 8); b('#fff4d4', -9, y - 1, 15, 2); b('#c0a878', -9, y + 5, 15, 2); b('#c0a878', -3, y, 1, 7); b('#c0a878', 2, y + 1, 1, 6); b('#d8893c', 6, y, 4, 6); b('#f4b868', 6, y, 4, 2); b(INK, -12, y + 3, 6, 6); b(skin, -11, y + 4, 4, 3); b(low, -11, y + 7, 4, 1); b(INK, 3 + Math.round(Math.sin(t * 4) * 2), y + 2, 6, 6); b(skin, 4 + Math.round(Math.sin(t * 4) * 2), y + 3, 4, 3); b(low, 4 + Math.round(Math.sin(t * 4) * 2), y + 6, 4, 1); }   // bread in its paper, squeezed flat on one side; he smooths the paper
+  const b = boxAt(c, 0, 0), [, , skin, low] = ARMS[f.kind], front = f.view === 'truoc';
+  if (f.da) { const up = f.da === 1, h = handAt(f, up ? 3 : 9, up ? -30 : -14), x = h.x - +!up, y = h.y - (up ? 5 : 4); b(INK, x - 5, y - 4, 12, 10); b('#8c97aa', x - 4, y - 3, 10, 7); b('#c4ccd8', x - 3, y - 3, 6, 2); b('#5c667b', x - 4, y + 2, 10, 2); b('#8c97aa', x - 1, y - 5, 5, 2); armOf(c, f, h); }   // a stone, raised; then let down
+  if (f.banh) { const y = -19, k = Math.round(Math.sin(t * 4) * 2); b(INK, -10, y - 2, 21, 10); b('#e8d8b0', -9, y - 1, 15, 8); b('#fff4d4', -9, y - 1, 15, 2); b('#c0a878', -9, y + 5, 15, 2); b('#c0a878', -3, y, 1, 7); b('#c0a878', 2, y + 1, 1, 6); b('#d8893c', 6, y, 4, 6); b('#f4b868', 6, y, 4, 2); b(INK, -12, y + 3, 6, 6); b(skin, -11, y + 4, 4, 3); b(low, -11, y + 7, 4, 1); b(INK, 3 + k, y + 2, 6, 6); b(skin, 4 + k, y + 3, 4, 3); b(low, 4 + k, y + 6, 4, 1); }   // bread in its paper, squeezed flat on one side; he smooths the paper
   if (f.diu && f.kind === 'hien' && act !== 'nam') { const [, , s2, l2] = ARMS.vinh, w = Math.cos(f.a || 0) < -.05 ? -1 : 1; b(INK, 5 * w - 2, -25, 6, 6); b(s2, 5 * w - 1, -24, 4, 3); b(l2, 5 * w - 1, -21, 4, 1); }                                   // his hand, on the shoulder that is away from him
-  if (act === 'vay') { const k = Math.round(Math.sin(t * 9) * 3); arm([0, -25], [6, -31], [7 + k, -41]); }
-  if (act === 'moi') arm([7, -23], [18, -20]);
+  if (act === 'vay') armOf(c, f, handAt(f, (front ? 9 : 4) + Math.round(Math.sin(t * 9) * 2), -30));
+  if (act === 'moi') armOf(c, f, handAt(f, front ? 14 : 9, -18));
 }
+// What somebody with a hero's face does, as the skeleton calls it (showcase.js: bonesAt).
+const POSED = {vay: 'vay', om: 'om', so: 'so', moi: 'dua', cam: 'cam'}, boned = id => SpriteSheets.manifest?.characters?.[id === 'green' ? 'nu-tieu-lien' : id === 'red' ? 'nam-sung-luc' : '']?.taykhong;
 // On both knees, one palm on the floor and the face close to it (lua: a lighter held out instead).
 function kneelingHero(c, f, t) {
-  const s = f.scale || 1, l = Math.cos(f.a || 0) < -.05, w = l ? -1 : 1; shadowHero(c, f.kind, l ? Math.PI : 0, false, t, s, f.shade, {bare: true, reach: f.lua ? 'quytay' : 'quy', reachLeft: l});
-  if (f.lua) lighter(c, w * 15 * s, -13 * s, t); return 34 * s;
+  const s = f.scale || 1, l = Math.cos(f.a || 0) < -.05, w = l ? -1 : 1; shadowHero(c, f.kind, l ? Math.PI : 0, false, t, s, f.shade, {bare: true, act: f.lua ? 'quytay' : 'quy'});
+  if (f.lua) lighter(c, w * 12 * s, -17 * s, t); return 34 * s;
 }
 function lighter(c, x, y, t) { const b = boxAt(c, Math.round(x), Math.round(y)), k = Math.floor(t * 11) % 3; b(INK, -2, -2, 5, 8); b('#d8463e', -1, -1, 3, 6); b('#ff9a88', -1, -1, 1, 5); b('#dfe6ee', -1, -2, 3, 1); b('#ff9a2e', -2 + (k === 1 ? 1 : 0), -7, 4, 5); b('#ffd84a', -1, -8 - k % 2, 2, 6); b('#fff8d8', -1, -5, 2, 3); }
 // Somebody of the story who has a hero's face carries nothing while the heroes themselves go with empty hands (explore.js: bare).
@@ -120,6 +154,9 @@ let empty = false;
 // A hero in a seat, from the side: the upper half as it always is, the legs over the edge of the seat.
 const LEGS = {red: ['#2e2228', '#1c1418', '#e8b48a'], green: ['#23263e', '#141629', '#f0d2bc']};
 function seatedHero(c, f, t) {
+  // The two of the opening have bones: seen from the side they look to, on a seat (ngoi), with their arms on a table (ban), eating at it (an), asleep.
+  // tay: 'dua' chopsticks, 'dua1' a hand on the table. Feet at (0, 0), the seat 7 above them.
+  if (boned(f.kind)) { shadowHero(c, f.kind, f.a || 0, false, t + (f.kind === 'green' ? 1.7 : 0), f.scale || 1, f.shade, {act: f.act === 'ngu' ? 'ngu' : f.tay === 'dua' ? 'an' : f.tay === 'dua1' || f.ban ? 'ban' : 'ngoi'}); return 46 * (f.scale || 1); }
   const [leg, boot, skin] = LEGS[f.kind] || LEGS.red, back = Math.cos(f.a || 0) < -.05; c.save(); if (back) c.scale(-1, 1);
   const b = boxAt(c, 0, 0); if (!f.ban) { b(INK, -7, -19, 22, 11); b(leg, -5, -17, 18, 7); b(shadeTone(leg), -5, -17, 18, 2); b(INK, 7, -14, 9, 13); b(f.kind === 'green' ? skin : leg, 9, -12, 5, 7); b(INK, 7, -6, 13, 8); b(boot, 9, -4, 9, 4); b(shadeTone(boot), 9, -4, 9, 1); }   // ban: behind a table, which hides all below the hips
   const nap = f.act === 'ngu'; c.beginPath(); c.rect(-40, -90, 80, f.ban ? 96 : 75); c.clip(); c.translate(-1, 0); if (nap) { c.translate(0, -15); c.rotate(.13 + Math.sin(t * 1.1) * .035); c.translate(1, 16); }   // nodding: from the hips up, forward and back
@@ -163,7 +200,7 @@ function shadowHero(c, id, a, moving, t, scale = 1, shade = true, o = {}) {
   if (shade) { const rim = once('bong vien', () => canvas(96, 96, () => {})), r = rim.getContext('2d'); r.globalCompositeOperation = 'copy'; r.drawImage(el, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#b07cff'; r.fillRect(0, 0, 96, 96); for (const [x, y] of [[-1, 0], [1, 0], [0, -1]]) c.drawImage(rim, -48 * scale + x, -72 * scale + y, 96 * scale, 96 * scale); }
   c.drawImage(el, -48 * scale, -72 * scale, 96 * scale, 96 * scale);
 }
-globalThis.TrekArt = {person, shadeOf, shadowHero, HELD: {}};
+globalThis.TrekArt = {person, shadeOf, shadowHero, grip, handAt, HELD: {}};
 
 // Something small lying about.
 const small = {
@@ -365,7 +402,7 @@ Object.assign(P, {
     if (!f.ride && !['nam', 'roi', 'roinam'].includes(f.act)) { c.fillStyle = 'rgba(8, 6, 16, .38)'; c.beginPath(); c.ellipse(Math.round(f.x), Math.round(f.y + 12), 15 * (f.scale || 1) * (f.big ? 1.7 : 1), 6 * (f.scale || 1) * (f.big ? 1.5 : 1), 0, 0, TAU); c.fill(); }
     // Held by the coat, and straining to get away (act 'giang'): which way he is dragged is told by where the one who holds him stands (acts: niu), on every screen alike.
     const d = f.act === 'giang' ? this.tug(t) : 0, side = d && this.s?.tale?.acts?.find(q => q.k === 'niu' && q.to === f.kind)?.l ? -1 : 1;
-    c.save(); c.translate(Math.round(f.x + d * 3 * side), Math.round(f.y + 14 - up - d * 4)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
+    c.save(); c.translate(this.px(f.x + d * 3 * side), this.px(f.y + 14 - up - d * 4)); if (f.fade < 1) c.globalAlpha = Math.max(0, f.fade);
     empty = !!globalThis.Explore?.bare(this.s?.tale); const tall = person(c, f, (f.t || 0) + t); empty = false;
     if (f.canh) { const b = boxAt(c, Math.round(Math.cos(f.a || 0) * 4), -26); for (const q of [-11, 11]) { b(INK, q - 9, -5, 18, 5); b(INK, q - 7, 0, 14, 4); b('#f0c878', q - 7, -4, 14, 2); b('#fffaf0', q - 8, -2, 16, 1); b('#dfe6f6', q - 7, -1, 14, 2); b('#4a7ab8', q - 6, 1, 12, 1); b('#b9c6e0', q - 5, 2, 10, 1); } }   // two bowls of soup, on the way to a table
     if (f.tied) { const b = boxAt(c, 0, 0); for (const y of [-34, -26, -18]) { b(INK, -25, y - 1, 50, 6); b('#e4c396', -24, y, 48, 4); b('#a07048', -24, y + 3, 48, 1); } }
@@ -470,13 +507,13 @@ Object.assign(P, {
   tug(t) { if (this.reduced) return 0; const u = t % 1.15 / 1.15; return u < .6 ? -1 + 2 * Math.sin(u / .6 * Math.PI / 2) : 1 - 2 * Math.min(1, (u - .6) / .16) + Math.sin(Math.max(0, u - .76) * 40) * .16; },
   gripOf(i, t) {
     const q = this.s?.tale?.acts?.find(o => o.i === i); if (!q || q.k === 'cam') return null; const w = q.l ? -1 : 1;
-    if (q.k === 'bung') { const p = this.s.players[i], a = p.body ?? p.a, l = Math.cos(a) < -.01, up = Math.sin(a) < -.4, flat = Math.abs(Math.sin(a)) < .39; return {l, pose: '', x: 0, y: 0, face: flat ? l ? Math.PI : 0 : (up ? -1 : 1) * Math.PI * (l ? .75 : .25)}; }   // both arms are busy: never seen straight from the front, where they would hang down
-    if (q.k === 'keo') return {l: q.l, pose: 'keo', x: this.reduced ? 0 : Math.round(Math.sin(t * 26) * 1.2), y: this.reduced ? 0 : Math.round(Math.sin(t * 9) * 1.5)};   // both hands on something that is stuck
-    if (q.k.startsWith('vk_')) return {l: q.l, pose: 'cao', x: 0, y: 0};
-    if (q.k === 'om') return {l: q.l, pose: 'thang', x: (this.s.players[+q.to]?.tankId === 'red' ? 6 : 2) * w + (this.reduced ? 0 : Math.round(Math.sin(t * 5) * .8)), y: 0};   // both arms round somebody, sobbing a little
+    if (q.k === 'bung') { const p = this.s.players[i], a = p.body ?? p.a, l = Math.cos(a) < -.01, up = Math.sin(a) < -.4, flat = Math.abs(Math.sin(a)) < .39; return {l, pose: 'bung', x: 0, y: 0, face: flat ? l ? Math.PI : 0 : (up ? -1 : 1) * Math.PI * (l ? .75 : .25)}; }   // both arms are busy: never seen straight from the front, where they would hang down
+    const face = q.l ? Math.PI : 0; if (q.k === 'keo') return {face, l: q.l, pose: 'keo', x: this.reduced ? 0 : Math.round(Math.sin(t * 26) * 1.2), y: this.reduced ? 0 : Math.round(Math.sin(t * 9) * 1.5)};   // both hands on something that is stuck
+    if (q.k.startsWith('vk_')) return {l: q.l, pose: q.k === 'vk_khien' ? 'bung' : 'cao', face: q.k === 'vk_khien' ? q.l ? Math.PI : 0 : undefined, x: 0, y: 0};
+    if (q.k === 'om') return {face, l: q.l, pose: 'om', x: (this.s.players[+q.to]?.tankId === 'red' ? 6 : 2) * w + (this.reduced ? 0 : Math.round(Math.sin(t * 5) * .8)), y: 0};   // both arms round somebody, sobbing a little
     if (HANDS[q.k]) return {l: q.l, pose: HANDS[q.k], x: 0, y: 0};
-    if (q.k !== 'niu') return {l: q.l, pose: q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
-    const d = this.tug(t); return {l: q.l, pose: t % 1.15 / 1.15 < .6 ? 'thang' : 'keo', x: Math.round(d * 3 * w), y: Math.round(-d * 2)};
+    if (q.k !== 'niu') return {face, l: q.l, pose: q.k === 'nga' ? 'keo' : 'thang', x: 0, y: 0};
+    const d = this.tug(t); return {face, l: q.l, pose: t % 1.15 / 1.15 < .6 ? 'thang' : 'keo', x: Math.round(d * 3 * w), y: Math.round(-d * 2)};
   },
   // What is stretched between the two, the dust under the feet that slide, and what somebody looks at in their hand.
   taleGrips(s, t, put) {
@@ -490,7 +527,7 @@ Object.assign(P, {
         if (!this.reduced) for (const [ox, oy, back] of [[p.x, p.y + 15, w], [f.x, f.y + 14, w]]) for (let k = 0; k < 3; k++) { const u = (t * 2.2 + k / 3) % 1; c.globalAlpha = (1 - u) * .7; c.fillStyle = k % 2 ? '#cfc4b4' : '#9c9088'; const r = 2 + u * 4; c.fillRect(Math.round(ox - back * (4 + u * 14) + (k - 1) * 3), Math.round(oy - u * 5), r, r); c.globalAlpha = 1; }
       }); }
       if (q.k === 'ngam') put(p.x, p.y + 17, 90, () => {      // what he looks at: the paint on his fingers, or the gun turned over to see the carving
-        const b = boxAt(c, Math.round(p.x + 12 * w), Math.round(p.y)); if (q.to === 'son') { b('#d8302a', -1, 0, 4, 2); b('#ff6a58', w > 0 ? 1 : -1, 0, 2, 1); return; }
+        const b = boxAt(c, Math.round(p.x + 7 * w), Math.round(p.y - 2)); if (q.to === 'son') { b('#d8302a', -1, 0, 4, 2); b('#ff6a58', w > 0 ? 1 : -1, 0, 2, 1); return; }
         const turn = this.reduced ? 1 : Math.min(1, Math.abs(Math.sin(t * 1.6)) * 1.6), n = Math.max(2, Math.round(9 * turn)), X = w > 0 ? 0 : -n; b(INK, X - 1, -9, n + 2, 7); b('#c8403c', X, -8, n, 5); b('#ff8a78', X, -8, n, 1); b(INK, w > 0 ? n - 1 : -n - 4, -7, 6, 4); b('#8c97aa', w > 0 ? n : -n - 3, -6, 4, 2); b(INK, -2, -4, 5, 6); b('#a86c46', -1, -3, 3, 4); if (turn > .7) { b('#ffd84a', X + 3, -7, 3, 3); b('#fff6c0', X + 3, -7, 1, 1); }
       });
       if (q.k === 'bung') this.handBowl?.(p, t, put); else if (q.k.startsWith('vk_')) this.handTool?.(p, q.k.slice(3), w, t, put);   // school-art.js: supper, and the old weapons

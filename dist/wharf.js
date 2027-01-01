@@ -36,9 +36,9 @@
   const CAU = {khoa: [2.3, 3.7], hanh: [4.1, 4.3], dau: [5.6, 3.6], thanh: [7.4, 4.2], banam: [9.1, 3.7], tu: [10.6, 4.5]}, OF = {khoa: 'Khoa', hanh: 'Hạnh', dau: 'Đậu', thanh: 'Chú Thành', banam: 'Bà Năm', tu: 'Tú'}, KIND = k => k === 'dau' ? 'bedau' : k;
   function people(t, h) {
     for (const f of [...t.v.folk]) t.gone(f); const at = (room, kind, x, y, name, o = {}) => person(t, h, room, kind, x, y, {name, a: Math.PI / 2, ...o});
-    at('benxe', 'men', 3, 5.06, 'Chị Đắp Mền', {act: 'ngoi'}); at('benxe', 'hkb', 4.9, 3.1, 'Hành khách'); at('benxe', 'chepluat', 11.5, 0.72, 'Cô Ký Lục', {act: 'lam'});
+    at('benxe', 'men', 3, 4.78, 'Chị Đắp Mền', {act: 'ngoi'}); at('benxe', 'hkb', 4.9, 3.1, 'Hành khách'); at('benxe', 'chepluat', 11.5, 0.72, 'Cô Ký Lục', {act: 'lam'});
     at('cho', 'gaccong', 2.4, 0.72, 'Người Gác Cổng'); at('cho', 'laibuon', 6.4, 0.72, 'Lái Buôn Sương'); at('cho', 'aoxam', 10.4, 0.72, 'Ông Khách Áo Xám'); at('cho', 'bachao', 14.2, 0.72, 'Dì Ba Cháo', {act: 'lam'});
-    at('cho', 'benbo', 4.7, 4.5, 'Cô đội nón lá'); at('cho', 'bengia', 12, 5.66, 'Bà áo tím', {act: 'ngoi'}); const w = at('cho', 'bencha', 8.4, 3.4, ''); if (!h.walks) { h.walks = true; t.also(STROLL(t, h)); }
+    at('cho', 'benbo', 4.7, 4.5, 'Cô đội nón lá'); at('cho', 'bengia', 12, 5.38, 'Bà áo tím', {act: 'ngoi'}); const w = at('cho', 'bencha', 8.4, 3.4, ''); if (!h.walks) { h.walks = true; t.also(STROLL(t, h)); }
     if (!h.has('toiben')) return; for (const k of HOME) if (!h.has('ve_' + k)) at('cau', KIND(k), ...CAU[k], OF[k]);
     if (!h.has('ve_tu')) { if (h.has('ve5')) at('cho', 'tu', 12.7, 2.3, 'Tú', {a: 0}); else at('cau', 'tu', ...CAU.tu, 'Tú'); }
     if (h.has('mocong') && !h.has('vaoso')) at('cau', 'man', 11.6, 2.3, 'Cô Mận');
@@ -199,11 +199,11 @@
     rooms: {
       benxe: {name: 'Bến Xe', w: 15, h: 6, look: 'benxe', things: [
         ['xedo', 1.2, 0, {id: 'xedo', act: 'Xem chiếc xe', pop: 'Xe vẫn nổ máy mà ghế lái không có ai. Chắc tối nay nó lại tự chạy đi đón người.'}], ['quayso', 10.5, 0.9, {id: 'quayso', at: [11.5, 2.4], ai: 'chepluat', act: 'Hỏi cô Ký Lục', run: NOIAI('kyluc')}], ['bangben', 13.4, 0, {id: 'bangben', act: 'Xem bảng tên bến', pop: 'Bến Tàn Canh. Tàn canh là lúc đêm sắp hết, trời sắp sáng.'}],
-        ['ghego', 2, 4, {}], speak('men', 'men', 3, 5.06, 'Nói chuyện với chị đắp mền', 'men', {at: [3, 5.6]}), speak('hkb', 'hkb', 4.9, 3.1, 'Hỏi thăm', 'hkb'), ['denlong', 0.6, 5.4, {}], ['kien1', 12.4, 4.7, {}], ['kien0', 13.3, 4.6, {}], ['denlong', 9.4, 5.5, {}], ['denlong', 14.4, 1.4, {}], ['denlong', 14.4, 5.4, {}]
+        ['ghego', 2, 4, {}], speak('men', 'men', 3, 4.78, 'Nói chuyện với chị đắp mền', 'men', {at: [3, 5.6]}), speak('hkb', 'hkb', 4.9, 3.1, 'Hỏi thăm', 'hkb'), ['denlong', 0.6, 5.4, {}], ['kien1', 12.4, 4.7, {}], ['kien0', 13.3, 4.6, {}], ['denlong', 9.4, 5.5, {}], ['denlong', 14.4, 1.4, {}], ['denlong', 14.4, 5.4, {}]
       ]},
       cho: {name: 'Chợ Trên Bến', w: 16, h: 7, look: 'bencho', things: [
         ['sapgac', 1.4, 0.9, {id: 'sapgac', at: [2.4, 2.4], ai: 'gaccong', act: 'Hỏi Trấn Môn Đường', run: SAP('gac', GAC)}], ['sapsuong', 5.4, 0.9, {id: 'sapsuong', at: [6.4, 2.4], ai: 'laibuon', act: 'Hỏi Sương Thương Hội', run: SAP('laibuon', THUONG)}], ['sapvay', 9.4, 0.9, {id: 'sapvay', at: [10.4, 2.4], ai: 'aoxam', act: 'Hỏi Phủ Bá Hộ', run: SAP('xam', VAY)}], ['sapan', 13.2, 0.9, {id: 'sapan', at: [14.2, 2.4], ai: 'bachao', act: 'Ăn cháo', run: NOIAI('dichao')}],
-        ['bangtin', 1.2, 4.3, {id: 'bangtin', act: 'Đọc bảng tin', doc: 'giayhoi', at: [2.2, 5.8]}], speak('benbo', 'benbo', 4.7, 4.5, 'Nói chuyện với cô đội nón'), ['ghego', 11, 4.6, {}], speak('bengia', 'bengia', 12, 5.66, 'Nói chuyện với bà áo tím', 'bengia', {at: [12, 6.2]}), speak('tu', 'tu', 12.7, 2.3, 'Nói chuyện với Tú', 'tu', {if: 've5 !ve_tu', at: [12.4, 2.9]}),
+        ['bangtin', 1.2, 4.3, {id: 'bangtin', act: 'Đọc bảng tin', doc: 'giayhoi', at: [2.2, 5.8]}], speak('benbo', 'benbo', 4.7, 4.5, 'Nói chuyện với cô đội nón'), ['ghego', 11, 4.6, {}], speak('bengia', 'bengia', 12, 5.38, 'Nói chuyện với bà áo tím', 'bengia', {at: [12, 6.2]}), speak('tu', 'tu', 12.7, 2.3, 'Nói chuyện với Tú', 'tu', {if: 've5 !ve_tu', at: [12.4, 2.9]}),
         ['denlong', 4.2, 1.7, {}], ['denlong', 8.2, 1.7, {}], ['denlong', 12.2, 1.7, {}], ['denlong', 7.6, 6.4, {}], ['denlong', 15.3, 5.8, {}]
       ]},
       cau: {name: 'Cầu Tàu', w: 14, h: 6, look: 'bencau', things: [

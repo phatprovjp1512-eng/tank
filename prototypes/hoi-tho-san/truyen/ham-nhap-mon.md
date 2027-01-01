@@ -37,7 +37,7 @@ Luật đánh riêng của phần này (máu, sát thương, Lướt, nạp đ�
 - **Hết giờ** thì hiện tên và lý do, rồi về mốc còn đủ giờ. Không mất súng, không cộng giờ hai lần.
 - **Giữ X** để qua cảnh đã xem (chỉ khi đã xong mở đầu một lần). Sổ vẫn ghi đủ đêm 28, hai người mất, bốn người sống, nguồn tiếng gõ và câu viết sau vé.
 - **Kẹt thì giúp từng bậc** như tài liệu: nhắc một câu, hiện đường đạn cũ, rồi dây mục đứt hoặc máy bắn tên kẹt.
-- **Người Dẫn Truyện** đọc dòng “Nhà lấy ngày ba má mất tích làm ngày giỗ.” vì nhìn hình không đủ hiểu.
+- **Lời kể** (chữ chạy trên hình, không tên) có dòng “Nhà lấy ngày ba má mất tích làm ngày giỗ.” vì nhìn hình không đủ hiểu.
 - **Màn hình gọn hơn các chuyến khác:** không có xu, cờ hồi sinh, điểm và chữ “chuỗi hạ” (`data-opening` trong `dist/style.css`, `d.rules` trong `dist/dungeon.js`); chưa cầm súng thì chưa hiện thanh máu (`data-bare`). Lúc ở quán, hai khẩu súng cất đi rồi nằm trên bàn: góc dưới không có ô súng, không ô Lướt, không ngắm được. Ra tới dãy cửa, cầm lại súng thì các ô mới hiện.
 - **Máy quay ở Gian Chín:** Thạch Môn lùi về cuối gian, còn hai anh em núp sau trụ, nên máy quay tự lùi ra tới khi thấy đủ cả hai bên, và Thạch Môn nằm dưới thanh tên của nó (cuối phần ghép thêm trong `dist/school-art.js`: `canhCua`). Châm xong đèn thì hai anh em đứng trước trụ, không khuất sau nó.
 

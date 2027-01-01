@@ -70,7 +70,7 @@ def collar(p, m, w=4):
 
 def swing(p):
     """How far cloth hangs behind the walk, -1..1."""
-    return (0.6, 1, 0.3, -0.6, -1, -0.3)[p.k] if p.act == 'di' else 0
+    return math.sin(2 * math.pi * (p.k + 1) / 8) if p.act == 'di' else 0
 
 
 # ---- Sáo: a radio on her back, a yellow raincoat mended with a mint patch ----------------------------------
@@ -84,7 +84,8 @@ def _sao(view, act, k, long=False):
         if view == 'ben':
             out = p.cloth('hair', n - 4, 23, lambda j: (8.2 + j * 0.10 + max(0, s) * j * 0.10, 0.5 - max(0, j - 14) * 0.6), folds=[(-7, 2, 22, 3), (-5, 6, 23, 1), (-3, 1, 19, 3), (-2, 4, 21, 1), (0, 1, 15, 1)], hem=False)
         else:
-            out = p.cloth('hair', n - 4, 23, lambda j: (10.2 - (0.8 if j < 3 else 0) - max(0, j - 17) * 0.4, 10.2 - (0.8 if j < 3 else 0) - max(0, j - 17) * 0.4), folds=[(-8, 0, 20, 3), (-6, 4, 23, 1), (-4, 0, 17, 4 if view == 'sau' else 3), (-3, 3, 22, 3), (-1, 5, 23, 1), (1, 0, 18, 3), (3, 4, 23, 1), (5, 0, 20, 2), (7, 2, 23, 0)], hem=False)
+            sway = swing(p) * 0.16                            # the ends swing with the step
+            out = p.cloth('hair', n - 4, 23, lambda j: (10.2 - (0.8 if j < 3 else 0) - max(0, j - 17) * 0.4 + max(0, j - 7) * sway, 10.2 - (0.8 if j < 3 else 0) - max(0, j - 17) * 0.4 - max(0, j - 7) * sway), folds=[(-8, 0, 20, 3), (-6, 4, 23, 1), (-4, 0, 17, 4 if view == 'sau' else 3), (-3, 3, 22, 3), (-1, 5, 23, 1), (1, 0, 18, 3), (3, 4, 23, 1), (5, 0, 20, 2), (7, 2, 23, 0)], hem=False)
         low = max(y for _, y in out)                         # the ends are not cut with a ruler
         for (x_, y_) in out:
             if y_ > low - 3 + (x_ * 7 % 4) - (1 if x_ % 3 else 0):

@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 BODY_HINTS = ("8dir", "4dir", "poses")
 # Rows that are shorter than the sheet on purpose, by sheet key and row name: how many cells they may fill, from the left.
-SHORT = {("taykhong", "yen"): (4, 6), ("taykhong", "yen2"): (2,), ("roi", "nam"): (6,)}   # rows with fewer pictures than the sheet is wide
+SHORT = {("taykhong", "yen"): (4, 6, 8), ("taykhong", "yen2"): (2,), ("roi", "nam"): (6,)}   # rows with fewer pictures than the sheet is wide
 
 
 def sheet_list(entry):

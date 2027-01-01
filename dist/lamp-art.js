@@ -189,6 +189,9 @@ Object.assign(P, {
   }
 });
 
+// The last word on the zoom: a dot of a picture as wide as a whole number of screen dots, when that is near enough.
+const zoomLast = P.dungeonZoom; P.dungeonZoom = function (s) { return this.even(zoomLast.call(this, s)); };
+
 // ---- The lamps themselves ----------------------------------------------------------------------------
 const glow = hue => once('den glow ' + hue, () => canvas(96, 96, c => {
   // Four flat rings with a grain between them, not a smooth blur.

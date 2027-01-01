@@ -358,6 +358,33 @@ def smallchair():
     e.put(e.rect(7, 7, 26, 7), OCHRE, 0.66, soft=1, form=0.4, edge=1, cast=0.4); return e
 
 
+def sidechair(w, tone=None, books=False):
+    """The same chairs from the side: its sitter looks right (w = 1) or left (w = -1), the back is behind them."""
+    tone = tone or WOOD
+    W, H, top = (40, 58, 8) if books else (46, 62, 4)
+    e = Easel(W, H); lie(e, W, H - 12); R = lambda x, y, a, b: e.rect(x if w > 0 else W - x - a, y, a, b)  # noqa: E731
+    leg = H - 6
+    for x in (11, W - 13): e.put(R(x, leg - 24, 3, 20), WOOD, 0.3, soft=0.7, form=0.4, edge=1)                       # the far legs
+    e.put(R(10, top - 2, 4, 30), tone, 0.36, soft=0.7, form=0.4, edge=1)                                             # the far post
+    for y in (top + 1, top + 13): e.put(R(9, y, 4, 7 if y < 10 else 4), tone, 0.52, soft=0.7, form=0.4, edge=1)
+    if books:
+        for k, T in enumerate((JADE, WINE, NAVY)): e.put(R(8 + k, leg - 20 - k * 4, W - 16 - k * 2, 5), T, 0.56, soft=0.7, form=0.4, edge=1, cast=0.3)
+    else:
+        e.put(R(8, leg - 26, W - 16, 9), WINE, 0.54, soft=2, form=0.4, edge=1, cast=0.5)
+    for x in (7, W - 12): e.put(R(x, leg - 17, 4, 17), WOOD, 0.44, soft=0.7, form=0.4, edge=1, cast=0.2)
+    e.put(R(7, leg - 18, W - 15, 3), WOOD, 0.44, soft=0.7, form=0.4, edge=1)
+    e.put(R(6, top, 4, leg - 16 - top), tone, 0.58, soft=0.7, form=0.4, edge=1, cast=0.3); return e
+
+
+def backchair():
+    """From behind: its sitter looks away from us, so the back is in front of everything."""
+    e = Easel(46, 62); lie(e, 46, 50)
+    e.put(e.poly([(9, 26), (37, 26), (38, 36), (8, 36)], False), WINE, 0.5, soft=2, form=0.4, edge=1, cast=0.4)
+    for x in (9, 33): e.put(e.rect(x, 10, 4, 46), WOOD, 0.46, soft=0.7, form=0.4, edge=1, cast=0.3)
+    e.put(e.rect(11, 38, 24, 4), WOOD, 0.36, soft=0.7, form=0.4, edge=1)
+    e.put(e.rect(8, 11, 30, 8), WOOD, 0.56, soft=1, form=0.4, edge=1, cast=0.4); e.put(e.rect(11, 24, 24, 4), WOOD, 0.48, soft=0.7, form=0.4, edge=1, cast=0.3); return e
+
+
 def can():
     e = Easel(38, 42); lie(e, 38, 32, 4); slab(e, 5, 12, 26, 24, RED, 0.48, form=0.4, soft=2.4); e.line([(8, 16), (28, 33)], 2, '#8a2a22'); e.line([(28, 16), (8, 33)], 2, '#8a2a22'); e.put(e.limb([(10, 11, 1.8), (13, 6, 1.8), (22, 6, 1.8), (24, 11, 1.8)]), RED, 0.6, soft=0.7, form=0.5, edge=1); e.put(e.limb([(28, 13, 2), (34, 6, 1.6)]), GOLD, 0.5, soft=0.7, form=0.5, edge=1); return e
 
@@ -554,7 +581,7 @@ F = lambda f, *a: (lambda: f(*a))
 THINGS = {
     'bananai': dining, 'bepga': stove, 'chaurua': sink, 'kebep': shelf, 'kesach': bookshelf, 'banviec': desk, 'mayin': press, 'loahop': tapes, 'chungcat': F(tapes, True), 'lohoi': boiler, 'mayphat': generator, 'kehanhly': rack, 'valido': heap, 'khayrua': trays, 'luongcay': bed_of_plants, 'ghesofa': sofa, 'gheda': F(sofa, True),
     'bacdong': silver, 'cayhoa': flowerbush, 'caycothu': oldtree, 'quay': counter, 'locker1': F(locker, 1), 'locker2': F(locker, 2), 'maygiat0': F(washer, 0), 'maygiat1': F(washer, 1), 'maykhau': sewing, 'tulon': icebox, 'cucda': ice, 'ketsat': safe, 'thungdau': F(drum, 1), 'thungphi': F(drum, 0), 'mo': grave, 'xichdu': swing, 'denbao': lampbox,
-    'ghean': chair, 'ghenho': smallchair, 'canxang': can, 'xengdung': shovel, 'micro2': mike2, 'cuago': F(door, 'go'), 'cuasat': F(door, 'sat'), 'cuakinh': F(door, 'kinh'), 'cuakinhnho': F(door, 'kinhnho'), 'cuacuon': shutter, 'cua6': F(door4, 0, '6')
+    'ghean': chair, 'ghean-e': F(sidechair, 1), 'ghean-w': F(sidechair, -1), 'ghean-n': backchair, 'ghenho': smallchair, 'ghenho-e': F(sidechair, 1, OCHRE, True), 'canxang': can, 'xengdung': shovel, 'micro2': mike2, 'cuago': F(door, 'go'), 'cuasat': F(door, 'sat'), 'cuakinh': F(door, 'kinh'), 'cuakinhnho': F(door, 'kinhnho'), 'cuacuon': shutter, 'cua6': F(door4, 0, '6')
 }
 SMALL = {
     **{k: F(small, k) for k in ('chuongban', 'hopchi', 'hopsap', 'chiaroi', 'giaydat', 'soky', 'datbang')}, 'khung': F(picture, 0), 'tranhtau': F(picture, 'tau'), 'donghotreo': F(picture, 'gio'), 'bangchia0': F(keyboard, 0), 'bangchia1': F(keyboard, 1), 'bangtruc': board, 'dongho': timeclock, 'aokhoac': coat, 'daykhan': line_, 'thangdo': hoist, 'caudao': breaker, 'vannuoc': valve,

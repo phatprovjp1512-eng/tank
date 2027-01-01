@@ -106,6 +106,8 @@ ODD.bantro = (b, v, t, c, A) => {
   if (on('anhban')) photoAt(b, -12, on('canh') && !on('gat') ? -66 : -84); if (on('socho')) lower(14, b => { b(INK, -112, -104, 52, 34); b('#f4ecd4', -110, -102, 23, 30); b('#fff8e4', -85, -102, 23, 30); for (let k = 0; k < 5; k++) { b('#8a90b0', -107, -98 + k * 5, 17, 1); b('#8a90b0', -82, -98 + k * 5, k === 4 ? 6 : 16, 1); } }); if (on('thedong')) lower(20, b => { b(INK, 26, -94, 25, 18); b(BRONZE[1], 28, -92, 21, 14); b(BRONZE[2], 28, -92, 21, 3); blob(b, 38, -84, 3, 2, BRONZE[0]); });
   if (on('dangky')) lower(16, b => { b(INK, -36, -104, 44, 30); b('#fffaf0', -34, -102, 40, 26); for (let k = 0; k < 4; k++) b('#8a90b0', -30, -97 + k * 5, 30, 1); rod(b, 14, -78, 30, -92, 2, ['#8a5c1c', '#f0c040', '#fff0a0']); });
 }; ODD.bantro.near = -2; ODD.bantro.pad = 230;
+// be: the smaller one from the kitchen. Drawn before whoever sits on it.
+ODD.ghequan = (b0, v, t, c, A) => { const [flag, far, secs] = v.keo || [], dx = flag && has(A, flag) ? Math.round(far * since(A, flag, t, secs)) : 0, b = dx ? (k, x, y, w, h) => b0(k, x + dx, y, w, h) : b0; K.chair(b, v.quay, v.mau === 'xanh' ? ['#1d4f86', '#3a86c8', '#86c8f0'] : v.be ? WOOD : ['#4c3222', '#74502f', '#a67a48'], {high: 9, rise: v.be ? 12 : 15}); }; ODD.ghequan.near = -22; ODD.ghequan.pad = 50;
 ODD.bancon = (b, v, t, c, A) => { shadow(b, 2, -3, 66, 9); for (const x of [-54, 42]) { b(INK, x - 1, -24, 13, 24); b(WOOD[0], x, -24, 11, 22); } b(INK, -64, -68, 128, 48); b('#b07c4c', -61, -65, 122, 32); b('#c08a58', -61, -65, 122, 14); b('#dcb07a', -61, -65, 122, 2); b('#7a5030', -61, -33, 122, 10); if (v.xua) return; b(INK, 6, -58, 11, 13); b('#c8dce0', 7, -57, 9, 11); b('#b8783a', 7, -52, 9, 6); b(INK, 22, -58, 11, 13); b('#c8dce0', 23, -57, 9, 11); b('#b8783a', 23, -54, 9, 8); if (has(A, 'giaybanh')) { b(INK, -14, -48, 26, 10); b('#e8d8b0', -13, -47, 24, 8); b('#4e9c50', -8, -45, 7, 2); b('#6ab04e', 2, -43, 6, 2); } }; ODD.bancon.pad = 110;
 // The way out, seen from inside: a mat, two posts, the leaf standing open when somebody has just opened it.
 ODD.cuaquan = (b, v, t, c, A) => { b(INK, -42, -26, 84, 26); for (let k = 0; k < 10; k++) b(k % 2 ? '#a8824c' : '#8f6a3c', -40 + k * 8, -24, 8, 22); b('#c8463a', -40, -20, 80, 3); b('#c8463a', -40, -7, 80, 3); for (const x of [-50, 42]) slab(b, x, -52, 9, 54, DARK, 2); if (has(A, 'momo')) { b('#1c2444', -40, 0, 82, 14); slab(b, 34, -46, 9, 46, WOOD, 2); } else slab(b, -40, 0, 82, 12, WOOD, 2); }; ODD.cuaquan.near = -40; ODD.cuaquan.pad = 110;
@@ -140,21 +142,20 @@ HANG.cuatruc = (b, x, y) => { slab(b, x - 27, y - 92, 54, 92, DARK, 3); b('#1c24
 
 // ==== What they carry =========================================================================================
 // A box counted from the feet, x to the side they look to (childhood-art.js).
-const COAT = {ba: RED, ma: GREEN, man: ['#7a5a6a', '#a87a8c', '#d8a8b8'], mantre: ['#4a5a7a', '#6a80a8', '#9ab0d4'], chutu: ['#8c5c34', '#c89058', '#e8b884'], vinh: ['#b87820', '#f0b030', '#ffd87a'], hien: ['#a8405c', '#e8708c', '#ffa8bc'], hunter: ['#2c5a54', '#3f8a80', '#7ac8bc'], knight: ['#4a5468', '#7a88a0', '#b4c0d4']};
-const reach = (b, f, X, Y, y0 = -23) => { const [lo, mid] = COAT[f.kind] || COAT.ba, mx = (3 + X) / 2, my = (y0 + Y) / 2 + 1; line(b, 3, y0, X, Y, 6, INK); line(b, 3, y0, mx, my, 4, mid); line(b, 3, y0 + 1, mx, my + 1, 2, lo); line(b, mx, my, X, Y, 3, SKIN[1]); b(INK, X - 3, Y - 2, 6, 6); b(SKIN[1], X - 2, Y - 1, 4, 4); b(SKIN[0], X - 2, Y + 2, 4, 1); };
-HELD.quaida = (b, t, f) => { const s = Math.round(Math.sin(t * 2)); for (let k = 0; k < 9; k++) { b(INK, 8 + (k & 1), -16 + k * 2, 5, 3); b('#9a6a3c', 9 + (k & 1), -16 + k * 2, 3, 2); } b(BRASS[2], 9 + s, 2, 4, 4); reach(b, f, 10, -17); };
-HELD.nuabanh = (b, t, f) => { b(INK, 3, -24, 13, 10); b('#d8893c', 4, -23, 11, 8); b('#f4b868', 4, -23, 11, 3); b('#fff4d4', 4, -17, 4, 2); b('#e8d8b0', 3, -17, 9, 4); reach(b, f, 6, -15, -20); };
-HELD.aomua = (b, t, f) => { slab(b, 2, -24, 17, 15, ['#a8902c', '#e0c848', '#fff0a0'], 1); b('#a8902c', 9, -24, 2, 15); reach(b, f, 7, -12); };
-HELD.capsung = (b, t, f) => { for (const [y, t2] of [[-15, GREEN], [-22, RED]]) { b(INK, 0, y - 1, 26, 7); b(t2[1], 1, y, 24, 5); b(t2[2], 1, y, 24, 1); } reach(b, f, 6, -14); };
+const grip = TrekArt.grip;
+HELD.quaida = grip([9, -15], (b, t) => { const s = Math.round(Math.sin(t * 2)); for (let k = 0; k < 9; k++) { b(INK, 7 + (k & 1), -14 + k * 2, 5, 3); b('#9a6a3c', 8 + (k & 1), -14 + k * 2, 3, 2); } b(BRASS[2], 8 + s, 4, 4, 4); });
+HELD.nuabanh = grip([6, -15], b => { b(INK, 3, -24, 13, 10); b('#d8893c', 4, -23, 11, 8); b('#f4b868', 4, -23, 11, 3); b('#fff4d4', 4, -17, 4, 2); b('#e8d8b0', 3, -17, 9, 4); });
+HELD.aomua = grip([6, -13], b => { slab(b, 1, -25, 17, 15, ['#a8902c', '#e0c848', '#fff0a0'], 1); b('#a8902c', 8, -25, 2, 15); });
+HELD.capsung = grip([6, -14], b => { for (const [y, t2] of [[-15, GREEN], [-22, RED]]) { b(INK, 0, y - 1, 26, 7); b(t2[1], 1, y, 24, 5); b(t2[2], 1, y, 24, 1); } });
 const longGun = (b, x, y, a, t) => { const X = x + Math.cos(a) * 25, Y = y + Math.sin(a) * 25, gx = x - Math.cos(a) * 3, gy = y - Math.sin(a) * 3; line(b, gx, gy, X, Y, 9, INK); line(b, gx, gy, gx + 1, gy + 8, 7, INK); line(b, gx, gy, gx + 1, gy + 7, 4, t[0]); line(b, gx, gy, X, Y, 5, t[1]); line(b, gx, gy - 1, X, Y - 1, 1, t[2]); b(STEEL[2], X - 2, Y - 2, 4, 4); };
 // aim: an angle in the world (ng), or to the side they look to.
-const held2 = t2 => (b, t, f, act, c) => { const back = Math.cos(f.a || 0) < -.05, w = f.ng ?? (back ? Math.PI : 0), a = back ? Math.PI - w : w; longGun(b, 7, -17, a, t2); reach(b, f, 7 + Math.round(Math.cos(a) * 3), -16 + Math.round(Math.sin(a) * 2)); };
+const held2 = t2 => grip([7, -16], (b, t, f) => { const back = Math.cos(f.a || 0) < -.05, w = f.ng ?? (back ? Math.PI : 0), a = back ? Math.PI - w : w; longGun(b, 7, -18, a, t2); });
 HELD.sungdo = held2(RED); HELD.sungxanh = held2(GREEN);
-HELD.bangtay = (b, t, f) => { rod(b, 5, -22, 11, -12, 4, ['#a8a090', '#eee8d8', '#ffffff']); b('#c0b8a4', 7, -19, 5, 1); b('#c0b8a4', 9, -15, 5, 1); };
-HELD.tuivai = (b, t, f) => { lump(b, 11, -14, 8, 9, ['#5a4a34', '#8a7450', '#b8a078'], 2); b('#e8dcc0', 6, -23, 10, 2); reach(b, f, 9, -20); };
-HELD.haingon = (b, t, f) => { reach(b, f, 17, -15); b(INK, 18, -15, 8, 6); b(SKIN[1], 19, -14, 6, 2); b(SKIN[1], 19, -11, 6, 1); };
+HELD.bangtay = (b, t, f) => { const x = f.view === 'ben' ? -2 : 5; b('#a8a090', x, -13, 5, 6); b('#eee8d8', x, -13, 4, 6); b('#ffffff', x, -13, 2, 2); b('#a8a090', x, -10, 5, 1); };   // the cloth round the hand that hangs there
+HELD.tuivai = grip([7, -15], b => { lump(b, 9, -8, 8, 9, ['#5a4a34', '#8a7450', '#b8a078'], 2); b('#e8dcc0', 4, -17, 10, 2); });
+HELD.haingon = grip([10, -19], b => { b(INK, 10, -21, 7, 6); b(SKIN[1], 11, -20, 5, 2); b(SKIN[1], 11, -17, 5, 1); });
 HELD.xuoctay = (b) => { for (const [x, y] of [[-8, -20], [-7, -16], [-9, -13]]) line(b, x, y, x + 5, y - 3, 1, '#ffe0d0'); };
-HELD.kinhtay = (b, t, f) => { b(INK, 11, -20, 12, 5); b('#c8e0f0', 12, -19, 4, 3); b('#c8e0f0', 18, -19, 4, 3); reach(b, f, 11, -17); };
+HELD.kinhtay = grip([9, -16], b => { b(INK, 9, -19, 12, 5); b('#c8e0f0', 10, -18, 4, 3); b('#c8e0f0', 16, -18, 4, 3); });
 
 // ==== The pictures: 264 x 168 dots ============================================================================
 // Drawn again and again while something in them moves: (c, u, o) u: how far it has come, o: the whole of tale.js's tranh.

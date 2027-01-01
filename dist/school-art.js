@@ -66,9 +66,9 @@ ODD.bepnho = (b, v, t, c, A) => {
   else { b('#3a404c', -48, -58, 26, 3); slab(b, -34, -74, 16, 14, STEEL); b(INK, -20, -70, 8, 4); }
 }; ODD.bepnho.near = -6; ODD.bepnho.pad = 150;
 const bowl = (b, x, y, t, q, s = 1) => { b(INK, x - 13, y - 11, 26, 9); b(INK, x - 10, y - 3, 20, 5); b('#fffaf0', x - 12, y - 10, 24, 4); b('#e8f0ff', x - 11, y - 7, 22, 5); b('#d8443c', x - 11, y - 5, 22, 2); b('#c8d4ea', x - 8, y - 2, 16, 3); b('#ffd05a', x - 10, y - 12, 20, 3); b('#fff0a8', x - 8, y - 13, 7, 2); b('#fff0a8', x + 1, y - 13, 6, 2); b('#ffffff', x + 2, y - 15, 7, 4); b('#ff9a2e', x + 4, y - 14, 3, 2); for (const [i, j] of [[-7, -14], [-3, -12], [6, -11]]) b('#5fb85a', x + i, y + j, 3, 2); if (!q) for (let k = 0; k < 2; k++) { const u = (t * .6 + k / 2 + x * .01) % 1; b(`rgba(255, 255, 255, ${Math.sin(u * Math.PI) * .6})`, x - 6 + k * 9 + Math.sin(u * 5 + k) * 3, y - 20 - u * 22, 4, 7); } };
-// A folding table, low; mi: supper on it. It jumps when somebody knocks from below.
+// A folding table, as high as the elbows of whoever sits at it (drawn as if it stood ten higher: jump); mi: supper on it. It jumps when somebody knocks from below.
 function table(b, v, t, A) {
-  const q = calm(A), knocked = has(A, 'gon'), at = knocked ? A.gonAt ??= t : A.gonAt = undefined, u = knocked ? t - at : 9, jump = u < .22 && !q ? Math.round(Math.sin(u / .22 * Math.PI) * 5) : 0; b('rgba(8, 6, 16, .3)', -58, -10, 118, 14); for (const x of [-50, 44]) { b(INK, x - 1, -30, 8, 30); b('#98a4b4', x + 1, -28, 4, 26); b('#dfe6ee', x + 1, -28, 1, 26); } b(INK, -44, -14, 88, 5); b('#98a4b4', -42, -13, 84, 3); b(INK, -62, -48 - jump, 124, 24); b('#c85a4a', -60, -46 - jump, 120, 17); b('#e87a62', -60, -46 - jump, 120, 3); b('#8a3630', -60, -29 - jump, 120, 4); for (let k = 0; k < 7; k++) { b('#f4c8a0', -52 + k * 16, -40 - jump, 6, 6); b('#e87a62', -50 + k * 16, -38 - jump, 2, 2); }
+  const q = calm(A), knocked = has(A, 'gon'), at = knocked ? A.gonAt ??= t : A.gonAt = undefined, u = knocked ? t - at : 9, jump = (u < .22 && !q ? Math.round(Math.sin(u / .22 * Math.PI) * 5) : 0) - 10; b('rgba(8, 6, 16, .3)', -58, -8, 118, 12); for (const x of [-50, 44]) { b(INK, x - 1, -20, 8, 20); b('#98a4b4', x + 1, -18, 4, 16); b('#dfe6ee', x + 1, -18, 1, 16); } b(INK, -44, -9, 88, 5); b('#98a4b4', -42, -8, 84, 3); b(INK, -62, -48 - jump, 124, 24); b('#c85a4a', -60, -46 - jump, 120, 17); b('#e87a62', -60, -46 - jump, 120, 3); b('#8a3630', -60, -29 - jump, 120, 4); for (let k = 0; k < 7; k++) { b('#f4c8a0', -52 + k * 16, -40 - jump, 6, 6); b('#e87a62', -50 + k * 16, -38 - jump, 2, 2); }
   if (!has(A, 'ranh') && !v.mi) {
     if (has(A, 'tien')) { for (const [x, y, tone] of [[20, -44, '#7fb8d8'], [26, -41, '#e0a8b8'], [31, -45, '#8ac898']]) { b(INK, x - 1, y - 1 - jump, 21, 10); b(tone, x, y - jump, 19, 8); b('rgba(255, 255, 255, .6)', x + 2, y + 2 - jump, 6, 4); } for (const [x, y] of [[18, -33], [24, -32], [50, -34]]) { b(INK, x - 1, y - 1 - jump, 6, 5); b('#f0c848', x, y - jump, 4, 3); } }
     if (has(A, 've')) { const at2 = A.veAt ??= t, u2 = q ? 1 : ease(clamp((t - at2) / .9, 0, 1)); tickets(b, -44 + u2 * 38, -44 - jump + u2 * 3); } else A.veAt = undefined;
@@ -335,7 +335,7 @@ ODD.bongvach = (b, v, t, c, A) => {
 }; ODD.bongvach.near = -62; ODD.bongvach.pad = 320;
 // On the table: two tickets, and the wallet with the photograph looking out.
 const tickets = (b, x, y) => { for (const [i, j, t] of [[3, -3, '#f0c8a0'], [0, 0, '#fff0d0']]) { b(INK, x + i - 1, y + j - 1, 27, 13); b(t, x + i, y + j, 25, 11); b('#d8443c', x + i, y + j, 25, 3); b('#8a7a70', x + i + 3, y + j + 5, 13, 1); b('#8a7a70', x + i + 3, y + j + 8, 9, 1); for (let k = 0; k < 11; k += 3) b(INK, x + i + 19, y + j + k, 1, 1); } };
-ODD.dotrenban = (b, v) => { if (v.id === 'hove') tickets(b, -12, -36); else { slab(b, -13, -34, 24, 13, ['#4a2e22', '#7a4e34', '#a87048'], 1); b(INK, -9, -45, 17, 12); b('#fffaf0', -8, -44, 15, 10); b('#4a3a6a', -6, -42, 11, 6); b('#5ad07a', -1, -41, 3, 3); } }; ODD.dotrenban.near = 24; ODD.dotrenban.pad = 60;
+ODD.dotrenban = (b, v) => { if (v.id === 'hove') tickets(b, -12, -26); else { slab(b, -13, -24, 24, 13, ['#4a2e22', '#7a4e34', '#a87048'], 1); b(INK, -9, -35, 17, 12); b('#fffaf0', -8, -34, 15, 10); b('#4a3a6a', -6, -32, 11, 6); b('#5ad07a', -1, -31, 3, 3); } }; ODD.dotrenban.near = 24; ODD.dotrenban.pad = 60;
 
 // ---- The grip with the balloon, and the mark in a palm ------------------------------------------------------
 const art3 = c => { const b = (t, x, y, w, h) => { c.fillStyle = t; c.fillRect(Math.round(x) * 3, Math.round(y) * 3, Math.max(1, Math.round(w)) * 3, Math.max(1, Math.round(h)) * 3); }, oval = (x, y, rx, ry, t) => { for (let j = -Math.round(ry); j <= ry; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (ry + .5)) ** 2))); b(t, x - w, y + j, w * 2 + 1, 1); } }; return {b, oval}; };
@@ -441,7 +441,7 @@ P.handBowl = function (p, t, put) {
   const two2 = this.s.tale?.acts?.find(o => o.k === 'bung' && this.s.players[o.i] === p)?.to === '2'; put(p.x, p.y + (back ? 14 : 18), 60, () => {
     const c = this.ctx, [hi, low] = p.tankId === 'green' ? ['#fdf0de', '#dcb4a8'] : ['#ffd9a4', '#cf9a7c'];
     // Two of them: his own at the front, hers held against the other side.
-    for (const [dx, dy] of two2 ? [[back ? 9 : 13, 1], [back ? -9 : -4, 3]] : [[back ? 9 : side ? 11 : 9, 4]]) { c.save(); c.translate(Math.round(p.x) + w * dx, Math.round(p.y) + dy + (go ? Math.round(Math.sin(t * 15) * .8) : 0)); c.scale(w, 1); const b = (col, ...r) => { c.fillStyle = col; c.fillRect(...r); };
+    for (const [dx, dy] of two2 ? [[back ? 9 : 13, 3], [back ? -9 : -6, 6]] : [[back ? 9 : side ? 11 : 9, 4]]) { c.save(); c.translate(Math.round(p.x) + w * dx, Math.round(p.y) + dy + (go ? Math.round(Math.sin(t * 15) * .8) : 0)); c.scale(w, 1); const b = (col, ...r) => { c.fillStyle = col; c.fillRect(...r); };
     b(INK, -8, -8, 16, 5); b(INK, -7, -3, 14, 2); b(INK, -5, -1, 10, 2);                                       // the rim, the belly, the foot
     b('#e0a832', -6, -10, 12, 2); b('#ffd05a', -6, -9, 12, 2); b('#fff0a8', -5, -10, 4, 1); b('#fff0a8', 0, -9, 3, 1); b('#ffffff', 0, -11, 5, 2); b('#e4e0ea', 0, -9, 5, 1); b('#ff9a2e', 2, -11, 2, 1); b('#5fb85a', -5, -11, 2, 1); b('#5fb85a', -2, -10, 2, 1);
     b('#fffaf0', -7, -7, 14, 1); b('#dfe6f6', -7, -6, 14, 2); b('#d8443c', -7, -5, 14, 1); b('#dfe6f6', -6, -4, 12, 1); b('#b9c6e0', -6, -3, 12, 1); b('#b9c6e0', -4, -2, 8, 1);
@@ -451,8 +451,12 @@ P.handBowl = function (p, t, put) {
   });
 };
 P.handTool = function (p, name, w, t, put) {
-  if (!PIECE[name]) return; const q = calm(this), [dx, dy, a, s] = {lao: [13, 30, .12, .82], khien: [13, 12, -.06, .9], kiem: [13, -2, .3, .82], roi: [15, 2, 0, .9], vong: [14, -4, 0, .9], drone: [16, -18, 0, .95]}[name], wob = q ? 0 : name === 'khien' ? Math.sin(t * 30) : name === 'drone' ? Math.sin(t * 7) * 3 : name === 'vong' ? Math.sin(t * 5) * 1.5 : Math.sin(t * 4) * .8;
-  put(p.x, p.y + 17, 130, () => lean(this.ctx, Math.round(p.x + dx * w), Math.round(p.y + dy + wob), (name === 'vong' && !q ? t * 6 : a) * w, name, s, t));
+  if (!PIECE[name]) return; const q = calm(this), [dx, dy, a, s] = {lao: [6, 30, .06, .82], khien: [21, 15, .05, .84], kiem: [8, -2, .3, .82], roi: [15, 2, 0, .9], vong: [11, -4, 0, .9], drone: [16, -18, 0, .95]}[name], wob = q ? 0 : name === 'khien' ? Math.sin(t * 30) : name === 'drone' ? Math.sin(t * 7) * 3 : name === 'vong' ? Math.sin(t * 5) * 1.5 : Math.sin(t * 4) * .8;
+  put(p.x, p.y + 17, 130, () => {
+    const c = this.ctx; lean(c, Math.round(p.x + dx * w), Math.round(p.y + dy + wob), (name === 'vong' && !q ? t * 6 : a) * w, name, s, t); if (name !== 'khien') return;
+    // The shield is before them: one hand on its upper edge, the other under the near one.
+    const [hi, low] = p.tankId === 'green' ? ['#fdf0de', '#dcb4a8'] : ['#ffd9a4', '#cf9a7c'], b = boxAt(c, Math.round(p.x), Math.round(p.y + wob)); for (const [x, y] of [[5, -12], [3, 4]]) { const X = w > 0 ? x : -x - 4; b(INK, X - 1, y - 1, 6, 5); b(hi, X, y, 4, 2); b(low, X, y + 2, 4, 1); }
+  });
 };
 
 // ==== Outside: the stop with the lamp, and the road in the mist ===============================================

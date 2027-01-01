@@ -108,6 +108,12 @@ Câu hỏi khi chê: có thấy ô vuông 64 px không, có hai thứ giống h�
 - **Lớp phủ toàn màn hình là thứ đắt nhất.** Một ảnh nhỏ kéo giãn có làm mượt ra cả màn hình từng kéo Chạy Bo từ 59 xuống 41 khung/giây khi giả máy chậm 4 lần. Dựng sẵn đúng cỡ màn hình, chỉ dán phần có màu.
 - Đo bằng `tank-rush-performance/scripts/perf-report.cjs --slow 4`, chạy riêng một mình.
 
+### Một điểm của hình là một số nguyên điểm màn hình
+
+Trước đây game vẽ ở 960 × 576 rồi trình duyệt kéo giãn cho vừa khung: có cột bị gấp đôi, có cột không, và cột nào thì đổi theo từng bước chân, nên người đi trông như bị bóp méo. Bây giờ `Arena.view({fine})` (`dist/render.js`) dựng khung đúng cỡ điểm màn hình, `even()` chỉnh độ phóng trong phòng cho mỗi điểm hình thành 2, 3 hay 5 điểm màn hình, `px()` đặt máy quay và người lên đúng điểm. Mã vẽ vẫn tính theo 960 × 576 (`this.W`, `this.H`). Máy nào vẽ chậm quá 26 ms một khung trong 2,5 giây thì `tune()` tự lùi về bản thô hơn. Vẽ gì ra canvas riêng rồi dán lên thì dán ở toạ độ đã qua `px()`.
+
+Đo ngày 1/1/2027 bằng Chromium không màn hình: 1280 × 720, 1366 × 768, 1600 × 900, 1920 × 1080, 2560 × 1440 và 1440 × 900 ở mật độ 2 đều ra số nguyên, 16,7–17,9 ms một khung.
+
 ## 7. Còn thiếu
 
 - Nhà chỉ có tường và sàn, chưa có mái, bàn ghế.

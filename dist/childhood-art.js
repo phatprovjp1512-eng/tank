@@ -101,6 +101,7 @@ ODD.bepcui = (b, v, t, c, A) => { shadow(b, 0, -2, 64); slab(b, -60, -44, 120, 4
 // A low cupboard with a mesh door; what matters stands on top of it.
 ODD.tuthap = (b, v) => { shadow(b, 0, -2, 62); slab(b, -58, -74, 116, 72, WOOD); b(WOOD[0], -52, -66, 50, 56); b(WOOD[0], 2, -66, 50, 56); for (const x of [-49, 5]) { b('#3a4a44', x, -63, 44, 50); for (let k = 0; k < 11; k++) b('#6a8478', x + k * 4, -63, 1, 50); for (let k = 0; k < 12; k++) b('#6a8478', x, -63 + k * 4, 44, 1); } b('#e0b45c', -6, -40, 4, 6); b('#e0b45c', 2, -40, 4, 6); for (const x of [-52, 42]) b(DARK[0], x, -4, 10, 4); lump(b, -38, -84, 10, 9, ['#4a7a8a', '#7ab0c0', '#c4e4ea']); if (v.anh) { slab(b, 2, -100, 34, 26, ['#c8b48c', '#fff8e6', '#ffffff'], 1); b('#1c2750', 5, -97, 28, 16); for (const [x, t2] of [[9, '#e0553a'], [15, '#dfe6ee'], [21, '#3a9a58'], [27, '#3a9a58']]) b(t2, x, -89, 5, 8); b('#7fe08a', 20, -93, 5, 5); b('#6a4a5a', 6, -78, 24, 1); rod(b, 40, -76, 52, -79, 2, ['#8a5c1c', '#f0c040', '#fff0a0']); } }; ODD.tuthap.pad = 130;
 // Supper for two and an old woman: a round tray, a pot, bowls turned down for those who will eat later.
+ODD.ghedau = (b, v) => K.stool(b, v.cao, PALE, 0); ODD.ghedau.near = -20; ODD.ghedau.pad = 50;
 ODD.banan = (b, v) => { shadow(b, 0, 2, 58, 9); slab(b, -52, -26, 104, 12, PALE); for (const x of [-44, 36]) { b(INK, x - 1, -14, 9, 16); b(PALE[0], x, -14, 7, 14); } if (v.don) return; lump(b, 0, -29, 32, 7, ['#8a92a0', '#c4ccd8', '#f0f4f8'], 1); for (const [x, t] of [[-16, '#c86a3a'], [0, '#6aa84e'], [16, '#e8c25a']]) { lump(b, x, -33, 9, 4, ['#a8b0bc', '#fff8ec', '#ffffff'], 1); blob(b, x, -34, 6, 2, t); } for (const x of [-42, 42]) lump(b, x, -30, 7, 5, ['#a8b0c4', '#eef2fa', '#ffffff'], 1); }; ODD.banan.pad = 110;
 
 // ==== The yard ===================================================================================================
@@ -184,30 +185,30 @@ ODD.hopcom = (b, v, t, c, A) => { if (v.mo) { slab(b, -15, -10, 30, 12, ['#c8ccd
 
 // ==== What they carry, wear and hold =====================================================================================
 // b: a box counted from the feet, x to the side they look to. A hand: a rim, three dots of skin, one of shadow; the sleeve joins it to the shoulder.
-const SK = ['#c88c6c', '#f2c39c', '#ffdcbc'], SLEEVE = {ba: ['#a83a24', '#e0553a'], ma: ['#25603c', '#3a8a50'], ngoai: ['#5a2f68', '#8a4a9a'], namnho: ['#a8b0c4', '#eef2fa'], namlon: ['#a83a24', '#e0553a'], utnho: ['#1f7a64', '#3ab08e'], utlop: ['#a8b0c4', '#eef2fa'], utmuoimot: ['#2a6aa8', '#4aa0e8'], thoanh: ['#7a6238', '#a88a54']};
-const SHOULDER = {utnho: -14, utlop: -15, utmuoimot: -18, namnho: -20}, arm = (b, f, X, Y, from = 3) => { const [lo, mid] = SLEEVE[f.kind] || SLEEVE.namlon, y = SHOULDER[f.kind] ?? -23, mx = (from + X) / 2, my = (y + Y) / 2 + 1; line(b, from, y, X, Y, 6, INK); line(b, from, y, mx, my, 4, mid); line(b, from, y + 1, mx, my + 1, 2, lo); line(b, mx, my, X, Y, 3, SK[1]); b(INK, X - 3, Y - 2, 6, 6); b(SK[1], X - 2, Y - 1, 4, 4); b(SK[0], X - 2, Y + 2, 4, 1); };
+const grip = TrekArt.grip, child = f => /nho$|lop$/.test(f.kind);   // the arm itself: trek-art.js (armOf)
 const green = (b, x, y, face = false) => { blob(b, x, y + 1, 11, 13, INK); blob(b, x, y, 9, 11, '#2c8a48'); blob(b, x - 1, y - 2, 7, 8, '#5ad07a'); b('#d8ffd8', x - 5, y - 7, 3, 4); b('#2c8a48', x - 1, y + 11, 3, 3); if (face) b(INK, x - 3, y - 1, 2, 3); };
-HELD.sungtap = (b, t, f) => { b(INK, 1, -36, 30, 7); b('#c8464a', 2, -35, 28, 4); b('#f0807a', 2, -35, 28, 1); b(INK, 0, -32, 8, 9); b('#8a2a30', 1, -31, 6, 7); arm(b, f, 5, -27); };
-HELD.sungtapxuoi = (b, t, f) => { rod(b, 6, -14, 15, -1, 4, RED); arm(b, f, 6, -14); };
-HELD.niuao = (b, t, f) => { const k = Math.sin(t * 8) > 0 ? 1 : 0; arm(b, f, 13 + k, -17 - k); };
-HELD.bongxanh = (b, t, f) => { const s = Math.sin(t * 1.7) * 3, small = f.kind === 'utnho'; line(b, 9, small ? -12 : -16, 12 + s, small ? -44 : -50, 1, '#f4ecd8'); green(b, 12 + s, small ? -57 : -62); arm(b, f, 9, small ? -11 : -15); };
-HELD.soghi = (b, t, f) => { b(INK, 5, -24, 15, 12); b('#fffaf0', 6, -23, 13, 9); b('#c8bca0', 12, -23, 1, 9); for (const y of [-21, -19, -17]) b('#8a94b8', 7, y, 4, 1); const k = Math.round(Math.sin(t * 11) * 2); rod(b, 14 + k, -18, 20 + k, -26, 1, ['#8a5c1c', '#f0c040', '#fff0a0']); };
-HELD.but = (b, t, f) => { const k = Math.round(Math.sin(t * 9) * 2); rod(b, 14 + k, -14, 20 + k, -23, 1, ['#8a5c1c', '#f0c040', '#fff0a0']); arm(b, f, 14 + k, -15); };
+HELD.sungtap = grip([8, -17], b => { b(INK, 3, -24, 27, 6); b('#c8464a', 4, -23, 25, 4); b('#f0807a', 4, -23, 25, 1); b(INK, 1, -21, 8, 7); b('#8a2a30', 2, -20, 6, 5); });
+HELD.sungtapxuoi = grip([6, -14], b => rod(b, 6, -14, 15, -1, 4, RED));
+HELD.niuao = grip((t, f) => [13 + (Math.sin(t * 8) > 0 ? 1 : 0), -17]);
+HELD.bongxanh = grip((t, f) => [9, child(f) ? -11 : -15], (b, t, f) => { const s = Math.sin(t * 1.7) * 3, small = child(f); line(b, 9, small ? -12 : -16, 12 + s, small ? -44 : -50, 1, '#f4ecd8'); green(b, 12 + s, small ? -57 : -62); });
+HELD.soghi = grip([8, -14], (b, t) => { b(INK, 4, -22, 15, 12); b('#fffaf0', 5, -21, 13, 9); b('#c8bca0', 11, -21, 1, 9); for (const y of [-19, -17, -15]) b('#8a94b8', 6, y, 4, 1); const k = Math.round(Math.sin(t * 11) * 2); rod(b, 13 + k, -16, 19 + k, -24, 1, ['#8a5c1c', '#f0c040', '#fff0a0']); });
+HELD.but = grip(t => [9 + Math.round(Math.sin(t * 9)), -15], b => rod(b, 9, -14, 15, -23, 1, ['#8a5c1c', '#f0c040', '#fff0a0']));
 HELD.men0 = (b, t, f, a, c, y = -23) => { const w = f.kind === 'ngoai' ? ['#6a5a8a', '#9a88bc', '#c8b8e0'] : ['#b84a4e', '#e88a80', '#ffc8b8'], n = Math.round(Math.sin(t * 1.4)); b(INK, -15, y - 2, 30, 1 - y); b(INK, -13, y - 3, 26, -y + 14); b(w[1], -13, y, 26, -y + 8); b(w[1], -11, y - 1, 22, -y + 11); b(w[2], -13, y - 1, 26, 5); b(w[0], -13, y + 4, 26, 1); for (const x of [-7, 1, 8]) b(w[0], x + (x === 1 ? n : 0), y + 8, 1, -y - 4); b(w[2], -10, y + 7, 2, -y - 3); };
 HELD.men1 = (b, t, f, a, c) => HELD.men0(b, t, f, a, c, f.kind === 'namnho' ? -27 : -22);
 HELD.nham = () => {};
-HELD.datxe = (b, t, f, a, c) => { c.save(); c.translate(26, 1); c.scale(-1, 1); bike(boxAt(c, 0, 0), {spin: 0, sad: 3}); c.restore(); arm(b, f, 12, -26); };
-HELD.goi = (b, t, f) => { slab(b, 3, -25, 20, 14, CLOTH); b('#e8a0a8', 5, -20, 16, 2); arm(b, f, 9, -13); };
+HELD.datxe = grip([8, -23]);
+HELD.datxe.sau = c => { c.save(); c.translate(-6, -1); c.scale(.8, .8); bike(boxAt(c, 0, 0), {spin: 0, sad: 3}); c.restore(); };   // on the far side of them, its front where they go
+HELD.goi = grip([9, -13], b => { slab(b, 3, -25, 20, 14, CLOTH); b('#e8a0a8', 5, -20, 16, 2); });
 HELD.taymuc = b => { b('#3a3470', 5, -12, 3, 3); b('#3a3470', -8, -11, 3, 2); };
-HELD.doidep = b => { b(INK, 3, -11, 13, 8); b('#e86a78', 4, -10, 5, 6); b('#e86a78', 10, -10, 5, 6); b('#ffb0b8', 4, -10, 5, 2); b('#ffb0b8', 10, -10, 5, 2); };
-HELD.giodo = (b, t, f) => { ring(b, 12, -15, 8, 2, INK, Math.PI, TAU); slab(b, 3, -14, 18, 12, PALE); b(PALE[0], 3, -9, 18, 1); arm(b, f, 11, -21); };
-HELD.voitay = (b, t, f) => { const [lo, mid] = SLEEVE[f.kind]; for (const x of [-8, 6]) { line(b, x, -22, x * .4, -46, 6, INK); line(b, x, -22, x * .7, -34, 4, mid); line(b, x * .7, -34, x * .4, -46, 3, SK[1]); } };
-HELD.taylai = (b, t, f) => arm(b, f, 14, -18);
+HELD.doidep = grip([7, -10], b => { b(INK, 4, -12, 13, 8); b('#e86a78', 5, -11, 5, 6); b('#e86a78', 11, -11, 5, 6); b('#ffb0b8', 5, -11, 5, 1); b('#ffb0b8', 11, -11, 5, 1); });
+HELD.giodo = grip([10, -15], b => { ring(b, 11, -9, 8, 2, INK, Math.PI, TAU); slab(b, 2, -8, 18, 12, PALE); b(PALE[0], 2, -3, 18, 1); });
+HELD.voitay = () => {};   // both arms up: the picture of it has them (act: 'vui')
+HELD.taylai = grip([14, -18]);
 HELD.nhot = b => { b('#2a2430', 4, -26, 6, 2); b('#2a2430', 2, -23, 4, 2); };
-HELD.khan = (b, t, f) => { const k = Math.round(Math.sin(t * 7) * 2); arm(b, f, 14, -19 + k); b(INK, 12, -25 + k, 9, 9); b('#fffaf0', 13, -24 + k, 7, 7); b('#e8a0a8', 13, -19 + k, 7, 1); };
-HELD.goixoi = (b, t, f) => { arm(b, f, 11, -18); for (const x of [6, 14]) { b(INK, x - 1, -26, 10, 9); b('#3a8a48', x, -25, 8, 7); b('#8acc78', x, -25, 8, 2); b('#e8c25a', x + 3, -25, 1, 7); } };
-HELD.tuixach = (b, t, f, a, c) => { bag(b, 12, -1); arm(b, f, 11, -17); };
-HELD.maynghe = (b, t, f) => { b(INK, 5, -37, 7, 12); b('#3a3f52', 6, -36, 5, 10); b('#8ad8ff', 6, -35, 2, 7); arm(b, f, 8, -28); };
+HELD.khan = grip(t => [11, -17 + Math.round(Math.sin(t * 7) * 2)], b => { b(INK, 9, -23, 9, 9); b('#fffaf0', 10, -22, 7, 7); b('#e8a0a8', 10, -17, 7, 1); });
+HELD.goixoi = grip([9, -14], b => { for (const x of [4, 12]) { b(INK, x - 1, -22, 10, 9); b('#3a8a48', x, -21, 8, 7); b('#8acc78', x, -21, 8, 2); b('#e8c25a', x + 3, -21, 1, 7); } });
+HELD.tuixach = grip([9, -15], (b, t, f, a, c) => { c.save(); c.translate(9, 1); c.scale(.72, .72); bag(boxAt(c, 0, 0), 0, 0); c.restore(); });
+HELD.maynghe = grip((t, f) => f.view === 'truoc' ? [11, -27] : [4, -27], (b, t, f) => { const x = f.view === 'truoc' ? 8 : 1; b(INK, x, -35, 7, 12); b('#3a3f52', x + 1, -34, 5, 10); b('#8ad8ff', x + 1, -33, 2, 7); });
 
 // ==== Pictures ===========================================================================================================
 const art = c => { const b = (t, x, y, w, h) => { c.fillStyle = t; c.fillRect(Math.round(x) * 3, Math.round(y) * 3, Math.max(1, Math.round(w)) * 3, Math.max(1, Math.round(h)) * 3); }, oval = (x, y, rx, ry, t) => { for (let j = -Math.round(ry); j <= ry; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (ry + .5)) ** 2))); b(t, x - w, y + j, w * 2 + 1, 1); } }; return {b, oval}; };
