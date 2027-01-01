@@ -88,11 +88,12 @@
     say: 'Chuyện của Nam và Út, trước khi hai người đó tới Hội.', text: 'Mười hai năm trước, ba má của Nam và Út ra bến rồi không về nữa. Tối nay, trong phòng trọ của hai anh em, có người gõ dưới sàn nhà, kêu cứu.',
     todo: ['Tìm người đang gõ dưới sàn', 'Thắp đèn đủ chín gian trong Hầm Nhập Môn', 'Theo xe chú Tư về Quán Trọ Miệng Hầm'],
     parts: [{kind: 'trek', land: 'tuoitho', part: 1, at: 'Hồi còn ở quê', soFar: 'Hồi còn ở quê, Nam mười hai tuổi, Út lên năm.'}, {kind: 'trek', land: 'nhatro', part: 2, at: 'Trong phòng trọ', soFar: 'Mười hai năm sau đêm ba má mất tích, hai anh em ở trọ trên thành phố.'}, {kind: 'trek', land: 'nhapmon', part: 3, at: 'Trong Hầm Nhập Môn', soFar: 'Hai anh em đã có hai khẩu súng gỗ, đang thắp đèn từng gian để tìm người gõ vách.'}, {kind: 'trek', land: 'quandem', part: 4, at: 'Ở Quán Trọ Miệng Hầm', soFar: 'Hai anh em đã qua Cửa I. Đồng hồ trên tay đang chạy, còn tám cửa nữa mới về được nhà.'}]};
-  // The long, dark story of the same two, for later: they get leave to go home, and the train they take is not the only thing that calls.
+  // The long, dark story of the same two, for later: a trial one takes at the desk and meets behind the gate. A slip without a name has hung
+  // there for nine nights; the gate opens on a night train, and whoever lies down and sleeps there is fetched by a bus that nobody drives.
   // Frightening and full of puzzles, so nobody is sent into it: its card hangs under the others once somebody has done a few jobs (dark).
-  const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'Hai và Út', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],
-    say: 'Cổng về bên kia mở rồi, cô cho hai đứa nghỉ mấy ngày về làm giỗ. Đi tàu đêm thì nhớ cẩn thận.', text: 'Hai anh em về quê giỗ ba má. Chợp mắt một lúc trên tàu, tỉnh dậy thì đang ngồi trên một chiếc xe lạ, ngoài cửa sổ toàn sương mù.',
-    todo: ['Tìm hiểu chiếc xe này chạy đi đâu', 'Đừng bước ra ngoài', 'Sống sót tới sáng'],
+  const NIGHT = {id: 'mo', kind: 'trek', rank: 'A', star: 2, pair: ['red', 'green'], seats: 2, land: 'xesuong', title: 'Chuyến Xe Không Điểm Đến', from: 'không ghi tên', type: 'Kinh dị, giải đố', time: '25–35 phút', face: ['h', 'green'],
+    say: 'Tờ này treo chín đêm rồi mà chưa ai dám nhận: “Giường số 09, có đứa nhỏ kêu.” Hai đứa nghĩ kỹ rồi hãy nhận.', text: 'Tờ giấy dặn qua cổng thì lên tàu đêm, nằm ngủ một giấc, sẽ có xe tới đón. Không ghi xe chạy đi đâu, cũng không ghi ai nhờ.',
+    todo: ['Qua cổng, lên chuyến tàu đêm', 'Tìm đứa nhỏ ở giường số 09', 'Sống sót tới sáng'],
     parts: [{kind: 'trek', land: 'xesuong', part: 1, at: 'Trên xe', soFar: 'Hai anh em đang ở trên chuyến xe trong sương.'}, {kind: 'trek', land: 'yvien', part: 2, at: 'Trong Dạ Vọng Y Viện', soFar: 'Xe dừng trước một bệnh viện bỏ hoang. Bảy người đã xuống, sáu giờ sáng cửa mới mở.'}, {kind: 'trek', land: 'bensuong', part: 3, at: 'Ở bến', soFar: 'Trời sáng rồi. Chuyến xe về tới Bến Tàn Canh, đủ mười ba người.'}]};
   // The stories about two people of their own: whoever plays them is one of the two. Not in LIST: neither is a job of the day.
   const PAIR = [OPENING, NIGHT];
@@ -103,7 +104,7 @@
   // A job with another face: how it looks to somebody who has been there and brought the truth home (G: journey.guild).
   const seen = (id, G) => { const q = get(id); return q?.truth && G?.count?.[id] ? {...q, title: q.name, rank: q.truth, face: q.known || q.face, type: 'Đã phá', time: q.long || q.time, todo: q.truths, bared: true} : q; };
   const seatsOf = id => Math.max(get(id)?.seats || 1, needOf(id));
-  const needOf = id => { const q = get(id); return q ? RANKS[q.rank].need : 1; };
+  const needOf = id => { const q = get(id); return q && !q.pair ? RANKS[q.rank].need : 1; };   // the other of the two comes along without being asked
   // Two of every rank a day, never two hunts at one rank (B has none: only light work). Same day, same board.
   function today(date = new Date()) {
     let r = (date.getFullYear() * 372 + date.getMonth() * 31 + date.getDate()) >>> 0;
@@ -131,7 +132,7 @@
   // The diary: what the two of the opening have before them, once they are through the first door (gates.js). The second one is not built yet, and the line says so.
   const diary = G => G?.mo === 'xong' ? ['Qua Xưởng Bờ Kênh. Còn tám cửa nữa', 'Cửa II chưa mở'] : [];
   const BACK = {
-    mo: {that: 'Cô ở ngọn đèn thứ sáu gửi lời cảm ơn hai bạn đã nói thật. Tối nay cô ấy tắt đèn đi ngủ rồi.', cho: 'Đám Vong Âm ngoài cầu tàu tan hết rồi. Cô ở ngọn đèn thứ sáu cũng không còn gọi nữa.'},
+    mo: {that: 'Cô ở ngọn đèn thứ sáu gửi lời cảm ơn hai đứa đã nói thật. Tối nay cô ấy tắt đèn đi ngủ rồi.', cho: 'Đám Vong Âm ngoài cầu tàu tan hết rồi. Cô ở ngọn đèn thứ sáu cũng không còn gọi nữa.'},
     vua: {chia: 'Bà Hai nhận lại được hai xe gạo, còn thiếu một xe. Tôi hỏi có bắt đền không thì bà nói khỏi.', het: 'Gạo về đủ tám mươi bao rồi. Bà Hai nói tháng này cả Hội khỏi trả tiền cơm.'}, nhot: {tra: 'Vậy là nó về với mẹ rồi. Sổ của tôi cũng khô rồi.', giu: 'Nó ở lại Hội à? Vậy tháng này tôi mua thêm giấy thấm.'},
     kinh: {that: 'Cụ Rùa xin tôi sợi dây để đeo kính. Chuyện đó cụ kể lại ba lần rồi.', gia: 'Cụ Rùa khen bạn tinh mắt. Tôi thấy bạn nín cười nên không hỏi thêm.'}, pho: {an: 'Ông Sáu gửi trả cái tô, rửa sạch rồi. Trong tô có con ốc biển, chắc là cho bạn.', ve: 'Đèn ngoài Mũi Gió sáng lại rồi. Đứng ở cửa sổ này cũng thấy.'},
     vit: {coc: 'Bé Tí nói chuồng nhà nó có một con vịt biết bắt ruồi. Tôi chưa hỏi thêm.', ao: 'Đêm qua ngoài ao có tiếng cóc kêu ồm ộp. Bé Tí nói mấy con vịt cũng chạy ra đó chơi với nó.'},

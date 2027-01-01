@@ -97,7 +97,7 @@
     if (guest(j)) list.push({id: 'khach', x: 126, y: 474, r: 36, name: 'Người Lạc Đường', act: 'Nói chuyện'});
     for (const [, x, y, , , o] of THINGS) if (o?.boss) list.push({id: 'be', boss: o.boss, x, y: y + 12, r: 42, name: j.met[o.boss]?.won ? DEFS[o.boss].name : 'Bệ còn trống', act: 'Xem'});
     for (const id of HEROES) if (id !== hero) {
-      const p = JOBS[id], [x, y] = p.use || [p.x, p.y - 6], q = crew.find(o => o.id === id), room = j.quest && come.length < Quests.PARTY - 1;
+      const p = JOBS[id], [x, y] = p.use || [p.x, p.y - 6], q = crew.find(o => o.id === id), room = j.quest && !Quests.get(j.quest).pair && come.length < Quests.PARTY - 1;
       if (!q) list.push({id: 'ban', hero: id, x, y, r: p.use ? 38 : 44, name: '', act: room ? 'Rủ đi cùng' : 'Nói chuyện', ask: room});
       else if (q.there && !q.back) list.push({id: 'ban', hero: id, x: PADS[q.pad][0], y: PADS[q.pad][1], r: 34, name: '', act: 'Cho về chỗ', crew: true});
     }
@@ -161,8 +161,8 @@
   };
   // Brother and sister to each other: out of the opening (school.js), and once they have been to the wharf and read what the old book says (wharf.js).
   const KIN = {
-    red: {green: j => ['Anh Hai ăn gì chưa? Em có để phần cơm cho anh trong bếp.', j.guild?.count?.mo ? 'Cô Mận nói trong sổ chưa có ai nhận việc “Cầu Số 9”. Khi nào có thì hai anh em mình nhận liền.' : 'Em chép lại mấy dòng chữ trên vách rồi. Bữa nào về nhà em đem ra so với chữ dưới tấm ảnh.', 'Anh Hai đi một mình thì nhớ báo cho em biết đi đâu.']},
-    green: {red: j => ['Út lại sưởi cho ấm rồi hãy đi. Dưới đó lạnh lắm.', j.guild?.count?.mo ? 'Anh hỏi mấy người ở đây rồi, từ đêm đó chưa ai gặp lại ba má. Để anh hỏi tiếp.' : 'Chú Tư còn đang hơ mấy trang sổ. Gỡ ra được tờ nào thì anh kêu em coi liền.', 'Có việc thì kêu anh đi cùng. Đừng đi một mình đó.']}
+    red: {green: j => ['Anh Hai ăn gì chưa? Em có để phần cơm cho anh trong bếp.', j.guild?.count?.mo ? 'Tối qua em nằm nhớ lại tiếng má kêu vô ăn cơm. Lần này đúng là giọng của má.' : 'Em chép lại mấy dòng chữ trên vách rồi. Bữa nào về nhà em đem ra so với chữ dưới tấm ảnh.', 'Anh Hai đi một mình thì nhớ báo cho em biết đi đâu.']},
+    green: {red: j => ['Út lại sưởi cho ấm rồi hãy đi. Dưới đó lạnh lắm.', j.guild?.count?.mo ? 'Anh mới coi lại cuốn sổ. Trang của ba má với trang của tụi mình nằm cạnh nhau, có dấu hết rồi.' : 'Chú Tư còn đang hơ mấy trang sổ. Gỡ ra được tờ nào thì anh kêu em coi liền.', 'Có việc thì kêu anh đi cùng. Đừng đi một mình đó.']}
   };
   // Asked to come along, and sent back to the corner.
   const JOIN = {

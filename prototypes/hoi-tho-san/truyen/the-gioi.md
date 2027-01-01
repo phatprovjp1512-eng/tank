@@ -102,17 +102,18 @@ Tối thiểu: B 1, A 2, S và Bí Mật 4. Tối đa 8. Truyện phải đúng 
 
 *Hầm Nhập Môn* (`nhapmon`, sự thật và luật ở `ham-nhap-mon.md`, lời của chủ dự án ở `kich-ban-mo-dau.md`) là lần đầu người chơi qua bên này. Có người kẹt dưới hầm gõ lên sàn nhà kêu cứu; hai anh em **đáp** nên sương kéo cả hai xuống. Nơi này là **Cõi Ác Mộng**: muốn về phải qua đủ chín cửa theo thứ tự, ở ngoài cửa thì đồng hồ sống chạy. Hầm Nhập Môn là Cửa I, cấp E. Ba má của Nam và Út từng qua đủ chín cửa, rồi nhận giữ đèn, và đã chết ở Bến Đò Chót (Cửa VI) mười hai năm trước.
 
-*Chuyến Xe Không Điểm Đến* (`mo`, truyện đầy đủ ở `chuyen-xe-khong-diem-den.md`) xảy ra sau đó, là lúc người chơi học kỹ luật ở mục 1, và cho thêm tám điều dùng được ở mọi việc:
+*Chuyến Xe Không Điểm Đến* (`mo`, truyện đầy đủ ở `chuyen-xe-khong-diem-den.md`) là một thử thách sau cổng, nhận ở bàn Cô Mận khi hai anh em đã ở trong Hội. Đó là lúc người chơi học kỹ luật ở mục 1, và nó cho thêm mấy điều dùng được ở mọi việc:
 
 - **Người bỏ lỡ tiếng gọi cũng bị sương kéo vào.** Trả lời đúng người gọi mình thì về được nhà, chuyện trong sương chỉ còn nhớ như nằm mơ.
 - **Chiếc xe không có ai lái.** Có người bị kéo vào sương là nó tự chạy đi đón, tới trạm thì dừng, sáng thì về bến. Ngồi yên trên xe thì an toàn; xe đang chạy mà bước ra thì chết. Mỗi trạm có một bảng quy tắc do Luật Thư Các treo: điều nào cũng có người chết rồi mới biết mà ghi.
+- **Thử thách thì nằm sau cổng, và phải nhận nhiệm vụ mới gặp.** Không truyện nào tự bắt người chơi vào. Tờ việc nói trước chỗ đó đáng sợ tới đâu. Qua ngưỡng cửa của một cổng có câu đố thì súng tự vào tủ, kiếm được gì trong đó thì xài cái đó, ra thì lấy lại.
 - **Ai bị kéo vào cũng khoẻ lại.** Thứ trong sương không thích bắt người không chạy được: người bệnh nặng, người không đi nổi, vào đây đều đứng dậy đi được. Đổi lại, ngồi trên xe lâu thì quên dần.
 - **Bến Tàn Canh** là chỗ xe nào ra khỏi sương cũng về tới. Ở đó có nhiều hội, hội nào cũng có một cổng đi hai bên: Luật Thư Các (chép luật, ghi sổ), Trấn Môn Đường (giữ cổng, không cho ai đã thưa vào), Sương Thương Hội (mua bán lời nhắn), người cho vay của Phủ Bá Hộ. Hội nào cũng dặn “đừng thưa”, chỉ Hội Thợ Săn thì có người gọi là đi.
 - **Người ngồi chờ.** Chỗ nào có tiếng gọi không ai trả lời thì chỗ đó có người ngồi chờ, lâu quá thì không còn là người nữa. Cô Dạ Oanh là người đầu tiên. Trùm cấp S và Bí Mật viết thêm về sau nên theo khuôn này: luật riêng của họ, câu họ đang chờ, và người duy nhất nói được câu đó.
 - **Có hai đường qua bên này**: đáp một tiếng gọi dưới sàn thì bị kéo xuống cùng những người đứng sát bên (hai anh em, vợ chồng Chú Vinh, và Lao Thủ hồi nhỏ), hoặc bỏ lỡ một tiếng gọi của người nhà rồi ngủ thiếp đi thì bị chuyến xe trong sương đón (khách trên *Chuyến Xe*). Đường về thì giống nhau: nghe người nhà gọi mà đáp được thì cửa nhà mở ra ngay chỗ đó, và chỉ mở cho người được gọi; người không có ai gọi thì phải đi cổng của Hội.
-- **Một tiếng gõ.** Đêm ba má Nam với Út không về, có người gõ cửa nhà đúng một tiếng. Theo kịch bản mở đầu (01/01/2027) đó là búa báo tử của người giữ đèn, ngoài cửa không có ai. *Chuyến Xe* viết trước nên còn kể là má ghé về: **hai chỗ trái nhau, chờ chủ dự án quyết**.
+- **Một tiếng gõ.** Đêm ba má Nam với Út mất, có người gõ cửa nhà đúng một tiếng: đó là búa báo tử của người giữ đèn, ngoài cửa không có ai.
 - **Vũ khí nhớ tay của người cầm nó trước.** Ai cầm vũ khí để lại ở bên này cũng cảm được, chân tay tự cử động theo: đó là chiêu (Q) của mỗi tướng. Hai khẩu súng gỗ của hai anh em là đồ ba má để lại trong Kho Đồ Cũ; chọn súng thì được Lướt. Ở đâu tay không thì không có chiêu.
-- **Cầu Số 9.** Việc cuối của ba má Hai với Út, chưa có dấu xong. Không việc nào được trả lời ba má đang ở đâu.
+- **Ba má đi trước, hai anh em làm nốt.** Bảy đêm trước khi mất, ba má từng xuống Dạ Vọng Y Viện tìm đứa nhỏ mà không thấy, rồi lỡ hẹn quay lại. *Chuyến Xe* đóng dấu việc đó. Việc nào về sau gặp lại dấu vết của ba má thì cũng phải nằm **trước** đêm 28: hai người đã mất, không ai được gặp lại họ còn sống.
 
 ## 9. Thêm một việc mới
 

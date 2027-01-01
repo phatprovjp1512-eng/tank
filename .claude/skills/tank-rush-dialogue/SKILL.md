@@ -113,7 +113,7 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Lời kể (`ke`; không tên, không khung: chữ chạy thẳng trên hình như phụ đề) | không xưng; gọi người chơi là “bạn”, cả đội là “cả nhóm”; ở mở đầu gọi “hai anh em”, “Anh Hai”, “Út” | Ở ngoài câu chuyện. Chỉ kể thứ ai cũng thấy, cũng nghe được, thời gian trôi, và người không nói được thì đang làm gì. Câu bình thường, đủ chủ ngữ | Đoán, giải thích ý nghĩa, kể cảm xúc giùm, mách phải làm gì, nói “mình” |
 | Bạn (`toi`), đồng đội (`ban`) | mình | Tả đúng thứ trước mắt rồi rút một bước | Giật mình, đùa, khen |
 | Tám tướng (`red` … `chakram`) | tôi; Lao Thủ với Nam và Út: anh – hai đứa | Nói về nghề của mình, câu nào người mới cũng học được một mẹo | Câu ngầu |
-| Nam, tức Anh Hai (`anh`; ở mở đầu và trong quán ô tên ghi “Nam”) | anh – em, gọi "Út"; với cô chú, bà: con, tụi con | Hai mươi tuổi. Nói ngắn, lo ăn lo đường về. Chuyện khó thì lảng ("Ừ, giống. Đi thôi em.") rồi tự quay lại | Lên giọng dạy đời, giải thích mình thấy gì |
+| Nam, tức Anh Hai (`anh`; ở mở đầu và trong quán ô tên ghi “Nam”) | anh – em, gọi "Út"; với cô chú, bà: con, tụi con | Hai mươi bốn tuổi. Nói ngắn, lo ăn lo đường về. Chuyện khó thì lảng ("Ừ, giống. Đi thôi em.") rồi tự quay lại | Lên giọng dạy đời, giải thích mình thấy gì |
 | Út (`ut`) | em – anh Hai; với cô chú, bà: con, tụi con | Để ý chi tiết nhỏ, nói thẳng thứ mình thấy ("Anh có nhìn đâu."), hỏi một câu rồi im | Nhõng nhẽo, đoán hộ người chơi |
 | Bia Đá (`bia`) | không xưng | Luật của Hầm Nhập Môn khắc từ xưa: trong hầm có gì, làm sao thì cửa mở. Mỗi câu một điều | Doạ, đánh đố |
 | Chữ Trên Vách (`vach` nét đứng, người chồng; `vachma` nét nghiêng, người vợ; trên thẻ là `the`, trên cột đèn là `cot`, `cotma`) | tụi tôi | Hai người giữ đèn viết cho người tới sau. Dòng trên là lời dặn dùng được ngay; dòng dưới là chuyện của họ, kể đúng một việc đã làm | Dặn dò triết lý, kể khổ, nói thẳng mình là ai |
@@ -129,7 +129,7 @@ Tóm lại, năm câu để tự hỏi: Người chưa biết gì đọc có hi�
 | Mận mười chín tuổi (`mantre`) | em – anh, chị, cô | Sợ mà vẫn hỏi cho rõ. Lớn lên thành người giữ sổ | Nói giọng cô tiếp tân |
 | Người giữ đèn (`giuden`) | theo lời người đó | Chỉ nghe tiếng, chưa biết là ai | Xưng tên |
 | Thẻ của Hội (`thehoi`), Sổ chuyến (`sochuyen`), bảng cửa (`bangcua`) | không xưng | Đúng chữ ghi: tên, giờ, số người, kết quả. Không giải thích | Nhận xét, an ủi |
-| Chị Hạnh (`hanh`) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
+| Chị Thảo (`hanh`; đừng gọi Hạnh, đó là tên má) | chị – em | Kế toán: đọc kỹ, đếm, hay lo cho mẹ | |
 | Bà Năm (`banam`) | bà – con | Bán vé số, dặn điều kiêng ở quê, lo người khác đói | |
 | Khoa (`khoa`) | mình – bạn; với cô Oanh: con – má | Câu ngắn, né chuyện của má tới khi nói ra được | |
 | Chú Thành (`thanh`) | tôi | Bảo vệ hai mươi năm, thích ra lệnh, sợ thì nói to hơn | |

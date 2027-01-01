@@ -39,7 +39,9 @@ const ok = name => console.log('ok   ' + name);
     for (const [pic, secs, , how] of rows) { if (pic) shown.add(pic); assert.ok(secs >= .05 && secs <= 1.3 && ['', 'lo', 'gan', 'lao', 'rung', 'vao', 'lac', undefined].includes(how), k); }
     const hit = rows.findIndex(r => r[3] === 'lao'), before = rows.slice(0, hit); assert.ok(hit > 0 && before.some(r => r[2] === 'tatca') && before.reduce((n, r) => n + r[1], 0) >= .7 && rows.slice(hit).reduce((n, r) => n + r[1], 0) <= 1.7 && rows.length < 14, k + ' has no breath before the blow');
   }
-  for (const k of shown) assert.ok(drawn.includes(k), 'no picture of ' + k); for (const k of drawn) assert.ok(shown.has(k), 'a picture nobody is shown: ' + k);
+  // Some pictures have no cell on the sheet: the opening paints them live, and the bus holds up the same family photograph.
+  const live = new Set(['childhood-art', 'school-art', 'gates-art'].flatMap(f => [...fs.readFileSync(R + f + '.js', 'utf8').matchAll(/\bPICS\.(\w+) = /g)].map(m => m[1]))); assert.ok(live.size > 20, 'the pictures painted live were not found');
+  for (const k of shown) assert.ok(drawn.includes(k) || live.has(k), 'no picture of ' + k); for (const k of drawn) assert.ok(shown.has(k), 'a picture nobody is shown: ' + k);
   for (const [, k] of src.matchAll(/\bh\.read\('(\w+)'/g)) assert.ok(Explore.DOCS[k], 'no paper ' + k); for (const [k, q] of Object.entries(Explore.DOCS)) assert.ok(q.k !== 'anh' || q.pic, 'a picture without a picture: ' + k);
   for (const [, , who] of src.matchAll(/\bt\.(look|say|bark|ask)\((?:'\w+', )?'(\w+)'/g)) assert.ok(Tale.WHO[who], 'nobody is called ' + who);
   const items = {...all.chuyen.vat.items, ...all.chuyen.bay.items}; for (const [, k] of art.matchAll(/(?:goods\(c|stand|goods\(this\.ctx), ?'(\w+)'(?! \+)/g)) assert.ok(items[k], 'no drawing of ' + k);

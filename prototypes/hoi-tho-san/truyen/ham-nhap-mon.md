@@ -47,7 +47,7 @@ Luật đánh riêng của phần này (máu, sát thương, Lướt, nạp đ�
 
 ## 5. Nối với chuyện khác
 
-- *Chuyến Xe Không Điểm Đến* (`mo`) viết **trước** kịch bản này: trong đó ba má mất tích chưa rõ, Nam tám tuổi, Cô Mận không biết hai người. Trái với sự thật ở mục 1. Chưa sửa, chờ chủ dự án quyết.
+- *Chuyến Xe Không Điểm Đến* (`mo`) là một thử thách sau cổng, nhận ở bàn Cô Mận khi hai anh em đã ở trong Hội. Đã viết lại cho khớp với mục 1 (01/2027): Nam 24 tuổi, Út 17, đêm đó là đêm 28 giỗ ba má; bảy đêm trước khi mất ba má từng xuống đúng y viện đó tìm đứa nhỏ kêu. Tấm ảnh, túi vải dầu, hai vé xe và nét ngang chữ t của má lấy từ truyện này.
 - *Khách Sạn Mây Lành* (bản nháp cổng Bí Mật) có đoạn ba má còn sống bảy năm trước: bỏ đoạn đó khi dựng.
 
 ## 6. Những bản trước, và vì sao bỏ

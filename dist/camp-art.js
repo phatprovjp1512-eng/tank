@@ -181,7 +181,7 @@ Object.assign(Arena.prototype, {
   // The stones before the gate: one for everybody the job needs, lit when somebody stands there; dashed
   // ones for whoever else would like to come.
   campPads(t, p) {
-    const c = this.ctx, {j, crew = []} = this.inn, q = Quests.get(j.quest), R = q && Quests.RANKS[q.rank], need = q ? R.need : 0;
+    const c = this.ctx, {j, crew = []} = this.inn, q = Quests.get(j.quest), R = q && Quests.RANKS[q.rank], need = q ? Quests.needOf(q.id) : 0;
     const show = Math.max(4, Math.min(C.PADS.length, crew.filter(o => !o.back).length + 2));
     C.PADS.slice(0, show).forEach(([x, y], k) => {
       const on = !!q && (k ? crew.some(o => o.pad === k && o.there && !o.back) : p?.alive && !this.inn.pick && Math.hypot(p.x - x, p.y + 14 - y) < 44), must = k < need, glow = on ? .34 + (this.reduced ? 0 : .08 * Math.sin(t * 4 + k)) : 0;
@@ -237,7 +237,7 @@ Object.assign(Arena.prototype, {
         if (name === 'duoc') this.campFlame(x, y - 42, 24, 30, t, x);
         if (name === 'bepnau' && !cold) { this.campFlame(x - 2, y - 4, 30, 15, t, 3); this.campSteam(x - 2, y - 74, t); }
         if (name === 'loren' && !cold) this.campFlame(x - 5, y - 12, 42, 26, t, 7);
-        if (name === 'cua') { const R = Quests.RANKS[Quests.get(j.quest)?.rank], have = 1 + (this.inn.crew || []).filter(q => q.there && !q.back).length; this.campPortal(x, y - 74, t, !!R, R?.gate, R ? Math.min(1, have / R.need) : 1); if (R && !pick && spot?.id !== 'cua') this.campCount(x, y - 36, have, R, t); }
+        if (name === 'cua') { const q = Quests.get(j.quest), R = Quests.RANKS[q?.rank], need = R ? Quests.needOf(q.id) : 1, have = 1 + (this.inn.crew || []).filter(q => q.there && !q.back).length; this.campPortal(x, y - 74, t, !!R, R?.gate, R ? Math.min(1, have / need) : 1); if (R && !q.pair && !pick && spot?.id !== 'cua') this.campCount(x, y - 36, have, R, t); }
         if (name === 'banle') { this.campDesk(x, y, t); }
         if (name === 'ke') this.campShelf(x, y, t);
         if (name === 'bang') this.campPosters(x, y);
@@ -572,12 +572,13 @@ Object.assign(Arena.prototype, {
   campGoals(j) {
     const q = Quests.get(j.quest), nhat = Quests.diary(j.guild), c = this.ctx, w = 236, x = this.hudW - w - 12, y = 12;
     // The diary, under the job one has taken.
-    if (nhat.length) { const Y = y + (q ? 84 : 0), h = 26 + nhat.length * 16; c.fillStyle = 'rgba(20, 16, 29, .78)'; c.fillRect(x, Y, w, h); c.fillStyle = '#e4bf7c'; c.fillRect(x, Y, w, 3); this.outlined('NHẬT KÝ', x + 10, Y + 18, '#e4bf7c', 11, 'left'); nhat.forEach((l, k) => { c.fillStyle = '#e4bf7c'; c.fillRect(x + 10, Y + 27 + k * 16, 5, 5); this.outlined(l, x + 21, Y + 34 + k * 16, '#f6eccb', 12, 'left'); }); }
+    if (nhat.length) { const Y = y + (q ? 84 : 0), h = 26 + nhat.length * 16, W = Math.max(w, ...nhat.map(l => Math.ceil(this.campWidth(l, 12)) + 33)), x = this.hudW - W - 12; c.fillStyle = 'rgba(20, 16, 29, .78)'; c.fillRect(x, Y, W, h); c.fillStyle = '#e4bf7c'; c.fillRect(x, Y, W, 3); this.outlined('NHẬT KÝ', x + 10, Y + 18, '#e4bf7c', 11, 'left'); nhat.forEach((l, k) => { c.fillStyle = '#e4bf7c'; c.fillRect(x + 10, Y + 27 + k * 16, 5, 5); this.outlined(l, x + 21, Y + 34 + k * 16, '#f6eccb', 12, 'left'); }); }
     if (!q) return; const R = Quests.RANKS[q.rank];
     const have = 1 + (this.inn.crew || []).filter(o => !o.back).length, ok = have >= R.need;
     c.fillStyle = 'rgba(20, 16, 29, .78)'; c.fillRect(x, y, w, 76); c.fillStyle = R.color; c.fillRect(x, y, w, 3);
     this.outlined('ĐANG NHẬN · ' + R.name.toUpperCase(), x + 10, y + 18, R.color, 11, 'left');
     this.outlined(q.title, x + 10, y + 36, '#f6eccb', 13, 'left'); this.outlined(q.type + ' · ' + q.time, x + 10, y + 51, '#cfe0ff', 11, 'left');
+    if (q.pair) { this.outlined('Anh Hai với Út cùng đi · ra cổng thôi', x + 10, y + 68, '#8dffb0', 11, 'left'); return; }
     this.outlined(ok ? 'Người đi: ' + have + ' · đủ rồi, ra cổng thôi' : 'Người đi: ' + have + '/' + R.need + ' · rủ thêm người trong Hội', x + 10, y + 68, ok ? '#8dffb0' : '#ffd84a', 11, 'left');
   },
   // Over the arch: how many are here and how many it takes, a little head for each.

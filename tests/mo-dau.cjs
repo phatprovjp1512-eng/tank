@@ -72,7 +72,7 @@ if (require.main === module) {
     if (only && +only !== part || only === 'lien' || !Tale.SCRIPTS['mo' + part]) continue; within(part);
     for (const crew of [['red', 'green'], ['green', 'red']]) for (const lean of [0, 1, 2]) {
       const r = play(part, {crew, lean, quiet: lean > 0 || crew[0] === 'green'}); through(r, part, crew[0] + ' ' + lean);
-      // (part 2, what is done about Chị Hạnh: the machine picks that one itself)
+      // (part 2, what is done about Chị Thảo: the machine picks that one itself)
       assert.deepEqual(r.hands, {1: [true], 2: [true, false], 3: [false, true, false, true]}[part], 'part ' + part + ': what is in the hands');
       const did = {1: [['niu', 'cam', 'cao'], ['cao'], ['cao']], 2: [[], [], ['nam']], 3: [[], [], []]}[part][lean]; for (const k of did) assert.ok(k in r.deeds, 'part ' + part + ', ' + crew[0] + ', answer ' + lean + ': nobody is seen doing "' + k + '", only ' + JSON.stringify(r.deeds)); if (part === 1 && !lean) assert.ok(r.deeds.niu > 40, 'took hold of the coat without running up: ' + r.deeds.niu);
       ok('part ' + part + ', ' + crew[0] + ' leads, answer ' + lean + ': ' + Math.round(r.clock) + ' s, ' + r.words + ' words, hands ' + (Object.keys(r.deeds).join() || '-') + ', clues ' + (r.t.v.known || r.t.known || '') + ', ' + JSON.stringify({...r.t.bag, x: ''}).replace(/"m_\w+":1,?/g, ''));

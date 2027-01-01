@@ -1,5 +1,7 @@
 # Kịch bản cổng Bí Mật: Tiếng Gõ Thứ Hai (bản nháp 1, 31/12/2026)
 
+> **Bản nháp cũ, không dùng nữa.** Viết trước khi *Chuyến Xe Không Điểm Đến* được sửa lại: “Cầu Số 9” và chuyện ba má còn ở dưới đó không còn đúng. Cổng Bí Mật dùng *Khách Sạn Mây Lành*.
+
 **Chưa có trong game.** Bản này viết để chủ dự án sửa. Sự thật nằm dưới truyện, luật của căn nhà và sổ manh mối: `tieng-go-thu-hai.md`. Viết cùng khuôn với `kich-ban-mo-dau.md`: chữ nghiêng là cảnh, chữ đậm là người nói, khung là lựa chọn hoặc cách chơi.
 
 *Người chơi điều khiển Nam. Đi cùng là Út, Lao Thủ và Hiệp Sĩ Khiên. Ai không có người chơi thì máy giữ vai đó.*

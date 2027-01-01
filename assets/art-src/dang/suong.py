@@ -61,7 +61,7 @@ def cavat(view, act, k):
     return p
 
 
-# ---- Chị Hạnh, straight from the office ---------------------------------------------------------------------------------
+# ---- Chị Thảo, straight from the office ---------------------------------------------------------------------------------
 def hanh(view, act, k):
     p = Person({'toc': 'dai', 'rong': 5.2, 'paint': look('nautoc', iris='#5a4a6a', a='duong', b='xam', c='xam', d='ung', e='tuoi', f='gach')}, view, act, k)
     c, n = p.c, p.n

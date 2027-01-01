@@ -431,6 +431,7 @@ Object.assign(P, {
       case 'sapcua': play('sapcua'); say('RẦM!', '#ffb0a0', 1.2, 60); shake(.9); bits(16, ['#8c623c', '#c8b08a', '#ffffff'], 160, 20, 4, .6); return true;
       case 'timdap': play('timdap'); return true;
       case 'gocua': play('gocua'); say('CỐC CỐC CỐC', '#ffe9b8', 1.2, 84); return true;
+      case 'dongdau': play('dongdau'); shake(.12); bits(6, ['#fff3d0', '#d8504a'], 60, 22, 4, .4); return true;
       case 'giay': play('giay'); shake(.1); bits(9, ['#fff3d0', '#7fc0b0', '#ffffff'], 80, 30, 4, .5); return true;
       case 'namxuong': case 'ngoiday': if (close) play('chan'); return true;
       case 'goi': if (player === -1) { play('goi'); return true; } break;

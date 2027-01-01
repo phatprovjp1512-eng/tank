@@ -1,5 +1,7 @@
 # Tiếng Gõ Thứ Hai (cổng Bí Mật, nối tiếp phần mở đầu)
 
+> **Bản nháp cũ, không dùng nữa.** Viết trước khi *Chuyến Xe Không Điểm Đến* được sửa lại: “Cầu Số 9” và chuyện ba má còn ở dưới đó không còn đúng. Cổng Bí Mật dùng *Khách Sạn Mây Lành*.
+
 **Bản nháp, chưa có trong game, chờ chủ dự án duyệt.** Lời và động tác: `kich-ban-tieng-go-thu-hai.md`. Tệp này giữ sự thật nằm dưới truyện để sửa câu nào cũng không trật.
 
 Bốn vai cố định: Nam, Út, Lao Thủ, Hiệp Sĩ Khiên (cổng tím cần bốn người; thiếu ai thì máy giữ vai đó). Mở ra sau *Chuyến Xe Không Điểm Đến* và *Kính Trung Hội Quán*. Dài khoảng một tiếng, **ước lượng**, chưa đo; ngắn hơn mức 2–3 tiếng chủ dự án từng muốn cho map Bí Mật. Muốn dài thêm thì mở rộng con hẻm (mỗi cánh cửa một chuyện) và bốn người còn lại đang ngủ trong nhà, không kéo dài trận trùm.
