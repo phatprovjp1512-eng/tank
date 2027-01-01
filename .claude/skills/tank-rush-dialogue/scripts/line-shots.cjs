@@ -57,7 +57,11 @@ const WAYS = id => id === 'dao' ? [
       await p.evaluate(seen => { window.__seen = new Set(seen); }, [...l.seen]);
       for (let k = 0, quiet = 0; k < (w.most > 900 ? 900 : 260); k++) {
         const r = await p.evaluate(w => {
-          const e = __e, s = e.state, t = e.tale; if (!t?.main) return {got: [], end: true, name: [], phase: s.phase, clock: window.__clock || 0, goal: ''}; const v = t.v, bot = s.mode !== 'camp', me = s.players[0], seen = window.__seen, T1 = performance.now(); window.__hold = false; me.bot = bot; t.auto = true; if (w.ans !== undefined && t.leans !== w.ans) { t.lean = w.ans; if (t.v.quest === 'mo' || t.v.quest === 'nhapmon') t.leans = w.ans; } t.slip = w.slip || 0; window.__clock ??= 0; if (w.curious && t.house && !window.__curious) { window.__curious = 1; window.__toMo(t.house); }
+          const e = __e, s = e.state, t = e.tale;
+          if (!t?.main) {   // the story is told: everybody still walks home through the gate, and only then comes the sheet with the ending
+            for (let k = 0; t && k < 2700 && s.phase !== 'end' && !t.v.onto; k++) { for (const q of s.players) { q.invuln = 9; if (s.mode !== 'camp') q.bot = true; } __step.call(e, 1 / 30, []); }
+            return {got: [], end: true, name: [], phase: s.phase, clock: window.__clock || 0, goal: '', way: t?.v.way || ''};
+          } const v = t.v, bot = s.mode !== 'camp', me = s.players[0], seen = window.__seen, T1 = performance.now(); window.__hold = false; me.bot = bot; t.auto = true; if (w.ans !== undefined && t.leans !== w.ans) { t.lean = w.ans; if (t.v.quest === 'mo' || t.v.quest === 'nhapmon') t.leans = w.ans; } t.slip = w.slip || 0; window.__clock ??= 0; if (w.curious && t.house && !window.__curious) { window.__curious = 1; window.__toMo(t.house); }
           const news = () => { const l = []; for (const [kind, q] of [['line', v.line], ['ask', v.ask], ['bark', !v.held && v.bark], ...v.pops.map(q => ['pop', q])]) if (q && !seen.has(q.text)) l.push({kind, who: q.who || '', i: q.i, text: q.text, options: q.options?.map(o => o.t)}); return l; };
           let got = news(); while (!got.length && s.phase !== 'end' && !v.onto && t.main && window.__clock < w.most && performance.now() - T1 < 5000) {
             // the other ways through: somebody who leaves the seat, stays out too long, or never comes to the levers
