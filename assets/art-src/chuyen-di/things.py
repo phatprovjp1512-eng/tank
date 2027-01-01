@@ -7,6 +7,8 @@ from brush import Brush, FINE, SOFT, Ramp
 from rig import (BONE, BRICK, EARTH, GOLD, IRON, LEATH, LINEN, NAVY, OCHRE, PAPER, PLUM, SLIME, SOOT, STEEL, STONEG, STRAW, TEAL, WINE, WOOD)
 from stuff import *  # noqa: F401,F403
 from stuff import Easel, rnd, step
+import brush
+from chat import across, band, flaked, granite, rim, rivet, scratch
 
 INK_ = '#17111f'
 
@@ -1061,7 +1063,8 @@ def pillar(_=0):
         for i in range(5):
             a = i * 0.9 + k; e.put(e.limb([(32 + 12 * cos(a), y + i * 4.6, 1.5), (32 + 12 * cos(a + 0.5), y + 3 + i * 4.6, 1.8), (32 + 11 * cos(a + 0.9), y + 5 + i * 4.6, 0.8)]), GOLD, 0.52 - 0.12 * cos(a), soft=0.8, form=0.4, edge=0.5, cast=0.2)
         e.put(e.ell(32, y - 3, 4, 4), GOLD, 0.56, soft=1.2, form=0.4, edge=0.6, cast=0.2)
-    e.wash(e.blot(shaft, 0.16, 6, 5), '#4a1a22', 0.55, 0.4, shaft)
+    for i, x in enumerate((19, 27, 38, 46)): e.crack([(x, 30 + i * 9), (x + 1.4, 60 + i * 11), (x - .6, 92 + i * 9)], shaft, 0.8, 0.5)
+    flaked(e, shaft, 0.12, 5, WOOD, 0.44, 5, 5); flaked(e, e.rect(12, 124, 40, 36), 0.16, 7, WOOD, 0.40, 5, 14)          # lacquer over wood: it cracks along the grain, and goes first at the foot
     for y in (24, 144):
         e.put(e.poly([(10, y), (54, y), (54, y + 9), (32, y + 11), (10, y + 9)]), GOLD, 0.46, soft=1.6, form=0.2, tex=(e.round_(np.clip((X - 32) / 22, -1, 1), 0.5) + 0.08 * np.sin(X * 1.3)).astype(np.float32), edge=0.95, cast=0.5)
     e.wash(e.rect(12, 16, 40, 20), '#120a18', 0.55, 6, shaft); e.wash(e.rect(12, 148, 40, 12), '#120a18', 0.4, 4, shaft)
@@ -1069,31 +1072,42 @@ def pillar(_=0):
     return e
 
 
+def soften(a, r):
+    """A blur that keeps the small steps of a float picture (Pillow's works on 256 of them)."""
+    n = int(r * 3); g = np.exp(-0.5 * (np.arange(-n, n + 1) / r) ** 2); g /= g.sum()
+    for ax in (0, 1):
+        a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, n, mode='edge'), g, 'valid'), ax, a)
+    return a.astype(np.float32)
+
+
 def goldman(_=0):
     """The rich man had himself cast in gold, three times as large as life and a good deal thinner."""
     import people
-    from PIL import Image
     e = Easel(128, 250)
     X, Y = e.X, e.Y
     e.lies([(6, 240), (64, 232), (122, 236), (127, 243), (80, 249), (12, 249)])
     e.put(e.rect(8, 186, 112, 58), ROCK, 0.42, soft=2, form=0.16, fall=0.16, tex=e.stones(X, Y - 186, 28, 19.4, 3, vary=0.10, wob=0.3), edge=1, cast=0.4)
-    e.put(e.poly([(12, 174), (116, 174), (123, 190), (5, 190)], False), ROCK, 0.68, soft=2, form=0.14, tex=0.08 * e.at(FINE, X, Y, 5) + 0.10 * e.at(SOFT, X, Y, 12), edge=0.95, cast=0.5)
-    e.put(e.rect(4, 188, 120, 6), ROCK, 0.56, soft=1.4, form=0.3, edge=0.95, cast=0.5); e.put(e.rect(2, 238, 124, 8), ROCK, 0.5, soft=1.4, form=0.3, edge=0.95, cast=0.3)
-    e.put(e.rect(26, 202, 76, 27), GOLD, 0.42, soft=1.6, form=0.26, tex=0.10 * e.at(SOFT, X, Y, 9), edge=0.95, cast=0.5); e.put(e.rect(30, 206, 68, 19), GOLD, 0.30, soft=1.6, form=-0.2, tex=0.08 * e.at(SOFT, X, Y, 9), edge=0.5, cast=0)
+    granite(e, e.poly([(12, 174), (116, 174), (123, 190), (5, 190)], False), 0.62, ROCK, 3, 0, 0, edge=1, cast=0.5)
+    granite(e, e.rect(4, 188, 120, 6), 0.54, ROCK, 4, 0, 0, form=0.3, cast=0.5); granite(e, e.rect(2, 238, 124, 8), 0.48, ROCK, 5, 3, 0.1, form=0.3, cast=0.3); e.moss(e.rect(4, 226, 120, 20), 0.16, 4, 6)
+    e.put(e.rect(26, 202, 76, 27), GOLD, 0.44, soft=1, form=0.3, tex=(0.08 * e.at(FINE, X * .3, Y, 3) + 0.16 * band(X + Y * .5, 150, 7)).astype(np.float32), edge=1, cast=0.55); e.put(e.rect(30, 206, 68, 19), GOLD, 0.28, soft=0.8, form=-0.2, tex=0.08 * e.at(SOFT, X, Y, 9), edge=0.7, cast=0); [rivet(e, x, y, GOLD, 0.6, 1.4) for x in (28.4, 99.6) for y in (204.4, 226.6)]
     for y, w in ((211, 48), (216, 54), (221, 30)):
         for i in range(int(w / 5)):
             e.line([(64 - w / 2 + i * 5, y), (64 - w / 2 + i * 5 + 2 + 2 * float(rnd(i, y)), y)], 1.4, '#f4dc94')
-    # him: the painter of people, at the size of a statue
+    # him: the painter of people, at the size of a statue, and then no longer paint: one metal, modelled by light, with the sky in it
     b = Brush(128, 250, 64, 178, 2.86)
     people.baho(b, 'idle', 0)
-    lum = (b.col @ np.array([0.3, 0.59, 0.11], np.float32)) / 255
-    tone = np.clip(0.10 + 1.18 * lum ** 0.9 + 0.10 * e.at(SOFT, X, Y, 12) + 0.05 * e.at(FINE, X, Y, 4), 0, 1)
+    k = brush.S; lum = (b.col @ np.array([0.3, 0.59, 0.11], np.float32)) / 255 * b.al; blur = lambda a, r: soften(a, r * k)
+    h = 1.5 * blur(b.al, 4.4) + 1.0 * blur(b.al, 1.8) + 1.1 * blur(lum, 1.5); gy, gx = np.gradient(h); slope = -(gx * 0.72 + gy * 0.70) * k * -1.0
+    lit = np.clip(0.5 + slope * 3.0, 0, 1)                                            # towards the lamp, or away from it
+    seam = sum(np.hypot(*np.gradient(blur(b.col[..., c] / 255 * b.al, 0.45))) for c in range(3)) * k; inside = np.clip(blur(b.al, 1.0) * 2 - 1, 0, 1)        # where two parts of him meet the casting keeps a dark seam
+    tone = 0.12 + 0.78 * lit ** 1.2 - 0.50 * np.clip(seam * inside - 0.10, 0, 0.8) + 0.16 * np.exp(-((lit - 0.80) / 0.05) ** 2) - 0.10 * np.exp(-((lit - 0.66) / 0.05) ** 2) + 0.05 * e.at(FINE, X, Y, 3) + 0.05 * e.at(SOFT, X, Y, 9) - 0.10 * step(150, 176, Y)
     A = b.al[..., None]
     e.wash(e.ell(70, 178, 34, 7), '#100c18', 0.6, 3)
-    e.col = e.col * (1 - A) + GOLD.at(tone) * A; e.al = np.maximum(e.al, b.al)
+    e.col = e.col * (1 - A) + GOLD.at(np.clip(tone, 0, 1)) * A; e.al = np.maximum(e.al, b.al)
+    m = e.mask(b.al > 0.5); g = e.blot(m, 0.06, 5, 4); e.put(g, Ramp('10302a 1c5446 347c64 58a586 92cdaa d0f0d2'), 0.44, soft=0.5, form=0.1, fall=0, tex=(0.5 * (lit - 0.5)).astype(np.float32), edge=0.2, cast=0)
+    for x, y in ((50, 128), (84, 132), (66, 168)): e.streak(x, y, 16, 3, '#3d8a72', 0.45, m, x)                                                        # green where the rain runs: it was never gold all through
     for x, y in ((57, 101), (72, 101)):        # its eyes: two holes
-        e.put(e.ell(x, y, 2.4, 3), SOOT, 0.12, soft=1, edge=0.5, cast=0)
-    m = e.mask(b.al > 0.5); e.wash(e.blot(m, 0.12, 9, 4), '#8a4a26', 0.35, 1, m)
+        e.put(e.ell(x, y, 2.4, 3), SOOT, 0.12, soft=1, edge=0.8, cast=0); e.line([(x - 2, y + 3.4), (x + 2, y + 3.4)], 0.8, '#ffe9a0', 0.8)
     return e
 
 
@@ -1205,24 +1219,29 @@ def mirror(crack):
     """A standing mirror of dark violet wood, carved with leaves that all lean the wrong way."""
     e = Easel(150, 214)
     X, Y = e.X, e.Y
-    V = Ramp('140c22 2c1b44 4c3270 73539c a284c4 d8c4e8'); G = Ramp('1a1634 34305e 5a5a92 8a92c0 bcc8e2 eef4fa')
+    V = Ramp('140c1c 2c1a3a 4a2f5e 6c4c80 9a7ca4 d2bcd0'); G = Ramp('1a1634 34305e 5a5a92 8a92c0 bcc8e2 eef4fa'); W = (0.13 * GRAIN(e, Y, X) + 0.06 * e.at(SOFT, X, Y, 9)).astype(np.float32); W2 = (0.13 * GRAIN(e, X, Y) + 0.06 * e.at(FINE, X, Y, 4)).astype(np.float32)
     e.lies([(20, 200), (80, 194), (136, 196), (146, 203), (100, 211), (28, 211)])
     for s in (-1, 1):
-        e.put(e.poly([(75 + s * 34, 188), (75 + s * 52, 186), (75 + s * 62, 204), (75 + s * 40, 207)]), V, 0.44, soft=2.4, form=0.45, edge=1, cast=0.4)
+        e.put(e.poly([(75 + s * 34, 188), (75 + s * 52, 186), (75 + s * 62, 204), (75 + s * 40, 207)]), V, 0.40, soft=1.1, form=0.3, tex=W2, edge=1, cast=0.4); e.put(e.ell(75 + s * 54, 200, 4.6, 4.2), V, 0.52, soft=0.9, form=0.5, tex=(0.10 * np.sin(np.hypot(X - 75 - s * 54, Y - 200) * 2.2)).astype(np.float32), edge=1, cast=0.4)
     frame = e.poly([(20, 194, 1), (18, 60), (24, 30), (46, 12), (75, 6), (104, 12), (126, 30), (132, 60), (130, 194, 1), (75, 202)])
-    e.put(frame, V, 0.46, soft=4, form=0.34, fall=0.1, tex=(0.10 * GRAIN(e, Y, X) + 0.06 * e.at(SOFT, X, Y, 9)).astype(np.float32), edge=1, cast=0.5)
+    e.put(frame, V, 0.42, soft=1.4, form=0.24, fall=0.1, tex=W, edge=1, cast=0.5)
     pane = e.poly([(33, 184, 1), (31, 64), (37, 40), (54, 25), (75, 20), (96, 25), (113, 40), (119, 64), (117, 184, 1)])
-    e.put(e.poly([(30, 188, 1), (28, 63), (34, 37), (52, 21), (75, 16), (98, 21), (116, 37), (122, 63), (120, 188, 1)]), V, 0.70, soft=1.4, form=0.4, edge=0.8, cast=0.3)
-    e.put(pane, G, 0.46, soft=6, form=-0.12, fall=0.42, tex=(0.05 * np.sin(Y * 0.22 + 0.6 * np.sin(X * 0.09)) + 0.05 * e.at(SOFT, X, Y * 0.4, 20)).astype(np.float32), edge=1, cast=0)
+    e.put(e.poly([(30, 188, 1), (28, 63), (34, 37), (52, 21), (75, 16), (98, 21), (116, 37), (122, 63), (120, 188, 1)]), V, 0.60, soft=0.9, form=0.4, tex=W, edge=1, cast=0.4)
+    e.put(pane, G, 0.44, soft=4, form=-0.12, fall=0.42, tex=(0.05 * np.sin(Y * 0.22 + 0.6 * np.sin(X * 0.09)) + 0.05 * e.at(SOFT, X, Y * 0.4, 20)).astype(np.float32), edge=1, cast=0)
     # what stands in it: a hall that is not the one behind you
     e.wash(e.poly([(60, 120), (75, 104), (90, 120), (90, 184), (60, 184)]), '#120c2a', 0.5, 3, pane); e.wash(e.ell(75, 150, 8, 26), '#0c0820', 0.55, 3, pane)
     for x0, w, a in ((44, 9, 0.30), (60, 4, 0.22), (92, 12, 0.16)):
-        e.wash(e.poly([(x0 + 36, 20), (x0 + 36 + w, 20), (x0 - 20 + w, 188), (x0 - 20, 188)], False), '#f0f4ff', a, 0.6, pane)
-    for s in (-1, 1):           # carved leaves up both sides
+        e.wash(e.poly([(x0 + 36, 20), (x0 + 36 + w, 20), (x0 - 20 + w, 188), (x0 - 20, 188)], False), '#f0f4ff', a, 0.3, pane)
+    old = e.cut(e.blot(pane, 0.46, 6, 9), rim(e, pane, 9), True); e.wash(old, '#2a1c3a', 0.55, 0.5, pane); e.wash(e.blot(pane, 0.05, 3, 4), '#1a1230', 0.5, 0.3, pane)                  # the silver goes from the edge inwards, in spots
+    e.wash(e.cut(pane, e.mask(Y < 34), True), '#120c22', 0.45, 3)
+    for s in (-1, 1):           # carved leaves up both sides, each with a vein and two cuts
         for i in range(8):
-            y = 178 - i * 17; x = 75 + s * (50.5 - (0 if y > 60 else (60 - y) * 0.22))
-            e.put(e.poly([(x - s * 4, y + 7), (x - s * 3, y - 2), (x + s * 2, y - 8), (x + s * 4.4, y), (x + s * 2, y + 6)]), V, 0.62 if (i + (s > 0)) % 2 else 0.54, soft=1.4, form=0.5, edge=0.75, cast=0.4)
-    e.put(e.poly([(56, 16), (62, 5), (75, 1), (88, 5), (94, 16), (75, 22)]), V, 0.62, soft=2.4, form=0.5, edge=0.95, cast=0.5); e.put(e.ell(75, 11, 8, 5), LIME, 0.66, soft=1.6, form=0.3, edge=0.85, cast=0.3); e.put(e.ell(75, 11, 3, 3.6), V, 0.12, soft=0.8, edge=0.4, cast=0); e.line([(73.6, 9.6), (74, 9.6)], 1.4, '#ffffff')
+            y = 178 - i * 17; x = 75 + s * (50.5 - (0 if y > 60 else (60 - y) * 0.22)); d = (X - x) * s
+            e.put(e.poly([(x - s * 4, y + 7), (x - s * 3, y - 2), (x + s * 2, y - 8, 1), (x + s * 4.4, y), (x + s * 2, y + 6)]), V, 0.58 if (i + (s > 0)) % 2 else 0.50, soft=0.8, form=0.25, tex=(0.14 * np.sign(-(X - x) - (Y - y) * .2) + 0.05 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.55)
+            e.line([(x - s * 1.6, y + 6), (x, y), (x + s * 1.8, y - 6)], 0.8, '#1a0f26', 0.75); e.line([(x, y + 2), (x + s * 2.6, y)], 0.7, '#1a0f26', 0.6)
+    e.put(e.poly([(56, 16), (62, 5), (75, 1), (88, 5), (94, 16), (75, 22)]), V, 0.54, soft=1.1, form=0.3, tex=W2, edge=1, cast=0.55); [e.line([(75 + s * 10, 17), (75 + s * 15, 9), (75 + s * 9, 4)], 0.9, '#1a0f26', 0.7) for s in (-1, 1)]
+    e.put(e.ell(75, 11, 8, 5), LIME, 0.62, soft=1, form=0.3, edge=1, cast=0.3); e.put(e.ell(75, 11, 3, 3.6), V, 0.12, soft=0.8, edge=0.4, cast=0); e.line([(73.6, 9.6), (74, 9.6)], 1.4, '#ffffff')
+    scratch(e, frame, 9, 4, '#c8a8d8', 0.35); flaked(e, e.cut(e.rect(18, 180, 114, 24), pane), 0.10, 3, WOOD, 0.40, 3, 5)
     if crack:
         cx, cy = 77, 104; hole = e.poly([(66, 98, 1), (74, 88, 1), (86, 94, 1), (90, 108, 1), (80, 118, 1), (68, 112, 1)], False)
         for k, (a, r) in enumerate(((0.3, 60), (1.2, 74), (2.2, 66), (3.2, 50), (4.1, 78), (5.1, 70), (5.8, 58))):
@@ -1244,17 +1263,17 @@ def shroom(off):
     e = Easel(120, 80)
     X, Y = e.X, e.Y
     e.lies([(18, 68), (64, 62), (108, 65), (116, 70), (80, 77), (26, 76)])
-    C = Ramp('1e1a2a 38324a 57506a 7c748a a49cae d0c8d2') if off else Ramp('3a141a 7c2a1c c0522a e88a40 f8bb68 ffe6b0')
-    e.put(e.poly([(46, 40), (74, 40), (76, 54), (84, 68), (60, 74), (36, 68), (44, 54)]), BONE, 0.60, soft=4, form=0.42, fall=0.1, tex=e.fur(X, Y, 2.0, 30, 2, 0.10), edge=1, cast=0.4)
-    e.put(e.ell(60, 41, 46, 12), BONE, 0.40, soft=2, form=0.1, fall=-0.2, tex=(0.16 * np.sin(np.arctan2((Y - 34) * 2.2, X - 60) * 40)).astype(np.float32), edge=1, cast=0.5)
+    C = Ramp('1e1a2a 38324a 57506a 7c748a a49cae d0c8d2') if off else Ramp('3a141a 7c2a1c b84a28 e07c38 f4b060 ffe0a8')
+    u = across(e, 42, 78); e.put(e.poly([(46, 40), (74, 40), (76, 54), (84, 68), (60, 74), (36, 68), (44, 54)]), BONE, 0.52, soft=1.1, form=0.12, fall=0.1, tex=(e.round_(u, 0.30) + e.fur(X, Y, 1.6, 30, 2, 0.16)).astype(np.float32), edge=1, cast=0.4); e.wash(e.cut(e.mask(e.al > .5), e.mask((Y > 66) & (Y < 76)), True), '#6a5a40', 0.35, 2)
+    e.put(e.poly([(43, 50), (60, 53), (77, 50), (80, 56), (70, 59), (60, 60), (50, 59), (40, 56)]), BONE, 0.58, soft=0.8, form=0.2, tex=(0.16 * np.sin(X * 1.9)).astype(np.float32), edge=1, cast=0.5)                       # its torn skirt
+    e.put(e.ell(60, 41, 46, 12), BONE, 0.36, soft=1.2, form=0.05, fall=-0.2, tex=(0.22 * np.sin(np.arctan2((Y - 34) * 2.2, X - 60) * 46)).astype(np.float32), edge=1, cast=0.5)
     cap = e.poly([(8, 40), (11, 26), (24, 13), (42, 6), (60, 4), (78, 6), (96, 13), (109, 26), (112, 40), (98, 46), (60, 49), (22, 46)])
-    e.put(cap, C, 0.46, soft=9, form=0.5, fall=0.16, tex=(0.06 * e.at(SOFT, X, Y, 9) + 0.04 * e.at(FINE, X, Y, 4)).astype(np.float32), edge=1, cast=0.55)
-    for x, y, rx, ry, a in ((38, 20, 10, 6, -18), (62, 13, 9, 5, 0), (86, 24, 9, 6, 18), (58, 31, 11, 6, 0), (24, 34, 6, 4.6, -20), (99, 37, 5, 4, 20), (78, 38, 6, 3.6, 8)):
-        e.put(e.ell(x, y, rx, ry, a), BONE, 0.70 if not off else 0.5, soft=2, form=0.36, tex=0.08 * e.at(SOFT, X, Y, 4), edge=0.6, cast=0.3)
-    if not off:
-        e.line([(24, 18), (34, 11), (46, 8)], 2, '#fff2d0', 0.6, cap)
-    else:
-        e.crack([(70, 6), (74, 16), (70, 24), (76, 34)], cap, 1)
+    a, d = (X - 60) / 53, (Y - 46) / 42; r = np.hypot(a, d); t = np.arctan2(d, a); lit = np.sqrt(np.clip(1 - r * r * .9, 0, 1)) * 0.35 - 0.34 * a - 0.42 * (d + .5)
+    e.put(cap, C, 0.44, soft=1.4, form=0.12, fall=0, tex=(0.62 * lit + 0.07 * np.sin(t * 60 + 3 * e.at(SOFT, X, Y, 8)) * step(.3, .9, r) + 0.07 * e.at(FINE, X, Y, 3) + 0.06 * e.at(SOFT, X, Y, 9) - 0.18 * step(.84, 1.02, r)).astype(np.float32), edge=1, cast=0.55)      # fine fibres run from the middle to the rim
+    for i, (x, y, rx, ry, q) in enumerate(((38, 20, 9, 5.4, -18), (62, 13, 8, 4.4, 0), (86, 24, 8, 5.4, 18), (58, 31, 10, 5.4, 0), (24, 34, 5.4, 4.2, -20), (99, 37, 4.6, 3.6, 20), (78, 38, 5.4, 3.2, 8), (47, 41, 4, 2.4, 0), (74, 24, 3, 2, 0))):       # crumbs of the veil it came up in: thick, ragged, each with a shadow
+        e.spin(x, y, q); n = 9; m = e.poly([(x + rx * cos(j * 2 * pi / n) * (.84 + .3 * float(rnd(j, i, 3))), y + ry * sin(j * 2 * pi / n) * (.84 + .3 * float(rnd(j, i, 4)))) for j in range(n)]); e.put(m, BONE, 0.66 if not off else 0.46, soft=0.8, form=0.3, tex=(0.12 * e.at(FINE, X, Y, 3) - 0.10 * (X - x) / rx).astype(np.float32), edge=1, cast=0.6); e.spin()
+    if off:
+        e.crack([(70, 6), (74, 16), (70, 24), (76, 34)], cap, 1); e.crack([(30, 14), (34, 26), (30, 38)], cap, 0.9, 0.6)
     base_grass(e, 26, 94, 74, 5)
     return e
 

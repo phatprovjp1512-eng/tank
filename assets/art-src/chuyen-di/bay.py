@@ -10,6 +10,7 @@ from rig import (SNOWH, TAN, OLD, BONE, BRICK, EARTH, GOLD, IRON, LEATH, LINEN, 
 from stuff import *  # noqa: F401,F403
 from stuff import Easel, rnd, step
 import brush
+from chat import RUSTY, across, alu, band, blossom, brushed, casting, cloth, enamel, flaked, grain, hide, jarred, panel, rim, rivet, rock, sack, scratch, trunk
 
 HONEY = Ramp('4a2c26 7d5232 b5834a dcb06c f0d294 faecc4')         # wallpaper of a nice little hotel
 MINT = Ramp('1c3a3c 2f6460 4f9384 7dbfa4 b2dec4 e2f5e4')
@@ -44,6 +45,56 @@ def scrawl(e, x, y, w, rows, colour, a=0.8, gap=5.0, seed=0, thick=0.9):
             pts.append((x + i * 2.2, y + j * gap + (rnd(i, j, seed + 3) - 0.5) * 2.6))
         if len(pts) > 2:
             e.line(pts, thick, colour, a)
+
+
+def _pillow(e, x0, x1, y, h, seed=0):
+    """Somebody's head has been on it: a dent, creases that run out of it to the corners, a seam."""
+    X, Y = e.X, e.Y; c = (x0 + x1) / 2; w = (x1 - x0) / 2; m = e.poly([(x0, y + 2, 1), (x0 + w * .3, y + 1), (c, y - 1), (x1 - w * .3, y + 1), (x1, y + 2, 1), (x1 + 1.4, y + h * .5), (x1, y + h - 1, 1), (x1 - w * .3, y + h + .6), (c, y + h + 1.6), (x0 + w * .3, y + h + .6), (x0, y + h - 1, 1), (x0 - 1.4, y + h * .5)])
+    u, v = (X - c) / w, (Y - y - h / 2) / (h / 2); a = np.arctan2(v, u); d = np.hypot(u * 1.5, v * 1.2)
+    e.put(m, CREAM, 0.74, soft=1.2, form=0.22, tex=(0.05 * np.sin(X * 2.9) * np.sin(Y * 2.9) - 0.20 * np.exp(-((d - .1) / .44) ** 2) + 0.13 * np.sin(a * 8 + seed) * step(.4, 1.0, d) - 0.12 * v).astype(np.float32), edge=1, cast=0.55); return m
+
+
+def _stripes(e, m, seed=0, pitch=7.5):
+    """The warning paint round something that can kill: yellow over grey steel, rubbed through at its edge."""
+    X, Y = e.X, e.Y; on = np.sin((X + Y) * pi / pitch) > 0
+    e.put(m, OCHRE, 0.52, soft=0.9, form=0.2, tex=(np.where(on, 0.16, -0.40) + 0.05 * e.at(FINE, X, Y, 3) + 0.04 * e.at(SOFT, X, Y, 7)).astype(np.float32), edge=1, cast=0.55); e.put(e.blot(rim(e, m, 2.6), 0.30, 4, seed), STEEL, 0.56, soft=0.4, form=0.2, edge=0.3, cast=0); return m
+
+
+def _case(e, x, y, w, h, R, l, band_=GOLD, seed=0, handle=True):
+    """An old suitcase: pasteboard or hide with a crease in it, corners knocked pale, two stitched straps with a buckle each, two snap locks."""
+    X, Y = e.X, e.Y
+    if handle: e.put(e.limb([(x + w / 2 - 9, y + 1, 2), (x + w / 2 - 7, y - 6, 2), (x + w / 2 + 7, y - 6, 2), (x + w / 2 + 9, y + 1, 2)]), LEATH, 0.38, soft=0.7, form=0.5, edge=1, cast=0.3); [rivet(e, x + w / 2 + q, y + .4, GOLD, 0.56, 1.6) for q in (-9, 9)]
+    m = hide(e, e.poly([(x, y + 4), (x + 4, y), (x + w - 4, y), (x + w, y + 4), (x + w, y + h - 3), (x + w - 3, y + h), (x + 3, y + h), (x, y + h - 3)]), R, l, seed + int(x), 0.16, cast=0.5)
+    for cx, cy in ((x, y), (x + w, y), (x, y + h), (x + w, y + h)): c = e.cut(e.ell(cx, cy, 7, 7), m, True); e.put(c, LEATH, 0.44, soft=0.5, form=0.2, tex=(0.07 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0); e.px(cx + (2 if cx < x + w / 2 else -3), cy + (2 if cy < y + h / 2 else -3), '#f0c86a')
+    v = y + h * .42; e.line([(x + 1, v), (x + w - 1, v)], 1.6, '#160c12', 0.85, m); e.line([(x + 1, v + 1.5), (x + w - 1, v + 1.5)], 0.7, '#ffe8c8', 0.35, m)
+    for q in (0.2, 0.74):
+        s = e.rect(x + w * q, y, 5, h); e.put(s, band_, 0.40, soft=0.5, form=0.25, tex=(0.07 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.45)
+        for i in range(int(h // 4)): e.px(x + w * q + 1, y + 2 + i * 4, '#ffe6a8' if band_ is GOLD else '#d8a870')
+        if h > 20: e.put(e.rect(x + w * q - 1, v + 4, 7, 5), STEEL, 0.60, soft=0.5, form=0.4, edge=1, cast=0.4); e.put(e.rect(x + w * q + 1.2, v + 5.6, 2.6, 1.8), SOOT, 0.3, soft=0.3, edge=0.5, cast=0)
+    return m
+
+
+def _pot(e, x, y0, y1, r0, r1, R=TEAL, l=0.48, seed=0):
+    """A glazed jar: the glaze runs thin over the rim, drips before the foot, and is chipped where it was knocked."""
+    X, Y = e.X, e.Y; u = across(e, x - r0, x + r0); m = e.poly([(x - r0, y0, 1), (x + r0, y0, 1), (x + r0 * .98, y0 + (y1 - y0) * .5), (x + r1, y1, 1), (x - r1, y1, 1), (x - r0 * .98, y0 + (y1 - y0) * .5)])
+    e.put(m, TERRA, 0.44, soft=0.9, form=0.1, tex=(e.round_(u, 0.34) + 0.07 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.4)
+    g = e.cut(m, e.mask(Y < y1 - 5 - 3.4 * np.sin(X * .55 + seed) - 2 * np.sin(X * 1.3)), True); e.put(g, R, l, soft=0.7, form=0.1, tex=(e.round_(u, 0.36) + 0.06 * e.at(SOFT, X, Y, 5) + 0.24 * band(u, -0.52, 0.10)).astype(np.float32), edge=0.9, cast=0.2)
+    e.put(e.rect(x - r0 - 3, y0 - 5, r0 * 2 + 6, 8), R, l + 0.06, soft=0.7, form=0.2, tex=e.round_(across(e, x - r0 - 3, x + r0 + 3), 0.34), edge=1, cast=0.55); e.put(e.blot(e.rect(x - r0 - 3, y0 - 5, r0 * 2 + 6, 8), 0.12, 3, seed), TERRA, 0.5, soft=0.4, edge=0.4, cast=0)
+    return m
+
+
+def _horn(e, x, y, q, s, l=0.50, R=OCHRE, seed=0):
+    """A loudspeaker's horn: spun tin, rings round it, a rolled lip, rust that starts in the rings, and a driver of cast iron behind."""
+    X, Y = e.X, e.Y; n = 24 * s; a = np.clip((X - x) * q / n, 0, 1); hw = (3 + 11 * a ** 1.6) * s; v = np.clip((Y - y) / hw, -1, 1)
+    c = e.mask(((X - x) * q > 0) & ((X - x) * q < n + 1) & (np.abs(Y - y) < hw)); e.put(c, R, l, soft=0.7, form=0.1, tex=(e.round_(v, 0.42) - 0.16 * ((a * 5) % 1 < .14) + 0.05 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.5); g = e.blot(c, 0.20, 5, seed); e.put(g, RUSTY, 0.44, soft=0.4, form=0.1, tex=e.round_(v, 0.3), edge=0.3, cast=0)
+    t = np.arctan2(Y - y, (X - x - q * n) * 2.6); e.put(e.ell(x + q * n, y, 5.6 * s, 14.6 * s), R, l + 0.08, soft=0.7, form=0.3, tex=(0.18 * np.cos(t + 2.2)).astype(np.float32), edge=1, cast=0.4); k = e.ell(x + q * n, y, 3.9 * s, 11.4 * s); e.put(k, SOOT, 0.12, soft=1.4, form=0, tex=(0.10 * np.clip((Y - y) / 10 / s, -1, 1)).astype(np.float32), edge=1, cast=0); e.put(e.ell(x + q * (n - 1), y, 1.6 * s, 3.2 * s), GOLD, 0.48, soft=0.6, form=0.5, edge=0.8, cast=0, clip=k)
+    casting(e, e.ell(x - q * 2 * s, y, 4.8 * s, 5.2 * s), 0.46, STEEL, seed=seed + 2, worn=0.3); rivet(e, x - q * 2.4 * s, y, r=1.2 * s)
+
+
+def _face(e, x, y, r, seed=0):
+    """The same horn from in front: lip, throat, driver."""
+    X, Y = e.X, e.Y; a = np.arctan2(Y - y, X - x); q = np.hypot(X - x, Y - y) / r; e.put(e.ell(x, y, r, r), OCHRE, 0.56, soft=0.8, form=0.2, tex=(0.20 * np.cos(a + 2.2)).astype(np.float32), edge=1, cast=0.55); e.put(e.blot(e.ell(x, y, r, r), 0.16, 4, seed), RUSTY, 0.46, soft=0.4, form=0.1, edge=0.3, cast=0)
+    e.put(e.ell(x, y, r * .78, r * .78), OCHRE, 0.28, soft=1, form=-0.1, tex=(-0.16 * np.cos(a + 2.2) - 0.30 * (1 - q)).astype(np.float32), edge=1, cast=0); e.put(e.ell(x, y, r * .5, r * .5), SOOT, 0.12, soft=1, edge=0.8, cast=0); e.put(e.ell(x, y, r * .24, r * .24), GOLD, 0.54, soft=0.7, form=0.6, edge=0.9, cast=0.2); e.px(x - 1, y - 1, '#fff0b8')
 
 
 # ==== Phòng Số 4 =============================================================================================
@@ -141,21 +192,22 @@ def frame(k):
 def door4(open_, n='4'):
     """A room door with its number on it, and a hole as round as a punched ticket. All the doors of the corridor are this one."""
     e = Easel(76, 116); X, Y = e.X, e.Y
-    e.put(e.rect(4, 6, 68, 110), WOOD, 0.34, soft=1.6, form=0.4, tex=0.05 * e.at(FINE, X, Y, 5), edge=1, cast=0.6)
+    e.put(e.rect(4, 6, 68, 110), WOOD, 0.36, soft=0.9, form=0.16, tex=grain(e, True, 3), edge=1, cast=0.6); e.put(e.rect(4, 6, 68, 8), WOOD, 0.44, soft=0.8, form=0.3, tex=grain(e, False, 2), edge=0.9, cast=0.4)
     inner = e.rect(11, 13, 54, 103); e.put(inner, SOOT, 0.10, soft=4, form=0, fall=0, edge=0.8, cast=0)
     if open_:
         for i in range(5):                             # a corridor: boards going away, a lamp far off
             e.wash(e.poly([(11, 116 - i * 5), (65, 116 - i * 5), (58, 111 - i * 5), (18, 111 - i * 5)], False), '#5a4048', 0.34 - i * 0.06, 0.8, inner)
         e.wash(e.ell(38, 52, 13, 17), '#8a7ac0', 0.35, 5, inner); e.wash(e.ell(38, 50, 3, 4), '#ffe9a8', 1, 1, inner)
-        e.put(e.poly([(11, 13), (20, 19), (20, 110), (11, 116)], False), TEAL, 0.30, soft=1, form=0.3, edge=1, cast=0.3)
+        e.put(e.poly([(11, 13), (20, 19), (20, 110), (11, 116)], False), TEAL, 0.28, soft=0.8, form=0.2, tex=brushed(e, 2), edge=1, cast=0.3)
         return e
-    e.put(e.rect(12, 14, 52, 102), TEAL, 0.50, soft=1.4, form=0.2, fall=0.1, tex=0.05 * e.at(SOFT, X, Y, 9), edge=1, cast=0.3)
-    for y, h in ((66, 20), (90, 20)):
-        e.put(e.rect(18, y, 40, h), TEAL, 0.42, soft=1.2, form=-0.34, edge=0.9, cast=0)
-    e.put(e.poly([(24, 20), (52, 20), (52, 38), (24, 38)], False), GOLD, 0.52, soft=1, form=0.4, edge=1, cast=0.5); write(e, 38, 29, n, 17, '#3a2016')
-    e.put(e.ell(38, 51, 8.6, 8.6), GOLD, 0.44, soft=1.2, form=0.5, edge=1, cast=0.5); e.put(e.ell(38, 51, 5.8, 5.8), SOOT, 0.02, soft=1, form=0, edge=0.9, cast=0)
-    e.put(e.ell(56, 63, 3.4, 3.4), GOLD, 0.62, soft=1, form=0.6, edge=1, cast=0.5); e.put(e.rect(54.4, 67, 3.2, 6), GOLD, 0.4, soft=0.6, form=0.4, edge=0.9, cast=0.3)
-    e.wash(e.rect(12, 108, 52, 8), '#0c0812', 0.6, 1.4)
+    s = int(n) * 3; m = e.rect(12, 14, 52, 102); e.put(m, TEAL, 0.46, soft=0.9, form=0.08, fall=0.08, tex=brushed(e, s), edge=1, cast=0.3)
+    for x in (16.6, 59.4): e.line([(x, 15), (x, 116)], 0.8, '#0e2c30', 0.4, m); e.line([(x + 1, 15), (x + 1, 116)], 0.7, '#8fd0c4', 0.28, m)
+    for y, h in ((66, 20), (90, 20)): panel(e, 19, y, 38, h, TEAL, 0.38, s, brushed(e, s + y))
+    flaked(e, m, 0.10, s, WOOD, 0.50, 4, 2.6); flaked(e, e.rect(12, 104, 52, 12), 0.16, s + 4, WOOD, 0.44, 5, 9); e.wash(e.rect(50, 58, 12, 18), '#e8d8b0', 0.13, 3, m)
+    p = e.rect(24, 20, 28, 18); e.put(p, GOLD, 0.48, soft=0.7, form=0.3, tex=(0.07 * e.at(FINE, X * 0.3, Y, 2.4) + 0.16 * band(X + Y * .6, 50, 4)).astype(np.float32), edge=1, cast=0.6); [e.px(x, y, '#5a3418', 1, 1) for x in (26, 49) for y in (22, 35)]; write(e, 38.6, 29.8, n, 17, '#fbe39a', 0.5); write(e, 38, 29, n, 17, '#3a2016')
+    a = np.arctan2(Y - 51, X - 38); e.put(e.ell(38, 51, 8.6, 8.6), GOLD, 0.44, soft=0.8, form=0.3, tex=(0.20 * np.cos(a + 2.3)).astype(np.float32), edge=1, cast=0.55); e.put(e.ell(38, 51, 5.8, 5.8), SOOT, 0.02, soft=1, form=0, edge=0.9, cast=0); e.line([(35, 56), (38, 57), (41, 56)], 0.8, '#c89a4a', 0.7)
+    e.put(e.rect(52.8, 58, 6.4, 17), GOLD, 0.40, soft=0.6, form=0.3, tex=(0.06 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.5); e.put(e.ell(56, 63, 3.2, 3.2), GOLD, 0.64, soft=0.7, form=0.7, edge=1, cast=0.5); e.px(55, 62, '#fff4c0'); e.put(e.ell(56, 70.6, 1.2, 1.5), SOOT, 0.1, soft=0.3, edge=0.6, cast=0)
+    e.wash(e.rect(12, 108, 52, 8), '#0c0812', 0.5, 1.4)
     return e
 
 
@@ -180,12 +232,11 @@ def corridor_wall(_=0):
 def doorway(_=0):
     """The frame of door 4 seen from the room when it stands open: two jambs, a lintel, the leaf folded against the wall. Its middle is empty."""
     e = Easel(96, 126); X, Y = e.X, e.Y
-    e.put(e.poly([(8, 12), (22, 8), (22, 122), (8, 126)], False), TEAL, 0.40, soft=1, form=0.3, tex=0.05 * e.at(SOFT, X, Y, 9), edge=1, cast=0.3)      # the leaf, seen from its edge
+    m = e.put(e.poly([(8, 12), (22, 8), (22, 122), (8, 126)], False), TEAL, 0.38, soft=0.8, form=0.2, tex=brushed(e, 4), edge=1, cast=0.3); flaked(e, m, 0.14, 3, WOOD, 0.46, 4, 3)      # the leaf, seen from its edge
     e.put(e.ell(12, 70, 2.4, 3), GOLD, 0.62, soft=1, form=0.6, edge=1, cast=0.4)
-    for x in (18, 78):
-        e.put(e.rect(x, 6, 10, 118), WOOD, 0.38, soft=1.4, form=0.5, tex=0.06 * e.at(FINE, X, Y, 5), edge=1, cast=0.5)
-    e.put(e.rect(14, 0, 78, 14), WOOD, 0.46, soft=1.4, form=0.4, tex=e.boards(Y, X, 7, 2, vary=0.05), edge=1, cast=0.7)
-    e.put(e.poly([(42, 1), (64, 1), (64, 13), (42, 13)], False), GOLD, 0.52, soft=1, form=0.4, edge=1, cast=0.4); write(e, 53, 7.4, '4', 11, '#3a2016')
+    for x in (18, 78): e.put(e.rect(x, 6, 10, 118), WOOD, 0.38, soft=0.8, form=0.16, tex=(grain(e, True, x) + e.round_(across(e, x, x + 10), 0.14)).astype(np.float32), edge=1, cast=0.5); e.line([(x + 2.6, 14), (x + 2.6, 124)], 0.8, '#1e120e', 0.5)
+    e.put(e.rect(14, 0, 78, 14), WOOD, 0.46, soft=0.9, form=0.3, tex=grain(e, False, 2), edge=1, cast=0.7)
+    e.put(e.rect(42, 1, 22, 12), GOLD, 0.48, soft=0.6, form=0.3, tex=(0.07 * e.at(FINE, X * .3, Y, 2.4) + 0.14 * band(X + Y * .6, 52, 4)).astype(np.float32), edge=1, cast=0.5); write(e, 53, 7.4, '4', 11, '#3a2016')
     return e
 
 
@@ -216,18 +267,18 @@ def painted_door(_=0):
 
 
 def staff_door(open_):
-    """The one real door besides the rooms': grey, a brass sign, a pane of rough glass. Behind it stands somebody's lamp."""
-    e = Easel(84, 120); X, Y = e.X, e.Y
-    e.put(e.rect(4, 6, 76, 114), IRON, 0.36, soft=1.6, form=0.4, tex=0.05 * e.at(FINE, X, Y, 5), edge=1, cast=0.6)
+    """The one real door besides the rooms': grey iron, a brass sign, a pane of rough glass. Behind it stands somebody's lamp."""
+    e = Easel(84, 120); X, Y = e.X, e.Y; casting(e, e.rect(4, 6, 76, 114), 0.34, seed=2, form=0.2)
     inner = e.rect(11, 13, 62, 107); e.put(inner, SOOT, 0.06, soft=4, form=0, fall=0, edge=0.8, cast=0)
     if open_:
         e.wash(e.ell(44, 66, 24, 46), '#7a2a1c', 0.6, 6, inner); e.wash(e.ell(44, 74, 13, 26), '#ffb45a', 0.75, 5, inner); e.wash(e.ell(44, 76, 6, 12), '#fff0c0', 0.9, 3, inner)
-        e.put(e.poly([(73, 13), (62, 20), (62, 113), (73, 120)], False), STEEL, 0.40, soft=1, form=0.3, edge=1, cast=0.3); return e
-    e.put(e.rect(12, 14, 60, 106), STEEL, 0.42, soft=1.4, form=0.2, fall=0.1, tex=0.05 * e.at(SOFT, X, Y, 9), edge=1, cast=0.3)
-    e.put(e.rect(22, 22, 40, 28), SKY, 0.30, soft=1, form=-0.3, tex=0.10 * (np.sin(X * 1.4) * np.sin(Y * 1.4) > 0.2), edge=1, cast=0); e.line([(26, 46), (40, 26)], 2, '#a8d0e0', 0.5)
-    e.put(e.rect(17, 57, 50, 13), GOLD, 0.52, soft=1, form=0.4, edge=1, cast=0.5); write(e, 42, 63.6, 'NHÂN VIÊN', 6.8, '#3a2016')
-    e.put(e.ell(62, 82, 3.4, 3.4), GOLD, 0.62, soft=1, form=0.6, edge=1, cast=0.5)
-    e.put(e.rect(16, 100, 52, 14), IRON, 0.5, soft=1, form=0.4, edge=0.9, cast=0.3); e.wash(e.rect(12, 113, 60, 7), '#0c0812', 0.6, 1.4)
+        e.put(e.poly([(73, 13), (62, 20), (62, 113), (73, 120)], False), STEEL, 0.40, soft=0.9, form=0.2, tex=brushed(e, 3), edge=1, cast=0.3); return e
+    m = enamel(e, e.rect(12, 14, 60, 106), STEEL, 0.40, chips=0.16, rust=1, seed=5, dust=0.08, gloss=0.05, cast=0.3); [rivet(e, x, y, r=1.3) for x in (15.4, 68.6) for y in (18, 36, 76, 94)]
+    g = e.rect(22, 22, 40, 28); e.put(e.rect(20, 20, 44, 32), IRON, 0.42, soft=0.7, form=0.4, edge=1, cast=0.4); e.put(g, SKY, 0.30, soft=0.8, form=-0.2, tex=(0.16 * (np.sin(X * 1.5) * np.sin(Y * 1.5) > 0.2) + 0.010 * (Y - 36)).astype(np.float32), edge=1, cast=0); e.wash(e.poly([(28, 50), (42, 22), (48, 22), (34, 50)], False), '#c8e8f0', 0.35, 0.3, g)
+    for x in (35.4, 48.6): e.line([(x, 22), (x, 50)], 0.9, '#1c2434', 0.55, g)                                                         # the wire in it
+    e.put(e.rect(17, 57, 50, 13), GOLD, 0.48, soft=0.7, form=0.3, tex=(0.07 * e.at(FINE, X * .3, Y, 2.4) + 0.14 * band(X + Y * .6, 62, 5)).astype(np.float32), edge=1, cast=0.55); [e.px(x, y, '#5a3418', 1, 1) for x in (18, 65) for y in (58, 68)]; write(e, 42, 63.8, 'NHÂN VIÊN', 6.8, '#3a2016')
+    casting(e, e.rect(58, 75, 8, 17), 0.46, seed=7, worn=0.3); e.put(e.ell(62, 81, 3.4, 3.4), GOLD, 0.62, soft=0.8, form=0.6, edge=1, cast=0.5); e.px(61, 80, '#fff4c0'); e.put(e.ell(62, 88, 1.1, 1.6), SOOT, 0.1, soft=0.3, edge=0.6, cast=0)
+    k = e.rect(16, 100, 52, 14); e.put(k, STEEL, 0.50, soft=0.7, form=0.2, tex=(0.10 * e.at(FINE, X * 0.2, Y, 2.4) + 0.12 * band(X - Y, -50, 8)).astype(np.float32), edge=1, cast=0.45); scratch(e, k, 8, 4, '#1a2230', 0.5); [rivet(e, x, y, r=1) for x in (18.6, 65.4) for y in (102.4, 111.6)]; e.wash(e.rect(12, 113, 60, 7), '#0c0812', 0.6, 1.4)
     return e
 
 
@@ -295,23 +346,22 @@ def bed(part):
     """0: head board, pillow, sheet. 1: the blanket alone, laid over whoever lies in it."""
     e = Easel(74, 112 if not part else 74); X, Y = e.X, e.Y
     if part:
-        q = e.poly([(3, 9), (37, 3), (71, 9), (72, 66, 1), (2, 66, 1)])
-        patch = (((np.floor(X / 12) + np.floor(Y / 12)) % 2) * 0.10 - 0.05 + 0.07 * e.at(SOFT, X, Y, 9)).astype(np.float32)
-        e.put(q, MINT, 0.56, soft=5, form=0.34, fall=0.10, tex=patch, edge=1, cast=0.4, folds=[([(18, 16), (14, 40), (18, 62)], 2.2, -0.14), ([(54, 14), (59, 38), (54, 62)], 2.2, -0.14), ([(37, 18), (36, 58)], 2, 0.10)])
-        e.put(e.poly([(2, 8), (37, 1.6), (72, 8), (71, 18), (37, 12), (3, 18)]), CREAM, 0.80, soft=2, form=0.3, edge=1, cast=0.5)
-        for x in range(8, 70, 12):
-            for y in range(26, 62, 12):
-                e.wash(e.ell(x + 4, y + 2, 1.8, 1.8), '#f6fff0', 0.7, 0.2, q)
-        e.put(e.rect(1, 63, 72, 9), WOOD, 0.46, soft=1.4, form=0.4, tex=e.boards(Y, X, 9, 3, vary=0.04), edge=1, cast=0.5)
+        q = e.poly([(3, 9), (37, 3), (71, 9), (72, 66, 1), (2, 66, 1)]); i, j = np.floor(X / 12), np.floor(Y / 12); sx, sy = (X % 12), (Y % 12); u = (X - 37) / 35
+        t = (rnd(i, j, 2) - .5) * 0.20 + 0.10 * np.sin(sx / 12 * pi) * np.sin(sy / 12 * pi) - 0.22 * ((sx < 1) | (sy < 1)) + 0.05 * np.sin(X * 2.9) * np.sin(Y * 2.9) - 0.16 * np.abs(u) ** 3
+        e.put(q, MINT, 0.46, soft=1.2, form=0.16, fall=0.08, tex=t.astype(np.float32), edge=1, cast=0.4, folds=[([(18, 20), (14, 40), (18, 62)], 2.0, -0.18), ([(56, 18), (60, 40), (55, 62)], 2.0, -0.18), ([(38, 26), (35, 60)], 1.8, 0.12)])
+        for x in range(0, 72, 12):
+            for y in range(24, 62, 12):
+                if (x / 12 + y / 12) % 2: blossom(e, x + 6, y + 6, 2.0, 0.84, x + y, '#e8a23c')
+                else: e.line([(x + 1, y + 2), (x + 1, y + 11)], 0.7, '#e2f5e4', 0.5, q)
+        e.put(e.poly([(2, 8), (37, 1.6), (72, 8), (71, 18), (37, 12), (3, 18)]), CREAM, 0.72, soft=1, form=0.2, tex=(0.05 * np.sin(X * 2.9) * np.sin(Y * 2.9) + 0.09 * np.sin(X * .55 + 2 * np.sin(Y * .3))).astype(np.float32), edge=1, cast=0.55)
+        e.put(e.rect(1, 63, 72, 9), WOOD, 0.46, soft=0.9, form=0.3, tex=grain(e, False, 2), edge=1, cast=0.5); e.line([(3, 65), (71, 65)], 0.8, '#e0b070', 0.5)
         return e
     e.lies([(2, 98), (72, 98), (74, 106), (4, 110)])
-    e.put(e.poly([(4, 40, 1), (4, 14), (12, 6), (28, 6), (37, 2), (46, 6), (62, 6), (70, 14), (70, 40, 1)]), WOOD, 0.44, soft=2.2, form=0.4, tex=e.boards(X, Y, 11, 7, vary=0.06), edge=1, cast=0.5)
-    e.put(e.poly([(12, 34, 1), (12, 17), (20, 12), (54, 12), (62, 17), (62, 34, 1)]), WOOD, 0.34, soft=1.4, form=-0.3, edge=0.9, cast=0)
-    for dx, r in ((-6, 3.2), (0, 4.8), (6, 3.4)):
-        e.wash(e.ell(37 + dx, 20 - r * 0.3, r, r * 0.9), '#e8c884', 0.8, 0.3)
-    e.put(e.rect(4, 34, 66, 68), CREAM, 0.70, soft=3, form=0.24, tex=0.05 * e.at(SOFT, X, Y, 8), edge=1, cast=0.4)
-    e.put(e.poly([(12, 32), (37, 29), (62, 32), (65, 42), (60, 50), (37, 52), (14, 50), (9, 42)]), CREAM, 0.88, soft=4, form=0.4, edge=1, cast=0.5, folds=[([(20, 38), (26, 42)], 1.6, -0.16), ([(54, 38), (48, 42)], 1.6, -0.16)])
-    e.put(e.rect(1, 98, 72, 9), WOOD, 0.46, soft=1.4, form=0.4, tex=e.boards(Y, X, 9, 3, vary=0.04), edge=1, cast=0.4)
+    e.put(e.poly([(4, 40, 1), (4, 14), (12, 6), (28, 6), (37, 2), (46, 6), (62, 6), (70, 14), (70, 40, 1)]), WOOD, 0.44, soft=1.1, form=0.25, tex=grain(e, True, 7), edge=1, cast=0.5); e.line([(8, 15), (14, 9.4), (28, 9), (37, 5), (46, 9), (60, 9.4), (66, 15)], 1, '#e0b070', 0.55)
+    e.put(e.poly([(12, 34, 1), (12, 17), (20, 12), (54, 12), (62, 17), (62, 34, 1)]), WOOD, 0.34, soft=0.8, form=-0.2, tex=grain(e, True, 3), edge=0.9, cast=0)
+    for dx, r in ((-6, 3.2), (0, 4.8), (6, 3.4)): e.put(e.ell(37 + dx, 20 - r * 0.3, r, r * 0.9), GOLD, 0.56, soft=0.7, form=0.4, edge=0.8, cast=0.35)
+    s = e.rect(4, 34, 66, 68); u = (X - 37) / 33; e.put(s, CREAM, 0.64, soft=1.2, form=0.12, tex=(0.05 * np.sin(X * 2.9) * np.sin(Y * 2.9) + 0.07 * e.at(SOFT, X, Y, 8) + 0.13 * np.sin(X * .30 + 2.6 * np.sin(Y * .07 + 1)) * step(50, 74, Y) - 0.12 * np.abs(u) ** 4).astype(np.float32), edge=1, cast=0.4); e.line([(4, 92), (37, 95), (70, 92)], 1, '#8e7a7c', 0.6, s)
+    _pillow(e, 11, 63, 31, 19, 2); e.put(e.rect(1, 98, 72, 9), WOOD, 0.46, soft=0.9, form=0.3, tex=grain(e, False, 2), edge=1, cast=0.4); e.line([(3, 100), (71, 100)], 0.8, '#e0b070', 0.5)
     return e
 
 
@@ -319,20 +369,17 @@ def cot(part):
     """A folding bed, set up in a hurry for whoever is more than the room has beds. 0: frame and pillow, 1: the blanket."""
     e = Easel(74, 112 if not part else 74); X, Y = e.X, e.Y
     if part:
-        q = e.poly([(7, 9), (37, 4), (67, 9), (68, 64, 1), (6, 64, 1)])
-        e.put(q, NAVY, 0.50, soft=4, form=0.34, fall=0.10, tex=0.06 * e.at(SOFT, X, Y, 9), edge=1, cast=0.4, folds=[([(20, 16), (17, 38), (21, 60)], 2.2, -0.14), ([(52, 14), (57, 36), (52, 60)], 2.2, -0.14)])
-        for y in (22, 50):
-            e.wash(e.rect(6, y, 62, 4), '#dcecf6', 0.8, 0.3, q)
-        e.put(e.poly([(6, 8), (37, 2.4), (68, 8), (67, 16), (37, 11), (7, 16)]), CREAM, 0.80, soft=2, form=0.3, edge=1, cast=0.5)
+        q = e.poly([(7, 9), (37, 4), (67, 9), (68, 64, 1), (6, 64, 1)]); cloth(e, q, NAVY, 0.46, 3, 0.09, folds=((20, 16, 20, 60, 5, 0.16), (53, 14, 54, 60, 5, 0.16)), cast=0.4); e.wash(e.blot(q, 0.14, 4, 3), '#8aa0d0', 0.22, 0.8, q)
+        for y in (22, 50): e.put(e.cut(e.rect(6, y, 62, 4), q, True), LINEN, 0.66, soft=0.5, form=0.05, tex=(0.10 * np.sin(X * 2.9) * np.sin(Y * 2.9)).astype(np.float32), edge=0.3, cast=0)
+        e.put(e.poly([(6, 8), (37, 2.4), (68, 8), (67, 16), (37, 11), (7, 16)]), CREAM, 0.72, soft=1, form=0.2, tex=(0.05 * np.sin(X * 2.9) * np.sin(Y * 2.9) + 0.09 * np.sin(X * .55 + 2 * np.sin(Y * .3))).astype(np.float32), edge=1, cast=0.5)
         return e
     e.lies([(4, 98), (70, 98), (72, 106), (6, 110)])
-    for x in (8, 66):                                                # thin steel legs, crossed
-        e.put(e.limb([(x, 40, 2), (74 - x, 104, 2)]), STEEL, 0.44, soft=0.8, form=0.6, edge=1, cast=0.3)
-    e.put(e.poly([(6, 30, 1), (6, 25), (68, 25), (68, 30, 1), (69, 100), (5, 100)]), CREAM, 0.58, soft=2.4, form=0.2, tex=0.05 * e.at(SOFT, X, Y, 8), edge=1, cast=0.4)
-    for x in (6, 68):
-        e.put(e.limb([(x, 22, 2.4), (x, 102, 2.4)]), STEEL, 0.62, soft=0.8, form=0.6, edge=1, cast=0.3)
-    e.put(e.limb([(6, 22, 2.4), (68, 22, 2.4)]), STEEL, 0.66, soft=0.8, form=0.6, edge=1, cast=0.3)
-    e.put(e.poly([(18, 34), (37, 31), (56, 34), (58, 42), (54, 48), (37, 50), (20, 48), (16, 42)]), CREAM, 0.88, soft=3.4, form=0.4, edge=1, cast=0.5, folds=[([(24, 39), (29, 43)], 1.5, -0.16), ([(50, 39), (45, 43)], 1.5, -0.16)])
+    for x in (8, 66): e.put(e.limb([(x, 40, 2), (74 - x, 104, 2)]), STEEL, 0.44, soft=0.6, form=0.6, edge=1, cast=0.3)        # thin steel legs, crossed
+    c = e.poly([(6, 30, 1), (6, 25), (68, 25), (68, 30, 1), (69, 100), (5, 100)]); e.put(c, LINEN, 0.58, soft=1, form=0.12, tex=(0.07 * np.sin(X * 2.9) * np.sin(Y * 2.9) + 0.06 * e.at(SOFT, X, Y, 8) - 0.16 * band((X - 37) / 32, 0, 0.5) * step(40, 70, Y) + 0.05 * np.sin(Y * .5 + np.abs(X - 37) * .1)).astype(np.float32), edge=1, cast=0.4)
+    for y in range(32, 100, 8):
+        for x in (10, 64): e.line([(x, y), (x + (-4 if x < 37 else 4), y)], 1.4, '#8a6238')                                       # laced to its frame
+    for x in (6, 68): e.put(e.limb([(x, 22, 2.4), (x, 102, 2.4)]), STEEL, 0.56, soft=0.6, form=0.6, tex=(0.05 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.4)
+    e.put(e.limb([(6, 22, 2.4), (68, 22, 2.4)]), STEEL, 0.60, soft=0.6, form=0.6, edge=1, cast=0.4); [rivet(e, x, 22, GOLD, 0.5, 2) for x in (6, 68)]; _pillow(e, 18, 56, 33, 15, 4)
     return e
 
 
@@ -373,16 +420,18 @@ def towels(_=0):
 
 def plant(dead):
     """A rubber tree in a glazed pot; after the tea its leaves hang like wet paper."""
-    e = Easel(80, 104); X, Y = e.X, e.Y
-    e.lies([(16, 92), (42, 88), (68, 92), (68, 99), (40, 102), (14, 98)])
-    e.put(e.poly([(18, 66, 1), (62, 66, 1), (60, 82), (54, 97), (26, 97), (20, 82)]), TEAL if not dead else TEAL, 0.52, soft=4, form=0.44, tex=0.05 * e.at(SOFT, X, Y, 6), edge=1, cast=0.4); e.put(e.rect(15, 61, 50, 8), TEAL, 0.62, soft=1.6, form=0.4, edge=1, cast=0.5); e.line([(22, 80), (40, 84), (58, 80)], 2, '#e8c884', 0.9)
-    e.put(e.ell(40, 62, 21, 3.6), EARTH, 0.24, soft=1.4, edge=0.9, cast=0)
-    G = Ramp('16302c 245a3c 3c8a48 6cb85a a6dc7a e0f6b0') if not dead else Ramp('2a2420 4c4030 746240 988252 b8a470 d6c89a')
-    e.put(e.limb([(40, 62, 2.6), (38, 44, 2.2), (41, 26, 1.6)]), WOOD, 0.44, soft=1, form=0.4, edge=1)
+    e = Easel(80, 104); X, Y = e.X, e.Y; e.lies([(16, 92), (42, 88), (68, 92), (68, 99), (40, 102), (14, 98)])
+    m = _pot(e, 40, 66, 97, 22, 14, TEAL, 0.46, 2); e.line([(20, 79), (40, 82), (60, 79)], 1.6, '#e8c884', 0.9, m)
+    e.put(e.ell(40, 62, 21, 3.6), EARTH, 0.26, soft=0.9, tex=(0.2 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=0.9, cast=0)
+    G = Ramp('12261f 1c4a34 2f7440 54a050 90cc6c d2eea4') if not dead else Ramp('2a2420 4c4030 746240 988252 b8a470 d6c89a')
+    trunk(e, [(41, 26, 1.8), (38, 44, 2.4), (40, 63, 3)], 0.44, 3, 2)
     L = ((40, 24, 40, 2), (39, 34, 12, 16), (41, 32, 68, 14), (38, 44, 6, 34), (41, 42, 74, 32), (39, 52, 12, 52), (41, 52, 70, 52)) if not dead else ((40, 28, 52, 40), (39, 34, 20, 54), (41, 36, 62, 58), (38, 44, 12, 68), (41, 46, 70, 72), (39, 54, 26, 80), (41, 54, 58, 82))
     for i, (x0, y0, x1, y1) in enumerate(L):
-        mx, my = (x0 + x1) / 2, (y0 + y1) / 2 - (5 if not dead else -1); w = 7.4 if not dead else 5
-        e.put(e.limb([(x0, y0, 1.2), (mx, my, w), (x1, y1, 0.8)]), G, 0.56 - 0.02 * i, soft=2.6, form=0.46, edge=1, cast=0.5); e.line([(x0, y0), (mx, my), (x1, y1)], 1.0, '#d8f0a0' if not dead else '#d6c89a', 0.6)
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2 - (5 if not dead else -1); w = 7.4 if not dead else 5; n = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** .5; dx, dy = (x1 - x0) / n, (y1 - y0) / n
+        bend = (0 if x0 == x1 else 5 if not dead else -1); a = (X - x0) * dx + (Y - y0) * dy; s = (X - x0) * -dy + (Y - y0) * dx; mid = -bend * dx * np.sin(np.clip(a / n, 0, 1) * pi); d = s - mid                            # across the leaf, from its middle vein
+        side = np.where(d * (dx if abs(dx) > .2 else 1) < 0, 0.11, -0.13) if not dead else 0.05 * np.sign(d); veins = np.sin((a - np.abs(d) * 1.1) * 1.5) > 0.72
+        e.put(e.limb([(x0, y0, 1.2), (mx, my, w), (x1, y1, 0.8)]), G, 0.50 - 0.025 * i, soft=0.9, form=0.16, tex=(side - 0.10 * veins * (np.abs(d) < w * .8) + 0.05 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.55)
+        e.line([(x0, y0), (mx, my), (x1, y1)], 0.9, '#c8ec98' if not dead else '#d6c89a', 0.75)
     return e
 
 
@@ -391,21 +440,13 @@ def luggage(n=4):
     o = 0 if n <= 4 else 22 if n < 7 else 50
     e = Easel(200, 84 + o); X, Y = e.X, e.Y
     e.lies([(4, 72 + o), (100, 68 + o), (196, 72 + o), (197, 79 + o), (100, 82 + o), (3, 79 + o)])
-    def case(x, y, w, h, R, l, band=GOLD):
-        e.put(e.limb([(x + w / 2 - 9, y + 1, 2), (x + w / 2 - 7, y - 6, 2), (x + w / 2 + 7, y - 6, 2), (x + w / 2 + 9, y + 1, 2)]), LEATH, 0.34, soft=0.8, form=0.4, edge=1)
-        e.put(e.poly([(x, y + 4), (x + 4, y), (x + w - 4, y), (x + w, y + 4), (x + w, y + h - 3), (x + w - 3, y + h), (x + 3, y + h), (x, y + h - 3)]), R, l, soft=2.4, form=0.4, tex=0.06 * e.at(SOFT, X, Y, 7), edge=1, cast=0.5)
-        for q in (0.2, 0.74):
-            e.put(e.rect(x + w * q, y, 5, h), band, 0.44, soft=0.8, form=0.4, edge=0.8, cast=0.2)
-        e.line([(x + 2, y + h * 0.42), (x + w - 2, y + h * 0.42)], 1.2, '#1c1216', 0.8)
     def tag(x, y, r):
-        e.line([(x, y - 8), (x + 1, y)], 1, '#e8dcc0'); e.spin(x, y, r); e.put(e.poly([(x - 5, y + 2), (x, y - 1), (x + 5, y + 2), (x + 5, y + 15), (x - 5, y + 15)], False), OCHRE, 0.80, soft=0.6, form=0.2, edge=1, cast=0.5); e.line([(x - 3, y + 6), (x + 3, y + 6)], 1, '#5a3622'); e.line([(x - 3, y + 9), (x + 2, y + 9)], 1, '#5a3622'); e.spin()
-    case(8, 34 + o, 58, 42, BRICK, 0.5); case(74, 28 + o, 50, 48, NAVY, 0.6); case(132, 38 + o, 60, 38, OCHRE, 0.5, LEATH); case(84, 6 + o, 44, 24, MINT, 0.5, LEATH)
+        e.line([(x, y - 8), (x + 1, y)], 1, '#e8dcc0'); e.spin(x, y, r); e.put(e.poly([(x - 5, y + 2), (x, y - 1), (x + 5, y + 2), (x + 5, y + 15), (x - 5, y + 15)], False), OCHRE, 0.74, soft=0.5, form=0.1, tex=(0.06 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.5); e.px(x, y + 2, '#3a2016'); e.line([(x - 3, y + 6), (x + 3, y + 6)], 1, '#5a3622'); e.line([(x - 3, y + 9), (x + 2, y + 9)], 1, '#5a3622'); e.spin()
+    _case(e, 8, 34 + o, 58, 42, BRICK, 0.46, seed=1); _case(e, 74, 28 + o, 50, 48, NAVY, 0.52, seed=2); _case(e, 132, 38 + o, 60, 38, OCHRE, 0.44, LEATH, 3); _case(e, 84, 6 + o, 44, 24, MINT, 0.46, LEATH, 4)
     more = ((14, 5 + o, 46, 27, TEAL), (138, 10 + o, 50, 26, WINE), (86, o - 20, 38, 24, OCHRE), (18, o - 20, 38, 23, PLUM))[:max(0, n - 4)]
-    for q in more:
-        case(*q, 0.5, LEATH if q[4] is OCHRE else GOLD)
+    for i, q in enumerate(more): _case(e, *q, 0.46, LEATH if q[4] is OCHRE else GOLD, 5 + i)
     tag(42, 36 + o, 8); tag(104, 34 + o, -8); tag(164, 42 + o, 6); tag(112, 10 + o, -6)
-    for k, (x, y, w, h, _) in enumerate(more):
-        tag(x + w * 0.52, y + 5, (6, -6)[k % 2])
+    for k, (x, y, w, h, _) in enumerate(more): tag(x + w * 0.52, y + 5, (6, -6)[k % 2])
     return e
 
 
@@ -487,21 +528,19 @@ def nightstand(k, lamp=True):
 
 def fridge(open_):
     """A small round-shouldered ice box that hums."""
-    e = Easel(64, 88); X, Y = e.X, e.Y
-    e.lies([(8, 78), (30, 75), (54, 78), (56, 83), (30, 86), (6, 83)])
-    e.put(e.poly([(8, 16), (14, 8), (44, 8), (50, 16), (50, 80, 1), (8, 80, 1)]), CREAM, 0.72, soft=3, form=0.4, edge=1, cast=0.4)
+    e = Easel(64, 88); X, Y = e.X, e.Y; e.lies([(8, 78), (30, 75), (54, 78), (56, 83), (30, 86), (6, 83)]); u = across(e, 8, 50)
+    enamel(e, e.poly([(8, 16), (14, 8), (44, 8), (50, 16), (50, 80, 1), (8, 80, 1)]), CREAM, 0.62, u, 0.22, 0.2, 0.7, 3, 0.10)
     if not open_:
-        e.put(e.poly([(11, 19), (16, 12), (42, 12), (47, 19), (47, 32, 1), (11, 32, 1)]), MINT, 0.66, soft=2, form=0.3, edge=1, cast=0.4); e.put(e.rect(11, 35, 36, 40), MINT, 0.62, soft=2, form=0.3, edge=1, cast=0.4)
-        for y, h in ((22, 7), (40, 12)):
-            e.put(e.rect(14, y, 3.6, h), STEEL, 0.74, soft=0.8, form=0.6, edge=1, cast=0.5)
-        e.put(e.rect(30, 18, 12, 4), STEEL, 0.6, soft=0.6, form=0.4, edge=0.8, cast=0.2)
+        for p, s in ((e.poly([(11, 19), (16, 12), (42, 12), (47, 19), (47, 32, 1), (11, 32, 1)]), 5), (e.rect(11, 35, 36, 40), 6)): enamel(e, p, MINT, 0.52, u, 0.28, 0.14, 0.8, s, 0.20, foot=0.4, cast=0.45)
+        for y, h in ((22, 7), (40, 12)): casting(e, e.rect(13.4, y - 1, 4.8, h + 2), 0.44, STEEL, seed=y); e.put(e.rect(14, y, 3.2, h), STEEL, 0.66, soft=0.5, form=0.6, edge=1, cast=0.5); e.px(14, y + 1, '#ffffff', 1, 3)
+        e.put(e.rect(29, 18, 14, 4.6), STEEL, 0.56, soft=0.5, form=0.4, edge=1, cast=0.3); e.line([(31, 20.4), (41, 20.4)], 0.9, '#3a4a5a'); e.put(e.rect(28, 42, 11, 9), PAPER, 0.8, soft=0.4, form=0.05, edge=0.9, cast=0.3); e.line([(30, 45), (37, 45)], 0.8, '#5a4a6a'); e.line([(30, 48), (35, 48)], 0.8, '#5a4a6a'); e.put(e.ell(33.4, 42, 1.3, 1.3), REDP, 0.6, soft=0.4, form=0.5, edge=0.9, cast=0.3)
         return e
-    e.put(e.rect(12, 14, 34, 62), STEEL, 0.76, soft=3, form=-0.3, edge=1, cast=0); e.wash(e.rect(12, 14, 34, 20), '#ffffff', 0.5, 5)
+    e.put(e.rect(12, 14, 34, 62), STEEL, 0.70, soft=3, form=-0.3, tex=(0.03 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0); e.wash(e.rect(12, 14, 34, 20), '#ffffff', 0.5, 5)
     for y in (32, 50):
-        e.put(e.rect(12, y, 34, 2.4), STEEL, 0.5, soft=0.6, form=0.4, edge=0.8, cast=0.4)
-    e.put(e.poly([(17, 32), (17, 21), (20, 18), (23, 18), (26, 21), (26, 32)]), CREAM, 0.9, soft=1, form=0.4, edge=1, cast=0.3); e.put(e.rect(17, 24, 9, 4), SEA, 0.5, soft=0.6, edge=0.7, cast=0)       # a bottle of milk
-    e.put(e.ell(35, 28, 5, 4), OCHRE, 0.6, soft=1.4, form=0.5, edge=1, cast=0.3); e.put(e.ell(24, 47, 4.6, 3.4), BRICK, 0.56, soft=1.4, form=0.5, edge=1, cast=0.3)
-    e.put(e.poly([(47, 12), (60, 18), (60, 86), (47, 78)], False), MINT, 0.46, soft=1.2, form=0.3, edge=1, cast=0.3); e.put(e.rect(49.6, 40, 8, 3), CREAM, 0.7, soft=0.6, edge=0.8, cast=0.2)
+        for x in range(14, 46, 4): e.line([(x, y - 2), (x, y)], 0.8, '#7c8ea2', 0.6)
+        e.put(e.rect(12, y, 34, 2.4), STEEL, 0.5, soft=0.6, form=0.4, edge=0.9, cast=0.4)
+    jarred(e, 21.5, 32, 9, 14, CREAM, 0.84, REDP, 2, 0.7, False); e.put(e.ell(35, 28, 5, 4), OCHRE, 0.54, soft=1, form=0.4, tex=(0.08 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.4); e.line([(33, 26), (36, 28)], 0.9, '#7a4a1e'); e.put(e.ell(24, 47, 4.6, 3.4), BRICK, 0.5, soft=0.9, form=0.4, tex=(0.08 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.4)
+    m = e.poly([(47, 12), (60, 18), (60, 86), (47, 78)], False); enamel(e, m, MINT, 0.40, None, chips=0.14, rust=0.7, seed=4); e.put(e.poly([(49, 38), (58, 41), (58, 46), (49, 43)], False), CREAM, 0.62, soft=0.5, form=0.2, edge=1, cast=0.35)
     return e
 
 
@@ -563,81 +602,79 @@ SEAT = Ramp('1c1e44 2e3a78 4a62aa 7290cc a4c0e4 dcecf6')
 
 def cabin_wall(k):
     """One seat row of the plane's side: a round window with the same sunset in it, a locker above, a strip of light."""
-    e = Easel(192, 112); X, Y = e.X, e.Y
-    e.put(e.rect(0, 0, 192, 112), HULL, 0.70, soft=1, form=0, fall=0.12, tex=0.04 * e.at(SOFT, X, Y, 30), edge=0, cast=0)
-    e.put(e.rect(0, 0, 192, 28), HULL, 0.56, soft=3, form=0.3, edge=1, cast=0.6)                 # lockers
+    e = Easel(192, 112); X, Y = e.X, e.Y; w = e.rect(0, 0, 192, 112); d = X % 96
+    e.put(w, HULL, 0.62, soft=1, form=0, fall=0.10, tex=(0.03 * e.at(FINE, X * .4, Y, 3) + 0.04 * e.at(SOFT, X, Y, 20) + 0.05 * (Y < 84) - 0.28 * (np.abs(Y - 85) < .6) + 0.14 * (np.abs(Y - 86.2) < .6)).astype(np.float32), edge=0, cast=0)
+    e.put(e.rect(0, 0, 192, 28), HULL, 0.44, soft=1.6, form=0.2, edge=1, cast=0.6)                 # lockers
     for x in (4, 100):
-        e.put(e.poly([(x, 4), (x + 88, 4), (x + 88, 20), (x + 84, 24), (x + 4, 24), (x, 20)], False), HULL, 0.76, soft=1.6, form=0.4, edge=0.9, cast=0.3); e.put(e.rect(x + 36, 18, 16, 4), STEEL, 0.4, soft=0.8, form=0.5, edge=0.9)
-    e.wash(e.rect(0, 28, 192, 5), '#fff3c0', 0.85, 0.8); e.wash(e.rect(0, 33, 192, 8), '#2a3044', 0.14, 3)
+        l = e.put(e.poly([(x, 4), (x + 88, 4), (x + 88, 20), (x + 84, 25), (x + 4, 25), (x, 20)], False), HULL, 0.66, soft=0.9, form=0.22, tex=(0.20 * band(Y, 7, 3) - 0.18 * step(17, 25, Y) + 0.04 * e.at(FINE, X * .4, Y, 3)).astype(np.float32), edge=1, cast=0.4); scratch(e, l, 3, x, '#4c5a72', 0.4); e.put(e.rect(x + 35, 17, 18, 5.4), STEEL, 0.32, soft=0.5, form=0.4, edge=1, cast=0); e.put(e.rect(x + 37, 18.4, 14, 2.4), STEEL, 0.66, soft=0.4, form=0.4, edge=0.8, cast=0.2); write(e, x + 12, 13, '%d%s' % (1 + (x > 50), 'AB'[k % 2]), 6.4, '#4c5a72', 0.9)
+    e.put(e.rect(0, 28, 192, 5), CREAM, 0.86, soft=0.6, form=0.1, edge=0.5, cast=0); e.wash(e.rect(0, 29, 192, 3), '#fff3c0', 0.9, 0.6); e.wash(e.rect(0, 33, 192, 10), '#fff0c0', 0.28, 4)
     for x in (0, 96, 191):                                                                      # frames of the hull, rivets
-        e.line([(x, 28), (x, 112)], 2, '#7c8ea2'); e.line([(x + 1.6, 28), (x + 1.6, 112)], 1, '#fafdf8', 0.8)
-        for y in range(36, 110, 9):
-            e.wash(e.ell(x + 5, y, 1, 1), '#7c8ea2', 0.9, 0.2)
+        e.line([(x, 33), (x, 92)], 2, '#5f7088'); e.line([(x + 1.8, 33), (x + 1.8, 92)], 1, '#fafdf8', 0.8)
+        for y in range(38, 84, 7): e.put(e.ell(x + 5, y, 1.1, 1.1), STEEL, 0.62, soft=0.4, form=0.4, edge=0.7, cast=0.25)
     for x in (48, 144):
-        e.put(e.ell(x, 60, 21, 23), HULL, 0.80, soft=2, form=0.44, edge=1, cast=0.4); m = e.put(e.ell(x, 60, 15, 17), DUSK, 0.52, soft=1, form=0, tex=e.slope(42, 78, -0.40, 0.42), edge=1, cast=0)
+        r = np.hypot((X - x) / 21, (Y - 60) / 23); a = np.arctan2(Y - 60, X - x); e.put(e.ell(x, 60, 21, 23), HULL, 0.66, soft=0.9, form=0.1, tex=(0.24 * np.cos(a + 2.2) * step(.72, .95, r) - 0.24 * np.cos(a + 2.2) * step(.95, .78, r)).astype(np.float32), edge=1, cast=0.45); [e.px(x + 18.4 * cos(t), 60 + 20.4 * sin(t), '#5f7088') for t in (i * pi / 4 + .4 for i in range(8))]
+        m = e.put(e.ell(x, 60, 15, 17), DUSK, 0.52, soft=1, form=0, tex=e.slope(42, 78, -0.40, 0.42), edge=1, cast=0)
         e.wash(e.rect(x - 15, 68, 30, 12), '#5a3a80', 0.6, 0.4, m); e.wash(e.ell(x + 3, 67, 5, 5), '#fff6cc', 1, 0.6, m); e.wash(e.rect(x - 15, 68.4, 30, 12), '#6a4488', 0.75, 0.2, m)
-        for i in range(3):
-            e.line([(x - 4 + i * 2, 71 + i * 2.6), (x + 9 - i * 2, 71 + i * 2.6)], 1.1, '#ffc46a', 0.9, m)
-        e.put(e.poly([(x - 15, 43), (x + 15, 43), (x + 14, 50 + (k * 5)), (x - 14, 50 + (k * 5))], False), CREAM, 0.74, soft=1, form=0.3, edge=0.8, cast=0.4, clip=m)
-        e.line([(x - 9, 52 + k * 5), (x - 11, 64)], 1.3, '#ffffff', 0.6, m)
-    e.put(e.rect(0, 92, 192, 20), HULL, 0.42, soft=1.6, form=0.3, edge=1, cast=0.4); e.line([(0, 97), (192, 97)], 1.6, '#c25a6c')
+        for i in range(3): e.line([(x - 4 + i * 2, 71 + i * 2.6), (x + 9 - i * 2, 71 + i * 2.6)], 1.1, '#ffc46a', 0.9, m)
+        e.wash(e.ell(x, 40, 17, 8), '#1a1030', 0.5, 2.4, m); e.put(e.poly([(x - 15, 43), (x + 15, 43), (x + 14, 50 + (k * 5)), (x - 14, 50 + (k * 5))], False), CREAM, 0.68, soft=0.7, form=0.2, tex=(0.10 * np.sin(Y * 2.1)).astype(np.float32), edge=1, cast=0.5, clip=m); e.put(e.rect(x - 4, 48 + k * 5, 8, 2), CREAM, 0.5, soft=0.4, edge=0.8, cast=0, clip=m)
+        e.wash(e.poly([(x - 13, 74), (x - 3, 50 + k * 5), (x + 1, 50 + k * 5), (x - 9, 77)], False), '#ffffff', 0.30, 0.3, m)
+    for x in (22, 118):                                                                          # what the wall is made of near the knees: a vent, scuffs
+        for j in range(3): e.line([(x - 12, 88 + j * 1.6), (x - 2, 88 + j * 1.6)], 0.7, '#4c5a72', 0.0)
+    b = e.rect(0, 92, 192, 20); e.put(b, HULL, 0.36, soft=0.9, form=0.16, tex=(0.07 * e.at(FINE, X, Y, 3) + 0.05 * e.at(SOFT, X, Y, 9) + 0.07 * (np.sin(X * 1.6) > 0.7)).astype(np.float32), edge=1, cast=0.5); e.line([(0, 97), (192, 97)], 2.4, '#8a3a52'); e.line([(0, 96.4), (192, 96.4)], 0.9, '#e48a8a')
+    for x in range(8, 192, 24): e.put(e.ell(x, 106, 1.4, 1.4), STEEL, 0.6, soft=0.4, form=0.4, edge=0.9, cast=0.3)
+    scratch(e, b, 12, k + 5, '#aebfc8', 0.4)
     return e
 
 
 def seat(who):
     """From the side: everybody looks at the cockpit, which is to the right. 0 empty. 6: only what is nearer than whoever
     sits (the shell of the seat, which hides the legs). The guests asleep in it come from dang/ghe.py (build.py: thing)."""
-    e = Easel(74, 80); X, Y = e.X, e.Y
+    e = Easel(74, 80); X, Y = e.X, e.Y; w = (0.055 * np.sin(X * 2.9) * np.sin(Y * 2.9) + 0.05 * e.at(SOFT, X, Y, 6)).astype(np.float32)
     if who != 6:
         e.lies([(8, 73), (36, 69), (64, 73), (68, 77), (36, 79), (5, 77)])
-        e.put(e.poly([(24, 64, 1), (52, 64, 1), (48, 76, 1), (28, 76, 1)]), STEEL, 0.40, soft=2, form=0.5, edge=1, cast=0.4)
-        e.put(e.limb([(33, 37, 2.6), (54, 37, 2.6)]), STEEL, 0.34, soft=1.2, form=0.5, edge=1, cast=0.3)                             # the arm on the far side
-        e.put(e.poly([(6, 14), (9, 5), (17, 2), (24, 5), (27, 13), (35, 52), (30, 62), (17, 64), (12, 56)]), SEAT, 0.40, soft=5, form=0.46, tex=0.05 * e.at(FINE, X, Y, 4), edge=1, cast=0.4)
-        e.put(e.poly([(20, 21), (27, 19), (35, 51), (27, 54)]), SEAT, 0.66, soft=3, form=0.36, edge=0.7, cast=0.2)                  # where one leans: it catches the light
-        e.put(e.poly([(15, 7), (22, 4), (27, 9), (29, 20), (21, 23), (17, 18)]), CREAM, 0.82, soft=2, form=0.34, edge=0.9, cast=0.4)
-        e.put(e.poly([(20, 50), (54, 47), (62, 51), (62, 60), (22, 63)]), SEAT, 0.64, soft=3, form=0.4, edge=1, cast=0.5)
+        casting(e, e.poly([(24, 64, 1), (52, 64, 1), (48, 76, 1), (28, 76, 1)]), 0.40, STEEL, seed=2, worn=0.3); rivet(e, 30, 74); rivet(e, 46, 74)
+        e.put(e.limb([(33, 37, 2.6), (54, 37, 2.6)]), STEEL, 0.34, soft=0.8, form=0.5, edge=1, cast=0.3)                             # the arm on the far side
+        e.put(e.poly([(6, 14), (9, 5), (17, 2), (24, 5), (27, 13), (35, 52), (30, 62), (17, 64), (12, 56)]), SEAT, 0.34, soft=1.6, form=0.26, tex=w, edge=1, cast=0.4); e.line([(11, 14), (18, 54)], 0.9, '#a4c0e4', 0.45); e.line([(8.6, 15), (15, 56)], 0.8, '#14163a', 0.5)
+        b = e.poly([(20, 21), (27, 19), (35, 51), (27, 54)]); s = (X - 20) * -.24 + (Y - 20) * .97; e.put(b, SEAT, 0.56, soft=0.9, form=0.16, tex=(w + 0.13 * np.sin(s / 8.4 * 2 * pi)).astype(np.float32), edge=1, cast=0.25)                  # where one leans: quilted in four
+        h = e.poly([(15, 7), (22, 4), (27, 9), (29, 20), (21, 23), (17, 18)]); cloth(e, h, CREAM, 0.72, 2, 0.05, folds=((20, 8, 24, 20, 3, 0.12),), cast=0.45); e.line([(21, 21.4), (28, 18.6)], 0.9, '#c25a6c', 0.9, h)
+        c = e.poly([(20, 50), (54, 47), (62, 51), (62, 60), (22, 63)]); e.put(c, SEAT, 0.56, soft=1.1, form=0.2, tex=(w - 0.16 * np.exp(-((X - 40) / 9) ** 2 - ((Y - 51) / 3) ** 2)).astype(np.float32), edge=1, cast=0.5); e.line([(22, 54), (60, 51.4)], 0.9, '#dcecf6', 0.5, c)
         if who == 0:
-            e.put(e.limb([(37, 50, 1.5), (45, 48.6, 1.5), (52, 51, 1.5)]), LINEN, 0.6, soft=0.8, form=0.4, edge=0.9, cast=0.3); e.put(e.rect(42, 46.4, 6, 4.6), STEEL, 0.70, soft=0.8, form=0.5, edge=1, cast=0.3)   # the belt, open
+            e.put(e.limb([(37, 50, 1.6), (45, 48.6, 1.6), (52, 51, 1.6)]), LINEN, 0.56, soft=0.5, form=0.3, tex=(0.2 * np.sign(np.sin(X * 2.4))).astype(np.float32), edge=1, cast=0.35); e.put(e.rect(42, 46.2, 6.4, 5), STEEL, 0.64, soft=0.6, form=0.5, edge=1, cast=0.4); e.px(44, 48, '#2a3044', 2, 1)   # the belt, open
     shell = e.poly([(14, 56), (17, 47), (26, 43), (54, 43), (62, 48), (64, 60), (59, 69), (22, 69), (15, 64)])
-    e.put(shell, SEAT, 0.44, soft=4, form=0.46, tex=0.05 * e.at(FINE, X, Y, 4), edge=1, cast=0.5)
-    e.put(e.poly([(21, 57), (24, 51), (53, 51), (57, 55), (57, 60), (54, 64), (26, 64), (21, 61)]), SEAT, 0.60, soft=2, form=0.30, edge=0.8, cast=0.2)
-    e.put(e.limb([(25, 41.5, 3.3), (56, 41.5, 3.3)]), STEEL, 0.62, soft=1.3, form=0.5, edge=1, cast=0.5)
+    e.put(shell, SEAT, 0.38, soft=1.5, form=0.26, tex=(0.06 * e.at(FINE, X, Y, 3) - 0.10 * step(56, 69, Y)).astype(np.float32), edge=1, cast=0.5); scratch(e, shell, 4, 3, '#a4c0e4', 0.4)
+    p = e.poly([(21, 57), (24, 51), (53, 51), (57, 55), (57, 60), (54, 64), (26, 64), (21, 61)]); e.put(p, SEAT, 0.52, soft=0.9, form=0.14, tex=w, edge=1, cast=0.2); e.line([(24, 57), (26.4, 53.4), (52, 53.4), (54.8, 56), (54.8, 59.6), (52.6, 61.8), (27, 61.8), (24, 60), (24, 57)], 0.8, '#1c1e44', 0.55, p)
+    e.put(e.limb([(25, 41.5, 3.3), (56, 41.5, 3.3)]), SOOT, 0.42, soft=0.9, form=0.1, tex=(e.round_(np.clip((Y - 41.5) / 3.3, -1, 1), 0.36) + 0.06 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.55); e.put(e.rect(47, 39.6, 7, 2.6), STEEL, 0.6, soft=0.4, form=0.4, edge=0.9, cast=0)        # its arm: worn rubber, the lid of an ashtray
     return e
 
 
 def hatch(open_):
     """The back door of the plane: a wheel and a sign nobody follows, or the evening itself and a great deal of wind."""
-    e = Easel(96, 116); X, Y = e.X, e.Y
-    e.put(e.poly([(6, 116, 1), (6, 22), (14, 8), (30, 3), (66, 3), (82, 8), (90, 22), (90, 116, 1)]), OCHRE, 0.60, soft=2.4, form=0.4, tex=(0.30 * (np.sin((X + Y) * 0.42) > 0) - 0.15).astype(np.float32), edge=1, cast=0.6)
-    m = e.poly([(14, 116, 1), (14, 26), (21, 14), (33, 10), (63, 10), (75, 14), (82, 26), (82, 116, 1)])
+    e = Easel(96, 116); X, Y = e.X, e.Y; _stripes(e, e.poly([(6, 116, 1), (6, 22), (14, 8), (30, 3), (66, 3), (82, 8), (90, 22), (90, 116, 1)]), 2)
+    m = e.poly([(16, 116, 1), (16, 27), (22, 16), (34, 12), (62, 12), (74, 16), (80, 27), (80, 116, 1)])
     if open_:
         e.put(m, DUSK, 0.5, soft=1, form=0, tex=e.slope(10, 116, -0.44, 0.46), edge=1, cast=0)
-        for x, y, r in ((30, 84, 11), (46, 90, 13), (66, 82, 10), (22, 98, 12), (76, 100, 12), (50, 106, 15)):
-            e.wash(e.ell(x, y, r * 1.5, r * 0.7), '#fff0d0', 0.85, 0.5, m)
+        for x, y, r in ((30, 84, 11), (46, 90, 13), (66, 82, 10), (22, 98, 12), (76, 100, 12), (50, 106, 15)): e.wash(e.ell(x, y, r * 1.5, r * 0.7), '#fff0d0', 0.85, 0.5, m)
         e.wash(e.ell(60, 58, 9, 9), '#fff8dc', 1, 0.8, m)
         e.wash(e.poly([(28, 112), (40, 104), (58, 105), (70, 113), (60, 118), (34, 118)]), '#2a6a4a', 0.95, 0.4, m); e.wash(e.poly([(28, 112), (40, 108), (58, 109), (70, 113)]), '#f0d890', 0.7, 0.4, m)
         return e
-    e.put(m, HULL, 0.60, soft=2.4, form=0.3, edge=1, cast=0.4); e.put(e.ell(48, 40, 13, 14), HULL, 0.76, soft=1.6, form=0.5, edge=1, cast=0.4); q = e.put(e.ell(48, 40, 9, 10), DUSK, 0.5, soft=1, form=0, tex=e.slope(30, 50, -0.3, 0.4), edge=1, cast=0)
-    e.put(e.rect(22, 62, 52, 14), REDP, 0.56, soft=1, form=0.3, edge=1, cast=0.4); write(e, 48, 69, 'CỬA SAU', 10, '#fff3dc')
-    e.put(e.limb([(48 + 13 * cos(a), 94 + 11 * sin(a), 2.4) for a in (i / 20 * 2 * pi for i in range(21))]), REDP, 0.6, soft=1.2, form=0.5, edge=1, cast=0.5)
-    for a in (0, 60, 120):
-        e.put(e.limb([(48 - 12 * cos(radians(a)), 94 - 10 * sin(radians(a)), 1.6), (48 + 12 * cos(radians(a)), 94 + 10 * sin(radians(a)), 1.6)]), REDP, 0.5, soft=0.8, form=0.4, edge=0.9, cast=0.2)
+    alu(e, m, 0.54, 3, 400, HULL, more=0.10 * np.clip((60 - Y) / 60, -1, 1) + 0.14 * band(X - Y * .4, 6, 6)); flaked(e, m, 0.10, 5, STEEL, 0.44, 4, 3); scratch(e, m, 6, 3, '#4c5a72', 0.45)
+    rivets_ = [(20.4, y) for y in range(32, 114, 9)] + [(75.6, y) for y in range(32, 114, 9)] + [(x, 15.6) for x in range(36, 64, 8)]; [rivet(e, x, y, r=1.1) for x, y in rivets_]
+    a = np.arctan2(Y - 40, X - 48); e.put(e.ell(48, 40, 13, 14), HULL, 0.54, soft=0.8, form=0.1, tex=(0.26 * np.cos(a + 2.2)).astype(np.float32), edge=1, cast=0.5); [rivet(e, 48 + 11 * cos(t), 40 + 12 * sin(t), r=1) for t in (i * pi / 4 for i in range(8))]; q = e.put(e.ell(48, 40, 8.6, 9.6), DUSK, 0.5, soft=1, form=0, tex=e.slope(30, 50, -0.3, 0.4), edge=1, cast=0); e.wash(e.poly([(41, 46), (48, 30), (51, 30), (44, 49)], False), '#ffffff', 0.4, 0.3, q)
+    s = enamel(e, e.rect(22, 62, 52, 14), REDP, 0.48, chips=0.2, rust=0.5, seed=7); write(e, 48, 69.6, 'CỬA SAU', 10, '#fff3dc')
+    e.wash(e.ell(50, 97, 14, 12), '#1a2030', 0.45, 1.6, m); r = np.hypot((X - 48) / 13, (Y - 94) / 11)
+    for a_ in (0, 60, 120): c, s_ = cos(radians(a_)), sin(radians(a_)); e.put(e.limb([(48 - 12 * c, 94 - 10 * s_, 1.7), (48 + 12 * c, 94 + 10 * s_, 1.7)]), REDP, 0.46, soft=0.6, form=0.5, edge=1, cast=0.4)
+    w = e.mask((r < 1.14) & (r > 0.80)); e.put(w, REDP, 0.50, soft=0.8, form=0.5, tex=(0.14 * np.cos(np.arctan2(Y - 94, X - 48) + 2.2)).astype(np.float32), edge=1, cast=0.5); e.put(e.blot(w, 0.16, 3, 4), STEEL, 0.56, soft=0.4, edge=0.3, cast=0); rivet(e, 48, 94, STEEL, 0.6, 2.8)
     return e
 
 
 def lever(down):
     """One of the two handles of the back door: a striped plate, a slot, a red grip as large as a head."""
-    e = Easel(50, 84); X, Y = e.X, e.Y
-    e.lies([(4, 78), (25, 75), (46, 78), (46, 82), (4, 82)])
-    e.put(e.poly([(6, 30, 1), (44, 30, 1), (47, 80, 1), (3, 80, 1)], False), OCHRE, 0.66, soft=1.4, form=0.3, tex=(0.40 * (np.sin((X + Y) * 0.50) > 0) - 0.30).astype(np.float32), edge=1, cast=0.5)
-    e.put(e.poly([(12, 36, 1), (38, 36, 1), (40, 74, 1), (10, 74, 1)], False), STEEL, 0.36, soft=1.6, form=0.4, edge=1, cast=0.5); e.put(e.rect(21, 39, 8, 32), SOOT, 0.06, soft=1, edge=1, cast=0)
-    for x, y in ((14.6, 40), (35.4, 40), (13.6, 70), (36.4, 70)):
-        e.put(e.ell(x, y, 1.5, 1.5), STEEL, 0.76, soft=0.5, form=0.5, edge=0.9)
+    e = Easel(50, 84); X, Y = e.X, e.Y; e.lies([(4, 78), (25, 75), (46, 78), (46, 82), (4, 82)]); _stripes(e, e.poly([(6, 30, 1), (44, 30, 1), (47, 80, 1), (3, 80, 1)], False), 4, 6.3)
+    casting(e, e.poly([(12, 36, 1), (38, 36, 1), (40, 74, 1), (10, 74, 1)], False), 0.42, STEEL, seed=3, worn=0.3); e.put(e.rect(21, 39, 8, 32), SOOT, 0.06, soft=1, edge=1, cast=0); e.line([(29.6, 39), (29.6, 71)], 0.9, '#b8c4d0', 0.7)
+    for x, y in ((14.6, 40), (35.4, 40), (13.6, 70), (36.4, 70)): rivet(e, x, y, r=1.6)
     y = (16, 66)[down]
-    e.put(e.limb([(25, 52, 3.8), (25, y, 3.2)]), STEEL, 0.70, soft=1.2, form=0.6, edge=1, cast=0.5); e.put(e.limb([(14, y, 5.4), (36, y, 5.4)]), REDP, 0.66, soft=2, form=0.6, edge=1, cast=0.5)
-    e.line([(13, y - 2.8), (33, y - 3)], 1.8, '#ffd8c0', 0.95)
-    for x in (18, 25, 32):
-        e.line([(x, y - 1), (x, y + 3.6)], 1.1, '#55202c', 0.8)
+    e.put(e.limb([(25, 52, 3.8), (25, y, 3.2)]), STEEL, 0.60, soft=0.8, form=0.1, tex=(e.round_(across(e, 21, 29), 0.42)).astype(np.float32), edge=1, cast=0.5); g = e.limb([(14, y, 5.4), (36, y, 5.4)]); e.put(g, REDP, 0.52, soft=0.9, form=0.16, tex=(e.round_(np.clip((Y - y) / 5.4, -1, 1), 0.34) + 0.06 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.55); e.line([(13, y - 2.9), (33, y - 3)], 1, '#ffc8b0', 0.8, g)
+    for x in (16, 20.4, 24.8, 29.2, 33.6): e.line([(x, y - 3.6), (x, y + 4.4)], 1.1, '#55202c', 0.75, g)
     return e
 
 
@@ -645,19 +682,21 @@ def bulkhead(shut):
     """The wall before the hold: a grey door, a warning, a lock with four wheels of numbers."""
     e = Easel(150, 122); X, Y = e.X, e.Y
     if not shut:
-        for x in (0, 130):
-            e.put(e.rect(x, 8, 20, 114), HULL, 0.5, soft=2.4, form=0.4, edge=1, cast=0.5)
-        e.put(e.rect(0, 2, 150, 16), OCHRE, 0.6, soft=1.4, form=0.3, tex=(0.30 * (np.sin((X + Y) * 0.42) > 0) - 0.15).astype(np.float32), edge=1, cast=0.6); return e
-    e.put(e.rect(0, 6, 150, 116), HULL, 0.46, soft=2.4, form=0.3, tex=0.05 * e.at(SOFT, X, Y, 14), edge=1, cast=0.5); e.put(e.rect(0, 2, 150, 10), OCHRE, 0.6, soft=1.4, form=0.3, tex=(0.30 * (np.sin((X + Y) * 0.42) > 0) - 0.15).astype(np.float32), edge=1, cast=0.6)
-    e.put(e.poly([(12, 22), (138, 22), (138, 122), (12, 122)], False), HULL, 0.62, soft=2, form=0.4, edge=1, cast=0.5); e.line([(75, 24), (75, 122)], 2.2, '#2a3044')
-    for x in (20, 130):
-        for y in (32, 60, 88, 112):
-            e.put(e.ell(x, y, 2, 2), STEEL, 0.6, soft=0.8, form=0.5, edge=0.9)
-    write(e, 46, 40, 'KHOANG', 11, '#2a3044', 0.9); write(e, 105, 40, 'HÀNG', 11, '#2a3044', 0.9)
-    e.put(e.rect(48, 58, 54, 26), STEEL, 0.34, soft=1.6, form=0.4, edge=1, cast=0.6)
-    for i in range(4):
-        e.put(e.rect(52 + i * 11.8, 62, 10, 17), CREAM, 0.84, soft=2, form=0.4, edge=1, cast=0); write(e, 57 + i * 11.8, 70.6, '0247'[i], 11, '#1c1216')
-    e.put(e.limb([(66, 94, 3), (84, 94, 3)]), REDP, 0.6, soft=1.2, form=0.5, edge=1, cast=0.5)
+        for x in (0, 130): alu(e, e.rect(x, 8, 20, 114), 0.46, x, 400, HULL, form=0.3); [rivet(e, x + 3.4, y, r=1.1) for y in range(24, 120, 12)]; [rivet(e, x + 16.6, y, r=1.1) for y in range(24, 120, 12)]
+        _stripes(e, e.rect(0, 2, 150, 16), 3); return e
+    alu(e, e.rect(0, 6, 150, 116), 0.42, 2, 400, HULL); _stripes(e, e.rect(0, 2, 150, 10), 3)
+    for x0, x1, s in ((12, 75, 3), (75, 138, 5)): m = alu(e, e.rect(x0, 22, x1 - x0, 100), 0.55, s, 400, HULL, form=0.14, more=0.08 * np.clip((70 - Y) / 50, -1, 1) + 0.10 * band(X - Y * .35, x0 + 8, 6)); flaked(e, m, 0.10, s, STEEL, 0.42, 4, 3); scratch(e, m, 7, s, '#4c5a72', 0.5); e.put(e.rect(x0 + 6, 94, x1 - x0 - 12, 22), HULL, 0.48, soft=0.7, form=-0.16, tex=(0.05 * e.at(FINE, X * .4, Y, 3)).astype(np.float32), edge=0.8, cast=0)
+    e.line([(75, 23), (75, 122)], 2.4, '#1c2434'); e.line([(77, 23), (77, 122)], 0.8, '#f0f6f2', 0.7)
+    for x in (16, 134):
+        for y in range(28, 120, 11): rivet(e, x, y, r=1.4)
+    for y in (34, 104):
+        for x in (12, 138): casting(e, e.rect(x - 5, y - 6, 10, 12), 0.44, seed=x + y, worn=0.3); rivet(e, x, y, r=1.6)                         # hinges
+    t = e.at(FINE, X, Y, 2.6) < 0.62
+    for x, w in ((46, 'KHOANG'), (105, 'HÀNG')): write(e, x, 42, w, 11, '#2a3044', 0.9, clip=e.mask(t))
+    casting(e, e.rect(46, 56, 58, 30), 0.36, seed=6, worn=0.24, cast=0.7); [rivet(e, x, y, r=1.2) for x in (49, 101) for y in (59, 83)]
+    for i in range(4): e.put(e.rect(52 + i * 11.8, 62, 10, 17), CREAM, 0.72, soft=0.5, form=0.05, tex=e.round_(np.clip((Y - 70.5) / 8.5, -1, 1), 0.30), edge=1, cast=0); write(e, 57 + i * 11.8, 70.8, '0247'[i], 11, '#1c1216'); e.line([(52 + i * 11.8, 62.6), (62 + i * 11.8, 62.6)], 1.2, '#14101a', 0.6)
+    for x in (64, 86): casting(e, e.rect(x - 3, 90, 6, 8), 0.44, seed=x)
+    h = e.limb([(64, 94, 3), (86, 94, 3)]); e.put(h, REDP, 0.50, soft=0.8, form=0.16, tex=e.round_(np.clip((Y - 94) / 3, -1, 1), 0.34), edge=1, cast=0.6); e.line([(65, 92.6), (84, 92.6)], 0.9, '#ffc8b0', 0.8, h)
     return e
 
 
@@ -686,20 +725,15 @@ def bomb(hot):
 
 
 def cargo(k):
-    e = Easel(80, 78); X, Y = e.X, e.Y
-    e.lies([(4, 66), (40, 62), (76, 66), (77, 72), (40, 76), (3, 72)])
+    e = Easel(80, 78); X, Y = e.X, e.Y; e.lies([(4, 66), (40, 62), (76, 66), (77, 72), (40, 76), (3, 72)])
     if k == 0:                      # sacks and a net
-        for x, y, w, R, l in ((26, 46, 20, STRAW, .5), (54, 48, 20, LINEN, .5), (40, 28, 19, STRAW, .6)):
-            e.put(e.poly([(x - w, y + 16), (x - w * .9, y - 2), (x - w * .3, y - 12), (x + w * .3, y - 12), (x + w * .9, y - 2), (x + w, y + 16), (x, y + 21)]), R, l, soft=5, form=0.44, tex=0.05 * np.sin(X * 2.4) + 0.05 * np.sin(Y * 2.4), edge=1, cast=0.5); e.put(e.limb([(x - 5, y - 11, 1.6), (x + 5, y - 11, 1.6)]), LEATH, 0.4, soft=0.6, form=0.4, edge=0.9)
+        sack(e, 25, 49, 22, 0.50, 3, STRAW, None); sack(e, 56, 51, 21, 0.50, 5, LINEN); sack(e, 41, 29, 20, 0.56, 7, STRAW, '#7a3a26')
     elif k == 1:                    # a crate with somebody's bicycle in it
-        e.put(e.rect(6, 22, 68, 46), WOOD, 0.52, soft=1.6, form=0.3, tex=e.boards(Y, X, 11, 3, vary=0.08), edge=1, cast=0.4); e.put(e.poly([(4, 14), (76, 14), (74, 24), (6, 24)], False), WOOD, 0.68, soft=1.2, form=0.3, tex=e.boards(Y, X, 5, 2, vary=0.05), edge=1, cast=0.5)
-        for a, b in (((8, 26), (72, 64)), ((72, 26), (8, 64))):
-            e.put(e.limb([(*a, 3), (*b, 3)]), WOOD, 0.62, soft=1, form=0.4, edge=1, cast=0.5)
+        e.put(e.rect(6, 22, 68, 46), WOOD, 0.46, soft=1, form=0.14, tex=e.boards(Y, X, 11, 3, vary=0.10), edge=1, cast=0.4); e.put(e.poly([(4, 14), (76, 14), (74, 24), (6, 24)], False), WOOD, 0.62, soft=0.9, form=0.2, tex=e.boards(Y, X, 5, 2, vary=0.07), edge=1, cast=0.5)
+        for a, b in (((8, 26), (72, 64)), ((72, 26), (8, 64))): e.put(e.poly([(a[0], a[1] - 3, 1), (b[0], b[1] - 3, 1), (b[0], b[1] + 3, 1), (a[0], a[1] + 3, 1)], False), WOOD, 0.56, soft=0.7, form=0.2, tex=grain(e, False, a[0], a=0.2), edge=1, cast=0.55); [rivet(e, x, y, IRON, 0.5, 1.2) for x, y in (a, b)]
+        rivet(e, 40, 45, IRON, 0.5, 1.4); [e.put(e.rect(x, 21, 8, 47), WOOD, 0.50, soft=0.7, form=0.2, tex=grain(e, True, x, a=0.2), edge=1, cast=0.45) for x in (4, 68)]; [rivet(e, x, y, IRON, 0.5, 1.2) for x in (8, 72) for y in (26, 64)]; write(e, 40, 19.4, 'DỄ VỠ', 6.4, '#5a2a1c', 0.9)
     else:                           # suitcases nobody collected
-        for x, y, w, h, R in ((8, 40, 62, 28, WINE), (14, 20, 52, 21, TEAL), (22, 6, 36, 15, OCHRE)):
-            e.put(e.poly([(x, y + 3), (x + 3, y), (x + w - 3, y), (x + w, y + 3), (x + w, y + h), (x, y + h)]), R, 0.5, soft=2.4, form=0.4, tex=0.05 * e.at(SOFT, X, Y, 6), edge=1, cast=0.5)
-            for q in (.22, .68):
-                e.put(e.rect(x + w * q, y, 4.6, h), GOLD, 0.44, soft=0.8, form=0.4, edge=0.8, cast=0.2)
+        _case(e, 8, 40, 62, 28, WINE, 0.46, seed=3, handle=False); _case(e, 14, 20, 52, 21, TEAL, 0.46, seed=4, handle=False); _case(e, 22, 6, 36, 15, OCHRE, 0.46, LEATH, 5, handle=False)
     return e
 
 
@@ -749,27 +783,35 @@ def wreck(_=0):
     e = Easel(330, 210); X, Y = e.X, e.Y
     e.lies([(14, 176), (90, 160), (200, 156), (300, 164), (322, 178), (280, 196), (150, 204), (40, 198)])
     G = Ramp('10302a 1e5238 347c46 58a852 92d068 d2f08e')
-    e.put(e.poly([(214, 96, 1), (246, 18, 1), (284, 12, 1), (290, 24), (282, 104, 1)]), HULL, 0.60, soft=4, form=0.4, tex=0.06 * e.at(SOFT, X, Y, 10), edge=1, cast=0.5)
-    e.put(e.poly([(228, 62), (238, 38), (286, 34), (284, 60)], False), REDP, 0.52, soft=1.4, form=0.2, tex=0.08 * e.at(SOFT, X, Y, 5), edge=0.6, cast=0); write(e, 262, 49, '07', 24, '#fff3dc', 0.95, 0)
-    body = e.put(e.poly([(16, 158), (22, 128), (52, 106), (110, 96), (200, 92), (276, 92), (308, 104), (314, 120), (300, 140), (220, 164), (120, 178), (48, 180)]), HULL, 0.60, soft=16, form=0.5, fall=0.2, tex=0.06 * e.at(SOFT, X, Y, 14), edge=1, cast=0.5)
-    e.put(e.poly([(30, 142), (120, 130), (230, 118), (308, 110), (312, 122), (240, 134), (120, 148), (24, 158)]), REDP, 0.46, soft=1.4, form=0.1, tex=0.12 * e.at(SOFT, X, Y, 6), edge=0.4, cast=0, clip=body)
+    t = alu(e, e.poly([(214, 96, 1), (246, 18, 1), (284, 12, 1), (290, 24), (282, 104, 1)]), 0.52, 3, 23, HULL, more=0.10 * np.clip((60 - Y) / 50, -1, 1)); e.line([(270, 16), (266, 92)], 1.6, '#4c5a72'); e.line([(271.6, 16), (267.6, 92)], 0.8, '#f0f6f2', 0.6)        # its rudder
+    r = e.cut(e.poly([(222, 62), (232, 38), (292, 34), (288, 60)], False), t, True); e.put(r, REDP, 0.44, soft=0.7, form=0.06, tex=(0.06 * e.at(FINE, X * .4, Y, 3) + 0.06 * e.at(SOFT, X, Y, 8)).astype(np.float32), edge=0.4, cast=0); e.put(e.blot(r, 0.14, 5, 3), HULL, 0.46, soft=0.4, edge=0.2, cast=0); write(e, 259, 49, '07', 24, '#fff3dc', 0.95, 0, clip=e.mask(e.at(FINE, X, Y, 2.8) < 0.66))
+    shape = e.poly([(16, 158), (22, 128), (52, 106), (110, 96), (200, 92), (276, 92), (308, 104), (314, 120), (300, 140), (220, 164), (120, 178), (48, 180)])
+    c = np.interp(X, [16, 60, 120, 220, 312], [152, 142, 137, 127, 118]); h = np.interp(X, [16, 50, 120, 200, 276, 314], [16, 37, 42, 37, 29, 10]); v = np.clip((Y - c) / h, -1.1, 1.1)                 # a tube that lies a little askew: light on its back, its belly in the sand's shade
+    body = alu(e, shape, 0.52, 5, 30, HULL, more=e.round_(v * .9 + .1, 0.46) + 0.10 * band(v, -0.52, 0.12) - 0.26 * (np.abs(v + 0.12) < 0.016) - 0.26 * (np.abs(v - 0.62) < 0.018))
+    st = e.cut(e.mask(np.abs(v - 0.16) < 0.17), body, True); e.put(st, REDP, 0.42, soft=0.6, form=0.06, fall=0, tex=(e.round_(v, 0.22) + 0.06 * e.at(FINE, X * .4, Y, 3)).astype(np.float32), edge=0.35, cast=0); e.put(e.blot(st, 0.20, 6, 4), HULL, 0.44, soft=0.4, form=0, fall=0, tex=e.round_(v, 0.3), edge=0.2, cast=0)
+    q = e.blot(body, 0.15, 7, 8); e.put(q, RUSTY, 0.40, soft=0.4, form=0.1, fall=0, tex=(e.round_(v, 0.3) + 0.08 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=0.3, cast=0)
     for i, (x, y) in enumerate(((66, 121), (92, 116), (206, 104), (232, 102), (258, 102))):
-        e.put(e.ell(x, y, 8, 8.6), HULL, 0.72, soft=1.2, form=0.5, edge=1, cast=0.4); e.put(e.ell(x, y, 5.2, 5.8), SOOT, 0.12, soft=1, edge=0.8, cast=0)
-        e.streak(x, y + 7, 22, 6, '#1a1218', 0.7, body, x)
-    tear = e.poly([(118, 98), (130, 90), (142, 98), (158, 88), (172, 94), (186, 90), (188, 112), (178, 122), (184, 140), (170, 150), (160, 162), (146, 152), (132, 168), (124, 148), (112, 138), (122, 122)], False)
-    e.put(tear, SOOT, 0.08, soft=5, form=-0.2, edge=1, cast=0)
-    for i in range(6):                     # ribs
-        x = 122 + i * 11; e.line([(x, 96 - (i % 2) * 3), (x + 2, 152)], 2.4, '#8a5a3a', 0.9, tear)
-    e.wash(e.ell(150, 100, 60, 34), '#120c14', 0.5, 9, body)
-    e.put(e.limb([(150, 176, 9), (147, 140, 7.4), (154, 96, 6), (148, 58, 4.6), (156, 34, 3)]), Ramp('1c1216 3c271f 5f402c 83603e a58257 c4a678'), 0.5, soft=3, form=0.44, tex='up', grain=0.14, edge=1, cast=0.5)
-    e.put(e.limb([(152, 82, 4), (174, 62, 3), (190, 54, 2)]), WOOD, 0.48, soft=2, form=0.4, edge=1, cast=0.3); e.put(e.limb([(149, 66, 3.6), (126, 50, 2.6), (112, 46, 2)]), WOOD, 0.48, soft=2, form=0.4, edge=1, cast=0.3)
+        a = np.arctan2(Y - y, X - x); e.put(e.ell(x, y, 8, 8.6), HULL, 0.58, soft=0.7, form=0.1, tex=(0.24 * np.cos(a + 2.2)).astype(np.float32), edge=1, cast=0.45); g = e.ell(x, y, 5.2, 5.8); e.put(g, SOOT, 0.10, soft=1, edge=0.9, cast=0)
+        if i % 2: e.line([(x - 4, y - 2), (x, y + 1), (x - 1, y + 5)], 0.8, '#8ab0c0', 0.8, g); e.line([(x, y + 1), (x + 4, y - 3)], 0.8, '#8ab0c0', 0.8, g)
+        else: e.wash(e.poly([(x - 4, y + 4), (x + 1, y - 5), (x + 3, y - 5), (x - 2, y + 5)], False), '#7aa0b4', 0.7, 0.2, g)
+        e.streak(x, y + 7, 22, 6, '#1a1218', 0.55, body, x)
+    P = [(118, 98), (130, 90), (142, 98), (158, 88), (172, 94), (186, 90), (188, 112), (178, 122), (184, 140), (170, 150), (160, 162), (146, 152), (132, 168), (124, 148), (112, 138), (122, 122)]
+    tear = e.poly(P, False); e.put(tear, SOOT, 0.07, soft=3, form=-0.2, edge=1, cast=0)
+    for i in range(6): x = 122 + i * 11; e.put(e.limb([(x, 96 - (i % 2) * 3, 1.5), (x + 2, 152, 1.3)]), HULL, 0.26, soft=0.5, form=0.4, edge=0.8, cast=0.3, clip=tear)                     # ribs
+    for y in (110, 128, 144): e.line([(114, y), (188, y - 5)], 1.4, '#3a4660', 0.8, tear)
+    for (x0, y0), (x1, y1), s in zip(P[1:], P[2:] + P[:1], range(99)):                                                         # the skin is bent out along the tear, bare metal
+        if s % 2 == 0: mx, my = (x0 + x1) / 2, (y0 + y1) / 2; ox, oy = (mx - 150) * .16, (my - 126) * .12; e.put(e.poly([(x0, y0), (x1, y1), (mx + ox, my + oy)], False), HULL, 0.66 if oy < 0 else 0.34, soft=0.5, form=0.2, edge=1, cast=0.5)
+    e.wash(e.ell(150, 104, 54, 30), '#120c14', 0.45, 8, body); e.wash(e.cut(body, e.mask(v > .66), True), '#4a3a30', 0.4, 2)
+    trunk(e, [(156, 34, 3), (148, 58, 4.6), (154, 96, 6), (147, 140, 7.4), (150, 178, 9.4)], 0.46, 3.6, 3)
+    for p, s in (([(190, 54, 2), (174, 62, 3), (152, 82, 4)], 4), ([(112, 46, 2), (126, 50, 2.6), (149, 66, 3.6)], 5)): trunk(e, p, 0.44, 3, s)
+    for q_ in (-1, 1): trunk(e, [(150 + q_ * 5, 168, 4.4), (150 + q_ * 14, 177, 3), (150 + q_ * 24, 181, 1.4)], 0.42, 3, 7 + q_, flat=True)
     e.crown([(112, 44, 28, 20), (192, 46, 28, 20), (152, 28, 42, 25), (134, 52, 24, 14), (176, 58, 22, 13)], G, size=4.4, clump=15, seed=4, lum=0.52)
-    e.put(e.poly([(96, 172), (150, 156), (190, 162), (214, 180), (170, 200), (110, 198)]), HULL, 0.40, soft=4, form=0.4, tex=0.08 * e.at(SOFT, X, Y, 8), edge=1, cast=0.6); e.put(e.limb([(110, 176, 2), (198, 180, 2)]), REDP, 0.44, soft=1, form=0.3, edge=0.6)
-    e.put(e.poly([(4, 178), (20, 160), (52, 168), (96, 180), (88, 196), (30, 198)]), Ramp('4a3428 7a5a3a b08a52 d8b87a f0daa4 faf0cc'), 0.6, soft=5, form=0.3, tex=0.05 * e.at(FINE, X, Y, 4), edge=0.8, cast=0.4)
-    e.line([(84, 122), (74, 142), (80, 160)], 2.4, '#3a3444'); e.put(e.poly([(74, 156), (88, 157), (90, 162), (82, 164.6), (74, 162)]), SOOT, 0.3, soft=1.4, form=0.4, edge=1, cast=0.4)       # the mask, hanging by its band
+    w = alu(e, e.poly([(96, 172), (150, 156), (190, 162), (214, 180), (170, 200), (110, 198)]), 0.38, 9, 27, HULL, more=0.18 * np.clip((176 - Y) / 18, -1, 1)); e.put(e.blot(w, 0.20, 7, 3), RUSTY, 0.38, soft=0.4, form=0.1, tex=(0.08 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=0.3, cast=0); k = e.limb([(110, 176, 2.4), (198, 180, 2.4)]); e.put(k, REDP, 0.40, soft=0.5, form=0.1, edge=0.4, cast=0, clip=w); e.moss(w, 0.18, 5)
+    SAND = Ramp('4a3428 7a5a3a b08a52 d8b87a f0daa4 faf0cc'); g = rnd(np.floor(X / 1.3), np.floor(Y / 1.3), 3); e.put(e.poly([(4, 178), (20, 160), (52, 168), (96, 180), (88, 196), (30, 198)]), SAND, 0.56, soft=2.4, form=0.2, tex=(0.07 * np.sin(Y * 1.1 + 2.4 * np.sin(X * .09)) + 0.08 * (g > .88) - 0.10 * (g < .10)).astype(np.float32), edge=0.8, cast=0.4)
+    e.line([(84, 122), (74, 142), (80, 160)], 2.4, '#3a3444'); e.put(e.poly([(74, 156), (88, 157), (90, 162), (82, 164.6), (74, 162)]), OCHRE, 0.5, soft=0.8, form=0.4, edge=1, cast=0.4)       # the mask, hanging by its band
     for x0, x1, y, sd, n in ((20, 110, 196, 1, 13), (190, 316, 176, 2, 15), (120, 200, 200, 3, 9)):
         e.tufts(x0, x1, y, sd, n, 9)
-    e.moss(e.cut(body, e.mask(Y > 138), True), 0.2, 6)
+    e.moss(e.cut(body, e.mask(Y > 140 + 16 * e.at(SOFT, X, Y * .3, 9)), True), 0.2, 6)
     return e
 
 
@@ -777,25 +819,24 @@ def camp(_=0):
     """Where seat 12 lived: a parachute for a roof, seven years scratched into a door, a fire that is still warm."""
     e = Easel(230, 150); X, Y = e.X, e.Y
     e.lies([(8, 126), (80, 116), (190, 118), (224, 128), (200, 142), (90, 147), (14, 140)])
-    e.put(e.limb([(34, 128, 3), (40, 30, 2.6)]), WOOD, 0.44, soft=1.2, form=0.4, edge=1); e.put(e.limb([(150, 126, 3), (142, 24, 2.6)]), WOOD, 0.44, soft=1.2, form=0.4, edge=1)
+    for p, s in (([(40, 28, 2.4), (34, 129, 3.2)], 2), ([(142, 22, 2.4), (150, 127, 3.2)], 3)): trunk(e, p, 0.46, 3, s)
     e.put(e.poly([(42, 50), (142, 46), (148, 122), (36, 124)], False), SOOT, 0.16, soft=8, edge=0.9, cast=0)
-    e.put(e.rect(56, 62, 32, 56), HULL, 0.52, soft=1.6, form=0.3, edge=1, cast=0.4)                # the cabin door, with tally marks
+    m = alu(e, e.rect(56, 62, 32, 56), 0.46, 3, 400, HULL); flaked(e, m, 0.16, 3, RUSTY, 0.4, 4, 3); [rivet(e, x, y, r=0.9) for x in (58.4, 85.6) for y in range(66, 118, 10)]               # the cabin door, with tally marks
     for j in range(5):
         for i in range(4):
-            e.line([(61 + i * 5, 68 + j * 9), (61 + i * 5, 74 + j * 9)], 1.1, '#2a3044', 0.9)
-        e.line([(59, 73 + j * 9), (79, 69 + j * 9)], 1.1, '#2a3044', 0.9)
-    e.put(e.poly([(98, 98), (138, 96), (142, 116), (96, 118)]), MINT, 0.42, soft=3, form=0.4, edge=1, cast=0.5); e.put(e.poly([(98, 92), (114, 90), (116, 100), (98, 102)]), CREAM, 0.7, soft=2, form=0.4, edge=1, cast=0.4)
+            e.line([(62 + i * 5, 68 + j * 9), (61.4 + i * 5, 74 + j * 9)], 1.1, '#1c2434', 0.95)
+        e.line([(60, 73 + j * 9), (80, 69 + j * 9)], 1.1, '#1c2434', 0.95)
+    cloth(e, e.poly([(97, 100, 1), (112, 96), (128, 95), (139, 97), (143, 108), (142, 117, 1), (96, 119, 1)]), MINT, 0.42, 4, 0.08, folds=((104, 98, 100, 118, 3, 0.2), (117, 96, 118, 118, 4, 0.2), (132, 96, 134, 117, 3, 0.2)), cast=0.5); _pillow(e, 98, 116, 90, 11, 3)
     P = [CREAM, REDP]
     for i in range(6):                                                                   # striped silk
-        u0, u1 = i / 6, (i + 1) / 6
-        e.put(e.poly([(92 + (u0 - .5) * 40, 12, 1), (92 + (u1 - .5) * 40, 12, 1), (92 + (u1 - .5) * 178, 58 + 8 * abs(u1 - .5), 1), (92 + ((u0 + u1) / 2 - .5) * 178, 66 + 8 * abs((u0 + u1) / 2 - .5)), (92 + (u0 - .5) * 178, 58 + 8 * abs(u0 - .5), 1)]), P[i % 2], 0.66 - 0.05 * i, soft=6, form=0.34, tex=0.05 * e.at(SOFT, X, Y, 10), edge=1, cast=0.4)
-    e.line([(5, 60), (0, 126)], 1.4, '#c4a678'); e.line([(180, 60), (188, 124)], 1.4, '#c4a678')
-    for a in range(9):                                                                   # a ring of stones, embers
-        t = a / 9 * 2 * pi; e.put(e.ell(202 + 18 * cos(t), 124 + 9 * sin(t), 6, 4.6), STONEG, 0.5 + 0.1 * (a % 3), soft=1.8, form=0.5, edge=1, cast=0.4)
-    e.put(e.ell(202, 123, 12, 5), GLOW, 0.4, soft=3, form=-0.4, edge=0.6, cast=0)
-    for q in (-1, 1):
-        e.put(e.limb([(202 - q * 11, 126, 2.6), (202 + q * 8, 116, 2.2)]), CHAR, 0.5, soft=1.2, form=0.4, edge=1, cast=0.3)
-    e.put(e.poly([(20, 128), (46, 126), (48, 138), (18, 140)], False), WINE, 0.5, soft=1.4, form=0.3, edge=1, cast=0.5); e.put(e.poly([(23, 128), (44, 126.6), (45, 135), (22, 137)], False), PAPER, 0.8, soft=1, form=0.2, edge=0.8); scrawl(e, 26, 130, 17, 2, '#3a4a78', 0.8, 3.4)
+        u0, u1 = i / 6, (i + 1) / 6; c = 92 + ((u0 + u1) / 2 - .5) * np.interp(Y, [12, 62], [40, 178]); w = np.interp(Y, [12, 62], [3.4, 15]); d = (X - c) / w
+        e.put(e.poly([(92 + (u0 - .5) * 40, 12, 1), (92 + (u1 - .5) * 40, 12, 1), (92 + (u1 - .5) * 178, 58 + 8 * abs(u1 - .5), 1), (92 + ((u0 + u1) / 2 - .5) * 178, 66 + 8 * abs((u0 + u1) / 2 - .5)), (92 + (u0 - .5) * 178, 58 + 8 * abs(u0 - .5), 1)]), P[i % 2], 0.58 - 0.045 * i, soft=1.4, form=0.16, tex=(0.05 * np.sin(X * 2.9) * np.sin(Y * 2.9) - 0.13 * d * np.sin(np.clip((Y - 10) / 54, 0, 1) * 2.6) + 0.12 * np.exp(-((d + .3) / .22) ** 2) - 0.10 * step(50, 66, Y) + 0.05 * e.at(SOFT, X, Y, 8)).astype(np.float32), edge=1, cast=0.4)
+    for x, y in ((92 - 30, 40), (92 + 44, 42)): q = [(x - 6, y - 5), (x + 6, y - 6), (x + 7, y + 5), (x - 5, y + 6)]; cloth(e, e.poly(q, False), TEAL, 0.46, int(x), 0.08); [e.line([(a * 1.0, b - 1.4), (a, b + 1.4)], 0.9, '#f0e4c0', 0.9) for a, b in ((x - 4, y - 5.4), (x + 1, y - 5.6), (x + 5, y - 5.8), (x - 3, y + 5.6), (x + 2, y + 5.4))]
+    for p in ([(5, 60), (0, 126)], [(180, 60), (188, 124)]): e.put(e.limb([(x, y, 1.0) for x, y in p]), STRAW, 0.52, soft=0.4, form=0.4, tex=(0.2 * np.sign(np.sin((X + Y) * 2))).astype(np.float32), edge=1, cast=0)
+    for a in range(9): t = (a + 5) % 9 / 9 * 2 * pi; rock(e, 202 + 18 * cos(t), 124 + 9 * sin(t), 6, 4.8, 0.44 + 0.06 * (a % 3), a + 2)                                          # a ring of stones, embers
+    e.put(e.ell(202, 123, 12, 5), SOOT, 0.2, soft=1, form=-0.3, tex=(0.1 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=0.6, cast=0); e.wash(e.cut(e.ell(202, 124, 9, 3.6), e.mask(e.at(FINE, X, Y, 2.6) > .46), True), '#ff8a3a', 0.9, 0.3)
+    for q in (-1, 1): e.put(e.limb([(202 - q * 11, 126, 2.6), (202 + q * 8, 116, 2.2)]), CHAR, 0.44, soft=0.7, form=0.3, tex=(0.16 * np.sign(np.sin((X - q * Y) * 1.3))).astype(np.float32), edge=1, cast=0.4)
+    hide(e, e.poly([(20, 128), (46, 126), (48, 138), (18, 140)], False), WINE, 0.44, 3); e.put(e.poly([(23, 128), (44, 126.6), (45, 135), (22, 137)], False), PAPER, 0.8, soft=0.6, form=0.1, edge=0.9, cast=0.3); scrawl(e, 26, 130, 17, 2, '#3a4a78', 0.8, 3.4)
     e.tufts(150, 186, 136, 2, 7, 6); e.tufts(60, 110, 142, 3, 9, 6)
     return e
 
@@ -805,11 +846,7 @@ def pole(_=0):
     e = Easel(96, 200); X, Y = e.X, e.Y
     e.lies([(28, 188), (50, 184), (84, 188), (86, 194), (50, 198), (30, 195)])
     e.put(e.limb([(48, 192, 5), (48, 18, 3.8)]), WOOD, 0.46, soft=1.8, form=0.44, tex='up', grain=0.14, edge=1, cast=0.3); e.put(e.limb([(22, 74, 2.6), (74, 70, 2.6)]), WOOD, 0.52, soft=1, form=0.4, edge=1, cast=0.4)
-    def horn(x, y, q, s, R):
-        e.put(e.poly([(x, y - 3 * s, 1), (x + q * 22 * s, y - 13 * s, 1), (x + q * 22 * s, y + 13 * s, 1), (x, y + 3 * s, 1)], False), R, 0.52, soft=3, form=0.5, edge=1, cast=0.5); e.put(e.ell(x + q * 22 * s, y, 5 * s, 13.6 * s), R, 0.70, soft=1.4, form=0.4, edge=1, cast=0.3); e.put(e.ell(x + q * 22 * s, y, 3.2 * s, 10 * s), SOOT, 0.16, soft=2, edge=0.8, cast=0); e.put(e.ell(x + q * 21 * s, y, 1.6 * s, 3 * s), GOLD, 0.6, soft=0.8, form=0.4, edge=0.7)
-        e.put(e.ell(x - q * 2 * s, y, 4.6 * s, 5 * s), STEEL, 0.5, soft=1.4, form=0.5, edge=1, cast=0.3)
-    horn(52, 52, 1, 1.0, OCHRE); horn(44, 58, -1, 1.0, OCHRE)
-    e.put(e.ell(48, 26, 14, 13), OCHRE, 0.66, soft=2, form=0.4, edge=1, cast=0.5); e.put(e.ell(48, 26, 10.4, 9.8), SOOT, 0.18, soft=3, edge=0.9, cast=0); e.put(e.ell(48, 26, 3.6, 3.4), GOLD, 0.62, soft=1, form=0.5, edge=0.9)
+    _horn(e, 52, 52, 1, 0.92, seed=2); _horn(e, 44, 58, -1, 0.92, seed=4); _face(e, 48, 26, 13.6, 6)
     e.put(e.rect(37, 104, 22, 28), STEEL, 0.44, soft=1.4, form=0.4, edge=1, cast=0.5); e.wash(e.ell(43, 110, 2, 2), '#ff5a3a', 1, 0.3); e.line([(42, 118), (54, 118)], 1.2, '#1c1216'); e.line([(42, 122), (54, 122)], 1.2, '#1c1216'); e.line([(42, 126), (50, 126)], 1.2, '#1c1216')
     e.line([(48, 40), (40, 80), (44, 104)], 1.4, '#17111f'); e.put(e.poly([(36, 140), (60, 138), (60, 158), (37, 160)], False), PAPER, 0.7, soft=0.8, form=0.1, edge=0.9, cast=0.4); e.wash(e.ell(48, 149, 4, 4), '#17111f', 0.9, 0.2)
     e.tufts(34, 64, 193, 5, 8, 7)
@@ -830,16 +867,13 @@ def tower(lit):
     for q in (-1, 1):
         e.put(e.limb([(cx + q * half(20), 20, 2.4), (cx + q * half(240), 240, 4.4)]), M, 0.60 if q < 0 else 0.46, soft=1.2, form=0.5, edge=1, cast=0)
     e.put(e.limb([(cx, 22, 2), (cx, 4, 1.4)]), IRON, 0.5, soft=0.6, form=0.5, edge=1); e.put(e.ell(cx, 5, 4.4, 4.4), GLOW if lit else REDP, 0.7 if lit else 0.3, soft=1.2, form=0.4, edge=1)
-    def horn(x, y, q, s, l=0.56):
-        e.put(e.poly([(x, y - 3 * s, 1), (x + q * 26 * s, y - 15 * s, 1), (x + q * 26 * s, y + 15 * s, 1), (x, y + 3 * s, 1)], False), OCHRE, l, soft=3, form=0.5, edge=1, cast=0.5); e.put(e.ell(x + q * 26 * s, y, 6 * s, 15.6 * s), OCHRE, l + 0.16, soft=1.4, form=0.4, edge=1, cast=0.3); e.put(e.ell(x + q * 26 * s, y, 4 * s, 11.6 * s), SOOT, 0.14, soft=2, edge=0.8, cast=0); e.put(e.ell(x - q * 2 * s, y, 5 * s, 5.4 * s), STEEL, 0.5, soft=1.4, form=0.5, edge=1, cast=0.3)
     for x, y, q, s in ((122, 52, -1, 0.9), (150, 58, 1, 0.9), (112, 96, -1, 1.15), (160, 104, 1, 1.15), (100, 152, -1, 1.4), (172, 160, 1, 1.4)):
-        horn(x, y, q, s)
-    for y, r in ((78, 12), (126, 14.5)):
-        e.put(e.ell(cx, y, r, r), OCHRE, 0.70, soft=2, form=0.4, edge=1, cast=0.5); e.put(e.ell(cx, y, r * 0.72, r * 0.72), SOOT, 0.16, soft=3, edge=0.9, cast=0); e.put(e.ell(cx, y, r * 0.24, r * 0.24), GOLD, 0.62, soft=1, form=0.5, edge=0.9)
+        _horn(e, x, y, q, s, seed=int(x))
+    _face(e, cx, 78, 12, 3); _face(e, cx, 126, 14.5, 5)
     # the hut
     e.put(e.rect(16, 246, 240, 112), LIME, 0.60, soft=2, form=0.14, fall=0.18, tex=0.07 * e.at(SOFT, X, Y, 16), edge=1, cast=0.4)
     wall = e.rect(16, 246, 240, 112); br = e.blot(wall, 0.16, 16, 4); e.put(br, TERRA, 0.44, soft=0.8, form=0.1, tex=e.stones(X, Y, 11, 6, 3, wob=0.4, vary=0.14), edge=0.5, cast=0.3)
-    e.moss(e.cut(wall, e.mask(Y > 330), True), 0.3, 5)
+    e.moss(e.cut(wall, e.mask(Y > 334 + 18 * e.at(SOFT, X, Y * .3, 9)), True), 0.3, 5)
     e.put(e.poly([(4, 256, 1), (22, 216, 1), (250, 216, 1), (268, 256, 1)]), SLATE, 0.50, soft=2, form=0.2, fall=0.1, tex=e.tiles(X, Y, 13, 10, 5), edge=1, cast=0.7); e.put(e.rect(3, 253, 266, 8), WOOD, 0.44, soft=1.4, form=0.4, edge=1, cast=0.6)
     e.put(e.rect(108, 278, 48, 80), WOOD, 0.34, soft=1.6, form=0.4, edge=1, cast=0.5); e.put(e.rect(113, 283, 38, 75), TEAL, 0.44, soft=1.4, form=0.2, tex=e.boards(X, Y, 9.5, 3, vary=0.07), edge=1, cast=0); e.put(e.ell(144, 322, 3, 3), GOLD, 0.6, soft=1, form=0.5, edge=1); e.put(e.ell(132, 300, 6, 6), SOOT, 0.1, soft=1, edge=1)
     for x in (34, 180):

@@ -9,6 +9,7 @@ from brush import FINE, SOFT, Ramp
 from rig import BONE, BRICK, GOLD, IRON, LEATH, LINEN, PAPER, SOOT, STEEL, STONEG, WINE, WOOD
 from stuff import *  # noqa: F401,F403
 from stuff import Easel, rnd, step
+from chat import across, alu, band, casting, enamel, flaked, granite, rim, rivet, rock, scratch
 from things import GOO
 
 SILK = Ramp('4a4460 7d7894 aeabc0 d4d2de f0eef2 ffffff')
@@ -64,14 +65,11 @@ def boulder(k):
     """cua: rock out of the pond, still wet, pulled in front of the way in like a lid."""
     e = Easel(80, 72); X, Y = e.X, e.Y
     e.lies([(3, 60), (40, 54), (77, 59), (79, 65), (44, 71), (6, 69)])
-    parts = [([(6, 62), (3, 44), (11, 26), (27, 12), (46, 9), (63, 18), (74, 36), (76, 56), (64, 66), (24, 67)], 0.52)] if k else [([(34, 50), (36, 24), (50, 10), (66, 14), (76, 30), (77, 54), (66, 64), (44, 62)], 0.46), ([(4, 62), (3, 46), (12, 32), (28, 27), (42, 34), (48, 50), (46, 64), (24, 68)], 0.56)]
-    for pts, lum in parts:
-        m = e.poly(pts); e.put(m, WET, lum, soft=8, form=0.42, fall=0.2, tex=(0.10 * e.at(SOFT, X, Y, 10) + 0.08 * e.at(FINE, X, Y, 4)).astype(np.float32), edge=1, cast=0.5); e.moss(m, 0.12, 3 + k, 9)
-    for pts in (([(30, 16), (36, 28), (31, 40), (38, 52)], [(58, 24), (54, 36), (60, 46)]) if k else ([(20, 34), (25, 44), (20, 56)], [(58, 18), (56, 30), (62, 40)])):
-        e.crack(pts, None, 1.2)
+    for i, (x, y, a, b, l) in enumerate(((40, 38, 37, 29, .46),) if k else ((56, 37, 22, 27, .42), (26, 46, 23, 19, .50))):
+        m = rock(e, x, y, a, b, l, i + k * 5 + 3, 0.20, WET); e.wash(e.cut(m, e.mask(Y > y + b * .5), True), '#0e1626', 0.4, 2); e.wash(e.cut(e.blot(m, 0.10, 4, 6), e.mask(Y < y), True), '#eef6ee', 0.6, 0.2)          # wet: small hard lights on the upper faces
     for x, y, r in ((16, 56, 3.4), (21, 59, 2.8), (14, 61, 2.4), (62, 57, 3), (67, 53, 2.4)):            # limpets: ribbed little tents
-        e.put(e.poly([(x - r, y + r * .7), (x - .4, y - r), (x + r, y + r * .7)]), LIME, 0.42, soft=1, form=0.4, tex=(0.2 * np.sin(X * 2.4)).astype(np.float32), edge=0.8, cast=0.3)
-    e.line([(16, 34), (24, 24)] if k else [(12, 42), (18, 35)], 2.4, '#eef6ee', 0.7); e.tufts(6, 74, 67, 2 + k, 7, 5)
+        e.put(e.poly([(x - r, y + r * .7), (x - .4, y - r), (x + r, y + r * .7)]), LIME, 0.42, soft=0.7, form=0.4, tex=(0.2 * np.sin(X * 2.4)).astype(np.float32), edge=1, cast=0.4)
+    e.tufts(6, 74, 67, 2 + k, 7, 5)
     return e
 
 
@@ -216,13 +214,18 @@ def pane(k):
     e = Easel(66, 96); X, Y = e.X, e.Y
     e.lies([(3, 84), (33, 79), (63, 83), (65, 89), (36, 95), (5, 93)])
     for i, (x, w, y1, lean) in enumerate([(48, 13, 26, 5), (24, 18, 5, -4)] if k else [(18, 13, 30, -5), (42, 18, 8, 4)]):
-        m = e.poly([(x - w, 88, 1), (x - w + lean * .6, 36 + y1 * .3, 1), (x + lean, y1, 1), (x + w * .8 + lean, 28 + y1 * .5, 1), (x + w, 88, 1)], False)
-        e.put(m, QUICK, 0.50, soft=3, form=-0.05, fall=0.36, tex=(0.05 * e.at(SOFT, X, Y * 0.4, 18)).astype(np.float32), edge=1, cast=0.4)
-        for d, s, a in ((-9, 7, 0.5), (3, 3, 0.4)):
-            e.wash(e.poly([(x + d + 14, 10), (x + d + 14 + s, 10), (x + d - 12 + s, 88), (x + d - 12, 88)], False), '#ffffff', a, 0.5, m)
+        L, T, R_ = (x - w + lean * .6, 36 + y1 * .3), (x + lean, y1), (x + w * .8 + lean, 28 + y1 * .5); C = (x + lean * .7 + w * .12, 46 + y1 * .34)
+        m = e.poly([(x - w, 88, 1), (*L, 1), (*T, 1), (*R_, 1), (x + w, 88, 1)], False)
+        e.put(m, QUICK, 0.44, soft=1.2, form=0, fall=0.30, tex=(0.05 * e.at(SOFT, X, Y * 0.4, 18)).astype(np.float32), edge=1, cast=0.45)
+        for pts, l in (([L, T, C], 0.72), ([T, R_, C], 0.52), ([R_, (x + w, 88), (x + w * .5, 88), C], 0.26), ([L, C, (x - w * .55, 88), (x - w, 88)], 0.56)):                          # it is broken, not cut: each face takes the light its own way
+            f = e.put(e.cut(e.poly(pts, False), m, True), QUICK, l, soft=0.4, form=0, fall=0.16, tex=(0.05 * e.at(FINE, X, Y * .4, 4)).astype(np.float32), edge=0.45, cast=0)
+        for d, s, a in ((-9, 6, 0.42), (3, 2.4, 0.36)):
+            e.wash(e.poly([(x + d + 14, 10), (x + d + 14 + s, 10), (x + d - 12 + s, 88), (x + d - 12, 88)], False), '#ffffff', a, 0.2, m)
         if i:                   # its own dark figure, back to front
-            e.wash(e.ell(x + lean * .3, 50, 5.4, 5.6), '#17122e', 0.62, 1, m); e.wash(e.poly([(x - 9, 76), (x - 6 + lean * .3, 58), (x + 6 + lean * .3, 58), (x + 9, 76), (x + 7, 88), (x - 7, 88)]), '#17122e', 0.56, 1.4, m)
-        e.line([(x - w + 1.4, 84), (x - w + lean * .6 + 1.6, 37 + y1 * .3), (x + lean, y1 + 3)], 1.8, '#ffffff', 0.95)
+            e.wash(e.ell(x + lean * .3, 50, 5.4, 5.6), '#17122e', 0.66, 0.7, m); e.wash(e.poly([(x - 9, 76), (x - 6 + lean * .3, 58), (x + 6 + lean * .3, 58), (x + 9, 76), (x + 7, 88), (x - 7, 88)]), '#17122e', 0.6, 1, m)
+        for p, q in ((L, C), (T, C), (R_, C)): e.line([p, q], 0.9, '#ffffff', 0.75, m)
+        e.line([(x - w + 1.2, 86), (L[0] + 1.2, L[1] + 1), (T[0], T[1] + 2), (R_[0] - 1, R_[1] + 1)], 1.3, '#ffffff', 0.95, m)
+    for x, y, s in ((8, 90, 3), (20, 92, 2.4), (47, 91, 3), (58, 89, 2.2)): e.put(e.poly([(x - s, y + 1), (x + .4, y - s * 1.6), (x + s, y + 1)], False), QUICK, 0.62, soft=0.4, form=0.3, edge=1, cast=0.4)        # crumbs of it on the floor
     e.crack([(34, 88), (30, 76), (36, 68)], None, 1); return e
 
 
@@ -260,16 +263,17 @@ def post(kind):
         e.put(e.limb([(36, 40, 2), (45, 38, 1.8)]), IRON, 0.5, soft=1, form=0.4, edge=1, cast=0.3); e.put(e.rect(38, 42, 9, 14), GLOW, 0.66, soft=2, form=0.3, edge=1, cast=0.3); e.put(e.rect(37, 40, 11, 3), IRON, 0.4, soft=0.8, form=0.3, edge=1, cast=0.2); e.put(e.rect(37, 55, 11, 3), IRON, 0.4, soft=0.8, form=0.3, edge=1, cast=0.2)
     elif kind == 'phu':
         e.put(e.rect(12, 24, 24, H - 36), WINE, 0.48, soft=2, form=0, tex=(e.round_(u, 0.56) + 0.05 * e.at(SOFT, X, Y * .3, 6)).astype(np.float32), edge=1, cast=0.4)
+        w = e.rect(12, 24, 24, H - 36); [e.crack([(x, 42 + x), (x + 1, 66 + x), (x - .6, 84)], w, 0.8, 0.5) for x in (17, 27)]; flaked(e, w, 0.14, 5, WOOD, 0.44, 4, 4); flaked(e, e.rect(12, H - 34, 24, 22), 0.2, 6, WOOD, 0.4, 4, 9)
         for y in (32, H - 30):
             e.put(e.rect(10.6, y, 26.8, 7), GOLD, 0.50, soft=1.4, form=0.2, tex=e.round_(u, 0.44), edge=0.95, cast=0.5)
         e.put(e.poly([(8, H - 16), (40, H - 16), (43, H - 5), (5, H - 5)], False), ROCK, 0.60, soft=2, form=0.3, tex=(0.08 * e.at(FINE, X, Y, 4)).astype(np.float32), edge=1, cast=0.4)
         e.put(e.poly([(0, 25), (8, 13), (24, 5), (40, 13), (48, 25), (40, 28), (8, 28)], False), TERRA, 0.52, soft=2, form=0.16, tex=e.tiles(X, Y - 5, 8, 7, 3), edge=1, cast=0.7); e.put(e.ell(24, 6, 4.4, 5), GOLD, 0.56, soft=1.6, form=0.5, edge=1, cast=0.4)
     else:                       # thaploa: a pole with a little loudspeaker
-        e.put(e.rect(19, 18, 10, H - 28), Ramp('26323a 44606a 6c8c90 98b4b0 c6d8cc eef6ea'), 0.54, soft=1.6, form=0.06, tex=(e.round_(np.clip((X - 24) / 5, -1, 1), 0.44)).astype(np.float32), edge=1, cast=0.4)
+        enamel(e, e.rect(19, 18, 10, H - 28), Ramp('26323a 44606a 6c8c90 98b4b0 c6d8cc eef6ea'), 0.48, across(e, 19, 29), 0.40, 0.2, 1, 4, foot=0.5)
         for y in (60, 86):
             e.put(e.rect(18, y, 12, 9), BRICK, 0.54, soft=1.4, form=0.1, tex=e.round_(np.clip((X - 24) / 6, -1, 1), 0.36), edge=0.8, cast=0.2)
         e.put(e.poly([(10, H - 13), (38, H - 13), (42, H - 4), (6, H - 4)], False), ROCK, 0.54, soft=2, form=0.3, edge=1, cast=0.4)
-        e.put(e.poly([(14, 18), (22, 14), (22, 30), (14, 27)], False), IRON, 0.5, soft=1.4, form=0.4, edge=1, cast=0.4); e.put(e.poly([(21, 14), (42, 5), (46, 22), (42, 39), (21, 30)]), STEEL, 0.58, soft=3, form=0.4, edge=1, cast=0.5); e.put(e.ell(42, 22, 5, 16), IRON, 0.26, soft=2, form=-0.3, edge=0.9, cast=0); e.put(e.ell(42.6, 22, 2, 5), GOLD, 0.5, soft=1, form=0.4, edge=0.6, cast=0.2)
+        e.put(e.poly([(14, 18), (22, 14), (22, 30), (14, 27)], False), IRON, 0.5, soft=1.4, form=0.4, edge=1, cast=0.4); h = e.poly([(21, 14), (42, 5), (46, 22), (42, 39), (21, 30)]); e.put(h, STEEL, 0.52, soft=0.8, form=0.1, tex=(e.round_(np.clip((Y - 22) / (8 + (X - 21) * .42), -1, 1), 0.40) - 0.14 * ((X - 21) % 6 < .9) + 0.05 * e.at(FINE, X, Y, 3)).astype(np.float32), edge=1, cast=0.5); e.wash(e.blot(h, 0.18, 4, 3), '#7a3c22', 0.6, 0.4, h); e.put(e.ell(42, 22, 5, 16), IRON, 0.26, soft=2, form=-0.3, edge=0.9, cast=0); e.put(e.ell(42.6, 22, 2, 5), GOLD, 0.5, soft=1, form=0.4, edge=0.6, cast=0.2)
     return e
 
 
