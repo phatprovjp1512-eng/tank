@@ -146,7 +146,7 @@ def mantre(view, act, k):
     """Cô Mận at nineteen: hair down, the right arm bandaged to the elbow, somebody else's raincoat."""
     p = _khach(view, act, k, 'dai', look('dentoc', iris='#6a5030', a='kim', b='trang', c='navy', d='ung', e='man'), 15, None, chan=11, rong=5.4)
     if view == 'truoc' and act in ('dung', 'di', 'lam', 'ngoi'):
-        p.arm(-1, (-1.0, 5.6), m='b', bend=1.8)
+        p.arm(-1, (-1.0, 5.6), m='b')
         p.dots([(p.c - 3 + i, p.n + 6 + (i % 2)) for i in range(4)], ('b', 1))
     return p
 

@@ -1,6 +1,6 @@
 """One picture of one person: legs, clothes, arms, head, in this order; then the outline. See dang.py, dau.py."""
 import math
-from dang import AX, H, W, Sheet, limb, mix, rgb, shift, stamp
+from dang import AX, H, W, Sheet, limb, mix, rgb, shift, sleeve, stamp
 from dau import HAIR
 
 STEP = 8                                              # pictures in one round of the walk
@@ -34,11 +34,11 @@ class Person:
         self.g = 57 - self.up                                             # the lowest row of the feet
         self.h = 57 - self.leg + 1 + self.dy                              # the hip
         self.n = self.h - self.tall                                       # the neck
-        self.lean, self.late, self.note = spec.get('cui', 0) + (2 if act == 'cui' else 0), None, None
+        self.lean, self.late, self.note, self.joints = spec.get('cui', 0) + (2 if act == 'cui' else 0), None, None, []
 
     # ---- pieces -----------------------------------------------------------------------------------------
-    def lay(self, cells, seam=True):
-        self.s.lay(cells, seam)
+    def lay(self, cells, seam=True, free=()):
+        self.s.lay(cells, seam, free)
 
     def put(self, rows, x, y, flip=False, seam=False):
         self.s.lay(stamp(rows, round(x), round(y), flip), seam)
@@ -183,66 +183,111 @@ class Person:
             self.lay({(x0 + i, 55 + j): (shoe, 0 if j == 2 else 2) for i in range(5) for j in range(3) if not (j == 0 and i in (0, 4))}, True)
 
     # ---- arms --------------------------------------------------------------------------------------------
-    def arm(self, side, to=None, m='a', short=False, bend=1.4, w=4, glove=None, hold=None, dark=None, up=1, hand=True):
-        """side -1 left of the picture, 1 right; to = the hand, from the middle of the neck."""
-        c, n = self.c, self.n
-        s, given = 0, to is not None
-        if self.act == 'di':                                              # it swings against the leg on its side; forward is positive
-            s = side * math.cos(2 * math.pi * self.k / STEP)
-            if self.view == 'sau':
-                s = -s
+    # An arm is three joints: shoulder, elbow, wrist, and a hand that goes on where the wrist points. It starts inside the top of the chest,
+    # hangs as one straight column beside it, as wide at the cuff as at the shoulder, and the hand is right under the cuff. The elbow never
+    # goes in towards the chest: it hangs, or points out and down; from the side, back and down. Nobody's arm grows.
+    def shoulder(self, side, w):
+        """Where the arm starts, its middle, and half of its length. Two points of the sleeve (three of a big one) stand out beside the chest."""
         if self.view == 'ben':
-            sx, sy = c - 0.5, n + 3
-            if to is None:
-                to = (4.8, self.tall - 1.4) if self.act in ('ngoi', 'ngu') else (7.4 - 1.4 * (side > 0), self.tall - 0.8) if self.act == 'cui' else (0.4, self.tall + 0.6)
-                bend = -1.5 if self.act in ('ngoi', 'ngu') else -0.8 if self.act == 'cui' else 1.2
+            x = self.c + (1 if side > 0 else 0) + (0.5 if w % 2 else 0)
         else:
-            sx, sy = c + side * (self.wide + 0.2), n + 3
-            if to is None:
-                to = (side * (self.wide + 1.8 - max(0, s) * 1.7), self.tall + 0.4 - (1.8 * s if s > 0 else -s * 0.9))
-        hx, hy = c + to[0], n + to[1]
-        mx, my = (sx + hx) / 2, (sy + hy) / 2
+            x = self.c + side * (math.floor(self.c + self.wide) + (3 if w > 4 else 2) - (w - 1) / 2 - self.c)
+        return x, self.n + 2.6, (self.tall - 1.6) / 2
+
+    def elbow(self, s, h, half, side):
+        """The joint between a shoulder and a hand."""
+        ben = self.view == 'ben'
+        (sx, sy), (hx, hy) = s, h
+        if abs(hx - sx) < 0.3 and hy > sy + 1.5:                                            # straight down
+            return sx, (sy + hy) / 2
+        out = -1 if ben else side
+        hang = (sx + out * (0.3 if ben else 0.8 if self.act not in ('ngoi', 'ngu') or hy < sy + half else 0), sy + half)   # seated: no wings under long hair
+        if hy > sy + 1.5 and math.hypot(hx - hang[0], hy - hang[1]) <= half * 1.2:          # the upper arm hangs, the forearm comes forward
+            return hang
+        if hy <= sy + 1.5 and abs(hx - sx) < 4.5:                                           # folded: the elbow down in front, the forearm up
+            return sx + (1.6 if ben else -side * 0.4), sy + 3.4
         dx, dy = hx - sx, hy - sy
         d = math.hypot(dx, dy) or 1
-        out = -side if self.view != 'ben' else 1
-        ex, ey = mx + out * bend * dy / d * up, my - out * bend * dx / d * up
-        if self.view == 'ben' and self.act == 'di' and not given:         # from the side: one length all the way round, the elbow gives more in front than behind
-            half, a = (self.tall - 2.2) / 2, math.radians(27 * s - 4)
-            b = a + math.radians(14 + 20 * (s + 1) / 2)
-            ex, ey = sx + half * math.sin(a), sy + half * math.cos(a)
-            hx, hy = ex + half * math.sin(b), ey + half * math.cos(b)
-        if side == (-1 if self.view == 'ben' else 1):
+        give = min(2.2, math.sqrt(max(0.0, half * half - d * d / 4)))
+        nx, ny = -dy / d, dx / d
+        if nx * out + ny * 0.9 < 0:
+            nx, ny = -nx, -ny
+        return sx + dx / 2 + nx * give, sy + dy / 2 + ny * give
+
+    def palm(self, x, y, skin, n, side, seam=True):
+        """A hand, three points by three, the corner away from the thumb gone."""
+        x, y = math.floor(x + 0.5), math.floor(y + 0.5)
+        gone = 2 if side > 0 or self.view == 'ben' else 0
+        rows = ((3, 3, 2), (3, 2, 2), (2, 2, 1))
+        self.lay({(x - 1 + i, y - 1 + j): (skin, max(0, rows[j][i] + n)) for j in range(3) for i in range(3) if not (j == 2 and i == gone)}, seam)
+        return x, y + 0.5
+
+    def arm(self, side, to=None, m='a', short=False, w=4, glove=None, dark=None, hand=True):
+        """side -1 left of the picture, 1 right; to = the hand, from the middle of the neck; without it the arm hangs or swings."""
+        c, n, ben = self.c, self.n, self.view == 'ben'
+        w = max(w, 4) if short else w                                     # a short sleeve is a little wider than the arm that comes out of it
+        sx, sy, half = self.shoulder(side, w)
+        far = ben and side > 0
+        base, tone = (1 if far else 2 if dark is None else dark), (-1 if far else 0)
+        seat = self.act in ('ngoi', 'ngu')
+        if to is None and ben and (seat or self.act == 'cui'):
+            to = (4.6, self.tall - 1.0) if seat else (7.4 - 1.4 * far, self.tall - 0.6)
+        if to is not None:
+            hx, hy = c + to[0], n + to[1]
+            d = math.hypot(hx - sx, hy - sy)
+            most = 2 * half * 1.12
+            if d > most:                                                  # out of reach: the hand stops where the arm ends
+                hx, hy = sx + (hx - sx) * most / d, sy + (hy - sy) * most / d
+            ex, ey = self.elbow((sx, sy), (hx, hy), half, side)
+        else:
+            s = 0
+            if self.act == 'di':                                          # it swings against the leg on its side; forward is positive
+                s = side * math.cos(2 * math.pi * self.k / STEP)
+                if self.view == 'sau':
+                    s = -s
+            if ben:                                                       # the elbow gives more in front than behind
+                a = math.radians(26 * s - 3) if self.act == 'di' else 0
+                b = a + math.radians(12 + 20 * (s + 1) / 2) if self.act == 'di' else 0
+                ex, ey = sx + half * math.sin(a), sy + half * math.cos(a)
+                hx, hy = ex + half * math.sin(b), ey + half * math.cos(b)
+                hx += 0 if self.act == 'di' else 0.5
+            else:                                                         # towards us or away from us it only gets shorter
+                fore = s > 0.3
+                ex, ey = sx, sy + half
+                hx, hy = sx - side * (1 if fore else 0), sy + 2 * half - (round(1.6 * s) if fore else 1 if s < -0.3 else 0)
+                tone = -1 if s < -0.3 else tone
+            if not ben and w % 2 == 0:
+                hx -= side * 0.5                                          # the thumb's side of the cuff
+        if side == (-1 if ben else 1):
             self.note = self.note or (sx, sy, m, short, w, glove)
             if Person.ONE and self.act not in ('vui', 'so', 'lam'):
                 return hx, hy + 0.5
-        base = 2 if dark is None else dark
-        far = self.view == 'ben' and side > 0
-        if far:
-            base = 1
+        self.joints.append((side, (sx, sy), (ex, ey), (hx, hy), half))   # check_people.py measures them
+        d = math.hypot(hx - ex, hy - ey) or 1
+        tip = (hx - (hx - ex) / d * 2.4, hy - (hy - ey) / d * 2.4)        # the wrist
+        if to is None and not ben:
+            tip = (sx - side * (1 if s > 0.3 else 0), hy - 2.4)
+        free = (round(n) + 1, round(n) + 2) if not ben else (round(n) + 1,)        # the shoulder grows out of the chest: no seam there
         skin = glove or 'skin'
-        cut = (sx + (ex - sx) * 0.9, sy + (ey - sy) * 0.9)
         if short:
-            self.lay(limb([(ex, ey), (hx, hy)], w - 1, 'skin', base), True)
-            self.lay(limb([(sx, sy), cut], w, m, base), True)
+            u = 0.92 if to is not None or ben else 0.98
+            self.lay(sleeve([(ex, ey), (hx, hy)] if to is not None or ben else [(hx, ey), (hx, hy)], 3, 'skin', base), True)
+            self.lay(sleeve([(sx, sy), (sx + (ex - sx) * u, sy + (ey - sy) * u - 0.6)], w, m, base), True, free)
         else:
-            self.lay(limb([(sx, sy), (ex, ey), (hx, hy)], w, m, base), True)
+            self.lay(sleeve([(sx, sy), (ex, ey), tip], w, m, base), True, free)
         if not hand:                                                      # in front of them: not to be seen from behind
             return hx, hy + 0.5
-        hand = {}
-        for i, j, q in ((0, -1, 3), (1, -1, 2), (-1, 0, 3), (0, 0, 3), (1, 0, 2), (0, 1, 2), (1, 1, 1), (-1, 1, 2)):
-            hand[math.floor(hx + i + 0.5), math.floor(hy + j + 1.0)] = (skin, max(0, q - (1 if far else 0)))
-        self.lay(hand, True)
-        return hx, hy + 0.5
+        return self.palm(hx, hy, skin, tone, side, not (short or m == 'skin') or bool(glove))
 
-    def arms(self, **kw):
+    def arms(self, sides=(-1, 1), **kw):
         if self.act in ('vui', 'so') and self.view != 'ben':              # they lie over the head: head() puts them there
-            self.late = kw
+            self.late = sides, kw
             return []
-        if self.act in ('ngoi', 'ngu') and self.view == 'sau':
-            return [self.arm(q, (q * (self.wide + 0.7), self.tall - 2.6), bend=0.8, hand=False, **kw) for q in (-1, 1)]
+        if self.act in ('ngoi', 'ngu') and self.view == 'sau':            # the forearms lie on the lap, in front of them
+            return [self.arm(q, (self.shoulder(q, 4)[0] - self.c, self.tall - 0.4), hand=False, **kw) for q in sides]
         if self.act in ('ngoi', 'ngu') and self.view != 'ben':
-            return [self.arm(q, (q * 3.4, self.tall - 1.0), bend=1.8, **kw) for q in (-1, 1)]
-        return [self.arm(q, **kw) for q in (-1, 1)]
+            return [self.arm(q, (self.shoulder(q, kw.get('w', 4))[0] - self.c - q * 2, self.tall - 0.6), **kw) for q in sides]   # one hand on each thigh
+        return [self.arm(q, **kw) for q in sides]
 
     # ---- the head ---------------------------------------------------------------------------------------
     def spot(self):
@@ -276,15 +321,14 @@ class Person:
 
     def raise_arms(self):
         """After the hat: arms thrown up, or both hands on the cheeks."""
-        kw = self.late
-        if kw is None:
+        if self.late is None:
             return
-        u = 0 if self.k else 1
-        for q in (-1, 1):
+        (sides, kw), u = self.late, 0 if self.k else 1
+        for q in sides:
             if self.act == 'vui':
-                self.arm(q, (q * (self.wide + 6.4), -6.0 + u), bend=-1.2, **kw)
+                self.arm(q, (q * (self.wide + 5.6), -5.4 + u), **kw)
             else:
-                self.arm(q, (q * (self.wide + 0.6), -3.0), bend=-3.6, **kw)
+                self.arm(q, (q * (self.wide + 0.2), -2.6), **kw)
 
     def eye(self, x, y, how, right):
         if not how:

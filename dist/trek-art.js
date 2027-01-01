@@ -71,19 +71,43 @@ const handsOf = f => { const info = SpriteSheets.manifest?.characters?.chuyen?.n
 // Where a hand that wants to be at (X, Y) really gets to: nobody's arm grows. Feet at (0, 0), x to the side they look to.
 function handAt(f, X, Y) {
   const d = handsOf(f)?.tay[f.kind]; if (!d) return {x: Math.round(X), y: Math.round(Y)};
-  const [sx, sy] = d[f.view || 'ben'] || d.ben, far = Math.hypot(X - sx, Y - sy), most = d.dai + .6, k = far > most ? most / far : 1; return {x: Math.round(sx + (X - sx) * k), y: Math.round(sy + (Y - sy) * k)};
+  const [sx, sy] = d[f.view || 'ben'] || d.ben, far = Math.hypot(X - sx, Y - sy), most = d.dai * 1.12, k = far > most ? most / far : 1; return {x: Math.round(sx + (X - sx) * k), y: Math.round(sy + (Y - sy) * k)};
 }
+// The joint between shoulder and hand, by the same rule as in assets/art-src/dang/nguoi.py (elbow): an arm that reaches down hangs from the shoulder and only the
+// forearm comes forward; a hand held up close to them folds the arm, elbow down; anything further bends outwards and down. Never in towards the chest.
+function elbowOf(sx, sy, hx, hy, half, ben) {
+  if (Math.abs(hx - sx) < .3 && hy > sy + 1.5) return [sx, (sy + hy) / 2];
+  const out = ben ? -1 : 1, ax = sx + out * (ben ? .3 : .8), ay = sy + half, dx = hx - sx, dy = hy - sy, L = Math.hypot(dx, dy) || 1;
+  if (hy > sy + 1.5 && Math.hypot(hx - ax, hy - ay) <= half * 1.2) return [ax, ay];
+  if (hy <= sy + 1.5 && Math.abs(dx) < 4.5) return [sx + (ben ? 1.6 : -.4), sy + 3.4];
+  const give = Math.min(2.2, Math.sqrt(Math.max(0, half * half - L * L / 4))); let nx = -dy / L, ny = dx / L; if (nx * out + ny * .9 < 0) { nx = -nx; ny = -ny; }
+  return [sx + dx / 2 + nx * give, sy + dy / 2 + ny * give];
+}
+const PALM = [[-1, -1, 3], [0, -1, 3], [1, -1, 2], [-1, 0, 3], [0, 0, 2], [1, 0, 2], [-1, 1, 2], [0, 1, 2]];
+// A hand by itself, where the arm is behind something or is not to be seen: round what it holds (tones: rim, dark, middle, light; w: -1 the other hand).
+const palmAt = (b, x, y, tones, w = 1) => { for (const [i, j] of PALM) { b(tones[0], x + i * w - 1, y + j, 3, 1); b(tones[0], x + i * w, y + j - 1, 1, 3); } for (const [i, j, k] of PALM) b(tones[k], x + i * w, y + j, 1, 1); };
 function armOf(c, f, h) {
   const d = handsOf(f)?.tay[f.kind]; if (!d) return; const view = f.view || 'ben';
   const el = once(`tay ${f.kind} ${view} ${h.x} ${h.y}`, () => canvas(48, 60, q => {
-    const cells = new Map(), [sx, sy] = d[view] || d.ben, half = d.dai / 2, dx = h.x - sx, dy = h.y - sy, far = Math.min(Math.hypot(dx, dy) || 1, d.dai - .05), out = Math.sqrt(Math.max(0, half * half - far * far / 4)), L = Math.hypot(dx, dy) || 1;
-    // Of the two places the elbow can be at, the lower one; straight down, the one behind.
-    let [nx, ny] = [-dy / L, dx / L]; if (ny < -.05 || Math.abs(ny) <= .05 && (view === 'ben' ? nx > 0 : nx < 0)) { nx = -nx; ny = -ny; } const ex = sx + dx / 2 + nx * out, ey = sy + dy / 2 + ny * out;
-    const limb = (x0, y0, x1, y1, w, tone) => { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2)), flat = Math.abs(x1 - x0) > Math.abs(y1 - y0), r = (w - 1) / 2; for (let k = 0; k <= n; k++) for (let j = 0; j < w; j++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n, o = j - r, t = j === 0 ? 3 : j === w - 1 && w > 2 ? 1 : 2; cells.set(flat ? Math.floor(x + .5) + ',' + Math.floor(y + o + .5) : Math.floor(x + o + .5) + ',' + Math.floor(y + .5), tone[t]); } };
-    if (d.ngan) { limb(ex, ey, h.x, h.y, d.w - 1, d.da); limb(sx, sy, sx + (ex - sx) * .9, sy + (ey - sy) * .9, d.w + 1, d.ao); } else { limb(sx, sy, ex, ey, d.w, d.ao); limb(ex, ey, h.x, h.y, d.w, d.ao); }
-    for (const [i, j, k] of [[0, -1, 3], [1, -1, 2], [-1, 0, 3], [0, 0, 3], [1, 0, 2], [0, 1, 2], [1, 1, 1], [-1, 1, 2]]) cells.set((h.x + i) + ',' + (h.y + j), d.da[k]);
+    const cells = new Map(), [sx, sy] = d[view] || d.ben, ben = view === 'ben', [ex, ey] = elbowOf(sx, sy, h.x, h.y, d.dai / 2, ben), L = Math.hypot(h.x - ex, h.y - ey) || 1;
+    // Everything nearer than half its width to the line through the joints: one width all the way, round at the joints, lit from the upper left.
+    const sleeve = (pts, wide, tone) => {
+      const r = wide / 2 - .2, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), mine = [];
+      for (let y = Math.floor(Math.min(...ys) - r); y <= Math.ceil(Math.max(...ys) + r); y++) for (let x = Math.floor(Math.min(...xs) - r); x <= Math.ceil(Math.max(...xs) + r); x++) {
+        let best = null; for (let k = 1; k < pts.length; k++) { const [x0, y0] = pts[k - 1], dx = pts[k][0] - x0, dy = pts[k][1] - y0, u = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1), nx = x - x0 - dx * u, ny = y - y0 - dy * u, far = Math.hypot(nx, ny); if (!best || far < best[0]) best = [far, nx, ny]; }
+        if (best[0] > r + 1e-6) continue; const v = -(.75 * best[1] + .66 * best[2]) / r; mine.push([x + ',' + y, tone[v > .5 ? 3 : v < -.5 ? 1 : 2]]);
+      }
+      for (const [key, v] of mine) cells.set(key, v);
+    };
+    if (d.ngan) { sleeve([[ex, ey], [h.x, h.y]], 3, d.da); sleeve([[sx, sy], [sx + (ex - sx) * .92, sy + (ey - sy) * .92 - .6]], d.w, d.ao); }
+    else sleeve([[sx, sy], [ex, ey], [h.x - (h.x - ex) / L * 2.4, h.y - (h.y - ey) / L * 2.4]], d.w, d.ao);
+    // The hand, three by three with one corner gone; where it comes out of a cuff there is a dark line.
+    const palm = PALM.map(([i, j, k]) => [h.x + i, h.y + j, d.da[k]]), held = new Set(palm.map(([x, y]) => x + ',' + y));
+    if (!d.ngan) for (const [x, y] of palm) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = (x + i) + ',' + (y + j); if (cells.has(key) && !held.has(key)) cells.set(key, d.ao[0]); }
+    for (const [x, y, v] of palm) cells.set(x + ',' + y, v);
     const at = key => key.split(',').map(Number), dot = (x, y, tone) => { q.fillStyle = tone; q.fillRect(x + 20, y + 52, 1, 1); };
-    for (const key of cells.keys()) { const [x, y] = at(key); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!cells.has((x + i) + ',' + (y + j)) && !(Math.hypot(x + i - sx, y + j - sy) < 2)) dot(x + i, y + j, d.ao[0]); }
+    // The rim; none where the shoulder grows out of the chest.
+    for (const key of cells.keys()) { const [x, y] = at(key); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + i, Y = y + j; if (!cells.has(X + ',' + Y) && !(Y > sy - 2.4 && Y < sy - .1 && X < sx + (ben ? 3 : 0))) dot(X, Y, d.ao[0]); } }
     for (const [key, tone] of cells) dot(...at(key), tone);
   }));
   c.drawImage(el, -20, -52);
@@ -121,23 +145,23 @@ function person(c, f, t) {
   if (!info || row < 0 || !SpriteSheets.ready(info.file)) return 0;
   const img = f.shade ? shadeOf(info.file) : SpriteSheets.images[info.file], [ax, ay] = info.anchor;
   c.save(); if (Math.cos(f.a || 0) < -.05) c.scale(-1, 1); c.scale(scale, scale);
-  if (f.diu && f.kind === 'hien' && act !== 'nam') c.rotate(-.1 * (Math.cos(f.a || 0) < -.05 ? -1 : 1));      // she leans on him
   if (f.giu) for (const k of f.giu.split(' ')) TrekArt.HELD[k]?.sau?.(c, f, t);                                   // what stands on the far side of them
   if (f.don && act === 'ngoi') globalThis.ExploreArt?.kit.stool(boxAt(c, 0, 0), f.don);                                            // on a stool, this high
-  const whole = () => c.drawImage(img, col * info.cellW, row * info.cellH, info.cellW, info.cellH, -ax, -ay, info.cellW, info.cellH);
-  whole(); if (act === 'cui') c.translate(1, 6);   // down on one knee, and what they hold with them
+  // She leans on him: head two points over, chest one. Slices, not a turned picture: turned pixels make a crooked figure.
+  const X = col * info.cellW, Y = row * info.cellH, W = info.cellW, lean = f.diu && f.kind === 'hien' ? (Math.cos(f.a || 0) < -.05 ? 1 : -1) : 0;
+  for (const [from, to, dx] of lean ? [[0, ay - 23, 2], [ay - 23, ay - 14, 1], [ay - 14, info.cellH, 0]] : [[0, info.cellH, 0]]) c.drawImage(img, X, Y + from, W, to - from, -ax + dx * lean, from - ay, W, to - from);
+   if (act === 'cui') c.translate(1, 6);   // down on one knee, and what they hold with them
   c.translate(0, dip); if (f.kind === 'vinh' || f.kind === 'hien' || f.kind === 'chutu') withHands(c, f, act, t);
   if (f.giu) carried(c, f, act, t);   // what they carry, wear or push (childhood-art.js)
   c.restore(); return foot;
 }
-// What the people of the opening do with one hand while the rest of them sits or stands. [sleeve, its shade, skin, its shade]
-const ARMS = {vinh: ['#f0b030', '#b87820', '#e0a068', '#a8683c'], hien: ['#e8708c', '#a8405c', '#f8c8a0', '#c88c6c'], chutu: ['#c89058', '#8c5c34', '#d89058', '#a0623a']};
-const gesture = (f, act) => ARMS[f.kind] && (f.da || act === 'vay' || act === 'moi');
+// What these three of the opening do with one hand while the rest of them sits or stands.
+const gesture = (f, act) => /^(vinh|hien|chutu)$/.test(f.kind) && (f.da || act === 'vay' || act === 'moi');
 function withHands(c, f, act, t) {
-  const b = boxAt(c, 0, 0), [, , skin, low] = ARMS[f.kind], front = f.view === 'truoc';
+  const b = boxAt(c, 0, 0), d = handsOf(f)?.tay[f.kind], front = f.view === 'truoc';
   if (f.da) { const up = f.da === 1, h = handAt(f, up ? 3 : 9, up ? -30 : -14), x = h.x - +!up, y = h.y - (up ? 5 : 4); b(INK, x - 5, y - 4, 12, 10); b('#8c97aa', x - 4, y - 3, 10, 7); b('#c4ccd8', x - 3, y - 3, 6, 2); b('#5c667b', x - 4, y + 2, 10, 2); b('#8c97aa', x - 1, y - 5, 5, 2); armOf(c, f, h); }   // a stone, raised; then let down
-  if (f.banh) { const y = -19, k = Math.round(Math.sin(t * 4) * 2); b(INK, -10, y - 2, 21, 10); b('#e8d8b0', -9, y - 1, 15, 8); b('#fff4d4', -9, y - 1, 15, 2); b('#c0a878', -9, y + 5, 15, 2); b('#c0a878', -3, y, 1, 7); b('#c0a878', 2, y + 1, 1, 6); b('#d8893c', 6, y, 4, 6); b('#f4b868', 6, y, 4, 2); b(INK, -12, y + 3, 6, 6); b(skin, -11, y + 4, 4, 3); b(low, -11, y + 7, 4, 1); b(INK, 3 + k, y + 2, 6, 6); b(skin, 4 + k, y + 3, 4, 3); b(low, 4 + k, y + 6, 4, 1); }   // bread in its paper, squeezed flat on one side; he smooths the paper
-  if (f.diu && f.kind === 'hien' && act !== 'nam') { const [, , s2, l2] = ARMS.vinh, w = Math.cos(f.a || 0) < -.05 ? -1 : 1; b(INK, 5 * w - 2, -25, 6, 6); b(s2, 5 * w - 1, -24, 4, 3); b(l2, 5 * w - 1, -21, 4, 1); }                                   // his hand, on the shoulder that is away from him
+  if (f.banh) { const y = -19, k = Math.round(Math.sin(t * 4) * 2); b(INK, -10, y - 2, 21, 10); b('#e8d8b0', -9, y - 1, 15, 8); b('#fff4d4', -9, y - 1, 15, 2); b('#c0a878', -9, y + 5, 15, 2); b('#c0a878', -3, y, 1, 7); b('#c0a878', 2, y + 1, 1, 6); b('#d8893c', 6, y, 4, 6); b('#f4b868', 6, y, 4, 2); if (d) { palmAt(b, -8, y + 7, d.da, -1); palmAt(b, 5 + k, y + 6, d.da); } }   // bread in its paper, squeezed flat on one side; he smooths the paper
+  if (f.diu && f.kind === 'hien' && act !== 'nam') { const his = handsOf({kind: 'vinh'})?.tay.vinh; if (his && d) { const [x, y] = d[f.view] || d.ben, el = once('tay diu', () => canvas(5, 5, q => palmAt(boxAt(q, 2, 2), 0, 0, his.da))); c.drawImage(el, Math.round(x) - 3, Math.round(y) - 2); } }   // his hand, on the shoulder that is away from him
   if (act === 'vay') armOf(c, f, handAt(f, (front ? 9 : 4) + Math.round(Math.sin(t * 9) * 2), -30));
   if (act === 'moi') armOf(c, f, handAt(f, front ? 14 : 9, -18));
 }

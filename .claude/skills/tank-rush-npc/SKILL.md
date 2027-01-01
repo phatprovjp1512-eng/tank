@@ -1,12 +1,12 @@
 ---
 name: tank-rush-npc
-description: Cầu nối cho việc vẽ người nhỏ của Tank Rush - người trong Hội, khách đi máy bay, dân làng, người trong truyện - bằng bộ khuôn chữ assets/art-src/dang. Nói rõ vì sao bản trước xấu, ba góc nhìn, khuôn đầu, sáu bước đi, tay chân, quần áo, tóc và mũ làm nên hình bóng, người ngồi, người ngủ trong ghế, người cao quá khổ như Người Soát Vé, lệnh dựng, công cụ soi và cách thêm một người. Dùng khi vẽ hay sửa một nhân vật phụ, khi ai đó bị chê xấu, giống nhau, đi trượt, lưng giống mặt, hoặc khi thêm khách, dân làng, người kể chuyện.
+description: Cầu nối cho việc vẽ người nhỏ của Tank Rush - người trong Hội, khách đi máy bay, dân làng, người trong truyện - bằng bộ khuôn chữ assets/art-src/dang. Nói rõ vì sao bản trước xấu, ba góc nhìn, khuôn đầu, tám bước đi, luật vẽ cánh tay cho thẳng, chân, quần áo, tóc và mũ làm nên hình bóng, người ngồi, người ngủ trong ghế, người cao quá khổ như Người Soát Vé, lệnh dựng, công cụ soi và cách thêm một người. Dùng khi vẽ hay sửa một nhân vật phụ, khi ai đó bị chê xấu, giống nhau, đi trượt, lưng giống mặt, tay cong vẹo, hoặc khi thêm khách, dân làng, người kể chuyện.
 license: MIT
 ---
 
 # Người nhỏ của Tank Rush
 
-Đọc trước khi vẽ bất cứ ai không phải tướng và không phải trùm. Tướng: `tank-rush-character-art`. Trùm: `tank-rush-sculpt`. Lý thuyết hướng nhìn và bước đi: `directional-sprites`. Tỉ lệ chibi: `tank-rush-chibi`. Chất liệu: `tank-rush-material`.
+Đọc trước khi vẽ bất cứ ai không phải tướng và không phải trùm. Tướng: `tank-rush-character-art`. Trùm: `tank-rush-sculpt`. Lý thuyết hướng nhìn và bước đi: `directional-sprites`. Tỉ lệ chibi: `tank-rush-chibi`. Chất liệu: `tank-rush-material`. Tay, khuỷu, khớp: mục 5b ở dưới, rồi `2d-character-rig-animation` (hướng gập, tầm với, tên các lỗi khớp), `paper-doll` (vai, khuỷu, cổ tay cho người 64 điểm; người khớp với ghế, bàn), `svg-character-design` (bảng tỉ lệ, tay dài tới đâu).
 
 ## 1. Vì sao bản trước bị chê xấu
 
@@ -24,7 +24,7 @@ Bản trước dựng người bằng hình học: đầu là một hình tròn,
 | `dang.py` | Khuôn chữ thành điểm ảnh (`stamp`), dải năm sắc quanh một màu (`ramp`), ống tay ống chân (`limb`), lớp chồng lớp có đường tối ở chỗ chạm (`Sheet.lay`), viền ngoài |
 | `dau.py` | Năm kiểu đầu × ba mặt: `bob` tóc ngang vai, `dai` tóc dài, `ngan` tóc ngắn, `bui` búi tóc già, `bun` búi có trâm. Mỗi mặt 24 cột × 18 hàng chữ |
 | `nguoi.py` | `Person`: chân, thân, tay, đầu; bước đi tám khung (`gait`); ngồi, reo, sợ, quỳ một gối (`cui`) |
-| `vai.py` | Hai mươi hai người. Mỗi người một hàm `(view, act, k)` |
+| `vai.py`, `suong.py`, `nha.py` | Sáu mươi người: các chuyến đi, chuyến xe và khách sạn, nhà ở quê. Mỗi người một hàm `(view, act, k)` |
 | `ghe.py` | Khách ngủ trong ghế máy bay, đắp chăn |
 | `soatve.py` | Người Soát Vé: cao 100 điểm, bộ tư thế riêng |
 | `build.py`, `xem.py` | Dựng bảng hình; xem thử không ghi gì |
@@ -39,7 +39,7 @@ Bảng chữ: `12345` tóc, `kdsS` da, `qwert` vải chính, `yuiop` vải hai, 
 - **Mắt** ba điểm mỗi bên, thấp hơn nửa đầu, cách nhau 5–6 điểm, một đốm sáng ở **góc trên trái** của cả hai mắt. Không có mũi khi nhìn thẳng; mặt bên thì mũi phải phá viền.
 - **Màu** đổi theo sáng tối: bóng ngả tím, sáng ngả vàng rơm (`ramp` tự làm). Đừng tự pha đen.
 - **Áo** có một nếp chính lệch giữa, không đối xứng. Gấu áo tối hơn một sắc. Váy, áo dài đung đưa theo bước (`swing`).
-- **Tay**: nắm tay tròn 3 × 3, không vẽ ngón. Vai thấp hơn cổ hai hàng. Đưa tay lên thì vẽ **sau** đầu (`raise_arms`), nếu không bàn tay chìm vào tóc.
+- **Tay**: nắm tay 3 × 3 khuyết một góc, không vẽ ngón; cách dựng cánh tay ở mục 5b. Đưa tay lên thì vẽ **sau** đầu (`raise_arms`), nếu không bàn tay chìm vào tóc.
 - **Lớp chồng**: tay xa, chân, thân, tay gần, đầu, râu, mặt nạ, mũ. Chỗ hai lớp chạm nhau tự tối đi một sắc; tắt bằng `seam=False` khi hai mảng là một chất liệu.
 - **Đồ trên người kể việc của người đó.** Cô Mận cầm tờ giấy, phi công cũ còn một cánh khăn, Sáo đeo máy phát sau lưng. Không có món nào "cho đẹp".
 
@@ -59,11 +59,35 @@ Một nhóm người mặc giống nhau (khách nghỉ mát, dân làng, lính g
 
 `gait(u)` trong `nguoi.py` cho biết ở chỗ nào của vòng bước thì bàn chân ở đâu, nhấc bao nhiêu; hai chân lệch nhau đúng nửa vòng, tay ngược chân, người nhún theo chân trụ. Mọi hướng dùng chung một bảng đó, nên đi ngang hay đi tới cũng cùng một nhịp. Bản sáu khung trước đây bị chủ dự án chê "đi bị méo": các khung liền nhau lệch nhau quá nhiều, tay nhảy chỗ.
 
-**Tay phải có vai, khuỷu, cổ tay.** Đồ cầm trên tay không được kèm một thanh tay thẳng đè lên tay có sẵn. Người cầm đồ dùng bảng `chuyen-nguoi-tay.png` (cùng người, thiếu cánh tay gần), rồi `armOf` trong `trek-art.js` vẽ tay gập ở khuỷu tới đúng chỗ cầm (`grip` của món đồ). Nam và Út có bộ xương riêng: `assets/art-src/chuyen-di/xuong.py` (vai, khuỷu, cổ tay, hông, gối, cổ chân; tám hướng; mỗi tư thế một hàng).
-
 **Cúi xuống làm việc dưới đất là quỳ một gối** (`cui`), vẽ hẳn trong bảng hình. Đừng xoay nghiêng cả hình người: trông như nằm.
 
 Trong game, bước đi chạy theo **quãng đường**, không theo đồng hồ: người đi chậm thì chân chậm. Đổi tốc độ một người (`t.walk`, `folk.speed`) không phải vẽ lại gì. Người mờ dần thì dùng `t.gone(f, slow)`, đừng cho biến mất giữa khung hình.
+
+## 5b. Cánh tay
+
+Chủ dự án chê tay **ba lần**: "tay vẫn thật sự rất kì", "tay bị cong vẹo đi bị méo", "cánh tay của các nhân vật cứ cong vẹo vậy". Hai lần đầu chỉ sửa từng người, lần ba mới tìm ra gốc: hàm vẽ tay cho khuỷu **bóp vào sườn** rồi đẩy bàn tay ra ngoài, nên hai tay thành hình `)(`. Đo lại bảng hình cũ: 31 trong 60 người lệch. Sai ở một hàm chung thì sửa hàm chung, đừng vá từng người.
+
+Cấu tạo (`Person.shoulder`, `elbow`, `arm` trong `nguoi.py`):
+
+| Phần | Luật |
+| --- | --- |
+| Vai | Mép áo lòi ra hai điểm ngoài ngực (ba điểm với áo to, có đệm vai), thấp hơn cổ 2,6 hàng. Cùng một chỗ ở mọi động tác, kể cả đang giơ tay, đang sợ |
+| Dài | Buông thõng thì tới ngang gấu áo. Mọi động tác dài bằng nhau; với xa hơn 1,12 lần thì bàn tay **dừng lại**, không kéo dài tay ra |
+| Dày | Một bề dày từ vai tới cổ tay (`sleeve`), tròn ở khớp. Tay áo ngắn: ống áo rộng hơn cánh tay trong nó một điểm, tay trần dày 3 điểm, bằng bàn tay |
+| Khuỷu, tay buông | **Nằm giữa** đường vai – bàn tay. Nhìn từ trước hay từ sau, mép ngoài là một đường thẳng đứng |
+| Khuỷu, tay cầm đồ | Bắp tay thả xuống, chỉ cẳng tay đưa ra. Đồ kề mặt thì gập lại, khuỷu chúc xuống. Xa hơn thì khuỷu ra ngoài và xuống dưới. **Không bao giờ** vào phía ngực |
+| Ngồi | Nhìn thẳng: mỗi bàn tay đặt trên một đùi, bắp tay thả thẳng. Khuỷu chĩa ra dưới mái tóc dài trông như hai cái cánh |
+| Đi | Nhìn nghiêng: cả cánh tay đánh từ vai, khuỷu gập thêm khi ra trước. Nhìn thẳng: tay chỉ ngắn lại, dài ra một điểm, không đưa ngang |
+
+Dấu hiệu nhìn là biết sai: khoảng hở hình thoi giữa tay và sườn khi đứng yên; bàn tay rộng hơn cổ tay; tay mọc từ giữa ngực; khuỷu chĩa lên trên vai khi ngồi; tay che mất mắt.
+
+**Đồ cầm trên tay** do `dist/trek-art.js` vẽ lúc chơi, không nằm trong bảng hình: người cầm đồ lấy bảng `chuyen-nguoi-tay.png` (cùng người, thiếu cánh tay gần), `armOf` vẽ tay tới chỗ cầm (`grip` của món đồ). `elbowOf` ở đó **cùng một luật** với `elbow` trong `nguoi.py`: đổi một bên thì đổi bên kia. Cầm hai tay thì vẽ hai bàn tay (`palmAt`) ở hai đầu món đồ. Một tay đã cầm gậy, chìa khoá trong bảng hình: `p.arms(sides=(-1,))` vẽ tay kia, rồi `p.arm(1, chỗ cầm)`.
+
+**Nghiêng người thì dời từng lát** (đầu 2 điểm, ngực 1 điểm), đừng `rotate` hình điểm ảnh: viền gãy, mặt nhoè.
+
+Nam và Út lúc lớn có bộ xương riêng: `assets/art-src/chuyen-di/xuong.py` (vai, khuỷu, cổ tay, hông, gối, cổ chân; tám hướng; mỗi tư thế một hàng). Đồ cầm trên tay không được kèm một thanh tay thẳng đè lên tay có sẵn.
+
+`check_people.py` đo cả bảng hình lẫn khớp trong mã, ở cả 41 hình của mỗi người. Sửa tay xong thì nhìn thêm trong khung thoại (chân dung cắt ở khuỷu, lỗi hiện rõ nhất) và nhìn một đứa nhỏ từ sau lưng.
 
 ## 6. Người ngồi, người ngủ, người quá khổ
 
@@ -97,6 +121,6 @@ python3 -B .claude/skills/tank-rush-npc/scripts/check_people.py --shapes /tmp/bo
 
 ## 8. Công cụ soi nói gì
 
-`check_people.py` đo từng người: điểm nửa trong suốt, chạm mép ô, chân lệch đất, cao quá thấp quá, hai bước liền nhau giống nhau, đầu trượt ngang khi đi, không nhún, quá nhiều màu, quá nhiều điểm lẻ loi. Mốc màu và điểm lẻ lấy từ bộ hình tướng (53–60 màu, 18–188 điểm lẻ ở dáng đứng); người phụ phải **sạch hơn** tướng. Dòng cuối phải là `phải sửa 0`.
+`check_people.py` đo từng người: điểm nửa trong suốt, chạm mép ô, chân lệch đất, cao quá thấp quá, hai bước liền nhau giống nhau, đầu trượt ngang khi đi, không nhún, quá nhiều màu, quá nhiều điểm lẻ loi, mép tay không thẳng, khuỷu bóp vào người, tay dài quá. Mất khoảng 20 giây cho 60 người; thêm tên thì chỉ soi người đó. Mốc màu và điểm lẻ lấy từ bộ hình tướng (53–60 màu, 18–188 điểm lẻ ở dáng đứng); người phụ phải **sạch hơn** tướng. Dòng cuối phải là `phải sửa 0`.
 
 Công cụ không biết đẹp xấu. Sau khi nó im, vẫn phải tự nhìn và trả lời: che màu đi còn gọi được tên không, nhìn lưng có biết là ai không, đứng cạnh tướng có như cùng một game không.

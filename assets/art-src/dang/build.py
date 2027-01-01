@@ -53,7 +53,7 @@ def sleeve(who):
         rim = lambda t: tuple(round(a + (b - a) * 0.62) for a, b in zip(t, (30, 16, 30)))  # noqa: E731
         ao, da = p.o['paint'][m], p.o['paint'][glove or 'skin']
         out[name] = [round(sx - AX, 1), round(sy - AY, 1)]
-        out.update(ao=[hexa(rim(ao[0]))] + [hexa(c) for c in ao[1:4]], da=[hexa(rim(da[0]))] + [hexa(c) for c in da[1:4]], ngan=int(bool(short)), w=w, dai=round(p.tall - 2.2, 1))
+        out.update(ao=[hexa(rim(ao[0]))] + [hexa(c) for c in ao[1:4]], da=[hexa(rim(da[0]))] + [hexa(c) for c in da[1:4]], ngan=int(bool(short)), w=w, dai=round(p.tall - 1.6, 1))
     return out
 
 

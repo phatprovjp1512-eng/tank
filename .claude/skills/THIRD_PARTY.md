@@ -525,6 +525,16 @@ Hai kho được dò lệnh chèn ẩn bằng công cụ riêng: không có. Ch�
 | seraseraqqq/vfxsmith-skill (MIT, `50c9cedaf597`) | Hai skill vẽ cảnh cần máy tạo ảnh trả phí; skill hiệu ứng cùng gốc với `pixelfx` đã có |
 | danieljan-design/noxe-pixel-engine (MIT, `d619d856398b`) | Bộ dựng cảnh 3D ra pixel bằng WebGL, không có skill; game vẽ bằng Canvas 2D |
 
+## Đợt 01/01/2027: dựng người có khớp, tay chân
+
+| Thư mục | Nguồn | Giấy phép | Commit | Đã chép | Đã sửa |
+| --- | --- | --- | --- | --- | --- |
+| `paper-doll` | github.com/cayden970207/nb3-pixel-craft (`skills/nb3-pixel-paperdoll-craft`) | Chữ và mã: MIT. `kit/body`, `samples`: CC0 1.0 (`LICENSE`) | `567dc95` | `kit/`, `references/`, `scripts/fit.py`, `scripts/paper_doll.py`, hình mẫu | Bỏ phần gửi hình cho máy tạo ảnh trả phí (`toapis_nb3.py` và các bước của nó), bỏ bài thử, bỏ phim. `samples/in_a_game.gif` không nằm trong giấy phép tự do nên không lấy |
+| `svg-character-design` | github.com/masa55jp/hermes-skills (`creative/svg-character-design`) | MIT (`LICENSE`) | `b101812` | SKILL.md, sáu tài liệu, hai hình SVG mẫu | Viết lại phần đầu; bỏ công cụ xem hình, bài chấm điểm, ảnh so sánh |
+| `2d-character-rig-animation` | github.com/calesthio/generative-media-skills (`skills/production/creative-direction/2d-character-rig-animation`) | MIT (`LICENSE`) | `8c85352` | SKILL.md | Viết lại phần đầu; bỏ bài chấm điểm |
+
+Cả ba được dò lệnh chèn ẩn: không có. Dò mã của `paper-doll`: không gọi mạng, không chạy chương trình khác, không xoá tệp. Chưa chạy mã nào của họ. Hình và mã vẽ tay trong game viết mới, không lấy của ai.
+
 ## Đã kiểm tra trước khi chép (đợt đầu)
 
 - Đọc SKILL.md của từng skill, dò các tài liệu tìm lệnh chèn ẩn, lệnh cài đặt và đường gửi dữ liệu ra ngoài.

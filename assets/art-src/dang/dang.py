@@ -45,10 +45,12 @@ class Sheet:
         if 0 <= x < self.w and 0 <= y < self.h:
             self.p[x, y] = m
 
-    def lay(self, cells, seam=True):
-        """A part on top of what is there. seam: what it touches goes one or two tones darker along its edge."""
+    def lay(self, cells, seam=True, free=()):
+        """A part on top of what is there. seam: what it touches goes one or two tones darker along its edge, except beside the rows `free`."""
         if seam:
             for (x, y) in cells:
+                if y in free:
+                    continue
                 for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
                     if q not in cells and q in self.p:
                         m, n = self.p[q]
@@ -97,6 +99,29 @@ def limb(pts, wide, cloth, base=2, light=-1):
                 o = w - r
                 q = (math.floor(cx + 0.5), math.floor(cy + o + 0.5)) if flat else (math.floor(cx + o + 0.5), math.floor(cy + 0.5))
                 out[q] = (cloth, base + 1 if w == 0 else base - 1 if w == wide - 1 and wide > 2 else base)
+    return out
+
+
+def sleeve(pts, wide, cloth, base=2):
+    """An arm through its joints: everything nearer than half its width to the line from joint to joint. One width all the way, round at
+    the joints, lit from the upper left. An upright part wants its middle on a whole point if it is 3 wide, between two if it is 4."""
+    r = wide / 2 - 0.2
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    out = {}
+    for y in range(math.floor(min(ys) - r), math.ceil(max(ys) + r) + 1):
+        for x in range(math.floor(min(xs) - r), math.ceil(max(xs) + r) + 1):
+            best = None
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                dx, dy = x1 - x0, y1 - y0
+                u = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / ((dx * dx + dy * dy) or 1)))
+                nx, ny = x - x0 - dx * u, y - y0 - dy * u
+                far = math.hypot(nx, ny)
+                if best is None or far < best[0]:
+                    best = far, nx, ny
+            far, nx, ny = best
+            if far <= r + 1e-6:
+                v = -(0.75 * nx + 0.66 * ny) / r
+                out[x, y] = (cloth, base + 1 if v > 0.5 else base - 1 if v < -0.5 else base)
     return out
 
 

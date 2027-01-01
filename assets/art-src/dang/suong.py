@@ -121,10 +121,10 @@ def banam(view, act, k):
     nonla(p, x, y)
     if sell:                                                                                                              # a fan of lottery tickets
         u = k % 2 if act == 'lam' else 0
-        p.arm(-1, (-4.2, 8.0), m='a', bend=1.6)
+        p.arm(-1, (-4.2, 8.0), m='a')
         for q, m in ((-4, 'f'), (-2, 'g'), (0, 'f'), (2, 'g')):
             p.lay({(at(c + q + i * (0.2 + q * 0.12) + v), at(n + 4 - i + u + abs(q + 1) * 0.5)): (m, 3 if v == 0 else 2) for i in range(5) for v in range(3)}, True)
-        p.arm(1, (3.6, 7.6 + u), m='a', bend=1.8)
+        p.arm(1, (3.6, 7.6 + u), m='a')
     if view == 'ben':
         p.arm(-1, m='a')
     return p
@@ -231,7 +231,7 @@ def tu(view, act, k):
     p.head()
     helmet(p, x, y)
     if view == 'sau':
-        box(c - 8, n - 1, 17, 15)
+        box(c - 8 + round(swing(p) * 0.9), n - 1, 17, 15)       # it hangs loose: it sways with the walk
     if view == 'ben':
         p.arm(-1, m='a')
     return p
@@ -281,7 +281,7 @@ def bactai(view, act, k):
         tache(p, x, y)
     if act == 'lam' and view == 'truoc':                                                                          # he holds up what he has to say
         p.put(['8999999999998', '9ooooooooooi9', '9oyyyoyyoyyo9', '9oooooooooio9', '9oyyoyyyyooi9', '9ooooooooiio9', '8888888888888'], c - 6, n + 4, seam=True)
-        p.arm(-1, (-6.4, 9.6), m='a', bend=1.6); p.arm(1, (6.4, 9.6), m='a', bend=1.6)
+        p.arm(-1, (-6.4, 9.6), m='a'); p.arm(1, (6.4, 9.6), m='a')
     if view == 'ben':
         p.arm(-1, m='a')
     return p
@@ -316,7 +316,7 @@ def bedau(view, act, k):
     p.head()
     if eat:
         u = k % 2 if act == 'lam' else 0
-        p.arm(-1, (-2.6, 5.2 - u), m='a', w=4, bend=1.6); p.arm(1, (2.8, 5.2 - u), m='a', w=4, bend=1.6)
+        p.arm(-1, (-2.6, 5.2 - u), m='a', w=4); p.arm(1, (2.8, 5.2 - u), m='a', w=4)
         p.put(['.TTR.', 'TERTR', 'TRTE.', '.RE..'], c - 2, n + 2 - u, seam=True)
     if view == 'ben':
         p.arm(-1, m='a', w=5)
@@ -334,18 +334,20 @@ def chepluat(view, act, k):
     p.legs('c', 'd', r=4)
     coat(p, 18, w=5.6, flare=0.22, folds=[(1 if view == 'truoc' else 99, 2, 18, 0), (-4, 9, 18, 2), (4, 9, 17, 1)])
     p.cloth('b', n + 10, 2, (lambda j: (4.6, 4.8)) if view == 'ben' else (lambda j: (5.8, 5.8)))
+    if view == 'sau':
+        p.arms(m='a')                                                     # under the hair
     p.head(); glasses(p, x, y)
     p.shave(x, y, 5)
     p.put(['.....rt.....', '....rrte....', '...rrrtee...', '..rrrttteew.', '..rrreeeeew.', '.QQEEREEEEQ.', 'wwwwwwwwwwqq'] if view != 'ben' else ['....rt....', '...rrte...', '..rrrtee..', '.rrrttteew', '.rrreeeeew', 'QQEEREEEEQ', 'wwwwwwwwqq'], x + (6 if view != 'ben' else 6), y - 3, seam=True)
     book = view == 'truoc' and act in ('dung', 'lam', 'ngoi')
     if book:
         u = k % 4 if act == 'lam' else 0
-        p.arm(-1, (-5, 9), m='a', bend=1.8)
+        p.arm(-1, (-5, 9), m='a')
         p.lay({(at(c - 6 + i), at(n + 5 + j)): ('d', 2) if i in (0, 12) or j in (0, 8) else ('b', 4 if i != 6 else 2) for i in range(13) for j in range(9)}, True)
         p.dots([(c - 4 + i, n + 7 + j) for i in range(4) for j in (0, 2, 4)] + [(c + 2 + i, n + 7 + j) for i in range(1 + u) for j in (0, 2)], ('c', 1))
-        hx, hy = p.arm(1, (4.4 + (u in (1, 2)), 8.8 - (u > 1)), m='a', bend=2.4)
+        hx, hy = p.arm(1, (4.4 + (u in (1, 2)), 8.8 - (u > 1)), m='a')
         p.lay({(at(hx - 1 + i * 0.6), at(hy - 1 - i)): ('e', 3) for i in range(7)}, True)
-    elif view != 'ben':
+    elif view == 'truoc':
         p.arms(m='a')
     if view == 'ben':
         p.arm(-1, m='a')
@@ -366,7 +368,7 @@ def gaccong(view, act, k):
         p.put(['TT', 'EE'], c - 0.5, n + 10)
         p.dots([(c - 6 + i, n + 2 + i) for i in range(8)] + [(c - 5 + i, n + 2 + i) for i in range(8)], ('c', 2))
     if view != 'ben':
-        p.arms(m='a', w=5)
+        p.arms(m='a', w=5, sides=(-1, 1) if view == 'sau' else (-1,))
         for q in (-1, 1):
             p.lay({(at(c + q * 9.5 + i - 3), n + 1 + j): ('b', 4 if j == 0 else 3 if i < 3 else 1 if j > 2 else 2) for i in range(7) for j in range(4) if not (j == 0 and i in (0, 6))}, True)
     p.head()
@@ -374,9 +376,12 @@ def gaccong(view, act, k):
     if view != 'sau':
         beard(p, x, y, 4, 7)
     if view != 'sau':
-        kx = c + (8 if view == 'truoc' else 6)
+        kx = c + (9 if view == 'truoc' else 6)
         p.lay({(at(kx + i), n + 9 + j): ('e', 3 - i) for i in range(2) for j in range(13)}, True)
         p.put(['.TRE.', 'T...E', 'T...E', '.REE.'], kx - 1.5, n + 5, seam=True); p.put(['TRE', '.E.', 'TRE'], kx + 1, n + 18, seam=True)
+    if view == 'truoc':
+        p.arm(1, (9.4, 10.2), m='a', w=5)                                # he never lets go of it
+        p.lay({(at(c + 9.5 + i - 3), n + 1 + j): ('b', 4 if j == 0 else 3 if i < 3 else 1 if j > 2 else 2) for i in range(7) for j in range(4) if not (j == 0 and i in (0, 6))}, True)
     if view == 'ben':
         p.arm(-1, m='a', w=5)
     return p

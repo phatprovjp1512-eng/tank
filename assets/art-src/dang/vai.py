@@ -133,8 +133,8 @@ def _sao(view, act, k, long=False):
             p.arm(-1, m='a')
             p.head(); phones(p, x, y, st)
             u = k % 2
-            p.put(['.789.', '78899', '68889', '.678.', '..67.', '..67.', '..67.'], c + 2.4, n - 5 + u, seam=True)      # the handset, held to her mouth
-            p.arm(1, (5.4, 3.6 + u), bend=-2.6, m='a')
+            p.put(['.88.', '8996', '7886', '.76.', '.76.'], c + 2, n - 2 + u, seam=True)      # the handset, held under her mouth
+            p.arm(1, (4.2, 3.4 + u), m='a')
         else:
             p.arms(m='a'); p.head(); phones(p, x, y, st)
     else:
@@ -175,7 +175,7 @@ def bena(view, act, k):
         p.head(); mask(p, x, y)
         p.put(['zccccccccx', 'cvvvvrrvvx', 'cviivvvvvx', 'cuuuuuuuux', 'zxxxxxxxxz'], c - 5, n + 4, seam=True)
         p.dots([(c + 2, n + 5), (c + 3, n + 5)], ('d', 3))
-        p.arm(-1, (-4.8, 6.6), m='a', short=True, w=3, bend=1.2); p.arm(1, (4.6 - u * 2, 6.6 - u), m='a', short=True, w=3, bend=1.2)
+        p.arm(-1, (-4.8, 6.6), m='a', short=True, w=3); p.arm(1, (4.6 - u * 2, 6.6 - u), m='a', short=True, w=3)
     else:
         if view == 'truoc':
             p.arms(m='a', short=True, w=3)
@@ -251,7 +251,7 @@ def _ao(view, act, k, toc='dai', paint=None, more=None, long=17, **shape):
         p.put(['.SS.', 'dSSd'], c - 1.5, n + 1)
     if view != 'ben':
         if act == 'lam':
-            p.arm(-1, m='a', short=True, w=3); p.head(eyes='nham'); more and more(p, x, y); mask(p, x, y); p.arm(1, (6.0, -3.6 + k % 2), m='a', short=True, w=3, bend=-3)
+            p.arm(-1, m='a', short=True, w=3); p.head(eyes='nham'); more and more(p, x, y); mask(p, x, y); p.arm(1, (6.0, -3.6 + k % 2), m='a', short=True, w=3)
             return p
         p.arms(m='a', short=True, w=3)
     p.head(); more and more(p, x, y); mask(p, x, y)
@@ -276,7 +276,7 @@ def _somi(view, act, k, toc='ngan', paint=None, face=None, more=None, belly=0, *
         p.dots([(c - 3, n + 1), (c - 2, n + 2), (c + 3, n + 1), (c + 3, n + 2)], ('a', 4))
     if view != 'ben':
         if act == 'lam':
-            p.arm(-1, m='a', short=True); p.head(eyes='nham'); more and more(p, x, y); mask(p, x, y); face and face(p, x, y); p.arm(1, (6.0, -3.4 + k % 2), m='a', short=True, bend=-3)
+            p.arm(-1, m='a', short=True); p.head(eyes='nham'); more and more(p, x, y); mask(p, x, y); face and face(p, x, y); p.arm(1, (6.0, -3.4 + k % 2), m='a', short=True)
             return p
         p.arms(m='a', short=True)
     p.head(); more and more(p, x, y)
@@ -352,7 +352,7 @@ def bacu(view, act, k):
         p.lay({(round(c - 4) + i, n + 9 + j): ('c', (3, 2, 2, 1)[(i + j) % 2 + (0 if i < 5 else 1)] if j < 6 else 1) for i in range(8) for j in range(7)}, True)
         for q in (-1, 1):
             p.lay({(round(c + q * (5.5 - i)), n + 6 + i + (u if q > 0 else 1 - u)): ('e', 3) for i in range(6)}, False)
-        p.arm(-1, (-4.6, 8.4 + u * 0.8), m='a', bend=1.6); p.arm(1, (4.6, 8.4 + (1 - u) * 0.8), m='a', bend=1.6)
+        p.arm(-1, (-4.6, 8.4 + u * 0.8), m='a'); p.arm(1, (4.6, 8.4 + (1 - u) * 0.8), m='a')
     elif view != 'ben':
         p.arms(m='a')
     p.head(eyes='nham' if act in ('lam', 'ngu') else None)
@@ -390,7 +390,7 @@ def phicong(view, act, k):
         w = k % 2 if act != 'di' else (1 if s > 0 else 0)
         p.lay(limb([(c - 3, n + 2), (c - 8 - w, n + 4 + w), (c - 11 - w, n + 9)], 4, 'b', 2), True)
     if view == 'ben':
-        p.arm(1, (8.6, 5.6) if seat else None, m='a', bend=-1.0, glove='d')
+        p.arm(1, (8.6, 5.6) if seat else None, m='a', glove='d')
     p.legs('c', 'f', r=5)
     p.cloth('a', n + 1, 12, [(4.8, 5.0)] if view == 'ben' else (lambda j: (6.2 - (0.6 if 6 < j < 10 else 0), 6.2 - (0.6 if 6 < j < 10 else 0))), folds=[(0 if view == 'truoc' else 99, 2, 12, 0), (-3, 5, 11, 2), (4, 5, 10, 1)])
     if view == 'truoc':
@@ -403,7 +403,7 @@ def phicong(view, act, k):
     if view == 'ben':
         if act == 'ngoi':                                                          # at the wheel, and asleep
             mask(p, x, y, down=True)
-        p.arm(-1, (8.2, 6.0) if seat else None, m='a', bend=-1.0, glove='d')
+        p.arm(-1, (8.2, 6.0) if seat else None, m='a', glove='d')
     return p
 
 
@@ -442,12 +442,12 @@ def man(view, act, k):
         p.lay({(x + 1 + i, y - 1 + i // 2): ('e', 3) for i in range(0, 3)} | {(x + 9 + i, y + 3 + i // 2): ('e', 3) for i in range(0, 3)}, True)
     if book:
         u = (k % 4) if act == 'lam' else 0
-        p.arm(-1, (-4.4, 8.6), m='a', bend=1.8)
+        p.arm(-1, (-4.4, 8.6), m='a')
         p.put(['89777798', '8vccccv8', '8ccccxc8', '8cxxxcc8', '8ccccxc8', '8cxxccc8', '67777776'], c - 4.6, n + 5, seam=True)
         p.dots([(c - 4.6 + i, n + 5 + j) for i in range(8) for j in range(7) if i in (0, 7) or j in (0, 6)], ('d', 2))
         p.dots([(c - 3.6 + i, n + 6 + j) for i in range(6) for j in range(5)], ('a', 4))
         p.dots([(c - 2.6 + i, n + 7 + j) for i in range(4 - (1 if u < 2 else 0)) for j in (0, 2)], ('a', 1))
-        hx, hy = p.arm(1, (3.2 + (u in (1, 2)) * 1.0, 8.4 - (u > 1)), m='a', bend=2.4)
+        hx, hy = p.arm(1, (3.2 + (u in (1, 2)) * 1.0, 8.4 - (u > 1)), m='a')
         p.lay({(round(hx - 1 + i), round(hy - 1 - i)): ('e', 3 if i < 4 else 4) for i in range(6)}, True)
     if view == 'ben':
         p.arm(-1, m='a')
@@ -487,7 +487,7 @@ def chutu(view, act, k):
     if view != 'sau':
         p.put(['io', 'ui', 'u.'], c - 4, n + 12); p.lay({(round(c - 4 + i), n + 13 + j): ('c', 2 - i) for i in range(2) for j in range(4)}, True)
     if act == 'lam' and view == 'truoc':
-        p.arm(-1, (-2.4, 7.6), m='skin', bend=1.8)
+        p.arm(-1, (-2.4, 7.6), m='skin')
     elif view != 'ben':
         p.arms(m='skin')
     p.head()
@@ -504,7 +504,7 @@ def chutu(view, act, k):
         p.put(['.ooi.', 'ooiiu', '.oiu.', 'oi.iu', 'iu.uu'], x + 9, y + 7, seam=True)
     if act == 'lam' and view == 'truoc':                                              # a hammer, up and down
         u = (0, 8, 5, 0)[k % 4]
-        hx, hy = p.arm(1, (8.0, 5.4 - u), m='skin', bend=1.8)
+        hx, hy = p.arm(1, (8.0, 5.4 - u), m='skin')
         p.lay({(round(hx + i), round(hy - 6 + j)): ('f', 3 if i else 2) for i in (0, 1) for j in range(8)}, True)
         p.put(['TTRRE', 'RREEW', 'EWWWQ'], hx - 2, hy - 8, seam=True)
     if view == 'ben':
@@ -560,7 +560,7 @@ def aoxam(view, act, k):
         p.put(['.rreeeeeeeeeew..', 'trreeeeeeeeeeeww', 'rreeeeeeeeeeewww'], x + 4, y + 15, seam=True)
     fedora(p, x, y)
     if watch:
-        hx, hy = p.arm(1, (5.0, 4.2 + (k % 4 > 1)), m='a', bend=2.6, glove='d')
+        hx, hy = p.arm(1, (5.0, 4.2 + (k % 4 > 1)), m='a', glove='d')
         p.put(['.TT.', 'TffT', 'RffE', '.EE.'], hx - 2, hy - 4, seam=True); p.dots([(hx - 1, hy - 3), (hx, hy - 3), (hx - 1, hy - 2), (hx, hy - 2)], ('f', 4)); p.dots([(hx, hy - 3)], ('d', 0))
     if view == 'ben':
         p.arm(-1, m='a', glove='d')
@@ -591,7 +591,7 @@ def cauam(view, act, k):
     collar(p, 'b', 3)
     point = act == 'lam' and view == 'truoc'
     if point:
-        p.arm(-1, (-4.6, 7.6), m='a', bend=2.2)
+        p.arm(-1, (-4.6, 7.6), m='a')
     elif view != 'ben':
         p.arms(m='a')
     p.head()
@@ -604,7 +604,7 @@ def cauam(view, act, k):
             p.put(['TT', 'RE'], x + 11, y + 2, seam=True)
     if point:
         u = 1 if k % 4 > 1 else 0
-        hx, hy = p.arm(1, (10.0, 1.6 + u), m='a', bend=0.8)
+        hx, hy = p.arm(1, (10.0, 1.6 + u), m='a')
         p.lay({(round(hx + 2 + i), round(hy - 1)): ('skin', 3 - i // 2) for i in range(3)}, True)
     if view == 'ben':
         p.arm(-1, m='a')
@@ -639,7 +639,7 @@ def nhaccong(view, act, k):
         disc = {(round(c - 0.5) + i, n + 8 + j): ('f', 3 if i + j < -2 else 2 if i + j < 4 else 1) for i in range(-5, 6) for j in range(-5, 6) if i * i + j * j <= 27}
         p.lay(disc, True)
         p.dots([(c, n + 7), (c + 1, n + 7), (c, n + 8), (c + 1, n + 8)], ('d', 0)); p.dots([(c - 3 + i, n + 10 - i) for i in range(0, 8)], ('c', 4))
-        p.arm(-1, (-2.4 + u * 0.8, 8.6 + abs(u)), m='a', bend=2.6); p.arm(1, (9.4, 5.0), m='a', bend=1.6)
+        p.arm(-1, (-2.4 + u * 0.8, 8.6 + abs(u)), m='a'); p.arm(1, (9.4, 5.0), m='a')
     if view == 'ben':
         p.arm(-1, m='a')
     return p
@@ -670,7 +670,7 @@ def thuypho(view, act, k):
     if glass:
         u = k % 4 > 1
         p.lay(limb([(x + 16, y + 12), (x + 21, y + 11)], 2, 'f', 2), True); p.lay(limb([(x + 21, y + 11), (x + 28, y + 9 + u)], 4, 'e', 2), True)
-        p.arm(1, (8.4, -3.4), m='a', bend=3.0)
+        p.arm(1, (8.4, -3.4), m='a')
     if view == 'ben':
         p.arm(-1, m='a')
     return p
@@ -695,7 +695,7 @@ def truonglang(view, act, k):
     if view == 'ben':
         p.arm(1, m='a')
     p.legs('c', 'd', r=4)
-    p.cloth('a', n + 1, 18, (lambda j: (4.8 + max(0, j - 9) * 0.18 + s * 0.6 * (j > 9), 5.0 + max(0, j - 9) * 0.18 - s * 0.6 * (j > 9))) if view == 'ben' else (lambda j: (6 + max(0, j - 9) * 0.18, 6 + max(0, j - 9) * 0.18)), folds=[(-3, 10, 18, 2), (3, 9, 18, 1), (0 if view == 'sau' else 99, 4, 18, 1)])
+    p.cloth('a', n + 1, 18, (lambda j: (4.8 + max(0, j - 9) * 0.18 + s * 0.6 * (j > 9), 5.0 + max(0, j - 9) * 0.18 - s * 0.6 * (j > 9))) if view == 'ben' else (lambda j: (6 + max(0, j - 9) * 0.18 - s * 0.7 * (j > 9), 6 + max(0, j - 9) * 0.18 + s * 0.7 * (j > 9))), folds=[(-3, 10, 18, 2), (3, 9, 18, 1), (0 if view == 'sau' else 99, 4, 18, 1)])
     stick = act not in ('vui', 'so', 'ngoi') and view == 'truoc'
     if stick:
         p.arm(-1, m='a')
@@ -709,7 +709,7 @@ def truonglang(view, act, k):
         sx = c + 10
         p.lay({(round(sx + (i if j > 2 else i)), n - 6 - u + j): ('e', 3 if i == 0 else 1) for i in (0, 1) for j in range(1, 57 - n + 6)}, True)
         p.lay({(round(sx + i), n - 7 - u + j): ('e', 3 if j == 0 else 2) for i, j in ((0, 0), (1, 0), (2, 0), (3, 0), (4, 1), (4, 2), (3, 3), (0, 1), (1, 1))}, True)
-        p.arm(1, (9.6, 5.4 - u), m='a', bend=1.4)
+        p.arm(1, (9.6, 5.4 - u), m='a')
     if view == 'ben':
         p.arm(-1, m='a')
     return p
@@ -745,7 +745,7 @@ def beti(view, act, k):
     if call:                                                                                   # both hands round the mouth
         p.put(['---', '---', '.-.'], x + 10, y + 14)
         for q in (-1, 1):
-            p.arm(q, (q * (4.6 + k % 2), -1.6), m='a', short=True, w=3, bend=-2.0)
+            p.arm(q, (q * (4.6 + k % 2), -1.6), m='a', short=True, w=3)
     if view == 'ben':
         p.arm(-1, m='a', short=True, w=3)
     return p
@@ -771,8 +771,8 @@ def baho(view, act, k):
     purse = view == 'truoc' and act in ('dung', 'lam')
     if purse:
         u = (0, 2, 3, 1)[k % 4] if act == 'lam' else 0
-        p.arm(-1, (-10.4, 10.4), m='a', w=5, bend=1.6)
-        hx, hy = p.arm(1, (11.0, 7.4 - u), m='a', w=5, bend=2.0)
+        p.arm(-1, (-10.4, 10.4), m='a', w=5)
+        hx, hy = p.arm(1, (11.0, 7.4 - u), m='a', w=5)
         p.lay({(round(hx + i), round(hy + 2 + j)): ('f', (3 if i < 0 else 2) - (1 if i > 1 or j > 4 else 0)) for i in range(-3, 4) for j in range(0, 7) if abs(i) <= (1, 2, 3, 3, 3, 3, 2)[j]}, True)
         p.dots([(hx + i, hy + 3) for i in range(-2, 3)], ('c', 3))
     elif view != 'ben':
@@ -812,7 +812,7 @@ def gacden(view, act, k):
         p.put(['......iiooiiiu......', '....iiooooiiiiuu....', '...iiooooiiiiiiuu...', '...iioooiiiiiiiuu...', '..iiiiiiiiiiiiiiuu..', '.iiooooiiiiiiiiiiuu.', 'iiooooiiiiiiiiiiiiuu', 'iiiuuuuuuuuuuuuuuuuy', '.uu..............yy.'], x + 2, y + 1, seam=True)
     if lamp:
         u = (0, 1, 1, 0)[k % 4] if act == 'lam' else 0
-        hx, hy = p.arm(1, (9.4, 0.8) if act == 'lam' else (8.8, 8.0), m='a', bend=1.6)
+        hx, hy = p.arm(1, (9.4, 0.8) if act == 'lam' else (8.8, 8.0), m='a')
         lx = hx + u
         p.lay({(round(lx + i), round(hy + 1 + j)): ('f', q) for i, j, q in ((-2, 2, 1), (-1, 1, 2), (0, 0, 2), (1, 1, 2), (2, 2, 1))}, True)
         p.put(['.QWWWQ.', '.cbbcc.', '.cbbbc.', '.cbbcc.', '.ccccv.', 'QWEEWQQ'], lx - 3, hy + 4, seam=True)
@@ -872,7 +872,7 @@ def _lam(view, act, k, night):
         p.lay({(x + 4 + i, y + 6 + j): (band, 3 - j) for j in range(2) for i in range(16)}, True)
     if lamp:
         u = (0, 1, 1, 0)[k % 4] if act in ('lam', 'di') else 0
-        hx, hy = p.arm(1, (9.6, 1.2) if act == 'lam' else (9.0, 7.0), m='a', bend=1.4)
+        hx, hy = p.arm(1, (9.6, 1.2) if act == 'lam' else (9.0, 7.0), m='a')
         cuffs(hx - 1, hy)
         lx = hx + u
         p.lay({(round(lx + i), round(hy + 1 + j)): ('f', q) for i, j, q in ((-2, 2, 1), (-1, 1, 2), (0, 0, 2), (1, 1, 2), (2, 2, 1))}, True)
