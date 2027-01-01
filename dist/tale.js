@@ -32,7 +32,7 @@
       this.held = false; this.dt = 0; this.heard = new Map(); this.since = 0; this.hands = new Map(); this.clock = 0; this.said = 0; this.side = []; this.calls = []; this.bag = {...bag}; this.pic = '';
       this.was = past?.ways || {}; this.pieces = past?.shards || [];
       this.cast = null;        // who the heroes are, by hero, in a story that is about them (the opening): {red: 'anh', green: 'ut'}
-      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], naps: [], plates: null, title: '', extra: [], left: 0,
+      this.v = this.s.tale = {line: null, ask: null, bark: null, goal: '', note: '', marks: [], spots: [], near: -1, folk: [], end: '', way: '', shard: false, bars: [], busy: [], naps: [], wear: null, moc: null, viet: null, skip: false, plates: null, title: '', extra: [], left: 0,
         why: '', known: '', bare: !!quest.bare || !!globalThis.Explore?.empty(quest.land, bag), lids: quest.parts ? 1 : 0, rank: '', ch: quest.ch || 0, onto: 0, clues: 0, whole: false, things: [], pops: [], emos: [], scare: '', acts: [], learn: null};
       this.whose = new WeakMap(); this.mouth = null; this.turnOf = 0;
       this.main = script.call(this, this, this.d);
@@ -219,6 +219,7 @@
       for (const [p, q] of [...this.hands]) {
         if (this.hands.get(p) !== q) continue;   // a friend has just finished it
         if (!p.alive || q.off || gap(p, q) > q.r * (q.live && p.bot ? 5 : 1) + 16) { this.hands.delete(p); continue; }
+        if (q.giu && p === this.me && !p.bot && !this.auto && !this.held1) { this.hands.delete(p); continue; }   // giu: only as long as the key is down; what has been done stays (keep)
         q.p = Math.min(1, q.p + dt / (q.crew && p.bot ? q.crew : q.secs));
         if (q.p >= 1) { for (const [o, k] of this.hands) if (k === q) this.hands.delete(o); this.finish(q, p); }
       }

@@ -2272,6 +2272,9 @@
   // off it once: the roll turns back off the wall and goes on for what was left of it, at
   // least `rebound` seconds (~45px); a second wall stops it. The gun is blocked for 0.2s after.
   const ROLL = {time: 0.4, speed: 320, cooldown: 6, fireDelay: 0.2, rebound: 0.14};
+  // A story can lend a hero a gun and a dash of its own (duo.js: the opening): p.gun and p.roll then stand in for the two rows.
+  // roll.flat: the same distance on every map; roll.stop: no turning back off a wall.
+  const gunOf = p => p?.gun || WEAPONS[p?.tankId];
   const SKILLS = {red: 'roll', green: 'roll', hunter: 'leap', engineer: 'drone', blade: 'dash', puppeteer: 'puppet', knight: 'guard', chakram: 'orbit'};
   // Song Kiếm (preview, Test Nhân Vật only): no gun and no magazine. Holding fire chains cuts,
   // Liên Trảm, one blade then the other, each a short step forward:
@@ -2931,6 +2934,7 @@
     static preview(p, walls) {
       return laserPath(p, walls, 220, 3);
     }
+    static path(p, walls, distance, bounces) { return laserPath(p, walls, distance, bounces); }
 
     // Lao Thủ in the sky: the landing mark goes where the mouse is (input.a + input.reach from
     // the hero, capped at the circle's edge); without a reach (phones) the move keys/stick push it.
@@ -2964,7 +2968,8 @@
         p.skillTime = Math.max(0, p.skillTime - dt);
         p.body = p.rollA;
         const puppetDash = p.dash === 'puppet1' || p.dash === 'puppet2';
-        const speed = puppetDash ? PUPPET.dashSpeed : p.dash ? DASH.speed : ROLL.speed;
+        const R = p.roll || ROLL;
+        const speed = puppetDash ? PUPPET.dashSpeed : p.dash ? DASH.speed : R.speed / (R.flat ? speedMul : 1);
         const x = p.x + Math.cos(p.rollA) * speed * speedMul * step;
         const y = p.y + Math.sin(p.rollA) * speed * speedMul * step;
         p.x = x; p.y = y;
@@ -2972,19 +2977,19 @@
         const pushX = p.x - x, pushY = p.y - y;
         if (Math.abs(pushX) + Math.abs(pushY) > 1e-6) {
           if (!p.dash) p.rollHit = true;
-          if (!p.rollBounced) {
+          if (!p.rollBounced && !R.stop) {
             // First wall: turn back off it (mirror across the wall) and keep rolling a bit.
             p.rollBounced = true;
             let vx = Math.cos(p.rollA), vy = Math.sin(p.rollA);
             if (Math.abs(pushX) >= Math.abs(pushY)) vx = Math.abs(vx) * Math.sign(pushX || -vx);
             if (Math.abs(pushY) >= Math.abs(pushX)) vy = Math.abs(vy) * Math.sign(pushY || -vy);
             p.rollA = Math.atan2(vy, vx);
-            p.skillTime = Math.max(p.skillTime, ROLL.rebound);
-            p.cooldown = Math.max(p.cooldown, p.skillTime + ROLL.fireDelay);
+            p.skillTime = Math.max(p.skillTime, R.rebound);
+            p.cooldown = Math.max(p.cooldown, p.skillTime + R.fireDelay);
           } else {
             // Second wall: stay pressed against it, end the roll, start the 0.2s gun delay now.
             p.skillTime = 0;
-            p.cooldown = Math.min(p.cooldown, ROLL.fireDelay);
+            p.cooldown = Math.min(p.cooldown, R.fireDelay);
           }
         }
         if (Number.isFinite(input.a)) p.a = heading(input.a);
@@ -3211,7 +3216,7 @@
 
     // Magazine swap: fixed time whatever is left; only when the magazine is not full.
     startReload(p, i) {
-      const gun = WEAPONS[p.tankId];
+      const gun = gunOf(p);
       if (!gun || gun.rings || !p.alive || p.reload > 0 || p.ammo >= gun.mag) return false;
       p.reload = gun.reload;
       this.emit('reload', p, i);
@@ -3241,9 +3246,10 @@
       p.rollBounced = false;
       delete p.leapX; delete p.leapY;
       if (skill === 'dash') return this.shadowStep(p, i, true);
-      p.skillTime = ROLL.time;
-      p.skillCd = this.skillCooldown(ROLL.cooldown, p.tankId);
-      p.cooldown = Math.max(p.cooldown, ROLL.time + ROLL.fireDelay);
+      const R = p.roll || ROLL;
+      p.skillTime = R.time;
+      p.skillCd = p.roll ? R.cooldown : this.skillCooldown(R.cooldown, p.tankId);
+      p.cooldown = Math.max(p.cooldown, R.time + R.fireDelay);
       if (p.mag) { p.ammo = p.mag; p.reload = 0; }  // gun comes back full
       this.emit('skill', p, i);
       return true;
@@ -4203,7 +4209,7 @@
     shoot(p, i, charge = 0) {
       if (p.cooldown > 0) return;
       this.engage(p);
-      const gun = WEAPONS[p.tankId];
+      const gun = gunOf(p);
       const {bullets, beams, missiles, walls, players} = this.state;
       const muzzle = {x: p.x + 23 * Math.cos(p.a), y: p.y + 23 * Math.sin(p.a)};
       if (oneShot(p.power)) {
@@ -4412,6 +4418,7 @@
         return true;
       }
       if (hit.flipX || hit.flipY) {
+        if (this.dungeon?.soaks?.(b)) return false;   // a wall that keeps what hits it (duo.js: only steel throws a shot back)
         this.emit('bounce', b, b.owner);
         if (++b.bounces > (b.maxBounces ?? 6)) {  // out of bounces: it breaks on the wall
           if (b.stick) this.state.spears.push({x: b.x, y: b.y, a: Math.atan2(b.vy, b.vx), ttl: b.stick});
@@ -4603,7 +4610,7 @@
           }
         }
         if (p.comboTime > 0 && (p.comboTime = Math.max(0, p.comboTime - dt)) === 0) p.combo = 0;
-        const regen = statsOf(p.tankId).armorRegen;
+        const regen = p.mend || statsOf(p.tankId).armorRegen;
         if (p.alive) p.calm = Math.min(60, (p.calm || 0) + dt);
         p.regen = !!(p.alive && regen && p.armor < p.maxArmor && p.calm >= regen.delay);
         if (p.regen) p.armor = Math.min(p.maxArmor, p.armor + regen.rate * dt);
@@ -4946,6 +4953,7 @@
   }
 
   Engine.WEAPONS = WEAPONS;
+  Engine.gunOf = gunOf;
   Engine.CHARACTERS = CHARACTERS;
   Engine.statsOf = statsOf;
   Engine.MODE_TUNE = MODE_TUNE;

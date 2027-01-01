@@ -50,7 +50,7 @@
   };
   // Spikes: down, then a warning, then up. One clock for the whole floor.
   const SPIKE = {cycle: 2.8, warn: 1.5, up: 1.95};
-  const spikePhase = time => { const t = time % SPIKE.cycle; return t < SPIKE.warn ? 0 : t < SPIKE.up ? 1 : 2; };
+  const spikePhase = (time, S = SPIKE) => { const t = time % S.cycle; return t < S.warn ? 0 : t < S.up ? 1 : 2; };   // S: a place with a beat of its own (dg.beat)
 
   // Monster states, for drawing: resting, walking, winding up, striking, stunned, in the air, rising.
   const ACT = {idle: 0, move: 1, wind: 2, strike: 3, stun: 4, air: 5, rise: 6};
@@ -1008,8 +1008,8 @@
         h.prev = {x: p.x, y: p.y};
         if (!p.alive) return;
         h.safe += dt;
-        p.calm = h.safe > RULES.calm ? 60 : 0;   // armour comes back when nothing hurt you, fighting or not
-        const pace = (tune.haste || 1) - 1, load = (tune.load || 1) - 1;   // this mode's pace for the hero
+        p.calm = h.safe > (p.mend?.delay || RULES.calm) ? 60 : 0;   // armour comes back when nothing hurt you, fighting or not
+        const pace = p.gun ? 0 : (tune.haste || 1) - 1, load = p.gun ? 0 : (tune.load || 1) - 1;   // this mode's pace for the hero
         if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - dt * pace);
         if (p.reload > 0) p.reload = Math.max(1e-4, p.reload - dt * load);
         if (p.charge > 0) p.charge += dt * pace;
@@ -1026,7 +1026,9 @@
 
     // ---- Hooks from the engine
     // A blow on its way to player i: returns the damage that is left, or false for none at all.
+    // judge: a story with numbers of its own (duo.js) says what a blow takes; undefined leaves it to the rules here.
     incoming(p, i, attacker, amount, opts) {
+      if (this.judge) { const own = this.judge(p, i, attacker, amount, opts); if (own !== undefined) return own; }
       if (i < this.first) return amount;
       const m = this.mobs.find(q => q.slot === i);
       if (!m) return false;
@@ -1479,6 +1481,7 @@
     smash(k, by = -1, quiet = false) {
       const s = this.s, dg = s.dg, plan = this.plan, p = plan.props[k];
       if (dg.gone[k] === '1') return;
+      if (!quiet && p.k === 'barrel' && this.fuse?.(k, by)) return;   // a slow fuse: duo.js
       dg.gone = dg.gone.slice(0, k) + '1' + dg.gone.slice(k + 1);
       sync(s);
       const mid = {x: p.x + p.w / 2, y: p.y + p.h / 2};
@@ -1500,7 +1503,7 @@
     }
     // A shot stopped at a wall: was it a prop? Hero shots break it.
     shotAtWall(b) {
-      if (b.foe) return false;
+      if (b.foe || this.mate && this.s.players[b.owner] === this.mate.p) return false;
       let hit = false;
       this.plan.props.forEach((p, k) => {
         if (this.s.dg.gone[k] !== '1' && b.x > p.x - 9 && b.x < p.x + p.w + 9 && b.y > p.y - 9 && b.y < p.y + p.h + 9) { this.smash(k, b.owner); hit = true; }
@@ -1515,7 +1518,7 @@
       this.crush(at.x + (reach ? Math.cos(p.a) * 26 : 0), at.y + (reach ? Math.sin(p.a) * 26 : 0), r, i);
     }
     spikes() {
-      const s = this.s, up = spikePhase(s.time) === 2;
+      const s = this.s, own = this.rules, up = spikePhase(s.time, s.dg.beat) === 2;
       if (up && !this.spikeUp) {
         const cells = new Set(this.plan.spikes.map(([x, y]) => x + y * COLS));
         const on = p => cells.has(Math.floor(p.x / T) + Math.floor(p.y / T) * COLS);
@@ -1525,8 +1528,8 @@
       }
       this.spikeUp = up;
       if (!up || !this.onSpike) return;
-      this.heroes.forEach((h, i) => { if (h.alive && !h.air && !(h.skillTime > 0) && !this.hurtUp.has(h) && this.onSpike(h)) { this.hurtUp.add(h); this.e.damage(i, -1, RULES.spike.hero * SCALE.damage[this.floor - 1]); } });
-      for (const m of [...this.mobs]) if (!m.up && !m.def.fly && !m.def.big && !this.hurtUp.has(m) && this.onSpike(m.p)) { this.hurtUp.add(m); this.e.damage(m.slot, -1, RULES.spike.mob * SCALE.hp[this.floor - 1]); }
+      this.heroes.forEach((h, i) => { if (h.alive && !h.air && !(h.skillTime > 0) && !this.hurtUp.has(h) && this.onSpike(h)) { this.hurtUp.add(h); this.e.damage(i, -1, own ? own.spike.hero : RULES.spike.hero * SCALE.damage[this.floor - 1], own ? {base: true, spike: true} : {}); } });
+      for (const m of [...this.mobs]) if (!m.up && !m.def.fly && !m.def.big && !this.hurtUp.has(m) && this.onSpike(m.p)) { this.hurtUp.add(m); this.e.damage(m.slot, -1, own ? own.spike.mob : RULES.spike.mob * SCALE.hp[this.floor - 1]); }
     }
 
     // ---- Rooms: shut, fight, open
@@ -1867,6 +1870,7 @@
     // it: out of shots and warnings, at its weapon's distance, to a fallen friend, after the player.
     ally(i, dt, think) {
       const s = this.s, p = s.players[i], h = this.hero[i];
+      if (this.mate?.p === p) return this.mate.act(dt);   // a companion with a mind of its own (duo.js)
       this.e.brains[i].load -= dt * 2;   // against monsters it may shoot as fast as its weapon does
       // Nobody shoots at what cannot be hit: aim at the threads while she hangs.
       const out = this.mobs.filter(m => m.up || m.guarded).map(m => m.p);
@@ -1901,7 +1905,7 @@
       const sees = foe && this.clear(p, foe.p, 8);
       const path = goal ? this.way({p, r: HERO, wayTime: 0}, goal) : foe && !sees ? this.way({p, r: HERO, wayTime: 0}, foe.p) : null;
       const shots = s.bullets.filter(b => b.foe && Math.abs(b.x - p.x) < 270 && Math.abs(b.y - p.y) < 270);
-      const spikes = this.plan.spikes.filter(([x, y]) => Math.abs((x + 0.5) * T - p.x) < 160 && Math.abs((y + 0.5) * T - p.y) < 160), phase = spikePhase(s.time + 0.35);
+      const spikes = this.plan.spikes.filter(([x, y]) => Math.abs((x + 0.5) * T - p.x) < 160 && Math.abs((y + 0.5) * T - p.y) < 160), phase = spikePhase(s.time + 0.35, s.dg.beat);
       let best = -Infinity, choice = {pace: 0};
       for (let k = 0; k <= 16; k++) {
         const still = k === 16, a = k / 16 * TAU, vx = still ? 0 : Math.cos(a) * speed, vy = still ? 0 : Math.sin(a) * speed;

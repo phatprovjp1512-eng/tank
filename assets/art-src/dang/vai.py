@@ -894,3 +894,5 @@ PEOPLE = [man, chutu, aoxam, bacu, cauam, nhaccong, thuypho, truonglang, beti, b
 
 import suong  # noqa: E402  the people of the bus in the fog
 PEOPLE += suong.PEOPLE
+import nha  # noqa: E402  the family of the opening
+PEOPLE += nha.PEOPLE

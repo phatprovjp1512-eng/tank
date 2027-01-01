@@ -247,7 +247,7 @@ Object.assign(Arena.prototype, {
     const c = this.ctx, dg = s.dg;
     this.dgTime += dt;
     if (Math.abs(this.dgTime - s.time) > .12) this.dgTime = s.time;
-    const phase = Dungeon.spikePhase(this.dgTime);
+    const phase = Dungeon.spikePhase(this.dgTime, this.s?.dg?.beat);
     this.roomFloors(s, t, inView);
     for (const [x, y] of s.plan.spikes) if (inView(x * T + 32, y * T + 32, 40)) c.drawImage(spikes(phase), x * T, y * T);
     if (dg.stairs) this.dungeonStairs(dg.stairs, t);

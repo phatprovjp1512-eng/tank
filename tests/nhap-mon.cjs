@@ -4,7 +4,7 @@
 //   node tests/nhap-mon.cjs [seed] [v]      v: every line that is said
 'use strict';
 const assert = require('node:assert/strict'), path = require('path'), R = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'school']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'childhood', 'duo', 'school', 'gates']) require(R + f + '.js');
 const [seed0 = '1', loud] = process.argv.slice(2); let z = +seed0 * 7919; Math.random = () => { z += 0x6D2B79F5; let r = Math.imul(z ^ z >>> 15, 1 | z); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const ok = t => console.log('ok   ' + t), log = (...l) => loud && console.log(...l), Q = 'nhapmon';
 const start = (part, bag, crew, bots = crew.map(() => true)) => { const e = new Engine(crew.map((tankId, k) => ({name: 'P' + k, bot: bots[k], tankId, team: 'hero', color: k})), 1, 0, {mode: 'explore', trip: {quest: Q, part: part - 1, bag}, learn: false, target: 1}), t = Tale.attach(e, Q, part - 1, bag); return {e, t, d: e.dungeon}; };

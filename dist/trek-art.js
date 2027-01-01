@@ -92,6 +92,7 @@ function person(c, f, t) {
     c.save(); c.beginPath(); c.rect(-40, -14, 80, 30); c.clip(); whole(); c.restore(); c.save(); c.translate(3, -12); c.rotate(1.12 + (Math.sin(t * 5) > 0 ? .05 : 0)); c.beginPath(); c.rect(-40, -60, 80, 60); c.clip(); c.translate(-1, 13); whole(); c.restore();
   } else whole();
   if (f.kind === 'vinh' || f.kind === 'hien' || f.kind === 'chutu') withHands(c, f, act, t);
+  if (f.giu) for (const k of f.giu.split(' ')) TrekArt.HELD[k]?.(boxAt(c, 0, 0), t, f, act, c);   // what they carry, wear or push (childhood-art.js)
   c.restore(); return foot;
 }
 // What the people of the opening do with one hand while the rest of them sits or stands. [sleeve, its shade, skin, its shade]
@@ -158,7 +159,7 @@ function shadowHero(c, id, a, moving, t, scale = 1, shade = true, o = {}) {
   if (shade) { const rim = once('bong vien', () => canvas(96, 96, () => {})), r = rim.getContext('2d'); r.globalCompositeOperation = 'copy'; r.drawImage(el, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#b07cff'; r.fillRect(0, 0, 96, 96); for (const [x, y] of [[-1, 0], [1, 0], [0, -1]]) c.drawImage(rim, -48 * scale + x, -72 * scale + y, 96 * scale, 96 * scale); }
   c.drawImage(el, -48 * scale, -72 * scale, 96 * scale, 96 * scale);
 }
-globalThis.TrekArt = {person, shadeOf, shadowHero};
+globalThis.TrekArt = {person, shadeOf, shadowHero, HELD: {}};
 
 // Something small lying about.
 const small = {

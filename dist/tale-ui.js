@@ -110,9 +110,13 @@ const UI = {
   teach(id) { if (this.taught === id) return; if (this.taught) $(this.taught)?.classList.remove('teach'); this.taught = id; if (id) $(id)?.classList.add('teach'); },
   // Eyelids over the picture: everybody's (tale.v.lids), or only those of who has been put to sleep (tale.v.naps).
   eyes(v, dt = 0, me = 0) {
+    $('battle').classList.toggle('yen', !!v?.yen);                                                       // no lives, no coins: nobody here fights
+    const S = $('skip'); if (S.hidden === !!v?.skip) S.hidden = !v?.skip; if (v?.skip) S.style.setProperty('--p', Math.min(1, v.boqua || 0));   // seen before: held down, the story goes past it (childhood.js)
     const nod = v?.naps?.includes(me); this.nod = Math.max(0, Math.min(1, (this.nod || 0) + (nod ? dt / 0.35 : -dt / 0.9)));
     const box = $('lids'), k = Math.max(v?.lids || 0, v ? this.nod * this.nod * (3 - 2 * this.nod) : 0), on = k > .005; if (box.hidden === on) box.hidden = !on;
     $('battle').classList.toggle('blind', k > .55 || !!v?.scare); if (!on) { this.lid = -1; return; }
+    // On the dark: when and where it is now (tale.v.moc), as long as the eyes are shut.
+    const moc = $('lids').querySelector('p'), at = k > .8 && v?.moc || null; if (moc.hidden === !!at) moc.hidden = !at; if (at && moc.firstChild.textContent !== at[0]) { moc.firstChild.textContent = at[0]; moc.lastChild.textContent = at[1] || ''; }
     const q = Math.round(k * 90); if (q === this.lid) return; this.lid = q;
     const el = box.querySelector('canvas'), c = el.getContext('2d'), W = el.width, H = el.height, open = 1 - q / 90; c.clearRect(0, 0, W, H);
     for (let x = 0; x < W; x += 2) {

@@ -1026,6 +1026,19 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #job-box .levels{margin-top:9px}
 /* A story in parts: eyelids, the name of a chapter on the dark, a thing held up to the light, what was understood */
 #lids{position:absolute;inset:0;z-index:5;pointer-events:none}
+#skip{position:absolute;z-index:6;right:16px;top:calc(var(--safe-top,0px) + 74px);display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border:2px solid #14101f;border-radius:8px;background:#241d38;color:#e9e0f4;font:700 15px/1.2 inherit;font-family:inherit;overflow:hidden;touch-action:none;cursor:pointer}
+#skip[hidden]{display:none}
+#skip i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);background:#6a4fae}
+#skip span,#skip kbd{position:relative}
+#skip kbd{min-width:24px;padding:2px 6px;border-radius:5px;background:#fff6dc;color:#1c1630;font:800 14px/1.3 inherit;font-family:inherit;text-align:center}
+#skip:focus-visible{outline:3px solid #ffcf40;outline-offset:2px}
+@media (pointer:coarse){#skip kbd{display:none}}
+#lids p{position:absolute;left:8%;right:8%;top:50%;margin:0;transform:translateY(-50%);text-align:center;color:#f6ecd2;animation:moc 1s ease-out both}
+#lids p[hidden]{display:none}
+#lids p b{display:block;font-size:clamp(20px,3.2vw,30px);line-height:1.3;text-wrap:balance}
+#lids p span{display:block;margin-top:8px;font-size:clamp(15px,1.9vw,18px);line-height:1.5;color:#cfc3d8;text-wrap:balance}
+@keyframes moc{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#lids p{animation:none}}
 #lids[hidden],#exhibit[hidden],#scare[hidden]{display:none}
 /* An eye at a hole in the door, and what it sees: the whole picture, under the words */
 #scare{position:absolute;inset:0;z-index:5;width:100%!important;height:100%!important;background:#05030a;image-rendering:pixelated;pointer-events:none}
@@ -1064,6 +1077,7 @@ dialog.wide:has(.desk),dialog.wide:has(.ending){width:min(900px,96vw)}
 #lids canvas{position:absolute;inset:0;width:100%!important;height:100%!important;image-rendering:pixelated}
 @keyframes page-in{from{opacity:0;letter-spacing:.12em}}
 #top,#bottom,#touch{transition:opacity .25s}
+#battle.yen #scores{visibility:hidden}
 #battle.blind #top,#battle.blind #bottom,#battle.blind #touch{opacity:0}
 #exhibit{position:absolute;z-index:5;left:50%;top:5%;translate:-50% 0;padding:7px;background:#fff3d0;border:4px solid var(--ink);box-shadow:0 0 0 3px #6d5a9a,0 10px 0 #0a081288;pointer-events:none;animation:shown .26s cubic-bezier(.2,1.5,.5,1)}
 #exhibit.chu canvas{image-rendering:auto}

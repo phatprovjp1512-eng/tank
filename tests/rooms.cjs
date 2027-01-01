@@ -4,7 +4,7 @@ require('../dist/wire.js');
 require('../dist/network.js');
 require('../dist/engine.js');
 require('../dist/dungeon.js');
-for(const f of ['journey','land','quests','hunt','places','squads','trek','tale','saga','tales','tales-light','hunts','flight','explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'school'])require('../dist/'+f+'.js');
+for(const f of ['journey','land','quests','hunt','places','squads','trek','tale','saga','tales','tales-light','hunts','flight','explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'childhood', 'duo', 'school', 'gates'])require('../dist/'+f+'.js');
 
 function session() {
   const events = {};

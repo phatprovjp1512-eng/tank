@@ -1,20 +1,19 @@
-// Hội Thợ Săn: "Hầm Nhập Môn", the opening of the game and the place where one learns to play it. A brother (red) and a sister (green) sit at
-// supper in a rented room; somebody under the floor calls for help, one of the two answers, and the floor opens under both. Below is an old dungeon of rank C whose
-// lamps have gone out. They pick a weapon out of what others have left, light the place room by room, find whoever called, and a cart that sees
-// the lamp at the last stop burn again takes them to the inn. What is true, and whose writing that is on the walls: prototypes/hoi-tho-san/truyen/ham-nhap-mon.md.
-// The rules of a place one walks through: explore.js. How it looks: school-art.js.
+// Hội Thợ Săn, the opening, parts 2 and 3: "Hầm Nhập Môn". Twelve years after the night their parents did not come back, a brother (Nam, red: the one who is
+// played) and a sister (Út, green: she looks after herself, duo.js) sit at supper in a rented room. Somebody under the floor calls for help; one of the two answers,
+// and the floor opens under both. Below: a storeroom where one picks a gun and gets its mark, nine rooms whose lamps have gone out, and the stop where a cart comes by.
+// All words are the owner's own: prototypes/hoi-tho-san/truyen/kich-ban-mo-dau.md. The numbers and the steps: ham-nhap-mon.md, beside it.
+// The rules of a place one walks through: explore.js. How it looks: school-art.js. What comes before: childhood.js, and after: gates.js.
 //
-// How a room teaches (skill gamedev-craft-onboarding): one thing to learn, seen before it is explained; the card says the keys (Tale.CARDS); it
-// goes on when it has been done, not when it has been read; whoever is stuck is helped a little more each time, and in the end let through (tries).
+// Whatever changes this place is done by Nam: no door, lamp, bell or target ever waits for Út (tests/nhap-mon.cjs plays it without her).
 (() => {
   'use strict';
-  const S = Tale.SCRIPTS, {KINDS} = Explore, {MOBS, ACT, Mob} = Dungeon, {lead, talk, begin, one, gap, carry} = Opening, KID = {anh: 'red', ut: 'green'}, T = 64;
-  const other = who => who === 'anh' ? 'ut' : 'anh', NAME = {anh: 'Nam', ut: 'Út'}, roll = (lo, hi) => lo + Math.random() * (hi - lo);
+  const S = Tale.SCRIPTS, {KINDS} = Explore, {MOBS, ACT, Mob} = Dungeon, {talk, begin, one, gap, carry, lead} = Opening, KID = {anh: 'red', ut: 'green'}, T = 64, N = -Math.PI / 2, W = Math.PI, SOUTH = Math.PI / 2;
+  const roll = (lo, hi) => lo + Math.random() * (hi - lo);
 
-  // Two hands on the walls: his letters stand straight (vach), hers lean (vachma). Nobody says who they were.
   Object.assign(Tale.WHO, {
-    tiengdat: {name: 'Tiếng Dưới Sàn', pic: ['x', 'tiengdat'], color: '#e0c48a'}, tienggo: {name: 'Tiếng Từ Gian Sâu', pic: ['x', 'tiengdat'], color: '#e0c48a'}, bengan: {name: 'Tiếng Ngân', pic: ['x', 'cuasang'], color: '#ffd9a0'},
-    bia: {name: 'Bia Đá', pic: ['x', 'biada'], color: '#b9c8d8'}, vach: {name: 'Chữ Trên Vách', pic: ['x', 'chuvach'], color: '#dfe6ee'}, vachma: {name: 'Chữ Trên Vách', pic: ['x', 'chunghieng'], color: '#ffd6c0'}, the: {name: 'Chữ Trên Thẻ', pic: ['x', 'chuvach'], color: '#dfe6ee'}, cot: {name: 'Chữ Trên Cột Đèn', pic: ['x', 'chuvach'], color: '#dfe6ee'},
+    tiengdat: {name: 'Tiếng Dưới Sàn', pic: ['x', 'tiengdat'], color: '#e0c48a'}, tiengchu: {name: 'Tiếng Người Đàn Ông', pic: ['x', 'tiengdat'], color: '#e0c48a'}, bengan: {name: 'Ngân', pic: ['f', 'ngan'], color: '#ffd9a0'},
+    tu: {name: 'Chữ Trên Tủ', pic: ['x', 'chuvach'], color: '#dfe6ee'}, than: {name: 'Chữ Viết Bằng Than', pic: ['x', 'chuvach'], color: '#dfe6ee'}, bia: {name: 'Bia Đá', pic: ['x', 'biada'], color: '#b9c8d8'}, vach: {name: 'Chữ Trên Vách', pic: ['x', 'chuvach'], color: '#dfe6ee'},
+    vachma: {name: 'Chữ Trên Vách', pic: ['x', 'chunghieng'], color: '#ffd6c0'}, van: {name: 'Chữ Dưới Tấm Ván', pic: ['x', 'chunghieng'], color: '#ffd6c0'}, cot: {name: 'Chữ Trên Cột Đèn', pic: ['x', 'chuvach'], color: '#dfe6ee'},
     vinh: {name: 'Chú Vinh', pic: ['f', 'vinh'], color: '#ffd84a'}, hien: {name: 'Cô Hiền', pic: ['f', 'hien'], color: '#ffc0b0'}
   });
   Saga.CLUES.nhapmon = [];
@@ -24,677 +23,601 @@
   Object.assign(Tale.CARDS, {
     di: {keys: ['W', 'A', 'S', 'D'], pad: ['can'], text: 'Đi lại', pc: 'Giữ phím W, A, S, D để đi', touch: 'Kéo ngón tay ở nửa bên trái màn hình', btn: 'stick'},
     xem: {keys: ['E'], pad: ['hand'], text: 'Cầm, mở, xem đồ vật', pc: 'Lại gần món đồ rồi bấm E', touch: 'Lại gần món đồ rồi chạm nút bàn tay', btn: 'use-btn'},
-    ban: {keys: ['chuot'], pad: ['gun'], text: 'Bắn', pc: 'Đưa chuột vào mục tiêu rồi nhấp', touch: 'Giữ nút súng, súng tự ngắm', btn: 'fire'},
+    ban: {keys: ['chuot'], pad: ['gun'], text: 'Bắn', pc: 'Rê chuột để ngắm, nhấn chuột trái để bắn', touch: 'Giữ nút súng, súng tự ngắm', btn: 'fire'},
     nap: {keys: ['R'], pad: ['reload'], text: 'Nạp đạn', pc: 'Bấm R để nạp sớm', touch: 'Chạm vào hàng đạn để nạp sớm', btn: 'ammo-hud'},
-    nay: {keys: ['chuot'], pad: ['gun'], text: 'Bắn đạn nảy', pc: 'Đứng trên dấu chân, bắn vào dấu X trên tường', touch: 'Đứng trên dấu chân, kéo nút súng về phía dấu X', btn: 'fire'},
-    nay2: {keys: ['chuot'], pad: ['gun'], text: 'Bắn đạn nảy', pc: 'Tự tìm chỗ đứng, bắn vào tường cho đạn dội tới chuông', touch: 'Tự tìm chỗ đứng, kéo nút súng để ngắm vào tường', btn: 'fire'},
-    lan: {keys: ['Q'], pad: ['roll'], text: 'Lăn né', pc: 'Bấm Q', touch: 'Chạm nút lăn', btn: 'skill-btn'},
-    lanqua: {keys: ['Q'], pad: ['roll'], text: 'Lăn xuyên qua màn tên', pc: 'Đi về phía bên phải rồi bấm Q', touch: 'Kéo cần sang phải rồi chạm nút lăn', btn: 'skill-btn'},
-    lannap: {keys: ['chuot', 'Q'], pad: ['gun', 'roll'], text: 'Bắn hết đạn rồi lăn', pc: 'Bắn hết năm viên, bấm Q là súng đầy lại', touch: 'Bắn hết năm viên, chạm nút lăn là súng đầy lại', btn: 'skill-btn'},
-    ne: {keys: ['W', 'A', 'S', 'D'], pad: ['can'], text: 'Né vệt đỏ', pc: 'Thấy vệt đỏ thì bước ra, hoặc bấm Q', touch: 'Thấy vệt đỏ thì kéo cần chạy ra, hoặc lăn'},
-    thung: {keys: ['chuot'], pad: ['gun'], text: 'Bắn thùng đỏ', pc: 'Đứng xa, nhấp vào thùng đỏ giữa đám nhớt', touch: 'Đứng xa, kéo nút súng về phía thùng đỏ', btn: 'fire'},
-    cuu: {keys: ['W', 'A', 'S', 'D'], pad: ['can'], text: 'Đỡ người gục dậy', pc: 'Đi lại sát bên người đó rồi đứng yên', touch: 'Đi lại sát bên người đó rồi đứng yên'}
+    luot: {keys: ['Q'], pad: ['roll'], text: 'Lướt', pc: 'Giữ hướng + Q', touch: 'Kéo cần về hướng muốn tới rồi chạm nút Lướt', btn: 'skill-btn'}
   });
 
-  // ==== What is written on the walls =====================================================================
-  // tren: can be read at once, and is of use. duoi: the mist has eaten it; it comes back when the lamp of that room burns. All of it in the owner's own words.
-  // x: where on the north wall. who: whose hand, low: whose hand the lower lines are. An empty `tren`: nothing to be read there at all before.
-  const CHU = {
-    bong: {x: 4.4, who: 'vach', tren: ['Kéo dây hạ bia. Bắn trúng mười tấm để mở nắp đèn.'], duoi: ['Thở ra rồi hãy bắn, đừng nín thở.']},
-    chuong: {x: 5.5, who: 'vach', tren: ['Rung hai chuông để mở nắp đèn. Đạn nảy khi chạm tường.', 'Đứng vào dấu chân và bắn vào dấu X.'], duoi: ['Cái bên phải vợ tôi treo. Tôi bắn trật chín phát, bả mới chỉ chỗ đứng.']},
-    ten: {x: 2.9, who: 'vach', tren: ['Lăn qua màn tên. Đi bộ qua sẽ bị chặn.'], duoi: ['Bảy đêm tụi tôi xuống coi đèn một lần. Qua đây riết, một người lăn là người kia lăn theo.']},
-    quai: {x: 4.4, who: 'vach', tren: [], duoi: ['Tụi nó nghe động là xông tới. Cứ đứng trong vòng đèn.']},
-    vach: {x: 4.4, who: 'vach', tren: ['Ra khỏi vùng đỏ trước khi Mộc Nhân đánh. Các gian sau dùng cùng dấu báo đòn.', 'Bắn lúc Mộc Nhân choáng để gây thêm sát thương.'], duoi: ['Gỗ dư hồi đóng quầy. Đẽo chơi, ai dè xài được.']},
-    thung: {x: 4.4, who: 'vach', low: 'vachma', toi: 1, tren: ['Thùng đỏ trúng đạn sẽ nổ. Cả người lẫn quái đều mất máu khi giẫm lên chông.'], duoi: ['Còn thùng nào thì đẩy sát vô vách giùm. Chỗ này tối, dễ vấp.']},
-    cuu: {x: 8.7, who: 'vachma', tren: [], duoi: ['Ai đáp tiếng gọi dưới sàn, sương kéo người đó xuống cùng những người đứng sát bên.', 'Tới trạm, thắp đèn. Nghe người nhà gọi thì đáp. Cửa chỉ mở cho người được gọi.']},
-    thi: {x: 5, who: 'vach', tren: [], duoi: ['Bữa trước tối quá, tôi tưởng lạc bả. Kêu một tiếng, bả thưa ngay sau lưng.']},
-    san: {x: 5, who: 'vach', tren: ['Đèn trong ngực còn cháy thì Thạch Môn nhận ra người.'], duoi: ['Vợ tôi hay chào nó lúc đi ngang. Có bữa nó gật đầu.']}
-  };
-  // Where the lamp of each room hangs.
-  const LAMP = {kho: 4.9, bong: 9.4, chuong: 8.5, ten: 13.6, quai: 9.4, vach: 9.4, thung: 9.4, cuu: 4.6, thi: 10};
-  const DOC = id => { const q = CHU[id]; return ['chuvach', q.x, 0, {id: 'chu_' + id, net: q.who, ...(q.low ? {duoi: q.low, toi: 1} : {}), trong: q.tren.length ? 0 : 1, act: 'Đọc chữ trên vách', if: q.tren.length ? '' : 'den_' + id, run: function* (t, h) { if (q.tren.length) yield* t.say(q.who, ...q.tren); if (h.has('den_' + id)) { if (q.toi) t.pic = 'chutoi'; yield* t.say(q.low || q.who, ...q.duoi); t.pic = ''; } }}]; };
-
-  // ==== The two houses ===================================================================================
-  // Prefixed names: KINDS is one table for every house of the game.
-  for (const [w, h, l] of [[2, 2, 'giuongtro'], [2, 1, 'bepnho banxep'], [1, 1, 'quatdung thungcu chumcu dentram'], [2, 1, 'gheda bepda'], [3, 2, 'dongvk']]) for (const k of l.split(' ')) KINDS[k] = {w, h};
-  for (const [w, h, l] of [[1, 3, 'vachda'], [4, 1, 'vachda2']]) KINDS[l] = {w, h, pad: 0};   // no slit between the two of them: no shot goes straight to the bell
-  for (const k of 'cuatro anhquay cuamua lichtuong duocda chuvach denvach biada daykeo loten dauxphan vachme'.split(' ')) KINDS[k] = {wall: true};
+  // ==== The rented room, the fall, the storeroom ==========================================================
+  // Prefixed names: KINDS is one table for every house of the game. thep: a plate of steel, the only thing that throws a shot back (duo.js).
+  for (const [w, h, l] of [[2, 2, 'giuongtro'], [2, 1, 'bepnho banxep gheda'], [1, 1, 'quatdung thungcu chumcu dentram'], [3, 1, 'tukho']]) for (const k of l.split(' ')) KINDS[k] = {w, h};
+  Object.assign(KINDS, {thepdung: {w: 1, h: 2, pad: 0, thep: true}, vachgo1: {w: 1, h: 1, pad: 0}, vachgo2: {w: 2, h: 1, pad: 0}});
+  for (const k of 'cuatro cuamua lichtuong duocda chuvach denvach daykeo loten vachme khevach khienvach laovach sungvach'.split(' ')) KINDS[k] = {wall: true};
   const SEAT = {ut: [3.42, 3.62], anh: [6.58, 3.62]};
+  // The storeroom: where things hang, and the ground the wall comes down on.
+  const GIA = {khien: 10.5, lao: 11.35, do: 15.75, xanh: 16.95}, VUNG = {x: 11.4, y: 0, w: 6.6, h: 4.7}, BIA = [5.2, 0.55], CHUONGNHO = [7.5, 0.35], TENSUNG = {do: 'súng đỏ', xanh: 'súng xanh'};
 
   Explore.house('nhatro', {
-    name: 'Hầm Nhập Môn', start: 'phong', bed: {room: 'kho', x: 6.5, y: 6.4}, bare: '!cosung', green: '!biet',
+    name: 'Hầm Nhập Môn', start: 'phong', bed: {room: 'kho', x: 9, y: 7.2}, bare: '!cosung', green: '!biet',
     rooms: {
       phong: {name: 'Phòng Trọ', w: 10, h: 6, look: 'nhatro', things: [
-        ['cuatro', 3, 0, {}],
-        ['anhquay', 4.4, 0, {id: 'anh', act: 'Xem tấm ảnh', if: '!ngam', pop: 'Cả nhà bên quầy bắn bong bóng.'}], ['anhquay', 4.4, 0, {id: 'goiut', if: 'ngam', at: [4.7, 0.72], r: 74, act: 'Gọi Út', run: GOI}],
-        ['cuamua', 5.9, 0, {id: 'cuaso', act: 'Nhìn ra cửa sổ', pop: 'Nước dâng ngoài hẻm.'}],
-        ['lichtuong', 7.25, 0, {id: 'lich', act: 'Xem tờ lịch', pop: 'Hôm nay là ngày 23. Ngày 28 được khoanh đỏ, bên cạnh ghi “Giỗ ba má”.'}],
-        ['giuongtro', 0, 0, {}],
-        ['capsach', 2.45, 1.05, {if: '!doncap'}], ['capsach', 2.45, 1.05, {id: 'cap', if: 'doncap', don: 1, at: [2.5, 1.6], act: 'Xem lá đơn trong cặp', pop: 'Đơn xin nghỉ học. Út ký tên rồi.'}],
+        ['cuatro', 3, 0, {}], ['giuongtro', 0, 0, {}], ['capsach', 2.45, 1.05, {}],
+        ['cuamua', 5.9, 0, {id: 'xe', if: 'ranh !dattm', act: 'Nhìn ra hiên', pop: 'Chiếc xe đạp cũ. Yên đã nâng hết cỡ.'}], ['cuamua', 5.9, 0, {if: '!ranh'}], ['cuamua', 5.9, 0, {if: 'dattm'}],
+        ['lichtuong', 7.25, 0, {id: 'lich', if: 'ranh !dattm', act: 'Xem tờ lịch', pop: 'Ngày 28 khoanh đỏ. Giỗ ba má, còn năm hôm nữa.'}], ['lichtuong', 7.25, 0, {if: '!ranh'}], ['lichtuong', 7.25, 0, {if: 'dattm'}],
         ['bepnho', 8, 0, {id: 'noimi', if: 'ranh !bung !dattm', at: [8.7, 1.4], act: 'Bưng hai tô mì', nau: 1, run: BUNG}], ['bepnho', 8, 0, {id: 'bep1', if: '!ranh', nau: 1}], ['bepnho', 8, 0, {id: 'bep2', if: 'bung'}],
-        ['banxep', 4, 3, {id: 'ban0', if: '!bung !dattm', don: 1}], ['banxep', 4, 3, {id: 'ban', if: 'bung !dattm', at: [5, 4.32], r: 70, act: 'Đặt hai tô mì xuống bàn', run: AN}], ['banxep', 4, 3, {id: 'ban2', if: 'dattm !cuasan', mi: 1}],
+        ['banxep', 4, 3, {id: 'ban0', if: '!bung !dattm'}], ['banxep', 4, 3, {id: 'ban', if: 'bung !dattm', at: [5, 4.32], r: 70, act: 'Đặt hai tô mì xuống bàn', run: AN}], ['banxep', 4, 3, {id: 'ban2', if: 'dattm !cuasan', mi: 1}],
+        ['dotrenban', 4.6, 3.86, {id: 'hove', if: 'ranh !bung !dattm', at: [4.35, 4.3], r: 38, act: 'Xem hai tấm vé', pop: 'Hai vé xe về quê, đi ngày 26.'}], ['dotrenban', 5.6, 3.86, {id: 'bop', if: 'ranh !bung !dattm', at: [5.7, 4.3], r: 38, act: 'Xem tấm ảnh trong bóp', run: function* (t) { t.pic = 'anhnha'; yield* t.say('ke', 'Trái bóng xanh có cái miệng má vẽ lên.'); t.pic = ''; }}],
         ['ghenho', ...SEAT.ut, {}], ['ghenho', ...SEAT.anh, {}], ['quatdung', 9, 3, {}], ['cuasan', 5, 3.86, {if: 'cuasan'}]
       ]},
       gieng: {name: '', w: 13, h: 8, look: 'gieng', things: []},
-      kho: {name: 'Kho Đồ Cũ', w: 13, h: 8, look: 'nhapmon', things: [
-        ['cuada', 6.5, 0, {id: 'cuakho', mo: 0, if: '!mokho'}], ['cuada', 6.5, 0, {id: 'cuakho1', mo: 1, if: 'mokho !xongkho', at: [6.5, 0.62], act: 'Nhìn vào trong hầm', pop: 'Bên trong tối om. Lấy đồ trên kệ trước đã.'}], ['cuada', 6.5, 0, {id: 'vaoham', mo: 1, if: 'xongkho', at: [6.5, 0.62], act: 'Bước vào hầm', run: XUONG}],
-        ['duocda', 1.6, 0, {}], ['duocda', 3.6, 0, {}], ['duocda', 9.9, 0, {}], ['duocda', 11.9, 0, {}], ['denvach', LAMP.kho, 0, {}],
-        ['biada', 8.3, 0, {id: 'bia', act: 'Đọc bia đá', if: 'den_kho', run: BIA}], ['biada', 8.3, 0, {if: '!den_kho'}],
-        ['chuvach', 2.6, 0, {id: 'dauten', dau: 1, if: 'den_kho'}],
-        ['chuvach', 11, 0, {id: 'chu_kho', net: 'vach', act: 'Đọc thẻ trên kệ', if: 'den_kho', run: function* (t) { yield* t.say('the', KE); }}], ['thungcu', 0, 0, {}], ['chumcu', 12, 0, {}],
-        ['dongrom', 6.5, 7.1, {}], ['dongvk', 5, 3, {id: 'dong0', if: '!lac !dosap'}], ['dongvk', 5, 3, {id: 'dong1', if: 'lac !dosap', lac: 1}], ['dongvk', 5, 3, {id: 'dong2', if: 'dosap', sap: 1}],
-        // What those who got out have left for whoever comes after them. Each of them can be taken into the hand, and each has a tag with a word of its last owner.
-        ['vkcu', 4.35, 4.1, {id: 'vk_lao', m: 'lao', if: 'chon !dosap', act: 'Cầm thử cây lao', run: THU}], ['vkcu', 8.75, 4.35, {id: 'vk_khien', m: 'khien', if: 'chon !dosap', act: 'Cầm thử tấm khiên', run: THU}],
-        ['vkcu', 3.3, 5.5, {id: 'vk_kiem', m: 'kiem', if: 'chon !dosap', act: 'Cầm thử cặp kiếm', run: THU}], ['vkcu', 9.9, 5.6, {id: 'vk_roi', m: 'roi', if: 'chon !dosap', act: 'Cầm thử con rối', run: THU}],
-        ['vkcu', 2.5, 3, {id: 'vk_vong', m: 'vong', if: 'chon !dosap', act: 'Cầm thử vòng đao', run: THU}], ['vkcu', 10.5, 3.1, {id: 'vk_drone', m: 'drone', if: 'chon !dosap', act: 'Cầm thử cái máy bay nhỏ', run: THU}],
-        ...['lao', 'khien', 'kiem', 'roi', 'vong', 'drone'].map((m, k) => ['vkcu', [4.35, 8.75, 3.3, 9.9, 2.5, 10.5][k], [4.1, 4.35, 5.5, 5.6, 3, 3.1][k], {m, if: '!chon'}]),
-        ...['lao', 'khien', 'kiem', 'roi', 'vong', 'drone'].map((m, k) => ['vkcu', [4.35, 8.75, 3.3, 9.9, 2.5, 10.5][k], [4.1, 4.35, 5.5, 5.6, 3, 3.1][k], {m, if: 'chon dosap'}]),
-        ['bangsung', 6.5, 5.12, {id: 'vk_sung0', if: '!chon'}], ['bangsung', 6.5, 5.12, {id: 'sung', if: 'chon !cosung', at: [6.5, 5.5], r: 46, act: 'Xem hai cái báng súng', run: SUNG}]
-      ]}
+      kho: {name: 'Kho Đồ Cũ', w: 18, h: 9, look: 'nhapmon', things: [
+        ['cuada', 1.7, 0, {id: 'cuakho', mo: 0, if: '!mokho'}], ['cuada', 1.7, 0, {id: 'vaoham', mo: 1, if: 'mokho', at: [1.7, 0.62], act: 'Vào gian đầu tiên', run: XUONG}],
+        ['daychuong', 2.75, 0, {}], ['khevach', 3.75, 0, {}], ['duocda', 4.6, 0, {}], ['duocda', 8.5, 0, {}],
+        // Where one tries a gun: a target straight ahead, and a bell in a corner that only the plate of steel beside it leads to.
+        ['biago', ...BIA, {if: '!biatrung'}], ['biago', ...BIA, {if: 'biatrung', up: 1}], ['vachgo1', 6, 0, {}], ['vachgo2', 6, 1, {}], ['chuongnho', ...CHUONGNHO, {if: '!renho'}], ['chuongnho', ...CHUONGNHO, {if: 'renho', reng: 1}], ['thepdung', 9, 0, {}],
+        ['khienvach', GIA.khien, 0, {if: '!caykhien'}], ['laovach', GIA.lao, 0, {}], ['tukho', 12, 0, {}], ['sungvach', GIA.do, 0, {mau: 'do', if: '!caydo'}], ['sungvach', GIA.xanh, 0, {mau: 'xanh', if: '!cayxanh'}],
+        ...['khien', 'lao', 'day'].map(k => ['bongvach', 10.8, 0, {bong: k, if: 'bong' + k}]), ['bongvach', 16.3, 0, {bong: 'sung', if: 'bongsung'}], ['bongvach', 13.5, 0, {bong: 'hai', if: 'haibong'}],
+        ['donggach', 12.3, 1.3, {if: '!dodo'}], ['donggach', 13.6, 1.75, {if: 'dodo', do: 1}], ['bialuat', 3.8, 4.5, {}], ['dongrom', 9, 8.1, {}], ['thungcu', 0, 5, {}], ['chumcu', 0, 6, {}], ['thungcu', 17, 7, {}], ['chumcu', 0, 8, {}]
+      ]},
+      // What one sees through the crack: the seventh room, from the wrong side.
+      khe: {name: '', w: 9, h: 5, look: 'nhapmon', things: [['vachme', 2.35, 0, {}], ['denvach', 6.6, 0, {}], ['chumcu', 0, 3, {}]]}
     },
-    doors: [], path: ['noimi:bung', 'ban:dattm', 'goiut:trongkho', 'vk_lao', 'sung:cosung', 'vaoham:het'],
-    goal: h => h.has('trongkho') ? h.has('xongkho') ? ['Vào Hầm Nhập Môn', ''] : h.has('thaysung') ? ['Lại chỗ Út', 'Út thấy cái gì dưới đống đồ.'] : h.has('chon') ? ['Thử đồ trên kệ', 'Cần gì cứ lấy.'] : ['', '']
-      : h.has('ngam') ? ['Kêu Út vô ăn', 'Mì để lâu là nở hết.'] : !h.has('ranh') ? ['', ''] : h.has('bung') ? ['Đặt hai tô mì lên bàn', ''] : ['Bưng hai tô mì ra bàn', 'Mì trên bếp chín rồi.'],
+    doors: [], path: ['noimi:bung', 'ban:dattm', 'vaoham:het'],
+    goal: h => h.has('trongkho') ? h.has('mokho') ? ['Tìm người gõ vách', 'Đi theo vệt đèn vào gian đầu tiên.'] : ['', ''] : !h.has('ranh') || h.has('dattm') ? ['', ''] : h.has('bung') ? ['Đặt hai tô mì xuống bàn', ''] : ['Bưng hai tô mì ra bàn', ''],
     scenes: []
   });
 
-  // The nine rooms, in the order of what there is to learn. The door of each opens when its lamp burns.
-  const ROOMS = ['bong', 'chuong', 'ten', 'quai', 'vach', 'thung', 'cuu', 'thi', 'san'], AT = {bong: 7, chuong: 7, ten: 15.4, quai: 7, vach: 7, thung: 7, cuu: 6, thi: 7.5, san: 8.5}, IN = {...AT, ten: 1.5, tram: 8};
-  const ROWSOF = {bong: 9, chuong: 9, ten: 6, quai: 9, vach: 9, thung: 9, cuu: 8, thi: 9, san: 11, tram: 9};
-  const day = room => [['cuada', AT[room], 0, {id: 'cua_' + room, mo: 0, if: '!xong_' + room}], ['cuada', AT[room], 0, {id: 'mo_' + room, mo: 1, if: 'xong_' + room}], ...(room === 'bong' ? [] : [['cuasau', IN[room], ROWSOF[room], {}]]), DOC(room), ['denvach', LAMP[room], 0, {}]];
-  const duoc = l => l.map(x => ['duocda', x, 0, {}]);
-  // The bell behind the wall: from no place in the room can it be hit straight, with one bounce off the north wall from a whole patch of floor.
-  const BELL = [{x: 1.6, y: 3.6}, {x: 12.4, y: 3.6}], CURTAIN = [4.5, 8.5, 12];
-
-  Explore.house('nhapmon', {
-    name: 'Hầm Nhập Môn', start: 'bong', bed: {room: 'bong', x: 7, y: 6.6},
-    rooms: {
-      bong: {name: 'Gian Một: Bia Bong Bóng', w: 14, h: 9, look: 'nhapmon', things: [...day('bong'), ...duoc([1.4, 12.6]), ['daykeo', 11.2, 0, {}], ['gheda', 12, 1, {}], ['thungcu', 0, 0, {}], ['chumcu', 0, 7, {}]]},
-      chuong: {name: 'Gian Hai: Hai Cái Chuông', w: 14, h: 9, look: 'nhapmon', pit: [[0, 0, 5, 2], [0, 2, 3, 3], [9, 0, 5, 2], [11, 2, 3, 3]], things: [...day('chuong'),
-        ['vachda', 3, 2, {}], ['vachda2', 0, 5, {}], ['vachda', 10, 2, {}], ['vachda2', 10, 5, {}],
-        ['chuongdong', BELL[0].x, BELL[0].y, {id: 'ch0', if: '!reng0'}], ['chuongdong', BELL[0].x, BELL[0].y, {id: 'ch0r', if: 'reng0', reng: 1}], ['chuongdong', BELL[1].x, BELL[1].y, {id: 'ch1', if: '!reng1'}], ['chuongdong', BELL[1].x, BELL[1].y, {id: 'ch1r', if: 'reng1', reng: 1}],
-        ['dauxphan', 3.4, 0, {}], ['dauchan', 5.75, 4.15, {}], ['dauxphan', 10.6, 0, {if: 'phan1'}], ['dauchan', 8.25, 4.15, {if: 'phan1', nguoc: 1}]]},
-      ten: {name: 'Gian Ba: Màn Tên', w: 17, h: 6, look: 'nhapmon', things: [...day('ten'), ...duoc([6.5, 10.2]), ...CURTAIN.flatMap((x, k) => [['loten', x, 0, {}], ['manten', x, 6, {if: '!xong_ten', so: k}]]), ['mondat', 11.1, 3.2, {if: 'den_ten'}]]},
-      quai: {name: 'Gian Bốn: Đợt Quái Đầu', w: 14, h: 9, look: 'nhapmon', things: [...day('quai'), ['chanlo', AT.quai, 0, {if: 'thochan'}], ...duoc([1.4, 12.6]), ['thungcu', 1, 6, {}], ['thungcu', 12, 6, {}], ['chumcu', 3, 2, {}], ['chumcu', 10, 2, {}], ['gheda', 1, 1, {}], ['chumcu', 13, 0, {}]]},
-      vach: {name: 'Gian Năm: Mộc Nhân', w: 14, h: 9, look: 'nhapmon', things: [...day('vach'), ...duoc([1.4, 12.6]), ['vongphan', 7, 3.7, {}], ['mocdung', 7, 3.7, {if: 'mocdung'}], ['gheda', 0, 1, {}], ['gheda', 12, 1, {}], ['thungcu', 0, 7, {}], ['chumcu', 13, 7, {}]]},
-      thung: {name: 'Gian Sáu: Thùng Đỏ Và Chông', w: 14, h: 9, look: 'nhapmon', spikes: [[4, 5], [5, 5], [8, 5], [9, 5]], props: [['barrel', 6, 3], ['barrel', 2, 2], ['barrel', 11, 2], ['barrel', 2, 7], ['barrel', 11, 7]], things: [...day('thung'), ...duoc([1.4, 12.6]), ['thungcu', 0, 0, {}], ['thungcu', 13, 0, {}], ['chumcu', 0, 4, {}]]},
-      cuu: {name: 'Gian Bảy: Chú Vinh Và Cô Hiền', w: 12, h: 8, look: 'nhapmon', things: [...day('cuu'), ...duoc([1.4, 10.8]), ['vachme', 1.72, 0, {}], ['diemuot', 2.9, 1.5, {}], ['thungcu', 11, 0, {}], ['chumcu', 11, 1, {}], ['chumcu', 0, 6, {}], ['thungcu', 0, 7, {}]]},
-      thi: {name: 'Gian Tám: Trong Sương', w: 15, h: 9, look: 'nhapmon', spikes: [[7, 4]], props: [['barrel', 3, 3], ['barrel', 11, 3], ['barrel', 3, 6], ['barrel', 11, 6]], things: [...day('thi'), ...duoc([1.4, 13.6]), ['chumcu', 5, 2, {}], ['chumcu', 9, 2, {}], ['thungcu', 5, 7, {}], ['thungcu', 9, 7, {}], ['chumcu', 14, 0, {}]]},
-      san: {name: 'Gian Chín: Thạch Môn', w: 17, h: 11, look: 'nhapmon', things: [['thachmon', AT.san, 0, {id: 'tm0', mo: 0, if: '!roituong !tranh !xong_san'}], ['hocda', AT.san, 0, {if: 'roituong'}], ['cuada', AT.san, 0, {id: 'mo_san', mo: 1, if: 'tranh'}], ['tmdung', AT.san + 2.35, 66 / T, {if: 'tranh'}], ['cuasau', IN.san, 11, {}], ...duoc([1.6, 12, 15.4]), DOC('san'), ['gheda', 0, 1, {}], ['gheda', 15, 1, {}]]},
-      // Outside, on the edge of the mist: the stop where the carts come by.
-      tram: {name: 'Trạm Đèn', w: 16, h: 9, look: 'tram', things: [['cuasau', IN.tram, 9, {}], ['dentram', 8, 4, {id: 'cotden', at: [8.5, 5.5], act: 'Đọc chữ trên cột đèn', if: 'doctram', run: function* (t) { yield* t.say('cot', ...COT); }}], ['dentram', 8, 4, {if: '!doctram'}], ['gheda', 3, 6, {}], ['bacthem', 9.4, 6.05, {}], ['chumcu', 1, 6, {}], ['bientram', 5.4, 5.2, {}], ['cuanha', 13, 3.1, {if: 'cuanha'}]]},
-      duong: {name: '', w: 14, h: 8, look: 'duongsuong', things: []}
-    },
-    doors: [...ROOMS.slice(1).map((r, k) => ['d_' + ROOMS[k], ROOMS[k], AT[ROOMS[k]], r, IN[r], 'n', {day: 'xong_' + ROOMS[k] + ' !vao_' + r, hidden: true, look: 'nhapmon'}]), ['d_san', 'san', AT.san, 'tram', IN.tram, 'n', {day: 'xong_san !vao_tram', hidden: true, look: 'nhapmon'}]],
-    path: [...ROOMS.slice(1).map(r => '@' + r), '@tram:het'],
-    goal: h => { const r = h.room(), k = ROOMS.indexOf(r); return h.has('xong_' + r) ? r === 'san' ? ['Qua cửa đá', 'Bên kia là Trạm Đèn.'] : ['Qua gian kế tiếp', ''] : ['', '']; },
-    scenes: [...[['bong', BONG], ['chuong', CHUONG], ['ten', TEN], ['quai', QUAI], ['vach', VACH], ['thung', THUNG], ['cuu', CUU], ['thi', THI], ['san', SAN]].map(([id, run]) => ({id, in: id, if: '!xong_' + id, run: function* (t, h) { yield* GIAN(t, h, id, run); }})), {id: 'tram', in: 'tram', run: TRAM}]
-  });
-
   // ==== Small things every scene needs ====================================================================
-  const mouth = (h, room) => ({x: h.H.rooms[room].X0 + (AT[room] ?? h.H.rooms[room].w / 2) * T, y: h.H.rooms[room].Y0});
-  const real = t => t.d.heroes.filter(p => !p.bot), sib = t => one(t, other(lead(t))), num = (t, p) => t.s.players.indexOf(p);
-  // The picture takes in whoever speaks (k: how far it goes over to them).
+  const num = (t, p) => t.s.players.indexOf(p), angle = (p, q) => Math.atan2(q.y - p.y, q.x - p.x), aim = (p, a) => { p.a = p.aimAngle = a; }, full = p => { if (p.mag) { p.ammo = p.mag; p.reload = 0; } };
+  // The picture takes in whatever matters (k: how far it goes over there).
   const look = (t, q, k = 0.5) => { const p = t.me; t.v.look = {x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k}; };
-  const wall = (t, h, room, x) => { const X = h.H.rooms[room].X0 + x * T; t.v.look = {x: X - Math.max(-170, Math.min(170, (X - t.me.x) * 0.5)), y: h.H.rooms[room].Y0 - 26}; };
-  // What the other of the two calls out meanwhile.
-  const ban = (t, text, secs) => t.bark(other(lead(t)), text, secs);
-  // The writing of a room is read aloud: the upper half (what one needs), or what the light has brought back.
-  function* doc(t, h, id, low = false) { wall(t, h, id, CHU[id].x); yield* t.wait(0.5); if (low) yield* t.say(CHU[id].low || CHU[id].who, ...CHU[id].duoi); else if (CHU[id].tren.length) yield* t.say(CHU[id].who, ...CHU[id].tren); t.v.look = null; }
-  // The cage of the lamp springs open, somebody goes there and lights it with their own hand; then the mist goes back, and one can read the rest.
-  function* THAP(t, h, id, {room = id, at = null, goal = 'Thắp đèn lên', why = 'Thắp đèn lên thì cửa kế tiếp mở.', act = 'Thắp đèn', lit = 'denvach', quy = false} = {}) {
-    const d = t.d, me = t.me, q = at || h.pt(room, LAMP[id], 0.75);
-    if (h.set('nap_' + id)) { t.v.look = {x: (q.x + me.x) / 2, y: q.y + 20}; yield* t.wait(0.35); d.e.emit('napden', q, -1); yield* t.wait(0.8); t.v.look = null; }
-    t.goal(goal); t.why(why); if (t.auto || me.bot) { yield* t.run(me, q.x, q.y + 8, 230); me.hop = null; }
-    const by = (yield* t.use({id: 'den', x: q.x, y: q.y, r: 66, act, lit})).by || me; t.goal(''); let low = null; if (quy) { const w = by.tankId === 'red' ? 'anh' : 'ut', c = {x: (q.x - 20 - h.H.rooms[room].X0) / T, y: (q.y - h.H.rooms[room].Y0) / T}; by.hop = null; low = w; doll(t, h, w, room, c.x, c.y, 'quy', 0, {lua: 1}); yield* t.wait(0.5); } else t.grip(by, 'cao', {kind: '', x: q.x}); d.e.emit('batlua', by, -1); yield* t.wait(0.5); h.set('den_' + id); d.e.emit('thapden', {x: q.x, y: q.y - 60}, -1); yield* t.wait(1); if (low) wakeUp(t, h, low, NORTH); t.let(by); return by;
+  const wall = (t, h, room, x, k = 0.5) => { const X = h.H.rooms[room].X0 + x * T; t.v.look = {x: X - Math.max(-170, Math.min(170, (X - t.me.x) * k)), y: h.H.rooms[room].Y0 - 26}; };
+  const near = (t, h, room, x, y, z = 1.5) => t.closeUp(h.pt(room, x, y), z);
+  // Something to do with E at one place. giu: as long as the key is down, and what has been done stays done; moi(p): each moment of it. The machine walks there by itself.
+  function* lam(t, h, room, x, y, o = {}) {
+    const q = h.pt(room, x, y), me = t.me; if (t.auto || me.bot) { yield* t.run(me, q.x, q.y + (o.duoi ?? 8), 230); me.hop = null; }
+    const s = t.put({main: true, x: q.x, y: q.y, r: 66, ...(o.giu ? {secs: 1.2, keep: true} : {}), ...o}); while (!s.done) { o.moi?.(s.p); yield; } o.moi?.(1); return s;
   }
-  // Until test(). Whoever is stuck gets help, one piece after the other (a word of the other one's or something that happens), each after `every` quiet
-  // seconds. mark(): a number that changes whenever there is progress; then the clock starts again. The last piece always brings it to an end.
-  function* tries(t, test, help = [], {every = 17, mark = () => 0} = {}) {
-    for (let quiet = 0, n = 0, was = mark(); !test(); quiet += t.dt) {
-      const now = mark(); if (now !== was) { was = now; quiet = 0; }
-      if (quiet > (n < help.length ? every : 1e9)) { quiet = 0; const q = help[n++]; if (typeof q === 'string') ban(t, q); else yield* q(); }
-      yield;
-    }
-  }
-  const angle = (p, q) => Math.atan2(q.y - p.y, q.x - p.x), aim = (p, a) => { p.a = p.aimAngle = a; }, full = p => { if (p.mag) { p.ammo = p.mag; p.reload = 0; } };
-  // Somebody the machine plays shows how it is done: turns to the place and shoots once. False: the gun is being loaded.
-  function* shootAt(t, p, a) { for (let u = 0; u < 0.35; u += t.dt) { aim(p, a); yield; } if (p.reload > 0 || !p.alive) return false; p.cooldown = 0; aim(p, a); t.e.shoot(p, num(t, p)); return true; }
-  // Rolls that way, whoever it is, even while the story leads them.
+  // Lướt, whoever it is, even while the story leads them.
   const rollTo = (t, p, a) => { p.hop = null; p.skillCd = 0; p.recover = 0; return t.e.useSkill(p, num(t, p), {skillA: a, moveA: a}); };
-  const steer = I => Number.isFinite(I?.moveA) ? {x: Math.cos(I.moveA), y: Math.sin(I.moveA)} : {x: (I?.right ? 1 : 0) - (I?.left ? 1 : 0), y: (I?.down ? 1 : 0) - (I?.up ? 1 : 0)};
+  // Somebody the machine plays shows how it is done: turns to the place and shoots once. False: the gun is being loaded.
+  function* shootAt(t, p, a) { for (let u = 0; u < 0.3; u += t.dt) { aim(p, a); yield; } if (p.reload > 0 || !p.alive) return false; p.cooldown = 0; aim(p, a); t.e.shoot(p, num(t, p)); return true; }
   // Who sits, lies or falls is somebody of the story; the hero is put aside meanwhile (as in bus.js).
   const doll = (t, h, who, room, x, y, act, a = 0, o = {}) => { const p = one(t, who), q = h.pt(room, x, y); if (p) { h.put(p, q.x, q.y); p.away = true; h.apart.add(p); } return (h.dolls ||= {})[who] = t.folk(KID[who], q.x, q.y, {sheet: 'h', kind: KID[who], act, a, name: '', ...o}); };
-  const wakeUp = (t, h, who, a = Math.PI / 2) => { const f = h.dolls?.[who], p = one(t, who); if (f) { t.gone(f); delete h.dolls[who]; } if (p) { p.away = false; h.apart.delete(p); if (f) h.put(p, f.x, f.y); aim(p, a); } return p; };
+  const wakeUp = (t, h, who, a = SOUTH) => { const f = h.dolls?.[who], p = one(t, who); if (f) { t.gone(f); delete h.dolls[who]; } if (p) { p.away = false; h.apart.delete(p); if (f) h.put(p, f.x, f.y); aim(p, a); } return p; };
+  // Both of them led to a place of the room (cells), one after the other or together.
+  function* di(t, h, p, room, l, pace = 200) { h.apart.add(p); p.hop = null; for (const [x, y] of l) { const q = h.pt(room, x, y); yield* t.run(p, q.x, q.y, pace); } }
+  const tha = (t, h, ...l) => { for (const p of l) { t.let(p); h.apart.delete(p); } };
+  // What her way leaves out of the script: she is with him again, wherever he is.
+  const sat = (t, h, room) => { const A = t.me, U = one(t, 'ut'); if (!U || U.away) return; const q = {x: A.x - 34, y: A.y + 22}; if (h.room(U) !== room || gap(U, A) > 5 * T) h.put(U, q.x, q.y); t.d.mate?.forget(); };
 
   // ==== 1 · The rented room ===============================================================================
-  // Who says and does what, in which order: the owner's own script (prototypes/hoi-tho-san/truyen/ham-nhap-mon.md). Change it there first.
   function* PHONG(t, h) {
-    const d = t.d, me = t.me, q = h.pt('phong', 6.9, 4.95), table = h.pt('phong', 5, 3.4); h.apart = new Set(); h.put(me, q.x, q.y); aim(me, -Math.PI / 2);
-    doll(t, h, 'ut', 'phong', ...SEAT.ut, 'ngoi', 0, {seat: 1}); h.set('donxin'); d.e.emit('mualon', me, -1); d.e.emit('noisoi', h.pt('phong', 9, 0.8), -1); yield* t.wait(1); yield* t.lids(0, 1.2); yield* t.wait(0.4);
-    yield* t.say('ke', 'Phòng trọ, mười giờ đêm. Mưa tạt qua cửa sổ.'); t.closeUp({x: table.x - 34, y: table.y - 8}, 1.5); yield* t.wait(0.7); h.set('kyten'); d.e.emit('kyten', table, -1); yield* t.wait(1.7); t.backOff(); yield* t.wait(0.3);
-    t.also(NHET(t, h)); h.set('ranh'); t.also(WALK(t, h));
-  }
-  // She puts the paper into her bag, where he will not look; then she waits for supper.
-  function* NHET(t, h) {
-    const U = wakeUp(t, h, 'ut', -Math.PI / 2), q = h.pt('phong', 2.55, 1.62), s = h.pt('phong', ...SEAT.ut); h.clear('donxin', 'kyten'); h.apart.add(U); yield* t.run(U, q.x + 40, q.y + 70, 200); yield* t.run(U, q.x, q.y, 200); aim(U, -Math.PI / 2);
-    t.grip(U, 'cao', {kind: '', x: q.x + 9}); t.d.e.emit('giay', U, -1); yield* t.wait(0.7); h.set('doncap'); yield* t.wait(0.3); t.let(U); if (!U.bot) { h.apart.delete(U); return; }
-    yield* t.run(U, q.x + 24, q.y + 90, 190); yield* t.run(U, s.x - 26, s.y + 6, 190); if (!h.has('dattm')) doll(t, h, 'ut', 'phong', ...SEAT.ut, 'ngoi', 0, {seat: 1});
-  }
-  // The very first card: how one walks; then how one takes something. Both go by themselves as soon as it has been done.
-  function* WALK(t, h) {
-    const P = real(t).length ? real(t) : [t.me], at = P.map(p => ({x: p.x, y: p.y})), far = P.map(() => 0); t.lesson('di', {n: 1});
-    while (!h.has('bung') && far.some(f => f < 90)) { P.forEach((p, k) => { if (!h.apart.has(p)) far[k] += gap(p, at[k]); at[k] = {x: p.x, y: p.y}; }); yield; }
-    t.learnt(); yield* t.wait(0.7); if (!h.has('bung')) { t.lesson('xem'); yield* t.until(() => h.has('bung')); } t.lesson();
+    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'), table = h.pt('phong', 5, 3.5); h.apart = new Set(); h.f.clear(); h.write();
+    doll(t, h, 'ut', 'phong', ...SEAT.ut, 'ngoi', 0, {seat: 1}); doll(t, h, 'anh', 'phong', ...SEAT.anh, 'ngoi', W, {seat: 1}); d.e.emit('keoghe', t.me, -1); t.v.moc = ['Thành phố', 'Mười hai năm sau đêm mất tích']; yield* t.wait(0.7); d.e.emit('mualon', t.me, -1); yield* t.wait(2.6); near(t, h, 'phong', 7.25, -0.6, 1.8); yield* t.lids(0, 1); t.v.moc = null; yield* t.wait(0.6);
+    yield* t.say('ke', 'Nhà lấy ngày ba má mất tích làm ngày giỗ. Còn năm hôm nữa.'); t.closeUp({x: table.x, y: table.y - 10}, 1.6); h.set('tien'); yield* t.wait(0.7); for (let k = 0; k < 3; k++) { d.e.emit('giay', table, -1); yield* t.wait(0.42); }
+    // She has kept the two tickets in the paper with which she leaves school for these days.
+    h.set('ve'); d.e.emit('giay', table, -1); yield* t.wait(0.9); t.emote('giat', h.dolls.anh, 1); yield* talk(t, [['anh', 'Ủa, anh nói mai anh mua mà.'], ['ut', 'Chỗ em phụ bán cơm mới trả tiền. Em mua luôn rồi.'], ['anh', 'Sao về sớm một bữa vậy?'], ['ut', 'Em tính ghé tiệm hình, in lại tờ dán ngoài cửa. Ngoại nói đợt mưa rồi nó rách hết trơn.']]);
+    h.clear('tien'); d.e.emit('giay', table, -1); yield* t.wait(0.6); h.set('anhban'); d.e.emit('datxuong', table, -1); yield* t.wait(0.8); t.pic = 'anhnha'; t.emote('vui', h.dolls.ut, 2.4); yield* t.wait(0.4); yield* t.say('anh', 'Lần này in luôn bốn người đi em.'); t.pic = ''; h.clear('anhban'); h.set('anhbop'); yield* t.wait(0.5); t.backOff();
+    // From here on he is on his feet: the porch, the calendar, the tickets, the picture; and supper.
+    wakeUp(t, h, 'anh', SOUTH); { const q = h.pt('phong', 6.9, 4.3); h.put(A, q.x, q.y); } h.set('ranh');
+    t.also((function* () { yield* t.until(() => h.has('bung'), 14); wakeUp(t, h, 'ut', N); h.apart.add(U); yield* di(t, h, U, 'phong', [[3.4, 2.4], [5.9, 0.78]], 150); if (h.has('dattm')) return; aim(U, N); t.pin(U, 900); })());
   }
   // Both bowls at once, one in each hand.
   function* BUNG(t, h, by) { t.d.e.emit('nhacto', by, -1); h.set('bung'); h.bowl = by; t.v.acts.push({i: num(t, by), k: 'bung', to: '2', l: false}); }
   function* AN(t, h, by) {
-    const d = t.d, table = h.pt('phong', 5, 3.5); h.own = true; if (h.bowl) t.let(h.bowl); h.set('dattm'); d.e.emit('datxuong', by, -1); t.goal(''); yield* t.wait(0.35); yield* t.until(() => h.dolls?.ut || !one(t, 'ut')?.bot, 6);
-    for (const p of real(t)) { const w = p.tankId === 'red' ? 'anh' : 'ut', s = h.pt('phong', ...SEAT[w]); yield* t.run(p, s.x + (w === 'ut' ? -26 : 26), s.y + 6, 190); }
-    for (const w of ['ut', 'anh']) if (!h.dolls?.[w]) { const p = one(t, w); if (p) p.hop = null; doll(t, h, w, 'phong', ...SEAT[w], 'ngoi', w === 'ut' ? 0 : Math.PI, {seat: 1}); }
-    // The chilli goes over to his side: she does not take any. The same thing happens again at the inn.
-    t.closeUp({x: table.x, y: table.y - 24}, 1.4); yield* t.wait(0.7); d.e.emit('dayot', table, -1); h.set('ot'); yield* t.wait(1.3);
-    yield* talk(t, [['anh', 'Em xin nghỉ hai bữa hả?'], ['ut', 'Em tính về trước ngày giỗ. Anh mua vé chưa?'], ['anh', 'Mua rồi. Để trong túi áo anh.']]); yield* t.wait(0.4); t.backOff();
-    // She gets up for the picture on the wall; he may look round the room until he calls her.
-    const U = wakeUp(t, h, 'ut', -Math.PI / 2), A = wakeUp(t, h, 'anh', Math.PI / 2), a = h.pt('phong', ...SEAT.anh); h.put(A, a.x + 26, a.y + 14); h.set('ngam'); h.own = false;
-    if (U.bot) { h.apart.add(U); t.also((function* () { const o = h.pt('phong', 3.5, 2.4), q = h.pt('phong', 4.25, 0.72); yield* t.run(U, o.x, o.y, 170); yield* t.run(U, q.x, q.y, 170); aim(U, -Math.PI / 2); t.pin(U, 600); })()); }
+    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'); h.own = true; if (h.bowl) t.let(h.bowl); h.set('dattm'); h.clear('bung'); d.e.emit('datxuong', by, -1); t.goal(''); yield* t.wait(0.5);
+    yield* t.until(() => !h.dolls?.ut && gap(U, h.pt('phong', 5.9, 0.78)) < 12, 5); aim(U, N); t.pin(U, 900); yield* di(t, h, A, 'phong', [[6.55, 4.35], [6.6, 2.3]], 190); aim(A, angle(A, U)); t.pin(A, 900); t.closeUp({x: (A.x + U.x) / 2, y: (A.y + U.y) / 2 + 20}, 1.5); yield* t.wait(0.4);
+    yield* t.say('anh', 'Út ơi, vô ăn. Mì nở hết bây giờ.'); yield* t.wait(0.5); yield* t.say('ut', 'Anh kêu em lại đi.'); yield* t.wait(0.4); yield* t.say('anh', 'Út ơi?'); aim(U, angle(U, A)); yield* t.wait(0.8); yield* t.say('ut', 'Kỳ ha. Em ráng nhớ giọng má kêu em vô ăn cơm. Cứ ra giọng anh.');
+    t.emote('im', A, 1.6); yield* t.wait(1.6); yield* TOI(t, h);
   }
-  // At the picture; then dark, and somebody knocks. Both knocks come from below: only the second is heard for what it is.
-  function* GOI(t, h) {
-    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'), p = h.pt('phong', 4.4, 0.72), door = h.pt('phong', 3, 0), table = h.pt('phong', 5, 3.5), P = [A, U]; h.own = true; t.goal(''); for (const o of P) { h.apart.add(o); o.hop = null; }
-    t.also(t.run(U, p.x - 10, p.y, 200)); yield* t.run(A, p.x + 30, p.y + 6, 200); aim(A, -Math.PI / 2); aim(U, -Math.PI / 2); t.pin(U, 90); t.pin(A, 90); t.closeUp({x: p.x + 8, y: p.y - 26}, 1.7); yield* t.wait(0.5);
-    t.pic = 'anhnha'; yield* t.say('ke', 'Tấm ảnh cả nhà bên quầy bắn bong bóng. Dưới ảnh, má viết “Cả nhà mình, tối khai trương.”', 'Nét ngang chữ t trong chữ “tối” kéo dài tới tận chữ i.'); t.pic = ''; aim(A, Math.PI);
-    yield* talk(t, [['anh', 'Út ơi, vô ăn. Mì nở hết bây giờ.'], ['ut', 'Anh kêu em lại đi.'], ['anh', 'Út ơi?']]); aim(U, 0); yield* t.wait(0.5); yield* t.say('ut', 'Kỳ ha. Em ráng nhớ giọng má kêu em vô ăn cơm. Cứ ra giọng anh.');
-    t.emote('im', A, 1.7); yield* t.wait(1.7); h.set('cupdien'); d.e.emit('cupdien', table, -1); t.emote('giat', P, 1.2); yield* t.wait(1.7);
-    d.e.emit('batlua', A, -1); h.set('lua'); t.backOff(); yield* t.wait(1.1);
-    d.e.emit('gomot', door, -1, 'xa'); t.emote('hoi', U, 1.4); yield* t.wait(0.35); aim(U, Math.PI * 1.15); t.v.look = {x: door.x + 30, y: door.y + 60}; yield* t.wait(1.6);
+  // Ten at night: dark, and somebody knocks. Both knocks come from below; only the second is heard for what it is.
+  function* TOI(t, h) {
+    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'), P = [A, U], door = h.pt('phong', 3, 0), table = h.pt('phong', 5, 3.5);
+    h.set('cupdien'); d.e.emit('cupdien', table, -1); t.emote('giat', P, 1.2); t.backOff(); yield* t.wait(1.2); t.let(A); yield* t.use({x: A.x, y: A.y, r: 400, act: 'Bật lửa'}); d.e.emit('batlua', A, -1); h.set('lua'); t.pin(A, 2); yield* t.wait(1);
+    d.e.emit('gomot', door, -1, 'xa'); h.set('rungthen'); t.v.look = {x: door.x + 40, y: door.y + 40}; t.emote('hoi', U, 1.4); yield* t.wait(0.5); h.clear('rungthen'); yield* t.wait(0.6); t.v.look = null; tha(t, h, A);
+    t.goal('Ra cửa'); yield* lam(t, h, 'phong', 3, 0.72, {act: 'Đặt tay lên then cửa'}); t.goal(''); h.apart.add(A); const q = h.pt('phong', 3, 0.7); t.also(di(t, h, U, 'phong', [[4.3, 1.7]], 170)); yield* t.run(A, q.x - 6, q.y, 180); aim(A, N); t.grip(A, 'cao', {kind: '', x: q.x + 9}); near(t, h, 'phong', 3, -0.35, 2); yield* t.wait(1.5);
     const knock = function* (soft) { h.set('gon'); d.e.emit('gomot', table, -1, soft ? 'yeu' : ''); yield* t.wait(1.1); h.clear('gon'); };
-    t.v.look = null; t.closeUp({x: table.x, y: table.y - 14}, 1.75); yield* t.wait(0.5); t.emote('giat', P, 1.3); for (const o of P) aim(o, Math.PI / 2); yield* knock(); yield* t.wait(0.5);
-    // They come to the table: she on its left, he on its right, both in front of it.
-    const u = h.pt('phong', 4.3, 4.42), a = h.pt('phong', 5.85, 4.42), way = (o, x, q) => (function* () { const m = h.pt('phong', x, 2.4), n = h.pt('phong', x, 4.5); yield* t.run(o, m.x, m.y, 220); yield* t.run(o, n.x, n.y, 220); yield* t.run(o, q.x, q.y, 220); })();
-    yield* t.say('tiengdat', 'Có ai trên đó không? Vợ tôi xỉu rồi. Làm ơn…'); t.also(way(U, 3.5, u)); yield* way(A, 6.55, a); yield* t.until(() => gap(U, u) < 5, 3); aim(U, 0); aim(A, Math.PI); t.pin(U, 60); t.pin(A, 60); t.closeUp({x: table.x, y: table.y + 26}, 1.7);
-    yield* t.say('anh', 'Út, đừng thưa. Nhớ hồi ở quê ba dặn sao không?'); yield* t.wait(0.3);
-    doll(t, h, 'ut', 'phong', 4.42, 4.42, 'quy', 0); yield* t.wait(1.2); yield* knock(true); yield* t.wait(0.4);
-    const k = yield* t.ask('ke', 'Người kia gõ thêm một cái, yếu hẳn.', ['Lên tiếng hỏi', 'Ra hiệu im lặng']); t.bag.dap = k ? 2 : 1;   // who of the two has answered: the man down there knows the voice again (CUU)
-    if (!k) {
-      // He pulls her behind him, bends down, and asks.
-      wakeUp(t, h, 'ut', 0); const o = h.pt('phong', 6.5, 4.62); h.apart.add(U); aim(A, Math.PI); t.grip(A, 'keo', U); yield* t.wait(0.4); d.e.emit('keotay', U, -1); yield* t.run(U, u.x + 26, o.y + 16, 250); t.let(A); yield* t.run(U, o.x, o.y, 250); aim(U, Math.PI); t.pin(U, 60); yield* t.wait(0.2);
-      doll(t, h, 'anh', 'phong', 5.35, 4.42, 'quy', Math.PI); yield* t.wait(0.8); yield* t.say('anh', 'Chú ơi, chú có nghe con không?');
-    } else {
-      // A finger on his lips. Below, a man calls his wife; she looks up at her brother, and bends down again.
-      t.grip(A, 'suyt', U); yield* t.wait(1.2); yield* t.say('ke', 'Dưới sàn, người đàn ông gọi vợ.'); const F = h.dolls.ut; F.act = 'dung'; t.emote('im', F, 1.6); yield* t.wait(1.5); F.act = 'quy'; yield* t.wait(0.7); yield* t.say('ut', 'Dạ, con nghe. Chú chờ chút!'); t.let(A); t.pin(A, 30);
-    }
-    h.set('suongsan'); d.e.emit('suongsan', table, -1); yield* t.wait(1.9); yield* ROI(t, h);
+    t.closeUp({x: table.x, y: table.y + 6}, 1.9); yield* t.wait(0.28); t.also(knock()); yield* t.wait(0.4); t.let(A); t.pin(A, 90); t.emote('giat', P, 1.3); for (const o of P) aim(o, angle(o, table)); yield* t.wait(1.3);
+    yield* t.say('tiengdat', 'Có ai trên đó không? Vợ tôi xỉu rồi. Làm ơn…');
+    t.backOff(); t.also(di(t, h, U, 'phong', [[3.5, 2.4], [3.5, 4.45], [4.3, 4.45]], 210)); yield* di(t, h, A, 'phong', [[3.2, 2.2], [6.55, 2.35], [6.55, 4.45], [5.85, 4.45]], 260); yield* t.until(() => gap(U, h.pt('phong', 4.3, 4.45)) < 6, 3); aim(U, 0); aim(A, W); t.pin(U, 90); t.pin(A, 90); t.closeUp({x: table.x, y: table.y + 58}, 1.7);
+    yield* t.say('anh', 'Út, lùi ra. Dưới này toàn đất mà.'); yield* t.wait(0.3); doll(t, h, 'ut', 'phong', 4.42, 4.42, 'quy', 0); yield* t.wait(0.7);
+    const k = yield* t.ask('ut', 'Mình làm thinh, ổng tưởng không có ai.', ['Lên tiếng', 'Im lặng']); t.bag.dap = k ? 2 : 1;   // who of the two has answered: he will know the voice again (CUU)
+    if (!k) { doll(t, h, 'anh', 'phong', 5.5, 4.42, 'quy', W); yield* t.wait(0.7); yield* t.say('anh', 'Chú ơi, chú nghe con không?'); }
+    else { t.grip(A, 'suyt', U); yield* t.wait(1.3); yield* knock(true); yield* t.say('tiengdat', 'Hiền… Hiền ơi…'); const F = h.dolls.ut; t.emote('im', F, 1.4); yield* t.wait(1.2); yield* t.say('ut', 'Dạ, con nghe! Chú chờ chút!'); t.let(A); t.pin(A, 30); }
+    h.set('suongsan'); d.e.emit('suongsan', table, -1); t.closeUp({x: table.x, y: table.y + 10}, 1.45); yield* t.wait(1.9); yield* ROI(t, h);
   }
   // The floor opens under both of them, whoever it was that answered.
   function* ROI(t, h) {
-    const d = t.d, table = h.pt('phong', 5, 3.7), P = {ut: one(t, 'ut'), anh: one(t, 'anh')}; t.closeUp({x: table.x, y: table.y + 6}, 1.45);
-    for (const w of ['ut', 'anh']) { const f = h.dolls?.[w], q = f || P[w], x = (q.x - h.H.rooms.phong.X0) / T, y = (q.y - h.H.rooms.phong.Y0) / T; if (f) { t.gone(f); delete h.dolls[w]; } doll(t, h, w, 'phong', x, y, 'dung', Math.PI / 2); }
+    const d = t.d, table = h.pt('phong', 5, 3.7), P = {ut: one(t, 'ut'), anh: one(t, 'anh')};
+    for (const w of ['ut', 'anh']) { const f = h.dolls?.[w], q = f || P[w], x = (q.x - h.H.rooms.phong.X0) / T, y = (q.y - h.H.rooms.phong.Y0) / T; if (f) { t.gone(f); delete h.dolls[w]; } doll(t, h, w, 'phong', x, y, 'dung', SOUTH); }
     const D = h.dolls; t.v.acts = []; t.emote('giat', Object.values(D), 1.2); yield* t.wait(0.5); h.set('cuasan'); d.e.emit('cuasan', table, -1);
     // For one beat they hang in the air, and know it.
-    for (const w in D) { D[w].act = 'roi'; D[w].wing = true; D[w].a = D[w].x < table.x ? 0 : Math.PI; } yield* t.wait(0.95); const at = Object.values(D).map(f => ({f, x: f.x, y: f.y})); d.e.emit('rotxuong', table, -1);
+    for (const w in D) { D[w].act = 'roi'; D[w].wing = true; D[w].a = D[w].x < table.x ? 0 : W; } yield* t.wait(0.95); const at = Object.values(D).map(f => ({f, x: f.x, y: f.y})); d.e.emit('rotxuong', table, -1);
     for (let u = 0; u < 0.42; u += t.dt) { const k = Math.min(1, u / 0.42), e = k * k; for (const o of at) { o.f.x = o.x + (table.x - o.x) * e * 0.8; o.f.y = o.y + (table.y - o.y) * e + 26 * e; o.f.scale = 1 - 0.72 * e; o.f.fade = 1 - e * 0.75; } yield; }
     yield* t.lids(1, 0.12); t.backOff(); yield* t.wait(0.5); h.own = false; yield* GIENG(t, h);
   }
 
   // ==== 2 · Falling =======================================================================================
-  // The first thing one does with the stick that matters: to reach the other one. Everybody who plays steers their own.
+  // Past doors that stay shut. The stick still steers him: what matters is to reach her.
   function* GIENG(t, h) {
-    const d = t.d, R = h.H.rooms.gieng; for (const w in h.dolls) t.gone(h.dolls[w]); h.dolls = {}; h.clear('cupdien', 'suongsan', 'gon', 'ngam', 'cuasan', 'lua'); h.set('dangroi');
-    const F = {ut: doll(t, h, 'ut', 'gieng', 4, 3, 'roi', 0, {wing: true}), anh: doll(t, h, 'anh', 'gieng', 9, 5.2, 'roi', Math.PI, {wing: true, lua: 1})}, vel = {ut: {x: 0, y: 0}, anh: {x: 0, y: 0}}, who = p => p.tankId === 'red' ? 'anh' : 'ut', mine = real(t);
-    d.e.emit('gioroi', t.me, -1); yield* t.lids(0, 0.35); t.bark('ut', 'Anh Hai!', 2.4); t.goal(mine.length > 1 ? 'Nắm lấy tay nhau' : 'Chụp lấy tay ' + NAME[other(lead(t))]); t.why(''); t.lesson('di', {n: 1});
-    let held = 0;
+    const d = t.d, R = h.H.rooms.gieng; for (const w in h.dolls) t.gone(h.dolls[w]); h.dolls = {}; h.clear('cupdien', 'suongsan', 'gon', 'cuasan', 'lua'); h.set('dangroi');
+    const F = {ut: doll(t, h, 'ut', 'gieng', 4, 3, 'roi', 0, {wing: true}), anh: doll(t, h, 'anh', 'gieng', 9, 5.2, 'roi', W, {wing: true, lua: 1})}, vel = {ut: {x: 0, y: 0}, anh: {x: 0, y: 0}}, steer = I => Number.isFinite(I?.moveA) ? {x: Math.cos(I.moveA), y: Math.sin(I.moveA)} : {x: (I?.right ? 1 : 0) - (I?.left ? 1 : 0), y: (I?.down ? 1 : 0) - (I?.up ? 1 : 0)};
+    d.e.emit('gioroi', t.me, -1); yield* t.lids(0, 0.35); t.bark('ut', 'Anh Hai!', 2.4); t.goal('Chụp lấy tay Út'); t.why(''); let held = 0;
     for (let u = 0; u < 13 && held < 3; u += t.dt) {
       for (const w of ['ut', 'anh']) {
-        const f = F[w], v = vel[w], o = F[other(w)], p = mine.find(q => who(q) === w), g = Math.hypot(o.x - f.x, o.y - f.y) || 1; let k = p ? steer(t.keys?.[num(t, p)]) : {x: Math.sin(u * 1.7) * 0.25, y: Math.cos(u * 1.3) * 0.3}; const n = Math.hypot(k.x, k.y); if (n > 1) k = {x: k.x / n, y: k.y / n};
-        // Whoever does nothing drifts there in the end; the machine comes to meet whoever plays.
-        const pull = held ? 0 : (p ? u > 5 ? 0.9 : 0 : u > 1.6 ? 0.45 : 0) + (t.auto ? 0.8 : 0), ax = k.x + (o.x - f.x) / g * pull, ay = k.y + (o.y - f.y) / g * pull;
+        const f = F[w], v = vel[w], o = F[w === 'ut' ? 'anh' : 'ut'], p = w === 'anh' && !t.me.bot, g = Math.hypot(o.x - f.x, o.y - f.y) || 1; let k = p ? steer(t.keys?.[num(t, t.me)]) : {x: Math.sin(u * 1.7) * 0.25, y: Math.cos(u * 1.3) * 0.3}; const n = Math.hypot(k.x, k.y); if (n > 1) k = {x: k.x / n, y: k.y / n};
+        const pull = held ? 0 : (p ? u > 4 ? 0.9 : 0 : u > 1.6 ? 0.45 : 0) + (t.auto ? 0.8 : 0), ax = k.x + (o.x - f.x) / g * pull, ay = k.y + (o.y - f.y) / g * pull;   // whoever does nothing drifts there in the end
         v.x += (ax * 250 - v.x) * Math.min(1, t.dt * 3.2); v.y += (ay * 250 - v.y) * Math.min(1, t.dt * 3.2);
         if (held) { v.x += ((R.X0 + R.X1) / 2 - f.x) * t.dt * 2; v.y += (R.Y0 + (R.Y1 - R.Y0) * 0.42 - f.y) * t.dt * 5; }   // back to the middle, clear of the card with what they say
       }
-      if (!held && Math.abs(F.ut.x - F.anh.x) > 12) { const l = F.ut.x < F.anh.x; F.ut.a = l ? 0 : Math.PI; F.anh.a = l ? Math.PI : 0; }   // an arm out to the other one, whichever side they drift to
-      if (!held && Math.hypot(F.ut.x - F.anh.x, F.ut.y - F.anh.y) < 56) { held = 0.001; t.learnt(); d.e.emit('omnhau', F.ut, -1); const l = F.ut.x <= F.anh.x; F.ut.a = l ? 0 : Math.PI; F.anh.a = l ? Math.PI : 0; t.shush(); t.bark('anh', 'Anh đây! Nắm chặt vô!', 2.4); }
+      if (!held && Math.abs(F.ut.x - F.anh.x) > 12) { const l = F.ut.x < F.anh.x; F.ut.a = l ? 0 : W; F.anh.a = l ? W : 0; }   // an arm out to the other one, whichever side they drift to
+      if (!held && Math.hypot(F.ut.x - F.anh.x, F.ut.y - F.anh.y) < 56) { held = 0.001; d.e.emit('omnhau', F.ut, -1); const l = F.ut.x <= F.anh.x; F.ut.a = l ? 0 : W; F.anh.a = l ? W : 0; t.shush(); t.bark('anh', 'Anh đây! Nắm chặt vô!', 2.4); }
       if (held) { held += t.dt; const v = {x: (vel.ut.x + vel.anh.x) / 2, y: (vel.ut.y + vel.anh.y) / 2}, m = {x: (F.ut.x + F.anh.x) / 2, y: (F.ut.y + F.anh.y) / 2}, l = F.ut.x <= F.anh.x ? -1 : 1; vel.ut = {...v}; vel.anh = {...v}; F.ut.x += (m.x + l * 17 - F.ut.x) * 0.2; F.anh.x += (m.x - l * 17 - F.anh.x) * 0.2; F.ut.y += (m.y - F.ut.y) * 0.2; F.anh.y += (m.y - F.anh.y) * 0.2; if (Math.abs(F.ut.x - F.anh.x) < 37 && Math.abs(F.ut.x - F.anh.x) > 31 && Math.abs(F.ut.y - F.anh.y) < 2) F.ut.act = F.anh.act = 'roinam'; }   // drawn holding on only once the two hands really meet
       for (const w of ['ut', 'anh']) { const f = F[w]; f.x = Math.max(R.X0 + 90, Math.min(R.X1 - 90, f.x + vel[w].x * t.dt)); f.y = Math.max(R.Y0 + 90, Math.min(R.Y1 - 70, f.y + vel[w].y * t.dt)); }
       // The picture keeps both of them in it and comes closer as they do.
       { const g = Math.hypot(F.ut.x - F.anh.x, F.ut.y - F.anh.y); t.closeUp({x: (F.ut.x + F.anh.x) / 2, y: (F.ut.y + F.anh.y) / 2 + 14}, held ? 1.7 : 1 + 0.4 * Math.max(0, Math.min(1, (300 - g) / 220))); }
       yield;
     }
-    t.lesson(); t.goal(''); yield* t.lids(1, 0.16); t.backOff(); d.e.emit('roirom', t.me, -1); yield* t.wait(1.5); yield* KHO(t, h);
+    t.goal(''); yield* t.lids(1, 0.16); t.backOff(); d.e.emit('roirom', t.me, -1); for (const w in h.dolls) t.gone(h.dolls[w]); h.dolls = {}; yield* t.wait(1.4); yield* KHO(t, h);
   }
 
   // ==== 3 · The storeroom =================================================================================
-  const LIE = {ut: [6.2, 6.75], anh: [6.82, 6.75]};
-  // The old law of the place is cut into a slab; the last line is of a later hand, in charcoal.
-  const LUAT = ['Qua chín gian là tới Trạm Đèn. Xong việc trong gian, nắp đèn sẽ mở.', 'Thắp đèn lên thì cửa kế tiếp mở. Quái chỉ tới được mép vòng sáng.'], THEM = 'Vô hai người thì ráng ra đủ hai.', KE = 'Đồ của người đi trước. Cần gì cứ lấy.';
-  function* BIA(t) { yield* t.say('bia', ...LUAT); yield* t.say('vach', THEM); }
+  // Dark, straw, his hand still round her wrist. The flame of the lighter always leans the same way: to the small lamp between the two rows of weapons.
   function* KHO(t, h) {
-    const d = t.d; for (const w in h.dolls || {}) t.gone(h.dolls[w]); h.dolls = {}; h.apart = new Set(); h.clear('dangroi', 'den_kho', 'nap_kho', 'mokho', 'khe', 'lua'); h.gather('kho', 6.5, 6.4); for (const w of ['ut', 'anh']) doll(t, h, w, 'kho', ...LIE[w], 'guc', w === 'ut' ? 0 : Math.PI); h.set('trongkho', 'toi');
-    const q = h.pt('kho', 6.5, 6.75); t.closeUp({x: q.x, y: q.y}, 1.5); yield* t.wait(0.5); yield* t.wake(0.8); yield* t.wait(0.5); yield* t.say('ke', 'Hai anh em rơi xuống đống rơm.');
-    // He sits up with the lighter; she gets to her feet; and his hand is still round her wrist.
-    const A = wakeUp(t, h, 'anh', Math.PI); t.pin(A, 60); d.e.emit('batlua', A, -1); h.set('lua'); yield* t.wait(0.9); const U = wakeUp(t, h, 'ut', 0); h.put(U, A.x - 35, A.y + 1); t.pin(U, 60); aim(U, 0); t.grip(A, 'nam', U); t.closeUp({x: A.x - 18, y: A.y - 14}, 1.9); yield* t.wait(1.2);
-    yield* t.say('ut', 'Anh Hai, đau. Buông tay em ra coi.'); t.let(A); t.pin(A, 60); yield* t.wait(0.6); aim(A, Math.PI / 2); t.backOff(); t.emote('hoi', [A, U], 1.2); yield* t.wait(0.7); t.let(U); t.let(A); h.apart = new Set(); t.lesson('xem');
-    yield* THAP(t, h, 'kho', {goal: 'Tìm và thắp đèn kho', why: ''}); t.lesson(); h.clear('lua');
-    // The torches of the room catch from it, one after the other: the slab, and the way in.
-    const m = mouth(h, 'kho'), P = [A, U]; for (const p of P) { h.apart.add(p); t.pin(p, 60); } t.v.look = {x: m.x, y: m.y + 60}; for (let k = 1; k <= 4; k++) { h.set('duoc' + k); d.e.emit('chamduoc', {x: m.x + [-186, 218, -314, 346][k - 1], y: m.y}, -1); yield* t.wait(0.42); } h.clear('toi'); yield* t.wait(1);
-    wall(t, h, 'kho', 8.3); yield* t.wait(0.4); yield* BIA(t); t.v.look = null; yield* t.wait(0.3);
-    // A knock behind the stone door. She goes one step towards it; he holds the light to what creeps through the gap.
-    { const a = h.pt('kho', 5.85, 1.9), u = h.pt('kho', 6.95, 1.95); t.also(t.run(U, u.x, u.y, 230)); yield* t.run(A, a.x, a.y, 230); yield* t.until(() => gap(U, u) < 5, 3); for (const p of P) { aim(p, -Math.PI / 2); t.pin(p, 90); } }
-    t.closeUp({x: m.x, y: m.y + 66}, 1.35); h.set('khe'); yield* t.wait(0.4); for (let k = 0; k < 2; k++) { d.e.emit('goxa', m, -1); yield* t.wait(0.7); } yield* t.run(U, U.x - 8, U.y - 34, 90); aim(U, -Math.PI / 2); t.pin(U, 90); yield* t.wait(0.2); h.set('lua'); d.e.emit('batlua', A, -1); t.grip(A, 'cao', {kind: '', x: m.x}); yield* t.wait(1);
-    const k = yield* t.ask('ke', 'Nam đưa bật lửa lên, soi phần sương đang luồn qua khe.', ['Tìm người gọi', 'Tìm đường về', 'Coi chừng tiếng gọi']);
-    if (k === 0) { yield* t.say('anh', 'Còn nghe chú đó gõ không?'); d.e.emit('goxa', m, -1); t.grip(U, 'cao', {kind: '', x: m.x}); yield* t.wait(0.5); yield* t.say('ut', 'Đằng này nè anh.'); }
-    else if (k === 1) yield* t.say('anh', 'Tìm đường ra trước. Gặp cô chú thì dẫn theo.');
-    else { yield* t.say('anh', 'Lát nghe gõ nữa, để anh coi trước. Em đứng sau anh.'); const o = h.pt('kho', 6.1, 2.75); yield* t.run(U, o.x, o.y, 170); aim(U, -Math.PI / 2); yield* t.wait(0.3); }
-    t.let(A); t.let(U); h.clear('lua', 'khe'); h.set('mokho'); d.e.emit('mocuada', m, -1); for (const p of P) t.pin(p, 30); yield* t.wait(1.4); t.backOff(); wall(t, h, 'kho', 11); yield* t.wait(0.5); yield* t.say('the', KE); t.v.look = null; h.set('chon'); h.apart = new Set(); t.let(A); t.let(U); t.also(CHI(t, h));
+    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'); h.apart = new Set(); h.f.clear(); h.set('trongkho', 'toi'); h.gather('kho', 9, 7.2);
+    doll(t, h, 'ut', 'kho', 8.7, 7.75, 'guc', 0); doll(t, h, 'anh', 'kho', 9.32, 7.75, 'guc', W); t.v.moc = ['Cửa I', 'Hầm Nhập Môn']; t.closeUp(h.pt('kho', 9, 7.7), 1.6); yield* t.wait(2.4); yield* t.lids(0, 0.7); t.v.moc = null; yield* t.wait(0.6);
+    wakeUp(t, h, 'anh', W); t.pin(A, 90); d.e.emit('batlua', A, -1); h.set('lua'); const Den = h.pt('kho', 13.5, 0); t.v.nghieng = {x: Den.x, y: Den.y}; yield* t.wait(0.8); wakeUp(t, h, 'ut', 0); h.apart.add(U); h.put(U, A.x - 35, A.y + 1); t.pin(U, 90); aim(U, 0); t.grip(A, 'nam', U); t.closeUp({x: A.x - 18, y: A.y - 14}, 1.9); yield* t.wait(1.3);
+    yield* t.say('ut', 'Anh Hai, em đứng được rồi.'); t.let(A); t.pin(A, 1); t.let(U); t.backOff(); yield* t.wait(0.5); tha(t, h, A, U);
+    // Towards the lamp: longer whenever he faces it, a thread of smoke with it; nothing else says where to go.
+    t.goal('Đi theo ngọn lửa'); if (t.auto || A.bot) { const q = h.pt('kho', 13.5, 1.5); yield* t.run(A, q.x, q.y + 6, 230); A.hop = null; } yield* t.use({x: Den.x, y: Den.y + 1.45 * T, r: 74, act: 'Châm đèn', lit: 'tukho'}); t.goal(''); h.apart.add(A); t.grip(A, 'cao', {kind: '', x: Den.x + 20}); d.e.emit('batlua', A, -1); yield* t.wait(0.5); h.set('den_kho'); h.clear('lua', 'toi'); t.v.nghieng = null; d.e.emit('thapden', {x: Den.x, y: Den.y - 60}, -1); yield* t.wait(0.5); for (const k of [1, 2]) { h.set('duoc' + k); d.e.emit('chamduoc', h.pt('kho', k > 1 ? 4.6 : 8.5, 0), -1); yield* t.wait(0.4); } t.let(A);
+    // Two drawers spring open: one as high as his hand, one down on her side.
+    const a = h.pt('kho', 14.1, 1.5), u = h.pt('kho', 12.7, 1.6); t.also(di(t, h, U, 'kho', [[12.7, 1.6]], 260)); yield* t.run(A, a.x, a.y, 200); aim(A, N); t.pin(A, 90); near(t, h, 'kho', 13.5, 0.1, 1.7); h.set('ngan1'); d.e.emit('ngankeo', Den, -1); yield* t.wait(0.5); h.set('ngan2'); d.e.emit('ngankeo', Den, -1); yield* t.until(() => gap(U, u) < 6, 3); aim(U, N); t.pin(U, 90); yield* t.wait(0.5);
+    yield* t.say('tu', 'Mỗi người chọn một món. Chọn món nào, nhận phép của món đó.', 'Cất đồ đi, dấu vẫn theo người.'); t.backOff(); tha(t, h, A); t.also(di(t, h, U, 'kho', [[13, 2.4]], 160)); yield* CHON(t, h);
   }
-  // What happens when one takes one of them up; nothing is said about who had it.
-  const MON = {lao: ['Lao vướng tường.', 'keng'], khien: ['Khiên quá nặng.', 'uych'], kiem: ['Hai lưỡi kiếm va vào nhau.', 'xoet'], roi: ['Kéo dây mãi, con rối vẫn nằm im.', 'cach'], vong: ['Vòng đao xoay một vòng rồi rơi xuống.', 'vuvu'], drone: ['Chiếc máy bay nhỏ kêu tít rồi tự đáp.', 'tittit']};
-  function* THU(t, h, by, first) {
-    const d = t.d, m = h.H.rooms.kho.things.filter(q => q.m && 'vk_' + q.m === q.id).sort((a, b) => gap({x: a.sx, y: a.sy}, by) - gap({x: b.sx, y: b.sy}, by))[0].m, [text, tone] = MON[m];
-    t.grip(by, 'vk_' + m); d.e.emit('nhacvk', by, -1, m); yield* t.wait(0.5); d.e.emit('thuvk', by, -1, tone); if (m === 'khien') t.emote('im', by, 1.2); else if (m === 'vong') t.emote('giat', by, 1); t.pop(by, text); yield* t.wait(m === 'drone' ? 2.2 : 1.9); d.e.emit('datxuong', by, -1); t.let(by); if (first) h.tried = (h.tried || 0) + 1;
+  // The things on the wall. Shield and lance only show what they are for, on the wall behind them; the two guns can be tried on the wooden target, for as long as one likes.
+  function* CHON(t, h) {
+    const d = t.d, A = one(t, 'anh'); let cam = '', chot = '', nghe = false, L = [];
+    const mau = function* (k) { don(); const q = h.pt('kho', GIA[k], 0.78); h.apart.add(A); yield* t.run(A, q.x, q.y, 200); aim(A, N); t.grip(A, 'cao', {kind: '', x: q.x + 9}); wall(t, h, 'kho', 10.8, 0.2); k === 'khien' ? d.e.emit('thuvk', q, -1, 'keng') : d.e.emit('cham', q, -1); h.set('bong' + k); yield* t.wait(k === 'khien' ? 2.6 : 2.8); h.clear('bong' + k); t.v.look = null; tha(t, h, A); bay(); };
+    const thu = function* (k) {
+      don(); const q = h.pt('kho', GIA[k], 0.78), kia = k === 'do' ? 'xanh' : 'do'; h.apart.add(A); yield* t.run(A, q.x, q.y, 200); aim(A, N); t.grip(A, 'cao', {kind: '', x: q.x + 9}); d.e.emit('cham', q, -1); yield* t.wait(0.4); h.set('bongsung'); d.e.emit('luotgio', q, -1); yield* t.wait(1.2);
+      if (!nghe) { nghe = true; t.closeUp({x: q.x, y: q.y - 24}, 1.7); yield* t.wait(0.4); t.pic = 'bangdo'; yield* t.say('anh', 'Hồi đó ba khắc hư một trái. Em nhớ hông?'); yield* t.say('ut', 'Cái cuống dài thòng chứ gì. Ba nói để vậy cho khỏi tuột dây.'); t.pic = 'bangdo2'; yield* t.wait(2.4); t.pic = ''; t.backOff(); }
+      h.clear('bongsung', 'cay' + kia); h.set('cay' + k, 'cosung'); cam = k; Duo.gear(t, k, false); t.v.tay = 'green'; full(A); d.e.emit('nhatdo', A, -1, 'sung'); tha(t, h, A); t.lesson('ban', {n: 1}); bay();
+    };
+    const don = () => { for (const q of L) t.drop(q); L = []; }, dat = (k, o) => { const q = h.pt('kho', GIA[k], 0.78); L.push(t.put({x: q.x, y: q.y, r: 44, stay: true, ...o})); };
+    const bay = () => { don(); dat('khien', {act: 'Xem thử khiên', run: () => mau('khien')}); dat('lao', {act: 'Xem thử lao', run: () => mau('lao')}); for (const k of ['do', 'xanh']) dat(k, k === cam ? {act: 'Giữ để chọn ' + TENSUNG[k], giu: true, secs: 1, keep: true, run: function* () { chot = k; }} : {act: 'Thử ' + TENSUNG[k], run: () => thu(k)}); };
+    // The range: a shot that arrives turns the target or rings the bell; whoever walks away finds both as they were.
+    const B = h.pt('kho', ...BIA), C = h.pt('kho', ...CHUONGNHO); let xa = 0; t.also((function* () { while (!h.has('biet')) { for (const o of t.s.bullets) if (o.owner === num(t, A)) { if (!h.has('biatrung') && Math.hypot(o.x - B.x, o.y - B.y + 26) < 34) { h.set('biatrung'); d.e.emit('trungbia', B, -1); t.learnt(); } if (!h.has('renho') && Math.hypot(o.x - C.x, o.y - C.y) < 26) { h.set('renho'); d.e.emit('reng', C, -1); t.learnt(); } } if (A.x > h.pt('kho', 10.4, 0).x) { if ((xa += t.dt) > 0.8) h.clear('biatrung', 'renho'); } else xa = 0; yield; } h.clear('biatrung', 'renho'); })());
+    t.goal('Xem đồ trên giá, chọn một khẩu súng'); t.why('Mỗi người chọn một lần.'); bay();
+    if (t.auto || A.bot) {
+      const k = t.bag.thu || 'do'; yield* mau('khien'); yield* mau('lao'); yield* thu(k === 'do' ? 'xanh' : 'do'); yield* thu(k); const q = h.pt('kho', 5.6, 3.95); yield* t.run(A, q.x, q.y, 250); A.hop = null; for (let i = 0; i < 4 && !h.has('biatrung'); i++) { yield* shootAt(t, A, angle(A, {x: B.x, y: B.y - 10})); yield* t.wait(0.8); }
+      for (let i = 0; i < 6 && !h.has('renho'); i++) { const M = {x: 2 * (h.H.rooms.kho.X0 + 9 * T - 4) - C.x, y: C.y}; yield* shootAt(t, A, angle(A, M) + [0, 0.02, -0.02, 0.04, -0.04, 0.06][i]); yield* t.wait(1.1); } const g = h.pt('kho', GIA[k], 1.1); yield* t.run(A, g.x, g.y, 260); A.hop = null; chot = k;
+    }
+    while (!chot) yield; don(); t.lesson(); t.goal(''); yield* DAU(t, h, chot);
   }
-  // After three of them, or a while, she has found something at the bottom of the heap, and wipes the dust off.
-  function* CHI(t, h) {
-    for (let u = 0; u < 36 && (h.tried || 0) < 3; u += h.busy ? 0 : t.dt) { if (h.has('cosung')) return; yield; } yield* t.wait(0.6); if (h.has('cosung')) return;
-    const b = one(t, 'ut'); if (b?.bot) { h.apart.add(b); const q = h.pt('kho', 7.05, 5.55); while (h.busy) yield; yield* t.run(b, q.x, q.y, 200); aim(b, -Math.PI / 2); t.pin(b, 600); }
-    if (h.has('cosung') || h.own) return; h.set('thaysung'); for (let u = 0; !h.has('cosung') && !h.own; u += h.busy ? 0 : t.dt) { if (u > 0 && b?.bot && Math.floor(u / 2.6) !== Math.floor((u - t.dt) / 2.6)) { t.grip(b, 'cao', {kind: '', x: b.x - 20}); t.d.e.emit('phuibui', h.pt('kho', 6.5, 4.9), -1); yield* t.wait(0.6); if (h.own) return; t.let(b); t.pin(b, 600); if (u < 3) t.emote('hoi', b, 1.6); } yield; }
+  // The mark in the palm: his, then hers. What each of them has picked stays theirs for good (t.bag.sung).
+  function* DAU(t, h, k) {
+    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'), kia = k === 'do' ? 'xanh' : 'do'; t.bag.sung = k; h.apart.add(A); yield* di(t, h, A, 'kho', [[15.7, 1.75]], 200); aim(A, SOUTH); t.grip(A, 'ngo'); t.closeUp({x: A.x - 40, y: A.y}, 1.6); d.e.emit('nhanphep', A, -1); yield* t.wait(0.6);
+    { const q = {x: A.x - 20, y: A.y + 8}; t.v.builuot = {x: q.x, y: q.y, x1: q.x - 3 * T, u: 0}; d.e.emit('luotgio', A, -1); for (let u = 0; u < 0.9; u += t.dt) { t.v.builuot = {...t.v.builuot, u: u / 0.9}; yield; } t.v.builuot = null; }
+    t.pic = 'dauluot'; yield* t.say('ke', 'Nam đã nhận Lướt. Chọn hướng rồi nhấn Q.'); t.pic = ''; t.backOff(); t.let(A); t.pin(A, 90); aim(A, W);
+    // She tries the shield: on the wall the one who holds it is pushed back, step by step; the one with the gun is through already.
+    const s = h.pt('kho', GIA.khien, 0.85); yield* t.run(U, s.x, s.y, 220); aim(U, N); t.grip(U, 'cao', {kind: '', x: s.x + 9}); wall(t, h, 'kho', 11.4, 0.2); yield* t.wait(0.5); h.set('caykhien', 'bongday'); t.let(U); aim(U, SOUTH); t.grip(U, 'vk_khien'); d.e.emit('thuvk', U, -1, 'uych'); t.emote('im', U, 1.6); yield* t.wait(1.7); h.set('bongsung'); d.e.emit('luotgio', A, -1); yield* t.wait(0.9);
+    yield* t.say('ut', 'Cái này nặng quá. Cho em thử cây súng kia.'); h.clear('caykhien', 'bongday', 'bongsung'); d.e.emit('datxuong', U, -1); t.let(U); t.v.look = null; const g = h.pt('kho', GIA[kia], 0.85); yield* di(t, h, U, 'kho', [[GIA.khien + 1, 2.7], [GIA[kia] + (kia === 'do' ? 0.5 : 0), 2.7]], 240); yield* t.run(U, g.x, g.y, 220); aim(U, N); t.grip(U, 'cao', {kind: '', x: g.x + 9}); yield* t.wait(0.5); h.set('cay' + kia); t.v.tay = ''; d.e.emit('nhatdo', U, -1, 'sung'); t.let(U); Duo.gear(t, k, true); full(U);
+    yield* di(t, h, U, 'kho', [[14.5, 1.75]], 190); aim(U, 0); aim(A, W); t.grip(U, 'ngo'); t.closeUp({x: (A.x + U.x) / 2, y: A.y - 6}, 1.8); d.e.emit('nhanphep', U, -1); yield* t.wait(0.7); t.pic = 'dauluotut'; yield* t.say('ke', 'Út đã nhận Lướt. Em tự theo Nam, bắn phụ và né đòn.'); t.pic = ''; t.let(U); t.backOff(); yield* DO(t, h);
   }
-  // The two guns, and what the hands do with them. Two pale shapes roll out from under the heap first: whoever held these before did it every seven nights.
-  function* SUNG(t, h, by) {
-    const d = t.d, A = one(t, 'anh') || by, U = one(t, 'ut') || by, a = h.pt('kho', 6, 5.5), u = h.pt('kho', 7, 5.5), heap = h.pt('kho', 6.5, 4.6), P = [A, U].filter((p, k, l) => l.indexOf(p) === k); h.own = true; t.goal(''); for (const p of P) { t.let(p); h.apart.add(p); }
-    t.also(t.run(U, u.x, u.y, 210)); yield* t.run(A, a.x, a.y, 210); yield* t.until(() => gap(U, u) < 4, 3); for (const p of P) { aim(p, -Math.PI / 2); t.pin(p, 60); } t.closeUp({x: heap.x, y: heap.y + 30}, 1.6); yield* t.wait(0.3); t.grip(U, 'cao', {kind: '', x: heap.x}); d.e.emit('phuibui', {x: heap.x, y: heap.y + 18}, -1); yield* t.wait(0.8); t.let(U); t.pin(U, 60);
-    yield* talk(t, [['ut', 'Ủa, cái hình ba hay khắc nè. Anh coi.'], ['anh', 'Ừ, giống thiệt. Em lấy cây xanh đi.'], ['the', 'Cần thì lấy cả hai cây. Đừng tách ra.', 'Súng nhớ tay người cầm trước. Mới cầm, coi chừng té.']]);
-    for (const p of P) t.grip(p, 'keo', {kind: '', x: heap.x}); d.e.emit('keotu', heap, -1); h.set('lac'); yield* t.wait(0.75); d.e.emit('keotu', heap, -1); yield* t.wait(0.55); for (const p of P) t.let(p); h.set('cosung'); for (const p of P) { full(p); t.pin(p, 60); aim(p, -Math.PI / 2); } d.e.emit('nhatdo', by, -1, 'sung'); yield* t.wait(0.7); t.emote('giat', P, 1); d.e.emit('dongdo', heap, -1); yield* t.wait(0.65);
-    // The heap comes down on them, and stops in mid-air: there is one key to press.
-    h.set('biet', 'sap'); t.closeUp({x: heap.x, y: heap.y + 44}, 1.35); const was = new Set(), keys = () => { for (const p of P) if (!p.bot && t.keys?.[num(t, p)]?.skill) was.add(p); return real(t).length > 0 && real(t).every(p => was.has(p)); };
-    d.e.emit('dungim', heap, -1); h.set('hinhbong'); t.lesson('lan', {big: true}); yield* t.still(keys, 9); t.lesson(); t.free();
-    for (const p of P) rollTo(t, p, Math.PI / 2 + (p === A ? 0.42 : -0.42)); h.clear('sap', 'lac', 'hinhbong'); h.set('dosap'); d.e.emit('dosap', heap, -1); t.backOff(); yield* t.wait(0.62); for (const p of P) { t.pin(p, 40); aim(p, -Math.PI / 2); } t.emote('giat', P, 1.4); yield* t.wait(1.1);
-    // He looks down at his own knees.
-    t.closeUp({x: (A.x + U.x) / 2, y: A.y - 8}, 1.8); aim(A, Math.PI / 2); t.grip(A, 'ngo'); t.emote('hoi', A, 1.6); yield* t.wait(1.5); yield* t.say('anh', 'Sao tự nhiên anh lăn vậy ta?'); aim(U, U.x < A.x ? 0 : Math.PI); yield* t.say('ut', 'Em tưởng anh vấp.'); yield* t.wait(0.4); t.backOff();
-    h.set('xongkho'); for (const p of P) { t.let(p); h.apart.delete(p); } h.own = false;
+  // The heap at the foot of the cabinet leans, and the wall behind it. One small brick, a strip of dust on the floor, then all of it. Nothing hurts here: whoever
+  // stands still sees the first brick break in front of them, whoever dashes the wrong way is put back and may do it again at once.
+  function* DO(t, h) {
+    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'), R = h.H.rooms.kho, trong = p => p.x > R.X0 + VUNG.x * T && p.y < R.Y0 + (VUNG.y + VUNG.h) * T, S0 = h.pt('kho', 14.9, 2.5); h.set('biet', 'nghiengdo'); h.safe = true; d.e.emit('gachroi', h.pt('kho', 12.6, 1.6), -1); t.v.look = {...h.pt('kho', 13.6, 2)}; yield* t.wait(0.9); t.v.look = null; tha(t, h, A); t.also(di(t, h, U, 'kho', [[12.6, 3.4]], 210)); A.skillCd = 0;
+    const V = t.v.bui = {...VUNG, room: 'kho', p: 0}, back = secs => { t.shove(A, S0.x - A.x, S0.y - A.y); const i = num(t, A); t.also((function* () { yield* t.wait(secs); t.v.acts = t.v.acts.filter(q => q.i !== i || q.k !== 'nga'); })()); A.skillCd = 0; };
+    t.goal('Lướt khỏi vùng bụi'); let u = 0, di0 = {x: A.x, y: A.y}, chi = false, bay = false, ok = false, lan = 0;
+    while (!ok) {
+      u += t.dt; V.p = Math.min(1, u / 2.8); if (Math.random() < t.dt * (4 + V.p * 14)) d.e.emit('buiroi', {x: R.X0 + (VUNG.x + 0.3 + Math.random() * 6) * T, y: R.Y0 + Math.random() * VUNG.h * T}, -1);
+      if (!chi && (gap(A, di0) > 12 || u > 2)) { chi = true; t.lesson('luot', {n: 1}); }
+      if (A.skillTime > 0) bay = true;
+      else if (bay) { bay = false; if (!trong(A)) { ok = true; break; } lan++; d.e.emit('gachvo', {x: A.x, y: A.y - 34}, -1); back(0.42); u = 0; yield* t.wait(0.5); }
+      else if (!trong(A) && !A.hop) { d.e.emit('gachvo', {x: A.x, y: A.y}, -1); back(0.42); u = Math.min(u, 1.4); yield* t.wait(0.45); }   // on foot one does not get out: that is where the bricks come down
+      else if (u > 2.8) { d.e.emit('gachvo', {x: A.x, y: A.y + 40}, -1); u = 0.6; lan++; }
+      if ((t.auto || A.bot) && chi && u > 1.2) { yield* t.wait(0.2); rollTo(t, A, SOUTH); }
+      yield;
+    }
+    t.learnt(); t.v.bui = null; t.goal(''); rollTo(t, U, W * 0.86); d.e.emit('dosap', h.pt('kho', 13.6, 1.6), -1); h.clear('nghiengdo'); h.set('dodo', 'haibong'); h.apart.add(A); t.pin(A, 90); yield* t.wait(0.5); aim(A, N); wall(t, h, 'kho', 13.5, 0.3); t.lesson(); yield* t.wait(1.3); h.clear('haibong'); yield* t.wait(0.5); t.v.look = null; h.safe = false;
+    // Two shapes too tall for either of them have stood on the wall for half a beat longer.
+    yield* di(t, h, U, 'kho', [[(A.x - R.X0) / T - 0.9, (A.y - R.Y0) / T]], 230); aim(U, N); aim(A, N); t.pin(U, 90); t.closeUp({x: A.x - 28, y: A.y + 20}, 1.7); yield* t.wait(1); yield* t.say('anh', 'Em có thấy hai cái bóng…'); aim(A, W); aim(U, 0); t.grip(U, 'suyt', A); yield* t.say('ut', 'Suỵt.'); yield* t.wait(0.4); t.backOff(); wall(t, h, 'kho', 3.75, 0.25); for (let k = 0; k < 2; k++) { d.e.emit('goxa', h.pt('kho', 3.75, 0), -1); yield* t.wait(0.75); } t.emote('hoi', [A, U], 1.4); yield* t.wait(0.6); t.let(U);
+    // Dust runs off what is cut into the floor.
+    t.also(di(t, h, U, 'kho', [[5.2, 5.4]], 270)); t.v.look = null; yield* di(t, h, A, 'kho', [[4.6, 5.6]], 270); aim(A, W); t.pin(A, 90); aim(U, W); near(t, h, 'kho', 3.9, 4.6, 1.6); h.set('bialo'); d.e.emit('phuibui', h.pt('kho', 3.8, 4.4), -1); yield* t.wait(1); yield* t.say('bia', 'Chín gian chung một cửa. Xong việc, nắp đèn mở.', 'Châm lửa để mở lối. Quái dừng ở mép sáng.'); yield* t.say('than', 'Vô hai người thì ráng ra đủ hai.'); t.backOff(); tha(t, h, A, U); h.set('docbia'); yield* KHE(t, h);
   }
-  function* XUONG(t, h, by) { t.d.e.emit('buocxa', by, -1); yield* t.lids(1, 0.6); h.set('het'); yield* t.wait(0.3); yield* t.turn(1); }
+  // Through the crack: somebody beats on the wall with a stone, a lamp out of his reach. Then only mist, and one striped cuff.
+  function* KHE(t, h) {
+    const d = t.d, A = one(t, 'anh'), U = one(t, 'ut'); t.goal('Tìm người gõ vách'); const g = h.pt('kho', 3.75, 0); let gonhip = true; t.also((function* () { while (gonhip) { yield* t.wait(2.6); if (gonhip) { d.e.emit('goxa', g, -1); yield* t.wait(0.5); if (gonhip) d.e.emit('goxa', g, -1); } } })());
+    yield* lam(t, h, 'kho', 3.75, 0.72, {act: 'Nhìn qua khe vách'}); gonhip = false; t.goal(''); h.apart.add(A); aim(A, N); t.pin(A, 90); near(t, h, 'kho', 3.75, -0.4, 2.1); yield* t.wait(0.6); yield* t.lids(1, 0.3); const was = {x: A.x, y: A.y}; A.away = U.away = true; h.apart.add(U); { const q = h.pt('khe', 4.4, 2.4); h.put(A, q.x, q.y); }
+    const p = h.pt('khe', 3.1, 1.35), V = t.folk('vinh', p.x, p.y, {kind: 'vinh', name: '', act: 'lam', a: W}), q = h.pt('khe', 4.7, 3), H = t.folk('hien', q.x, q.y, {kind: 'hien', name: '', act: 'nam', a: W}); t.v.khe = {m: 0}; near(t, h, 'khe', 4, 1.6, 1.7); yield* t.wait(0.4); yield* t.lids(0, 0.5);
+    for (let k = 0; k < 3; k++) { d.e.emit('goda', p, -1); yield* t.wait(0.62); } yield* t.wait(0.4); for (let u = 0; u < 2.4; u += t.dt) { t.v.khe = {m: Math.min(1, u / 2)}; yield; } yield* t.wait(0.9);
+    yield* t.lids(1, 0.3); t.v.khe = null; t.gone(V); t.gone(H); A.away = U.away = false; h.put(A, was.x, was.y); { const o = h.pt('kho', 4.7, 1.2); h.put(U, o.x, o.y); } aim(A, N); aim(U, W); t.pin(A, 90); t.pin(U, 90); near(t, h, 'kho', 3.6, 0.3, 1.5); yield* t.wait(0.3); yield* t.lids(0, 0.4); aim(A, 0); yield* t.say('anh', 'Bên kia kìa. Có đường vòng không?');
+    // The string of a bell runs out of the crack, along the wall and in over the door.
+    aim(A, W); h.set('lua'); t.grip(A, 'cao', {kind: '', x: A.x - 20}); d.e.emit('batlua', A, -1); yield* t.wait(0.7); h.set('daysang'); t.closeUp(h.pt('kho', 2.4, 0.2), 1.5); d.e.emit('reng', h.pt('kho', 2, 0), -1, 'xa'); yield* t.wait(1.1); h.clear('lua'); h.set('mokho'); d.e.emit('mocuada', h.pt('kho', 1.7, 0), -1); yield* t.wait(1.5); t.backOff(); tha(t, h, A, U);
+  }
+  function* XUONG(t, h, by) { t.d.e.emit('buocxa', by, -1); yield* t.lids(1, 0.6); h.set('het'); yield* t.wait(0.3); yield* t.turn(2); }
 
   const land = id => { Places.MAKE[id] = () => Explore.board(id, id); Land.LANDS[id] = {name: 'Hầm Nhập Môn', theme: id, trail: 'r', shore: 's', packs: [], mobs: [], places: [], story: true}; }; land('nhatro'); land('nhapmon');
-  S.nhapmon1 = function* (t, d) {
-    begin(t); const h = new Explore.House(t, d, 'nhatro'); d.s.dg.flags = 3; h.apart = new Set();
-    // Whoever comes back finds themselves where it matters: with the guns in the hand, at the heap, or at supper once more.
-    if (h.has('xongkho')) { h.gather('kho', 6.5, 5.9); yield* t.wait(0.5); yield* t.lids(0, 0.9); }
-    else if (h.has('trongkho')) { h.clear('cosung', 'biet', 'lac', 'sap', 'dosap', 'toi', 'dangroi', 'u_sung', 'hinhbong', 'lua', 'khe', 'thaysung'); h.set('chon', 'den_kho', 'nap_kho', 'mokho', 'duoc1', 'duoc2', 'duoc3', 'duoc4'); h.gather('kho', 6.5, 6.4); yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* t.say('the', KE); t.also(CHI(t, h)); }
-    else { h.f.clear(); h.write(); h.gather('phong', 2.9, 3.1); h.busy++; yield* PHONG(t, h); h.busy--; }
+  S.nhapmon2 = function* (t, d) {
+    begin(t); const h = new Explore.House(t, d, 'nhatro'); d.s.dg.flags = 3; h.apart = new Set(); Duo.begin(t, h, t.bag.sung || '', !!t.bag.sung).quiet = true; t.v.tay = '';
+    // Whoever comes back finds themselves where it matters: at the open door, in the straw, or at supper once more.
+    if (h.has('mokho')) { h.gather('kho', 3.6, 3.4); yield* t.wait(0.5); yield* t.lids(0, 0.9); }
+    else if (h.has('docbia')) { h.clear('nghiengdo'); h.gather('kho', 4.6, 5.4); h.busy++; yield* t.wait(0.5); yield* t.lids(0, 0.9); yield* KHE(t, h); h.busy--; }
+    else if (h.has('trongkho')) { t.bag.sung = ''; h.busy++; yield* KHO(t, h); h.busy--; }
+    else { h.busy++; yield* PHONG(t, h); h.busy--; }
     yield* h.run();
   };
 
-  // ==== 4 · The nine rooms ================================================================================
-  // One room, one thing: what is written there, the task, the lamp, what the light brings back, the door. Everybody is brought in and the way back
-  // shuts; after a fall the same task begins again (n: how often it has been tried). SAU: what the two say to each other once the lamp burns.
-  const NGA = ['Quái chỉ tới được mép vòng sáng. Mình nghỉ chút đã.', 'Thở chút đi, rồi mình vô lại.', 'Từ từ thôi. Vô hai người thì ra đủ hai.'];
-  function* GIAN(t, h, id, run) {
-    const d = t.d, R = h.H.rooms[id], x = id === 'ten' ? 1.6 : IN[id], late = d.heroes.filter(p => h.room(p) !== id); let n = h.has('vao_' + id) ? 1 : 0;
-    h.up(); if (late.length) h.gather(id, x, R.h - 1.6, late); h.apart = new Set(); h.clear('nap_' + id, 'den_' + id); if (id === 'cuu') h.set('nap_cuu'); h.set('vao_' + id); d.s.dg.flags = 3; h.fell = false; h.own = true; t.goal(''); t.shush();
-    h.nest = {room: id, x, y: R.h - 1.8, say: function* () { yield* t.say('ut', NGA[Math.min(2, (t.bag.bed = (t.bag.bed || 0) + 1) - 1)]); }}; d.camp = {...h.pt(id, x, R.h - 1.8)};
-    for (; !(yield* run(t, h, n)); n++) { h.fell = false; d.s.dg.flags = 3; }
-    t.lesson(); t.goal(''); t.v.look = null; for (const p of d.heroes) if (p.hop) t.let(p); h.apart = new Set(); h.up();
-    if (id !== 'san') { if (!h.has('den_' + id)) yield* THAP(t, h, id); yield* SAU[id](t, h); }
-    if (h.set('xong_' + id)) d.e.emit('mocuada', mouth(h, id), -1); for (const p of d.heroes) t.let(p); t.backOff(); h.apart = new Set(); h.own = false;
-  }
-  // The party went down outside a proper fight (explore.js: fight): once more from the start of the task.
-  function* fallen(t, h) { h.lock = ''; yield* h.bed('nga'); return false; }
-  // The two of them for a scene: he stands at a, she at u (cells of the room); both are led until the scene is over.
+  // ==== The nine rooms ====================================================================================
+  // One room, one thing: what there is to do, the cage of the lamp, a flame, what the light brings back, the door. 're' is the fork in front of the eighth lamp.
+  const ROOMS = ['bong', 'chuong', 'ten', 'quai', 'vach', 'thung', 'cuu', 'thi', 'san'], SO = ['Một', 'Hai', 'Ba', 'Bốn', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín'];
+  const AT = {bong: 10.6, chuong: 9.5, ten: 13.4, quai: 7, vach: 7, thung: 7, cuu: 7.4, thi: 5, san: 8}, IN = {bong: 7, chuong: 9.5, ten: 1, quai: 7, vach: 7, thung: 7, cuu: 6, re: 7.5, thi: 5, san: 8, tram: 8}, ROWSOF = {bong: 9, chuong: 9, ten: 7, quai: 9, vach: 9, thung: 9, cuu: 8, re: 9, thi: 6, san: 11, tram: 9};
+  const LAMP = {bong: 2.5, chuong: 7.8, ten: 9, quai: 4.5, thung: 4.5, cuu: 4.7, thi: 2.5};
+  // What stands on the walls: his hand (vach), and hers, leaning (vachma). One reads it only once the lamp burns.
+  const CHU = {
+    bong: {x: 4.6, l: ['Thở ra rồi hãy bắn.']}, chuong: {x: 11.3, l: ['Cái bên phải vợ tôi treo.', 'Tôi bắn trật chín phát, bả mới chịu chỉ chỗ đứng.']}, ten: {x: 11.1, l: ['Bảy đêm tụi tôi xuống coi đèn một lần.', 'Bả cứ hỏi sao tôi nhớ đường về mà quên hoài cái chỗ có chông.']},
+    vach: {x: 9.7, l: ['Gỗ dư hồi đóng quầy. Đẽo chơi, ai dè xài được.']}, thung: {x: 9.8, who: 'vachma', l: ['Còn thùng nào thì đẩy sát vô vách giùm. Chỗ này tối, dễ vấp.']}, thi: {x: 7.6, l: ['Bữa trước tối quá, tôi tưởng lạc bả. Kêu một tiếng, bả thưa ngay sau lưng.']}, san: {x: 11.3, l: ['Vợ tôi hay chào nó lúc đi ngang. Có bữa nó gật đầu.']}
+  };
+  for (const [w, h, l] of [[1, 1, 'coday trudon'], [2, 1, 'trunut mannap cotre'], [4, 1, 'quaybat vachgo4'], [5, 3, 'khoida'], [2, 1, 'bacthem bientram']]) for (const k of l.split(' ')) KINDS[k] = {w, h, pad: 0};
+  Object.assign(KINDS, {thepcao: {w: 1, h: 3, pad: 0, thep: true}, thepbo: {w: 1, h: 5, pad: 0, thep: true}});
+  for (const k of 'gachbat hocben'.split(' ')) KINDS[k] = {wall: true};
+  const doc = id => CHU[id] && ['chuvach', CHU[id].x, 0, {id: 'chu_' + id, net: CHU[id].who || 'vach', trong: 1, ...(id === 'thung' ? {toi: 1} : {}), if: 'den_' + id, act: 'Đọc chữ trên vách', run: function* (t) { yield* t.say(CHU[id].who || 'vach', ...CHU[id].l); }}];
+  const day = id => [['cuada', AT[id], 0, {id: 'cua_' + id, mo: 0, if: '!xong_' + id}], ['cuada', AT[id], 0, {id: 'mo_' + id, mo: 1, if: 'xong_' + id}], ...(id === 'bong' || id === 'thi' ? [] : [['cuasau', IN[id], ROWSOF[id], {}]]), ...(LAMP[id] ? [['denvach', LAMP[id], 0, {}]] : []), ...(CHU[id] ? [doc(id)] : [])], duoc = l => l.map(x => ['duocda', x, 0, {}]);
+  // Two bells, each behind planks and over a hole: only a shot that comes back off the steel gets there. The curtains of arrows, in cells.
+  const BELL = [[2, 1.25], [17, 1.25]], FOOT = [[2, 6], [17, 6]], MAN = [{x: 0, y: 3, w: 2, h: 2}, {x: 6, y: 0, w: 2, h: 3}];
+  const REN = [{x: 2.6, dung: 0}, {x: 12.4, dung: 1}];   // the two ways out of the fork: left, right. dung: which of them the flame leans to the first time
+
+  Explore.house('nhapmon', {
+    name: 'Hầm Nhập Môn', start: 'bong', bed: {room: 'bong', x: 7, y: 7.4},
+    rooms: {
+      bong: {name: 'Gian Một · Quầy cuối chợ', w: 14, h: 9, look: 'nhapmon', things: [...day('bong'), ...duoc([0.9, 13]), ['quaybat', 5, 5, {}], ['coday', 9, 5, {}], ['thungcu', 0, 0, {}], ['chumcu', 13, 7, {}], ['chumcu', 0, 7, {}]]},
+      chuong: {name: 'Gian Hai · Chuông bên kia vách', w: 19, h: 9, look: 'nhapmon', pit: [[0, 0, 6, 3], [4, 3, 2, 2], [13, 0, 6, 3], [13, 3, 2, 2]], things: [...day('chuong'),
+        ['vachgo4', 0, 3, {}], ['thepcao', 6, 2, {}], ['thepcao', 12, 2, {vet: 1}], ['vachgo4', 15, 3, {}],
+        ['chuongnho', ...BELL[0], {id: 'ch0', if: '!reng0'}], ['chuongnho', ...BELL[0], {id: 'ch0r', if: 'reng0', reng: 1}], ['chuongnho', ...BELL[1], {id: 'ch1', if: '!reng1'}], ['chuongnho', ...BELL[1], {id: 'ch1r', if: 'reng1', reng: 1}], ['vachtruot', 17, 1.95, {}],
+        ['daugiay', ...FOOT[0], {huong: 0}], ['loethep', 6, 3.62, {if: 'loe0'}], ['loethep', 13, 3.62, {if: 'loe1', trai: 1}], ['chumcu', 0, 8, {}], ['thungcu', 18, 8, {}]]},
+      ten: {name: 'Gian Ba · Màn tên', w: 15, h: 7, look: 'nhapmon', pit: [[2, 3, 13, 4]], spikes: [[10, 0], [10, 1], [10, 2]], things: [...day('ten'), ['loben', 0, 5, {}], ['manten2', 1, 5, {if: '!ngungten', so: 0, W: 2, H: 2, ngang: 1}], ['loten', 6.5, 0, {}], ['loten', 7.5, 0, {}], ['manten2', 7, 3, {if: '!ngungten', so: 1, W: 2, H: 3}], ['vetluot', 1, 5.55, {doc: 1}], ['vetluot', 5.5, 1.75, {}], ['daugiay', 9, 0.95, {id: 'giayte', if: 'den_ten !chamgiay', huong: -1, act: 'Chạm dấu giày', r: 50, run: GIAYTE}], ['daugiay', 9, 0.95, {if: 'den_ten chamgiay', huong: -1}]]},
+      quai: {name: 'Gian Bốn · Đèn đẩy lùi bóng tối', w: 14, h: 9, look: 'nhapmon', things: [...day('quai'), ['chanlo', AT.quai, 0, {if: 'thochan'}], ...duoc([1.6, 12.6]), ['thepdung', 0, 3, {}], ['vachgo2', 2, 4, {}], ['thungcu', 13, 0, {}], ['chumcu', 13, 6, {}], ['thungcu', 0, 0, {}], ['gheda', 11, 3, {}], ['goibang', 11.6, 3.62, {id: 'bang_quai', if: 'cobang', at: [11.6, 4.35], r: 52, act: 'Lấy gói băng', once: 1, run: BANG}]]},
+      vach: {name: 'Gian Năm · Mộc Nhân', w: 14, h: 9, look: 'nhapmon', things: [...day('vach'), ...duoc([1.4, 4.4, 12.6]), ['ghethap', 5.1, 2.5, {k: 0}], ['ghethap', 9.3, 2.9, {k: 1}], ['ghethap', 8.6, 5.6, {k: 2}], ['ghethap', 4.4, 5.2, {k: 3}], ['mocdung', 7, 3.7, {id: 'mocthap', if: 'mocxong !den_vach'}], ['mocdung', 7, 3.7, {id: 'mocdo', if: 'den_vach !doso', at: [7.9, 4], r: 60, act: 'Quẹt lớp sơn đỏ trên vai', run: DOSO}], ['mocdung', 7, 3.7, {id: 'mocso', if: 'doso', so: 1}], ['thungcu', 0, 7, {}], ['chumcu', 13, 7, {}]]},
+      thung: {name: 'Gian Sáu · Kho thùng', w: 14, h: 9, look: 'nhapmon', spikes: [[5, 3], [6, 3], [7, 3], [6, 6], [7, 6], [8, 6]], props: [['barrel', 2, 3], ['barrel', 12, 2]], things: [...day('thung'), ...duoc([1.4, 12.8]), ['trudon', 9, 4, {}], ['thungcu', 8, 0, {}], ['thungcu', 10, 0, {}], ['thungcu', 11, 0, {}], ['chumcu', 0, 7, {}], ['gachbat', 2.6, 0, {id: 'gb0', if: '!gachbat'}], ['gachbat', 2.6, 0, {id: 'gb1', if: 'gachbat', bat: 1}]]},
+      cuu: {name: 'Gian Bảy · Người gõ dưới sàn', w: 12, h: 8, look: 'nhapmon', things: [...day('cuu'), ...duoc([10.6]), ['vachme', 1.72, 0, {}], ['diemuot', 2.95, 1.85, {}], ['vangoi', 2.05, 1.12, {if: 'loivan'}], ['aokhoac', 3.55, 1.1, {if: 'kedau'}], ['nhiptho', 3.05, 0.4, {if: 'nhiptho'}], ['thungcu', 11, 0, {}], ['chumcu', 11, 1, {}], ['chumcu', 0, 6, {}], ['thungcu', 0, 7, {}]]},
+      re: {name: 'Gian Tám · Trong sương', w: 15, h: 9, look: 'nhapmon', things: [['cuasau', IN.re, 9, {}], ['khoida', 5, 0, {}], ['cotre', 7, 5, {}], ['bongchu', 2.6, 0.4, {if: 'goi0'}], ['bongchu', 12.4, 0.4, {if: 'goi1'}], ['vetkhoi', 7.5, 3, {if: '!nga2'}], ['vetkhoi', 7.5, 3, {if: 'nga2', trai: 1}], ['vetbun', 2.6, 1.7, {if: 'bun0'}], ['vetbun', 12.4, 1.7, {if: 'bun1'}]]},
+      thi: {name: 'Gian Tám · Trong sương', w: 10, h: 6, look: 'nhapmon', things: [...day('thi'), ['chumcu', 0, 0, {}], ['thungcu', 9, 0, {}], ['cotre', 4, 3, {id: 'cotcuoi'}]]},
+      san: {name: 'Gian Chín · Thạch Môn', w: 16, h: 11, look: 'nhapmon', things: [['thachmon', AT.san, 0, {id: 'tm0', mo: 0, if: '!roituong !tranh !xong_san'}], ['hocda', AT.san, 0, {if: 'roituong'}], ['cuada', AT.san, 0, {id: 'mo_san', mo: 1, if: 'tranh'}], ['tmdung', AT.san + 2.35, 66 / T, {if: 'tranh'}], ['cuasau', IN.san, 11, {}], ...duoc([1.6, 4.2, 14.4]), doc('san'), ['hocben', 2.9, 0, {}], ['thepbo', 0, 3, {}], ['thepbo', 15, 3, {}], ['trunut', 7, 6, {}], ['daugiay', 10.6, 8, {if: 'vetphai', huong: 0}]]},
+      // Outside, at the edge of the mist: the stop where the last car comes by.
+      tram: {name: 'Trạm Đèn', w: 16, h: 9, look: 'tram', things: [['cuasau', IN.tram, 9, {}], ['dentram', 8, 4, {if: '!laumuoi'}], ['dentram', 8, 4, {id: 'cotden', at: [8.5, 5.5], act: 'Đọc chữ trên cột đèn', if: 'laumuoi', run: function* (t) { yield* t.say('cot', ...COT); }}], ['gheda', 3, 6, {}], ['bacthem', 9, 5, {}], ['chumcu', 1, 6, {}], ['bientram', 5, 4, {}], ['bacuot', 8, 7.3, {}], ['cualuoi', 13, 3.2, {if: 'cualuoi'}], ['obanh', 12.2, 4.15, {if: 'banhroi'}]]}
+    },
+    doors: [...['bong chuong', 'chuong ten', 'ten quai', 'quai vach', 'vach thung', 'thung cuu', 'cuu re', 'thi san', 'san tram'].map(l => { const [a, b] = l.split(' '); return ['d_' + a, a, AT[a], b, IN[b], 'n', {day: 'xong_' + a + ' !vao_' + b, hidden: true, look: 'nhapmon'}]; })],
+    path: ['chuong', 'ten', 'quai', 'vach', 'thung', 'cuu', 're', 'thi', 'san'].map(r => '@' + r).concat('@tram:het'),
+    goal: h => { const r = h.room(); return h.has('xong_' + r) ? r === 'san' ? ['Ra trạm', ''] : r === 'quai' ? ['Đi về phía tiếng gõ', ''] : ['Qua gian kế tiếp', ''] : ['', '']; },
+    scenes: [...[['bong', BONG], ['chuong', CHUONG], ['ten', TEN], ['quai', QUAI], ['vach', VACH], ['thung', THUNG], ['cuu', CUU], ['re', RE], ['thi', THI], ['san', SAN]].map(([id, run]) => ({id, in: id, if: '!xong_' + id, run: function* (t, h) { yield* GIAN(t, h, id, run); }})), {id: 'tram', in: 'tram', run: TRAM}]
+  });
+
+  // ---- What every room needs
+  const mouth = (h, room) => ({x: h.H.rooms[room].X0 + (AT[room] ?? h.H.rooms[room].w / 2) * T, y: h.H.rooms[room].Y0});
+  const auto = t => t.auto || t.me.bot, ut = t => one(t, 'ut');
+  // What passes in the blink of an eye: a picture over the whole screen, and gone (school-art.js: FLASH).
+  function* chop(t, k, secs = 1.5) { t.d.e.emit('chop', t.me, -1); t.v.chop = {k, u: 0}; for (let u = 0; u < secs; u += t.dt) { t.v.chop = {k, u: u / secs}; yield; } t.v.chop = null; yield; }
+  // The writing of a room, read aloud: the picture goes to it first.
+  function* xem(t, h, id, secs = 0.7) { wall(t, h, id, CHU[id].x); yield* t.wait(secs); yield* t.say(CHU[id].who || 'vach', ...CHU[id].l); }
+  // The two of them for a scene: he stands at a, she at u (cells of the room).
   function* PAIR(t, h, room, a, u, pace = 210) {
-    const A = one(t, 'anh'), U = one(t, 'ut'), p = h.pt(room, ...a), q = h.pt(room, ...u); for (const o of [A, U]) { h.apart.add(o); o.hop = null; }
+    const A = one(t, 'anh'), U = ut(t), p = h.pt(room, ...a), q = h.pt(room, ...u); for (const o of [A, U]) { h.apart.add(o); o.hop = null; } if (h.room(U) !== room) h.put(U, p.x - 30, p.y + 20);
     t.also(t.run(U, q.x, q.y, pace)); yield* t.run(A, p.x, p.y, pace); yield* t.until(() => gap(U, q) < 5, 3); for (const o of [A, U]) t.pin(o, 90); return [A, U];
   }
-  const NORTH = -Math.PI / 2;
-  // What the light brings back, and what the two make of it. Nobody says whose hands these are.
-  const SAU = {
-    // The line their father used to say, with three words more. She looks at the wall, then at him; he loads, and looks at the targets.
-    *bong(t, h) { yield* doc(t, h, 'bong', true); const [A, U] = yield* PAIR(t, h, 'bong', [6, 2.4], [5, 2]); t.closeUp({x: (A.x + U.x) / 2, y: A.y - 20}, 1.7); aim(U, NORTH); aim(A, 0); yield* t.wait(1); aim(U, 0); t.emote('im', U, 1.5); yield* t.wait(0.5); if (A.mag) { A.ammo = Math.min(A.ammo, A.mag - 1); A.reload = 0; t.e.startReload(A, num(t, A)); } yield* t.wait(1.6); },
-    *chuong(t, h) {
-      yield* doc(t, h, 'chuong', true); const [A, U] = yield* PAIR(t, h, 'chuong', [7.35, 1.9], [6.6, 1.95]); t.d.e.emit('goxa', mouth(h, 'chuong'), -1); for (const p of [A, U]) aim(p, NORTH); yield* t.wait(1); t.closeUp({x: A.x - 20, y: A.y - 20}, 1.7);
-      // A hand on her shoulder; then a sign: behind me.
-      aim(A, Math.PI); t.grip(A, 'vai', U); yield* t.wait(1.1); t.let(A); aim(A, NORTH); t.pin(A, 30); yield* t.run(U, A.x - 6, A.y + 34, 120); aim(U, NORTH); yield* t.wait(0.6);
-    },
-    // Two places on the floor before the arrows, worn smooth by hands.
-    *ten(t, h) {
-      const [A, U] = yield* PAIR(t, h, 'ten', [10.3, 3.9], [10.3, 2.6]), q = h.pt('ten', 11.1, 3.2); t.closeUp({x: q.x - 16, y: q.y}, 1.6); aim(A, 0); aim(U, 0); yield* t.wait(1.5); yield* doc(t, h, 'ten', true); t.closeUp({x: A.x, y: q.y}, 1.7); aim(U, Math.PI / 2);
-      yield* t.say('ut', 'Hai cái bóng hồi nãy cũng lăn y vậy.'); aim(A, Math.PI / 2); t.grip(A, 'ngam'); t.closeUp({x: A.x, y: A.y - 14}, 2.1); t.emote('im', A, 1.6); yield* t.wait(2.2);
-    },
-    // The door goes up; something puts a leg in, and takes it back at the edge of the light. Then he calls out himself.
-    *quai(t, h) {
-      const m = mouth(h, 'quai'); yield* t.wait(0.2); const [A, U] = yield* PAIR(t, h, 'quai', [8, 2.7], [6, 2.7]); for (const p of [A, U]) aim(p, NORTH); t.closeUp({x: m.x, y: m.y + 60}, 1.5); h.set('xong_quai'); t.d.e.emit('mocuada', m, -1); yield* t.wait(1.4); h.set('thochan'); t.d.e.emit('lepbep', m, -1); yield* t.wait(0.7); t.emote('giat', [A, U], 1.2); yield* t.wait(1.4); h.clear('thochan'); yield* t.wait(0.4);
-      yield* doc(t, h, 'quai', true); yield* t.say('tienggo', 'Còn ai ở đó không? Tay bả lạnh hết rồi.'); aim(U, 0); t.emote('im', U, 1.3); yield* t.wait(0.9); const q = h.pt('quai', 7, 0.95); yield* t.run(A, q.x, q.y, 200); aim(A, NORTH); t.pin(A, 60); t.closeUp({x: m.x, y: m.y + 40}, 1.5);
-      yield* t.say('anh', 'Con nghe! Chú gõ thêm cái nữa đi!'); yield* t.wait(0.9); t.d.e.emit('goxa', m, -1); yield* t.wait(1.7);
-    },
-    // The wooden man still stands. The red on his neck comes off on the fingers.
-    *vach(t, h) {
-      yield* doc(t, h, 'vach', true); const [A, U] = yield* PAIR(t, h, 'vach', [7.62, 4.02], [6.3, 4.02]), c = h.pt('vach', 7, 3.7); aim(A, Math.PI); aim(U, 0); t.closeUp({x: c.x, y: c.y - 26}, 2); yield* t.wait(0.5);
-      yield* t.say('ut', 'Anh coi lớp sơn nè. Cái quầy nhà mình cũng đỏ vầy.'); t.grip(A, 'son', {kind: '', x: c.x}); yield* t.wait(0.5); t.d.e.emit('caoson', {x: c.x, y: c.y - 22}, -1); h.set('caoson'); yield* t.wait(1.1); aim(A, Math.PI / 2); t.grip(A, 'ngam'); t.v.acts[t.v.acts.length - 1].to = 'son'; yield* t.wait(1.7); t.d.e.emit('phuitay', A, -1); t.let(A); t.pin(A, 30); yield* t.wait(0.8);
-    },
-    // The bar of the t that runs as far as the i, as under the picture at home. He goes on; and comes back.
-    *thung(t, h) {
-      t.pic = 'chutoi'; yield* doc(t, h, 'thung', true); t.pic = ''; const x = CHU.thung.x, [A, U] = yield* PAIR(t, h, 'thung', [x + 0.75, 0.95], [x - 0.45, 0.95]); for (const p of [A, U]) aim(p, NORTH); t.closeUp({x: U.x + 26, y: U.y - 26}, 1.7); yield* t.wait(0.4);
-      yield* t.say('ut', 'Anh coi chữ “tối” nè. Má cũng gạch một đường tới tận chữ i.'); aim(A, Math.PI); yield* t.say('anh', 'Ừ, giống. Đi thôi em.'); const q = h.pt('thung', x + 2.1, 1.5); yield* t.run(A, q.x, q.y, 130); aim(A, 0); t.pin(A, 60); aim(U, 0); yield* t.say('ut', 'Anh có nhìn đâu.'); t.emote('im', A, 1.4); yield* t.wait(1.5);
-      const b = h.pt('thung', x + 0.25, 0.85); yield* t.run(A, b.x, b.y, 130); aim(A, NORTH); t.pin(A, 60); t.closeUp({x: b.x - 8, y: b.y - 34}, 2.1); yield* t.wait(0.3); t.grip(A, 'lan', {kind: '', x: b.x - 20}); t.d.e.emit('giay', A, -1); yield* t.wait(2); t.let(A); t.pin(A, 60); yield* t.wait(0.6);
-      t.d.e.emit('gomot', {x: b.x + 60, y: b.y - 40}, -1, 'vach'); t.emote('giat', [A, U], 1.3); yield* t.wait(1.6);
-    },
-    *cuu() {}, *thi() {}
-  };
+  // The cage springs open; he lights the lamp with his own hand, and the mist goes back.
+  function* THAP(t, h, id, {room = id, at = null, act = 'Châm đèn', lit = 'denvach', goal = 'Châm đèn', nap = 'napden'} = {}) {
+    const d = t.d, A = t.me, q = at || h.pt(room, LAMP[id], 0.75);
+    if (h.set('nap_' + id)) { t.v.look = {x: (q.x + A.x) / 2, y: q.y + 20}; yield* t.wait(0.35); d.e.emit(nap, q, -1); yield* t.wait(0.8); t.v.look = null; }
+    t.goal(goal); t.why(''); if (auto(t)) { yield* t.run(A, q.x, q.y + 8, 230); A.hop = null; } yield* t.use({id: 'den', x: q.x, y: q.y, r: 66, act, lit}); t.goal(''); aim(A, N);
+    t.grip(A, 'cao', {kind: '', x: q.x + 1}); h.set('lua'); d.e.emit('batlua', A, -1); yield* t.wait(0.6); h.set('den_' + id); d.e.emit('thapden', {x: q.x, y: q.y - 60}, -1); yield* t.wait(0.9); h.clear('lua'); t.let(A); for (const p of d.heroes) { p.armor = p.maxArmor; full(p); }
+  }
+  // One room from its door to its lamp. After a fall the same task begins again, with nothing lost (n: how often it has been tried).
+  const YEN = new Set(['bong', 'chuong', 'ten', 'vach', 'cuu', 're', 'thi']);   // here Út keeps her gun down
+  function* GIAN(t, h, id, run) {
+    const d = t.d, A = t.me, R = h.H.rooms[id], x = IN[id], so = ROOMS.indexOf(id === 're' ? 'thi' : id), late = d.heroes.filter(p => h.room(p) !== id); let n = h.has('vao_' + id) ? 1 : 0;
+    h.up(); if (late.length) h.gather(id, x, R.h - 1.4, late); h.apart = new Set(); h.clear('nap_' + id, 'den_' + id); h.set('vao_' + id); d.s.dg.flags = 3; h.fell = false; h.own = true; t.goal(''); t.shush(); t.v.gian = so; if (d.mate) { d.mate.quiet = YEN.has(id); d.mate.barred = null; d.mate.forget(); } t.duo.onBeast = t.duo.onHurt = null;
+    A.hp = Math.max(A.hp, 60); A.armor = A.maxArmor; full(A); h.nest = {room: id, x, y: R.h - 1.6}; d.camp = {...h.pt(id, x, R.h - 1.6)};
+    for (; !(yield* run(t, h, n)); n++) { h.fell = false; d.s.dg.flags = 3; }
+    t.lesson(); t.goal(''); t.v.look = null; if (d.mate) d.mate.quiet = true; t.duo.onBeast = null; for (const p of d.heroes) if (p.hop) t.let(p); h.apart = new Set(); h.up();
+    if (LAMP[id] && !h.has('den_' + id)) yield* THAP(t, h, id); if (SAU[id]) yield* SAU[id](t, h);
+    if (h.set('xong_' + id) && AT[id]) d.e.emit('mocuada', mouth(h, id), -1); for (const p of d.heroes) t.let(p); t.backOff(); t.v.look = null; h.apart = new Set(); h.own = false; h.write();
+  }
+  // He is down: dark, and once more from the door of this room.
+  const nga = (t, h) => h.fell || t.me.down || !t.me.alive;
+  function* lai(t, h) { h.lock = ''; h.sweep(); t.goal(''); t.lesson(); yield* h.bed('nga'); t.d.s.marks = []; return false; }
+  // A locked room, wave after wave. waves: [() => [beasts]].
+  function* TRAN(t, h, id, waves, {text = 'Hạ hết quái', why = '', each = null} = {}) {
+    const d = t.d, R = h.H.rooms[id]; h.out(); h.lock = id; h.fell = false; h.write(); d.e.emit('dongcua', h.pt(id, IN[id], R.h), -1); t.goal(text); t.why(why); if (auto(t)) t.also(BAN(t, h, id));
+    for (let k = 0; k < waves.length && !nga(t, h); k++) { const L = waves[k]().filter(Boolean); each?.(k, L); while (!nga(t, h) && L.some(m => !m.gone)) yield; if (k < waves.length - 1) yield* t.wait(0.6); }
+    if (nga(t, h)) return yield* lai(t, h); h.lock = ''; h.sweep(); h.write(); t.goal(''); d.e.emit('mocua', mouth(h, id), -1); return true;
+  }
+  // How the machine fights where he is not at the keys (tests, films): keeps away from what is marked, and shoots.
+  function* BAN(t, h, id) {
+    const d = t.d, A = t.me; h.apart.add(A); while (h.lock === id && !nga(t, h)) {
+      const M = d.s.marks.filter(m => m.k !== 'spawn' && m.k !== 'puff' && m.t > 0.2), bad = M.find(m => m.k === 'circle' ? gap(m, A) < m.r + 26 : m.k === 'lane' || m.k === 'spear' ? (() => { const x = A.x - m.x, y = A.y - m.y, u = x * Math.cos(m.a) + y * Math.sin(m.a), v = y * Math.cos(m.a) - x * Math.sin(m.a); return u > -20 && u < m.l + 20 && Math.abs(v) < m.r + 24; })() : m.k === 'cone' && gap(m, A) < m.r + 30);
+      if (bad) { let best = null; for (let k = 0; k < 12 && !best; k++) { const a = (bad.a ?? angle(bad, A)) + (k % 2 ? 1 : -1) * (Math.PI / 2 - (k >> 1) * 0.4), x = A.x + Math.cos(a) * 96, y = A.y + Math.sin(a) * 96; if (d.free(x, y) && h.room({x, y}) === id && Engine.kit.trace(t.s.walls, A, x - A.x, y - A.y, 18).fraction > 0.98) best = {x, y}; } if (best) { yield* t.run(A, best.x, best.y, 256); A.hop = null; } else yield* t.wait(0.1); continue; }
+      const L = d.mobs.filter(m => !m.gone && !m.up && !m.guarded && d.clear(A, m.p, 6)).sort((a, b) => gap(a.p, A) - gap(b.p, A)); if (L[0]) { A.hop = null; yield* shootAt(t, A, angle(A, L[0].p)); continue; }
+      const m = d.mobs.find(q => !q.gone); if (m) { const o = d.leg(A, m.p); if (o) { yield* t.run(A, A.x + Math.max(-50, Math.min(50, o.x - A.x)), A.y + Math.max(-50, Math.min(50, o.y - A.y)), 230); A.hop = null; } } yield* t.wait(0.12);
+    } A.hop = null; h.apart.delete(A);
+  }
 
-  // ---- What one practises on. toy: no kill, no coins (dungeon.js: fell).
+  // ---- What one practises on. toy: no kill, no coins, and nothing of Út's counts (duo.js).
   Object.assign(MOBS, {
-    bongbong: {name: 'Bia Gỗ', hp: 1, r: 17, speed: 0, touch: 0, gold: 0, cost: 0.1, mass: 0, fly: true, toy: true},
-    mocnhan: {name: 'Mộc Nhân', hp: 190, r: 25, speed: 0, touch: 0, gold: 0, cost: 1, mass: 0, toy: true},
-    thachmon: {name: 'Thạch Môn', title: 'Cửa Đá Canh Cuối Hầm', hp: 1000, r: 38, speed: 74, touch: 6, gold: 30, mass: 0, big: 2}
+    bongbong: {name: 'Bia Gỗ', hp: 10, r: 19, speed: 0, touch: 0, gold: 0, cost: 0.1, mass: 0, fly: true, toy: true},
+    mocnhan: {name: 'Mộc Nhân', hp: 40, r: 27, speed: 0, touch: 0, gold: 0, cost: 1, mass: 0, toy: true},
+    thachmon: {name: 'Thạch Môn', title: 'Người gác cửa cuối', hp: 20, r: 38, speed: 74, touch: 0, gold: 0, mass: 0, big: 1}
   });
   for (const k of ['bongbong', 'mocnhan', 'thachmon']) if (!Dungeon.KINDS.includes(k)) Dungeon.KINDS.push(k);
+  const im = function* () { for (;;) { this.vx = this.vy = 0; this.p.act = ACT.idle; yield; } };
   Object.assign(Mob.prototype, {
-    // It goes where `flow` says (a function of its age): let down on a rope, then swinging.
-    *bongbong() { const p = this.p, from = {x: p.x, y: p.y}; for (let u = 0; ; u += this.dt) { const q = this.flow?.(u) || from, k = Math.min(1, u / 1.1), e = k * (2 - k); p.x = from.x + (q.x - from.x) * e; p.y = from.y + (q.y - from.y) * e; p.act = ACT.idle; this.vx = this.vy = 0; yield; } },
-    // A wooden man on a post. He cannot walk and nothing hurts him, but he only ever strikes where the red has been: after three misses he is dizzy.
-    *mocnhan() {
-      const p = this.p, d = this.d; this.guarded = true; this.miss = 0; this.soft = 1; while (!this.awake) { p.act = ACT.idle; this.vx = this.vy = 0; yield; }
-      for (let k = 0; ; k++) {
-        // Whoever plays comes first: the lesson is for them.
-        const own = d.heroes.filter(q => q.alive && !q.bot), hard = p.hp < p.maxHp * 0.55; if (own.length) { this.tgt = own[k % own.length]; this.retarget = d.clock + 9; }
-        for (let twice = hard ? 2 : 1; twice > 0; twice--) {
-          const q = this.target(); if (!q) { yield* this.rest(0.5); break; } const kind = (k + twice) % 3, secs = (hard ? 0.95 : 1.15) * this.soft, hurt = Math.round(7 / this.soft); let hit; p.guise = kind + 1;
-          if (kind === 0) { const m = this.mark({k: 'circle', x: q.x, y: q.y, r: 76, d: secs}); yield* this.pose(ACT.wind, secs, () => this.face(Math.atan2(m.y - p.y, m.x - p.x), 6)); hit = d.circle(this, m.x, m.y, 76, hurt, 40); d.e.emit('moc', m, this.slot, 'tron'); }
-          else if (kind === 1) { const a = yield* this.aim(secs, 560, 30, {wall: true}); hit = d.lane(this, p.x, p.y, a, d.reach(p, a, 560, 20) + 20, 30, hurt, 60); d.e.emit('moc', p, this.slot, 'dai'); }
-          else { const a = this.toward(); this.mark({k: 'cone', x: p.x, y: p.y, a, r: 250, w: 0.62, d: secs}); yield* this.pose(ACT.wind, secs, () => this.face(a, 8)); hit = d.cone(this, p.x, p.y, a, 250, 0.62, hurt, 70); d.e.emit('moc', p, this.slot, 'quat'); }
-          yield* this.pose(ACT.strike, 0.26);
-          if (hit.some(o => !o.bot) || !own.length && hit.length) { this.soft = Math.min(1.7, this.soft + 0.14); this.onHit?.(); } else { this.miss++; this.onMiss?.(); }
-        }
-        if (this.miss >= 3) { this.miss = 0; this.guarded = false; this.onDizzy?.(); yield* this.stun(4.4); this.guarded = true; this.onUp?.(); yield* this.rest(0.7); } else yield* this.rest(0.55);
-      }
-    },
-    // The last door. Its lamp is almost out, so it takes everybody for a beast. It never speaks: in the first half the other of the two calls out what is coming.
-    *thachmon() {
-      const p = this.p, d = this.d, say = text => { if (this.stage < 2 && d.t) ban(d.t, text, 1.1); }; yield* this.intro(1.6);
-      for (;;) {
-        const far = this.far(), late = this.stage > 1, first = this.dash1, move = first ? 'lao' : this.choose({dong: far < 230 ? 3 : 1, mo: far < 360 ? 3 : 1, da: 2, lao: 2.2, phan: late ? 2.4 : 0}); this.dash1 = false; p.guise = 1 + ['dong', 'mo', 'da', 'lao', 'phan'].indexOf(move);
-        if (move === 'dong') {   // both leaves slam, and the floor shakes round it
-          yield* this.approach(120, {max: 2.2, los: false}); say('Né qua bên!'); const t = late ? 0.78 : 0.95, m = this.mark({k: 'circle', x: p.x, y: p.y, r: 134, d: t}); yield* this.pose(ACT.wind, t, () => { m.x = p.x; m.y = p.y; });
-          d.circle(this, p.x, p.y, 134, 13, 90); d.e.emit('dongcuada', p, this.slot); if (late) this.ring(8, 150, 6, 'manh', {rad: 6, life: 1.6}); yield* this.pose(ACT.strike, 0.32);
-        } else if (move === 'mo') {   // a gust out of the dark behind it; while it stands open one can shoot right in
-          say('Né qua bên!'); const a = this.toward(), t = late ? 0.75 : 0.9; this.mark({k: 'cone', x: p.x, y: p.y, a, r: 340, w: 0.6, d: t}); yield* this.pose(ACT.wind, t, () => this.face(a, 9));
-          for (const q of d.cone(this, p.x, p.y, a, 340, 0.6, 7, 0)) d.push(q, a, 150); d.e.emit('mocuada', p, this.slot); this.mouth = true; this.fed = false; p.act = ACT.strike; this.onOpen?.(); yield* this.pose(ACT.strike, 1.5); this.mouth = false;
-        } else if (move === 'da') {   // rings of broken stone
-          say('Coi chừng đá!'); yield* this.pose(ACT.wind, 0.7, () => this.face(this.toward(), 5)); const from = Math.random() * 6; for (let k = 0; k < (late ? 3 : 2); k++) { this.ring(10, 140, 6, 'manh', {rad: 6, life: 2.4}, from + k * 0.314); yield* this.pose(ACT.strike, 0.5); }
-        } else if (move === 'lao') {   // straight across the room, into the wall
-          say('Nó lao tới kìa!'); const a = yield* this.aim(late ? 0.8 : 1, 760, this.r, {wall: true}), wall = yield* this.dash(a, 470, 820, 13, {knock: 80}); if (wall) { d.e.emit('dap', p, this.slot); yield* this.stun(1.7); }
-        } else { say('Coi chừng đá!'); for (let k = 0; k < 3; k++) { yield* this.pose(ACT.wind, 0.34, () => this.face(this.toward(), 8)); this.shot(this.toward(), 300, 7, 'manh', {rad: 6, life: 2.6}); d.e.emit('nem', p, this.slot); yield* this.pose(ACT.strike, 0.14); } }
-        p.guise = 0; yield* this.rest(late ? 0.65 : 0.9);
-      }
-    },
-    *thachmonStage() { this.p.guise = 0; const d = this.d; d.t?.shush(); d.e.emit('dongcuada', this.p, this.slot); yield* this.pose(ACT.stun, 0.8); }
+    // Goes where `flow` says (a function of its age). Hit, it turns its back, and the rope takes it up.
+    *bongbong() { const p = this.p; for (let u = 0; ; u += this.dt) { if (this.lat === undefined) { const q = this.flow?.(u); if (q) { p.x = q.x; p.y = q.y; } } p.act = ACT.idle; this.vx = this.vy = 0; yield; } },
+    *mocnhan() { yield* im.call(this); },
+    *thachmon() { yield* im.call(this); }
   });
 
-  // ---- 1. Wooden discs on ropes, painted like balloons: what they have shot at since they were little. Five hang still, then five swing.
-  function blow(t, h, room, paths) {
-    const d = t.d, R = h.H.rooms[room], alone = !real(t).length || t.auto; d.e.emit('habia', mouth(h, room), -1);
-    return paths.map((flow, k) => { const q = flow(0), m = d.spawn('bongbong', q.x, R.Y0 + 26); if (m) { m.flow = flow; m.deaf = !alone; m.hot = alone; m.p.guise = k % 5; } return m; }).filter(Boolean);   // deaf: the machine's hero leaves them to whoever plays
-  }
+  // ---- 1. The stall at the end of the market: a rope, six discs of wood, five shots in the gun.
   function* BONG(t, h, n) {
-    const d = t.d, at = (x, y) => h.pt('bong', x, y), P = real(t).length ? real(t) : d.heroes, b = sib(t);
-    if (!n) { yield* t.wait(0.4); yield* doc(t, h, 'bong'); }
-    { const q = h.pt('bong', 11.2, 0.75), me = t.me; t.goal('Kéo dây hạ bia'); t.why('Sợi dây ở bên phải.'); if (t.auto || me.bot) { yield* t.run(me, q.x, q.y + 8, 230); me.hop = null; } const by = (yield* t.use({id: 'day', x: q.x, y: q.y, r: 62, act: 'Kéo sợi dây', lit: 'daykeo'})).by || me; t.goal(''); t.grip(by, 'cao', {kind: '', x: q.x}); d.e.emit('keoday', q, -1); yield* t.wait(0.7); t.let(by); }
-    const count = L => L.filter(m => !m.gone).length, shoot = (L, ...first) => { let left = L.length; return tries(t, () => { const k = count(L); if (k < left) { t.learnt(left - k); left = k; } return !k; }, [...first,
-      function* () { const m = L.find(q => !q.gone); if (!b?.bot || !m) return; ban(t, 'Để em bắn thử một tấm cho anh coi.'); yield* t.wait(0.6); for (let k = 0; k < 3 && !m.gone; k++) { yield* shootAt(t, b, angle(b, m.p)); yield* t.wait(0.9); } },
-      function* () { for (const m of L) if (!m.gone) { d.e.emit('noibong', m.p, -1); d.remove(m); yield* t.wait(0.16); } }], {mark: () => count(L)}); };
-    const five = function* (paths, goal, why) { t.v.look = {...at(7, 2.6)}; yield* t.wait(0.3); const L = blow(t, h, 'bong', paths); yield* t.wait(1.2); t.v.look = null; t.goal(goal); t.why(why); t.lesson('ban', {n: 5}); return L; };   // one sees them come down
-    { const L = yield* five([[3, 3.3], [5, 2.6], [7, 3.5], [9, 2.6], [11, 3.3]].map(([x, y]) => { const q = at(x, y); return u => ({x: q.x, y: q.y + Math.sin(u * 2 + x) * 5}); }), 'Bắn trúng mười tấm để mở nắp đèn', 'Năm tấm đầu đứng yên.'); yield* shoot(L, 'Lại gần chút nữa đi anh.'); }
-    t.lesson(); yield* t.wait(0.5);
-    if (P.some(p => p.mag && p.ammo < p.mag && !(p.reload > 0))) { t.goal('Nạp đạn'); t.why('Hết đạn thì súng tự nạp. Muốn nạp sớm thì bấm nạp.'); t.lesson('nap', {n: 1}); yield* tries(t, () => P.some(p => p.reload > 0) || P.every(p => p.ammo >= (p.mag || 0)), [function* () { for (const p of P) t.e.startReload(p, num(t, p)); }], {every: 9}); t.learnt(); yield* t.wait(0.9); }
-    // Before the last shot he says something under his breath.
-    const last = yield* five([0, 1, 2, 3, 4].map(k => { const q = at(3 + k * 2, 3 + (k % 2) * 1.2); return u => ({x: q.x + Math.sin(u * 0.62 + k * 1.3) * 120, y: q.y + Math.sin(u * 1.1 + k * 2) * 46}); }), 'Bắn trúng mười tấm để mở nắp đèn', 'Năm tấm sau di chuyển.'); let mum = false; t.also((function* () { while (!mum && !h.has('nap_bong')) { if (last.filter(m => !m.gone).length === 1) { mum = true; t.bark('anh', 'Thở ra rồi hãy bắn.', 2.6); } yield; } })());
-    yield* shoot(last, 'Nhắm trước mặt nó một chút đi anh.');
-    t.lesson(); yield* t.wait(0.4); return true;
+    const d = t.d, A = t.me, U = ut(t), at = (x, y) => h.pt('bong', x, y), B = at(7, 5.6); let got = 0; h.clear('chot1', 'chot2', 'chot3', 'chot4', 'chot5', 'chot6');
+    if (!n) { yield* t.wait(0.5); t.closeUp({x: B.x, y: B.y + 6}, 1.45); yield* t.wait(0.4); h.set('batroi'); d.e.emit('batroi', B, -1); yield* t.wait(1.7); t.backOff(); } else h.set('batroi');
+    { const q = at(9.5, 6.3); t.goal('Kéo dây hạ bia'); t.why(''); if (auto(t)) { yield* t.run(A, q.x, q.y + 6, 230); A.hop = null; } yield* t.use({id: 'day', x: q.x, y: q.y, r: 66, act: 'Kéo sợi dây', lit: 'coday'}); t.goal(''); aim(A, N); t.grip(A, 'cao', {kind: '', x: q.x + 4}); d.e.emit('keoday', q, -1); yield* t.wait(0.7); t.let(A); }
+    t.duo.onBeast = (m, by) => { if (m.lat !== undefined || by !== num(t, A)) return false; m.lat = 1; m.p.guise += 10; got++; h.set('chot' + got); d.e.emit('trungbia', m.p, -1); d.e.emit('chotbat', at(LAMP.bong, 0.2), -1); t.also((function* () { yield* t.wait(0.5); m.up = true; for (let u = 0; u < 0.4; u += t.dt) { m.p.y -= 420 * t.dt; yield; } if (!m.gone) d.remove(m); })()); return false; };
+    const ha = (l, tone) => { d.e.emit('habia', at(7, 0.4), -1); return l.map((flow, k) => { const q = flow(0), m = d.spawn('bongbong', q.x, q.y); if (m) { m.flow = u => { const o = flow(Math.max(0, u - 0.7)), k = Math.min(1, u / 0.7), e = 1 - k * (2 - k); return {x: o.x, y: o.y - e * 150}; }; m.hot = true; m.p.guise = tone + k; } return m; }).filter(Boolean); };
+    const sach = function* (L) { while (L.some(m => m.lat === undefined)) { if (!t.bag.nap && A.ammo === 0 && !t.v.learn) { t.lesson('nap', {n: 1}); t.also((function* () { yield* t.until(() => A.ammo > 0, 9); t.bag.nap = 1; t.learnt(); yield* t.wait(0.7); t.lesson(); })()); } if (auto(t)) { const m = L.find(q => q.lat === undefined); yield* shootAt(t, A, angle(A, m.flow ? {x: m.p.x, y: m.p.y - 4} : m.p)); yield* t.wait(0.5); } else yield; } };
+    if (auto(t)) { const q = at(7, 6.6); h.apart.add(A); yield* t.run(A, 4.6 * T + h.H.rooms.bong.X0, q.y - 60, 230); A.hop = null; }
+    t.goal('Bắn trúng sáu bia · {k}/6'.replace('{k}', 0)); t.why('Mỗi bia trúng, một móc trên nắp đèn tuột ra.'); let on = true; t.also((function* () { while (on) { t.goal('Bắn trúng sáu bia · ' + got + '/6'); yield; } })());
+    yield* sach(ha([[5, 2.7], [7, 2.4], [9, 2.7]].map(([x, y]) => { const q = at(x, y); return u => ({x: q.x, y: q.y + Math.sin(u * 2 + x) * 4}); }), 0)); yield* t.wait(0.7);
+    yield* sach(ha([[7, 2, 0.95, 0], [7, 3.3, 0.8, 2.4]].map(([x, y, v, o]) => { const q = at(x, y); return u => ({x: q.x + Math.sin(u * v + o) * 170, y: q.y}); }), 3)); yield* t.wait(0.8);
+    // The last one hangs on a blue string. He says it to himself, and she looks at him.
+    const L = ha([u => { const q = at(7, 2.6); return {x: q.x, y: q.y + Math.sin(u * 1.4) * 5}; }], 5); yield* t.wait(0.7); aim(U, angle(U, A)); t.bark('anh', 'Thở ra rồi hãy bắn.', 2.8); yield* t.wait(auto(t) ? 1.6 : 0); yield* sach(L); on = false; yield; t.goal(''); t.lesson(); yield* t.wait(0.9); return true;
   }
 
-  // ---- 2. What only these two guns do: a shot comes back off a wall. By the first bell somebody has marked where to stand and where to aim; by the second one the mist hides it.
+  // ---- 2. A shot comes back off steel. By the first bell somebody has worn a place to stand into the floor; the second one is the same, the other way round.
   function* CHUONG(t, h, n) {
-    const d = t.d, B = BELL.map(q => h.pt('chuong', q.x, q.y)), foot = [h.pt('chuong', 5.75, 4.12), h.pt('chuong', 8.25, 4.12)], b = d.heroes.find(p => p.bot), rung = k => h.has('reng' + k); h.clear('reng0', 'reng1', 'phan1');
-    // A bell rings when a shot reaches it; there is no straight way there.
-    t.also((function* () { while (!h.has('xong_chuong')) { for (const o of t.s.bullets) if (!o.foe && o.owner >= 0 && o.owner < d.heroes.length) B.forEach((q, k) => { if (!rung(k) && Math.hypot(o.x - q.x, o.y - q.y) < 40) { h.set('reng' + k); d.e.emit('reng', q, -1); t.learnt(); } }); yield; } })());
-    const show = k => function* () { if (!b) return; h.apart.add(b); const f = foot[k], s = b === t.me ? 0 : k ? -26 : 26; yield* t.run(b, f.x + s, f.y + (s ? 10 : 0), 220); for (let i = 0; i < 5 && !rung(k); i++) { const a = (242 + [0, 3, -3, 5, -5][i]) * Math.PI / 180; yield* shootAt(t, b, k ? Math.PI - a : a); yield* t.until(() => rung(k), 1.6); full(b); } b.hop = null; h.apart.delete(b); };
-    const ring = k => function* () { if (rung(k)) return; d.e.emit('dap', B[k], -1); h.set('reng' + k); d.e.emit('reng', B[k], -1); yield; };
-    if (!n) { yield* t.wait(0.4); yield* doc(t, h, 'chuong'); look(t, B[0], 0.7); yield* t.wait(0.9); t.v.look = null; }
-    t.goal('Rung hai chuông để mở nắp đèn'); t.why('Đạn nảy khi chạm tường.'); t.lesson('nay', {n: 1}); if (t.auto || t.me.bot) yield* show(0)();
-    yield* tries(t, () => rung(0) || rung(1), ['Anh đứng vào dấu chân, rồi bắn vào dấu X đó.', show(0), ring(0)], {every: 20}); yield* t.wait(1.2); const k = rung(0) ? 1 : 0;
-    if (!rung(k)) {
-      look(t, B[k], 0.7); yield* t.wait(0.6); t.v.look = null; t.goal('Rung cái chuông còn lại'); t.why('Tự tìm góc bắn.'); t.lesson('nay2', {n: 1}); if (t.auto || t.me.bot) yield* show(k)();
-      yield* tries(t, () => rung(k), ['Bên này lật ngược lại với bên kia đó anh.', function* () { if (!h.set('phan1')) return; d.e.emit('suongtan', B[1], -1); yield; }, show(k), ring(k)], {every: 20});
-    }
-    t.lesson(); yield* t.wait(1.1); return true;
+    const d = t.d, A = t.me, B = BELL.map(q => h.pt('chuong', ...q)), F = FOOT.map(q => h.pt('chuong', ...q)), R = h.H.rooms.chuong, rung = k => h.has('reng' + k), mine = num(t, A), seen = new Map(); let miss = 0; h.clear('reng0', 'reng1', 'loe0', 'loe1', 'truot');
+    let on = true; t.also((function* () { while (on) {
+      const live = new Set(); for (const o of t.s.bullets) if (o.owner === mine && !o.foe) { live.add(o.id); seen.set(o.id, o); B.forEach((q, k) => { if (!rung(k) && (k === 0 || h.has('truot')) && Math.hypot(o.x - q.x, o.y - q.y + 18) < 38) { h.set('reng' + k); o.age = 99; seen.delete(o.id); miss = 0; h.clear('loe' + k); d.e.emit('reng', q, -1); } }); }
+      for (const id of [...seen.keys()]) if (!live.has(id)) { seen.delete(id); const k = rung(0) ? 1 : 0; if (++miss >= 3 && !rung(k) && h.set('loe' + k)) d.e.emit('keng', {x: R.X0 + (k ? 13 : 6) * T, y: R.Y0 + 3.6 * T}, -1); } yield; } })());
+    const ban = function* (k) { h.apart.add(A); yield* t.run(A, F[k].x, F[k].y, 230); A.hop = null; const X = R.X0 + (k ? 13 * T + 4 : 6 * T - 4); for (let i = 0; i < 8 && !rung(k); i++) { yield* shootAt(t, A, angle(A, {x: 2 * X - B[k].x, y: B[k].y - 10}) + [0, 0.02, -0.02, 0.04, -0.04, 0.05, -0.05, 0][i]); yield* t.until(() => rung(k), 1.5); full(A); } };
+    if (!n) { yield* t.wait(0.4); look(t, B[0], 0.75); yield* t.wait(1.1); t.v.look = null; }
+    t.goal('Rung hai chuông · 0/2'); t.why(''); if (auto(t)) yield* ban(0); yield* t.until(() => rung(0)); t.goal('Rung hai chuông · 1/2'); yield* t.wait(0.7);
+    look(t, B[1], 0.8); yield* t.wait(0.6); h.set('truot'); d.e.emit('vachtruot', B[1], -1); yield* t.wait(1.5); t.v.look = null; if (auto(t)) yield* ban(1); yield* t.until(() => rung(1)); on = false; t.goal('Rung hai chuông · 2/2'); d.e.emit('reng', B[0], -1); yield* t.wait(1.6); return true;
   }
 
-  // ---- 3. Arrows out of the wall, without a pause, against the beasts: nobody walks through, whoever rolls does.
+  // ---- 3. Arrows without a pause: nobody walks through. Three cells of a dash, two cells of arrows.
   function* TEN(t, h, n) {
-    const d = t.d, R = h.H.rooms.ten, X = CURTAIN.map(x => R.X0 + x * T), HALF = 30, side = new Map(), within = new Map(), P = real(t).length ? real(t) : [t.me], b = sib(t), over = p => X.filter(x => p.x > x + HALF - 6).length, least = () => Math.min(...P.map(over)); h.clear('ngungten');
-    t.also((function* () {
-      while (!h.has('xong_ten')) {
-        if (!h.has('ngungten')) for (const p of d.heroes) {
-          const k = p.alive && !p.away ? X.findIndex(x => Math.abs(p.x - x) < HALF) : -1; if (k < 0) { within.delete(p); side.set(p, p.x); continue; }
-          if (p.skillTime > 0) { within.set(p, 1); continue; } if (p.hop) continue;
-          // from: the side they came from. A roll that ends beyond the middle is carried out on the other side, a short one is thrown back.
-          const from = (side.get(p) ?? p.x) < X[k] ? -1 : 1, past = within.get(p) && (p.x - X[k]) * from < 0, x = X[k] + (past ? -from : from) * (HALF + (past ? 8 : 34)), i = num(t, p);
-          if (past) p.hop = {t: 0, d: 0.12, x0: p.x, y0: p.y, x1: x, y1: p.y, high: 0, lift: 0, soft: 1};
-          else { t.shove(p, x - p.x, 0); d.e.emit('trungten', p, i); t.also((function* () { yield* t.wait(0.42); t.v.acts = t.v.acts.filter(q => q.i !== i || q.k !== 'nga'); })()); }
-        }
-        yield;
-      }
-    })());
-    // The machine's hero goes after whoever plays, or first, when nobody knows how (ahead).
-    let ahead = 0; const cross = function* (p, y, first) { h.apart.add(p); for (let k = 0; k < 3; k++) { yield* t.until(() => first || least() > k || ahead > k); yield* t.run(p, X[k] - HALF - 16, y, 215); yield* t.wait(0.25); aim(p, 0); rollTo(t, p, 0); yield* t.until(() => !(p.skillTime > 0), 1); yield* t.wait(0.06); if (p.x < X[k] + HALF + 4) p.x = X[k] + HALF + 8; t.pin(p, 90); } };
-    if (!n) { yield* t.wait(0.4); yield* doc(t, h, 'ten'); }
-    t.goal('Lăn qua ba màn tên'); t.why('Đi bộ qua sẽ bị chặn.'); t.lesson('lanqua', {n: 3}); for (const p of d.heroes) if (p.bot) t.also(cross(p, R.Y0 + (p === b ? 4.4 : 3.3) * T, t.auto || !real(t).length));
-    const help = ['Đứng sát vô rồi hãy lăn anh.', function* () { if (!b?.bot) return; ahead = least() + 1; ban(t, 'Để em lăn trước.'); }, function* () { h.set('ngungten'); }];
-    for (let got = 0; got < 3;) {
-      yield* tries(t, () => least() > got, help, {every: 15}); h.clear('ngungten'); got = least();
-      if (got < 2) t.learnt(); else if (got === 2) t.lesson('lannap', {n: 1}); else t.learnt();
-    }
-    yield* t.until(() => !b?.bot || over(b) === 3, 6); h.set('ngungten'); yield* t.wait(0.5); t.lesson(); return true;
+    const d = t.d, A = t.me, R = h.H.rooms.ten, box = MAN.map(m => ({x: R.X0 + m.x * T, y: R.Y0 + m.y * T, w: m.w * T, h: m.h * T})), trong = (p, b, e = 0) => p.x > b.x - e && p.x < b.x + b.w + e && p.y > b.y - e && p.y < b.y + b.h + e; let xong = false, dang = 0; h.clear('ngungten', 'man1');
+    if (d.mate) d.mate.barred = (p, q) => !h.has('ngungten') && box.some(b => trong(q, b, 16));
+    const hat = (x, y) => { const i = num(t, A); t.shove(A, x - A.x, y - A.y); d.e.emit('trungten', A, i); A.skillCd = Math.min(A.skillCd, 0.6); dang = 0.5; t.also((function* () { yield* t.wait(0.42); t.v.acts = t.v.acts.filter(q => q.i !== i || q.k !== 'nga'); })()); };
+    t.also((function* () { while (!xong) { yield; dang = Math.max(0, dang - t.dt); if (!A.alive || A.away || A.hop || dang || A.skillTime > 0) continue; const [a, b] = box;
+      if (trong(A, a, -2)) { if (A.y < a.y + 14) A.y = a.y - 6; else hat(A.x, h.has('man1') && A.y < a.y + a.h / 2 ? a.y - 26 : a.y + a.h + 26); } else if (trong(A, b, -2)) { if (A.x > b.x + b.w - 14) A.x = b.x + b.w + 6; else hat(b.x - 30, A.y); }
+      if (A.y < a.y - 2 && h.set('man1')) t.learnt(); if (A.x > b.x + b.w + 2) { xong = true; t.learnt(); } } })());
+    // What the arrows do to whoever only walks.
+    if (!n) { const p = h.pt('ten', 1, 1.5), m = d.spawn('nhot', p.x, p.y); yield* t.wait(0.3); if (m) { m.guarded = true; m.hot = true; t.v.look = {x: p.x + 60, y: p.y + 100}; let het = false; m.gen = (function* () { yield* this.pose(ACT.idle, 0.7); yield* this.leap(p.x, p.y + 70, 0.32); yield* this.pose(ACT.wind, 0.4); yield* this.leap(p.x, p.y + 116, 0.22); d.e.emit('trungten', this.p, -1); yield* this.leap(p.x, p.y - 4, 0.26); yield* this.pose(ACT.stun, 0.8); for (const x of [90, 190, 280]) { yield* this.leap(p.x + x, p.y + (x > 200 ? 150 : 10), 0.34); yield* this.pose(ACT.idle, 0.12); } het = true; yield* im.call(this); }).call(m); yield* t.until(() => het || m.gone, 6); if (!m.gone) d.remove(m); } t.v.look = null; }
+    t.goal('Băng qua màn tên'); t.why(''); t.lesson('luot', {n: 2});
+    if (auto(t)) { h.apart.add(A); for (const [x, y, a] of [[1, 5.5, N], [5.5, 1.7, 0]]) { const q = h.pt('ten', x, y); if (!a) yield* t.run(A, R.X0 + T, q.y, 230); yield* t.run(A, q.x, q.y, 230); A.hop = null; yield* t.until(() => !(A.skillCd > 0), 4); aim(A, a); rollTo(t, A, a); yield* t.until(() => !(A.skillTime > 0), 1); yield* t.wait(0.3); } }
+    yield* t.until(() => xong); h.set('ngungten'); d.e.emit('ngungten', h.pt('ten', 7, 1), -1); rut(t, h); if (d.mate) { d.mate.barred = null; d.mate.forget(); } yield* t.wait(0.7); t.lesson(); return true;
   }
+  // The spikes at the end of the third room stay down for good once its machine has stopped.
+  const rut = (t, h) => { const R = h.H.rooms.ten; t.d.plan.spikes = t.d.plan.spikes.filter(([x]) => (x + 0.5) * T < R.X0 || (x + 0.5) * T > R.X1 || false); };
+  function* GIAYTE(t, h, by) { h.own = true; h.apart.add(by); const q = h.pt('ten', 9, 1.35); yield* t.run(by, q.x, q.y, 160); aim(by, N); t.pin(by, 60); yield* t.wait(0.3); yield* chop(t, 'ngoaigoi', 2.6); h.set('chamgiay'); t.let(by); h.apart.delete(by); h.own = false; }
 
-  // ---- 4. The first real ones: the way back shuts, something jumps out of the corner, and on the other side a bow is drawn.
+  // ---- 4. The first ones that mean it.
+  function* BANG(t, h, by) { h.clear('cobang'); t.d.e.emit('giay', by, -1); by.hp = Math.min(by.maxHp, by.hp + 35); t.pop(by, '+35'); }
   function* QUAI(t, h, n) {
-    const d = t.d, a = h.pt('quai', 11.4, 2.7), b = h.pt('quai', 2.4, 3.3);
-    if (!n) { yield* t.wait(0.3); d.e.emit('dongcua', h.pt('quai', IN.quai, 9), -1); t.emote('giat', d.heroes, 1); yield* t.wait(0.5); }
-    if (!(yield* h.fight('quai', [['nhot', 'cung'], ['nhot', 'doi', 'doi']], {spots: [a, b], text: 'Hạ hết quái để mở nắp đèn', why: 'Giáp tự hồi sau một lúc không trúng đòn. Máu không tự hồi.', each: k => { if (k) return; t.also((function* () { look(t, a, 0.45); yield* t.wait(0.9); d.e.emit('keocung', b, -1); look(t, b, 0.45); t.bark('ut', 'Bên trái! Có đứa bắn cung!', 2.6); yield* t.wait(1.1); t.v.look = null; })()); }}))) return false;
-    yield* t.wait(0.5); return true;
+    const d = t.d, at = (x, y) => h.pt('quai', x, y), con = (k, x, y, o) => { const q = at(x, y); return Duo.beast(t, k, q.x, q.y, o); }; h.clear('thochan', 'cobang'); if (!n) yield* t.wait(0.3);
+    if (!(yield* TRAN(t, h, 'quai', [() => { const m = con('nhot', 11.6, 1.6); if (d.mate && m) t.also((function* () { d.mate.wait = 9; yield* t.until(() => m.gone || m.jumps, 9); d.mate.wait = 0; })()); return [m]; }, () => [con('nhot', 10.8, 1.5), con('nhot', 12, 5.4, {late: 0.8}), con('cung', 3, 2.6, {post: true})]], {text: 'Giữ lối tới đèn', each: (k, L) => { if (!k) { t.emote('giat', d.heroes, 0.9); return; } const c = L.find(m => m.p.kind === 'cung'); t.also((function* () { look(t, c.p, 0.5); t.bark('ut', 'Bên trái anh!', 2.4); yield* t.wait(1.4); t.v.look = null; })()); }}))) return false;
+    yield* t.wait(0.4); if (t.me.hp < 80) h.set('cobang'); return true;
   }
 
-  // ---- 5. The red on the floor. The wooden man was carved for whoever comes new; he stays on his post when it is over.
+  // ---- 5. The wooden man. His club sticks in the floor after every blow; then the two pins at his shoulders catch the light.
   function* VACH(t, h, n) {
-    const d = t.d, c = h.pt('vach', 7, 3.7); h.clear('mocdung'); const m = d.spawn('mocnhan', c.x, c.y); if (!m) return true; m.hot = m.spare = m.mild = true; let hits = 0, all = 0, seen = false; h.lock = 'vach'; h.write();
-    const teach = () => { t.goal('Ra khỏi vùng đỏ trước khi Mộc Nhân đánh'); t.why('Các gian sau dùng cùng dấu báo đòn.'); t.lesson('ne', {n: 3}); };
-    m.onMiss = () => { hits = 0; t.learnt(); }; m.onHit = () => { hits++; all++; if (hits === 3) t.bark('ut', 'Anh, né!', 1.6); if (all >= 9) { all = 0; m.miss = 3; } };
-    m.onDizzy = () => { t.lesson('ban'); t.goal('Bắn lúc Mộc Nhân choáng'); t.why('Lúc choáng thì trúng đòn đau hơn.'); }; m.onUp = teach;
-    yield* t.wait(0.6); if (!n) yield* doc(t, h, 'vach'); teach(); m.awake = true;
-    // Whoever does not shoot at all is not kept here for ever.
-    for (let u = 0; !m.yielded && !m.gone && !h.fell; u += t.dt) { if (!seen && m.p.act === ACT.wind) { seen = true; if (!n) t.bark('ut', 'Anh, né!', 1.6); } if (u > 75) { u = -999; m.guarded = false; d.e.damage(m.slot, -1, 9999, {base: true, pierceArmor: true}); } yield; }
-    if (!m.gone) d.remove(m); if (h.fell) return yield* fallen(t, h);
-    h.set('mocdung'); d.e.emit('dap', c, -1); h.lock = ''; d.s.marks = []; t.lesson(); t.goal(''); h.write(); d.heal(0.5); yield* t.wait(0.9); return true;
+    const d = t.d, A = t.me, c = h.pt('vach', 7, 3.7), X = {tay: 0, trai: h.has('gaytrai') ? 0 : 2, phai: h.has('gayphai') ? 0 : 2}; h.clear('mocxong'); const m = d.spawn('mocnhan', c.x, c.y); if (!m) return true; m.hot = m.spare = true; m.target = () => A.alive ? A : null; let truot = 0;
+    t.duo.onBeast = (q, by, o) => {
+      if (q !== m || by !== num(t, A)) return false; if (!(X.tay > 0)) { d.e.emit('buigo', q.p, -1); return false; } const u = o.shot ? o.shot.x - q.p.x : 0, k = u < -5 ? 'trai' : u > 5 ? 'phai' : X.trai ? 'trai' : 'phai';
+      if (!X[k]) { d.e.emit('buigo', q.p, -1); return false; } X[k]--; d.e.emit('keng', {x: q.p.x + (k === 'trai' ? -24 : 24), y: q.p.y - 34}, -1); if (!X[k]) { h.set('gay' + k); d.e.emit('chotgay', q.p, -1); } return 0;
+    };
+    m.gen = (function* () { const p = this.p; yield* this.pose(ACT.idle, 1.1); while (X.trai || X.phai) {
+      if (!A.alive || h.fell) { yield; continue; } p.guise = 1; const a = this.toward(), k = this.mark({k: 'cone', x: p.x, y: p.y, a, r: 214, w: 0.62, d: 1.5}); d.e.emit('nhacchuy', p, this.slot); yield* this.pose(ACT.wind, 1.5, () => this.face(a, 9)); d.cone(this, p.x, p.y, a, 214, 0.62, 15, 60); d.e.emit('nenchuy', {x: p.x + Math.cos(a) * 92, y: p.y + Math.sin(a) * 92}, this.slot); h.set('ghebay');
+      p.guise = 2; X.tay = 3; h.set('mocket'); for (; X.tay > 0 && (X.trai || X.phai); X.tay -= this.dt) { this.vx = this.vy = 0; p.act = ACT.stun; yield; } X.tay = 0; h.clear('mocket'); if (!X.trai && !X.phai) break; p.guise = 3; d.e.emit('keoday', p, -1); yield* this.pose(ACT.wind, 0.7); p.guise = 0; if (++truot === 3) d.e.emit('keng', p, -1); yield* this.rest(1); } p.guise = 0; yield* im.call(this); }).call(m);
+    yield* t.wait(0.5); if (!n) { t.v.look = {x: (A.x + c.x) / 2, y: c.y + 40}; yield* t.wait(1.4); t.v.look = null; } h.lock = 'vach'; h.write(); t.goal('Chờ lúc Mộc Nhân mắc chùy, bắn hai chốt vai'); t.why('');
+    if (auto(t)) t.also((function* () { h.apart.add(A); while (!m.gone && (X.trai || X.phai) && !nga(t, h)) { const k = X.trai ? -1 : 1, q = h.pt('vach', 7 + k * 0.36, 7.1); if (X.tay > 0.3) { yield* t.run(A, q.x, q.y, 256); A.hop = null; yield* shootAt(t, A, N); yield* t.wait(0.12); } else { const s = h.pt('vach', 7, 8.1); yield* t.run(A, s.x, s.y, 256); A.hop = null; yield; } } })());
+    while ((X.trai || X.phai) && !nga(t, h)) yield; if (nga(t, h)) { if (!m.gone) d.remove(m); return yield* lai(t, h); }
+    d.s.marks = []; h.lock = ''; h.write(); t.goal(''); yield* t.wait(0.8); h.clear('mocket'); if (!m.gone) d.remove(m); h.set('mocxong'); d.e.emit('halong', c, -1); yield* t.wait(1.3);
+    // He has folded his arms and holds the lantern out, at the height of a hand.
+    yield* THAP(t, h, 'vach', {at: h.pt('vach', 7, 4.55), lit: 'mocdung', nap: 'cham'}); return true;
+  }
+  // Under the red paint on his shoulder: pencil, a row of heights, like at the back of the stall at home.
+  function* DOSO(t, h, by) {
+    const d = t.d, A = t.me, U = ut(t); h.own = true; yield* PAIR(t, h, 'vach', [7.95, 4], [9.1, 4.3], 180); aim(A, W); aim(U, W); t.grip(A, 'chi', {kind: '', x: A.x - 40}); t.closeUp({x: A.x + 2, y: A.y - 18}, 1.9); d.e.emit('cham', A, -1); yield* t.wait(0.8); h.set('doso'); d.e.emit('giay', A, -1); t.let(A); t.pin(A, 60); yield* t.wait(1.2); t.pic = 'vachcao'; yield* t.say('ut', 'Đứng thử coi anh.'); t.pic = null;
+    yield* di(t, h, A, 'vach', [[7.86, 3.86]], 90); aim(A, SOUTH); t.pin(A, 60); yield* di(t, h, U, 'vach', [[8.5, 3.95]], 120); aim(U, W); t.grip(U, 'cao', A); yield* t.wait(1); t.grip(U, 'chi', A); yield* t.wait(1.6); t.let(U); t.let(A); t.backOff(); h.apart = new Set(); h.own = false;
   }
 
-  // ---- 6. What stands about in a room fights too: a red barrel, spikes in the floor.
-  const restock = (d, k) => { if (d.s.dg.gone[k] === '1') { d.s.dg.gone = d.s.dg.gone.slice(0, k) + '0' + d.s.dg.gone.slice(k + 1); Dungeon.sync(d.s); d.e.emit('roi', d.plan.props[k], -1); } };
+  // ---- 6. What stands about in a room fights too: a red barrel, spikes in the floor, a pillar to stand behind.
+  const restock = (d, k) => { if (d.s.dg.gone[k] === '1') { d.s.dg.gone = d.s.dg.gone.slice(0, k) + '0' + d.s.dg.gone.slice(k + 1); Dungeon.sync(d.s); } };
   function* THUNG(t, h, n) {
-    const d = t.d, R = h.H.rooms.thung, own = d.plan.props.map((p, k) => k).filter(k => { const p = d.plan.props[k]; return p.x > R.X0 && p.x < R.X1 && p.y > R.Y0 && p.y < R.Y1; }), c = h.pt('thung', 6.5, 3.5); for (const k of own) restock(d, k); yield* t.wait(0.3);
-    // In a ring round the barrel; from the south one sees it between them.
-    const L = [-2.2, -1.35, -0.5, 0.35, 2.75, -3.05].map(a => { const m = d.spawn('nhotcon', c.x + Math.cos(a) * 50, c.y + Math.sin(a) * 44); if (m) { m.ease(2); m.deaf = true; m.gen = (function* () { for (;;) { this.vx = this.vy = 0; this.p.act = ACT.idle; yield; } }).call(m); } return m; }).filter(Boolean), left = () => L.filter(m => !m.gone).length;
-    let blown = 0; if (!n) { yield* doc(t, h, 'thung'); look(t, c, 0.6); yield* t.wait(1); t.v.look = null; }
-    t.goal('Bắn nổ cái thùng đỏ giữa đám nhớt'); t.why('Thùng đỏ trúng đạn sẽ nổ.'); t.lesson('thung', {n: 1}); const keg = own.find(k => gap({x: d.plan.props[k].x + 18, y: d.plan.props[k].y + 18}, c) < 40), boom = () => keg !== undefined && d.s.dg.gone[keg] === '1';
-    const b = d.heroes.find(p => p.bot), light = function* () { if (!b) return; h.apart.add(b); const f = h.pt('thung', 6.5, 6.5); yield* t.run(b, f.x + (b === t.me ? 0 : 50), f.y, 220); for (let k = 0; k < 4 && !boom(); k++) { yield* shootAt(t, b, angle(b, c)); yield* t.wait(1.1); full(b); } b.hop = null; h.apart.delete(b); }; if (t.auto || t.me.bot) yield* light();
-    yield* tries(t, () => h.fell || boom() && (blown ||= 1) || !left(), ['Đứng dưới này bắn thẳng lên là trúng cái thùng.', light, function* () { if (keg !== undefined) d.crush(c.x, c.y, 30); for (const m of L) if (!m.gone) d.e.damage(m.slot, -1, 999, {base: true, pierceArmor: true}); yield; }], {every: 16, mark: left}); if (h.fell) return yield* fallen(t, h);
-    t.learnt(); yield* t.wait(1); if (left()) yield* t.until(() => !left() || h.fell, 14); for (const m of L) if (!m.gone) d.remove(m); if (h.fell) return yield* fallen(t, h); t.lesson(); for (const k of own) restock(d, k);
-    if (!(yield* h.fight('thung', ['huc', 'nhot', 'nhot', 'nhotcon'], {text: 'Hạ hết quái để mở nắp đèn', why: 'Con có sừng húc theo đường thẳng. Chông đâm cả người lẫn quái.', each: () => t.bark('ut', 'Khoan bắn cái thùng! Chờ nó chạy tới.', 3)}))) return false;
-    yield* t.wait(0.4); return true;
+    const d = t.d, A = t.me, R = h.H.rooms.thung, at = (x, y) => h.pt('thung', x, y), own = d.plan.props.map((p, k) => k).filter(k => { const p = d.plan.props[k]; return p.x > R.X0 && p.x < R.X1 && p.y > R.Y0 && p.y < R.Y1; }); for (const k of own) restock(d, k); d.plan.solid = [[R.X0 + 9 * T, R.Y0 + 4 * T, T, T]];
+    // They wait round the barrel until he has seen both, the barrel in the west and the pillar in the east.
+    const con = (k, x, y, o) => { const q = at(x, y), m = Duo.beast(t, k, q.x, q.y, o); if (m) { const g = m.gen; m.gen = (function* () { while (!h.has('dongthung')) { this.vx = this.vy = 0; this.p.act = ACT.idle; yield; } if (this.cho) yield* this.pose(ACT.idle, this.cho); yield* g; }).call(m); } return m; }; h.clear('dongthung'); const L0 = [con('nhot', 1.6, 2.6), con('nhot', 3.7, 2.9), con('nhot', 2.6, 4.7), con('huc', 6, 1.5, {cho: 1.2})];
+    if (!n) { yield* t.wait(0.3); look(t, at(3, 3.4), 0.6); yield* t.wait(1); look(t, at(9.5, 4.4), 0.6); t.bark('ut', 'Khoan bắn. Đợi nó chạy tới.', 3); yield* t.wait(1); t.v.look = null; }
+    t.also((function* () { yield* t.until(() => h.lock === 'thung' && (A.y < R.Y0 + 6.6 * T || L0.some(m => m?.gone || m && m.p.hp < m.p.maxHp)), auto(t) ? 1.2 : 12); h.set('dongthung'); })());
+    if (!(yield* TRAN(t, h, 'thung', [() => L0], {text: 'Phá vòng vây'}))) return false; d.plan.solid = []; yield* t.wait(0.4); return true;
   }
 
-  // ---- 7. Whoever called. The lamp here was broken open long ago; all his matches are wet.
-  // The couple: where they are in each part.
-  const doi = (t, h, room, a, b, o = {}) => { for (const f of Object.values(h.doi || {})) t.gone(f); const p = h.pt(room, ...a), q = h.pt(room, ...b); return h.doi = {vinh: t.folk('vinh', p.x, p.y, {kind: 'vinh', name: 'Chú Vinh', speed: 120, ...o}), hien: t.folk('hien', q.x, q.y, {kind: 'hien', name: 'Cô Hiền', speed: 120, ...o})}; };
+  // ---- 7. Whoever has been knocking.
+  const doi = (t, h, room, a, b, o = {}) => { for (const f of Object.values(h.doi || {})) t.gone(f); const p = h.pt(room, ...a), q = h.pt(room, ...b); return h.doi = {vinh: t.folk('vinh', p.x, p.y, {kind: 'vinh', name: '', speed: 120, ...o}), hien: t.folk('hien', q.x, q.y, {kind: 'hien', name: '', speed: 120, ...o})}; };
   // The two of them walk as one: she leans on him.
   function* DIU(t, F, x, y, pace = 78) { F.vinh.diu = 1; F.hien.diu = 1; t.also(t.walk(F.hien, x + 13, y + 1, pace)); yield* t.walk(F.vinh, x - 13, y, pace); }
   function* CUU(t, h, n) {
-    const d = t.d, me = t.me, F = doi(t, h, 'cuu', [2.35, 0.86], [3.02, 1.02]), V = F.vinh, I = F.hien, lie = h.pt('cuu', 3.02, 1.02); I.act = 'nam'; I.a = Math.PI; V.act = 'ngoi'; V.a = 0; V.da = 1;
-    const [A, U] = yield* PAIR(t, h, 'cuu', [4.7, 3], [5.5, 3.2], 170); for (const p of [A, U]) aim(p, angle(p, V)); t.closeUp({x: V.x + 70, y: V.y + 40}, 1.5); t.emote('giat', V, 1.2); yield* t.wait(0.9);
-    yield* t.say('vinh', 'Khoan! Đừng lại gần.'); yield* t.wait(0.3);
-    // Whoever has answered at home speaks first (t.bag.dap): he knows the voice, and lowers the stone.
-    yield* t.say(t.bag.dap === 2 ? 'ut' : 'anh', 'Chú ơi, tụi con đây. Cô sao rồi chú?'); yield* t.wait(0.3); V.da = 2; yield* t.wait(0.9); V.da = 0; d.e.emit('nem', V, -1); yield* t.say('vinh', 'À, con… Cô chưa tỉnh. Hai đứa có lửa không?'); t.backOff(); for (const p of [A, U]) t.let(p); h.apart = new Set();
-    // He kneels to it. What stands at the foot of the lamp.
-    yield* THAP(t, h, 'cuu', {goal: 'Thắp đèn cho cô Hiền', why: '', quy: true}); { const q = h.pt('cuu', LAMP.cuu, 0.4); t.closeUp({x: q.x, y: q.y + 6}, 1.7); yield* t.wait(0.5); yield* t.say('vachma', 'Ai ngất vì sương thì thắp đèn lên. Ở bên họ tới khi tỉnh.'); t.backOff(); }
-    // The lesson of this room: somebody who lies there gets up when one stands beside them. It is the same for the two of them from here on.
-    t.goal('Đứng cạnh cô Hiền trong vòng sáng'); t.why('Ở bên cô tới khi cô tỉnh.'); t.lesson('cuu', {n: 1}); { const q = {x: lie.x, y: lie.y, r: 64, p: 0, secs: 2.4}, P = d.heroes, near = p => p.alive && gap(p, lie) < 64; if (t.auto || me.bot) { yield* t.run(me, lie.x + 36, lie.y + 26, 220); me.hop = null; } for (let u = 0; q.p < 1 && u < 60; u += t.dt) { const p = P.find(o => near(o) && !o.bot) || (t.auto || u > 40 ? P.find(near) : null); if (p && !t.hands.has(p) && !q.done) t.hands.set(p, q); if (q.done) break; if (Math.abs(u - 20) < t.dt) t.bark('ut', 'Anh lại sát bên cô đi.'); if (u > 40 && Math.abs(u - 40) < t.dt && U.bot) yield* t.run(U, lie.x + 34, lie.y + 26, 200); yield; } for (const [p, o] of t.hands) if (o === q) t.hands.delete(p); }
-    t.learnt(); t.goal(''); const B = yield* PAIR(t, h, 'cuu', [4.25, 1.75], [3.45, 2.15]); for (const p of B) aim(p, angle(p, I)); t.closeUp({x: lie.x + 24, y: lie.y + 14}, 1.6); d.e.emit('ho', lie, -1); yield* t.wait(1.1); I.act = 'ngoi'; I.a = Math.PI; I.x = lie.x + 6; d.e.emit('tinhlai', lie, -1); yield* t.wait(1); t.lesson();
-    yield* t.say('hien', 'Anh… Ngân đâu rồi?'); yield* t.say('vinh', 'Con ở nhà. Em ngồi yên, để anh đỡ.'); V.act = 'dung'; yield* t.walk(V, I.x - 15, I.y - 1, 60); V.act = 'ngoi'; V.a = I.a = Math.PI / 2; V.diu = I.diu = 1; yield* t.wait(0.7);
-    yield* talk(t, [['vinh', 'Tối qua cô chú còn đang dỡ hàng. Con Ngân ở ngoài gọi, chú tính làm cho xong rồi ra mở cửa.', 'Ngay lúc đó, dưới gầm sạp có người kêu cứu.'], ['ut', 'Cũng gõ như hồi nãy hả chú?'], ['vinh', 'Ừ. Chú mới hỏi “Ai đó?” thì sương tràn vô. Tỉnh dậy đã nằm ở đây rồi.'], ['ut', 'Còn người kêu cứu?'], ['vinh', 'Chú gọi khản cổ. Có ai thưa đâu.']]); t.emote('im', B, 1.4); yield* t.wait(1.1);
-    V.banh = 1; d.e.emit('giay', V, -1); yield* t.wait(1.2); yield* t.say('vinh', 'Mua cho con Ngân hồi chiều qua. Hai đứa ăn đỡ đi.'); yield* t.say('ut', 'Dạ thôi. Chú để phần cho Ngân.'); V.banh = 0; yield* t.wait(0.4);
-    // The law of the place, for all four of them.
-    yield* doc(t, h, 'cuu', true); t.closeUp({x: lie.x + 24, y: lie.y + 14}, 1.6); yield* t.say('hien', 'Anh, giờ này con Ngân hay ra cửa ngóng mình đó.'); I.act = 'dung'; I.y += 8; yield* t.wait(0.8); d.e.emit('nem', I, -1); t.emote('giat', I, 0.9); I.act = 'ngoi'; I.y -= 8; t.emote('giat', V, 0.9); yield* t.wait(1.2);
-    aim(A, 0); t.grip(A, 'chi', {kind: '', x: A.x + 60}); t.closeUp({x: A.x + 10, y: A.y - 6}, 1.45); yield* t.say('anh', 'Để tụi con đi mở cửa. Cô đỡ rồi, chú cứ theo đèn mà đi.'); t.let(A); V.diu = I.diu = 0; d.heal(1); for (const p of d.heroes) { p.armor = p.maxArmor; full(p); } t.backOff(); return true;
+    const d = t.d, A = t.me, F = doi(t, h, 'cuu', [2.35, 0.86], [3.02, 1.02]), V = F.vinh, I = F.hien, lie = h.pt('cuu', 3.02, 1.02); h.clear('loivan', 'kedau', 'nhiptho', 'tho1', 'tho2', 'tho3'); I.act = 'nam'; I.a = W; V.act = 'ngoi'; V.a = 0; h.safe = true;
+    const [, U] = yield* PAIR(t, h, 'cuu', [4.7, 3.1], [5.6, 3.3], 180); for (const p of [A, U]) aim(p, angle(p, V)); t.closeUp({x: V.x + 80, y: V.y + 46}, 1.5); yield* t.wait(0.5); V.da = 1; t.emote('giat', V, 1.2); yield* t.wait(0.5); yield* t.say('vinh', 'Khoan! Đứng đó!');
+    // Both put the guns down. Whoever has answered upstairs speaks first: he knows the voice.
+    t.v.tay = 'red green'; yield* t.wait(0.7); if (t.bag.dap === 2) yield* t.say('ut', 'Dạ, con nghe. Tụi con tới rồi, chú ơi.'); else yield* t.say('anh', 'Chú ơi, chú nghe con không?'); yield* t.wait(0.3); V.da = 2; yield* t.wait(0.9); V.da = 0; d.e.emit('datda', V, -1); yield* t.say('vinh', 'Chú gỡ được cái nắp rồi. Hai đứa có lửa không?'); t.backOff(); h.set('nap_cuu');
+    // He lights it; she kneels, and puts her jacket under the woman's head.
+    t.also((function* () { yield* t.wait(0.4); yield* di(t, h, U, 'cuu', [[3.95, 1.5]], 150); aim(U, W); doll(t, h, 'ut', 'cuu', 3.9, 1.42, 'quy', W); yield* t.wait(0.5); h.set('kedau'); d.e.emit('giay', U, -1); })()); t.let(A); h.apart.delete(A); yield* THAP(t, h, 'cuu', {goal: 'Châm đèn'}); yield* t.until(() => h.has('kedau'), 5);
+    // In the ring of light, until she breathes as people breathe. What has been stood is kept.
+    t.goal('Ở lại với cô Hiền'); t.why('Đứng trong vòng sáng cạnh cô.'); h.set('nhiptho'); { let p = 0, was = 0; const trong = () => gap(A, lie) < 104; if (auto(t)) { yield* t.run(A, lie.x + 24, lie.y + 62, 200); A.hop = null; } while (p < 3) { if (trong() && !A.away) p += t.dt; const k = Math.floor(p); if (k > was) { was = k; h.set('tho' + k); d.e.emit('tho', lie, -1); } yield; } } t.goal(''); t.why('');
+    h.apart.add(A); { const q = h.pt('cuu', 4.3, 2.35); yield* t.run(A, q.x, q.y, 170); } aim(A, angle(A, I)); t.pin(A, 90); t.closeUp({x: lie.x + 26, y: lie.y + 18}, 1.65); d.e.emit('ho', lie, -1); yield* t.wait(1); h.clear('nhiptho'); { const f = wakeUp(t, h, 'ut', W); h.apart.add(f); t.pin(f, 90); } I.act = 'ngoi'; I.a = W; I.x = lie.x + 6; h.clear('kedau'); d.e.emit('tinhlai', lie, -1); yield* t.wait(0.9);
+    yield* t.say('hien', 'Anh… Ngân đâu rồi?'); yield* t.say('vinh', 'Con ở nhà. Để anh đỡ em dậy.'); V.act = 'dung'; h.set('loivan'); yield* t.walk(V, I.x + 26, I.y - 1, 60); V.act = 'ngoi'; V.a = I.a = SOUTH; V.diu = I.diu = 1; yield* t.wait(0.6); t.backOff(); t.let(A); h.apart.delete(A);
+    // Where he has been sitting: a board with a hollow, and rain in it.
+    yield* lam(t, h, 'cuu', 2.05, 1.25, {act: 'Xem mảnh ván', lit: 'vangoi', r: 60}); h.apart.add(A); aim(A, N); t.pin(A, 90); yield* t.wait(0.3); yield* chop(t, 'tomiduoi', 2.4); near(t, h, 'cuu', 3, 1.3, 1.6); yield* t.say('ut', 'Cái tô mẻ của em kìa.'); aim(A, 0);
+    yield* t.say('vinh', 'Chú gõ hết chỗ này tới chỗ khác. Tới nhà hai đứa mới có người thưa.'); yield* t.wait(0.4);
+    yield* talk(t, [['vinh', 'Tối qua cô chú đang dỡ hàng. Con Ngân kêu ngoài cửa. Chú tính làm cho xong rồi mở.', 'Dưới gầm sạp có ai kêu cứu.'], ['ut', 'Cũng gõ như chú hả?'], ['vinh', 'Ừ. Chú mới hỏi “Ai đó?” thì sương tràn vô. Tỉnh dậy nằm sấp trong đống rơm.', 'Tụi chú đi được sáu gian. Tới đây thì bả ngã.'], ['ut', 'Còn người kêu cứu?'], ['vinh', 'Chú gọi khản cổ. Có ai thưa đâu.']]); t.emote('im', [A, U], 1.4); yield* t.wait(1.1);
+    V.banh = 1; d.e.emit('giay', V, -1); yield* t.wait(1); yield* t.say('vinh', 'Mua cho con Ngân. Hai đứa ăn đỡ đi.'); yield* t.say('ut', 'Dạ thôi. Chú để phần cho Ngân.'); V.banh = 0; yield* t.wait(0.4);
+    near(t, h, 'cuu', 2.2, 1.1, 2); d.e.emit('cham', A, -1); yield* t.wait(0.5); yield* t.say('van', 'Gõ để tìm người nghe.', 'Ai đáp lời cầu cứu dưới sàn, sương kéo người đó cùng những ai đứng sát bên xuống.', 'Tới Trạm Đèn, người còn sống được nhìn về nhà.'); near(t, h, 'cuu', 3, 1.3, 1.6);
+    I.diu = V.diu = 0; I.act = 'dung'; I.y += 8; yield* t.wait(0.8); d.e.emit('ngaquy', I, -1); t.emote('giat', I, 0.9); I.act = 'ngoi'; I.y -= 8; t.emote('giat', V, 0.9); V.diu = I.diu = 1; yield* t.wait(1.1);
+    { const q = h.pt('cuu', 4.5, 2.2); yield* t.run(A, q.x, q.y, 150); } aim(A, 0); t.grip(A, 'chi', {kind: '', x: A.x + 60}); yield* t.say('anh', 'Tụi con đi mở cửa trước. Cô đỡ rồi, chú cứ theo đèn mà đi.'); t.let(A); t.v.tay = ''; h.safe = false; d.heal(1); for (const p of d.heroes) { p.armor = p.maxArmor; full(p); } t.backOff(); return true;
   }
 
-  // ---- 8. Nothing is written here that one could read. First what hides in the mist; then only the mist, and somebody who answers.
-  function* THI(t, h, n) {
-    const d = t.d, R = h.H.rooms.thi; h.clear('suongday'); if (!n) yield* t.wait(0.5); d.plan.props.forEach((p, k) => { if (p.x > R.X0 && p.x < R.X1 && p.y > R.Y0 && p.y < R.Y1) restock(d, k); });
-    if (!(yield* h.fight('thi', [['nhot', 'nhot', 'cung'], ['doi', 'doi', 'huc', 'nhot']], {text: 'Hạ hết quái để mở nắp đèn', why: 'Quái nấp trong sương.'}))) return false;
-    yield* t.wait(0.4); d.s.marks = []; const [A, U] = yield* PAIR(t, h, 'thi', [7.1, 6.3], [5.6, 6.9], 200); aim(A, NORTH); aim(U, NORTH); h.set('suongday'); d.e.emit('suongtan', A, -1); t.closeUp({x: A.x, y: A.y - 10}, 1.6); yield* t.wait(2.4);
-    // He feels for her behind him, and finds nothing.
-    aim(A, Math.PI); t.grip(A, 'chi', {kind: '', x: A.x - 40}); yield* t.wait(0.9); t.emote('giat', A, 1.2); yield* t.say('anh', 'Út ơi?'); yield* t.say('ut', 'Em đây, ngay sau anh nè.'); t.let(A); t.pin(A, 30); aim(A, NORTH); yield* t.run(U, A.x - 24, A.y + 7, 150); aim(U, 0); t.grip(U, 'vai', A); yield* t.wait(1.1);
-    // To the lamp, close together: whoever plays leads, her hand stays where it is.
-    t.backOff(); let on = true; t.also((function* () { let was = {x: A.x, y: A.y}; while (on && h.has('suongday')) { const go = Math.hypot(A.x - was.x, A.y - was.y) > 0.3, s = A.x < was.x - 0.3 ? 1 : A.x > was.x + 0.3 ? -1 : (U.x <= A.x ? -1 : 1), x = A.x + s * 24, y = A.y + 7, k = Math.min(1, t.dt * 9); was = {x: A.x, y: A.y}; U.x += (x - U.x) * k; U.y += (y - U.y) * k; t.pin(U, 2); aim(U, go ? angle({x: 0, y: 0}, {x: -s, y: 0}) : s < 0 ? 0 : Math.PI); if (U.bot) { const q = t.v.acts.find(o => o.i === num(t, U)); if (!q) t.grip(U, 'vai', A); else q.l = s > 0; } yield; } })());
-    if (!U.bot) on = false; h.apart.delete(A); A.hop = null; if (!U.bot) { t.let(U); h.apart.delete(U); }
-    yield* THAP(t, h, 'thi', {goal: 'Đi sát nhau tới chỗ đèn', why: ''}); on = false; yield; h.clear('suongday'); d.e.emit('suongtan', h.pt('thi', CHU.thi.x, 0.5), -1); yield* t.wait(1); t.let(U); yield* doc(t, h, 'thi', true); return true;
-  }
-
-  // ---- 9. The stone door with a lamp in it.
-  const FALLS = t => t.bag.nga || 0, WAY = t => FALLS(t) > 2 ? 'tam' : FALLS(t) ? 'chin' : 'muoi';
-  function* SAN(t, h, n) {
-    const d = t.d, q = mouth(h, 'san'), R = h.H.rooms.san, me = t.me, name = {name: 'Thạch Môn', title: 'Cửa Đá Canh Cuối Hầm'}; h.clear('roituong', 'den_san', 'nap_san', 'tranh'); if (!n) { yield* t.wait(0.4); yield* doc(t, h, 'san'); }
-    // It steps out of the wall. Its lamp burns by fits: it bends down to look at them, and makes way; then the lamp goes out, and it knows nobody.
-    if (!n) yield* PAIR(t, h, 'san', [9, 5.2], [8, 5.3]); t.v.look = {x: q.x, y: q.y + 110}; d.e.emit('dadong', q, -1); yield* t.wait(1); h.set('roituong'); d.e.emit('dadong', q, -1); const m = d.chief('thachmon', q.x, q.y + 86, name); if (!m) { h.clear('roituong'); h.set('den_san', 'tranh'); return true; } Object.assign(m, {hot: true, spare: true, mild: true}); if (h.sanHp) m.p.hp = Math.round(m.p.maxHp * h.sanHp); const scene = f => { m.gen = f.call(m); };
-    if (!n) {
-      d.s.dg.intro = null; d.s.dg.boss = -1; m.guarded = m.deaf = true; m.p.guise = 8; scene(function* () { for (;;) { this.vx = this.vy = 0; this.p.act = ACT.idle; this.p.a = Math.PI / 2; yield; } }); for (const p of d.heroes) aim(p, NORTH); yield* t.wait(1.2);
-      m.p.guise = 9; d.e.emit('dadong', m.p, -1); t.closeUp({x: q.x, y: q.y + 150}, 1.3); yield* t.wait(2.2); m.p.guise = 8; yield* t.wait(0.5);
-      scene(function* () { const p = this.p, x = p.x; for (let u = 0; u < 2.2; u += this.dt) { const k = u / 2.2, e = k * k * (3 - 2 * k); p.x = x + 104 * e; p.act = ACT.move; p.a = Math.PI / 2; this.vx = this.vy = 0; yield; } for (;;) { this.vx = this.vy = 0; p.act = ACT.idle; yield; } }); d.e.emit('dadong', m.p, -1); yield* t.wait(2.9);
-      m.p.guise = 0; d.e.emit('dentat', {x: m.p.x, y: m.p.y - 40}, -1); t.emote('giat', d.heroes, 1.2); yield* t.wait(1); d.s.dg.boss = m.slot; d.s.dg.intro = {t: 1.9, name: name.name, title: name.title, k: 'thachmon', alias: name}; d.e.emit('boss', m.p, -1); m.guarded = m.deaf = false; m.gen = m.life(); m.dash1 = true; for (const p of d.heroes) t.let(p); h.apart = new Set(); t.backOff();
+  // ---- 8. Two ways, and the same voice out of both. She is behind him and keeps still. Only the flame knows.
+  function* RE(t, h, n) {
+    const d = t.d, A = t.me, U = ut(t), R = h.H.rooms.re, C = h.pt('re', 8, 6.5); let dung = 1, nham = 0; h.clear('nga2', 'bun0', 'bun1', 'goi0', 'goi1', 'rebat'); h.set('suongday'); h.safe = true;
+    const goi = function* () { for (const k of [0, 1]) { h.set('goi' + k); d.e.emit('goianh', h.pt('re', REN[k].x, 1), -1, k ? 'phai' : 'trai'); yield* t.wait(0.9); } yield* t.wait(1.2); h.clear('goi0', 'goi1'); };
+    if (!n) { yield* t.wait(0.4); t.v.look = {x: R.X0 + 7.5 * T, y: R.Y0 + 3.4 * T}; yield* goi(); aim(U, N); yield* t.say('ut', 'Hồi nhỏ em kêu anh y vậy đó.'); t.v.look = null; }
+    for (let k = 0; k < 2;) {
+      if (!h.has('rebat')) { t.goal('Thử lửa bên cột đá'); t.why(''); if (auto(t)) { yield* t.run(A, C.x, C.y, 230); A.hop = null; } yield* t.use({id: 'cot', x: C.x, y: C.y - 8, r: 74, act: 'Bật lửa', lit: 'cotre'}); h.set('rebat', 'lua'); d.e.emit('batlua', A, -1); }
+      const G = REN[dung].x * T + R.X0; t.v.nghieng = {x: G, y: C.y - 30}; if (nham > 1) h.set('khoiro'); t.goal('Đi theo ngọn lửa'); t.why('');
+      if (auto(t)) { const w = t.bag.lac && nham < 1 ? 1 - dung : dung, q = h.pt('re', REN[w].x, 1.1), m = h.pt('re', REN[w].x, 4.4); h.apart.add(A); yield* t.run(A, m.x, m.y, 240); yield* t.run(A, q.x, q.y, 240); A.hop = null; }
+      yield* t.until(() => A.y < R.Y0 + 1.7 * T && (A.x < R.X0 + 5 * T || A.x > R.X0 + 10 * T)); const w = A.x > R.X0 + 7.5 * T ? 1 : 0; t.goal(''); h.apart.add(A); t.pin(A, 9); yield* t.lids(1, 0.45); yield* t.wait(0.25);
+      if (w === dung) { k++; if (k < 2) { dung = 0; nham = 0; h.set('nga2'); h.clear('bun0', 'bun1', 'khoiro'); } d.e.emit('buocxa', A, -1); } else { nham++; h.set('bun' + w); d.e.emit('buocxa', A, -1); }
+      if (k < 2) { h.put(A, C.x, C.y + 26); if (U && !U.away) h.put(U, C.x - 34, C.y + 44); aim(A, N); t.let(A); h.apart.delete(A); d.mate?.forget(); t.v.nghieng = {x: REN[dung].x * T + R.X0, y: C.y - 30}; yield* t.lids(0, 0.45); }
     }
-    h.lock = 'san'; h.write(); t.goal('Bắn vào phần lộ ra khi cửa ngực mở'); t.why('Khi Thạch Môn quỳ, châm lại đèn.'); yield* t.wait(1.7); t.v.look = null; t.also((function* () { yield* t.wait(7); if (h.lock === 'san') t.why(''); })());   // then the reason is off the picture, the fight needs the room
-    while (!m.yielded && !m.gone && !h.fell) { if (h.room(m.p) !== 'san') { m.p.x = Math.max(R.X0 + 70, Math.min(R.X1 - 70, m.p.x)); m.p.y = Math.max(R.Y0 + 70, Math.min(R.Y1 - 70, m.p.y)); } yield; }
-    const gone = () => { if (!m.gone) d.remove(m); if (d.boss === m) d.boss = null; Object.assign(d.s.dg, {boss: -1, hint: null}); d.duel = null; };
-    if (h.fell) { h.sanHp = Math.max(0.35, Math.min(0.7, m.p.hp / m.p.maxHp + 0.1)); gone(); h.clear('roituong'); return yield* fallen(t, h); }
-    // It kneels, and keeps still while somebody reaches in and lights what has gone out.
-    t.shush(); t.goal(''); h.lock = ''; h.write(); d.hush(); d.s.marks = []; h.up(); d.heal(1); d.s.dg.boss = -1; m.p.guise = 6; m.guarded = m.deaf = true; scene(function* () { for (;;) { this.vx = this.vy = 0; this.p.act = ACT.idle; this.p.a = Math.PI / 2; yield; } }); d.e.emit('quyda', m.p, -1); look(t, m.p, 0.7); yield* t.wait(1.6); t.v.look = null;
-    { const p = m.p; if (t.auto || me.bot) { yield* t.run(me, p.x, p.y + 52, 230); me.hop = null; } t.goal('Châm lại đèn trong ngực Thạch Môn'); t.why(''); const by = (yield* t.use({id: 'den', x: p.x, y: p.y + 34, r: 84, act: 'Châm đèn', lit: 'thachmon'})).by || me; t.goal(''); aim(by, angle(by, p)); t.grip(by, 'cao', {kind: '', x: p.x}); d.e.emit('batlua', by, -1); yield* t.wait(0.7); p.guise = 7; h.set('den_san'); d.e.emit('thapden', {x: p.x, y: p.y - 40}, -1); yield* t.wait(1.2); t.let(by); }
-    // It looks at them once more. She lowers the gun. It goes right out of the way, and the door behind it stands open.
-    { const p = m.p, l = p.x < q.x + 40 ? 1 : -1, x = Math.max(R.X0 + 120, Math.min(R.X1 - 120, p.x)); const [A, U] = yield* PAIR(t, h, 'san', [(x - R.X0) / T + 0.55, Math.min(9.6, (p.y - R.Y0) / T + 1.5)], [(x - R.X0) / T - 0.55, Math.min(9.6, (p.y - R.Y0) / T + 1.55)]); aim(A, NORTH); aim(U, NORTH); t.closeUp({x: p.x, y: p.y + 20}, 1.4); p.guise = 10; d.e.emit('dadong', p, -1); yield* t.wait(1.8); aim(U, Math.PI / 2); t.pin(U, 60); yield* t.wait(1.1); p.guise = 11; t.backOff();
-      const x0 = p.x, y0 = p.y, X = q.x + 2.35 * T, Y = q.y + 66; t.v.look = {x: q.x + 40, y: q.y + 110}; scene(function* () { for (let u = 0; u < 2.6; u += this.dt) { const k = u / 2.6, e = k * k * (3 - 2 * k); p.x = x0 + (X - x0) * e; p.y = y0 + (Y - y0) * e; p.act = ACT.move; p.a = Math.PI / 2; this.vx = this.vy = 0; yield; } p.x = X; p.y = Y; for (;;) { this.vx = this.vy = 0; p.act = ACT.idle; p.a = Math.PI / 2; yield; } }); yield* t.wait(2.9); gone(); h.clear('roituong'); h.set('tranh'); d.e.emit('mocuada', q, -1); yield* t.wait(1.2);
-      // He waits until the two others have come, through nothing but lit rooms.
-      const F = doi(t, h, 'san', [IN.san - 0.2, 10.3], [IN.san + 0.2, 10.4], {fade: 0}), a = h.pt('san', 8.5, 4.2); t.also(PAIR(t, h, 'san', [9.6, 3.4], [7.4, 3.4])); t.v.look = {x: a.x, y: a.y + 60}; yield* DIU(t, F, a.x, a.y, 96); for (const p of [A, U]) aim(p, angle(p, F.vinh)); F.vinh.a = F.hien.a = NORTH; yield* t.wait(0.5); }
-    yield* doc(t, h, 'san', true); h.way = WAY(t); return true;
+    t.v.nghieng = null; h.clear('lua', 'suongday', 'khoiro'); h.safe = false; h.set('vao_thi'); h.gather('thi', 5, 4.9); for (const p of d.heroes) aim(p, N); h.apart = new Set(); yield* t.lids(0, 0.6); return true;
+  }
+  function* THI(t, h) { yield* t.wait(0.5); return true; }
+
+  // ---- 9. The one at the last door. Its lamp is almost out, so it takes everybody for a beast.
+  function* SAN(t, h, n) {
+    const d = t.d, q = mouth(h, 'san'), R = h.H.rooms.san, A = t.me, U = ut(t), name = {name: 'Thạch Môn', title: 'Người gác cửa cuối'}, P = h.pt('san', 8, 6.5), X = {ket: 0, mo: 0, chot: h.has('chot_san') ? 1 : 0, reng: false, truot: 0, thang: 0, quat: 0}; h.clear('roituong', 'den_san', 'nap_san', 'tranh', 'nguc', 'buitru', 'vetphai', 'loebo', 'rengtm'); h.set('ben' + (X.chot ? 'trai' : 'phai')); h.clear('ben' + (X.chot ? 'phai' : 'trai'));
+    if (!n) { yield* t.wait(0.3); yield* PAIR(t, h, 'san', [8.6, 8.6], [7.5, 8.9]); for (const p of [A, U]) aim(p, N); } t.v.look = {x: q.x, y: q.y + 130}; d.e.emit('dadong', q, -1); yield* t.wait(0.8); h.set('roituong'); const m = d.chief('thachmon', q.x, q.y + 86, name); if (!m) { h.set('den_san', 'tranh'); return true; }
+    Object.assign(m, {hot: true, spare: true}); m.p.maxHp = 20; m.p.hp = X.chot ? 10 : 20; m.target = () => A.alive && !A.away ? A : null; m.gen = im.call(m); m.p.a = SOUTH; const canh = f => { m.gen = f.call(m); };
+    if (!n) {
+      d.s.dg.intro = null; d.s.dg.boss = -1; m.guarded = true; m.p.guise = 8; yield* t.wait(1); m.p.guise = 9; d.e.emit('dadong', m.p, -1); t.closeUp({x: q.x, y: q.y + 170}, 1.2); yield* t.wait(2.1); m.p.guise = 8; yield* t.wait(0.4);
+      canh(function* () { const p = this.p, x = p.x; for (let u = 0; u < 1.8; u += this.dt) { const k = u / 1.8, e = k * k * (3 - 2 * k); p.x = x + 96 * e; p.act = ACT.move; p.a = SOUTH; this.vx = this.vy = 0; yield; } yield* im.call(this); }); d.e.emit('dadong', m.p, -1); yield* t.wait(2.3);
+      m.p.guise = 0; d.e.emit('dentat', {x: m.p.x, y: m.p.y - 40}, -1); t.emote('giat', d.heroes, 1.1); yield* t.wait(0.8); d.s.dg.intro = {t: 1.6, name: name.name, title: name.title, k: 'thachmon', alias: name}; d.e.emit('boss', m.p, -1); for (const p of d.heroes) t.let(p); h.apart = new Set(); t.backOff(); d.mate?.forget();
+    } d.s.dg.boss = m.slot; m.guarded = false; t.v.look = null;
+    // What counts: the bell at its flank, by way of the steel; then one shot into the open chest. Everything else is stone.
+    t.duo.onBeast = (o, by, w) => {
+      if (o !== m || by !== num(t, A) || !w.shot) return false; const b = w.shot;
+      if (X.mo > 0) { X.mo = 0; X.ket = 0; X.reng = false; X.chot++; X.truot = X.thang = 0; h.set('chot_san'); h.clear('nguc', 'rengtm', 'vetphai', 'loebo'); d.e.emit('chotgay', m.p, -1); return X.chot > 1 ? 9 : 10; }
+      if (X.ket > 0 && !X.reng && b.bounces > 0 && (X.chot ? b.x < m.p.x - 4 : b.x > m.p.x + 4)) { X.reng = true; h.set('rengtm'); d.e.emit('reng', {x: m.p.x + (X.chot ? -58 : 58), y: m.p.y - 10}, -1); X.mo = 4; X.ket = 4.2; h.set('nguc'); return false; }
+      d.e.emit('keng', {x: b.x, y: b.y}, -1); if (X.ket > 0 && !b.bounces && ++X.thang >= 2) h.set('loebo'); return false;
+    };
+    // Back to the head of the room, its face to them all the way: there is always the length of the room to lure it down.
+    const ve = function* (to, pace = 120) { const p = this.p; for (let u = 0; u < 4 && gap(p, to) > 10; u += this.dt) { const o = d.clear(p, to, 40) ? to : d.leg(p, to) || to, a = angle(p, o); p.x += Math.cos(a) * pace * this.dt; p.y += Math.sin(a) * pace * this.dt; p.act = ACT.move; p.a = SOUTH; this.vx = this.vy = 0; yield; } };
+    const life = function* () {
+      const p = this.p, nha = {x: q.x, y: q.y + 96}; yield* this.pose(ACT.idle, 0.6); for (;;) {
+        if (X.chot > 1) { yield* im.call(this); }
+        if (X.chot === 1 && !X.lui) {   // back to the head of the room; out of the hollow in the wall comes one beast; the bell hangs on the other side now
+          X.lui = true; h.clear('benphai'); h.set('bentrai'); p.guise = 0; yield* ve.call(this, nha); if (!X.nhot) { const c = h.pt('san', 2.9, 1); d.e.emit('dadong', c, -1); X.nhot = Duo.beast(t, 'nhot', c.x, c.y); } yield* this.pose(ACT.idle, 0.6); }
+        const T0 = this.target(); if (!T0) { yield* this.pose(ACT.idle, 0.2); continue; } p.guise = 0;
+        if (this.far() < 170 && !X.quat) { X.quat = 1; p.guise = 3; const a = this.toward(); this.mark({k: 'cone', x: p.x, y: p.y, a, r: 220, w: 0.6, d: 1.5}); yield* this.pose(ACT.wind, 1.5, () => this.face(a, 9)); d.cone(this, p.x, p.y, a, 220, 0.6, 15, 90); d.e.emit('dongcuada', p, this.slot); yield* this.pose(ACT.strike, 0.35); p.guise = 0; yield* this.rest(0.8); continue; }
+        X.quat = 0; if (gap(p, P) < 210) yield* ve.call(this, nha, 96); yield* this.pose(ACT.idle, 1, () => this.face(this.toward(), 6)); p.guise = 4; const a = this.toward(), len = d.reach(p, a, 900, this.r * 0.85) + this.r; this.mark({k: 'lane', x: p.x, y: p.y, a, l: len, r: this.r + 2, d: 0.9}); d.e.emit('caochan', p, this.slot); yield* this.pose(ACT.wind, 0.9, () => this.face(a, 12));
+        const wall = yield* this.dash(a, 560, len + 30, 20, {knock: 70}), dx = Math.max(0, Math.abs(p.x - P.x) - 64), dy = Math.max(0, Math.abs(p.y - P.y) - 32), tru = wall && Math.hypot(dx, dy) < this.r + 26; p.guise = 0;
+        if (!tru) { if (wall) { d.e.emit('dap', p, this.slot); yield* this.stun(0.7); } if (++X.truot === 2) h.set('buitru'); yield* this.rest(0.5); continue; }
+        X.truot = 0; h.clear('buitru'); d.e.emit('damtru', P, this.slot); X.ket = 6; if (!X.chot) h.set('vetphai'); if (X.reng) { X.mo = 4; X.ket = 4.2; h.set('nguc'); d.e.emit('reng', p, -1); }
+        while (X.ket > 0) { X.ket -= this.dt; if (X.mo > 0 && (X.mo -= this.dt) <= 0) h.clear('nguc'); p.act = ACT.stun; p.a = SOUTH; this.vx = this.vy = 0; yield; } X.mo = 0; h.clear('nguc', 'vetphai', 'loebo'); if (X.chot > 1) continue; d.e.emit('dadong', p, -1); yield* this.rest(0.7);
+      }
+    }; m.gen = life.call(m);
+    h.lock = 'san'; h.write(); t.goal('Giữ Thạch Môn đứng yên'); t.why('Dụ nó đâm vào trụ.');
+    if (auto(t)) t.also((function* () { h.apart.add(A); while (X.chot < 2 && !m.gone && !nga(t, h)) {
+      if (X.mo > 0) { const s = h.pt('san', m.p.y < P.y ? 10.9 : 8, m.p.y < P.y ? Math.min(6, (m.p.y - R.Y0) / T + 1.2) : 9.6); if (!d.clear(A, m.p, 5)) yield* t.run(A, s.x, s.y, 256); t.pin(A, 1.5); yield* shootAt(t, A, angle(A, m.p)); yield* t.wait(0.3); continue; }
+      if (X.ket > 0) { const k = X.chot ? -1 : 1, s = h.pt('san', 8 + k * 3.4, 7.7), F = k > 0 ? R.X1 - T - 4 : R.X0 + T + 4, b = {x: m.p.x + k * 28, y: m.p.y}; yield* t.run(A, s.x, s.y, 256); t.pin(A, 1.5); yield* shootAt(t, A, angle(A, {x: 2 * F - b.x, y: b.y}) + (Math.random() - 0.5) * 0.05); full(A); yield* t.wait(0.3); continue; }
+      A.hop = null; const a = angle(m.p, P), s = {x: P.x + Math.cos(a) * 120, y: P.y + Math.sin(a) * 96}; if (gap(A, s) > 26) { const o = d.clear(A, s, 18) ? s : d.leg(A, s) || s, g = Math.min(40, gap(A, o)), b = angle(A, o); yield* t.run(A, A.x + Math.cos(b) * g, A.y + Math.sin(b) * g, 256); A.hop = null; } yield; } h.apart.delete(A); })());
+    while (X.chot < 2 && !m.gone && !nga(t, h)) { m.p.x = Math.max(R.X0 + 108, Math.min(R.X1 - 108, m.p.x)); m.p.y = Math.max(R.Y0 + 60, Math.min(R.Y1 - 40, m.p.y)); yield; }
+    const xoa = () => { if (!m.gone) d.remove(m); if (d.boss === m) d.boss = null; Object.assign(d.s.dg, {boss: -1, hint: null}); d.duel = null; }; if (nga(t, h)) { xoa(); h.clear('roituong'); return yield* lai(t, h); }
+    // It kneels. Nothing else is left in the room, and he lights what has gone out.
+    t.duo.onBeast = null; t.goal(''); h.lock = ''; h.write(); d.hush(); d.s.marks = []; for (const o of [...d.mobs]) if (o !== m) d.remove(o); d.heal(1); d.s.dg.boss = -1; m.p.guise = 6; m.guarded = true; m.gen = im.call(m); d.e.emit('quyda', m.p, -1); look(t, m.p, 0.7); yield* t.wait(1.6); t.v.look = null; h.set('nap_san');
+    { const p = m.p; if (p.y > P.y - 70 && p.y < P.y + 70 && Math.abs(p.x - P.x) < 110) p.y = P.y - 76; yield* THAP(t, h, 'san', {at: {x: p.x, y: p.y + 40}, act: 'Châm lại đèn', goal: 'Châm lại đèn trong ngực Thạch Môn', lit: 'thachmon'}); p.guise = 7; yield* t.wait(0.8);
+      const x = Math.max(R.X0 + 130, Math.min(R.X1 - 130, p.x)), y = Math.min(9.8, (p.y - R.Y0) / T + 1.55), k = (x - R.X0) / T; yield* PAIR(t, h, 'san', [k + 0.55, y], [k - 0.55, y + 0.05]); aim(A, N); aim(U, N); t.closeUp({x: p.x, y: p.y + 20}, 1.4); p.guise = 10; d.e.emit('dadong', p, -1); yield* t.wait(1.8);
+      // She puts the gun down and nods. It nods as well, and makes way.
+      t.v.tay = 'green'; yield* t.wait(0.5); U.gat = 1; t.emote('vui', U, 1); yield* t.wait(1.1); p.guise = 7; yield* t.wait(0.5); p.guise = 10; yield* t.wait(0.7); p.guise = 11; t.backOff();
+      const x0 = p.x, y0 = p.y, GX = q.x + 2.35 * T, GY = q.y + 66; t.v.look = {x: q.x + 40, y: q.y + 110}; canh(function* () { for (let u = 0; u < 2.6; u += this.dt) { const k = u / 2.6, e = k * k * (3 - 2 * k); p.x = x0 + (GX - x0) * e; p.y = y0 + (GY - y0) * e; p.act = ACT.move; p.a = SOUTH; this.vx = this.vy = 0; yield; } p.x = GX; p.y = GY; yield* im.call(this); }); yield* t.wait(2.9); xoa(); h.clear('roituong'); h.set('tranh'); d.e.emit('mocuada', q, -1); yield* t.wait(1); t.v.tay = '';
+      const F = doi(t, h, 'san', [IN.san - 0.2, 10.3], [IN.san + 0.2, 10.4], {fade: 0}), a = h.pt('san', 9.6, 4.6), b = h.pt('san', 8, 0.8); t.also(PAIR(t, h, 'san', [6.4, 3.4], [5.6, 3.9])); t.v.look = {x: P.x, y: P.y - 60}; F.vinh.diu = F.hien.diu = 1; yield* DIU(t, F, h.pt('san', 10, 8).x, h.pt('san', 10, 8).y, 100); yield* DIU(t, F, a.x, a.y, 100); for (const p of [A, U]) aim(p, angle(p, F.vinh)); t.v.look = {x: q.x, y: q.y + 120}; yield* DIU(t, F, b.x, b.y, 96); for (const f of [F.vinh, F.hien]) t.gone(f, true); h.doi = null; }
+    yield* xem(t, h, 'san'); t.v.look = null; for (const p of [A, U]) t.let(p); h.apart = new Set(); return true;
   }
 
-  // ==== 5 · Out: the stop with the lamp, and the cart ======================================================
-  // What their father has written on the post. He keeps to himself whom it means (ward.js, wharf.js); what he did that night he says.
-  const COT = ['Cứ bảy đêm lại ra đây ngồi đợi xe. Về tới nhà phải gõ hai lần.', 'Gõ lần đầu, thằng lớn còn bận giả bộ ngủ.'];
-  // The cart and its driver move as one: q is the cart (trek-art.js: trekCart, plain), f sits on the board in front.
-  function xeTu(t, x, y) { const d = t.d, q = d.thing('xe', x, y, {a: 0, go: 0, dist: 0, wheel: 1, open: 0, sound: '', plain: 1}), f = t.folk('chutu', x + 26, y - 13, {kind: 'chutu', name: '', act: 'ngoi', a: 0, straight: true, ride: 1}); return {q, f, place(X) { q.dist += Math.abs(X - q.x); q.x = X; f.x = X + 26; f.y = q.y - 13; }}; }
-  const STEP = {ut: [9.75, 6.1], anh: [9.15, 6.1]};
+  // ==== What the light brings back ========================================================================
+  const SAU = {
+    *bong(t, h) {
+      const d = t.d, [A, U] = yield* PAIR(t, h, 'bong', [3.4, 1.5], [5.6, 1.6]); aim(A, 0); aim(U, N); t.closeUp({x: A.x + 60, y: A.y - 34}, 1.5); yield* t.wait(0.4); yield* t.say('vach', ...CHU.bong.l); aim(U, W); yield* t.say('ut', 'Hồi nãy anh đọc được rồi hả?'); yield* t.say('anh', 'Chưa.');
+      h.set('daybay'); d.e.emit('luotgio', A, -1); yield* t.wait(1); yield* chop(t, 'dayxanh', 1.9); t.backOff(); d.e.emit('rengxa', mouth(h, 'bong'), -1); t.emote('giat', [A, U], 0.9); aim(A, 0); aim(U, 0); yield* t.wait(0.8);
+    },
+    *chuong(t, h) { const g = mouth(h, 'chuong'), d = t.d; yield* PAIR(t, h, 'chuong', [8.8, 1.6], [10.4, 1.9]); for (const p of d.heroes) aim(p, 0); t.closeUp({x: g.x + 50, y: g.y + 50}, 1.35); yield* t.wait(0.4); yield* t.say('vach', ...CHU.chuong.l); yield* t.wait(0.9); for (let k = 0; k < 2; k++) { d.e.emit('goxa', g, -1); yield* t.wait(0.55); } t.emote('giat', d.heroes, 0.9); for (const p of d.heroes) aim(p, N); yield* t.wait(0.7); },
+    *ten(t, h) { const d = t.d; yield* t.wait(0.3); const [A, U] = yield* PAIR(t, h, 'ten', [9.3, 1.7], [8.5, 1.9]); aim(A, 0); aim(U, 0); { const q = h.pt('ten', 10.1, 1); t.closeUp(q, 1.4); } yield* t.say('vach', ...CHU.ten.l); aim(U, 0); aim(A, W); yield* t.say('ut', 'Anh Hai, hồi đó mấy bữa ngoại ôm gối qua ngủ với mình…'); yield* t.say('anh', 'Ừ. Cũng mỗi tuần một bữa.'); t.backOff(); t.let(A); h.apart.delete(A); if (auto(t)) { yield* GIAYTE(t, h, A); h.own = true; } },
+    *quai(t, h) {
+      const d = t.d, A = t.me, U = ut(t), g = mouth(h, 'quai'); h.set('thochan'); d.e.emit('thochan', g, -1); yield* t.wait(1.7); h.clear('thochan'); d.e.emit('tho', {x: g.x, y: g.y - 20}, -1); yield* PAIR(t, h, 'quai', [6.3, 1.7], [7.8, 2]); aim(A, N); aim(U, N); yield* t.wait(0.3); yield* t.say('tiengchu', 'Còn ai ở đó không? Tay bả lạnh hết rồi.'); yield* t.say('anh', 'Con nghe! Chú gõ thêm một cái đi!'); yield* t.wait(0.7); d.e.emit('goxa', g, -1); yield* t.wait(0.4);
+    },
+    *vach(t, h) { yield* t.wait(0.2); yield* PAIR(t, h, 'vach', [8.8, 1.7], [10.7, 1.9]); for (const p of t.d.heroes) aim(p, N); yield* xem(t, h, 'vach'); t.v.look = null; if (auto(t)) { yield* DOSO(t, h, t.me); h.own = true; } },
+    *thung(t, h) {
+      const d = t.d, [A, U] = yield* PAIR(t, h, 'thung', [9.2, 2], [10.6, 1.9]); aim(A, N); aim(U, N); t.closeUp({...h.pt('thung', 9.9, 0.6)}, 1.6); yield* t.wait(0.5); yield* t.say('vachma', ...CHU.thung.l); yield* t.say('ut', 'Anh coi chữ “tối” nè. Má cũng gạch một đường tới tận chữ i.'); aim(A, W); yield* t.say('anh', 'Ừ, giống. Đi thôi em.'); aim(U, W); yield* t.say('ut', 'Anh có nhìn đâu.'); yield* t.wait(0.7);
+      aim(A, N); t.grip(A, 'cao', {kind: '', x: A.x + 12}); d.e.emit('giay', A, -1); yield* t.wait(0.5); yield* chop(t, 'haitoi', 3); t.let(A); t.pin(A, 60); t.backOff(); const g = h.pt('thung', 2.6, 0.2); t.v.look = {x: g.x + 130, y: g.y + 60}; d.e.emit('goxa', g, -1); yield* t.wait(0.6); d.e.emit('goda', g, -1); h.set('gachbat'); d.e.emit('gachroi', g, -1); aim(A, W); t.emote('giat', d.heroes, 0.9); yield* t.wait(1.2);
+    },
+    *thi(t, h) { yield* t.wait(0.2); yield* PAIR(t, h, 'thi', [6.8, 1.6], [6, 2.1]); for (const p of t.d.heroes) aim(p, N); yield* xem(t, h, 'thi'); t.v.look = null; }
+  };
+
+  // ==== 5 · Out: the stop with the lamp, a door from home, and the last car ================================
+  // What their father has cut into the post with the point of a knife.
+  const COT = ['Về khuya phải gõ hai lần. Gõ lần đầu, thằng lớn còn bận giả bộ ngủ.'], NGAY = 86400;
+  // The clock of a life: one second is a minute, and it stands still while somebody talks (generators beside the story do).
+  function* DONGHO(t) { t.bag.gio ??= NGAY; for (;;) { t.bag.gio = Math.max(3661, t.bag.gio - t.dt * 60); t.v.gio = Math.round(t.bag.gio); yield; } }
+  // The car and its driver move as one. q.lam: the little lorry with a windscreen (school-art.js: trekCart).
+  function xeTu(t, x, y) { const d = t.d, q = d.thing('xe', x, y, {a: 0, go: 0, dist: 0, wheel: 1, open: 0, sound: '', plain: 1, lam: 1, tai: 1}); return {q, place(X) { q.dist += Math.abs(X - q.x); q.x = X; }}; }
   function* TRAM(t, h) {
-    const d = t.d, me = t.me, R = h.H.rooms.tram, post = h.pt('tram', 8.5, 5.5), pace = 108; h.own = true; t.goal(''); h.up(); h.gather('tram', 8, 7.4); h.clear('den_tram', 'cuanha', 'cuamo', 'cuanhoa', 'doctram'); h.set('nap_tram', 'vao_tram'); d.camp = {...h.pt('tram', 8, 7.4)}; const F = doi(t, h, 'tram', [6.3, 7.8], [5.85, 7.85]), V = F.vinh, I = F.hien; V.a = I.a = NORTH; V.diu = I.diu = 1;
-    yield* t.wait(0.6); yield* THAP(t, h, 'tram', {at: post, goal: 'Châm đèn trạm', why: '', lit: 'dentram'}); yield* t.wait(0.6);
-    // A key turns in a lock. Somebody calls from home; this time they answer, and the door is there.
-    const G = h.pt('tram', 13, 3.6), [A, U] = yield* PAIR(t, h, 'tram', [9.4, 5.5], [10.4, 5.3], 180); aim(A, 0); aim(U, 0); d.e.emit('khoaxoay', G, -1); t.emote('giat', [V, I], 1.2); t.v.look = {x: G.x - 90, y: G.y + 60}; yield* t.wait(1); h.set('cuanha', 'cuamo'); yield* t.wait(1.5); yield* t.say('bengan', 'Ba má về chưa?'); yield* t.wait(0.3); I.act = 'vui'; yield* t.say('hien', 'Má đây!'); yield* t.say('vinh', 'Ngân, mở cửa cho ba với.'); I.act = 'dung';
-    h.clear('cuamo'); d.e.emit('cuanha', G, -1); yield* t.wait(1.1); t.also(t.walk(I, G.x - 62, G.y + 38, pace)); yield* t.walk(V, G.x - 34, G.y + 16, pace); V.a = I.a = Math.PI; V.diu = I.diu = 0;
-    // He holds out a hand to her. The door is for those who have been called: the tip of her shoe on the step, and it is not there any more.
-    t.closeUp({x: G.x - 30, y: G.y + 6}, 1.5); V.act = 'moi'; yield* t.wait(0.8); I.y += 4; yield* t.run(U, G.x - 58, G.y + 62, 170); yield* t.run(U, G.x - 4, G.y + 30, 110); aim(U, NORTH); h.set('cuanhoa'); d.e.emit('nhoacua', G, -1); t.emote('giat', [U, V], 1.2); yield* t.wait(0.9); yield* t.run(U, G.x - 14, G.y + 74, 130); aim(U, NORTH); t.pin(U, 60); yield* t.wait(0.5); yield* t.walk(V, G.x - 8, G.y + 10, 70); V.a = NORTH; h.clear('cuanhoa'); d.e.emit('cuanha', G, -1); yield* t.wait(1.2);
-    V.a = Math.PI / 2; yield* t.say('vinh', 'Hay để chú kêu con bé gọi hai đứa.'); yield* t.say('ut', 'Chú vô với Ngân đi. Tụi con đợi ở đây được.'); V.banh = 1; d.e.emit('giay', V, -1); yield* t.wait(1.6); V.banh = 0;
-    t.also((function* () { yield* t.walk(I, G.x + 2, G.y + 10, 80); yield* t.wait(0.25); t.gone(I, true); })()); yield* t.wait(0.5); yield* t.walk(V, G.x, G.y + 4, 60); t.gone(V, true); yield* t.wait(0.9); h.doi = null; d.e.emit('dongnha', G, -1); h.set('cuanhoa'); yield* t.wait(1.2); h.clear('cuanha', 'cuanhoa'); t.backOff();
-    // Nobody calls. Only the wind.
-    d.e.emit('gio', me, -1); t.v.look = {x: (A.x + U.x) / 2, y: A.y - 30}; yield* t.wait(3.6);
-    t.also(t.run(U, post.x + 34, post.y + 14, 140)); yield* t.run(A, post.x - 4, post.y + 2, 150); aim(A, NORTH); aim(U, NORTH); t.pin(A, 200); t.closeUp({x: post.x + 14, y: post.y - 40}, 1.5); yield* t.wait(0.5); yield* t.say('cot', ...COT); h.set('doctram');
-    // He reads the last line again. She sits down on the step.
-    yield* t.wait(0.8); { const s = h.pt('tram', ...STEP.ut); yield* t.run(U, s.x, s.y + 6, 120); } const S0 = doll(t, h, 'ut', 'tram', STEP.ut[0] - 0.12, STEP.ut[1], 'ngoi', Math.PI, {seat: 1}); t.closeUp({x: (A.x + S0.x) / 2, y: A.y - 12}, 1.55); yield* t.wait(1.2);
-    yield* t.say('anh', 'Út nè. Cái đêm ba má không về… anh có nghe tiếng gõ.'); yield* t.say('ut', 'Anh có ra coi không?'); yield* t.say('anh', 'Không. Anh cứ nằm im. Tưởng đâu ba gõ thêm cái nữa.'); yield* t.wait(1.6); yield* t.say('anh', 'Anh đợi tới sáng.'); yield* t.wait(1.2);
-    // She makes room for him.
-    for (let u = 0, x = S0.x; u < 0.5; u += t.dt) { S0.x = x + 20 * Math.min(1, u / 0.5); yield; } yield* t.wait(0.3); yield* t.say('ut', 'Mình ngồi đây chút đi anh.'); { const s = h.pt('tram', ...STEP.anh); yield* t.run(A, s.x, s.y + 8, 90); } doll(t, h, 'anh', 'tram', STEP.anh[0] + 0.1, STEP.anh[1], 'ngoi', 0, {seat: 1}); t.closeUp({x: h.dolls.anh.x + 20, y: A.y - 26}, 1.6); yield* t.wait(3.4);
-    // Two lights in the mist: somebody has seen the lamp burn.
-    const y = R.Y0 + 1.75 * T, X = R.X0 + 7.6 * T, C = xeTu(t, R.X0 - 330, y); C.q.den = 1; t.backOff(); t.v.look = {x: X - 60, y: y + 110}; C.q.go = 1; d.e.emit('xetoi', {x: R.X0, y}, -1); for (let u = 0; u < 5.4; u += t.dt) { const k = Math.min(1, u / 5.4), e = 1 - (1 - k) ** 2; C.place(R.X0 - 330 + (X - R.X0 + 330) * e); if (Math.floor(u) !== Math.floor(u + t.dt)) d.e.emit('longcong', C.q, -1); yield; } C.q.go = 0; C.f.name = 'Chú Tư';
-    { const a = wakeUp(t, h, 'anh', NORTH), u = wakeUp(t, h, 'ut', NORTH), l = {x: X + 6, y: R.Y0 + 3.4 * T}; h.apart.add(a); h.apart.add(u); t.also((function* () { yield* t.run(u, 10.2 * T + R.X0, R.Y0 + 5 * T, 170); yield* t.run(u, X + 106, l.y + 6, 170); aim(u, NORTH); })()); yield* t.run(a, X + 108, R.Y0 + 5 * T, 170); yield* t.run(a, l.x + 52, l.y, 170); aim(a, NORTH); yield* t.wait(0.4); }
-    yield* t.say('chutu', 'Mười hai năm rồi mới thấy đèn trạm này sáng.'); yield* t.say('anh', 'Tụi con muốn về nhà. Phải đi đường nào chú?'); yield* t.say('chutu', 'Lên đi. Tui chở về Quán Trọ Miệng Hầm. Hội Thợ Săn có cái cổng đi lên, mấy bữa nữa mới mở.'); t.v.look = null; for (const p of [A, U]) t.let(p); h.apart = new Set();
-    { const q = {x: C.q.x - 34, y: y + 62}; t.goal('Lên xe chú Tư'); t.why(''); if (t.auto || me.bot) { yield* t.run(me, q.x, q.y, 220); me.hop = null; } yield* t.use({id: 'xe', x: q.x, y: q.y, r: 84, act: 'Lên xe', lit: 'xe'}); t.goal(''); }
-    // They get up; the cart pulls out; from habit he waves at the post. Nobody is there.
-    for (const w of ['ut', 'anh']) { const f = doll(t, h, w, 'tram', w === 'ut' ? 6.7 : 7.28, 1.35, 'ngoi', w === 'ut' ? 0 : Math.PI, {seat: 1, ride: 1}); f.at = f.x - C.q.x; } t.v.look = {x: X + 60, y: y + 110}; yield* t.wait(0.8); C.q.go = 1; d.e.emit('longcong', C.q, -1);
-    for (let u = 0, x = C.q.x; u < 4.2; u += t.dt) { C.place(x + 78 * u * Math.min(1, u / 1.2)); for (const w in h.dolls) h.dolls[w].x = C.q.x + h.dolls[w].at; if (u > 0.9 && u < 2.7) C.f.act = 'vay'; else C.f.act = 'ngoi'; if (u > 2.9) t.v.lids = Math.min(1, (u - 2.9) / 1.2); yield; }
-    yield* t.lids(1, 0.2); for (const w in h.dolls) t.gone(h.dolls[w]); h.dolls = {}; for (const p of d.heroes) p.away = false; t.gone(C.f); d.unthing(C.q); t.v.look = null; yield* t.wait(0.4); yield* DUONG(t, h);
-  }
-  // On the way there: nothing to do but to listen. Before the inn he stops, and looks for his ledger under the seat.
-  function* DUONG(t, h) {
-    const d = t.d, R = h.H.rooms.duong, c = h.pt('duong', 7.4, 4.9); h.apart = new Set(); h.gather('duong', 7, 5); const C = xeTu(t, c.x, c.y); C.f.name = ''; C.q.go = 1; const D = {ut: doll(t, h, 'ut', 'duong', 6.5, 4.5, 'ngoi', 0, {seat: 1, ride: 1}), anh: doll(t, h, 'anh', 'duong', 7.08, 4.5, 'ngoi', Math.PI, {seat: 1, ride: 1})}, at = [C.f, D.ut, D.anh].map(f => ({f, y: f.y}));
-    let on = true, v = 1; t.also((function* () { let u = 0; while (on) { u += t.dt; C.q.dist += t.dt * 92 * v; const b = t.e.reduced || v < 0.1 ? 0 : Math.round(Math.abs(Math.sin(u * 5.2)) * 1.6); for (const o of at) o.f.y = o.y - b; if (v > 0.5 && Math.floor(u / 1.5) !== Math.floor((u + t.dt) / 1.5)) d.e.emit('longcong', C.q, -1); yield; } })());
-    t.closeUp({x: c.x - 10, y: c.y - 16}, 1.3); yield* t.wait(0.3); yield* t.lids(0, 1.1); yield* t.wait(1.4);
-    yield* t.say('chutu', 'Hồi đó có hai người coi đèn. Tui chạy ngang là họ vẫy. Từ bữa đèn tắt, mất hút.'); t.emote('im', Object.values(D), 1.6); yield* t.wait(1.4); yield* t.say('anh', 'Lần cuối chú chở họ về là ngày mấy, chú nhớ không?'); yield* t.say('chutu', 'Lâu quá rồi. Để tui giở sổ ra coi.'); yield* t.wait(0.8);
-    h.set('thayquan'); yield* t.wait(3.4); for (let u = 0; u < 1.6; u += t.dt) { v = 1 - u / 1.6; yield; } v = 0; C.q.go = 0; yield* t.wait(0.5); C.f.act = 'cui'; d.e.emit('lucdo', C.f, -1); yield* t.wait(2.2); yield* t.lids(1, 1); on = false; h.way ||= WAY(t); for (const f of [C.f, D.ut, D.anh]) t.gone(f); h.dolls = {}; for (const p of d.heroes) p.away = false; d.unthing(C.q); h.set('het');
+    const d = t.d, me = t.me, R = h.H.rooms.tram, post = h.pt('tram', 8.5, 5.5), pace = 100; h.own = true; t.goal(''); h.up(); h.gather('tram', 7.2, 8.2); for (const p of d.heroes) t.pin(p, 90); h.clear('den_tram', 'cualuoi', 'cuatan', 'moctay', 'diao', 'diday', 'banhroi', 'laumuoi', 'chuviet', 'kho1', 'kho2', 'kho3', 'kho4'); h.set('nap_tram', 'vao_tram'); d.camp = {...h.pt('tram', 8, 7)}; if (d.mate) d.mate.quiet = true; t.v.gian = 9; h.safe = true;
+    const F = doi(t, h, 'tram', [8.2, 8.75], [7.75, 8.8]), V = F.vinh, I = F.hien, A = one(t, 'anh'), U = ut(t); V.a = I.a = N; V.diu = I.diu = 1; t.v.look = {x: post.x - 10, y: post.y + 60}; yield* t.wait(0.7);
+    // Four wet hands on the step. One dries for every one of them who goes over it.
+    { const s = h.pt('tram', 8, 7.3), q = [[A, 7.3, 6.5], [U, 6.5, 6.8]]; let k = 0; for (const [p, x, y] of q) { const o = h.pt('tram', x, y); yield* t.run(p, s.x - 20, s.y - 6, 150); h.set('kho' + ++k); d.e.emit('cham', p, -1); t.also(t.run(p, o.x, o.y, 150)); yield* t.wait(0.5); } const o = h.pt('tram', 6.1, 7.4); yield* DIU(t, F, s.x, s.y - 4, 84); h.set('kho3'); d.e.emit('cham', V, -1); yield* t.wait(0.35); h.set('kho4'); d.e.emit('cham', I, -1); yield* DIU(t, F, o.x, o.y, 84); V.a = I.a = 0; }
+    for (const p of [A, U]) { aim(p, 0); t.pin(p, 90); } t.grip(A, 'ngo', {kind: '', x: A.x + 40}); t.grip(U, 'ngo', {kind: '', x: U.x + 40}); t.closeUp({x: A.x - 14, y: A.y - 4}, 1.5); yield* t.wait(0.7); yield* chop(t, 'vongtay', 2.6);
+    t.bag.gio = NGAY; t.bag.dau = 1; t.v.gio = NGAY; t.v.dau = 1; t.backOff(); d.e.emit('quacua', me, -1); t.v.quacua = {u: 0}; for (let u = 0; u < 4.4; u += t.dt) { t.v.quacua = {u}; yield; } t.v.quacua = null; t.also(DONGHO(t)); t.closeUp({x: (A.x + U.x) / 2, y: A.y - 14}, 1.7); yield* t.wait(0.4);
+    aim(U, angle(U, A)); yield* t.say('ut', 'Anh, cái này có đau không?'); t.let(A); t.pin(A, 90); t.grip(A, 'keo', {kind: '', x: A.x + 20}); d.e.emit('giay', A, -1); yield* t.wait(0.7); yield* chop(t, 'sotay', 2.2); for (const p of [A, U]) t.let(p); t.backOff(); t.v.look = null; h.safe = false; h.write();
+    yield* THAP(t, h, 'tram', {at: post, goal: 'Thắp đèn trạm', act: 'Thắp đèn', lit: 'dentram'}); yield* t.wait(0.5);
+
+    // A screen door stands in the road, and behind it somebody small on the tips of her toes.
+    const G = h.pt('tram', 13, 3.4); d.e.emit('khoaxoay', G, -1); h.set('cualuoi'); t.emote('giat', [V, I], 1.2); yield* PAIR(t, h, 'tram', [9.6, 5.7], [9, 6.5], 180); aim(A, 0); aim(U, 0); t.closeUp({x: G.x - 70, y: G.y + 30}, 1.3); yield* t.wait(1.6); yield* t.say('bengan', 'Ba má về chưa?');
+    aim(A, W); t.emote('im', A, 1); yield* t.wait(0.5); yield* chop(t, 'munghoi', 2.2); aim(A, 0); I.diu = V.diu = 0; t.also(t.walk(V, G.x - 78, G.y + 46, pace)); yield* t.walk(I, G.x - 30, G.y + 26, pace); I.a = N; yield* t.say('hien', 'Má đây, Ngân ơi. Ngó qua đây nè con.');
+    // Two steps, for whoever plays: as far as the door, and no further.
+    t.backOff(); for (const p of [A, U]) { t.let(p); h.apart.delete(p); } t.goal('Về nhà'); { const q = {x: G.x + 34, y: G.y + 44}; if (auto(t)) { yield* t.run(me, q.x, q.y, 200); me.hop = null; } yield* t.until(() => gap(me, G) < 86, 40); } t.goal(''); h.apart.add(A); h.apart.add(U); t.also(t.run(U, G.x - 96, G.y + 92, 190)); yield* t.run(A, G.x + 44, G.y + 50, 160); aim(A, N); t.pin(A, 90); t.closeUp({x: G.x, y: G.y - 4}, 1.75);
+    // Ngân looks straight at her mother and does not see her. The hook goes through the hand that lies on the wire.
+    I.act = 'moi'; h.set('moctay'); yield* t.wait(1.1); d.e.emit('khoaxoay', G, -1); yield* t.wait(1.5); t.emote('giat', I, 1); I.act = 'dung'; yield* t.say('bengan', 'Dì ơi, con nghe ngoài sân có người.'); h.clear('moctay'); h.set('diday'); yield* t.wait(1.2);
+    V.banh = 1; d.e.emit('giay', V, -1); yield* t.walk(V, G.x - 2, G.y + 34, 150); V.a = N; t.emote('hoi', V, 1.2); yield* t.wait(0.9); h.set('cuatan'); d.e.emit('nhoacua', G, -1); yield* t.wait(1.3); V.banh = 0; h.set('banhroi'); d.e.emit('datxuong', V, -1); t.emote('giat', V, 1); h.clear('cualuoi', 'cuatan', 'diday'); yield* t.wait(1.8);
+    t.goal('Tìm đường về'); t.closeUp({x: V.x - 12, y: V.y - 6}, 1.6); aim(U, 0); t.pin(U, 90); yield* t.wait(1); yield* t.say('hien', 'Con bé ở với dì nó rồi, anh.'); V.act = 'cui'; yield* t.wait(0.7); h.clear('banhroi'); d.e.emit('giay', V, -1); V.act = 'dung'; V.a = Math.PI / 2; V.banh = 1; yield* t.wait(1.4); yield* t.say('vinh', 'Hồi đi mua nó dặn chú đừng bỏ ngò.');
+    V.banh = 0; I.banh = 1; d.e.emit('giay', I, -1); yield* t.wait(1.7); d.e.emit('giay', I, -1); I.banh = 0; t.backOff(); t.v.look = null; { const g = h.pt('tram', 4, 6.95); t.also((function* () { yield* DIU(t, F, g.x, g.y + 14, 88); V.x = g.x - 13; I.x = g.x + 14; V.y = I.y = g.y - 7; V.act = I.act = 'ngoi'; V.seat = I.seat = 1; V.a = I.a = SOUTH; })()); } for (const p of [A, U]) t.let(p); h.apart = new Set(); h.own = true;
+
+    // Soot on the post, and a line under it.
+    yield* lam(t, h, 'tram', 8.5, 5.5, {act: 'Giữ để lau muội đèn', lit: 'dentram', giu: true, moi: p => { t.v.viet = p > 0 ? {k: 'cotlau', p: Math.min(0.999, p)} : null; }}); h.set('laumuoi'); h.apart.add(A); aim(A, N); t.pin(A, 200); yield* t.wait(0.5); t.v.viet = null; t.pic = 'chucot'; yield* t.say('cot', ...COT); t.pic = ''; t.grip(A, 'cao', {kind: '', x: A.x + 10}); t.closeUp({x: post.x + 6, y: post.y - 30}, 1.7); t.emote('vui', A, 1.3); yield* t.wait(2.6);
+    // He sits down on the step under it. What he has never told anybody.
+    t.let(A); { const s = h.pt('tram', 9.4, 6.1); yield* t.run(A, s.x, s.y + 8, 90); } const S0 = doll(t, h, 'anh', 'tram', 9.4, 6.1, 'ngoi', 0, {seat: 1}); h.apart.add(U); { const q = h.pt('tram', 10.5, 6.75); yield* t.run(U, q.x, q.y, 150); } aim(U, W); t.pin(U, 200); t.closeUp({x: S0.x + 26, y: S0.y - 8}, 1.6); yield* t.wait(1.1);
+    yield* t.say('anh', 'Út nè. Cái đêm ba má không về… anh có nghe gõ cửa.'); yield* t.wait(0.7); yield* t.say('ut', 'Em nhớ anh nói ba má về rồi. Em chạy xuống bếp kiếm hoài.'); yield* t.wait(0.4); yield* t.say('anh', 'Tay anh để trên cái then rồi. Anh chờ ba hỏi… “Chủ nhà ơi, còn chỗ ngủ hông?”'); yield* t.wait(1.3); yield* t.say('ut', 'Sao anh không kể với ngoại?'); yield* t.wait(0.5); yield* t.say('anh', 'Anh sợ ngoại hỏi… “Nghe rồi, sao con không mở?”'); yield* t.wait(1.2);
+    // She sits down beside him, and wipes the soot off his hand with the tail of her shirt.
+    { const s = h.pt('tram', 10, 6.1); yield* t.run(U, s.x, s.y + 8, 80); } const S1 = doll(t, h, 'ut', 'tram', 10, 6.1, 'ngoi', W, {seat: 1}); t.closeUp({x: (S0.x + S1.x) / 2, y: S0.y - 14}, 1.9); yield* t.wait(0.8); S1.lau = 1; for (let k = 0; k < 3; k++) { d.e.emit('giay', S1, -1); yield* t.wait(0.4); } yield* t.say('anh', 'Dơ áo em.'); yield* t.say('ut', 'Anh để yên coi.'); yield* t.wait(1.6); S1.lau = 0;
+
+    // Two lights in the mist: somebody has seen the lamp burn. He bends down and looks up at it through the glass.
+    const y = R.Y0 + 2.1 * T, X = R.X0 + 6.6 * T, C = xeTu(t, R.X0 - 360, y); t.backOff(); t.v.look = {x: X + 10, y: y + 120}; C.q.go = 1; d.e.emit('xemay', {x: R.X0, y}, -1); for (let u = 0; u < 4.6; u += t.dt) { const k = Math.min(1, u / 4.6), e = 1 - (1 - k) ** 2; C.place(R.X0 - 360 + (X - R.X0 + 360) * e); yield; } C.q.go = 0; d.e.emit('phanhtay', C.q, -1); C.q.cui = 1; yield* t.wait(0.7);
+    V.act = I.act = 'dung'; V.seat = I.seat = 0; { const a = wakeUp(t, h, 'anh', N), u = wakeUp(t, h, 'ut', N); h.apart.add(a); h.apart.add(u); const p = h.pt('tram', 8.6, 4.5), q = h.pt('tram', 9.6, 4.6); t.also(DIU(t, F, R.X0 + 5.3 * T, y + 116, 96)); t.also((function* () { yield* t.run(u, q.x + 16, q.y + 30, 170); yield* t.run(u, q.x, q.y, 170); aim(u, N); t.pin(u, 90); })()); yield* t.run(a, post.x + 74, post.y - 10, 170); yield* t.run(a, p.x + 30, p.y, 170); aim(a, N); t.pin(a, 90); } yield* t.wait(0.5);
+    yield* t.say('chutu', 'Mười hai năm rồi tui mới thấy đèn nhánh này sáng lại. Ai thắp đó?'); C.q.cui = 0; yield* t.say('anh', 'Dạ, tụi con. Hồi trước ai thắp vậy chú?'); yield* t.say('chutu', 'Có hai vợ chồng. Bảy đêm xuống coi đèn một bận.', 'Tui tới đầu dốc đã nghe kêu “Anh Tư, ghé!”'); t.emote('im', [A, U], 1.4); yield* t.wait(1.2); yield* t.say('anh', 'Chú nhớ lần cuối chở họ về là bữa nào không?'); yield* t.say('chutu', 'Để tui giở sổ coi. Bốn người lên hết đi.'); V.a = I.a = 0; yield* t.say('vinh', 'Xe chú chạy ngang chợ Cầu Dừa hông? Cho vợ chồng tui xuống đó.');
+    // He sees the mark on the man's wrist, pulls the brake and gets out.
+    yield* t.wait(0.5); d.e.emit('phanhtay', C.q, -1); yield* t.wait(0.4); d.e.emit('cuaxe', C.q, -1); C.q.tai = 0; const J = t.folk('chutu', X + 56, y + 58, {kind: 'chutu', name: 'Chú Tư', speed: 110, a: Math.PI / 2}); yield* t.walk(J, V.x + 62, V.y - 2, 100); J.a = W; yield* t.wait(0.4); yield* t.say('chutu', 'Chú mới qua cửa đầu à? Còn tám cửa nữa mới về tới nhà. Xe này về Quán Trọ Miệng Hầm thôi.'); t.emote('im', [V, I], 1.6); yield* t.wait(1.3);
+    // He helps her up; they sit in the back.
+    { const tail = {x: X - 92, y: y + 54}; V.diu = 0; t.also(t.walk(J, tail.x + 40, tail.y + 12, 84)); t.also(t.walk(I, tail.x + 6, tail.y + 4, 74)); yield* t.walk(V, tail.x - 24, tail.y + 10, 74); yield* t.wait(0.4); I.hide = true; C.q.khach = 1; d.e.emit('buocxa', I, -1); yield* t.wait(0.6); V.hide = true; C.q.khach = 2; d.e.emit('buocxa', V, -1); J.a = 0; yield* t.wait(0.5); t.gone(I); t.gone(V); h.doi = null; }
+    // The pencil from behind his ear. She holds it out; he looks at the empty wood under the line and understands.
+    yield* t.run(U, J.x + 34, J.y + 14, 150); aim(U, W); t.grip(U, 'chi', J); J.act = 'moi'; yield* t.wait(0.8); J.act = 'dung'; t.let(U); t.also(t.walk(J, X + 56, y + 58, 100)); yield* t.run(U, post.x + 44, post.y + 14, 170); yield* t.run(A, post.x + 2, post.y + 6, 160); aim(U, W); aim(A, 0); t.grip(U, 'chi', A); t.grip(A, 'chi', U); yield* t.wait(0.9); t.let(U); t.let(A); aim(A, N); h.apart.delete(A); t.v.look = null;
+    yield* lam(t, h, 'tram', 8.5, 5.5, {act: 'Giữ để viết lời nhắn', lit: 'dentram', giu: true, moi: p => { t.v.viet = p > 0 ? {k: 'cotden', p} : null; }}); h.set('chuviet'); t.bag.nhan = 1; h.apart.add(A); t.pin(A, 90); yield* t.wait(1.7); t.v.viet = null;
+    { const p = {x: X + 24, y: y + 70}; yield* t.run(U, p.x + 40, p.y + 20, 180); yield* t.run(U, p.x, p.y, 180); aim(U, angle(U, A)); t.pin(U, 90); } t.v.look = {x: post.x - 20, y: post.y - 40}; aim(A, angle(A, U)); yield* t.say('anh', 'Đọc được không?'); yield* t.say('ut', 'Anh xích qua chút. Anh che đèn rồi.'); yield* t.run(A, post.x + 62, post.y + 4, 110); aim(A, angle(A, U)); yield* t.wait(0.5); t.emote('vui', U, 1.2); yield* t.wait(1.2); t.let(A); h.apart.delete(A); t.v.look = null;
+    { const q = {x: C.q.x - 74, y: y + 62}; t.goal('Lên xe'); if (auto(t)) { yield* t.run(me, q.x + 120, q.y + 40, 220); yield* t.run(me, q.x, q.y + 6, 220); me.hop = null; } yield* t.use({id: 'xe', x: q.x, y: q.y, r: 88, act: 'Lên xe', lit: 'xe'}); t.goal(''); }
+    A.away = U.away = true; h.apart.add(A); h.apart.add(U); C.q.khach = 4; t.gone(J); C.q.tai = 1; d.e.emit('cuaxe', C.q, -1); t.v.look = {x: post.x - 40, y: post.y - 60}; yield* t.wait(1);
+    // Out of habit he waves at the post. There is nobody under it any more, only what is written there.
+    C.q.go = 1; d.e.emit('xemay', C.q, -1, 'di'); for (let u = 0, x = C.q.x; u < 5.4; u += t.dt) { C.place(x + 92 * u * Math.min(1, u / 1.2)); C.q.vay = u > 1 && u < 3 ? 1 : 0; if (u > 4.2) t.v.lids = Math.min(1, (u - 4.2) / 1.1); yield; } yield* t.lids(1, 0.2); d.unthing(C.q); t.v.look = null; h.set('het');
   }
 
-  // The line of keys at the edge of the picture (app.js) names only what has been learnt so far.
-  Opening.keys = (v, pad) => { if (v?.quest !== 'nhapmon') return null; if (pad) return ''; const f = new Set(String(v.x?.f || '').split(',')), k = v.x?.id === 'nhapmon'; if (!k && !f.has('ranh') && !f.has('trongkho')) return ''; return ['WASD để đi', 'E xem, mở', ...(k && f.has('xong_bong') ? ['Chuột bắn', 'R nạp đạn'] : []), ...(k && f.has('xong_ten') ? ['Q lăn né'] : [])].join(' · '); };
-
-  S.nhapmon2 = function* (t, d) {
-    begin(t); carry(t, 'hoc'); const h = new Explore.House(t, d, 'nhapmon'); d.s.dg.flags = 3; h.apart = new Set(); h.clear('ngungten', 'roituong', 'e_tram', 'cuanha', 'cuamo', 'cuanhoa', 'doctram', 'suongday', 'thochan');
-    // How often somebody who plays has gone down: the hall hears of it.
-    t.also((function* () { const was = new Map(); for (;;) { for (const p of real(t)) { if (p.down && !was.get(p)) t.bag.nga = (t.bag.nga || 0) + 1; was.set(p, !!p.down); } yield; } })());
+  S.nhapmon3 = function* (t, d) {
+    begin(t); const h = new Explore.House(t, d, 'nhapmon'), mau = t.bag.sung || (t.bag.sung = 'do'); d.s.dg.flags = 3; h.apart = new Set(); h.clear('ngungten', 'man1', 'roituong', 'suongday', 'thochan', 'dongthung', 'ghebay', 'mocket', 'nguc', 'buitru', 'vetphai', 'loebo', 'rengtm', 'e_tram', 'lua', 'khoiro', 'goi0', 'goi1');
+    const m = Duo.begin(t, h, mau, true); if (m) m.quiet = true; t.v.tay = ''; if (h.has('xong_ten')) { h.set('ngungten'); rut(t, h); } h.set(h.has('chot_san') ? 'bentrai' : 'benphai');
     // Whoever comes back begins in the room they had not finished.
-    const id = ROOMS.find(k => !h.has('xong_' + k)) || 'tram', R = h.H.rooms[id], x = id === 'ten' ? 1.6 : IN[id]; for (const p of d.heroes) { full(p); aim(p, -Math.PI / 2); } h.gather(id, x, R.h - 1.8); h.nest = {room: id, x, y: R.h - 1.8}; yield* t.wait(0.5); h.busy++; yield* t.lids(0, 0.9); h.busy--;
-    yield* h.run(); t.close('Hai anh em thắp lại hết đèn trong Hầm Nhập Môn, rồi theo xe chú Tư về Quán Trọ Miệng Hầm.', h.way, true); d.finish('thang');
+    const id = [...ROOMS.slice(0, 7), h.has('vao_thi') ? 'thi' : 're', 'san'].find(k => !h.has('xong_' + k)) || 'tram', R = h.H.rooms[id]; for (const p of d.heroes) { full(p); aim(p, N); } h.gather(id, IN[id], R.h - 1.6); h.nest = {room: id, x: IN[id], y: R.h - 1.6}; for (const k of [...ROOMS.slice(0, 7), 're', 'thi', 'san']) { if (k === id) break; h.set('r_' + k); } if (id === 'tram') h.set('xong_san'); yield* t.wait(0.4); h.busy++; yield* t.lids(0, 0.9); h.busy--;
+    yield* h.run(); if (S.nhapmon4) yield* t.turn(3); else { t.close('Hai anh em thắp lại hết đèn trong Hầm Nhập Môn, rồi theo xe chú Tư về Quán Trọ Miệng Hầm.', h.way, true); d.finish('thang'); }
   };
-
-  // ==== 6 · In the hall (app.js: welcome) =================================================================
-  // The inn itself, no trip and no dungeon. They come in by the door of the house (camp.js: GATE) and sit down at the table before the kitchen. Everybody there
-  // remembers one thing of the two who kept the lamps, and nobody more than that.
-  Object.assign(Tale.WHO, {knight: {name: 'Hiệp Sĩ Khiên', pic: ['h', 'knight'], color: '#f2d27a'}, hunter: {name: 'Lao Thủ', pic: ['h', 'hunter'], color: '#8fe0d0'}});
-  S.don = function* (t) {
-    begin(t); const C = globalThis.Camp, me = t.me, v = t.v, hai = lead(t) === 'anh', kid = hai ? 'green' : 'red', [GX, GY] = C.GATE, S = C.TALL; v.lids = 1; me.x = GX + 34; me.y = GY; me.a = me.aimAngle = 0; t.pin(me, 900);
-    const sib = t.folk(kid, GX - 4, GY + 14, {sheet: 'h', kind: kid, a: 0, scale: S, name: '', straight: true, speed: 150}), P = {anh: hai ? me : sib, ut: hai ? sib : me}, D = {};
-    const face = (w, a) => { const q = P[w]; if (q === me) me.a = me.aimAngle = a; else q.a = a; if (D[w]) D[w].a = a; };
-    const go = function* (w, x, y, pace = 150) { if (P[w] === me) yield* t.run(me, x, y, pace); else yield* t.walk(sib, x, y, pace); };
-    // On a stool: whoever plays is drawn as one of the people as long as they sit there.
-    const sit = (w, x, y, a) => { const q = P[w]; if (q === me) { me.away = true; me.x = x; me.y = y; t.pin(me, 900); D[w] = t.folk('ngoi_' + w, x, y, {sheet: 'h', kind: hai ? 'red' : 'green', act: 'ngoi', a, scale: S}); } else { Object.assign(sib, {act: 'ngoi', x, y, a, to: null}); D[w] = sib; } };
-    const up = w => { const q = P[w]; if (q === me) { t.gone(D[w]); me.away = false; } else sib.act = 'dung'; delete D[w]; };
-    const K = t.folk('knight', 246, 420, {sheet: 'h', kind: 'knight', scale: S, a: Math.PI, straight: true, speed: 120}), L = t.folk('hunter', C.JOBS.hunter.x - 40, C.JOBS.hunter.y - 6, {sheet: 'h', kind: 'hunter', scale: S, a: Math.PI / 2, straight: true, speed: 170}), B = t.folk('chu', 176, 298, {sheet: 'n', kind: 'chu', straight: true, speed: 110}), M = t.folk('man', C.FOLK.man[0], C.FOLK.man[1], {kind: 'man', straight: true, speed: 130});
-    const ban = v.ban = {canh: [], ot: 0, sung: 0, ghe: null}, at = (x, y, z = 1.2) => { v.look = {x, y, z}; };
-    at(150, 420, 1); yield* t.wait(0.5); yield* t.lids(0, 1.2);
-    t.also(go('ut', 118, 388)); yield* go('anh', 74, 384, 120); yield* t.wait(0.3);
-    // One of them stands his shield by the stove, and makes room.
-    K.a = -Math.PI / 2; yield* t.walk(K, 262, 366, 120); K.a = -Math.PI / 2; yield* t.wait(0.3); v.khien = [262, 350]; t.e.emit('dungkhien', K, -1); yield* t.wait(0.5); t.also((function* () { yield* t.walk(K, 312, 398, 120); K.a = Math.PI; })()); yield* t.wait(0.5);
-    yield* go('ut', 118, 398); yield* go('ut', 236, 398, 170); sit('ut', 234, 444, Math.PI); at(176, 410);
-    t.also((function* () { yield* t.wait(0.7); L.a = Math.PI; yield* t.wait(0.4); yield* t.walk(L, 330, 452, 190); yield* t.walk(L, 292, 450, 150); L.a = Math.PI; })()); yield* t.say('ke', 'Nam vừa nhắc tới Hầm Nhập Môn, Lao Thủ đã quay lại.'); yield* t.until(() => Math.hypot(L.x - 292, L.y - 450) < 8, 5); face('ut', 0); yield* t.wait(0.2);
-    yield* t.say('hunter', 'Hai đứa ra từ đó hả? Hồi nhỏ anh cũng lạc trong đó.', 'Có hai người dắt anh ra tận trạm.'); yield* t.say('ut', 'Anh còn nhớ họ không?'); yield* t.say('hunter', 'Anh quên mặt rồi. Chỉ nhớ cô đó cầm cây súng xanh giống của em.', 'Cứ tới chỗ tối là cổ đổi tay cầm súng để dắt anh.'); t.emote('im', [P.anh, sib].filter((q, k, a) => a.indexOf(q) === k), 1.6); yield* t.wait(1.3);
-    // Two bowls of soup. The chilli goes over to him.
-    B.canh = 2; yield* t.walk(B, 256, 312, 110); yield* t.walk(B, 256, 372, 110); yield* t.walk(B, 176, 400, 110); B.a = Math.PI / 2; yield* t.wait(0.2); B.canh = 0; ban.canh = [126, 186]; ban.ot = 206; t.e.emit('dattm', B, -1); yield* t.wait(0.7); face('ut', Math.PI); yield* t.wait(0.4); D.ut.tay = 'dua1'; for (let u = 0; u < 0.5; u += t.dt) { ban.ot = 206 - 98 * Math.min(1, u / 0.5); yield; } ban.ot = 108; t.e.emit('dayot', {x: 118, y: 410}, -1); yield* t.wait(0.3); D.ut.tay = ''; yield* t.wait(0.5);
-    // The book comes to them.
-    yield* t.walk(M, 452, 246, 150); yield* t.walk(M, 446, 330, 150); yield* t.walk(M, 300, 372, 150); yield* t.walk(M, 214, 392, 130); M.a = Math.PI; yield* t.wait(0.2); face('ut', Math.PI);
-    yield* t.say('man', 'Hai đứa tên gì để cô ghi vô sổ? Tới bữa mở cổng cô gọi.'); yield* t.say('anh', 'Dạ, con tên Nam.'); yield* t.say('ut', 'Cô ghi Út giùm con.'); M.act = 'lam'; t.e.emit('giay', M, -1); yield* t.wait(1.3); M.act = 'dung';
-    // Both guns on the table, for their numbers.
-    v.look = null; t.let(me); t.goal('Đặt súng lên bàn cho Cô Mận ghi số'); if (hai) yield* t.use({id: 'sung', x: 78, y: 404, r: 78, name: 'Bàn bếp', act: 'Đặt súng'}); else yield* t.wait(0.8); t.goal(''); at(150, 420, 1.4); if (hai && Math.hypot(me.x - 82, me.y - 404) > 10) yield* t.run(me, 82, 404, 150); face('anh', 0); t.pin(me, 900); if (hai) t.grip(me, 'cao', {kind: '', x: 130}); v.bare = true; ban.sung = 1; t.e.emit('datxuong', P.anh, 0); yield* t.wait(0.7); D.ut.tay = 'dua1'; ban.sung = 2; t.e.emit('datxuong', P.ut, 0); yield* t.wait(0.4); D.ut.tay = ''; if (hai) { t.let(me); t.pin(me, 900); } M.act = 'lam'; t.e.emit('kyten', M, -1); yield* t.wait(1.4); M.act = 'dung';
-    // She sees what is carved in the red grip.
-    B.a = Math.PI; t.emote('giat', B, 1.2); at(128, 412, 1.9); yield* t.wait(1.3); at(156, 414, 1.35);
-    yield* t.say('bahai', 'Trái bong bóng này, hồi đó ổng ngồi khắc ngay bàn bếp của bà nè.', 'Mạt gỗ rớt vô nồi canh, bà bắt ổng vớt từng miếng.'); yield* t.say('anh', 'Bữa cuối hai người đó ghé đây là hồi nào vậy bà?'); yield* t.say('bahai', 'Ngay cái bữa đèn tắt đó con. Đang ăn thì nghe có người kêu dưới hầm.', 'Hai người buông đũa, dặn bà cứ để đó, lát lên ăn tiếp.'); t.emote('im', [P.anh, sib].filter((q, k, a) => a.indexOf(q) === k), 1.6); yield* t.wait(1.2);
-    t.e.emit('dayot', B, -1); for (let u = 0; u < 0.7; u += t.dt) { const k = Math.min(1, u / 0.7); ban.canh = [126 + 56 * k, 186 + 20 * k]; yield; } yield* t.wait(0.4); D.ut.tay = 'dua'; t.e.emit('camdua', P.ut, 0); yield* t.wait(1);
-    yield* t.say('anh', 'Cô Mận, chú Tư còn ngoài đó không cô?'); yield* t.say('man', 'Còn, xe đậu ngoài hiên kìa. Hai đứa cứ ăn đi.'); ban.sung = 0; v.bare = false; if (me.mag) me.ammo = me.mag; t.e.emit('nhatdo', P.anh, 0, 'sung'); yield* t.wait(0.7);
-    // He pulls up the stool beside her.
-    if (hai) { v.look = null; t.let(me); t.goal('Ngồi xuống ăn với Út'); yield* t.use({id: 'ghe', x: 82, y: 456, r: 74, name: 'Ghế gỗ', act: 'Kéo ghế lại gần Út'}); t.goal(''); at(170, 430, 1.35); }
-    yield* go('anh', 62, 470, 170); ban.ghe = [82, 470]; t.e.emit('keoghe', P.anh, 0); face('anh', 0); { const x1 = 146; for (let u = 0; u < 1.1; u += t.dt) { const k = Math.min(1, u / 1.1), x = 82 + (x1 - 82) * k; ban.ghe = [x, 470]; P.anh.x = x - 20; P.anh.y = 471; if (P.anh === me) t.pin(me, 900); else sib.act = 'di'; yield; } sit('anh', x1, 468, 0); } v.bare = true; yield* t.wait(0.4); D.anh.tay = 'dua'; t.e.emit('camdua', P.anh, 0); yield* t.wait(2.2);
-    // One knock. He does not wait for the second.
-    t.e.emit('gomot', {x: GX, y: GY}, -1, 'cua'); D.anh.tay = 'dua1'; t.e.emit('datdua', P.anh, 0); face('anh', Math.PI); yield* t.wait(0.35); D.anh.tay = ''; yield* t.say('anh', 'Ra liền!');
-    up('anh'); v.bare = false; if (P.anh === me) { me.x = 146; me.y = 486; me.a = me.aimAngle = Math.PI; } v.look = null; ban.canh = [206]; t.let(me); v.nhat = 1;
-    // Everybody goes back to what they were at.
-    t.also(t.walk(L, C.JOBS.hunter.x, C.JOBS.hunter.y, 200)); t.also((function* () { yield* t.walk(M, 300, 372, 150); yield* t.walk(M, 452, 330, 170); yield* t.walk(M, 452, 246, 170); yield* t.walk(M, ...C.FOLK.man, 150); })()); t.also((function* () { yield* t.walk(B, 256, 372, 130); yield* t.walk(B, ...C.FOLK.chu, 150); })()); t.also((function* () { yield* t.walk(K, 268, 366, 130); v.khien = null; t.e.emit('dungkhien', K, -1); yield* t.walk(K, 420, 372, 180); yield* t.walk(K, C.JOBS.knight.x - 40, 330, 200); yield* t.walk(K, C.JOBS.knight.x, C.JOBS.knight.y, 160); })());
-    yield* t.wait(3); if (P.ut !== me) { D.ut.tay = ''; ban.canh = []; up('ut'); const home = C.JOBS[kid]; yield* t.walk(sib, 290, 420, 170); yield* t.walk(sib, 440, 500, 190); yield* t.walk(sib, 506, 520, 190); yield* t.walk(sib, home.x, home.y - 12, 190); } else { up('ut'); yield* t.wait(2); }
-    yield* t.until(() => ![K, L, B, M].some(f => f.to), 8);
-  };
+  S.don = function* (t) { begin(t); yield* t.lids(0, 0.6); };
 })();

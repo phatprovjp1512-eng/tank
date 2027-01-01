@@ -3,7 +3,7 @@
 //   node tests/flight.cjs
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'school']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'childhood', 'duo', 'school', 'gates']) require(R + f + '.js');
 let seed = 1; Math.random = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const HE = ['red', 'hunter', 'engineer', 'knight', 'blade', 'green', 'puppeteer', 'chakram'], gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -30,7 +30,7 @@ function play(part, bag, each = () => {}, {most = 900, lean, size = 4, past} = {
 const ok = name => console.log('ok   ' + name);
 
 { // Every picture, person, thing and clue the scripts name exists.
-  const src = ['flight', 'hotel', 'landing'].map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n'), tales = src + ['tales', 'bus', 'ward', 'wharf', 'school'].map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n'), art = fs.readFileSync(R + 'flight-art.js', 'utf8'), all = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/sprites/manifest.json'), 'utf8')).characters;
+  const src = ['flight', 'hotel', 'landing'].map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n'), tales = src + ['tales', 'bus', 'ward', 'wharf', 'childhood', 'duo', 'school', 'gates'].map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n'), art = fs.readFileSync(R + 'flight-art.js', 'utf8'), all = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/sprites/manifest.json'), 'utf8')).characters;
   const drawn = [...all.truyen.anh.rowOrder, ...all.truyen.giat.rowOrder], ui = fs.readFileSync(R + 'tale-ui.js', 'utf8'), shown = new Set([...[...tales.matchAll(/\bt\.look\('(\w+)', '(\w+)'/g)].map(m => m[1]).filter(k => !k.startsWith('doc_')), ...[...src.matchAll(/\['(den\w+)', '/g)].map(m => m[1]), ...Object.values(Explore.DOCS).map(q => q.pic).filter(Boolean), ...[...tales.matchAll(/\['\w+', '[^']+', '(\w+)'\]/g)].map(m => m[1]).filter(k => drawn.includes(k)), ...[...tales.matchAll(/v\.scare = '(\w+)'/g)].map(m => m[1] === 'lo' ? 'hanhlang' : m[1]), ...[...ui.match(/const TURNS = \{(.*?)\}/)[1].matchAll(/'(\w+)'/g)].map(m => m[1])]);
   // What jumps: every row of frames is played somewhere, its pictures exist, it is dark and silent before the blow, and no blow lasts.
   const asked = [...tales.matchAll(/t\.scare\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(q => q[1]));

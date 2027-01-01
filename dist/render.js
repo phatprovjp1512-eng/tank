@@ -47,6 +47,8 @@ const MAP_THEMES = {
   khachsan: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // explore-art.js paints its rooms
   dao6: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // landing-art.js
   xesuong: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // bus-art.js: the opening
+  tuoitho: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // childhood-art.js: how it began
+  quandem: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // gates-art.js: the inn, the row of gates, the last landing
   nhatro: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},   // school-art.js: the opening
   nhapmon: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
   yvien: {ground: 'f', border: 'castle', bush: 'hedge', road: 'cobble', bare: true, walls: () => 'castle'},
@@ -88,6 +90,7 @@ const HEART_PX=['.##.##.','#######','#######','.#####.','..###..','...#...'];
 // Rim colour of your own shots per hero: the hero's rim colour mixed halfway to white.
 const MY_SHOT_RIM={red:'#ffe1c1',green:'#cac5e7',hunter:'#c5f0de',engineer:'#ffd4af',blade:'#cde9ff',puppeteer:'#ffe6b8',knight:'#fff0c4',chakram:'#c8f5e6'};
 
+const GUN_TONE={do:['#ff8272','#c2362f'],xanh:['#8fe86f','#3c8f3a']};   // duo.js: the red gun and the green one
 class Arena {
   constructor(canvas,sound){
     this.ctx=canvas.getContext('2d');
@@ -1557,9 +1560,26 @@ class Arena {
     }
     c.restore();
   }
+  // The two wooden guns of the opening (duo.js): a line to the first wall, and off steel, but only there, the way the shot goes on, as far as
+  // this gun shows it. On the floor: where a dash would come down (hollow while it cools; short when a wall is in the way).
+  gunLine(p){
+    const c=this.ctx,col=GUN_TONE[p.gun.mau]||GUN_TONE.do,steel=this.s.tale?.thep||[],q=Duo.path(this.s,p,steel),dots=(a,b,gap,z,al)=>{
+      const n=Math.hypot(b.x-a.x,b.y-a.y),dx=(b.x-a.x)/(n||1),dy=(b.y-a.y)/(n||1);c.globalAlpha=al;for(let d=0;d<n;d+=gap){const x=Math.round(a.x+dx*d),y=Math.round(a.y+dy*d);c.fillStyle='#14101d';c.fillRect(x-1,y,z+1,z+1);c.fillStyle=col[0];c.fillRect(x-1,y-1,z,z);}};
+    c.save();
+    const near={x:q.a.x+(q.b.x-q.a.x)*Math.min(1,150/(Math.hypot(q.b.x-q.a.x,q.b.y-q.a.y)||1)),y:q.a.y+(q.b.y-q.a.y)*Math.min(1,150/(Math.hypot(q.b.x-q.a.x,q.b.y-q.a.y)||1))};
+    dots(q.a,q.c?q.b:near,7,2,q.c?.8:.6);
+    if(q.c){dots(q.b,q.c,15,3,.95);c.globalAlpha=1;c.fillStyle='#14101d';c.fillRect(q.b.x-4,q.b.y-4,8,8);c.fillStyle='#fff';c.fillRect(q.b.x-2,q.b.y-2,4,4);}
+    if(p.roll&&!(p.skillTime>0)&&Number.isFinite(this.heading)&&!window.Explore?.unskilled(this.s?.tale)){
+      const a=this.heading,L=Duo.land(this.s,p,a),cold=p.skillCd>0,ca=Math.cos(a),sa=Math.sin(a),pt=(u,v)=>c.lineTo(Math.round(L.x+u*ca-v*sa),Math.round(L.y+14+u*sa+v*ca));
+      c.globalAlpha=cold?.45:.8;for(const [w,f] of [[4,'#14101d'],[2,cold?'#aab0c4':'#8fe4ff']]){c.beginPath();pt(-9,-9);pt(3,0);pt(-9,9);c.lineWidth=w;c.strokeStyle=f;c.stroke();}
+      if(!cold){c.fillStyle='#8fe4ff';c.globalAlpha=.35;c.beginPath();c.ellipse(L.x,L.y+14,15,7,0,0,Math.PI*2);c.fill();}
+    }
+    c.restore();
+  }
   guide(p,walls){
     if(window.Explore?.bare(this.s?.tale))return;   // nothing in the hands: nothing to aim
     const c=this.ctx;
+    if(p.gun&&window.Duo){this.gunLine(p);return;}
     c.save();
     if(p.power==='laser'){
       const points=Engine.preview(p,walls);
@@ -1742,7 +1762,9 @@ class Arena {
     if(tr.redHit>0)tr.redHit=Math.max(0,tr.redHit-dt);
     const grip=this.gripOf?.(i,t);   // the story has this one hold on to somebody (trek-art.js)
     const isMoving=(dt>1e-5&&(moved/dt)>14)||moved>0.08;
+    const wear=this.s?.tale?.wear?.[p.tankId];   // the story shows this one at another age (childhood.js)
     const drawHero=(progOverride,showShadow=true,ox=0,oy=0)=>{
+      if(wear&&window.TrekArt){c.save();c.translate(ox,16+oy-(wear.up||0));c.globalAlpha*=wear.fade??1;TrekArt.person(c,{sheet:'f',...wear,act:wear.act||(isMoving?'di':'dung'),a:wear.a??(wear.nham?p.a:body),speed:130},t);c.restore();return}
       if(isSheet){
         // Exact 1x integer scale on 960x576 canvas with foot anchor pinned to (0, 16) + run-and-gun + curled-up roll + craft!
         const heroOpts={
@@ -1763,7 +1785,7 @@ class Arena {
           ringsHeld:p.tankId==='chakram'?(p.ammo??2):2, ringThrow:p.tankId==='chakram'&&p.swing>0?1-p.swing/.24:0,
           lastRing:p.lastRings===1, casting:p.tankId==='chakram'&&p.fan>0,
           castProgress:p.tankId==='chakram'&&p.fan>0?Math.max(0,Math.min(0.999,1-p.fan/.28)):0,
-          bare:!!window.Explore?.bare(this.s?.tale), reach:grip?.pose||'', reachLeft:!!grip?.l,
+          bare:!!window.Explore?.bare(this.s?.tale)||this.s?.tale?.tay===p.tankId, reach:grip?.pose||'', reachLeft:!!grip?.l,
           scale:1, footX:ox+(grip?.x||0), footY:16-lift+oy+(grip?.y||0)
         };
         window.HeroArt.drawHeroSprite(c, skinKey, heroOpts);
@@ -2834,6 +2856,8 @@ class Arena {
     c.fillRect(4,-2,3,4);
     c.fillRect(7,-1,1,2);
 
+    const wood=GUN_TONE[this.s?.players?.[b.owner]?.gun?.mau];
+    if(wood){c.fillStyle=wood[1];c.fillRect(-4,0,8,2);c.fillStyle=wood[0];c.fillRect(-4,-2,8,2);c.fillStyle='#fffaf0';c.fillRect(4,-1,3,2);c.fillRect(-3,-2,3,1);c.restore();return;}   // a wooden gun of the opening: its own colour
     // Metallic brass casing (rear) + copper-jacketed conical nose (front)
     c.fillStyle='#8c5d23'; // dark brass underside
     c.fillRect(-4,0,7,2);

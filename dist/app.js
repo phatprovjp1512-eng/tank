@@ -414,6 +414,29 @@ function sound(type){
     case 'gomot_yeu':tone(112,54,.16,.07,0,'sine');hiss(320,110,.1,.03);break;
     case 'gomot_vach':tone(170,74,.13,.15,0,'sine');tone(520,300,.04,.05,0,'triangle');hiss(1400,500,.06,.06);tone(150,76,.34,.03,.12,'sine');break;   // stone, and a room behind it
     case 'gomot_cua':tone(210,104,.1,.17,0,'triangle');tone(420,230,.05,.07,0,'square');hiss(1100,420,.07,.07);break;                              // wood
+    // The years at home (childhood.js)
+    case 'hoicho':hiss(500,700,2.6,.03,0,.5);[523,659,784,659,587,698,880,698].forEach((f,i)=>tone(f,f*.995,.2,.02,i*.24,'triangle'));[.3,1.1,1.9].forEach(d=>tone(900,300,.05,.02,d,'square'));break;
+    case 'cokho':tone(1400,500,.03,.05,0,'square');hiss(3000,1600,.04,.05);tone(300,180,.04,.03,.03,'square');break;                 // a trigger, and nothing in the gun
+    case 'trung0':tone(1180,1240,.1,.03,0,'triangle');break;
+    case 'nhatdo':tone(520,760,.08,.04,0,'triangle');hiss(1500,2600,.09,.03);break;
+    case 'cotday':[0,.12,.22].forEach(d=>hiss(2600,1500,.07,.035,d,1));tone(300,420,.12,.02,.2,'sine');break;
+    case 'giay':hiss(4200,2600,.12,.045,0,1);hiss(3200,4600,.1,.035,.13,1);break;
+    case 'chop':tone(2100,900,.03,.05,0,'square');hiss(6000,900,.34,.12,.02);tone(3200,2400,.5,.012,.05,'sine');tone(1200,500,.04,.04,.42,'square');break;
+    case 'thencua':hiss(420,760,.42,.09);tone(118,150,.42,.045,0,'sawtooth');tone(180,80,.09,.1,.44,'square');break;                     // a wooden bolt drawn back
+    case 'cuakeo':[0,.1,.21,.35,.5].forEach((d,i)=>tone(210+i*32,260+i*36,.11,.03,d,'sawtooth'));hiss(500,340,.6,.04);break;
+    case 'cuoi':[0,.11,.22,.35,.47].forEach((d,i)=>tone(760+(i%2)*170+i*18,980+(i%2)*120,.09,.035,d,'triangle'));break;
+    case 'phanh':tone(1500,900,.2,.045,0,'sawtooth');hiss(2600,1100,.24,.06);tone(130,70,.08,.07,.2,'square');break;                      // a wheel that stops dead
+    case 'sencot':[0,.06,.12,.18,.24].forEach(d=>tone(1900,1500,.018,.02,d,'square'));hiss(2400,1800,.26,.025);break;
+    case 'thedong':tone(1660,1640,.3,.035,0,'triangle');tone(2490,2470,.22,.018,.02,'sine');break;
+    case 'tanhmua':hiss(2000,900,2,.03,0,.5);[.3,.9,1.6].forEach((d,i)=>tone(1100-i*120,640,.05,.02,d,'sine'));break;
+    case 'ech':[0,.34,.52,1,1.3,1.5].forEach((d,i)=>{tone(i%2?320:240,i%2?270:200,.13,.035,d,'square');tone(i%2?330:250,i%2?250:190,.12,.02,d+.05,'sawtooth')});break;
+    case 'rua':hiss(1300,2600,.2,.05,0,.8);[.05,.13,.22].forEach((d,i)=>tone(700+i*170,1100+i*140,.05,.02,d,'sine'));break;
+    case 'cotden':tone(900,1500,.03,.03,0,'square');hiss(3000,2200,.18,.03,0,1);tone(120,120,.5,.012,.2,'sawtooth');break;
+    case 'chuongxe':[0,.12].forEach(d=>{tone(2093,2080,.4,.04,d,'triangle');tone(3136,3120,.3,.02,d,'sine')});break;
+    case 'coixe':[0,.42].forEach(d=>{tone(311,308,.3,.07,d,'sawtooth');tone(392,388,.3,.05,d,'square')});break;
+    case 'maygoi':[0,1].forEach(d=>tone(425,425,.42,.022,d,'sine'));break;
+    case 'mayrung':[0,.14,.28,.42].forEach(d=>tone(118,112,.1,.06,d,'square'));[0,.16,.32].forEach(d=>tone(988,988,.09,.018,d,'triangle'));break;
+    case 'daythun':tone(420,900,.05,.05,0,'triangle');tone(900,300,.05,.04,.05,'triangle');hiss(2400,1200,.1,.04,.12);break;
     case 'kyten':[0,.13,.24,.4,.52,.7,.86].forEach((d,i)=>hiss(3400-i*180,2300+(i%2)*900,.09,.03,d,1));tone(900,700,.03,.02,1.05,'square');break;
     case 'dayot':hiss(2400,1300,.32,.045,0,1);hiss(3600,2800,.08,.03,.34);break;
     case 'camdua':[0,.07].forEach(d=>{tone(1250,1050,.04,.035,d,'triangle');hiss(3000,1800,.03,.02,d)});break;
@@ -447,6 +470,10 @@ function sound(type){
     case 'thapden':hiss(260,1900,.5,.14);tone(98,147,.9,.05,0,'triangle');[392,523,659].forEach((v,i)=>tone(v,v*1.004,1.3,.024,.14+i*.13,'sine'));break;
     case 'suongtan':hiss(1800,300,1.1,.07,0,.5);tone(330,440,.7,.016,.1,'sine');break;
     case 'tinhlai':hiss(500,1500,.5,.07,0,1.6);tone(262,330,.7,.02,.2,'sine');break;
+    case 'cham':tone(260,190,.05,.04,0,'triangle');hiss(900,500,.06,.04);break;
+    case 'ngankeo':hiss(700,1500,.16,.09);tone(190,130,.08,.09,.15,'square');hiss(600,260,.1,.07,.15);break;
+    case 'luotgio':hiss(500,3400,.16,.14);hiss(2600,700,.2,.07,.12);tone(220,520,.14,.03,0,'triangle');break;
+    case 'gachvo':tone(210,90,.09,.1,0,'square');hiss(1900,500,.16,.13);[.07,.13,.21].forEach((d,i)=>tone(900-i*160,700-i*150,.04,.03,d,'triangle'));break;
     case 'goxa':tone(150,70,.14,.09,0,'sine');tone(300,140,.05,.03,0,'square');tone(150,80,.3,.025,.16,'sine');break;
     case 'gamxa':tone(92,58,1.3,.07,0,'sawtooth');hiss(320,130,1.2,.07,.05,.7);tone(88,52,1.4,.025,.4,'sawtooth');break;
     case 'nhacvk':hiss(700,1700,.12,.05);tone(420,620,.08,.03,0,'triangle');break;
@@ -465,6 +492,17 @@ function sound(type){
     case 'lamduoc':tone(988,988,.06,.035,0,'triangle');tone(1319,1319,.14,.035,.06,'triangle');break;
     case 'noibong':tone(900,120,.07,.12,0,'square');hiss(3600,900,.1,.15);break;
     case 'keoday':[0,.1,.2,.3].forEach((d,i)=>{tone(260+i*40,220+i*40,.06,.05,d,'square');hiss(1500,700,.06,.05,d)});tone(110,70,.4,.07,.36,'square');break;
+    case 'chop':hiss(5200,900,.34,.06);tone(880,1320,.5,.022,.04,'sine');break;
+    case 'quacua':[392,494,587,784].forEach((f,i)=>{tone(f,f*.998,1.5,.055,i*.16,'triangle');tone(f*2,f*2,.8,.018,i*.16+.03,'sine')});hiss(900,200,1.1,.035,.2);break;
+    case 'phanhtay':[0,.05,.1,.15].forEach(d=>tone(420,300,.03,.05,d,'square'));hiss(900,300,.12,.07,.18);break;
+    case 'cuaxe':hiss(700,160,.12,.14);tone(150,60,.16,.12,0,'square');hiss(1600,600,.05,.06,.14);break;
+    case 'tho':hiss(620,300,.55,.03);hiss(300,520,.5,.022,.7);break;
+    case 'vachtruot':[0,.2,.42,.66,.9].forEach((d,i)=>{hiss(520-i*30,240,.18,.08,d);tone(90,70,.16,.05,d,'sawtooth')});tone(120,50,.2,.14,1.24,'square');break;
+    case 'ngungten':[0,.16,.34,.56,.84].forEach((d,i)=>tone(240-i*26,190-i*26,.07,.06-i*.008,d,'square'));hiss(900,120,.9,.07,.2);break;
+    case 'goianhtrai':case 'goianhphai':{const k=name==='goianhtrai'?1:1.03;[[0,520,600,.16],[.24,610,430,.42]].forEach(([d,a,b,s])=>{tone(a*k,b*k,s,.05,d,'triangle');tone(a*2*k,b*2*k,s*.8,.012,d,'sine');tone(a*k,b*k,s,.018,d+.3,'sine')});break}
+    case 'xemay':for(let i=0;i<16;i++){tone(74+i%2*9,58,.1,.05,i*.13,'sawtooth');hiss(260,120,.09,.035,i*.13+.03)}break;
+    case 'rengxa':[0,.4].forEach((d,i)=>{tone(1047,1040,.9,.02/(i+1),d,'triangle');tone(2093,2080,.6,.008,d,'sine')});break;
+    case 'chotbat':tone(1500,700,.05,.06,0,'square');hiss(3000,1200,.05,.06,.03);break;
     case 'habia':[0,.12,.25,.38].forEach((d,i)=>{tone(340-i*30,280-i*30,.05,.04,d,'triangle');hiss(1900,900,.07,.05,d)});break;
     case 'reng':[0,.32,.64].forEach((d,i)=>{const v=.08/(i+1);tone(1047,1040,.9,v,d,'triangle');tone(2093,2080,.7,v*.5,d,'sine');tone(3136,3120,.4,v*.3,d,'sine')});break;
     case 'trungten':tone(300,130,.1,.08,0,'square');hiss(1500,500,.09,.09);break;
@@ -1989,17 +2027,20 @@ window.addEventListener('keydown',e=>{
     }
   }else if(e.code==='KeyM'){
     if(!e.repeat){e.preventDefault();toggleMap()}
+  }else if(e.code==='KeyX'&&state?.tale?.skip&&teller()){
+    e.preventDefault();unlock();teller().over=true;   // held: past what one has seen before (childhood.js)
   }else if(e.code==='KeyJ'&&state?.tale){
     if(!e.repeat){e.preventDefault();openBook()}
   }else if(telling()&&taleKey(e)){
     e.preventDefault();
   }else if(teller()&&(e.code==='KeyE'||e.code==='KeyF')){
-    e.preventDefault();if(!e.repeat){unlock();if(!teller().use2())sound('click')}
+    e.preventDefault();if(!e.repeat){unlock();teller().held1=true;if(!teller().use2())sound('click')}
   }else if(mapOpts.mode==='camp'&&(e.code==='KeyE'||e.code==='KeyF')){
     e.preventDefault();if(!e.repeat){unlock();useSpot()}
   }else if(controls.includes(e.code)){
     e.preventDefault();
-    if(e.code==='KeyQ'&&!e.repeat&&!skillHold&&(state?.players[me]?.air||!Explore.unskilled(state?.tale)))skillHold={key:true};
+    if(e.code==='KeyQ'&&!e.repeat&&state?.players[me]?.roll){if(playing&&!paused&&!modal.open&&!Explore.unskilled(state?.tale))skillTap=true}   // Lướt (duo.js) goes at once, the way one walks
+    else if(e.code==='KeyQ'&&!e.repeat&&!skillHold&&(state?.players[me]?.air||!Explore.unskilled(state?.tale)))skillHold={key:true};
     if(e.code==='KeyR'&&!e.repeat)reloadTap=true;
     if(mode==='shared'&&(e.code==='Comma'||e.code==='Period'))manualRed=true;
     keys.add(e.code);if(!e.repeat)unlock();
@@ -2007,6 +2048,8 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{
   keys.delete(e.code);
+  if((e.code==='KeyE'||e.code==='KeyF')&&teller())teller().held1=false;   // what is only done while the key is down (tale.js: giu)
+  if(e.code==='KeyX'&&teller())teller().over=false;
   if(e.code==='KeyQ'&&skillHold?.key){
     if(playing&&!paused&&!modal.open){skillTap=true;skillCastKey=true}
     skillHold=null;
@@ -2143,6 +2186,7 @@ function taleKey(e){
 }
 const answer=k=>{unlock();if(teller()&&TaleUI.go(teller(),k)){sound('nutthe');buzz(8)}};
 press($('tale'),()=>{unlock();if(teller())TaleUI.go(teller())});
+$('skip').onpointerdown=e=>{unlock();if(teller())teller().over=true;try{$('skip').setPointerCapture(e.pointerId)}catch{}};$('skip').onpointerup=$('skip').onpointercancel=$('skip').onlostpointercapture=()=>{if(teller())teller().over=false};
 const singleUse=()=>['laser','seeker'].includes(state?.players[me]?.power);
 fire.onpointerdown=e=>{
   if(fireId!==undefined||!playing||paused||modal.open)return;
@@ -2152,7 +2196,7 @@ fire.onpointerdown=e=>{
   // Beside something you can use, the button is a hand: it acts when you let go.
   if(taleHeld()){TaleUI.go(teller());useHeld=true;return}
   useHeld=mapOpts.mode==='camp'?!!innSpot:!!taleSpot();
-  if(useHeld)return;
+  if(useHeld){if(taleSpot()?.giu&&teller()){teller().held1=true;teller().use2()}return}
   trigger=!singleUse();
   if(trigger)tap=true;
 };
@@ -2167,7 +2211,7 @@ fire.onpointermove=e=>{
 };
 fire.onpointerup=e=>{
   if(fireId!==e.pointerId)return;
-  if(useHeld){if(mapOpts.mode==='camp'){if(innSpot)useSpot()}else if(!taleHeld())teller()?.use2()}else if(!trigger)tap=true;
+  if(useHeld){if(mapOpts.mode==='camp'){if(innSpot)useSpot()}else if(teller()?.held1)teller().held1=false;else if(!taleHeld())teller()?.use2()}else if(!trigger)tap=true;
 };
 // No click after the touch: it would land on the panel this very press has just opened, and shut it.
 fire.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
@@ -2361,6 +2405,7 @@ function input(i){
         }
       }
       arena.skillAim=skillHold?{a:aimA,move,cancel:!!skillHold.cancel}:null;
+      {const vx=Number(command.right)-Number(command.left),vy=Number(command.down)-Number(command.up);arena.heading=Number.isFinite(moveA)?moveA:vx||vy?Math.atan2(vy,vx):state?.players[me]?.a;}   // where a dash would go (render.js: gunLine)
     }
     skillCastKey=false;
     command.reload=keys.has('KeyR')||reloadTap;
@@ -2996,8 +3041,9 @@ function slots(s,player){
     skillBtn.classList.toggle('active',busy||shadowReady);
     skillBtn.classList.toggle('cooldown',cooling);
     HudArt.show(skillBtn.querySelector('canvas'),skill);
-    if(skillBtn.dataset.skill!==skill){skillBtn.dataset.skill=skill;skillBtn.title=SKILL_TITLES[skill];put('skill-name',SKILL_NAMES[skill])}
-    put('skill-label',busy?(orbitUp?'Toả! '+Math.ceil(player.orbit)+'s':guardUp?'Kích nổ '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'?'Lướt!':'Lăn!'):
+    if(skillBtn.dataset.skill!==skill){skillBtn.dataset.skill=skill;skillBtn.title=SKILL_TITLES[skill];}
+    put('skill-name',player.roll?'Lướt':SKILL_NAMES[skill]);
+    put('skill-label',busy?(orbitUp?'Toả! '+Math.ceil(player.orbit)+'s':guardUp?'Kích nổ '+Math.ceil(player.guard)+'s':puppetUp?pupLabel():droneOut?'Nổ! '+Math.ceil(droneRem)+'s':leap?(player.air==='down'?'Giáng!':'Đâm!'):skill==='dash'||player.roll?'Lướt!':'Lăn!'):
       shadowReady?(player.dashLeft>0?'Lướt 2!':'Về!'):cooling?'Hồi '+Math.ceil(cd)+'s':'Sẵn sàng');
     put('skill-cd',cooling?(cd<3?cd.toFixed(1):String(Math.ceil(cd))):'');
     turnTo(skillBtn.querySelector('.sweep'),cooling?share('cd',cd):share('cd',0));
@@ -3010,7 +3056,7 @@ function slots(s,player){
     gauge.cd=cd;
   }
   // The weapon: rounds left (or the blow of the chain that comes next), reloading, charging.
-  const gun=player&&Engine.WEAPONS[player.tankId],id=player?.tankId;
+  const gun=player&&Engine.gunOf(player),id=player?.tankId;
   const bare=!!Explore.bare(s.tale);   // nothing in the hands yet: no rounds to count, and the button only takes and talks
   ammoHud.hidden=!player||!HudArt.ATTACK[id]||bare||(mode==='shared'&&!gun);
   if(!ammoHud.hidden){
@@ -3023,7 +3069,7 @@ function slots(s,player){
     ammoHud.classList.toggle('fixed',!gun||rings);
     ammoHud.querySelector('kbd').hidden=!gun||rings;
     HudArt.show(ammoHud.querySelector('canvas'),padOn?'reload':HudArt.ATTACK[id]);
-    put('gun-name',puppetOn?'Con rối':GUN_NAMES[id]);
+    put('gun-name',puppetOn?'Con rối':player.gun?Duo.GUN[player.gun.mau].name:GUN_NAMES[id]);
     ammoHud.title=!gun?GUN_NAMES[id]:rings?'Vòng đao trong tay (ném xong tự bay về, không cần nạp)':reloading?(javelin?'Đang vót & buộc lao mới':orb?'Đang thay lõi năng lượng':isPuppet?'Đang rút & quấn chỉ dao mới':'Đang thay băng đạn'):(javelin?'Lao trong tay':orb?'Cầu năng lượng':isPuppet?'Dao ném (ném 1 lần sẽ hồi chiêu)':'Đạn trong băng')+' · bấm R hoặc chạm để '+(javelin?'chế sớm':orb?'nạp pin sớm':'nạp sớm');
     put('ammo-label',!gun?(rest?player.rest.toFixed(1)+'s':'Nhát '+((player.combo||0)+1)):reloading?player.reload.toFixed(1)+'s':
       charging&&!padOn?(fill>=1-1e-6?'Đầy!':Math.floor(fill*100)+'%'):player.power==='rapid'?'∞':ammo+'/'+gun.mag);
@@ -3124,7 +3170,7 @@ function hud(s){
 
   const player=s.players[me];
   slots(s,player);
-  const gun=player&&Engine.WEAPONS[player.tankId];
+  const gun=player&&Engine.gunOf(player);
 
   const outOfZone=s.zone&&player?.alive&&Math.hypot(player.x-s.zone.x,player.y-s.zone.y)>s.zone.r;
   const hasMap=mode!=='shared'||mapOpts.cols>15||mapOpts.rows>9;
@@ -3135,9 +3181,9 @@ function hud(s){
   const knight=Engine.SKILLS?.[player?.tankId]==='guard';
   const chakram=Engine.SKILLS?.[player?.tankId]==='orbit';
   const bare=!!Explore.bare(s.tale),raw=Explore.unskilled(s.tale);   // no weapon in the hand: nothing to aim, nothing to load, and no Q; raw: the hands do not know its skill yet, so no Q either (school.js: before the first roll)
-  const keysHint=bare?'WASD để đi · E để xem, hỏi, mở':raw?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp':chakram?'WASD để đi · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD để đi · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD để đi · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD để đi · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD để đi · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
+  const keysHint=bare?'WASD để đi · E để xem, hỏi, mở':player?.gun&&player.roll?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp · Giữ hướng + Q để Lướt':raw?'WASD để đi · Chuột ngắm, giữ để bắn · R nạp':chakram?'WASD để đi · Nhấp ném vòng đao (bay thẳng rồi tự quay về, mỗi lần ném cứa mỗi địch một lần) · Giữ Q ngắm: 3 vòng xoay quanh chặn đạn, Q nữa toả hình quạt':knight?'WASD để đi · Giữ chuột đứng yên chém 3 phát kiếm khí (phát 3: Excalibur!) rồi hồi chiêu · Q dựng đại khiên 4s hấp thụ đạn to dần, Q nữa kích nổ sóng xung kích':puppeteer?'WASD để đi · Nhấp chém dao ngắn · Giữ tụ ném 1 dao (rồi nạp lại) · Q gọi rối 20s (Q 1-2 bay chém, Q 3 nhảy khoan đất, hồi 6s rồi Q lại)':blade?'WASD để đi · Giữ chuột chém liên hoàn (nhát 3 xoay tròn, chém sau lưng mạnh hơn) · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':hunter?'WASD để đi · Nhấp chém · Giữ chuột gồng lao, thả ném · R chế lao · Q bay lên, Q nữa đâm xuống':
     engineer?'WASD để đi · Chuột ngắm bắn cầu · R nạp pin · Q lái drone (click bắn, Q nữa nổ)':'WASD để đi · Chuột ngắm · R nạp · Giữ Q ngắm, thả để lăn né';
-  const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở':raw?'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
+  const thumb='Kéo bên trái để đi · '+(bare?'nút lớn để xem, hỏi, mở':player?.gun&&player.roll?'giữ nút lớn bắn, tự ngắm · kéo cần rồi chạm Q để Lướt':raw?'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay':chakram?'nút lớn ném vòng đao, tự ngắm · Q vòng hộ thân, Q nữa toả quạt':knight?'giữ nút lớn chém 3 phát (phát 3 Excalibur) · Q dựng khiên hút đạn, Q nữa kích nổ':puppeteer?'chạm nút lớn chém dao, giữ rồi thả để ném · Q gọi rối':blade?'giữ nút lớn chém liên hoàn · Q lướt 2 nhịp, Q lần 3 về chỗ cũ':
     hunter?'chạm nút lớn chém, giữ gồng rồi thả để ném · Q bay lên, Q nữa đâm xuống':engineer?'giữ nút lớn bắn · Q lái drone, Q nữa cho nổ':'giữ nút lớn bắn, tự ngắm · kéo nút lớn để ngắm tay · Q lăn né');
   // The school names only the keys one has learnt there so far (school.js).
   let hint=Opening.keys?.(s.tale,touch.matches)??(touch.matches?thumb:keysHint+(hasMap?' · M bản đồ':''));

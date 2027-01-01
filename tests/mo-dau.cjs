@@ -3,7 +3,7 @@
 //   node tests/mo-dau.cjs [part, or 'lien': all of them on end] [seed] [v]      v: every line that is said
 'use strict';
 const assert = require('node:assert/strict'), path = require('path'), R = path.join(__dirname, '../dist/');
-for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'school']) require(R + f + '.js');
+for (const f of ['engine', 'bosses', 'prep', 'journey', 'dungeon', 'land', 'quests', 'hunt', 'places', 'squads', 'trek', 'tale', 'saga', 'tales', 'tales-light', 'hunts', 'flight', 'explore', 'hotel', 'landing', 'bus', 'ward', 'wharf', 'childhood', 'duo', 'school', 'gates']) require(R + f + '.js');
 const [only = '', seed0 = '1', loud] = process.argv.slice(2); let z = +seed0 * 7919; Math.random = () => { z += 0x6D2B79F5; let r = Math.imul(z ^ z >>> 15, 1 | z); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const T = 64, HOUSE = {1: 'xesuong', 2: 'yvien', 3: 'ben'}, ok = t => console.log('ok   ' + t), log = (...l) => loud && console.log(...l);
 const start = (part, bag = {}, crew = ['red', 'green']) => { const e = new Engine(crew.map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: 'hero', color: k})), 1, 0, {mode: 'explore', trip: {quest: 'mo', part: part - 1, bag}, learn: false, target: 1}), t = Tale.attach(e, 'mo', part - 1, bag); t.auto = true; return {e, t, d: e.dungeon}; };
