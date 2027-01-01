@@ -114,6 +114,14 @@ Trước đây game vẽ ở 960 × 576 rồi trình duyệt kéo giãn cho vừ
 
 Đo ngày 1/1/2027 bằng Chromium không màn hình: 1280 × 720, 1366 × 768, 1600 × 900, 1920 × 1080, 2560 × 1440 và 1440 × 900 ở mật độ 2 đều ra số nguyên, 16,7–17,9 ms một khung.
 
+## 6b. Chỗ hay lỗi, soát mỗi lần đổi hình
+
+- **Tên và thanh máu** của phe mình vẽ sau bụi cỏ (`this.plates` trong `render.js`), vì nằm dưới lá thì không đọc được. Địch nấp thì vẫn bị lá che.
+- **Trời của cảnh ngoài trời** phải đi tiếp lên trên mép hình: đặt `above: '<màu trời trên cùng>'` trong `LOOKS`, nếu không máy quay lên cao sẽ gặp một dải đen.
+- **Sương, khói** phải mỏng dần trước khi chạm tường. Cắt ngang là lộ ô vuông.
+- **Ô vuông một màu trên nền** chỉ là nền vẽ tạm (`map.sketch`) trong khoảng 0,4 giây sau khi nhảy xa. Đi bộ 12 giây thì không khung nào gặp; thấy nó trong ảnh chụp nhảy cóc thì không phải lỗi.
+- **Ô đếm ngược** đứng ở 27 % chiều cao, đừng đưa về giữa: giữa màn hình là nhân vật của mình.
+
 ## 7. Còn thiếu
 
 - Nhà chỉ có tường và sàn, chưa có mái, bàn ghế.

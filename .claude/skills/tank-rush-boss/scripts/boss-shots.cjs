@@ -17,7 +17,7 @@ const html = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8'), files 
   const browser = await chromium.launch(), failed = [];
   const one = async name => {
     const page = await browser.newPage({viewport: {width: 960, height: 576}});
-    page.on('pageerror', e => failed.push(name + ': ' + (e.stack || e.message).slice(0, 400)));
+    page.on('pageerror', e => failed.push(name + ': ' + (e.stack || e.message).slice(0, 900)));
     await page.setContent('<style>body{margin:0;background:#000}canvas{display:block}</style><canvas width="960" height="576"></canvas>');
     await page.evaluate(() => { let t = 4242; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; });
     for (const f of files) await page.addScriptTag({path: path.join(root, 'dist', f)});
@@ -51,7 +51,7 @@ const html = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8'), files 
     await page.close();
   };
   const queue = [...scenes];
-  await Promise.all(Array.from({length: 4}, async () => { while (queue.length) { const n = queue.shift(); try { await one(n); } catch (e) { failed.push(n + ': ' + e.message.split('\n')[0]); } } }));
+  await Promise.all(Array.from({length: 4}, async () => { while (queue.length) { const n = queue.shift(); try { await one(n); } catch (e) { failed.push(n + ": " + e.message.slice(0, 900)); } } }));
   if (flag('sheet')) {
     const list = scenes.flatMap(n => flag('strip') ? [0, 1, 2, 3, 4, 5].map(k => n.replace(/[^a-z0-9-]/g, '_') + '-' + k) : [n.replace(/[^a-z0-9-]/g, '_')]).filter(n => fs.existsSync(path.join(out, n + '.png')));
     const page = await browser.newPage({viewport: {width: 1440, height: 200}});

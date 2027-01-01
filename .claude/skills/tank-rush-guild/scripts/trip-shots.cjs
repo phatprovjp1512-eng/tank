@@ -65,7 +65,7 @@ fs.mkdirSync(out,{recursive:true});const tag=phone?'-phone':tall?'-tall':'';
     return time;
    },[n,at,process.env.ANSWER?+process.env.ANSWER:null]).catch(e=>{bad.push(spec+' '+n+': '+e.message.split('\n').slice(0,4).join(' '));return at});
    if(typeof stop==='number')at=stop;
-   await p.waitForTimeout(n==='card'?700:n[0]==='+'?1500:n==='open'||n==='ask'?1700:n==='end'?4600:500);if(!/^[@^]/.test(n))await snap(n.replace(/[~ …?!.“”]+/g,'-').slice(0,30)+(typeof stop==='number'&&!+n?'-'+Math.round(at)+'s':''));
+   await p.waitForTimeout(n==='card'?700:n[0]==='+'?1500:n==='open'||n==='ask'?1700:n==='end'?4600:950);if(!/^[@^]/.test(n))await snap(n.replace(/[~ …?!.“”]+/g,'-').slice(0,30)+(typeof stop==='number'&&!+n?'-'+Math.round(at)+'s':''));
   }
   await ctx.close()};
  const q=[...scenes];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const n=q.shift();try{await one(n)}catch(e){bad.push(n+': '+e.message.split('\n').slice(0,3).join(' '))}}}));

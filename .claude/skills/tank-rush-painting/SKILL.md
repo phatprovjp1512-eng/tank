@@ -32,6 +32,8 @@ Phân việc: **tranh** (thứ người chơi dừng lại xem, đầy khung) �
 | `chu.py` | `write(trang, x, y, chữ, cỡ, màu, kiểu, nét)` đủ dấu tiếng Việt. Kiểu có sẵn: `PRINT` (in), `NOTE` (viết vội), `FIRM` (chắc tay), `KID` (trẻ con); `Hand(...)` tự pha kiểu khác. `fit(chữ, cỡ, bề ngang, kiểu, nét)` trả về cỡ chữ lớn nhất còn nằm trong tờ giấy: chữ nào nằm trên giấy, vé, bảng cũng phải qua nó, nếu không thì tràn ra ngoài mép. Thiếu F, W hoa |
 | `khop.py` | Mẫu tay: đọc `mau/ban-tay-phai.glb`, gập khớp, xoay, nhìn |
 | `tay.py` | Đi nét và tô bàn tay. `hand()`, `grip()` (cầm vật phẳng), `writing()` (cầm bút), `pencil()` |
+| `tay_anh.py` | Tay cho các bức do chính game vẽ (`PICS`, `Pictures` trong `dist/school-art.js`, `childhood-art.js`, `gates-art.js`): cắt sẵn ra `truyen-tay.png`, game đặt vào bằng `hand3(c, 'tên', x, y, lật)`. Thêm một bàn tay: một dòng ở đây, rồi `build.py tay`. Đừng vẽ ngón tay bằng hình chữ nhật |
+| `chu_anh.py` | Lớp chữ của vật chứng, nét gấp ba lần tranh (`truyen-chu.png`). `build.py anh` tự tách; không phải làm gì thêm |
 | `toi.py`, `toi_anh.py`, `giat_anh.py` | Bộ cọ ban đêm: đầu người 3D trước một ngọn đèn, không viền; tám bức đứng yên và các khung của cú hù. Đọc `tank-rush-horror-art` |
 | `bay_anh.py` | 25 vật chứng của Chuyến Bay 07. Chép từ đây khi bắt đầu một bức mới |
 | `noi_anh.py` | Sáu vật chứng của các việc khác (nhãn hũ mứt, biên lai, bản đồ, cán đuốc, trang sổ nợ, ba mảnh giấy tím) và `seal()`: con dấu đỏ Phủ Bá Hộ. Vật nào do phủ làm thì đóng dấu này |
@@ -108,4 +110,7 @@ Rồi chụp trong game bằng `trip-shots.cjs` (skill `tank-rush-guild`), cả 
 - Tay cầm vật bằng hai tay: vẽ tay thứ nhất với hàm vẽ vật, tay thứ hai đưa **mask** của vật; nếu không, các ngón nằm trước tờ giấy.
 - Lưới mẫu bị teo khi chia mịn, `thick=.012` bù lại.
 - Gộp cả bảng về 256 màu làm giấy tím thành xám: bảng `truyen-anh.png` giữ màu thật.
+- Chữ viết ở cỡ 264 × 168 thì hai dấu trên một chữ cái dính vào nhau, đọc không ra. Vì vậy chữ có lớp riêng, và mỗi bức có chữ phải xem ở đúng cỡ trong game, không xem bản 264.
+- Bức do game vẽ mà cần tay: bản đầu xếp ô vuông thành ngón, trông như găng đồ chơi. Lấy tay cắt sẵn, rồi vẽ vật đè lên phần ngón nằm sau vật.
+- Hai bức cùng tên ở hai tệp (`bando`) thì bức nạp sau đè bức trước, không báo lỗi. Đặt tên mới thì `grep` trước.
 - `slid()` ở mép trang phải nối tiếp hình, không thì có vệt bóng giả dọc mép.

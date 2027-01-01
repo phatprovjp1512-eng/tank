@@ -146,7 +146,7 @@ class Arena {
   px(v){const k=(this.zoom||1)*(this.fine||1);return Math.round(v*k)/k}
   // The zoom nearby at which a picture dot is a whole number of screen dots, if there is one.
   // Indoors, close up, it may come up to a fifth nearer for that; where there is fighting, what one sees of the field hardly changes.
-  even(z){const q=z*(this.fine||1),n=Math.round(q),k=n/q-1;return n&&k<=(z>=1.6?.19:.06)&&k>=(z>=1.6?-.12:-.06)?n/this.fine:z}
+  even(z){const q=z*(this.fine||1),n=Math.round(q),k=n/q-1;return n&&k<=(z>=1.6?.19:.06)&&k>=(z>=1.6?-.12:-.06)?n/(this.fine||1):z}
   tune(){
     const now=performance.now(),gap=now-(this.lastPaint||now);this.lastPaint=now;if(this.plain||this.fine<=1||gap>400)return;
     this.pacePaint=(this.pacePaint??16)*.95+gap*.05;this.latePaint=this.pacePaint>26?(this.latePaint||0)+gap:0;
@@ -2138,6 +2138,8 @@ class Arena {
     if(this.mode==='camp'&&!this.inYard(p)&&!chargeFrac&&!(p.reload>0)){c.restore();return;}   // at home: nobody needs a health bar
     if(this.s?.tale&&p.hp>=p.maxHp&&window.Explore?.bare(this.s.tale)){c.restore();return;}   // nor does anybody unhurt, in a story that goes on with empty hands
     if(this.s?.tale?.quest==='nhapmon'&&p.hp>=p.maxHp&&!(p.reload>0)&&!this.s.players.some(q=>q.team==='mob'&&q.alive&&!q.mood)){c.restore();return;}   // nor while the two of them only talk (school.js)
+    // Health, name and mark of one's own side stand over the bushes (drawPlates): a friend beside a tree keeps his name.
+    const plate=()=>{
     const maxHp=p.maxHp||1;
     const hp=p.hp??(p.alive?maxHp:0);
     const heartsY=(p.y<54?32:-35)-lift;  // health rides up with a jumping Lao Thủ
@@ -2183,9 +2185,12 @@ class Arena {
     if(countdown){
       c.font='900 12px VN, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle=ink;
       const label=focus?'BẠN':p.name;
-      c.strokeText(label,0,labelY,118);c.fillStyle=teamColor||light;c.fillText(label,0,labelY,118);
+      // A party starts shoulder to shoulder: every other name one line higher, or they are written over each other.
+      const row=this.s.players.filter(q=>q.alive&&!q.away&&Math.abs(q.y-p.y)<20&&Math.abs(q.x-p.x)<420).sort((a,b)=>a.x-b.x),at=row.indexOf(p);
+      const up=row.some(q=>q!==p&&Math.abs(q.x-p.x)<90)&&at%2?15:0;
+      c.strokeText(label,0,labelY-up,118);c.fillStyle=teamColor||light;c.fillText(label,0,labelY-up,118);
     }
-    if(p.hidden&&!countdown){
+    if(p.hidden&&focus&&!countdown){   // a friend in the grass is drawn thin: his own screen tells him
       c.font='900 9px VN, sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle=ink;
       c.strokeText('ĐANG NẤP',0,30);c.fillStyle='#8fe28a';c.fillText('ĐANG NẤP',0,30);
     }
@@ -2194,6 +2199,9 @@ class Arena {
       c.fillStyle=ink;c.fillRect(-5,ay-1,10,4);c.fillRect(-3,ay+3,6,3);
       c.fillStyle='#e8f4ff';c.fillRect(-4,ay,8,2);c.fillRect(-2,ay+2,4,2);
     }
+    };
+    if(this.plates&&(focus||p.team&&p.team===this.s?.players[this.me]?.team)){const m=c.getTransform();this.plates.push(()=>{c.save();c.setTransform(m);plate();c.restore();});}
+    else plate();
     c.restore();
   }
 
@@ -3357,6 +3365,7 @@ class Arena {
     if(s.plan)this.dungeonActors(s,me,t,dt,inView);
     else if(camp){this.campActors(s,me,t,dt,inView);if(s.tale){this.rimTop=null;this.taleTop(s,me,t,inView);}}
     else{
+      this.plates=this.bushCells?.length?[]:null;
       const one=(p,i)=>{
         if(p.away||p.air==='plane'||p.air==='chute')return;  // not here yet / aboard / in the sky (drawSky)
         if(!inView(p.x,p.y,110)||!this.seen(p,i))return;
@@ -3368,6 +3377,7 @@ class Arena {
       else s.players.forEach(one);
     }
     this.drawBushes(s,inView);
+    if(this.plates){for(const draw of this.plates)draw();this.plates=null;}
     s.players.forEach((p,i)=>{if(p.puppet&&p.puppet.y>p.y&&inView(p.puppet.x,p.puppet.y,90))this.drawPuppet(p,i,t);});
     for(const b of s.bullets){
       if(!inView(b.x,b.y,30))continue;

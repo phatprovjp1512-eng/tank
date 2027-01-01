@@ -93,7 +93,7 @@ const STAND = {   // things that take up cells: the picture; its foot is the sou
 };
 const LOOSE = {   // things one walks over or that lie on others: [picture, how far up, how much nearer to the eye]
   xeday: q => ['xeday' + (q.look || 0), 0, 4], ghean: q => ['ghean' + (q.quay ? '-' + q.quay : ''), 0, 0], ghenho: q => ['ghenho' + (q.quay ? '-' + q.quay : ''), 0, 0],   // quay: the way its sitter looks (e, w, n; nothing: towards us)
-  hopchi: () => ['hopchi', -18, 40], micro2: () => ['micro2', 0, 0], chuongban: () => ['chuongban', 34, 60], soky: () => ['soky', 0, 0], gamgiuong: () => ['gamgiuong', 0, -30], chiaroi: () => ['chiaroi', 0, -30], giaydat: () => ['giaydat', 0, -30], datbang: () => ['datbang', 0, -40], hopsap: () => ['hopsap', 0, 0], canxang: () => ['canxang', 0, 0], xengdung: () => ['xengdung', 0, 0], dau: () => null, giengtroi: () => null
+  hopchi: () => ['hopchi', -18, 40], micro2: () => ['micro2', 0, 0], chuongban: () => ['chuongban', 34, 60], soky: () => ['soky', 32, 60], gamgiuong: () => ['gamgiuong', 0, -30], chiaroi: () => ['chiaroi', 0, -30], giaydat: () => ['giaydat', 0, -30], datbang: () => ['datbang', 0, -40], hopsap: () => ['hopsap', 0, 0], canxang: () => ['canxang', 0, 0], xengdung: () => ['xengdung', 0, 0], dau: () => null, giengtroi: () => null
 };
 // ---- Chairs -------------------------------------------------------------------------------------------
 // A chair stands the way its sitter looks: 'E' and 'W' from the side with its back behind them, 'S' towards us, 'N' away from us, so that its back is
@@ -236,6 +236,7 @@ Object.assign(P, {
     const c = this.ctx, f = flags(s), now = nowOf(s), key = shellKey(r, f, now), W = this.W / this.zoom, H = this.H / this.zoom; this.houseT = t; this.housePut = false;
     c.fillStyle = '#0d0913'; c.fillRect(this.camX - 60, this.camY - 60, W + 120, H + 120); this.shells ??= new Map();
     let el = this.shells.get(key); if (!el) { if (this.shells.size > 7) this.shells.delete(this.shells.keys().next().value); this.shells.set(key, el = shell(r, f, now)); const fires = LOOKS[r.look]?.fires?.(r, f); if (fires?.length) this.lampBake?.(el, fires.map(l => ({...l, x: l.x - r.X0 + PAD, y: l.y - r.Y0 + UP, foot: l.foot - r.Y0 + UP})), UP); } else { this.shells.delete(key); this.shells.set(key, el); }
+    if (LOOKS[r.look]?.above) { c.fillStyle = LOOKS[r.look].above; c.fillRect(r.X0 - PAD, r.Y0 - UP - 400, el.width, 401); }   // a sky goes on over the top of its picture
     c.drawImage(el, r.X0 - PAD, r.Y0 - UP);
     // Whoever is in another room is not to be seen from here.
     this.abed = new Set(s.players.map((p, i) => i).filter(i => i !== this.me && roomAt(houseOf(s), s.players[i]) !== r.id)); const H0 = houseOf(s); this.houseAwake = q => f.has('w_' + q.id) || f.has('w_' + (H0.names?.[q.id] || ''));

@@ -861,12 +861,19 @@ Object.assign(Arena.prototype, {
       if (icon) { c.globalAlpha = v === 3 && r.k !== 'shop' && !chest ? .45 : 1; icon(c, x + w / 2, y + h / 2, scale); c.globalAlpha = 1; }
       else if (v === 1) this.mapMark('?', x + w / 2, y + h / 2, full);
     });
+    const words = [];
     s.players.forEach((p, i) => {
       if (p.tankId === 'mob' || p.away) return;
       const x = X(p.x / T), y = Y(p.y / T), r = full ? 5 : i === me ? 3.2 : 2.6;
       c.fillStyle = INK; c.beginPath(); c.arc(x, y, r + 1.5, 0, TAU); c.fill(); c.fillStyle = !p.alive ? '#ff5a4f' : i === me ? '#ffffff' : '#64f4ff'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-      if (full) this.outlined(i === me ? 'BẠN' : p.name, x, y - 9, i === me ? '#ffe875' : '#64f4ff', 11);
+      if (full) words[i === me ? 'unshift' : 'push']({x, y, text: i === me ? 'BẠN' : p.name, tone: i === me ? '#ffe875' : '#64f4ff'});
     });
+    // Names on the big map: one's own first, every other one where there is room, over its dot or under it.
+    const put = [];
+    for (const q of words) {
+      const w = q.text.length * 3.4, hits = at => put.some(o => Math.abs(o.x - q.x) < o.w + w && Math.abs(o.at - at) < 13) || words.some(o => o !== q && Math.abs(o.x - q.x) < w + 6 && Math.abs(o.y + 4 - at) < 10);
+      const at = [-9, 19, -22, 32, -35, 45].map(k => q.y + k).find(k => !hits(k)) ?? q.y - 9; put.push({x: q.x, w, at}); this.outlined(q.text, q.x, at, q.tone, 11);
+    }
     if (dg.stairs) { c.fillStyle = Math.floor(t * 4) % 2 ? '#8df2ff' : '#2796b4'; c.fillRect(X(dg.stairs.x / T) - 3, Y(dg.stairs.y / T) - 3, 6, 6); }
     if (!full) {
       c.fillStyle = 'rgba(20, 16, 29, .88)'; c.fillRect(rx - 2, ry + rh + 4, rw + 4, 20); c.strokeStyle = '#d6961e'; c.lineWidth = 1.5; c.strokeRect(rx - 2, ry + rh + 4, rw + 4, 20);
