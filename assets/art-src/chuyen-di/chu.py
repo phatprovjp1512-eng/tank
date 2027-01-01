@@ -116,6 +116,19 @@ def width(text, size, hand=NOTE):
     return layout(text, hand, np.random.default_rng(1).random)[1] * size / 8
 
 
+MUTE = False                                                                  # chu_anh.py: the same picture once more without its words
+
+
+def _said(fn):
+    """A page that is to stay without words: everything is worked out as always (the shaking hand goes on to the same place), then the paper is as it was."""
+    def f(page, *a, **k):
+        if not MUTE: return fn(page, *a, **k)
+        from PIL import ImageDraw
+        keep = page.im.copy(); out = fn(page, *a, **k); page.im = keep; page.d = ImageDraw.Draw(keep); return out
+    f.__doc__ = fn.__doc__; return f
+
+
+@_said
 def write(page, x, y, text, size, colour=INK, hand=NOTE, w=None, rot=0, mid=False, clip=None, by=0.0, wax=False, back=False):
     """(x, y): the left end of the line letters stand on (or its middle). size: a capital's height in pixels. back: seen through the paper from behind, the wrong way round."""
     from PIL import Image, ImageDraw
@@ -138,6 +151,7 @@ def write(page, x, y, text, size, colour=INK, hand=NOTE, w=None, rot=0, mid=Fals
 FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'font')
 
 
+@_said
 def typeset(page, x, y, text, size, colour=INK, face='Lora-Bold.ttf', rot=0, mid=False, clip=None, gap=0.0, room=0):
     """Real type instead of a hand: what was never written by anybody. (x, y) and size as in write; gap: more air between the letters; room: no wider than this."""
     from PIL import Image, ImageDraw, ImageFont

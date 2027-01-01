@@ -13,6 +13,8 @@ giac (small foes, foes.py) and dau (captains, leaders.py) and quy (ghosts, suong
 anh (bay_anh.py, noi_anh.py, ks_anh.py, dao_anh.py, suong_anh.py): the exhibits of the stories, truyen-anh.png. The frightening ones among
 them are in toi_anh.py, drawn with toi.py: a head in three dimensions and one lamp in the dark.
 giat (giat_anh.py): the frames of what jumps, and the second look at some of the pictures, truyen-giat.png.
+With anh goes truyen-chu.png (chu_anh.py): the words of those pictures, three times as fine, laid over them by the game.
+tay (tay_anh.py): the hands that lie over the pictures which the game paints itself, truyen-tay.png.
 bay.py, ks.py (the whole guesthouse), dao.py (the island seven years later), bay_nguoi.py (the paper bird), bay_anh.py belong to one story: Chuyến Bay 07; noi_anh.py to all the other jobs.
 Needs Pillow and numpy. Everything is drawn from scratch for this game.
 """
@@ -48,9 +50,11 @@ import ks_quai  # noqa: E402
 import suong_anh  # noqa: E402
 import suong_quai  # noqa: E402
 import suong_quy  # noqa: E402
+import tay_anh  # noqa: E402
 import things  # noqa: E402
 import toi_anh  # noqa: E402
 import brush  # noqa: E402
+import chu_anh  # noqa: E402
 from brush import Brush, limit  # noqa: E402
 
 FOE_COLS = ['move0', 'move1', 'move2', 'move3', 'move4', 'move5', 'wind0', 'wind1', 'wind2', 'strike0', 'strike1', 'stun']
@@ -99,11 +103,11 @@ COLUMN = {'anh': EXHIBITS, 'giat': giat_anh.NAMES}         # one picture below t
 
 
 def exhibit(name):
-    """Drawn with net.py (line and flat colour) or, at night, with toi.py; not with brush."""
+    """Drawn with net.py (line and flat colour) or, at night, with toi.py; not with brush. With it its words, cut out fine (chu_anh.py)."""
     if name in giat_anh.FRAMES:
-        return giat_anh.FRAMES[name]().image()
+        return giat_anh.FRAMES[name]().image(), []
     book = next(m for m in (toi_anh, suong_anh, dao_anh, noi_anh, ks_anh, bay_anh) if name in m.NAMES)      # toi_anh first: the older books only keep the place of those names
-    return getattr(book, name)().image()
+    return chu_anh.cut(getattr(book, name))
 
 
 def pack(pictures):
@@ -129,15 +133,16 @@ def slim(sheet, colours=240):
     i[on], i[shadow] = np.asarray(q).reshape(-1) + 2, 1
     out = Image.fromarray(i, 'P')
     out.putpalette([0, 0, 0, 8, 6, 16] + q.getpalette()[:colours * 3])
-    return out, bytes([0, int(a[shadow][:, 3].max())] + [255] * colours)
+    return out, bytes([0, int(a[shadow][:, 3].max(initial=0))] + [255] * colours)
 
 
 def main():
     args = sys.argv[1:]
     look = args[args.index('--look') + 1] if '--look' in args else ''
     manifest = os.path.join(OUT, 'manifest.json')
-    want = [a for a in args if a in SHEETS or a in ATLAS or a in COLUMN] or [*SHEETS, *ATLAS, *COLUMN]
+    want = [a for a in args if a in SHEETS or a in ATLAS or a in COLUMN or a == 'tay'] or [*SHEETS, *ATLAS, *COLUMN, 'tay']
     parts, columns = [a for a in ATLAS if a in want], {} if look else {a: COLUMN[a] for a in COLUMN if a in want}
+    hands = 'tay' in want
     want = [a for a in want if a in SHEETS]
     entry = {}
     with ProcessPoolExecutor() as pool:
@@ -146,6 +151,7 @@ def main():
         wanted = [k for a in parts for k in ATLAS[a]]
         pictures = dict(zip(wanted, pool.map(thing, wanted)))
         columns = {a: list(pool.map(exhibit, names)) for a, names in columns.items()}
+        hands = hands and dict(zip(tay_anh.NAMES, pool.map(tay_anh.cut, tay_anh.NAMES)))
     for key in want:
         w, h, ax, ay, k, _, kinds, poses, names = SHEETS[key]
         sheet = Image.new('RGBA', (w * len(poses), h * len(kinds)))
@@ -176,6 +182,8 @@ def main():
             print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
     book = {}
     for a, shown in columns.items():             # what one holds up to the light (saga.js), and what jumps: one column, each picture with its own few colours
+        bands = {(COLUMN[a][r], i): q for r, (_, some) in enumerate(shown) for i, q in enumerate(some)}
+        shown = [im for im, _ in shown]
         w, h = shown[0].size
         sheet = Image.new('RGB', (w, h * len(shown)))
         for r, im in enumerate(shown):
@@ -184,6 +192,26 @@ def main():
         sheet.save(os.path.join(OUT, file), optimize=True)      # each picture keeps its own 44 colours: one palette for all of them would turn the violet paper grey
         book[a] = {'file': file, 'w': w, 'h': h * len(shown), 'cols': 1, 'rows': len(shown), 'cellW': w, 'cellH': h, 'rowOrder': COLUMN[a]}
         print(file, sheet.size, os.path.getsize(os.path.join(OUT, file)) // 1024, 'KB')
+        if bands:
+            sheet, at = pack({k: q[0] for k, q in bands.items()})
+            flat, clear = slim(sheet, 200)
+            flat.save(os.path.join(OUT, 'truyen-chu.png'), optimize=True, transparency=clear)
+            items = {}
+            for k, (_, dx, dy) in bands.items():
+                items.setdefault(k[0], []).append([*at[k], dx, dy])
+            book['chu'] = {'file': 'truyen-chu.png', 'w': sheet.width, 'h': sheet.height, 'times': chu_anh.Z, 'items': items}
+            print('truyen-chu.png', sheet.size, os.path.getsize(os.path.join(OUT, 'truyen-chu.png')) // 1024, 'KB')
+    if hands:
+        sheet, at = tay_anh.sheet(hands)
+        if look:
+            big = Image.new('RGBA', sheet.size, '#5f7d56')
+            big.alpha_composite(sheet)
+            big.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).convert('RGB').save(os.path.join(look, 'truyen_tay.png'))
+        else:
+            flat, clear = slim(sheet, 200)
+            flat.save(os.path.join(OUT, 'truyen-tay.png'), optimize=True, transparency=clear)
+            book['tay'] = {'file': 'truyen-tay.png', 'w': sheet.width, 'h': sheet.height, 'items': at}
+            print('truyen-tay.png', sheet.size, os.path.getsize(os.path.join(OUT, 'truyen-tay.png')) // 1024, 'KB')
     if entry or book:
         with open(manifest, encoding='utf8') as f:
             text = f.read()
