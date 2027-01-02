@@ -33,6 +33,7 @@ Luật của chủ dự án: không phép thuật (đồ vật là đồ thật:
 | Cấu trúc lượt chơi, bản đồ phòng | `roguelike`, `procedural-gen` | Thứ giữ lại giữa các lượt ở `dist/journey.js`; không lưu lượt đang chơi |
 | Soát chất lượng trước khi giao | `game-quality-gate`, `game-detail-bar`, `design-principles` | Phần 3D, điện thoại gập... bỏ qua |
 | Chơi mạng cùng bạn | `gamedev-craft-coop`, `tank-rush-netcode` | |
+| Vẽ đồ trong phòng, ô va chạm dưới chân đồ | `tank-rush-props` | Hình từng chủ đề ở `assets/art-src/chuyen-di/ham.py`, dựng bằng `build.py ham` |
 | Vẽ quái | `tank-rush-character-art`, `pixel-art-studio` | Script vẽ ở `assets/art-src/quai/` |
 | Sửa chung nhiều mặt một lúc | `game-superpowers` | |
 | Cơ chế lõi mới, đòn cần đồng đội, nét riêng của chế độ | `tank-rush-identity` | Có `kill-source.cjs` đo quái chết vì đâu |
@@ -83,6 +84,8 @@ Quái là "người chơi" có `tankId: 'mob'`, `team: 'mob'`, nằm ở `MOB_SL
 ## 5. Bẫy đã dính
 
 - **Đừng để số thực đi vào `pack`.** Vị trí NaN hoặc số lẻ làm khách từ chối khung hình và đứng hình. Đã gặp: trái tim nằm lâu, vận tốc về đúng 0, phép dò va chạm trả NaN.
+- Đồ đứng trong phòng phải có ô chân trong `STANDS`, không thì người đi xuyên. Đồ mới chen vào lối của bot thì bot phải vòng qua được (`waypoint` trong `engine.js`): chạy `tests/do-vat.cjs` rồi `tests/dungeon-run.cjs`.
+- Cửa khoá (`fence`) được hỏi lại mỗi nhịp: đừng nhớ kết quả từ nhịp trước.
 - Cửa mở và thùng vỡ được dời ra x = -9000 chứ không xoá khỏi `walls`: thứ tự tường phải giống nhau ở chủ và khách.
 - **Một khung hình bị cắt thành các bước không đều** (`engine.js`: `step`, tối đa 1/90 giây một bước, phần dư là một bước ngắn). Đo quãng đường của một bước thì so với `dt` của chính bước đó, không phải bước sau. Trước 01/01/2027 `dash` so nhầm: màn hình 75 Hz, hay khung 16 ms, thì con nào lao cũng tưởng đụng tường sau vài điểm ảnh. Bài thử chạy bằng bước 1/30 và 1/60 không thấy lỗi này, nên `tests/dungeon.cjs` thử lao ở tám cỡ khung.
 - Thùng vỡ phải nối lại đường đi (`smash`), nếu không quái đứng im.

@@ -30,7 +30,7 @@
   // ---- What one walks round -----------------------------------------------------------------------
   // The things a story puts on the ground (d.thing) have a picture and no weight: here is the foot of each that
   // stands, in px from its point: x, y, w, h (dungeon.js makes walls of them). What lies flat, hangs, is picked up
-  // or swims is not in the list. Measured with do-vat.cjs of skill tank-rush-props.
+  // or swims is not in the list. Measured with feet.cjs of skill tank-rush-props.
   const STANDS = Object.assign(Dungeon.STANDS, {
     hu: [-20, -10, 40, 22], phao: [-27, -14, 54, 34], gio: [-22, -16, 44, 22], keng: [-33, -10, 66, 14], guong: [-60, -16, 120, 30],
     go: q => q.n > 0 ? [-36, -18, 72, 20] : null, cay: q => q.cut ? null : [[-46, -40, 58, 62], [-22, 18, 60, 88]],

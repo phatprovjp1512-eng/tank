@@ -40,7 +40,7 @@ Vòng chơi: vào quán, chọn tướng → bàn **Cô Mận** đọc việc �
 | `tales.js`, `tales-light.js`, `hunts.js` | Kịch bản: mỗi chuyến một hàm sinh `S.<id> = function* (t, d)`, đọc từ trên xuống |
 | `trek.js` | Luật chuyến có truyện: người và vật cần giữ (`protect`), đợt quái ở một chỗ (`wave`), quái sống sẵn (`live`), lính canh nhìn thấy (`guard`), nấm nảy (`pad`), chỗ nghỉ (`rest`) |
 | `hunt.js` | Đi săn: quái ngủ, đi bầy, dấu vết dẫn tới ổ trùm. Luật sàn đấu khoá kín cho mọi chuyến (mục 5c) |
-| `squads.js` | Đảo chơi theo năm đội (đội mình 4–8 người): nhảy chung, pháo hiệu gọi về, xếp hạng đội |
+| `squads.js` | Đảo chơi theo năm đội (đội mình 4–8 người): nhảy chung, pháo hiệu gọi về, xếp hạng đội. Đồng đội máy đi theo người dẫn đầu, đứng sát quá thì nhường đường (khỏi bịt khe hẹp); người dẫn đầu gục thì người còn đứng được giao chỗ phải tới và làm tiếp |
 | `land.js`, `places.js` | Vùng đất. `places.js` vẽ tay từng nơi, đặt tên điểm trong `points`; kịch bản đọc `d.pt.<tên>` |
 | `trek-art.js`, `hunt-art.js`, `light-art.js` | Hình |
 | `tale-ui.js` | Khung thoại, câu trả lời, ánh sáng khi qua cổng |

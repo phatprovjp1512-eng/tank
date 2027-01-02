@@ -8,9 +8,9 @@ let seed = 1; Math.random = () => { seed = (seed * 1103515245 + 12345) & 0x7ffff
 const HE = ['red', 'hunter', 'engineer', 'knight', 'blade', 'green', 'puppeteer', 'chakram'], gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // One chapter (from 0), played by bots until it leads on or ends. each(t, e, time): what this party does otherwise (it may give back the keys held down).
-// size: how many of the twenty in the plane are the party; past: jobs done before.
-function play(part, bag, each = () => {}, {most = 900, lean, size = 4, past} = {}) {
-  seed = 77 + part; const q = Quests.at('dao', part), drop = q.kind === 'drop', ro = HE.slice(0, size).map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: drop ? 'hoi' : 'hero', color: k}));
+// size: how many of the twenty in the plane are the party; past: jobs done before; again: the same door another time, with other luck.
+function play(part, bag, each = () => {}, {most = 900, lean, size = 4, past, again = 0} = {}) {
+  seed = 77 + part + again * 7919; const q = Quests.at('dao', part), drop = q.kind === 'drop', ro = HE.slice(0, size).map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: drop ? 'hoi' : 'hero', color: k}));
   if (drop) for (let k = 0; k < 20 - size; k++) ro.push({name: 'B' + k, bot: true, tankId: HE[k % 4], team: 'd' + (1 + k % 4), color: k % 4});
   const e = new Engine(ro, 1, 0, drop ? {mode: 'royale', cols: 129, rows: 89, zone: true, roundTime: 600, target: 1, lobby: 0, drop: true, story: 'dao', learn: false} : {mode: 'explore', trip: {quest: 'dao', part, bag}, learn: false, target: 1});
   const t = Tale.attach(e, 'dao', part, bag, past), s = e.state, said = []; let clock = 0, n = -1, bare = 0; const hands = []; t.auto = true; t.early = drop; if (lean !== undefined) t.lean = lean;
@@ -156,7 +156,9 @@ const inOrder = (r, name, ...lines) => { let at = -1; for (const l of lines) { c
 { // However many go: every chapter leads on, the numbers in it are theirs, and all twenty seats are somebody's.
   const SO = ['', '', '', '', 'bốn', 'năm', 'sáu', 'bảy', 'tám'], bag = {tinh: 1, m_hopdong: 1, ban: 4, na: 1};
   for (const size of [5, 6, 8]) {
-    const one = play(0, {}, undefined, {size, lean: 0}), two = play(1, one.bag, undefined, {size}), three = play(2, two.bag, undefined, {size}), four = play(3, {...three.bag, ...bag}, undefined, {size, lean: 0, past: {ways: {pho: 'an'}, shards: []}}), all = [one, two, three, four], text = all.map(o => o.said.join(' ')).join(' ');
+    // Bots lose the island about one time in six: then it is the same door again, as the story has it, and sooner or later they get through.
+    const one = play(0, {}, undefined, {size, lean: 0}), two = play(1, one.bag, undefined, {size}); let three = play(2, two.bag, undefined, {size}); for (let k = 1; three.v.onto === 3 && k < 5; k++) { assert.equal(three.bag.loops, k); three = play(2, three.bag, undefined, {size, again: k}); }
+    const four = play(3, {...three.bag, ...bag}, undefined, {size, lean: 0, past: {ways: {pho: 'an'}, shards: []}}), all = [one, two, three, four], text = all.map(o => o.said.join(' ')).join(' ');
     assert.deepEqual(all.map(o => o.v.onto || o.v.way), [2, 3, 4, 5], size + ' people');
     assert.ok(text.includes(SO[size]), 'nobody counts to ' + SO[size]); assert.ok(!/[{}|]/.test(text), 'a gap was not filled in'); assert.ok(!/undefined|NaN/.test(text));
     const seats = two.t.v.folk.filter(f => /^khach|^bena|^ngoai|^ghe/.test(f.kind)).length; assert.ok(seats <= 20 - size, 'more guests than seats: ' + seats);

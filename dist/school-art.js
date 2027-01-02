@@ -5,8 +5,7 @@
 const K = ExploreArt.kit, {INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, boxAt, flame, WALLS, FLOORS, LOOKS, ODD, HANG, GLOW, blob} = K, {clip, words, halo, has, calm} = K.bus, P = Arena.prototype;
 const {MOBS, ACT} = Dungeon, {BITS} = Arena.dungeonKit, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u);
 // A box with a rim: light on top, dark below. t: [dark, main, light].
-const slab = (b, x, y, w, h, [lo, mid, hi], rim = 2) => { b(INK, x - rim, y - rim, w + rim * 2, h + rim * 2); b(mid, x, y, w, h); b(hi, x, y, w, Math.min(3, h / 3)); b(lo, x, y + h - Math.min(4, h / 3), w, Math.min(4, h / 3)); };
-const lump = (b, x, y, rx, ry, [lo, mid, hi], rim = 2) => { blob(b, x, y, rx + rim, ry + rim, INK); blob(b, x, y, rx, ry, lo); blob(b, x - rx * .08, y - ry * .14, rx * .88, ry * .84, mid); blob(b, x - rx * .24, y - ry * .42, rx * .46, ry * .34, hi); };
+const {slab, lump, used} = K;
 // A stroke of square dots from one point to another: what is thin and crooked.
 const line = (b, x, y, X, Y, w, tone) => { const n = Math.max(1, Math.ceil(Math.hypot(X - x, Y - y) / Math.max(1, w * .6))); for (let k = 0; k <= n; k++) b(tone, x + (X - x) * k / n - w / 2, y + (Y - y) * k / n - w / 2, w, w); };
 const rod = (b, x, y, X, Y, w, [lo, mid, hi]) => { line(b, x, y, X, Y, w + 4, INK); line(b, x, y, X, Y, w, mid); if (w > 3) line(b, x - 1, y - 1, X - 1, Y - 1, Math.max(1, w * .34), hi); };
@@ -47,7 +46,7 @@ HANG.lichtuong = (b, x, y) => {
 };
 // Two beds, one above the other, a steel frame, a ladder; the blankets folded.
 ODD.giuongtro = (b, v) => {
-  const post = ['#3f6a86', '#5f94b4', '#a4cee0'], bed = (y, t, stripeTone) => { b(INK, -58, y - 20, 116, 24); b('#f4f0e4', -56, y - 18, 112, 12); b('#ffffff', -56, y - 18, 112, 3); b(t[1], -56, y - 8, 112, 6); b(post[1], -56, y - 2, 112, 4); b(post[0], -56, y + 1, 112, 1); slab(b, -52, y - 28, 26, 12, ['#c8ccd8', '#f4f6fa', '#ffffff']); slab(b, 12, y - 30, 38, 14, t); b(t[0], 12, y - 23, 38, 2); for (let k = 0; k < 4; k++) b(stripeTone, 18 + k * 9, y - 29, 3, 5); };
+  const post = ['#3f6a86', '#5f94b4', '#a4cee0'], bed = (y, t, stripeTone) => { b(INK, -58, y - 20, 116, 24); b('#f4f0e4', -56, y - 18, 112, 12); b('#ffffff', -56, y - 18, 112, 3); b(t[1], -56, y - 8, 112, 6); b(post[1], -56, y - 2, 112, 4); b(post[0], -56, y + 1, 112, 1); for (let k = 0; k < 11; k++) { const x = -52 + k * 10 + rnd(k, y) * 5; b('rgba(60, 64, 96, .16)', x, y - 14, 2, 7); b('rgba(255, 255, 255, .5)', x + 2, y - 14, 1, 6); b(t[0], x + 1, y - 7, 1, 5); b(t[2], x + 3, y - 8, 1, 4); } b('rgba(60, 64, 96, .2)', -56, y - 9, 112, 1); slab(b, -52, y - 28, 26, 12, ['#c8ccd8', '#f4f6fa', '#ffffff']); slab(b, 12, y - 30, 38, 14, t); b(t[0], 12, y - 23, 38, 2); for (let k = 0; k < 4; k++) b(stripeTone, 18 + k * 9, y - 29, 3, 5); };
   b('rgba(8, 6, 16, .34)', -60, -6, 126, 12); b('#4a6470', -54, -50, 108, 42); b('#3a505c', -54, -22, 108, 14);
   slab(b, -48, -24, 34, 18, ['#6d5240', '#a07a56', '#cda678']); b('#6d5240', -38, -18, 14, 3); slab(b, 16, -20, 30, 14, ['#4a5a78', '#7088ac', '#a8bcd8']);   // a suitcase and a box under it
   bed(-38, ['#a83a3a', '#d8605a', '#ff9a88'], '#ffd8b8'); b('#6fa0a8', -54, -96, 108, 32); b('#5c8a94', -54, -72, 108, 8); bed(-98, ['#2f7a52', '#54a872', '#96dca0'], '#e4ffd8');
@@ -144,7 +143,7 @@ FLOORS.hamda = (c, b, x0, y0, w, h, m, r) => {
     for (let k = 0; k < W * H; k++) if (rnd(k, X, Y) > .72) b(shade(t, k % 2 ? .07 : -.08), x0 + X + 6 + two(rnd(k, X, 2) * (E - X - 20)), y0 + Y + 6 + two(rnd(k, Y, 4) * Math.max(2, F - Y - 14)), 6, 2);
     if (u > .9 && W * H > 2) { const Q = x0 + X + 12 + u * 14, R = y0 + Y + 5; line(b, Q, R, Q + 11, R + 14, 2, shade(t, -.26)); line(b, Q + 11, R + 14, Q + 6, R + 30, 2, shade(t, -.26)); line(b, Q + 11, R + 14, Q + 20, R + 20, 2, shade(t, -.22)); }
     if (u < .15) for (let k = 0; k < 6; k++) b(MOSS[k % 3], x0 + X + two(rnd(k, X, 7) * Math.max(4, E - X - 8)), y0 + F - 3 - (k % 3) * 2, 6, 4);
-    if (u > .3 && u < .36 && W * H > 2) { const Q = x0 + (X + E) / 2, R = y0 + (Y + F) / 2; blob(b, Q, R, 17, 9, shade(t, -.2)); blob(b, Q, R, 14, 7, '#4f6a86'); b('#8fb0cc', Q - 8, R - 3, 7, 2); b('#8fb0cc', Q + 2, R + 2, 5, 2); }   // where water stands
+    if (u > .3 && u < .36 && W * H > 2) { const Q = x0 + (X + E) / 2, R = y0 + (Y + F) / 2; K.pool(b, Q, R, 14, 7, X + Y, [shade(t, -.2), '#46607c', '#54708c', '#7c9cb8', '#b0cce0']); }   // where water stands
   }
   // A hole nobody walks across: its edge, its depth, and far down the water that has collected there.
   const pit = r.pit || [], cut = (i, j) => pit.some(([X, Y, W, H]) => i >= X && i < X + W && j >= Y && j < Y + H); if (!pit.length) return; const RIM = '#a3afc0';

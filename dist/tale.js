@@ -232,8 +232,8 @@
       const busy = new Set(this.hands.values());
       for (const q of v.spots) if (q.p > 0 && q.keep !== true && !busy.has(q)) q.p = Math.max(0, q.p - dt * 0.4);
       // Bots do what the party is there for.
-      const me = this.me;
-      if (!this.hands.size && (this.auto || !me || me.bot)) for (const q of v.spots) { if (!q.main || q.off) continue; const h = this.heroes().find(o => o.alive && !o.air && gap(o, q) < q.r * (q.live ? 4 : 1)); if (h) { this.start(q, h); break; } }
+      const me = this.me, out = !this.d && me && !me.alive && this.e.party;   // out: on an island of parties whoever plays is down, and the friends left carry on
+      if (!this.hands.size && (this.auto || !me || me.bot || out)) for (const q of v.spots) { if (!q.main || q.off) continue; const h = (out ? out.of(me.team) : this.heroes()).find(o => o.alive && !o.air && gap(o, q) < q.r * (q.live ? 4 : 1)); if (h) { this.start(q, h); break; } }
       for (const q of v.spots) if (q.crew && !q.off) { const h = this.heroes().find(o => o.bot && o.alive && !o.down && !this.hands.has(o) && gap(o, q) < q.r); if (h) this.start(q, h); }
       v.busy = [...this.hands].map(([p, q]) => ({i: P.indexOf(p), x: q.x, y: q.y, p: q.p}));
       v.near = Tale.within(this.s, P.indexOf(me));

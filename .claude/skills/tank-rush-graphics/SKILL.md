@@ -20,7 +20,8 @@ Tệp này lo **cảnh**: mọi thứ không phải nhân vật. Nhân vật, sk
 | Định hướng cả một phong cách, chủ đề bản đồ mới | `directing-game-visuals`, `game-visuals` |
 | Công thức nhiễu, đá nứt, hoa văn để vẽ nền | `shader-2d` |
 | Hiệu ứng nổ, khói, ánh sáng, thời tiết, cảnh sống động | `tank-rush-visual-depth` |
-| Nhà, tháp, đồ vật, người phụ; hình bị chê "nhựa" | `tank-rush-material` |
+| Đồ vật, phòng, sàn, tường; đi xuyên đồ vật | `tank-rush-props` |
+| Nhà, tháp, người phụ; hình bị chê "nhựa" | `tank-rush-material` |
 
 ## 1. Phần của ai
 

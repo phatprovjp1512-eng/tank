@@ -93,6 +93,8 @@
       const far = gap(p, lead);
       if (foe && distance < 560 ** 2 && far < 560) return null;      // close enough to join the fight
       g.x = lead.x; g.y = lead.y; g.hold = far < 96 + i % 3 * 34; g.pace = far > 420 ? 1.2 : far > 220 ? 1 : 0;
+      // Shoulder to shoulder: give way, or whoever leads is shut in by a friend standing in the gap.
+      if (far < 42) { const a = far > 1 ? Math.atan2(p.y - lead.y, p.x - lead.x) : i * 2.4; g.x = p.x + Math.cos(a) * 70; g.y = p.y + Math.sin(a) * 70; g.hold = false; }
       return g;
     }
   }

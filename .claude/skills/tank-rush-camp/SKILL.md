@@ -41,7 +41,7 @@ Chủ dự án muốn game cuốn. Ta làm bằng cách cho người chơi có v
 | --- | --- |
 | `dist/journey.js` | Luật của mọi thứ giữ lại. Không màn hình, không đồng hồ. `load` nhận chữ hỏng, tệp sửa tay, bản cũ, và luôn trả về một hành trình lành lặn. `finish(j, run)` cộng một lượt, trả về phiếu nhận |
 | `dist/camp.js` | Đồ đạc đứng đâu, chặn đường ở đâu, đứng đâu thì dùng được gì, ai nói câu gì |
-| `dist/camp-art.js` | Vẽ quán. Hình vẽ bằng `python3 -B assets/art-src/quan-tro/build.py` |
+| `dist/camp-art.js` | Vẽ quán. Đồ đạc và nền sàn dựng bằng `python3 -B assets/art-src/chuyen-di/build.py quan` (`quan.py`, `quan_san.py`; cách vẽ: skill `tank-rush-props`). **Không** chạy `assets/art-src/quan-tro/build.py`: nó ghi đè hình người đã vẽ lại |
 | `dist/camp-ui.js` | HTML của các quầy. Nút mang `data-do` (mua, an, bac, dat, doi), `wireInn` trong `app.js` xử lý |
 | `dist/app.js` | `startInn`, chọn tướng (`innPick`, `lookAt`, `takeHero`, `pickDown`), `useSpot`, `innStep`, `bankRun`, `openDungeon`. Lưu ở `localStorage`, khoá `rush-hanhtrinh` |
 | `dist/network.js` | `cleanKit`: món ăn, thú, bậc của mỗi người khi vào phòng. Bậc của phòng là bậc chủ phòng chọn |
@@ -56,7 +56,7 @@ Bản đầu rộng 24 × 14 ô, tám tướng đứng vòng tròn nhìn lửa: 
 - **Tướng cao bằng người trong quán** (`TALL = 4/3`, camera 1,5: một điểm ảnh của tướng là đúng hai điểm ảnh trên hình). Chỉ phóng hình; va chạm và tốc độ giữ nguyên.
 - **Mỗi tướng một góc, một việc** (`JOBS` trong `camp.js`: chỗ đứng, chỗ khách đứng `use`, chữ dưới tên; động tác ở `campWorker` trong `camp-art.js`). Việc phải lấy từ tư thế có sẵn trong bộ sprite (nạp đạn, khiên, giật dây…) cộng một món đồ nghề, để không phải vẽ thêm tướng. Khách lại gần thì dừng tay, quay sang nhìn; bấm E thì nói một câu mách cách đánh (`TALK`). Đang chơi tướng nào thì góc đó trống.
 
-Toạ độ đồ đạc chỉ nằm ở `THINGS`; `camp-art.js` hỏi `footOf('tên')`, đừng chép số sang đó. Món nào khách phải đứng trước mặt thì chừa ít nhất 50 px dưới chân nó: quầy sát tường dưới là không ai mua được. `tests/journey.cjs` đi bộ thử tới mọi chỗ (`CELLS=1` in ra mỗi chỗ rộng bao nhiêu).
+Toạ độ đồ đạc chỉ nằm ở `THINGS`; `camp-art.js` hỏi `footOf('tên')`, đừng chép số sang đó. Nền sàn vẽ sẵn bóng của từng món, nên dời đồ xong phải dựng lại `build.py quan`. Món nào khách phải đứng trước mặt thì chừa ít nhất 50 px dưới chân nó: quầy sát tường dưới là không ai mua được. `tests/journey.cjs` đi bộ thử tới mọi chỗ (`CELLS=1` in ra mỗi chỗ rộng bao nhiêu).
 
 ## 5. Chọn tướng: chạm thẳng vào người
 

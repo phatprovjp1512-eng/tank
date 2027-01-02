@@ -19,7 +19,7 @@
   // ==== What things take up on the floor ====================================================================
   // kind: [x, y, w, h] in px from its foot point (the middle of its south side): nobody walks through it. Without a row here, what is
   // counted in squares (KINDS: w, h) takes those up, less `pad`; what is not (a mat, tracks, a sheet of paper) is walked over.
-  // box: of a thing itself goes first; box: false: nothing to bump into. Measured from the pictures: tests/do-vat.cjs and do-vat.cjs of skill tank-rush-props.
+  // box: of a thing itself goes first; box: false: nothing to bump into. Measured from the pictures: tests/do-vat.cjs and feet.cjs of skill tank-rush-props.
   const CHAIR = [-13, -22, 26, 14], POST = [-8, -16, 16, 13], wide = (w, h = 50, low = 7) => [-w / 2, -h - low, w, h];
   const FOOT = {
     // seats, tables, small furniture

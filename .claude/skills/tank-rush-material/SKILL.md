@@ -25,6 +25,7 @@ Một luật gói lại: **nhìn riêng một ô 16 × 16 px bất kỳ, phải 
 
 | Việc | Skill |
 | --- | --- |
+| Đồ vật, sàn, tường, đồ vẽ thẳng trong game, ô va chạm dưới chân | `tank-rush-props` (có bảng bề mặt dựng sẵn `chat.py`) |
 | Đồ thật trông ra sao, cỡ bao nhiêu, ghép thế nào (nhà, cầu, thuyền, hàng rào, thùng, cây, đá) | `object-dossiers`: tìm đúng tệp trước khi vẽ |
 | Chất liệu gỗ, vải, kim loại, giấy: vân chạy hướng nào, mép ra sao | `material-studies` |
 | Bỏ cục, ánh sáng, thứ tự vẽ từ lớn tới nhỏ, bàn tay | `drawing-craft` |
@@ -45,6 +46,8 @@ Một luật gói lại: **nhìn riêng một ô 16 × 16 px bất kỳ, phải 
 | `stuff.py` | `Easel` cho đồ vật: đá, ngói, ván, rơm, vỏ cây, tán lá, lông, rêu, vệt mưa, vết nứt, bóng đất, cỏ chân tường |
 | `people.py`, `foes.py`, `leaders.py` | Quái và trùm của các chuyến: một hàm `(b, act, k)`. **Người** thì đã chuyển sang bộ khuôn chữ `assets/art-src/dang/`: đọc `tank-rush-npc` |
 | `things.py`, `small.py` | Từng nhà, từng món: một hàm trả về `Easel`; bảng `THINGS`, `SMALL` |
+| `chat.py` | Bề mặt dựng sẵn: tôn sơn tróc, gang, da, vải, đá, kính, vỏ máy bay. Xem `tank-rush-props` |
+| `quan.py`, `ham.py` | Đồ của quán trọ và của Hầm Ngục |
 | `build.py` | Ghi các sheet `chuyen-*.png` và mục trong manifest |
 
 `put(mảng, dải, lum, soft, form, tex, folds, edge, cast)`: `soft` là độ tròn tính bằng px (nhỏ là phẳng gắt, lớn là tròn), `form` là độ tương phản sáng tối, `tex` là chất liệu, `folds` là nếp `[(điểm, bề rộng, độ mạnh)]` (âm là tối), `cast` là bóng đổ xuống thứ bên dưới.

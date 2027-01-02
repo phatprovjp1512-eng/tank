@@ -94,6 +94,7 @@ Bấm bừa một phút rồi xem có đi tiếp tới hết được không.
 
 ## 8. Bẫy đã dính
 
+- **Đi xuyên đồ.** Món mới phải có ô chân trong bảng `FOOT` (hoặc `box: […]` riêng). `node tests/do-vat.cjs nha` báo món nào đứng mà không chặn. Cách vẽ đồ, sàn, tường cho khỏi nhựa và cách xem phòng mà chưa cần dựng bản phát hành: `tank-rush-props`.
 - **Chữ khoá của món đồ không phải chỗ ghi riêng.** `doc`, `act`, `pop`, `say`, `get`, `need`, `hide`, `clock`, `ask`, `tell` là chữ `explore.js` tự đọc. Vệt lướt ở Gian Ba từng ghi `doc: 1` để vẽ dọc: lại gần thì hiện nút "Đọc", bấm là hỏng game. Muốn truyền số cho hình vẽ thì đặt tên khác (`len`, `ngang`). `NHAPMON=tomo node tests/nhap-mon.cjs` bắt lỗi này.
 - Trùm gọi quái, quái rơi ra sau tường: đánh không tới, phòng không bao giờ mở. `fight` giờ kéo chúng về mỗi khung hình.
 - Tướng nhảy xa (Lao Thủ, lướt) bay qua tường sang phòng bên. `walls()` giữ họ lại.

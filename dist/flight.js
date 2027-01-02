@@ -868,8 +868,8 @@
       yield* t.look('cotloa', 'toi', 'Lần nào cũng rè đúng một chỗ. Vậy đây là băng thu sẵn, không có ai đang nói hết.', '“Đi chơi vui vẻ nhé.” Câu này giống từng chữ với dòng viết tay trên vé.', 'Có lẽ người thu cuộn băng này biết ai gửi vé cho mình.');
     });
     goal();
-    // The party's machine-played ones follow whoever plays; if nobody does, this is where they are going.
-    t.also((function* () { for (; !over(); yield* t.wait(0.5)) { const q = left.filter(o => !o.done).sort((a, b) => gap(a, me) - gap(b, me))[0]; if (q) P.orders.set(me, q); else P.orders.delete(me); } })());
+    // The party's machine-played ones follow whoever plays; if nobody does, or whoever did is down, this is where they are going.
+    t.also((function* () { for (; !over(); yield* t.wait(0.5)) { const h = P.lead(mine) || me, q = left.filter(o => !o.done).sort((a, b) => gap(a, h) - gap(b, h))[0]; P.orders.clear(); if (q) P.orders.set(h, q); } })());
     t.also((function* () { for (; !over(); yield* t.wait(0.25)) { t.v.left = P.left(); if (t.v.goal && found < 2 && !t.held) goal(); } })());
 
     // Sáo comes out once somebody has begun to ask the right questions.

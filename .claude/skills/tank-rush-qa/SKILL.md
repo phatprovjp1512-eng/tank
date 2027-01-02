@@ -67,6 +67,7 @@ Các công cụ dưới đây, chạy khi sửa đúng phần đó (không bắt
 | Tiếng, `sound()`, sự kiện mới | `node .claude/skills/tank-rush-feel-audio/scripts/sound-report.cjs` |
 | Trường đồng bộ, số người, cỡ bản đồ | `node .claude/skills/tank-rush-netcode/scripts/net-report.cjs` |
 | Nền, tường, bụi, ánh sáng | `node .claude/skills/tank-rush-graphics/scripts/scene-shots.cjs <thư mục> --sheet`, rồi tự xem ảnh |
+| Đồ vật, phòng, sàn, tường | `node tests/do-vat.cjs` (không ai đi xuyên đồ), `node tests/draw.cjs`; hình: các công cụ trong `tank-rush-props/scripts/` |
 | Số liệu, quái trong hầm | `node tests/dungeon-run.cjs 20 --size 2` (chạy cả bốn cỡ đội cùng lúc) |
 | Độ khó theo bậc | `node tests/dungeon-run.cjs 16 --size 1 --tier 8` |
 | Trùm | `node .claude/skills/tank-rush-boss/scripts/boss-report.cjs 12`; hình: `boss-shots.cjs` cùng thư mục |
@@ -96,6 +97,7 @@ Lệnh cuối phải in `0`.
 | `tests/audit.cjs` | Soak test: trọn trận mọi chế độ (cả Hỗn Chiến), đủ 8 tướng do bot chơi. Khung hình bị `validFrame` từ chối (máy khách đứng hình), NaN, người kẹt trong tường hay ra ngoài bản đồ. `N=10 NR=4 VERBOSE=1` để chạy lâu hơn. |
 | `tests/rooms.cjs` | Phòng 12 người, đồng bộ qua BroadcastChannel. |
 | `tests/match.cjs` | Phòng Đấu Đội (chia đội, đổi đội, tối đa 4 mỗi đội, 8 người) và ghép trận 4v4 qua PeerJS giả lập: hai nhóm gặp nhau, vé, huỷ tìm, chỗ chờ bị chiếm. Dịch vụ PeerJS thật bị chặn trong môi trường phát triển, nên đây là phép thử duy nhất cho ghép trận. |
+| `tests/do-vat.cjs` | Đi quanh mọi món đứng trong 26 vùng: món đi xuyên được, món chặn mất lối. Khoảng nửa phút. `SHOW=1` in từng món. |
 | `tests/dungeon.cjs` | Luật Hầm Ngục từng cái một, dưới 1 giây. Bản đồ và đồ rơi là ngẫu nhiên: đổi luật xong thì chạy 30 lần, cái gì chỉ trượt thỉnh thoảng thường là bài thử đếm xu khi xu còn đang bay, hoặc đọc máu của chỗ đã có quái khác dùng lại. |
 | `tests/dungeon-online.cjs` | Hai cửa sổ trình duyệt thật đi hầm cùng nhau, khoảng 15 giây. Chạy sau `bundle.cjs`. |
 | `tests/trips.cjs` | Cả 17 chuyến của Hội Thợ Săn, bot chơi trong phòng nhiều người qua mạng: chuyến nào không kết thúc, thua, khung bị từ chối, khách thấy khác chủ phòng. 20 giây, bốn tiến trình. |

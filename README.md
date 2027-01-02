@@ -133,7 +133,7 @@ Bếp, xưởng và chuồng ban đầu bỏ không: ba người chủ còn kẹ
 
 **Giữ lại sau mỗi lượt.** Lượt nào cũng được **Đồng Cổ**, thua hay bỏ giữa chừng cũng được tính phần đã đi. Đồng Cổ mở thêm lựa chọn, không mua được máu hay sát thương. Không điểm danh, không đếm ngược, không quay thưởng, không tiền thật. Tám **bậc khó** của U Minh Địa Lao mở dần, mỗi bậc thêm một luật (Quái Khỏe, Đầu Đàn, Trùm Thuộc Bài, Đói, Cờ Rách, Vững Như Đá, Đuốc Tàn, Vua Trở Về). Mọi thứ lưu trong trình duyệt (`rush-hanhtrinh`).
 
-**Mã.** `dist/journey.js` (luật), `dist/camp.js` (quán), `dist/camp-art.js`, `dist/camp-ui.js` (hình, quầy). Hình vẽ bằng `assets/art-src/quan-tro/build.py`. Cách thêm món, việc, quầy: `.claude/skills/tank-rush-camp/SKILL.md`.
+**Mã.** `dist/journey.js` (luật), `dist/camp.js` (quán), `dist/camp-art.js`, `dist/camp-ui.js` (hình, quầy). Đồ đạc và nền sàn dựng bằng `python3 -B assets/art-src/chuyen-di/build.py quan`. Cách thêm món, việc, quầy: `.claude/skills/tank-rush-camp/SKILL.md`.
 
 ### U Minh Địa Lao: Hầm Ngục ba tầng
 
@@ -652,6 +652,7 @@ node bundle.cjs Tank-Rush.html
 | `node .claude/skills/tank-rush-visual-depth/scripts/lamp-shots.cjs <thư mục> [tầng:hạt giống:phòng…] [--build bản-khác.html] [--plan]` | Không phải test: chụp các phòng Hầm Ngục như lúc chơi, không có HUD, để xem đèn, bóng, nước. `--build` chụp cùng căn phòng bằng một bản khác để so |
 | `node build.mjs` | Đọc `dist/`, `worker/index.mjs` và `.openai/hosting.json`. Ghi `dist/server/index.js` cùng `dist/.openai/hosting.json`. |
 | `node tests/worker.mjs` | Kiểm tra phản hồi tệp, cách tách hồ sơ và quy tắc bộ nhớ đệm bằng yêu cầu giả lập. Chạy sau bước build. |
+| `node .claude/skills/tank-rush-props/scripts/house-rooms.cjs <ảnh.png> 1 1900 'tuoitho:*:0'` | Không phải test: vẽ các phòng trong nhà lên một tấm, vài giây, chưa cần dựng bản phát hành. Cùng thư mục: `house-things.cjs` (từng món đồ), `lands.cjs` (cả vùng đất kèm ô va chạm), `dungeon-rooms.cjs` (mọi phòng hầm), `sheet.py` (đồ vẽ bằng Python). Cần Playwright. |
 | `node bundle.cjs Tank-Rush.html` | Xuất bản chơi dạng khách vào một tệp ở thư mục gốc. Có thể đổi đường dẫn đầu ra. |
 
 **Không xóa toàn bộ `dist/` khi làm sạch bản build.** Thư mục này chứa mã gốc. Chỉ hai thư mục con `dist/server/` và `dist/.openai/` được tạo lại bởi bước build. Bản HTML trong `releases/` là ảnh chụp của lần bàn giao. Để cập nhật tệp đó sau khi sửa mã, chạy `node bundle.cjs releases/Tank-Rush.html`.
