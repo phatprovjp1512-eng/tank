@@ -23,7 +23,7 @@
       hien: {name: '', w: 14, h: 7, look: 'hienque', things: [['cuahien', 5, 0, {}], ['bongden', 6.9, 0, {}], ['lunuoc', 9, 0, {}], ['xedap', 2.6, 3.4, {lat: 1, if: 'xelat'}], ['xedap', 6.6, 3.1, {if: 'xesua'}], ['bacthem0', 5, .5, {}], ['ghecao', 6.8, .62, {if: 'treoden'}]]},
       tiem: {name: 'Tiệm Ảnh Đầu Chợ', w: 8, h: 5, look: 'tiemanh', things: [['phongnen', 2.2, 0, {}], ['banphong', 5.4, 2.1, {}], ['maychup', 1.2, 3.1, {}]]},
       duong: {name: '', w: 14, h: 7, look: 'duongque', things: []},
-      ben: {name: '', w: 13, h: 6, look: 'benxeque', things: [['xekhach', 4, 0, {}], ['bangbenxe', 1.6, 1.2, {}], ['ghecho', 11.4, 1.2, {}], ['xedap', 5.4, 3.6, {thap: 1, if: 'xeut'}], ['tuixach', 7.6, 3.7, {if: 'tuidat'}]]},
+      ben: {name: '', w: 13, h: 5, look: 'benxeque', things: [['xekhach', 4, 0, {}], ['bangbenxe', 1.6, 1.2, {}], ['ghecho', 11.4, 1.2, {}], ['xedap', 5.4, 3.1, {thap: 1, if: 'xeut !utngoi'}], ['tuixach', 7.85, 3.2, {if: 'tuidat'}], ['tuixach', 6.95, 3.4, {if: 'tuigan'}]]},
       gac: {name: '', w: 8, h: 5, look: 'gactiem', things: [['kegac', 5.6, 0, {if: '!comxuong'}], ['kegac', 5.6, 0, {if: 'comxuong', trong: 1}], ['cuagac', 2.2, 0, {}], ['chieugac', 2.4, 2.9, {}], ['ghemay', 7, 1, {}], ['thungsam', 0, 0, {}], ['thungsam', 7, 3, {}], ['hopcom', 3.2, 3.5, {if: 'comxuong !como'}], ['hopcom', 3.2, 3.5, {if: 'comxuong como', mo: 1}]]}
     },
     doors: [], path: [], goal: () => null, scenes: []
@@ -103,7 +103,7 @@
   function* NGAY28(t, h) {
     const d = t.d, me = t.me; yield* canh(t, h, 'hien', 12.6, 4, {a: W, moc: ['Bảy hôm sau, ngày 28'], on: ['chieu'], off: ['dem', 'he', 'mo', 'xelat', 'anhtu', 'dondi', 'sang', 'hienden', 'todan', 'xesua']}); wear(t, {giu: 'datxe'});
     const B = nguoi(t, h, 'ba', 'hien', 4.4, 1.5, {a: 0}); yield* mo(t); t.goal('Dắt xe vô sân'); const q = h.pt('hien', 3.6, 3.6); if (t.auto || me.bot) { yield* t.run(me, q.x + 20, q.y, 200); me.hop = null; } d.e.emit('sencot', me, -1); yield* t.until(() => gap(me, q) < 66); t.goal('');
-    yield* t.run(me, q.x + 24, q.y, 150); yield* di(t, h, B, 'hien', [[2, 2.3], [1.7, 3.5]], 160); turn(B, 0); act(t, 'dung', W, {giu: 'datxe'}); yield* t.wait(0.3); d.e.emit('phanh', B, -1); t.emote('hoi', B, 1.1); yield* t.wait(1.1); act(t, 'dung', W); h.set('xelat'); d.e.emit('datxuong', B, -1); yield* t.wait(0.6);
+    yield* t.run(me, q.x + 24, q.y, 150); yield* di(t, h, B, 'hien', [[2, 2.3], [1.8, 3.5]], 160); turn(B, 0); act(t, 'dung', W, {giu: 'datxe'}); yield* t.wait(0.3); d.e.emit('phanh', B, -1); t.emote('hoi', B, 1.1); yield* t.wait(1.1); act(t, 'dung', W); h.set('xelat'); d.e.emit('datxuong', B, -1); yield* t.wait(0.6);
     const Ng = nguoi(t, h, 'ngoai', 'hien', 13.5, 4.2, {fade: 0, a: W, giu: 'giodo'}); yield* di(t, h, Ng, 'hien', [[10.4, 4.2]], 190); t.emote('hoi', Ng, 0.9);   // calls from the lane, on her way in
     yield* t.say('ngoai', 'Phước ơi, cho má gởi cái giỏ.'); yield* t.say('bap', 'Để đây, sáng mai ba làm cho.'); t.also(di(t, h, B, 'hien', [[4.6, 4.3], [9.6, 4.4]], 190)); yield* t.wait(1.7);
     // The kitchen: the picture, a pen, and what is drawn on the balloon.
@@ -157,25 +157,25 @@
 
   // ==== 6 · The next year =================================================================================
   function* TUU(t, h) {
-    const d = t.d, me = t.me; yield* canh(t, h, 'hien', 5.9, 3.5, {a: 0, moc: ['Mùa tựu trường năm sau'], on: ['hienden', 'todan', 'chunhan', 'bangkeo', 'xesua', 'tinhmo'], off: ['chieu', 'dem', 'xelat', 'treoden', 'tatnang', 'phanhan']}); const U = nguoi(t, h, 'utlop', 'hien', 7.55, 2.95, {a: W, giu: 'taylai'}); act(t, 'cui', 0); at(t, h, 'hien', 6, 1.4, 1.35); yield* mo(t, 1.1);
+    const d = t.d, me = t.me; yield* canh(t, h, 'hien', 5.9, 3.5, {a: 0, moc: ['Mùa tựu trường năm sau'], on: ['hienden', 'todan', 'chunhan', 'bangkeo', 'xesua', 'tinhmo'], off: ['chieu', 'dem', 'xelat', 'treoden', 'tatnang', 'phanhan']}); const U = nguoi(t, h, 'utlop', 'hien', 7.03, 2.95, {a: W, giu: 'taylai'}); act(t, 'cui', 0); at(t, h, 'hien', 6, 1.4, 1.35); yield* mo(t, 1.1);
     yield* t.say('ke', 'Vẫn cái bóng đèn đó, còn sáng khi trời vừa hửng. Tờ giấy đã có thêm một lớp băng keo dán ngang chỗ rách.', 'Ba má vẫn bặt tin.'); t.backOff(); free(t); t.goal('Căng dây thắng'); let keo = 0;
-    const s = yield* lam(t, h, 'hien', 6.2, 3.55, {act: 'Giữ để căng dây thắng', giu: true, lit: 'nha', moi: p => { if (p > keo + 0.24) { keo = p; d.e.emit('sencot', me, -1); } }}); t.goal(''); yield* t.run(me, s.x - 14, s.y, 140); act(t, 'cui', 0); at(t, h, 'hien', 6.6, 2.9, 1.5);
+    const s = yield* lam(t, h, 'hien', 6.2, 3.45, {act: 'Giữ để căng dây thắng', giu: true, lit: 'nha', moi: p => { if (p > keo + 0.24) { keo = p; d.e.emit('sencot', me, -1); } }}); t.goal(''); yield* t.run(me, s.x - 14, s.y, 140); act(t, 'cui', 0); at(t, h, 'hien', 6.6, 2.9, 1.5);
     h.set('banhquay'); yield* t.say('namnho', 'Bóp thử coi còn kẹt không.'); d.e.emit('phanh', U, -1); h.clear('banhquay'); h.set('phanhan'); yield* t.wait(0.7); act(t, 'ngoi', 0, {giu: 'nhot', don: 8}); yield* t.wait(0.7); yield* di(t, h, U, 'hien', [[7.2, 3.75], [6.6, 3.7]], 120); turn(U, W); U.giu = 'khan'; yield* t.wait(0.6);
     yield* t.say('namnho', 'Thôi, dơ khăn mới của em.'); yield* t.say('utlop', 'Anh ngồi yên coi. Bên kia còn nữa.'); act(t, 'ngoi', 0, {don: 8}); yield* t.wait(0.8); U.giu = '';
     const G = nguoi(t, h, 'ngoai', 'hien', 5, 0.8, {fade: 0, giu: 'goixoi'}); t.backOff(); yield* di(t, h, G, 'hien', [[5.2, 2.6]], 110); act(t, 'dung', N, {}); turn(G, 0.4); yield* t.wait(0.4); G.giu = ''; d.e.emit('nhatdo', G, -1);
     yield* t.say('ke', 'Ngoại đưa ra hai gói xôi. Nam nhét một gói vào cặp Út.', 'Út lấy sợi thun trên gói kia, cột ống quần anh lại cho khỏi mắc vào sên xe.');
     // To school, past the landing.
-    yield* canh(t, h, 'duong', 7, 4.6, {on: ['tinhmo']}); t.v.wear = {red: {kind: 'namnho', fade: 0}}; t.pin(me, 900); const X = {k: 'choxe', x: h.pt('duong', 6.6, 4.7).x, y: h.pt('duong', 6.6, 4.7).y, dist: 0, ut: 'utlop', nam: 'namnho'}; t.v.choxe = X; t.v.look = h.pt('duong', 7, 3.4); d.e.emit('chuongxe', me, -1); let on = true; t.also((function* () { while (on) { X.dist += t.dt * 150; yield; } })());
+    yield* canh(t, h, 'duong', 7, 4.6, {on: ['tinhmo']}); t.v.wear = {red: {kind: 'namnho', fade: 0}}; t.pin(me, 900); const X = {k: 'choxe', x: h.pt('duong', 6.6, 4.7).x, y: h.pt('duong', 6.6, 4.7).y, dist: 0, ut: 'utlop', nam: 'namnho'}; t.v.choxe = X; at(t, h, 'duong', 6.9, 3.3, 1.3); d.e.emit('chuongxe', me, -1); let on = true; t.also((function* () { while (on) { X.dist += t.dt * 150; yield; } })());
     yield* mo(t, 0.9); yield* t.wait(3.2); X.ngoai = 1; yield* t.say('ke', 'Nam đạp xe chở em tới trường. Qua bến đò, Út ngoái lại nhìn tờ giấy dán trên cột.'); yield* t.wait(1.2); yield* t.lids(1, 0.7); on = false; t.v.choxe = null;
   }
 
   // ==== 7 · He goes to the city ===========================================================================
   function* LON(t, h) {
-    const d = t.d, me = t.me; yield* canh(t, h, 'ben', 7.2, 3.5, {kind: 'namlon', a: W, moc: ['Nam mười tám tuổi, Út mười một'], on: ['xeut', 'tuidat'], off: ['tinhmo', 'chieu', 'dem']}); const U = nguoi(t, h, 'utmuoimot', 'ben', 5.4, 3.55, {a: 0, act: 'ngoi', up: 1}); act(t, 'dung', W); yield* mo(t);
-    yield* t.say('ke', 'Học hết lớp mười hai, Nam lên thành phố học nghề sửa xe. Trước khi ra bến, anh dắt chiếc xe đạp cũ lại cho Út.'); yield* t.say('namlon', 'Anh hạ yên xuống rồi. Chống chân tới chưa?'); d.e.emit('datxuong', U, -1); U.act = 'dung'; yield* t.wait(0.8); free(t);
-    t.goal('Xách túi lên'); const q = yield* lam(t, h, 'ben', 7.7, 3.9, {act: 'Xách túi', r: 56}); t.goal(''); h.clear('tuidat'); d.e.emit('nhacvk', q, -1); act(t, 'dung', 0, {giu: 'tuixach'}); yield* t.wait(0.5); act(t, 'dung', W, {giu: 'tuixach'});
+    const d = t.d, me = t.me; yield* canh(t, h, 'ben', 7.2, 3, {kind: 'namlon', a: W, moc: ['Nam mười tám tuổi, Út mười một'], on: ['xeut', 'utngoi', 'tuidat'], off: ['tuigan', 'tinhmo', 'chieu', 'dem']}); const U = nguoi(t, h, 'utmuoimot', 'ben', 5.4, 3.1, {a: 0, act: 'ngoi', giu: 'yenxe'}); act(t, 'dung', W); yield* mo(t);
+    yield* t.say('ke', 'Học hết lớp mười hai, Nam lên thành phố học nghề sửa xe. Trước khi ra bến, anh dắt chiếc xe đạp cũ lại cho Út.'); yield* t.say('namlon', 'Anh hạ yên xuống rồi. Chống chân tới chưa?'); d.e.emit('datxuong', U, -1); h.clear('utngoi'); U.giu = ''; U.act = 'dung'; U.y += 6; yield* t.wait(0.8); free(t);
+    t.goal('Xách túi lên'); const q = yield* lam(t, h, 'ben', 7.9, 3.4, {act: 'Xách túi', r: 56}); t.goal(''); h.clear('tuidat'); d.e.emit('nhacvk', q, -1); act(t, 'dung', 0, {giu: 'tuixach'}); yield* t.wait(0.5); act(t, 'dung', W, {giu: 'tuixach'});
     yield* t.say('utmuoimot', 'Anh đi rồi, chừng nào anh về?'); yield* t.say('namlon', 'Lãnh lương anh về.'); yield* t.say('utmuoimot', 'Bữa đó má cũng nói ra bến chút rồi về.'); d.e.emit('coixe', h.pt('ben', 6, 0), -1); t.emote('im', me, 1.6); yield* t.wait(1.7);
-    free(t); wear(t, {giu: 'tuixach'}); t.goal('Đặt túi xuống'); const r = h.pt('ben', 6.2, 4); const p = yield* lam(t, h, 'ben', (r.x - h.pt('ben', 0, 0).x) / T, 4, {act: 'Đặt túi xuống', r: 74}); t.goal(''); yield* t.run(me, h.pt('ben', 6.4, 3.75).x, h.pt('ben', 6.4, 3.75).y, 150); act(t, 'dung', W); h.set('tuidat'); d.e.emit('datxuong', me, -1); yield* t.wait(0.5);
+    free(t); wear(t, {giu: 'tuixach'}); t.goal('Đặt túi xuống'); const r = h.pt('ben', 6.2, 3.5); const p = yield* lam(t, h, 'ben', (r.x - h.pt('ben', 0, 0).x) / T, 3.5, {act: 'Đặt túi xuống', r: 74}); t.goal(''); yield* t.run(me, h.pt('ben', 6.4, 3.25).x, h.pt('ben', 6.4, 3.25).y, 150); act(t, 'dung', W); h.set('tuigan'); d.e.emit('datxuong', me, -1); yield* t.wait(0.5);
     yield* t.say('namlon', 'Bảy giờ tối nay, em mượn điện thoại ngoại nghen. Anh gọi về.'); U.act = 'vui'; yield* t.wait(0.9);
   }
 

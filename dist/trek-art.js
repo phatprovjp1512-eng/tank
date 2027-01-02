@@ -64,7 +64,7 @@ const barricade = (c, x, y, w, h, up, side) => {
 // Three sides (assets/art-src/dang): towards us, from the side, from behind. first column, how many, how many a second.
 const ACTS = {dung: [0, 2, 1.4], di: [2, 8, 15], lam: [10, 4, 5], vui: [14, 2, 4], so: [16, 1, 1], ngoi: [17, 1, 1]}, SIDE = {dung: [18, 2, 1.4], di: [20, 8, 15], ngoi: [28, 1, 1], cui: [40, 1, 1]}, REAR = {dung: [29, 2, 1.4], di: [31, 8, 15], ngoi: [39, 1, 1]};
 // Walking or sitting they show the side they are turned to; standing they turn to us, unless they have been told to look away (f.look).
-const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look = f.look || (act === 'di' || act === 'ngoi' ? (x > .5 ? 'ben' : Math.sin(a) < 0 ? 'sau' : '') : ''); return look === 'ben' ? SIDE : look === 'sau' ? REAR : ACTS; };
+const sideOf = (f, act) => { const a = f.a || 0, x = Math.abs(Math.cos(a)), look = f.look || (f.giu === 'datxe' ? 'ben' : act === 'di' || act === 'ngoi' ? (x > .5 ? 'ben' : Math.sin(a) < 0 ? 'sau' : '') : ''); return look === 'ben' ? SIDE : look === 'sau' ? REAR : ACTS; };
 // The arm of somebody who carries something, points at something or takes hold of it: from the shoulder over an elbow to the hand, in the
 // colours and with the rim of the rest of them. They are then drawn from a second sheet, where that arm is missing (assets/art-src/dang).
 const handsOf = f => { const info = SpriteSheets.manifest?.characters?.chuyen?.nguoitay; return (f.sheet || 'f') === 'f' && info?.tay[f.kind] && SpriteSheets.ready(info.file) ? info : null; };
@@ -120,6 +120,7 @@ const busy = f => f.giu && f.giu.split(' ').some(k => TrekArt.HELD[k]?.tay);
 // One picture of somebody, their feet at (0, 0). Returns how tall they are.
 function person(c, f, t) {
   const cast = window.SpriteSheets?.manifest.characters, act = f.act === 'giang' ? 'di' : f.act || 'dung';
+  if (TrekArt.WHOLE[f.giu]) return TrekArt.WHOLE[f.giu](c, f, t);   // they and what they are on are one picture (childhood-art.js)
   if (f.sheet === 'h' && (act === 'ngoi' || act === 'ngu')) return seatedHero(c, f, t);
   if (f.sheet === 'h' && act === 'guc') return fallenHero(c, f, t);
   if (f.sheet === 'h' && act === 'nam') return lyingHero(c, f, t);
@@ -224,7 +225,7 @@ function shadowHero(c, id, a, moving, t, scale = 1, shade = true, o = {}) {
   if (shade) { const rim = once('bong vien', () => canvas(96, 96, () => {})), r = rim.getContext('2d'); r.globalCompositeOperation = 'copy'; r.drawImage(el, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#b07cff'; r.fillRect(0, 0, 96, 96); for (const [x, y] of [[-1, 0], [1, 0], [0, -1]]) c.drawImage(rim, -48 * scale + x, -72 * scale + y, 96 * scale, 96 * scale); }
   c.drawImage(el, -48 * scale, -72 * scale, 96 * scale, 96 * scale);
 }
-globalThis.TrekArt = {person, shadeOf, shadowHero, grip, handAt, HELD: {}};
+globalThis.TrekArt = {person, shadeOf, shadowHero, grip, handAt, HELD: {}, WHOLE: {}};
 
 // Something small lying about.
 const small = {

@@ -279,7 +279,7 @@ function target(s, H, n) {
 }
 
 // ==== A room =================================================================================================
-const PAD = 44, UP = 142, LOW = 60;
+const PAD = 44, UP = 142, LOW = 60, upOf = r => LOOKS[r.look]?.up || UP;   // up, low: a place under a wide sky paints more above its floor, and more below it, where the eye goes while somebody talks
 const UNSEEN = new Set(['ham', 'nhapmon']);   // ways nobody draws here: a hole in the ground, a door that is somebody (school-art.js)
 // Everything about a room that changes how its shell looks.
 function shellKey(r, f, now) { return r.id + now + r.doors.map(D => opened(D, f, now) ? 1 : 0).join('') + things(r, f, now).filter(([q]) => q.wall).map(([q, v]) => HUNG[q.k]?.(v, f)?.[0] || (v.look ? v.look + (v.open ? 1 : 0) : '')).join('.') + (window.SpriteSheets?.ready?.('chuyen-ks.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-bay.png') ? 1 : 0) + (window.SpriteSheets?.ready?.('chuyen-dao.png') ? 1 : 0) + (LOOKS[r.look]?.key?.(f) || ''); }
@@ -301,8 +301,8 @@ function rug(c, x, y, w, h, t, s) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); for (let k = 0; k < 16; k++) ball(d, 'rgba(255, 240, 214, .022)', X + (rnd(k, s, 3) - .5) * w * .6, Y + (rnd(k, s, 4) - .5) * h * .5, 24 + rnd(k, s, 5) * 30, .5); c.restore();
 }
 function shell(r, f, now) {
-  const L = LOOKS[r.look] || LOOKS.phong, W = r.X1 - r.X0, H = r.Y1 - r.Y0, x0 = PAD, y0 = UP;
-  return canvas(W + PAD * 2, H + UP + LOW, c => {
+  const L = LOOKS[r.look] || LOOKS.phong, W = r.X1 - r.X0, H = r.Y1 - r.Y0, x0 = PAD, y0 = upOf(r);
+  return canvas(W + PAD * 2, H + y0 + (L.low || LOW), c => {
     if (L.wild) { L.wild(c, px(c), {r, f, x0, y0, W, H, L, door, hang: () => { c.save(); c.translate(x0 - r.X0, y0 - r.Y0); hung(c, r, f, now); c.restore(); }}); return; }
     const b = px(c), wall = WALLS[L.wall](), tint = TINT[r.id] || L.tint;
     c.save(); c.beginPath(); c.rect(x0, y0 - 104, W, 116); c.clip(); for (let x = 0; x < W; x += 128) c.drawImage(wall, x0 + x, y0 - 104);
@@ -379,9 +379,9 @@ Object.assign(P, {
     const r = own(this, s); if (!r) { old.dungeonGround.call(this, s, t, dt, inView); return; }
     const c = this.ctx, f = flags(s), now = nowOf(s), key = shellKey(r, f, now), W = this.W / this.zoom, H = this.H / this.zoom; this.houseT = t; this.housePut = false;
     c.fillStyle = '#0d0913'; c.fillRect(this.camX - 60, this.camY - 60, W + 120, H + 120); this.shells ??= new Map();
-    let el = this.shells.get(key); if (!el) { if (this.shells.size > 7) this.shells.delete(this.shells.keys().next().value); this.shells.set(key, el = shell(r, f, now)); const fires = LOOKS[r.look]?.fires?.(r, f); if (fires?.length) this.lampBake?.(el, fires.map(l => ({...l, x: l.x - r.X0 + PAD, y: l.y - r.Y0 + UP, foot: l.foot - r.Y0 + UP})), UP); } else { this.shells.delete(key); this.shells.set(key, el); }
-    if (LOOKS[r.look]?.above) { c.fillStyle = LOOKS[r.look].above; c.fillRect(r.X0 - PAD, r.Y0 - UP - 400, el.width, 401); }   // a sky goes on over the top of its picture
-    c.drawImage(el, r.X0 - PAD, r.Y0 - UP);
+    let el = this.shells.get(key); if (!el) { if (this.shells.size > 7) this.shells.delete(this.shells.keys().next().value); this.shells.set(key, el = shell(r, f, now)); const fires = LOOKS[r.look]?.fires?.(r, f); if (fires?.length) this.lampBake?.(el, fires.map(l => ({...l, x: l.x - r.X0 + PAD, y: l.y - r.Y0 + upOf(r), foot: l.foot - r.Y0 + upOf(r)})), upOf(r)); } else { this.shells.delete(key); this.shells.set(key, el); }
+    if (LOOKS[r.look]?.above) { c.fillStyle = LOOKS[r.look].above; c.fillRect(r.X0 - PAD, r.Y0 - upOf(r) - 400, el.width, 401); }   // a sky goes on over the top of its picture
+    c.drawImage(el, r.X0 - PAD, r.Y0 - upOf(r));
     // Whoever is in another room is not to be seen from here.
     this.abed = new Set(s.players.map((p, i) => i).filter(i => i !== this.me && roomAt(houseOf(s), s.players[i]) !== r.id)); const H0 = houseOf(s); this.houseAwake = q => f.has('w_' + q.id) || f.has('w_' + (H0.names?.[q.id] || ''));
     old.dungeonGround.call(this, s, t, dt, inView);
@@ -508,5 +508,5 @@ P.litPaint = Object.assign(P.litPaint || {}, {
     if (c) { show(c, L.name, L.x, L.y, L.ax, L.ay); if (L.bed) show(c, 'chan', L.x, L.y, 37, 7); } return {x: L.x, y: Math.max(L.foot, L.y)};
   }
 });
-globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {slab, lump, used: wornBy, mix, plain, weave, star, rug, ball, root, roots, cushion, crack, leaf, tuft, drift, patch, pool, lit, crown, boulder, belt, roll, INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, chair, stool, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, LAMPS, UP, PAD}};
+globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {upOf, slab, lump, used: wornBy, mix, plain, weave, star, rug, ball, root, roots, cushion, crack, leaf, tuft, drift, patch, pool, lit, crown, boulder, belt, roll, INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, chair, stool, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, LAMPS, UP, PAD}};
 })();

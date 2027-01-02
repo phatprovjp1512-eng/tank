@@ -25,6 +25,7 @@ Bản trước dựng người bằng hình học: đầu là một hình tròn,
 | `dau.py` | Năm kiểu đầu × ba mặt: `bob` tóc ngang vai, `dai` tóc dài, `ngan` tóc ngắn, `bui` búi tóc già, `bun` búi có trâm. Mỗi mặt 24 cột × 18 hàng chữ |
 | `nguoi.py` | `Person`: chân, thân, tay, đầu; bước đi tám khung (`gait`); ngồi, reo, sợ, quỳ một gối (`cui`) |
 | `vai.py`, `suong.py`, `nha.py` | Sáu mươi người: các chuyến đi, chuyến xe và khách sạn, nhà ở quê. Mỗi người một hàm `(view, act, k)` |
+| `xedap.py` | Hai anh em trên xe đạp: Nam đạp, Út ngồi sau; Út lớn một mình trên yên đã hạ. Chỗ ngồi, chỗ nắm, chỗ đặt chân ghi ở đầu tệp và ở `bike` trong `dist/childhood-art.js`: **dời thì dời cả hai**. Ai ngồi lên xe, lên thú thì vẽ riêng như vậy, đừng kéo dài tay chân của dáng đứng |
 | `ghe.py` | Khách ngủ trong ghế máy bay, đắp chăn |
 | `soatve.py` | Người Soát Vé: cao 100 điểm, bộ tư thế riêng |
 | `build.py`, `xem.py` | Dựng bảng hình; xem thử không ghi gì |

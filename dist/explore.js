@@ -33,7 +33,7 @@
     // things on one leg, trunks: the crown or the board is over one's head
     denlong: POST, dencau: POST, dencua: [-7, -14, 14, 10], cotvin: [-6, -12, 12, 9], micro2: [-11, -16, 22, 12], choi07: [-12, -16, 24, 12], hopchi: wide(30, 10, 4), xengdung: [-9, -14, 20, 11], maychup: wide(32, 14, 4), biago: wide(34, 12, 3), chuongben: [-18, -16, 24, 12], bangbenxe: wide(60, 13, 4), bientram: wide(70, 20), bangcam: wide(24, 16), onggio: wide(20, 16), sochuyen: wide(40, 32), bangtin: wide(108, 24), dentram: wide(46, 36), quatdung: wide(38, 24, 3), ghemay: [-16, -30, 34, 24], cotben: [-20, -40, 40, 34],
     cayhs: wide(44, 26), cayhoa: wide(46, 22), caycothu: [-84, -84, 168, 74], xichdu: wide(74, 24), chaucay: wide(46, 30, 5), lau07: wide(52, 30, 5), voilai: [-10, -52, 46, 46],
-    xeke: wide(84, 16, 4), xedap: wide(84, 16, 4), mo: wide(64, 40), nhaluoi: [-98, -106, 196, 136], xac07: [-158, -58, 236, 50], xekhach: [-159, -121, 318, 114], xedo: [-188, -57, 376, 50], vachla: [-7, -320, 14, 320],
+    xeke: wide(60, 14, 4), xedap: wide(60, 14, 4), mo: wide(64, 40), nhaluoi: [-98, -106, 196, 136], xac07: [-158, -58, 236, 50], xekhach: [-159, -121, 318, 114], xedo: [-188, -57, 376, 50], vachla: [-7, -320, 14, 320],
   };
   // ==== The tables =======================================================================================
   // rooms: {id: {name, w, h, look, things: [[kind, x, y, {…}]]}}; cells, counted inside the room.

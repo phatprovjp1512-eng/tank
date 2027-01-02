@@ -7,6 +7,7 @@ Then run embed_sprites.mjs. Every point is placed by dang.py, dau.py (heads), ng
 Columns: front idle 2, walk 8, work 4, glad 2, scared, sit; side idle 2, walk 8, sit; back idle 2, walk 8, sit; side kneel.
 A second sheet (chuyen-nguoi-tay.png) has those who carry something, without the arm they carry it with: the game draws that arm
 from the shoulder to the thing (trek-art.js: armOf). Where the shoulder is and what the sleeve looks like stands in the manifest.
+A third one (chuyen-xedap.png) has the two children on their bicycle: xedap.py.
 Needs Pillow. Drawn from scratch for this game.
 """
 import json
@@ -20,6 +21,7 @@ sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
 
 import vai  # noqa: E402
+import xedap  # noqa: E402
 from dang import AX, AY, H, W  # noqa: E402
 from nguoi import STEP, Person  # noqa: E402
 
@@ -57,6 +59,19 @@ def sleeve(who):
     return out
 
 
+def on_bicycle():
+    """chuyen-xedap.png: the two on their way to school (xedap.py), eight steps of the pedals."""
+    rows, file = xedap.rows(), 'chuyen-xedap.png'
+    sheet = Image.new('RGBA', (W * xedap.TURNS, H * len(rows)))
+    for r, row in enumerate(rows.values()):
+        for c, p in enumerate(row):
+            sheet.paste(p.image(), (c * W, r * H))
+    sheet.save(os.path.join(OUT, file), optimize=True)
+    print(file, sheet.size)
+    return {'file': file, 'w': sheet.width, 'h': sheet.height, 'cols': xedap.TURNS, 'rows': len(rows), 'cellW': W, 'cellH': H, 'anchor': [AX, xedap.SEAT],
+            'rowOrder': list(rows), 'colOrder': ['buoc' + str(k) for k in range(xedap.TURNS)]}
+
+
 def main():
     people = sheet_of(vai.PEOPLE, 'chuyen-nguoi.png')
     Person.ONE, some = True, [f for n in HANDS for f in vai.PEOPLE if f.__name__ == n]
@@ -66,7 +81,7 @@ def main():
     path = os.path.join(OUT, 'manifest.json')
     text = open(path, encoding='utf8').read()
     data = json.loads(text)
-    data['characters']['chuyen'].update(nguoi=people, nguoitay=hands)
+    data['characters']['chuyen'].update(nguoi=people, nguoitay=hands, xedap=on_bicycle())
     with open(path, 'w', encoding='utf8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         if text.endswith('\n'):

@@ -103,6 +103,8 @@ Lấy từ `ExploreArt.kit`, đừng viết bản riêng trong từng tệp:
 - Mép giữa hai chất (cỏ và lối mòn, sàn và cát) phải **rách**, có cỏ ngả vào. Mép tròn trơn là thấy giả ngay.
 - Nơi bỏ hoang: kể được chuyện. Cát vào từ chỗ vỡ, gỉ ở mối nối, rêu chỗ ẩm. Không rải đều.
 - Nền xa nhạt hơn và ít chi tiết hơn phía trước.
+- Một ô là 64 px. Cảnh ngoài trời có trời rộng thì khai trong `LOOKS[...]`: `up` (vẽ cao hơn sàn bao nhiêu), `tall` (mắt nhìn lên tới đâu), `low` (vẽ thấp hơn sàn bao nhiêu; thiếu thì lúc có khung thoại sẽ hở dải đen).
+- Xe, nhà phải có bề sâu và cỡ thật: xe khách cao gấp đôi người, cửa xe vừa một người, kính thấy ghế và khách bên trong, nhà có mái nhìn thấy hết chứ không bị khung hình cắt ngang. Mẫu: `hall`, `coach` trong `childhood-art.js`.
 
 ## 6. Không đi xuyên đồ vật
 
