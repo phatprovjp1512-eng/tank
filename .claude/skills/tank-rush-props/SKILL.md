@@ -39,6 +39,7 @@ Cách thử: phóng to ba lần, che hết trừ một ô 16 × 16 điểm ảnh
 | Thảm là dải màu có sọc | `weave` có sợi dọc ngang, hoa văn, tua, mép sờn |
 | Rêu, cát là hình bầu dục | `cushion` (từng cụm lá), `drift` (mép rách, gợn) |
 | Vũng nước, mảng đất, vết dầu là hình bầu dục | `pool`, `patch` (bờ lồi lõm, hạt rời ở mép) |
+| Quầng đèn trên đất là mấy vòng tròn lồng nhau, thấy rõ từng viền | `lit` (tan dần từng hạt, không có viền) |
 | Tán cây, bụi cây, tảng đá tròn như bi | `crown` (từng cụm lá, mép lởm chởm), `boulder` (mặt phẳng, cạnh bắt sáng) |
 
 ## 3. Đồ vẽ bằng Python
@@ -80,6 +81,7 @@ Lấy từ `ExploreArt.kit`, đừng viết bản riêng trong từng tệp:
 | `weave`, `star`, `rug` | vải dệt, hoa văn, thảm |
 | `drift`, `cushion`, `crack`, `leaf`, `tuft`, `root`, `roots` | cát đất, rêu, vết nứt, lá, cỏ, rễ |
 | `patch(b, x, y, rx, ry, số, màu)`, `pool(b, x, y, rx, ry, số, [ướt, bờ, nước, sáng, lóe])` | mảng đất khác màu (dùng rgba thì vân bên dưới còn nguyên), nước đọng |
+| `lit(b, x, y, rx, ry, 'r, g, b', mạnh)` | ánh đèn rọi trên đất, vẽ vào nền một lần |
 | `crown(d, x, y, rx, ry, số, [tối, vừa, sáng, đỉnh], {rim, lit})`, `boulder(b, x, y, w, h, số, [4 màu], viền)` | tán lá, bụi; tảng đá |
 | `belt(tên, W, H, vẽ)`, `roll(c, hình, x, y, w, đã đi)` | cảnh trôi ngang: vẽ một dải đúng một lần, hai đầu nối liền, mỗi khung chỉ chép hình. Mẫu: `BY` và `ride` trong `childhood-art.js` |
 | `mix(p, q, u)` | màu nằm giữa hai màu |

@@ -83,15 +83,21 @@ function drift(d, x, y, rx, ry, s, [lo, mid, hi], keep = () => true) {
   }
   for (let k = 0; k < rx * ry / 46; k++) { const a = rnd(k, s, 12) * TAU, u = Math.sqrt(rnd(k, s, 13)) * .86; d(k % 3 ? lo : hi, x + Math.cos(a) * rx * u, y + Math.sin(a) * ry * u, k % 4 ? 1 : 2, 1); }
 }
-// A piece of ground of another tone: bays and tongues instead of an ellipse, crumbs off its edge. A tone one can see through keeps the grain below it.
-function patch(b, x, y, rx, ry, s, tone) {
-  const side = (u, k) => .96 + Math.sin(u * 2.3 + s * 1.7 + k) * .15 + Math.sin(u * 5.1 + s * .9 + k * 2) * .1; rx = Math.max(4, rx); ry = Math.max(2, ry);
+// A piece of ground of another tone: bays and tongues instead of an ellipse, crumbs off its edge. A tone one can see through keeps the grain below it. bay: how far the edge goes in and out.
+function patch(b, x, y, rx, ry, s, tone, bay = 1) {
+  const side = (u, k) => .96 + (Math.sin(u * 2.3 + s * 1.7 + k) * .15 + Math.sin(u * 5.1 + s * .9 + k * 2) * .1) * bay; rx = Math.max(4, rx); ry = Math.max(2, ry);
   for (let j = -ry; j < ry; j += 2) { const u = j / ry, w = rx * Math.max(0, 1 - Math.abs(u) ** 2.7) ** .42, L = two(w * side(u * 1.5, 1) + (rnd(j, s, 1) - .5) * 5), R = two(w * side(u * 1.5, 4) + (rnd(j, s, 2) - .5) * 5), X = two(x), Y = two(y + j); if (L + R < 4) continue; b(tone, X - L, Y, L + R, 2); if (rnd(j, s, 3) > .55) b(tone, X - L - 4 - two(rnd(j, s, 4) * 5), Y, 2, 2); if (rnd(j, s, 5) > .55) b(tone, X + R + 2 + two(rnd(j, s, 6) * 5), Y, 2, 2); }
 }
 // Water that stands in a hollow: the wet rim round it, a shore that is not round, deeper to the front, and light lying on it in streaks.
 function pool(b, x, y, rx, ry, s, [wet, edge, mid, lit, glint]) {
-  patch(b, x, y + 2, rx + 9, ry + 5, s, wet); patch(b, x, y, rx, ry, s, edge); patch(b, x + 1, y + 2, rx - 5, ry - 3, s, mid);
+  patch(b, x, y + 2, rx + 9, ry + 5, s, wet, .45); patch(b, x, y, rx, ry, s, edge, .45); patch(b, x + 1, y + 2, rx - 5, ry - 3, s, mid, .45);
   for (let k = 0; k < 3 + rx / 14; k++) { const v = (rnd(k, s, 21) - .62) * ry * 1.1, w = rx * Math.sqrt(Math.max(0, 1 - (v / ry) ** 2)) * .72, W = 6 + two(rnd(k, s, 22) * rx * .34), X = x - w + rnd(k, s, 23) * Math.max(0, w * 2 - W); b(lit, two(X), two(y + v), W, 2); if (k % 2) b(glint, two(X + 4), two(y + v), Math.max(2, two(W * .35)), 2); }
+}
+// Light from a lamp lying on the ground: no ring to be seen, it thins out grain by grain. tone: 'r, g, b'; k: how strong in the middle.
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function lit(b, x, y, rx, ry, tone, k = .3, n = 5) {
+  for (let j = -two(ry); j < ry; j += 2) { let run = 0, from = 0; const Y = two(y + j), E = two(rx * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); for (let i = -E; i <= E; i += 2) {
+    const X = two(x + i), d = Math.hypot(i / rx, j / ry), v = i < E ? Math.max(0, 1 - d) ** 1.25 * n : 0, q = Math.min(n, Math.floor(v + (BAYER[(Y / 2 & 3) * 4 + (X / 2 & 3)] + .5) / 16)); if (q !== run || i === E) { if (run) b(`rgba(${tone}, ${(k * run / n).toFixed(3)})`, from, Y, X - from, 2); run = q; from = X; } } }
 }
 // The head of a tree or a hedge: many clumps of leaves, dark below and behind, the light on the side it comes from. d: a painter on single pixels.
 function crown(d, x, y, rx, ry, s, [lo, mid, hi, top], {rim = '', lit = -1} = {}) {
@@ -502,5 +508,5 @@ P.litPaint = Object.assign(P.litPaint || {}, {
     if (c) { show(c, L.name, L.x, L.y, L.ax, L.ay); if (L.bed) show(c, 'chan', L.x, L.y, 37, 7); } return {x: L.x, y: Math.max(L.foot, L.y)};
   }
 });
-globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {slab, lump, used: wornBy, mix, plain, weave, star, rug, ball, root, roots, cushion, crack, leaf, tuft, drift, patch, pool, crown, boulder, belt, roll, INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, chair, stool, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, LAMPS, UP, PAD}};
+globalThis.ExploreArt = {houseOf, own, lookOf, shell, kit: {slab, lump, used: wornBy, mix, plain, weave, star, rug, ball, root, roots, cushion, crack, leaf, tuft, drift, patch, pool, lit, crown, boulder, belt, roll, INK, T, TAU, rnd, two, px, shade, stripe, once, canvas, piece, goods, door, boxAt, flame, show, opened, chair, stool, WALLS, FLOORS, LOOKS, TINT, RUG, HUNG, STAND, LOOSE, ODD, HANG, LIVE, GLOW, LAMPS, UP, PAD}};
 })();

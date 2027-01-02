@@ -65,6 +65,12 @@ const jobs = LANDS.filter(([id, part]) => !only.length || only.includes(id) || o
 for (const [id, part] of jobs) land(id, part);
 
 // ---- The dungeon: every floor, what stands in the rooms, and a stall is bought at from in front of it
+// Bots play a floor: no frame leaves the host with a chest or a stall that has no wall yet (the guests would have one).
+if (wanted('ham')) for (let n = 0, came = 0; n < 3; n++) {
+  dice(900 + n); const e = new Engine(['red', 'hunter', 'engineer', 'knight'].map((tankId, k) => ({name: 'P' + k, bot: true, tankId, team: 'hero', color: k})), 3, 0, {mode: 'explore', trip: {}, learn: false}), s = e.state; let was = s.chests.length;
+  for (let k = 0; k < 30 * 150 && s.phase !== 'end' && s.round < 2; k++) { for (const h of s.players) if (h.team === 'hero') h.invuln = .1; e.step(1 / 30, []); if (s.phase === 'play') assert(!Dungeon.settle(s), 'Hầm Ngục, step ' + k + ': something stands there without a wall'); if (s.chests.length > was) came++; was = s.chests.length; }
+  if (n === 2) assert(came > 2, 'chests came out while they played: ' + came);
+}
 if (wanted('ham')) for (let n = 0; n < 12; n++) {
   dice(700 + n);
   const e = new Engine([{name: 'A', tankId: 'red', team: 'hero', color: 1}, {name: 'B', tankId: 'knight', team: 'hero', color: 2}], 3, 0, {mode: 'explore', trip: {}, learn: false}), s = e.state, d = e.dungeon, where = 'Hầm Ngục ' + n;

@@ -1041,6 +1041,7 @@
       this.stepShop(dt);
       this.stepFall(dt);
       this.stepStairs(dt);
+      settle(s);   // a chest that came out just now stands in the way in this very frame, as it does for the guests who get it
     }
 
     // ---- Heroes
